@@ -104,7 +104,7 @@ try {
     P.appuie('cadenas'); P.appuie('sect');
     verifie(!P.bilan() && /sectionneur à OFF/.test(P.etape()), `panne : cadenas retiré et courant remis, on revient en arrière (${P.etape()})`);
     for (const c of ['sect', 'cadenas', 'demarrer']) P.appuie(c);
-    verifie(/: 94 \/ 100 \| À retenir :.*Retirer mon cadenas.*Sectionneur : OFF/.test(P.bilan() || ''), `panne : elle se finit cadenassée et essayée ; retirer le cadenas et remettre le courant sont comptés (${(P.bilan() || `BLOQUÉ : ${P.etape()}`).split(' | ')[0]})`);
+    verifie(/: 94 \/ 100 \| À retenir :.*Retirer mon cadenas.*Mettre le sectionneur à ON/.test(P.bilan() || ''), `panne : elle se finit cadenassée et essayée ; retirer le cadenas et remettre le courant sont comptés (${(P.bilan() || `BLOQUÉ : ${P.etape()}`).split(' | ')[0]})`);
     P.suivant(); P.lance('Démarrer et mettre en pression', '▶ Démonstration'); P.fini(); P.suivant(); P.lance('Panne : haute température', 'Jouer');
     let dit = ''; for (let n = 0; n < 900 && !P.bilan(); n++) { const c = { Arrêter: 'arret', Fermer: 'sortie', Mettre: 'sect', Poser: 'cadenas', Ouvrir: 'purge', Essayer: 'demarrer', Signaler: 'signaler' }[P.etape().split(' ')[0]]; if (c) dit = P.appuie(c); P.attend(c === 'sortie' ? 4 : 1); }
     verifie(P.dits.some((d) => /machine cadenassée en attendant le mécanicien/.test(d)) && PARFAIT.test(P.bilan() || ''), `panne jouée dans l'ordre : « machine cadenassée » est dit une fois que c'est vrai (${dit})`);
@@ -136,7 +136,41 @@ try {
     P.appuie('sortie'); P.attend(4); for (const c of ['urgence', 'sect', 'cadenas', 'purge']) P.appuie(c);
     vide(P); const dit = P.appuie('demarrer'); P.appuie('urgence'); P.appuie('demarrer');
     verifie(/^Arrêt d'urgence enfoncé : tirez-le d'abord/.test(dit) && /\| À retenir : \| Hors de l'ordre : « Arrêt d'urgence » avant « Arrêter avec le bouton Arrêt »\.$/.test(P.bilan() || ''), `tirer l'arrêt d'urgence quand le message le demande n'est pas compté (${P.bilan() || `BLOQUÉ : ${P.etape()}`})`);
+    const V = panneau('compresseur-r55'); V.lance('Démarrer et mettre en pression', 'Jouer');
+    for (const c of ['v_huile', 'v_courroie', 'v_boyaux', 'purge', 'purge', 'cadenas', 'sect', 'demarrer']) V.appuie(c);
+    V.attend(4); V.appuie('sortie'); const ouvre = etat.sortie; V.appuie('sortie'); V.attend(4);
+    verifie(ouvre > 0 && etat.sortie === 0, `vanne de sortie touchée une deuxième fois pendant qu'elle s'ouvre : elle se referme (${ouvre.toFixed(2)} puis ${etat.sortie.toFixed(2)})`);
     R.agir = agir;
+  }
+
+  // ---------------------------------------------------------------- une fausse manœuvre, à n'importe quelle étape : le bouton entouré ramène au bout
+  {
+    const { MACHINES } = await vite.ssrLoadModule('/src/ui/features/simulation/machines.js');
+    const ID = { r55: 'compresseur-r55', surcompresseur: 'surcompresseur-r55' }, pris = [], cher = [];
+    /** Quelqu'un qui ne touche que le bouton entouré (ou « Montrer le bouton »), sauf un geste de travers à l'étape k ; il le retouche s'il reste entouré 15 s. */
+    const suit = (P, S, k, faux) => {
+      let n = -1, vue = '', fait = !faux, der = '', refus = 0, depuis = 0;
+      for (let t = 0; t < 400 && !P.bilan(); t++) {
+        const e = P.etape(); if (e !== vue) { vue = e; der = ''; if (S.etapes[n + 1] && e.startsWith(S.etapes[n + 1].titre)) n += 1; }
+        if (!fait && n === k) { fait = true; der = ''; P.appuie(faux); }
+        if (!P.bilan() && !P.cible().length) P.bouton('Montrer le bouton')?.onclick();
+        const [c] = P.bilan() ? [] : P.cible();
+        if (c && (der !== c || t - depuis > 15)) { der = c; depuis = t; const dit = P.appuie(c); if (/d'abord|avant de/.test(dit)) { der = ''; refus += 1; if (refus > 2) return `« ${c} » entouré et refusé : ${dit}`; } P.attend(c === 'sortie' ? 4 : 0.3); }
+        else P.attend(1);
+      }
+      return P.bilan() ? '' : `pris à « ${P.etape()} »`;
+    };
+    let parcours = 0;
+    for (const M of MACHINES) for (const S of M.scenarios) for (const faux of [null, 'cadenas', 'urgence', 'sortie', 'sect', 'entree', 'arret', 'demarrer']) for (let k = 0; k < (faux ? S.etapes.length : 1); k++) {
+      if (faux && !M.groupes.some((g) => g.commandes.some((c) => c.id === faux))) continue;
+      const P = panneau(ID[M.id]);
+      if (!S.id.endsWith('-demarrer')) { P.lance(M.scenarios[0].titre, '▶ Démonstration'); P.fini(); P.suivant(); }
+      else if (M.id !== 'r55') { P.machine(MACHINES[0].nom); P.lance(MACHINES[0].scenarios[0].titre, '▶ Démonstration'); P.fini(); P.suivant(); P.machine('Surcompresseur'); }
+      P.lance(S.titre, 'Jouer'); parcours += 1; const ou = `${S.id}, étape ${k + 1}, ${faux}`, r = suit(P, S, k, faux);
+      if (r) pris.push(`${ou} : ${r}`); else if (P.bilan().split(' | ').length - 3 > (faux ? 1 : 0)) cher.push(`${ou} : ${P.bilan()}`);
+    }
+    verifie(!pris.length, `${parcours} parcours avec une fausse manœuvre : le bouton entouré ramène toujours au bout${pris.length ? ` ; ${pris.length} pris : ${pris.slice(0, 5).join(' ; ')}` : ''}`);
+    verifie(!cher.length, `un seul geste de travers ne coûte qu'une faute${cher.length ? ` ; ${cher.length} : ${cher.slice(0, 4).join(' ; ')}` : ''}`);
   }
 
   // ---------------------------------------------------------------- vérifications, arrêt d'urgence oublié, bouton entouré

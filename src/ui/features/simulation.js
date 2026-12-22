@@ -362,13 +362,16 @@ export default {
         if (b.textContent !== t) b.textContent = t;
         const on = c.on ? !!c.on(s) : c.fait ? !!c.fait(s) : false;
         b.classList.toggle('on', on);
-        b.classList.toggle('cible', !!etape && etape.cmd === id && scen.M === M && !demo && scen.montre === scen.i);
+        b.classList.toggle('cible', !!etape && aToucher() === id && scen.M === M && !demo && scen.montre === scen.i);
         b.setAttribute('aria-pressed', String(on));
       }
       majLigne();
     }
 
     // ---------------------------------------------------------------- scénarios
+    // Bouton à entourer : celui que le dernier refus demande (« posez votre cadenas avant de… »), sinon celui de l'étape. Le
+    // bouton de l'étape restait entouré pendant que la machine le refusait.
+    const aToucher = () => scen.suite[0] || scen.def.etapes[scen.i]?.cmd;
     function majScen() {
       const z = $('.simulation-scen'); z.replaceChildren();
       const M = courant;
@@ -397,9 +400,9 @@ export default {
         const bs = el('div', 'simulation-btns');
         const bd = el('button', demo ? 'btn' : 'btn primary', demo ? '⏸ Reprendre les commandes' : '▶ Démonstration'); bd.type = 'button';
         bd.onclick = () => (demo ? arreteDemo('Vous avez les commandes.') : demarreDemo()); bs.appendChild(bd);
-        if (e?.cmd && scen.M === M && !demo && scen.montre !== scen.i) {
+        if (aToucher() && scen.M === M && !demo && scen.montre !== scen.i) {
           const bb = el('button', 'btn', 'Montrer le bouton'); bb.type = 'button';
-          bb.onclick = () => { scen.montre = scen.i; majScen(); majUI(true); boutons.get(e.cmd)?.b.scrollIntoView?.({ block: 'nearest' }); };
+          bb.onclick = () => { scen.montre = scen.i; majScen(); majUI(true); boutons.get(aToucher())?.b.scrollIntoView?.({ block: 'nearest' }); };
           bs.appendChild(bb);
         }
         if (scen.M !== M) { const bm = el('button', 'btn', 'Aller à la machine'); bm.type = 'button'; bm.onclick = () => choisit(scen.M); bs.appendChild(bm); }
@@ -430,7 +433,7 @@ export default {
       if (S.id.endsWith('-demarrer')) s.verifs = {}; // une vérification se refait à chaque démarrage
       s.tour = false; s.signale = false; s.essai = false;
       S.prepare?.(s);
-      scen = { M, def: S, i: 0, fautes: [], demandes: new Set(), fini: false, demo: !!enDemo };
+      scen = { M, def: S, i: 0, fautes: [], demandes: new Set(), suite: [], fini: false, demo: !!enDemo };
       if (enDemo) demarreDemo(); else majScen();
       majUI(true);
     }
@@ -451,7 +454,7 @@ export default {
         ctx.toast(`Scénario terminé : ${score} / 100`, 3000);
         majScen(); return;
       }
-      if (bouge) majScen();
+      if (bouge) { scen.suite = []; majScen(); }
     }
 
     // ---------------------------------------------------------------- actions
@@ -460,7 +463,7 @@ export default {
       if (!parDemo && demo) arreteDemo('Vous reprenez les commandes.');
       const etape = scen && !scen.fini && scen.M === M ? scen.def.etapes[scen.i] : null;
       // nom du geste avant de le faire : après, « Poser mon cadenas » est devenu « Retirer mon cadenas »
-      const geste = fr(val(boutons.get(id)?.c.libelle, s) || id);
+      const bc = boutons.get(id)?.c, geste = fr(val(bc?.geste || bc?.libelle, s) || id);
       const juge = scen && !scen.fini && scen.M === M;
       const interdit = juge && scen.def.interdit?.find((x) => x.cmd === id && x.si(s)); // vu avant le geste
       const r = M.agir(s, id, env) || {};
@@ -468,8 +471,8 @@ export default {
       else if (r.refus) ctx.toast(fr(r.refus), 3600);
       else if (r.msg) ctx.toast(fr(r.msg), 2600);
       if (juge) {
-        if (r.faute) faute(r.faute);
-        if (interdit) faute({ g: interdit.g, texte: interdit.texte });
+        // un seul geste, une seule faute : le geste interdit passe avant ce que la machine lui reproche
+        if (interdit) faute({ g: interdit.g, texte: interdit.texte }); else if (r.faute) faute(r.faute);
         // un geste qui change la machine hors de l'ordre de la procédure : remarque (sans danger direct) ; pendant une attente
         // aussi, sauf ce que l'étape permet (arrêter un compresseur qui chauffe) et l'arrêt d'urgence, jamais compté. Ni un
         // geste sans effet (« Déjà arrêté »), ni celui qu'un message vient de demander (« Arrêt d'urgence enfoncé : tirez-le »)
@@ -477,6 +480,7 @@ export default {
         const horsOrdre = !r.refus && !r.rien && !demande && !interdit && etape && etape.cmd !== id && !id.startsWith('v_') && id !== 'signaler' && !r.faute
           && !(etape.attente && (id === 'urgence' || etape.permis?.includes(id)));
         if (!interdit) for (const c of r.demande || []) scen.demandes.add(c);
+        scen.suite = r.refus ? (interdit ? [] : [...(r.demande || [])]) : scen.suite.filter((c) => c !== id);
         if (horsOrdre) faute({ g: 0, texte: `Hors de l'ordre : « ${geste} » ${etape.attente ? 'pendant' : 'avant'} « ${etape.titre} ».` });
         if (r.refus || r.faute || interdit || horsOrdre) scen.montre = scen.i; // après une erreur, le bon bouton s'entoure
       }
