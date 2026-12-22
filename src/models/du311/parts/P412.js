@@ -22,15 +22,17 @@
 //   vers l'entrée de câbles sous l'armoire électrique avant (le panneau de
 //   relais n'est pas modélisé dans la machine) ;
 // - réservoir d'agent et son support (24) contre la face droite (+Z) du
-//   réservoir hydraulique, flexible de gaz depuis l'actionneur derrière le
-//   réservoir hydraulique ; té de distribution (25) sous le cadre (y 0.50),
-//   flexibles d'agent 1/2 po sous le cadre puis à travers le pont vers six
-//   buses V-1/2 (26) sur équerres (28), chacune serrée entre deux rondelles
-//   frein (27) ; buses avant droite / gauche derrière les sièges des paliers
-//   du mât (fixes : le châssis de glissière bascule), vers le centre du pont,
-//   arrière droite / gauche vers le moteur, avant milieu sous le pont
-//   derrière le réservoir d'air vers l'arrière, arrière
-//   milieu sous le pont devant la traverse arrière vers l'avant ;
+//   réservoir hydraulique ; flexible de gaz de l'actionneur à son entrée du
+//   haut, passé sous la marche ; sortie de la poudre au pied ;
+// - croix de distribution (25) sous le longeron droit et trois tés : buses
+//   avant (té sous le pont, contre le longeron), buses du milieu (sous la
+//   pompe du diesel), buses arrière (sur le support 22 du porteur) ; onze
+//   flexibles, un coude au dos de chaque buse (schéma de la page 412) ;
+// - six buses V-1/2 (26) sur équerres (28), chacune serrée entre deux
+//   rondelles frein (27) : avant droite et gauche derrière les sièges des
+//   paliers du mât (page 414 : « slideover rest »), arrière droite et gauche
+//   sur les équerres 26 et 25 du porteur (P328 : « bracket, FS nozzle »),
+//   avant milieu sous le pont, arrière milieu sous le panneau électrique ;
 // - étiquettes (29), six passe-câbles 3 trous (30*) et fil plombé (31*) de
 //   l'actionneur manuel arrière (repères * : option extinction automatique).
 // Repère : repère machine P010 (voir frame.js) : X vers l'avant, Y vers le
@@ -38,8 +40,11 @@
 // l'abaisse de 7 cm (pont du porteur à y = 0.69). Encombrement de la fiche
 // ≈ 4.3 (X, de -2.35 à 1.99) × 1.2 (Y, de 0.43 à 1.66) × 1.6 (Z, de -0.74 à
 // 0.88) m.
-// Les flexibles d'agent ne sont pas listés : ils sont rattachés au té (25).
-// Câbles et flexibles représentés par cable() / hose().
+// Les flexibles d'agent et les tés ne sont pas listés : ils sont rattachés à
+// la croix (25), le flexible de gaz au réservoir (24). Tracés : _boyaux.js.
+
+import { boyau, prise } from './_boyaux.js';
+import { BUSES328 } from './P328.js';
 
 export default function P412(api) {
   const { THREE, S } = api;
@@ -226,8 +231,8 @@ export default function P412(api) {
     merged([
       at(cyl(0.035, 0.05, 'brass', { seg: 16 }), [TK[0], TK[1] + 0.6, TK[2]]),
       at(nut(0.05, 0.02, 'brass'), [TK[0], TK[1] + 0.63, TK[2]]),
-      at(cyl(0.008, 0.06, 'brass', { axis: 'x', seg: 10 }), [TK[0] + 0.04, TK[1] + 0.61, TK[2]]),
-      at(cyl(0.008, 0.06, 'brass', { axis: 'z', seg: 10 }), [TK[0], TK[1] + 0.61, TK[2] - 0.04]),
+      at(cyl(0.0115, 0.02, 'brass', { axis: 'x', seg: 14 }), [TK[0] - 0.091, TK[1] + 0.47, TK[2]]), // entrée du gaz, en haut
+      at(cyl(0.0165, 0.02, 'brass', { axis: 'x', seg: 14 }), [TK[0] + 0.091, TK[1] + 0.065, TK[2]]), // sortie de la poudre, au pied
     ], 'brass'),
     // support : semelle, dossier boulonné au réservoir hydraulique, deux sangles
     merged([
@@ -236,68 +241,83 @@ export default function P412(api) {
       ...[0.12, 0.42].map((dy) => at(ring(0.104, 0.1, 0.035, 'black', { seg: 28 }), [TK[0], TK[1] + dy, TK[2]])),
       ...[0.12, 0.42].map((dy) => at(box(0.035, 0.035, 0.035, 'black'), [TK[0], TK[1] + dy, 0.652])),
     ], 'black'),
-    // flexible de gaz propulseur : actionneur (21) → entrée du réservoir
-    hose([[ACT[0], ACT[1], ACT[2] + 0.06], [-2.20, 0.93, 0.10], [-2.035, 0.92, 0.20], [-2.035, 0.92, 0.60], [-1.92, 1.05, 0.74], [-1.89, 1.30, 0.77], [TK[0] - 0.07, TK[1] + 0.61, TK[2]]], 0.005),
+    // flexible de gaz propulseur 1/4 po : actionneur (21) → entrée du haut du réservoir, passé sous la marche
+    boyau('P412.gaz', prise([ACT[0], ACT[1], ACT[2] + 0.032], [0, 0, 1]), prise([TK[0] - 0.1, TK[1] + 0.47, TK[2]], [-1, 0, 0]), 0.007, {
+      route: { pas: 0.35, marge: 0.3 }, via: [[-2.02, 0.345, 0.3]], raideur: 0.7,
+      circuit: ['extinction-gaz', 'Gaz propulseur', '21', '24'],
+    }),
   ), [0, 0.1, 0.25]);
 
-  // ================================================ 25 — té de distribution et flexibles d'agent
-  const TEE = [-1.40, 0.50, 0.40]; // sous le cadre, entre les longerons
-  // Buses : position de l'équerre et direction du jet
+  // ================================================ 25 — croix de distribution et flexibles d'agent
+  // Réseau du schéma : le réservoir alimente la croix (25) ; de la croix, un flexible va au té des deux buses avant, un
+  // au té des deux buses du milieu, un au té des deux buses arrière ; de chaque té, un flexible par buse, vissé sur le
+  // coude au dos de la buse. Raccords de 1/2 po ; flexibles courus sous le cadre et le long des tôles.
+  // m : repère machine (pont du porteur à y 0.69) → repère de la fiche (pont à y 0.76).
+  const m = (x, y, z) => [x, y + 0.07, z];
+  const RH = 0.011, C0 = 0.021; // rayon du boyau ; du centre d'un té à la face de ses orifices
+  // Buses : pied sur la tôle qui porte l'équerre, normale de cette tôle, jet (dans le plan de la tôle), sortie du coude.
+  const h45 = Math.SQRT1_2;
   const NOZ = [
-    // (les deux buses avant sont fixes, derrière les sièges des paliers de l'arbre de basculement
-    // du mât : le châssis de glissière bascule de 15° vers l'avant à 90° vers l'arrière)
-    { p: [1.645, 0.91, 0.49], d: [-1, -0.25, -0.5] }, // avant, côté +Z, vers le centre du pont
-    { p: [1.645, 0.91, -0.49], d: [-1, -0.25, 0.5] }, // avant, côté −Z
-    { p: [-0.75, 1.62, 0.55], d: [0.1, -1, -0.3] }, // arrière droite, vers le moteur
-    { p: [-0.70, 1.39, -0.66], d: [0.1, -0.8, 0.9] }, // arrière gauche, sur le refroidisseur, vers le moteur
-    { p: [1.32, 0.53, 0.0], d: [-1, -0.12, 0] }, // avant milieu, sous le pont derrière le réservoir d'air, vers l'arrière
-    { p: [-1.78, 0.62, -0.10], d: [1, -0.1, 0] }, // arrière milieu, sous le pont, vers l'avant
-  ];
-  const top = (n) => { const d = V(n.d).normalize(); return V(n.p).addScaledVector(d, -0.045).toArray(); };
-  const RH = 0.0095;
-  // Flexibles sous le cadre (y 0.43 à 0.50, sous les longerons et traverses),
-  // montée devant la traverse avant (x 1.975) ou à travers le pont arrière.
-  const lines = [
-    [TEE, [-1.0, 0.50, 0.38], [0.5, 0.455, 0.40], [1.45, 0.50, 0.395], [1.585, 0.57, 0.40], [1.615, 0.78, 0.44], top(NOZ[0])],
-    [TEE, [-1.2, 0.478, 0.2], [-0.6, 0.478, -0.38], [0.5, 0.445, -0.40], [1.45, 0.478, -0.395], [1.585, 0.56, -0.40], [1.615, 0.78, -0.44], top(NOZ[1])],
-    [TEE, [-1.0, 0.50, 0.50], [-0.75, 0.52, 0.53], [-0.75, 0.80, 0.53], [-0.752, 1.50, 0.545], top(NOZ[2])],
-    [TEE, [-1.2, 0.434, 0.1], [-0.75, 0.434, -0.42], [-0.68, 0.50, -0.545], [-0.68, 0.80, -0.545], [-0.70, 1.38, -0.58], top(NOZ[3])], // entre les tôles du pont, à côté du seau de graisse (P400)
-    [TEE, [-1.0, 0.456, 0.30], [0.5, 0.456, 0.08], [1.0, 0.456, 0.04], [1.25, 0.50, 0.0], top(NOZ[4])],
-    [TEE, [-1.62, 0.49, 0.2], [-1.83, 0.52, 0.0], [-1.84, 0.60, -0.08], top(NOZ[5])],
-  ];
+    { n: 'av-d', f: m(1.72, 0.83, 0.49), t: [-1, 0, 0], d: [0, -0.55, -0.835], u: [-1, 0, 0] }, // avant droite, repose-glissière
+    { n: 'av-g', f: m(1.72, 0.83, -0.49), t: [-1, 0, 0], d: [0, -0.55, 0.835], u: [-1, 0, 0] }, // avant gauche
+    { n: 'ar-d', f: m(...BUSES328.droite.p), t: BUSES328.droite.n, d: [0.72 * h45, -0.69, -0.72 * h45], u: [-0.86, -0.36, -0.37] }, // arrière droite, équerre 26 du porteur
+    { n: 'ar-g', f: m(...BUSES328.gauche.p), t: BUSES328.gauche.n, d: [0.72, -0.69, 0], u: [-0.69, -0.72, 0] }, // arrière gauche, équerre 25
+    { n: 'mi-av', f: m(1.34, 0.67, 0), t: [0, -1, 0], d: [-1, 0, 0], u: [0, 0, 1] }, // milieu avant, sous le pont, vers l'arrière
+    { n: 'mi-ar', f: m(-1.5, 0.38, -0.05), t: [0, -1, 0], d: [1, 0, 0], u: [0, 0, -1] }, // milieu arrière, sous le panneau électrique, vers l'avant
+  ].map((b) => ({ ...b, d: V(b.d).normalize(), t: V(b.t), u: V(b.u).normalize(), p: V(b.f).addScaledVector(V(b.t), 0.022) }));
+  // Té ou croix : bras cylindriques vers chaque orifice, noyau rond.
+  const te = (p, dirs, mat) => merged([torus(0.006, 0.0125, mat), ...dirs.map((d) => { const c = cyl(0.0155, C0, mat, { seg: 16 }); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), V(d)); c.position.copy(V(d).multiplyScalar(C0 / 2)); return c; })], mat).translateX(p[0]).translateY(p[1]).translateZ(p[2]);
+  const port = (p, d) => prise(V(p).addScaledVector(V(d), C0), d);
+  const CX = m(-0.5, 0.445, 0.36), TA = m(1.22, 0.615, 0.387), TM = m(-0.15, 0.4, -0.05), TR = m(-0.985, 1.12, 0.441);
+  const X = [1, 0, 0], Xm = [-1, 0, 0], Yp = [0, 1, 0], Ym = [0, -1, 0], Z = [0, 0, 1], Zm = [0, 0, -1];
+  // Coude au dos de chaque buse : corps en équerre, orifice tourné vers l'arrivée du flexible.
+  const dos = NOZ.map((b) => b.p.clone().addScaledVector(b.d, -0.036));
+  const coude = (b, i) => {
+    const g = group(merged([box(0.025, 0.026, 0.025, 'brass', { r: 0.003 }), at(cyl(0.0135, 0.02, 'brass', { axis: 'x', seg: 14 }), [0.009, 0, 0])], 'brass'));
+    g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(b.u, b.d.clone().negate(), b.u.clone().cross(b.d.clone().negate())));
+    g.position.copy(dos[i]);
+    return g;
+  };
+  const buse = (i) => prise(dos[i].clone().addScaledVector(NOZ[i].u, 0.019), NOZ[i].u);
+  const flex = (cle, a, b, de, vers, o = {}) => boyau(`P412.${cle}`, a, b, RH, { radial: 7, route: { pas: 0.45, marge: 0.3 }, circuit: ['extinction-poudre', 'Poudre extinctrice', de, vers], ...o });
   P('25', group(
-    merged([
-      at(box(0.05, 0.04, 0.04, 'brass', { r: 0.004 }), TEE),
-      at(nut(0.03, 0.02, 'brass', { axis: 'x' }), [TEE[0] + 0.035, TEE[1], TEE[2]]),
-      at(nut(0.03, 0.02, 'brass', { axis: 'x' }), [TEE[0] - 0.035, TEE[1], TEE[2]]),
-      at(nut(0.03, 0.02, 'brass'), [TEE[0], TEE[1] + 0.03, TEE[2]]),
-    ], 'brass'),
-    // descente réservoir → té
-    // descente réservoir → té : à travers le pont devant le réservoir hydraulique
-    tube([[TK[0] + 0.07, TK[1] + 0.61, TK[2]], [-1.55, 1.30, 0.77], [-1.42, 1.0, 0.62], [-1.42, 0.80, 0.50], [-1.41, 0.62, 0.45], [TEE[0], TEE[1] + 0.04, TEE[2]]], RH, 'hose', { seg: 24, radial: 8 }),
-    ...lines.map((pts) => tube(pts, RH, 'hose', { seg: 36, radial: 8, tension: 0.5 })),
+    te(CX, [X, Xm, Z, Zm], 'brass'), te(TA, [Xm, X, Zm], 'brass'), te(TM, [Z, X, Xm], 'brass'), te(TR, [Ym, Yp, Zm], 'brass'),
+    ...NOZ.map(coude),
+    flex('reservoir', prise([TK[0] + 0.101, TK[1] + 0.065, TK[2]], X), port(CX, Z), '24', '25'),
+    flex('avant', port(CX, X), port(TA, Xm), '25', '26'),
+    flex('milieu', port(CX, Zm), port(TM, Z), '25', '26'),
+    flex('arriere', port(CX, Xm), port(TR, Ym), '25', '26'),
+    flex('av-d', port(TA, X), buse(0), '25', '26'),
+    flex('av-g', port(TA, Zm), buse(1), '25', '26'),
+    flex('ar-d', port(TR, Yp), buse(2), '25', '26'),
+    flex('ar-g', port(TR, Zm), buse(3), '25', '26'),
+    flex('mi-av', port(TM, X), buse(4), '25', '26'),
+    flex('mi-ar', port(TM, Xm), buse(5), '25', '26'),
   ), [0, -0.12, 0]);
 
   // ================================================ 26 — buses, 27 — rondelles frein, 28 — équerres
-  // Repère local : jet vers -Y, aile percée de l'équerre dans le plan y = 0.
-  NOZ.forEach((n, i) => {
-    const away = V(n.d).normalize().multiplyScalar(-0.06).toArray();
+  // Repère local : jet vers -Y, aile percée de l'équerre dans le plan y = 0, l'autre aile contre la tôle (côté -Z).
+  NOZ.forEach((n) => {
+    const away = n.d.clone().multiplyScalar(-0.06).toArray();
+    const pose = (o, dy = 0) => {
+      const y = n.d.clone().negate();
+      o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(y.clone().cross(n.t), y, n.t));
+      o.position.copy(n.p).addScaledVector(y, dy);
+      return o;
+    };
     // buse V-1/2 : six-pans, corps fileté, embout à fente de jet
-    P('26', aim(group(merged([
+    P('26', pose(group(merged([
       at(nut(0.022, 0.012, 'brass'), [0, 0.012, 0]),
       lathe([[0, -0.03], [0.008, -0.03], [0.011, -0.022], [0.011, 0], [0.008, 0], [0.008, 0.04], [0, 0.04]], 'brass', { seg: 14 }),
       at(box(0.016, 0.004, 0.003, 'brass'), [0, -0.03, 0]),
-    ], 'brass')), n.p, n.d), away);
+    ], 'brass'))), away);
     // rondelles frein de part et d'autre de l'aile
-    for (const dy of [0.004, -0.004]) {
-      P('27', aim(group(ring(0.011, 0.0065, 0.002, 'zinc', { seg: 12 })), V(n.p).addScaledVector(V(n.d).normalize(), -dy).toArray(), n.d), V(away).multiplyScalar(dy > 0 ? 0.6 : 0.3).toArray());
-    }
+    for (const dy of [0.004, -0.004]) P('27', pose(group(ring(0.011, 0.0065, 0.002, 'zinc', { seg: 12 })), dy), V(away).multiplyScalar(dy > 0 ? 0.6 : 0.3).toArray());
     // équerre : aile percée et aile de fixation (deux trous)
-    P('28', aim(group(merged([
+    P('28', pose(group(merged([
       plate(0.05, 0.04, 0.004, 'black', { holes: [[0, 0, 0.0075]] }),
       at(plate(0.05, 0.05, 0.004, 'black', { holes: [[-0.012, 0, 0.004], [0.012, 0, 0.004]] }), [0, 0.025, -0.02], [Math.PI / 2, 0, 0]),
-    ], 'black')), n.p, n.d), V(away).multiplyScalar(0.15).toArray());
-    void i;
+    ], 'black'))), V(away).multiplyScalar(0.15).toArray());
   });
 
   // ================================================ 30* — passe-câbles 3 trous (×6)

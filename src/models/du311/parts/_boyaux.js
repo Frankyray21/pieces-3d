@@ -4,14 +4,16 @@
 //    r le rayon extérieur du boyau (0,0070 pour 1/4 po, 0,0090 pour 3/8, 0,0110 pour 1/2, 0,0150 pour 3/4,
 //    0,0190 pour 1 po, 0,0335 pour 2 po) ; o : versA / versB (sortie voulue : coude 45 ou 90), raccordA / raccordB
 //    (options de raccord()), nuA / nuB pour un bout sans raccord commun (œil de banjo, cannelure, collier : la pièce le
-//    dessine elle-même, au besoin avec banjo() ou collier()), via (points de passage), long ou mou, raideur, courbe ;
+//    dessine elle-même, au besoin avec banjo() ou collier()), via (points de passage), long ou mou, raideur, courbe,
+//    route : { pas, marge } pour un boyau couru le long du châssis (chemin cherché à la cuisson, tenu tous les pas m) ;
 //  - les tracés, longs à calculer (_corde.js), sont cuits dans _traces.js sous leur clé, au contact des vraies pièces de
 //    la machine : après tout changement de prise, de via ou de pièce voisine, relancer
 //      node src/models/du311/cuire-traces.mjs [clé…]
 //  - les maillages portent geometry.userData.fin : _ensemble.js ne les tasse pas et ne les fond qu'entre eux.
 import * as THREE from 'three';
 import * as S from '../../../viewer/shapes.js';
-import { prise, prisePosee, raccord, gaine } from '../../../refonte/_commun/raccords.js';
+import { mat as matiere } from '../../../viewer/materials.js';
+import { prise, prisePosee, raccord } from '../../../refonte/_commun/raccords.js';
 import { depart, latte } from './_corde.js';
 import { TRACES } from './_traces.js';
 
@@ -79,6 +81,29 @@ function trace(cle, a, b, r, o) {
   return latte(a, b, r, { ...o, tours: 1500 });
 }
 
+/** Gaine à anneaux inégaux : serrés dans les courbes (8° au plus), rares dans les longues droites. */
+class Anneaux extends THREE.Curve {
+  constructor(p, t) { super(); this.p = p; this.t = t; }
+  getPointAt(u, o = new THREE.Vector3()) { return o.copy(this.p[Math.round(u * (this.p.length - 1))]); }
+  getTangentAt(u, o = new THREE.Vector3()) { return o.copy(this.t[Math.round(u * (this.t.length - 1))]); }
+}
+function gaine(points, r, mat, radial = r > 0.0125 ? 12 : 9) {
+  const c = new THREE.CatmullRomCurve3(points, false, 'centripetal'), n = Math.max(16, Math.round(c.getLength() / (0.8 * r)));
+  c.arcLengthDivisions = Math.max(200, 4 * n);
+  const P = [], T = []; let garde = null, long = 0, tour = 0, avant = null;
+  for (let i = 0; i <= n; i++) {
+    const p = c.getPointAt(i / n), t = c.getTangentAt(i / n);
+    if (avant) { long += p.distanceTo(avant.p); tour += t.angleTo(avant.t); }
+    if (!garde || i === n || i < 3 || i > n - 3 || tour > 0.13 || long > 26 * r) { P.push(p); T.push(t); garde = p; long = tour = 0; }
+    avant = { p, t };
+  }
+  const g = new THREE.TubeGeometry(new Anneaux(P, T), P.length - 1, r, radial, false);
+  g.userData.edgeAngle = 70;
+  const m = new THREE.Mesh(g, typeof mat === 'string' ? matiere(mat) : mat);
+  m.userData.noEdges = true;
+  return m;
+}
+
 /** Boyau complet entre deux prises : raccords, douilles et gaine (voir en tête de fichier). */
 export function boyau(cle, A, B, r, { versA = null, versB = null, raccordA = {}, raccordB = {}, nuA = false, nuB = false, mat = 'hose', matRaccord = 'zinc', radial, circuit = null, ...o } = {}) {
   const g = new THREE.Group();
@@ -86,7 +111,7 @@ export function boyau(cle, A, B, r, { versA = null, versB = null, raccordA = {},
   const a = nuA ? nu(A) : embout(A, r, { vers: versA, mat: matRaccord, ...raccordA });
   const b = nuB ? nu(B) : embout(B, r, { vers: versB, mat: matRaccord, ...raccordB });
   const pts = trace(cle, a, b, r, o);
-  const m = gaine(pts, r, mat, radial ? { radial } : {});
+  const m = gaine(pts, r, mat, radial);
   m.geometry.userData.fin = true;
   if (globalThis.CUISSON_DU311 || globalThis.CONTROLE_DU311) g.userData.axe = { cle, r, a, b, o, pts, gaine: m };
   if (circuit) { const [id, nom, de, vers] = circuit; Object.assign(m.userData, { circuit: id, circuitLabel: nom, circuitFrom: de, circuitTo: vers }); }

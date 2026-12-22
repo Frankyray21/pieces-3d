@@ -54,6 +54,12 @@ const ZPALIER = 0.49; // paliers 14 de P170
 // Mât couché (90° vers l'arrière) : hauteur du dos du mât, à 0.70 m devant l'arbre quand il est dressé.
 const DOS_MAT = PIVOT[1] + 0.7;
 
+// Pied des buses arrière du système d'extinction sur les équerres 26 (droite) et 25 (gauche) : point sur la tôle, normale.
+export const BUSES328 = {
+  droite: { p: [-0.834, 1.6, 0.4333], n: [-Math.SQRT1_2, 0, -Math.SQRT1_2] },
+  gauche: { p: [-0.9, 1.255, -0.096], n: [0, 0, -1] },
+};
+
 export default function P328(api) {
   const { THREE, S } = api;
   const { box, cyl, lathe, merged, group, at, tube } = S;
@@ -262,9 +268,16 @@ export default function P328(api) {
   // 21 : tôle verticale de 16 1/2 × 36 po au droit du longeron, x de −1.29 à −0.87 (vue de côté, page 330) : le
   // moteur du groupe de pompage y est boulonné par ses pattes, arbre vers le bas.
   P('21', merged([box(0.42, 0.92, 0.012, 'grey', { pos: [-1.08, 0.94, 0.48] }), ...[-0.204, 0.204].map((dx) => box(0.012, 0.92, 0.05, 'grey', { pos: [-1.08 + dx, 0.94, 0.461] }))], 'grey'), [0, 0, 0.3]);
-  P('22', merged([box(0.06, 0.55, 0.01, 'grey', { pos: [-1.0, DECK + 0.27, 0.36] }), box(0.2, 0.01, 0.06, 'grey', { pos: [-1.0, DECK + 0.55, 0.36] })], 'grey'), [0.2, 0.3, 0]);
-  P('25', angle(-0.95, 1.05, 0.35, 0.1, 0.06, 0.08), [0.1, 0.25, 0]);
-  P('26', angle(-1.65, 0.75, 0.5, 0.1, 0.06, 0.08), [-0.1, 0.2, 0.15]);
+  // 22 : cadre en U renversé derrière la tôle 21, dessus à y = 1.64 (vue de côté et vue de dessus, page 330).
+  P('22', merged([
+    box(0.09, 0.008, 0.56, 'grey', { pos: [-1.0, 1.636, 0.19] }),
+    box(0.09, 0.64, 0.008, 'grey', { pos: [-1.0, 1.32, 0.466] }), box(0.128, 0.4, 0.008, 'grey', { pos: [-0.982, 1.2, 0.466] }),
+    box(0.09, 0.61, 0.008, 'grey', { pos: [-1.0, 1.335, -0.086] }),
+  ], 'grey'), [0.2, 0.3, 0]);
+  // 25, 26 : équerres des buses arrière du système d'extinction (P412), en bout des deux jambants du support 22 :
+  // 26 à droite, en haut, bout plié à 45° vers l'axe ; 25 à gauche, plus bas (page 328).
+  P('25', merged([box(0.17, 0.05, 0.006, 'grey', { pos: [-0.96, 1.255, -0.093] })], 'grey'), [0.1, 0.25, 0]);
+  P('26', merged([box(0.176, 0.05, 0.006, 'grey', { pos: [-0.957, 1.6, 0.473] }), box(0.084, 0.05, 0.006, 'grey', { pos: [-0.84, 1.6, 0.4435], rot: [0, Math.PI / 4, 0] })], 'grey'), [-0.1, 0.2, 0.15]);
   const elec = K.plate(0.4, 0.45, 0.006, 'grey', { holes: [[-0.15, -0.18, 0.005], [0.15, -0.18, 0.005], [-0.15, 0.18, 0.005], [0.15, 0.18, 0.005]] });
   elec.rotation.x = R90;
   elec.position.set(-1.38, 0.75, -0.5);
