@@ -63,11 +63,11 @@ const SALE_FRAG = /* glsl */`
   float bb = 1.0 - smoothstep( 0.3, 1.02, haut + ( nL - 0.5 ) * 0.55 + ( nM - 0.5 ) * 0.3 );
   float gou = smoothstep( 0.66 - 0.13 * bb, 0.71 - 0.13 * bb, nT * 0.6 + nF * 0.4 ) * smoothstep( 0.0, 0.35, bb );
   float boub = clamp( max( gou * 0.62, bb * bb * ( 0.12 + 0.4 * smoothstep( 0.35, 0.75, nM * 0.55 + nF * 0.45 ) ) ), 0.0, 0.8 ) * ( 0.35 + 0.65 * vert ) * ( 1.0 - 0.35 * drNoir ) * usFace;
-  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.142, 0.134, 0.118 ) * ( 0.75 + 0.5 * nF ), boub );
+  diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.142, 0.134, 0.118 ), vec3( 0.122, 0.121, 0.117 ), drNoir ) * ( 0.75 + 0.5 * nF ), boub );
   usRug = mix( usRug, 0.95, boub ); usCC *= 1.0 - boub;
   // poussière posée sur les dessus, essuyée par plaques
   float poub = smoothstep( 0.7, 0.97, dessus ) * ( 0.03 + 0.25 * smoothstep( 0.4, 0.74, nL * 0.5 + nM * 0.32 + nF * 0.18 ) ) * ( 0.7 + 0.6 * nT ) * usFace;
-  diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.21, 0.18, 0.125 ), vec3( 0.17, 0.162, 0.145 ), drNoir ), clamp( poub, 0.0, 0.5 ) );
+  diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.21, 0.18, 0.125 ), vec3( 0.148, 0.146, 0.139 ), drNoir ), clamp( poub, 0.0, 0.5 ) );
   usRug = mix( usRug, 0.88, clamp( poub * 1.6, 0.0, 0.8 ) ); usCC *= 1.0 - clamp( poub * 1.8, 0.0, 0.9 );
 }
 roughnessFactor = clamp( usRug, 0.04, 1.0 );`;
@@ -94,7 +94,8 @@ const jaune = (nom, couleur, depots = []) => {
   return salir(matiere(nom, { color: couleur, roughness: 0.46, clearcoat: 0.5, clearcoatRoughness: 0.24 }, 'paint'), { uDrA: { value: A }, uDrB: { value: B } });
 };
 /** Même saleté (boue du bas, poussière, coulures) sans dépôt localisé. */
-const poussiere = (mat) => salir(mat, { uDrA: { value: Array.from({ length: NDEP }, () => new THREE.Vector4()) }, uDrB: { value: Array.from({ length: NDEP }, () => new THREE.Vector4()) } });
+const vides = () => ({ value: Array.from({ length: NDEP }, () => new THREE.Vector4(0, 0, 0, 0)) });
+const poussiere = (mat) => salir(mat, { uDrA: vides(), uDrB: vides() });
 /** Jaune dont fus() se sert à la place de JAUNE pendant la construction d'un assemblage (null : JAUNE). */
 let TEINTE = null;
 export const teinte = (m) => { const avant = TEINTE; TEINTE = m; return avant; };
@@ -136,7 +137,7 @@ export const JAUNE_MAT = jaune('jauneDR mât', 0xf8c40a, [
   [[0.13, 0.37, -0.131], [0.13, 1.58, -0.131], 0.02, 0.5], [[0.2, 0.53, -0.131], [0.2, 1.44, -0.131], 0.02, 0.5], [[-0.49, 0.9, 0.25], [-0.49, 0.9, 0.25], 0.17, 0.45], [[-0.18, 2.53, 0], [0.18, 2.53, 0], 0.03, 0.5]]);
 // Noir satiné des châssis, tables et supports : moins verni que le noir de la palette.
 export const NOIR = poussiere(matiere('noirDR', { color: 0x2b2c2f, roughness: 0.58, clearcoat: 0.3, clearcoatRoughness: 0.35 }, 'paintDark'));
-export const GOMME = poussiere(matiere('gommeDR', { color: 0x2a2928, roughness: 0.92, specularIntensity: 0.32 }, 'rubber'));
+export const GOMME = poussiere(matiere('gommeDR', { color: 0x262829, roughness: 0.92, specularIntensity: 0.32 }, 'rubber'));
 export const TEFLON = matiere('teflon', { color: 0xe6e3d8, roughness: 0.6 }, 'plastic');
 export const UHMW = matiere('uhmw', { color: 0x35537c, roughness: 0.62 }, 'plastic');
 export const COFFRET = matiere('grisCoffret', { color: 0xb4b8b8, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.4 }, 'paintSatin');

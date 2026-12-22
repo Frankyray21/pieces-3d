@@ -8,7 +8,7 @@ Repère : X vers la tête, Y vers le haut, Z vers le côté des portes ; origine
 | Échelle de la couverture | 378 px/m, vue tournée de 25,2°, plongée 7,7° | mesurée, calée sur le pneu |
 | Pneu 7.00-15 | Ø 740 mm | désignation écrite ; diamètre courant supposé |
 | Empattement, largeur hors pneus | 1,377 m ; 1,56 m | mesurées, couverture |
-| Encombrement au transport | 5,6 m (7,4 m avec le timon) × 1,6 m ; toit 2,26 m, treuil 2,38 m | sorti du modèle |
+| Encombrement au transport | 5,6 m (7,4 m avec le timon) × 1,6 m ; toit 2,21 m, gyrophare 2,26 m, treuil 2,38 m | sorti du modèle |
 | Compartiment moteur | X −2,17 à −0,10 ; largeur 1,51 m ; dessus 2,21 m | mesurées, couverture |
 | Toit du compartiment | 16 vis au bord, 6 perçages sur la casquette, 3 languettes de 76 mm par côté (X −1,70 ; −1,06 ; −0,44) | page 3 et page 2, vue A |
 | Bandeau arrière | trou Ø 62 mm au milieu, Y 2,06 | page 3, couverture |
