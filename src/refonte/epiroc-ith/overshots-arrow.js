@@ -74,7 +74,7 @@ const dicho = (f, a, b) => { for (let i = 0; i < 40; i++) { const c = (a + b) / 
  * et percé selon Z (trous : { x, y, rx, ry, un }) ; un : perçage d'un seul côté (+1 devant). Les parois sont de vrais perçages droits.
  */
 function masse(prof, { plats = [], fente = null, trous = [] } = {}, m = 'olive') {
-  const d = 0.00008, xs = new Set(prof.map((p) => p[0])); let pr = prof;
+  const d = 0.0004, xs = new Set(prof.map((p) => p[0])); let pr = prof;
   if (fente) {
     for (const x of [fente.x0 - d, fente.x0, fente.x1, fente.x1 + d]) if (x > prof[0][0] && x < prof[prof.length - 1][0]) xs.add(x);
     pr = [...xs].sort((a, b) => a - b).map((x) => [x, interp(prof, x)]);
@@ -181,7 +181,7 @@ const NEZ = [[0, 1.6], [1, 2.8], [29.4, 16.4], [31, 17], [35, 17], [36, 15.7], [
 function basCorps(k, xf, { rp, rb, m }) {
   const q = k * MM, [px, py] = PIVOT;
   const ame = tour([[244.3 * q, 6.6 * q], [244.3 * q, 17 * q], [(xf + 4) * q, 17 * q], [(xf + 4) * q, 6.6 * q]], m, { creux: true, seg: 24 }); // âme cachée : pas de jour aux raccords de facettes
-  return fondre(ame, masse([...NEZ, [xf + 0.5, TIGE]].map(([x, r]) => [x * q, r * q]), {
+  return fondre(ame, masse([...NEZ, [xf + 0.2, TIGE], [xf + 1.5, TIGE - 0.25]].map(([x, r]) => [x * q, r * q]), {
     plats: CARRE.map((p) => ({ ...p, x0: 76.5 * q })), fente: { x0: 47 * q, x1: 244 * q, h: 5.35 * q },
     trous: [{ x: 177 * q, y: 0, rx: 15.5 * q, ry: 12 * q }, { x: px * q, y: py * q, rx: rp * 1.02 }, { x: px * q, y: -py * q, rx: rp * 1.02 }, { x: 209 * q, y: 0, rx: rb * 1.02 }],
   }, m));
@@ -357,7 +357,7 @@ function souterrain(api, C) {
   } else {
     const cr = C.collet, h6 = 8, c0 = s2 + 0.2 + (C.douille ? C.douille.fond : 0), v1 = c0 + h6 + C.haut; C._v1 = v1; // collet
     const rv = C.douille ? C.douille.int : rs;
-    const ext = [[cup + 0.02, rfi - 0.9], [cup + 0.3 + (C.rondelle ?? 0) * 0, rfi - 0.9], [cup + 0.8, rv - 0.15], [c0, rv - 0.15], [c0 + 0.05, cr - 1], [c0 + 1, cr], [c0 + h6 - 1, cr], [c0 + h6, cr - 1], [c0 + h6 + 0.05, C.hautR], [v1 - 1.6, C.hautR], [v1, C.hautR - 1.6]];
+    const ext = [[cup + 0.02, rfi - 0.9], [cup + 0.3 + (C.rondelle ?? 0) * 0, rfi - 0.9], [cup + 0.8, rv - 0.15], [c0, rv - 0.15], [c0 + 0.05, cr - 1], [c0 + 1, cr], [c0 + h6 - 1, cr], [c0 + h6, cr - 1], [c0 + h6 + 0.05, C.hautR], [v1 - C.platL - 0.2, C.hautR], [v1 - C.platL, C.hautR], [v1 - 1.6, C.hautR], [v1, C.hautR - 1.6]];
     if (C.rondelle && !C.douille) { ext[1] = [cup + C.rondelle, rfi - 0.9]; ext[2] = [cup + C.rondelle + 0.3, rv - 0.15]; }
     const int = [[cup + 0.02, alB], [v1 - 26, alB], [v1 - 25.9, sock], [v1, sock]];
     P('valve', fondre(
