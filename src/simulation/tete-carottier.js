@@ -893,7 +893,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         xBouche = xBoucheTient + glisse;
         aV = mix(A_OUVERT, A_REPLIE, entre(glisse / (0.45 * D), 0.2, 1));
         if (k < 0.42) {
-          allume('douille', 'verrous', k < 0.395 ? 'raccordV' : 'bague', 'corpsHaut'); // corps des verrous : nommé dans la vidéo Fordia
+          allume('douille', 'verrous', 'raccordV', k < 0.395 ? 'corpsHaut' : 'bague'); // (raccord : la phrase « Libéré » en parle) corps des verrous : nommé dans la vidéo Fordia
           ouvrir('douille', 'corpsHaut', 'overshot');
           texte = 'Le câble tire la spearhead (lance) : la base de lance et la latch retracting case (douille de rétraction) montent et replient les latches (verrous). Libérée du locking coupling (raccord de verrouillage), la tête quitte la landing ring (bague d\'appui).';
           if (k >= COUPS.libre) contacts.push(['verrous', 'libérés !', 0, -1, 'choc']);
