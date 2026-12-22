@@ -37,11 +37,11 @@ const rangee = (fab) => (api) => {
   return { view: { dir: [0.3, 0.45, 1] } };
 };
 const P04 = rangee(bit), P08 = rangee(bitAvecChuck);
-function P05(api) {
-  [3, 4, 6].forEach((t, k) => api.part(String(k + 1), place(driver(t), [(k - 1) * 0.2, 0, 0.16]), [0, 0.08, 0.05]));
-  [3, 4, 6].forEach((t, k) => [-1, 1].forEach((s) => api.part(String(k + 4), place(demiAnneau(t, s), [(k - 1) * 0.2, 0, -0.04 + s * 0.004]), [0, 0, s * 0.03])));
-  [0, 1].forEach((k) => api.part(String(k + 7), place(saver(k), [(k - 0.5) * 0.26, 0, -0.26]), [0, 0.1, -0.05]));
-  return { view: { dir: [0.3, 0.7, 1] } };
+function P05(api) { // devant : driver subs ; entre eux, un peu en retrait : les paires d'anneaux ; derrière : saver subs
+  [3, 4, 6].forEach((t, k) => api.part(String(k + 1), place(driver(t), [(k - 1) * 0.25, 0, 0.16]), [0, 0.08, 0.05]));
+  [3, 4, 6].forEach((t, k) => [-1, 1].forEach((s) => api.part(String(k + 4), place(demiAnneau(t, s), [(k - 1) * 0.25 - 0.125, 0, 0.03 + s * 0.004]), [0, 0, s * 0.03])));
+  [0, 1].forEach((k) => api.part(String(k + 7), place(saver(k), [(k - 0.5) * 0.25 - 0.08, 0, -0.2]), [0, 0.1, -0.05]));
+  return { view: { dir: [0.05, 0.75, 1] } };
 }
 function P06(api) {
   let x = -0.55;

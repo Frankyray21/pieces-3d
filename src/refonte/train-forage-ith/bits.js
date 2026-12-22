@@ -2,7 +2,7 @@
 // Tête : couronne de calibre biseautée à 35°, encoches entre les boutons, rainures d'évacuation, canaux et trous de
 // soufflage sous la face. Queue : cannelures, cou des anneaux de retenue, collet, tube de pied.
 import { THREE, relief, plan, angles, Sac, piece, M, tour, PI, TAU } from './commun.js';
-import { MARTEAUX, cannelure, anglesCannelure, driver, rayonFilet } from './marteaux.js';
+import { MARTEAUX, cannelure, anglesCannelure, driver } from './marteaux.js';
 
 // d, H (tête), p (saillie des boutons) ; enc : encoches autour ; princ : une encoche sur princ est une rainure principale
 export const BITS = [
@@ -20,7 +20,7 @@ export function rainures(b) {
   return Array.from({ length: b.enc }, (_, k) => {
     const pr = k % b.princ === 0;
     if (b.couronne) return { a: (k * TAU) / b.enc, fond: R * 0.775, k: b.enc === 12 ? 0.112 : 0.14, pr };
-    return { a: (k * TAU) / b.enc, fond: pr ? R * 0.77 : R * 0.875, k: pr ? 0.17 : 0.185, pr };
+    return { a: (k * TAU) / b.enc, fond: pr ? R * 0.77 : R * 0.835, k: pr ? 0.175 : 0.2, pr };
   });
 }
 const smin = (a, b, k) => { const e = Math.max(0, k - Math.abs(a - b)); return Math.min(a, b) - (e * e) / (4 * k); };
@@ -35,7 +35,7 @@ function tete(b) {
   const fondDe = (r, x) => { // rayon du fond de la rainure à la hauteur x : elle remonte et sort en sifflet
     const u = (x - xf) / H;
     if (b.couronne) return r.fond + (R * 1.06 - r.fond) * Math.max(0, (u - 0.42) / 0.4) ** 2;
-    return r.pr ? r.fond + (R * 1.05 - r.fond) * Math.max(0, (u - 0.5) / 0.42) ** 2 : r.fond + (R * 1.03 - r.fond) * Math.max(0, (u - 0.08) / 0.42) ** 1.5;
+    return r.pr ? r.fond + (R * 1.05 - r.fond) * Math.max(0, (u - 0.5) / 0.42) ** 2 : r.fond + (R * 1.03 - r.fond) * Math.max(0, (u - 0.12) / 0.46) ** 1.7;
   };
   const coupe = (x) => (a) => {
     let r = prof(x);
@@ -85,9 +85,7 @@ function tete(b) {
     const rt = lc * 0.84, trou = Array.from({ length: 24 }, (_, i) => loc(c, c.rt + rt * Math.cos((i * TAU) / 24), rt * Math.sin((i * TAU) / 24)));
     const fond = [...l, ...A.filter((a) => dans(a, -1e-4) === c).map((a) => ((a - c.a + 3 * PI) % TAU) - PI).sort((x, y) => y - x).map((d) => pol(c1(c.a + d), c.a + d))];
     out.push(plan(fond, [trou], xf + ch, -1, 'tete'));
-    const t = tour([[xf + ch, rt], [xf + ch + 60, rt], [xf + ch + 60, 0]], M('alesage'), { seg: 24 }); // vu du dedans
-    t.traverse((o) => { if (o.isMesh) { const g = o.geometry, n = g.attributes.normal.array, p = g.attributes.position.array; for (let i = 0; i < n.length; i++) n[i] = -n[i]; for (let i = 0; i < p.length; i += 9) for (let j = 0; j < 3; j++) { [p[i + 3 + j], p[i + 6 + j]] = [p[i + 6 + j], p[i + 3 + j]]; [n[i + 3 + j], n[i + 6 + j]] = [n[i + 6 + j], n[i + 3 + j]]; } } });
-    const y = loc(c, c.rt, 0); t.position.set(0, y[0], y[1]); out.push(t);
+    const t = relief([[xf + ch + 60, 0], [xf + ch + 60, rt], [xf + ch, rt]], angles(24), 'alesage'), y = loc(c, c.rt, 0); t.position.set(0, y[0], y[1]); out.push(t);
   }
   // boutons de calibre, inclinés à 35° vers la paroi, un ou deux par dent
   const pas = TAU / b.enc, rg = R - bw / 2 - 0.2, xg = xf + ((rg - Rf) * T35);
@@ -117,7 +115,7 @@ function bouton(d, p, x, r, a, inc) {
   return k;
 }
 function queue(b) {
-  const q = MARTEAUX[b.m], X = b.p + b.H, { rq, Lq, n, Lt } = q, hb = q.Lt - q.vis >= 70 ? 31 : b.m === 4 ? 22 : 18;
+  const q = MARTEAUX[b.m], X = b.p + b.H, { rq, Lq, n, Lt } = q, hb = { 3: 18, 4: 22, 6: 31 }[b.m];
   const cou = rq * 0.79, col = rq * 0.885, xc = X + Lt + hb + 0.4, x0 = X + Lq * 0.06, x1 = X + Lq * 0.55, rt = rq * 0.5, fin = X + Lq;
   const dent = (t) => cannelure(n, rq, rq - rq * 0.1 * t);
   return [
@@ -134,11 +132,11 @@ export function demiAnneau(t, cote) {
   const q = MARTEAUX[t], R = { 3: 31.5, 4: 37.5, 6: 52 }[t], r = q.rq * 0.79 + 0.5, h = { 3: 18, 4: 22, 6: 31 }[t], N = t === 6 ? 9 : 7;
   return piece(`anneau|${t}|${cote}`, () => {
     const jeu = 0.35, tranche = (x0, x1, ro, m) => { // demi-couronne ; ro(f) : rayon extérieur le long du demi-tour
-      const s = [], n = 8 * N, B = (f, k) => { const a = (cote > 0 ? -PI : 0) + f * PI, d = Math.asin(jeu / k); return [k * Math.cos(a), k * Math.sin(a), d]; };
+      const s = [], n = 8 * N, B = (f, k) => { const a = (cote > 0 ? 0 : -PI) + f * PI, d = Math.asin(jeu / k); return [k * Math.cos(a), k * Math.sin(a), d]; };
       const e = [], in_ = [];
       for (let i = 0; i <= n; i++) { const f = i / n; e.push(...ro(f).map((k) => B(f, k).slice(0, 2))); in_.push(B(f, r).slice(0, 2)); }
       // jeu entre les deux moitiés
-      [e, in_].forEach((l) => l.forEach((p) => { p[1] += cote > 0 ? -jeu : jeu; }));
+      [e, in_].forEach((l) => l.forEach((p) => { p[1] += cote > 0 ? jeu : -jeu; }));
       const c = [...e, ...in_.reverse()], sa = new Sac();
       let ai = 0; c.forEach((p, i) => { const w = c[(i + 1) % c.length]; ai += p[0] * w[1] - w[0] * p[1]; });
       if (ai < 0) c.reverse();

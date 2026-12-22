@@ -17,7 +17,7 @@ export const saver = (i) => piece(`saver|${i}`, () => {
   return [
     relief([f.contour.at(-1), [0, s.Rb - 2.5], [2.5, s.Rb], [x1 - 6, s.Rb], [x1 - 2, s.Rb + 2], [x1, s.Rb + 6], [x1, s.col - 3], [x1 + 3, s.col], [x2 - 3, s.col], [x2, s.col - 3], [x2, rc + 0.6]], angles(72), 'saver'),
     relief([[x2, rc + 0.6], [x2, c], [x3 - 6, c], [x3 - 3, ch(3)], [x3, ch(8.6)], [x3, s.Rm + 0.5]], angles(48, anglesPans(6)), 'saver'),
-    relief([[x3, s.Rm + 0.5], [x3 + 1, s.Rm - P - 1], [x3 + 7, s.Rm - P - 1], [x3 + 8, s.Rm - P], [x4 - 5, s.Rm - P], [x4 - 1.5, s.Rm - P - 2], [x4, s.Rm - P - 4], [x4, s.Rm * 0.72], [x4 - 40, s.Rm * 0.5], [x4 - 41, f.contour[0][1]]], angles(64), 'saver'),
+    relief([[x3, s.Rm + 0.5], [x3 + 1, s.Rm - P - 1], [x3 + 7, s.Rm - P - 1], [x3 + 8, s.Rm - P - 0.25], [x4 - 5, s.Rm - P - 0.25], [x4 - 1.5, s.Rm - P - 2], [x4, s.Rm - P - 4], [x4, s.Rm * 0.72], [x4 - 40, s.Rm * 0.5], [x4 - 41, f.contour[0][1]]], angles(64), 'saver'),
     filet(x3 + 7, x4 - 3, s.Rm, { pas: 4.2, prof: P, forme: 'v', m: M('filet'), seg: 56 }),
     relief([[x4 - 41, f.contour[0][1]], ...f.contour], angles(40), 'alesage', { creux: true }),
     f.filet(),

@@ -19,18 +19,18 @@ const DEF = {
   bout: std(0xb2b0aa, 0.93, 0.38, 'machined', { rough: 0.32, tint: 0.16, tache: 0.7 }), // bouts nus des tiges
   meplat: std(0x9d9a93, 0.9, 0.42, 'machined', { rough: 0.3, tint: 0.16, tache: 0.8 }),
   filet: std(0x625a50, 0.86, 0.34, 'machined', { rough: 0.4, tint: 0.24, tache: 0.6 }), // filets graissés, brunis
-  alesage: std(0x2b2826, 0.55, 0.8, 'cast', { fine: 0.05 }),
+  alesage: std(0x2b2826, 0.25, 0.95, 'cast', { fine: 0.05 }),
   fourreau: std(0x8d8a83, 0.9, 0.38, 'machined', { rough: 0.4, tint: 0.22, tache: 0.9, stretch: 6 }),
   bruni: std(0x75716a, 0.82, 0.42, 'machined', { rough: 0.4, tint: 0.24, tache: 0.9, stretch: 6 }), // marteau du chariot, F02
-  noirMarteau: phy(0x2c2b2b, 0.5, 0.2, 'paintDark', { tint: 0.34, rough: 0.45, cs: 3 }),
+  noirMarteau: phy(0x383634, 0.5, 0.2, 'paintDark', { tint: 0.34, rough: 0.45, cs: 3 }),
   tete: std(0xa5a29b, 0.82, 0.46, 'cast', { fine: 0.06, tint: 0.2, tache: 0.7 }), // tête du bit : acier forgé poli par le roc
   queue: std(0xa9a7a2, 0.94, 0.33, 'machined', { rough: 0.32, tint: 0.16, tache: 0.7 }),
-  carbure: std(0xc3c6c8, 0.95, 0.2, 'chrome', { tint: 0.05 }),
+  carbure: std(0xd6d9db, 0.9, 0.2, 'chrome', { tint: 0.05 }),
   sertissage: std(0x3c3835, 0.6, 0.7, 'cast', { fine: 0.05 }),
   plastique: std(0xe9e6da, 0, 0.55, 'plastic'),
   chuck: std(0x9b9893, 0.93, 0.34, 'machined', { rough: 0.32, tint: 0.17, tache: 0.7 }),
   anneau: phy(0xdcb012, 0.5, 0.3, 'paint', { tint: 0.24 }),
-  saver: std(0x5f6062, 0.85, 0.4, 'machined', { rough: 0.36, tint: 0.2, tache: 0.7 }),
+  saver: std(0x757678, 0.85, 0.4, 'machined', { rough: 0.36, tint: 0.2, tache: 0.7 }),
   casse: std(0x72604f, 0.42, 0.82, 'cast', { rust: 0.25, rs: 11, rz: 0.5, re: 1, rh: 0.4, rc: 0.35, tint: 0.34, cs: 3 }),
   fut: std(0x5a4537, 0.42, 0.85, 'cast', { rust: 0.3, rs: 11, rz: 0.5, re: 1, rh: 0.4, rc: 0.35, tint: 0.34, cs: 3 }),
   rouge: phy(0xa8191d, 0.45, 0.5, 'paint', { tint: 0.2, rough: 0.35 }),
@@ -42,7 +42,7 @@ const CAOU = { plastique: 'plastiqueTubePied', gaine: 'caoutchoucGaine', pneuCha
 const mats = new Map();
 export function M(n) {
   if (typeof n !== 'string') return n;
-  if (!mats.has(n)) { const m = DEF[n](); m.name = CAOU[n] || `ith-${n}`; mats.set(n, m); }
+  if (!mats.has(n)) { const m = DEF[n](); m.name = CAOU[n] || `ith-${n}`; if (n === 'carbure') m.userData.usee = true; mats.set(n, m); }
   return mats.get(n);
 }
 
@@ -152,7 +152,7 @@ export const API = {
 };
 /** Bout mâle conique dont l'épaulement est à x = E : contour de l'âme (à la suite de l'extérieur) et filet en hélice. */
 export function male(t) {
-  const p = API[t], r = (x) => p.r0 - p.prof - x / 12;
+  const p = API[t], r = (x) => p.r0 - p.prof - 0.25 - x / 12;
   return {
     contour: (E) => [[E, r(0) + 0.6], [E + 4, r(4)], [E + p.L - 4, r(p.L - 4)], [E + p.L, r(p.L) - 2.2], [E + p.L, p.ame + 2], [E + p.L - 2, p.ame]],
     filet: (E) => filet(E + 3.5, E + p.L - 2.5, p.r0 - 3.5 / 12, { pas: p.pas, prof: p.prof, cone: -1 / 12, forme: 'v', m: M('filet'), seg: 44 }),
@@ -160,10 +160,10 @@ export function male(t) {
 }
 /** Bout femelle conique ouvert vers le bas en x = 0 : contour de l'alésage (de l'âme vers le bas) et filet intérieur. */
 export function femelle(t, m = 'filet') {
-  const p = API[t], r = (x) => p.r0 + 0.4 - x / 12, L = p.L + 6;
+  const p = API[t], r = (x) => p.r0 + 0.65 - x / 12, L = p.L + 6;
   return {
-    contour: [[L + 14, p.ame], [L, r(L) - 1], [L - 1, r(L)], [6, r(6)], [5, p.r0 + 1.6], [1.6, p.r0 + 1.8], [0, p.r0 + 3.2]],
-    filet: () => filet(6, L - 2, r(6) - p.prof, { pas: p.pas, prof: p.prof, cone: -1 / 12, interne: true, forme: 'v', m: M(m), seg: 40 }),
+    contour: [[L + 14, p.ame], [L, r(L) - 1], [L - 1, r(L)], [6, r(6)], [5, p.r0 + 1.6], [1.6, p.r0 + 1.9], [0, p.r0 + 3.2]],
+    filet: () => filet(6, L - 2, r(6) - 0.25 - p.prof, { pas: p.pas, prof: p.prof, cone: -1 / 12, interne: true, forme: 'v', m: M(m), seg: 40 }),
   };
 }
 

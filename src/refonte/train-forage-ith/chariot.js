@@ -48,7 +48,7 @@ export const cadre = () => piece('cadre', () => {
   const ext = ligne.map((p, i) => { const q = ligne[Math.max(0, i - 1)], r = ligne[Math.min(ligne.length - 1, i + 1)], dx = r[0] - q[0], dz = r[1] - q[1], l = Math.hypot(dx, dz); return [p[0] + (dz / l) * e * -1, p[1] + (dx / l) * e * -1 * -1]; });
   const forme = new THREE.Shape([...ligne, ...ext.reverse()].map(([x, z]) => new THREE.Vector2(x, z)));
   const b = new THREE.Mesh(new THREE.ExtrudeGeometry(forme, { depth: h, bevelEnabled: true, bevelSize: 0.0007, bevelThickness: 0.0007, bevelSegments: 1 }), M('rouge'));
-  b.rotation.x = PI / 2; b.position.y = YC + h / 2; o.push(b);
+  b.rotation.x = PI / 2; b.position.y = YC + h / 2; b.geometry.userData.lisse = true; o.push(b);
   o.push(S.box(0.03, 0.03, 0.022, M('rouge'), { r: 0.002, pos: [0, YC, ZD + 0.012] }));
   o.push(S.cyl(0.0085, 0.555, M('essieu'), { axis: 'x', pos: [0, YE, ZE], seg: 24 }));
   return o;
