@@ -9,7 +9,7 @@ Sources : photo (P01), relevé de la maille (P02), traverse et poteau (P03), don
   0,12 po, place des tubes en profondeur, poteau de gauche, ondulation des fils (± 0,1 po). Non modélisés : fixation du panneau
   aux poteaux (illisible sur la photo), pattes vers la porte, cordage et objets accrochés, ancrage au plancher.
 - Ronde 2, d'après P03 : attache jaune à environ 4 1/2 po du bout de la traverse ; fil du bout de la traverse au sommet du poteau ;
-  crochet en canne d'environ 1/2 po au sommet du poteau (retombée de 5 1/2 po) ; P03 relue en très grand au
-  troisième tour : les bouts des fils horizontaux, plis compris, s'arrêtent au bord intérieur du poteau et ne passent pas devant. Forme de l'attache (collier à tête) et nombre de tours du fil supposés : la photo n'en montre que la trace.
+  crochet en canne d'environ 1/2 po au sommet du poteau (retombée de 5 1/2 po) ; fils horizontaux qui passent devant le poteau et s'y
+  appuient (1,1 po). Forme de l'attache (collier à tête) et nombre de tours du fil supposés : la photo n'en montre que la trace.
 
 Masse calculée sur les maillages : panneau 40,9 lb pour 41 lb à la fiche.

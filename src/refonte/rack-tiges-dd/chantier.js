@@ -132,24 +132,6 @@ function ecorche(objets, dehors) {
   });
 }
 const derriereMur = (p) => p.z < WALL_Z + 0.06, derriereFront = (p) => p.x < X_FACE + 0.25;
-/**
- * Éclats témoins : quand la paroi s'efface, un morceau de la même roche reste sous chaque patte du haut et autour du boulon à
- * œil. Leur face est celle de la paroi ; ils sont minces, pour laisser voir la tige du boulon qui s'enfonce dans le trou.
- */
-function temoins() {
-  return [[-XP, ARM_Y, 0.14, 0.09], [0, FT5, 0.14, 0.1], [XP, ARM_Y, 0.14, 0.09]].map(([cx, cy, r, ep], n) => {
-    const N = 35, C = 7, prof = [[0, 0], [0.5, 0], [1, 0], [1, 0], [1.04, 0.45], [0.97, 0.9], [0.97, 0.9], [0.5, 1], [0, 1]], hz = (a, b) => h3(a, b, 160 + n);
-    const o = nappe(N, prof.length - 1, (u, v) => {
-      const i = Math.round(u * N) % N, j = Math.round(v * (prof.length - 1)), [q, t] = prof[j], k = Math.floor(i / (N / C)), f = (i % (N / C)) / (N / C);
-      // Contour à sept cassures droites ; dos scié par la même cassure, presque plan et un peu de travers.
-      const coin = (c) => { const m = c % C, b = ((m + 0.7 * (hz(m, 1) - 0.5)) / C) * 2 * Math.PI, R = r * (0.88 + 0.42 * hz(m, 2)); return [R * 1.15 * Math.cos(b), R * Math.sin(b)]; };
-      const [ax, ay] = coin(k), [bx, by] = coin(k + 1), dent = 1 + (j > 1 ? 0.05 * (hz(i, 3) - 0.5) : 0) + (j === 4 ? 0.12 * (hz(k, 4) - 0.5) : 0), x = cx + q * dent * (ax + (bx - ax) * f), y = cy + q * dent * (ay + (by - ay) * f);
-      return [x, y, rockAt(x, y) - t * (ep + 0.22 * (x - cx) * (hz(1, 5) - 0.5) + 0.3 * (y - cy) * (hz(1, 6) - 0.5)) - (j === 7 ? 0.012 * hz(k, 7) : 0), x + 0.3 * t, y + 0.2 * t];
-    }, roc(), [3, 4], false);
-    o.onBeforeRender = (_r, _s, cam) => { let q = o; while (q.parent && !q.userData.isAssembly) q = q.parent; o.geometry.setDrawRange(0, derriereMur(q.worldToLocal(OEIL.setFromMatrixPosition(cam.matrixWorld))) ? Infinity : 0); };
-    return o;
-  });
-}
 function roche() {
   const pieds = FOND - 0.01, xm = X_FACE - EP + 0.04;
   // Paroi : elle continue derrière le front de taille, pour que le coin soit plein.
@@ -184,7 +166,7 @@ function roche() {
   }
   const pierres = fusion(cailloux, roc());
   uvPosition(pierres.geometry, TUILE_ROC); teinter(pierres.geometry, () => 0);
-  return [...mur, ...front, ...sol, ...temoins(), pierres];
+  return [...mur, ...front, ...sol, pierres];
 }
 
 // ------------------------------------------------------------------ grillage et soutènement
