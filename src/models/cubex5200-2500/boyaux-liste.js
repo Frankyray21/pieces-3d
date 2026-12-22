@@ -216,8 +216,8 @@ const valve = (s, k) => prise([AC.x + dumpBase.x + uv[0] * (0.1 + k * 0.022), AC
 // entre les deux glissières. Trajets sans interférence : boyaux-bras-trajets.js (un point sur trois).
 const T = TRAJETS_BRAS.unite, H = [0, 1, 0], B = [0, -1, 0], entre = (i, a, b) => T[i].slice(a, b).filter((_, j) => j % 3 === 0);
 const bras = (nom, a, b, o) => boyau(nom, '15', R.trois8, a, b, { ob: { adapt: false }, gaine: 'vert', mou: [1.0, 1.04, 0.97], ...o });
-bras('bascule gauche 1', valve(-1, -1), dehors(0, 1), { va: [-0.4, 1, 0], vb: H, via: [[1.12, 1.29, -0.27], [1.135, 1.35, -0.39], [1.165, 1.3, -0.51]] });
-bras('bascule gauche 2', valve(-1, 1), dehors(0, 3), { va: [0.25, 1, 0], vb: H, via: [[1.222, 1.31, -0.29], [1.222, 1.35, -0.4], [1.215, 1.3, -0.51]] });
+bras('bascule gauche 1', valve(-1, -1), dehors(0, 1), { va: [-0.3, 1, 0], vb: H, mou: [0.96, 1.0], poids: 0.4, via: [[1.13, 1.24, -0.29], [1.145, 1.272, -0.39], [1.168, 1.23, -0.5]] });
+bras('bascule gauche 2', valve(-1, 1), dehors(0, 3), { va: [0.2, 1, 0], vb: H, mou: [0.96, 1.0], poids: 0.4, via: [[1.225, 1.28, -0.29], [1.225, 1.31, -0.39], [1.215, 1.27, -0.5]] });
 // Valve droite : le boyau passe derrière le pied du bras.
 [[-1, 0], [1, 2]].forEach(([k, i], n) => bras(`bascule droite ${n + 1}`, valve(1, k), dehors(0, i), { va: [-1, -0.4, 0], vb: H, via: [...entre(2 + n, 3, 16), [1.08 + n * 0.03, 1.13, -0.2], [1.09 + n * 0.03, 1.27, -0.38], [XS[i], 1.27, -0.51]] }));
 // Trois boyaux de la rangée du bas contournent le pied avant de la cloison, sans se croiser, et remontent dans leur coude.
