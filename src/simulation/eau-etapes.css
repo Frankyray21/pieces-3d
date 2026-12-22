@@ -12,5 +12,5 @@
 .sm-goutte i { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 36% 32%, #fff 0 22%, #bfe6ff 45%, #59b7ff 100%); box-shadow: 0 0 0 1.5px rgba(4, 20, 40, .85), 0 0 12px 4px rgba(170, 224, 255, .55); }
 @media (max-width: 520px) { .sm-goutte p { font-size: 14px; padding: 3px 8px 3px 5px; column-gap: 7px; } .sm-goutte small { font-size: 13px; } }
 /* légende : l'eau immobile ; en direct, l'eau propre garde sa vraie couleur (grise) */
-.sm-aides-legende .dort { --c: #35566f; --bord: #a9c9df; }
+.sm-aides-legende .dort { --c: #35566f; }
 .sm-aides-legende .eau.grise { --c: #a9bac6; }

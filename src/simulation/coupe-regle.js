@@ -87,7 +87,7 @@ export function creerRegle(vue, { R, L_TUBE, ech, aller = null }) {
     pose(fleche, 'd', dedans ? '' : `M${xf + d} ${Y - 6}L${xf} ${Y}l${d} 6`);
     pose(carotte, 'opacity', o.sans ? 0.3 : 1);
     ecrire(elG, 'tg', o.vide ? 'Inner tube vide' : `Core (carotte) ${fm(o.carotte / ech)} m${o.sans ? ', caché' : ''}`);
-    ecrire(elD, 'td', o.loin || 'tube de 10 pi');
+    ecrire(elD, 'td', larg < 330 && o.loin ? o.loin.replace('la caméra est', larg < 280 ? '' : 'vue').trim() : o.loin || 'tube de 10 pi'); // (règle courte, mots courts : elle garde sa largeur, la légende ne bouge pas)
   }
   /** Marque « Accéléré » : txt (profondeur et tige) ou null. */
   function acceler(txt) {

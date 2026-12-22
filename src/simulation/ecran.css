@@ -883,6 +883,7 @@
 .sm-aides-legende .eau { --c: #2f9be8; }
 .sm-aides-legende .boue { --c: #a07c50; }
 .sm-aides-legende .effort { --c: linear-gradient(90deg, #ffd64d, #f23d21); }
+.sm-aides-legende .dort { --bord: #a9c9df; } /* (bleu foncé sur fond noir : un bord clair ; sa couleur : eau-etapes.css) */
 .sm-coupe:not(.explore) .sm-aides-legende { bottom: calc(2px + var(--marge) + var(--geste, 20px)); } /* au-dessus de l'aide des gestes, à côté de la règle du tube */
 @container coupe (max-width: 940px) { .sm-aides-legende { max-width: calc(100% - 2 * var(--marge)); left: var(--marge); bottom: calc(var(--marge) + var(--regle-h, 0px)); } .sm-coupe:not(.explore) .sm-aides-legende { bottom: calc(2px + var(--marge) + var(--geste, 20px) + var(--regle-h, 0px)); } }
 .sm-coupe.avec-idee .sm-coupe-cle { display: none; } /* l'idée clé remplace la ligne du pied : pas de doublon */

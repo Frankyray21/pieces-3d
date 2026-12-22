@@ -2,6 +2,11 @@
    le seul coin où l'outil ne passe jamais (il descend vers la droite). « Tête entière » et les marques « Ralenti » et « Accéléré » sont à sa gauche, sur la
    même rangée (--carte : sa place) ; « Vue de départ » et les vues rapides dessous, quand la vue a été changée. */
 .sm-coupe { --kc: calc(1 + (var(--ech, 1) - 1) * .8); --carte: calc(118px * var(--kc)); }
+/* vue de l'autre côté : l'outil monte vers la droite, la petite carte passe dans le coin de gauche (comme la règle, à droite) */
+@container coupe (min-width: 761px) {
+  .sm-coupe-vue:has(> .sm-regle.droite) { --carte: 0px; }
+  .sm-coupe-vue:has(> .sm-regle.droite) > .sm-repere { right: auto; left: var(--marge); justify-items: start; }
+}
 .sm-coupe-vue:focus { outline: none; }
 .sm-coupe-vue:focus-visible { outline: 2px solid #ffb366; outline-offset: -2px; }
 .sm-repere { position: absolute; right: var(--marge); top: var(--marge); z-index: 2; display: grid; justify-items: end; gap: 6px; cursor: default; }
@@ -10,7 +15,7 @@
 .sm-coupe .sm-coupe-vue .sm-repere .sm-coupe-btn.sm-coupe-depart { width: auto; padding: 0 12px 0 9px; } /* (« Vue de départ » en mots : les autres boutons à icône sont carrés et muets) */
 .sm-coupe .sm-repere .sm-coupe-depart > span { display: inline; white-space: nowrap; }
 .sm-repere-axe {
-  width: calc(var(--carte) - 8px); box-sizing: border-box; display: grid; justify-items: center; gap: 0; margin: 0; padding: 1px 4px; min-width: 44px; min-height: 44px;
+  width: calc(118px * var(--kc) - 8px); box-sizing: border-box; display: grid; justify-items: center; gap: 0; margin: 0; padding: 1px 4px; min-width: 44px; min-height: 44px;
   border: 1px solid rgba(255, 255, 255, .16); border-radius: 9px; background: rgba(13, 17, 22, .62); color: #dfe6ee; cursor: pointer;
 }
 .sm-repere-axe:hover, .sm-repere-axe[aria-expanded="true"] { background: rgba(13, 17, 22, .86); border-color: rgba(255, 179, 102, .6); }
@@ -34,7 +39,7 @@
   .sm-coupe-vue { --carte: 50px; }
   .sm-coupe .sm-coupe-vue .sm-repere .sm-coupe-btn.sm-coupe-depart { width: var(--h-btn, 44px); padding: 0; }
   .sm-coupe .sm-repere .sm-coupe-depart > span { display: none; }
-  .sm-repere-axe { height: 44px; padding: 2px; align-content: center; }
+  .sm-repere-axe { width: 44px; height: 44px; padding: 2px; align-content: center; }
   .sm-repere-axe svg { width: 38px; margin: 0; }
   .sm-repere-axe .sm-rp-tc, .sm-repere-axe .sm-rp-tf, .sm-repere-nom { display: none; }
   .sm-repere-axe .sm-rp-tube { stroke-width: 5; }
