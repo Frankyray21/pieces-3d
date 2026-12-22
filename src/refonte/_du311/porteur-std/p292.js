@@ -175,7 +175,9 @@ export function P292(api, opts = {}) {
   const D = (ref, a, b, p, d, nom, r) => visse(api, ref, droit(a, b), [[0, boutDroit(a, b), 0], Y1], p, d, null, V(d).multiplyScalar(0.12).add(V(EC)).toArray(), nom, r);
   const C = (ref, a, b, p, d, s, nom, r, ang = 90) => visse(api, ref, coudeJ(a, b, ang), [boutCoude(a, b, ang), [Math.sin((ang * PI) / 180), Math.cos((ang * PI) / 180), 0]], p, d, s, V(d).multiplyScalar(0.12).add(V(EC)).toArray(), nom, r);
   const [zD, zG] = [blocs[0][0], blocs[1][0]], my = by + 0.034; void zb0; void dimB; void g8; void lz; void j; void pt; void zf;
-  D('82', 12, 8, [xF, my, zD + 0.033], [1, 0, 0], 'retour_1', 0.011); D('81', 12, 6, [xF, my, zD - 0.033], [1, 0, 0], 'retour_2', 0.009);
+  // P294 et P506 : le bloc droit est en fait le collecteur de PRESSION et le gauche celui de RETOUR ; noms d'origine gardés, voir colP_ et colT_ plus bas
+  // 82 : la liste dit 12-08, mais le boyau 98 (P508) est de 12 : nez de 12
+  D('82', 12, 12, [xF, my, zD + 0.033], [1, 0, 0], 'retour_1', 0.015); D('81', 12, 6, [xF, my, zD - 0.033], [1, 0, 0], 'retour_2', 0.009);
   C('78', 16, 12, [xm2, my, zD + 0.0725], [0, 0, 1], [0, 1, 0], 'retour_bout_ext', 0.015); C('78', 16, 12, [xm2, my, zD - 0.0725], [0, 0, -1], [0, 1, 0], 'retour_bout_int', 0.015);
   C('75', 12, 12, [xm2 - 0.0325, my, zD - 0.033], [-1, 0, 0], [0, 1, 0], 'retour_arriere', 0.015);
   const p83 = [[[xm2 - 0.0325, my, zD + 0.033], [-1, 0, 0]], [[xm2, by + 0.068, zD + 0.05], Y1], [[xm2, by + 0.068, zD - 0.05], Y1]];
@@ -184,6 +186,8 @@ export function P292(api, opts = {}) {
   C('74', 16, 16, [xm2, my, zG + 0.0725], [0, 0, 1], [0.4, 1, 0], 'pression_P', 0.019, 45); C('78', 16, 12, [xm2, my, zG - 0.0725], [0, 0, -1], [0, 1, 0], 'pression_bout', 0.015);
   C('75', 12, 12, [xm2, by + 0.068, zG + 0.05], Y1, [0.3, 0, 1], 'pression_3', 0.015); C('76', 12, 6, [xm2, by + 0.068, zG - 0.05], Y1, [1, 0, 0], 'pression_4', 0.009);
   C('73', 12, 16, [xm2 - 0.0325, my, zG + 0.033], [-1, 0, 0], [0, 1, 0], 'pression_5', 0.019, 45); C('77', 12, 8, [xm2 - 0.0325, my, zG - 0.033], [-1, 0, 0], [0, 1, 0], 'pression_6', 0.011);
+  api.prises.colP_mano = { p: V([xm2 - 0.0325, my, zD + 0.033]), d: V([-1, 0, 0]), r: 0.007 }; // boyau 5 + 17 (n° 4) vers le manomètre du système
+  { const q = api.prises; Object.assign(q, { colP_vanneFrein: q.retour_bout_int, colP_pilote: q.retour_2, colP_cloison: q.retour_arriere, colP_distributeur: q.retour_1, colP_filtre: q.retour_bout_ext, colT_distributeur: q.pression_bout, colT_drainTranslation: q.pression_2, colT_clapets: q.pression_1, colT_accumulateurs: q.pression_4, colT_vanneFrein: q.pression_6, colT_ventilateur: q.pression_3, colT_cloison: q.pression_5, colT_refroidisseur: q.pression_P }); }
   // soupape : deux coudes de bout avec té (dont un à orifice calibré), deux raccords droits devant
   [1, -1].forEach((s, i) => {
     const nc = C('76', 12, 6, [vx, by + 0.0375, vz + s * VB[2] / 2], [0, 0, s], [0, 1, 0]);
@@ -211,13 +215,18 @@ export function P292(api, opts = {}) {
   ['A', 'B'].forEach((n, i) => { const q = pm(MOT[n]); un('22', fondre(pose(G(brideSAE(0.0205, e, 0.014)), repere(q.p, q.d, [0, 1, 0]))), V(q.d).multiplyScalar(0.25).add(V([-0.55, 0.4, 0])).toArray(), { noLabel: i > 0 }); api.prises[`moteur_${n}`] = { p: q.p, d: q.d, r: 0.024, bride: true }; });
   // freins : un raccord et un té par orifice d'essieu ; le reste des raccords droits M14 ferme les orifices de purge
   let n19 = 0; const d19 = (p, d, nom) => { const q = visse(api, '19', droit(6, 6), [[0, boutDroit(6, 6), 0], Y1], p, d, null, [p[0] > 0 ? 0.55 : -0.55, 0.25, 0], nom, 0.009); void n19++; return q; };
-  [[XE, 'av'], [-XE, 'ar']].forEach(([x, n]) => PORTS_ESSIEU.forEach(([a, b, c], i) => {
-    const q = d19([x + (x > 0 ? -a : a), YE + b, x > 0 ? -c : c], Y1), M = repere(q.p, q.d, [x > 0 ? -1 : 1, 0, 0]), bt = boutTe(6);
-    un('71', pose(G(te(6)), M), [x > 0 ? 0.55 : -0.55, 0.32, 0], { noLabel: i > 0 || x < 0 });
-    for (const [m, w, d] of [['droit', bt.droit, Y1], ['cote', bt.cote, [1, 0, 0]]]) api.prises[`frein_${n}_${i ? (x > 0 ? 'd' : 'g') : (x > 0 ? 'g' : 'd')}_${m}`] = { p: V(w).applyMatrix4(M), d: V(d).transformDirection(M), male: true, r: 0.009 };
+  // P508 : par essieu, deux tés du même côté (service et stationnement : gauche à l'avant, droite à l'arrière) et deux raccords nus de l'autre
+  [[XE, 'av', -1], [-XE, 'ar', 1]].forEach(([x, n, st0], j) => ['service', 'stationnement'].forEach((f, i) => {
+    const [a, b, c] = PORTS_ESSIEU[i], z = Math.abs(c), px = x + (x > 0 ? -a : a);
+    const q = d19([px, YE + b, st0 * z], Y1), M = repere(q.p, q.d, [0, 0, -st0]), bt = boutTe(6), nom = `essieu_${n}_${f}`;
+    un('71', pose(G(te(6)), M), [x > 0 ? 0.55 : -0.55, 0.32, 0], { noLabel: i + j > 0 });
+    for (const [m, w, d] of [['a', bt.droit, Y1], ['b', bt.cote, [1, 0, 0]]]) api.prises[`${nom}_${m}`] = { p: V(w).applyMatrix4(M), d: V(d).transformDirection(M), male: true, r: 0.009 };
+    d19([px, YE + b, -st0 * z], Y1, `${nom}_x`);
   }));
-  // refroidissement et drain des tambours : bossages latéraux ; frein de stationnement ; mise à l'air du moteur
-  [[XE, 1], [XE, -1], [-XE, 1], [-XE, -1]].forEach(([x, s], i) => d19([x - 0.0 + (x > 0 ? 1 : -1) * 0.166, YE + 0.02, s * 0.2], [x > 0 ? 1 : -1, 0, 0], `tambour_${x > 0 ? 'av' : 'ar'}_${s > 0 ? 'd' : 'g'}`));
+  { // anciens noms
+    const q = api.prises; [['frein_av_g', 'essieu_av_service', 'a', 'b'], ['frein_ar_d', 'essieu_ar_service', 'a', 'b']].forEach(([o, m, u, v]) => { q[`${o}_droit`] = q[`${m}_${u}`]; q[`${o}_cote`] = q[`${m}_${v}`]; });
+    [['av', 'd', 'g'], ['ar', 'g', 'd']].forEach(([n, x, t]) => { q[`frein_${n}_${x}_droit`] = q[`essieu_${n}_service_x`]; q[`frein_${n}_${x}_cote`] = q[`essieu_${n}_stationnement_x`]; q[`tambour_${n}_${x}`] = q[`essieu_${n}_stationnement_x`]; q[`tambour_${n}_${t}`] = q[`essieu_${n}_stationnement_a`]; });
+  }
   d19(V([0.012, 0.0935, 0.0935]).add(V(POSES.frein)).toArray(), [0, 1, 1], 'frein_stationnement'); d19([POSES.moteur[0] - 0.335, POSES.moteur[1] + 0.176, 0.02], Y1, 'moteur_commande');
   for (const s of [-1, 1]) { const q = prisesDe(st[s]); for (const [n, d] of [['R', 'rentree'], ['E', 'sortie']]) if (q[n]) visse(api, '79', droit(6, 6), [[0, boutDroit(6, 6), 0], Y1], q[n].p, q[n].d, null, [-0.55, 0.3, s * 0.6], `stab_${s > 0 ? 'd' : 'g'}_${d}`, 0.009); }
   // vérins de direction : orifices nus, dans le repère de la machine
