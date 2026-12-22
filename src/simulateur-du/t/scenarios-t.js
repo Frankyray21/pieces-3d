@@ -7,6 +7,7 @@
 // l'utilisateur de la DU311 (même télécommande ERIS) ; l'ordre des gestes propres aux chenilles et au mât couché
 // vers l'arrière vient de la machine elle-même (ce qui touche le toit, le sol ou le porteur).
 import { GARDE_STAB } from '../../sim/du311-t.js';
+import { PERSONNE } from '../scenarios.js';
 
 const DEG = Math.PI / 180;
 const e = (fr, en) => ({ fr, en });
@@ -24,7 +25,6 @@ export const AVANCE = 0.10;
 // stabilisateurs avant de coucher le mât n'a pas de page : cet ordre vient de la machine, pas d'un manuel.
 const VERROU = { id: 'verrou', pts: 5, t: e('Commande refusée par un verrouillage', 'Command refused by an interlock'), evt: 'verrou', repete: true, max: 3 };
 const PAROI = { id: 'paroi', pts: 20, page: 161, geste: e('S’arrêter avant, s’éloigner de la paroi ou de l’obstacle, tourner, puis repartir.', 'Stop before it, move away from the wall or obstacle, turn, then go on.'), t: e('Contact avec la paroi de la galerie ou un obstacle', 'Contact with the gallery wall or an obstacle'), evt: 'collision', si: (c, ev) => ev.quoi === 'paroi' || ev.quoi === 'obstacle', repete: true, max: 3 };
-const PERSONNE = { id: 'personne', pts: 100, critique: true, page: 39, geste: e('Arrêt d’urgence dès qu’une personne est devant la foreuse. Repartir quand la zone est libre.', 'Emergency stop as soon as a person is in front of the rig. Move off again when the area is clear.'), t: e('La foreuse a avancé jusqu’à une personne', 'The rig was trammed right up to a person'), evt: 'collision', si: (c, ev) => ev.quoi === 'personne' };
 const TOIT = { id: 'toit', pts: 20, page: 155, geste: e('Arrêter, puis sortir l’avance (Feed Extend) pour abaisser le haut du mât. Pour le déplacement, le mât est couché sur ses appuis.', 'Stop, then extend the feed (Feed Extend) to lower the top of the mast. For tramming, the mast lies on its rests.'), t: e('Le mât a touché le toit ou la gaine de ventilation', 'The mast hit the back (roof) or the ventilation duct'), evt: 'collision', si: (c, ev) => ev.quoi === 'toit' || ev.quoi === 'gaine', repete: true, max: 3 };
 
 const AVERTIR = e('Avant de bouger : SYSTEM, couche Start, Horn.', 'Before moving: SYSTEM, Start layer, Horn.');

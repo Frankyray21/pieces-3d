@@ -35,7 +35,9 @@ import { creerMarche } from './marche.js';
 import { creerLavage } from './lavage/index.js';
 import { creerSons } from './sons.js';
 import { creerEffets } from './effets.js';
-import { SCENARIOS, IDS, POINTS_INSPECTION, PANNES, creerPartie } from './scenarios.js';
+import { SCENARIOS, IDS, TOUS_POINTS, pointsDe, pointsADefaut, PANNES, creerPartie } from './scenarios.js';
+import { creerDefauts, detacherEcrous, A_VOIR, VERDICT } from './inspection-defauts.js';
+import { creerZone, tirerCote, repondreZone, COTES, FICHES_ZONE, REPONSES_ZONE, PLACES_ZONE, MESSAGES_ZONE } from './inspection-zone.js';
 import * as progres from './progres.js';
 import { htmlBilan, htmlHistorique, listeFautes, mmss, texteDebut } from './bilan.js';
 import { repeindre } from './peinture.js';
@@ -144,6 +146,7 @@ async function demarrer() {
   const optiques = classerOptiques(model.root);
   // pièces de la machine regroupées par corps et matériau, vérins compris (environ 770 maillages dessinés au lieu de
   // 11 400) ; matrices figées ensuite (seuls le rig et le train les changent)
+  const ecrous = detacherEcrous(model.root);   // écrous de roue qui peuvent manquer à l'inspection : pièce à part
   const fus = await fusionnerMachine(model.root, rig, { pause });
   rig.apply();
   // logos ROGER et bandes réfléchissantes de Machines Roger (photo de François), sur les tôles fondues
@@ -212,15 +215,19 @@ async function demarrer() {
   const laser = creerLaser({ scene, machine: model.root, roc: decor.galerie.roc });
   // poussière et projections au collet du trou pendant le soufflage (effets.js) : créées une fois, jamais retirées
   const effets = creerEffets({ scene, n: QUALITE.niveau === 'haute' ? 600 : 200, hSol });
+  // écrous manquants, cadran de l'extincteur, flaque et câble abîmé de l'inspection (inspection-defauts.js)
+  const defauts = creerDefauts({ racine: model.root, ecrous, scene, hSol });
   const marque = creerMarque();
   marque.position.set(CIBLE.x, hSol(CIBLE.x, CIBLE.z), CIBLE.z);
   scene.add(marque);
   for (const p of rechange) { p.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(p); p.position.y += hSol(p.position.x, p.position.z) - b.min.y; }
-  // télécommande et câble posés au sol devant le trou, hors de la zone de danger
+  // télécommande et câble posés au sol devant le trou, hors de la zone de danger ([distance au marquage le long de la
+  // galerie, z])
+  const OU_TELECOMMANDE = [4.0, 1.7], OU_CABLE = [4.6, 2.2];
   function poserAccessoires() {
     const bb = new THREE.Box3();
     for (const p of accessoires) {
-      const ou = p.userData.partRef === '5' ? [CIBLE.x + 4.0, 1.7] : [CIBLE.x + 4.6, 2.2];
+      const [dx, z] = p.userData.partRef === '5' ? OU_TELECOMMANDE : OU_CABLE, ou = [CIBLE.x + dx, z];
       p.updateMatrixWorld(true);
       const c = bb.setFromObject(p).getCenter(new THREE.Vector3());
       p.position.x += ou[0] - c.x; p.position.z += ou[1] - c.z; p.position.y += hSol(ou[0], ou[1]) - bb.min.y;
@@ -330,6 +337,16 @@ async function demarrer() {
     sc.ombres.demander();
   }
   for (const o of [T1, T2]) if (o) scene.add(o);
+  // Ce que la foreuse ne doit pas atteindre (pilote.js), comme sur la DU311-T : les deux travailleurs (le foreur aussi
+  // quand il marche), la télécommande et le câble posés au sol.
+  pilote.setObstacles(() => {
+    const out = [
+      { x: CIBLE.x + OU_TELECOMMANDE[0], z: OU_TELECOMMANDE[1], r: 0.5, quoi: 'obstacle' },
+      { x: CIBLE.x + OU_CABLE[0], z: OU_CABLE[1], r: 0.45, quoi: 'obstacle' },
+    ];
+    for (const o of [T1, T2]) if (o) out.push({ x: o.position.x, z: o.position.z, r: 0.55, quoi: 'personne' });
+    return out;
+  });
   const teteT1 = new THREE.Vector3();
   /** Œil de l'opérateur (T1) : la vue de l'opérateur s'y place. */
   function oeilOperateur() {
@@ -436,7 +453,8 @@ async function demarrer() {
   });
 
   /** Lance un scénario. panne : n° d'alarme imposé par le formateur (scénario « alarme » ; sinon tirée au hasard). */
-  function lancer(id, { panne = null } = {}) {
+  /** panne : alarme imposée ; cote : où l'aide est sur le trajet ('devant', 'derriere', null), sinon tiré au hasard. */
+  function lancer(id, { panne = null, cote } = {}) {
     // un scénario repart du poste : l'opérateur qui marchait revient à la télécommande (placerTravailleurs)
     if (versPistolet) { versPistolet = null; t1SuitCamera = false; }   // le foreur qui allait au pistolet revient au poste (placerTravailleurs)
     sortirMarche(vueCourante, true);
@@ -452,11 +470,14 @@ async function demarrer() {
     ctx.eauMine = def?.console !== 'eteint';
     ctx.signale = false;
     ctx.zoneLibre = 0;
+    ctx.zone = PLACES_ZONE[id] ? creerZone(T2 ? (cote === undefined ? tirerCote() : cote) : null) : null;
     ctx.insp = { faits: 0, rendu: false, decisions: {}, defauts: new Set() };
     ctx.panne = { declenchee: false, corrigee: false, def: null, t: 6 + Math.random() * 8, impose: panne, erreurs: 0, faux: new Set() };
     compMain = eris.s.compresseur;
     ctx.intrusion = { declenchee: false, presente: false, arret: false, degagee: false, t0: 0, t: 6 + Math.random() * 8, fin: 0 };
     if (def?.preset) eris.s.preset = def.preset;
+    // eau, abaissement et rotation laissés par le trou précédent (scenarios.js, reglages)
+    if (def?.reglages) Object.assign(eris.s, def.reglages);
     ctx.quand = new Map(); ctx.seq = 0; ctx.rangees = [];
     const depart = def?.depart || 'transport';
     if (depart === 'transport') poseTransport(CIBLE.x - AXE0.x - 13);
@@ -475,22 +496,30 @@ async function demarrer() {
       poseTransport(CIBLE.x - AXE0.x + (Math.random() - 0.5) * 0.3, 'transport', zMachine);
       def.swingCible = swingDeg * DEG;
     }
-    if (['forage', 'fin-marteau', 'fore', 'forage-en-cours'].includes(depart)) poseForage(depart, def?.tiges ?? 1);
+    if (['forage', 'fin-marteau', 'fore', 'forage-en-cours', 'train-range'].includes(depart)) poseForage(depart, def?.tiges ?? 1);
     // console : état laissé par l'étape précédente de la procédure
     if (depart === 'fin-marteau') Object.assign(eris.s, { mode: 'drill', manual: true });
     // trou foré : état laissé par la p. 204, étapes 1-2 (méplats alignés, rotation arrêtée, trou rincé à l'air et à
     // l'eau, forage manuel encore actif, comme à la reprise du forage p. 202, étape 20)
     if (depart === 'fore') Object.assign(eris.s, { mode: 'drill', manual: true, air: true, eau: true });
+    // trou fini, train rangé (scénario « Remonter ») : mode DRILL, eau, air et forage manuel coupés
+    if (depart === 'train-range') eris.s.mode = 'drill';
     if (depart === 'forage-en-cours') Object.assign(eris.s, { mode: 'drill', manual: true, air: true, eau: true, lock: true });
     eris.s.couche.drill = null;
     ctx.e = train.etat();
     if (def?.inspection) {
-      const ids = POINTS_INSPECTION.map((p) => p.id).sort(() => Math.random() - 0.5);
-      ctx.insp.defauts = new Set(ids.slice(0, 2 + Math.floor(Math.random() * 2)));
+      const ids = pointsADefaut(def).map((p) => p.id).sort(() => Math.random() - 0.5), [n0, n1] = def.defauts || [2, 3];
+      ctx.insp.defauts = new Set(ids.slice(0, n0 + Math.floor(Math.random() * (n1 - n0 + 1))));
     }
+    defauts.poser(ctx.insp.defauts);
     eris.s.message = null;
     poserAccessoires();
     placerTravailleurs(!!def?.intrusion);
+    if (ctx.zone?.qui) {
+      // l'aide est resté sur le trajet (zone à vérifier, inspection-zone.js), tourné vers la foreuse
+      const [x, z] = PLACES_ZONE[id][ctx.zone.qui].ou;
+      placer(T2, { x: CIBLE.x + x, z: CIBLE.z + z, vers: [pilote.etat.pose.x, 0] }, 'debout');
+    }
     // eau et déblais du trou en cours : repartent de zéro avec un nouveau trou
     decor.uniforms.uEauActif.value = 0; decor.uniforms.uDeblaisActif.value = 0;
     majSolActif();
@@ -517,6 +546,8 @@ async function demarrer() {
     const comp = eris.s.compresseur;
     if (comp && !compMain && !ctx.eauMine) partie.evenement({ type: 'comp-sans-eau' });
     compMain = comp;
+    // l'aide qu'on a fait écarter est sorti du trajet : ce côté est à regarder de nouveau
+    if (ctx.zone?.part && !gT2.occupe()) { ctx.zone.sorti(); direZone('sorti'); majMission(true); }
     if (def.panne) {
       const P = ctx.panne;
       if (!P.declenchee && train.E.trou && prof > 1.2) {
@@ -598,7 +629,7 @@ async function demarrer() {
   // cliquable du scénario de démarrage (def.vanneEau), comme les points d'inspection ; ouverte, elle le reste
   const VANNE = { id: 'vanne-eau', asm: 'P474', vue: [-3.3, 1.7, 2.3], page: 169, vanne: true,
     t: { fr: 'Arrivée d’eau de la mine : vanne d’entrée de l’unité', en: 'Mine water inlet: unit inlet valve' } };
-  const marques = [...POINTS_INSPECTION, VANNE].map((p) => {
+  const marques = [...TOUS_POINTS, VANNE].map((p) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'insp-m'; b.hidden = true; b.dataset.id = p.id; b.title = t(p.t);
     b.setAttribute('aria-label', t(p.t));
@@ -626,7 +657,7 @@ async function demarrer() {
     for (const m of marques) m.b.classList.toggle('ouvert', ouverte && m.p === pointOuvert);
   }
   new MutationObserver(majFicheOuverte).observe($('#point'), { attributes: true, attributeFilter: ['hidden'] });
-  function marquesInspection(on) { marques.forEach((m) => { m.b.hidden = m.p.vanne ? !def?.vanneEau : !on; }); }
+  function marquesInspection(on) { marques.forEach((m) => { m.b.hidden = m.p.vanne ? !def?.vanneEau : !on || !pointsDe(def).includes(m.p); }); }
   // position de chaque point gardée tant que la machine ne bouge pas (versionPose) ; le DOM n'est écrit que s'il change
   let versionPose = 0;
   const _q = new THREE.Vector3();
@@ -677,31 +708,89 @@ async function demarrer() {
       if (m.nom !== nom) { m.nom = nom; m.b.setAttribute('aria-label', nom); }
     }
   }
+  /**
+   * Caméra en cam : où viser pour que le point vu vienne au milieu de ce que la fiche ouverte laisse libre de la vue,
+   * au-dessus d'elle ou au-dessous (portrait), à côté de l'écran ERIS ; au centre si la fiche prend presque toute la vue.
+   */
+  function viser(cam, vu) {
+    const R = (s) => $(s).getBoundingClientRect(), V = R('#vue'), F = R('#point'), E = R('#ce-ecran-boite'), H = V.height || 1, milieu = (V.left + V.right) / 2;
+    // en haut de la vue, au milieu : la barre, et le bandeau d'état sur un écran bas (mise-en-page.js)
+    const flotte = ['#barre', '#etat'].map(R).filter((r) => r.bottom < F.top && r.left < milieu + 60 && r.right > milieu - 60);
+    const dessus = [Math.max(V.top, ...flotte.map((r) => r.bottom)), F.top], dessous = [F.bottom, V.bottom];
+    const [a, b] = dessus[1] - dessus[0] > dessous[1] - dessous[0] ? dessus : dessous, y = (a + b) / 2;
+    const g = vu.clone().sub(cam), L = g.length(), monte = new THREE.Vector3(0, 1, 0).projectOnPlane(g.normalize()).normalize();
+    if (b - a > 0.12 * H) {
+      const x = E.width && y > E.top && y < E.bottom ? Math.min(milieu, E.left - 24) : milieu, parPixel = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / (H / 2);
+      const droite = new THREE.Vector3().crossVectors(g, monte);
+      g.addScaledVector(monte, (y - V.top - H / 2) * parPixel).addScaledVector(droite, (milieu - x) * parPixel).normalize();
+    }
+    // bornes des commandes (scene.js) : jamais plus haut que l'horizon ; cible à 1,2 m au moins, donc plus loin que le
+    // petit détail regardé de près, sur la même ligne
+    g.y = Math.min(g.y, -Math.cos(Math.PI * 0.49) - 0.002);
+    return g.setLength(Math.max(1.25, L)).add(cam);
+  }
   function ouvrirPoint(p) {
-    const vu = posPoint(p);
+    // défaut visible sur la machine : la caméra vise l'endroit où il se voit
+    const vus = p.voir && A_VOIR[p.id];
+    const vu = vus ? model.root.localToWorld(vus.reduce((s, v) => s.add(v), new THREE.Vector3()).divideScalar(vus.length)) : posPoint(p);
     const cam = model.root.localToWorld(new THREE.Vector3(...p.vue));
     cam.y = Math.min(GALERIE.toit - 0.3, cam.y);
     cam.z = Math.max(-GALERIE.demiLargeur + 0.3, Math.min(GALERIE.demiLargeur - 0.3, cam.z));
-    allerA(cam, vu);
     remplirPoint(p);
     ouvrirFenetre('point');
     majFicheOuverte();
+    allerA(cam, viser(cam, vu));
   }
   // contenu de la fiche d'un point (aussi au changement de langue, caméra laissée en place)
   let pointOuvert = null;
   function remplirPoint(p) {
     pointOuvert = p;
     if (p.vanne) { remplirVanne(p); return; }
-    const ko = ctx.insp.defauts.has(p.id);
+    if (p.zone) { remplirZone(p.zone); return; }
+    const etat = ctx.insp.defauts.has(p.id) ? 'ko' : 'ok', dit = ctx.insp.decisions[p.id];
     const f = $('#point');
+    // défaut visible sur la machine (p.voir, inspection-defauts.js) : la fiche dit quoi regarder ; la réponse donnée,
+    // elle dit ce qu'il fallait voir, et la réponse reste
+    const vu = p.voir && dit;
     f.innerHTML = `<div class="f-tete"><b id="point-t">${esc(t(p.t))}</b><button class="fermer" data-ferme="point" aria-label="${esc(t('fermer'))}">✕</button></div>
-      <p class="obs">${esc(t(ko ? p.ko : p.ok))}</p>
+      <p class="obs">${vu ? `<b>${esc(t(VERDICT[dit === etat ? 'juste' : 'faux']))}</b> ` : ''}${esc(t(p.voir && !dit ? p.voir : p[etat]))}</p>
       <p class="note">${esc(t('page'))} ${p.page}</p>
-      <div class="btns"><button class="btn ok" data-dec="ok">${esc(t('conforme'))}</button><button class="btn ko" data-dec="ko">${esc(t('defaut'))}</button></div>`;
+      <div class="btns">${vu ? `<button class="btn" data-ferme="point">${esc(t(VERDICT.suite))}</button>`
+    : `<button class="btn ok" data-dec="ok">${esc(t(def?.reponses?.ok || 'conforme'))}</button><button class="btn ko" data-dec="ko">${esc(t(def?.reponses?.ko || 'defaut'))}</button>`}</div>`;
     f.querySelectorAll('[data-dec]').forEach((b) => b.addEventListener('click', () => {
       ctx.insp.decisions[p.id] = b.dataset.dec;
       ctx.insp.faits = Object.keys(ctx.insp.decisions).length;
+      majMission(true);
+      // la démonstration passe d'elle-même à la suite après le dernier point
+      if (p.voir && !(demo.actif() && ctx.insp.faits >= pointsDe(def).length)) { remplirPoint(p); f.focus({ preventScroll: true }); return; }
       f.hidden = true;
+      rendreFocus();
+    }));
+  }
+  // zone à vérifier avant de rouler (p. 161, étape 4 ; inspection-zone.js) : la caméra se place à l'avant ou à l'arrière
+  // de la foreuse, à hauteur d'yeux ; la fiche demande ce qu'on voit, sans le dire
+  const direZone = (quoi) => { const [x, ton] = MESSAGES_ZONE[quoi]; toast(t(x), ton); };
+  function regarderZone(cote) {
+    const s = cote === 'devant' ? 1 : -1, x0 = s * 4.9;
+    remplirPoint({ zone: cote });
+    ouvrirFenetre('point');
+    majFicheOuverte();
+    const cam = model.root.localToWorld(new THREE.Vector3(x0, 1.75, 1.35));
+    allerA(cam, viser(cam, model.root.localToWorld(new THREE.Vector3(x0 + s * 9, 0.95, 0))));
+  }
+  function remplirZone(cote) {
+    const f = $('#point'), F = FICHES_ZONE[cote];
+    f.innerHTML = `<div class="f-tete"><b id="point-t">${esc(t(F.t))}</b><button class="fermer" data-ferme="point" aria-label="${esc(t('fermer'))}">✕</button></div>
+      <p class="obs">${esc(t(F.obs))}</p>
+      <p class="note">${esc(t('page'))} 161, 39</p>
+      <div class="btns"><button class="btn ok" data-zone="libre">${esc(t(REPONSES_ZONE.libre))}</button><button class="btn ko" data-zone="ecarter">${esc(t(REPONSES_ZONE.ecarter))}</button></div>`;
+    f.querySelectorAll('[data-zone]').forEach((b) => b.addEventListener('click', () => {
+      const r = repondreZone(ctx, partie, cote, b.dataset.zone);
+      f.hidden = true;
+      if (r === 'part') gT2.faire([{ marche: PLACES_ZONE[def.id][cote].chemin.map(([x, z]) => [CIBLE.x + x, CIBLE.z + z]), v: 1.2, fin: 'debout', regard: new THREE.Vector3(pilote.etat.pose.x, 0, 0) }]);
+      if (MESSAGES_ZONE[r]) direZone(r);
+      if (ctx.zoneLibre) { toast(t('zone_libre_ok'), 'ok'); vue('operateur'); }
+      partie.pas(0);
       majMission(true);
       rendreFocus();
     }));
@@ -723,7 +812,7 @@ async function demarrer() {
     });
   }
   function rendreListe() {
-    for (const p of POINTS_INSPECTION) {
+    for (const p of pointsDe(def)) {
       const ko = ctx.insp.defauts.has(p.id), dit = ctx.insp.decisions[p.id] === 'ko';
       // critique : dispositif de sécurité (p. 39, § 2.5.2) ; le bilan nomme le point (detail)
       if (ko && !dit) partie.evenement({ type: 'insp-manque', id: p.id, critique: !!p.critique });
@@ -973,7 +1062,7 @@ async function demarrer() {
       // un point d'inspection : son repère sur la machine (ou sa ligne dans la liste), puis la réponse que demande
       // l'observation lue sur la fiche
       insp: () => {
-        const pt = POINTS_INSPECTION.find((x) => !ctx.insp.decisions[x.id]);
+        const pt = pointsDe(def).find((x) => !ctx.insp.decisions[x.id]);
         if (!pt) return null;
         if ($('#mission').classList.contains('plie')) $('#m-plier').click();
         const rep = marques.find((m) => m.p === pt)?.b;
@@ -981,6 +1070,7 @@ async function demarrer() {
         return { id: pt.id, fenetre: 'point', etapes: [
           { el: () => (rep && !rep.hidden && rep.style.display !== 'none' ? rep : $(`#m-extra [data-pt="${pt.id}"]`)), lire: premier ? undefined : 1.3 },
           { el: () => $(`#point [data-dec="${ctx.insp.defauts.has(pt.id) ? 'ko' : 'ok'}"]`), lire: LIRE_FICHE },
+          ...(pt.voir ? [{ el: () => $('#point .btns [data-ferme]') }] : []),
         ] };
       },
       // bouton du panneau de la mission : vanne d'eau (puis « Ouvrir la vanne » sur sa fiche), cause de l'alarme
@@ -990,6 +1080,13 @@ async function demarrer() {
         const clic = (sel, lire) => ({ el: () => $(sel), lire });
         if (g.sel === '#m-vanne') {
           return ctx.eauMine ? null : { id: 'vanne', fenetre: 'point', etapes: [clic('#m-vanne'), clic('#point [data-vanne]', LIRE_FICHE)], fin: () => vue('operateur') };
+        }
+        // zone : regarder le côté suivant, répondre ce qu'on y voit ; l'aide s'écarte : attendre qu'il soit sorti
+        if (g.sel === '#m-zone') {
+          const Z = ctx.zone, cote = Z?.suivant();
+          if (!cote || Z.part) return null;
+          const occupe = Z.occupe(cote);
+          return { id: `zone-${cote}-${occupe}`, fenetre: 'point', etapes: [clic('#m-zone'), clic(`#point [data-zone="${occupe ? 'ecarter' : 'libre'}"]`, LIRE_FICHE)] };
         }
         if (g.sel === '#m-extra .diag') return { id: 'cause', etapes: [clic('#m-extra [data-cause="0"]', LIRE_FICHE)] };
         return { id: g.sel, etapes: [clic(g.sel)] };
@@ -1254,8 +1351,8 @@ async function demarrer() {
     if (def.inspection) {
       // liste rendue : à côté de la réponse donnée, la réponse attendue (✔ conforme, ✖ défaut)
       const attendu = (p) => (ctx.insp.rendu ? ` <small class="attendu">${esc(t('insp_attendu'))} ${ctx.insp.defauts.has(p.id) ? '✖' : '✔'}</small>` : '');
-      extra = `<div class="insp-liste">${POINTS_INSPECTION.map((p) => { const d = ctx.insp.decisions[p.id]; return `<button class="insp-l ${d || ''}" data-pt="${p.id}">${d === 'ok' ? '✔' : d === 'ko' ? '✖' : '○'} ${esc(t(p.t))}${attendu(p)}</button>`; }).join('')}</div>
-        ${ctx.insp.faits >= POINTS_INSPECTION.length && !ctx.insp.rendu ? `<button class="btn" id="insp-rendre">${en() ? 'Hand in the checklist' : 'Rendre la liste'}</button>` : ''}`;
+      extra = `<div class="insp-liste">${pointsDe(def).map((p) => { const d = ctx.insp.decisions[p.id]; return `<button class="insp-l ${d || ''}" data-pt="${p.id}">${d === 'ok' ? '✔' : d === 'ko' ? '✖' : '○'} ${esc(t(p.t))}${attendu(p)}</button>`; }).join('')}</div>
+        ${ctx.insp.faits >= pointsDe(def).length && !ctx.insp.rendu ? `<button class="btn" id="insp-rendre">${en() ? 'Hand in the checklist' : 'Rendre la liste'}</button>` : ''}`;
     }
     if (def.panne && ctx.panne.declenchee && !ctx.panne.corrigee && eris.s.mode === 'system' && eris.couche() === 'error') {
       const P = ctx.panne.def;
@@ -1265,8 +1362,12 @@ async function demarrer() {
       extra = `<div class="diag"><b>${en() ? 'Alarm' : 'Alarme'} ${P.n} — ${en() ? 'what is the cause?' : 'quelle est la cause ?'}</b>${ctx.panne.ordre.map((i) => { const faux = ctx.panne.faux.has(i); return `<button class="btn petit${faux ? ' faux' : ''}" data-cause="${i}"${faux ? ' disabled' : ''}>${faux ? '✖ ' : ''}${esc(t(choix[i].x))}</button>`; }).join('')}</div>`;
     }
     // vanne d'eau de la mine (scénario de démarrage) : accès au repère depuis le panneau
-    // zone exempte de personnes et d'obstacles (déplacement, p. 161, étape 4) : bouton tant qu'elle n'est pas vérifiée
-    if (def.zone && !ctx.zoneLibre) extra = `<button class="btn" id="m-zone">${esc(t('zone_libre'))}</button>`;
+    // zone exempte de personnes et d'obstacles (p. 161, étape 4) : un bouton par côté à l'étape qui la demande, celui du
+    // côté à regarder d'abord (m-zone)
+    if (def.etapes[partie.etape]?.zone && !ctx.zoneLibre) {
+      const suivant = ctx.zone.suivant();
+      extra = COTES.map((c) => `<button class="btn" id="m-zone${c === suivant ? '' : `-${c}`}" data-cote="${c}">${ctx.zone.vus.has(c) ? '✔ ' : ''}${esc(t(FICHES_ZONE[c].bouton))}</button>`).join(' ');
+    }
     if (def.vanneEau) extra = `<button class="btn petit" id="m-vanne">${ctx.eauMine ? '✔ ' : ''}${esc(t(VANNE.t))}</button>`;
     if (def.panne && ctx.panne.corrigee) extra = `<p class="ok-txt">✔ ${esc(t(ctx.panne.def.correctif))}</p>`;
     // rien n'annonce le travailleur avant l'arrêt d'urgence (c'est la réaction qui est évaluée) ; après, une ligne neutre
@@ -1287,7 +1388,7 @@ async function demarrer() {
     // sous le titre, pour que l'apprenant le voie sans faire défiler la liste des étapes
     $('#m-extra').classList.toggle('tete', /\bid="m-(zone|vanne|signaler)"/.test(extra));
     $('#m-fautes').innerHTML = fautes ? `<ul>${fautes}</ul>` : '';
-    $('#m-extra').querySelectorAll('[data-pt]').forEach((b) => b.addEventListener('click', () => ouvrirPoint(POINTS_INSPECTION.find((p) => p.id === b.dataset.pt))));
+    $('#m-extra').querySelectorAll('[data-pt]').forEach((b) => b.addEventListener('click', () => ouvrirPoint(TOUS_POINTS.find((p) => p.id === b.dataset.pt))));
     $('#insp-rendre')?.addEventListener('click', () => { rendreListe(); partie.pas(0); });
     $('#m-extra').querySelectorAll('[data-cause]').forEach((b) => b.addEventListener('click', () => {
       if (b.dataset.cause === '0') { ctx.panne.corrigee = true; toast(t(ctx.panne.def.correctif), 'ok'); } else {
@@ -1298,7 +1399,7 @@ async function demarrer() {
       majMission(true);
     }));
     $('#m-vanne')?.addEventListener('click', () => ouvrirPoint(VANNE));
-    $('#m-zone')?.addEventListener('click', () => { ctx.zoneLibre = ++ctx.seq; toast(t('zone_libre_ok'), 'ok'); partie.pas(0); majMission(true); });
+    $('#m-extra').querySelectorAll('[data-cote]').forEach((b) => b.addEventListener('click', () => regarderZone(b.dataset.cote)));
     $('#m-signaler')?.addEventListener('click', () => { ctx.signale = true; toast(t('signale_ok'), 'ok'); partie.pas(0); majMission(true); });
     miseEnPage.mission(partie, def);
   }
@@ -1526,16 +1627,23 @@ async function demarrer() {
     if (e.plaque === 'engagee') train_.push(t('plaque_engagee'));
     if (e.pinceSur !== null) train_.push(t(e.pince === 'serree' ? 'pinces_serrees' : e.pince === 'guide' ? 'pinces_guide' : 'pinces_ouvertes'));
     if (!e.td) train_.push(t('tete_libre'));
-    else if (e.td.casse) train_.push(t('joint_casse'));
+    // rotation inverse du cassage, de 60 à 90° (p. 205, étape 5) : la manette ne dit pas l'angle
+    else if (e.td.casse) train_.push(`${t('joint_casse')} ${Math.round(e.td.quart / DEG)}°`);
     if (eris.s.spline) train_.push(t('cannelure'));
     // mode SETUP : angles du mât, mêmes valeurs que les cadrans de l'écran ERIS (leurs chiffres font 6 à 7 px sur un
     // portable ou un téléphone, et les étapes demandent 90° et −90°) ; ailleurs, profondeur et tiges
     const deg = (x) => `${(Math.abs(x) < 0.05 ? 0 : x).toFixed(1).replace('-', '−').replace('.', en() ? '.' : ',')}°`;
     const S = eris.s;
+    // réglages du forage (p. 233, étapes 7, 10 et 13), que l'écran ERIS ne chiffre pas : couche Pulldown/Holdback,
+    // l'abaissement et la charge à la place des tiges ; Drill Lock actif, la rotation devant l'état du train
+    const nbN = (x) => `${(Math.round(x / 100) * 100).toLocaleString(en() ? 'en-CA' : 'fr-CA')} N`;
+    const poids = S.power && S.mode === 'drill' && S.manual && eris.couche() === 'pulldown-holdback';
+    if (S.lock) train_.unshift(`${Math.round(e.rpmReglee)} ${en() ? 'rpm' : 'tr/min'}`);
     const html = `${S.power && S.mode === 'setup'
       ? `<span><i>Dump</i><b>${deg(S.dump <= 90 ? S.dump : S.dump - 180)}</b></span><span><i>Swing</i><b>${deg(S.swing)}</b></span>`
       : `<span><i>${esc(t('profondeur'))}</i><b>${(d / PI_M).toFixed(1)} ${en() ? 'ft' : 'pi'}</b><small>${d.toFixed(2)} m</small></span>
-      <span><i>${esc(t('tiges'))}</i><b>${e.tigesTrou}</b><small>${e.carrousel}/17</small></span>`}
+      ${poids ? `<span><i>${esc(t({ fr: 'Abaissement', en: 'Pulldown' }))}</i><b>${Math.round(S.pulldown)} %</b><small>${nbN(e.chargeReglee)}</small></span>`
+    : `<span><i>${esc(t('tiges'))}</i><b>${e.tigesTrou}</b><small>${e.carrousel}/17</small></span>`}`}
       <span class="cyc" title="${esc(train_.join(' · '))}"><i>${esc(t('train'))}</i><b>${esc(train_.slice(0, 3).join(' · ') || '—')}</b></span>`;
     if (html !== dernierEtat) { dernierEtat = html; $('#etat').innerHTML = html; }
   }
