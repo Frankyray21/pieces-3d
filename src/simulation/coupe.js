@@ -2195,7 +2195,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         nom('Core lifter (arrache-carotte)', 'arrache', '', [x], a, b, l.map((p) => [x, ...p])); Object.assign(items.at(-1), { creux: true, prio: 0.9 });
       }
     } else if (couronneOn && bitPleine < 0.5) { // ouverte : l'intérieur
-      if (T) nom('Core lifter (arrache-carotte)', 'arrache', '', long(fx[1], xB - 0.075 * A, [0.5, 0.75, 0.25]), [R.carotte * 1.06]);
+      if (T) { // (sa tranche est mince : de dos, un rayon passait à côté et elle n'avait pas de nom ; alors sur la bague, du côté de la caméra)
+        const xs = long(fx[1], xB - 0.075 * A, [0.5, 0.75, 0.25]), fc = Math.atan2(tout.worldToLocal(_xv.copy(camera.position)).z, _xv.y);
+        nom('Core lifter (arrache-carotte)', 'arrache', '', xs, [R.carotte * 1.06], null, [0.95, -0.95].map((d) => [xs[0], R.carotte * 1.06 * Math.cos(fc + d), R.carotte * 1.06 * Math.sin(fc + d)]));
+      }
       nom('Bit (couronne)', 'couronne', bit, [xB - 0.012 * A, xB - 0.03 * A], [(R.carotte + R.trou) / 2 + 0.012]);
       if (T) nom('Core lifter case (boîtier d\'arrache-carotte)', 'boitier', '', [milieuDe(fx[0], xB - 0.08 * A) - 0.028 * A], [(R.carotte * 1.1 + R.intD) / 2]);
       if (T && TI.carotte.visible) nom('Core (carotte)', 'carotte', tourne ? 'ne tourne pas' : '', [xB - 0.12 * A, xB - 0.14 * A, xB - 0.04 * A], [R.carotte * 0.55]);
@@ -2203,6 +2206,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       nom('Inner shoulder (épaulement intérieur)', 'epaulement', '', [xB - 0.0355 * A], [(R.carotte + R.extI) / 2 + 0.004]);
       if (T && large) nom('Stop ring (arrêtoir)', 'arretoir', '', [milieuDe(fx[2], xB - 0.092 * A)], [R.carotte * 1.08]);
       if (large) nom('Reaming shell (alésoir)', 'alesoir', '', long(basCat?.alesoir.parts[0], xB - 0.125 * A, [0.5, 0.65, 0.8]), [R.trou * 0.95]); // (téléphone : la place va au core lifter)
+      for (const it of items) if (it.info && it.prio > 2) it.enPlus = true; // (le core lifter et la bit prennent leur place d'abord : posés après les autres, ils n'en trouvaient plus)
     } else { // entière : du côté de la caméra (57° de part et d'autre de son regard), au bord du haut ou du bas de l'écran
       tout.worldToLocal(_xv.copy(camera.position));
       const devant = _xv.x > xB, fc = Math.atan2(_xv.z, _xv.y), y2 = (t) => _xv.set(xB, R.trou * Math.cos(t), R.trou * Math.sin(t)).applyMatrix4(tout.matrixWorld).project(camera).y;
