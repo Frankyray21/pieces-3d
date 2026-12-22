@@ -278,7 +278,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     // (part de la normale, effets.js)
     fissure: null, bouchon: 0, decolle: false, sansRotation: 0, propre: null, hFond: 0, debris: 1,
     // amorçage : hauteur de la tête au pas précédent (m), vitesse de descente (m/s), durées sans rotation et trop vite (s)
-    fPrec: null, vDescente: 0, tSansTour: 0, tVite: 0, rince: 0,
+    fPrec: null, vDescente: 0, tSansTour: 0, tVite: 0, rince: 0, vuAligne: false,
   };
 
   const haut = (it) => it.y + it.L;
@@ -1086,12 +1086,15 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     E.vDescente = Math.max(((E.fPrec ?? f1) - f1) / dt, 0.7 * E.vDescente);
     E.fPrec = f1;
     if (!E.percussion) E.tSansTour = E.tVite = 0; // conseils d'amorçage : comptés d'un seul tenant
+    // rinçage : compté dès que les méplats ont été alignés (la tête peut bouger ensuite), annoncé seulement à cette place
+    const la = meplatsAlignes(aLaPlaque());
+    E.vuAligne = !E.percussion && (E.vuAligne || !!la);
     if (E.percussion) E.rince = 0;
-    else if (E.trou && air && lie && !E.surFond && Math.abs(E.rpm) < 1 && meplatsAlignes(aLaPlaque())) {
+    else if (E.vuAligne && E.trou && air && lie && !E.surFond && Math.abs(E.rpm) < 1) {
       const avant = E.rince;
       E.rince += dt;
-      if (!avant) dire(t2('Le trou se rince : garder l’air ouvert quelques secondes (p. 200, étape 2).', 'The hole is being flushed: keep the air on for a few seconds (p. 200, step 2).'));
-      else if (avant < RINCAGE && E.rince >= RINCAGE) dire(t2('Trou rincé : couper l’eau, puis l’air (p. 200, étape 3).', 'Hole flushed: turn off the water, then the air (p. 200, step 3).'));
+      if (la && !avant) dire(t2('Le trou se rince : garder l’air ouvert quelques secondes (p. 200, étape 2).', 'The hole is being flushed: keep the air on for a few seconds (p. 200, step 2).'));
+      else if (la && avant < RINCAGE && E.rince >= RINCAGE) dire(t2('Trou rincé : couper l’eau, puis l’air (p. 200, étape 3).', 'Hole flushed: turn off the water, then the air (p. 200, step 3).'));
     }
     if (!E.percussion) {
       // fin de course pendant le forage verrouillé (p. 233, étape 14)
@@ -1260,7 +1263,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     // de remises à zéro vu (s.resetProfondeur, eris.js ; null : pas encore lu)
     origine: 0, resetVu: null, resetAuRoc: false, aSec: 0, tropPoids: 0,
     fissure: null, bouchon: 0, decolle: false, sansRotation: 0, propre: null, hFond: 0, debris: 1,
-    fPrec: null, vDescente: 0, tSansTour: 0, tVite: 0, rince: 0,
+    fPrec: null, vDescente: 0, tSansTour: 0, tVite: 0, rince: 0, vuAligne: false,
     });
     E.refus.clear();
     for (const it of items) { it.ang = 0; it.bas = null; if (it.kind === 'tige') { it.lieu = 'poche'; it.k = it.id - 1; it.y = RAMPE; } }
