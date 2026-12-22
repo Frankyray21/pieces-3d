@@ -14,7 +14,7 @@ const garnitureBeige = locale('garnitureBeige', () => withFinish(new THREE.MeshP
 const raccordJaune = locale('raccordZingueJaune', () => withFinish(new THREE.MeshStandardMaterial({ color: 0xb3914c, metalness: 0.95, roughness: 0.33 }), 'chrome'));
 const peintNoir = locale('peintureNoire', () => withFinish(new THREE.MeshPhysicalMaterial({ color: 0x20262e, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.35 }), 'paint')); // réduction du RPT, photo p. 103
 
-const jauneFonte = locale('jauneFonte', () => withFinish(new THREE.MeshPhysicalMaterial({ color: 0xdca915, roughness: 0.6, clearcoat: 0.14, clearcoatRoughness: 0.5 }), 'paint', { fine: 0.05, wave: 0.008, tint: 0.17, rough: 0.3, large: 0.3, craie: 0.16 })); // peinture sur acier forgé, satinée
+const jauneFonte = locale('jauneFonte', () => withFinish(new THREE.MeshPhysicalMaterial({ color: 0xdca915, roughness: 0.6, clearcoat: 0.14, clearcoatRoughness: 0.5 }), 'paint', { fine: 0.03, wave: 0.0015, tint: 0.15, rough: 0.28, large: 0.3, craie: 0.1 })); // peinture sur acier forgé, satinée
 const grisMoyen = locale('acierGrisMoyen', () => withFinish(new THREE.MeshStandardMaterial({ color: 0xcbccd0, metalness: 0.56, roughness: 0.5 }), 'machined', { tint: 0.14, rough: 0.24, wave: 0.001, large: 0.2, tache: 0.4 })); // teinte unie des dessins p. 100 et 101
 const grisFilet = locale('acierGrisFilet', () => withFinish(new THREE.MeshStandardMaterial({ color: 0xa3a5a8, metalness: 0.78, roughness: 0.36 }), 'machined', { tint: 0.12, rough: 0.2, wave: 0.001 }));
 
@@ -123,7 +123,7 @@ function faceTrouee(x, ri, re, trous, prof, m) {
 }
 
 /** Retire les sommets inutiles des zones plates ou peu courbes d'un maillage (contraction d'arêtes), congés intacts. */
-function alleger(pos, nor, idx, { ecart = 0.06, long = 10 } = {}) {
+function alleger(pos, nor, idx, { ecart = 0.06, long = 10, pli = 0.985 } = {}) {
   const nv = pos.length / 3, T = [], de = Array.from({ length: nv }, () => []), P = (i) => [pos[i * 3] / MM, pos[i * 3 + 1] / MM, pos[i * 3 + 2] / MM], N = (i) => [nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]];
   for (let i = 0; i < idx.length; i += 3) { const t = [idx[i], idx[i + 1], idx[i + 2]]; if (t[0] === t[1] || t[1] === t[2] || t[0] === t[2]) continue; t.forEach((v) => de[v].push(T.length)); T.push(t); }
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -137,7 +137,7 @@ function alleger(pos, nor, idx, { ecart = 0.06, long = 10 } = {}) {
       let best = -1, bc = 1e9;
       for (const u of vs) {
         const pu = P(u), l = Math.hypot(...sub(pu, pV)), nu = N(u);
-        if (l > long || dot(nu, nV) < 0.985) continue;
+        if (l > long || dot(nu, nV) < pli) continue;
         const vu = vois(u); let com = 0; for (const w of vs) if (vu.has(w)) com++;
         if (com !== 2) continue;
         let ok = true, c = 0;
@@ -161,7 +161,7 @@ function alleger(pos, nor, idx, { ecart = 0.06, long = 10 } = {}) {
 }
 
 /** Surface d'une pièce forgée ou coulée donnée par une distance signée f(x, y, z) en mm : filet dual, sommets ramenés sur f = 0. */
-function forge(f, [a, b, c], [A, B, C], h, m) {
+function forge(f, [a, b, c], [A, B, C], h, fin) {
   const nx = Math.ceil((A - a) / h), ny = Math.ceil((B - b) / h), nz = Math.ceil((C - c) / h), NX = nx + 1, NY = ny + 1, v = new Float32Array(NX * NY * (nz + 1));
   const id = (i, j, l) => i + NX * (j + NY * l);
   for (let l = 0; l <= nz; l++) for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) v[id(i, j, l)] = f(a + i * h, b + j * h, c + l * h);
@@ -186,7 +186,7 @@ function forge(f, [a, b, c], [A, B, C], h, m) {
     if (o !== v[id(i, j + 1, l)] < 0) face(som[id(i - 1, j, l - 1)], som[id(i - 1, j, l)], som[id(i, j, l)], som[id(i, j, l - 1)], !o);
     if (o !== v[id(i, j, l + 1)] < 0) face(som[id(i - 1, j - 1, l)], som[id(i, j - 1, l)], som[id(i, j, l)], som[id(i - 1, j, l)], !o);
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(alleger(pos, nor, idx));
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(alleger(pos, nor, idx, fin));
   return g;
 }
 const geos = new Map();
@@ -273,19 +273,21 @@ function P056(api) {
     const fx = Math.max(0, x - 246.7), fy = x > 220 ? Math.hypot(fx, y) - 13.4 : 0, fente = x > 220 ? fy : Math.hypot(Math.max(0, 209.6 - x), Math.max(0, Y - 10.4)) - 3;
     plaque = smax(plaque, -fente, 2.4);
     const q = [Math.abs(x - 170.3) - 36.3 + 8, Y - 26.6 + 8, Z - 27.8 + 8], bloc = Math.hypot(Math.max(q[0], 0), Math.max(q[1], 0), Math.max(q[2], 0)) + Math.min(0, Math.max(...q)) - 8;
-    let d = Math.max(smin(smin(plaque, bloc, 4), smax(Math.hypot(y, z) - 35, x - 153.2, 1.6), 3.5), 150 - x, Math.hypot(y, z) - 35); // congé au pied, sur la collerette
-    d = Math.max(d, -Math.max(Math.hypot(y, z) - 19.5, x - 172)); // logement du siège de ressort
-    d = Math.max(d, -Math.max(Math.hypot(y, z) - 12, x - 193)); // chambre d'eau
-    d = Math.max(d, -Math.max(Math.hypot(x - 180, y) - 15.9, 6 - z)); // prise d'eau, 1 po NPT
-    return d;
-  }, [148, -37, -34], [281, 37, 34], 1.22);
+    const r = Math.hypot(y, z), collerette = smax(r - 35, Math.abs(x - 146.95) - 6.25, 1.6);
+    let d = smin(smax(smin(plaque, bloc, 3.4), 146 - x, 0.8), collerette, 3); // anse, bossage et collerette d'un seul volume, congé au pied
+    d = smax(d, r - 35, 1.2); // rien ne dépasse la collerette, dessinée du même diamètre
+    d = smax(d, -Math.max(r - 24.9, x - 148), 0.8); // alésage de la cage
+    d = smax(d, -Math.max(r - 19.5, x - 172), 0.8); // logement du siège de ressort
+    d = Math.max(d, -Math.max(r - 12, x - 193)); // chambre d'eau
+    return smax(d, -Math.max(Math.hypot(x - 180, y) - 15.9, 6 - z), 0.8); // prise d'eau, 1 po NPT
+  }, [139, -37, -37], [281, 37, 37], 0.92, { ecart: 0.012, long: 14, pli: 0.9992 });
   const bale = fondre(anse,
-    corps([[116.5, 30.2], [117.3, 31], [137.4, 31], [138.4, 29.4], [140.7, 29.4], [140.7, 33.8], [141.9, 35], [150.3, 35]], [[116.5, 25.2], [117.2, 24.7], [148, 24.7], [148, 19.5], [150.3, 19.5]], J),
+    corps([[116.5, 30.2], [117.3, 31], [137.4, 31], [138.4, 29.4], [142, 29.4]], [[116.5, 25.2], [117.2, 24.7], [142, 24.7]], J),
     fil(117, 137.6, 32.1, 2.1, 1.1, { forme: 'v' }),
     pose(tourner(fil(12, 27.4, 14.7, 2.209, 1.1, { interne: true, forme: 'v' }), 'z'), [180 * MM, 0, 0]));
   E.part('1', bale);
-  const co = coude45({ ln: 14, Rn: 16.5, sp: 33.6, a: 14.5, b: 11.5, Lj: 15.5, Rj: 16.67, al: 11.2, m: raccordJaune() }), tour1 = new THREE.Group();
-  tour1.add(co); tour1.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0))); tour1.position.set(180 * MM, 0, 27.9 * MM); // sortie vers la tige
+  const co = coude45({ ln: 22, Rn: 16.7, sp: 35.4, a: 20, b: 16.5, Lj: 18, Rj: 16.67, al: 11.2, m: raccordJaune() }), tour1 = new THREE.Group();
+  tour1.add(co); tour1.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0))); tour1.position.set(180 * MM, 0, 34.4 * MM); // sortie vers la tige ; trois filets coniques restent dehors
   E.part('2', fondre(tour1), { suit: '1', dec: [0, 0, 0.055] });
   E.part('3', corps([[163, 19], [163.4, 19.3], [167, 19.3], [167, 18], [171.6, 18], [172, 17.6]], [[163, 13.4], [172, 13.4]], rougeCage()));
   E.part('4', ressort(141 * MM, 163 * MM, 15.9 * MM, 1.2 * MM, 3.6, 'inox'));
