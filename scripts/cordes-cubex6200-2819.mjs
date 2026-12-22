@@ -79,9 +79,9 @@ export default function boyaux(root) {
   pose({ nom: 'blanc arrivée', r: 0.030, a: { ...ARRIVEE, vers: [0, -1, -1] }, b: { p: [1.95, 0.036, -1.5], d: [-1, 0, 0], genre: 'libre' }, courbe: 8, mou: 1.0, chute: 0.4, via: [[0.24, 0.66, -1.05], [0.27, 0.42, -1.17], [0.38, 0.17, -1.27], [0.55, 0.06, -1.33], [0.85, 0.034, -1.42], [1.4, 0.032, -1.5]] });
 
   // ---- Câbles : boîte J → bobines des banques et de la vanne ; coffret du flanc du réservoir → sol ; console → boîte J (type).
-  const bobineReglage = (z) => ({ p: [2.001, 1.415, z], d: [1, 0, 0] }), bobineForage = (z) => ({ p: [1.714, 1.581, z], d: [-1, 0, 0] });
-  pose({ nom: 'câble bobine 1', r: 0.0055, a: cable(bobineReglage(-0.525)), b: cable(etoupeJAvant(0)), mou: 1.0, courbe: 7, via: [[2.12, 1.38, -0.55], [2.19, 1.25, -0.63]] });
-  pose({ nom: 'câble bobine 2', r: 0.0055, a: cable(bobineReglage(-0.385)), b: cable(etoupeJAvant(1)), mou: 1.0, courbe: 7, via: [[2.12, 1.38, -0.42], [2.17, 1.27, -0.56]] });
+  const bobineReglage = (z) => ({ p: [2.001, 1.485, z], d: [1, 0, 0] }), bobineForage = (z) => ({ p: [1.714, 1.581, z], d: [-1, 0, 0] });
+  pose({ nom: 'câble bobine 1', r: 0.0055, a: cable(bobineReglage(-0.525)), b: cable(etoupeJAvant(0)), mou: 1.0, courbe: 7, via: [[2.13, 1.46, -0.55], [2.2, 1.3, -0.63]] });
+  pose({ nom: 'câble bobine 2', r: 0.0055, a: cable(bobineReglage(-0.385)), b: cable(etoupeJAvant(1)), mou: 1.0, courbe: 7, via: [[2.13, 1.46, -0.43], [2.21, 1.34, -0.57]] });
   [0.5825, 0.4525].forEach((z, n) => pose({ nom: `câble bobine ${n + 3}`, r: 0.0055, a: cable(bobineForage(z)), b: cable(etoupeJ(n + 1)), sol: 0.782, mou: 1.0, courbe: 7,
     via: [[1.66, 1.5, z - 0.02], [1.64, 1.1, 0.42 - n * 0.03], [1.65, 0.83, 0.28 - n * 0.03], [1.66, 0.79, 0.05], [1.66, 0.79, -0.3], [1.69, 0.88, -0.58]] }));
   pose({ nom: 'câble vanne', r: 0.0055, a: cable(VANNE), b: cable(etoupeJ(4)), mou: 1.0, courbe: 7 });

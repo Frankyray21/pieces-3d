@@ -646,8 +646,8 @@ export function P04(api) {
       B.add('red', g.translate(ex - po(0.3), yc, zc));
     }
     for (const [dy, dz] of [[-6, -3], [-6, 3], [6, -3], [6, 3], [0, -3], [0, 3]]) B.add('steel', bolt([ex - po(0.19), yc + po(dy), zc + po(dz)], [-1, 0, 0], po(0.375)));
-    // Bagues NPT (4, 5, 6, 7) sur le flanc +Z, bride 17.
-    for (const [x, y, r] of [[17.5, 8, 1.1], [24, 8, 1.3], [17.5, 12.5, 0.5], [24, 12.5, 0.5], [13, 26, 0.9]]) {
+    // Bagues NPT (4, 5, 6, 7) sur le flanc +Z, bride 17 ; celle du haut (4, 1 1/4 po) reçoit le retour de la banque de forage.
+    for (const [x, y, r] of [[17.5, 8, 1.1], [24, 8, 1.3], [17.5, 12.5, 0.5], [24, 12.5, 0.5], [20.75, 27.1, 0.9]]) {
       B.add('steel', xf(toAxis(revolve([[0, 0], [po(r) * 1.35, 0], [po(r) * 1.35, po(0.6)], [0, po(0.6)]], 20), 'z'), [po(x), po(y), TW]));
       B.add('black', xf(toAxis(cyl(po(r), po(0.62), { seg: 18 }), 'z'), [po(x), po(y), TW + 0.0005]));
     }

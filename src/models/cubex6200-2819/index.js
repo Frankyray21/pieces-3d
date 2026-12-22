@@ -7,7 +7,8 @@
 //     5200 du modèle de base est allongé à la hauteur de mât de la fiche Orion du fabricant (4 402 mm avec tiges de
 //     6 pi) et grossi de 15 % ; la tête de rotation et les tables gardent leurs proportions ;
 //   - pas de toit au-dessus du moteur (photos 7, 9, 10, 11 et 12 : la paroi se voit au-dessus du moteur) ;
-//   - moteur électrique gris pâle, boîte de jonction « J » beige, vérins stabilisateurs rouges ;
+//   - moteur électrique bleu-gris sous la poussière, en travers comme au type (grille à gauche, pompes à droite),
+//     boîte de jonction « J » beige sous le capot rouge de la banque de réglage, vérins stabilisateurs rouges ;
 //   - tige de forage brune et rouillée dans le trou, sous la tête de rotation (photos 1 et 13) ;
 //   - hors du modèle de base : réservoir d'huile du marteau (« ROCK DRILL OIL ») sur le réservoir, côté droit,
 //     extincteur dans la cage arrière, rouleau de boyau blanc et de câble gris pendu au flanc gauche de la cage,
@@ -41,7 +42,8 @@ function m(nom, couleur, { fin = null, ...p } = {}) {
   }
   return MATS[nom];
 }
-const gris = () => m('moteur-2819', 0xc9cbcc, { metalness: 0.25, roughness: 0.55 });
+const grisBleu = () => m('moteur-bleu-2819', 0x9caabf, { metalness: 0.15, roughness: 0.62 }); // bleu du moteur, qui perce sous la poussière (photo 10)
+const bobine = () => m('bobine-2819', 0x55565a, { metalness: 0.15, roughness: 0.8 });
 const beige = () => m('boite-j-2819', 0xc8c3ae, { metalness: 0.1, roughness: 0.6 });
 const rouge = () => m('rouge-2819', 0xa81d1c, { metalness: 0.05, roughness: 0.55 });
 // Mât (photos 1, 7, 8 et 13) : bâti rouge sombre, bruni ; tables et avance d'extension en acier brun de rouille terne.
@@ -49,8 +51,9 @@ const rouille2 = () => m('mat-2819', 0x702a25, { metalness: 0.15, roughness: 0.7
 const brun = () => m('tables-2819', 0x65483a, { metalness: 0.3, roughness: 0.82, fin: 'cast' });
 const patin = () => m('patins-2819', 0xb9b19c, { metalness: 0, roughness: 0.8 });
 const rouille = () => m('tige-2819', 0x614b3d, { metalness: 0.35, roughness: 0.8 });
-const blanc = () => m('boyau-blanc-2819', 0xcfcbbd, { metalness: 0, roughness: 0.85, fin: ['rubber', { tint: 0.3, cs: 2.4 }] });
-const cableGris = () => m('cable-gris-2819', 0x7d8389, { metalness: 0, roughness: 0.8 });
+// Noms en « hose » et « plastic » : usure.js y reconnaît du caoutchouc (sinon il y met des éclats de rouille).
+const blanc = () => m('hose-blanc-2819', 0xcfcbbd, { metalness: 0, roughness: 0.85, fin: ['rubber', { tint: 0.3, cs: 2.4 }] });
+const cableGris = () => m('plastic-gris-2819', 0x7d8389, { metalness: 0, roughness: 0.8 });
 
 /** Peinture de l'unité : le rouge vif du modèle de base devient le rouge terni et poussiéreux des photos ; jaunes
  *  des chenilles salis. */
@@ -82,6 +85,9 @@ function P01(api) {
       if (ref === 'F09.10') boiteJ(obj); // boîte « J » contre la banque de réglage, flanc gauche (photos 9 à 11)
       // Électrovalves : le support F09.14 qui les portait n'est pas monté ici ; posées sur la tête de la banque de forage,
       // deux prises et leurs câbles qui descendent le long de la colonne (photos 4 et 5).
+      if (ref === 'F09.18') obj.position.y += CAPOT; // bobines posées sur le capot rouge de la banque de réglage
+      if (ref === 'F09.19') capotReglage(obj);
+      if (ref === 'F09.13') repeindre(obj, bobine(), (mt) => mt.name !== 'zinc'); // bobines grises de poussière, pas de zingué jaune
       if (['F09.11', 'F09.12', 'F09.13'].includes(ref)) obj.position.y += BANQUE.y0 + BANQUE.h * BANQUE.n + 0.074 - 1.333;
       if (ref === 'F14') {
         // Mât Orion : local X = long du mât (vertical), Y et Z = section. Tête, joint et tables gardent leur forme.
@@ -104,7 +110,7 @@ const ref14 = c.userData.partRef, usine = (mt) => /chrome|steel|zinc|rubber|hose
         }
       }
       if (ref === 'F10') {
-        repeindre(obj, gris(), (mt) => !/blue|moteurGris/i.test(mt.name || ''));
+        repeindre(obj, grisBleu(), (mt) => !/blue|moteurGris/i.test(mt.name || ''));
       }
       if (ref === 'F09.10') repeindre(obj, beige(), (mt) => !/grey|gris/i.test(mt.name || ''));
       if (ref === '10') repeindre(obj, rouge(), (mt) => !/orange/i.test(mt.name || ''));
@@ -214,18 +220,19 @@ const ref14 = c.userData.partRef, usine = (mt) => /chrome|steel|zinc|rubber|hose
   for (const dx of [-0.32, 0.3]) Md.add('woodGrey', xf(box(0.22, 0.1, 1.3, 0.006), [xm + dx, 0.2, 0]));
   poser('30', Md.group(), [0.6, -0.3, 0]);
 
-  // 31 : plaques du fabricant (ovale crème, anneau rouge, bandeau noir) sur le réservoir, flanc gauche et dos (photos 2 et 11).
-  const L2 = bag();
-  const plaque = (pos, n) => {
+  // 31 : plaques crème du fabricant, sur le flanc gauche du réservoir (photos 2 et 11) et sur le flanc droit du réservoir
+  // d'huile du marteau, sous « ROCK DRILL OIL » (photo 3).
+  const L2 = bag(), marques = [];
+  const plaque = (pos, n, k) => { // k : largeur
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), V3(n));
-    const add = (m2, geo, dz) => { const g = geo.clone(); g.applyQuaternion(q); const o = V3(n).multiplyScalar(dz).add(V3(pos)); g.translate(o.x, o.y, o.z); L2.add(m2, g); };
-    add('cream', shapeGeo(roundPoly([[-0.16, -0.09], [0.16, -0.09], [0.16, 0.09], [-0.16, 0.09]], 0.04, 3), 0.004), 0);
-    add('black', shapeGeo([[-0.14, -0.025], [0.14, -0.025], [0.14, 0.025], [-0.14, 0.025]], 0.002), 0.004);
-    add(rouge(), shapeGeo(roundPoly([[-0.03, -0.03], [0.03, -0.03], [0.03, 0.03], [-0.03, 0.03]], 0.028, 4), 0.002), 0.006);
+    const c = [[-0.16, -0.055], [-0.108, -0.055], [-0.108, -0.09], [0.108, -0.09], [0.108, -0.055], [0.16, -0.055], [0.16, 0.055], [0.108, 0.055], [0.108, 0.09], [-0.108, 0.09], [-0.108, 0.055], [-0.16, 0.055]].map((v) => v.map((x) => (x * k) / 0.32));
+    const g = shapeGeo(c, 0.003); g.applyQuaternion(q); g.translate(...pos); L2.add('cream', g);
+    marques.push(marquage('plaque', k * 0.94, k * 0.517, V3(n).multiplyScalar(0.0035).add(V3(pos)).toArray(), Math.atan2(n[0], n[2])));
   };
-  plaque([0.2, 1.3, -0.4955], [0, 0, -1]);
-  plaque([-0.338, 1.3, -0.5], [-1, 0, 0]);
-  poser('31', L2.group(), [0, 0.3, -0.3]);
+  plaque([0.147, 1.282, -0.4955], [0, 0, -1], 0.22);
+  plaque([ph[0] + 0.005, ph[1] + 0.165, ph[2] + 0.1402], [0, 0, 1], 0.19);
+  const plaques = L2.group(); plaques.add(...marques);
+  poser('31', plaques, [0, 0.3, -0.3]);
 
   return { ...vue, view: { dir: vue.view.dir, cadre: { min: [-0.9, 0, -1.2], max: [4.6, bm.max.y + 0.2, 1.2] } } };
 }
@@ -261,8 +268,61 @@ function boiteJ(obj) {
   for (const t of tires('boîte J')) boyau(B, t, { cover: 'rubber' });
   for (const x of [1.835, 2.065]) B.add('black', xf(box(0.06, BOITE_J.dy, 0.085, 0.003), [x, 0.78 + BOITE_J.dy / 2, -0.642]));
   const g = B.group();
+  g.add(marquage('boite', 0.27, 0.324, [1.95, 1.1, -0.7695], Math.PI));
   g.applyMatrix4(obj.matrix.clone().invert());
   obj.add(g);
+}
+
+/** Capot rouge boulonné sur la banque de réglage, au-dessus de la boîte « J » ; il porte les deux bobines (photos 9 et 10). */
+const CAPOT = 0.07; // hausse des bobines
+function capotReglage(obj) {
+  obj.updateMatrix();
+  const B = bag(), y = 1.333 + CAPOT;
+  B.add('red', xf(box(0.36, 0.2, 0.008, 0.003), [1.955, y - 0.1, -0.613]));
+  B.add('red', xf(box(0.36, 0.008, 0.317, 0.003), [1.955, y - 0.004, -0.4585]));
+  for (const x of [1.855, 2.055]) B.add('black', xf(box(0.03, CAPOT - 0.008, 0.03, 0.002), [x, 1.333 + (CAPOT - 0.008) / 2, -0.33]));
+  for (const x of [1.89, 2.02]) B.add('steel', aim(hex(0.022, 0.012), [x, y - 0.055, -0.617], [0, 0, -1]));
+  for (const x of [1.795, 2.115]) B.add('steel', aim(hex(0.019, 0.011), [x, y, -0.585], [0, 1, 0]));
+  const g = B.group();
+  g.applyMatrix4(obj.matrix.clone().invert());
+  obj.add(g);
+}
+
+/** Marquage du fabricant (photos 2, 9 et 11), encre sans fond : 'plaque' (réservoir) ou 'boite' (boîte « J » : la lettre
+ *  cerclée au-dessus, roue dentée et clé au-dessous). Plan w × h centré en pos, tourné de ry. */
+function marquage(genre, w, h, pos, ry) {
+  if (typeof document === 'undefined') return new THREE.Group();
+  const cle = `marque-${genre}`;
+  if (!MATS[cle]) {
+    const W = 640, H = Math.round((W * h) / w), c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'), noir = '#1b1a19', clair = '#d8d3c2', yc = genre === 'boite' ? H * 0.53 : H / 2, L = genre === 'boite' ? W * 0.84 : W;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const [t, y, ht, k] of [['MACHINES', -0.215, 0.085, 0.076], ['INTERNATIONAL', 0.215, 0.085, 0.062]]) {
+      g.fillStyle = noir; g.fillRect(W / 2 - 0.31 * L, yc + (y - ht / 2) * L, 0.62 * L, ht * L);
+      g.fillStyle = clair; g.font = `700 ${k * L}px Arial, sans-serif`; g.fillText(t, W / 2, yc + (y + 0.004) * L, 0.56 * L);
+    }
+    g.fillStyle = noir; g.font = `900 ${0.29 * L}px "Arial Black", Arial, sans-serif`;
+    const lR = g.measureText('R').width, lG = g.measureText('GER').width, d = 0.2 * L, tot = lR + d + lG, e = Math.min(1, (0.94 * L) / tot);
+    g.save(); g.translate(W / 2, yc + 0.012 * L); g.scale(e, 1); g.textAlign = 'left';
+    g.fillText('R', -tot / 2, 0); g.fillText('GER', -tot / 2 + lR + d, 0); g.restore();
+    const xo = W / 2 + (-tot / 2 + lR + d / 2) * e;
+    g.fillStyle = '#a8231c'; g.beginPath(); g.arc(xo, yc, 0.098 * L, 0, 7); g.fill();
+    g.fillStyle = clair; for (const k of [-1, 0, 1]) { g.beginPath(); g.arc(xo + k * 0.047 * L, yc - k * 0.02 * L, 0.017 * L, 0, 7); g.fill(); }
+    if (genre === 'boite') {
+      g.strokeStyle = g.fillStyle = noir; g.lineWidth = 11;
+      g.beginPath(); g.arc(W / 2, H * 0.17, 56, 0, 7); g.stroke(); g.font = '800 72px Arial, sans-serif'; g.textAlign = 'center'; g.fillText('J', W / 2, H * 0.173);
+      const x = W / 2 - 8, y = H * 0.85; // roue dentée et clé
+      for (let k = 0; k < 8; k++) { g.save(); g.translate(x, y); g.rotate((k / 8) * Math.PI * 2); g.fillRect(-10, -62, 20, 26); g.restore(); }
+      g.lineWidth = 20; g.beginPath(); g.arc(x, y, 38, 0, 7); g.stroke();
+      g.lineCap = 'round'; g.lineWidth = 22; g.beginPath(); g.moveTo(x + 8, y + 8); g.lineTo(x + 70, y + 62); g.stroke();
+    }
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+    MATS[cle] = new THREE.MeshStandardMaterial({ map, transparent: true, opacity: 0.9, depthWrite: false, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    MATS[cle].name = `${cle}-2819`;
+  }
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), MATS[cle]);
+  o.position.set(...pos); o.rotation.y = ry;
+  return o;
 }
 
 const PLY = 0.36; // dessus du caillebotis arrière (modèle de base)
