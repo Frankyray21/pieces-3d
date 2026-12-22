@@ -14,6 +14,9 @@ const mm = (v) => `${Math.round(v * 25.4)} mm`;
 const pomm = (v, n = 3) => `${po(v, n)} (${mm(v)})`;
 const entraxe = DENTURE.pignon + DENTURE.roue;
 
+// Repères 27 et 28 du tableau 7 (page 36) : pas ceux du tableau 4 (page 20). La taille des vis tranche.
+const REPERE_FAUX = 'Le tableau 7 du manuel se trompe de repère pour cette vis (il écrit 28 pour les vis 3/8 po des boîtiers, 27 pour la vis de pression 5/16 po) : se fier à la taille.';
+
 /** Ligne de liste : [repère, numéro, quantité, désignation (traduction), { note, … }]. fmc : repère de la vue éclatée FMC. */
 const L = (ref, pn, qty, en, frTxt, note = '', fmc = '', extra = {}) => {
   const n = [note, fmc ? `Vue éclatée FMC (page P01) : repère ${fmc}.` : ''].filter(Boolean).join(' ');
@@ -47,10 +50,10 @@ const MECANIQUE = [
   L(24, '1177287', 2, 'Bearing Cup, Crank', 'cuvette de roulement conique du vilebrequin', '', '53'),
   L(25, '1104444', 2, 'Bearing, Pinion', 'roulement à billes de l\'arbre d\'entrée', '', '43'),
   L(26, '1187577', 1, 'Key', 'clavette de l\'arbre d\'entrée', `Carrée de ${po(COTE.arbre.clavette.w, 2)}, dans la rainure de ${po(COTE.arbre.clavette.len)}.`, '59'),
-  L(27, '1100068', 12, 'Cap screw, Pinion Bearing', 'vis à tête hexagonale 3/8-16 × 3/4 po', 'Trois par boîtier : deux boîtiers de palier et deux boîtiers d\'arbre d\'entrée. Serrage : 25 lb·pi (tableau 7).', '46'),
+  L(27, '1100068', 12, 'Cap screw, Pinion Bearing', 'vis à tête hexagonale 3/8-16 × 3/4 po', `Trois par boîtier : deux boîtiers de palier et deux boîtiers d'arbre d'entrée. Serrage : 25 lb·pi (tableau 7). ${REPERE_FAUX}`, '46'),
   L(28, '1187413', 2, 'Screw', 'vis de la plaque signalétique', 'Sur la paroi avant du carter, une à chaque bout de la plaque signalétique 21 (flèche 28 de la figure 2B). Taille non indiquée.'),
   L(29, '1106910', 14, 'Cap Screw, Back Cover', 'vis à tête hexagonale 3/8-16 × 1/2 po', 'Serrage : 20 lb·pi (tableau 7). Répartition relevée sur la vue éclatée : quatre en haut, quatre en bas, trois de chaque côté.', '45'),
-  L(30, '1103470', 3, 'Set Screw', 'vis de pression 5/16-18 × 1/2 po de l\'axe de pied de bielle', 'Serrage : 10 lb·pi (tableau 7).', '42'),
+  L(30, '1103470', 3, 'Set Screw', 'vis de pression 5/16-18 × 1/2 po de l\'axe de pied de bielle', `Serrage : 10 lb·pi (tableau 7). ${REPERE_FAUX}`, '42'),
   L(31, '1214260', 1, 'Plate, Inspection', 'plaque de visite du berceau des garnitures', 'Sur le dessus, à l\'avant du bâti, devant les graisseurs. Aucune vis dessinée aux figures 2A et 2B.', '40 (COVER PLATE ASM)'),
   L(32, '1187048', 2, 'Pipe Plug, Power End', 'bouchon de vidange 1/2 po NPT', 'Au bas du carter ; un de chaque côté, position relevée sur la figure 2B.', '48'),
   L(33, 'A5054', 1, 'Filler Cap or Vent', 'bouchon de remplissage à évent', 'Au-dessus du vilebrequin. Carter : 2,25 pintes US d\'huile SAE 30 (fiche technique).', '26 (OIL CAP)'),
@@ -135,7 +138,7 @@ const data = {
     P07: 'Liste des pièces de la FMC L0918BCD (catalogue TIME Ltd, page PU5)',
     P08: 'Figure 1 : photo de la pompe et sens de rotation (manuel, page 7)',
     P09: 'Figure 4 et tableau 5 : option à arbre cannelé (manuel, page 21)',
-    P10: 'Tableau 7 : couples de serrage (manuel, page 36)',
+    P10: 'Tableau 7 : couples de serrage (manuel, page 36). Repères 27 et 28 faux : se fier à la taille de la vis',
     P11: 'Tableau 8 : jeux critiques (manuel, page 37)',
     P12: 'Figure 6 et tableau 9 : accessoires de montage et coupelles de rechange (manuel, page 43)',
     P13: 'Fiche technique AL0918 : caractéristiques et tableau de débit',

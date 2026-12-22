@@ -227,6 +227,14 @@ for (const eq of avec('donnees')) {
   verifie(filtres.length === 12 && !muets.length && !inconnus.length, `cubex-mri-5200 : ${filtres.length} filtres, chacun dit quand le changer ou le vérifier (ou que la fiche ne le dit pas), numéros du manuel${muets.length ? ` ; sans consigne : ${muets.join(', ')}` : ''}${inconnus.length ? ` ; numéro inconnu : ${inconnus.join(', ')}` : ''}`);
 }
 
+// ---------------------------------------------------------------- le manuel se contredit : la fiche le dit (pompe Bean, page 36 ; Diamec U6, page 55)
+{
+  const b = lire('pompe-bean-420', 'data'), vis = (ref) => Object.values(b.assemblies).flatMap((a) => a.parts).find((r) => r[0] === ref)[4].note;
+  verifie(/25 lb·pi/.test(vis('27')) && /10 lb·pi/.test(vis('30')) && ['27', '30'].every((r) => /se trompe de repère.*se fier à la taille/.test(vis(r))) && /Repères 27 et 28 faux/.test(b.sheetTitles.P10), 'pompe Bean : les couples des vis 27 et 30 préviennent que le tableau 7 se trompe de repère');
+  const u = lire('epiroc-diamec-u6', 'data'), poids = [u.weights.find(([l]) => /PU6E/.test(l))[1], u.assemblies.P04.note];
+  verifie(poids.every((t) => /1 150 kg \(2 535 lb\)\. Le manuel imprime aussi 2 315 lb \(1 050 kg\) : prendre la valeur la plus lourde/.test(t)), 'Diamec U6 : le poids du PU6E donne les deux valeurs du manuel, la plus lourde pour le levage');
+}
+
 // ---------------------------------------------------------------- filtre à air de la planche F11 : son numéro est celui d'une sonde (F27)
 {
   const averti = (t) => /à vérifier avant de commander : 0400045/.test(t || '');
