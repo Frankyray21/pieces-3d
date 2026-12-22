@@ -1189,8 +1189,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   }
   /** Bords à l'écran du cylindre de rayon r autour de l'axe x de obj, au droit du point visé : les noms se posent dehors. */
   const bordsDe = (obj, r) => bordsCylindre(camera, obj, obj.worldToLocal(_p.copy(pivot)).x, r, lVue(), hVue());
-  /** Noms à la fois, au plus : 6 sur un grand écran, 5 sur ordinateur, 4 sur téléphone ou dans une petite fenêtre. */
-  const maxNoms = () => (lVue() < 800 ? 4 : lVue() < 1100 ? 5 : 6);
+  /** Noms à la fois, au plus : 6 sur un grand écran, 5 sur ordinateur, 4 sur téléphone ou dans une petite fenêtre (moins si
+   *  la vue est très basse). */
+  const maxNoms = () => borne(Math.floor(hVue() / 62), 2, lVue() < 800 ? 4 : lVue() < 1100 ? 5 : 6);
   function taille() {
     const l = vue.clientWidth, h = vue.clientHeight;
     if (!renderer || !l || !h) return;

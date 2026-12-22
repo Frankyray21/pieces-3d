@@ -68,12 +68,12 @@ export function bordsCylindre(camera, obj, x, r, l, h) {
  *  items : [{ nom, cle (nom par défaut), etat (mot), genre ('bouge', 'eau', 'rot' ou ''), icone ('fl', 'rot', 'fixe'), ang
  *  (degrés, icône 'fl'), prio (0 : le plus important), cote (1 : plutôt au-dessus, −1 : au-dessous), pts : ancres possibles
  *  [{ x, y, m }] (px du calque ; m : place le long de la pièce, pour garder la même d'une image à l'autre) }].
- *  o : { l, h (calque), zones (rectangles interdits), max (noms à la fois), bords (bordsCylindre), ecart (au bord du dessin,
+ *  o : { l, h (calque), zones (rectangles interdits ; trait: false : un trait peut passer dessus), max (noms à la fois), bords (bordsCylindre), ecart (au bord du dessin,
  *  px), dt (s) }. */
 export function creerNoms(calque) {
   const noms = new Map(); // clé → nom écrit, sa taille et sa place
   const rects = [];
-  let L = 0, H = 0, etroit = false, bords = null, ecart = 9, horloge = 0, repos = 0, revu = 0;
+  let L = 0, H = 0, etroit = false, bords = null, ecart = 9, horloge = 0, repos = 0, revu = 0, refait = -9, ensemble = '';
 
   // ------------------------------------------------------------------ écriture
   function ecrire(it) {
@@ -113,7 +113,7 @@ export function creerNoms(calque) {
     if (b.x0 < MARGE - 1 || b.x1 > L - MARGE + 1 || b.y0 < MARGE - 1 || b.y1 > H - MARGE + 1) return false;
     if (a.x < b.x0 + 5 || a.x > b.x1 - 5 || (cote > 0 ? a.y - b.y1 : b.y0 - a.y) < court) return false;
     const t = trait(a, b, cote);
-    for (const z of zones) if (touche(b, z, m) || touche(t, z, m * 0.5)) return false;
+    for (const z of zones) if (touche(b, z, m) || (z.trait !== false && touche(t, z, m * 0.5))) return false;
     for (const q of poses) if (touche(b, q.b, m) || touche(t, q.b, m) || touche(b, q.t, m) || (m > TOLERE && touche(t, q.t, 5))) return false;
     return true;
   }
@@ -158,7 +158,7 @@ export function creerNoms(calque) {
             if (lg < TRAIT_MIN) continue;
             const cv = couvre(b);
             let c = lg * 0.045 + Math.abs(f - 0.5) * 1.5 + (cote === (n.it.cote || 1) ? 0 : 1.5) + k * 0.6
-              + cv * (7 + (9 * (cote > 0 ? y0 : H - b.y1)) / H);
+              + cv * (9 + (9 * (cote > 0 ? y0 : H - b.y1)) / H);
             if (n.vu) c += Math.min(5, (Math.abs(b.x0 - n.x) + Math.abs(b.y0 - n.y)) * 0.02) + (n.place.cote !== cote ? 3 : 0);
             if (mieux && c >= mieux.c) continue;
             if (!tient(b, a, cote, poses, zones, ENTRE, TRAIT_MIN)) continue;
@@ -169,26 +169,38 @@ export function creerNoms(calque) {
     }
     return mieux;
   }
+  // ordres de pose essayés : tous jusqu'à 4 noms ; au-delà, par importance, de gauche à droite, de droite à gauche et une
+  // douzaine d'autres, toujours les mêmes (rien au hasard)
+  function ordres(liste) {
+    if (liste.length <= 4) return liste.reduce((l, n) => l.flatMap((o) => Array.from({ length: o.length + 1 }, (_, k) => [...o.slice(0, k), n, ...o.slice(k)])), [[]]);
+    const parX = [...liste].sort((p, q) => p.it.pts[0].x - q.it.pts[0].x), l = [liste, parX, [...parX].reverse()];
+    let g = 7;
+    for (let k = 0; k < 11; k++) {
+      const o = [...parX];
+      for (let i = o.length - 1; i > 0; i--) { g = (g * 1103 + 377) % 65536; const j = g % (i + 1); [o[i], o[j]] = [o[j], o[i]]; }
+      l.push(o);
+    }
+    return l;
+  }
   /** Disposition complète : plusieurs ordres de pose, chacun repris une fois, on garde la moins chère ; un nom sans place
    *  coûte d'autant plus qu'il est important. */
   function disposer(liste, zones) {
-    const parX = [...liste].sort((p, q) => p.it.pts[0].x - q.it.pts[0].x);
     let mieux = null;
-    for (const ordre of [liste, parX, [...parX].reverse()]) {
+    for (const ordre of ordres(liste)) {
       let poses = [];
-      for (let passe = 0; passe < 3; passe++) for (const n of ordre) {
+      for (let passe = 0; passe < 2; passe++) for (const n of ordre) {
         const autres = passe ? poses.filter((q) => q.n !== n) : poses;
         const r = meilleure(n, autres, zones);
         poses = r ? [...autres, r] : autres;
       }
       let c = 0;
       for (const q of poses) c += q.c;
-      for (const n of liste) if (!poses.some((q) => q.n === n)) c += 90 - 6 * Math.min(10, n.it.prio || 0);
+      if (poses.length < liste.length) for (const n of liste) if (!poses.some((q) => q.n === n)) c += 90 - 6 * Math.min(10, n.it.prio || 0);
       if (!mieux || c < mieux.c - 0.01) mieux = { c, poses };
     }
-    return mieux;
+    return mieux || { c: 0, poses: [] };
   }
-  const coutGarde = (q) => (q.place.cote > 0 ? q.a.y - q.b.y1 : q.b.y0 - q.a.y) * 0.045 + couvre(q.b) * (7 + (9 * (q.place.cote > 0 ? q.b.y0 : H - q.b.y1)) / H);
+  const coutGarde = (q) => (q.place.cote > 0 ? q.a.y - q.b.y1 : q.b.y0 - q.a.y) * 0.045 + couvre(q.b) * (9 + (9 * (q.place.cote > 0 ? q.b.y0 : H - q.b.y1)) / H);
 
   function poser(items, { l, h, zones = [], max = 6, bords: b = null, ecart: e = 9, dt = 0.016 } = {}) {
     horloge += dt; ecart = e;
@@ -223,18 +235,20 @@ export function creerNoms(calque) {
       }
       reste.push(n);
     }
+    const cles = liste.map((n) => n.cle).join('|'), encore = cles !== ensemble || horloge - refait > 1.5; // (un manque de place ne fait pas tout reposer sans arrêt)
+    ensemble = cles;
     let tout = !poses.length || reste.filter((n) => n.saut).length > poses.length;
     if (!tout) for (const n of reste) {
       if (poses.length >= max) break;
       if (!n.vu && horloge - n.refus < 0.5) continue;
       const r = meilleure(n, poses, zones);
-      if (r) poses.push(r); else { n.refus = horloge; if (poses.some((q) => (q.n.it.prio || 0) > (n.it.prio || 0) || !(n.it.prio > 0))) tout = true; }
+      if (r) poses.push(r); else { n.refus = horloge; if (encore && poses.some((q) => (q.n.it.prio || 0) > (n.it.prio || 0) || !(n.it.prio > 0))) tout = true; }
     }
     // au repos (rien ne bouge depuis un moment) : une disposition nettement meilleure est adoptée, une fois
     const calme = !tout && horloge - repos > 0.5 && horloge - revu > 1.5 && revu < repos + 0.6;
     if (tout || calme) {
       const D = disposer(liste.slice(0, max), zones);
-      if (tout) poses = D.poses;
+      if (tout) { poses = D.poses; refait = horloge; }
       else {
         revu = horloge;
         const cA = D.poses.reduce((s, q) => s + coutGarde(q), 0), cB = poses.reduce((s, q) => s + coutGarde(q), 0);

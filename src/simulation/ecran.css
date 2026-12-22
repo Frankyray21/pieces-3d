@@ -477,14 +477,14 @@
   position: absolute; left: 0; top: 0; width: max-content; box-sizing: border-box; padding: 3px 9px 4px;
   display: grid; grid-template-columns: auto auto; align-items: center; justify-content: start; column-gap: 9px;
   border: 0 solid var(--c); border-bottom-width: 2px; border-radius: 7px; background: rgba(10, 14, 19, .9); color: #fff;
-  font: 700 13px/1.25 'IBM Plex Sans', system-ui, sans-serif; white-space: pre; opacity: 0; visibility: hidden; transition: opacity .12s, visibility 0s .12s;
+  font: 700 13.5px/1.25 'IBM Plex Sans', system-ui, sans-serif; white-space: pre; opacity: 0; visibility: hidden; transition: opacity .12s, visibility 0s .12s;
 }
 .sm-coupe-noms > span.allume { opacity: 1; visibility: visible; transition: opacity .25s; }
 .sm-coupe-noms > span.bas { border-width: 2px 0 0; padding: 4px 9px 3px; }
 .sm-coupe-noms > span.bouge { --c: #ff8a00; background: rgba(48, 26, 8, .94); }
 .sm-coupe-noms > span.eau { --c: #55b6ff; background: rgba(7, 28, 49, .93); }
 .sm-coupe-noms b { grid-column: 1; font-weight: inherit; }
-.sm-coupe-noms small { grid-column: 1; font-weight: 500; font-size: 12px; line-height: 1.25; color: #c3ced9; }
+.sm-coupe-noms small { grid-column: 1; font-weight: 500; font-size: 12.5px; line-height: 1.25; color: #c9d3dd; }
 .sm-coupe-noms em {
   grid-column: 2; grid-row: 1 / span 2; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 6px;
   background: rgba(255, 255, 255, .17); color: #fff; font-style: normal; font-size: 12.5px; line-height: 1.15;
