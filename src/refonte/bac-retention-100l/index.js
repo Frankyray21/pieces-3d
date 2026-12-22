@@ -92,9 +92,8 @@ export function bac() {
   const g = new THREE.Group().add(m, maille(bouche(ext[ext.length - 1], FOND, 0.42, true, 0.97), jaune()), maille(bouche(ext[0], 0, 0.6, false, 0.05), jaune()));
   // Petits ronds moulés (points d'injection) vus au bas des petits côtés sur la photo.
   for (const sx of [-1, 1]) for (const z of [-235, 235]) {
-    const e = peau([6, 6, 4.5, 0].map((R, j) => ({ v: 0.2, pts: Array.from({ length: 16 }, (_, i) => { const t = (i / 16) * 2 * Math.PI; return [[0, 1.6, 2.2, 2.2][j], R * Math.sin(t), R * Math.cos(t)]; }) })), { inverse: sx > 0, ton: () => 0.93 });
-    if (sx < 0) e.scale(-1, 1, 1);
-    const q = maille(e, jaune()); q.position.set(sx * (a - d * 0.8) * MM, 26 * MM, z * MM); g.add(q);
+    const e = peau([6, 6, 4.5, 0].map((R, j) => ({ v: 0.2, pts: Array.from({ length: 16 }, (_, i) => { const t = (i / 16) * 2 * Math.PI; return [[0, 1.6, 2.2, 2.2][j], R * Math.sin(t), R * Math.cos(t)]; }) })), { ton: () => 0.93 });
+    const q = maille(e, jaune()); if (sx < 0) q.rotation.y = Math.PI; q.position.set(sx * (a - d * 0.8) * MM, 26 * MM, z * MM); g.add(q);
   }
   g.userData.hasInterior = true;
   return g;
