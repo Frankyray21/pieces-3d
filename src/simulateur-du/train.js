@@ -109,9 +109,9 @@ const COUPLE = { libre: 300, forage: 600, parMetre: 20, cale: 4000 };
 // taillant n'avance presque plus. Le manuel ne donne ni durée ni pression : valeurs du simulateur. T_BLOQUE s de
 // percussion du premier signe au train coincé ; T_NETTOIE s de rotation, taillant décollé, pour nettoyer un trou tout à
 // fait bloqué (deux fois plus sans air de rinçage, qui n'est pas indispensable, p. 241) ; COUPLE_BLOQUE : couple au fond
-// presque triplé, soit une pression de rotation un peu sous les 1200 psi de l'antiblocage (p. 230) ; SANS_ROTATION : recul (m) sans
-// tourner compté comme une faute. Les signes sont nets dès les premières secondes (racine de l'avancement) : débris
-// réduits de moitié et pression d'une fois et demie en deux secondes environ.
+// presque triplé, soit une pression de rotation un peu sous les 1200 psi de l'antiblocage (p. 230) ; SANS_ROTATION :
+// recul (m) sans tourner compté comme une faute. Les signes sont nets dès les premières secondes (racine de
+// l'avancement) : débris réduits de moitié et pression d'une fois et demie en deux secondes environ.
 const T_BLOQUE = 20, T_NETTOIE = 8, COUPLE_BLOQUE = 1.8, SANS_ROTATION = 0.1;
 // Amorçage (p. 233, étapes 7 à 9 : avancer lentement jusqu'au roc, tourner lentement, avancer et tourner doucement jusqu'au
 // collier). Sans rotation, le taillant ne fait que son empreinte (m), puis le trou n'avance plus : effet estimé. « Lentement »
@@ -1085,6 +1085,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     const f1 = v('feed');
     E.vDescente = Math.max(((E.fPrec ?? f1) - f1) / dt, 0.7 * E.vDescente);
     E.fPrec = f1;
+    if (!E.percussion) E.tSansTour = E.tVite = 0; // conseils d'amorçage : comptés d'un seul tenant
     if (E.percussion) E.rince = 0;
     else if (E.trou && air && lie && !E.surFond && Math.abs(E.rpm) < 1 && meplatsAlignes(aLaPlaque())) {
       const avant = E.rince;
