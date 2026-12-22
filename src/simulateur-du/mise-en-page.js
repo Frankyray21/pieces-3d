@@ -161,6 +161,10 @@ export function creerMiseEnPage() {
     if (TELEPHONE.matches || (l.some((x) => /\bplie\b/.test(x.oldValue)) && !$('#m-extra').firstElementChild)) montrer(panneau, li, 30);
   }).observe(panneau, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
   $('#console').addEventListener('pointerdown', (e) => { if (TELEPHONE.matches && e.target.closest?.('.ce-pad')) plier(true); }, true);
+  // manette tenue : le panneau ne garde que l'étape (sim.css, tenue) ; ses boutons reviennent quand on la lâche
+  const manettes = [...document.querySelectorAll('#console .ce-pad')];
+  const tenue = new MutationObserver(() => panneau.classList.toggle('tenue', manettes.some((m) => m.classList.contains('on'))));
+  for (const m of manettes) tenue.observe(m, { attributes: true, attributeFilter: ['class'] });
   TELEPHONE.addEventListener('change', () => { if (TELEPHONE.matches) plier(true); });
   // Bilan fermé (✕, Échap, autre fenêtre) : « Revoir le bilan » le rouvre tel quel, à la place de « Arrêter le scénario »
   // qui ne sert plus (le contenu de la fenêtre reste dans la page jusqu'au bilan suivant).

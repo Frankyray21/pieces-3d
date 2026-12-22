@@ -437,7 +437,7 @@ body.eris-entre.eris-grand .ce-msg {
   #mission.plie :is(#m-cours, #m-desc, #m-fautes, .insp-liste), #mission.plie #m-etapes li:not(.cours) { display: none !important; }
   #mission.plie .m-pied { margin: 4px 0 0; }
   #mission.plie .m-pied .btn { padding-inline: 6px; }
-  #mission.action .m-pied { display: none; } /* question de la cause : les trois réponses sans défiler */
+  #mission:is(.action, .tenue) .m-pied { display: none; } /* question de la cause : les trois réponses sans défiler ; manette tenue : la machine */
   #mission.plie #m-etapes { display: grid; padding-left: 20px; line-height: 1.32; }
   #mission.plie #m-extra { display: block; order: 0; }
   #mission.plie #m-extra.tete { display: flex; margin: 6px 0 2px; }
