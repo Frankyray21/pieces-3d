@@ -5,11 +5,15 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { etapes } from '../src/ui/features/_etapes.js';
+import { pointsDeLaVue } from '../src/ui/features/_points.js';
 
 const EQUIPEMENTS = join(import.meta.dirname, '..', 'public', 'equipment');
 const lire = (eq, f) => JSON.parse(readFileSync(join(EQUIPEMENTS, eq, `${f}.json`), 'utf8'));
 const avec = (f) => JSON.parse(readFileSync(join(EQUIPEMENTS, 'index.json'), 'utf8')).equipment.map((e) => e.id)
   .filter((eq) => existsSync(join(EQUIPEMENTS, eq, `${f}.json`)));
+/** [équipement, équipement dont il prend le fichier] : une unité réelle reprend les données de sa machine (« stm-1500/entretien »). */
+const EXTRAS = (f) => JSON.parse(readFileSync(join(EQUIPEMENTS, 'index.json'), 'utf8')).equipment
+  .flatMap((e) => (e.extras || []).filter((x) => x.split('/').pop() === f).map((x) => [e.id, x.includes('/') ? x.split('/')[0] : e.id]));
 let failed = false;
 const verifie = (ok, msg) => { console.log(`${ok ? '✓' : '✕'} ${msg}`); if (!ok) failed = true; };
 const tableaux = (eq) => lire(eq, 'donnees').groupes.flatMap((g) => g.tableaux || []);
@@ -22,6 +26,17 @@ const tableaux = (eq) => lire(eq, 'donnees').groupes.flatMap((g) => g.tableaux |
     `STM-1500 : les ${graisseurs.length} graisseurs se graissent avant le démarrage, groupe hydraulique arrêté (MA4657056, item 16)`);
   verifie(!/rotation coupée/i.test(textes) && !!e.avant?.lien, 'STM-1500 : aucun point ne se contente de la rotation coupée ; le bandeau renvoie à la fiche MA4657056');
   verifie(e.points.some((p) => (p.marqueurs || []).some((m) => m.assemblage === 'P052')), 'STM-1500 : le graisseur du mandrin (P052, repère 1) a son point');
+}
+
+// ---------------------------------------------------------------- entretien : aucun point du manuel ne manque à la liste de la machine
+for (const [eq, base] of EXTRAS('entretien')) {
+  const { root, assemblies: A } = lire(eq, 'data'), points = lire(base, 'entretien').points;
+  const lies = new Map(Object.entries(A).map(([id, a]) => [id, { children: a.parts.map((r) => r[4]?.link).filter((k) => k in A) }]));
+  // Le pire cas, rien de dessiné : chaque point reste dans la liste, dit « pas dessiné ». Seul un assemblage qu'aucune liste n'appelle n'en est pas.
+  const liste = pointsDeLaVue(points, lies, root, () => ({ objs: [], marks: [] })), sans = points.filter((p) => !liste.some((l) => l.def === p));
+  const appele = (id) => [...lies.values()].some((a) => a.children.includes(id));
+  verifie(liste.length > 0 && liste.every((l, i) => l.absent && l.n === i + 1) && sans.every((p) => p.assemblage in A && !appele(p.assemblage)),
+    `${eq} : ${liste.length} points d'entretien sur la machine complète, sur ${points.length} au manuel${sans.length ? ` (${sans.map((p) => p.id).join(', ')} : assemblage qu'aucune liste n'appelle)` : ''}`);
 }
 
 // ---------------------------------------------------------------- serre-tiges de pied (STM-1500, page 1.0) et ses 4 unités
