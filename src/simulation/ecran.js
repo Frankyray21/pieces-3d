@@ -833,7 +833,9 @@ function monter(app, id, options, relancer) {
     const k = Number(b.dataset.k);
     $$('#quizChoix button').forEach((x) => { const j = Number(x.dataset.k); x.disabled = true; x.classList.toggle('bonne', j === Q.bonne); x.classList.toggle('mauvaise', j === k && k !== Q.bonne); });
     const p = $('#quizPourquoi');
-    p.innerHTML = `<strong>${k === Q.bonne ? 'Bonne réponse.' : 'Pas tout à fait.'}</strong> ${esc(Q.pourquoi)}`
+    const verdict = k === Q.bonne ? 'Bonne réponse.' : Q.danger ? 'Non, c\'est dangereux : une pièce en mouvement peut blesser gravement ou tuer.' : 'Pas tout à fait.';
+    p.innerHTML = `<strong>${verdict}</strong> ${esc(Q.pourquoi)}`
+      + (Q.source ? `<small class="sm-quiz-source">Source : ${esc(Q.source)}</small>` : '')
       + (Q.aValider ? '<small class="sm-quiz-avalider">Question ajoutée, à valider par le formateur.</small>' : '');
     emettre('quiz', { bonne: k === Q.bonne, question: Q.q, reponse: Q.choix[Q.bonne], etape: etQ });
     p.hidden = false;
