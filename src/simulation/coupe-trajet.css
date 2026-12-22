@@ -1,0 +1,4 @@
+/* Coupe du trou, trajets dans les tiges (coupe-trajet.js) : au collet, de quel côté est la galerie et de quel côté est le roc
+   (reperesProf de coupe.js) ; un nom de lieu, sans trait : il ne montre pas une pièce */
+.sm-coupe-prof span.zone { padding: 2px 10px 3px; border-left: 0; border-radius: 6px; background: rgba(16, 24, 33, .62); color: #dfe7ee; font: 700 15px/1.35 inherit; font-family: inherit; }
+.sm-coupe-prof span.zone::after { display: none; }

@@ -80,17 +80,43 @@ function clesDouces(cles, u) {
   }
   return cles.at(-1).slice(1);
 }
+/** Départ du tube plein (ti) et du tube vide (tv), en part du chapitre : avant, l'effort grandit (câble tendu, pompe qui
+ *  s'ouvre) et rien ne bouge ; là, le tube part d'un coup (coupe-coups.js : COUPS.decolle, COUPS.pousse). Réglé à l'œil. */
+export const DEPART = { ti: 0.2, tv: 0.27 };
+/** Trajet fait (0 à 1) à l'avance u du chapitre : départ sec, vitesse constante, puis ralenti ; l'overshot (ov) part doucement
+ *  et ralentit plus longtemps, jusqu'au-dessus de la lance. */
+export function avanceTrajet(objet, u) {
+  const u0 = DEPART[objet] || 0, [a, b] = u0 ? [0.05, 0.22] : [0.2, 0.34]; // parts du temps pour accélérer et ralentir
+  const x = Math.max(0, Math.min(1, (u - u0) / (1 - u0))), v = 1 / (1 - (a + b) / 2);
+  return x < a ? (v * x * x) / (2 * a) : x > 1 - b ? 1 - (v * (1 - x) ** 2) / (2 * b) : v * (x - a / 2);
+}
+/** Retard de la caméra (unités) sur un tube parti depuis d unités : elle reste d'abord en place, on le voit partir ; puis elle
+ *  le rattrape (à l'œil). */
+export const retardCamera = (d) => d * Math.exp(-((d / 2.4) ** 2));
+/** Tube entier en perspective : la caméra se tient près de la tête, qui vient vers nous, et regarde le long des 3 m de carotte ;
+ *  à plat, ce tube de 25 unités n'était qu'un fil au milieu du vide (François, 2026-12-21 : « doit avoir 3 m de roche dans
+ *  le tube »). x0, x1 : bouts à garder dans le cadre (unités, depuis la lance) ; tanR : demi-champ en travers de l'écran.
+ *  Rend { vise : place visée, dx, y, z : caméra depuis cette place }. Angles à l'œil : le bout loin à 82° de face. */
+export function cadreFuyant(x0, x1, tanR) {
+  const a1 = 1.44, a0 = a1 - 2 * Math.atan(0.9 * tanR), z = (x1 - x0) / (Math.tan(a1) - Math.tan(a0));
+  const cam = x0 - z * Math.tan(a0), dx = -z * Math.tan((a0 + a1) / 2);
+  return { vise: cam - dx, dx, y: 0.2 * Math.hypot(dx, z), z };
+}
+/** Séquence : profondeur la plus petite (m). Machine au collet (0 m) : le carottier de 3,7 m était montré dans la galerie. */
+export const PROF_SEQUENCE = 10;
+
 /** Caméra qui longe le tube pendant un trajet (séquence). objet : ti (tube plein qui remonte), tv (tube vide pompé), ov
  *  (overshot qui descend) ; lg : du bout de la lance à la couronne, lgTete : la tête (unités). Rend { rel (place visée
  *  sous le bout de la lance), large (0 : de près ; 1 : tout le tube dans le cadre) }. Minutage à l'œil, non validé.
  *  ti : la tête, puis les 3 m de carotte défilent jusqu'à l'arrache-carotte ; on recule pour voir le tube entier pendant
- *  la partie abrégée ; on finit sur la tête, au collet. */
-export function longer(objet, u, lg, lgTete) {
+ *  la partie abrégée ; on finit sur la tête, au collet. tv : toujours la tête, la bille et l'eau qui pousse. ov : l'overshot,
+ *  puis la lance où il arrive. */
+export function longer(objet, u, lg, lgTete, relLarge = lg * 0.5) {
   const cles = objet === 'ti'
-    ? [[0, 0.4, 0], [0.05, 1.2, 0], [0.12, lgTete, 0], [0.5, lg - 1.1, 0], [0.57, lg - 1.1, 0], [0.7, lg * 0.5, 1], [0.86, lg * 0.5, 1], [1, 0.4, 0]]
+    ? [[0, 1, 0], [DEPART.ti + 0.07, 1, 0], [0.36, lgTete, 0], [0.6, lg - 1.1, 0], [0.65, lg - 1.1, 0], [0.75, relLarge, 1], [0.86, relLarge, 1], [0.97, 0.4, 0], [1, 0.4, 0]]
     : objet === 'tv'
-      ? [[0, lg - 1.4, 0], [0.07, lg - 1.4, 0], [0.33, 1.4, 0], [0.4, 1.4, 0], [0.52, lg * 0.45, 1], [0.68, lg * 0.45, 1], [0.8, 1.4, 0], [1, 1.4, 0]]
-      : [[0, -0.9, 0], [0.2, -0.9, 0], [0.32, -0.9, 0.35], [0.6, -0.9, 0.35], [0.75, -0.9, 0], [1, -0.9, 0]];
+      ? [[0, 1.4, 0], [DEPART.tv + 0.05, 1.4, 0], [0.45, 1.5, 0.25], [0.72, 1.5, 0.25], [0.86, 1.4, 0], [1, 1.4, 0]]
+      : [[0, -0.9, 0], [0.14, -0.9, 0], [0.27, -0.9, 0.2], [0.6, -0.9, 0.2], [0.74, -0.7, 0.06], [0.9, 0.55, 0.06], [1, 0.55, 0.06]];
   const [rel, large] = clesDouces(cles, u);
   return { rel, large };
 }

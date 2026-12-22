@@ -20,6 +20,11 @@ export const COUPS = {
   passeLance: 0.354, accroche: 0.3546, // k : la tête de la lance est passée, les cliquets se referment dessous
   libre: 0.3945, // k : les verrous sont rentrés, la tête est libre
   toc: 0.85, // k : l'épaulement touche la bague d'appui
+  // trajets dans les tiges (k ; départs : DEPART, coupe-trajet.js)
+  voit: 0.192, // l'overshot ralentit : la lance est là
+  decolle: 0.476, // le câble est tendu : le tube plein quitte la bague d'appui
+  dehors: 0.668, repart: 0.673, // le bas du tube plein sort des tiges ; celui du tube vide y entre
+  pousse: 0.7124, // la pompe est ouverte, l'eau pousse sur la bille : le tube vide part
   sort: 0.9055, // k : les verrous partent…
   clac: 0.9073, // … et sont sortis sous le raccord
   bute: 0.9366, // k : poussés vers le haut, ils butent sous le raccord
@@ -32,6 +37,14 @@ const BUTE_U = [0.326, 0.666]; // où ils butent, à chaque poussée
 export const eclatVerrous = (u) => { for (const [a, d] of [[BUTE_U[0], 0.07], [BUTE_U[1], 0.05]]) if (u >= a && u < a + d) return (u - a) / d; return -1; };
 /** Avance d'un éclat parti en a et fini d plus loin (0 → 1, sinon −1). */
 export const avanceEclat = (v, a, d) => (v != null && v >= a && v < a + d ? (v - a) / d : -1);
+
+/** Mots des coups pendant les trajets : [moment et durée (k), ensemble (ti : tube plein, tv : tube vide), mot]. */
+const MOTS = { remonte: [[COUPS.decolle, 0.012, 'ti', 'décolle !']], surface: [[COUPS.dehors, 0.0014, 'ti', 'dehors !'], [COUPS.repart, 0.0014, 'tv', 'repart !']], pompe: [[COUPS.pousse, 0.0075, 'tv', 'part !']] };
+/** Mot du coup d'un trajet au moment k : { objet, mot }, ou null. */
+export function motTrajet(id, k) {
+  const m = MOTS[id]?.find(([a, d]) => k >= a && k < a + d);
+  return m ? { objet: m[2], mot: m[3] } : null;
+}
 
 // ------------------------------------------------------------------ rythme des chapitres
 /** Vitesse de ce qui est montré, par marque : r, ralenti ; v, le coup revu encore plus lentement. */
