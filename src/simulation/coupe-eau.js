@@ -222,7 +222,7 @@ void main() {
   float epais = 1.0 / (0.13 + nv);
   float devant = 1.0 - smoothstep(-0.03, 0.03, dot(normalize(vRond), uFerme)); // moitié ouverte de la coupe
   // moitié avant : au bord du tube seulement (là où on la voit par la tranche) : rien ne passe devant la carotte ni la bit
-  float cote = mix(uDerriere, mix(uDevant, uDevantLoin, smoothstep(0.7, 1.7, vS)) * mix((1.0 - smoothstep(0.1, 0.42, nv)) * mix(1.0, smoothstep(0.1, 0.16, vS) * (1.0 - vFilm), uRetour), mix(1.0, 0.35, uRetour * smoothstep(0.12, 0.34, vS)), uEntiere), devant); // (bit entière : bien vue à la sortie des passages, presque rien le long du corps jaune)
+  float cote = mix(uDerriere, mix(uDevant, uDevantLoin, smoothstep(0.7, 1.7, vS)) * mix((1.0 - smoothstep(0.1, 0.42, nv)) * mix(1.0, smoothstep(0.1, 0.16, vS) * (1.0 - vFilm), uRetour), mix(1.0, 0.7, uRetour * smoothstep(0.12, 0.34, vS)), uEntiere), devant); // (bit entière : bien vue à la sortie des passages, brune encore le long du corps jaune)
   if (cote * uOpacite < 0.004) discard;
   float t = vTau - uT; // place dans l'eau (elle avance avec elle)
   vec3 col; float a;

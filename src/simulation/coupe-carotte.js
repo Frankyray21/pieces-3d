@@ -40,7 +40,7 @@ export function creerCarotte(ctx) {
     if (etat.e > 0) return s0; // (vue « Pièces » : un bout de carotte, pas une passe)
     if (lg < 0.25 * LT && lgPrec > 0.5 * LT) s0 = (s0 + lgPrec) % PER; // tube vide : une nouvelle passe commence
     lgPrec = lg;
-    return s0;
+    return s0 + (etat.reste || 0); // (reste : la carotte entre dans la vue « Bit », coupe-bit.js)
   }
   function maj(etat) {
     const s = base(etat);

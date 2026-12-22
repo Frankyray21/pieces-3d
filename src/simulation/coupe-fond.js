@@ -86,11 +86,22 @@ vec2 dHdxy_fwd`));
   // fond de la saignée : rainures concentriques (relief, 2e jeu de coordonnées) sur le granite ; opaque (le groupe de la
   // souche est caché, jamais effacé)
   const matSaignee = new THREE.MeshStandardMaterial({ color: 0x9c9690, roughness: PAROI.rugosite, bumpScale: 3, transparent: true });
+  // (vue de biais ou de loin, une rainure fait moins d'un pixel : leur relief s'efface, sinon il faisait un moiré et un bord en dents)
+  matSaignee.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <bumpmap_pars_fragment>', THREE.ShaderChunk.bumpmap_pars_fragment
+      .replaceAll('texture2D( bumpMap,', 'hSaignee(')
+      .replace('vec2 dHdxy_fwd', `vec4 hSaignee(vec2 st) {
+  float g = fwidth(st.x) * float(textureSize(bumpMap, 0).x); // mailles de rainures par pixel
+  return texture2D(bumpMap, st) * (1.0 - smoothstep(0.4, 1.3, g));
+}
+vec2 dHdxy_fwd`));
+  };
+  matSaignee.customProgramCacheKey = () => 'saignee-loin';
 
   /** Fond de la saignée (moitié z ≤ 0, plan x = 0, du flanc de la souche à la paroi) : roc et rainures concentriques
    *  (relief en 2e jeu de coordonnées : uv1, du centre au bord). */
   function creerFondSaignee() {
-    const g = new THREE.RingGeometry(R.carotte, R.trou, 56, 3, Math.PI / 2, Math.PI);
+    const g = new THREE.RingGeometry(R.carotte, R.trou * 1.012, 56, 3, Math.PI / 2, Math.PI); // (un peu plus large que le trou : pas de jour entre la paroi et lui)
     // anneau dans (x, y) ; rotateY(π/2) : (x, y, z) → (z, y, −x) : face vers −X, moitié x < 0 de l'anneau en z > 0 → miroir
     g.rotateY(-Math.PI / 2);
     const p = g.attributes.position, uv = g.attributes.uv, uv1 = new Float32Array(p.count * 2);
@@ -100,7 +111,7 @@ vec2 dHdxy_fwd`));
       uv1[2 * i] = Math.hypot(y, z) / R.trou; uv1[2 * i + 1] = 0.5;
     }
     g.setAttribute('uv1', new THREE.BufferAttribute(uv1, 2));
-    g.translate(-0.0008, 0, 0);
+    g.translate(0.0003, 0, 0); // (juste après le bout de la paroi : avant, la paroi, noire là, dépassait en pointillé)
     const m = new THREE.Mesh(g, matSaignee);
     // la moitié gardée doit être derrière le plan de coupe (z ≤ 0) et regarder le collet (−X)
     if (g.boundingBox == null) g.computeBoundingBox();

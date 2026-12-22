@@ -55,6 +55,40 @@ export function arretsPieces(t, pres, ...v) {
   return Q;
 }
 
+// ---------------------------------------------------------------- « Pièces » : aller à un arrêt et y rester
+/** Les trois arrêts, choisis au doigt (même groupe que « Entière · Ouverte · De face ») : [clé, bouton, titre]. */
+export const ARRETS = [
+  ['overshot', 'Overshot', 'Rester sur l\'overshot, au bout du wireline (câble)'],
+  ['head', 'Head', 'Rester sur le head assembly (tête) du tube intérieur'],
+  ['bit', 'Bit', 'Rester sur la bit (couronne) ouverte en deux'],
+];
+export const boutonsArrets = () => ARRETS.map(([id, nom, titre], i) => `<button type="button" class="sm-btn sm-coupe-btn" data-arret="${i + 1}" aria-pressed="false" title="${titre} ; encore une fois : tout revoir">${nom}</button>`).join('');
+// moment de la visite (arretsPieces : t) où chaque arrêt est posé (0 : tout l'ensemble) ; trajet vers l'arrêt choisi (s, à l'œil)
+const POSES = [0, 3.5, 9.3, T_BIT + 0.6], ALLER = 1.8;
+/** Visite des pièces. Sans choix, elle passe d'un arrêt à l'autre ; aller(n) : la caméra va à l'arrêt n (0 : tout) et y reste. */
+export function creerVisite() {
+  const de = { x: 0, large: 1, fin: 0 }, vu = { x: 0, large: 1, fin: 0 };
+  let n = null, k = 1;
+  return {
+    get choisi() { return n; },
+    /** La caméra est en route vers l'arrêt choisi (elle y va aussi en Pause). */
+    get enRoute() { return k < 1; },
+    aller(i) { n = i; k = 0; Object.assign(de, vu); return POSES[i]; },
+    lacher() { n = null; k = 1; },
+    /** Cadrage q (arretsPieces) mêlé au trajet ; pres, tout : demi-largeurs vues (de près, tout l'ensemble) ; fin : bout d'où l'on
+     *  regarde l'ensemble (0 : l'overshot, 1 : la bit). Rend fin, mêlé aussi. */
+    maj(q, fin, dt, pres, tout) {
+      if (k < 1) {
+        k = Math.min(1, k + dt / ALLER);
+        const w = doux(k), dit = Math.log(tout / pres), loin = Math.max(0, Math.log(Math.max(1e-6, Math.abs(q.x - de.x)) * 0.55 / pres) / dit - Math.max(q.large, de.large));
+        q.x = de.x + (q.x - de.x) * w; q.large = de.large + (q.large - de.large) * w + Math.min(1, loin) * 4 * w * (1 - w); fin = de.fin + (fin - de.fin) * w;
+      }
+      vu.x = q.x; vu.large = q.large; vu.fin = fin;
+      return fin;
+    },
+  };
+}
+
 /** Bords d'un rond à l'écran (bit vue de face), pour poser les noms autour (coupe-noms.js : bords) ; c, b : son centre et un
  *  point de son bord dans le calque des noms (null : hors de la vue). Seuls les deux bouts d'un nom sont lus : au milieu du
  *  rond, son bord compte partout comme son sommet, sinon un nom le mordrait entre ses deux bouts. */

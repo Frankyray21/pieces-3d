@@ -367,7 +367,8 @@ export function creerCassure(ctx) {
     matProlonge.opacity = voile ? entiere * (1 - (etat.bitFermee || 0)) : 0; prolonge.visible = matProlonge.opacity > 0.01; // (bit entière, vue de près : sa face doit se voir)
     for (const mp of [matRacine, matCassureRacine, matRacineFond]) mp.opacity = op;
     matRacineFond.opacity = op * (etat.voileRoc ?? 1); // (roche en voile, vue « Transparence »)
-    matRacineFond.depthWrite = !(etat.voileRoc < 1);
+    // (il écrit toujours sa profondeur : sinon, vu de trois quarts devant, l'eau du plan de coupe se peignait dans la carotte, en croissant bleu)
+    matRacineFond.depthWrite = true;
     for (const mp of [matRacine, matCassureRacine]) { mp.emissive.copy(m.emissive); mp.emissiveIntensity = m.emissiveIntensity; }
     // dessus de la souche : caché dans la colonne tant que la racine et la bande la ferment
     dessus.visible = !(op > 0.999 && montre && !ouverte);

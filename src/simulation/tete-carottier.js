@@ -629,8 +629,8 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
   const ouverts = new Set(); // coques ouvertes à cette image
   // Demande de François (2026-12-20) : « voir à l'intérieur de la backend en double cliquant ». Coques dont le
   // double-clic a inversé l'état : ouverte si l'explication la laissait entière, refermée si elle l'ouvrait.
-  const inverses = new Set();
-  const estOuverte = (c) => (!entier && ouverts.has(c)) !== inverses.has(c);
+  const inverses = new Map(); // coque → ouverte (double-clic) : elle le reste d'une explication à l'autre
+  const estOuverte = (c) => inverses.get(c) ?? (!entier && ouverts.has(c));
   /** État d'une unité : surbrillance (base, mark : on en parle, select : elle bouge) et coupe. */
   // matières posées une fois (variantes gardées par le catalogue) : à libérer à la fermeture, même si une autre est en place
   const posees = new Set();
@@ -852,7 +852,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         const w = entre(passe, 0.98, 0.988) * (1 - entre(passe, 0.9945, 0.999)); // au moment où elles ferment, la caméra s'approche des soupapes (à droite du milieu : la phrase est en haut à gauche)
         centre = mix(centre, (vBas + vHaut) / 2 + 0.028 * K_D, w); largeur = mix(largeur, 0.17, w);
       } else if (e.fore) {
-        tLecon += dtReel;
+        if (e.u != null || e.lecon != null || e.tenu) tLecon = Math.floor(tLecon / 7) * 7 + (dt > 0 ? (tLecon % 7) + dtReel : tLecon % 7) % 7; else if (dt > 0) tLecon += dtReel; // (choisie, ou vue tenue : la même se rejoue ; Pause : elle attend)
         // e.lecon : explication imposée (séquence de la coupe) ; sinon elles passent l'une après l'autre (7 s chacune)
         const n = e.lecon != null ? e.lecon % LECONS.length : Math.floor(tLecon / 7) % LECONS.length;
         const L = LECONS[n];
@@ -1206,7 +1206,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         const u = unites.find((x) => x.objs.some((r) => { for (let a = o; a; a = a.parent) if (a === r) return true; return false; }));
         if (!u || u.train) continue; // tiges et tube extérieur : toujours coupés
         if (!u.coque) continue; // pièce interne : on regarde la coque derrière elle
-        if (inverses.has(u.coque)) inverses.delete(u.coque); else inverses.add(u.coque);
+        inverses.set(u.coque, !estOuverte(u.coque));
         return { coque: u.coque, ouverte: estOuverte(u.coque) };
       }
       return null;
@@ -1215,7 +1215,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     refermer() { const n = inverses.size; inverses.clear(); return n; },
     get coquesOuvertes() { return [...new Set(unites.map((u) => u.coque).filter(Boolean))].filter(estOuverte); },
     /** Pendant le forage : passe tout de suite à l'explication n (essais, vidéo explicative). */
-    lecon(n) { tLecon = (((n % LECONS.length) + LECONS.length) % LECONS.length) * 7 + 0.01; },
+    lecon(n, u = 0) { tLecon = (((n % LECONS.length) + LECONS.length) % LECONS.length) * 7 + 0.01 + 6.9 * u; }, // (u : 0 à 1, où dans l'explication)
     detruire(renderer) {
       eauT.liberer();
       libererScene(scene, renderer, posees);

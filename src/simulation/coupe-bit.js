@@ -38,14 +38,19 @@ export function debutForage(t) {
 }
 
 // ---------------------------------------------------------------- la carotte entre dans la bit
-const TOUT = 1e3, VUE = 2.7, T_ENTREE = 1.5; // (u : longueur de carotte dans la vue « Bit » ; s)
+/** Longueur de core (carotte) montrée dans la vue « Bit », même en début de passe (en rayons du core : ni veine ni bande sombre près
+ *  de la bit à cette place, coupe-lithologie.js : une veine blanche à l'endroit de la cassure se lisait comme une fente). */
+export const LG_VUE = 40;
+const TOUT = 1e3, VUE = 2.7, T_ENTREE = 1.5; // (u : ce qui entre à l'écran ; s)
 /** La carotte glisse en place : elle entre par la face et passe l'arrache-carotte. longueur : ce qui est entré (u). */
 export function creerEntree() {
   let l = TOUT;
   return {
     lancer() { l = 0; },
-    maj(dt) { if (l < VUE) l += (dt * VUE) / T_ENTREE; else l = TOUT; return l; },
+    maj(dt) { l = l < VUE && dt < 1e6 ? Math.min(VUE, l + (dt * VUE) / T_ENTREE) : TOUT; return l; },
     get enRoute() { return l < TOUT; },
+    /** fin : longueur une fois entrée. Ce qui n'est pas montré pendant l'entrée (u) : sans lui, le motif de la roche sautait à la fin. */
+    reste(fin) { return l < TOUT ? Math.max(0, fin - VUE) : 0; },
     /** 0 à 1 : la carotte arrive à la face de la bit (0,3 s). */
     get arrive() { return borne(l / 0.55, 0, 1); },
   };
