@@ -258,8 +258,9 @@ void main() {
     if (vFilm > 0.5) {
       // film sur la face de coupe : très mince entre la couronne et le roc, l'eau y file des passages vers la paroi
       float spir = 0.5 + 0.5 * sin(ang * 6.2832 * 3.0 + vTau * 9.0 - uT * 5.0);
-      a = mix(0.05 + 0.24 * spir * spir * (0.4 + 0.6 * nuage), 0.6, pan); // (léger : on voit les diamants dessous)
-      sale = clamp(mix(0.75, 0.12, pan) + 0.25 * smoothstep(0.02, 0.08, s), 0.0, 1.0) * uCharge;
+      spir *= spir;
+      a = mix(0.03 + 0.22 * spir * spir * (0.4 + 0.6 * nuage), 0.62, pan); // (léger : on voit les diamants dessous)
+      sale = clamp(mix(0.75, 0.04, pan) + 0.75 * smoothstep(0.036, 0.085, s + 0.03 * (nuage - 0.5)), 0.0, 1.0) * uCharge; // (bleue au bord de la carotte, brune à la paroi)
     }
     vec3 propre = mix(uPropre, uVif, 0.18 + 0.5 * traine), brun = mix(uSale * (0.62 + 0.55 * nuage), uSaleVif, 0.7 * traine), trouble = uTrouble * (0.8 + 0.4 * nuage);
     col = mix(mix(propre, trouble, sale), mix(trouble, brun, sale), sale);
