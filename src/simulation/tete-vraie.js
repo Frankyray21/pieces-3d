@@ -22,7 +22,7 @@ const max = Math.max;
 /** Cotes en mm (r : rayon), mêmes noms que la table TA du catalogue refait. */
 const TA = {
   B: {
-    Rc: 20.85, Ric: 16.8, L: 224, bas: 18, piv: 43, mil: 105, haut: 179.5, gueule: [20, 27.5],
+    Rc: 20.85, Ric: 16.8, L: 224, bas: 18, piv: 43, mil: 105, haut: 179.5, gueule: [20, 27.5, 13.7],
     g: { haut: [4.76, 41.3], mil: [3.17, 41.3], bas: [3.17, 41.3], cl: [3.17, 19] },
     corps: { r: 15.6, ri: 11.4, ep: 74.5, col: 11, haut: 134, bride: 8, rb: 22, plat: 8.84 }, py: 8.6, hw: 7.4, s: 1, tip: 26.8, ecl: 8, creux: 0.7,
     piston: [111, 13.6], guide: [5, 8], ress: [13.3, 0.95, 7], base: [160, 203, 8], course: 10.5,
@@ -32,7 +32,7 @@ const TA = {
     Rcap: 21.4, zone: [22, 43, 11.4], tg: [34, 5.2, 0.42], fente: [13, 20, 15],
   },
   N: {
-    Rc: 25.7, Ric: 21.2, L: 279, bas: 14, piv: 46, mil: 124, haut: 215, gueule: [24, 31],
+    Rc: 25.7, Ric: 21.2, L: 279, bas: 14, piv: 46, mil: 124, haut: 215, gueule: [24, 31, 8],
     g: { haut: [6.35, 50.8], mil: [3.97, 50.8], bas: [3.17, 50.8], cl: [3.97, 25.4] },
     corps: { r: 20.3, ri: 15, ep: 97, col: 14, haut: 173, bride: 10, rb: 28.6, plat: 11 }, py: 11.3, hw: 9, s: 1.28, tip: 32, ecl: 10, creux: 0,
     piston: [135, 18], guide: [5, 10], ress: [17.4, 1.35, 7], base: [192, 244, 9], course: 11,
@@ -87,9 +87,16 @@ function fiche(taille) {
     const filet = (r, a, b, pas) => S.thread(r * MM, a * MM, b * MM, { pitch: pas * MM, maxTurns: 14 }).map(([rr, y]) => [y / MM, rr / MM]);
     const femelle = (r, a, b, pas) => S.thread(r * MM, a * MM, b * MM, { pitch: pas * MM, maxTurns: 14, chamferBottom: false }).map(([rr, y]) => [y / MM, 2 * r - rr / MM]).reverse();
     const fendu = (ro, ri, a, b, fen, m) => S.slotted(ro * MM, ri * MM, a * MM, b * MM, fen, m, { axis: 'x', seg: 56 });
+    // pièce d'un seul tenant : profils ouverts et tubes percés [ro, ri, x0, x2, fenêtres, joints] (tete-formes.js entiere)
+    const une = (profils, tubes, m, contour = profils.flat()) => S.entiere(profils.map(un), tubes.map(([ro, ri, x0, x2, f, j]) => [ro * MM, ri * MM, x0 * MM, x2 * MM, f, j]), m, un(contour), { axis: 'x' });
     const fen = (a, w, x0, x2) => ({ a, w, y0: x0 * MM, y1: x2 * MM });
     const trou = (a, x, r, paroi, traverse = true) => S.roundHole(a, x * MM, r * MM, paroi * MM, { through: traverse });
     const trousZ = (x, y, r, paroi) => [1, -1].flatMap((s) => { const q = Math.asin((-s * y) / paroi); return [...trou(q, x, r, paroi, false), ...trou(PI - q, x, r, paroi, false)]; });
+    // fenêtre à coins ronds (rayon rc) de largeur l sur la paroi de rayon ro, de x0 à x2 ; haut ouvert : coins au bas seulement
+    const oblong = (a, l, x0, x2, rc, ro, ouverte = false) => {
+      const e = (l / 2 - rc) / ro, coins = (x) => (e * ro < 0.2 ? trou(a, x, rc, ro, false) : [-e, e].flatMap((d) => trou(a + d, x, rc, ro, false)));
+      return [...coins(x0 + rc), ...(ouverte ? [] : coins(x2 - rc)), fen(a, l / ro, x0 + rc, ouverte ? x2 : x2 - rc), ...(e * ro < 0.2 ? [] : [fen(a, 2 * e, x0, x2)])];
+    };
     const goup = (r, L, x, y, m = 'steel', axis = 'z') => S.cyl(r * MM, L * MM, m, { axis, pos: [x * MM, y * MM, 0] });
     const pose = (ref, o) => api.part(ref, o);
     const R = N ? { vis: '10', guide: '11', ress: '12', piston: '13', corps: '14', verrou: '15', gv: '16', bague: '17', ep: '18', bille: '19', cb: '20', ecrou: '21', axe: '22', clap: '23', rond: '24', bh: '25', pal: '26', bb: '27', rs: '28', eb: '29', cap: '30', gr: '31' }
@@ -98,8 +105,8 @@ function fiche(taille) {
 
     // lance : fourche sur la langue de la base, corps à lumières, cône, cou et tête
     const x = piv - 12;
-    pose('1', S.group(fendu(13.5, 7.35, x, x + 31.2, [fen(0, 1.155, x - 1, x + 31), fen(PI, 1.155, x - 1, x + 31), ...trou(HAUT, x + 12, 5.6, 13.5)], noir),
-      fendu(13.5, 6.9, x + 31, x + 58.2, [0, PI].map((a) => fen(a, 15 / 13.5, x + 36, x + 41)), noir),
+    pose('1', S.group(fendu(13.5, 7.35, x, x + 32, [fen(0, 1.155, x - 1, x + 31), fen(PI, 1.155, x - 1, x + 31), ...trou(HAUT, x + 12, 5.6, 13.5)], noir),
+      fendu(13.5, 6.9, x + 31, x + 58.8, [0, PI].map((a) => fen(a, 15 / 13.5, x + 36, x + 41)), noir),
       lat([[x + 58, 0], [x + 58, 13.5], [x + 58.6, 13.5], [x + 70, 7], [x + 80, 7], [x + 80.6, 9.2], [x + 82, 9.2], [x + 101, 1.4], [x + 102, 0]], noir)));
     pose('2', goup(5.55, 25.4, piv, 0, 'steel', 'y'));
     pose('3', S.spring(4.7 * MM, 0.7 * MM, 24 * MM, 11, 'steel', { axis: 'x', pos: [(piv + 33.1) * MM, 0, 0] }));
@@ -109,15 +116,16 @@ function fiche(taille) {
       const langue = S.extrude([[-14, -12.6], [1, -12.6], [16, -8], [16, -6], [9.6, 0], [16, 6], [16, 8], [1, 12.6], [-14, 12.6]].map(([a, b]) => [(piv + a) * MM, b * MM]), 14.2 * MM, noir);
       const g = S.group(langue); g.rotation.x = F;
       pose('5', S.group(fendu(r, r * 0.72, X + b0, X + b1 - 5, [0, PI].map((a) => fen(a, (2 * t.g.haut[0] + 1) / r, xg - l, xg + l + 1)), noir),
-        lat([[X + b1 - 5.2, 0], [X + b1 - 5.2, r], [X + b1, r], [X + b1, 13.5], [X + b1 + col, 13.5], [X + b1 + col, 0]], noir), g));
+        lat([[X + b1 - 6.2, 0], [X + b1 - 6.2, r], [X + b1, r], [X + b1, 13.5], [X + b1 + col, 13.5], [X + b1 + col, 0]], noir), g));
     }
     // douille : fenêtres des verrous, trous des goupilles, gueule ouverte devant et derrière pour la lance
     const wV = (t.ecl + 0.6) / t.Ric, finV = X + t.piv + 61 * k;
-    pose('6', fendu(t.Rc, t.Ric, X, X + t.L, [
+    const mi = 78 * k; // (deux longueurs : moins de facettes qu'une seule grille)
+    pose('6', une([], [[t.Rc, t.Ric, X, X + mi, [
       ...[HAUT, BAS].flatMap((a) => [fen(a, wV, X + e0, finV), ...(N ? [fen(a, wV + t.pied / t.Rc, X + e0, X + e0 + 9), fen(a, t.encoche / t.Rc, X - 1, X + t.L * 0.082)] : [fen(a, t.fente[2] / t.Rc, X + t.fente[0], X + t.fente[1])])]),
-      ...[0, PI].map((a) => fen(a, t.gueule[1] / t.Rc, X + t.L - t.gueule[0], X + t.L + 1)),
-      ...trou(0, X + t.haut, t.g.haut[0] + 0.25, t.Rc), ...trou(0, X + t.mil, t.g.mil[0] + 0.25, t.Rc), ...trou(0, X + t.bas, t.g.bas[0] + 0.25, t.Rc),
-      ...trousZ(X + t.piv, t.py, t.g.cl[0] + 0.5, t.Rc)], noir));
+      ...trou(0, X + t.bas, t.g.bas[0] + 0.25, t.Rc), ...trousZ(X + t.piv, t.py, t.g.cl[0] + 0.5, t.Rc)], 2], [t.Rc, t.Ric, X + mi, X + t.L, [
+      ...[0, PI].flatMap((a) => oblong(a, t.gueule[1], X + t.L - t.gueule[0], X + t.L + 1, t.gueule[2], t.Rc, true)),
+      ...trou(0, X + t.haut, t.g.haut[0] + 0.25, t.Rc), ...trou(0, X + t.mil, t.g.mil[0] + 0.25, t.Rc)], 1]], noir, [[X, t.Ric], [X, t.Rc], [X + t.L, t.Rc], [X + t.L, t.Ric]]));
     pose('7', goup(...t.g.haut, X + t.haut, 0));
     pose('8', goup(...t.g.mil, X + t.mil, 0)); // lie la douille au piston, à travers la lumière du col
     pose(N ? '9' : '8', goup(...t.g.bas, X + t.bas, 0));
@@ -129,12 +137,12 @@ function fiche(taille) {
     pose(R.piston, lat([[X + p0, cn], [X + p0, rp - 1.5], [X + p0 + 1.5, rp], [pc - 2.5, rp], [pc, Rg], [X + p1, Rg], [X + p1, cn]], 'steel'));
     { // corps supérieur : filet et bride, tube à fenêtres, fond fendu, col à deux plats
       const n0 = C - c.bride - t.nez, rn = c.r * 0.965, ra = max(c.ri - 1.5, 12), wC = (t.ecl + 0.6) / c.ri, lb = 2 * t.g.bas[0] + 1.2, lm = N ? 1.5 : 6;
-      const col = lat([[X + c.ep + lm, 4.85], [X + c.ep + lm, c.col - 0.7], [X + t.mil - 16 * k, c.col - 0.7], [X + t.mil - 14 * k, c.col], [X + c.haut, c.col], [X + c.haut, 4.85]], noir);
+      const col = lat([[X + c.ep + lm - 1, 4.85], [X + c.ep + lm - 1, c.col - 0.7], [X + t.mil - 16 * k, c.col - 0.7], [X + t.mil - 14 * k, c.col], [X + c.haut, c.col], [X + c.haut, 4.85]], noir);
       const fond = [HAUT, BAS].map((a) => fen(a, 1.19, X + c.ep - 5, X + c.ep + lm + 1));
       const bout = fendu(c.col - 0.7, 4.85, X + c.ep - 0.01, X + c.ep + lm, fond, noir);
       for (const o of [col, bout]) meplats(o, c.plat * MM, (X + t.mil - 16 * k + 0.5) * MM);
-      pose(R.corps, S.group(lat([[n0, ra], ...filet(rn, n0, C - c.bride - 1, 2.5), [C - c.bride, rn - 1.2], [C - c.bride, c.rb], [C, c.rb], [C, ra]], noir),
-        fendu(c.r, c.ri, C, X + c.ep, [...[HAUT, BAS].map((a) => fen(a, wC, X + t.piv - h - 1.5, X + c.ep + 1)), ...[0, PI].map((a) => fen(a, lb / c.r, X + t.bas - lb * 0.6, X + t.bas + 14 * k)), ...trousZ(X + t.piv, t.py, t.g.cl[0] + 0.2, c.r)], noir),
+      const j = C + 1; // (bride et tube d'un seul tenant)
+      pose(R.corps, S.group(une([[[j, c.ri], [C, c.ri], [C, ra], [n0, ra], ...filet(rn, n0, C - c.bride - 1, 2.5), [C - c.bride, rn - 1.2], [C - c.bride, c.rb], [C, c.rb], [C, c.r], [j, c.r]]], [[c.r, c.ri, j, X + c.ep, [...[HAUT, BAS].map((a) => fen(a, wC, X + t.piv - h - 1.5, X + c.ep + 1)), ...[0, PI].map((a) => fen(a, lb / c.r, X + t.bas - lb * 0.6, X + t.bas + 14 * k)), ...trousZ(X + t.piv, t.py, t.g.cl[0] + 0.2, c.r)], 1]], noir),
         fendu(c.ri, 4.85, X + c.ep - 4, X + c.ep, fond, noir), bout, col));
     }
     for (const s of [1, -1]) {
@@ -150,9 +158,9 @@ function fiche(taille) {
     pose(R.bille, S.ball(11 * MM, 'chrome', { pos: [(q - 14) * MM, 0, 0] })); // (asseoirBille la pose au bout de la broche)
     { // corps inférieur : vissé sur la broche ; quatre trous d'eau autour de la bille ; logement de la bague indicatrice
       const [hx, hw, hl] = t.passe, xt = T - hx, a = xt - hl / 2 - 1.5, b = xt + hl / 2 + 1.5, rcol = rBague - 0.2, rn = c.r * 0.965, r = t.rbas, bq = T - t.nez - 14, yc = Te - t.colb;
-      const eau = [0, 1, 2, 3].flatMap((i) => (N ? [fen(i * F, hw / r, xt - hl / 2, xt + hl / 2)] : trou(i * F + F / 2, xt, hw / 2, r, false)));
-      pose(R.cb, S.group(lat([[xb0, r - 1], [xb0 + 1, r], [a, r], [a, al], [Ls - 1, al], ...femelle(t.ax.r1, xb0, Ls - 1.4, 2.5)], noir), fendu(r, al, a, b, eau, noir),
-        lat([[b, al], [b, r], [yc - 1.5, r], [yc, rcol], [Te, rcol], [Te, rt], [T, rt], ...femelle(rn, T - t.nez, T, 2.5), [T - t.nez, 15.02], [bq, 15.02], [bq, al]], noir)));
+      const eau = [0, 1, 2, 3].flatMap((i) => (N ? oblong(i * F, hw, xt - hl / 2, xt + hl / 2, hw / 2, r) : trou(i * F + F / 2, xt, hw / 2, r, false)));
+      pose(R.cb, une([[[a, al], [Ls - 1, al], ...femelle(t.ax.r1, xb0, Ls - 1.4, 2.5), [xb0, r - 1], [xb0 + 1, r], [a, r]],
+        [[b, r], [yc - 1.5, r], [yc, rcol], [Te, rcol], [Te, rt], [T, rt], ...femelle(rn, T - t.nez, T, 2.5), [T - t.nez, 15.02], [bq, 15.02], [bq, al], [b, al]]], [[r, al, a, b, eau, 3]], noir));
     }
     // broche, contre-écrou, pile des soupapes, boîtier et ses deux roulements, ressort et écrou du bas
     { const a = t.ax, y = xc + a.col;
@@ -174,9 +182,9 @@ function fiche(taille) {
     pose(R.eb, S.nut(t.eb[1] * MM, t.eb[0] * MM, 'steel', { axis: 'x', pos: [(s0 - t.eb[0] / 2) * MM, 0, 0] }));
     { // bouchon : filet du tube intérieur, chambre et ses quatre trous (graisseur dans l'un), logement du ressort, filet du boîtier
       const [, z1, rz] = t.zone, [xt, rt2, ag] = t.tg, rp2 = Z.inner[0] / 2 / MM * 0.95, lf = 0.6 * D, a = max(lf + 1, xt - rt2 - 1.5), b = xt + rt2 + 1.5, ro = max(Rr + fr + 1, t.eb[1] / 2 / Math.cos(PI / 6) + 1), yt = x1 - 2, Rm = t.Rcap;
-      pose(R.cap, S.group(lat([[0, Rm - 0.8], [0.8, Rm], [a, Rm], [a, rz], [lf + 0.6, rz], [lf, rp2 - 0.8], ...femelle(rp2, 0, lf, (0.6 * D) / 9)], noir),
-        fendu(Rm, rz, a, b, [0, 1, 2, 3].flatMap((i) => trou(ag + i * F, xt, rt2, Rm, false)), noir),
-        lat([[b, rz], [b, Rm], [t.cap - 0.6, Rm], [t.cap, Rm - 0.6], ...femelle(t.rfp + 0.1, yt, t.cap, 2.6), [yt, ro], [z1 + (ro - rz) * 0.5, ro], [z1, rz]], noir)));
+      pose(R.cap, une([[[a, rz], [lf + 0.6, rz], [lf, rp2 - 0.8], ...femelle(rp2, 0, lf, (0.6 * D) / 9), [0, Rm - 0.8], [0.8, Rm], [a, Rm]],
+        [[b, Rm], [t.cap - 0.6, Rm], [t.cap, Rm - 0.6], ...femelle(t.rfp + 0.1, yt, t.cap, 2.6), [yt, ro], [z1 + (ro - rz) * 0.5, ro], [z1, rz], [b, rz]]],
+      [[Rm, rz, a, b, [0, 1, 2, 3].flatMap((i) => trou(ag + i * F, xt, rt2, Rm, false)), 3]], noir));
       const g = S.group(S.fitting(0.13 * D * MM, 0.26 * D * MM, 'brass', { pos: [xt * MM, (rz + 1) * MM, 0] })); g.rotation.x = F + ag; // (enfoncerGraisseur le met au ras)
       pose(R.gr, S.group(g));
     }

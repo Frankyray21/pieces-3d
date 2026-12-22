@@ -2,8 +2,8 @@
 // dans le panneau « Coupe du trou » : comment elle travaille pendant le cycle.
 //
 // Les pièces sont celles du Catalogue équipement 3D (Epiroc, Core Drilling Tools — In-The-Hole) : tête Excore B
-// (page 10) ou N (page 22), carottier Excore (pages 9 et 21 : bague d'appui, tube extérieur, raccords, tige, tube
-// intérieur) et overshot de sécurité Excore II (pages 17 et 32). Proportions réelles, rien d'agrandi. Les noms
+// (page 10) ou N (page 22), refaite aux cotes relevées sur ces planches (tete-vraie.js), carottier Excore (pages 9 et 21 :
+// bague d'appui, tube extérieur, raccords, tige, tube intérieur) et overshot de sécurité Excore II (pages 17 et 32). Les noms
 // affichés sont en français, avec le nom anglais de la liste du catalogue entre parenthèses.
 //
 // Mouvements (d'après la vidéo Fordia « Core barrel », youtube 6g5S1yaBsAY) :
@@ -12,13 +12,14 @@
 //   - fin de passe : les tiges montent, le tube retenu par la carotte reste ; les soupapes se rouvrent, le ressort de
 //     compression s'écrase jusqu'à ce que le tube s'appuie dans la couronne, puis la carotte casse ;
 //   - l'overshot descend, ses cliquets de levage (lifting dogs) passent sur la tête de la lance et se referment
-//     dessous ; il tire : la lance et la douille de rétraction montent, les verrous se replient et repoussent le
-//     piston ; la tête quitte la bague d'appui et remonte ;
+//     dessous ; il tire : la lance, la douille de rétraction et le piston des verrous (liés par la goupille du milieu,
+//     qui glisse dans la lumière du col) montent ensemble, et les fenêtres de la douille replient les verrous ; la tête
+//     quitte la bague d'appui et remonte ;
 //   - tube vide pompé : la bille est sur la bague indicatrice (la tête pousse comme un piston), les verrous frottent
 //     dans les tiges ; posé, la pression pousse la bille à travers la bague (coup de pression), les verrous s'ouvrent
 //     sous le raccord de verrouillage.
 // Adaptations pour l'animation, valeurs non validées (pas de plan du fabricant) : course des soupapes 6 mm, course du
-// ressort 6 mm, tiges levées de 30 mm en fin de passe, course de la douille 0,45 D, course du piston 0,35 D ; le
+// ressort 6 mm, tiges levées de 30 mm en fin de passe, course de la douille et du piston (tete-vraie.js) ; le
 // raccord de verrouillage du catalogue est placé juste au-dessus du bec des verrous et le raccord adaptateur a un
 // logement (recess) sous lui, pour que les verrous aient où s'ouvrir ; ressorts étirés jusqu'aux pièces qui les
 // touchent.
@@ -329,7 +330,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     o.scale.x = s;
     o.position.x = b0 + (p0 - a0) * s;
   };
-  const pRessort = ressort.position.x, pRessortP = ressortP.position.x, pPiston = piston.position.x, pBille = bille.position.x;
+  const pRessort = ressort.position.x, pRessortP = ressortP.position.x, pBille = bille.position.x;
   const loc = (x) => x - h0; // repère du carottier → repère de la tête (le long de l'axe)
   // réglage de l'écart (séquence de la coupe, chapitre de l'écart) : la broche tourne autour de l'axe de la tête et glisse
   // le long de lui ; le contre-écrou tourne sur place. Place et orientation de départ gardées (repère de la tête : axe x).
@@ -489,7 +490,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
   const X_RESSORT = cx(T('boitier'), 0.4); // cadrage de la fin de passe (ressort, écrou du bas, soupapes)
   // ouvre : pièces qui entourent celles dont on parle, ouvertes (coupées) pour qu'on les voie ; le reste est entier
   const LECONS = [
-    { allume: ['butees', 'boitier', 'interieur'], ouvre: ['boitier'], centre: cx(T('boitier')), largeur: 0.26, texte: 'Le haut de la tête tourne avec les rods (tiges) ; les thrust bearings (roulements de butée) du spindle bearing housing (boîtier des roulements) laissent l\'inner tube (tube intérieur) immobile : le core (carotte) y entre sans être tordu.' },
+    { allume: ['butees', 'boitier', 'interieur'], ouvre: ['boitier', 'bouchon'], centre: cx(T('boitier')), largeur: 0.26, texte: 'Le haut de la tête tourne avec les rods (tiges) ; les thrust bearings (roulements de butée) du spindle bearing housing (boîtier des roulements) laissent l\'inner tube (tube intérieur) immobile : le core (carotte) y entre sans être tordu.' },
     { allume: ['corpsBas', 'indicatrice', 'soupapes'], ouvre: ['douille', 'corpsHaut', 'epaulement', 'corpsBas', 'indicatrice'], centre: (tLance + h0) / 2, largeur: 0.58, eau: true, texte: 'Le drilling fluid (eau de forage) entre dans la tête au-dessus de l\'épaulement, par les water ports (ouvertures du corps supérieur), descend dans le corps, passe la landing indicator bushing (bague indicatrice) et la ball (bille), sort par les 4 trous du corps inférieur sous la landing ring (bague d\'appui), longe les shut-off valves (soupapes) ouvertes, puis descend entre les deux tubes jusqu\'à la bit (couronne). Il passe ainsi dans le locking coupling (raccord de verrouillage) et l\'adapter coupling (raccord adaptateur), et sort au bas par l\'inner tube gap (écart du tube intérieur).' },
     { allume: ['broche', 'ecrou'], ouvre: ['corpsBas', 'boitier', 'bouchon'], centre: (vBas + lb0) / 2, largeur: 0.24, texte: 'Le spindle (broche), vissé dans le corps inférieur et bloqué par le lock nut (contre-écrou), porte l\'inner tube (tube intérieur). À la surface, on desserre l\'écrou et on tourne le spindle : il descend ou monte avec l\'inner tube, ce qui règle l\'inner tube gap (écart du tube intérieur) au fond, dans la bit (couronne) ; puis on resserre l\'écrou. Roc tendre ou friable : écart plus petit, sinon l\'eau lave le core (carotte).' },
     { allume: ['verrous', 'raccordV'], ouvre: ['douille', 'corpsHaut'], centre: (xPivot + lcBas) / 2 + 0.022 * K_D, largeur: 0.24, texte: 'Les latches (verrous), poussés par le latch piston (piston des verrous) et son ressort, sont sortis sous le bout du locking coupling (raccord de verrouillage) : l\'inner tube (tube intérieur) ne peut pas remonter dans les rods (tiges) pendant le forage.' },

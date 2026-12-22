@@ -72,9 +72,9 @@ const ALLONGE = AGRANDI;
 const L_TUBE_M = 3.048, L_TUBE = L_TUBE_M * ALLONGE; // tube intérieur de 10 pi
 const OV_ECART = 0.9; // vue « Pièces » : overshot au-dessus du bout de la lance, en descente sur le câble (0,9 m dans la coupe, 13 cm en vrai ; valeur non validée)
 const OV_VU = 3; // vue « Pièces » : longueur du bas de l'overshot gardée dans le cadre (m dans la coupe ; le reste, vers le câble, sort du cadre)
-// longueur réelle de la tête du catalogue (m, de son bouchon au bout de la lance : 0,53 m en BQ, 0,69 m en NQ, mesurées
+// longueur réelle de la tête du catalogue (m, de son bouchon au bout de la lance : 0,68 m en BQ, 0,81 m en NQ, mesurées
 // sur les pièces chargées), pour cadrer la coupe avant qu'elles ne soient chargées
-const L_TETE_VUE = { BQ: 0.54, NQ: 0.7 };
+const L_TETE_VUE = { BQ: 0.69, NQ: 0.82 };
 const ROD_10 = 3.048 * ALLONGE; // tige de forage de 10 pi (unités)
 // vue « Transparence » : ombre dans le creux des tubes, plus légère (le fond éclaire les pièces du dedans ; à l'œil)
 const RELIEF_VERRE = 0.55;

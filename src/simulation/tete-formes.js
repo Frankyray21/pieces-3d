@@ -183,8 +183,10 @@ export function revolution(profil, { seg = 72, conge = 0.0004, part = 0.3, nC = 
   return geometrie(pos, nor, are, idx);
 }
 
-/** Tube percé de fenêtres (shapes.js slotted : [{ a, w, y0, y1 }]), arêtes des bouts et des fenêtres chanfreinées (ch). */
-function fendu(rO, rI, ya, yb, fenetres, { seg = 64, ch = 0.0004 } = {}) {
+/** Tube percé de fenêtres (shapes.js slotted : [{ a, w, y0, y1 }]), arêtes des bouts et des fenêtres chanfreinées (ch).
+ *  joints : bouts qui se raccordent à une autre partie de la même pièce (1 : bas, 2 : haut, 3 : les deux ; entiere) : ni face
+ *  ni chanfrein, et le polygone de base (seg côtés) pour bord, le même que celui d'une révolution. */
+function fendu(rO, rI, ya, yb, fenetres, { seg = 64, ch = 0.0004, joints = 0 } = {}) {
   const W = [];
   for (const w of fenetres) {
     const y0 = Math.max(ya, w.y0), y1 = Math.min(yb, w.y1);
@@ -221,7 +223,8 @@ function fendu(rO, rI, ya, yb, fenetres, { seg = 64, ch = 0.0004 } = {}) {
     for (const w of W) if (w.trou) { const { a, y: yc, rh, r } = w.trou, dt = Math.atan2(Math.sin(t - a), Math.cos(t - a)) * r, dy = y - yc, l = Math.hypot(dt, dy); if (Math.abs(l - rh) < 0.02 * rh) return [(-dt / l) * Math.cos(t), -dy / l, (dt / l) * Math.sin(t)]; }
     return null;
   };
-  const P = (b, i) => (b < 0 || b >= nB ? 0 : plein[b][(i + nT) % nT]);
+  const P = (b, i) => (b < 0 ? joints & 1 : b >= nB ? (joints >> 1) & 1 : plein[b][(i + nT) % nT]);
+  const corde = (k, t) => { if (!(k === 0 ? joints & 1 : k === nB && joints & 2)) return 1; const u = TAU / seg; return Math.cos(u / 2) / Math.cos((((t % u) + u) % u) - u / 2); };
   // sommet (ligne k, colonne i) au bord d'une fenêtre ou d'un bout : rayon rentré de c
   const bord = (k, i) => P(k - 1, i - 1) === 0 || P(k - 1, i) === 0 || P(k, i - 1) === 0 || P(k, i) === 0;
   const B = Array.from({ length: nB + 1 }, (_, k) => Array.from({ length: nT }, (_, i) => bord(k, i)));
@@ -248,6 +251,7 @@ function fendu(rO, rI, ya, yb, fenetres, { seg = 64, ch = 0.0004 } = {}) {
       const re = v.map((x) => (x ? rO - c : rO)), ri = v.map((x) => (x ? rI + c : rI));
       const a0 = A[b][i], a1 = A[b][i + 1], h0 = A[b + 1][i], h1 = A[b + 1][i + 1]; // angles du bas et du haut (bord d'un trou rond : sur le cercle)
       if (a1 - a0 < 1e-7 && h1 - h0 < 1e-7) continue;
+      if (joints) [corde(b, a0), corde(b, a1), corde(b + 1, h1), corde(b + 1, h0)].forEach((f, q) => { re[q] *= f; ri[q] *= f; });
       quad([pt(re[0], a0, y0), pt(re[1], a1, y0), pt(re[2], h1, y1), pt(re[3], h0, y1)], plat ? null : [rad(a0, 1), rad(a1, 1), rad(h1, 1), rad(h0, 1)], plat ? 1 : 0, rad(tm, 1));
       quad([pt(ri[0], a0, y0), pt(ri[1], a1, y0), pt(ri[2], h1, y1), pt(ri[3], h0, y1)], plat ? null : [rad(a0, -1), rad(a1, -1), rad(h1, -1), rad(h0, -1)], 0, rad(tm, -1));
       // chants des fenêtres
@@ -431,6 +435,14 @@ export function formesFines({ fin = 1, matiere = null } = {}) {
     g.userData.hasInterior = true;
     return g;
   };
+  /** Pièce d'un seul tenant : profils ouverts [[r, y], …] (leurs deux bouts sont des joints) et tubes percés [rO, rI, ya, yb,
+   *  fenêtres, joints] mis bout à bout, sans arête à l'extérieur ni trait dans la tranche. contour : profil entier (ombres). */
+  const entiere = (profils, tubes, nom, contour, { axis = 'y', part = 0.9 } = {}) => {
+    const n = tours(88, 40);
+    const g = seule(fondre([...profils.map((P) => revolution(P, { seg: n, ...congeDe(nom) })), ...tubes.map(([rO, rI, ya, yb, fen, joints]) => fendu(rO, rI, ya, yb, fen, { seg: n, joints }))]), nom, 'lathe', axis, null, contour, part);
+    g.userData.hasInterior = true;
+    return g;
+  };
   // trou rond : bandes de même angle (polygone régulier de 2 n côtés, sommets sur le cercle : fendu)
   const roundHole = (a, y, rh, r, { through = false } = {}) => (through ? [a, a + PI] : [a]).flatMap((aa) => {
     const n = plein ? 10 : 6, trou = { a: aa, y, rh, r }, h = (i) => y - rh * Math.cos((PI * i) / n);
@@ -499,7 +511,7 @@ export function formesFines({ fin = 1, matiere = null } = {}) {
   const torus = (R, r, nom = 'rubber', o) => S.torus(R, r, M(nom, 'torus'), o);
   const box = (w, h, d, nom = 'red', o) => S.box(w, h, d, M(nom, 'box'), o);
   const fitting = (d, len, nom = 'steel', o) => S.fitting(d, len, M(nom, 'fitting'), o);
-  return { ...S, lathe, slotted, roundHole, ring, washer, cyl, spring, nut, ball, extrude, bolt, bearing, torus, box, fitting };
+  return { ...S, lathe, slotted, entiere, roundHole, ring, washer, cyl, spring, nut, ball, extrude, bolt, bearing, torus, box, fitting };
 }
 
 /** Modèles du catalogue (builders) construits avec les formes F (formesFines) au lieu de shapes.js ; bague indicatrice et
