@@ -118,7 +118,7 @@ export function P163(api) {
   for (const y of [0.0875, -0.0875]) for (const s of [-1, 1]) {
     const x = PR[0] - y, z = PR[2] + s * 0.017;
     pt('6', S.ring(0.0088, 0.0034, 0.0016, 'zinc', { axis: 'y', seg: 18, pos: [x, 0.9765, z] }), [0, 0.34, 0]); pt('4', T(fondre(T(S.nut(0.0111, 0.0043, 'zinc'), [0, 0.9795, 0]), T(S.cyl(0.00315, 0.046, 'zinc', { seg: 12 }), [0, 0.955, 0])), [x, 0, z]), [0, 0.4, 0]);
-    pt('6', S.ring(0.0088, 0.0034, 0.0016, 'zinc', { axis: 'y', seg: 18, pos: [x, 0.9392, z] }), [0, -0.06, 0]); pt('5', T(fondre(T(S.nut(0.0111, 0.0065, 'zinc'), [0, 0, 0]), S.lathe([[0.005, 0.003], [0.0045, -0.0055], [0.0034, -0.0055]], E.bleu, { seg: 12 })), [x, 0.935, z]), [0, -0.12, 0]);
+    pt('6', S.ring(0.0088, 0.0034, 0.0016, 'zinc', { axis: 'y', seg: 18, pos: [x, 0.9392, z] }), [0, -0.06, 0]); pt('5', T(fondre(T(S.nut(0.0111, 0.0065, 'zinc'), [0, 0, 0]), S.lathe([[0.0034, -0.0055], [0.0045, -0.0055], [0.005, 0.003]], E.bleu, { seg: 12 })), [x, 0.935, z]), [0, -0.12, 0]);
   }
   const boy = (A, B, o, circuit) => alleger(relier(A, B, r4, { raccordA: { adapt: false }, raccordB: { adapt: false }, sol: false, groupe: 'electrique', ref: `P163/${circuit}`, circuit: [`graisse-${circuit}`, 'Graissage automatique', 'répartiteur 8 points', circuit], ...o }), r4);
   const dep = coudeMale(r4, [PP[0] + 0.19, PP[1] - 0.112, PP[2] + AX], [1, 0, 0.4], [0, 1, 0]); pt('9', dep.objet, [0, -0.1, 0]);

@@ -64,8 +64,9 @@ export function deploye(w, h, { pu = 0.07, pv = 0.054, e = 0.0045, f = 0.005, m 
       for (let i = 0; i <= nu; i++) {
         const u = -w / 2 + i * du, haut = (i + j) % 2, y = -h / 2 + (j + haut) * dv, w0 = haut ? 0.0022 : -0.0022;
         pos.push(u, y - e / 1.3, w0, u, y, w0 - f * 0.6, u, y + e / 1.3, w0 + (haut ? f * 0.5 : -f * 0.1));
-        if (i) for (let k = 0; k < 3; k++) { const a = base + (i - 1) * 3 + k, b = base + (i - 1) * 3 + ((k + 1) % 3), c = a + 3, d = b + 3; idx.push(a, c, b, b, c, d); }
+        if (i) for (let k = 0; k < 3; k++) { const a = base + (i - 1) * 3 + k, b = base + (i - 1) * 3 + ((k + 1) % 3), c = a + 3, d = b + 3; idx.push(a, b, c, b, d, c); }
       }
+      const z = base + nu * 3; idx.push(base, base + 2, base + 1, z, z + 1, z + 2);   // bouts du brin fermés
     }
     let q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setIndex(idx); q = q.toNonIndexed(); q.computeVertexNormals(); q.userData.edgeAngle = 89; return q;
   });
