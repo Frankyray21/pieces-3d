@@ -29,7 +29,7 @@ const TAU = 2 * Math.PI;
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const entre = (k, a, b) => lisse((k - a) / (b - a));
 
-// Idée clé (4 à 9 mots) et « pourquoi » de chaque chapitre, par id de chapitre (comme COURTS de coupe.js) ; à plusieurs
+// Idée clé (3 à 9 mots) et « pourquoi » de chaque chapitre, par id de chapitre (comme COURTS de coupe.js) ; à plusieurs
 // temps : [[idée, pourquoi], [moment, idée, pourquoi], …], moment dans l'unité du chapitre (COUPS, coupe-coups.js). Textes
 // de l'agent « metier » (faits.md, vérifiés : vidéo Fordia « Core barrel », Epiroc, brevet US5020612).
 const IDEES = {

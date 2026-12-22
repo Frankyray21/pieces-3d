@@ -5,7 +5,8 @@
 //   3. un « Ralenti » (r) hors de ×0,2 à ×0,45 de la vitesse du dernier morceau sans ralenti, ou un « On revoit » (v) qui n'est pas
 //      plus lent que lui ;
 //   4. un rythme qui ne part pas du début du chapitre ou ne finit pas à sa fin ;
-//   5. un film de plus de 350 s (trou de 150 m).
+//   5. un film de plus de 350 s (trou de 150 m) ;
+//   6. un moment cité (COUPS.x, POSE.x) qui n'existe pas : comparé à rien, il efface une flèche ou un son sans erreur.
 // Avertit seulement : explication (ligne du dessous) partie avant la fin de sa lecture, idée de plus de 9 mots, explication de
 // plus de 12 mots (sans compter la traduction entre parenthèses).
 //   node scripts/check-rythme.mjs [--tout] [--prof=150]      (--tout : le détail de chaque étape)
@@ -74,6 +75,13 @@ CHAPITRES.forEach((c, i) => {
     if (TOUT) console.log(`   ${q.marque === 'r' ? 'Ralenti' : 'On revoit'} ${f1(q.t0)} → ${f1(q.t1)} s : ×${x.toFixed(2)}`);
   }
 });
+for (const f of fs.readdirSync(new URL('../src/simulation/', import.meta.url)).filter((x) => x.endsWith('.js'))) {
+  const t = lire(f);
+  for (const [nom, T, module] of [['COUPS', COUPS, 'coupe-coups'], ['POSE', POSE, 'pression-eau']]) {
+    if (f !== `${module}.js` && !new RegExp(`import \\{[^}]*\\b${nom}\\b[^}]*\\} from './${module}\\.js'`).test(t)) continue; // (d'autres modules ont leur POSE à eux)
+    for (const x of new Set([...t.matchAll(new RegExp(`\\b${nom}\\.(\\w+)`, 'g'))].map((q) => q[1]))) if (!(x in T)) refus.push(`${f} : ${nom}.${x} n'existe pas`);
+  }
+}
 if (film > MAX_FILM) refus.push(`film de ${f1(film)} s (${MAX_FILM} au plus)`);
 console.log(`${TOUT ? '\n' : ''}Film de ${f1(film)} s (trou de ${PROF} m), ${CHAPITRES.length} étapes.`);
 if (avis.length) console.log(`À voir (${avis.length}) :\n  ${avis.join('\n  ')}`);

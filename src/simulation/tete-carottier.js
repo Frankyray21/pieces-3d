@@ -79,7 +79,7 @@ const NOMS = {
   douille: 'Latch retracting case (douille de rétraction)',
   verrous: 'Latches (verrous)',
   piston: 'Latch piston (piston des verrous)',
-  ressortPiston: 'Compression spring (ressort du piston)',
+  ressortPiston: 'Piston compression spring (ressort du piston)', // (« Compression spring » au catalogue, comme l'autre : l'élève les confondait)
   corpsHaut: 'Upper latch body (corps supérieur des verrous)',
   epaulement: 'Landing shoulder (épaulement d\'appui)',
   indicatrice: 'Landing indicator bushing (bague indicatrice, 600 psi)',

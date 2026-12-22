@@ -79,9 +79,9 @@ const RYTHMES = {
   casse: [[0.005, 0.024, 4.4, 'd'], [0.024, 0.056, 3.2, 'd'], [0.056, 0.0655, 3.2, 'r'], [0.0655, 0.0695, 1.5, 'r'], [0.0655, 0.0695, 3.4, 'v'], [0.0695, 0.1, 3.2]],
   accroche: [[0.278, 0.325, 2.4], [0.325, 0.34, 1.2], [0.34, 0.3565, 5, 'r'], [0.3525, 0.3562, 3, 'v'], [0.3562, 0.36, 3]],
   replie: [[0.36, 0.376, 2.6], [0.376, 0.388, 1.9], [0.388, 0.3965, 4.4, 'r'], [0.3965, 0.4195, 3.4]],
-  arrive: [[0.8, 0.842, 4.9], [0.842, 0.852, 3.6, 'r'], [0.852, 0.86, 4.4]],
+  arrive: [[0.8, 0.842, 4.9], [0.842, 0.852, 3.6, 'r'], [0.852, 0.86, 5.4]],
   pression: [[0.86, 0.8615, 0.6], [0.8615, 0.8835, 5.2], [0.8835, 0.8885, 3.8, 'r'], [0.8842, 0.8876, 5, 'v'], [0.8876, 0.9, 3.4]],
-  verrouille: [[0.9, 0.9025, 3], [0.9025, 0.9055, 1], [0.9055, 0.9082, 3, 'r'], [0.9052, 0.908, 4.5, 'v'], [0.908, 0.9299, 1.8], [0.955, 0.958, 0.8], [0.958, 1, 3.6]],
+  verrouille: [[0.9, 0.9025, 3], [0.9025, 0.9055, 1], [0.9055, 0.9082, 3, 'r'], [0.9052, 0.908, 4.5, 'v'], [0.908, 0.9299, 1.8], [0.955, 0.958, 0.8], [0.958, 1, 4.6]],
 };
 /** Bornes d'un chapitre dans l'unité de ses moments : k, passe ou, sinon (et à la reprise du forage), u. */
 export const bornes = (c) => c.k || (c.passe?.[0] ? c.passe : [0, 1]);
@@ -114,7 +114,7 @@ export function tempsA(c, u, D) {
 }
 /** La phrase d'un résultat arrive RETARD s après son éclat, pas à la même image (l'œil devait choisir). */
 export const RETARD = 0.7;
-const ECLATS = new Set([COUPS.ferme, COUPS.casse, COUPS.accroche, COUPS.libre, COUPS.decolle, COUPS.pousse, COUPS.toc, POSE.cede, COUPS.clac]);
+const ECLATS = new Set([COUPS.ferme, COUPS.casse, COUPS.accroche, COUPS.libre, COUPS.decolle, COUPS.dehors, COUPS.repart, COUPS.pousse, COUPS.toc, POSE.cede, COUPS.clac]);
 /** Temps (s) où arrive la phrase du moment m (IDEES, coupe-pedago.js) dans le chapitre c, long de D : une seule fois, même si
  *  le temps revient en arrière pour revoir le coup. */
 export function arriveePhrase(c, m, D) {
