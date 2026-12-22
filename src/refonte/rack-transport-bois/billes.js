@@ -9,14 +9,18 @@ const FUTS = [], BOUTS = [];
 /** Flanc d'une bille : u le long du fil (16 pi), v autour. Fil, nœuds, fentes de séchage, restes de liber, boue frottée. */
 function carteFut(k) {
   if (FUTS[k]) return FUTS[k];
-  const w = 2560, h = 640, c = toile(w, h), r = suite(k * 17 + 3), L = LONG * 25.4, C = Math.PI * DIAM * 25.4;
+  const w = 2048, h = 512, c = toile(w, h), r = suite(k * 17 + 3), L = LONG * 25.4, C = Math.PI * DIAM * 25.4;
   // Nœuds en verticilles, comme sur une épinette ; fentes : lignes minces qui suivent le fil.
   const N = [];
   for (let z = r(80, 260); z < L; z += r(260, 620)) for (let i = 0, n = 1 + Math.floor(r(0, 3.6)); i < n; i++) N.push([z + r(-45, 45), r(0, C), r(7, 15), r()]);
   const F = Array.from({ length: 16 }, () => [r(0, L), r(0, C), r(250, 1100), r(1.1, 2.7), r(0, 99)]);
+  // Nœuds et fentes proches de chaque colonne de l'image : les autres ne sont pas lus.
+  const NC = Array.from({ length: w }, (_, i) => { const X = ((i + 0.5) / w) * L; return N.filter(([nx, , nr]) => Math.abs(X - nx) <= nr * 9); });
+  const FC = Array.from({ length: w }, (_, i) => { const X = ((i + 0.5) / w) * L; return F.filter(([fx, , fl]) => Math.abs(X - fx) <= fl / 2); });
   const fond = (X, Y) => {
+    const col = Math.min(w - 1, Math.floor((X / L) * w));
     let dy = 0, oeil = 0, halo = 0, ent = 0;
-    for (const [nx, ny, nr, na] of N) {
+    for (const [nx, ny, nr, na] of NC[col]) {
       const a = X - nx; if (a > nr * 9 || a < -nr * 9) continue;
       let b = Y - ny; if (b > C / 2) b -= C; else if (b < -C / 2) b += C;
       const d = Math.hypot(a * 0.72, b); if (d > nr * 7) continue;
@@ -25,7 +29,7 @@ function carteFut(k) {
     }
     const y = Y - dy + 9 * (bruit(X * 0.0022, Y * 0.01 + 9) - 0.5), f1 = bruit(X * 0.006, y * 0.5), f2 = bruit(X * 0.0035 + 50, y * 0.17), f3 = bruit(X * 0.012 + 9, y * 0.72), ligne = bruit(X * 0.004 + 31, y * 0.34 + 1.5 * bruit(X * 0.0015, y * 0.02));
     let fente = 0;
-    for (const [fx, fy, fl, fe, g] of F) { const a = (X - fx) / fl; if (a < -0.5 || a > 0.5) continue; const e = fe * (1 - 4 * a * a) * (0.6 + 0.8 * bruit(X * 0.03, g)), b = Math.abs(y - fy - 7 * (bruit(X * 0.007, g) - 0.5) - 2.5 * (bruit(X * 0.05, g + 4) - 0.5)); fente = Math.max(fente, 1 - rampe(e * 0.45, e, b)); }
+    for (const [fx, fy, fl, fe, g] of FC[col]) { const a = (X - fx) / fl; if (a < -0.5 || a > 0.5) continue; const e = fe * (1 - 4 * a * a) * (0.6 + 0.8 * bruit(X * 0.03, g)), b = Math.abs(y - fy - 7 * (bruit(X * 0.007, g) - 0.5) - 2.5 * (bruit(X * 0.05, g + 4) - 0.5)); fente = Math.max(fente, 1 - rampe(e * 0.45, e, b)); }
     // Fil : traits minces et francs, bien plus longs que larges ; le grain plus fin vient de la matière (net de près).
     const m = 1 + 0.12 * (f1 - 0.5) + 0.1 * (f2 - 0.5) + 0.14 * (f3 - 0.5) - 0.11 * rampe(0.62, 0.74, ligne);
     let p = 206 * m, q = 181 * m, s = 148 * m;
@@ -49,7 +53,7 @@ function carteFut(k) {
 /** Bout scié : cernes autour d'un cœur décentré, bois de cœur plus roux, fentes en étoile, traits de scie, boue. */
 function carteBout(k) {
   if (BOUTS[k]) return BOUTS[k];
-  const n = 640, c = toile(n, n), r = suite(k * 31 + 11), R = (DIAM * 25.4) / 2, cx = r(-12, 12), cy = r(-12, 12), sc = r(0, 3.1);
+  const n = 448, c = toile(n, n), r = suite(k * 31 + 11), R = (DIAM * 25.4) / 2, cx = r(-12, 12), cy = r(-12, 12), sc = r(0, 3.1);
   const E = essence(k + 40, { cerne: r(3.4, 4.8), coeur: 0.01, pale: [240, 217, 178], ete: [112, 66, 34], printemps: 0.42, onde: 0.5, pas: 0 });
   const F = Array.from({ length: 5 + Math.floor(r(0, 4)) }, () => [r(0, 6.28), r(0.25, 0.95) * R, r(0.8, 2.4), r(0, 99)]);
   peindre(c.getContext('2d'), 0, 0, n, n, (u, v) => {
@@ -91,7 +95,7 @@ export function bille(i) {
   // Couture du tour : mêmes normales des deux côtés.
   const n = fut.attributes.normal;
   for (let k = 0; k <= NZ; k++) { const q = k * W, x = n.getX(q) + n.getX(q + SEG), y = n.getY(q) + n.getY(q + SEG), z = n.getZ(q) + n.getZ(q + SEG), l = Math.hypot(x, y, z); n.setXYZ(q, x / l, y / l, z / l); n.setXYZ(q + SEG, x / l, y / l, z / l); }
-  const kf = i % 3, ton = i % TONS.length;
+  const kf = i % 2, ton = i % TONS.length;
   const fm = new THREE.Mesh(fut, mat(`f${kf}|${ton}`, () => matiere(`bille-fut-${kf}-${ton}`, { color: NAVIGATEUR ? TONS[ton] : 0xc9ab80, roughness: 0.88, metalness: 0, map: NAVIGATEUR ? carteFut(kf) : null }, 'wood', { grain: 0, tint: 0.4, fine: 0.09, fs: 11, stretch: 0.03, wave: 0, tache: 0, large: 0, craie: 0 })));
   // Fût couché le long de x dans son maillage : le grain fin de la matière file dans ce sens.
   fut.rotateY(Math.PI / 2); fm.rotation.y = -Math.PI / 2;
@@ -105,7 +109,7 @@ export function bille(i) {
     for (let j = 0; j < SEG; j++) { const q = 1 + j * 2; const f = [[0, q, q + 2], [q, q + 1, q + 3], [q, q + 3, q + 2]]; for (const [a, b, c] of f) x.push(...(s > 0 ? [a, b, c] : [a, c, b])); }
     const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(t, 2)); b.setIndex(x); b.computeVertexNormals();
     b.userData.edgeAngle = 80;
-    const kb = Math.floor(alea(i, s + 40) * 4);
+    const kb = Math.floor(alea(i, s + 40) * 3);
     g.add(new THREE.Mesh(b, mat(`b${kb}`, () => matiere(`bille-bout-${kb}`, { color: NAVIGATEUR ? 0xffffff : 0xd8b888, roughness: 0.92, metalness: 0, map: NAVIGATEUR ? carteBout(kb) : null }, 'wood', { grain: 0, tint: 0.03, fine: 0.05, wave: 0, tache: 0, large: 0, craie: 0 }))));
   }
   const tour = new THREE.Group(); tour.add(g); return tour;
