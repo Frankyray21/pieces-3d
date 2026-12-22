@@ -117,6 +117,8 @@ const RACCOURCIS_COUPE = [
   ['0', 'Vue de départ (l\'étape ne change pas)'],
   ['W A S D', 'Avancer, reculer, aller de côté'],
   ['+ −', 'Zoom'],
+  ['F', 'Plein écran'],
+  ['I', 'Image de la vue montrée (capture d\'écran)'],
   ['Échap', 'Réduire la coupe'],
   ['C', 'Fermer la coupe'],
 ];
@@ -638,30 +640,35 @@ function monter(app, id, options, relancer) {
     ? `Imposée par l'adresse de la page (${choix}).`
     : `${qualite.note} Changer de qualité recharge la simulation.`;
   // plein écran
-  const bPlein = $('#plein'), rPlein = $('#regPlein');
+  const bPlein = $('#plein'), rPlein = $('#regPlein'), bsPlein = [bPlein]; // (et celui de l'en-tête de la coupe, plus bas)
   if (pleinEcranPossible()) {
     bPlein.hidden = false; rPlein.hidden = false;
     bPlein.addEventListener('click', basculerPleinEcran);
     rPlein.addEventListener('click', basculerPleinEcran);
     const majPlein = () => {
       const on = enPleinEcran();
-      bPlein.setAttribute('aria-pressed', String(on));
-      bPlein.setAttribute('aria-label', on ? 'Quitter le plein écran' : 'Plein écran');
+      for (const b of bsPlein) {
+        b.setAttribute('aria-pressed', String(on));
+        b.setAttribute('aria-label', on ? 'Quitter le plein écran' : 'Plein écran');
+      }
       rPlein.querySelector('span').textContent = on ? 'Quitter le plein écran' : 'Plein écran';
     };
     ecouter(document, 'fullscreenchange', majPlein);
     ecouter(document, 'webkitfullscreenchange', majPlein);
     majPlein();
   }
-  // capture d'écran : la vue 3D seule, en PNG
-  $('#capture').addEventListener('click', () => {
-    const a = document.createElement('a');
-    a.href = sc.capturer();
-    a.download = `${nomFichier(INFO.id || id)}-etape-${m.etape + 1}-${nomFichier(m.etapes[m.etape].titre)}.png`;
+  // capture d'écran : la vue 3D seule, en PNG ; coupe agrandie : la vue du trou montrée, ses noms et sa phrase (coupe-image.js)
+  async function capturer() {
+    const a = document.createElement('a'), trou = coupeCache(), i = INFO.id || id;
+    a.download = trou ? `${nomFichier(i)}-coupe-${nomFichier(coupe.enSequence ? `etape-${coupe.chapitreEnCours}` : coupe.vueCouronne ? 'bit' : coupe.vuePieces ? 'pieces' : coupe.vueTete ? 'head' : 'trou')}.png`
+      : `${nomFichier(i)}-etape-${m.etape + 1}-${nomFichier(m.etapes[m.etape].titre)}.png`;
+    a.href = trou ? URL.createObjectURL(await coupe.capturer()) : sc.capturer();
     document.body.appendChild(a);
     a.click();
     a.remove();
-  });
+    if (trou) setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+  }
+  $('#capture').addEventListener('click', capturer);
 
   // ---------------------------------------------------------------- mesures
 
@@ -893,6 +900,7 @@ function monter(app, id, options, relancer) {
     else if (k === 'f' || k === 'F') { if (pleinEcranPossible()) { fait(); basculerPleinEcran(); } }
     else if (k === 'h' || k === 'H') { fait(); if (masquee || !cachee) masquer(); }
     else if (k === 'm' || k === 'M') { fait(); basculerSon(); }
+    else if (k === 'i' || k === 'I') { fait(); capturer(); }
     else if (k === 'c' || k === 'C') { if (coupe) { fait(); $('#coupe').click(); } }
   });
 
@@ -1105,6 +1113,14 @@ function monter(app, id, options, relancer) {
     });
     const bCoupe = $('#coupe');
     bCoupe.hidden = false;
+    // agrandie, elle prend la place de la barre du haut (fenêtre de moins de 1100 px) : « Plein écran » passe dans son en-tête
+    if (pleinEcranPossible()) {
+      const b = bPlein.cloneNode(true);
+      b.removeAttribute('id'); b.classList.add('sm-coupe-btn', 'sm-coupe-plein');
+      b.addEventListener('click', basculerPleinEcran);
+      coupe.panneau.querySelector('[data-agrandir]').before(b);
+      bsPlein.push(b);
+    }
     // petit écran (téléphone, tablette debout) : dans la petite fenêtre, la barre et le texte cachent le dessin ; elle
     // s'ouvre agrandie (sauf en démo : la scène reste visible)
     const coupeSerree = matchMedia('(max-width: 720px), (max-height: 500px), (max-width: 1024px) and (orientation: portrait)');

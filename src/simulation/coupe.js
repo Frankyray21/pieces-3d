@@ -60,6 +60,7 @@ import { creerRegle } from './coupe-regle.js';
 import { ligneAuDoigt } from './coupe-ligne.js';
 import { coupARevoir, direEtapeGardee, lienCatalogue, suivreVues } from './coupe-commandes.js';
 import { creerOrientation } from './coupe-orientation.js';
+import { imageDeCoupe } from './coupe-image.js';
 import { creerFinesse, creerRepos, refaireReflets, surContexte } from './coupe-fluide.js';
 import { creerCadence, creerMarques } from './coupe-reperes.js';
 import { creerOmbre, menue } from './coupe-ombre.js';
@@ -3303,6 +3304,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     /** Tête du tube intérieur et overshot du catalogue chargés dans la coupe (essais : sinon, formes simples). */
     get piecesCatalogue() { return piecesPretes; },
     vueDepart,
+    /** Image PNG (Blob) de la vue montrée, noms et phrase compris (« Capture d'écran »). */
+    capturer: () => imageDeCoupe(panneau, toileRendu),
     /** Exploration 3D réglée d'un coup (essais) : { lacet, tangage, zoom, decal: [x, y, z] }. */
     explorer(o = {}) {
       vueLibre.explorer(o);

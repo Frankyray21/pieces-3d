@@ -15,6 +15,10 @@
    « Masquer l'interface » n'y laissait qu'une bande noire */
 .sm-sim:has(.sm-coupe.grande:not([hidden])) :is(#vues, .tc-menu, .tc-menu-btn, #suivre, #etiquettes, #pasapas, #repeter, #masquer, .tc-vues, .tc-rubrique:has(+ .tc-vues), .sm-lecture [data-nav]) { display: none; }
 
+/* « Plein écran » dans l'en-tête de la coupe : seulement quand la barre du haut, où il est, a laissé sa place (ecran.css) */
+.sm-coupe .sm-coupe-plein { display: none; }
+@media (max-height: 1100px) { @container coupe (min-width: 661px) { .sm-coupe.grande .sm-coupe-plein { display: inline-flex; } } }
+
 /* séquence : « Glisser : tourner », dans l'en-tête s'il est assez large ; sinon en bas du dessin, jusqu'au premier geste */
 @container coupe (max-width: 1300px) {
   .sm-coupe.en-sequence .sm-coupe-tete > span { visibility: hidden; }
