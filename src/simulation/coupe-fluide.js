@@ -7,8 +7,8 @@
 // ---------------------------------------------------------------- repos en pause
 
 // calme : temps dessiné après la dernière commande ; relire : au repos, la coupe relit son état quatre fois par seconde ;
-// filet : une image quand même de temps en temps, si un changement échappait au relevé (jamais d'écran figé) ; ms
-const REPOS = { calme: 1000, relire: 250, filet: 2000 };
+// filet : une image quand même deux fois par seconde, si un changement échappait au relevé (jamais d'écran figé) ; ms
+const REPOS = { calme: 1000, relire: 250, filet: 500 };
 const ECART = 2e-5; // plus petit changement qui compte (unités de la scène : bien moins d'un pixel)
 const GESTES = ['pointerdown', 'pointerup', 'pointercancel', 'wheel', 'touchstart', 'touchmove', 'keydown', 'keyup', 'click', 'dblclick', 'input', 'change', 'resize', 'focus', 'fullscreenchange'];
 
@@ -22,7 +22,15 @@ const GESTES = ['pointerdown', 'pointerup', 'pointercancel', 'wheel', 'touchstar
 export function creerRepos(surRepos = () => {}) {
   let tReveil = performance.now(), tRepere = 0, tRelu = 0, tVu = 0, tGeste = -1e9, au = false, force = false;
   let T = new Float64Array(16384), R = new Float64Array(16384), n = 0, nR = -1;
-  const dormir = (on) => { if (on !== au) { au = on; surRepos(on); } };
+  // réglages en temps réel, même en pause (flèches qui coulent) : arrêtés pendant le repos, sinon chaque image du filet les ferait sauter
+  const reels = new Map(); // réglage → sa valeur sur l'image à l'écran
+  const arreterReels = () => { for (const [u, v] of reels) u.value = v; };
+  const dormir = (on) => {
+    if (on === au) return;
+    au = on;
+    if (on) for (const u of reels.keys()) reels.set(u, u.value); else arreterReels();
+    surRepos(on);
+  };
   const reveiller = () => { tReveil = performance.now(); nR = -1; dormir(false); };
   const surGeste = () => { tGeste = performance.now(); reveiller(); };
   const surPointeur = (ev) => { if (ev.buttons || ev.pointerType === 'touch') surGeste(); }; // (survol seul : rien ne change dans la vue)
@@ -46,7 +54,10 @@ export function creerRepos(surRepos = () => {}) {
     const de = m.uniforms || rendu.properties.get(m).uniforms;
     if (!de) return [];
     let l = listes.get(m);
-    if (!l || l.de !== de) listes.set(m, l = { de, liste: Object.entries(de).filter(([k, u]) => u && !u.reel && (m.uniforms || /^u[A-Z]/.test(k))).map(([, u]) => u) });
+    if (!l || l.de !== de) {
+      listes.set(m, l = { de, liste: Object.entries(de).filter(([k, u]) => u && !u.reel && (m.uniforms || /^u[A-Z]/.test(k))).map(([, u]) => u) });
+      for (const k in de) if (de[k]?.reel) reels.set(de[k], de[k].value);
+    }
     return l.liste;
   }
   function matiere(rendu, m) {
@@ -105,7 +116,7 @@ export function creerRepos(surRepos = () => {}) {
       if (!meme) { // il bouge encore : ce relevé sert de repère ; au repos, il réveille la coupe
         if (au) reveiller();
         [T, R] = [R, T]; nR = n; tRepere = t;
-      } else dormir(true); // deux relevés pareils à un quart de seconde : cette image-ci, puis plus rien
+      } else if (au) arreterReels(); else dormir(true); // deux relevés pareils à un quart de seconde : cette image-ci, puis plus rien
       tVu = tRelu = t;
       return true;
     },
