@@ -38,20 +38,21 @@ const L = [];
 const boyau = (nom, ref, r, a, b, o = {}) => L.push({ nom, ref, r, a, b, ...o });
 
 // ---------------------------------------------------------------- 15 : banc de commande
-const auPontCommande = (i, k) => { const x = COMMANDE.x + k * 0.03; return i ? [x + k * (0.004 + 0.002 * i), 0.13 - i * 0.026] : [x + k * 0.034, 0.03]; };
+const auPontCommande = (i, k) => { const x = COMMANDE.x + k * 0.03; return i ? [x + k * (0.004 + 0.002 * i), 0.13 - i * 0.026] : [x + k * 0.046, 0.03]; }; // rang du bas : à côté de la file
 for (let i = 0; i < COMMANDE.n; i++) for (const k of [-1, 1]) {
   // i : rang depuis le bas ; les rangs du haut passent par-dessus et plongent plus loin.
   const y = COMMANDE.y - (COMMANDE.n - 1 - i) * COMMANDE.pas, x = COMMANDE.x + k * 0.03;
   boyau(`commande ${i + 1}${k < 0 ? 'A' : 'B'}`, '15', R.trois8, prise([x, y, COMMANDE.z], [0, 0, -1]), cloison(...auPontCommande(i, k)),
-    i === 0 ? { vb: [-k * 0.3, 0, 1] } : { gaine: (i + (k > 0)) % 3 ? undefined : 'vert' });
+    i === 0 ? { vb: [0, 0, 1] } : { gaine: (i + (k > 0)) % 3 ? undefined : 'vert' });
 }
 
 // ---------------------------------------------------------------- 14 : banc 20, un boyau par orifice, au plancher
 // Orifices A : coude vers l'intérieur ; orifices B : sortie droite, le boyau tourne lui-même vers l'intérieur.
-const auPont20 = (i, k) => [k < 0 ? -0.83 : -0.6, 0.205 - (i || 6) * 0.026]; // entre deux raidisseurs de la tôle
+// Au plancher : une file, et le boyau du bas (i = 0) à côté, au bout ; côté A, tout tient entre deux raidisseurs de la tôle.
+const auPont20 = (i, k) => [(k < 0 ? -0.812 : -0.6) + (i ? 0 : k * 0.036), 0.205 - (i || 6) * 0.026];
 for (let i = 0; i < 6; i++) {
   boyau(`banc 20 ${i + 1}A`, '14', R.trois8, orifice(20, i, -1), cloison(...auPont20(i, -1)), { va: [0, 0, -1], ...(i ? {} : { vb: [0, 0, 1] }) });
-  boyau(`banc 20 ${i + 1}B`, '14', R.trois8, orifice(20, i, 1), cloison(...auPont20(i, 1)), i ? { via: [[-0.725, 1.0775 + i * 0.045, 0.31]] } : { vb: [0, 0, 1], via: [[-0.72, 1.07, 0.35], [-0.61, 1.045, 0.2]] });
+  boyau(`banc 20 ${i + 1}B`, '14', R.trois8, orifice(20, i, 1), cloison(...auPont20(i, 1)), i ? { via: [[-0.725, 1.0775 + i * 0.045, 0.31]] } : { vb: [0, 0, 1], via: [[-0.725, 1.07, 0.35], [-0.6, 1.045, 0.225]] });
 }
 // Banc 16 : section 3 et orifices A des sections 4 à 7 au plancher ; les autres partent au mât.
 boyau('banc 16 3A', '14', R.trois8, orifice(16, 2, -1), cloison(-0.515, 0.2), { va: [0, 0, -1] });
@@ -79,7 +80,8 @@ const platine = (i, j) => prisePosee(prise([1.09 + i * 0.04, -0.02 + j * 0.04, 0
 [[0, -1, 1], [1, -1, 2], [0, 1, 3], [1, 1, 2.5]].forEach(([i, k, c], n) => {
   const e = (n & 1 ? 1 : -1) * 0.02, z = (n >> 1) * 0.028;
   boyau(`banc 16 → mât ${n + 1}`, '9', R.demi, orifice(16, i, k), platine(n >> 1, n & 1), {
-    vb: dM(-0.7, 0, 0.7), couche: c % 1 ? 1 : 0, via: gauche(c, R.demi, (f) => [1.55, f.y - 0.01, f.z - 0.06], M(0.68, e, 0.44 + z), M(0.9, e, 0.38 + z)), mou: [1.02, 1.05],
+    va: k < 0 ? [0.7, 0, -0.7] : undefined, // coudes à 45° du côté A : ils laissent la place au virage des deux autres
+    vb: dM(-0.7, 0, 0.7), couche: c % 1 ? 1 : 0, via: gauche(c, R.demi, (f) => [1.55, f.y - 0.01, f.z - 0.06], M(0.68, e, 0.44 + z), M(0.9, e, 0.38 + z)), mou: [1.0, 1.02, 1.05],
   });
 });
 
@@ -89,7 +91,7 @@ const platine = (i, j) => prisePosee(prise([1.09 + i * 0.04, -0.02 + j * 0.04, 0
 const cx = MAST.carriageX + POSE.chariot;
 export const AVANCE = [[cx - 0.46, 0.115], [cx + 0.46, 0.07]]; // position le long du mât, hauteur de l'orifice
 const [avanceBas, avanceHaut] = AVANCE.map(([x, y]) => prisePosee(prise([x, y, 0], [0, 1, 0]), MAT));
-boyau('avance, bas', '14', R.trois8, orifice(16, 3, 1), avanceBas, { vb: dM(0, 0, 1), rallonge: 0.03, gaine: 'gris', couche: 1, via: gauche(1.5, R.trois8, [1.5, 0.99, -0.31], M(0.42, -0.15, 0.44), M(0.42, 0.03, 0.39), M(0.42, 0.125, 0.315), tenu(M(0.42, 0.159, 0.2), dM(0, 0, -1))), mou: [1.02, 1.05] });
+boyau('avance, bas', '14', R.trois8, orifice(16, 3, 1), avanceBas, { droit: 3.8, vb: dM(0, 0, 1), rallonge: 0.03, gaine: 'gris', couche: 1, via: gauche(1.5, R.trois8, [1.5, 0.99, -0.31], M(0.42, -0.15, 0.44), M(0.42, 0.03, 0.39), M(0.42, 0.125, 0.315), tenu(M(0.42, 0.159, 0.2), dM(0, 0, -1))), mou: [1.02, 1.05] });
 boyau('avance, haut', '14', R.trois8, orifice(16, 4, 1), avanceHaut, {
   vb: dM(1, 0, 0), gaine: 'gris', mou: [1.0, 1.02], poids: 0.2,
   via: gauche(0, R.trois8, [1.5, 0.98, -0.37], M(0.72, 0.03, 0.48), tenu(M(1.15, 0.095, 0.335), dM(1, 0, 0)), tenu(M(1.45, 0.13, 0.33), dM(1, 0.12, 0)), M(1.58, 0.19, 0.285), tenu(M(1.65, 0.205, 0.17), dM(0, 0, -1)), M(1.6, 0.175, 0.05), M(1.53, 0.135, 0.005)),
@@ -99,10 +101,10 @@ boyau('avance, haut', '14', R.trois8, orifice(16, 4, 1), avanceHaut, {
 // raccords droits regardent la tête.
 const EXT = { x: 1.37, xs: [0.188, 0.7928], y: -0.1109, z: -0.36 };
 EXT.xs.forEach((d, n) => {
-  const N = nappe(4 - n / 2, R.trois8);
+  const N = nappe(4 - n / 2, R.trois8), sous = PONT + 0.002 + R.trois8; // à l'avant, les deux à plat sous le raccord d'aspiration de la pompe 71
   boyau(`extension ${n ? 'pied' : 'haut'}`, '14', R.trois8, orifice(16, 5 + n, 1), prisePosee(prise([EXT.x - d, EXT.y, EXT.z], [0, 1, 0]), MAT), {
     ob: { adapt: false }, vb: dM(-0.75, 0, -0.65), gaine: 'gris', mou: [1.0, 1.03, 1.06], couche: n,
-    via: [N.leviers, N.pompes, [0.55, N.y, N.pompes.p[2]], [0.8, N.y + 0.01, 0.42 + n * 0.02], tenu([1.2, 1.0, 0.577 + n * 0.022], [1, -0.1, 0]), [1.55, 0.86, 0.64 + n * 0.03], M(EXT.x - d - 0.42, -0.2, -0.5 - n * 0.02), M(EXT.x - d - 0.18, -0.08, -0.47)],
+    via: [N.leviers, ...(n ? [[0.08, N.y + 0.006, 0.342]] : []), N.pompes, [0.55, sous, 0.362 + n * 0.028], [0.7, sous, 0.4 + n * 0.028], [0.8, sous + 0.004, 0.43 + n * 0.028], tenu([1.2, 1.0, 0.577 + n * P1], [1, -0.1, 0]), [1.55, 0.86, 0.64 + n * 0.03], M(EXT.x - d - 0.42, -0.2, -0.5 - n * 0.02), M(EXT.x - d - 0.18, -0.08, -0.47)],
   });
 });
 
@@ -193,7 +195,7 @@ for (const k of [0, 1]) boyau(`câble commande ${k + 1}`, '15', 0.005 + 0.002 * 
 export const BLOC = { x: -1.24, y: 1.36, z: 0.48, L: 0.25, h: 0.075 };
 for (let i = 0; i < 6; i++) {
   const col = Math.floor(i / 2) - 1, l = i % 2 ? 1 : -1;
-  boyau(`bloc ${i + 1}`, '15', R.trois8, prise([BLOC.x + 0.005 + (i - 2.5) * 0.034, BLOC.y - BLOC.h / 2, BLOC.z], [0, -1, 0]), cloison(BLOC.x + 0.005 + col * 0.034, BLOC.z + 0.02 + l * 0.02), {
+  boyau(`bloc ${i + 1}`, '15', R.trois8, prise([BLOC.x - 0.0575 + i * 0.03, BLOC.y - BLOC.h / 2, BLOC.z], [0, -1, 0]), cloison(BLOC.x + 0.005 + col * 0.034, BLOC.z + 0.02 + l * 0.02), {
     droit: 3.7, mou: [1.0, 1.01], via: [[BLOC.x + 0.005 + col * 0.0195, 1.13, BLOC.z + 0.02 + l * 0.0098]],
   });
 }
@@ -213,15 +215,14 @@ const valve = (s, k) => prise([AC.x + dumpBase.x + uv[0] * (0.1 + k * 0.022), AC
 // Rangée du haut : coudes vers le haut, le boyau retombe en arche ; rangée du bas : coudes vers le bas, il passe sous la cloison,
 // entre les deux glissières. Trajets sans interférence : boyaux-bras-trajets.js (un point sur trois).
 const T = TRAJETS_BRAS.unite, H = [0, 1, 0], B = [0, -1, 0], entre = (i, a, b) => T[i].slice(a, b).filter((_, j) => j % 3 === 0);
-const arche = (x) => [[x, 1.31, -0.29], [x, 1.35, -0.4], [x, 1.3, -0.51]];
 const bras = (nom, a, b, o) => boyau(nom, '15', R.trois8, a, b, { ob: { adapt: false }, gaine: 'vert', mou: [1.0, 1.04, 0.97], ...o });
-bras('bascule gauche 1', valve(-1, -1), dehors(0, 1), { va: H, vb: H, via: arche(1.176) });
-bras('bascule gauche 2', valve(-1, 1), dehors(0, 3), { va: H, vb: H, via: arche(1.2) });
+bras('bascule gauche 1', valve(-1, -1), dehors(0, 1), { va: [-0.4, 1, 0], vb: H, via: [[1.12, 1.29, -0.27], [1.135, 1.35, -0.39], [1.165, 1.3, -0.51]] });
+bras('bascule gauche 2', valve(-1, 1), dehors(0, 3), { va: [0.25, 1, 0], vb: H, via: [[1.222, 1.31, -0.29], [1.222, 1.35, -0.4], [1.215, 1.3, -0.51]] });
 // Valve droite : le boyau passe derrière le pied du bras.
 [[-1, 0], [1, 2]].forEach(([k, i], n) => bras(`bascule droite ${n + 1}`, valve(1, k), dehors(0, i), { va: [-1, -0.4, 0], vb: H, via: [...entre(2 + n, 3, 16), [1.08 + n * 0.03, 1.13, -0.2], [1.09 + n * 0.03, 1.27, -0.38], [XS[i], 1.27, -0.51]] }));
 // Trois boyaux de la rangée du bas contournent le pied avant de la cloison, sans se croiser, et remontent dans leur coude.
 bras('actionneur, bas', prise([AC.x - 0.035, AC.y - 0.48, 0.0586 + dz], [0, 0, -1]), dehors(1, 1), { oa: { adapt: false }, vb: B, via: [[1.505, 0.91, -0.04], [1.475, 0.84, -0.2], [1.41, 0.815, -0.33], [1.355, 0.805, -0.44], [1.3, 0.8, -0.53], [1.215, 0.83, -0.567]] });
-bras('actionneur, haut', prise([AC.x - 0.035, AC.y + 0.48, 0.0814 + dz], [0, 0, 1]), dehors(1, 3), { oa: { adapt: false }, va: [-0.75, -0.66, 0], vb: [0.8, 0.6, 0], via: [[1.42, 1.95, 0.3], ...entre(5, 6, 18), [1.275, 1.46, -0.185], [1.28, 1.35, -0.26], [1.36, 1.14, -0.44], [1.36, 1.09, -0.53]] });
+bras('actionneur, haut', prise([AC.x - 0.035, AC.y + 0.48, 0.0814 + dz], [0, 0, 1]), dehors(1, 3), { oa: { adapt: false }, va: [-0.75, -0.66, 0], vb: [0.8, 0.6, 0], via: [[1.42, 1.95, 0.3], ...entre(5, 6, 18), tenu([1.227, 1.436, -0.13], [-0.1, -0.93, -0.35]), [1.262, 1.29, -0.185], [1.36, 1.14, -0.44], [1.36, 1.09, -0.53]] });
 bras('glissière gauche', prise([1.1, 0.8065, -0.2255], [0, 0, 1]), dehors(1, 0), { oa: { adapt: false }, va: [1, 0, 0], vb: B, rayon: 0.07, via: [[1.26, 0.802, -0.2], [1.31, 0.798, -0.28], [1.325, 0.796, -0.4], [1.3, 0.796, -0.51], [1.23, 0.796, -0.578], [1.14, 0.825, -0.584]] });
 bras('glissière droite', prise([1.1, 0.8065, 0.2445], [0, 0, 1]), dehors(1, 2), { oa: { adapt: false }, va: [0.93, -0.36, 0], vb: B, rayon: 0.07, via: [[1.245, 0.73, 0.2], [1.235, 0.715, 0.07], [1.23, 0.715, -0.09], [1.265, 0.725, -0.25], [1.32, 0.745, -0.38], [1.32, 0.75, -0.47], [1.28, 0.755, -0.54], [1.2, 0.785, -0.567]] });
 // Côté intérieur : alimentation depuis les quatre leviers du haut, sous le plancher puis entre le longeron et la chenille ;
@@ -233,7 +234,7 @@ for (const n of [4, 5, 6, 7, 0, 1, 2, 3]) {
   const x = XS[i], y = 0.8755 - (x - 1.109) * 0.62 + l * 0.022, zr = -0.503 - rang * 0.0215;
   b.p.z += h;
   boyau(`alimentation du bras ${n + 1}`, '15', R.trois8, A, b, {
-    vb: B, rallonge: h, gaine: 'vert', mou: [1.0, 1.02], rayon: 0.07, via: [[A.p.x + 0.015, k > 0 ? 0.8 : 0.765, A.p.z - 0.05], tenu([-0.05 - (rang + 4 * l) * 0.0235, 0.928 - l * 0.021, -0.44], [0.5, 0, -0.87]),
+    vb: B, rallonge: h, gaine: 'vert', mou: [1.0, 1.02], rayon: 0.07, droit: 3.8, via: [[A.p.x + 0.015, k > 0 ? 0.8 : 0.765, A.p.z - 0.05], tenu([-0.05 - (rang + 4 * l) * 0.0235, 0.928 - l * 0.021, -0.44], [0.5, 0, -0.87]),
       ...[0.3, 0.68].map((x) => tenu([x, (x < 0.5 ? 0.925 : 0.88) - l * 0.0215, -0.5 - rang * 0.0215], [1, x < 0.5 ? 0 : -0.15, 0])),
       [0.88, 0.81 - l * 0.0215, zr], [0.99, 0.765 - l * 0.0215, zr], [x - 0.036 + l * 0.022, y - 0.07 - l * 0.03, -0.513 - l * 0.02], tenu([x, y, -0.45], [0, 0.2, 0.98])],
   });

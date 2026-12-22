@@ -1,13 +1,14 @@
 // Cubex MRI 5200, unité MRI 2500 : pose des boyaux de boyaux-liste.js sur les points de boyaux-cordes.js. Raccords de la
 // bibliothèque commune ; gaine légère (9 à 12 facettes, un anneau tous les deux rayons) et bande verte du fabricant sur les
-// boyaux noirs, comme sur les photos (boyau-reel.js). Trois autres bouts, pour ce qui n'est pas un boyau haute pression :
+// boyaux noirs, comme sur les photos (boyau-reel.js) ; spirale de protection en plastique noir près d'un bout d'un long boyau sur
+// trois, demandée par François. Trois autres bouts, pour ce qui n'est pas un boyau haute pression :
 //   cable    presse-étoupe (corps six-pans, chapeau bombé, manchon de caoutchouc) ;
 //   colliers boyau d'aspiration enfilé sur le tube de l'adaptateur et serré par deux colliers à boulon (photo des pompes).
 import * as THREE from 'three';
 import { mat } from '../../viewer/materials.js';
 import * as S from '../../viewer/shapes.js';
 import { raccord, gaine } from '../../refonte/_commun/raccords.js';
-import { encre, ruban, tirage } from './boyau-reel.js';
+import { encre, ruban, spiraleMat, tirage } from './boyau-reel.js';
 
 const Y = new THREE.Vector3(0, 1, 0);
 const V = (p) => (p.isVector3 ? p.clone() : new THREE.Vector3(...p));
@@ -42,6 +43,20 @@ export function bout(h, cote) {
   return raccord(q, h.r, { vers: h[`v${cote}`], ...o });
 }
 
+/** Spirale de protection (« queue de cochon ») le long de c, de s0 à s1 (m) : jonc de section carrée, 9 pas par tour. */
+function spirale(c, L, fr, n, s0, s1, r) {
+  const pos = [], idx = [], tours = (s1 - s0) / (1.7 * r), m = Math.round(tours * 9), e = 0.2 * r, R = r * 1.02 + e;
+  const D = new THREE.Vector3(), T = new THREE.Vector3(), P = new THREE.Vector3();
+  for (let i = 0; i <= m; i++) {
+    const u = (s0 + ((s1 - s0) * i) / m) / L, j = Math.min(n, Math.round(u * n)), a = (i / m) * tours * Math.PI * 2;
+    D.copy(fr.normals[j]).multiplyScalar(Math.cos(a)).addScaledVector(fr.binormals[j], Math.sin(a)); T.copy(fr.tangents[j]);
+    for (const [x, y] of [[1, 0], [0, 1.6], [-1, 0], [0, -1.6]]) { P.copy(c.getPointAt(u)).addScaledVector(D, R + x * e).addScaledVector(T, y * e); pos.push(P.x, P.y, P.z); }
+    if (i) for (let k = 0; k < 4; k++) { const q = (i - 1) * 4 + k, w = (i - 1) * 4 + ((k + 1) % 4); idx.push(q, w, q + 4, w, w + 4, q + 4); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+
 const teinte = (nom, couleur) => { const m = mat('hose').clone(); m.color.setHex(couleur); m.name = nom; return m; };
 const TEINTES = {};
 /** Gaines : noire, noire à bande verte (vert-noir), grise ou blanche de poussière, crème (câble). */
@@ -58,10 +73,12 @@ export function poserBoyaux(B, liste, cordes, ref) {
     if (h.rallonge) { const o = S.at(S.nut(2.4 * h.r, h.rallonge + 0.002, 'zinc'), [0, 0, 0]), d = V(h.b.d); o.quaternion.setFromUnitVectors(Y, d); o.position.copy(V(h.b.p)).addScaledVector(d, -h.rallonge / 2); B.add(null, o); }
     const m = gaine(cordes[h.nom], h.r, gaines(h.gaine || 'noir'), { radial: h.r > 0.02 ? 16 : h.r > 0.0125 ? 12 : 9 });
     B.soft(null, m);
-    if (h.gaine || h.cable || h.r > 0.02) continue;
-    // Bande imprimée du fabricant, en tirets.
+    if (h.cable || h.r > 0.02) continue;
     const c = new THREE.CatmullRomCurve3(cordes[h.nom].map(V), false, 'centripetal'), L = c.getLength(), rnd = tirage(cordes[h.nom][0], cordes[h.nom].at(-1));
     const n = Math.max(12, Math.round(L / 0.02)), fr = c.computeFrenetFrames(n, false), phi = rnd() * Math.PI * 2;
+    if (L > 0.7 && rnd() < 0.34) { const l = Math.min(0.35, 0.3 * L), s0 = 4 * h.r + 0.03, s = rnd() < 0.5 ? s0 : L - s0 - l; B.soft(spiraleMat(), spirale(c, L, fr, n, s, s + l, h.r)); }
+    if (h.gaine) continue;
+    // Bande imprimée du fabricant, en tirets.
     for (let u = 0.09 / L; u < 1 - 0.09 / L;) { const v = Math.min(1 - 0.07 / L, u + (0.03 + 0.02 * rnd()) / L); B.soft(encre(), ruban(c, fr, n, u, v, h.r, phi, h.r * 0.5)); u = v + 0.012 / L; }
   }
   return B;

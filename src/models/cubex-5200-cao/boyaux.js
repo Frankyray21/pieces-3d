@@ -21,10 +21,10 @@ export { BOYAUX };
 export function boyau(t) {
   const B = KIT.bag(), h = LISTE.find((x) => x.nom === t.nom), pts = CORDES[t.nom];
   B.add(null, bout(h, 'a').objet, bout(h, 'b').objet);
-  if (h.embase) { // embase à six pans sous le raccord
-    const q = h[h.embase], o = S.nut(3.6 * h.r, 0.012, 'zinc');
-    o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.d); o.position.copy(q.p).addScaledVector(q.d, -0.005); B.add(null, o);
-  }
+  // Embase à six pans sous le raccord ; rallonge entre l'orifice a et son coude.
+  const pan = (q, s, l, e) => { const o = S.nut(s, l, 'zinc'); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.d); o.position.copy(q.p).addScaledVector(q.d, e); B.add(null, o); };
+  if (h.embase) pan(h[h.embase], 3.6 * h.r, 0.012, -0.005);
+  if (h.rallonge) pan(h.a, 2.4 * h.r, h.rallonge + 0.002, -h.rallonge / 2);
   if (t.nom === 'air : refroidisseur → vanne principale') { // bouchon de l'orifice du té qui ne sert pas (boyaux-liste.js)
     B.add(null, S.at(S.cyl(0.03, 0.006, 'zinc', { axis: 'x' }), [0.391, 0.89, -0.65]), S.at(S.cyl(0.026, 0.018, 'zinc', { axis: 'x', seg: 6 }), [0.379, 0.89, -0.65]));
   }

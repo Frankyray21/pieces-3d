@@ -1,6 +1,6 @@
 // Moteur de tracé des boyaux (outil de calcul, jamais chargé par le site) : chaque boyau est une corde lourde, un peu raide,
-// encastrée dans ses deux douilles et laissée tomber sur les pièces du modèle, le sol et les boyaux déjà posés ; le rayon de
-// courbure de chaque triplet de points est borné. Même méthode que scripts/cordes-cubex6200.mjs ; en plus : coudes, colliers,
+// encastrée dans ses deux douilles et laissée tomber sur les pièces du modèle, le sol, les raccords des autres et les boyaux déjà
+// posés ; le rayon de courbure de chaque triplet de points est borné. Même méthode que scripts/cordes-cubex6200.mjs ; en plus : coudes, colliers,
 // rayon plancher et choix de la longueur. Utilisé par boyaux.calcul.mjs (cubex5200-2500 et cubex-5200-cao).
 //   boyau : { nom, r, a, b, via: [point | { p, d } collier], mou, rayon, droit, poids, raide, tours, sol, lache }
 //     (lache 0 : bien tendu entre deux colliers, hors de la portée la plus longue)
@@ -12,50 +12,64 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 const CASE = 0.05, PAS = 0.012, cases = new Map();
 const cle = (x, y, z) => Math.floor(x / CASE) * 1e6 + Math.floor(y / CASE) * 1e3 + Math.floor(z / CASE);
 export const ajoute = (x, y, z, r = 0) => { const k = cle(x + 10, y + 1, z + 5); let l = cases.get(k); if (!l) cases.set(k, (l = [])); l.push(x, y, z, r); };
+/** Échantillonne les surfaces visibles de root (un point par case de 8 mm) : f(x, y, z). */
+function semer(root, f) {
+  root.updateMatrixWorld(true);
+  const vus = new Set(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), im = new THREE.Matrix4(), mw = new THREE.Matrix4();
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    for (let q = o; q; q = q.parent) if (!q.visible) return;
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, p = g.attributes.position;
+    for (let k = 0; k < (o.isInstancedMesh ? o.count : 1); k++) {
+      mw.copy(o.matrixWorld);
+      if (o.isInstancedMesh) { o.getMatrixAt(k, im); mw.multiply(im); }
+      for (let i = 0; i < p.count; i += 3) {
+        a.fromBufferAttribute(p, i).applyMatrix4(mw); b.fromBufferAttribute(p, i + 1).applyMatrix4(mw); c.fromBufferAttribute(p, i + 2).applyMatrix4(mw);
+        const n = Math.max(1, Math.ceil(Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) / PAS));
+        for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) {
+          const s = u / n, t = v / n, w = 1 - s - t;
+          const x = a.x * w + b.x * s + c.x * t, y = a.y * w + b.y * s + c.y * t, z = a.z * w + b.z * s + c.z * t;
+          const q = Math.round((x + 5) * 125) * 4194304 + Math.round((y + 1) * 125) * 2048 + Math.round((z + 3) * 125);
+          if (!vus.has(q)) { vus.add(q); f(x, y, z); }
+        }
+      }
+    }
+  });
+}
 /** Nuage des surfaces d'un modèle construit (root), gardé dans le fichier `cache` s'il est donné. */
 export function nuage(construire, cache = process.env.NUAGE) {
   if (cache && existsSync(cache)) {
     const b = readFileSync(cache), f = new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4);
     for (let i = 0; i < f.length; i += 3) ajoute(f[i], f[i + 1], f[i + 2]);
-  } else {
-    const root = construire();
-    root.updateMatrixWorld(true);
-    const vus = new Set(), garde = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), im = new THREE.Matrix4(), mw = new THREE.Matrix4();
-    root.traverse((o) => {
-      if (!o.isMesh) return;
-      for (let q = o; q; q = q.parent) if (!q.visible) return;
-      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, p = g.attributes.position;
-      for (let k = 0; k < (o.isInstancedMesh ? o.count : 1); k++) {
-        mw.copy(o.matrixWorld);
-        if (o.isInstancedMesh) { o.getMatrixAt(k, im); mw.multiply(im); }
-        for (let i = 0; i < p.count; i += 3) {
-          a.fromBufferAttribute(p, i).applyMatrix4(mw); b.fromBufferAttribute(p, i + 1).applyMatrix4(mw); c.fromBufferAttribute(p, i + 2).applyMatrix4(mw);
-          const n = Math.max(1, Math.ceil(Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) / PAS));
-          for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) {
-            const s = u / n, t = v / n, w = 1 - s - t;
-            const x = a.x * w + b.x * s + c.x * t, y = a.y * w + b.y * s + c.y * t, z = a.z * w + b.z * s + c.z * t;
-            const q = Math.round((x + 5) * 125) * 4194304 + Math.round((y + 1) * 125) * 2048 + Math.round((z + 3) * 125);
-            if (!vus.has(q)) { vus.add(q); ajoute(x, y, z); garde.push(x, y, z); }
-          }
-        }
-      }
-    });
-    if (cache) writeFileSync(cache, Buffer.from(new Float32Array(garde).buffer));
+    return;
   }
+  const garde = [];
+  semer(construire(), (x, y, z) => { ajoute(x, y, z); garde.push(x, y, z); });
+  if (cache) writeFileSync(cache, Buffer.from(new Float32Array(garde).buffer));
+}
+/** Raccords de toute la liste : obstacles pour tous les boyaux, sauf celui qui les porte (h.rang). */
+const embouts = new Map();
+function semerEmbouts(liste, bout) {
+  liste.forEach((h, n) => {
+    h.rang = n;
+    for (const c of ['a', 'b']) semer(bout(h, c).objet, (x, y, z) => { const k = cle(x + 10, y + 1, z + 5); let l = embouts.get(k); if (!l) embouts.set(k, (l = [])); l.push(x, y, z, n); });
+  });
 }
 
-/** Repousse le point q (rayon r) hors du point de surface le plus enfoncé ; rend l'enfoncement. */
-function pousser(q, r) {
+/** Repousse le point q (rayon r) du boyau `rang` hors du point de surface le plus enfoncé ; rend l'enfoncement. */
+function pousser(q, r, rang) {
   let bx = 0, by = 0, bz = 0, max = 0;
   const X = q.x + 10, Y = q.y + 1, Z = q.z + 5;
+  const essai = (x, y, z, R) => {
+    const dx = q.x - x, dy = q.y - y, dz = q.z - z, d2 = dx * dx + dy * dy + dz * dz;
+    if (d2 >= R * R) return;
+    const d = Math.sqrt(d2);
+    if (d > 1e-6 && R - d > max) { max = R - d; bx = dx / d; by = dy / d; bz = dz / d; }
+  };
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
-    const l = cases.get(cle(X + i * CASE, Y + j * CASE, Z + k * CASE)); if (!l) continue;
-    for (let s = 0; s < l.length; s += 4) {
-      const dx = q.x - l[s], dy = q.y - l[s + 1], dz = q.z - l[s + 2], R = r + l[s + 3] + 0.002, d2 = dx * dx + dy * dy + dz * dz;
-      if (d2 >= R * R) continue;
-      const d = Math.sqrt(d2);
-      if (d > 1e-6 && R - d > max) { max = R - d; bx = dx / d; by = dy / d; bz = dz / d; }
-    }
+    const c = cle(X + i * CASE, Y + j * CASE, Z + k * CASE), l = cases.get(c), e = embouts.get(c);
+    if (l) for (let s = 0; s < l.length; s += 4) essai(l[s], l[s + 1], l[s + 2], r + l[s + 3] + 0.002);
+    if (e) for (let s = 0; s < e.length; s += 4) if (e[s + 3] !== rang) essai(e[s], e[s + 1], e[s + 2], r + 0.002);
   }
   if (max) { const m = Math.min(max, 0.02); q.x += bx * m; q.y += by * m; q.z += bz * m; }
   return max;
@@ -109,7 +123,7 @@ function corde(h, mou, { bout, appui = () => {} }) {
         const c = (f - fleche) / f / som;
         if (m0) q[i].addScaledVector(d, c); if (m1) u.addScaledVector(d, -c / 2); if (m2) w.addScaledVector(d, -c / 2);
       }
-      if (it % 4 === 3) for (let i = 1; i < N; i++) if (!fixes[i]) { pousser(q[i], r); appui(q[i], r, h); if (q[i].y < sol + r) q[i].y = sol + r; }
+      if (it % 4 === 3) for (let i = 1; i < N; i++) if (!fixes[i]) { pousser(q[i], r, h.rang); appui(q[i], r, h); if (q[i].y < sol + r) q[i].y = sol + r; }
     }
     for (let i = 1; i < N; i++) { v[i].subVectors(q[i], av[i]); const s = v[i].length(); if (s > 0.02) v[i].multiplyScalar(0.02 / s); }
   }
@@ -122,13 +136,13 @@ function corde(h, mou, { bout, appui = () => {} }) {
       d.addVectors(p[i - 1], p[i + 1]).multiplyScalar(0.5).sub(p[i]); const f = d.length(), k = 0.05 + (f > fl ? 0.6 * (1 - fl / f) : 0);
       if (libre(i)) p[i].addScaledVector(d, k); if (libre(i - 1)) p[i - 1].addScaledVector(d, -k / 2); if (libre(i + 1)) p[i + 1].addScaledVector(d, -k / 2);
     }
-    if (it % 2) for (let i = 2; i <= n; i++) { pousser(p[i], r); appui(p[i], r, h); if (p[i].y < sol + r) p[i].y = sol + r; }
+    if (it % 2) for (let i = 2; i <= n; i++) { pousser(p[i], r, h.rang); appui(p[i], r, h); if (p[i].y < sol + r) p[i].y = sol + r; }
   }
   // Rayon mini, enfoncement restant.
   let courb = 1e9, touche = 0, ouC = p[1], ouT = p[1], L = 2 * droit;
   const f = new THREE.Vector3();
   for (let i = 1; i <= n + 1; i++) { d.subVectors(p[i], p[i - 1]); e.subVectors(p[i + 1], p[i]); const an = d.angleTo(e), R = (d.length() + e.length()) / 2 / Math.max(an, 1e-4); if (i <= n) L += e.length(); if (R < courb) { courb = R; ouC = p[i]; } }
-  for (let i = 3; i < n; i++) { const t = pousser(f.copy(p[i]), r); if (t > touche) { touche = t; ouT = p[i]; } }
+  for (let i = 3; i < n; i++) { const t = pousser(f.copy(p[i]), r, h.rang); if (t > touche) { touche = t; ouT = p[i]; } }
   const s = [at(A, 0), at(A, droit * 0.55), ...p.slice(1, -1), at(Z, droit * 0.55), at(Z, 0)].map((o) => o.toArray().map((x) => +x.toFixed(4)));
   return { s, L, rayon: courb / r, touche: touche * 1000, note: Math.min(courb / r, 9) - Math.max(0, touche * 1000 - 2) * 0.7, mou, ouC, ouT };
 }
@@ -144,6 +158,7 @@ export function poser(h, o) {
 /** Pose les boyaux de `liste` dans l'ordre (chacun évite les précédents) ; `refaire(nom)` : sinon, tracé repris de `anciens`. */
 export function poserTout(liste, { anciens = {}, refaire = () => true, ...o }) {
   const cordes = {};
+  semerEmbouts(liste, o.bout);
   for (const h of liste) {
     const p = !refaire(h.nom) && anciens[h.nom] ? anciens[h.nom] : poser(h, o);
     cordes[h.nom] = p;
