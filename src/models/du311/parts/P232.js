@@ -105,7 +105,7 @@ export default function P232(api) {
     const p8 = bent(w8, 0.2, 0.2, 0.05);
     P('8', sheet(p8, L, [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [xc, yb, zc]), [0, 0.22, 0]);
     // 9 — chapeau : dessus, bavette avant (côté -X) de 0.18, retour arrière court ; coiffe 8.
-    const p9 = bent(w8 + 2 * t + 0.002, 0.18, 0.025, 0.05 + t);
+    const p9 = bent(w8 + 2 * t + 0.002, 0.18, 0.055, 0.05 + t); // retour arrière : le pli, sans plus
     P('9', sheet(p9, L * 0.8, [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [xc, yb + t + 0.001, zc]), [0, 0.45, 0]);
     // Vis : une sur le dessus (traverse 9 et 8), une sur la joue +X de 8 (traverse le coffret).
     const fix = [

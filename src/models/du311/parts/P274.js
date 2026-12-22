@@ -38,7 +38,7 @@ export default function P274(api, opts = {}) {
   const { THREE, S } = api;
   const { box, cyl, lathe, plate, bolt, boltSet, ballValve, torus, merged, at, group } = S;
   const P = (ref, obj, e) => api.part(ref, obj, e);
-  const bx = (x0, x1, y0, y1, z0, z1, mat, r = 0) => box(x1 - x0, y1 - y0, z1 - z0, mat, { r, pos: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] });
+  const bx = (x0, x1, y0, y1, z0, z1, mat, r = 0) => box(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0), mat, { r, pos: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] });
 
   // ---------------------------------------------------------------- 10 — compresseur
   P('10', api.sub('P280'), [0, 0.3, 0]);
