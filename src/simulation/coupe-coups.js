@@ -44,6 +44,8 @@ const redescend = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.3 ? (x * x) / 0.51 : (
 export const redescente = (k) => redescend((k - 0.955) / 0.04);
 /** … dans la séquence : au début du dernier chapitre (u), de 1,5 s jusqu'au contact (COUPS.touche). */
 export const reposeBit = (u) => redescend((u - 1.5 / 18) / (COUPS.touche - 1.5 / 18));
+/** Étape 8 (passe) : le core pousse le tube, qui écrase les soupapes (0 → 1) ; elles touchent la paroi en route (COUPS.ferme). */
+export const ecraseSoupapes = (passe) => entre(passe, 0.96, 1);
 /** Étape 9 : les tiges montent et le ressort de la tête s'écrase (0 → 1), jusqu'à l'arrêt net (COUPS.fond). */
 export const ecraseRessort = (k) => Math.min(1, Math.max(0, (k - 0.005) / (COUPS.fond - 0.005))) ** 1.4;
 /** Étape 13 : le câble tire la lance et la latch retracting case (douille), qui rentre les verrous (0 → 1). */
@@ -54,6 +56,8 @@ export const ECART_U = [0.4, 0.74];
 /** Avance (0 à 1) dans le réglage à la surface, et moment où le contre-écrou est resserré. */
 export const avanceReglage = (u) => (u - ECART_U[0]) / (ECART_U[1] - ECART_U[0]);
 export const SERRE = 0.88;
+/** Contre-écrou (0 : serré, 1 : desserré) pendant le réglage : v, son avance (0 → 1). */
+export const ecrouDesserre = (v) => entre(v, 0.12, 0.26) - entre(v, 0.76, SERRE + 0.01);
 /** Leçon des roulements (u) : les tiges partent. */
 export const DEPART_U = 0.13;
 /** Leçon des verrous (u) : la carotte pousse le tube vers le haut deux fois, la deuxième au ralenti (0 → 1 ; à 0,6, ils butent). La

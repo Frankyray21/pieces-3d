@@ -33,7 +33,7 @@ import { buildProcedural } from '../viewer/assembly.js';
 import { creerVerre } from './coupe-verre.js';
 import { creerReel, modelesFins } from './tete-reel.js';
 import { asseoirBille, placeAssise, cheminBille, cotesIndicateur, creerBagueSouple } from './tete-bille.js';
-import { COUPS, avanceReglage, eclatVerrous, ecraseRessort, jourCasse, pousseVerrous, redescente, SERRE, tireDouille } from './coupe-coups.js';
+import { COUPS, avanceReglage, eclatVerrous, ecraseRessort, ecraseSoupapes, jourCasse, pousseVerrous, redescente, SERRE, tireDouille } from './coupe-coups.js';
 import { sectionPlane, PAS_HACHURES } from '../viewer/materials.js';
 import * as S from '../viewer/shapes.js';
 import { lisereBouge, geometrieAretes, REMPLI_BOUGE_TETE, LISERE_TRAIT, LARGEUR_TRAIT, TRAIT_PX } from './lisere.js';
@@ -814,7 +814,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     let visibleTete = true, cale = false; // cale : la tête est arrêtée par un contact (« bloqués ! », « toc ! », « clac ! »)
     contacts.length = 0;
     if (k == null) {
-      const ferme = entre(passe, 0.96, 1);
+      const ferme = ecraseSoupapes(passe);
       dz = DV * ferme;
       if (ferme > 0.02) {
         allume('soupapes', 'boitier', 'carotte', 'bouchon');

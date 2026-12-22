@@ -33,7 +33,7 @@ import { creerFront, creerPas } from './eau-front.js'; // (la pompe part : l'eau
 import { creerGoutte } from './eau-etapes.js'; // (chapitre 4 : « suis la goutte »)
 import { lancerProgrammes, prechauffer, preparerArrivees, programmesPrets } from './prechauffe.js';
 // coupe du trou, en modules (un par chantier) : roc, fond du trou, carotte, cassure, tranches, couronne, prise
-import { ECART_U, avanceReglage, SERRE, DEPART_U } from './coupe-coups.js'; // (écart, roulements)
+import { ECART_U, avanceReglage, ecrouDesserre, DEPART_U } from './coupe-coups.js'; // (écart, roulements)
 import { TUILE, alea, uvMetres, uvParoi, creerRoc } from './coupe-roc.js';
 import { creerFond } from './coupe-fond.js';
 import { creerCarotte } from './coupe-carotte.js';
@@ -195,7 +195,7 @@ function ecartSequence(c, u) {
   const [A, B] = ECART_U, v = Math.max(0, Math.min(1, avanceReglage(u))), w = u < B ? 0.64 * Math.min(1, (1.3 * u) / A) : 0.64 + (0.36 * (u - B)) / (1 - B);
   const reglage = REGLAGE_BROCHE * entre(v, 0.3, 0.72); // roc tendre : la broche descend, l'écart sera plus petit
   return {
-    tete: u >= A && u < B, reglage, tours: reglage / PAS_BROCHE, ecrou: entre(v, 0.12, 0.26) - entre(v, 0.76, SERRE + 0.01),
+    tete: u >= A && u < B, reglage, tours: reglage / PAS_BROCHE, ecrou: ecrouDesserre(v),
     pres: entre(w, 0.1, 0.26), serre: entre(w, 0.48, 0.62), ferme: ECART_FERME * entre(w, 0.68, 0.88), w,
   };
 }

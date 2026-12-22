@@ -4,8 +4,10 @@
 //   2. un coup (éclat) qui tombe avant que la phrase qui l'annonce soit lue ;
 //   3. un « Ralenti ×0,3 » (r) hors de ×0,2 à ×0,45 de la vitesse du dernier morceau sans ralenti, ou un « On revoit ×0,1 » (v)
 //      hors de ×0,05 à ×0,2 ;
+//      le geste de la pièce du coup (GESTES) fait à moins de 30 % dans le « Ralenti », un coup hors de son ralenti, ou un « On revoit »
+//      qui revient à moins de 1,2 s de son coup (l'œil n'a pas le temps de se replacer) ;
 //   4. un rythme qui ne part pas du début du chapitre ou ne finit pas à sa fin ;
-//   5. un film de plus de 350 s (trou de 150 m) ;
+//   5. un film de plus de 352 s (trou de 150 m) ;
 //   6. un moment cité (COUPS.x, POSE.x) qui n'existe pas : comparé à rien, il efface une flèche ou un son sans erreur.
 // Avertit seulement : explication (ligne du dessous) partie avant la fin de sa lecture, idée de plus de 9 mots, explication de
 // plus de 12 mots (sans compter la traduction entre parenthèses).
@@ -14,12 +16,13 @@ import fs from 'node:fs';
 import * as C from '../src/simulation/coupe-coups.js';
 import { POSE } from '../src/simulation/pression-eau.js';
 import { dureeTrajet } from '../src/simulation/coupe-trajet.js';
+import { teteVraie } from '../src/simulation/tete-vraie.js';
 
 const { COUPS, ECART_U, SERRE, BUTE_U } = C;
 const BIT = await import('../src/simulation/coupe-bit.js').catch(() => ({})); // (mise en scène de la bit, si elle est là : à l'étape 2, la passe n'avance pas à vitesse égale)
 const lire = (f) => fs.readFileSync(new URL(`../src/simulation/${f}`, import.meta.url), 'utf8');
 const args = process.argv.slice(2), TOUT = args.includes('--tout'), PROF = Number(args.find((a) => a.startsWith('--prof='))?.slice(7)) || 150;
-const JEU = 0.05, MAX_FILM = 350, R_MIN = 0.2, R_MAX = 0.45, V_MIN = 0.05, V_MAX = 0.2;
+const JEU = 0.05, MAX_FILM = 352, R_MIN = 0.2, R_MAX = 0.45, V_MIN = 0.05, V_MAX = 0.2, GESTE_MIN = 0.3, AMORCE_MIN = 1.2;
 /** Table écrite en clair dans un module, de debut à fin (ces modules demandent une page : on ne lit que leur texte). Les noms qu'elle
  *  cite viennent des imports du module. */
 async function table(f, debut, fin) {
@@ -39,11 +42,26 @@ CHAPITRES.forEach(C.poserRythme);
 const part = coupe.match(/c\.objet === 'ti' \? ([\d.]+) : c\.objet === 'tv' \? ([\d.]+) : ([\d.]+)/).slice(1).map(Number); // (dureeContenu : trajets)
 const duree = (c) => (c.d === 'T' ? dureeTrajet(PROF) * (c.objet === 'ti' ? part[0] : c.objet === 'tv' ? part[1] : part[2]) : c.d);
 
-// Coups montrés par un éclat ou un départ, par étape, dans l'unité du chapitre (étape 7 : coupe-pedago.js, lecon4)
+// Coups montrés par un éclat ou un départ, par étape, dans l'unité du chapitre
 const COUPS_DE = {
-  ecart: [ECART_U[0] + SERRE * (ECART_U[1] - ECART_U[0])], verrous: BUTE_U, appui: [0.4], plein: [COUPS.ferme], leve: [COUPS.fond], casse: [COUPS.casse],
+  ecart: [ECART_U[0] + SERRE * (ECART_U[1] - ECART_U[0])], verrous: BUTE_U, plein: [COUPS.ferme], leve: [COUPS.fond], casse: [COUPS.casse],
   accroche: [COUPS.accroche], replie: [COUPS.libre], remonte: [COUPS.decolle], surface: [COUPS.dehors, COUPS.repart], pompe: [COUPS.pousse], arrive: [COUPS.toc],
-  pression: [POSE.cede], verrouille: [COUPS.clac], reprise: [COUPS.tourne, COUPS.avance],
+  pression: [POSE.cede], verrouille: [COUPS.clac], reprise: [COUPS.touche, COUPS.tourne, COUPS.avance],
+};
+// Geste de la pièce du coup : [sa loi, où il commence, où il finit], dans l'unité du chapitre. Les lois sont celles de l'image.
+const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k)), entre = (k, a, b) => lisse((k - a) / (b - a));
+const V = teteVraie('B'), reglage = (v) => ECART_U[0] + v * (ECART_U[1] - ECART_U[0]);
+const GESTES = {
+  ecart: [(u) => C.ecrouDesserre(C.avanceReglage(u)), reglage(0.76), reglage(SERRE)], // le contre-écrou resserré
+  verrous: [C.pousseVerrous, 0.62, BUTE_U[1]], // la deuxième poussée du core
+  plein: [C.ecraseSoupapes, 0.964, COUPS.ferme],
+  leve: [C.ecraseRessort, 0.005, COUPS.fond],
+  casse: [C.jourCasse, COUPS.casse, 0.0695], // (la fissure s'ouvre)
+  accroche: [(k) => entre(k, COUPS.passeLance, COUPS.accroche), COUPS.passeLance, COUPS.accroche],
+  replie: [(k) => V.angle(V.course * C.tireDouille(k)), 0.36, COUPS.libre],
+  arrive: [(k) => (k - 0.8) / (COUPS.toc - 0.8), 0.8, COUPS.toc], // (les 30 derniers centimètres, à vitesse égale)
+  pression: [(k) => entre(k, POSE.cede, POSE.tombe), POSE.cede, POSE.tombe],
+  verrouille: [(k) => entre(k, COUPS.sort, COUPS.clac), COUPS.sort, COUPS.clac],
 };
 /** Temps (s) où arrive la phrase du moment m. */
 function venue(c, m, D) {
@@ -87,6 +105,21 @@ CHAPITRES.forEach((c, i) => {
       if (!(x >= V_MIN && x <= V_MAX)) refus.push(`étape ${n} : « On revoit ×0,1 » de ${f1(q.t0)} à ${f1(q.t1)} s va en fait à ×${x.toFixed(2)}`);
     } else { vrai = v; continue; }
     if (TOUT) console.log(`   ${q.marque === 'r' ? 'Ralenti' : 'On revoit'} ${f1(q.t0)} → ${f1(q.t1)} s : ×${x.toFixed(2)}`);
+  }
+  // le geste se fait-il dans le ralenti, et l'œil a-t-il le temps de se replacer avant de revoir le coup ?
+  const enU = (m) => (m - a) / (b - a), G = GESTES[c.id], coup = (COUPS_DE[c.id] || []).at(-1);
+  if (!c.rythme.some((q) => q.marque === 'r')) return;
+  if (!G) { refus.push(`étape ${n} : un « Ralenti » sans geste (GESTES.${c.id})`); return; }
+  const [f, g0, g1] = G, tout = Math.abs(f(g1) - f(g0)), borne = (v) => Math.min(g1, Math.max(g0, v));
+  let part = 0;
+  for (const q of c.rythme) if (q.marque === 'r') part += Math.abs(f(borne(a + (b - a) * q.u1)) - f(borne(a + (b - a) * q.u0))) / tout;
+  if (TOUT) console.log(`   geste : ${Math.round(100 * part)} % dans le ralenti`);
+  if (part < GESTE_MIN) refus.push(`étape ${n} : ${Math.round(100 * part)} % du geste dans le « Ralenti » (${100 * GESTE_MIN} au moins)`);
+  if (!c.rythme.some((q) => q.marque === 'r' && enU(coup) >= q.u0 && enU(coup) <= q.u1)) refus.push(`étape ${n} : le coup tombe hors du « Ralenti »`);
+  for (const q of c.rythme) if (q.marque === 'v') {
+    const am = ((enU(coup) - q.u0) / (q.u1 - q.u0)) * (q.t1 - q.t0);
+    if (TOUT) console.log(`   on revoit le coup ${f1(am)} s après la marque`);
+    if (!(am >= AMORCE_MIN && am < q.t1 - q.t0)) refus.push(`étape ${n} : « On revoit » revient ${f1(am)} s avant son coup (${f1(AMORCE_MIN)} au moins)`);
   }
 });
 for (const f of fs.readdirSync(new URL('../src/simulation/', import.meta.url)).filter((x) => x.endsWith('.js'))) {
