@@ -26,6 +26,7 @@ const entre = (k, a, b) => lisse((k - a) / (b - a));
 const PERIODE = 0.3; // s : période de base (uT revient à 0 tous les 2000 PERIODE : tout ce qui bouge s'y divise)
 const DUREE = 5.4; // s : de l'entrée (au-dessus de la lance) à la sortie (haut du tube intérieur), débit plein
 const PAS_FLECHES = 2; // périodes entre deux flèches
+const SERRE = 5; // tassement devant un obstacle : flèches et traînées serrées, de plus en plus près de lui
 
 /** Étapes du trajet de l'eau, dans l'ordre : pour les noms et les explications (id, nom français et anglais). */
 export const ETAPES_EAU = [
@@ -183,27 +184,30 @@ ${voile ? '  ep = 0.25;' : `  float t = 0.0, dt = 0.035 * uRayon;
   // eau arrêtée : plus dense près de l'obstacle, onde de pression qui recule
   float s = clamp((tau - (uCoupure - uTasseL)) / uTasseL, 0.0, 1.0);
   float dense = uTasse * (0.35 + 0.65 * s);
-  float phase = uT - tau - uTasse * uTasseL * 2.0 * s * s;
-  float parS = max(length(vec2(dFdx(tau), dFdy(tau))), 1e-7), parV = max(length(vec2(dFdx(c.z), dFdy(c.z))), 1e-6); // tau et v par pixel
+  float phase = uT - tau - uTasse * uTasseL * ${SERRE}.0 * s * s;
+  float vv = ${voile ? 'atan(p.y, abs(p.z)) * 1.9 + 4.0' : 'c.z'}; // place en travers du courant (voile : autour de l'axe)
+  float parS = max(length(vec2(dFdx(tau), dFdy(tau))), 1e-7), parV = max(length(vec2(dFdx(vv), dFdy(vv))), 1e-6); // tau et vv par pixel
   float net = 1.0 - smoothstep(0.05, 0.16, parS / uPeriode); // vue de très loin : l'eau seule
   // traînées : deux finesses, portées par le courant ; une troisième, plus profonde (elle glisse derrière quand on tourne)
   float large = smoothstep(6.0, 26.0, largPx / uPx);
-  float f1 = bruitE(vec2(c.z * 6.0 + 3.0, phase / (1.25 * uPeriode)), 1600.0), f2 = bruitE(vec2(c.z * 15.0 + 41.0, phase / (0.5 * uPeriode)), 4000.0);
+  float f1 = bruitE(vec2(vv * 6.0 + 3.0, phase / (1.25 * uPeriode)), 1600.0), f2 = bruitE(vec2(vv * 15.0 + 41.0, phase / (0.5 * uPeriode)), 4000.0);
   float fil = smoothstep(0.52, 0.98, 0.62 * f1 + 0.48 * f2) * (1.0 - smoothstep(0.25, 0.6, 15.0 * parV));
   float ombre = smoothstep(0.5, 0.05, 0.6 * f1 + 0.4 * f2);
 ${voile || pas <= 9 ? '  float fond = 0.0;' : `  vec3 q1 = p + dir * 0.3 * uRayon;
   vec4 c1 = champ(vec2(q1.x, length(q1.yz)));
-  float fond = smoothstep(0.0, 0.0012, c1.x) * smoothstep(0.55, 0.95, bruitE(vec2(c1.z * 9.0 + 71.0, (uT - c1.y - uTasse * uTasseL * 2.0 * s * s) / (0.8 * uPeriode)), 2500.0)) * (1.0 - smoothstep(0.25, 0.6, 9.0 * parV));`}
+  float fond = smoothstep(0.0, 0.0012, c1.x) * smoothstep(0.55, 0.95, bruitE(vec2(c1.z * 9.0 + 71.0, (uT - c1.y - uTasse * uTasseL * ${SERRE}.0 * s * s) / (0.8 * uPeriode)), 2500.0)) * (1.0 - smoothstep(0.25, 0.6, 9.0 * parV));`}
   float coule = vie * net * uTrainees * (1.0 - 0.75 * uTasse);
   // bulles : rondes à l'écran, une case sur trois
-  vec2 cb = vec2(c.z * 5.0, phase / (0.8 * uPeriode)), ib = floor(cb), nb = vec2(ib.x, mod(ib.y, 2500.0));
+  vec2 cb = vec2(vv * 5.0, phase / (0.8 * uPeriode)), ib = floor(cb), nb = vec2(ib.x, mod(ib.y, 2500.0));
   vec2 hb = vec2(hacheE(nb + vec2(5.0, 0.0)), hacheE(nb + vec2(19.0, 7.0)));
   vec2 eb = (cb - ib - (0.3 + 0.4 * hb)) * vec2(1.0 / (5.0 * parV), 0.8 * uPeriode / parS); // écart, en pixels
   float rb = (1.0 + 1.6 * hb.x * hb.y) * uPx;
   float bulle = step(0.62, hacheE(nb + vec2(3.0, 0.5))) * (1.0 - smoothstep(rb - 0.7 * uPx, rb + 0.7 * uPx, length(eb))) * smoothstep(20.0, 50.0, largPx / uPx);
   // front lumineux : fait le trajet, puis recommence
-  float g = fract((uT - tau) / (${BOUCLE_EAU}.0 * uPeriode));
-  float front = uFront * vie * (exp(-9.0 * g) * smoothstep(0.0, 0.008, g) + exp(-(1.0 - g) * 130.0));
+  // (il traîne un peu contre les parois : sa pointe est ronde)
+  float retard = ${voile ? '0.0' : '0.16 * (1.0 - smoothstep(0.0, 0.5 * tr.z, d))'};
+  float g = fract((uT - tau - retard) / (${BOUCLE_EAU}.0 * uPeriode));
+  float front = uFront * vie * exp(-10.0 * g) * smoothstep(0.0, 0.022, g) * mix(1.0, 0.72, smoothstep(20.0, 90.0, largPx / uPx));
   // relief doux : l'eau bombe un peu contre les parois ; lampe en haut à gauche
   vec2 gd = vec2(dFdx(c.x), dFdy(c.x));
   gd /= max(length(gd), 1e-9);
@@ -212,11 +216,11 @@ ${voile || pas <= 9 ? '  float fond = 0.0;' : `  vec3 q1 = p + dir * 0.3 * uRayo
   float lum = dot(n, vec3(-0.22, 0.72, 0.66));
   float eclat = smoothstep(0.86, 1.0, lum) * bombe;
   vec3 col = mix(uBleuClair, uBleuProfond, prof);
-  col = mix(col, uBleuDense, 0.75 * dense);
+  col = mix(col, uBleuDense, 0.9 * dense);
   col *= 0.86 + 0.3 * lum - 0.12 * ombre * coule;
   col = mix(col, uBleuVif, clamp((0.34 * fil + 0.2 * fond) * coule + 0.30 * eclat + 0.6 * bulle * net + 0.55 * front, 0.0, 0.95));
   float onde = uTasse * s * (0.5 + 0.5 * sin(6.28318 * ((uCoupure - tau) / (0.22 * uTasseL) + uTemps * 0.9)));
-  col = mix(col, uBleuVif, 0.28 * onde);
+  col = mix(col, uBleuVif, 0.34 * onde * onde * onde);
   // obstacle : trait clair où l'eau bute
   float bute = uTasse * step(tau, uCoupure) * (1.0 - smoothstep(1.5 * uPx * parS, 5.0 * uPx * parS, uCoupure - tau)) * smoothstep(0.1, 0.4, vie);
   col = mix(col, uBleuVif, 0.9 * bute);
@@ -252,7 +256,7 @@ vec3 lieu(float t, out float larg) {
 }
 vec2 ecran(vec3 p) { vec4 c = projectionMatrix * modelViewMatrix * vec4(p, 1.0); return c.xy / max(c.w, 1e-6) * 0.5 * uEcran; }
 void main() {
-  float e = uDebut + uPas * (aFl.x + fract(uT / uPas)), t = e, a = uCoupure - uTasseL, h = 2.0 * uTasse / uTasseL;
+  float e = uDebut + uPas * (aFl.x + fract(uT / uPas)), t = e, a = uCoupure - uTasseL, h = ${SERRE}.0 * uTasse / uTasseL;
   if (h > 1e-4 && e > a) t = a + (sqrt(1.0 + 4.0 * h * (e - a)) - 1.0) / (2.0 * h); // flèches serrées contre l'obstacle
   float w, w1, w2;
   vec3 p = lieu(t, w), p1 = lieu(t - 0.05, w1), p2 = lieu(t + 0.05, w2);
@@ -267,7 +271,7 @@ void main() {
   vec2 o = position.x * dir * demi * 1.7 + position.y * vec2(-dir.y, dir.x) * demi;
   // un peu en avant du plan de coupe : le bord des pièces rondes voisines ne la rogne pas, une pièce fermée la cache
   vec4 v = modelViewMatrix * vec4(p, 1.0);
-  v.xyz -= normalize(v.xyz) * 0.42 * uRayon;
+  v.xyz -= normalize(v.xyz) * 0.58 * uRayon;
   vec4 cv = projectionMatrix * v;
   c.z = cv.z / cv.w * c.w;
   c.xy += o / (0.5 * uEcran) * c.w;
@@ -348,7 +352,7 @@ export function creerEauTete({ cotes, basse = false }) {
   gF.setAttribute('aFl', new THREE.InstancedBufferAttribute(iF, 2));
   gF.instanceCount = 2 * nF;
   const fleches = new THREE.Mesh(gF, matiere(FLECHE, {
-    uDebut: { value: debut }, uPas: { value: PF }, uTaille: { value: new THREE.Vector2(7, 24) },
+    uDebut: { value: debut }, uPas: { value: PF }, uTaille: { value: new THREE.Vector2(7, 19) },
     uSepare: { value: new THREE.Vector2(cotes.lance - 0.25 * D, cotes.lance + 0.5 * D) },
   }));
   fleches.renderOrder = 5;
@@ -375,8 +379,8 @@ export function creerEauTete({ cotes, basse = false }) {
     /**
      * e : debit (0 → 1, pompe) ; dt ; dtReel ; visible (tête montrée) ; place (tube en place ou qui arrive) ; soupape (0 → 1 :
      * fermée) ; vide (tube vide, la bille ferme la tête) ; posee (arrivée sur la bague d'appui) ; passe (0 → 1 : la bille
-     * traverse la bague indicatrice) ; monte (m : tête au-dessus de sa place) ; entiere (rien d'ouvert) ; verre (moitié avant
-     * en verre) ; cote (1, −1 : côté ouvert) ; rendu (moteur de rendu).
+     * traverse la bague indicatrice) ; monte (m : tête au-dessus de sa place) ; entiere (rien d'ouvert) ; voile (l'eau devant les pièces
+     * rondes, derrière le verre) ; cote (1, −1 : côté ouvert) ; rendu (moteur de rendu).
      */
     maj(e) {
       const ouvre = e.vide ? entre(e.passe, 0.55, 1) : 1; // la bille sort de la bague indicatrice : l'eau repart
@@ -395,7 +399,7 @@ export function creerEauTete({ cotes, basse = false }) {
       u.uTrainees.value = pompe > 0 ? 1 : 0; // arrêtées, les flèches restent : elles montrent où l'eau pousse
       u.uFront.value = Math.min(1, coulant * 1.4);
       u.uRMax.value = e.monte > 0.004 ? cotes.rodI : 1; // tête dans les tiges : pas de logement des verrous autour d'elle
-      voile.visible = e.verre && !e.entiere;
+      voile.visible = e.voile;
       if (e.vide) { // front de l'eau : sur la bille, puis il descend jusqu'au bout quand elle est passée
         u.uCoupure.value = ouvre >= 1 ? TAU_FIN : mix(TAU_BILLE, F.tB + 1, ouvre);
         u.uCoupureA.value = 0;

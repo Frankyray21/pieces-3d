@@ -63,14 +63,15 @@ float bruitE(vec2 p, float py) {
  * uOpacite, uCollet : x sous lequel rien n'est montré, uLoin : x du bout « loin » du chemin, uCoupure / uCoupureA :
  * au-delà de ce temps de parcours, opacité multipliée par uCoupureA ; uEcran : taille du dessin en pixels, uMinPx :
  * largeur minimale d'un passage à l'écran, en pixels, 0 : sa vraie largeur).
- * fleches : eau bleue et flèches en chevrons (vue « Tête » et chapitres de l'eau de la coupe, à la manière de la vidéo
- * Fordia ; la boue qui remonte : bleu gris terne) au lieu des traînées
- * grises ; le sens se lit sur une image figée. Avec elles : uTasse (0 → 1) : eau arrêtée contre la coupure (soupape
- * fermée, bille posée sur la bague indicatrice) : bleu plus foncé et plus dense, chevrons serrés contre la coupure ;
+ * fleches : eau bleue et flèches douces (chapitres de l'eau de la coupe du trou, à la manière de la vidéo Fordia ; la boue
+ * qui remonte : bleu gris terne) au lieu des traînées grises ; le sens se lit sur une image figée. La vue « Tête » a sa
+ * propre eau (eau-tete.js), du même aspect. Avec elles : uTasse (0 → 1) : eau arrêtée contre la coupure (soupape
+ * fermée, bille posée sur la bague indicatrice) : bleu plus foncé et plus dense, flèches serrées contre la coupure ;
  * uTasseL : temps de parcours (s) en amont de la coupure sur lequel l'eau se tasse ; uPx : pixels de l'écran par
- * pixel CSS (épaisseur des chevrons).
+ * pixel CSS (taille des flèches) ; uFront (0 → 1, option front) : front lumineux qui parcourt le chemin toutes les
+ * BOUCLE_EAU périodes.
  */
-export function matiereEau({ periode = 0.32, longueur = 0.4, largeur = 1, nappe = 0.45, pale = 0.45, fleches = false } = {}) {
+export function matiereEau({ periode = 0.32, longueur = 0.4, largeur = 1, nappe = 0.45, pale = 0.45, fleches = false, front = 1 } = {}) {
   return new THREE.ShaderMaterial({
     uniforms: {
       uT: { value: 0 }, uPeriode: { value: periode }, uLong: { value: longueur }, uLarge: { value: largeur }, uNappe: { value: nappe },
@@ -82,6 +83,7 @@ export function matiereEau({ periode = 0.32, longueur = 0.4, largeur = 1, nappe 
       uTasse: { value: 0 }, uTasseL: { value: 0.6 }, uPx: { value: 1 },
       uBleu: { value: COULEURS_EAU.bleu }, uBleuVif: { value: COULEURS_EAU.bleuVif },
       uBleuDense: { value: COULEURS_EAU.bleuDense }, uBleuBord: { value: COULEURS_EAU.bleuBord },
+      uBleuClair: { value: COULEURS_EAU.bleuClair }, uBleuProfond: { value: COULEURS_EAU.bleuProfond }, uFront: { value: front },
     },
     defines: fleches ? { FLECHES: '' } : {},
     vertexShader: `attribute float aV;
@@ -147,55 +149,73 @@ varying float vTau;
 varying float vBoue;
 varying float vDans;
 varying float vX;
+uniform float uFront;
+uniform vec3 uBleuClair;
+uniform vec3 uBleuProfond;
+${GLSL_EAU}
 float hache(float n) { return fract(sin(n * 91.3458) * 47453.5453); }
 void main() {
   if (vX < uCollet) discard; // au-dessus du collet : rien
 #ifdef FLECHES
   {
-    // ---- eau bleue et chevrons (vue « Tête ») : un chevron par période, sur toute la largeur du passage, pointe au
-    // milieu vers l'aval, bras vers l'amont (en V couché : « > » dans le sens de l'eau)
+    // ---- eau bleue (chapitres de l'eau de la coupe du trou), même aspect que la vue « Tête » (eau-tete.js) : claire contre
+    // les parois, profonde au milieu ; fines traînées ; une flèche douce par période, pointe vers l'aval ; front lumineux
     float dv = max(fwidth(vV), 1e-5); // largeur d'un pixel, en part du passage
     float bord = smoothstep(0.0, dv, vV) * (1.0 - smoothstep(1.0 - dv, 1.0, vV));
-    // tassement : en amont de la coupure, sur uTasseL secondes de parcours, les chevrons se serrent (jusqu'à 5 fois)
+    // tassement : en amont de la coupure, sur uTasseL secondes de parcours, les flèches se serrent (jusqu'à 5 fois)
     float s = clamp((vTau - (uCoupure - uTasseL)) / uTasseL, 0.0, 1.0);
     float tauE = vTau + uTasse * uTasseL * 2.0 * s * s;
     float dq = max(fwidth(tauE) / uPeriode, 1e-5); // part de période par pixel, le long du passage
-    // bras à 45° à l'écran (au plus une demi-période, pour qu'un chevron ne chevauche pas le suivant)
-    float bras = min(abs(vV - 0.5) * dq / dv, 0.5);
-    float g = fract((uT - tauE) / uPeriode - bras); // 0 : trait du chevron, croît vers l'amont
-    // passage étroit à l'écran (moins de 12 pixels : entre les tubes) : le chevron devient un tiret plus long, suivi
-    // d'une traîne plus marquée (tête claire en aval, traîne qui s'efface vers l'amont : le sens se lit sur une image)
-    float etroit = smoothstep(0.06, 0.12, dv);
-    float ep = mix(3.0, 8.0, etroit) * uPx * dq; // longueur du trait : 3 pixels CSS, 8 en passage étroit (valeurs non validées, à l'œil)
-    float trait = smoothstep(0.0, dq, g) * (1.0 - smoothstep(ep, ep + dq, g));
-    // traîne : un dégradé derrière le trait (vers l'amont)
-    float traine = (1.0 - smoothstep(ep, ep + mix(0.35, 0.6, etroit), g)) * mix(0.45, 0.85, etroit);
-    float liseret = (1.0 - smoothstep(ep + dq, ep + 2.5 * uPx * dq, g)) + (1.0 - smoothstep(0.0, 1.5 * uPx * dq, 1.0 - g)); // liseré sombre
-    float net = 1.0 - smoothstep(0.08, 0.16, dq); // chevrons à moins de 7 pixels l'un de l'autre : seule la nappe reste
-    // passage étroit à l'écran : le chevron devient un tiret, net
-    float chev = clamp(trait, 0.0, 1.0) * net * uTrainees;
-    float tr = max(chev, traine * net * uTrainees * (1.0 - trait));
+    float phase = (uT - tauE) / uPeriode, large = 1.0 / dv; // largeur du passage, en pixels
+    float net = 1.0 - smoothstep(0.07, 0.15, dq); // flèches à moins de 8 pixels l'une de l'autre : seule l'eau reste
+    // traînées portées par le courant, de deux finesses (bruit : rien ne se répète à vue d'œil)
+    float f1 = bruitE(vec2(vV * 6.0 + 3.0, phase * 0.8), 1600.0), f2 = bruitE(vec2(vV * 15.0 + 41.0, phase * 2.0), 4000.0);
+    float fil = smoothstep(0.52, 0.98, 0.62 * f1 + 0.48 * f2) * (1.0 - smoothstep(0.25, 0.6, 15.0 * dv)) * (1.0 - smoothstep(0.1, 0.3, 2.0 * dq));
+    // flèche : pointe pleine et arrondie (en pixels : demi-largeur demi), traîne qui s'efface vers l'amont
+    float demi = clamp(0.36 * large, 3.0 * uPx, 17.0 * uPx), g = fract(phase); // g : 0 à la pointe, croît vers l'amont
+    float pas = 1.0 / dq; // pixels entre deux flèches
+    demi = min(demi, 0.30 * pas);
+    vec2 q = vec2(1.40 - g * pas / demi, abs(vV - 0.5) / dv / demi);
+    vec2 A = vec2(1.30, 0.0), B = vec2(0.12, 0.74), C = vec2(0.46, 0.0);
+    vec2 e1 = B - A, w1 = q - A, e2 = C - B, w2 = q - B;
+    float sd = min(length(w1 - e1 * clamp(dot(w1, e1) / dot(e1, e1), 0.0, 1.0)), length(w2 - e2 * clamp(dot(w2, e2) / dot(e2, e2), 0.0, 1.0)));
+    if (e1.x * w1.y - e1.y * w1.x > 0.0 && e2.x * w2.y - e2.y * w2.x > 0.0) sd = -sd;
+    sd -= 0.10;
+    float px = 1.0 / demi;
+    float tete = (1.0 - smoothstep(-px, px, sd)) * net * uTrainees;
+    float halo = (1.0 - smoothstep(0.0, max(0.30, 2.0 * px), sd)) * net * uTrainees * (1.0 - tete);
+    float bout = max(-2.4, 1.40 - 0.8 * pas / demi); // (la traîne s'arrête avant la flèche suivante)
+    float traine = smoothstep(bout, 0.35, q.x) * (1.0 - smoothstep(0.35, 0.5, q.x)) * (1.0 - smoothstep(0.12, 0.45, q.y)) * 0.5 * net * uTrainees * (1.0 - tete);
+    // front lumineux : une fois toutes les BOUCLE_EAU périodes
+    float gF = fract(phase / ${BOUCLE_EAU}.0);
+    float front = uFront * exp(-10.0 * gF) * smoothstep(0.0, 0.022, gF) * uTrainees * (1.0 - vBoue) * net;
     float coupe = vTau > uCoupure ? uCoupureA : 1.0;
     float dense = uTasse * (0.55 + 0.45 * s);
-    float nappe = mix(uNappe, min(1.0, uNappe * 1.6), dense) * (0.8 + 0.2 * sin(3.14159 * vV));
-    vec3 base = mix(uBleu, uBleuDense, dense);
+    float t = 2.0 * vV - 1.0, prof = 0.75 * (1.0 - t * t); // épaisseur : au milieu du passage
+    vec3 base = mix(uBleuClair, uBleuProfond, prof);
+    // relief doux : clair du côté de la lampe (haut de l'écran), sombre en dessous
+    float haut = dFdy(vV) / max(length(vec2(dFdx(vV), dFdy(vV))), 1e-6); // sens de vV à l'écran
+    float bombe = (1.0 - smoothstep(0.0, 0.34, vV)) * -haut + (1.0 - smoothstep(0.0, 0.34, 1.0 - vV)) * haut;
+    base *= 1.0 + 0.22 * bombe;
+    base = mix(base, uBleuDense, 0.85 * dense);
     // boue de forage (coupe du trou : l'eau qui remonte le long de la paroi, chargée de poudre de roc) : bleu gris terne
     base = mix(base, mix(uBleu, uBoue, 0.7), vBoue);
-    vec3 col = mix(base, mix(uBleuVif, uBoueVive, 0.6 * vBoue), chev);
-    col = mix(col, base * 1.25, (1.0 - chev) * traine * net * uTrainees);
-    float ombre = max(liseret * net * uTrainees - chev, 0.0);
-    col = mix(col, uBleuBord, 0.8 * ombre);
+    vec3 vif = mix(uBleuVif, uBoueVive, 0.6 * vBoue);
+    vec3 col = mix(base, vif, clamp(0.34 * fil * uTrainees + 0.22 * max(bombe, 0.0) + 0.5 * front, 0.0, 0.9));
+    col = mix(col, uBleuBord, 0.45 * halo);
+    col = mix(col, vif, clamp(tete + traine, 0.0, 1.0));
     // liseré sombre d'un pixel au bord du passage (le détache de l'acier clair)
     float liser = (1.0 - smoothstep(0.6 * dv, 1.3 * dv, min(vV, 1.0 - vV))) * bord;
-    col = mix(col, uBleuBord, 0.7 * liser);
+    col = mix(col, uBleuBord, 0.55 * liser * (1.0 - tete));
     // front de l'eau arrêtée : un trait clair contre la coupure (l'eau bute ici)
     float dt = fwidth(vTau);
-    float front = uTasse * (1.0 - smoothstep(2.0 * uPx * dt, 4.0 * uPx * dt, uCoupure - vTau)) * step(vTau, uCoupure);
-    col = mix(col, uBleuVif, front);
-    tr = max(tr, front);
-    float a = max(nappe + (1.0 - nappe) * tr, 0.8 * liser) * bord * (1.0 - uPale * vDans) * coupe * uOpacite;
+    float bute = uTasse * (1.0 - smoothstep(2.0 * uPx * dt, 4.0 * uPx * dt, uCoupure - vTau)) * step(vTau, uCoupure);
+    col = mix(col, uBleuVif, bute);
+    float nappe = mix(uNappe, min(1.0, uNappe * 1.6), dense) * mix(0.82, 1.18, prof);
+    float tr = max(max(tete, 0.8 * traine), max(bute, max(0.35 * front, 0.3 * halo)));
+    float a = max(nappe + (1.0 - nappe) * tr, 0.7 * liser) * bord * (1.0 - uPale * vDans) * coupe * uOpacite;
     if (a < 0.004) discard;
-    gl_FragColor = vec4(col, a);
+    gl_FragColor = vec4(col, min(a, 1.0));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     return;

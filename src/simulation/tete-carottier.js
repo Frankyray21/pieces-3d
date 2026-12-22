@@ -1005,7 +1005,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     eauT.maj({
       debit: e.debit ?? 0, dt, dtReel, visible: visibleTete, soupape: Math.min(1, Math.max(0, dz) / DV), vide, passe: passeBille, monte,
       place: vide || k == null || k > 0.9 || k < 0.36, // tube en place (jusqu'à ce que les verrous se replient), ou qui arrive
-      posee: vide && monte <= 0.004, entiere: entier, verre: enVerre, cote: coteOuvert, rendu,
+      posee: vide && monte <= 0.004, entiere: entier, voile: enVerre && !entier && plan === 'lecon1', cote: coteOuvert, rendu,
     });
 
     // ---------------- cliquets coupés à l'alésage (plans dans le repère du monde)

@@ -19,8 +19,8 @@ const borne = (v, a, b) => Math.max(a, Math.min(b, v));
  * solides : polygones fermés [[x, r], …] (m) ; barrages : [x0, x1, r0, r1] où il y a de l'eau, mais où elle ne passe pas
  * (pièces qui se touchent) ; freins : [x0, x1, r0, r1, k] passage gêné (k : 0 → 1), par exemple entre les spires d'un ressort.
  * L'eau entre en x1 et sort en x0 (x0 < x1). rMax : haut de la grille ; pas : côté d'une case (m). duree : temps de
- * parcours (s) entre les abscisses entree et sortie (vitesses adoucies : racine du rapport des sections, le vrai rapport,
- * jusqu'à 18 fois, ferait des traînées trop rapides : valeur non validée, à l'œil).
+ * parcours (s) entre les abscisses entree et sortie (vitesses adoucies : le vrai rapport, jusqu'à 18 fois,
+ * ferait des traînées trop rapides ; ici 2,6 fois au plus : valeur non validée, à l'œil).
  */
 export function champEau({ solides, barrages = [], freins = [], x0, x1, rMax, pas, entree, sortie, duree = 6 }) {
   const nx = Math.ceil((x1 - x0) / pas), nr = Math.ceil(rMax / pas), N = nx * nr;
@@ -127,7 +127,7 @@ export function champEau({ solides, barrages = [], freins = [], x0, x1, rMax, pa
   let t = 0;
   etages.forEach((o, i) => {
     const U = Math.exp(lU[i]);
-    o.v = borne(Math.sqrt(U / Uref), 0.45, 1.9);
+    o.v = borne(Math.pow(U / Uref, 0.38), 0.6, 1.55);
     o.t0 = t; t += (o.ds * pas) / o.v; o.t = t;
     o.x = lx[i]; o.r = lr[i];
     o.larg = (Q / (U * (o.r / pas))) * pas; // largeur du passage dans le plan (m)
