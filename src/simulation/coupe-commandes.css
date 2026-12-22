@@ -5,16 +5,19 @@
 .sm-seq-n { white-space: pre; font-weight: 600; font-variant-numeric: tabular-nums; opacity: .92; }
 .sm-seq-n:empty { display: none; }
 
-/* bouton « Trou » : la rangée tient à 1240 px sans le titre, que le bouton dit déjà */
-@container coupe (max-width: 1300px) { .sm-coupe .sm-coupe-tete strong { display: none; } }
+/* bouton « Trou » : agrandie, la rangée tient sans le titre, que le bouton dit déjà ; sous 1300 px, sans le sous-titre non plus
+   (coupé au milieu d'un mot). Les boutons sont calés à droite : « Séquence 12/20 » n'en déplace aucun. */
+.sm-coupe.grande .sm-coupe-tete strong { display: none; }
+@container coupe (max-width: 1300px) { .sm-coupe.grande .sm-coupe-tete > span { visibility: hidden; } }
 
 /* coupe agrandie : la foreuse est cachée derrière, ses commandes à elle aussi (vues, suivi, étiquettes, pas à pas, répétition) ;
    « Masquer l'interface » n'y laissait qu'une bande noire */
 .sm-sim:has(.sm-coupe.grande:not([hidden])) :is(#vues, .tc-menu, .tc-menu-btn, #suivre, #etiquettes, #pasapas, #repeter, #masquer, .tc-vues, .tc-rubrique:has(+ .tc-vues)) { display: none; }
 
-/* « Aides » décoché : le dessin nu, pour interroger la classe. Tout garde sa place (visibility) : rien ne bouge quand les noms
-   reviennent. Restent le numéro de l'étape, le cadran, « Ralenti » et la consigne quand la séquence attend. */
-.sm-coupe.sans-aides :is(.sm-coupe-noms, .sm-coupe-prof, .sm-coupe-cote, .sm-goutte, .sm-aides, .sm-regle, .sm-coupe-geste, .sm-aides-idee, .sm-coupe-cle, .sm-coupe-texte, .sm-coupe-ph, .sm-coupe-titre strong, .sm-coupe-etq, .sm-seq-info > strong > span, .sm-seq-info:not(.dit) > small) { visibility: hidden !important; }
+/* « Aides » décoché : le dessin nu, pour interroger la classe. Tout garde sa place (opacity, visibility) : rien ne bouge quand
+   les noms reviennent. Restent le numéro de l'étape, le cadran, « Ralenti » et la consigne quand la séquence attend. */
+.sm-coupe.sans-aides :is(.sm-coupe-noms, .sm-coupe-prof, .sm-coupe-cote, .sm-goutte, .sm-aides, .sm-regle, .sm-coupe-geste) { opacity: 0 !important; pointer-events: none !important; }
+.sm-coupe.sans-aides :is(.sm-regle *, .sm-aides-idee, .sm-coupe-cle, .sm-coupe-texte, .sm-coupe-ph, .sm-coupe-titre strong, .sm-coupe-etq, .sm-seq-info > strong > span, .sm-seq-info:not(.dit) > small) { visibility: hidden !important; pointer-events: none !important; }
 .sm-coupe.sans-aides.avec-idee:not(.en-sequence) .sm-seq { visibility: hidden; }
 
 /* « Revoir le coup » (étapes qui ont un ralenti ; ailleurs, sa place reste vide : « Pas à pas » ne bouge pas) */
