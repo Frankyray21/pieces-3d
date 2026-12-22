@@ -157,7 +157,7 @@ function couronne(c, { m = 'noir', etiquette = false } = {}) {
   // portée intérieure où s'arrête la veine d'eau
   // diamants affleurants
   g.push(diamants(c, ro, n));
-  if (etiquette) for (const a of [PI * 0.38, PI * 1.38]) g.push(marque('', x1 + (F - x1) * 0.42, rm, a, rm * 1.5, { l: (F - x1) * 0.42, dessin: (k, w, h) => { const d = k.createLinearGradient(0, 0, 0, h); d.addColorStop(0, '#e8b21e'); d.addColorStop(0.5, '#fbe9b0'); d.addColorStop(1, '#eab526'); k.fillStyle = '#d9a014'; k.fillRect(0, 0, w, h); k.fillStyle = d; k.fillRect(w * 0.06, h * 0.03, w * 0.88, h * 0.94); } }));
+  if (etiquette) for (const a of [PI * 0.38, PI * 1.38]) g.push(marque('', x1 + (F - x1) * 0.5, rm, a, rm * 2.05, { l: rm * 0.6, dessin: (k, w, h) => { const d = k.createLinearGradient(0, 0, 0, h); d.addColorStop(0, '#e8b21e'); d.addColorStop(0.5, '#fbe9b0'); d.addColorStop(1, '#eab526'); k.fillStyle = '#d9a014'; k.fillRect(0, 0, w, h); k.fillStyle = d; k.fillRect(w * 0.06, h * 0.03, w * 0.88, h * 0.94); } }));
   return fondre(g);
 }
 function diamants(c, ro, n) {
