@@ -19,8 +19,8 @@ const sali = (m, o) => (o ? salir(m, o) : m);
 const BOUE = 0x857b6b, GRAISSE = 0x33271f;
 const DEF = {
   // F11 : ocre plus ou moins grisée d'une tige à l'autre, crasse en long sur toute la longueur ; noir luisant à peine sali
-  jaune: phy(0xc58c2c, 0.5, 0.35, 'paint', { tint: 0.02, rough: 0.2, cs: 2.6 }, { teinte: 0.34, crasse: 0.15, rayures: 0.45, aretes: 0.2, bas: 0.25, ecart: 0.42, nuage: 0.05, grain: 0.1, long: 2.6, terre: 0x5f4f39, nu: 0x8a7f6c }),
-  noir: phy(0x1d1e20, 0.42, 0.55, 'paintDark', { tint: 0.1, rough: 0.4, cs: 2.6 }, { teinte: 0.3, crasse: 0.05, rayures: 0.5, aretes: 0.2, bas: 0.18, nuage: 0.1, grain: 0.3, long: 1.2, terre: 0x6f675b, nu: 0x67635c }),
+  jaune: phy(0xc58c2c, 0.5, 0.35, 'paint', { tint: 0.02, rough: 0.2, cs: 2.6 }, { teinte: 0.34, crasse: 0.15, rayures: 1, aretes: 0.2, bas: 0.35, ecart: 0.42, nuage: 0.05, grain: 0.3, long: 2.6, poussiere: 0.5, terre: 0x5f4f39, nu: 0x4b3e2c }),
+  noir: phy(0x1d1e20, 0.42, 0.55, 'paintDark', { tint: 0.1, rough: 0.4, cs: 2.6 }, { teinte: 0.3, crasse: 0.05, rayures: 0.75, aretes: 0.2, bas: 0.2, nuage: 0.1, grain: 0.3, long: 1.2, poussiere: 0.18, terre: 0x6f675b, nu: 0x67635c }),
   bout: std(0xa9a69e, 0.85, 0.4, 'machined', { rough: 0.32, tint: 0.05, tache: 0.2 }, { teinte: 0.3, crasse: 0.12, rouille: 0.08, rayures: 0.6, aretes: 0.6, bas: 0.25, nuage: 0.1, grain: 0.4, long: 1.5, terre: 0x6e6455, nu: 0xc9c5bc }), // bouts nus des tiges
   filet: std(0x5a5148, 0.8, 0.34, 'machined', { rough: 0.3, tint: 0.1, tache: 0.5 }, { teinte: 0.45, crasse: 0.28, rouille: 0.08, rayures: 0.15, aretes: 0, bas: 0, terre: GRAISSE, nu: 0x9a948a }), // filets graissés, brunis
   // F08, étape 7 : filet du driver sub en acier propre, fond des gorges noir
@@ -29,13 +29,13 @@ const DEF = {
   graisse: phy(0x3b2925, 0.24, 0.9, 'plastic', { fine: 0.03, wave: 0.04, rough: 0.3, tint: 0.15 }), // F08, étape 8
   alesage: std(0x2b2826, 0.25, 0.95, 'cast', { fine: 0.05 }),
   // F02 : acier noir gras, boue séchée beige et éraflures réparties partout
-  fourreau: phy(0x211f1e, 0.36, 0.5, 'paintDark', { tint: 0.12, rough: 0.45, cs: 3 }, { teinte: 0.3, crasse: 0.05, rouille: 0, rayures: 0.55, aretes: 0.6, bas: 0.12, nuage: 0.1, grain: 0.6, long: 1, plaques: 0.42, terre: BOUE, nu: 0x8d867b }),
-  tete: std(0xa19d95, 0.85, 0.38, 'cast', { fine: 0.03, tint: 0.08, tache: 0.4 }, { teinte: 0.25, crasse: 0.08, rouille: 0.9, rayures: 0.45, aretes: 0.75, bas: 0.3, nuage: 0.15, plaques: 0.12, terre: 0x776d60, nu: 0xc4c0b7 }), // F08 brun gris, F04 rouillé
-  queue: std(0x9c9993, 0.88, 0.34, 'machined', { rough: 0.32, tint: 0.1, tache: 0.6 }, { teinte: 0.25, crasse: 0.07, rouille: 0.9, rayures: 0.5, aretes: 0.6, bas: 0, nuage: 0.15, terre: 0x54483b, nu: 0xcfcbc3 }),
+  fourreau: phy(0x211f1e, 0.36, 0.5, 'paintDark', { tint: 0.12, rough: 0.45, cs: 3 }, { teinte: 0.3, crasse: 0.05, rouille: 0, rayures: 0.8, aretes: 0.6, bas: 0.12, nuage: 0.1, grain: 0.6, long: 1, poussiere: 0.5, terre: BOUE, nu: 0x857f75 }),
+  tete: std(0x918c84, 0.95, 0.3, 'cast', { fine: 0.03, tint: 0.08, tache: 0.4 }, { teinte: 0.25, crasse: 0.08, rouille: 0.9, rayures: 0.45, aretes: 0.75, bas: 0.3, nuage: 0.15, plaques: 0.12, terre: 0x776d60, nu: 0xc4c0b7 }), // F08 brun gris, F04 rouillé
+  queue: std(0x9b978f, 0.95, 0.27, 'machined', { rough: 0.32, tint: 0.1, tache: 0.6 }, { teinte: 0.25, crasse: 0.07, rouille: 0.9, rayures: 0.5, aretes: 0.6, bas: 0, nuage: 0.15, terre: 0x54483b, nu: 0xcfcbc3 }),
   carbure: std(0xc4c6c6, 0.75, 0.36, 'chrome', { tint: 0.05 }),
   sertissage: std(0x2a2623, 0.5, 0.75, 'cast', { fine: 0.05 }),
   plastique: std(0xe4e1d6, 0, 0.5, 'plastic'),
-  chuck: std(0xaaa7a1, 0.9, 0.36, 'machined', { rough: 0.25, tint: 0.06, tache: 0.3 }, { teinte: 0.22, crasse: 0.05, rouille: 0, rayures: 0.6, aretes: 0.7, bas: 0.12, nuage: 0.12, terre: 0x6a6052, nu: 0xcfcbc3 }),
+  chuck: std(0x99958d, 0.96, 0.27, 'machined', { rough: 0.25, tint: 0.06, tache: 0.3 }, { teinte: 0.22, crasse: 0.05, rouille: 0, rayures: 0.6, aretes: 0.7, bas: 0.12, nuage: 0.12, terre: 0x6a6052, nu: 0xcfcbc3 }),
   anneau: phy(0xe0bb10, 0.5, 0.3, 'paint', { tint: 0.12 }, { teinte: 0.25, crasse: 0.14, rayures: 0.4, aretes: 1, bas: 0, reste: 0.55, terre: 0x4a4238, nu: 0x8a867e, peinture: 0x6d675e }), // F08 : peinture jaune sur acier
   saver: std(0x3f4043, 0.8, 0.4, 'machined', { rough: 0.36, tint: 0.1, tache: 0.6 }, { teinte: 0.25, crasse: 0.06, rouille: 0, rayures: 0.55, aretes: 0.7, bas: 0.15, nuage: 0.1, plaques: 0.12, terre: 0x6a6052, nu: 0xa9a59d }), // F18 : noir
   // F03 : fonte brune, boue, restes de peinture jaune dans la cuvette et dessus ; F04 : fût rouillé
@@ -232,7 +232,7 @@ export function piece(cle, fabrique, { debout = true, graisse = 0.05, echelle = 
     let o = new THREE.Group(); o.add(...[fabrique()].flat(5).filter(Boolean));
     if (debout) o = tourner(o, 'y');
     const e = new THREE.Group(); e.add(o); e.scale.setScalar(echelle);
-    const g = fondre(e), graine = [...cle].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7) / 9973;
+    const g = fondre(e), graine = ((h) => h - Math.floor(h))(Math.sin([...cle].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7) * 12.9898) * 43758.5453); // brassée : deux clés voisines donnent deux motifs sans rapport
     g.traverse((q) => { // graine, hauteur et rouille de la pièce, lues par salete.js
       if (!q.isMesh) return;
       const P = q.geometry.attributes.position, a = new Float32Array(P.count * 4);

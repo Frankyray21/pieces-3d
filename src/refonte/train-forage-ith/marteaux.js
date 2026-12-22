@@ -8,6 +8,7 @@ export const MARTEAUX = {
 };
 export const rayonFilet = (q) => q.Rc * 0.89;
 const PROF = 1.9;
+export const CREUX = 0.84; // rayon au fond des cannelures, en part du rayon des dents (F04, étape 12)
 
 /** Cannelures : rayon à l'angle a. Dents trapézoïdales de rayon rs, creux de rayon rr. */
 export const cannelure = (n, rs, rr) => (a) => {
@@ -16,9 +17,10 @@ export const cannelure = (n, rs, rr) => (a) => {
 };
 export const anglesCannelure = (n) => Array.from({ length: n }, (_, k) => [-0.33, -0.25, -0.12, 0, 0.12, 0.25, 0.33, 0.42, 0.5, 0.58].map((p) => ((k + p) * TAU) / n)).flat();
 
-export function marteau(t) {
+/** ou : distingue deux exemplaires du même marteau (chacun sa graine de saleté). */
+export function marteau(t, ou = '') {
   const q = MARTEAUX[t], { R, h, ep } = q, D = 2 * R, a0 = 1.3, k = R * 0.07;
-  return piece(`marteau|${t}`, () => {
+  return piece(`marteau|${t}${ou}`, () => {
     const m = male(q.api), rt = rayonFilet(q) + 0.3, joint = ep - D * 1.2, // F02 : deux encoches étagées par méplat, joint à 1,2 Ø sous l'épaulement
       e = [0.77, 0.5, 0.4, 0.13].map((f) => ep - D * f), prof = q.Lt - q.vis + 8;
     const am = m.contour(ep), fond = am.at(-1)[1];
@@ -53,7 +55,7 @@ function graisse(x0, x1, r, e, g) {
 }
 export function pieceDriver(t, gras = false, k = 0) {
   const q = MARTEAUX[t], { Rc, vis: V, Lt } = q, r = rayonFilet(q), n0 = V + (Lt - V) * 0.76;
-  const dent = cannelure(q.n, q.rq + 0.5, q.rq * 0.9 + 0.5), large = q.rq + 1.6;
+  const dent = cannelure(q.n, q.rq + 0.5, q.rq * CREUX + 0.5), large = q.rq + 1.6;
   return [
     relief([[2, large - 0.8], [0, large + 0.6], [0, Rc - 1.6], [0.5, Rc - 0.5], [1.6, Rc], [V - 2.2, Rc], [V - 0.6, Rc - 0.7], [V, Rc - 2.2], [V, r - PROF - 0.6], [V + 2.5, r - PROF - 0.6], [V + 3.5, r - PROF - 0.35], [n0 - 1.5, r - PROF - 0.35], [n0, r - 0.7], [n0 + (Lt - n0) * 0.42, r - 0.7], [n0 + (Lt - n0) * 0.42, r - 1.9], [n0 + (Lt - n0) * 0.62, r - 1.9], [n0 + (Lt - n0) * 0.62, r - 0.7], [Lt - 1.4, r - 0.7], [Lt, r - 2.2], [Lt, large + 0.4], [Lt - 1.5, large - 0.6]], angles(72), 'chuck'),
     relief([[Lt - 1.5, large - 0.6], [Lt - 3, dent], [3.5, dent], [2, large - 0.8]], angles(8, anglesCannelure(q.n)), 'chuck', { creux: true }),

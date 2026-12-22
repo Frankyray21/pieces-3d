@@ -53,7 +53,7 @@ function P07(api) {
   for (const s of [-1, 1]) api.part('2', roue(s), [s * 0.15, 0, -0.1]);
   for (const s of [-1, 1]) api.part('3', poignee(s), [0, 0.1, -0.1]);
   api.part('4', chaine(), [0, 0, 0.2]);
-  api.part('5', place(marteau(6), [0, (6 + MARTEAUX[6].vis) / 1000 + 0.0002, 0]), [0, 0.25, 0.25]); // debout sur son driver sub
+  api.part('5', place(marteau(6, '|chariot'), [0, (6 + MARTEAUX[6].vis) / 1000 + 0.0002, 0]), [0, 0.25, 0.25]); // debout sur son driver sub
   api.part('6', place(driver(6), [0, 0.006, 0]), [0, -0.05, 0.25]);
   return { view: { dir: [0.45, 0.35, 1] } };
 }

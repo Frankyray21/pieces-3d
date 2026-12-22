@@ -10,6 +10,7 @@ varying vec4 vSale;
 uniform vec4 uSale;    // teinte inégale, film de crasse, rouille, éraflures
 uniform vec4 uSale2;   // arêtes frottées, crasse du bas, restes de peinture, écart de teinte d'une pièce à l'autre
 uniform vec4 uSale3;   // nuages, grain, traînées en long, dépôts à bord net
+uniform float uPouss;  // poussière diffuse, sans bord, plus dense là où ça frotte
 uniform vec3 uTerre;
 uniform vec3 uNu;
 uniform vec3 uReste;
@@ -27,6 +28,12 @@ float saR( vec3 p, vec3 w, float an, vec2 f, float o ) { // rayures fines, incli
   return dot( w, vec3( texture2D( uSurfTex, ( r * p.zy ) * f + o ).a, texture2D( uSurfTex, ( r * p.xz ) * f + o ).a, texture2D( uSurfTex, ( r * p.xy ) * f + o * 1.9 ).a ) );
 }
 float saH( vec2 p ) { p = 50.0 * fract( p * 0.3183099 + vec2( 0.71, 0.113 ) ); return fract( p.x * p.y * ( p.x + p.y ) ); }
+float saK( vec3 p ) { p = fract( p * 0.1031 ); p += dot( p, p.zyx + 31.32 ); return fract( ( p.x + p.y ) * p.z ); }
+float saV( vec3 p ) { // bruit calculé, sans carreau : aucune répétition même à très fine échelle
+  vec3 i = floor( p ), f = p - i; f = f * f * ( 3.0 - 2.0 * f );
+  return mix( mix( mix( saK( i ), saK( i + vec3( 1, 0, 0 ) ), f.x ), mix( saK( i + vec3( 0, 1, 0 ) ), saK( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
+    mix( mix( saK( i + vec3( 0, 0, 1 ) ), saK( i + vec3( 1, 0, 1 ) ), f.x ), mix( saK( i + vec3( 0, 1, 1 ) ), saK( i + 1.0 ), f.x ), f.y ), f.z );
+}
 float saT( vec2 q, vec2 c, float o, float part, float px ) { // un trait par case c (m), presque parallèle à y, d'un à cinq dixièmes de large
   q.y += c.y * saH( vec2( floor( q.x / c.x ), o ) ); // cases décalées d'une colonne à l'autre : pas de grille
   vec2 i = floor( q / c ), f = ( fract( q / c ) - 0.5 ) * c;
@@ -73,14 +80,19 @@ if ( gl_FrontFacing ) {
   vec2 qc = vec2( atan( q0.z, q0.x ) * 0.06, q0.y ) + xg * 3.0;
   float pa = 0.16 + 0.6 * vSale.w, tr = max( saT( qc, vec2( 0.011, 0.075 ), 3.0, pa, px ), saT( qc.yx + 0.7, vec2( 0.017, 0.05 ), 9.0, pa, px ) );
   tr = max( tr, saT( qc + 0.31, vec2( 0.0045, 0.028 ), 5.0, pa, px ) ) * ( 1.0 - sW.y ) * min( uSale3.z, 1.0 );
+  // éraflures plus longues et plus larges (jusqu'à 0,6 mm), rares hors des zones de frottement
+  float pl = 0.08 + 0.6 * vSale.w;
+  tr = max( tr, max( saT( qc * 0.42 + 0.13, vec2( 0.0105, 0.06 ), 13.0, pl, px * 0.3 ), 0.7 * saT( qc.yx * 0.42 + 0.29, vec2( 0.016, 0.021 ), 21.0, pl * 0.6, px * 0.42 ) ) * ( 1.0 - sW.y ) * min( uSale3.z, 1.0 ) );
   er = max( er, clamp( uSale.w * 1.3, 0.0, 1.0 ) * tr );
-  // peinture ou calamine partie par écailles là où ça frotte
-  er = max( er, 0.75 * smoothstep( 0.0, 0.05, D - 0.34 + 0.3 * vSale.w ) * step( 0.02, vSale.w ) );
   diffuseColor.rgb = mix( diffuseColor.rgb, uNu * ( 1.0 + 0.6 * G ), max( er, ar * 0.75 ) );
   // crasse et boue séchée : film sur tout, plus dense dans les traînées et vers le bas de la pièce, jamais de bord net
   float bas = uSale2.y * exp( - vSale.y / ( 0.09 * ( 1.0 + 2.0 * ( A + 0.25 ) ) ) );
   float cr = clamp( ( uSale.y + bas ) * ( 0.75 + 1.7 * B + 2.6 * L + 2.2 * G ), 0.0, 0.88 ) * ( 1.0 - 0.6 * max( er, ar ) );
   diffuseColor.rgb = mix( diffuseColor.rgb, uTerre * ( 1.0 + 0.9 * G + 0.5 * A ), cr );
+  // poussière diffuse : le grain fin la porte, aucun contour
+  float po = uPouss * ( 0.3 + 0.7 * vSale.w ) * clamp( 0.42 + 0.7 * L + 1.0 * ( saV( pe * 130.0 ) - 0.5 ) + 1.1 * ( saV( pe * 620.0 ) - 0.5 ) + 0.6 * ( saV( sP * 1700.0 ) - 0.5 ), 0.0, 1.0 );
+  diffuseColor.rgb = mix( diffuseColor.rgb, uTerre, po * ( 1.0 - 0.7 * er ) );
+  cr = max( cr, po );
   // boue séchée : plaques minces à bord net, grain pâle
   float de = smoothstep( 0.0, 0.035, D - mix( 0.42, -0.02, uSale3.w ) - 0.1 + 0.5 * bas ) * step( 0.001, uSale3.w ) * ( 1.0 - 0.8 * tr );
   diffuseColor.rgb = mix( diffuseColor.rgb, uTerre * ( 1.15 + 0.9 * ( usA( sP, sW, 83.0, 0.2 ) - 0.5 ) ), 0.72 * de );
@@ -92,7 +104,7 @@ if ( gl_FrontFacing ) {
 }`;
 
 export function salir(m, o = {}) {
-  const r = { teinte: 0.3, crasse: 0.15, rouille: 0, rayures: 0.2, aretes: 0.4, bas: 0.25, reste: 0, ecart: 0, nuage: 0.25, grain: 0.7, long: 1, plaques: 0, terre: 0x7f7464, nu: 0x9a958c, peinture: 0xb98a22, ...o };
+  const r = { teinte: 0.3, crasse: 0.15, rouille: 0, rayures: 0.2, aretes: 0.4, bas: 0.25, reste: 0, ecart: 0, nuage: 0.25, grain: 0.7, long: 1, plaques: 0, poussiere: 0, terre: 0x7f7464, nu: 0x9a958c, peinture: 0xb98a22, ...o };
   let programme = m.onBeforeCompile, cle = m.customProgramCacheKey;
   const actif = () => !!m.userData.fin?.usure;
   const suite = function (sh, rendu) {
@@ -101,6 +113,7 @@ export function salir(m, o = {}) {
     sh.uniforms.uSale = { value: new THREE.Vector4(r.teinte, r.crasse, r.rouille, r.rayures) };
     sh.uniforms.uSale2 = { value: new THREE.Vector4(r.aretes, r.bas, r.reste, r.ecart) };
     sh.uniforms.uSale3 = { value: new THREE.Vector4(r.nuage, r.grain, r.long, r.plaques) };
+    sh.uniforms.uPouss = { value: r.poussiere };
     sh.uniforms.uTerre = { value: new THREE.Color(r.terre) };
     sh.uniforms.uNu = { value: new THREE.Color(r.nu) };
     sh.uniforms.uReste = { value: new THREE.Color(r.peinture) };
