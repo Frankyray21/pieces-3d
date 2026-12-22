@@ -285,8 +285,10 @@ float bas = 1.0 - smoothstep( ( 0.05 + 0.2 * nL ) * hB, ( 0.45 + 0.35 * nL ) * h
 float ecla = smoothstep( 0.7 + 0.06 * usNeuf, 0.76 + 0.06 * usNeuf, nT * 0.6 + nF * 0.3 + nM * 0.2 + 0.35 * bas ) * ( 1.0 - smoothstep( 0.4 * hB, 1.3 * hB, haut ) ) * ( 0.4 + 0.6 * vert );
 float depot = smoothstep( 0.6, 0.95, dessus ) * usVoile * ( 1.0 + 0.5 * bas ) * mix( 0.45, 0.1, usNeuf );
 float bBas = mix( 0.92, 0.75, usNeuf ) * smoothstep( 0.3, 0.6, bas + ( nM - 0.5 ) * 0.5 + ( nT - 0.5 ) * 0.3 );
-// (fiche pièce, machine neuve : des plaques opaques au bord franc et de la peinture propre entre elles, pas un voile rose)
-bBas = mix( bBas, 0.88 * smoothstep( 0.46, 0.6, bas * 0.62 + ( nM - 0.5 ) * 0.8 + ( nC - 0.5 ) * 0.45 + ( nT - 0.5 ) * 0.35 ), uPhoto * usNeuf );
+// (fiche pièce, machine neuve : des plaques, épaisses au milieu, qui s'amincissent et se défont en grains au bord ; ni un voile
+// rose, ni une carte découpée)
+float bPl = bas * 0.62 + ( nM - 0.5 ) * 0.8 + ( nC - 0.5 ) * 0.3;
+bBas = mix( bBas, 0.9 * clamp( smoothstep( 0.4, 0.78, bPl + ( nT - 0.5 ) * 0.3 + ( nF - 0.5 ) * 0.22 ), 0.0, 1.0 ), uPhoto * usNeuf );
 float boue = clamp( max( max( bBas, ecla * 0.85 ), depot ), 0.0, 1.0 ) * usFace;
 boue *= ( 1.0 - 0.6 * huile ) * salFond;
 float fissure = smoothstep( 0.62, 0.7, nT ) * smoothstep( 0.5, 0.9, boue );

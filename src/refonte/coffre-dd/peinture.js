@@ -32,9 +32,10 @@ if ( gl_FrontFacing ) {
     sin( tQ.y * 7.7 - tQ.x * 3.3 + tN * 7.0 ) + 0.6 * sin( tQ.y * 15.1 + tQ.x * 5.2 + tN * 3.0 ) );
   sDelta += vSurfM * ( ( tU * tP.x + tV * tP.y ) * uTole.x );
   vec2 tO = tQ + 37.0 * tN + 11.0;
-  // Gondolement des grandes tôles : creux et bosses de 10 à 40 cm, sans période, puis peau d'orange de la peinture.
-  float tE0 = tFbm( tO * 4.2 ), tE1 = tVal( tO * 420.0 );
-  vec2 tGo = ( vec2( tFbm( tO * 4.2 + vec2( 0.15, 0.0 ) ), tFbm( tO * 4.2 + vec2( 0.0, 0.15 ) ) ) - tE0 ) / 0.15;
+  // Gondolement des grandes tôles : creux et bosses doux d'environ 40 cm, sans période, puis peau d'orange de la peinture.
+  // (Une seule taille de bosse : avec des bosses dans les bosses, le reflet d'une rampe se défaisait en nuages.)
+  float tE0 = tVal( tO * 2.4 ), tE1 = tVal( tO * 420.0 );
+  vec2 tGo = ( vec2( tVal( tO * 2.4 + vec2( 0.1, 0.0 ) ), tVal( tO * 2.4 + vec2( 0.0, 0.1 ) ) ) - tE0 ) / 0.1;
   vec2 tPe = ( vec2( tVal( tO * 420.0 + vec2( 0.4, 0.0 ) ), tVal( tO * 420.0 + vec2( 0.0, 0.4 ) ) ) - tE1 ) * ( 1.0 - smoothstep( 0.0006, 0.002, tPx ) );
   sDelta += vSurfM * ( tU * ( 1.3 * uTole.x * tGo.x + 1.6 * uTole.x * tPe.x ) + tV * ( 1.3 * uTole.x * tGo.y + 1.6 * uTole.x * tPe.y ) );
   float n0 = tFbm( tO * 1.7 ) - 0.5, n1 = tFbm( tO * 7.0 + 3.0 ) - 0.5, n2 = tFbm( tO * 55.0 ) - 0.5;

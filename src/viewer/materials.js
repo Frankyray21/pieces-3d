@@ -289,7 +289,7 @@ uniform float uSurfEnv;  // gain des reflets du studio
 uniform float uSurfTache; // part des taches larges
 uniform float uPhoto;     // aspect « photo de studio » (0 ou 1)
 #ifndef SURF_ONDE
-#define SURF_ONDE 0.0     // (peintures : tôle un peu ondulée, le reflet du studio y vibre)
+#define SURF_ONDE 0.0     // (peintures, fiche pièce : ce relief large et irrégulier défaisait les reflets en nuages ; voir sOnde)
 #endif
 #ifdef SURF_LARGE
 uniform vec2 uSurfLarge;  // variation très large, part ternie
@@ -333,6 +333,7 @@ diffuseColor.rgb *= 1.0 + uSurfAmp.w * ( sBlot * 1.2 + sGrain * 0.4 );
 roughnessFactor = clamp( roughnessFactor * ( 1.0 + uSurfAmp.z * ( sBlot * 1.6 + sGrain * 0.8 ) ), 0.02, 1.0 );
 #ifdef SURF_PEINT
 float sTerni = 0.0;
+vec3 sOnde = vec3( 0.0 );
 #endif
 #ifdef SURF_LARGE
 { // Peinture : une seule lecture, dans un plan oblique (aucune couture) ; panneaux un peu plus pâles et mats que d'autres.
@@ -347,6 +348,11 @@ float sTerni = 0.0;
   sTerni = uPhoto * clamp( 0.45 + 1.9 * sBlot / max( uSurfTache, 0.2 ) + 0.7 * pL, 0.0, 1.0 );
   float pGris = dot( diffuseColor.rgb, vec3( 0.3, 0.5, 0.2 ) );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.115, 0.104, 0.092 ) + 0.55 * pGris, 0.02 * sTerni * sTerni );
+  // Tôle un peu ondulée : une seule vague longue et douce (30 à 60 cm), lue floue. Le bord d'une rampe y serpente, comme
+  // dans une vraie tôle peinte ; un relief à plusieurs échelles le déchirait en nuages.
+  vec2 oQ = textureLod( uSurfTex, sP.xz * vec2( 0.38, 0.31 ) + sP.y * vec2( 0.23, 0.52 ) + 0.11, 2.5 ).rg * 2.0 - 1.0;
+  sOnde = vec3( oQ.x * 0.84, oQ.x * 0.52 + oQ.y * 1.16, oQ.y * 0.68 ) * 0.045 * uPhoto;
+  sOnde = vSurfM * ( sN * dot( sOnde, sN ) - sOnde );
 #endif
 }
 #endif
@@ -519,7 +525,7 @@ function injectSurface(shader, fin) {
     .replace('#include <begin_vertex>', SURF_VERT + (G ? '\nvGrain = aGrain;' : '') + (R && !U ? '\nvUsure = aUsure;' : '') + (W ? '\nvWear = aWear;' : '') + (U ? USURE_VERT : ''));
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <envmap_physical_pars_fragment>', ENV_PROCHE)
-    .replace('#include <common>', (L ? '#define SURF_LARGE\n' : '') + (P ? '#define SURF_PEINT\n#define SURF_ONDE 1.0\n' : '') + (F ? '#define SURF_FLEUR\n' : '') + SURF_FRAG_PARS + (G ? '\nvarying vec3 vGrain;\nuniform float uSurfGrain;' : '') + (R && !U ? '\nvarying vec4 vUsure;' : '') + (R ? '\nuniform vec4 uSurfRust;\nuniform vec2 uSurfRust2;' : '') + (W ? '\nvarying float vWear;\nuniform float uSurfWear;' : '') + (U ? USURE_FRAG_PARS : ''))
+    .replace('#include <common>', (L ? '#define SURF_LARGE\n' : '') + (P ? '#define SURF_PEINT\n#define SURF_ONDE -1.0\n' : '') + (F ? '#define SURF_FLEUR\n' : '') + SURF_FRAG_PARS + (G ? '\nvarying vec3 vGrain;\nuniform float uSurfGrain;' : '') + (R && !U ? '\nvarying vec4 vUsure;' : '') + (R ? '\nuniform vec4 uSurfRust;\nuniform vec2 uSurfRust2;' : '') + (W ? '\nvarying float vWear;\nuniform float uSurfWear;' : '') + (U ? USURE_FRAG_PARS : ''))
     .replace('#include <roughnessmap_fragment>', SURF_FRAG + (G ? GRAIN_FRAG : '') + (K ? ROCHE_FRAG : '') + (W ? WEAR_FRAG : '') + (R ? RUST_FRAG : '') + (U ? USURE_FRAG : ''))
     // Acier à nu sous la peinture usée : métallique ; la rouille, elle, ne l'est jamais.
     .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>${W ? '\nmetalnessFactor = mix( metalnessFactor, 0.85, sWear );' : ''}${R ? '\nmetalnessFactor *= 1.0 - sRust;' : ''}${U ? USURE_METAL : ''}`)
@@ -527,7 +533,7 @@ function injectSurface(shader, fin) {
 normal = normalize( normal + faceDirection * sDelta );`)
     .replace('#include <clearcoat_normal_fragment_begin>', `#include <clearcoat_normal_fragment_begin>
 #ifdef USE_CLEARCOAT
-  clearcoatNormal = normalize( clearcoatNormal + faceDirection * sDelta * 1.3 );
+  clearcoatNormal = normalize( clearcoatNormal + faceDirection * ${P ? '( sDelta * 1.3 + sOnde )' : 'sDelta * 1.3'} );
 #endif`)
     .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
 #if defined( RE_IndirectSpecular )
@@ -562,8 +568,13 @@ normal = normalize( normal + faceDirection * sDelta );`)
   float pFilm = 1.0 - uPhoto * mix( 0.62, 0.9, smoothstep( 0.05, 0.4, material.clearcoat ) );
   material.specularColor *= pFilm;
   material.specularF90 *= pFilm;
-  material.clearcoat = mix( material.clearcoat, min( 1.0, 1.5 * material.clearcoat ) * ( 1.0 - 0.45 * sTerni ), uPhoto );
-  material.clearcoatRoughness *= mix( 1.0, 0.36 + 0.49 * sTerni, uPhoto );   // vernis net : les rampes de l'atelier s'y lisent, brouillées par plages
+  material.clearcoat = mix( material.clearcoat, min( 1.0, 1.5 * material.clearcoat ) * ( 1.0 - 0.25 * sTerni ), uPhoto );
+  { // vernis net : les rampes s'y lisent, brouillées par plages et sur les dessus (poussière) ; la courbure d'une arête ou d'une
+    // tête de vis (geometryRoughness) y reste comptée en entier, sinon son éclat scintille en points blancs
+    float pHaut = max( inverseTransformDirection( normal, viewMatrix ).y, 0.0 );
+    float pNet = max( material.clearcoatRoughness - geometryRoughness, 0.03 );
+    material.clearcoatRoughness = mix( material.clearcoatRoughness, min( pNet * ( 0.42 + 0.35 * sTerni + 0.5 * pHaut * pHaut ) + 1.6 * geometryRoughness, 1.0 ), uPhoto );
+  }
   material.clearcoatF90 = mix( 1.0, 0.55, uPhoto );   // vernis industriel : en vue rasante, un dessus rouge reste rouge au lieu de virer au saumon` : ''}${R ? '\n  material.clearcoat *= 1.0 - sRust;' : ''}${W ? '\n  material.clearcoat *= 1.0 - sWear;' : ''}${U ? USURE_CC : ''}
 #endif`);
 }

@@ -60,34 +60,29 @@ const TONE = { doux: [THREE.CustomToneMapping, 'CustomToneMapping'], neutral: [T
 
 // Studio : luminance du dôme (zénith, horizon, sol), courbe du dégradé
 // zénith-horizon et boîtes à lumière [largeur, hauteur, intensité, azimut,
-// élévation, teinte]. C'est un atelier plutôt qu'un cube de toile : murs gris
-// foncé, rampes au plafond, fenêtres au fond. Une grande boîte blanche se
-// reflétait dans une tôle peinte en un nuage pâle, ou en un aplat saumon ; une
-// rampe y laisse un trait net, qui ondule avec la tôle, et la couleur reste
-// franche tout autour. Les faces debout, vues d'en haut, reflètent le sol :
-// deux réflecteurs sur les côtés et le reflet des rampes sur le béton.
+// élévation, teinte, douce]. Murs gris foncé et deux rampes au plafond : une
+// grande boîte blanche se reflétait dans une tôle peinte en un nuage pâle, ou
+// en un aplat saumon ; une rampe y laisse une bande au bord franc et la couleur
+// reste entière tout autour. Deux suffisent : au-delà, les traits se croisent
+// sur un tube et font des coups de pinceau. Tout le reste est doux (la lumière
+// meurt au bord du panneau) : aucun rectangle collé sur un toit, aucun reflet
+// coupé net sous un tube. Les faces debout, vues d'en haut, reflètent le sol :
+// deux réflecteurs sur les côtés, une nappe de lumière devant.
 const CHAUD = [1, 0.97, 0.93], FROID = [0.93, 0.96, 1];
 const STUDIO = {
-  dome: [0.2, 0.13, 0.1],
+  dome: [0.22, 0.14, 0.11],
   curve: 1.6,
   boxes: [
-    [13, 1.1, 10, KEY_AZEL[0], 34, CHAUD], // rampes du plafond, côté clé
-    [13, 1.1, 14, KEY_AZEL[0], 50, CHAUD],
-    [13, 1.1, 10, KEY_AZEL[0], 66, CHAUD],
-    [16, 2.6, 5, 0, 88], // zénithale
-    [2.2, 7, 1.3, -42, 14, FROID], // débouchage : deux fenêtres hautes
-    [2.2, 7, 1.3, -66, 14, FROID],
+    [14, 2.6, 8.5, KEY_AZEL[0], 44, CHAUD], // rampe principale, côté clé
+    [14, 0.9, 10, KEY_AZEL[0], 64, CHAUD], // seconde rampe, plus fine
+    [16, 5, 3.2, 0, 88, , true], // zénithale
+    [6, 8, 1.3, FILL_AZEL[0], 14, FROID, true], // débouchage
     [2.6, 15, 4.5, 150, 10], // contre-jour gauche
     [2.6, 15, 3.8, -145, 10], // contre-jour droite
-    [12, 4, 0.25, 180, 30], // fond haut : léger reflet sur les dessus vernis
-    [3.4, 3.2, 0.9, 163, 27], // fenêtres du fond
-    [3.4, 3.2, 0.9, 180, 27],
-    [3.4, 3.2, 0.9, -163, 27],
-    [10, 4, 1.6, 85, -28], // réflecteur au sol, côté clé
-    [10, 4, 1.0, -85, -28], // réflecteur au sol, côté débouchage
-    [9, 0.9, 1.8, 15, -13], // reflet des rampes sur le béton
-    [9, 0.9, 1.5, 15, -24],
-    [9, 0.9, 1.2, 15, -36],
+    [14, 6, 0.6, 180, 28, , true], // mur du fond : reflet sur les dessus vernis
+    [11, 5, 2.2, 85, -28, , true], // réflecteur au sol, côté clé
+    [11, 5, 1.5, -85, -28, , true], // réflecteur au sol, côté débouchage
+    [16, 5, 1.1, 10, -17, , true], // sol éclairé devant la machine
   ],
 };
 
@@ -115,20 +110,19 @@ function studioEnvironment(renderer, cfg = STUDIO) {
   dome.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   scene.add(new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
   // Boîte à lumière : panneau lumineux, bord adouci par un halo (diffuseur).
-  for (const [w, h, k, az, el, tint = [1, 1, 1]] of cfg.boxes) {
+  for (const [w, h, k, az, el, tint = [1, 1, 1], douce] of cfg.boxes) {
     const g = new THREE.Group();
     const col2 = new THREE.Color(k * tint[0], k * tint[1], k * tint[2]);
     // Toile plus claire au centre (l'ampoule est derrière) : dans une tôle plane, le reflet se dégrade au lieu d'un aplat.
     const toile = new THREE.PlaneGeometry(w, h, 12, 12), q = toile.attributes.position, tc = [];
     for (let i = 0; i < q.count; i++) {
-      const u = (2 * q.getX(i)) / w, v = (2 * q.getY(i)) / h, f = 0.5 + 1.12 * (1 - u * u) * (1 - v * v);
+      const u = (2 * q.getX(i)) / w, v = (2 * q.getY(i)) / h, f = douce ? 1.9 * (1 - u * u) * (1 - v * v) : 0.5 + 1.12 * (1 - u * u) * (1 - v * v);
       tc.push(f, f, f);
     }
     toile.setAttribute('color', new THREE.Float32BufferAttribute(tc, 3));
     g.add(new THREE.Mesh(toile, new THREE.MeshBasicMaterial({ color: col2, vertexColors: true, side: THREE.DoubleSide })));
-    const halo = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.2, h * 1.12), new THREE.MeshBasicMaterial({ color: col2.clone().multiplyScalar(0.3), side: THREE.DoubleSide }));
-    halo.position.z = -0.05;
-    g.add(halo);
+    const halo = !douce && new THREE.Mesh(new THREE.PlaneGeometry(w * 1.2, h * 1.12), new THREE.MeshBasicMaterial({ color: col2.clone().multiplyScalar(0.3), side: THREE.DoubleSide }));
+    if (halo) { halo.position.z = -0.05; g.add(halo); }
     g.position.copy(azEl(az, el).multiplyScalar(19));
     g.lookAt(0, 0, 0);
     scene.add(g);
@@ -783,7 +777,7 @@ export class Viewer {
     const rad = Math.max(0.3, size.length() / 2);
     this._rig = { c: c.clone(), rad };
     STUDIO_PROCHE.value.set(c.x, c.y, c.z, rad * STUDIO_DIST);
-    STUDIO_SOL.value = size.y / 2 / (rad * STUDIO_DIST);
+    STUDIO_SOL.value = Math.max(0.2, size.y / 2 / (rad * STUDIO_DIST)); // (objet plat : le sol n'est pas collé sous lui, son chrome y perdrait tout reflet)
     this.key.intensity = KEY_LUX * Math.pow(rad * KEY_DIST, this.key.decay);
     const vd = this.model.view.dir || [1, 0.65, 1.1];
     this._placeLights(THREE.MathUtils.radToDeg(Math.atan2(vd[2], vd[0])));
