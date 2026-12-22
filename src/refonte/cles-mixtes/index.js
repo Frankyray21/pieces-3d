@@ -2,7 +2,7 @@
 // grandeur a sa propre forme, calculée de ses cotes (forme.js) ; relevé et hypothèses : RELEVE.md.
 import * as THREE from 'three';
 import { withFinish } from '../../viewer/materials.js';
-import { acier, projeter } from '../_molette/matiere.js';
+import { acier, atelier, projeter } from '../_molette/matiere.js';
 import { GRANDEURS, cotes, forge, nominale, pans } from './forme.js';
 
 export const refonte = {
@@ -11,12 +11,12 @@ export const refonte = {
 };
 
 let CHROME = null;
-/** Chrome miroir, finement rayé, avec un voile de poussière grasse ; la couleur des sommets assombrit les creux. */
+/** Chrome miroir, à peine rayé, avec un léger voile gras ; la couleur des sommets assombrit les creux. */
 function chrome() {
   if (CHROME) return CHROME;
-  CHROME = new THREE.MeshStandardMaterial({ color: 0xe6e8ea, metalness: 1, roughness: 0.22, vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...acier({ graine: 3, rayures: 1300, voile: 0.6, relief: 0.8 }) });
+  CHROME = new THREE.MeshStandardMaterial({ color: 0xe6e8ea, metalness: 1, roughness: 0.13, envMap: atelier(), vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...acier({ graine: 3, rayures: 170, voile: 0.22, relief: 0.35 }) });
   CHROME.name = 'chrome_cles_mixtes';
-  return withFinish(CHROME, 'chrome', { env: 2.25, fine: 0, wave: 0.004, rough: 0, tint: 0.02, fs: 60, cs: 9, tache: 0.5 });
+  return withFinish(CHROME, 'chrome', { env: 1, fine: 0, wave: 0.0008, rough: 0, tint: 0.01, fs: 60, cs: 9, tache: 0.3 });
 }
 
 const GEO = new Map();
