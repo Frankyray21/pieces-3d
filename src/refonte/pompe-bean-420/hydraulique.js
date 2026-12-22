@@ -2,7 +2,7 @@
 import * as S from '../../viewer/shapes.js';
 import { arrondi, rect, enveloppe, geoCoulee as C, geoTour as T, geoPans, filet, piece, decalque, po } from '../_eau/outils.js';
 import { COTE, RELEVE, CY, ZC, CALAGE, xPied } from './cotes.js';
-import { BLEU, BLEU_L, CERAMIQUE } from './matieres.js';
+import { BLEU, BLEU_L, CERAMIQUE, FOURREAU } from './matieres.js';
 
 const G = RELEVE.goujon, Q = RELEVE.collecteur, BT = RELEVE.bout, BL = RELEVE.bloc, K = RELEVE.colonne;
 /** Goujons d'angle (59) : en haut côté arbre, en bas de l'autre côté (photo de la page 7). */
@@ -54,8 +54,10 @@ function siege(z, y) {
 }
 /** Goujon 1/2-13 : lisse au milieu, fileté aux bouts, axe x (vers l'avant) ou y. */
 function goujon(a, b, axe, pos) {
-  const r = 0.25, L = b - a, f0 = Math.min(1.1, L * 0.4), bas = filet(r, 0.05, f0), haut = filet(r, L - f0, L - 0.05);
-  return piece(BLEU_L, T([[0, 0], [r - 0.05, 0], ...bas, [r - 0.02, f0 + 0.02], [r - 0.02, L - f0 - 0.02], ...haut, [r - 0.05, L], [0, L]], { axe, pos: axe === 'y' ? [pos[0], a, pos[2]] : [a, pos[1], pos[2]], seg: 10, pli: 0.3 }));
+  // Un seul bout fileté se voit (sous l'écrou) ; l'autre est vissé dans la fonte. Entre les deux, le corps lisse de la photo.
+  const r = 0.25, L = b - a, f0 = 0.66, f = filet(r, 0.04, f0, 1 / 13).map(([q, y]) => [q === r ? r : r - 0.034, y]);
+  const g = T([[0, L], [r - 0.012, L], [r - 0.012, f0 + 0.03], ...f.reverse(), [r - 0.06, 0], [0, 0]].map(([q, y]) => [q, L - y]), { axe: axe === 'y' ? 'y' : '-x', pos: [0, 0, 0], seg: 18, pli: 0.55 });
+  return piece(BLEU_L, axe === 'y' ? g.translate(pos[0], a, pos[2]) : g.translate(b, pos[1], pos[2]));
 }
 /** Écrou 1/2-13 chanfreiné. */
 const ecrou = (axe, pos, h = 0.437) => piece(BLEU_L, geoPans(0.75, 0, h, { axe, pos }));
@@ -97,9 +99,11 @@ export function P03(api) {
     put('55', piece('rubber', T([[1.0, -1.0], [1.38, -1.0], [1.38, -0.94], [1.0, -0.94], [1.0, -1.0]], { axe: 'x', pos: [0, CY, z], seg: 40 })), [-0.13, 0, e]);
     put('54', piece(BLEU_L, T([[0, -1.52], [1.3, -1.52], [1.37, -1.46], [1.37, -1.38], [1.32, -1.35], [1.32, -1.3], [1.37, -1.27], [1.37, -0.98], [0.96, -0.98], [0.96, 0.33], [0.88, 0.42], [0, 0.42]], { axe: 'x', pos: [0, CY, z], seg: 44 })), [-0.18, 0, e]);
     put('57', brideCulasse(z), [-0.27, 0, e]);
-    // Chemise en céramique et joints.
+    // Chemise : céramique emmanchée dans un fourreau d'acier renflé au milieu (figure 3, deux hachures), et joints.
     const H = RELEVE.chemise;
-    put('56', piece(CERAMIQUE, T([[1.125, H.x0], [H.ro - 0.03, H.x0], [H.ro, H.x0 + 0.03], [H.ro, H.x1 - 0.03], [H.ro - 0.03, H.x1], [1.125, H.x1], [1.125, H.x0]], { axe: 'x', pos: [0, CY, z], seg: 48 })), [0.13, 0, e]);
+    const ch = { axe: 'x', pos: [0, CY, z], seg: 48 }, ri = 1.25, rm = H.ro - 0.045;
+    put('56', S.group(piece(CERAMIQUE, T([[1.125, H.x0 + 0.05], [1.175, H.x0], [ri, H.x0], [ri, H.x1], [1.175, H.x1], [1.125, H.x1 - 0.05], [1.125, H.x0 + 0.05]], ch)),
+      piece(FOURREAU, T([[ri, H.x0], [rm, H.x0], [rm, 1.52], [H.ro, 1.55], [H.ro, 3.4], [rm, 3.43], [rm, H.x1], [ri, H.x1]], ch))), [0.13, 0, e]);
     for (const [x, d] of [[H.x0 - 0.06, 0.09], [H.x1, 0.17]]) put('46', piece('copper', T([[1.13, x], [1.37, x], [1.37, x + 0.06], [1.13, x + 0.06], [1.13, x]], { axe: 'x', pos: [0, CY, z], seg: 44 })), [d, 0, e]);
     // Piston : épaulement de la tige à 5,63 po de l'axe de pied (figure 2B), pièces mesurées sur la figure 3.
     const X = xPied(CALAGE[i]) - 5.63, p = { axe: 'x', pos: [X, CY, z], seg: 36 }, r2 = COTE.alesage / 2;

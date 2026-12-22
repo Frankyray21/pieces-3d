@@ -8,5 +8,9 @@
 - **Demandes gardées** : rouge Machines Roger et un peu de rouille sur le corps et la plaque ; tige, ressort, bague en acier nu.
 - **Supposé** : intérieur du tube en acier brut (non peint) ; petits chanfreins ; sens d'enroulement du ressort.
 - **Écart signalé** : le symbole de 1/8 po au bord intérieur du tube, au bout de la plaque, n'est pas montré (caché).
-- **Contrôle** : les 33 mesures de scripts/check-core-knocker.mjs passent quand une copie du script vise ce modèle ; le
-  script du dépôt, lui, importe encore src/models/core-knocker.
+- **Ronde 2** : cordons refaits en congés (pieds de 1/8 et 1/4 po posés sur le tube, la jambe et la plaque, rides fines) ;
+  matières calculées de près (`_serrage/vrai.js`) ; la rouille part des soudures, des chants et des éclats ; tige salie au
+  passage de la plaque et marquée. Usure et rouille : aspect supposé, à la demande de François (« un peu de rouille »).
+- **Contrôle** : scripts/check-core-knocker.mjs vise maintenant ce modèle ; ses 33 mesures, inchangées, passent.
+- **Tour t2** : cordons en congés creux, tangents aux deux pièces, vagues de moins d'un dixième de millimètre ; émail uni à reflet net ;
+  usure et rouille seulement au bout ouvert, aux chants de la plaque et au pied des cordons ; tige aux traces d'outil, sans plaques.

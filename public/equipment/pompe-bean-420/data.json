@@ -349,7 +349,7 @@
      1,
      "Petcock (robinet de niveau d'huile, 1/8 po NPT)",
      {
-      "note": "Au bas du couvercle arrière (« PETCOCK OIL LEVEL », figure 7). Hors de la cote de longueur de 23,219 po. Vue éclatée FMC (page P01) : repère 58."
+      "note": "Au bas du couvercle arrière, à 2,6 po de l'axe du côté borgne (« PETCOCK OIL LEVEL », figure 7). Hors de la cote de longueur de 23,219 po. Vue éclatée FMC (page P01) : repère 58."
      }
     ],
     [
@@ -367,7 +367,7 @@
      1,
      "Nameplate (plaque signalétique)",
      {
-      "note": "Sur le dessus du carter (figure 2B) ; position et taille approximatives, texte non reproduit."
+      "note": "Sur la paroi avant du carter, au-dessus du berceau, face aux culasses (flèche 21 de la figure 2B, photo de la page P08), tenue par les deux vis 28. Taille mesurée sur la photo. Le texte gravé y est illisible : le modèle ne reprend que le nom, la ville du fabricant et le modèle, écrits au manuel."
      }
     ],
     [
@@ -376,7 +376,7 @@
      3,
      "Lube Fitting (graisseur)",
      {
-      "note": "Un par tige, sur le porte-joint, sous la plaque de visite (figure 2B). Vue éclatée FMC (page P01) : repère 41."
+      "note": "Un par tige, au-dessus du porte-joint, juste derrière la plaque de visite (figures 2A et 2B) : on les atteint sans la retirer. Vue éclatée FMC (page P01) : repère 41."
      }
     ],
     [
@@ -428,9 +428,9 @@
      "28",
      "PPFMC 1187413",
      2,
-     "Screw (vis de la plaque de visite)",
+     "Screw (vis de la plaque signalétique)",
      {
-      "note": "Taille non indiquée ; montrées en nº 10."
+      "note": "Sur la paroi avant du carter, une à chaque bout de la plaque signalétique 21 (flèche 28 de la figure 2B). Taille non indiquée."
      }
     ],
     [
@@ -457,7 +457,7 @@
      1,
      "Plate, Inspection (plaque de visite du berceau des garnitures)",
      {
-      "note": "Sur le dessus, à l'avant du bâti. Vue éclatée FMC (page P01) : repère 40 (COVER PLATE ASM)."
+      "note": "Sur le dessus, à l'avant du bâti, devant les graisseurs. Aucune vis dessinée aux figures 2A et 2B. Vue éclatée FMC (page P01) : repère 40 (COVER PLATE ASM)."
      }
     ],
     [
@@ -507,7 +507,7 @@
      1,
      "Fluid Chamber (boîte à clapets en fonte)",
      {
-      "note": "Bloc des trois cylindres au pas de 3 po, colonnes de clapets et collecteur de refoulement de 12,5 po de large. Aspiration : trois orifices de 1 1/2 po NPT en dessous ; refoulement : 1 po NPT à chaque bout du collecteur, à 8,375 po de la base (figure 7). Formes de fonderie simplifiées ; l'inscription moulée n'est pas reproduite. Vue éclatée FMC (page P01) : repère 1 (VALVE CHAMBER)."
+      "note": "Bloc des trois cylindres au pas de 3 po, colonnes de clapets et collecteur de refoulement de 12,5 po de large. Aspiration : trois orifices de 1 1/2 po NPT en dessous ; refoulement : 1 po NPT à chaque bout du collecteur, à 8,375 po de la base (figure 7). Formes de fonderie simplifiées ; marquage blanc du collecteur repris de la photo (page P08). Vue éclatée FMC (page P01) : repère 1 (VALVE CHAMBER)."
      }
     ],
     [
@@ -679,7 +679,7 @@
      3,
      "Clamp, Cylinder (bride de culasse)",
      {
-      "note": "Barre en diagonale entre deux goujons voisins (photo du manuel, page P08, et vue de dessous de la figure 7). Vue éclatée FMC (page P01) : repère 16 (CLAMP CYLINDER HEAD)."
+      "note": "Barre en diagonale entre deux goujons voisins, du goujon bas vers le goujon haut du côté borgne (photo du manuel, page P08, et vue éclatée, page P01 ; la figure 6 les dessine penchées dans l'autre sens). Vue éclatée FMC (page P01) : repère 16 (CLAMP CYLINDER HEAD)."
      }
     ],
     [

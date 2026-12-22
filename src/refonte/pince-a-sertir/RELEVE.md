@@ -4,10 +4,14 @@
   entre les queues, têtes rouges de 86 mm, trou de serrure, joint du bras à 236 mm, axe et largeur des bras (26 puis 23 mm),
   cintrage vers 450 mm, manchons dès 626 mm, évasés aux deux bouts. Pivots, articulations, boulon central : page P02.
 - **Relevé sur le gros plan (vignette 2)** : patte du boulon central devant sur la poignée droite, marche courbe sur la gauche,
-  nervure et âme en retrait, trait du joint, faces planes du bras près de la tête, bloc sombre sous l'éclisse, têtes de
-  boulon plus petites que 19 mm, marque VEVOR dorée. La fiche dit la patte droite « à l'arrière » et la marque « non
-  reproduite » : le modèle suit ici la photo.
+  nervure et âme en retrait, trait du joint, faces planes du bras près de la tête, bloc sombre sous l'éclisse, marque VEVOR dorée. Têtes de 13 mm (articulations) et de 9 mm, presque noyées (éclisse).
 - **Supposé** : toutes les épaisseurs (mâchoires 16, éclisses 6, têtes 30 mm), éclisse arrière et son entretoise, dos et écrous,
-  six pans de 17 et 15 mm sur M12, empreintes de 8, 12 et 16 mm.
-- **Mécanisme** : mâchoires 10°, poignées 55°, 1 040 mm hors tout ouvert (la fiche écrit 1 057 mm, ancien contour des manchons), jours 27, 26 et 25 mm.
+  visserie M10 et M8, empreintes de 8, 12 et 16 mm.
+- **Mécanisme** : mâchoires 10°, poignées 55°, 1 040 mm hors tout ouvert (la page P02 écrit 1 057 mm, ancien contour des manchons), jours 27, 26 et 25 mm.
 - **Non modélisé (illisible)** : chiffres frappés, réglage du boulon, trou d'accrochage des manchons.
+- **Ronde 2** : fût du bras et tête d'un seul forgeage, coins de tête arrondis, petite visserie ;
+  noir de forge mat, rouge moins vif, crasse aux joints et dans le trou de serrure.
+- **Tour t2** : plus de collerette : le fût forgé a la section du bras, un joint mince les sépare à 236 mm (gros plan) ; bossages des
+  manchons plus creusés ; laque lisse, noir satiné uni. Chiffres des têtes : illisibles, non modélisés.
+- **Tour t3** : le départ des bras n'est plus un fût posé sur la tête : bourrelet étroit qui sort de sous la joue le long du bord, s'élargit et
+  se fond dans l'âme jusqu'au joint (gros plan) ; âme presque à fleur du bras (12,3 mm de demi-épaisseur, **supposé**). Crans des manchons plus marqués ; peinture à fines éraflures.
