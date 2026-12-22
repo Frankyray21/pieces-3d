@@ -305,7 +305,7 @@ void main() {
 }
 
 const LEGENDE = [
-  ['bouge', 'tourne ou bouge'], ['fixe', 'ne bouge pas'], ['eau', 'eau propre'], ['boue', 'eau chargée de roc'], ['effort', 'pression, effort'],
+  ['bouge', 'tourne ou bouge'], ['fixe', 'ne bouge pas'], ['eau', 'clean water (eau propre)'], ['dort', 'still water (eau immobile)'], ['boue', 'return water (eau chargée de roc)'], ['effort', 'pression, effort'],
 ];
 const TOURS_VUS = 0.3; // tours par seconde des anneaux et des pièces de la tête (au ralenti, sinon l'œil ne suit pas)
 
@@ -685,7 +685,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       vu.l = 0;
     }
     if (vu.l !== l) { vu.l = l; panneau.style.setProperty('--idee', `${idee ? elIdee.offsetTop + elIdee.offsetHeight : 0}px`); } // (marques posées dessous, sur téléphone)
-    vus.eau = o.vueT ? o.debit > 0.05 : !!o.bleue; vus.boue = !!o.boue && !o.eclatee;
+    vus.eau = !o.eclatee && o.debit > 0.05; vus.dort = o.vueT ? !!o.r.dort : !!o.dort; lignes.eau.classList.toggle('grise', !o.vueT && !o.bleue); vus.boue = !!o.boue && !o.eclatee;
     let n = 0;
     for (const [c] of LEGENDE) { const on = actif && !!vus[c]; if (on) n++; if (lignes[c].hidden === on) lignes[c].hidden = !on; }
     if (elLegende.hidden === n > 0) elLegende.hidden = n === 0;
