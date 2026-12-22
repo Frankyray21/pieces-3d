@@ -11,6 +11,7 @@
 // dentés (12) de chaque côté du cadre, vérins gris.
 import { inch, RAIL, BRAS, MAT, PIONS } from '../dim.js';
 import { MAST } from './P014.js';
+import { prise, prisesVerin, tuyau } from '../cassette/souple.js';
 import { verinAB, tole, toleZY, toleXZ, arc, rect, bande, decal, M, sousOu } from '../outils.js';
 
 // Géométrie du bras dans le repère de la machine (m), relevée sur le profil gauche (ph33). La tête (axe avant C,
@@ -333,18 +334,20 @@ export default function P004(api, opts = {}) {
     // Vérin gris (corps vers le cadre, tige vers le pied) et ses boyaux.
     if (!gs) {
       g.add(verinAB(api, [E0[0], E0[1], z], [E1[0], E1[1], z], 0.115, { rodR: 0.026, ext: 0.42, mat: M.grisVerin }));
-      // (les deux boyaux remontent au-dessus des joues de la chape et s'arrêtent sur le flanc de la dalle, z = ±0,60,
-      // au lieu d'entrer dans le socle coulissant)
-      g.add(S.hose([[3.5, 0.88, z], [3.42, 0.985, z], [3.3, 1.04, s * 0.612]], 0.009));
-      g.add(S.hose([[3.9, 0.92, z], [3.6, 1.0, z], [3.37, 1.065, s * 0.612]], 0.009));
     } else {
       const E1t = tourne(E1), L0 = Math.hypot(E1[0] - E0[0], E1[1] - E0[1]), L1 = Math.hypot(E1t[0] - E0[0], E1t[1] - E0[1]);
       g.add(verinAB(api, [E0[0], E0[1], z], [E1t[0], E1t[1], z], 0.115, { rodR: 0.026, ext: 1 - (0.58 * L0) / L1, mat: M.grisVerin }));
-      // (orifices du fût : ils suivent la rotation du vérin autour de son œil E0)
-      const dv = Math.atan2(E1t[1] - E0[1], E1t[0] - E0[0]) - Math.atan2(E1[1] - E0[1], E1[0] - E0[0]);
-      const surFut = (q) => [E0[0] + (q[0] - E0[0]) * Math.cos(dv) - (q[1] - E0[1]) * Math.sin(dv), E0[1] + (q[0] - E0[0]) * Math.sin(dv) + (q[1] - E0[1]) * Math.cos(dv), q[2]];
-      g.add(S.hose([surFut([3.5, 0.88, z]), [3.42, 0.985, z], [3.3, 1.04, s * 0.612]], 0.009));
-      g.add(S.hose([surFut([3.9, 0.92, z]), [3.6, 1.0, z], [3.37, 1.065, s * 0.612]], 0.009));
+    }
+    // Boyaux du vérin (plan P002, distributeur 6 : pattes AV-G et AV-DR) : des deux orifices du fût, ils remontent devant la
+    // chape, contournent le flanc de la dalle et passent derrière la tour du bras jusqu'à la gaine spiralée qui les
+    // apporte de la cassette (cassette/panneau.js), où ils entrent.
+    {
+      const E1t = gs ? tourne(E1) : E1, L0 = Math.hypot(E1[0] - E0[0], E1[1] - E0[1]), L1 = Math.hypot(E1t[0] - E0[0], E1t[1] - E0[1]);
+      prisesVerin([E0[0], E0[1], z], [E1t[0], E1t[1], z], 0.115, 1 - (0.58 * L0) / L1).forEach((q, i) => {
+        const e = i ? 0.024 : 0, zf = s * (0.655 + e);
+        const via = [[3.3 + i * 0.05, 1.03 + e, zf], [3.1, 1.12 + e, s * (0.63 + e)], [2.945 - e, 1.2, s * 0.5], [2.93 - e, 1.27 + e, s * 0.27 + 0.03]];
+        g.add(tuyau(q, prise([2.86, 1.258 + (i ? 0.012 : -0.012), 0.055 + s * 0.012], [0.92, 0.38, s * 0.05]), via, 0.011, { nom: `patte avant ${s > 0 ? 'droite' : 'gauche'} ${i ? 'tige' : 'fond'}`, versA: [-0.6, 1, 0], optB: null }));
+      });
     }
     part('16', g, [0, -0.25, s * 0.35]);
 

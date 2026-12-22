@@ -120,8 +120,8 @@ export function roue(api, { cote = 1 } = {}) {
 /** Gaine spiralée noire autour d'un faisceau de boyaux : tube épais annelé le long des points. */
 export function gaine(api, pts, r) {
   const { S } = api;
-  // Boyau sans embouts (la gaine recouvre les raccords), sur la même courbe centripète que les spires.
-  const boyau = S.hose(pts, r);
+  // Tube de plastique sans embouts (les boyaux qu'elle porte sont dessinés à part), sur la même courbe que les spires.
+  const boyau = S.hose(pts, r, { material: 'plastic' });
   boyau.children.filter((c) => c.userData.isTubeEnds).forEach((c) => boyau.remove(c));
   const g = S.group(boyau);
   const courbe = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'centripetal');

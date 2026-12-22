@@ -25,6 +25,7 @@ import * as THREE from 'three';
 import { CASSETTE } from '../dim.js';
 import { M, slab, rrect, rect, decal, gaine } from '../outils.js';
 import { withFinish } from '../../../viewer/materials.js';
+import { prise } from './souple.js';
 
 const YD = CASSETTE.y;
 // Plastique noir des ventilateurs, terni de poussière brune (photos ph24, ph25).
@@ -53,11 +54,10 @@ const XP = [1.02, 1.8];                          // montants de la potence (ph07
 /** Points de raccordement, coordonnées machine. */
 export const PORTS = {
   // Refroidisseur : orifices du collecteur avant (côté ventilateurs) vers les têtes de filtre, orifice bas
-  // (entrée, vers le circuit de retour T7) et bout du boyau qui en part.
+  // (entrée, vers le circuit de retour T7).
   refroidisseurSortieHaut: [1.88, REFR.yb - 0.095, REFR.zi],
   refroidisseurSortieBas: [1.88, REFR.yb - 0.195, REFR.zi],
   refroidisseurEntree: [REFR.xb, REFR.ya + 0.04, 0.8],
-  refroidisseurEntreeBoyau: [1.95, 1.42, 0.58],
   // Têtes de filtre de retour (entrée sur le dessus ; orifices latéraux bouchés).
   teteFiltreArriereEntree: [TETES[0], YENT, ZTETE],
   teteFiltreAvantEntree: [TETES[1], YENT, ZTETE],
@@ -67,10 +67,20 @@ export const PORTS = {
   aspiration1: [RES.xa - 0.035, RES.ya + 0.07, 0.6],
   aspiration2: [RES.xa - 0.035, RES.ya + 0.07, 0.72],
   retour: [2.4, YCOUV + 0.05, 0.56],
-  // Filtre noir à cartouche : entrée (bout du boyau, vers les pompes) et sortie (bout du boyau).
-  // (bout tourné vers le bas et l'intérieur, au-dessus de la platine du montant avant de la potence)
-  filtreLateralEntree: [1.88, 1.17, 0.7],
-  filtreLateralSortie: [1.99, 1.3, 0.66],
+};
+
+/** Prises des boyaux tracés d'un seul tenant par boyaux.js : centre de la face de l'orifice et direction de sortie. */
+export const PRISES = {
+  refroidisseurEntree: prise([REFR.xb, REFR.ya + 0.04, 0.8], [1, 0, 0]),
+  // Filtre noir à cartouche (48) : entrée sur le flanc arrière de la tête, sortie sur le flanc intérieur.
+  filtreEntree: prise([FILTRE.x - 0.05, FILTRE.y, FILTRE.z], [-1, 0, 0]),
+  filtreSortie: prise([FILTRE.x, FILTRE.y, FILTRE.z - 0.055], [0, 0, -1]),
+  // Têtes de filtre de retour : bouchons des orifices latéraux remplacés par un raccord (bossage de 85 mm).
+  teteArriereCote: prise([TETES[0] - 0.085, YCOUV + 0.055, ZTETE], [-1, 0, 0]),
+  teteAvantCote: prise([TETES[1] + 0.085, YCOUV + 0.055, ZTETE], [1, 0, 0]),
+  retour: prise([2.4, YCOUV + 0.02, 0.56], [0, 1, 0]),
+  aspiration1: prise([RES.xa - 0.035, RES.ya + 0.07, 0.6], [-1, 0, 0]),
+  aspiration2: prise([RES.xa - 0.035, RES.ya + 0.07, 0.72], [-1, 0, 0]),
 };
 
 // ------------------------------------------------------------------------------------------- outils locaux
@@ -274,13 +284,7 @@ export function refroidisseur(api) {
       : [b3, [2.04, 2.23, 0.7], [2.17, 2.15, 0.75], [2.23, 1.98, 0.78], [xt + 0.01, YENT + 0.08, z], [xt, YENT, z]];
     g.add(S.hose(pts, 0.017));
   }
-  // Orifice bas (entrée) : raccord, coude vers l'intérieur, boyau arrêté au-dessus du réservoir.
-  {
-    const [r1, b1] = raccord(api, PORTS.refroidisseurEntree, [1, 0, 0], 0.014, 0.04);
-    const [c1, b2] = coude(api, b1, [1, 0, 0], [0, 0, -1], 0.03, 0.014);
-    g.add(r1, c1);
-    g.add(S.hose([b2, [b2[0], REFR.ya - 0.02, 0.68], [1.97, 1.6, 0.62], [1.96, 1.5, 0.6], PORTS.refroidisseurEntreeBoyau], 0.014));
-  }
+  // (orifice bas, entrée : son boyau vient du bloc 32, boyaux.js)
 
   // Potence en tube carré 50 mm gris foncé : deux longerons sous le caisson, traverses en bout et sur les
   // montants, quatre montants, goussets, platines boulonnées au plancher, équerres de fixation du caisson.
@@ -410,8 +414,6 @@ export function reservoir(api) {
   g.add(at(lathe(cap, 'blackCast', { axis: 'y', seg: 28 }), [xa + 0.07, YCOUV + 0.02, za + 0.08]));
   // Piquage de retour sur le dessus (bossage soudé, adaptateur).
   g.add(at(cyl(0.022, 0.02, 'zinc', { seg: 18 }), [PORTS.retour[0], YCOUV + 0.01, PORTS.retour[2]]));
-  g.add(at(S.nut(0.032, 0.015, 'zinc'), [PORTS.retour[0], YCOUV + 0.027, PORTS.retour[2]]));
-  g.add(at(cyl(0.012, 0.016, 'zinc', { seg: 14 }), [PORTS.retour[0], YCOUV + 0.042, PORTS.retour[2]]));
   // Aspirations : manchons soudés sur la face arrière, en bas.
   for (const [p, r] of [[PORTS.aspiration1, 0.03], [PORTS.aspiration2, 0.024]]) {
     g.add(at(cyl(r, 0.035, 'zinc', { axis: 'x', seg: 20 }), [xa - 0.0175, p[1], p[2]]));
@@ -429,16 +431,7 @@ export function reservoir(api) {
   // Filtre noir à cartouche suspendu à la face arrière, boyaux d'entrée et de sortie.
   const F = FILTRE;
   g.add(at(filtreLateral(api), [F.x, F.y, F.z]));
-  {
-    const [r1, b1] = raccord(api, [F.x - 0.05, F.y, F.z], [-1, 0, 0], 0.016, 0.03);
-    const [c1, b2] = coude(api, b1, [-1, 0, 0], [0, -1, 0], 0.04, 0.016);
-    g.add(r1, c1);
-    g.add(S.hose([b2, [b2[0], b2[1] - 0.12, F.z], [1.875, 1.28, 0.77], PORTS.filtreLateralEntree], 0.017));
-    const [r2, b3] = raccord(api, [F.x, F.y, F.z - 0.055], [0, 0, -1], 0.013, 0.03);
-    const [c2, b4] = coude(api, b3, [0, 0, -1], [0, -1, 0], 0.03, 0.013);
-    g.add(r2, c2);
-    g.add(S.hose([b4, [b4[0], b4[1] - 0.1, b4[2]], [1.985, 1.38, 0.68], PORTS.filtreLateralSortie], 0.014));
-  }
+  // (boyaux d'entrée et de sortie du filtre : boyaux.js, depuis PRISES)
 
   // Boîte du chargeur de la télécommande (Rittal EB 1552.500, 200 × 300 × 120) sur la face extérieure.
   const bx0 = 2.25, bx1 = 2.45, by0 = 1.26, by1 = 1.56, bz0 = zb + 0.004;
