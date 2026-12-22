@@ -703,10 +703,10 @@
   .sm-coupe-geste { font-size: 13px; }
 }
 @media (max-height: 500px) and (min-width: 560px) {
-  /* téléphone couché : petite coupe sans texte, pour laisser voir les commandes */
+  /* téléphone couché : petite coupe sans texte, pour laisser voir les commandes (agrandie : pied compact, plus bas) */
   .sm-coupe { top: calc(56px + var(--sh)); right: auto; width: min(330px, 40vw); }
   .sm-coupe-tete { padding: 2px 2px 2px 10px; }
-  .sm-coupe-pied { display: none; }
+  .sm-coupe:not(.grande) .sm-coupe-pied { display: none; }
   /* l'étape passe au centre, à côté de la coupe */
   .sm-sim.tc.tc-compact.avec-coupe .sm-cycle { grid-template-columns: min(330px, 40vw) minmax(0, 1fr) auto; }
   .sm-sim.tc.tc-compact.avec-coupe .sm-etape { grid-column: 2; }
@@ -773,6 +773,8 @@
   .sm-coupe.en-sequence .sm-coupe-cadrans { width: calc(322px * var(--t, 1)); justify-content: end; } /* largeur fixe : la ligne des étapes ne saute plus d'un chapitre à l'autre */
   .sm-coupe.en-sequence .sm-cadran.focus figcaption b { max-width: 8.5em; }
 }
+/* coupe agrandie : la foreuse est cachée derrière, ce que dit un travailleur ne flotte pas sur le dessin */
+.sm-sim:has(.sm-coupe.grande:not([hidden])) .sm-parole { visibility: hidden; }
 /* téléphone, coupe ouverte : l'étape se réduit au titre et à la consigne de sécurité */
 @media (max-width: 720px), (max-height: 500px) {
   .sm-sim.avec-coupe .sm-etape:not(.deplie) .sm-phase { display: none; }
@@ -939,6 +941,25 @@
   .sm-coupe.avec-idee.en-sequence .sm-seq-info { order: 0; flex: 1; }
   .sm-coupe .sm-seq .sm-aides-idee > strong { font-size: 16px; }
   .sm-coupe:not(.grande) .sm-seq .sm-aides-idee > strong { font-size: 13.5px; }
+}
+/* téléphone couché, coupe agrandie : la ligne des étapes, « Détails » et la pression d'eau (petit cadran, son mot à côté)
+   tiennent sur une rangée ; barre du chapitre : icônes seules, la phrase garde la place */
+@media (max-height: 500px) and (min-width: 560px) {
+  .sm-coupe.grande .sm-coupe-pied, .sm-coupe.grande.en-sequence .sm-coupe-pied { gap: 12px; padding: 3px 8px 4px 10px; }
+  .sm-coupe.grande .sm-coupe-lire { gap: 2px 14px; }
+  .sm-coupe.grande.en-sequence .sm-ligne-ph > span, .sm-coupe.grande .sm-seq .sm-btn span, .sm-coupe.grande.en-sequence.avec-idee .sm-coupe-etq { display: none; }
+  .sm-coupe.grande .sm-seq :is(.sm-seq-pas, .sm-coupe-lien) { width: var(--pouce); min-width: 0; padding: 0; }
+  .sm-coupe.grande.en-sequence .sm-coupe-ph { display: inline; }
+  .sm-coupe.grande.en-sequence.avec-idee .sm-coupe-lire { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .sm-coupe.grande.en-sequence.avec-idee .sm-coupe-texte { grid-column: 1 / -1; }
+  .sm-coupe.grande.en-sequence .sm-coupe-cle { -webkit-line-clamp: 2; line-clamp: 2; }
+  .sm-coupe.grande .sm-coupe-texte { max-height: 74px; }
+  .sm-coupe.grande.deplie .sm-coupe-vue { min-height: 80px; } /* le temps de lire « Détails », le dessin se fait petit */
+  .sm-coupe.grande .sm-coupe-cadrans, .sm-coupe.grande.en-sequence .sm-coupe-cadrans { width: auto; }
+  .sm-coupe.grande :is(.sm-cadran, .sm-cadran.focus), .sm-coupe.grande.en-sequence :is(.sm-cadran, .sm-cadran.focus) { grid-template-columns: auto 96px; grid-template-areas: "cadran legende"; gap: 0 7px; align-items: center; }
+  .sm-coupe.grande .sm-cadran > svg:first-child, .sm-coupe.grande.en-sequence :is(.sm-cadran, .sm-cadran.focus) > svg:first-child { grid-area: cadran; width: 44px; height: 44px; margin: 3px; }
+  .sm-coupe.grande .sm-cadran figcaption, .sm-coupe.grande.en-sequence .sm-cadran figcaption { grid-area: legende; text-align: left; }
+  .sm-coupe.grande .sm-cadran.focus .sm-trace { display: none; }
 }
 /* ligne des étapes au doigt (coupe-ligne.js) : l'étape visée grossit, son nom au-dessus en grand */
 .sm-coupe-lire { position: relative; }
