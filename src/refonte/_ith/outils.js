@@ -1,0 +1,454 @@
+// Outils communs du lot ITH (epiroc-ith, train-forage-ith) : pièces tournées, tubes percés, filets en hélice, ressorts,
+// goupilles, gravures, vue éclatée. Tout est construit le long de l'axe X, en mètres (MM pour convertir).
+// Angle de paroi a (radians) : 0 = +Y (dessus), PI/2 = +Z (vers la vue d'ouverture), PI = dessous, -PI/2 = derrière.
+// Un profil est une liste [[x, r], …] à x croissant ; deux points au même x font un épaulement.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import * as S from '../../viewer/shapes.js';
+import { mat, withFinish } from '../../viewer/materials.js';
+
+export { THREE, S };
+export const MM = 0.001, PO = 0.0254, PI = Math.PI, TAU = 2 * PI;
+
+// ------------------------------------------------------------------ matières (teintes des images du catalogue)
+const metal = (n, color, metalness, roughness, fin, o) => () => withFinish(nom(new THREE.MeshStandardMaterial({ color, metalness, roughness }), n), fin, o);
+const laque = (n, color, roughness, fin = 'plastic') => () => withFinish(nom(new THREE.MeshPhysicalMaterial({ color, roughness, clearcoat: 0.3, clearcoatRoughness: 0.4 }), n), fin);
+function nom(m, n) { m.name = n; m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1; return m; }
+const DEF = {
+  olive: metal('olive', 0x5d5b4c, 0.88, 0.34, 'oxide', { tint: 0.16, rough: 0.3, wave: 0.001, fine: 0.015, env: 2.2 }), // bruni huilé (DiscovOre, Arrow 3S)
+  bruni: metal('bruni', 0x48494b, 0.85, 0.38, 'oxide', { tint: 0.14, rough: 0.3, wave: 0.001, fine: 0.015, env: 2.2 }), // bruni noir (Excore, OWL)
+  noir: metal('noir', 0x37383a, 0.72, 0.42, 'oxide', { tint: 0.14, rough: 0.28, wave: 0.001, fine: 0.015, env: 2.1 }),
+  grisBleu: metal('grisBleu', 0x7c8790, 0.85, 0.4, 'machined', { tint: 0.1, rough: 0.24, wave: 0.001 }), // corps Excore (dessins)
+  usine: metal('usine', 0xb4b4b0, 0.95, 0.32, 'machined', { tint: 0.09, rough: 0.24, wave: 0.001 }), // acier usiné clair
+  acier: metal('acier', 0x8d8e90, 0.92, 0.37, 'machined', { tint: 0.1, rough: 0.24, wave: 0.001 }),
+  acierFonce: metal('acierFonce', 0x64666a, 0.88, 0.4, 'machined', { tint: 0.12, rough: 0.24, wave: 0.001 }),
+  inox: metal('inox', 0xcaccce, 1, 0.24, 'machined', { tint: 0.05, rough: 0.16, wave: 0.001 }),
+  poli: metal('poli', 0xd4d6d8, 1, 0.1, 'chrome'), // billes
+  filetHuile: metal('filetHuile', 0x77756f, 0.92, 0.3, 'machined', { tint: 0.12, rough: 0.2, wave: 0.001, tache: 0.1 }),
+  ressort: metal('ressort', 0x8e9092, 0.92, 0.33, 'machined', { tint: 0.08, rough: 0.2, wave: 0.001 }),
+  zingueJaune: metal('zingueJaune', 0xc9a24c, 0.95, 0.33, 'machined', { tint: 0.14, rough: 0.2, wave: 0.001 }), // écrous dorés
+  laiton: metal('laiton', 0xc99f4a, 1, 0.3, 'machined'),
+  cuivre: metal('cuivre', 0xb06a48, 1, 0.34, 'machined'),
+  bronze: metal('bronze', 0xa9824a, 0.95, 0.38, 'machined'),
+  fonte: metal('fonte', 0x6b6d70, 0.7, 0.6, 'cast', { fine: 0.06 }),
+  carbure: metal('carbure', 0xa9acae, 0.95, 0.26, 'chrome'),
+  matrice: metal('matrice', 0xb59a62, 0.8, 0.6, 'cast', { fine: 0.1 }), // matrice diamantée frittée
+  vertRessort: laque('vertRessort', 0x1f8a4c, 0.38),
+  jauneClapet: laque('caoutchoucJaune', 0xe4bd17, 0.45), // clapets d'arrêt jaunes
+  noirClapet: laque('caoutchoucNoir', 0x1d1e1f, 0.5),
+  bleuJoint: laque('caoutchoucBleu', 0x2342b8, 0.42), // joints de propulsion DiscovOre
+  jauneJoint: laque('caoutchoucJauneJoint', 0xd2a41c, 0.45), // joints Excore souterrains
+  rougeJoint: laque('caoutchoucRouge', 0xcc2a22, 0.42), // joints OWL souterrains
+  teflon: laque('plastiqueTeflon', 0xe9e7df, 0.5),
+  joint: laque('rubberJoint', 0x202122, 0.6, 'rubber'),
+  jaune: () => withFinish(nom(new THREE.MeshPhysicalMaterial({ color: 0xe0b01c, roughness: 0.48, clearcoat: 0.4, clearcoatRoughness: 0.3 }), 'jauneEpiroc'), 'paint'),
+};
+const cache = new Map();
+/** Matière du lot (ci-dessus) ou de la palette commune (materials.js). */
+export function M(n) {
+  if (typeof n !== 'string') return n;
+  if (!DEF[n]) return mat(n);
+  if (!cache.has(n)) cache.set(n, DEF[n]());
+  return cache.get(n);
+}
+
+// ------------------------------------------------------------------ géométrie de base
+class Sac { // triangles à normales données, orientés d'après la normale
+  constructor() { this.p = []; this.n = []; }
+  tri(a, b, c, na, nb, nc) {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
+    if (cx * cx + cy * cy + cz * cz < 1e-26) return;
+    if (cx * (na[0] + nb[0] + nc[0]) + cy * (na[1] + nb[1] + nc[1]) + cz * (na[2] + nb[2] + nc[2]) < 0) { [b, c] = [c, b]; [nb, nc] = [nc, nb]; }
+    this.p.push(...a, ...b, ...c); this.n.push(...na, ...nb, ...nc);
+  }
+  quad(a, b, c, d, na, nb = na, nc = na, nd = na) { this.tri(a, b, c, na, nb, nc); this.tri(a, c, d, na, nc, nd); }
+  geo() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((this.p.length / 3) * 2), 2));
+    return g;
+  }
+}
+const P = (x, r, a) => [x, r * Math.cos(a), r * Math.sin(a)];
+const Nr = (nx, nr, a) => [nx, nr * Math.cos(a), nr * Math.sin(a)];
+export const maille = (geo, m, creux = false) => { const g = new THREE.Group(); const o = new THREE.Mesh(geo, M(m)); geo.userData.edgeAngle = 40; g.add(o); if (creux) g.userData.hasInterior = true; return g; };
+
+/** Normales (nx, nr) aux deux bouts de chaque segment ; lissées quand le profil tourne de moins de 0,42 rad. */
+function normales(pr, s) {
+  const seg = [];
+  for (let i = 0; i + 1 < pr.length; i++) {
+    const dx = pr[i + 1][0] - pr[i][0], dr = pr[i + 1][1] - pr[i][1], l = Math.hypot(dx, dr) || 1;
+    seg.push([(-dr / l) * s, (dx / l) * s, l]);
+  }
+  const mix = (a, b) => { if (!a || !b || a[2] < 1e-9 || b[2] < 1e-9 || a[0] * b[0] + a[1] * b[1] < 0.913) return null; const n = [a[0] + b[0], a[1] + b[1]], l = Math.hypot(...n); return [n[0] / l, n[1] / l]; };
+  return seg.map((n, i) => [mix(seg[i - 1], n) || n, mix(n, seg[i + 1]) || n]);
+}
+
+/**
+ * Pièce tournée : contour [[x, r], …] parcouru par l'extérieur vers +X ; une pièce creuse revient par son alésage vers -X
+ * et se referme (creux: true ferme le contour). Une pièce pleine part de l'axe (r = 0) et y revient.
+ */
+export function tour(contour, m = 'acier', { seg = 64, creux = false, arc = TAU, a0 = 0 } = {}) {
+  const pr = creux ? [...contour, contour[0]] : contour, nn = normales(pr, 1), s = new Sac();
+  for (let i = 0; i + 1 < pr.length; i++) {
+    const [xa, ra] = pr[i], [xb, rb] = pr[i + 1], [na, nb] = nn[i];
+    if (Math.abs(xa - xb) + Math.abs(ra - rb) < 1e-9) continue;
+    for (let k = 0; k < seg; k++) {
+      const t = a0 + (k * arc) / seg, u = a0 + ((k + 1) * arc) / seg;
+      s.quad(P(xa, ra, t), P(xb, rb, t), P(xb, rb, u), P(xa, ra, u), Nr(...na, t), Nr(...nb, t), Nr(...nb, u), Nr(...na, u));
+    }
+  }
+  return maille(s.geo(), m, creux);
+}
+/** Tube simple, arêtes chanfreinées de c. */
+export const tube = (x0, x1, ro, ri, m, { c = 0.0006, seg = 64 } = {}) => tour([[x0, ro - c], [x0 + c, ro], [x1 - c, ro], [x1, ro - c], [x1, ri + c], [x1 - c, ri], [x0 + c, ri], [x0, ri + c]], m, { creux: true, seg });
+/** Barre ronde pleine chanfreinée. */
+export const barre = (x0, x1, r, m, { c = 0.0006, seg = 48 } = {}) => tour([[x0, 0], [x0, r - c], [x0 + c, r], [x1 - c, r], [x1, r - c], [x1, 0]], m, { seg });
+
+/** Profil ou contour à angles arrondis : [x, r, congé]. */
+export function adoucir(pts, rd = 0, n = 5) {
+  const out = [];
+  pts.forEach((p, i) => {
+    const a = pts[i - 1], b = pts[i + 1], r0 = p[2] ?? rd;
+    if (!a || !b || !(r0 > 0)) { out.push([p[0], p[1]]); return; }
+    let u = [a[0] - p[0], a[1] - p[1]], v = [b[0] - p[0], b[1] - p[1]];
+    const lu = Math.hypot(...u), lv = Math.hypot(...v);
+    u = u.map((q) => q / lu); v = v.map((q) => q / lv);
+    const ang = Math.acos(Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1])));
+    if (!(ang < 3.1)) { out.push([p[0], p[1]]); return; }
+    const d = Math.min(r0 / Math.tan(ang / 2), lu * 0.48, lv * 0.48);
+    for (let k = 0; k <= n; k++) { // courbe de Bézier : assez proche de l'arc à cette taille
+      const t = k / n, w = 1 - t;
+      out.push([0, 1].map((j) => w * w * (p[j] + u[j] * d) + 2 * w * t * p[j] + t * t * (p[j] + v[j] * d)));
+    }
+  });
+  return out;
+}
+
+// ------------------------------------------------------------------ tubes percés
+/** Contours de perçage, en [x, a] : trou rond de rayon r (R : rayon de la paroi), aplati en ellipse par ex. */
+export const trou = (x, a, r, R, n = 28) => Array.from({ length: n }, (_, i) => [x + r * Math.cos((i * TAU) / n + 0.01), a + (r * Math.sin((i * TAU) / n + 0.01)) / R]);
+/** Lumière (fente) de x0 à x1, largeur l, coins de rayon c (l / 2 : bouts ronds). */
+export function lumiere(x0, x1, a, l, R, c = l / 2) {
+  const h = l / 2, k = Math.max(1e-6, Math.min(c, h, (x1 - x0) / 2)), out = [];
+  for (const [cx, cy, t] of [[x1 - k, h - k, 0], [x0 + k, h - k, 1], [x0 + k, -h + k, 2], [x1 - k, -h + k, 3]]) {
+    for (let i = 0; i <= 6; i++) { const q = ((t + i / 6) * PI) / 2; out.push([cx + k * Math.cos(q), a + (cy + k * Math.sin(q)) / R]); }
+  }
+  return out;
+}
+/** Contour quelconque [[x, s], …] : s = distance développée sur la paroi de rayon R autour de l'angle a. */
+export const decoupe = (pts, a, R) => pts.map(([x, s]) => [x, a + s / R]);
+/** Cassure en dents de scie du bout d'un tube (vue rompue du catalogue) : sens +1 = bout vers +X. */
+export function rupture(x, sens, { n = 9, h = 0.006 } = {}) {
+  const pts = [], loin = x + sens * 10;
+  for (let i = 0; i <= n * 2; i++) pts.push([x + (i % 2 ? h : -h) * (0.7 + 0.3 * Math.sin(i * 2.7)), -0.001 + (i * (TAU + 0.002)) / (n * 2)]);
+  pts[pts.length - 1][0] = pts[0][0];
+  return [...pts, [loin, TAU + 0.001], [loin, -0.001]];
+}
+const rayon = (pr, x, cote) => { // rayon du profil en x ; cote -1 / +1 : de quel côté d'un épaulement
+  if (cote < 0) { for (let i = 0; i + 1 < pr.length; i++) { const [a, ra] = pr[i], [b, rb] = pr[i + 1]; if (b > a && x > a - 1e-9 && x <= b + 1e-9) return ra + ((rb - ra) * (x - a)) / (b - a); } return pr[pr.length - 1][1]; }
+  for (let i = pr.length - 2; i >= 0; i--) { const [a, ra] = pr[i], [b, rb] = pr[i + 1]; if (b > a && x >= a - 1e-9 && x < b + 1e-9) return ra + ((rb - ra) * (x - a)) / (b - a); }
+  return pr[0][1];
+};
+/**
+ * Corps creux tourné puis percé : profil extérieur ext et alésage int (listes [x, r] à x croissant, mêmes extrémités),
+ * trous = contours [x, a] (trou, lumiere, decoupe, rupture). Un contour peut déborder du bout : encoche ouverte.
+ * Les contours peuvent se chevaucher. bouts: false laisse les extrémités ouvertes.
+ */
+export function perce(ext, int, trous, m = 'acier', { seg = 72 } = {}) {
+  const X0 = ext[0][0], X1 = ext[ext.length - 1][0], s = new Sac(), E = 1e-7;
+  const cont = [];
+  for (const t of trous) for (const d of [-TAU, 0, TAU]) { const c = t.map(([x, a]) => [x, a + d]); if (c.some((p) => p[1] > 0) && c.some((p) => p[1] < TAU)) cont.push(c); }
+  const bords = [0, TAU, ...Array.from({ length: seg }, (_, k) => (k * TAU) / seg), ...cont.flatMap((c) => c.map((p) => p[1]).filter((a) => a > 0 && a < TAU))].sort((a, b) => a - b).filter((a, i, l) => !i || a - l[i - 1] > 1e-6);
+  const seuils = [...new Set([...ext, ...int].map((p) => p[0]))].sort((a, b) => a - b).filter((x) => x > X0 + E && x < X1 - E);
+  const Ne = normales(ext, 1), Ni = normales(int, -1);
+  const mur = (a0, x0, a1, x1, n) => { // paroi de perçage, coupée aux épaulements
+    const ts = [0, 1, ...seuils.map((x) => (x - x0) / (x1 - x0)).filter((t) => Number.isFinite(t) && t > 1e-4 && t < 1 - 1e-4)].sort((a, b) => a - b);
+    for (let i = 0; i + 1 < ts.length; i++) {
+      const xa = x0 + (x1 - x0) * ts[i], xb = x0 + (x1 - x0) * ts[i + 1], aa = a0 + (a1 - a0) * ts[i], ab = a0 + (a1 - a0) * ts[i + 1], c = Math.abs(xb - xa) < E ? 1 : Math.sign(xb - xa);
+      s.quad(P(xa, rayon(int, xa, c), aa), P(xa, rayon(ext, xa, c), aa), P(xb, rayon(ext, xb, -c), ab), P(xb, rayon(int, xb, -c), ab), n);
+    }
+  };
+  for (let k = 0; k + 1 < bords.length; k++) {
+    const a0 = bords[k], a1 = bords[k + 1], am = (a0 + a1) / 2, tr = [];
+    for (const c of cont) {
+      const xs = [];
+      for (let i = 0; i < c.length; i++) {
+        let p = c[i], q = c[(i + 1) % c.length];
+        if (p[1] > q[1]) [p, q] = [q, p];
+        if (q[1] - p[1] < 1e-6 || p[1] > am || q[1] < am) continue;
+        const f = (a) => p[0] + ((q[0] - p[0]) * (Math.min(Math.max(a, p[1]), q[1]) - p[1])) / (q[1] - p[1]);
+        xs.push([f(a0), f(a1)]);
+      }
+      xs.sort((u, v) => u[0] + u[1] - v[0] - v[1]);
+      for (let i = 0; i + 1 < xs.length; i += 2) tr.push([xs[i], xs[i + 1]]);
+    }
+    tr.sort((u, v) => u[0][0] + u[0][1] - v[0][0] - v[0][1]);
+    const mi = (e) => e[0] + e[1], plein = [];
+    let bas = [X0, X0];
+    for (const [l, h] of tr) {
+      if (mi(l) > mi(bas) + E) plein.push([bas, l]);
+      if (mi(h) > mi(bas)) bas = h;
+    }
+    if (mi(bas) < 2 * X1 - E) plein.push([bas, [X1, X1]]);
+    for (let [b, h] of plein) {
+      b = b.map((x) => Math.min(X1, Math.max(X0, x))); h = h.map((x) => Math.min(X1, Math.max(X0, x)));
+      if (mi(h) - mi(b) < E) continue;
+      const bm = mi(b) / 2, hm = mi(h) / 2;
+      for (const [pr, nn, sg] of [[ext, Ne, 1], [int, Ni, -1]]) {
+        for (let i = 0; i + 1 < pr.length; i++) {
+          const [xa, ra] = pr[i], [xb, rb] = pr[i + 1], [na, nb] = nn[i];
+          if (xb - xa < E) { // épaulement
+            if (xa > bm && xa < hm && Math.abs(ra - rb) > E) { const n = [-Math.sign(rb - ra) * sg, 0, 0]; s.quad(P(xa, ra, a0), P(xa, rb, a0), P(xa, rb, a1), P(xa, ra, a1), n); }
+            continue;
+          }
+          let poly = [[b[0], a0], [h[0], a0], [h[1], a1], [b[1], a1]];
+          for (const [lim, cs] of [[xa, 1], [xb, -1]]) {
+            const o = [];
+            poly.forEach((p, j) => { const q = poly[(j + 1) % poly.length], dp = (p[0] - lim) * cs, dq = (q[0] - lim) * cs; if (dp >= 0) o.push(p); if ((dp > 0 && dq < 0) || (dp < 0 && dq > 0)) { const t = dp / (dp - dq); o.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } });
+            poly = o;
+          }
+          if (poly.length < 3) continue;
+          const v = poly.map(([x, a]) => { const t = (x - xa) / (xb - xa); return [P(x, ra + (rb - ra) * t, a), Nr(na[0] + (nb[0] - na[0]) * t, na[1] + (nb[1] - na[1]) * t, a)]; });
+          for (let j = 1; j + 1 < v.length; j++) s.tri(v[0][0], v[j][0], v[j + 1][0], v[0][1], v[j][1], v[j + 1][1]);
+        }
+      }
+      for (const [e, sg, X] of [[b, 1, X0], [h, -1, X1]]) {
+        if (Math.abs(mi(e) / 2 - X) < E) { // face du bout
+          const re = rayon(ext, X, sg), ri = rayon(int, X, sg);
+          s.quad(P(X, ri, a0), P(X, re, a0), P(X, re, a1), P(X, ri, a1), [-sg, 0, 0]);
+        } else {
+          const R = rayon(ext, mi(e) / 2, 1), da = (a1 - a0) * R, dx = e[1] - e[0], l = Math.hypot(da, dx);
+          mur(a0, e[0], a1, e[1], Nr2(-sg * da / l, sg * dx / l, am));
+        }
+      }
+    }
+  }
+  // chants le long de l'axe (côtés des lumières) : la matière est d'un côté, le vide de l'autre
+  const dans = (c, x, a) => { let r = false; for (let i = 0, j = c.length - 1; i < c.length; j = i++) if ((c[i][1] > a) !== (c[j][1] > a) && x < ((c[j][0] - c[i][0]) * (a - c[i][1])) / (c[j][1] - c[i][1]) + c[i][0]) r = !r; return r; };
+  const vide = (x, a) => cont.some((c) => dans(c, x, a));
+  for (const c of cont) {
+    for (let i = 0; i < c.length; i++) {
+      const p = c[i], q = c[(i + 1) % c.length], a = p[1];
+      if (Math.abs(p[1] - q[1]) >= 1e-6 || a < 0 || a >= TAU) continue;
+      const lo = Math.max(X0, Math.min(p[0], q[0])), hi = Math.min(X1, Math.max(p[0], q[0]));
+      if (hi - lo < E) continue;
+      const coupes = [lo, hi, ...cont.flatMap((d) => (d === c ? [] : d.map((v) => v[0]))).filter((x) => x > lo + 1e-6 && x < hi - 1e-6)].sort((u, v) => u - v);
+      for (let j = 0; j + 1 < coupes.length; j++) {
+        const xm = (coupes[j] + coupes[j + 1]) / 2, g = vide(xm, a - 1e-4), d = vide(xm, a + 1e-4);
+        if (g === d) continue;
+        mur(a, coupes[j], a, coupes[j + 1], Nr2(0, g ? -1 : 1, a));
+      }
+    }
+  }
+  return maille(s.geo(), m, true);
+}
+const Nr2 = (nx, nt, a) => [nx, -nt * Math.sin(a), nt * Math.cos(a)]; // axiale + tangentielle
+
+// ------------------------------------------------------------------ filets, ressorts, goupilles
+/**
+ * Vrai filet en hélice (à droite), posé sur une âme : de x0 à x1, rayon au sommet R en x0 (R + (x1-x0)*cone en x1),
+ * profondeur prof. Mâle : l'âme de la pièce doit être à R - prof ; interne (femelle) : R = rayon au sommet des filets, côté
+ * axe, et l'alésage de la pièce doit être à R + prof. forme : 'trapeze' (tiges, tubes) ou 'v' (boulonnerie). entrees : nombre de filets.
+ */
+export function filet(x0, x1, R, { pas = 0.008, prof = 0.0012, cone = 0, interne = false, forme = 'trapeze', entrees = 1, m = 'filetHuile', seg = 56 } = {}) {
+  const sg = interne ? -1 : 1, L = x1 - x0, tr = forme === 'v' ? [[0, 0], [0.44, 1], [0.56, 1], [1, 0]] : [[0, 0], [0.12, 1], [0.5, 1], [0.62, 0], [1, 0]];
+  const fin = Math.min(pas * 0.6, L * 0.2);
+  const jeu = Math.min(0.08, 0.0001 / prof); // fond du filet juste au-dessus de l'âme : pas de scintillement
+  const haut = (x, h) => jeu + (1 - jeu) * h * Math.min(1, Math.max(0, Math.min(x - x0, x1 - x) / fin));
+  const n = Math.ceil(L / pas) + 1, pts = [];
+  for (let k = -entrees - 1; k <= n * 1; k++) tr.forEach(([t, h], i) => { if (i || k === -entrees - 1) pts.push([(k + t) * pas, h]); });
+  const s = new Sac(), av = pas * entrees;
+  const at = ([x, h], a) => { const X = x0 + x + (a / TAU) * av, xc = Math.min(x1, Math.max(x0, X)); return [xc, R + (xc - x0) * cone - sg * prof * (1 - haut(xc, h)) , X !== xc]; };
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const dx = pts[i + 1][0] - pts[i][0], dr = (pts[i + 1][1] - pts[i][1]) * prof * sg, l = Math.hypot(dx, dr) || 1, nx = (-dr / l) * sg, nr = (dx / l) * sg;
+    for (let k = 0; k < seg; k++) {
+      const a = (k * TAU) / seg, b = ((k + 1) * TAU) / seg, p = at(pts[i], a), q = at(pts[i + 1], a), u = at(pts[i + 1], b), v = at(pts[i], b);
+      if (p[2] && q[2] && u[2] && v[2]) continue;
+      s.quad(P(p[0], p[1], a), P(q[0], q[1], a), P(u[0], u[1], b), P(v[0], v[1], b), Nr(nx, nr, a), Nr(nx, nr, a), Nr(nx, nr, b), Nr(nx, nr, b));
+    }
+  }
+  return maille(s.geo(), m);
+}
+/** Ressort de compression à spires d'extrémité jointives et meulées, de x0 à x1. R : rayon moyen, f : rayon du fil. */
+export function ressort(x0, x1, R, f, spires, m = 'ressort', { rad = 10, tour: pt = 28 } = {}) {
+  const L = x1 - x0 - 2 * f, mortes = 1, n = Math.round((spires + 2 * mortes) * pt), pts = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / pt, T = spires + 2 * mortes, e = 2 * f * 0.96;
+    const x = t < mortes ? t * e : t > T - mortes ? L - (T - t) * e : e + ((t - mortes) / spires) * (L - 2 * e);
+    pts.push(new THREE.Vector3(x0 + f + x, R * Math.cos(t * TAU), R * Math.sin(t * TAU)));
+  }
+  const c = new THREE.CatmullRomCurve3(pts); c.getPoint = (t, o = new THREE.Vector3()) => { const u = t * n, i = Math.min(n - 1, Math.floor(u)); return o.lerpVectors(pts[i], pts[i + 1], u - i); }; c.getPointAt = c.getPoint;
+  const g = new THREE.TubeGeometry(c, n, f, rad, false);
+  const o = maille(g, m);
+  for (const p of [pts[0], pts[n]]) o.add(new THREE.Mesh(new THREE.CircleGeometry(f, rad).rotateX(p === pts[0] ? PI : 0).translate(p.x, p.y, p.z), M(m)));
+  return o;
+}
+/** Goupille élastique fendue, centrée à l'origine, le long de l'axe ('x' | 'y' | 'z'). spirale : goupille enroulée. */
+export function goupille(r, L, m = 'usine', { axe = 'z', spirale = false } = {}) {
+  const e = r * 0.24, c = r * 0.22;
+  const g = tour([[-L / 2, r - c], [-L / 2 + c, r], [L / 2 - c, r], [L / 2, r - c], [L / 2, r - e], [-L / 2, r - e]], m, { creux: true, seg: 26, arc: TAU * 0.93, a0: 0.22 });
+  g.add(...[0.22, 0.22 + TAU * 0.93].map((a) => { const s = new Sac(); s.quad(P(-L / 2, r - e, a), P(-L / 2, r - c, a), P(L / 2, r - c, a), P(L / 2, r - e, a), Nr2(0, a < 1 ? -1 : 1, a)); return new THREE.Mesh(s.geo(), M(m)); }));
+  if (spirale) for (const k of [0.68, 0.42]) g.add(tour([[-L / 2 + c * 0.4, r * k], [L / 2 - c * 0.4, r * k], [L / 2 - c * 0.4, r * (k - 0.2)], [-L / 2 + c * 0.4, r * (k - 0.2)]], m, { creux: true, seg: 18 }));
+  return tourner(g, axe);
+}
+/** Tourne un objet construit selon X vers un autre axe ('y', '-y', 'z', '-z', '-x'). */
+export function tourner(o, axe) {
+  const g = new THREE.Group(); g.add(o);
+  if (o.userData.hasInterior) g.userData.hasInterior = true;
+  if (axe === 'y') g.rotation.z = PI / 2; else if (axe === '-y') g.rotation.z = -PI / 2; else if (axe === 'z') g.rotation.y = -PI / 2; else if (axe === '-z') g.rotation.y = PI / 2; else if (axe === '-x') g.rotation.y = PI;
+  return g;
+}
+/** Bille. */
+export const bille = (r, m = 'poli', pos = [0, 0, 0]) => { const g = maille(new THREE.SphereGeometry(r, 40, 28), m); g.position.set(...pos); return g; };
+/** Prisme six-pans (surplat sp) de x0 à x1, chanfreiné à 30°, percé de ri (0 : plein). */
+export function sixpans(x0, x1, sp, ri = 0, m = 'acier', { chanfrein = [true, true], pans = 6 } = {}) {
+  const s = new Sac(), n = 12, rc = sp / 2 / Math.cos(PI / pans), k = Math.tan(PI / 6), re = (sp / 2) * 0.96;
+  for (let f = 0; f < pans; f++) {
+    const am = (f * TAU) / pans, nf = Nr(0, 1, am);
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [i, i + 1].map((j) => am - PI / pans + (j * TAU) / pans / n), [ra, rb] = [a, b].map((t) => sp / 2 / Math.cos(t - am));
+      const h = (r, c) => (c ? Math.max(0, r - re) * k : 0), [c0, c1] = chanfrein;
+      s.quad(P(x0 + h(ra, c0), ra, a), P(x1 - h(ra, c1), ra, a), P(x1 - h(rb, c1), rb, b), P(x0 + h(rb, c0), rb, b), nf);
+      for (const [x, d, c] of [[x0, 1, c0], [x1, -1, c1]]) {
+        const r1 = c ? re : null, e = (r) => r1 ?? r;
+        if (c) s.quad(P(x, re, a), P(x + d * h(ra, 1), ra, a), P(x + d * h(rb, 1), rb, b), P(x, re, b), Nr(-d * 0.866, 0.5, (a + b) / 2));
+        s.quad(P(x, ri, a), P(x, e(ra), a), P(x, e(rb), b), P(x, ri, b), [-d, 0, 0]);
+      }
+      if (ri) s.quad(P(x0, ri, a), P(x1, ri, a), P(x1, ri, b), P(x0, ri, b), Nr(0, -1, a), Nr(0, -1, a), Nr(0, -1, b), Nr(0, -1, b));
+    }
+  }
+  return maille(s.geo(), m, ri > 0);
+}
+/** Écrou de surplat sp, trou taraudé de diamètre d, de x0 à x1. */
+export const ecrou = (x0, x1, sp, d, m = 'zingueJaune') => S.group(sixpans(x0, x1, sp, d / 2, m), filet(x0, x1, d / 2 - d * 0.05, { pas: d * 0.13, prof: d * 0.05, interne: true, forme: 'v', m, seg: 36 }));
+/** Vis à tête six-pans : dessous de tête en x = 0, tige filetée vers -X (d, longueur L, tête sp × h). */
+export function vis(d, L, sp, h, m = 'acier', { filete = L * 0.7 } = {}) {
+  const r = d / 2, pr = d * 0.07;
+  return S.group(sixpans(0, h, sp, 0, m, { chanfrein: [false, true] }), tour([[-L, 0], [-L, r - pr * 1.6], [-L + pr, r - pr], [-L + filete, r - pr], [-L + filete + pr, r], [0, r]], m, { seg: 36 }), filet(-L + pr, -L + filete, r, { pas: d * 0.14, prof: pr, forme: 'v', m, seg: 36 }));
+}
+/** Butée à billes ou roulement : deux bagues et billes visibles, de x0 à x1. */
+export function butee(x0, x1, ro, ri, { n = 12, m = 'inox' } = {}) {
+  const L = x1 - x0, b = L * 0.27, rm = (ro + ri) / 2, e = L * 0.3, g = [];
+  g.push(tube(x0, x0 + e, ro, ri, m, { c: L * 0.05, seg: 48 }), tube(x1 - e, x1, ro, ri, m, { c: L * 0.05, seg: 48 }), tube((x0 + x1) / 2 - L * 0.1, (x0 + x1) / 2 + L * 0.1, rm + b * 0.75, rm - b * 0.75, 'laiton', { c: L * 0.02, seg: 40 }));
+  for (let i = 0; i < n; i++) { const a = (i * TAU) / n; g.push(new THREE.Mesh(BILLE, M('poli')).translateX((x0 + x1) / 2).translateY(rm * Math.cos(a)).translateZ(rm * Math.sin(a))); g[g.length - 1].scale.setScalar(b); }
+  return fondre(g);
+}
+const BILLE = new THREE.SphereGeometry(1, 16, 10);
+/** Graisseur 1/4-28 en laiton, pied en r, sortant radialement à l'angle a. */
+export function graisseur(x, r, a = 0, m = 'laiton', k = 1) {
+  const g = S.group(sixpans(0, 0.003 * k, 0.0072 * k, 0, m), tour([[0.003 * k, 0.003 * k], [0.0055 * k, 0.0021 * k], [0.007 * k, 0.0021 * k], [0.0085 * k, 0.0031 * k], [0.0098 * k, 0.0026 * k], [0.0108 * k, 0.0012 * k], [0.0108 * k, 0]], m, { seg: 24 }));
+  return radial(g, x, r, a);
+}
+/** Pose un objet construit selon X pour qu'il sorte de la paroi en (x, r, a), son axe X vers l'extérieur. */
+export function radial(o, x, r, a) {
+  const g = new THREE.Group(); g.add(o); o.rotation.set(0, 0, PI / 2);
+  const h = new THREE.Group(); h.add(g); g.position.set(x, r, 0); h.rotation.x = a;
+  return h;
+}
+
+// ------------------------------------------------------------------ gravures et marquages
+/**
+ * Marquage gravé ou peint sur une paroi de rayon R, centré en (x, a), lu le long de l'axe. h : hauteur des lettres.
+ * Rien dans Node (pas de document). dessin(ctx, w, h) remplace le texte par un motif.
+ */
+export function marque(texte, x, R, a, h, { couleur = 'rgba(214,214,206,.8)', police = '600 {h}px Arial, sans-serif', dessin = null, l = null, retourne = false } = {}) {
+  const g = new THREE.Group();
+  if (typeof document === 'undefined') return g;
+  const H = dessin ? 256 : 96, c = document.createElement('canvas'), k = c.getContext('2d'), f = police.replace('{h}', H * 0.78);
+  k.font = f;
+  const L = l ?? ((k.measureText(texte).width + 16) / H) * h;
+  c.height = H; c.width = Math.min(4096, Math.ceil((L / h) * H));
+  if (dessin) dessin(k, c.width, H); else { k.font = f; k.fillStyle = couleur; k.textBaseline = 'middle'; k.fillText(texte, 8, H * 0.54); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const m = new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, metalness: 0.4, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, name: 'marquage' });
+  const n = 16, pos = [], nor = [], uv = [], idx = [], da = h / R / 2, s = retourne ? -1 : 1;
+  for (let i = 0; i <= n; i++) for (const e of [-1, 1]) { const t0 = (i / n) * 2 - 1, q = a + t0 * da; pos.push(...P(x + (e * L) / 2, R + 0.00006, q)); nor.push(...Nr(0, 1, q)); uv.push((e * s + 1) / 2, (1 - t0 * s) / 2); }
+  for (let i = 0; i < n; i++) idx.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+  m.side = THREE.DoubleSide;
+  g.add(new THREE.Mesh(geo, m));
+  return g;
+}
+
+// ------------------------------------------------------------------ assemblage
+export const pose = (o, p = [0, 0, 0], rot = null) => S.at(o, p, rot);
+/** Groupe → un maillage par matière (moins d'appels de dessin). À faire pour chaque pièce avant api.part. */
+export function fondre(...objs) {
+  const src = new THREE.Group(); src.add(...objs.flat(3).filter(Boolean)); src.updateMatrixWorld(true);
+  const par = new Map(), out = new THREE.Group();
+  src.traverse((o) => {
+    if (o.userData.hasInterior) out.userData.hasInterior = true;
+    if (!o.isMesh) return;
+    if (o.material.map) { const c = o.clone(); c.matrix.copy(o.matrixWorld); c.matrix.decompose(c.position, c.quaternion, c.scale); out.add(c); return; }
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    g.applyMatrix4(o.matrixWorld);
+    if (!par.has(o.material)) par.set(o.material, []);
+    par.get(o.material).push(g);
+  });
+  for (const [m, l] of par) { const g = l.length === 1 ? l[0] : mergeGeometries(l, false); g.userData.edgeAngle = 40; out.add(new THREE.Mesh(g, m)); }
+  return out;
+}
+
+/**
+ * Vue éclatée en rangées, comme les dessins du catalogue, sans chevauchement :
+ *   const E = eclate(api); E.part('1', objet, { rang: 'A' }); … ; E.poser(['P', 'A', 'S']);
+ * Les objets sont donnés À LEUR PLACE assemblée. poser() range chaque rangée de gauche (bas du trou) à droite dans l'ordre
+ * de l'axe (ou de ordre), la rangée axe ('A') restant sur y = 0, les autres empilées au-dessus ou au-dessous selon la liste
+ * (du haut vers le bas). suit : repère d'une pièce déjà ajoutée qu'on accompagne, avec dec: [dx, dy, dz] depuis elle.
+ */
+export function eclate(api) {
+  const l = [];
+  return {
+    part(ref, obj, { rang = 'A', ordre = null, suit = null, dec = [0, 0, 0], ...opts } = {}) {
+      obj.updateMatrixWorld(true);
+      const e = { ref: String(ref), obj, rang, ordre, suit, dec, opts, b: new THREE.Box3().setFromObject(obj) };
+      l.push(e);
+      return obj;
+    },
+    poser(rangs = ['A'], { ecart = 0.018, axe = 'A', centre = null } = {}) {
+      const tout = new THREE.Box3(); l.forEach((e) => tout.union(e.b));
+      const cx = centre ?? (tout.min.x + tout.max.x) / 2, H = {};
+      for (const r of rangs) { const m = l.filter((e) => !e.suit && e.rang === r); H[r] = Math.max(0.004, ...m.map((e) => e.b.max.y - e.b.min.y)); }
+      const Y = {}, ia = rangs.indexOf(axe); Y[axe] = null;
+      let y = H[axe] / 2; for (let i = ia - 1; i >= 0; i--) { y += ecart + H[rangs[i]] / 2; Y[rangs[i]] = y; y += H[rangs[i]] / 2; }
+      y = -H[axe] / 2; for (let i = ia + 1; i < rangs.length; i++) { y -= ecart + H[rangs[i]] / 2; Y[rangs[i]] = y; y -= H[rangs[i]] / 2; }
+      for (const r of rangs) {
+        const m = l.filter((e) => !e.suit && e.rang === r).map((e) => ({ e, k: e.ordre ?? (e.b.min.x + e.b.max.x) / 2 })).sort((a, b) => a.k - b.k).map((q) => q.e);
+        const larg = m.reduce((t, e) => t + e.b.max.x - e.b.min.x, 0) + ecart * Math.max(0, m.length - 1);
+        let x = cx - larg / 2;
+        for (const e of m) {
+          const c = e.b.getCenter(new THREE.Vector3());
+          e.d = [x - e.b.min.x, Y[r] == null ? 0 : Y[r] - c.y, Y[r] == null ? 0 : -c.z];
+          x += e.b.max.x - e.b.min.x + ecart;
+        }
+      }
+      for (const e of l) {
+        if (e.suit) { const h = l.find((q) => q.ref === e.suit && q.d); e.d = [0, 1, 2].map((i) => (h?.d[i] ?? 0) + e.dec[i]); }
+        if (!e.d) throw new Error(`Rangée inconnue : ${e.rang} (repère ${e.ref})`);
+        api.part(e.ref, e.obj, e.d, e.opts);
+      }
+    },
+  };
+}
+export const VUE = { dir: [0.12, 0.38, 1] }; // vue de côté, un peu plongeante
+
+// ------------------------------------------------------------------ dimensions des séries (mm, diamètres)
+// Tiges et tubes : normes DCDMA des séries Q et cotes publiées (hors catalogue : « supposées » pour les séries W, sauf la p. 107).
+export const TAILLES = {
+  B: { trou: 60.0, carotte: 36.4, tige: [55.6, 46.0], ext: [57.2, 46.0], int: [42.9, 38.1] },
+  BTW: { trou: 60.0, carotte: 42.0, tige: [56.5, 48.4], ext: [57.2, 48.4], int: [47.6, 44.5] },
+  N: { trou: 75.7, carotte: 47.6, tige: [69.9, 60.3], ext: [73.0, 60.3], int: [55.6, 50.0] },
+  N2: { trou: 75.7, carotte: 50.6, tige: [69.9, 60.3], ext: [73.0, 60.3], int: [55.6, 52.0] },
+  NTW: { trou: 75.7, carotte: 56.1, tige: [73.0, 64.3], ext: [73.0, 64.3], int: [61.9, 58.0] },
+  H: { trou: 96.0, carotte: 63.5, tige: [88.9, 77.8], ext: [92.1, 77.8], int: [73.0, 66.7] },
+  HTW: { trou: 96.0, carotte: 70.9, tige: [90.5, 80.9], ext: [92.1, 80.9], int: [77.0, 73.0] },
+  P: { trou: 122.6, carotte: 85.0, tige: [117.5, 103.2], ext: [117.5, 103.2], int: [88.9, 82.6] },
+};
+/** Diamètre (m) du corps des têtes et overshots, qui passe dans la tige avec 1,5 à 2,5 mm de jeu, et de l'épaulement. */
+export const CORPS = { B: 0.0425, BTW: 0.0425, N: 0.0560, N2: 0.0560, NTW: 0.0605, H: 0.0735, HTW: 0.0770, P: 0.0980 };
+export const EPAULEMENT = { B: 0.0452, BTW: 0.0474, N: 0.0594, N2: 0.0594, NTW: 0.0634, H: 0.0768, HTW: 0.0800, P: 0.1020 };
