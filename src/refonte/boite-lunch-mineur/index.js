@@ -16,6 +16,7 @@ const TOLE = patine(matiere('toleZinc', { color: 0xd3d8db, metalness: 0.42, roug
 const NICKEL = patine(matiere('nickel', { color: 0xc9c2b2, metalness: 0.9, roughness: 0.2 }, 'chrome', { env: 1.9, rough: 0.12, tint: 0.04, fs: 40 }),
   { arete: 0, eclats: 0, eraflures: 0.15, poussiere: 0.12, crasse: 0.55, f: 16, fond: 0xe0dccf, fondMetal: 0.9, fondRugosite: 0.25 });
 const CREUX = matiere('nickelCreux', { color: 0x6d675b, metalness: 0.9, roughness: 0.42 }, 'chrome', { env: 1 });
+const OMBRE = matiere('zincTerni', { color: 0x54585a, metalness: 0.4, roughness: 0.7 }, 'machined', { env: 0.6 }); // feuillure, dans l'ombre du joint
 
 /** Bout de tôle à bord plié, tourné vers ±x ; contour [z, y] dans le sens direct. */
 function bout(c, s, x) {
@@ -25,16 +26,16 @@ function bout(c, s, x) {
 const miroirZ = (c) => c.map(([z, y]) => [-z, y]).reverse();
 
 function caisson() {
-  const l = L - 2 * RENTRE, z = P / 2 - 0.7, h = JOINT - 0.1;
+  const l = L - 2 * RENTRE, z = P / 2 - 0.7, h = JOINT - 0.35;
   const U = pliee(mm([[z, h], [z, 0, 2.6], [-z, 0, 2.6], [-z, h]].map(([a, b, r]) => (r ? [a - Math.sign(a) * EP / 2, b + EP / 2, r] : [a - Math.sign(a) * EP / 2, b]))), EP * M, (l - 3.5) * M, TOLE);
   // Feuillure intérieure : bande qui monte de 3 mm dans le couvercle et ferme le joint.
-  const f = (s) => S.box((l - 4.4) * M, 12 * M, EP * M, TOLE, { pos: [0, (JOINT - 3) * M, s * (z - 1.6) * M] });
-  const fb = (s) => S.box(EP * M, 12 * M, (P - 4) * M, TOLE, { pos: [s * (l / 2 - 2.4) * M, (JOINT - 3) * M, 0] });
+  const f = (s) => S.box((l - 4.4) * M, 12 * M, EP * M, OMBRE, { pos: [0, (JOINT - 3) * M, s * (z - 1) * M] });
+  const fb = (s) => S.box(EP * M, 12 * M, (P - 4) * M, OMBRE, { pos: [s * (l / 2 - 2.4) * M, (JOINT - 3) * M, 0] });
   const c = arrondi([[-z, 0, 2.6], [z, 0, 2.6], [z, h], [-z, h]], 0, { n: 5 });
   return fus(U, f(1), f(-1), fb(1), fb(-1), bout(c, 1, l / 2), bout(miroirZ(c), -1, l / 2));
 }
 function couvercle() {
-  const z = P / 2, d = DESSUS / 2, y0 = JOINT + 0.15, e = EP / 2;
+  const z = P / 2, d = DESSUS / 2, y0 = JOINT + 0.25, e = EP / 2;
   const A = pliee(mm([[z - e, y0], [z - e, EPAULE - 0.2, 2.8], [d - 0.2, H - e, 2.8], [-d + 0.2, H - e, 2.8], [-z + e, EPAULE - 0.2, 2.8], [-z + e, y0]]), EP * M, (L - 3.5) * M, TOLE);
   const c = arrondi([[-z, y0], [z, y0], [z, EPAULE, 2.8], [d, H, 2.8], [-d, H, 2.8], [-z, EPAULE, 2.8]], 0, { n: 5 });
   return fus(A, bout(c, 1, L / 2), bout(miroirZ(c), -1, L / 2));
