@@ -351,7 +351,12 @@ ITEMFIX = {
     'P010': {'UM-079-100A-12': ('UM-079-100A-12 HH', 'FOOT CLAMP BOYLES')},
     'P013': {'UM-079-100A-12': ('UM-079-100A-12 HH', 'FOOT CLAMP BOYLES')},
     'P071': {'H2505H09003SF': ('H2505H09003SFU', 'MANIFOLD LYNCH')},  # bulle et tableau OLD/NEW : H2505H09003SFU
-    'P052': {'UM-021-06HH-06C': ('UM-021-06HH-06C-BW', 'BUSHING GUIDE ROD'),
+    # Page 2.6 : le numéro est imprimé avec sa lettre (« UM-021-01-01 B ») ; elle reste aussi dans le nom, où on cherche le calibre (« mâchoire N »)
+    'P052': {'UM-021-01-01': ('UM-021-01-01 B', 'B JAWS SET BOYLE H'),
+             'UM-021-01-02': ('UM-021-01-02 N', 'N JAWS SET BOYLE H'),
+             'UM-021-01-03': ('UM-021-01-03 H', 'H JAWS SET BOYLE H'),
+             'UM-021-01-04': ('UM-021-01-04 BW', 'BW JAWS SET BOYLE H'),
+             'UM-021-06HH-06C': ('UM-021-06HH-06C-BW', 'BUSHING GUIDE ROD'),
              'UM-021-06HH-04C': ('UM-021-06HH-04C AND 44C-H', 'BUSHING GUIDE ROD AND SHELL'),
              'UM-021-06HH-03C': ('UM-021-06HH-03C AND 33C-N', 'BUSHING GUIDE ROD AND SHELL'),
              'UM-021-06HH-02C': ('UM-021-06HH-02C AND 22C-B', 'BUSHING GUIDE ROD AND SHELL')},

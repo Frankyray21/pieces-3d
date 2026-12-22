@@ -74,6 +74,7 @@ const STM = ['stm-1500', 'stm1500-2873', 'stm1500-2877', 'stm1500-2884', 'stm150
 for (const eq of STM) {
   const A = lire(eq, 'data').assemblies, l = ['P010', 'P013'].map((p) => A[p].parts.find((r) => /FOOT CLAMP BOYLES/.test(r[3])));
   verifie(l.every((r) => r?.[1] === 'UM-079-100A-12 HH' && r[3] === 'FOOT CLAMP BOYLES'), `${eq} : le serre-tiges de pied porte le numéro de la page 1.0, UM-079-100A-12 HH`);
+  verifie(['UM-021-01-01 B', 'UM-021-01-02 N', 'UM-021-01-03 H', 'UM-021-01-04 BW'].every((pn, i) => A.P052.parts[i + 1][1] === pn), `${eq} : les quatre jeux de mâchoires du mandrin portent leur numéro entier, lettre comprise (page 2.6)`);
   verifie(/ne pas souder sur la tête/.test(A.P048.note) && /appeler Usinage Marcotte/.test(A.P052.note) && /Ne jamais utiliser sans eau/.test(A.P029.note), `${eq} : avertissements imprimés dits à la tête, au mandrin (page 2.4) et à l'émerillon d'eau (page 1.16)`);
 }
 
@@ -92,6 +93,13 @@ for (const eq of STM) {
 {
   const d = lire('stm-1500', 'donnees'), cuve = [...d.cles.filter((c) => /^Réservoir/.test(c.l)).map((c) => c.s), ...tableaux('stm-1500').flatMap((t) => t.lignes).filter((l) => /UM-064-301TD/.test(l.l)).map((l) => l.n)];
   verifie(cuve.length === 2 && cuve.every((t) => /150 gallons.*vérifier sur le réservoir/.test(t)), 'STM-1500 : le chiffre clé du réservoir et sa ligne préviennent que le schéma écrit 150 gallons');
+}
+{
+  // Les bulles de la STM portent le numéro de la pièce : sans ligne au même numéro, « Voir sur le dessin » n'entoure rien.
+  const d = lire('stm-1500', 'data'), norme = (p) => String(p || '').toUpperCase().replace(/^\*/, '').replace(/\s/g, '');
+  const numeros = new Set([...Object.values(d.assemblies), ...d.documents].flatMap((a) => a.parts.map((r) => norme(r[1]))));
+  const pages = lire('stm-1500', 'bulles').pages, seules = Object.entries(pages).flatMap(([p, b]) => Object.keys(b).filter((n) => !numeros.has(n)).map((n) => `${p} ${n}`));
+  verifie(!seules.length && ['UM-021-01-01B', 'UM-021-01-02N', 'UM-021-01-03H', 'UM-021-01-04BW'].every((n) => pages.P051[n]), `STM-1500 : chaque bulle des dessins a sa ligne, mâchoires du mandrin comprises (P051)${seules.map((x) => ` ; ${x}`).join('')}`);
 }
 verifie(lire('stm-1500', 'procedures').procedures.find((p) => p.id === 'tete').steps.filter((e) => /^Mandrin/.test(e.title)).every((e) => /appeler Usinage Marcotte inc\. \(page 2\.4\)/.test(e.text)), 'STM-1500 : la procédure de la tête dit d\'appeler Usinage Marcotte pour installer le mandrin');
 

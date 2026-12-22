@@ -26,6 +26,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 EQ = ROOT / 'public/equipment/stm-1500'
 PDF = sys.argv[1]
+# Bulles de P051 qui écrivent le n° des mâchoires sans sa lettre, imprimée dessous en rouge : n° de la liste (P052).
+LETTRE = {'P051': {'UM-021-01-01': 'UM-021-01-01B', 'UM-021-01-02': 'UM-021-01-02N', 'UM-021-01-03': 'UM-021-01-03H', 'UM-021-01-04': 'UM-021-01-04BW'}}
 
 
 def norm(pn):
@@ -98,6 +100,8 @@ def main():
                 cur = {'x0': cur['x0'], 'y0': min(cur['y0'], nx['y0']), 'x1': nx['x1'],
                        'y1': max(cur['y1'], nx['y1']), 't': cur['t'] + nx['t']}
                 cands.append(dict(cur, n=norm(cur['t']), k=k))
+        for c in cands:
+            c['n'] = LETTRE.get(sheet, {}).get(c['n'], c['n'])
         hits = [c for c in cands if c['n'] in pns and len(c['n']) >= 4]
         inside = lambda a, b: a is not b and b['k'] > a['k'] and abs(a['y0'] - b['y0']) < 2 and b['x0'] - 0.5 <= a['x0'] and a['x1'] <= b['x1'] + 0.5
         hits = [c for c in hits if not any(inside(c, o) for o in hits)]
