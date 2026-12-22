@@ -82,7 +82,7 @@ const parSommet = (m) => { if (!TEINTES.has(m)) TEINTES.set(m, Object.assign(m.c
  * biais : avance (m) d'un côté à l'autre du paquet, en plus de l'hélice ; mou : pendant du dessous (m).
  */
 function enrouler(voie, env, tors, s0, s1, { largeur = 0.048, pas = 0.046, ep = 0.003, jeu = 0.0008, graine = 3, biais = 0.011, mou = 0.004, mat }) {
-  const r = alea(graine), N = 26, P = [], F = [], C = [], bandes = [], tour = [];
+  const r = alea(graine), N = 22, P = [], F = [], C = [], bandes = [], tour = [];
   const ngl = Math.ceil((s1 - s0) / (pas * 0.55)) + 4;
   for (let i = 0; i < ngl; i++) {
     const q = r();     // un tour sur six bâille (boyau nu entre deux), un sur quatre se couche loin sur le précédent
