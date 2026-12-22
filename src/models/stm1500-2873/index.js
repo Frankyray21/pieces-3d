@@ -73,8 +73,9 @@ function P002(api) {
     groupe: groupe2873(api),
     // Groupe hydraulique tourné bout pour bout à sa place du modèle de type : la porte de la boîte électrique fait
     // face à la console (François, 16 décembre : « le power pack n'est pas du bon bord »).
-    // Les boyaux du groupe longent son flanc +Z (côté opposé à la porte) jusqu'au bout −X, où ils rejoignent leur tracé.
-    groupeTour: (i) => [[1.45, 0.045, 0.85 + 0.07 * i], [-1.5, 0.045, 0.85 + 0.07 * i], [-2.05, 0.045, 0.3 - 0.05 * i]],
+    // Les boyaux du groupe longent son flanc +Z (côté opposé à la porte) depuis le bout le plus proche de la console et
+    // montent droit à leur raccord ; aucun ne fait le tour du groupe.
+    groupeTour: (i, via) => { const [x] = via[5], [, y, z] = via[4]; return [[1.5, y, z + 0.08], [x + 0.62, y, z], [x + 0.14, y, z], ...via.slice(5)]; },
     disposition: { ...DISPOSITION_TYPE, groupe: { ...DISPOSITION_TYPE.groupe, yaw: DISPOSITION_TYPE.groupe.yaw + Math.PI } },
     salete: 0.8, // machine plus propre que les autres
     plancher: [

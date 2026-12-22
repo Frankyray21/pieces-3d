@@ -83,7 +83,7 @@ const TETE = { repli: -0.62, dessus: true, eau: { x: 0.35, lover: [-1.5, 1.5], r
 
 function P002(api) {
   return vueEnsembleUnite(api, {
-    rotation: { via: viaRotationGaine(TETE), tenir: (i) => tenirPlaque(i) },
+    rotation: { via: viaRotationGaine(TETE), tenir: (i) => tenirPlaque(i, undefined, TETE.repli) },
     ajouts: boyauxDeLaTete(TETE),
     // Les quatre photos sont prises du côté +Z, de l'arrière : même côté à l'ouverture.
     vue: { dir: [-0.3, 0.42, 1.0] },

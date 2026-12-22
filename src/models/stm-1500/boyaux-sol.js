@@ -68,7 +68,7 @@ class Pile {
  * coudes : tours de lissage des coudes au sol (moins : le tracé serre de plus près celui qui contourne une pièce) ; mou :
  * ampleur de l'ondulation (1 par défaut) ;
  * libre : le dernier bout n'est pas un raccord mais traîne au sol (il se pose comme le reste) ;
- * tenir : { p, d, l } tronçon tenu droit (raccord de cloison) ;
+ * tenir : { p, d, l, net } tronçon tenu droit (raccord de cloison) ; net(point) vrai : tracé à garder presque tel quel ;
  * soi : le boyau est lové, il repose aussi sur ses propres tours (points posés plus de 40 cm avant lui).
  */
 function poser(pts, r, pile, { mou = 1, fixe = 0.08, libre = false, coudes = 260, soi = false, tenir = null } = {}) {
@@ -90,11 +90,15 @@ function poser(pts, r, pile, { mou = 1, fixe = 0.08, libre = false, coudes = 260
   }
   const bas = r + GARDE;
   const sol = ech.map((q, k) => !tenu(k) && q.y < r + 0.06);
+  // tenir.net(q) : tracé déjà courbe à cet endroit (demi-tour), lissé dix fois moins que le reste, qui l'écraserait.
+  const net = new Set(); if (tenir?.net) ech.forEach((q, k) => { if (tenir.net(q)) net.add(k); });
+  let passe = 0;
   const lisser = (tours, cond) => {
     for (let t = 0; t < tours; t++) {
+      passe++;
       Q.set(P);
       for (let k = 1; k < n - 1; k++) {
-        if (tenu(k) || (cond && !cond(k))) continue;
+        if (tenu(k) || (cond && !cond(k)) || (passe % 10 && net.has(k))) continue;
         for (let c = 0; c < 3; c++) { const i = k * 3 + c; P[i] = 0.5 * Q[i] + 0.25 * (Q[i - 3] + Q[i + 3]); }
         if (P[k * 3 + 1] < bas) P[k * 3 + 1] = bas;
       }

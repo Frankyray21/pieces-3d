@@ -18,6 +18,7 @@ import base from '../stm-1500/index.js';
 import REFS from '../stm-1500/refs.js';
 import { MECA, SLED_PORTS } from '../stm-1500/drill.js';
 import { MOTOR_PORTS } from '../stm-1500/winch.js';
+import { boyauBranche } from '../stm-1500/boyaux-machine.js';
 
 const MIROIR = new THREE.Matrix4().makeScale(1, 1, -1);
 
@@ -70,15 +71,16 @@ export const TREUIL_RETOURNE = { P042: retourne('P042'), P039: retourne('P039'),
 const W = MECA.winch; // place du bâti du treuil sur le traîneau
 // Raccords arrière (bout) du sélecteur gauche : même abscisse et même hauteur que les raccords avant de SLED_PORTS.
 const DF_X = 0.765, DF_MID = SLED_PORTS[0][1], L0 = SLED_PORTS[0][2], L1 = SLED_PORTS[1][2];
-function tracesMoteur() {
+
+/** Les deux boyaux, branchés comme ceux du modèle de type (écrou, coude tournant sur le moteur, douille sertie). */
+function boyauxTreuil() {
   // Orifice arrière (mB) et avant (mA) du moteur retourné : raccords du modèle de type, de l'autre côté (z → −z).
   const [mB, mA] = MOTOR_PORTS.map(([x, y, z]) => [W.x + x, W.y + y, -z]);
-  const ZM = mA[2];
+  const moteur = (p, vers) => ({ p, d: [0, 1, 0], vers, corps: 'Treuil' });
+  const dos = (z) => ({ p: [DF_X, DF_MID, z], d: [-1, 0, 0], corps: 'Traineau' });
   return [
-    [mA, [mA[0], mA[1] + 0.03, ZM], [mA[0] + 0.006, 0.385, 0.175], [-0.8, 0.395, 0.08], [-0.72, 0.385, -0.1], [-0.63, 0.355, -0.19],
-      [-0.55, 0.33, -0.205], [-0.35, 0.24, -0.205], [-0.1, 0.188, -0.205], [0.3, 0.172, -0.205], [0.62, 0.165, -0.215], [0.72, 0.162, L0], [DF_X, DF_MID, L0]],
-    [mB, [mB[0], mB[1] + 0.03, ZM], [mB[0] + 0.004, 0.41, 0.18], [-0.85, 0.45, 0.07], [-0.76, 0.45, -0.12], [-0.66, 0.42, -0.235],
-      [-0.55, 0.36, -0.255], [-0.35, 0.27, -0.255], [-0.1, 0.198, -0.255], [0.3, 0.18, -0.26], [0.62, 0.17, -0.285], [0.72, 0.162, L1], [DF_X, DF_MID, L1]],
+    boyauBranche(moteur(mA, [0.55, 0, -1]), dos(L0), 0.014, { via: [[-0.74, 0.395, -0.03], [-0.62, 0.36, -0.17], [-0.35, 0.24, -0.205], [-0.1, 0.188, -0.205], [0.3, 0.172, -0.205], [0.56, 0.163, -0.228]] }),
+    boyauBranche(moteur(mB, [0.35, 0, -1]), dos(L1), 0.014, { via: [[-0.77, 0.43, -0.09], [-0.65, 0.4, -0.225], [-0.35, 0.262, -0.255], [-0.1, 0.198, -0.255], [0.3, 0.178, -0.265], [0.56, 0.165, -0.298]] }),
   ];
 }
 
@@ -92,12 +94,11 @@ export function boyauxMoteurRetourne(api) {
     add(obj) {
       const vieux = obj.children?.filter((c) => c.userData.circuit === 'treuil') || [];
       if (vieux.length === 2) {
-        const traces = tracesMoteur();
+        const neufs = boyauxTreuil();
         vieux.forEach((h, i) => {
-          const n = api.S.hose(traces[i], 0.014);
-          Object.assign(n.userData, h.userData);
-          n.userData.hose = { pts: traces[i].map((p) => new THREE.Vector3(...p)), r: 0.014 };
-          obj.add(n);
+          const { branche } = neufs[i].userData; // prises du moteur retourné : celles du modèle de type ne valent plus
+          Object.assign(neufs[i].userData, h.userData, { branche });
+          obj.add(neufs[i]);
           obj.remove(h);
         });
       }

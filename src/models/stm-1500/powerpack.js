@@ -67,7 +67,7 @@ const DRAINS = [
 // Aspirations sur les flancs −Z : coude de rue 3 po vers le bas à 45° vers le moteur et mamelon cannelé
 // (A11VO130), 2501-24-24 (A10VO45K), coude 6801-24-24 sortie vers le haut (A10VO45N).
 const SUC = (() => {
-  const J = [0.40, AX.y, AX.z - PUMPS[0].w / 2 - 0.03 - 0.065], d = [-SQ, -SQ, 0];
+  const J = [0.40, AX.y, AX.z - PUMPS[0].w / 2 - 0.03 - 0.065], d = [0.5, -Math.sqrt(0.75), 0]; // tourné vers l'avant : à 45° vers le moteur, le boyau 3 po plierait
   const kF = [0.72, AX.y, AX.z - PUMPS[1].w / 2 - 0.025];
   const nPos = [0.95, AX.y, AX.z - PUMPS[2].w / 2 - 0.14 * 0.07];
   return [
@@ -294,7 +294,7 @@ export function P069(api) {
   P('6801F-06-06', seated(S, 0.016, 0.04, [PRESS[0], ay + 0.055, zA + 0.0125], 'y'), [0, 0.2, 0.2]);
   // Aspiration de l'A11VO130 (flanc −Z) : 18 — bride code 61, 24 — joint, 34 — vis CHC, 26 — coude de rue
   // 3 po vers le bas à 45° vers le moteur, 20 — mamelon cannelé 3 po.
-  const zAm = az - A.w / 2, J = SUC[0].J, d = SUC[0].d, rd = [0, 0, (3 * Math.PI) / 4];
+  const zAm = az - A.w / 2, J = SUC[0].J, d = SUC[0].d, rd = [0, 0, Math.atan2(-d[0], d[1])]; // de +Y vers d
   P('SP43-24-24', at(box(0.13, 0.13, 0.03, 'zinc', { r: 0.015 }), [J[0], ay, zAm - 0.015]), [0, 0, -0.2]);
   P('568-237', at(torus(0.045, 0.0016, 'rubber', { axis: 'z' }), [J[0], ay, zAm]), [0, 0, -0.15]);
   const shcs = (dd, len) => lathe([[0, -len], [dd / 2, -len], [dd / 2, 0], [dd * 0.75, 0], [dd * 0.75, dd], [dd * 0.3, dd], [dd * 0.3, dd * 0.45], [0, dd * 0.45]], 'blackOxide', { axis: '-z', seg: 16 });
@@ -730,7 +730,7 @@ export function P068(api) {
   const tuyaux = group(
     // Aspiration 3 po : de la vanne (côté +Z) sous les pompes jusqu'à l'about du coude de l'A11VO130 (côté −Z).
     clamp({ E: V0.p, n: [0, -1, 0], rm: 0.0345 }, { E: S0.p, n: S0.n, rm: 0.0445 },
-      [[0.66, 0.235, 0.17], [0.36, 0.205, -0.09]], S0.r, 0.1),
+      [[0.72, 0.15, -0.01]], S0.r, 0.1),
     clamp({ E: S1.p, n: S1.n, rm: 0.0152 }, { E: V1.p, n: [0, -1, 0], rm: 0.0193 }, [], S1.r, 0.1),
     clamp({ E: S2.p, n: S2.n, rm: 0.0145, o: 0.016 }, { E: V2.p, n: [0, -1, 0], rm: 0.0193, o: 0.016 }, [], S2.r, 0),
     // Drains des carters → collecteur (601P, 602P, 601P), en nappes étagées au-dessus de la cloche et des pompes.
