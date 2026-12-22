@@ -66,6 +66,11 @@ const ZONE = (note) => UI('#m-zone', (c) => {
 });
 /** Bouton du panneau de la mission avant, pendant et après un travail sur la foreuse (intervention.js). */
 const TRAVAIL = (id, fr, an, o = {}) => UI(`#m-${id}`, e(`${fr} Bouton « ${BOUTONS[id].fr} » du panneau de la mission.`, `${an} “${BOUTONS[id].en}” button in the mission panel.`), o);
+/** Purge avant d'ouvrir un raccord (p. 48) : l'air, alimentation débranchée d'abord ; l'huile, ensembles abaissés ou tenus. */
+const PURGER = {
+  air: TRAVAIL('purger', 'Circuit d’air : faire débrancher l’alimentation en air de la foreuse et du compresseur, puis relâcher la pression, avant qu’on ouvre un raccord (p. 48).', 'Air circuit: have the air supply to the rig and the compressor disconnected, then the pressure released, before anyone opens a fitting (p. 48).'),
+  huile: TRAVAIL('purger', 'Circuit d’huile : faire abaisser ou tenir les ensembles de la foreuse et relâcher la pression, avant qu’on ouvre un raccord (p. 48).', 'Oil circuit: have the rig assemblies lowered or held and the pressure released, before anyone opens a fitting (p. 48).'),
+};
 /** Avertisseur avant une reprise du déplacement : porteur arrêté depuis ARRET_DEPART s ou plus (pilote.js) sans
  *  klaxon depuis son dernier départ, hors du marquage (sur le marquage, l'étape se termine). But de garde : revérifié
  *  à chaque calcul, même après que la séquence l'a dépassé. */
@@ -405,7 +410,7 @@ export const GUIDES = {
     // avant qu'on touche à la foreuse (p. 47 à 50) : l'eau avant l'air (p. 204, étape 3), puis les deux moteurs, le verrou, la purge
     [B('water', false), B('drill-air', false), B('collar-air', false), B('compressor', false), B('hydraulic-pump', false)],
     [TRAVAIL('cadenas', 'Tout est arrêté : faire verrouiller les panneaux haute tension et les batteries, pour que rien ne démarre pendant le travail (p. 48 à 50).', 'Everything is stopped: have the high-voltage panels and the batteries locked, so that nothing starts during the work (p. 48 to 50).', { fait: (c) => c.panne.cadenas }),
-      TRAVAIL('purger', 'Circuit d’air ou d’huile : faire relâcher la pression avant qu’on ouvre un raccord (p. 48).', 'Air or oil circuit: have the pressure released before anyone opens a fitting (p. 48).', { fait: (c) => c.panne.purge })],
+      UI('#m-purger', (c) => PURGER[c.panne.def?.circuit === 'air' ? 'air' : 'huile'].texte, { fait: (c) => c.panne.purge })],
     [TRAVAIL('corriger', 'La foreuse est isolée : le travail peut commencer.', 'The rig is isolated: the work can start.')],
     [TRAVAIL('retirer', 'Le verrou se retire quand le travail de tous est terminé (p. 49, étape 4).', 'The lock comes off when everyone’s work is done (p. 49, step 4).')],
     [B('reset', undefined, { fait: (c) => !c.s.alarmes.length })],

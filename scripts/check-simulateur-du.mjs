@@ -102,6 +102,12 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
   // travail après une alarme (p. 47 à 50) : circuit connu, boutons et messages FR/EN ; l'air et l'huile se purgent (p. 48)
   for (const p of PANNES) verifier(['eau', 'air', 'huile', 'electrique'].includes(p.circuit), `alarme ${p.n} : circuit « ${p.circuit} »`);
   verifier(PANNES.filter(Travail.aPurger).map((p) => p.n).join() === '4,15,16,23', `alarmes à purger : ${PANNES.filter(Travail.aPurger).map((p) => p.n).join(', ')}`);
+  // purge (p. 48) : l'air, alimentation débranchée d'abord ; l'huile, ensembles abaissés ou tenus
+  for (const p of PANNES.filter(Travail.aPurger)) {
+    const [x] = Travail.MESSAGES[Travail.intervenir({ panne: { cadenas: true, def: p }, s: {} }, null, 'purger')];
+    verifier(p.circuit === 'air' ? /alimentation en air.*débranchée.*p\. 48/i.test(x.fr) && /air supply.*disconnected.*p\. 48/i.test(x.en) && !/ensembles/.test(x.fr)
+      : /ensembles.*abaissés.*p\. 48/.test(x.fr) && /assemblies lowered.*p\. 48/.test(x.en), `alarme ${p.n} : le message de la purge dit quoi faire pour ce circuit`);
+  }
   verifier(Object.values(Travail.BOUTONS).every(bilingue) && Object.values(Travail.MESSAGES).every(([x, ton]) => bilingue(x) && ton), 'travail après une alarme : boutons et messages FR/EN');
   if (echecs === e0) console.log(`✓ scénarios : ${SCENARIOS.length} scénarios FR/EN, 100 et réussi étapes faites, abandon et faute critique ; ${TOUS_POINTS.length} points de contrôle, ${PANNES.length} alarmes`);
 }
