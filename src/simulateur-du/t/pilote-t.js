@@ -200,6 +200,8 @@ export function creerPiloteT({ rig, plant, eris, model, env, chenilles, axe }) {
   let compPrec = false; // compresseur en marche au pas précédent (l'arrêt d'urgence l'arrête aussitôt)
   // refus signalés : un événement « verrou » par appui (front montant), pas un par image
   let refusPrec = new Set(), refusCour = new Set();
+  // message de l'arrêt d'un mouvement en appui, redit tant que la commande pousse : [français, anglais] (comme pilote.js)
+  const msgContact = new Map();
   /** m : { fr, en } ; l'événement garde les deux langues (bilan de la partie, bilan.js). */
   function refuser(cle, m) {
     refusCour.add(cle);
@@ -253,7 +255,8 @@ export function creerPiloteT({ rig, plant, eris, model, env, chenilles, axe }) {
       const b0 = rig.bodies.get(a);
       // coucher le mât non centré ou élindes sorties : le mouvement s'arrête au seuil de 45°
       const cible = d > 0 ? b0.max : b0.min;
-      if (etat.contact.get(a) === d) { msg = `${t2(NOM[a].fr, NOM[a].en)} : ${t2('en appui (pression maximale).', 'bearing (maximum pressure).')}`; continue; }
+      // l'arrêt garde son message (« rentrer un peu l'avance ») : le générique le remplacerait dès l'image suivante
+      if (etat.contact.get(a) === d) { msg = t2(...(msgContact.get(a) ?? [`${NOM[a].fr} : en appui (pression maximale).`, `${NOM[a].en}: bearing (maximum pressure).`])); continue; }
       const dm = plant.toward(a, cible, Math.max(0.12, k));
       if (dm) demandes.push(dm);
       mobiles.push({ a, cible, d });
@@ -301,9 +304,10 @@ export function creerPiloteT({ rig, plant, eris, model, env, chenilles, axe }) {
           retour();
           etat.contact.set(a, Math.sign(qdot));
           emit({ type: 'contact', quoi: a });
-          msg = a === 'tilt'
-            ? t2('Pied du mât au sol : rentrer un peu l’avance (Feed Retract) pour finir de dresser le mât.', 'Mast foot on the ground: retract the feed a little to finish standing the mast up.')
-            : `${t2(NOM[a].fr, NOM[a].en)} : ${t2('contact au sol.', 'ground contact.')}`;
+          msgContact.set(a, a === 'tilt'
+            ? ['Pied du mât au sol : rentrer un peu l’avance (Feed Retract) pour finir de dresser le mât.', 'Mast foot on the ground: retract the feed a little (Feed Retract) to finish standing the mast up.']
+            : [`${NOM[a].fr} : contact au sol.`, `${NOM[a].en}: ground contact.`]);
+          msg = t2(...msgContact.get(a));
           continue;
         }
         if (a === 'stingUp') {
@@ -313,7 +317,8 @@ export function creerPiloteT({ rig, plant, eris, model, env, chenilles, axe }) {
             retour();
             etat.contact.set(a, 1);
             emit({ type: 'toit' });
-            msg = t2('Élinde supérieure : appui au toit.', 'Upper stinger: bearing on the back (roof).');
+            msgContact.set(a, ['Élinde supérieure : appui au toit.', 'Upper stinger: bearing on the back (roof).']);
+            msg = t2(...msgContact.get(a));
             continue;
           }
         } else {
@@ -344,7 +349,7 @@ export function creerPiloteT({ rig, plant, eris, model, env, chenilles, axe }) {
         if (etat.contact.has('toit') && sousPlafond(MAT).marge >= JEU_TOIT + REARME) etat.contact.delete('toit');
         if (etat.contact.has('paroi') && jeuParoi(b1) >= REARME) etat.contact.delete('paroi');
       }
-      etat.contact.delete(a);
+      etat.contact.delete(a); msgContact.delete(a);
       // un autre mouvement a pu dégager un contact au sol (ex. Feed Retract libère Dump Up) : on réessaiera
       for (const c of [...etat.contact.keys()]) if (!['stingDn', 'stingUp', 'toit', 'paroi'].includes(c)) etat.contact.delete(c);
       bouge = true;

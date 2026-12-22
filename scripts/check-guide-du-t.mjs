@@ -146,6 +146,17 @@ export async function placeDuMat(lancerT) {
   return r.map((x) => ({ ...x, ok: x.toit >= 0.02 && x.sol >= -0.002 }));
 }
 
+/** Avance trop sortie, Dump Up tenu jusqu'à l'arrêt, puis encore 1 s : message affiché à la fin. */
+export function messageAuSol(lancerT) {
+  const { eris, s, pilote, rig } = lancerT('t-mise-en-place');
+  for (const [k, v] of Object.entries({ tilt: 15 * DEG, ext: -0.35, outF: -DT311.GARDE_STAB, outR: -DT311.GARDE_STAB })) rig.set(k, v);
+  s.mode = 'setup'; s.couche.setup = 'feed'; s.ampli = { L: { x: 1, y: 1 }, R: { x: 1, y: 1 } };
+  const ax = eris.axes().L;
+  eris.stick('L', ax.left === 'dump-up' ? -1 : ax.right === 'dump-up' ? 1 : 0, ax.up === 'dump-up' ? 1 : ax.down === 'dump-up' ? -1 : 0);
+  for (let t = 0, depuis = 0; t < 30 && depuis < 1; t += 0.05) { pilote.pas(0.05); if (pilote.etat.contact.has('tilt')) depuis += 0.05; }
+  return pilote.etat.msg?.texte ?? '';
+}
+
 /** Parcours : chaque scénario suivi à la lettre (des deux côtés), puis les fausses manœuvres. */
 export function casT({ a, et, tenir, faire, estop, pousser, sensDe }) {
   const v = (B, k) => B.ctx.v(k);

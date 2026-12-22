@@ -234,7 +234,7 @@ cas.push(
 
 if (T_SEULE) cas.length = 0;
 // ---------------------------------------------------------------- DU311-T
-const { preparerT, casT, placeDuMat } = await import('./check-guide-du-t.mjs');
+const { preparerT, casT, placeDuMat, messageAuSol } = await import('./check-guide-du-t.mjs');
 const outils = { a, et, tenir, faire, estop, pousser, sensDe, DEG };
 cas.push(...casT(outils));
 let lancerT = null;
@@ -243,6 +243,9 @@ for (const c of cas) {
   if (SEUL && c.nom !== SEUL) continue;
   if (c.t && !lancerT) {
     lancerT = await preparerT();
+    const msg = messageAuSol(lancerT), utile = /rentrer un peu l’avance/.test(msg);
+    if (!utile) echecs++;
+    console.log(`${utile ? '✓' : '✕'} DU311-T, pied du mât au sol, Dump Up tenu : « ${msg} »`);
     for (const m of await placeDuMat(lancerT)) {
       if (!m.ok) echecs++;
       console.log(`${m.ok ? '✓' : '✕'} DU311-T, place du mât au poste de forage : ${m.nom}, avance ${(m.avance * 100).toFixed(1)} cm, ${(m.toit * 100).toFixed(1)} cm sous le toit, ${(m.sol * 100).toFixed(1)} cm au-dessus du sol`);
