@@ -538,10 +538,14 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     if (face || !SEULES.has(id)) { t.qObj = face || obj; t.q = t.qObj.worldToLocal(_w.set(x, -y, 0).applyMatrix4(repere.matrixWorld).clone()); }
     // autres points le long de la pièce [point, point d'en face] : pour quand le premier est caché (coupe-visee.js)
     // (pièce plus longue que la vue, comme le tube extérieur : tous les quelques centimètres, pour en avoir un à l'écran)
-    const b = boite(obj), lg = b.max.x - b.min.x, pt = (o, xa, ya) => o.worldToLocal(_w.set(xa, ya, 0).applyMatrix4(repere.matrixWorld).clone());
-    const ds = lg > 0.4 ? [0.05, 0.1, 0.16, 0.23, 0.31, 0.4, 0.5, 0.6].flatMap((d) => [d, -d]) : [0.25 * lg, -0.25 * lg, 0.42 * lg, -0.42 * lg];
+    // (boîte dans le repère du point : train retourné, les places d'à côté des pièces courtes tombaient toutes hors d'elles)
+    const b = boite(obj).applyMatrix4(repere.matrixWorld.clone().invert()), lg = b.max.x - b.min.x, pt = (o, xa, ya) => o.worldToLocal(_w.set(xa, ya, 0).applyMatrix4(repere.matrixWorld).clone());
+    const ds = lg > 0.4 ? [0.05, 0.1, 0.16, 0.23, 0.31, 0.4, 0.5, 0.6].flatMap((d) => [d, -d]) : [0.5, 0.3, 0.7, 0.14, 0.86].map((f) => b.min.x + f * lg - x);
+    // (overshot : le long de ses coques, au ras de leur dehors : sa paroi, jamais un cliquet)
+    const coque = id === 'overshot' ? PIECES.overshot.filter((p) => (P.O.coques || []).includes(String(p.userData.partRef))).map((p) => [p, boite(p).applyMatrix4(ov.matrixWorld.clone().invert())]) : null;
     t.m = x;
-    t.autres = repere === ov ? [] : ds.map((d) => x + d).filter((xa) => xa > b.min.x + 0.01 && xa < b.max.x - 0.01).map((xa) => [pt(obj, xa, y), t.q ? pt(t.qObj, xa, -y) : null, xa]);
+    t.autres = coque ? coque.flatMap(([p, c]) => [0.15, 0.5, 0.85].map((f) => { const xa = c.min.x + f * (c.max.x - c.min.x), ya = -0.95 * c.max.y; return [pt(obj, xa, ya), pt(t.qObj, xa, -ya), xa]; }))
+      : ds.map((d) => x + d).filter((xa) => xa > b.min.x + 0.002 && xa < b.max.x - 0.002).map((xa) => [pt(obj, xa, y), t.q ? pt(t.qObj, xa, -y) : null, xa]);
     return t;
   });
 
