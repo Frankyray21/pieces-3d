@@ -50,6 +50,13 @@ for (const eq of avec('donnees')) {
     `${liste.length} consignes : aucun chiffre perdu par la mise en étapes (LP12 P115, tolérance entière ; DU311-TVK P140, repère 26)${perdus.map((c) => ` ; ${c.eq} ${c.id}`).join('')}`);
 }
 
+// ---------------------------------------------------------------- couple des roues avant (LP12, page P183)
+{
+  const de = (ref) => lire('lp12-4845', 'consignes').consignes.filter((c) => c.asm === 'P183' && c.items?.includes(ref)).map((c) => c.fr);
+  verifie(['3', '4', '5'].every((r) => de(r).length === 1 && /428 lbf·pi/.test(de(r)[0])) && ['8', '9', '10'].every((r) => de(r).every((t) => /^Valeur douteuse/.test(t))),
+    'LP12, P183 : 428 lbf·pi va aux vis M20 du moteur de roue (réf. 3, 4, 5) ; la valeur imprimée près des vis de 3/8 po est dite douteuse');
+}
+
 // ---------------------------------------------------------------- plancher de foreuse : cotes de la 3D (PRO-DD-ST-003)
 {
   const { cotes } = await import('../src/refonte/plancher-dd/cotes.js');
