@@ -27,7 +27,7 @@ pose({ nom: 'gaine', axe: true, r: 0.0268, a: { p: [3.06, 1.14, -0.24], d: [1, 0
 // ---- Moteurs de rotation → platine : par-dessus la tête, à gauche du mât.
 pose({ nom: 'tête', axe: true, r: 0.0268, a: { p: [3.98, 2.54, -0.3], d: [-1, 0, -0.3] }, b: { p: [3.61, 2.0, -0.36], d: [0, 1, 0] }, courbe: 5.5, mou: 1.0, raide: 0.5, via: [[3.8, 2.46, -0.37], [3.66, 2.25, -0.38]] });
 [[0, 2, 0], [1, 2, 1], [2, 3, 0], [3, 3, 1]].forEach(([m, i, k], j) => pose({ nom: `tête ${j + 1}`, r: 0.011, a: TETE.moteurs[m], b: { ...platine(i, k), vers: [0, 1, -1] }, faisceau: ['tête', j, 4, 0.02, 0.02], chute: 0.25,
-  via: m < 2 ? [[4.29, 2.35, TETE.moteurs[m].p[2] - 0.01], [4.2, 2.5, -0.22]] : [[4.3, 2.38, TETE.moteurs[m].p[2] - 0.005], [4.26, 2.53, 0.08], [4.18, 2.57, -0.06]] }));
+  via: m < 2 ? [[4.29, 2.35, TETE.moteurs[m].p[2] - 0.01], [4.2, 2.5, -0.22]] : [[4.308, 2.42, TETE.moteurs[m].p[2]], [4.29, 2.6, 0.1], [4.21, 2.68, -0.04], [4.09, 2.64, -0.2]] }));
 // ---- Eau et air : joint tournant → bride du cadre avant.
 pose({ nom: 'eau joint', r: 0.028, a: TETE.joint, b: { p: [CLOISON.x + CLOISON.e / 2 + 0.014, CLOISON.yR, CONDUITE_AIR.z], d: [1, 0, 0] }, courbe: 8, mou: 1.0, chute: 0.4,
   via: [[4.19, 2.33, 0.35], [4.16, 2.13, 0.47], [4.02, 1.6, 0.58], [3.76, 1.0, 0.62], [3.35, 0.86, 0.52]] });
