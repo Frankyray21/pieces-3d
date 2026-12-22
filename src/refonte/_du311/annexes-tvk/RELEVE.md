@@ -11,7 +11,7 @@ vue du bas (az 225) `px = 415 + 138,6 (z − x)`, `py = 1523 − 80 (x + z) − 
 | P208 | centre de la face C du moteur, axe vertical, pompes en bas | −2,07 ; 1,16 ; 0,77 | P1 S1 T1 LS1 (100 cc), P2 S2 T2 LS2 (74 cc), elec |
 | P210, P336 | milieu, axe Y, moyeu du moteur en haut | dans P208 à y = −0,127 | aucune |
 | P212 | centre de l'aspiration S1 sur l'axe du groupe | P208 + (0 ; −0,46 ; 0) | pompe1, pompe2, reservoirD, reservoirAv, reservoirG, pompeDiesel (faces d'appui) |
-| P218 | entre les deux manchons du support | −3,05 ; 1,07 ; 0,75 | sortieV30, sortieStd, entreeA, entreeB, pompeB |
+| P218 | entre les deux manchons du support | −3,05 ; 1,155 ; 0,75 (relevé de 85 mm : ses entrées de graisse tombaient dans le réservoir P370) | sortieV30, sortieStd, entreeA, entreeB, pompeB |
 | P220 | centre de la face des cadrans (vers −X) | −1,33 ; 1,44 ; −0,85 | rotation, airReservoir, airMine, huileCompresseur, hydraulique, coupleP, coupleT |
 | P232 | repère de la machine | 0 ; 0 ; 0 | aucune |
 | P238 | dessous de l'embase du dévidoir | non lue (cachée sous la traverse avant) ; environ −0,1 ; 1,6 ; 0,65 | alimentation, coupleur |

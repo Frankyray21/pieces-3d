@@ -114,7 +114,7 @@ export const P336 = (api, opts = {}) => {
   const teteB = (dd, L0) => geoDe(S.bolt(dd, e ? 0 : L0, 'zinc', { axis: 'z' }));
   const serie = (ref, n, R, zz, geo, ecl, m) => { const pts = couronne(n, R, zz, 0.1); const a = pts.map(([x, y, q]) => [m4([CH.xa + x, CH.y + y, q]), m4([CH.xa - x, CH.y + y, -q], [0, PI, 0])]); const gp = a.map(([p, q]) => { const o = new THREE.Mesh(geo, mat(m)), o2 = new THREE.Mesh(geo, mat(m)); p.decompose(o.position, o.quaternion, o.scale); q.decompose(o2.position, o2.quaternion, o2.scale); return G(o, o2); }); if (e) api.part(ref, fondre(gp), ecl); else gp.forEach((o, i) => api.part(ref, o, ecl, { noLabel: i > 0 })); };
   const ronde = (ro, ri, h) => geoDe(S.washer(ro, ri, h, 'zinc', { axis: 'z' }));
-  serie('14', 18, 0.166, zDent + 0.0215, teteB(0.016, 0.05), [-0.75, 0, 0], 'zinc');
+  serie('14', 18, 0.166, zDent + (e ? 0.017 : 0.0215), teteB(0.016, 0.05), [-0.75, 0, 0], 'zinc');
   if (!e) serie('15', 18, 0.166, zDent + 0.0193, ronde(0.0155, 0.0085, 0.003), [-0.58, 0, 0], 'zinc');
   if (!e) serie('11', 20, 0.165, CH.zm + 0.0265, teteB(0.016, 0.05), [-0.28, 0.35, 0], 'zinc');
   if (!e) serie('12', 20, 0.165, CH.zm + 0.0235, ronde(0.0155, 0.0085, 0.003), [-0.18, 0.28, 0], 'zinc');
@@ -134,7 +134,7 @@ export const P336 = (api, opts = {}) => {
   if (!e) {
     const b = geoDe(S.bolt(0.014, 0.03, 'zinc', { axis: '-y' })), bh = geoDe(S.bolt(0.014, 0.03, 'zinc')), w = geoDe(S.washer(0.0135, 0.0075, 0.0028, 'zinc'));
     [...GAL, null].forEach((q, i) => { const [x, y] = q || [CAR[0], CAR[1] - 0.008], up = q ? -1 : 1, yy = q ? y + 0.028 : y - 0.028; for (const [a, c] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const nl = { noLabel: !(i === 0 && a < 0 && c < 0) }; api.part('26', deux(() => T(new THREE.Mesh(up > 0 ? bh : b, mat('zinc')), [x + a * 0.043, yy + up * 0.003, c * 0.108])), [0, up * 0.5, 0], nl); api.part('27', deux(() => T(new THREE.Mesh(w, mat('zinc')), [x + a * 0.043, yy + up * 0.0014, c * 0.108])), [0, up * 0.43, 0], nl); } });
-  } else api.part('26', deux(() => [-1, 1].flatMap((c) => [-1, 1].map((a) => S.cyl(0.011, 0.009, 'zinc', { seg: 6, pos: [CAR[0] + a * 0.043, CAR[1] - 0.03, c * 0.108] })))), [0, 0.5, 0]);
+  } else api.part('26', deux(() => [-1, 1].flatMap((c) => [-1, 1].map((a) => S.cyl(0.011, 0.009, 'zinc', { seg: 6, pos: [CAR[0] + a * 0.043, CAR[1] - 0.0425, c * 0.108] })))), [0, 0.5, 0]);
   // Guides sous la roue folle
   const guide = (s) => { const zg = s * 0.066, p = conge([[X(950), Y(1436)], [X(1034), Y(1436)], [X(1034), Y(1449), 0.03], [X(1022), Y(1453), 0.02], [X(956), Y(1459), 0.012], [X(950), Y(1455), 0.006], [X(960), Y(1445)], [X(957), Y(1440)]], 0).map(([x, y]) => [x, Math.max(y, 0.062)]); return [tole('z', p, zg, 0.014, 'rougeMRI'), tole('y', [[X(956), zg - 0.034], [X(1034), zg - 0.034], [X(1034), zg + 0.034], [X(956), zg + 0.034]], Y(1436) - 0.006, 0.012, 'rougeMRI'), [977, 1009].map((x) => T(S.box(0.01, 0.06, 0.028, 'rougeMRI'), [X(x), Y(1436) - 0.04, zg + s * 0.02]))]; };
   for (const s of [-1, 1]) api.part('3', deux(() => guide(s)), [0.3, -0.35, 0], { noLabel: s > 0 });
