@@ -26,7 +26,8 @@ const F09T = { 14: { red: M.noirSupport }, 19: { red: M.noirSupport }, 21: { fon
 
 export default {
   // Machine neuve et un peu sale : peinture intacte.
-  F04: avecPatine(teint(F04, (r) => (r === '8' ? { black: M.noirLaque } : null)), { cle: '5200', etat: 'neuve' }), F05: teint(F05, JAUNE), F06: teint(F06, JAUNE), F07,
+  F04: avecPatine(teint(F04, (r) => (r === '8' ? { black: M.noirLaque } : null)), { cle: '5200', etat: 'neuve' }), F05: teint(F05, JAUNE), F06: teint(F06, JAUNE),
+  F07: (api, o) => F07(api, { seul: true, ...o }),      // la page F07 dessine un seul moteur (liste : quantités des deux chenilles)
   F08: teint(F08, (r) => F08T[r], null, 'F08'), F09: teint(F09, (r) => F09T[r], { facade: true }, 'F09'), F10, F11, F12, F13, F14, F15, F16, F17, F18,
 };
 
