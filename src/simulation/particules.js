@@ -8,12 +8,12 @@ const SORTES = {
   poussiere: { c: [0.36, 0.34, 0.31], a: 0.16, t: 0.07, vie: [2.2, 4.2], g: -0.08, tr: 1.3, cr: 0.42, rebond: 0 },
   eclat: { c: [0.32, 0.31, 0.3], a: 1, t: 0.014, vie: [0.8, 1.6], g: 9.8, tr: 0.3, cr: 0, rebond: 0.25 },
   // boue de forage au diamant : roc broyé dans l'eau, gris beige
-  boue: { c: [0.4, 0.38, 0.35], a: 0.9, t: 0.026, vie: [0.6, 1.4], g: 9.8, tr: 0.4, cr: 0.02, rebond: 0 },
+  boue: { c: [0.4, 0.38, 0.35], a: 0.9, t: 0.015, vie: [0.6, 1.4], g: 9.8, tr: 0.4, cr: 0.01, rebond: 0 },
   // boue de forage ITH (Cubex) : roc broyé gris foncé, mouillé (aspect non validé)
   boueRoc: { c: [0.15, 0.155, 0.16], a: 0.95, t: 0.02, vie: [0.6, 1.4], g: 9.8, tr: 0.4, cr: 0.01, rebond: 0 },
-  eau: { c: [0.42, 0.43, 0.44], a: 0.6, t: 0.012, vie: [0.4, 0.9], g: 9.8, tr: 0.2, cr: 0, rebond: 0 },
+  eau: { c: [0.5, 0.5, 0.5], a: 0.7, t: 0.008, vie: [0.35, 0.8], g: 9.8, tr: 0.2, cr: 0, rebond: 0 },
   // goutte qui tombe d'un tube ou d'un joint mouillé : plus grosse et plus claire (reflet), pour qu'on la voie
-  goutte: { c: [0.72, 0.76, 0.8], a: 0.85, t: 0.022, vie: [0.5, 0.9], g: 9.8, tr: 0.1, cr: 0, rebond: 0 },
+  goutte: { c: [0.72, 0.76, 0.8], a: 0.85, t: 0.014, vie: [0.5, 0.9], g: 9.8, tr: 0.1, cr: 0, rebond: 0 },
   air: { c: [0.55, 0.57, 0.6], a: 0.16, t: 0.12, vie: [0.8, 1.6], g: -0.05, tr: 2.2, cr: 0.6, rebond: 0 },
   // brume : eau de forage pulvérisée au collet et par les tiges qui tournent ; elle s'étale et reste un moment dans
   // l'air de la galerie (aspect : valeurs non validées)
@@ -44,23 +44,27 @@ export function creerParticules(scene, n = 600) {
   const mat = new THREE.ShaderMaterial({
     uniforms: { carte: { value: texturePoint() }, echelle: { value: 600 }, ...THREE.UniformsLib.fog },
     vertexShader: `
-      attribute float taille; attribute vec4 teinte; varying vec4 vT;
+      attribute float taille; attribute vec4 teinte; varying vec4 vT; varying float vNet;
       uniform float echelle;
       #include <fog_pars_vertex>
       void main() {
         vT = teinte;
+        vNet = step(taille, 0.035); // gouttes et éclats (petits) : bord net ; poussière et brume (grandes) : floues
         vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
         gl_PointSize = taille > 0.0 ? min(160.0, taille * echelle / max(0.05, -mvPosition.z)) : 0.0;
         gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`,
     fragmentShader: `
-      uniform sampler2D carte; varying vec4 vT;
+      uniform sampler2D carte; varying vec4 vT; varying float vNet;
       #include <fog_pars_fragment>
       void main() {
-        float a = texture2D(carte, gl_PointCoord).a * vT.a;
+        float r = length(gl_PointCoord - 0.5);
+        // goutte : disque net avec un point de reflet, au lieu d'une boule floue
+        float a = mix(texture2D(carte, gl_PointCoord).a, 1.0 - smoothstep(0.3, 0.46, r), vNet) * vT.a;
         if (a < 0.01) discard;
-        gl_FragColor = vec4(vT.rgb, a);
+        float reflet = vNet * (1.0 - smoothstep(0.0, 0.16, length(gl_PointCoord - vec2(0.38, 0.36))));
+        gl_FragColor = vec4(vT.rgb * (1.0 + 0.9 * reflet), a);
         #include <colorspace_fragment>
         #include <fog_fragment>
       }`,
