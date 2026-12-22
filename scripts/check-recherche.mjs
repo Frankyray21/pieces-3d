@@ -70,6 +70,12 @@ try {
     verifie(r.length > 0 && !absentes.length && !fausses.length, `« ${q} » : ${r.length} pièces${absentes.length ? ` ; absentes : ${absentes.slice(0, 4).map((e) => e.desc).join(' | ')}` : ''}${fausses.length ? ` ; de trop : ${fausses.slice(0, 4).map((x) => x.e.desc).join(' | ')}` : ''}`);
   }
 
+  // Les premières lignes de la liste, comme on les lit au téléphone : la pièce demandée, pas une voisine.
+  for (const [q, cur, voulu] of [['filtre à huile', 'lp12-4845', / oil filter /], ['filtre à air', 'cubex-mri-5200', / air filter /]]) {
+    const r = chercher(q, { indexes, index: equipment, cur }).out.part.slice(0, 5).map((x) => x.e);
+    verifie(r.length === 5 && r.every((e) => (e.noms || [e.hay]).some((nom) => voulu.test(nom))), `« ${q} » : les cinq premières sont les bonnes (${r.slice(0, 2).map((e) => e.desc).join(', ')}…)`);
+  }
+
   // Faute de frappe : le mot connu le plus proche, ou rien.
   const vocab = new Map(['verin', 'filtre', 'roulement', 'hydraulique', 'compresseur', 'pompe', 'treuil', 'foreuse'].map((m) => [m, 10]));
   for (const [tape, voulu] of [['verrin', 'verin'], ['flitre', 'filtre'], ['rouleman', 'roulement'], ['hidraulique', 'hydraulique'], ['compreseur', 'compresseur'], ['pomp', 'pompe'], ['zzzzqq', null], ['table', null]]) {

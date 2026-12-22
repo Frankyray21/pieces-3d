@@ -348,6 +348,7 @@ export function buildIndex(eq) {
   }
   const list = [...parts.values()].map((e) => {
     e.hay = hayOf(...e.descs);
+    if (e.descs.size > 1) e.noms = [...e.descs].map((d) => hayOf(d)); // même numéro, plusieurs noms au manuel
     e.ctxHay = hayOf(...e.descs, ...e.ctx);
     e.keys = [...e.keys].filter(Boolean);
     e.has3d = e.uses.some((u) => u.has3d);
@@ -450,7 +451,12 @@ export function chercher(q, { indexes, index, cur, view = null, enErreur = () =>
           if (v > s) s = v;
         }
       }
-      if (!s && matchAll(e.hay, P.words)) s = 300 + (e.hay.startsWith(P.words[0].alts[0]) ? 20 : 0) + (matchLit(e.hay, P.words) ? LIT : 0);
+      if (!s && matchAll(e.hay, P.words)) {
+        s = 300 + (e.hay.startsWith(P.words[0].alts[0]) ? 20 : 0) + (matchLit(e.hay, P.words) ? LIT : 0);
+        // Même numéro sous deux noms au manuel (AIR FILTER ELEMENT, OIL LEVEL PROBE) : les mots pris un peu dans l'un, un
+        // peu dans l'autre ne font pas un « filtre à huile » ; la pièce reste trouvée, après les vraies.
+        if (P.words.length > 1 && e.noms && !e.noms.some((nom) => matchAll(nom, P.words))) s -= 100;
+      }
       else if (!s && (P.words.length > 1 ? matchAll(e.ctxHay, P.words) : P.words.length && contient(e.ctxHay, P.words[0].coupes))) s = 150;
       if (s) out.part.push({ e, s: s + here + (e.has3d ? 5 : 0) });
     }
