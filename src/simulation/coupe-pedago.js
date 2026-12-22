@@ -733,7 +733,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       if (o.xOv != null && o.sort > 0.02 && o.sort < 0.98) fleche(o.xCollet + 0.12 * dl + loin, 0, o.xCollet + 0.12 * dl, 0, 1, BOUGE, { devant: R.trou, gros: 1.4 });
       else if (o.rentre > 0.02 && o.rentre < 0.98) fleche(o.xCollet + 0.12 * dl, 0, o.xCollet + 0.12 * dl + loin, 0, 1, BOUGE, { devant: R.trou, gros: 1.4 });
       frappe('dehors', k, COUPS.dehors, 0.0009, o.xTI + o.xEcart, R.intD, DEHORS); // le bas du tube plein est sorti des tiges : l'éclat est autour de lui
-      frappe('repart', k, COUPS.repart, 0.0009, o.xCollet - 0.9, R.extI, DEHORS); // le tube vide entre dans leur bouche
+      frappe('repart', k, COUPS.repart, 0.0009, o.xTV + o.xEcart, R.intD, DEHORS); // le bas du tube vide entre dans leur bouche
     }
   }
 
