@@ -40,3 +40,6 @@ vues éclatées, puis recoupé avec la vue assemblée. Même numéro de pièce =
 
 Tour 2 : P069 en noir satiné comme au dessin (il était gris) ; normales nulles des manchons ovales corrigées. La page 69 montre deux trous
 par manchon, mais pas de câble : aucune boucle ajoutée.
+
+Ronde 2, tour 3 (overshots Excore II) : gorge de 1 mm entre l'adaptateur fileté, le corps de loquet et le siège des joints (repères 16, 15 et 12 de la
+P069 ; largeur supposée) ; ressaut des joints 11 fondu en pente douce, flancs lisses comme au dessin ; linguets 22 un ton plus clairs que la tête.

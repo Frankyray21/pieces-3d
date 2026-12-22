@@ -186,7 +186,7 @@ let CITRON;
 const citron = () => (CITRON ??= Object.assign(M('jauneJoint').clone(), { name: 'caoutchoucCitron', color: new THREE.Color(0xb3aa10) })); // joints jaune-vert des p. 71, 80, 88
 // Noirs de la p. 69 : trois brunissages voisins (corps, pièces tournées, cliquets) pour que les pièces se séparent à l'œil.
 const NOIRS = {}, noir = (n, color, metalness, roughness, o) => () => (NOIRS[n] ??= withFinish(Object.assign(new THREE.MeshStandardMaterial({ color, metalness, roughness }), { name: n, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }), 'oxide', { tint: 0.18, rough: 0.3, wave: 0.001, fine: 0.015, env: 2.3, large: 0.22, ...o }));
-const noirCorps = noir('noirCorps', 0x343736, 0.72, 0.36), noirTourne = noir('noirTourne', 0x444847, 0.8, 0.3), noirCliquet = noir('noirCliquet', 0x565a58, 0.75, 0.34);
+const noirCorps = noir('noirCorps', 0x343736, 0.72, 0.36), noirTourne = noir('noirTourne', 0x4c504f, 0.8, 0.32), noirCliquet = noir('noirCliquet', 0x7d827f, 0.72, 0.38);
 const TEINTES = {
   P017: { evase: true, c: 'bruni', cl: 'noir', e: 'acierFonce', n: 'bruni', col: 'olive', axe: 'noir', g: 'acierFonce' },
   P071: { c: 'bruni', cl: 'noir', e: 'acierFonce', n: 'bruni', col: 'bruni', axe: 'acierFonce', g: 'acierFonce', j: citron, but: 'acierFonce', ec: 'acierFonce' },
@@ -415,7 +415,7 @@ function siege(d, x, m, hex) { // x : face du loquet
 }
 function jointLevre(d, x, m) { // coupelle à lèvre : ouverte vers le câble (la poussée de l'eau l'écarte)
   const [D, L] = d.joint, R = D / 2, ri = (d.siege[6] || d.siege[3]) / 2 + 0.05, w = (R - ri), rn = ri + w * 0.42;
-  return fondre(TC([...K.adoucir([[x, ri], [x, R - 1.9, 0.8], [x + 1.6, R - 0.7, 0.6], [x + L * 0.3, R - 0.7], [x + L * 0.34, R], [x + L - 3.4, R], [x + L - 2.4, R - 0.9, 0.5], [x + L - 2.4, R - w * 0.27, 0.5], [x + L * 0.6, R - w * 0.36, 1], [x + L * 0.6, rn, 1], [x + L, rn - 0.6, 0.8], [x + L, ri]])], m, { seg: 80 }));
+  return fondre(TC([...K.adoucir([[x, ri], [x, R - 1.9, 0.8], [x + 1.6, R - 0.7, 0.6], [x + L * 0.12, R - 0.6, 2], [x + L * 0.52, R, 6], [x + L - 3.4, R], [x + L - 2.4, R - 0.9, 0.5], [x + L - 2.4, R - w * 0.27, 0.5], [x + L * 0.6, R - w * 0.36, 1], [x + L * 0.6, rn, 1], [x + L, rn - 0.6, 0.8], [x + L, ri]])], m, { seg: 80 }));
 }
 function contreEcrou(d, x, m) {
   const [f, D, L] = d.ecrou, r = d.siege[3] / 2;
@@ -452,11 +452,11 @@ function souterrain(api, taille, t, R, type) {
   }
   if (H) { p('adaptateurH', manchonAdaptateur(t.c), { rang: 'T' }); p('gAdapt', goupillesAdaptateur('usine'), (i) => ({ rang: 'P', ordre: 0.001 + i * 0.001 })); }
   let x = d.L + 0.1;
-  p('adapt', adaptateur(d, x, c2), { rang: 'A' }); x += d.adapt[1] + 0.1;
+  p('adapt', adaptateur(d, x, c2), { rang: 'A' }); x += d.adapt[1] + 1; // gorge de 1 mm entre les épaulements : les pièces se séparent à l'œil
   const l = loquetBas(d, x, c1); p('loquet', l.obj, { rang: 'A' });
   p('bague', fondre(TC([[l.bas + 0.1, 13.9], [l.bas + 0.9, 14.7], [l.bas + 5, 14.7], [l.bas + 5.6, 14.1], [l.bas + 9.4, 14.1], [l.bas + 10, 14.7], [l.bas + 14.1, 14.7], [l.bas + 14.9, 13.9], [l.bas + 14.9, 11.2], [l.bas + 13.4, 10.2], [l.bas + 1.6, 10.2], [l.bas + 0.1, 11.2]], t.but)), { rang: 'A' });
   p('bille', fondre(K.bille(0.011, 'poli', [(l.bas + 18.2) * MM, 0, 0])), { rang: 'A' });
-  x = l.haut + 0.1; const y = x + d.siege[1];
+  x = l.haut + 1; const y = x + d.siege[1];
   p('siege', siege(d, x, c2, taille === 'B'), { rang: 'A', ordre: x * MM });
   const Lj = d.joint[1], j = [y + 0.2, y + 0.4 + Lj];
   p('joints', j.map((q) => jointLevre(d, q, t.j())), { rang: 'A' });
