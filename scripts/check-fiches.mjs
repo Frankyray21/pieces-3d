@@ -61,6 +61,14 @@ for (const eq of ['du311', 'du311-std']) {
   verifie(/UNIREX EP2.*GADUS S3 V220C 2.*page P174/.test(e.points.find((p) => p.id === 'G-P174-3').consigne) && !/ni lubrifiants/.test(e.note), 'DU311 : la graisse imprimée à la page 174 est dite sur les graisseurs du vérin rotatif, et la note ne dit plus que le manuel n\'en donne aucune');
 }
 
+// ---------------------------------------------------------------- noms français des assemblages et des schémas (toutes les machines)
+for (const eq of ['stm-1500', 'lp12-4845', 'cubex-mri-5200', 'dr600-mu', 'du311', 'du311-std']) {
+  const d = lire(eq, 'data'), tous = [...Object.entries(d.assemblies), ...d.documents.map((x) => [x.id, x])];
+  const anglais = tous.filter(([, a]) => !a.titleFr || !a.title || (/^du311/.test(eq) && (a.titleFr === a.title || /\b(ASSY|ASSEMBLY|KIT|HOSE|PUMP|CYLINDER|TANK|FRAME|PANEL|BOX)\b/i.test(a.titleFr))));
+  const pages = /^du311/.test(eq) ? Object.entries(d.sheetTitles).filter(([, t]) => /\b(ASSY|ASSEMBLY|KIT|VALVE|HOSE|PUMP|CYLINDER|TANK|SCHEMATICS?)\b/.test(t)) : [];
+  verifie(!anglais.length && !pages.length, `${eq} : ${tous.length} assemblages et schémas nommés en français, le titre du manuel gardé à côté${anglais.map(([id, a]) => ` ; ${id} ${a.titleFr}`).join('')}${pages.map(([s, x]) => ` ; page ${s} ${x}`).join('')}`);
+}
+
 // ---------------------------------------------------------------- serre-tiges de pied (STM-1500, page 1.0) et ses 4 unités
 for (const eq of ['stm-1500', 'stm1500-2873', 'stm1500-2877', 'stm1500-2884', 'stm1500-2885']) {
   const A = lire(eq, 'data').assemblies, l = ['P010', 'P013'].map((p) => A[p].parts.find((r) => /FOOT CLAMP BOYLES/.test(r[3])));

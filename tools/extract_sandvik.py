@@ -14,7 +14,7 @@ avec ses pages de dessin et de liste. Les lignes de pièces sont lues par
 position de colonne (Ref., Part No., QTY, UOM, Item name, Spare part
 description, Page, kg, NOTE) ; la colonne « Page » donne le lien vers le
 sous-assemblage. Les chapitres de schémas (air, hydraulique, électrique)
-deviennent des documents.
+deviennent des documents. Leurs noms français viennent de tools/sandvik_titres.py.
 
 Les champs descriptifs de l'équipement (nom, fabricant, fiche technique)
 viennent de son profil ; voir PROFILES ci-dessous.
@@ -25,6 +25,8 @@ import subprocess
 import sys
 
 import pdfplumber
+
+from sandvik_titres import en_francais
 
 # Chapitres dont les entrées sont des schémas (documents) plutôt que des
 # assemblages mécaniques. Repérés par leur titre dans la table des matières.
@@ -306,6 +308,8 @@ def main(path):
            "root": sid(toc[0]["page"]),
            "assemblies": assemblies,
            "documents": documents}
+    for titre in en_francais(out):
+        print(f"  titre sans nom français : « {titre} » (tools/sandvik_titres_fr.json)", file=sys.stderr)
     json.dump(out, sys.stdout, ensure_ascii=False, indent=1)
     sys.stdout.write("\n")
 

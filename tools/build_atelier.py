@@ -1090,7 +1090,7 @@ def entretien_json(eid, data, maint, notes):
                  + " le manuel d'utilisation et d'entretien du constructeur."),
         'points': points,
         'renvoi': {
-            'texte': ('Graissage centralisé : ' + ' ; '.join(f"{c['title']} ({c['id']})" for c in central) + '.') if central else
+            'texte': ('Ensembles de graissage : ' + ' ; '.join(f"{c['title']} ({c['id']})" for c in central) + '.') if central else
                      "Aucun point d'entretien listé dans cet assemblage ; voir les données techniques (pièces d'entretien).",
             'pages': [c['id'] for c in central],
         },
