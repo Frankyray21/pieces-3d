@@ -3309,6 +3309,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     get eau() { return { psi: psiEau, debit: debitEau }; },
     /** Séquence : numéro du chapitre affiché (compté de 1), 0 hors séquence (lien à partager). */
     get chapitreEnCours() { return seq ? seq.i + 1 : 0; },
+    /** Séquence : où on en est dans ce chapitre, de 0 à 1 (le u de chapitre()). */
+    get avance() { return seq ? uDe(CHAPITRES[seq.i], seq.t) : 0; },
     /** Séquence : chapitre i (compté de 0), à u (0 à 1) dans le chapitre ; pause : figée là (essais, captures). Le
      *  cadrage est posé d'un coup (pas de fondu ni de glissé). */
     chapitre(i, u = 0, pause = false) {

@@ -959,6 +959,7 @@ function monter(app, id, options, relancer) {
     if (!arret) m.effets(dt, fx);
     if (coupe?.ouvert) coupe.maj(pause ? 0 : dt, m.fond());
     if (camLien && coupe?.ouvert && coupe.pose.scene === (coupe.vueTete ? 'tete' : 'trou')) { coupe.saisir(); coupe.explorer(camLien); camLien = null; } // (vue prête)
+    if (demo && coupeSeule()) basculerDemo(false); // (film de la coupe agrandi pendant la démo : c'est lui qu'on regarde)
     if (demo) { demoT += dt; if (demoT > 9) { demoT = 0; vueDemoSuivante(); } }
     fx.maj(arret ? 0 : dt, 0);
     fx.echelle(sc.renderer.domElement.height / (2 * Math.tan((sc.camera.fov * Math.PI) / 360)));
@@ -1103,6 +1104,29 @@ function monter(app, id, options, relancer) {
   function etapeDemo() {
     $('#demoTitre').textContent = `${m.etape + 1}. ${m.etapes[m.etape].titre}`;
   }
+  // Démo : c'est la foreuse qu'on regarde. La coupe y est petite et en direct : agrandie, elle la cachait, et le film de la
+  // coupe la figeait derrière lui. Démo finie, la coupe revient comme la personne l'avait laissée, sauf si elle y a touché.
+  let coupeAvant = null;
+  const vueEnDemo = () => optionsVue(coupe).filter((o) => !/^cam/.test(o)).join();
+  function coupeEnDemo(on) {
+    if (!coupe) return;
+    if (on) {
+      const { ouvert, grande, pose } = coupe, film = coupe.enSequence ? [coupe.chapitreEnCours - 1, coupe.avance, coupe.enPause] : null;
+      const avant = coupeAvant || { ouvert, grande, film, cam: camLien || (pose.prise ? pose.voulu : null) };
+      camLien = null;
+      if (grande) coupe.agrandir(false);
+      if (!ouvert) $('#coupe').click();
+      if (coupe.joue) coupe.trou();
+      coupeAvant = { ...avant, vue: vueEnDemo() };
+    } else if (coupeAvant) {
+      const { ouvert, grande, film, cam, vue } = coupeAvant;
+      coupeAvant = null;
+      if (vueEnDemo() !== vue) return;
+      if (film) { coupe.chapitre(...film); camLien = cam; }
+      if (grande) coupe.agrandir(true);
+      if (!ouvert) $('#coupe').click();
+    }
+  }
   function basculerDemo(on = !demo) {
     demo = on;
     app.querySelector('.sm-sim').classList.toggle('en-demo', on);
@@ -1115,10 +1139,10 @@ function monter(app, id, options, relancer) {
       majSuivi(false);
       demoT = 0; demoVue = 0;
       allerVue(m.vues[m.vueDepart]);
-      if (coupe && !coupe.ouvert) $('#coupe').click();
       etapeDemo();
       $('#demoStop').focus();
     }
+    coupeEnDemo(on);
     majLecture();
   }
   $('#demo').addEventListener('click', () => basculerDemo(true));
