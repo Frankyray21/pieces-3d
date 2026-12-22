@@ -192,6 +192,38 @@ function meplat(s, plans) {
 const carre = (h, axes = 'yz') => [...axes].flatMap((c) => (c === 'y' ? [[0, 1, 0, h], [0, -1, 0, h]] : [[0, 0, 1, h], [0, 0, -1, h]]));
 const incline = (x0, h0, x1, h1, axes = 'yz') => { const l = Math.hypot(x1 - x0, h1 - h0), a = -(h1 - h0) / l, b = (x1 - x0) / l, d = a * x0 + b * h0; return [...axes].flatMap((c) => [1, -1].map((s) => (c === 'y' ? [a, s * b, 0, d] : [a, 0, s * b, d]))); };
 
+/** Lifting dog (cliquet) d'un seul tenant, en mm (repère d'une maille : axe Y). dos : contour sur toute l'épaisseur (± ep) ; flanc : dos et
+ *  palette de l'axe, du côté z > z0 ; palette : sa face de glissement, en z0 ; trou [x, r] ; s = -1 : tourné d'un demi-tour sur X.
+ *  Contours [[x, y], …] ; c : chanfrein, t : arrondi des coins, n : segments d'un coin, nt : du trou. (S.extrude rentre le contour
+ *  déjà arrondi : à chaque coin il se replie en petites oreilles devant le chanfrein, et la palette avait une rainure autour.) */
+function cliquet({ dos, flanc, palette, trou }, ep, z0, s, { c, t, n, nt }) {
+  const pos = [], nor = [], are = [], idx = [];
+  const tri = (P, N, a) => {
+    const v = [0, 1, 2].map((i) => P[1][i] - P[0][i]), w = [0, 1, 2].map((i) => P[2][i] - P[0][i]), z = [v[1] * w[2] - v[2] * w[1], v[2] * w[0] - v[0] * w[2], v[0] * w[1] - v[1] * w[0]];
+    for (const i of z[0] * N[0][0] + z[1] * N[0][1] + z[2] * N[0][2] < 0 ? [0, 2, 1] : [0, 1, 2]) { const [p, q] = [P[i], N[i]]; idx.push(idx.length); pos.push(-s * p[1] * MM, p[0] * MM, s * p[2] * MM); nor.push(-s * q[1], q[0], s * q[2]); are.push(a); }
+  };
+  const vers = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l, l]; };
+  const bord = (l) => { // [point, normale, même point rentré de c]
+    const N = l.length, pts = l.reduce((a, p, i) => a + p[0] * l[(i + 1) % N][1] - p[1] * l[(i + 1) % N][0], 0) < 0 ? [...l].reverse() : l;
+    const cotes = pts.map((p, i) => vers(p, pts[(i + 1) % N])), ext = (i) => { const u = cotes[(i + N) % N]; return [u[1], -u[0]]; };
+    const rentre = pts.map((p, i) => { const a = ext(i - 1), b = ext(i), q = c / (1 + a[0] * b[0] + a[1] * b[1]); return [p[0] - q * (a[0] + b[0]), p[1] - q * (a[1] + b[1])]; });
+    const coin = (q, i, u) => { const [a, b] = [vers(q[i], q[(i - 1 + N) % N]), vers(q[i], q[(i + 1) % N])], k = Math.min(t, 0.3 * a[2], 0.3 * b[2]), v = 1 - u; return [0, 1].map((x) => q[i][x] + k * (v * v * a[x] + u * u * b[x])); };
+    return pts.flatMap((p, i) => { const a = ext(i - 1), b = ext(i), doux = a[0] * b[0] + a[1] * b[1] > 0.93; return Array.from({ length: doux ? 1 : n + 1 }, (_, j) => { const u = doux ? 0.5 : j / n, m = [0, 1].map((x) => a[x] * (1 - u) + b[x] * u), h = Math.hypot(...m); return [doux ? p : coin(pts, i, u), [m[0] / h, m[1] / h], doux ? rentre[i] : coin(rentre, i, u)]; }); });
+  };
+  const tour = (l, f) => l.forEach((p, i) => f(p, l[(i + 1) % l.length]));
+  const paroi = (l, a, b) => tour(l, (p, q) => { const P = [[...p[0], a], [...q[0], a], [...q[0], b], [...p[0], b]], N = [p, q, q, p].map((x) => [...x[1], 0]); tri([P[0], P[1], P[2]], [N[0], N[1], N[2]], 0); tri([P[0], P[2], P[3]], [N[0], N[2], N[3]], 0); });
+  const biseau = (l, z, d) => tour(l, (p, q) => { const P = [[...p[0], z - d * c], [...q[0], z - d * c], [...q[2], z], [...p[2], z]], N = [p, q, q, p].map((x) => [x[1][0] * Math.SQRT1_2, x[1][1] * Math.SQRT1_2, d * Math.SQRT1_2]); tri([P[0], P[1], P[2]], [N[0], N[1], N[2]], 1); tri([P[0], P[2], P[3]], [N[0], N[2], N[3]], 1); });
+  const plaque = (l, trous, z, d, i) => { const v = [l, ...trous].map((x) => x.map((p) => new THREE.Vector2(...p[i]))), tous = v.flat(); for (const f of THREE.ShapeUtils.triangulateShape(v[0], v.slice(1))) tri(f.map((j) => [tous[j].x, tous[j].y, z]), Array(3).fill([0, 0, d]), 0); };
+  const D = bord(dos), F = bord(flanc), T = Array.from({ length: nt }, (_, i) => { const a = (i / nt) * TAU, u = [Math.cos(a), Math.sin(a)]; return [[trou[0] + trou[1] * u[0], trou[1] * u[1]], [-u[0], -u[1]], [trou[0] + (trou[1] + c) * u[0], (trou[1] + c) * u[1]]]; });
+  plaque(F, [T], ep, 1, 2); biseau(F, ep, 1); biseau(T, ep, 1); paroi(F, z0, ep - c); paroi(T, z0, ep - c); // côté de la palette
+  plaque(bord(palette), [T], z0, -1, 0); // face qui glisse sur l'autre cliquet
+  plaque(D, [], -ep, -1, 2); biseau(D, -ep, -1); paroi(D, c - ep, z0); // l'autre moitié : le dos seul
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aArete', new THREE.Float32BufferAttribute(are, 1));
+  g.setIndex(idx);
+  return g;
+}
+
 // ------------------------------------------------------------------ pièces
 /** Constructeur de la page (comme ceux du catalogue : buildProcedural) ; les pièces sont à leur place, overshot monté. */
 function construire(api, taille) {
@@ -256,14 +288,12 @@ function construire(api, taille) {
   // ---------------------------------------------------------------- cliquets (lifting dogs), axe, ressort, goupille
   const P2 = ([u, v]) => [(T.bout + v * U) * k, (16.75 - u * U) * k], ep = 7.2 * k;
   const dos = [[0, 42], ...(B ? [[0, 547], [-17, 547], [-17, 575], [21, 575]] : [[0, 566], [9, 575], [21, 575]]), [21, 334], [70, 334], [70, 272], [28, 122], [28, 49], [53, 53], [53, 24], [36, 0]];
-  const lobe = [[21, 334], [70, 334], ...Array.from({ length: 13 }, (_, i) => { const a = -PI / 2 + 0.06 + (i / 12) * 1.72; return [73 + 48 * Math.cos(a), 382 + 48 * Math.sin(a)]; }),
-    [99, 519], [91, 519], [83, 467], [76, 452], [66, 445], [57, 447], [49, 455], [21, 500]];
+  const palette = [[70, 334], ...Array.from({ length: 13 }, (_, i) => { const a = -PI / 2 + 0.06 + (i / 12) * 1.72; return [73 + 48 * Math.cos(a), 382 + 48 * Math.sin(a)]; }),
+    [99, 519], [91, 519], [83, 467], [76, 452], [66, 445], [57, 447], [49, 455], [21, 500]], coin = dos.findIndex(([u, v]) => u === 21 && v === 334);
+  const forme = { dos: dos.map(P2), palette: [[21, 334], ...palette].map(P2), flanc: [...dos.slice(0, coin), ...[...palette].reverse(), ...dos.slice(coin + 2)].map(P2), trou: [T.pivot * k, 6.5 * k] };
   for (const s of [1, -1]) { // le deuxième : le premier tourné d'un demi-tour ; croisés sur l'axe, chacun dans sa moitié d'épaisseur
-    const y = (l) => l.map(P2).map(([a, b]) => [a * MM, s * b * MM]);
-    const l = S.extrude(y(lobe), (ep - 0.15 * k) * MM, 'lightGrey', { holes: [[T.pivot * k * MM, 0, 6.5 * k * MM]] });
-    l.position.z = (s * (ep + 0.15 * k) * MM) / 2;
     const teton = S.cyl(2.5 * k * MM, 4.4 * k * MM, 'lightGrey', { axis: 'y', pos: [T.res * k * MM, s * 9.8 * k * MM, 0] }); // le ressort s'y enfile
-    pose(r.cliquets, S.group(S.extrude(y(dos), 2 * ep * MM, 'lightGrey'), l, teton));
+    pose(r.cliquets, S.group(piece([cliquet(forme, ep, 0.15 * k, s, { c: 0.7 * k, t: 0.7, n: haute ? 3 : 2, nt })], 'lightGrey'), teton));
   }
   if (B) pose(r.axe, goup(6.35, 38.1, T.pivot, noir));
   else {
