@@ -11,6 +11,8 @@
 // ras du plancher (couleurs par sommet, matière propre à ces boyaux : la matière commune « hose » ne change pas).
 import * as THREE from 'three';
 import { tirage, spirale, spiraleMat } from '../cubex5200-2500/boyau-reel.js';
+import { raccord } from '../../refonte/_commun/raccords.js';
+import { fondu } from './boyaux-machine.js';
 
 const PAS = 0.02; // échantillonnage des tracés (m)
 const GARDE = 0.002; // jeu entre le boyau et le plancher
@@ -77,8 +79,8 @@ function poser(pts, r, pile, { mou = 1, fixe = 0.08, libre = false, coudes = 260
   ech.forEach((q, k) => q.toArray(P, k * 3));
   const s = new Float64Array(n);
   for (let k = 1; k < n; k++) s[k] = s[k - 1] + ech[k].distanceTo(ech[k - 1]);
-  // Bout droit dans l'axe du raccord sur la longueur de la douille (5 rayons) : le boyau tourne après, jamais dedans.
-  const tete = Math.max(fixe, 5.2 * r), dA = pts[1].clone().sub(pts[0]).normalize(), dB = pts[pts.length - 2].clone().sub(pts[pts.length - 1]).normalize();
+  // Bout droit dans l'axe du raccord jusqu'au bout de la douille (7 rayons) : le boyau tourne après, jamais dedans.
+  const tete = Math.max(fixe, 6.9 * r), dA = pts[1].clone().sub(pts[0]).normalize(), dB = pts[pts.length - 2].clone().sub(pts[pts.length - 1]).normalize();
   // tenir { p, d, l } : tronçon tenu droit sur l'axe (p, d) à ± l (union de cloison d'une plaque à raccords).
   const pris = new Set();
   if (tenir) ech.forEach((q, k) => { const v = q.clone().sub(tenir.p), u = v.dot(tenir.d); if (Math.abs(u) <= tenir.l && v.addScaledVector(tenir.d, -u).length() < 0.05) { q.copy(tenir.p).addScaledVector(tenir.d, u); pris.add(k); } });
@@ -203,9 +205,14 @@ export function routeur(api) {
   const suivre = (trace, r, options) => {
     const pts = poser(trace, r, pile, options);
     const L = pts.length * PAS;
-    // Un point de courbe tous les 4 cm : assez pour le tracé, la courbe reste lisse.
-    const pc = pts.filter((_, k) => k % 2 === 0 || k === pts.length - 1);
-    const t = tube(pc.map((q) => q.toArray()), r, 'hose', { seg: Math.ceil(L / (r < 0.012 ? 0.025 : 0.03)), radial: r < 0.012 ? 12 : 18 });
+    // Embouts : écrou tournant vissé sur le raccord de la pièce, col, douille sertie où entre le boyau (outil commun).
+    const n = pts.length, axe = (i, j) => pts[j].clone().sub(pts[i]).normalize();
+    const [a, b] = [[0, 4], [n - 1, n - 5]].map(([i, j]) => { const d = axe(i, j); return raccord({ p: pts[i].clone().addScaledVector(d, -0.35 * r), d }, r, { adapt: false }); });
+    // Un point de courbe tous les 4 cm : assez pour le tracé, la courbe reste lisse. Le boyau commence dans ses douilles.
+    const dedans = (q, k) => (k < 12 && q.clone().sub(a.p).dot(a.d) < 0.012) || (k > n - 13 && q.clone().sub(b.p).dot(b.d) < 0.012);
+    const pc = [a.p, ...pts.filter((q, k) => k % 2 === 0 && !dedans(q, k)), b.p];
+    const t = tube(pc.map((q) => q.toArray()), r, 'hose', { seg: Math.ceil(L / (r < 0.012 ? 0.025 : 0.03)), radial: r < 0.012 ? 12 : 18, ends: 'none' });
+    const e = fondu(a.objet, b.objet); e.userData.isTubeEnds = true; t.add(e);
     t.userData.hose = { pts, r };
     return t;
   };

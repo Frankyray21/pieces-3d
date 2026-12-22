@@ -122,7 +122,7 @@ const matiereRuban = () => {
 };
 
 /** Gaine en ruban de plastique enroulé : tours larges qui se recouvrent (bord en marche d'escalier à chaque tour). */
-function gaineRuban(pts, R, pas = 0.046) {
+export function gaineRuban(pts, R, pas = 0.046) {
   const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
   const L = c.getLength(), n = Math.ceil(L / 0.0065), m = 22;
   const F = c.computeFrenetFrames(n, false);
