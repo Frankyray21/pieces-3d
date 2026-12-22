@@ -122,7 +122,8 @@ export function mousqueton(o, { k = 1, large = 1, long = 1 } = {}) {
 
 // ------------------------------------------------------------------ longe de 6 pi
 const Z = (o, p, n, w, mat, g) => o.a(mat(), bande(p, n, w, 0.09, { nv: 5, sale: 0.6, graine: g }));
-export function longe({ pointe: [px, py, pz], rf }) {
+/** sens = −1 : la sangle s'étale au sol vers l'arrière du harnais ; +1 : vers l'avant (harnais accroché dos à la paroi). */
+export function longe({ pointe: [px, py, pz], rf }, sens = -1) {
   const o = new Lot(); let top = 0;
   const t = new Lot(), hi = mousqueton(t, {}); top = py + rf - hi;
   o.dans([px, top, pz], [0, 90, 0], () => mousqueton(o, {}));
@@ -136,13 +137,13 @@ export function longe({ pointe: [px, py, pz], rf }) {
   o.a(imprime('absorbeur-etiquette', 0xe9e7df, [420, 900], (x, W, H) => { x.fillStyle = '#f2f0e8'; x.fillRect(0, 0, W, H); x.fillStyle = '#e8ab0e'; x.fillRect(0, 0, W, H * 0.2); texte(x, 'ABSORBEUR', W / 2, H * 0.07, H * 0.05, W * 0.86); texte(x, "D'ÉNERGIE", W / 2, H * 0.145, H * 0.045, W * 0.8); texte(x, 'LONGE DE 6 pi', W / 2, H * 0.27, H * 0.045, W * 0.86); texte(x, 'INSPECTEZ AVANT', W / 2, H * 0.8, H * 0.036, W * 0.86, { couleur: '#c4171d' }); texte(x, 'CHAQUE USAGE', W / 2, H * 0.855, H * 0.036, W * 0.86, { couleur: '#c4171d' }); lignes(x, W * 0.08, H * 0.36, W * 0.84, 12, H * 0.032, H * 0.011, '#444', 7); crasse(x, W, H, { seed: 33, voile: 0.12, bas: 0.22, points: 40, traits: 8 }); }, { roughness: 0.5 }), face(rect(1.6, 3.5, 0.12)), [px, ya - h / 2 - 0.1, pz - 0.632], [0, 180, 0]);
   // Longueur hors tout de 72 po, du sommet du mousqueton au bout du crochet à armature (8,4 po).
   const yb = ya - h + 0.1, reste = 72 - (top + hi - yb) - 8.4, sol = 0.05, rr = 1.6, P = [], N = [], chute = yb - sol - rr, arcL = rr * Math.PI / 2, fin = reste - chute - arcL;
-  for (let i = 0; i <= 60; i++) { const q = i / 60; P.push(V(px + 0.35 * Math.sin(q * 3.1), yb - chute * q, pz + 0.55 * Math.sin(q * Math.PI) )); N.push(V(0.12 * Math.sin(q * 3), 0, -1).normalize()); }
-  for (let i = 1; i <= 14; i++) { const a = (i / 14) * Math.PI / 2; P.push(V(P[60].x + 0.06 * Math.sin(a), sol + rr - rr * Math.sin(a), pz - rr * (1 - Math.cos(a)))); N.push(V(0, Math.sin(a), -Math.cos(a))); }
-  const e = P[P.length - 1].clone(); for (let i = 1; i <= 34; i++) { const q = i / 34; P.push(V(e.x + 1.4 * q * q, sol + 0.22 * Math.sin(q * Math.PI) ** 2 + (q > 0.9 ? 0.25 * (q - 0.9) * 10 * 0.6 : 0), e.z - fin * q)); N.push(V(0, 1, 0)); }
+  for (let i = 0; i <= 60; i++) { const q = i / 60; P.push(V(px + 0.35 * Math.sin(q * 3.1), yb - chute * q, pz + 0.55 * Math.sin(q * Math.PI) )); N.push(V(0.12 * Math.sin(q * 3), 0, sens).normalize()); }
+  for (let i = 1; i <= 14; i++) { const a = (i / 14) * Math.PI / 2; P.push(V(P[60].x + 0.06 * Math.sin(a), sol + rr - rr * Math.sin(a), pz + sens * rr * (1 - Math.cos(a)))); N.push(V(0, Math.sin(a), sens * Math.cos(a))); }
+  const e = P[P.length - 1].clone(); for (let i = 1; i <= 34; i++) { const q = i / 34; P.push(V(e.x + 1.4 * q * q, sol + 0.22 * Math.sin(q * Math.PI) ** 2 + (q > 0.9 ? 0.25 * (q - 0.9) * 10 * 0.6 : 0), e.z + sens * fin * q)); N.push(V(0, 1, 0)); }
   Z(o, P, N, 1, noire, 70);
   const S = { p: P, n: N }; couture(o, S, 4, 2.4, { w: 1, mat: noire, fil: 'jaune', dz: 0.09 }); couture(o, S, P.length - 5, 2.4, { w: 1, mat: noire, fil: 'jaune', dz: 0.1 });
   // Crochet à armature couché au sol.
-  const b = P[P.length - 1]; o.dans([b.x + 0.12, 0.42, b.z - 0.45], [-90, 0, -4], () => { mousqueton(o, { k: 1.3, large: 1.42, long: 1.3 }); });
+  const b = P[P.length - 1]; o.dans([b.x + 0.12, 0.42, b.z + sens * 0.45], [sens * 90, 0, -4], () => { mousqueton(o, { k: 1.3, large: 1.42, long: 1.3 }); });
   return o.fin();
 }
 

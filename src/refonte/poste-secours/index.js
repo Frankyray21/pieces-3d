@@ -3,7 +3,6 @@
 // y depuis le bas du cadre, z vers l'avant (0 = face avant de la tôle). Le bas du grillage est posé à y = 0.
 import * as THREE from 'three';
 import { Lot, M, NAV, PO, RAD, V, arc, arrondi, boite, crasse, cyl, face, hasard, hexa, imprime, lignes, matiere, plast, pose, poseur, rect, rectR, rond, salir, surface, texte, tole, tour, tuyau, bruit, fbm, rampe } from '../_racks/securite.js';
-import { metalTerni } from '../../models/plancher-dd/matieres.js';
 
 export const refonte = {
   date: '2026-12-22',
@@ -19,8 +18,16 @@ const A = { x0: 3.5, x1: 19.5, y0: 1.5, p: 8, dos: 19, dev: 15.5, e: 0.25 };    
 const EXT = { x: 26.5, y: 2.3, z: 2.35 };
 
 const lot = (fn) => { const l = new Lot(); l.dans([GX, GY, 0], null, fn); return l.fin(); };
-const tranche = (m) => { m.userData.tuile = 1.2 / PO; return m; };
-const aluCadre = () => tranche(metalTerni('zinc-cadre', 0xbfc1c1, { rugosite: 0.46, metal: 0.3 }));
+/** Tôle d'aluminium brute : laminage en long à peine visible, ternie, poussière grasse au bas, rares longues éraflures. Une image
+ *  couvre le cadre entier : rien ne se répète. */
+const RAIES = ((h) => Array.from({ length: 12 }, () => { const X = 36 * h(), Y = 3 + 24 * h(), a = (h() - 0.5) * 1.1; return [X, Y, Math.cos(a), Math.sin(a), 0.004 * (h() - 0.5), 1.2 + 6 * h() ** 2, 0.4 + 0.6 * h()]; }))(hasard(9));
+const aluCadre = () => { const m = surface('zinc-cadre', 0xb9bcbd, 1024, (u, v) => {
+  const x = ((u * 36 + 17) % 36 + 36) % 36, y = (v * 36) % 36, lam = 0.6 * fbm(x * 0.35, y * 7, 3) + 0.4 * bruit(x * 1.1, y * 17), f = fbm(x * 0.16 + 3, y * 0.16, 5), g = bruit(x * 13, y * 13);
+  let l = 190 + 12 * (lam - 0.5) + 26 * (f - 0.5) + 5 * (g - 0.5), r = 0;
+  for (const [X0, Y0, co, si, k, L, f0] of RAIES) { const X = x - X0, Y = y - Y0, p = X * co + Y * si, q = Math.abs(-X * si + Y * co + k * p * p); if (q < 0.045) r = Math.max(r, f0 * rampe(0.045, 0.012, q) * rampe(L, L * 0.4, Math.abs(p))); }
+  const s = Math.min(0.7, 0.45 * rampe(9, 2.8, y + 5 * (f - 0.5)) * (0.55 + 0.6 * g) + 0.14 * rampe(0.5, 0.7, f) + 0.5 * rampe(0.95, 0.985, bruit(x * 6.1, y * 6.1)) * rampe(16, 4, y)); l += 30 * r;
+  return [l + (112 - l) * s, l + 1 + (107 - l) * s, l + 2 + (98 - l) * s, 0.5 + 0.08 * (lam - 0.5) - 0.12 * r, 0.42 + 0.12 * f + 0.4 * s];
+}, { metalness: 0.32, bumpScale: 0.4 }); m.userData.tuile = 36; return m; };
 
 // ------------------------------------------------------------------ cadre et ruban
 
@@ -77,16 +84,40 @@ function ruban() {
 
 // ------------------------------------------------------------------ armoire
 
-const pvc = () => surface('panneau-pvc', 0xe6e7e2, 1024, (u, v) => {
-  // Panneau de plastique blanc : voile gris, points de boue, quelques coups et frottements noirs.
-  const f = fbm(u * 5, v * 5, 6), g = bruit(u * 190, v * 190), pt = rampe(0.95, 0.99, bruit(u * 130 + 5, v * 130)) * rampe(0.42, 0.6, fbm(u * 7 + 3, v * 7));
-  const ray = (1 - rampe(0, 0.012, Math.abs(bruit(u * 4 + v * 9, v * 26 + 3) - 0.5))) * rampe(0.62, 0.72, fbm(u * 9, v * 9 + 7, 3)), t = Math.min(0.8, 0.16 * rampe(0.42, 0.72, f) + 0.05 * g + 0.62 * pt + 0.3 * ray);
-  return [234 + (104 - 234) * t, 235 + (100 - 235) * t, 230 + (92 - 230) * t, 0.5, 0.42 + 0.3 * t];
+const melange = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+const BLANC = [212, 219, 225];    // blanc froid : la lumière du visualiseur le réchauffe
+const pvc = () => { const m = surface('panneau-pvc', 0xdfe4e8, 1024, (u, v) => {
+  // Caisson de plastique blanc : à peine sali, points de boue plus nombreux en bas, gris de frottement au pied (photo).
+  const y = v * 24, f = fbm(u * 5, v * 5, 5), g = bruit(u * 210, v * 210), pt = rampe(0.95, 0.99, bruit(u * 130 + 5, v * 130)) * rampe(0.5, 0.7, fbm(u * 7 + 3, v * 7)) * rampe(14, 2, y);
+  const t = Math.min(0.85, 0.1 * rampe(0.45, 0.75, f) + 0.6 * pt + 0.5 * rampe(3.4, 1.5, y + 1.6 * (f - 0.5)) * (0.4 + 0.8 * g));
+  return [...melange(BLANC, [108, 103, 94], t), 0.5, 0.4 + 0.35 * t];
+}, { bumpScale: 0 }); m.userData.tuile = 24; return m; };
+/** Toit, image du panneau entier (20 × 12,5 po ; v = 1 devant) : coulures et griffure au coin gauche du devant, coups isolés,
+ *  gris de frottement où la main le prend ; dessus de la feuille seulement. */
+const GRIFFES = ((h) => Array.from({ length: 14 }, (_, k) => { const X = k ? 20 * h() : 3.75, Y = k ? 12.5 * h() : 11.6, a = k ? 6.3 * h() : 1; return [X, Y, Math.cos(a), Math.sin(a), k ? 0.12 + 0.3 * h() * h() : 0.75, k ? 0.4 : 0.7]; }))(hasard(77));
+const ECLATS = ((h) => Array.from({ length: 16 }, () => [20 * h(), 12.5 * h(), 0.02 + 0.035 * h() ** 2, 0.5 + 1.6 * h()]))(hasard(78));
+const pvcToit = () => surface('toit-pvc', 0xe2e6e9, 1024, (u, v) => {
+  const x = u * 20, y = v * 12.5, f = fbm(x * 0.35, y * 0.35, 5), g = bruit(x * 11, y * 11), bal = fbm(x * 0.22 + 4, y * 1.5, 4);
+  let c = melange([199, 206, 213], [166, 170, 172], 0.14 * rampe(0.35, 0.8, f) + 0.12 * rampe(0.45, 0.8, bal) + 0.05 * g);
+  // Deux coulures brunes nées un peu au-dessus du bord, de largeur inégale.
+  let t = 0; for (const [X, l, w, k] of [[1.25, 1.75, 0.05, 0.75], [1.62, 1.35, 0.028, 0.5], [2.9, 0.7, 0.02, 0.35]]) { const d = 12.5 - y; if (d > l || Math.abs(x - X) > 0.6) continue; const X1 = X + 0.16 * (fbm(d * 1.1, X * 9, 3) - 0.5) + 0.03 * d; t = Math.max(t, k * rampe(w * (1.5 + fbm(d * 3, X, 2)), w * 0.3, Math.abs(x - X1)) * rampe(l, l * 0.45, d) * (0.45 + 0.7 * bruit(d * 5, X))); }
+  t = Math.max(t, 0.5 * rampe(0.35, 0, 12.5 - y + 0.25 * (f - 0.5)) * rampe(8, 1, x), 0.22 * rampe(0.3, 0, 12.5 - y) * g);
+  c = melange(c, [104, 86, 58], t);
+  // Griffure courbe à côté, éraflures courtes, petits éclats sombres, deux points de peinture rouge.
+  let r = 0; for (const [X0, Y0, co, si, L, f0] of GRIFFES) { const X = x - X0, Y = y - Y0, p = X * co + Y * si, q = Math.abs(-X * si + Y * co - 0.12 * p * p); if (q < 0.03) r = Math.max(r, f0 * rampe(0.03, 0.008, q) * rampe(L, L * 0.6, Math.abs(p))); }
+  for (const [X0, Y0, s, e] of ECLATS) { const X = x - X0, Y = y - Y0; if (Math.abs(X) < 0.15 && Math.abs(Y) < 0.3) r = Math.max(r, 0.75 * rampe(s, s * 0.5, Math.hypot(X, Y * e) + 0.05 * (bruit(x * 24, y * 24) - 0.4))); }
+  c = melange(c, [74, 70, 62], r);
+  for (const [X, Y] of [[11.7, 11.3], [7.1, 12.3]]) if (Math.abs(x - X) < 0.2 && Math.abs(y - Y) < 0.2) c = melange(c, [140, 44, 40], 0.8 * rampe(0.06, 0.03, Math.hypot(x - X, (y - Y) * 0.7) + 0.08 * (bruit(x * 20, y * 20) - 0.4)));
+  return [...c, 0.5 - 0.1 * r, 0.4 + 0.3 * t + 0.08 * f];
 }, { bumpScale: 0 });
-const pvcT = () => { const m = pvc(); m.userData.tuile = 24; return m; };
+/** Chant scié du toit : jauni, noirci par endroits où les doigts et l'eau passent. u = 20 po. */
+const chantToit = () => surface('toit-chant', 0xc9c2ab, 512, (u, v) => {
+  const x = u * 20, y = v * 20, f = 0.5 * fbm(x * 0.7, y * 1.5 + 3, 4) + 0.5 * fbm(x * 3, y * 4, 3), g = bruit(x * 14, y * 14), s = Math.min(0.8, 0.5 * rampe(0.42, 0.68, f) * (0.5 + 0.7 * g) + 0.6 * rampe(4, 0.2, x) * (0.4 + 0.6 * g));
+  return [...melange([212, 208, 192], [92, 78, 56], s), 0.4 + 0.3 * g, 0.75];
+}, { bumpScale: 0.6 });
 
 function caisson() {
-  const { x0, x1, y0, p, dos, dev, e } = A, m = pvcT(), w = x1 - x0;
+  const { x0, x1, y0, p, dos, dev, e } = A, m = pvc(), w = x1 - x0;
   return lot((o) => {
     o.a(m, boite(w, dos, e, 0.03), [(x0 + x1) / 2, y0 + dos / 2, e / 2]);
     o.a(m, boite(w, e, p - 0.02, 0.03), [(x0 + x1) / 2, y0 + e / 2, p / 2]);
@@ -101,16 +132,23 @@ function toit() {
   return lot((o) => {
     // La sous-face passe par les hauts du dos et du devant ; débord de 3 po devant, un rien derrière.
     const zc = l / 2 * c - 0.02, yc = y0 + dos - zc * Math.tan(a * RAD) + e / 2 / c;
-    const g = boite(20, e, l, 0.05); o.a(pvcT(), g, [(x0 + x1) / 2, yc, zc + e / 2 * s], [a, 0, 0]);
+    // Dessus et dessous d'un côté, chants de l'autre, chacun avec son image.
+    const g = boite(20, e, l, 0.05), p = g.attributes.position, n = g.attributes.normal, tri = [[], []];
+    for (let i = 0; i < p.count; i += 3) tri[Math.abs(n.getY(i) + n.getY(i + 1) + n.getY(i + 2)) > 1.8 ? 0 : 1].push(i, i + 1, i + 2);
+    [pvcToit(), chantToit()].forEach((m, k) => {
+      const G = new THREE.BufferGeometry(), I = tri[k], uv = []; for (const q of ['position', 'normal']) G.setAttribute(q, new THREE.Float32BufferAttribute(I.flatMap((i) => [g.attributes[q].getX(i), g.attributes[q].getY(i), g.attributes[q].getZ(i)]), 3));
+      for (const i of I) { const X = p.getX(i) / 20 + 0.5, Z = p.getZ(i) / l + 0.5; uv.push(...(k ? [Math.abs(n.getX(i)) > 0.7 ? 0.62 * (1 - Z) : X, p.getY(i) / 20 + 0.1] : [X, Z])); }
+      G.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); o.a(m, G, [(x0 + x1) / 2, yc, zc + e / 2 * s], [a, 0, 0]);
+    });
   });
 }
 function facade() {
   const { x0, x1, y0, p, dev } = A, t = 0.19, w = x1 - x0, xc = (x0 + x1) / 2;
-  const verre = matiere('plexi-facade', { color: 0xf0f3f4, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.08, transparent: true, opacity: 0.16, depthWrite: false });
+  const verre = matiere('plexi-facade', { color: 0xeaf0f4, roughness: 0.24, clearcoat: 0.8, clearcoatRoughness: 0.12, transparent: true, opacity: 0.3, depthWrite: false });
   const chant = matiere('plexi-chant', { color: 0xdfe6e4, roughness: 0.25, transparent: true, opacity: 0.7, depthWrite: false });
   // Voile de saleté : bas de la vitre et frottements (image à transparence).
   const voile = matiere('plexi-sale', { color: 0x8f8a80, roughness: 0.8, transparent: true, opacity: NAV ? 1 : 0.02, depthWrite: false }, null, null, () => {
-    const c = document.createElement('canvas'); c.width = c.height = 512; crasse(c.getContext('2d'), 512, 512, { seed: 23, voile: 0.1, bas: 0.55, points: 110, traits: 30, coul: 2, teinte: [120, 114, 104] });
+    const c = document.createElement('canvas'); c.width = c.height = 512; crasse(c.getContext('2d'), 512, 512, { seed: 23, voile: 0.12, bas: 0.42, points: 90, traits: 34, coul: 2, teinte: [150, 147, 140] });
     const q = new THREE.CanvasTexture(c); q.colorSpace = THREE.SRGBColorSpace; return { map: q };
   });
   return lot((o) => {
@@ -344,7 +382,7 @@ function grillage() {
     const g = M.galva, r = 0.08, h = hasard(4), x0 = -3, x1 = 37, y0 = -3, y1 = 27, zf = -EP - 0.24;
     for (let i = 0; i <= 20; i++) { const x = x0 + i * 2 + (h() - 0.5) * 0.06, y = y0 - 0; o.a(g, tuyau([[x, y + 0.01, zf], [x + (h() - 0.5) * 0.08, 12, zf], [x, y1, zf]], r, { seg: 3, radial: 8 })); }
     for (let j = 0; j <= 14; j++) { const y = y0 + 0.9 + j * 2 + (h() - 0.5) * 0.06; o.a(g, tuyau([[x0 - 0.25, y, zf - 0.13], [17, y + (h() - 0.5) * 0.08, zf - 0.13], [x1 + 0.25, y, zf - 0.13]], r, { seg: 3, radial: 8 })); }
-    for (let i = 0; i <= 20; i++) for (let j = 0; j <= 14; j++) o.a(g, new THREE.OctahedronGeometry(0.115, 0), [x0 + i * 2, y0 + 0.9 + j * 2, zf - 0.065], [0, 0, 45], [1, 1, 0.8]);
+    for (let i = 0; i <= 20; i++) for (let j = 0; j <= 14; j++) { const q = 0.92 + 0.16 * h(); o.a(g, new THREE.SphereGeometry(0.077, 10, 7), [x0 + i * 2, y0 + 0.9 + j * 2, zf - 0.065], [0, 0, 90 * h()], [q * 1.12, q, 0.95]); }
   });
 }
 
