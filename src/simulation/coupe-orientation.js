@@ -27,6 +27,7 @@ const PI = Math.PI, RAD = PI / 180;
 const LIBRE = 20 * RAD, TRAINE = 25 * RAD, OBLIQUE_MAX = 55 * RAD; // coupe : fixe, entraînée, au plus à cet angle de la caméra
 const SUIT = 16; // 1/s : la vue suit le pointeur (amorti)
 const ELAN = 0.28; // s : la vue continue un peu sur son élan quand on lâche
+const ELAN_MAX = 75 * RAD; // au plus, en tout (au téléphone, un coup de pouce faisait plus d'un tour)
 const T_VUE = 0.75; // s : retour à la vue de départ, vues rapides
 const RECUL_MAX = 5; // recul le plus loin (× la distance du cadrage de base)
 const SEUIL = { mouse: 3, touch: 6, pen: 5 }; // px avant qu'un appui devienne un geste
@@ -42,7 +43,7 @@ const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
 /**
  * vue : zone des gestes ; panneau : fenêtre de la coupe ; camera ; bDepart : bouton « vue de départ » ; ouvrirSous(x, y) :
  * double-clic (rend vrai s'il a ouvert une pièce) ; coteChange(haut, sigma) : voir haut ; rectDans(el) : boîte d'un élément
- * dans le repère des noms ; etapes() : vrai si ← et → sont aux étapes (la séquence joue).
+ * dans le repère des noms ; etapes() : vrai si ← et → sont aux étapes (séquence, ou coupe agrandie : ecran.js).
  */
 export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, rectDans, surCote, etapes = () => false }) {
   const calme = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
@@ -349,17 +350,18 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
     const marge = 0.3 * base.r * voulu.zoom, dehors = u - borne(u, Math.min(trou.x0, base.v.dot(trou.axe)) - marge, Math.max(trou.x1, base.v.dot(trou.axe)) + marge);
     if (dehors) voulu.decal.addScaledVector(trou.axe, -dehors);
   }
+  const parPixel = () => 4.6 / borne(vue.clientHeight, 420, 1000); // rad par px
   let envers = 1; // image à l'envers (passé par-dessus) : le glissé de côté garde son sens à l'écran
   function tourner(dx, dy) {
     // tour complet en une vue de haut environ, quelle que soit la fenêtre (avant : d'après la largeur, trop lent sur grand écran)
-    const k = 4.6 / borne(vue.clientHeight, 420, 1000);
+    const k = parPixel();
     voulu.lacet -= dx * k * envers;
     voulu.tangage += dy * k;
   }
   const sensLacet = () => { envers = Math.sin(base.phi - montre.tangage) < 0 ? -1 : 1; };
 
   const doigts = new Map(); // pointeurs posés : id → { x, y }
-  let geste = null; // 'attente' | 'tourner' | 'deplacer' | 'deux'
+  let geste = null; // 'attente' | 'tourner' | 'deplacer' | 'deux' | 'reste' (un doigt levé sur deux)
   let quoi = 'tourner', parcouru = 0, bouge = false; // bouge : l'appui a glissé (ce n'est pas un clic)
   const traces = []; // derniers mouvements (élan)
   const milieu = () => { const [a, b] = doigts.values(); return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) }; };
@@ -383,6 +385,7 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
     const p = doigts.get(ev.pointerId);
     if (!p) return;
     ev.preventDefault();
+    if (geste === 'reste') { p.x = ev.clientX; p.y = ev.clientY; return; }
     if (geste !== 'attente' && (trajet || (!prise && !veut))) saisir(); // (chapitre changé pendant le geste : la main garde la caméra)
     if (geste === 'deux') {
       const av = milieu();
@@ -405,12 +408,12 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
   };
   const surFin = (ev) => {
     if (!doigts.delete(ev.pointerId)) return;
-    if (doigts.size === 1) { geste = 'attente'; quoi = 'tourner'; return; } // un doigt levé sur deux : on continue avec l'autre
+    if (doigts.size === 1) { geste = 'reste'; return; } // après un pincement, le doigt qui reste ne fait plus rien : la vue ne tourne pas toute seule
     if (geste === 'tourner' && ev.type === 'pointerup' && !calme.matches) {
       const t = maintenant(), l = traces.filter((m) => t - m.t < 90);
       if (l.length > 1) {
         const T = Math.max(30, t - l[0].t) / 1000, vx = l.reduce((s, m) => s + m.dx, 0) / T, vy = l.reduce((s, m) => s + m.dy, 0) / T;
-        if (Math.hypot(vx, vy) > 120) { const f = Math.min(1, 2600 / Math.hypot(vx, vy)); elan = { vx: vx * f, vy: vy * f }; }
+        if (Math.hypot(vx, vy) > 120) { const f = Math.min(1, ELAN_MAX / (ELAN * parPixel() * Math.hypot(vx, vy))); elan = { vx: vx * f, vy: vy * f }; }
       }
     }
     geste = null;

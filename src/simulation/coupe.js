@@ -58,6 +58,7 @@ import { COLLET, FREIN, PROF_SEQUENCE, T_ENSEMBLES, T_RANGS, T_SORTIE, avanceTra
 import './coupe-trajet.css';
 import { creerRegle } from './coupe-regle.js';
 import { ligneAuDoigt } from './coupe-ligne.js';
+import { coupARevoir, direEtapeGardee, lienCatalogue, suivreVues } from './coupe-commandes.js';
 import { creerOrientation } from './coupe-orientation.js';
 import { creerFinesse, creerRepos, refaireReflets, surContexte } from './coupe-fluide.js';
 
@@ -266,6 +267,7 @@ const ICONE = {
   suiv: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
   pause: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
   lecture: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M7.5 4.8v14.4L19.5 12z"/></svg>',
+  revoir: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5a8.5 8.5 0 1 0 2.6-6.1L3.5 9"/><path d="M3.5 4v5h5"/><path d="M10 9v7l5.6-3.5z" fill="currentColor" stroke-width="1.2"/></svg>',
   pas: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5v14l9-7zM18.5 5v14"/></svg>',
   lien: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
 };
@@ -395,6 +397,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     <div class="sm-coupe-tete">
       <strong>Coupe du trou</strong><span>Carottier ${esc(serie)} · tube de 10 pi (3,05 m)</span>
       <div class="sm-coupe-modes" role="group" aria-label="Vues">
+        <button type="button" class="sm-btn sm-coupe-btn" data-trou aria-pressed="true" title="Vue d'ensemble : le fond du trou, en direct">Trou</button>
         <button type="button" class="sm-btn sm-coupe-btn" data-sequence aria-pressed="false" title="Tout le cycle du carottier, chapitre par chapitre, dans l'ordre de la vidéo Fordia : forage, tube plein, overshot, remontée, tube vide pompé jusqu'au fond, pose et verrouillage">Séquence</button>
         <button type="button" class="sm-btn sm-coupe-btn" data-descente aria-pressed="false" title="Descendre la caméra du collet jusqu'au fond du trou, à la profondeur forée">Descendre</button>
         <button type="button" class="sm-btn sm-coupe-btn" data-tete aria-pressed="false" title="Voir de près le head assembly ou backend (tête du tube intérieur) : latches (verrous), valves (soupapes), roulements, overshot">Head<span class="sm-fr"> (tête)</span></button>
@@ -414,13 +417,14 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       <p class="sm-coupe-ralenti" aria-hidden="true">${ICONE_RALENTI}<span>Ralenti</span> <small></small></p>
       <button type="button" class="sm-btn sm-coupe-btn sm-coupe-entiere" data-entiere aria-pressed="false" hidden title="Voir la tête entière, sans la couper : seuls les rods (tiges) et l'outer tube (tube extérieur) autour restent ouverts">Tête entière</button>
       <div class="sm-coupe-entiere sm-coupe-cadrages" data-cadrages role="group" aria-label="Cadrage de la bit (couronne)" hidden>${boutonsCadrage()}</div>
-      <button type="button" class="sm-btn sm-icone sm-coupe-btn sm-coupe-depart" data-depart hidden title="Revenir à la vue de départ">${ICONE.depart}<span>Vue de départ</span></button>
+      <button type="button" class="sm-btn sm-icone sm-coupe-btn sm-coupe-depart" data-depart hidden title="Remettre la vue de départ ; l'étape, elle, ne change pas (touche 0, ou double-clic)">${ICONE.depart}<span>Vue de départ</span></button>
       <p class="sm-coupe-avis" role="status" hidden></p>
     </div>
     <div class="sm-seq" hidden>
       <button type="button" class="sm-btn sm-icone sm-coupe-btn" data-seq="prec" aria-label="Chapitre précédent" title="Chapitre précédent">${ICONE.prec}</button>
       <button type="button" class="sm-btn sm-icone sm-coupe-btn" data-seq="lecture" aria-label="Pause" title="Pause">${ICONE.pause}</button>
       <button type="button" class="sm-btn sm-icone sm-coupe-btn" data-seq="suiv" aria-label="Chapitre suivant" title="Chapitre suivant">${ICONE.suiv}</button>
+      <button type="button" class="sm-btn sm-coupe-btn sm-seq-revoir" data-seq="revoir" aria-label="Revoir le coup" title="Revoir le coup de cette étape, au ralenti (touche R)">${ICONE.revoir}<span>Revoir</span></button>
       <button type="button" class="sm-btn sm-coupe-btn sm-seq-pas" data-seq="pas" aria-pressed="false" aria-label="Pas à pas" title="Pas à pas : arrêt à la fin de chaque étape ; › ou Espace pour continuer (touche P)">${ICONE.pas}<span>Pas à pas</span></button>
       <div class="sm-seq-info"><strong><b></b> <span></span></strong><small></small></div>
       <button type="button" class="sm-btn sm-coupe-btn sm-coupe-lien" data-lien title="Copier le lien de cette étape">${ICONE.lien}<span>Copier le lien</span></button>
@@ -504,7 +508,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const bVerre = panneau.querySelector('[data-verre]');
   const bCouronne = panneau.querySelector('[data-couronne]'), bCadrages = panneau.querySelector('[data-cadrages]'), bCarotte = panneau.querySelector('[data-carotte]');
   const barreSeq = panneau.querySelector('.sm-seq');
-  const bLecture = barreSeq.querySelector('[data-seq="lecture"]'), bPas = barreSeq.querySelector('[data-seq="pas"]');
+  const bLecture = barreSeq.querySelector('[data-seq="lecture"]'), bPas = barreSeq.querySelector('[data-seq="pas"]'), bRevoir = barreSeq.querySelector('[data-seq="revoir"]');
   const seqNum = barreSeq.querySelector('.sm-seq-info b'), seqTitre = barreSeq.querySelector('.sm-seq-info span');
   const seqRef = barreSeq.querySelector('.sm-seq-info small'), seqAvance = barreSeq.querySelector('.sm-seq-barre i');
   const calqueBouge = panneau.querySelector('.sm-coupe-bouge');
@@ -1384,7 +1388,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // (x0, x1 : étendue montrée le long de l'axe, la vue ne la quitte pas ; vole : le cadrage est en route vers celui du chapitre)
   const repTrou = { scene: 'trou', angle: tout.rotation.z, axe: AXE_TROU, rayon: R.trou, bout: 0, recul: 20, x0: -1e3, x1: 0, vole: false };
   const repTete = { scene: 'tete', angle: groupeTete.rotation.z, axe: AXE_TETE, rayon: 0.03, bout: 1e3, recul: 2, x0: -1, x1: 1, vole: false };
-  const vueLibre = creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, rectDans, surCote, etapes: () => !!seq });
+  const vueLibre = creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, rectDans, surCote, etapes: () => !!seq || grande });
   const vueDepart = vueLibre.vueDepart, pivot = vueLibre.pivot;
   const suiviTete = { plan: null, x: 0, cible: NaN };
   /** Cadrage de l'image (c, v, zoom) tenu par l'utilisateur s'il a pris la caméra ; rend le zoom de l'objectif. La caméra
@@ -1592,11 +1596,11 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
    *  après une descente, remonter ; après une remontée, descendre. */
   let prochainSens = 1;
   function majTrajet() {
-    const s = descente ? descente.sens : prochainSens;
+    const s = descente && !descente.arrive ? descente.sens : prochainSens;
     bDescente.textContent = s > 0 ? 'Descendre' : 'Remonter';
     bDescente.title = s > 0
       ? 'Descendre la caméra du collet jusqu\'au fond du trou, le long des tiges'
-      : 'Remonter la caméra le long des tiges jusqu\'au collet, puis voir la place de travail';
+      : 'Remonter la caméra le long des tiges, du fond jusqu\'au collet';
   }
   function descendre(on = !descente, sens = prochainSens) {
     if (on) voirCouronne(false);
@@ -1611,8 +1615,19 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (on && sens > 0) auCollet?.('depart');
     panneau.dispatchEvent(new CustomEvent('descente', { bubbles: true, detail: { on: !!on, sens } }));
   }
-  bDescente.addEventListener('click', () => { const arret = !!descente; descendre(); if (arret) vueDepart(); }); // (arrêtée en route : la caméra revient au fond)
+  bDescente.addEventListener('click', () => { const arret = !!descente && !descente.arrive; descendre(!arret); if (arret) vueDepart(); }); // (arrêtée en route : la caméra revient au fond)
   majTrajet();
+  // « Trou » : la vue d'ensemble en direct, d'où qu'on vienne ; une autre vue ouverte, « Descendre » repart du collet
+  const redescendre = () => { prochainSens = 1; majTrajet(); };
+  function vueTrou() {
+    sequence(false);
+    if (descente) descendre(false);
+    voirCouronne(false); if (eclatee) poserEclatee(false); tete(false);
+    redescendre(); vueDepart();
+  }
+  panneau.querySelector('[data-trou]').addEventListener('click', vueTrou);
+  suivreVues(panneau, redescendre);
+  lienCatalogue(panneau, serie);
 
   // ---------------------------------------------------------------- séquence (bouton « Séquence »)
   // Tout le cycle, chapitre par chapitre (CHAPITRES), avec sa propre horloge (temps réel : elle marche aussi quand la
@@ -1626,6 +1641,15 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const uDe = (c, t) => avanceA(c, t, dureeContenu(c)), tDe = (c, u) => tempsA(c, u, dureeContenu(c));
   /** La phrase du moment m est-elle arrivée dans l'étape en cours ? (coupe-pedago.js ideeA) */
   const phraseVenue = (m) => { const c = CHAPITRES[seq.i]; return seq.t >= arriveePhrase(c, m, dureeContenu(c)) - 1e-6; };
+  // étape gardée : quitter la séquence (Trou, Bit, Head, Pièces, Descendre) ne la perd plus. « Séquence » y ramène, et le
+  // bouton la dit ; null : rien de commencé, ou séquence finie (l'onglet la retient aussi : coupe-commandes.js)
+  let gardee = null;
+  function garderEtape(i) {
+    if (i === gardee) return;
+    gardee = i;
+    direEtapeGardee(bSequence, i, CHAPITRES);
+    panneau.dispatchEvent(new CustomEvent('etapegardee', { bubbles: true }));
+  }
   /** Lance la séquence (on) au chapitre i, ou l'arrête (la vue reste où elle est). */
   function sequence(on = !seq, i = 0) {
     if (!on && !seq) return false;
@@ -1636,11 +1660,11 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       seq = { i: -1, t: 0, pause: false, fini: false, attend: false, tr: null, lu: null };
       chargerTete().catch((err) => console.error(err)); // la vue « Tête » sert dès le 3e chapitre
       allerChapitre(i);
-    } else { seq = null; sautEau = true; TT?.oublier(true); } // (l'eau reprend d'un coup le débit de la foreuse ; les mots de l'étape quittée s'effacent, foreuse en pause aussi)
+    } else { if (seq.fini) garderEtape(null); seq = null; sautEau = true; TT?.oublier(true); } // (l'eau reprend d'un coup le débit de la foreuse ; les mots de l'étape quittée s'effacent, foreuse en pause aussi)
     bSequence.setAttribute('aria-pressed', String(!!seq));
     barreSeq.hidden = !seq;
     panneau.classList.toggle('en-sequence', !!seq);
-    if (!seq) calqueProf.replaceChildren();
+    if (!seq) { calqueProf.replaceChildren(); aTailler = true; } // (l'aide des gestes revient : la règle se repose au-dessus, petite fenêtre aussi)
     majBarre();
     panneau.dispatchEvent(new CustomEvent('sequence', { bubbles: true, detail: { on: !!seq } }));
     return !!seq;
@@ -1655,7 +1679,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     seq.i = i;
     seq.t = tDe(c, Math.max(0, Math.min(1, u)));
     if (seq.fini) seq.pause = false; // (étape choisie après la fin : elle joue)
-    seq.fini = seq.attend = false; seq.morceau = null;
+    seq.fini = seq.attend = seq.retenue = false; seq.morceau = null;
+    garderEtape(i);
     if (autre) {
       if ((c.vue === 'pieces') !== eclatee) poserEclatee(c.vue === 'pieces');
       entiere = false; TT?.entiere(false); bEntiere.setAttribute('aria-pressed', 'false'); // (sinon la tête reste fermée sur ce que l'étape montre)
@@ -1678,9 +1703,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       seqTitre.textContent = c.titre;
       texte.dataset.titre = `${c.titre} · vidéo Fordia ${c.fordia}`; // (affiché par « Détails » : la barre montre l'idée clé)
     }
-    const suite = seq.attend && pasSeq && seq.t >= dureeChap(c) - 1e-3; // (pas à pas : fin de l'étape)
+    bRevoir.classList.toggle('sans', coupARevoir(c) == null);
+    const suite = seq.attend && (pasSeq || !vueLibre.prise) && seq.t >= dureeChap(c) - 1e-3; // (pas à pas, ou vue rendue par « Vue de départ » : fin de l'étape)
     const ref = suite ? `Fin de l'étape : › ${tactile ? '' : 'ou Espace '}pour continuer`
-      : seq.attend ? 'Ta vue est gardée : la séquence attend. ▶ pour continuer.'
+      : seq.attend ? `${vueLibre.prise ? 'Ta vue est gardée : la' : 'La'} séquence attend. ▶ pour continuer.`
         : c.vue === 'tete' && !TT ? (teteRatee ? 'Pièces de la tête pas reçues : recharge la page.' : 'Chargement des pièces de la tête…') : `Vidéo Fordia ${c.fordia}`;
     if (seqRef.textContent !== ref) { seqRef.textContent = ref; barreSeq.classList.toggle('attend', seq.attend); barreSeq.classList.toggle('suite', suite); }
     const etat = seq.fini ? 'rejouer' : seq.pause || seq.attend ? 'lecture' : 'pause';
@@ -1699,23 +1725,40 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (descente) { descente.pause = !descente.pause; panneau.dispatchEvent(new CustomEvent('lecture', { bubbles: true })); return; }
     if (!seq) return;
     if (seq.fini) { allerChapitre(0); seq.pause = false; } else if (seq.attend) {
-      seq.pause = false;
+      seq.pause = seq.attend = false;
       if (seq.t >= dureeChap(CHAPITRES[seq.i]) - 1e-3) allerChapitre(seq.i + 1, 0, false); else vueDepart(); // (la suite tout de suite)
     } else seq.pause = !seq.pause;
     majBarre();
   }
   /** « Pas à pas » : la séquence s'arrête à la fin de chaque étape ; « › », Espace ou la télécommande : la suite. */
-  function pasAPas(on = !pasSeq) { pasSeq = !!on; bPas.setAttribute('aria-pressed', String(pasSeq)); majBarre(); return pasSeq; }
-  /** Chapitre d'avant (−1 ; plus de 2 s dans le chapitre : son début) ou d'après (1). */
-  function voisin(n) { if (seq) { if (pasSeq) seq.pause = false; allerChapitre(n < 0 ? (seq.t > 2 || seq.i === 0 ? seq.i : seq.i - 1) : seq.i + 1, 0, !(n > 0 && seq.attend)); majBarre(); } } // (pas à pas : l'étape demandée joue ; elle attendait : la suite sans saut)
+  function pasAPas(on = !pasSeq) { pasSeq = !!on; if (seq?.attend && !pasSeq && !vueLibre.prise) seq.attend = false; bPas.setAttribute('aria-pressed', String(pasSeq)); majBarre(); return pasSeq; }
+  /** Chapitre d'avant (−1 ; plus de 2 s dans le chapitre : son début) ou d'après (1) ; il joue, même en pause. Hors
+   *  séquence (Trou, Bit, Head, Pièces) : retour à l'étape gardée. */
+  function voisin(n) {
+    if (!seq) { sequence(true, gardee ?? 0); return; }
+    seq.pause = false;
+    allerChapitre(n < 0 ? (seq.t > 2 || seq.i === 0 ? seq.i : seq.i - 1) : seq.i + 1, 0, !(n > 0 && seq.attend)); // (elle attendait : la suite sans saut)
+    majBarre();
+  }
+  /** « Revoir le coup » : une demi-seconde avant le ralenti de l'étape, puis il rejoue. La vue tenue reste ; arrêté (pause,
+   *  attente), l'étape attend ensuite à sa fin. Rend vrai s'il y a un coup à revoir. */
+  function revoir() {
+    const t = seq ? coupARevoir(CHAPITRES[seq.i], seq.t) : null;
+    if (t == null) return false;
+    commencerFondu(); TT?.oublier(true); sautEau = true; // (retour en arrière : un fondu, pas un mouvement)
+    seq.retenue ||= seq.pause || seq.attend;
+    seq.t = t; seq.pause = seq.fini = seq.attend = false; seq.morceau = null;
+    majBarre();
+    return true;
+  }
   barreSeq.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-seq]');
     if (!b || !seq) return;
     const a = b.dataset.seq;
-    if (a === 'lecture') basculer(); else if (a === 'pas') pasAPas(); else voisin(a === 'prec' ? -1 : 1);
+    if (a === 'lecture') basculer(); else if (a === 'pas') pasAPas(); else if (a === 'revoir') revoir(); else voisin(a === 'prec' ? -1 : 1);
   });
   bSequence.addEventListener('click', () => {
-    if (seq) { sequence(false); poserEclatee(false); tete(false); vueDepart(); } else sequence(true);
+    if (seq) { sequence(false); poserEclatee(false); tete(false); vueDepart(); } else sequence(true, gardee ?? 0);
   });
 
   // ---------------------------------------------------------------- ligne de la séquence complète et texte court
@@ -1726,7 +1769,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const b = ev.target.closest('[data-chap]');
     if (!b) return;
     const i = Number(b.dataset.chap);
-    if (seq) { allerChapitre(i); majBarre(); } else sequence(true, i);
+    if (seq) { seq.pause = false; allerChapitre(i); majBarre(); } else sequence(true, i); // (l'étape choisie joue)
   });
   /** Simulation en direct : l'étape de la ligne d'après l'état du cycle (k : fin de passe et remontée, champ k des
    *  chapitres ; passe ; leçon de la vue « Tête » pendant le forage : son plan, lecon0 à lecon4). Rend { i, cle } (cle :
@@ -1783,12 +1826,14 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // la vue est tenue par l'utilisateur : la séquence ne la lui reprend pas, elle attend à la fin du chapitre (ou juste
     // avant que le chapitre change de vue), jusqu'à « Lecture », « › » ou « Vue de départ » (François, 2026-12-21 :
     // « lorsque je veux bouger la caméra je suis bloqué »)
-    // (chapitre de l'écart : la vue change deux fois ; « Pas à pas » : même attente, mais seulement à la fin de l'étape)
+    // (chapitre de l'écart : la vue change deux fois ; « Pas à pas » : même attente, mais seulement à la fin de l'étape ;
+    // une fois en attente, elle y reste : « Vue de départ » rend la vue, et rien d'autre)
+    const prise = vueLibre.prise, tient = prise || seq.attend;
     const bord = c.bas != null ? ECART_U.find((b) => seq.t - dtT < tDe(c, b) - 1e-6) : null;
-    const change = vueLibre.prise && bord != null, tFin = change ? tDe(c, bord) - 1e-3 : dureeChap(c);
-    const attend = (vueLibre.prise || pasSeq) && !seq.fini && seq.t >= tFin && (change || seq.i < CHAPITRES.length - 1);
+    const change = tient && bord != null, tFin = change ? tDe(c, bord) - 1e-3 : dureeChap(c);
+    const attend = (tient || pasSeq || seq.retenue) && !seq.fini && seq.t >= tFin && (change || seq.i < CHAPITRES.length - 1);
     if (attend) seq.t = tFin;
-    if (attend !== seq.attend) { seq.attend = attend; majBarre(); }
+    if (attend !== seq.attend || (attend && prise !== seq.prise)) { seq.attend = attend; seq.prise = prise; majBarre(); }
     if (seq.t >= dureeChap(c) && !attend) {
       if (seq.i < CHAPITRES.length - 1) { allerChapitre(seq.i + 1, 0, false); c = CHAPITRES[seq.i]; } else { seq.t = dureeChap(c); seq.fini = true; seq.pause = true; }
       majBarre();
@@ -2739,11 +2784,11 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (ombres && !vueT) suivreOmbre(e);
     vueLibre.ici(e > 0.5 ? null : sq?.ecart?.tete ? 0 : borne(trou.sous(vueT ? X_LANCE : xVueC) / prof, 0, 1)); // (repère : « ici » ; le réglage de l'écart se fait à la surface)
     majRegle(vueT, (e > 0.5 ? 1 : passe) * L_TUBE, xIci, nTiges, couronneOn || sq?.c.vue === 'pres' || (!!sq?.ecart && !sq.ecart.tete)); // (de tout près sur le bas : pas de règle, elle couvrirait les pièces)
-    if (descente && uD >= 1) {
+    if (descente && uD >= 1 && !descente.arrive) {
       const sens = descente.sens;
       prochainSens = -sens;
-      descendre(false);
-      if (sens < 0 && !vueLibre.prise) auCollet?.('arrivee'); // arrivé au collet : la vue principale montre la place de travail
+      if (sens < 0 && grande) { descente.arrive = descente.pause = true; majTrajet(); panneau.dispatchEvent(new CustomEvent('lecture', { bubbles: true })); } else descendre(false); // (agrandie : la caméra reste au collet, « Descendre » est prêt)
+      if (sens < 0 && !grande && !vueLibre.prise) auCollet?.('arrivee'); // arrivé au collet : la vue principale montre la place de travail
     }
     montrerRalenti(sq?.marque || (sq && fore && sq.c.vue === 'fond' && (sq.c.id !== 'reprise' || sq.u >= COUPS.avance) ? 'a' : '')); // (a : des décimètres forés en quelques secondes)
     // fondu enchaîné : la coupe passe à la vue « Tête » (autre scène) ou l'inverse : l'image d'avant s'efface
@@ -3267,10 +3312,17 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     /** Fondu enchaîné coupe ↔ vue « Tête » figé à p (0 à 1 ; null : il reprend) : essais, captures. */
     figerFondu(p = null) { fondu.fige = p; },
     /** Ce que joue la coupe (séquence ou descente), pour les commandes de l'écran (ecran.js). */
-    get joue() { return !!seq || !!descente; },
+    get joue() { return !!seq || (!!descente && !descente.arrive); },
     get enPause() { return seq ? seq.pause || seq.fini || seq.attend : !!descente?.pause; },
-    basculer, voisin, pasAPas,
+    basculer, voisin, pasAPas, revoir,
+    /** Vue d'ensemble du trou, en direct (bouton « Trou »). */
+    trou: vueTrou,
+    /** Aides montrées (faux : dessin nu). */
+    get avecAides() { return aides.actif; },
     get enPasAPas() { return pasSeq; },
+    /** Étape où « Séquence » ramène (comptée de 1 ; 0 : le début), et la poser (l'onglet la retient : coupe-commandes.js). */
+    get etapeGardee() { return gardee == null ? 0 : gardee + 1; },
+    garderEtape(n) { if (!seq) garderEtape(n > 0 && n <= CHAPITRES.length ? n - 1 : null); },
     get vuePieces() { return eclatee && !seq; },
     get teteEntiere() { return entiere; },
     /** Touche du clavier pour la vue (coupe-orientation.js) : rend vrai si elle est prise. */
