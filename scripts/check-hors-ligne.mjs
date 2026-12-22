@@ -222,6 +222,15 @@ if (APPLI) {
       }
     }
     verifie(!absents, `manuels à garder : ${Object.keys(machines).length} machines, ${total} fichiers, tous publiés${absents ? ` ; ${absents} en faute` : ''}`);
+    // La promesse de l'accueil : tous les équipements s'ouvrent sous terre (données, outils déclarés, image de la recherche).
+    // Leurs pages sont gardées d'office (feuilles imprimées : elles sont l'objet) ou proposées à garder.
+    const { equipment } = JSON.parse(readFileSync(join(DIST, 'equipment', 'index.json'), 'utf8'));
+    const requis = (e) => [`${e.id}/data.json`, ...(e.extras || []).map((x) => `${x.includes('/') ? x : `${e.id}/${x}`}.json`)].map((p) => `equipment/${p}`);
+    const fermes = equipment.filter((e) => !requis(e).every((p) => noms.has(p)) || ![e.thumbnail, `equipment/${e.id}/vitrine.webp`].some((p) => noms.has(p))).map((e) => e.id);
+    verifie(!fermes.length, `sans réseau : les ${equipment.length} équipements de la liste s'ouvrent${fermes.length ? ` ; sauf ${fermes.join(', ')}` : ''}`);
+    const pagesDe = (e) => (existsSync(join(DIST, 'equipment', e.id, 'pages')) ? readdirSync(join(DIST, 'equipment', e.id, 'pages')).filter((f) => /\.(webp|jpg)$/.test(f)) : []);
+    const sansPages = equipment.filter((e) => !machines[e.id] && !pagesDe(e).every((f) => noms.has(`equipment/${e.id}/pages/${f}`))).map((e) => e.id);
+    verifie(!sansPages.length, `pages de chaque équipement : sur l'appareil, ou proposées à garder${sansPages.length ? ` ; sauf ${sansPages.join(', ')}` : ''}`);
     // Images citées par les pages « Prise en main » : gardées d'office (l'exercice des voyants se fait sans réseau).
     for (const id of readdirSync(join(DIST, 'equipment')).filter((x) => existsSync(join(DIST, 'equipment', x, 'prise-en-main')))) {
       const images = readdirSync(join(DIST, 'equipment', id, 'prise-en-main')).map((f) => `equipment/${id}/prise-en-main/${f}`);

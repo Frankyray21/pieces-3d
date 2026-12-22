@@ -26,11 +26,6 @@ import { estUnite, numeroDe, typeDe } from '../../data/registre.js';
 
 /** Machines du catalogue des équipements (foreuses, power packs et compresseurs), dans son ordre. */
 const VITRINE = SECTEURS.flatMap((s) => s.ids);
-/** Application Android (Capacitor) ou pour ordinateur (Electron) : seules les machines du catalogue et les unités
- * du registre y sont (vite.config.js, greffon hors ligne). */
-const APPLI = typeof window !== 'undefined' && (!!window.Capacitor || !!window.catalogueDesktop);
-/** Équipements où chercher : tout l'index sur le site, les machines du catalogue et du registre dans l'application. */
-const cherchables = (index) => (APPLI ? (index || []).filter((e) => VITRINE.includes(e.id) || estUnite(e)) : index || []);
 /** Modèle de base d'une unité du registre (ses listes sont celles de ce modèle), ou null. */
 const baseDe = (e) => (estUnite(e) && e.unite.base) || null;
 /** Mots qui trouvent une unité du registre comme machine : « MRI 2877 », son type, « registre », « unité réelle ». */
@@ -371,7 +366,7 @@ export default {
     const loadAll = () => {
       if (loadingAll) return loadingAll;
       // Unité du registre : listes de son modèle de base, déjà indexées avec lui. En erreur : redemandé.
-      const file = cherchables(ctx.index).filter((e) => !baseDe(e) && (!state.has(e.id) || state.get(e.id) === 'error'));
+      const file = ctx.index.filter((e) => !baseDe(e) && (!state.has(e.id) || state.get(e.id) === 'error'));
       for (const e of file) state.set(e.id, 'loading');
       const ouvrier = async () => {
         while (file.length) {
@@ -451,7 +446,7 @@ export default {
       // Équipements (machines entières) : nom, fabricant ou numéro d'abord, catégorie ensuite ; ceux du catalogue
       // des équipements avant le reste (outils, formulaires, matériel de la place de travail). Toujours en tête.
       if (!P.ref && !pageHits) {
-        for (const e of cherchables(ctx.index)) {
+        for (const e of ctx.index) {
           // Hors ligne, un équipement dont les données manquent (chargement en erreur) n'est pas proposé.
           if (state.get(e.id) === 'error') continue;
           const nom = hayOf(e.name, e.id, e.manufacturer, ...motsUnite(e));
@@ -465,7 +460,7 @@ export default {
       }
       // Unité du registre affichée : ses listes remplacent celles de son modèle de base (pas de pièce en double) ;
       // une autre unité qui a une base n'est jamais fouillée pièce par pièce.
-      const parId = new Map((ctx.index || []).map((e) => [e.id, e]));
+      const parId = new Map(ctx.index.map((e) => [e.id, e]));
       const cede = baseDe(parId.get(cur));
       for (const ix of indexes.values()) {
         if (ix.eq.id === cede || (ix.eq.id !== cur && baseDe(parId.get(ix.eq.id)))) continue;
@@ -534,9 +529,9 @@ export default {
         lus.add(id);
         for (const l of [ix.parts, ix.asms, ix.pages]) for (const e of l) ajoute(e.hay);
       }
-      if (ctx.index && !lus.has(ctx.index)) {
+      if (!lus.has(ctx.index)) {
         lus.add(ctx.index);
-        for (const e of cherchables(ctx.index)) ajoute(hayOf(e.name, e.manufacturer, e.category, ...motsUnite(e)));
+        for (const e of ctx.index) ajoute(hayOf(e.name, e.manufacturer, e.category, ...motsUnite(e)));
       }
       return vocab;
     };
@@ -593,7 +588,7 @@ export default {
       active = -1;
       if (q.trim().length < 2) {
         list.innerHTML = `<div class="rch-help">
-          <p><strong>Cherchez dans ${cherchables(ctx.index).length > 1 ? `les ${cherchables(ctx.index).length} équipements du catalogue` : 'le catalogue'}</strong>, l'équipement affiché en premier :</p>
+          <p><strong>Cherchez dans ${ctx.index.length > 1 ? `les ${ctx.index.length} équipements du catalogue` : 'le catalogue'}</strong>, l'équipement affiché en premier :</p>
           <ul><li>le <b>nom d'un équipement</b> (foreuse, compresseur, DU311…) : la machine entière s'ouvre ;</li>
           <li>un <b>numéro de pièce</b>, entier ou partiel — tirets, espaces et majuscules facultatifs ;</li>
           <li>des <b>mots de la description</b>, en anglais comme au manuel ou en français (vérin, pompe, flexible…) ;</li>
@@ -715,7 +710,7 @@ export default {
       setExpanded(true);
     }
     function updateStatus(ms) {
-      const tous = cherchables(ctx.index);
+      const tous = ctx.index;
       const etat = (e) => state.get(baseDe(e) || e.id); // unité du registre : listes de son modèle de base
       const ready = tous.filter((e) => etat(e) === 'ready').length;
       const err = tous.filter((e) => etat(e) === 'error').length;
