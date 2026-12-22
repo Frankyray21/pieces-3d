@@ -189,7 +189,7 @@ function fendu(rO, rI, ya, yb, fenetres, { seg = 64, ch = 0.0004 } = {}) {
   for (const w of fenetres) {
     const y0 = Math.max(ya, w.y0), y1 = Math.min(yb, w.y1);
     if (y1 <= y0 || w.w <= 0) continue;
-    const t0 = (((w.a - w.w / 2) % TAU) + TAU) % TAU, t1 = t0 + Math.min(w.w, TAU - 1e-4), o = { y0, y1, rond: !!w.rond };
+    const t0 = (((w.a - w.w / 2) % TAU) + TAU) % TAU, t1 = t0 + Math.min(w.w, TAU - 1e-4), o = { y0, y1, rond: !!w.rond, trou: w.trou };
     if (t1 > TAU) W.push({ t0, t1: TAU, ...o }, { t0: 0, t1: t1 - TAU, ...o }); else W.push({ t0, t1, ...o });
   }
   const c = Math.min(ch, 0.25 * (rO - rI), 0.2 * (yb - ya)), d = c / rO;
@@ -204,6 +204,23 @@ function fendu(rO, rI, ya, yb, fenetres, { seg = 64, ch = 0.0004 } = {}) {
     const w = W.find((f) => f.y0 <= ym && f.y1 >= ym && am > f.t0 && am < f.t1);
     return w ? (w.rond ? -1 : 0) : 1;
   }));
+  // trous ronds : les sommets de leur bord sont posés sur le cercle, à chaque ligne (sinon : des marches d'escalier). Pas un
+  // triangle de plus : les marches se referment en un point.
+  const A = Array.from({ length: nB + 1 }, () => [...T, T[0] + TAU]);
+  for (const H of new Set(fenetres.map((w) => w.trou).filter(Boolean))) for (let k = 0; k <= nB; k++) {
+    const dy = Y[k] - H.y, l = H.bandes.filter((b) => b.y0 < Y[k] + 1e-6 && b.y1 > Y[k] - 1e-6).map((b) => b.w / 2);
+    if (!l.length) continue;
+    const grand = Math.max(...l) + 1e-6, petit = Math.abs(dy) > H.rh - 1e-6 ? 0 : Math.min(...l) - 1e-6, h = Math.sqrt(Math.max(0, H.rh ** 2 - dy * dy)) / H.r;
+    for (let i = 0; i <= nT; i++) {
+      const t = i < nT ? T[i] : T[0] + TAU, dt = Math.atan2(Math.sin(t - H.a), Math.cos(t - H.a)), e = Math.abs(dt);
+      if (e <= grand && e >= petit) A[k][i] = t - dt + Math.sign(dt) * h;
+    }
+  }
+  /** Normale de la paroi d'un trou rond au point (t, y) : vers son axe ; null hors d'un trou. */
+  const versAxe = (t, y) => {
+    for (const w of W) if (w.trou) { const { a, y: yc, rh, r } = w.trou, dt = Math.atan2(Math.sin(t - a), Math.cos(t - a)) * r, dy = y - yc, l = Math.hypot(dt, dy); if (Math.abs(l - rh) < 0.02 * rh) return [(-dt / l) * Math.cos(t), -dy / l, (dt / l) * Math.sin(t)]; }
+    return null;
+  };
   const P = (b, i) => (b < 0 || b >= nB ? 0 : plein[b][(i + nT) % nT]);
   // sommet (ligne k, colonne i) au bord d'une fenêtre ou d'un bout : rayon rentré de c
   const bord = (k, i) => P(k - 1, i - 1) === 0 || P(k - 1, i) === 0 || P(k, i - 1) === 0 || P(k, i) === 0;
@@ -229,19 +246,23 @@ function fendu(rO, rI, ya, yb, fenetres, { seg = 64, ch = 0.0004 } = {}) {
       const v = [[b, i], [b, i1], [b + 1, i1], [b + 1, i]].map(([k, j]) => B[k][j]);
       const plat = v.some(Boolean);
       const re = v.map((x) => (x ? rO - c : rO)), ri = v.map((x) => (x ? rI + c : rI));
-      quad([pt(re[0], t0, y0), pt(re[1], t1, y0), pt(re[2], t1, y1), pt(re[3], t0, y1)], plat ? null : [rad(t0, 1), rad(t1, 1), rad(t1, 1), rad(t0, 1)], plat ? 1 : 0, rad(tm, 1));
-      quad([pt(ri[0], t0, y0), pt(ri[1], t1, y0), pt(ri[2], t1, y1), pt(ri[3], t0, y1)], plat ? null : [rad(t0, -1), rad(t1, -1), rad(t1, -1), rad(t0, -1)], 0, rad(tm, -1));
+      const a0 = A[b][i], a1 = A[b][i + 1], h0 = A[b + 1][i], h1 = A[b + 1][i + 1]; // angles du bas et du haut (bord d'un trou rond : sur le cercle)
+      if (a1 - a0 < 1e-7 && h1 - h0 < 1e-7) continue;
+      quad([pt(re[0], a0, y0), pt(re[1], a1, y0), pt(re[2], h1, y1), pt(re[3], h0, y1)], plat ? null : [rad(a0, 1), rad(a1, 1), rad(h1, 1), rad(h0, 1)], plat ? 1 : 0, rad(tm, 1));
+      quad([pt(ri[0], a0, y0), pt(ri[1], a1, y0), pt(ri[2], h1, y1), pt(ri[3], h0, y1)], plat ? null : [rad(a0, -1), rad(a1, -1), rad(h1, -1), rad(h0, -1)], 0, rad(tm, -1));
       // chants des fenêtres
       for (const [t, j, s, col] of [[t0, i - 1, -1, 0], [t1, i + 1, 1, 1]]) {
         if (P(b, j) === 1) continue;
-        const k = col ? [1, 2] : [0, 3], n = [s * Math.cos(t), 0, -s * Math.sin(t)];
-        quad([pt(ri[k[0]], t, y0), pt(re[k[0]], t, y0), pt(re[k[1]], t, y1), pt(ri[k[1]], t, y1)], [n, n, n, n], 0, n);
+        const k = col ? [1, 2] : [0, 3], n = [s * Math.cos(t), 0, -s * Math.sin(t)], tb = col ? a1 : a0, th = col ? h1 : h0;
+        const nb = (P(b, j) === -1 && versAxe(tb, y0)) || n, nh = (P(b, j) === -1 && versAxe(th, y1)) || n;
+        quad([pt(ri[k[0]], tb, y0), pt(re[k[0]], tb, y0), pt(re[k[1]], th, y1), pt(ri[k[1]], th, y1)], [nb, nb, nh, nh], 0, n);
       }
       // bouts du tube, fonds et plafonds des fenêtres
       for (const [bb, y, k, s] of [[b - 1, y0, [0, 1], -1], [b + 1, y1, [3, 2], 1]]) {
         if (P(bb, i) === 1) continue;
-        const n = [0, s, 0];
-        quad([pt(ri[k[0]], t0, y), pt(re[k[0]], t0, y), pt(re[k[1]], t1, y), pt(ri[k[1]], t1, y)], [n, n, n, n], 0, n);
+        const n = [0, s, 0], [u0, u1] = s < 0 ? [a0, a1] : [h0, h1];
+        if (u1 - u0 < 1e-7) continue; // (marche refermée d'un trou rond)
+        quad([pt(ri[k[0]], u0, y), pt(re[k[0]], u0, y), pt(re[k[1]], u1, y), pt(ri[k[1]], u1, y)], [n, n, n, n], 0, n);
       }
     }
   }
@@ -410,7 +431,11 @@ export function formesFines({ fin = 1, matiere = null } = {}) {
     g.userData.hasInterior = true;
     return g;
   };
-  const roundHole = (a, y, rh, r, { through = false } = {}) => S.roundHole(a, y, rh, r, { through, steps: plein ? 10 : 6 }).map((w) => ({ ...w, rond: true }));
+  // trou rond : bandes de même angle (polygone régulier de 2 n côtés, sommets sur le cercle : fendu)
+  const roundHole = (a, y, rh, r, { through = false } = {}) => (through ? [a, a + PI] : [a]).flatMap((aa) => {
+    const n = plein ? 10 : 6, trou = { a: aa, y, rh, r }, h = (i) => y - rh * Math.cos((PI * i) / n);
+    return (trou.bandes = Array.from({ length: n }, (_, i) => ({ a: aa, w: (2 * rh * Math.sin((PI * (i + 0.5)) / n)) / r, y0: h(i), y1: h(i + 1), rond: true, trou })));
+  });
   const ring = (rO, rI, ep, nom = 'steel', { axis = 'y', pos } = {}) => {
     const h = ep / 2;
     return seule(revolution([[rI, -h], [rO, -h], [rO, h], [rI, h], [rI, -h]], { seg: nTour(rO), conge: 0.0005, nC: plein ? 2 : 1 }), nom, 'ring', axis, pos, [[rI, -h], [rO, -h], [rO, h], [rI, h]]);
@@ -421,7 +446,7 @@ export function formesFines({ fin = 1, matiere = null } = {}) {
     const h = len / 2;
     return seule(revolution([[0, -h], [r, -h], [r, h], [0, h]], { seg: tours(36, 20), conge: 0.0005, nC: plein ? 2 : 1 }), nom, 'cyl', axis, pos, [[0, -h], [r, -h], [r, h], [0, h]]);
   };
-  const spring = (r, fil, len, t, nom = 'black', { axis = 'y', pos } = {}) => seule(ressort(r, fil, len, t, { parTour: plein ? 36 : fin >= 0.5 ? 20 : 16, autour: plein ? 12 : fin >= 0.5 ? 8 : 6 }), nom, 'spring', axis, pos, [[r - fil, -len / 2 - fil], [r + fil, -len / 2 - fil], [r + fil, len / 2 + fil], [r - fil, len / 2 + fil]], 0.45);
+  const spring = (r, fil, len, t, nom = 'black', { axis = 'y', pos } = {}) => seule(ressort(r, fil, len, t, { parTour: plein ? 36 : fin >= 0.5 ? 28 : 20, autour: plein ? 12 : fin >= 0.5 ? 8 : 6 }), nom, 'spring', axis, pos, [[r - fil, -len / 2 - fil], [r + fil, -len / 2 - fil], [r + fil, len / 2 + fil], [r - fil, len / 2 + fil]], 0.45);
   const nut = (af, h, nom = 'steel', { axis = 'y', pos } = {}) => seule(sixPans(af, h, { trou: af * 0.29 }), nom, 'nut', axis, pos, [[af * 0.29, -h / 2], [af * 0.53, -h / 2], [af * 0.53, h / 2], [af * 0.29, h / 2]]);
   const ball = (r, nom = 'chrome', { pos } = {}) => seule(nue(new THREE.SphereGeometry(r, plein ? 56 : 32, plein ? 36 : 20)), nom, 'ball', 'x', pos, Array.from({ length: 17 }, (_, i) => [r * Math.sin((i / 16) * PI), -r * Math.cos((i / 16) * PI)]));
   const extrude = (pts, ep, nom = 'red', o = {}) => S.extrude(arrondir(pts, 0.0007, plein ? 3 : 2), ep, matiere ? matiere(nom, 'extrude') : nom, o);

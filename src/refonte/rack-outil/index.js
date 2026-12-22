@@ -15,15 +15,16 @@ const COUCHE = { ro: 0.95, ri: 0.95 - 0.109, long: 2.25, x: 28.75, y: 1.25 };
 const DEBOUT = { ro: 0.525, ri: 0.525 - 0.113, h: 2.5, x: 24.275 }; // à 3 po du tuyau couché et 1 11/16 po du dernier crochet
 const EL = { t: 3 / 8, saillie: 2, y0: 1 + 1 / 16, h: 1, x0: 8 + 3 / 16, pas: 2.25, n: 7 };
 const PATTE = { t: 1 / 4, h: 3, jeu: 1 / 4 };
-const S16 = 3 / 16; // cordons du plan
+const S16 = 3 / 16, VAGUE = { pas: 0.6, creux: 0.62, bombe: 0.24 }; // cordons du plan, vaguelettes lisibles
 
-const PEINT = { roughness: 0.44, clearcoat: 0.5, clearcoatRoughness: 0.32 }, FINI = { env: 1.3, fine: 0.034, fs: 41, wave: 0.009, cs: 2.3, tint: 0.05, tache: 0.4 };
-const SALE = { dessus: 0.42, angle: 0.4, arete: 0.0004, eclats: 1, rayures: 0.55, variation: 0.55, echelle: 3, terre: 0x857d74, fond: 0x85807b };
+const PEINT = { roughness: 0.44, clearcoat: 0.5, clearcoatRoughness: 0.32 }, FINI = { env: 1.3, fine: 0.014, fs: 60, wave: 0.0015, cs: 0.9, tint: 0.05, tache: 0.4 };
+const SALE = { dessus: 0.42, angle: 0.4, arete: 0.0006, eclats: 0.55, rayures: 1.4, variation: 0.6, echelle: 3, voile: 0.1, coulures: 0.14, gouttes: 0.18, terre: 0x7d7266, fond: 0x8d7f78 };
 const rouge = () => atelier('rack-rouge', 'red', { color: 0xa9181a, ...PEINT }, 'paint', FINI, SALE);
 /** Pièces qui reçoivent l'outil : peinture usée jusqu'à l'acier sur la face qui porte. */
-const porteur = () => atelier('rack-porteur', 'red', { color: 0xa9181a, ...PEINT }, 'paint', FINI, { ...SALE, contact: 0.85, dessus: 0.25 });
+const PORTE = [0.72, 0.35, 0.84, 0.6, 0.25, 0.76, 0.5]; // les crochets ne servent pas tous autant
+const porteur = (k) => atelier(`rack-porteur-${k}`, 'red', { color: 0xa9181a, ...PEINT }, 'paint', FINI, { ...SALE, contact: PORTE[k], contactDoux: 1, arete: 0.0006, dessus: 0.3, fond: 0x8a807b, fondRugosite: 0.5 });
 const bord = () => atelier('rack-godet', 'red', { color: 0xa9181a, ...PEINT }, 'paint', FINI, { ...SALE, contact: 0.52 });
-const soudure = () => atelier('rack-soudure', 'red', { color: 0x98181a, roughness: 0.46, clearcoat: 0.45, clearcoatRoughness: 0.35 }, 'paint', { ...FINI, fine: 0.05 }, { dessus: 0.4, angle: 0, variation: 0.3, terre: 0x857d74 });
+const soudure = () => atelier('rack-soudure', 'red', { color: 0x98181a, roughness: 0.46, clearcoat: 0.45, clearcoatRoughness: 0.35 }, 'paint', { ...FINI, fine: 0.04 }, { dessus: 0.5, angle: 0, variation: 0.3, voile: 0.2, terre: 0x7d7266 });
 
 /** Pièce dessinée dans le repère du plan (x depuis le bord gauche), recentrée. */
 const piece = (...o) => { const c = new THREE.Group().add(...o.flat()); c.position.x = -X0 * IN; return new THREE.Group().add(c); };
@@ -62,9 +63,9 @@ function patte(x) {
 }
 
 const godet = (x) => {
-  const c = 0.5, y = [[1, 0.1], [-1, 0.1]];
+  const c = 0.6, y = [[1, 0.1], [-1, 0.1]];
   return piece(K.tuyau(GODET.ro, GODET.ri, 0, GODET.h, bord(), { pos: [x, 0, GODET.ro], seg: 72 }),
-    K.cordons(y.map(([s]) => cordon([[x + s * c, 0.05, 0], [x + s * c, GODET.h - 0.05, 0]], [s, 0, 0], Z, 0.23, soudure())), soudure()));
+    K.cordons(y.map(([s]) => cordon([[x + s * c, 0.05, 0], [x + s * c, GODET.h - 0.05, 0]], [s, 0, 0], Z, 0.26, soudure(), VAGUE)), soudure()));
 };
 
 /** Crochet en L : barre de 3/8 po et bout relevé, bout arrondi, soudé à la plaque des deux côtés. */
@@ -72,9 +73,9 @@ function crochet(x, k) {
   const { t, saillie: s, y0, h } = EL, e = 3 / 8;
   // Profil relevé sur la vue de face et l'isométrique : bout relevé arrondi en demi-rond, coin du bas au rayon de 3/8 po.
   const p = [[0, y0], [s, y0], [s, y0 + h], [s - e, y0 + h], [s - e, y0 + e], [0, y0 + e]];
-  const o = tole(conger(p, [0, 3 / 8, 3 / 16 - 0.002, 3 / 16 - 0.002, 0.13, 0], 9, true), 0, t, porteur(), [], 0.035);
+  const o = tole(conger(p, [0, 3 / 8, 3 / 16 - 0.002, 3 / 16 - 0.002, 0.13, 0], 9, true), 0, t, porteur(k), [], 0.035);
   o.geometry.rotateY(-Math.PI / 2).translate((x + t) * IN, 0, 0);
-  const j = [[x, -1], [x + t, 1]].map(([q, d]) => cordon([[q, y0 + 0.01, 0], [q, y0 + e - 0.01, 0]], [d, 0, 0], Z, S16 * (0.95 + 0.1 * K.alea(k * 3 + d)), soudure()));
+  const j = [[x, -1], [x + t, 1]].map(([q, d]) => cordon([[q, y0 + 0.01, 0], [q, y0 + e - 0.01, 0]], [d, 0, 0], Z, S16 * (0.95 + 0.1 * K.alea(k * 3 + d)), soudure(), VAGUE));
   return piece(o, K.cordons(j, soudure()));
 }
 
@@ -86,10 +87,10 @@ export function P01(api) {
   for (const x of FENTE.x) put('3', patte(x), [0, 0.03, -0.1]);
   const { ro, ri, long, x, y } = COUCHE;
   put('4', piece(K.tuyau(ro, ri, 0, long, bord(), { axe: 'z', pos: [x, y, 0], seg: 56 }),
-    cordon(Array.from({ length: 40 }, (_, i) => [x + ro * Math.cos(i * Math.PI / 20), y + ro * Math.sin(i * Math.PI / 20), 0]), (P) => [P.x - x, P.y - y, 0], Z, S16, soudure(), { ferme: true })), [0, 0, 0.12]);
+    cordon(Array.from({ length: 40 }, (_, i) => [x + ro * Math.cos(i * Math.PI / 20), y + ro * Math.sin(i * Math.PI / 20), 0]), (P) => [P.x - x, P.y - y, 0], Z, S16 * 1.05, soudure(), { ...VAGUE, ferme: true })), [0, 0, 0.12]);
   const d = DEBOUT;
   put('5', piece(K.tuyau(d.ro, d.ri, 0, d.h, bord(), { pos: [d.x, 0, d.ro], seg: 40 }),
-    K.cordons([1, -1].map((s) => cordon([[d.x + s * 0.24, 0.05, 0], [d.x + s * 0.24, d.h - 0.05, 0]], [s, 0, 0], Z, 0.17, soudure())), soudure())), [0, 0, 0.12]);
+    K.cordons([1, -1].map((s) => cordon([[d.x + s * 0.3, 0.05, 0], [d.x + s * 0.3, d.h - 0.05, 0]], [s, 0, 0], Z, 0.2, soudure(), VAGUE)), soudure())), [0, 0, 0.12]);
   for (let k = 0; k < EL.n; k++) put('6', crochet(EL.x0 + k * EL.pas, k), [0, 0, 0.1]);
   return { view: { dir: [-0.7, 0.55, 1] } };
 }

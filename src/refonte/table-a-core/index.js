@@ -13,10 +13,12 @@ const enX = (...v) => (a, b) => pres(a[0], b[0]) && v.some((x) => pres(a[0], x))
 const enY = (...v) => (a, b) => pres(a[1], b[1]) && v.some((x) => pres(a[1], x));
 const ou = (...f) => (a, b) => f.some((g) => g(a, b));
 
+// Une tôle, une coulée : gris un peu plus clairs, plus chauds ou plus bleus d'une pièce à l'autre.
+const NUANCE = { C16080961: 0xf1f2f4, C16080962: 0xdfdcd6, C16080963: 0xe3e6ea, C16080964: 0xfbfaf7, C16080965: 0xeceff2, C16080967: 0xd6d3cd, C16080968: 0xe0dfdc };
 /** Maillage d'une tôle : géométrie, atlas d'aluminium et saleté. */
 function monter(t, nom) {
   const g = t.geometrie(), c = NAVIGATEUR ? t.cartes(fondAlu) : {};
-  const m = matiere('zinc', { color: NAVIGATEUR ? 0xffffff : 0xc4c7c9, roughness: NAVIGATEUR ? 1 : 0.45, metalness: NAVIGATEUR ? 1 : 0.9, ...c }, 'machined', { fine: 0.035, fs: 21, stretch: 0.03, wave: 0.002, rough: 0.3, tint: 0.22, tache: 0, env: 1.85 });
+  const m = matiere('zinc', { color: NAVIGATEUR ? NUANCE[nom] || 0xffffff : 0xc4c7c9, roughness: NAVIGATEUR ? 1 : 0.45, metalness: NAVIGATEUR ? 1 : 0.9, ...c }, 'machined', { fine: 0.014, fs: 34, stretch: 0.05, wave: 0.002, rough: 0.1, tint: 0.06, tache: 0, env: 1.85 });
   const o = new THREE.Mesh(g, m);
   o.name = nom;
   return o;
@@ -76,7 +78,7 @@ function tabletteBas() {
   for (const x of [-29.18, 0, 29.13]) for (const z of [-5.125, 5, 15]) trous.push(fente(x, -z, 2, 0.5));
   const f = t.panneau({
     contour: rect(-31.375, -16.5, 31.375, 6.625), trous, O: [0, 12, 0], U: X, V: mZ, ep: T, pli: ou(enX(-31.375, 31.375), enY(-16.5, 6.625)),
-    peint: (p) => { p.bord([-31, 6.5], [31, 6.5], 3.5, 0.5, -1); p.bord([-31, -16.4], [31, -16.4], 2.5, 0.45); p.bord([-31.2, -16], [-31.2, 6], 3, 0.45, -1); p.bord([31.2, -16], [31.2, 6], 3, 0.45); p.poussiere(0.2); p.eraflures(150, 14, ['#fff', '#7c7f81']); },
+    peint: (p) => { p.bord([-31, 6.5], [31, 6.5], 3.5, 0.5, -1); p.bord([-31, -16.4], [31, -16.4], 2.5, 0.45); p.bord([-31.2, -16], [-31.2, 6], 3, 0.45, -1); p.bord([31.2, -16], [31.2, 6], 3, 0.45); p.poussiere(0.13); p.eraflures(150, 14, ['#fff', '#7c7f81']); },
   });
   const cote = (O, U, l0, l1) => t.panneau({ contour: rect(l0, 12.375, l1, 14.1875), O, U, V: Y, ep: T, pli: enY(12.375) });
   cote([0, 0, 16.6875], X, -31.55, 31.55);
@@ -113,7 +115,7 @@ function dessus() {
   const t = new Tole(ALU), xb = 31.625, z0 = -6.9375, z1 = 17.0625;
   const f = t.panneau({
     contour: rect(-xb, -z1, xb, -z0), O: [0, 32, 0], U: X, V: mZ, ep: T, pli: enX(-xb, xb),
-    peint: (p) => { p.bord([-31.6, 6.8], [31.6, 6.8], 3.5, 0.5, -1); p.bord([-31.5, -17], [-31.5, 6.8], 2.2, 0.45, -1); p.bord([31.5, -17], [31.5, 6.8], 2.2, 0.45); p.poussiere(0.2); p.eraflures(320, 16, ['#fff', '#fff', '#73767a']); },
+    peint: (p) => { p.bord([-31.6, 6.8], [31.6, 6.8], 3.5, 0.5, -1); p.bord([-31.5, -17], [-31.5, 6.8], 2.2, 0.45, -1); p.bord([31.5, -17], [31.5, 6.8], 2.2, 0.45); p.poussiere(0.13); p.eraflures(320, 16, ['#fff', '#fff', '#73767a']); },
   });
   for (const s of [-1, 1]) {
     // Rebord de 3 po, deux trous ronds de 1 1/4 po, coin avant rabattu.
@@ -130,7 +132,7 @@ function tabletteHaute() {
   const f = t.panneau({
     contour: [[-31.97, -zf], [31.97, -zf], [31.97, -za], [xb, -za], [xb, -zb], [-xb, -zb], [-xb, -za], [-31.97, -za]],
     O: [0, 59, 0], U: X, V: mZ, ep: T, pli: ou(enY(-zb), enX(-xb, xb)),
-    peint: (p) => { p.bord([-31, 16.8], [31, 16.8], 3, 0.5, -1); p.poussiere(0.2); p.eraflures(120, 9, ['#fff', '#7c7f81']); },
+    peint: (p) => { p.bord([-31, 16.8], [31, 16.8], 3, 0.5, -1); p.poussiere(0.13); p.eraflures(120, 9, ['#fff', '#7c7f81']); },
   });
   const dos = t.panneau({ contour: rect(-xb, 59.375, xb, 65), O: [0, 0, -17.3125], U: X, V: Y, ep: T, pli: ou(enY(59.375), enX(-xb, xb)), peint: (p) => { p.bord([-31, 59.4], [31, 59.4], 1.6, 0.35); p.coulures(12, 65, 4, 0.16); } });
   t.pli({ C: [-xb, 59.375, zb], a: mY, b: mZ, W: X, L: 2 * xb, ri: RI, re: RE, pan: f, bord: (k) => [k - xb, -zb] });
@@ -205,9 +207,14 @@ function contreplaque() {
 }
 
 // ------------------------------------------------------------------ cordons (assemblage sans boulon : soudé ; places supposées)
+/** Cordon fait en plusieurs passes : la baguette s'arrête et repart, à peine à côté, un peu plus large ou plus mince. */
+function reprises(bornes, pt, u, v, jambe, g) {
+  const s = bornes.map((_, i) => 0.88 + 0.2 * bruit(i * 1.7 + g, g * 3.1));
+  return bornes.slice(1).map((b, i) => { const p = pt(bornes[i] - (i ? 0.16 : 0)), q = pt(b); const d = 0.05 * (s[i] - 0.98); p[1] += d; q[1] -= d; return [p, q, u, v, jambe * s[i], true]; });
+}
 /** lignes : [point, point, u, v, jambe, plat] (po). */
 function cordons(S, lignes) {
-  const g = S.merged(lignes.map(([a, b, u, v, j = 0.19, plat = false], i) => cordon([a, b], u, v, j, CORDON, { plat, grain: i + 1, pas: 0.4, bombe: 0.15 })), CORDON);
+  const g = S.merged(lignes.map(([a, b, u, v, j = 0.19, plat = false], i) => cordon([a, b], u, v, j, CORDON, { plat, grain: i + 1, pas: 0.62, bombe: 0.15 })), CORDON);
   g.material = CORDON; g.name = 'cordons'; g.geometry.userData.edgeAngle = 180; g.userData.noEdges = true;
   return g;
 }
@@ -220,8 +227,8 @@ export function P001(api) {
   api.part('3', panneauArriere(), [0, 0, -0.55]);
   // Dessus sur jupe : cordon continu qui remplit la gorge entre les deux plis (côtés), puis sous la lèvre avant.
   api.part('4', avec(dessus(), cordons(S, [
-    ...C.map((s) => [[s * 31.93, 32, -6.85], [s * 31.93, 32, 17], Y, [s, 0, 0], 0.44, true]),
-    [[-31.45, 31.9, 16.99], [31.45, 31.9, 16.99], Y, Z, 0.3, true],
+    ...C.flatMap((s) => reprises([-6.85, -1.2 - s * 0.7, 3.6 + s, 10.9 - s * 0.8, 16.55], (z) => [s * 31.93, 32, z], Y, [s, 0, 0], 0.42, 3 + s)),
+    ...reprises([-31.3, -24.6, -15.9, -9.8, 0.7, 8.2, 18.8, 25.1, 31.3], (x) => [x, 31.9, 16.99], Y, Z, 0.29, 9),
   ])), [0, 0.4, 0.25]);
   // Tablette haute : goussets et joues contre les retours du panneau arrière.
   api.part('5', avec(tabletteHaute(), cordons(S, C.map((s) => [[s * 32, 55.1, -6.94], [s * 32, 58.6, -6.94], [s, 0, 0], Z, 0.19]))), [0, 0.45, -0.3]);

@@ -2,6 +2,7 @@
 // écrites dessus : 12 × 4 1/2 × 7 1/4 po. Relevé : RELEVE.md. Repère : x le long de la boîte, z vers l'observateur,
 // y = 0 sous le caisson. Cotes en millimètres, modèle en mètres.
 import { S, THREE, PI, matiere, bande, pose, fus, arrondi, rect, cercle, peau, lame, emboutie, tete, tigePlate, dense, courbe, retrait } from '../_racks/coffre.js';
+import { grain } from '../_racks/grain.js';
 import { patine, avecPatine } from '../../models/patine-outils.js';
 
 const M = 0.001, mm = (l) => l.map((p) => p.map((v) => v * M));
@@ -10,10 +11,42 @@ const EP = 0.6, JOINT = 78, EPAULE = JOINT + 63, DESSUS = 50; // épaisseur et l
 const RENTRE = 1.4; // le caisson est un peu plus court que le couvercle
 const FERM = 95; // demi-entraxe des fermoirs
 
-// Zinc satiné, brossé finement dans le sens de la longueur ; nickel clair et poli des ferrures.
-const TOLE = matiere('toleZinc', { color: 0xdfe4e6, metalness: 0.42, roughness: 0.4 }, 'machined', { fs: 95, stretch: 0.05, fine: 0.018, cs: 2.2, wave: 0.0015, rough: 0.05, tint: 0.02, env: 1.3, tache: 0.4 });
-const NICKEL = patine(matiere('nickel', { color: 0xf0f1ee, metalness: 0.74, roughness: 0.27 }, 'chrome', { env: 2.9, rough: 0.06, tint: 0.01, fs: 40, tache: 0 }),
-  { arete: 0, eclats: 0, eraflures: 0.1, poussiere: 0.03, crasse: 0.07, f: 16, terre: 0x9a9a96 });
+// Zinc satiné, brossé finement dans le sens de la longueur ; nickel poli des ferrures, un peu chaud et plus foncé que la tôle.
+const TOLE = grain(matiere('toleZinc', { color: 0xdfe4e6, metalness: 0.5, roughness: 0.38 }, 'machined', { fs: 95, stretch: 0.05, fine: 0.018, cs: 2.2, wave: 0.0015, rough: 0.05, tint: 0.02, env: 1.45, tache: 0.4 }), 'lunch', /* glsl */`
+  // Tôle mince : panneaux à peine bombés, petits creux et bosses de 2 à 6 cm qui font bouger les reflets.
+  vec2 oQ = gQ + ( gX ? 3.7 : gY ? 7.1 : 0.0 ) + step( 0.0, sP.z ) * 1.9;
+  vec2 pe = gPente( oQ * 26.0 );
+  sDelta += vSurfM * ( gU * ( 0.016 * pe.x - 0.6 * gQ.x * ( gX ? 0.0 : 1.0 ) ) + gV * 0.012 * pe.y );
+  float g0 = gFbm( oQ * 17.0 ) - 0.5, g1 = gFbm( oQ * 75.0 + 5.0 ) - 0.5;
+  // Mouchetures du laminage : paillettes couchées de 1 à 2 mm, serrées par endroits.
+  float pl = smoothstep( 0.5, 0.85, 0.5 * gVal( mat2( 0.96, 0.28, -0.28, 0.96 ) * oQ * vec2( 560.0, 1300.0 ) ) + 0.5 * gVal( mat2( 0.91, -0.41, 0.41, 0.91 ) * oQ * vec2( 830.0, 1900.0 ) ) ) * smoothstep( -0.03, 0.17, g0 + 0.3 * g1 ) * ( 1.0 - smoothstep( 0.0005, 0.0014, gPx ) );
+  diffuseColor.rgb *= 1.0 + 0.07 * g0 + 0.05 * g1 + 0.055 * pl;
+  roughnessFactor = clamp( roughnessFactor * ( 1.0 + 0.22 * g0 + 0.16 * g1 - 0.2 * pl ), 0.12, 1.0 );
+  // Traces de main ternes, bord mangé par le grain.
+  float tm = smoothstep( 0.07, 0.17, gFbm( oQ * vec2( 11.0, 15.0 ) + 31.0 ) - 0.5 + 0.35 * g1 );
+  diffuseColor.rgb *= 1.0 - 0.028 * tm;
+  roughnessFactor = min( 1.0, roughnessFactor + 0.04 * tm );
+  // Petits coups : creux de 1 à 3 mm, rares, sombres d'un côté et clairs de l'autre.
+  vec2 cI = floor( oQ * 38.0 ), cF = fract( oQ * 38.0 ) - 0.5 - 0.5 * vec2( gHas( cI + 3.0 ) - 0.5, gHas( cI + 8.0 ) - 0.5 );
+  float cR = 0.02 + 0.045 * pow( gHas( cI + 13.0 ), 2.0 ), cO = step( 0.93, gHas( cI + 21.0 ) ), cD = length( cF * vec2( 0.8, 1.2 ) ) / cR;
+  float cr = cO * ( 1.0 - smoothstep( 0.5, 1.2, cD ) );
+  sDelta += vSurfM * ( ( gU * cF.x + gV * cF.y ) / cR * 0.35 * cr );
+  diffuseColor.rgb *= 1.0 - 0.24 * cr;
+  // Plis : la tôle a marqué en traits droits près du bas à droite et du bout du couvercle (photo) ; raies fines ailleurs.
+  if ( ! gX && ! gY && sP.z > 0.0 ) {
+    float bas = 1.0 - smoothstep( 0.066, 0.076, sP.y );
+    float p1 = ( sP.x - 0.047 - 0.0012 * sin( sP.y * 90.0 ) ) / 0.0016, p2 = ( sP.x - 0.139 + 0.32 * ( sP.y - 0.1 ) ) / 0.0022;
+    float e1 = exp( - p1 * p1 ) * bas * smoothstep( 0.004, 0.02, sP.y ), e2 = exp( - p2 * p2 ) * smoothstep( 0.08, 0.09, sP.y ) * ( 1.0 - smoothstep( 0.112, 0.13, sP.y ) );
+    sDelta += vSurfM * gU * ( 0.09 * e1 * p1 * 1.6 + 0.085 * e2 * p2 * 1.6 );
+    diffuseColor.rgb *= 1.0 - 0.05 * e1 - 0.05 * e2;
+  }
+  float ra = max( gRaies( oQ, 0.12, 0.08, 0.00006, vec2( 22.0, 48.0 ), gPx ), gRaies( oQ, 1.1, 0.03, 0.00005, vec2( 30.0, 55.0 ), gPx ) );
+  diffuseColor.rgb *= 1.0 + 0.13 * ra;
+  // Un peu de crasse au pied et dans le joint du couvercle.
+  float cb = gX || ! gY ? max( exp( - sP.y / 0.004 ), 0.6 * exp( - abs( sP.y - 0.078 ) / 0.0022 ) ) : 0.0;
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.2, 0.18, 0.15 ), 0.3 * cb * clamp( 0.7 + 2.0 * g1 + g0, 0.0, 1.0 ) );`);
+const NICKEL = patine(matiere('nickel', { color: 0xd3cfc4, metalness: 0.86, roughness: 0.24 }, 'chrome', { env: 2.25, rough: 0.06, tint: 0.01, fs: 40, tache: 0 }),
+  { arete: 0, eclats: 0, eraflures: 0.1, poussiere: 0.03, crasse: 0.16, f: 16, terre: 0x8f897c });
 const CREUX = matiere('nickelCreux', { color: 0x85837c, metalness: 0.9, roughness: 0.4 }, 'chrome', { env: 1.2 });
 const OMBRE = matiere('zincTerni', { color: 0x70767a, metalness: 0.45, roughness: 0.55 }, 'machined', { env: 0.9, tache: 0 }); // feuillure, derrière le joint
 

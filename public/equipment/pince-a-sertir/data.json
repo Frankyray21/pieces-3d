@@ -55,7 +55,7 @@
   ],
   [
    "Ouverture du modèle",
-   "Jusqu'à ce que les oreilles des deux poignées se rejoignent sur l'axe : mâchoires ouvertes de 10° chacune, poignées de 55° chacune, soit 1057 mm d'un bout à l'autre ; jour aux empreintes : 28 mm (5/32 po), 27 mm (1/4 po), 25 mm (5/16 po) ; 23 mm entre les bouts des mâchoires. Valeurs du modèle, pas du fabricant."
+   "Jusqu'à ce que les oreilles des deux poignées se rejoignent sur l'axe : mâchoires ouvertes de 10° chacune, poignées de 55° chacune, soit 1 040 mm hors tout ; jour aux empreintes : 27 mm (5/32 po), 26 mm (1/4 po), 25 mm (5/16 po) ; 23 mm entre les bouts des mâchoires. Valeurs du modèle, pas du fabricant."
   ]
  ],
  "weights": [],
@@ -73,7 +73,7 @@
     "P01",
     "P02"
    ],
-   "note": "Reconstitution 3D d'après les vignettes d'une recherche d'images, sans plan ni cote. Données publiées, reprises telles quelles : la longueur de 30 po et les trois empreintes pour câble de 5/32, 1/4 et 5/16 po. Tout le reste est relevé en proportion sur la vue de face, à environ 5 mm près, ou supposé. Visible sur les photos : les deux mâchoires noires et leurs trois empreintes, l'éclisse avant et ses deux boulons, le jour entre les queues des mâchoires, les têtes rouges des poignées et leurs trois boulons alignés, le jour en trou de serrure, les bras tubulaires cintrés, les manchons noirs à bossages. Supposé, parce que caché : toutes les épaisseurs, le dos de la pince (éclisse arrière, écrous), la façon dont les têtes des poignées s'emboîtent sur le boulon central, la grandeur de la visserie. Non modélisé, parce qu'illisible : le détail entre les deux mâchoires derrière l'éclisse, le réglage signalé par une vignette (« boulon réglable »), l'inscription de l'éclisse, le trou d'accrochage des manchons. Les boucles de câble serties qui accompagnent la pince sur la photo du produit ne font pas partie de l'outil. La page « Fonctionnement » montre la pince qui s'ouvre et se referme. Pour faire mieux : la pince elle-même sur une table avec une règle, de face et de côté, ou la fiche du fabricant — les épaisseurs, la visserie et le diamètre des empreintes seraient alors des mesures et non des hypothèses.",
+   "note": "Reconstitution 3D d'après les vignettes d'une recherche d'images, sans plan ni cote. Données publiées, reprises telles quelles : la longueur de 30 po et les trois empreintes pour câble de 5/32, 1/4 et 5/16 po. Tout le reste est relevé en proportion sur la vue de face, à environ 5 mm près, ou supposé. Visible sur les photos : les deux mâchoires noires et leurs trois empreintes, l'éclisse avant et ses deux boulons, le jour entre les queues des mâchoires, les têtes rouges des poignées et leurs trois boulons alignés, le jour en trou de serrure, les bras tubulaires cintrés, les manchons noirs à bossages. Supposé, parce que caché : toutes les épaisseurs, le dos de la pince (éclisse arrière, écrous), la façon dont les têtes des poignées s'emboîtent sur le boulon central, la grandeur de la visserie. Non modélisé, parce qu'illisible : le détail entre les deux mâchoires derrière l'éclisse, le réglage signalé par une vignette (« boulon réglable »), le trou d'accrochage des manchons. Les boucles de câble serties qui accompagnent la pince sur la photo du produit ne font pas partie de l'outil. La page « Fonctionnement » montre la pince qui s'ouvre et se referme. Pour faire mieux : la pince elle-même sur une table avec une règle, de face et de côté, ou la fiche du fabricant — les épaisseurs, la visserie et le diamètre des empreintes seraient alors des mesures et non des hypothèses.",
    "parts": [
     [
      "1",
@@ -92,14 +92,14 @@
      "ÉCLISSE de 78 mm × 26 mm, une devant et une derrière",
      {
       "pseudo": true,
-      "note": "Les deux éclisses portent les boulons de pivot des mâchoires, à 50 mm l'un de l'autre. La marque VEVOR est inscrite sur l'éclisse avant (lisible sur le gros plan) : elle n'est pas reproduite. Épaisseur de 6 mm supposée ; l'éclisse arrière, cachée, est supposée identique."
+      "note": "Les deux éclisses portent les boulons de pivot des mâchoires, à 50 mm l'un de l'autre. La marque VEVOR est inscrite sur l'éclisse avant (lisible sur le gros plan) : elle est redessinée sur le modèle. Épaisseur de 6 mm supposée ; l'éclisse arrière, cachée, est supposée identique."
      }
     ],
     [
      "3",
      "",
      2,
-     "BOULON de pivot de mâchoire, tête hexagonale (M12 × 41 supposé)",
+     "BOULON de pivot de mâchoire, tête hexagonale (M8 × 41 supposé)",
      {
       "pseudo": true,
       "note": "Chaque mâchoire tourne sur son boulon. Les photos montrent une tête sombre de chaque côté de l'inscription ; grandeur, longueur et forme exacte de la tête sont supposées."
@@ -112,14 +112,14 @@
      "POIGNÉE rouge : tête forgée et bras en acier tubulaire",
      {
       "pseudo": true,
-      "note": "Une droite et une gauche. La tête, épaisse de 30 mm (supposé), chevauche la queue de la mâchoire par deux oreilles de Ø 26 mm ; les deux têtes se rejoignent sur le boulon central par une patte à mi-épaisseur (à l'arrière pour la poignée droite, à l'avant pour la gauche : agencement supposé). Entre les deux têtes, un jour en trou de serrure, puis la butée où elles se touchent, pince fermée. Bras de Ø 28 mm à la sortie de la tête puis 22 mm, légèrement cintré vers l'extérieur : écartement des bras relevé sur la vue de face. Le bras est modélisé plein : l'épaisseur de la paroi du tube n'est pas publiée."
+      "note": "Une droite et une gauche. La tête, épaisse de 30 mm (supposé), chevauche la queue de la mâchoire par deux oreilles de Ø 26 mm ; les deux têtes se rejoignent sur le boulon central par une patte à mi-épaisseur (à l'avant pour la poignée droite, comme sur le gros plan ; à l'arrière pour la gauche, supposé). Entre les deux têtes, un jour en trou de serrure, puis la butée où elles se touchent, pince fermée. Bras de Ø 28 mm à la sortie de la tête puis 22 mm, légèrement cintré vers l'extérieur : écartement des bras relevé sur la vue de face. Le bras est modélisé plein : l'épaisseur de la paroi du tube n'est pas publiée."
      }
     ],
     [
      "5",
      "",
      2,
-     "BOULON d'articulation mâchoire-poignée (M12 × 43 supposé)",
+     "BOULON d'articulation mâchoire-poignée (M10 × 43 supposé)",
      {
       "pseudo": true,
       "note": "À 30,3 mm du boulon central : c'est la petite bielle de la genouillère. Grandeur supposée."
@@ -129,7 +129,7 @@
      "6",
      "",
      1,
-     "BOULON central des poignées (M12 × 43 supposé)",
+     "BOULON central des poignées (M10 × 43 supposé)",
      {
       "pseudo": true,
       "note": "Les deux poignées tournent l'une sur l'autre autour de ce boulon, qui se déplace le long de l'axe de la pince quand on ouvre. Une vignette de détaillant signale un « boulon réglable » à la tête des poignées, sans dire lequel des trois ni comment : le réglage n'est pas modélisé."
@@ -139,7 +139,7 @@
      "7",
      "",
      5,
-     "ÉCROU hexagonal M12 (supposé), derrière",
+     "ÉCROU hexagonal (M8 et M10, supposés), derrière",
      {
       "pseudo": true,
       "note": "Aucune photo ne montre le dos de la pince : écrous supposés, un par boulon."
@@ -176,7 +176,7 @@
     "P02",
     "P01"
    ],
-   "note": "La même pince, animée en trois temps. Les deux mâchoires se touchent, les têtes des poignées sont en butée. Les trois boulons des poignées sont presque alignés : c'est la position où la pince serre le plus fort. Les têtes des poignées tournent autour du boulon central et tirent les queues des mâchoires l'une vers l'autre : les mâchoires s'écartent. Sur le modèle, les poignées s'ouvrent d'environ 55° chacune (106 cm d'un bout à l'autre) et l'empreinte de 5/16 po laisse un jour d'environ 25 mm pour y poser le manchon. En refermant, les trois boulons se réalignent (genouillère) : la course des mâchoires devient très petite pour un grand mouvement des poignées, et l'effort sur le manchon est maximal en fin de course. Le manchon se place dans l'empreinte de la grandeur du câble. La cinématique est celle des cotes relevées sur les photos : l'ouverture maximale du fabricant n'a pas pu être lue. Mode d'emploi (nombre de sertissages par manchon, ordre, contrôle au calibre) : à prendre dans la notice du fabricant des manchons, il ne figure pas sur les vignettes reçues.",
+   "note": "La même pince, animée en trois temps. Les deux mâchoires se touchent, les têtes des poignées sont en butée. Les trois boulons des poignées sont presque alignés : c'est la position où la pince serre le plus fort. Les têtes des poignées tournent autour du boulon central et tirent les queues des mâchoires l'une vers l'autre : les mâchoires s'écartent. Sur le modèle, les poignées s'ouvrent d'environ 55° chacune (104 cm hors tout) et l'empreinte de 5/16 po laisse un jour d'environ 25 mm pour y poser le manchon. En refermant, les trois boulons se réalignent (genouillère) : la course des mâchoires devient très petite pour un grand mouvement des poignées, et l'effort sur le manchon est maximal en fin de course. Le manchon se place dans l'empreinte de la grandeur du câble. La cinématique est celle des cotes relevées sur les photos : l'ouverture maximale du fabricant n'a pas pu être lue. Mode d'emploi (nombre de sertissages par manchon, ordre, contrôle au calibre) : à prendre dans la notice du fabricant des manchons, il ne figure pas sur les vignettes reçues.",
    "parts": [
     [
      "1",
@@ -195,14 +195,14 @@
      "ÉCLISSE de 78 mm × 26 mm, une devant et une derrière",
      {
       "pseudo": true,
-      "note": "Les deux éclisses portent les boulons de pivot des mâchoires, à 50 mm l'un de l'autre. La marque VEVOR est inscrite sur l'éclisse avant (lisible sur le gros plan) : elle n'est pas reproduite. Épaisseur de 6 mm supposée ; l'éclisse arrière, cachée, est supposée identique."
+      "note": "Les deux éclisses portent les boulons de pivot des mâchoires, à 50 mm l'un de l'autre. La marque VEVOR est inscrite sur l'éclisse avant (lisible sur le gros plan) : elle est redessinée sur le modèle. Épaisseur de 6 mm supposée ; l'éclisse arrière, cachée, est supposée identique."
      }
     ],
     [
      "3",
      "",
      2,
-     "BOULON de pivot de mâchoire, tête hexagonale (M12 × 41 supposé)",
+     "BOULON de pivot de mâchoire, tête hexagonale (M8 × 41 supposé)",
      {
       "pseudo": true,
       "note": "Chaque mâchoire tourne sur son boulon. Les photos montrent une tête sombre de chaque côté de l'inscription ; grandeur, longueur et forme exacte de la tête sont supposées."
@@ -215,14 +215,14 @@
      "POIGNÉE rouge : tête forgée et bras en acier tubulaire",
      {
       "pseudo": true,
-      "note": "Une droite et une gauche. La tête, épaisse de 30 mm (supposé), chevauche la queue de la mâchoire par deux oreilles de Ø 26 mm ; les deux têtes se rejoignent sur le boulon central par une patte à mi-épaisseur (à l'arrière pour la poignée droite, à l'avant pour la gauche : agencement supposé). Entre les deux têtes, un jour en trou de serrure, puis la butée où elles se touchent, pince fermée. Bras de Ø 28 mm à la sortie de la tête puis 22 mm, légèrement cintré vers l'extérieur : écartement des bras relevé sur la vue de face. Le bras est modélisé plein : l'épaisseur de la paroi du tube n'est pas publiée."
+      "note": "Une droite et une gauche. La tête, épaisse de 30 mm (supposé), chevauche la queue de la mâchoire par deux oreilles de Ø 26 mm ; les deux têtes se rejoignent sur le boulon central par une patte à mi-épaisseur (à l'avant pour la poignée droite, comme sur le gros plan ; à l'arrière pour la gauche, supposé). Entre les deux têtes, un jour en trou de serrure, puis la butée où elles se touchent, pince fermée. Bras de Ø 28 mm à la sortie de la tête puis 22 mm, légèrement cintré vers l'extérieur : écartement des bras relevé sur la vue de face. Le bras est modélisé plein : l'épaisseur de la paroi du tube n'est pas publiée."
      }
     ],
     [
      "5",
      "",
      2,
-     "BOULON d'articulation mâchoire-poignée (M12 × 43 supposé)",
+     "BOULON d'articulation mâchoire-poignée (M10 × 43 supposé)",
      {
       "pseudo": true,
       "note": "À 30,3 mm du boulon central : c'est la petite bielle de la genouillère. Grandeur supposée."
@@ -232,7 +232,7 @@
      "6",
      "",
      1,
-     "BOULON central des poignées (M12 × 43 supposé)",
+     "BOULON central des poignées (M10 × 43 supposé)",
      {
       "pseudo": true,
       "note": "Les deux poignées tournent l'une sur l'autre autour de ce boulon, qui se déplace le long de l'axe de la pince quand on ouvre. Une vignette de détaillant signale un « boulon réglable » à la tête des poignées, sans dire lequel des trois ni comment : le réglage n'est pas modélisé."
@@ -242,7 +242,7 @@
      "7",
      "",
      5,
-     "ÉCROU hexagonal M12 (supposé), derrière",
+     "ÉCROU hexagonal (M8 et M10, supposés), derrière",
      {
       "pseudo": true,
       "note": "Aucune photo ne montre le dos de la pince : écrous supposés, un par boulon."

@@ -25,3 +25,6 @@ piles et de l'étiquette, forme du support, nombre et place des aimants, forme d
 ## Pour le faire
 Trois photos de l'appareil (devant de trois quarts, derrière avec le support, dessous), ou les pages 3 et 4 du manuel en
 images, suffisent avec les cotes ci-dessus.
+
+**Nouvel essai, 22 décembre (ronde 2)** : boutique et serveur de manuels du fabricant (www.boschtools.com,
+ocsmedia.boschtools.com) refusés par le réseau de travail (403). Aucune image vue : toujours pas de modèle refait.

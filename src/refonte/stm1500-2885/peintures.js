@@ -17,18 +17,23 @@ const m = {
   jambe: () => peinture('rouge-2885-jambe', 'red', 0x741a17, { rust: 0.05, rs: 9, rz: 0.8, re: 0.6, rh: 0.5, rc: 0.1 }, { clearcoat: 0.15, roughness: 0.62 }),
   pied: () => peinture('brun-2885-jambe', 'black', 0x3f3028, { rust: 0.3, rs: 8, rz: 0.6, re: 0.6, rh: 0.6, rc: 0.1 }, TERNE),
   noir: () => peinture('noir-2885', 'black', 0x3d342a, { rust: 0.1, rs: 9, rz: 0.8, re: 0.6, rh: 0.5, rc: 0.15 }, TERNE),
-  polie: () => peinture('acier-2885-semelle', 'steel', 0x6f706c, null, { roughness: 0.58, metalness: 0.8 }),
   tige: () => peinture('chrome-2885-tige', 'chrome', 0x8d97a3, null, { roughness: 0.12 }),
   boulon: () => peinture('visserie-2885', 'zinc', 0x8b8175, null, { roughness: 0.55, metalness: 0.75 }),
   boue: () => peinture('boue-2885', 'castIron', 0x5b3b22, null, { metalness: 0, roughness: 0.95 }),
+  // Émerillon d'eau : bleu et étiqueté au manuel, bloc d'acier nu jauni de graisse sur la photo de la tête.
+  emerillon: () => peinture('acier-2885-emerillon', 'castIron', 0x857a58, null, { metalness: 0.45, roughness: 0.6 }),
+  cable: () => peinture('cable-2885', 'plastic', 0x363c47, null, { roughness: 0.7 }),
   fonte: () => peinture('fonte-2885', 'blackCast', 0x40362b, null, TERNE),
 };
+/** Gaines des boyaux de la tête : ruban de plastique blanc jaunâtre, luisant sous la poussière ; noir pour le boyau d'eau. */
+export const gaineGrise = () => peinture('spirale-2885', 'plastic', 0xbfb9a3, null, { roughness: 0.4, clearcoat: 0.3, clearcoatRoughness: 0.4 });
+export const gaineNoire = () => peinture('spirale-2885-noire', 'plastic', 0x4a494b, null, { roughness: 0.42 });
 const rouge = (n) => ({ red: n, umBlue: n, redDark: n });
 export const PEINTURES = () => ({
   '*': { blackCast: m.fonte(), zinc: m.boulon() },
   1: { ...rouge(m.support()), black: m.noir() }, 4: { ...rouge(m.noir()), black: m.noir() },
   2: rouge(m.bord()), 3: rouge(m.support()), 5: rouge(m.support()), 9: { red: m.tete() }, 10: rouge(m.terni()), 11: rouge(m.table()),
-  12: { ...rouge(m.support()), black: m.noir() }, 15: rouge(m.support()), 16: { black: m.noir(), red: m.support() }, 18: { ...rouge(m.support()), black: m.noir() }, 19: rouge(m.bord()),
+  12: { ...rouge(m.support()), black: m.noir() }, 15: rouge(m.support()), 16: { black: m.noir(), red: m.support() }, 18: { ...rouge(m.support()), black: m.noir() }, 19: { ...rouge(m.bord()), bleuRoi: m.cable() }, 20: { bleuRoi: m.emerillon(), white: m.emerillon() },
 });
 export const USURE = { 1: { graisse: 0.35, haut: 0.42 }, 2: { graisse: 0.55 }, 4: { graisse: 0.35 }, 9: { graisse: 0.3 }, 11: { graisse: 0.6 }, 14: { graisse: 0.2, haut: 0.7 } };
 
@@ -59,8 +64,8 @@ export function peindreFaces(o, nom, matiere, test) {
 /** Dernier mot sur une pièce : crasse du flanc, plateau de table à nu, jambes en deux tons. */
 export function retouche(ref, o) {
   if (ref === '2') peindreFaces(o, 'rouge-2885-bord', m.flanc(), (n, p) => Math.abs(n.z) > 0.85 && p.y > 0.735 && p.y < 0.945 && n.z * p.z > 0);
-  // Dessus des longerons poli du côté +Z, brun de graisse du côté −Z ; dedans de la poutre, terre et rouille.
-  if (ref === '2') { peindreFaces(o, 'rouge-2885-bord', m.polie(), (n, p) => n.y > 0.9 && p.y > 0.962 && p.y < 0.967 && p.z > 0.15); peindreFaces(o, 'rouge-2885-bord', m.boue(), (n, p) => (Math.abs(n.z) > 0.85 && n.z * p.z < 0 && Math.abs(p.z) > 0.2) || (n.y > 0.9 && p.z < -0.15)); }
+  // Dedans de la poutre et dessus du longeron −Z : terre et rouille (croûte et rails polis : poutre.js).
+  if (ref === '2') { peindreFaces(o, 'rouge-2885-bord', m.boue(), (n, p) => (Math.abs(n.z) > 0.85 && n.z * p.z < 0 && Math.abs(p.z) > 0.2) || (n.y > 0.9 && p.z < -0.15)); }
   if (ref === '4') {
     // Le brin libre du tambour est retiré ; une géométrie vidée de tous ses triangles fausserait le cadrage.
     sansBoutDeCable(o);

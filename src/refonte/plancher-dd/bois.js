@@ -30,7 +30,7 @@ function carteBrut() {
     // Gerces : fentes fines et interrompues dans le fil.
     const g = Math.abs(bruit(u, v, 5, 34, 7) - 0.5), gerce = (1 - pente(0, 0.03, g)) * pente(0.62, 0.78, bruit(u, v, 9, 13, 8));
     // Boue séchée : voile large, traces courtes de bottes, éclaboussures.
-    const n = nuage(u, v, 6, 3, 9, 5), fin = bruit(u, v, 128, 64, 14), voile = pente(0.5, 0.78, n) * 0.16, bottes = pente(0.62, 0.8, nuage(u, v, 22, 8, 15, 3)) * pente(0.42, 0.62, n) * 0.34;
+    const n = nuage(u, v, 6, 3, 9, 5), fin = bruit(u, v, 128, 64, 14), voile = pente(0.5, 0.78, n) * 0.06, bottes = pente(0.62, 0.8, nuage(u, v, 22, 8, 15, 3)) * pente(0.42, 0.62, n) * 0.2;
     const gouttes = pente(0.9, 0.97, fin) * 0.22, t = Math.min(0.6, voile * (0.7 + 0.6 * fin) + bottes + gouttes);
     const nd = noeud(u, v, 0.7), l = 252 - 34 * (1 - fil) * 0.8 - 30 * (veine - 0.4) - 20 * (large - 0.5) - 19 * scie - 12 * fin, br = (1 - 0.72 * gerce) * (1 - nd);
     s[0] = Math.min(255, l * br * (1 - t) + 134 * t); s[1] = Math.min(255, (l - 5 * scie - 30 * nd) * br * (1 - t) + 130 * t); s[2] = Math.min(255, (l - 12 * scie - 50 * nd) * br * (1 - t) + 126 * t);
@@ -48,7 +48,7 @@ function matiere(nom) {
   if (M[nom]) return M[nom];
   const brut = nom === 'brut', m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, metalness: 0, roughness: brut ? 0.88 : 0.74, ...(NAVIGATEUR ? (brut ? carteBrut() : carteRabote()) : {}) });
   m.name = brut ? 'bois-brut' : 'bois-rabote';
-  return (M[nom] = withFinish(m, brut ? 'wood' : 'woodPlaned', { tint: 0.06, large: 0.05, craie: 0, grain: brut ? 0.5 : 0.34 }));
+  return (M[nom] = withFinish(m, brut ? 'wood' : 'woodPlaned', { tint: 0.05, large: 0, tache: 0, craie: 0, grain: brut ? 0.5 : 0.34 }));
 }
 
 // Teintes vues sur les photos : [couleur, part].
@@ -90,23 +90,24 @@ class Tas {
 /** Section (s, t) à quatre coins cassés ; c : cassure de chaque coin. */
 const section = (a, b, c) => [[a - c[0], -b], [a, -b + c[0]], [a, b - c[1]], [a - c[1], b], [-a + c[2], b], [-a, b - c[2]], [-a, -b + c[3]], [-a + c[3], -b]];
 
-// Saleté de l'ouvrage entier : elle dépend de la place sur le plancher, pas de la planche, donc elle passe d'une planche à
-// l'autre (p. 7, 13, 16, 17). Boue apportée par l'escalier et usée au milieu du passage, poussière du roc le long des rives.
+// Saleté : le fond dépend de la place sur l'ouvrage (boue de l'escalier et du passage, poussière du roc le long des rives) ;
+// les taches, elles, appartiennent à la planche (g) et s'arrêtent au joint, comme sur les photos p. 7, 13 et 17.
 const SALE = new THREE.Color(0x5f574b), n1 = (x, z, g) => bruit(x / 64, z / 64, 64, 64, g);
 const taches = (x, z, g) => 0.5 * n1(x, z, g) + 0.3 * n1(x * 2.3, z * 2.3, g + 4) + 0.2 * n1(x * 5.1, z * 5.1, g + 8);
-export function boue(x, z, axe = 2) {
-  const zc = MARCHE.z0 + MARCHE.w / 2, a = x + 20, b = z + 20, lac = zc * lisse((x - 3) / 6) + 0.5 * (n1(a * 0.5, 3, 5) - 0.5);
-  const marches = x > L ? 0.34 : 0.34 * Math.exp((x - L) / 1.6) * Math.exp(-(((z - zc) / 1.1) ** 2)), passage = 0.2 * Math.exp(-(((z - lac) / 0.75) ** 2));
-  const rive = 0.26 * (1 - pente(0, 0.38, Z1 - Math.abs(z))) * (0.4 + n1(a * 1.7, b, 7));
+export function boue(x, z, axe = 2, g = 0) {
+  const zc = MARCHE.z0 + MARCHE.w / 2, a = x + 20, b = z + 20, lac = zc * lisse((x - 3) / 6) + 0.5 * (n1(a * 0.5, 3, 5) - 0.5) + 1.2 * (hasard(g, 78) - 0.5);
+  const ga = a + 31 * g, gb = b + 17 * hasard(g, 77);
+  const marches = x > L ? 0.34 : (0.18 + 0.32 * hasard(g, 79)) * Math.exp((x - L) / 1.6) * Math.exp(-(((z - zc) / 1.1) ** 2)), passage = (0.08 + 0.2 * hasard(g, 80)) * Math.exp(-(((z - lac) / 0.75) ** 2));
+  const rive = 0.26 * (1 - pente(0, 0.38, Z1 - Math.abs(z))) * (0.4 + n1(ga * 1.7, gb, 7));
   // Traînées courtes dans le fil (planches frottées) et plaques au bord déchiqueté, jamais un nuage lisse.
-  const f = axe === 2 ? n1(a * 9, b * 1.6, 41) : n1(a * 1.6, b * 9, 41), dechire = 0.34 * (n1(a * 11, b * 7, 43) - 0.5) + 0.3 * (f - 0.5);
-  const plaque = 0.15 * pente(0.4, 0.62, taches(a * 1.1, b * 0.9, 11) + 0.5 * dechire) + 0.42 * pente(0.42, 0.8, f), semelle = 0.3 * pente(0.56, 0.7, taches(a * 4.4, b * 3.1, 23)) * (0.45 + 2.4 * passage);
-  return Math.min(0.9, 0.31 + marches + passage * (0.6 + 0.8 * n1(a * 1.3, b * 2.1, 31)) + rive + plaque + semelle);
+  const f = axe === 2 ? n1(ga * 9, gb * 1.6, 41) : n1(ga * 1.6, gb * 9, 41), dechire = 0.34 * (n1(ga * 11, gb * 7, 43) - 0.5) + 0.3 * (f - 0.5);
+  const plaque = 0.15 * pente(0.4, 0.62, taches(ga * 1.1, gb * 0.9, 11) + 0.5 * dechire) + 0.2 * pente(0.42, 0.8, f), semelle = 0.3 * pente(0.56, 0.7, taches(ga * 4.4, gb * 3.1, 23)) * (0.45 + 2.4 * passage);
+  return Math.min(0.9, 0.31 + marches + passage * (0.6 + 0.8 * n1(ga * 1.3, gb * 2.1, 31)) + rive + plaque + semelle);
 }
 /** Pièce de bois de long × large × haut, centrée, le fil selon axe (0, 1, 2). */
 export function geoBois(long, large, haut, axe, g, { pal = 'planche', arete = 0.0035, brut = true, sale = 0.5, lieu = null } = {}) {
   const t = new Tas(axe, g), n = lieu ? Math.max(4, Math.round(long / 0.085)) : Math.max(2, Math.min(26, Math.round(long / 0.2))), a = large / 2, b = haut / 2, base = teinte(pal, hasard(g, 5)), h = (k, q = 0) => hasard(g * 91.7, k, q);
-  base.multiplyScalar(0.93 + 0.14 * h(1));
+  base.multiplyScalar(lieu ? 0.88 + 0.22 * h(1) : 0.93 + 0.14 * h(1));
   const du = h(2) * 7, dv = h(3) * 5, r = brut ? 1 : 0.25, per = [0, 0.7, 0.72, 0.96, 0.98, 1.9, 1.92, 2.2].map((x) => x * 0.21 * Math.max(0.5, large / 0.2));
   const flache = brut && h(4) > 0.72 ? { c: Math.floor(h(5) * 4), l: h(6), k: 0.006 + 0.01 * h(7) } : null; // arête écornée sur une partie
   const secs = [], bruitA = (k, i) => (hasard(g * 37 + k, i) - 0.5) * 0.0028 * r, col = new THREE.Color();
@@ -119,10 +120,10 @@ export function geoBois(long, large, haut, axe, g, { pal = 'planche', arete = 0.
     return col.copy(base).multiplyScalar(bout * (0.965 + 0.07 * hasard(g * 53, i)) * (1 - 0.34 * sale * bas));
   };
   // Boue du lieu : forte sur le dessus, tassée dans le joint (arête cassée du dessus), plus légère sur les flancs.
-  const boit = 0.72 + 0.55 * h(9); // chaque planche boit la boue à sa façon
+  const boit = 0.62 + 0.72 * h(9); // chaque planche boit la boue à sa façon
   const [bl, bs, bt] = BASES[axe], encrasse = (c, l, s, u, k) => {
     if (!lieu) return c;
-    const x = lieu[0] + bl[0] * l + bs[0] * s + bt[0] * u, z = lieu[2] + bl[2] * l + bs[2] * s + bt[2] * u, q = Math.min(0.92, boue(x, z, axe) * boit);
+    const x = lieu[0] + bl[0] * l + bs[0] * s + bt[0] * u, z = lieu[2] + bl[2] * l + bs[2] * s + bt[2] * u, q = Math.min(0.92, boue(x, z, axe, g) * boit);
     return c.lerp(SALE, k === 3 ? q * 0.8 : k === 2 || k === 4 ? Math.min(0.9, 0.5 + 0.5 * q) : q * 0.6).multiplyScalar(k === 2 || k === 4 ? 0.62 : 1 - 0.12 * q);
   };
   for (let k = 0; k < 8; k++) {
