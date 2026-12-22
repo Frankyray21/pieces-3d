@@ -54,7 +54,7 @@ import { creerNoms, bordsCylindre, ancreDouble, dansPhrase, deuxLangues, lierNom
 import { creerVisee, pieceTrou, piecesDuNom } from './coupe-visee.js'; // (le point d'un nom : sur sa pièce, vue de la caméra)
 import { PSI_EAU, POSE, debitDe, pressionDe } from './pression-eau.js';
 import { creerCable } from './coupe-cable.js';
-import { COLLET, FREIN, PROF_SEQUENCE, T_ENSEMBLES, T_LONG, T_RANGS, T_SORTIE, avanceTrajet, boutDirect, cadreFuyant, cadrerSuivi, creerTrou, dureeTrajet, fuiteBit, hauteurVue, passageCollet, presenterEnsembles, retardCamera, sortirInterieur } from './coupe-trajet.js';
+import { COLLET, FREIN, PROF_SEQUENCE, T_ENSEMBLES, T_LONG, T_RANGS, T_SORTIE, avanceTrajet, boutDirect, cadreFuyant, cadrerSuivi, creerTrou, dureeTrajet, fuiteBit, glisser, hauteurVue, passageCollet, presenterEnsembles, retardCamera, sortirInterieur } from './coupe-trajet.js';
 import './coupe-trajet.css';
 import { creerEchelle } from './coupe-echelle.js';
 import { creerRegle } from './coupe-regle.js';
@@ -2770,7 +2770,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const ob = 1 - (sq.cam.face || 0);
       zoomVoulu = sq.cam.zoom || 1; // objectif plus long : la caméra recule d'autant (même largeur vue, moins de perspective)
       _p.set(xD + (0.4 * ob + (sq.cam.biais || 0)) * d, y + 0.25 * d * ob, 2.8 * d); // (biais : d'un peu devant, on voit la face cassée de la carotte)
-      if (sq.cam.fuite) _p.lerp(_q.set(xD + sq.cam.fuite.dx, sq.cam.fuite.y, sq.cam.fuite.z), sq.cam.reel); // (tube entier : en perspective)
+      if (sq.cam.fuite) glisser(_p, _q.set(xD + sq.cam.fuite.dx, sq.cam.fuite.y, sq.cam.fuite.z), _n.set(xD, y, 0), sq.cam.reel); // (tube entier : en perspective)
       _p.applyMatrix4(tout.matrixWorld);
       _q.set(xD, y, 0).applyMatrix4(tout.matrixWorld);
       const lg = sq.cam.large || 0; // part du cadrage de base (tout le carottier)

@@ -207,6 +207,12 @@ export function cadrerSuivi(objet, u, { lg, lgTete, ovHaut, ovBouche, cible, tan
   };
 }
 
+/** Passage du point de vue p à b, autour du point visé v : direction fondue, distance en proportion (le zoom garde son allure : au téléphone, il partait d'un coup). */
+export function glisser(p, b, v, k) {
+  const d = p.sub(v).length(), f = b.sub(v).length();
+  return p.divideScalar(d).lerp(b.divideScalar(f), k).normalize().multiplyScalar(d * Math.pow(f / d, k)).add(v);
+}
+
 /** Hauteur vue par le cadrage de base (unités ; a : largeur sur hauteur de la vue) : autour de 3, le trou fait alors 13 à 19 % de la
  *  hauteur, du téléphone debout au grand écran (avant : 7 unités au téléphone, et un fil de 14 px). À l'œil. */
 export const hauteurVue = (a) => Math.max(2.2, (a < 1 ? 1.2 + 1.6 * a : Math.min(6.4, 2.8 + 3.6 * (a - 1))) / a);
