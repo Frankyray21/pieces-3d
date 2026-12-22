@@ -27,3 +27,6 @@ Cotes en mm. E = écrite au catalogue, M = mesurée sur la planche (pixels ÷ di
 - Manchons Nicopress posés dans l'axe au bout de l'œil, sans câble, comme sur les vues assemblées.
 - P055 : taille B seulement (N et H : mêmes formes, autres numéros) ; lumières décalées de 60° (S, d'après les vues).
 - Filets, alésages et formes intérieures : S. Trousses « à sec » et adaptateur de réduction : sans repère dans la liste, non modélisés.
+
+Ronde 2, tour 1 (P069) : manchons à deux lobes (section creusée de 1,25 mm, mesuré à l'œil), contre l'œil ; joints 11 cylindriques à
+lèvre et gorge annulaire (profondeur de gorge supposée) ; trois noirs voisins pour séparer les pièces, l'écart de teinte étant un choix de lecture.
