@@ -129,6 +129,9 @@ function tendre(b) {
 const bras3 = (p, q, r) => { const n = Math.max(3, Math.ceil(p.distanceTo(q) / (0.9 * r))), A = [...Array(n + 1)].map((_, i) => p.clone().lerp(q, i / n)); return { p: [A[0], ...A, A[n]], r: 1.3 * r, fixe: { has: () => true } }; };
 const B3 = Object.values(lot).map(tendre), emb = Object.values(lot).flatMap((b) => [[P[b.l.a], b.s], [P[b.l.b], b.f]].map(([q, x]) => bras3(q.p, x.p, b.r)));
 for (let it = 0; it < 860; it++) { for (const b of B3) b.pas(it); if (it > 30) for (let k = it > 720 ? 3 : 1; k--;) ecarter([...B3, ...emb]); }
+// la boucle monte sans vague de la tablette au premier trou : une seule courbe tangente aux deux bouts
+for (const b of B3) { const { tenus } = lot[b.id]; if (tenus.length < 2) continue; let z = 0; b.p.forEach((q, j) => { if (q.distanceTo(V(tenus[0].p)) < b.p[z].distanceTo(V(tenus[0].p))) z = j; }); const a = 2; z -= 2; const A = b.p[a].clone(), Z = b.p[z].clone(), l = A.distanceTo(Z) * 0.9, da = b.p[a].clone().sub(b.p[a - 1]).setLength(l), dz = V(tenus[0].d).setLength(l);
+  for (let i = a + 1; i < z; i++) { const t = (i - a) / (z - a), t2 = t * t, t3 = t2 * t; b.p[i].copy(A).multiplyScalar(2 * t3 - 3 * t2 + 1).addScaledVector(da, t3 - 2 * t2 + t).addScaledVector(Z, 3 * t2 - 2 * t3).addScaledVector(dz, t3 - t2); } }
 dit('tendus');
 // ---------------------------------------------------------------- 4. attaches : là où au moins deux boyaux filent côte à côte
 const attaches = [];
