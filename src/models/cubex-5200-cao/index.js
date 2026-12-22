@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { grilleRonde } from '../cubex-mri-5200/floor.js';
 import { merge } from '../cubex-mri-5200/track.js';
 import { KIT } from '../cubex-mri-5200/tank.js';
-import { GROUPES, prechargerCao, groupeCao, objetLigne } from './cao.js';
+import { GROUPES, prechargerCao, libererCao, groupeCao, objetLigne } from './cao.js';
 import { BOYAUX, boyau as boyauFlex } from './boyaux.js';
 import { peau, salir, encombrer } from './peau.js';
 import { cordons, prechargerSoudures } from './soudures.js';
@@ -163,4 +163,4 @@ export function P01(api) {
 // Chargement préalable de la géométrie (navigateur, contrôles Node, export .glb).
 export const preload = () => Promise.all([prechargerCao(), prechargerSoudures()]);
 
-export default { P01, ...pages, P10, preload };
+export default { P01, ...pages, P10, preload, liberer: libererCao };
