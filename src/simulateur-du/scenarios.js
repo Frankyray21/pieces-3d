@@ -8,7 +8,7 @@
 // train de tiges (c.e = train.etat()), les événements vus (c.vu, c.apres) et les tiges rangées (c.rangees).
 //
 // Les pages citées sont celles du manuel de l'utilisateur.
-import { CHARGE_CONSEILLEE, EAU_LPM_MAX, EAU_LPM_MIN } from './train.js';
+import { CHARGE_CONSEILLEE, EAU_LPM_MAX, EAU_LPM_MIN, RINCAGE } from './train.js';
 import { toutArrete, isolee } from './intervention.js';
 
 const DEG = Math.PI / 180;
@@ -473,8 +473,8 @@ export const SCENARIOS = [
       // p. 233, étape 16 : après le recul, ajuster l'avance à la main (train.js, ajuste) jusqu'aux méplats alignés
       { t: e('Ajuster l’avance à la main : méplats de l’embout du marteau alignés sur la plaque coulissante', 'Adjust the feed by hand: hammer top sub flats aligned with the slip plate'), ok: (c) => c.e.aligne && c.e.ajuste, page: 233 },
       // p. 200, étapes 1 à 3 : aligner les méplats, arrêter la rotation et rincer le trou, puis couper l'eau et l'air.
-      // Le manuel ne donne pas de durée de rinçage : l'étape impose l'ordre (air encore ouvert, taillant hors du fond).
-      { t: e('Arrêter la rotation et rincer le trou : air maintenu, taillant décollé du fond', 'Stop rotation and flush the hole: air kept on, bit off bottom'), ok: (c) => c.e.trou && !c.e.surFond && Math.abs(c.e.rpm) < 1 && (c.s.air || c.s.collar), page: 200 },
+      // Le manuel ne donne pas de durée de rinçage : RINCAGE, valeur du simulateur (train.js), dite comme telle.
+      { t: e(`Rotation arrêtée, taillant décollé du fond : laisser l’air rincer le trou ${RINCAGE} secondes (durée du simulateur, le manuel n’en donne pas)`, `Rotation stopped, bit off bottom: let the air flush the hole for ${RINCAGE} seconds (simulator duration, the manual gives none)`), ok: (c) => c.e.rince >= RINCAGE, page: 200 },
       { t: e('Couper l’eau, puis l’air', 'Turn off the water, then the air'), ok: (c) => !c.s.eau && !c.s.air && !c.s.collar, page: 204 },
     ],
     fautes: [F.guideOuvert, F.approche, F.airTot, F.aSec, F.tropPoids, F.reglages, F.jointLache, F.eauAir, F.eauAvantAir, F.manoeuvre, F.matTrain, F.toit, F.estop],

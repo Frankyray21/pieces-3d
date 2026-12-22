@@ -278,6 +278,8 @@ cas.push(
   { nom: 'amorçage sans rotation', id: 'forer', propre: true, incident: dit(tenir(et(a(10), (B) => B.ctx.e.percussion), 'feed-forward', 10), /sans rotation : tourner lentement/, (B) => B.ctx.e.profondeur < 0.035 && B.partie.etape === 9) },
   { nom: 'amorçage à pleine rotation', id: 'forer', propre: true, incident: dit(pousser(et(a(10), (B) => B.ctx.e.percussion), (B) => [['R', sensDe(B, 'rotation-forward')[1], sensDe(B, 'feed-forward')[2]]], 1.5), /Rotation trop rapide pour amorcer/) },
   { nom: 'roc abordé à pleine vitesse', id: 'forer', propre: true, incident: dit(tenir((B) => B.guide.geste()?.ids?.includes('feed-forward') && a(8)(B), 'feed-forward', 8), /Roc abordé trop vite/) },
+  // rinçage du trou (p. 200, étape 2) : l'étape attend que l'air ait soufflé ; coupé trop tôt, la bulle le fait remettre
+  { nom: 'air coupé avant que le trou soit rincé', id: 'forer', propre: true, incident: faire(et(a(18), (B) => B.ctx.e.rince > 1), (B) => { B.eris.bouton('R', 'water'); for (const x of ['drill-air', 'collar-air']) if (B.eris.actif(x)) B.eris.bouton('R', x); }) },
   // réglages (p. 233, étapes 7 et 13) : roc abordé avec l'abaissement du trou précédent ; foré sans rien régler sous Drill Lock
   { nom: 'roc abordé avec un fort abaissement', id: 'forer', incident: faire(a(8), (B) => { B.s.pulldown = 30; }), faute: 'approche-forte' },
   { nom: 'arrêt d’urgence pendant le réglage de l’abaissement', id: 'forer', incident: estop(a(13)) },
