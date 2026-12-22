@@ -5,6 +5,7 @@
 //   - si quelque chose tourne ou tire (forage, treuil), rien ne s'arrête : la ligne suivante attend son tour, et si
 //     plusieurs se sont accumulées on passe à la plus récente ;
 //   - la dernière ligne d'une étape est lue avant que l'étape finisse.
+// Consignes de sécurité (machine.consigne()) : la scène ne les attend pas, mais elles se lisent jusqu'au bout (creerRappel).
 // Logique seule, sans page ni scène (ecran.js l'affiche et arrête la scène).
 
 const CARACTERES = 15, MOTS = 3; // lus par seconde (valeurs non validées) : la plus lente des deux compte
@@ -43,6 +44,32 @@ export function creerLecture() {
       const reste = tempsLecture(file[0]) - vu;
       arret = libre && (file.length > 1 || fin) && reste > (arret ? 0 : RETARD);
       return arret;
+    },
+  };
+}
+
+const ETAT = /^(?:Voyant|Porte|Treuil|L'aide-foreur)/; // consigne qui dit l'état du moment (porte, voyant) : plus vraie dès qu'une autre la remplace
+const COURT = 1; // s de lecture qui manquent : trop peu pour garder la consigne
+
+/** Consignes de sécurité : la nouvelle paraît tout de suite ; la règle qu'elle remplace avant la fin de sa lecture reste
+ *  dessous le temps qui lui manque, aussi après « Suivant » ou avec le temps de lecture coupé. */
+export function creerRappel() {
+  let consigne = null, vu = 0; // de la machine ; secondes passées sous les yeux
+  let suite = []; // à finir de lire, une à la fois : { texte, reste }
+  return {
+    /** Une image de plus. c : consigne de la machine (ou null) ; saute : l'étape vient d'être choisie ; montree : la carte est à l'écran ;
+     *  yeux : rien ne la couvre. Rend { haut, bas } : consigne à sa place, rappel dessous (ou null). */
+    maj(dt, c, { saute = false, montree = true, yeux = true } = {}) {
+      if (!montree) suite = [];
+      else if (yeux) { if (suite.length) suite[0].reste -= dt; else vu += dt; }
+      if (c !== consigne) {
+        const reste = tempsLecture(consigne) - vu;
+        if (montree && reste > COURT && (!ETAT.test(consigne) || (!c && !saute))) suite = [...suite.slice(0, 1), { texte: consigne, reste }]; // (celle qu'on lit, et la plus récente)
+        consigne = c; vu = 0;
+      }
+      suite = suite.filter((x) => x.reste > 0 && x.texte !== c);
+      const rappel = suite[0]?.texte || null;
+      return { haut: c || rappel, bas: c ? rappel : null };
     },
   };
 }

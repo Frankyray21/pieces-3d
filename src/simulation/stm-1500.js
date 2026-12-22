@@ -3584,7 +3584,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     [AJ.r1 + DR, 'Mandrin ouvert, serre-tiges fermé : la tête recule de 1 808 mm le long de la rod swivel.'],
     [POMPE[0], 'Mandrin refermé sur la rod swivel : c\'est la tige qui fore les 3 m suivants.'],
     [POMPE[1], 'Eau ouverte : elle pousse le tube vide jusqu\'au fond (pumping in).'],
-    [LEV2[0] - 0.2, 'Le tube se pose : coup de pression d\'eau, puis elle retombe quand la bille passe la bague indicatrice ; les verrous (latches) s\'ouvrent.'],
+    [LEV2[0] - 0.2, 'Le tube se pose : coup de pression d\'eau, puis elle retombe quand la bille passe la bague indicatrice ; les verrous (latches) sortent et tiennent le tube.'],
     [D.ajout + 1, 'Tube verrouillé : serre-tiges ouvert, la tête redescend les tiges (rods) et la couronne (bit) revient au fond.'],
   ];
   // Porte et enceinte (enceinte.js) : phase de l'aide-foreur → ligne « en ce moment »

@@ -11,7 +11,9 @@
 //    quand le code n'arrive pas du tout) rouvre une version complète, sans tourner en rond ;
 //  - l'accueil ne dit « Prête » ou « s'ouvrent quand même » que si c'est vrai ;
 //  - serveur qui répond « Vary: Origin » (la page demande son code avec cet en-tête, fetch() sans) et service worker qui
-//    range la même réponse après la page : le code gardé répond quand même à la page.
+//    range la même réponse après la page : le code gardé répond quand même à la page, même gardé tel quel par une
+//    version d'avant ;
+//  - ce qui sert la page sans réseau (service worker) encore en installation, ou installation ratée : jamais « Prête ».
 //
 // Usage : node scripts/check-hors-ligne-simulation.mjs [racine du dépôt à contrôler]
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -70,7 +72,7 @@ class Demande {
 /** `vary` : en-tête Vary du serveur ; `retard` : le service worker finit de ranger une réponse après la page (ms). */
 function appareil(site, { vary = 'Accept-Encoding', retard = 0 } = {}) {
   const tous = new Map(), local = new Map(), session = new Map(), enregistrements = new Map();
-  const A = { site, coupe: false, bloque: null, telecharges: [], recharges: 0 };
+  const A = { site, coupe: false, bloque: null, telecharges: [], recharges: 0, installation: null }; // installation : ce qui retarde ou fait échouer celle du service worker
   const caches = {
     open: async (n) => { if (!tous.has(n)) tous.set(n, new Cache()); return tous.get(n); },
     keys: async () => [...tous.keys()], delete: async (n) => tous.delete(n),
@@ -83,6 +85,7 @@ function appareil(site, { vary = 'Accept-Encoding', retard = 0 } = {}) {
   };
   // service worker du site : le vrai fichier, avec une petite liste
   async function installerSite() {
+    await A.installation?.();
     const ec = {}, moi = { location: { href: `${O}sw.js` }, addEventListener: (t, f) => { ec[t] = f; }, skipWaiting: async () => {}, clients: { claim: async () => {}, matchAll: async () => [] } };
     const source = readFileSync(join(RACINE, 'src/hors-ligne/service-worker.js'), 'utf8')
       .replace('__VERSION_SW__', '"1"').replace('__EMPREINTE_SW__', '"x"').replace('__FICHIERS_SW__', JSON.stringify([['index.html', sha(A.site['index.html'])]]));
@@ -257,6 +260,34 @@ async function sousTerre(A, v, nom) {
   B.site = version('v2');
   await B.ouvrir();
   await sousTerre(B, 'v2', 'Vary: Origin, préparé par une ancienne version du site');
+  // code gardé avec son « Vary: Origin » par une version d'avant, et plus jamais de réseau depuis : le service worker le ressert
+  const C = appareil(version('v1'), { vary: 'Accept-Encoding, Origin' });
+  await C.ancien('v1');
+  C.coupe = true;
+  const manque = await C.manquent('v1');
+  verifie(!manque.length, 'Vary: Origin, copies d\'une ancienne version : sans réseau, le service worker répond à la page', `manquent ${manque.join(', ')}`);
+}
+
+{ // la mise en place (service worker) prend du temps, ou échoue, alors que tous les fichiers sont là
+  const A = appareil(version('v1'));
+  let finir; A.installation = () => new Promise((ok) => { finir = ok; });
+  const p = await A.ouvrir();
+  p.etat.clic();
+  while (!/mise en place/.test(p.etat.txt)) await new Promise((ok) => { setTimeout(ok, 5); });
+  await new Promise((ok) => { setTimeout(ok, 60); });
+  verifie(/^Dernière étape : mise en place\. Garde cette page ouverte/.test(p.etat.txt) && !p.etat.pret, 'service worker en installation : l\'accueil dit d\'attendre, pas « Prête »', p.etat.txt);
+  finir(); await p.attendre();
+  verifie(/^Prête/.test(p.etat.txt) && p.etat.pret, 'service worker en marche : « Prête »', p.etat.txt);
+  await sousTerre(A, 'v1', 'mise en place lente');
+  const B = appareil(version('v1'));
+  B.installation = async () => { throw new Error('installation coupée'); };
+  const q = await B.ouvrir();
+  await q.preparer();
+  verifie(/mise en place n'a pas pu se terminer/.test(q.etat.txt) && !q.etat.pret, 'installation ratée : l\'accueil dit de réessayer, pas « Prête »', q.etat.txt);
+  B.installation = null;
+  await q.preparer();
+  verifie(/^Prête/.test(q.etat.txt), 'installation ratée, puis « Réessayer » : « Prête »', q.etat.txt);
+  await sousTerre(B, 'v1', 'installation reprise');
 }
 
 rmSync(DOSSIER, { recursive: true, force: true });
