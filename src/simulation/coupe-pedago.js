@@ -23,6 +23,7 @@ import { T_ENSEMBLES, T_RANGS, T_SORTIE } from './coupe-trajet.js';
 import { esc } from './outils.js';
 import { POSE } from './pression-eau.js';
 import { COUPS, avanceEclat, creerEclats, eclatVerrous } from './coupe-coups.js';
+import { GOUTTE } from './eau-front.js'; // (chapitre 4)
 import { IDEES_VUES } from './coupe-pieces.js';
 
 const PROTO = THREE.Material.prototype;
@@ -49,8 +50,9 @@ const IDEES = {
     [0.47, 'Les thrust bearings (roulements) les séparent', 'Les billes roulent, pas le tube.'],
   ],
   eau: [
-    ['Le landing shoulder (épaulement) barre la route à l\'eau', 'Posé sur sa bague, il ferme le tour de la tête.'],
-    [0.32, 'L\'eau traverse la tête, puis descend entre les tubes', 'C\'est son seul chemin vers la bit (couronne).'],
+    ['L\'eau de la pompe descend dans les rods (tiges)', 'Suis la goutte : elle doit traverser la tête.'],
+    [0.2, 'Le landing shoulder (épaulement) barre la route à l\'eau', 'Posé sur sa bague, il ferme le tour de la tête.'],
+    [GOUTTE.entre, 'L\'eau traverse la tête, puis descend entre les tubes', 'C\'est son seul chemin vers la bit (couronne).'],
   ],
   ecart: [
     ['Un petit gap (écart) laisse sortir l\'eau au fond', 'Trop petit, la bit (couronne) chauffe ; trop grand, le core est lavé.'],
@@ -327,7 +329,7 @@ void main() {
 }
 
 const LEGENDE = [
-  ['bouge', 'bouge'], ['fixe', 'fixe'], ['eau', 'clean water (eau propre)'], ['dort', 'still water (eau immobile)'], ['boue', 'return water (eau de retour)'], ['effort', 'effort'],
+  ['bouge', 'bouge'], ['fixe', 'fixe'], ['eau', 'clean water (eau propre)'], ['dort', 'standing water (eau déjà là)'], ['boue', 'return water (eau de retour)'], ['effort', 'effort'],
 ];
 const TOURS_VUS = 0.3; // tours par seconde des anneaux et des pièces de la tête (au ralenti, sinon l'œil ne suit pas)
 
@@ -555,10 +557,10 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       }
     } else if (plan === 'lecon1' && r.u != null && o.enSeq) {
       // l'eau descend autour de la tête, pousse sur l'épaulement et bute : il ferme le tour ; elle passera par le dedans
-      const e = etendue('epaulement'), w = entre(r.u, 0.02, 0.1);
+      const e = etendue('epaulement'), w = entre(r.u, GOUTTE.bute - 0.09, GOUTTE.bute);
       if (e) {
-        deux(e.x0 - (0.03 + 0.05 * w) * K, 0.94 * G.sh, e.x0 - 0.003 * K, 0.94 * G.sh, EFFORT, { a: entre(w, 0.05, 0.4) * (1 - entre(r.u, 0.29, 0.34)), devant: 0.5 * D, gros: 0.8 + 0.5 * w, bute: r.u > 0.09, libre: false });
-        chocs(e.x0, 0.94 * G.sh, avanceEclat(r.u, 0.09, 0.07), { force: 0.35, a: 0.8, gros: 18 });
+        deux(e.x0 - (0.03 + 0.05 * w) * K, 0.94 * G.sh, e.x0 - 0.003 * K, 0.94 * G.sh, EFFORT, { a: entre(w, 0.05, 0.4) * (1 - entre(r.u, GOUTTE.ferme, GOUTTE.entre)), devant: 0.5 * D, gros: 0.8 + 0.5 * w, bute: r.u >= GOUTTE.bute, libre: false });
+        chocs(e.x0, 0.94 * G.sh, avanceEclat(r.u, GOUTTE.bute, 0.06), { force: 0.35, a: 0.8, gros: 18 });
       }
     } else if (plan === 'lecon2' && o.reglage != null) {
       // la broche tourne et descend (ou remonte) : l'écart se règle
@@ -748,7 +750,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       panneau.classList.toggle('avec-idee', !!idee);
       if (idee) { elPhrase.textContent = insecable(idee[0]); elPourquoi.textContent = insecable(idee[1]); }
     }
-    vus.eau = !o.eclatee && o.debit > 0.05; vus.dort = o.vueT ? !!o.r.dort : !!o.dort; lignes.eau.classList.toggle('grise', !o.vueT && !o.bleue); vus.boue = !!o.boue && !o.eclatee;
+    vus.eau = !o.eclatee && (o.vueT ? o.debit : o.vu) > 0.05; vus.dort = o.vueT ? !!o.r.dort : !!o.dort; vus.boue = !!o.boue && !o.eclatee;
     if (LEGENDE.reduce((q, [c]) => q + (vus[c] ? 1 : 0), 0) > 4) vus.fixe = false; // (cinq couleurs : une deuxième ligne, qui cachait la bit)
     let n = 0;
     for (const [c] of LEGENDE) { const on = actif && !!vus[c]; if (on) n++; if (lignes[c].hidden === on) lignes[c].hidden = !on; }

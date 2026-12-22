@@ -28,7 +28,8 @@ import { lisereBouge, LISERE_TRAIT, LARGEUR_TRAIT, TRAIT_PX } from './lisere.js'
 import { creerRelief } from './relief-coupe.js';
 import { studioCatalogue, INTENSITE_STUDIO } from './studio.js';
 import { matiereEau, bandeEau, sectionsMilieu, debitVu } from './eau-forage.js';
-import { creerEauDort, creerPetitesFleches } from './eau-dort.js'; // (pompe arrêtée : l'eau reste, immobile)
+import { creerEauDort, creerPetitesFleches, marquerPieces, GABARIT_PIECES } from './eau-dort.js'; // (pompe arrêtée : l'eau reste, immobile)
+import { creerFront, creerPas } from './eau-front.js'; // (la pompe part : l'eau arrive, puis la pièce bouge)
 import { creerGoutte } from './eau-etapes.js'; // (chapitre 4 : « suis la goutte »)
 import { lancerProgrammes, prechauffer, programmesPrets } from './prechauffe.js';
 // coupe du trou, en modules (un par chantier) : roc, fond du trou, carotte, cassure, tranches, couronne, prise
@@ -122,7 +123,7 @@ const CHAPITRES = [
   { id: 'ensembles', titre: 'Les trois ensembles du core barrel (carottier)', fordia: '0:06', vue: 'pieces', d: 28 }, // (T_SORTIE + T_PIECES + 1)
   { id: 'forage', titre: 'Forage : le core (carotte) entre dans l\'inner tube (tube intérieur)', fordia: '0:23', vue: 'fond', bit: true, d: 13, fore: true, passe: [0.3, 0.55] },
   { id: 'roulements', titre: 'Thrust bearings (roulements) : l\'inner tube (tube intérieur) ne tourne pas', fordia: '0:28', vue: 'tete', lecon: 0, d: 9 },
-  { id: 'eau', titre: 'Le chemin de l\'eau dans la tête', fordia: '0:35', vue: 'tete', lecon: 1, d: 14 },
+  { id: 'eau', titre: 'Le chemin de l\'eau dans la tête', fordia: '0:35', vue: 'tete', lecon: 1, d: 17 },
   {
     id: 'ecart', titre: 'L\'inner tube gap (écart du tube intérieur)', fordia: '0:35 à 0:52', vue: 'tete', lecon: 2, d: 26, bas: ECART_U[1],
     texte: 'Au bas du core barrel (carottier) : le drilling fluid (eau de forage) descend entre l\'inner tube (tube intérieur) et l\'outer tube (tube extérieur), passe par l\'inner tube gap (écart du tube intérieur), entre le bas du core lifter case (boîtier d\'arrache-carotte) et l\'épaulement intérieur de la bit (couronne), longe le core (carotte) et sort à la face de la bit. Roc tendre et friable : on règle, à la surface, un écart plus petit avec le spindle (broche), sinon l\'eau lave le core (vidéo Fordia 0:52).',
@@ -942,7 +943,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         // moitiés avant en verre, teintées de la vraie couleur de la pièce (après monterHaut et monterBas : ce ne sont pas des
         // matières des pièces), avant la compilation d'essai
         const vitrer = (g, rang, face, plan = planCoupe, devant = planVerre, vu = null) => { const l = []; g.traverse((o) => { if (o.isMesh && !o.userData.verre && o.material.clippingPlanes?.includes(plan)) l.push(o); }); for (const o of l) verre.ajouter(o, { vu, plan: [devant, ...o.material.clippingPlanes.slice(1)], teinte: face ? (o.material.name === 'charcoal' ? o.material.color : o.material.color.clone().lerp(new THREE.Color(0xdfe7ee), 0.8)) : teinteVerre(o.material.color), face: face && o.material.name !== 'charcoal' ? undefined : face, rang }); };
-        for (const g of [...tetes, echOv]) vitrer(g, 1);
+        for (const g of [...tetes, echOv]) { vitrer(g, 1); marquerPieces(g); }
         if (hautEch) vitrer(hautEch, 2);
         if (basEch) { 
           const ouverte = () => bitPleine < 0.999;
@@ -1060,6 +1061,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // vitesse entre les tubes, débit plein : 1,1 m/s à l'écran (valeur non validée, réglée à l'œil ; ailleurs, d'après la
   // place, adoucie : voir bandeEau)
   const V_EAU = 1.1, A_EAU = (R.extI + R.intD) * (R.extI - R.intD);
+  const V_TIGES = V_EAU * Math.sqrt(1 - (R.intD / R.extI) ** 2); // (bandeEau : la place des tiges, comparée à celle entre les tubes)
+  const DEPASSE = 0.9; // les tiges dépassent du collet d'autant (xCollet, plus bas) : l'eau de la foreuse y est déjà
   const V_PISTON = 0.35; // m/s : l'eau qui avance vers la tête du tube vide pompé (valeur non validée, réglée à l'œil)
   const R_TIGE = R.extI; // alésage des tiges (dessin : R.extI × 1,02)
   const eau = new THREE.Mesh(new THREE.BufferGeometry(), matiereEau());
@@ -1075,8 +1078,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // 2026-12-20) : seulement dans les chapitres de la séquence qui expliquent l'eau (l'écart du tube intérieur vu au bas
   // du carottier ; l'eau qui pousse le tube vide). Partout ailleurs (mode direct, autres chapitres), l'eau garde ses
   // vraies couleurs (demande du 2026-12-17). Mêmes chemins (mêmes géométries), autre matière.
-  const eauBleue = new THREE.Mesh(eau.geometry, matiereEau({ periode: 0.3, nappe: 0.62, fleches: true }));
-  const eauPistonBleue = new THREE.Mesh(eauPiston.geometry, matiereEau({ periode: 0.3, nappe: 0.5, fleches: true }));
+  const eauBleue = new THREE.Mesh(eau.geometry, matiereEau({ periode: 0.3, nappe: 0.62, fleches: true, front: 0 }));
+  const eauPistonBleue = new THREE.Mesh(eauPiston.geometry, matiereEau({ periode: 0.3, nappe: 0, fleches: true, front: 0 })); // (flèches et traînées : l'eau elle-même est la nappe de eau-dort.js, derrière les pièces)
   // la même eau bleue, sur la section des pièces du bas du carottier (tampon de gabarit marqué par leurs contours,
   // coupe-tranches.js GABARIT_BAS) : passages d'eau de la couronne, bords de l'écart. Elle y passe en nappe très
   // légère et en flèches pâles : la pièce et son contour restent lisibles dessous (avant, la nappe à 0,62 voilait la
@@ -1097,10 +1100,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   for (const m of [eau, eauBleue, eauBleueSur]) salir(m.material);
   const fluxEau = debitVu();
   // l'eau qui dort (eau-dort.js), du collet à la couronne, derrière les pièces ; et les petites flèches de l'eau qu'un tube dérange
-  const eauDort = creerEauDort([[-3000, R.trou], [0, R.trou]], { recul: 0.004, doux: 0.05, alesage: R.extI * 1.02 }), filEau = creerPetitesFleches();
+  const eauDort = creerEauDort([[-3000, R.trou], [0, R.trou]], { recul: 0.004, doux: 0.05, alesage: R.extI * 1.02 }), filEau = creerPetitesFleches(), frontEau = creerFront();
   carottier.add(eauDort, filEau.objet);
   // elle ne voile pas l'acier : ni la section des pièces du bas (gabarit de leurs contours, comme l'eau bleue), ni la paroi des tubes (uMetal)
-  Object.assign(eauDort.material, { stencilWrite: true, stencilRef: GABARIT_BAS, stencilFuncMask: GABARIT_BAS, stencilWriteMask: 0, stencilFunc: THREE.NotEqualStencilFunc }); // (test seulement : rien n'est écrit)
+  Object.assign(eauDort.material, { stencilWrite: true, stencilRef: 0, stencilFuncMask: GABARIT_BAS, stencilWriteMask: 0, stencilFunc: THREE.EqualStencilFunc }); // (test seulement : rien n'est écrit)
   // chemin de l'eau du catalogue (gardé pour le refaire quand l'écart du tube intérieur se referme) ; xEcart : bas du
   // boîtier d'arrache-carotte, au-dessus de l'épaulement intérieur de la couronne (repère du trou)
   // (monteEau, ecartEau : m, en vraie grandeur ; xEcart : allongé, ALLONGE)
@@ -1110,7 +1113,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
    *  séquence recule pour garder la même longueur de trou à l'écran ; au cadrage de côté, elle recule moins (sinon le
    *  bas du carottier devient trop petit pour qu'on reconnaisse les pièces). */
   const dEcart = (i) => (D_ECART[i] * K_TROU) / (i === 1 ? Math.sqrt(Math.max(1, Math.pow(Math.tan(0.52) / tanH, 0.8))) : 1);
-  let etageEcart = -1, chevEcart = 0; // eau bleue du chapitre de l'écart : cadrage en cours (−1 : aucun), flèches montrées (0 à 1)
+  const pasEau = creerPas(), pasPiston = creerPas(); // pas des flèches de la nappe (eau-front.js)
   let sautEau = true; // saut (chapitre, étape) : l'eau prend d'un coup son débit
   /** Chemin de l'eau (repère du carottier) ; chemin : celui de la tête posée (piecesCoupe : x au-dessus du bas du bouchon,
    *  rayons réels, × AGRANDI ici), sinon celui des formes simples de la tête. monte, ecart : remontée du boîtier
@@ -1132,7 +1135,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     eauPiston.geometry.dispose();
     const B = bandeEau(S, { z: Z_EAU, origine: 1 });
     eauPiston.geometry = eauPistonBleue.geometry = B.geometrie;
-    eauPistonBleue.material.uniforms.uSans.value.set(B.tau[1] - 0.02, B.tau[2]); // (pas de flèche là où l'eau s'ouvre autour de la lance : elle s'y cassait)
+    eauPistonBleue.material.uniforms.uSans.value.set(B.tau[1] - 0.9 / V_PISTON, B.tau[2]); // (pas de flèche là où l'eau s'ouvre autour de la lance : elle s'y cassait ; ni là où pousse la grosse flèche)
   }
   function construireEau(chemin, monte = null, ecart = 0.003) {
     const x0 = -L_TUBE + 0.02; // bas du bouchon : haut du tube intérieur
@@ -2532,9 +2535,11 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const dv = fluxEau.maj(debit, dt, sautEau), saut0 = sautEau;
     sautEau = false;
     const piston = sq?.eauTiges != null || (k != null && k < 0.86 && TV.g.visible); // tube vide en route : la bille ferme la tête
-    const visEau = fluxEau.opacite * (1 - e);
-    // eau bleue à flèches : chapitres de la séquence qui expliquent l'eau seulement (voir eauBleue)
-    const bleue = !!sq && (piston ? sq.eauTiges != null : (!!sq.ecart && !sq.ecart.tete) || sq.c.vue === 'fond') || (couronneOn && !piston);
+    // la pompe part : l'eau vive arrive à la bille ou à la bit, puis remonte (eau-front.js) ; ensuite elle est partout
+    const xTrou = xVueC - carottier.position.x, demiVue = _v.set(xVueC, 0, 0).applyMatrix4(tout.matrixWorld).distanceTo(camera.position) / camera.projectionMatrix.elements[0];
+    const vient = frontEau.maj(Object.assign(departPompe(sq), { debit, opacite: fluxEau.opacite, dt: Math.min(dt, 1.5 * dtReel), saut: saut0, de: Math.max(xTrou - demiVue, trou.collet - DEPASSE - carottier.position.x), a: piston ? xBilleVide() : 0, ferme: piston }));
+    const visEau = vient.force * (1 - e);
+    const bleue = true; // bleue partout, en direct aussi (vague 4 : une couleur = un sens ; avant, grise en direct : François, 2026-12-17)
     const mEau = piston ? (bleue ? eauPistonBleue : eauPiston) : bleue ? eauBleue : eau;
     for (const m of [eau, eauPiston, eauBleue, eauPistonBleue]) m.visible = m === mEau && visEau > 0.004;
     eauBleueSur.visible = false; // (l'eau ne passe plus par-dessus l'acier ni la matrice : coupe-jets.js)
@@ -2543,24 +2548,11 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       uE.uPx.value = renderer.getPixelRatio();
       const xP = piston ? TV.g.position.x + X_LANCE - carottier.position.x - 0.005 : 0; // bout de la lance du tube vide
       eauPiston.position.x = eauPistonBleue.position.x = xP;
-      // eau bleue du chapitre de l'écart : les flèches gardent le même pas à l'écran (environ 120 px, valeur non validée)
-      // aux trois cadrages, et passent au même rythme : de près, elles seraient sinon à 30 cm l'une de l'autre et
-      // fileraient trop vite pour être vues. Le pas change pendant que la caméra bouge, flèches effacées.
-      let rythme = 1, chev = 1;
-      if (mEau === eauBleue) {
-        const E = sq?.ecart || { pres: 0, serre: 0 }, etage = E.serre > 0.5 ? 2 : E.pres > 0.5 ? 1 : 0;
-        const bouge = (E.pres > 0.02 && E.pres < 0.98) || (E.serre > 0.02 && E.serre < 0.98) || (etage !== etageEcart && etageEcart >= 0);
-        chevEcart = etageEcart < 0 ? 1 : chevEcart + ((bouge ? 0 : 1) - chevEcart) * (1 - Math.exp(-dtReel * 8));
-        if (etage !== etageEcart && (etageEcart < 0 || chevEcart < 0.1)) {
-          const parPx = (2 * 2.8 * dEcart(etage) * Math.max(1, Math.pow(Math.tan(0.52) / tanH, 0.8)) * tanV) / Math.max(1, vue.clientHeight);
-          const P = (120 * parPx) / V_EAU;
-          uE.uT.value *= P / uE.uPeriode.value;
-          uE.uPeriode.value = P;
-          etageEcart = etage;
-        }
-        rythme = (uE.uPeriode.value / 0.3) * 0.7; // (0,7 : un peu plus de 2 flèches par seconde en un point, valeur non validée)
-        chev = chevEcart;
-      } else etageEcart = -1;
+      // les flèches gardent le même pas à l'écran, de près comme de loin (creerPas), et passent au même rythme ; dans les tiges, plus
+      // grandes et plus lentes : la place y est plus grande (pas en pixels, passages par seconde : valeurs non validées, à l'œil)
+      const tiges3 = piston || xTrou + 0.3 * demiVue < -L_TUBE, vitesse = piston ? V_PISTON : tiges3 ? V_TIGES : V_EAU;
+      const chev = (piston ? pasPiston : pasEau).maj(uE, ((tiges3 ? 95 : 120) * 2 * demiVue) / Math.max(1, vue.clientWidth) / vitesse, dtReel, saut0);
+      const rythme = uE.uPeriode.value * (tiges3 ? 1.5 : 2.33);
       uE.uT.value = (uE.uT.value + Math.min(dt, 1.5 * Math.max(dtReel, 1 / 120)) * dv * rythme) % (2000 * uE.uPeriode.value);
       uE.uOpacite.value = visEau;
       if (mEau === eauBleue) eauBleueSur.material.uniforms.uOpacite.value = visEau * EAU_SUR.opacite; // (par-dessus les pièces du bas)
@@ -2571,14 +2563,15 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       // collet (rien au-dessus) et bout loin de l'eau : le collet pendant les trajets, sinon le bout des tiges dessinées
       const collet = trou.collet - carottier.position.x;
       uE.uCollet.value = collet - xP;
-      uE.uLoin.value = collet - xP;
+      uE.uLoin.value = collet - DEPASSE - xP; // (jusqu'au bout des tiges : l'eau de la foreuse arrive par là ; le retour, lui, déborde au collet)
+      if (piston) uE.uVient.value.set(vient.x - xP, -1e6);
     }
-    dormir(piston, bleue, e, k, dt, xVueC);
+    dormir({ piston, e, k, sq, dt, xTrou, demiVue, vient, visEau });
     // le même circuit en volume (coupe-eau.js) ; rend : coupe vue de face ? sinon, ou couronne entière, la nappe du plan de
     // coupe passe derrière les pièces qui la cachent
     const deFace = eauFond.maj({
       visible: piston ? 0 : visEau, debit: dv, dt, dtReel, saut: saut0, angle, tours, fore, bleue, verre: transparence, entiere: bitPleine, nette: bitNette, camera, renderer,
-      loin: 1 - (sq?.ecart?.serre ?? 0), xVue: xVueC - carottier.position.x, collet: mEau.material.uniforms.uCollet.value, bout: mEau.material.uniforms.uLoin.value,
+      loin: 1 - (sq?.ecart?.serre ?? 0), xVue: xVueC - carottier.position.x, collet: mEau.material.uniforms.uCollet.value, bout: mEau.material.uniforms.uCollet.value, vient,
     });
     for (const m of [eau, eauPiston, eauBleue, eauPistonBleue, eauBleueSur]) m.material.depthTest = !deFace;
 
@@ -2739,7 +2732,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     reperesBit.maj({ pres: vueT ? 0 : bitVue, face: lisse(kFace), pleine: bitPleine, carotte: !sansCarotte && k == null, coupe: fore && (f.rpm || 0) > 30, x: carottier.position.x });
     FORCE_HACHURES.value = transparence ? 0 : 1;
     if (vueT) { TT.transparence(transparence); TT.sansCarotte(sansCarotte); } else verre.maj(transparence && !bitNette);
-    majAides(sq, f, { tP, uD, clac: eclatee ? sortie.clac : -1, k, passe, fore, debit, dt, dtReel, vueT, eclatee: e > 0.5, nomme: null, direct, cle: cleEtape, x: xVueC, prof, pr, bleue: bleue && visEau > 0.05, dort: eauDort.visible && uDort.uOpacite.value > 0.3 }); // aides visuelles (coupe-pedago.js ; après les tranches de la tête)
+    majAides(sq, f, { tP, uD, clac: eclatee ? sortie.clac : -1, k, passe, fore, debit, dt, dtReel, vueT, eclatee: e > 0.5, nomme: null, direct, cle: cleEtape, x: xVueC, prof, pr, bleue: bleue && visEau > 0.05, vu: visEau, dort: eauDort.visible && uDort.uOpacite.value > 0.3 }); // aides visuelles (coupe-pedago.js ; après les tranches de la tête)
     // contours des sections du bas (recalculés si la pièce a tourné) : en Transparent, sans eau (bleue ou qui dort), rien ne les montre ; ils
     // ne servent plus qu'à placer des noms : quatre fois par seconde suffisent
     if (!vueT && (!transparence || eauBleue.visible || eauDort.visible || couronneOn || now - tContours > 0.25)) { contours.maj(renderer); tContours = transparence ? now : 0; }
@@ -2863,15 +2856,41 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       nomsPieces.poser(liste, { l, h, zones: zonesVue(), max: maxNoms(), bords: bordsDe(tout, R.trou), dt: dtReel, vite: nomsVite, sujet: seq?.i });
     }
   }
-  /** L'eau qui dort (eau-dort.js) : partout où l'eau ne coule pas. Tube vide pompé : eau vive jusqu'à la bille, elle dort plus bas ;
-   *  petites flèches : l'eau passe autour du tube plein qui remonte, et sort devant le tube vide qui descend. */
-  const uDort = eauDort.userData.eauDort;
-  function dormir(piston, bleue, e, k, dt, xVueC) {
-    const xC = carottier.position.x, sec = uDort.uSec.value, metal = uDort.uMetal.value, a = transparence ? (1 - e) * (piston ? 1 : 1 - fluxEau.opacite) : 0; // (Transparent éteint : le fond des pièces coupées est plus loin que la nappe, elle les voilerait)
-    uDort.uOpacite.value = a; eauDort.visible = a > 0.004;
-    const monte = k >= 0.42 && k < 0.66 && TI.g.visible, D = _v.set(xVueC, 0, 0).applyMatrix4(tout.matrixWorld).distanceTo(camera.position);
-    const xQ = (monte ? TI : TV).g.position.x - xC, va = eauDort.visible && !eclatee && (monte || piston) ? 1 : 0;
-    filEau.maj({ a: va, dt, sens: 1, x0: xQ + (monte ? X_LANCE - 0.3 : 0.05), x1: monte ? xQ + 0.7 : -0.05, r: monte ? (R.intD + R.extI) / 2 : R.extI * 0.5, xVue: xVueC - xC, demi: D / camera.projectionMatrix.elements[0], rendu: renderer });
+  /** L'eau derrière les pièces (eau-dort.js) : celle de la pompe remplit les tiges, jusqu'à la bille d'un tube vide ou jusqu'au haut du
+   *  tube intérieur ; partout ailleurs, l'eau déjà là. Petites flèches : elle passe autour du tube plein qui remonte ; le tube vide
+   *  qui descend la chasse devant lui, par la bit, et elle remonte dehors. */
+  const uDort = eauDort.userData.eauDort, eFil = {};
+  /** Où est la bille du tube vide (repère du carottier). */
+  const xBilleVide = () => TV.g.position.x - carottier.position.x + (TV.cat && TV.teteCat ? TV.teteCat.position.x - TV.cat.xBille * ALLONGE : X_LANCE);
+  /** Séquence : temps depuis que la pompe est ouverte, et moment où le tube vide part (s) ; rien ailleurs (eau-front.js compte). */
+  const eFront = { depuis: null, part: null, debit: 0, opacite: 0, dt: 0, saut: false, de: 0, a: 0, ferme: false };
+  function departPompe(sq) {
+    const c = sq?.c, t0 = c?.id === 'reprise' ? tDe(c, COUPS.eau) : c?.id === 'pompe' ? 0.3 : null; // (0,3 s : la vue est posée)
+    eFront.depuis = t0 == null ? null : seq.t - t0;
+    eFront.part = c?.id === 'pompe' ? tDe(c, (COUPS.pousse - c.k[0]) / (c.k[1] - c.k[0])) - t0 : null;
+    return eFront;
+  }
+  function dormir({ piston, e, k, sq, dt, xTrou, demiVue, vient, visEau }) {
+    const xC = carottier.position.x, sec = uDort.uSec.value, metal = uDort.uMetal.value, haut = -L_TUBE + 0.02;
+    const voile = transparence ? 1 : 0.6; // (Transparent éteint : plus pâle, les pièces coupées restent lisibles ; valeur non validée)
+    const a = (1 - e) * (1 - bitVue * bitPleine) * (piston ? 1 : 1 - fluxEau.opacite) * voile, vive = piston || xTrou - 1.4 * demiVue < haut ? visEau : 0; // (vue du bas du trou : pas de tiges à remplir)
+    uDort.uOpacite.value = a; eauDort.visible = a > 0.004 || vive > 0.004;
+    uDort.uVif.value.set(Math.min(vient.x, piston ? xBilleVide() : haut), vive * (transparence ? 1 : 0.85)); uDort.uEclat.value.set(vient.xEclat, vient.eclat);
+    uDort.uBout.value = trou.collet - DEPASSE - xC;
+    eauBleue.material.uniforms.uPlein.value = vive; eauPistonBleue.material.uniforms.uPlein.value = 2; eauPistonBleue.material.uniforms.uNappe.value = transparence ? 0 : 0.5;
+    eauDort.material.stencilFuncMask = transparence ? GABARIT_BAS : GABARIT_BAS | GABARIT_PIECES; // (Transparent éteint : pas sur la coupe des pièces)
+    // surface de l'eau : horizontale, au bas du collet (le trou descend : l'eau déborderait là)
+    _v.set(trou.collet, 0, 0).applyMatrix4(tout.matrixWorld);
+    uDort.uSurface.value = _v.y - R.trou * Math.sqrt(Math.max(0, 1 - _n.set(1, 0, 0).transformDirection(tout.matrixWorld).y ** 2));
+    // un tube passe : il remonte dès que le câble l'a décollé ; il descend quand il est dans l'eau, puis quand la pompe le pousse
+    const monte = TI.g.visible && k >= (sq ? COUPS.decolle : 0.42) && k < 0.66;
+    const descend = !monte && piston && k < COUPS.toc && (k < 0.68 ? _v.set(TV.g.position.x, 0, 0).applyMatrix4(tout.matrixWorld).y < uDort.uSurface.value : !sq || k >= COUPS.pousse);
+    const xQ = (monte ? TI : TV).g.position.x - xC;
+    Object.assign(eFil, {
+      a: a > 0.004 && !eclatee && (monte || descend) ? 1 : 0, aDehors: a > 0.004 && !eclatee && descend ? 1 : 0, dt, x0: xQ + (monte ? X_LANCE - 0.3 : 0.05), x1: monte ? xQ + 0.7 : -0.05, r: monte ? (R.intD + R.extI) / 2 : R.extI * 0.5,
+      dehors0: trou.collet - xC, dehors1: -0.1 * ALLONGE, rDehors: (R.extD + R.trou) / 2, xVue: xTrou, demi: demiVue, surface: uDort.uSurface.value, rendu: renderer,
+    });
+    filEau.maj(eFil);
     if (!eauDort.visible) return;
     const pF = eauDort.geometry.attributes.position; // (tiges levées : jusqu'au fond du trou)
     if (Math.abs(pF.getX(2) + xC) > 1e-4) { pF.setX(2, -xC); pF.setX(3, -xC); pF.needsUpdate = true; }
@@ -2882,11 +2901,6 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       metal[2 * i + 2].set(x - L_TUBE + 0.02, x + a1, R.intI, vu * R.intD); metal[2 * i + 3].set(x + a1, x + b1, R.intI, vu * r1);
     });
     metal[0].set(-1e6, PAROIS.ext[0], R.extI, R.extD); metal[1].set(PAROIS.ext[0], PAROIS.ext[1], R.extI, PAROIS.ext[2]); // tiges et tube extérieur
-    // surface de l'eau : horizontale, au bas du collet (le trou descend : l'eau déborderait là)
-    _v.set(trou.collet, 0, 0).applyMatrix4(tout.matrixWorld);
-    uDort.uSurface.value = _v.y - R.trou * Math.sqrt(Math.max(0, 1 - _n.set(1, 0, 0).transformDirection(tout.matrixWorld).y ** 2));
-    const xB = piston ? TV.g.position.x - xC + (TV.cat && TV.teteCat ? TV.teteCat.position.x - TV.cat.xBille * ALLONGE : X_LANCE) : -1e6; // la bille du tube vide
-    uDort.uVif.value.set(xB, bleue ? 1 : 0); uDort.uDe.value = bleue ? -1e6 : xB;
   }
   function mixage(a, b, k) { return a + (b - a) * k; }
   /** Marque du temps (séquence) : « Ralenti » au coup de l'étape, « On revoit », « Accéléré » pendant le forage, en haut de la vue ; on
@@ -3156,6 +3170,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     teteLecon(n) { TT?.lecon(n); centreTete = NaN; largeurTete = NaN; presTete = NaN; planTete = null; },
     /** Séquence : la lancer (au chapitre i, compté de 0) ou l'arrêter. */
     sequence,
+    /** La foreuse saute d'une étape à l'autre (ecran.js) : l'eau y prend son débit d'un coup (pas de pompe qui démarre). */
+    sauter() { sautEau = true; },
     get enSequence() { return !!seq; },
     /** Eau du cadran (dernière image) : { psi, debit (0 à 1) } ; la console de la STM la suit pendant la Séquence. */
     get eau() { return { psi: psiEau, debit: debitEau }; },

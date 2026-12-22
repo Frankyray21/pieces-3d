@@ -37,6 +37,7 @@ import { sectionPlane, PAS_HACHURES } from '../viewer/materials.js';
 import * as S from '../viewer/shapes.js';
 import { lisereBouge, geometrieAretes, REMPLI_BOUGE_TETE, LISERE_TRAIT, LARGEUR_TRAIT, TRAIT_PX } from './lisere.js';
 import { creerEauTete } from './eau-tete.js';
+import { GOUTTE } from './eau-front.js'; // (chapitre 4)
 import { matiereCarotte, geometrieCarotte, poserGranite } from './coupe-lithologie.js';
 import { POSE } from './pression-eau.js';
 import { SIZES } from '../models/epiroc-ith/common.js';
@@ -499,6 +500,9 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
   const [ENTRE_EAU, TRAVERSE, RESSORT] = [['corpsHaut', 'l\'eau entre'], ['indicatrice', 'l\'eau traverse'], ['corpsBas', 'l\'eau ressort']];
   const ETAPE_EAU = { douille: ENTRE_EAU, fenetres: ENTRE_EAU, corps: ENTRE_EAU, indicatrice: TRAVERSE, bille: TRAVERSE, trous: RESSORT, soupapes: RESSORT, tubes: RESSORT };
 
+  // chapitre 4 : les pièces nommées suivent la goutte, d'arrêt en arrêt (ARRETS_EAU, eau-tete.js)
+  const PIECES_GOUTTE = [['epaulement'], ['epaulement'], ['corpsHaut'], ['indicatrice', 'bille'], ['corpsBas', 'soupapes']];
+
   // ------------------------------------------------------------------ groupe rendu, scène, lumière
   const groupe = new THREE.Group();
   train.rotation.z = Math.PI; // collet à gauche, couronne à droite (comme la coupe du trou)
@@ -814,11 +818,10 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         // e.lecon : explication imposée (séquence de la coupe) ; sinon elles passent l'une après l'autre (7 s chacune)
         const n = e.lecon != null ? e.lecon % LECONS.length : Math.floor(tLecon / 7) % LECONS.length;
         const L = LECONS[n];
-        allume(...L.allume); ouvrir(...L.ouvre); texte = L.texte; centre = L.centre; largeur = L.largeur; plan = `lecon${n}`;
+        allume(...(n === 1 && e.u != null ? PIECES_GOUTTE[Math.min(4, Math.floor(e.u * 5))] : L.allume)); ouvrir(...L.ouvre); texte = L.texte; centre = L.centre; largeur = L.largeur; plan = `lecon${n}`;
         u ??= (tLecon % 7) / 7;
         if (n === 1 && e.u != null) { // l'eau pousse sur l'épaulement, qui ferme le tour de la tête : elle n'a qu'un chemin, par le dedans
-          allume('epaulement');
-          if (u > 0.09 && u < 0.32) contacts.push(['epaulement', u < 0.2 ? 'l\'eau bute !' : 'ferme le tour', 1, 0, u < 0.2 ? 'choc' : '']);
+          if (u >= GOUTTE.bute && u < GOUTTE.entre) contacts.push(['epaulement', u < GOUTTE.ferme ? 'l\'eau bute !' : 'ferme le tour', 1, 0, u < GOUTTE.ferme ? 'choc' : '']);
         }
         if (n === 2 && e.reglage?.tete) { // à la surface : le contre-écrou resserré bloque la broche, l'écart est réglé
           const v = avanceReglage(u);
@@ -1030,7 +1033,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
       debit: e.debit ?? 0, dt, dtReel, visible: visibleTete && !aSec, soupape: Math.min(1, Math.max(0, dz) / DV), vide, passe: bl ? bl.passe : 1, monte,
       xBille: loc(xB), elan: bl ? entre(k, POSE.cede, POSE.tombe) * (1 - entre(k, POSE.coule, 0.892)) : 0,
       place: vide || k == null || k > 0.9 || k < 0.36, // tube en place (jusqu'à ce que les verrous se replient), ou qui arrive
-      posee: vide && monte <= 0.004, train: h0 + h, bas: monte + dz - rg, parcours: plan === 'lecon1' && e.u != null ? e.u : null, entiere: entier, voile: enVerre && !entier && plan === 'lecon1', corpsFerme: !estOuverte('corpsBas'), rendu,
+      posee: vide && monte <= 0.004, train: h0 + h, bas: monte + dz - rg, parcours: plan === 'lecon1' && e.u != null ? e.u : null, entiere: entier, voile: enVerre && !entier && plan === 'lecon1', corpsFerme: !estOuverte('corpsBas'), hautFerme: !estOuverte('corpsBas') && !estOuverte('corpsHaut'), rendu,
     });
 
     if (eauT.dort) eauT.dort.visible = !aSec; // (à la surface, tête sèche ; remise ensuite : elle restait cachée jusqu'à la fin de la séquence)
@@ -1113,7 +1116,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     maj(e, dt, dtReel) { cote(0, 1, cle.position.y / Y_CLE); return maj(e, dt, dtReel); }, // (mouvements mesurés sans le tour de la vue)
     /** Trajet de l'eau (eau-tete.js) : etapes [{ id, nom, en, x, r, tau }] (x, r : repère de la tête, objet eau.repere),
      *  front() → { tau, part (0 → 1), id (étape où passe le front lumineux) }. */
-    eau: { etapes: eauT.etapes, front: () => eauT.front(), lieu: eauT.lieu, repere: tete },
+    eau: { etapes: eauT.etapes, arrets: eauT.arrets, front: () => eauT.front(), lieu: eauT.lieu, repere: tete },
     essaiEau: eauT, // (essais)
     /** Saut (nouveau chapitre, retour dans la vue) : les pièces déplacées d'un coup ne comptent pas comme « en mouvement ». */
     oublier,

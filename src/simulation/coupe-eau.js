@@ -23,10 +23,11 @@ import { creerJets, RELAIS } from './coupe-jets.js';
 const TOUR = 2 * Math.PI;
 // Couronne du catalogue (couronne-detail.js) : 8 passages d'eau de 0,18 rad, 9 mm de haut depuis la face
 const N_PASSAGES = PASSAGES.n, DEMI_PASSAGE = PASSAGES.demi, H_PASSAGE = PASSAGES.haut;
-// partagés avec la nappe du plan de coupe (salir) : part de boue, hauteur où le brun est rendu, passage d'eau ouvert
-const PARTAGE = { uCharge: { value: 1 }, uMonte: { value: 1e3 }, uOuvert: { value: 1 } };
+// partagés avec la nappe du plan de coupe (salir) : part de boue, hauteur où le brun est rendu, passage d'eau ouvert, front de la
+// pompe qui part (eau-front.js)
+const PARTAGE = { uCharge: { value: 1 }, uMonte: { value: 1e3 }, uOuvert: { value: 1 }, uVient: { value: new THREE.Vector2(1e6, -1e6) } };
 
-// Couleurs (valeurs non validées, à l'œil) : eau propre bleue ; en direct, grise claire (François, 2026-12-17) ; chargée de
+// Couleurs (valeurs non validées, à l'œil) : eau propre bleue, en direct aussi (vague 4 ; avant, grise claire : François, 2026-12-17) ; chargée de
 // boue de roc : gris-brun.
 export const EAU_PROPRE = COULEURS_EAU.bleu, EAU_CLAIRE = new THREE.Color(0x9fb0ba);
 export const EAU_SALE = new THREE.Color(0x8a6a48), EAU_SALE_VIVE = new THREE.Color(0xbf9d70);
@@ -60,7 +61,10 @@ export function adoucirMilieu(P, n = 5, dist = (p, q) => Math.hypot(q[0] - p[0],
   const T = P.map((p, i) => {
     if (i === 0 || i === P.length - 1) { const j = i ? i - 1 : 0; return p.map((_, c) => (P[j + 1][c] - P[j][c]) / d(j)); }
     const a = d(i - 1), b = d(i);
-    return p.map((_, c) => ((P[i][c] - P[i - 1][c]) / a) * (b / (a + b)) + ((P[i + 1][c] - P[i][c]) / b) * (a / (a + b)));
+    return p.map((_, c) => { // pente adoucie, nulle où la cote change de sens : la courbe ne dépasse jamais ses points (l'eau n'entrait pas dans l'acier)
+      const avant = (P[i][c] - P[i - 1][c]) / a, apres = (P[i + 1][c] - P[i][c]) / b;
+      return avant * apres <= 0 ? 0 : (3 * (a + b)) / ((2 * b + a) / avant + (b + 2 * a) / apres);
+    });
   });
   const out = [];
   for (let i = 0; i < P.length - 1; i++) {
@@ -75,11 +79,11 @@ export function adoucirMilieu(P, n = 5, dist = (p, q) => Math.hypot(q[0] - p[0],
 }
 
 /** Sections de la nappe (eau-forage.js bandeEau : bords a et b) adoucies de même : les flèches tournent sans se casser. */
-export const adoucirSections = (S, n = 4) => adoucirMilieu(S.map((q) => [...q.a, ...q.b]), n, (p, q) => Math.hypot((q[0] + q[2] - p[0] - p[2]) / 2, (q[1] + q[3] - p[1] - p[3]) / 2))
+export const adoucirSections = (S, n = 12) => adoucirMilieu(S.map((q) => [...q.a, ...q.b]), n, (p, q) => Math.hypot((q[0] + q[2] - p[0] - p[2]) / 2, (q[1] + q[3] - p[1] - p[3]) / 2))
   .map(([a0, a1, b0, b1]) => ({ a: [a0, a1], b: [b0, b1] }));
 
 /** Matière de la nappe (eau-forage.js) : l'eau qui remonte y prend la vraie teinte de la boue (gris-brun), pas un bleu terni, et
- *  se voit autant que l'eau propre. Eau bleue : pas de flèches dans la nappe (elles se brisaient dans les coudes ; celles de
+ *  se voit autant que l'eau propre. Eau bleue : des flèches dans les tiges seulement (elles se brisaient dans les coudes ; celles de
  *  coupe-jets.js suivent le chemin), et près de la bit c'est la bande brune de coupe-jets.js qui remonte. Eau grise (en direct) : elle ne traverse la bit que quand un passage d'eau est là. */
 export function salir(m) {
   Object.assign(m.uniforms, { uBoue: { value: EAU_SALE }, uBoueVive: { value: EAU_SALE_VIVE } }, PARTAGE);
@@ -87,7 +91,7 @@ export function salir(m) {
     const t = EAU_TROUBLE, trouble = `vec3(${t.r.toFixed(4)}, ${t.g.toFixed(4)}, ${t.b.toFixed(4)})`;
     sh.fragmentShader = sh.fragmentShader
       .replace('uniform float uFront;', 'uniform float uFront;\nuniform float uCharge;\nuniform float uMonte;\nuniform float uOuvert;')
-      .replace(/float net = [^;]+;/, 'float net = 0.0;')
+      .replace(/float net = ([^;]+);/, 'float net = step(0.5, vAxe) * ($1);')
       .replace('base = mix(base, mix(uBleu, uBoue, 0.7), vBoue);', `float sale = vBoue * uCharge * (1.0 - smoothstep(uMonte - 0.25, uMonte, max(-vX, 0.0)));
     base = mix(mix(base, ${trouble}, sale), mix(${trouble}, uBoue, sale), sale);`)
       .replace('0.6 * vBoue', '0.9 * sale')
@@ -110,7 +114,7 @@ export function sectionsEcart({ R, ALLONGE, xB }) {
   const baisse = (k) => r0 + (rC - r0) * k;
   return adoucirSections([
     { a: [-0.075 * A, R.intD], b: [-0.075 * A, R.extI] }, { a: [xG - 0.12, r0], b: [xG - 0.12, R.extI] }, s(-0.05, r0, -0.047), s(-0.018, r0, -0.013),
-    s(-0.0008, r0, 0.006), s(0.0012, baisse(0.3), 0.014), s(0.005, baisse(0.68), 0.022), s(0.014, baisse(0.94), 0.031), s(0.03, rC, 0.045),
+    s(-0.0008, r0, 0.006), s(0.0002, baisse(0.35), 0.014), s(0.0007, baisse(0.72), 0.022), s(0.0014, baisse(0.96), 0.031), s(0.014, rC, 0.045), // (l'eau tourne tout contre le bas du boîtier : pas de coin vide)
     { a: [-0.031 * A, rC], b: [-0.0305 * A, bI + 0.0035] }, { a: [-0.026 * A, rC], b: [-0.026 * A, rC + 0.006] },
   ]);
 }
@@ -138,7 +142,7 @@ export function creerEauFond({ R, ALLONGE, L_TUBE, basse = false }) {
 
   const communs = {
     uT: { value: 0 }, uOpacite: { value: 0 }, uPhi: { value: 0 }, uTors: { value: 0 }, uFerme: { value: new THREE.Vector2(0, -1) },
-    uCollet: { value: -1e9 }, uLoin: { value: -8 }, uCharge: PARTAGE.uCharge, uMonte: PARTAGE.uMonte, uEntiere: { value: 0 }, uPx: { value: 1 }, uFlou: { value: 0 },
+    uCollet: { value: -1e9 }, uLoin: { value: -8 }, uCharge: PARTAGE.uCharge, uMonte: PARTAGE.uMonte, uEntiere: { value: 0 }, uPx: { value: 1 }, uFlou: { value: 0 }, uVient: PARTAGE.uVient,
     uPropre: { value: EAU_PROPRE.clone() }, uVif: { value: VIF_PROPRE.clone() }, uSale: { value: EAU_SALE }, uSaleVif: { value: EAU_SALE_VIVE }, uTrouble: { value: EAU_TROUBLE },
   };
   const jets = creerJets({ R, ALLONGE, communs }); // plan de coupe, au bas du carottier : vides, bande brune, flèches
@@ -186,6 +190,7 @@ uniform float uDerriere;
 uniform float uRetour;
 uniform float uMonte;
 uniform float uEntiere;
+uniform vec2 uVient;
 uniform vec3 uPropre;
 uniform vec3 uVif;
 uniform vec3 uSale;
@@ -208,7 +213,7 @@ float bruit(vec2 p, float nx) {
   return mix(mix(h2(vec2(x0, y0)), h2(vec2(x1, y0)), f.x), mix(h2(vec2(x0, y1)), h2(vec2(x1, y1)), f.x), f.y);
 }
 void main() {
-  if (vX < uCollet) discard;
+  if (vX < uCollet || (uRetour < 0.5 ? vX > uVient.x : vX < uVient.y)) discard;
   // couche mince d'eau : on la traverse plus longtemps là où elle fuit le regard, elle y est plus dense (comme dans un tube
   // de verre) ; de face, presque rien : les pièces du dedans restent nettes
   float nv = abs(dot(normalize(vN), normalize(vVue)));
@@ -441,8 +446,11 @@ uniform float uCollet;
 uniform float uLoin;
 uniform float uForce;
 uniform float uOpacite;
+uniform float uCharge;
+uniform float uMonte;
+uniform vec2 uVient;
 varying vec2 vQ;
-varying float vSens;
+varying float vSale;
 varying float vA;
 void main() {
   float L = uPas * ${N_FLECHES.toFixed(1)};
@@ -453,21 +461,22 @@ void main() {
   float impair = mod(floor((x - fil) / uPas + 0.5), 2.0); // (une sur deux : elle s'efface quand on recule)
   // seulement là où le passage est droit : entre les tubes (du haut du tube intérieur à l'écart), et le long du tube extérieur
   float x0 = sens > 0.0 ? uHaut : max(uCollet, uLoin), x1 = sens > 0.0 ? uBas : uFond;
-  vA = uForce * uOpacite * mix(1.0, uImpair, impair) * smoothstep(x0, x0 + 0.12, x) * (1.0 - smoothstep(x1 - 0.12, x1, x)) * smoothstep(0.5 * L, 0.42 * L, abs(x - uVue));
+  vA = uForce * uOpacite * mix(1.0, uImpair, impair) * smoothstep(x0, x0 + 0.12, x) * (1.0 - smoothstep(x1 - 0.12, x1, x)) * smoothstep(0.5 * L, 0.42 * L, abs(x - uVue)) * (sens > 0.0 ? smoothstep(0.0, 0.1, uVient.x - x) : smoothstep(0.0, 0.1, x - uVient.y));
   vec4 c = projectionMatrix * modelViewMatrix * vec4(x, aC.w * r, 0.013, 1.0);
   vec4 e = projectionMatrix * modelViewMatrix * vec4(x + 0.05 * sens, aC.w * r, 0.013, 1.0);
   vec2 pc = c.xy / c.w * 0.5 * uEcran, dir = e.xy / e.w * 0.5 * uEcran - pc;
   float l = length(dir);
   dir = l > 1e-4 ? dir / l : vec2(1.0, 0.0);
   float T = clamp(l / 0.05 * 0.034, 8.0 * uGrand * uPx, 17.0 * uGrand * uPx); // demi-longueur (pixels)
-  vQ = aC.xy; vSens = sens;
+  vQ = aC.xy;
+  vSale = sens > 0.0 ? 0.0 : smoothstep(0.35, 0.65, uCharge * (1.0 - smoothstep(uMonte - 0.25, uMonte, max(-x, 0.0)))); // sable : eau chargée de boue ; propre : bleue, qu'elle monte ou descende
   vec2 o = (dir * aC.x + vec2(-dir.y, dir.x) * aC.y * 0.86) * T * 1.25;
   gl_Position = vA > 0.01 ? vec4((pc + o) / (0.5 * uEcran) * c.w, c.zw) : vec4(2.0, 2.0, 2.0, 1.0);
 }`,
     fragmentShader: `uniform vec3 uPropre;
 uniform vec3 uVif;
 varying vec2 vQ;
-varying float vSens;
+varying float vSale;
 varying float vA;
 void main() {
   // pointe : triangle échancré, liseré sombre autour (lisible sur l'acier clair comme sur le roc)
@@ -478,8 +487,8 @@ void main() {
   float px = fwidth(vQ.x) * 1.25;
   float a = smoothstep(-0.16 - px, -0.16, d), plein = smoothstep(-0.02 - px, 0.02, d);
   if (a * vA < 0.01) discard;
-  vec3 clair = vSens > 0.0 ? mix(uVif, vec3(1.0), 0.55) : vec3(1.0, 0.80, 0.52);
-  vec3 sombre = vSens > 0.0 ? uPropre * 0.18 : vec3(0.045, 0.026, 0.012);
+  vec3 clair = mix(mix(uVif, vec3(1.0), 0.55), vec3(1.0, 0.80, 0.52), vSale);
+  vec3 sombre = mix(uPropre * 0.18, vec3(0.045, 0.026, 0.012), vSale);
   gl_FragColor = vec4(mix(sombre, clair, plein), a * vA * mix(0.8, 1.0, plein));
   #include <colorspace_fragment>
 }`,
@@ -499,7 +508,7 @@ void main() {
   /**
    * visible : opacité de l'eau (0 à 1) ; debit : débit vu (0 à 1) ; dt, dtReel ; saut : on arrive d'un coup ;
    * angle (tours de la couronne), tours (par seconde) ; fore ; bleue : eau propre en bleu (sinon grise claire) ;
-   * verre : tubes en verre ; entiere : couronne entière (0 à 1) ; loin : 0 à 1, circuit montré en grand (vue de très près :
+   * vient : front de la pompe qui part (eau-front.js), ou rien ; verre : tubes en verre ; entiere : couronne entière (0 à 1) ; loin : 0 à 1, circuit montré en grand (vue de très près :
    * les enveloppes s'effacent) ; xVue : milieu de la vue (repère du carottier) ; collet, bout : cotes du haut ;
    * nette : la moitié avant des pièces n'est pas dessinée (vue « Couronne ») : pas d'eau devant non plus.
    * Rend vrai si la coupe est vue de face (la nappe du plan de coupe peut alors passer par-dessus tout).
@@ -513,14 +522,14 @@ void main() {
     const coule = e.debit > 0.05;
     if (premier) monte = e.fore || !coule ? 1e3 : 0;
     charge = vers(charge, e.fore || (premier && !coule) ? 1 : e.tours > 0 ? 0.4 : 0.12, coule ? dr : 0, e.fore ? 0.25 : 0.8);
-    if (!e.fore && charge < 0.2) monte = 0; else if (monte < 60) monte += Math.min(e.dt, 1.5 * Math.max(dr, 1 / 120)) * e.debit * V_REMONTE;
+    if (!e.fore && charge < 0.2) monte = 0; else if (monte >= 60) monte = 1e4; else monte += Math.min(e.dt, 1.5 * Math.max(dr, 1 / 120)) * e.debit * V_REMONTE;
     debris = vers(debris, e.fore ? 1 : 0, dr, 0.8);
     bleu = vers(bleu, e.bleue ? 1 : 0, dr, 0.3);
     premier = false;
     const vu = op > 0.004;
     objet.updateWorldMatrix(true, false); temoin.updateWorldMatrix(true, false);
     const deFace = -e.camera.getWorldDirection(_a).dot(_b.set(0, 0, 1).transformDirection(temoin.matrixWorld)) > 0.72 && e.entiere < 0.5;
-    descente.visible = retour.visible = vu;
+    retour.visible = vu; descente.visible = vu && (e.xVue ?? 0) + largeVue > -L_TUBE; // (vue des tiges, plus haut : elle n'y est pas)
     grains.visible = vu && debris > 0.01;
     const forceF = 1 - Math.min(1, 2 * e.entiere); // (couronne entière : la coupe est fermée, pas de flèches)
     fleches.visible = vu && forceF > 0.01;
@@ -558,6 +567,8 @@ void main() {
     communs.uTors.value = vers(communs.uTors.value, (-0.62 * omega) / V_REMONTE, dr, 0.6);
     communs.uCharge.value = charge; communs.uMonte.value = monte; communs.uEntiere.value = e.entiere;
     communs.uCollet.value = e.collet; communs.uLoin.value = e.bout;
+    const arrive = e.vient ? THREE.MathUtils.smoothstep(e.vient.x, -0.5, 0) : 1; // l'eau vive est rendue à la bit
+    if (e.vient) communs.uVient.value.set(e.vient.x, e.vient.y);
     communs.uPropre.value.copy(EAU_CLAIRE).lerp(EAU_PROPRE, bleu); communs.uVif.value.copy(VIF_CLAIR).lerp(VIF_PROPRE, bleu);
     // moitié avant : seulement avec les tubes en verre (coupe hachurée : rien devant) ; couronne entière : panaches bien vus
     // (couronne ouverte : rien devant, on regarde dedans)
@@ -578,7 +589,7 @@ void main() {
     PARTAGE.uOuvert.value = vite ? 0.35 : 1 - THREE.MathUtils.smoothstep(dA, 0.8 * DEMI_PASSAGE, 1.15 * DEMI_PASSAGE);
     jets.uEcran.value.copy(_t);
     const pres = (1 - THREE.MathUtils.smoothstep(largeVue, 3, 4.6)) * THREE.MathUtils.smoothstep(e.xVue ?? 0, -3.2, -2.2);
-    jets.maj({ dt, dtReel: dr, saut: e.saut, phase, pas: pasBit < 0.4 ? pasBit : 0, large: largeVue, xVue: Math.min(e.xVue ?? 0, 0), pres, plan: 1 - Math.min(1, 2 * e.entiere), bleue: bleu > 0.5, serre: 1 - loin, debit: e.debit, px: communs.uPx.value, deFace });
+    jets.maj({ dt, dtReel: dr, saut: e.saut, phase, pas: pasBit < 0.4 ? pasBit : 0, large: largeVue, xVue: Math.min(e.xVue ?? 0, 0), pres, plan: (1 - Math.min(1, 2 * e.entiere)) * arrive, bleue: bleu > 0.5, serre: 1 - loin, debit: e.debit, px: communs.uPx.value, deFace });
     uF.uForce.value *= (1 - pres) * Math.min(1, e.debit / 0.1); fleches.visible = uF.uForce.value > 0.01;
     return deFace;
   }
