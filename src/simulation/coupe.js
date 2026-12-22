@@ -2948,9 +2948,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     nomTige,
     detruire() {
       detruit = true;
+      eauFond.liberer();
       ro?.disconnect();
       TT?.detruire(renderer);
-      eauFond.liberer();
       for (const m of [roche, fondTrou, carotteM, cassure, couronneM, prise]) m.liberer(); // [accroche A14]
       libererScene(scene, renderer);
       renderer?.dispose();
