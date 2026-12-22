@@ -137,10 +137,10 @@ def moteur_elec(p,arb,x0,x1,re,Z,tours):
 def ventilo(p,arb,x,r):
     for i in range(8):
         o=mesh('pale',[(x-.03,.03,-.002),(x+.03,.03,.002),(x+.03,r,.002),(x-.03,r,-.002)],[(0,1,2,3)],col[p],laiton); sous(o,arb); o.rotation_euler.x=i/8*6.283
-def pompe(p,arb,n,x0,e,Z,tours):
-    """Pompe à pistons axiaux : plateau incliné fixe, barillet à neuf pistons entraîné par l'arbre."""
-    c=col[p]; Rp=.050*e; rp=.0125*e; an=math.radians(17); xp=x0+.075*e+.02; bL=.085*e; xb=xp+.052*e; u=anime(p)
-    o=tourne(n+'plateau',[(-.012*e,.02),(-.012*e,.075*e),(.004*e,.075*e),(.004*e,.02)],c,laiton,56); o.location=(xp,0,Z); o.rotation_euler=(0,an,0)
+def pompe(p,arb,n,x0,e,Z,tours,incl=None):
+    """Pompe à pistons axiaux : barillet à neuf pistons entraîné par l'arbre ; tours : total ou fonction de l'image ; incl : inclinaison (rad) du plateau à l'image f, 17° sinon."""
+    c=col[p]; Rp=.050*e; rp=.0125*e; an=math.radians(17); xp=x0+.075*e+.02; bL=.085*e; xb=xp+.052*e; ph=tours if callable(tours) else lambda f:anime(p)(f)*tours
+    o=tourne(n+'plateau',[(-.012*e,.02),(-.012*e,.075*e),(.004*e,.075*e),(.004*e,.02)],c,laiton,56); o.location=(xp,0,Z); o.rotation_euler=(0,an,0); pl=o
     sous(tourne(n+'barillet',[(xb,.019),(xb,Rp+rp*1.75),(xb+bL,Rp+rp*1.75),(xb+bL,.019)],c,FV,56),arb); sous(cyl(n+'moyeu',xb,xb+bL,.026*e,c,acier),arb); tube(n+'glace',xb+bL+.001,xb+bL+.010*e,Rp+rp*1.9,.02,c,laiton).location.z=Z
     P=[]
     for i in range(9):
@@ -148,7 +148,8 @@ def pompe(p,arb,n,x0,e,Z,tours):
         q=tourne(f'{n}p{i}',[(-.008*e,0),(-.006*e,.011*e),(.002*e,.012*e),(.006*e,.007*e),(.014*e,rp*.8),(.018*e,rp),(.075*e,rp),(.075*e,0)],c,acier,20); sous(q,arb); q.location=(xp,py,pz)
         h=cyl(f'{n}h{i}',0,1,rp*.98,c,mObj,16); sous(h,arb); P.append((q,h,a,py,pz))
     for f in images(p):
-        th=u(f)*tours*2*math.pi
+        th=ph(f)*2*math.pi
+        if incl: an=incl(f); pl.rotation_euler=(0,an,0); pl.keyframe_insert('rotation_euler',frame=f)
         for q,h,a,py,pz in P:
             dx=.006*e+math.tan(an)*Rp*math.sin(a+th); q.location=(xp+dx,py,pz); q.keyframe_insert('location',index=0,frame=f); xf=xp+dx+.075*e; h.location=(xf,py,pz); h.scale=(max(.002,xb+bL-xf),1,1); h.keyframe_insert('location',index=0,frame=f); h.keyframe_insert('scale',index=0,frame=f)
             h.color=(*(OR if math.cos(a+th)>0 else BL),1); h.keyframe_insert('color',frame=f)
@@ -291,6 +292,55 @@ def verin(p,n,Y,Z,F,G,E,P,re,ri,rt,corps_,tige_,pousse,m=None):
     xc,xt=lambda:corps_.matrix_world.translation.x,lambda:tige_.matrix_world.translation.x
     def ch(nom,r0,u,v,mt): chambre(p,n+nom,r0,ri-.0002,(u if s>0 else v),(v if s>0 else u),cp(mt,rep),Z,Y)
     ch('hF',0.,lambda:F+a(.016)+xc(),lambda:P-a(e+.001)+xt(),hP if pousse else hR); ch('hG',rt,lambda:P+a(e+.001)+xt(),lambda:G-a(.031)+xc(),hR if pousse else hP)
+def verin_libre(p,n,A,B,L0,Lf,lt,re,ri,rt,m,mg):
+    """Vérin articulé aux deux bouts, coupé : A(f) et B(f) sont les axes du fond et de la tige, Lf la longueur du fût depuis A, lt celle de la tige depuis B. L'huile rouge est du côté qui pousse."""
+    c=col[p]; fu,ti=vide('fut'+n,(0,0,0),c),vide('tig'+n,(0,0,0),c); rep=sous(vide('repL'+n,(0,0,0),c),fu); chr_=bpy.data.materials.get('chrome') or simple('chrome',(.80,.81,.83),1.,.09); g=lambda nom,pr,mt,par:sous(tourne(n+nom,pr,c,mt,56),par); x0=.055
+    V_=[(f,V(A(f)),V(B(f))) for f in images(p)]; q0=(V_[0][2]-V_[0][1]).to_track_quat('X','Z'); fu.rotation_mode=ti.rotation_mode='QUATERNION'; fu.location=V_[0][1]; fu.rotation_quaternion=q0
+    g('fut',[(x0,ri),(x0,re),(Lf-.03,re),(Lf-.03,ri),(x0,ri)],cp(m,rep),fu); g('fond',[(.02,0),(.02,re*.95),(x0,re*.95),(x0,ri),(x0+.012,ri),(x0+.012,0)],cp(m,rep),fu); g('presse',[(Lf-.055,rt+.0003),(Lf-.055,ri),(Lf-.03,ri),(Lf-.03,re*1.1),(Lf+.015,re*1.1),(Lf+.015,rt+.0003),(Lf-.055,rt+.0003)],cp(fonce,rep),fu)
+    g('tige',[(-lt,0),(-lt,rt),(-.02,rt),(-.02,0)],chr_,ti); e=ri*.45; g('piston',[(-lt-e,0),(-lt-e,ri*.97),(-lt-e*.85,ri-.0003),(-lt+e*.85,ri-.0003),(-lt+e,ri*.97),(-lt+e,0)],laiton,ti)
+    for q,par in((0.,fu),(0.,ti)): o=sous(tube(n+'oeil',-.03,.03,re*.75,re*.38,c,m),par); o.rotation_euler=(0,math.pi/2,0)
+    ch=[sous(tube(n+nom,0,1,ri-.0002,a,c,cp(mt,rep),40),fu) for nom,a,mt in(('hF1',0.,hP),('hF2',0.,hR),('hG1',rt,hR),('hG2',rt,hP))]; av=None
+    for i,(f,a,b) in enumerate(V_):
+        L=(b-a).length; q=(b-a).to_track_quat('X','Z'); u=(V_[min(i+1,len(V_)-1)][2]-V_[min(i+1,len(V_)-1)][1]).length-(V_[max(0,i-1)][2]-V_[max(0,i-1)][1]).length; s=u>=0 if abs(u)>1e-6 or av is None else av; av=s
+        for o,w in((fu,a),(ti,b)): o.location=w; o.rotation_quaternion=q; o.keyframe_insert('location',frame=f); o.keyframe_insert('rotation_quaternion',frame=f)
+        P=L-lt
+        for o,ok,u0,u1 in((ch[0],s,x0+.013,P-e-.001),(ch[1],not s,x0+.013,P-e-.001),(ch[2],s,P+e+.001,Lf-.056),(ch[3],not s,P+e+.001,Lf-.056)): o.location=(u0,0,0); o.scale=(max(.0005,u1-u0) if ok else .0005,1,1); o.keyframe_insert('location',frame=f); o.keyframe_insert('scale',frame=f)
+def vilebrequin(p,Z,xs,rc,lb,al,tours,rep,Y=0.,ordre=(0,2,3,1),temps4=True):
+    """Moteur (ou compresseur) à pistons en ligne : vilebrequin le long de X, cylindres vers le haut, chemises coupées ; tours : tours à l'image f."""
+    c=col[p]; vb=vide('vileb'+p,(0,Y,Z),c); suit(vb,p,tours); n=len(xs); pas=xs[1]-xs[0] if n>1 else al*2.2; ph=[0.,.5,.5,0.] if n==4 else [i/n for i in range(n)]; w=pas*.13; VT=Matrix.Rotation(-math.pi/2,4,'Y'); mP=usine('culot',(.60,.61,.63),.25); H=rc+lb
+    for i in range(n+1): xx=xs[0]-pas/2+i*pas; sous(cyl(f'tour{i}',xx-pas*.2,xx+pas*.2,rc*.55,c,acier,36),vb)
+    Q=[]
+    for i,x in enumerate(xs):
+        a=ph[i]*2*math.pi; cy_,cz_=-math.sin(a)*rc,math.cos(a)*rc; o=sous(cyl(f'man{i}',x-pas*.18,x+pas*.18,rc*.45,c,acier,32),vb); o.location=(0,cy_,cz_)
+        for s in(-1,1):
+            t=np.linspace(-1.15,1.15,14); pr=[(math.sin(u)*rc*.62,rc+math.cos(u)*rc*.62) for u in t]+[(rc*.95*math.sin(u),-rc*.55-rc*.75*max(0,math.cos(u-math.pi))) for u in np.linspace(math.pi/2,3*math.pi/2,14)]; k=len(pr); x0=x+s*pas*.25-w/2
+            me=mesh(f'joue{i}',[(xx,-(u*math.cos(a)+v*math.sin(a)),-u*math.sin(a)+v*math.cos(a)) for xx in(x0,x0+w) for u,v in pr],[(j,(j+1)%k,k+(j+1)%k,k+j) for j in range(k)],c,fonce); sous(me,vb)
+            fa=bpy.data.meshes.new('jf'); fa.from_pydata([(xx,-(u*math.cos(a)+v*math.sin(a)),-u*math.sin(a)+v*math.cos(a)) for xx in(x0,x0+w) for u,v in pr],[],[tuple(range(k))[::-1],tuple(range(k,2*k))]); fa.materials.append(fonce); sous(link(bpy.data.objects.new(f'jf{i}',fa),c),vb)
+        hP_=al*1.05; pi=tourne(f'pist{i}',[(-hP_*.45,0),(-hP_*.45,al*.8),(-hP_*.6,al*.985)]+[(z,al*.985-(.0025 if (j%2) else 0)) for j,z in enumerate((.30*hP_,.30*hP_+.0001,.36*hP_,.36*hP_+.0001,.42*hP_,.42*hP_+.0001,.48*hP_,.48*hP_+.0001,.55*hP_))]+[(.6*hP_,al*.96),(.6*hP_,al*.6),(.52*hP_,al*.5),(.52*hP_,0)],c,mP,56); pi.data.transform(VT); pi.location.x=x; pi.location.y=Y
+        bi=tourne(f'biel{i}',[(0,0),(0,.016),(lb,.012),(lb,0)],c,acier,20); bi.data.transform(VT); te=cyl('tete',-pas*.15,pas*.15,rc*.66,c,acier,32); te.parent=bi; pe=cyl('pied',-pas*.12,pas*.12,rc*.42,c,acier,28); pe.parent=bi; pe.location.z=lb
+        h0=H+hP_*.62+.006; hu=tourne(f'gaz{i}',[(0,0),(0,al*.97),(1,al*.97),(1,0)],c,mObj,40); hu.data.transform(VT); hu.location=(x,Y,0)
+        ch=tourne(f'chem{i}',[(H-2*rc-hP_*.75,al),(H-2*rc-hP_*.75,al+.007),(H+hP_*.75,al+.007),(H+hP_*.75,al),(H-2*rc-hP_*.75,al)],c,fonce,56); ch.data.transform(VT); ch.location=(x,Y,Z); peint(ch,cp(fonce,rep))
+        Q.append((pi,bi,hu,a,h0,ordre.index(i)/n*2 if temps4 and n==4 else 0.,hP_))
+    for f in images(p):
+        t=tours(f)
+        for pi,bi,hu,a,h0,dec,hP_ in Q:
+            th=a+t*2*math.pi; y_,z_=-rc*math.sin(th),rc*math.cos(th); zp=z_+math.sqrt(lb*lb-y_*y_); pi.location.z=Z+zp; bi.location=(pi.location.x,Y+y_,Z+z_); bi.rotation_euler=(math.atan2(y_,zp-z_),0,0)
+            zt=zp+hP_*.6; hu.location.z=Z+zt; hu.scale.z=max(.002,h0-zt); cy2=(t+a/(2*math.pi))%1.; tour2=int(math.floor(t+a/(2*math.pi)+1e-6)) ; feu=((tour2+int(round(dec)))%2==0) if temps4 else False
+            if temps4: q=max(0.,1-cy2/.42) if feu and cy2<.42 else 0.; hu.color=(.02+1.6*q,.03+.55*q,.06+.08*q,1)
+            else: hu.color=(*(BL if cy2<.5 else OR),1)
+            for o,chs in((pi,('location',)),(bi,('location','rotation_euler')),(hu,('location','scale','color'))):
+                for k_ in chs: o.keyframe_insert(k_,frame=f)
+    return vb
+def came_radiale(p,rep,x0,nl,rm,am,rg,np_,blo,tours,pist,long=.0155):
+    """Moteur à came et pistons radiaux : l'huile sous un piston le pousse quand son galet descend un lobe. pist : [(objet, angle)] ; tours : tours du bloc à l'image f."""
+    c=col[p]; L=[]
+    for i,(o,a) in enumerate(pist):
+        e=sous(vide(f'rad{i}',(x0,0,0),c,(a,0,0)),blo); g=sous(vide(f'gal{i}',(0,0,0),c),e); bpy.context.view_layer.update(); o.parent=g; o.matrix_parent_inverse=g.matrix_world.inverted()
+        h=tourne(f'hr{i}',[(0,0),(0,long),(1,long),(1,0)],c,mObj,28); h.data.transform(Matrix.Rotation(math.pi/2,4,'Z')); sous(h,e); h.location=(0,.047,0); L.append((g,h,a))
+    for f in images(p):
+        t=tours(f)*2*math.pi
+        for g,h,a in L:
+            q=nl*(a+t); r=rm+am*math.cos(q)-rg; d=r-.1015; g.location.y=d; h.scale.y=max(.002,.063+d-.0475); h.color=(*(OR if math.sin(q)<0 else BL),1); g.keyframe_insert('location',frame=f); h.keyframe_insert('scale',frame=f); h.keyframe_insert('color',frame=f)
 def gerotor(p,rep,x0,tours):
     """Moteur orbital : rotor à six lobes dans sept rouleaux ; repère rep, arbre le long de X, tranche centrée en x0 ; tours : total, ou fonction de l'image."""
     ph=tours if callable(tours) else lambda f:anime(p)(f)*tours; c=col[p]; fix=[]
@@ -304,6 +354,73 @@ def gerotor(p,rep,x0,tours):
 def cable(p,tam,r,Lt,ri,dc=.0066):
     """Câble enroulé sur le tambour, spires jointives."""
     n=int(2*Lt/dc); sous(tourne('cable_enroule',[(-Lt,ri)]+[(-Lt+(i+q/6)*dc,r-.0033+.0033*math.sin(math.pi*q/6)) for i in range(n) for q in range(6)]+[(Lt,ri)],col[p],mCab,72),tam)
+def fairfield(p,HT,O,W,FS,DS):
+    """Transmission Fairfield à deux vitesses (feuille P021 de la DR600-MU, pièces d6-trans) ; HT : pose du modèle, O : axe et origine dans le monde.
+    W : tours du moteur par image ; à l'image FS, l'huile change de côté et le baladeur passe du porte-satellites (1/3,5) au solaire (prise directe) en DS images. Renvoie (tours de sortie, tours du moteur, repères)."""
+    c=col[p]; a0,b0=PLANS[p]; X0,YD,Y0=O; tr=lot('d6-trans',c,None,HT); fini(); out=[0.]; hi=lambda f:0. if f<FS else 1. if f>FS+DS else ease((f-FS)/DS)
+    for f in range(a0,b0+3): out.append(out[-1]+W*(1/3.5+(1-1/3.5)*hi(f)))
+    no=lambda f:out[max(0,min(len(out)-1,f-a0+1))]; nm=lambda f:W*(f-a0+1); npo=lambda f:nm(f)/3.5
+    sor,sol,por=[vide(n,(0,YD,Y0),c) for n in('sortieT','solaireT','porteT')]
+    E_=.000434; XT=lambda px:X0+(px-235)*E_; repT=vide('repT',(0,YD,Y0),c); bal=vide('baladeur',(0,0,0),c); cole=sous(vide('collier',(0,YD,Y0),c),bal); bpy.context.view_layer.update(); JB=.0105
+    sats=[sous(vide(f'satT{i}',(0,111*E_*math.cos(i*2*math.pi/3),-111*E_*math.sin(i*2*math.pi/3)),c),por) for i in range(3)]; bpy.context.view_layer.update(); cs=[s.matrix_world.translation.copy() for s in sats]
+    for r,l in tr.items():
+        for o in l:
+            if r in('16','14','1G','10','7','8','6'): cache(o); continue
+            ce=V(np.mean([list(v.co) for v in o.data.vertices],axis=0)); entier=r in('1A','5','2E','2D','2C','2B')
+            if not entier: tous(o,repT)
+            if r=='1A': sous(o,sor,True)
+            elif r in('5','13','11'): sous(o,sol,True)
+            elif r=='2E': peint(o,laiton); sous(o,sats[min(range(3),key=lambda i:(cs[i]-V((0,ce.y,ce.z))).length)],True)
+            elif r in('2A','2D','2C','2B','2F','2G'): sous(o,por,True)
+            elif r in('3K','3J','3L','3M','3P','3N'): sous(o,cole,True)
+            elif r.startswith('3'): sous(o,bal,True)
+    for o,fn in((sor,no),(sol,nm),(por,npo),(cole,no)): suit(o,p,fn) # après l'attache des pièces : leurs axes sont relevés au repos
+    for o in sats: suit(o,p,lambda f:-(nm(f)-npo(f))*24/18)
+    cles(bal,'location',[(a0-1,(-JB,0,0)),(FS,(-JB,0,0)),(FS+DS,(0,0,0)),(b0+1,(0,0,0))]); r0,r1=175*E_,199*E_
+    def ch2(n,u,v,m,actif): # l'huile change de côté au moment du passage
+        z=lambda q:(lambda:(q() if actif(bpy.context.scene.frame_current) else u())); chambre(p,n,r0,r1,u,z(v),cp(m,repT),Y0,YD)
+    bas=(lambda:XT(371),lambda:XT(417)+bal.location.x); haut=(lambda:XT(457)+bal.location.x,lambda:XT(491)); av=lambda f:f<FS-4; ap=lambda f:f>=FS-4
+    ch2('hb1',*bas,hR,av); ch2('hb2',*bas,hP,ap); ch2('hh1',*haut,hP,av); ch2('hh2',*haut,hR,ap)
+    sous(cyl('entreeT',XT(570),X0+.175,34*E_,c,acier),sol); return no,nm,sor,sol,XT
+def eclats(o,regle):
+    """Défait une pièce fondue en morceaux : regle(centre, mini, maxi, sommets) → clé, ou None pour l'enlever. Renvoie {clé: objet}."""
+    import bmesh
+    me=o.data; n=len(me.vertices); co=np.empty(n*3,np.float32); me.vertices.foreach_get('co',co); co=co.reshape(-1,3); u,inv=np.unique(np.round(co,5),axis=0,return_inverse=True); inv=inv.ravel(); ed=np.empty(len(me.edges)*2,np.int32); me.edges.foreach_get('vertices',ed); ed=inv[ed].reshape(-1,2); par=np.arange(len(u))
+    while True: # étiquettes propagées par sauts de pointeurs
+        q=par.copy(); np.minimum.at(q,ed[:,0],par[ed[:,1]]); np.minimum.at(q,ed[:,1],par[ed[:,0]]); q=q[q]
+        if (q==par).all(): break
+        par=q
+    et=par[inv]; cle={}; ordre=np.argsort(et,kind='stable'); lim=np.nonzero(np.diff(et[ordre]))[0]+1
+    for ids in np.split(ordre,lim): v=co[ids]; cle[int(et[ids[0]])]=regle((v.min(0)+v.max(0))/2,v.min(0),v.max(0),v)
+    r={}
+    for k in dict.fromkeys(cle.values()):
+        if k is None: continue
+        bon={e for e,z in cle.items() if z==k}; m2=me.copy(); bm=bmesh.new(); bm.from_mesh(m2); bm.verts.ensure_lookup_table(); bmesh.ops.delete(bm,geom=[v for v in bm.verts if int(et[v.index]) not in bon],context='VERTS'); bm.to_mesh(m2); bm.free()
+        w=o.copy(); w.data=m2; [c_.objects.link(w) for c_ in o.users_collection]; r[k]=w
+    bpy.data.objects.remove(o); return r
+def prisme(n,pts,xh,c,m):
+    """Prisme le long de X (de -xh à xh), contour pts = [(y, z)…]."""
+    k=len(pts); me=bpy.data.meshes.new(n); me.from_pydata([(x_,y,z) for x_ in(-xh,xh) for y,z in pts],[],[tuple(range(k))[::-1],tuple(range(k,2*k))]+[(i,(i+1)%k,k+(i+1)%k,k+i) for i in range(k)]); me.update(); me.materials.append(m); return link(bpy.data.objects.new(n,me),c)
+def helice(n,r,nd,x0,x1,pas,c,m,hd=.004,ri=.01,ns=28):
+    """Cannelures en hélice : nd filets, un tour tous les pas (signe : le sens)."""
+    prf=[((i+q)/nd*2*math.pi,r+w*hd/2) for i in range(nd) for q,w in((-.32,-1),(-.18,1),(.18,1),(.32,-1))]; k=len(prf); v=[]
+    for j in range(ns+1): x_=x0+(x1-x0)*j/ns; t=2*math.pi*(x_-x0)/pas; v+=[(x_,q*math.cos(a+t),q*math.sin(a+t)) for a,q in prf]
+    v+=[(x_,ri*math.cos(a),ri*math.sin(a)) for x_ in(x0,x1) for a,q in prf]; b=(ns+1)*k; f=[(j*k+i,(j+1)*k+i,(j+1)*k+(i+1)%k,j*k+(i+1)%k) for j in range(ns) for i in range(k)]
+    f+=[(i,(i+1)%k,b+(i+1)%k,b+i) for i in range(k)]+[(ns*k+(i+1)%k,ns*k+i,b+k+i,b+k+(i+1)%k) for i in range(k)]; return mesh(n,v,f,c,m)
+def actionneur(p,n,P,x0,x1,re,arbre,tr,pas=.22,sens=1):
+    """Actionneur rotatif à piston hélicoïdal, coupé : l'huile pousse le manchon, ses cannelures font tourner l'arbre. P : (y, z) de l'axe ; tr(f) : tours de l'arbre."""
+    c=col[p]; rep=vide('repA'+n,(0,*P),c); fut=simple('futA'+n,(.42,.43,.46),.9,.35); ri=re*.80; g=lambda nom,pr,mt:sous(tourne(n+nom,pr,c,mt,64),rep); L=x1-x0; xm=x0+L*.60
+    g('fut',[(x0+.012,ri),(x0+.012,re),(x1-.012,re),(x1-.012,ri),(x0+.012,ri)],cp(fut,rep)); rs=re*.36
+    for a,b in((x0-.006,x0+.012),(x1-.012,x1+.006)): g('bout',[(a,rs+.002),(a,re*1.04),(b,re*1.04),(b,rs+.002),(a,rs+.002)],cp(fonce,rep))
+    g('bague',[(xm,re*.66),(xm,ri),(xm+.045,ri),(xm+.045,re*.66),(xm,re*.66)],cp(laiton,rep))
+    sous(helice(n+'arb',rs,9,x0+.02,x1-.02,pas*sens,c,acier,.0045,.004),arbre); sous(cyl(n+'bouts',x0-.05,x1+.05,rs*.93,c,acier,48),arbre)
+    man=sous(vide('manch'+n,(0,0,0),c),rep); f0,f1=PLANS[p]; t=[tr(f) for f in images(p)]; t0,t1=min(t),max(t); mc=cp(usine('manchA'+n,(.55,.42,.20),.28),rep); d=pas*(t1-t0)/2; xa=x0+.022
+    m1=sous(helice(n+'man',re*.63,15,xa+.022,xa+.022+L*.52,-pas*sens,c,mc,.0045,rs+.003),man); m2=sous(tourne(n+'pis',[(xa,rs+.003),(xa,ri-.0004),(xa+.020,ri-.0004),(xa+.020,rs+.003),(xa,rs+.003)],c,mc,64),man); sous(tourne(n+'seg',[(xa+.007,ri*.9),(xa+.007,ri-.0001),(xa+.013,ri-.0001),(xa+.013,ri*.9)],c,cp(fonce,rep),64),man)
+    ha,hb=[sous(tube(n+q,0,1,ri-.0006,rs+.003,c,cp(mt,rep),48),rep) for q,mt in(('hA',hP),('hB',hR))]
+    for f,q in zip(images(p),t):
+        s=(q-t0)*pas/2*1.0; man.location.x=s; man.rotation_euler.x=-q*math.pi*sens*0.; man.keyframe_insert('location',index=0,frame=f); man.keyframe_insert('rotation_euler',index=0,frame=f)
+        for o,u,v in((ha,x0+.0125,xa+s-.0005),(hb,xa+s+.0205,xm-.001)): o.location.x=u; o.scale.x=max(.001,v-u); o.keyframe_insert('location',index=0,frame=f); o.keyframe_insert('scale',index=0,frame=f)
+    return rep
 def mandrin_boyles(p,Y0=1.235):
     """Mandrin Boyles 12HH, feuille 055A : dix-huit ressorts serrent, l'huile desserre. Pièces : dr-mandrin."""
     T,Rot,PO=Matrix.Translation,Matrix.Rotation,.0254; c=col[p]; g=lot('dr-mandrin',c,None,T((0,0,Y0))@Rot(math.pi/2,4,'Y')); fini(); a0,b0=PLANS[p]; XB=(1435-318)/97.3*PO; px=lambda y:(1435-y)/97.3*PO; X_=lambda u:XB+u*PO
