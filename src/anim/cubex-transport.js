@@ -23,7 +23,7 @@ import { buildProcedural } from '../viewer/assembly.js';
 import builders from '../refonte/cubex-mri-5200/index.js';
 import { INCL } from '../refonte/cubex-mri-5200/outils.js';
 import { MONTE } from '../refonte/cubex-mri-5200/boyaux.js';
-import { repartir } from './morceaux.js';
+import { repartir, tenirPatine } from './morceaux.js';
 
 /** Bascule du mât en position de transport (rad, vers l'arrière). */
 export const BASCULE_TRANSPORT = Math.PI / 2;
@@ -181,6 +181,8 @@ export function animerTransport(root) {
   const pos0 = mat.position.clone(), q0 = mat.quaternion.clone(), pivMat = PIV.clone().setY(PIV.y + mat.position.y);
   const R = new THREE.Quaternion(), Rv = new THREE.Quaternion(), B = new THREE.Vector3(), D = { mat: null, pivot: null, vanne: null };
   const tourner = (p, q, c) => { p.quaternion.copy(q); p.position.copy(c).sub(v.copy(c).applyQuaternion(q)); };
+  const repos = { value: new THREE.Matrix4() }, T1 = new THREE.Matrix4(); // du mât déplacé à sa place de repos
+  tenirPatine([mat, surMat, surPivot, ...tournent], repos);
   let derniere = '';
 
   function poser({ bascule: b, monte }) {
@@ -190,6 +192,8 @@ export function animerTransport(root) {
     mat.position.copy(pos0).sub(pivMat).applyQuaternion(R).add(pivMat);
     mat.quaternion.copy(R).multiply(q0);
     for (const { p, y } of glissent) p.position.y = y + g;
+    v.copy(AXE_MAT).multiplyScalar(g).sub(pivMat); // glisse, puis tourne autour du tourillon : l'inverse, pour la patine
+    repos.value.makeRotationFromQuaternion(R).multiply(T1.makeTranslation(v.x, v.y, v.z)).premultiply(T1.makeTranslation(pivMat.x, pivMat.y, pivMat.z)).invert();
     tige6.position.y = g;
     // Vérins de bascule : le fût vise le bout du levier, la tige y reste attachée.
     B.copy(LEVIER).sub(PIV).applyQuaternion(R).add(PIV).sub(BAS);

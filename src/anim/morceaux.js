@@ -43,3 +43,27 @@ export function repartir(p, classe, n = 1) {
   p.add(...groupes);
   return groupes;
 }
+
+/**
+ * Poussière et coulures d'une machine patinée (src/refonte/_patine) : l'aspect lit la direction des faces dans la pose du
+ * moment, et la poussière passerait d'une face à l'autre quand la pièce tourne. Les matières des objets donnés la lisent
+ * ici dans la pose de repos. u : { value: Matrix4 } ramène la pièce à sa place de repos, à tenir à jour par l'appelant.
+ */
+export function tenirPatine(objets, u) {
+  const faites = new Map();
+  const tenue = (m) => {
+    if (!m?.userData.patine) return m;
+    if (!faites.has(m)) {
+      const c = m.clone(), compiler = m.onBeforeCompile, cle = m.customProgramCacheKey; // ceux de m : la copie perd la finition
+      Object.defineProperty(c, 'onBeforeCompile', { configurable: true, value: (s, r) => {
+        compiler.call(m, s, r);
+        s.uniforms.uRepos = u;
+        s.vertexShader = `uniform mat4 uRepos;\n${s.vertexShader.replaceAll('modelMatrix * ( instanceMatrix', 'uRepos * modelMatrix * ( instanceMatrix').replaceAll('mat3( modelMatrix )', 'mat3( uRepos ) * mat3( modelMatrix )')}`;
+      } });
+      Object.defineProperty(c, 'customProgramCacheKey', { configurable: true, value: () => `${cle.call(m)}|repos` });
+      faites.set(m, c);
+    }
+    return faites.get(m);
+  };
+  for (const o of objets) o.traverse((q) => { if (q.isMesh) q.material = Array.isArray(q.material) ? q.material.map(tenue) : tenue(q.material); });
+}
