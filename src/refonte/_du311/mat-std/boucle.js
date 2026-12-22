@@ -145,7 +145,7 @@ export function P138(api, { ensemble: e = false } = {}) {
   p('6', T(G(S.cyl(0.03, 0.024, 'zinc', { seg: n, pos: [0, -0.012, 0] }), T(S.nut(0.0665, 0.021, 'zinc'), [0, 0.0105, 0]), S.cyl(0.025, 0.008, 'zinc', { seg: n, pos: [0, 0.024, 0] }), T(male(D24, e), [0, 0.027, 0])), BAS138), [0, -0.12, 0]);
   const B = prise([BAS138[0], BAS138[1] + 0.027 + D24 * 0.25, BAS138[2]], [0, 1, 0]);
   // 3 boyau bleu de 82 po : monte le long de la boucle, passe par-dessus et revient à l'émerillon
-  const abs = ([y, z, x]) => [x - 0.04, y - 3.127, z], via = [[3.235, 0.27, 0.15], [3.255, 0.4, 0.15], [3.15, 0.6, 0.148], [2.84, 0.735, 0.142], [2.4, 0.7, 0.13], [2.02, 0.645, 0.118]].map(abs);
+  const abs = ([y, z, x]) => [x - 0.04, y - 3.127, z], via = [[3.262, 0.262, 0.165], [3.318, 0.40, 0.188], [3.305, 0.56, 0.212], [3.205, 0.715, 0.232], [3.02, 0.825, 0.245], [2.78, 0.868, 0.248], [2.52, 0.845, 0.236], [2.28, 0.775, 0.205], [2.08, 0.70, 0.165]].map(abs);
   const mat = M.boyauBleu || 'hose';
   const h = brancher(A, B, RAIR, { raccordA: { adapt: false }, raccordB: { adapt: false }, via, sol: false, mou: 1.0, mat, circuit: ['air', 'Air comprimé', 'Tuyauterie rigide P106', 'Émerillon de la tête'] });
   p('3', h, [0, 0, 0]);

@@ -64,7 +64,7 @@ export const P266 = (api, opts = {}) => {
 /** Origine de P270 : milieu du faisceau. Long selon X, faisceau vers +Z (dehors), ventilateurs vers -Z (moteur). */
 export const O270 = [-2.0, 1.655, 0.872];
 export const P270 = (api, opts = {}) => {
-  const a0 = allege(!!opts.ensemble), { pt, pr, e } = chantier(api, opts, O270), m = 'black', n = e ? 24 : 48, xg = -2.49, xd = -1.51, yb = 1.405, yh = 1.905, z0 = 0.837, z1 = 0.907;
+  const a0 = allege(!!opts.ensemble), { pt, pr, e } = chantier(api, opts, O270), m = 'black', n = e ? 24 : 48, xg = -2.49, xd = -1.51, yb = 1.405, yh = 1.905, z0 = 0.837, z1 = 0.868; // en retrait des renforts de la porte ajourée
   const o = [], bx = (x0, x1) => o.push(tz(rr(x1 - x0, yh - yb, 0.006, 3, (x0 + x1) / 2, (yh + yb) / 2), z1 - z0, m, { z: (z0 + z1) / 2, bevel: 0.002 }), rond([(x0 + x1) / 2, yh, 0.872], [0, 1, 0], [[0, 0], [0.024, 0], [0.024, 0.004], [0, 0.004]], m, 24), plein6([(x0 + x1) / 2, yh + 0.004, 0.872], [0, 1, 0], 0.05, 0.014, 'zinc'));
   bx(xg, xg + 0.07); bx(xd - 0.07, xd);
   o.push(pave(xg + 0.068, xd - 0.068, yb, yb + 0.012, z0, z1, m, 0.002), pave(xg + 0.068, xd - 0.068, yh - 0.012, yh, z0, z1, m, 0.002), pave(xg + 0.069, xd - 0.069, yb + 0.01, yh - 0.01, z0 + 0.006, z1 - 0.012, C.ailettes, 0.001));

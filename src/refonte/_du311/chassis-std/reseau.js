@@ -1,6 +1,7 @@
 // Pose des boyaux de la DU311 sur roues : tracés calculés par calculer.mjs (boyaux.data.js), bouts et tés de ../chassis-tvk/reseau.js.
-import { G, S, T, V, fondre, versAxe, THREE } from '../outils.js';
-import { bout, te, gaine } from '../chassis-tvk/reseau.js';
+import { G, M, S, T, V, fondre, versAxe, THREE } from '../outils.js';
+import { bout, te } from '../chassis-tvk/reseau.js';
+import { gaine } from './gaine.js';
 import { POINTS } from './reglages.js';
 import { DATA } from './boyaux.data.js';
 import { ATTACHES } from './attaches.data.js';
@@ -17,7 +18,7 @@ export function noeud({ p, dirs }, r) {
 /** Un boyau calculé, d'une vraie prise à l'autre. */
 export function boyau(id) {
   const x = DATA.boyaux[id], r = DATA.rayons[x.t], a = bout(pr(x.a), r, x.va, x.na, true), b = bout(pr(x.b), r, x.vb, x.nb, true), q = lire(x.p); q[0] = a.p; q[q.length - 1] = b.p;
-  const g = gaine(q, r, r > 0.03 ? 12 : r > 0.014 ? 9 : 7);
+  const g = gaine(q, r, r > 0.02 ? 12 : r > 0.014 ? 9 : 7, id === 'P188.sortieForage>P028.air' ? { matiere: M.boyauBleu } : {});
   const [de, vers] = id.split('>'); Object.assign(g.userData, { circuit: `du-${x.c}`, circuitLabel: DATA.circuits[x.c] || x.c, circuitFrom: de, circuitTo: vers });
   // collet du nez pris dans l'écrou : ferme le jour entre l'écrou tournant et le filet mâle
   const collet = (q0, nue) => { if (nue) return []; const o = S.lathe([[0.55 * r, -0.35 * r], [1.2 * r, -0.35 * r]], 'zinc', { seg: 6 }); versAxe(q0.p, q0.d).decompose(o.position, o.quaternion, o.scale); return [o]; };
