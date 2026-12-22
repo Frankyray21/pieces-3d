@@ -83,7 +83,7 @@ export function creerRegle(vue, { R, L_TUBE, ech, aller = null }) {
     const gauche = px(o.xc) < W / 2, xf = gauche ? 3 : W - 3, d = gauche ? 6 : -6;
     pose(fleche, 'd', dedans ? '' : `M${xf + d} ${Y - 6}L${xf} ${Y}l${d} 6`);
     pose(carotte, 'opacity', o.sans ? 0.3 : 1);
-    ecrire(elG, 'tg', o.vide ? 'Inner tube vide' : `Core (carotte) ${fm(o.carotte / ech)} m${o.sans ? ', caché' : ''}`);
+    ecrire(elG, 'tg', o.vide ? 'Empty inner tube (vide)' : `Core (carotte) ${fm(o.carotte / ech)} m${o.sans ? ', caché' : ''}`);
     ecrire(elD, 'td', o.loin || 'tube de 10 pi');
   }
   /** Marque « Accéléré » : txt (profondeur et tige) ou null. */

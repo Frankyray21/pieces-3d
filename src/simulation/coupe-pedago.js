@@ -524,6 +524,24 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
 
   // ---------------------------------------------------------------- ce que montre chaque moment
   const vus = {}; // couleurs présentes à l'image (légende)
+  // Légende : une couleur vue (VUE s, en marche) y reste jusqu'à la fin de l'étape, quatre au plus (une seule ligne) ; la cinquième
+  // prend la place d'une couleur partie de l'image, sinon de « fixe » (la légende changeait 78 fois en 20 étapes ; critique du 2026-12-22)
+  const dite = [], vuesDe = {}, VUE = 0.3; // (s ; valeur non validée, à l'œil)
+  let etapeDite = '';
+  function suivreLegende(etape, dt, arret) {
+    if (etape !== etapeDite) { etapeDite = etape; dite.length = 0; for (const c in vuesDe) vuesDe[c] = 0; }
+    for (const [c] of LEGENDE) {
+      if (!vus[c]) { vuesDe[c] = 0; continue; }
+      if (dite.includes(c) || ((vuesDe[c] = (vuesDe[c] || 0) + dt) < VUE && !arret)) continue;
+      if (dite.length >= 4) {
+        let i = dite.findIndex((x) => !vus[x]);
+        if (i < 0) i = c === 'fixe' ? -1 : dite.indexOf('fixe');
+        if (i < 0) continue;
+        dite.splice(i, 1);
+      }
+      dite.push(c);
+    }
+  }
   let phase = 0, tourneTete = false;
   /** Vue « Tête » : r = résultat de TT.maj ; o : état du cycle. */
   function scenesTete(r, o) {
@@ -736,9 +754,9 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       if (idee) { elPhrase.textContent = insecable(idee[0]); elPourquoi.textContent = insecable(idee[1]); }
     }
     vus.eau = !o.eclatee && o.debit > 0.05; vus.dort = o.vueT ? !!o.r.dort : !!o.dort; lignes.eau.classList.toggle('grise', !o.vueT && !o.bleue); vus.boue = !!o.boue && !o.eclatee;
-    if (LEGENDE.reduce((q, [c]) => q + (vus[c] ? 1 : 0), 0) > 4) vus.fixe = false; // (cinq couleurs : une deuxième ligne, qui cachait la bit)
+    suivreLegende(`${o.chap}|${o.enSeq}`, o.dtReel, !(o.dt > 0));
     let n = 0;
-    for (const [c] of LEGENDE) { const on = actif && !!vus[c]; if (on) n++; if (lignes[c].hidden === on) lignes[c].hidden = !on; }
+    for (const [c] of LEGENDE) { const on = actif && dite.includes(c); if (on) n++; if (lignes[c].hidden === on) lignes[c].hidden = !on; }
     if (elLegende.hidden === n > 0) elLegende.hidden = n === 0;
     if (tourneTete) TT.pedago.tourner(phase); // le temps du rendu (apres)
   }
@@ -751,5 +769,5 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     for (const Sc of [TROU, TETE]) if (Sc) for (const T of [Sc.fleches, Sc.anneaux, Sc.eclats]) { T.objet.geometry.dispose(); T.objet.material.dispose(); }
     variantes.clear(); lot.length = 0; nomDe.clear(); mailles.clear();
   }
-  return { habiller, tete, envelopper, maj, apres, rects, montrer, liberer, get actif() { return actif; }, get secousse() { return secousse; }, coup, basse };
+  return { habiller, tete, envelopper, maj, apres, rects, montrer, liberer, get actif() { return actif; }, /** La phrase montrée et sa ligne du dessous. */ get phrase() { return vu.idee ? vu.idee.join(' ') : ''; }, get secousse() { return secousse; }, coup, basse };
 }

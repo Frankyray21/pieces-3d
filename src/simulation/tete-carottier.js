@@ -79,20 +79,20 @@ const NOMS = {
   douille: 'Latch retracting case (douille de rétraction)',
   verrous: 'Latches (verrous)',
   piston: 'Latch piston (piston des verrous)',
-  ressortPiston: 'Compression spring (ressort du piston)',
+  ressortPiston: 'Latch piston spring (ressort du piston)',
   corpsHaut: 'Upper latch body (corps supérieur des verrous)',
   epaulement: 'Landing shoulder (épaulement d\'appui)',
   indicatrice: 'Landing indicator bushing (bague indicatrice, 600 psi)',
-  bille: 'SS ball, 22 mm (bille inox)',
+  bille: 'Ball (bille)',
   corpsBas: 'Lower latch body (corps inférieur, 4 trous d\'eau)',
-  ecrou: 'Lock nut (contre-écrou)',
+  ecrou: 'Lock nut 7/8 (contre-écrou)', // (deux lock nuts : le filet du catalogue les distingue, P010 ; P022 : plus bas)
   broche: 'Spindle (broche)',
   soupapes: 'Shut-off valves (soupapes d\'arrêt)',
   rondelles: 'Valve adjusting washers (rondelles de réglage)',
   butees: 'Thrust bearings (roulements de butée)',
   boitier: 'Spindle bearing housing (boîtier des roulements)',
   ressort: 'Compression spring (ressort de compression)',
-  ecrouBas: 'Lock nut (écrou du bas)',
+  ecrouBas: 'Lock nut 5/8 (écrou du bas)',
   bouchon: 'Inner tube cap (bouchon du tube intérieur)',
   raccordV: 'Locking coupling (raccord de verrouillage)',
   raccordA: 'Adapter coupling (raccord adaptateur)',
@@ -439,13 +439,14 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     exterieur: [exterieur], interieur: [interieur], tige: [tige], carotte: [carotte], overshot: ov.userData.parts.filter((p) => !parRef(refO, P.O.cliquets).includes(p)),
     cliquets: parRef(refO, P.O.cliquets), axeCliquets: parRef(refO, P.O.axe), ressortCliquets: parRef(refO, P.O.ressort),
   };
-  if (P.taille === 'N') NOMS.butees = 'Thrust and hanger bearings (roulements)';
+  if (P.taille === 'N') Object.assign(NOMS, { butees: 'Thrust and hanger bearings (roulements)', ecrou: 'Lock nut 1 1/8 (contre-écrou)', ecrouBas: 'Lock nut 3/4 (écrou du bas)' });
+  const idDe = new Map(); // objet → pièce (rempli à la première demande)
   // point d'attache du nom : [objet, x (repère du carottier), y (repère du carottier : négatif = en haut à l'écran), en bas]
   const cx = (o, f = 0.5) => { const b = unir(o); return b.min.x + f * (b.max.x - b.min.x); };
   const verrouHaut = T('verrous').find((v) => boite(v).max.y < 0.0001) || T('verrous')[0];
   const cliquetHaut = PIECES.cliquets.find((c) => { const b = boite(c); return b.min.y + b.max.y < 0; }) || PIECES.cliquets[0]; // (son bec dépasse l'axe de 1,6 mm)
   const ATTACHES = {
-    lance: [T('lance')[0], b1 + 0.5 * D, -0.3 * D, false],
+    lance: [T('lance')[0], b1 + 0.6 * D, -0.7 * rLance(b1 + 0.6 * D), false], // (sur son cône)
     baseLance: [T('baseLance')[0], b1 - 0.2 * D, 0.3 * D, true],
     // douille : en N, aux 3/4 de sa longueur, son point tombait à moins de 80 px de celui des verrous (chapitre 13) : le
     // nom du bloc « Overshot, lance et douille » allait sur la base de lance, et la douille n'était pas soulignée (comme
@@ -697,7 +698,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
   // ou s'en rapproche (verrous qui s'ouvrent, soupapes qui gonflent…). Ressorts : d'après leur longueur. Les pièces qui
   // glissent ensemble à la même vitesse (la tête entière, les tiges…) forment un ensemble : un seul nom pour tout le bloc.
   const PLURIEL = new Set(['verrous', 'soupapes', 'cliquets', 'butees', 'rondelles']);
-  const RAYON = { verrous: ['sortent', 'se replient'], cliquets: ['s\'écartent', 'se referment'], soupapes: ['gonflent', 'se dégonflent'], indicatrice: ['cède', 'se referme'] };
+  const RAYON = { verrous: ['sortent', 'se replient'], cliquets: ['s\'écartent', 'se referment'], soupapes: ['s\'élargissent', 'se resserrent'], indicatrice: ['cède', 'se referme'] };
   const RESSORTS = { ressort, ressortPiston: ressortP };
   // ensembles : [pièces qui doivent y être, nom, pluriel] (le premier qui convient)
   const ENSEMBLES = [
@@ -714,7 +715,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
   ];
   const precPos = new Map(), precRessort = new Map();
   const bouge = new Map(); // id → { dx, dy (sens, repère du groupe rendu), verbe, t, groupe (nom de l'ensemble ou null) }
-  let horloge = 0;
+  let horloge = 0, vecu = 0; // (vecu : temps réel, même au ralenti ; durée des mots)
   const _m1 = new THREE.Vector3();
   const visibleDans = (o) => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
   function mouvements(dt) {
@@ -745,7 +746,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         else { verbe = dx > 0 ? (pl ? 'descendent' : 'descend') : (pl ? 'montent' : 'monte'); axial = true; }
       }
       if (verbe) {
-        const b = { dx: d ? dx / d : 1, dy: d ? dy / d : 0, verbe, t: horloge, groupe: null, vx: dx / dt };
+        const b = { dx: d ? dx / d : 1, dy: d ? dy / d : 0, verbe, t: vecu, groupe: null, vx: dx / dt };
         bouge.set(t.id, b);
         if (axial) axiaux.push([t.id, b]);
       }
@@ -765,7 +766,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
       }
       i = j;
     }
-    for (const [id, b] of bouge) if (horloge - b.t > 0.4) bouge.delete(id);
+    for (const [id, b] of bouge) if (vecu - b.t > 0.4) bouge.delete(id);
   }
   /** Oublie les positions précédentes (saut d'un chapitre à l'autre : ce n'est pas un mouvement). */
   function oublier(eauAussi = true) { precPos.clear(); precRessort.clear(); bouge.clear(); precReglage.saut = true; if (eauAussi) eauT.sauter(); }
@@ -794,7 +795,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     // h : tiges levées ; dz : tube intérieur poussé (+) ou tiré (−) par rapport à la tête ; monte : tête remontée par le
     // câble ; glisse : lance et douille tirées ; aV : angle des verrous ; xBouche : bouche de l'overshot (null : caché)
     let h = 0, dz = 0, monte = 0, glisse = 0, aV = A_OUVERT, xBouche = null, aC = A_FERME, plein = true, bl = null, pres = 0, pousse = 0;
-    let visibleTete = true;
+    let visibleTete = true, cale = false; // cale : la tête est arrêtée par un contact (« bloqués ! », « toc ! », « clac ! »)
     contacts.length = 0;
     if (k == null) {
       const ferme = entre(passe, 0.96, 1);
@@ -833,14 +834,14 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
           if (q) contacts.push([q[0], q[1], 1, 0, 'eau']);
         } else if (n === 3) { // la carotte pousse le tube vers le haut : les verrous butent, 0,5 mm plus haut (jeu de lcBas)
           pousse = pousseVerrous(u);
-          monte = (lcBas - hautBec) * Math.min(1, pousse / 0.6);
+          monte = (lcBas - hautBec) * Math.min(1, pousse / 0.6); cale = pousse > 0;
           if (pousse > 0.6) contacts.push(['verrous', 'bloqués !', -1, 0, 'choc'], ['raccordV', 'retient', 1, 0]);
         } else if (n === 4 && u > 0.3) contacts.push(['epaulement', 'appuie', 1, 0], ['bague', 'porte le tube', -1, 0]);
       } else if ((e.debit ?? 0) > 0.3) {
         const L = LECONS[1];
         allume(...L.allume); ouvrir(...L.ouvre); texte = L.texte; centre = L.centre; largeur = L.largeur; plan = 'lecon1';
       } else {
-        allume('verrous', 'epaulement', 'lance', 'bille', 'soupapes', 'boitier'); // (à l'arrêt : les grandes pièces de la tête, par leur nom)
+        allume('verrous', 'epaulement', 'bague', 'lance', 'bille', 'soupapes', 'boitier'); // (à l'arrêt : les grandes pièces de la tête, par leur nom)
         ouvrir('douille', 'corpsHaut', 'corpsBas', 'epaulement', 'indicatrice', 'boitier', 'bouchon'); // à l'arrêt aussi, on voit dedans
         texte = 'Rotation arrêtée : le head assembly (tête) reste verrouillé au fond, posé sur la landing ring (bague d\'appui).';
       }
@@ -856,7 +857,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         ? `L'inner tube (tube intérieur) s'appuie sur l'épaulement dans la bit (couronne) : la force des rods (tiges) passe par la bit et casse le core (carotte). ${P.taille === 'B' ? 'Il faut 2 à 3 tonnes pour casser un core B (vidéo Fordia).' : `La vidéo Fordia donne 2 à 3 tonnes pour un core B ; pas de chiffre pour un core ${P.taille}, plus gros.`}`
         : 'Fin de la run (passe) : on lève les rods (tiges) et l\'outer tube (tube extérieur). L\'inner tube (tube intérieur), retenu par le core (carotte), reste en place : les shut-off valves (soupapes) se rouvrent, puis le compression spring (ressort de compression) s\'écrase entre l\'écrou du bas et le roulement, jusqu\'à ce que l\'inner tube s\'appuie sur l\'épaulement dans la bit (couronne).';
       // le bas du tube touche l'épaulement de la couronne : le ressort est écrasé, la couronne porte le tube
-      if (k >= COUPS.fond && k < 0.0675) contacts.push(['ressort', k < 0.0605 ? 'écrasé !' : 'écrasé à fond', -1, 0, k < 0.0605 ? 'choc' : ''], ['bouchon', 'appuyé dans la bit', 1, 0, '', 'Inner tube (tube intérieur)']);
+      if (k >= COUPS.fond && k < 0.0675) contacts.push(['ressort', k < 0.0605 ? 'écrasé !' : 'écrasé', -1, 0, k < 0.0605 ? 'choc' : ''], ['bouchon', 'appuyé dans la bit', 1, 0, '', 'Inner tube (tube intérieur)']);
       centre = X_RESSORT - Math.min(h, DV + TR); largeur = 0.3; plan = 'retrait'; // (la caméra reste avec le tube : ce sont les tiges qui montent)
     } else if (k < 0.66) {
       h = RECUL;
@@ -876,6 +877,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         texte = 'Les lifting dogs (cliquets de levage) de l\'overshot, des crochets qui pivotent sur leur pivot pin (axe), glissent sur le cône de la spearhead (lance), s\'écartent, puis leur dog spring (ressort) les referme sous sa tête : l\'overshot tient la tête de l\'inner tube (tube intérieur).';
         xBouche = mix(xArrive, xBoucheTient, entre(k, 0.34, COUPS.passeLance));
         if (k > 0.346 && k < COUPS.passeLance) contacts.push(['cliquets', 's\'écartent', 0, 1]);
+        cale = k >= COUPS.passeLance;
         if (k >= COUPS.accroche) contacts.push(['cliquets', k < 0.3585 ? 'clac ! accroché' : 'tiennent la lance', 0, 1, k < 0.3585 ? 'choc' : '']);
         centre = tLance + 0.046 * K_D; largeur = 0.26; plan = 'cliquets'; // (le contact à droite du milieu : la phrase est en haut à gauche)
       } else {
@@ -915,6 +917,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
       const essai = k > 0.93 ? Math.sin(Math.PI * entre(k, 0.93, 0.952)) : 0;
       pousse = essai;
       if (essai > 0) monte = (lcBas - hautBec) * Math.min(1, 1.6 * essai);
+      cale = k >= K_POSE && k < 0.955;
       visibleTete = k >= 0.68;
       bl = cheminBille(k, INDICATEUR); // bille et bague indicatrice (tete-bille.js) : avant la bague jusqu'au coup de pression
       // verrous : pressés contre l'alésage tant que le tube descend et pendant le coup de pression, puis ils s'ouvrent
@@ -1045,10 +1048,12 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     groupe.updateMatrixWorld(true);
     for (const [, { local, monde }] of planesCliquet) monde.copy(local).applyMatrix4(ov.matrixWorld);
 
+    if (dt > 0) vecu += Math.min(0.1, dtReel ?? dt);
     mouvements(dt);
+    if (cale) for (const [id, b] of bouge) if (id !== 'bille' && /^(monte|descend)/.test(b.verbe)) bouge.delete(id); // (arrêtée par un contact : jamais deux verbes contraires)
     // pièces qui se touchent ou qu'on pousse sans qu'elles se déplacent assez pour compter « en mouvement » (bague
     // d'appui qui arrête le tube, verrous qui butent, piston qui pousse) : orange, flèche et mot quand même
-    for (const [id, verbe, dx, dy, genre, bloc = null] of contacts) bouge.set(id, { dx, dy, verbe, t: horloge, groupe: bloc, vx: 0, genre }); // (bloc : nom montré à la place de celui de la pièce)
+    for (const [id, verbe, dx, dy, genre, bloc = null] of contacts) bouge.set(id, { dx, dy, verbe, t: vecu, groupe: bloc, vx: 0, genre }); // (bloc : nom montré à la place de celui de la pièce)
     // réglage de l'écart : la broche et le contre-écrou tournent ; leur nom dit ce qu'ils font (la rotation autour de l'axe
     // ne se lit pas comme un glissement), flèche le long de l'axe (x vers la couronne)
     if (dt > 0) {
@@ -1056,8 +1061,8 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
       const saut = precReglage.saut || Math.abs(rg - precReglage.rg) > 0.001 || Math.abs(ec - precReglage.ec) > 0.2; // saut : pas un mouvement
       precReglage.rg = rg; precReglage.ec = ec; precReglage.saut = false;
       if (saut) { bouge.delete('ecrou'); bouge.delete('broche'); } else {
-        if (Math.abs(vE) > 0.05) bouge.set('ecrou', { dx: vE > 0 ? -1 : 1, dy: 0, verbe: vE > 0 ? 'se desserre' : 'se resserre', t: horloge, groupe: null, vx: 0 });
-        if (Math.abs(vB) > 0.0003) bouge.set('broche', { dx: vB > 0 ? 1 : -1, dy: 0, verbe: vB > 0 ? 'tourne et descend' : 'tourne et monte', t: horloge, groupe: null, vx: 0 });
+        if (Math.abs(vE) > 0.05) bouge.set('ecrou', { dx: vE > 0 ? -1 : 1, dy: 0, verbe: vE > 0 ? 'se desserre' : 'se resserre', t: vecu, groupe: null, vx: 0 });
+        if (Math.abs(vB) > 0.0003) bouge.set('broche', { dx: vB > 0 ? 1 : -1, dy: 0, verbe: vB > 0 ? 'tourne et descend' : 'tourne et monte', t: vecu, groupe: null, vx: 0 });
       }
     }
     for (const id of soulignes) if (!bouge.has(id)) soulignes.delete(id); // arrêtée : plus soulignée
@@ -1113,6 +1118,12 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
       },
     },
     etiquettes,
+    /** Pièce (son nom dans PIECES) d'un maillage de la tête (coupe-visee.js). */
+    pieceDe(o) {
+      if (!idDe.size) for (const [id, l] of Object.entries(PIECES)) for (const q of l) idDe.set(q, id);
+      for (let a = o; a; a = a.parent) if (idDe.has(a)) return idDe.get(a);
+      return null;
+    },
     sousTitre: `Tête Excore ${P.taille} du catalogue (Epiroc, ${P.pages}) · coupe · double-clic sur une pièce : voir dedans`,
     environnement, studio: reel.studio, // (studio : reflets refaits si la carte graphique est rendue, coupe.js)
     preparer,
