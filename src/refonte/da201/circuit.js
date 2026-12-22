@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { prise } from '../_commun/raccords.js';
 import { flexible, paquet, lisse, durite, collier } from './flexible.js';
-import { FILTRE, RESV } from './module.js';
+import { FILTRE, RESV, LEVIERS } from './module.js';
 import { gaine } from './outils.js';
 import { pt, YB, PRISES as G, PEIGNE, COLLIER } from './grue.js';
 import { XS, ZS, ZG, UNION } from './avant.js';
@@ -80,9 +80,8 @@ const creux = (i) => { const j = i % TOUR.length; return j > 5 && j < 14 ? 1 : j
 const ZM0 = -0.92; export const RM = 0.0355;
 const dm = (i) => (i > 11 ? 0.002 : i > 10 ? 0.011 : RM - 0.0165);   // l'axe du manchon rentre vers la fin du tour, sous les tours nus
 export const manchon = () => { const P = []; for (let i = 0; i <= 12; i++) P.push(tr(i, dm(i), ZM0 - 0.035 * creux(i))); return lisse(P); };
-/** Milieu du paquet de boyaux nus au point i du tour (t : tours empilés), pour les sangles ; « descente » : vers les coupleurs. */
+/** Milieu du paquet de boyaux nus au point i du tour (t : tours empilés), pour les sangles. */
 export function passage(i, t = 1) {
-  if (i === 'descente') { const a = new THREE.Vector3(-0.168, 1.25, -0.815), y = new THREE.Vector3(0.7, 0.71, 0).normalize(), z = new THREE.Vector3(0, 0, -1).addScaledVector(y, y.z).normalize(); return { p: [a.x, a.y, a.z], m: new THREE.Matrix4().makeBasis(y.clone().cross(z), y, z) }; }
   const j = Math.floor(i), f = i - j, haut = i < 4, e = (k) => (haut ? 0.0325 : 0.0325 * (t - 0.5) + 0.0325 * Math.min(1, Math.max(0, (k - 5) / 8))), zc = -0.815 - (haut ? 0 : 0.05);
   const L = lisse([-2, -1, 0, 1, 2, 3].map((d) => tr(j + d, e(j + d), zc))), a = tr(j, e(j), zc), b = tr(j + 1, e(j + 1), zc), q = new THREE.Vector3(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, zc);
   let m = 1; L.forEach((p, n) => { if (n && n < L.length - 1 && p.distanceTo(q) < L[m].distanceTo(q)) m = n; });
@@ -137,9 +136,34 @@ function module() {
   return l;
 }
 
+// ------------------------------------------------------------------ translation et stabilisateurs (P01 seulement)
+/**
+ * Six sections du distributeur du poste, deux boyaux chacune : les chenilles et les quatre stabilisateurs. Les photos montrent
+ * les deux boyaux qui quittent chaque stabilisateur vers le dessous du plateau ; la suite, cachée, est supposée.
+ * Passages : trappe du plateau sous le poste, trou des longerons à l'arrière, lumière à l'avant, encoche des traverses.
+ */
+export const PASSAGES = { trappe: [-1.035, -0.312, -0.92, -0.122], arriere: [-0.997, 0.628, -0.918, 0.682], avant: [0.75, 0.638, 0.88, 0.694], encoche: [0.572, 0.612, 0.658] };
+function translation() {
+  const l = [], L = [-0.285, -0.26, -0.235, -0.21, -0.185, -0.16], X = [-1.0, -0.96], X0 = [-1.12, -1.08], R12 = 0.011;
+  const dist = (i, k) => prise([X0[k], 1.375, LEVIERS[i][2]], [0, -1, 0]), desc = (i, k) => { const z = LEVIERS[i][2]; return [[X0[k] + (X[k] - X0[k]) * 0.35, 1.17, z + (L[i] - z) * 0.55], [X[k], 0.98, L[i]], [X[k], 0.8, L[i]]]; };
+  const stab = (av, s, ext) => prise([av ? 1.29 : -1.224, 0.645, s * (ext ? 0.637 : 0.593)], [av ? -1 : 1, 0, 0]), moteur = (s, k) => prise([-0.757 + (k ? 0.035 : -0.035), 0.425, s * 0.285], [0, 1, 0]);
+  const f = (nom, i, k, b, r, via, mat = 'hose') => l.push(flexible(`${nom}, ${k ? 'B' : 'A'}`, dist(i, k), b, r, [...desc(i, k), ...via], mat));
+  const coin = (s, k) => (k ? [[-0.944, 0.654, s * 0.375], [-0.947, 0.652, s * 0.47], [-0.968, 0.649, s * 0.558], [-1.04, 0.646, s * 0.624]] : [[-0.972, 0.654, s * 0.375], [-0.977, 0.652, s * 0.462], [-1.006, 0.649, s * 0.54], [-1.068, 0.646, s * 0.587]]);
+  const sortie = (s, k) => (k ? [[0.68, 0.668, s * 0.291], [0.78, 0.668, s * 0.318], [0.865, 0.667, s * 0.38], [0.945, 0.661, s * 0.475], [1.03, 0.652, s * 0.555], [1.11, 0.646, s * 0.588]] : [[0.68, 0.668, s * 0.318], [0.77, 0.668, s * 0.345], [0.85, 0.667, s * 0.41], [0.93, 0.662, s * 0.51], [1.02, 0.653, s * 0.595], [1.1, 0.646, s * 0.631]]);
+  for (const k of [0, 1]) {
+    f('stabilisateur arrière gauche', 0, k, stab(false, -1, k), R38, [[X[k] + 0.004, 0.71, -0.291], [k ? -0.946 : -0.976, 0.666, -0.325], ...coin(-1, k)]);
+    f('stabilisateur arrière droit', 5, k, stab(false, 1, k), R38, [[X[k] + 0.004, 0.712, -0.15], [k ? -0.948 : -0.982, 0.668, -0.1], [k ? -0.944 : -0.974, 0.656, -0.025], [k ? -0.944 : -0.972, 0.654, 0.16], ...coin(1, k)]);
+    f('chenille gauche', 1, k, moteur(-1, k), R12, k ? [[-0.951, 0.686, -0.26], [-0.92, 0.657, -0.262], [-0.87, 0.645, -0.268], [-0.79, 0.626, -0.281]] : [[-0.987, 0.67, -0.26], [-0.95, 0.634, -0.263], [-0.9, 0.617, -0.27], [-0.845, 0.604, -0.28]], 'boyauGris');
+    f('chenille droite', 4, k, moteur(1, k), R12, k ? [[-0.951, 0.69, -0.174], [-0.93, 0.658, -0.137], [-0.893, 0.645, -0.06], [-0.81, 0.643, 0.1], [-0.742, 0.622, 0.225]] : [[-0.994, 0.668, -0.176], [-0.975, 0.632, -0.145], [-0.94, 0.617, -0.07], [-0.87, 0.617, 0.08], [-0.81, 0.606, 0.215]], 'boyauGris');
+    f('stabilisateur avant gauche', 2, k, stab(true, -1, !k), R38, [...(k ? [[-0.951, 0.688, -0.235], [-0.92, 0.655, -0.235], [-0.87, 0.64, -0.236], [-0.6, 0.64, -0.255], [-0.2, 0.64, -0.283], [0.2, 0.648, -0.29], [0.5, 0.664, -0.291]] : [[-0.987, 0.665, -0.235], [-0.95, 0.63, -0.235], [-0.9, 0.615, -0.236], [-0.6, 0.615, -0.262], [-0.2, 0.617, -0.3], [0.2, 0.632, -0.315], [0.5, 0.661, -0.318]]), ...sortie(-1, k)]);
+    f('stabilisateur avant droit', 3, k, stab(true, 1, !k), R38, [...(k ? [[-0.951, 0.688, -0.21], [-0.92, 0.655, -0.21], [-0.87, 0.64, -0.21], [-0.65, 0.64, -0.195], [-0.3, 0.64, -0.02], [0, 0.645, 0.145], [0.28, 0.655, 0.248], [0.5, 0.664, 0.286]] : [[-0.987, 0.665, -0.21], [-0.95, 0.63, -0.21], [-0.9, 0.615, -0.21], [-0.65, 0.615, -0.19], [-0.3, 0.617, 0], [0, 0.625, 0.172], [0.28, 0.64, 0.275], [0.5, 0.661, 0.313]]), ...sortie(1, k)]);
+  }
+  return l;
+}
+
 let memoire = null;
 /** Toutes les lignes, par lot : bras (34), ombilical (36), module, translation. */
 export function circuits() {
-  if (!memoire) memoire = { bras: bras(), ombilical: ombilical(), module: module() };
+  if (!memoire) memoire = { bras: bras(), ombilical: ombilical(), module: module(), translation: translation() };
   return memoire;
 }
