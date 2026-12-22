@@ -554,7 +554,7 @@
 .sm-ligne { display: flex; gap: 0 10px; margin: 0; padding: 0; list-style: none; }
 .sm-ligne-ph { flex: var(--n) 1 0; min-width: max-content; display: grid; }
 .sm-ligne-ph > span {
-  padding: 0 3px 1px; text-align: center; font: 600 11.5px/1.15 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase;
+  padding: 0 3px 1px; text-align: center; font: 600 13px/1.15 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase;
   letter-spacing: .05em; color: #a9b5c1; white-space: nowrap;
 }
 .sm-ligne-ph.passee > span { color: #c9b4a2; }
@@ -711,12 +711,14 @@
   .sm-coupe.gros .sm-coupe-btn { min-height: var(--h-btn); font-size: calc(14px * var(--t)); }
   .sm-coupe.gros .sm-coupe-btn.sm-icone { width: var(--h-btn); }
   .sm-coupe.gros .sm-coupe-btn svg { width: calc(18px * var(--t)); height: calc(18px * var(--t)); }
-  .sm-coupe.gros .sm-seq-info small, .sm-coupe.gros .sm-coupe-tete span, .sm-coupe.gros .sm-coupe-geste, .sm-coupe.gros .sm-cadran figcaption { font-size: calc(13px * var(--t)); }
+  .sm-coupe.gros .sm-seq-info small, .sm-coupe.gros .sm-coupe-tete span, .sm-coupe.gros .sm-coupe-geste { font-size: calc(13px * var(--t)); }
+  .sm-coupe.gros .sm-cadran figcaption { font-size: calc(14px * var(--t)); }
   .sm-coupe.gros .sm-cadran.focus figcaption b { font-size: calc(13px * var(--t)); max-width: 10em; }
   .sm-coupe.gros .sm-coupe-ralenti { font-size: calc(13px * var(--t)); }
   .sm-coupe.gros .sm-coupe-ralenti small { font-size: calc(12.5px * var(--t)); }
   .sm-coupe.gros .sm-ligne { zoom: var(--t); }
-  .sm-coupe.gros .sm-ligne-ph > span, .sm-coupe.gros .sm-ligne button::after { font-size: 13px; }
+  .sm-coupe.gros .sm-ligne-ph > span { font-size: 14.5px; letter-spacing: .04em; }
+  .sm-coupe.gros .sm-ligne button::after { font-size: 14px; }
   .sm-coupe.gros .sm-cadran svg { width: calc(100px * (1 + (var(--ech, 1) - 1) * .2)); height: calc(100px * (1 + (var(--ech, 1) - 1) * .2)); }
   .sm-coupe.gros .sm-cadran.focus > svg:first-child { width: 120px; height: 120px; }
   .sm-coupe.gros .sm-cadran.focus .sm-trace { width: calc(120px * var(--t)); height: calc(70px * var(--t)); }
@@ -816,8 +818,7 @@
 .sm-coupe.avec-idee:not(.en-sequence) :is(.sm-seq > .sm-btn, .sm-seq-barre, .sm-seq-info > strong) { display: none; }
 .sm-coupe.avec-idee:not(.en-sequence) .sm-seq { padding-left: 12px; }
 .sm-coupe.avec-idee.en-sequence .sm-seq-info { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: calc(10px * var(--ech, 1)); padding-left: calc(6px * var(--ech, 1)); }
-.sm-coupe.avec-idee .sm-seq-info > :is(strong > span, small) { display: none; }
-.sm-coupe.avec-idee .sm-seq-info > strong > span { display: none; }
+.sm-coupe.avec-idee .sm-seq-info > small, .sm-coupe.avec-idee .sm-seq-info > strong > span { display: none; }
 .sm-coupe.avec-idee .sm-seq-info > strong { grid-row: 1 / span 2; }
 .sm-coupe.avec-idee .sm-seq-info > strong b { font-size: calc(17px * var(--ech, 1)); }
 .sm-aides-idee { min-width: 0; margin: 0; }
@@ -834,6 +835,8 @@
 .sm-coupe.en-sequence .sm-coupe-tete > span { font-size: 0; }
 .sm-coupe.en-sequence .sm-coupe-tete > span::before { content: 'Glisser : tourner\A Molette : zoom'; white-space: pre; font-size: calc(12.5px * var(--t, 1)); line-height: 1.25; }
 .sm-coupe.en-sequence.vue-tete .sm-coupe-tete > span::before { content: 'Double-clic : voir dedans\A Glisser : tourner'; }
+@container coupe (max-width: 1500px) { .sm-coupe.en-sequence .sm-coupe-tete > span { visibility: hidden; } } /* (portable : coupée par les boutons) */
+@container coupe (max-width: 1100px) and (min-width: 861px) { .sm-coupe-tete strong { display: none; } } /* (tablette : le titre passait sur trois lignes) */
 @media (pointer: coarse) {
   .sm-coupe.en-sequence .sm-coupe-tete > span::before { content: 'Un doigt : tourner\A Deux doigts : zoom'; }
   .sm-coupe.en-sequence.vue-tete .sm-coupe-tete > span::before { content: 'Deux touchers : voir dedans\A Un doigt : tourner'; }
@@ -852,21 +855,35 @@
 .sm-coupe.avec-idee .sm-coupe-cle { display: none; } /* l'idée clé remplace la ligne du pied : pas de doublon */
 .sm-coupe .sm-coupe-ralenti { left: auto; right: var(--marge); top: var(--marge); }
 .sm-coupe.vue-tete .sm-coupe-ralenti { top: calc(var(--marge) + 42px * var(--ech, 1)); } /* (sous « Tête entière ») */
+@media (pointer: coarse) { .sm-coupe.vue-tete :is(.sm-coupe-ralenti, .sm-accelere) { top: calc(var(--marge) + 50px * var(--ech, 1)); } }
+.sm-coupe.en-sequence .sm-seq { padding-left: calc(5px + 4px * var(--ech, 1)); } /* (même bord gauche que la règle et le titre) */
 @container coupe (max-width: 760px) { /* selon le panneau, pas la fenêtre : petite coupe d'un portable, téléphone */
   .sm-coupe .sm-coupe-ralenti, .sm-coupe.vue-tete .sm-coupe-ralenti { left: var(--marge); right: auto; top: var(--marge); } /* (en face de « Tête entière ») */
   .sm-coupe .sm-seq .sm-aides-idee > strong { font-size: calc(17px * var(--ech, 1)); }
   .sm-coupe.avec-idee .sm-seq-info > strong b { font-size: calc(13px * var(--ech, 1)); }
   .sm-coupe .sm-seq .sm-aides-idee > em, .sm-aides-legende { display: none; }
 }
-@media (max-width: 720px) { /* téléphone : pied de même hauteur à toutes les étapes, sans la courbe */
+/* petite coupe (non agrandie), téléphone : sans la courbe, cadran de largeur fixe et deux lignes de phrase réservées (ni la ligne
+   des étapes ni le dessin ne bougent d'un chapitre à l'autre) */
+.sm-coupe.en-sequence:not(.grande) .sm-cadran.focus .sm-trace, .sm-coupe:not(.grande) .sm-seq .sm-aides-idee > em { display: none; }
+.sm-coupe.en-sequence:not(.grande) .sm-coupe-cadrans { width: calc(205px * var(--t, 1)); }
+.sm-coupe.en-sequence.avec-idee:not(.grande) .sm-seq-info { min-height: calc(50px * var(--ech, 1)); }
+@container coupe (max-width: 899px) {
   .sm-coupe.en-sequence .sm-cadran.focus .sm-trace { display: none; }
+  .sm-coupe.en-sequence .sm-coupe-cadrans, .sm-coupe.en-sequence:not(.grande) .sm-coupe-cadrans { width: 112px; }
+}
+@media (max-width: 720px) {
   .sm-coupe.en-sequence .sm-cadran > svg:first-child, .sm-coupe.en-sequence.grande .sm-cadran.focus > svg:first-child { width: 66px; height: 66px; }
 }
 @container coupe (max-width: 520px) { /* téléphone debout : la phrase sur toute la largeur, ses boutons dessous */
   .sm-coupe.avec-idee.en-sequence .sm-seq { flex-wrap: wrap; row-gap: 4px; padding: 6px 8px 8px; }
-  .sm-coupe.avec-idee.en-sequence .sm-seq-info { order: -1; flex: 1 1 100%; padding-left: 2px; }
+  .sm-coupe.avec-idee.en-sequence .sm-seq-info { order: -1; flex: 1 1 100%; padding-left: 2px; min-height: 40px; }
+  .sm-coupe.en-sequence .sm-cadran > svg:first-child, .sm-coupe.en-sequence.grande .sm-cadran.focus > svg:first-child { width: 52px; height: 52px; }
+  .sm-coupe.en-sequence .sm-cadran figcaption { min-height: 45px; }
+  .sm-coupe.en-sequence .sm-coupe-cadrans, .sm-coupe.en-sequence:not(.grande) .sm-coupe-cadrans { width: 96px; }
 }
-@media (max-height: 500px) { /* téléphone couché : la phrase à côté des boutons, sur une seule rangée */
+@media (max-height: 500px) { /* téléphone couché : la phrase à côté des boutons, sur une seule rangée ; pas de légende */
+  .sm-coupe .sm-aides-legende { display: none; }
   .sm-coupe.avec-idee.en-sequence .sm-seq { flex-wrap: nowrap; row-gap: 0; padding: 3px 8px 5px 4px; }
   .sm-coupe.avec-idee.en-sequence .sm-seq-info { order: 0; flex: 1; }
   .sm-coupe .sm-seq .sm-aides-idee > strong { font-size: 16px; }
