@@ -29,11 +29,16 @@ Repère : X le long du forage, le trou vers −X ; Y vers le haut ; Z vers la ga
 | --- | --- | --- |
 | Vérins de relevage et de bascule : fûts jaunes | P01 (relevage jaune) | vérifié ; bascule : supposé pareil |
 | Commande à deux mains : bac et boîtier jaunes, capots et pied gris | P06 | vérifié sur la figure ; data.json signalait un boîtier noir sur la machine du client |
-| Pivot du bras : tambour sombre à gorges au bout avant, brides à cercle de vis, poutre carrée à l'arrière | P01, P03 | vérifié ; diamètres et nombre de vis de chaque bride supposés |
-| Pompes A et B en tandem : corps à pans, bride carrée, coude d'aspiration, bride à quatre vis | P14 | vérifié ; cotes supposées |
+| Bout avant du pivot du bras : manchon jaune lisse à fond plat, Ø 131 × 92 mm (les ailettes sombres d'avant étaient une mauvaise lecture du disque noir de P03) | P13 (vue 3D et vue de dessus), P01 | vérifié, mesuré sur la vue de dessus ; P03 n'en montre que le fond, dessiné en noir |
+| Tôle extérieure du chariot : grande fenêtre et douze vis en cercle | P01 | vérifié ; place le long du chariot supposée (en P01 elle est derrière la place du commutateur, qui la cacherait) |
+| Berceau du support de tige (F) : demi-lune grise qui coiffe la tige par-dessus, rebords, lèvre côté libre, joue à trois vis | P03, P13 | vérifié (P13 vue de dessus : il cache la tige) ; rayon calé sur la tige N |
+| Poutrelle du RHS : plat rapporté coupé en deux crochets près de l'avant, puis trois rainures ; le vérin de translation n'est pas visible | P01, P03 | vérifié ; cotes supposées |
+| Pompes A et B : corps à pans, bride carrée, coude d'aspiration, bride à quatre vis ; réservoir au-dessus | P14 | vérifié ; grandeur mesurée au large de l'ouverture |
+| Pédale | manuel RHS 7.3 (texte) et photo du client (data.json) | gardée ; absente des 16 pages publiées |
+| Grilles de protection (P02, P07, P09, P12) | demande du client notée dans data.json | volontairement non modélisées |
 | Jaune : tôle voilée, pièce moulée grenue (boîte, mandrin, porte-tige, plateau, fourreau) | | supposé (nature des pièces lue sur les formes) |
 | Vis : petites brunies (P01, P03 les montrent sombres), grosses zinguées | | supposé |
-| Saleté, arêtes et rares éclats de la vue d'ensemble (`patine.js`) | | supposé : machine neuve un peu sale |
+| Saleté : poudre sur les dessus, coulures étroites, éraflures, projections au ras du sol (`patine.js`) ; crasse au pied des vis et dans les cordons (`base.js`) ; tubes coulissants polis, sans voile | | supposé : machine neuve un peu sale |
 
 ## Boyaux et câbles
 
