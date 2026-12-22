@@ -6,12 +6,15 @@ import { F18 } from '../cubex-mri-5200/tete.js';
 import { P02 } from './toit.js';
 import { P03 } from './plaque.js';
 import { P04 } from './reservoir.js';
-import { P01 } from './general.js';
+import { P01 as general } from './general.js';
+import { avecPatine } from '../_patine/index.js';
+
+// Machine neuve et un peu sale : peinture intacte.
+const P01 = avecPatine(general, { cle: '6200', etat: 'neuve' });
 
 export default { F05, F06, F07, F10, F14, F15, F16, F17, F18, P01, P02, P03, P04 };
 
 export const refonte = {
   date: '2026-12-22',
   sources: 'Dessins MRI de 2021 (toit 10071900, plaque 10071400, réservoir 10102600), photos de la machine, fiche technique 6200, modèle SolidWorks CUBEX6200 REF (cotes), pièces communes de la 5200 (P15125-MRI)',
-  usure: { vue: 'P01', options: { neuve: true, poussiere: 0.5 } },
 };
