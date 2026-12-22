@@ -950,8 +950,8 @@ export function P010(api) {
   circ(dumpHoses[1], 'relevage', 'Relevage (hypothèse du modèle) : sélecteur droit → bloc YEJ du vérin de relevage', `${SD} : raccord arrière extérieur (6400-8-8)`, 'Vérin de relevage UM-064-300Z : dessous du bloc YEJ (6801F-8-8)');
   circ(dumpHoses[2], 'relevage', 'Relevage (hypothèse du modèle) : bloc YEJ → orifice de la tige', 'Vérin de relevage UM-064-300Z : bloc YEJ (6801F-8-8)', 'Vérin de relevage UM-064-300Z : orifice de la tige (coude 2501F-08-08)');
   // Corps reliés par les boyaux (animation) : le long de la poutre avec le mât, au sol avec le traîneau.
-  skin(feedRecul, 'Mat', 'Traineau', [0.48, 0.64]);
-  skin(feedAvance, 'Mat', 'Traineau', [0.1, 0.6]);
+  skin(feedRecul, 'Mat', 'Traineau', [0.5, 0.96]);
+  skin(feedAvance, 'Mat', 'Traineau', [0.1, 0.9]);
   motorHoses.forEach((h) => { h.userData.body = 'Treuil_Boyaux'; }); // masqués quand le treuil est glissé sous le support (trou ascendant)
   skin(tiltHoses[0], 'Traineau', 'VerinBascule_D_Fut', [0.3, 0.9]);
   skin(tiltHoses[1], 'Traineau', 'VerinBascule_G_Fut', [0.3, 0.9]);

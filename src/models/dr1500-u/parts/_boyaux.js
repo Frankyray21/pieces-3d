@@ -185,7 +185,9 @@ function serrerFaisceau(traces) {
   const fin = T.map((P, j) => { let i = debut[j]; while (i < P.length - 5 && P[i].y > Yb) i++; return i; });
   const N = 80, a = new THREE.Vector3(), doux = (x) => { const u = Math.min(1, Math.max(0, x)); return u * u * (3 - 2 * u); };
   const lu = (P, x) => { const i = Math.min(P.length - 2, Math.floor(x)); return P[i].clone().lerp(P[i + 1], x - i); };
-  const axe = Array.from({ length: N + 1 }, (_, n) => { const c = new THREE.Vector3(); T.forEach((P, j) => c.add(lu(P, debut[j] + ((fin[j] - debut[j]) * n) / N))); return c.divideScalar(3); });
+  const axe = Array.from({ length: N + 1 }, (_, n) => { const c = new THREE.Vector3(); T.forEach((P, j) => c.add(lu(P, debut[j] + ((fin[j] - debut[j]) * n) / N)));
+    // Le faisceau est raide : lâché du bord du mât, il fait le ventre vers l'extérieur et vers l'arrière avant de toucher le plancher.
+    const b = Math.sin((Math.PI * n) / N); return c.divideScalar(3).add(new THREE.Vector3(-0.13 * b * b, 0, 0.15 * b)); });
   // Places dans la gaine : A et B côte à côte, le drain dans leur creux ; l'ensemble tourne un peu sur lui-même.
   const place = [[0.0245, 0], [0, 0.0335], [-0.0245, 0]];
   const neufs = T.map((P, j) => {
