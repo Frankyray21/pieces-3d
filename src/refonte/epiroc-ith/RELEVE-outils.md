@@ -24,3 +24,14 @@
 ## P105, ronde 2 (22 décembre 2026)
 - Plats du boîtier 14 à 16,35 mm de l'axe, le plus creux que permet l'alésage de 32 mm du roulement ; la planche les montre plus larges.
 - Second plat avancé de 6 mm pour ne pas percer le taraudage (supposé). Écrou 19 contre l'adaptateur 20.
+
+## Ronde 2, tour 1 (P060, P094)
+- **Trépan (P060)** : vérifié sur le dessin : jupe en cloche d'un seul tenant (Ø 86 en haut, 98 en bas), arche entre les bras de 48 mm de haut
+  et d'environ 45 mm d'ouverture, petit disque clair à mi-hauteur de chaque bras (lu comme bouchon de graisse : supposé), épaulement noir.
+- **Sabot (P060)** : denture fine, un cran tous les 7 mm environ, saignée plus haute tous les trois crans (54 crans : compte supposé) ;
+  bande claire de 13 mm ; aucun diamant visible sur le dessin, donc retirés.
+- **Entonnoir (P060)** : le dessin donne la partie haute au même diamètre que le raccord 20 (80 px chacun) et 1,08 fois la partie
+  emboîtée ; la 3D (114,3 et 106,8 mm) est donc gardée. Adaptateur 1B posé contre l'entonnoir (au choix avec la lance 1A, qui reste
+  dans l'entonnoir une fois montée ; elle se lit en vue éclatée).
+- **P094** : becs des loquets relevés (cran franc de 7 mm). La planche ne montre pas la face arrière du corps : laissée plane. Ressort 3
+  entre les deux loquets, donc caché une fois monté.
