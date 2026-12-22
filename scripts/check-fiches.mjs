@@ -184,6 +184,8 @@ for (const eq of avec('donnees')) {
   const faux = lues.filter((c) => Math.abs(c.dit - c.mesure) > (c.texte.includes('≈') ? 2 : 0.6));
   verifie(!faux.length && lues.some((c) => c.dit === 72 && c.etapes.includes(18)), `plancher : ${lues.length} cotes de la 3D mesurent ce que dit leur texte (72 × 32 po à l'étape 18)${faux.map((c) => ` ; « ${c.texte} » mesure ${c.mesure.toFixed(1)} po`).join('')}`);
   verifie(/côté sans marche doit obligatoirement avoir un garde-corps fixé solidement/.test(lire('plancher-dd', 'data').assemblies.P17.note), 'plancher secondaire : le garde-corps obligatoire d\'un côté sans marche est dit (page 17, point 1b)');
+  const { ETAPES } = await import('../src/refonte/plancher-dd/etapes.js');
+  verifie(/Côté sans marche : garde-corps obligatoire, fixé solidement/.test(ETAPES.find((e) => e.n === 18).text), 'plancher secondaire : l\'étape 18, celle qu\'on suit en montant, dit le garde-corps obligatoire (page 17, point 1b)');
 }
 
 // ---------------------------------------------------------------- arbre : on atteint les assemblages depuis la machine complète
