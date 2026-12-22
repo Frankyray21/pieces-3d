@@ -36,6 +36,12 @@ def pose(im,m,x,y,col,a,larg=1.):
     x,y=int(round(x)),int(round(y)); h,w=m.shape; w=max(1,int(w*min(1,larg))); x0,y0=max(0,x),max(0,y); x1,y1=min(W,x+w),min(H,y+h)
     if x1<=x0 or y1<=y0: return
     r=im[y0:y1,x0:x1].astype(np.float32); k=(m[y0-y:y1-y,x0-x:x1-x].astype(np.float32)*(a/255))[...,None]; im[y0:y1,x0:x1]=(r*(1-k)+np.asarray(col,np.float32)*k).astype(np.uint8)
+OMB={}
+def poseO(im,m,x,y,col,a,larg=1.):
+    """Texte avec une ombre douce, pour rester lisible sur une image claire ou chargée."""
+    k=id(m)
+    if k not in OMB: g=cv2.copyMakeBorder(m,24,24,24,24,cv2.BORDER_CONSTANT,value=0); OMB[k]=(cv2.convertScaleAbs(cv2.GaussianBlur(cv2.dilate(g,np.ones((5,5),np.uint8)),(0,0),8),alpha=1.15),m)
+    pose(im,OMB[k][0],x-24,y-22,(0,0,0),a*.72,larg); pose(im,m,x,y,col,a,larg)
 def trait(im,x0,y0,x1,y1,col,a):
     x0,x1,y0,y1=[int(round(v)) for v in(x0,x1,y0,y1)]
     if a<=0 or x1<=x0 or y1<=y0: return
@@ -47,7 +53,7 @@ g=np.random.default_rng(1); GRAIN=[cv2.resize(g.normal(0,3.0,(H//2*1,W//2*1)).as
 # courbe : noirs plus denses, un peu de contraste
 x=np.arange(256)/255.; LUT=np.clip(((x**1.10)*(1-.30)+.30*(x*x*(3-2*x)))*1.05*255,0,255).astype(np.uint8)
 def halo(im,force):
-    p=cv2.resize(im,(W//4,H//4),interpolation=cv2.INTER_AREA).astype(np.float32); s=np.clip(p-168,0,None)*1.6
+    p=cv2.resize(im,(W//4,H//4),interpolation=cv2.INTER_AREA).astype(np.float32); s=np.clip(p-168,0,None)*1.6; force/=1+max(0.,float(s.mean())-4)/9   # grandes plages claires : halo retenu
     b=cv2.GaussianBlur(s,(0,0),4)*.55+cv2.GaussianBlur(s,(0,0),16)*.55; b+=cv2.resize(cv2.GaussianBlur(cv2.resize(s,(W//16,H//16),interpolation=cv2.INTER_AREA),(0,0),12),(W//4,H//4))*.5
     return cv2.resize(np.clip(b*force,0,255).astype(np.uint8),(W,H),interpolation=cv2.INTER_LINEAR)
 def image(im,f):
@@ -67,20 +73,20 @@ def image(im,f):
     # --- B : compteur de pièces
     if 100<=f<=240:
         k=lisse(100,112,f)*(1-lisse(236,240,f)); n=int(round(NP*lisse(122,232,f))); s=f'{n:,}'.replace(',',' ')
-        pose(im,T(s,700,120,2),92,H-262,BL,k); pose(im,T('PIÈCES EN PLACE' if n>1 else 'PIÈCE EN PLACE',500,34,7),98,H-122,COL[::-1],k); trait(im,110,H-74,110+520,H-71,(90,90,90),k*.6); trait(im,110,H-75,110+520*n/NP,H-70,COL[::-1],k)
+        poseO(im,T(s,700,120,2),92,H-262,BL,k); poseO(im,T('PIÈCES EN PLACE' if n>1 else 'PIÈCE EN PLACE',500,34,7),98,H-122,COL[::-1],k); trait(im,110,H-74,110+520,H-71,(90,90,90),k*.6); trait(im,110,H-75,110+520*n/NP,H-70,COL[::-1],k)
     # --- C : la fiche
     if 252<=f<=384:
         k=lisse(252,262,f)*(1-lisse(376,384,f)); im=(im*(1-(GAU*.8*k)[...,None])).astype(np.uint8)
-        t=100 if len(NOM)<11 else 84; pose(im,T(NOM,700,t,2),80,H*.50-130,BL,k,lisse(252,268,f)); pose(im,T(FAB,500,34,8),86,H*.50-6,COL[::-1],k,lisse(258,276,f)); trait(im,98,H*.50+52,98+430*lisse(262,280,f),H*.50+55,COL[::-1],k)
+        t=100 if len(NOM)<11 else 84; poseO(im,T(NOM,700,t,2),80,H*.50-130,BL,k,lisse(252,268,f)); poseO(im,T(FAB,500,34,8),86,H*.50-6,COL[::-1],k,lisse(258,276,f)); trait(im,98,H*.50+52,98+430*lisse(262,280,f),H*.50+55,COL[::-1],k)
         for i,l in enumerate(FICHE):
-            a=272+i*12; q=lisse(a,a+10,f); pose(im,T(l,500,38,1),86-30*(1-q),H*.50+78+i*54,BL,k*q)
+            a=272+i*12; q=lisse(a,a+10,f); poseO(im,T(l,500,38,1),86-30*(1-q),H*.50+78+i*54,BL,k*q)
     # --- D : la plongée
     if 408<=f<=552:
         k=lisse(408,418,f)*(1-lisse(547,552,f)); u=min(1,max(0,((f-385)/167-.10)/.72)); u=u**2.1*(3.1-2.1*u) if u<1 else 1; d=LT*min(1,u); s=f'{d:.1f}'.replace('.',','); m=T(s,700,150,0); mm=T('m',500,70)
-        pose(im,m,W-210-m.shape[1],H-290,BL,k); pose(im,mm,W-200,H-218,COL[::-1],k); mt=T('DANS LE ROC',500,34,8); pose(im,mt,W-120-mt.shape[1],H-124,BL,k*.9)
+        poseO(im,m,W-210-m.shape[1],H-290,BL,k); poseO(im,mm,W-200,H-218,COL[::-1],k); mt=T('DANS LE ROC',500,34,8); poseO(im,mt,W-120-mt.shape[1],H-124,BL,k*.9)
         for i in range(25): trait(im,W-74,H*.16+i*H*.026,W-(50 if i%5 else 36),H*.16+i*H*.026+2,BL,k*(.9 if i/24<=d/LT else .25))
         y=H*.16+24*H*.026*d/LT; trait(im,W-92,y-2,W-30,y+3,COL[::-1],k)
-        if f>=508: q=lisse(508,520,f); s='MARTEAU FOND-DE-TROU' if ITH else 'COURONNE AU DIAMANT'; pose(im,T(s,700,62,4),80,H-172,BL,k*q,q); pose(im,T('L’air fait frapper le taillant sur le roc' if ITH else 'La carotte monte dans le tube',500,34,2),84,H-96,COL[::-1],k*q,lisse(516,532,f))
+        if f>=508: q=lisse(508,520,f); s='MARTEAU FOND-DE-TROU' if ITH else 'COURONNE AU DIAMANT'; poseO(im,T(s,700,62,4),80,H-172,BL,k*q,q); poseO(im,T('L’air fait frapper le taillant sur le roc' if ITH else 'La carotte monte dans le tube',500,34,2),84,H-96,COL[::-1],k*q,lisse(516,532,f))
     # --- E : le titre
     if f>=598:
         k=lisse(598,612,f); im=(im*(1-(BAS*.80*k)[...,None])).astype(np.uint8); esp=int(26-14*lisse(598,660,f)); t=230 if len(NOM)<9 else 200 if len(NOM)<11 else 170
@@ -93,7 +99,7 @@ def image(im,f):
         q=lisse(634,650,f); s='CATALOGUE ÉQUIPEMENT 3D'+('  ·  MODÈLE 3D FAIT PAR OPUS 5.6' if REF else ''); m=T(s,500,28,6); pose(im,m,(W-m.shape[1])/2,H*.912,(215,220,225),q*.9)
     # éclairs, fondus, grain
     e=max(.9*math.exp(-(f-241)/2.2) if f>=241 else 0,1.*math.exp(-(f-553)/3.) if f>=553 else 0,.7*math.exp(-(f-600)/2.) if f>=600 else 0,.8*lisse(544,552,f) if f<=552 else 0)
-    if e>.02: im=cv2.addWeighted(im,1-e*.75,np.broadcast_to((255-(255-C)*.28).astype(np.uint8),im.shape).copy(),e*.75,0)
+    if e>.02: im=cv2.add(cv2.convertScaleAbs(im,alpha=1+.5*e),np.broadcast_to(((255-(255-C)*.45)*e*.8).astype(np.uint8),im.shape).copy())   # éclair ajouté, sans voile gris
     v=lisse(0,14,f)*(1-lisse(700,719,f))
     im=np.clip(im.astype(np.int16)+GRAIN[f%6],0,255).astype(np.uint8)
     return im if v>=1 else (im*v).astype(np.uint8)
@@ -106,7 +112,7 @@ if __name__=='__main__':
         while len(ims)%3: ims.append(np.zeros_like(ims[0]))
         cv2.imwrite(OUT,np.vstack([np.hstack(ims[i:i+3]) for i in range(0,len(ims),3)]),[1,88]); sys.exit()
     from multiprocessing import Pool
-    p=lit(); s=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-i',WAV,'-c:v','libx264','-preset','medium','-crf','18','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf','scale=out_color_matrix=bt709','-c:a','aac','-b:a','256k','-movflags','+faststart','-t','30',OUT],stdin=subprocess.PIPE)
+    p=lit(); s=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-i',WAV,'-c:v','libx264','-preset','medium','-crf','20','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf','scale=out_color_matrix=bt709','-c:a','aac','-b:a','256k','-movflags','+faststart','-t','30',OUT],stdin=subprocess.PIPE)
     cv2.setNumThreads(1)
     def src():
         for f in range(1,N+1):
