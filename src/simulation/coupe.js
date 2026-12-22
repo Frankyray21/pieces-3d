@@ -1938,7 +1938,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const P = -trou.collet, w = avanceTrajet(c.objet, u, P + X_LANCE); // (trou montré, départs et arrivées : coupe-trajet.js)
       // caméra le long du tube : rel sous le bout de la lance ; large : tout le tube dans le cadre, objectif long (à plat)
       const lgT = -X_LANCE, etroit = 1 - Math.min(1, tanH / Math.tan(0.52)), suit = (x) => {
-        const q = cadrerSuivi(c.objet, u, { lg: lgT, lgTete: lgT - L_TUBE, ovHaut, ovBouche, relDepart: c.objet === 'ti' ? xBagueHaut() - X_LANCE - 0.8 : c.objet === 'tv' && TV.cat ? xBilleTV() - X_LANCE - 0.95 : undefined, tanR, tanV, tanH, etroit, l: vueL });
+        const q = cadrerSuivi(c.objet, u, { lg: lgT, lgTete: lgT - L_TUBE, ovHaut, ovBouche, cible: c.objet === 'ti' ? xBagueHaut() - X_LANCE : c.objet === 'tv' && TV.cat ? xBilleTV() - X_LANCE : null, tanR, tanV, tanH, etroit, l: vueL });
         q.x = x + q.rel; return q;
       };
       s.pos = {};
@@ -2184,7 +2184,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         if (!motTrajet(c.id, k)) info('Core (carotte)', 'cassé au fond', XB_CASSURE + TI.g.position.x - 0.03, R.carotte * 0.5);
       } else { // les deux tubes : le vide, sujet de la phrase, nommé jusqu'au bout ; le plein tant qu'il est là
         const y = R.carotte * 0.7, x = xT - 0.3, v = TV.g.position.x + xEcart;
-        if (TV.g.visible && !motTrajet(c.id, k) && !bougeMob.has('tv')) info(MOB.tv[0], u < COLLET.repart ? 'attend' : '', v - 0.3, R.intD * 0.6, { xs: [v - 0.3, v - 0.7, v - 1.2, v - 2], cote: 1 });
+        const i = items.findIndex((it) => it.nom === MOB.tv[0] && !it.choc), avant = u < COLLET.repart; // (avant son départ : son nom seul, il arrive puis il attend)
+        if (avant && i >= 0) items.splice(i, 1);
+        if (TV.g.visible && !motTrajet(c.id, k) && (avant || i < 0)) info(MOB.tv[0], '', v - 0.3, R.intD * 0.6, { xs: [v - 0.3, v - 0.7, v - 1.2, v - 2], cote: 1 });
         if (u < COLLET.repart + 0.04) info(MOB.ti[0], 'on le vide', x, yT + y, { xs: [x, x - 0.35, x - 0.8], bas: [yT - y], cote: -1 });
       }
     }
@@ -2815,7 +2817,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (ombres && !vueT) suivreOmbre(e);
     vueLibre.ici(e > 0.5 ? null : sq?.ecart?.tete ? 0 : borne(trou.sous(vueT ? X_LANCE : xVueC) / prof, 0, 1)); // (repère : « ici » ; le réglage de l'écart se fait à la surface)
     majRegle(vueT, (e > 0.5 ? 1 : passe) * L_TUBE, xIci, nTiges, couronneOn || sq?.c.vue === 'pres' || (!!sq?.ecart && !sq.ecart.tete)); // (de tout près sur le bas : pas de règle, elle couvrirait les pièces)
-    echelle.maj({ on: (regle.el.hidden || regle.el.classList.contains('efface')) && !descente && enFuite < 0.02 && sq?.c.vue !== 'suivi', camera, pivot, objet: vueT ? groupeTete : tout, r: vueT ? TT.cadre.demi : R.trou + rang, parMetre: vueT ? 1 : ALLONGE, l: vueL, h: vueH, g: echTexte, dt: nomsVite ? 0 : dtReel, droite: couronneOn && !sq });
+    echelle.maj({ on: (regle.el.hidden || regle.el.classList.contains('efface')) && !descente && enFuite < 0.02 && sq?.c.vue !== 'suivi', camera, pivot, objet: vueT ? groupeTete : tout, r: vueT ? TT.cadre.demi : R.trou + rang, bout: couronneOn && !sq ? 0 : null, parMetre: vueT ? 1 : ALLONGE, l: vueL, h: vueH, g: echTexte, dt: nomsVite ? 0 : dtReel, droite: couronneOn && !sq });
     if (descente && uD >= 1 && !descente.arrive) {
       const sens = descente.sens;
       prochainSens = -sens;

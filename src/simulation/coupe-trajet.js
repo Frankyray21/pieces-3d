@@ -118,7 +118,7 @@ export function cadreFuyant(x0, x1, tanR, a1 = 1.44 + 0.137 * Math.max(0, 1 - ta
  *  reste sur le bout cassé de la carotte, tenu par l'arrache-carotte (le trophée de la passe), pendant toute sa phrase. À u = pose,
  *  la phrase passe au tube vide (COUPS.vide, coupe-coups.js) : le tube plein se range à côté, plus bas ; le vide arrive dans l'axe,
  *  s'arrête devant les tiges (vu) et y entre d'un coup (repart). Minutage à l'œil, valeurs non validées. */
-export const COLLET = { dehors: 0.285, arret: 0.345, pose: 0.565, vu: 0.655, repart: 0.72 };
+export const COLLET = { dehors: 0.285, arret: 0.345, pose: 0.565, vu: 0.64, repart: 0.72 };
 const ARRET = 2.4, RANGE = 0.52, FIN_VIDE = 0.98; // (unités : de la bouche des tiges au bout cassé, arrêté ; écart du tube rangé ; u : tube vide entré)
 const ATTEND = 0.8; // (unités : de la bouche des tiges au bas du tube vide, qui attend)
 /** u : avance du chapitre ; x : collet ; lg : du bas du tube au bout de sa lance ; bout : ce que les tiges dépassent du collet ;
@@ -133,13 +133,13 @@ export function passageCollet(u, x, lg, bout, etroit = 0) {
   bas -= 5 * e(C.repart + 0.02, 0.86); // (puis on l'emporte)
   // bas du tube vide : il arrive, attend devant la bouche des tiges, part d'un coup à repart et finit sa lance à x + 0,3
   const at = ras - ATTEND, fin = x + 0.3 + lg, aV = 0.03, dV = 0.06, vv = (fin - at) / (FIN_VIDE - C.repart - (aV + dV) / 2), w = u - C.repart, r = FIN_VIDE - u;
-  const bv = w < 0 ? at - 5 * (1 - e(C.pose, C.vu + 0.02)) : r < 0 ? fin : r < dV ? fin - (vv * r * r) / (2 * dV) : w < aV ? at + (vv * w * w) / (2 * aV) : at + vv * (w - aV / 2);
+  const bv = w < 0 ? at - 4 * (1 - e(C.pose, C.vu)) : r < 0 ? fin : r < dV ? fin - (vv * r * r) / (2 * dV) : w < aV ? at + (vv * w * w) / (2 * aV) : at + vv * (w - aV / 2);
   // caméra : avec le bout du tube plein jusqu'à son arrêt, de près et d'un peu devant ; puis les deux tubes et la bouche des tiges
   const pres = e(C.dehors - 0.03, C.arret + 0.02) * (1 - e(C.pose - 0.01, C.pose + 0.075)), large = e(C.pose, C.pose + 0.08);
   const base = mixage(mixage(x + 0.6, x - 1, e(0, 0.12)), mixage(x - 1.95, x - 0.6, e(C.repart + 0.02, 0.86)), large);
   return {
     ti: u < 0.88 ? bas - lg : null, tv: u > C.pose - 0.01 ? bv - lg : null, yTi: -RANGE * e(C.pose, C.pose + 0.055),
-    cam: { x: mixage(base, ras - ARRET - 0.27, pres), d: Math.exp(mixage(Math.log(mixage(1.25, 1.5 - 0.35 * etroit, e(0, 0.12))), Math.log(0.52), pres)), biais: 1.5 * pres },
+    cam: { x: mixage(base, ras - ARRET - 0.27, pres), d: Math.exp(mixage(Math.log(mixage(1.25, 1.5 - 0.35 * etroit, e(0, 0.12))), Math.log(0.52 * (1 - 0.25 * etroit)), pres)), biais: 1.5 * pres },
   };
 }
 /** Séquence : profondeur la plus petite (m). Machine au collet (0 m) : le carottier de 3,7 m était montré dans la galerie. */
@@ -189,17 +189,18 @@ export function sortirInterieur(t) {
 // du téléphone n'avait que 40 px ; valeurs à l'œil)
 const ETROIT = { ov: 0.6, ti: 0.4, tv: 0.4 };
 /** Caméra d'un trajet (coupe.js : sq.cam), selon l'écran : longer(), ses distances et sa perspective. ovHaut, ovBouche : du bout de
- *  la lance tenue au haut de l'overshot, et à sa bouche (unités) ; tanR, tanV, tanH : demi-champs de l'objectif ; etroit : 0 à 1 ;
+ *  la lance tenue au haut de l'overshot, et à sa bouche (unités) ; cible : du bout de la lance à ce qu'on regarde au départ, un peu à droite du
+ *  milieu (la bague d'appui, la bille) ; tanR, tanV, tanH : demi-champs de l'objectif ; etroit : 0 à 1 ;
  *  l : largeur de la vue (px). Rend { rel (place visée sous le bout de la lance), d, reel, bas, face, zoom, fuite, juste }. */
-export function cadrerSuivi(objet, u, { lg, lgTete, ovHaut, ovBouche, relDepart, tanR, tanV, tanH, etroit, l }) {
+export function cadrerSuivi(objet, u, { lg, lgTete, ovHaut, ovBouche, cible, tanR, tanV, tanH, etroit, l }) {
   let F = null;
-  if (objet === 'ti') F = cadreFuyant(-2.2, lg + 0.5, tanR); // (le tube plein entier ; la flèche du câble reste dans le cadre)
+  if (objet === 'ti') F = cadreFuyant(-2.1, lg + 0.5, tanR, 1.475 + 0.1 * Math.max(0, 1 - tanR / 0.45)); // (le tube plein entier, plus couché que d'habitude : sa tête plus grande ; la flèche du câble reste dans le cadre)
   else if (objet === 'ov') { // l'overshot entier, du bout de sa flèche au câble : il vient vers nous, le câble fuit vers le collet
     F = cadreFuyant(-ovBouche - 1.1, ovHaut + 0.8, tanR, 1.26 + 0.2 * etroit, 0.86);
     F.vise *= -1; F.dx *= -1;
   }
-  const q = longer(objet, u, lg, lgTete, F?.vise, relDepart), proche = (objet === 'ov' ? 0.8 : 1.25) * Math.max(0.72, Math.min(1, (1.8 * tanV) / tanR)); // (fenêtre très large : plus près, la tête y tient encore)
-  const dn = proche * Math.max(1, Math.tan(0.52) / tanH) ** ETROIT[objet], dG = Math.min(lg + 4, 0.034 * l) / 2 / tanR / 2.8;
+  const proche = (objet === 'ov' ? 0.8 : 1.25) * Math.max(0.72, Math.min(1, (1.8 * tanV) / tanR)); // (fenêtre très large : plus près, la tête y tient encore)
+  const dn = proche * Math.max(1, Math.tan(0.52) / tanH) ** ETROIT[objet], q = longer(objet, u, lg, lgTete, F?.vise, cible == null ? undefined : cible - Math.min(objet === 'tv' ? 0.95 : 0.8, (0.7 - 0.15 * etroit) * 2.8 * dn * tanR)), dG = Math.min(lg + 4, 0.034 * l) / 2 / tanR / 2.8;
   return {
     rel: q.rel - (q.cable || 0) * (ovHaut + 0.35), d: Math.exp(mixage(Math.log(dn), Math.log(dG), q.large)), bas: q.bas, reel: F ? q.fuite : q.large, face: 0.3 * q.large,
     zoom: objet === 'ti' ? 1 : mixage(1 + 2 * q.large, 1, F ? q.fuite : 0), fuite: F, juste: true, // (juste : la distance compte déjà la largeur de l'écran)

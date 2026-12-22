@@ -28,8 +28,8 @@ export function creerEchelle(vue) {
       gene = !!q && q.width > 0 && q.left < b.right + 6 && q.right > b.left - 6 && q.top < b.bottom + 4 && q.bottom > b.top - 4;
     },
     /** o : { on (la place est libre), camera, pivot (point visé), objet (son axe x : l'axe du trou), r (rayon des pièces, unités de la scène),
-     *  parMetre (unités par mètre), l, h (vue, px), g (grossissement), dt (s ; 0 : image arrêtée), droite (au coin droit) }. */
-    maj({ on, camera, pivot, objet, r, parMetre, l, h, g, dt, droite: d }) {
+     *  bout (x où les pièces finissent, null : elles traversent la vue), parMetre (unités par mètre), l, h (vue, px), g (grossissement), dt (s ; 0 : image arrêtée), droite (au coin droit) }. */
+    maj({ on, camera, pivot, objet, r, bout, parMetre, l, h, g, dt, droite: d }) {
       if (!on) { montrer(false); calme = 0; return; }
       if (droite !== d) { droite = d; el.classList.toggle('droite', d); }
       _a.copy(pivot).project(camera);
@@ -37,7 +37,8 @@ export function creerEchelle(vue) {
       const px = Math.abs(_b.x - _a.x) * 50 * l, parCm = (px * parMetre) / 100; // (px par unité ; par centimètre)
       if (dt > 0) calme = Math.abs(Math.log(px / (avant || px))) > FILE * dt ? 0 : calme + dt;
       avant = px;
-      if (!(cm * parCm >= MIN * g && cm * parCm <= 1.12 * MAX * g)) cm = CM.find((c) => c * parCm <= MAX * g) || 0;
+      const mieux = CM.find((c) => c * parCm <= 0.92 * MAX * g) || 0;
+      if (mieux > cm || cm * parCm > MAX * g) cm = mieux; // (la plus longue qui tient ; 8 % de jeu : elle n'hésite pas entre deux)
       if (cm * parCm < MIN * g) { montrer(false); return; } // (trop loin : la règle du tube suffit)
       const w = Math.round(cm * parCm);
       if (w !== large) { large = w; barre.style.width = `${w}px`; }
@@ -48,7 +49,8 @@ export function creerEchelle(vue) {
       _b.copy(_a).addScaledVector(_d.set(1, 0, 0).transformDirection(objet.matrixWorld), 30 / px).project(camera); _a.project(camera);
       const ax = ((_a.x + 1) / 2) * l, ay = ((1 - _a.y) / 2) * h, dx = ((_b.x + 1) / 2) * l - ax, dy = ((1 - _b.y) / 2) * h - ay;
       const pente = Math.abs(dx) > 6 ? dy / dx : 0, ep = r * px * Math.hypot(1, pente), bas = ep + ay + Math.max(pente * (x0 - ax), pente * (x1 - ax));
-      montrer(!gene && bas < haut - 4 && (dt > 0 ? calme > CALME : true));
+      const libre = bas < haut - 4 || (bout != null && ((_b.set(bout, 0, 0).applyMatrix4(objet.matrixWorld).project(camera).x + 1) / 2) * l + 1.2 * r * px < x0);
+      montrer(!gene && libre && (dt > 0 ? calme > CALME : true));
     },
     liberer() { el.remove(); },
   };
