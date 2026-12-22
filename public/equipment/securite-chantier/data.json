@@ -85,7 +85,7 @@
     "PH5",
     "PH6"
    ],
-   "note": "Le lot complet disposé comme sur une place de travail, d'après les six photos du client : barricade et affiches au fond, cône, casings et couvercles au sol, boîte de cadenassage au mur, extincteur et trousse, protection antichute. Deux bouts de treillis fixés à la paroi par des boulons d'ancrage à plaque (photos PH1, PH3 et PH6) portent ce qui pend : ruban, boîte, bloc rétractable, harnais. Ils ne font pas partie du lot, et leur roc n'est pas montré ; le crochet du bloc suit ceux de PH1, l'étrier du harnais est supposé. La disposition est libre : aucune photo ne montre le lot réuni. Chaque article s'ouvre sur sa page ; le fichier GLB de chacun, en mètres, est dans le dossier unreal/ de l'équipement.",
+   "note": "Le lot complet disposé comme sur une place de travail, d'après les six photos du client : barricade et affiches au fond, cône, casings et couvercles au sol, boîte de cadenassage au mur, extincteur et trousse, protection antichute. Deux bouts de treillis fixés à la paroi par des boulons d'ancrage à plaque (photos PH1, PH3 et PH6) portent ce qui pend : ruban, boîte, bloc rétractable, harnais. Le sol de galerie d'un seul tenant, le roc et le treillis sont un décor, hors du lot ; la paroi s'efface quand on regarde de derrière ; le crochet du bloc suit ceux de PH1, l'étrier du harnais est supposé. La disposition est libre : aucune photo ne montre le lot réuni. Chaque article s'ouvre sur sa page ; le fichier GLB de chacun, en mètres, est dans le dossier unreal/ de l'équipement.",
    "parts": [
     [
      "1",
@@ -286,7 +286,7 @@
     "PH3",
     "PH6"
    ],
-   "note": "Bouts de tube d'acier peints rouge, enfoncés au collet des trous (photos PH1, PH3 et PH6). Pris de 8 5/8 po de diamètre extérieur (tube de 8 po, paroi de 3/8 po) d'après leur taille sur les photos : à mesurer. Sortie de 60 à 200 mm hors sol : sur les photos, la plupart sont presque au ras du sol, un ou deux dépassent davantage. Du sol, seul un collet de boue au pied de chaque tube est montré ; le tube s'arrête à cette hauteur (les fichiers GLB pour Unreal ont 150 mm de plus, à enfoncer dans le plancher). Collerette soudée au bout, un peu cognée (11 1/2 po, estimée sur PH1, PH3 et PH6 : à mesurer) ; dehors gris de boue, rouge sous la collerette ; deux tubes sont remplis de déblais, comme sur PH1, l'autre a de l'eau boueuse au fond.",
+   "note": "Bouts de tube d'acier peints rouge, enfoncés au collet des trous (photos PH1, PH3 et PH6). Pris de 8 5/8 po de diamètre extérieur (tube de 8 po, paroi de 3/8 po) d'après leur taille sur les photos : à mesurer. Sortie de 60 à 200 mm hors sol : sur les photos, la plupart sont presque au ras du sol, un ou deux dépassent davantage. Le sol de boue autour des tubes est un décor ; le tube s'arrête à cette hauteur (les fichiers GLB pour Unreal ont 150 mm de plus, à enfoncer dans le plancher). Collerette soudée au bout, un peu cognée (11 1/2 po, estimée sur PH1, PH3 et PH6 : à mesurer) ; dehors gris de boue, rouge sous la collerette ; deux tubes sont remplis de déblais, comme sur PH1, l'autre a de l'eau boueuse au fond.",
    "parts": [
     [
      "1",

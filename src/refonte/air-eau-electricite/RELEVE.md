@@ -22,7 +22,8 @@ couleurs des boyaux haute pression et d'eau ; bouchons et capuchons rouges sur l
 Le conduit gris de la photo est arraché de son écrou ; il est montré posé.
 
 Décor hors liste (`paroi.js`) : béton projeté, treillis à mailles de 100 mm et plaques d'ancrage de 150 mm, d'après P01 et P02 ;
-creux du roc et place des plaques libres supposés. Le béton n'est dessiné que de face, pour laisser voir l'arrière des objets.
+creux du roc et place des plaques libres supposés. Vu de derrière, béton, treillis et plaques
+libres s'effacent ensemble, pour laisser voir l'arrière des objets.
 Tous les objets muraux posent sur le plan z = 0, où le béton affleure derrière leurs vis.
 
 Audit des raccords : tout ok, sauf une exception voulue. LIBRE, pièce 1 de P03 (et 3/1 de P00), x = 1,50 : bout amont de
