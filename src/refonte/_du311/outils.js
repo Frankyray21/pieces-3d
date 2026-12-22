@@ -372,6 +372,34 @@ export function cylE(axe, c0, c1, r, a, b, m = 'steel', seg = 32, o = {}) {
   return S.cyl(r, Math.abs(c1 - c0), m, { axis: axe, seg, pos: axe === 'x' ? [c, a, b] : axe === 'y' ? [a, c, b] : [a, b, c], ...o });
 }
 const tour = (prof, m = 'steel', axe = 'y', pos = [0, 0, 0], seg = 48) => S.lathe(prof, m, { axis: axe, pos, seg });
+/** Contour aux coins arrondis : points [x, y, r?]. */
+export function arrondi(pts, r0 = 0, n = 5) {
+  const out = [];
+  const N = pts.length;
+  for (let i = 0; i < N; i++) {
+    const [x, y, r = r0] = pts[i];
+    if (!r) { out.push([x, y]); continue; }
+    const a = pts[(i + N - 1) % N], b = pts[(i + 1) % N];
+    const u = [a[0] - x, a[1] - y], v = [b[0] - x, b[1] - y];
+    const lu = Math.hypot(...u), lv = Math.hypot(...v);
+    u[0] /= lu; u[1] /= lu; v[0] /= lv; v[1] /= lv;
+    const c = Math.acos(Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1])));
+    if (c > 3.1) { out.push([x, y]); continue; }
+    const d = Math.min(r / Math.tan(c / 2), lu * 0.49, lv * 0.49), rr = d * Math.tan(c / 2);
+    const h = Math.hypot(d, rr), m = [u[0] + v[0], u[1] + v[1]], lm = Math.hypot(...m);
+    const cx = x + (m[0] / lm) * h, cy = y + (m[1] / lm) * h;
+    const a0 = Math.atan2(y + u[1] * d - cy, x + u[0] * d - cx);
+    let da = Math.atan2(y + v[1] * d - cy, x + v[0] * d - cx) - a0;
+    while (da > PI) da -= 2 * PI; while (da < -PI) da += 2 * PI;
+    for (let k = 0; k <= n; k++) { const t = a0 + (da * k) / n; out.push([cx + Math.cos(t) * rr, cy + Math.sin(t) * rr]); }
+  }
+  return out;
+}
+export const rect = (x0, y0, x1, y1, r = 0) => arrondi([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], r);
+export const cercle = (cx, cy, r, n = 40, a0 = 0, a1 = 2 * PI) => Array.from({ length: n }, (_, i) => { const a = a0 + ((a1 - a0) * i) / (a1 - a0 > 6.28 ? n : n - 1); return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+
+const fus = (...o) => fondre(...o);
+export { fus };
 /** Tôle découpée : 'z' contour [x, y] ; 'x' contour [z, y] ; 'y' contour [x, z] ; épaisseur t centrée sur c. */
 export const tole = (n, pts, c, t, m = 'rougeMRI', trous = []) => (n === 'z' ? tz(pts, t, m, { z: c, trous }) : n === 'x' ? tx(pts, t, m, { x: c, trous }) : ty(pts, t, m, { y: c, trous }));
 /** Bague pleine : rayons, cotes. */
