@@ -200,10 +200,10 @@ function fiche(taille) {
     recess: 28 * k * MM, // bas du logement des verrous, au-dessus de leur axe
     rBague: rBague * MM, collet: [t.ax.col * MM, (t.ax.rc - 0.4) * MM], // collerette de la broche : longueur, rayon
     douille1: (X + t.L) * MM, bEpaule: Te * MM, X: X * MM,
-    /** points d'attache des noms : [x, y] (m, depuis le bas du bouchon ; y négatif : en haut à l'écran). */
+    /** points d'attache des noms : [x, y] (m, depuis le bas du bouchon ; y négatif : en haut à l'écran, et le nom aussi). */
     attaches: Object.fromEntries(Object.entries({
-      lance: [piv + 66, -7.4], baseLance: [X + t.base[1] + 5, 6], douille: [X + 140, -0.93 * t.Rc], verrous: [X + t.piv + 48 * k, -(t.tip - 4)], piston: [X + p0 + 12 * k, 0.55 * t.Ric],
-      ressortPiston: [X + (t.piston[0] + t.corps.haut + 5) / 2, 0.6 * t.Ric], corpsHaut: [X + 26 * k, 0.9 * t.corps.r], epaulement: [Te + 0.5 * t.tet, -0.95 * sh], corpsBas: [xb0 + 27 * k, 0.9 * t.rbas],
+      lance: [piv + 66, -7.4], baseLance: [X + t.base[1] + 5, 6], douille: [X + 0.85 * t.L, -0.93 * t.Rc], verrous: [X + t.piv + 48 * k, -(t.tip - 4)], piston: [X + p0 + 12 * k, 0.55 * t.Ric],
+      ressortPiston: [X + (t.piston[0] + t.corps.haut + 5) / 2, -0.6 * t.Ric], corpsHaut: [X + 26 * k, 0.9 * t.corps.r], epaulement: [Te + 0.5 * t.tet, -0.95 * sh], corpsBas: [xb0 + 27 * k, 0.9 * t.rbas],
       broche: [xc + 12, 0.9 * t.ax.rc], boitier: [t.cap + 18, -0.93 * t.Rcap], bouchon: [80, -0.93 * t.Rcap], ecrou: [xb0 - t.ecrou[0] / 2, -0.4 * t.ecrou[1]],
     }).map(([id, p]) => [id, p.map((w) => w * MM)])),
     /**

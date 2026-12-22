@@ -485,7 +485,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     axeCliquets: [PIECES.axeCliquets[0], CLIQUET.axe * dO, 0.06 * dO, true],
     ressortCliquets: [PIECES.ressortCliquets[0], CLIQUET.ressort * dO, 0.12 * dO, true],
   };
-  for (const [id, [x, y]] of Object.entries(V.attaches)) Object.assign(ATTACHES[id], { 1: h0 + x, 2: y }); // (tete-vraie.js)
+  for (const [id, [x, y]] of Object.entries(V.attaches)) Object.assign(ATTACHES[id], { 1: h0 + x, 2: y, 3: y > 0 }); // (tete-vraie.js)
   // ------------------------------------------------------------------ explications pendant le forage (en boucle)
   const X_RESSORT = cx(T('boitier'), 0.4); // cadrage de la fin de passe (ressort, écrou du bas, soupapes)
   // ouvre : pièces qui entourent celles dont on parle, ouvertes (coupées) pour qu'on les voie ; le reste est entier
