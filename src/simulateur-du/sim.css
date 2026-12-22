@@ -277,7 +277,9 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
   position: relative; justify-self: center; aspect-ratio: 1; height: 100%; max-height: 100%; min-height: 80px; border-radius: 50%; touch-action: none; cursor: grab;
   background: radial-gradient(circle, #2b3037 0 55%, #1d2126 56% 100%); border: 2px solid #3a4049; box-shadow: inset 0 0 18px #000a;
 }
-.ce-pad.on { border-color: var(--orange); }
+/* :active : sans lui, Chrome donne le doigt posé près du haut de la manette au bouton voisin (il corrige les touchers
+   vers ce qui réagit au toucher) ; à 740 × 360, pousser vers l'avant depuis le point orange ne faisait rien */
+.ce-pad.on, .ce-pad:active { border-color: var(--orange); }
 .ce-pad.mode { border-color: var(--jaune); }
 .ce-pouce { position: absolute; left: 30%; top: 30%; width: 40%; height: 40%; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #555c66, #1b1e22); box-shadow: 0 3px 8px #000c; transition: transform .08s; pointer-events: none; }
 .ce-ax { position: absolute; font: 600 12px/1 var(--f-body); color: #ffb46b; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 2px #000; }
