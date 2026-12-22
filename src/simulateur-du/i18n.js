@@ -101,8 +101,9 @@ const TEXTES = {
   insp_conforme: ['conforme', 'OK'],
   insp_defaut: ['défaut', 'defect'],
   debut: ['Pour commencer', 'Getting started'],
-  debut_texte: ['Lancer le scénario 1 (menu Scénarios) et suivre la bulle d’aide : allumer la console (p. 121) ; mode SYSTEM, couche Start, Control pour prendre la commande (p. 123 et 125) ; démarrer la pompe hydraulique (p. 125) ; démarrer le compresseur (p. 171).',
-    'Start scenario 1 (Scenarios menu) and follow the help bubble: switch the console on (p. 121); SYSTEM mode, Start layer, Control to take control (p. 123 and 125); start the hydraulic pump (p. 125); start the compressor (p. 171).'],
+  // numéro et étapes du scénario de démarrage : tirés de la liste des scénarios (bilan.js, texteDebut)
+  debut_texte: [(n, titre, suite) => `Lancer le scénario ${n}, « ${titre} » (menu Scénarios), et suivre la bulle d’aide : ${suite}.`,
+    (n, titre, suite) => `Start scenario ${n}, “${titre}” (Scenarios menu), and follow the help bubble: ${suite}.`],
   a_faire: ['À faire ensuite', 'Do next'],
   // bilan d'une partie (bilan.js)
   etape_no: [(n) => `étape ${n}`, (n) => `step ${n}`],

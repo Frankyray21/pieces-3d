@@ -110,6 +110,11 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
     // tout réussi : le scénario suivant en premier (le menu après le dernier)
     const q = creerPartie({ ...def, etapes: def.etapes.map((x) => ({ ...x, ok: () => true })), fautes: [] }, {}); q.pas(1);
     verifier(prim(Bilan.htmlBilan(q, def, { suivant })) === (suivant ? 'suiv' : 'menu'), `${def.id} : bouton principal d'une réussite`);
+    // aide « Pour commencer » : numéro du menu et étapes du scénario de démarrage
+    if (/demarrer$/.test(def.id)) {
+      const liste = IDS_T.includes(def.id) ? SCENARIOS_T : SCENARIOS, aide = Bilan.texteDebut(liste, def.id);
+      verifier(aide.includes(`scénario ${liste.indexOf(def) + 1},`) && def.etapes.every((x) => aide.includes(x.t.fr)), `${def.id} : aide « Pour commencer » différente du scénario : ${aide}`);
+    }
     for (const f of def.fautes || []) {
       nf++;
       if (f.geste) verifier(bilingue(f.geste), `${def.id}, faute ${f.id} : geste juste FR/EN`);

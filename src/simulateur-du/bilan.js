@@ -74,3 +74,11 @@ export function htmlHistorique(essais, scenarios) {
     return `<li><span>${esc(quand)}</span><b>${esc(sc ? t(sc.titre) : x.id)}</b><span>${x.reussi ? '✔ ' : ''}${x.score}/100</span></li>`;
   }).join('')}</ol>`;
 }
+
+/** Aide « Pour commencer » : le scénario de démarrage id, avec son numéro dans le menu et ses étapes. Tiré de la liste, il
+ *  reste juste quand un scénario est ajouté ou qu'une étape change. */
+export function texteDebut(liste, id) {
+  const n = liste.findIndex((d) => d.id === id), d = liste[n];
+  const suite = d.etapes.map((x) => (/\bp\. ?\d/.test(t(x.t)) ? t(x.t) : `${t(x.t)} (${page(x.page)})`)).join(en() ? '; ' : '\u00a0; ');
+  return t('debut_texte', n + 1, t(d.titre), suite);
+}
