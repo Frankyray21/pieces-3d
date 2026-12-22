@@ -667,19 +667,21 @@ async function demarrer() {
     if (!def?.inspection && !def?.vanneEau) return;
     const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
     const places = [];
-    // repère sous le panneau de mission, sous l'écran ERIS ou sous un bouton de la page (au téléphone, toucher ce repère
-    // ouvrait le menu) : masqué, pour que chaque repère affiché soit cliquable (la liste du panneau donne accès à tous)
+    // repère sous le panneau de mission, sous l'écran ERIS ou sous la barre du haut (au téléphone, toucher ce repère
+    // ouvrait le menu, ou ne faisait rien sous le titre) : masqué, pour que chaque repère affiché soit cliquable (la liste
+    // du panneau donne accès à tous)
     const cv = renderer.domElement.getBoundingClientRect();
-    const dessus = [...document.querySelectorAll('#mission, #ce-ecran-boite, #btn-console, #barre button, #barre a')].map((x) => x.getBoundingClientRect()).filter((r) => r.width);
+    const dessus = [...document.querySelectorAll('#mission, #ce-ecran-boite, #btn-console, #barre > *')].map((x) => x.getBoundingClientRect()).filter((r) => r.width);
     const ecart = matchMedia('(pointer: coarse)').matches ? 46 : 36; // repères de 34 px, 44 px sur écran tactile (sim.css)
+    const dansVue = (a, c) => a > 11 && a < w - 11 && c > 11 && c < h - 11; // disque du repère (22 px) entier à l'écran
     for (const m of marques) {
       if (m.b.hidden) continue;
       if (m.v !== versionPose) { m.pt = posPoint(m.p); m.v = versionPose; }
       const q = _q.copy(m.pt).project(camera);
-      const vis = q.z < 1 && Math.abs(q.x) < 1.05 && Math.abs(q.y) < 1.05;
       let x = (q.x + 1) / 2 * w, y = (1 - q.y) / 2 * h;
+      const vis = q.z < 1 && dansVue(x, y);
       const sousPanneau = (a, c) => dessus.some((r) => cv.left + a > r.left && cv.left + a < r.right && cv.top + c > r.top && cv.top + c < r.bottom);
-      const libre = (a, c) => !sousPanneau(a, c) && places.every(([u, v]) => Math.hypot(a - u, c - v) >= ecart);
+      const libre = (a, c) => dansVue(a, c) && !sousPanneau(a, c) && places.every(([u, v]) => Math.hypot(a - u, c - v) >= ecart);
       // repère qui en touche un autre : il va à la place libre la plus proche, d'abord juste à côté du repère touché,
       // puis sur des cercles de plus en plus grands autour de son point, pour que chacun reste cliquable
       if (vis && !sousPanneau(x, y) && !libre(x, y)) {

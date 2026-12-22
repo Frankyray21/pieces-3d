@@ -660,7 +660,7 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
 
   // état de la séquence de l'étape en cours
   let cleEtape = '', ptr = 0, cleGeste = '', depuis = 0, force = false, dernierHtml = '';
-  let geste = null, affiche = null, cibles = [];
+  let geste = null, affiche = null, cibles = [], pointVu = '';
 
   function sauver(on) {
     actif = on;
@@ -1034,6 +1034,16 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
       const vues = cs.els.filter((el) => !sousEris(el));
       if (vues.length) cs = { els: vues, pad: cs.pad && !sousEris(pad(cs.pad.side)) ? cs.pad : null };
       else { gg = { k: 'eris' }; cs = { els: [q('#ce-taille')], pad: null }; }
+    }
+    // points à ouvrir, aucun repère à l'écran : chaque nouveau point est amené une fois dans la partie visible de la
+    // liste ; liste repliée avec le panneau (téléphone), montrer d'abord comment la déplier
+    const ligne = g.k === 'insp' && cs.els[0]?.matches('.insp-l') ? cs.els[0] : null;
+    const depliee = !!ligne?.getClientRects().length;
+    if (depliee && ligne.dataset.pt !== pointVu) amener(ligne);
+    pointVu = depliee ? ligne.dataset.pt : '';
+    if (ligne && !depliee) {
+      gg = UI('#m-plier', e('Ouvrir la liste des points : flèche à gauche de l’étape.', 'Open the list of points: arrow to the left of the step.'));
+      cs = cibler(gg);
     }
     // console repliée (ou commande cachée) : montrer d'abord le bouton « Console »
     const dansConsole = cs.els[0] && cs.els[0].closest('#console');
