@@ -347,18 +347,19 @@ body.page-open .workspace .resizer { display: none; }
   #stage .proc-bar-actions .tbtn span { display: none; }
 }
 
-/* Fenêtre basse de plus de 900 px (grand téléphone couché, petite fenêtre) : la scène, entre deux colonnes, est trop
-   étroite pour porter la fiche ; en volet bas, elle ne laissait qu'une bande de la machine. La fiche prend la place de la
-   liste des pièces (elle revient quand on la ferme), la machine garde sa partie de la scène sur toute sa hauteur. */
+/* Fenêtre basse de plus de 900 px (grand téléphone couché, petite fenêtre) : entre deux colonnes, la scène est trop étroite
+   pour porter la fiche ; en volet bas, elle ne laissait qu'une bande de la machine sous les outils. Fiche ouverte, la scène
+   prend toute la largeur : la pièce à gauche, sa fiche à droite sur toute la hauteur. Les deux colonnes et les outils
+   reviennent quand on ferme la fiche (×, Retour) ; le curseur de coupe reste. Même condition dans host.js (BASSE). */
 @media (min-width: 901px) and (max-width: 1400px) and (max-height: 560px) {
-  .workspace:has(> .stage.side-open:not(.proc-on)) { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
-  .workspace:has(> .stage.side-open:not(.proc-on)) > .panel, .workspace:has(> .stage.side-open:not(.proc-on)) > .resizer:last-of-type { display: none; }
+  .workspace:has(> .stage.side-open:not(.proc-on)) { grid-template-columns: minmax(0, 1fr); }
+  .workspace:has(> .stage.side-open:not(.proc-on)) > :is(.rail, .panel, .resizer) { display: none; }
   #stage.side-open:not(.proc-on) .sidepanel {
-    top: 8px; right: 8px; bottom: 8px; left: auto; width: min(var(--side-w), 50% - 8px); height: auto;
+    top: 8px; bottom: 8px; left: auto; right: max(8px, env(safe-area-inset-right, 0px)); width: min(var(--side-w), 50% - 8px); height: auto;
   }
-  /* Fil d'Ariane, outils et dock à gauche de la fiche, qui prend toute la hauteur. */
-  #stage.side-open:not(.proc-on) :is(.tools, .dock) { right: calc(min(var(--side-w), 50% - 8px) + 16px); }
-  #stage.side-open:not(.proc-on) .sysx-crumbs { max-width: calc(50% - 12px); }
+  #stage.side-open:not(.proc-on) :is(.dock, .titleblock, .tools > :not(.sectionbar)) { display: none; }
+  #stage.side-open:not(.proc-on) .tools { right: calc(min(var(--side-w), 50% - 8px) + max(8px, env(safe-area-inset-right, 0px)) + 8px); }
+  #stage.side-open:not(.proc-on) .sysx-crumbs { max-width: calc(100% - min(var(--side-w), 50% - 8px) - 32px); }
   #stage.side-open:not(.proc-on) .docview { padding-right: calc(min(var(--side-w), 50% - 8px) + 24px); padding-bottom: 16px; }
 }
 

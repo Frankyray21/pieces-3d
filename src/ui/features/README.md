@@ -193,7 +193,7 @@ deuxième se pose, sinon le zoom à deux doigts ne marche plus sur la pièce : `
 | `ctx.esc(texte)` | échappe le HTML |
 | `ctx.toast(message, ms?)` | message bref en bas de l'écran |
 | `ctx.narrow()` | vrai sur téléphone (≤ 900 px) |
-| `ctx.compact()` | vrai sur téléphone ou quand la scène fait moins de 720 px de large (tablette, petit portable) : le panneau latéral y est un volet bas (requête de conteneur `@container stage (max-width: 719px)`), à ne pas ouvrir d'office |
+| `ctx.compact()` | vrai sur téléphone, quand la scène fait moins de 720 px de large (tablette, petit portable) ou dans une fenêtre basse (560 px de haut au plus, jusqu'à 1400 px de large) : le panneau latéral y est un volet bas (requête de conteneur `@container stage (max-width: 719px)`) ou, dans la fenêtre basse, prend la place des deux colonnes ; à ne pas ouvrir d'office |
 
 Les boutons et liens portant `data-go="<jeton>"` (navigation) ou
 `data-page="<feuille>"` (page du manuel) sont gérés par le site, partout dans la page.
