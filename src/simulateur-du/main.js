@@ -1437,9 +1437,9 @@ async function demarrer() {
     demo.image(now);
     // affichage interrompu : rien n'avance, sons coupés (main.js, contexte)
     if (pauses.has('contexte')) { sons.maj(SILENCE, dt); rendPrec = null; return; }
-    // aide, menu ou code QR ouvert pendant un scénario : la partie attend (chrono figé), rien n'arrive derrière la
-    // fenêtre ; les fenêtres de l'exercice (inspection, bilan) n'arrêtent rien
-    if (partie && !partie.fini && ['#aide', '#menu', '#qr'].some((f) => !$(f).hidden)) pauses.add('fenetre'); else pauses.delete('fenetre');
+    // aide, menu, code QR ou réglages (☰) ouverts pendant un scénario : la partie attend (chrono figé), rien n'arrive
+    // derrière la fenêtre ; les fenêtres de l'exercice (inspection, bilan) n'arrêtent rien
+    if (partie && !partie.fini && ['#aide', '#menu', '#qr', '#tiroir'].some((f) => !$(f).hidden)) pauses.add('fenetre'); else pauses.delete('fenetre');
     // logique en sous-pas d'au plus 0,05 s (boucle.js) : le temps simulé suit le temps réel jusqu'à 4 images/s
     if (!pauses.size) avancerLogique(dtReel, pasLogique);
     // caméra
