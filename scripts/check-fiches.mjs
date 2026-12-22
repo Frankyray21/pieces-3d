@@ -159,6 +159,14 @@ for (const eq of avec('donnees')) {
     'LP12, P183 : 428 lbf·pi va aux vis M20 du moteur de roue (réf. 3, 4, 5) ; la valeur imprimée près des vis de 3/8 po est dite douteuse');
 }
 
+// ---------------------------------------------------------------- mots du manuel : rien de plus que ce qui est imprimé
+{
+  const roues = tableaux('lp12-4845').flatMap((t) => t.lignes).filter((l) => /dégraisser/.test(l.n || ''));
+  verifie(roues.map((l) => l.p).join() === 'P179,P181,P183' && roues.every((l) => /^ne pas (graisser|lubrifier) ni dégraisser$/.test(l.n)), 'LP12, écrous et boulons de roue : « ne pas graisser ni dégraisser », sans « à sec » que le dessin n\'écrit pas (P179)');
+  const manchon = ['du311', 'du311-std'].flatMap((eq) => lire(eq, 'consignes').consignes.filter((c) => /SAVER SUB/.test(c.en)).map((c) => c.fr));
+  verifie(manchon.length >= 2 && manchon.every((t) => /raccord d'usure \(saver sub\)/.test(t)), `DU311 : le « saver sub » s'appelle raccord d'usure dans les ${manchon.length} consignes des deux manuels`);
+}
+
 // ---------------------------------------------------------------- couples du module du moteur (DU311 s/n 10703, page P254)
 {
   // Le dessin écrit le couple au-dessus des bulles : la consigne, ses repères à toucher et le tableau des couples disent quelles pièces.
