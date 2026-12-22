@@ -45,11 +45,12 @@ export const P222 = (api, opts = {}) => {
   pt(9, sonde([0.155, YH, ZT], [1, 0, 0], [0, -0.5, 0.85]), [0.46, 0.05, 0.06]);
   const r = 0.0315, H1 = [xT, YH + 0.066, ZT], F1 = [-0.37, 0.44, 0.235], dF1 = V([-0.98, 0.08, 0.1]).normalize();
   const f = (p, d, l) => V(p).addScaledVector(V(d), l).toArray();
-  pt(6, boyauAir([H1, f(H1, [0, 1, 0], 0.1), [0.058, 0.32, 0.2], [0.0, 0.4, 0.206], [-0.09, 0.43, 0.214], f(F1, dF1, -0.1), F1], r, ens, !opts.monte && !ens), [0.3, 0.3, 0.06]);
+  if (opts.boyaux6) opts.boyaux6.forEach((h, i) => pt(6, h, [0.3, 0.2, i ? -0.04 : 0.06], { noLabel: i > 0 })); // dans la machine : boyaux branchés par le montage
+  else if (!opts.sansAir) pt(6, boyauAir([H1, f(H1, [0, 1, 0], 0.1), [0.058, 0.32, 0.2], [0.0, 0.4, 0.206], [-0.09, 0.43, 0.214], f(F1, dF1, -0.1), F1], r, ens, !opts.monte && !ens), [0.3, 0.3, 0.06]);
   // haut, côté -Z : manchon forgé, boyau d'air qui sort vers l'avant et descend
   pt(17, tourne([[0.027, 0.014], [0.0375, 0.014], [0.0385, 0.016], [0.0385, 0.08], [0.0375, 0.082], [0.027, 0.082], [0.027, 0.014]], 'darkSteel', 'x', [0, YH, -ZT], n), [0.28, 0.04, -0.04]);
   const H2 = [0.082, YH, -ZT], F2 = [0.46, -0.36, -ZT + 0.0];
-  pt(6, boyauAir([H2, [0.18, YH, -ZT], [0.29, YH - 0.012, -ZT], [0.39, YH - 0.07, -ZT], [0.445, -0.11, -ZT], [0.46, -0.24, -ZT], F2], r, ens, !opts.monte && !ens), [0.45, 0.04, -0.04], { noLabel: true });
+  if (!opts.boyaux6 && !opts.sansAir) pt(6, boyauAir([H2, [0.18, YH, -ZT], [0.29, YH - 0.012, -ZT], [0.39, YH - 0.07, -ZT], [0.445, -0.11, -ZT], [0.46, -0.24, -ZT], F2], r, ens, !opts.monte && !ens), [0.45, 0.04, -0.04], { noLabel: true });
   // bas : réductions 2 à 1 po ; coude à 45° côté -Z ; mamelon, croix, électrovannes et robinet à pointeau côté +Z
   const red = (z) => rond([0.012, -YH, z], [1, 0, 0], [[0.02, 0], [0.041, 0], [0.0425, 0.002], [0.0425, 0.022], [0.038, 0.03], [0.025, 0.05], [0.0235, 0.053], [0.0235, 0.066], [0.0225, 0.068], [0.014, 0.068]], 'blackCast', n);
   pt(20, red(ZT), [0.28, -0.05, 0.06]); pt(20, red(-ZT), [0.28, -0.05, -0.04], { noLabel: true });
@@ -74,7 +75,7 @@ export const P222 = (api, opts = {}) => {
   pt(14, G(hexa([X, Y, zb + 0.021], [0, 0, 1], 0.021, 0.014), tuyau([[X, Y, zb + 0.032], [X, Y, za], [X, Y + 0.03, za]], 0.009, 'zinc', { rc: 0.012, radial: 14 }), hexa([X, Y + 0.018, za], [0, 1, 0], 0.021, 0.009)), [E[0], E[1], E[2] + 0.31]);
   pt(5, G(rond([X, Y + 0.027, za], [0, 1, 0], [[0, 0], [0.013, 0], [0.0165, 0.004], [0.0165, 0.052], [0.013, 0.056], [0, 0.056]], 'brass', 6), hexa([X, Y + 0.058, za + 0.012], [0, 0.35, 1], 0.026, 0.02, 'brass'), cylD([X, Y + 0.065, za + 0.03], [0, 0.35, 1], 0.009, 0.03, 'brass', 18), cylD([X, Y + 0.075, za + 0.058], [0, 0.35, 1], 0.004, 0.018, 'steel', 12), dir([X, Y + 0.082, za + 0.077], [0, 0.35, 1], pave(-0.032, 0.032, -0.005, 0.005, -0.006, 0.006, 'black', 0.003), pave(-0.006, 0.006, -0.005, 0.005, -0.032, 0.032, 'black', 0.003))), [E[0], E[1] + 0.05, E[2] + 0.33]);
   const c11 = coudeJ([X, Y + 0.083, za], [0, 1, 0], [0, 0, 1], 0.0085, { h: 2.2 }); pt(11, c11.o, [E[0], E[1] + 0.12, E[2] + 0.33]);
-  return { view: { dir: [1, 0.6, -1], prises: { airChaud: prise(F1, dF1.toArray()), airRefroidi: prise(F2, [0, -1, 0]), eauEntree: prise(c10.p.toArray(), c10.d.toArray()), eauSortie: prise([X, Y, ZT - 0.18 - rj * 1.95], [0, 0, -1]), eauPointeau: prise(c11.p.toArray(), c11.d.toArray()) } } };
+  return { view: { dir: [1, 0.6, -1], prises: { boyau6a: prise(H1, [0, 1, 0]), boyau6b: prise(H2, [1, 0, 0]), airChaud: prise(F1, dF1.toArray()), airRefroidi: prise(F2, [0, -1, 0]), eauEntree: prise(c10.p.toArray(), c10.d.toArray()), eauSortie: prise([X, Y, ZT - 0.18 - rj * 1.95], [0, 0, -1]), eauPointeau: prise(c11.p.toArray(), c11.d.toArray()) } } };
 };
 
 /** P224 : origine sur l'axe de la calandre, au milieu ; axe selon X, boîte à eau à raccords vers +X (avant), huile sur le dessus. */

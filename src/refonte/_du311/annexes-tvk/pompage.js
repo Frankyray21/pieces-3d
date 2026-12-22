@@ -167,7 +167,7 @@ export const P210 = (api) => {
 // P212 : origine au centre de l'aspiration de la pompe 100 cc sur l'axe du groupe (axe X = sens de la machine).
 export const P212 = (api, o = {}) => {
   const l = !!o.ensemble, seg = 24;
-  const F = { pompe1: [[-X1, 0, 0], [1, 0, 0]], pompe2: [[X2, -0.267, 0], [-1, 0, 0]], reservoirD: [[-0.28, 0.47, -0.16], [0, 0, -1]], reservoirAv: [[0.29, 0.49, -1.13], [-1, 0, 0]], reservoirG: [[-0.28, 0.47, -1.36], [0, 0, 1]], pompeDiesel: [[0.56, 0.31, -1.36], [1, 0, 0]] };
+  const F = { pompe1: [[-X1, 0, 0], [1, 0, 0]], pompe2: [[X2, -0.267, 0], [-1, 0, 0]], reservoirD: [[-0.28, 0.47, -0.16], [0, 0, -1]], reservoirAv: [[0.29, 0.49, -1.13], [-1, 0, 0]], reservoirG: [[-0.28, 0.47, -1.36], [0, 0, 1]], pompeDiesel: [[0.56, 0.31, -1.36], [1, 0, 0]], ...(o.brides || {}) }; // brides : place réelle des orifices, donnée par le montage
   const T25 = { r: 0.0318, P: 0.042, A: 0.0889, B: 0.0508 }, T2 = { r: 0.0254, P: 0.0357, A: 0.0778, B: 0.0429 };
   /** Adaptateur : collet contre l'orifice, tube coudé, bout cannelé ; rend aussi le départ du boyau. */
   const adapt = ([p, d], B, rt, dir, L1, R, Lc = 0.075) => {

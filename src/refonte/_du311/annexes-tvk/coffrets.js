@@ -12,22 +12,22 @@ export const P232 = (api, o = {}) => {
   api.part('4', fondre(p4), [0, 0, -0.5]);
   api.part('3', fondre(tx(pliage([[z0 + 0.4535, 1.823], [z0 + 0.4535, 1.785]], 0.005), X[1] - X[0] - 0.02, 'zinc', { x: (X[0] + X[1]) / 2 })), [0, 0.12, 0.35]);
   // 5 : tableau de puissance ; pan arrière, dessus, bord replié sous le réservoir
-  const Z5 = [-0.235, 0.655], xR = -2.85, xA = -2.415;
+  const Z5 = [-0.44, 0.45], xR = -2.79, xA = -2.415;
   const p5 = G(tz(pliage([[xR, 0.475], [xR, 1.59], [xA, 1.59], [xA, 1.55]], t, 0.024), Z5[1] - Z5[0], m, { z: (Z5[0] + Z5[1]) / 2 }));
   api.part('5', fondre(p5), [-0.55, 0, 0]);
-  for (const [i, z] of [-0.09, 0.51].entries()) api.part('1', fondre(G(tz(pliage([[xA + 0.002, 1.622], [xA + 0.002, 1.583], [xA + 0.045, 1.583]], 0.004, 0.006), 0.05, 'zinc', { z }), bloc(xA - 0.006, xA - 0.002, 1.545, 1.6, z - 0.02, z + 0.02, 'zinc', 0.001))), [-0.2, 0.15, 0], { noLabel: i > 0 });
+  for (const [i, z] of [-0.295, 0.305].entries()) api.part('1', fondre(G(tz(pliage([[xA + 0.002, 1.622], [xA + 0.002, 1.583], [xA + 0.045, 1.583]], 0.004, 0.006), 0.05, 'zinc', { z }), bloc(xA - 0.006, xA - 0.002, 1.545, 1.6, z - 0.02, z + 0.02, 'zinc', 0.001))), [-0.2, 0.15, 0], { noLabel: i > 0 });
   // 6 et 7 : coffrets de translation et du moteur, sur le réservoir ; U renversés à lèvres d'arrêt
-  const petit = (z) => { const g = G(P(capotU(0.262, 0.39, 0.262, t, m, 0.018), [-2.768, 2.15, z])); for (const s of [-1, 1]) g.add(tz(conge([[-0.112, 0], [0.112, 0], [0.112, -0.016, 0.006], [-0.112, -0.016, 0.006]].map(([x, y, r]) => [x - 2.768, y + 2.1475, r]), 0).reverse(), t, m, { z: z + s * 0.1295 })); return fondre(g); };
-  api.part('6', petit(-0.31), [0, 0.35, 0]); api.part('7', petit(0.47), [0, 0.35, 0]);
+  const XC = -2.683, petit = (z) => { const g = G(P(capotU(0.262, 0.39, 0.262, t, m, 0.018), [XC, 2.10, z])); for (const s of [-1, 1]) g.add(tz(conge([[-0.112, 0], [0.112, 0], [0.112, -0.016, 0.006], [-0.112, -0.016, 0.006]].map(([x, y, r]) => [x + XC, y + 2.1475, r]), 0).reverse(), t, m, { z: z + s * 0.1295 })); return fondre(g); };
+  api.part('6', petit(-0.395), [0, 0.35, 0]); api.part('7', petit(0.385), [0, 0.35, 0]);
   // 2 : couvercle du coffre de batterie, bords rabattus et découpés
-  const [bx, by, bz] = [-2.75, 0.96, -0.78], L2 = 0.68, D2 = 0.24;
+  const [bx, by, bz] = [-2.70, 1.035, -0.70], L2 = 0.68, D2 = 0.24;
   const p2 = G(ty(conge([[-L2 / 2, -D2 / 2], [L2 / 2, -D2 / 2], [L2 / 2, D2 / 2], [-L2 / 2, D2 / 2]].map(([a, b]) => [a + bx, b + bz]), 0.004), t, m, { y: by }));
   p2.add(tz(conge([[-L2 / 2, 0], [-L2 / 2, -0.09, 0.012], [-0.14, -0.09, 0.006], [-0.14, -0.045], [-0.06, -0.045], [-0.06, -0.09, 0.006], [0.12, -0.09, 0.006], [0.12, -0.045], [0.2, -0.045], [0.2, -0.09, 0.006], [L2 / 2, -0.09, 0.012], [L2 / 2, 0]].map(([x, y, r]) => [x + bx, y + by, r]), 0), t, m, { z: bz - D2 / 2 + t / 2 }));
   p2.add(tz([[-L2 / 2, 0], [-L2 / 2, -0.03], [L2 / 2, -0.03], [L2 / 2, 0]].map(([x, y]) => [x + bx, y + by]), t, m, { z: bz + D2 / 2 - t / 2 }));
   for (const s of [-1, 1]) p2.add(tx(conge([[-D2 / 2, 0], [-D2 / 2, -0.09, 0.02], [D2 / 2 - 0.06, -0.05, 0.02], [D2 / 2, 0]].map(([z, y, r]) => [z + bz, y + by, r]), 0), t, m, { x: bx + s * (L2 / 2 - t / 2) }));
   api.part('2', fondre(p2), [0, 0.25, -0.25]);
   // 8 et 9 : deux U croisés du coupe-batterie, vissés ensemble sur le dessus
-  const [cx, cy, cz] = [-2.75, 1.39, -0.45], a = 0.2, b = 0.35, h = 0.31;
+  const [cx, cy, cz] = [-3.01, 1.472, -0.665], a = 0.2, b = 0.35, h = 0.31;
   api.part('8', fondre(T(P(capotU(b, h, a, t, m, 0.024), null, [0, PI / 2, 0]), [cx, cy, cz])), [0, 0.2, -0.12]);
   const u9 = G(P(capotU(a + 2 * t, h, b * 0.98, t, m, 0.02), [cx, cy + t, cz]));
   u9.add(ty(conge([[-a / 2, -b / 2 - 0.018], [a / 2, -b / 2 - 0.018], [a / 2, -b / 2 + 0.02], [-a / 2, -b / 2 + 0.02]].map(([x, z]) => [x + cx, z + cz]), 0.01), t, m, { y: cy + t / 2 + 0.0005 }));
@@ -120,7 +120,7 @@ export const P384 = (api, o = {}) => {
 
 // P382 : origine au centre du dos du support du coffret DCU ; antenne sur le garde des soupapes de translation, au-dessus et vers l'avant de la machine.
 export const P382 = (api, o = {}) => {
-  const l = !!o.ensemble, A = [0.1, 1.3, 0.7], t = 0.003;
+  const l = !!o.ensemble, A = [0.101, 0.789, 0.86], t = 0.003;
   const g = G(tz(conge([[-0.127, -0.18], [0.127, -0.18], [0.127, 0.18], [-0.127, 0.18]], 0.012), t, 'rougeMRI', { z: -t / 2, trous: [[-0.092, 0.1645], [0.092, 0.1645], [-0.092, -0.1645], [0.092, -0.1645]].map(([x, y]) => [x, y, 0.0034]) }));
   g.add(ty(pliage([[-0.127, -t / 2], [-0.148, -t / 2], [-0.148, 0.034]], t, 0.006), 0.27, 'rougeMRI'));
   for (const s of [-1, 1]) g.add(tx(conge([[-0.002, -0.022], [0.05, -0.022, 0.012], [0.05, 0.022, 0.012], [-0.002, 0.022]].map(([z, y, r]) => [z, y + s * 0.13, r]), 0), t, 'rougeMRI', { x: -0.148, trous: [[0.034, s * 0.13, 0.0042]] }));
@@ -139,7 +139,7 @@ export const P382 = (api, o = {}) => {
   } else api.part('5', vis([[-0.092, 0.1645, -0.005], [0.092, 0.1645, -0.005], [-0.092, -0.1645, -0.005], [0.092, -0.1645, -0.005]], 0.0064, { axis: '-z' }), [0, 0, 0]);
   api.part('1', fondre(T(G(S.lathe([[0, 0], [0.0215, 0], [0.0225, 0.001], [0.0225, 0.012], [0.0205, 0.014], [0.0195, 0.07], [0.016, 0.079], [0.008, 0.083], [0, 0.0835]], 'white', { seg: 32 }), hexa(0.024, -0.014, -0.006, 'zinc'), cylY(0.0079, -0.03, 0, 'zinc', 20)), A)), [0, 0.15, 0]);
   // câble N-N de 4 m : descend de l'antenne, longueur en trop lovée et attachée derrière le support, puis connecteur sous le coffret
-  const c0 = [A[0], A[1] - 0.03, A[2]], c1 = [0, -0.158 - 0.021, -t - 0.062], C = [0.02, -0.02, 0.07], pts = [c0, [A[0], A[1] - 0.12, A[2] - 0.0], [A[0] - 0.03, 0.75, 0.45], [0.105, 0.3, 0.12]];
+  const c0 = [A[0], A[1] - 0.03, A[2]], c1 = [0, -0.158 - 0.021, -t - 0.062], C = [0.02, -0.02, 0.045], pts = [c0, [A[0], A[1] - 0.12, A[2] - 0.0], [0.21, 0.60, 0.80], [0.225, 0.56, 0.45], [0.225, 0.54, 0.16], [0.215, 0.40, 0.05], [0.155, 0.15, 0.035]];
   const N = l ? 24 : 40; for (let i = 0; i <= N; i++) { const a = -0.35 - (i / N) * 2 * PI * 1.93; pts.push([C[0] + Math.cos(a) * (0.12 + (i % 2) * 0.0015), C[1] + 0.02 + Math.sin(a) * 0.12, C[2] + (i / N - 0.5) * 0.026]); }
   pts.push([0.13, -0.16, 0.05], [0.07, -0.3, 0.0], [0.01, -0.29, -0.055], [c1[0], c1[1] - 0.05, c1[2]], c1);
   const fN = (p, d) => vers(p, d, hexa(0.019, 0, 0.012, 'zinc'), cylY(0.0095, 0.011, 0.024, 'zinc', 22), cylY(0.0068, 0.023, 0.04, 'black', 16));

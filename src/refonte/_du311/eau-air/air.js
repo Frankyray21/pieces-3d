@@ -89,7 +89,7 @@ function soupape() {
   return fondre(g);
 }
 // P392. Origine : centre du plan d'appui des quatre pattes ; axe du réservoir X à 8 cm au-dessus ; boyau vers l'arrière (-X), soupape à droite (+Z).
-export const P392 = (api) => {
+export const P392 = (api, opts = {}) => {
   const H = 0.08, pr = {}, ec = (o) => T(G(o), [0, H, 0]), bas = [0, -1, 0], y = (p) => [p[0], p[1] + H, p[2]];
   const polaire = (deg, x, r) => [[x, Math.cos(rad(deg)) * r, Math.sin(rad(deg)) * r], [0, Math.cos(rad(deg)), Math.sin(rad(deg))]];
   const h2 = 0.034, h1 = 0.022, B = {
@@ -118,7 +118,8 @@ export const P392 = (api) => {
   const h1p = [-0.86, 0.0, 0.29], a = plus(c11.e2, s45, 0.045), b = plus(h1p, bas, -0.116);
   const hs = G(boyau2(a, s45, b, [0, 1, 0], 0.17, 0.27), fondre(vers(c11.e2, s45, P.filet(N[32], -0.012, 0.012), cyl(N[32] * 0.98, 0.011, 0.045, 'zinc', 28), T(P.douille(R2), [0, 0.026, 0])), P.ecrouTournant(h1p, bas, R2)));
   if (!etat.l) hs.add(P.capuchon(plus(h1p, bas, 0.0005), bas, 0.0318));
-  api.part('3', hs, [-0.3, 0.12, 0]); pr.entreeAir = prise(h1p, bas);
+  if (opts.boyau3) api.part('3', opts.boyau3, [-0.3, 0.12, 0]); else if (!opts.sansAir) api.part('3', hs, [-0.3, 0.12, 0]); // dans la machine : boyau branché par le montage
+  pr.boyau3 = prise(plus(c11.e2, s45, 0), s45); pr.entreeAir = prise(h1p, bas);
   const pose = (ref, r, e, n2) => { api.part(ref, fondre(r.o), e); if (n2) pr[n2] = r.q; };
   pose('7', P.coude(...f('sor'), [0, 0, -1], N[32], J[32], { a: 0.062, b: 0.05 }), [0.16, 0, 0], 'versTuyauterie');
   const [p5, d5] = f('p5'); pose('5', P.coude(p5, d5, P.unit([-0.66, 0.75, 0.05]), N[32], J[32], { a: 0.05, b: 0.036 }), [0, 0.2, -0.12], 'entree2');

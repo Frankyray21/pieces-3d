@@ -2,7 +2,7 @@
 import { distributeur, POSE, rad } from './pvg.js';
 /** P190 : avance de forage, une tranche de 26 GPM. Origine : centre de la face de fixation, à mi-hauteur de la pile (toute la famille). */
 export const P190 = (api, o = {}) => distributeur(api, o, POSE.droite, { e: '5', f: '2', k: '1', lx: false, t: [{ c: '3', ls: true, h: '4', a: rad(45), m: '6' }] });
-export const P192 = (api, o = {}) => distributeur(api, o, POSE.gauche, { e: '7', f: '2', k: '1', t: ['4', '4', '4', '4', '4', '5', '4', '3'].map((c) => ({ c, h: '6', a: rad(8), m: '8' })) });
+export const P192 = (api, o = {}) => distributeur(api, o, POSE.gauche, { e: '7', f: '2', k: '1', t: ['4', '4', '4', '4', '4', '5', '4', '3'].map((c) => ({ c, h: '6', a: o.sansLeviers ? null : rad(8), m: '8' })) });
 export const P194 = (api, o = {}) => distributeur(api, o, POSE.droite, { e: '9', f: '2', k: '1', t: ['7', '5', '3', '3', '6', '4'].map((c, i) => ({ c, ls: c === '7' || c === '6', h: '8', a: rad(8), m: i < 2 ? '10' : '11' })) });
 export const P196 = (api, o = {}) => distributeur(api, o, POSE.gauche, { e: '4', f: '1', k: '7', t: ['2', '6'].map((c) => ({ c, h: '3', a: rad(8), m: '5' })) });
 export const P216 = (api, o = {}) => distributeur(api, o, POSE.translation, { e: '8', f: '2', k: '1', lx: false, t: ['6', '6', '6', '6', '3', '3', '5'].map((c, i) => ({ c, h: '7', a: rad(58), m: i < 6 ? '9' : '4', couv: i === 6 })) });

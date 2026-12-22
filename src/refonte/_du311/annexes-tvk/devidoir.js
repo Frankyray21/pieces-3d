@@ -41,7 +41,7 @@ function touret(leger) {
 }
 /** Coffret du mécanisme : corps fixe et couvercle à joint oblique (45°), grenouillères, coude de câble annelé. */
 function coffret(leger) {
-  const g = G(), m = 'grey', x0 = -0.5, x1 = 0.18, xm = (x0 + x1) / 2, L = x1 - x0, zA = 0.3, zB = 0.63, h = 0.365, b = -0.165, t = 0.003;
+  const g = G(), m = 'grey', x0 = -0.25, x1 = 0.43, xm = (x0 + x1) / 2, L = x1 - x0, zA = 0.3, zB = 0.5, h = 0.365, b = -0.165, t = 0.003;
   const joues = [x0 + t / 2, x1 - t / 2];
   // corps : fond, face avant (moyeu), joues coupées en biais
   const corps = [[zA, b], [zB, b], [zB, -0.03], [zA, 0.3]];
@@ -71,7 +71,7 @@ function coffret(leger) {
   g.add(vis([0.5, 2.1, 3.6, 5.2].map((a) => [x0 - 0.008, q[1] + Math.cos(a) * 0.047, q[2] + Math.sin(a) * 0.047]), 0.008, { axis: '-x' }));
   // grenouillère sur la face du moyeu, charnière à l'arrière
   for (const x of [-0.38, 0.06]) g.add(bloc(x - 0.018, x + 0.018, 0.318, 0.35, zA - 0.019, zA - 0.013, 'inox', 0.002), bloc(x - 0.013, x + 0.013, 0.262, 0.32, zA - 0.026, zA - 0.018, 'inox', 0.003), cylE('x', x - 0.02, x + 0.02, 0.005, 0.318, zA - 0.022, 'zinc', 10));
-  g.add(cylE('x', x0 + 0.06, x1 - 0.06, 0.006, -0.034, zB + 0.016, 'inox', 10), vis([[-0.42, 0.18, zA - 0.0005], [-0.42, 0.06, zA - 0.0005], [0.1, 0.18, zA - 0.0005]], 0.006, { axis: '-z' }));
+  g.add(cylE('x', x0 + 0.06, x1 - 0.06, 0.006, -0.034, zB + 0.016, 'inox', 10), vis([[x0 + 0.08, 0.18, zA - 0.0005], [x0 + 0.08, 0.06, zA - 0.0005], [x1 - 0.08, 0.18, zA - 0.0005]], 0.006, { axis: '-z' }));
   return g;
 }
 /** Bras : platine boulonnée, profilé, fourreau du pivot, patte percée et manivelle de blocage. */
@@ -97,7 +97,7 @@ export const P200 = (api, o = {}) => {
   api.part('2', fondre(G(cylE('y', py - 0.135, py + 0.114, 0.026, px, pz, 'steel', 28), disque(0.05, py + 0.114, py + 0.124, 'steel', 'y', [px, 0, pz], 32), disque(0.03, py + 0.124, py + 0.128, 'steel', 'y', [px, 0, pz], 28), T(S.nut(0.012, 0.006, 'zinc'), [px, py + 0.13, pz]))), [0, 0.6, 0]);
   api.part('5', fondre(bras(l)), [0, -0.45, 0]);
   api.part('6', fondre(G(touret(l), coffret(l))), [0, 0.12, 0], { labelAt: [0, 0.45, 0] });
-  api.part('7', poser(api, 'P202', [-1.45, 0.1, 0.25], null, o), [-0.2, 0, 0]);
+  api.part('7', poser(api, 'P202', [-1.31, -0.02, 0.14], null, o), [-0.2, 0, 0]);
   return { view: { ancres: { pivot: PIVOT } } };
 };
 export const P198 = (api, o = {}) => {
