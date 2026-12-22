@@ -1151,9 +1151,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   let bougeTete = new Map(); // vue « Tête » : pièces qui bougent (orange, flèche et mot)
   let infoTete = null; // vue « Tête » : mots ajoutés aux noms (ce qui tourne, ce qui ne tourne pas)
   const INFO_ROULEMENTS = {
-    exterieur: { nom: 'Tiges, tube extérieur et haut de la tête', verbe: 'tournent', rot: true },
-    boitier: { verbe: 'ne tourne pas' },
-    bouchon: { nom: 'Bouchon et tube intérieur (inner tube)', verbe: 'ne tournent pas' },
+    // (prio : si la place manque, au téléphone, on garde d'abord ce qui tourne et ce qui ne tourne pas)
+    exterieur: { nom: 'Tiges, tube extérieur et haut de la tête', verbe: 'tournent', rot: true, prio: 0.2 },
+    boitier: { verbe: 'ne tourne pas', prio: 3 },
+    bouchon: { nom: 'Bouchon et tube intérieur (inner tube)', verbe: 'ne tournent pas', prio: 0.3 },
   };
   let centreTete = NaN, planTete = null, cibleTete = NaN; // vue « Tête » : centre visé (le long de la tête, m), plan et cible précédents
   let entiere = false; // bouton « Tête entière » : tête du tube intérieur sans coupe (seuls les tiges et le tube extérieur sont ouverts)
@@ -1170,14 +1171,14 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   /** Boîte d'un bouton ou d'une marque de la vue, dans le repère des calques (aucun nom dessus). */
   const rectDans = (el) => ({ x0: el.offsetLeft / echTexte - 4, x1: (el.offsetLeft + el.offsetWidth) / echTexte + 4, y0: el.offsetTop / echTexte - 4, y1: (el.offsetTop + el.offsetHeight) / echTexte + 4 });
   /** Places de la vue où aucun nom ne va (boutons, marques, cartes posés dessus), dans le repère des calques ; relues quatre
-   *  fois par seconde. Une carte rangée dans un calque plein cadre porte l'attribut data-evite. */
+   *  fois par seconde. Une carte rangée dans un calque plein cadre (.sm-aides) ou marquée data-evite compte aussi. */
   const zones = [];
   let zonesT = -1;
   function zonesVue() {
     if (Math.abs(tReel - zonesT) < 0.25) return zones;
     zonesT = tReel; zones.length = 0;
     const V = vue.getBoundingClientRect();
-    for (const el of vue.querySelectorAll(':scope > :not(canvas, .sm-coupe-noms, .sm-coupe-prof, .sm-coupe-cote), [data-evite]')) {
+    for (const el of vue.querySelectorAll(':scope > :not(canvas, .sm-coupe-noms, .sm-coupe-prof, .sm-coupe-cote), .sm-aides > *, [data-evite]')) {
       if (el.checkVisibility && !el.checkVisibility({ checkOpacity: true, opacityProperty: true })) continue; // (effacé)
       const b = el.getBoundingClientRect();
       if (!b.width || !b.height || b.width * b.height > 0.6 * V.width * V.height) continue;
@@ -1188,12 +1189,15 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   }
   /** Bords à l'écran du cylindre de rayon r autour de l'axe x de obj, au droit du point visé : les noms se posent dehors. */
   const bordsDe = (obj, r) => bordsCylindre(camera, obj, obj.worldToLocal(_p.copy(pivot)).x, r, lVue(), hVue());
-  /** Noms à la fois, au plus : 6 sur ordinateur, 4 sur téléphone ou dans une petite fenêtre. */
-  const maxNoms = () => (lVue() < 800 ? 4 : 6);
+  /** Noms à la fois, au plus : 6 sur un grand écran, 5 sur ordinateur, 4 sur téléphone ou dans une petite fenêtre. */
+  const maxNoms = () => (lVue() < 800 ? 4 : lVue() < 1100 ? 5 : 6);
   function taille() {
     const l = vue.clientWidth, h = vue.clientHeight;
     if (!renderer || !l || !h) return;
-    echTexte = Math.round(Math.max(1, Math.min(2, l / 1050, h / 330)) * 50) / 50;
+    // (petite fenêtre sur un très grand écran : jamais plus petit que l'écran ne le demande)
+    const ecran = typeof innerWidth === 'number' ? innerWidth : 0;
+    echTexte = Math.round(Math.max(1, ecran > 1900 ? Math.min(1.5, ecran / 1700) : 1, Math.min(2, l / 1050, h / 330)) * 50) / 50;
+    panneau.classList.toggle('gros', grande || ecran > 1900);
     panneau.style.setProperty('--ech', echTexte);
     renderer.setSize(l, h, false);
     camera.aspect = l / h;
@@ -1873,7 +1877,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   }
   /** Noms des pièces de la coupe du trou : celles qui bougent (flèche dans le sens du mouvement vu à l'écran), celles dont on
    *  parle, puis les noms facultatifs s'il reste de la place. items : [{ nom, verbe, x (ancre, repère du trou), xs (autres
-   *  ancres possibles), y (hauteur de l'ancre, 0 : axe), sens (±1), rot (rotation), info (sans mouvement), prio (nom
+   *  ancres possibles), y et z (hauteur et profondeur de l'ancre, 0 : axe), sens (±1), rot (rotation), info (sans mouvement), prio (nom
    *  facultatif, par priorité croissante) }] ; haut : écart au trou (plus grand pendant un trajet : les numéros des tiges
    *  passent dessous) ; enPlus : rectangles à laisser libres. Pose : coupe-noms.js. */
   function nommerBouge(items, haut, enPlus = []) {
@@ -1881,7 +1885,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     for (const it of items) {
       const pts = [];
       for (const x of it.xs || [it.x]) {
-        _f1.set(x, it.y || 0, 0).applyMatrix4(tout.matrixWorld).project(camera);
+        _f1.set(x, it.y || 0, it.z || 0).applyMatrix4(tout.matrixWorld).project(camera);
         if (_f1.z > 1 || Math.abs(_f1.x) > 0.985 || Math.abs(_f1.y) > 0.97) continue;
         pts.push({ x: ((_f1.x + 1) / 2) * l, y: ((1 - _f1.y) / 2) * h, m: x });
       }
@@ -2627,7 +2631,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       return {
         cle: t.id, nom: b?.groupe || info?.nom || t.nom, etat, ang, cote: t.bas ? -1 : 1, pts: [{ x, y, m: 0 }],
         genre: b || info?.rot ? 'bouge' : '', icone: b ? 'fl' : info?.rot ? 'rot' : /^ne tourne/.test(etat) ? 'fixe' : '',
-        prio: Math.min(p < 99 ? p : 9, b ? (b.groupe ? 2.5 : 0.5) : info ? 1.5 : 9),
+        prio: info?.prio ?? Math.min(p < 99 ? p : 9, b ? (b.groupe ? 2.5 : 0.5) : 9),
       };
     });
     // pièces soulignées d'un trait orange : une ou deux au plus, parmi celles qui bougent et dont le nom est montré ;

@@ -28,6 +28,18 @@ export function deuxLangues(nom) {
   return m ? [m[1], m[2]] : [nom, ''];
 }
 
+/** Texte trop long pour une ligne (plus de max lettres) : coupé en deux lignes les plus égales possible, sans finir la
+ *  première par un petit mot. */
+function deuxLignes(t, max) {
+  if (t.length <= max) return t;
+  let mieux = t, cout = Infinity;
+  for (let i = t.indexOf(' '); i > 0; i = t.indexOf(' ', i + 1)) {
+    const c = Math.max(i, t.length - i - 1) + (/(^|\s)(et|de|du|des|la|le|les|ses|à|au|sur|un|une|:)$/.test(t.slice(0, i)) ? 4 : 0);
+    if (c < cout) { cout = c; mieux = `${t.slice(0, i)}\n${t.slice(i + 1)}`; }
+  }
+  return mieux;
+}
+
 const _a = new THREE.Vector3(), _d = new THREE.Vector3(), _n = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Vector3();
 /** Bords du dessin à l'écran (repère du calque l × h) : les deux droites qui bordent le cylindre de rayon r et d'axe x dans
  *  obj, vu par la caméra ; x : place sur l'axe près de laquelle on les cherche. Rend { haut: (px) → y, bas: (px) → y }, ou
@@ -61,7 +73,7 @@ export function bordsCylindre(camera, obj, x, r, l, h) {
 export function creerNoms(calque) {
   const noms = new Map(); // clé → nom écrit, sa taille et sa place
   const rects = [];
-  let L = 0, H = 0, bords = null, ecart = 9, horloge = 0, repos = 0, revu = 0;
+  let L = 0, H = 0, etroit = false, bords = null, ecart = 9, horloge = 0, repos = 0, revu = 0;
 
   // ------------------------------------------------------------------ écriture
   function ecrire(it) {
@@ -79,10 +91,10 @@ export function creerNoms(calque) {
     if (n.txt !== it.nom) {
       n.txt = it.nom;
       const [fr, en] = deuxLangues(it.nom);
-      n.b.textContent = fr; n.en.textContent = en; n.en.hidden = !en; n.w = 0;
+      n.b.textContent = deuxLignes(fr, 27); n.en.textContent = deuxLignes(en, 30); n.en.hidden = !en; n.w = 0;
     }
     const etat = it.etat || '';
-    if (n.etat !== etat) { n.etat = etat; n.mot.textContent = etat; n.em.hidden = !etat; n.w = 0; }
+    if (n.etat !== etat || n.etroit !== etroit) { n.etat = etat; n.etroit = etroit; n.mot.textContent = deuxLignes(etat, etroit ? 26 : 16); n.em.hidden = !etat; n.w = 0; }
     const icone = etat ? it.icone || '' : '';
     if (n.icone !== icone) { n.icone = icone; n.ic.innerHTML = ICONES[icone] || ''; n.ic.hidden = !icone; n.sens = null; n.w = 0; }
     const sens = icone === 'fl' ? Math.round(it.ang || 0) : 0;
@@ -180,7 +192,11 @@ export function creerNoms(calque) {
 
   function poser(items, { l, h, zones = [], max = 6, bords: b = null, ecart: e = 9, dt = 0.016 } = {}) {
     horloge += dt; ecart = e;
-    if (l !== L || h !== H) { L = l; H = h; for (const n of noms.values()) n.w = 0; } // vue ou échelle changée : à remesurer
+    if (l !== L || h !== H) { // vue ou échelle changée : noms à remesurer ; téléphone : l'état passe sous le nom
+      L = l; H = h; etroit = l < 520;
+      calque.classList.toggle('etroit', etroit);
+      for (const n of noms.values()) n.w = 0;
+    }
     bords = b;
     const liste = [], deja = new Set();
     for (const it of items) {
@@ -232,7 +248,7 @@ export function creerNoms(calque) {
     }
     // ----- à l'écran
     rects.length = 0;
-    const montres = new Set(), k = Math.exp(-dt * 9);
+    const montres = new Set(), k = Math.exp(-dt * 14);
     for (const q of poses) {
       const { n, a, b: bn, place } = q;
       montres.add(n);
