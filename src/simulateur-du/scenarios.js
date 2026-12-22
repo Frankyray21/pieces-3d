@@ -8,7 +8,7 @@
 // train de tiges (c.e = train.etat()), les événements vus (c.vu, c.apres) et les tiges rangées (c.rangees).
 //
 // Les pages citées sont celles du manuel de l'utilisateur.
-import { CHARGE_CONSEILLEE, EAU_LPM_MAX, EAU_LPM_MIN, RINCAGE } from './train.js';
+import { CHARGE_CONSEILLEE, EAU_LPM_MAX, EAU_LPM_MIN, PRES_CHARGE, RINCAGE, RPM_FORAGE } from './train.js';
 import { toutArrete, isolee } from './intervention.js';
 
 const DEG = Math.PI / 180;
@@ -175,7 +175,7 @@ const sansUrgence = (c) => !c.s.estop && !c.s.alarmes.length;
 // taillant conseillée pour un marteau de 4 po à 24 bar (p. 184) ; rotation d'un taillant de 121 mm, de la roche dure
 // (45 tr/min) à mi-dure (52), lue sur le graphique de la p. 183. Choix du simulateur (le manuel ne chiffre pas) :
 // abaissement « faible » de 5 % au plus, et charge acceptée à 20 % près.
-export const REGLAGES = { eau: (100 * EAU_LPM_MIN) / EAU_LPM_MAX, faible: 5, charge: CHARGE_CONSEILLEE.forage, pres: 0.2, rpm: [45, 52] };
+export const REGLAGES = { eau: (100 * EAU_LPM_MIN) / EAU_LPM_MAX, faible: 5, charge: CHARGE_CONSEILLEE.forage, pres: PRES_CHARGE, rpm: RPM_FORAGE };
 export const chargeBonne = (c) => Math.abs(c.e.chargeReglee / REGLAGES.charge - 1) <= REGLAGES.pres;
 export const rotationBonne = (c) => c.e.rpmReglee >= REGLAGES.rpm[0] && c.e.rpmReglee <= REGLAGES.rpm[1];
 

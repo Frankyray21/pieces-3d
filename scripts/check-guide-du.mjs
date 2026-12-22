@@ -7,8 +7,9 @@
 //
 // Usage : node scripts/check-guide-du.mjs [-v] [-t] [--part=1/4] [nom du cas]
 //   -t : DU311-T seulement ; --part=1/4 : le premier quart des parcours (plusieurs parts lancées ensemble vont plus vite) ;
-//   nom du cas : lui seul, ou tous ceux qui contiennent « texte » avec ~texte
+//   nom du cas : lui seul, tous ceux qui contiennent « texte » avec ~texte, tous ceux d'un scénario avec @scénario
 import { registerHooks } from 'node:module';
+import { readFileSync } from 'node:fs';
 // feuilles de style importées par les modules (vite) : vides ici
 registerHooks({ load: (url, ctx, suite) => (url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : suite(url, ctx)) });
 // bouchons du navigateur : la bulle crée ses éléments, rien n'est affiché
@@ -45,6 +46,9 @@ const T_SEULE = process.argv.includes('-t');
 const SEUL = process.argv.slice(2).find((a) => !a.startsWith('-'));
 const [PART, PARTS] = (process.argv.find((a) => a.startsWith('--part='))?.slice(7) || '1/1').split('/').map(Number);
 const DEG = Math.PI / 180, DT = 0.05;
+// vitesse de pénétration de la page à l'ouverture (main.js) : le banc joue à la même
+const VITESSE = Number(/train\.E\.vitesse = (\d+)/.exec(readFileSync(new URL('../src/simulateur-du/main.js', import.meta.url), 'utf8'))?.[1]);
+if (!VITESSE) throw new Error('vitesse de la page introuvable (main.js, train.E.vitesse)');
 let echecs = 0;
 
 /** Machine et galerie de la DU311 sur roues, construites une fois, au premier parcours qui en a besoin. */
@@ -79,7 +83,7 @@ function lancer(id, { cote = null, alarme = 17 } = {}) {
   const eris = createSim(), s = eris.s;
   let pilote = null;
   const train = creerTrain({ rig, root: model.root, scene, S: shapes, plant, hSol: () => 0, emit: (e) => pilote?.emit(e), dire: (m) => pilote?.dire(m), t2: (fr) => fr });
-  train.E.vitesse = 2; // plus lent que la page (10) : le temps d'une fausse manœuvre pendant le forage
+  train.E.vitesse = VITESSE;
   pilote = creerPilote({ rig, plant, train, eris, model });
   pilote.setToit(hauteurToit);
   // axe de forage, mât dressé, sur le marquage
@@ -102,7 +106,7 @@ function lancer(id, { cote = null, alarme = 17 } = {}) {
     bissecte('ext', rig.bodies.get('ext').max, rig.bodies.get('ext').min, () => groundClearance(rig, 'ext') < 0.01);
     for (const c of ['L', 'R']) for (const a of [`stingDn${c}`, `stingUp${c}`]) { bissecte(a, 0, rig.bodies.get(a).max, () => pilote.jeuElinde(a) <= 0); pilote.poserAppui(a); }
     train.depart(def.depart, def.tiges ?? 1);
-    if (def.fracture) train.fracturer(0.1);
+    if (def.fracture) train.fracturer(Math.min(0.7, VITESSE * 0.055)); // milieu de la plage de la page (main.js)
   }
   eris.preparer(def.console === 'eteint' ? 'eteint' : 'pret');
   if (def.reglages) Object.assign(s, def.reglages); // laissés par le trou précédent (main.js)
@@ -163,9 +167,10 @@ function lancer(id, { cote = null, alarme = 17 } = {}) {
 
 /**
  * Suit la bulle jusqu'à la fin. incident(B) : appelé à chaque pas ; rend true quand sa fausse manœuvre est faite.
+ * reaction : s entre un nouveau geste demandé et le moment où l'opérateur le commence (manettes relâchées).
  * Résultat : 'fini', ou la raison du blocage (aucun geste demandé, ou le même geste sans effet).
  */
-function suivre(B, { max = 1500, incident = null } = {}) {
+function suivre(B, { max = 1500, incident = null, reaction = 0 } = {}) {
   const { eris, s, guide, partie, pilote, ctx, train, rig } = B;
   let cle = '', tG = 0, rien = 0, etape = -1, tE = 0, fait = !incident;
   const stick = (side, x, y, lent) => {
@@ -186,8 +191,9 @@ function suivre(B, { max = 1500, incident = null } = {}) {
       if (c !== cle) { if (VERBEUX) console.log(`      · ${c}`); cle = c; tG = 0; if (!g || !['axe', 'tp'].includes(g.k)) { stick('L', 0, 0); stick('R', 0, 0); } else stick(g.side === 'L' ? 'R' : 'L', 0, 0); } else tG += DT;
       if (g) rien = 0;
       if (rien > 20) return `étape ${etape + 1} : la bulle ne demande plus rien`;
-      if (g) {
-        const coup = Math.abs(tG % 0.85) < DT / 2; // un appui, redonné s'il est resté sans effet
+      if (g && tG < reaction) { stick('L', 0, 0); stick('R', 0, 0); }
+      if (g && tG >= reaction) {
+        const coup = Math.abs((tG - reaction) % 0.85) < DT / 2; // un appui, redonné s'il est resté sans effet
         switch (g.k) {
           case 'power': if (coup) eris.power(); break;
           case 'estop': if (coup && !g.attendre && (!g.on || ctx.intrusion.declenchee)) eris.estop(g.on); break;
@@ -195,8 +201,8 @@ function suivre(B, { max = 1500, incident = null } = {}) {
           case 'modeOff': eris.modeKey(false); break;
           case 'btn': if (coup) { if (g.id === 'tram-enable') eris.tramEnable(g.on !== false); else eris.bouton(g.side, g.id); } break;
           case 'relacher': stick(g.side, 0, 0); break;
-          case 'axe': { const on = !g.bref || tG % 0.85 < 0.3; stick(g.side, on ? g.x : 0, on ? g.y : 0, g.lent); break; }
-          case 'tp': stick('R', g.x, g.y); if (tG > 0.9 && coup) eris.bouton('R', g.id); break;
+          case 'axe': { const on = !g.bref || (tG - reaction) % 0.85 < 0.3; stick(g.side, on ? g.x : 0, on ? g.y : 0, g.lent); break; }
+          case 'tp': stick('R', g.x, g.y); if (tG - reaction > 0.9 && coup) eris.bouton('R', g.id); break;
           case 'ui': if (g.sel.includes('diag')) ctx.panne.trouvee = true; else if (/^#m-(cadenas|purger|corriger|retirer)$/.test(g.sel)) intervenir(ctx, partie, g.sel.slice(3)); else if (g.sel === '#m-signaler') ctx.signale = true; else if (g.sel === '#m-zone') { const Z = ctx.zone, k = Z.suivant(); if (k && !Z.part) repondreZone(ctx, partie, k, Z.occupe(k) ? 'ecarter' : 'libre'); } else return `étape ${etape + 1} : ${g.sel}`; break;
           default: return `étape ${etape + 1} : geste hors console ${g.k}`;
         }
@@ -258,6 +264,8 @@ const relevant = (B) => !!B.guide.geste()?.ids?.includes('feed-reverse');
 const auxMeplats = (id) => (B) => { const x = B.ctx.e.axe.find((k) => k.id === id); return relevant(B) && B.ctx.e.plaqueSur === null && !!x && x.y + (id ? TIGE.L : MARTEAU.L) > B.train.geometrie.JOINT; };
 
 cas.push(
+  // réglages sous Drill Lock (p. 233, étape 13) à la vitesse de la page : le temps de lire et de faire, geste par geste
+  ...[2, 4, 8].map((s) => ({ nom: `forer, ${s} s de réaction par geste`, id: 'forer', propre: true, reaction: s })),
   { nom: 'mât poussé au-delà de 90° après l’avoir atteint', id: 'mise-en-place', incident: tenir(et(a(4), (B) => Math.abs(B.ctx.v('tilt')) < 1 * DEG), 'dump-up', 2.5) },
   { nom: 'arrêt d’urgence en dressant le mât', id: 'mise-en-place', faute: 'estop', incident: estop(et(a(4), (B) => B.ctx.v('tilt') < 0.6)) },
   { nom: 'Drill Lock coupé pendant le forage du marteau', id: 'forer', incident: faire(et(a(15), (B) => B.s.lock && B.ctx.e.profondeur > 0.35), (B) => B.eris.bouton('R', 'drill-lock')) },
@@ -531,7 +539,7 @@ let lancerT = null;
 let joues = 0;
 for (const [i, c] of cas.entries()) {
   if (i % PARTS !== PART - 1) continue;
-  if (SEUL && c.nom !== SEUL && !(SEUL.startsWith('~') && c.nom.includes(SEUL.slice(1)))) continue;
+  if (SEUL && c.nom !== SEUL && !(SEUL.startsWith('~') && c.nom.includes(SEUL.slice(1))) && SEUL !== `@${c.id}`) continue;
   if (c.t && !lancerT) {
     lancerT = await preparerT();
     const msg = messageAuSol(lancerT), utile = /rentrer un peu l’avance/.test(msg);
@@ -544,7 +552,7 @@ for (const [i, c] of cas.entries()) {
   }
   joues++;
   const B = c.t ? lancerT(c.id, c) : lancer(c.id, c);
-  const r = suivre(B, { incident: c.incident });
+  const r = suivre(B, { incident: c.incident, reaction: c.reaction });
   // faute : celle que la fausse manœuvre doit faire compter ; echec : elle ne doit pas laisser réussir
   // bulle suivie à la lettre : elle fait aussi reprendre les réglages de forage après un arrêt
   const oubli = c.faute !== 'reglages-oublies' && B.partie.fautes.some((f) => f.id === 'reglages-oublies');
