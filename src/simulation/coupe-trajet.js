@@ -165,7 +165,7 @@ export function longer(objet, u, lg, lgTete, relLarge = lg * 0.5, relDepart = ob
   }
   const cles = objet === 'ti'
     ? [[0, 0, 0, 1], [0.1, 0, 0, 1], [DEPART.ti - 0.04, relDepart, 0, 0], [DEPART.ti + 0.06, relDepart, 0, 0], [0.4, lgTete, 0, 0], [0.62, lg - 1.1, 0, 0], [0.67, lg - 1.1, 0, 0], [0.76, relLarge, 1, 0], [0.87, relLarge, 1, 0], [0.97, 0.4, 0.02, 0], [1, 0.4, 0.02, 0]]
-    : [[0, 0.2, 0.16, 0, 0], [0.07, 0.2, 0.16, 0, 0], [0.17, -0.8, 0.1, 0, 0], [0.23, -0.8, 0.1, 0, 0], [0.36, relLarge, 0.16, 0, 1], [0.54, relLarge, 0.16, 0, 1], [FREIN.u - 0.02, 0.8, 0.34, 0, 0], [0.87, 0.55, 0.26, 0, 0], [1, 0.4, 0.2, 0, 0]];
+    : [[0, 0.2, 0.16, 0, 0], [0.07, 0.2, 0.16, 0, 0], [0.17, -0.8, 0.1, 0, 0], [0.23, -0.8, 0.1, 0, 0], [0.36, relLarge, 0.16, 0, 1], [0.54, relLarge, 0.16, 0, 1], [FREIN.u - 0.02, 0.8, 0.42, 0, 0], [0.79, 0.8, 0.42, 0, 0], [0.9, 0.55, 0.26, 0, 0], [1, 0.4, 0.2, 0, 0]];
   const [rel, large, cable = 0, fuite = large] = clesDouces(cles, u);
   return { rel, large, cable, fuite };
 }
@@ -237,7 +237,7 @@ export function presenterEnsembles(t, xLance, pres) {
   const e = (a, b) => lisse((t - a) / (b - a)), T = T_RANGS, bit = t < T_LONG;
   // rangs : la lance à gauche, le haut du tube et sa carotte à droite ; sortie : la bouche de l'outer tube un peu à droite du milieu,
   // le tube sort à gauche ; fin : la bit
-  const dR = Math.min(2.5, 0.75 * pres), D = Math.min(4.4, 1.33 * pres), xS = xLance - 0.28 * D, F = Math.max(1, Math.min(2.1, 0.62 * pres));
+  const dR = Math.min(2.5, 0.75 * pres), D = Math.min(3.7, 1.33 * pres), xS = xLance - 0.28 * D, F = Math.max(1, Math.min(2.1, 0.62 * pres));
   const [x, lD] = clesDouces([[0, xLance + dR, Math.log(pres)], [T + 0.2, xLance + dR, Math.log(pres)], [T + 1.5, xS, Math.log(D)], [T + 8.6, xS, Math.log(D)],
     [T + 10.4, xLance + 3.4, Math.log(pres)], [T_ENSEMBLES - 3.6, -0.44 * F, Math.log(F)], [T_ENSEMBLES, -0.44 * F, Math.log(F)]], t);
   return {
