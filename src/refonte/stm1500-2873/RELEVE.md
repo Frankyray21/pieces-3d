@@ -47,3 +47,7 @@ Tracés calculés d'avance : `traces.js` ; après un changement, `node src/refon
   (x 428 à 540). Il est donc posé à la place libre la plus avancée. Une photo du dessous du support, de près, trancherait.
 
 **Raccords, exceptions** : aucune ; aucun bout libre.
+
+## Patine
+Couche de `_machines/patine.js` (poussière des creux, boue du bas, graisse des foyers, arêtes, éraflures, écailles) : rouge resté vif sous une poussière de roc grise, moteur et mandrin gras, plaque de pied éraflée, traîneau noir à boue grise au ras du sol, madriers sombres et mouillés (60909 à 60923). Réglages : `patine.js`.
+Dosages réglés à l'œil d'après les photos ; console et groupe : même état que la foreuse, supposé là où aucune photo ne les montre.

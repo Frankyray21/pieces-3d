@@ -2,6 +2,7 @@
 // traverses 6 × 6, dessus à y = 0. Chaque madrier a son bois, sa teinte et ses salissures, arrêtées aux joints ; joints ouverts
 // et inégaux, rives écorchées, bouts usés. Fil, éclats et gerces dessinés au canevas ; une bande ne revient jamais au même endroit.
 import * as THREE from 'three';
+import { enveloppe } from './patine.js';
 
 const PO = 0.0254, EP = 3 * PO, LARG = 0.24, MAD = 6 * PO, ENTRAXE = 32 * PO, JOUR = 0.007, CH = 0.007;
 const LT = 4.9, BANDES = 12;             // une bande de texture = un madrier de 16 pi
@@ -126,3 +127,50 @@ export function plancher({ x0, x1, z0, z1, sens = 'z', eau = 0.8, graine = 1, la
   g.add(b);
   return g;
 }
+
+// ------------------------------------------------------------------ bois d'une machine
+const FAITS = new Map();
+/**
+ * Donne à un plancher() le bois d'une machine, d'après ses photos. nom : matière ; teinte : couleur moyenne ; uni : part de cette teinte
+ * dans chaque madrier (1 : même couleur partout, seules la clarté et le fil changent) ; clarte ; contraste : écart de clarté gardé d'un
+ * madrier à l'autre ; passage : saleté tassée par les bottes, qui passe d'un madrier à l'autre ; crasse : sa couleur ; eau : flaques et
+ * bois mouillé, foncé et luisant ; rugosite, relief.
+ */
+export function teindre(groupe, { nom, teinte = 0x8d7350, uni = 0.7, clarte = 1, contraste = 0.8, passage = 0.4, crasse = 0x4a3c2a, eau = 0, rugosite = 0.86, relief = 1.1 }) {
+  groupe.traverse((o) => {
+    if (!o.isMesh || o.material.name !== 'planches-place') return;
+    if (!FAITS.has(nom)) {
+      const u = { uBoisT: { value: new THREE.Color(teinte) }, uBoisS: { value: new THREE.Color(crasse) }, uBoisA: { value: new THREE.Vector4(uni, clarte, passage, eau) }, uBoisC: { value: contraste } };
+      const m = Object.assign(o.material.clone(), { name: nom, roughness: rugosite, bumpScale: relief });
+      FAITS.set(nom, enveloppe(m, 'bois', (s) => {
+        Object.assign(s.uniforms, u);
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBois;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBois = position;');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', BOIS_PARS).replace('#include <color_fragment>', BOIS_FRAG).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( mix( roughnessFactor, 0.95, 0.5 * boisSale ), 0.42, boisEau );');
+      }));
+    }
+    o.material = FAITS.get(nom);
+  });
+  return groupe;
+}
+const BOIS_PARS = /* glsl */`#include <common>
+varying vec3 vBois;
+uniform vec3 uBoisT, uBoisS;
+uniform vec4 uBoisA;
+uniform float uBoisC;
+float boisSale = 0.0, boisEau = 0.0;
+float boisH( vec2 p ) { p = fract( p * vec2( 0.1031, 0.1137 ) ); p += dot( p, p.yx + 33.33 ); return fract( ( p.x + p.y ) * p.x * 7.13 ); }
+float boisN( vec2 x ) { vec2 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
+  return mix( mix( boisH( i ), boisH( i + vec2( 1, 0 ) ), f.x ), mix( boisH( i + vec2( 0, 1 ) ), boisH( i + vec2( 1, 1 ) ), f.x ), f.y ); }`;
+const BOIS_FRAG = /* glsl */`
+float boisV = dot( vColor.rgb, vec3( 0.3, 0.55, 0.15 ) ), boisL = dot( diffuseColor.rgb, vec3( 0.3, 0.55, 0.15 ) ) * mix( 1.0, boisV, uBoisC );
+diffuseColor.rgb = mix( diffuseColor.rgb * boisV, uBoisT * boisL / 0.17, uBoisA.x ) * uBoisA.y;
+{
+  vec2 q = vBois.xz + 40.0;
+  float px = length( fwidth( q ) ), fin = mix( boisN( q * 41.0 ), 0.5, smoothstep( 0.012, 0.03, px ) ), grain = mix( boisN( q * 150.0 ), 0.5, smoothstep( 0.003, 0.008, px ) );
+  float g = boisN( q * 0.9 ) * 0.45 + boisN( q * 2.7 + 9.0 ) * 0.3 + boisN( q * 9.0 + 3.0 ) * 0.15 + fin * 0.1;
+  float h = boisN( q * 0.6 + 21.0 ) * 0.5 + boisN( q * 2.1 + 5.0 ) * 0.28 + boisN( q * 7.0 ) * 0.14 + fin * 0.08;
+  boisSale = uBoisA.z * smoothstep( 0.36, 0.66, g ) * ( 0.75 + 0.5 * grain );
+  diffuseColor.rgb = mix( diffuseColor.rgb, uBoisS * ( 0.55 + 0.6 * boisL / 0.17 * 0.6 + 0.25 * grain ), clamp( boisSale, 0.0, 0.85 ) );
+  boisEau = uBoisA.w * smoothstep( 0.45, 0.6, h );
+  diffuseColor.rgb *= 1.0 - 0.45 * boisEau;
+}`;

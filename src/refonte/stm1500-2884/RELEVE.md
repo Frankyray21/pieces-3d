@@ -52,3 +52,7 @@ Tracés calculés d'avance : `traces.js` ; après un changement, `node src/refon
 - Plaque passe-boyaux : à sa place du manuel ; sur la photo elle paraît environ 0,5 m plus près du pied.
 - Treuil : voir la table ; une photo prise de l'autre côté, ou du dessus, dirait où il est vraiment.
 - Boîtes à crochets du traîneau, valve de la plaque, davantage de boyaux au sol : non modélisés, branchement inconnu.
+
+## Patine
+Couche de `_machines/patine.js` (poussière des creux, boue du bas, graisse des foyers, arêtes, éraflures, écailles) : tête rouge vif sous la poussière, poutre et table sombres, boue sèche plus pâle et plus épaisse au bas du châssis, larges madriers brun-roux (60900 à 60902). Réglages : `matieres.js`.
+Dosages réglés à l'œil d'après les photos ; console et groupe : même état que la foreuse, supposé là où aucune photo ne les montre.

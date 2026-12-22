@@ -3,6 +3,7 @@
 // treuil noirs ternes.
 import * as THREE from 'three';
 import { peinture, repeindre } from '../_machines/peinture.js';
+import { outilsPose } from '../_machines/stm.js';
 import { sansBoutDeCable } from '../_machines/stm-mat.js';
 
 const TERNE = { clearcoat: 0.05, roughness: 0.78 };
@@ -12,10 +13,10 @@ const m = {
   flanc: () => peinture('crasse-2885-flanc', 'red', 0x3b1a19, { rust: 0.05, rs: 6, rz: 0.9, re: 0.5, rh: 0.6, rc: 0 }, { clearcoat: 0.12, clearcoatRoughness: 0.5, roughness: 0.62 }),
   table: () => peinture('rouge-2885-table', 'red', 0x7c211d, { rust: 0.14, rs: 11, rz: 0.75, re: 0.8, rh: 0.5, rc: 0.3 }, { clearcoat: 0.1, roughness: 0.66 }),
   plateau: () => peinture('metal-2885-plateau', 'steel', 0x8d857a, null, { metalness: 0.55, roughness: 0.55 }),
-  support: () => peinture('rouge-2885-support', 'red', 0x50251d, { rust: 0.28, rs: 8, rz: 0.8, re: 0.7, rh: 0.7, rc: 0.25 }, { clearcoat: 0.04, roughness: 0.76 }),
-  terni: () => peinture('rouge-2885-terni', 'red', 0x93473c, { rust: 0.24, rs: 10, rz: 0.8, re: 0.8, rh: 0.7, rc: 0.55 }, { clearcoat: 0.04, roughness: 0.78 }),
+  support: () => peinture('rouge-2885-support', 'red', 0x50251d, { rust: 0.1, rs: 8, rz: 0.8, re: 0.7, rh: 0.7, rc: 0.25 }, { clearcoat: 0.04, roughness: 0.76 }),
+  terni: () => peinture('rouge-2885-terni', 'red', 0x93473c, { rust: 0.05, rs: 10, rz: 0.8, re: 0.8, rh: 0.7, rc: 0.55 }, { clearcoat: 0.04, roughness: 0.78 }),
   jambe: () => peinture('rouge-2885-jambe', 'red', 0x741a17, { rust: 0.05, rs: 9, rz: 0.8, re: 0.6, rh: 0.5, rc: 0.1 }, { clearcoat: 0.15, roughness: 0.62 }),
-  pied: () => peinture('brun-2885-jambe', 'black', 0x3f3028, { rust: 0.3, rs: 8, rz: 0.6, re: 0.6, rh: 0.6, rc: 0.1 }, TERNE),
+  pied: () => peinture('brun-2885-jambe', 'black', 0x3f3028, { rust: 0.12, rs: 8, rz: 0.6, re: 0.6, rh: 0.6, rc: 0.1 }, TERNE),
   noir: () => peinture('noir-2885', 'black', 0x3d342a, { rust: 0.1, rs: 9, rz: 0.8, re: 0.6, rh: 0.5, rc: 0.15 }, TERNE),
   tige: () => peinture('chrome-2885-tige', 'chrome', 0x8d97a3, null, { roughness: 0.12 }),
   boulon: () => peinture('visserie-2885', 'zinc', 0x8b8175, null, { roughness: 0.55, metalness: 0.75 }),
@@ -81,3 +82,24 @@ export function retouche(ref, o) {
   }
   return o;
 }
+
+/** Patine : peinture écaillée en plaques inégales sur rouille ocre, terre et poussière brun-jaune sur l'assise, les vérins et les dessus. */
+export const PATINE = (pose) => {
+  const O = outilsPose(pose), P = (q, r) => [...O.m(O.tete(q)), r], M = (q, r) => [...O.m(O.mat(q)), r];
+  return {
+    cle: '2885', axe: O.dir([1, 0, 0]),
+    foyers: [P([-40, 1235, 0], 0.25), P([420, 1235, 0], 0.18), P([200, 1290, -330], 0.3), M([-600, 1235, 0], 0.32), O.m([0, 560, 0]).concat(0.4), P([150, 1010, 330], 0.25)],
+    defaut: { creux: 0.42, dessus: 0.42, poussiere: 0x65523a, graisse: 0.8, aretes: 0.75, eraflures: 0.6, ecailles: 0.4, sousPeinture: 0x6b4226, coulures: 0.7, lustre: 0.95, terni: 0.75 },
+    pieces: {
+      9: { creux: 0.7, dessus: 0.25, ecailles: 0.18, sousPeinture: 0x4a3226, eraflures: 0.45 }, 10: { creux: 0.4, dessus: 0.35, graisse: 0.2, ecailles: 0.62, sousPeinture: 0x8a6243 }, 11: { eraflures: 1, aretes: 1 },
+      2: { creux: 0.25, ecailles: 0.3 },
+      1: { boue: 0.8, hautBoue: 0.26, teinteBoue: 0x6e583a, dessus: 0.42, ecailles: 0.4 }, 4: { boue: 0.6, hautBoue: 0.3, teinteBoue: 0x6e583a, dessus: 0.45, ecailles: 0.35 }, 5: { boue: 0.4, hautBoue: 0.6, teinteBoue: 0x6a5539, dessus: 0.55 },
+      18: { boue: 0.45, hautBoue: 0.6, teinteBoue: 0x6a5539, dessus: 0.55 }, 12: { dessus: 0.65 }, 14: { boue: 0.35, hautBoue: 0.6, teinteBoue: 0x75603f, ecailles: 0.35 },
+    },
+    sauf: /^(chrome|boue|acier-2885)/,
+  };
+};
+export const PATINE_PLACE = {
+  cle: '2885-place', defaut: { creux: 0.6, dessus: 0.5, poussiere: 0x75654c, boue: 0.7, hautBoue: 0.24, teinteBoue: 0x6e583a, aretes: 0.7, eraflures: 0.5, ecailles: 0.42, sousPeinture: 0x5e402a, coulures: 0.65, lustre: 0.85, terni: 0.55 },
+  pieces: { 3: { ecailles: 0 } }, sauf: /^chrome/,
+};

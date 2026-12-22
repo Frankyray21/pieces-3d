@@ -55,3 +55,7 @@ Tracés calculés d'avance : `traces.js` ; après un changement, `node src/refon
 
 ## Raccords : exceptions
 Aucune : les deux bouts de chaque boyau et de chaque fil sont branchés.
+
+## Patine
+Couche de `_machines/patine.js` (poussière des creux, boue du bas, graisse des foyers, arêtes, éraflures, écailles) : rouge foncé inégal, graisse brune sur le chariot, le support et le mandrin, châssis terreux, glissières en acier strié et gras, madriers brun-jaune à passages mouillés (photos 1 à 5). Réglages : `teintes.js`.
+Dosages réglés à l'œil d'après les photos ; console et groupe : même état que la foreuse, supposé là où aucune photo ne les montre.

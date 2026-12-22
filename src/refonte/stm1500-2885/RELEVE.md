@@ -53,3 +53,7 @@ Tracés calculés d'avance : `traces.js` ; après un changement, `node src/refon
 
 ## Exceptions de l'audit des raccords
 - Aucune.
+
+## Patine
+Couche de `_machines/patine.js` (poussière des creux, boue du bas, graisse des foyers, arêtes, éraflures, écailles) : peinture partie en plaques inégales sur rouille ocre, terre sur l'assise et les vérins, plancher brun-jaune d'une seule famille de teinte (quatre photos). Réglages : `peintures.js`, `ensemble.js`.
+Dosages réglés à l'œil d'après les photos ; console et groupe : même état que la foreuse, supposé là où aucune photo ne les montre.

@@ -73,3 +73,6 @@ Branchements d'après le schéma hydraulique de la page 4.14 (`pages/P096.webp`)
 - Pas faits, faute de document : boyau du serre-tiges, drain et pilotage du moteur de rotation, lignes LS vers la console, boyaux à l'intérieur
   de la console, boîte BJ-08 de la page 1.13.1 et ses gaines (absente de la liste de la foreuse).
 - Câble enroulé sur le tambour : diamètre ¼ po, un seul rang visible.
+
+## Patine
+Machine neuve, à peine sale : lustre inégal, un peu de poussière dans les angles et le long des cordons, un peu de boue sous les patins (`index.js`, couche de `_machines/patine.js`). Supposé.

@@ -3,15 +3,12 @@
 import * as THREE from 'three';
 import { outilsPose, k } from '../_machines/stm.js';
 import { cableTreuil } from '../_machines/stm-mat.js';
-import { plancher } from '../_machines/plancher.js';
+import { plancher, teindre } from '../_machines/plancher.js';
 import { croute, railsNus } from './poutre.js';
 import { boyaux } from './boyaux.js';
 
-/** Planches blondes, sèches et usées : clone du bois commun, éclairci et grisé. */
-function blond(g) {
-  g.traverse((o) => { if (o.isMesh && o.material.name === 'planches-place') { blond.m ??= Object.assign(o.material.clone(), { name: 'planches-2885', bumpScale: 0.35 }); blond.m.color.setRGB(1.08, 1.17, 1.26); o.material = blond.m; } });
-  return g;
-}
+/** Planches brun-jaune, sèches, ternies par les bottes (vue-cote et vue-ensemble) ; les madriers se distinguent par leur clarté, pas par leur couleur. */
+const BOIS = { nom: 'planches-2885', teinte: 0x917a58, uni: 0.88, clarte: 1.1, contraste: 0.5, passage: 0.6, crasse: 0x66553a, eau: 0, rugosite: 0.9, relief: 0.5 };
 const ID = 'stm1500-2885';
 /** Jambes : obstacles des boyaux, par tronçons. */
 export const jambes = (pose) => { const O = outilsPose(pose), { bas, haut } = pose.jambes, w = O.mat(haut), n = 9; return [-1, 1].flatMap((s) => Array.from({ length: n }, (_, i) => { const p = (f, j) => (bas[j] + ((j === 2 ? haut[2] : w[j]) - bas[j]) * f) * k, a = i / n, b = (i + 1) / n, z = [s * p(a, 2), s * p(b, 2)]; return [Math.min(p(a, 0), p(b, 0)) - 0.03, Math.max(p(a, 0), p(b, 0)) + 0.03, p(a, 1), p(b, 1), Math.min(...z) - 0.03, Math.max(...z) + 0.03]; })); };
@@ -23,6 +20,6 @@ export function ensemble(api, pose) {
   const L = boyaux(api, pose, F, { cle: ID, jambes: jambes(pose) });
   api.part('2', L.groupe.o, [0.9, 0, 0.6]);
   api.part('3', L.console.o, [0.5, 0, -0.5]);
-  api.part('4', blond(plancher({ x0: -1.0, x1: 6.4, z0: -2.7, z1: 3.6, eau: 0, graine: 5 })));
+  api.part('4', teindre(plancher({ x0: -1.0, x1: 6.4, z0: -2.7, z1: 3.6, eau: 0, graine: 5 }), BOIS));
   return { view: { dir: [-0.18, 0.36, 1], cadre: { min: [-1.35, 0, -1.0], max: [2.7, 3.9, 0.6] } } };
 }

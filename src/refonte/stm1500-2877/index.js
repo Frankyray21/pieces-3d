@@ -4,15 +4,16 @@ import * as THREE from 'three';
 import { base, foreusePosee, outilsPose } from '../_machines/stm.js';
 import { attelage } from '../stm-1500/foreuse/traineau.js';
 import { bx, souder, tXY, arc, vis } from '../stm-1500/foreuse/outils.js';
-import { plancher } from '../_machines/plancher.js';
+import { plancher, teindre } from '../_machines/plancher.js';
+import { avecPatine } from '../_machines/patine.js';
 import { placeStm, capuchon } from '../_machines/stm-place.js';
 import { cableTreuil, glissieresPolies, sansBoutDeCable, mecaniqueInversee } from '../_machines/stm-mat.js';
 import { repeindre, user } from '../_machines/peinture.js';
 import { ajouterTraces } from '../stm-1500/pose-boyau.js';
 import { RAYON } from '../stm-1500/foreuse/boyaux.js';
 import TRACES from './traces.js';
-import { matieres, salir } from './teintes.js';
-import { tigeEnPlace, tolePerforee, panDuCapot, sansPans, platsDeLaPoutre, boiteArret, boisMouille } from './ajouts.js';
+import { matieres, salir, PATINE, PATINE_PLACE, BOIS } from './teintes.js';
+import { tigeEnPlace, tolePerforee, panDuCapot, sansPans, platsDeLaPoutre, boiteArret } from './ajouts.js';
 import { faisceau, cableInterrupteur } from './faisceau.js';
 
 // Calage sur trois photos à la fois (19 repères, écart moyen de 0,6 % de la hauteur d'image ; photo-3 entière) : voir RELEVE.md.
@@ -65,7 +66,7 @@ const P002 = (api) => {
   place.boyaux.add(capuchon(place.console.an('EAU'), RAYON[16]));   // aucun boyau d'eau : émerillon non monté
   api.part('2', place.groupe.o, [0.9, 0, -0.6]);
   api.part('3', place.console.o, [0, 0, -0.5]);
-  api.part('4', boisMouille(plancher({ x0: -1.34, x1: 5.6, z0: -6.1, z1: 2.1, eau: 1, graine: 7 })), [0, -0.3, 0]);
+  api.part('4', teindre(plancher({ x0: -1.34, x1: 5.6, z0: -6.1, z1: 2.1, eau: 1, graine: 7 }), BOIS), [0, -0.3, 0]);
   api.part('5', tigeEnPlace(POSE, M), [0, 0.5, 0]);
   api.part('6', tolePerforee(POSE, M.tole), [0, 0.4, 0]);
   const f = faisceau(POSE, place);
@@ -74,5 +75,5 @@ const P002 = (api) => {
   for (const o of [place.boyaux, f.rotation, fil, ...f.petits]) sale(o);
   return { view: { dir: [-0.3, 0.42, 1] } };
 };
-export default { ...base, P002, P010 };
+export default { ...base, P002: avecPatine(P002, PATINE_PLACE, ['2', '3']), P010: avecPatine(P010, PATINE(POSE)) };
 export const refonte = { date: '2026-12-22', sources: 'Photos de la machine et manuel de la STM-1500' };

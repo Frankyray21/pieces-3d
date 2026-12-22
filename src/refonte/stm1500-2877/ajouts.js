@@ -87,13 +87,6 @@ export function platsDeLaPoutre(pose, M) {
   g.rotation.z = O.a; g.position.set(...O.m(O.mat([0, 0, 0])));
   return g;
 }
-let BOIS = null;
-/** Planches plus brunes, mouillées et boueuses (photos 1 à 5). */
-export function boisMouille(g) {
-  g.traverse((o) => { if (o.isMesh && o.material.name === 'planches-place') { BOIS ??= Object.assign(o.material.clone(), { name: 'planches-2877', roughness: 0.55, color: new THREE.Color(0xcbbb98) }); o.material = BOIS; } });
-  return g;
-}
-
 // Boîte de commande UM-064-1310S (page 1.13.1, détail A) : fermée, à plat sur la tablette grise du flanc −Z ; taille lue sur la vue de
 // côté de cette page (213 × 85 mm), profondeur d'après les proportions de la boîte ouverte. Repère du mât, mm.
 const BX = [338, 552], BY = [796, 878], BZ = [-506, -336], YR = 838;
