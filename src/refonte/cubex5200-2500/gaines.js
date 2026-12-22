@@ -64,6 +64,15 @@ function adoucir(pts, r, { tours = 60, tenue = 0.05, onde = 0.0035 } = {}) {
   // Ondulation propre à chaque boyau : jamais deux boyaux parallèles à la règle.
   if (L > 0.35) o.forEach((v, i) => { const u = i / n, e = onde * Math.sin(Math.PI * u); v.x += e * Math.sin(f[2] * u * L * 3 + f[0]); v.z += e * Math.sin(f[2] * u * L * 2.3 + f[1]); v.y += e * 0.6 * Math.cos(f[2] * u * L * 2.7 + f[0]); });
   for (let j = 0; j < tours; j++) for (let i = k + 1; i < n - k; i++) { q.copy(p[i - 1]).add(p[i + 1]).multiplyScalar(0.5); p[i].lerp(q, 0.6).lerp(o[i], tenue); }
+  // Rayon de courbure : là où la gaine plie sous 4,8 fois son rayon, on la détend comme une lame élastique tenue à ses
+  // deux bouts, sur une longueur qui grandit tant que le pli reste trop serré.
+  const e = Math.max(1, Math.round((1.6 * r * n) / L)), A = new THREE.Vector3(), B = new THREE.Vector3();
+  for (let j = 0; j < 60; j++) {
+    const lo = new Uint8Array(n + 1); let nb = 0;
+    for (let i = k; i <= n - k; i++) { A.copy(p[i]).sub(p[Math.max(0, i - e)]); B.copy(p[Math.min(n, i + e)]).sub(p[i]); const a = A.angleTo(B); if (a > 1e-4 && (A.length() + B.length()) / 2 / a < 4.8 * r) { nb++; const w = Math.round(e * (3 + j / 6)); for (let v = Math.max(k + 1, i - w); v <= Math.min(n - k - 1, i + w); v++) lo[v] = 1; } }
+    if (!nb) break;
+    for (let t2 = 0; t2 < 30; t2++) for (let v = 2; v < n - 1; v++) if (lo[v]) p[v].lerp(q.copy(p[v - 1]).add(p[v + 1]).multiplyScalar(4).sub(p[v - 2]).sub(p[v + 2]).divideScalar(6), 0.9);
+  }
   return p;
 }
 function tube(p, r, m, radial) {
