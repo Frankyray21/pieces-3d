@@ -24,6 +24,7 @@ Sources : planches éclatées, photos des têtes assemblées p. 5 (OWL L-Latch e
 ## Choix et suppositions
 - P013 : le dessin montre deux butées 23, la liste une seule : les deux bagues forment un seul objet 23.
 - P072, P081, P090 : écrou 23 couleur cuivre sur la planche, doré sur la photo : doré retenu.
+- Piston 16 : tige arrêtée sous la goupille basse, donc plus courte que le dessin de 8 à 17 mm.
 - Supposé : alésages, filets, cloison graissée, siège de soupape, place du ressort de torsion (enroulé sur la goupille basse du
   boîtier) et course des lumières ; rôle de la goupille basse 9 (P072, P081, P090) et 8 (P053). Marquage « FORDIA » lu sur la
   photo p. 63 (seconde ligne illisible, non reprise). Variantes en option (clapet souple, bague 800 psi) : même 3D.
