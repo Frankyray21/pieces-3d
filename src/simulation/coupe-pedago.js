@@ -42,34 +42,34 @@ const IDEES = {
     [0.42, 'La bit (couronne) tourne, le core (carotte) ne tourne pas', 'Le centre reste entier et monte dans l\'inner tube (tube intérieur).'],
   ],
   roulements: [
-    ['Les rods (tiges) tournent, l\'inner tube reste immobile', 'Sinon, il userait le core (carotte).'],
-    [0.47, 'Les thrust bearings (roulements) séparent les deux', 'Les billes roulent, le tube ne suit pas.'],
+    ['Les rods (tiges) tournent, pas l\'inner tube', 'Sinon, il userait le core (carotte).'],
+    [0.47, 'Les thrust bearings (roulements) les séparent', 'Les billes roulent, pas le tube.'],
   ],
   eau: [
     ['Le landing shoulder (épaulement) barre la route à l\'eau', 'Posé sur sa bague, il ferme le tour de la tête.'],
     [0.32, 'L\'eau traverse la tête, puis descend entre les tubes', 'C\'est son seul chemin vers la bit (couronne).'],
   ],
   ecart: [
-    ['Un petit gap (écart) laisse sortir l\'eau au fond', 'Trop petit : la bit (couronne) chauffe. Trop grand : le core (carotte) est lavé.'],
+    ['Un petit gap (écart) laisse sortir l\'eau au fond', 'Trop petit, la bit (couronne) chauffe ; trop grand, le core est lavé.'],
     [ECART_U[0], 'À la surface, le spindle (broche) règle le gap (écart)', 'On desserre le lock nut (contre-écrou), on tourne, on resserre.'],
     [ECART_U[1], 'Roc tendre : un gap (écart) plus petit', 'L\'eau lave moins le core (carotte).'],
   ],
   verrous: [
-    ['Latches (verrous) sortis : ils tiennent le tube', 'Un ressort les garde sortis.'],
+    ['Les latches (verrous) tiennent le tube', 'Un ressort les garde sortis.'],
     [0.15, 'Le tube veut remonter : les latches bloquent', 'Le core (carotte), en entrant, le pousse vers le haut.'],
   ],
   appui: ['La landing ring (bague d\'appui) porte le tube', 'Le landing shoulder (épaulement) repose dessus.'],
   plein: [
     ['Tube plein : le core (carotte) pousse le tube', 'Le tube écrase les shut-off valves (soupapes) : elles s\'élargissent.'],
-    [COUPS.ferme, 'Valves (soupapes) fermées : la pression monte', 'Le foreur le voit au cadran : il arrête.'],
+    [COUPS.ferme, 'Valves (soupapes) fermées : la pression monte', 'L\'aiguille monte : on arrête.'],
   ],
   leve: [
     ['Rotation arrêtée, on lève un peu les rods (tiges)', 'Tout monte, sauf l\'inner tube.'],
-    [0.037, 'Le tube reste, le ressort se comprime', 'Le core (carotte), encore pris dans le roc, retient le tube.'],
+    [0.037, 'Le tube reste, le ressort se comprime', 'Le core (carotte), pris dans le roc, retient le tube.'],
   ],
   casse: [
-    ['Le core lifter (arrache-carotte) serre, on tire', 'Bague fendue dans un cône : plus on tire, plus elle serre.'],
-    [0.05, 'Le tube s\'appuie dans la bit (couronne)', 'La bit va tirer à la place de la tête.'], // (on le voit ici : l'étape 9 montre la tête, 3 m plus haut)
+    ['Le core lifter (arrache-carotte) serre, on tire', 'Dans son cône, plus on tire, plus il serre.'],
+    [0.05, 'Le tube s\'appuie dans la bit (couronne)', 'La bit tire, pas la tête.'], // (on le voit ici : l'étape 9 montre la tête, 3 m plus haut)
     [COUPS.casse, 'Le core (carotte) casse au fond', 'Le core lifter le garde dans le tube.'],
   ],
   descend: [
@@ -78,7 +78,7 @@ const IDEES = {
   ],
   accroche: [
     ['La spearhead (lance) écarte les cliquets', 'Les lifting dogs (cliquets) glissent sur son cône.'],
-    [COUPS.accroche, 'Accroché : l\'overshot tient le tube', 'Un ressort a refermé les lifting dogs (cliquets).'],
+    [COUPS.accroche, 'Accroché : l\'overshot tient le tube', 'Un ressort referme les lifting dogs.'],
   ],
   replie: [
     ['Le câble tire, les latches (verrous) se replient', 'La latch retracting case (douille) les rentre.'],
@@ -98,7 +98,7 @@ const IDEES = {
   ],
   arrive: [
     ['Le tube vide arrive, poussé par l\'eau', 'La ball (bille) bouche la tête : l\'eau pousse.'],
-    [COUPS.toc, 'La landing ring (bague) l\'arrête net', 'Le landing shoulder (épaulement) ne passe pas.'],
+    [COUPS.toc, 'La landing ring (bague) l\'arrête net', 'Le landing shoulder (épaulement) bute.'],
   ],
   pression: [
     ['La pression monte : le tube est posé', 'La ball (bille) bouche la bushing (bague indicatrice), qui résiste.'],
@@ -106,13 +106,13 @@ const IDEES = {
   ],
   verrouille: [
     ['Les latches (verrous) sortent sous le raccord', 'Un ressort les pousse dehors.'],
-    [COUPS.clac, 'Verrouillé : le tube ne peut plus remonter', 'Mal verrouillé, il remonterait pendant le forage.'],
-    [0.955, 'Maintenant, on peut forer', 'On redescend : la bit (couronne) touche le fond.'],
+    [COUPS.clac, 'Verrouillé : le tube ne peut plus remonter', 'Sinon, il remonterait pendant le forage.'],
+    [0.955, 'Maintenant, on peut forer', 'La bit (couronne) redescend au fond.'],
   ],
   reprise: [
-    ['Nouvelle run (passe) : d\'abord l\'eau', 'Couper à sec brûle la bit (couronne).'],
-    [COUPS.tourne - 0.15, 'Puis la rotation', 'La bit (couronne) tourne, sans avancer.'],
-    [COUPS.avance - 0.15, 'Enfin, on avance', 'Le core (carotte) entre dans le tube vide.'],
+    ['Nouvelle run (passe) : d\'abord l\'eau', 'À sec, la bit (couronne) brûle.'],
+    [COUPS.tourne - 0.14, 'Puis la rotation', 'La bit tourne, sans avancer.'],
+    [COUPS.avance - 0.14, 'Enfin, on avance', 'Le core (carotte) entre dans le tube vide.'],
   ],
   // vue « Couronne » : une phrase par cadrage ; bit-vide : le tube intérieur est remonté avec son arrache-carotte
   'bit-entiere': ['La bit (couronne) coupe, l\'eau sort la poudre de roc', 'L\'eau passe par les waterways (passages d\'eau) et refroidit la bit.'],
