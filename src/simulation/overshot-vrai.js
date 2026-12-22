@@ -407,7 +407,7 @@ function manchonCable(S, x, m, evase) {
 // Chemin du câble de 3/16 po (celui des manchons Nicopress de la liste), en mm sous le haut de l'overshot : [x, z] d'un brin, du
 // manchon du haut au fond du trou de l'œil : il fait le tour du dôme, puis passe sous le pont entre les deux gorges. L'autre brin
 // est en face.
-const CABLE = { brin: [[-8, 3.3], [0, 3.3], [23.5, 3.3], [44, 3.3], [47.5, 4], [52, 7.5], [56.9, 11.9], [61.4, 15.1], [63.4, 15.3], [64.8, 14], [67.7, 7.4], [69.9, 2.2], [70.7, 0]].map((p) => p.map((w) => w * MM)) };
+const CABLE = { brin: [[-8, 3.3], [0, 3.3], [23.5, 3.3], [44, 3.3], [46.7, 3.38], [49, 4.5], [52.3, 7.6], [56.9, 11.9], [61.4, 15.1], [63.4, 15.3], [64.8, 14], [67.7, 7.4], [69.9, 2.2], [70.7, 0]].map((p) => p.map((w) => w * MM)) };
 
 const faites = {};
 /**
