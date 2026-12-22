@@ -192,7 +192,7 @@ function meplat(s, plans) {
 const carre = (h, axes = 'yz') => [...axes].flatMap((c) => (c === 'y' ? [[0, 1, 0, h], [0, -1, 0, h]] : [[0, 0, 1, h], [0, 0, -1, h]]));
 const incline = (x0, h0, x1, h1, axes = 'yz') => { const l = Math.hypot(x1 - x0, h1 - h0), a = -(h1 - h0) / l, b = (x1 - x0) / l, d = a * x0 + b * h0; return [...axes].flatMap((c) => [1, -1].map((s) => (c === 'y' ? [a, s * b, 0, d] : [a, 0, s * b, d]))); };
 
-/** Lifting dog (cliquet) d'un seul tenant, en mm (repère d'une maille : axe Y). dos : contour sur toute l'épaisseur (± ep) ; flanc : dos et
+/** Lifting dog (cliquet) d'un seul tenant, en mm (repère de l'overshot). dos : contour sur toute l'épaisseur (± ep) ; flanc : dos et
  *  palette de l'axe, du côté z > z0 ; palette : sa face de glissement, en z0 ; trou [x, r] ; s = -1 : tourné d'un demi-tour sur X.
  *  Contours [[x, y], …] ; c : chanfrein, t : arrondi des coins, n : segments d'un coin, nt : du trou. (S.extrude rentre le contour
  *  déjà arrondi : à chaque coin il se replie en petites oreilles devant le chanfrein, et la palette avait une rainure autour.) */
@@ -200,7 +200,7 @@ function cliquet({ dos, flanc, palette, trou }, ep, z0, s, { c, t, n, nt }) {
   const pos = [], nor = [], are = [], idx = [];
   const tri = (P, N, a) => {
     const v = [0, 1, 2].map((i) => P[1][i] - P[0][i]), w = [0, 1, 2].map((i) => P[2][i] - P[0][i]), z = [v[1] * w[2] - v[2] * w[1], v[2] * w[0] - v[0] * w[2], v[0] * w[1] - v[1] * w[0]];
-    for (const i of z[0] * N[0][0] + z[1] * N[0][1] + z[2] * N[0][2] < 0 ? [0, 2, 1] : [0, 1, 2]) { const [p, q] = [P[i], N[i]]; idx.push(idx.length); pos.push(-s * p[1] * MM, p[0] * MM, s * p[2] * MM); nor.push(-s * q[1], q[0], s * q[2]); are.push(a); }
+    for (const i of z[0] * N[0][0] + z[1] * N[0][1] + z[2] * N[0][2] < 0 ? [0, 2, 1] : [0, 1, 2]) { const [p, q] = [P[i], N[i]]; idx.push(idx.length); pos.push(p[0] * MM, s * p[1] * MM, s * p[2] * MM); nor.push(q[0], s * q[1], s * q[2]); are.push(a); }
   };
   const vers = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l, l]; };
   const bord = (l) => { // [point, normale, même point rentré de c]
@@ -293,7 +293,9 @@ function construire(api, taille) {
   const forme = { dos: dos.map(P2), palette: [[21, 334], ...palette].map(P2), flanc: [...dos.slice(0, coin), ...[...palette].reverse(), ...dos.slice(coin + 2)].map(P2), trou: [T.pivot * k, 6.5 * k] };
   for (const s of [1, -1]) { // le deuxième : le premier tourné d'un demi-tour ; croisés sur l'axe, chacun dans sa moitié d'épaisseur
     const teton = S.cyl(2.5 * k * MM, 4.4 * k * MM, 'lightGrey', { axis: 'y', pos: [T.res * k * MM, s * 9.8 * k * MM, 0] }); // le ressort s'y enfile
-    pose(r.cliquets, S.group(piece([cliquet(forme, ep, 0.15 * k, s, { c: 0.7 * k, t: 0.7, n: haute ? 3 : 2, nt })], 'lightGrey'), teton));
+    const plat = S.extrude([[0, 0], [MM, 0], [0, MM]], MM, 'lightGrey'); // (maille d'une pièce découpée : acier clair ; sa géométrie est remplacée)
+    plat.geometry.dispose(); plat.geometry = cliquet(forme, ep, 0.15 * k, s, { c: 0.7 * k, t: 0.7, n: haute ? 3 : 2, nt });
+    pose(r.cliquets, S.group(plat, teton));
   }
   if (B) pose(r.axe, goup(6.35, 38.1, T.pivot, noir));
   else {
