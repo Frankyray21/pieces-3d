@@ -39,7 +39,8 @@ Tracés calculés d'avance : `traces.js` ; après un changement, `node src/refon
 
 ## D'après la photo de la tête (`tete-glissiere`)
 - Paquet serré, première gaine loin au-dessus du moteur, demi-tour, seconde gaine contre le longeron −Z (confirmé par `vue-arriere`).
-  Gaine : ruban plat blanc jaunâtre d'environ 55 mm, tours inégaux (`_machines/gaines.js`).
+  Gaine : ruban plat gris-beige d'environ 50 mm, tours inégaux en biais, sali en plages (option `sale` de `_machines/gaines.js`).
+  Le demi-tour reste court et près du mât ; de là les boyaux tombent droit (`vue-arriere`).
 - Longeron −Z : croûte de boue ; rail +Z : acier nu rayé dans la longueur (`poutre.js`).
 - Émerillon : au manuel, bleu et étiqueté (page 1.16) ; sur la photo, bloc d'acier nu jauni, gardé dans cette teinte.
 - Arrêt d'urgence à câble : côté +Z (`tete-glissiere`, `vue-ensemble`), comme au modèle de type (pages 1.13 et 1.13.2).
@@ -47,9 +48,13 @@ Tracés calculés d'avance : `traces.js` ; après un changement, `node src/refon
 ## Supposé
 - Groupe : place du modèle de type par rapport à la console, rien sur les photos.
 - Boyau en U sous le bout arrière du mât (trois photos) : pris pour les deux boyaux du vérin d'avance, qui ont besoin de ce mou sur la course ;
-  une seule boucle se distingue sur les photos.
+  une seule boucle se distingue sur les photos. Rayon mini : 5,8 r.
 - Nombre de boyaux du paquet : cinq, ceux dont le raccord de la tête est connu ; les photos semblent en montrer davantage.
 - Bout du câble du treuil : arrêté au rouleau du guide de tiges ; la suite n'est pas lisible.
 
 ## Exceptions de l'audit des raccords
 - Aucune.
+
+## Patine
+Couche de `_machines/patine.js` (volume des plis, pieds, coulures et huile de `_patine/volume.js` ; elle remplace l'usure du site sur les peintures) : rouge foncé encrassé, éclats le long des arêtes, assise et treuil en acier brun-noir gras à arêtes polies, boue sombre à plat, plancher brun-jaune sec (quatre photos). Réglages : `peintures.js`, bois : `ensemble.js`.
+Dosages réglés à l'œil d'après les photos ; console et groupe : même état que la foreuse, supposé là où aucune photo ne les montre.

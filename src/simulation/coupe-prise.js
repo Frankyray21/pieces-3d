@@ -1,5 +1,5 @@
 // Coupe du trou (coupe.js) : la fin de passe au fond du trou, aux mêmes instants que la vue « Tête » (tete-carottier.js,
-// creerTete : ressort écrasé de k 0,005 à 0,065, cassure à k 0,066, puis la suite de la levée de k 0,068 à 0,095).
+// creerTete : ressort écrasé de k 0,005 à 0,065, cassure à k 0,066, puis la suite de la levée : jourCasse, coupe-coups.js).
 // D'après la vidéo Fordia « Core barrel » (1:16, 1:23, 1:31). Pendant le forage, la carotte (core) pousse l'arrache-carotte
 // (core lifter) au haut de sa chambre, ouvert, contre l'arrêtoir (stop ring). Puis :
 //  1. de k 0,005 à 0,025 : on lève les tiges, tout monte de la course de la bague (COURSE_ARRACHE, tete-carottier.js), sauf
@@ -8,7 +8,7 @@
 //  2. de k 0,025 à 0,065 : le tube intérieur, retenu par la carotte serrée, reste en place (le ressort de la tête
 //     s'écrase) ; l'écart du tube intérieur (3 mm, 21 mm à l'écran, bas allongé × 7) se ferme, le boîtier s'appuie sur
 //     l'épaulement intérieur de la couronne (bit) ;
-//  3. de k 0,066 à 0,075 : la couronne tire sur le boîtier, la carotte casse au fond ;
+//  3. à k 0,066 : la couronne tire sur le boîtier, la carotte casse au fond, d'un coup (la fissure s'ouvre sous l'éclat) ;
 //  4. ensuite, tout monte ensemble, la carotte cassée tenue par la bague : elle ne glisse plus dans le tube ; le tube
 //     intérieur pend de nouveau sous sa tête quand l'overshot la tire (k 0,42 à 0,46).
 // Valeurs non validées : course de la bague, jour de 1,9 cm à l'écran entre la carotte cassée et la souche (à l'œil),
@@ -26,6 +26,8 @@
 //  - maj(etat) : à chaque image (accroche A12) : l'arrache-carotte du tube plein descend dans son cône et se referme ; etat.prise : où en est la
 //    prise. (La tête du tube plein est placée par coupe.js : elle monte avec le tube extérieur.)
 
+import { COUPS, jourCasse } from './coupe-coups.js';
+
 // (mêmes courbes que coupe.js)
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const entre = (k, a, b) => lisse((k - a) / (b - a));
@@ -35,9 +37,9 @@ const JOUR = 0.019; // m à l'écran : levée après la casse (valeur non valid�
 export function finDePasse(k, gap = 0, course = 0) {
   if (k == null) return { recul: 0, casse: 0, retardTube: 0, glisseCarotte: 0, serre: 0 };
   const serre = entre(k, 0.005, 0.025), ferme = entre(k, 0.025, 0.065), total = course + gap + JOUR;
-  const recul = course * serre + gap * ferme + JOUR * entre(k, 0.068, 0.095) - total * entre(k, 0.86, 0.96);
+  const recul = course * serre + gap * ferme + JOUR * jourCasse(k) - total * entre(k, 0.86, 0.96);
   const appui = gap * ferme * (1 - entre(k, 0.42, 0.46));
-  return { recul, casse: entre(k, 0.066, 0.075), retardTube: appui, glisseCarotte: course * serre, serre };
+  return { recul, casse: k >= COUPS.casse ? 1 : 0, retardTube: appui, glisseCarotte: course * serre, serre };
 }
 
 export function creerPrise() {

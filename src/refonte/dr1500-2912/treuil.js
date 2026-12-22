@@ -5,8 +5,8 @@ import { S, THREE, arrondi, rect, cercle, oblong, tole, pave, fusion } from '../
 import { pieces, peinture } from '../_machines/peinture.js';
 
 const { at, group } = S, R = 'red';
-/** Câble d'acier bruni par la rouille et la boue. */
-export const CABLE_BRUN = () => peinture('cable-2912', 'steel', 0x7d6a58, null, { roughness: 0.75, metalness: 0.5 });
+/** Fil d'acier gris, terni par la boue. */
+export const CABLE_BRUN = () => peinture('cable-2912', 'steel', 0xaaa8a3, null, { roughness: 0.55, metalness: 0.6 });
 export const FENTE = { x: -0.437, y: -0.046, w: 0.215, r: 0.029 };     // au droit des rouleaux du guide de la vis
 export function treuil(api) {
   const t = api.sub('P014'), { x: xa, y: yf, w: wf, r: rf } = FENTE, w = 0.272, yh = 0.135, yb = -0.128, yc = yh - 0.055;

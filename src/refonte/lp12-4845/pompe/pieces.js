@@ -1,7 +1,7 @@
 // Raccords forgés, brides et bouchons du groupe « pompe ». Chaque fonction se pose sur un orifice (prise) et rend
 // { o, s } : l'objet et la ou les prises de ses bouts mâles à portée conique, où le boyau se visse (raccord sans adaptateur).
 import * as THREE from 'three';
-import { S, G, T, V, fondre, versAxe, prise, gaine, rr } from '../commun.js';
+import { S, G, T, V, fondre, versAxe, prise, gaine, rr, lunules } from '../commun.js';
 import { relier } from '../roulage/acheminement.js';
 import { selonVue, enLeger } from '../roulage/pieces.js';
 
@@ -52,7 +52,7 @@ export function bouchon(q, r, { m = 'zinc', manchon = 0.35, empreinte = true } =
   return surPrise(fondre(
     manchon ? S.lathe([[0, -0.1 * r], [1.5 * r, -0.1 * r], [1.5 * r, h - 0.08 * r], [1.42 * r, h], [1.02 * r, h], [1.02 * r, h - 0.2 * r]], 'steel', { seg: fac(r) + 6 }) : G(),
     S.lathe([[0, h * 0.4], [r, h * 0.4], [r, h + 0.18 * r], [0.9 * r, h + 0.28 * r], [empreinte ? k * 1.16 : 0, h + 0.28 * r]], m, { seg: fac(r) + 6 }),
-    empreinte ? S.lathe([[k * 1.17, h + 0.281 * r], [k * 1.17, h + 0.0 * r], [0, h + 0.0 * r]], 'rubber', { seg: 6 }) : G()), q);
+    ...(empreinte ? [S.lathe([[k * 1.17, h + 0.281 * r], [k * 1.17, h + 0.0 * r], [0, h + 0.0 * r]], 'rubber', { seg: 6 }), lunules(1.17 * k, h + 0.27 * r, m)] : [])), q);
 }
 /** Trous de fixation des brides SAE code 61 : [entraxe long, entraxe court, rayon de tête, diamètre des vis]. */
 export const SAE61 = { 16: { a: 0.0524, b: 0.0262, R: 0.0222, d: 0.0095, e: 0.0165 }, 32: { a: 0.0778, b: 0.0429, R: 0.0357, d: 0.0127, e: 0.021 } };

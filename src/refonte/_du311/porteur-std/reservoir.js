@@ -15,7 +15,7 @@ export function P226(api, { ensemble: e = false } = {}) {
   cinq.forEach(([a, b], i) => api.part('2', fondre(bague(0.0042, 0.0021, 0.008, t, 'brass', 'y', [a, 0, b], 18), bague(0.0052, 0.0021, t, t + 0.0008, 'brass', 'y', [a, 0, b], 18)), [0, 0.05, 0], { noLabel: i > 0 }));
   return { view: { dir: [0.5, 0.8, 0.7] } };
 }
-const boss = (r, h, m = 'rougeMRI') => S.lathe([[0, 0], [r * 1.42, 0], [r * 1.42, h - 0.002], [r * 1.36, h], [r, h], [r * 0.96, h - 0.006], [0, h - 0.006]], m, { seg: 26 });
+const boss = (r, h, m = 'rougeMRI') => S.lathe([[0, 0], [r * 1.42, 0], [r * 1.42, h - 0.002], [r * 1.36, h], [r, h], [r * 0.96, h - Math.min(0.006, h * 0.5)], [0, h - Math.min(0.006, h * 0.5)]], m, { seg: 26 });
 export function P224(api, opts = {}) {
   const { part } = api, e = !!opts.ensemble, o = [], R = 'rougeMRI', L = RZ.L, l = RZ.l;
   // enveloppe pliée (dessus et longs côtés, plis à rayon), bouts rapportés et soudés, équerres de fixation aux deux bouts

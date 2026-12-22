@@ -1,10 +1,10 @@
 // P203 verrou de cassette, P217 et P219 cales de roue.
-import { THREE, S, G, T, C, fondre, tourne, PI, PO, sous } from '../commun.js';
+import { THREE, S, G, T, C, fondre, tourne, finsDeFil, PI, PO, sous } from '../commun.js';
 import { mat } from '../../../viewer/materials.js';
 import { p, copie, rondelle } from './outils.js';
 
 const V = (q) => new THREE.Vector3(...q);
-const fil = (l, r, m, n = 32, ferme = false, k = 5) => { const o = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(l.map(V), ferme, 'centripetal'), n, r, k, ferme), mat(m)); o.geometry.userData.edgeAngle = 80; return o; };
+const fil = (l, r, m, n = 32, ferme = false, k = 5) => { const o = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(l.map(V), ferme, 'centripetal'), n, r, k, ferme), mat(m)); o.geometry.userData.edgeAngle = 80; return ferme ? o : finsDeFil(o); };
 /** Verrou : pion conique soudé dans une équerre à œil. Pion vers −z ; appui de l'équerre sur la tôle en z = −0,0126. */
 export function P203(api) {
   const m = C.rouge, z0 = -0.0126, t = 0.0064;

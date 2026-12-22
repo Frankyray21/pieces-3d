@@ -1,6 +1,7 @@
 // Animation « Replier et déplier le mât » de la Cubex MRI 5200 (adresse #cubex-mri-5200.transport) :
 // passage de la position de transport (mât couché vers l'arrière sur le toit) à la position de
-// forage (mât debout, pied au sol), puis le retour en position de transport.
+// forage (mât debout, pied au sol), puis le retour en position de transport. La machine est celle de sa page
+// (modèle refait, src/refonte/cubex-mri-5200, vue générale F04) : mêmes pièces, mêmes boyaux.
 //
 // Cinématique (manuel de la Cubex : F03, F04, F08, F14, F17 ; photos de terrain du mât replié) :
 //   - le mât est boulonné sur la plaque d'extension F17, elle-même sur la bride (23) de
@@ -19,12 +20,10 @@ import * as THREE from 'three';
 import * as S from '../viewer/shapes.js';
 import { Viewer } from '../viewer/Viewer.js';
 import { buildProcedural } from '../viewer/assembly.js';
-import builders from '../models/cubex-mri-5200/index.js';
-import { FRAME } from '../models/cubex-mri-5200/frame.js';
-import { EXT_FORAGE, EXT_TRANSPORT } from '../models/cubex-mri-5200/general.js';
-import { flex } from '../models/cubex-mri-5200/raccords.js';
-import { TRAJETS } from '../models/cubex-mri-5200/raccords-trajets.js';
-import { KIT } from '../models/cubex-mri-5200/tank.js';
+import builders from '../refonte/cubex-mri-5200/index.js';
+import { INCL } from '../refonte/cubex-mri-5200/outils.js';
+import { MONTE } from '../refonte/cubex-mri-5200/boyaux.js';
+import { repartir, tenirPatine } from './morceaux.js';
 
 /** Bascule du mât en position de transport (rad, vers l'arrière). */
 export const BASCULE_TRANSPORT = Math.PI / 2;
@@ -44,15 +43,17 @@ export const DUREE = ETAPES.at(-1).t + ETAPES.at(-1).d;
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const phase = (t, i) => lisse((t - ETAPES[i].t) / ETAPES[i].d);
 
-/** État de la machine à l'instant t : bascule (rad) et position de la plaque F17 sur le mât (m). */
+// Hauteur du mât sur sa plaque F17 (m, comme l'option monte de F14) : pied au sol mât debout, puis 60 cm plus haut.
+const MONTE_FORAGE = 0.111, REMONTE = 0.6;
+
+/** État de la machine à l'instant t : bascule (rad, 0 = mât debout) et hauteur du mât sur sa plaque (m). */
 export function etat(t) {
   const releve = phase(t, 1), descend = phase(t, 2), remonte = phase(t, 4), couche = phase(t, 5);
   const b = (1 - releve) + couche; // 1 : transport, 0 : debout
   const e = descend * (1 - remonte); // 1 : pied au sol
   return {
     bascule: b * BASCULE_TRANSPORT,
-    extension: EXT_TRANSPORT + e * (EXT_FORAGE - EXT_TRANSPORT),
-    bouge: (t > ETAPES[1].t && t < ETAPES[2].t + ETAPES[2].d) || (t > ETAPES[4].t && t < ETAPES[5].t + ETAPES[5].d),
+    monte: MONTE_FORAGE + (1 - e) * REMONTE,
   };
 }
 
@@ -62,186 +63,156 @@ export function etapeA(t) {
   return i;
 }
 
-const enfant = (noeud, ref) => (noeud?.children || []).filter((c) => c.userData.partRef === ref);
+const piece = (noeud, ref) => (noeud?.userData.parts || []).filter((p) => p.userData.partRef === ref);
+const Z = new THREE.Vector3(0, 0, 1);
 
-// ---------------------------------------------------------------------------- vérins
+// Relevé dans le modèle refait (feuille F08, repère de la machine avant sa mise au sol) : tourillon, vérins de bascule
+// (œil du bas fixe, œil du haut au bout du levier, longueur du fût).
+const PIV = new THREE.Vector3(1.225, 1.575, 0), BAS = new THREE.Vector3(1.13, 0.957, 0), LEVIER = new THREE.Vector3(1.178, 1.678, 0);
+const L_FUT = 0.5;
+const AXE_MAT = new THREE.Vector3(-Math.sin(INCL), Math.cos(INCL), 0); // le mât est dessiné penché de INCL vers l'arrière
+
+// ---------------------------------------------------------------------------- boyaux
 
 /**
- * Vérin télescopique entre deux axes : fût (avec œil de fond) posé sur l'axe A, tige (avec œil)
- * posée sur l'axe B ; la tige coulisse dans le fût. axe : direction des axes d'articulation.
+ * Boyau qui suit le mât : le tube est retracé entre son bout côté machine et son bout côté mât, avec la même grosseur.
+ * m : maillage du boyau (tube) ; s0, s1 : longueurs (m) entre lesquelles il plie ; avant s0 il ne bouge pas, après s1 il
+ * est attaché au mât.
  */
-function verinTelescopique({ rFut, rTige, lFut, lTige, axe, matFut = 'red' }) {
-  const fut = new THREE.Group(), tige = new THREE.Group();
-  fut.add(S.at(S.shell(rFut, rFut * 0.8, lFut - rFut, matFut, { axis: 'x' }), [lFut / 2 + rFut * 0.3, 0, 0]));
-  fut.add(S.at(S.cyl(rFut * 1.1, rFut * 0.5, matFut, { axis: 'x' }), [rFut * 0.55, 0, 0]));
-  fut.add(S.at(S.ring(rFut * 1.1, rTige * 1.05, rFut * 0.45, matFut, { axis: 'x' }), [lFut + rFut * 0.1, 0, 0]));
-  fut.add(S.at(S.ring(rFut * 0.78, rFut * 0.32, rFut * 0.7, matFut, { axis: 'z' }), [0, 0, 0]));
-  // Orifices d'alimentation côté fond et côté tige.
-  for (const x of [rFut * 1.4, lFut - rFut * 0.9]) fut.add(S.at(S.cyl(rFut * 0.22, rFut * 0.5, 'steel'), [x, rFut * 1.15, 0]));
-  tige.add(S.at(S.cyl(rTige, lTige, 'chrome', { axis: 'x' }), [-lTige / 2, 0, 0]));
-  tige.add(S.at(S.ring(rTige * 1.55, rTige * 0.62, rTige * 1.3, 'darkSteel', { axis: 'z' }), [0, 0, 0]));
-  tige.add(S.at(S.cyl(rTige * 1.25, rTige * 0.5, 'darkSteel', { axis: 'x', seg: 6 }), [-rTige * 1.7, 0, 0]));
-  const ax = new THREE.Vector3(...axe).normalize();
-  const m = new THREE.Matrix4(), x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3();
-  return {
-    fut,
-    tige,
-    /** Place le vérin entre les axes A (fût) et B (tige), vecteurs du repère parent. */
-    poser(A, B) {
-      x.subVectors(B, A).normalize();
-      z.copy(ax).addScaledVector(x, -ax.dot(x)).normalize();
-      y.crossVectors(z, x);
-      m.makeBasis(x, y, z);
-      fut.quaternion.setFromRotationMatrix(m);
-      tige.quaternion.copy(fut.quaternion);
-      fut.position.copy(A);
-      tige.position.copy(B);
-    },
+function souple(m, bornes) {
+  const g = (m.geometry = m.geometry.clone()), { tubularSegments: n, radialSegments: q, radius: r } = g.parameters;
+  const P = g.attributes.position, N = g.attributes.normal, C = [], v = new THREE.Vector3();
+  for (let i = 0; i <= n; i++) {
+    const c = new THREE.Vector3();
+    for (let j = 0; j < q; j++) c.add(v.fromBufferAttribute(P, i * (q + 1) + j));
+    C.push(c.multiplyScalar(1 / q));
+  }
+  const L = [0];
+  for (let i = 1; i <= n; i++) L.push(L[i - 1] + C[i].distanceTo(C[i - 1]));
+  const [s0, s1] = bornes(C, L), w = L.map((l) => lisse((l - s0) / Math.max(1e-3, s1 - s0)));
+  const depart = v.fromBufferAttribute(N, 0).clone().negate();
+  const K = C.map((c) => c.clone()), T = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), O = new THREE.Vector3();
+  m.frustumCulled = false; // sa boîte change avec le mât
+  return (deplacer) => {
+    for (let i = 0; i <= n; i++) if (w[i] > 0) K[i].copy(C[i]).lerp(deplacer(v.copy(C[i])), w[i]);
+    A.copy(depart);
+    for (let i = 0; i <= n; i++) {
+      T.subVectors(K[Math.min(n, i + 1)], K[Math.max(0, i - 1)]).normalize();
+      A.addScaledVector(T, -A.dot(T)).normalize();
+      B.crossVectors(T, A);
+      for (let j = 0; j <= q; j++) {
+        const a = (j / q) * Math.PI * 2, k = i * (q + 1) + j;
+        O.copy(A).multiplyScalar(-Math.cos(a)).addScaledVector(B, Math.sin(a));
+        N.setXYZ(k, O.x, O.y, O.z);
+        P.setXYZ(k, K[i].x + O.x * r, K[i].y + O.y * r, K[i].z + O.z * r);
+      }
+    }
+    P.needsUpdate = N.needsUpdate = true;
   };
 }
 
 // ---------------------------------------------------------------------------- machine
 
-/**
- * Rend mobile le repli du mât d'un modèle F04 de la Cubex 5200 (racine de buildProcedural).
- * Rend { poser(etat), extra } ; extra : objets ajoutés (vérins, boyaux), pour l'export.
- * La pose de repos des pièces (positions du modèle) doit être celle du forage.
- */
+/** Rend mobile le repli du mât du modèle F04 (racine de buildProcedural). Rend { poser(etat) }. */
 export function animerTransport(root) {
-  const C = new THREE.Vector3(FRAME.actuator.x, FRAME.actuator.y, 0);
-  const Z = new THREE.Vector3(0, 0, 1);
-  const f08 = enfant(root, '5')[0];
-  const mast = enfant(root, 'F14')[0];
-  if (!f08 || !mast) throw new Error('Cubex 5200 : châssis F08 ou mât F14 introuvable');
-  const f17 = enfant(mast, '5')[0];
-  const extra = new THREE.Group();
-  extra.name = 'animation-transport';
-  root.add(extra);
-
-  // Pièces qui tournent avec le mât autour du tourillon : actionneur, leviers, brides, axes des leviers.
-  const tournent = f08.children.filter((c) => ['15', '17', '22', '23'].includes(c.userData.partRef)
-    || (c.userData.partRef === '16' && c.userData.oeil === 'levier'));
-  const q0 = new Map([...tournent, mast].map((p) => [p, p.quaternion.clone()]));
-  // Positions de repos (pose de forage), prises une fois : la visionneuse les remet (basePos), le jeu non.
-  const p0 = new Map();
-  const base = (p) => {
-    if (!p0.has(p)) p0.set(p, (p.userData.basePos || p.position).clone());
-    return p0.get(p);
-  };
-
-  // Vérins de bascule (24) remplacés par des vérins télescopiques ; valves (14) sur le fût.
-  const Lp = new THREE.Vector3(C.x + FRAME.dumpBase.x, C.y + FRAME.dumpBase.y, 0);
-  const lev = new THREE.Vector3(FRAME.dumpLever.x, FRAME.dumpLever.y, 0);
-  const dLong = lev.clone().sub(new THREE.Vector3(FRAME.dumpBase.x, FRAME.dumpBase.y, 0)).length();
-  const dCourt = lev.clone().applyAxisAngle(Z, BASCULE_TRANSPORT).sub(new THREE.Vector3(FRAME.dumpBase.x, FRAME.dumpBase.y, 0)).length();
-  const lFutB = 0.44;
-  const bascule = f08.children.filter((c) => c.userData.partRef === '24').map((c) => {
-    c.visible = false;
-    const z = (c.userData.cote || Math.sign(c.position.z) || 1) * 0.31;
-    const v = verinTelescopique({ rFut: 0.035, rTige: 0.0193, lFut: lFutB, lTige: Math.min(dCourt - 0.03, dLong - lFutB + 0.07), axe: [0, 0, 1] });
-    f08.add(v.fut, v.tige);
-    return { v, z };
-  });
-  const valves = f08.children.filter((c) => c.userData.partRef === '14').map((p) => ({ p, q: p.quaternion.clone() }));
-  for (const p of [...tournent, ...valves.map((v) => v.p), mast]) base(p);
-  const f17x = f17 ? base(f17).x : 0;
-  const ang0 = Math.atan2(C.y + lev.y - Lp.y, C.x + lev.x - Lp.x);
-
-  // Vérin d'avance d'extension (F14 rep. 6) : fût sous la patte de F17, tige vers le pied du mât.
-  const e6 = enfant(mast, '6')[0];
-  if (e6) e6.visible = false;
-  const lFutE = 0.7;
-  const ram = verinTelescopique({ rFut: 0.04, rTige: 0.022, lFut: lFutE, lTige: EXT_TRANSPORT + 0.15 - 0.03, axe: [0, 1, 0] });
-  mast.add(ram.fut, ram.tige);
-  const PIED = new THREE.Vector3(0.02, -0.185, -0.36);
-
-  // Boyaux 9 : reconstruits par trajet ; ceux du banc 16 au mât suivent le mouvement.
-  const b9 = enfant(root, '9')[0];
-  if (b9) b9.visible = false;
-  const fixes = KIT.bag(), surMat = KIT.bag();
-  const souples = [];
-  for (const t of TRAJETS) {
-    if (t.groupe === 'mat') { souples.push(t); continue; }
-    const B = t.groupe === 'boucle' ? surMat : fixes;
-    if (t.cable) flex(B, t.a, t.da, t.b, t.db, t.mid, t.r, { cover: 'rubber', fit: 'darkSteel', ends: t.ends, k: t.k });
-    else flex(B, t.a, t.da, t.b, t.db, t.mid, t.r, { ends: t.ends || [true, true], k: t.k });
-  }
-  extra.add(fixes.group());
-  // Boyaux tête → platine : les deux bouts sont sur le mât. Groupe ramené au repère du mât.
-  const gMat = surMat.group();
+  const f08 = piece(root, '5')[0], mat = piece(root, 'F14')[0], b9 = piece(root, '9')[0];
+  if (!f08 || !mat || !b9) throw new Error('Cubex 5200 : châssis F08, mât F14 ou boyaux introuvables');
   root.updateMatrixWorld(true);
-  const versMat = new THREE.Matrix4().copy(mast.matrix).invert();
-  gMat.applyMatrix4(versMat);
-  mast.add(gMat);
-  const gMobiles = new THREE.Group();
-  extra.add(gMobiles);
-  // Poids de chaque point de passage : 0 côté machine, 1 au bout fixé au mât (par longueur cumulée).
-  const poids = souples.map((t) => {
-    const pts = [t.a, ...t.mid, t.b].map((p) => new THREE.Vector3(...p));
-    const L = [0];
-    for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + pts[i].distanceTo(pts[i - 1]));
-    return L.map((l) => lisse((l / L.at(-1) - 0.35) / 0.65));
+  const boite = new THREE.Box3(), haut = (p) => boite.setFromObject(p).min.y > 1.5;
+
+  // Pièces qui tournent avec le mât autour du tourillon : actionneur, leviers, brides, axes du bout des leviers.
+  const tournent = [...['15', '17', '22', '23'].flatMap((r) => piece(f08, r)), ...piece(f08, '16').filter(haut)];
+  // Vérins de bascule : fût et valve d'équilibrage (14) sur l'œil du bas, tige au bout du levier.
+  const d0 = LEVIER.clone().sub(BAS), l0 = d0.length(), a0 = Math.atan2(d0.y, d0.x), u0 = d0.clone().normalize();
+  const vannes = piece(f08, '14'), v = new THREE.Vector3();
+  const bascule = piece(f08, '24').map((p) => {
+    const [tige] = repartir(p, (c) => (v.copy(c).setZ(0).sub(BAS).dot(u0) > L_FUT + 0.015 ? 1 : 0));
+    const suite = S.cyl(0.0225, 0.2, 'chrome', { seg: 22 }); // rentrée dans le fût
+    suite.position.copy(BAS).addScaledVector(u0, L_FUT - 0.095).setZ(boite.setFromObject(p).getCenter(v).z);
+    suite.rotation.z = a0 - Math.PI / 2;
+    tige.add(suite);
+    return { p, tige };
   });
 
-  // Repère du mât en position de forage, et sa matrice courante.
-  const mastPos0 = base(mast).clone(), mastQ0 = q0.get(mast);
-  const M0 = new THREE.Matrix4().compose(mastPos0, mastQ0, new THREE.Vector3(1, 1, 1));
-  const M0i = M0.clone().invert();
-  const R = new THREE.Quaternion(), D = new THREE.Matrix4(), v = new THREE.Vector3();
-  const axeMat = new THREE.Vector3(1, 0, 0).applyQuaternion(mastQ0);
-  let derniere = null;
+  // Mât : tout glisse sur la plaque F17 (5), sauf elle et le fût du vérin d'extension (6), pris sur elle.
+  const glissent = mat.userData.parts.filter((p) => !['5', '6'].includes(p.userData.partRef)).map((p) => ({ p, y: p.position.y }));
+  const v6 = piece(mat, '6')[0], [tige6] = repartir(v6, (c) => (c.y < 0.97 - MONTE ? 1 : 0));
+  const suite6 = S.cyl(0.019, 0.2, 'chrome', { seg: 28 });
+  suite6.position.set(-0.2345, 0.98 - MONTE + 0.09, 0.46);
+  tige6.add(suite6);
 
-  function poser({ bascule: th, extension: ext }) {
-    R.setFromAxisAngle(Z, th);
-    // Actionneur, leviers, brides : rotation autour du tourillon.
-    for (const p of tournent) {
-      p.position.copy(base(p)).sub(C).applyQuaternion(R).add(C);
-      p.quaternion.copy(R).multiply(q0.get(p));
-    }
-    // Mât : glisse sur F17 (qui reste sur la bride), puis tourne avec l'actionneur.
-    const glisse = EXT_FORAGE - ext;
-    mast.position.copy(mastPos0).addScaledVector(axeMat, glisse).sub(C).applyQuaternion(R).add(C);
-    mast.quaternion.copy(R).multiply(mastQ0);
-    if (f17) f17.position.x = f17x - glisse;
-    // Vérin d'extension : fût sur la patte de F17, tige au bloc de pied.
-    ram.poser(new THREE.Vector3(ext + 0.17, -0.185, -0.36), PIED);
-    // Vérins de bascule : fût sur l'œil bas (fixe), tige au bout du levier.
-    const bout = lev.clone().applyQuaternion(R).add(C);
-    for (const { v: vb, z } of bascule) vb.poser(new THREE.Vector3(Lp.x, Lp.y, z), new THREE.Vector3(bout.x, bout.y, z));
-    const da = Math.atan2(bout.y - Lp.y, bout.x - Lp.x) - ang0;
-    const Rv = new THREE.Quaternion().setFromAxisAngle(Z, da);
-    for (const { p, q } of valves) {
-      p.position.copy(base(p)).sub(Lp).applyQuaternion(Rv).add(Lp);
-      p.quaternion.copy(Rv).multiply(q);
-    }
-    // Boyaux banc 16 → mât : reconstruits seulement quand le mât bouge.
-    const cle = `${th.toFixed(4)}|${ext.toFixed(4)}`;
+  // Boyaux (9) : ceux du mât le suivent d'un bloc ; ceux qui viennent de la machine plient entre les deux.
+  const surMat = new THREE.Group(), surPivot = new THREE.Group(), surVanne = new THREE.Group(), souples = [];
+  const mecanique = b9.children.find((o) => o.isGroup) || b9, tubes = [];
+  mecanique.traverse((o) => { if (o.isMesh && o.geometry.type === 'TubeGeometry' && o.userData.circuit) tubes.push(o); });
+  const loin = 1.45, versMat = (c) => (c.x - 1.9) * Math.cos(INCL) + c.y * Math.sin(INCL);
+  const PIVOT = [[1.153, 1.05, -0.008], [1.047, 2.075, -0.008], [1.559, 1.02, 0.528], [1.479, 1.796, 0.528]].map((p) => new THREE.Vector3(...p));
+  const auPivot = (c, d) => PIVOT.some((p) => p.distanceTo(c) < d);
+  const aVanne = (c) => c.x > 0.92 && c.x < 1.1 && c.y > 1.07 && c.y < 1.25 && Math.abs(c.z) < 0.31;
+  const anneau = (o, i) => { // centre de l'anneau i du tube
+    const { radialSegments: q } = o.geometry.parameters, c = new THREE.Vector3();
+    for (let j = 0; j < q; j++) c.add(v.fromBufferAttribute(o.geometry.attributes.position, i * (q + 1) + j));
+    return c.multiplyScalar(1 / q);
+  };
+  // Il plie sur au moins 90 cm, depuis le devant de la machine jusqu'à son premier appui sur le mât.
+  const plis = (C, L) => {
+    const fin = L.at(-1);
+    let i1 = C.length - 1, i0 = 0;
+    while (i1 > 0 && versMat(C[i1 - 1]) > -0.12) i1--;
+    C.forEach((c, i) => { if (c.x < 0.95 && i < i1) i0 = i; });
+    const s1 = i1 ? L[i1] : fin;
+    return [Math.max(0, Math.min(L[i0], s1 - 0.9)), s1];
+  };
+  for (const o of tubes) {
+    const A = anneau(o, 0), B = anneau(o, o.geometry.parameters.tubularSegments);
+    if (aVanne(A) && aVanne(B)) surVanne.add(o);
+    else if (aVanne(B)) souples.push({ plier: souple(o, (C, L) => [L.at(-1) - 0.35, L.at(-1)]), sur: 'vanne' });
+    else if (A.x > loin && B.x > loin) surMat.add(o);
+    else if (auPivot(B, 0.2)) souples.push({ plier: souple(o, plis), sur: 'pivot' });
+    else if (B.x > loin) souples.push({ plier: souple(o, plis), sur: 'mat' });
+  }
+  for (const o of [...mecanique.children]) {
+    if (tubes.includes(o)) continue;
+    const [m, p, w] = repartir(o, (c) => (auPivot(c, 0.14) ? 2 : c.x > loin ? 1 : aVanne(c) ? 3 : 0), 3);
+    surMat.add(m); surPivot.add(p); surVanne.add(w);
+  }
+  mecanique.add(surMat, surPivot, surVanne);
+
+  const pos0 = mat.position.clone(), q0 = mat.quaternion.clone(), pivMat = PIV.clone().setY(PIV.y + mat.position.y);
+  const R = new THREE.Quaternion(), Rv = new THREE.Quaternion(), B = new THREE.Vector3(), D = { mat: null, pivot: null, vanne: null };
+  const tourner = (p, q, c) => { p.quaternion.copy(q); p.position.copy(c).sub(v.copy(c).applyQuaternion(q)); };
+  const repos = { value: new THREE.Matrix4() }, T1 = new THREE.Matrix4(); // du mât déplacé à sa place de repos
+  tenirPatine([mat, surMat, surPivot, ...tournent], repos);
+  let derniere = '';
+
+  function poser({ bascule: b, monte }) {
+    const g = monte - MONTE;
+    R.setFromAxisAngle(Z, b - INCL);
+    for (const p of tournent) tourner(p, R, PIV);
+    mat.position.copy(pos0).sub(pivMat).applyQuaternion(R).add(pivMat);
+    mat.quaternion.copy(R).multiply(q0);
+    for (const { p, y } of glissent) p.position.y = y + g;
+    v.copy(AXE_MAT).multiplyScalar(g).sub(pivMat); // glisse, puis tourne autour du tourillon : l'inverse, pour la patine
+    repos.value.makeRotationFromQuaternion(R).multiply(T1.makeTranslation(v.x, v.y, v.z)).premultiply(T1.makeTranslation(pivMat.x, pivMat.y, pivMat.z)).invert();
+    tige6.position.y = g;
+    // Vérins de bascule : le fût vise le bout du levier, la tige y reste attachée.
+    B.copy(LEVIER).sub(PIV).applyQuaternion(R).add(PIV).sub(BAS);
+    Rv.setFromAxisAngle(Z, Math.atan2(B.y, B.x) - a0);
+    for (const { p, tige } of bascule) { tourner(p, Rv, BAS); tige.position.copy(u0).multiplyScalar(B.length() - l0); }
+    for (const p of [...vannes, surVanne]) tourner(p, Rv, BAS);
+    tourner(surPivot, R, PIV);
+    tourner(surMat, R, PIV);
+    surMat.position.add(v.copy(AXE_MAT).multiplyScalar(g).applyQuaternion(R));
+    // Boyaux retracés seulement quand le mât bouge.
+    const cle = `${b.toFixed(4)}|${monte.toFixed(4)}`;
     if (cle === derniere) return;
     derniere = cle;
-    mast.updateMatrix();
-    D.multiplyMatrices(mast.matrix, M0i); // déplacement du mât depuis la pose de forage
-    const Dq = new THREE.Quaternion().setFromRotationMatrix(D);
-    const B = KIT.bag();
-    souples.forEach((t, k) => {
-      const w = poids[k];
-      const mid = t.mid.map((p, i) => {
-        v.set(...p);
-        return v.clone().lerp(v.clone().applyMatrix4(D), w[i + 1]).toArray();
-      });
-      const b = v.set(...t.b).applyMatrix4(D).toArray();
-      const db = new THREE.Vector3(...t.db).applyQuaternion(Dq).toArray();
-      flex(B, t.a, t.da, b, db, mid, t.r, { ends: t.ends || [true, true], k: t.k });
-    });
-    for (const o of [...gMobiles.children]) {
-      gMobiles.remove(o);
-      o.traverse((m) => m.geometry?.dispose());
-    }
-    gMobiles.add(B.group());
+    D.mat = (c) => c.addScaledVector(AXE_MAT, g).sub(PIV).applyQuaternion(R).add(PIV);
+    D.pivot = (c) => c.sub(PIV).applyQuaternion(R).add(PIV);
+    D.vanne = (c) => c.sub(BAS).applyQuaternion(Rv).add(BAS);
+    for (const { plier, sur } of souples) plier(D[sur]);
   }
-
-  // Objets que l'animation déplace (le jeu ne doit pas les fusionner avec le décor fixe).
-  const mobiles = [...tournent, ...valves.map((x) => x.p), mast, extra, ...bascule.flatMap(({ v: vb }) => [vb.fut, vb.tige])];
-  return { poser, extra, mobiles };
+  return { poser, compte: { souples: souples.length, surMat: surMat.children.length, surVanne: surVanne.children.length } };
 }
 
 // ---------------------------------------------------------------------------- scène du site
@@ -252,8 +223,7 @@ export function animerTransport(root) {
  */
 export function monter(container) {
   const model = buildProcedural(builders, 'F04');
-  const root = model.root;
-  const anim = animerTransport(root);
+  const anim = animerTransport(model.root);
   model.view = { dir: [0.9, 0.5, 1.2] };
 
   const viewer = new Viewer(container, { onHover: () => {}, onSelect: () => {} });

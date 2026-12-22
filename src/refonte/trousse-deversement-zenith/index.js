@@ -74,9 +74,10 @@ function baril() {
   return g;
 }
 
-/** Repère 2 : couvercle : bord roulé sous le cerceau, gorge, dessus en creux à anneau de renfort. */
+/** Repère 2 : couvercle : bord roulé sous le cerceau, gorge, dessus en creux à anneau de renfort ; le dessous suit la gorge à
+ *  l'épaisseur de la paroi. */
 function couvercle() {
-  const y = BARIL.hCouvercle, P = conges([[0, y - 15], [190, y - 15, 2], [200, y - 4.6, 2], [216, y - 4.6], [216, y - 20], [221, y - 20, 1], [221, y - 1, 3], [215, y, 2], [206, y, 3], [196, y - 12, 4], [142, y - 12, 2], [138, y - 8, 2], [128, y - 8, 2], [124, y - 12, 2], [34, y - 12, 1], [32, y - 10.5, 1], [0, y - 10.5]], 4);
+  const y = BARIL.hCouvercle, P = conges([[0, y - 15], [197.4, y - 15, 2], [206, y - 4.6, 2], [216, y - 4.6], [216, y - 20], [221, y - 20, 1], [221, y - 1, 3], [215, y, 2], [206, y, 3], [196, y - 12, 4], [142, y - 12, 2], [138, y - 8, 2], [128, y - 8, 2], [124, y - 12, 2], [34, y - 12, 1], [32, y - 10.5, 1], [0, y - 10.5]], 4);
   const geo = tour(P.map(([r, q]) => [r, q, 0.5]), { seg: 160, pli: 0.6, ton: (p) => { const r = Math.hypot(p[0], p[2]); return 1 - 0.32 * Math.exp(-(((r - 193) / 6) ** 2)) - 0.12 * Math.exp(-(((r - 122) / 4) ** 2)) - 0.1 * Math.exp(-(((r - 144) / 4) ** 2)); } });
   const p = geo.attributes.position, uv = geo.attributes.uv;
   for (let i = 0; i < p.count; i++) uv.setXY(i, 0.1 + p.getX(i) / 1.45, 0.5 + p.getZ(i) / 0.75);

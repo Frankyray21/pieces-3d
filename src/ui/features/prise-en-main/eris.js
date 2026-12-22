@@ -621,6 +621,7 @@ export function createSim() {
     return {
       power: s.power, control: s.control, pompe: s.pompe, compresseur: s.compresseur, mode: s.mode, couche: couche(), modeKey: s.modeKey,
       tramEnable: s.tramEnable, manual: s.manual, air: s.air, eau: s.eau, lock: s.lock, estop: s.estop, silence: s.silence,
+      stabAvant: s.stabAvant, stabArriere: s.stabArriere,
       alarmes: s.alarmes.length > 0, action: s.action, profondeurAtteinte: s.profondeurAtteinte,
       rotAvant: s.mode === 'drill' && s.R.x < 0, avanceAvant: s.mode === 'drill' && s.R.y > 0, Rcentre: !s.R.x && !s.R.y,
     };

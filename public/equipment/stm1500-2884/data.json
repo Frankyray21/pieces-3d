@@ -384,9 +384,9 @@
     ],
     [
      "16",
-     "UM-079-100A-12",
+     "UM-079-100A-12 HH",
      1,
-     "HH FOOT CLAMP BOYLES",
+     "FOOT CLAMP BOYLES",
      {
       "link": "P032"
      }
@@ -744,9 +744,9 @@
     ],
     [
      "15",
-     "UM-079-100A-12",
+     "UM-079-100A-12 HH",
      1,
-     "HH FOOT CLAMP BOYLES"
+     "FOOT CLAMP BOYLES"
     ],
     [
      "16",
@@ -2333,7 +2333,7 @@
      "REPAIR KIT (O-RINGS, SPINDLE, PACKING)"
     ]
    ],
-   "note": "Le manuel donne deux assemblages : UM-106-100AA-SC (surface compacte) et UM-106-10011-UG (sous terre compacte) ; dessin UM-106-100AAA. La foreuse étant souterraine, c'est le second qui est retenu."
+   "note": "Ne jamais utiliser sans eau (avertissement imprimé sur la page 1.16). Le manuel donne deux assemblages : UM-106-100AA-SC (surface compacte) et UM-106-10011-UG (sous terre compacte) ; dessin UM-106-100AAA. La foreuse étant souterraine, c'est le second qui est retenu."
   },
   "P030": {
    "title": "Wheel & hub",
@@ -3873,7 +3873,8 @@
       "pseudo": true
      }
     ]
-   ]
+   ],
+   "note": "À respecter (page 2.4) : ne pas souder sur la tête lorsqu'elle est assemblée ; chaîne à maillon riveté ou soudé seulement ; avant de refermer, mettre de la silicone (« silicone haute » au manuel) sans créer de débordement. Pour l'installation du mandrin, appeler Usinage Marcotte inc."
   },
   "P049": {
    "title": "Drilling head fitting details",
@@ -4341,7 +4342,8 @@
      8,
      "FLAT WASHER 1/2\""
     ]
-   ]
+   ],
+   "note": "À respecter (page 2.4) : pour l'installation du mandrin, appeler Usinage Marcotte inc. Ne pas souder sur la tête lorsqu'elle est assemblée."
   },
   "P068": {
    "title": "Power pack for 125HP-600V-60H",

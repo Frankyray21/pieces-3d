@@ -14,7 +14,7 @@ avec ses pages de dessin et de liste. Les lignes de pièces sont lues par
 position de colonne (Ref., Part No., QTY, UOM, Item name, Spare part
 description, Page, kg, NOTE) ; la colonne « Page » donne le lien vers le
 sous-assemblage. Les chapitres de schémas (air, hydraulique, électrique)
-deviennent des documents.
+deviennent des documents. Leurs noms français viennent de tools/sandvik_titres.py.
 
 Les champs descriptifs de l'équipement (nom, fabricant, fiche technique)
 viennent de son profil ; voir PROFILES ci-dessous.
@@ -25,6 +25,8 @@ import subprocess
 import sys
 
 import pdfplumber
+
+from sandvik_titres import en_francais
 
 # Chapitres dont les entrées sont des schémas (documents) plutôt que des
 # assemblages mécaniques. Repérés par leur titre dans la table des matières.
@@ -164,6 +166,30 @@ def join_pn(parts):
     return pn, marks
 
 
+# Renvois de page que la liste imprimée oublie, prouvés ailleurs au manuel :
+# (fiche, feuille, repère) -> (assemblage, note).
+LIENS = {
+    ("du311-std", "P208", "7"): ("P220", "La liste (page 209) porte le numéro CX025550, sans renvoi de page. "
+                                 "Le manuel détaille le porteur sous le numéro CX030872, page 220."),
+}
+
+# Lignes que le manuel imprime par erreur, vues sur la page : (fiche, feuille, numéro) -> note.
+ERREURS = {
+    ("du311-std", "P150", "CP007572"): "Erreur du manuel (page 151) : un moteur de 60 HP, 12 fois, dans une boîte de jonction. "
+                                       "Ce n'est pas un moteur de la machine ; vérifier le numéro avant de commander.",
+}
+
+
+def relier(key, rows):
+    for r in rows:
+        lien = LIENS.get((EQUIPMENT["id"], key, r[0]))
+        if lien:
+            r[4:] = [{**(r[4] if len(r) > 4 else {}), "link": lien[0], "note": lien[1]}]
+        erreur = ERREURS.get((EQUIPMENT["id"], key, r[1]))
+        if erreur:
+            r[4:] = [{**(r[4] if len(r) > 4 else {}), "note": erreur}]
+
+
 def to_row(r, link_of):
     ref = r["ref"][0]
     pn, marks = join_pn(r["pn"])
@@ -255,6 +281,7 @@ def main(path):
         for pg in lists:
             titles[sid(pg)] = f"{e['title']} — liste"
         key = sid(e["page"])
+        relier(key, rows)
         base = {"title": e["title"], "titleFr": e["title"], "pn": first["pn"], "rev": first["rev"],
                 "chapter": e["chapter"]["title"] if e["chapter"] else None}
         if e["chapter"] and DOC_CHAPTERS.search(e["chapter"]["title"]):
@@ -281,6 +308,8 @@ def main(path):
            "root": sid(toc[0]["page"]),
            "assemblies": assemblies,
            "documents": documents}
+    for titre in en_francais(out):
+        print(f"  titre sans nom français : « {titre} » (tools/sandvik_titres_fr.json)", file=sys.stderr)
     json.dump(out, sys.stdout, ensure_ascii=False, indent=1)
     sys.stdout.write("\n")
 

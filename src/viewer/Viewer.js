@@ -395,10 +395,35 @@ export class Viewer {
 
     // Contexte WebGL perdu puis rendu par le navigateur (retour d'une autre application sur un téléphone, mémoire
     // graphique reprise). three recharge géométries et textures, mais pas les reflets du studio, dessinés par la carte
-    // graphique : sans eux les métaux restent noirs, et une vue immobile ne serait jamais redessinée.
-    renderer.domElement.addEventListener('webglcontextrestored', () => this.setStudio(this._studio));
+    // graphique : sans eux les métaux restent noirs, et une vue immobile ne serait jamais redessinée. S'il ne revient pas,
+    // un avis le dit : il ne restait que les numéros des repères sur un fond vide.
+    this._perte = null;
+    renderer.domElement.addEventListener('webglcontextlost', () => this._attendreRetour());
+    renderer.domElement.addEventListener('webglcontextrestored', () => { this._finPerte(); this.setStudio(this._studio); });
 
     renderer.setAnimationLoop((time) => this._tick(time));
+  }
+
+  /** Contexte perdu : 4 s pour revenir, page visible ; ensuite, l'avis et son bouton « Recharger ». */
+  _attendreRetour() {
+    this._finPerte();
+    const verifier = () => {
+      if (document.hidden) { this._perte = { minuterie: setTimeout(verifier, 2000) }; return; }
+      const avis = document.createElement('div');
+      avis.className = 'vue-perdue';
+      avis.setAttribute('role', 'alert');
+      avis.innerHTML = '<p>L’image 3D ne revient pas.</p><button type="button" class="btn primary">Recharger</button>';
+      avis.querySelector('button').addEventListener('click', () => location.reload());
+      this.container.append(avis);
+      this._perte = { avis };
+    };
+    this._perte = { minuterie: setTimeout(verifier, 4000) };
+  }
+
+  _finPerte() {
+    clearTimeout(this._perte?.minuterie);
+    this._perte?.avis?.remove();
+    this._perte = null;
   }
 
   // ---------------------------------------------------------------- modèle
@@ -1861,7 +1886,9 @@ export class Viewer {
     this.overlay.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
     this.scene.environment?.dispose();
     this.renderer.dispose();
+    this._attendreRetour = () => {}; // contexte rendu exprès, juste après : rien à attendre
     this.renderer.forceContextLoss(); // rend le contexte WebGL tout de suite (le navigateur en limite le nombre)
+    this._finPerte();
     this.container.innerHTML = '';
   }
 }

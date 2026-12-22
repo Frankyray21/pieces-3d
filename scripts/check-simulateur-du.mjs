@@ -1,6 +1,7 @@
 // Contrôle des modules du simulateur d'opérateur DU sans navigateur ni scène 3D :
 //   - scénarios (scenarios.js) : chaque scénario a ses textes FR et EN, une partie dont toutes les étapes sont faites
 //     vaut 100 et réussit, une partie arrêtée par l'apprenant est un abandon, une faute critique la fait échouer ;
+//     inspection : la fiche d'un point dit quoi regarder sans nommer le défaut ;
 //   - progression (progres.js) avec un stockage simulé : meilleure note, essais, historique (30 au plus, le plus
 //     récent en tête), reprise depuis l'historique, effacement ;
 //   - bilan (bilan.js), le même pour la DU311 et la DU311-T : raisons d'un échec, étapes à refaire et leur page, geste
@@ -24,7 +25,9 @@ globalThis.localStorage = memoire();
 globalThis.document = { documentElement: {} };
 
 const R = new URL('../', import.meta.url);
-const { SCENARIOS, IDS, creerPartie, POINTS_INSPECTION, PANNES } = await import(new URL('src/simulateur-du/scenarios.js', R));
+const { SCENARIOS, IDS, creerPartie, POINTS_INSPECTION, TOUS_POINTS, pointsADefaut, PANNES } = await import(new URL('src/simulateur-du/scenarios.js', R));
+const { A_VOIR } = await import(new URL('src/simulateur-du/inspection-defauts.js', R));
+const Travail = await import(new URL('src/simulateur-du/intervention.js', R));
 const progres = await import(new URL('src/simulateur-du/progres.js', R));
 const I = await import(new URL('src/simulateur-du/i18n.js', R));
 const { T, createSim } = await import(new URL('src/ui/features/prise-en-main/eris.js', R));
@@ -57,9 +60,28 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
     c.evenement({ type: 'operateur-zone' }); c.pas(0.1);
     verifier(c.fini && !c.reussi && c.fautes.some((f) => f.critique), `${def.id} : faute critique → échoué`);
   }
-  for (const p of POINTS_INSPECTION) verifier(bilingue(p.t) && bilingue(p.ok) && bilingue(p.ko) && (p.ou || p.part || p.asm) && p.vue, `point d'inspection ${p.id} : textes FR/EN, position et vue`);
+  verifier(new Set(TOUS_POINTS.map((p) => p.id)).size === TOUS_POINTS.length, 'points des listes de contrôle : un nom par point (bilan.js les cherche par nom)');
+  for (const p of TOUS_POINTS) verifier(bilingue(p.t) && bilingue(p.ok) && bilingue(p.ko) && (p.ou || p.part || p.asm) && p.vue && Number.isFinite(p.page), `point de contrôle ${p.id} : textes FR/EN, position, vue et page`);
+  // inspection avant démarrage : un défaut tiré se voit sur la machine ; la fiche dit quoi regarder, sans le nommer, et
+  // les cinq autres points ne sont jamais tirés en défaut
+  const insp = SCENARIOS.find((x) => x.id === 'inspection'), aDefaut = pointsADefaut(insp);
+  verifier(aDefaut.length >= 3 && aDefaut.every((p) => p.voir) && aDefaut.some((p) => p.critique), `inspection : au moins trois défauts visibles sur la machine, dont un critique (${aDefaut.map((p) => p.id).join(', ')})`);
+  for (const p of aDefaut) {
+    verifier(bilingue(p.voir) && ['fr', 'en'].every((l) => p.voir[l] !== p.ok[l] && p.voir[l] !== p.ko[l]) && !/défaut|fuite|flaque|manqu|ouvert|cuivre|rouge|vert\b/i.test(p.voir.fr) && !/defect|leak|puddle|missing|open|copper|\bred\b|green/i.test(p.voir.en), `point ${p.id} : la fiche dit quoi regarder, sans nommer ce qu'on y voit`);
+    verifier(A_VOIR[p.id]?.length, `point ${p.id} : endroit à voir (inspection-defauts.js)`);
+  }
+  verifier(pointsADefaut(SCENARIOS.find((x) => x.id === 'preparer')).length === 5, 'préparer le poste : les cinq points peuvent être à corriger');
+  // avertissements en tête des procédures (p. 155, 167, 200, 232) : dits au début, FR/EN, page citée, une phrase ou deux
+  for (const [id, p] of [['mise-en-place', 155], ['forer', 232], ['ajouter', 200], ['remonter', 200], ['replier', 155]]) {
+    const { avis } = SCENARIOS.find((x) => x.id === id);
+    verifier(bilingue(avis ?? {}) && ['fr', 'en'].every((l) => new RegExp(`\\b${p}\\)`).test(avis[l]) && avis[l].length < 150), `${id} : avertissement FR/EN avec la page ${p}`);
+  }
   for (const p of PANNES) verifier(bilingue(p.cause) && bilingue(p.correctif) && p.faux.every(bilingue), `alarme ${p.n} : cause, fausses causes et correctif FR/EN`);
-  if (echecs === e0) console.log(`✓ scénarios : ${SCENARIOS.length} scénarios FR/EN, 100 et réussi étapes faites, abandon et faute critique ; ${POINTS_INSPECTION.length} points d'inspection, ${PANNES.length} alarmes`);
+  // travail après une alarme (p. 47 à 50) : circuit connu, boutons et messages FR/EN ; l'air et l'huile se purgent (p. 48)
+  for (const p of PANNES) verifier(['eau', 'air', 'huile', 'electrique'].includes(p.circuit), `alarme ${p.n} : circuit « ${p.circuit} »`);
+  verifier(PANNES.filter(Travail.aPurger).map((p) => p.n).join() === '4,15,16,23', `alarmes à purger : ${PANNES.filter(Travail.aPurger).map((p) => p.n).join(', ')}`);
+  verifier(Object.values(Travail.BOUTONS).every(bilingue) && Object.values(Travail.MESSAGES).every(([x, ton]) => bilingue(x) && ton), 'travail après une alarme : boutons et messages FR/EN');
+  if (echecs === e0) console.log(`✓ scénarios : ${SCENARIOS.length} scénarios FR/EN, 100 et réussi étapes faites, abandon et faute critique ; ${TOUS_POINTS.length} points de contrôle, ${PANNES.length} alarmes`);
 }
 
 // ---------------------------------------------------------------- progression et historique

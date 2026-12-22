@@ -542,9 +542,10 @@ export function creerScene(conteneur, qualite) {
   ecranSim?.addEventListener('sim:pret', surPret);
   const fige = (now) => enPause() && now - tAction > REPLACER && !(coupeOuverte() && ecranSim.querySelector('.sm-seq:not([hidden])'));
   const coupeOuverte = () => !!ecranSim?.classList.contains('avec-coupe');
-  const vueCachee = () => coupeOuverte() && !!ecranSim.querySelector('.sm-coupe.grande');
+  // (pendant le défi, defi.css masque la coupe sans la fermer : la vue est devant, elle se dessine)
+  const vueCachee = () => coupeOuverte() && !ecranSim.classList.contains('defi-actif') && !!ecranSim.querySelector('.sm-coupe.grande');
   // coupe agrandie au repos (coupe-fluide.js) et machine en pause : rien ne bouge nulle part
-  const toutDort = () => enPause() && coupeOuverte() && !!ecranSim.querySelector('.sm-coupe.grande.au-repos');
+  const toutDort = () => enPause() && vueCachee() && !!ecranSim.querySelector('.sm-coupe.grande.au-repos');
 
   // ---------------------------------------------------------------- contexte graphique perdu
 
@@ -603,6 +604,7 @@ export function creerScene(conteneur, qualite) {
   // deux images ; avec le plafond de 30 images/s, c'est le vrai coût d'une image (la remontée reste possible).
   let facteurParticules = 1; // part des particules émises (1 : toutes)
   let plafondPalier = false, batterieFaible = false; // 30 images/s au plus
+  let prochaine = 0; // téléphone : heure de la prochaine image (60 par seconde au plus)
   const dprDepart = renderer.getPixelRatio();
   const paliers = [
     { faire: () => renderer.getPixelRatio() > 1.26 && (renderer.setPixelRatio(1.25), redimensionner(), true),
@@ -685,6 +687,9 @@ export function creerScene(conteneur, qualite) {
     }
     // plafond de 30 images/s (batterie faible, ou dernier palier d'allègement sur téléphone) : image sautée
     if ((plafondPalier || batterieFaible) && now - dernier < 1000 / 30 - 4) return;
+    // téléphone : 60 images par seconde au plus (écran à 90 ou 120 Hz : de la chaleur et de la batterie pour rien). Prochaine :
+    // heure de la suivante, 1/63 s plus tard, avec 1,5 ms de tolérance et 5 ms de retard rattrapé au plus : à 60 Hz, aucune n'est sautée
+    if (qualite.appareil === 'telephone') { if (now < prochaine - 1.5) return; prochaine = Math.max(prochaine, now - 5) + 1000 / 63; }
     // (jamais négatif : l'heure donnée à l'image peut précéder dernier, pris avec performance.now() après une longue
     // préparation ; un pas négatif faisait tourner la broche et couler l'eau à l'envers au démarrage d'un ordi lent)
     const brut = Math.max(0, (now - dernier) / 1000);

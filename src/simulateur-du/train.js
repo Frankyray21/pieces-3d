@@ -87,6 +87,8 @@ const COLLET = 0.25; // m, estimé : collier de roche qui guide le taillant (p. 
 export const ROP = 0.01;
 const LEVE = 0.004; // m, estimée : levée qui retire le poids de la plaque (rôle : p. 202, étape 14 ; valeur non donnée)
 const RPM_MAX = 70; // p. 95 et 181
+/** Vitesse de rotation (tr/min) réglée pour Drill Lock (Rotation Increase, Rotation Decrease, p. 145). */
+const rpmVerrou = (s) => RPM_MAX * Math.max(0.15, s.rotationVitesse / 100);
 const RPM_VISSAGE = 60; // tr/min, estimée : rotation rapide (p. 144), au plus 70 tr/min (p. 181)
 // m/s, estimées : avance lente au vissage et levage lent au dévissage (p. 144) ; recul automatique (fin de Drill
 // Lock, profondeur prédéfinie, antiblocage Accrafeed), dont la distance se règle dans l'écran de configuration (p. 230)
@@ -103,6 +105,22 @@ const BIT_LOAD = 8000;
 // par mètre : à 30 m, 1 200 N·m, soit environ 49 bar (705 psi) de pression de rotation, sous le seuil de l'antiblocage
 // Accrafeed (1200 psi), qui sert aux trous de plus de 30 m (p. 230). cale : couple d'un joint calé.
 const COUPLE = { libre: 300, forage: 600, parMetre: 20, cale: 4000 };
+// Trou qui se bloque en terrain fracturé (p. 240 et 241) : les débris diminuent, la pression de rotation monte, le
+// taillant n'avance presque plus. Le manuel ne donne ni durée ni pression : valeurs du simulateur. T_BLOQUE s de
+// percussion du premier signe au train coincé ; T_NETTOIE s de rotation, taillant décollé, pour nettoyer un trou tout à
+// fait bloqué (deux fois plus sans air de rinçage, qui n'est pas indispensable, p. 241) ; COUPLE_BLOQUE : couple au fond
+// presque triplé, soit une pression de rotation un peu sous les 1200 psi de l'antiblocage (p. 230) ; SANS_ROTATION :
+// recul (m) sans tourner compté comme une faute. Les signes sont nets dès les premières secondes (racine de
+// l'avancement) : débris réduits de moitié et pression d'une fois et demie en deux secondes environ.
+const T_BLOQUE = 20, T_NETTOIE = 8, COUPLE_BLOQUE = 1.8, SANS_ROTATION = 0.1;
+// Amorçage (p. 233, étapes 7 à 9 : avancer lentement jusqu'au roc, tourner lentement, avancer et tourner doucement jusqu'au
+// collier). Sans rotation, le taillant ne fait que son empreinte (m), puis le trou n'avance plus : effet estimé. « Lentement »
+// n'est pas chiffré par le manuel, limites du simulateur pour le conseil affiché : rotation sous celle du forage (45 tr/min,
+// p. 183), approche du roc à la moitié de la pleine vitesse de l'avance au plus (m/s).
+const EMPREINTE = 0.03, RPM_COLLIER = 45, V_APPROCHE = 0.15;
+// Rinçage du trou avant de couper l'eau et l'air (p. 200 et 204, étape 2) : s d'air rotation arrêtée, méplats alignés, taillant
+// décollé du fond. Le manuel ne donne pas de durée : valeur du simulateur.
+export const RINCAGE = 5;
 // kg : tête de rotation et son chariot (masses des corps spin et feed du circuit, du311-std.js, estimées) ; leur poids
 // pèse sur l'avance comme celui du train qu'elle tient (forcesAvance), et le levage le compte aussi (hydraulics.js).
 export const MASSE_TETE = HYDRAULICS.masses.feed + HYDRAULICS.masses.spin;
@@ -255,6 +273,12 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     // Reset Hole Depth (p. 137) : profondeur réelle (m) prise pour zéro de la profondeur affichée, et dernier compte
     // de remises à zéro vu (s.resetProfondeur, eris.js ; null : pas encore lu)
     origine: 0, resetVu: null, resetAuRoc: false, aSec: 0, tropPoids: 0,
+    // trou qui se bloque (bloquer) : profondeur (m) où il commence (null : roche saine), avancement de 0 à 1, taillant
+    // décollé depuis, recul sans rotation (m), profondeur où le trou a été nettoyé (null : pas encore), débris qui sortent
+    // (part de la normale, effets.js)
+    fissure: null, bouchon: 0, decolle: false, sansRotation: 0, propre: null, hFond: 0, debris: 1,
+    // amorçage : hauteur de la tête au pas précédent (m), vitesse de descente (m/s), durées sans rotation et trop vite (s)
+    fPrec: null, vDescente: 0, tSansTour: 0, tVite: 0, rince: 0, vuAligne: false,
   };
 
   const haut = (it) => it.y + it.L;
@@ -644,7 +668,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     if (E.recul > 0) {
       feed = { fn: 'feed', v: V_RECUL };
     } else if (s.lock) {
-      rpm = RPM_MAX * Math.max(0.15, s.rotationVitesse / 100);
+      rpm = rpmVerrou(s);
       // vitesse d'avance automatique (p. 145) : l'abaissement règle une pression (p. 182), pas la vitesse. Ouverture du
       // tiroir de 50 %, vitesse prédéfinie de l'Accrafeed (réglage par défaut du menu de configuration, p. 230, étape 5) ;
       // en forage manuel et en forage inversé, le manuel ne la donne pas : même valeur, estimée. Elle reste au-dessus de
@@ -709,7 +733,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     if (rpm) {
       // couple résistant : forage au fond (verrouillé, ou rotation vers l'avant), sinon rotation libre. Une charge
       // excessive sur le taillant augmente le couple, donc la pression de rotation (p. 184 et 234 ; loi estimée, au plus
-      // le double) ; un trépan coincé aussi (E.blocage, p. 230).
+      // le double) ; un trépan coincé ou un trou qui se bloque aussi (E.blocage, p. 230 et 240).
       const conseillee = s.air ? CHARGE_CONSEILLEE.forage : CHARGE_CONSEILLEE.collier;
       const exces = Math.min(2, Math.max(0, E.charge / conseillee - 1));
       // Rotation calée au pas précédent dans le même sens (joint serré et objet tenu, ou fin de Makeup « à pleine
@@ -717,7 +741,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       const couple = E.cale && E.cale === Math.sign(rpm) ? COUPLE.cale
         : auFond && (s.lock || cmd.rotation > 0)
           ? (COUPLE.forage + COUPLE.parMetre * profondeur()) * (1 + 0.5 * exces) * (1 + (E.blocage || 0))
-          : COUPLE.libre;
+          : COUPLE.libre * (1 + (E.blocage || 0));
       dem.push({ fn: 'spin', v: -rpm * RAD, ext: couple });
     }
     if (feed) dem.push(feed);
@@ -1003,6 +1027,46 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
   }
 
   // ---------------------------------------------------------------- forage
+  /** Trou qui se bloque (p. 240 et 241), passé la profondeur E.fissure : il se bloque tant que le taillant frappe au fond,
+   *  se nettoie taillant décollé, tête en rotation. air : air de rinçage dans le trou. */
+  function bloquer(dt, air) {
+    const h = E.trou ? marteau.y - E.trou.fond : 0, monte = Math.max(0, h - E.hFond);
+    E.hFond = h;
+    if (E.fissure === null || (!E.bouchon && !(E.percussion && profondeur() >= E.fissure))) return;
+    if (E.percussion) {
+      if (!E.bouchon) emit({ type: 'blocage' });
+      if (E.decolle) {
+        E.decolle = false;
+        emit({ type: 'force' });
+        dire(t2('Le trou n’est pas nettoyé : ne pas pousser. Reculer doucement l’avance en gardant la rotation, jusqu’à ce que les débris ressortent (p. 241).', 'The hole is not clean: do not push. Reverse the feed gently while keeping the rotation on, until the cuttings come out again (p. 241).'));
+      }
+      const avant = E.bouchon;
+      E.bouchon = Math.min(1, avant + dt / T_BLOQUE);
+      if (avant < 1 && E.bouchon >= 1) {
+        emit({ type: 'coince' });
+        dire(t2('Trop tard : plus de débris, le train est coincé. Désactiver Drill Lock, puis reculer doucement l’avance en gardant la rotation (p. 241).', 'Too late: no more cuttings, the string is stuck. Turn Drill Lock off, then reverse the feed gently while keeping the rotation on (p. 241).'));
+      }
+    } else if (h > 0.02) {
+      E.decolle = true;
+      if (E.rpm > 5) {
+        E.bouchon = Math.max(0, E.bouchon - dt / (air ? T_NETTOIE : 2 * T_NETTOIE));
+        if (!E.bouchon) {
+          E.fissure = null; E.decolle = false; E.propre = profondeur();
+          emit({ type: 'trou-propre' });
+          dire(t2('Les débris ressortent, la pression de rotation est retombée : le trou est propre. Reprendre doucement (p. 241).', 'The cuttings come out again, the rotation pressure has dropped: the hole is clean. Resume gently (p. 241).'));
+        }
+      } else if (!(E.recul > 0)) {
+        const avant = E.sansRotation;
+        E.sansRotation += monte;
+        if (avant <= SANS_ROTATION && E.sansRotation > SANS_ROTATION) {
+          emit({ type: 'sans-rotation' });
+          dire(t2('Garder la rotation en reculant : manette droite en bas à gauche (p. 241).', 'Keep the rotation on while reversing: right joystick down and left (p. 241).'));
+        }
+      }
+    }
+    E.blocage = COUPLE_BLOQUE * Math.sqrt(E.bouchon);
+    E.debris = Math.max(0, 1 - 1.5 * Math.sqrt(E.bouchon));
+  }
   function forer(dt, s, ok) {
     const ch = chaine();
     const lie = ch.includes(marteau);
@@ -1016,6 +1080,22 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     E.taux = 0;
     if (E.recul > 0) E.recul = Math.max(0, E.recul - dt);
     s.recul = E.recul;
+    bloquer(dt, air);
+    // vitesse de descente de la tête, gardée quelques pas : au contact, l'avance est déjà arrêtée par le roc
+    const f1 = v('feed');
+    E.vDescente = Math.max(((E.fPrec ?? f1) - f1) / dt, 0.7 * E.vDescente);
+    E.fPrec = f1;
+    if (!E.percussion) E.tSansTour = E.tVite = 0; // conseils d'amorçage : comptés d'un seul tenant
+    // rinçage : compté dès que les méplats ont été alignés (la tête peut bouger ensuite), annoncé seulement à cette place
+    const la = meplatsAlignes(aLaPlaque());
+    E.vuAligne = !E.percussion && (E.vuAligne || !!la);
+    if (E.percussion) E.rince = 0;
+    else if (E.vuAligne && E.trou && air && lie && !E.surFond && Math.abs(E.rpm) < 1) {
+      const avant = E.rince;
+      E.rince += dt;
+      if (la && !avant) dire(t2('Le trou se rince : garder l’air ouvert quelques secondes (p. 200, étape 2).', 'The hole is being flushed: keep the air on for a few seconds (p. 200, step 2).'));
+      else if (la && avant < RINCAGE && E.rince >= RINCAGE) dire(t2('Trou rincé : couper l’eau, puis l’air (p. 200, étape 3).', 'Hole flushed: turn off the water, then the air (p. 200, step 3).'));
+    }
     if (!E.percussion) {
       // fin de course pendant le forage verrouillé (p. 233, étape 14)
       if (s.lock && lie && v('feed') <= rig.bodies.get('feed').min + 1e-4 && !E.finCourse) {
@@ -1025,9 +1105,20 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       }
       return false;
     }
-    if (!E.trou) { ouvrirTrou(fond); emit({ type: 'trou' }); }
+    if (!E.trou) {
+      ouvrirTrou(fond); emit({ type: 'trou' });
+      if (E.vDescente > V_APPROCHE) dire(t2('Roc abordé trop vite : avancer lentement, manette à peine poussée ou par petits coups (p. 233, étape 7).', 'Rock approached too fast: feed slowly, joystick barely pushed or in short taps (p. 233, step 7).'));
+    }
     suivreReset(s);
     const p0 = profondeur();
+    // amorçage sans rotation, ou à la vitesse du forage : conseil, une fois par manque (p. 233, étapes 8 et 9)
+    if (p0 < COLLET) {
+      const av = [E.tSansTour, E.tVite];
+      E.tSansTour = E.rpm <= 5 ? E.tSansTour + dt : 0;
+      E.tVite = E.rpm > RPM_COLLIER ? E.tVite + dt : 0;
+      if (av[0] < 1 && E.tSansTour >= 1) dire(t2('Le trou n’avance pas sans rotation : tourner lentement en avançant, manette droite en haut à gauche, jusqu’au collier de roche (p. 233, étapes 8 et 9).', 'The hole does not advance without rotation: rotate slowly while feeding, right joystick up and left, until the rock collar forms (p. 233, steps 8 and 9).'));
+      else if (av[1] < 0.5 && E.tVite >= 0.5) dire(t2('Rotation trop rapide pour amorcer : tourner doucement jusqu’au collier de roche, manette à peine poussée ou par petits coups (p. 233, étapes 8 et 9).', 'Rotation too fast for collaring: rotate gently until the rock collar forms, joystick barely pushed or in short taps (p. 233, steps 8 and 9).'));
+    }
     // fautes d'amorçage (p. 232 et 233)
     if (p0 < COLLET && s.air && !E.fautes.has('air-tot')) { E.fautes.add('air-tot'); emit({ type: 'air-tot' }); }
     if (p0 < COLLET && E.c > 0.02 && !E.fautes.has('guide-ouvert')) { E.fautes.add('guide-ouvert'); emit({ type: 'guide-ouvert' }); }
@@ -1036,9 +1127,10 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       dire(t2('Joint fileté pas serré : le serrer avant de forer, avec la pleine puissance de la tête (p. 203).', 'Threaded joint not tight: make it up before drilling, with full top drive power (p. 203).'));
     }
     // facteurs de la pénétration (estimés) : air de collier, ou air de forage avec le surpresseur (p. 186, 233) ; tête
-    // qui tourne ou non (la vitesse de rotation n'y change presque rien, p. 183)
+    // qui tourne ou non (la vitesse de rotation n'y change presque rien, p. 183) ; avant le collier, sans rotation, rien de
+    // plus que l'empreinte du taillant (p. 233, étapes 8 et 9)
     const kAir = s.air ? 1 : 0.35;
-    const kRot = E.rpm > 5 ? 1 : 0.25;
+    const kRot = E.rpm > 5 ? 1 : p0 >= COLLET ? 0.25 : p0 < EMPREINTE ? 0.25 : 0;
     // charge sur le taillant (p. 183-184) : insuffisante, l'énergie de frappe reste dans le marteau ; au-delà de la charge
     // conseillée, un poids supplémentaire n'augmente presque plus la pénétration (p. 233, étape 10). Loi estimée.
     const conseillee = s.air ? CHARGE_CONSEILLEE.forage : CHARGE_CONSEILLEE.collier;
@@ -1047,9 +1139,10 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     // (p. 186). Effet estimé.
     const qEau = debitEau(s);
     const eau = 0.6 + 0.4 * Math.min(1, qEau / EAU_LPM_MIN);
-    const taux = (ROP * kAir * kRot * kCharge * eau) / (E.rocDur || 1);
+    // trou qui se bloque : le taillant n'avance presque plus, et le temps accéléré s'efface (on voit les signes en temps réel)
+    const taux = ((ROP * kAir * kRot * kCharge * eau) / (E.rocDur || 1)) * (1 - E.bouchon);
     E.taux = taux;
-    E.trou.fond -= taux * (E.vitesse || 1) * dt;
+    E.trou.fond -= taux * (1 + ((E.vitesse || 1) - 1) * Math.max(0, 1 - 5 * E.bouchon)) * dt;
     const p1 = profondeur();
     s.profondeurTotale = (s.profondeurTotale || 0) + (p1 - p0) / PI_M;
     // trop de poids sur le taillant : couple de rotation en hausse, trou dévié (p. 184), foret usé (p. 233, étape 10)
@@ -1101,6 +1194,8 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     // pression, ne monte à la pression d'abaissement réglée qu'en appui (taillant au fond ou course arrêtée par une
     // butée) ; quand il descend librement, il est à la pression de sa charge, calculée par le circuit.
     const f = forcesAvance(s, chaine());
+    E.chargeReglee = Math.max(0, f.nette);
+    E.rpmReglee = rpmVerrou(s);
     const leve = E.pLevage > 0;
     const pousse = ok && !leve && (s.lock || (cmdCour.avance || 0) > 0);
     const appui = E.appui || E.surFond || E.percussion;
@@ -1153,7 +1248,8 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
   /**
    * nom : 'transport' (marteau rangé, guide-mèche fermé), 'forage' (idem, guide-mèche ouvert), 'fin-marteau' (marteau
    * foré sur toute la course, recul fait), 'fore' (marteau et n tiges dans le trou, fin de course et recul faits),
-   * 'forage-en-cours' (marteau et tige 1, taillant au fond).
+   * 'forage-en-cours' (marteau et tige 1, taillant au fond), 'train-range' (marteau rangé, trou de n tiges fini au pied
+   * du mât).
    */
   function depart(nom, n = 1) {
     for (const t of E.trous) { scene.remove(t.groupe); t.groupe.traverse((o) => { o.geometry?.dispose?.(); if (o === t.tas) o.material.dispose(); }); }
@@ -1161,11 +1257,13 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       axe: [marteau], td: null, pince: null, o: 0, c: GUIDE.guide, plaqueSur: null, plaqueBute: false, spline: false,
       trou: null, trous: [], rpm: 0, percussion: false, taux: 0, recul: 0, ajuste: false, lockPrec: false, finCourse: false,
       indexPrec: 0, surFond: false, fautes: new Set(), eauBasse: false,
-      charge: 0, pRot: 0, rotAvant: false, retenueAuto: 0, antiblocage: 0, blocage: 0, pLevage: 0, cosAxe: 1,
+      charge: 0, chargeReglee: 0, rpmReglee: 0, pRot: 0, rotAvant: false, retenueAuto: 0, antiblocage: 0, blocage: 0, pLevage: 0, cosAxe: 1,
       cale: 0, cycleAntiblocage: false, appui: false, pAvance: 0,
     // Reset Hole Depth (p. 137) : profondeur réelle (m) prise pour zéro de la profondeur affichée, et dernier compte
     // de remises à zéro vu (s.resetProfondeur, eris.js ; null : pas encore lu)
     origine: 0, resetVu: null, resetAuRoc: false, aSec: 0, tropPoids: 0,
+    fissure: null, bouchon: 0, decolle: false, sansRotation: 0, propre: null, hFond: 0, debris: 1,
+    fPrec: null, vDescente: 0, tSansTour: 0, tVite: 0, rince: 0, vuAligne: false,
     });
     E.refus.clear();
     for (const it of items) { it.ang = 0; it.bas = null; if (it.kind === 'tige') { it.lieu = 'poche'; it.k = it.id - 1; it.y = RAMPE; } }
@@ -1199,7 +1297,9 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       const sol = solAxe();
       if (sol > -Infinity) {
         ouvrirTrou(sol);
-        E.trou.fond = nom === 'forage-en-cours' ? marteau.y : marteau.y - 0.04;
+        // train rangé : marteau dans le centreur, trou de n tiges au pied du mât (taillant où l'aurait laissé 'fore')
+        const taillant = nom === 'train-range' ? 0.32 - MARTEAU.L - n * TIGE.L : marteau.y;
+        E.trou.fond = nom === 'forage-en-cours' ? marteau.y : taillant - 0.04;
         E.trou.collet = true;
         // déblais déjà sortis de la profondeur de départ ; trou foré à l'eau depuis le collet (p. 186) : EAU_PAR_M
         // litres par mètre (estimé), sauf le marteau seul, amorcé à l'air de collier (p. 233)
@@ -1215,7 +1315,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
   function etat() {
     const ch = chaine();
     return {
-      f: v('feed'), td: E.td ? { id: E.td.item.id, eng: E.td.eng, casse: E.td.casse } : null,
+      f: v('feed'), td: E.td ? { id: E.td.item.id, eng: E.td.eng, casse: E.td.casse, quart: E.td.casse ? E.td.quart : E.td.rupt || 0 } : null, // quart : rotation inverse depuis le joint serré (rad)
       chaine: ch.map((it) => it.id), axe: E.axe.map((it) => ({ id: it.id, y: it.y, bas: it.bas && { ...it.bas } })),
       plaque: E.plaqueSur ? 'engagee' : v('slip') >= rig.bodies.get('slip').max - 1e-4 ? 'ouverte' : E.plaqueBute ? 'bute' : 'fermee',
       plaqueSur: E.plaqueSur?.id ?? null, aligne: meplatsAlignes(aLaPlaque()), chargee: !!E.plaqueSur && haut(E.plaqueSur) < JOINT + LEVE,
@@ -1225,6 +1325,10 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       tigesTrou: dansLeTrou(), carrousel: items.filter((it) => it.lieu === 'poche').length, transfert: transfert(),
       alveolePleine: pleine(transfert()), marteauRange: chaine().includes(marteau) && marteau.y >= HAMMER_STOW - 0.01,
       rpm: E.rpm, taux: E.taux, recul: E.recul, ajuste: !!E.ajuste,
+      // réglages de la console traduits : charge que l'avance mettrait sur le taillant (N), rotation de Drill Lock (tr/min)
+      chargeReglee: E.chargeReglee, rpmReglee: E.rpmReglee,
+      // trou qui se bloque : avancement (0 à 1), taillant au-dessus du fond (m), profondeur où il a été nettoyé
+      bouchon: E.bouchon, hFond: E.hFond, propre: E.propre, rince: E.rince,
       charge: E.charge, pRot: E.pRot, antiblocage: E.antiblocage, retenueAuto: E.retenueAuto, pLevage: E.pLevage,
     };
   }
@@ -1232,6 +1336,8 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
   depart('transport');
   return {
     E, items, marteau, depart, preparer, appliquer, placer, etat, profondeur, dansLeTrou, solAxe, stage,
+    /** Roche fracturée d (m) plus bas que le fond actuel : le trou s'y bloquera (scénario « blocage »). */
+    fracturer: (d) => { E.fissure = profondeur() + d; },
     /** Contrôle du toit appelé quand la tête monte (pilote.js) : f(f0, f1) rend false pour la laisser en f0. */
     setLimiteToit: (f) => { limiteToit = f; },
     /** Uniformes du sol (decor/sol.js) : la texture des cuttings (uCuttings) habille le bourrelet une fois chargée. */

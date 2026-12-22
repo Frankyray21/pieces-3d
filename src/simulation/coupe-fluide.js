@@ -143,19 +143,28 @@ export function creerRepos(surRepos = () => {}) {
 // ---------------------------------------------------------------- finesse automatique
 
 // ms ; images : au moins autant d'images pour décider (une image isolée très lente ne change rien)
-const FIN = { lente: 40, vite: 20, fenetre: 1500, images: 6, haut: 8000, attente: 1000, depart: 2500, rechute: 20000, rechutes: 3 };
+const FIN = {
+  lente: 40, moyenne: 28, vite: 20, gain: 0.9, vain: 1.3, // (valeurs non validées, essayées hors de la page)
+  fenetre: 1500, images: 6, haut: 8000, hautDoux: 60000, attente: 1000, depart: 2500, rechute: 20000, rechutes: 3,
+};
 const CRANS = [1.25, 1, 0.8]; // pixels du rendu par pixel de la page, sous la finesse de départ
 
 /**
- * Finesse automatique, même règle que adapter() de scene.js : images trop lentes en moyenne pendant 1,5 s : un cran de moins ;
- * longtemps rapides (qualité Automatique) : un cran de plus ; après trois rechutes, on ne remonte plus. Les noms, en HTML,
- * restent nets ; traits et hachures gardent leur largeur (réglés en pixels de la page).
+ * Finesse automatique, comme adapter() de scene.js : images trop lentes en moyenne pendant 1,5 s : un cran de moins. Trop lentes :
+ * plus de 28 ms (moins de 36 images par seconde) tant que le cran d'après garde au moins un pixel par pixel de la page, plus de
+ * 40 ms (25 images par seconde) pour descendre dessous. Le cran descendu doit gagner au moins 10 %, sinon il est rendu et n'est
+ * plus réessayé à cette vitesse-là (le processeur, ou un écran à 30 Hz, fixe le rythme : l'image serait moins fine pour rien).
+ * Longtemps rapides (qualité Automatique) : un cran de plus, après 8 s, ou après une minute s'il a été quitté pour une lenteur
+ * moyenne : cet essai-là n'a lieu qu'une fois, pas d'aller-retour qui se voie. Après trois rechutes, on ne remonte plus. Les
+ * noms, en HTML, restent nets ; traits et hachures gardent leur largeur (réglés en pixels de la page).
  * depart : finesse de départ ; auto : peut remonter ; poser(finesse).
  * image(compte) : au début de chaque image ; compte : l'image d'avant a été dessinée et mesure bien la vitesse de la coupe.
  */
 export function creerFinesse({ depart, auto, poser }) {
   const crans = [depart, ...CRANS.filter((x) => x < depart * 0.95)];
   let i = 0, tPrec = 0, attente = FIN.depart, duree = 0, somme = 0, nb = 0, dureeH = 0, sommeH = 0, nbH = 0, rechutes = 0, depuisHausse = Infinity;
+  let essai = 0, vain = 0; // ms par image avant le cran qu'on vient de descendre (0 : rien à vérifier), et là où descendre n'a rien donné
+  const doux = []; // cran quitté pour une lenteur moyenne
   const vider = () => { duree = somme = nb = dureeH = sommeH = nbH = 0; };
   const changer = (j) => { i = j; attente = FIN.attente; vider(); poser(crans[i]); };
   // onglet caché puis revenu : le temps passé ailleurs ne compte pas
@@ -169,17 +178,22 @@ export function creerFinesse({ depart, auto, poser }) {
       const x = Math.min(ecoule, 250); // (un arrêt isolé, comme l'arrivée d'une pièce, ne compte que pour un quart de seconde)
       depuisHausse += x;
       if (attente > 0) { attente -= x; return; }
-      if (i < crans.length - 1) {
+      if (i < crans.length - 1 || essai) {
         duree += x; somme += x; nb++;
         if (duree >= FIN.fenetre && nb >= FIN.images) {
-          const lente = somme / nb > FIN.lente;
-          duree = somme = nb = 0;
-          if (lente) { if (depuisHausse < FIN.rechute) rechutes++; changer(i + 1); return; }
+          const moy = somme / nb, avant = essai;
+          duree = somme = nb = essai = 0;
+          if (avant && moy > FIN.gain * avant) { vain = avant; changer(i - 1); return; } // (rien gagné : cran rendu)
+          if (i < crans.length - 1 && moy > (crans[i + 1] >= 1 ? FIN.moyenne : FIN.lente) && moy > FIN.vain * vain) {
+            doux[i] = moy <= FIN.lente;
+            if (depuisHausse < FIN.rechute) rechutes = doux[i] ? FIN.rechutes : rechutes + 1;
+            essai = moy; changer(i + 1); return;
+          }
         }
       }
       if (!auto || !i || rechutes >= FIN.rechutes) return;
       dureeH += x; sommeH += x; nbH++;
-      if (dureeH < FIN.haut * 2 ** rechutes) return;
+      if (dureeH < (doux[i - 1] ? FIN.hautDoux : FIN.haut * 2 ** rechutes)) return;
       const vite = sommeH / nbH < FIN.vite;
       dureeH = sommeH = nbH = 0;
       if (vite) { depuisHausse = 0; changer(i - 1); }

@@ -85,6 +85,7 @@ import { systemOf } from './ui/systems.js';
 import { icon } from './ui/icons.js';
 import { keyRows } from './ui/rows.js';
 import { horsLigne } from './hors-ligne/enregistrer.js';
+import { secourir } from './hors-ligne/manuels.js';
 import { filtreLignes } from './ui/features/recherche.js';
 
 // Foreuses rendues « neuves et un peu sales » dans leur vue d'ensemble (vue : assemblage racine posé au sol ;
@@ -109,6 +110,7 @@ const NEUVES = {
   }
   // hors ligne : service worker de la version publiée (src/hors-ligne/)
   horsLigne({ toast: (m) => toast(m, 5000) });
+  secourir(); // applis : images qui n'y sont pas, prises dans les manuels gardés ou sur le site
 }
 
 // Fonctions de l'interface : chaque fichier src/ui/features/<nom>.js est chargé
@@ -251,17 +253,19 @@ async function init() {
     // Vue sous une page plein écran (retour à la fermeture).
     viewToken: () => S.view?.id || S.eq?.root || '',
     leaveRoute,
+    missingPage,
     exitFullscreen: () => { if (fullscreenEl() || document.body.classList.contains('stage-full')) toggleFullscreen(); },
   });
   host.ctx.registerRoute('apercu', (ctx) => showEquipmentHome(ctx));
-  // Échap (une couche à la fois, voir host.js) : visionneuse des pages, sélection, scène en plein écran.
+  // Échap (une couche à la fois, voir host.js) : avis, visionneuse des pages, sélection, scène en plein écran.
+  host.ctx.ui.onEscape(() => { if ($('#avis').hidden) return false; hideNotice(); return true; }, 130);
   host.ctx.ui.onEscape(() => { if ($('#modal').hidden) return false; closePage(); return true; }, 100);
   host.ctx.ui.onEscape(() => { if (!S.selected) return false; select(null); return true; }, 40);
   host.ctx.ui.onEscape(() => { if (!document.body.classList.contains('stage-full')) return false; toggleFullscreen(); return true; }, 20);
   try {
     S.index = await loadIndex();
   } catch (err) {
-    loadError(err);
+    loadError(err, null, () => location.reload());
     return;
   }
   await host.loadFeatures(FEATURES);
@@ -269,25 +273,35 @@ async function init() {
   route();
 }
 
-function loadError(err) {
+/**
+ * Chargement manqué : un avis reste à l'écran, par-dessus l'accueil comme par-dessus la machine déjà ouverte, avec
+ * « Réessayer ». nom : la machine demandée (null : la liste des équipements elle-même).
+ */
+function loadError(err, nom, recommence) {
+  console.warn('[catalogue] chargement manqué', err);
+  const quoi = nom ? `« ${nom} »` : 'La liste des équipements';
   const texte = navigator.onLine === false
-    ? 'Pas de réseau, et cet équipement n’a pas encore été ouvert sur cet appareil. Ouvrez-le une fois avec du réseau : il restera ensuite consultable hors ligne.'
-    : `${err.message}. Vérifiez le réseau, puis rouvrez cet équipement.`;
-  $('#panel').innerHTML = `<div class="phead"><h1>Chargement impossible</h1><p class="sub">${esc(texte)}</p></div>`;
-  if (narrow()) toast(texte, 6000); // téléphone : la liste n'est pas toujours à l'écran
+    ? `Pas de réseau, et ${nom ? quoi : 'la liste des équipements'} n’est pas sur cet appareil. À ouvrir une fois avec du réseau : ce sera ensuite consultable sans réseau.`
+    : `${quoi} n’a pas pu se charger. Vérifiez le réseau, puis réessayez.`;
+  // Lien direct : aucune machine derrière l'avis. L'accueil s'affiche, plutôt qu'une scène vide.
+  if (S.index.length && !S.view && !host.pageOpen && ($('#catalogue').hidden || $('#demarrage'))) showHome();
+  $('#demarrage')?.remove(); // liste des équipements non reçue : l'avis dit quoi faire
+  failedHash = location.hash;
+  showNotice(texte, [{ texte: 'Réessayer', fait: recommence, principal: true }], { reseau: true });
 }
 
 // Adresse : « #F05 » pour le premier équipement du catalogue (liens existants),
 // « #du311.P024 » pour les autres (un lien d'Artifact claude.ai ne transmet que
 // lettres, chiffres et « . _ ~ - » ; « / » reste accepté en lecture).
-function hashFor(token, id = S.eq.id) {
-  return id === S.index[0].id ? token : `${id}.${token}`;
+function hashFor(token, id = S.eq?.id ?? S.index[0]?.id) {
+  return id === S.index[0]?.id ? token : `${id}.${token}`;
 }
 
 // Rang de l'entrée d'historique dans la session du site (history.state.idx) :
 // une page liée à l'adresse qui n'est pas la première entrée se ferme par un
 // retour d'historique (Retour, Échap), sans empiler d'entrée.
 let lastIdx = -1;
+let failedHash = null; // adresse d'une machine qui n'a pas pu se charger (loadError)
 function stampHistory() {
   let idx = history.state?.idx;
   if (idx == null) {
@@ -297,30 +311,82 @@ function stampHistory() {
   lastIdx = idx;
 }
 
+/** Adresse demandée (« id.jeton »), décodée ; mal écrite (« #% »), elle est lue telle quelle. */
+function addressToken() {
+  const h = location.hash.replace(/^#/, '');
+  try { return decodeURIComponent(h); } catch { return h; }
+}
+
+/** Accueil montré ou caché. L'espace de travail qu'il recouvre sort de la tabulation et des lecteurs d'écran. */
+function showCatalogue(on) {
+  $('#catalogue').hidden = !on;
+  $('#workspace').inert = on;
+  $('#mtabs').inert = on;
+}
+
+/** Accueil : la liste des équipements. Il ne dépend des données d'aucune machine. */
+function showHome() {
+  host.hidePage();
+  showCatalogue(true);
+  document.title = 'Catalogue équipement 3D';
+  renderCatalogue();
+}
+
+/** Adresse d'aucune machine (lien mal copié, machine renommée) : l'accueil, et un avis qui nomme l'adresse. */
+function unknownAddress(raw) {
+  showHome();
+  // « stm1500.P002 » : même identifiant, aux tirets et majuscules près → la bonne adresse est proposée.
+  const [, id = raw, reste = ''] = /^([^./]+)(?:[./](.*))?$/.exec(raw) || [];
+  const net = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const proche = net(id) && S.index.find((e) => net(e.id) === net(id));
+  showNotice(`Adresse introuvable : « ${raw.slice(0, 60)} ». ${proche ? 'Voici peut-être la bonne :' : 'Choisissez un équipement dans la liste.'}`,
+    proche ? [{ texte: proche.name, fait: () => navigate(`#${proche.id}.${reste || 'equipement'}`), principal: true }] : []);
+}
+
 async function route() {
   // Adresse d'un équipement sans vue (#cubex-mri-5200, lien partagé) : la machine entière (vue « équipement seul »),
   // au lieu de la vue d'ensemble du premier équipement de la liste.
-  const nu = decodeURIComponent(location.hash.replace(/^#/, ''));
-  if (nu && S.index.some((e) => e.id === nu)) { location.replace(`#${nu}.equipement`); return; }
+  const raw = addressToken();
+  if (raw && S.index.some((e) => e.id === raw)) { location.replace(`#${raw}.equipement`); return; }
   stampHistory();
+  hideNotice();
+  failedHash = null;
   // Visionneuse des pages ouverte : l'adresse change (Retour, lien) ; elle se ferme.
   if (!$('#modal').hidden) closePage();
-  const raw = decodeURIComponent(location.hash.replace(/^#/, ''));
   const m = /^([^./]+)[./](.*)$/.exec(raw);
   const known = !!m && S.index.some((e) => e.id === m[1]);
-  const id = known ? m[1] : S.index[0].id;
   const token = known ? m[2] : raw;
   const tour = ++routeToken;
-  if (S.eq?.id !== id) {
+  // Page d'accueil (adresse sans « # ») : la liste des équipements, tout de suite.
+  if (raw === '' || token === 'catalogue') {
+    showHome();
+    host.bus.emit('route', { hash: location.hash, equipmentId: S.eq?.id ?? null, token: 'catalogue', view: null });
+    return;
+  }
+  if (m && !known) { unknownAddress(raw); return; }
+  // Adresse sans machine (« #F05 », liens d'avant ; « #registre ») : celle du premier équipement de la liste.
+  const id = known ? m[1] : S.index[0].id;
+  let charge = S.eq;
+  if (charge?.id !== id) {
+    const nom = S.index.find((e) => e.id === id)?.name || id;
+    // Réseau lent : l'appareil dit ce qu'il fait, au lieu de rester immobile après le toucher.
+    const lent = setTimeout(() => { if (tour === routeToken) showNotice(`Chargement : ${nom}…`, [], { attente: true }); }, 500);
     try {
       // Données complémentaires déclarées par l'index (bulles, données, entretien, procédures), avec la liste.
-      const [eq] = await Promise.all([loadEquipment(id), loadExtras(id, S.index.find((e) => e.id === id)?.extras || [])]);
-      if (tour !== routeToken) return; // autre adresse demandée pendant le chargement
-      S.eq = eq;
+      [charge] = await Promise.all([loadEquipment(id), loadExtras(id, S.index.find((e) => e.id === id)?.extras || [])]);
     } catch (err) {
-      if (tour === routeToken) loadError(err);
+      if (tour !== routeToken) return;
+      if (known || host.routes.has(token)) loadError(err, nom, route);
+      else unknownAddress(raw);
       return;
-    }
+    } finally { clearTimeout(lent); }
+    if (tour !== routeToken) return; // autre adresse demandée pendant le chargement
+    hideNotice();
+  }
+  const vue = charge.assemblies.has(token) || charge.documents.has(token);
+  if (!vue && !known && token !== 'controle' && !host.routes.has(token)) { unknownAddress(raw); return; }
+  if (S.eq !== charge) {
+    S.eq = charge;
     // Pages non publiées (version allégée) : pas d'adresse d'image.
     const url = S.eq.pageUrl;
     S.eq.pageUrl = (sheet) => (pageMissing(id, sheet) ? null : url(sheet));
@@ -343,21 +409,29 @@ async function route() {
   }
   const eq = S.eq;
   const info = { hash: location.hash, equipmentId: eq.id, token };
-  // Page d'accueil (adresse sans « # ») : la liste des équipements.
-  const home = raw === '' || token === 'catalogue';
-  $('#catalogue').hidden = !home;
-  const featureRoute = !home && host.routes.has(token);
+  showCatalogue(false);
+  const featureRoute = host.routes.has(token);
   if (!featureRoute) host.hidePage();
-  if (home) { document.title = 'Catalogue équipement 3D'; renderCatalogue(); host.bus.emit('route', { ...info, token: 'catalogue', view: null }); return; }
+  let avis = null; // adresse de la machine, mais d'aucune de ses planches ni de ses pages : dit une fois la vue montrée
   if (featureRoute) {
     // Page d'une fonction (ou page de l'équipement) : affichée tout de suite. Sans vue en
     // place (lien direct), la vue d'ensemble n'est construite qu'à la fermeture de la page.
     await host.runRoute(token, info);
+    // Page que cette machine n'a pas (« #dr600-mu.utilisation ») : sa vue d'ensemble, au lieu d'un écran vide.
+    if (tour === routeToken && !host.pageOpen && location.hash === info.hash) avis = [`${eq.name} n’a pas de page « ${token} ».`];
   } else if (token === 'controle') await openIssues();
   else if (eq.assemblies.has(token)) await openAssembly(token);
   else if (eq.documents.has(token)) openDocument(token);
-  else await openAssembly(eq.root);
+  else if (eq.sheetTitles[token]) {
+    avis = [`La page ${token} n’a pas de vue 3D.`, [{ texte: `Voir la page ${token}`, fait: () => openPage(token), principal: true }]];
+  } else avis = [`Planche ${token.slice(0, 40)} introuvable pour ${eq.name}.`];
+  if (avis) {
+    if (!S.view) await openAssembly(eq.root);
+    // L'adresse affichée devient celle de la vue montrée.
+    if (tour === routeToken) history.replaceState(history.state, '', `#${hashFor(S.view.id)}`);
+  }
   if (tour !== routeToken) return; // autre adresse demandée entre-temps : elle s'annonce elle-même
+  if (avis) showNotice(...avis);
   host.bus.emit('route', { ...info, view: S.view ? { ...S.view } : null });
 }
 
@@ -674,7 +748,10 @@ async function openAssembly(id, { select: selPath = null } = {}) {
       S.stepsVideo = null;
       for (const s of ['#viewport', '#tools', '#titleblock', '#hint']) $(s).hidden = true;
       showSheets(asm.sheets || (asm.page ? [asm.page] : []));
-      toast('Vue 3D non chargée. Vérifiez le réseau, puis rouvrez cet assemblage.', 6000);
+      showNotice(`${navigator.onLine === false
+        ? 'Vue 3D non gardée sur cet appareil. À ouvrir une fois avec du réseau, avant de descendre.'
+        : 'Vue 3D non chargée. Vérifiez le réseau, puis réessayez.'} La liste des pièces reste consultable.`,
+      [{ texte: 'Réessayer', fait: () => openAssembly(id), principal: true }], { reseau: true });
     }
     $('#loading').hidden = true;
     renderTitleblock(asm); // avant le cadrage, qui évite le cartouche
@@ -896,6 +973,7 @@ function toggleSteps(on = !S.steps.on) {
     stopStepPlay();
     viewer.setStep(null);
     renderSteps();
+    viewer.resize(); // fenêtre basse : la scène reprend sa place entre les deux colonnes (atelier.css)
     viewer.frame();
   }
 }
@@ -997,20 +1075,23 @@ function showSheets(sheets) {
     <figure>
       <img src="${esc(eq.pageUrl(s))}" alt="Page ${s} du ${eq.docWord} : ${esc(eq.sheetTitles[s] || '')}" data-sheet="${s}" loading="lazy">
       <figcaption><span class="mono">${eq.docWord === 'catalogue' ? sheetLabel(eq, s) : `${eq.document.reference.split(',')[0]}-${s}`}</span> · ${esc(eq.sheetTitles[s] || '')} — cliquez pour agrandir</figcaption>
-    </figure>` : `<figure>${missingPage(s, ` ${esc(eq.sheetTitles[s] || '')} : sa liste de pièces est dans le panneau « Pièces ».`)}</figure>`)).join('') || `<p class="sub">Aucun dessin pour cette liste au ${eq.docWord}.</p>`;
+    </figure>` : `<figure>${missingPage(`La page ${s}`, ` ${esc(eq.sheetTitles[s] || '')} : sa liste de pièces est dans le panneau « Pièces ».`)}</figure>`)).join('') || `<p class="sub">Aucun dessin pour cette liste au ${eq.docWord}.</p>`;
   dv.querySelectorAll('img').forEach((img) => {
     img.addEventListener('click', () => openPage(img.dataset.sheet));
     img.addEventListener('load', () => img.closest('figure').classList.toggle('portrait', img.naturalHeight > img.naturalWidth));
-    img.addEventListener('error', () => { img.closest('figure').innerHTML = missingPage(img.dataset.sheet); });
+    img.addEventListener('error', () => { img.closest('figure').innerHTML = missingPage(`La page ${img.dataset.sheet}`); });
   });
   dv.scrollTop = 0;
 }
 
-/** Message à la place d'une page absente de cette publication (version allégée). */
-function missingPage(s, extra = '') {
-  if (navigator.onLine === false && location.href.startsWith(SITE)) return `<p class="missing">La page ${s} n'est pas gardée sur cet appareil. Une page ouverte une fois avec du réseau reste ensuite consultable hors ligne.${extra}</p>`;
-  const full = location.href.startsWith(SITE) ? '' : ` <a href="${SITE}${esc(location.hash)}" target="_blank" rel="noopener">Voir la version complète du site</a>.`;
-  return `<p class="missing">La page ${s} n'est pas incluse dans cette version du site.${extra}${full}</p>`;
+/**
+ * Message à la place d'une page du manuel (« quoi » : « La page P012 ») : elle ne fait pas partie de la publication
+ * allégée, ou elle n'est pas sur l'appareil et le réseau ne l'a pas donnée. Aussi pour les fonctions (ctx.missingPage).
+ */
+function missingPage(quoi, extra = '') {
+  const site = location.href.startsWith(SITE) ? '' : ` <a href="${SITE}${esc(location.hash)}" target="_blank" rel="noopener">Voir la version complète du site</a>.`;
+  if (PUBLICATION.pagesAbsentes) return `<p class="missing">${esc(quoi)} n'est pas incluse dans cette version du site.${extra}${site}</p>`;
+  return `<p class="missing">${esc(quoi)} n'est pas sur cet appareil, et le réseau ne l'a pas donnée.${extra} Avec du réseau, vous pouvez <a href="#${esc(hashFor('sans-reseau'))}">garder tout le manuel</a> avant de descendre.${site}</p>`;
 }
 
 async function openIssues() {
@@ -1393,7 +1474,7 @@ function openPage(sheet) {
   $('#p-open')?.addEventListener('click', () => { closePage(); go(owner); });
   const img = $('#p-img');
   // Page absente (publication allégée : pages de liste laissées de côté) : un message à la place.
-  const missing = () => { m.querySelector('.canvas').innerHTML = missingPage(s, owner ? ' Sa liste de pièces est reprise dans « Ouvrir la liste ».' : ''); };
+  const missing = () => { m.querySelector('.canvas').innerHTML = missingPage(`La page ${s}`, owner ? ' Sa liste de pièces est reprise dans « Ouvrir la liste ».' : ''); };
   if (!img) { missing(); return; }
   img.addEventListener('error', missing);
   const fit = () => {
@@ -1448,6 +1529,7 @@ function renderCatalogue() {
   const reelles = unites(S.index);
   c.innerHTML = `<div class="cat-inner">
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1>Équipements</h1>${S.view ? `<button type="button" class="btn" data-go="${S.eq.root}" style="margin-left:auto">Retour à ${esc(S.eq.name)}</button>` : ''}</div>
+    <div class="cat-etat"></div>
     ${DANS_APK ? '' : `<section class="applis" aria-label="Application Catalogue équipement 3D">
       <div class="applis-texte"><strong>Catalogue équipement 3D</strong><span>L'app du catalogue des équipements, utilisable sans réseau : Android, ou ordinateur (Windows, Mac, Linux).</span></div>
       <div class="applis-liens"><a class="btn primary" href="${APP_APK}" download>Télécharger l'APK Android</a><a class="btn primary" href="${APP_PC}" download>Télécharger pour Windows</a><a class="btn" href="${APP_PC_TOUS}" target="_blank" rel="noopener">Mac et Linux</a></div>
@@ -1463,6 +1545,7 @@ function renderCatalogue() {
       <div class="secteur-tete"><h2>Registre : machines réelles</h2><a class="btn" href="#registre">Voir le registre</a></div>
       <div class="cards">${reelles.map(carteMachine).join('')}</div></section>` : ''}
   </div>`;
+  host.bus.emit('accueil', { element: c.querySelector('.cat-etat') }); // état « sans réseau » (src/ui/features/sans-reseau.js)
 }
 
 // ------------------------------------------------------------------ chrome
@@ -1478,6 +1561,9 @@ function bindChrome() {
   bindSteps();
   bindFullscreen();
   document.addEventListener('click', (e) => {
+    // Même carte touchée de nouveau après un chargement manqué : l'adresse n'a pas changé, le navigateur ne signale
+    // rien ; la machine est redemandée ici.
+    if (failedHash && e.target.closest('a[href]')?.getAttribute('href') === failedHash) { e.preventDefault(); route(); return; }
     const g = e.target.closest('[data-go]');
     if (g) {
       e.preventDefault();
@@ -1552,6 +1638,37 @@ function bindChrome() {
   $('#sec-flip').addEventListener('click', () => setSection({ flip: !S.section.flip }));
   $('#sec-scope').addEventListener('click', () => setSection({ scope: S.section.scope === 'selection' ? 'all' : 'selection' }));
 }
+
+/**
+ * Avis : reste à l'écran, par-dessus l'accueil, les pages et la scène, jusqu'à « Fermer », Échap ou l'adresse suivante
+ * (chargement manqué, adresse introuvable). boutons : [{ texte, fait, principal }]. attente : travail en cours, sans
+ * bouton ; reseau : le retour du réseau est annoncé dans l'avis.
+ */
+let noticeOpener = null;
+let noticeNet = false;
+function showNotice(texte, boutons = [], { attente = false, reseau = false } = {}) {
+  const a = $('#avis');
+  if (a.hidden) noticeOpener = document.activeElement;
+  noticeNet = reseau;
+  a.setAttribute('role', attente ? 'status' : 'alert');
+  a.classList.toggle('attente', attente);
+  a.innerHTML = `<p>${esc(texte)}</p>${attente ? '' : `<div class="avis-boutons">${boutons.map((b, i) => `<button type="button" class="btn ${b.principal ? 'primary' : ''}" data-avis="${i}">${esc(b.texte)}</button>`).join('')}<button type="button" class="btn" data-avis="fermer">Fermer</button></div>`}`;
+  a.hidden = false;
+  a.querySelectorAll('[data-avis]').forEach((b) => b.addEventListener('click', () => { hideNotice(); boutons[b.dataset.avis]?.fait(); }));
+  document.body.style.setProperty('--avis-h', `${a.offsetHeight + 10}px`); // le message bref se place au-dessus
+  a.querySelector('button')?.focus({ preventScroll: true });
+}
+function hideNotice() {
+  const a = $('#avis');
+  if (a.hidden) return;
+  const focus = a.contains(document.activeElement);
+  a.hidden = true;
+  noticeNet = false;
+  document.body.style.removeProperty('--avis-h');
+  if (focus && noticeOpener?.isConnected && noticeOpener !== document.body) noticeOpener.focus?.({ preventScroll: true });
+  noticeOpener = null;
+}
+window.addEventListener('online', () => { if (noticeNet) $('#avis p').textContent = 'Le réseau est revenu. Vous pouvez réessayer.'; });
 
 let toastTimer;
 function toast(msg, ms = 2200) {

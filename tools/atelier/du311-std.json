@@ -553,21 +553,33 @@
    "values": []
   },
   "P424-164-457": {
-   "en": "NOTES: 1) SURFACES REQUIRING INSTALLATION OF THE ACOUSTICAL FOAM PANELS ARE TO BE CLEANED WITH ISOPROPYL ALCOHOL PRIOR TO ADHERING THE ACOUSTICAL FOAM. FLASH OFF TIME 15 MINUTES. 2) CLEAN ALL PERIMETER SURFACES AND EDGES WITH ISOPROPYL ALCOHOL PRIOR TO ADHERING THE ACOUSTICAL TAPE. FLASH OFF TIME 15 MINUTES. 3) ADHERE THE ACOUSTICAL FOAM PANELS AS SHOWN, SILVER MYLAR SIDE FACING OUT. …",
-   "fr": "Notes : 1) Nettoyer à l'alcool isopropylique les surfaces recevant les panneaux de mousse acoustique avant le collage ; temps d'évaporation 15 minutes. 2) Nettoyer à l'alcool isopropylique toutes les surfaces et arêtes périphériques avant de coller le ruban acoustique ; temps d'évaporation 15 minutes. 3) Coller les panneaux de mousse acoustique comme illustré, face Mylar argentée vers l'extérieur. …",
+   "en": "NOTES: 1) SURFACES REQUIRING INSTALLATION OF THE ACOUSTICAL FOAM PANELS ARE TO BE CLEANED WITH ISOPROPYL ALCOHOL PRIOR TO ADHERING THE ACOUSTICAL FOAM. FLASH OFF TIME 15 MINUTES. 2) CLEAN ALL PERIMETER SURFACES AND EDGES WITH ISOPROPYL ALCOHOL PRIOR TO ADHERING THE ACOUSTICAL TAPE. FLASH OFF TIME 15 MINUTES. 3) ADHERE THE ACOUSTICAL FOAM PANELS AS SHOWN, SILVER MYLAR SIDE FACING OUT. 4) USING 2\" WIDE SILVER MYLAR TAPE, TAPE ALL EDGES OF THE ACOUSTICAL FOAM, CLOSING OFF THE EXPOSED ACOUSTICAL FOAM TO THE PANEL. 5) CHECK TO ENSURE THAT ALL FOAM PANELS EXPOSED FOAM IS COVERED WITH THE MYLAR TAPE LEAVING NO EXPOSED FOAM.",
+   "fr": "Notes : 1) Nettoyer à l'alcool isopropylique les surfaces recevant les panneaux de mousse acoustique avant le collage ; temps d'évaporation 15 minutes. 2) Nettoyer à l'alcool isopropylique toutes les surfaces et arêtes périphériques avant de coller le ruban acoustique ; temps d'évaporation 15 minutes. 3) Coller les panneaux de mousse acoustique comme illustré, face Mylar argentée vers l'extérieur. 4) Avec du ruban Mylar argenté de 2\" de large, recouvrir toutes les arêtes de la mousse acoustique pour fermer la mousse apparente contre le panneau. 5) Vérifier que toute la mousse apparente des panneaux est recouverte de ruban Mylar, sans mousse exposée.",
    "kind": "note",
    "torques": [],
-   "values": []
+   "values": [],
+   "box": [
+    0.1615,
+    0.4555,
+    0.376,
+    0.1415
+   ]
   },
   "P424-164-464": {
    "drop": true
   },
   "P426-217-666": {
-   "en": "NOTES: 1) SURFACES REQUIRING INSTALLATION OF THE ACOUSTICAL FOAM PANELS ARE TO BE CLEANED WITH ISOPROPYL ALCOHOL PRIOR TO ADHERING THE ACOUSTICAL FOAM. FLASH OFF TIME 15 MINUTES. 2) CLEAN ALL PERIMETER SURFACES AND EDGES WITH ISOPROPYL ALCOHOL PRIOR TO ADHERING THE ACOUSTICAL TAPE. FLASH OFF TIME 15 MINUTES. 3) ADHERE THE ACOUSTICAL FOAM PANELS AS SHOWN, SILVER MYLAR SIDE FACING OUT. …",
-   "fr": "Notes : 1) Nettoyer à l'alcool isopropylique les surfaces recevant les panneaux de mousse acoustique avant le collage ; temps d'évaporation 15 minutes. 2) Nettoyer à l'alcool isopropylique toutes les surfaces et arêtes périphériques avant de coller le ruban acoustique ; temps d'évaporation 15 minutes. 3) Coller les panneaux de mousse acoustique comme illustré, face Mylar argentée vers l'extérieur. …",
+   "en": "NOTES: 1) SURFACES REQUIRING INSTALLATION OF THE ACOUSTICAL FOAM PANELS ARE TO BE CLEANED WITH ISOPROPYL ALCOHOL PRIOR TO ADHERING THE ACOUSTICAL FOAM. FLASH OFF TIME 15 MINUTES. 2) CLEAN ALL PERIMETER SURFACES AND EDGES WITH ISOPROPYL ALCOHOL PRIOR TO ADHERING THE ACOUSTICAL TAPE. FLASH OFF TIME 15 MINUTES. 3) ADHERE THE ACOUSTICAL FOAM PANELS AS SHOWN, SILVER MYLAR SIDE FACING OUT. 4) USING 2\" WIDE SILVER MYLAR TAPE, TAPE ALL EDGES OF THE ACOUSTICAL FOAM, CLOSING OFF THE EXPOSED ACOUSTICAL FOAM TO THE PANEL. 5) CHECK TO ENSURE THAT ALL FOAM PANELS EXPOSED FOAM IS COVERED WITH THE MYLAR TAPE LEAVING NO EXPOSED FOAM.",
+   "fr": "Notes : 1) Nettoyer à l'alcool isopropylique les surfaces recevant les panneaux de mousse acoustique avant le collage ; temps d'évaporation 15 minutes. 2) Nettoyer à l'alcool isopropylique toutes les surfaces et arêtes périphériques avant de coller le ruban acoustique ; temps d'évaporation 15 minutes. 3) Coller les panneaux de mousse acoustique comme illustré, face Mylar argentée vers l'extérieur. 4) Avec du ruban Mylar argenté de 2\" de large, recouvrir toutes les arêtes de la mousse acoustique pour fermer la mousse apparente contre le panneau. 5) Vérifier que toute la mousse apparente des panneaux est recouverte de ruban Mylar, sans mousse exposée.",
    "kind": "note",
    "torques": [],
-   "values": []
+   "values": [],
+   "box": [
+    0.2145,
+    0.6645,
+    0.482,
+    0.158
+   ]
   },
   "P428-152-406": {
    "en": "NOTES: 1) SURFACES REQUIRING INSTALLATION OF THE ACOUSTICAL FOAM PANELS ARE TO BE CLEANED WITH ISOPROPYL ALCOHOL PRIOR TO ADHERING THE ACOUSTICAL FOAM. FLASH OFF TIME 15 MINUTES. 2) CLEAN ALL PERIMETER SURFACES AND EDGES WITH ISOPROPYL ALCOHOL PRIOR TO ADHERING THE ACOUSTICAL TAPE. FLASH OFF TIME 15 MINUTES. 3) ADHERE THE ACOUSTICAL FOAM PANELS AS SHOWN, SILVER MYLAR SIDE FACING OUT. 4) USING 2\" WIDE SILVER MYLAR TAPE, TAPE ALL EDGES OF THE ACOUSTICAL FOAM, CLOSING OFF THE EXPOSED ACOUSTICAL FOAM TO THE PANEL. 5) CHECK TO ENSURE THAT ALL FOAM PANELS EXPOSED FOAM IS COVERED WITH THE MYLAR TAPE LEAVING NO EXPOSED FOAM.",

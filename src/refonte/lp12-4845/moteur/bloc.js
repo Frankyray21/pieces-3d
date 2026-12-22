@@ -16,7 +16,7 @@ function carter(J) {
     for (const y of [1.225, 1.302, 1.41]) o.push(cube(-2.075, -1.555, y - 0.006, y + 0.006, s * 0.178, s * 0.187, J));
     for (const x of [-2.05, -1.92, -1.79, -1.66, -1.58]) o.push(cube(x - 0.006, x + 0.006, 1.222, 1.415, s * 0.178, s * 0.186, J));
     // Bouchons de dessablage emboutis et pattes de fonderie sur le haut des cylindres.
-    for (const x of [-1.62, -1.75, -1.99]) o.push(T(tourne([[0, 0.002], [0.02, 0.002], [0.0225, 0.006], [0.028, 0.006], [0.03, 0]], J, 'z', undefined, 20), [x, 1.62, s * 0.1435], s < 0 ? [0, PI, 0] : null));
+    for (const x of [-1.62, -1.75, -1.99]) o.push(T(tourne([[0.03, 0], [0.028, 0.006], [0.0225, 0.006], [0.02, 0.002], [0, 0.002]], J, 'z', undefined, 20), [x, 1.62, s * 0.1435], s < 0 ? [0, PI, 0] : null));
     o.push(cube(-2.07, -1.565, 1.545, 1.557, s * 0.14, s * 0.152, J));
   }
   // Côté du turbo (dessin de la page 8) : deux portes de fonderie à coins ronds sur le haut du bloc, bride du reniflard et son

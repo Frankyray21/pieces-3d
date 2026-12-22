@@ -62,9 +62,13 @@ button:focus-visible, a:focus-visible, .fenetre:focus-visible, [role=application
 #mission.plie .m-plier i { transform: rotate(-45deg); }
 .m-plier b { font: 600 18px/1.1 var(--f-display); }
 #m-temps { font: 500 13px var(--f-mono); color: var(--doux); }
-#mission.plie .m-corps { display: none; }
+#mission.plie .m-corps > :not(.m-pied) { display: none; }
 #m-cours { display: none; margin: 5px 0 0 16px; font-size: 12.5px; line-height: 1.3; color: var(--texte); }
 #mission.plie #m-cours:not(:empty) { display: block; }
+/* question de la cause, liste d'inspection : juste sous le titre, avec le rappel de l'étape en cours (mise-en-page.js) ;
+   sous la liste des étapes, montrer l'une cachait l'autre */
+#mission.rappel #m-cours:not(:empty) { display: block; margin: 6px 0 0; font-size: 13.5px; font-weight: 600; }
+#mission.rappel #m-extra { order: -1; }
 #m-desc { color: var(--doux); margin: 6px 0 8px; font-size: 13px; }
 #m-etapes { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
 #m-etapes li { color: var(--doux); }
@@ -73,11 +77,17 @@ button:focus-visible, a:focus-visible, .fenetre:focus-visible, [role=application
 #m-etapes li.cours { color: var(--texte); font-weight: 600; }
 #m-etapes li.cours::marker { color: var(--orange); }
 #m-fautes ul { margin: 8px 0 0; padding-left: 18px; color: #ff8d7a; font-size: 12.5px; }
-#m-stop { margin-top: 10px; align-self: flex-start; }
+/* « Démonstration », « Reprendre à cette étape » et « Arrêter le scénario » : collés au bas du panneau, toujours visibles.
+   Au bout de la liste des étapes, sous le bas du panneau, rien n'indiquait qu'ils existent. */
+.m-pied { position: sticky; z-index: 1; bottom: -10px; display: flex; flex-wrap: wrap; gap: 6px; margin: 10px -12px -10px; padding: 7px 12px 8px; border-top: 1px solid var(--ligne); border-radius: 0 0 12px 12px; background: rgba(18, 21, 26, 0.97); }
+.m-pied .btn { margin: 0; padding: 4px 8px; font: 600 14px/1.15 var(--f-display); letter-spacing: 0.01em; }
+/* panneau replié : ils restent sous l'étape en cours, sur une rangée */
+#mission.plie .m-pied { position: static; margin: 8px 0 0; padding: 0; border: 0; background: none; }
+#mission.plie .m-pied:has(#m-reprise:not([hidden])) #m-demo { display: none; }
 /* bouton d'action de l'étape en cours (zone vérifiée, vanne, signalement) : en tête du panneau, sur toutes les tailles
    (main.js, classe tete) ; le panneau défile, un bouton sous la liste des étapes resterait caché */
 .m-corps { display: flex; flex-direction: column; }
-#m-extra.tete { order: -1; margin: 8px 0 2px; }
+#m-extra.tete { order: -1; display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 2px; } /* écart entre deux boutons d'action */
 #m-extra.tete > .btn { max-width: 100%; white-space: normal; text-align: left; }
 .insp-liste { display: grid; gap: 4px; margin-top: 8px; }
 .insp-l { text-align: left; background: var(--panneau-2); border: 1px solid var(--ligne); border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 12.5px; }
@@ -107,7 +117,7 @@ button:focus-visible, a:focus-visible, .fenetre:focus-visible, [role=application
 /* tablette et téléphone : bandeau d'état dans la console, sous la ligne d'état de l'écran (mise-en-page.js) */
 .ce-centre #etat { position: static; z-index: auto; max-width: none; flex-wrap: nowrap; justify-content: center; gap: 4px; }
 .ce-centre #etat span { padding: 2px 7px; min-width: 0; text-align: left; flex: none; }
-.ce-centre #etat i { font-size: 9.5px; }
+.ce-centre #etat i { font-size: 10.5px; }
 /* valeurs sur une ligne ; la case du train prend la largeur qui reste et passe sur trois lignes de hauteur fixe (la
    console ne change pas de hauteur avec le texte), pour se lire en entier ; texte entier au survol (main.js, majEtat) */
 .ce-centre #etat b { font-size: 13.5px; white-space: nowrap; }
@@ -126,6 +136,9 @@ button:focus-visible, a:focus-visible, .fenetre:focus-visible, [role=application
 .fenetre.large { width: min(820px, calc(100vw - 24px)); }
 .f-tete { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .f-tete b { font: 600 22px/1.1 var(--f-display); flex: 1; }
+/* fenêtre qui défile : le titre et ✕ restent en haut, les boutons du bilan (Recommencer, Scénario suivant, Menu) en bas */
+#menu > .f-tete, #aide > .f-tete, #resultat > .f-tete { position: sticky; z-index: 2; top: -14px; margin: -14px -16px 8px; padding: 12px 16px 8px; background: #14181d; }
+#resultat > .btns { position: sticky; z-index: 2; bottom: -14px; margin: 12px -16px -14px; padding: 10px 16px 14px; background: linear-gradient(#14181d00, #14181d 8px); }
 .fermer { background: none; border: 0; font-size: 18px; color: var(--doux); cursor: pointer; padding: 4px 8px; border-radius: 6px; }
 .fermer:hover { background: #232a33; color: var(--texte); }
 .note { color: var(--doux); font-size: 12.5px; }
@@ -264,7 +277,9 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
   position: relative; justify-self: center; aspect-ratio: 1; height: 100%; max-height: 100%; min-height: 80px; border-radius: 50%; touch-action: none; cursor: grab;
   background: radial-gradient(circle, #2b3037 0 55%, #1d2126 56% 100%); border: 2px solid #3a4049; box-shadow: inset 0 0 18px #000a;
 }
-.ce-pad.on { border-color: var(--orange); }
+/* :active : sans lui, Chrome donne le doigt posé près du haut de la manette au bouton voisin (il corrige les touchers
+   vers ce qui réagit au toucher) ; à 740 × 360, pousser vers l'avant depuis le point orange ne faisait rien */
+.ce-pad.on, .ce-pad:active { border-color: var(--orange); }
 .ce-pad.mode { border-color: var(--jaune); }
 .ce-pouce { position: absolute; left: 30%; top: 30%; width: 40%; height: 40%; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #555c66, #1b1e22); box-shadow: 0 3px 8px #000c; transition: transform .08s; pointer-events: none; }
 .ce-ax { position: absolute; font: 600 12px/1 var(--f-body); color: #ffb46b; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 2px #000; }
@@ -280,6 +295,37 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
   background: #1d2025; border: 1px solid #3a4049; box-shadow: 0 10px 30px #000a;
 }
 .ce-ecran.grand { z-index: 5; width: min(900px, calc(100vw - 20px), var(--l-ecran-max, 900px)); } /* par-dessus le bouton de la console */
+/* agrandi, ses textes prennent un huitième de plus que sur la copie d'écran du manuel : au moins le double de l'écran
+   normal sur un portable de 1560 × 590, où l'écran agrandi est 1,8 fois plus large */
+.ce-ecran.grand .er { font-size: 1.75cqw; }
+.ce-ecran.grand .er-clock { font-size: 2.95cqw; }
+.ce-ecran.grand .er-box, .ce-ecran.grand .er-horn { font-size: 1.8cqw; }
+.ce-ecran.grand .er-note { font-size: 1.75cqw; }
+.ce-ecran.grand .er-pwd p, .ce-ecran.grand .er-pwd span { font-size: 1.6cqw; }
+.ce-ecran.grand .er-ticker { font-size: 1.5cqw; }
+.ce-ecran.grand .er-carrier { font-size: 1.3cqw; }
+.ce-ecran.grand .er-vmm { font-size: 1.05cqw; }
+.ce-ecran.grand .er-date, .ce-ecran.grand .er-fields { font-size: 1.5cqw; }
+.ce-ecran.grand .er-modes, .ce-ecran.grand .er-list, .ce-ecran.grand .er-dial, .ce-ecran.grand .er-alarms ol, .ce-ecran.grand .er-water { font-size: 1.65cqw; }
+.ce-ecran.grand .er-list { gap: 0.1cqw; line-height: 1.12; } /* lignes serrées : la liste ne monte pas sur les noms des axes */
+.ce-ecran.grand .er-lb, .ce-ecran.grand .er-col, .ce-ecran.grand .er-alarms > b { font-size: 1.55cqw; }
+.ce-ecran.grand .er-g-u { font-size: 1.35cqw; }
+.ce-ecran.grand .er-g-l { font-size: 1.25cqw; }
+.ce-ecran.grand .er-stages span, .ce-ecran.grand .er-diag > div, .ce-ecran.grand .er-pill { font-size: 1.25cqw; }
+.ce-ecran.grand .ce-ecran-in.fr .er-list { font-size: 1.47cqw; gap: 0.1cqw; }
+.ce-ecran.grand .ce-ecran-in.fr .er-lb { font-size: 1.52cqw; line-height: 1.06; }
+.ce-ecran.grand .er-top { white-space: nowrap; }
+.ce-ecran.grand .ce-ecran-in.fr .er-top { left: 33%; gap: 1.2cqw; } .ce-ecran.grand .ce-ecran-in.fr .er-modes { gap: 1.3cqw; letter-spacing: 0; }
+/* écran bas (portable de 590 px) : agrandi, il prend la hauteur de la page entre les deux manettes, qui s'écartent et
+   restent entières ; le message de la console passe dans son bandeau (mise-en-page.js, eris-entre) */
+body.eris-entre .ce-ecran.grand { position: fixed; z-index: 7; top: calc(var(--haut-demo, 0px) + 8px); right: auto; bottom: auto; left: calc(50% + 51px); transform: translateX(-50%); width: var(--l-ecran-entre); }
+body.eris-entre .ce-ecran.grand .ce-ecran-barre { min-height: 36px; }
+body.eris-entre.eris-grand .ce { grid-template-columns: auto minmax(0, 1fr) var(--l-ecran-entre) minmax(0, 1fr); }
+body.eris-entre.eris-grand .ce-b, body.eris-entre.eris-grand .ce-ax { font-family: var(--f-display); font-size: 13.5px; letter-spacing: 0.01em; }
+body.eris-entre.eris-grand .ce-msg {
+  position: fixed; z-index: 8; top: calc(var(--haut-demo, 0px) + 14px); left: calc(50% + 51px - var(--l-ecran-entre) / 2 + 76px); width: calc(var(--l-ecran-entre) - 310px);
+  min-height: 0; max-height: 34px; overflow: hidden; font-size: 13px; text-align: left; pointer-events: none;
+}
 .ce-ecran-barre { display: flex; align-items: center; gap: 8px; padding: 0 2px 5px; font: 600 12px var(--f-display); letter-spacing: 0.1em; color: #8d96a1; }
 .ce-ecran-barre b { margin-right: auto; }
 /* témoin orange des signaux de déplacement (p. 30) : allumé fixe pendant le déplacement, sans animation */
@@ -304,6 +350,7 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
 .ce-ecran-in.fr .er-list { bottom: 2%; gap: 0.2cqw; font-size: 1.3cqw; }
 .ce-ecran-in.fr .er-left { justify-items: start; } .ce-ecran-in.fr .er-right { justify-items: end; } /* chaque ligne à la largeur de son texte */
 .ce-ecran-in.fr .er-list li { white-space: normal; max-width: 13.5cqw; line-height: 1.08; }
+.ce-ecran.grand .ce-ecran-in.fr .er-list li { max-width: 14cqw; }
 .ce-trad { font: 400 11px var(--f-body); letter-spacing: 0; color: var(--doux); display: flex; gap: 4px; align-items: center; }
 
 /* ---------------------------------------------------------------- petits écrans */
@@ -328,7 +375,8 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
   .ce-msg.deborde { cursor: pointer; -webkit-mask-image: linear-gradient(#000 62%, #0000); mask-image: linear-gradient(#000 62%, #0000); }
   /* deux lignes fixes : le nom d'une alarme se lit en entier (ou presque) sans faire bouger la console */
   .ce-etat { font-size: 12px; height: 2.6em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-  #barre { flex-wrap: nowrap; }
+  #barre { flex-wrap: nowrap; } #barre .btn { flex: none; } /* un bouton n'est jamais plus étroit que son nom */
+  #barre:has(#hors-ligne:not([hidden])) .t-marque { display: none; }
   /* seul le nom se raccourcit (…) : la version et la pastille « Hors ligne » restent entières */
   #barre .titre { min-width: 0; display: flex; align-items: baseline; gap: 5px; }
   #barre .titre b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -348,19 +396,20 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
   .ce-centre, .ce-manette[data-side="L"], .ce-manette[data-side="R"], .ce-cote { grid-area: auto; }
   .ce-centre { padding-left: 0; }
   .ce-cote { grid-auto-flow: row; width: 70px; justify-self: auto; align-self: auto; }
-  .ce-ecran { width: min(300px, 40vw, var(--l-ecran-max, 300px)); }
   /* écran agrandi : au-dessus de la vue et des manettes, sans couvrir la colonne de l'arrêt d'urgence */
   .ce-ecran.grand { position: fixed; z-index: 7; top: 50%; bottom: auto; right: auto; left: calc(50% + 45px); transform: translate(-50%, -50%); width: min(calc(100vw - 110px), calc((100dvh - 70px) * 1.6)); }
   .ce-pad { height: 100%; }
   .fenetre, .fenetre.large { left: calc(50% + 40px); width: min(640px, calc(100vw - 100px)); max-height: calc(100dvh - 16px); }
-  /* question de la cause d'alarme : la vue 3D est trop basse, le panneau descend sur la console, à droite de la
-     colonne de l'arrêt d'urgence, le temps de répondre (classe action : mise-en-page.js) */
-  #mission.action { position: fixed; z-index: 7; left: calc(max(10px, env(safe-area-inset-left)) + 80px); max-height: calc(100dvh - var(--h-barre, 50px) - 16px); }
-  /* messages entre le panneau de mission (à gauche) et l'écran ERIS (à droite) */
-  #toasts { left: calc(max(10px, env(safe-area-inset-left)) + min(370px, calc(100vw - 20px)) + 10px); right: calc(max(10px, env(safe-area-inset-right)) + min(300px, 40vw, var(--l-ecran-max, 300px)) + 10px); width: auto; transform: none; }
-  /* question de la cause d'alarme (panneau descendu sur la console) : messages à sa droite, pas sur ses réponses ; ils
-     vont jusqu'au bord, par-dessus l'écran ERIS, sinon il ne reste qu'environ 110 px et le texte sort par le haut */
-  #mission.action:not([hidden]) ~ #toasts { left: calc(max(10px, env(safe-area-inset-left)) + 80px + min(370px, calc(100vw - 20px)) + 10px); right: max(10px, env(safe-area-inset-right)); }
+  /* question de la cause d'alarme : la vue 3D est trop basse, le panneau descend sur la manette gauche, entre la colonne
+     de l'arrêt d'urgence et celle du message, le temps de répondre (classe action : mise-en-page.js) ; le message, le
+     nom de l'alarme et la manette droite restent visibles. De même pour une étape dont l'action ne tient pas sous elle
+     (zone à vérifier : classe descend) */
+  #mission:is(.action, .descend) { position: fixed; z-index: 7; left: calc(max(12px, env(safe-area-inset-left)) + 76px); max-height: calc(100dvh - var(--h-barre, 50px) - 14px); }
+  #mission.plie:is(.action, .descend) { width: 208px; }
+  #mission.plie.descend { top: calc(var(--h-barre, 50px) + 2px); max-height: calc(100dvh - var(--h-barre, 50px) - 6px); }
+  #mission.plie.descend #m-extra.tete { margin-left: -32px; }
+  #mission.action .diag b { font: 600 14px/1.15 var(--f-display); }
+  #mission.action .diag .btn { font: 600 13.5px/1.12 var(--f-display); letter-spacing: 0.01em; }
   body.console-pliee .ce-msg { display: none; }
 }
 @media (max-width: 900px) and (orientation: portrait) {
@@ -371,10 +420,140 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
      (cibles de 44 px) sans défiler (classe action : mise-en-page.js) */
   #mission.action { max-height: 46%; }
 }
+/* Téléphone, debout ou couché (mêmes seuils que mise-en-page.js) : la machine d'abord. Le panneau de mission est replié
+   sur l'étape en cours et son action, l'écran ERIS est une vignette (un toucher l'agrandit : à cette taille, son texte
+   ne se lit pas), le bouton de la console est court ; pendant un geste, plus de la moitié de la vue reste libre. */
+@media (max-width: 600px), (max-width: 900px) and (orientation: landscape) {
+  :root { --l-vignette: 76px; }
+  #mission { max-height: calc(100% - var(--h-barre, 50px) - 14px); font-size: 13px; }
+  #mission:not(.plie) { z-index: 6; } /* déplié à la main : par-dessus la vignette et le bouton de la console */
+  #mission.plie { display: grid; grid-template-columns: 40px minmax(0, 1fr); padding: 5px 10px 6px 0; }
+  #mission.plie .m-tete { position: static; flex-direction: column; justify-content: flex-start; gap: 0; margin: 0; padding: 0; background: none; }
+  #mission.plie .m-plier { flex: none; justify-content: center; width: 40px; min-height: 30px; }
+  #mission.plie .m-plier::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 44px; } /* toute la colonne se touche */
+  #mission.plie .m-plier b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  #mission.plie #m-temps { font-size: 11px; }
+  #mission.plie .m-corps { display: flex; justify-content: center; min-width: 0; }
+  #mission.plie :is(#m-cours, #m-desc, #m-fautes, .insp-liste), #mission.plie #m-etapes li:not(.cours) { display: none !important; }
+  #mission.plie .m-pied { margin: 4px 0 0; }
+  #mission.plie .m-pied .btn { padding-inline: 6px; }
+  #mission.action .m-pied { display: none; } /* question de la cause : les trois réponses sans défiler */
+  #mission.plie #m-etapes { display: grid; padding-left: 20px; line-height: 1.32; }
+  #mission.plie #m-extra { display: block; order: 0; }
+  #mission.plie #m-extra.tete { display: flex; margin: 6px 0 2px; }
+  #mission.plie #m-extra > .note, #mission.plie #m-extra > .ok-txt { margin: 4px 0 0; }
+  #mission.plie #insp-rendre { margin-top: 6px; }
+  #mission.plie .diag { margin: 6px 0 2px -32px; } /* question de la cause : sur toute la largeur du panneau, sous l'étape */
+  /* vignette de l'écran ERIS : toute sa surface est le bouton « Agrandir » (⤢ dans son coin) */
+  .ce-ecran:not(.grand) { width: var(--l-vignette); padding: 3px; border-radius: 8px; }
+  .ce-ecran:not(.grand) .ce-ecran-in .er { border-width: 1px; border-radius: 5px; }
+  .ce-ecran:not(.grand) .ce-ecran-barre { position: absolute; z-index: 1; inset: 0; padding: 0; }
+  .ce-ecran:not(.grand) .ce-ecran-barre b { display: none; }
+  .ce-ecran:not(.grand) .ce-temoin-dep { position: absolute; left: 6px; top: 6px; }
+  .ce-ecran:not(.grand) .ce-taille { position: absolute; inset: 0; display: grid; place-items: end; padding: 0 4px 3px 0; background: linear-gradient(#0e1013d9, #0e1013d9) right bottom / 24px 22px no-repeat; border: 0; border-radius: 8px; font-size: 16px; line-height: 1; color: #fff; }
+  /* bouton de la console : « Console ▾ », son nom complet reste lu par les lecteurs d'écran */
+  .btn-console { min-width: 92px; padding: 5px 8px; }
+  .btn-console span { font-size: 0; }
+  .btn-console::after { content: 'Console ▾'; content: 'Console ▾' / ''; }
+  body.console-pliee .btn-console::after { content: 'Console ▴'; content: 'Console ▴' / ''; }
+  /* messages : par-dessus la barre du haut (elle reste touchable au travers), jamais sur l'étape, la machine ou la bulle */
+  #toasts { left: 50%; right: auto; top: max(4px, env(safe-area-inset-top)); bottom: auto; transform: translateX(-50%); width: min(560px, calc(100% - 16px)); }
+  .toast { padding: 5px 10px; font-size: 12.5px; line-height: 1.3; background: rgba(18, 21, 26, 0.97); }
+  .ce-centre #etat i { font: 600 11px/1.2 var(--f-display); }
+  /* nom d'une alarme en entier sur deux lignes */
+  .ce-etat { font: 600 13px/1.2 var(--f-display); letter-spacing: 0.02em; }
+}
+@media (max-width: 900px) and (orientation: landscape) {
+  :root { --l-vignette: 124px; }
+  #mission { width: min(370px, calc(100vw - 20px)); }
+  #mission.plie { width: 280px; }
+  /* vue de 200 px de haut : « Arrêter le scénario » est à un toucher, sous le titre, au bout de la liste */
+  #mission.plie #m-stop { display: none; }
+  .m-pied { position: static; }
+  /* bouton de la console au-dessus de la vignette, à droite (80 px de haut) : la colonne de gauche est à l'étape */
+  .btn-console { left: auto; right: max(10px, env(safe-area-inset-right)); width: var(--l-vignette); bottom: calc(100% + 94px); }
+  body.console-pliee .btn-console { bottom: calc(100% + 10px); }
+}
+/* téléphone debout : agrandi, l'écran ERIS prend toute la largeur, en haut de la page */
+@media (max-width: 600px) and (orientation: portrait) {
+  .ce-ecran.grand { position: fixed; z-index: 7; top: max(6px, env(safe-area-inset-top)); bottom: auto; width: calc(100vw - 20px); }
+  /* question de la cause : réponses sur deux colonnes, par-dessus la vignette et le bouton de la console */
+  #mission.action { z-index: 6; max-height: calc(100% - var(--h-barre, 50px) - 14px); }
+  #mission.action .diag { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 7px; }
+  #mission.action .diag b { grid-column: 1 / -1; font: 600 14.5px/1.15 var(--f-display); }
+  #mission.action .diag .btn { padding: 4px 8px; font: 600 14px/1.12 var(--f-display); letter-spacing: 0.01em; }
+  body:has(#mission.action:not([hidden])) :is(.btn-console, .ce-ecran:not(.grand)) { visibility: hidden; } /* sinon leurs bords dépassent sous la question */
+}
+/* Fiche d'un point (translucide). Au téléphone, la vue 3D est trop basse pour la porter : la fiche y couvrait la machine
+   que l'on doit regarder, et le texte du panneau se mêlait au sien. Elle se pose sur la console, à droite de l'arrêt
+   d'urgence qui reste libre ; le reste de la console s'efface le temps de répondre. Tablette debout : à droite du panneau. */
+@media (max-width: 600px), (max-width: 900px) and (orientation: landscape) {
+  #point { padding-block: 8px; } #point .f-tete { margin-bottom: 2px; } #point .obs { margin: 2px 0 6px; } #point .note { margin: 0; }
+  body:has(#point:not([hidden])) :is(#mission, .ce-centre, .ce-tete, .ce-manette) { visibility: hidden; }
+}
+@media (max-width: 900px) and (orientation: landscape) {
+  #point { top: auto; bottom: max(6px, env(safe-area-inset-bottom)); max-height: calc(100dvh - var(--h-barre, 50px) - 14px); }
+  /* la page du manuel se met à droite des boutons : tout tient sans défiler */
+  #point:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; }
+  #point > * { grid-column: 1 / -1; } #point > .btns { grid-column: 1; order: 1; } #point > .note { grid-column: 2; order: 2; align-self: center; margin: 6px 0 0; }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  /* juste sous la vue 3D : la place libre va de la barre à la fiche (main.js y cadre le point) */
+  #point { top: calc(var(--h-vue, 60dvh) + 6px); bottom: auto; left: calc(max(12px, env(safe-area-inset-left)) + 84px); right: 12px; width: auto; transform: none; max-height: calc(100dvh - var(--h-vue, 60dvh) - 12px); }
+  body.console-pliee #point { top: auto; bottom: calc(100dvh - var(--h-vue, 60dvh) + 8px); left: 12px; max-height: calc(var(--h-vue, 60dvh) - 80px); } /* console repliée : au-dessus d'elle */
+}
+@media (min-width: 601px) and (max-width: 900px) and (orientation: portrait) {
+  #point { left: auto; right: 10px; top: calc(var(--h-barre, 50px) + 8px); width: calc(100vw - 400px); transform: none; }
+}
+/* Menu, aide et bilan : la liste des scénarios et les boutons d'abord. Écran bas d'ordinateur : la fenêtre prend la
+   hauteur de la page (l'arrêt d'urgence, à gauche, reste libre) et les scénarios se rangent sur deux colonnes ; de même
+   sur un téléphone couché. Téléphone debout : les manettes s'effacent tant que la fenêtre est ouverte (la partie est en
+   attente), l'arrêt d'urgence, le message et l'état restent. */
+@media (min-width: 901px) and (max-height: 820px) {
+  .fenetre:not(#point) { position: fixed; z-index: 30; left: calc(50% + 50px); max-height: calc(100dvh - 24px); }
+  .fenetre.large { width: min(820px, calc(100vw - 130px)); }
+  #menu { width: min(1180px, calc(100vw - 130px)); }
+}
+@media (min-width: 901px) and (max-height: 820px), (max-width: 900px) and (orientation: landscape) {
+  .scen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .scen li.avec-demo { align-items: start; }
+  .scen li.avec-demo > button { height: 100%; }
+}
+/* note du scénario sous son texte, qui garde ainsi toute la largeur */
+@media (min-width: 901px) and (max-height: 820px) {
+  .scen button[data-lancer] { grid-template-columns: 34px minmax(0, 1fr); gap: 1px 10px; }
+  .scen .ic { grid-row: 1 / span 2; }
+  .scen .res { grid-column: 2; text-align: left; } .scen .res:empty { display: none; }
+}
+/* portable de 590 px de haut : la description tient sur trois lignes (en entier dans le panneau de la mission) */
+@media (min-width: 901px) and (max-height: 700px) {
+  .demo-tout { padding: 6px 12px; }
+  .scen .tx small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+}
+@media (max-width: 600px), (max-width: 900px) and (orientation: landscape) {
+  .demo-tout { padding: 6px 10px; min-height: 44px; } .demo-tout .tx small { display: none; }
+  .bilan { font-size: 12.5px; }
+  .scen li.avec-demo { gap: 4px; }
+  .scen button[data-lancer] { grid-template-columns: 24px minmax(0, 1fr); gap: 1px 8px; padding: 7px 8px; }
+  .scen .ic { font-size: 18px; grid-row: 1 / span 2; }
+  .scen .tx small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .scen .res { grid-column: 2; text-align: left; } .scen .res:empty { display: none; }
+}
+/* téléphone couché : trois rangées de scénarios sous le titre (une ligne de description) */
+@media (max-width: 900px) and (orientation: landscape) {
+  .scen .tx small { -webkit-line-clamp: 1; }
+  #menu .bilan { margin: 0 0 4px; } #menu > .f-tete { margin-bottom: 2px; }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  body:has(:is(#menu, #aide, #resultat):not([hidden])) .ce-manette { display: none; }
+}
 /* Téléphone en portrait : barre plus serrée, panneaux plus petits pour garder la vue 3D. */
 @media (max-width: 600px) {
   #barre { gap: 4px; padding: 6px 8px; padding-top: max(6px, env(safe-area-inset-top)); padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
-  #barre .titre { font-size: 16px; }
+  /* version sous le nom : à 360 px de large, les cinq boutons (dont 💧) ne laissent que 43 px au titre */
+  #barre .titre { font-size: 16px; flex-direction: column; align-items: flex-start; gap: 2px; letter-spacing: 0; }
+  #barre .titre .version { padding: 0; border: 0; background: none; font-size: 10.5px; line-height: 1; }
+  #barre .hors-ligne { width: min-content; padding: 2px 4px; font: 600 12px/1.05 var(--f-display); text-align: center; }
   /* nom réduit à « DU311 » : il tient avec la version, sans « … » */
   #barre .t-marque { display: none; }
   /* sans réseau, la pastille « Hors ligne » prend la place du titre (il ne reste pas assez de place pour les deux) */
@@ -384,13 +563,13 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
   #btn-menu .b-libre { display: none; }
   /* bouton de la vue réduit à l'œil : le nom « DU311 » garde sa place à côté de la version */
   #btn-vue .b-txt { display: none; }
-  #mission { max-height: 40%; font-size: 13px; }
-  /* l'écran ERIS laisse la place, à sa gauche, au bouton de la console */
-  .ce-ecran { width: min(62vw, calc(100vw - 170px), var(--l-ecran-max, 62vw)); }
+  :is(#btn-vue, #btn-marche, #btn-arroser) { min-width: 40px; position: relative; } #barre #btn-menu { padding-inline: 5px; }
+  :is(#btn-vue, #btn-marche, #btn-arroser)::after { content: ''; position: absolute; inset: 0 -2px; } /* 44 px à toucher, écart compris */
 }
 /* ---------------------------------------------------------------- écran tactile : cibles d'au moins 44 px */
 @media (pointer: coarse) {
   .btn, .btn-console { min-height: 44px; }
+  .btn-console, #btn-langue { min-width: 44px; } /* pas .btn : dans la barre, il pourrait devenir plus étroit que son texte */
   .btn.petit, .fermer { min-height: 44px; min-width: 44px; }
   #barre .lien { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
   .m-plier { min-height: 44px; }
@@ -398,6 +577,7 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
   .insp-l { min-height: 44px; }
   .insp-m { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
   .insp-m::before { inset: 11px; }
+  .choix-alarme select { min-height: 44px; }
   .ce-taille { min-width: 44px; min-height: 44px; }
   .ce-trad { min-height: 44px; }
   .ce-trad input { width: 24px; height: 24px; }
@@ -424,6 +604,19 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
   .ce-manette { grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
   .ce-pad { min-height: 48px; }
 }
+/* Écran bas d'ordinateur (portable de 590 px de haut) : le bandeau d'état est dans la console, sous le message
+   (mise-en-page.js). La ligne des touches du clavier lui laisse la place pendant un scénario et dès qu'un message paraît :
+   la bulle donne la touche de chaque geste, l'Aide les donne toutes. */
+@media (min-width: 901px) and (max-height: 760px) {
+  .ce-centre #etat { gap: 6px; }
+  .ce-centre #etat span { padding: 3px 10px; }
+  .ce-centre #etat i { font-size: 10.5px; } .ce-centre #etat b { font-size: 16px; }
+  .ce-centre #etat .cyc b { font-size: 12.5px; height: 2.3em; -webkit-line-clamp: 2; }
+  .ce-msg:empty { display: none; }
+  /* panneau de 290 px de haut : une seule rangée de boutons ; la démonstration se lance aussi de la bulle (« Montre-moi ») */
+  .m-pied:has(#m-reprise:not([hidden])) #m-demo { display: none; }
+  #app:has(#mission:not([hidden])) .ce-cles, .ce-msg:not(:empty) ~ .ce-cles { display: none; }
+}
 /* Écrans étroits : « Configuration » ou « Compressor » ne tenaient dans leur bouton qu'à 7 px (console.js, ajusterLibelles).
    Police étroite, plus grande à largeur égale ; en portrait, les six boutons passent sur trois rangées de deux, dans
    l'ordre de la tête de la manette (rangée du haut, rangée du milieu, puis bouton du bas et bouton du côté) ; en
@@ -442,9 +635,21 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
 @media (max-width: 900px) and (orientation: landscape) {
   .ce { grid-template-columns: auto minmax(0, 1fr) minmax(228px, 1.1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: max(44vh, 160px); }
   .ce-centre { grid-template-rows: minmax(0, 1fr) auto auto; align-content: stretch; gap: 4px; min-height: 0; }
-  .ce-msg { height: auto; min-height: 0; }
+  .ce-msg { height: auto; min-height: 0; line-height: 1.2; }
   .ce-manette { grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
   .ce-pad { min-height: 48px; }
+}
+/* téléphone, au doigt : la zone de toucher de chaque bouton déborde de sa case (la moitié de l'écart entre deux boutons ;
+   couché, la rangée du haut s'étend de 11 px vers le haut, celle du bas de 9 px vers la manette). Les boutons et les
+   libellés gardent leur taille ; .mesure : console.js, ajusterLibelles */
+@media (pointer: coarse) and (max-width: 560px) and (orientation: portrait), (pointer: coarse) and (max-width: 900px) and (orientation: landscape) {
+  .ce-b { position: relative; }
+  .ce-b::after { content: ''; position: absolute; inset: -3px -2px; }
+  .ce.mesure .ce-b::after { display: none; }
+}
+@media (pointer: coarse) and (max-width: 900px) and (orientation: landscape) {
+  .ce-b::after { inset: -11px -2px 0; }
+  .ce-b:nth-child(n + 4)::after { inset: -5px -2px -9px; } /* 36 px, bordure de 1 px comprise */
 }
 @media (max-width: 560px) and (orientation: portrait) {
   .ce-tete { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -462,6 +667,8 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
 body.en-marche #c3d { cursor: grab; }
 /* le panneau de la mission s'arrête au-dessus des boutons de marche */
 body.en-marche #mission { max-height: max(96px, calc(100% - 330px)); }
+/* écran bas : ce panneau n'a plus que 96 px, tout pour l'étape ; ses boutons reviennent au bout de la liste */
+@media (max-height: 760px) { body.en-marche .m-pied { position: static; } }
 #marche {
   position: absolute; z-index: 5; left: 10px; bottom: 58px; display: grid; gap: 6px; justify-items: start;
   user-select: none; -webkit-user-select: none;
@@ -480,14 +687,14 @@ body.en-marche #mission { max-height: max(96px, calc(100% - 330px)); }
 /* téléphone couché : la vue 3D n'a qu'environ 220 px de haut et le panneau de la mission occupe la gauche ; les boutons
    de marche passent en bas, entre le panneau et l'écran ERIS, plus petits, sans déborder sur la barre */
 @media (max-width: 900px) and (orientation: landscape) {
-  #marche { left: auto; right: calc(max(10px, env(safe-area-inset-right)) + min(300px, 40vw, var(--l-ecran-max, 300px)) + 12px); bottom: 8px; justify-items: end; }
+  #marche { left: auto; right: calc(max(10px, env(safe-area-inset-right)) + var(--l-vignette, 140px) + 12px); bottom: 8px; justify-items: end; }
   .mr-pad { grid-template-columns: repeat(3, 40px); grid-auto-rows: 36px; gap: 4px; }
   .mr-etat, .mr-sortir { font-size: 11px; padding: 3px 8px; min-height: 0; }
 }
 #marche-danger { position: absolute; inset: 0; z-index: 1; pointer-events: none; box-shadow: inset 0 0 90px 24px rgba(217, 43, 34, 0.55); opacity: 0.9; }
 @media (max-width: 600px) {
-  /* à gauche de l'écran ERIS (62 vw, à droite) */
-  #marche { bottom: 52px; max-width: calc(38vw - 22px); }
+  /* au-dessus du bouton de la console, à gauche de la vignette de l'écran ERIS */
+  #marche { bottom: 60px; max-width: 160px; }
   .mr-pad { grid-template-columns: repeat(3, 38px); grid-auto-rows: 40px; gap: 4px; }
   .mr-etat, .mr-sortir { font-size: 11px; white-space: normal; text-align: left; }
   .mr-sortir { max-width: 100%; overflow-wrap: anywhere; }
@@ -496,4 +703,16 @@ body.en-marche #mission { max-height: max(96px, calc(100% - 330px)); }
   #btn-marche, #btn-arroser { order: 1; min-width: 40px; }
   #barre > .lien, #barre > .titre, #btn-menu { order: 0; }
   #barre > :not(.lien):not(.titre):not(#btn-menu):not(#btn-marche):not(#btn-arroser) { order: 2; }
+}
+/* téléphone debout, en marche : tout se lit. « Revenir à la télécommande » passe à droite du bouton de la console (au-dessus
+   de lui, il poussait l'état de la zone sous la barre), l'état garde la largeur des flèches, et le panneau de mission replié
+   se range à droite d'eux au lieu de passer dessous. Pistolet de lavage en main, ce panneau s'efface : c'est la place du
+   viseur et des boutons du pistolet (lavage.css) ; il revient dès qu'on le pose. */
+@media (max-width: 600px) and (orientation: portrait) {
+  #marche { bottom: 56px; }
+  .mr-etat { max-width: 122px; padding: 3px 8px; line-height: 1.2; }
+  .mr-sortir { position: absolute; left: 82px; bottom: -46px; min-height: 44px; max-width: none; white-space: nowrap; }
+  body.en-marche #mission.plie:not(.action) { left: 140px; right: max(10px, env(safe-area-inset-right)); width: auto; max-height: calc(100% - var(--h-barre, 50px) - 74px); }
+  body.en-marche #mission.plie #m-stop { display: none; }
+  body.lv-en-main :is(.mr-sortir, #mission.plie:not(.action)) { display: none; }
 }

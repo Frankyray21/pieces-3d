@@ -75,7 +75,7 @@ export const bouchonCreux = (p, d, rn, m = 'gunmetal') => vers(p, d, S.lathe([[0
 // ------------------------------------------------------------ tuyauterie forgée (classe 3000)
 /** [demi-longueur A, rayon du bourrelet, largeur du bourrelet, rayon du corps, engagement du filet] */
 export const TF = { 32: [0.0605, 0.042, 0.019, 0.0365, 0.019], 16: [0.041, 0.0262, 0.0135, 0.0222, 0.0165], 24: [0.051, 0.035, 0.0165, 0.03, 0.017], 12: [0.033, 0.0205, 0.011, 0.0172, 0.014], 8: [0.028, 0.0168, 0.0095, 0.014, 0.0125] };
-const bourrelet = (R, b, rn, m) => S.lathe([[0, b * 0.35], [rn * 0.9, b * 0.35], [rn * 0.94, b - rn * 0.1], [rn * 1.06, b], [R - 0.0025, b], [R, b - 0.0025], [R, 0.0025], [R - 0.003, 0], [R * 0.8, -0.001]], m, { seg: sg(40) });
+const bourrelet = (R, b, rn, m) => S.lathe([[0, b * 0.35], [rn * 0.9, b * 0.35], [rn * 0.94, b - rn * 0.1], [rn * 1.06, b], [R - 0.0025, b], [R, b - 0.0025], [R, 0.0025], [R - 0.003, 0], [R * 0.8, -0.001], [0, -0.001]], m, { seg: sg(40) });
 const bouche = (c, d, t, m) => { const [A, R, b, , ] = TF[t], q = plus(c, d, A - b); return vers(q, d, bourrelet(R, b, N[t], m), fondNoir(N[t] * 0.9, b * 0.38)); };
 /** Coude femelle : centre c, bouches vers d1 et d2 ; k : longueur relative (coude à 45 degrés). */
 export function coudeF(c, d1, d2, t = 32, m = F, k = 1) {

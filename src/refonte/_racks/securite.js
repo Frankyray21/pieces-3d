@@ -184,6 +184,11 @@ export function forme(pts, trous = []) {
 export function tole(pts, e, trous = [], b = Math.min(0.04, e * 0.2), nb = 1) {
   const g = new THREE.ExtrudeGeometry(forme(pts, trous), { depth: e - 2 * b, bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: nb, curveSegments: 8 });
   g.translate(0, 0, -(e - 2 * b) / 2);
+  // Le chanfrein rentre le contour sans refaire la découpe en triangles : dans un cadre mince, quelques-uns se replient et montrent
+  // leur dos. Leur place est déjà couverte par leurs voisins : ils sont retirés.
+  const p = g.attributes.position.array, n = p.length / 9, plie = (t) => { const o = t * 9, z = p[o + 2]; return p[o + 5] === z && p[o + 8] === z && z * ((p[o + 3] - p[o]) * (p[o + 7] - p[o + 1]) - (p[o + 6] - p[o]) * (p[o + 4] - p[o + 1])) < 0; };
+  const garde = Array.from({ length: n }, (_, t) => t).filter((t) => !plie(t));
+  if (garde.length < n) for (const [k, a] of Object.entries(g.attributes)) { const m = a.itemSize * 3, d = new Float32Array(garde.length * m); garde.forEach((t, i) => d.set(a.array.subarray(t * m, t * m + m), i * m)); g.setAttribute(k, new THREE.BufferAttribute(d, a.itemSize)); }
   return net(g);
 }
 /** Face imprimée : contour plan, coordonnées de texture sur le rectangle englobant [x0, y0, w, h]. */
@@ -192,6 +197,14 @@ export function face(pts, trous = [], cadre = null) {
   g.computeBoundingBox(); const b = g.boundingBox, [x0, y0, w, h] = cadre || [b.min.x, b.min.y, b.max.x - b.min.x, b.max.y - b.min.y];
   for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - x0) / w, (p.getY(i) - y0) / h);
   return g;
+}
+/** Chant d'une feuille : bande le long du contour, de z0 à z1, tournée vers le dehors quel que soit le sens du contour ; sans elle,
+ *  le dos d'une image posée en avant de son support se voit par la tranche. cadre : comme pour `face`. */
+export function chant(pts, z0, z1, [x0, y0, w, h]) {
+  const P = THREE.ShapeUtils.isClockWise(pts.map(([x, y]) => new THREE.Vector2(x, y))) ? [...pts].reverse() : pts, pos = [], uv = [], g = new THREE.BufferGeometry();
+  P.forEach((a, i) => { const b = P[(i + 1) % P.length]; for (const [q, z] of [[a, z0], [b, z0], [b, z1], [a, z0], [b, z1], [a, z1]]) { pos.push(q[0], q[1], z); uv.push((q[0] - x0) / w, (q[1] - y0) / h); } });
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  return net(g);
 }
 /** Révolution autour de Y : profil [[r, y]…], de bas en haut par l'extérieur (arêtes franches gardées). */
 export function tour(prof, seg = 40, a = 0.5) {
@@ -202,7 +215,8 @@ export function tour(prof, seg = 40, a = 0.5) {
 }
 export const cyl = (r, h, seg = 24, c = Math.min(r, h) * 0.12) => tour([[0, -h / 2], [r - c, -h / 2], [r, -h / 2 + c], [r, h / 2 - c], [r - c, h / 2], [0, h / 2]], seg);
 export const hexa = (plat, h) => { const g = tour([[0, -h / 2], [plat / 1.732, -h / 2], [plat / 1.732, h / 2 - plat * 0.06], [plat / 2.05, h / 2], [0, h / 2]], 6, 0.3); return g; };
-/** Tube le long d'une courbe ; r : rayon ou r(t) ; k : aplatissement de la section selon la binormale. */
+/** Tube le long d'une courbe, peau vers le dehors quel que soit le sens du tracé ; r : rayon ou r(t) ; plat : aplatissement de la
+ *  section selon la binormale. */
 export function tuyau(points, r, { seg = 48, radial = 12, ferme = false, tension = 0.5, brut = false, plat = 1 } = {}) {
   const P = points.map((p) => V(p));
   const c = brut ? null : new THREE.CatmullRomCurve3(P, ferme, tension === 0.5 ? 'centripetal' : 'catmullrom', tension);
@@ -215,14 +229,14 @@ export function tuyau(points, r, { seg = 48, radial = 12, ferme = false, tension
   for (let i = 0; i < n; i++) {
     T = at(i + 1).clone().sub(at(i - 1)).normalize(); if (i) l += pts[i].distanceTo(pts[i - 1]);
     N.addScaledVector(T, -N.dot(T)).normalize(); const B = T.clone().cross(N), R = typeof r === 'function' ? r(i / (n - 1)) : r;
-    for (let j = 0; j <= radial; j++) { const a = (j / radial) * 2 * Math.PI, d = N.clone().multiplyScalar(Math.cos(a)).addScaledVector(B, Math.sin(a) * plat); pos.push(...pts[i].clone().addScaledVector(d, R).toArray()); nor.push(...d.normalize().toArray()); uv.push(l, j / radial); }
+    for (let j = 0; j <= radial; j++) { const a = (j / radial) * 2 * Math.PI, d = N.clone().multiplyScalar(Math.cos(a)).addScaledVector(B, Math.sin(a) * plat); pos.push(...pts[i].clone().addScaledVector(d, R).toArray()); nor.push(...N.clone().multiplyScalar(Math.cos(a)).addScaledVector(B, Math.sin(a) / plat).normalize().toArray()); uv.push(l, j / radial); }
   }
   const w = radial + 1;
-  for (let i = 0; i < n - 1; i++) for (let j = 0; j < radial; j++) { const a = i * w + j; idx.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); }
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < radial; j++) { const a = i * w + j; idx.push(a, a + 1, a + w, a + 1, a + w + 1, a + w); }
   if (!ferme) for (const [i, s] of [[0, 1], [n - 1, -1]]) {
     const o = pos.length / 3, d = at(s > 0 ? 0 : n - 1).clone().sub(at(s > 0 ? 1 : n - 2)).normalize(); pos.push(...pts[i].toArray()); nor.push(...d.toArray()); uv.push(0, 0);
     for (let j = 0; j <= radial; j++) { const q = (i * w + j) * 3; pos.push(pos[q], pos[q + 1], pos[q + 2]); nor.push(...d.toArray()); uv.push(0, 0); }
-    for (let j = 0; j < radial; j++) idx.push(...(s > 0 ? [o, o + j + 1, o + j + 2] : [o, o + j + 2, o + j + 1]));
+    for (let j = 0; j < radial; j++) idx.push(...(s > 0 ? [o, o + j + 2, o + j + 1] : [o, o + j + 1, o + j + 2]));
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
@@ -246,10 +260,10 @@ export function bande(pts, nors, w, e, { nv = 6, pas = 1, bombe = null, sale = n
     }
   }
   for (let i = 0; i < n - 1; i++) { const a = i * W, b = a + W, m = nv + 1;
-    for (let j = 0; j < nv; j++) { idx.push(a + j, b + j, a + j + 1, a + j + 1, b + j, b + j + 1); idx.push(a + m + j, a + m + j + 1, b + m + j, a + m + j + 1, b + m + j + 1, b + m + j); }
-    idx.push(a, a + m, b, b, a + m, b + m); idx.push(a + nv, b + nv, a + m + nv, b + nv, b + m + nv, a + m + nv);
+    for (let j = 0; j < nv; j++) { idx.push(a + j, a + j + 1, b + j, a + j + 1, b + j + 1, b + j); idx.push(a + m + j, b + m + j, a + m + j + 1, a + m + j + 1, b + m + j, b + m + j + 1); }
+    idx.push(a, b, a + m, b, b + m, a + m); idx.push(a + nv, a + m + nv, b + nv, b + nv, a + m + nv, b + m + nv);
   }
-  for (const i of [0, n - 1]) { const a = i * W, m = nv + 1; for (let j = 0; j < nv; j++) idx.push(...(i ? [a + j, a + m + j, a + j + 1, a + j + 1, a + m + j, a + m + j + 1] : [a + j, a + j + 1, a + m + j, a + j + 1, a + m + j + 1, a + m + j])); }
+  for (const i of [0, n - 1]) { const a = i * W, m = nv + 1; for (let j = 0; j < nv; j++) idx.push(...(i ? [a + j, a + j + 1, a + m + j, a + j + 1, a + m + j + 1, a + m + j] : [a + j, a + m + j, a + j + 1, a + j + 1, a + m + j, a + m + j + 1])); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); if (sale) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
   return net(g.toNonIndexed(), 1.1);
@@ -311,8 +325,18 @@ export function pan({ x: [x0, x1], y: [y0, y1], pas = 0.024, relief, teinte = ()
   const g = (w) => bords[0] * dent(w * ly, 1), d = (w) => bords[1] * dent(w * ly, 2), b = (u) => bords[2] * dent(u * lx, 3), h = (u) => bords[3] * dent(u * lx, 4);
   const met = (x, y, z, f) => { const t = teinte(x, y), c = Array.isArray(t) ? t : [t, t, t]; P.push(x, y, z); U.push(x / TUILE_ROC, y / TUILE_ROC); C.push(c[0] * f, c[1] * f, c[2] * f); };
   const place = (i, j) => { const u = i / nx, w = j / ny, xa = x0 + g(w), xb = x1 - d(w), ya = y0 + b(u), yb = y1 - h(u); return [xa + (xb - xa) * u, ya + (yb - ya) * w]; };
-  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const [x, y] = place(i, j); met(x, y, relief(x, y), 1); }
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const p = j * (nx + 1) + i, q = p + nx + 1; if ((i * 7 + j * 5 + ((i * j) % 3)) & 1) I.push(p, p + 1, q, p + 1, q + 1, q); else I.push(p, p + 1, q + 1, p, q + 1, q); }
+  const S = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) S.push(place(i, j));
+  const coupe = (i, j) => { const p = j * (nx + 1) + i, q = p + nx + 1; return (i * 7 + j * 5 + ((i * j) % 3)) & 1 ? [p, p + 1, q, p + 1, q + 1, q] : [p, p + 1, q + 1, p, q + 1, q]; };
+  // Où le contour cassé est profond, quelques mailles se replient et tournent leur dos (trous vus de face) : leurs points
+  // glissent vers le milieu de leurs voisins, le long du même relief, jusqu'à ce que toutes soient à l'endroit.
+  const replie = (a, b, c) => (S[b][0] - S[a][0]) * (S[c][1] - S[a][1]) <= (S[c][0] - S[a][0]) * (S[b][1] - S[a][1]);
+  for (let k = 0; k < 60; k++) {
+    const l = new Set(); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const t = coupe(i, j); if (replie(...t.slice(0, 3)) || replie(...t.slice(3))) for (const m of t) if (m % (nx + 1) % nx && m > nx && m < ny * (nx + 1)) l.add(m); }
+    if (!l.size) break;
+    for (const m of l) S[m] = [0, 1].map((c) => (S[m - 1][c] + S[m + 1][c] + S[m - nx - 1][c] + S[m + nx + 1][c]) / 4);
+  }
+  for (const [x, y] of S) met(x, y, relief(x, y), 1);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) I.push(...coupe(i, j));
   // Chant : cassure anguleuse vers l'arrière, tout autour.
   const tour = []; for (let i = 0; i < nx; i++) tour.push([i, 0]); for (let j = 0; j < ny; j++) tour.push([nx, j]); for (let i = nx; i > 0; i--) tour.push([i, ny]); for (let j = ny; j > 0; j--) tour.push([0, j]);
   const N = tour.length, o = P.length / 3, R = 4, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;

@@ -10,7 +10,7 @@ const R90 = [0, -PI / 2, 0];
 export const PL = {
   P432: { p: [-3.269, 1.271, -0.445], r: R90 }, P482: { p: [-3.349, 1.637, 0.759], r: R90 }, P466: { p: [-2.83, 1.44, 0.115] },
   P476: { p: [-3.369, 1.49, 0.33] }, P470: { p: [-3.406, 0.618, -0.6615] }, P472: { p: [-3.915, 1.556, -0.617] }, P474: { p: [-3.823, 1.063, 0.77] },
-  P478: { p: [-3.42, 1.205, 0.852] }, P480: { p: [-2.803, 1.7, 0.559] }, P462: { p: [-3.70, 0.70, 0.79] }, moteur: [-3.027, 0.668, -0.736],
+  P478: { p: [-3.42, 1.205, 0.826] }, P480: { p: [-2.803, 1.7, 0.559] }, P462: { p: [-3.70, 0.70, 0.79] }, moteur: [-3.027, 0.668, -0.736],
 };
 const DEAU = [0.49, 0.37, -0.09]; // groupe d'eau de P462 (soupape de sortie du refroidisseur), tenu à part par l'équerre 13
 export const P430 = (api, o = {}) => {
@@ -52,7 +52,7 @@ export const P430 = (api, o = {}) => {
     const h = vers(a.toArray(), b.clone().sub(a).normalize().toArray(), fondre(g)); h.traverse((c) => { if (c.isMesh) Object.assign(c.userData, { circuit: 'air-hp', circuitLabel: 'Air comprimé', circuitFrom: 'Collecteur de refoulement', circuitTo: 'Refroidisseur final' }); }); api.part('1', h, [0.2, 0.35, 0.1]); }
   // 3 : départ d'air comprimé, 2 po x 28 po, du clapet au tuyau du châssis porteur (P292)
   const dep = o.porteur || prise([-2.765, 1.147, -0.096], Y1), jd = o.porteur ? { o: G(), q: { p: V(dep.p), d: V(dep.d).normalize() } } : coudeJic(dep.p.toArray(), Y1, Z_, 32, 32, { a: 0.058, b: 0.06 });
-  api.part('3', lien(C.air_sortie, jd.q, 0.0335, { via: o.porteur ? [[-2.835, 1.45, -0.302]] : [[-2.825, 1.31, -0.452]], ...circ('air-hp', 'Air comprimé vers le réservoir avant', 'Refroidisseur final', 'Tuyau 2 po du châssis') }), [0.35, -0.1, -0.2]);
+  api.part('3', lien(C.air_sortie, jd.q, 0.0335, { ...(o.porteur ? { via: [[-2.975, 1.412, -0.406], [-2.604, 1.382, -0.364]], lisse: 403, tire: 0.83 } : { via: [[-2.825, 1.31, -0.452]] }), ...circ('air-hp', 'Air comprimé vers le réservoir avant', 'Refroidisseur final', 'Tuyau 2 po du châssis') }), [0.35, -0.1, -0.2]);
   api.add(jd.o); if (!l && !o.porteur) api.add(fondre(vers(dep.p.toArray(), Y_, hexa(0.075, 0.0, 0.022, Z), cylY(0.03, 0.02, 0.05, FM, 24)))); // coude et bout du tuyau du porteur (P292)
   // 7 et 8 : tôle pliée à lumières et collier du tuyau de 3 1/2 po de la sortie du filtre
   const pz = 0.47, xp = -2.803, yp = 1.637;
@@ -87,7 +87,7 @@ function liaisons(api, l, { A, B, C, D, E, F, H, I, J, W }) {
   // commande : filtre d'air, actionneur de la vanne papillon et purge automatique
   const kb = coudeTournant(A.amont_bas.p.toArray(), Y_, Z1, 6); L.push(kb.o);
   b(kb.q, H.filtre_arrivee, 6, [[-3.463, 1.488, 0.84], [-3.53, 1.18, 0.835], [-3.533, 1.0, 0.818], [-3.525, 0.93, 0.822]], pil); b(H.filtre_depart_2, A.actionneur_orifice_1, 6, [[-3.392, 0.925, 0.82]], pil);
-  b(H.filtre_depart_1, H.pilote_p, 6, [[-3.27, 0.86, 0.82], [-3.255, 1.0, 0.818], [-3.30, 1.16, 0.835], [-3.355, 1.19, 0.842]], pil); b(A.separateur_cote, H.purge_arrivee, 6, [[-3.62, 1.24, 0.845], [-3.52, 1.42, 0.848]], pil);
+  b(H.filtre_depart_1, H.pilote_p, 6, [[-3.27, 0.86, 0.82], [-3.255, 1.0, 0.818], [-3.29, 1.13, 0.800], [-3.335, 1.165, 0.822]], pil); b(A.separateur_cote, H.purge_arrivee, 6, [[-3.62, 1.24, 0.845], [-3.52, 1.42, 0.848]], pil);
   b(J.decharge, J.lecture, 6, [[-3.55, 0.80, 0.712], [-3.75, 0.77, 0.704], [-3.835, 0.715, 0.703]], der);
   // surpresseur : signal du collecteur, électrovanne, sélecteur, pilotes
   b(D.signal, E.signal_arrivee, 6, [[-3.655, 1.46, 0.338], [-3.665, 1.36, 0.30], [-3.65, 1.24, 0.18], [-3.63, 0.94, -0.05], [-3.62, 0.86, -0.42], [-3.60, 0.90, -0.72], [-3.54, 0.80, -0.85]], pil); b(E.vers_solenoide, E.pression_manometre, 6, [[-3.65, 0.68, -0.86]], pil);

@@ -123,7 +123,7 @@ export function P010(api) {
   for (const x of [x0 + 0.003, x1 - 0.003]) g.push(pave(x - 0.003, x + 0.003, 0, H - 0.004, z0 + 0.004, z1 - 0.004, R), pave(x - (x > 0 ? 0.03 : 0.003), x + (x > 0 ? 0.003 : 0.03), 0, t, z0 + 0.004, z1 - 0.004, R));
   const zx = -0.05, xm = 0.185;     // axe de l'arbre en Z, plan de la console
   g.push(tole(rect(zx - 0.07, H, zx + 0.07, YA + 0.07, 0.01), 0.0127, R, { plan: 'zy', c: xm, holes: [[zx, YA, 0.041], ...[-1, 1].flatMap((a) => [-1, 1].map((b) => [zx + a * 0.054, YA + b * 0.054, 0.0066]))] }));
-  g.push(tole([[xm - 0.09, H], [xm - 0.006, H], [xm - 0.006, 0.17], [xm - 0.02, 0.17]], 0.009, R, { c: zx - 0.072 }), S.weld([[xm - 0.0075, H + 0.002, zx - 0.065], [xm - 0.0075, H + 0.002, zx + 0.065]], 0.006, R));
+  g.push(tole([[xm - 0.09, H], [xm - 0.006, H], [xm - 0.006, 0.17], [xm - 0.02, 0.17]], 0.009, R, { c: zx - 0.072 }), S.weld([[xm - 0.0075, H + 0.002, zx - 0.065], [xm - 0.0075, H + 0.002, zx + 0.065]], 0.006, MAT.cordon));
   api.part(1, fusion(...g), [0, -0.12, 0], { labelAt: [0.05, H, 0.17] });
   // KF40 : carter d'embiellage nervuré, corps, culasse en deux étages à trois soupapes, bouchons, bout d'arbre.
   const B = 'charcoal', K = 'steel', p = [], xa = -0.235, xb = 0.0, cx = (xa + xb) / 2, w = xb - xa;

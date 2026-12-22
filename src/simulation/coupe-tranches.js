@@ -300,52 +300,52 @@ const matPlace = new THREE.MeshBasicMaterial({
   stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.InvertStencilOp,
 });
 
-/** Section de mesh par le plan z = 0 du monde, en segments [ax, ay, az, bx, by, bz] (repère de la pièce). */
-function section(mesh) {
-  const e = mesh.matrixWorld.elements;
+/** Section de la pièce suivie s par le plan z = 0 du monde : s.n segments à la suite dans s.seg, [ax, ay, az, bx, by, bz]
+ *  (repère de la pièce). Tableau gardé d'une image à l'autre : la couronne qui tourne refait la sienne à chaque image. */
+let _z = new Float64Array(0); // z du monde des sommets de la pièce en cours
+function section(s) {
+  const e = s.mesh.matrixWorld.elements;
   // z du monde d'un point de la pièce : az x + bz y + cz z + dz ; plan pris à 0,1 mm devant z = 0 : les pièces de
   // révolution ont des sommets juste dans le plan (méridiens à 0 et 180°), où le signe ne se décide pas
   const az = e[2], bz = e[6], cz = e[10], dz = e[14] - 1e-4;
-  const pos = mesh.geometry.attributes.position, idx = mesh.geometry.index;
-  const nT = idx ? idx.count / 3 : pos.count / 3;
-  const P = [0, 0, 0, 0, 0, 0, 0, 0, 0], zv = [0, 0, 0], seg = [];
-  for (let t = 0; t < nT; t++) {
-    for (let k = 0; k < 3; k++) {
-      const v = idx ? idx.getX(3 * t + k) : 3 * t + k;
-      const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
-      P[3 * k] = x; P[3 * k + 1] = y; P[3 * k + 2] = z;
-      zv[k] = az * x + bz * y + cz * z + dz;
-    }
-    const s0 = zv[0] > 0, s1 = zv[1] > 0, s2 = zv[2] > 0;
-    if (s0 === s1 && s1 === s2) continue;
-    const pts = [];
-    for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) {
-      if ((zv[i] > 0) === (zv[j] > 0)) continue;
-      const f = zv[i] / (zv[i] - zv[j]);
-      pts.push(P[3 * i] + (P[3 * j] - P[3 * i]) * f, P[3 * i + 1] + (P[3 * j + 1] - P[3 * i + 1]) * f, P[3 * i + 2] + (P[3 * j + 2] - P[3 * i + 2]) * f);
-    }
-    if (pts.length === 6) seg.push(pts);
+  const pos = s.mesh.geometry.attributes.position.array, idx = s.mesh.geometry.index?.array, nV = pos.length / 3, nT = (idx ? idx.length : nV) / 3;
+  if (_z.length < nV) _z = new Float64Array(nV);
+  const z = _z;
+  for (let v = 0, k = 0; v < nV; v++, k += 3) z[v] = az * pos[k] + bz * pos[k + 1] + cz * pos[k + 2] + dz;
+  s.n = 0;
+  for (let t = 0; t < 3 * nT; t += 3) {
+    const a = idx ? idx[t] : t, b = idx ? idx[t + 1] : t + 1, c = idx ? idx[t + 2] : t + 2, sa = z[a] > 0, sb = z[b] > 0, sc = z[c] > 0;
+    if (sa === sb && sb === sc) continue;
+    const q = 6 * s.n++; // (deux côtés du triangle, jamais un ni trois, passent le plan)
+    if (q + 6 > s.seg.length) { const g = new Float64Array(Math.max(96, 2 * s.seg.length)); g.set(s.seg); s.seg = g; }
+    let k = q;
+    if (sa !== sb) { couper(s.seg, k, pos, 3 * a, 3 * b, z[a] / (z[a] - z[b])); k += 3; }
+    if (sb !== sc) { couper(s.seg, k, pos, 3 * b, 3 * c, z[b] / (z[b] - z[c])); k += 3; }
+    if (sc !== sa) couper(s.seg, k, pos, 3 * c, 3 * a, z[c] / (z[c] - z[a]));
   }
-  return seg;
 }
+function couper(seg, k, pos, i, j, f) { for (let c = 0; c < 3; c++) seg[k + c] = pos[i + c] + (pos[j + c] - pos[i + c]) * f; }
 
 /** Contours des sections : ajouter(mesh) pour chaque pièce du bas (matière de catalogue avec teinte de tranche) ;
- *  objets : le trait et la place (à mettre dans la scène, repère du monde) ; maj(renderer) à chaque image, avant le rendu. */
+ *  objets : le trait et la place (à mettre dans la scène, repère du monde) ; maj(renderer, traits) à chaque image, avant le
+ *  rendu (traits : le trait de contour se voit ; sinon, vue « Transparence », seule la place est remplie). Rien d'alloué par image. */
 export function creerContours() {
   const suivis = [], parMesh = new Map();
-  let vusDerniers = new Set();
   const gTrait = new THREE.BufferGeometry(), gPlace = new THREE.BufferGeometry();
   const trait = new THREE.Mesh(gTrait, matContour), place = new THREE.Mesh(gPlace, matPlace);
   for (const o of [trait, place]) { o.frustumCulled = false; o.matrixAutoUpdate = false; o.userData.contour = true; o.visible = false; }
   trait.renderOrder = 6; // après l'eau (renderOrder 5, sans test de profondeur) : le contour reste net par-dessus
-  let cap = 0, cleTout = '';
-  const ecran = new THREE.Vector2(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
+  let cap = 0, traitJuste = false; // (traitJuste : les tampons du trait vont avec ceux de la place)
+  const ecran = new THREE.Vector2();
+  const PETIT = 5e-6; // plus petit changement qui compte (unités)
   /** mesh : pièce coupée (son contour suit ses mouvements). */
   function ajouter(mesh) {
     const tr = mesh.material?.userData?.tranche;
     if (!tr || !mesh.geometry?.attributes.position) return;
     const c = new THREE.Color(tr.clair ? ENCRE.sombre : ENCRE.claire);
-    suivis.push({ mesh, couleur: [c.r, c.g, c.b], cle: null, seg: [], w: null });
+    // seg, n : section (repère de la pièce) ; coupe : termes du plan pour lesquels elle est juste ; place : dernière matrice du
+    // monde ; w : segments dans le plan de coupe (pour dedans)
+    suivis.push({ mesh, couleur: [c.r, c.g, c.b], seg: new Float64Array(0), n: 0, coupe: new Float64Array(4).fill(NaN), place: new Float64Array(16).fill(NaN), opacite: NaN, vu: false, w: new Float32Array(0) });
     parMesh.set(mesh, suivis[suivis.length - 1]);
   }
   /** Vrai si le point p (repère du monde, dans le plan de coupe) tombe dans la section vue d'une pièce de obj
@@ -354,10 +354,10 @@ export function creerContours() {
     let ok = false;
     obj.traverse((m) => {
       const s = !ok && parMesh.get(m);
-      if (!s || !vusDerniers.has(s) || !s.w) return;
+      if (!s || !s.vu) return;
       let n = 0;
       const w = s.w;
-      for (let j = 0; j < w.length; j += 4) {
+      for (let j = 0; j < 4 * s.n; j += 4) {
         const ay = w[j + 1], by = w[j + 3];
         if ((ay > p.y) === (by > p.y)) continue;
         if (w[j] + ((p.y - ay) * (w[j + 2] - w[j])) / (by - ay) > p.x) n++;
@@ -383,52 +383,72 @@ export function creerContours() {
     gTrait.setIndex(new THREE.BufferAttribute(ix, 1));
     gPlace.setAttribute('position', dyn(9));
   }
+  /** Envoie seulement les n segments du tampon (k nombres par segment). */
+  const plages = new Map();
+  function envoyer(at, n, k) {
+    let p = plages.get(at);
+    if (!p) plages.set(at, p = { start: 0, count: 0 });
+    p.start = 0; p.count = n * k;
+    at.updateRanges.length = 0; at.updateRanges.push(p);
+    at.needsUpdate = true;
+  }
   /** À chaque image : sections des pièces vues (recalculées si la pièce a tourné), placées dans le repère du monde. */
-  function maj(renderer) {
-    renderer.getDrawingBufferSize(ecran);
-    matContour.uniforms.uEcran.value.copy(ecran);
-    let n = 0, cle = '';
-    const vus = [];
+  function maj(renderer, traits = true) {
+    let n = 0, bouge = false;
     for (const s of suivis) {
-      let vu = s.mesh.material.visible !== false && s.mesh.material.opacity > 0.01;
+      const m = s.mesh.material;
+      let vu = m.visible !== false && m.opacity > 0.01;
       for (let o = s.mesh; o && vu; o = o.parent) if (!o.visible) vu = false;
+      if (vu !== s.vu) { s.vu = vu; bouge = true; }
       if (!vu) continue;
       s.mesh.updateWorldMatrix(true, false);
-      const e = s.mesh.matrixWorld.elements;
+      const e = s.mesh.matrixWorld.elements, c = s.coupe, q = s.place;
       // section inchangée tant que la pièce ne tourne pas (le plan, vu de la pièce, ne dépend que de ces termes)
-      const k = `${e[2].toFixed(5)},${e[6].toFixed(5)},${e[10].toFixed(5)},${e[14].toFixed(5)}`;
-      if (k !== s.cle) { s.cle = k; s.seg = section(s.mesh); }
-      vus.push(s);
-      n += s.seg.length;
-      cle += `${e.map((v) => v.toFixed(5)).join(',')}|${s.mesh.material.opacity.toFixed(2)};`;
+      if (!(Math.abs(e[2] - c[0]) < PETIT && Math.abs(e[6] - c[1]) < PETIT && Math.abs(e[10] - c[2]) < PETIT && Math.abs(e[14] - c[3]) < PETIT)) {
+        c[0] = e[2]; c[1] = e[6]; c[2] = e[10]; c[3] = e[14];
+        section(s);
+        if (s.w.length < 4 * s.n) s.w = new Float32Array(4 * Math.ceil(1.3 * s.n));
+        bouge = true;
+      }
+      for (let i = 0; i < 16; i++) if (!(Math.abs(e[i] - q[i]) < PETIT)) { q.set(e); bouge = true; break; }
+      if (!(Math.abs(m.opacity - s.opacite) < 0.005)) { s.opacite = m.opacity; bouge = true; }
+      n += s.n;
     }
-    vusDerniers = new Set(vus);
-    trait.visible = n > 0 && VERRE.value < 0.5; // (vue « Transparence » : vraies matières, sans trait de dessin)
+    trait.visible = n > 0 && traits; // (vue « Transparence » : vraies matières, sans trait de dessin)
     place.visible = n > 0;
-    if (!n || cle === cleTout) return; // rien n'a bougé : tampons gardés
-    cleTout = cle;
+    if (traits) { renderer.getDrawingBufferSize(ecran); matContour.uniforms.uEcran.value.copy(ecran); }
+    if (!n || (!bouge && (traitJuste || !traits))) { if (bouge) traitJuste = false; return; } // rien n'a bougé : tampons gardés
     capacite(n);
     const p = gTrait.attributes.position.array, o = gTrait.attributes.aAutre.array, col = gTrait.attributes.aCouleur.array, q = gPlace.attributes.position.array;
     let i = 0;
-    for (const s of vus) {
-      const M = s.mesh.matrixWorld, [r, g, b] = s.couleur, a = s.mesh.material.opacity;
-      if (!s.w || s.w.length !== s.seg.length * 4) s.w = new Float32Array(s.seg.length * 4);
-      let j = 0;
-      for (const sg of s.seg) {
-        _v.set(sg[0], sg[1], sg[2]).applyMatrix4(M); _w.set(sg[3], sg[4], sg[5]).applyMatrix4(M);
-        p.set([_v.x, _v.y, _v.z, _v.x, _v.y, _v.z, _w.x, _w.y, _w.z, _w.x, _w.y, _w.z], i * 12);
-        s.w[j++] = _v.x; s.w[j++] = _v.y; s.w[j++] = _w.x; s.w[j++] = _w.y; // (pour dedans)
-        o.set([_w.x, _w.y, _w.z, _w.x, _w.y, _w.z, _v.x, _v.y, _v.z, _v.x, _v.y, _v.z], i * 12);
-        col.set([r, g, b, a, r, g, b, a, r, g, b, a, r, g, b, a], i * 16);
+    for (const s of suivis) {
+      if (!s.vu) continue;
+      const M = s.place, g = s.seg, w = s.w;
+      let cx = 0, cy = 0, cz = 0;
+      for (let j = 0; j < s.n; j++, i++) {
+        const u = 6 * j, x0 = g[u], y0 = g[u + 1], z0 = g[u + 2], x1 = g[u + 3], y1 = g[u + 4], z1 = g[u + 5];
+        const ax = M[0] * x0 + M[4] * y0 + M[8] * z0 + M[12], ay = M[1] * x0 + M[5] * y0 + M[9] * z0 + M[13], az = M[2] * x0 + M[6] * y0 + M[10] * z0 + M[14];
+        const bx = M[0] * x1 + M[4] * y1 + M[8] * z1 + M[12], by = M[1] * x1 + M[5] * y1 + M[9] * z1 + M[13], bz = M[2] * x1 + M[6] * y1 + M[10] * z1 + M[14];
+        w[4 * j] = ax; w[4 * j + 1] = ay; w[4 * j + 2] = bx; w[4 * j + 3] = by; // (pour dedans)
         // éventail : depuis le premier point de la pièce (chaque pièce a le sien : parité propre à chaque section)
-        if (sg === s.seg[0]) s.c = [_v.x, _v.y, _v.z];
-        q.set([s.c[0], s.c[1], s.c[2], _v.x, _v.y, _v.z, _w.x, _w.y, _w.z], i * 9);
-        i++;
+        if (!j) { cx = ax; cy = ay; cz = az; }
+        const v = 9 * i;
+        q[v] = cx; q[v + 1] = cy; q[v + 2] = cz; q[v + 3] = ax; q[v + 4] = ay; q[v + 5] = az; q[v + 6] = bx; q[v + 7] = by; q[v + 8] = bz;
+        if (!traits) continue;
+        for (let k = 0; k < 4; k++) { // les quatre coins du trait : deux au bout a, deux au bout b
+          const a = k < 2, t = 12 * i + 3 * k, c = 16 * i + 4 * k;
+          p[t] = a ? ax : bx; p[t + 1] = a ? ay : by; p[t + 2] = a ? az : bz;
+          o[t] = a ? bx : ax; o[t + 1] = a ? by : ay; o[t + 2] = a ? bz : az;
+          col[c] = s.couleur[0]; col[c + 1] = s.couleur[1]; col[c + 2] = s.couleur[2]; col[c + 3] = s.opacite;
+        }
       }
     }
-    for (const at of [gTrait.attributes.position, gTrait.attributes.aAutre, gTrait.attributes.aCouleur, gPlace.attributes.position]) at.needsUpdate = true;
-    gTrait.setDrawRange(0, n * 6);
+    traitJuste = traits;
+    envoyer(gPlace.attributes.position, n, 9);
     gPlace.setDrawRange(0, n * 3);
+    if (!traits) return;
+    envoyer(gTrait.attributes.position, n, 12); envoyer(gTrait.attributes.aAutre, n, 12); envoyer(gTrait.attributes.aCouleur, n, 16);
+    gTrait.setDrawRange(0, n * 6);
   }
   return { ajouter, maj, dedans, objets: [trait, place], get nombre() { return suivis.length; } };
 }

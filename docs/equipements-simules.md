@@ -44,6 +44,12 @@ textures de `salissure.js`, passer par `npx @gltf-transform/cli optimize` avec `
   démonstration au doigt ; la pièce qui porte la commande de l'étape s'allume sur le modèle 3D.
 
 Logique : `src/ui/features/simulation/machines.js`, copie sans changement de `js/equipements/machines.js` du jeu
-(à garder identique). Meilleurs scores : `localStorage` `pieces3d.scoresEquipements.v1`.
+(version 80 et les correctifs 7796640 et 529b5cc, à garder identique : quand le jeu le corrige, recopier le fichier sous
+l'en-tête, et reprendre dans `simulation.js` ce qui change dans `js/equipements/simulateur.js` du jeu : la note et le
+bouton entouré en dépendent). Meilleurs scores : `localStorage` `pieces3d.scoresEquipements.v1`. Le panneau suit celui du jeu : une étape défaite (cadenas retiré,
+sectionneur remis à ON) ramène à cette étape, la panne demande l'essai de démarrage, une vérification se refuse machine en
+marche, sans cadenas ou sous pression, et le bon bouton ne s'entoure qu'après une erreur ou avec « Montrer le bouton ».
+Contrôle : `node scripts/check-equipements-simules.mjs` joue le vrai panneau (démarrer, arrêter, redémarrer, panne, à la
+main et en démonstration, et 385 parcours avec une fausse manœuvre) ; avec `JEU=<dépôt du jeu>`, il compare aussi les deux `machines.js`.
 Choix à confirmer (repris du jeu, pas dans les documents) : régulation du R-55 100–125 psi, soupape 150 psi ; booster
 300–350 psi, soupape 380 psi, arrêt sous 45 psi d'entrée ; ordre des boutons ; temps accéléré environ ×4.

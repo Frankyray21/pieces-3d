@@ -4,7 +4,7 @@
 // l'épaulement de la tête, dont les cliquets butent sous le raccord de verrouillage. La longueur du raccord d'adaptation et celle
 // du tube extérieur découlent donc de la tête (view.anchors). Les pièces sont ensuite présentées comme sur la page : le train
 // extérieur, le train intérieur et les outils côte à côte, désemboîtés (`planche`). Cotes et sources : RELEVE-carottiers.md.
-import { THREE, S, PI, TAU, M, maille, perce, filet, lumiere, trou, decoupe, rupture, marque, pose, fondre, adoucir, tourner, TAILLES, CORPS, EPAULEMENT } from '../_ith/outils.js';
+import { THREE, S, PI, TAU, M, maille, bouts, perce, filet, lumiere, trou, decoupe, rupture, marque, pose, fondre, adoucir, tourner, TAILLES, CORPS, EPAULEMENT } from '../_ith/outils.js';
 import { withFinish } from '../../viewer/materials.js';
 
 // ------------------------------------------------------------------ cotes par série (m)
@@ -52,12 +52,14 @@ function tour(contour, m = 'acier', { seg = 72, creux = false } = {}) {
 }
 const tube = (x0, x1, ro, ri, m, { c = 0.0006 } = {}) => tour([[x0, ro - c], [x0 + c, ro], [x1 - c, ro], [x1, ro - c], [x1, ri + c], [x1 - c, ri], [x0 + c, ri], [x0, ri + c]], m, { creux: true });
 const barre = (x0, x1, r, m, c = 0.0006) => tour([[x0, 0], [x0, r - c], [x0 + c, r], [x1 - c, r], [x1, r - c], [x1, 0]], m);
-const creuxDe = (ext, int, m, o) => tour([...ext, ...[...int].reverse()], m, { creux: true, ...o });
+const creuxDe = (ext, int, m, o) => { const [e, i] = bouts(ext, int); return tour([...e, ...i.reverse()], m, { creux: true, ...o }); };
 /** Bout mâle vers le bas : contour extérieur du filet jusqu'à l'épaulement F, et son filet. */
 const maleBas = (F, j) => [[F - j.L, j.R - j.prof - 0.0012], [F - j.L + 0.0012, j.R - j.prof], [F, j.R - j.prof]];
 const filetBas = (F, j, m = 'filetHuile') => filet(F - j.L + 0.0015, F - 0.0025, j.R, { pas: j.pas, prof: j.prof, m: filetDe(m) });
 /** Boîte (femelle) ouverte vers le haut en F : alésage du fond jusqu'à F, et son filet décalé d'un demi-pas. fond : surprofondeur. */
 const boiteHaut = (F, j, ri, fond = 0.001) => [[F - j.L - fond, ri], [F - j.L - fond, j.R + J], [F - 0.001, j.R + J], [F, j.R + J + 0.001]];
+/** Alésage d'un tronçon qui part de x et finit par cette boîte ; fond plus bas que x : c'est l'épaulement du tronçon d'avant qui le fait. */
+const alesageHaut = (x, F, j, ri, fond) => { const b = boiteHaut(F, j, ri, fond); return b[1][0] < x ? [[x, b[1][1]], ...b.slice(2)] : [[x, ri], ...b]; };
 const filetFem = (F, j, m = 'filetHuile') => filet(F - j.L + 0.0015 + j.pas / 2, F - 0.0012, j.R - j.prof + J, { pas: j.pas, prof: j.prof, interne: true, m: filetDe(m) });
 /** Symétriques, pour un bout mâle vers le haut dans une boîte ouverte vers le bas (tube intérieur dans le chapeau). */
 const maleHaut = (F, j) => { const r = j.R - j.prof, b = r + j.L * (j.cone || 0); return [[F, r], [F + j.L - 0.0012, b], [F + j.L, b - 0.0012]]; };
@@ -80,22 +82,20 @@ function paroi(xs, as, re, ri, m, torsion = () => 0) {
       N.push([]);
       for (let k = 0; k + 1 < as.length; k++) {
         const n = g[i + 1][k + 1].clone().sub(g[i][k]).cross(g[i][k + 1].clone().sub(g[i + 1][k]));
-        const c = g[i][k].clone().add(g[i + 1][k + 1]).setX(0);
-        N[i].push(n.lengthSq() < 1e-24 ? new V() : n.normalize().multiplyScalar(n.dot(c) * sens < 0 ? -1 : 1));
-        if (Math.abs(n.dot(c)) < 1e-9 * c.length() && xs[i + 1] === xs[i]) N[i][k].copy(n); // épaulement
+        N[i].push(n.lengthSq() < 1e-24 ? new V() : n.normalize().multiplyScalar(-sens)); // parcouru ainsi (x, puis le tour), un carreau regarde l'axe
       }
     }
     const kn = as.length - 1, coin = (i, k, n, i0, k0) => { const s = n.clone(); for (const di of [-1, 0]) for (const dk of [-1, 0]) { const a = i0 + di, b = (k0 + dk + kn) % kn; if (a < 0 || a >= N.length || (a === i && b === k)) continue; const q = N[a][b]; if (q.dot(n) > 0.82) s.add(q); } return s.normalize(); };
     for (let i = 0; i + 1 < xs.length; i++) for (let k = 0; k < kn; k++) {
       const n = N[i][k]; if (n.lengthSq() < 0.5) continue;
       const c = [[i, k], [i + 1, k], [i + 1, k + 1], [i, k + 1]].map(([a, b]) => [g[a][b], coin(i, k, n, a, b)]);
-      tri(c[0], c[1], c[2], n); tri(c[0], c[2], c[3], n);
+      if (sens > 0) { tri(c[0], c[2], c[1]); tri(c[0], c[3], c[2]); } else { tri(c[0], c[1], c[2]); tri(c[0], c[2], c[3]); }
     }
     return g;
   };
-  const tri = (a, b, c, n) => { const q = b[0].clone().sub(a[0]).cross(c[0].clone().sub(a[0])); if (q.lengthSq() < 1e-26) return; if (q.dot(n) < 0) [b, c] = [c, b]; for (const [p, v] of [a, b, c]) { pos.push(p.x, p.y, p.z); nor.push(v.x, v.y, v.z); } };
+  const tri = (a, b, c) => { if (b[0].clone().sub(a[0]).cross(c[0].clone().sub(a[0])).lengthSq() < 1e-26) return; for (const [p, v] of [a, b, c]) { pos.push(p.x, p.y, p.z); nor.push(v.x, v.y, v.z); } };
   const E = nappe(re, 1), I = nappe(ri, -1);
-  for (const [i, s] of [[0, -1], [xs.length - 1, 1]]) for (let k = 0; k + 1 < as.length; k++) { const n = new V(s, 0, 0), q = [E[i][k], E[i][k + 1], I[i][k + 1], I[i][k]].map((p) => [p, n]); tri(q[0], q[1], q[2], n); tri(q[0], q[2], q[3], n); }
+  for (const [i, s] of [[0, -1], [xs.length - 1, 1]]) for (let k = 0; k + 1 < as.length; k++) { const n = new V(s, 0, 0), q = (s > 0 ? [E[i][k], E[i][k + 1], I[i][k + 1], I[i][k]] : [E[i][k], I[i][k], I[i][k + 1], E[i][k + 1]]).map((p) => [p, n]); tri(q[0], q[1], q[2]); tri(q[0], q[2], q[3]); }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   return maille(geo, m, true);
@@ -231,7 +231,7 @@ function alesoir(c, F0, F1, { m, genre }) {
     return fondre(g);
   }
   g.push(creuxDe([...maleBas(F0, c.JE), ...bordBas(F0, R), [xa, R]], [[F0 - c.JE.L, Ri + 0.001], [F0 - c.JE.L + 0.001, Ri], [xa, Ri]], m), filetBas(F0, c.JE, m));
-  g.push(creuxDe([[xb, R], ...bordHaut(F1, R)], [[xb, Ri], ...boiteHaut(F1, c.JE, Ri, c.stab + 0.001)], m), filetFem(F1, c.JE, m));
+  g.push(creuxDe([[xb, R], ...bordHaut(F1, R)], alesageHaut(xb, F1, c.JE, Ri, c.stab + 0.001), m), filetFem(F1, c.JE, m));
   const n = { stries: 40, spires: 6 }[genre], w = { stries: 0.6, spires: 0.66 }[genre], t = { stries: 0.55, spires: 0.75 }[genre];
   const pas = 0.0016, xs = [xa, xa + pas, xa + pas, ...Array.from({ length: 12 }, (_, i) => xa + pas + ((xb - xa - 2 * pas) * (i + 1)) / 13), xb - pas, xb - pas, xb];
   const haut = (x) => (x <= xa || x >= xb ? 0 : 1);
@@ -275,7 +275,7 @@ function verrouillage(c, F0, F1, { m, genre, languette }) {
   const ext = [[p0, rr - 0.0008], [p0 + 0.0008, rr], [F0, rr], ...bordBas(F0, R), [xa, R]], int = [[p0, Ri + 0.0008], [p0 + 0.0008, Ri], [xa, Ri]];
   const X = F0 - c.JE.L, coupe = [[p0 - 0.05, aT - da / 2 + TAU], [X, aT - da / 2 + TAU], [X, aT + da / 2], [p0 - 0.05, aT + da / 2]];
   g.push(languette ? perce(ext, int, [coupe], m) : creuxDe(ext, int, m), filetBas(F0, c.JE, m));
-  g.push(creuxDe([[xb, R], ...bordHaut(F1, R)], [[xb, Ri], ...boiteHaut(F1, c.JT, Ri)], m), filetFem(F1, c.JT, m));
+  g.push(creuxDe([[xb, R], ...bordHaut(F1, R)], alesageHaut(xb, F1, c.JT, Ri), m), filetFem(F1, c.JT, m));
   if (genre === 'pleine' || genre === 'cannelee') { // corps plein trou : longues cannelures peu profondes, raccordées en sifflet
     const franc = genre === 'pleine', n = franc ? 4 : 6, w = franc ? 0.12 : 0.2, as = angles(n, 0.0001, w, 5), pr = franc ? 0.003 : 0.0009, sf = franc ? 0.004 : L * 0.1, // P018 : longue rainure droite à flancs vifs ; elle fait face au dessin
       xs = [...Array.from({ length: 7 }, (_, i) => xa + (sf * i) / 6), ...Array.from({ length: 7 }, (_, i) => xb - sf + (sf * i) / 6)];
@@ -513,7 +513,7 @@ function rompre(o, vise, genre) {
       const pos = [], nor = [], r = [...c.sig]; if (r.length % 2) r.unshift(0);
       for (let k = 0; k < r.length; k += 2) for (const [x, s] of [[c.a, 1], [c.b - dx, -1]]) for (let i = 0; i < 96; i++) {
         const [a0, a1] = [(i * TAU) / 96, ((i + 1) * TAU) / 96], q = [[r[k], a0], [r[k + 1] - 0.00005, a0], [r[k + 1] - 0.00005, a1], [r[k], a1]].map(([h, a]) => new THREE.Vector3(x + f(a), h * Math.cos(a), h * Math.sin(a)));
-        for (let t of [[0, 1, 2], [0, 2, 3]]) { const n = q[t[1]].clone().sub(q[t[0]]).cross(q[t[2]].clone().sub(q[t[0]])); if (n.lengthSq() < 1e-20) continue; if (n.x * s < 0) { t = [t[0], t[2], t[1]]; n.negate(); } n.normalize(); for (const z of t) { pos.push(...q[z].toArray()); nor.push(n.x, n.y, n.z); } }
+        for (const t of s > 0 ? [[0, 1, 2], [0, 2, 3]] : [[0, 2, 1], [0, 3, 2]]) { const n = q[t[1]].clone().sub(q[t[0]]).cross(q[t[2]].clone().sub(q[t[0]])); if (n.lengthSq() < 1e-20) continue; n.normalize(); for (const z of t) { pos.push(...q[z].toArray()); nor.push(n.x, n.y, n.z); } }
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
       const t = fondre(maille(g, argent())); inv.copy(hote.parent.matrixWorld).invert(); t.applyMatrix4(inv); hote.parent.add(t); t.updateMatrixWorld(true);

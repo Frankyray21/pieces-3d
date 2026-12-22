@@ -66,5 +66,6 @@ Nez JIC (`male: true`, `taille` en seizièmes) : brancher avec `{ adapt: false }
 - P332 : hauteur du tapis 5 (0,97) supposée.
 - P356 : orifices d'air de l'électrovanne répartis d'après P360 ; la planche les montre sur les deux flancs. Les quatre boulons 21 sont sur la patte avant (P212 montre aussi une patte arrière, absente de P358). Clapets CP18039 sans repère.
 - P348 : le panneau (pièce 18 de P228) n'est ajouté que dans la feuille vue seule ; de même les pompes de P380 et le refroidisseur de P392.
-- P372 : trajet du câble et place de l'antenne supposés.
+- P372 : antenne au poteau arrière droit du toit, câble le long de la cloison, du montant et sous le marchepied jusqu'à un passe-fil du coffret : supposés.
+- P332 rép. 6 : bavette relevée de 8 cm au passage des trois gros boyaux (supposé).
 - P330 : cotes d'après un raccord de 1 po (boîte de 6 × 8 × 4 po).

@@ -11,6 +11,7 @@
 //   });
 //   api.add(f);                                  f.userData.rayon : rayon de l'enveloppe ; lignes : tracé entier de chaque boyau
 //
+// ruban.sale (0 à 1) : crasse en plages et tours de teintes inégales (unité 2885)
 // type : 'ruban' (défaut) ou 'annelee' ; pesant : { mou, boites, courbe } pour laisser le faisceau pendre au lieu de suivre
 // exactement le trajet ; ruban : { largeur, pas, ep, jeu, biais, mou, graine } ; annelee : { pas, creux } ; mat : matière de la gaine ;
 // rubanAutour(ligne, R, options) : le même ruban autour d'un paquet de boyaux déjà posé.
@@ -81,13 +82,16 @@ const parSommet = (m) => { if (!TEINTES.has(m)) TEINTES.set(m, Object.assign(m.c
  * précédent. Rien n'est régulier : recouvrement, biais, serrage, tours qui bâillent ; le dessous pend un peu sous le poids du paquet.
  * biais : avance (m) d'un côté à l'autre du paquet, en plus de l'hélice ; mou : pendant du dessous (m).
  */
-function enrouler(voie, env, tors, s0, s1, { largeur = 0.048, pas = 0.046, ep = 0.003, jeu = 0.0008, graine = 3, biais = 0.011, mou = 0.004, mat }) {
+function enrouler(voie, env, tors, s0, s1, { largeur = 0.048, pas = 0.046, ep = 0.003, jeu = 0.0008, graine = 3, biais = 0.011, mou = 0.004, sale = 0, mat }) {
   const r = alea(graine), N = 22, P = [], F = [], C = [], bandes = [], tour = [];
   const ngl = Math.ceil((s1 - s0) / (pas * 0.55)) + 4;
   for (let i = 0; i < ngl; i++) {
     const q = r();     // un tour sur six bâille (boyau nu entre deux), un sur quatre se couche loin sur le précédent
     tour.push({ pas: pas * (q < 0.16 ? 1.12 + 0.14 * r() : q < 0.42 ? 0.62 + 0.12 * r() : 0.8 + 0.2 * r()), gon: (r() ** 2) * ep * 1.6, inc: biais * (0.6 + 0.8 * r()), cone: 0.9 + 0.9 * r(), ton: 0.84 + 0.22 * r(), ph: (r() - 0.5) * 0.7 });
   }
+  if (sale) for (const t of tour) t.ton *= 1 - sale * 0.45 * r();
+  // Crasse en plages molles, plus lourde sur le dessus (poussière collée) et le dessous (gras).
+  const crasse = (x, b) => 1 - sale * Math.max(0, 0.22 + 0.3 * Math.sin(x * 37 + 2.1 * Math.sin(b + graine)) + 0.22 * Math.sin(x * 91 + 3 * b) + 0.12 * Math.cos(2 * b));
   let s = s0 + largeur * 0.5, j = 0, a = r() * 6;
   const pt = (sc, ang, h) => {
     const q = voie.en(Math.min(s1, Math.max(s0, sc))), d = q.u.clone().multiplyScalar(Math.cos(ang)).addScaledVector(q.v, Math.sin(ang));
@@ -99,7 +103,7 @@ function enrouler(voie, env, tors, s0, s1, { largeur = 0.048, pas = 0.046, ep = 
   while (s < s1 - largeur * 0.42 && j < 8000) {
     const i = Math.floor(j / N), f = (j % N) / N, A = tour[Math.min(i, ngl - 1)], B = tour[Math.min(i + 1, ngl - 1)], m = (k) => A[k] * (1 - f) + B[k] * f;
     const h = jeu + m('gon'), w = largeur / 2, inc = m('inc') * Math.sin(a + m('ph')), co = m('cone'), t = m('ton');
-    bandes.push(TRAVERS.map(([d, e, c]) => { const x = s + d * w + inc, y = h + e * ep * co; return { h: pt(x, a, y + ep * 0.55), b: pt(x, a, Math.max(0, y - ep * 0.35)), c: c * t }; }));
+    bandes.push(TRAVERS.map(([d, e, c]) => { const x = s + d * w + inc, y = h + e * ep * co; return { h: pt(x, a, y + ep * 0.55), b: pt(x, a, Math.max(0, y - ep * 0.35)), c: c * t * (sale ? crasse(x, a) : 1) }; }));
     a += (2 * Math.PI) / N; s += m('pas') / N; j++;
   }
   const n = bandes.length; if (n < 2) return new THREE.Group();
@@ -157,8 +161,8 @@ export function gaineFaisceau({ trajet, boyaux, rubans = [[0, 1]], type = 'ruban
   const n = Math.max(8, Math.round(L / 0.035)), lignes = [];
   boyaux.forEach((b, i) => {
     const [A, B] = bouts[i], q0 = voie.en(0), q1 = voie.en(L), dedans = Array.from({ length: n + 1 }, (_, j) => place((j * L) / n, i, tors((j * L) / n)));
-    const c1 = mener(`${i}-A`, A, { p: dedans[0], d: q0.t.clone().negate() }, b.r, { via: b.viaA || [], sol, courbe: b.courbe || 15, mou: b.mouA || mouBouts });
-    const c2 = mener(`${i}-B`, { p: dedans[n], d: q1.t }, B, b.r, { via: b.viaB || [], sol, courbe: b.courbe || 15, mou: b.mouB || mouBouts });
+    const c1 = mener(`${i}-A`, A, { p: dedans[0], d: q0.t.clone().negate() }, b.r, { via: b.viaA || [], sol, courbe: b.courbe || (cle ? 6.5 : 15), mou: b.mouA || mouBouts });
+    const c2 = mener(`${i}-B`, { p: dedans[n], d: q1.t }, B, b.r, { via: b.viaB || [], sol, courbe: b.courbe || (cle ? 6.5 : 15), mou: b.mouB || mouBouts });
     const l = [...c1, ...dedans.slice(1), ...c2.slice(1)], m = gaine(l, b.r, b.mat || matBoyau); lignes.push(l);
     if (b.circuit) { const [id, nom, de, a2] = b.circuit; Object.assign(m.userData, { circuit: id, circuitLabel: nom, circuitFrom: de, circuitTo: a2 }); }
     g.add(m, A.objet, B.objet);

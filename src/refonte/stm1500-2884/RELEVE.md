@@ -22,6 +22,7 @@ Repère : pied du mât vers −X, côté hydraulique vers −Z (celui d'où les 
   vers la console est sur les photos, pas le raccord : branchement supposé, et lequel va où aussi.
 - WATER PUMP OUT : 60903 y montre un gros boyau, qui mène à la pompe à eau (repère 18 du schéma). La pompe n'est pas modélisée (demande de François) et aucun
   orifice libre du groupe ne peut le recevoir : le coupleur est bouché à la console, sans boyau.
+- Rayon mini : 6,4 r (eau du bas). Au sol, les noirs se croisent en méandres et les deux jaunes serpentent jusqu'à la console (60900, 60902).
 - Inscriptions blanches : 60901 et 60902 ; texte simplifié.
 
 ## Boyaux : branchements (schéma hydraulique, page 4.14)
@@ -52,3 +53,7 @@ Tracés calculés d'avance : `traces.js` ; après un changement, `node src/refon
 - Plaque passe-boyaux : à sa place du manuel ; sur la photo elle paraît environ 0,5 m plus près du pied.
 - Treuil : voir la table ; une photo prise de l'autre côté, ou du dessus, dirait où il est vraiment.
 - Boîtes à crochets du traîneau, valve de la plaque, davantage de boyaux au sol : non modélisés, branchement inconnu.
+
+## Patine
+Couche de `_machines/patine.js` (volume des plis, pieds, coulures et huile de `_patine/volume.js` ; elle remplace l'usure du site sur les peintures) : tête presque toute rouge vif (poussière aux plis et sur les dessus, quelques coulures de graisse), moteur beige taché, poutre et table sombres, châssis brun-noir gras à boue seulement sur les plats du bas, larges madriers brun-roux mouillés (60900 à 60902). Réglages : `matieres.js`.
+Dosages réglés à l'œil d'après les photos ; console et groupe : même état que la foreuse, supposé là où aucune photo ne les montre.

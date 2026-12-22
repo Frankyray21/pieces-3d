@@ -49,7 +49,7 @@ body.demo #barre { padding-top: 8px; }
 .ce-estop.dm-appui { box-shadow: 0 1px 0 #6d0a05, 0 0 0 5px rgba(255, 180, 107, 0.6); }
 
 /* Panneau de la mission : « Démonstration » à côté de « Abandonner » */
-#m-demo { margin: 10px 6px 0 0; border-color: #5a3412; background: #2a1a0c; color: #ffd9b3; }
+#m-demo { border-color: #5a3412; background: #2a1a0c; color: #ffd9b3; }
 #m-demo:hover { background: #3a210c; border-color: var(--orange, #e8761c); }
 
 /* Menu des scénarios : « Démonstration complète » au-dessus de la liste, « Démonstration » à droite de chaque scénario */
@@ -92,7 +92,10 @@ body.demo #barre { padding-top: 8px; }
   .dm-long { display: none; }
   .dm-court { display: inline; }
   .dm-texte { -webkit-line-clamp: 2; font-weight: 600; }
-  .scen button.scen-demo { padding: 6px 9px; }
+}
+/* téléphone debout ou couché : « ▶ Démo » dans le menu, le titre du scénario garde la place */
+@media (max-width: 600px), (max-width: 900px) and (orientation: landscape) {
+  .scen button.scen-demo { padding: 6px 9px; min-width: 44px; }
   .scen button.scen-demo .dl { display: none; }
   .scen button.scen-demo .dc { display: inline; }
 }

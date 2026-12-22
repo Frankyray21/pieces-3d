@@ -1,7 +1,7 @@
 // Overshots Arrow 3S (repêcheurs au câble) : surface P016, P030, P047, P051 ; souterrain P070, P079, P089, P091.
 // Bouche (nez) à x = 0, câble vers +X. Les cliquets jouent dans le plan XY ; leurs axes sont selon Z. Cotes : RELEVE-arrow.md.
 import {
-  THREE, S, M, MM, PO, PI, TAU, adoucir, trou, lumiere, perce, filet, ressort, tourner, bille, sixpans, ecrou, radial, maille, pose, fondre, eclate, VUE,
+  THREE, S, M, MM, PO, PI, TAU, adoucir, trou, lumiere, perce, filet, brin, ressort, goupille, tourner, bille, sixpans, ecrou, radial, maille, pose, fondre, eclate, VUE,
 } from '../_ith/outils.js';
 import { withFinish } from '../../viewer/materials.js';
 
@@ -40,13 +40,6 @@ function tour(contour, m = 'acier', { seg = 64, creux = false, arc = TAU, a0 = 0
 }
 const tube = (x0, x1, ro, ri, m, { c = 0.0006, seg = 64 } = {}) => tour([[x0, ro - c], [x0 + c, ro], [x1 - c, ro], [x1, ro - c], [x1, ri + c], [x1 - c, ri], [x0 + c, ri], [x0, ri + c]], m, { creux: true, seg });
 const barre = (x0, x1, r, m, { c = 0.0006, seg = 48 } = {}) => tour([[x0, 0], [x0, r - c], [x0 + c, r], [x1 - c, r], [x1, r - c], [x1, 0]], m, { seg });
-/** Goupille élastique fendue, ou enroulée (spirale), centrée, selon Z. */
-function goupille(r, L, m = 'usine', { spirale = false } = {}) {
-  const e = r * 0.24, c = r * 0.22, g = new THREE.Group();
-  g.add(tour([[-L / 2, r - c], [-L / 2 + c, r], [L / 2 - c, r], [L / 2, r - c], [L / 2, r - e], [-L / 2, r - e]], m, { creux: true, seg: 26, arc: TAU * 0.93, a0: 0.22 }));
-  if (spirale) for (const k of [0.68, 0.42]) g.add(tour([[-L / 2 + c * 0.4, r * k], [L / 2 - c * 0.4, r * k], [L / 2 - c * 0.4, r * (k - 0.2)], [-L / 2 + c * 0.4, r * (k - 0.2)]], m, { creux: true, seg: 18 }));
-  return tourner(g, 'z');
-}
 /** Butée à billes : deux bagues, cage de laiton, douze billes. */
 function butee(x0, x1, ro, ri) {
   const L = x1 - x0, rm = (ro + ri) / 2, e = L * 0.3, g = [tube(x0, x0 + e, ro, ri, 'inox', { c: L * 0.05, seg: 48 }), tube(x1 - e, x1, ro, ri, 'inox', { c: L * 0.05, seg: 48 }), tube((x0 + x1) / 2 - L * 0.1, (x0 + x1) / 2 + L * 0.1, rm + L * 0.2, rm - L * 0.2, 'laiton', { c: L * 0.02, seg: 40 })];
@@ -101,7 +94,9 @@ function masse(prof, { plats = [], fente = null, trous = [] } = {}, m = 'olive')
     for (const x of [fente.x0 - d, fente.x0, fente.x1, fente.x1 + d]) if (x > prof[0][0] && x < prof[prof.length - 1][0]) xs.add(x);
     pr = [...xs].sort((a, b) => a - b).map((x) => [x, interp(prof, x)]);
   }
-  const ro = coupe(pr, plats), cont = [], E = 0.0002;
+  // droit d'un nœud du profil à l'autre, comme les facettes : un méplat qui commence entre deux nœuds ne creuse pas la joue de la fente
+  const net = coupe(pr, plats), ro = (x, a) => { let i = 0; while (i + 2 < pr.length && x > pr[i + 1][0]) i++; const [u, v] = [pr[i][0], pr[i + 1][0]], t = Math.min(1, Math.max(0, (x - u) / (v - u))); return net(u, a) * (1 - t) + net(v, a) * t; };
+  const cont = [], E = 0.0002;
   const h = (x) => (fente && x > fente.x0 - d / 2 && x < fente.x1 + d / 2 ? fente.h : 0);
   if (fente) {
     const X = pr.map((p) => p[0]).filter((x) => x > fente.x0 - d / 2 && x < fente.x1 + d / 2);
@@ -119,7 +114,9 @@ function masse(prof, { plats = [], fente = null, trous = [] } = {}, m = 'olive')
   }
   const g = refaire(perce(pr, pr.map(([x]) => [x, E]), cont, m), (x, y, z) => {
     const a = Math.atan2(z, y), r = Math.hypot(y, z), R = ro(x, a);
-    if (r > E * 1.6) { const n = Math.min(r, R); return [x, n * Math.cos(a), n * Math.sin(a)]; }
+    if (r > E * 1.6) { // bord de la fente posé sur la joue : entre deux points du contour, il s'en écarte d'un dixième sur les cônes
+      const n = Math.min(r, R), z1 = n * Math.sin(a), f = h(x); return [x, n * Math.cos(a), f && Math.abs(Math.abs(z1) - f) < 0.0002 ? Math.sign(z1) * f : z1];
+    }
     const q = R * Math.sin(a); return [x, R * Math.cos(a), Math.sign(q) * Math.min(h(x), Math.abs(q))];
   });
   g.userData.hasInterior = true;
@@ -153,9 +150,9 @@ function cable(xo, x1, x2) {
   for (let s = 0; s < 6; s++) {
     const p = [];
     for (let i = 0; i <= n; i++) { const o = c.getPointAt(i / n), a = (s * TAU) / 6 + (i / n) * (l / 0.032) * TAU; o.addScaledVector(f.normals[i], 1.5 * MM * Math.cos(a)).addScaledVector(f.binormals[i], 1.5 * MM * Math.sin(a)); p.push(o); }
-    out.push(maille(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), n, 0.86 * MM, 6), 'inox'));
+    out.push(brin(new THREE.CatmullRomCurve3(p), n, 0.86 * MM, 'inox'));
   }
-  out.push(maille(new THREE.TubeGeometry(c, n, 0.9 * MM, 6), 'acierFonce'));
+  out.push(brin(c, n, 0.9 * MM, 'acierFonce'));
   return out;
 }
 /** Émerillon : dessus du corps (barre ou corps d'émerillon) à X (mm). Renvoie les pièces à leur place et le bout. */
@@ -190,8 +187,10 @@ function cliquet(k, rp, m = 'acier') {
   const dents = []; for (let i = 0; i < 9; i++) { const x = 234.5 - i * 3; dents.push([x, -23.1], [x - 0.35, -22.1], [x - 1.5, -22.1], [x - 1.85, -23.1]); }
   const branche = [[207, -23.1], [207, -11.6], [209, -12.2], [238.6, -12.2], [240, -13.6], [240, -19.4], [236.6, -23.1], ...dents];
   const b = 0.35 * MM;
+  // branche crantée : arêtes cassées de b seulement ; le chanfrein de série, plus large que les crans, s'y replie
+  const crans = S.facesPlanes(new THREE.ExtrudeGeometry(new THREE.Shape(u(branche).map(([x, y]) => new THREE.Vector2(x, y))), { depth: ep - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 1 })).translate(0, 0, b - ep / 2);
   const g = new THREE.Group();
-  g.add(S.extrude(u(lame), ep - 2 * b, M(m), { bevel: b }), pose(S.extrude(u(croix), ep / 2 - 0.15 * MM, M(m)), [0, 0, ep / 4]), S.extrude(u(branche), ep, M(m)));
+  g.add(S.extrude(u(lame), ep - 2 * b, M(m), { bevel: b }), pose(S.extrude(u(croix), ep / 2 - 0.15 * MM, M(m)), [0, 0, ep / 4]), maille(S.creaseNormals(crans), m));
   g.add(pose(tourner(tour(mm([[-1, 0], [-1, 2.6 * k], [2.2, 2.6 * k], [3, 1.8 * k], [3, 0]]), m, { seg: 28 }), 'y'), [231 * k * MM, -12 * k * MM, 0]));
   return fondre(g);
 }
@@ -250,7 +249,7 @@ function centreur(m, { coin = true } = {}) {
     g.push(lisse(new THREE.ExtrudeGeometry(forme([[px - 6, -22], [px + 6, -22], [px + 6, 22], [px - 6, 22]], [cer(py), cer(-py)]), { depth: (de - di) * MM, bevelEnabled: false }).translate(0, 0, (s > 0 ? di : -de) * MM)));
     g.push(cadre(px - 6, px + 6, [[s * di, -yb], [s * di, yb], [s * 22, di], [s * 22, de], [s * de, 22], [s * de, -22], [s * 22, -de], [s * 22, -di]]));
   }
-  const aile = coin ? [[74, 31], [74, 49], [88, 49], [122, 31.6], [122, 31]] : [[74, 31], [74, 49], [98, 49], [98, 42], [103, 37], [126, 37], [126, 31]];
+  const aile = coin ? [[74, 31], [74, 49], [88, 49], [122, 31.6], [122, 28.4]] : [[74, 31], [74, 49], [98, 49], [98, 42], [103, 37], [126, 37], [126, 31]];
   for (let i = 0; i < 4; i++) { const h = new THREE.Group(); h.add(S.extrude(mm(aile), (coin ? 15 : 17) * MM, M(m))); h.rotation.x = (i * PI) / 2; g.push(h); }
   const o = fondre(g); o.userData.hasInterior = true; return o;
 }
@@ -295,7 +294,7 @@ function surface(api, C) {
   const xs = x1 - 0.031, xh = xs + C.staff * MM, ht = 12 * MM, rh = R * 0.66 * MM;
   const xfil = xs + 0.031 + C.ecrou[1] * MM + (0.02 * k);
   P('tige', fondre(tour([[xs, 0], [xs, st * MM - 0.0022], [xs + 0.0014, st * MM - 0.0009], [xfil, st * MM - 0.0009], [xfil + 0.001, st * MM], [xh - ht - 0.002, st * MM], [xh - ht - 0.0004, st * MM + 0.0012], [xh - ht, rh - 0.0008], [xh - ht + 0.0008, rh], [xh - 0.0012, rh], [xh, rh - 0.0012], [xh, 0]], mt.tige),
-    filet(xs + 0.0006, xfil, st * MM, { pas: 1.8 * MM, prof: 0.85 * MM, forme: 'v', seg: 48 })), { rang: 'A' });
+    filet(xs + 0.0014, xfil, st * MM, { pas: 1.8 * MM, prof: 0.85 * MM, forme: 'v', seg: 48 })), { rang: 'A' });
   const fond = 22 * MM, bT = xh - ht - fond - 0.0004, hT = bT + C.tube * MM, rb = R * MM, ra = rh + 0.0006, rm = R * 0.74 * MM; // coulisse ouverte : tête de tige au fond du tube
   P('tube', fondre(perce([[bT, rb - 0.0016], [bT + 0.0016, rb], [hT - 0.0007, rb], [hT, rb - 0.0007]],
     [[bT, st * MM + 0.0004], [bT + fond, st * MM + 0.0004], [bT + fond + 0.00001, ra], [hT - 0.052, ra], [hT - 0.0519, rm], [hT, rm]],
@@ -378,7 +377,7 @@ function souterrain(api, C) {
       filet((cup - 14.8) * MM, (y0 - 0.6) * MM, (rfi - 0.1) * MM, { pas: 1.6 * MM, prof: 0.72 * MM, forme: 'v' }),
       percePlat(mm([[y0, 20], [y0 + 1.2, 21.4], [y0 + h6 - 1.2, 21.4], [y0 + h6, 20]]), mm([[y0, alB], [y0 + h6, alB]]), [], [0, 1, 2, 3, 4, 5].map((i) => ({ a: (i * PI) / 3, d: 21.4 * Math.cos(PI / 9) * MM })), mt.valve),
       tour(mm([[j0 - 0.1, rs - 0.15], [j0 + La + Lb + 0.8, rs - 0.15], [j0 + La + Lb + 1.4, rs - 1], [j0 + La + Lb + 17, rs - 1], [j0 + La + Lb + 18, rs - 2], [j0 + La + Lb + 18, alB], [j0 - 0.1, alB]]), mt.valve, { creux: true }),
-      filet((j0 + La + Lb + 1.6) * MM, (j0 + La + Lb + 17.4) * MM, (rs - 0.25) * MM, { pas: 1.6 * MM, prof: 0.72 * MM, forme: 'v' })), { rang: 'A', ordre: 0.238 });
+      filet((j0 + La + Lb + 1.6) * MM, (j0 + La + Lb + 17) * MM, (rs - 0.25) * MM, { pas: 1.6 * MM, prof: 0.72 * MM, forme: 'v' })), { rang: 'A', ordre: 0.238 });
     P('jointBas', joint(j0 + 0.15, j0 + 0.15 + La, Rj, rs, true, mt.jointBas), { rang: 'A' });
     P('jointHaut', joint(j0 + La + 0.35, j0 + La + 0.35 + Lb, Rj, rs, false, mt.jointHaut), { rang: 'A' });
     const v0 = j0 + La + Lb + 0.75, v1 = v0 + C.haut; C._v1 = v1;
@@ -393,7 +392,7 @@ function souterrain(api, C) {
     const int = [[cup + 0.02, alB], [v1 - 26, alB], [v1 - 25.9, sock], [v1, sock]];
     P('valve', fondre(
       tour(mm([[cup - 17, rfi - 1.8], [cup - 16, rfi - 0.85], [cup + 0.1, rfi - 0.85], [cup + 0.1, alB], [cup - 6, alB], [cup - 6.2, 12.4], [cup - 17, 12.4]]), mt.valve, { creux: true }),
-      filet((cup - 16.4) * MM, (cup - 0.8) * MM, (rfi - 0.1) * MM, { pas: 1.6 * MM, prof: 0.72 * MM, forme: 'v' }),
+      filet((cup - 16) * MM, (cup - 0.8) * MM, (rfi - 0.1) * MM, { pas: 1.6 * MM, prof: 0.72 * MM, forme: 'v' }),
       percePlat(mm(ext), mm(int), [...[0, 1, 2, 3].map((i) => trou((c0 + h6 + portR + 1.5) * MM, (i * PI) / 2 + PI / 4, portR * MM, C.hautR * MM)), trou((v1 - 11) * MM, PI / 2, PIN.P316 * 1.03, C.hautR * MM, 20), trou((v1 - 11) * MM, -PI / 2, PIN.P316 * 1.03, C.hautR * MM, 20)],
         C.platsHaut.map((a) => ({ a, d: C.platD * MM, x0: (v1 - C.platL) * MM })), mt.valve)), { rang: 'A' });
     if (C.douille) { // P : douille porte-joints, épaulée sous le collet du corps de clapet

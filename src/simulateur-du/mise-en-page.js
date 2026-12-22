@@ -1,16 +1,25 @@
 // Mise en page du simulateur selon l'écran de l'appareil. Rien ici ne touche à la simulation.
 // - Écran ERIS : sa largeur est bornée pour qu'il tienne entre la barre du haut et la console (rapport 16/10),
-//   à sa taille normale comme agrandi (variables CSS --h-barre, --h-vue et --l-ecran-max).
-// - Tablette et téléphone (≤ 900 px) : le bandeau d'état passe dans la console (il ne flotte plus sous l'écran
-//   ERIS) ; le choix de la pénétration, Son, Aide, Code QR, la langue et la case « libellés en français » passent
-//   dans le tiroir des réglages (☰). Les éléments sont déplacés, jamais copiés : chacun garde ses écouteurs.
+//   à sa taille normale comme agrandi (variables CSS --h-barre, --h-vue et --l-ecran-max) ; agrandi sur un écran bas
+//   d'ordinateur, il prend la hauteur de la page entre les deux manettes (eris-entre, --l-ecran-entre).
+// - Tablette et téléphone (≤ 900 px) : le choix de la pénétration, Son, Aide, Code QR, la langue et la case « libellés
+//   en français » passent dans le tiroir des réglages (☰). Les éléments sont déplacés, jamais copiés : chacun garde
+//   ses écouteurs.
+// - Tablette, téléphone et portable à l'écran bas : le bandeau d'état passe dans la console ; rien ne flotte sur le mât
+//   ni entre le mât et le toit.
 // - Panneau de mission : étape en cours gardée visible, zone d'action (cause d'alarme, liste d'inspection,
 //   alerte) dépliée et montrée, étape en cours rappelée sous le titre quand le panneau est replié.
-// - Portrait : messages (toasts) sous le panneau de mission ; message de la console tronqué signalé par un fondu.
+// - Téléphone : le panneau reste replié sur l'étape en cours (et son action), pour laisser voir la machine ; ▸ le
+//   déplie, l'étape suivante ou une manette tenue le replient.
+// - Tablette en portrait : messages (toasts) sous le panneau de mission ; message de la console tronqué signalé par un fondu.
 import { t, en } from './i18n.js';
 
 const $ = (s) => document.querySelector(s);
 const PETIT = matchMedia('(max-width: 900px)');
+/** Écran bas d'ordinateur (portable de 590 px de haut) : la vue 3D n'a qu'environ 400 px. */
+const BAS = matchMedia('(min-width: 901px) and (max-height: 760px)');
+/** Téléphone, debout ou couché (mêmes seuils que sim.css et guide.js). */
+const TELEPHONE = matchMedia('(max-width: 600px), (max-width: 900px) and (orientation: landscape)');
 
 export function creerMiseEnPage() {
   const racine = document.documentElement;
@@ -26,13 +35,23 @@ export function creerMiseEnPage() {
     if (boite?.offsetHeight && ecran?.offsetHeight) cadre = boite.offsetHeight - ecran.offsetHeight;
     // 6 px sous la barre, 10 px au-dessus de la console ; largeur = hauteur de l'écran × 1,6 + marges et bordure
     const place = vue.clientHeight - hBarre - 16 - cadre;
-    racine.style.setProperty('--l-ecran-max', `${Math.max(140, Math.floor(place * 1.6 + 14))}px`);
+    const dessus = Math.max(140, Math.floor(place * 1.6 + 14));
+    racine.style.setProperty('--l-ecran-max', `${dessus}px`);
+    // Agrandi au-dessus de la console, l'écran ne gagnerait presque rien sur un écran bas (470 à 499 px de large pour
+    // 1560 × 590). S'il y gagne, il prend alors la hauteur de la page entre les deux manettes : elles s'écartent sur les
+    // côtés (250 px au moins chacune) et restent entières, l'arrêt d'urgence aussi (sim.css, eris-entre). 136 px :
+    // colonne de l'arrêt d'urgence, marges et écarts de la console.
+    const haut = $('#demo-barre')?.offsetHeight || 0;
+    const entre = Math.floor(Math.min((window.innerHeight - haut - 24 - cadre) * 1.6 + 14, window.innerWidth - 2 * 250 - 136));
+    racine.style.setProperty('--haut-demo', `${haut}px`);
+    racine.style.setProperty('--l-ecran-entre', `${entre}px`);
+    document.body.classList.toggle('eris-entre', !PETIT.matches && entre > Math.min(900, dessus) * 1.15);
     placerEtat();
   }
 
-  // ---------------------------------------------------------------- bandeau d'état sur un écran bas (ordinateur)
-  // Le bandeau flotte en haut à droite et l'écran ERIS monte du bas à droite : sur un écran bas (portable de 590 px),
-  // l'écran ERIS monterait jusque sous le bandeau et le cacherait. Le bandeau passe alors à gauche de l'écran ERIS ;
+  // ---------------------------------------------------------------- bandeau d'état sur la vue 3D (ordinateur, tablette en paysage)
+  // Le bandeau flotte en haut à droite et l'écran ERIS monte du bas à droite : si l'écran ERIS montait jusque sous le
+  // bandeau, il le cacherait. Le bandeau passe alors à gauche de l'écran ERIS ;
   // s'il n'y a pas la place (panneau de mission à gauche), c'est l'écran ERIS qui se réduit pour rester sous le bandeau.
   // Jamais l'un sur l'autre. Écran ERIS agrandi : il passe par-dessus tout, au choix de l'opérateur.
   function placerEtat() {
@@ -92,6 +111,13 @@ export function creerMiseEnPage() {
     });
   }
 
+  // Un message de la vue 3D (blocage, contact, faute) s'efface au bout de quelques secondes, même si la machine reste
+  // bloquée : la console en garde le texte, à relire jusqu'au message suivant.
+  new MutationObserver((l) => {
+    const d = l.flatMap((x) => [...x.addedNodes]).find((n) => n.classList?.contains('toast'));
+    if (d && msg) { msg.textContent = d.textContent; msg.className = d.className.replace('toast', 'ce-msg'); }
+  }).observe($('#toasts'), { childList: true });
+
   // ---------------------------------------------------------------- bandeau d'état et tiroir des réglages
   const etat = $('#etat'), centre = $('.ce-centre'), toasts = $('#toasts');
   const tiroir = $('#tiroir'), corps = $('#tiroir-corps'), btnTiroir = $('#btn-tiroir');
@@ -100,7 +126,9 @@ export function creerMiseEnPage() {
     .map((e) => ({ e, parent: e.parentNode, suivant: e.nextSibling }));
   function placer() {
     const petit = PETIT.matches;
-    if (petit) centre.appendChild(etat); else vue.insertBefore(etat, toasts);
+    // écran bas : au-dessus de la vue, les cases couvraient le haut du mât, là où l'on surveille le toit ; dans la
+    // console, elles sont entre les deux manettes, sous le message
+    if (petit || BAS.matches) { if (etat.parentNode !== centre) centre.insertBefore(etat, $('#ce-cles')); } else vue.insertBefore(etat, toasts);
     if (petit) for (const r of reglages) corps.appendChild(r.e);
     else for (const r of [...reglages].reverse()) r.parent.insertBefore(r.e, r.suivant);
     if (!petit) tiroir.hidden = true;
@@ -115,16 +143,51 @@ export function creerMiseEnPage() {
   new MutationObserver(() => btnTiroir.setAttribute('aria-expanded', String(!tiroir.hidden)))
     .observe(tiroir, { attributes: true, attributeFilter: ['hidden'] });
   PETIT.addEventListener('change', placer);
+  BAS.addEventListener('change', placer);
   placer();
 
   // ---------------------------------------------------------------- panneau de mission
   let partieVue = null, etapeVue = -1, extraVu = '';
-  /** Fait défiler le panneau (lui seul, pas la page) pour montrer el sous l'en-tête collant, s'il n'y est pas déjà. */
-  function montrer(m, el, marge = 8) {
+  function plier(on) {
+    const m = $('#mission');
+    if (m.classList.contains('plie') === on) return;
+    m.classList.toggle('plie', on);
+    $('#m-plier')?.setAttribute('aria-expanded', String(!on));
+  }
+  // déplié à la main : l'étape en cours est montrée ; au téléphone, une manette tenue le replie (il couvre la machine)
+  new MutationObserver((l) => {
+    const li = $('#m-etapes li.cours');
+    if (!li || panneau.classList.contains('plie')) return;
+    if (TELEPHONE.matches || (l.some((x) => /\bplie\b/.test(x.oldValue)) && !$('#m-extra').firstElementChild)) montrer(panneau, li, 30);
+  }).observe(panneau, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+  $('#console').addEventListener('pointerdown', (e) => { if (TELEPHONE.matches && e.target.closest?.('.ce-pad')) plier(true); }, true);
+  TELEPHONE.addEventListener('change', () => { if (TELEPHONE.matches) plier(true); });
+  // Bilan fermé (✕, Échap, autre fenêtre) : « Revoir le bilan » le rouvre tel quel, à la place de « Arrêter le scénario »
+  // qui ne sert plus (le contenu de la fenêtre reste dans la page jusqu'au bilan suivant).
+  const stop = $('#m-stop'), revoir = document.createElement('button');
+  Object.assign(revoir, { type: 'button', id: 'm-bilan', className: 'btn petit', hidden: true });
+  stop.before(revoir);
+  revoir.addEventListener('click', () => {
+    const f = $('#resultat');
+    document.querySelectorAll('.fenetre').forEach((x) => { x.hidden = x !== f; });
+    f.tabIndex = -1; f.focus({ preventScroll: true });
+  });
+  // Téléphone couché : l'étape « zone à vérifier » et ses boutons ne tiennent pas au-dessus de la console ; le panneau
+  // descend alors sur la manette gauche (sim.css), qui ne sert pas à cette étape. 20 px : ligne que le « ? » peut ajouter.
+  function descendre() {
+    panneau.classList.remove('descend');
+    panneau.classList.toggle('descend', TELEPHONE.matches && !!$('#m-extra.tete #m-zone') && panneau.clientHeight > 0 && panneau.scrollHeight > panneau.clientHeight - 20);
+  }
+  window.addEventListener('resize', descendre);
+  /** Hauteur que les boutons collés au bas du panneau couvrent (0 : panneau replié). */
+  const pied = () => { const p = $('#mission .m-pied'); return p && getComputedStyle(p).position === 'sticky' ? p.offsetHeight : 0; };
+  /** Fait défiler le panneau (lui seul, pas la page) pour montrer el sous l'en-tête collant, s'il n'y est pas déjà.
+   *  bas : place gardée dessous (le « ? » de la bulle, posé ensuite, peut ajouter une ligne à l'étape). */
+  function montrer(m, el, marge = 8, bas = 4) {
     const mr = m.getBoundingClientRect(), r = el.getBoundingClientRect();
     if (!mr.height || !r.height) return; // panneau caché : rien à mesurer
     const haut = mr.top + ($('#mission .m-tete')?.offsetHeight || 0) + marge;
-    if (r.top >= haut && r.bottom <= mr.bottom - 4) return; // déjà visible
+    if (r.top >= haut && r.bottom <= mr.bottom - pied() - bas) return; // déjà visible
     m.scrollTop = Math.max(0, m.scrollTop + r.top - haut);
   }
   /** À appeler après chaque mise à jour du panneau (main.js, majMission). */
@@ -132,27 +195,38 @@ export function creerMiseEnPage() {
     const m = $('#mission');
     if (!m || !partie || !def) return;
     // nouvelle partie (premier scénario, Recommencer, Suivant, choix au menu) : panneau en haut, titre, chrono et
-    // description visibles ; l'étape en cours (la première) y est déjà
+    // description visibles ; l'étape en cours (la première) y est déjà. Téléphone : replié sur l'étape en cours, à
+    // chaque partie et à chaque étape.
+    if (TELEPHONE.matches && (partie !== partieVue || partie.etape !== etapeVue)) plier(true);
     if (partie !== partieVue) { partieVue = partie; etapeVue = partie.etape; extraVu = ''; m.scrollTop = 0; }
+    // numéro de l'étape en cours : les étapes cachées d'un panneau replié ne comptent pas dans la numérotation
+    stop.hidden = !!partie.fini; revoir.hidden = !partie.fini;
+    const texteRevoir = t('revoir_bilan');
+    if (revoir.textContent !== texteRevoir) revoir.textContent = texteRevoir;
+    const enCours = $('#m-etapes li.cours');
+    if (enCours && enCours.value !== partie.etape + 1) enCours.value = partie.etape + 1;
     m.classList.toggle('avance', partie.etape > 0);
     const n = def.etapes.length, e = def.etapes[partie.etape];
     $('#m-cours').textContent = e ? `${t('etape_n', partie.etape + 1, n)}${en() ? ':' : ' :'} ${t(e.t)}` : '';
     // zone d'action nouvelle (cause d'alarme, liste d'inspection, alerte, bouton de l'étape : zone vérifiée, vanne,
     // signalement) : panneau déplié, zone montrée
     const extra = $('#m-extra').firstElementChild;
-    const cle = !extra ? '' : /^m-(zone|vanne|signaler)$/.test(extra.id) ? `#${extra.id}`
+    const cle = !extra ? '' : /^m-(zone|vanne|signaler|corriger|cadenas|purger|retirer)\b/.test(extra.id) ? `#${extra.id}`
       : /\b(diag|insp-liste|alerte)\b/.test(extra.className) ? extra.className : '';
     // question de la cause d'alarme : en paysage sur téléphone, le panneau descend alors sur la console (sim.css)
     m.classList.toggle('action', /\bdiag\b/.test(cle));
     if (cle && cle !== extraVu) {
-      m.classList.remove('plie');
-      $('#m-plier')?.setAttribute('aria-expanded', 'true');
-      montrer(m, extra);
-    } else if (partie.etape !== etapeVue && !cle) {
+      // téléphone : l'action (question, bouton) se montre sous l'étape, panneau replié (sim.css)
+      if (!TELEPHONE.matches) plier(false);
+      m.scrollTop = 0;
+    } else if (partie.etape !== etapeVue) {
       // étape suivante : le panneau ne défile que si elle sort de sa zone visible
-      const li = $('#m-etapes li.cours');
-      if (li) montrer(m, li, 30);
+      if (cle) m.scrollTop = 0; else if (enCours) montrer(m, enCours, 30, 30);
     }
+    // l'action est en tête du panneau : si l'étape en cours n'y tient plus avec elle, son rappel se met sous le titre
+    descendre();
+    m.classList.remove('rappel');
+    m.classList.toggle('rappel', !!cle && (/\b(diag|insp-liste|alerte)\b/.test(cle) || (!!enCours && enCours.offsetTop + enCours.offsetHeight > m.clientHeight - pied() - 30)));
     extraVu = cle; etapeVue = partie.etape;
   }
 

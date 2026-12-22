@@ -14,12 +14,29 @@ const UNITES = [
 const SIGLES = [[/\bSTM-1500\b/g, 'S T M 1500'], [/\bDR1500-U\b/g, 'D R 1500 U'], [/\bXBH\b/g, 'X B H'], [/\b12HH\b/g, '12 H H'],
   [/\bNQ\b/g, 'N Q'], [/\bITH\b/g, 'I T H'], [/\bMRI\b/g, 'M R I']];
 
-const NON_LU = /\s*\((?:wireline|inner tube(?: gap)?|helper|core table|pumping in|winch|slip plates|saver sub|spindle|latches|latch retracting case|locking coupling|landing ring|lock nut|lifting dogs|spearhead|core|core lifter(?: case)?|bit|ball|reaming shell|shut-off valves|water swivel|tab cylinders|PRO-OP-[^)]+)\)/g;
+const NON_LU = /\s*\((?:wireline|inner tube(?: gap)?|helper|driller|roller|rods?|rod string|head assembly|core table|pumping in|winch|slip plates|saver sub|spindle|latches|latch retracting case|locking coupling|landing ring|lock nut|lifting dogs|spearhead|core|core lifter(?: case)?|bit|ball|reaming shell|shut-off valves|water swivel|tab cylinders|PRO-OP-[^)]+)\)/g;
 
-/** Texte écrit → texte à dire : « 1 808 mm » → « 1808 millimètres », « 1re » → « première » ; les mots anglais entre
- *  parenthèses, qui répètent le terme français, et le numéro des procédures, ne sont pas lus. */
+// Quiz, défi et coupe : l'anglais est écrit d'abord, comme on le dit sur la place de forage, « les latches (verrous) ». La
+// voix dit un seul des deux termes, le français (celui du texte des étapes), avec son article : « la bit (couronne) » → « la
+// couronne », « le core (carotte) » → « la carotte », « du spindle (broche) » → « de la broche ».
+const ANGLAIS = ['core lifter case', 'core lifter', 'core barrel', 'core table', 'core', 'inner tube gap', 'inner tube', 'outer tube', 'diamond bit', 'bit',
+  'latch retracting case', 'latch piston', 'latches', 'locking coupling', 'lock nut', 'lifting dogs', 'landing ring', 'landing shoulder',
+  '(?:landing indicator )?bushing', 'ball', 'spearhead', 'spindle', 'thrust bearings', '(?:shut-off )?valves', 'reaming shell', 'waterways', 'gap', 'head assembly',
+  'rod string', 'rods?', 'run', 'collar', 'wireline', 'sludge', 'slip plates', 'saver sub', 'tab cylinders', 'water swivel'];
+// (sans regard en arrière, ici comme dans phrases() : un iPad resté à iPadOS 15 le refuse et la voix se taisait)
+const DEUX_TERMES = new RegExp(`(^|[^\\wÀ-ÿ])(?:(le|la|l'|du|de la|de l'|au|à la|à l'|un|une|ce|cette|son|sa) ?)?(?:${ANGLAIS.join('|')}) \\(([^)]+)\\)`, 'gi');
+const FEMININ = /^(?:bague|bille|boue|broche|carotte|couronne|douille|lance|passe|swivel|table|tête|tige)(?![\wÀ-ÿ])/i;
+const ARTICLES = [['le ', 'la ', 'l\''], ['du ', 'de la ', 'de l\''], ['au ', 'à la ', 'à l\''], ['un ', 'une ', 'un '], ['ce ', 'cette ', 'cet '], ['son ', 'sa ', 'son ']]; // masculin, féminin, devant une voyelle
+const enFrancais = (_, avant, article, nom) => {
+  const l = article && ARTICLES.find((x) => x.some((a) => a.trim() === article.toLowerCase()));
+  return avant + (l ? l[/^[aeéèêio]/i.test(nom) ? 2 : FEMININ.test(nom) ? 1 : 0] : '') + nom;
+};
+
+/** Texte écrit → texte à dire : « 1 808 mm » → « 1808 millimètres », « 1re » → « première » ; un terme écrit en deux langues
+ *  est dit une fois, en français ; le numéro des procédures n'est pas lu. (Essai : scripts/check-voix.mjs.) */
 export function prononcer(texte) {
-  let s = texte.replace(/[\u00a0\u202f]/g, ' ').replace(NON_LU, '')
+  let s = texte.replace(/[\u00a0\u202f]/g, ' ').replace(NON_LU, '').replace(DEUX_TERMES, enFrancais)
+    .replace(/(la carotte[^.!?]* [:;] )il /gi, '$1elle ').replace(/(la carotte, encore pris)(?= )/gi, '$1e') // (le core → la carotte : la suite s'accorde)
     .replace(/[«»]/g, '').replace(/(\d) (?=\d{3}\b)/g, '$1')
     .replace(/\b1re\b/g, 'première').replace(/\b(\d+)e\b/g, (_, n) => (n === '2' ? 'deuxième' : `${n}ième`)).replace(/−(?=\d)/g, 'moins ')
     .replace(/(\d)°/g, '$1 degrés');
@@ -28,7 +45,7 @@ export function prononcer(texte) {
   return s.replace(/ {2,}/g, ' ').trim();
 }
 /** Phrases d'un texte (coupé après « . », « ! », « ? », « : » ou « ; » suivis d'une espace). */
-const phrases = (texte) => prononcer(texte).split(/(?<=[.!?:;]) +/).filter((x) => /[\wÀ-ÿ]/.test(x));
+const phrases = (texte) => prononcer(texte).replace(/([.!?:;]) +/g, '$1\n').split('\n').filter((x) => /[\wÀ-ÿ]/.test(x));
 
 export function creerVoix() {
   let voix = null, actif = false, ecoute = null;

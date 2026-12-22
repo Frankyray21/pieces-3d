@@ -46,8 +46,12 @@ export const MAT = {
   boyauGras: faire('dr-boyau-gras', { color: 0x1d1d1e, metalness: 0, roughness: 0.5, clearcoat: 0.12, clearcoatRoughness: 0.6 }, 'rubber'),
   boyauSec: faire('dr-boyau-sec', { color: 0x2b2a29, metalness: 0, roughness: 0.78, clearcoat: 0.12, clearcoatRoughness: 0.6 }, 'rubber'),
   boyauGris: faire('dr-boyau-gris', { color: 0x383532, metalness: 0, roughness: 0.86, clearcoat: 0.12, clearcoatRoughness: 0.6 }, 'rubber'),
+  // Cordons de soudure peints : même rouge, matière à part pour que les écailles se lisent (finition : matieres.js).
+  cordon: Object.assign(mat('red').clone(), { name: 'red' }),
   encre: faire('dr-encre', { color: 0x202124, metalness: 0, roughness: 0.6 }, 'plastic'),
 };
+
+withFinish(MAT.cordon, 'paint', { fine: 0.05 }); MAT.cordon.userData.cordon = true;
 
 // ------------------------------------------------------------------ profils plans
 /** Polygone aux coins arrondis : points [x, y] ou [x, y, r] (rayon propre au coin). */

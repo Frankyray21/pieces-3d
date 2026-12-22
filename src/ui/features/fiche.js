@@ -326,7 +326,7 @@ export default {
         if (zb) zb.textContent = zoomed ? 'Page entière' : 'Zoom sur la bulle';
       };
       img.addEventListener('load', layout);
-      img.addEventListener('error', () => { view.innerHTML = `<p class="fiche-sub" style="padding:16px">Page ${esc(sheet)} non incluse dans cette version du site.</p>`; });
+      img.addEventListener('error', () => { view.innerHTML = ctx.missingPage(`La page ${sheet}`); });
       let lastW = 0;
       const ro = new ResizeObserver(() => { if (view.clientWidth !== lastW) { lastW = view.clientWidth; layout(); } });
       el.querySelector('[data-act="zoom"]').addEventListener('click', () => { zoomed = !zoomed; layout(); });

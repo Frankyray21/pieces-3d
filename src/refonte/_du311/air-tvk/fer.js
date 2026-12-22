@@ -55,7 +55,7 @@ export function reduction(p, d, R, r, m = FM, h = R * 0.42) {
 }
 /** Bride 3 po 150 lb filetée : face d'appui en p, tuyau vers -d (d : vers l'autre bride). Portée surélevée, quatre trous. */
 export function bride(p, d, { m = 'black', tour = PI / 4 } = {}) {
-  if (ETAT.leger) return fondre(vers(p, d, S.lathe([[0.0445, -0.0018], [0.095, -0.0018], [0.095, -0.0212], [0.06, -0.0215], [0.055, -0.031], [0.0445, -0.031]], m, { seg: 40 })));
+  if (ETAT.leger) return fondre(vers(p, d, S.lathe([[0.0445, -0.0018], [0.095, -0.0018], [0.095, -0.0212], [0.06, -0.0215], [0.055, -0.031], [0.0445, -0.031], [0.0445, -0.0018]], m, { seg: 40 })));
   const g = G(T(tz(rr(0.1905, 0.1905, 0.09524, 12), 0.0195, m, { trous: [[0, 0, 0.0452], ...trousC(4, 0.0762, 0.0095, tour)], bevel: 0.0012 }), [0, -0.0114, 0], [PI / 2, 0, 0]),
     bague(0.0635, 0.0445, -0.0022, 0, 'steel', 'y', [0, 0, 0], 40),
     S.lathe([[0.066, -0.02], [0.061, -0.0215], [0.056, -0.0295], [0.054, -0.031], [0.0445, -0.031]], m, { seg: 40 }));

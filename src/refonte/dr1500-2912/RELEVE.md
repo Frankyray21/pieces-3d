@@ -23,10 +23,21 @@ Caméra de `vue-ensemble`, retrouvée par moindres carrés (appareil presque de 
 | Capot avant du treuil (P014, rep. 14) | cinq rangées de trous en haut, fente oblongue dessous, six vis, bas plein à lèvre rentrée | dessous-glissiere (le manuel perce le dessus et le bas) |
 | Carter de flanc du treuil, côté −Z | tôle arrondie autour du support de moteur rouge ; contour rétroprojeté | vue-ensemble, dessous-glissiere (hors manuel) |
 | Fond du mât | fermé par une tôle brune | dessous-glissiere |
-| Faisceau de la tête | axe rétroprojeté : (−1,97 ; 1,81), (−2,37 ; 1,46), (−2,17 ; 1,12), (−1,85 ; 1,23) dans le plan z ≈ 0,45 | vue-ensemble |
+| Faisceau de la tête | axe rétroprojeté : (−1,97 ; 1,81), (−2,37 ; 1,46), (−2,17 ; 1,12), (−1,85 ; 1,23) dans le plan z ≈ 0,45 ; au modèle, la boucle pend 0,1 à 0,25 m plus bas et s'écarte de côté (z 0,4 à 1,15), pour garder de grands rayons | vue-ensemble ; dessous-glissiere |
 | Tas de boyaux | passe par (−2,4 ; −0,2) et (−2,7 à −3,1 ; −1) ; boucle lovée centrée en (−1,8 ; −1,0) | vue-ensemble, rétroprojeté au sol |
 
 Les feuilles P003 à P026 restent celles du manuel ; seule la foreuse montée (P002, P001) porte les différences de l'unité.
+
+## Usure et boyaux (lu sur les photos)
+- `patine.js` : peau mince dessinée par programme sur les tôles peintes. Rouge franc presque uni ; éraflures larges et pâles surtout sur la
+  plaque de poulie ; peinture amincie puis acier par bouts aux arêtes ; gras près de la tête (vue-ensemble). Frame et treuil presque noirs, gras ;
+  poussière sur les dessus et au ras du plancher ; patte rouge écaillée jusqu'au métal (dessous-glissiere). La place exacte de chaque marque est libre.
+- Faisceau de la tête : un seul paquet rond de 13 cm environ sous gaine, larges colliers, boucle qui pend sous le mât ; quatre déchirures franches
+  montrent les boyaux. L'arc du haut est rétroprojeté ; la remontée et la descente au plancher sont à l'œil.
+- Tas au sol : mêmes boyaux qu'avant, serrés et empilés ; quatre portent une gaine (4 à 7 cm de diamètre) sur tout ou partie du trajet ; boue par plaques.
+- Plancher : bois brun-gris assez égal, mouillé par places, réglé par `teindre` dans `place.js`.
+- Câble du treuil : fil d'acier de 7 mm, une courbe par portée ; seul le brin qui sort de la fente fait un large S.
+- Goulotte : demi-tours des quatre boyaux abaissés de 9 cm, juste au-dessus de la rive de la plaque. Aucune photo ne montre cet endroit.
 
 ## Place
 Groupe, waterpack et console côté −Z, placés à l'œil sur `place-de-travail` (0,5 m et 15° près). Le groupe du modèle de type

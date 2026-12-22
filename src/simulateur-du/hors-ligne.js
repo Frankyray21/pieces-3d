@@ -4,6 +4,11 @@
 // (« Cet appareil : prêt hors ligne. »), par un message quand il devient prêt ou qu'une nouvelle version est
 // installée, et par la pastille « Hors ligne » de la barre quand l'appareil n'a aucun réseau.
 import { t } from './i18n.js';
+import { REGLAGES, niveauHabituel } from './qualite.js';
+
+// Téléphone et tablette ne gardent que les fichiers allégés (travailleur, gaine), un ordinateur que les fichiers complets :
+// le service worker lit « leger » dans sa propre adresse.
+const SCRIPT = REGLAGES[niveauHabituel()].mobile ? 'sw.js?leger' : 'sw.js';
 
 /**
  * toast(texte, ton) : message de la page. Appelé une fois la page chargée (rien n'est téléchargé deux fois).
@@ -44,7 +49,7 @@ export function horsLigne({ toast, version = null, nouvelle = null }) {
     if (e.data?.type !== 'du-sim-pret') return;
     const autre = version && String(e.data.version) !== String(version);
     if (autre && nouvelle) nouvelle(e.data.version);
-    else toast(pret ? t('hl_nouvelle', e.data.version) : t('hl_pret_toast'), 'ok');
+    else if (autre || !pret) toast(pret ? t('hl_nouvelle', e.data.version) : t('hl_pret_toast'), 'ok');
     devenirPret();
   });
   sw.startMessages?.();
@@ -69,7 +74,7 @@ export function horsLigne({ toast, version = null, nouvelle = null }) {
     });
   };
   const enregistres = new WeakSet();
-  const enregistrer = () => sw.register('sw.js', { scope: './' }).then((reg) => {
+  const enregistrer = () => sw.register(SCRIPT, { scope: './' }).then((reg) => {
     if (reg.active) {
       devenirPret(); // (aussi pour une page rechargée sans passer par le service worker)
       // une version plus récente est-elle publiée ? Sans réseau, la vérification échoue sans rien changer.
@@ -83,8 +88,11 @@ export function horsLigne({ toast, version = null, nouvelle = null }) {
     return reg;
   });
   enregistrer().catch(() => { if (!pret) dire('hl_echec'); });
-  // nouvelle version publiée : vérifiée aussi au retour du réseau et quand la page revient au premier plan
-  const verifier = () => sw.getRegistration().then((reg) => (reg ? reg.update() : enregistrer())).catch(() => {});
+  // nouvelle version publiée : vérifiée aussi au retour du réseau et quand la page revient au premier plan.
+  // Une première installation ratée efface l'enregistrement du simulateur : getRegistration rend alors celui du
+  // catalogue, dont la portée couvre aussi cette page. Le nôtre est à refaire, sinon la préparation ne reprend jamais.
+  const portee = new URL('./', location.href).href;
+  const verifier = () => sw.getRegistration().then((reg) => (reg?.scope === portee ? reg.update() : enregistrer())).catch(() => {});
   window.addEventListener('online', verifier);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifier(); });
 }

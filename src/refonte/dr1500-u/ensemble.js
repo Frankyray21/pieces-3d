@@ -44,11 +44,11 @@ export function conduites() {
   L.push({ nom: 'drain', r: R34, A: auGroupe(PRISES.drain), B: d, versB: [-1, -0.2, 0], circuit: ['dr-drain', 'Drain, 3/4 po', 'Tête : drain du carter du moteur', 'Groupe : retour de drain, plaque basse (vers le petit refroidisseur)'] });
   L.push({ nom: 'eau', r: R34, A: prisePosee(prise(EAU.p, EAU.d), M.water), versA: [0, -0.55, 0.83], B: prise(PASSE_EAU, [-1, 0, 0]), pieces: () => [at(traversee(R34, PLAQUE.ep, [-1, 0, 0]), PASSE_EAU)], circuit: ['dr-eau', 'Boyau d\'eau, 3/4 po', 'Waterpack : refoulement de la pompe KF40', 'Foreuse : grand trou de la plaque passe-cloison de la goulotte (supposé : aucune entrée d\'eau au manuel)'] });
   const f = auGroupe(PRISES.plug, [1, 0, 0]);
-  L.push({ nom: 'cable', r: CABLE.r, nu: true, A: prisePosee(prise(CABLE.p, CABLE.d), M.console), B: loin(f, FICHE), pieces: () => [fiche(f)], circuit: ['dr-commande', 'Câble de commande', 'Console : presse-étoupe au dos du boîtier', 'Groupe : prise du coffret électrique'] });
+  L.push({ nom: 'cable', r: CABLE.r, nu: true, A: prisePosee(prise(CABLE.p, CABLE.d), M.console), B: loin(f, FICHE - 0.005), pieces: () => [fiche(f)], circuit: ['dr-commande', 'Câble de commande', 'Console : presse-étoupe au dos du boîtier', 'Groupe : prise du coffret électrique'] });
   return L;
 }
 /** Longueur tenue droite dans la douille ou le presse-étoupe. */
-export const tenu = (q) => (q.nu ? 0.04 : 3.6 * q.r);
+export const tenu = (q) => (q.nu ? 0.075 : 3.6 * q.r);
 /** Raccords d'une conduite : départs { p, d } de la gaine et objets à poser. */
 export function bouts({ A, B, r, versA = null, versB = null, nu }) {
   if (nu) return { a: A, b: B, objets: [] };
@@ -64,7 +64,7 @@ function boyaux() {
     const t = tenu(q), n = pts.length, le = (o, e) => o.p.clone().addScaledVector(o.d, e);
     pts.splice(n - 2, 2, le(b, t), le(b, t * 0.5), b.p.clone()); pts.splice(0, 2, a.p.clone(), le(a, t * 0.5), le(a, t));
     traces[q.nom] = { pts, r: q.r };
-    out.push(poser(pts, q.r, MAT[CAOUTCHOUC[q.nom]], q.circuit, { pas: 1.9, haut: CAOUTCHOUC[q.nom] === 'boyauGras' ? 0.7 : CAOUTCHOUC[q.nom] === 'boyauSec' ? 0.45 : 0.25 }), ...objets, ...(q.pieces ? q.pieces() : []));
+    out.push(poser(pts, q.r, MAT[CAOUTCHOUC[q.nom]], q.circuit, { pas: 1.9 }), ...objets, ...(q.pieces ? q.pieces() : []));
   }
   for (const a of ATTACHES) out.push(sangle(a, a.noms.map((n) => traces[n])));
   return out;

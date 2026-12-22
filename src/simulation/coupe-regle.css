@@ -7,28 +7,23 @@
 .sm-coupe.explore .sm-regle { bottom: var(--marge); }
 .sm-regle[hidden] { display: none; }
 .sm-regle.efface { opacity: 0; pointer-events: none; } /* petite fenêtre, vue de près : rien devant les pièces */
-.sm-regle.droite { left: auto; right: calc(var(--marge) + 26px + 112px * (1 + (var(--ech, 1) - 1) * .6)); } /* vue de l'autre côté : la couronne est en bas à gauche, la règle passe à droite, à côté du repère (coupe-orientation.css) */
-@container coupe (max-width: 640px) { .sm-regle.droite { right: 108px; } }
+.sm-regle.droite { left: auto; right: var(--marge); } /* vue de l'autre côté : la couronne est en bas à gauche, la règle passe à droite */
 .sm-coupe.vue-tete .sm-regle { pointer-events: none; } /* (rien à y glisser dans la vue « Tête ») */
-.sm-regle.droite.etroite { right: 8px; bottom: 54px; } /* (téléphone : au-dessus du bouton) */
-.sm-regle p { margin: 0; display: flex; justify-content: space-between; gap: 1em; font: 500 calc(13px * var(--ech, 1))/1.25 'IBM Plex Sans', system-ui, sans-serif; white-space: nowrap; color: #c3ccd5; }
+.sm-regle p { margin: 0; display: flex; justify-content: space-between; gap: 1em; font: 500 calc(13.5px * var(--ech, 1))/1.2 'IBM Plex Sans', system-ui, sans-serif; white-space: nowrap; color: #c3ccd5; font-variant-numeric: tabular-nums; }
 .sm-regle p b { font-weight: 700; color: #f1ddcc; }
 .sm-regle svg { display: block; overflow: visible; }
-.sm-regle text { font: 600 13px/1 'IBM Plex Mono', ui-monospace, monospace; fill: #dfe6ee; text-anchor: middle; }
+.sm-regle text { font: 600 14px/1 'IBM Plex Sans', system-ui, sans-serif; fill: #dfe6ee; text-anchor: middle; }
 .sm-regle .cadre { fill: rgba(255, 138, 0, .16); stroke: #ff9a2e; stroke-width: 1.8; }
 .sm-regle .fleche { fill: none; stroke: #ff9a2e; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-/* trajet abrégé : en haut à droite, comme la marque « Ralenti » (jamais les deux à la fois) ; l'idée clé est à gauche */
+/* trajet abrégé : en haut à gauche, comme la marque « Ralenti » (jamais les deux à la fois) */
 .sm-accelere {
-  position: absolute; right: var(--marge); top: var(--marge); margin: 0; display: inline-flex; align-items: center; gap: .45em; pointer-events: none; opacity: 0; transition: opacity .3s;
+  position: absolute; left: var(--marge); top: var(--marge); margin: 0; display: inline-flex; align-items: center; gap: .45em; pointer-events: none; opacity: 0; transition: opacity .3s;
   padding: 2px .7em 2px .55em; border-radius: calc(6px * var(--ech, 1)); border-left: 3px solid #ff8a00; background: rgba(48, 26, 8, .86);
   font: 700 calc(13.5px * var(--ech, 1))/1.5 'IBM Plex Sans', system-ui, sans-serif; color: #ffb366;
 }
 .sm-accelere.visible { opacity: 1; }
-.sm-accelere b { font: 600 1em/1 'IBM Plex Mono', ui-monospace, monospace; color: #fff; }
-.sm-accelere small { font-size: .88em; font-weight: 500; color: #f0d3b8; }
+.sm-accelere b { font-weight: 700; font-variant-numeric: tabular-nums; color: #fff; }
+.sm-accelere small { font-size: 1em; font-weight: 500; color: #f0d3b8; }
 /* mètres de carotte posés sur la carotte qui remonte (reperesProf de coupe.js) */
 .sm-coupe-prof span.carotte { border-left-color: #e3cdbd; color: #f6e6da; background: rgba(58, 40, 28, .86); font-weight: 700; }
 .sm-coupe-prof span.carotte::after { background: #e3cdbd; }
-.sm-coupe.vue-tete .sm-accelere { top: calc(var(--marge) + 42px * var(--ech, 1)); } /* sous le bouton « Tête entière » */
-/* petite fenêtre, téléphone : à gauche, en face de « Tête entière » */
-@container coupe (max-width: 760px) { .sm-coupe .sm-accelere, .sm-coupe.vue-tete .sm-accelere { right: auto; left: var(--marge); top: var(--marge); } }

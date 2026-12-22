@@ -2,7 +2,7 @@
 // Tout est calculé ici, en millimètres ou en pouces selon l'appelant, puis mis à l'échelle par `ech` (vers le mètre).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { creaseNormals } from '../../viewer/shapes.js';
+import { creaseNormals, facesPlanes } from '../../viewer/shapes.js';
 
 const TAU = Math.PI * 2;
 
@@ -37,7 +37,7 @@ export function prisme(pts, z0, z1, b = 0.8, trous = [], ech = 0.001, bseg = 2) 
   const q = pts.filter((p, i) => { const o = pts[(i + 1) % pts.length]; return Math.hypot(p[0] - o[0], p[1] - o[1]) > 1e-3; });
   const f = new THREE.Shape(q.map(([x, y]) => new THREE.Vector2(x, y)));
   for (const t of trous) f.holes.push(new THREE.Path((Array.isArray(t[0]) ? t : arc(t[0], t[1], t[2], 360, 12, 29)).map(([x, y]) => new THREE.Vector2(x, y))));
-  const g = new THREE.ExtrudeGeometry(f, { depth: z1 - z0 - 2 * b, bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: bseg, steps: 1 });
+  const g = facesPlanes(new THREE.ExtrudeGeometry(f, { depth: z1 - z0 - 2 * b, bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: bseg, steps: 1 }));
   g.translate(0, 0, z0 + b);
   g.scale(ech, ech, ech);
   return creaseNormals(g, 0.6);

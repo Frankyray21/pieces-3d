@@ -85,7 +85,7 @@ export function P070(api, { ensemble: e = false, angle = ANGLE } = {}) {
     vv.forEach(([x, z], j) => { const b = boulon([x, y + 0.011, z], [0, -1, 0], 0.01905, 0.0635, { e, rond: 0.0028 }); p('22', pose(b.vis), ecP(0.38, i ? 0.14 : 0.26, 0), i || j); p('27', pose(b.rond), ecP(0.38, i ? 0.1 : 0.2, 0), 1); });
   });
   // vis de butée 22 et contre-écrous 29
-  but1.forEach((y, i) => { const b = boulon([-0.442, y, za + 0.04], [0, 0, -1], 0.01905, 0.0635, { e, rond: 0.0001 }); p('22', b.vis, [-0.1, 0, 0.2], 1); p('29', ecrou([-0.442, y, za + 0.0005], [0, 0, 1], 0.01905), [-0.1, 0, 0.12], i); });
+  but1.forEach((y, i) => { const b = boulon([-0.442, y, za + 0.04], [0, 0, -1], 0.01905, 0.0635, { e, rond: 0.0001 }); p('22', e ? G(b.vis, S.cyl(0.0094, 0.041, 'zinc', { axis: 'z', seg: 12, pos: [-0.442, y, za + 0.0195] })) : b.vis, [-0.1, 0, 0.2], 1); p('29', ecrou([-0.442, y, za + 0.0005], [0, 0, 1], 0.01905), [-0.1, 0, 0.12], i); });
   // ---------- pinces 11 et mors 10
   [[B.pinceH, true], [B.pinceB, false]].forEach(([y, haut], i) => {
     const o = poser(api, 'P074', [A.x, y, A.z], [0, -A.cap, 0], { ensemble: e, haut });

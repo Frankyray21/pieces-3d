@@ -67,7 +67,7 @@ function vagues(L, patte, coupe, sortie, { ferme = false } = {}) {
   }
   const n = rangs.length, tri = (a, b, c) => I.push(a, b, c);
   for (let i = 0; i < n - 1; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j; tri(a, a + 1, a + m); tri(a + 1, a + m + 1, a + m); }
-  if (!ferme) for (const b of [0, (n - 1) * m]) for (let j = 1; j < m - 1; j++) (b ? tri(b, b + j + 1, b + j) : tri(b, b + j, b + j + 1));
+  if (!ferme) for (const b of [0, (n - 1) * m]) for (let j = 1; j < m - 1; j++) (b ? tri(b, b + j, b + j + 1) : tri(b, b + j + 1, b + j)); // bouts, dans le sens de la passe
   let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.setAttribute('aEtat', new THREE.Float32BufferAttribute(E, 3));
   g.computeVertexNormals();
   // Faces vers l'extérieur : la bosse donne le bon côté.

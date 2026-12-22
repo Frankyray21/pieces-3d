@@ -9,33 +9,8 @@ import * as O from '../_ith/outils.js';
 const { THREE, MM, PI, TAU, M, fondre, pose } = O;
 const F = PI / 2; // face avant
 const mm = (l) => l.map((q) => q.map((v) => v * MM));
-/**
- * O.tour (et ce qui s'en sert : tube, goupille, vis, butée, graisseur) rend certaines normales à l'angle « longueur du segment »
- * au lieu de l'angle de la paroi, et des faces à l'envers. Remis d'aplomb ici, avant toute pose ; sans effet sur une pièce juste.
- */
-function droit(obj) {
-  obj.traverse((o) => {
-    if (!o.isMesh || !o.geometry.attributes.normal || o.geometry.index) return;
-    const P = o.geometry.attributes.position, N = o.geometry.attributes.normal, v = (A, i) => [A.getX(i), A.getY(i), A.getZ(i)];
-    for (let i = 0; i < P.count; i += 3) {
-      const p = [v(P, i), v(P, i + 1), v(P, i + 2)], n = [v(N, i), v(N, i + 1), v(N, i + 2)];
-      let faux = false;
-      n.forEach((q, j) => {
-        const h = Math.hypot(q[1], q[2]);
-        if (h < 1e-6) return;
-        const s = q[1] > 0 ? 1 : -1, l = (q[2] * s) / h, w = Math.hypot(p[j][1], p[j][2]) > 1e-7 ? p[j] : p.reduce((a, b) => (Math.hypot(b[1], b[2]) > Math.hypot(a[1], a[2]) ? b : a)), r = Math.hypot(w[1], w[2]);
-        if (!(l > 1e-5 && l < 0.3) || Math.abs(q[1] * w[2] - q[2] * w[1]) < 1e-5 * r * h) return;
-        faux = true; N.setXYZ(i + j, q[0], (s * h * w[1]) / r, (s * h * w[2]) / r); n[j] = v(N, i + j);
-      });
-      if (!faux) continue;
-      const a = [0, 1, 2].map((k) => p[1][k] - p[0][k]), b = [0, 1, 2].map((k) => p[2][k] - p[0][k]), m = [0, 1, 2].map((k) => n[0][k] + n[1][k] + n[2][k]);
-      if ((a[1] * b[2] - a[2] * b[1]) * m[0] + (a[2] * b[0] - a[0] * b[2]) * m[1] + (a[0] * b[1] - a[1] * b[0]) * m[2] < 0) { P.setXYZ(i + 1, ...p[2]); P.setXYZ(i + 2, ...p[1]); N.setXYZ(i + 1, ...n[2]); N.setXYZ(i + 2, ...n[1]); }
-    }
-  });
-  return obj;
-}
-const tour = (pts, m, o) => droit(O.tour(mm(pts), m, { seg: 60, ...o }));
-const anneau = (x0, x1, ro, ri, m, c = 0.6) => droit(O.tube(x0 * MM, x1 * MM, ro * MM, ri * MM, m, { c: c * MM }));
+const tour = (pts, m, o) => O.tour(mm(pts), m, { seg: 60, ...o });
+const anneau = (x0, x1, ro, ri, m, c = 0.6) => O.tube(x0 * MM, x1 * MM, ro * MM, ri * MM, m, { c: c * MM });
 /** O.perce, avec les parois des trous ronds (et des bouts ronds des lumières) lissées au lieu de facettes. */
 function perce(ext, int, trous, m, o) {
   const g = O.perce(mm(ext), mm(int), trous, m, o), ronds = trous.flatMap((t) => t.ronds || []);
@@ -60,7 +35,7 @@ const lumiere = (x0, x1, a, l, R, c) => Object.assign(O.lumiere(x0 * MM, x1 * MM
   { ronds: c === undefined ? [[(x0 + l / 2) * MM, a, (l / 2) * MM, R * MM, -1], [(x1 - l / 2) * MM, a, (l / 2) * MM, R * MM, 1]]
     : [-1, 1].flatMap((i) => [-1, 1].map((j) => [(i < 0 ? x0 + c : x1 - c) * MM, a + (j * (l / 2 - c)) / R, c * MM, R * MM, i, j])) });
 const filet = (x0, x1, R, pas, prof, o = {}) => O.filet(x0 * MM, x1 * MM, R * MM, { pas: pas * MM, prof: prof * MM, seg: 40, ...o });
-const goup = (r, L, x, y, m, axe = 'z', o = {}) => fondre(pose(droit(O.goupille(r * MM, L * MM, m, { axe, ...o })), [x * MM, y * MM, 0]));
+const goup = (r, L, x, y, m, axe = 'z', o = {}) => fondre(pose(O.goupille(r * MM, L * MM, m, { axe, ...o }), [x * MM, y * MM, 0]));
 
 // ------------------------------------------------------------------ outils propres à cette famille
 const sgn = (c) => { let s = 0; c.forEach((p, i) => { const q = c[(i + 1) % c.length]; s += p[0] * q[1] - q[0] * p[1]; }); return Math.sign(s); };
@@ -312,7 +287,7 @@ function strier(o, R, oui) {
 }
 const clapet = (x, t, ri) => { const R = t.Rcap - 0.2, e = t.clap; return fondre(tour(O.adoucir([[x, ri], [x, R - 3.2], [x + e * 0.24, R - 0.4], [x + e * 0.5, R], [x + e * 0.76, R - 0.4], [x + e, R - 3.2], [x + e, ri]], 1.4), 'noirClapet', { creux: true })); };
 const roulement = (x0, x1, ro, ri, m) => { const r1 = ri + (ro - ri) * 0.62, e = 0.7; return fondre(tour([[x0, ro - e], [x0 + e, ro], [x1 - e, ro], [x1, ro - e], [x1, r1 + 0.8], [x1 - 1.4, r1 + 0.5], [x1 - 1.4, r1 - 0.5], [x1, r1 - 0.8], [x1, ri + e], [x1 - e, ri], [x0 + e, ri], [x0, ri + e]], m, { creux: true })); };
-const buteeB = (x0, x1, ro, ri, m, n = 12) => droit(O.butee(x0 * MM, x1 * MM, ro * MM, ri * MM, { n, m }));
+const buteeB = (x0, x1, ro, ri, m, n = 12) => O.butee(x0 * MM, x1 * MM, ro * MM, ri * MM, { n, m });
 function palier(t, x, p, m, exp) { // logement de roulements : x = appui sur le chapeau
   const H = x + t.pal - (exp ? t.bh : 0), y = x - t.fp, r2 = t.ax.r2 + 0.4, R = t.Rcap, ch = exp ? 3.5 : 0.8, n = t.bh * (p.t === 'H' ? 2 : 1);
   const pr = [[y, t.rfp - 2.6], [y + 1.4, t.rfp - 1.2], [x - 3.5, t.rfp - 1.2], [x - 3, t.rfp - 1.6], [x, t.rfp - 1.6], [x, R - 0.6], [x + 0.6, R], [H - ch, R], [H, R - ch], ...(exp ? [[H, r2]] : [[H, t.bhR + 0.15], [H - n, t.bhR + 0.15], [H - n, r2]]), [y, r2]];
@@ -366,7 +341,7 @@ function tete(nom, p) {
     E.part(r.gMil, goup(...t.g.mil, X + t.mil, 0, c.gPetit), { suit: r.boitier, dec: [0, dy, 0] });
     if (r.gBas) E.part(r.gBas, goup(...t.g.bas, X + t.bas, 0, c.gPetit), { suit: r.boitier, dec: [0, dy, 0] });
     const h = t.corps.haut, [gb, gd] = t.guide, Rg = t.Ric - 0.5;
-    E.part(r.vis, fondre(pose(droit(O.vis(9.4 * MM, 31.75 * MM, 14.3 * MM, 6.2 * MM, c.vis)), [(X + h + gb + gd) * MM, 0, 0])), { rang: 'P', ordre: 4 });
+    E.part(r.vis, fondre(pose(O.vis(9.4 * MM, 31.75 * MM, 14.3 * MM, 6.2 * MM, c.vis), [(X + h + gb + gd) * MM, 0, 0])), { rang: 'P', ordre: 4 });
     E.part(r.guide, fondre(tour([[X + h, t.ress[0] - t.ress[1] - 0.6], [X + h + gb, t.ress[0] - t.ress[1] - 0.6], [X + h + gb, Rg - 0.8], [X + h + gb + 0.8, Rg], [X + h + gb + gd - 0.8, Rg], [X + h + gb + gd, Rg - 0.8], [X + h + gb + gd, 5], [X + h, 5]], c.petit, { creux: true })), { rang: 'P', ordre: 3 });
     E.part(r.ress, fondre(O.ressort((X + t.piston[1]) * MM, (X + h + gb) * MM, t.ress[0] * MM, t.ress[1] * MM, t.ress[2], c.ress, { rad: 7 })), { rang: 'P', ordre: 2 });
     const [p0, p1, rp] = t.piston, cn = t.corps.col + 0.25, pc = X + p1 - (p1 - p0) * 0.52;
@@ -410,7 +385,7 @@ function tete(nom, p) {
     E.part(r.ecrouBas, fondre(O.ecrou((s0 - he * 0.72) * MM, s0 * MM, se * MM, t.ax.r3 * 2 * MM, c.ecrouBas), tour([[s0 - he, t.ax.r3 + 0.8], [s0 - he, se / 2 - 2.6], [s0 - he * 0.72, se / 2 - 0.6], [s0 - he * 0.72, t.ax.r3 + 0.05]], c.ecrouBas, { creux: true, seg: 40 })), { rang: 'S', ordre: 2 });
     const [ch, xg, rg, ag] = chapeau(t, p, c.chapeau, c.soupape);
     E.part(r.chapeau, ch, { rang: 'S', ordre: 1 });
-    E.part(r.graisseur, fondre(droit(O.graisseur(xg * MM, (rg - 0.6) * MM, ag, c.graisseur, p.t === 'B' ? 0.66 : 0.95))), { suit: r.chapeau, dec: [0, 0.002, (t.Rcap + 12) * MM] });
+    E.part(r.graisseur, fondre(O.graisseur(xg * MM, (rg - 0.6) * MM, ag, c.graisseur, p.t === 'B' ? 0.66 : 0.95)), { suit: r.chapeau, dec: [0, 0.002, (t.Rcap + 12) * MM] });
     E.poser(['P', 'A', 'S'], { ecart: 0.02 });
     return { view: { ...O.VUE, anchors: { shoulder: (T - t.tet) * MM, latch: (X + t.piv + 45 * t.s) * MM, top: (piv + 90) * MM } } };
   };

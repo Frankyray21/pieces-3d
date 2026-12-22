@@ -89,9 +89,11 @@ export function bac() {
   };
   // La texture suit le tour du bandeau, sans les poches : aucune cassure sur la ceinture.
   const m = maille(peau(ext, { ton, pli: 0.7, inverse: false, reference: contour(L, P, 0, 14).map(([x, z]) => [x, 0, z]) }), jaune());
-  // Fond de la cuve et dessous : éventails depuis le centre.
-  const bouche = (l, y, t, haut, v) => peau([{ pts: l.pts, v }, { pts: l.pts.map(([x, , z]) => [x * 0.5, y, z * 0.5]), v }, { pts: l.pts.map(() => [0, y, 0]), v }], { ton: () => t, inverse: !haut });
-  const g = new THREE.Group().add(m, maille(bouche(ext[ext.length - 1], FOND, 0.42, true, 0.97), jaune()), maille(bouche(ext[0], 0, 0.6, false, 0.05), jaune()));
+  // Fond de la cuve et dessous : éventails depuis le centre. Le dessous passe d'abord par un rang sans les poches, en retrait
+  // de leur fond : un rayon tiré droit du centre couperait leurs côtés, et le dessous dépasserait des parois.
+  const bouche = (l, y, t, haut, v, rang = l.pts.map(([x, , z]) => [x * 0.5, y, z * 0.5])) => peau([{ pts: l.pts, v }, { pts: rang, v }, { pts: l.pts.map(() => [0, y, 0]), v }], { ton: () => t, inverse: !haut });
+  const sansPoches = c(L - 2 * r - 2 * d - 96, P - 2 * r - 2 * d - 96, 0, 0, 0).pts;
+  const g = new THREE.Group().add(m, maille(bouche(ext[ext.length - 1], FOND, 0.42, true, 0.97), jaune()), maille(bouche(ext[0], 0, 0.6, false, 0.05, sansPoches), jaune()));
   // Petits ronds moulés (points d'injection) vus au bas des petits côtés sur la photo.
   for (const sx of [-1, 1]) for (const z of [-235, 235]) {
     const e = peau([6, 6, 4.5, 0].map((R, j) => ({ v: 0.2, pts: Array.from({ length: 16 }, (_, i) => { const t = (i / 16) * 2 * Math.PI; return [[0, 1.6, 2.2, 2.2][j], R * Math.sin(t), R * Math.cos(t)]; }) })), { ton: () => 0.93 });
@@ -120,7 +122,7 @@ export function caillebotis() {
   };
   const cadre = (x0, x1, dy) => { // pourtour d'un panneau
     const l = x1 - x0, cx = (x0 + x1) / 2, k = (e, y) => ({ v: 0, pts: arrondir(rect(l - 2 * e, C.P - 2 * e), 2, 3).map(([x, z]) => [cx + x, y + dy, z]) });
-    const jx = 0.1, dedans = { v: 0, pts: k(0, y1).pts.map(([x, y, z]) => [Math.min(x1 - bord + jx, Math.max(x0 + bord - jx, x)), y, Math.min(C.P / 2 - bord + jx, Math.max(-C.P / 2 + bord - jx, z))]) };
+    const jx = 0.1, dedans = { v: 0, pts: k(0, y1).pts.map(([x, y, z]) => [Math.min(x1 - bord - jx, Math.max(x0 + bord + jx, x)), y, Math.min(C.P / 2 - bord - jx, Math.max(-C.P / 2 + bord + jx, z))]) }; // passe sous les alvéoles : aucune fente
     return peau([k(0.4, y0), k(0, y0 + 1), k(0, y1 - 1.4), k(0.4, y1 - 0.4), k(1.2, y1), dedans], { pli: 0.7, ton: (q, i, j) => [0.3, 0.35, 0.8, 1, 1, 1][j] });
   };
   const bloc = (x, y, z, a, b, c, t = 0.9) => { const e = new THREE.BoxGeometry(a * MM, b * MM, c * MM).toNonIndexed(); e.translate(x * MM, y * MM, z * MM); e.setAttribute('color', new THREE.BufferAttribute(new Float32Array(e.attributes.position.count * 3).fill(t), 3)); const p = e.attributes.position; for (let i = 0; i < p.count; i++) e.attributes.uv.setXY(i, p.getX(i) / 0.93, p.getZ(i) / 0.525); return e; };

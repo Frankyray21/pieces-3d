@@ -123,7 +123,7 @@ export function installerJeu(racine) {
   let S = null; // commandes de l'écran (detail de « sim:pret »)
   let id = null, N = 0;
   let dernier = -1; // dernière étape connue
-  let naturel = null; // { avant, apres } : la dernière fin d'étape venait de la machine (sans saut)
+  let fin = null; // { avant, apres, saut } : dernière fin d'étape annoncée par l'écran (saut : bouton Suivant)
   let gagnees = new Set(); // étapes terminées sans sauter pendant cette tige (elles ont déjà rapporté leurs points)
   let tige = 0, finEtape = ''; // tiges finies ; dernière fin d'étape : « tige:étape » (question du quiz qui s'y rattache)
   const quizPayes = new Set(); // fins d'étape dont la bonne réponse a déjà rapporté des points
@@ -223,22 +223,24 @@ export function installerJeu(racine) {
   function changementEtape(a, b) {
     const d = machine(P, id);
     if (!d.etapes.includes(b)) { d.etapes.push(b); d.etapes.sort((x, y) => x - y); }
-    const sansSaut = naturel && naturel.avant === a && naturel.apres === b;
-    naturel = null;
+    const finie = fin && fin.avant === a && fin.apres === b, sansSaut = finie && !fin.saut;
+    fin = null;
     if (!actif()) { gagnees = new Set(); ecrire(P); return; }
     // étape « a » terminée par la machine elle-même : +10, une fois par tige
     if (sansSaut && !gagnees.has(a)) { gagnees.add(a); cycle.terminees++; gagner(PTS, 'Étape terminée'); }
     // Cycle complet : la dernière étape finit d'elle-même et la machine revient au début de la tige suivante (l'étape 2
     // sur la STM-1500 et la DR1500-U : la mise en marche n'a lieu qu'une fois). Il compte si toutes les étapes de la tige
     // ont été terminées sans sauter ; on peut revenir en arrière en cours de route. Un simple saut depuis la dernière
-    // étape (Précédent, frise) ne finit pas la tige.
-    if (sansSaut && a === N - 1 && b < a) {
+    // étape (Précédent, frise) ne finit pas la tige. Avec « Suivant », la tige finit sans compter de cycle : quiz en
+    // marche, le bilan s'ouvre quand même, avec les réponses et les étapes vraiment regardées.
+    if (finie && a === N - 1 && b < a) {
       let complet = true;
       for (let i = b; i < N; i++) complet &&= gagnees.has(i);
-      const nb = gagnees.size;
+      const nb = complet ? gagnees.size : tige ? N - b : N;
       gagnees = new Set();
       tige++;
       if (complet) finCycle(nb);
+      else if (quizActif()) { cycle.nbEtapes = nb; cycle.sautee = true; bilanEnAttente = true; }
     }
     ecrire(P);
   }
@@ -259,10 +261,10 @@ export function installerJeu(racine) {
   }
 
   // ---- bilan de fin de cycle
-  let pauseAvant = false, focusAvant = null;
+  let pauseAvant = false, pauseBadges = false, focusAvant = null;
+  const quizActif = () => racine.querySelector('#quiz')?.getAttribute('aria-checked') === 'true';
   function ouvrirBilan() {
     fermerMesBadges();
-    const quizActif = racine.querySelector('#quiz')?.getAttribute('aria-checked') === 'true';
     const avecDefi = !!racine.querySelector('.df-entree'); // défi : foreuses au diamant seulement (defi.js)
     const c = cycle;
     cycle = cycleVide();
@@ -272,23 +274,24 @@ export function installerJeu(racine) {
     focusAvant = document.activeElement;
     const nomM = MACHINES[id]?.modele || MACHINES[id]?.titre || '';
     bilan.innerHTML = `
-      <span class="jeu-dialogue-tete">${esc(nomM)} · une tige entière</span>
-      <h2 id="jeuBilanTitre">Cycle terminé</h2>
+      <span class="jeu-dialogue-tete">${esc(nomM)} · ${c.sautee ? 'fin de la tige' : 'une tige entière'}</span>
+      <h2 id="jeuBilanTitre">${c.sautee ? 'Bilan de la tige' : 'Cycle terminé'}</h2>
       <dl class="jeu-bilan-chiffres">
         <div><dt>Points</dt><dd>+${c.points}</dd></div>
         <div><dt>Étapes</dt><dd>${Math.min(c.terminees, c.nbEtapes || N)} / ${c.nbEtapes || N}<small>sans sauter</small></dd></div>
-        <div><dt>Quiz</dt><dd>${c.quizTotal ? `${c.quizBons} / ${c.quizTotal}` : '—'}<small>${c.quizTotal ? 'bonnes réponses' : quizActif ? 'sans réponse' : 'quiz non activé'}</small></dd></div>
+        <div><dt>Quiz</dt><dd>${c.quizTotal ? `${c.quizBons} / ${c.quizTotal}` : '—'}<small>${c.quizTotal ? 'bonnes réponses' : quizActif() ? 'sans réponse' : 'quiz non activé'}</small></dd></div>
       </dl>
       ${c.revoir.length ? `<div class="jeu-bilan-revoir"><p>À revoir</p><ul>${c.revoir.map((r) => `<li><button type="button" class="sm-btn" data-revoir="${r.etape}">Étape ${r.etape + 1}</button><span>${esc(r.question)} <strong>${esc(r.reponse)}</strong></span></li>`).join('')}</ul></div>` : ''}
       ${c.badges.length ? `<p class="jeu-bilan-badges"><span>Badge${c.badges.length > 1 ? 's' : ''} gagné${c.badges.length > 1 ? 's' : ''} :</span> ${c.badges.map((b) => `<strong>${BADGE[b].ico} ${esc(BADGE[b].nom)}</strong>`).join(' ')}</p>` : ''}
       <p class="jeu-bilan-total">Total : <strong>${P.points} points</strong> · ${Object.keys(P.badges).length} / ${BADGES.length} badges</p>
-      ${!c.quizTotal && !quizActif ? '<p class="jeu-bilan-conseil">Astuce : active le quiz dans les Réglages pour gagner plus de points.</p>' : ''}
+      ${c.sautee ? '<p class="jeu-bilan-conseil">Pour compter un cycle complet, regarde chaque étape jusqu\'au bout, sans toucher « Suivant ».</p>' : ''}
+      ${!c.quizTotal && !quizActif() ? '<p class="jeu-bilan-conseil">Astuce : active le quiz dans les Réglages pour gagner plus de points.</p>' : ''}
       <div class="jeu-actions">
         ${avecDefi ? '<button type="button" class="sm-btn" data-jeu="defi">Défi sécurité</button>' : ''}
         <button type="button" class="sm-btn primaire" data-jeu="continuer">Continuer</button>
       </div>`;
     bilan.hidden = false;
-    annonce.textContent = `Cycle terminé : ${c.points} points gagnés.`;
+    annonce.textContent = `${c.sautee ? 'Bilan de la tige' : 'Cycle terminé'} : ${c.points} points gagnés.`;
     bilan.querySelector('[data-jeu="continuer"]').focus();
   }
   function fermerBilan() {
@@ -308,6 +311,8 @@ export function installerJeu(racine) {
 
   // ---- mes badges (depuis le compteur)
   function ouvrirMesBadges() {
+    // la simulation attend derrière la liste (au téléphone, elle couvre l'étape), puis reprend comme elle était
+    if (S) { pauseBadges = S.enPause(); S.mettrePause(true); S.carte?.(true); }
     focusAvant = document.activeElement;
     mesBadges.innerHTML = `
       <span class="jeu-dialogue-tete">${P.points} points · ${Object.keys(P.badges).length} / ${BADGES.length} badges</span>
@@ -321,6 +326,7 @@ export function installerJeu(racine) {
   function fermerMesBadges() {
     if (mesBadges.hidden) return;
     mesBadges.hidden = true;
+    if (S) { S.mettrePause(pauseBadges); S.carte?.(false); }
     compteur.setAttribute('aria-expanded', 'false');
     compteur.focus();
   }
@@ -356,8 +362,8 @@ export function installerJeu(racine) {
     verifierBadges();
   });
   ecouter(racine, 'sim:etape', (ev) => {
-    const { avant, apres, demo, repete } = ev.detail || {};
-    naturel = !demo && !repete ? { avant, apres } : null;
+    const { avant, apres, demo, repete, saut } = ev.detail || {};
+    fin = !demo && !repete ? { avant, apres, saut: !!saut } : null;
     finEtape = `${tige}:${avant}`;
   });
   ecouter(racine, 'sim:quiz', (ev) => {

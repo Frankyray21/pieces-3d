@@ -16,15 +16,15 @@ const oeilPlat = (R, L, larg, e, m, trou) => {
 export function P094(api, opts = {}) {
   const { ensemble, L = 0.362, orif = [0, 0, 1] } = opts, p = liste(api, opts, ['14']), R = 0.0447, r = 0.0159, F = 0.0365, B = 0.2925;
   // 15 : fond, tube, bossages (P094, 75,7 px/po)
-  p('15', [oeilPlat(0.0345, F + 0.002, 0.031, 0.032, M.rouge, 0.0212), aX(tourne([[0, F], [0.041, F], [0.041, F + 0.004], [0.0395, F + 0.008], [R, F + 0.01], [R, B - 0.012], [0.0381, B - 0.012], [0.0381, F + 0.02], [0, F + 0.02]], M.rouge, 'y', undefined, ensemble ? 32 : 48)),
-    aX(S.torus(0.0405, 0.0035, M.rouge, { axis: 'y', pos: [0, F + 0.007, 0] })),
+  p('15', [oeilPlat(0.0345, F + 0.002, 0.031, 0.032, M.fut, 0.0212), aX(tourne([[0, F], [0.041, F], [0.041, F + 0.004], [0.0395, F + 0.008], [R, F + 0.01], [R, B - 0.012], [0.0381, B - 0.012], [0.0381, F + 0.02], [0, F + 0.02]], M.fut, 'y', undefined, ensemble ? 32 : 48)),
+    aX(S.torus(0.0405, 0.0035, M.fut, { axis: 'y', pos: [0, F + 0.007, 0] })),
     ...[F + 0.027, B - 0.052].map((x) => bossage(orif.map((v, i) => (i ? v * 0.0615 : x)), orif, 0.0145, 0.0185)),
     axeY(S.cyl(0.0045, 0.003, 'zinc', { seg: 6 }), 'z', [0, 0, -0.034])], [-0.05, 0, 0]);
   const xt = L - 0.0785; // bout du contre-écrou
   p('11', [aX([disque(r, ensemble ? B - 0.02 : F + 0.05, xt + 0.012, 'chrome', 'y', [0, 0, 0], 28), S.cyl(0.0127, 0.055, 'steel', { seg: 24, pos: [0, xt + 0.036, 0] })]), ...[-1, 1].map((s) => bloc(xt - 0.018, xt, -0.009, 0.009, s * 0.0141 - 0.0012, s * 0.0141 + 0.0012, 'darkSteel'))], [0.1, 0, 0]);
   p('1', aX(tourne([[r + 0.0004, B - 0.006], [r + 0.0004, B - 0.045], [0.0379, B - 0.045], [0.0379, B - 0.012], [R, B - 0.012], [R, B - 0.0012], [R - 0.0012, B], [r + 0.006, B], [r + 0.0004, B - 0.006]], M.noir, 'y', undefined, 40)), [0.06, 0, 0]);
   p('17', aX(S.lathe([[0.0127, xt], [0.0205, xt], [0.022, xt + 0.0015], [0.022, xt + 0.0115], [0.0205, xt + 0.013], [0.0127, xt + 0.013]], 'zinc', { seg: 6 })), [0.14, 0, 0]);
-  p('12', [T(oeilPlat(0.0345, 0.036, 0.021, 0.032, M.rouge, 0.0212), [L, 0, 0], [0, PI, 0]), aX(tourne([[0.0127, L - 0.065], [0.021, L - 0.065], [0.0225, L - 0.063], [0.0225, L - 0.036], [0.016, L - 0.028], [0, L - 0.028]], M.rouge, 'y', undefined, 28))], [0.18, 0, 0]);
+  p('12', [T(oeilPlat(0.0345, 0.036, 0.021, 0.032, M.fut, 0.0212), [L, 0, 0], [0, PI, 0]), aX(tourne([[0.0127, L - 0.065], [0.021, L - 0.065], [0.0225, L - 0.063], [0.0225, L - 0.036], [0.016, L - 0.028], [0, L - 0.028]], M.fut, 'y', undefined, 28))], [0.18, 0, 0]);
   const rot = [0, L].map((x) => T(rotuleSeule(), [x, 0, 0]));
   // 13 et 14 : chaque repère est écrit deux fois dans la liste (un par œil) ; un seul objet réunit la paire
   p('13', rot, [0, 0.07, 0]);
@@ -46,8 +46,8 @@ const rotuleSeule = () => G(bague(0.0212, 0.0165, -0.0125, 0.0125, 'steel', 'y',
 export function P038(api, opts = {}) {
   const { ensemble, L = 0.368, orif = [0, 1, 0] } = opts, p = liste(api, opts), R = 0.0318, r = 0.0159, F = 0.03, B = 0.281;
   const orifs = [F + 0.038, B - 0.036].map((x) => ({ p: orif.map((v, i) => (i ? v * 0.0465 : x)), d: orif }));
-  p('2', [axeY(bague(0.0254, 0.0129, -0.0318, 0.0318, M.rouge, 'y', [0, 0, 0], 36), 'y'), bloc(0.018, F + 0.006, -0.024, 0.024, -0.021, 0.021, M.rouge, 0.004),
-    axeY(tourne([[0, F], [R - 0.004, F], [R, F + 0.004], [R, B - 0.002], [R - 0.002, B], [0.021, B], [0.021, B + 0.0025], [r + 0.0004, B + 0.0025], [r + 0.0004, B - 0.01], [0, B - 0.01]], M.rouge, 'y', undefined, ensemble ? 28 : 44), 'x'),
+  p('2', [axeY(bague(0.0254, 0.0129, -0.0318, 0.0318, M.fut, 'y', [0, 0, 0], 36), 'y'), bloc(0.018, F + 0.006, -0.024, 0.024, -0.021, 0.021, M.fut, 0.004),
+    axeY(tourne([[0, F], [R - 0.004, F], [R, F + 0.004], [R, B - 0.002], [R - 0.002, B], [0.021, B], [0.021, B + 0.0025], [r + 0.0004, B + 0.0025], [r + 0.0004, B - 0.01], [0, B - 0.01]], M.fut, 'y', undefined, ensemble ? 28 : 44), 'x'),
     axeY([S.cyl(r, L - B - 0.03, 'chrome', { seg: 24, pos: [0, (L + B - 0.03) / 2, 0] }), S.cyl(0.0125, 0.035, 'steel', { seg: 20, pos: [0, L - 0.036, 0] })], 'x'),
     ...[-1, 1].map((s) => bloc(L - 0.066, L - 0.052, s * 0.0143 - 0.001, s * 0.0143 + 0.001, -0.008, 0.008, 'darkSteel')),
     ...orifs.map((q) => bossage(q.p, q.d, 0.0118, 0.018))], [-0.03, 0, 0]);
@@ -64,8 +64,8 @@ export function P114(api, opts = {}) {
   const yb = (px) => (px - 915) * k; // dessus de la bride = 0
   const vq = [390, 737].map((px) => ({ p: [0, yb(px), 0.0547], d: [0, 0, 1] }));
   const carre = Array.from({ length: 48 }, (_, i) => { const a = (i / 48) * 2 * PI; return [0.0616 * Math.cos(a), 0.0616 * Math.sin(a)]; });
-  p('1', [tourne([[0, yb(312)], [0.0372, yb(312)], [0.039, yb(320)], [0.039, yb(955)], [0.0325, yb(955)], [0.0325, yb(910)], [0.0287, yb(905)], [0.0287, yb(375)], [0, yb(375)]], M.rouge, 'y', undefined, ensemble ? 30 : 48),
-    ty(carre, 0.013, M.rouge, { y: yb(882), trous: [[0, 0, 0.038], ...[0, 1, 2, 3].map((i) => { const a = PI / 4 + (i * PI) / 2; return [0.0505 * Math.cos(a), 0.0505 * Math.sin(a), 0.0051]; })] }),
+  p('1', [tourne([[0, yb(312)], [0.0372, yb(312)], [0.039, yb(320)], [0.039, yb(955)], [0.0325, yb(955)], [0.0325, yb(910)], [0.0287, yb(905)], [0.0287, yb(375)], [0, yb(375)]], M.fut, 'y', undefined, ensemble ? 30 : 48),
+    ty(carre, 0.013, M.fut, { y: yb(882), trous: [[0, 0, 0.038], ...[0, 1, 2, 3].map((i) => { const a = PI / 4 + (i * PI) / 2; return [0.0505 * Math.cos(a), 0.0505 * Math.sin(a), 0.0051]; })] }),
     ...vq.map((q) => bossage(q.p, q.d, 0.0118, 0.018))], [0, -0.04, 0]);
   p('2', T(G(tourne([[0, yb(375)], [0.011, yb(375)], [0.011, yb(480)], [0.0196, yb(490)], [0.0196, yb(1090)], [0.0145, yb(1186)], [0, yb(1186)]], 'chrome', 'y', undefined, 36)), [0, sortie, 0]), [0, 0.12, 0]);
   if (!ensemble) {

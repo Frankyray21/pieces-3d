@@ -148,9 +148,37 @@ function geoPlages({ r0, r1, y0, y1, basse }) {
   return M.fin();
 }
 
+// fente de l'arrache-carotte (rad) à l'échelle 1 ; tournée de BIAIS autour de l'axe : de face ou coupée en deux, une fente au
+// milieu faisait lire deux blocs, pas une bague (valeurs non validées, à l'œil)
+const FENTE = 0.28, BIAIS = 0.55;
+/** Ouvre ou referme la fente d'une bague (geoArrache) pour son échelle radiale s : le métal garde sa longueur, seule la fente
+ *  change (environ 0,40 rad levée, 0,19 rad serrée sur la carotte). Ne fait rien si s n'a pas changé. */
+export function fendre(geo, s) {
+  const d = geo.userData.bague;
+  if (!d || Math.abs(d.s - s) < 2e-4) return;
+  d.s = s;
+  const p = geo.attributes.position, n = geo.attributes.normal, f = Math.max(0.02, TOUR - (TOUR - FENTE) / s), k = (TOUR - f) / (TOUR - FENTE);
+  for (let i = 0; i < p.count; i++) {
+    const t = f / 2 + (d.t[i] - FENTE / 2) * k, si = Math.sin(t), co = Math.cos(t);
+    p.setX(i, d.r[i] * si); p.setZ(i, d.r[i] * co);
+    n.setX(i, d.nr[i] * si + d.nt[i] * co); n.setZ(i, d.nr[i] * co - d.nt[i] * si);
+  }
+  p.needsUpdate = n.needsUpdate = true;
+}
+/** Garde, pour fendre, le rayon, l'angle et la normale (rayon, tour) de chaque sommet. */
+function souple(geo) {
+  const p = geo.attributes.position, n = geo.attributes.normal, N = p.count, d = { s: 1, r: new Float32Array(N), t: new Float32Array(N), nr: new Float32Array(N), nt: new Float32Array(N) };
+  for (let i = 0; i < N; i++) {
+    const x = p.getX(i), z = p.getZ(i), t = (Math.atan2(x, z) + TOUR) % TOUR, si = Math.sin(t), co = Math.cos(t);
+    d.r[i] = Math.hypot(x, z); d.t[i] = t; d.nr[i] = n.getX(i) * si + n.getZ(i) * co; d.nt[i] = n.getX(i) * co - n.getZ(i) * si;
+  }
+  geo.userData.bague = d;
+  return geo;
+}
+
 /** Arrache-carotte : bague fendue, dehors en cône continu (les trois gradins du catalogue, reliés). */
 function geoArrache({ rIn, rOut, y0, y1, basse }) {
-  const M = maille(), fente = 0.28, seg = basse ? 28 : 56, n = rOut.length, h = (y1 - y0) / n, c = 0.0004;
+  const M = maille(), fente = FENTE, seg = basse ? 28 : 56, n = rOut.length, h = (y1 - y0) / n, c = 0.0004;
   const pr = [[rIn, y0 + c], [rIn + c, y0], [rOut[0] - c, y0], [rOut[0], y0 + c]];
   for (let j = 1; j < n; j++) pr.push([rOut[j], y0 + j * h]);
   pr.push([rOut[n - 1], y1 - c], [rOut[n - 1] - c, y1], [rIn + c, y1], [rIn, y1 - c]);
@@ -207,10 +235,10 @@ export function affinerBas(B, { basse = false } = {}) {
   remplacer(fut, tournee([[otI, bit1 - PIN + 0.0003], [pinO - 0.0009, bit1 - PIN + 0.0003], ...filet(pinO, bit1 - PIN, bit1, 0.004, -0.00006), [pinO, bit1 + 0.0002],
     [otO * 0.98 - 0.0005, bit1 + 0.0002], [otO * 0.98, bit1 + 0.0007], [otO * 0.98, rs1], ...haut.reverse(), [otI, rs1 - PIN - 0.012]], seg));
   remplacer(plages, geoPlages({ r0: otO * 0.97, r1: g.r1, y0: g.y0, y1: g.y1, basse }));
-  // arrache-carottes (tube plein, tube vide : mêmes géométries) : un seul maillage à la place des trois gradins
+  // arrache-carottes (tube plein, tube vide : une géométrie chacun, leur fente bouge) : un seul maillage à la place des trois gradins
   const P = B.prise?.arrache, fentes = [];
   if (P && P.rOut?.length === 3) {
-    const geo = geoArrache({ rIn: P.rIn, rOut: P.rOut, y0: P.bas, y1: P.bas + P.long, basse }), vide = new THREE.BufferGeometry();
+    const vide = new THREE.BufferGeometry();
     vide.setAttribute('position', new THREE.Float32BufferAttribute([0, P.bas, 0, 0, P.bas, 0, 0, P.bas, 0], 3));
     vide.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
     vide.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(6), 2));
@@ -219,7 +247,8 @@ export function affinerBas(B, { basse = false } = {}) {
       x.parts[1]?.traverse((o) => { if (o.isMesh) ms.push(o); });
       if (ms.length !== 3) continue;
       ms[0].geometry.dispose(); ms[1].geometry.dispose(); ms[2].geometry.dispose();
-      ms[0].geometry = geo; ms[1].geometry = ms[2].geometry = vide;
+      ms[0].geometry = souple(geoArrache({ rIn: P.rIn, rOut: P.rOut, y0: P.bas, y1: P.bas + P.long, basse })); ms[0].rotateY(BIAIS);
+      ms[1].geometry = ms[2].geometry = vide;
       fentes.push(ms[0]);
     }
   }
@@ -252,7 +281,7 @@ export function creerReperes(ctx) {
   gRoc.setAttribute('color', new THREE.Float32BufferAttribute(teintes, 4));
   const matRoc = new THREE.MeshStandardMaterial({ color: 0xf4f0ea, roughness: 0.75, metalness: 0, transparent: true, vertexColors: true, depthWrite: false });
   const roc = new THREE.Mesh(plan(gRoc, T), matRoc);
-  // cercles de la saignée : deux traits orange de largeur constante à l'écran, et la bande coupée, à peine teintée
+  // cercles de la saignée : deux traits orange de largeur constante à l'écran
   const uEp = { value: 0.002 }, uOp = { value: 0 }, uTourne = { value: 0 };
   const gAnneau = new THREE.RingGeometry(R.carotte * 0.97, R.trou * 1.02, seg, 1).rotateY(Math.PI / 2);
   const matAnneau = new THREE.ShaderMaterial({
@@ -263,8 +292,7 @@ void main() {
   float r = length(vP), w = fwidth(r) + 1e-6;
   float ep = max(1.1 * w, uEp * 0.5);
   float t = max(1.0 - smoothstep(ep - w, ep + w, abs(r - uR.x)), 1.0 - smoothstep(ep - w, ep + w, abs(r - uR.y)));
-  float bande = step(uR.x, r) * step(r, uR.y);
-  float a = max(t * 0.95, 0.10 * bande) * uOp;
+  float a = t * 0.95 * uOp; // (les deux traits seulement : une bande teintée cachait la matrice et ses diamants)
   if (a < 0.004) discard;
   gl_FragColor = vec4(uC, a);
   #include <colorspace_fragment>
@@ -288,10 +316,12 @@ void main() {
     }
   }
   /** pres : vue de la couronne (0 à 1) ; face : vue de face (0 à 1) ; pleine : couronne entière (0 à 1) ; carotte :
-   *  montrée et encore attachée ; coupe : la couronne tourne et coupe ; x : place de la face. */
-  function maj({ pres, face, pleine, carotte, coupe, x }) {
-    bout.visible = pres > 0.02 && carotte;
-    matBout.opacity = Math.min(1, pres * 1.5);
+   *  montrée et encore attachée ; arrive (0 à 1) : elle arrive devant la face, avant (u) : ce qu'il lui reste à faire ; coupe :
+   *  la couronne tourne et coupe ; x : place de la face. */
+  function maj({ pres, face, pleine, carotte, arrive = 1, avant = 0, coupe, x }) {
+    bout.visible = carotte && arrive > 0; // (toujours : vue de bout, la carotte paraissait creuse)
+    bout.position.x = 0.001 + avant;
+    matBout.opacity = arrive * arrive * (3 - 2 * arrive); // (elle se fond dans la bouche de la bit)
     roc.visible = face > 0.01;
     matRoc.opacity = face;
     const v = Math.max(coupe ? pres * pleine : 0, 0.9 * face);
