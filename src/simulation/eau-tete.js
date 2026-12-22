@@ -63,7 +63,7 @@ export function vuidesTete(C) {
     d([[lw1, 0.36], [lw1, 0.52], [rc1, 0.52], [rc1, 0.465], [u1, 0.465], [u1, 0.36]]), // douille et haut du corps supérieur, au-dessus des fenêtres
     d([[u0 - 0.03, 0.36], [u0 - 0.03, 0.44], [u0, 0.475], [lw0, 0.475], [lw0, 0.36]]), // corps supérieur, sous les fenêtres
     d([[lw0 - 0.1, 0], [lw0 - 0.1, 0.27], [lw1 - 0.4, 0.27], [lw1 - 0.1, 0.12], [lw1 - 0.1, 0]]), // piston
-    d([[u0 + 0.24, 0], [u0 + 0.24, 0.13], [u0 + 0.45, 0.13], [u0 + 0.45, 0.25], [u0 + 0.6, 0.25], [u0 + 0.6, 0.14], [u0 + 1.1, 0.14], [u0 + 1.1, 0]]), // vis et guide du ressort
+    d([[u0 + 0.32, 0], [u0 + 0.32, 0.07], [u0 + 0.45, 0.07], [u0 + 0.45, 0.25], [u0 + 0.6, 0.25], [u0 + 0.6, 0.14], [u0 + 1.1, 0.14], [u0 + 1.1, 0]]), // vis et guide du ressort
     d([[lb1 - 0.02, 0.42], [lb1 - 0.02, sh - 0.06], [lb1 + 0.06, sh], [lb1 + 0.4, sh], [lb1 + 0.43, sh - 0.03], [lb1 + 0.43, 0.42]]), // épaulement
     // corps inférieur : au-dessus de ses trous d'eau, avec la bague indicatrice ; puis dessous, avec la broche
     d([[lb0 + 0.625, 0.28], [lb0 + 0.625, 0.46], [lb1 - 0.35, 0.46], [lb1 - 0.3, 0.42], [lb1 + 0.02, 0.43], [lb1 + 0.02, 0.36], [lb1 + 0.42, 0.36], [lb1 + 0.42, 0.28], [lb1 + 0.12, 0.27], [lb1 + 0.12, 0.13], [lb1 - 0.2, 0.13], [lb1 - 0.2, 0.28]]),
