@@ -338,14 +338,14 @@ export function creerContours() {
   let cap = 0, traitJuste = false; // (traitJuste : les tampons du trait vont avec ceux de la place)
   const ecran = new THREE.Vector2();
   const PETIT = 5e-6; // plus petit changement qui compte (unités)
-  /** mesh : pièce coupée (son contour suit ses mouvements). */
-  function ajouter(mesh) {
+  /** mesh : pièce coupée (son contour suit ses mouvements) ; passe : l'eau la traverse (rainures du stabilisateur) : son trait, pas sa place. */
+  function ajouter(mesh, passe = false) {
     const tr = mesh.material?.userData?.tranche;
     if (!tr || !mesh.geometry?.attributes.position) return;
     const c = new THREE.Color(tr.clair ? ENCRE.sombre : ENCRE.claire);
     // seg, n : section (repère de la pièce) ; coupe : termes du plan pour lesquels elle est juste ; place : dernière matrice du
     // monde ; w : segments dans le plan de coupe (pour dedans)
-    suivis.push({ mesh, couleur: [c.r, c.g, c.b], seg: new Float64Array(0), n: 0, coupe: new Float64Array(4).fill(NaN), place: new Float64Array(16).fill(NaN), opacite: NaN, vu: false, w: new Float32Array(0) });
+    suivis.push({ mesh, passe, couleur: [c.r, c.g, c.b], seg: new Float64Array(0), n: 0, coupe: new Float64Array(4).fill(NaN), place: new Float64Array(16).fill(NaN), opacite: NaN, vu: false, w: new Float32Array(0) });
     parMesh.set(mesh, suivis[suivis.length - 1]);
   }
   /** Vrai si le point p (repère du monde, dans le plan de coupe) tombe dans la section vue d'une pièce de obj
@@ -434,6 +434,7 @@ export function creerContours() {
         if (!j) { cx = ax; cy = ay; cz = az; }
         const v = 9 * i;
         q[v] = cx; q[v + 1] = cy; q[v + 2] = cz; q[v + 3] = ax; q[v + 4] = ay; q[v + 5] = az; q[v + 6] = bx; q[v + 7] = by; q[v + 8] = bz;
+        if (s.passe) { q[v + 3] = q[v + 6] = cx; q[v + 4] = q[v + 7] = cy; q[v + 5] = q[v + 8] = cz; }
         if (!traits) continue;
         for (let k = 0; k < 4; k++) { // les quatre coins du trait : deux au bout a, deux au bout b
           const a = k < 2, t = 12 * i + 3 * k, c = 16 * i + 4 * k;
