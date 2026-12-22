@@ -3,11 +3,11 @@
 // place (gauche) sert les stabilisateurs, la glissière, l'appui et l'extension du mât. Les orifices sont au dos des bancs, face à
 // face au milieu du plateau : de là, les boyaux du mât passent en nappe sur le peigne du cadre avant, les autres se couchent
 // sur la plaque, bridés.
-import { S, THREE, G, T, rr, ty, tz, vis, bloc, tourne, versAxe, V, PI, rad, C, MAT, mm, CONSOLE, consoleBas, consoleHaut, priseBanc, dirBanc, prisePompe, priseTete, priseAir, priseAvance, priseAppui, priseExtension, priseRetenue, priseCentreur, priseCollecteur, priseEau, priseTrans, priseTransP, priseTransT, PRISE_COFFRET, PLAQUE, POSE, COLLECTEUR } from './organes.js';
+import { S, THREE, G, T, rr, ty, tz, vis, bloc, tourne, versAxe, V, PI, rad, C, MAT, mm, CONSOLE, consoleBas, consoleHaut, priseBanc, dirBanc, prisePompe, priseTete, priseAir, priseAvance, priseAppui, priseExtension, priseRetenue, priseCentreur, priseCollecteur, priseEau, priseTrans, priseTransP, priseTransT, PRISE_COFFRET, priseSortieAir, PLAQUE, POSE, COLLECTEUR } from './organes.js';
 import { prise, raccord, corde, gaine } from '../_commun/raccords.js';
 import TRACES from './traces.js';
 
-const R4 = 0.007, R6 = 0.009;
+const R4 = 0.0083, R5 = 0.009, R6 = 0.01;          // rayons extérieurs : 1/4 à 5/16, 3/8, 3/8 à 1/2 po
 const HP = PLAQUE.y;
 /**
  * Ligne moyenne d'un boyau : corde pesante calculée d'avance (traces.js, dixièmes de millimètre), refaite sur place si un
@@ -82,15 +82,15 @@ function faisceau(lignes, r, A, B, { gaineDe = 0.06, gaineA = 0.94, ...o } = {})
     g.add(etiqueter(gaine([...bout(a.p, a.d, pts[0]), ...pts, ...bout(b.p, b.d, pts[K]).reverse()], r, 'hose', { radial: 9, pas: 3 }), l.circuit), a.objet, b.objet);
   });
   // gaine spirale : ruban plat enroulé
-  const pas = 0.026, N = Math.round(((gaineA - gaineDe) * L) / pas), M = N * 10, P0 = [], I = [];
+  const pas = 0.03, Q = 28, N = Math.round(((gaineA - gaineDe) * L) / pas), M = N * Q, P0 = [], I = [];
   for (let i = 0; i <= M; i++) {
-    const s = gaineDe + ((gaineA - gaineDe) * i) / M, q = c.getPointAt(s), t = c.getTangentAt(s), f = Math.min(K - 1e-6, s * K), k = Math.floor(f), U = rep[k][1].clone().lerp(rep[k + 1][1], f - k).addScaledVector(t, 0); U.addScaledVector(t, -U.dot(t)).normalize();
-    const W = new THREE.Vector3().crossVectors(t, U), an = (i / 10) * 2 * PI, d = U.multiplyScalar(Math.cos(an)).addScaledVector(W, Math.sin(an));
-    for (const [e, h] of [[-0.0075, 0.0012], [-0.0065, 0.0032], [0.0065, 0.0032], [0.0075, 0.0012]]) { const v = q.clone().addScaledVector(d, Rg + h).addScaledVector(t, e); P0.push(v.x, v.y, v.z); }
-    if (i) for (let j = 0; j < 3; j++) { const a = (i - 1) * 4 + j, b = a + 4; I.push(a, b, a + 1, a + 1, b, b + 1); }
+    const s = gaineDe + ((gaineA - gaineDe) * i) / M, q = c.getPointAt(s), t = c.getTangentAt(s), f = Math.min(K - 1e-6, s * K), k = Math.floor(f), U = rep[k][1].clone().lerp(rep[k + 1][1], f - k); U.addScaledVector(t, -U.dot(t)).normalize();
+    const W = new THREE.Vector3().crossVectors(t, U), an = (i / Q) * 2 * PI, d = U.multiplyScalar(Math.cos(an)).addScaledVector(W, Math.sin(an));
+    for (const [e, h] of [[-0.0132, 0.0008], [-0.012, 0.0024], [0, 0.0028], [0.012, 0.0024], [0.0132, 0.0008]]) { const v = q.clone().addScaledVector(d, Rg + h).addScaledVector(t, e); P0.push(v.x, v.y, v.z); }
+    if (i) for (let j = 0; j < 4; j++) { const a = (i - 1) * 5 + j, b = a + 5; I.push(a, b, a + 1, a + 1, b, b + 1); }
   }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P0, 3)); geo.setIndex(I); geo.computeVertexNormals();
-  g.add(new THREE.Mesh(geo, C.spirale));
+  const ruban = new THREE.Mesh(geo, C.spirale); ruban.userData.noEdges = true; g.add(ruban);
   return g;
 }
 /** Boyau entre deux prises : raccords aux deux bouts, corde pesante entre les deux, circuit étiqueté. */
@@ -127,13 +127,6 @@ const ENTOUR = [1, -1].flatMap((s) => { const e = (x0, x1, y0, y1, z0, z1) => [x
 const POMPES = [[0.98, 1.24, 0.89, 1.12, 0.08, 0.66]];
 const PLATEAU = [PL, ...POTEAU, [0.65, 0.69, 0.752, HP + 0.006, -0.838, -0.7], [0.65, 0.69, 0.752, HP + 0.006, 0.7, 0.838], ...BOSS, ...obliques(0), ...obliques(1), ...ENTOUR, ...CADRE, ...MOTEUR, ...POMPES];
 const AVANT = [...PLATEAU, ...GLIS, ...DOS, ...POUTRES, ...APPUI, ...TABLES];
-/** Coude d'arrivée d'air, boulonné à la plaque devant le banc de gauche. */
-const AIR = [2.345, HP, -0.765];
-function arriveeAir() {
-  const [x, y, z] = AIR;
-  return G(ty(rr(0.11, 0.11, 0.012, 4, x, z), 0.012, 'zinc', { y: y + 0.006 }), vis([1, -1].flatMap((a) => [1, -1].map((b) => [x + a * 0.04, y + 0.012, z + b * 0.04])), 0.0111), tourne([[0, 0.01], [0.037, 0.01], [0.037, 0.04], [0.033, 0.046], [0.033, 0.062], [0, 0.062]], 'zinc', 'y', [x, y, z], 32));
-}
-
 /** Peigne du cadre avant : deux rangs, pour que les nappes des deux bancs se croisent sans se toucher. */
 const XP = 2.725, Y1 = 1.124, Y2 = 1.152;
 const VOIE = { ext: [-0.052, -0.03], app: [-0.006, 0.018], ret: [-0.075, -0.057], cen: [0.175, 0.193] };
@@ -153,8 +146,8 @@ export function boyauxMat() {
   const tes = ['a', 'b'].map((v) => te(priseBanc(1, 6, v), dirBanc(1, [0, 1, 0]), R6)); g.add(...tes.map((t) => t.o));
   g.add(faisceau(L.map(({ i, v, id, nom, c }, j) => ({ de: i < 6 ? priseBanc(1, i, v) : tes[j % 2][c ? 'cote' : 'axe'], versA: c ? dirBanc(1, [v === 'a' ? 0.2 : 0.45, 0, -1]) : null, a: consoleBas(j), circuit: [id, nom, `${fr}, tranche ${i + 1}`, 'Platine de jonction du mât'] })), R6,
     { p: [1.93, 1.15, 0.2], d: [0.75, -0.35, -0.5] }, { p: mm([-0.068, 1.80, -0.41]), d: [0, -1, 0] },
-    { via: [[2.12, 1.07, 0.1], [2.4, 1.07, 0.05], [XP, 1.165, 0.0], [XE, 1.09, VE.faisceau], [3.36, 1.12, -0.52], mm([-0.08, 1.3, -0.47])], colliers: [[XP, Y2 + 0.021, 0.0], [XE, YE + 0.045, VE.faisceau]], boites: AVANT, mou: 1.02, gaineDe: 0.05, gaineA: 0.97 }));
-  g.add(T(S.shell(0.034, 0.031, 0.022, 'zinc', { axis: 'x', seg: 28 }), [XP, Y2 + 0.021, 0]), T(S.shell(0.034, 0.031, 0.022, 'zinc', { axis: 'x', seg: 28 }), [XE, YE + 0.045, VE.faisceau]), bloc(XE - 0.011, XE + 0.011, YE, YE + 0.013, VE.faisceau - 0.014, VE.faisceau + 0.014, 'zinc'));
+    { via: [[2.12, 1.07, 0.1], [2.4, 1.07, 0.05], [XP, 1.165, 0.0], [XE, 1.09, VE.faisceau], [3.36, 1.12, -0.52], mm([-0.08, 1.3, -0.47])], colliers: [[XP, Y2 + 0.026, 0.0], [XE, YE + 0.05, VE.faisceau]], boites: AVANT, mou: 1.05, gaineDe: 0.05, gaineA: 0.97 }));
+  g.add(T(S.shell(0.0385, 0.0352, 0.022, 'zinc', { axis: 'x', seg: 28 }), [XP, Y2 + 0.026, 0]), T(S.shell(0.0385, 0.0352, 0.022, 'zinc', { axis: 'x', seg: 28 }), [XE, YE + 0.05, VE.faisceau]), bloc(XE - 0.011, XE + 0.011, YE, YE + 0.014, VE.faisceau - 0.014, VE.faisceau + 0.014, 'zinc'));
   // équerre du cadre avant, peigne à deux rangs ; brides de l'entretoise de la glissière
   g.add(bloc(XP - 0.024, XP - 0.018, 1.055, 1.112, -0.12, 0.235, 'red', 0.001), bloc(XP - 0.024, XP + 0.02, 1.107, 1.112, -0.12, 0.235, 'red', 0.001), vis([[XP - 0.024, 1.075, -0.1], [XP - 0.024, 1.075, 0.21]], 0.0095, { axis: '-x' }));
   g.add(peigne(XP, [...VOIE.ext, ...VOIE.app].map((z) => [z, Y1, R6]), 1.1125), peigne(XP, VOIE.cen.map((z) => [z, Y1, R4]), 1.1125), peigne(XP, VOIE.ret.map((z) => [z - 0.012, Y2 - 0.006, R4]), Y2 - 0.017));
@@ -168,8 +161,8 @@ export function boyauxMat() {
     g.add(simple(consoleHaut(j), q, R6, [id, nom, 'Platine de jonction du mât', dr ? 'Moteur de rotation droit' : 'Moteur de rotation gauche'], { versA: [0.8, 1, dr ? 0.1 : -0.2], versB: [0, 1, 0], via: [mm([0.1, 2.2 + (j % 2 ? 0 : 0.05), CONSOLE[j][1] + (dr ? 0.04 : -0.02)]), mm([0.34, dr ? 2.36 + k * 0.03 : 2.27 + k * 0.03, dr ? -0.24 : -0.36]), mm([0.6, dr ? 2.3 : 2.17, dr ? z - 0.1 : z - 0.03])], mou: 1.0, raide: 0.9, courbe: 22, boites: dt }));
   });
   // ---- platine → vérin d'avance
-  g.add(simple(consoleHaut(4), priseAvance[1], R6, ['av-a', L[4].nom, 'Platine de jonction du mât', "Vérin d'avance, haut"], { versA: [0.8, 1, 0.25], versB: [0, 1, 0], via: [mm([0.13, 2.24, -0.29]), mm([0.17, 2.32, -0.14])], mou: 1.0, raide: 0.8, courbe: 20, boites: [...POUTRES, ...CHARIOT] }));
-  g.add(simple(consoleHaut(5), priseAvance[0], R6, ['av-b', L[5].nom, 'Platine de jonction du mât', "Vérin d'avance, bas"], { versA: [0.35, 0.3, -1], versB: [0, 0, -1], via: [mm([0.03, 2.08, -0.58]), mm([0.09, 1.98, -0.6]), mm([0.12, 1.82, -0.6]), mm([0.12, 1.68, -0.6]), mm([0.13, 1.4, -0.54]), mm([0.16, 1.12, -0.36])], mou: 1.03, boites: [...POUTRES, ...CHARIOT] }));
+  g.add(simple(consoleHaut(4), priseAvance[1], R5, ['av-a', L[4].nom, 'Platine de jonction du mât', "Vérin d'avance, haut"], { versA: [0.8, 1, 0.25], versB: [0, 1, 0], via: [mm([0.13, 2.24, -0.29]), mm([0.17, 2.32, -0.14])], mou: 1.0, raide: 0.8, courbe: 20, boites: [...POUTRES, ...CHARIOT] }));
+  g.add(simple(consoleHaut(5), priseAvance[0], R5, ['av-b', L[5].nom, 'Platine de jonction du mât', "Vérin d'avance, bas"], { versA: [0.35, 0.3, -1], versB: [0, 0, -1], via: [mm([0.03, 2.08, -0.58]), mm([0.09, 1.98, -0.6]), mm([0.12, 1.82, -0.6]), mm([0.12, 1.68, -0.6]), mm([0.13, 1.4, -0.54]), mm([0.16, 1.12, -0.36])], mou: 1.03, boites: [...POUTRES, ...CHARIOT] }));
   // ---- tables : plaque de retenue (deux vérins à gauche), fourrure de centrage (à droite)
   ['a', 'b'].forEach((v, j) => {
     const q = te(priseRetenue(-1, j), priseRetenue(1, j).p.clone().sub(priseRetenue(-1, j).p), R4), V1 = v.toUpperCase(), id = `ret-${v}`, nom = `Plaque de retenue, voie ${V1}`, w = q.cote.d.clone().negate(); g.add(q.o);
@@ -185,9 +178,10 @@ export function boyauxMat() {
   });
   for (const y of [1.55, 2.4]) g.add(T(S.shell(0.0545, 0.0506, 0.014, 'zinc', { seg: 40 }), mm([-0.07, y, 0.51])), T(S.shell(R6 + 0.003, R6, 0.014, 'zinc', { seg: 18 }), mm([-0.07, y, 0.5715])));
   // ---- air comprimé : arrivée sur la plaque → anneau de la platine 23 → joint tournant de la tête (boucle grise)
-  g.add(arriveeAir());
-  const cAir = mm([-0.17, 1.58, -0.368]);
-  g.add(simple(prise([AIR[0], AIR[1] + 0.062, AIR[2]], [0, 1, 0]), priseAir(), 0.024, ['air', 'Air comprimé', "Arrivée d'air de la plaque", 'Joint tournant de la tête'], { mat: C.air, versA: [1, 0.9, 0], via: [[2.55, 0.98, -0.8], [2.8, 1.06, -0.84], [3.08, 1.03, -0.8], [3.34, 1.1, -0.66], mm([-0.23, 1.34, -0.42]), cAir, mm([-0.13, 1.83, -0.47]), mm([-0.075, 1.985, -0.56]), mm([-0.03, 2.2, -0.62]), mm([0.17, 2.45, -0.68]), mm([0.5, 2.26, -0.6])], mou: 1.03, radial: 16, courbe: 11, boites: [...AVANT, ...CHARIOT], colliers: [cAir, mm([-0.075, 1.985, -0.56])], raide: 0.3 }));
+  // La boucle grise part de la sortie du filtre à air (F11 rep. 7), longe le bord gauche de la plaque, puis monte au mât (départ supposé)
+  const cAir = mm([-0.17, 1.58, -0.368]), bA = [[1.15, HP + 0.024, -0.8], [1.98, HP + 0.024, -0.8]];
+  g.add(simple(priseSortieAir(), priseAir(), 0.024, ['air', 'Air comprimé', 'Filtre à air du réservoir', 'Joint tournant de la tête'], { mat: C.air, via: [[0.52, 1.1, -0.72], [0.68, 0.87, -0.79], [0.85, 0.84, -0.8], ...bA, [2.3, 0.85, -0.8], [2.55, 0.98, -0.8], [2.8, 1.06, -0.84], [3.08, 1.03, -0.8], [3.34, 1.1, -0.66], mm([-0.23, 1.34, -0.42]), cAir, mm([-0.13, 1.83, -0.47]), mm([-0.075, 1.985, -0.56]), mm([-0.03, 2.2, -0.62]), mm([0.17, 2.45, -0.68]), mm([0.5, 2.26, -0.6])], mou: 1.015, radial: 16, courbe: 11, boites: [...AVANT, ...CHARIOT], colliers: [...bA, cAir, mm([-0.075, 1.985, -0.56])], raide: 0.3 }));
+  for (const [x, , z] of bA) g.add(peigne(x, [[z, HP + 0.024, 0.024]], HP + 0.0022));
   g.add(T(S.shell(0.0275, 0.0243, 0.03, 'zinc', { seg: 26 }), cAir), bloc(cAir[0] - 0.012, cAir[0] + 0.012, cAir[1] - 0.015, cAir[1] + 0.015, -0.346, -0.325, 'zinc'));
   return g;
 }
@@ -198,14 +192,14 @@ export function boyauxRaccordement({ RESERVOIR: RS, STABILISATEURS: ST, GLISSIER
   g.add(simple(RS.aspiration2, pp('aspi71'), 0.024, ['aspiration-1', 'Aspiration, grosse pompe', 'Réservoir, bague 2 po', 'Pompe principale'], { versA: [1, 0, 0.45], versB: [-1, 0, 0.35], fixe: true, via: [[0.56, 0.862, 0.79], [0.665, 0.85, 0.7], [0.66, 0.875, 0.52], [0.68, 0.92, 0.4]], mou: 1.0, boites: PLATEAU.slice(0, -1), radial: 14 }));
   g.add(simple(RS.aspiration112, pp('aspi28'), 0.0205, ['aspiration-2', 'Aspiration, petite pompe', 'Réservoir, bague 1 1/2 po', 'Pompe auxiliaire'], { versA: [1, 0, 1], versB: [-1, 0, 0.35], fixe: true, via: [[0.46, 0.93, 0.83], [0.63, 0.955, 0.79], [0.76, 0.945, 0.58]], boites: PLATEAU.slice(0, -1), radial: 14 }));
   // ---- refoulements : pompes → pied du banc de forage, tête du banc de mise en place (bridé au poteau central du toit)
-  g.add(simple(pp('ref71'), priseBanc(1, 'P'), 0.0125, ['pression-1', 'Pression, banc de forage', 'Pompe principale', fr], { versA: [1, 0, -0.25], raccordA: { coude: 90 }, versB: [-1, 0, -0.3], via: [[1.38, 1.12, 0.37], [1.5, 0.98, 0.35], [1.6, 0.88, 0.34]], mou: 1.0, courbe: 9, boites: PLATEAU }));
+  g.add(simple(pp('ref71'), priseBanc(1, 'P'), 0.0165, ['pression-1', 'Pression, banc de forage', 'Pompe principale', fr], { versA: [1, 0, -0.25], raccordA: { coude: 90 }, versB: [-1, 0, -0.3], via: [[1.38, 1.12, 0.37], [1.5, 0.98, 0.35], [1.6, 0.88, 0.34]], mou: 1.0, courbe: 9, boites: PLATEAU }));
   const cP = [1.602, 1.15, 0.0405];
-  g.add(simple(pp('ref28'), priseBanc(0, 'P2'), 0.011, ['pression-2', 'Pression, banc de mise en place', 'Pompe auxiliaire', ms], { versA: [1, 0, -0.25], raccordA: { coude: 90 }, via: [[1.36, 1.1, 0.5], [1.5, 1.08, 0.24], cP, [1.72, 1.24, -0.12]], colliers: [cP], mou: 1.0, courbe: 10, boites: PLATEAU }));
-  g.add(T(S.shell(0.0138, 0.0111, 0.02, 'zinc', { axis: 'x', seg: 20 }), cP), bloc(1.592, 1.612, 1.115, 1.185, 0.0254, 0.0292, 'zinc', 0.001), vis([[1.602, 1.174, 0.0292], [1.602, 1.126, 0.0292]], 0.0064, { axis: 'z' }));
+  g.add(simple(pp('ref28'), priseBanc(0, 'P2'), 0.0125, ['pression-2', 'Pression, banc de mise en place', 'Pompe auxiliaire', ms], { versA: [1, 0, -0.25], raccordA: { coude: 90 }, via: [[1.36, 1.1, 0.5], [1.5, 1.08, 0.24], cP, [1.72, 1.24, -0.12]], colliers: [cP], mou: 1.0, courbe: 10, boites: PLATEAU }));
+  g.add(T(S.shell(0.0153, 0.0126, 0.02, 'zinc', { axis: 'x', seg: 20 }), cP), bloc(1.592, 1.612, 1.115, 1.185, 0.0254, 0.0292, 'zinc', 0.001), vis([[1.602, 1.174, 0.0292], [1.602, 1.126, 0.0292]], 0.0064, { axis: 'z' }));
   // ---- retours : pieds des bancs → collecteur 32 et filtre 29 de la bague 1 1/4 po ; bride 1/2 po du flanc gauche
-  g.add(simple(priseBanc(1, 'T'), priseCollecteur(4), 0.0125, ['retour-1', 'Retour, banc de forage', fr, 'Collecteur de retour'], { versA: [-1, 0, -0.2], via: [[1.75, 0.82, 0.32], [1.6, 0.8, 0.4], [1.3, 0.8, 0.47], [0.92, 0.8, 0.5], [0.76, 0.87, 0.53], [0.68, 1.05, 0.56]], mou: 1.0, courbe: 9, boites: [...PLATEAU, ...CUVE] }));
-  g.add(simple(priseBanc(0, 'T'), RS.bride12, 0.011, ['retour-2', 'Retour, banc de mise en place', ms, 'Réservoir, bride du flanc gauche'], { versA: [-0.6, -1, 0], versB: [1, -0.25, 0], via: [[1.92, 0.81, -0.25], [1.75, 0.795, -0.33], [1.6, 0.795, -0.53], [1.36, HP + 0.011, -0.66], [0.98, HP + 0.011, -0.66], [0.8, 0.8, -0.655], [0.62, 0.9, -0.62], [0.45, 1.03, -0.575]], colliers: [[1.36, HP + 0.011, -0.66], [0.98, HP + 0.011, -0.66]], mou: 1.0, boites: PLATEAU }));
-  for (const x of [1.36, 0.98]) g.add(peigne(x, [[-0.66, HP + 0.011, 0.011]], HP + 0.0022));
+  g.add(simple(priseBanc(1, 'T'), priseCollecteur(4), 0.0175, ['retour-1', 'Retour, banc de forage', fr, 'Collecteur de retour'], { versA: [-1, 0, -0.2], via: [[1.75, 0.82, 0.32], [1.6, 0.8, 0.4], [1.3, 0.8, 0.47], [0.92, 0.8, 0.5], [0.76, 0.87, 0.53], [0.68, 1.05, 0.56]], mou: 1.0, courbe: 9, boites: [...PLATEAU, ...CUVE] }));
+  g.add(simple(priseBanc(0, 'T'), RS.bride12, 0.0125, ['retour-2', 'Retour, banc de mise en place', ms, 'Réservoir, bride du flanc gauche'], { versA: [-1, -0.25, 0], versB: [1, -0.25, 0], via: [[1.8, 0.81, -0.31], [1.7, 0.794, -0.41], [1.55, 0.794, -0.575], [1.36, HP + 0.0125, -0.66], [0.98, HP + 0.0125, -0.66], [0.8, 0.8, -0.655], [0.62, 0.9, -0.62], [0.45, 1.03, -0.575]], colliers: [[1.36, HP + 0.0125, -0.66], [0.98, HP + 0.0125, -0.66]], mou: 1.0, boites: PLATEAU }));
+  for (const x of [1.36, 0.98]) g.add(peigne(x, [[-0.66, HP + 0.0125, 0.0125]], HP + 0.0022));
   // ---- glissière : vérin de translation, sous le cadre
   [['gauche', 'a', 0.34], ['droite', 'b', -0.34]].forEach(([k, v, z]) => { const c = [2.4, HP + R4, z > 0 ? 0.1 : -0.13]; g.add(simple(priseBanc(0, 1, v), GLS[k], R4, [`gli-${v}`, `Translation du mât, voie ${v.toUpperCase()}`, `${ms}, tranche 2`, 'Vérin de translation de la glissière'], { via: z > 0 ? [dos(0, 1, v, 0.1, 0.04), [2.12, 0.8, -0.13], c, [2.55, 0.83, 0.3], [2.7, 0.88, 0.4]] : [dos(0, 1, v, 0.1, 0.04), [2.2, 0.79, -0.2], c, [2.55, 0.81, -0.3], [2.7, 0.88, -0.4]], colliers: [c], mou: 1.0, boites: PLATEAU })); });
   // ---- stabilisateurs : une tranche par vérin
@@ -230,9 +224,9 @@ export function boyauxRaccordement({ RESERVOIR: RS, STABILISATEURS: ST, GLISSIER
   const zt = (n) => -0.175 + n * 0.0235, f1 = (n) => [0.392, 1.214, zt(n)], f2 = (n) => [0.519, 0.872, zt(n)];
   const haut = (n) => [[0.02, 1.6, zt(n) - 0.02], [0.2, 1.565, zt(n)], [0.302, 1.49, zt(n)], f1(n), f2(n)];
   [[0, 1, 'droite'], [1, -1, 'gauche']].forEach(([k, s, nom]) => [0, 1].forEach((j) => { const n = 2 * k + j; g.add(simple(priseTrans(k, j), prise([j ? 0.9039 : 0.863, 0.439, s * 0.2825], [0, 0, -s]), R4, [`trans-${s > 0 ? 'd' : 'g'}-${'ab'[j]}`, `Chenille ${nom}, voie ${'AB'[j]}`, 'Distributeur de translation', `Moteur de la chenille ${nom}`], { versA: [1, 0, 0], via: [...haut(n), [0.572, 0.735, zt(n) * 0.9], [0.625, 0.58, zt(n) * 0.5 + s * 0.03], [0.72, 0.46, s * (0.06 + j * 0.02)], [0.82, 0.43, s * (0.12 + j * 0.02)]], colliers: [f1(n), f2(n)], mou: 1.0, boites: CUVE })); }));
-  g.add(simple(priseBanc(0, 'P'), priseTransP(), R6, ['trans-p', 'Pression, translation', ms, 'Distributeur de translation'], { versA: [-0.6, -1, 0], versB: [1, 0, 0], via: [[1.86, 0.81, -0.2], [1.74, 0.79, 0.03], [1.62, 0.79, 0.096], [1.45, 0.79, 0.09], [1.0, 0.79, 0.09], [0.8, 0.8, 0.05], [0.62, 0.87, -0.02], [0.49, 1.02, -0.055], f1(5), [0.302, 1.49, zt(5)], [0.2, 1.57, zt(5)], [0.0, 1.59, zt(5)]], colliers: [[1.0, HP + R6, 0.09], f1(5)], mou: 1.0, boites: [...PLATEAU, ...CUVE] }));
+  g.add(simple(priseBanc(0, 'P'), priseTransP(), R5, ['trans-p', 'Pression, translation', ms, 'Distributeur de translation'], { versA: [-0.6, -1, 0], versB: [1, 0, 0], via: [[1.86, 0.81, -0.2], [1.74, 0.79, 0.03], [1.62, 0.79, 0.096], [1.45, 0.79, 0.09], [1.0, 0.79, 0.09], [0.8, 0.8, 0.05], [0.62, 0.87, -0.02], [0.49, 1.02, -0.055], f1(5), [0.302, 1.49, zt(5)], [0.2, 1.57, zt(5)], [0.0, 1.59, zt(5)]], colliers: [[1.0, HP + R5, 0.09], f1(5)], mou: 1.0, boites: [...PLATEAU, ...CUVE] }));
   g.add(simple(priseTransT(), priseCollecteur(1), R6, ['trans-t', 'Retour, translation', 'Distributeur de translation', 'Collecteur de retour'], { versA: [1, 0, 0], via: [...haut(4).slice(0, 4), [0.47, 1.02, -0.05], [0.58, 0.89, 0.08], [0.64, 0.86, 0.28], [0.6, 0.94, 0.48], [0.52, 1.14, 0.565]], colliers: [f1(4)], mou: 1.0, boites: [...PLATEAU, ...CUVE] }));
-  g.add(T(S.shell(R6 + 0.0025, R6, 0.014, 'zinc', { axis: 'x', seg: 18 }), [1.0, HP + R6, 0.09]), bloc(0.993, 1.007, HP, HP + 0.0022, 0.076, 0.118, 'zinc'), vis([[1.0, HP + 0.0022, 0.11]], 0.0064));
+  g.add(T(S.shell(R5 + 0.0025, R5, 0.014, 'zinc', { axis: 'x', seg: 18 }), [1.0, HP + R5, 0.09]), bloc(0.993, 1.007, HP, HP + 0.0022, 0.076, 0.118, 'zinc'), vis([[1.0, HP + 0.0022, 0.11]], 0.0064));
   // brides à six colliers sur les plaques 10061613, dans le plan de la face avant (20,3° de la verticale)
   for (const [c, N] of [[f1, 6], [f2, 4]]) { const q = G(bloc(-0.011, 0.011, -0.013, -0.009, zt(0) - 0.02, zt(N - 1) + 0.022, 'zinc', 0.0008), ...[0, 1, 2, 3, 4, 5].slice(0, N).map((n) => T(S.shell((n > 3 ? R6 : R4) + 0.0026, n > 3 ? R6 : R4, 0.02, 'zinc', { axis: 'x', seg: 16 }), [0, 0, zt(n)])), vis([[0, -0.009, zt(0) - 0.0135], [0, -0.009, zt(N - 1) + 0.0175]], 0.0064)); g.add(T(G(q), [c(0)[0], c(0)[1], 0], [0, 0, -rad(90 - 20.3)])); }
   // ---- orifices libres : bouchons (avance lente, air, tête du banc de forage, pied et drains du réservoir, collecteur)

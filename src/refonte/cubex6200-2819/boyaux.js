@@ -9,7 +9,7 @@ import { PORTS_POMPES as PP, PORTS_BANQUE as PB, PORTS_BLOC, PORTS_MISE, PORTS_T
 
 const YP = PLATEAU.y, sol = SOL;
 const R = { q: 0.0095, d: 0.0115, t: 0.0155, g: 0.0195, G: 0.026, X: 0.0335 };
-const POSE = { sol, matRaccord: C.embout, tours: 220 };
+const POSE = { sol, matRaccord: C.embout, tours: 130 };
 /** Boyau raide (tresse d'acier) tracé par des points de passage, vrais raccords aux deux bouts : anses et arcs des photos. */
 function tracer(A, B, r, { via, mat, versA = null, versB = null, droit = 1, circuit = null, lissage = 4, spirale = false }) {
   const a = raccord(A, r, { vers: versA, mat: C.embout }), b = raccord(B, r, { vers: versB, mat: C.embout }), l = (o) => [1.5, 3, 5].map((k) => o.p.clone().addScaledVector(o.d, k * droit * r));
@@ -75,11 +75,11 @@ export function faisceaux(api, { incl = MAT.incl, montee = MONTEE } = {}) {
   g.add(bloc(cL[0] - 0.012, cL[0] + 0.012, cL[1] - 0.012, cL[1] + 0.012, cL[2] + 0.05, -0.384, C.acierB, 0.002));
   // Cinq boyaux de trois grosseurs, du flanc gauche au bloc du cadre avant (photos 1, 8 et 11) : gerbe serrée contre le mât, couronnes
   // inégales qui se croisent, puis retombée appuyée au bord de la table d'extension (x 1,46 à 1,495 ; z -0,46), l'une sur l'autre.
-  const BORD = [[1.476, -0.481], [1.455, -0.514], [1.443, -0.476], [1.49, -0.516], [1.42, -0.5]], COURONNE = [[-0.32, 0.31, -0.42], [-0.12, 0.23, -0.33], [-0.26, 0.2, -0.25], [-0.2, 0, -0.27], [-0.42, 0.42, -0.37]];
+  const BORD = [[1.476, -0.481], [1.455, -0.514], [1.443, -0.476], [1.49, -0.516], [1.42, -0.5]], COURONNE = [[-0.34, 0.25, -0.43], [-0.12, 0.19, -0.33], [-0.26, 0.17, -0.24], [-0.2, 0, -0.29], [-0.44, 0.33, -0.36]];
   PM.dos.forEach((p, i) => {
-    const r = DOS[i][2], a = q(p), [x0, y0] = a.p.toArray(), f = passHaut[i], [dx, h, dz] = COURONNE[i], [bx, bz] = BORD[i], by = 1.6 - (i % 3) * 0.06;
+    const r = DOS[i][2], a = q(p), [x0, y0] = a.p.toArray(), f = passHaut[i], [dx, h, dz] = COURONNE[i], [bx, bz] = BORD[i], by = 1.62 - (i % 3) * 0.1;
     g.add(tracer(a, f, r, { circuit: [`dos-${i + 1}`, `Dos du mât, ligne ${i + 1}`, 'Flanc gauche du mât', 'Bloc du cadre avant'], mat: i % 2 ? C.boyau : C.boyauP, versA: h ? [dx, h, -Math.hypot(dx, h)] : null, lissage: 16,
-      via: [...(h ? [[x0 + dx * 0.62, y0 + h, -0.42 + dz * 0.72]] : []), [x0 + dx, y0 + h * 0.5 - (h ? 0 : 0.09), -0.42 + dz], [x0 + dx * 0.96, y0 - 0.2, -0.42 + dz * 0.93], [(x0 + dx) * 0.45 + bx * 0.55, 1.98, (dz - 0.42) * 0.42 + bz * 0.58], [bx, by, bz], [f.p.x * 0.45 + bx * 0.55, 1.4, bz * 0.6 + f.p.z * 0.4]] }));
+      via: [...(h ? [[x0 + dx * 0.62, y0 + h, -0.42 + dz * 0.72]] : []), [x0 + dx, y0 + h * 0.5 - (h ? 0 : 0.09), -0.42 + dz], [x0 + dx * 0.96, y0 - 0.2, -0.42 + dz * 0.93], [(x0 + dx) * 0.6 + bx * 0.4, 2.0 - (i % 2) * 0.05, (dz - 0.42) * 0.55 + bz * 0.45], [bx, by, bz], [f.p.x * 0.45 + bx * 0.55, 1.4, bz * 0.6 + f.p.z * 0.4]] }));
   });
   // Derrière la plaque : quatre boyaux couchés au bord du plateau jusqu'à la banque de mise en place (photo 8)
   for (let i = 0; i < 4; i++) { const y = PORTS_MISE[i].p.y, z = PASS[i + 1][1]; g.add(tracer(PORTS_MISE[i], passAr(i + 1), R.d, { circuit: [`mise-${i + 1}`, `Mise en place, tranche ${i + 2}`, 'Banque de mise en place', 'Plaque de passage du cadre avant'], mat: i % 2 ? C.boyau : C.boyauP, versB: [-0.7, 0.7, 0], lissage: 12, via: [[0.18, y - 0.005, -0.225 + i * 0.012], [0.32, 0.995 + i * 0.028, -0.19 - i * 0.015], [0.56, 1.09 + i * 0.014, -0.27 - i * 0.03], [0.82, 1.22 - (i % 2) * 0.03, -0.5 - i * 0.045], [1.1, 1.18 - (i % 3) * 0.02, z + 0.02]], droit: 0.5 })); }
@@ -93,7 +93,7 @@ export function boyauxPlateau() {
   // Quatre grands arcs du haut de la banque, par-dessus les pompes, vers le bloc noir
   [...PF.haut, ...PF.devant].forEach((p, i) => { const zp = p.p.z, e = (i % 2) * 0.03; g.add(tracer(PB[8 - (i >> 1)][i % 2], p, i < 2 ? R.g : 0.0175, { circuit: [`haut-${i + 1}`, `Haut de la banque de forage, ligne ${i + 1}`, `Banque de forage, section ${9 - (i >> 1)}`, 'Bloc noir du réservoir'], mat: i % 2 ? C.boyauP : C.boyau, via: i < 2
     ? [[-0.01 + e, 1.46, 0.27], [-0.13, 1.54 + e, 0.2], [-0.5, 1.71 + e, 0.18 + e], [-0.86, 1.79 + e, zp], [-1.05, 1.76 + e * 0.5, zp]]
-    : [[-0.01 + e, 1.41, 0.28], [-0.14, 1.47 + e, 0.23 + e], [-0.5, 1.56 + e, 0.32 + e], [-0.72, 1.525 + e, (zp + 0.3) / 2 + 0.03]] })); });
+    : [[-0.01 + e, 1.41, 0.28], [-0.14, 1.47 + e, 0.23 + e], [-0.46, 1.57 + e, 0.32 + e], [-0.72, 1.525 + e, zp + 0.02]] })); });
   // Cinq départs de la seconde colonne vers le mât : ils plongent derrière la banque, passent sous le portique, puis sur la glissière
   // avec ceux de la mise en place, jusqu'à la plaque du cadre avant (photos 5, 6 et 8 ; attribution des sections supposée).
   [1, 3, 4, 5, 6].forEach((n, i) => { const A = PB[n][1], y = A.p.y, B = i < 2 ? passAr(i ? 5 : 0) : passDos[i - 2], z = B.p.z;
@@ -102,7 +102,7 @@ export function boyauxPlateau() {
   // Pompes : aspirations en gaine spirale depuis les tubes d'acier, refoulements vers le bloc couché, drain blanc
   PP.aspi.forEach((p, i) => g.add(tracer(PORTS_TUBES[i], p, i ? 0.028 : 0.034, { spirale: true, circuit: [`aspi-${i + 1}`, i ? 'Aspiration, petite pompe' : 'Aspiration, grosse pompe', 'Réservoir, tube du pan incliné', i ? 'Petite pompe' : 'Grosse pompe'], mat: C.boyauP, via: [], droit: 0.3 })));
   PP.ref.forEach((p, i) => g.add(brancher(p, PORTS_BLOC[i], R.t, { ...o, circuit: [`refoul-${i + 1}`, i ? 'Refoulement, petite pompe' : 'Refoulement, grosse pompe', i ? 'Petite pompe' : 'Grosse pompe', 'Bloc de valves couché'], mat: C.boyauP, matRaccord: i ? 'zinc' : C.acierB, versA: [1, 0.15, 0.3], mou: 1.02, boites: pompe, via: [[MOT.x + 0.16, MOT.y + 0.15, 0.5 + i * 0.13], [MOT.x + 0.3, YP + 0.1, 0.66 + i * 0.05], [-0.25, YP + 0.05, 0.74 + i * 0.04]] })));
-  g.add(tracer(PORTS_FILTRE_DRAIN, PP.drain, 0.0175, { circuit: ['drain', 'Drain des pompes', 'Pompes', 'Bloc noir du réservoir'], mat: C.boyauB, droit: 0.4, via: [[-0.9, 1.4, 0.56], [-0.84, 1.25, 0.68], [-0.79, 1.13, 0.74]] }));
+  g.add(tracer(PORTS_FILTRE_DRAIN, PP.drain, 0.0175, { circuit: ['drain', 'Drain des pompes', 'Pompes', 'Bloc noir du réservoir'], mat: C.boyauB, droit: 0.7, lissage: 8, via: [[-0.86, 1.42, 0.55], [-0.8, 1.29, 0.68], [-0.765, 1.14, 0.765]] }));
   return [piece('F09.16', g, [0.1, 0.4, 0.6], { noLabel: true })];
 }
 const PORTS_FILTRE_DRAIN = prise([BL.x + 0.07, BL.y + 0.05, 0.52], [1, 0, 0]);

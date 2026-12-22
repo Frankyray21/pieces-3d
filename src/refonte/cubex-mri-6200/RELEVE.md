@@ -21,7 +21,7 @@ Repère : X vers le mât, Y vers le haut, Z positif à droite (réservoir de lub
   orifices ; l'attribution des tranches des bancs aux fonctions est supposée.
 - Échelle de la chenille (0,93) et du moteur (0,8 de celui de la 5200) : calées sur l'encombrement et sur l'entraxe des pattes.
 - Berceau du mât (dans F14) : plaque de liaison entre la table F17 et la glissière, forme estimée d'après photos.
-- Coude d'arrivée d'air sur la plaque : une boucle grise est visible sur photo, son départ ne l'est pas.
+- Départ de la boucle d'air grise : sortie du filtre à air du réservoir (F11 rep. 7) ; la photo ne montre pas ce départ.
 - Bagues de console du mât (platine 23) : six passages supposés, un par boyau.
 - La tige s'arrête au niveau du sol.
 
@@ -34,6 +34,19 @@ Repère : X vers le mât, Y vers le haut, Z positif à droite (réservoir de lub
 - **Couleur du mât** : bâti, tables et tête rouges, rails gris clair, comme sur F01, F03, F14 et F15 ; le bâti de l'unité 2819 est rouge aussi,
   sous la rouille. L'ancien modèle le peignait gris-noir d'après des photos de terrain qui ne sont plus au dossier : à confirmer sur une machine.
 - Plaque du moteur : place supposée ; elle ne porte que des valeurs connues (37 kW, bâti 326T, 600 V, 60 Hz), sans marque.
+
+## Tour 2 (22 décembre 2026) : choix et raisons
+
+- **Toit** : tôles et trappe noires, cadre et support de flèche rouges. Le constructeur montre ce partage sur la 5200 (couverture F01, vues F03) ;
+  les dessins de la 6200 sont au trait et aucune photo ne dit le contraire. Tube carré, onglets, pattes et semelles : déjà au modèle (`toit.js`).
+- **Moteur bleu**, comme au manuel (F01, F03, F09, F10). Le gris-bleu de l'unité 2819 est ce bleu sous la poussière : la photo 10 le montre là où
+  elle est frottée. Bout d'arbre arrière retiré (pas de surcompresseur sur la 6200), capot à fentes couchées et pastille pleine (photo 10).
+- **Colliers bleus** : ils tiennent la ligne d'air de la 5200 (F11 rep. 1, 3, 5, 6, 7, 8). Même entraxe à 5 mm près (490 et 495 mm).
+  L'arrivée d'air inventée sur la plaque est retirée ; la boucle grise part du filtre.
+- **Réservoir d'huile de foration** : noir (F01, F03, F11 rep. 26) ; pompe verticale 20 à la place de l'évent, place supposée. Régulateur 21,
+  manomètre 23 et clapet 27 non montés : leur raccordement sur la 6200 n'est pas documenté.
+- **Boyaux** : grosseurs de 17 à 48 mm au lieu de 14 et 18 mm presque partout ; ruban spiralé lisse sur le faisceau. Le nombre reste celui des
+  orifices connus (48 boyaux) : l'avant droit du pont reste donc plus dégagé que sur la photo 5 de la 2819.
 
 ## Laissé sans boyau
 

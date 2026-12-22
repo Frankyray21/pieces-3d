@@ -24,7 +24,7 @@ export const C = {
   get embout() { return peinture('embout-2819', 'zinc', 0xb0aba0, null, { roughness: 0.4 }); },
   get boulon() { return peinture('boulon-2819', 'zinc', 0x9a958a, null, { roughness: 0.45 }); },
   get fonte() { return peinture('fonte-2819', 'castIron', 0x55585a); },
-  get tige() { return peinture('tige-2819', 'chrome', 0x5c3b22, null, { metalness: 0.6, roughness: 0.27 }); },
+  get tige() { return peinture('tige-2819', 'chrome', 0x4e3523, null, { metalness: 0.6, roughness: 0.27 }); },
   get boyau() { return peinture('boyau-noir-2819', 'hose', 0x343433, null, { roughness: 0.72, clearcoat: 0.08 }); },
   get boyauP() { return peinture('boyau-poudreux-2819', 'hose', 0x5d5b57, null, { roughness: 0.85, clearcoat: 0 }); },
   get boyauB() { return peinture('boyau-blanc-2819', 'hose', 0xc4bda8, null, { roughness: 0.8, clearcoat: 0 }); },
