@@ -264,7 +264,8 @@ export const GUIDES = {
     [B('horn', undefined, { fait: (c) => c.klaxon && (c.quand?.get('klaxon') ?? 0) > (c.zoneLibre || 0) })],
     [M('tram')],
     [B('tram-enable', true)],
-    [KLAXON_REPRISE, B('tram-enable', true), A((c) => ((c.ecartCible?.() ?? -1) > 0 ? 'tram-reverse' : 'tram-forward'), { garde: true, fait: (c) => c.surCible(0.3), jusqua: J.marquage }), R('R')],
+    // stabilisateurs abaissés (la foreuse refuse de rouler) ou mât dressé par erreur : la position de déplacement d'abord (p. 161)
+    [...DEPLACEMENT, KLAXON_REPRISE, B('tram-enable', true), A((c) => ((c.ecartCible?.() ?? -1) > 0 ? 'tram-reverse' : 'tram-forward'), { garde: true, fait: (c) => c.surCible(0.3), jusqua: J.marquage }), R('R')],
     [R('R'), B('tram-enable', false)],
   ],
   'mise-en-place': [
