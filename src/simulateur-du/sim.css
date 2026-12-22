@@ -607,7 +607,7 @@ body.eris-entre.eris-grand .ce-msg {
 }
 @media (pointer: coarse) and (max-width: 900px) and (orientation: landscape) {
   .ce-b::after { inset: -11px -2px 0; }
-  .ce-b:nth-child(n + 4)::after { inset: -4px -2px -9px; }
+  .ce-b:nth-child(n + 4)::after { inset: -5px -2px -9px; } /* 36 px, bordure de 1 px comprise */
 }
 @media (max-width: 560px) and (orientation: portrait) {
   .ce-tete { grid-template-columns: repeat(2, minmax(0, 1fr)); }
