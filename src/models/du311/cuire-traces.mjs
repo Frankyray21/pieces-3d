@@ -143,7 +143,7 @@ for (const cadre of [...new Set(CADRES)]) {
     const w = (e) => ({ p: e.p.clone().applyMatrix4(M), d: e.d.clone().transformDirection(M) });
     let via = (op.via ?? []).map((p) => (p.isVector3 ? p.clone() : new THREE.Vector3(...p)).applyMatrix4(M)), tenus = (op.tenus ?? []).map((p) => (p.isVector3 ? p.clone() : new THREE.Vector3(...p)).applyMatrix4(M));
     if (op.route) { const it = itineraire(o, w(a), w(b), r, zone[L.indexOf(o)], op); if (it) { via = it.via; tenus = tenus.concat(it.tenus); } else console.log(`${cle} : aucun passage trouvé`); }
-    const p = latte(w(a), w(b), r, { ...op, via, tenus, contact: contact(o, op.sol) });
+    const p = latte(w(a), w(b), r, { ...op, via, tenus, contact: contact(o, op.sol), bas: op.bas && new THREE.Vector3(...op.bas).transformDirection(M).toArray() });
     poses.set(o, { pts: p, r });
     if (passe || L.length === 1) {
       const inv = M.clone().invert(), pts = p.map((e) => e.clone().applyMatrix4(inv));

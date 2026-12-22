@@ -5,7 +5,8 @@
 //    0,0190 pour 1 po, 0,0335 pour 2 po) ; o : versA / versB (sortie voulue : coude 45 ou 90), raccordA / raccordB
 //    (options de raccord()), nuA / nuB pour un bout sans raccord commun (œil de banjo, cannelure, collier : la pièce le
 //    dessine elle-même, au besoin avec banjo() ou collier()), via (points de passage), long ou mou, raideur, courbe,
-//    sol : hauteur du sol (repère de la machine), où un boyau lourd peut se poser,
+//    sol : hauteur du sol (repère de la machine), où un boyau lourd peut se poser ; bas : pesanteur dans le repère de la
+//    pièce si elle n'est pas posée debout ;
 //    route : { pas, marge } pour un boyau couru le long du châssis (chemin cherché à la cuisson, tenu tous les pas m) ;
 //  - les tracés, longs à calculer (_corde.js), sont cuits dans _traces.js sous leur clé, au contact des vraies pièces de
 //    la machine : après tout changement de prise, de via ou de pièce voisine, relancer
@@ -91,7 +92,7 @@ function trace(cle, a, b, r, o) {
   return latte(a, b, r, { ...o, tours: 1500 });
 }
 
-/** Gaine à anneaux inégaux : serrés dans les courbes (8° au plus), rares dans les longues droites. */
+/** Gaine à anneaux inégaux : serrés dans les courbes (8° au plus, 4° pour les gros boyaux), rares dans les longues droites. */
 class Anneaux extends THREE.Curve {
   constructor(p, t) { super(); this.p = p; this.t = t; }
   getPointAt(u, o = new THREE.Vector3()) { return o.copy(this.p[Math.round(u * (this.p.length - 1))]); }
@@ -104,7 +105,7 @@ function gaine(points, r, mat, radial = r > 0.0125 ? 12 : 9) {
   for (let i = 0; i <= n; i++) {
     const p = c.getPointAt(i / n), t = c.getTangentAt(i / n);
     if (avant) { long += p.distanceTo(avant.p); tour += t.angleTo(avant.t); }
-    if (!garde || i === n || i < 3 || i > n - 3 || tour > 0.13 || long > 26 * r) { P.push(p); T.push(t); garde = p; long = tour = 0; }
+    if (!garde || i === n || i < 3 || i > n - 3 || tour > (r > 0.022 ? 0.07 : 0.13) || long > 26 * r) { P.push(p); T.push(t); garde = p; long = tour = 0; }
     avant = { p, t };
   }
   const g = new THREE.TubeGeometry(new Anneaux(P, T), P.length - 1, r, radial, false);

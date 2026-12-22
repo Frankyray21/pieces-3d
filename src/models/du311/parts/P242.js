@@ -18,7 +18,7 @@
 // x ≈ −0.55, z ≈ 0.25, soufflante vers −X (machine) ; placer ce groupe par
 // at(api.sub('P242'), [−0.2, DECK + 0.391, 0.25], [0, Math.PI, 0]) (plan
 // d'appui sur le pont), à ajuster sur le châssis repris.
-// Encombrement ≈ 3.0 (X, de −1.70 à 1.33) × 1.5 (Y, de −0.39 à 1.1) × 1.0 (Z) m.
+// Encombrement ≈ 3.0 (X, de −1.71 à 1.33) × 1.5 (Y, de −0.39 à 1.1) × 1.0 (Z) m.
 // Cotes : liste (pompe SAE C 2 trous, brides code 61 1 po, batteries groupe
 // 31) ; positions relatives d'après les vues des pages 242-244.
 import { ENG, IN } from './_moteur_surpresseur.js';
@@ -92,24 +92,37 @@ export default function P242(api, opts = {}) {
 
   // ---------------------------------------------------------------- 7, 12 — gazole
   // Réservoir au-delà du carter de volant (axe le long de X, plaque de visite
-  // vers le moteur) ; équerre du goulot (12) dressée sur le bout −X du caisson.
+  // vers le moteur). Goulot (12) d'après la page 242 : collerette et tube 2 po
+  // à bourrelet, descendant de 15° vers le boyau 9, petit piquage d'évent au
+  // dos de la collerette ; support en tôle pliée : semelle à deux trous, pli
+  // arrière, tablette et face relevée sous la collerette. Ce qui porte la
+  // semelle n'est pas dessiné : elle reste à la hauteur que donnent les boyaux.
   const T7 = CH?.t7 ?? [-0.95, YS, 0.12];
   P('7', at(api.sub('P250'), T7), [-0.25, 0, 0.2]);
   {
-    const [L7] = TANK250.size;
-    const nk = TANK250.neck;
-    const N = [T7[0] + nk[0], T7[1] + nk[1], T7[2] + nk[2]];
-    const xw = T7[0] - L7 / 2; // bout −X du caisson
-    const yt = YS + TANK250.size[1];
-    P('12', group(
+    const { p, u, l, r, n, v, rv } = TANK250.neck, incl = Math.atan2(u[2], u[1]); // axe Y des tours amené sur u
+    const lp = [0, 1, 2].map((k) => (v[k] - p[k])), long = lp[1] * u[1] + lp[2] * u[2], haut = lp[1] * n[1] + lp[2] * n[2];
+    // Repère du goulot : origine au bout côté boyau, Y vers le bouchon, -Z vers le haut de la collerette.
+    const goulot = group(
       merged([
-        bx(xw - 0.006, xw, yt - 0.12, N[1] - 0.04, T7[2] - 0.03, T7[2] + 0.03, 'black'), // montant contre le bout du caisson
-        bx(N[0], xw - 0.006, N[1] - 0.05, N[1] - 0.044, T7[2] - 0.03, T7[2] + 0.03, 'black'), // bras
-      ], 'black'),
-      at(shell(IN + 0.004, IN + 0.0015, 0.03, 'black'), [N[0], N[1] - 0.047, N[2]]), // collier
-      at(shell(IN, IN - 0.002, 0.1, 'zinc'), [N[0], N[1] - 0.05, N[2]]), // goulot 2 po
-      boltSet([[xw, yt - 0.08, T7[2]], [xw, N[1] - 0.12, T7[2]]], 0.008, 0.02, 'zinc', { axis: '-x' }),
-    ), [-0.2, 0.2, 0]);
+        lathe([[r * 0.93, 0], [r, 0], [r * 1.07, IN * 0.12], [r * 1.07, IN * 0.2], [r, IN * 0.34], [r, l - 0.004], [r * 0.93, l - 0.004], [r * 0.93, 0]], 'zinc', { seg: 32 }),
+        lathe([[r * 0.93, l - 0.004], [IN * 1.8, l - 0.004], [IN * 1.87, l - 0.0025], [IN * 1.87, l - 0.001], [IN * 1.8, l], [IN * 1.2, l], [IN * 1.1, l - 0.004]], 'zinc', { seg: 40 }),
+        at(lathe([[rv * 0.7, 0], [rv, 0], [rv * 1.18, IN * 0.1], [rv, IN * 0.25], [rv, l - long - 0.003], [rv * 0.7, l - long - 0.003]], 'zinc', { seg: 14 }), [0, long, -haut]),
+      ], 'zinc'),
+    );
+    // Support : profil (z, y) de la semelle à la face relevée, dans le plan de l'axe, sous la collerette.
+    const e = IN * 0.19, lb = IN * 3.1, c = [p[1] + u[1] * (l - 0.004), p[2] + u[2] * (l - 0.004)]; // centre du dos de la collerette
+    const bas = [c[0] - n[1] * IN * 2.48, c[1] - n[2] * IN * 2.48], hautF = [c[0] + n[1] * IN * 1.35, c[1] + n[2] * IN * 1.35];
+    const yt = bas[0], zr = c[1] - IN * 4.1, yb = yt - IN * 1.5, zf = c[1] - IN * 0.4;
+    const pli = (y, z, s) => at(box(lb, e, Math.abs(z[1] - z[0]), 'black', { r: 0.0012 }), [p[0], y + s * e / 2, (z[0] + z[1]) / 2]);
+    const face = at(plate(lb, IN * 3.83, e, 'black', { r: IN * 0.3, holes: [[0, -IN * 0.565, r * 1.12]] }), [p[0], (bas[0] + hautF[0]) / 2 - u[1] * e / 2, (bas[1] + hautF[1]) / 2 - u[2] * e / 2], [incl, 0, 0]);
+    P('12', at(group(
+      at(goulot, p, [incl, 0, 0]),
+      face,
+      pli(yt, [zr, bas[1]], -1), // tablette
+      at(box(lb, yt - yb, e, 'black', { r: 0.0012 }), [p[0], (yt + yb) / 2, zr + e / 2]), // pli arrière
+      at(plate(lb, zf - zr, e, 'black', { r: IN * 0.35, holes: [[-IN * 0.9, IN * 1.25, IN * 0.2], [IN * 0.9, IN * 1.25, IN * 0.2]] }), [p[0], yb + e / 2, (zf + zr) / 2]), // semelle
+    ), T7), [-0.2, 0.1, 0.15]);
   }
 
   // ---------------------------------------------------------------- batteries (4, 6, 8, 9, 15)
