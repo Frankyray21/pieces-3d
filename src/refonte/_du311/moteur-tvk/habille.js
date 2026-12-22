@@ -100,7 +100,7 @@ const pompe = (ens) => { const m = 'blackCast', z = (p) => tourne(p, m, 'z', und
   pave(-0.03, 0.036, 0.078, 0.108, -0.24, -0.1, m, 0.005), pave(-0.024, 0.03, 0.106, 0.15, -0.235, -0.12, m, 0.005), ...[-0.01, 0.017].map((x) => G(hexa([x, 0.13, -0.235], [0, 0, -1], 0.022, 0.012), cylD([x, 0.13, -0.245], [0, 0, -1], 0.006, 0.026, 'zinc', 12), hexa([x, 0.13, -0.254], [0, 0, -1], 0.013, 0.007))), plein6([0.003, 0.15, -0.16], [0, 1, 0], 0.019, 0.01), plein6([-0.045, 0.08, -0.07], [-0.5, 1, 0], 0.027, 0.012), vis([[0.015, 0.15, -0.205], [-0.012, 0.15, -0.13]], 0.008, { m: 'blackOxide' })); };
 
 /** Places dans le repère du moteur, lues sur les deux vues opposées de P242 (388 px/m). */
-export const PLACES = { reservoir: [1.027, -0.736, 0.192], batteries: [-1.334, -0.28, -0.394], panneau: [-1.613, 0.147, -0.358], selecteur: [-1.548, -0.08, -0.235], remplissage: [0.4, -0.5, 0.7] };
+export const PLACES = { reservoir: [1.027, -0.70, 0.192], batteries: [-1.334, -0.28, -0.394], panneau: [-1.613, 0.147, -0.358], selecteur: [-1.548, -0.08, -0.235], remplissage: [0.4, -0.5, 0.7] };
 
 /** P242 : l'ensemble moteur. */
 export const P242 = (api, opts = {}) => {

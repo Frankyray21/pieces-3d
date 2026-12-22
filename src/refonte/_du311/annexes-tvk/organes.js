@@ -1,5 +1,5 @@
 // P218 injecteur de graisse, P220 panneau de manomètres, P270 vanne de décharge, P238/P240 lance de lavage et dévidoir de boyau.
-import { S, THREE, M, G, T, P, PI, rad, fondre, tz, tx, ty, bloc, hss, vis, visDir, soud, bague, disque, cylE, conge, rr, arc, poser, visCreuse, imprime, barre, torique, pliage } from '../outils.js';
+import { S, THREE, V, M, G, T, P, PI, rad, fondre, tz, tx, ty, bloc, hss, vis, visDir, soud, bague, disque, cylE, conge, rr, arc, poser, visCreuse, imprime, barre, torique, pliage } from '../outils.js';
 import { prise, vers, plus, hexa, cylY, maleJic, droitJ, coudeJ, J6, tuyau } from './pieces.js';
 
 const N4 = 0.0067, N8 = 0.0105; // filets NPT 1/4 et 1/2
@@ -142,7 +142,11 @@ export const P240 = (api, o = {}) => {
 };
 
 // P238 : origine au centre du dessous de l'embase du dévidoir ; axe de la bobine selon X, bras côté +X.
-export const P238 = (api, o = {}) => {
+// o.pendu : comme sur la TVK (P186), dévidoir suspendu sous la traverse du portique (tête en bas), lance couchée derrière le poteau,
+// pointe vers l'arrière, coupleur pendant.
+export const P238 = (api0, o = {}) => {
+  const MR = new THREE.Matrix4().makeRotationX(PI), ML = new THREE.Matrix4().makeRotationY(PI).setPosition(-0.28, 0.015, 0.402), rot = (e, M) => (Array.isArray(e) ? new THREE.Vector3(...e).transformDirection(M).multiplyScalar(Math.hypot(...e)).toArray() : e);
+  const api = !o.pendu ? api0 : { ...api0, part: (r, q, e, k) => { const M = ['5', '8', '11', '12'].includes(r) ? MR : ML, g = q.userData.isAssembly ? q : G(q); g.applyMatrix4(M); return api0.part(r, g, rot(e, M), k); } };
   const l = !!o.ensemble, R = 0.245, yc = 0.33, xb = -0.045, w = 0.092, sg = l ? 36 : 72, m = 'black';
   const g = G(ty(conge([[-0.105, -0.115], [0.055, -0.115], [0.055, 0.115], [-0.105, 0.115]], 0.018), 0.006, m, { y: 0.003, trous: [[-0.08, -0.095], [0.035, -0.095], [0.035, 0.095], [-0.08, 0.095]].map(([x, z]) => [x, z, 0.0068]) }));
   // montant plié : âme ajourée, deux ailes, haut arrondi autour du moyeu
@@ -190,5 +194,6 @@ export const P238 = (api, o = {}) => {
   const lan = (k, dir, obj) => { const c = q(k), f = plus(c, dir, 0.125); return fondre(G(vers(c, d, S.shell(0.0155, 0.0122, 0.003, 'plastic', { seg: 24 })), barre(plus(c, dir, 0.014), plus(f, dir, -0.012), 0.0022, 'plastic', 8), T(obj, f))); };
   api.part('4', lan(0.036, [-0.92, 0.12, 0.37], G(cylY(0.0135, 0, 0.004, 'plastic', 22), cylY(0.0068, -0.016, 0.001, 'plastic', 16))), [-0.05, -0.13, 0.05]);
   api.part('3', lan(0.075, [-0.92, 0.02, 0.39], S.lathe([[0, -0.002], [0.013, -0.002], [0.013, 0.022], [0.0095, 0.022], [0.0095, 0.002], [0, 0.002]], 'plastic', { seg: 24 })), [-0.08, -0.18, 0.05]);
-  return { view: { prises: { alimentation: c8.q, coupleur: prise(q(0.086), d) } } };
+  const sort = (x, M) => (o.pendu ? { ...x, p: V(x.p).applyMatrix4(M), d: V(x.d).transformDirection(M) } : x);
+  return { view: { prises: { alimentation: sort(c8.q, MR), coupleur: sort(prise(q(0.086), d), ML) } } };
 };

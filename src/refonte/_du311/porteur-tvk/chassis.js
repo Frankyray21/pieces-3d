@@ -91,7 +91,7 @@ function dessus(e) {
   // Deux longerons d'appui du surpresseur, à chapeau étroit
   for (const x of [727, 765]) o.push(tole('x', [[Z(864), 0], [Z(945), 0], [Z(945), 0.006], [Z(864), 0.006]].map(([a, b]) => [a, b + Y(1310)]), X(x), 0.106, R), ...[-1, 1].map((s) => bx(x + s * 8.4 - 0.8, x + s * 8.4 + 0.8, 1309, 1327, 864, 945, R)), bx(x - 4.7, x + 4.7, 1300, 1309, 866, 943, R, 0.004), bx(x - 9, x + 9, 1309, 1327, 864, 865.5, R));
   // Platine percée en équerre à gauche de la grande ouverture, tôle de fond basse sous l'avant (vue par la grande ouverture)
-  o.push(T(S.extrude(pz([[888, 729], [955, 729], [955, 766], [913, 766], [913, 777], [888, 777]]), 0.0095, R, { holes: e ? [] : [[891, 743], [908, 743], [902, 748], [923, 744], [929, 740], [947, 740], [943, 734], [891, 773], [908, 773], [902, 762], [923, 757], [929, 757], [943, 763], [947, 757]].map(([a, b]) => [X(a), Z(b), 0.006]) }), [0, Y(1299), 0], [PI / 2, 0, 0]), ...[[892, 733], [951, 733], [892, 773], [951, 762]].map(([a, b]) => cylE('y', Y(1327), Y(1300), 0.011, X(a), Z(b), R, 12)));
+  o.push(T(S.extrude(pz([[888, 729], [955, 729], [955, 766], [913, 766], [913, 777], [888, 777]]), 0.0095, R, { holes: e ? [] : [[891, 743], [908, 743], [902, 748], [923, 744], [929, 740], [947, 740], [943, 734], [891, 773], [908, 773], [902, 762], [923, 757], [929, 757], [943, 763], [947, 757]].map(([a, b]) => [X(a), Z(b), 0.006]) }), [-0.155, Y(1327) + 0.0048, -0.155], [PI / 2, 0, 0]));
   o.push(T(S.extrude(pz(conge([[935, 797], [1021, 797], [1021, 878], [935, 878]], 0)), 0.0095, R, { holes: [f([[966, 830, 13], [986, 830, 1], [986, 844, 1], [966, 844, 13]]), ...[[943, 800], [952, 800], [943, 875], [952, 875], [1004, 800], [1012, 800], [1004, 875], [1012, 875]].map(([a, b]) => [X(a), Z(b), 0.0085])] }), [0, 0.242, 0], [PI / 2, 0, 0]), bx(1000, 1018, 1424, 1427, 799, 876, R));
   o.push(bx(661, 676, 1322, 1330, 832, 880, R, 0.004), bx(673, 698, 1323, 1327, 953, 962, R));
   // Boulons d'assemblage au châssis
@@ -159,8 +159,8 @@ export const P328 = (api, opts = {}) => {
   // Chenilles et raccords de leurs moteurs
   A('7', poser(api, 'P336', [0, 0, 0], null, opts), [0, -0.9, 0]);
   { const o = poser(api, 'P344', [CH.xa, CH.y, 0], null, { ...opts, montage: true }); A('17', o, [-0.5, -0.9, 0]); for (const [n, q] of Object.entries(prisesDe(o))) pr[`moteur_${n}`] = { ...q, male: true }; }
-  // Stabilisateurs (famille stabil) : bâtis pour le côté droit, demi-tour à gauche
-  [['avant', 1], ['avant', -1], ['arriere', 1], ['arriere', -1]].forEach(([k, s], i) => { const [x, y, z] = REP.stab[k]; A('2', sousOuBoite(api, 'P332', [x, y, s * z], [0, s > 0 ? 0 : PI, 0], opts, [0.21, 0.45, 0.13], [0, 0, 0.065]), [0, 0, s * 0.7], { noLabel: i > 0 }); });
+  // Stabilisateurs (famille stabil) : bâtis pour le côté droit, demi-tour à gauche ; origine au sol : pied posé, milieu de la face boulonnée à y = 0,66
+  [['avant', 1], ['avant', -1], ['arriere', 1], ['arriere', -1]].forEach(([k, s], i) => { const [x, y, z] = REP.stab[k]; A('2', sousOuBoite(api, 'P332', [x, 0, s * z], [0, s > 0 ? 0 : PI, 0], opts, [0.21, 0.45, 0.13], [0, 0, 0.065]), [0, 0, s * 0.7], { noLabel: i > 0 }); });
   // Bagues des chapes de bascule
   { const bz = REP.bascule[2]; [bz + 0.047, bz - 0.047, -bz + 0.047, -bz - 0.047].forEach((z, i) => A('8', S.shell(0.0374, 0.0318, 0.0318, 'brass', { axis: 'z', seg: e ? 22 : 40, pos: [REP.bascule[0], REP.bascule[1], z] }), [0, 0.75, 0], { noLabel: i > 0 })); }
   // Berceaux du pivot : vis de serrage, vis de calage
@@ -231,6 +231,6 @@ export const P328 = (api, opts = {}) => {
   A('31', sousOuBoite(api, 'P364', [X(597), 0.36, -0.47], null, opts, [0.13, 0.12, 0.08], [0, 0, 0.04]), [0, 0.6, -0.15]);
   A('32', sousOuBoite(api, 'P366', [X(342), Y(1384), Z(729)], null, opts, [0.35, 0.12, 0.12], [0, 0.06, 0]), [-0.4, 0, -0.5]);
   A('36', sousOuBoite(api, 'P374', [X(348), Y(1330), Z(748)], null, opts, [0.09, 0.14, 0.09], [0, 0, 0.045]), [-0.6, 0.4, 0]);
-  A('40', sousOuBoite(api, 'P382', [X(389), Y(1273), Z(741)], null, opts, [0.21, 0.255, 0.115], [0, 0, -0.058]), [-0.2, 0.2, -0.5]);
+  A('40', sousOuBoite(api, 'P382', [X(389), 1.32, -0.66], null, opts, [0.21, 0.255, 0.115], [0, 0, -0.058]), [-0.2, 0.2, -0.5]);
   return { view: { dir: [-1, 0.7, -0.75], prises: pr, anchors: REP } };
 };
