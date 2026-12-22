@@ -579,7 +579,9 @@ export function trancheDe(mesh, racine) {
     if (C.length >= 3) boucles.push(C.map((q) => new THREE.Vector2(q[0], q[1])));
   }
   const aire = (b) => THREE.ShapeUtils.area(b);
-  const dehors = boucles.filter((b) => aire(b) > 1e-8), trous = boucles.filter((b) => aire(b) < -1e-8);
+  // (plan qui rase le bord d'une fenêtre : des lamelles de moins de 0,2 mm, qui ne feraient que des tirets)
+  const mince = (b) => 2 * aire(b) < 0.0002 * b.reduce((l, q, i) => l + q.distanceTo(b[(i + 1) % b.length]), 0);
+  const dehors = boucles.filter((b) => aire(b) > 1e-8 && !mince(b)), trous = boucles.filter((b) => aire(b) < -1e-8);
   if (!dehors.length) return null;
   const pos = [], nor = [], bor = [];
   const _a = new THREE.Vector3(), nL = new THREE.Matrix3().getNormalMatrix(inv);
