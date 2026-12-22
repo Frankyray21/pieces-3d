@@ -103,12 +103,13 @@ void main() {
   o.position.x = 0.005; o.renderOrder = 7; o.visible = false; o.raycast = () => {};
   return {
     objet: o,
-    /** a : opacité ; coule : 0 à 1 (l'eau sort ; 0 : pompe arrêtée, les chevrons ne bougent pas) ; angle : tours de la bit. */
-    maj({ a, coule, dt, angle, x }) {
+    /** a : opacité ; coule : 0 à 1 (l'eau sort ; 0 : pompe arrêtée, les chevrons ne bougent pas) ; tourne : angle
+     *  de la bit à l'écran (rad ; celui de `cale`, pour que les chevrons restent dans les passages quand on tourne autour du trou). */
+    maj({ a, coule, dt, tourne, x }) {
       uOp.value = a; o.visible = a > 0.01 && x > -0.02;
       if (!o.visible) return;
       uT.value = (uT.value + dt * 0.9 * coule) % 64;
-      uTourne.value = -angle * 2 * Math.PI;
+      uTourne.value = tourne;
     },
     liberer() { o.geometry.dispose(); m.dispose(); },
   };
