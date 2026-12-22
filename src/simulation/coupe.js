@@ -2497,7 +2497,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const appuiVu = mob && sq?.c.vue === 'pres' && k != null && k < 0.1 ? k : null;
     if (appuiVu != null && appuiVu > 0.058 && appuiVu < 0.09) {
       for (const [c, b] of bougeMob) if (c !== 'appui' && b.ids.includes('ti')) bougeMob.delete(c);
-      bougeMob.set('appui', { ids: ['ti'], nom: lVue() < 520 ? 'Core lifter case (boîtier)' : 'Core lifter case (boîtier d\'arrache-carotte)', verbe: 's\'appuie sur la bit', sens: 1, a: TI.g.position.x + xEcart - 0.03, b: TI.g.position.x + xEcart - 0.03, t: horlogeMob }); // (téléphone : nom court)
+      bougeMob.set('appui', { ids: ['ti'], appui: true, nom: lVue() < 520 ? 'Core lifter case (boîtier)' : 'Core lifter case (boîtier d\'arrache-carotte)', verbe: 's\'appuie sur la bit', sens: 1, a: TI.g.position.x + xEcart - 0.03, b: TI.g.position.x + xEcart - 0.03, t: horlogeMob }); // (téléphone : nom court)
     } else bougeMob.delete('appui');
     soulignesCoupe = mob ? choisirSoulignes() : [];
     for (const ms of Object.values(MATS_MOB)) for (const m of ms) if (m.userData.lisere) m.userData.lisere.value = 0;
@@ -2738,7 +2738,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       // trait jusqu'à la paroi du tube extérieur (tiges), du tube intérieur, ou jusqu'à l'axe (carotte, overshot)
       const yMob = (ids) => (ids.includes('tiges') ? (R.extI + R.extD) / 2 : ids.includes('carotte') || ids.includes('overshot') ? 0 : (R.intI + R.intD) / 2);
       const tigesBit = (b) => { const xs = [-0.08, -0.15, -0.05, -0.22].map((d) => carottier.position.x + d); return { nom: 'Rods and bit (tiges et couronne)', verbe: b?.verbe || '', x: xs[0], xs, y: (R.carotte + R.trou) / 2, sens: b?.sens, info: !b, piece: ['couronne'], prio: b ? 0 : 0.4 }; };
-      const items = [...bougeMob.values()].map((b) => { const tube = /^t[iv]$/.test(b.ids.join()), tous = [0, -0.3, 0.3, -0.8, 0.8].map((d) => borne(xVueC + d, b.a + (tube ? 0.2 : 0), b.ids.join() === 'overshot' ? b.b - 0.75 : b.b)), xs = tube ? tous.map((x) => Math.max(x, b.b - L_TUBE + 0.1)) : tous, y = yMob(b.ids); // (tube seul : sur le tube, sinon sur sa tête, plus mince)
+      // (boîtier qui s'appuie sur la bit : plusieurs points sur sa tranche, de part et d'autre du core lifter qui le cache)
+      const boitierAppuye = (b) => { const e = basCat && etendueTrou(basCat.fixes[0].parts[0]), xs = e ? [0.85, 0.95, 0.7, 0.1, 0.25].map((f) => mixage(e.x0, e.x1, f)) : [b.b], ys = [0.6, 0.35, 0.85].map((f) => mixage(R.carotte, R.intD, f)); return { nom: b.nom, verbe: b.verbe, x: xs[0], xs, y: ys[0], sens: b.sens, points: ys.slice(1).flatMap((y) => xs.slice(0, 3).map((x) => [x, y, 0])) }; };
+      const items = [...bougeMob.values()].map((b) => {
+        if (b.appui) return boitierAppuye(b); const tube = /^t[iv]$/.test(b.ids.join()), tous = [0, -0.3, 0.3, -0.8, 0.8].map((d) => borne(xVueC + d, b.a + (tube ? 0.2 : 0), b.ids.join() === 'overshot' ? b.b - 0.75 : b.b)), xs = tube ? tous.map((x) => Math.max(x, b.b - L_TUBE + 0.1)) : tous, y = yMob(b.ids); // (tube seul : sur le tube, sinon sur sa tête, plus mince)
         if (sq?.c.vue === 'pres' && b.ids.includes('tiges')) return tigesBit(b); // (de près au fond, des tiges on ne voit que la bit)
         return { nom: b.nom, verbe: b.verbe, x: xs[0], xs, y, sens: b.sens, points: (tube ? [R.intD * 0.5, 0] : b.ids.length > 1 ? [(R.intI + R.intD) / 2, R.carotte * 0.6, R.intD * 0.5] : []).filter((q) => q !== y).flatMap((q) => tous.slice(0, 3).map((x) => [x, q, 0])) }; });
       if (bitVue > 0.6) {
