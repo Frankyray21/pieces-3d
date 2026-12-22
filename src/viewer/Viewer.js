@@ -1283,6 +1283,15 @@ export class Viewer {
     return { axis, pos: 0.5, flip: view[axis] < 0 };
   }
 
+  /** Place (0,05 à 0,95) du milieu d'une pièce le long de axis, dans la boîte de la coupe (0,5 : pièce introuvable). */
+  sectionPosOf(path, axis) {
+    const objs = this.resolve(path);
+    if (!objs.length) return 0.5;
+    const b = this._atTargets(() => { const q = new THREE.Box3(); objs.forEach((o) => q.expandByObject(o)); return q; }), a = this._sectionBox();
+    const l = a.max[axis] - a.min[axis], pos = ((b.min[axis] + b.max[axis]) / 2 - a.min[axis]) / l;
+    return Number.isFinite(pos) ? Math.min(0.95, Math.max(0.05, pos)) : 0.5;
+  }
+
   _sectionBox() {
     const objs = this.section.scope === 'selection' && this.selectedObjs.length ? this.selectedObjs : [this.model.root];
     return this._atTargets(() => { const b = new THREE.Box3(); objs.forEach((o) => b.expandByObject(o)); return b; });

@@ -1,0 +1,80 @@
+// Coupe du trou (coupe.js), vues choisies par le formateur hors de la séquence (« Pièces », « Bit », direct) : à quoi sert
+// chaque pièce, arrêts de près du bouton « Pièces », phrases de ces vues. (Critique « modes » : la vue « Pièces »
+// commençait et finissait sur un trait de 15 px, et presque aucune pièce ne disait à quoi elle sert.)
+//
+//  - ROLES : le rôle de chaque pièce, 4 mots au plus, dans la pastille de son nom (coupe-noms.js : etat). Sources :
+//    faits.md, § 1, 3 et 4 (Boart Longyear, Epiroc, vidéo Fordia).
+//  - arretsPieces(…) : la caméra s'arrête de près sur l'overshot, la tête, puis la bit, et finit sur la bit.
+//  - IDEES_VUES : une phrase par vue ou par arrêt (coupe-pedago.js : IDEES).
+
+/** À quoi sert la pièce (id des tables PIECES et NOMS_BAS de coupe.js). */
+export const ROLES = {
+  overshot: 'va chercher le tube',
+  tete: 'verrouille le tube',
+  raccords: 'bloquent les latches',
+  exterieur: 'fait tourner la bit',
+  interieur: 'reçoit le core',
+  carotte: 'échantillon de roc',
+  arrache: 'retient le core',
+  boitier: 'porte le core lifter',
+  arretoir: 'arrête le core lifter',
+  epaulement: 'le boîtier s\'y appuie',
+  alesoir: 'garde le diamètre',
+  couronne: 'coupe le roc',
+  matrice: 'tient les diamants',
+  passages: 'laissent passer l\'eau',
+};
+
+/** Noms gardés d'abord à chaque arrêt, quand il n'y a pas la place de tous (1 : overshot, 2 : tête, 3 : bit). */
+export const PRIO_ARRETS = [null, ['overshot', 'tete', 'raccords', 'exterieur'], ['tete', 'raccords', 'overshot', 'interieur', 'exterieur', 'carotte'], ['couronne', 'arrache', 'alesoir', 'boitier', 'carotte', 'interieur', 'exterieur']];
+
+const doux = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * k * (k * (k * 6 - 15) + 10));
+// fin de chaque arrêt et durée du trajet vers le suivant (s ; valeurs non validées, à l'œil : 4 s se lisent)
+const VERS = [[1.2, 1.8], [7, 1.8], [12.8, 2.6]];
+
+const Q = { x: 0, large: 0, passe: 0, arret: 0 };
+/** Bouton « Pièces » (t : s depuis que l'overshot a remis le tube) : tout le carottier un instant, puis trois arrêts de près :
+ *  overshot, tête, bit (où l'on reste). v : [x, demi-largeur vue] de tout, puis de chaque arrêt ; pres : la demi-largeur qui
+ *  sert d'échelle de près (large : 0), celle de tout étant large : 1, comme longerPieces (coupe-trajet.js). Entre la tête et
+ *  la bit (3 m de carotte), la caméra recule puis revient : on garde le fil. Rend (toujours le même objet) { x, large, passe
+ *  (0 : pas encore, 1 : on y est), arret (0 à 3) }. */
+export function arretsPieces(t, pres, ...v) {
+  const echelle = Math.log(v[1] / pres), large = (d) => Math.log(d / pres) / echelle;
+  let i = 0;
+  while (i < VERS.length && t >= VERS[i][0] + VERS[i][1]) i++;
+  const x0 = v[2 * i], l0 = large(v[2 * i + 1]);
+  Q.x = x0; Q.large = l0; Q.passe = i ? 1 : 0; Q.arret = i;
+  if (i === VERS.length || t <= VERS[i][0]) return Q;
+  const k = (t - VERS[i][0]) / VERS[i][1], w = doux(k), x1 = v[2 * i + 2], l1 = large(v[2 * i + 3]);
+  // recul au milieu du trajet : assez pour voir d'où l'on vient et où l'on va
+  const loin = i ? Math.max(0, large(Math.abs(x1 - x0) * 0.55) - Math.max(l0, l1)) : 0;
+  Q.x = x0 + (x1 - x0) * w; Q.large = l0 + (l1 - l0) * w + loin * 4 * w * (1 - w); Q.passe = 1;
+  if (k > 0.6) Q.arret = i + 1;
+  return Q;
+}
+
+/** Bords d'un rond à l'écran (bit vue de face), pour poser les noms autour (coupe-noms.js : bords) ; c, b : son centre et un
+ *  point de son bord dans le calque des noms (null : hors de la vue). */
+export function bordsRond(c, b) {
+  if (!c || !b) return null;
+  const r = Math.hypot(b.x - c.x, b.y - c.y), h = (x) => Math.sqrt(Math.max(0, r * r - (x - c.x) * (x - c.x)));
+  return { haut: (x) => (Math.abs(x - c.x) < r ? c.y - h(x) : 1e9), bas: (x) => (Math.abs(x - c.x) < r ? c.y + h(x) : -1e9) };
+}
+
+/** Une phrase par vue (idée, pourquoi), comme IDEES (coupe-pedago.js). */
+export const IDEES_VUES = {
+  'pieces-1': ['L\'overshot va chercher le tube plein', 'Au bout du wireline (câble) : les rods (tiges) restent dans le trou.'],
+  'pieces-2': ['Le head assembly (tête) tient le tube en place', 'Ses latches (verrous) se bloquent sous le locking coupling (raccord).'],
+  'pieces-3': ['La bit (couronne) coupe, le core lifter retient', 'Le core (carotte) entre par le centre ; il ne peut plus ressortir.'],
+  'bit-arret': ['La bit (couronne) : des diamants dans du métal', 'Les waterways (passages d\'eau) laissent sortir l\'eau et la poudre de roc.'],
+  'tete-arret': ['Le head assembly (tête) reste verrouillé au fond', 'Posé sur la landing ring (bague d\'appui), latches (verrous) sortis.'],
+  'tete-eau': ['L\'eau traverse la tête, rien ne tourne', 'Elle ressort plus bas, puis descend entre les deux tubes.'],
+  'direct-arret': ['Au fond du trou, rotation arrêtée', 'Le core (carotte) reste dans l\'inner tube (tube intérieur).'],
+  'direct-eau': ['L\'eau circule, rien ne tourne', 'Elle descend entre les deux tubes et refroidit la bit (couronne).'],
+  'direct-parti': ['Vide : l\'inner tube est remonté avec le core', 'L\'outer tube et la landing ring (bague d\'appui) restent : l\'autre tube s\'y posera.'],
+  'direct-descente': [
+    ['Du collar (collet) au fond, le long des rods (tiges)', 'Chaque tige fait 3 m ; toutes sont vissées l\'une à l\'autre.'],
+    [0.8, 'Au fond : la bit (couronne) et le core barrel', 'Le core (carotte) est dans l\'inner tube (tube intérieur).'],
+  ],
+  'direct-remontee': ['Du fond au collar (collet), le long des rods (tiges)', 'En haut : la place de travail.'],
+};
