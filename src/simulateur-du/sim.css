@@ -469,18 +469,22 @@ body.eris-entre.eris-grand .ce-msg {
   #mission.action .diag .btn { padding: 4px 8px; font: 600 14px/1.12 var(--f-display); letter-spacing: 0.01em; }
   body:has(#mission.action:not([hidden])) :is(.btn-console, .ce-ecran:not(.grand)) { visibility: hidden; } /* sinon leurs bords dépassent sous la question */
 }
-/* Fiche d'un point (translucide : la machine se voit au travers). Au téléphone, elle est par-dessus la barre et le
-   panneau, dont le texte se mêlait au sien : ils s'effacent tant qu'elle est ouverte. Tablette debout : elle se place
-   à droite du panneau, sur la vue seule. */
+/* Fiche d'un point (translucide). Au téléphone, la vue 3D est trop basse pour la porter : la fiche y couvrait la machine
+   que l'on doit regarder, et le texte du panneau se mêlait au sien. Elle se pose sur la console, dont les manettes et les
+   boutons s'effacent le temps de répondre ; l'arrêt d'urgence reste libre. Tablette debout : à droite du panneau. */
 @media (max-width: 600px), (max-width: 900px) and (orientation: landscape) {
-  body:has(#point:not([hidden])) :is(#barre, #mission) { visibility: hidden; }
-}
-@media (max-width: 900px) and (orientation: landscape) {
-  body:has(#point:not([hidden])) :is(.btn-console, .ce-ecran:not(.grand)) { visibility: hidden; }
-  /* tout tient sans défiler : la page du manuel se met à droite des boutons */
-  #point:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; padding-block: 8px; } #point .f-tete { margin-bottom: 2px; }
+  #point { top: auto; bottom: max(6px, env(safe-area-inset-bottom)); max-height: calc(100dvh - var(--h-barre, 50px) - 14px); padding-block: 8px; }
+  /* la page du manuel se met à droite des boutons : tout tient sans défiler */
+  #point:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; } #point .f-tete { margin-bottom: 2px; }
   #point > * { grid-column: 1 / -1; } #point > .btns { grid-column: 1; order: 1; } #point > .note { grid-column: 2; order: 2; align-self: center; margin: 6px 0 0; }
   #point .obs { margin: 2px 0 6px; }
+  body:has(#point:not([hidden])) :is(#mission, .ce-tete, .ce-manette) { visibility: hidden; }
+}
+@media (max-width: 900px) and (orientation: landscape) {
+  body:has(#point:not([hidden])) .ce-centre { visibility: hidden; }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  body.console-pliee #point { bottom: calc(100dvh - var(--h-vue, 60dvh) + 8px); } /* console repliée : au-dessus d'elle */
 }
 @media (min-width: 601px) and (max-width: 900px) and (orientation: portrait) {
   #point { left: auto; right: 10px; top: calc(var(--h-barre, 50px) + 8px); width: calc(100vw - 400px); transform: none; }
