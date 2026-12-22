@@ -85,7 +85,7 @@ export function bordsCylindre(camera, obj, x, r, l, h) {
 // en marche (s, à l'œil), pour que rien ne clignote : un nom demandé un instant seulement ne se montre pas (ATTENDRE) ; montré,
 // il reste le temps d'être lu (GARDER), son mot aussi (TENIR) ; parti, il ne revient pas tout de suite (REVENIR, sauf image sautée) ;
 // et il attend que la caméra se pose (FILE : vitesse de sa pièce à l'écran, en largeurs de vue par seconde)
-const ATTENDRE = 0.2, GARDER = 0.7, TENIR = 0.45, REVENIR = 0.8, FILE = 0.12;
+const ATTENDRE = 0.3, GARDER = 0.7, TENIR = 0.45, REVENIR = 0.8, FILE = 0.12;
 // et pour que rien ne saute : pendant un vol de caméra (la moitié des noms à plus de VOL largeurs de vue par seconde), aucun nom, sauf
 // le mot du coup ; un nom qui vient de changer de place la garde au moins PLACE s (s'il ne peut pas, il s'efface et revient) ; une place
 // à plus de LOIN (largeur de vue) : il s'y rallume au lieu d'y filer. TRAVERSE : part du carottier qu'un trait peut traverser (à l'œil)

@@ -871,7 +871,7 @@
 .sm-aides-legende .bouge { --c: #ff8f1f; }
 .sm-aides-legende .fixe { --c: #f2f5f8; }
 .sm-aides-legende .eau { --c: #2f9be8; }
-.sm-aides-legende .boue { --c: #8d8171; }
+.sm-aides-legende .boue { --c: #a07c50; }
 .sm-aides-legende .effort { --c: linear-gradient(90deg, #ffd64d, #f23d21); }
 .sm-coupe:not(.explore) .sm-aides-legende { bottom: calc(2px + var(--marge) + var(--geste, 20px)); } /* au-dessus de l'aide des gestes, à côté de la règle du tube */
 @container coupe (max-width: 940px) { .sm-aides-legende { left: var(--marge); bottom: calc(var(--marge) + var(--regle-h, 0px)); } .sm-coupe:not(.explore) .sm-aides-legende { bottom: calc(2px + var(--marge) + var(--geste, 20px) + var(--regle-h, 0px)); } }

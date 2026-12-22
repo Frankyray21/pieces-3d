@@ -971,6 +971,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // pièces du catalogue qui tournent avec les tiges (couronne, alésoir, raccords) ; haut du tube extérieur simple (bas de
   // sa boîte, où se loge la bague d'appui, quand les raccords du catalogue sont là)
   const tourneCat = [];
+  // parois des tubes simples, pour l'eau qui dort (dormir) : [bas du tube, bas de son filet (repère du trou), rayon du filet]
+  const PAROIS = { ext: [-0.11 * ALLONGE, -0.11 * ALLONGE, R.extD], int: [-0.07 * ALLONGE, -0.07 * ALLONGE, R.intD] };
   let xHautExt = -L_EXT, hautCat = false, xRaccords = 0; // (xRaccords : milieu des raccords, nom de la vue éclatée)
   const ombre = (o) => { o.castShadow = o.receiveShadow = ombres; return o; };
   const matsDe = (o) => { const ms = []; o.traverse((c) => { if (c.isMesh && !ms.includes(c.material)) ms.push(c.material); }); return ms; };
@@ -1020,6 +1022,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     MATS_MOB.tiges.push(...matsDe(basEch.couronne), ...matsDe(basEch.alesoir));
     tourneCat.push(B.couronne.groupe, B.alesoir.groupe);
     const E = B.exterieur, I = B.interieur, A = ALLONGE; // (cotes depuis la face de la couronne, allongées)
+    PAROIS.ext = [-E.plein * A, -E.bas * A, E.rFilet * AGRANDI]; PAROIS.int = [-I.plein * A, -I.bas * A, I.rFilet * AGRANDI];
     refaire(ext, demiAnneau(R.extI, R.extD, xHautExt, -E.plein * A, matExt).geometry,
       demiAnneau(R.extI, E.rFilet * AGRANDI, -E.plein * A, -E.bas * A, matExt));
     [TI, TV].forEach((T, i) => {
@@ -1096,6 +1099,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // l'eau qui dort (eau-dort.js), du collet à la couronne, derrière les pièces ; et les petites flèches de l'eau qu'un tube dérange
   const eauDort = creerEauDort([[-3000, R.trou], [0, R.trou]], { recul: 0.004, doux: 0.05, alesage: R.extI * 1.02 }), filEau = creerPetitesFleches();
   carottier.add(eauDort, filEau.objet);
+  // elle ne voile pas l'acier : ni la section des pièces du bas (gabarit de leurs contours, comme l'eau bleue), ni la paroi des tubes (uMetal)
+  Object.assign(eauDort.material, { stencilWrite: true, stencilRef: GABARIT_BAS, stencilFuncMask: GABARIT_BAS, stencilWriteMask: 0, stencilFunc: THREE.NotEqualStencilFunc }); // (test seulement : rien n'est écrit)
   // chemin de l'eau du catalogue (gardé pour le refaire quand l'écart du tube intérieur se referme) ; xEcart : bas du
   // boîtier d'arrache-carotte, au-dessus de l'épaulement intérieur de la couronne (repère du trou)
   // (monteEau, ecartEau : m, en vraie grandeur ; xEcart : allongé, ALLONGE)
@@ -1831,7 +1836,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         // vue étroite (téléphone debout) : visée glissée vers la couronne, sinon elle sortait du cadre (bas allongé)
         const etroit = 1 - Math.min(1, tanH / Math.tan(0.52));
         s.cam = {
-          x: m3(-0.6 + 0.35 * etroit, xEcart - 0.2 + 0.4 * etroit, xEcart + 0.015), y: m3(0.15, (R.carotte + R.trou) / 2 - 0.004, (R.carotte + R.extI) / 2),
+          x: m3(-0.6 + 0.35 * etroit, xEcart - 0.12 + 0.32 * etroit, xEcart + 0.015), y: m3(0.15, (R.carotte + R.trou) / 2 - 0.004, (R.carotte + R.extI) / 2),
           d: Math.exp(m3(...D_ECART.map((v, i) => Math.log(dEcart(i))))),
           face: mixage(0.55, 1, E.pres), // (de loin : un peu plus de face qu'avant, la carotte cachait le bas allongé)
           zoom: mixage(1, 5, E.pres),
@@ -2582,7 +2587,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const haute = psi > PSI_EAU * 1.25 || P.ferme > 0.02;
     const etatEau = psi < 1 ? 'Pompe arrêtée' : psi > PSI_CADRAN * 0.78 ? 'Haute : arrêter la passe'
       : P.ferme > 0.02 ? 'Monte ↑' : P.retombe ? 'Retombe ↓ : posé' : P.pic > 0.02 ? 'Coup de pression ↑'
-        : piston ? 'Pompage : normale' : 'Normale';
+        : piston ? 'Pompage\u00a0: normale' : 'Normale';
     cadranA('pression', psi / PSI_CADRAN, 1, etatEau, haute);
     const iTrace = sq ? (seq.i === I_PLEIN || seq.i === I_POMPE || seq.i === I_POSE ? seq.i : null) : null;
     cadranTrace(iTrace, sq?.u ?? 0);
@@ -2697,9 +2702,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     FORCE_HACHURES.value = transparence ? 0 : 1;
     if (vueT) { TT.transparence(transparence); TT.sansCarotte(sansCarotte); } else verre.maj(transparence && !bitNette);
     majAides(sq, f, { tP, uD, clac: eclatee ? sortie.clac : -1, k, passe, fore, debit, dt, dtReel, vueT, eclatee: e > 0.5, nomme: null, direct, cle: cleEtape, x: xVueC, prof, pr, bleue: bleue && visEau > 0.05, dort: eauDort.visible && uDort.uOpacite.value > 0.3 }); // aides visuelles (coupe-pedago.js ; après les tranches de la tête)
-    // contours des sections du bas (recalculés si la pièce a tourné) : en Transparent, sans eau bleue, rien ne les montre ; ils
+    // contours des sections du bas (recalculés si la pièce a tourné) : en Transparent, sans eau (bleue ou qui dort), rien ne les montre ; ils
     // ne servent plus qu'à placer des noms : quatre fois par seconde suffisent
-    if (!vueT && (!transparence || eauBleue.visible || couronneOn || now - tContours > 0.25)) { contours.maj(renderer); tContours = transparence ? now : 0; }
+    if (!vueT && (!transparence || eauBleue.visible || eauDort.visible || couronneOn || now - tContours > 0.25)) { contours.maj(renderer); tContours = transparence ? now : 0; }
     if (couronneOn && bitPleine < 0.01) contours.objets[0].visible = contours.objets[1].visible; // couronne ouverte : tranches bordées d'un trait fin
     for (const m of simples) m.transparent = m.opacity < 0.999 || !m.depthWrite;
     if (repos.aDessiner(renderer, vueT ? TT.scene : scene, camera, enMarche)) {
@@ -2819,7 +2824,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
    *  petites flèches : l'eau passe autour du tube plein qui remonte, et sort devant le tube vide qui descend. */
   const uDort = eauDort.userData.eauDort;
   function dormir(piston, bleue, e, k, dt, xVueC) {
-    const xC = carottier.position.x, sec = uDort.uSec.value, a = transparence ? (1 - e) * (piston ? 1 : 1 - fluxEau.opacite) : 0; // (Transparent éteint : le fond des pièces coupées est plus loin que la nappe, elle les voilerait)
+    const xC = carottier.position.x, sec = uDort.uSec.value, metal = uDort.uMetal.value, a = transparence ? (1 - e) * (piston ? 1 : 1 - fluxEau.opacite) : 0; // (Transparent éteint : le fond des pièces coupées est plus loin que la nappe, elle les voilerait)
     uDort.uOpacite.value = a; eauDort.visible = a > 0.004;
     const monte = k >= 0.42 && k < 0.66 && TI.g.visible, D = _v.set(xVueC, 0, 0).applyMatrix4(tout.matrixWorld).distanceTo(camera.position);
     const xQ = (monte ? TI : TV).g.position.x - xC, va = eauDort.visible && !eclatee && (monte || piston) ? 1 : 0;
@@ -2830,7 +2835,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     [TI, TV].forEach((T, i) => { // au sec : le dedans du tube intérieur et du boîtier des roulements
       const x = T.g.position.x - xC;
       sec[i].set(x - L_TUBE - 0.62, x, T.g.visible ? R.intI + 0.3 * (R.intD - R.intI) : 0, 0);
+      const [a1, b1, r1] = PAROIS.int, vu = T.g.visible ? 1 : -1; // (r1 < r0 : rien)
+      metal[2 * i + 2].set(x - L_TUBE + 0.02, x + a1, R.intI, vu * R.intD); metal[2 * i + 3].set(x + a1, x + b1, R.intI, vu * r1);
     });
+    metal[0].set(-1e6, PAROIS.ext[0], R.extI, R.extD); metal[1].set(PAROIS.ext[0], PAROIS.ext[1], R.extI, PAROIS.ext[2]); // tiges et tube extérieur
     // surface de l'eau : horizontale, au bas du collet (le trou descend : l'eau déborderait là)
     _v.set(trou.collet, 0, 0).applyMatrix4(tout.matrixWorld);
     uDort.uSurface.value = _v.y - R.trou * Math.sqrt(Math.max(0, 1 - _n.set(1, 0, 0).transformDirection(tout.matrixWorld).y ** 2));

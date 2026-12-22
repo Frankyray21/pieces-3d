@@ -21,8 +21,9 @@ const VIDE = new THREE.Vector4(0, -1, 0, 0);
 /**
  * profil : [[x, r], …], bord du trou ou de l'alésage, dans l'ordre de l'axe (une marche : deux points au même x). recul : m derrière
  * le plan de coupe. Rend un maillage (uniformes dans userData.eauDort) : uOpacite (0 à 1), uSec[2] (x0, x1, r : dedans sec, roulements
- * et tube intérieur), uSurface (hauteur de l'eau, repère du monde), uDe (x où elle commence, en douceur), uVif (x, force : en deçà de
- * x, l'eau pousse, bleu vif). alesage : rayon du dedans des tiges, si le profil est celui du trou.
+ * et tube intérieur), uMetal[6] (x0, x1, r0, r1 : parois des tubes, l'eau n'y est pas), uSurface (hauteur de l'eau, repère du monde),
+ * uDe (x où elle commence, en douceur), uVif (x, force : en deçà de x, l'eau pousse, bleu vif). alesage : rayon du dedans des tiges,
+ * si le profil est celui du trou.
  */
 export function creerEauDort(profil, { recul = 0.0005, doux = 0.02, alesage = 0 } = {}) {
   const P = [], B = [], idx = [];
@@ -33,7 +34,7 @@ export function creerEauDort(profil, { recul = 0.0005, doux = 0.02, alesage = 0 
   g.setAttribute('aBord', new THREE.Float32BufferAttribute(B, 1));
   g.setIndex(idx);
   const u = {
-    uOpacite: { value: 1 }, uSec: { value: [VIDE.clone(), VIDE.clone()] }, uSurface: { value: 1e6 }, uDe: { value: -1e6 }, uDoux: { value: doux }, uVif: { value: new THREE.Vector2(-1e6, 0) }, uAlesage: { value: alesage },
+    uOpacite: { value: 1 }, uSec: { value: [VIDE.clone(), VIDE.clone()] }, uMetal: { value: Array.from({ length: 6 }, () => VIDE.clone()) }, uSurface: { value: 1e6 }, uDe: { value: -1e6 }, uDoux: { value: doux }, uVif: { value: new THREE.Vector2(-1e6, 0) }, uAlesage: { value: alesage },
     uClair: { value: DORT_CLAIR }, uProfond: { value: DORT_PROFOND }, uVifClair: { value: COULEURS_EAU.bleuClair }, uVifProfond: { value: COULEURS_EAU.bleuProfond },
   };
   const m = new THREE.ShaderMaterial({
@@ -50,6 +51,7 @@ void main() {
 }`,
     fragmentShader: `uniform float uOpacite;
 uniform vec4 uSec[2];
+uniform vec4 uMetal[6];
 uniform float uSurface;
 uniform float uDe;
 uniform float uDoux;
@@ -65,6 +67,7 @@ varying float vHaut;
 void main() {
   float r = abs(vP.y);
   for (int i = 0; i < 2; i++) if (vP.x > uSec[i].x && vP.x < uSec[i].y && r < uSec[i].z) discard; // au sec : roulements, dedans du tube intérieur
+  for (int i = 0; i < 6; i++) if (vP.x > uMetal[i].x && vP.x < uMetal[i].y && r > uMetal[i].z && r < uMetal[i].w) discard; // dans l'acier
   float px = max(fwidth(vHaut), 1e-6), sous = clamp((uSurface - vHaut) / px + 0.5, 0.0, 1.0); // sous la surface de l'eau (au collet)
   float a = uOpacite * sous * smoothstep(uDe - uDoux, uDe + uDoux, vP.x);
   if (a < 0.004) discard;
