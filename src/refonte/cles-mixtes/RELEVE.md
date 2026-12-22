@@ -13,4 +13,4 @@
   `--manche` écrit les sections. Changer une forme change la masse : recalculer alors la largeur du manche (`COTES`).
 - Chrome : il reflète `atelier(true)`, à panneaux fondus, (`src/refonte/_molette/matiere.js`), un atelier clair dessiné pour lui, et non le studio du
   site, dont l'horizon uni donnait des flancs gris-brun. Aucun marquage : ne pas en ajouter sans photo.
-- La page P001 (image) décrit encore l'ancien modèle : colonne « Manche (calculé) », « Méthode » et « Limites ».
+- La page P001 (image) est écrite par `node tools/cles_mixtes_fiche.mjs`, à relancer si `COTES` change.
