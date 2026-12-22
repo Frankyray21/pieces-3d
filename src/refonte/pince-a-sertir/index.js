@@ -14,21 +14,21 @@ const TAU = Math.PI * 2, RAD = Math.PI / 180, MM = 0.001;
 const L = 762;
 const EMPREINTES = [{ cable: '5/32', d: 8, s: 13 }, { cable: '1/4', d: 12, s: 25.5 }, { cable: '5/16', d: 16, s: 42.5 }];
 const PIVOT = [25, 65], ARTIC = [30, 157], CENTRE = [0, 161];
-const EP = { machoire: 8, eclisse: [8.3, 14.3], tete: 15, joue: 8.5, ame: 10.5 }; // demi-épaisseurs
+const EP = { machoire: 8, eclisse: [8.3, 14.3], tete: 15, joue: 8.5, ame: 12.3 }; // demi-épaisseurs
 const HAUT = 27; // du sol au plan milieu : la pince repose sur ses boulons arrière
 
 // ------------------------------------------------------------------ matières
 // Les pièces sont cuites avec y = −s : les lieux (saleté aux joints, prises de main) sont dans ce repère, en mètres.
 const lieu = (x, s, r, t = 0, k = [1, 1, 0]) => ({ c: [x * MM, -s * MM, 0], r: r * MM, t, k });
 const deuxCotes = (f) => [f(1), f(-1)].flat();
-const L_ROUGE = [...deuxCotes((c) => [lieu(c * ARTIC[0], ARTIC[1], 11, 0), lieu(c * 54.6, 626, 7), lieu(c * 53, 560, 75, 2)]), lieu(0, CENTRE[1], 11), lieu(0, 206, 16)];
+const L_ROUGE = [...deuxCotes((c) => [lieu(c * ARTIC[0], ARTIC[1], 11, 0), lieu(c * 54.6, 626, 7), lieu(c * 53, 560, 75, 2)]), lieu(0, CENTRE[1], 11), lieu(0, 206, 12), lieu(0, 235.9, 0.9, 0, [0, 1, 0])];
 const L_NOIR = [...deuxCotes((c) => [lieu(c * PIVOT[0], PIVOT[1], 9), lieu(c * ARTIC[0], ARTIC[1] - 8, 13)]), lieu(0, 26, 15, 2, [1, 0.45, 0])];
 const M = {
-  noir: () => vrai('sertir-noir', 'gunmetal', { color: 0x222325, roughness: 0.56, metalness: 0.3 }, 'oxide', { env: 0.95, rough: 0.02, wave: 0.002 }, { f: 32, grain: 0.02, fg: 1900, marbre: 0.06, couleur2: 0x2d2d2d, mat: 0.08, arete: 0.0003, nu: 0x85847f, nuRug: 0.45, rouille: 0.05, raies: 0.12, salete: 0.36, terre: 0x453d35, poussiere: 0.01, lieux: L_NOIR }),
-  eclisse: () => vrai('sertir-eclisse', 'gunmetal', { color: 0x1d1e20, roughness: 0.5, metalness: 0.3 }, 'oxide', { env: 0.95, rough: 0.02, wave: 0.002 }, { f: 32, grain: 0.016, fg: 1900, marbre: 0.05, couleur2: 0x302f2d, mat: 0.08, arete: 0.0003, nu: 0x8d8c88, raies: 0.15, salete: 0.34, terre: 0x453d35, poussiere: 0.01, lieux: L_NOIR.slice(0, 4) }),
-  rouge: () => vrai('sertir-rouge', 'red', { color: 0xb71c14, roughness: 0.4, clearcoat: 0.75, clearcoatRoughness: 0.15 }, 'paint', { rough: 0.01, wave: 0.0015, fine: 0.004 }, { f: 22, grain: 0.002, fg: 1300, marbre: 0.03, couleur2: 0x8f1a14, mat: 0.1, arete: 0.0002, nu: 0x6f6962, nuMetal: 0.7, rouille: 0.05, eclats: 0, raies: 0.08, salete: 0.24, terre: 0x3a302a, poussiere: 0.015, lieux: L_ROUGE }),
-  vis: () => vrai('sertir-vis', 'blackOxide', { color: 0x27282a, roughness: 0.46, metalness: 0.5 }, 'oxide', { env: 1.1, rough: 0.02 }, { f: 60, grain: 0.008, marbre: 0.08, couleur2: 0x3a3734, mat: 0.12, arete: 0.0002, nu: 0x82817d, raies: 0.05, salete: 0.6, terre: 0x3d362f, poussiere: 0.02 }),
-  gomme: () => vrai('sertir-gomme', 'rubber', { color: 0x19191a, roughness: 0.6 }, 'rubber', { env: 1.2 }, { f: 26, grain: 0.05, fg: 1900, marbre: 0.1, couleur2: 0x2a2927, mat: 0.2, arete: 0.0002, nu: 0x4a4947, nuMetal: 0, nuRug: 0.9, raies: 0.15, salete: 0.4, terre: 0x4d463c, poussiere: 0.05, lieux: deuxCotes((c) => [lieu(c * 54.6, 627, 4), lieu(c * 48, 690, 42, 2)]) }),
+  noir: () => vrai('sertir-noir', 'gunmetal', { color: 0x222325, roughness: 0.56, metalness: 0.3 }, 'oxide', { env: 0.8, rough: 0.02, wave: 0.002 }, { f: 32, grain: 0.034, fg: 1700, marbre: 0.16, couleur2: 0x2d2d2d, mat: 0.2, arete: 0.0004, nu: 0x85847f, nuRug: 0.45, rouille: 0.05, raies: 0.25, salete: 0.45, terre: 0x453d35, poussiere: 0.03, lieux: L_NOIR }),
+  eclisse: () => vrai('sertir-eclisse', 'gunmetal', { color: 0x1d1e20, roughness: 0.5, metalness: 0.3 }, 'oxide', { env: 0.8, rough: 0.02, wave: 0.002 }, { f: 32, grain: 0.028, fg: 1700, marbre: 0.14, couleur2: 0x302f2d, mat: 0.2, arete: 0.0005, nu: 0x8d8c88, raies: 0.3, salete: 0.42, terre: 0x453d35, poussiere: 0.03, lieux: L_NOIR.slice(0, 4) }),
+  rouge: () => vrai('sertir-rouge', 'red', { color: 0xb71c14, roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.2 }, 'paint', { rough: 0.01, wave: 0.0015, fine: 0.004 }, { f: 22, grain: 0.008, fg: 1300, marbre: 0.13, couleur2: 0x8f1a14, mat: 0.3, arete: 0.0004, nu: 0x6f6962, nuMetal: 0.7, rouille: 0.05, eclats: 0, raies: 0.24, salete: 0.42, terre: 0x33291f, poussiere: 0.05, lieux: L_ROUGE }),
+  vis: () => vrai('sertir-vis', 'blackOxide', { color: 0x27282a, roughness: 0.46, metalness: 0.5 }, 'oxide', { env: 1.1, rough: 0.02 }, { f: 60, grain: 0.02, marbre: 0.2, couleur2: 0x3a3734, mat: 0.25, arete: 0.0003, nu: 0x82817d, raies: 0.2, salete: 0.6, terre: 0x3d362f, poussiere: 0.05 }),
+  gomme: () => vrai('sertir-gomme', 'rubber', { color: 0x19191a, roughness: 0.6 }, 'rubber', { env: 1.2 }, { f: 26, grain: 0.05, fg: 1900, marbre: 0.2, couleur2: 0x2a2927, mat: 0.3, arete: 0.0002, nu: 0x4a4947, nuMetal: 0, nuRug: 0.9, raies: 0.3, salete: 0.5, terre: 0x4d463c, poussiere: 0.08, lieux: deuxCotes((c) => [lieu(c * 54.6, 627, 4), lieu(c * 48, 690, 42, 2)]) }),
   or: () => vrai('sertir-or', 'white', { color: 0xc79a55, roughness: 0.55, clearcoat: 0 }, 'paintSatin', null, { arete: 0, eclats: 0.25, nu: 0x2a2b2d, nuMetal: 0.3, nuRug: 0.6, marbre: 0.3, couleur2: 0x9a7540 }),
 };
 
@@ -102,22 +102,29 @@ function poignee(cote) {
   const coeur = [...arc(C[0], C[1], 13, 62, 292, 24), [8, 151], ...arc(J[0], J[1], 11.6, 200, 96, 12), [30, 182], [14, 180]];
   // Âme : jour en trou de serrure, butée, départ des bras.
   const ame = [
-    [42.4, 170], [42.4, 241], [16.2, 241], ...courbe([[16, 239], [13.4, 234], [8.5, 229.6], [3.4, 227.8]], 10), [0.15, 227.2], [0.15, 219.2],
+    [36, 170], [36, 235.5], [16.6, 235.5], ...courbe([[15.8, 235.3], [13.4, 233.4], [8.5, 229.6], [3.4, 227.8]], 10), [0.15, 227.2], [0.15, 219.2],
     ...courbe([[4.4, 218], [9, 213.6], [11.2, 206.5], [10.3, 199.5], [8, 191], [7.6, 181.5], [9.8, 176], [14.2, 172.4]], 26), ...arc(J[0], J[1], 11.8, 128, 52, 8),
   ];
   const g = [
     prisme(patte, ...z(EP.joue, T), 1.2, [[C[0], C[1], 5.2], [J[0], J[1], 5.2]], MM, 3),
     prisme(joue, ...z(-T, -EP.joue), 1.2, [[J[0], J[1], 5.2]], MM, 3),
     prisme(coeur, ...z(0.25, EP.joue + 0.6), 0.6, [[C[0], C[1], 5.2]]),
-    prisme(ame, -EP.ame, EP.ame, 2.4, [], MM, 4),
+    prisme(ame, -EP.ame, EP.ame, 2.2, [], MM, 4),
   ];
-  // Nervure du bord extérieur de l'âme, puis bras tubulaire enfoncé dans la tête (trait du joint à 236 mm).
+  // Bras tubulaire enfoncé dans la tête (trait du joint à 236 mm).
   const n = 92, axe = [];
   for (let i = 0; i <= n; i++) { const p = AXE.getPointAt(i / n); axe.push([p.x, p.y]); }
-  // Fût forgé avec la tête, de la même section que le bras ; seul un joint mince les sépare (gros plan : ni jonc ni collerette).
+  // Fût forgé avec la tête ; un joint mince le sépare du bras (gros plan : ni jonc ni collerette).
   const S = (q, s) => section(q, 2 + 1.1 * (1 - THREE.MathUtils.smoothstep(s, 236, 430)), 48);
-  const fut = [195, 195.5, 197, 215, 232, 234.8, 235.4, 235.7], rf = [11.4, 12.6, 13.3, 13.35, 13.4, 13.4, 13.1, 12.4];
-  g.push(balaye(fut.map((s, i) => [29.2 + i * 0.02, s]), (t, i) => S(rf[i], 200)));
+  // Il sort de sous la joue en bourrelet étroit le long du bord, s'élargit et se couche dans l'âme jusqu'au joint.
+  const fut = [178, 184, 190, 196, 202, 208, 214, 220, 226, 231, 234.6, 235.3, 235.7], dx = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -0.3, -1];
+  g.push(grille(fut.map((s, i) => {
+    const k = THREE.MathUtils.smoothstep(s, 186, 233), bord = 42.75 + dx[i], l = 7.6 + 1 * k, x0 = bord - l, dedans = 6.5 + 11.5 * k, h = 14.1 - 0.7 * k + dx[i], bas = EP.ame - 0.5 + dx[i];
+    const pts = [], demiTour = 20;
+    for (let j = 0; j <= demiTour; j++) { const a = Math.PI / 2 - (Math.PI * j) / demiTour, e = 2 / 2.5, c = Math.cos(a), q = Math.sin(a); pts.push([x0 + l * Math.max(0, c) ** e, h * Math.sign(q) * Math.abs(q) ** e]); }
+    const flanc = Array.from({ length: 12 }, (_, j) => { const u = (j + 1) / 12; return [x0 - dedans * u, h - (h - bas) * u * u * (3 - 2 * u)]; });
+    return [...flanc.slice().reverse(), ...pts, ...flanc.map(([x, z]) => [x, -z])].map(([x, z]) => [x, s, z]);
+  }), { crease: 0.9 }));
   const debut = [[29.35, 233], [29.35, 236.1], [29.36, 236.35], [29.37, 236.9]], rb = [12.2, 12.4, 13.1, 13.4];
   g.push(balaye([...debut, ...axe.filter((p) => p[1] > 238.5)], (t, i) => { const s = i < 4 ? 236 : axe.filter((p) => p[1] > 238.5)[i - 4][1]; return S(i < 4 ? rb[i] : demi(s), s); }));
   if (cote < 0) g.forEach(miroir);
@@ -139,10 +146,10 @@ function manchon(cote) {
     let q = i < 3 ? dur[i][1] : 17.6 - 2.6 * THREE.MathUtils.smoothstep(u, 7, 21) + 1.9 * THREE.MathUtils.smoothstep(u, 92, 128);
     const fin = L - s; if (fin < 7) q -= 7 - Math.sqrt(Math.max(0, 49 - (7 - fin) ** 2));
     // Doigts : bossages vers l'autre poignée (u < 0 du côté intérieur), fondus sur le tour.
-    const f = s > d0 - 12 && s < d0 + 4 * pas - 12 ? Math.cos(((s - d0) / pas) * TAU) : -1;
+    const f = s > d0 - 12 && s < d0 + 4 * pas - 12 ? 2 * (Math.cos(((s - d0) / pas) * Math.PI) ** 2 + 0.02) ** 0.4 - 1 : -1;
     return Array.from({ length: 36 }, (_, j) => {
       const a = (j / 36) * TAU, c = Math.cos(a), ins = Math.max(0, -c) ** 1.5, ex = Math.max(0, c);
-      const b = u > 12 && fin > 8 ? (2.9 * f + 0.9) * ins : 0, coin = fin < 26 ? -ex * 3.4 * ((26 - fin) / 26) ** 2 : 0;
+      const b = u > 12 && fin > 8 ? (3.3 * f + 0.7) * ins : 0, coin = fin < 26 ? -ex * 3.4 * ((26 - fin) / 26) ** 2 : 0;
       const e = 2.35, k = (Math.abs(c) ** e + Math.abs(Math.sin(a)) ** e) ** (-1 / e);
       return [c * k * (q + b + coin), Math.sin(a) * k * (q * 0.98 + b * 0.3)];
     });

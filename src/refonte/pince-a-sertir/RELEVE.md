@@ -13,3 +13,5 @@
   noir de forge mat, rouge moins vif, crasse aux joints et dans le trou de serrure.
 - **Tour t2** : plus de collerette : le fût forgé a la section du bras, un joint mince les sépare à 236 mm (gros plan) ; bossages des
   manchons plus creusés ; laque lisse, noir satiné uni. Chiffres des têtes : illisibles, non modélisés.
+- **Tour t3** : le départ des bras n'est plus un fût posé sur la tête : bourrelet étroit qui sort de sous la joue le long du bord, s'élargit et
+  se fond dans l'âme jusqu'au joint (gros plan) ; âme presque à fleur du bras (12,3 mm de demi-épaisseur, **supposé**). Crans des manchons plus marqués ; peinture à fines éraflures.
