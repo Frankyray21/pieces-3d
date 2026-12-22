@@ -116,6 +116,10 @@ export function corde(A, B, r, { via = [], colliers = [], sol = 0, boites = [], 
       if (b.b) { const X = o.x - b.c[0], Z = o.y - b.c[1], C = Math.cos(b.a), Q = Math.sin(b.a); o.x = b.c[0] + X * C - Z * Q; o.y = b.c[1] + X * Q + Z * C; }
     }
   };
+  // Nœuds proches d'un raccord ou d'un collier : là, le boyau se comporte en poutre encastrée.
+  const large = Math.max(4, Math.min(Math.floor(n / 2), Math.round((24 * r) / seg))), pres = [];
+  for (let i = 2; i <= n - 2; i++) if (!fixe.has(i) && [...fixe].some((k) => Math.abs(k - i) <= large)) pres.push(i);
+  const poutre = (i, w) => { m.copy(p[i - 1]).add(p[i + 1]).multiplyScalar(4).sub(p[i - 2]).sub(p[i + 2]).multiplyScalar(1 / 6); p[i].lerp(m, w); };
   const v = new THREE.Vector3(), m = new THREE.Vector3(), chute = 0.0016 * Math.min(1, seg / 0.05 + 0.3);
   for (let t = 0; t < tours; t++) {
     for (let i = 0; i <= n; i++) {
@@ -134,6 +138,7 @@ export function corde(A, B, r, { via = [], colliers = [], sol = 0, boites = [], 
         if (!h) p[i + 1].addScaledVector(v, -e * w);
       }
       for (let i = 1; i < n; i++) if (!fixe.has(i)) { m.copy(p[i - 1]).add(p[i + 1]).multiplyScalar(0.5).sub(p[i]); p[i].addScaledVector(m, raide); }
+      for (const i of pres) poutre(i, 0.7);
       for (const e of [2, 3, 5, 8, 12]) {
         const an = (e * seg) / (2 * courbe * r); if (an > 1.3 || e > n) continue;
         const c0 = 2 * courbe * r * Math.sin(an);
@@ -148,8 +153,11 @@ export function corde(A, B, r, { via = [], colliers = [], sol = 0, boites = [], 
       for (let i = 0; i <= n; i++) if (!fixe.has(i)) { if (p[i].y < bas) p[i].y = bas; sortir(p[i]); }
     }
   }
-  // Derniers plis de la simulation effacés, sans quitter le sol ni les raccords.
-  for (let t = 0; t < 14; t++) for (let i = 1; i < n; i++) if (!fixe.has(i)) { m.copy(p[i - 1]).add(p[i + 1]).multiplyScalar(0.5); p[i].lerp(m, 0.55); if (p[i].y < bas) p[i].y = bas; sortir(p[i]); }
+  // Derniers plis effacés, puis poutre encastrée près des raccords et des colliers : le boyau quitte la douille dans l'axe et
+  // tourne peu à peu (différences quatrièmes), sans quitter le sol ni les obstacles.
+  const finir = (o) => { if (o.y < bas) o.y = bas; sortir(o); };
+  for (let t = 0; t < 14; t++) for (let i = 1; i < n; i++) if (!fixe.has(i)) { m.copy(p[i - 1]).add(p[i + 1]).multiplyScalar(0.5); p[i].lerp(m, 0.55); finir(p[i]); }
+  for (let t = 0; t < 60; t++) for (const i of t % 2 ? pres : [...pres].reverse()) { poutre(i, 0.9); finir(p[i]); }
   return p;
 }
 
