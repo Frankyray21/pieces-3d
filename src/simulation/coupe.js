@@ -1272,6 +1272,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (k === regleVue) return;
     regleVue = k;
     const [l, h] = !sans && (seq || !(el.hidden || /efface/.test(el.className))) ? regle.place(lVue(), echTexte) : [-10, -8]; // (étape sans règle : la légende prend le coin)
+    panneau.classList.toggle('sans-regle', sans); // (la barre d'échelle, si elle est là, se pose au-dessus de la légende : coupe-legende.css)
     panneau.style.setProperty('--regle', `${/droite/.test(el.className) ? 0 : l + 10}px`);
     panneau.style.setProperty('--regle-h', `${h + 8}px`);
     panneau.style.setProperty('--geste', `${aideGeste.offsetHeight}px`); // la règle se pose au-dessus de l'aide des gestes (deux lignes sur un téléphone)
@@ -2302,7 +2303,11 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     cote.children[1].setAttribute('d', V && de < -3 ? `M${pt(A, -7, de)}L${pt(A, L + 6, de)}M${pt(A, L + 2, de)}L${pt(A, L + 2, -1)}` : '');
     const ta = cote.children[2], dit = V && de < -26 ? 'before (avant)' : '';
     if (ta.textContent !== dit) ta.textContent = dit;
-    if (dit) { ta.setAttribute('x', (A[0] - 20 * u[0] + de * v[0]).toFixed(1)); ta.setAttribute('y', (A[1] - 20 * u[1] + de * v[1]).toFixed(1)); }
+    if (dit) { // (du côté d'où vient le boîtier, sur son acier : les noms s'en écartent, rectCoteEcart)
+      const d = de - 9;
+      ta.setAttribute('x', (A[0] + 0.5 * L * u[0] + d * v[0]).toFixed(1)); ta.setAttribute('y', (A[1] + 0.5 * L * u[1] + d * v[1]).toFixed(1));
+      ta.style.textAnchor = v[0] > 0 ? 'end' : 'start';
+    }
     const t = cote.lastChild, M = [(A[0] + B[0]) / 2 + (L + 15) * u[0], (A[1] + B[1]) / 2 + (L + 15) * u[1]];
     if (t.textContent !== mot) t.textContent = mot;
     t.setAttribute('x', M[0].toFixed(1)); t.setAttribute('y', M[1].toFixed(1));

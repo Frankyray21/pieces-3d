@@ -10,3 +10,5 @@
 /* étape 5 : l'écart d'avant le réglage, en trait pâle à côté du nouveau (coterEcart, coupe.js) */
 .sm-coupe-cote path.avant { stroke: #ffd3a3; stroke-width: 2; stroke-dasharray: 5 5; opacity: .9; }
 .sm-coupe-cote text.avant { fill: #ffd3a3; font-weight: 600; font-size: 14px; }
+/* étapes sans la règle : la légende prend le coin ; la barre « 5 cm » (coupe-echelle.js) se pose au-dessus d'elle */
+.sm-coupe.sans-regle .sm-echelle:not(.droite) { bottom: calc(2px + var(--marge) + var(--geste, 20px) + 36px * var(--ech, 1)); }

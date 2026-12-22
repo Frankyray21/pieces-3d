@@ -722,7 +722,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     } else if (plan === 'cliquets') {
       const c = etendue('cliquets');
       if (c) {
-        const x = c.x1 - 0.045 * K;
+        const x = c.x1 - 0.024 * K; // (derrière les crochets, là où le cône pousse)
         for (const s of [1, -1]) { // le cône de la lance les écarte ; sa tête passée, le ressort les referme
           fleche(x, 0.3 * D, x, 0.62 * D, s, EFFORT, { a: entre(k, 0.344, 0.348) * (1 - entre(k, 0.3525, COUPS.passeLance)), devant: D, fixe: true });
           fleche(x, 0.68 * D, x, 0.3 * D, s, BOUGE, { a: entre(k, COUPS.passeLance - 0.0004, COUPS.passeLance + 0.0002) * (1 - entre(k, COUPS.accroche + 0.0006, COUPS.accroche + 0.0016)), devant: D, gros: 1.25, fixe: true });
@@ -735,7 +735,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       const g = etendue('goupille7'), b = etendue('baseLance'), d = etendue('douille'), v = verrous(), libre = k >= COUPS.libre;
       const w1 = entre(k, 0.36, 0.366), w2 = entre(r.tire, 0.02, 0.3), w3 = entre(r.replie, 0.01, 0.25), part = 1 - entre(k, COUPS.libre - 0.0006, COUPS.libre);
       // (l'effort s'arrête à la goupille 7, dans le bas de la lumière de la base : on les voit se toucher)
-      if (b && !libre) fleche(b.x1 - 0.001 * K, 0, g ? g.x1 + 0.0015 * K : b.x1 - 0.034 * K, 0, 1, EFFORT, { a: w1, devant: 1.2 * D, gros: 1 + 0.7 * w1 });
+      if (b && !libre) fleche(b.x1 - 0.001 * K, 0, g ? g.x1 + 0.0035 * K : b.x1 - 0.034 * K, 0, 1, EFFORT, { a: w1, devant: 1.2 * D, gros: 1 + 0.7 * w1 });
       else if (b) fleche(b.x1 - 0.002 * K, 0, b.x1 - 0.036 * K, 0, 1, BOUGE, { a: 1, devant: 1.2 * D, gros: 1.3 });
       if (g) etincelle((g.x0 + g.x1) / 2, 0, r.tire, 0.004, 0.2);
       if (d && v) {
