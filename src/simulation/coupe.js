@@ -942,7 +942,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         echOv.traverse((o) => { if (o.isMesh && !matsOvershot.includes(o.material)) matsOvershot.push(o.material); });
         overshot.add(echOv);
         ovCat = C.overshot; ovHaut = ovCat.haut * ALLONGE; ovBouche = ovCat.bouche * ALLONGE;
-        { overshot.updateWorldMatrix(true, true); const oeil = new THREE.Box3().setFromObject(C.overshot.parts[20]); cable.poser(ovHaut, (oeil.max.z - oeil.min.z) / 0.559); } // câble accroché à l'œil de l'overshot, dans ses deux manchons
+        cable.poser(ovHaut, ovCat.cable, ALLONGE); // câble accroché à l'œil de l'overshot, dans ses deux manchons
         X_LANCE = -L_TUBE + 0.02 - C.tetes[0].longueur * ALLONGE;
         // bague d'appui : au fond de la boîte du tube extérieur (rayons du catalogue), sinon dans le tube simple
         const [rB0, rB1] = H ? H.cotes.rBague.map((v) => v * AGRANDI) : [R.intD * 0.92, R.extI];

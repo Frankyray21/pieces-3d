@@ -515,7 +515,7 @@ export function formesFines({ fin = 1, matiere = null } = {}) {
   const torus = (R, r, nom = 'rubber', o) => S.torus(R, r, M(nom, 'torus'), o);
   const box = (w, h, d, nom = 'red', o) => S.box(w, h, d, M(nom, 'box'), o);
   const fitting = (d, len, nom = 'steel', o) => S.fitting(d, len, M(nom, 'fitting'), o);
-  return { ...S, lathe, slotted, entiere, roundHole, ring, washer, cyl, spring, nut, ball, extrude, bolt, bearing, torus, box, fitting };
+  return { ...S, fin, lathe, slotted, entiere, roundHole, ring, washer, cyl, spring, nut, ball, extrude, bolt, bearing, torus, box, fitting };
 }
 
 /** Modèles du catalogue (builders) construits avec les formes F (formesFines) au lieu de shapes.js ; bague indicatrice et
