@@ -527,25 +527,27 @@ export const avecFormes = (builders, F) => {
 
 // ------------------------------------------------------------------ tranche d'une pièce coupée
 
-const BISEAU = 0.00022; // largeur du petit chanfrein au bord de la tranche (m, valeur non validée, à l'œil)
+const BISEAU = 0.0004; // largeur du bord adouci de la tranche, où passe le trait de contour (m, valeur non validée, à l'œil)
 
 /**
- * Tranche d'une pièce coupée par le plan z = 0 du repère racine (moitié enlevée) : une vraie face plane, bordée d'un petit
- * chanfrein qui accroche la lumière, dans le repère de la pièce. Section calculée sur ses triangles (plan pris à 1 µm : les
+ * Tranche d'une pièce coupée par le plan z = 0 du repère racine (moitié enlevée) : une vraie face plane, au bord adouci (il
+ * accroche la lumière et porte le trait de contour), dans le repère de la pièce. Section calculée sur ses triangles (plan pris à 1 µm : les
  * pièces de révolution ont des sommets juste dedans), segments mis bout à bout en contours fermés. racine : repère où le
  * plan est z = 0 (matrices à jour). Rend une géométrie (position, normale, aBord : distance au bord en m) ou null.
  */
 export function trancheDe(mesh, racine) {
   const M = new THREE.Matrix4().copy(racine.matrixWorld).invert().multiply(mesh.matrixWorld), inv = M.clone().invert(), e = M.elements;
   const p = mesh.geometry.attributes.position, idx = mesh.geometry.index, nT = (idx ? idx.count : p.count) / 3;
-  const v = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], segs = [];
+  const v = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], segs = [], A = p.array, I = idx?.array, cote = new Uint8Array(p.count);
+  for (let i = 0, j = 0; i < p.count; i++, j += 3) cote[i] = e[2] * A[j] + e[6] * A[j + 1] + e[10] * A[j + 2] + e[14] > 1.3e-6 ? 1 : 0;
   for (let t = 0; t < nT; t++) {
+    const i0 = I ? I[3 * t] : 3 * t, i1 = I ? I[3 * t + 1] : i0 + 1, i2 = I ? I[3 * t + 2] : i0 + 2;
+    if (cote[i0] === cote[i1] && cote[i1] === cote[i2]) continue; // (presque tous les triangles : d'un seul côté du plan)
     for (let k = 0; k < 3; k++) {
-      const i = idx ? idx.getX(3 * t + k) : 3 * t + k, x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const i = 3 * (k ? (k > 1 ? i2 : i1) : i0), x = A[i], y = A[i + 1], z = A[i + 2];
       v[k][0] = e[0] * x + e[4] * y + e[8] * z + e[12]; v[k][1] = e[1] * x + e[5] * y + e[9] * z + e[13]; v[k][2] = e[2] * x + e[6] * y + e[10] * z + e[14] - 1.3e-6;
     }
-    const s = v.map((q) => q[2] > 0);
-    if (s[0] === s[1] && s[1] === s[2]) continue;
+    const s = [cote[i0], cote[i1], cote[i2]];
     const c = [];
     for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) {
       if (s[i] === s[j]) continue;
@@ -577,7 +579,9 @@ export function trancheDe(mesh, racine) {
     if (C.length >= 3) boucles.push(C.map((q) => new THREE.Vector2(q[0], q[1])));
   }
   const aire = (b) => THREE.ShapeUtils.area(b);
-  const dehors = boucles.filter((b) => aire(b) > 1e-8), trous = boucles.filter((b) => aire(b) < -1e-8);
+  // (plan qui rase le bord d'une fenêtre : des lamelles de moins de 0,2 mm, qui ne feraient que des tirets)
+  const mince = (b) => 2 * aire(b) < 0.0002 * b.reduce((l, q, i) => l + q.distanceTo(b[(i + 1) % b.length]), 0);
+  const dehors = boucles.filter((b) => aire(b) > 1e-8 && !mince(b)), trous = boucles.filter((b) => aire(b) < -1e-8);
   if (!dehors.length) return null;
   const pos = [], nor = [], bor = [];
   const _a = new THREE.Vector3(), nL = new THREE.Matrix3().getNormalMatrix(inv);
@@ -598,7 +602,7 @@ export function trancheDe(mesh, racine) {
     L.forEach((b, k) => b.forEach((q, i) => {
       const j = (i + 1) % b.length, r = b[j], q1 = R[k][i], r1 = R[k][j], l = Math.hypot(r.x - q.x, r.y - q.y) || 1;
       const n = [(0.75 * (r.y - q.y)) / l, (-0.75 * (r.x - q.x)) / l, 1];
-      for (const [s, o] of [[q, 0], [r, 0], [r1, 1], [q, 0], [r1, 1], [q1, 1]]) jeter(s.x, s.y, n, o);
+      for (const [s, o] of [[q, 0], [r, 0], [r1, 1], [q, 0], [r1, 1], [q1, 1]]) jeter(s.x, s.y, o ? Z : n, o);
     }));
   }
   const g = new THREE.BufferGeometry();
