@@ -1,6 +1,6 @@
 // Mât : poutre et accessoires (1.3), base du serre-tiges (1.4), pivot (1.5), guide de tiges (1.6), poulie (1.7), table
 // de la tête (1.8), vérin d'avance (1.11), vérin supérieur (1.12), arrêt à câble (1.13.x), réglage de l'œil (1.15).
-import { S, THREE, k, po, tXY, tYZ, tXZ, bx, cy, tu, to, hX, hZ, rr, arc, oblong, cord, cordR, ps, gr, mz, souder, memo, vis, frein, rond, ecr, ecrFrein, ecrEmbase, beta, oeil, zerk, jic, coude, boyau } from './outils.js';
+import { S, THREE, k, po, tXY, tYZ, tXZ, bx, cy, tu, to, hX, hZ, rr, arc, oblong, cord, cordR, ps, gr, mz, souder, memo, vis, frein, rond, ecr, ecrFrein, ecrEmbase, beta, oeil, zerk, jic, marquer, coude, boyau } from './outils.js';
 
 const R = 'red';
 export const AXE = 1235;      // axe de la broche (écrit, page 1.01)
@@ -334,7 +334,7 @@ export const verinAvance = (api) => {
     api.part('3', gr([memo('ecr127', () => S.nut(0.07, 0.02, 'zinc', { axis: 'x' }))], [f0 + s0 * 49, y, 0]), [d < 0 ? -1.08 : 2.0, 0, 0], n);
     api.part('5', gr([bagueGSM()], [d < 0 ? -648 : 2246, y, 0], [0, 0, d < 0 ? 90 : -90]), [d < 0 ? -0.96 : 1.82, 0, 0], n);
     api.part('13', coude(12, s0 < 0 ? '-x' : 'x', [d < 0 ? -700 : 2330, y, 0], 180), [d < 0 ? -1.15 : 2.1, 0, 0], n);
-    api.part('13', coude(12, '-z', [C + d * 200, y, -92], d < 0 ? -90 : 90), [0, 0.05, -0.25], { noLabel: true });
+    api.part('13', marquer(coude(12, '-z', [C + d * 200, y, -92], 90), d < 0 ? 'AVANCE_A' : 'AVANCE_B', 12), [0, 0.05, -0.25], { noLabel: true });
     // Bouchons, vis de blocage, rotules.
     api.part('6', cy('y', 15, y + 84, y + 92, C + d * 13, 0, 'blackOxide', 6), [d * 0.05, 0.2, 0], n);
     api.part('6', cy('z', 13, 66, 82, C + d * 200, y, 'blackOxide', 6), [d * 0.05, 0, 0.2], { noLabel: true });

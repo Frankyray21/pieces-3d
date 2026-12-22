@@ -1,6 +1,6 @@
 // Treuil de câble 10 000 pi UM-032-100A (pages 8.0 à 8.4), capot en position haute. Repère local : x = 0 au bout avant du
 // bâti (813 long), y = 0 sous le bâti, z = 0 au milieu ; transmission et volant côté +Z.
-import { S, k, tXY, tYZ, tXZ, bx, cy, tu, to, hX, hY, hZ, rr, arc, oblong, cord, cordR, gr, souder, memo, vis, rond, ecr, ecrFrein, zerk, jic, logoUM, chaineRouleaux } from './outils.js';
+import { S, k, tXY, tYZ, tXZ, bx, cy, tu, to, hX, hY, hZ, rr, arc, oblong, cord, cordR, gr, souder, memo, vis, rond, ecr, ecrFrein, zerk, jic, marquer, logoUM, chaineRouleaux } from './outils.js';
 
 const N = 'black';
 const T0 = [546, 245];      // axe du tambour
@@ -23,8 +23,7 @@ const bati = () => souder(
     tXY([[56, 128], [56, 226], [30, 222], ...arc(28, 205, 20, 95, 215, 6), [44, 140]], s * 275 - 6, s * 275 + 6, N, [oblong(34, 196, 40, 16, 60)])]),
   // Six trous bagués du tube avant (page 8.1), pattes du bras inférieur, tige de renvoi.
   [-190, 0, 190].flatMap((z) => [30, 74].map((y) => [tu('x', 13, 8, -2, 1, y, z, N, 20), tu('x', 13, 8, 50, 53, y, z, N, 20)])),
-  [-1, 1].map((s) => [tXY([[224, 165], [224, 185], ...arc(248, 181, 18, 160, 20, 8), [272, 185], [272, 165]], s * 372 - 5, s * 372 + 5, N, [[248, 181, 7]]), tYZ([[s * 300, 165], [s * 366, 165], [s * 366, 172], [s * 306, 172], [s * 306, 200], [s * 300, 200]], 172, 206, N), tYZ([[s * 300, 165], [s * 366, 165], [s * 366, 172], [s * 306, 172], [s * 306, 200], [s * 300, 200]], 368, 402, N)]),
-  cy('z', 8, -365, 160, 192, 300 + 90, 'blackOxide', 16));
+  [-1, 1].map((s) => [tXY([[224, 165], [224, 185], ...arc(248, 181, 18, 160, 20, 8), [272, 185], [272, 165]], s * 372 - 5, s * 372 + 5, N, [[248, 181, 7]]), tYZ([[s * 300, 165], [s * 366, 165], [s * 366, 172], [s * 306, 172], [s * 306, 200], [s * 300, 200]], 172, 206, N), tYZ([[s * 300, 165], [s * 366, 165], [s * 366, 172], [s * 306, 172], [s * 306, 200], [s * 300, 200]], 368, 402, N)]));
 
 /** Coussinet à semelle HCPE211. */
 const palier = () => memo('hcpe211', () => [
@@ -53,7 +52,7 @@ export const etape4 = (api, { sans = null } = {}) => {
   const [mx, my] = MO;
   api.part('18', souder(cy('z', 62, 56, 84, mx, my, 'blackCast', 40), [0, 1, 2].map((i) => tu('z', 60, 40, 85 + i * 13, 96 + i * 13, mx, my, 'blackCast', 40)), cy('z', 58, 84, 124, mx, my, 'blackCast', 36), cy('z', 56, 124, 176, mx, my, 'blackCast', 36), tXY([[mx - 34, my], [mx + 34, my], [mx + 30, my + 66], [mx - 30, my + 66]], 136, 178, 'blackCast'), cy('z', 48, 176, 196, mx, my, 'blackCast', 32), tXY(Array.from({ length: 8 }, (_, i) => arc(mx, my, i % 2 ? 56 : 72, i * 45 - 14 + 22.5, i * 45 + 14 + 22.5, 3)).flat(), 196, 212, 'blackCast'), cy('z', 16, 212, 296, mx, my, 'steel', 24),
     [-60, 0, 60, 120, 180, 240].map((a) => cy('z', 6, 52, 56, mx + 46 * Math.cos(a * Math.PI / 180), my + 46 * Math.sin(a * Math.PI / 180), 'blackOxide', 6))), [0, 0.06, -0.24]);
-  for (const x of [-22, 22]) api.part('1', jic(12, 'y', [mx + x, my + 65, 157]), [0, 0.18, -0.24], { noLabel: x > 0 });
+  for (const x of [-22, 22]) api.part('1', marquer(jic(12, 'y', [mx + x, my + 65, 157]), x < 0 ? 'TREUIL_A' : 'TREUIL_B', 12, false), [0, 0.18, -0.24], { noLabel: x > 0 });
   api.part('17', souder(tXY([[mx - 128, 103], [mx + 82, 103], [mx + 82, my + 30], [mx + 40, my + 84], [mx - 40, my + 84], [mx - 110, my + 40]], 212, 222, N, [[mx, my, 40], [mx - 96, my - 30, 10], ...[45, 135, 225, 315].map((a) => [mx + 62 * Math.cos(a * Math.PI / 180), my + 62 * Math.sin(a * Math.PI / 180), 5.6])])), [0, 0.06, -0.12]);
   [45, 135, 225, 315].forEach((a, i) => api.part('3', vis(0.4375, 1.5, 'z', [mx + 62 * Math.cos(a * Math.PI / 180), my + 62 * Math.sin(a * Math.PI / 180), 222]), [0, 0.06, 0.1], n1(i)));
   for (const [i, y] of [[0, my - 30], [1, 122]]) { const x = i ? mx + 62 : mx - 96; api.part('20', rond(0.75, '-z', [x, y, 212]), [0, 0.02, -0.3], n1(i)); api.part('5', vis(0.75, 2.5, '-z', [x, y, 208.6]), [0, 0.02, -0.38], n1(i)); }

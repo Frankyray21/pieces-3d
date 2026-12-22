@@ -81,7 +81,7 @@ export function ps(obj, [x, y, z] = [0, 0, 0], rot) {
   return obj;
 }
 /** Groupe posé. */
-export const gr = (objs, pos, rot) => ps(S.group(objs), pos, rot);
+export const gr = (objs, pos, rot) => ps(S.group([objs].flat(Infinity)), pos, rot);
 /** Copie symétrique par rapport au plan z = 0 (géométrie retournée, normales justes). */
 export function mz(obj) {
   const m = souder(obj);
@@ -118,6 +118,7 @@ export function souder(...objs) {
 const cache = new Map();
 /** Même géométrie pour tous les exemplaires. */
 export function memo(cle, fab) {
+  const q = S.setQuality(1); S.setQuality(q); if (q < 1) cle += `@${q}`; // vue d'ensemble : facettes allégées, cache à part
   if (!cache.has(cle)) {
     const g = souder(fab());
     g.traverse((o) => { if (o.isMesh) o.userData.hautUsure = 0.8; }); // géométrie partagée : hauteur d'usure moyenne
@@ -218,10 +219,27 @@ export function coude(t, axis = 'y', pos = [0, 0, 0], tour = 0, mat = 'zinc') {
     const bout = S.lathe([[0, 0.6 * D * k], [D * 0.58 * k, 0.6 * D * k], [D * 0.58 * k, 0.78 * D * k], [D * 0.42 * k, 0.8 * D * k], ...F, [D * 0.33 * k, D * 1.65 * k], [0, D * 1.65 * k]], mat, { seg: 18 });
     return [S.nut(D * 1.2 * k, D * 0.42 * k, mat, { pos: [0, D * 0.25 * k, 0] }), S.tube(pts.map(P3), D * 0.44 * k, mat, { seg: 14, radial: 12, ends: 'none' }), S.box(D * 0.95 * k, D * 0.95 * k, D * 0.9 * k, mat, { r: D * 0.2 * k, pos: [0, H * 1.0 * k, 0] }), gr([bout], [0, H * 1.05, 0], [0, 0, -90])];
   });
-  return orienter(gr([o], [0, 0, 0], [0, tour, 0]), axis, pos);
+  const g = orienter(gr([o], [0, 0, 0], [0, tour, 0]), axis, pos); g.userData.tour = tour;
+  return g;
 }
 /** Point de départ (mm) d'un boyau sur un coude, repère du coude : [avance, hauteur]. */
 export const boutCoude = (t) => { const D = (t / 16) * po + 7; return [D * 1.0, D * 1.1]; };
+/** Coude dont la sortie regarde vers dir (l'angle autour de l'axe est calculé). */
+export function coudeVers(t, axis, pos, dir, mat = 'zinc') {
+  const o = coude(t, axis, pos, 0, mat), a = new THREE.Vector3(0, 1, 0).applyQuaternion(o.quaternion), d0 = new THREE.Vector3(1, 0, 0).applyQuaternion(o.quaternion);
+  const d = new THREE.Vector3(...dir).projectOnPlane(a).normalize(), an = Math.atan2(new THREE.Vector3().crossVectors(d0, d).dot(a), d0.dot(d));
+  o.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(a, an));
+  o.userData.ports = [prise(o, [boutCoude(t)[0], boutCoude(t)[1], 0], [1, 0, 0])];
+  return o;
+}
+/** Point (mm, repère de l'assemblage) et direction d'un orifice donné dans le repère de l'objet posé. */
+export const prise = (o, p, d) => { o.updateMatrix(); return { p: new THREE.Vector3(...p).multiplyScalar(k).applyMatrix4(o.matrix).divideScalar(k).toArray(), d: new THREE.Vector3(...d).applyQuaternion(o.quaternion).toArray() }; };
+/** Orifices d'un té posé : [+X, −X, +Y] de son repère. */
+export const prisesTe = (o, t) => { const h = ((t / 16) * po + 7) * 1.12; return [prise(o, [h, 0, 0], [1, 0, 0]), prise(o, [-h, 0, 0], [-1, 0, 0]), prise(o, [0, h, 0], [0, 1, 0])]; };
+/** Boyau d'un orifice à l'autre : part et arrive dans l'axe des raccords, passe par les points donnés (mm). */
+export const lien = (A, B, via, r, material, endMaterial, e = 30) => { const av = (o, n) => o.p.map((c, i) => c + o.d[i] * n); return boyau([A.p, av(A, e), ...via, av(B, e), B.p], r, material, endMaterial); };
+/** Nomme l'orifice d'un raccord (t : tiret ; droit ou coudé) pour que la vue d'ensemble y branche un boyau. */
+export function marquer(o, nom, t, estCoude = true) { const q = boutCoude(t), a = ((o.userData.tour || 0) * Math.PI) / 180; o.userData.prise = estCoude ? { nom, p: [q[0] * Math.cos(a) * k, q[1] * k, -q[0] * Math.sin(a) * k], d: [Math.cos(a), 0, -Math.sin(a)] } : { nom, p: [0, hJic(t) * k, 0], d: [0, 1, 0] }; return o; }
 /** Té tournant : corps cube, trois sorties (±X et +Y). */
 export function te(t, pos = [0, 0, 0], rot, mat = 'brass') {
   return gr([memo(`te${t}_${mat}`, () => {
@@ -237,13 +255,27 @@ export const boyau = (pts, r, material = 'hose', endMaterial = 'zinc') => S.hose
  * Corde pesante : boyau posé par simulation (chaînons de longueur fixe, raideur de courbure, gravité, sol, boîtes à
  * contourner). pts = tracé de départ (m) ; d0, d1 = directions de sortie des raccords ; mou = excédent de longueur.
  */
-export function poser(pts, r, { d0, d1, sol = true, boites = [], mou = 1.0, tours = 900, pas = 0.055, raide = 0.35 } = {}) {
+export function poser(pts, r, { d0, d1, sol = true, boites = [], mou = 1.0, tours = 480, pas = 0.055, raide = 0.35, courbe = 8 } = {}) {
   const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
   const L0 = c.getLength(), n = Math.max(12, Math.round((L0 * mou) / pas)), seg = (L0 * mou) / n;
   const p = c.getSpacedPoints(n), q = p.map((v) => v.clone());
   const fixe = new Set([0, n]);
   const tenir = (i0, dir, s) => { if (!dir) return; const d = new THREE.Vector3(...dir).normalize(); for (let j = 1; j <= 2; j++) { p[i0 + s * j].copy(p[i0]).addScaledVector(d, seg * j); fixe.add(i0 + s * j); } };
   tenir(0, d0, 1); tenir(n, d1, -1);
+  // Point repoussé hors des obstacles par la face la plus proche.
+  const sortir = (o0) => {
+    for (const b of boites) {
+      // Boîte droite [x0, x1, y0, y1, z0, z1], ou { b, c: [x, y], a } : tournée de a (rad) autour d'un axe Z.
+      const [x0, x1, y0, y1, z0, z1] = b.b || b, o = o0;
+      if (b.b) { const X = o.x - b.c[0], Y = o.y - b.c[1], C = Math.cos(b.a), Q = Math.sin(b.a); o.x = b.c[0] + X * C + Y * Q; o.y = b.c[1] - X * Q + Y * C; }
+      if (o.x > x0 - r && o.x < x1 + r && o.y > y0 - r && o.y < y1 + r && o.z > z0 - r && o.z < z1 + r) {
+        const f = [[o.x - x0 + r, 'x', x0 - r], [x1 + r - o.x, 'x', x1 + r], [o.y - y0 + r, 'y', y0 - r], [y1 + r - o.y, 'y', y1 + r], [o.z - z0 + r, 'z', z0 - r], [z1 + r - o.z, 'z', z1 + r]].filter((u) => !(sol && u[1] === 'y' && u[2] < r));
+        f.sort((a, b) => a[0] - b[0]);
+        o[f[0][1]] = f[0][2];
+      }
+      if (b.b) { const X = o.x - b.c[0], Y = o.y - b.c[1], C = Math.cos(b.a), Q = Math.sin(b.a); o.x = b.c[0] + X * C - Y * Q; o.y = b.c[1] + X * Q + Y * C; }
+    }
+  };
   const v = new THREE.Vector3(), m = new THREE.Vector3();
   for (let t = 0; t < tours; t++) {
     for (let i = 0; i <= n; i++) {
@@ -251,7 +283,7 @@ export function poser(pts, r, { d0, d1, sol = true, boites = [], mou = 1.0, tour
       v.copy(p[i]).sub(q[i]).multiplyScalar(0.93);
       q[i].copy(p[i]);
       if (sol && p[i].y <= r + 0.0015) { v.x *= 0.35; v.z *= 0.35; }
-      p[i].add(v); p[i].y -= 0.0011;
+      p[i].add(v); p[i].y -= 0.0016;
     }
     for (let it = 0; it < 5; it++) {
       for (let i = 0; i < n; i++) {
@@ -264,20 +296,21 @@ export function poser(pts, r, { d0, d1, sol = true, boites = [], mou = 1.0, tour
       }
       // Raideur : chaque nœud tiré vers le milieu de ses voisins.
       for (let i = 1; i < n; i++) if (!fixe.has(i)) { m.copy(p[i - 1]).add(p[i + 1]).multiplyScalar(0.5).sub(p[i]); p[i].addScaledVector(m, raide); }
+      // Rayon de courbure minimal : deux nœuds voisins d'un même arc ne se rapprochent pas en deçà de la corde.
+      for (const e of [2, 4]) { const c0 = 2 * courbe * r * Math.sin((e * seg) / (2 * courbe * r)); if (e * seg < 2.6 * courbe * r) for (let i = 0; i + e <= n; i++) {
+        v.copy(p[i + e]).sub(p[i]); const d = v.length() || 1e-6; if (d >= c0) continue;
+        const a = fixe.has(i), b = fixe.has(i + e); if (a && b) continue; const w = ((d - c0) / d) * (a || b ? 1 : 0.5) * 0.8;
+        if (!a) p[i].addScaledVector(v, w); if (!b) p[i + e].addScaledVector(v, -w);
+      } }
       for (let i = 0; i <= n; i++) {
         if (fixe.has(i)) continue;
         if (sol && p[i].y < r) p[i].y = r;
-        for (const [x0, x1, y0, y1, z0, z1] of boites) {
-          const o = p[i];
-          if (o.x > x0 - r && o.x < x1 + r && o.y > y0 - r && o.y < y1 + r && o.z > z0 - r && o.z < z1 + r) {
-            const f = [[o.x - x0 + r, 'x', x0 - r], [x1 + r - o.x, 'x', x1 + r], [o.y - y0 + r, 'y', y0 - r], [y1 + r - o.y, 'y', y1 + r], [o.z - z0 + r, 'z', z0 - r], [z1 + r - o.z, 'z', z1 + r]].filter((u) => !(sol && u[1] === 'y' && u[2] < r));
-            f.sort((a, b) => a[0] - b[0]);
-            o[f[0][1]] = f[0][2];
-          }
-        }
+        sortir(p[i]);
       }
     }
   }
+  // Derniers plis de la simulation effacés, sans quitter le sol ni les raccords.
+  for (let t = 0; t < 14; t++) for (let i = 4; i < n - 3; i++) if (!fixe.has(i) && (t < 5 || (i > 8 && i < n - 8))) { const y = p[i].y; m.copy(p[i - 1]).add(p[i + 1]).multiplyScalar(0.5); p[i].lerp(m, 0.6); if (sol && p[i].y < Math.max(r, Math.min(y, r + 0.002))) p[i].y = r; sortir(p[i]); }
   return p.map((o) => o.toArray());
 }
 

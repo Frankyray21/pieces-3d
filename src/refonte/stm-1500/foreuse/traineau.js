@@ -1,6 +1,6 @@
 // Traîneau (page 1.1), support d'avance (feuille « parts list » FBRA-002-600BB), vérins (1.9), jambes et attelage (1.10),
 // plateforme rotative (1.14), roue et moyeu (3.2.1). Repère commun de la foreuse : voir RELEVE.md.
-import { S, THREE, k, po, tXY, tYZ, tXZ, bx, cy, tu, hX, hZ, hY, rr, arc, oblong, cord, cordR, ps, gr, mz, souder, memo, vis, frein, rond, ecr, ecrFrein, ecrEmbase, beta, chaine, maillon, zerk, jic, coude, boutCoude, hJic, to } from './outils.js';
+import { S, THREE, k, po, tXY, tYZ, tXZ, bx, cy, tu, hX, hZ, hY, rr, arc, oblong, cord, cordR, ps, gr, mz, souder, memo, vis, frein, rond, ecr, ecrFrein, ecrEmbase, beta, chaine, maillon, zerk, jic, marquer, coude, boutCoude, hJic, to } from './outils.js';
 
 const N = 'black'; // traîneau noir (photos des machines et page couverture)
 export const PIV = [-482, 597]; // pivot avant du support (x, y)
@@ -112,8 +112,8 @@ export const traineau = (api, { cales = false } = {}) => {
   for (const s of [-1, 1]) {
     const X = -330, Y = 130, Z = s * 262;
     api.part('6', ps(df10(), [X, Y, Z]), [0, 0.12, 0]);
-    for (const x of [-34, 34]) for (const c of [-1, 1]) api.part('1', jic(8, c > 0 ? 'z' : '-z', [X + x, Y + 47, Z + c * 40]), [0, 0.12, c * 0.08], { noLabel: true });
-    api.part('1', jic(8, 'x', [X + 96, Y + 47, Z]), [0.08, 0.12, 0], { noLabel: true });
+    for (const x of [-34, 34]) for (const c of [-1, 1]) api.part('1', marquer(jic(8, c > 0 ? 'z' : '-z', [X + x, Y + 47, Z + c * 40]), `DF${s}_${x > 0 ? 1 : 0}_${c}`, 8, false), [0, 0.12, c * 0.08], { noLabel: true });
+    api.part('1', marquer(jic(8, 'x', [X + 96, Y + 47, Z]), `DF${s}_P`, 8, false), [0.08, 0.12, 0], { noLabel: true });
     api.part('1', jic(8, 'y', [X, Y + 84, Z]), [0, 0.2, 0], { noLabel: s < 0 });
     api.part('2', ps(memo('6505', () => [cy('y', 13.5, 0, 14, 0, 0, 'zinc', 6), cy('y', 10, 14, 24, 0, 0, 'zinc', 20), cy('y', 13.5, 24, 38, 0, 0, 'zinc', 6)]), [X, Y + 100, Z]), [0, 0.28, 0]);
     api.part('5', ps(memo('bkh', () => [bx(-20, 20, 0, 44, -17, 17, 'zinc', 3), cy('y', 15, -8, 52, 0, 0, 'zinc', 6), cy('z', 8, 17, 24, 0, 22, 'steel', 16), S.rod([0, 0.022, 0.026], [0, 0.104, 0.052], 0.0055, 'zinc'), S.at(S.ball(0.0085, 'zinc'), [0, 0.107, 0.053])]), [X, Y + 146, Z], s < 0 ? [0, 180, 0] : null), [0, 0.36, 0]);
@@ -201,8 +201,8 @@ function verinBascule(api, L, poseG) {
   });
   for (const a of [-17, 17]) add('13', gr([cbca()], [B[0] + a, B[1] + 45, B[2]]), [0, 0.34, 0], { noLabel: a > 0 });
   // Raccords : trois coudes au bloc, montée droite depuis l'orifice de tige, tube rigide vers l'orifice de fond.
-  add('8', coude(8, '-x', [B[0] - 38, B[1] + 12, B[2]], 0), [-0.12, 0.22, 0]);
-  add('8', coude(8, 'x', [B[0] + 38, B[1] + 12, B[2]], 0), [0.12, 0.22, 0], { noLabel: true });
+  add('8', marquer(coude(8, '-x', [B[0] - 38, B[1] + 12, B[2]], 0), 'INCL_A', 8), [-0.12, 0.22, 0]);
+  add('8', marquer(coude(8, 'x', [B[0] + 38, B[1] + 12, B[2]], 180), 'INCL_B', 8), [0.12, 0.22, 0], { noLabel: true });
   add('8', coude(8, '-x', [B[0] - 38, B[1] - 22, B[2]], 180), [-0.12, 0.14, 0], { noLabel: true });
   add('7', jic(8, 'y', [bati - 6, 58, 0]), [0, 0.1, 0]);
   add('10', gr([memo('6402', () => [cy('y', 13.5, 0, 14, 0, 0, 'zinc', 6), cy('y', 11, 14, 22, 0, 0, 'zinc', 18)])], [bati - 6, 74, 0], [22, 0, 0]), [0, 0.16, 0]);
