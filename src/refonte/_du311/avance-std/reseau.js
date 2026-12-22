@@ -104,7 +104,7 @@ export function reseau(P, e = false) {
 /** Attache de boyaux (P020-7) : bande autour d'un faisceau ; c : centre, axe, contour dans le plan (u, v). */
 export function attache({ c, d, h }, e) {
   const g = new THREE.BufferGeometry(), y = V(d), x = V(Math.abs(y.y) < 0.9 ? [0, 1, 0] : [1, 0, 0]).cross(y).normalize(), z = x.clone().cross(y), C = V(c), n = h.length / 2, w = 0.0055, t = 0.0016, P = [], pt = (i, k, s) => { const j = i % n; const u = h[2 * j], v = h[2 * j + 1], l = Math.hypot(u, v), f = 1 + (k * t) / l; return C.clone().addScaledVector(x, u * f).addScaledVector(z, v * f).addScaledVector(y, s * w); };
-  const f = (A, B, E, F) => P.push(...A.toArray(), ...B.toArray(), ...E.toArray(), ...A.toArray(), ...E.toArray(), ...F.toArray());
+  const f = (A, B, E, F) => P.push(...A.toArray(), ...E.toArray(), ...B.toArray(), ...A.toArray(), ...F.toArray(), ...E.toArray());
   for (let i = 0; i < n; i++) { f(pt(i, 1, -1), pt(i + 1, 1, -1), pt(i + 1, 1, 1), pt(i, 1, 1)); f(pt(i, 0, 1), pt(i, 1, 1), pt(i + 1, 1, 1), pt(i + 1, 0, 1)); f(pt(i, 1, -1), pt(i, 0, -1), pt(i + 1, 0, -1), pt(i + 1, 1, -1)); }
   void e; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals();
   return new THREE.Mesh(g, S.box(1, 1, 1, 'plastic').material);

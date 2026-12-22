@@ -16,7 +16,7 @@ const ZB = -0.86, ZT = 0.524;           // chape du pied, chape de la tige (char
 /** Montant : flanc de 5/8 po au contour donné, semelle avant de 5 po, bossages des arbres. */
 function montant(s, c, flanc, trous, ep = 0.016) {
   const z = (a, b) => [s * a, s * b], o = [], { a, b } = c, y0 = b - 0.113, y1 = b + 2 * HB + 0.12;
-  o.push(tz(flanc, ep, R, { z: s * (HW - 0.012 - ep / 2), trous: [[a, b, 0.077], [a, b + 2 * HB, 0.077], ...trous] }));
+  o.push(tz(flanc, ep, R, { z: s * (HW - 0.012 - ep / 2), trous: [arcs(a, b, 0.077, 314.5, 45.5, 24), arcs(a, b + 2 * HB, 0.077, 314.5, 45.5, 24), ...trous] })); // moyeux : perçages arrêtés à 1 mm du chant avant
   o.push(bloc(a + 0.04, a + 0.055, y0 + 0.01, y1 - 0.01, ...z(HW - 0.139, HW - 0.012), R, 0.0015));
   for (const y of [b, b + 2 * HB]) o.push(bague(0.078, RA + 0.0006, s > 0 ? 0.752 : -HW + 0.004, s > 0 ? HW - 0.004 : -0.752, R, 'z', [a, y, 0], 40), S.weldRing(0.079, 0.009, R, { axis: 'z', pos: [a, y, s * (HW - 0.012)] }));
   return o;

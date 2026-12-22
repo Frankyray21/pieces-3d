@@ -18,8 +18,8 @@ export function sensTour(p) {
   for (let i = 0; i < n; i++) { const u = p[i], v = p[(i + 1) % n]; s += u[0] * v[1] - v[0] * u[1]; }
   return s < 0 ? [...p].reverse() : p;
 }
-/** Formes communes, avec un tour qui ne sort jamais une pièce à l'envers. */
-const S = { ...formes, lathe: (profil, m, o) => formes.lathe(sensTour(profil), m, o) };
+/** Formes communes, avec un tour et une extrusion (épaisseur donnée négative) qui ne sortent jamais une pièce à l'envers. */
+const S = { ...formes, extrude: (pts, ep, m, o) => formes.extrude(pts, Math.abs(ep), m, o), lathe: (profil, m, o) => formes.lathe(sensTour(profil), m, o) };
 export { S, THREE };
 export const PI = Math.PI;
 export const rad = (d) => (d * PI) / 180;

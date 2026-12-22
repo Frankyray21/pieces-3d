@@ -48,7 +48,7 @@ export const PLACES_TVK = {
 };
 /** Places sur la version à roues (P012, 98 px/m ; ± 15 cm). */
 export const PLACES_STD = {
-  ema_avant: [[0.5, 1.25, 0.8], PI], ema_jauges: [[-4.05, 1.5, -0.6], -PI / 2], ema_cabine: [[-0.55, 1.45, 0.45], PI / 2],
+  ema_avant: [[1.77, 1.385, 0.855], PI], ema_jauges: [[-4.05, 1.5, -0.6], -PI / 2], ema_cabine: [[-0.55, 1.45, 0.45], PI / 2],
   ecran: [[-0.6, 1.42, 0.25], PI / 2], icm: [[-3.95, 1.45, -0.55], -PI / 2], reservoir: [[-3.95, 0.75, 0.3], 0], cartouche: [[-2.75, 1.0, -0.6], 0],
   buse_avant_gauche: [[1.1, 0.95, -0.6], [-0.4, -0.7, 0.6]], buse_avant_droite: [[0.6, 0.95, -0.35], [0, -0.3, 1]], buse_cabine: [[-0.42, 0.75, -0.65], [0.3, -0.7, 0.6]],
   buse_arriere_gauche: [[-1.23, 1.75, -0.65], [-0.4, -0.7, 0.6]], buse_arriere_droite: [[-2.55, 1.75, 0.6], [0.3, -0.4, -0.85]], buse_groupe: [[-2.9, 1.7, 0.6], [-0.5, -0.7, -0.5]],

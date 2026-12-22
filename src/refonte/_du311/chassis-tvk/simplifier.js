@@ -2,7 +2,7 @@
 // elles-mêmes gardent toutes leurs facettes. Une géométrie partagée n'est traitée qu'une fois.
 import * as THREE from 'three';
 
-const NQ = 2.2, EP = 0.0008;
+const NQ = 2.2, EP = 0.0005;
 // Tables à adressage ouvert, gardées d'une géométrie à l'autre : dix fois moins de travail qu'une Map par sommet.
 let TP = new Int32Array(1 << 12), TV = new Int32Array(1 << 12);
 const melange = (a, b, c) => { let h = Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791); h = Math.imul(h ^ (h >>> 15), 0x9e3779b1); return h ^ (h >>> 13); };
@@ -50,12 +50,12 @@ function fusionner(g, pas) {
   return o;
 }
 /** Allège tous les maillages d'un objet déjà posé. garder(mesh) : maillages laissés tels quels. */
-// Zinc et laiton (raccords) : deux fois moins, les boyaux s'y vissent.
-export function simplifier(racine, pas = 0.0035, garder = () => false) {
+// Zinc et laiton (raccords) : moins (fin × pas) et 5 mm au plus, les boyaux s'y vissent.
+export function simplifier(racine, pas = 0.0035, garder = () => false, fin = 0.5) {
   const vus = new Map();
   racine.traverse((m) => {
     if (!m.isMesh || garder(m) || m.material?.map || Array.isArray(m.material)) return; const g = m.geometry; let r = vus.get(g);
-    if (r === undefined) { r = g.userData.replie ? null : fusionner(g, /zinc|brass/i.test(m.material.name || '') ? pas * 0.5 : pas); vus.set(g, r); }
+    if (r === undefined) { r = g.userData.replie ? null : fusionner(g, /zinc|brass/i.test(m.material.name || '') ? Math.min(pas * fin, 0.00525) : pas); vus.set(g, r); }
     if (r) m.geometry = r;
   });
 }
