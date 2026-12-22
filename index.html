@@ -23,7 +23,8 @@
     <div class="search-slot" id="searchslot"></div>
   </header>
 
-  <main class="workspace" id="workspace" data-pane="stage">
+  <!-- « inert » tant que l'accueil le recouvre (showCatalogue, src/main.js). -->
+  <main class="workspace" id="workspace" data-pane="stage" inert>
     <nav class="rail pane" id="rail" aria-label="Assemblages"></nav>
 
     <section class="stage pane" id="stage">
@@ -109,7 +110,7 @@
     </section>
   </main>
 
-  <nav class="mtabs" id="mtabs" aria-label="Sections">
+  <nav class="mtabs" id="mtabs" aria-label="Sections" inert>
     <button type="button" data-pane="rail">Assemblages</button>
     <button type="button" data-pane="stage" class="on">Vue</button>
     <button type="button" data-pane="panel">Pièces</button>

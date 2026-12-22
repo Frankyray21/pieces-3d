@@ -316,9 +316,11 @@ function addressToken() {
   try { return decodeURIComponent(h); } catch { return h; }
 }
 
-/** Accueil montré ou caché. */
+/** Accueil montré ou caché. L'espace de travail qu'il recouvre sort de la tabulation et des lecteurs d'écran. */
 function showCatalogue(on) {
   $('#catalogue').hidden = !on;
+  $('#workspace').inert = on;
+  $('#mtabs').inert = on;
 }
 
 /** Accueil : la liste des équipements. Il ne dépend des données d'aucune machine. */
