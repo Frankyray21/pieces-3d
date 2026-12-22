@@ -891,10 +891,10 @@ def bulles_json(data, pages, own, hs):
         rows = owner_rows(data, *o) if o else []
         for ref, x, y, r in items:
             box = [round(x - r, 3), round(y - r * W / H, 3), round(2 * r, 3), round(2 * r * W / H, 3)]
-            by_ref.setdefault(s, []).append([ref, *box])
-            for row in rows:
-                if str(row[0]).split('#')[0] != ref:
-                    continue
+            # La liste écrit parfois « 11* » là où le dessin porte « 11 » : la bulle prend le repère de la liste, sinon elle ne choisit aucune ligne.
+            lignes = [row for row in rows if str(row[0]).split('#')[0].strip('*') == ref]
+            by_ref.setdefault(s, []).append([str(lignes[0][0]).split('#')[0] if lignes else ref, *box])
+            for row in lignes:
                 extra = row[4] if len(row) > 4 and isinstance(row[4], dict) else {}
                 keys = {norm_pn(row[1])} | {norm_pn(v) for v in (extra.get('sizes') or {}).values() if is_pn_text(v)}
                 for k in filter(None, keys):

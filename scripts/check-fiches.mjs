@@ -210,20 +210,25 @@ for (const eq of avec('donnees')) {
   const relues = outil('atelier', 'bulles_relues.json'), lp12 = outil('lp12', 'bulles_relues.json');
   for (const eq of avec('bulles').filter((id) => lire(id, 'bulles').reperes)) {
     const { assemblies, documents = [] } = lire(eq, 'data'), listes = {}, lp = eq === 'lp12-4845';
+    // Repère tel que la liste l'écrit (« 11* ») : la vue sans 3D choisit la ligne par lui ; le dessin, lui, porte « 11 ».
+    const nu = (r) => String(r).replace(/^[*#]+|[*#]+$/g, ''), norme = (p) => String(p || '').toUpperCase().replace(/^\*/, '').replace(/\s/g, '');
     for (const [id, a] of [...Object.entries(assemblies), ...documents.map((d) => [d.id, d])]) {
-      for (const s of [id, ...(a.sheets || []), ...(a.lists || [])]) listes[s] ??= new Set((a.parts || []).map((r) => String(r[0]).replace(/^[*#]+|[*#]+$/g, '')));
+      for (const s of [id, ...(a.sheets || []), ...(a.lists || [])]) listes[s] ??= new Map((a.parts || []).map((r) => [String(r[0]), r]));
     }
     // LP12 : coin du chiffre lu (cadre = chiffre + 0,42 et 0,35 de sa hauteur, tools/lp12/bulles.py) ; ailleurs : centre de la bulle
     const bulles = Object.entries(lire(eq, 'bulles').reperes).flatMap(([s, l]) => l.map(([ref, x, y, w, h]) => ({ s, ref, x: x + (lp ? 0.42 * h / 1.7 : w / 2), y: y + (lp ? 0.35 * h / 1.7 : h / 2) })));
-    const ici = (s, x, y, d) => bulles.filter((b) => b.s === s && Math.abs(b.x - x) < d && Math.abs(b.y - y) < d).map((b) => b.ref);
+    const ici = (s, x, y, d) => bulles.filter((b) => b.s === s && Math.abs(b.x - x) < d && Math.abs(b.y - y) < d).map((b) => nu(b.ref));
     const hors = bulles.filter((b) => !listes[b.s]?.has(b.ref)).map((b) => `${b.s} : repère ${b.ref} absent de la liste`);
     // Lectures corrigées à l'œil sur l'image : [feuille, repère imprimé (« » : aucune bulle), repères publiés à cet endroit]
     const vues = lp
       ? [...Object.entries(lp12.ajouter).flatMap(([s, l]) => l.map(([ref, x, y]) => [s, ref, ici(s, x, y, 0.01).filter((r) => r === ref)])),
         ...Object.entries(lp12.retirer).flatMap(([s, l]) => l.map(([ref, x, y]) => [s, '', ici(s, x, y, 0.01).filter((r) => r === ref)]))]
-      : Object.entries(relues[eq] || {}).flatMap(([s, l]) => l.map(([ref, x, y]) => [s, listes[s]?.has(ref) ? ref : '', ici(s, x, y, 0.0015)]));
+      : Object.entries(relues[eq] || {}).flatMap(([s, l]) => l.map(([ref, x, y]) => [s, [...(listes[s]?.keys() || [])].some((r) => nu(r) === ref) ? ref : '', ici(s, x, y, 0.0015)]));
     const faux = vues.filter(([, ref, trouve]) => trouve.join() !== ref).map(([s, ref, trouve]) => `${s} : ${trouve.join() || 'rien'} au lieu de ${ref || 'rien'}`);
     verifie(bulles.length && vues.length && !hors.length && !faux.length, `${eq} : ${bulles.length} bulles cliquables, toutes dans la liste de leur planche ; ${vues.length} lectures corrigées à l'œil respectées${[...hors, ...faux].slice(0, 8).map((x) => ` ; ${x}`).join('')}`);
+    // « Voir sur le dessin » (fiche.js) cherche la bulle par le numéro de la pièce : chaque ligne qui a une bulle doit l'avoir aussi sous son numéro.
+    const parNumero = lire(eq, 'bulles').pages, muettes = [...new Set(bulles.filter((b) => { const pn = norme(listes[b.s]?.get(b.ref)?.[1]); return pn && !parNumero[b.s]?.[pn]; }).map((b) => `${b.s} réf. ${b.ref}`))];
+    verifie(!muettes.length, `${eq} : chaque pièce qui a une bulle s'entoure depuis sa fiche (« Voir sur le dessin »)${muettes.length ? ` ; ${muettes.length} non : ${muettes.slice(0, 20).join(', ')}` : ''}`);
   }
 }
 
