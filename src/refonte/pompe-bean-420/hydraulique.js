@@ -15,6 +15,8 @@ function boite() {
   // Bloc des cylindres : face avant percée des culasses, jupe creuse vers le bâti.
   g.push(C(rect(-BL.z, BL.z, BL.y0, BL.y1, 0.3), BL.x0, 1.5, { axe: 'x', trous: [...culasses, ...gj], r: 0.11 }));
   g.push(C(rect(-BL.z + 0.01, BL.z - 0.01, BL.y0 + 0.01, BL.y1 - 0.01, 0.3), 1.3, BL.x1, { axe: 'x', trous: [rect(-4.9, 4.9, BL.y0 + 0.31, BL.y1 - 0.31, 0.2)], r: 0.08 }));
+  // Bord d'appui de la jupe contre la bride du bâti : sur la photo, le joint est fermé, un simple trait sombre.
+  g.push(C(rect(-4.95, 4.95, BL.y0 + 0.2, BL.y1 - 0.25, 0.15), BL.x1 - 0.25, BL.x1 + 0.012, { axe: 'x', trous: [rect(-4.79, 4.79, BL.y0 + 0.36, 7.1, 0.12)], r: 0 }));
   // Collecteur de refoulement et ses deux blocs de bout, plus hauts et plus larges, coins de 0,65 po.
   g.push(C(arrondi([[-Q.x, Q.y0, 0.16], [Q.x, Q.y0, 0.16], [Q.x, Q.y1, 0.16], [-Q.x, Q.y1, 0.16]]), -5.5, 5.5, { r: 0.05 }));
   for (const z of ZC) g.push(T([[1.3, Q.y1 - 0.05], [1.3, Q.y1 + 0.02], [1.22, Q.y1 + 0.07], [0.96, Q.y1 + 0.07], [0.96, Q.y1 - 0.05]], { pos: [0, 0, z], seg: 36 }));

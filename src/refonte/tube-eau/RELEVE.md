@@ -27,6 +27,11 @@ modèle, tout conforme. Masse calculée : bac 444,5 lb (cartouche 443,9), flotte
 - Coins du haut soudés d'un bord à l'autre (plus de fente), cordons inégaux ; coulures sous le rebord, poussière au pied, crasse
   aux joints : `src/refonte/_eau/patine.js`.
 
+**Ronde 2, tour 2**
+- Angles et pourtour des bouts : un cordon rempli de part en part dans le joint ouvert de 3/16 po, saillant dehors et dedans.
+- Coulures rares et fondues, poussière au pied seulement ; crasse grenue de la flotte et tache du coude retirées.
+- Construction allégée : l'usure commune ne sert plus qu'aux boyaux, volume de crasse à maille de 11 mm.
+
 **Bouts LIBRE de l'audit des raccords, voulus** (P01 : 5 ; P03 seule : 7)
 - repère 7, pression et retour ; repère 8, drain : raccords rapides capuchonnés au sol, le groupe hydraulique n'est pas compris ;
 - repère 16, refoulement : raccord rapide capuchonné au sol, la foreuse ne fait pas partie de l'équipement ;
