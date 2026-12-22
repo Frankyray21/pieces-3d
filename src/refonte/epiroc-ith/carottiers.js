@@ -422,20 +422,20 @@ function carottier(p) {
     t.o.position.x = xT; pl(r.tete, t.o, { rang: 'T' });
     const R = c.trou, haut = R + 0.075;
     // émerillon et son adaptateur
-    let xh = Ft;
+    let xh = Ft, yws = 0; // yws : dessus de l'émerillon, raccord d'eau compris
     if (r.ws) {
       const j = r.wsa ? JR[p.filetWS] : null, La = c.tige[0] * 2.0;
       if (r.sb) { const q = adaptateurPro(c, Ft, 'bruni'); pl(r.ws, q.o); xh = Ft + q.L; }
       if (r.wsa) { pl(r.wsa, adaptateurTige(c, Ft, La, j, { m: st.adaptateur })); xh = Ft + La; }
       const w = sousAss(api, p.ws, () => fondre(tube(0, 0.16, 0.045, r.wsa ? j.R + J : 0.02, 'usine')));
-      w.o.position.x = xh - (w.a.seat ?? 0); pl(r.ws, w.o);
+      w.o.position.x = xh - (w.a.seat ?? 0); yws = boite(w.o).max.y; pl(r.ws, w.o);
     }
     // seconde rangée : outils qui prennent la place de l'émerillon ou descendent dans les tiges, posés à côté
     let xd = null;
     if (r.hp) {
-      const La = c.tige[0] * 2.0, X = Ft - 0.05;
-      pl(r.hpa, pose(adaptateurTige(c, X, La, JR.NW, { m: st.adaptateur }), [0, haut + 0.01, 0]), { rang: 'H', ordre: 9 });
-      pl(r.hp, pose(bouchonLevage(st.cassure), [X + La, haut + 0.01, 0]), { rang: 'H', ordre: 10 });
+      const La = c.tige[0] * 2.0, X = Ft - 0.05, bl = bouchonLevage(st.cassure), yh = Math.max(haut + 0.01, yws + 0.02 - boite(bl).min.y);
+      pl(r.hpa, pose(adaptateurTige(c, X, La, JR.NW, { m: st.adaptateur }), [0, yh, 0]), { rang: 'H', ordre: 9 });
+      pl(r.hp, pose(bl, [X + La, yh, 0]), { rang: 'H', ordre: 10 });
       xd = X - c.JT.L;
     }
     if (r.sb) {

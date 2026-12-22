@@ -161,7 +161,9 @@ export function perce(ext, int, trous, m = 'acier', { seg = 72 } = {}) {
   const X0 = ext[0][0], X1 = ext[ext.length - 1][0], s = new Sac(), E = 1e-7;
   const cont = [];
   for (const t of trous) for (const d of [-TAU, 0, TAU]) { const c = t.map(([x, a]) => [x, a + d]); if (c.some((p) => p[1] > 0) && c.some((p) => p[1] < TAU)) cont.push(c); }
-  const bords = [0, TAU, ...Array.from({ length: seg }, (_, k) => (k * TAU) / seg), ...cont.flatMap((c) => c.map((p) => p[1]).filter((a) => a > 0 && a < TAU))].sort((a, b) => a - b).filter((a, i, l) => !i || a - l[i - 1] > 1e-6);
+  const angs = cont.flatMap((c) => c.map((p) => p[1]).filter((a) => a > 0 && a < TAU)).sort((a, b) => a - b), pasA = TAU / seg;
+  // pas de colonne filiforme entre un rayon de la grille et un sommet de contour (points clairs au rendu)
+  const bords = [0, TAU, ...Array.from({ length: seg }, (_, k) => k * pasA).filter((a) => !angs.some((b) => Math.abs(a - b) < pasA * 0.3)), ...angs].sort((a, b) => a - b).filter((a, i, l) => !i || a - l[i - 1] > 1e-6);
   const seuils = [...new Set([...ext, ...int].map((p) => p[0]))].sort((a, b) => a - b).filter((x) => x > X0 + E && x < X1 - E);
   const Ne = normales(ext, 1), Ni = normales(int, -1);
   const mur = (a0, x0, a1, x1, n) => { // paroi de perçage, coupée aux épaulements
