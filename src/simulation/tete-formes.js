@@ -380,7 +380,7 @@ export function formesFines({ fin = 1, matiere = null } = {}) {
   // de matière sur un tour (tube percé de fenêtres, ressort)
   const seule = (geo, nom, forme, axe, pos, C = null, part = 1) => {
     const g = new THREE.Group(), m = orienter(maille(geo, nom, forme), axe);
-    if (C) { m.userData.contour = C.map(([r, y]) => [Math.max(0, r), y]); m.userData.part = part; }
+    if (C) { m.userData.profilAxe = C.map(([r, y]) => [Math.max(0, r), y]); m.userData.profilPart = part; }
     g.add(m);
     if (pos) g.position.set(...(pos.isVector3 ? pos.toArray() : pos));
     return g;
@@ -461,7 +461,7 @@ export function formesFines({ fin = 1, matiere = null } = {}) {
       l.push(maille(fondre([revolution(R(rO - t, rO, h), o), revolution(R(rI, rI + t, h), o)]), nom, 'bearing'));
       l.push(maille(revolution(R(rI + t, rO - t, 0.43 * w), o), 'black', 'bearing'));
     }
-    l[0].userData.contour = [[rI, -h], [rO, -h], [rO, h], [rI, h]]; l[0].userData.part = 0.85;
+    l[0].userData.profilAxe = [[rI, -h], [rO, -h], [rO, h], [rI, h]]; l[0].userData.profilPart = 0.85;
     return groupe(l, axis, pos);
   };
   // formes gardées telles quelles, avec la matière d'ici

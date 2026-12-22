@@ -48,7 +48,7 @@ const MATIERES = {
   blackOxide: { c: 0x2b2e32, m: 0.85, r: 0.37, env: 1.85, tr: 0.045, f: 56, use: 0.5, taches: 0.1 },
   gunmetal: { c: 0x34383d, m: 0.88, r: 0.39, env: 1.85, tr: 0.045, f: 56, use: 0.5, taches: 0.1 },
   brass: { c: 0xd8ab57, m: 1, r: 0.26, env: 1.6, tr: 0.05, f: 70, use: 0.3, taches: 0.08 },
-  rubber: { c: 0x1d1e20, m: 0, r: 0.72, env: 0.8, tr: 0, f: 20, use: 0, taches: 0.15 }, // caoutchouc mat
+  rubber: { c: 0x242528, m: 0, r: 0.62, env: 1.1, tr: 0, f: 20, use: 0, taches: 0.12 }, // caoutchouc mat
   chrome: { c: 0xdfe2e5, m: 1, r: 0.07, env: 1.6, tr: 0, f: 20, use: 0, taches: 0 }, // bille inox polie
   green: { c: 0x1f8340, m: 0, r: 0.34, env: 1.1, tr: 0, f: 20, use: 0.12, taches: 0.12, usure: 0x9fb5a4 }, // ressort peint
   lightGrey: { c: 0xc4c7ca, m: 0.15, r: 0.44, env: 1, tr: 0.03, f: 60, use: 0.1, taches: 0.08 }, // bague indicatrice

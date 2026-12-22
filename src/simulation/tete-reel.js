@@ -58,10 +58,10 @@ export function creerReel({ qualite = 0.9, rayon = 0.045, avant = 0.25, apres = 
     for (const u of unites) for (const obj of u.objs) obj.traverse((m) => {
       if (!m.isMesh) return;
       const ouvrable = u.train || !!u.coque, vu = () => u.train || (!!u.coque && o.ouverte(u));
-      const C = m.userData.contour;
+      const C = m.userData.profilAxe;
       if (C) { // pièce de révolution sur l'axe du train
         const e = m4.multiplyMatrices(inv, m.matrixWorld).elements;
-        if (Math.abs(e[4]) > 0.9 && Math.hypot(e[13], e[14]) < 0.0005) ombrage.ajouter(m, [C], { ouverte: ouvrable ? vu : null, plein: m.userData.part ?? 1 });
+        if (Math.abs(e[4]) > 0.9 && Math.hypot(e[13], e[14]) < 0.0005) ombrage.ajouter(m, [C], { ouverte: ouvrable ? vu : null, plein: m.userData.profilPart ?? 1 });
       }
       if (!ouvrable || !m.userData.baseMaterial?.userData.reel) return;
       const g = trancheDe(m, train);
@@ -70,7 +70,9 @@ export function creerReel({ qualite = 0.9, rayon = 0.045, avant = 0.25, apres = 
       const mt = matiereTranche({ couleur: c, ton: [1, 0.82, 0.92][n % 3], sens: n % 2 ? -1 : 1, forceHachures: FORCE_HACHURES, pasHachures: PAS_HACHURES, train: ombrage.uniformes.uTrainInv });
       n++;
       const t = new THREE.Mesh(g, mt);
-      t.matrixAutoUpdate = false; t.frustumCulled = false; t.raycast = () => {}; t.visible = false;
+      t.matrixAutoUpdate = false; t.frustumCulled = false; t.raycast = () => {};
+      t.visible = u.train; // (train toujours coupé : son programme est prêt dès la compilation d'essai)
+      t.matrix.copy(m.matrixWorld);
       t.userData.verre = true; // (jamais touchée ni soulignée, comme le verre)
       m.userData.aTranche = true;
       scene.add(t);

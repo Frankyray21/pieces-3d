@@ -1544,7 +1544,8 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
   const boite = (o) => new THREE.Box3().setFromObject(o);
   const parRef = (map, ref) => [].concat(ref).flatMap((r) => map.get(String(r)) || []);
   const builders = { P009, P021, P010, P022, P017, P032 };
-  if (!seules) Object.assign(builders, modelesFins(builders, qualite)); // formes fines (la foreuse garde celles du catalogue)
+  // tête et overshot en formes fines (tete-formes.js) ; la foreuse et le bas du carottier gardent celles du catalogue
+  if (!seules) Object.assign(builders, modelesFins({ P010, P022, P017, P032 }, qualite));
   let tete1, ov, bague = null, bas = null, lgLc = 0.2;
   if (seules) {
     tete1 = buildProcedural(builders, P.tete, { quality: qualite }).root;
