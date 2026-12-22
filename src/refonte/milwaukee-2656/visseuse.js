@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import { mat } from '../../viewer/materials.js';
 import { creaseNormals } from '../../viewer/shapes.js';
-import { MM, MAT, arrondir, bloc, boite, cercle, croise, dans, fond, fusion, geometrie, lame, piece, tour } from '../_scies/coque.js';
-import { NEZ, VIS, VIS62, X, Y, coques, epaisseur, poly, px } from './boitier.js';
+import { MM, MAT, aplat, encre, arrondir, bloc, boite, cercle, croise, dans, fond, fusion, geometrie, lame, piece, tour } from '../_scies/coque.js';
+import { LETTRES, M18 } from './marquages.js';
+import { NEZ, RPUITS, VIS, VIS62, dansRouge, X, Y, coques, tranche, epaisseur, poly, px } from './boitier.js';
 
 /** Hauteur de l'axe au-dessus du bas de l'agrafe (point le plus bas). */
 const AXE = 185.4;
@@ -18,7 +19,7 @@ function molette(x0, x1, r, dents = 36, rangs = 6, h = 0.45) {
     const a = (PI * j) / dents, R = r + ((i + j) % 2 ? h : -h) * (i === 0 || i === nx ? 0 : 1);
     P.push((x0 + ((x1 - x0) * i) / nx) * MM, R * Math.cos(a) * MM, R * Math.sin(a) * MM);
   }
-  for (let i = 0; i < nx; i++) for (let j = 0; j < na; j++) { const a = i * (na + 1) + j, b = a + na + 1; T.push(a, a + 1, b, b, a + 1, b + 1); }
+  for (let i = 0; i < nx; i++) for (let j = 0; j < na; j++) { const a = i * (na + 1) + j, b = a + na + 1; if ((i + j) % 2) T.push(a, a + 1, b + 1, a, b + 1, b); else T.push(a, a + 1, b, b, a + 1, b + 1); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(T);
   return creaseNormals(g, 0.2);
@@ -55,7 +56,7 @@ const poser = (g, p, dir) => g.applyQuaternion(new THREE.Quaternion().setFromUni
 const CONTOUR_GACHETTE = dans(poly([[442, 494, 1], [438, 502, 2], [462, 513, 5], [470, 531, 5], [470, 560, 5], [465, 579, 3], [477, 590, 3], [500, 592, 4], [513, 578, 4], [522, 545, 4], [520, 512, 2], [520, 490]], 2));
 
 export function P01(api) {
-  const S = api.S, vus = new Set(), { D, dedans, plaque, puits } = coques();
+  const S = api.S, vus = new Set(), { D, dedans, plaque } = coques();
   const { rouge, gomme, noir, creux } = MAT, acier = mat('steel'), bruni = mat('blackOxide'), cuivre = mat('copper');
   const put = (ref, obj, ec) => { obj.position.y += AXE * MM; api.part(ref, obj, ec.map((v) => v * MM), { noLabel: vus.has(ref) }); vus.add(ref); return obj; };
   const G = (...o) => S.group(...o);
@@ -78,11 +79,26 @@ export function P01(api) {
     .concat([76, 91, 107].map((x) => nervure(x, 24.4)))
     .concat([[600, 520], [625, 600], [655, 700], [670, 770]].map(([x, y]) => { const [a, b] = px(x, y), e = Math.max(4, epaisseurMemo(a, b) - 1.6); return lame([[a - 6, b - 0.8], [a + 6, b - 0.8], [a + 6, b + 0.8], [a - 6, b + 0.8]], 2.6, 0).translate(0, 0, (e - 2.4) * MM); })));
   const interieur = bossages();
+  // Puits de vis : trous ronds et droits, fond plat où porte la tête.
+  const fondPuits = (p) => { const [x, y] = px(...p); let z = 99; for (let i = 0; i < 12; i++) z = Math.min(z, epaisseurMemo(x + RPUITS * Math.cos((PI * i) / 6), y + RPUITS * Math.sin((PI * i) / 6))); return Math.max(5, Math.min(z - 2.3, epaisseurMemo(x, y) - 3.2)); };
+  const puits = [true, false].map((r) => m(fusion([...VIS, VIS62].filter((p) => dansRouge(p) === r).map((p) => {
+    const [x, y] = px(...p), f = fondPuits(p), P = [], T = [], n = 28;
+    for (let i = 0; i <= n; i++) {
+      const a = (2 * PI * i) / n, c = Math.cos(a), q = Math.sin(a), X0 = x + RPUITS * c, Y0 = y + RPUITS * q;
+      for (const [u, v, w] of [[X0, Y0, epaisseurMemo(X0, Y0) + (r ? 0 : 0.7)], [X0, Y0, f], [x, y, f]]) P.push(u * MM, v * MM, -w * MM);
+      if (i < n) { const k = i * 3; T.push(k, k + 1, k + 3, k + 3, k + 1, k + 4, k + 1, k + 2, k + 4); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(T);
+    return creaseNormals(g, 0.6);
+  })), r ? rouge() : gomme()));
+  // Inscription de la plaque rouge du flanc gauche, redessinée d'après P01 et P03.
+  const logo = m(encre(LETTRES.flatMap((L) => aplat(...L.map((c) => c.map(([u, v]) => px(506 + 0.43 * u, 318 + 0.43 * v))))), epaisseur, 1, 0.2), MAT.encre());
   for (const [ref, s] of [['35', 1], ['49', -1]]) {
     const p = (q, matiere) => m(geometrie(q, [s]), matiere);
     const inn = interieur.clone();
     if (s < 0) { inn.scale(1, 1, -1); retourner(inn); }
-    put(ref, G(p([D.reste, D.prise], gomme()), p([D.rouge, D.panneau, D.grille, D.piedRouge, D.dessus, D.pouce], rouge()), p(s > 0 ? [D.fentes, D.commande] : [D.fentes, D.commande, ...puits], creux()), ...(s > 0 ? [p(D.trousR, rouge()), p(D.trousN, gomme())] : []), p([D.loge, dedans], noir()), m(inn, noir())), [0, 0, s * 85]);
+    put(ref, G(p([D.reste, D.prise, tranche()], gomme()), p([D.rouge, D.panneau, D.grille, D.piedRouge, D.dessus, D.pouce], rouge()), p([D.fentes, D.commande, D.del], creux()), ...(s > 0 ? [p(D.trousR, rouge()), p(D.trousN, gomme()), logo] : puits), p([D.loge, dedans], noir()), m(inn, noir())), [0, 0, s * 85]);
   }
   put('48', G(m(geometrie(plaque, [-1]), mat('zinc'))), [0, 0, -120]);
   // Patins en caoutchouc : quatre par demi-coque, entre les cloisons.
@@ -91,8 +107,8 @@ export function P01(api) {
     put('25', G(m(g, mat('rubber'))), [0, 0, s * 60]);
   }
   const placeVis = (ref, p, d, l, tete, h) => {
-    const [x, y] = px(...p), z = -Math.max(5, epaisseurMemo(x, y) - 2.9), [corps, empreinte] = vis(d, l, tete, h);
-    put(ref, G(m(poser(corps, [x, y, z], [0, 0, -1]), bruni), m(poser(empreinte, [x, y, z], [0, 0, -1]), creux())), [0, 0, -135]);
+    const [x, y] = px(...p), z = -fondPuits(p), [corps, empreinte] = vis(d, l, tete, h);
+    put(ref, G(m(poser(corps, [x, y, z], [0, 0, -1]), mat('darkSteel')), m(poser(empreinte, [x, y, z], [0, 0, -1]), creux())), [0, 0, -135]);
   };
   for (const p of VIS) placeVis('50', p, 3, 16, 5.6, 2.1);
   placeVis('62', VIS62, 2.9, 19, 5.4, 2.1);
@@ -104,12 +120,13 @@ export function P01(api) {
   put('2', G(m(tour([[2.6, 5.2], [2.6, 7.6], [3.4, 7.6], [3.4, 5.2], [2.6, 5.2]], 36), acier)), [E.rondelle, 0, 0]);
   put('3', G(m(ressort(3.5, 8.8, 6.7, 0.45, 4.5), acier)), [E.ressort, 0, 0]);
   put('4', G(m(fusion(tour([[0.9, 8.1], [0, 8.6], [0, 9.2], [0.9, 10], [1.5, 10]], 48), molette(1.5, 9, 10), tour([[9, 10], [9.6, 10], [10.4, 9.3], [10.4, 8.4], [12.2, 8.4], [12.6, 8], [12.6, 6.1], [9.4, 6.1], [9.2, 7.9], [0.9, 8.1]], 48)), bruni)), [E.manchon, 0, 0]);
-  // Carter d'engrenages : cône coulé, jupe cachée dans le boîtier, bague, écusson sans inscription.
+  // Carter d'engrenages : cône coulé, jupe cachée dans le boîtier, bague, écusson « M18 » (dessin de la page P01).
   const jupe = X(522);
   put('54', G(
     m(tour([[X(338), 6.4], ...NEZ, [jupe, 26.4], [jupe + 13, 26.4], [jupe + 13, 24.2], [44, 24.2], [34, 21], [26, 13], [X(338) + 2, 6.4]], 96), MAT.nez()),
     m(tour([[X(338) + 0.6, 5.7], [X(338) + 0.4, 7.4], [29, 7.4], [29, 5.7], [X(338) + 0.6, 5.7]], 36), mat('brass')),
-    m(lame(arrondir([[44, 26], [59.4, 26], [59.4, 28.8], [44, 27.6]], 0.3), 12, 0.3), MAT.nez()),
+    m(lame(arrondir([[44, 26], [59.4, 26], [59.4, 28.8], [44, 27.6]], 0.3), 14, 0.3), MAT.nez()),
+    m(fusion(M18.map(([c, ...t]) => lame(c, 0.7, 0.12, t).applyMatrix4(new THREE.Matrix4().set(0, -1, 0, 51.7 * MM, 0, -1.2 / 15.4, 1, 28.35 * MM, -1, 0, 0, 0, 0, 0, 0, 1)))), noir()),
     m(fusion([0.9, 2.24, 4.04, 5.38].map((a) => new THREE.BoxGeometry(9 * MM, 2 * MM, 6 * MM).translate((jupe + 7) * MM, 26.9 * MM, 0).rotateX(a))), MAT.nez()),
   ), [E.nez, 0, 0]);
   put('8', G(m(tour([[29.3, 7.7], [29.3, 19], [30.4, 19], [30.4, 7.7], [29.3, 7.7]], 48), mat('cream'))), [E.nylon, 0, 0]);
@@ -197,7 +214,7 @@ export function P01(api) {
   for (const s of [1, -1]) { const [x, y] = px(576, 465); cote.add(m(lame([[x - 3.2, y], [x + 1.6, y + 1.7], [x + 0.6, y], [x + 1.6, y - 1.7]], 0.5, 0).translate(0, 0, s * (zc + 0.9) * MM), mat('lightGrey'))); }
   put('40', cote, [0, 20, 60]);
 
-  const gach = bloc((x, y, z) => croise(-CONTOUR_GACHETTE(x, y), Math.abs(z) - 9.2, 6), [38, -68, 0], [68, -34, 10.5], 1.5, { miroir: true });
+  const gach = bloc((x, y, z) => croise(-CONTOUR_GACHETTE(x, y), Math.abs(z) - 9.2, 6), [38, -68, 0], [68, -34, 10.5], 1.6, { miroir: true, vif: true });
   const b = (x0, x1, y0, y1, l, mt, r = 0.6) => { const o = S.box((x1 - x0) * MM, (y1 - y0) * MM, 2 * l * MM, mt, { r: r * MM }); o.position.set(((x0 + x1) / 2) * MM, ((y0 + y1) / 2) * MM, 0); return o; };
   const [xd, yd] = px(424, 474);
   const elec = G(m(gach, noir()),
@@ -210,7 +227,7 @@ export function P01(api) {
     ...[-6, 6].map((z) => m(filage([[86, -58, z], [92, -68, z], [97, -76, z * 0.9]], 1.1, 16), z > 0 ? rouge() : mat('hose'))),
     ...[-7, 7].map((z) => m(filage([[104, -105, z], [106, -120, z], [102, -134, z]], 1.1, 16), z > 0 ? rouge() : mat('hose'))),
     // DEL dans la fente à l'avant du menton.
-    b(xd - 0.2, xd + 2.4, yd - 1.9, yd + 1.9, 6, mat('lamp'), 1.2), b(xd + 1.4, xd + 3.6, yd - 2.5, yd + 2.5, 8, noir(), 0.4),
+    b(xd - 1.9, xd + 0.9, yd - 1.8, yd + 1.8, 6.4, mat('lamp'), 0.9), b(xd + 1.4, xd + 3.6, yd - 2.5, yd + 2.5, 8, noir(), 0.4),
     m(filage([[xd + 4, yd, 0], [48, -33, 0], [58, -36, 3], [66, -40, 4]], 0.8, 18), mat('hose')));
   put('57', elec, [-46, -14, 0]);
   put('34', G(m(ressort(-129.5, -121.5, 5.6, 0.45, 4).rotateZ(PI / 2).translate(99 * MM, 0, 0), acier)), [34, 6, 0]);

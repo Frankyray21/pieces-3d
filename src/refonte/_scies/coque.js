@@ -402,8 +402,9 @@ function encrasser(M) {
 
 /** Géométrie three.js (mètres) d'un ou plusieurs morceaux. cotes : [1], [−1] ou [1, −1] (flanc +Z, −Z, les deux). */
 export function geometrie(morceaux, cotes = [1, -1]) {
-  const P = [], N = [], T = [], A = [];
+  const P = [], N = [], T = [], A = [], doux = [];
   for (const M of [morceaux].flat().filter(Boolean)) for (const s of cotes) {
+    if (M.doux) doux.push([T.length, T.length + M.t.length]);
     const b = P.length / 3, sale = (M.crasse ||= encrasser(M));
     for (const v of sale) A.push(v);
     for (let i = 0; i < M.p.length; i += 3) { P.push(M.p[i] * MM, M.p[i + 1] * MM, M.p[i + 2] * MM * s); N.push(M.n[i], M.n[i + 1], M.n[i + 2] * s); }
@@ -412,6 +413,7 @@ export function geometrie(morceaux, cotes = [1, -1]) {
   const g = new THREE.BufferGeometry();
   // Arêtes vives : un sommet dont la normale s'écarte trop d'une facette est dédoublé, avec la normale de la facette.
   for (let i = 0; i < T.length; i += 3) {
+    if (doux.some(([x, y]) => i >= x && i < y)) continue; // relief arrondi (stries)
     const [a, b, c] = [T[i] * 3, T[i + 1] * 3, T[i + 2] * 3];
     const u = [P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]], w = [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]];
     const m = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...m);
@@ -483,25 +485,10 @@ export const fusion = (...g) => mergeGeometries(g.flat().map((x) => { const y = 
 
 // ------------------------------------------------------------------ inscriptions
 
-/** Ruban de largeur l le long d'une ligne brisée (mm), bouts coupés ou ronds : un trait de lettre. */
-export function ruban(pts, l, rond = true) {
-  const T = [], h = l / 2;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [a, b] = [pts[i], pts[i + 1]], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (-(b[1] - a[1]) / d) * h, ny = ((b[0] - a[0]) / d) * h;
-    const q = [[a[0] + nx, a[1] + ny], [a[0] - nx, a[1] - ny], [b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny]];
-    T.push([q[0], q[1], q[2]], [q[0], q[2], q[3]]);
-  }
-  pts.forEach((p, k) => {
-    if (!rond && (k === 0 || k === pts.length - 1)) return;
-    const C = cercle(p[0], p[1], h, 8);
-    for (let i = 1; i < 7; i++) T.push([C[0], C[i], C[i + 1]]);
-  });
-  return T;
-}
-/** Triangles d'un contour plein. */
-export function aplat(pts) {
-  const v = pts.map(([x, y]) => new THREE.Vector2(x, y));
-  return THREE.ShapeUtils.triangulateShape(v, []).map((t) => t.map((i) => pts[i]));
+/** Triangles d'un contour plein, avec ses trous. */
+export function aplat(pts, ...trous) {
+  const v = (L) => L.map(([x, y]) => new THREE.Vector2(x, y)), tous = [pts, ...trous].flat();
+  return THREE.ShapeUtils.triangulateShape(v(pts), trous.map(v)).map((t) => t.map((i) => tous[i]));
 }
 /** Encre posée sur le flanc d'une pièce : triangles [x, y] (mm), hauteur z(x, y) (mm), face visible du côté cote. */
 export function encre(triangles, z, cote = 1, off = 0.06) {
@@ -554,6 +541,6 @@ export const MAT = {
   lame: () => matiere('lame', { color: 0x2a8593, metalness: 0.25, roughness: 0.36, specularIntensity: 0.9 }, 'paintSatin', { fine: 0.02, wave: 0, fs: 190, cs: 11, rough: 0.5, tint: 0.12, large: 0 }),
   encre: () => matiere('encre', { color: 0xe8e8e4, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, specularIntensity: 0.6 }, 'plastic', { fine: 0.03, wave: 0, fs: 210, cs: 30, rough: 0.2, tint: 0.12 }),
   tole: () => matiere('tole', { color: 0x232427, metalness: 0.25, roughness: 0.45, specularIntensity: 0.8 }, 'paintSatin', { fine: 0.05, wave: 0, fs: 170, cs: 11, rough: 0.5, tint: 0.2, large: 0 }),
-  nez: () => matiere('nez', { color: 0xa3a6a9, metalness: 0.55, roughness: 0.44 }, 'cast', { fine: 0.08, wave: 0, fs: 190, cs: 8, rough: 0.35, tint: 0.12 }),
+  nez: () => matiere('nez', { color: 0xa3a6a9, metalness: 0.55, roughness: 0.44 }, 'cast', { fine: 0.035, wave: 0, fs: 300, cs: 8, rough: 0.35, tint: 0.1 }),
   bleu: () => matiere('bleu', { color: 0x3b46b4, roughness: 0.4, specularIntensity: 0.7 }, 'plastic', { fine: 0.03, wave: 0, fs: 210, rough: 0.3 }),
 };

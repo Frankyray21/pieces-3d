@@ -10,4 +10,8 @@ Sources : P01 (vue éclatée et liste 54-26-2503), P02 (câblage), P03 (vue de c
 - **Mesuré sur P04** : écart de l'agrafe, dessus rouge, fente de la DEL, arrondis.
 - **Supposé** : cotes des pièces internes (proportions de la vue éclatée), flanc droit symétrique, places des vis 50 et 62,
   des patins 25, de la plaque 48, du ressort 34 et de l'agrafe retournée en U ; trajet des fils 71 et 72 ; électronique.
-- **Absent** : coffret 47 et étiquette 77 (no3d) ; ni le nom de la marque, ni l'inscription de l'écusson « M18 ».
+- **Redessiné** (`marquages.js`, contours à la main) : nom et éclair de la plaque gauche (P01, P03), écusson « M18 » du carter
+  d'engrenages (encadré de P01). Le flanc droit n'est montré nulle part : sa plaque reste sans inscription.
+- **Raccord nez-boîtier** : le menton suit le cône du carter à 0,3 mm ; la tranche avant du boîtier rejoint la fonte.
+- **Matières** : grain du surmoulage au dixième de millimètre, plastique satiné, fonte peinte ; poussière au fond des stries.
+- **Absent** : coffret 47 et étiquette 77 (no3d) ; inscriptions de la plaque de service 48 (illisibles).
