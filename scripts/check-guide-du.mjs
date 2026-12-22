@@ -332,9 +332,18 @@ cas.push(
   // travers à la fin, la faute donne l'écart
   { nom: 'mât balancé avant de poser le pied', id: 'mise-en-place', propre: true, incident: tenir(a(7), 'swing-clockwise', 1.2) },
   { nom: 'mât glissé avant de poser le pied', id: 'mise-en-place', propre: true, incident: tenir(a(7), 'mast-slide-left', 1.2) },
-  ...[['balancé', 'swing-counterclockwise', 'swing-fin', /[1-9],\d° d’écart/], ['glissé', 'mast-slide-left', 'axe-cote', / : ([6-9]|\d\d) cm/]].map(([mot, id, faute, re]) => ({
-    nom: `mât ${mot} pendant la pose des élindes`, id: 'mise-en-place', faute, incident: tenir((B) => { if (!a(8)(B)) return false; B.eris.bouton('L', 'feed'); return true; }, id, 1.2),
-    fin: (B) => re.test(B.partie.fautes.find((f) => f.id === faute)?.t.fr) })),
+  { nom: 'mât glissé pendant la pose des élindes', id: 'mise-en-place', faute: 'axe-cote', incident: tenir((B) => { if (!a(8)(B)) return false; B.eris.bouton('L', 'feed'); return true; }, 'mast-slide-right', 1.2),
+    fin: (B) => / : ([6-9]|\d\d) cm/.test(B.partie.fautes.find((f) => f.id === 'axe-cote')?.t.fr) },
+  { nom: 'mât balancé, puis pied posé sans relire Swing', id: 'mise-en-place', faute: 'swing-fin', echec: true, incident: (() => {
+    let n = 0;
+    return (B, { stick }) => {
+      if (!n && !a(7)(B)) return false;
+      stick('L', 0, 0); stick('R', 0, 0);
+      if (a(8)(B)) return true;
+      stick(...sensDe(B, (n += DT) < 1.5 ? 'swing-counterclockwise' : 'feed-extend'));
+      return 'main';
+    };
+  })(), fin: (B) => /[1-9],\d° d’écart/.test(B.partie.fautes.find((f) => f.id === 'swing-fin')?.t.fr) },
   // arrêt d'urgence sans danger (p. 44, 46) : même faute partout ; justifié tant que quelqu'un est sur le trajet
   { nom: 'arrêt d’urgence en roulant, voie libre', id: 'deplacer', faute: 'estop', incident: estop(et(a(5), (B) => B.ctx.ecartCible() > -8)) },
   { nom: 'arrêt d’urgence, quelqu’un sur le trajet', id: 'deplacer', cote: 'devant', propre: true, incident: estop((B) => B.ctx.zone.qui && B.partie.temps > 1) },

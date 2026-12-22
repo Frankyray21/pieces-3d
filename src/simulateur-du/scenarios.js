@@ -150,9 +150,11 @@ const matVertical = (c) => Math.abs(c.v('tilt')) < 1.5 * DEG;
 const dumpTenu = (c) => ['L', 'R'].some((k) => c.pilote.fonctionsAxe(k).some((f) => f.startsWith('dump')));
 
 // Swing et centrage de « Mettre le mât en place » : tolérances des étapes, revues à la fin (p. 241 : aligner correctement
-// les trous ; p. 242, étape 4 : vérifier de nouveau une fois le trou positionné)
-const swingBon = (c) => Math.abs(c.v('roll') - (c.def?.swingCible ?? 0)) < 1 * DEG;
-const axeCentre = (c) => Math.abs(c.ecartLateral?.() ?? 1) <= 0.05;
+// les trous ; p. 242, étape 4 : vérifier de nouveau une fois le trou positionné). L'étape devient verte au bord de sa
+// tolérance : la revue de la fin laisse un peu de jeu (un dixième de degré, un demi-centimètre)
+export const JEU_FIN = { swing: 1.1 * DEG, axe: 0.055 };
+const swingBon = (c, max = 1 * DEG) => Math.abs(c.v('roll') - (c.def?.swingCible ?? 0)) < max;
+const axeCentre = (c, max = 0.05) => Math.abs(c.ecartLateral?.() ?? 1) <= max;
 
 // Joint de la tête cassé par une rotation inverse d'au moins 60° (p. 205, étape 5 : de 60 à 90°, pas plus d'un quart de
 // tour ; au-delà, faute « quart-tour »). Le joint cède avant, à 15° (train.js, RUPT) : casser ne suffit pas.
@@ -387,12 +389,12 @@ export const SCENARIOS = [
       // de la verticale, p. 173) ne compte pas
       { t: e('Couche Feed : Dump Up jusqu’à 90° à l’écran (aiguille vers le bas, à 1,5° près), puis relâcher', 'Feed layer: Dump Up to 90° on the screen (needle pointing down, within 1.5°), then release'), ok: (c) => matVertical(c) && !dumpTenu(c), page: 139 },
       // valeur affichée : |roll| − 90 (pilote.js) ; aiguille du cadran à droite du bas pour roll > 0 (swingAig = 90 − roll)
-      { t: TEXTE_SWING, ok: swingBon, page: 139 },
+      { t: TEXTE_SWING, ok: (c) => swingBon(c), page: 139 },
       // glissement du mât (p. 171, 4.4.8, étape 1 ; p. 172 : « facilite le positionnement final du mât sur le trou ») ;
       // fait après le Swing, qui déplace aussi le point où l'axe coupe le sol ; 5 cm : valeur du simulateur (le manuel
       // n'en donne pas)
       // Mast Slide ne corrige que l'écart latéral (l'écart dans l'axe de la machine relève du déplacement, à 30 cm près)
-      { t: e('Couche Feed, Mast Slide : centrer l’axe de forage sur le marquage, de côté, à 5 cm près (p. 171, étape 1 ; p. 98, 172)', 'Feed layer, Mast Slide: centre the drill axis sideways on the marking, within 5 cm (p. 171, step 1; p. 98, 172)'), ok: axeCentre, page: 171 },
+      { t: e('Couche Feed, Mast Slide : centrer l’axe de forage sur le marquage, de côté, à 5 cm près (p. 171, étape 1 ; p. 98, 172)', 'Feed layer, Mast Slide: centre the drill axis sideways on the marking, within 5 cm (p. 171, step 1; p. 98, 172)'), ok: (c) => axeCentre(c), page: 171 },
       // pied du mât au sol, mât resté dressé (p. 171)
       { t: e('Feed Extend jusqu’au contact du sol (Dump toujours à 90°, à 1,5° près)', 'Feed Extend until it touches the ground (Dump still at 90°, within 1.5°)'), ok: (c) => c.sol() < 0.03 && matVertical(c), page: 171 },
       // élindes gauche et droite indépendantes (p. 176) : les quatre calées contre le roc (p. 171, étape 5 ; p. 176), le
@@ -408,10 +410,10 @@ export const SCENARIOS = [
       { id: 'axe', pts: 15, page: 171, t: e('Axe de forage à plus de 30 cm du marquage (Mast Slide, p. 171, étape 1)', 'Drill axis more than 30 cm from the marking (Mast Slide, p. 171, step 1)'), fin: (c) => !c.surCible(0.3),
         geste: e('Ramener l’axe sur le marquage avec Mast Slide avant de poser le pied du mât.', 'Bring the axis back over the marking with Mast Slide before setting the mast foot down.') },
       // mât dérangé après l'étape verte : la faute donne l'écart mesuré (étape 5, Swing ; étape 6, centrage)
-      { id: 'axe-cote', pts: 20, page: 171, fin: (c, p) => p.etape >= 6 && c.surCible(0.3) && !axeCentre(c), t: e('Axe de forage laissé à plus de 5 cm du marquage, de côté (Mast Slide, p. 171, étape 1)', 'Drill axis left more than 5 cm sideways from the marking (Mast Slide, p. 171, step 1)'),
+      { id: 'axe-cote', pts: 20, page: 171, fin: (c, p) => p.etape >= 6 && c.surCible(0.3) && !axeCentre(c, JEU_FIN.axe), t: e('Axe de forage laissé à plus de 5 cm du marquage, de côté (Mast Slide, p. 171, étape 1)', 'Drill axis left more than 5 cm sideways from the marking (Mast Slide, p. 171, step 1)'),
         valeur: (c) => { const x = Math.round(100 * Math.abs(c.ecartLateral())); return e(`${x} cm`, `${x} cm`); },
         geste: e('Avant de caler les élindes, vérifier de nouveau l’axe et le recentrer avec Mast Slide (p. 242, étape 4).', 'Before setting the stingers, check the axis again and re-centre it with Mast Slide (p. 242, step 4).') },
-      { id: 'swing-fin', pts: 20, page: 171, fin: (c, p) => p.etape >= 5 && !swingBon(c), t: e('Mât laissé à plus de 1° de l’angle Swing demandé (p. 171, étape 3)', 'Mast left more than 1° from the requested Swing angle (p. 171, step 3)'),
+      { id: 'swing-fin', pts: 20, page: 171, fin: (c, p) => p.etape >= 5 && !swingBon(c, JEU_FIN.swing), t: e('Mât laissé à plus de 1° de l’angle Swing demandé (p. 171, étape 3)', 'Mast left more than 1° from the requested Swing angle (p. 171, step 3)'),
         valeur: (c) => { const x = (Math.abs(c.v('roll') - (c.def?.swingCible ?? 0)) / DEG).toFixed(1); return e(`${x.replace('.', ',')}° d’écart`, `${x}° off`); },
         geste: e('Avant de caler les élindes, relire Swing à l’écran et ramener le mât à l’angle demandé (p. 242, étape 4).', 'Before setting the stingers, read Swing on the screen again and bring the mast back to the requested angle (p. 242, step 4).') },
       { id: 'hors-verticale', pts: 15, page: 139, t: e('Mât hors de la verticale à la fin (Dump pas à 90° à 1,5° près)', 'Mast off vertical at the end (Dump not within 1.5° of 90°)'), fin: (c) => !matVertical(c),

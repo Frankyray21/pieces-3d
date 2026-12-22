@@ -16,7 +16,7 @@
 // l'état voulu) sont résolus d'après l'état de la console ERIS, comme l'écran les affiche.
 import { BOUTON, T, MODES } from '../ui/features/prise-en-main/eris.js';
 import { TIGE, MARTEAU } from './train.js';
-import { PIED_LEVE, STABS, stabHaut, trouDegage, REGLAGES, chargeBonne, rotationBonne, quartFait } from './scenarios.js';
+import { JEU_FIN, PIED_LEVE, STABS, stabHaut, trouDegage, REGLAGES, chargeBonne, rotationBonne, quartFait } from './scenarios.js';
 import { FICHES_ZONE } from './inspection-zone.js';
 import { BOUTONS } from './intervention.js';
 import { t, en } from './i18n.js';
@@ -114,7 +114,7 @@ const VISE_DUMP = 1 * DEG, VISE_SWING = 0.7 * DEG; // un peu dans les tolérance
 const swingCible = (c) => c.def?.swingCible ?? 0;
 
 // Swing vers l'angle demandé et glissement du mât vers le marquage (« Mettre le mât en place »). Buts de garde : tolérances
-// des étapes (1° et 5 cm)
+// de la fin (scenarios.js, JEU_FIN)
 const versSwing = (c) => (c.v('roll') > swingCible(c) ? 'swing-clockwise' : 'swing-counterclockwise');
 const versMarquage = (c) => ((c.ecartLateral?.() ?? 0) > 0 ? 'mast-slide-left' : 'mast-slide-right');
 
@@ -250,8 +250,8 @@ const SANS_ALARME = B('reset', undefined, { garde: true, fait: (c) => !c.s.estop
 const REGLER_CHARGE = A((c) => (c.e.chargeReglee > REGLAGES.charge ? 'pulldown-decrease' : 'pulldown-increase'), { lent: true, bref: true, fait: chargeBonne, jusqua: J.charge });
 const REGLER_TOURS = A((c) => (c.e.rpmReglee > REGLAGES.rpm[1] ? 'rotation-decrease' : 'rotation-increase'), { lent: true, bref: true, fait: rotationBonne, jusqua: J.tours });
 
-const G_SWING = A(versSwing, { garde: true, lent: true, fait: (c) => Math.abs(c.v('roll') - swingCible(c)) < 1 * DEG, jusqua: J.swing });
-const G_GLISSE = A(versMarquage, { garde: true, lent: true, fait: (c) => Math.abs(c.ecartLateral?.() ?? 1) <= 0.05, jusqua: J.glisse });
+const G_SWING = A(versSwing, { garde: true, lent: true, fait: (c) => Math.abs(c.v('roll') - swingCible(c)) < JEU_FIN.swing, jusqua: J.swing });
+const G_GLISSE = A(versMarquage, { garde: true, lent: true, fait: (c) => Math.abs(c.ecartLateral?.() ?? 1) <= JEU_FIN.axe, jusqua: J.glisse });
 
 /** Pour chaque scénario, chaque étape : la suite de ses buts (vide : rien à commander, on attend). */
 export const GUIDES = {
