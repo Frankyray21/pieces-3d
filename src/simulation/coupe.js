@@ -250,6 +250,8 @@ const ICONE = {
   suiv: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
   pause: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
   lecture: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M7.5 4.8v14.4L19.5 12z"/></svg>',
+  pas: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5v14l9-7zM18.5 5v14"/></svg>',
+  lien: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
 };
 
 // Petite courbe de pression (trace) à côté du cadran, pendant les moments où la pression change : la pression du
@@ -387,6 +389,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         <button type="button" class="sm-btn sm-coupe-btn" data-verre aria-pressed="true" title="Voir à travers les tubes et le roc, pièces dans leurs vraies matières ; sinon, coupe comme un dessin technique">Transparent</button>
         <button type="button" class="sm-btn sm-coupe-btn" data-carotte aria-pressed="true" title="Montrer le core (carotte), ou l'enlever pour voir l'intérieur de la bit (couronne) et du tube">Core<span class="sm-fr"> (carotte)</span></button>
       </div>
+      <button type="button" class="sm-btn sm-icone sm-coupe-btn sm-coupe-lien" data-lien aria-label="Copier le lien de cette vue" title="Copier le lien de cette vue">${ICONE.lien}</button>
       <button type="button" class="sm-btn sm-icone sm-coupe-btn" data-agrandir aria-pressed="false" aria-label="Agrandir la coupe du trou" title="Agrandir la fenêtre">${ICONE.agrandir}</button>
       <button type="button" class="sm-btn sm-icone sm-coupe-btn" data-fermer aria-label="Fermer la coupe du trou"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
@@ -396,11 +399,13 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       <button type="button" class="sm-btn sm-coupe-btn sm-coupe-entiere" data-entiere aria-pressed="false" hidden title="Voir la tête entière, sans la couper : seuls les rods (tiges) et l'outer tube (tube extérieur) autour restent ouverts">Tête entière</button>
       <div class="sm-coupe-entiere sm-coupe-cadrages" data-cadrages role="group" aria-label="Cadrage de la bit (couronne)" hidden>${boutonsCadrage()}</div>
       <button type="button" class="sm-btn sm-icone sm-coupe-btn sm-coupe-depart" data-depart hidden title="Revenir à la vue de départ">${ICONE.depart}<span>Vue de départ</span></button>
+      <p class="sm-coupe-avis" role="status" hidden></p>
     </div>
     <div class="sm-seq" hidden>
       <button type="button" class="sm-btn sm-icone sm-coupe-btn" data-seq="prec" aria-label="Chapitre précédent" title="Chapitre précédent">${ICONE.prec}</button>
       <button type="button" class="sm-btn sm-icone sm-coupe-btn" data-seq="lecture" aria-label="Pause" title="Pause">${ICONE.pause}</button>
       <button type="button" class="sm-btn sm-icone sm-coupe-btn" data-seq="suiv" aria-label="Chapitre suivant" title="Chapitre suivant">${ICONE.suiv}</button>
+      <button type="button" class="sm-btn sm-coupe-btn sm-seq-pas" data-seq="pas" aria-pressed="false" aria-label="Pas à pas" title="Pas à pas : arrêt à la fin de chaque étape ; › ou Espace pour continuer (touche P)">${ICONE.pas}<span>Pas à pas</span></button>
       <div class="sm-seq-info"><strong><b></b> <span></span></strong><small></small></div>
       <div class="sm-seq-barre" aria-hidden="true"><i></i></div>
     </div>
@@ -482,7 +487,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const bVerre = panneau.querySelector('[data-verre]');
   const bCouronne = panneau.querySelector('[data-couronne]'), bCadrages = panneau.querySelector('[data-cadrages]'), bCarotte = panneau.querySelector('[data-carotte]');
   const barreSeq = panneau.querySelector('.sm-seq');
-  const bLecture = barreSeq.querySelector('[data-seq="lecture"]');
+  const bLecture = barreSeq.querySelector('[data-seq="lecture"]'), bPas = barreSeq.querySelector('[data-seq="pas"]');
   const seqNum = barreSeq.querySelector('.sm-seq-info b'), seqTitre = barreSeq.querySelector('.sm-seq-info span');
   const seqRef = barreSeq.querySelector('.sm-seq-info small'), seqAvance = barreSeq.querySelector('.sm-seq-barre i');
   const calqueBouge = panneau.querySelector('.sm-coupe-bouge');
@@ -499,7 +504,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const marqueRalenti = panneau.querySelector('.sm-coupe-ralenti');
   const aideGeste = panneau.querySelector('.sm-coupe-geste');
   const tactile = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-  const GESTES = tactile ? 'Un doigt : tourner · Deux doigts : zoom' : 'Glisser : tourner · Molette : zoom · Clic droit : déplacer';
+  const GESTES = tactile ? 'Un doigt : tourner · Deux doigts : zoom' : 'Glisser : tourner · Molette : zoom · Clic droit : déplacer · ? : aide';
   const GESTES_TETE = tactile ? 'Deux touchers sur une pièce : l\'ouvrir · Un doigt : tourner' : 'Double-clic sur une pièce : l\'ouvrir · Glisser : tourner · Molette : zoom';
   aideGeste.textContent = GESTES;
 
@@ -1012,7 +1017,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
 
   // Vue « Tête » : la tête du tube intérieur de près, en coupe, montrée à la place du trou. Ses pièces viennent du
   // catalogue (tete-carottier.js, chargé seulement quand on ouvre la vue) ; elle a sa propre scène (reflets des métaux).
-  let TT = null, chargementTete = null, etTete = [];
+  let TT = null, chargementTete = null, etTete = [], teteRatee = false;
   const groupeTete = new THREE.Group();
   groupeTete.rotation.z = -0.06; // à peine penchée : trou descendant
   const camTete = new THREE.Vector3(), viseTete = new THREE.Vector3();
@@ -1156,7 +1161,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
           TT.preparer(() => { aides.envelopper(); prechauffer(renderer, TT.scene, camera); });
         }
         taille();
+        teteRatee = false;
         return TT;
+      }).catch((err) => { // (réseau coupé, nouvelle version publiée) la séquence continue sans la tête ; la prochaine vue « Tête » réessaie
+        chargementTete = null; teteRatee = true;
+        majBarre();
+        throw err;
       });
     }
     return chargementTete;
@@ -1217,6 +1227,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   };
   let centreTete = NaN, planTete = null, cibleTete = NaN; // vue « Tête » : centre visé (le long de la tête, m), plan et cible précédents
   let entiere = false; // bouton « Tête entière » : tête du tube intérieur sans coupe (seuls les tiges et le tube extérieur sont ouverts)
+  let pasSeq = false; // « Pas à pas » : la séquence s'arrête à la fin de chaque étape (gardé d'une étape à l'autre, et coupe fermée)
   let seq = null; // séquence : { i (chapitre), t (s dans le chapitre, temps réel), pause, fini, tr (fondu de caméra) }
   let psiEau = 0, debitEau = 0; // pression d'eau du cadran (psi) et débit, relus par la console de la STM pendant la Séquence (ecran.js)
   let profVue = 150; // profondeur du trou vue à la dernière image (durée des trajets de la séquence)
@@ -1316,7 +1327,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // (x0, x1 : étendue montrée le long de l'axe, la vue ne la quitte pas ; vole : le cadrage est en route vers celui du chapitre)
   const repTrou = { scene: 'trou', angle: tout.rotation.z, axe: AXE_TROU, rayon: R.trou, bout: 0, recul: 20, x0: -1e3, x1: 0, vole: false };
   const repTete = { scene: 'tete', angle: groupeTete.rotation.z, axe: AXE_TETE, rayon: 0.03, bout: 1e3, recul: 2, x0: -1, x1: 1, vole: false };
-  const vueLibre = creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, rectDans, surCote });
+  const vueLibre = creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, rectDans, surCote, etapes: () => !!seq });
   const vueDepart = vueLibre.vueDepart, pivot = vueLibre.pivot;
   const suiviTete = { plan: null, x: 0, cible: NaN };
   /** Cadrage de l'image (c, v, zoom) tenu par l'utilisateur s'il a pris la caméra ; rend le zoom de l'objectif. La caméra
@@ -1446,7 +1457,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       ro?.observe(vue);
       premiere = true;
     }
-    if (on) taille();
+    if (on) { taille(); panneau.classList.remove('explore'); } // (l'aide des gestes revient à chaque ouverture)
     // première ouverture : tous les programmes de la coupe (pièces cachées et moitiés avant comprises) compilés d'un
     // coup, avant la première image, plutôt qu'au fil de la séquence (prechauffe.js)
     if (premiere) { habillerAides(); releverSimples(); prechauffer(renderer, scene, camera); }
@@ -1501,7 +1512,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     ecrireSousTitre(on ? (TT ? TT.sousTitre : 'Tête du tube intérieur : chargement des pièces du catalogue…') : SOUS_TITRE);
     panneau.classList.toggle('vue-tete', on);
     aideGeste.textContent = on ? GESTES_TETE : GESTES;
-    if (on && !TT) chargerTete().then(() => { if (teteOn && TT) ecrireSousTitre(TT.sousTitre); }).catch((err) => { console.error(err); sousTitre.textContent = 'Tête : chargement impossible'; });
+    if (on && !TT) chargerTete().then(() => { if (teteOn && TT) ecrireSousTitre(TT.sousTitre); }).catch((err) => { console.error(err); ecrireSousTitre('Tête : pièces pas reçues, recharge la page'); });
     largeurTete = NaN; presTete = NaN; centreTete = NaN; planTete = null;
     vueDepart();
     return on;
@@ -1596,8 +1607,11 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       seqNum.textContent = n;
       seqTitre.textContent = c.titre;
     }
-    const ref = seq.attend ? 'Ta vue est gardée : la séquence attend. ▶ pour continuer.' : `Vidéo Fordia ${c.fordia}`;
-    if (seqRef.textContent !== ref) { seqRef.textContent = ref; barreSeq.classList.toggle('attend', seq.attend); }
+    const suite = seq.attend && pasSeq && seq.t >= dureeChap(c) - 1e-3; // (pas à pas : fin de l'étape)
+    const ref = suite ? `Fin de l'étape : › ${tactile ? '' : 'ou Espace '}pour continuer`
+      : seq.attend ? 'Ta vue est gardée : la séquence attend. ▶ pour continuer.'
+        : c.vue === 'tete' && !TT ? (teteRatee ? 'Pièces de la tête pas reçues : recharge la page.' : 'Chargement des pièces de la tête…') : `Vidéo Fordia ${c.fordia}`;
+    if (seqRef.textContent !== ref) { seqRef.textContent = ref; barreSeq.classList.toggle('attend', seq.attend); barreSeq.classList.toggle('suite', suite); }
     const etat = seq.fini ? 'rejouer' : seq.pause || seq.attend ? 'lecture' : 'pause';
     if (etat !== seq.lu) {
       seq.lu = etat;
@@ -1613,16 +1627,21 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   function basculer() {
     if (descente) { descente.pause = !descente.pause; panneau.dispatchEvent(new CustomEvent('lecture', { bubbles: true })); return; }
     if (!seq) return;
-    if (seq.fini) { allerChapitre(0); seq.pause = false; } else if (seq.attend) { seq.pause = false; vueDepart(); } else seq.pause = !seq.pause;
+    if (seq.fini) { allerChapitre(0); seq.pause = false; } else if (seq.attend) {
+      seq.pause = false;
+      if (seq.t >= dureeChap(CHAPITRES[seq.i]) - 1e-3) allerChapitre(seq.i + 1, 0, false); else vueDepart(); // (la suite tout de suite)
+    } else seq.pause = !seq.pause;
     majBarre();
   }
+  /** « Pas à pas » : la séquence s'arrête à la fin de chaque étape ; « › », Espace ou la télécommande : la suite. */
+  function pasAPas(on = !pasSeq) { pasSeq = !!on; bPas.setAttribute('aria-pressed', String(pasSeq)); majBarre(); return pasSeq; }
   /** Chapitre d'avant (−1 ; plus de 2 s dans le chapitre : son début) ou d'après (1). */
-  function voisin(n) { if (seq) { allerChapitre(n < 0 ? (seq.t > 2 || seq.i === 0 ? seq.i : seq.i - 1) : seq.i + 1); majBarre(); } }
+  function voisin(n) { if (seq) { if (pasSeq) seq.pause = false; allerChapitre(n < 0 ? (seq.t > 2 || seq.i === 0 ? seq.i : seq.i - 1) : seq.i + 1); majBarre(); } } // (pas à pas : l'étape demandée joue)
   barreSeq.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-seq]');
     if (!b || !seq) return;
     const a = b.dataset.seq;
-    if (a === 'lecture') basculer(); else voisin(a === 'prec' ? -1 : 1);
+    if (a === 'lecture') basculer(); else if (a === 'pas') pasAPas(); else voisin(a === 'prec' ? -1 : 1);
   });
   bSequence.addEventListener('click', () => {
     if (seq) { sequence(false); poserEclatee(false); tete(false); vueDepart(); } else sequence(true);
@@ -1685,14 +1704,16 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
    *  des tubes pendant les trajets (pos), l'eau qui pousse le tube vide (eauTiges : bout de sa lance). */
   function etatSequence(dtR) {
     let c = CHAPITRES[seq.i];
-    const pret = c.vue !== 'tete' || !!TT; // vue « Tête » pas encore chargée : on l'attend
+    const pret = c.vue !== 'tete' || !!TT || teteRatee; // vue « Tête » pas encore chargée : on l'attend (pas reçue : on continue sans elle)
+    if (seq.pret !== pret) { seq.pret = pret; majBarre(); }
     const dtT = seq.pause || seq.fini || !pret ? 0 : dtR; // temps réel qui passe dans le chapitre
     seq.t += dtT;
     // la vue est tenue par l'utilisateur : la séquence ne la lui reprend pas, elle attend à la fin du chapitre (ou juste
     // avant que le chapitre change de vue), jusqu'à « Lecture », « › » ou « Vue de départ » (François, 2026-12-21 :
     // « lorsque je veux bouger la caméra je suis bloqué »)
-    const tFin = c.bas != null && teteOn ? tDe(c, c.bas) - 1e-3 : dureeChap(c);
-    const attend = vueLibre.prise && !seq.fini && seq.t >= tFin && (c.bas != null && teteOn || seq.i < CHAPITRES.length - 1);
+    // (« Pas à pas » : même attente, mais seulement à la fin de l'étape)
+    const change = vueLibre.prise && c.bas != null && teteOn, tFin = change ? tDe(c, c.bas) - 1e-3 : dureeChap(c);
+    const attend = (vueLibre.prise || pasSeq) && !seq.fini && seq.t >= tFin && (change || seq.i < CHAPITRES.length - 1);
     if (attend) seq.t = tFin;
     if (attend !== seq.attend) { seq.attend = attend; majBarre(); }
     if (seq.t >= dureeChap(c) && !attend) {
@@ -2950,7 +2971,13 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     /** Ce que joue la coupe (séquence ou descente), pour les commandes de l'écran (ecran.js). */
     get joue() { return !!seq || !!descente; },
     get enPause() { return seq ? seq.pause || seq.fini || seq.attend : !!descente?.pause; },
-    basculer, voisin,
+    basculer, voisin, pasAPas,
+    get enPasAPas() { return pasSeq; },
+    get vuePieces() { return eclatee && !seq; },
+    get teteEntiere() { return entiere; },
+    /** Touche du clavier pour la vue (coupe-orientation.js) : rend vrai si elle est prise. */
+    touche: vueLibre.touche,
+    saisir: vueLibre.saisir,
     /** Séquence : pause (on) ou lecture (off), sans changer de chapitre. */
     pauserSequence(on = true) { if (seq) { seq.pause = !!on; majBarre(); } },
     get chapitres() { return CHAPITRES.map((c, i) => ({ n: i + 1, titre: c.titre, fordia: c.fordia, vue: c.vue, duree: dureeChap(c) })); },
