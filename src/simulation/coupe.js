@@ -246,6 +246,7 @@ const I_PLEIN = CHAPITRES.findIndex((c) => c.passe && c.passe[0] > 0.9);
 const I_POMPE = CHAPITRES.findIndex((c) => c.objet === 'tv');
 const I_POSE = CHAPITRES.findIndex((c) => c.k && c.k[0] <= 0.885 && c.k[1] > 0.885);
 const I_REPRISE = CHAPITRES.length - 1 - [...CHAPITRES].reverse().findIndex((c) => c.fore && c.passe?.[0] === 0);
+const I_DERNIER_K = I_REPRISE; // (en direct, après les verrous : la bit redescend au fond, dernière étape)
 const PASSE_PLEIN = 0.955, PASSE_REPRISE = 0.18; // comme le chapitre « Tube plein » (passe 0,955 → 1), et un peu plus que « reprend » (0 → 0,13)
 /** Trapèze de vitesse (accélère, vitesse constante, ralentit ; a : part du temps pour accélérer) : u (0 → 1) → position. */
 function trapeze(u, a = 0.2) {
@@ -1798,7 +1799,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (k != null) {
       vuRetrait = true;
       const i = CHAPITRES.findIndex((c) => c.k && k < c.k[1]);
-      return { i: i >= 0 ? i : I_REPRISE, cle: null }; // (verrouillé : la bit redescend au fond)
+      return { i: i >= 0 ? i : I_DERNIER_K, cle: null };
     }
     if (passe >= PASSE_REPRISE) vuRetrait = false;
     const lecon = /^lecon(\d+)$/.exec(plan || '');
