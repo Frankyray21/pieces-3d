@@ -123,6 +123,16 @@ export function conges(profil, n = 4) {
   return out;
 }
 
+/** Retourne une forme fermée non indexée dont les faces regardent dedans. */
+export function versDehors(g) {
+  const p = g.attributes.position.array; let v = 0;
+  for (let i = 0; i < p.length; i += 9) v += p[i] * (p[i + 4] * p[i + 8] - p[i + 5] * p[i + 7]) - p[i + 1] * (p[i + 3] * p[i + 8] - p[i + 5] * p[i + 6]) + p[i + 2] * (p[i + 3] * p[i + 7] - p[i + 4] * p[i + 6]);
+  if (v >= 0) return g;
+  for (const a of Object.values(g.attributes)) { const n = a.itemSize, d = a.array; for (let i = 0; i < d.length; i += 3 * n) for (let k = 0; k < n; k++) { const t = d[i + n + k]; d[i + n + k] = d[i + 2 * n + k]; d[i + 2 * n + k] = t; } }
+  const n = g.attributes.normal.array; for (let i = 0; i < n.length; i++) n[i] = -n[i];
+  return g;
+}
+
 /** Maillage d'une peau. */
 export function maille(geo, matiere, sansArete = true) {
   if (matiere.vertexColors && !geo.attributes.color) geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).fill(1), 3));
