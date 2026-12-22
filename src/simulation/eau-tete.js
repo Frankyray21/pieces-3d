@@ -51,6 +51,7 @@ export const ETAPES_EAU = [
  * profils de heads.js (en D) et le train refait par creerTete. C : cotes (m) mesurées sur les pièces par creerTete.
  */
 export function vuidesTete(C) {
+  if (C.vuides) return C.vuides(C); // tête aux cotes des planches (tete-vraie.js)
   const { D } = C, d = (pts) => pts.map(([x, r]) => [x * D, r * D]);
   const lb0 = C.corpsBas / D, lb1 = lb0 + 1.7, u0 = lb1 + 0.43, lw0 = u0 + 1.45, lw1 = u0 + 2.95, u1 = u0 + 3.25;
   const rc1 = u1 + 0.75, b0 = rc1 - 0.55, b1 = rc1 + 0.62, t = b1 + 0.95, sh = C.epaule / D;
