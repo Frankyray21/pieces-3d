@@ -70,7 +70,10 @@ const IDEES = {
     ['Le core lifter (arrache-carotte) serre, on tire', 'Bague fendue dans un cône : plus on tire, plus elle serre.'],
     [COUPS.casse, 'Le core (carotte) casse au fond', 'La force passe par la bit (couronne), pas par la tête.'],
   ],
-  descend: ['L\'overshot va chercher le tube plein', 'Seul l\'inner tube (tube intérieur) remonte ; les rods (tiges) restent.'],
+  descend: [
+    ['L\'overshot va chercher le tube plein', 'Seul l\'inner tube (tube intérieur) remonte ; les rods (tiges) restent.'],
+    [COUPS.voit, 'La spearhead (lance) est là : il ralentit', 'C\'est le haut du tube plein : l\'overshot va l\'accrocher.'],
+  ],
   accroche: [
     ['La spearhead (lance) écarte les cliquets', 'Les lifting dogs (cliquets) glissent sur son cône ; leur ressort les referme.'],
     [COUPS.accroche, 'Accroché : l\'overshot tient le tube', 'Les lifting dogs (cliquets) sont refermés sous la tête de la lance.'],
@@ -79,12 +82,18 @@ const IDEES = {
     ['Le câble tire, les latches (verrous) se replient', 'La latch retracting case (douille) monte d\'abord et les rentre.'],
     [COUPS.libre, 'Libéré : le tube peut monter', 'Les latches (verrous) ne touchent plus le locking coupling (raccord).'],
   ],
-  remonte: ['Le wireline (câble) remonte le tube, pas les rods (tiges)', 'On évite de dévisser toutes les tiges à chaque run (passe).'],
+  remonte: [
+    ['Le wireline (câble) se tend', 'Il porte le tube et ses 3 m de core (carotte).'],
+    [COUPS.decolle, 'Le wireline (câble) remonte le tube, pas les rods (tiges)', 'On évite de dévisser toutes les tiges à chaque run (passe).'],
+  ],
   surface: [
     ['L\'inner tube (tube intérieur) plein sort des rods (tiges)', 'On le vide sur la core table (table à carottes).'],
     [0.671, 'L\'autre inner tube (tube intérieur), vide, repart', 'Avec deux tubes, la foreuse attend moins.'],
   ],
-  pompe: ['L\'eau pousse le tube vide vers le fond', 'La ball (bille) bouche la tête : l\'eau pousse au lieu de passer.'],
+  pompe: [
+    ['La pompe s\'ouvre, la ball (bille) bouche la tête', 'L\'eau ne passe plus : elle pousse.'],
+    [COUPS.pousse, 'L\'eau pousse le tube vide vers le fond', 'À plat ou en montant, son poids ne suffit pas.'],
+  ],
   arrive: [
     ['Le tube vide arrive, poussé par l\'eau', 'La ball (bille) bouche la tête : l\'eau pousse au lieu de passer.'],
     [COUPS.toc, 'La landing ring (bague) l\'arrête net', 'Le landing shoulder (épaulement) est plus large que son trou.'],
@@ -633,11 +642,22 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     }
     const loin = 0.34 * dl;
     if (vue === 'ov' && o.xOv != null) fleche(o.xOv + o.ovBouche + 0.04 * dl, 0, o.xOv + o.ovBouche + 0.04 * dl + loin, 0, 1, BOUGE, { devant: R.extI, gros: 1.4 });
-    if (vue === 'ti' && o.xOv != null) fleche(o.xOv - 0.12 * dl, 0, o.xOv - 0.12 * dl - loin, 0, 1, EFFORT, { devant: R.trou, gros: 1.4 });
-    if (vue === 'tv' && o.xTV != null) fleche(o.xTV + o.xLance - 0.03 * dl - loin, 0, o.xTV + o.xLance - 0.03 * dl, 0, 1, EFFORT, { devant: R.trou, gros: 1.4 });
+    // tube plein, tube vide : l'effort grandit (le câble se tend, l'eau pousse), puis le tube part d'un coup
+    if (vue === 'ti' && o.xOv != null) {
+      const w = entre(k, 0.434, COUPS.decolle), bouge = k >= COUPS.decolle;
+      fleche(o.xOv - 0.1 * dl, 0, o.xOv - 0.1 * dl - loin * (0.55 + 0.6 * w), 0, 1, bouge ? BOUGE : EFFORT, { a: bouge ? 1 : entre(w, 0.01, 0.2), devant: R.trou, gros: 1 + 0.8 * w * (bouge ? 0.5 : 1) });
+      if (o.xBague != null) chocs(o.xBague, R.extI * 0.9, avanceEclat(k, COUPS.decolle, 0.0075), { force: 0.45, a: 0.9 });
+    }
+    if (vue === 'tv' && o.xTV != null) {
+      const w = entre(k, 0.684, COUPS.pousse), bouge = k >= COUPS.pousse, x1 = o.xTV + o.xLance - 0.03 * dl;
+      fleche(x1 - loin * (0.55 + 0.6 * w), 0, x1, 0, 1, bouge ? BOUGE : EFFORT, { a: bouge ? 1 : entre(w, 0.01, 0.2), devant: R.trou, gros: 1 + 0.8 * w * (bouge ? 0.5 : 1) });
+      if (o.xBille != null) choc(o.xBille, 0, 1, avanceEclat(k, COUPS.pousse, 0.0045), { gros: 40, force: 0.45, a: 0.9 });
+    }
     if (vue === 'collet' && o.xCollet != null) {
       if (o.xOv != null && o.sort > 0.02 && o.sort < 0.98) fleche(o.xCollet + 0.12 * dl + loin, 0, o.xCollet + 0.12 * dl, 0, 1, BOUGE, { devant: R.trou, gros: 1.4 });
       else if (o.rentre > 0.02 && o.rentre < 0.98) fleche(o.xCollet + 0.12 * dl, 0, o.xCollet + 0.12 * dl + loin, 0, 1, BOUGE, { devant: R.trou, gros: 1.4 });
+      chocs(o.xCollet - 0.9, R.extI, avanceEclat(k, COUPS.dehors, 0.0009), { force: 0.45 }); // le bas du tube plein sort des tiges
+      chocs(o.xCollet - 0.9, R.extI, avanceEclat(k, COUPS.repart, 0.0009), { force: 0.3, a: 0.8, gros: 18 }); // celui du tube vide y entre
     }
   }
 
