@@ -17,7 +17,7 @@ const corps = (d, c, e) => T(S.box(d * 0.98, d * 0.98, d * 0.95, 'zinc', { r: e 
 /** Té ou coude à écrou tournant vissé sur le mâle q ; dirs : ses sorties mâles. */
 const tournant = (q, dirs, t, e) => { const d = D[t], dir = q.d.toArray(), c = avance(q.p, dir, d * 1.55); return { o: G(ori(G(ecrouT(d, e), S.cyl(d * 0.44, d * 0.7, 'zinc', { seg: e ? 8 : 18, pos: [0, d * 1.1, 0] })), q.p.toArray(), dir), corps(d, c, e), ...dirs.map((v) => bras(d, c, v, e))), q: dirs.map((v) => sortie(c, v, d)) }; };
 /** Té union (trois mâles) ou union droite (deux mâles) centré en c. */
-const union = (c, dirs, t, e) => { const d = D[t]; return { o: G(dirs.length > 2 ? corps(d, c, e) : ori(T(S.nut(d * 1.3, d * 0.5, 'zinc'), [0, 0, 0]), c, dirs[0]), ...dirs.map((v) => bras(d, c, v, e))), q: dirs.map((v) => sortie(c, v, d)) }; };
+const union = (c, dirs, t, e) => { const d = D[t]; return { o: G(dirs.length > 2 ? corps(d, c, e) : ori(hexa(d, d * 0.5, -d * 0.25), c, dirs[0]), ...dirs.map((v) => bras(d, c, v, e))), q: dirs.map((v) => sortie(c, v, d)) }; };
 
 /** Raccords de chaque trousse : [repère, objet] et nouvelles prises. P : prises des feuilles ({ 'P150.1A': {p, d} }). */
 export function raccordsDe(kit, P, e = false) {

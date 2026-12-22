@@ -27,7 +27,7 @@ function replier(g, pas) {
     }
   }
   if (m > n * 3 * 0.9) return g;
-  const o = new THREE.BufferGeometry();
+  const o = new THREE.BufferGeometry(); o.userData.replie = true;
   o.setAttribute('position', new THREE.BufferAttribute(op.slice(0, m), 3)); o.setAttribute('normal', new THREE.BufferAttribute(on.slice(0, m), 3));
   return o;
 }

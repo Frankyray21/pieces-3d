@@ -10,6 +10,13 @@ const melange = (a, b, c) => { let h = Math.imul(a, 73856093) ^ Math.imul(b, 193
 function fusionner(g, pas) {
   const P = g.attributes.position.array, N = g.attributes.normal?.array, X = g.index?.array, nv = P.length / 3, nt = (X ? X.length : nv) / 3;
   if (!N || nt < 60 || g.attributes.position.isInterleavedBufferAttribute || Object.keys(g.attributes).some((k) => k !== 'position' && k !== 'normal' && k !== 'uv')) return null;
+  // Peu d'arêtes plus courtes que le pas : rien à gagner, on évite la table (deux tiers des maillages)
+  let court = 0; const p2 = 1.6 * pas * pas, vise = nt * 0.07;
+  for (let i = 0; i < nt * 3 && court < vise; i += 3) {
+    const a = 3 * (X ? X[i] : i), b = 3 * (X ? X[i + 1] : i + 1), c = 3 * (X ? X[i + 2] : i + 2), ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], wx = ux - vx, wy = uy - vy, wz = uz - vz;
+    if (ux * ux + uy * uy + uz * uz < p2 || vx * vx + vy * vy + vz * vz < p2 || wx * wx + wy * wy + wz * wz < p2) court++;
+  }
+  if (court < vise) return null;
   let t = 1 << 6; while (t < nv * 2) t <<= 1; if (TP.length < t) { TP = new Int32Array(t); TV = new Int32Array(t); } TP.fill(-1, 0, t); TV.fill(-1, 0, t);
   const k1 = 1 / pas, cel = new Int32Array(nv * 3), prem = new Int32Array(nv), pid = new Int32Array(nv), vid = new Int32Array(nv), nor = new Int32Array(nv), de = new Int32Array(nv); let nc = 0, ns = 0;
   for (let i = 0, a = 0; i < nv; i++, a += 3) {
@@ -34,7 +41,7 @@ export function simplifier(racine, pas = 0.0035, garder = () => false) {
   const vus = new Map();
   racine.traverse((m) => {
     if (!m.isMesh || garder(m) || m.material?.map || Array.isArray(m.material)) return; const g = m.geometry; let r = vus.get(g);
-    if (r === undefined) { r = fusionner(g, /zinc|brass/i.test(m.material.name || '') ? pas * 0.5 : pas); vus.set(g, r); }
+    if (r === undefined) { r = g.userData.replie ? null : fusionner(g, /zinc|brass/i.test(m.material.name || '') ? pas * 0.5 : pas); vus.set(g, r); }
     if (r) m.geometry = r;
   });
 }

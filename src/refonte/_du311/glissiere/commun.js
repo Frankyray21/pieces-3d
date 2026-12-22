@@ -10,7 +10,7 @@ const cache = new Map();
 let LEG = false;
 export const allege = (B) => Object.fromEntries(Object.entries(B).map(([id, b]) => [id, (api, o = {}) => {
   if (!o.ensemble || LEG) return b(api, o);
-  const q = S.setQuality(0.45); LEG = true;
+  const q = S.setQuality(0.72); LEG = true;
   try { return b(api, o); } finally { S.setQuality(q); LEG = false; }
 }]));
 // Tôles, blocs et bagues : arêtes cassées dans les feuilles ; en vue d'ensemble, contours simplifiés (2,5 mm) et arêtes vives.

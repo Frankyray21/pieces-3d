@@ -1,8 +1,9 @@
 // Place de chaque ligne de P186 dans le repère de la machine (sol y = 0, x = 0 au milieu des chenilles, X avant, Z droite),
 // et prises de tous les orifices dans ce repère. Base commune de P186 et du calcul des boyaux (calculer.mjs).
-import { V, poser, prisesDe } from '../outils.js';
+import { G, V, poser, prisesDe } from '../outils.js';
+import { TRACE } from '../moteur-tvk/circuits.js';
 import { DATA } from './boyaux.data.js';
-import { seul } from './reseau.js';
+import { seul, tube } from './reseau.js';
 
 export const P208 = [-2.07, 1.16, 0.77], P322 = [1.28, 0.88, 0.42];
 /** [repère, feuille, position, rotation, options, éclatement] */
@@ -42,10 +43,14 @@ const O212 = [P208[0], P208[1] - 0.46, P208[2]], vers212 = (p, d) => [p.map((v, 
 const BRIDES = { reservoirD: vers212([-2.39, 1.08, 0.55], [0, 0, -1]), reservoirAv: vers212([-1.88, 1.10, -0.41], [-1, 0, 0]), reservoirG: vers212([-2.39, 1.08, -0.55], [0, 0, 1]), pompeDiesel: vers212([-1.50, 1.04, -0.52], [1, 0, 0]) };
 /** Boyaux qui font partie d'une feuille (P222 rép. 6, P392 rép. 3) : ceux de la feuille, dessinés débranchés, font place aux tracés calculés. */
 const propres = (f, p, sans) => { const ids = Object.keys(DATA.boyaux).filter((k) => DATA.boyaux[k].ou === f); if (sans || !ids.length) return { sansAir: true }; const o = ids.map((k) => seul(k, p)); return f === 'P222' ? { boyaux6: o } : { boyau3: o[0] }; };
+/** Boyaux des filtres du moteur (P262, P264), retracés avec les autres : leurs cordes pendaient dans le bras du dévidoir. Prises : MOTEUR. */
+const O242 = [-1.40, 1.04, -0.30], idMoteur = (n) => `moteur.${n}a>moteur.${n}b`;
+export const prisesMoteur = () => Object.fromEntries(Object.entries(TRACE.prises).map(([k, q]) => [`moteur.${k}`, { ...q, p: V(q.p).add(V(O242)), d: V(q.d) }]));
+const posesMoteur = (sans, f) => { if (!sans && !DATA.boyaux[idMoteur('carb0')]) return f(); TRACE.boyau = (n) => (sans ? G() : seul(idMoteur(n), O242)); try { return f(); } finally { TRACE.boyau = null; } };
 /** Pose tout ; rend { feuille: objet }. rendre(repère, objet, éclatement). */
 export function monter(api, rendre = () => {}, { levee = 0, sansBoyaux = false } = {}) {
   const o = {};
-  for (const [ref, f, p, r, opt, ecl] of PLACES) { o[f] = poser(api, f, p, r, { ...opt, ensemble: true, ...(f === 'P328' ? { levee } : f === 'P212' ? { brides: BRIDES } : f === 'P222' || f === 'P392' ? propres(f, p, sansBoyaux) : {}) }); rendre(ref, o[f], ecl); }
+  for (const [ref, f, p, r, opt, ecl] of PLACES) { const pose = () => poser(api, f, p, r, { ...opt, ensemble: true, ...(f === 'P328' ? { levee } : f === 'P212' ? { brides: BRIDES, sansBoyaux, tubes: sansBoyaux ? null : [1, 2, 3].map((i) => tube(`P212.asp${i}a>P212.asp${i}b`, p)) } : f === 'P222' || f === 'P392' ? propres(f, p, sansBoyaux) : {}) }); o[f] = f === 'P242' ? posesMoteur(sansBoyaux, pose) : pose(); rendre(ref, o[f], ecl); }
   const v30 = prisesDe(o.P322).orificeV30;
   o.P396 = poser(api, 'P396', v30 ? v30.p.toArray() : [1.28, 0.8, 0.2], null, { ensemble: true }); rendre('34', o.P396, [1.2, 0.1, 0]);
   return o;

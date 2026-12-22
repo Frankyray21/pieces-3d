@@ -64,5 +64,7 @@ export function reseau(ou) {
   if (zinc.length) o.push(fondre(...zinc));
   return G(...o);
 }
+/** Gaine seule, sans raccords (bouts enfilés sur les cannelures de P212), dans le repère d'une feuille ; null si elle n'est pas calculée. */
+export const tube = (id, pos) => { const x = DATA.boyaux[id]; if (!x) return null; const h = gaine(lire(x.p), RB[x.t], 14); h.position.set(-pos[0], -pos[1], -pos[2]); return h; };
 /** Boyau seul (il remplace celui d'une feuille), ramené au repère de cette feuille. */
 export const seul = (id, pos = [0, 0, 0]) => { const h = boyau(id), g = G(h.gaine, fondre(...h.bouts)); g.position.set(-pos[0], -pos[1], -pos[2]); return G(g); };

@@ -19,7 +19,7 @@ function flasque(n, z, prof, larg, a0, sens, leger) {
   return g;
 }
 function touret(leger) {
-  const g = G(), rt = 0.375, seg = leger ? 40 : 80;
+  const g = G(), rt = 0.375, seg = leger ? 85 : 80;
   g.add(flasque(12, 0, 0.026, 0.042, rad(90), 1, leger), flasque(12, ZA, 0.018, 0.05, rad(105), -1, leger));
   // tambour et joues
   g.add(S.lathe([[0.1, 0.018], [rt, 0.018], [rt + 0.008, 0.02], [rt + 0.008, 0.03], [rt, 0.032], [rt, ZA - 0.032], [rt + 0.008, ZA - 0.03], [rt + 0.008, ZA - 0.018], [0.1, ZA - 0.018]], 'galva', { axis: 'z', seg }));

@@ -2,10 +2,10 @@
 // (feuilles P424 et suivantes) et air (P418 et suivantes). Les prises portent le nom de leur feuille ; « /1 », « /2 » : sorties d'un té.
 // Aucune liste ne nomme ces boyaux : ils sont ajoutés sans repère. Après tout changement : node src/refonte/_du311/chassis-tvk/calculer.mjs
 import { LIENS as LAV } from '../avance-tvk/reseau.js';
-export const RB = { 4: 0.007, 6: 0.009, 8: 0.011, 12: 0.015, 16: 0.019, 20: 0.024, 24: 0.028, 32: 0.034 };
+export const RB = { 4: 0.007, 6: 0.009, 8: 0.011, 12: 0.015, 16: 0.019, 20: 0.024, 24: 0.028, 32: 0.034, 33: 0.0318, 40: 0.0385 };
 export const CIRCUITS = {
   mat: 'Hydraulique du mât (cloison vers avance, tête, mors)',
-  p1: 'Hydraulique : pression, pompe 100 cc', p2: 'Hydraulique : pression, pompe 74 cc (avance)', pd: 'Hydraulique : pompe diesel', ret: 'Hydraulique : retour au réservoir',
+  p1: 'Hydraulique : pression, pompe 100 cc', p2: 'Hydraulique : pression, pompe 74 cc (avance)', pd: 'Hydraulique : pompe diesel', moteur: 'Moteur diesel : filtres à huile et à carburant', asp: 'Hydraulique : aspiration des pompes', ret: 'Hydraulique : retour au réservoir',
   dr: 'Hydraulique : drains', ls: 'Hydraulique : pilotage (LS)', rot: 'Rotation et tête', av: 'Avance', mors: 'Mors, centreur et serrage', bras: 'Bras à tiges', sting: 'Stabilisateurs du mât (stingers)',
   gli: 'Glissière : coulissement, pivot, bascule', ext: "Extension de l'avance", jam: 'Stabilisateurs de la machine', trans: 'Translation des chenilles', act: "Vanne d'air de forage (actionneur)",
   air: 'Air haute pression', airp: 'Air de commande et décharge', eau: 'Eau', pe: "Pompe à eau (moteur hydraulique)", gr: 'Graisse', mes: 'Mesure (capteurs et manomètres)', rem: 'Remplissage du réservoir',
@@ -25,9 +25,11 @@ export const LIENS = [];
 const L = (c, ou) => (a, b, t, o = {}) => LIENS.push({ id: `${a}>${b}`, a, b, t, c, ou, ...o });
 const paire = (f, a, b, t, o) => { f(a[0], b[0], t, o); f(a[1], b[1], t, o); };
 // --- gros boyaux d'abord : ils prennent la meilleure place
-let l = L('air', 'P222'); l('P274.refoulement', 'P222.boyau6a', 32, { va: 0, vb: 0 }); l('P222.boyau6b', 'P392.entree2', 32, { va: 0, vb: 0 });
+let l = L('asp', 'P212'); [40, 33, 33].forEach((t, i) => l(`P212.asp${i + 1}a`, `P212.asp${i + 1}b`, t, { nu: true, va: 0, vb: 0, droit: !i })); // aspiration : bouts cannelés de P212
+l = L('air', 'P222'); l('P274.refoulement', 'P222.boyau6a', 32, { va: 0, vb: 0 }); l('P222.boyau6b', 'P392.entree2', 32);
 l = L('air', 'P392'); l('P308.sortie', 'P392.boyau3', 32);
-l = L('air', 'av'); l('P322.sortieAir', 'P156.airBas', 32, { av: 'P032.46.0', via: [[1.75, 0.62, 0.62], [2.05, 0.42, 0.80]], va: 0, vb: 0 });
+l = L('air', 'av'); l('P322.sortieAir', 'P156.airBas', 32, { av: 'P032.46.0', via: [[1.98, 0.45, 0.74]], va: 0, vb: 0 });
+l = L('moteur', 'P242'); for (const i of [0, 1]) l(`moteur.huile${i}a`, `moteur.huile${i}b`, 12); for (const i of [0, 1]) l(`moteur.carb${i}a`, `moteur.carb${i}b`, 4); // boyaux du moteur : même ordre que dans P264 et P262
 l = L('p1', 'c'); l('P272.sortie100', 'P350.entree1', 16); l('P350.sortie1', 'P346.P', 16); l('P346.P1', 'P194.P', 12); l('P346.P2', 'P214.P', 12); l('P346.P3', '14.a', 12); l('14.b', 'P192.P', 12); l('14.c', 'P196.P', 12);
 l = L('p2', 'c'); l('P272.sortie74', 'P350.entree2', 16, { via: [[-1.9, 0.92, 0.60]] }); l('P350.sortie2', 'P190.P', 16);
 l = L('pd', 'c'); l('P242.pompeRefoulement1', 'P350.arret_A/1', 12); l('P242.pompeRefoulement2', 'P350.arret_A/2', 12); paire(l, ['P350.arret_B/1', 'P350.arret_B/2'], ['P350.pont1', 'P350.pont2'], 12);
@@ -55,7 +57,7 @@ l = L('mat', 'av'); MAT.forEach(([b, t], i) => l(`c${i + 1}`, b, t, { av: k88[i]
 for (const x of LAV) if (REPRIS.test(x.id)) l(x.a, x.b, x.t, { av: x.id });
 // --- pilotage, drains
 l = L('ls', 'c'); l('P194.LS', 'P358.entree3', 6); l('P192.LS', 'P358.entree1', 6); l('P196.LS', 'P358.entree2', 6); l('P388.LS', 'P358.entree4', 6); l('P358.sortie1', 'P386.LS_forage', 6); l('P214.LS', 'P386.LS_translation', 6); l('P386.sortie', 'P252.2a', 6); l('P252.1', 'P208.LS1', 6); l('P252.3', 'P204.selecteur_pompe_1', 6); l('P190.LS', 'P204.selecteur_pompe_2', 6); l('P204.selecteur_pompe_3', 'P208.LS2', 6);
-l = L('dr', 'c'); l('P208.T1', 'P380.retour1_d', 16); l('P208.T2', 'P380.retour2_d', 16, { va: [0, 1, 0], vb: [0, -1, 0] }); l('P344.drain_g', 'P380.retour1_g', 8); l('P344.drain_d', 'P380.retour2_g', 8); l('P326.drain', 'P376.T7', 6); l = L('dr', 'm'); l('m5', 'P204.selecteur_1/1', 6); l('j12', 'P204.selecteur_1/2', 6);
+l = L('dr', 'c'); l('P208.T1', 'P380.retour1_d', 16); l('P208.T2', 'P380.retour2_d', 16, { va: [0, 1, 0] }); l('P344.drain_g', 'P380.retour1_g', 8); l('P344.drain_d', 'P380.retour2_g', 8); l('P326.drain', 'P376.T7', 6); l = L('dr', 'm'); l('m5', 'P204.selecteur_1/1', 6); l('j12', 'P204.selecteur_1/2', 6);
 l = L('rem', 'c'); l('P350.remplissage', 'P378.remplissage', 8);
 // --- eau
 l = L('eau', 'c'); l('P366.versPompe', 'P224.eauEntree', 16, { via: [[-2.4, 0.86, -0.32]] }); l('P224.eauSortie', 'P222.eauEntree', 16); l('P222.eauSortie', 'P326.entreeEau', 12); l('P326.vers3voies', 'P324.pompe', 8); l('P324.forage', 'P322.entreeEau1', 8); l('P324.lavage', 'P238.alimentation', 8); l('P326.retourMine', 'P366.derivation', 8);

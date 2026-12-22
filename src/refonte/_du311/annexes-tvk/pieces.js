@@ -9,7 +9,10 @@ export const plus = (p, d, k) => { const a = V(p), b = V(d).normalize(); return 
 const cyl = (r, y0, y1, m, seg = 18) => S.lathe([[0, y0], [r * 0.92, y0], [r, y0 + r * 0.08], [r, y1 - r * 0.08], [r * 0.92, y1], [0, y1]], m, { seg });
 export const cylY = cyl;
 /** Six-pans chanfreiné, de y0 à y1 (surplat s). */
-export const hexa = (s, y0, y1, m = 'zinc') => G(T(S.nut(s, y1 - y0, m), [0, (y0 + y1) / 2, 0]));
+/** Vue d'ensemble (facettes réduites) : six-pans plein, sans le trou que l'on ne voit pas ; quatre fois plus vite que l'écrou percé. */
+const reduit = () => { const q = S.setQuality(1); S.setQuality(q); return q < 1; };
+const six6 = (s, h, m) => (reduit() ? S.lathe([[0, -h / 2], [s * 0.5, -h / 2], [s * 0.577, -h * 0.4], [s * 0.577, h * 0.4], [s * 0.5, h / 2], [0, h / 2]], m, { seg: 6 }) : S.nut(s, h, m));
+export const hexa = (s, y0, y1, m = 'zinc') => G(T(six6(s, y1 - y0, m), [0, (y0 + y1) / 2, 0]));
 /** Bout mâle JIC 37° : filet puis cône percé. */
 export const maleJic = (r, y, m = 'zinc') => S.lathe([[0, y], [r * 0.9, y], [r, y + r * 0.2], [r, y + r * 1.15], [r * 0.86, y + r * 1.25], [r * 0.52, y + r * 1.95], [r * 0.36, y + r * 1.95], [r * 0.36, y + r * 1.2], [0, y + r * 1.2]], m, { seg: 18 });
 export const J6 = 0.00714; // rayon du filet JIC -06 (9/16 po)

@@ -21,7 +21,10 @@ export const RB = { 4: 0.007, 6: 0.009, 8: 0.011, 12: 0.015, 16: 0.019, 20: 0.02
 const sg = (r) => (r > 0.014 ? 18 : 14);
 /** Bout mâle JIC à cône de 37 degrés, le long de +Y à partir de y. */
 const male = (r, y, m) => S.lathe([[0, y], [r * 0.86, y], [r * 0.86, y + r * 0.35], [r, y + r * 0.45], [r, y + r * 1.25], [r * 0.6, y + r * 1.8], [r * 0.42, y + r * 1.8], [r * 0.42, y + r * 0.9], [0, y + r * 0.9]], m, { seg: sg(r) });
-const hexa = (r, h, y, m) => T(S.nut(r * 2.3, h, m), [0, y + h / 2, 0]);
+/** Vue d'ensemble (facettes réduites) : six-pans plein, sans le trou que l'on ne voit pas ; quatre fois plus vite que l'écrou percé. */
+const reduit = () => { const q = S.setQuality(1); S.setQuality(q); return q < 1; };
+const six6 = (s, h, m) => (reduit() ? S.lathe([[0, -h / 2], [s * 0.5, -h / 2], [s * 0.577, -h * 0.4], [s * 0.577, h * 0.4], [s * 0.5, h / 2], [0, h / 2]], m, { seg: 6 }) : S.nut(s, h, m));
+const hexa = (r, h, y, m) => T(six6(r * 2.3, h, m), [0, y + h / 2, 0]);
 /** Adaptateur droit : hexagone de l'orifice (a), mâle JIC (b), le long de +Y. Bout : longueur rendue par bout(). */
 export const droit = (a, b, m = 'zinc') => { const r = J[a], q = J[b]; return fondre(S.cyl(r * 0.96, r * 0.3, m, { seg: sg(r), pos: [0, r * 0.1, 0] }), hexa(r, r * 0.95, r * 0.2, m), S.cyl(q * 1.05, r * 0.5, m, { seg: sg(q), pos: [0, r * 1.3, 0] }), male(q, r * 1.45, m)); };
 export const boutDroit = (a, b) => J[a] * 1.45 + J[b] * 1.8;

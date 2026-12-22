@@ -21,7 +21,7 @@ function peigne(ri, re, n, w) {
 }
 /** Moteur électrique TEFC à face C ; boite : 'x' (côté, TVK) ou 'z' (opposé aux pattes, roues). Pattes vers -Z. */
 function moteur(l, m, boite, marque) {
-  const g = G(), sg = l ? 28 : 56, yb = 0.07, yh = 0.47;
+  const g = G(), sg = l ? 72 : 56, yb = 0.07, yh = 0.47;
   // flasque avant : bride C percée, emboîtement, cloche
   g.add(S.lathe([[0.105, 0.012], [0.132, 0.012], [0.134, 0], [0.156, 0], [0.159, -0.005], [0.174, -0.005], [0.178, 0], [0.178, 0.022], [0.172, 0.027], [0.19, 0.045], [0.198, 0.07], [0.105, 0.07], [0.105, 0.012]], m, { seg: sg }));
   g.add(S.lathe([[0.034, 0.03], [0.05, 0.02], [0.062, 0.03], [0.105, 0.05], [0.105, 0.07], [0.034, 0.07], [0.034, 0.03]], m, { seg: l ? 18 : 36 }));
@@ -60,7 +60,7 @@ function moteur(l, m, boite, marque) {
 }
 /** Pompe à pistons axiaux (série 90 cm³) : arbre vers +Y, face de bride à y = 0. pp, pa : largeurs des ports. */
 function pompe(l, { R, yj, yp, ye, X, vp, va, dp, da, relais, L }) {
-  const g = G(), m = 'blackCast', sg = l ? 26 : 52, k = R / 0.1;
+  const g = G(), m = 'blackCast', sg = l ? 44 : 52, k = R / 0.1;
   // bride SAE à quatre pattes ouvertes, centrage Ø 127, arbre cannelé
   const f = 0.078, e = 0.02, c = [];
   for (let i = 0; i < 4; i++) { const a = (i * PI) / 2, ca = Math.cos(a), sa = Math.sin(a); for (const [x, y] of [[f, -f + e], [f, f - e]]) c.push([x * ca - y * sa, x * sa + y * ca]); }
@@ -189,18 +189,20 @@ export const P212 = (api, o = {}) => {
   const tourner = (d) => (Math.abs(d[0]) > 0.5 ? PI / 2 : 0);
   bride('8', F.pompe2, T2, 0.0127, [0.08, -0.12, 0.1], tourner(F.pompe2[1])); bride('8', F.pompeDiesel, T2, 0.0127, [0.12, -0.1, 0], tourner(F.pompeDiesel[1]));
   for (const [f, e] of [[F.reservoirD, [0, 0.2, 0.1]], [F.pompe1, [-0.08, 0, 0.16]], [F.reservoirAv, [0.1, 0.12, 0]], [F.reservoirG, [-0.1, 0.15, -0.1]]]) bride('9', f, T25, 0.0127, e, tourner(f[1]));
+  const asp = {}; // bouts cannelés, pour les tracés de la machine montée ; o.tubes : gaines déjà calculées, dans l'ordre
   // boyaux d'aspiration : enfilés sur les cannelures, serrés par les colliers à boulon en T ; chaque boyau suit son collier de départ
   const boy = (A, B, r, ref, m) => {
+    asp[`asp${m}a`] = prise(A.p, A.d); asp[`asp${m}b`] = prise(B.p, B.d);
     const u = plus(A.p, A.d, 0.045), w = plus(B.p, B.d, 0.045), k2 = Math.min(0.4 * new THREE.Vector3(...u).distanceTo(new THREE.Vector3(...w)), 0.4);
     const c = new THREE.CubicBezierCurve3(new THREE.Vector3(...u), new THREE.Vector3(...plus(u, A.d, k2)), new THREE.Vector3(...plus(w, B.d, k2)), new THREE.Vector3(...w));
-    const h = gaine([A.p, plus(A.p, A.d, 0.022), ...Array.from({ length: 13 }, (_, i) => c.getPoint(i / 12)), plus(B.p, B.d, 0.022), B.p], r, 'hose', { radial: l ? 14 : 24, pas: l ? 1.6 : 0.6 });
+    const h = o.tubes?.[m - 1] || gaine([A.p, plus(A.p, A.d, 0.022), ...Array.from({ length: 13 }, (_, i) => c.getPoint(i / 12)), plus(B.p, B.d, 0.022), B.p], r, 'hose', { radial: l ? 14 : 24, pas: l ? 1.6 : 0.6 });
     const bague2 = (e) => vers(e.p, e.d, S.lathe([[r * 0.8, 0.0002], [r, 0.0002], [r, 0.003]], 'hose', { seg: 24 }));
     const co = (e) => vers(e.fin, e.d, collierT(r, 0.019, l));
-    api.part(ref, G(h, bague2(A), bague2(B), co(A)), [0, 0, 0], { labelAt: A.fin });
+    api.part(ref, G(o.sansBoyaux ? null : h, bague2(A), bague2(B), co(A)), [0, 0, 0], { labelAt: A.fin });
     api.part(ref, co(B), [0, 0, 0], { labelAt: B.fin });
   };
-  boy(a1, a3, 0.0385, '7'); boy(a5a, a2, 0.0318, '6'); boy(a5b, a4, 0.0318, '6');
-  return { view: { prises: Object.fromEntries(Object.entries(F).map(([k, [p, d]]) => [k, prise(p, d)])) } };
+  boy(a1, a3, 0.0385, '7', 1); boy(a5a, a2, 0.0318, '6', 2); boy(a5b, a4, 0.0318, '6', 3);
+  return { view: { prises: { ...Object.fromEntries(Object.entries(F).map(([k, [p, d]]) => [k, prise(p, d)])), ...asp } } };
 };
 
 // P272 / P376 : origine sur l'axe des pompes, face de bride de la pompe 100 cc (soit y = -0,200 dans P208).

@@ -19,6 +19,9 @@ export const plaqueFiltres = () => G(
   ...[0.082, -0.082].map((x) => G(ty(rr(0.05, 0.095, 0.008, 3, x, 0.02), 0.006, 'rougeMRI', { y: 0.2355, trous: [[x, 0.045, 0.006]] }), T(S.weld([[x - 0.022, 0.2385, ZP + 0.005], [x + 0.022, 0.2385, ZP + 0.005]], 0.006, 'rougeMRI')))));
 const flex = (i) => [FH.x + (i ? -0.024 : 0.024), FH.y + 0.012, FH.z];
 
+/** Machine montée : TRACE.boyau(nom) rend un boyau retracé autour du châssis (repère du moteur) ; chassis-tvk/montage.js le règle le temps de poser P242. */
+export const TRACE = { boyau: null, prises: {} };
+const relie = (nom, A, B, f) => { if (!TRACE.boyau) return f(); TRACE.prises[nom + 'a'] = { ...A, male: true }; TRACE.prises[nom + 'b'] = { ...B, male: true }; return TRACE.boyau(nom); };
 /** P264 : trousse du filtre à huile (tête, cartouche, équerre, deux boyaux 3/4 po de 4 pi, adaptateur vissé au moteur). */
 export const P264 = (api, opts = {}) => {
   const pt = atelier(api, opts), ens = !!opts.ensemble, { x, y, z } = FH, [ax, ay, az] = TETE_H;
@@ -32,9 +35,9 @@ export const P264 = (api, opts = {}) => {
   // le JIC de la tête reçoit l'écrou du boyau ; en bas le boyau se visse dans l'adaptateur
   [0, 1].forEach((i) => {
     const A = prise([flex(i)[0], flex(i)[1] + r * 0.8, z], [0, 1, 0]), B = prise(bas(i), [0, -1, 0]);
-    pt(6, G(brancher(A, B, r, { raccordA: { adapt: false }, sol: -0.4, mou: 1.03, pas: 0.019, tours: ens ? 40 : 90, courbe: 5, circuit: ['huile-moteur', "Huile du moteur, filtre déporté", i ? 'Adaptateur du moteur' : 'Tête de filtre', i ? 'Tête de filtre' : 'Adaptateur du moteur'],
+    pt(6, G(relie(`huile${i}`, A, B, () => brancher(A, B, r, { raccordA: { adapt: false }, sol: -0.4, mou: 1.03, pas: 0.019, tours: ens ? 40 : 90, courbe: 5, circuit: ['huile-moteur', "Huile du moteur, filtre déporté", i ? 'Adaptateur du moteur' : 'Tête de filtre', i ? 'Tête de filtre' : 'Adaptateur du moteur'],
       colliers: [[A.p.x - 0.03, 0.486, -0.098], [A.p.x - 0.082, 0.508 + i * 0.012, -0.066], [-0.306 - i * 0.012, 0.4 + i * 0.012, 0.03 + i * 0.022], [-0.335 - i * 0.012, 0.18, 0.095 + i * 0.032]],
-      via: [[A.p.x - 0.004, 0.43, -0.112], [A.p.x - 0.03, 0.486, -0.098], [A.p.x - 0.082, 0.508 + i * 0.012, -0.066], [A.p.x - 0.142, 0.478 + i * 0.016, -0.02], [-0.306 - i * 0.012, 0.4 + i * 0.012, 0.03 + i * 0.022], [-0.335 - i * 0.012, 0.18, 0.095 + i * 0.032], [-0.318 - i * 0.012, 0.0, 0.135 + i * 0.045], [-0.312 - i * 0.012, -0.085, 0.145 + i * 0.045], [-0.272 - i * 0.006, -0.132, 0.177 + i * 0.044], [-0.228, -0.095, 0.207 + i * 0.041]] })), [-0.06, 0.03, 0.05], { noLabel: i > 0 });
+      via: [[A.p.x - 0.004, 0.43, -0.112], [A.p.x - 0.03, 0.486, -0.098], [A.p.x - 0.082, 0.508 + i * 0.012, -0.066], [A.p.x - 0.142, 0.478 + i * 0.016, -0.02], [-0.306 - i * 0.012, 0.4 + i * 0.012, 0.03 + i * 0.022], [-0.335 - i * 0.012, 0.18, 0.095 + i * 0.032], [-0.318 - i * 0.012, 0.0, 0.135 + i * 0.045], [-0.312 - i * 0.012, -0.085, 0.145 + i * 0.045], [-0.272 - i * 0.006, -0.132, 0.177 + i * 0.044], [-0.228, -0.095, 0.207 + i * 0.041]] }))), [-0.06, 0.03, 0.05], { noLabel: i > 0 });
   });
   return { view: { dir: [-1, 0.7, -0.9], prises: { filtreHuile: prise(TETE_H, [0, 1, 0]) } } };
 };
@@ -52,14 +55,15 @@ export const P262 = (api, opts = {}) => {
   const banjo = (p, d) => dir(p, d, T(S.ring(0.0115, 0.0065, 0.011, 'zinc', { seg: 20 }), [0, 0.0055, 0]));
   const H = [x, y - 0.004, z], C = [x - 0.044, y - 0.033, z], j = 0.0015, r = 0.0072;
   const lignes = [
-    { base: H, d: [0, 1, 0], s: [-0.8, 0, -0.6], fin: CARB.inj, t: ['carburant-moteur', 'Carburant filtré', 'Filtre à carburant', "Pompe d'injection"], via: [[x - 0.09, 0.27, z - 0.05], [x - 0.115, 0.05, -0.02], [x - 0.08, -0.1, 0.13], [x - 0.05, -0.03, 0.27]] },
-    { base: C, d: [-1, 0, 0], s: [0, -0.35, -0.94], fin: CARB.alim, t: ['carburant-moteur', 'Carburant non filtré', "Pompe d'alimentation", 'Filtre à carburant'], via: [[x - 0.06, 0.16, z - 0.07], [x - 0.09, 0.0, -0.03], [x - 0.07, -0.14, 0.15], [x - 0.04, -0.1, 0.32]] },
+    { base: H, d: [0, 1, 0], s: opts.ensemble ? [-0.75, 0, 0.66] : [-0.8, 0, -0.6], fin: CARB.inj, t: ['carburant-moteur', 'Carburant filtré', 'Filtre à carburant', "Pompe d'injection"], via: [...(opts.ensemble ? [[x - 0.09, 0.30, z + 0.02], [x - 0.125, 0.13, 0.035]] : [[x - 0.09, 0.27, z - 0.05], [x - 0.115, 0.05, -0.02]]), [x - (opts.ensemble ? 0.145 : 0.08), opts.ensemble ? -0.08 : -0.1, opts.ensemble ? 0.15 : 0.13], [x - 0.05, -0.03, 0.27]] },
+    { base: C, d: [-1, 0, 0], s: opts.ensemble ? [0, -0.45, 0.89] : [0, -0.35, -0.94], fin: CARB.alim, t: ['carburant-moteur', 'Carburant non filtré', "Pompe d'alimentation", 'Filtre à carburant'], via: [...(opts.ensemble ? [[x - 0.065, 0.12, 0.06], [x - 0.085, 0.0, 0.1]] : [[x - 0.06, 0.16, z - 0.07], [x - 0.09, 0.0, -0.03]]), // en machine : en deçà du bras du dévidoir P198
+      [x - (opts.ensemble ? 0.09 : 0.07), -0.14, opts.ensemble ? 0.2 : 0.15], [x - 0.04, -0.1, 0.32]] },
   ];
   lignes.forEach((l, i) => {
     const D = V(l.d), b = V(l.base).addScaledVector(D, j), c = b.clone().addScaledVector(D, 0.0055), s = V(l.s).normalize();
     const A = prise(c.clone().addScaledVector(s, 0.0118), s), B = prise(l.fin.p, l.fin.d), g = V(l.fin.d).normalize();
     const M = l.fin === CARB.inj ? [-0.246, 0.118, 0.405] : [-0.256, 0.036, 0.5];
-    pt(1, G(banjo(b, l.d), banjo([M[0] - 0.0005, M[1], M[2]], [-1, 0, 0]), brancher(A, B, r, { raccordA: { adapt: false }, raccordB: { adapt: false }, via: l.via, sol: -0.4, mou: 1.0, tours: 70, courbe: 8, circuit: l.t })), i ? [-0.14, -0.05, 0] : [-0.05, 0.14, 0], { noLabel: i > 0 });
+    pt(1, G(banjo(b, l.d), banjo([M[0] - 0.0005, M[1], M[2]], [-1, 0, 0]), relie(`carb${i}`, A, B, () => brancher(A, B, r, { raccordA: { adapt: false }, raccordB: { adapt: false }, via: l.via, sol: -0.4, mou: 1.0, tours: 70, courbe: 8, circuit: l.t }))), i ? [-0.14, -0.05, 0] : [-0.05, 0.14, 0], { noLabel: i > 0 });
     pt(2, G(hexa(b.clone().addScaledVector(D, 0.011 + j), l.d, 0.017, 0.008), cylD(b.clone().addScaledVector(D, -0.014), l.d, 0.006, 0.026, 'zinc', 14)), D.clone().multiplyScalar(0.12).toArray(), { noLabel: i > 0 });
     [-j, 0.011].forEach((h, k) => pt(3, dir(b.clone().addScaledVector(D, h), l.d, T(S.ring(0.0108, 0.0065, j, 'copper', { seg: 20 }), [0, j / 2, 0])), D.clone().multiplyScalar(k ? 0.1 : 0.05).toArray(), { cache: true, noLabel: i + k > 0 }));
     // les deux autres joints : au banjo du moteur

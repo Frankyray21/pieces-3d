@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { buildProcedural } from '../../../viewer/assembly.js';
 import B from '../../du311/index.js';
 import { surfaces } from './voxels.mjs';
-import { toutesPrises } from './montage.js';
+import { toutesPrises, prisesMoteur } from './montage.js';
 import { prisesTe14 } from './chassis.js';
 import { LIENS, TES, RB } from './liens.js';
 import { bout, te } from './reseau.js';
@@ -20,7 +20,7 @@ import { monterAvant, passages } from './machine.js';
 const t0 = Date.now(), dire = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(5), ...a), V3 = THREE.Vector3;
 const V = (a) => (a.isVector3 ? a.clone() : new V3(...a)), f4 = (v) => Math.round(v * 1e4) / 1e4;
 const m = buildProcedural(B, 'P010', { ensemble: true, sansBoyaux: true, cloisons: true, lev: 0, brut: true }); m.root.updateMatrixWorld(true);
-const P = toutesPrises(m.root); for (const [k, q] of Object.entries(prisesTe14())) P[k] = { p: V(q.p), d: V(q.d), male: true };
+const P = { ...toutesPrises(m.root), ...prisesMoteur() }; for (const [k, q] of Object.entries(prisesTe14())) P[k] = { p: V(q.p), d: V(q.d), male: true };
 const pose = V(monterAvant.pose), { cloisons, joints } = passages(), ml = (q) => ({ p: V(q.p), d: V(q.d), male: true });
 cloisons.forEach((c, i) => { P[`c${i + 1}`] = ml(c.devant); P[`m${i + 1}`] = ml(c.derriere); }); joints.forEach((c, i) => { P[`k${i + 1}`] = ml(c.devant); P[`j${i + 1}`] = ml(c.derriere); });
 for (const l of LIENS) if (l.av) for (const k of [l.a, l.b]) if (!/^(c|m|j|k)\d+$|^P322/.test(k)) { const q = toutes()[k]; P[k] = { p: V(q.p).add(pose), d: V(q.d), male: !NUS.test(k) }; }
@@ -61,10 +61,11 @@ const cout = (c, r) => {
 };
 // --------------------------------------------------------------- départs : droit, ou coude vers un axe
 const AXES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-function departs(q, r, force, vers) {
+const boutNu = (q, r) => { const d = V(q.d); return { objet: [], p: V(q.p), d, fin: V(q.p).addScaledVector(d, 0.05) }; };
+function departs(q, r, force, vers, nu) {
   const l = [], nue = !q.male;
   for (const v of force ? [force] : force === 0 ? [null] : [null, ...AXES.filter((a) => Math.abs(V(a).dot(q.d)) < 0.5)]) {
-    const b = bout(q, r, v, nue), a = b.fin.clone().addScaledVector(b.d, 4 * r); let w = (v ? 0.55 : 0) + 0.25 * (1 - vers.clone().sub(a).normalize().dot(b.d));
+    const b = nu ? boutNu(q, r) : bout(q, r, v, nue), a = b.fin.clone().addScaledVector(b.d, 4 * r); let w = (v ? 0.55 : 0) + 0.25 * (1 - vers.clone().sub(a).normalize().dot(b.d));
     for (let i = 0; i <= 8; i++) { const p = b.p.clone().lerp(a.clone().addScaledVector(b.d, 0.02), i / 8), c = idx(p.x, p.y, p.z); if (c < 0) { w += 9; continue; } const d = (DEDANS[c] ? -D[c] : D[c]) - r; if (d < 0 && i > 1) w += Math.min(1, -d / r) * 0.35; if (H[c] < r && i > 1) w += 0.3; if (dans(p.x, p.y, p.z, CHENILLES[0]) || dans(p.x, p.y, p.z, CHENILLES[1])) w += 0.05; }
     l.push({ v, nue, b, a, w, c: idx(a.x, a.y, a.z) });
   }
@@ -102,21 +103,22 @@ for (const { l } of ordre) for (const k of [l.a, l.b]) if (!P[k]) throw new Erro
 for (const { l } of ordre) for (const k of [l.a, l.b]) { const q = P[k]; marquer([V(q.p).addScaledVector(q.d, 0.02), V(q.p).addScaledVector(q.d, 0.045)], RB[l.t] * 1.3); } // place des raccords voisins
 const axeBout = (q, b) => { const l = []; for (const [x, y] of [[V(q.p), b.fin.clone().addScaledVector(b.d, -5.3 * b.rr)], [b.fin.clone().addScaledVector(b.d, -5.3 * b.rr), b.fin]]) { const n = Math.max(2, Math.ceil(x.distanceTo(y) / (0.8 * b.rr))); for (let i = 0; i < n; i++) l.push(x.clone().lerp(y, i / n)); } return l; };
 function tracer(b) {
-  const { l, r } = b, DA = departs(P[l.a], r, l.va, V(l.via?.[0] || P[l.b].p)), DB = departs(P[l.b], r, l.vb, V(l.via?.at(-1) || P[l.a].p)); let pts = [], c = 0, da, db, de = DA;
+  const { l, r } = b, DA = departs(P[l.a], r, l.va, V(l.via?.[0] || P[l.b].p), l.nu), DB = departs(P[l.b], r, l.vb, V(l.via?.at(-1) || P[l.a].p), l.nu); let pts = [], c = 0, da, db, de = DA;
   for (const s of [...(l.via || []).map((p) => [{ a: V(p), c: idx(...p), w: 0 }]), DB]) { const x = chemin(de, s, r); da ??= x.da; db = x.db; pts.push(...x.p); c += x.cout; de = [{ ...s[0], a: x.p.at(-1), c: x.db.c, w: 0 }]; }
-  Object.assign(b, { a: da.b, b: db.b, va: da.v, vb: db.v, na: da.nue, nb: db.nue, pts, coutC: c }); b.a.rr = b.b.rr = r; b.emb = [...axeBout(P[l.a], b.a), ...axeBout(P[l.b], b.b)]; lisser(b);
+  if (l.droit) { da = DA[0]; db = DB[0]; pts = [0.25, 0.5, 0.75].map((t) => new THREE.CubicBezierCurve3(da.b.fin, da.a.clone().addScaledVector(da.b.d, 2 * r), db.a.clone().addScaledVector(db.b.d, 2 * r), db.b.fin).getPoint(t)); } // court et gros : la courbe la plus simple
+  Object.assign(b, { a: da.b, b: db.b, va: da.v, vb: db.v, na: da.nue, nb: db.nue, pts, coutC: c }); b.a.rr = b.b.rr = r; b.emb = l.nu ? [b.a.p, b.a.fin, b.b.p, b.b.fin] : [...axeBout(P[l.a], b.a), ...axeBout(P[l.b], b.b)]; lisser(b);
 }
 // --------------------------------------------------------------- assouplissement
 const v = new V3(), mm = new V3();
 function lisser(b) {
   const { r } = b, tetes = [b.a.p, b.a.fin], bouts = [b.b.fin, b.b.p]; let q = b.pts; for (let t = 0; t < 2; t++) q = q.map((p, i) => (i && i < q.length - 1 ? p.clone().multiplyScalar(2).add(q[i - 1]).add(q[i + 1]).multiplyScalar(0.25) : p));
   b.c = new THREE.CatmullRomCurve3([...tetes, ...q.filter((_, i) => i % 2 === 0 || i === q.length - 1), ...bouts].filter((p, i, t) => !i || p.distanceTo(t[i - 1]) > 0.004), false, 'centripetal');
-  b.courbe = r > 0.03 ? 4.4 : r > 0.018 ? 4.8 : r > 0.014 ? 5.2 : 6;
+  b.courbe = r > 0.03 ? 4.8 : r > 0.018 ? 5.4 : r > 0.014 ? 6 : 7;
 }
 /** Points du boyau à l'écart voulu ; bouts tenus dans l'axe des douilles. */
 function decouper(b, pas) {
   b.n = Math.max(8, Math.round(b.c.getLength() / pas)); b.seg = b.c.getLength() / b.n; b.p = b.c.getSpacedPoints(b.n); b.o = b.p.map((p) => p.clone()); b.fixe = new Set([0, b.n]);
-  const k = Math.max(1, Math.round((3.8 * b.r) / b.seg)); b.kt = k; for (let j = 1; j <= k; j++) { b.p[j].copy(b.a.p).addScaledVector(b.a.d, b.seg * j); b.p[b.n - j].copy(b.b.p).addScaledVector(b.b.d, b.seg * j); b.fixe.add(j); b.fixe.add(b.n - j); }
+  const k = Math.max(1, Math.round(((b.l.nu ? 1.6 : 3.8) * b.r) / b.seg)); b.kt = k; for (let j = 1; j <= k; j++) { b.p[j].copy(b.a.p).addScaledVector(b.a.d, b.seg * j); b.p[b.n - j].copy(b.b.p).addScaledVector(b.b.d, b.seg * j); b.fixe.add(j); b.fixe.add(b.n - j); }
   b.dur = new Float32Array(b.n + 1); b.sur = b.p.map((p) => p.clone()); b.ss = new Int32Array(b.n + 1).fill(-1); b.nn = b.p.map(() => new V3());
 }
 const lot = ordre.map(({ l }) => ({ l, r: RB[l.t] }));
@@ -128,9 +130,10 @@ etape(3, 160, 0.06); etape(1.5, 300, 0.02); dire('assouplis');
 /** Défauts d'un boyau : enfoncement le plus grand dans une pièce ou un autre boyau (en rayons), paroi percée. */
 function juger() {
   const T0 = 0.07, g = new Map(), cle = (q, a = 0, c = 0, d = 0) => (Math.floor((q.x + 5) / T0) + a) * 1e6 + (Math.floor((q.y + 5) / T0) + c) * 1e3 + Math.floor((q.z + 5) / T0) + d;
-  lot.forEach((b, i) => { b.mal = 0; b.ouMal = null; b.p.forEach((q, j) => { const k = cle(q); if (!g.has(k)) g.set(k, []); g.get(k).push(i, q, b.fixe.has(j) ? 1.34 * b.r : b.r, b.fixe.has(j)); }); b.emb.forEach((q) => { const k = cle(q); if (!g.has(k)) g.set(k, []); g.get(k).push(i, q, 1.34 * b.r, true); }); });
+  lot.forEach((b, i) => { b.mal = 0; b.pli = 99; b.ouMal = null; b.p.forEach((q, j) => { const k = cle(q); if (!g.has(k)) g.set(k, []); g.get(k).push(i, q, b.fixe.has(j) ? 1.34 * b.r : b.r, b.fixe.has(j)); }); b.emb.forEach((q) => { const k = cle(q); if (!g.has(k)) g.set(k, []); g.get(k).push(i, q, 1.34 * b.r, true); }); });
   lot.forEach((b, i) => b.p.forEach((q, j) => {
     if (b.fixe.has(j)) return; const note = (e) => { if (e > b.mal) { b.mal = e; b.ouMal = q; } };
+    if (j > 1 && j < b.n - 1) { const pl = (2 * b.seg) / Math.max(1e-4, v.copy(q).sub(b.p[j - 2]).angleTo(mm.copy(b.p[j + 2]).sub(q))) / b.r; b.pli = Math.min(b.pli ?? 99, pl); if (pl < 2.9) note(Math.min(0.9, (3.4 - pl) * 0.55)); }
     const s = exact(q, b.r + 0.004), c = idx(q.x, q.y, q.z); if (c >= 0 && DEDANS[c]) note(1.2); else if (s >= 0) note((b.r - Math.hypot(q.x - S[s], q.y - S[s + 1], q.z - S[s + 2])) / b.r);
     for (let a = -1; a <= 1; a++) for (let e = -1; e <= 1; e++) for (let d = -1; d <= 1; d++) { const h = g.get(cle(q, a, e, d)); if (h) for (let x = 0; x < h.length; x += 4) if (h[x] !== i) { const R = h[x + 2], u = b.r + R - q.distanceTo(h[x + 1]); if (u > 0) note((u / Math.min(b.r, R)) * (R > 1.6 * b.r ? 1 : 0.9)); } }
   }));
@@ -139,13 +142,13 @@ function juger() {
 // arracher et refaire : les boyaux mal passés cherchent un autre chemin, en évitant l'endroit fautif
 let mieux = juger(), garde = null; const sauver = () => { garde = lot.map((b) => ({ a: b.a, b: b.b, va: b.va, vb: b.vb, na: b.na, nb: b.nb, emb: b.emb, c: b.c, p: b.p, n: b.n, seg: b.seg, fixe: b.fixe, kt: b.kt, mal: b.mal, ouMal: b.ouMal })); }, rendre = () => lot.forEach((b, i) => Object.assign(b, garde[i]));
 sauver(); dire('défauts', mieux.toFixed(1), lot.filter((b) => b.mal > 0.3).length);
-for (let tour = 1; tour <= (+process.env.TOURS || 5); tour++) {
+for (let tour = 1; tour <= (+process.env.TOURS || 4); tour++) {
   const mauvais = lot.filter((b) => b.mal > 0.25).sort((x, y) => y.r - x.r); if (!mauvais.length) break;
   H.fill(9); const refaire = new Set(mauvais); for (const { l } of ordre) for (const k of [l.a, l.b]) { const q = P[k]; marquer([V(q.p).addScaledVector(q.d, 0.02), V(q.p).addScaledVector(q.d, 0.045)], RB[l.t] * 1.3); }
   for (const b of lot) if (!refaire.has(b)) { marquer(b.p, b.r); marquer(b.emb, 1.35 * b.r); }
   for (const b of mauvais) { const q = b.ouMal, c0 = idx(q.x, q.y, q.z); if (c0 >= 0) for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (let d = -1; d <= 1; d++) { const c1 = idx(q.x + a * PAS, q.y + c * PAS, q.z + d * PAS); if (c1 >= 0) HIST[c1] += 5; } }
   for (const b of mauvais) { tracer(b); marquer(b.pts, b.r); marquer(b.emb, 1.35 * b.r); }
-  etape(1.5, 260, 0.02); const j = juger(); dire(`tour ${tour} : ${mauvais.length} refaits, défauts ${j.toFixed(1)}, ${lot.filter((b) => b.mal > 0.3).length} mauvais`);
+  etape(1.5, 260, 0.02); const j = juger(); dire(`tour ${tour} : ${mauvais.length} refaits, défauts ${j.toFixed(1)}, ${lot.filter((b) => b.mal > 0.3).length} mauvais`); if (process.env.DIRE) for (const b of lot) if (b.mal > 0.3) dire('   ', b.l.id, b.mal.toFixed(2), 'pli', b.pli.toFixed(1), b.ouMal.toArray().map((x) => x.toFixed(2)).join(' '));
   if (j < mieux) { mieux = j; sauver(); }
 }
 rendre();
@@ -155,7 +158,7 @@ for (let it = 0; it < TOURS; it++) {
   for (const b of lot) {
     if (it % 8 === 0) b.reel = b.p.reduce((x, q, i) => (i ? x + q.distanceTo(b.p[i - 1]) : 0), 0) / b.n;
     const { p, n, r, fixe, dur } = b, seg = Math.min(b.reel, b.seg * 1.04), tm = b.kt, w = rappel * (1 - it / TOURS);
-    for (let i = 2; i <= n - 2; i++) if (!fixe.has(i)) { mm.copy(p[i - 1]).add(p[i + 1]).multiplyScalar(4).sub(p[i - 2]).sub(p[i + 2]).multiplyScalar(1 / 6); p[i].lerp(mm, Math.max(0.15, 0.8 * Math.pow(0.97, dur[i]))).lerp(b.o[i], w); }
+    for (let i = 2; i <= n - 2; i++) if (!fixe.has(i)) { mm.copy(p[i - 1]).add(p[i + 1]).multiplyScalar(4).sub(p[i - 2]).sub(p[i + 2]).multiplyScalar(1 / 6); p[i].lerp(mm, Math.max(0.25, 0.8 * Math.pow(0.97, dur[i]))).lerp(b.o[i], w); }
     // points également espacés, départ dans l'axe du raccord
     for (let i = tm + 1; i < n - tm; i++) { mm.copy(p[i + 1]).sub(p[i - 1]); const l2 = mm.lengthSq() || 1e-9; v.copy(p[i - 1]).add(p[i + 1]).multiplyScalar(0.5).sub(p[i]); p[i].addScaledVector(mm, (v.dot(mm) / l2) * 0.6); }
     for (const [c, s, d] of [[tm, 1, b.a.d], [n - tm, -1, b.b.d]]) for (const [j, w2] of [[1, 0.75], [2, 0.4], [3, 0.2]]) { const q = p[c + s * j], u = q.distanceTo(p[c]); if (!fixe.has(c + s * j)) q.lerp(mm.copy(p[c]).addScaledVector(d, u), w2 * (it > 20 ? 1 : 0.4)); }
