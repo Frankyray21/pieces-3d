@@ -62,7 +62,7 @@ export function P234(api, opts = {}) {
   const droitTe = () => fondre(S.nut(J[6] * 2.3, J[6] * 0.95, 'zinc', { pos: [0, J[6] * 0.7, 0] }), S.cyl(J[6] * 1.05, 0.012, 'zinc', { seg: 12, pos: [0, 0.012, 0] }), T(G(te(6)), [0, 0.006, 0])), bt = boutTe(6), nt = [[[0, bt.droit[1] + 0.006, 0], [0, 1, 0]], [[bt.cote[0], bt.cote[1] + 0.006, 0], [1, 0, 0]]];
   // ---- 11 : sept sélecteurs sur la plaque du dos. Orifice 1 = bas, 2 = avant (bas), 3 = haut ; répartition lue sur P510 et P236 :
   // té 27 : 1 et 3 de SOL1 et SOL2, 1 de SOL3 ; té 23 : 3 de SOL6 ; bouchon 30 : 2 de SOL4 ; navettes sous SOL6 (1) et SOL7 (2)
-  const yv = 1.262, zv = ZS(419) + 0.004 + 0.0125 + 0.02, xs = Array.from({ length: 7 }, (_, i) => -0.655 + 0.07 * i);
+  const yv = 1.262, zv = ZS(419) + 0.004 + 0.0125 + 0.02, xs = Array.from({ length: 7 }, (_, i) => -0.662 + 0.0667 * i);
   const plan = [['27', '27', '29'], ['27', '27', '29'], ['24', '27', '29'], ['24', '29', '30'], ['24', '29', '29'], ['23', '29', '24'], ['24', '24', '24']] /* [3, 1, 2] */;
   xs.forEach((x, i) => {
     const N = i + 1; c.mets('11', T(G(vanneGeo(e)), [x, yv, zv]), [0, 0.1, 0.16]);
@@ -92,8 +92,8 @@ export function P234(api, opts = {}) {
   for (const [k, d] of [['ar', -1], ['av', 1]]) pr[`vanne_${k}`] = m1(monte(c, '29', 'd6', d6, [vb[0] + d * 0.026, vb[1], vb[2]], [d, 0, 0], null, [d * 0.06 - 0.12, 0.05, 0.16], [n6]));
   navette(pr.vanne_ar, 3, [0, 1, 0], [0, -1, 0], '20', '21'); delete pr.vanne_ar;
   if (!e) for (const s of [-1, 1]) { c.mets('32', S.bolt(0.0064, 0.0254, 'zinc', { axis: 'z', pos: [vb[0] + s * 0.028, vb[1] + 0.032, vb[2] - 0.025] }), [0, 0.05, 0.28]); c.mets('40', S.bolt(0.0095, 0.1, 'zinc', { axis: 'y', pos: [vb[0] + s * 0.028, vb[1] - 0.0185, vb[2] + 0.018] }), [-0.12, 0.2, 0.16]); }
-  // ---- 4 : clapet P238 à droite de la plaque
-  const pc = [xs[6] + 0.062, yv - 0.02, zv - 0.004], cl = poser(api, 'P238', pc, null, opts); c.mets('4', cl, [0.1, 0.1, 0.16]); cl.updateMatrixWorld(true); const pq = prisesDe(cl);
+  // ---- 4 : clapet P238 à droite de la plaque, assez à gauche pour que son té et son boyau tiennent derrière le pan coupé
+  const pc = [xs[6] + 0.054, yv - 0.02, zv - 0.004], cl = poser(api, 'P238', pc, null, opts); c.mets('4', cl, [0.1, 0.1, 0.16]); cl.updateMatrixWorld(true); const pq = prisesDe(cl);
   for (const [k, r] of [['1', '27'], ['2', '29']]) { const q = pq[k]; if (r === '27') { const [u, v] = monte(c, '27', 'te6', te6, q.p, q.d, [0, 0, 1], [0.1, 0.1, 0.26], nt); pr.clapet_1 = u; pr.clapet_12 = v; } else pr.clapet_2 = m1(monte(c, '29', 'd6', d6, q.p, q.d, null, [0.1, 0.0, 0.16], [n6])); }
   if (!e) c.mets('36', S.bolt(0.0064, 0.114, 'zinc', { axis: 'z', pos: [pc[0] + 0.011, pc[1] - 0.014, pc[2] + 0.0165] }), [0.1, 0.1, 0.3]);
   // ---- blocs de la tablette : 14 (pressostats), 13 (prises de pression), 12 (desserrage de frein)
