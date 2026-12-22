@@ -248,7 +248,7 @@ const auxMeplats = (id) => (B) => { const x = B.ctx.e.axe.find((k) => k.id === i
 
 cas.push(
   { nom: 'mât poussé au-delà de 90° après l’avoir atteint', id: 'mise-en-place', incident: tenir(et(a(4), (B) => Math.abs(B.ctx.v('tilt')) < 1 * DEG), 'dump-up', 2.5) },
-  { nom: 'arrêt d’urgence en dressant le mât', id: 'mise-en-place', incident: estop(et(a(4), (B) => B.ctx.v('tilt') < 0.6)) },
+  { nom: 'arrêt d’urgence en dressant le mât', id: 'mise-en-place', faute: 'estop', incident: estop(et(a(4), (B) => B.ctx.v('tilt') < 0.6)) },
   { nom: 'Drill Lock coupé pendant le forage du marteau', id: 'forer', incident: faire(et(a(15), (B) => B.s.lock && B.ctx.e.profondeur > 0.35), (B) => B.eris.bouton('R', 'drill-lock')) },
   { nom: 'arrêt d’urgence pendant le forage du marteau', id: 'forer', incident: estop(et(a(15), (B) => B.s.lock && B.ctx.e.profondeur > 0.35)) },
   { nom: 'arrêt d’urgence pendant l’amorçage', id: 'forer', incident: estop(et(a(10), (B) => B.ctx.e.percussion)) },
@@ -276,7 +276,7 @@ cas.push(
   { nom: 'débit d’eau à 0 % : forage à sec', id: 'forer', incident: faire(a(8), (B) => { B.s.debitEau = 0; }), faute: 'a-sec' },
   { nom: 'Reset Hole Depth avant de toucher le roc : à refaire', id: 'forer', incident: faire(a(5), (B) => { B.s.resetProfondeur = (B.s.resetProfondeur || 0) + 1; }) },
   { nom: 'arrêt d’urgence avant que personne ne vienne', id: 'urgence', incident: estop((B) => B.partie.temps > 2) },
-  { nom: 'arrêt d’urgence à la reprise du forage', id: 'alarme', incident: estop(et(a(10), (B) => B.s.air && B.s.eau)) },
+  { nom: 'arrêt d’urgence à la reprise du forage', id: 'alarme', faute: 'estop', incident: estop(et(a(10), (B) => B.s.air && B.s.eau)) },
   // travail sur la foreuse après une alarme (p. 47 à 50) : chaque alarme jusqu'au bout sans faute ; sans cadenas ou sans
   // purge, personne ne commence et le bilan le dit ; cadenassée, la foreuse ne démarre pas
   ...PANNES.filter((p) => p.n !== 17).map((p) => ({ nom: `alarme ${p.n}`, id: 'alarme', alarme: p.n, propre: true })),
@@ -318,6 +318,9 @@ cas.push(
   ...[['balancé', 'swing-counterclockwise', 'swing-fin', /[1-9],\d° d’écart/], ['glissé', 'mast-slide-left', 'axe-cote', / : ([6-9]|\d\d) cm/]].map(([mot, id, faute, re]) => ({
     nom: `mât ${mot} pendant la pose des élindes`, id: 'mise-en-place', faute, incident: tenir((B) => { if (!a(8)(B)) return false; B.eris.bouton('L', 'feed'); return true; }, id, 1.2),
     fin: (B) => re.test(B.partie.fautes.find((f) => f.id === faute)?.t.fr) })),
+  // arrêt d'urgence sans danger (p. 44, 46) : même faute partout ; justifié tant que quelqu'un est sur le trajet
+  { nom: 'arrêt d’urgence en roulant, voie libre', id: 'deplacer', faute: 'estop', incident: estop(et(a(5), (B) => B.ctx.ecartCible() > -8)) },
+  { nom: 'arrêt d’urgence, quelqu’un sur le trajet', id: 'deplacer', cote: 'devant', propre: true, incident: estop((B) => B.ctx.zone.qui && B.partie.temps > 1) },
   // rouler avant d'avoir vérifié la zone (p. 161, étape 4) : la vérification faite après coup ne l'efface pas
   { nom: 'trajet fait avant de vérifier la zone', id: 'deplacer', faute: 'sans-zone', incident: (() => {
     let n = 0;

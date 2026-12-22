@@ -234,7 +234,8 @@ const F = {
   matTrain: { id: 'mat-train', pts: 30, critique: true, evt: 'mat-train', page: 171,
     geste: e('Remonter d’abord le train de tiges ; ensuite seulement, bouger le mât, le porteur ou les stabilisateurs.', 'Pull the drill string first; only then move the mast, the carrier or the outriggers.'),
     t: e('Commande du mât, du porteur ou des stabilisateurs avec le train dans le trou : le mât reste en place pendant le forage (p. 171, Remarque de 4.4.8)', 'Mast, carrier or outrigger command with the string in the hole: the mast stays set while drilling (p. 171, note to 4.4.8)') },
-  estop: { id: 'estop', pts: 10, evt: 'estop', page: 44, t: e('Arrêt d’urgence sans danger : il sert en cas d’urgence (p. 44, 2.6.1)', 'Emergency stop with no danger: it is for emergencies (p. 44, 2.6.1)'),
+  // même règle partout où l'étape ne le demande pas (p. 46 : « ne constitue pas une procédure d'arrêt standard »)
+  estop: { id: 'estop', pts: 10, evt: 'estop', page: 44, t: e('Arrêt d’urgence sans danger : il sert en cas d’urgence, pas à arrêter la machine (p. 44, 46)', 'Emergency stop with no danger: it is for emergencies, not for stopping the machine (p. 44, 46)'),
     geste: e('Sans danger, relâcher les manettes et désactiver Drill Lock.', 'With no danger, release the joysticks and turn Drill Lock off.') },
   // eau ouverte sans air vers le marteau (p. 217 : toujours activer l'air avant de mettre la pompe à eau en marche)
   eauAvantAir: { id: 'eau-avant-air', pts: 10, evt: 'eau-avant-air', page: 217,
@@ -284,6 +285,9 @@ const F = {
     geste: e('Arrêter, puis sortir l’avance (Feed Extend) pour abaisser le haut du mât. Pour le déplacement, le mât est couché sur son support (p. 161).', 'Stop, then extend the feed (Feed Extend) to lower the top of the mast. For tramming, the mast lies on its support (p. 161).') },
 };
 
+// Arrêt d'urgence sans danger hors forage : les manettes relâchées arrêtent tout mouvement
+const ESTOP_MANETTES = { ...F.estop, geste: e('Sans danger, relâcher les manettes et Tram Enable : tout mouvement s’arrête.', 'With no danger, release the joysticks and Tram Enable: all movement stops.') };
+
 export const SCENARIOS = [
   {
     id: 'inspection', page: 155, icone: '🔍',
@@ -331,6 +335,9 @@ export const SCENARIOS = [
       { id: 'estop', pts: 10, evt: 'estop', si: (c, ev) => ev.compresseur && c.s.visite.has('reset-estop'), page: 171,
         t: e('Arrêt d’urgence utilisé pour arrêter le compresseur sans danger (il l’abîme, p. 171)', 'Emergency stop used to stop the running compressor with no danger (it damages it, p. 171)'),
         geste: e('Arrêter le compresseur avec son bouton : SYSTEM, couche Start, Compressor.', 'Stop the compressor with its own button: SYSTEM, Start layer, Compressor.') },
+      // compresseur arrêté, le test déjà fait : rien ne le justifie non plus
+      { ...F.estop, id: 'estop-sans-danger', si: (c, ev) => !ev.compresseur && c.s.visite.has('reset-estop'),
+        geste: e('Le test est fait : utiliser les boutons de SYSTEM, couche Start, pour démarrer et arrêter.', 'The test is done: use the SYSTEM, Start layer buttons to start and stop.') },
       // AVIS p. 152 (main.js : événement au démarrage du compresseur, vanne d'eau fermée)
       { id: 'comp-sans-eau', pts: 10, evt: 'comp-sans-eau', page: 152,
         t: e('Compresseur démarré sans l’eau de la mine : ouvrir l’alimentation en eau avant (AVIS p. 152)', 'Compressor started without mine water: open the water supply first (NOTICE p. 152)') },
@@ -358,6 +365,8 @@ export const SCENARIOS = [
     ],
     fautes: [
       ZONE_MANQUE, ZONE_FAUX, SANS_ZONE, SANS_KLAXON, PAROI, PERSONNE, MAT_DRESSE, F.toit, VERROU,
+      // justifié avec quelqu'un sur le trajet : l'aide pas encore écarté, ou marquage dépassé vers l'opérateur (p. 39)
+      { ...ESTOP_MANETTES, si: (c) => !c.zone?.qui && c.ecartCible() < 1 },
     ],
   },
   {
@@ -395,7 +404,7 @@ export const SCENARIOS = [
     fautes: [
       { id: 'mat-avant-stab', pts: 20, page: 37, t: e('Mât relevé avant d’abaisser les stabilisateurs', 'Mast raised before lowering the outriggers'),
         geste: e('Couche Outrigger d’abord : stabilisateurs avant et arrière au sol, puis Dump Up.', 'Outrigger layer first: front and rear outriggers on the ground, then Dump Up.'), veille: (c) => c.v('tilt') < 70 * DEG && ['outL', 'outR', 'jackL', 'jackR'].some((b) => c.v(b) > 0.05) },
-      F.toit, PERSONNE,
+      F.toit, PERSONNE, ESTOP_MANETTES,
       { id: 'axe', pts: 15, page: 171, t: e('Axe de forage à plus de 30 cm du marquage (Mast Slide, p. 171, étape 1)', 'Drill axis more than 30 cm from the marking (Mast Slide, p. 171, step 1)'), fin: (c) => !c.surCible(0.3),
         geste: e('Ramener l’axe sur le marquage avec Mast Slide avant de poser le pied du mât.', 'Bring the axis back over the marking with Mast Slide before setting the mast foot down.') },
       // mât dérangé après l'étape verte : la faute donne l'écart mesuré (étape 5, Swing ; étape 6, centrage)
@@ -649,6 +658,7 @@ export const SCENARIOS = [
       // reprise : air avant l'eau (p. 217) ; à l'arrêt, eau coupée avant l'air (p. 204)
       F.eauAvantAir, F.eauAir,
       F.matTrain,
+      { ...F.estop, geste: e('Arrêter avec les boutons : eau, air, puis Compressor et Hydraulic Pump (SYSTEM, couche Start).', 'Stop with the buttons: water, air, then Compressor and Hydraulic Pump (SYSTEM, Start layer).') },
     ],
   },
   {
