@@ -98,6 +98,7 @@ export function fMobile(x, y, z) {
 /** Repère 4 : poignée mobile, emboutie en U ouvert vers le corps, bout en cuiller. */
 const lPoignee = long(courbe([B0, [134, 22.8], [148, 19.6], [181, 17.6], [215, 18.8], [244, 25.2], [266, 34]], 40));
 const Hp = table([[0, 8.3], [26, 6.6], [60, 5.4], [110, 5.4], [150, 3.6]]), Wp = table([[24, LARGE], [70, 7.6], [112, 7.8], [146, 10]]), Rp = table([[18, 2.2], [45, 5.2], [120, 5], [146, 3.4]]);
+const OREILLES = [[C0, LARGE], [LEV, 7.6]];
 export function fPoignee(x, y, z) {
   const [s, n0] = lPoignee(x, y), L = lPoignee.L;
   const n = s < 0 ? hyp(s, n0) : n0, h = Hp(s), w = Wp(s), r = Math.min(Rp(s), h - 0.05);
@@ -105,6 +106,8 @@ export function fPoignee(x, y, z) {
   const plein = doux(8, 20, s); // dos plein après la chape
   const creux = Math.min(profil(n, z, h - 2.3, w - 2.3, Math.max(0.5, r - 2.3)), Math.max(Math.abs(z) - w + 2.3, n0 - (1 - plein) * 30));
   v = couper(v, -creux, 0.9);
+  // Oreilles des flancs : la tôle entoure chaque rivet, la tête y porte sur tout son tour (photo d'atelier).
+  if (s < 95) for (const [c, e] of OREILLES) { const o = epaissir(couper(disque(x, y, c, 7.4), n0 - 0.5, 2), Math.abs(z) - e + 1.35, 1.25, 1); if (o < 6) v = unir(v, o, 2.2); }
   // Bout rond de la cuiller, lèvre retournée.
   const f = 11, q = hyp(Math.max(0, s - (L - f)) * (Wp(L) / f), z) - Wp(L);
   if (s > L - f - 6) v = couper(v, q * 0.8, 1.2);
@@ -134,17 +137,17 @@ export function fCoquille(x, y, z) {
   const u = a - 60 * RAD * RE + 7, w = Math.abs(z) - LONG / 2 + 7;
   const bord = Math.min(Math.max(u, w), 0) + hyp(Math.max(u, 0), Math.max(w, 0)) - 7;
   // Chants usés : la tôle s'amincit et se mâche un peu aux bouts et le long des bords (photo d'atelier).
-  const pres = doux(-9, 0, bord), use = pres * (0.25 + 0.6 * bruit(a * Math.sign(x), 4, z, 12));
-  return epaissir(bord + 0.45 * pres * (bruit(x, 60, z, 5) - 0.2), r - (RI + RE) / 2 + use * 0.5, (RE - RI) / 2 - use * 0.5, 0.9);
+  const pres = doux(-9, 0, bord), use = pres * (0.2 + 0.1 * bruit(a * Math.sign(x), 4, z, 16));
+  return epaissir(bord + 0.05 * pres * (bruit(x, 60, z, 5) - 0.2), r - (RI + RE) / 2 + use * 0.5, (RE - RI) / 2 - use * 0.5, 0.9);
 }
 
 /** Cordon de soudure autour du bec : large, à vagues inégales qui se recouvrent (photo d'atelier), couché sur la coquille. */
 const VAGUES = (() => {
-  const c = conges([[-9, -5.6, 4], [9, -5.6, 4], [9, 5.6, 4], [-9, 5.6, 4]], 4), l = long([...c, c[0]]), n = 27, out = [];
+  const c = conges([[-9, -5.6, 4], [9, -5.6, 4], [9, 5.6, 4], [-9, 5.6, 4]], 4), l = long([...c, c[0]]), n = 38, out = [];
   for (let i = 0, t = 0; i < n; i++) {
     t += (l.L / n) * (0.75 + 0.5 * bruit(i * 1.7, 3, 8));
-    const ec = 0.9 * (bruit(i * 0.9, 20, 5) - 0.5), [x, z] = l.point(t % l.L, ec), [x1, z1] = l.point((t + 0.5) % l.L, ec), d = hyp(x1 - x, z1 - z) || 1;
-    out.push([x, Math.sqrt(RE * RE - x * x) + 0.2, z, (x1 - x) / d, (z1 - z) / d, 3.7 + 1.1 * bruit(i * 2.3, 9, 1)]);
+    const ec = 0.8 * (bruit(i * 0.9, 20, 5) - 0.5), [x, z] = l.point(t % l.L, ec), [x1, z1] = l.point((t + 0.5) % l.L, ec), d = hyp(x1 - x, z1 - z) || 1;
+    out.push([x, Math.sqrt(RE * RE - x * x) - 0.1, z, (x1 - x) / d, (z1 - z) / d, 3.9 + 1 * bruit(i * 2.3, 9, 1)]);
   }
   return out;
 })();
@@ -153,7 +156,7 @@ const cordon = (x, y, z) => {
   // Une vague : lentille large en travers du cordon, courte dans le sens de l'avance, bord arrière plus haut.
   for (const [a, b, c, tx, tz, r] of VAGUES) {
     const e = hyp(x - a, y - b, z - c) - r; if (e > 3) { d = Math.min(d, e * 0.72); continue; }
-    const u = (x - a) * tx + (z - c) * tz, w = (z - c) * tx - (x - a) * tz, v = y - b + 0.16 * u; d = unir(d, (hyp(u * 1.3, w, v * 1.5) - r) * 0.72, 0.4);
+    const u = (x - a) * tx + (z - c) * tz, w = (z - c) * tx - (x - a) * tz, v = y - b + 0.22 * u; d = unir(d, (hyp(u * 1.35, w, v * 1.65) - r) * 0.65, 0.5);
   }
   return d;
 };
@@ -164,11 +167,11 @@ const nu = (g0, poli = () => 0) => ({ p }) => { const v = g0 + 0.16 * (bruit(p[0
 const calamine = ({ p }) => {
   const onde = 3 * bruit(p[0], p[1], p[2], 5), d = hyp(p[0] * 0.85, p[2]) + onde, r = hyp(p[0], p[1]);
   const chaud = doux(24, 13, d), paille = doux(20, 25, d) * doux(34, 27, d), dehors = doux(RI + 0.8, RI + 2, r), v = 0.94 + 0.12 * bruit(p[0], p[1], p[2], 40);
-  return [0, 1, 2].map((i) => v * (1 - dehors * (chaud * [0.42, 0.36, 0.24][i] + paille * [0.04, 0.12, 0.3][i]))).concat(0.62 * (1 - dehors) * (0.7 + 0.6 * bruit(p[0], p[1], p[2] / 6, 4)));
+  return [0, 1, 2].map((i) => v * (1 - dehors * (chaud * [0.34, 0.29, 0.2][i] + paille * [0.03, 0.07, 0.15][i]))).concat(0.62 * (1 - dehors) * (0.7 + 0.6 * bruit(p[0], p[1], p[2] / 6, 4)));
 };
 const ondes = { fine: 0.004, wave: 0.008, fs: 26, cs: 12, stretch: 1, rough: 0.05, tint: 0.03, env: 1.75, tache: 0.5 };
-const tolebleue = () => matiere('tubes-calamine', 0x8f9396, 0.9, 0.4, 'machined', ondes, { vertexColors: true }, { grain: 0.5, relief: 0.05, crasse: 0.9, arete: 1, raies: 0.95, piq: 0.7, tache: 0.5, nu: 0xb2b2b1, rouille: 0xb59a7e });
-const soudure = () => matiere('tubes-soudure', 0x6b6863, 0.88, 0.46, 'cast', ondes, { vertexColors: true }, { grain: 0.55, relief: 0.1, crasse: 1, arete: 0.85, raies: 0.1, piq: 0.9, tache: 0.8, nu: 0x9a968f, rouille: 0xa88a6c });
+const tolebleue = () => matiere('tubes-calamine', 0x8f9396, 0.9, 0.4, 'machined', ondes, { vertexColors: true }, { grain: 0.38, relief: 0.03, crasse: 0.9, arete: 1, raies: 0.8, piq: 0.35, tache: 0.35, nu: 0xb2b2b1, rouille: 0xb59a7e });
+const soudure = () => matiere('tubes-soudure', 0x85817a, 0.88, 0.44, 'cast', ondes, { vertexColors: true }, { grain: 0.45, relief: 0.05, crasse: 0.4, arete: 0.9, raies: 0.1, piq: 0.5, tache: 0.45, nu: 0xaeaaa2, rouille: 0xa88a6c });
 
 // ------------------------------------------------------------------ pièces
 const corps = () => piece('pti-corps', () => mailler(fCorps, [85, -14, -8.3], [253, 13, 8.3], [1.1, 1, 0.95], nu(1, (p) => 0.4 * doux(150, 215, p[0])), (x, n, z) => [x, n + Yc(x), z]), acierNu());
@@ -177,19 +180,19 @@ const machoire = (k) => (k < 0
   : piece('pti-mobile', () => mailler(fMobile, [15, -10, -4], [141, 98, 4], [1.25, 1.25, 1.1], nu(1)), forgeGris()));
 /** Demi-coquille et son cordon autour du bec (k = 1 : mâchoire mobile). */
 function coquille(S, k) {
-  const g = new THREE.Group(), c = piece('pti-coquille', () => mailler(fCoquille, [-60 * RAD * RE, RI, -35], [60 * RAD * RE, RE, 35], [2, 0.95, 2.4], calamine, (u, r, z) => [r * Math.sin(u / RE), r * Math.cos(u / RE), z]), tolebleue());
+  const g = new THREE.Group(), c = piece('pti-coquille', () => mailler(fCoquille, [-60 * RAD * RE, RI, -35], [60 * RAD * RE, RE, 35], [1.7, 0.9, 2], calamine, (u, r, z) => [r * Math.sin(u / RE), r * Math.cos(u / RE), z]), tolebleue());
   g.add(c, piece('pti-cordon', () => mailler(cordon, [-14.5, RE - 6, -11], [14.5, RE + 4, 11], 0.85, nu(1)), soudure()));
   g.position.set(T[0] * MM, T[1] * MM, 0);
   if (k < 0) g.rotation.z = Math.PI;
   return g;
 }
-const poignee = () => piece('pti-poignee', () => mailler(fPoignee, [-8.5, -8.5, -10], [lPoignee.L, 8.5, 10], [1.4, 0.95, 1], nu(1, (p) => 0.45 * doux(170, 250, p[0])), (s, n, z) => [...lPoignee.point(s, n), z]), acierNu());
+const poignee = () => piece('pti-poignee', () => mailler(fPoignee, [-8.5, -12, -10], [lPoignee.L, 8.5, 10], [1.25, 0.9, 0.8], nu(1, (p) => 0.45 * doux(170, 250, p[0])), (s, n, z) => [...lPoignee.point(s, n), z]), acierNu());
 const levier = () => piece('pti-levier', () => mailler(fLevier, [-2, -5.2, -8.5], [lLevier.L, 5.2, 8.5], [1.3, 0.9, 1.1], nu(0.95), (s, n, z) => [...lLevier.point(s, n), z]), acierNu());
 const biellette = () => piece('pti-biellette', () => mailler(fBiellette, [142, -6, -2], [208, 23, 2], [1.1, 1.1, 0.8], nu(0.95)), acierNu());
 /** Repère 7 : vis à filet en hélice, bouton moleté en losanges et sa collerette. Acier zingué clair (photo d'atelier). */
 function vis() {
-  const g = new THREE.Group(), zinc = (n, c) => matiere(n, c, 0.95, 0.34, 'machined', ondes, {}, { grain: 0.24, relief: 0.012, crasse: 0.8, arete: 0.9, raies: 0.4, piq: 0.4, tache: 0.25, nu: 0xcbc9c4, rouille: 0xb59c80 });
-  const f = piece('pti-filet', () => filet(4.75, 25.4 / 16, D[0], 268, 22), zinc('tubes-vis', 0xa9a69f));
+  const g = new THREE.Group(), zinc = (n, c) => matiere(n, c, 0.95, 0.34, 'machined', ondes, {}, { grain: 0.2, relief: 0.006, crasse: 0.45, arete: 0.9, raies: 0.4, piq: 0.4, tache: 0.25, nu: 0xcbc9c4, rouille: 0xb59c80 });
+  const f = piece('pti-filet', () => filet(4.75, 25.4 / 16, D[0], 268, 32), zinc('tubes-vis', 0xa9a69f));
   const b = piece('pti-bouton', () => molete(8, 267, 280), zinc('tubes-molette', 0xb4b3ae));
   for (const o of [f, b]) { o.rotation.y = Math.PI / 2; o.position.y = VY * MM; g.add(o); }
   return g;
@@ -198,7 +201,7 @@ function vis() {
 function rivet([x, y], e = LARGE) {
   const m = piece(`pti-rivet-${x}-${y}`, () => {
     const g = (k) => bruit(x, y, k * 7.3, 1), tete = (k) => {
-      const R0 = 5 + 0.7 * g(k), H0 = 1.9 + 0.7 * g(k + 1), p = 2.1 + 0.9 * g(k + 2);
+      const R0 = 4.8 + 0.6 * g(k), H0 = 1.35 + 0.5 * g(k + 1), p = 2.1 + 0.9 * g(k + 2);
       return [[R0 - 0.25, e - 0.15, 0, 0.9], [R0, e + 0.1, 0, 0.8], ...Array.from({ length: 9 }, (_, i) => { const t = 1 - i / 8, q = R0 * t * (1 - 0.02 * i); return [q, e + 0.25 + H0 * (1 - Math.max(0, q / R0) ** p) ** 0.62, i ? 0.42 * Math.exp(-((t - 0.55) ** 2) * 9) + 0.2 : 0, i ? 0 : 0.5]; })];
     };
     const haut = tete(1), bas = tete(5).map(([r, z, ...q]) => [r, -z, ...q]).reverse();
