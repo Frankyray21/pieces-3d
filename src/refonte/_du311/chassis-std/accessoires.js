@@ -1,9 +1,8 @@
 // P010, hors des feuilles : coffrets électriques (ligne 1, contenu en P542), roue de secours (3), télécommande ERIS sur son pied (5),
 // câble CAN de 50 pi lové (4). Places : planche P010 ; formes et couleurs : photos U046, U099, U112.
-import { S, T, G, M, PI, fondre, tole, conge, bloc, cylE, bague, tuyau, rr, rect, imprime, texte, vis, V } from '../outils.js';
+import { S, T, G, M, PI, fondre, tole, conge, bloc, cylE, bague, tuyau, rect, imprime, texte, V } from '../outils.js';
 import { roue } from '../porteur-std/roues.js';
 
-const po = (x, y, z, o, m) => T(o, [x, y, z], m);
 /** Panneau d'alimentation principal : façade vers −X ; w = z, h = y ; origine au coin bas, milieu de la façade. */
 export function panneauArriere() {
   const w = 0.72, h = 0.90, x = -4.10, y0 = 1.02, u = (a) => (a - 0.5) * w, v = (b) => y0 + (1 - b) * h, gris = 'lightGrey', o = [], X = 'x';
@@ -64,8 +63,8 @@ export function cableCan() {
   const r = 0.007, c = [3.1, 2.64], R0 = 0.34, pts = [], n = 6.6 * 24;
   for (let i = 0; i <= n; i++) { const a = PI + (i / 24) * 2 * PI, k = Math.floor(i / 24) % 2, q = R0 - 0.022 * ((i / 24) % 3) + 0.006 * Math.sin(a * 3.1), y = r + 0.0008 + 0.0135 * Math.min(4, i / 34) + 0.002 * k; pts.push([c[0] + q * Math.cos(a), y, c[1] + q * Math.sin(a)]); }
   const debut = [[2.09, 1.03, 2.56], [2.09, 0.86, 2.47], [2.16, 0.42, 2.42], [2.27, 0.10, 2.44], [2.42, 0.009, 2.52], [2.62, 0.009, 2.56]], f = pts.at(-1);
-  const q = [...debut, ...pts, [f[0] - 0.12, 0.03, f[2] - 0.10], [f[0] - 0.24, 0.0135, f[2] - 0.12]], courbe = new (V([0, 0, 0]).constructor)(); void courbe;
+  const q = [...debut, ...pts, [f[0] - 0.12, 0.03, f[2] - 0.10], [f[0] - 0.24, 0.0135, f[2] - 0.12]];
   const b = q.at(-1), a = q.at(-2), d = V(b).sub(V(a)).normalize(), fin = V(b).addScaledVector(d, 0.05).toArray();
-  return G(S.tube(q, r, 'rubber', { segments: 420, radial: 7 }), S.rod(b, fin, 0.0125, 'steel', 14), S.rod(debut[0], [2.09, 1.075, 2.575], 0.012, 'steel', 14));
+  return G(S.tube(q, r, 'hose', { seg: 330, radial: 6 }), S.rod(b, fin, 0.0125, 'steel', 14), S.rod(debut[0], [2.09, 1.075, 2.575], 0.012, 'steel', 14));
 }
-void [po, vis, rr];
+

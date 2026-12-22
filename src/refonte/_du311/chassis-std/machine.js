@@ -7,7 +7,7 @@ import { panneauArriere, coffretAvant, roueSecours, eris, cableCan } from './acc
 
 /** Lettrage et étiquettes (P020 vers P022) : places lues sur U046, U099, U105 ; [numéro, place, tour, repère]. */
 const deux = (n, x, y, z, r) => [[n, [x, y, z], [0, 0, 0], r], [n, [x, y, -z], [0, PI, 0], r]];
-const COLLES = [...deux('CX033296', -3.40, 1.77, 0.9015, '36'), ...deux('CX034020', -3.45, 1.62, 0.9015, '37')];
+const COLLES = [...deux('CX033296', -3.46, 1.785, 0.9015, '36'), ...deux('CX034020', -3.50, 1.635, 0.9015, '37')];
 /** Mât équipé devant la plaque d'extension. */
 export const monterMat = (api, o = {}) => poser(api, 'P028', MAT, null, { ensemble: true, ...o });
 
