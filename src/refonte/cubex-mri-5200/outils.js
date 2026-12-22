@@ -45,6 +45,10 @@ export const M = {
   // Boyaux à tresse inox (photos : 2 po et 1 1/2 po du circuit d'air).
   get tresse() { return matiere('tresseInox', { color: 0xaaa9a3, metalness: 0.75, roughness: 0.5 }, 'machined', { fine: 0.12, fs: 60, stretch: 3 }); },
   get teflon() { return matiere('teflon', { color: 0xd9a13f, metalness: 0, roughness: 0.6 }, 'plastic'); },
+  get vert() { return matiere('vertAsco', { color: 0x1f8a3a, metalness: 0, roughness: 0.5 }, 'plastic'); },
+  // Barres de guidage rectifiées, coulisses de polymère gris (dessin F16).
+  get guide() { return matiere('acierGuide', { color: 0x9a9b9a, metalness: 0.85, roughness: 0.33 }, 'machined'); },
+  get teflonB() { return matiere('teflonGris', { color: 0x8d8f8e, metalness: 0, roughness: 0.55 }, 'plastic'); },
   get nylon() { return matiere('nylonGris', { color: 0x4a4d50, metalness: 0, roughness: 0.55 }, 'plastic'); },
 };
 
