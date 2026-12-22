@@ -2826,9 +2826,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // chapitre de la casse, vu de près : le boîtier d'arrache-carotte s'appuie sur la couronne (k 0,058 à 0,09, à l'œil)
     const presVu = sq?.c.vue === 'pres' || leve; // (étape 10, ou « Lever »)
     const appuiVu = mob && presVu && k != null && k < 0.1 ? k : null;
-    if (appuiVu != null && appuiVu > 0.054 && appuiVu < 0.09) { // (nommé quand la caméra arrive sur lui : plus tôt, il passait en 0,15 s ; son mot quand il touche)
+    if (appuiVu != null && appuiVu > 0.05 && appuiVu < 0.09) {
       for (const [c, b] of bougeMob) if (c !== 'appui' && b.ids.includes('ti')) bougeMob.delete(c);
-      bougeMob.set('appui', { ids: ['ti'], appui: true, nom: lVue() < 520 ? 'Inner tube and case (tube et boîtier)' : 'Inner tube and case (tube intérieur et boîtier)', verbe: appuiVu > 0.058 ? 's\'appuient sur la bit' : '', sens: 1, a: TI.g.position.x + xEcart - 0.03, b: TI.g.position.x + xEcart - 0.03, t: horlogeMob }); // (le tube de la phrase ; téléphone : nom court)
+      if (appuiVu > 0.054) bougeMob.set('appui', { ids: ['ti'], appui: true, nom: lVue() < 520 ? 'Inner tube and case (tube et boîtier)' : 'Inner tube and case (tube intérieur et boîtier)', verbe: appuiVu > 0.058 ? 's\'appuient sur la bit' : '', sens: 1, a: TI.g.position.x + xEcart - 0.03, b: TI.g.position.x + xEcart - 0.03, t: horlogeMob }); // (le tube de la phrase, nommé quand la caméra arrive sur lui, son mot quand il touche ; téléphone : nom court)
     } else bougeMob.delete('appui');
     soulignesCoupe = mob ? choisirSoulignes() : [];
     for (const ms of Object.values(MATS_MOB)) for (const m of ms) if (m.userData.lisere) m.userData.lisere.value = 0;
