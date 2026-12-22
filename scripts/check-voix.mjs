@@ -1,8 +1,11 @@
 // Contrôle de la lecture à voix haute de la page Simulation (src/simulation/voix.js), sans navigateur : ce qui est dit.
 //
 //  - un terme écrit en deux langues, « les latches (verrous) » ou « la carotte (core) », est dit une seule fois, en français,
-//    avec son article (« le core (carotte) » → « la carotte ») : questions, choix et réponses du quiz, défi, étapes, coupe ;
+//    avec son article (« le core (carotte) » → « la carotte ») : questions, choix et réponses du quiz, défi, étapes, lignes
+//    jaunes, consignes, coupe ;
 //  - les unités et les sigles se disent en mots ;
+//  - la ligne jaune (« En ce moment ») est dite une fois, d'un trait, après la consigne de sécurité et le titre ; la scène peut
+//    attendre la fin de la phrase, mais jamais une voix qui ne répond plus ;
 //  - un iPad resté à iPadOS 15 sait lire les expressions régulières (pas de regard en arrière).
 //
 // Usage : node scripts/check-voix.mjs
@@ -22,6 +25,8 @@ for (const [ecrit, dit] of [
   ['le core (carotte) entre ; il ne peut plus ressortir', 'la carotte entre ; elle ne peut plus ressortir'],
   ['la tête lève un peu les tiges (rods) et la carotte (core) casse', 'la tête lève un peu les tiges et la carotte casse'],
   ['La porte est verrouillée (voyant vert)', 'La porte est verrouillée (voyant vert)'],
+  ['jamais les doigts dans l\'arrière de la tête (mandrin, chuck).', 'jamais les doigts dans l\'arrière de la tête (mandrin).'],
+  ['Il porte la swivel au rack à rod (support rouge)', 'Il porte la swivel au rack à rod (support rouge)'],
   ['course de 1 808 mm à 900 tr/min', 'course de 1808 millimètres à 900 tours par minute'],
 ]) verifie(prononcer(ecrit) === dit, `« ${ecrit} » se dit « ${dit} »`, prononcer(ecrit));
 
@@ -32,11 +37,42 @@ const chaines = (s) => [...s.replace(/^\s*\/\/.*$/gm, '').matchAll(/'((?:[^'\\]|
 const textes = { quiz: [], défi: ['const TOUCHER = {', 'const CHOIX = [', 'const BON_SENS = [', 'const REFLEXES = ['].flatMap((d) => chaines(bloc(lire('defi.js'), d))),
   étapes: ['stm-1500.js', 'dr1500.js', 'cubex-5200.js'].flatMap((f) => chaines(bloc(lire(f), 'const ETAPES = ['))),
   coupe: [...chaines(bloc(lire('coupe-pedago.js'), 'const IDEES = {')), ...chaines(bloc(lire('coupe-pieces.js'), 'const IDEES_VUES = {'))] };
+// (lignes jaunes et consignes : les tables de chaque machine, et les phrases rendues une à une)
+const rendues = (s) => [...s.matchAll(/return (?:[^;\n]*\? )?(['`])((?:(?!\1)[^\\\n]|\\.)+)\1/g)].map((m) => m[2].replace(/\\'/g, '\'')).filter((t) => / /.test(t));
+textes['lignes jaunes'] = [...['stm-1500.js', 'recup-dr.js'].flatMap((f) => chaines(bloc(lire(f), 'const PHASES = ['))), ...chaines(bloc(lire('stm-1500.js'), 'const TXT_PORTE = {')), ...chaines(bloc(lire('dr1500.js'), 'const TXT_PORTE = {')), ...['stm-1500.js', 'dr1500.js', 'recup-dr.js', 'vidage-carotte.js'].flatMap((f) => rendues(lire(f)))];
+textes.consignes = [...['stm-1500.js', 'dr1500.js'].flatMap((f) => chaines(bloc(lire(f), 'const CONSIGNES = {'))), ...['stm-1500.js', 'recup-dr.js'].flatMap((f) => chaines(bloc(lire(f), 'const MANUT = {'))), ...chaines(lire('cubex-5200.js').match(/^const CONSIGNE_.*$/gm).join('\n'))];
 for (const etapes of Object.values(QUIZ)) for (const Q of Object.values(etapes).flat()) textes.quiz.push(Q.q, ...Q.choix, Q.pourquoi);
-const PERMIS = /^(?:voyant vert|voyant rouge|\d.*|course de .*|la rod qui fore .*|I T H|valeurs? non validées?)$/; // précisions, pas des traductions
+const PERMIS = /^(?:voyant vert|voyant rouge|\d.*|course de .*|la rod qui fore .*|I T H|valeurs? non validées?|arrache-carotte|broche creuse|mandrin|trou descendant|rotation, treuil|support rouge|le Y porte .*|la rod neuve, .*|mandrin ouvert, .*)$/; // précisions, pas des traductions
 for (const [ou, l] of Object.entries(textes)) {
   const doubles = l.flatMap((t) => [...prononcer(t).matchAll(/\S* ?\S* \(([^)]*)\)/g)].filter((m) => !PERMIS.test(m[1])).map((m) => m[0]));
   verifie(l.length > 20 && !doubles.length, `${ou} : ${l.length} textes, un seul des deux termes est dit`, [...new Set(doubles)].join('\n    ') || 'textes introuvables');
+}
+
+// La file, avec une voix d'essai : finir() termine la phrase en cours.
+{
+  let dites = [], u = null, voulu = 0, armes = [];
+  const synth = { getVoices: () => [{ lang: 'fr-CA' }], speak: (x) => { u = x; dites.push(x.texte); }, cancel: () => { u = null; }, addEventListener() {}, removeEventListener() {}, get speaking() { return !!u; } };
+  Object.assign(globalThis, { window: { speechSynthesis: synth }, document: { addEventListener() {}, removeEventListener() {} }, SpeechSynthesisUtterance: class { constructor(texte) { this.texte = texte; } } });
+  const vraie = globalThis.setTimeout;
+  globalThis.setTimeout = (f, ms) => { armes.push(f); voulu = ms; return armes.length; };
+  const { creerVoix } = await import('../src/simulation/voix.js?file'), finir = () => { const x = u; u = null; x?.onend?.({}); }, vider = () => { for (let k = 0; k < 30 && u; k++) finir(); };
+  const V = creerVoix();
+  V.surDisponible(() => {});
+  V.ligne('Voix coupée.'); verifie(!dites.length && V.ligneEn === 0, 'voix coupée : rien n\'est dit, la scène n\'attend pas');
+  V.basculer(true);
+  V.dire('Titre.'); V.consigne('Consigne de sécurité : personne dans l\'enceinte.'); V.ligne('Il décroche la clé : la tête (backend) lâche ; il recule.');
+  const attend = V.ligneEn; finir(); finir(); finir(); const parle = V.ligneEn; vider();
+  verifie(dites.join('|') === 'Titre.|Consigne de sécurité :|personne dans l\'enceinte.|Il décroche la clé : la tête lâche ; il recule.' && attend === 1 && parle === 2 && V.ligneEn === 0, 'ligne jaune : après le titre et la consigne, d\'un trait, une fois', dites.join(' | '));
+  dites = []; V.dire('Titre. Le texte de l\'étape. Sa suite.'); V.ligne('Première.'); V.ligne('Deuxième.'); vider();
+  verifie(dites.join('|') === 'Titre.|Deuxième.', 'ligne remplacée avant son tour : seule la plus récente est dite, à la place de la fin du texte', dites.join(' | '));
+  dites = []; V.ligne('Dernière ligne.'); V.dire('Étape suivante.', true); const coupee = u?.texte; vider();
+  verifie(coupee === 'Dernière ligne.' && dites.join('|') === 'Dernière ligne.|Étape suivante.', 'étape finie d\'elle-même : la phrase en cours se termine, puis le titre', dites.join(' | '));
+  dites = []; V.ligne('Une ligne.'); V.dire('Étape choisie.'); verifie(u?.texte === 'Étape choisie.' && V.ligneEn === 0, 'étape choisie : le titre tout de suite'); vider();
+  V.ligne('Une ligne.'); V.ligne(null, true); verifie(!u && V.ligneEn === 0, 'clic sur la ligne : la voix la laisse');
+  V.ligne('Une phrase dont la fin n\'arrive jamais.'); const pendant = V.ligneEn; armes.at(-1)(); V.ligne('La suivante.');
+  verifie(pendant === 2 && voulu > 3000 && voulu < 15000 && V.ligneEn === 0 && u?.texte === 'La suivante.', 'voix qui ne répond plus : on passe à la suite et la scène ne l\'attend plus', `${voulu} ms, ${V.ligneEn}`);
+  finir(); V.ligne('Elle répond de nouveau.'); verifie(V.ligneEn === 2, 'une phrase finie : la scène attend de nouveau la voix'); vider();
+  globalThis.setTimeout = vraie;
 }
 verifie(!/\(\?<[=!]/.test(lire('voix.js')), 'expressions régulières sans regard en arrière (iPadOS 15)');
 

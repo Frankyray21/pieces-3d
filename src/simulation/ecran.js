@@ -713,13 +713,23 @@ function monter(app, id, options, relancer) {
   let etapeAff = -1;
   // Question du quiz, défi ou bilan à l'écran : la voix laisse l'étape (elle lit la question ou la situation), et l'étape
   // qui vient est lue une fois la carte fermée.
-  let carteOuverte = false, etapeADire = false;
-  function direEtape() {
+  let carteOuverte = false, etapeADire = false, ligneDite = null; // (ligneDite : dernière ligne jaune donnée à la voix)
+  function direEtape(choisie = true) {
     if (coupeJoue()) return; // (la voix suit la coupe : direIdee)
     etapeADire = carteOuverte;
     if (carteOuverte) return;
     const E = m.etapes[m.etape];
-    voix.dire(`${E.titre}. ${E.texte}`);
+    // étape qui a ses lignes jaunes : le titre, puis ces lignes, geste par geste (direLigne) ; le texte entier d'abord, la
+    // scène l'attendrait une demi-minute. (Étape finie d'elle-même : la phrase en cours se termine avant le titre.)
+    voix.dire(!pause && ligneMontree() && m.phase() ? `${E.titre}.` : `${E.titre}. ${E.texte}`, !choisie);
+    if (choisie) ligneDite = null;
+  }
+  // Ligne « en ce moment » à voix haute : une fois, quand elle paraît, après la consigne et le titre. La scène attend la fin
+  // de la phrase (majPhase, lecture.js).
+  function direLigne() {
+    if (!fil || pause || carteOuverte) return;
+    const l = ligneMontree() && !coupeJoue() ? fil.ligne : null;
+    if (l !== ligneDite) { ligneDite = l; voix.ligne(l); }
   }
   // film de la coupe : il s'arrête sous une carte (question, bilan, badges, défi, aide) et reprend au même endroit
   let filmTenu = false;
@@ -747,7 +757,7 @@ function monter(app, id, options, relancer) {
       b.querySelector('b').style.transform = i < etapeAff ? 'scaleX(1)' : 'scaleX(0)';
     });
     $('#annonce').textContent = `Étape ${etapeAff + 1} sur ${N} : ${E.titre}`;
-    direEtape();
+    direEtape(saut);
     if (fil && tetes.length < 2) chercherTetes(); // (les personnages arrivent après la scène)
   }
   // Séquence de la coupe, voix en marche : elle lit la phrase affichée sur la vue.
@@ -780,15 +790,16 @@ function monter(app, id, options, relancer) {
   // sinon le début du texte (phrases entières), dit quand même ce qui se passe.
   const PHRASE = 140; // caractères : trois lignes au téléphone
   const phrases = m.etapes.map((E) => E.court || (E.texte.match(/.+?[.!?](?=\s|$)/g) || [E.texte]).reduce((a, x) => (`${a}${x}`.length > PHRASE ? a : a + x)).trim());
+  // rien à attendre (ni à lire) quand la ligne n'est pas à l'écran : interface masquée, démo, coupe agrandie ou (téléphone) ouverte
+  const ligneMontree = () => !!fil && !masquee && !demo && !(coupe?.ouvert && (coupe.grande || compact.matches));
   function majPhase(dt, p, bruit) {
     let ph = fil ? m.phase() || null : null;
     if (fil) {
-      // rien à attendre quand la ligne n'est pas à l'écran : interface masquée, démo, coupe agrandie ou (téléphone) ouverte
-      const montree = !masquee && !demo && !(coupe?.ouvert && (coupe.grande || compact.matches)), enMarche = marche(dt);
-      if (saut || !attendreLecture || !montree) fil.sauter(ph);
+      const enMarche = marche(dt);
+      if (saut || !attendreLecture || !ligneMontree()) fil.sauter(ph);
       else {
         fil.maj(dt, ph, {
-          p, yeux: aide.hidden && panneau.hidden && !carteOuverte,
+          p, yeux: aide.hidden && panneau.hidden && !carteOuverte, voix: voix.ligneEn,
           libre: !m.estForage?.() && !(bruit.rotation > 0.15) && !(bruit.treuil > 0.05) && !enMarche,
         });
       }
@@ -806,7 +817,7 @@ function monter(app, id, options, relancer) {
     elPhase.hidden = !ph;
     elPhase.textContent = ph || '';
   }
-  elPhase.addEventListener('click', () => { if (attendAff) fil.sauter(); });
+  elPhase.addEventListener('click', () => { if (attendAff) { voix.ligne(null, true); fil.sauter(); } });
   if (fil) {
     $('.sm-gestes').insertAdjacentHTML('beforeend', `<li><b>Ligne jaune</b><span>Ce qui se passe. La scène attend la fin de la lecture ; ${tactile ? 'toucher' : 'cliquer sur'} la ligne pour continuer tout de suite</span></li>`);
     $('#lectureLigne').hidden = false;
@@ -959,6 +970,7 @@ function monter(app, id, options, relancer) {
     saut = false;
     if (vueAuto && (m.etape !== 0 || bruit.rotation > 0.15)) { vueAuto = false; allerVue(m.vues[m.vueDepart]); emettre('vue', { cle: m.vueDepart, auto: true }); }
     majConsigne(dt, saute);
+    direLigne();
     majParole();
     direIdee();
     boutonsEtape[etapeAff]?.querySelector('b').style.setProperty('transform', `scaleX(${p.toFixed(3)})`);
