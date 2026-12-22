@@ -306,11 +306,11 @@ function bouchonLevage(genre) {
   g.push(paroi(Array.from({ length: 15 }, (_, i) => 0.03 + (i * 0.09) / 14), as, (a, x) => { const f = ((a / TAU) * 4) % 1; return genre === 'dent' && f > 0.004 && f < 0.156 ? R - 0.0035 * Math.min(1, Math.min(x - 0.03, 0.12 - x) / 0.006) : R; }, (a, x) => (x < 0.05 ? j.R + J : 0.02), argent(), () => 0.9));
   g.push(filetFemBas(0, j));
   g.push(tour(adoucir([[0.12, 0], [0.12, R], [L - 0.006, R, 0.003], [L, R - 0.007, 0.002], [L, 0.0205], [L + 0.001, 0.0205], [L + 0.001, 0]], 0), argent()));
-  g.push(tour([[L - 0.02, 0], [L - 0.02, 0.0195], [L + 0.004, 0.0195], [L + 0.012, 0.0165], [L + 0.03, 0.0165], [L + 0.03, 0]], 'inox'));
+  g.push(tour([[L - 0.02, 0], [L - 0.02, 0.0195], [L + 0.004, 0.0195], [L + 0.012, 0.0165], [L + 0.03, 0.0165], [L + 0.03, 0]], argent()));
   // anneau plat, trou décentré vers l'axe de levage
   const s = new THREE.Shape(); s.absellipse(0, 0, 0.047, 0.044, 0, TAU); const t = new THREE.Path(); t.absellipse(0.003, 0, 0.0245, 0.021, 0, TAU, true); s.holes.push(t);
   const e = 0.022, geo = new THREE.ExtrudeGeometry(s, { depth: e - 0.008, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 4, curveSegments: 48 }).translate(0, 0, -(e - 0.008) / 2);
-  g.push(pose(maille(geo, 'inox'), [L + 0.063, 0, 0]));
+  g.push(pose(maille(geo, argent()), [L + 0.063, 0, 0]));
   return fondre(g);
 }
 /** Trousse de dimension du presse-étoupe (réduction, joint, rondelle, jonc), autour du nez du corps P100 (rayon 14,05 mm) : épaulement en x = F. */
@@ -386,7 +386,7 @@ function ajuster(c, t, a, p) {
 }
 
 /** Teintes des planches d'ensemble : têtes, overshots et émerillons y sont argentés (P018, P076), même s'ils sont bruns ou jaunes à leur page. */
-const argent = () => teinte('argentPlanche', 'usine', 0xd6d7da, 0.72, 0.38);
+const argent = () => { const m = teinte('argentPlanche', 'usine', 0xd6d7da, 0.72, 0.38); m.userData.usee = true; return m; }; // déjà patinée : même éclat pour toutes les pièces argentées
 const ARGENT = { usine: 'usine', olive: 'usine', bruni: 'usine', bruniNuit: 'usine', grisBleu: 'usine', acierFonce: 'usine', noirArrow: 'usine', jauneEpiroc: 'usine', raccordZingueJaune: 'usine', acier: 'usine', cuivre: 'inox', noir: 'usine', boitierGrave: 'usine' };
 const repeindre = (o) => o.traverse((q) => {
   if (!q.isMesh) return;
@@ -520,7 +520,7 @@ function outilEngage(q, R) {
 }
 
 // ------------------------------------------------------------------ styles des planches
-const gris = () => teinte('grisPlanche', 'bruni', 0x7d8087, 0.6, 0.46), sombre = () => teinte('sombrePlanche', 'bruni', 0x65676a, 0.58, 0.48); // tubes DiscovOre (P018) et Excore (P009)
+const gris = () => teinte('grisPlanche', 'bruni', 0xa4a7af, 0.6, 0.46), sombre = () => teinte('sombrePlanche', 'bruni', 0x84868b, 0.58, 0.48); // tubes DiscovOre (P018) et Excore (P009)
 const DISCO = { cassure: 'dent', couronne: gris, alesoir: gris, genreAles: 'uni', stab: argent, bague: argent, tubeExt: gris, adapt: gris, verrou: gris, genreVerrou: 'pleine', languette: true, tige: gris, adaptateur: gris, boitier: argent, extr: argent, arret: argent, tubeInt: gris, crans: null };
 const DISCO_U = { ...DISCO, genreVerrou: 'cannelee', languette: false };
 const EXCORE = { cassure: 'eclair', etiquette: true, couronne: sombre, alesoir: sombre, genreAles: 'stries', stab: argent, bague: argent, tubeExt: sombre, adapt: sombre, verrou: sombre, genreVerrou: 'lignes', languette: true, tige: sombre, adaptateur: sombre, boitier: argent, extr: argent, arret: argent, tubeInt: sombre, crans: 'fin' };
