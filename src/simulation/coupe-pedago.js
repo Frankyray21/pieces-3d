@@ -622,12 +622,12 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
 
   // ---------------------------------------------------------------- ce que montre chaque moment
   const vus = {}; // couleurs présentes à l'image (légende)
-  // Légende (seulement ce qui est dans l'image, et rien ne se décale) : une couleur vue VUE s (en marche) s'ajoute au bout ; partie de l'image, son
-  // mot s'efface mais garde sa place ; NEUVE s après le début d'une étape (ou d'une vue), les places vides se referment, une seule fois, et ce
-  // qui était déjà écrit garde son ordre. Quatre au plus : la cinquième prend la place d'une absente, sinon de « fixe ».
-  const dite = [], vuesDe = {}, partie = {}, VUE = 0.3, NEUVE = 2, RESTE = { eau: 0.8, dort: 0.8, boue: 0.8 }; // (s ; valeurs non validées, à l'œil)
+  // Légende (seulement ce qui est dans l'image) : une couleur vue VUE s (en marche) s'ajoute au bout ; partie de l'image, son mot s'efface, et
+  // FERME s plus tard sa place se referme : les mots d'après y glissent (glisser). Ce qui est écrit garde son ordre. NEUVE s après le début d'une
+  // étape (ou d'une vue), ce qu'on n'y a pas vu s'en va. Quatre au plus : la cinquième prend la place d'une absente, sinon de « fixe ».
+  const dite = [], vuesDe = {}, partie = {}, VUE = 0.3, NEUVE = 2, FERME = 0.6, RESTE = { eau: 0.8, dort: 0.8, boue: 0.8 }; // (s ; valeurs non validées, à l'œil)
   let etapeDite = '', tDite = 0, jouee = false, idee = null, phrase = '';
-  const absente = (c) => (partie[c] ?? 9) > (RESTE[c] ?? 2.5); // (les flèches vont et viennent : leur mot reste un peu plus longtemps que celui d'une eau)
+  const absente = (c, plus = 0) => (partie[c] ?? 9) > (RESTE[c] ?? 2.5) + plus; // (les flèches vont et viennent : leur mot reste un peu plus longtemps que celui d'une eau)
   function suivreLegende(etape, dt, arret) {
     if (etape !== etapeDite) { etapeDite = etape; tDite = 0; jouee = false; }
     if (!arret) jouee = true;
@@ -636,6 +636,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     const avant = tDite;
     tDite += dt;
     if (avant < NEUVE && tDite >= NEUVE) for (let i = dite.length; i--;) if (partie[dite[i]] > tDite || absente(dite[i])) dite.splice(i, 1); // (pas vue depuis le début de l'étape)
+    if (!arret) for (let i = dite.length; i--;) if (absente(dite[i], FERME)) dite.splice(i, 1);
     for (const [c] of LEGENDE) {
       if (!vus[c] || dite.includes(c) || (vuesDe[c] < VUE && !arret)) continue;
       while (dite.length && absente(dite[dite.length - 1])) dite.pop(); // (vides au bout : rien ne bouge)
@@ -647,6 +648,19 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       } else dite.push(c);
     }
   }
+  /** Écrit la légende ; en marche, un mot déjà là glisse à sa nouvelle place au lieu d'y sauter, un mot neuf paraît en fondu. */
+  function glisser(ecrire, enMarche) {
+    nLegende++;
+    const lis = enMarche && !elLegende.hidden ? Object.values(lignes) : [], avant = lis.map((li) => (li.offsetWidth ? li.offsetLeft : null));
+    ecrire();
+    lis.forEach((li, j) => {
+      if (!li.offsetWidth) return;
+      const d = avant[j] == null ? 0 : avant[j] - li.offsetLeft;
+      if (avant[j] == null) li.animate?.([{ opacity: 0 }, { opacity: 1 }], 250); else if (Math.abs(d) > 2) li.animate?.([{ transform: `translateX(${d}px)` }, { transform: 'none' }], { duration: 350, easing: 'ease-out' });
+    });
+  }
+  let nLegende = 0; // change avec la légende (coupe.js : les noms s'écartent tout de suite)
+  let place = 0; // px, à droite de la légende : place d'un mot de plus (un nom s'y pose seulement s'il n'a pas mieux)
   let phase = 0, tourneTete = false;
   /** Vue « Tête » : r = résultat de TT.maj ; o : état du cycle. */
   function scenesTete(r, o) {
@@ -913,25 +927,33 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     vus.eau = !o.eclatee && (o.vueT ? !o.r.sec && o.debit : o.vu) > 0.05; vus.dort = o.vueT ? !!o.r.dort : !!o.dort && !o.eclatee; vus.boue = !!o.boue && !o.eclatee && !(o.deFace > 0.5); // (Pièces : pas une goutte ; de face : l'eau de retour est derrière la couronne)
     if (motFixe.vu) vus.fixe = false; // (déjà écrit à côté du signe)
     suivreLegende(`${o.chap}|${o.enSeq}|${!!o.vueT}`, o.dtReel, !(o.dt > 0)); // (vueT : à l'étape 5, de la vue du fond à la tête à la surface, à sec)
+    const rang = (c) => (actif ? dite.indexOf(c) : -1);
+    if (LEGENDE.some(([c]) => lignes[c].hidden === rang(c) >= 0 || (rang(c) >= 0 && lignes[c].dataset.i !== `${rang(c)}`))) glisser(() => {
+      for (const [c] of LEGENDE) { const i = rang(c), li = lignes[c]; li.hidden = i < 0; if (i >= 0) { li.dataset.i = `${i}`; li.style.order = i; } }
+    }, o.dt > 0);
     let n = 0;
     for (const [c] of LEGENDE) {
-      const i = actif ? dite.indexOf(c) : -1, on = i >= 0, li = lignes[c], loin = on && absente(c);
-      if (on && !loin) n++;
-      if (li.hidden === on) li.hidden = !on;
-      if (on && li.dataset.i !== `${i}`) { li.dataset.i = `${i}`; li.style.order = i; }
+      const li = lignes[c], loin = !li.hidden && absente(c);
+      if (!li.hidden && !loin) n++;
       if (li.classList.contains('absente') !== loin) li.classList.toggle('absente', loin);
     }
     if (elLegende.hidden === n > 0) elLegende.hidden = n === 0;
+    place = o.dt > 0 && dite.length < 4 ? 118 : 0;
     if (tourneTete) TT.pedago.tourner(phase); // le temps du rendu (apres)
   }
   /** Juste après le rendu : les pièces de la tête reprennent leur place (noms et mouvements sont calculés sans rotation). */
   function apres() { if (tourneTete) { TT.pedago.tourner(0); tourneTete = false; } }
-  /** Places à laisser libres : légende, flèches et signes de l'image (repère des calques des noms). */
-  const rects = () => [elLegende].filter((e) => !e.hidden && e.offsetWidth > 0).map((e) => ({ ...rectDans(e), dur: true })).concat(places.slice(0, nPlaces).map((b) => ({ ...b, trait: 2 })));
+  /** Places à laisser libres : légende (et si possible la place d'un mot de plus : peut), flèches et signes de l'image (repère des calques des noms). */
+  function rects() {
+    const l = places.slice(0, nPlaces).map((b) => ({ ...b, trait: 2 }));
+    if (elLegende.hidden || !elLegende.offsetWidth) return l;
+    const r = { ...rectDans(elLegende), dur: true };
+    return [r, ...(place ? [{ x0: r.x1, x1: r.x1 + place, y0: r.y0, y1: r.y1, trait: false, peut: true }] : []), ...l];
+  }
   function liberer() {
     for (const v of variantes.values()) v.dispose();
     for (const Sc of [TROU, TETE]) if (Sc) for (const T of [Sc.fleches, Sc.anneaux, Sc.eclats]) { T.objet.geometry.dispose(); T.objet.material.dispose(); }
     variantes.clear(); lot.length = 0; nomDe.clear(); mailles.clear();
   }
-  return { habiller, tete, envelopper, maj, apres, rects, montrer, liberer, get actif() { return actif; }, /** La phrase montrée et sa ligne du dessous. */ get phrase() { if (vu.idee !== idee) { idee = vu.idee; phrase = idee ? idee.join(' ') : ''; } return phrase; }, get secousse() { return secousse; }, coup, basse };
+  return { habiller, tete, envelopper, maj, apres, rects, montrer, liberer, get actif() { return actif; }, get legende() { return nLegende; }, /** La phrase montrée et sa ligne du dessous. */ get phrase() { if (vu.idee !== idee) { idee = vu.idee; phrase = idee ? idee.join(' ') : ''; } return phrase; }, get secousse() { return secousse; }, coup, basse };
 }

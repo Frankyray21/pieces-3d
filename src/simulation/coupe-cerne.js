@@ -10,12 +10,12 @@ const ORANGE = new THREE.Color(BOUGE);
 
 /** etendueTrou(objet) : { x0, x1 } le long du trou (coupe.js) ; ALLONGE, AGRANDI : échelles de la coupe. */
 export function creerCerne({ etendueTrou, ALLONGE, AGRANDI }) {
-  let mats = null, de = null, allume = null;
+  let mats = [], de = null, allume = false; // (rien à allumer tant que les pièces du catalogue ne sont pas là)
   const L = { x0: 0, x1: 0, r0: 0, r1: 0, dx: 0, s: 1 }; // le même objet à chaque image
   return {
     cerner(B, on, contours) {
       if (de !== B) {
-        de = B; mats = []; allume = null;
+        de = B; mats = []; allume = false;
         B?.fixes[0].parts[1]?.traverse((o) => { if (o.isMesh && o.material.userData.lisere && !mats.includes(o.material)) mats.push(o.material); });
       }
       if (allume === !!on) return;

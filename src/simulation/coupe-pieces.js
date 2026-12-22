@@ -35,13 +35,13 @@ const VERS = [[1.2, 1.8], [7, 1.8], [12.8, 2.6]];
 export const T_BIT = VERS[2][0] + VERS[2][1];
 
 const Q = { x: 0, large: 0, passe: 0, arret: 0 };
-/** Bouton « Pièces » (t : s depuis que l'overshot a remis le tube) : tout le carottier un instant, puis trois arrêts de près :
- *  overshot, tête, bit (où l'on reste). v : [x, demi-largeur vue] de tout, puis de chaque arrêt ; pres : la demi-largeur qui
- *  sert d'échelle de près (large : 0), celle de tout étant large : 1, comme longerPieces (coupe-trajet.js). Entre la tête et
+/** Bouton « Pièces » (t : s depuis que l'overshot a remis le tube) : un instant dans le cadre de la sortie, puis trois arrêts de près :
+ *  overshot, tête, bit (où l'on reste). v : [x, demi-largeur vue] du départ, puis de chaque arrêt ; pres : la demi-largeur qui
+ *  sert d'échelle de près (large : 0) ; tout : celle de tout l'ensemble (large : 1). Entre la tête et
  *  la bit (3 m de carotte), la caméra recule puis revient : on garde le fil. Rend (toujours le même objet) { x, large, passe
  *  (0 : pas encore, 1 : on y est), arret (0 à 3) }. */
-export function arretsPieces(t, pres, ...v) {
-  const echelle = Math.log(v[1] / pres), large = (d) => Math.log(d / pres) / echelle;
+export function arretsPieces(t, pres, tout, ...v) {
+  const echelle = Math.log(tout / pres), large = (d) => Math.log(d / pres) / echelle;
   let i = 0;
   while (i < VERS.length && t >= VERS[i][0] + VERS[i][1]) i++;
   const x0 = v[2 * i], l0 = large(v[2 * i + 1]);

@@ -59,7 +59,7 @@ import { creerVisee, pieceTrou, piecesDuNom } from './coupe-visee.js'; // (le po
 import { rangerTout } from './coupe-rayon.js';
 import { PSI_EAU, POSE, debitDe, pressionDe } from './pression-eau.js';
 import { creerCable } from './coupe-cable.js';
-import { COLLET, FREIN, PROF_SEQUENCE, T_ENSEMBLES, T_LONG, T_RANGS, T_SORTIE, avanceTrajet, boutDirect, cadreFuyant, cadrerSuivi, creerTrou, dureeTrajet, fuiteBit, glisser, hauteurVue, passageCollet, presenterEnsembles, retardCamera, sortirInterieur } from './coupe-trajet.js';
+import { COLLET, FREIN, PROF_SEQUENCE, T_ENSEMBLES, T_LONG, T_RANGS, T_SORTIE, avanceTrajet, boutDirect, cadreFuyant, cadreSortie, cadrerSuivi, creerTrou, dureeTrajet, fuiteBit, glisser, hauteurVue, passageCollet, presenterEnsembles, retardCamera, sortirInterieur } from './coupe-trajet.js';
 import './coupe-trajet.css';
 import { creerEchelle } from './coupe-echelle.js';
 import { creerRegle } from './coupe-regle.js';
@@ -1354,7 +1354,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   /** Places de la vue où aucun nom ne va (boutons, marques, cartes posés dessus), dans le repère des calques ; relues quatre
    *  fois par seconde. Une carte rangée dans un calque plein cadre (.sm-aides) ou marquée data-evite compte aussi. */
   const zones = [];
-  let zonesT = -1;
+  let zonesT = -1, legendeVue = 0;
   function zonesVue() {
     if (Math.abs(tReel - zonesT) < 0.25) return zones;
     zonesT = tReel; zones.length = 0;
@@ -1363,13 +1363,13 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (el.checkVisibility && !el.checkVisibility({ checkOpacity: true, opacityProperty: true })) continue; // (effacé)
       const b = el.getBoundingClientRect();
       if (!b.width || !b.height || b.width * b.height > 0.6 * V.width * V.height) continue;
-      if (el === aideGeste && panneau.classList.contains('explore')) continue;
+      if ((el === aideGeste && panneau.classList.contains('explore')) || (seq && el === regle.el)) continue; // (séquence : la règle, plus bas, dès qu'elle est là, même encore transparente)
       zones.push({ x0: (b.left - V.left) / echTexte, x1: (b.right - V.left) / echTexte, y0: (b.top - V.top) / echTexte, y1: (b.bottom - V.top) / echTexte });
     }
+    if (seq && !regle.el.hidden && (lVue() >= 760 || !regle.el.classList.contains('efface'))) zones.push(rectDans(regle.el));
     if (seq && lVue() >= 760) { // séquence : la marque du temps et la règle gardent leur place même quand elles sont effacées (elles venaient couvrir un nom déjà lu)
       const m = marqueRalenti.offsetLeft / echTexte, y = marqueRalenti.offsetTop / echTexte;
       zones.push({ x0: m - 4, x1: m + (CHAPITRES[seq.i].vue === 'suivi' ? 236 : 176), y0: y - 4, y1: y + marqueRalenti.offsetHeight / echTexte + 4 });
-      if (!regle.el.hidden && regle.el.classList.contains('efface')) zones.push(rectDans(regle.el));
     }
     for (const z of zones) z.dur = true; // (posés par-dessus le dessin : un nom n'y passe jamais dessous, il glisse le long)
     zones.push(...aides.rects()); // (légende, flèches et signes des aides visuelles)
@@ -2723,7 +2723,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // (pièces du catalogue : leur vraie couleur, pas de teinte ; leur nom dit ce qu'elles sont)
     const allume = (m, c, on) => { const v = on && !m.userData.catalogue; m.emissive?.set(v ? c : 0x000000); m.emissiveIntensity = v ? 0.3 : 0; };
     const ordre = eclatee && ['overshot', 'tete', 'interieur', 'exterieur', ...(hautCat ? ['raccords'] : []), 'arrache', 'couronne', 'carotte', ...(cadreP.arret === 3 && basCat ? ['boitier', 'alesoir'] : [])];
-    // la caméra longe les pièces (longerPieces, coupe-trajet.js) : seules celles qu'elle voit sont nommées ; au début, de
+    // la caméra passe d'une pièce à l'autre (arretsPieces, coupe-pieces.js) : seules celles qu'elle voit sont nommées ; au début, de
     // loin, les ensembles seulement ; à la fin, toutes. Elles gardent leur vraie couleur (rien d'allumé)
     const tPieces = Math.max(0, tP - T_SORTIE);
     const on = () => false;
@@ -2732,7 +2732,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       exterieur: [bout + 0.5, -1.4, 0.35], interieur: [bout + dxSortie, -1.1 + dxSortie, -0.45], carotte: [bout + 0.1, -0.75, -0.05], arrache: [-0.6, -0.3, 0], couronne: [-0.3, 0, 0.3],
       ...(cadreP.arret === 3 ? etendueBit() : null),
     };
-    if (sq?.E && sortie.jour < 1) { etendue.exterieur = [X_LANCE + 0.3, -1.4, 0.72]; etendue.interieur = [X_LANCE + 0.8, -1.1 + dxSortie, 0]; } // (« sort » sur le tube qui sort, « reste » sur l'autre ; points immobiles à l'écran : un nom qui file s'efface)
+    if ((sq?.E || (eclatee && !cadreP.passe && visite.choisi !== 0)) && sortie.jour < 1) { etendue.exterieur = [X_LANCE + 0.3, -1.4, 0.72]; etendue.interieur = [X_LANCE + 0.8, -1.1 + dxSortie, 0]; } // (« sort » sur le tube qui sort, « reste » sur l'autre ; points immobiles à l'écran : un nom qui file s'efface)
     if (sq?.E?.seuls) for (const id in etendue) if (rang || !sq.E.seuls.includes(id)) etendue[id] = null; // (chapitre 1 : la bit seule, puis les trois ensembles ; écartés, voir plus bas)
     const xNom = (id) => { // place du nom : la pièce, là où la caméra la voit (null : pas dans la vue)
       if (!etendue[id]) return null; // (pièces du catalogue pas encore reçues)
@@ -2740,7 +2740,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       return hi - lo > 0.05 ? borne(cadreP.x + f * cadreP.demi, lo + 0.1 * (hi - lo), hi - 0.1 * (hi - lo)) : null;
     };
     const xFerme = etendue.alesoir?.[0] ?? -1.7; // (bit fermée : rien n'est nommé dans l'alésoir ni dans la bit)
-    const nomme = (id) => eclatee && ordre.includes(id) && e > 0.6 && xNom(id) != null && (bitPleine < 0.5 || !['arrache', 'boitier', 'interieur', 'carotte'].includes(id) || xNom(id) < xFerme) && (cadreP.passe > 0 || !['raccords', 'arrache', 'carotte', 'tete', 'couronne'].includes(id)) && !(id === 'carotte' && sansCarotte);
+    const nomme = (id) => eclatee && ordre.includes(id) && e > 0.6 && xNom(id) != null && (bitPleine < 0.5 || !['arrache', 'boitier', 'interieur', 'carotte'].includes(id) || xNom(id) < xFerme) && (cadreP.passe > 0 || (visite.choisi === 0 && id === 'couronne') || !['raccords', 'arrache', 'carotte', 'tete', 'couronne'].includes(id)) && !(id === 'carotte' && sansCarotte);
     for (const m of matsOvershot) allume(m, NOMMEE, on('overshot'));
     allume(cableOv.material, NOMMEE, on('overshot'));
     for (const m of TI.matsTete) allume(m, NOMMEE, on('tete'));
@@ -2826,7 +2826,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // chapitre de la casse, vu de près : le boîtier d'arrache-carotte s'appuie sur la couronne (k 0,058 à 0,09, à l'œil)
     const presVu = sq?.c.vue === 'pres' || leve; // (étape 10, ou « Lever »)
     const appuiVu = mob && presVu && k != null && k < 0.1 ? k : null;
-    if (appuiVu != null && appuiVu > 0.05 && appuiVu < 0.09) { // (nommé dès que la phrase le dit, son mot quand il touche)
+    if (appuiVu != null && appuiVu > 0.054 && appuiVu < 0.09) { // (nommé quand la caméra arrive sur lui : plus tôt, il passait en 0,15 s ; son mot quand il touche)
       for (const [c, b] of bougeMob) if (c !== 'appui' && b.ids.includes('ti')) bougeMob.delete(c);
       bougeMob.set('appui', { ids: ['ti'], appui: true, nom: lVue() < 520 ? 'Inner tube and case (tube et boîtier)' : 'Inner tube and case (tube intérieur et boîtier)', verbe: appuiVu > 0.058 ? 's\'appuient sur la bit' : '', sens: 1, a: TI.g.position.x + xEcart - 0.03, b: TI.g.position.x + xEcart - 0.03, t: horlogeMob }); // (le tube de la phrase ; téléphone : nom court)
     } else bougeMob.delete('appui');
@@ -2940,12 +2940,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (e > 0.001) { // vue « Pièces » : tout le carottier assemblé, du haut de l'overshot à la couronne, au milieu du cadre
       const x0 = X_LANCE - OV_ECART - Math.min(ovHaut, OV_VU) - 0.1, x1 = 0.12;
       const pres = 1.05 * base.hv * tanR / tanV / 2; // demi-largeur vue, de près
-      const lgT = -L_TUBE - X_LANCE, demiT = Math.max(pres, 0.6 * lgT * Math.min(1, 0.5 + 0.5 * (tanH / Math.tan(0.52)))), q = !sq // (demiT : écran étroit, le haut de la tête d'abord ; bouton : trois arrêts de près, coupe-pieces.js ; tout, overshot, tête, bit : [x, demi-largeur vue])
-        ? arretsPieces(tPieces, pres, (x0 + x1) / 2, (x1 - x0 + 1.5) / 2, X_LANCE - OV_ECART / 2 - 0.3 * pres, pres, X_LANCE + Math.min(0.5 * lgT, 0.95 * demiT), demiT, -0.55, Math.min(pres, 1.25 * K_TROU))
+      const lgT = -L_TUBE - X_LANCE, demiT = Math.max(pres, 0.6 * lgT * Math.min(1, 0.5 + 0.5 * (tanH / Math.tan(0.52)))), tout1 = (x1 - x0 + 1.5) / 2, toutVu = visite.choisi === 0, q = !sq // (demiT : écran étroit, le haut de la tête d'abord ; bouton : trois arrêts de près, coupe-pieces.js ; départ (la sortie du tube, ou tout l'ensemble), overshot, tête, bit : [x, demi-largeur vue])
+        ? arretsPieces(tPieces, pres, tout1, ...(toutVu ? [(x0 + x1) / 2, tout1] : cadreSortie(X_LANCE, pres)), X_LANCE - OV_ECART / 2 - 0.3 * pres, pres, X_LANCE + Math.min(0.5 * lgT, 0.95 * demiT), demiT, -0.55, Math.min(pres, 1.25 * K_TROU))
         : sq.E || presenterEnsembles(T_ENSEMBLES, X_LANCE, pres); // la bit, trois rangs, la sortie du tube, puis le long de la carotte (coupe-trajet.js)
       if (!sq && sortie.pres > 0) { q.x = mixage(q.x, X_LANCE + 0.2 * pres, sortie.pres); q.large *= 1 - sortie.pres; } // de près sur la lance pendant que l'overshot l'accroche
-      const fin0 = tPieces > 0.6 * T_PIECES ? 1 : 0, fin = sq ? fin0 : visite.maj(q, fin0, dtReel, pres, (x1 - x0 + 1.5) / 2);
-      const dP = q.demi ? q.demi / tanR : Math.exp(mixage(Math.log(pres / tanR), Math.log((x1 - x0 + 1.5) / 2 / tanR), q.large));
+      const fin0 = toutVu || tPieces > 0.6 * T_PIECES ? 1 : 0, fin = sq ? fin0 : visite.maj(q, fin0, dtReel, pres, tout1); // (tout l'ensemble : la bit devant, l'overshot au fond)
+      const dP = q.demi ? q.demi / tanR : Math.exp(mixage(Math.log(pres / tanR), Math.log(tout1 / tanR), q.large));
       cadreP.x = q.bit > 0.02 ? 0 : q.x; cadreP.demi = dP * tanR; cadreP.passe = q.passe; cadreP.arret = q.arret || 0;
       // tout l'ensemble : en perspective (à plat, un fil au milieu du vide) ; vu du bout de l'overshot, puis, à la fin, de celui de la couronne
       // (pendant que l'overshot sort le tube d'un mètre : le cadre laisse cette place, le tube vient vers nous)
@@ -3324,6 +3324,13 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const aLEcranTete = (o, p, l, h) => { o.localToWorld(_v.copy(p)).project(camera); return _v.z > 1 || Math.abs(_v.x) > 0.985 || Math.abs(_v.y) > 0.97 ? null : { x: ((_v.x + 1) / 2) * l, y: ((1 - _v.y) / 2) * h }; };
   const PORTEURS = [[/^Rods/, ['tige', 'exterieur', 'raccordV', 'raccordA']], [/^Overshot/, ['overshot', 'lance']], [/^Head/, ['verrous', 'corpsHaut', 'epaulement', 'corpsBas', 'lance']], [/^Inner/, ['interieur', 'boitier', 'bouchon']]];
   const porteurs = new Map(); // ensemble qui bouge d'un bloc → pièce qui porte son nom
+  /** Vue « Tête » : points d'une pièce où son nom peut s'attacher (le sien, puis d'autres le long d'elle ; six au plus dans la vue). */
+  function pointsTete(t, l, h) {
+    const pts = [];
+    for (let k = 0; k <= t.autres.length && pts.length < 6; k++) { const [p, q, m] = k ? t.autres[k - 1] : [t.p, t.q, t.m], a = aLEcranTete(t.obj, p, l, h); if (a) pts.push({ ...ancreDouble({ ...a, m }, q && aLEcranTete(t.qObj, q, l, h)), k, p }); }
+    if (pts[0]?.k) pts.sort((a, b) => Math.abs(a.x - l / 2) - Math.abs(b.x - l / 2)); // (pièce longue dont le point habituel est hors de la vue : le plus près du milieu)
+    return pts;
+  }
   /** Vue « Tête » : noms des pièces dont on parle ou qui bougent (pose : coupe-noms.js). */
   function nommerTete() {
     const l = lVue(), h = hVue();
@@ -3335,10 +3342,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (seq && b && b.genre !== 'choc' && !allumesTete.has(t.id) && (planTete === 'verrous' || (planTete === 'verrouille' && (t.id === 'piston' || t.id === 'douille')))) continue; // (étapes 13 et 19 : les pièces de la phrase, seules ; pas le piston, ni l'overshot, hors de la vue)
       const inf = infoTete?.[t.id], info = inf && !(inf.citee && dansPhrase(inf.nom, dite) < 0) ? inf : null;
       if (!(b || allumesTete.has(t.id) || info || (dite && dansPhrase(t.nom, dite) >= 0)) || !visibleDans(t.obj)) continue;
-      const pts = []; // (son point, puis d'autres le long d'elle ; six au plus dans la vue)
-      for (let k = 0; k <= t.autres.length && pts.length < 6; k++) { const [p, q, m] = k ? t.autres[k - 1] : [t.p, t.q, t.m], a = aLEcranTete(t.obj, p, l, h); if (a) pts.push({ ...ancreDouble({ ...a, m }, q && aLEcranTete(t.qObj, q, l, h)), k, p }); }
+      const pts = pointsTete(t, l, h);
       if (!pts.length) continue;
-      if (pts[0].k) pts.sort((a, b) => Math.abs(a.x - l / 2) - Math.abs(b.x - l / 2)); // (pièce longue dont le point habituel est hors de la vue : le plus près du milieu)
       t.obj.localToWorld(_v.copy(pts[0].p));
       if (b) TT.groupe.localToWorld(TT.groupe.worldToLocal(_f1.copy(_v)).add(_f2.set(b.dx, b.dy, 0).multiplyScalar(0.004))).project(camera);
       _v.project(camera);
@@ -3373,7 +3378,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const info = b ? null : inf, etat = b ? b.verbe : info?.verbe || (!seq && l >= 800 && ROLES_TETE[t.id]) || ''; // (hors séquence : à quoi sert la pièce)
       const p = priorite(t.id); // d'abord ce qui bouge seul et ce dont parle l'explication, dans son ordre
       return {
-        enPlus: !b && !info, nom: b?.groupe || info?.nom || t.nom, etat, ang, cote: t.bas ? -1 : 1, piece: info?.pieces || (t.id === 'bouchon' ? ['bouchon', 'interieur'] : [t.id]), pts,
+        t, enPlus: !b && !info, nom: b?.groupe || info?.nom || t.nom, etat, ang, cote: t.bas ? -1 : 1, piece: info?.pieces || (t.id === 'bouchon' ? ['bouchon', 'interieur'] : [t.id]), pts,
         genre: b?.genre === 'choc' || b?.genre === 'eau' ? b.genre : b || info?.rot ? 'bouge' : '', icone: b ? { choc: 'choc', rot: 'rot' }[b.genre] || 'fl' : info?.rot ? 'rot' : /^ne (tourne|bouge)/.test(etat) ? 'fixe' : '',
         prio: b?.genre === 'choc' ? -1 : info?.prio ?? Math.min(p < 99 ? p : 9, b ? (b.groupe ? 2.5 : 0.5) : 9), // (le mot du coup d'abord)
       };
@@ -3396,6 +3401,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const zG = goutte.maj({ on: aides.actif && planTete === 'lecon1' && seq?.i === 3, eau: TT.eau, camera, l, h, bords: bordsDe(TT.groupe, TT.cadre.demi), zones, dt: dtNoms }); // étapes du chemin de l'eau
     if (zG) zones.push(zG);
     if (zG) for (let i = items.length; i--;) if (!items[i].etat && (/^Rods/.test(items[i].nom) || dansPhrase(items[i].nom, dite) < 0)) items.splice(i, 1); // (la goutte : sa carte bleue dit déjà où elle est ; restent la pièce de la phrase et les noms qui portent un mot)
+    if (seqJoue()) for (const it of nomsDeTete.enLecture(items)) { const pts = visibleDans(it.t.obj) ? pointsTete(it.t, l, h) : []; if (pts.length) items.push({ ...it, pts, etat: '', genre: '', icone: '' }); } // (plus demandé, mais pas encore lu : il reste sur sa pièce, sans son mot)
     nomsDeTete.poser(items, { l, h, zones, max: maxNoms(), bords: bordsDe(TT.groupe, TT.cadre.demi * 1.04), dt: dtNoms, vite: nomsVite, ...deLEtape(), voir: voirTete });
   }
   /** Repères pendant la descente et la remontée, sur la paroi coupée : collet, profondeur (chaque mètre, ou tous les
@@ -3488,6 +3494,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       carotte: TI.carotte.visible, boue: o.fore && (f.eau || 0) > 0 && !o.vueT, sort: c?.vue === 'collet' ? entre(u, 0.05, COLLET.arret + 0.015) : 0, rentre: c?.vue === 'collet' ? entre(u, COLLET.repart - 0.005, 0.97) : 0,
       sonne: !!sons?.actif, venue: sq?.c.k || sq?.c.rythme ? phraseVenue : null, // (coupe-sons.js ; phrase de l'étape)
     });
+    if (legendeVue !== aides.legende) { legendeVue = aides.legende; zonesT = -1; } // (légende plus large ou plus courte : les noms s'écartent tout de suite)
   }
 
   return repos.brancher({ // [accroche A14] (chaque commande réveille la coupe en pause)

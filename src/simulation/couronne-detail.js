@@ -258,7 +258,7 @@ export function affinerBas(B, { basse = false } = {}) {
 }
 
 // ---------------------------------------------------------------- repères : ce que la couronne coupe
-const ORANGE = 0xff8a00;
+const ORANGE = new THREE.Color(0xff8a00), PALE = new THREE.Color(0xe6ebf0); // (cercles de la saignée : la bit coupe ; elle ne tourne pas : l'orange dit ce qui bouge)
 
 /** Repères au fond du trou (x = 0, repère du trou) : le bout de la carotte dans la couronne, les deux cercles de la
  *  saignée (kerf : bord de la carotte et paroi du trou), et le roc autour du trou (vue de face). */
@@ -283,11 +283,11 @@ export function creerReperes(ctx) {
   gRoc.setAttribute('color', new THREE.Float32BufferAttribute(teintes, 4));
   const matRoc = new THREE.MeshStandardMaterial({ color: 0xf4f0ea, roughness: 0.75, metalness: 0, transparent: true, vertexColors: true, depthWrite: false });
   const roc = new THREE.Mesh(plan(gRoc, T), matRoc);
-  // cercles de la saignée : deux traits orange de largeur constante à l'écran
+  // cercles de la saignée : deux traits de largeur constante à l'écran
   const uEp = { value: 0.002 }, uOp = { value: 0 }, uTourne = { value: 0 };
   const gAnneau = new THREE.RingGeometry(R.carotte * 0.97, R.trou * 1.02, seg, 1).rotateY(Math.PI / 2);
   const matAnneau = new THREE.ShaderMaterial({
-    uniforms: { uEp, uOp, uTourne, uC: { value: new THREE.Color(ORANGE) }, uR: { value: new THREE.Vector2(R.carotte * 1.0, R.trou * 0.997) } },
+    uniforms: { uEp, uOp, uTourne, uC: { value: PALE }, uR: { value: new THREE.Vector2(R.carotte * 1.0, R.trou * 0.997) } },
     vertexShader: 'varying vec2 vP; void main() { vP = position.yz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `uniform float uEp; uniform float uOp; uniform float uTourne; uniform vec3 uC; uniform vec2 uR; varying vec2 vP;
 void main() {
@@ -340,7 +340,7 @@ void main() {
     roc.visible = face > 0.01;
     matRoc.opacity = face;
     const v = Math.max(coupe ? pres * pleine : 0, 0.9 * face);
-    uOp.value = v;
+    uOp.value = v; matAnneau.uniforms.uC.value = coupe ? ORANGE : PALE;
     anneau.visible = v > 0.01 && x > -0.02;
   }
   function liberer() {

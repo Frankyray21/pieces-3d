@@ -5,11 +5,9 @@
 import * as THREE from 'three';
 
 export const BOUGE = 0xff8a00; // orange des pièces qui bougent (même teinte que la sélection du catalogue)
-export const REMPLI_BOUGE = 0.12; // émissif orange de la pièce entière (valeur non validée, réglée à l'œil)
 // vue « Tête » et pièces du catalogue : pas de remplissage, le liseré seul ; les pièces gardent leur vraie couleur (demande
 // de François, 2026-12-17 : « Utilise les vrai couleur des pièces de backend » ; même 0,04 rendait l'oxyde noir brun)
 export const REMPLI_BOUGE_TETE = 0;
-export const LISERE_BOUGE = 1.6; // force du liseré au bord (valeur non validée, réglée à l'œil)
 const PUISSANCE = 3.5; // finesse du liseré : plus grand, plus mince (valeur non validée)
 const C_LISERE = new THREE.Color(BOUGE);
 const PROTO = THREE.Material.prototype;

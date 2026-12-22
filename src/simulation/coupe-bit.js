@@ -60,8 +60,6 @@ export const avantFace = (arrive) => 0.1 * (1 - arrive) * (1 - arrive);
 
 // ---------------------------------------------------------------- bouton « Pièces », dernier arrêt
 const LIRE = 4, TOURNE = 2.6; // s : la bit ouverte se lit, puis la caméra tourne vers sa face
-/** Fin de la présentation (s, même horloge) : ensuite, la vue peut se reposer. */
-export const FIN_PIECES = T_BIT + LIRE + TOURNE + 1.5;
 /** Bit ouverte en deux au dernier arrêt de « Pièces » (t : s depuis que l'overshot a remis le tube). */
 export const ouvertePieces = (t) => t > T_BIT - 1.3 && t < T_BIT + LIRE;
 /** Caméra qui tourne vers la face (w : 0 à 1). Le premier geste l'arrête où elle est : la vue est à l'utilisateur. */

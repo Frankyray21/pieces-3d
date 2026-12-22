@@ -954,8 +954,8 @@ export function* construireTete({ serie = 'BQ', basse = false } = {}) {
         ouvrir('overshot'); // les cliquets sont dans la tête de l'overshot
         texte = 'Les lifting dogs (cliquets de levage) de l\'overshot, des crochets qui pivotent sur leur pivot pin (axe), glissent sur le cône de la spearhead (lance), s\'écartent, puis leur dog spring (ressort) les referme sous sa tête : l\'overshot tient la tête de l\'inner tube (tube intérieur).';
         xBouche = mix(xArrive, xBoucheTient, entre(k, 0.34, COUPS.passeLance));
-        // (« s'écartent » s'arrête avant que les flèches changent de sens ; « se referment » ne s'écrit que dans la reprise lente, coupe-noms.js : TENIR)
-        if (k > 0.346 && k < COUPS.passeLance - 0.0006) contacts.push(['cliquets', 's\'écartent', 0, 1]); else if (k >= COUPS.passeLance - 0.0006 && k < COUPS.accroche) contacts.push(['cliquets', 'se referment', 0, -1]);
+        // (« s'écartent » s'arrête avant que les flèches changent de sens ; ils se referment sans mot : le « clac ! accroché » suit en 0,35 s)
+        if (k > 0.346 && k < COUPS.passeLance - 0.0006) contacts.push(['cliquets', 's\'écartent', 0, 1]); else if (k >= COUPS.passeLance - 0.0006 && k < COUPS.accroche) contacts.push(['cliquets', '', 0, -1]);
         cale = k >= COUPS.passeLance;
         if (k >= COUPS.accroche) contacts.push(['cliquets', k < 0.3585 ? 'clac ! accroché' : 'tiennent la lance', 0, 1, k < 0.3585 ? 'choc' : '']);
         centre = tLance + 0.046 * K_D; largeur = 0.26; plan = 'cliquets'; // (le contact à droite du milieu : la phrase est en haut à gauche)
@@ -1245,8 +1245,6 @@ export function* construireTete({ serie = 'BQ', basse = false } = {}) {
       }
       return null;
     },
-    /** Coques comme l'explication les veut (oublie les doubles-clics). */
-    refermer() { const n = inverses.size; inverses.clear(); return n; },
     get coquesOuvertes() { return [...new Set(unites.map((u) => u.coque).filter(Boolean))].filter(estOuverte); },
     /** Pendant le forage : passe tout de suite à l'explication n (essais, vidéo explicative). */
     lecon(n, u = 0) { tLecon = (((n % LECONS.length) + LECONS.length) % LECONS.length) * 7 + 0.01 + 6.9 * u; }, // (u : 0 à 1, où dans l'explication)

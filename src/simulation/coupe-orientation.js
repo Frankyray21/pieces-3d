@@ -655,14 +655,14 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
     if (Math.abs(vuPrec.dot(q)) > 0.99999 && (ici === iciVu || Math.abs(ici - iciVu) < 0.003)) return;
     vuPrec.copy(q); iciVu = ici;
     _p.copy(trou.axe).applyQuaternion(_q.copy(q).conjugate()); // axe vu à l'écran : x à droite, y en haut, z vers nous
-    const L = 34, x = _p.x * L, y = -_p.y * L, z = _p.z;
+    const L = Math.min(34, 12 / Math.max(0.01, Math.abs(_p.y))), x = _p.x * L, y = -_p.y * L, z = _p.z; // (debout, plus court : ses deux mots restent dans la carte)
     // deux bords d'un tube : même axe, écartés en travers
     const l = Math.hypot(x, y) || 1, nx = (-y / l) * 4, ny = (x / l) * 4;
     el.tube.setAttribute('d', `M${(-x + nx).toFixed(1)} ${(-y + ny).toFixed(1)}L${(x + nx).toFixed(1)} ${(y + ny).toFixed(1)}M${(-x - nx).toFixed(1)} ${(-y - ny).toFixed(1)}L${(x - nx).toFixed(1)} ${(y - ny).toFixed(1)}`);
     const bout = (c, t, sx, sy, sz, r) => {
       c.setAttribute('cx', sx.toFixed(1)); c.setAttribute('cy', sy.toFixed(1)); c.setAttribute('r', (r * (1 + 0.35 * sz)).toFixed(1));
       const dedans = Math.abs(sx) < 14; // dans l'axe : le mot passe au-dessus ou au-dessous
-      t.setAttribute('x', dedans ? '0' : sx < 0 ? '-58' : '58'); t.style.textAnchor = dedans ? 'middle' : sx < 0 ? 'start' : 'end'; t.setAttribute('y', (dedans ? (Math.abs(sy) < 4 ? (c === el.f ? 27 : -16) : sy < 0 ? Math.min(-16, sy - 11) : Math.max(27, sy + 21)) : sy < 0 ? Math.max(-20, sy - 11) : Math.min(30, sy + 21)).toFixed(1)); // (jamais hors de la carte)
+      t.setAttribute('x', dedans ? '0' : sx < 0 ? '-58' : '58'); t.style.textAnchor = dedans ? 'middle' : sx < 0 ? 'start' : 'end'; t.setAttribute('y', (dedans ? (Math.abs(sy) < 4 ? c !== el.f : sy < 0) ? Math.max(-20, Math.min(-16, sy - 11)) : Math.min(30, Math.max(27, sy + 21)) : sy < 0 ? Math.max(-20, sy - 11) : Math.min(30, sy + 21)).toFixed(1)); // (jamais hors de la carte)
     };
     bout(el.c, el.tc, -x, -y, -z, 4.5); bout(el.f, el.tf, x, y, z, 4.5);
     (z > 0 ? el.f : el.c).parentNode.appendChild(z > 0 ? el.f : el.c); // le bout le plus proche par-dessus

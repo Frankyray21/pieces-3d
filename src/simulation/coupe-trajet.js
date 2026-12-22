@@ -237,15 +237,17 @@ export function fuiteBit(tanR, lg) {
   const F = cadreFuyant(-0.1, lg + 0.3, tanR, 1.5 + 0.045 * Math.max(0, 1 - tanR / 0.45), 0.55);
   return { x: -F.vise, dx: -F.dx, y: 0.16 * F.z + 0.02 * Math.abs(F.dx), z: F.z };
 }
+/** Cadre pendant que l'overshot sort l'inner tube (chapitre 1, « Pièces ») : [place visée, demi-largeur vue], la bouche de l'outer tube un peu
+ *  à droite du milieu ; le tube sort à gauche. */
+export function cadreSortie(xLance, pres) { const D = Math.min(3.7, 1.33 * pres); return [xLance - 0.28 * D, D]; }
 /** t : s depuis le début du chapitre ; xLance : bout de la lance ; pres : demi-largeur vue de près (unités). Rend { bit (1 :
  *  caméra sur la bit), loin (0 → 1 : tout le carottier derrière elle), rang (0 → 1 : trois rangs), dOv (de combien l'overshot avance
  *  sur son rang), tours (1 : la bit tourne), x, demi (place visée et demi-largeur vue), passe (comme arretsPieces, coupe-pieces.js),
  *  seuls (noms permis, ou null) }. */
 export function presenterEnsembles(t, xLance, pres) {
   const e = (a, b) => lisse((t - a) / (b - a)), T = T_RANGS, bit = t < T_LONG;
-  // rangs : la lance à gauche, le haut du tube et sa carotte à droite ; sortie : la bouche de l'outer tube un peu à droite du milieu,
-  // le tube sort à gauche ; fin : la bit
-  const dR = Math.min(2.5, 0.75 * pres), D = Math.min(3.7, 1.33 * pres), xS = xLance - 0.28 * D, F = Math.max(1, Math.min(2.1, 0.62 * pres));
+  // rangs : la lance à gauche, le haut du tube et sa carotte à droite ; sortie : cadreSortie ; fin : la bit
+  const dR = Math.min(2.5, 0.75 * pres), [xS, D] = cadreSortie(xLance, pres), F = Math.max(1, Math.min(2.1, 0.62 * pres));
   const [x, lD] = clesDouces([[0, xLance + dR, Math.log(pres)], [T + 0.2, xLance + dR, Math.log(pres)], [T + 1.5, xS, Math.log(D)], [T + 8.6, xS, Math.log(D)],
     [T + 10.4, xLance + 3.4, Math.log(pres)], [T_ENSEMBLES - 3.6, -0.44 * F, Math.log(F)], [T_ENSEMBLES, -0.44 * F, Math.log(F)]], t);
   return {
