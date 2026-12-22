@@ -2271,7 +2271,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       interieur: xTube1 != null && !deja('tube intérieur') && [ancre({ x0: xTube1 - 1.5, x1: xTube1 }, 0.7), (R.intI + R.intD) / 2],
       exterieur: eAl && !deja('tube extérieur') && [ancre({ x0: eAl.x0 - 1.5, x1: eAl.x0 }, 0.6), (R.extI + R.extD) / 2],
       arretoir: eR && !deja('arrêtoir') && dans(fx[2], ancre(eR, 0.5), entre(R.carotte, eR.y1, [0.7, 0.5, 0.85, 0.3])),
-      carotte: !deja('carotte') && TI.carotte.visible && [ancre({ x0: TI.g.position.x + TI.carotte.position.x + 0.05, x1: eC ? eC.x0 : vx[1] }, 0.3)?.filter((x) => ![eA, eR].some((q) => q && x > q.x0 - 0.02 && x < q.x1 + 0.02)), R.carotte * 0.55], // (jamais où le core lifter ou l'arrêtoir le cachent)
+      carotte: !deja('carotte') && TI.carotte.visible && [ancre({ x0: TI.g.position.x + TI.carotte.position.x + 0.05, x1: eC ? eC.x0 : vx[1] }, seqJoue() ? 0.85 : 0.3)?.filter((x) => ![eA, eR].some((q) => q && x > q.x0 - 0.02 && x < q.x1 + 0.02)), R.carotte * 0.55], // (jamais où le core lifter ou l'arrêtoir le cachent)
       couronne: eC && !pres && !deja('couronne') && dans(B.couronne.groupe, ancre(eC, 0.6), entre(R.carotte, R.trou, [0.5, 0.3, 0.7, 0.15, 0.85])),
     };
     NOMS_BAS.forEach(([id, long, nomCourt], i) => {
@@ -2632,7 +2632,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // nommé et souligné en orange tant que l'écart se referme
     const basEcart = mob && sq?.ecart && !sq.ecart.tete ? sq.ecart : null;
     if (basEcart && basEcart.w > 0.66 && basEcart.w < 0.92) {
-      bougeMob.set('ti', { ids: ['ti'], nom: 'Inner tube and case (tube intérieur et boîtier)', verbe: 'réglés plus bas : écart plus petit', sens: 1, a: xEcart - 0.06, b: xEcart - 0.06, t: horlogeMob });
+      for (const [c, b] of bougeMob) if (c !== 'ti' && b.ids.includes('ti')) bougeMob.delete(c);
+      bougeMob.set('ti', { ids: ['ti'], appui: true, nom: 'Inner tube and case (tube intérieur et boîtier)', verbe: 'réglés plus bas : écart plus petit', sens: 1, a: xEcart - 0.06, b: xEcart - 0.06, t: horlogeMob });
     } else if (bougeMob.get('ti')?.verbe === 'réglés plus bas : écart plus petit') bougeMob.delete('ti'); // (saut en pause hors du chapitre)
     // chapitre de la casse, vu de près : le boîtier d'arrache-carotte s'appuie sur la couronne (k 0,058 à 0,09, à l'œil)
     const appuiVu = mob && sq?.c.vue === 'pres' && k != null && k < 0.1 ? k : null;
@@ -3173,7 +3174,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     }
     const zG = goutte.maj({ on: aides.actif && planTete === 'lecon1' && seq?.i === 3, eau: TT.eau, camera, l, h, bords: bordsDe(TT.groupe, TT.cadre.demi), zones, dt: dtNoms }); // étapes du chemin de l'eau
     if (zG) zones.push(zG);
-    if (zG) for (let i = items.length; i--;) if (!items[i].etat) items.splice(i, 1); // (la goutte : sa carte bleue dit déjà le nom de la pièce ; restent les noms qui portent un mot)
+    if (zG) for (let i = items.length; i--;) if (!items[i].etat && (/^Rods/.test(items[i].nom) || dansPhrase(items[i].nom, dite) < 0)) items.splice(i, 1); // (la goutte : sa carte bleue dit déjà où elle est ; restent la pièce de la phrase et les noms qui portent un mot)
     nomsDeTete.poser(items, { l, h, zones, max: maxNoms(), bords: bordsDe(TT.groupe, TT.cadre.demi * 1.04), dt: dtNoms, vite: nomsVite, ...deLEtape(), voir: voirTete });
   }
   /** Repères pendant la descente et la remontée, sur la paroi coupée : collet, profondeur (chaque mètre, ou tous les

@@ -245,7 +245,7 @@ export function creerNoms(calque) {
     const pts = n.it.pts;
     const gene = (x0, x1, y0, y1, cote) => { // ancres des autres noms que cette boîte couperait du bord : ils n'auraient plus de place de ce côté
       let g = 0;
-      for (const m of aPoser) if (m !== n) { const q = ancre(m.it.pts[0], cote); if (q.x > x0 - 6 && q.x < x1 + 6 && (cote > 0 ? y0 < q.y : y1 > q.y)) g++; }
+      for (const m of aPoser) if (m !== n) { const q = ancre(m.it.pts[0], cote); if (q.x > x0 - 6 && q.x < x1 + 6 && (cote > 0 ? y0 < q.y : y1 > q.y)) g++; if (m.vu && m.place && x0 < m.x + m.w + 4 && x1 > m.x - 4 && y0 < m.y + m.h + 4 && y1 > m.y - 4) g += 4; } // (ni la place d'un nom montré qui n'est pas encore reposé)
       return g;
     };
     for (let k = 0; k < pts.length && k < 6; k++) for (const cote of [1, -1]) {
