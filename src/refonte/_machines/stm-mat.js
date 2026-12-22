@@ -18,6 +18,8 @@ export function retournerTreuil(o) {
   t.rotation.y = Math.PI; t.position.x += 0.813;
   return o;
 }
+/** Pour retouche('4', o) : treuil à mécanique inversée (UM-032-100A_L, page 8.0), volant et transmission du côté −Z. */
+export function mecaniqueInversee(o) { o.children[0].scale.z = -1; return o; }
 /** Pour retouche('4', o) : ôte le bout de câble dessiné avec le tambour ; cableTreuil() pose le câble entier. */
 export function sansBoutDeCable(o) {
   o.traverse((q) => {
