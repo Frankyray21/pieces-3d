@@ -1,4 +1,5 @@
 // Petites formes propres à la cassette : orifices, brides, boyaux couchés en nappe.
+import { filet } from '../soudure.js';
 import { S, G, T, THREE, fondre, raccordPose, V, C } from '../commun.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mat as matiere } from '../../../viewer/materials.js';
@@ -19,7 +20,7 @@ export function ecrou(s, h, m = 'zinc', { axis = 'y', pos } = {}) {
   o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...DIR[axis])); const w = G(o); if (pos) w.position.set(...pos); return w;
 }
 /** Cordon de soudure vu de loin : bourrelet lisse. */
-export const soud = (pts, e = 0.007, m = 'red') => fondre(...pts.slice(1).map((p, i) => S.rod(pts[i], p, e * 0.55, m, 6)));
+export const soud = (pts, e = 0.007, m = 'red') => filet(pts, e * 1.3, m, { leger: true });
 
 /** Bossage d'orifice : du corps (prof mètres en arrière) à la face d'appui. */
 export const bossage = (q, m = 'castIron', prof = 0.02, k = 1.5) => S.rod(q.p.clone().addScaledVector(q.d, -prof), q.p, q.r * k, m, q.r > 0.013 ? 14 : 10);

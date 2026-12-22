@@ -1,15 +1,15 @@
 // Place de travail (P001) : foreuse, groupe et waterpack reculés du côté −Z, console du côté +Z tournée vers la tête,
 // boyaux et câble au sol. Disposition et boyaux demandés pour le site (le manuel ne montre pas l'installation) ; chaque
-// boyau va d'une vraie prise du manuel à l'autre. Le waterpack n'a pas de boyau d'huile et la foreuse pas d'entrée d'eau :
-// aucun document ne les montre ; le boyau d'eau finit donc couché au sol, bouchonné, près de la foreuse.
-import { S, THREE, traversee } from './_outils.js';
+// boyau va d'une vraie prise du manuel à l'autre, aucun bout libre. Le waterpack n'a pas de boyau d'huile : aucun document ne
+// le montre. L'eau arrive à la foreuse par un des grands trous libres de la plaque de la goulotte (supposé).
+import { S, THREE, MAT, traversee } from './_outils.js';
 import { PLAQUE } from './structure.js';
 import { MOTEUR } from './tete.js';
 import { PRISES } from './groupe.js';
 import { EAU } from './waterpack.js';
 import { CABLE } from './console.js';
-import { R12, R34, R1, BRIDE, FICHE, prise, prisePosee, raccord, bride, bouchon, fiche, poser } from './boyaux.js';
-import { POSES } from './_boyaux-poses.js';
+import { R12, R34, R1, BRIDE, FICHE, prise, prisePosee, raccord, bride, fiche, poser, sangle } from './boyaux.js';
+import { POSES, ATTACHES } from './_boyaux-poses.js';
 
 const { at, group } = S;
 const G = { x: -4.3, z: -1.95 };                 // groupe, tourné de 180° : ses passe-cloisons regardent la foreuse
@@ -20,8 +20,10 @@ const M = { groupe: pose(G.x, G.z, Math.PI), water: pose(W.x, W.z), console: pos
 const auGroupe = (p, d = [-1, 0, 0]) => prisePosee(prise(p, d), M.groupe);
 const loin = (q, e) => prise(q.p.clone().addScaledVector(q.d, e), q.d);
 
-/** Bout libre du boyau d'eau, couché au sol près de l'arrière de la foreuse. */
-const BOUT_EAU = prise([-3.36, 0.0225, 0.83], [-0.93, 0, 0.36]);
+/** Arrivée d'eau : grand trou haut, le plus à l'extérieur, de la plaque passe-cloison de la goulotte (p. 3). */
+const PASSE_EAU = [PLAQUE.x, PLAQUE.eau[1], PLAQUE.eau[0]];
+/** Caoutchoucs : ils n'ont pas tous le même âge. */
+const CAOUTCHOUC = { io1: 'boyauSec', io2: 'boyauGras', io3: 'boyauGris', io4: 'boyauGras', io5: 'boyauSec', io6: 'boyauGras', A: 'boyauGras', B: 'boyauSec', drain: 'boyauGris', eau: 'boyauSec', cable: 'boyauGras' };
 
 /**
  * Les conduites : prises A et B, rayon, direction voulue à la sortie des raccords (coude), pièces posées sous le raccord,
@@ -40,9 +42,9 @@ export function conduites() {
   L.push({ nom: 'A', r: R1, A: auGroupe(PRISES.A), B: loin(a, BRIDE), versB: [-1, 0, 0.1], pieces: () => [bride(a)], circuit: ['dr-rotation-a', 'Rotation A, 1 po', 'Groupe : orifice A de la pompe hydrostatique, plaque basse', 'Tête : orifice A du moteur (bride du dessus)'] });
   L.push({ nom: 'B', r: R1, A: auGroupe(PRISES.B), B: loin(b, BRIDE), versB: [-1, 0, 0.45], pieces: () => [bride(b)], circuit: ['dr-rotation-b', 'Rotation B, 1 po', 'Groupe : orifice B de la pompe hydrostatique, plaque basse', 'Tête : orifice B du moteur (bride du dessous)'] });
   L.push({ nom: 'drain', r: R34, A: auGroupe(PRISES.drain), B: d, versB: [-1, -0.2, 0], circuit: ['dr-drain', 'Drain, 3/4 po', 'Tête : drain du carter du moteur', 'Groupe : retour de drain, plaque basse (vers le petit refroidisseur)'] });
-  L.push({ nom: 'eau', r: R34, mat: 'rubber', A: prisePosee(prise(EAU.p, EAU.d), M.water), versA: [0, -0.55, 0.83], B: BOUT_EAU, pieces: () => [bouchon(BOUT_EAU, R34)], circuit: ['dr-eau', 'Boyau d\'eau, 3/4 po', 'Waterpack : refoulement de la pompe KF40', 'Au sol, bouchonné : aucune entrée d\'eau de la foreuse au manuel'] });
+  L.push({ nom: 'eau', r: R34, A: prisePosee(prise(EAU.p, EAU.d), M.water), versA: [0, -0.55, 0.83], B: prise(PASSE_EAU, [-1, 0, 0]), pieces: () => [at(traversee(R34, PLAQUE.ep, [-1, 0, 0]), PASSE_EAU)], circuit: ['dr-eau', 'Boyau d\'eau, 3/4 po', 'Waterpack : refoulement de la pompe KF40', 'Foreuse : grand trou de la plaque passe-cloison de la goulotte (supposé : aucune entrée d\'eau au manuel)'] });
   const f = auGroupe(PRISES.plug, [1, 0, 0]);
-  L.push({ nom: 'cable', r: CABLE.r, mat: 'rubber', nu: true, A: prisePosee(prise(CABLE.p, CABLE.d), M.console), B: loin(f, FICHE), pieces: () => [fiche(f)], circuit: ['dr-commande', 'Câble de commande', 'Console : presse-étoupe au dos du boîtier', 'Groupe : prise du coffret électrique'] });
+  L.push({ nom: 'cable', r: CABLE.r, nu: true, A: prisePosee(prise(CABLE.p, CABLE.d), M.console), B: loin(f, FICHE), pieces: () => [fiche(f)], circuit: ['dr-commande', 'Câble de commande', 'Console : presse-étoupe au dos du boîtier', 'Groupe : prise du coffret électrique'] });
   return L;
 }
 /** Longueur tenue droite dans la douille ou le presse-étoupe. */
@@ -54,15 +56,17 @@ export function bouts({ A, B, r, versA = null, versB = null, nu }) {
   return { a, b, objets: [a.objet, b.objet] };
 }
 function boyaux() {
-  const out = [];
+  const out = [], traces = {};
   for (const q of conduites()) {
     const { a, b, objets } = bouts(q), l = POSES[q.nom], pts = [];
     for (let i = 0; i < l.length; i += 3) pts.push(new THREE.Vector3(l[i], l[i + 1], l[i + 2]).multiplyScalar(1e-4));
     // Les bouts viennent des raccords eux-mêmes : la gaine reste droite et centrée dans sa douille.
     const t = tenu(q), n = pts.length, le = (o, e) => o.p.clone().addScaledVector(o.d, e);
     pts.splice(n - 2, 2, le(b, t), le(b, t * 0.5), b.p.clone()); pts.splice(0, 2, a.p.clone(), le(a, t * 0.5), le(a, t));
-    out.push(poser(pts, q.r, q.mat ?? 'hose', q.circuit, { pas: 1.9 }), ...objets, ...(q.pieces ? q.pieces() : []));
+    traces[q.nom] = { pts, r: q.r };
+    out.push(poser(pts, q.r, MAT[CAOUTCHOUC[q.nom]], q.circuit, { pas: 1.9, haut: CAOUTCHOUC[q.nom] === 'boyauGras' ? 0.7 : CAOUTCHOUC[q.nom] === 'boyauSec' ? 0.45 : 0.25 }), ...objets, ...(q.pieces ? q.pieces() : []));
   }
+  for (const a of ATTACHES) out.push(sangle(a, a.noms.map((n) => traces[n])));
   return out;
 }
 

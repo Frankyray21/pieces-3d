@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { L, H, T, CADRAN, TAMBOUR, FIOLE, MOLETTE, PENTES, graduation, bulle, placerBulle, niveler } from '../../models/niveau-a-degres/index.js';
 import { outil as matiere, avecPatine, preparer } from '../../models/patine-outils.js';
+import { grain as surface } from '../_racks/grain.js';
 import { withFinish } from '../../viewer/materials.js';
 import { creaseNormals } from '../../viewer/shapes.js';
 
@@ -29,10 +30,28 @@ const MARQUE = { x0: 128, x1: 180, y0: 14.5, y1: 27.5, r: 2.4 };
 // ------------------------------------------------------------------ matières
 const divers = new Map();
 const une = (nom, f) => { if (!divers.has(nom)) { const m = f(); m.name = nom; divers.set(nom, m); } return divers.get(nom); };
-const abs = () => matiere('nivn-abs', 'plastic', { color: 0x26282b, roughness: 0.5 }, 'plastic', { env: 1.4, tint: 0.01, tache: 0, fine: 0.07, fs: 60 },
-  { arete: 0.00018, eclats: 0, eraflures: 0.22, poussiere: 0, crasse: 0, f: 40, fond: 0x4b4d50, fondMetal: 0, fondRugosite: 0.6 });
-const absLisse = () => matiere('nivn-abs-lisse', 'plastic', { color: 0x17181a, roughness: 0.32 }, 'plastic', { env: 1.7, tint: 0.01, tache: 0 },
-  { arete: 0.00012, eclats: 0, eraflures: 0.12, poussiere: 0, crasse: 0, f: 40, fond: 0x3c3e42, fondMetal: 0 });
+/** ABS moulé, noir : grain fin, plages un peu lustrées par la main, raies rares ; film de poussière là où la photo le montre. */
+const plastique = (nom, p, fini, code) => une(nom, () => surface(withFinish(new THREE.MeshPhysicalMaterial({ metalness: 0, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...p }), 'plastic', fini), nom, code));
+const abs = () => plastique('nivn-abs', { color: 0x232528, roughness: 0.52 }, { env: 1.35, tint: 0, rough: 0, fine: 0, wave: 0, tache: 0 }, /* glsl */`
+  vec2 oQ = gQ + ( gX ? 3.7 : gY ? 7.1 : 0.0 ) + step( 0.0, sP.z ) * 1.9;
+  float g0 = gFbm( oQ * 21.0 ) - 0.5, g1 = gFbm( oQ * 130.0 + 5.0 ) - 0.5;
+  vec2 gr = vec2( gVal( oQ * 2100.0 ), gVal( oQ * 2100.0 + 57.0 ) ) - 0.5;   // grain du moule, un demi-millimètre
+  sDelta += vSurfM * ( ( gU * gr.x + gV * gr.y ) * 0.09 * ( 1.0 - smoothstep( 0.00025, 0.0007, gPx ) ) );
+  roughnessFactor = clamp( roughnessFactor * ( 1.0 + 0.5 * g0 + 0.18 * g1 ), 0.2, 1.0 );
+  float ra = max( gRaies( oQ, 0.5, 0.07, 0.00005, vec2( 30.0, 60.0 ), gPx ), gRaies( oQ, -0.9, 0.05, 0.00005, vec2( 42.0, 75.0 ), gPx ) );
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.1, 0.1, 0.105 ), 0.4 * ra );
+  // Poussière de roc : film mince autour de la molette et au pied de la face, dépôt sur ce qui regarde vers le haut.
+  float film = 0.0;
+  if ( ! gX && ! gY && sP.z > 0.0 ) {
+    vec2 a = ( sP.xy - vec2( ${MOLETTE.x.toFixed(1)}, ${MOLETTE.y.toFixed(1)} ) * 0.001 - vec2( -0.008, -0.016 ) ) / vec2( 0.021, 0.018 );
+    film = 0.3 * exp( - dot( a, a ) ) + 0.3 * exp( - ( sP.y - 0.0085 ) / 0.005 ) * step( 0.0085, sP.y );
+  }
+  film += 0.42 * smoothstep( 0.55, 0.98, sN.y );
+  film *= clamp( 0.62 + 2.1 * g0 + 1.5 * g1, 0.0, 1.0 ) * ( 0.75 + 0.5 * gVal( oQ * 1500.0 ) );
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.24, 0.2, 0.135 ), 0.34 * film );
+  roughnessFactor = mix( roughnessFactor, 0.95, 0.6 * film );`);
+const absLisse = () => plastique('nivn-abs-lisse', { color: 0x17181a, roughness: 0.32 }, { env: 1.6, tint: 0, rough: 0, fine: 0, wave: 0, tache: 0 }, /* glsl */`
+  roughnessFactor = clamp( roughnessFactor * ( 1.0 + 0.5 * ( gFbm( gQ * 60.0 + 3.0 ) - 0.5 ) ), 0.1, 1.0 );`);
 const alu = () => matiere('nivn-alu', 'steel', { color: 0xe6e7e6, roughness: 0.42, metalness: 0.72 }, 'machined', null,
   { arete: 0.0001, eclats: 0, eraflures: 0.25, poussiere: 0.05, crasse: 0.35, f: 14, fond: 0xf0f0ee, fondMetal: 0.8 });
 const bleu = () => matiere('nivn-bleu', 'plastic', { color: 0x2c6cae, roughness: 0.46 }, 'plastic', { env: 1.1, tint: 0.03, tache: 0 },
@@ -45,7 +64,7 @@ const liquide = () => une('nivn-liquide', () => new THREE.MeshPhysicalMaterial({
 const air = () => une('nivn-air', () => new THREE.MeshPhysicalMaterial({ color: 0xf2fbdc, emissive: 0xd8ecb0, emissiveIntensity: 0.9, roughness: 0.06, clearcoat: 1 }));
 /** Bord de la bulle : la lumière y est renvoyée ailleurs, il paraît presque noir. */
 const bordBulle = () => une('nivn-bord-bulle', () => new THREE.MeshBasicMaterial({ color: 0x16301a, side: THREE.BackSide }));
-const grain = () => une('nivn-grain', () => new THREE.MeshStandardMaterial({ color: 0xa99a7c, roughness: 0.95, metalness: 0 }));
+const grain = () => une('nivn-grain', () => new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.95, metalness: 0 }));
 const terre = () => une('nivn-terre', () => withFinish(new THREE.MeshStandardMaterial({ color: 0x9c8b68, roughness: 0.96, metalness: 0 }), 'cast', { fine: 0.3, fs: 90, tint: 0.25 }));
 const filet = () => une('nivn-filet', () => new THREE.MeshStandardMaterial({ color: 0x77766c, roughness: 0.6, metalness: 0.2 }));
 const glace = () => une('nivn-glace', () => new THREE.MeshPhysicalMaterial({
@@ -72,11 +91,11 @@ const R_IMAGE = 51; // demi-côté de l'image du cadran (mm)
 /** Cadran imprimé : degrés aux 2° vers le dedans, pente en pouces par pied vers le dehors, PLUMB aux 90, ANGLE / PITCH. */
 function imageCadran(g, N) {
   const k = N / (2 * R_IMAGE), encre = '#3a3d40', A = CADRAN.rArc;
-  g.fillStyle = '#ecede6';
+  g.fillStyle = '#dedfd6';
   g.fillRect(0, 0, N, N);
   // Un peu de saleté : voile inégal, plus marqué sous le cerclage, et poussière fine.
   const v = g.createRadialGradient(N / 2, N / 2, 40 * k, N / 2, N / 2, 51 * k);
-  v.addColorStop(0, 'rgba(120,112,84,0)'); v.addColorStop(1, 'rgba(120,112,84,0.3)');
+  v.addColorStop(0, 'rgba(120,112,84,0)'); v.addColorStop(1, 'rgba(112,102,72,0.42)');
   g.fillStyle = v; g.fillRect(0, 0, N, N);
   const al = suite(4711);
   for (let i = 0; i < 40; i++) {
@@ -84,7 +103,28 @@ function imageCadran(g, N) {
     t.addColorStop(0, `rgba(130,124,104,${0.03 + al() * 0.06})`); t.addColorStop(1, 'rgba(130,124,104,0)');
     g.fillStyle = t; g.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
-  for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(105,92,66,${0.15 + al() * 0.35})`; g.beginPath(); g.arc(al() * N, al() * N, (0.05 + al() * 0.13) * k, 0, 7); g.fill(); }
+  // Traînées de chiffon, larges et pâles, puis taches brunes à bord déchiqueté, denses contre le cerclage (P01).
+  for (let i = 0; i < 26; i++) {
+    const a = al() * 7, r = (26 + al() * 22) * k, da = 0.15 + al() * 0.5;
+    g.strokeStyle = al() < 0.5 ? `rgba(118,112,92,${0.04 + al() * 0.07})` : `rgba(246,247,240,${0.05 + al() * 0.09})`;
+    g.lineWidth = (0.6 + al() * 3) * k; g.lineCap = 'round';
+    g.beginPath(); g.arc(N / 2 + (al() - 0.5) * 8 * k, N / 2 + (al() - 0.5) * 8 * k, r, a, a + da); g.stroke();
+  }
+  const tache = (x, y, r, o) => {
+    g.fillStyle = `rgba(${96 + al() * 30 | 0},${76 + al() * 24 | 0},${44 + al() * 18 | 0},${o})`;
+    const n = 14, f = al() * 6; g.beginPath();
+    for (let j = 0; j < n; j++) { const q = (j / n) * 2 * Math.PI, d = r * (0.7 + 0.3 * Math.sin(q * 2 + f) + 0.35 * (al() - 0.5)); g[j ? 'lineTo' : 'moveTo'](x + d * Math.cos(q) * 1.15, y + d * Math.sin(q)); }
+    g.fill();
+  };
+  for (let i = 0; i < 620; i++) {
+    const bord = al() < 0.45, a = al() * 2 * Math.PI, d = (bord ? 49.6 - 5 * al() ** 2 : 26 + 24 * al()) * k, gros = al() ** 9;
+    tache(N / 2 + d * Math.cos(a), N / 2 + d * Math.sin(a), (0.05 + 0.13 * al() ** 2 + 0.75 * gros) * k, 0.25 + 0.45 * al() - 0.15 * gros);
+  }
+  for (let i = 0; i < 9; i++) { // égratignures du couvercle
+    let x = N / 2, y = N / 2, a = al() * 7; const d = (32 + al() * 12) * k; x += d * Math.cos(a); y += d * Math.sin(a); a = al() * 7;
+    g.strokeStyle = `rgba(84,78,62,${0.2 + al() * 0.25})`; g.lineWidth = (0.05 + al() * 0.07) * k;
+    g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 4; j++) { a += (al() - 0.5) * 0.7; x += 1.3 * k * Math.cos(a); y += 1.3 * k * Math.sin(a); g.lineTo(x, y); } g.stroke();
+  }
   g.translate(N / 2, N / 2);
   const pt = (r, b) => [r * Math.cos(b * RAD) * k, -r * Math.sin(b * RAD) * k];
   const ligne = (b, r0, r1, e, c = encre) => { g.strokeStyle = c; g.lineWidth = e * k; g.beginPath(); g.moveTo(...pt(r0, b)); g.lineTo(...pt(r1, b)); g.stroke(); };
@@ -230,21 +270,24 @@ function regle(t0, t1, axe, aimant, m) {
  * essuie : contre le cerclage, dans l'angle de la règle, autour de la molette, sur le chant du haut et le dessus des embouts.
  */
 function poussiere(points) {
-  const pos = [], nor = [], al = suite(8117), base = new THREE.OctahedronGeometry(1).attributes.position, v = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  const col = [], pos = [], nor = [], al = suite(8117), base = new THREE.OctahedronGeometry(1).attributes.position, v = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler();
   for (const [x, y, z, r] of points) {
     q.setFromEuler(e.set(al() * 6, al() * 6, al() * 6));
     const k = [0.7 + 0.7 * al(), 0.6 + 0.5 * al(), 0.7 + 0.6 * al()];
-    for (let i = 0; i < base.count; i++) { v.fromBufferAttribute(base, i).multiply(n.set(...k)).applyQuaternion(q); pos.push((x + v.x * r) * MM, (y + v.y * r) * MM, (z + v.z * r) * MM); v.normalize(); nor.push(v.x, v.y, v.z); }
+    // Teinte propre à chaque projection ; les grosses se sont écrasées sur la face.
+    const t = 0.45 + 0.55 * al(), c = [0.4 * t, (0.31 + 0.03 * al()) * t, (0.17 + 0.06 * al()) * t], plat = r > 0.3 ? 0.35 : 1;
+    for (let i = 0; i < base.count; i++) { v.fromBufferAttribute(base, i).multiply(n.set(...k)).applyQuaternion(q); v.z *= plat; col.push(...c); pos.push((x + v.x * r) * MM, (y + v.y * r) * MM, (z + v.z * r) * MM); v.normalize(); nor.push(v.x, v.y, v.z); }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   const m = new THREE.Mesh(g, grain());
   m.userData.noEdges = true;
   return m;
 }
 const GRAINS = (() => {
-  const al = suite(5531), taille = () => 0.07 + 0.2 * al() ** 3, face = [], fiole = [], c = CADRAN, r1 = CERCLE.r;
+  const al = suite(5531), taille = () => 0.045 + 0.17 * al() ** 3, projection = () => (al() < 0.07 ? 0.2 + 0.36 * al() ** 2 : taille()), face = [], fiole = [], c = CADRAN, r1 = CERCLE.r;
   const gauss = () => (al() + al() + al() - 1.5) / 1.5;
   const libre = (x, y) => { // face plane du boîtier, hors du cerclage, du trou de main et des bords
     if (x < 2 || y < REGLE.ep + 1 || y > H - 2 || Math.hypot(x - c.x, y - c.y) < r1 + 0.2 || Math.hypot(x - MOLETTE.x, y - MOLETTE.y) < MOLETTE.d / 2 + 0.3) return false;
@@ -252,7 +295,7 @@ const GRAINS = (() => {
     const [cx, cy, rr] = TROU.rond;
     return !(x > TROU.x0 - 1 && x < cx && y > TROU.y0 - 1 && y < cy + rr * Math.hypot(1, TROU.pente) - TROU.pente * (x - cx) + 1.5) && Math.hypot(x - cx, y - cy) > rr + 1;
   };
-  const pose = (x, y) => { if (libre(x, y)) face.push([x, y, ZF + 0.03, taille()]); };
+  const pose = (x, y) => { if (libre(x, y)) face.push([x, y, ZF + 0.03, projection()]); };
   for (let i = 0; i < 420; i++) { const a = al() * 2 * Math.PI, d = r1 + 0.3 + 7 * al() ** 3; pose(c.x + d * Math.cos(a), c.y + d * Math.sin(a)); }
   for (let i = 0; i < 420; i++) pose(9 + al() * (L - 14), REGLE.ep + 1 + 9 * al() ** 3);
   for (let i = 0; i < 620; i++) pose(MOLETTE.x - 9 + 17 * gauss(), MOLETTE.y - 15 + 17 * gauss());
@@ -356,7 +399,7 @@ function fiole(S) {
   return g;
 }
 /** 8 : molette bleue : crans profonds à la jupe, à peine de biais, qui se ferment en traits fins sur le dessus bombé ; centre creux à
- * fente, empli de poussière tassée (P01). */
+ * fente, sous une croûte de boue séchée (P01). */
 function molette(S) {
   const r = MOLETTE.d / 2, h = MOLETTE.saillie, dents = 24, nt = dents * 10;
   // [rayon, z, profondeur du cran, décalage en biais (rad)]
@@ -374,19 +417,27 @@ function molette(S) {
   g.setIndex(idx);
   g = creaseNormals(g, 0.6);
   g.userData.edgeAngle = 80;
-  // Poussière tassée au centre : galette bosselée aux bords mangés, fendue par la fente noire.
-  const R0 = r - 7.9, nr = 9, na = 48, p2 = [], i2 = [], al = suite(733), ond = Array.from({ length: 6 }, () => al() * 6.28);
+  // Boue séchée (P01) : croûte épaisse au centre, bords mangés, plaques qui débordent entre les crans. Nappe en hauteur posée
+  // sur le dessus : là où l'épaisseur devient négative elle passe sous le plastique, d'où un contour irrégulier.
+  const nr = 46, na = 200, p2 = [], i2 = [], haut = prof.filter(([rr]) => rr <= r - 0.4).map(([rr, z]) => [rr, z]).reverse();
+  const zDe = (d) => { const i = Math.max(1, haut.findIndex(([q]) => q >= d)), [a, za] = haut[i - 1], [b, zb] = haut[i]; return za + ((zb - za) * (d - a)) / (b - a); };
+  const has = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7 + 4.2) * 43758.5453; return s - Math.floor(s); };
+  const val = (x, y) => { const i = Math.floor(x), j = Math.floor(y), l = (t) => t * t * (3 - 2 * t), u = l(x - i), v = l(y - j); return (has(i, j) * (1 - u) + has(i + 1, j) * u) * (1 - v) + (has(i, j + 1) * (1 - u) + has(i + 1, j + 1) * u) * v; };
   for (let i = 0; i <= nr; i++) for (let j = 0; j <= na; j++) {
-    const a = (j / na) * 2 * Math.PI, bosse = Math.sin(a * 3 + ond[0]) * Math.sin(i * 1.3 + ond[1]) + 0.6 * Math.sin(a * 7 + ond[2] + i) + 0.4 * Math.sin(a * 11 + i * 2.1 + ond[3]);
-    const d = (i / nr) * (R0 - 0.1 + 0.5 * Math.sin(a * 2 + ond[4]) + 0.35 * Math.sin(a * 5 + ond[5])), z = h - 0.62 + 0.13 * bosse - 0.75 * (i / nr) ** 5;
-    p2.push(d * Math.cos(a) * MM, d * Math.sin(a) * MM, z * MM);
+    const a = ((j % na) / na) * 2 * Math.PI, d = 0.02 + (i / nr) * (r - 1.3), x = d * Math.cos(a), y = d * Math.sin(a);
+    const large = val(x * 0.3 + 9, y * 0.3 + 3) - 0.5, moyen = val(x * 0.85 + 20, y * 0.85 + 31) - 0.5, fin = val(x * 1.9, y * 1.9 + 50) - 0.5;
+    // du centre (croûte) au bord (plaques isolées), penchée d'un côté comme sur la photo
+    const e = 0.62 - 0.105 * d - 0.035 * x + 1.15 * large + 0.75 * moyen + 0.32 * fin;
+    const t = Math.max(-1.6, Math.min(0.42, e * 0.8)) + 0.1 * fin + 0.08 * moyen;
+    const fente = Math.abs(x) < 0.75 && Math.abs(y) < 4.7; // la fente reste en creux, à demi bouchée
+    p2.push(x * MM, y * MM, (fente ? h - 1.05 + 0.75 * moyen + 0.5 * large : Math.max(zDe(d), d < r - 7 ? h - 0.75 : -9) + t) * MM);
   }
   for (let i = 0; i < nr; i++) for (let j = 0; j < na; j++) { const a = i * (na + 1) + j, c = a + na + 1; i2.push(a, c, a + 1, a + 1, c, c + 1); }
   const t = new THREE.BufferGeometry();
   t.setAttribute('position', new THREE.Float32BufferAttribute(p2, 3)); t.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((p2.length / 3) * 2), 2)); t.setIndex(i2); t.computeVertexNormals();
   const galette = new THREE.Mesh(t, terre());
   galette.userData.noEdges = true;
-  return S.group(new THREE.Mesh(g, bleu()), galette, S.box(1.5 * MM, 9.4 * MM, 1 * MM, absLisse(), { pos: P(0, 0, h - 0.78), r: 0.0002 }));
+  return S.group(new THREE.Mesh(g, bleu()), galette, S.box(1.5 * MM, 9.4 * MM, 1 * MM, absLisse(), { pos: P(0, 0, h - 1.5), r: 0.0002 }));
 }
 
 // ------------------------------------------------------------------ assemblage

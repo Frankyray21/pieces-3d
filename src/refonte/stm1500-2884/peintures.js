@@ -1,17 +1,19 @@
 // Peintures de l'unité 2884, relevées sur les photos 60900 à 60903.
 import * as THREE from 'three';
 import { mat } from '../../viewer/materials.js';
-import { peinture, repeindre, user } from '../_machines/peinture.js';
+import { peinture, repeindre, user, pieces } from '../_machines/peinture.js';
+import { salir, ternir, terni, tresse, boue } from './matieres.js';
+import { transmission } from './tete.js';
 
-const rouge = (nom, c, rust, rs) => peinture(`2884-${nom}`, 'rougeMine', c, { rust, rs, rz: 0.85, re: 0.6, rh: 0.8, rc: 0.4 }, { clearcoat: 0.12, roughness: 0.72 });
-const noir = (nom, c, rust, rs) => peinture(`2884-${nom}`, 'blackCast', c, { rust, rs, rz: 0.8, re: 0.6, rh: 0.5, rc: 0.2 }, { clearcoat: 0, roughness: 0.82 });
+const rouge = (nom, c, rust, rs) => peinture(`2884-${nom}`, 'rougeMine', c, { rust, rs, rz: 0.35, re: 0.7, rh: 0.9, rc: 0.4 }, { clearcoat: 0.12, roughness: 0.72 });
+const noir = (nom, c, rust, rs) => peinture(`2884-${nom}`, 'blackCast', c, { rust, rs, rz: 0.35, re: 0.7, rh: 0.7, rc: 0.2 }, { clearcoat: 0, roughness: 0.82 });
 const tous = (m, autres = {}) => ({ red: m, redDark: m, umBlue: m, redRust: m, ...autres });
 
 /** { repère de P010: { matière d'origine: matière } }. */
 export function peintures() {
-  const poutre = rouge('poutre', 0x5e1c1e, 0.12, 9), table = rouge('table', 0x8e2125, 0.16, 8), tete = rouge('tete', 0xbd151b, 0.004, 8);
-  const brun = rouge('poulie', 0x86572b, 0.42, 6), pied = rouge('pied', 0x6f5a4c, 0.3, 7), sup = noir('support', 0x3a3027, 0.22, 7);
-  const traineau = noir('traineau', 0x3a332a, 0.26, 7), treuil = noir('treuil', 0x3d3324, 0.2, 7), verin = noir('verin', 0x352a24, 0.22, 9);
+  const poutre = rouge('poutre', 0x5e1c1e, 0.1, 9), table = rouge('table', 0x8e2125, 0.12, 8), tete = rouge('tete', 0xb5171c, -0.14, 8);
+  const brun = rouge('poulie', 0x86572b, 0.42, 6), pied = rouge('pied', 0x6f5a4c, 0.3, 7), sup = noir('support', 0x332d27, 0.05, 7);
+  const traineau = noir('traineau', 0x34312c, 0.05, 7), treuil = noir('treuil', 0x3a3226, 0.05, 7), verin = noir('verin', 0x352a24, 0.07, 9);
   const brunN = { blackOxide: brun, zinc: brun, steel: brun, black: brun, gunmetal: brun, orange: brun };
   return {
     1: tous(traineau, { black: traineau, blackCast: traineau }), 4: tous(treuil, { black: treuil, blackCast: treuil }), 5: tous(sup, { black: sup }),
@@ -22,14 +24,33 @@ export function peintures() {
 // neuve : sans la poussière pâle ni les éclats de l'usure « service » ; la rouille et la boue viennent alors de la peinture.
 export const usure = { 1: { graisse: 0.5, haut: 0.9, neuve: true }, 4: { graisse: 0.6, neuve: true }, 2: { graisse: 0.7 }, 11: { graisse: 0.55 }, 9: { graisse: 0.25, neuve: true }, 10: { graisse: 0.35 }, 5: { graisse: 0.6, neuve: true } };
 
-/** Moteur de rotation beige taché (60901) ; levier rouge du guide de tiges (60901, 60902) ; lettres « STM » du flanc. */
+/** Décalage du treuil : posé sur les cales du traîneau (dessus à 208 mm), que ses longerons hauts surmontent (mm). */
+const SUR_CALES = 50.5;
+/** Capot du treuil (repères 23, 24 et 25) baissé de quelques degrés autour de l'axe du tambour, sous la poutre. */
+const CAPOT = 8;
+function baisserCapot(o) {
+  const p = new THREE.Matrix4().makeTranslation(0.546, 0.245, 0), m = p.clone().multiply(new THREE.Matrix4().makeRotationZ((-CAPOT * Math.PI) / 180)).multiply(p.clone().invert());
+  for (const c of pieces(o.children[0], '23', '24', '25')) { c.applyMatrix4(m); c.userData.basePos?.copy(c.position); }
+}
+/** Dessus où la boue sèche : longerons et nez du traîneau, fourreaux de fourche (60901, 60902). */
+const croutes = () => boue([-1, 1].flatMap((s) => { const z = (a, b) => (s > 0 ? [a, b] : [-b, -a]); return [
+  [-1.13, -0.55, 0.1402, ...z(0.356, 0.444), 0.62], [-1.128, -0.89, 0.1402, ...z(0.444, 0.533), 0.7], [-0.42, 0.42, 0.1402, ...z(0.356, 0.444), 0.45],
+  [0.54, 0.645, 0.1572, ...z(0.36, 0.44), 0.6], [1.11, 2.018, 0.1572, ...z(0.36, 0.44), 0.62], [1.892, 2.018, 0.1352, ...z(0.445, 0.533), 0.6]]; }));
+/**
+ * Moteur de rotation beige taché, carter Funk coulé, petits boyaux à tresse jaunie ; lettres « STM » du flanc ; treuil posé sur ses cales,
+ * capot rabattu ; raccords et boyaux ternis partout.
+ */
 export function retouche(ref, o) {
-  if (ref === '9') for (const c of o.children) {
-    if (c.userData.partRef !== '17') continue;
-    const m = peinture('2884-moteur', 'castIron', 0xa08f72, { rust: 0.34, rs: 13, rz: 0.5, re: 0.8, rh: 1, rc: 0.1 }, { metalness: 0.05, roughness: 0.8 });
-    repeindre(c, { blackCast: m, castAlu: m, castIron: m });
+  if (ref === '9') {
+    for (const c of pieces(o, '17')) { const m = peinture('2884-moteur', 'castIron', 0xa08f72, { rust: -0.02, rs: 9, rz: 0.2, re: 0.6, rh: 1, rc: 0.1 }, { metalness: 0.05, roughness: 0.8 }); repeindre(c, { blackCast: m, castAlu: m, castIron: m }); }
+    for (const c of pieces(o, '2')) { const t = transmission(); repeindre(t, peintures()[9]); user(t, usure[9]); c.clear(); c.add(...t.children); }
+    repeindre(o, { stmBoyauBlanc: tresse() });
   }
   if (ref === '2') o.add(lettres());
+  if (ref === '1') o.add(croutes());
+  if (ref === '4') { baisserCapot(o); o.children[0].position.y += SUR_CALES / 1000; }
+  ternir(o); repeindre(o, { steel: ['9', '16', '17', '11'].includes(ref) ? mat('steel') : terni(1) });
+  salir(o);
   return o;
 }
 
@@ -55,21 +76,17 @@ function lettres() {
   return m;
 }
 
-let JAUNE = null;
-/** Boyau d'eau jaune, terni de boue. (« caoutchouc » dans le nom : l'audit des raccords le suit.) */
-export function boyauJaune() {
-  if (!JAUNE) { JAUNE = mat('hose').clone(); JAUNE.name = 'caoutchouc-jaune-2884'; JAUNE.color.setHex(0xab9026); JAUNE.userData = { ...JAUNE.userData, usee: true }; JAUNE.clearcoat = 0; JAUNE.roughness = 0.75; }
-  return JAUNE;
-}
-
 const PLAQUES = new Map();
 /** Dos de la console (60903) : plaques des raccords jaunes, tachées de rouille et de boue. Les autres plaques restent. */
 export function plaquesJaunes(cons) {
   // Tôles de la console noircies et rouillées, boîte de jonction salie (60901, 60903).
   repeindre(cons, {
-    stmToleInox: peinture('2884-tole-console', 'blackCast', 0x4b463d, { rust: 0.1, rs: 13, rz: 0.7, re: 0.7, rh: 0.6, rc: 0.3 }, { clearcoat: 0, roughness: 0.8, metalness: 0.15 }),
-    stmBoiteGrise: peinture('2884-boite', 'grey', 0x8d8a78, { rust: 0.06, rs: 14, rz: 0.7, re: 0.6, rh: 0.8, rc: 0.4 }, { clearcoat: 0, roughness: 0.8 }),
+    stmToleInox: peinture('2884-tole-console', 'blackCast', 0x4b463d, { rust: 0.02, rs: 13, rz: 0.3, re: 0.7, rh: 0.6, rc: 0.3 }, { clearcoat: 0, roughness: 0.8, metalness: 0.15 }),
+    stmBoiteGrise: peinture('2884-boite', 'grey', 0x8d8a78, { rust: -0.04, rs: 14, rz: 0.2, re: 0.6, rh: 0.8, rc: 0.4 }, { clearcoat: 0, roughness: 0.8 }),
   });
+  // Cadre, coupleurs et raccords : gris sale et brun (60903), plus un seul zinc brillant.
+  repeindre(cons, { zinc: terni(1), stmLaitonZinc: terni(0), steel: terni(1), orange: terni(0) });
+  repeindre(cons, { stmAluPlaque: peinture('2884-cadre-console', 'castIron', 0x6b675e, null, { roughness: 0.75, metalness: 0.25 }) });
   user(cons, { graisse: 0.45, neuve: true });
   cons.traverse((o) => {
     if (!o.isMesh || Array.isArray(o.material) || !/dos(Bas|Haut|Setup)/.test(o.material.name || '')) return;

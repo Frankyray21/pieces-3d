@@ -2,6 +2,7 @@
 // plancher gris-brun, sali de boue (photo de l'étape 13). Dessinées une fois ; couleurs unies dans Node (contrôles).
 import * as THREE from 'three';
 import { withFinish } from '../../viewer/materials.js';
+import { eclats } from '../_racks/eclats.js';
 
 const NAVIGATEUR = typeof document !== 'undefined', cache = new Map();
 const h = (a, b, c) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); };
@@ -38,16 +39,17 @@ export function rocBleu() {
   const plus = {};
   if (NAVIGATEUR) {
     const n = 1024, H = new Float32Array(n * n), toile = () => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
-    const cc = toile(), xc = cc.getContext('2d'), ic = xc.createImageData(n, n), a = {}, b = {}, c = {};
+    const cc = toile(), xc = cc.getContext('2d'), ic = xc.createImageData(n, n), a = {}, b = {}, c = {}, e1 = {}, e2 = {};
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const u = i / n, v = j / n, w = somme(u, v, 9, 3, 4) - 0.5, z = somme(u, v, 9, 8, 4) - 0.5;
       // Semis cisaillé (reste périodique) et bords tordus : ni damier, ni alvéoles.
       cassure(u + 0.14 * w, v + u + 0.14 * z, 7, 10, a); cassure(u - v + 0.1 * z, v + 0.1 * w, 17, 20, b); cassure(u + 0.06 * w, v + u + 0.06 * z, 53, 30, c);
       const fin = somme(u, v, 90, 40, 3), grain = h(i, j, 7), moyen = somme(u, v, 22, 45, 3), k = j * n + i;
       const j1 = (1 - doux(0, 0.045, a.bord)) * doux(0.54, 0.7, somme(u, v, 6, 80, 3)), j2 = (1 - doux(0, 0.07, b.bord)) * doux(0.56, 0.7, somme(u, v, 11, 84, 3)), j3 = (1 - doux(0, 0.1, c.bord)) * doux(0.58, 0.75, somme(u, v, 17, 88, 2));
-      H[k] = 0.09 * a.h + 0.03 * b.h + 0.008 * c.h + 0.014 * moyen + 0.0035 * fin - 0.008 * j1 - 0.005 * j2;
-      let l = 196 + 26 * (a.t - 0.5) + 17 * (b.t - 0.5) + 12 * (c.t - 0.5) + 84 * (fin - 0.5) + 70 * (moyen - 0.5) + 22 * (grain - 0.5);
-      l *= 1 - 0.36 * j1 - 0.26 * j2 - 0.16 * j3;
+      const p1 = eclats(u + 0.02 * w, v + 0.02 * z, 10, 1, 0.42, e1), p2 = eclats(u + 0.01 * z, v + 0.01 * w, 41, 2, 0.4, e2);
+      H[k] = 0.06 * p1 + 0.02 * p2 + 0.003 * moyen + 0.0028 * fin - 0.004 * j1;
+      let l = 190 + 34 * (e1.ton - 0.5) + 22 * (e2.ton - 0.5) + 80 * (fin - 0.5) + 40 * (moyen - 0.5) + 26 * (grain - 0.5) + 20 * e1.arete + 11 * e2.arete; // arêtes cassées, plus pâles
+      l *= 1 - 0.24 * j1 - 0.1 * j2 - 0.08 * j3;
       const poudre = 0.4 * doux(0.5, 0.75, somme(u, v, 13, 60, 4)) * doux(-0.25, 0.3, b.h * 1.4 + a.h);
       l += (232 - l) * poudre;
       const rouille = 0.5 * j1 * doux(0.55, 0.7, somme(u, v, 5, 70, 2)); // les joints seuls laissent couler un peu de rouille

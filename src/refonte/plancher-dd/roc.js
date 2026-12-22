@@ -5,21 +5,23 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { withFinish } from '../../viewer/materials.js';
 import { L, W, SEC, Z0, Z1, IN, MUR, FRONT, ENTREE, HAUT_MUR, sol, lisse } from './plan.js';
+import { creaseNormals } from '../../viewer/shapes.js';
+import { eclats } from '../_racks/eclats.js';
 import { NAVIGATEUR, bruit, nuage, pente, hasard, cartes, dessin } from './textures.js';
 
 const TR = 2.6, TS = 2.2;
 const M = {};
 const neuf = (nom, p, fin, r) => (M[nom] ??= Object.assign(withFinish(new THREE.MeshStandardMaterial({ metalness: 0, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...p }), fin, r), { name: nom }));
+const E1 = {}, E2 = {};
 function matRoc() {
   return M['roc-saute'] ?? neuf('roc-saute', { vertexColors: true, color: 0xffffff, roughness: 0.92, ...(NAVIGATEUR ? cartes(1024, 1024, TR, TR, (u, v, s) => {
-    // Grain cristallin, bancs obliques, cassures droites plus ou moins ouvertes, poussière pâle, un peu de rouille.
+    // Grain cristallin, bancs obliques, éclats plans de 5 à 20 cm à arêtes franches, poussière pâle, un peu de rouille.
     const w = 0.05 * (nuage(u, v, 5, 5, 1, 3) - 0.5), grain = bruit(u, v, 200, 200, 2), fin = nuage(u, v, 40, 40, 3, 3), large = nuage(u, v, 4, 4, 9, 4);
-    const f = (a, b, p, g) => { const t = u * a + v * b + w * p, q = Math.abs(t - Math.round(t)); return (1 - pente(0.004, 0.028, q)) * pente(0.42, 0.7, bruit(u, v, 7, 7, g)); };
-    const c1 = f(5, 3, 5, 21) * 0.42, c2 = f(-3, 7, 7, 23) * 0.36, c3 = f(11, -4, 9, 25) * 0.26, fente = Math.min(1, c1 + c2 + c3);
+    const p1 = eclats(u + 0.4 * w, v - 0.3 * w, 14, 3, 0.42, E1), p2 = eclats(u + 0.15 * w, v + 0.1 * w, 39, 4, 0.4, E2), grenu = nuage(u, v, 110, 110, 5, 2);
     const poudre = pente(0.55, 0.8, nuage(u, v, 9, 9, 31, 4)) * 0.2, rouille = pente(0.64, 0.8, nuage(u, v, 6, 9, 37, 4)) * 0.3;
-    let l = 206 + 60 * (large - 0.5) + 66 * (fin - 0.5) + 34 * (grain - 0.5); l = (l + (236 - l) * poudre) * (1 - 0.5 * fente);
+    let l = 206 + 60 * (large - 0.5) + 66 * (fin - 0.5) + 40 * (grain - 0.5) + 46 * (grenu - 0.5) + 34 * (E1.ton - 0.5) + 22 * (E2.ton - 0.5) + 18 * E1.arete + 10 * E2.arete; l += (236 - l) * poudre;
     s[0] = Math.min(255, l * (1 + 0.1 * rouille)); s[1] = Math.min(255, l * (1 - 0.06 * rouille)); s[2] = Math.min(255, l * (1 - 0.26 * rouille));
-    s[3] = 0.012 * fin + 0.0022 * grain - 0.012 * fente + 0.01 * large;
+    s[3] = 0.1 * p1 + 0.032 * p2 + 0.004 * fin + 0.0025 * grenu + 0.0012 * grain;
   }) : {}) }, 'rock', { fine: 0.1, wave: 0.03, tint: 0.12 });
 }
 function matSol() {
@@ -37,20 +39,29 @@ const matPierre = () => neuf('roche-cassee', { color: 0xffffff, roughness: 0.93 
 // Le tir laisse des ressauts selon trois familles de joints : dents de scie obliques, d'amplitude inégale.
 const b2 = (x, y, g) => bruit(x / 64, y / 64, 64, 64, g);
 const f2 = (x, y, g) => 0.55 * b2(x, y, g) + 0.3 * b2(x * 2.1, y * 2.1, g + 3) + 0.15 * b2(x * 4.3, y * 4.3, g + 6);
+/** Cinq tirages par éclat, gardés en table : le relief est demandé des centaines de milliers de fois. */
+const TIRAGES = new Map();
+const tirages = (g) => TIRAGES.get(g) || TIRAGES.set(g, Float64Array.from({ length: 128 * 128 * 5 }, (_, i) => { const c = (i / 5) | 0; return hasard(c & 127, c >> 7, g + (i % 5)); })).get(g);
 /** Facettes : chaque éclat est un plan incliné au hasard, prolongé jusqu'au plan voisin (surface continue, arêtes vives). */
 function facettes(x, y, lx, ly, incl, saut, g) {
-  const u = x / lx, v = y / ly, i = Math.floor(u), j = Math.floor(v); let m = 9;
+  const u = x / lx, v = y / ly, i = Math.floor(u), j = Math.floor(v), T = tirages(g); let m = 9;
   for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) {
-    const a = i + p, b = j + q, c = a + 0.15 + 0.7 * hasard(a, b, g), d = b + 0.15 + 0.7 * hasard(a, b, g + 1);
-    m = Math.min(m, saut * hasard(a, b, g + 2) + (u - c) * lx * incl * (hasard(a, b, g + 3) * 2 - 1) + (v - d) * ly * incl * (hasard(a, b, g + 4) * 2 - 1.15) + 0.5 * ((u - c) ** 2 + (v - d) ** 2) * saut);
+    const a = i + p, b = j + q, k = ((b & 127) * 128 + (a & 127)) * 5, c = a + 0.15 + 0.7 * T[k], d = b + 0.15 + 0.7 * T[k + 1];
+    m = Math.min(m, saut * T[k + 2] + (u - c) * lx * incl * (T[k + 3] * 2 - 1) + (v - d) * ly * incl * (T[k + 4] * 2 - 1.15) + 0.42 * ((u - c) ** 2 + (v - d) ** 2) * ly);
   }
   return m;
 }
+/** Cibles des fonds de trous sur le front : [z, y, rayon]. */
+const CIBLES = [[-0.95, 1.5, 0.17], [0.42, 1.62, 0.17], [1.75, 1.42, 0.15]];
 /** Retrait de la paroi (m, toujours positif : le roc ne mord jamais sur l'écart de 12 po) au point (a le long, y). */
 export function retrait(a, y, k = 0) {
   const x = a + 20, q = y + 6, w = 0.12 * (f2(x * 2.2, q * 2.2, k + 1) - 0.5), xx = 0.94 * x + 0.34 * q + w, qq = 0.94 * q - 0.34 * x + w;
-  const r = facettes(xx, qq, 0.95, 0.6, 0.5, 0.2, 10 * k + 1) + 0.85 * facettes(xx + 5, qq, 0.34, 0.24, 0.6, 0.07, 10 * k + 101) + 0.7 * facettes(xx, qq + 5, 0.13, 0.1, 0.6, 0.022, 10 * k + 201);
-  return 0.012 + Math.max(0, 0.13 + r + 0.09 * f2(x * 0.5, q * 0.6, 9) + 0.02 * f2(x * 5, q * 5, 17));
+  // Différence de deux relevés de même courbure : pans plans, crêtes et creux francs.
+  const d = (a, b, l, m, i, s, g) => facettes(a, b, l, m, i, s, g) - facettes(a + 0.37 * l, b + 0.61 * m, l, m, i, s, g + 7);
+  const r = d(xx, qq, 1.05, 0.68, 0.32, 0.19, 10 * k + 1) + 0.85 * d(xx + 5, qq, 0.38, 0.27, 0.4, 0.07, 10 * k + 101);
+  // Fonds de trous marqués sur le front : la foreuse a laissé là une face presque plane.
+  const calme = k === 3 ? CIBLES.reduce((m, [z, h, l]) => Math.min(m, pente(l * 0.9, l * 3, Math.hypot(a - z, y - h))), 1) : 1;
+  return 0.012 + Math.min(0.3, Math.max(0, 0.13 + (0.2 + 0.8 * calme) * r + 0.09 * f2(x * 0.5, q * 0.6, 9) + 0.01 * f2(x * 5, q * 5, 17)));
 }
 const haut = (a, k) => HAUT_MUR - 0.16 + 0.34 * f2((a + 30) * 1.3, 3, 23 + k) - 0.1 * hasard(Math.floor(a * 5.5), k + 4);
 export const zMur = (s, x, y) => s * (MUR + retrait(x, y, s > 0 ? 1 : 2));
@@ -71,7 +82,7 @@ function nappe(nu, nv, f, teinte, sens, mat) {
   const n = g.attributes.normal, c = new Float32Array(p.length), k = new THREE.Color();
   for (let i = 0; i < n.count; i++) { teinte(k, p[i * 3], p[i * 3 + 1], p[i * 3 + 2], n.getX(i), n.getY(i), n.getZ(i)); c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b; }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-  return new THREE.Mesh(g, mat);
+  return new THREE.Mesh(mat.name === 'roc-saute' ? creaseNormals(g, 0.32) : g, mat); // pans plats à arêtes vives
 }
 /** Vue en écorché : une paroi disparaît, avec ce qu'elle porte, quand la caméra passe derrière elle. dehors(p) : repère du modèle. */
 const OEIL = new THREE.Vector3();
@@ -95,7 +106,7 @@ const teinteRoc = (e) => (k, x, y, z, nx, ny) => {
 export function ecorcheMur(o, s) { o.traverse((m) => { if (m.isMesh) ecorche(m, derriere(s)); }); return o; }
 const TETE_MUR = 4, EP = 0.12; // le roc coupé montre son épaisseur : quatre bandes de 12 cm vers le massif, en haut et au bout
 function parois() {
-  const g = [], x0 = FRONT - 0.33, nu = 440, nv = 72, pas = (ENTREE - x0) / nu;
+  const g = [], x0 = FRONT - 0.33, nu = 560, nv = 92, pas = (ENTREE - x0) / nu;
   for (const s of [-1, 1]) {
     const cote = s > 0 ? 1 : 2;
     g.push(ecorche(nappe(nu + TETE_MUR, nv + TETE_MUR, (i0, j0) => {
@@ -219,10 +230,18 @@ function treillis(point, a0, a1, y0, y1, vers) {
   for (let i = 0; i <= na; i++) ruban(ny * 1, (j) => [a0 + i * m, y0 + j * m], 'a');
   for (let j = 0; j <= ny; j++) ruban(na, (i) => [a0 + i * m, y0 + j * m], 'y');
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(id); g.computeVertexNormals();
-  return new THREE.Mesh(g, neuf('treillis-galva', { color: 0x9aa0a4, metalness: 0.5, roughness: 0.6 }, 'cast', {}));
+  return new THREE.Mesh(g, neuf('treillis-galva', { color: 0x9aa0a4, metalness: 0.3, roughness: 0.7 }, 'cast', {}));
 }
+/** Treillis tendu de bosse en bosse : le plus avancé du roc aux alentours, puis lissé ; il ne suit pas chaque creux. */
+const N = {};
+export const tendu = (a, y, k) => {
+  const pas = 0.1, g0 = (N[k] ??= new Map()), v = (i, j) => { const c = i * 1000 + j; let r = g0.get(c); if (r === undefined) g0.set(c, (r = retrait(i * pas, j * pas, k))); return r; };
+  const bas2 = (i, j) => { const c = 'm' + (i * 1000 + j); let m = g0.get(c); if (m === undefined) { m = 9; for (let p = -2; p <= 2; p++) for (let q = -2; q <= 2; q++) m = Math.min(m, v(i + p, j + q)); g0.set(c, m); } return m; };
+  const x = a / pas, z = y / pas, i = Math.floor(x), j = Math.floor(z), f = x - i, h = z - j, moy = (p, q) => { let s = 0; for (let d = -1; d <= 1; d++) for (let e = -1; e <= 1; e++) s += bas2(p + d, q + e); return s / 9; };
+  return (moy(i, j) * (1 - f) + moy(i + 1, j) * f) * (1 - h) + (moy(i, j + 1) * (1 - f) + moy(i + 1, j + 1) * f) * h - 0.014;
+};
 function soutenement() {
-  const g = [], plaques = { '-1': [], 1: [] }, tendu = (a, y, k) => { let m = 9; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) m = Math.min(m, retrait(a + i * 0.075, y + j * 0.075, k)); return m - 0.014; };
+  const g = [], plaques = { '-1': [], 1: [] };
   const bas = 1.05;
   for (const s of [-1, 1]) {
     const k = s > 0 ? 1 : 2, pt = (a, y, a0, y0) => [a, y, s * (MUR + tendu(a0, y0, k))];
@@ -285,7 +304,7 @@ function cible(z, y, r) {
 
 /** Décor de la vue d'ensemble : toujours affiché (étape -1). */
 export function galerie(S) {
-  const g = S.group(...nappeSol(FRONT - 0.5, ENTREE, -MUR - 0.62, MUR + 0.62), ...parois(), ...soutenement(), ...semis(gravats(FRONT, ENTREE - 0.25, -MUR - 0.1, MUR + 0.1, 13000)), ...cible(-0.95, 1.5, 0.17), ...cible(0.42, 1.62, 0.17), ...cible(1.75, 1.42, 0.15));
+  const g = S.group(...nappeSol(FRONT - 0.5, ENTREE, -MUR - 0.62, MUR + 0.62), ...parois(), ...soutenement(), ...semis(gravats(FRONT, ENTREE - 0.25, -MUR - 0.1, MUR + 0.1, 13000)), ...CIBLES.flatMap((c) => cible(...c)));
   g.traverse((o) => { if (o.isMesh) o.userData.noEdges = true; });
   return g;
 }

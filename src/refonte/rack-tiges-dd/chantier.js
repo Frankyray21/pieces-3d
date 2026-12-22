@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { solRoc, uvPosition, TUILE } from '../../models/plancher-dd/matieres.js';
 import { rocBleu as roc, boisGris as boisChantier, uvBois, TUILE_ROC } from './matieres.js';
 import { IN, T2, XP, H_TOP, WALL, W } from '../../models/rack-tiges-dd/support.js';
+import { creaseNormals } from '../../viewer/shapes.js';
 import { fusion, tire, galva, plaqueRouille, acier } from './commun.js';
 
 const PI = 12 * IN, B66 = 6 * IN, P3 = 3 * IN, P8 = 8 * IN;
@@ -30,21 +31,27 @@ function val(x, y, g) {
   return (h3(i, j, g) * (1 - u) + h3(i + 1, j, g) * u) * (1 - v) + (h3(i, j + 1, g) * (1 - u) + h3(i + 1, j + 1, g) * u) * v - 0.5;
 }
 const fbm = (x, y, g) => val(x, y, g) + 0.5 * val(x * 2.1, y * 2.1, g + 1) + 0.25 * val(x * 4.3, y * 4.3, g + 2);
+/** Cinq tirages par pan, gardés en table : le relief est demandé des centaines de milliers de fois. */
+const TIRAGES = new Map();
+const tirages = (g) => TIRAGES.get(g) || TIRAGES.set(g, Float64Array.from({ length: 64 * 64 * 5 }, (_, i) => { const c = (i / 5) | 0; return h3(c & 63, c >> 6, g + (i % 5)); })).get(g);
 /** Pans de dynamitage : chaque éclat est un plan incliné prolongé jusqu'au plan voisin (surface continue, arêtes franches). */
 function pans(x, y, lx, ly, incl, saut, g) {
   const u = x / lx, v = y / ly, i = Math.floor(u), j = Math.floor(v);
-  const k = saut * 0.13; // arêtes à peine cassées : la maille du relief n'y fait pas d'escalier
+  const k = saut * 0.035; // arêtes franches
+  const T = tirages(g);
   let m = 0;
   for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) {
-    const a = i + p, b = j + q, du = u - (a + 0.15 + 0.7 * h3(a, b, g)), dv = v - (b + 0.15 + 0.7 * h3(a, b, g + 1));
-    m += Math.exp(-(saut * h3(a, b, g + 2) + incl * (du * lx * (h3(a, b, g + 3) - 0.5) * 1.6 + dv * ly * (h3(a, b, g + 4) - 0.6) * 1.8) + saut * 0.9 * (du * du + dv * dv)) / k);
+    const a = i + p, b = j + q, c = ((b & 63) * 64 + (a & 63)) * 5, du = u - (a + 0.15 + 0.7 * T[c]), dv = v - (b + 0.15 + 0.7 * T[c + 1]);
+    m += Math.exp(-(saut * T[c + 2] + incl * (du * lx * (T[c + 3] - 0.5) * 1.6 + dv * ly * (T[c + 4] - 0.6) * 1.8) + 0.24 * (du * du + dv * dv) * ly) / k);
   }
   return k * Math.log(m); // vu de la galerie : bosses à arêtes, comme un roc cassé et non comme une croûte creusée
 }
 /** Bancs obliques de la roche, bords tordus par un bruit large ; moyenne proche de zéro. */
 export function relief(x, y, g) {
-  const w = 0.16 * val(x * 1.7, y * 1.7, g + 60), X = 0.93 * x + 0.36 * y + w, Y = 0.93 * y - 0.36 * x + 0.16 * val(y * 1.7, x * 1.7, g + 61);
-  return 0.095 + 0.1 * fbm(x * 0.8, y * 0.8, g) + 1.3 * pans(X, Y, 0.72, 0.46, 0.25, 0.17, g + 20) + 1.1 * pans(X + 3, Y, 0.27, 0.19, 0.27, 0.055, g + 40) + 0.7 * pans(X, Y + 3, 0.11, 0.08, 0.25, 0.018, g + 50);
+  const w = 0.09 * val(x * 1.7, y * 1.7, g + 60), X = 0.93 * x + 0.36 * y + w, Y = 0.93 * y - 0.36 * x + 0.09 * val(y * 1.7, x * 1.7, g + 61);
+  // Différence de deux relevés de même courbure : pans plans, crêtes et creux francs, aucune bosse molle.
+  const p = (a, b, l, m, i, s, k) => pans(a, b, l, m, i, s, k) - pans(a + 0.37 * l, b + 0.61 * m, l, m, i, s, k + 7);
+  return -0.02 + 0.05 * fbm(x * 0.8, y * 0.8, g) + p(X, Y, 0.78, 0.5, 0.26, 0.15, g + 20) + 0.9 * p(X + 3, Y, 0.31, 0.22, 0.34, 0.055, g + 40);
 }
 const ARM_Y = W(0, H_TOP, -WALL)[1];
 const calme = (x, y) => Math.min(doux(0.09, 0.34, Math.hypot(x, y - FT5)), doux(0.085, 0.28, Math.hypot(Math.abs(x) - XP, y - ARM_Y)));
@@ -73,7 +80,7 @@ function teinter(g, creux) {
 /** Nappe (nu × nv) : f(u, v) → point ; plan : axes des coordonnées de texture. Une seule nappe d'un tenant, donc sans couture. */
 function nappe(nu, nv, f, m, plan, retourne, creux = () => 0) {
   const pos = [], uv = [], idx = [], t = m === roc() ? TUILE_ROC : TUILE.sol;
-  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const q = f(i / nu, j / nv); pos.push(...q); uv.push(q[plan[0]] / t, q[plan[1]] / t); }
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const q = f(i / nu, j / nv); pos.push(q[0], q[1], q[2]); uv.push(q[plan[0]] / t, q[plan[1]] / t); }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
     const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1, q = (i + j) % 2 ? [a, b, d, a, d, c] : [a, b, c, b, d, c];
     if (retourne) for (let k = 0; k < 6; k += 3) [q[k + 1], q[k + 2]] = [q[k + 2], q[k + 1]];
@@ -84,7 +91,7 @@ function nappe(nu, nv, f, m, plan, retourne, creux = () => 0) {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx); g.computeVertexNormals();
   if (m === roc()) teinter(g, creux);
-  const o = new THREE.Mesh(g, m);
+  const o = new THREE.Mesh(m === roc() ? creaseNormals(g, 0.3) : g, m); // pans plats, arêtes vives : un roc cassé, pas une étoffe
   o.userData.noEdges = true;
   return o;
 }
@@ -133,14 +140,14 @@ function roche() {
   const mur = massif(236, 124, (u, v) => {
     const x0 = xm + u * (X_FIN - xm), y = pieds + v * (HAUT + casse(x0, 1) - pieds), x = u > 0.97 ? x0 + casse(y, 2) * ((u - 0.97) / 0.03) : x0;
     return [x, y, rockAt(x, y)];
-  }, [0, 0, -1], EP, 'hgdb', roc(), [0, 1], false, (x, y) => c1(x, y));
+  }, [0, 0, -1], EP, 'hgd', roc(), [0, 1], false, (x, y) => c1(x, y));
   const zf = DZ[1] + 0.3;
   const front = massif(196, 124, (u, v) => {
     const z0 = WALL_Z - 0.3 + u * (zf - WALL_Z + 0.3), y = pieds + v * (HAUT + casse(z0, 3) - pieds), z = u > 0.97 ? z0 + casse(y, 4) * ((u - 0.97) / 0.03) : z0;
     return [X_FACE + plafond(relief(z, y, 5), 0.09), y, z];
-  }, [-1, 0, 0], EP - 0.08, 'hgdb', roc(), [2, 1], true, (x, y, z) => c5(z, y));
+  }, [-1, 0, 0], EP - 0.08, 'hgd', roc(), [2, 1], true, (x, y, z) => c5(z, y));
   // Le sol passe sous la paroi et sous le front : aucun jour au pied.
-  const sol = massif(156, 168, (u, v) => {
+  const sol = massif(140, 150, (u, v) => {
     const a = X_FACE - 0.3, z = WALL_Z - 0.35 + v * (zf - WALL_Z + 0.35), x1 = X_FIN + casse(z, 5), x = a + u * (x1 - a), zz = v > 0.96 ? z + casse(x, 6) * ((v - 0.96) / 0.04) : z;
     return [x, solAt(x, zz) + 0.006 * val(x * 26, zz * 26, 60), zz];
   }, [0, -1, 0], -FOND - DECK - P3 + 0.0, 'hbgdf', solRoc(), [0, 2], true);

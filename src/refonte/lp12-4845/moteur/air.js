@@ -1,5 +1,7 @@
 // P225 : admission d'air 628-3569, filtre Donaldson et préfiltre « turbo II » (page 200 et photo du compartiment).
 import { C, S, G, T, V, PI, tx, bloc, conge, fondre, tourne, imprime, arc } from '../commun.js';
+import * as THREE from 'three';
+import { withFinish } from '../../../viewer/materials.js';
 import { visH, rond, ecrou, serie, collier, collierT, tube, dresse, ronde, couchee, manchon, chemin } from './base.js';
 import { bosse, patte } from './refroid.js';
 
@@ -80,10 +82,11 @@ export function P225(api) {
   et.position.set(xi, Y + 0.128, Z); et.rotation.y = PI + 0.15; ind.add(et);
   part('8', ind, [0.05, 0.26, 0]);
   // Durite à bosse, réduction conique, tuyau en S vers le compresseur, coude de caoutchouc.
-  part('4', bosse([-1.79, Y, Z], [-1.655, Y, Z], 0.0565), [0.12, 0, 0]);
+  // Manchette annelée (photo du compartiment) : quatre plis entre deux portées lisses, un collier à chaque bout.
+  part('4', dresse(S.lathe([[0.044, 0], [0.0565, 0], [0.0565, 0.034], ...[0, 1, 2, 3].flatMap((i) => [[0.0572, 0.036 + i * 0.0165], [0.0655, 0.0405 + i * 0.0165], [0.0655, 0.0455 + i * 0.0165], [0.0572, 0.05 + i * 0.0165]]), [0.0565, 0.104], [0.0565, 0.135], [0.044, 0.135]], 'rubber', { seg: 32 }), gommeAir(), [-1.79, Y, Z], [1, 0, 0]), [0.12, 0, 0]);
   serie(api, '6', [collierT([-1.776, Y, Z], [1, 0, 0], 0.0572, { a: 2.6 }), collierT([-1.669, Y, Z], [1, 0, 0], 0.0572, { a: 2.6 })], (i) => [0.08 + i * 0.09, 0.08, -0.05]);
   const axe = chemin([[-1.69, Y, Z], [-1.545, 1.648, Z], [-1.553, 1.645, -0.55], [-1.545, 1.642, -0.485], [-1.5, 1.636, -0.42], [-1.4985, 1.635, -0.345]], 0.075, 0.016);
-  part('3', manchon(axe, (s) => (s < 0.045 ? 0.0525 : s < 0.095 ? 0.0525 - ((s - 0.045) / 0.05) * 0.011 : 0.0415), n, { radial: 24 }), [0.26, 0, -0.03]);
+  part('3', manchon(axe, (s) => (s < 0.045 ? 0.0525 : s < 0.095 ? 0.0525 - ((s - 0.045) / 0.05) * 0.011 : 0.0415), gommeAir(), { radial: 24 }), [0.26, 0, -0.03]);
   part('16', tubeR([[-1.4985, 1.635, -0.372], [-1.4985, 1.635, -0.3], [-1.602, 1.635, -0.3]], 0.0465), [0.26, -0.05, 0.1]);
   serie(api, '5', [collier([-1.4985, 1.635, -0.362], [0, 0, 1], 0.0469, { a: 0.6 }), collier([-1.588, 1.635, -0.3], [1, 0, 0], 0.0469, { a: 2.6 })], (i) => [0.24 - i * 0.08, 0.06, 0.08]);
   // Étrier 2 1/2 po et patte perforée vers la paroi.
@@ -95,5 +98,8 @@ export function P225(api) {
   part('12', patte([-1.53, 1.6885, -0.52], [-1.522, 1.7, -0.514], [-1.472, 1.835, paroi(1.835) - 0.006], 6), [0.26, 0.16, -0.12]);
   return { view: { dir: [0.75, 0.45, -1] } };
 }
-const tubeR = (pts, R) => manchon(chemin(pts, 0.066, 0.013), (s) => R + 0.0012 * Math.sin(Math.min(1, s / 0.17) * PI), 'rubber', { radial: 26 });
-void bloc; void imprime; void V; void tube;
+let GA = null;
+/** Caoutchouc de l'admission : gris, mat, blanchi par la poussière (photo). */
+const gommeAir = () => (GA ||= withFinish(Object.assign(new THREE.MeshStandardMaterial({ color: 0x4b4b49, metalness: 0, roughness: 0.92 }), { name: 'rubberAdmission' }), 'rubber', { tint: 0.34, fine: 0.16 }));
+const tubeR = (pts, R) => manchon(chemin(pts, 0.066, 0.013), (s) => R + 0.0012 * Math.sin(Math.min(1, s / 0.17) * PI), gommeAir(), { radial: 26 });
+void bosse; void bloc; void imprime; void V; void tube;

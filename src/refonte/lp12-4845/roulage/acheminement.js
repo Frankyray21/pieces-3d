@@ -3,7 +3,7 @@
 // (mm) : un orifice déplacé redemande un calcul, il ne laisse jamais un boyau en l'air.
 import * as THREE from 'three';
 import { G } from '../commun.js';
-import { raccord, corde, gaine } from '../../_commun/raccords.js';
+import { raccord, corde, gaine } from '../raccords.js';
 import { TRACES } from './traces.js';
 import { TRACES as TRACES_EL } from '../electrique/traces.js';
 
