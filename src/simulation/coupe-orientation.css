@@ -1,22 +1,23 @@
-/* Coupe du trou (coupe-orientation.js) : repère d'orientation (axe du trou, sens de la vue) et vues rapides, en bas à droite
-   de la vue, et bouton « Vue de départ » au-dessus (à côté sur un petit écran), quand la vue a été changée. */
+/* Coupe du trou (coupe-orientation.js) : repère d'orientation (axe du trou, sens de la vue), petite carte dans le coin en haut à droite : c'est
+   le seul coin où l'outil ne passe jamais (il descend vers la droite). « Tête entière » et les marques « Ralenti » et « Accéléré » sont à sa gauche, sur la
+   même rangée (--carte : sa place) ; « Vue de départ » et les vues rapides dessous, quand la vue a été changée. */
+.sm-coupe { --kc: calc(1 + (var(--ech, 1) - 1) * .8); --carte: calc(118px * var(--kc)); }
 .sm-coupe-vue:focus { outline: none; }
 .sm-coupe-vue:focus-visible { outline: 2px solid #ffb366; outline-offset: -2px; }
-.sm-repere {
-  position: absolute; right: var(--marge); bottom: var(--marge); z-index: 2; display: grid; grid-template-columns: auto auto; justify-items: end; align-items: end; gap: 6px 0;
-  cursor: default;
-}
-.sm-coupe-depart { grid-column: 1 / -1; width: auto; padding: 0 12px 0 9px; gap: .45em; background: rgba(13, 17, 22, .8); border-color: rgba(255, 179, 102, .6); font-size: calc(13.5px * (1 + (var(--ech, 1) - 1) * .6)); }
+.sm-repere { position: absolute; right: var(--marge); top: var(--marge); z-index: 2; display: grid; justify-items: end; gap: 6px; cursor: default; }
+.sm-repere-axe { order: -1; }
+.sm-coupe-depart { width: auto; padding: 0 12px 0 9px; gap: .45em; background: rgba(13, 17, 22, .8); border-color: rgba(255, 179, 102, .6); font-size: calc(13.5px * (1 + (var(--ech, 1) - 1) * .6)); }
 .sm-coupe .sm-coupe-vue .sm-repere .sm-coupe-btn.sm-coupe-depart { width: auto; padding: 0 12px 0 9px; } /* (« Vue de départ » en mots : les autres boutons à icône sont carrés et muets) */
 .sm-coupe .sm-repere .sm-coupe-depart > span { display: inline; white-space: nowrap; }
 .sm-repere-axe {
-  grid-column: 2; display: grid; justify-items: center; gap: 0; margin: 0; padding: 3px 6px 4px; min-width: 44px; min-height: 44px;
+  width: calc(var(--carte) - 8px); box-sizing: border-box; display: grid; justify-items: center; gap: 0; margin: 0; padding: 1px 4px; min-width: 44px; min-height: 44px;
   border: 1px solid rgba(255, 255, 255, .16); border-radius: 9px; background: rgba(13, 17, 22, .62); color: #dfe6ee; cursor: pointer;
 }
 .sm-repere-axe:hover, .sm-repere-axe[aria-expanded="true"] { background: rgba(13, 17, 22, .86); border-color: rgba(255, 179, 102, .6); }
 .sm-repere-axe:focus-visible { outline: 2px solid #ffb366; outline-offset: 2px; }
-.sm-repere-axe svg { display: block; width: calc(112px * (1 + (var(--ech, 1) - 1) * .6)); height: auto; overflow: visible; }
-.sm-repere-nom { font: 600 calc(14px * (1 + (var(--ech, 1) - 1) * .8))/1.2 'IBM Plex Sans', system-ui, sans-serif; white-space: nowrap; }
+.sm-repere-axe svg { display: block; width: 100%; height: auto; margin: calc(-2px * var(--kc)) 0 calc(-4px * var(--kc)); overflow: visible; }
+.sm-repere-nom { font: 600 calc(14px * var(--kc))/1.2 'IBM Plex Sans', system-ui, sans-serif; white-space: nowrap; }
+.sm-repere:has(.sm-coupe-depart[hidden]) .sm-repere-axe:not(:hover, :focus-visible, [aria-expanded="true"]) .sm-repere-nom { display: none; } /* vue de départ : « Face » n'apprend rien */
 .sm-rp-tube { fill: none; stroke: #b9c2cb; stroke-width: 2; stroke-linecap: round; }
 .sm-rp-collet { fill: #56636f; stroke: #dfe6ee; stroke-width: 2; }
 .sm-rp-fond { fill: #ff8a00; stroke: #2a1604; stroke-width: 1.5; }
@@ -24,24 +25,21 @@
   font: 700 18px/1 'IBM Plex Sans', system-ui, sans-serif; text-anchor: middle; fill: #eef2f6; paint-order: stroke; stroke: rgba(13, 17, 22, .85); stroke-width: 3px;
 }
 .sm-rp-tf { fill: #ffb366; }
-.sm-repere-vues { display: grid; grid-template-columns: repeat(3, auto); gap: 5px; margin-right: 6px; padding: 5px; border-radius: 9px; background: rgba(13, 17, 22, .8); }
+.sm-repere-vues { order: 2; display: grid; grid-template-columns: repeat(3, auto); gap: 5px; padding: 5px; border-radius: 9px; background: rgba(13, 17, 22, .8); }
 .sm-repere-vues[hidden], .sm-repere-vues [hidden] { display: none; }
 .sm-repere-vues .sm-btn { min-height: 36px; padding: 0 12px; font-size: calc(13.5px * (1 + (var(--ech, 1) - 1) * .6)); }
 @media (pointer: coarse) { .sm-repere-vues .sm-btn { min-height: 44px; min-width: 56px; } }
 /* petite fenêtre et téléphone : replié en un bouton de 44 px, sans mots */
 @container coupe (max-width: 640px) {
-  .sm-repere { display: flex; align-items: flex-end; gap: 6px; }
+  .sm-coupe-vue { --carte: 50px; }
   .sm-coupe .sm-coupe-vue .sm-repere .sm-coupe-btn.sm-coupe-depart { width: var(--h-btn, 44px); padding: 0; }
   .sm-coupe .sm-repere .sm-coupe-depart > span { display: none; }
-  .sm-repere-axe { width: 44px; height: 44px; padding: 2px; align-content: center; }
-  .sm-repere-axe svg { width: 38px; }
+  .sm-repere-axe { height: 44px; padding: 2px; align-content: center; }
+  .sm-repere-axe svg { width: 38px; margin: 0; }
   .sm-repere-axe .sm-rp-tc, .sm-repere-axe .sm-rp-tf, .sm-repere-nom { display: none; }
   .sm-repere-axe .sm-rp-tube { stroke-width: 5; }
-  .sm-repere-vues { position: absolute; right: 0; bottom: 50px; margin: 0; }
-  .sm-coupe .sm-coupe-geste { max-width: calc(100% - 118px); }
 }
-@media (max-height: 500px) { /* téléphone couché : « Vue de départ » en icône, à côté du repère */
-  .sm-repere { display: flex; align-items: flex-end; gap: 6px; }
+@media (max-height: 500px) { /* téléphone couché : « Vue de départ » en icône */
   .sm-coupe .sm-coupe-vue .sm-repere .sm-coupe-btn.sm-coupe-depart { width: var(--h-btn, 44px); padding: 0; }
   .sm-coupe .sm-repere .sm-coupe-depart > span { display: none; }
 }

@@ -7,7 +7,7 @@
 //
 // Et la marque « Accéléré » des trajets abrégés (coupe-trajet.js), avec la profondeur et la tige qui défilent.
 //
-// creerRegle(vue, { R, L_TUBE, ech, aller }) rend { el, maj(o), acceler(txt), effacer(on), visibles(), liberer() }. R : rayons (unités), L_TUBE :
+// creerRegle(vue, { R, L_TUBE, ech, aller }) rend { el, maj(o), acceler(txt), effacer(on), place(l, g), visibles(), liberer() }. R : rayons (unités), L_TUBE :
 // longueur du tube (unités), ech : unités par mètre, aller(x) : la caméra va voir x (unités, repère du tube : 0 à la face
 // de la couronne, négatif vers le collet).
 import './coupe-regle.css';
@@ -62,13 +62,16 @@ export function creerRegle(vue, { R, L_TUBE, ech, aller = null }) {
     carotte = svg.querySelector('[data-k="c"]'); cadre = svg.querySelector('[data-k="f"]'); fleche = svg.querySelector('[data-k="a"]');
     for (const k of Object.keys(vu)) delete vu[k];
   }
+  const largeur = (l) => Math.round(Math.max(252, Math.min(420, l * 0.3)));
+  /** Place que prend la règle dans une vue large de l (px avant grossissement g), même cachée : [largeur, hauteur] (px à l'écran ; marges de coupe-regle.css). */
+  const place = (l, g) => [Math.max(Math.round(largeur(l) * g) + 14 * g, el.offsetWidth), (16.25 + H + 5) * g];
   /** o : { l (largeur de la vue, px avant grossissement), g (grossissement), sens (1 : la couronne à droite de l'écran ;
    *  −1 : vue de l'autre côté), xLance, xc et demi (centre et demi-largeur vus, repère du tube), carotte (longueur,
    *  unités), sans (carotte cachée, bouton « Carotte »), vide (tube vide), loin (texte : la caméra est loin du tube) } ; null : cachée. */
   function maj(o) {
     if (el.hidden !== !o) el.hidden = !o;
     if (!o) return;
-    const larg = Math.round(Math.max(252, Math.min(420, o.l * 0.3))), c = `${larg}|${o.sens}|${o.xLance.toFixed(2)}`;
+    const larg = largeur(o.l), c = `${larg}|${o.sens}|${o.xLance.toFixed(2)}`;
     if (c !== cle) { cle = c; dessiner(larg, o.sens, o.xLance); el.classList.toggle('droite', o.sens < 0); el.classList.toggle('etroite', o.l < larg + 250); }
     const w = `${Math.round(larg * o.g)}px`;
     if (vu.w !== w) { vu.w = w; svg.style.width = w; svg.style.height = `${Math.round(H * o.g)}px`; }
@@ -102,5 +105,5 @@ export function creerRegle(vue, { R, L_TUBE, ech, aller = null }) {
   const visibles = () => [el, acc].filter((x) => (x === el ? !el.hidden && !vu.efface : acc.classList.contains('visible')));
   /** Règle effacée (on) : les pièces passent dessous (petite fenêtre, vue de près). */
   function effacer(on) { if (vu.efface !== on) { vu.efface = on; el.classList.toggle('efface', on); } }
-  return { el, maj, acceler, effacer, visibles, liberer() { el.remove(); acc.remove(); } };
+  return { el, maj, acceler, effacer, place, visibles, liberer() { el.remove(); acc.remove(); } };
 }

@@ -438,8 +438,11 @@
   font-size: 13px; line-height: 1.35; color: #e9edf2; background: rgba(13, 17, 22, .72); pointer-events: none; transition: opacity .6s;
 }
 .sm-coupe.explore .sm-coupe-geste { opacity: 0; }
-/* vue « Tête » : bouton « Tête entière » (sans coupe), en haut à droite de la vue */
-.sm-coupe-entiere { position: absolute; right: var(--marge); top: var(--marge); min-height: 32px; padding: 0 10px; gap: .5em; font-size: 13px; background: rgba(13, 17, 22, .72); }
+/* vue « Tête » : bouton « Tête entière » (sans coupe), en haut à droite de la vue, à côté de la petite carte (--carte, coupe-orientation.css) ;
+   --entiere : sa largeur et l'espace qui suit */
+.sm-coupe { --entiere: 134px; }
+.sm-coupe-entiere[data-entiere] { width: calc(var(--entiere) - 8px); }
+.sm-coupe-entiere { position: absolute; right: calc(var(--marge) + var(--carte)); top: var(--marge); min-height: 32px; padding: 0 10px; gap: .5em; font-size: 13px; background: rgba(13, 17, 22, .72); }
 /* vue « Couronne » : trois cadrages (Entière, Ouverte, De face) au même endroit */
 .sm-coupe-cadrages { display: flex; gap: 2px; padding: 2px; border-radius: 10px; }
 .sm-coupe-cadrages[hidden] { display: none; }
@@ -493,7 +496,7 @@
    place du trait dans la boîte (la boîte glisse à gauche au bord droit de la vue ou pour éviter un nom, coupe.js) */
 .sm-coupe-prof span {
   position: absolute; left: 0; top: 0; margin: var(--l, 16px) 0 0 calc(-1px - var(--dx, 0px)); padding: 1px 6px 1px 7px; white-space: nowrap;
-  font: 600 13.5px/1.5 'IBM Plex Mono', ui-monospace, monospace; color: #fff; background: rgba(10, 14, 19, .85);
+  font: 600 14px/1.45 'IBM Plex Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #fff; background: rgba(10, 14, 19, .85);
   border-left: 2px solid #ffd166; border-radius: 0 6px 6px 0;
 }
 .sm-coupe-prof span::after { content: ''; position: absolute; left: calc(-2px + var(--dx, 0px)); bottom: 100%; width: 2px; height: var(--l, 16px); background: #ffd166; }
@@ -708,7 +711,7 @@
 /* fenêtre agrandie sur ordinateur, ou petite fenêtre sur un très grand écran (.gros, coupe.js taille) : tous les textes et
    boutons du panneau grossissent avec la vue (--t : 1 à 1,75, d'après --ech posé par coupe.js) */
 @media (min-width: 1100px) and (min-height: 501px) {
-  .sm-coupe.gros { --t: calc(1 + (var(--ech, 1) - 1) * .75); --h-btn: calc(36px * (1 + (var(--ech, 1) - 1) * .4)); }
+  .sm-coupe.gros { --entiere: calc(26px + 114px * var(--t)); --t: calc(1 + (var(--ech, 1) - 1) * .75); --h-btn: calc(36px * (1 + (var(--ech, 1) - 1) * .4)); }
   .sm-coupe.gros .sm-coupe-tete { gap: calc(8px * var(--t)); }
   .sm-coupe.gros .sm-coupe-tete strong { font-size: calc(17px * var(--t)); }
   .sm-coupe.gros .sm-coupe-cle { font-size: calc(16.5px * var(--t)); }
@@ -720,12 +723,10 @@
   .sm-coupe.gros .sm-coupe-btn.sm-icone { width: var(--h-btn); }
   .sm-coupe.gros .sm-coupe-btn svg { width: calc(18px * var(--t)); height: calc(18px * var(--t)); }
   .sm-coupe.gros .sm-seq-info small, .sm-coupe.gros .sm-coupe-tete span, .sm-coupe.gros .sm-coupe-geste { font-size: calc(13px * var(--t)); }
-  .sm-coupe.gros .sm-cadran figcaption { font-size: calc(14px * var(--t)); }
-  .sm-coupe.gros .sm-cadran.focus figcaption b { font-size: calc(13px * var(--t)); max-width: 10em; }
-  .sm-coupe.gros .sm-coupe-ralenti { font-size: calc(13px * var(--t)); }
-  .sm-coupe.gros .sm-coupe-ralenti small { font-size: calc(12.5px * var(--t)); }
+  .sm-coupe.gros .sm-cadran figcaption, .sm-coupe.gros .sm-cadran.focus figcaption b { font-size: calc(14px * var(--ech, 1)); }
+  .sm-coupe.gros .sm-coupe-ralenti, .sm-coupe.gros .sm-coupe-ralenti small { font-size: calc(13.5px * var(--ech, 1)); line-height: 1.5; }
   .sm-coupe.gros .sm-ligne { zoom: var(--t); }
-  .sm-coupe.gros .sm-ligne-ph > span { font-size: 14.5px; letter-spacing: .04em; }
+  .sm-coupe.gros .sm-ligne-ph > span { font-size: 15.5px; letter-spacing: .03em; }
   .sm-coupe.gros .sm-ligne button::after { font-size: 14px; }
   .sm-coupe.gros .sm-cadran svg { width: calc(100px * (1 + (var(--ech, 1) - 1) * .2)); height: calc(100px * (1 + (var(--ech, 1) - 1) * .2)); }
   .sm-coupe.gros .sm-cadran.focus > svg:first-child { width: 120px; height: 120px; }
@@ -782,8 +783,8 @@
   pointer-events: none; opacity: 0; transition: opacity .25s;
 }
 .sm-coupe-ralenti.visible { opacity: 1; }
-.sm-coupe-ralenti svg { flex: none; }
-.sm-coupe-ralenti small { font: 600 11.5px/1 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: 0; color: #fff; }
+.sm-coupe-ralenti svg, .sm-coupe-suite svg { flex: none; width: 1em; height: 1em; } /* (à la taille du texte) */
+.sm-coupe-ralenti small { font: 600 12.5px/1 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: 0; color: #fff; }
 @media (pointer: coarse) { .sm-coupe-ralenti { font-size: 13.5px; } .sm-coupe-ralenti small { font-size: 12.5px; } }
 /* fondu enchaîné coupe ↔ vue « Tête » : l'image d'avant, posée sur le rendu, s'efface (coupe.js) */
 .sm-coupe-vue .sm-coupe-voile { pointer-events: none; }
@@ -795,14 +796,13 @@
 .sm-seq.suite [data-seq="lecture"] { background: rgba(13, 17, 22, .55); border-color: var(--line); color: inherit; animation: none; }
 .sm-seq.suite [data-seq="suiv"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); animation: sm-seq-attend 1.5s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .sm-seq.suite [data-seq="suiv"] { animation: none; } }
-@container coupe (max-width: 620px) { .sm-seq-pas span { display: none; } .sm-seq-pas { width: var(--h-btn, 36px); padding: 0; } }
-@media (pointer: coarse) { @container coupe (max-width: 620px) { .sm-seq-pas { width: var(--pouce); } } }
 /* « Copier le lien » : au bout de la barre de la séquence ; autres vues : icône dans l'en-tête, s'il y a la place (sinon : Réglages) */
 .sm-seq .sm-coupe-lien { gap: .45em; min-width: 10em; }
+@container coupe (max-width: 2000px) { .sm-coupe .sm-seq .sm-coupe-lien { min-width: 0; width: var(--h-btn, var(--pouce)); padding: 0; } .sm-seq .sm-coupe-lien > span { display: none; } }
 .sm-coupe .sm-coupe-lien.copie { border-color: #3fbf6f; background: rgba(63, 191, 111, .22); }
 .sm-coupe.en-sequence .sm-coupe-tete .sm-coupe-lien { display: none; }
 @container coupe (max-width: 1300px) { .sm-coupe-tete .sm-coupe-lien { display: none; } }
-@container coupe (max-width: 760px) { .sm-seq .sm-coupe-lien { display: none; } }
+@container coupe (max-width: 700px) { .sm-seq .sm-coupe-lien { display: none; } }
 .sm-coupe-avis {
   position: absolute; z-index: 3; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: calc(100% - 24px); margin: 0; padding: 8px 14px;
   border-radius: 9px; border: 1px solid rgba(255, 179, 102, .6); background: rgba(13, 17, 22, .94); color: #fff; font-size: calc(15px * var(--ech, 1)); line-height: 1.3; cursor: default;
@@ -852,7 +852,7 @@
 .sm-coupe.avec-idee.en-sequence .sm-seq-info { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: calc(10px * var(--ech, 1)); padding-left: calc(6px * var(--ech, 1)); }
 .sm-coupe.avec-idee .sm-seq-info > small, .sm-coupe.avec-idee .sm-seq-info > strong > span { display: none; }
 .sm-coupe.avec-idee .sm-seq-info > strong, .sm-coupe.avec-idee .sm-seq-info:not(.dit) > .sm-aides-idee { grid-row: 1 / span 2; } /* (le numéro à la hauteur de la phrase, même courte) */
-.sm-coupe.avec-idee .sm-seq-info > strong b { font-size: calc(17px * var(--ech, 1)); }
+.sm-coupe.avec-idee .sm-seq-info > strong b { display: inline-block; min-width: 5ch; text-align: right; font-size: calc(17px * var(--ech, 1)); } /* (« 9/20 » et « 10/20 » : la phrase ne glisse pas) */
 .sm-aides-idee { min-width: 0; margin: 0; }
 .sm-coupe .sm-seq .sm-aides-idee > strong { display: block; font: 700 calc(22px * var(--ech, 1))/1.15 'IBM Plex Sans', system-ui, sans-serif; color: #fff; white-space: normal; overflow: visible; text-wrap: balance; }
 .sm-coupe .sm-seq .sm-aides-idee > em { display: block; margin-top: calc(2px * var(--ech, 1)); font: 500 calc(15px * var(--ech, 1))/1.25 'IBM Plex Sans', system-ui, sans-serif; color: #f3dcc6; }
@@ -874,26 +874,30 @@
   .sm-coupe.en-sequence.vue-tete .sm-coupe-tete > span::before { content: 'Deux touchers : voir dedans\A Un doigt : tourner'; }
 }
 .sm-aides-idee[hidden], .sm-aides-legende[hidden], .sm-aides-legende li[hidden] { display: none; }
-.sm-aides-legende { position: absolute; left: calc(var(--marge) + var(--regle, 0px)); bottom: var(--marge); max-width: calc(100% - 2 * var(--marge) - var(--regle, 0px) - 145px * (1 + (var(--ech, 1) - 1) * .6)); display: flex; flex-wrap: wrap; gap: calc(3px * var(--ech, 1)) calc(13px * var(--ech, 1)); margin: 0; padding: calc(5px * var(--ech, 1)) calc(10px * var(--ech, 1)); list-style: none; border-radius: calc(13px * var(--ech, 1)); background: rgba(13, 17, 22, .74); font: 500 calc(14px * var(--ech, 1))/1.2 'IBM Plex Sans', system-ui, sans-serif; color: #e6ebf1; white-space: nowrap; }
-.sm-aides-legende li { display: flex; align-items: center; gap: calc(6px * var(--ech, 1)); }
-.sm-aides-legende li::before { content: ''; width: calc(16px * var(--ech, 1)); height: calc(8px * var(--ech, 1)); border-radius: calc(2px * var(--ech, 1)); background: var(--c); }
+.sm-aides-legende { position: absolute; left: calc(var(--marge) + var(--regle, 0px)); bottom: var(--marge); max-width: calc(100% - 2 * var(--marge) - var(--regle, 0px)); display: flex; flex-wrap: wrap; gap: calc(3px * var(--ech, 1)) calc(13px * var(--ech, 1)); margin: 0; padding: calc(5px * var(--ech, 1)) calc(10px * var(--ech, 1)); list-style: none; border-radius: calc(13px * var(--ech, 1)); background: rgba(13, 17, 22, .74); font: 500 calc(14px * var(--ech, 1))/1.2 'IBM Plex Sans', system-ui, sans-serif; color: #e6ebf1; white-space: nowrap; }
+.sm-aides-legende li::before { content: ''; display: inline-block; vertical-align: .06em; margin-right: calc(6px * var(--ech, 1)); width: calc(16px * var(--ech, 1)); height: calc(8px * var(--ech, 1)); border-radius: calc(2px * var(--ech, 1)); background: var(--c); box-shadow: 0 0 0 max(1px, .06em) var(--bord, transparent); }
+.sm-aides-legende i { font-style: normal; }
 .sm-aides-legende .bouge { --c: #ff8f1f; }
 .sm-aides-legende .fixe { --c: #f2f5f8; }
 .sm-aides-legende .eau { --c: #2f9be8; }
 .sm-aides-legende .boue { --c: #a07c50; }
 .sm-aides-legende .effort { --c: linear-gradient(90deg, #ffd64d, #f23d21); }
 .sm-coupe:not(.explore) .sm-aides-legende { bottom: calc(2px + var(--marge) + var(--geste, 20px)); } /* au-dessus de l'aide des gestes, à côté de la règle du tube */
-@container coupe (max-width: 940px) { .sm-aides-legende { left: var(--marge); bottom: calc(var(--marge) + var(--regle-h, 0px)); } .sm-coupe:not(.explore) .sm-aides-legende { bottom: calc(2px + var(--marge) + var(--geste, 20px) + var(--regle-h, 0px)); } }
+@container coupe (max-width: 940px) { .sm-aides-legende { max-width: calc(100% - 2 * var(--marge)); left: var(--marge); bottom: calc(var(--marge) + var(--regle-h, 0px)); } .sm-coupe:not(.explore) .sm-aides-legende { bottom: calc(2px + var(--marge) + var(--geste, 20px) + var(--regle-h, 0px)); } }
 .sm-coupe.avec-idee .sm-coupe-cle { display: none; } /* l'idée clé remplace la ligne du pied : pas de doublon */
-.sm-coupe .sm-coupe-ralenti { left: auto; right: var(--marge); top: var(--marge); }
-.sm-coupe.vue-tete .sm-coupe-ralenti { top: calc(var(--marge) + 42px * var(--ech, 1)); } /* (sous « Tête entière ») */
-@media (pointer: coarse) { .sm-coupe.vue-tete :is(.sm-coupe-ralenti, .sm-accelere) { top: calc(var(--marge) + 50px * var(--ech, 1)); } }
+.sm-coupe .sm-coupe-ralenti { left: auto; right: calc(var(--marge) + var(--carte)); top: var(--marge); }
+.sm-coupe.vue-tete .sm-coupe-ralenti { right: calc(var(--marge) + var(--carte) + var(--entiere)); } /* (à gauche de « Tête entière ») */
 .sm-coupe.en-sequence .sm-seq { padding-left: calc(5px + 4px * var(--ech, 1)); } /* (même bord gauche que la règle et le titre) */
 @container coupe (max-width: 760px) { /* selon le panneau, pas la fenêtre : petite coupe d'un portable, téléphone */
   .sm-coupe .sm-coupe-ralenti, .sm-coupe.vue-tete .sm-coupe-ralenti { left: var(--marge); right: auto; top: var(--marge); } /* (en face de « Tête entière ») */
   .sm-coupe .sm-seq .sm-aides-idee > strong { font-size: calc(17px * var(--ech, 1)); }
   .sm-coupe.avec-idee .sm-seq-info > strong b { font-size: calc(13px * var(--ech, 1)); }
-  .sm-coupe .sm-seq .sm-aides-idee > em, .sm-aides-legende { display: none; }
+  .sm-coupe .sm-seq .sm-aides-idee > em { display: none; }
+}
+/* téléphone : l'eau seulement, en court (« clean (propre) »), au-dessus de la règle du tube */
+@media (max-width: 720px), (max-height: 500px) {
+  .sm-aides-legende i, .sm-aides-legende li:not(.eau, .dort, .boue), .sm-aides-legende:not(:has(li:is(.eau, .dort, .boue):not([hidden]))) { display: none; }
+  .sm-aides-legende { padding: 4px 9px; gap: 3px 12px; font-size: 13px; }
 }
 /* petite coupe (non agrandie), téléphone : sans la courbe, cadran de largeur fixe et deux lignes de phrase réservées (ni la ligne
    des étapes ni le dessin ne bougent d'un chapitre à l'autre) */
@@ -908,6 +912,25 @@
   .sm-coupe.en-sequence .sm-cadran.focus .sm-trace { display: none; }
   .sm-coupe.en-sequence .sm-coupe-cadrans, .sm-coupe.en-sequence:not(.grande) .sm-coupe-cadrans { width: 112px; }
 }
+/* tablette, coupe agrandie : la vue garde la même hauteur d'une étape à l'autre. Debout : la phrase sur toute la largeur, ses boutons dessous, le mot
+   de la pression à côté du cadran ; couchée : deux lignes de phrase réservées */
+@media (min-height: 501px) {
+  @container coupe (min-width: 621px) and (max-width: 899px) {
+    .sm-coupe.grande.avec-idee.en-sequence .sm-seq { flex-wrap: wrap; row-gap: 7px; padding: 8px 10px 11px; }
+    .sm-coupe.grande.avec-idee.en-sequence .sm-seq-info { order: -1; flex: 1 1 100%; padding-left: 0; }
+    .sm-coupe.grande .sm-seq .sm-aides-idee > strong { font-size: 21px; }
+    .sm-coupe.grande .sm-seq .sm-coupe-lien { margin-left: auto; }
+    .sm-coupe.grande.en-sequence .sm-coupe-cadrans { width: 206px; justify-items: end; }
+    .sm-coupe.grande.en-sequence .sm-coupe-cadrans > .sm-cadran { grid-template-columns: auto auto; grid-template-areas: "legende cadran"; gap: 0 10px; align-items: center; }
+    .sm-coupe.grande.en-sequence .sm-coupe-cadrans > .sm-cadran > svg:first-child { grid-area: cadran; width: 88px; height: 88px; margin: 4px; }
+    .sm-coupe.grande.en-sequence .sm-cadran figcaption { grid-area: legende; text-align: right; }
+  }
+  @container coupe (min-width: 900px) and (max-width: 1100px) {
+    .sm-coupe.grande.avec-idee.en-sequence .sm-seq { min-height: 74px; }
+    .sm-coupe.grande .sm-seq .sm-aides-idee > strong { font-size: 19px; }
+    .sm-coupe.grande .sm-seq .sm-aides-idee > em { font-size: 14.5px; }
+  }
+}
 @media (max-width: 720px) {
   .sm-coupe.en-sequence .sm-cadran > svg:first-child, .sm-coupe.en-sequence.grande .sm-cadran.focus > svg:first-child { width: 66px; height: 66px; }
 }
@@ -915,15 +938,29 @@
   .sm-coupe.avec-idee.en-sequence .sm-seq { flex-wrap: wrap; row-gap: 4px; padding: 6px 8px 8px; }
   .sm-coupe.avec-idee.en-sequence .sm-seq-info { order: -1; flex: 1 1 100%; padding-left: 2px; min-height: 40px; }
   .sm-coupe.en-sequence .sm-cadran > svg:first-child, .sm-coupe.en-sequence.grande .sm-cadran.focus > svg:first-child { width: 52px; height: 52px; }
+  .sm-coupe.en-sequence .sm-cadran.focus { grid-template-areas: "cadran" "legende"; }
   .sm-coupe.en-sequence .sm-cadran figcaption { min-height: 45px; }
   .sm-coupe.en-sequence .sm-coupe-cadrans, .sm-coupe.en-sequence:not(.grande) .sm-coupe-cadrans { width: 96px; }
 }
-@media (max-height: 500px) { /* téléphone couché : la phrase à côté des boutons, sur une seule rangée ; pas de légende */
-  .sm-coupe .sm-aides-legende { display: none; }
+@media (max-height: 500px) { /* téléphone couché : la phrase à côté des boutons, sur une seule rangée */
   .sm-coupe.avec-idee.en-sequence .sm-seq { flex-wrap: nowrap; row-gap: 0; padding: 3px 8px 5px 4px; }
   .sm-coupe.avec-idee.en-sequence .sm-seq-info { order: 0; flex: 1; }
   .sm-coupe .sm-seq .sm-aides-idee > strong { font-size: 16px; }
   .sm-coupe:not(.grande) .sm-seq .sm-aides-idee > strong { font-size: 13.5px; }
+  .sm-coupe:not(.grande) .sm-aides-legende { display: none; }
+  /* agrandie : la barre du haut laisse sa place au dessin (× et « Réduire » restent) ; barre de la phrase toujours de la même hauteur, avec le cadran au
+     bout : la phrase dit « le foreur le voit au cadran », on le voit ; légende à côté de la règle */
+  .sm-sim:has(.sm-coupe.grande:not([hidden])) .sm-barre { display: none; }
+  .sm-coupe.grande { top: calc(6px + var(--sh)); }
+  .sm-coupe.grande .sm-aides-legende { left: calc(var(--marge) + var(--regle, 0px)); bottom: var(--marge); }
+  .sm-coupe.grande:is(.avec-idee, .en-sequence) .sm-seq { box-sizing: border-box; height: 68px; padding-right: 74px; }
+  .sm-coupe.grande .sm-seq .sm-aides-idee > em { font-size: 13.5px; line-height: 1.2; margin-top: 1px; }
+  .sm-coupe.grande .sm-seq .sm-coupe-lien { display: none; }
+  .sm-coupe.grande:is(.avec-idee, .en-sequence) .sm-coupe-pied { display: contents; }
+  .sm-coupe.grande .sm-coupe-pied :is(.sm-coupe-lire, figcaption, .sm-trace) { display: none; }
+  .sm-coupe.grande .sm-coupe-cadrans, .sm-coupe.grande.en-sequence .sm-coupe-cadrans { position: absolute; right: 9px; bottom: 5px; width: 58px; }
+  .sm-coupe.grande .sm-cadran, .sm-coupe.grande .sm-cadran.focus { display: block; }
+  .sm-coupe.grande .sm-coupe-cadrans > .sm-cadran > svg:first-child { width: 58px; height: 58px; margin: 0; }
 }
 /* ligne des étapes au doigt (coupe-ligne.js) : l'étape visée grossit, son nom au-dessus en grand */
 .sm-coupe-lire { position: relative; }

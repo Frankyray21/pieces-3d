@@ -1237,14 +1237,15 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     placerLegende();
   }
   let regleVue = '';
-  /** Légende des couleurs (coupe-pedago.js) : à côté de la règle si elle est à gauche (--regle : sa largeur, --regle-h : sa hauteur). */
+  /** Légende des couleurs (coupe-pedago.js) : à côté de la règle si elle est à gauche (--regle : sa largeur, --regle-h : sa hauteur). En séquence, la
+   *  règle qui s'efface garde sa place : la légende ne saute pas. */
   function placerLegende() {
-    const el = regle.el, k = `${el.hidden}|${el.className}|${echTexte}|${vue.clientWidth}`;
+    const el = regle.el, k = `${el.hidden}|${el.className}|${echTexte}|${vueL}|${!!seq}|${el.textContent.length}`;
     if (k === regleVue) return;
     regleVue = k;
-    const la = !el.hidden && !/droite|efface/.test(el.className);
-    panneau.style.setProperty('--regle', `${la ? el.offsetWidth + 10 : 0}px`);
-    panneau.style.setProperty('--regle-h', `${la ? el.offsetHeight + 8 : 0}px`);
+    const la = !/droite/.test(el.className) && (seq || !(el.hidden || /efface/.test(el.className))), [l, h] = la ? regle.place(lVue(), echTexte) : [-10, -8];
+    panneau.style.setProperty('--regle', `${l + 10}px`);
+    panneau.style.setProperty('--regle-h', `${h + 8}px`);
   }
 
   // ---------------------------------------------------------------- état
@@ -1315,7 +1316,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     vueL = l; vueH = h;
     // (petite fenêtre sur un très grand écran : jamais plus petit que l'écran ne le demande)
     const ecran = typeof innerWidth === 'number' ? innerWidth : 0;
-    const ech = Math.round(Math.max(1, ecran > 1900 ? Math.min(1.5, ecran / 1700) : 1, Math.min(2, l / 1050, h / 330)) * 50) / 50;
+    const ech = Math.round(Math.max(1, ecran > 1900 ? Math.min(1.5, ecran / 1700) : 1, Math.min(2, l / (ecran > 1900 ? 900 : 1050), h / 330)) * 50) / 50; // (projecteur, 1920 px vus à 5 m : déjà deux fois)
     const cadre = `${ecran}x${typeof innerHeight === 'number' ? innerHeight : 0}:${grande}`;
     if (cadre !== cadreVu || Math.abs(ech - echTexte) > 0.05) { cadreVu = cadre; echTexte = ech; }
     panneau.classList.toggle('gros', grande || ecran > 1900);

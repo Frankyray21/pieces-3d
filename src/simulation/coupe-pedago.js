@@ -120,8 +120,11 @@ const IDEES = {
   ...IDEES_VUES,
 };
 
-/** Espaces qui ne se coupent pas devant « : », « ; », « ! » et « ? » (sinon la ligne suivante commence par eux). */
-const insecable = (t) => t.replace(/ ([:;!?»])/g, '\u00a0$1');
+/** Endroits où une phrase ne se coupe pas : devant « : », « ; », « ! » et « ? » ; dans un terme et son français (« outer tube », « bit (couronne) »,
+ *  « arrache-carotte ») ; après un petit mot (« le », « un », « pas »…), qui reste avec le suivant. */
+const TERMES = /\b(?:(?:outer|inner|core|lifting|thrust|shut-off|lock|compression|clean|standing|return) [a-z]+|landing [a-z]+|latch(?: retracting)? [a-z]+|tubes? (?:intérieur|extérieur|vide|plein)|locking coupling)/gi;
+const insecable = (t) => t.replace(/ (?=[:;!?»(])/g, '\u00a0').replace(/\([^()]*\)/g, (m) => m.replace(/ /g, '\u00a0')).replace(TERMES, (m) => m.replace(/ /g, '\u00a0'))
+  .replace(/(?<=[a-zé])-(?=[a-zé])/g, '-\u2060').replace(/(?<=^|[\s'(])(le|la|les|un|une|de|du|des|et|à|au|on|en|sa|son|ses|ne|pas|plus) (?=\S)/gi, '$1\u00a0');
 
 /** Idée à montrer au moment v : l'entrée elle-même, ou, si elle a plusieurs temps, celle du moment. */
 function ideeA(e, v) {
@@ -328,7 +331,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   // ---------------------------------------------------------------- écran : idée clé, légende, bouton
   const bloc = document.createElement('div');
   bloc.className = 'sm-aides';
-  bloc.innerHTML = `<p class="sm-aides-idee" hidden><strong></strong><em></em></p><ul class="sm-aides-legende" aria-label="Couleurs de l'image" hidden>${LEGENDE.map(([c, t]) => `<li class="${c}" hidden>${esc(t)}</li>`).join('')}</ul>`;
+  bloc.innerHTML = `<p class="sm-aides-idee" hidden><strong></strong><em></em></p><ul class="sm-aides-legende" aria-label="Couleurs de l'image" hidden>${LEGENDE.map(([c, t]) => `<li class="${c}" hidden>${esc(t).replace(/ water \((l'eau |eau (?:de )?)/, '<i> water</i> (<i>$1</i>')}</li>`).join('')}</ul>`;
   vue.appendChild(bloc);
   const elIdee = panneau.querySelector('.sm-seq-info').appendChild(bloc.firstChild), elPhrase = elIdee.firstChild, elPourquoi = elIdee.lastChild, elLegende = bloc.lastChild;
   // mot de la barre (attente, chargement) : il prend la place de la raison ; le minutage de la vidéo Fordia, lui, reste derrière « Détails »
