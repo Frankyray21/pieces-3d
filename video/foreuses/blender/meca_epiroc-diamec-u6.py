@@ -38,6 +38,10 @@ for r,l in g.items():
 # plaque du capot des vannes : (x, y, z) et sens, d'après boyaux du modèle
 PR=[((-.008,.575,.655),0),((-.008,.575,.605),0),((-.008,.575,.535),1),((-.008,.505,.61),0),((-.008,.505,.56),0),((-.008,.505,.50),1),((-.008,.45,.605),1),((-.008,.45,.555),0),((-.008,.45,.505),0),((-.008,.395,.62),0),((-.008,.395,.575),1),((-.008,.335,.62),0),((-.008,.335,.575),1),((-.008,.335,.375),0),((-.008,.335,.325),1),((-.72,.25,.50),0),((-.72,.25,.43),1),((-.86,.25,.42),0),((-.86,.25,.35),1),((-.79,.25,.54),0),((-.79,.25,.47),1)]
 def classe(u,v):
+    h,b=(u,v) if u[2]>v[2] else (v,u)
+    if max(u[1],v[1])>1.4 and max(u[0],v[0])<.80 and h[2]<.7: z=u if u[1]>v[1] else v; return (z,z[2]<.51,0.) if z[2]>.45 else None # pression et retour, du groupe au capot
+    if u[1]<-.3 and v[1]<-.3 and min(u[0],v[0])>-.7: return b,int(round(h[2]*30+h[0]*33))%2,3.7 # du coffret du manipulateur à ses vérins
+    if max(u[0],v[0])>1.2 or (min(u[1],v[1])<-.4 and max(u[2],v[2])<.6 and any(abs(z[2]-.413)<.02 for z in(u,v))): return None # câbles électriques
     d=[(min(np.linalg.norm(z-np.array(q)) for q,_ in PR),i) for i,z in enumerate((u,v))]; k=min(d)[1]; z=(u,v)[k]
     if min(d)[0]>.075: return None
     q,rt=min(PR,key=lambda w:np.linalg.norm(z-np.array(w[0]))); w=(v,u)[k]
@@ -76,8 +80,8 @@ for f in images(p):
     b,i=Bf(f),If(f); t=te(b); bras.rotation_euler.y=b; ber.location=(t[0],0,t[1]); ber.rotation_euler.y=-i
     bras.keyframe_insert('rotation_euler',index=1,frame=f); ber.keyframe_insert('location',frame=f); ber.keyframe_insert('rotation_euler',index=1,frame=f)
 mV=simple('vert_sombre',(.055,.058,.064),.8,.34)
-for s in(-1,1): verin_libre(p,f'lev{s}',lambda f,s=s:(A1[0],s*.105,A1[1]),lambda f,s=s:(br(-.768,-.13,Bf(f))[0],s*.105,br(-.768,-.13,Bf(f))[1]),.56,.44,.395,.042,.034,.022,mV,mV)
-verin_libre(p,'bas',lambda f:(br(-.33,-.16,Bf(f))[0],0,br(-.33,-.16,Bf(f))[1]),lambda f:(bc(-.224,-.066,Bf(f),If(f))[0],0,bc(-.224,-.066,Bf(f),If(f))[1]),.9,.44,.69,.044,.036,.024,mV,mV)
+for s in(-1,1): verin_libre(p,f'lev{s}',lambda f,s=s:(A1[0],s*.105,A1[1]),lambda f,s=s:(br(-.768,-.13,Bf(f))[0],s*.105,br(-.768,-.13,Bf(f))[1]),.56,.44,.395,.042,.034,.022,mV,mV,-math.pi/2)
+verin_libre(p,'bas',lambda f:(br(-.33,-.16,Bf(f))[0],0,br(-.33,-.16,Bf(f))[1]),lambda f:(bc(-.224,-.066,Bf(f),If(f))[0],0,bc(-.224,-.066,Bf(f),If(f))[1]),.9,.44,.69,.044,.036,.024,mV,mV,-math.pi/2)
 print('M4',flush=True)
 # ================================================================ M4 : la rotation 80CC ; moteur à pistons à cylindrée variable, engrenages, broche creuse
 p='M4'; c=col[p]; a0,b0=PLANS[p]; CA4=120; Z0=1.0; tx,tz=te(B0); GL=T((tx,0,tz))@Rot(-I0,4,'Y')@T((-1.0,0,.524)); YS=-.045; ZM=Z0+.178
@@ -109,19 +113,19 @@ def tri5(m,u,v,s):
 for o in g['3']:
     for q in eclats(o,tri5).values(): peint(q,F2)
 hN=huile('azote',(.10,.85,.38)); PE=.25; se=lambda f:1.-part(f,a0+50,a0+66)+part(f,a0+112,a0+128)-part(f,a0+146,a0+158); CO=.016
-coin=vide('coin',(0,0,Y5),c)
+coin=vide('coin',(0,0,Y5),c); mK=simple('coin',(.50,.51,.53),1.,.34)
 for s in(-1,1):
-    o=prisme('barre',[(-.10,s*.112),(.165,s*.112),(.165,s*(.068-PE*.165)),(-.10,s*(.068+PE*.10))][::s],.042,c,mJ); sous(o,coin)
+    o=prisme('barre',[(-.10,s*.112),(.165,s*.112),(.165,s*(.068-PE*.165)),(-.10,s*(.068+PE*.10))][::s],.042,c,mK); sous(o,coin)
     a=[math.pi/2+t for t in np.linspace(-.72,.72,15)]; mo=sous(vide(f'machoire{s}',(0,0,Y5),c),None); q=[(.0366*math.cos(t),s*.0366*math.sin(t)) for t in a]; o=prisme('mach',(q+[(-.031,s*(.0675+PE*.031)),(.031,s*(.0675-PE*.031))])[::s],.045,c,mBol); sous(o,mo); sous(grains('carb',-.040,.040,.044,.0362,s*math.pi/2,c,mCb),mo)
     for f in images(p): mo.location=(0,0,Y5+s*PE*CO*se(f)); mo.keyframe_insert('location',frame=f)
-sous(prisme('traverse',[(.165,-.112),(.182,-.112),(.182,.112),(.165,.112)],.030,c,mJ),coin); q90=(0,0,math.pi/2); rep=vide('repG',(0,0,Y5),c,q90); ax=sous(vide('axeG',(0,0,0),c,q90),coin)
+sous(prisme('traverse',[(.165,-.112),(.182,-.112),(.182,.112),(.165,.112)],.030,c,mK),coin); q90=(0,0,math.pi/2); rep=vide('repG',(0,0,Y5),c,q90); ax=sous(vide('axeG',(0,0,0),c,q90),coin)
 sous(cyl('tigeP',.180,.232,.017,c,acier),ax); sous(tourne('pistonG',[(.230,0),(.230,.0528),(.248,.0528),(.248,0)],c,laiton,64),ax); sous(tourne('jointG',[(.236,.05),(.236,.0533),(.242,.0533),(.242,.05)],c,fonce,64),ax)
 mF=simple('fut_gaz',(.62,.46,.05),.6,.36); sous(tourne('futG',[(.200,.018),(.200,.066),(.306,.066),(.314,.056),(.314,0),(.298,0),(.298,.0535),(.212,.0535),(.212,.018),(.200,.018)],c,cp(mF,rep),72),rep)
 hg=sous(tube('gaz',0,1,.0533,0,c,cp(hN,rep),56),rep); hh=sous(tube('huileG',0,1,.0533,.0172,c,cp(hP,rep),56),rep)
 for f in images(p):
     s=se(f)*CO; coin.location=(0,s,Y5); coin.keyframe_insert('location',frame=f)
     for o,u,v in((hg,.2485+s,.2978),(hh,.2122,.2298+s)): o.location.x=u; o.scale.x=v-u; o.keyframe_insert('location',index=0,frame=f); o.keyframe_insert('scale',index=0,frame=f)
-tg=vide('tigeT',(0,0,Y5),c); tige(p,-1.5,1.5,0,tg,traits=(-.55,-.15,.15,.55)); cles(tg,'location',[(a0-1,(.34,0,Y5)),(a0+48,(0,0,Y5)),(a0+129,(0,0,Y5)),(a0+145,(-.16,0,Y5)),(b0+1,(-.16,0,Y5))])
+tg=vide('tigeT',(0,0,Y5),c); tige(p,-1.5,.17,0,tg,traits=(-.55,.08)); cles(tg,'location',[(a0-1,(.22,0,Y5)),(a0+48,(0,0,Y5)),(a0+129,(0,0,Y5)),(a0+145,(-.09,0,Y5)),(b0+1,(-.09,0,Y5))])
 suit(tg,p,lambda f:.012*min(f-a0,48)+.012*max(0,min(f-a0-129,16)))
 print('M6',flush=True)
 # ================================================================ M6 : le manipulateur RHS ; l'actionneur à piston hélicoïdal balance la tige sur l'axe
@@ -145,16 +149,16 @@ for r,l in h.items():
         elif r in('E','F','D','C','T'): sous(o,pv,True)
         elif r in('G','H'): sous(o,cha,True); peint(o,F2)
         else: cache(o)
-ang=lambda f:rad(118)*(1-part(f,a0+4,a0+66))+rad(96)*part(f,a0+CA6+6,a0+CA6+54)-rad(60)*part(f,a0+CA6+58,b0+1); tr=lambda f:ang(f)/(2*math.pi); suit(pv,p,tr)
+ang=lambda f:rad(118)*(1-part(f,a0+4,a0+66))+(0. if f<a0+CA6 else rad(46)*part(f,a0+CA6+3,a0+CA6+42)-rad(42)*part(f,a0+CA6+46,b0+1)); tr=lambda f:ang(f)/(2*math.pi); suit(pv,p,tr)
 cles(cha,'location',[(a0-1,(0,0,0)),(a0+68,(0,0,0)),(a0+CA6-3,(-.30,0,0)),(a0+CA6,(-.30,0,0)),(a0+CA6+1,(0,0,0)),(b0+1,(0,0,0))],'LINEAR')
 ab6=sous(vide('arbreA',(0,0,0),c),pv); ra=actionneur(p,'pivot',(YP,ZPV),XA[0],XA[1],.066,ab6,tr,.26); sous(ra,cha,True)
 # ---------------------------------------------------------------- décor, lumières, caméras
 studio()
-trio('M1',(-.05,0,.40),42,1.1,1,True); trio('M2',(.1,0,.6),420,3.6,1,True); trio('M3',(-.6,0,1.1),420,3.6,1,True); trio('M4',(.35,-.03,Z0+.05),30,.85); trio('M5',(0,.05,Y5),14,.55); trio('M6',(1.9,-.3,ZF),300,3.0,1,True); trio('M6',(1.93,YP,ZPV),7,.42)
+trio('M1',(-.05,0,.40),42,1.1,1,True); trio('M2',(.1,0,.6),420,3.6,1,True); trio('M3',(-.6,0,1.1),520,3.6,1,True); trio('M3',(-.45,0,.55),26,.95); trio('M4',(.35,-.03,Z0+.05),30,.85); trio('M5',(0,.05,Y5),14,.55); trio('M6',(1.9,-.3,ZF),300,3.0,1,True); trio('M6',(1.93,YP,ZPV),7,.42)
 aire('grille',V((.55,.55,Y5+.65)),V((0,.12,Y5)),.35,.35,9,(1,.95,.88),('M5',))
 termine((('M1',132,lerpc((-1.45,-1.55,1.15),(1.05,-1.45,1.05),(-.12,0,.42),(.08,0,.40),32,34,.2),4.), ('M1',216,lerpc((.05,-.70,.74),(.86,-.58,.62),(.44,0,Z+.01),(.55,0,Z),44,50),5.6),
   ('M2',132,lerpc((3.6,-3.9,2.7),(-2.6,-4.6,2.3),(.35,.1,.6),(-.1,0,.75),34,36,.3),8.), ('M2',240,lerpc((1.55,2.35,1.55),(-1.75,2.5,1.5),(.10,.45,.50),(-.55,.25,.75),40,42,-.2),5.6),
-  ('M3',CA3,lerpc((-3.6,-4.6,1.6),(1.1,-5.2,1.9),(-.55,0,1.05),(-.65,0,1.35),34,32),8.), ('M3',192,lerpc((-1.35,-1.75,.42),(.55,-1.80,.95),(-.50,0,.58),(-.55,0,.66),42,44),5.6),
+  ('M3',CA3,lerpc((-3.4,-4.3,1.5),(.9,-4.9,1.7),(-.35,0,1.05),(-.45,0,1.30),38,34),8.), ('M3',192,lerpc((-1.25,-1.55,.62),(.45,-1.60,1.02),(-.46,-.05,.55),(-.50,-.05,.60),44,48),5.6),
   ('M4',CA4,lerpc((-.75,-1.25,1.62),(1.25,-1.10,1.55),(.30,-.02,Z0+.06),(.42,-.02,Z0+.09),38,40,.1),5.6), ('M4',240,lerpc((.98,-.62,1.42),(.30,-.72,1.38),(.56,0,ZM-.01),(.60,0,ZM-.02),46,50),5.6),
-  ('M5',92,lerpc((.72,-.42,1.42),(.62,.34,1.36),(0,.06,Y5),(0,.08,Y5),42,46),5.6), ('M5',168,lerpc((.55,.10,1.22),(.50,.34,1.30),(0,.09,Y5+.01),(0,.12,Y5+.01),44,48),5.6),
+  ('M5',92,lerpc((.95,-.38,1.30),(.88,.30,1.22),(0,.07,Y5),(0,.09,Y5),46,50),5.6), ('M5',168,lerpc((.70,.04,1.17),(.62,.34,1.22),(0,.08,Y5),(0,.11,Y5),46,50),5.6),
   ('M6',CA6,lerpc((-.9,-3.5,2.5),(4.3,-3.4,2.2),(1.9,-.45,1.05),(1.6,-.25,1.0),38,36),8.), ('M6',192,lerpc((2.45,-1.42,1.12),(1.55,-1.50,1.05),(1.94,YP,ZPV),(1.93,YP,ZPV),40,42),5.6)),'epiroc-diamec-u6-long')

@@ -166,7 +166,9 @@ def reunit(objs,nom):
     bpy.context.view_layer.objects.active=objs[0]
     if len(objs)>1: bpy.ops.object.join()
     objs[0].name=nom; return objs[0]
-pieces=charge(ID,cM); bpy.context.view_layer.update()
+pieces=charge(ID,cM)
+for o in [o for o in pieces if str(o['ref']).split('/')[0] in C.get('sans',())]: pieces.remove(o); bpy.data.objects.remove(o) # pièces de rechange posées au sol
+bpy.context.view_layer.update()
 par={}
 for o in pieces: par.setdefault(o['piece'],[]).append(o)
 noms=list(par); cent=np.array([np.mean([[*(o.matrix_world@(sum((V(c) for c in o.bound_box),V())/8))] for o in par[n]],0) for n in noms])

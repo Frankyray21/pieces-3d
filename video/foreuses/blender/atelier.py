@@ -292,9 +292,9 @@ def verin(p,n,Y,Z,F,G,E,P,re,ri,rt,corps_,tige_,pousse,m=None):
     xc,xt=lambda:corps_.matrix_world.translation.x,lambda:tige_.matrix_world.translation.x
     def ch(nom,r0,u,v,mt): chambre(p,n+nom,r0,ri-.0002,(u if s>0 else v),(v if s>0 else u),cp(mt,rep),Z,Y)
     ch('hF',0.,lambda:F+a(.016)+xc(),lambda:P-a(e+.001)+xt(),hP if pousse else hR); ch('hG',rt,lambda:P+a(e+.001)+xt(),lambda:G-a(.031)+xc(),hR if pousse else hP)
-def verin_libre(p,n,A,B,L0,Lf,lt,re,ri,rt,m,mg):
-    """Vérin articulé aux deux bouts, coupé : A(f) et B(f) sont les axes du fond et de la tige, Lf la longueur du fût depuis A, lt celle de la tige depuis B. L'huile rouge est du côté qui pousse."""
-    c=col[p]; fu,ti=vide('fut'+n,(0,0,0),c),vide('tig'+n,(0,0,0),c); rep=sous(vide('repL'+n,(0,0,0),c),fu); chr_=bpy.data.materials.get('chrome') or simple('chrome',(.80,.81,.83),1.,.09); g=lambda nom,pr,mt,par:sous(tourne(n+nom,pr,c,mt,56),par); x0=.055
+def verin_libre(p,n,A,B,L0,Lf,lt,re,ri,rt,m,mg,quart=0.):
+    """Vérin articulé aux deux bouts, coupé : A(f) et B(f) sont les axes du fond et de la tige, Lf la longueur du fût depuis A, lt celle de la tige depuis B. L'huile rouge est du côté qui pousse ; quart : angle du quart enlevé autour de l'axe."""
+    c=col[p]; fu,ti=vide('fut'+n,(0,0,0),c),vide('tig'+n,(0,0,0),c); rep=sous(vide('repL'+n,(0,0,0),c,(quart,0,0)),fu); chr_=bpy.data.materials.get('chrome') or simple('chrome',(.80,.81,.83),1.,.09); g=lambda nom,pr,mt,par:sous(tourne(n+nom,pr,c,mt,56),par); x0=.055
     V_=[(f,V(A(f)),V(B(f))) for f in images(p)]; q0=(V_[0][2]-V_[0][1]).to_track_quat('X','Z'); fu.rotation_mode=ti.rotation_mode='QUATERNION'; fu.location=V_[0][1]; fu.rotation_quaternion=q0
     g('fut',[(x0,ri),(x0,re),(Lf-.03,re),(Lf-.03,ri),(x0,ri)],cp(m,rep),fu); g('fond',[(.02,0),(.02,re*.95),(x0,re*.95),(x0,ri),(x0+.012,ri),(x0+.012,0)],cp(m,rep),fu); g('presse',[(Lf-.055,rt+.0003),(Lf-.055,ri),(Lf-.03,ri),(Lf-.03,re*1.1),(Lf+.015,re*1.1),(Lf+.015,rt+.0003),(Lf-.055,rt+.0003)],cp(fonce,rep),fu)
     g('tige',[(-lt,0),(-lt,rt),(-.02,rt),(-.02,0)],chr_,ti); e=ri*.45; g('piston',[(-lt-e,0),(-lt-e,ri*.97),(-lt-e*.85,ri-.0003),(-lt+e*.85,ri-.0003),(-lt+e,ri*.97),(-lt+e,0)],laiton,ti)
@@ -398,9 +398,9 @@ def eclats(o,regle):
         bon={e for e,z in cle.items() if z==k}; m2=me.copy(); bm=bmesh.new(); bm.from_mesh(m2); bm.verts.ensure_lookup_table(); bmesh.ops.delete(bm,geom=[v for v in bm.verts if int(et[v.index]) not in bon],context='VERTS'); bm.to_mesh(m2); bm.free()
         w=o.copy(); w.data=m2; [c_.objects.link(w) for c_ in o.users_collection]; r[k]=w
     bpy.data.objects.remove(o); return r
-def prisme(n,pts,xh,c,m):
+def prisme(n,pts,xh,c,m,biseau=.0016):
     """Prisme le long de X (de -xh à xh), contour pts = [(y, z)…]."""
-    k=len(pts); me=bpy.data.meshes.new(n); me.from_pydata([(x_,y,z) for x_ in(-xh,xh) for y,z in pts],[],[tuple(range(k))[::-1],tuple(range(k,2*k))]+[(i,(i+1)%k,k+(i+1)%k,k+i) for i in range(k)]); me.update(); me.materials.append(m); return link(bpy.data.objects.new(n,me),c)
+    k=len(pts); me=bpy.data.meshes.new(n); me.from_pydata([(x_,y,z) for x_ in(-xh,xh) for y,z in pts],[],[tuple(range(k))[::-1],tuple(range(k,2*k))]+[(i,(i+1)%k,k+(i+1)%k,k+i) for i in range(k)]); me.update(); me.materials.append(m); o=link(bpy.data.objects.new(n,me),c); w=o.modifiers.new('b','BEVEL'); w.width=biseau; w.segments=2; w.limit_method='ANGLE'; w.angle_limit=.6; return o
 def helice(n,r,nd,x0,x1,pas,c,m,hd=.004,ri=.01,ns=28):
     """Cannelures en hélice : nd filets, un tour tous les pas (signe : le sens)."""
     prf=[((i+q)/nd*2*math.pi,r+w*hd/2) for i in range(nd) for q,w in((-.32,-1),(-.18,1),(.18,1),(.32,-1))]; k=len(prf); v=[]

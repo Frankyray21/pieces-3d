@@ -15,7 +15,7 @@ def tout(im,f):
     return image(im,f) if f<=384 else meca(im,f-384) if f<=384+NM else image(im,f-NM)
 if __name__=='__main__':
     if ESSAI:
-        ims=[cv2.resize(tout(une(lit(True,(f-1)/FPS+.004)),f),(960,540),interpolation=cv2.INTER_AREA) for f in ESSAI]
+        ims=[cv2.resize(tout(une(lit(True,max(0,(f-1)/FPS-.004))),f),(960,540),interpolation=cv2.INTER_AREA) for f in ESSAI]
         while len(ims)%4: ims.append(np.zeros_like(ims[0]))
         cv2.imwrite(OUT,np.vstack([np.hstack(ims[i:i+4]) for i in range(0,len(ims),4)]),[1,88]); sys.exit()
     from multiprocessing import Pool
