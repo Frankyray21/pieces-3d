@@ -2,7 +2,7 @@
 // point (aucune image, donc aucune tache répétée), à l'échelle réelle : grain de coulée de 1 à 4 mm, éclats sur les
 // arêtes, crasse dans les creux et aux joints, éraflures fines. Chaque détail plus fin que le pixel s'efface.
 //
-//   peinture(nom, params, fini, reglages) / metal(nom, params, reglages) : matières en cache ;
+//   peinture(…) / laque(nom, params, reglages) : tôle peinte du support ; / metal(nom, params, reglages) : matières en cache ;
 //   etat(geometrie, graine, fn)  : attribut aEtat = creux (0 à 1), relief exposé (0 à 1 ; −1 : jamais écaillé), graine.
 // Les arêtes vives et angles rentrants viennent aussi de `preparer` (patine-outils : aVif, aCreux).
 import * as THREE from 'three';
@@ -32,6 +32,7 @@ varying vec3 vClVif;
 varying vec3 vClCreux;
 uniform vec4 uClA;   // usure, bord, grain, taille du grain
 uniform vec3 uClB;   // crasse, poussière, rayures
+uniform float uClSol; // 1 : la pièce pose au sol à y = 0 (laque)
 uniform vec3 uClFond;
 uniform vec3 uClSale;
 uniform vec3 uClTerre;
@@ -107,6 +108,50 @@ const PEINTURE = /* glsl */`
   diffuseColor.rgb = mix( diffuseColor.rgb, uClTerre, po * 0.7 );
   roughnessFactor = mix( roughnessFactor, 0.9, po );
   clCC *= 1.0 - min( 1.0, cr * 0.9 + po * 0.9 + raie * 0.4 );`;
+// Laque sur tôle soudée (support) : lustre inégal, micro-rayures, voile de poussière sur les dessus et dans les angles,
+// arêtes ternies par endroits, frottement au sol. Rien n'est semé en pleine face.
+const LAQUE = /* glsl */`
+  float haut = smoothstep( 0.75, 0.98, sN.y ), g0 = 0.6 * n4 + 0.4 * n3;
+  // Lustre : passes larges et douces, plus un grain net très fin.
+  float lus = 0.6 * n1 + 0.4 * n2;
+  diffuseColor.rgb *= 1.0 + 0.06 * ( n1 - 0.5 ) + 0.03 * ( n2 - 0.5 ) + 0.1 * ( n4 - 0.5 );
+  roughnessFactor = clamp( roughnessFactor * ( 1.0 + 0.28 * ( lus - 0.5 ) + 0.35 * ( n4 - 0.5 ) ), 0.16, 1.0 );
+  clCC *= clamp( 1.0 - 0.3 * smoothstep( 0.25, 0.85, lus ), 0.0, 1.0 );
+  // Micro-rayures : fines, longues, surtout visibles dans le reflet.
+  float mr = smoothstep( 0.7, 0.9, r1 ) * smoothstep( 0.35, 0.65, n2 ) * fr;
+  float tr = max( raie, mr * 0.45 * uClB.z );
+  diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.1 + vec3( 0.045, 0.03, 0.026 ), tr * 0.6 );
+  roughnessFactor = mix( roughnessFactor, 0.72, tr * 0.6 );
+  clCC *= 1.0 - 0.7 * tr;
+  // Arête : partout un peu ternie ; à nu par bouts seulement, davantage là où la clé ou le sol frotte.
+  float sol = uClSol * exp( - max( sP.y, 0.0 ) / 0.0045 );
+  float ar = exp( - dVif / uClA.y ) * ( 1.0 - couvert );
+  float bout = smoothstep( 0.52, 0.82, 0.55 * n1 + 0.45 * n2 + 0.3 * porte );
+  float nu = smoothstep( 0.34, 0.6, ar * ( 0.25 + bout ) * ( 0.55 + 0.9 * g0 ) * ( 0.6 + uClA.x ) + 0.45 * sol * bout * g0 );
+  float ap = smoothstep( 0.16, 0.36, ar * ( 0.25 + bout ) * ( 0.55 + 0.9 * g0 ) * ( 0.6 + uClA.x ) ) * ( 1.0 - nu );
+  // Siège : la laque s'use en fondu, dans le sens du glissement, jusqu'à l'acier.
+  float use = smoothstep( 0.5, 1.0, porte ) * smoothstep( 0.32, 0.72, 0.4 * n1 + 0.3 * n2 + 0.3 * r1 );
+  ap = max( ap, use * ( 1.0 - use ) * 2.0 );
+  nu = max( nu, use * 0.9 );
+  roughnessFactor = mix( roughnessFactor, 0.6, ar * 0.7 );
+  clCC *= 1.0 - 0.75 * ar;
+  diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.5, 0.42, 0.4 ), ap * 0.7 );
+  diffuseColor.rgb = mix( diffuseColor.rgb, uClFond * ( 0.75 + 0.6 * n4 ) * mix( vec3( 1.0 ), vec3( 0.95, 0.66, 0.5 ), smoothstep( 0.45, 0.7, n2 ) * 0.5 ), nu );
+  metalnessFactor = mix( metalnessFactor, 0.6, nu );
+  roughnessFactor = mix( roughnessFactor, 0.44 + 0.16 * n3, nu );
+  clCC *= 1.0 - nu;
+  // Crasse au pied des cordons et dans les angles : étroite, fondue, inégale le long du joint.
+  float cr = creux * creux * ( 0.35 + 0.9 * smoothstep( 0.25, 0.75, 0.5 * n1 + 0.5 * n2 ) ) * ( 0.8 + 0.4 * g0 ) * uClB.x;
+  cr = clamp( cr, 0.0, 0.85 );
+  diffuseColor.rgb = mix( diffuseColor.rgb, uClSale * ( 0.8 + 0.7 * n4 ), cr );
+  // Poussière de roc : voile sur les dessus, plus dense vers les angles ; trace de sol au bas de la base.
+  float bas = uClSol * smoothstep( 0.03 + 0.03 * n1, 0.0, sP.y ) * ( 0.6 + 0.4 * n2 );
+  float po = uClB.y * ( haut * ( 0.42 + 0.25 * ( lus - 0.5 ) ) + 1.3 * creux * ( 1.0 - creux ) * 2.0 + 0.12 ) + 0.4 * bas;
+  po = clamp( po * ( 0.3 + 1.4 * g0 ), 0.0, 0.7 );
+  diffuseColor.rgb = mix( diffuseColor.rgb, uClTerre * ( 0.85 + 0.3 * n4 ), po );
+  roughnessFactor = mix( roughnessFactor, 0.88, min( 1.0, po * 1.6 + cr ) );
+  metalnessFactor *= 1.0 - max( po, cr );
+  clCC *= 1.0 - min( 1.0, cr + po * 1.8 );`;
 const METAL = /* glsl */`
   // Peau de forge sombre, polie sur les arêtes et là où les pièces frottent ; piqûres et graisse noire dans les creux.
   float ch = vif * 0.95 + ( n1 - 0.5 ) * 0.2 + ( n2 - 0.5 ) * 0.1 + ( n3 - 0.5 ) * 0.15 + ( n4 - 0.5 ) * 0.2;
@@ -127,10 +172,10 @@ const METAL = /* glsl */`
 
 function injecter(sh, p, genre) {
   const c = (v) => ({ value: new THREE.Color(v) }), avant = (s, a, b) => { if (!s.includes(a)) throw new Error(`matière des clés : « ${a} » absent du programme`); return s.replace(a, b); };
-  Object.assign(sh.uniforms, { uClA: { value: new THREE.Vector4(p.usure, p.bord, p.grain, p.gros) }, uClB: { value: new THREE.Vector3(p.crasse, p.poussiere, p.rayures) }, uClFond: c(p.fond), uClSale: c(p.sale), uClTerre: c(p.terre) });
+  Object.assign(sh.uniforms, { uClA: { value: new THREE.Vector4(p.usure, p.bord, p.grain, p.gros) }, uClB: { value: new THREE.Vector3(p.crasse, p.poussiere, p.rayures) }, uClSol: { value: p.sol || 0 }, uClFond: c(p.fond), uClSale: c(p.sale), uClTerre: c(p.terre) });
   sh.vertexShader = avant(avant(sh.vertexShader, 'varying vec3 vSurfP;', `varying vec3 vSurfP;${VERT_PARS}`), 'vSurfP = position;', `vSurfP = position;${VERT}`);
   sh.fragmentShader = avant(avant(avant(sh.fragmentShader, '// Pente 3D (repère pièce)', `${PARS}\n// Pente 3D (repère pièce)`),
-    '#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${DEBUT}${genre === 'metal' ? METAL : PEINTURE}${FIN}`),
+    '#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${DEBUT}${{ metal: METAL, laque: LAQUE }[genre] || PEINTURE}${FIN}`),
   '#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\n  material.clearcoat *= clCC;\n#endif');
 }
 /** Attache le programme à la matière et à ses clones (survol, sélection, coupe : la visionneuse reprogramme le clone). */
@@ -158,6 +203,7 @@ function matiere(nom, base, params, fini, regl, p, genre) {
   return m;
 }
 export const peinture = (nom, params, p = {}, env = 1.05) => matiere(nom, 'red', params, 'cast', { env }, p, 'peinture');
+export const laque = (nom, params, p = {}, env = 1.05) => matiere(nom, 'red', params, 'cast', { env }, p, 'laque');
 export const metal = (nom, params, p = {}, env = 1.5) => matiere(nom, 'darkSteel', params, 'cast', { env }, p, 'metal');
 
 /** Pose aEtat (creux, exposé, graine) ; garde ce que la géométrie porte déjà. fn(x, y, z) → [creux, exposé]. */
