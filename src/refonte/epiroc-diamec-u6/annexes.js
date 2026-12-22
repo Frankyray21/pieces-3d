@@ -64,16 +64,32 @@ function carrosserie() {
   g.add(box(0.06, 0.13, 0.05, 'castAlu', { r: 0.005, pos: [-0.81, 0.98, 0.12] }), cyl(0.013, 0.05, 'zinc', { axis: 'z', pos: [-0.81, 0.96, 0.17], seg: 16 }), cyl(0.013, 0.05, 'zinc', { axis: 'z', pos: [-0.81, 0.96, 0.07], seg: 16 }), cyl(0.013, 0.05, 'zinc', { axis: 'z', pos: [-0.81, 1.01, 0.07], seg: 16 }));
   g.add(S.lathe([[0, 0], [0.03, 0], [0.034, 0.006], [0.034, 0.13], [0.026, 0.14], [0.026, 0.16], [0.04, 0.165], [0.04, 0.19], [0, 0.19]], P, { axis: 'z', seg: 32, pos: [-0.8, 1.165, -0.27] }), box(0.09, 0.012, 0.3, G, { r: 0.002, pos: [-0.79, 1.12, 0.05] }), box(0.07, 0.06, 0.12, P, { r: 0.005, pos: [-0.79, 1.156, 0.06] }));
   // pompe principale et pompe de service en ligne avec le moteur (figure 9.14)
-  const p = new THREE.Group();
-  p.add(S.lathe([[0, 0], [0.16, 0], [0.165, 0.01], [0.165, 0.03], [0.12, 0.05], [0.12, 0.09], [0, 0.09]], P, { axis: '-x', seg: 48 }), box(0.03, 0.2, 0.2, P, { r: 0.02, pos: [-0.1, 0, 0] }));
-  p.add(S.lathe([[0, 0.1], [0.082, 0.1], [0.094, 0.13], [0.094, 0.23], [0.075, 0.25], [0.075, 0.27], [0, 0.27]], P, { axis: '-x', seg: 40 }), box(0.07, 0.05, 0.05, P, { r: 0.006, pos: [-0.18, 0.11, 0] }), cyl(0.018, 0.09, 'zinc', { axis: 'z', pos: [-0.17, 0.135, 0], seg: 18 }));
-  p.add(S.lathe([[0, 0.27], [0.062, 0.27], [0.066, 0.29], [0.066, 0.37], [0.05, 0.4], [0, 0.4]], P, { axis: '-x', seg: 36 }), box(0.05, 0.04, 0.04, P, { r: 0.005, pos: [-0.33, 0.08, 0] }));
-  p.add(S.tube([[-0.235, -0.05, 0.07], [-0.235, -0.05, 0.15], [-0.235, -0.03, 0.185], [-0.235, 0.03, 0.2], [-0.235, 0.22, 0.2]], 0.032, P, { ends: 'none' }), S.ring(0.046, 0.033, 0.03, 'zinc', { pos: [-0.235, 0.19, 0.2] }), box(0.03, 0.07, 0.07, P, { r: 0.006, pos: [-0.33, 0, -0.075] }), S.boltCircle(4, 0.075, 0.016, 0, 'darkSteel', { axis: '-x', pos: [-0.115, 0, 0], phase: Math.PI / 4 }));
+  const p = new THREE.Group(), F = M.fonteGrise;
+  const oct = (r, y = 0) => [0, 1, 2, 3, 4, 5, 6, 7].map((k) => { const a = (k + 0.5) * Math.PI / 4; return [Math.cos(a) * r * 1.082, y + Math.sin(a) * r * 1.082, r * 0.16]; });
+  const bloc = (x0, x1, r, y = 0) => toleZY(oct(r, y), Math.abs(x1 - x0) - 0.008, F, { x: (x0 + x1) / 2 });
+  const obt = (x, y, z, r, axis) => p.add(cyl(r, 0.006, F, { axis, pos: [x, y, z], seg: 24 }), S.bolt(r * 0.95, 0, M.visNoire, { axis, pos: [x, y, z + (axis === 'z' ? 0.003 : -0.003)] }));
+  // bout du moteur, bride carrée à quatre vis
+  p.add(S.lathe([[0, 0], [0.18, 0], [0.186, 0.008], [0.186, 0.05], [0.178, 0.062], [0, 0.062]], P, { axis: '-x', seg: 60 }));
+  p.add(toleZY(arrondi(rect(-0.112, -0.112, 0.112, 0.112), 0.02), 0.02, F, { x: -0.072 }), vis([[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => [-0.082, a * 0.09, b * 0.09]), 0.018, '-x', M.visTerne));
+  // A pompe principale : corps moulé à pans, plus étroit vers l'arrière, joint des deux moitiés
+  p.add(bloc(-0.08, -0.165, 0.098), bloc(-0.163, -0.172, 0.088), bloc(-0.17, -0.262, 0.094), S.lathe([[0, 0], [0.074, 0], [0.074, 0.03], [0, 0.03]], F, { axis: '-x', seg: 44, pos: [-0.258, 0, 0] }));
+  p.add(box(0.07, 0.055, 0.05, F, { r: 0.006, pos: [-0.17, 0.112, 0] }), box(0.03, 0.03, 0.05, F, { r: 0.004, pos: [-0.215, 0.1, 0] }), cyl(0.021, 0.018, M.raccord, { axis: 'z', pos: [-0.17, 0.135, 0.034], seg: 24 }), cyl(0.012, 0.03, M.raccord, { axis: '-z', pos: [-0.16, 0.12, -0.036], seg: 16 }), S.nut(0.02, 0.01, M.raccord, { axis: 'z', pos: [-0.16, 0.12, -0.05] }));
+  obt(-0.12, -0.02, 0.098, 0.018, 'z');
+  // aspiration : bride à quatre vis, coude moulé, manchette et collier vers le dessous du réservoir
+  p.add(at(S.extrude(arrondi(rect(-0.045, -0.045, 0.045, 0.045), 0.014), 0.02, F), [-0.225, -0.035, 0.101]), vis([[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => [-0.225 + a * 0.033, -0.035 + b * 0.033, 0.111]), 0.012, 'z', M.visTerne));
+  p.add(S.tube([[-0.225, -0.035, 0.1], [-0.225, -0.035, 0.145], [-0.225, -0.024, 0.178], [-0.225, 0.005, 0.193], [-0.225, 0.05, 0.196], [-0.225, 0.09, 0.196]], 0.034, F, { ends: 'none', seg: 40, radial: 24 }), S.ring(0.038, 0.03, 0.02, F, { pos: [-0.225, 0.085, 0.196] }), S.shell(0.041, 0.034, 0.15, 'rubber', { pos: [-0.225, 0.155, 0.196] }));
+  for (const y of [0.105, 0.2]) p.add(S.ring(0.0435, 0.0405, 0.012, 'zinc', { pos: [-0.225, y, 0.196] }), box(0.016, 0.014, 0.014, 'zinc', { r: 0.002, pos: [-0.225, y, 0.243] }));
+  // B pompe de service, en tandem : bride en losange, corps à pans, bout arrondi
+  p.add(toleZY(arrondi([[-0.1, 0, 0.022], [0, 0.076, 0.05], [0.1, 0, 0.022], [0, -0.076, 0.05]]), 0.018, F, { x: -0.297 }), vis([[-0.306, 0, 0.081], [-0.306, 0, -0.081]], 0.014, '-x', M.visTerne));
+  p.add(bloc(-0.304, -0.37, 0.069), S.lathe([[0, 0], [0.066, 0], [0.066, 0.022], [0.058, 0.036], [0.03, 0.042], [0, 0.042]], F, { axis: '-x', seg: 40, pos: [-0.368, 0, 0] }), box(0.046, 0.039, 0.04, F, { r: 0.003, pos: [-0.33, 0.0862, 0] }));
+  obt(-0.335, 0.012, 0.069, 0.013, 'z');
+  p.add(box(0.05, 0.05, 0.022, F, { r: 0.007, pos: [-0.365, -0.03, 0.068] }), S.ring(0.0175, 0.013, 0.003, 'steel', { axis: 'z', pos: [-0.365, -0.03, 0.08] }), cyl(0.013, 0.003, M.trou, { axis: 'z', pos: [-0.365, -0.03, 0.0785], seg: 20 }), vis([[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => [-0.365 + a * 0.0185, -0.03 + b * 0.0185, 0.079]), 0.006, 'z'));
+  p.add(male(prise([-0.35, 0.02, -0.066], [0, 0, -1]), 0.0095, { bouchon: true }).objet);
   g.add(at(p, [-0.36, 0.36, -0.08]));
   // flexibles du groupe, derrière la cloison : pompe principale → P1 ; T et pompe de service → bloc du filtre de retour
-  g.add(flexible(prise([-0.53, 0.495, -0.035], [0, 0, 1]), prise([-0.855, 0.53, 0.235], [1, 0, 0]), 0.015, { libres: [{ k: 0.45 }] }));
+  g.add(flexible(prise([-0.53, 0.495, -0.037], [0, 0, 1]), prise([-0.855, 0.53, 0.235], [1, 0, 0]), 0.015, { libres: [{ k: 0.45 }] }));
   g.add(flexible(prise([-0.855, 0.45, 0.235], [1, 0, 0]), prise([-0.81, 0.915, 0.12], [0, -1, 0]), 0.0125, { versA: [0, 0.45, -0.9], libres: [{ k: 0.45 }] }));
-  g.add(flexible(prise([-0.69, 0.46, -0.08], [0, 1, 0]), prise([-0.81, 0.96, 0.045], [0, 0, -1]), 0.009, { versA: [-0.94, 0, 0.34], versB: [0, -1, 0], libres: [{ k: 0.34 }] }));
+  g.add(flexible(prise([-0.69, 0.465, -0.08], [0, 1, 0]), prise([-0.81, 0.96, 0.045], [0, 0, -1]), 0.009, { versA: [-0.94, 0, 0.34], versB: [0, -1, 0], libres: [{ k: 0.34 }] }));
   return fondre(g);
 }
 function porte(g, y0, y1) { // porte à charnières, poignée à gauche (vue de face)
@@ -216,24 +232,24 @@ export function P05(api) {
 // ------------------------------------------------------------------ P06 (l'opérateur est du côté +Z)
 /** opts.suite : le câble principal continue jusqu'au manipulateur (P01) et se trace là-bas ; sinon il finit au sol par sa fiche. */
 export function P06(api, opts = {}) {
-  const YB = 0.97, N = M.noir, W = 0.5;
+  const YB = 0.97, W = 0.5;
   const c = new THREE.Group();
   // bac long, pupitre central à pans, étiquette
-  c.add(at(S.extrude(arrondi([[-W / 2, -0.055, 0.02], [W / 2, -0.055, 0.02], [W / 2, 0.055, 0.02], [W / 2 - 0.05, 0.075, 0.02], [-W / 2 + 0.05, 0.075, 0.02], [-W / 2, 0.055, 0.02]]), 0.055, N, { bevel: 0.002 }), [0, YB + 0.03, 0], [-Math.PI / 2, 0, 0]));
-  c.add(at(S.extrude(arrondi([[-0.078, 0.055], [0.078, 0.055], [0.052, 0.118, 0.006], [-0.052, 0.118, 0.006]]), 0.1, N, { bevel: 0.002 }), [0, YB, -0.005]));
+  c.add(at(S.extrude(arrondi([[-W / 2, -0.055, 0.02], [W / 2, -0.055, 0.02], [W / 2, 0.055, 0.02], [W / 2 - 0.05, 0.075, 0.02], [-W / 2 + 0.05, 0.075, 0.02], [-W / 2, 0.055, 0.02]]), 0.055, J, { bevel: 0.002 }), [0, YB + 0.03, 0], [-Math.PI / 2, 0, 0]));
+  c.add(at(S.extrude(arrondi([[-0.078, 0.055], [0.078, 0.055], [0.052, 0.118, 0.006], [-0.052, 0.118, 0.006]]), 0.1, J, { bevel: 0.002 }), [0, YB, -0.005]));
   c.add(at(S.nameplate(0.07, 0.034, { material: 'zinc' }), [0, YB + 0.088, 0.048]));
   // tôles de protection des boutons : plateau, montant plié, coupole
   for (const s of [1, -1]) {
     const x = s * 0.17;
-    c.add(at(S.extrude(arrondi([[-0.075, -0.06, 0.02], [0.02, -0.066, 0.03], [0.078, -0.035, 0.03], [0.078, 0.035, 0.03], [0.02, 0.066, 0.03], [-0.075, 0.06, 0.02]]).map(([a, b]) => [a * s, b]).slice()[s > 0 ? 'slice' : 'reverse'](), 0.004, N), [x, YB + 0.062, 0], [-Math.PI / 2, 0, 0]));
-    c.add(at(S.extrude(arrondi([[-0.05, -0.055, 0.015], [0.02, -0.062, 0.03], [0.075, -0.032, 0.03], [0.075, 0.032, 0.03], [0.02, 0.062, 0.03], [-0.05, 0.055, 0.015]]).map(([a, b]) => [a * s, b])[s > 0 ? 'slice' : 'reverse'](), 0.004, N), [x, YB + 0.148, 0], [-Math.PI / 2, 0, 0]));
-    c.add(at(box(0.004, 0.092, 0.105, N, { r: 0.001 }), [x - s * 0.062, YB + 0.105, 0], [0, 0, -s * 0.28]));
+    c.add(at(S.extrude(arrondi([[-0.075, -0.06, 0.02], [0.02, -0.066, 0.03], [0.078, -0.035, 0.03], [0.078, 0.035, 0.03], [0.02, 0.066, 0.03], [-0.075, 0.06, 0.02]]).map(([a, b]) => [a * s, b]).slice()[s > 0 ? 'slice' : 'reverse'](), 0.004, P), [x, YB + 0.062, 0], [-Math.PI / 2, 0, 0]));
+    c.add(at(S.extrude(arrondi([[-0.05, -0.055, 0.015], [0.02, -0.062, 0.03], [0.075, -0.032, 0.03], [0.075, 0.032, 0.03], [0.02, 0.062, 0.03], [-0.05, 0.055, 0.015]]).map(([a, b]) => [a * s, b])[s > 0 ? 'slice' : 'reverse'](), 0.004, P), [x, YB + 0.148, 0], [-Math.PI / 2, 0, 0]));
+    c.add(at(box(0.004, 0.092, 0.105, P, { r: 0.001 }), [x - s * 0.062, YB + 0.105, 0], [0, 0, -s * 0.28]));
     c.add(vis([[x - s * 0.045, YB + 0.064, 0.04], [x - s * 0.045, YB + 0.064, -0.04]], 0.007, 'y'));
   }
   // pied : profilé, platine de sol en tôle, goussets, câble agrafé
-  c.add(at(S.extrude(arrondi([[-0.03, -0.02, 0.006], [0.03, -0.02, 0.006], [0.03, 0.02, 0.006], [-0.03, 0.02, 0.006]]), YB - 0.01, N, { holes: [arrondi(rect(-0.026, -0.016, 0.026, 0.016), 0.004)] }), [0, YB / 2 + 0.005, 0], [-Math.PI / 2, 0, 0]));
-  c.add(box(0.09, 0.006, 0.08, N, { pos: [0, YB + 0.002, 0], r: 0.001 }), at(S.plate(0.4, 0.36, 0.008, N, { r: 0.02, holes: [[-0.17, -0.15, 0.008], [0.17, -0.15, 0.008], [-0.17, 0.15, 0.008], [0.17, 0.15, 0.008]] }), [0, 0.004, 0]));
-  for (const s of [1, -1]) c.add(at(S.extrude([[0.03, 0], [0.1, 0], [0.03, 0.09]].map(([a, b]) => [a * s, b])[s > 0 ? 'slice' : 'reverse'](), 0.006, N), [0, 0.008, 0]), S.weld([[-0.03, 0.01, s * 0.022], [0.03, 0.01, s * 0.022]], 0.006, N));
+  c.add(at(S.extrude(arrondi([[-0.03, -0.02, 0.006], [0.03, -0.02, 0.006], [0.03, 0.02, 0.006], [-0.03, 0.02, 0.006]]), YB - 0.01, G, { holes: [arrondi(rect(-0.026, -0.016, 0.026, 0.016), 0.004)] }), [0, YB / 2 + 0.005, 0], [-Math.PI / 2, 0, 0]));
+  c.add(box(0.09, 0.006, 0.08, G, { pos: [0, YB + 0.002, 0], r: 0.001 }), at(S.plate(0.4, 0.36, 0.008, G, { r: 0.02, holes: [[-0.17, -0.15, 0.008], [0.17, -0.15, 0.008], [-0.17, 0.15, 0.008], [0.17, 0.15, 0.008]] }), [0, 0.004, 0]));
+  for (const s of [1, -1]) c.add(at(S.extrude([[0.03, 0], [0.1, 0], [0.03, 0.09]].map(([a, b]) => [a * s, b])[s > 0 ? 'slice' : 'reverse'](), 0.006, G), [0, 0.008, 0]), S.weld([[-0.03, 0.01, s * 0.022], [0.03, 0.01, s * 0.022]], 0.006, G));
   // deux câbles descendent du bac au pied, agrafés au profilé : vers le manipulateur (gauche) et de la pédale (droite)
   const pc = [-0.07, 0.07].map((x) => presseEtoupe(prise([x, YB + 0.0025, 0], [0, -1, 0]), 0.0055));
   c.add(pc[0].objet, pc[1].objet);

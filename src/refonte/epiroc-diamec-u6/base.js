@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as S from '../../viewer/shapes.js';
 import { withFinish } from '../../viewer/materials.js';
+import { patiner } from './patine.js';
 
 export const V3 = (a) => (a instanceof THREE.Vector3 ? a.clone() : new THREE.Vector3(...a));
 const { at, group } = S;
@@ -22,9 +23,17 @@ function simple(name, p, fin) {
   return fin ? withFinish(m, fin) : m;
 }
 export const M = {
-  jaune: peinture('jauneEpiroc', 0xf1c10c),
-  gris: peinture('grisAnthracite', 0x4a5157, { roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.35 }, 'paintSatin'),
+  // trois états du jaune : tôle pliée (à peine voilée), pièce moulée (grain de fonderie sous la peinture)
+  jaune: patiner(peinture('jauneEpiroc', 0xf1c10c), { voile: 0.007 }),
+  fonte: patiner(peinture('jauneMoule', 0xecba0e, { roughness: 0.56, clearcoat: 0.32, clearcoatRoughness: 0.34 }, 'cast', { fine: 0.06, wave: 0.022, rough: 0.2, tint: 0.09, fs: 21, env: 1 }), { grain: 0.2 }),
+  gris: patiner(peinture('grisAnthracite', 0x4a5157, { roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.35 }, 'paintSatin'), { voile: 0.006, sale: 0.4 }),
   grisPale: peinture('grisMoteur', 0x7f878b, { roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.4 }, 'paintSatin'),
+  fonteGrise: patiner(peinture('griseMoulee', 0x9b9d95, { roughness: 0.6, clearcoat: 0.15, clearcoatRoughness: 0.5 }, 'cast', { fine: 0.085, wave: 0.022, rough: 0.2, tint: 0.1, fs: 22, env: 1.1 }), { grain: 0.2 }),
+  // acier : tubes étirés (lisses, reflets longs), raccords zingués ternes, visserie brunie ou zinguée ternie
+  tube: simple('acierEtire', { color: 0xc3c6c8, metalness: 1, roughness: 0.23 }, 'chrome'),
+  raccord: simple('raccordZingue', { color: 0x8f9088, metalness: 0.95, roughness: 0.43 }, 'machined'),
+  visNoire: simple('visBrunie', { color: 0x34363a, metalness: 0.8, roughness: 0.42 }, 'oxide'),
+  visTerne: simple('visTernie', { color: 0x9c9a90, metalness: 0.95, roughness: 0.5 }, 'machined'),
   noir: peinture('noirVerin', 0x232527, { roughness: 0.4, clearcoat: 0.7, clearcoatRoughness: 0.2 }, 'paintDark'),
   rouge: peinture('rougeUrgence', 0xc4161a, { roughness: 0.35 }),
   bleu: simple('bandeBleue', { color: 0x0f8ea3, roughness: 0.5 }),
@@ -59,15 +68,17 @@ export function fondre(g, hautUsure = null) {
         for (let i = 0; i < a.length; i += 9) for (let j = 0; j < 3; j++) { const t = a[i + 3 + j]; a[i + 3 + j] = a[i + 6 + j]; a[i + 6 + j] = t; }
       }
     }
-    const ang = o.geometry.userData.edgeAngle || 0, cle = o.material.uuid + ang;
-    if (!lots.has(cle)) lots.set(cle, { mat: o.material, ang, geos: [] });
+    // un boyau étiqueté (outil Circuits) garde son maillage à lui
+    const ang = o.geometry.userData.edgeAngle || 0, circuit = o.userData.circuit ? o.userData : null, cle = circuit ? o.uuid : o.material.uuid + ang;
+    if (!lots.has(cle)) lots.set(cle, { mat: o.material, ang, geos: [], circuit });
     lots.get(cle).geos.push(geo);
   });
   const out = new THREE.Group();
-  for (const { mat, ang, geos } of lots.values()) {
+  for (const { mat, ang, geos, circuit } of lots.values()) {
     const geo = geos.length > 1 ? mergeGeometries(geos, false) : geos[0];
     if (ang) geo.userData.edgeAngle = ang;
     const o = new THREE.Mesh(geo, mat);
+    if (circuit) for (const k of ['circuit', 'circuitLabel', 'circuitFrom', 'circuitTo', 'noEdges', 'hautUsure']) if (circuit[k] != null) o.userData[k] = circuit[k];
     if (hautUsure != null) o.userData.hautUsure = hautUsure; // boyaux au sol : saleté légère, pas de boue uniforme
     out.add(o);
   }
@@ -115,7 +126,16 @@ export function oblong(x, y, w, h, n = 6) {
 }
 export const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 /** Boulons posés sur une face : points, axe des têtes. */
-export const vis = (pts, d = 0.016, axis = 'z', mat = 'zinc', len = 0) => S.boltSet(pts, d, len, mat, { axis });
+export function vis(pts, d = 0.016, axis = 'z', mat = null, len = 0) {
+  // sans matière imposée : petites vis brunies, grosses zinguées, quelques-unes ternies ; têtes arrêtées à des angles différents
+  const g = new THREE.Group(), l = axis.at(-1);
+  pts.forEach((p, i) => {
+    const h = Math.abs(Math.sin(p[0] * 91.7 + p[1] * 53.3 + p[2] * 37.1 + i * 2.4) * 437.5) % 1;
+    const o = S.boltSet([[0, 0, 0]], d, len, mat || (d <= 0.0125 ? M.visNoire : h > 0.68 ? M.visTerne : 'zinc'), { axis }), q = new THREE.Group();
+    q.add(o); q.rotation[l] = h * 1.05; q.position.set(...p); g.add(q);
+  });
+  return g;
+}
 /** Tube rectangulaire creux le long de X, de x0 à x1, centré en (y, z). */
 export function tubeRectX(x0, x1, y, z, h, w, e, mat) {
   const p = rect(-w / 2, -h / 2, w / 2, h / 2), i = rect(-w / 2 + e, -h / 2 + e, w / 2 - e, h / 2 - e);
@@ -158,11 +178,15 @@ export function chaine(pts, W, H, pas = 0.062) {
 }
 
 // ------------------------------------------------------------------ marquages (traits plats, sans image)
+// Lettres sans empattement en traits à bouts ronds : lignes brisées dans une case de 1 × 1, arcs compris.
+const arcL = (cx, cy, rx, ry, a0, a1, n = 9) => Array.from({ length: n + 1 }, (_, i) => { const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
 const L = {
-  A: [[0, 0, 0.5, 1], [0.5, 1, 1, 0], [0.2, 0.36, 0.8, 0.36]], C: [[1, 1, 0, 1], [0, 1, 0, 0], [0, 0, 1, 0]], D: [[0, 0, 0, 1], [0, 1, 0.7, 1], [0.7, 1, 1, 0.7], [1, 0.7, 1, 0.3], [1, 0.3, 0.7, 0], [0.7, 0, 0, 0]],
-  E: [[0, 0, 0, 1], [0, 1, 1, 1], [0, 0.5, 0.8, 0.5], [0, 0, 1, 0]], I: [[0.5, 0, 0.5, 1]], M: [[0, 0, 0, 1], [0, 1, 0.5, 0.3], [0.5, 0.3, 1, 1], [1, 1, 1, 0]], S: [[1, 1, 0, 1], [0, 1, 0, 0.5], [0, 0.5, 1, 0.5], [1, 0.5, 1, 0], [1, 0, 0, 0]],
-  R: [[0, 0, 0, 1], [0, 1, 1, 1], [1, 1, 1, 0.5], [1, 0.5, 0, 0.5], [0.45, 0.5, 1, 0]], T: [[0, 1, 1, 1], [0.5, 1, 0.5, 0]], X: [[0, 0, 1, 1], [0, 1, 1, 0]], 6: [[1, 1, 0, 1], [0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 1, 0.5], [1, 0.5, 0, 0.5]],
-  1: [[0.2, 0.75, 0.5, 1], [0.5, 1, 0.5, 0]], 0: [[0, 0, 0, 1], [0, 1, 1, 1], [1, 1, 1, 0], [1, 0, 0, 0]], K: [[0, 0, 0, 1], [0, 0.4, 1, 1], [0.35, 0.6, 1, 0]], G: [[1, 1, 0, 1], [0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 1, 0.5], [1, 0.5, 0.5, 0.5]],
+  A: [[[0, 0], [0.5, 1], [1, 0]], [[0.17, 0.34], [0.83, 0.34]]], C: [arcL(0.52, 0.5, 0.52, 0.5, 48, 312, 16)],
+  D: [[[0, 0], [0, 1], [0.42, 1], ...arcL(0.42, 0.5, 0.58, 0.5, 90, -90, 14), [0, 0]]], E: [[[0.92, 1], [0, 1], [0, 0], [0.92, 0]], [[0, 0.52], [0.8, 0.52]]], I: [[[0.5, 0], [0.5, 1]]],
+  M: [[[-0.05, 0], [-0.05, 1], [0.5, 0.22], [1.05, 1], [1.05, 0]]], R: [[[0, 0], [0, 1], [0.55, 1], ...arcL(0.6, 0.755, 0.38, 0.245, 90, -90, 10), [0, 0.51]], [[0.56, 0.51], [1, 0]]],
+  S: [[...arcL(0.5, 0.755, 0.46, 0.245, 28, 262, 12), ...arcL(0.5, 0.25, 0.5, 0.25, 82, -152, 12)]], T: [[[-0.02, 1], [1.02, 1]], [[0.5, 1], [0.5, 0]]], X: [[[0, 0], [1, 1]], [[0, 1], [1, 0]]],
+  6: [[...arcL(0.62, 0.62, 0.6, 0.38, 62, 180, 9), ...arcL(0.5, 0.31, 0.48, 0.31, 180, 540, 20)]], 1: [[[0.2, 0.78], [0.55, 1], [0.55, 0]]], 0: [arcL(0.5, 0.5, 0.46, 0.5, 0, 360, 22)],
+  K: [[[0, 0], [0, 1]], [[0.95, 1], [0, 0.4]], [[0.34, 0.62], [1, 0]]], G: [[...arcL(0.52, 0.5, 0.52, 0.5, 48, 330, 16), [1.0, 0.46], [0.6, 0.46]]],
 };
 /** Traits [x0, y0, x1, y1] du plan XY, face vers +Z, largeur w. */
 export function traits(segs, w, mat) {
@@ -171,11 +195,24 @@ export function traits(segs, w, mat) {
   m.geometry.userData.edgeAngle = 179;
   return m;
 }
-/** Texte à traits, centré, hauteur h. */
+/** Texte centré, hauteur h, traits à bouts et coudes ronds. */
 export function texte(str, h, mat = M.blanc, gras = 0.17) {
-  const lw = h * 0.58, pas = h * 0.86, x0 = -(str.length * pas - (pas - lw)) / 2, segs = [];
-  [...str].forEach((c, i) => (L[c] || []).forEach(([a, b, d, e]) => segs.push([x0 + i * pas + a * lw, (b - 0.5) * h, x0 + i * pas + d * lw, (e - 0.5) * h])));
-  return traits(segs, h * gras, mat);
+  const lw = h * 0.6, e = h * gras, chasse = (c) => (c === ' ' ? h * 0.4 : c === 'I' ? h * 0.34 : lw * (c === 'M' ? 1.12 : 1) + h * 0.3), geos = [];
+  let x = -([...str].reduce((s, c) => s + chasse(c), 0) - h * 0.3) / 2;
+  for (const c of str) {
+    const dx = c === 'I' ? x - 0.5 * lw : c === 'M' ? x + 0.06 * lw : x;
+    for (const l of L[c] || []) {
+      const p = l.map(([a, b]) => [dx + a * lw, (b - 0.5) * (h - e)]);
+      p.forEach(([u, v], i) => {
+        if (i) { const [s, t] = p[i - 1]; geos.push(new THREE.PlaneGeometry(Math.hypot(u - s, v - t), e).rotateZ(Math.atan2(v - t, u - s)).translate((u + s) / 2, (v + t) / 2, 0).toNonIndexed()); }
+        geos.push(new THREE.CircleGeometry(e / 2, 10).translate(u, v, 0).toNonIndexed());
+      });
+    }
+    x += chasse(c);
+  }
+  const m = new THREE.Mesh(mergeGeometries(geos), mat);
+  m.geometry.userData.edgeAngle = 179;
+  return m;
 }
 /** Plaque de danger « écrasement des mains » (section 3.2 du manuel RHS), redessinée simplement ; face vers +Z. */
 export function plaqueMain(c) {

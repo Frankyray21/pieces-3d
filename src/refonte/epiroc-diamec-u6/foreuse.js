@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
 import { M, V3, fondre, arrondi, toleXY, toleZY, oblong, rect, vis, tubeRectX, tubeRectZ, verin, chaine, texte } from './base.js';
-import { prise, prisePosee, monter, flexible, presseEtoupe, filer, portee, toron, nappe, gaineSpiralee, semis, gaine } from './boyaux.js';
+import { prise, prisePosee, monter, flexible, presseEtoupe, filer, portee, toron, nappe, gaineSpiralee, semis, gaine, nommer } from './boyaux.js';
 
 const { at, group, box, cyl } = S;
 const J = M.jaune, G = M.gris;
@@ -99,7 +99,7 @@ function patin() {
 function pont() {
   const g = new THREE.Group(), x = 0.08, y = 0.194;
   g.add(S.lathe([[0, 0], [0.335, 0], [0.335, 0.012], [0.322, 0.014], [0.322, 0.03], [0.3, 0.03], [0, 0.03]], 'darkSteel', { seg: 72, pos: [x, y, 0] }));
-  g.add(S.lathe([[0, 0.03], [0.298, 0.03], [0.302, 0.033], [0.302, 0.05], [0.298, 0.053], [0, 0.053]], J, { seg: 72, pos: [x, y, 0] }));
+  g.add(S.lathe([[0, 0.03], [0.298, 0.03], [0.302, 0.033], [0.302, 0.05], [0.298, 0.053], [0, 0.053]], M.fonte, { seg: 72, pos: [x, y, 0] }));
   // quatre brides de serrage du plateau
   for (let i = 0; i < 4; i++) {
     const a = Math.PI / 4 + i * Math.PI / 2, b = group(box(0.075, 0.06, 0.12, G, { r: 0.006 }), at(vis([[0, 0, -0.038], [0, 0, 0], [0, 0, 0.038]], 0.016, 'y', 'darkSteel'), [0, 0.03, 0]));
@@ -169,10 +169,10 @@ function positionneur(pose, R) {
   // retenue de charge ; un tube rigide le relie à l'orifice du fond (P07, vues de côté et de face). Les boyaux arrivent au bloc.
   const m = (x, y, z, mm) => new THREE.Vector3(x, y, z).applyMatrix4(mm);
   const prises = [], poseVerin = (A, B, d, rT, fut) => {
-    g.add(verin(A, B, d, rT, M.noir, fut));
+    g.add(verin(A, B, d, rT, J, fut));
     const u = B.clone().sub(A).normalize(), n = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 0, 1), u).normalize(), w = new THREE.Vector3().crossVectors(u, n);
     const o = new THREE.Group(), r = d / 2, e = fut - 0.085; // o : X le long du fût, Y vers le dessous, Z en travers
-    o.add(box(0.12, 0.05, 0.062, M.noir, { r: 0.004, pos: [e, r + 0.022, 0] }), box(0.05, 0.03, 0.05, M.noir, { r: 0.003, pos: [e, r - 0.004, 0] }));
+    o.add(box(0.12, 0.05, 0.062, M.fonteGrise, { r: 0.004, pos: [e, r + 0.022, 0] }), box(0.05, 0.03, 0.05, M.fonteGrise, { r: 0.003, pos: [e, r - 0.004, 0] }));
     o.add(cyl(0.014, 0.03, 'blackCast', { axis: 'x', pos: [e + 0.074, r + 0.024, 0], seg: 16 }), S.nut(0.02, 0.01, 'zinc', { axis: 'x', pos: [e + 0.093, r + 0.024, 0] }));
     // tube rigide coudé, du bloc à l'orifice du fond, et ses deux écrous
     const yt = r + 0.026, xo = 0.62 * r + 0.045;
@@ -235,32 +235,32 @@ function rotation() {
   }
   g.add(box(0.3, 0.05, 0.24, 'castIron', { pos: [0.4, -0.14, 0], r: 0.004 }));
   // mandrin : fût lisse, couvercle avant percé, joint
-  g.add(S.lathe([[0.047, 0.003], [0.095, 0], [0.117, 0.004], [0.122, 0.012], [0.122, 0.026], [0.126, 0.03], [0.126, 0.225], [0.12, 0.236], [0.047, 0.236], [0.047, 0.003]], J, { axis: 'x', seg: 64 }));
+  g.add(S.lathe([[0.047, 0.003], [0.095, 0], [0.117, 0.004], [0.122, 0.012], [0.122, 0.026], [0.126, 0.03], [0.126, 0.225], [0.12, 0.236], [0.047, 0.236], [0.047, 0.003]], M.fonte, { axis: 'x', seg: 64 }));
   g.add(S.ring(0.062, 0.043, 0.02, 'darkSteel', { axis: 'x', seg: 40, pos: [-0.004, 0, 0] }), S.boltCircle(8, 0.093, 0.014, 0, 'darkSteel', { axis: '-x', pos: [0, 0, 0] }));
   for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; g.add(at(box(0.012, 0.022, 0.03, 'steel'), [0.0, Math.cos(a) * 0.052, Math.sin(a) * 0.052], [-a, 0, 0])); }
   g.add(at(S.bolt(0.02, 0, 'zinc', { axis: 'z' }), [0.18, 0.02, 0.1245]));
   // boîte d'engrenages : corps moulé, dessus en pente nervuré
   const boite = [[0.225, -0.135, 0.02], [0.225, 0.13, 0.02], [0.245, 0.2, 0.03], [0.44, 0.285, 0.03], [0.53, 0.285, 0.008], [0.53, -0.135, 0.008]];
-  g.add(at(S.extrude(arrondi(boite), 0.33, J, { bevel: 0.012 }), [0, 0, -0.012]));
+  g.add(at(S.extrude(arrondi(boite), 0.33, M.fonte, { bevel: 0.012 }), [0, 0, -0.012]));
   for (const sz of [1, -1]) {
     const z = -0.012 + sz * 0.177;
     g.add(box(0.07, 0.03, 0.004, G, { r: 0.002, pos: [0.33, 0.185, z] }), cyl(0.02, 0.006, 'darkSteel', { axis: 'z', pos: [0.42, 0.21, z] }), S.bolt(0.02, 0, 'zinc', { axis: sz > 0 ? 'z' : '-z', pos: [0.455, 0.14, z] }));
     for (const y of [-0.1, 0.02, 0.16, 0.24]) g.add(box(0.035, 0.026, 0.012, J, { r: 0.003, pos: [0.512, y, z] }), S.bolt(0.012, 0, 'darkSteel', { axis: '-x', pos: [0.497, y, z + sz * 0.004] }));
     g.add(at(S.nameplate(0.075, 0.04), [0.33, 0.06, z], sz > 0 ? null : [0, Math.PI, 0]));
   }
-  for (let i = 0; i < 8; i++) g.add(at(box(0.235, 0.012, 0.007, J, { r: 0.002 }), [0.345, 0.249, -0.145 + i * 0.035], [0, 0, 0.41]));
+  for (let i = 0; i < 8; i++) g.add(at(box(0.235, 0.012, 0.007, M.fonte, { r: 0.002 }), [0.345, 0.249, -0.145 + i * 0.035], [0, 0, 0.41]));
   // flasque arrière en fonte grise, sortie de broche creuse
-  g.add(toleZY([[-0.19, -0.14, 0.03], [0.165, -0.14, 0.03], [0.165, 0.2, 0.05], [0.09, 0.3, 0.03], [-0.13, 0.3, 0.03], [-0.19, 0.2, 0.05]], 0.03, M.grisPale, { x: 0.558, trous: [[0, 0, 0.05]] }));
+  g.add(toleZY([[-0.19, -0.14, 0.03], [0.165, -0.14, 0.03], [0.165, 0.2, 0.05], [0.09, 0.3, 0.03], [-0.13, 0.3, 0.03], [-0.19, 0.2, 0.05]], 0.03, M.fonteGrise, { x: 0.558, trous: [[0, 0, 0.05]] }));
   g.add(S.ring(0.082, 0.045, 0.04, 'castIron', { axis: 'x', seg: 48, pos: [0.59, 0, 0] }), S.boltCircle(8, 0.068, 0.012, 0, 'zinc', { axis: 'x', pos: [0.61, 0, 0] }), S.ring(0.052, 0.04, 0.03, 'steel', { axis: 'x', pos: [0.62, 0, 0] }));
   g.add(S.shell(0.046, 0.039, 0.6, 'darkSteel', { axis: 'x', pos: [0.32, 0, 0] }));
   g.add(vis([[-0.17, -0.11], [0.145, -0.11], [-0.17, 0.05], [0.145, 0.05], [-0.17, 0.2], [0.145, 0.18]].map(([z, y]) => [0.573, y, z]), 0.014, 'x', 'darkSteel'));
   // moteur hydraulique à pistons : bride, corps en fonte, tête à plateau variable, bloc de valves
   const zm = ZM, ym = YM;
   const mot = new THREE.Group();
-  mot.add(at(S.extrude(arrondi(rect(-0.1, -0.075, 0.1, 0.075), 0.03), 0.022, M.grisPale), [0.584, ym, zm], [0, Math.PI / 2, 0]), vis([[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => [0.595, ym + b * 0.053, zm + a * 0.078]), 0.016, 'x', 'darkSteel'));
-  mot.add(S.lathe([[0, 0], [0.072, 0], [0.072, 0.02], [0.064, 0.028], [0.066, 0.1], [0.074, 0.112], [0.074, 0.15], [0, 0.15]], M.grisPale, { axis: 'x', seg: 40, pos: [0.59, ym, zm] }));
-  mot.add(at(S.extrude(arrondi([[-0.085, -0.07, 0.02], [0.08, -0.07, 0.02], [0.09, 0.03, 0.03], [0.06, 0.085, 0.02], [-0.06, 0.085, 0.02], [-0.095, 0.03, 0.03]]), 0.1, M.grisPale, { bevel: 0.006 }), [0.79, ym, zm], [0, Math.PI / 2, 0]));
-  for (const y of [-0.035, 0, 0.035]) mot.add(box(0.1, 0.007, 0.18, M.grisPale, { r: 0.002, pos: [0.79, ym + y, zm] }));
+  mot.add(at(S.extrude(arrondi(rect(-0.1, -0.075, 0.1, 0.075), 0.03), 0.022, M.fonteGrise), [0.584, ym, zm], [0, Math.PI / 2, 0]), vis([[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => [0.595, ym + b * 0.053, zm + a * 0.078]), 0.016, 'x', 'darkSteel'));
+  mot.add(S.lathe([[0, 0], [0.072, 0], [0.072, 0.02], [0.064, 0.028], [0.066, 0.1], [0.074, 0.112], [0.074, 0.15], [0, 0.15]], M.fonteGrise, { axis: 'x', seg: 40, pos: [0.59, ym, zm] }));
+  mot.add(at(S.extrude(arrondi([[-0.085, -0.07, 0.02], [0.08, -0.07, 0.02], [0.09, 0.03, 0.03], [0.06, 0.085, 0.02], [-0.06, 0.085, 0.02], [-0.095, 0.03, 0.03]]), 0.1, M.fonteGrise, { bevel: 0.006 }), [0.79, ym, zm], [0, Math.PI / 2, 0]));
+  for (const y of [-0.035, 0, 0.035]) mot.add(box(0.1, 0.007, 0.18, M.fonteGrise, { r: 0.002, pos: [0.79, ym + y, zm] }));
   mot.add(box(0.075, 0.12, 0.13, 'castIron', { r: 0.005, pos: [0.8, ym + 0.02, zm - 0.145] }), box(0.12, 0.035, 0.1, 'castIron', { r: 0.004, pos: [0.77, ym + 0.1, zm + 0.005] }));
   for (const [x, z] of [[0.73, 0.0], [0.77, 0.0], [0.81, 0.0]]) mot.add(cyl(0.015, 0.03, 'blackCast', { pos: [x, ym + 0.13, zm + z], seg: 16 }), S.nut(0.02, 0.008, 'zinc', { pos: [x, ym + 0.149, zm + z] }));
   mot.add(cyl(0.02, 0.07, 'blackCast', { axis: 'x', pos: [0.87, ym + 0.05, zm - 0.14] }), cyl(0.02, 0.07, 'blackCast', { axis: 'x', pos: [0.87, ym, zm - 0.14] }), box(0.03, 0.035, 0.05, 'plastic', { r: 0.004, pos: [0.915, ym + 0.05, zm - 0.14] }));
@@ -268,7 +268,7 @@ function rotation() {
   g.add(mot);
   // console du bout mobile de la chaîne porte-câbles : équerre au chariot, plateau, joues et bride des boyaux
   const [zc, W] = [CH.z, CH.W];
-  g.add(toleXY([[0.03, -0.18], [0.36, -0.18], [0.36, 0.104, 0.01], [0.17, 0.104, 0.01], [0.03, -0.05, 0.03]], 0.008, M.grisPale, { z: -0.232 }), box(0.19, 0.008, 0.24, M.grisPale, { pos: [0.265, 0.1, zc], r: 0.002 }), toleXY([[0.17, 0.1], [0.36, 0.1], [0.36, 0.15, 0.02], [0.17, 0.15, 0.02]], 0.006, M.grisPale, { z: -0.467 }));
+  g.add(toleXY([[0.03, -0.18], [0.36, -0.18], [0.36, 0.104, 0.01], [0.17, 0.104, 0.01], [0.03, -0.05, 0.03]], 0.008, M.fonteGrise, { z: -0.232 }), box(0.19, 0.008, 0.24, M.fonteGrise, { pos: [0.265, 0.1, zc], r: 0.002 }), toleXY([[0.17, 0.1], [0.36, 0.1], [0.36, 0.15, 0.02], [0.17, 0.15, 0.02]], 0.006, M.fonteGrise, { z: -0.467 }));
   for (const sz of [1, -1]) g.add(box(0.05, 0.05, 0.004, 'darkSteel', { r: 0.001, pos: [0.205, 0.129, zc + sz * (W / 2 + 0.004)] }));
   g.add(box(0.026, 0.016, 0.16, 'plastic', { r: 0.003, pos: [0.34, 0.112, zc + 0.007] }), box(0.026, 0.014, 0.16, 'plastic', { r: 0.003, pos: [0.34, 0.158, zc + 0.007] }), vis([[0.34, 0.166, zc - 0.062], [0.34, 0.166, zc + 0.077]], 0.01, 'y'));
   // bossage de l'orifice du mandrin
@@ -280,12 +280,12 @@ function rotation() {
 function porteTige() {
   const g = new THREE.Group(), x0 = 0.055, w = 0.16, xm = x0 + w / 2;
   const prof = [[-0.2, -0.12, 0.008], [0.2, -0.12, 0.008], [0.2, 0.035, 0.012], [0.115, 0.15, 0.012], [-0.115, 0.15, 0.012], [-0.2, 0.035, 0.012]];
-  g.add(toleZY(prof.map(([z, y, r]) => [z * 0.95, y > 0 ? y * 0.95 : y * 0.95, r]), w - 0.03, J, { x: xm, trous: [[0, 0, 0.052]] }));
+  g.add(toleZY(prof.map(([z, y, r]) => [z * 0.95, y > 0 ? y * 0.95 : y * 0.95, r]), w - 0.03, M.fonte, { x: xm, trous: [[0, 0, 0.052]] }));
   for (const x of [x0 + 0.008, x0 + w - 0.008]) g.add(toleZY(prof, 0.016, J, { x, trous: [[0, 0, 0.052]] }));
   // guides avant et arrière boulonnés, mâchoires
   for (const [x, a] of [[x0 - 0.014, '-x'], [x0 + w + 0.018, 'x']]) {
     const e = a === 'x' ? 0.036 : 0.028;
-    g.add(S.ring(0.1, 0.052, e, J, { axis: 'x', seg: 56, pos: [x, 0, 0] }), S.ring(0.062, 0.042, e + 0.006, 'darkSteel', { axis: 'x', seg: 40, pos: [x, 0, 0] }), S.boltCircle(8, 0.082, 0.014, 0, 'zinc', { axis: a, pos: [x + (a === 'x' ? e / 2 : -e / 2), 0, 0] }));
+    g.add(S.ring(0.1, 0.052, e, M.fonte, { axis: 'x', seg: 56, pos: [x, 0, 0] }), S.ring(0.062, 0.042, e + 0.006, 'darkSteel', { axis: 'x', seg: 40, pos: [x, 0, 0] }), S.boltCircle(8, 0.082, 0.014, 0, 'zinc', { axis: a, pos: [x + (a === 'x' ? e / 2 : -e / 2), 0, 0] }));
   }
   for (const sy of [1, -1]) g.add(at(S.extrude(arrondi([[-0.03, 0.036], [0.03, 0.036], [0.03, 0.075], [-0.03, 0.075]], 0.004), 0.09, 'steel'), [xm, 0, 0], [sy > 0 ? 0 : Math.PI, Math.PI / 2, 0]));
   // dessus et pans : barrettes de verrouillage des couvercles, trous de graissage (P01)
@@ -298,8 +298,8 @@ function porteTige() {
   g.add(vis([[-0.05, 0, 0.09], [0.05, 0, 0.09], [-0.05, 0, -0.09], [0.05, 0, -0.09]].map(([x, , z]) => [xm + x, 0.15, z]), 0.014, 'y'));
   g.add(vis([[-0.045, 0.0], [0.045, 0.0], [-0.055, -0.085], [0.055, -0.085], [0, -0.095]].map(([x, y]) => [xm + x, y, 0.2]), 0.016, 'z', 'darkSteel'));
   // côté droit : piston à gaz, deux colonnes et leur traverse (P13 vue de dessus)
-  g.add(cyl(0.085, 0.03, J, { axis: 'z', pos: [xm, 0.0, -0.21] }), S.lathe([[0, 0], [0.062, 0], [0.062, 0.05], [0.054, 0.062], [0, 0.066]], J, { axis: '-z', pos: [xm, 0, -0.222], seg: 40 }), S.boltCircle(6, 0.074, 0.011, 0, 'zinc', { axis: '-z', pos: [xm, 0, -0.225] }));
-  for (const x of [-0.055, 0.055]) g.add(cyl(0.015, 0.2, M.grisPale, { axis: 'z', pos: [xm + x, 0.075, -0.3] }), S.nut(0.026, 0.014, 'zinc', { axis: 'z', pos: [xm + x, 0.075, -0.415] }));
+  g.add(cyl(0.085, 0.03, J, { axis: 'z', pos: [xm, 0.0, -0.21] }), S.lathe([[0, 0], [0.062, 0], [0.062, 0.05], [0.054, 0.062], [0, 0.066]], M.fonte, { axis: '-z', pos: [xm, 0, -0.222], seg: 40 }), S.boltCircle(6, 0.074, 0.011, 0, 'zinc', { axis: '-z', pos: [xm, 0, -0.225] }));
+  for (const x of [-0.055, 0.055]) g.add(cyl(0.015, 0.2, M.tube, { axis: 'z', pos: [xm + x, 0.075, -0.3] }), S.nut(0.026, 0.014, 'zinc', { axis: 'z', pos: [xm + x, 0.075, -0.415] }));
   g.add(box(0.165, 0.045, 0.02, J, { r: 0.004, pos: [xm, 0.075, -0.4] }), box(0.165, 0.045, 0.02, J, { r: 0.004, pos: [xm, 0.075, -0.212] }));
   // pattes sur le flasque avant de la glissière
   for (const sz of [1, -1]) g.add(box(w - 0.02, 0.05, 0.05, J, { pos: [xm, -0.143, sz * 0.165], r: 0.003 }), vis([[xm - 0.05, -0.12, sz * 0.176], [xm + 0.05, -0.12, sz * 0.176]], 0.001, 'y'));
@@ -321,7 +321,7 @@ function console_(avant) {
   }
   return fondre(g);
 }
-const tubeRallonge = (avant, sz, fin) => S.shell(0.025, 0.021, fin + avant - 0.008, 'galva', { axis: 'x', seg: 36, pos: [(fin - avant + 0.008) / 2, YT, sz * ZT] });
+const tubeRallonge = (avant, sz, fin) => S.shell(0.025, 0.021, fin + avant - 0.008, M.tube, { axis: 'x', seg: 36, pos: [(fin - avant + 0.008) / 2, YT, sz * ZT] });
 
 const reaProfil = (R, l) => [[0.012, -l / 2], [R, -l / 2], [R, -l / 2 + 0.004], [R - 0.022, -0.004], [R - 0.022, 0.004], [R, l / 2 - 0.004], [R, l / 2], [0.012, l / 2], [0.012, -l / 2]];
 function poulieSuperieure(ang, fin) {
@@ -329,7 +329,7 @@ function poulieSuperieure(ang, fin) {
   // traverse boulonnée au bout des tubes, tube central de reprise, chapes
   g.add(box(0.075, 0.085, 0.4, J, { r: 0.004, pos: [xt, YT, 0] }));
   for (const sz of [1, -1]) g.add(S.ring(0.036, 0.0255, 0.1, 'darkSteel', { axis: 'x', pos: [xt, YT, sz * ZT] }), vis([[xt, YT + 0.0425, sz * (ZT + 0.028)], [xt, YT + 0.0425, sz * (ZT - 0.028)]], 0.014, 'y'));
-  g.add(S.shell(0.025, 0.021, fin - LG + 0.1, 'galva', { axis: 'x', seg: 32, pos: [(fin + LG - 0.1) / 2, -0.374, 0] }), box(0.06, 0.11, 0.075, J, { r: 0.004, pos: [xt, -0.35, 0] }), vis([[xt, -0.35, 0.0375]], 0.014, 'z'));
+  g.add(S.shell(0.025, 0.021, fin - LG + 0.1, M.tube, { axis: 'x', seg: 32, pos: [(fin + LG - 0.1) / 2, -0.374, 0] }), box(0.06, 0.11, 0.075, J, { r: 0.004, pos: [xt, -0.35, 0] }), vis([[xt, -0.35, 0.0375]], 0.014, 'z'));
   const px = xt + 0.24, py = -0.225;
   for (const sz of [1, -1]) {
     g.add(at(toleXY([[xt + 0.03, YT + 0.04, 0.005], [xt + 0.03, YT - 0.13, 0.005], [px + 0.02, py - 0.045, 0.035], [px + 0.035, py + 0.03, 0.03]], 0.012, J), [0, 0, sz * 0.05], [0, 0, 0]));
@@ -390,7 +390,7 @@ function capot() {
 function jambe(A, B, sz) {
   const a = V3(A), b = V3(B), dir = b.clone().sub(a).normalize(), D = a.distanceTo(b), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
   const t = group(S.lathe([[0, 0.05], [0.036, 0.05], [0.036, D * 0.62], [0.033, D * 0.62 + 0.006], [0, D * 0.62 + 0.006]], M.noir, { seg: 36 }), S.ring(0.042, 0.03, 0.05, M.noir, { pos: [0, D * 0.62 - 0.02, 0] }), S.bolt(0.014, 0, 'zinc', { axis: 'x', pos: [0.041, D * 0.62 - 0.02, 0] }),
-    cyl(0.0245, D * 0.38, 'galva', { pos: [0, D * 0.81, 0], seg: 32 }), box(0.022, 0.09, 0.034, 'darkSteel', { r: 0.006, pos: [0, 0.03, 0] }), box(0.022, 0.09, 0.034, 'darkSteel', { r: 0.006, pos: [0, D - 0.005, 0] }));
+    cyl(0.0245, D * 0.38, M.tube, { pos: [0, D * 0.81, 0], seg: 32 }), box(0.022, 0.09, 0.034, 'darkSteel', { r: 0.006, pos: [0, 0.03, 0] }), box(0.022, 0.09, 0.034, 'darkSteel', { r: 0.006, pos: [0, D - 0.005, 0] }));
   t.position.copy(a); t.quaternion.copy(q);
   const g = group(t);
   // chapes : sur le patin et sous la glissière
@@ -415,7 +415,7 @@ function palan() {
   for (let i = 0; i < 6; i++) g.add(at(box(0.003, 0.006, l * 0.55, M.trou), [x + 0.0755 + 0.0043 * (3 - i) * -1 + 0.0, y + 0.17 + (i - 2.5) * 0.015, 0], [0, 0, 0.3]));
   // carter de chaîne gris à droite, moteur et bloc à gauche
   g.add(at(S.extrude(arrondi([[-0.06, 0.13, 0.05], [0.1, -0.11, 0.09], [-0.1, -0.11, 0.09]], 0.05), 0.05, G, { bevel: 0.006 }), [x, y + 0.03, -(l / 2 + 0.055)]), S.boltCircle(6, 0.08, 0.01, 0, 'zinc', { axis: '-z', pos: [x, y, -(l / 2 + 0.087)] }));
-  g.add(S.lathe([[0, 0], [0.085, 0], [0.085, 0.016], [0.066, 0.022], [0.066, 0.05], [0.05, 0.056], [0.05, 0.125], [0.044, 0.132], [0, 0.132]], J, { axis: 'z', seg: 40, pos: [x, y, l / 2 + 0.022] }), S.boltCircle(8, 0.074, 0.01, 0, 'zinc', { axis: 'z', pos: [x, y, l / 2 + 0.038] }));
+  g.add(S.lathe([[0, 0], [0.085, 0], [0.085, 0.016], [0.066, 0.022], [0.066, 0.05], [0.05, 0.056], [0.05, 0.125], [0.044, 0.132], [0, 0.132]], M.fonte, { axis: 'z', seg: 40, pos: [x, y, l / 2 + 0.022] }), S.boltCircle(8, 0.074, 0.01, 0, 'zinc', { axis: 'z', pos: [x, y, l / 2 + 0.038] }));
   g.add(box(0.085, 0.07, 0.07, J, { r: 0.005, pos: [x, y + 0.07, l / 2 + 0.115] }));
   g.add(cyl(0.019, 0.05, 'blackCast', { axis: 'z', pos: [x + 0.02, y + 0.07, l / 2 + 0.17] }), box(0.03, 0.03, 0.03, 'plastic', { r: 0.004, pos: [x + 0.02, y + 0.09, l / 2 + 0.18] }));
   return fondre(g);
@@ -488,24 +488,25 @@ function circuits(pose, R, src) {
   g.add(gaineSpiralee(T.coeur, T.R, M.gaineNoire));
   noms.forEach((k, i) => {
     const q = tenus[i], n = q.length, bout = { p: q[n - 1], d: q[n - 1].clone().sub(q[n - 2]).normalize() }, r = VOIES[k][1];
-    g.add(gaine([...T.lignes[i], ...q.slice(1), ...portee(bout, arrivees[k], r, libres[k]).slice(1)], r), departs[i].objet, arrivees[k].objet);
+    const etiq = { A: ['u6-rotation', 'Moteur de rotation', 'Capot des vannes', 'Moteur de rotation, premier orifice (rang supposé)'], B: ['u6-rotation', 'Moteur de rotation', 'Capot des vannes', 'Moteur de rotation, second orifice (rang supposé)'], porteTige: ['u6-porte-tige', 'Porte-tige (ouverture hydraulique)', 'Capot des vannes', 'Porte-tige'] }[k];
+    g.add(nommer(gaine([...T.lignes[i], ...q.slice(1), ...portee(bout, arrivees[k], r, libres[k]).slice(1)], r), etiq), departs[i].objet, arrivees[k].objet);
   });
 
   // vérin d'avance : sous la poutre dans deux brides, puis en pente jusqu'au capot
-  const ra = 0.011, deuxBoyaux = (dep, arr, prolonge, libre) => { // paire du capot à deux raccords (ou brides), sans croisement
+  const ra = 0.011, deuxBoyaux = (etiq, dep, arr, prolonge, libre) => { // paire du capot à deux raccords (ou brides), sans croisement
     const l = nappe(dep.map((e, i) => ({ a: e, b: arr[i], r: ra })), { libre });
-    l.forEach((pts, i) => g.add(gaine(prolonge ? [...pts, ...prolonge(i)] : pts, ra), dep[i].objet));
+    l.forEach((pts, i) => g.add(nommer(gaine(prolonge ? [...pts, ...prolonge(i)] : pts, ra), etiq), dep[i].objet));
   };
   const fonds = AVANCE.map((q) => monter(prisePosee(q, R.glissiere), ra, { vers: vd([0, -0.72, -0.69]) })); fonds.forEach((f) => g.add(f.objet));
   const sous = [-0.103, -0.075].map((zz) => [[2.47, -0.472], [2.53, -0.472], [2.62, -0.473], [2.7, -0.4775], [2.78, -0.486], [2.845, -0.4905]].map(([x, y]) => gl([x, y, zz])));
-  deuxBoyaux(CAPOT.avance.map((q) => monter(q, ra)), sous.map((l) => ({ p: l[0], d: vd([-1, 0, 0]) })), (i) => [...sous[i].slice(1), ...portee({ p: sous[i][5], d: vd([1, 0, 0]) }, fonds[i], ra, { k: i ? 0.42 : 0.56 }).slice(1)],
+  deuxBoyaux(['u6-avance', "Vérin d'avance", 'Capot des vannes', "Vérin d'avance, flasque arrière"], CAPOT.avance.map((q) => monter(q, ra)), sous.map((l) => ({ p: l[0], d: vd([-1, 0, 0]) })), (i) => [...sous[i].slice(1), ...portee({ p: sous[i][5], d: vd([1, 0, 0]) }, fonds[i], ra, { k: i ? 0.42 : 0.56 }).slice(1)],
     { par: plat ? [[0.12, 0.588, -0.395], [0.22, 0.555, -0.394], [0.32, 0.51, -0.385], [0.41, 0.49, -0.36], [0.465, 0.52, -0.32], [0.48, 0.59, -0.27], [0.47, 0.68, -0.215], [0.458, 0.77, -0.165], [0.456, 0.845, -0.128], [0.474, 0.908, -0.102]]
       : [[0.12, 0.598, -0.394], [0.2, 0.625, -0.388], [0.262, 0.69, -0.372], [0.285, 0.79, -0.35], [0.27, 0.95, -0.32], [0.215, 1.15, -0.285], [0.13, 1.36, -0.24], [0.02, 1.57, -0.195], [-0.09, 1.75, -0.155], [-0.17, 1.9, -0.12], [-0.19, 2.0, -0.1], [-0.173, 2.075, -0.091]] });
   // palan : pression et retour, derrière le tambour
   const mp = PALAN.map((q) => monter(prisePosee(q, R.bras), ra, { vers: V3([1, 0, 0]).transformDirection(R.bras) })); mp.forEach((f) => g.add(f.objet));
-  deuxBoyaux(CAPOT.palan.map((q) => monter(q, ra)), mp, null, { mou: 1.02, courbe: 8, boites: boites(0.012, 0.16), sol: 0.25, via: [[0.22, 0.585, -0.325], [0.365, 0.555, -0.22], [0.43, 0.555, -0.03], [0.39, 0.625, 0.15], [0.25, 0.75, 0.24]] });
+  deuxBoyaux(['u6-palan', 'Palan de travail au câble', 'Capot des vannes', 'Moteur du palan'], CAPOT.palan.map((q) => monter(q, ra)), mp, null, { mou: 1.02, courbe: 8, boites: boites(0.012, 0.16), sol: 0.25, via: [[0.22, 0.585, -0.325], [0.365, 0.555, -0.22], [0.43, 0.555, -0.03], [0.39, 0.625, 0.15], [0.25, 0.75, 0.24]] });
   // positionneur : deux boyaux par vérin, du flanc intérieur du capot au bloc de retenue
-  src.positionneur.forEach((l, k) => l.forEach((q, j) => g.add(flexible(q, CAPOT.positionneur[k][1 - j], 0.009, { versA: [-1, 0.1, -0.2], raccordA: { coude: 45 }, libres: [{ k: 0.55 }] }))));
+  src.positionneur.forEach((l, k) => l.forEach((q, j) => g.add(flexible(q, CAPOT.positionneur[k][1 - j], 0.009, { circuit: ['u6-positionneur', 'Positionneur', 'Vannes de réglage, sous le capot', k < 2 ? 'Vérin de relevage' : 'Vérin de bascule'], versA: [-1, 0.1, -0.2], raccordA: { coude: 45 }, libres: [{ k: 0.55 }] }))));
   return fondreBoyaux(g);
 }
 /** Garde les instances (chaîne) et fusionne le reste par matière. */
@@ -558,8 +559,22 @@ export function liaisonRHS(R, anc) {
   const g = new THREE.Group(), tenu = [[0.4512, 0.2215], [0.4375, 0.207], [0.465, 0.207]].map(([x, y]) => [-0.2, -0.05, 0.1, 0.24].map((z) => V3([x, y, z]))), rs = [0.0075, 0.0125, 0.0125];
   const dep = [presseEtoupe(CAPOT.cableRHS, rs[0]), monter(CAPOT.RHP1, rs[1]), monter(CAPOT.RHT1, rs[2])], arr = [prisePosee(anc.cable, R.glissiere), ...anc.arrivee.map((q, i) => monter(prisePosee(q, R.glissiere), rs[1 + i], { adapt: false }))];
   const l1 = nappe(dep.map((a, i) => ({ a, b: { p: tenu[i][0], d: V3([0, 0, -1]) }, r: rs[i] })), { libre: { k: 0.42 }, jeu: 0.001 });
-  const l2 = nappe(arr.map((b, i) => ({ a: { p: tenu[i][3], d: V3([0, 0, 1]) }, b, r: rs[i] })), { jeu: 0.001, libre: { mou: R.plat ? 1.03 : 1.04, courbe: 7, sol: 0.213, via: R.plat ? [] : [[0.45, 0.5, 0.45], [0.36, 0.95, 0.5], [0.12, 1.32, 0.5]] } });
-  l1.forEach((l, i) => { g.add(gaine([...l, ...tenu[i].slice(1, 3), ...l2[i]], rs[i], i ? 'hose' : 'rubber'), dep[i].objet); if (arr[i].objet) g.add(arr[i].objet); });
-  for (const z of [-0.17, 0.21]) g.add(box(0.1, 0.008, 0.028, 'zinc', { r: 0.002, pos: [0.437, 0.2335, z] }), box(0.008, 0.042, 0.028, 'zinc', { r: 0.002, pos: [0.391, 0.2165, z] }), vis([[0.375, 0.199, z]], 0.012, 'y'), box(0.036, 0.005, 0.028, 'zinc', { r: 0.001, pos: [0.373, 0.1965, z] }));
+  // à plat : la nappe fait le tour du pont tournant, posée sur la tôle, passe une troisième bride et monte sous le support
+  const xc = 0.08, aBride = rad(43);
+  if (R.plat) tenu.forEach((t) => {
+    const { x, y } = t[0], rc = Math.hypot(x - xc, 0.24);
+    t.length = 3; // jusqu'à z = 0,1
+    for (let a = 32; a <= 56; a += 6) t.push(V3([xc + rc * Math.cos(rad(a)), y, rc * Math.sin(rad(a))]));
+  });
+  const fin = tenu.map((t) => ({ p: t.at(-1), d: t.at(-1).clone().sub(t.at(-2)).normalize() }));
+  const l2 = nappe(arr.map((b, i) => ({ a: fin[i], b, r: rs[i] })), { jeu: 0.001, libre: R.plat ? { k: 0.5 } : { mou: 1.04, courbe: 7, sol: 0.213, via: [[0.45, 0.5, 0.45], [0.36, 0.95, 0.5], [0.12, 1.32, 0.5]] } });
+  const etiq = [null, ['u6-rhp1', 'RHP1, pression du manipulateur', 'Capot des vannes', 'Support du manipulateur'], ['u6-rht1', 'RHT1, retour du manipulateur', 'Capot des vannes', 'Support du manipulateur']];
+  l1.forEach((l, i) => { g.add(nommer(gaine([...l, ...tenu[i].slice(1, -1), ...l2[i]], rs[i], i ? 'hose' : 'rubber'), etiq[i]), dep[i].objet); if (arr[i].objet) g.add(arr[i].objet); });
+  const bride = () => group(box(0.1, 0.008, 0.028, 'zinc', { r: 0.002, pos: [0.437, 0.2335, 0] }), box(0.008, 0.042, 0.028, 'zinc', { r: 0.002, pos: [0.391, 0.2165, 0] }), vis([[0.375, 0.199, 0]], 0.012, 'y'), box(0.036, 0.005, 0.028, 'zinc', { r: 0.001, pos: [0.373, 0.1965, 0] }));
+  for (const z of R.plat ? [-0.17, 0.06] : [-0.17, 0.21]) g.add(at(bride(), [0, 0, z]));
+  if (R.plat) { // la même bride, tournée autour du centre du pont tournant (rayon des boyaux un peu plus grand)
+    const dr = Math.hypot(0.4375 - xc, 0.24) - (0.4375 - xc), b = group(at(bride(), [dr - xc, 0, 0])), t = new THREE.Group();
+    b.rotation.y = -aBride; t.add(b); t.position.x = xc; g.add(t);
+  }
   return fondre(g);
 }
