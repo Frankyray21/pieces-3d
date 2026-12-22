@@ -27,3 +27,7 @@ Fichier : `tetes-discovore.js`, un constructeur `tete(api, cotes)` ; les cotes e
 
 ## Vue éclatée
 Deux rangées comme sur les planches : boîtier → corps inférieur, contre-écrou → chapeau. Cliquets et leur ressort au-dessus du corps.
+
+## Ronde 2 (22 décembre 2026)
+- Vérifié sur P007 : cliquet 7 en S, le dos suit la rampe. Boîtier : encre marbrée à filets fins (photo p. 5), dessin exact supposé.
+- Supposé : rainures du chapeau profondes de 2,6 mm et larges de 4 mm (B et N). Teinte olive : celle de la planche (photo : plus noire).

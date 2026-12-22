@@ -32,7 +32,7 @@ function P105(api) {
     const c = tour(mm(noeuds([[4, 0], [4, 7.8], [5, 8.8], [38, 8.8], [39, 9.6], [44, 9.6], [44, 13.8], [44.6, 14.5], [54, 14.5], [54, 18], [54.4, 18.4], [57.6, 18.4], [58, 18], [58, 12.2], [59, 12.2], [59, 9], [62, 9], [62, 7.45], [97, 7.45], [97, 5], [110, 5], [111, 4.2], [111, 0]], [44.7, 53.9])), ACIER, { seg: 96 });
     A('18', fondre(creuser(c, [0, PI].map((a) => ({ a, d: (x) => (x > 44.65 && x < 53.95 ? 12.6 : 99) }))), filet(0.0052, 0.0378, 0.0095, { pas: 0.002, prof: 0.0007, forme: 'v', m: 'acierFonce', seg: 40 }), filet(0.0982, 0.11, 0.0058, { pas: 0.00175, prof: 0.0008, forme: 'v', m: 'acierFonce', seg: 32 })), 2);
   }
-  A('19', fondre(ecrou(0.029, 0.039, 0.0254, 0.019, ACIER)), 1);
+  A('19', fondre(ecrou(0.0285, 0.0385, 0.0254, 0.019, ACIER)), 1);
   A('17', fondre(tour(mm([[59, 9.1], [59, 14.6], [60, 15.9], [61.4, 15.9], [62, 15], [62, 9.1]]), orange, { creux: true, seg: 64 })), 3);
   const roule = (x) => { // roulement à billes rainuré 15 × 32 × 9
     const g = [tour(mm([[x, 12.9], [x, 15.6], [x + 0.4, 16], [x + 8.6, 16], [x + 9, 15.6], [x + 9, 12.9], [x + 6.4, 13.4], [x + 2.6, 13.4]]), 'inox', { creux: true, seg: 64 }), tour(mm([[x, 7.9], [x, 10.4], [x + 2.6, 9.9], [x + 6.4, 9.9], [x + 9, 10.4], [x + 9, 7.9], [x + 8.6, 7.5], [x + 0.4, 7.5]]), 'inox', { creux: true, seg: 48 })];
@@ -46,11 +46,11 @@ function P105(api) {
   // boîtier : liste 2, un seul cylindre au dessin ; deux moitiés emboîtées de même silhouette, chacune son plat de clé
   const moitie = (x0, x1, dedans, xp, manchon) => {
     const c = tour(mm([...noeuds([[x0, 18.1], [x0 + 0.4, 18.5], [x1 - 0.4, 18.5], [x1, 18.1]], [xp - 7.05, xp - 6.95, xp + 6.95, xp + 7.05]), ...manchon, ...dedans]), ACIER, { creux: true, seg: 120 });
-    return creuser(c, [H, -H].map((a) => ({ a, d: (x) => (Math.abs(x - xp) < 7 ? 16.9 : 99) })));
+    return creuser(c, [H, -H].map((a) => ({ a, d: (x) => (Math.abs(x - xp) < 7 ? 16.35 : 99) })));
   };
   A('14', fondre(moitie(59, 97.75, [[88, 16.1], [88, 9], [84.1, 9], [84.1, 16.1], [59, 16.1]], 78, [[97.75, 17.2], [103, 17.2], [103, 16.1]])), 7);
   A('13', roule(88.05), 8);
-  A('14', fondre(moitie(97.8, 136.5, [[121, 16.7], [118, 16.1], [103.2, 16.1], [103.2, 17.3], [97.8, 17.3]], 117, [[136.5, 16.9], [135.5, 16.7]]), filet(0.1212, 0.1355, 0.0160, { pas: 0.002, prof: 0.0007, interne: true, m: 'acierFonce', seg: 48 })), 11);
+  A('14', fondre(moitie(97.8, 136.5, [[121, 16.7], [118, 16.1], [103.2, 16.1], [103.2, 17.3], [97.8, 17.3]], 110.9, [[136.5, 16.9], [135.5, 16.7]]), filet(0.1212, 0.1355, 0.0160, { pas: 0.002, prof: 0.0007, interne: true, m: 'acierFonce', seg: 48 })), 11);
   A('12', tube(0.0971, 0.1005, 0.01, 0.0061, ACIER, { c: 0.0004 }), 9);
   A('11', fondre(ecrou(0.1006, 0.108, 0.017, 0.0116, ACIER)), 10);
   { // arbre de guidage : col à deux plats, graisseur noyé, trou de la goupille 7, queue taraudée M8
@@ -62,7 +62,7 @@ function P105(api) {
   E.part('10', S.group(graisseur(0.1518, 0.0098, H, 'laiton', 0.72)), { rang: 'B', ordre: 0 });
   // clapet d'arrêt orange entre l'arbre et la rondelle conique
   A('9', fondre(tour(mm([[161.05, 10.3], [161.05, 17.4], [162.4, 18.7], [171.4, 18.7], [172.8, 17.4], [172.8, 10.3]]), CLAPET(), { creux: true, seg: 80 })), 13);
-  A('8', fondre(tour(mm([[172.9, 10.2], [172.9, 18.3], [174.6, 18.7], [178.4, 14.6], [178.4, 10.2]]), ACIER, { creux: true, seg: 72 })), 14);
+  A('8', fondre(tour(mm([[172.9, 10.2], [172.9, 18.3], [174.6, 18.7], [178.4, 14.6], [178.4, 10.2]]), 'acierFonce', { creux: true, seg: 72 })), 14);
   E.part('7', gz(193.3, 0, 5, 26, 'usine'), { rang: 'B', ordre: 1 });
   { // raccord AWJ : bout crénelé pour la goupille, filet du tube extérieur, deux plats de clé, bouche AWJ
     const cren = perce(mm([[178.6, 13.9], [179, 14.35], [196, 14.35]]), mm([[178.6, 10.25], [196, 10.25]]), Array.from({ length: 6 }, (_, k) => decoupe(mm([[170, -2.8], [197, -2.8], [197, 2.8], [170, 2.8]]), H + (k * PI) / 3, 0.01435)), ACIER, { seg: 72 });

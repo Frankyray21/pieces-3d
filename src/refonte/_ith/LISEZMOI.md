@@ -36,3 +36,9 @@ Lire aussi `/mnt/project-files/refonte-opus-56/CONSIGNES.md`. Boîte à outils :
    attendre en boucle dans une commande de plus de 2 minutes, tuer les serveurs ou programmes des autres.
 7. Commits en français dans son worktree (branche `ith/<nom>`, déjà créée). Rapport final court : vues faites, check-models, triangles
    max, note /100 ancien et nouveau, ce qui reste supposé, défauts connus. Pas de complaisance.
+
+## Usure (ronde 2)
+
+`fondre()` cherche les arêtes vives convexes de chaque pièce (attribut `aUsure`) et lui donne une variante de sa matière : arêtes
+polies, un peu de graisse, teinte et lustre légèrement différents d'une pièce à l'autre. Rien à régler ; une pièce qui ne passe pas par
+`fondre()` reste neuve. Laiton, cuivre, billes, carbure, gommes et matières à image ne sont pas touchés.

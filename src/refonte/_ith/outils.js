@@ -15,16 +15,16 @@ const metal = (n, color, metalness, roughness, fin, o) => () => withFinish(nom(n
 const laque = (n, color, roughness, fin = 'plastic') => () => withFinish(nom(new THREE.MeshPhysicalMaterial({ color, roughness, clearcoat: 0.3, clearcoatRoughness: 0.4 }), n), fin);
 function nom(m, n) { m.name = n; m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1; return m; }
 const DEF = {
-  olive: metal('olive', 0x5d5b4c, 0.88, 0.34, 'oxide', { tint: 0.16, rough: 0.3, wave: 0.001, fine: 0.015, env: 2.2 }), // bruni huilé (DiscovOre, Arrow 3S)
-  bruni: metal('bruni', 0x48494b, 0.85, 0.38, 'oxide', { tint: 0.14, rough: 0.3, wave: 0.001, fine: 0.015, env: 2.2 }), // bruni noir (Excore, OWL)
-  noir: metal('noir', 0x37383a, 0.72, 0.42, 'oxide', { tint: 0.14, rough: 0.28, wave: 0.001, fine: 0.015, env: 2.1 }),
-  grisBleu: metal('grisBleu', 0x7c8790, 0.85, 0.4, 'machined', { tint: 0.1, rough: 0.24, wave: 0.001 }), // corps Excore (dessins)
-  usine: metal('usine', 0xb4b4b0, 0.95, 0.32, 'machined', { tint: 0.09, rough: 0.24, wave: 0.001 }), // acier usiné clair
-  acier: metal('acier', 0x8d8e90, 0.92, 0.37, 'machined', { tint: 0.1, rough: 0.24, wave: 0.001 }),
-  acierFonce: metal('acierFonce', 0x64666a, 0.88, 0.4, 'machined', { tint: 0.12, rough: 0.24, wave: 0.001 }),
+  olive: metal('olive', 0x55544a, 0.88, 0.36, 'oxide', { tint: 0.3, rough: 0.5, wave: 0.0005, fine: 0.012, cs: 6.3, env: 2.1 }), // bruni huilé (DiscovOre, Arrow 3S)
+  bruni: metal('bruni', 0x48494b, 0.85, 0.38, 'oxide', { tint: 0.28, rough: 0.5, wave: 0.0005, fine: 0.012, cs: 6.3, env: 2.2 }), // bruni noir (Excore, OWL)
+  noir: metal('noir', 0x37383a, 0.72, 0.42, 'oxide', { tint: 0.28, rough: 0.48, wave: 0.0005, fine: 0.012, cs: 6.3, env: 2.1 }),
+  grisBleu: metal('grisBleu', 0x7c8790, 0.85, 0.4, 'machined', { tint: 0.22, rough: 0.42, wave: 0.0005, fine: 0.018, stretch: 9, cs: 5.7, tache: 0.8 }), // corps Excore (dessins)
+  usine: metal('usine', 0xb4b4b0, 0.95, 0.32, 'machined', { tint: 0.22, rough: 0.42, wave: 0.0005, fine: 0.018, stretch: 9, cs: 5.7, tache: 0.8 }), // acier usiné clair
+  acier: metal('acier', 0x8d8e90, 0.92, 0.37, 'machined', { tint: 0.22, rough: 0.42, wave: 0.0005, fine: 0.018, stretch: 9, cs: 5.7, tache: 0.8 }),
+  acierFonce: metal('acierFonce', 0x64666a, 0.88, 0.4, 'machined', { tint: 0.22, rough: 0.42, wave: 0.0005, fine: 0.018, stretch: 9, cs: 5.7, tache: 0.8 }),
   inox: metal('inox', 0xcaccce, 1, 0.24, 'machined', { tint: 0.05, rough: 0.16, wave: 0.001 }),
   poli: metal('poli', 0xd4d6d8, 1, 0.1, 'chrome'), // billes
-  filetHuile: metal('filetHuile', 0x77756f, 0.92, 0.3, 'machined', { tint: 0.12, rough: 0.2, wave: 0.001, tache: 0.1 }),
+  filetHuile: metal('filetHuile', 0x6b6963, 0.88, 0.46, 'machined', { tint: 0.24, rough: 0.35, wave: 0.0005, fine: 0.012, cs: 6.1, tache: 0.8, env: 1.5 }),
   ressort: metal('ressort', 0x8e9092, 0.92, 0.33, 'machined', { tint: 0.08, rough: 0.2, wave: 0.001 }),
   zingueJaune: metal('zingueJaune', 0xc9a24c, 0.95, 0.33, 'machined', { tint: 0.14, rough: 0.2, wave: 0.001 }), // écrous dorés
   laiton: metal('laiton', 0xc99f4a, 1, 0.3, 'machined'),
@@ -273,7 +273,8 @@ export function filet(x0, x1, R, { pas = 0.008, prof = 0.0012, cone = 0, interne
       s.quad(P(p[0], p[1], a), P(q[0], q[1], a), P(u[0], u[1], b), P(v[0], v[1], b), Nr(nx, nr, a), Nr(nx, nr, a), Nr(nx, nr, b), Nr(nx, nr, b));
     }
   }
-  return maille(s.geo(), m);
+  const g = s.geo(); g.userData.sansAretes = true;
+  return maille(g, m);
 }
 /** Ressort de compression à spires d'extrémité jointives et meulées, de x0 à x1. R : rayon moyen, f : rayon du fil. */
 export function ressort(x0, x1, R, f, spires, m = 'ressort', { rad = 10, tour: pt = 28 } = {}) {
@@ -360,7 +361,7 @@ export function radial(o, x, r, a) {
 export function marque(texte, x, R, a, h, { couleur = 'rgba(214,214,206,.8)', police = '600 {h}px Arial, sans-serif', dessin = null, l = null, retourne = false } = {}) {
   const g = new THREE.Group();
   if (typeof document === 'undefined') return g;
-  const H = dessin ? 256 : 96, c = document.createElement('canvas'), k = c.getContext('2d'), f = police.replace('{h}', H * 0.78);
+  const H = dessin ? 256 : 160, c = document.createElement('canvas'), k = c.getContext('2d'), f = police.replace('{h}', H * 0.78);
   k.font = f;
   const L = l ?? ((k.measureText(texte).width + 16) / H) * h;
   c.height = H; c.width = Math.min(4096, Math.ceil((L / h) * H));
@@ -378,6 +379,73 @@ export function marque(texte, x, R, a, h, { couleur = 'rgba(214,214,206,.8)', po
 
 // ------------------------------------------------------------------ assemblage
 export const pose = (o, p = [0, 0, 0], rot = null) => S.at(o, p, rot);
+// Usure de l'atelier : arêtes vives polies par les clés et le frottement, un peu de graisse, acier terni par endroits.
+// L'attribut aUsure (x, y, z : distance aux arêtes convexes du triangle, w : hauteur) nourrit le shader commun
+// (viewer/usure-shader.js), réglé pour des machines : les distances sont multipliées par LOUPE pour un outil de 5 à 10 cm.
+const LOUPE = 15, SANS = /^(poli|laiton|cuivre|bronze|carbure|matrice|fonte)/;
+function aretes(g) {
+  const p = g.attributes.position.array, n = g.attributes.normal.array, nv = p.length / 3, nt = nv / 3, out = new Uint16Array(nv * 4).fill(65535);
+  g.setAttribute('aUsure', new THREE.BufferAttribute(out, 4, true));
+  if (nt > 80000) return;
+  const ids = new Uint32Array(nv), sommets = new Map(), bords = new Map();
+  for (let v = 0, o = 0; v < nv; v++, o += 3) { // soudure à 0,13 mm
+    const c = (Math.round(p[o] * 7700) + 131072) * 68719476736 + (Math.round(p[o + 1] * 7700) + 131072) * 262144 + (Math.round(p[o + 2] * 7700) + 131072);
+    let i = sommets.get(c); if (i === undefined) sommets.set(c, (i = sommets.size)); ids[v] = i;
+  }
+  const N = sommets.size;
+  for (let v = 0; v < nv; v++) { // demi-arête opposée au sommet v
+    const t = v - (v % 3), a = ids[t + ((v + 1) % 3)], b = ids[t + ((v + 2) % 3)];
+    if (a === b) continue;
+    const c = a < b ? a * N + b : b * N + a, l = bords.get(c);
+    if (l === undefined) bords.set(c, v); else if (typeof l === 'number') bords.set(c, [l, v]); else l.push(v);
+  }
+  const face = (t) => { const o = t * 9, a = p[o + 3] - p[o], b = p[o + 4] - p[o + 1], c = p[o + 5] - p[o + 2], d = p[o + 6] - p[o], e = p[o + 7] - p[o + 1], f = p[o + 8] - p[o + 2]; return [b * f - c * e, c * d - a * f, a * e - b * d]; };
+  const vif = new Uint8Array(nv), sur = new Uint8Array(N), larg = new Float32Array(nv);
+  for (const l of bords.values()) {
+    if (typeof l === 'number') continue; // bord libre : raccord de bandes, pas une arête
+    const pareils = (v, u) => n[v * 3] * n[u * 3] + n[v * 3 + 1] * n[u * 3 + 1] + n[v * 3 + 2] * n[u * 3 + 2] > 0.93;
+    if (l.some((v, i) => l.some((u, j) => j > i && pareils(v, u)))) continue; // surface continue (ou deux tronçons bout à bout)
+    for (const v of l) {
+      const t = (v / 3) | 0, q = t * 3 + ((v + 1) % 3), r = t * 3 + ((v + 2) % 3), f = face(t), aire = Math.hypot(...f) || 1;
+      let ok = false;
+      for (const u of l) {
+        if (((u / 3) | 0) === t) continue;
+        const d = ((p[u * 3] - p[q * 3]) * f[0] + (p[u * 3 + 1] - p[q * 3 + 1]) * f[1] + (p[u * 3 + 2] - p[q * 3 + 2]) * f[2]) / aire;
+        if (d < -2e-5) ok = true; // convexe
+      }
+      if (ok) { vif[v] = 1; larg[v] = aire / (Math.hypot(p[r * 3] - p[q * 3], p[r * 3 + 1] - p[q * 3 + 1], p[r * 3 + 2] - p[q * 3 + 2]) || 1); sur[ids[q]] = sur[ids[r]] = 1; }
+    }
+  }
+  const ech = (d) => Math.min(1, (d * LOUPE) / 2) * 65535;
+  for (let t = 0; t < nv; t += 3) {
+    let libre = [0, 1, 2].filter((k) => !vif[t + k]);
+    for (let k = 0; k < 3; k++) if (vif[t + k]) { out[(t + ((k + 1) % 3)) * 4 + k] = out[(t + ((k + 2) % 3)) * 4 + k] = 0; out[(t + k) * 4 + k] = ech(larg[t + k]); }
+    for (let k = 0; k < 3 && libre.length; k++) { // sommet posé sur une arête que ce triangle ne borde pas
+      if (!sur[ids[t + k]] || vif[t + ((k + 1) % 3)] || vif[t + ((k + 2) % 3)]) continue;
+      const c = libre.pop(), face2 = vif[t + k] ? ech(larg[t + k]) : -1; // bande entre deux arêtes : vraie distance
+      for (let j = 0; j < 3; j++) out[(t + j) * 4 + c] = j === k ? 0 : face2 >= 0 ? face2 : ech(Math.hypot(p[(t + j) * 3] - p[(t + k) * 3], p[(t + j) * 3 + 1] - p[(t + k) * 3 + 1], p[(t + j) * 3 + 2] - p[(t + k) * 3 + 2]));
+    }
+  }
+}
+const usees = new Map();
+/** Matière d'une pièce : acier usé et un peu gras, de teinte et de lustre légèrement différents d'une pièce à l'autre. */
+function patine(m, graine) {
+  if (!(m.metalness >= 0.5) || m.map || m.transparent || SANS.test(m.name) || !m.userData.fin || m.userData.usee) return m;
+  const k = Math.abs(graine) % 4, c = `${m.uuid}|${k}`;
+  if (!usees.has(c)) {
+    const v = m.clone(), f = m.userData.fin; v.name = m.name;
+    v.color.multiplyScalar([1.0, 1.1, 0.92, 1.04][k]); v.roughness = m.roughness * [1, 0.9, 1.12, 1.05][k];
+    withFinish(v, typeof f === 'string' ? f : 'machined', { ...(typeof f === 'string' ? {} : f), usure: { v: [1, [0.3, 0.12, 0.45, 0.2][k], 0, 0.55] } });
+    // outil neuf : ni rouille ni coulées ; graisse et arêtes seulement
+    const avant = v.onBeforeCompile, cle = v.customProgramCacheKey();
+    v.onBeforeCompile = (sh) => { avant(sh); sh.fragmentShader = sh.fragmentShader.replace('float tache = ', 'float tache = 0.0 * ').replace('float coulee = ', 'float coulee = 0.0 * '); };
+    v.customProgramCacheKey = () => `${cle}-ith`;
+    v.userData.usee = true;
+    usees.set(c, v);
+  }
+  return usees.get(c);
+}
+
 /** Groupe → un maillage par matière (moins d'appels de dessin). À faire pour chaque pièce avant api.part. */
 export function fondre(...objs) {
   const src = new THREE.Group(); src.add(...objs.flat(3).filter(Boolean)); src.updateMatrixWorld(true);
@@ -387,13 +455,20 @@ export function fondre(...objs) {
     if (!o.isMesh) return;
     if (o.material.map) { const c = o.clone(); c.matrix.copy(o.matrixWorld); c.matrix.decompose(c.position, c.quaternion, c.scale); out.add(c); return; }
     const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
-    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'aUsure'].includes(k)) g.deleteAttribute(k);
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    const lisse = o.geometry.userData.sansAretes || o.geometry.index; // filets et sphères : pas d'arête à chercher
+    if (lisse && !g.attributes.aUsure) g.setAttribute('aUsure', new THREE.BufferAttribute(new Uint16Array(g.attributes.position.count * 4).fill(65535), 4, true));
     g.applyMatrix4(o.matrixWorld);
     if (!par.has(o.material)) par.set(o.material, []);
     par.get(o.material).push(g);
   });
-  for (const [m, l] of par) { const g = l.length === 1 ? l[0] : mergeGeometries(l, false); g.userData.edgeAngle = 40; out.add(new THREE.Mesh(g, m)); }
+  for (const [m, tout] of par) {
+    const nus = tout.filter((g) => !g.attributes.aUsure), l = tout.filter((g) => g.attributes.aUsure);
+    if (nus.length) { const g = nus.length === 1 ? nus[0] : mergeGeometries(nus, false); aretes(g); l.push(g); }
+    const g = l.length === 1 ? l[0] : mergeGeometries(l, false), p = g.attributes.position; g.userData = { edgeAngle: 40 };
+    out.add(new THREE.Mesh(g, patine(m, Math.round((p.getX(0) + p.getX(p.count >> 1)) * 3e3) + p.count / 3)));
+  }
   return out;
 }
 
