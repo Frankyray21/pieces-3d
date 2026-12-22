@@ -2622,7 +2622,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       // haut de la carotte : pendant le forage et quand elle casse (ensuite, elle suit son tube)
       // (cassée : son nom peut se poser n'importe où sur elle, la vue de près ne montre pas son haut)
       ['carotte', TI.g.visible && !sansCarotte && (k == null ? passe > 0.01 : k < 0.12), TI.g.position.x + TI.carotte.position.x, null,
-        k != null ? TI.g.position.x + TI.carotte.position.x + TI.carotte.scale.x : null],
+        k != null || sq ? TI.g.position.x + TI.carotte.position.x + TI.carotte.scale.x : null],
     ], k != null);
     if (sq?.pos) { // (trajets : pas de « monte » avant « décolle ! », ni pour le tube plein arrêté au collet ; l'overshot qui freine le dit)
       const fige = sq.c.objet === 'ti' ? k < COUPS.decolle : sq.c.vue === 'collet' && k >= COUPS.dehors, freine = sq.c.objet === 'ov' && sq.u > FREIN.u - 0.7 * FREIN.d;
@@ -2884,6 +2884,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const boitierAppuye = (b) => { const e = basCat && etendueTrou(basCat.fixes[0].parts[0]), xs = e ? [0.85, 0.95, 0.7, 0.1, 0.25].map((f) => mixage(e.x0, e.x1, f)) : [b.b], ys = [0.6, 0.35, 0.85].map((f) => mixage(R.carotte, R.intD, f)); return { nom: b.nom, verbe: b.verbe, x: xs[0], xs, y: ys[0], sens: b.sens, points: ys.slice(1).flatMap((y) => xs.slice(0, 3).map((x) => [x, y, 0])) }; };
       const items = [...bougeMob.values()].filter((b) => !enForage || b.nom !== MOB.carotte[0]).map((b) => {
         if (b.appui) return boitierAppuye(b); const tube = /^t[iv]$/.test(b.ids.join()), tous = [0, -0.3, 0.3, -0.8, 0.8].map((d) => borne(xVueC + d, b.a + (tube ? 0.2 : 0), b.ids.join() === 'overshot' ? b.b - 0.75 : b.b)), xs = tube ? tous.map((x) => Math.max(x, b.b - L_TUBE + 0.1)) : tous, y = yMob(b.ids); // (tube seul : sur le tube, sinon sur sa tête, plus mince)
+        if (sq && k == null && b.nom === MOB.carotte[0]) xs.unshift(Math.max(b.a, b.b - 0.1)); // (core qui pousse : son bout du haut file, le nom se pose près de la bit)
         if (tube && sq?.pos && xVueC < b.b - L_TUBE + 0.4) { const xt = [0.28, 0.23, 0.33, 0.19, 0.4].map((f) => b.b + X_LANCE - f * (X_LANCE + L_TUBE)); return { nom: TETE_ET_TUBE, verbe: b.verbe.replace(/^(mont|descend)e?$/, '$1ent'), x: xt[0], xs: xt, y: R.intD * 0.5, sens: b.sens }; } // (la caméra est sur la tête : le tube est hors de la vue)
         if (sq?.c.vue === 'pres' && b.ids.includes('tiges')) return tigesBit(b); // (de près au fond, des tiges on ne voit que la bit)
         return { nom: b.nom, verbe: b.verbe, x: xs[0], xs, y, sens: b.sens, points: (tube ? [R.intD * 0.5, 0] : b.ids.length > 1 ? [(R.intI + R.intD) / 2, R.carotte * 0.6, R.intD * 0.5] : []).filter((q) => q !== y).flatMap((q) => tous.slice(0, 3).map((x) => [x, q, 0])) }; });

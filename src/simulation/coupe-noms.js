@@ -397,6 +397,7 @@ export function creerNoms(calque) {
           if (voir && it.piece && horloge - n.refus < 0.5) ancresVues(n, it, voir); // (restée sans place : ses autres points se vérifient en attendant)
           continue;
         }
+        if (coup && !dite && nVus >= max) continue; // (la place de plus est pour le mot du coup : un nom en plus y serait chassé avant d'être lu)
         if (it.enPlus && !dite && (horloge - n.depuis < (nVus >= max - 1 ? 2.5 : 1.2) || horloge - n.parti < 6)) continue; // (nom en plus : il laisse une place à la pièce qui va bouger, et une fois parti il ne revient pas)
       }
       if (voir && it.piece) {
