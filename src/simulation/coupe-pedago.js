@@ -547,10 +547,9 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   const motFixe = { vu: false, ech: 0, l: 0, h: 0, x: -999, y: -999 };
   function dire(p, cote) {
     if (vue.clientWidth < 520) return;
-    if (elFixe.hidden) { elFixe.hidden = false; motFixe.ech = 0; }
-    if (motFixe.ech !== echVu) { motFixe.ech = echVu; motFixe.l = elFixe.offsetWidth; motFixe.h = elFixe.offsetHeight; }
-    let x = cote > 0 ? p.x1 * echVu + 1 : p.x0 * echVu - 1 - motFixe.l;
-    if (x < 8) x = p.x1 * echVu + 1; else if (x + motFixe.l > vue.clientWidth - 8) x = p.x0 * echVu - 1 - motFixe.l; // (au bord de la vue : de l'autre côté)
+    if (motFixe.ech !== echVu || !motFixe.l) { motFixe.ech = echVu; elFixe.hidden = false; motFixe.l = elFixe.offsetWidth; motFixe.h = elFixe.offsetHeight; }
+    const x = cote > 0 ? p.x1 * echVu + 1 : p.x0 * echVu - 1 - motFixe.l;
+    if (x < 8 || x + motFixe.l > vue.clientWidth - 8) return; // (pas la place : la légende le dit)
     const y = ((p.y0 + p.y1) / 2) * echVu - motFixe.h / 2, b = places[nPlaces] || (places[nPlaces] = {});
     b.x0 = x / echVu; b.x1 = (x + motFixe.l) / echVu; b.y0 = y / echVu; b.y1 = (y + motFixe.h) / echVu; b.trait = true;
     nPlaces++;
