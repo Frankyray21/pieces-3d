@@ -49,14 +49,17 @@ function matDecor(m) { // volutes noires sur acier poli, « DiscovOre » près d
   if (decor) return decor;
   const W = 1536, H = 768, c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+  // Encre marbrée de la photo p. 5 : filets fins couchés dans l'axe, qui s'enroulent autour de quelques tourbillons.
+  const an = (a) => Math.atan2(Math.sin(a), Math.cos(a)), tb = [[1.6, 1.2, 1.5], [3.1, 4.4, -1.7], [5.3, 2.2, 1.3], [6.6, 5.4, -1.5], [8.7, 0.7, 1.6], [10.4, 3.6, -1.4], [12.1, 5.7, 1.5], [13.9, 1.9, -1.8], [15.6, 4.3, 1.4]];
   for (let j = 0; j < H; j++) {
     const v = (j / H) * TAU;
     for (let i = 0; i < W; i++) {
-      const u = (i / W) * 17; // plis d'encre marbrée, sans couture autour du tube
-      const p = u + 0.75 * Math.sin(2 * v + 1.3 * u) + 0.42 * Math.sin(3 * v - 2.1 * u + 1), q = 0.9 * Math.sin(v + 0.7 * u) + 0.55 * Math.sin(2 * v - 1.7 * p + 0.6) + 0.3 * Math.sin(5 * v + 2.6 * p);
-      const s = Math.sin(2.9 * p + 5.6 * q + 0.9 * Math.sin(2.7 * q + v)), t = Math.min(1, Math.max(0, (s + 0.12) * 3.2)), o = 0.5 + 0.5 * Math.sin(1.4 * p - 2 * q);
-      const n = (j * W + i) * 4;
-      d[n] = 26 + t * (166 + 14 * o); d[n + 1] = 25 + t * (163 + 10 * o); d[n + 2] = 22 + t * (150 - 16 * o); d[n + 3] = 255;
+      let p = (i / W) * 17, q = v;
+      for (const [x0, v0, f] of tb) { const dx = p - x0, dv = an(q - v0), r2 = dx * dx + dv * dv * 1.4; if (r2 < 9) { const w = f * Math.exp(-r2 * 0.85), c = Math.cos(w), s = Math.sin(w); p = x0 + dx * c - dv * s; q = v0 + dv * c + dx * s; } }
+      p += 0.3 * Math.sin(2 * q + 0.9 * p); q += 0.42 * Math.sin(0.83 * p + Math.sin(q)) + 0.17 * Math.sin(2.3 * p + 2 * q) + 0.06 * Math.sin(6.1 * p - 3 * q);
+      const s = Math.sin(11 * q + 1.3 * Math.sin(1.7 * p + q)) + 0.55 * Math.sin(23 * q + 2.1 * p) + 0.3 * Math.sin(3 * q - 1.9 * p);
+      const t = Math.min(1, Math.max(0, (s - 0.12) * 1.5)), o = 0.5 + 0.5 * Math.sin(1.1 * p - 2 * q), n = (j * W + i) * 4;
+      d[n] = 20 + t * (152 + 34 * o); d[n + 1] = 19 + t * (149 + 30 * o); d[n + 2] = 17 + t * (128 + 22 * o); d[n + 3] = 255;
     }
   }
   g.putImageData(im, 0, 0);
@@ -197,13 +200,13 @@ function chapeau(q) {
     return fondre(g);
   }
   // B et N : cylindre lisse, rainures inclinées fines (planche : 6 en N, 4 en B), trou de rinçage
-  const e = 1.5, n = fam === 'N' ? 6 : 4, xt = fam === 'N' ? 60 : 44, rr = fam === 'N' ? 4.6 : 4.2, g0 = xt + (fam === 'N' ? 13 : 20), g1 = c - (fam === 'N' ? 32 : 28), rb = R - 3.5;
-  const ext = [[0, R - 1], [1, R], [c - 1, R], [c, R - 1]], larg = 3, dev = fam === 'N' ? 17 : 9;
+  const e = 2.6, n = fam === 'N' ? 6 : 4, xt = fam === 'N' ? 60 : 44, rr = fam === 'N' ? 4.6 : 4.2, g0 = xt + (fam === 'N' ? 13 : 20), g1 = c - (fam === 'N' ? 32 : 28), rb = R - 3.5;
+  const ext = [[0, R - 1], [1, R], [c - 1, R], [c, R - 1]], larg = 4, dev = fam === 'N' ? 17 : 9;
   const rain = tous(n, (a) => decoupe([[g0, -larg / 2 - dev / 2], [g1, -larg / 2 + dev / 2], [g1 + 2, dev / 2], [g1, larg / 2 + dev / 2], [g0, larg / 2 - dev / 2], [g0 - 2, -dev / 2]].map(([u, s]) => [u * MM, -s * MM]), a, R * MM), PI / 2);
   const trs = tous(fam === 'N' ? 3 : 4, (a) => tr(xt, a, rr, R), PI / 2);
   g.push(PC(ext, [[0, R - e], [c, R - e]], [...rain, ...trs], m), PC([[0, R - e], [c, R - e]], [[0, rb], [32, rb], [32.01, 9], [xt - rr - 4, 9], [xt - rr - 3.99, thr + 0.1], [c, thr + 0.1]], trs, m));
   g.push(femelle(1, 30, rb - 0.1, { pas: 4 }), femelle(c - thc, c - 1, thr));
-  g.push(tb(g0 - 4, g1 + 4, R - e + 0.06, R - e - 0.4, 'acier', 0.05, 72));
+  g.push(tb(g0 - 4, g1 + 4, R - e + 0.06, R - e - 0.4, 'acierFonce', 0.05, 72));
   if (fam === 'N') g.push(sixpans(22 * MM, 32 * MM, 28 * MM, 8 * MM, 'acier'), ...tous(3, (a) => bouchonGraisse(xt, R - 4.5, a), PI / 2)); else g.push(tb(24, 32, 15, 9, m, 1));
   return fondre(g);
 }
@@ -236,7 +239,7 @@ function meplats(x0, x1, R, ri, fond, m, f = 0.87) {
   sh.closePath();
   const h = new THREE.Path(); h.absarc(0, 0, ri * MM, 0, TAU, true);
   const bout = (a, b, trou1) => { const s2 = sh.clone(); s2.holes = trou1 ? [h] : []; const g = new THREE.ExtrudeGeometry(s2, { depth: (b - a) * MM, bevelEnabled: false, curveSegments: 40 }); g.rotateY(PI / 2); g.translate(a * MM, 0, 0); const t = g.index ? g.toNonIndexed() : g; lisser(t); return maille(t, m, true); };
-  return fond > x0 + 0.5 ? S.group(bout(x0, fond, false), bout(fond, x1, true)) : bout(x0, x1, true);
+  return fond > x0 + 0.5 ? S.group(bout(x0, x1, true), T([[x0 + 0.02, 0], [x0 + 0.02, ri], [fond, ri], [fond, 0]], m, { seg: 40 })) : bout(x0, x1, true);
 }
 /** Normales radiales sur les facettes cylindriques (méplats et bouts laissés plats). */
 function lisser(g) {
@@ -355,7 +358,7 @@ function contourCliquet(q) {
     [bas, pi + 2, 1.5], [bas, re, 2], [bas + 5, re + 2, 1.5], [bas + 11, re + 0.6, 1.5], [bas + 13, re - 4.5, 2], [f + 8, re - 4, 3], // talon
     [X - 14 - d, rl - 1.5, 2.5], [X - 9, rl, 2], [X + 8, rl, 1.2], [X + 9 + d * 0.4, Rs - 7.3, 2.5], // rampe et épaule
     [X + 47, Rs - 7.3, 5], [X + 56, re - 2.5, 3], [X + 60, rn, 1.6], [X + 68, rn, 1.4], [X + 69, pi + 6, 2], [X + 58, pi + 2, 4], // col et bec
-    [X + 36, pi - 0.5, 4], [X + 8, pi - 0.5, 4], [f + 2, pi - 1, 4],
+    [X + 36, pi - 0.5, 4], [X + 13, pi - 0.5, 4], [X + 2, pi + 6.5, 4], [X - 9, pi + 6.5, 4], [X - 19, pi - 0.5, 4], [f + 3, pi - 1, 4], // dos en S qui suit la rampe (P007, repère 7)
   ]);
 }
 

@@ -30,3 +30,7 @@ vues éclatées, puis recoupé avec la vue assemblée. Même numéro de pièce =
 - Supposés : alésages, profondeurs de filets, place exacte de la bille indicatrice sous sa bague, siège du graisseur.
 - Mécanisme déduit des formes : la goupille du milieu lie boîtier et piston à travers la lumière du col ; le ressort, retenu par
   le guide vissé, pousse le piston entre les cliquets.
+
+## Ronde 2 (22 décembre 2026)
+- Écrou laiton appuyé sur l'hexagone de l'axe (P077 monté, photos p. 5 et 63) : jeu 0,6 mm ; bout fileté N raccourci de 5 mm (supposé).
+- Lèvres jaunes laissées lisses : les traits de P077 sont les facettes du dessin ; la photo p. 63 montre une gomme lisse.

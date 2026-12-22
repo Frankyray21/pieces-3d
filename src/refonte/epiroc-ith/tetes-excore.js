@@ -161,7 +161,7 @@ const TA = {
     corps: { r: 15.6, ri: 11.4, ep: 74.5, col: 11, haut: 134, bride: 8, rb: 22 }, py: 8.6, hw: 7.4, s: 1, tip: 26.8, ecl: 8,
     piston: [87, 111, 12.8], guide: [5, 8], ress: [13.3, 0.95, 7], base: [160, 203, 8],
     nez: 15, tet: 20, colb: 10, lb: 92, rbas: 20.4, rcol: 22.4, passe: [45, 10.5, 10.5],
-    ecrou: [19, 35], ax: { r1: 11.1, L1: 52, col: 23, rc: 21.3, r2: 9.85, r3: 7.85 }, jeu: 5,
+    ecrou: [19, 35], ax: { r1: 11.1, L1: 52, col: 23, rc: 21.3, r2: 9.85, r3: 7.85 }, jeu: 0.6,
     clap: 9, rond: 2.5, pal: 43, fp: 21, rfp: 18, bh: 13, bhR: 14.8, bb: 12, bbR: 14.8, rs: [54, 11.2, 3.6, 5], eb: [14, 24], cap: 147,
     Rcap: 21.4, Ep: 22.6, bille: 8.5, soup: { r: 14.6, bride: 18.3, b: 14.2, L: [16, 5, 8] }, zone: [22, 43, 11.4], tg: [34, 5.2],
     ug: { cp: 28, rl: 22.6, lip: 5, bloc: 44, rbl: 21.2, plat: 0.9, nez: 15.8, joint: 23, rj: 23.4 },
@@ -172,7 +172,7 @@ const TA = {
     corps: { r: 20.3, ri: 15, ep: 97, col: 14, haut: 173, bride: 10, rb: 28.6 }, py: 11.3, hw: 9, s: 1.28, tip: 32, ecl: 10,
     piston: [111, 135, 17], guide: [5, 10], ress: [17.4, 1.35, 7], base: [192, 244, 9],
     nez: 17, tet: 24, colb: 13, lb: 118, rbas: 24.2, rcol: 29, passe: [58, 15, 27],
-    ecrou: [22, 45], ax: { r1: 14.25, L1: 66, col: 27, rc: 27.6, r2: 12, r3: 9.5 }, jeu: 5,
+    ecrou: [22, 45], ax: { r1: 14.25, L1: 61, col: 27, rc: 27.6, r2: 12, r3: 9.5 }, jeu: 0.6,
     clap: 11, rond: 2.5, pal: 57, fp: 25, rfp: 23.5, bh: 17, bhR: 23.4, bb: 15, bbR: 19.6, rs: [65, 14.6, 4.6, 5.5], eb: [17, 28.6], cap: 185,
     Rcap: 27.8, Ep: 29.7, bille: 11, soup: { r: 19.4, bride: 24.2, b: 15.5, L: [20, 7, 10] }, zone: [30, 55, 14.5], tg: [43, 6],
     ug: { cp: 36, rl: 28.8, lip: 6, bloc: 50, rbl: 25.6, plat: 0.9, nez: 18.3, joint: 27, rj: 30.4 },
@@ -183,7 +183,7 @@ const TA = {
     corps: { r: 27.5, ri: 21, ep: 106, col: 19, haut: 200, bride: 12, rb: 37.2 }, py: 16, hw: 11.6, s: 1.42, tip: 42.5, ecl: 13,
     piston: [118, 158, 23], guide: [5, 13], ress: [24, 1.35, 6], base: [222, 277, 16],
     nez: 20, tet: 28, colb: 22, lb: 138, rbas: 31, rcol: 36.4, passe: [71, 15, 15],
-    ecrou: [28, 57], ax: { r1: 15.85, L1: 74, col: 38, rc: 36, r2: 14.3, r3: 12.6 }, jeu: 6,
+    ecrou: [28, 57], ax: { r1: 15.85, L1: 74, col: 38, rc: 36, r2: 14.3, r3: 12.6 }, jeu: 0.6,
     clap: 12, rond: 3, pal: 78, fp: 28, rfp: 31, bh: 18, bhR: 30, bb: 16, bbR: 25.5, rs: [76, 19.5, 5.6, 5.5], eb: [22, 38], cap: 215,
     Rcap: 36.4, Ep: 38.4, bille: 11, soup: { r: 21, bride: 26.5, b: 18, L: [24, 7, 11] }, zone: [32, 60, 15], tg: [47, 7],
     ug: { cp: 44, rl: 37.4, lip: 8, bloc: 72, rbl: 29, plat: 0.84, nez: 20.5, joint: 32, rj: 39.6 },
@@ -232,7 +232,8 @@ function cliquet(t, X, s, m) { // pièces 14 et 15 : plaque coudée, dos carré 
   for (let i = 0; i <= 14; i++) { const a = F + (i * PI) / 14; P.push([h * Math.cos(a), h * Math.sin(a) * -1]); } // pied rond, de v = -h à +h
   const c = [...P.reverse().map(([a, b]) => [a, -b]), [4 * k, -h * 0.95], [25 * k, -h * 0.05], [38 * k, v - 13.5 * k], [41 * k, v - 13.8 * k], [55 * k - 1.5, v - 6.8 * k], [55 * k, v - 6 * k], [55 * k, v], [35 * k, v], [16 * k, h], [2, h]];
   if (Math.abs(c[0][1] + h) > 0.1) c.splice(0, 15, ...c.slice(0, 15).reverse());
-  c.forEach(([a, b], i) => (i ? sh.lineTo(a * MM, b * MM) : sh.moveTo(a * MM, b * MM)));
+  const arr = [...c.slice(0, 15), ...O.adoucir([c[14], ...c.slice(15), c[0]], 3 * k, 4).slice(1, -1)];
+  arr.forEach(([a, b], i) => (i ? sh.lineTo(a * MM, b * MM) : sh.moveTo(a * MM, b * MM)));
   sh.holes.push(new THREE.Path().absarc(0, 0, (t.g.cl[0] + 0.15) * MM, 0, TAU, true));
   const b = 0.4, g = new THREE.ExtrudeGeometry(sh, { depth: (t.ecl - 2 * b) * MM, bevelEnabled: true, bevelThickness: b * MM, bevelSize: b * MM, bevelOffset: -b * MM, bevelSegments: 1, curveSegments: 20 });
   g.translate(0, 0, (-t.ecl / 2 + b) * MM);

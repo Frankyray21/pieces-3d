@@ -361,7 +361,7 @@ export function radial(o, x, r, a) {
 export function marque(texte, x, R, a, h, { couleur = 'rgba(214,214,206,.8)', police = '600 {h}px Arial, sans-serif', dessin = null, l = null, retourne = false } = {}) {
   const g = new THREE.Group();
   if (typeof document === 'undefined') return g;
-  const H = dessin ? 256 : 96, c = document.createElement('canvas'), k = c.getContext('2d'), f = police.replace('{h}', H * 0.78);
+  const H = dessin ? 256 : 160, c = document.createElement('canvas'), k = c.getContext('2d'), f = police.replace('{h}', H * 0.78);
   k.font = f;
   const L = l ?? ((k.measureText(texte).width + 16) / H) * h;
   c.height = H; c.width = Math.min(4096, Math.ceil((L / h) * H));

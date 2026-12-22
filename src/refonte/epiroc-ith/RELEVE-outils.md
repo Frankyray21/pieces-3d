@@ -20,3 +20,7 @@
   seul cylindre ; modélisé en deux moitiés emboîtées qui donnent la silhouette du dessin.
 - **P104** : trou 48 et carotte 35,3 mm (écrit) ; tubes 46,2 × 40,9 et 39 × 35,8 mm calculés d'après les masses au mètre ; filets AWJ
   supposés (5 au pouce, conique). Longueurs rompues comme au dessin. Couronne et aléseur : dessinés sans repère, donc sans bulle.
+
+## P105, ronde 2 (22 décembre 2026)
+- Plats du boîtier 14 à 16,35 mm de l'axe, le plus creux que permet l'alésage de 32 mm du roulement ; la planche les montre plus larges.
+- Second plat avancé de 6 mm pour ne pas percer le taraudage (supposé). Écrou 19 contre l'adaptateur 20.
