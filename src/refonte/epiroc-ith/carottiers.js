@@ -95,10 +95,10 @@ function paroi(xs, as, re, ri, m, torsion = () => 0) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   return maille(geo, m, true);
 }
-/** Angles pour n motifs : bords nets de chaque motif [f0, f1] (fraction du pas), plus un remplissage régulier. */
+/** Angles pour n motifs : bords nets de chaque motif [f0, f1] (fraction du pas), plus un remplissage régulier dedans et dehors. */
 function angles(n, f0, f1, plein = 5) {
   const out = [], e = 0.012;
-  for (let i = 0; i < n; i++) for (const f of [...Array.from({ length: plein }, (_, k) => ((k + 0.5) / plein) * f0), f0, f0 + e, ...Array.from({ length: plein }, (_, k) => f0 + e + ((k + 0.5) / plein) * (f1 - f0 - 2 * e)), f1 - e, f1].filter((f) => f < 1)) out.push(((i + f) / n) * TAU);
+  for (let i = 0; i < n; i++) for (const f of [...Array.from({ length: plein }, (_, k) => ((k + 0.5) / plein) * f0), f0, f0 + e, ...Array.from({ length: plein }, (_, k) => f0 + e + ((k + 0.5) / plein) * (f1 - f0 - 2 * e)), f1 - e, f1, ...Array.from({ length: Math.ceil(plein * Math.max(1, (1 - f1) / (f1 - f0))) }, (_, k, l = Math.ceil(plein * Math.max(1, (1 - f1) / (f1 - f0)))) => f1 + ((k + 0.5) / l) * (1 - f1))].filter((f) => f < 1)) out.push(((i + f) / n) * TAU);
   return [...new Set(out.map((a) => +a.toFixed(6)))].sort((a, b) => a - b).concat(out.reduce((m, a) => Math.min(m, a), 9) + TAU);
 }
 const dansMotif = (a, n, f0, f1) => { const f = (((a / TAU) * n) % 1 + 1) % 1; return f > f0 + 0.004 && f < f1 - 0.004; };
@@ -107,13 +107,14 @@ function pastille(x, a, L, l, R, h) {
   const nu = 20, nr = 5, pos = [], idx = [];
   for (let j = 0; j <= nr; j++) for (let i = 0; i < nu; i++) {
     const t = (i * TAU) / nu, q = j / nr, c = Math.cos(t), s = Math.sin(t), k = q / Math.pow(Math.abs(c) ** 4 + Math.abs(s) ** 4, 0.25);
-    const r = R - 0.0002 + h * Math.pow(1 - q ** 3, 0.6) * (1 + 0.12 * Math.sin(7 * t + x * 900)), b = a + (s * k * l) / 2 / R;
+    const r = R - 0.0002 + h * Math.pow(1 - q ** 3, 0.6) * (1 + 0.12 * q * q * Math.sin(3 * t + x * 900)), b = a + (s * k * l) / 2 / R;
     pos.push(x + (c * k * L) / 2, r * Math.cos(b), r * Math.sin(b));
   }
   for (let j = 0; j < nr; j++) for (let i = 0; i < nu; i++) { const p = j * nu + i, q = j * nu + ((i + 1) % nu); idx.push(p, q, p + nu, q, q + nu, p + nu); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  const n = g.attributes.normal, p = g.attributes.position; // vers l'extérieur
-  if (n.getY(nu) * p.getY(nu) + n.getZ(nu) * p.getZ(nu) < 0) { g.setIndex(idx.map((_, i) => idx[i - (i % 3) + [0, 2, 1][i % 3]])); g.computeVertexNormals(); }
+  let n = g.attributes.normal; const p = g.attributes.position; // vers l'extérieur
+  if (n.getY(nu) * p.getY(nu) + n.getZ(nu) * p.getZ(nu) < 0) { g.setIndex(idx.map((_, i) => idx[i - (i % 3) + [0, 2, 1][i % 3]])); g.computeVertexNormals(); n = g.attributes.normal; }
+  for (let i = 0; i < nu; i++) n.setXYZ(i, 0, Math.cos(a), Math.sin(a));
   return maille(g, 'carbure');
 }
 /** Contours des cassures de la vue rompue. DiscovOre : grande dent ; Excore : éclair oblique. */
@@ -375,7 +376,8 @@ function ajuster(c, t, a, p) {
 
 function carottier(p) {
   return (api) => {
-    const c = cotes(p.serie, p.triple), r = p.reps, E = eclate(api), pl = (ref, o, opts) => { if (ref) E.part(ref, o, opts); return o; }, st = p.style;
+    const c = cotes(p.serie, p.triple), r = p.reps, E = eclate(api), pl = (ref, o, opts) => { if (ref) { E.part(ref, o, opts); E.objets.push(o); } return o; }, st = p.style;
+    E.objets = [];
     // position du boîtier dans la couronne et logement de l'extracteur
     c.xBoitier = c.trou * 0.42 + 0.0085;
     { const x = c.xBoitier, R = c.int[0], ro = R - 0.0016, F = x + c.boitier, g1 = F - c.JI.L - 0.0045, L = c.boitier - c.JI.L - 0.0045 - 0.0018;
@@ -410,6 +412,8 @@ function carottier(p) {
       pl(r.bouchon, ps.bouchon, { rang: 'T', ordre: F1i + 0.032 });
       pl(r.fenduAda, adaptateurTriple(c, F1i, xT, 'usine', j.h), { rang: 'T', ordre: F1i + 0.033 });
     }
+    // goupille de sûreté de la tête DiscovOre : retirée avant la descente, posée à côté du raccord comme sur le dessin
+    if (p.goupille) for (const q of t.o.userData.parts || []) if (q.userData.partRef === p.goupille) { q.position.y -= c.trou + 0.05; q.userData.basePos?.copy(q.position); }
     t.o.position.x = xT; pl(r.tete, t.o, { rang: 'T' });
     const R = c.trou, haut = R + 0.075;
     // émerillon et son adaptateur
@@ -447,7 +451,9 @@ function carottier(p) {
       w.o.position.set(Fa + 0.05 - b.min.x, haut, 0); pl(r.charge, w.o, { rang: 'H', ordre: 0 });
     }
     E.poser(r.fendu ? ['H', 'A', 'T', 'S'] : r.over ? ['H', 'A', 'T'] : ['A', 'T'], { ecart: 0.022 });
-    return { view: { dir: [0.12, 0.38, 1], section: { axis: 'z', pos: 0.5 } } };
+    // coupe du site exactement dans l'axe (raccords latéraux des émerillons : boîte pas toujours centrée)
+    const z = E.objets.reduce((q, o) => q.union(boite(o)), new THREE.Box3());
+    return { view: { dir: [0.12, 0.38, 1], section: { axis: 'z', pos: +(-z.min.z / (z.max.z - z.min.z)).toFixed(4) } } };
   };
 }
 
@@ -464,8 +470,8 @@ const R_EXCORE = (triple) => ({ bit: 'Bit', ales: 'Rshell', ext: '11', bague: '1
 const R_EXCORE_U = { bit: 'Bit', ales: 'Rshell', stab: '12', ext: '10', bague: '9', adapt: '8', verrou: '7', tige: '6', tete: '1', over: '2', ws: '3', sb: '4', dk: '5', int: '11', arret: '13', extr: '14', boitier: '15' };
 const R_OWL = { ales: 'Rshell', stab: '10', ext: '9', bague: '8', adapt: '7', verrou: '6', tete: '1', int: '2', arret: '3', extr: '4', boitier: '5' };
 
-const disco = (serie, triple, tete, over, ws, filetWS) => carottier({ serie, triple, reps: R_DISCO(triple), style: DISCO, tete, over, ws, filetWS });
-const discoU = (serie, tete, over, charge) => carottier({ serie, reps: R_DISCO_U, style: DISCO_U, tete, over, ws: 'P098', charge });
+const disco = (serie, triple, tete, over, ws, filetWS) => carottier({ serie, triple, reps: R_DISCO(triple), style: DISCO, tete, over, ws, filetWS, goupille: { B: '24', N: '26', H: '26', P: '26' }[serie] });
+const discoU = (serie, tete, over, charge) => carottier({ serie, reps: R_DISCO_U, style: DISCO_U, tete, over, ws: 'P098', charge, goupille: '27' });
 const excore = (serie, triple, tete, over, ws, filetWS) => carottier({ serie, triple, reps: R_EXCORE(triple), style: EXCORE, tete, over, ws, filetWS });
 const excoreU = (serie, tete, over) => carottier({ serie, reps: R_EXCORE_U, style: EXCORE_U, tete, over, ws: 'P098' });
 const owl = (serie, tete) => carottier({ serie, reps: R_OWL, style: OWL, tete, long: 1.5 });
