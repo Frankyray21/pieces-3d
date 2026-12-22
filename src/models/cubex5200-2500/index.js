@@ -13,7 +13,11 @@ import { usureCubex } from '../../viewer/usure.js';
 import { decal } from '../lp12-4845/decals.js';
 import { cageArriere, silencieux, bancLeviers, blocDistribution } from './details.js';
 import { boyauxPhotos, gris } from './boyaux-photos.js';
-import { boyauxBras, boyauxCommande } from './boyaux-bras.js';
+import { boyauxBras, corpsCommande } from './boyaux-bras.js';
+import { POSE } from './pose.js';
+import { LISTE } from './boyaux-liste.js';
+import { CORDES } from './boyaux-cordes.js';
+import { poserBoyaux } from './boyaux-pose.js';
 
 // Cubex MRI 5200, unité 2500 — unité réelle du registre, modélisée d'après les photos de la machine elle-même
 // (docs/unites/cubex5200-2500.md). Type 5200 : compresseur (surpresseur) dans la foreuse, mât standard (pas le mât
@@ -49,17 +53,7 @@ function remplacer(objet, nom, m) {
   });
 }
 
-const DEG = Math.PI / 180;
-export const POSE = {
-  bascule: 20 * DEG, // mât basculé vers l'arrière (rad), autour du tourillon du support (FRAME.actuator)
-  chariot: -0.57, // déplacement du chariot et de la tête le long du mât (m, négatif : vers le pied)
-  // Support coulissant du mât poussé vers la droite (+Z) sur sa glissière latérale (vérin de glissière F08 1) : sur
-  // les photos, le mât se dresse devant la chenille droite.
-  cote: 0.2,
-  // Console sur son tabouret : devant la machine, du côté droit, tournée vers la machine (photo prise derrière la
-  // console, l'opérateur face au mât). Position du tabouret (m) et rotation autour de la verticale (rad).
-  console: { x: 3.2, z: 1.5, rot: 45 * DEG },
-};
+export { POSE };
 // Prise du câble sur le tabouret, dans le repère du tabouret (general.js : embase y = 0,45, dessus à 0,4725).
 const PRISE_TABOURET = [-0.277, 0.4725 - 0.0475, 0.242];
 
@@ -187,10 +181,12 @@ function boyauxEnPlus() {
   const { bascule: a, chariot: dx } = POSE;
   const tourne = (p) => autourDuTourillon(p, a).add(new THREE.Vector3(0, 0, POSE.cote)).toArray();
   const tourneDir = (d) => new THREE.Vector3(...d).applyQuaternion(RZ(a)).toArray();
-  return boyauxPhotos(KIT.bag(), tourne, tourneDir, dx).group();
+  return poserBoyaux(boyauxPhotos(KIT.bag(), tourne, tourneDir, dx), LISTE, CORDES, '14').group();
 }
 
-function F04(api) {
+function F04(api, opts = {}) {
+  // sansBoyaux : la machine sans ses boyaux, pour en calculer le tracé (boyaux.calcul.mjs).
+  const boyaux = !opts.sansBoyaux;
   const { bascule: a, chariot: dx } = POSE;
   const pieces = [];
   const sub = (id, o = {}) => api.sub(id, id === 'F08' ? { ...o, bascule: a, cote: POSE.cote } : id === 'F14' ? { ...o, chariot: dx } : o);
@@ -283,7 +279,7 @@ function F04(api) {
     }
     if (ref === '9') {
       p.clear();
-      p.add(boyauxUnite());
+      if (boyaux) p.add(boyauxUnite());
     }
   }
   // Madriers sous le pied du mât (photos : le pied repose sur deux pièces de bois posées au sol, l'une le long de la
@@ -299,11 +295,13 @@ function F04(api) {
   pieces.push(api.part('11', cageArriere(), [-0.6, 0, 0]));
   pieces.push(api.part('12', silencieux(), [0, 0.3, -0.4]));
   pieces.push(api.part('13', bancLeviers(), [0, 0, 0.5]));
-  pieces.push(api.part('14', boyauxEnPlus(), [0.3, 0.2, 0.4]));
+  if (boyaux) pieces.push(api.part('14', boyauxEnPlus(), [0.3, 0.2, 0.4]));
   // 15 — Boyaux du bras (vérins du support coulissant) et du banc de commande manuel (boyaux-bras.js).
-  const b15 = boyauxBras(KIT.bag(), POSE.cote).group();
-  b15.add(boyauxCommande().group());
-  b15.add(blocDistribution(undefined, flex));
+  const s15 = corpsCommande();
+  if (boyaux) poserBoyaux(s15, LISTE, CORDES, '15');
+  const b15 = s15.group();
+  if (boyaux) b15.add(boyauxBras(KIT.bag(), POSE.cote).group());
+  b15.add(blocDistribution(undefined, boyaux ? flex : null));
   pieces.push(api.part('15', b15, [0.4, 0.1, -0.4]));
   // Écussons « Machines Roger International » (photos de l'avant droit et de l'arrière droit) : porte des deux boîtes de
   // jonction (celui de la cuve d'huile de marteau est posé avec la cuve, plus haut).

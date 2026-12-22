@@ -34,7 +34,7 @@ export function boyauxBancs(B, faisceau = false) {
   // (passe-cloisons) vers les vérins et les moteurs. Plus la section est haute, plus le boyau sort loin, pour passer
   // devant ceux du dessous (photo du banc : nappe de boyaux en arcs serrés).
   const libres = [];
-  for (const banc of BANCS) {
+  for (const banc of faisceau ? BANCS.slice(0, 1) : BANCS) {
     for (let i = 0; i < banc.n; i++) {
       for (const cote of [-1, 1]) {
         const a = orifice(banc, i, cote);

@@ -163,11 +163,11 @@ export function blocDistribution(p = [-1.24, 1.36, 0.36], flex) {
     // Faisceau : les boyaux se resserrent vers le ruban (y ≈ 1,13) puis s'écartent un peu au plancher.
     const xr = x + 0.005 + (i - 2.5) * 0.011;
     const b = [xr + (i - 2.5) * 0.01, sol, z + 0.03];
-    flex(B, a, [0, -1, 0], b, [0, 1, 0], [[xa, y - 0.1, a[2]], [xr, 1.13, z + 0.02 + (i % 2 ? 0.008 : -0.008)]], 0.0095, { k: 0.8, ends: [true, false] });
+    flex?.(B, a, [0, -1, 0], b, [0, 1, 0], [[xa, y - 0.1, a[2]], [xr, 1.13, z + 0.02 + (i % 2 ? 0.008 : -0.008)]], 0.0095, { k: 0.8, ends: [true, false] });
   }
   // Ruban noir autour du faisceau.
   B.add('black', xf(cyl(0.036, 0.04, { seg: 16 }), [x + 0.005, 1.13, z + 0.02]));
   // Gros boyau voisin (Ø 1 po) qui descend du dessous du bloc, côté arrière.
-  flex(B, [x - L / 2 + 0.02, y - h / 2, z], [0, -1, 0], [x - L / 2 + 0.05, sol, z + 0.07], [0, 1, 0], [[x - L / 2 + 0.02, 1.15, z + 0.05]], 0.019, { k: 0.8, ends: [true, false] });
+  flex?.(B, [x - L / 2 + 0.02, y - h / 2, z], [0, -1, 0], [x - L / 2 + 0.05, sol, z + 0.07], [0, 1, 0], [[x - L / 2 + 0.02, 1.15, z + 0.05]], 0.019, { k: 0.8, ends: [true, false] });
   return B.group();
 }
