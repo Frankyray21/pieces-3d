@@ -101,6 +101,8 @@ export const appuiSupport = (v) => v('tilt') - tiltAppui(v('ext')) + decalageApp
 //   à 0,3 m, et d'autres pièces du porteur sont touchées (limite connue de la géométrie, check-sim.mjs, 3 bis).
 export const EXT_TRANSPORT = 0.3;
 export const TILT_APPUI = tiltAppui(EXT_TRANSPORT);
+/** Mât couché pour rouler : à l'horizontale, sur son support (p. 161) ; à 5° près (tolérance du simulateur, le manuel n'en donne pas). */
+export const matCouche = (v) => v('tilt') > TILT_APPUI - 5 * DEG;
 
 // ---------------------------------------------------------------- corps et liaisons
 

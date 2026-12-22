@@ -297,7 +297,10 @@ export default function P026(api, opts = {}) {
   {
     const e = GROS_CABLE.pts[0];
     const pe = lathe([[0, 0], [0.03, 0], [0.03, 0.008], [0.024, 0.012], [0.024, 0.03], [0, 0.03]], 'plastic', { seg: 6 });
-    const c = S.tube(opts.grosCable ?? GROS_CABLE.pts, GROS_CABLE.r, 'hose', { ends: 'none', radial: 14 });
+    const pts = opts.grosCable ?? GROS_CABLE.pts; let L = 0;
+    for (let i = 1; i < pts.length; i++) L += Math.hypot(...pts[i].map((x, k) => x - pts[i - 1][k]));
+    const c = S.tube(pts, GROS_CABLE.r, 'hose', { ends: 'none', radial: 14, seg: Math.max(48, Math.ceil(L / 0.012)) });
+    c.userData.grosCable = true; // étiquette de circuit posée par parts/_boyaux.js
     api.part('14', group(at(pe, [e[0], e[1] - 0.012, e[2]], [-0.75, 0, 0]), c), add3(ET, [0, 0.12, -0.1]));
   }
 
@@ -477,12 +480,15 @@ export default function P026(api, opts = {}) {
     for (const y of [0.6, 0.69]) g.add(at(bolt(0.006, 0.012, 'steel', { axis: 'x' }), [p0[0] + 0.003, y, p0[2]]));
     api.part('27', g, add3(EB, [0.15, 0, 0.03]));
   }
-  // 28 — Câbles noirs (×2) qui descendent de l'appareil (tronçons vus ; leur arrivée n'est pas sur la photo).
+  // 28 — Câbles noirs (×2) qui descendent de l'appareil (vus sur la photo) jusqu'au sol, à côté du pied. Leur arrivée n'est
+  // pas sur la photo : hypothèse du modèle, ils remontent derrière le montant à deux presse-étoupes sous le caisson.
   [-0.05, -0.02].forEach((x, i) => {
-    const a = aPose([x, -A.h / 2 - 0.014, A.e * 0.45]);
-    const pts = [a, [a[0] + 0.01, a[1] - 0.08, a[2] - 0.01], [a[0] + 0.05 + i * 0.03, 0.22, a[2] - 0.12 - i * 0.04],
-      [a[0] + 0.07 + i * 0.03, 0.03, a[2] - 0.32 - i * 0.05], [a[0] + 0.08 + i * 0.03, 0.009, a[2] - 0.5 - i * 0.05]];
-    api.part('28', S.tube(pts, 0.008 + i * 0.002, 'hose', { ends: 'none', radial: 10 }), add3(EA, [0.06, -0.05, 0]));
+    const a = aPose([x, -A.h / 2 - 0.014, A.e * 0.45]), r = 0.008 + i * 0.002, bas = r + 0.001, xg = 0.15 - i * 0.055, zg = -0.07, u = i * 0.05;
+    const x1 = a[0] + 0.07 + i * 0.03, trace = [a, [a[0] + 0.01, a[1] - 0.08, a[2] - 0.01], [a[0] + 0.05 + i * 0.03, 0.22, a[2] - 0.12 - i * 0.04], [x1, 0.045, -0.2 - u], [x1, bas, -0.32 - u],
+      [x1 - 0.025, bas, -0.44 - u], [(x1 + xg) / 2, bas, -0.5 - u], [xg + 0.015, bas + 0.01, -0.44 - u], [xg, 0.075, -0.33 - 0.5 * u], [xg, 0.26, -0.18], [xg, 0.4, zg - 0.015], [xg, BOITIER.y0 - 0.012, zg]];
+    const pts = new THREE.CatmullRomCurve3(trace.map((p) => new THREE.Vector3(...p)), false, 'centripetal').getSpacedPoints(60);
+    const pe = lathe([[0, 0], [r + 0.006, 0], [r + 0.006, 0.01], [r + 0.0025, 0.013], [r + 0.0025, 0.022], [r, 0.026], [0, 0.026]], 'plastic', { seg: 6 });
+    api.part('28', group(S.tube(pts, r, 'hose', { ends: 'none', radial: 10, seg: 90 }), at(pe, [xg, BOITIER.y0, zg], [Math.PI, 0, 0])), add3(EA, [0.06, -0.05, 0]));
   });
 
   return { view: { dir: [0.6, 0.6, 0.85] } }; // à peu près l'angle de la photo

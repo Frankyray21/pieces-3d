@@ -11,9 +11,9 @@
 // Nord-Lock 20) en haut, deux autres en bas, qui fixent l'ensemble ; vis H
 // 3/8-16 × 1 filetées (16, Nord-Lock SP 21) des pieds du montant et de la
 // ferrure. Support de traversée : unions de traversée JIC -06 (8), -08 (9,
-// bouchon 11 : à ôter si moteurs de détection de vitesse), -12 (10 ×4) ;
-// tés tournants -12 (13 ×2) dessus, coudes tournants 90° -12 (12 ×2)
-// dessous ; deux vis de butée 1/2-13 × 1 1/4 filetées (17), rondelles (19),
+// bouchon 11 : à ôter si moteurs de détection de vitesse), -12 (10 ×4), dans l'ordre du détail A (de gauche à
+// droite, vu de face : 13, 13, 8, 10, 9, 10) ; tés tournants -12 (13 ×2) sur les deux premières, coudes tournants 90°
+// -12 (12 ×2) sur leurs branches ; les six bouts du haut, tournés vers le haut, reçoivent les boyaux de la tête (P058) ; deux vis de butée 1/2-13 × 1 1/4 filetées (17), rondelles (19),
 // contre-écrous (22). Ligne d'air 2 po verticale au travers du support :
 // adaptateur droit 2 po (14), platine anti-fouet (4), traversée, mamelon court
 // 2 po sch. 80 (15), émerillon droit 2 po NPT (2), platine anti-fouet (4),
@@ -35,8 +35,21 @@ const XJ = T5 + TS; // plan de joint des peignes (axe des alvéoles)
 const ZC = [-0.118, 0.118]; // câbles, alvéoles d'extrémité
 const T6 = 0.375 * IN; // support de traversée
 const XA = -0.085; // axe de la ligne d'air (derrière le montant)
+// Unions de traversée, dans l'ordre des boyaux de la tête (z décroissant) : taille, trou de la tôle 6, té (13), alvéole.
+const NB = [
+  { n: 12, x: 0.055, z: 0.075, te: [0, 0, 1], coude: [0, -1, 0], za: 0.0884 }, { n: 12, x: 0.055, z: 0.025, te: [1, 0, 0], coude: [0, 0, 1], za: 0.049 },
+  { n: 6, x: 0.115, z: -0.004, za: 0.0156 }, { n: 12, x: 0.055, z: -0.025, za: -0.0178 }, { n: 8, x: 0.115, z: -0.05, za: -0.0531 }, { n: 12, x: 0.055, z: -0.075, za: -0.0884 },
+];
+const traversee = (b) => place(union(b.n, { bulkhead: true, t: T6 }), [b.x, -T6, b.z]);
+const te = (b) => { const s0 = seat(traversee(b), 0); return place(tee('swivel', 12, 12), s0.p, s0.d, b.te); };
+/** Prises de la fiche : bouts des mâles JIC du haut (boyaux de la tête), alvéoles des peignes, épaulements des deux mâles 2 po. */
+export const PRISES156 = () => ({
+  boucle: NB.map((b) => ({ ...seat(b.te ? te(b) : traversee(b), 0), n: b.n, peignes: YS.map((y) => [XJ, y + HS / 2, b.za]) })),
+  airHaut: { p: [XA, 0.0064 + 0.035 + 0.031, 0], d: [0, 1, 0] },
+  airBas: { p: [XA, -T6 - 0.03 - 0.136 - 0.0064 - 0.035 - 0.031, 0], d: [0, -1, 0] },
+});
 
-export default function P156(api) {
+export default function P156(api, { cables = null } = {}) {
   const { THREE, S } = api;
   const { box, cyl, lathe, extrude, merged, group, at } = S;
   const P = (ref, obj, e) => api.part(ref, obj, e);
@@ -60,9 +73,9 @@ export default function P156(api) {
 
   // ------------------------------------------------------------- 7 — peignes
   // Demi-barres 5/8 × 1 1/4 × 10 1/2 po en plastique noir, alvéoles dans le
-  // plan de joint (Ø 1/2 aux bouts pour les câbles, puis 1 1/4, 1, 7/8, 3/4…),
-  // six vis 1/4 à écrous, en quinconce.
-  const dia = [0.5, 1.25, 1.0, 0.75, 0.625, 0.75, 1.0, 1.25, 0.5].map((d) => d * IN);
+  // plan de joint (Ø 1/2 aux bouts pour les câbles, puis la grosseur de chacun des six boyaux),
+  // six vis 1/4 à écrous, entre les alvéoles.
+  const dia = [0.5, 1.22, 0.9, 1.22, 0.75, 1.22, 1.22, 0.5].map((d) => d * IN);
   const gap = (LS - 0.02 - dia.reduce((a2, b2) => a2 + b2, 0)) / (dia.length - 1);
   const zc = []; let z0 = -LS / 2 + 0.01;
   dia.forEach((d) => { zc.push(z0 + d / 2); z0 += d + gap; });
@@ -79,7 +92,7 @@ export default function P156(api) {
     m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(v(0, 0, 1), v(1, 0, 0), v(0, 1, 0)));
     return m;
   };
-  const boltsZ = [-0.098, -0.034, 0.03, 0.094, -0.066, 0.062];
+  const boltsZ = [-0.1081, -0.0375, 0.0019, 0.1081, -0.0687, 0.0687];
   YS.forEach((y) => {
     const halves = [half(1), half(-1)].map((m) => { const g = group(m); g.position.y = y; return g; });
     const hw = [];
@@ -93,11 +106,20 @@ export default function P156(api) {
 
   // ------------------------------------------------------------- 1 — câbles de boucle
   // Tige gainée Ø 1/2 po : part sous le support, monte dans les alvéoles
-  // d'extrémité, crosse vers l'avant (R 0.12 et 0.18), redescend.
+  // d'extrémité, crosse vers l'avant (R 0.12 et 0.18), redescend ; dans l'avance, cables = [[x, y, z], …] : points du
+  // support P046 où les deux câbles s'arrêtent, arceau de la longueur de la liste.
   ZC.forEach((z, i) => {
     const Rk = 0.12 + i * 0.06;
     const yTop = H5 + 0.03;
     const pts = [v(XJ, -0.04, z), v(XJ, yTop, z)];
+    if (cables) {
+      const [xe, ye, ze] = cables[i], dx = (xe - XJ) / 2, dz = (ze - z) / 2, demi = Math.hypot(dx, dz), haut = Math.max(demi, demi + (96 * IN - yTop - 0.04 - (yTop - ye) - Math.PI * demi) / 2);
+      for (let k = 1; k <= 14; k++) { const a2 = Math.PI - (k / 14) * Math.PI; pts.push(v(XJ + dx * (1 + Math.cos(a2)), yTop + Math.sin(a2) * haut, z + dz * (1 + Math.cos(a2)))); }
+      pts.push(v(xe, ye, ze));
+      const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+      P('1', group(merged([new THREE.Mesh(new THREE.TubeGeometry(c, 80, 0.25 * IN, 8, false))], 'black'), at(cyl(0.0085, 0.025, 'zinc', { seg: 12 }), [XJ, -0.028, z]), at(cyl(0.0085, 0.025, 'zinc', { seg: 12 }), [xe, ye + 0.012, ze])), [0.3 + i * 0.06, 0.12, 0]);
+      return;
+    }
     for (let k = 1; k <= 12; k++) { const a2 = Math.PI - (k / 12) * Math.PI; pts.push(v(XJ + Rk + Math.cos(a2) * Rk, yTop + Math.sin(a2) * Rk, z)); }
     const down = Math.max(0.1, 96 * IN - (yTop + 0.04) - Math.PI * Rk);
     pts.push(v(XJ + 2 * Rk, yTop - down, z));
@@ -123,10 +145,6 @@ export default function P156(api) {
   // passages des câbles, rangée arrière des quatre traversées -12, rangée
   // avant des -06 / -08 ; retour vertical à l'avant (vis de butée), patte
   // verticale à l'arrière sous la tôle (vis 18 du bas).
-  const NB = [
-    { n: 12, x: 0.055, z: -0.075 }, { n: 12, x: 0.055, z: -0.025 }, { n: 12, x: 0.055, z: 0.025 }, { n: 12, x: 0.055, z: 0.075 },
-    { n: 6, x: 0.115, z: -0.03 }, { n: 8, x: 0.115, z: 0.03 },
-  ];
   const hR = { 6: 0.5, 8: 0.62, 12: 0.83 };
   const top6 = extrude([[-0.15, -0.125], [0.2, -0.125], [0.2, 0.125], [-0.15, 0.125]].map(([x, z]) => [x, -z]), T6, 'grey', {
     holes: [[XA, 0, 1.25 * IN], ...NB.map((b) => [b.x, -b.z, (hR[b.n] * IN) / 2]), ...ZC.map((z) => [XJ, -z, 0.0068])],
@@ -137,17 +155,17 @@ export default function P156(api) {
   const patte = box(T6, 0.07, 0.16, 'grey', { pos: [-0.03, -T6 - 0.035, 0] });
   P('6', merged([top6, lip, patte], 'grey'), [0, -0.12, 0]);
 
-  // 8 / 9 / 10 — traversées ; 13 tés dessus (deux premières -12), 12 coudes
-  // dessus (deux autres -12, sorties vers l'avant) ; 11 bouchon sur la -08.
+  // 8 / 9 / 10 — traversées ; 13 tés sur les deux premières -12, 12 coudes sur leurs branches (départs vers le mât) ;
+  // 11 bouchon sur la -08.
   NB.forEach((b, i) => {
     const ref = b.n === 6 ? '8' : b.n === 8 ? '9' : '10';
-    const u = place(union(b.n, { bulkhead: true, t: T6 }), [b.x, -T6, b.z]);
+    const u = traversee(b);
     P(ref, u, [0, 0.07 + (i % 2) * 0.02, 0]);
     if (b.n === 8) P('11', place(capNut(8), seat(u, 0).p, [0, 1, 0]), [0, 0.14, 0]);
-    if (b.n === 12) {
-      const s0 = seat(u, 0);
-      if (b.z < 0) P('13', place(tee('swivel', 12, 12), s0.p, s0.d, [1, 0, 0]), [0, 0.17, 0]);
-      else P('12', place(elbow('swivel', 12, 12), s0.p, s0.d, [1, 0, 0]), [0, 0.17, 0]);
+    if (b.te) {
+      const t = te(b), s1 = seat(t, 1);
+      P('13', t, [0, 0.17, 0]);
+      P('12', place(elbow('swivel', 12, 12), s1.p, s1.d, b.coude), [0.05, 0.17, 0.05]);
     }
   });
 

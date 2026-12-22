@@ -45,6 +45,11 @@ const smax = (a, b, k) => -smin(-a, -b, k);
 // ---------- profil de la galerie (section en z, y) ----------
 // Jeu Cubex : { W: 2.74, Ybas: -0.55, Yepaule: 3.55, Yclef: 4.75, x0: -0.35, x1: 36.85 }. Le simulateur DU passe le sien.
 export const PROFIL_CUBEX = { W: 2.74, Ybas: -0.55, Yepaule: 3.55, Yclef: 4.75, x0: -0.35, x1: 36.85, e: 2.6 };
+/** Hauteur nominale de la voûte (m) à z du milieu de la galerie. */
+export function hauteurVoute(z, { W, Yepaule, Yclef, e = 2.6 }) {
+  const t = Math.min(1, Math.abs(z) / W);
+  return Yepaule + (Yclef - Yepaule) * (1 - t ** e) ** (1 / e);
+}
 function profil(pas, PROFIL) {
   const { W, Ybas, Yepaule, Yclef } = PROFIL, H = Yclef - Yepaule, e = PROFIL.e ?? 2.6, pts = [];
   for (let k = 0; k <= 400; k++) pts.push([-W, Ybas + (Yepaule - Ybas) * k / 400]);

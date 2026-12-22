@@ -3,6 +3,8 @@
 import * as S from '../../../viewer/shapes.js';
 import { PI, fondre, pose, base, imprime, plaque, arrondi, txt, rond, encre, six, BOITE, VOYANT, ficheDin } from './outils.js';
 import * as THREE from 'three';
+import { gaine } from '../../_commun/raccords.js';
+import { trace } from '../pose-boyau.js';
 const { at, box, cyl, lathe, extrude, group } = S;
 
 const W = 0.2, H = 0.152, D = 0.094, E = 0.0022;
@@ -71,9 +73,14 @@ export const c016Coude = () => fondre(S.gear(0.0136, 0.0143, 24, 0.012, 'plastic
 /** Fiche MIL MS3106A, coque d'aluminium kaki et bride, vers −Y. */
 export const ms3106 = () => fondre(lathe([[0, -0.03], [0.0078, -0.03], [0.0078, -0.0302], [0.0112, -0.0302], [0.0125, -0.027], [0.0125, -0.02], [0.0145, -0.018], [0.0145, -0.005], [0.0135, 0], [0, 0]], 'charcoal', { seg: 28 }), S.gear(0.0145, 0.0153, 18, 0.009, 'charcoal', { axis: 'y', pos: [0, -0.0115, 0] }), cyl(0.0076, 0.0006, 'blackOxide', { pos: [0, -0.0304, 0] }), box(0.032, 0.007, 0.009, 'charcoal', { pos: [0, -0.034, 0.009], r: 0.0015 }), [-1, 1].map((s) => cyl(0.0024, 0.012, 'zinc', { axis: 'z', pos: [s * 0.012, -0.034, 0.009], seg: 10 })));
 
-/** Fiche femelle à bague de serrage et bout de câble, sortie vers −X (page 4.6). */
-export const ficheCable = () => fondre(pose(fondre(S.gear(0.0136, 0.0143, 24, 0.016, 'plastic', { axis: 'y', pos: [0, 0.012, 0] }), lathe([[0, 0.002], [0.0138, 0.002], [0.0138, 0.02], [0.0125, 0.023], [0.0118, 0.05], [0.0098, 0.056], [0.0088, 0.066], [0.0055, 0.068], [0, 0.068]], 'plastic', { seg: 28 })), [0, 0, 0], [0, 0, PI / 2]),
-  S.tube([[-0.06, 0, 0], [-0.085, -0.001, 0], [-0.12, -0.014, 0], [-0.146, -0.036, 0], [-0.16, -0.062, 0]], 0.0045, 'rubber', { ends: 'none', seg: 30 }));
+/** Fiche femelle à bague de serrage, sortie vers −X ; bout de câble coupé comme à la page 4.6, sauf quand le câble est branché. */
+export const ficheCable = (branche = false) => fondre(pose(fondre(S.gear(0.0136, 0.0143, 24, 0.016, 'plastic', { axis: 'y', pos: [0, 0.012, 0] }), lathe([[0, 0.002], [0.0138, 0.002], [0.0138, 0.02], [0.0125, 0.023], [0.0118, 0.05], [0.0098, 0.056], [0.0088, 0.066], [0.0055, 0.068], [0, 0.068]], 'plastic', { seg: 28 })), [0, 0, 0], [0, 0, PI / 2]),
+  branche ? null : S.tube([[-0.06, 0, 0], [-0.085, -0.001, 0], [-0.12, -0.014, 0], [-0.146, -0.036, 0], [-0.16, -0.062, 0]], 0.0045, 'rubber', { ends: 'none', seg: 30 }));
+/** Départ du câble au bout de la fiche, pour une boîte P084 posée en o. */
+const departCable = (o) => ({ p: new THREE.Vector3(o[0] - W / 2 - 0.012 - 0.066, o[1] + 0.13 - 0.035, o[2] + 0.04), d: [-1, 0, 0] });
+export const cableCoffret = (o) => gaine(trace('P078/cable', departCable(o), { p: new THREE.Vector3(0.055, 0.771, -0.449), d: [0, -1, 0] }, 0.0045, { boites: [[-0.36, 0.36, 1.18, 1.2235, -0.378, 0.38], [-0.36, 0.36, 0.2, 1.21, -0.392, 0.36], [-0.005, 0.34, 0.79, 1.18, -0.54, -0.38]], sol: null, mou: 1.0, pas: 0.016, courbe: 11, raide: 0.45,
+  via: [[-0.072, 1.357, 0.1705], [-0.118, 1.34, 0.158], [-0.13, 1.28, 0.085], [-0.06, 1.252, -0.1], [-0.045, 1.25, -0.3], [-0.036, 1.235, -0.41], [-0.034, 1.12, -0.436], [-0.032, 0.9, -0.436], [-0.024, 0.75, -0.438], [0.01, 0.69, -0.445], [0.048, 0.715, -0.449]],
+  colliers: [[-0.072, 1.357, 0.1705], [-0.06, 1.252, -0.1], [-0.034, 1.12, -0.436], [-0.032, 0.86, -0.436]] }), 0.0045, 'rubber', { radial: 8, pas: 2.6 });
 
 const relais = () => fondre(box(0.013, 0.028, 0.029, 'cream', { pos: [0, 0.03, 0], r: 0.0008 }), box(0.0133, 0.012, 0.0292, 'umBlue', { pos: [0, 0.024, 0] }), box(0.0135, 0.004, 0.0295, 'plastic', { pos: [0, 0.0145, 0] }), at(encre('g2r', 0.026, 0.01, (x) => txt(x, 'OMRON\nG2R-1-S', 13, 3, 3.4)), [0.0067, 0.037, 0], [0, PI / 2, 0]));
 const socle = () => fondre(box(0.0165, 0.012, 0.034, 'plastic', { pos: [0, 0.006, 0], r: 0.001 }), box(0.003, 0.03, 0.003, 'plastic', { pos: [0, 0.02, -0.0165] }), [-1, 0, 1].map((i) => box(0.006, 0.0005, 0.004, 'zinc', { pos: [0, 0.0123, i * 0.009] })));
@@ -100,13 +107,13 @@ const PRISE = [0.046, 0.04];
 /** La boîte complète telle que montée sur la console (page 4.6). */
 export const boiteConsole = () => fondre(boiteFermee(), at(hdcEmbase(), [W / 2, 0, 0.046]), at(hdcCapot(), [W / 2, 0, 0.046]), at(pose(c016Embase(), [0, 0, 0], [0, 0, -PI / 2]), [-W / 2, -0.035, 0.04]), at(ficheCable(), [-W / 2 - 0.012, -0.035, 0.04]), at(ms3106(), [-0.06, -H / 2, 0.04]), at(ms3106(), [0.055, -H / 2, 0.04]));
 
-export function P084(api) {
+export function P084(api, { branche = false } = {}) {
   const y = 0.13;
   api.part('1', at(api.sub('P085', { fermee: true }), [0, y, 0]), [0, 0, 0]);
   api.part('2', at(hdcEmbase(), [W / 2, y, 0.046]), [0.09, 0, 0]);
   api.part('3', at(hdcCapot(), [W / 2, y, 0.046]), [0.19, 0, 0]);
   api.part('5', at(pose(c016Embase(), [0, 0, 0], [0, 0, -PI / 2]), [-W / 2, y - 0.035, 0.04]), [-0.05, 0, 0]);
-  api.part('4', at(ficheCable(), [-W / 2 - 0.012, y - 0.035, 0.04]), [-0.13, 0, 0]);
+  api.part('4', at(ficheCable(branche), [-W / 2 - 0.012, y - 0.035, 0.04]), [-0.13, 0, 0]);
   for (const x of [-0.06, 0.055]) api.part('6', at(ms3106(), [x, y - H / 2, 0.04]), [0, -0.09, 0]);
   return { view: { dir: [0.75, 0.45, 1] } };
 }

@@ -31,7 +31,7 @@ async function router() {
   id = id.toLowerCase();
   // ancienne simulation des compresseurs : maintenant une option de la Cubex
   if (id === 'compresseurs') { id = 'cubex-mri-5200'; options = ['compresseurs']; }
-  if (!MACHINES[id]) { accueil(app); return; }
+  if (!Object.keys(MACHINES).includes(id)) { accueil(app); return; } // (« constructor », « __proto__ » : pas une machine)
   // L'écran de simulation (three.js, scène, effets) n'est chargé qu'au lancement d'une simulation : l'accueil reste léger.
   let ecran;
   try {
@@ -42,8 +42,8 @@ async function router() {
     return;
   }
   if (moi !== tour) return;
-  // options de l'adresse : celles de la machine (compresseurs) et celles de l'écran (coupe du trou, coupe agrandie, vue de la tête, séquence et son chapitre, étape, démo, profondeur au départ)
-  courante = ecran.ouvrirSimulation(app, id, options.filter((o) => MACHINES[id].options?.[o] || /^(coupe|grande|tete|sequence|chap\d+|demo|etape\d+|prof\d+)$/.test(o)));
+  // options de l'adresse : celles de la machine (compresseurs) et celles de l'écran (coupe du trou, coupe agrandie, vue de la tête, couronne entière, ouverte ou de face, avec ou sans la carotte, séquence et son chapitre, étape, démo, profondeur au départ)
+  courante = ecran.ouvrirSimulation(app, id, options.filter((o) => MACHINES[id].options?.[o] || /^(coupe|grande|tete|couronne|ouverte|face|sanscarotte|aveccarotte|sequence|chap\d+|demo|etape\d+|prof\d+)$/.test(o)));
 }
 window.addEventListener('hashchange', router);
 router();

@@ -24,6 +24,7 @@
 // d'attache sur le moteur (ENG), le radiateur (RAD) et le filtre (AIR) de
 // _engine.js. Encombrement ≈ 1.25 (X) × 0.93 (Y) × 1.33 (Z) m.
 import { ENG, RAD, AIR, STAND, e2m, radToM, IN, tBoltClamp, wormClamp, vBandClamp, uBolt, pose, offset } from './_engine.js';
+import { cannele, arrondi } from './_boyaux.js';
 
 export default function P274(api) {
   const { THREE, S } = api;
@@ -259,16 +260,19 @@ export default function P274(api) {
     ...[0.02, 0.032, 0.044].map((y) => S.lathe([[0.017, 0], [0.021, 0.004], [0.017, 0.008]], 'brass', { seg: 14, pos: [top29[0], top29[1] + y, top29[2]] })),
   ], 'brass')), [0, 0.08, 0]);
   const tap25 = [k2b[0] + 0.08, k2b[1] + 0.06 + r2, k2b[2]];
-  P('13', S.hose([[top29[0], top29[1] + 0.05, top29[2]], [top29[0] + 0.02, top29[1] + 0.065, top29[2] + 0.04], [-2.5, 1.89, 0.3], [-2.35, 1.6, 0.45], [-2.05, 1.3, 0.42], [tap25[0], tap25[1] + 0.04, tap25[2]]], 0.0165, { endMaterial: 'zinc' }), [0, 0.05, 0.1]);
+  const c25 = cannele({ p: tap25, d: [0, 1, 0] }, 0.0165); // piquage cannelé sur le dessus du tuyau 25
+  // Le toit du capot (1.947) borne la crosse au-dessus du radiateur : rayon de 4 cm au départ.
+  P('13', S.group(S.tube(arrondi([[top29[0], top29[1] + 0.018, top29[2]], [top29[0], 1.907, top29[2]], [-2.42, 1.907, 0.29], [-2.34, 1.58, 0.42], [-2.1, 1.42, 0.41], [tap25[0], tap25[1] + 0.12, tap25[2]], c25.p], [0.043, 0.1, 0.13, 0.13, 0.1]).map((p) => p.toArray()), 0.0165, 'hose', { seg: 90, radial: 12, ends: 'none' }), c25.objet), [0, 0.05, 0.1]);
   // ---------------------------------------------------------------- 30 — coude à olive 1/4 NPT × 3/8 po, 14 — durite 3/8 po
-  const tv = e2m([ENG.thermo.x - 0.03, ENG.thermo.y + 0.05, ENG.thermo.z - 0.04]);
+  const tv = e2m([ENG.thermo.x - 0.03, ENG.thermo.y + 0.029, ENG.thermo.z - 0.04]); // vissé dans le boîtier du thermostat
   P('30', group(merged([
     S.nut(0.016, 0.007, 'brass', { pos: [tv[0], tv[1] + 0.0035, tv[2]] }),
     cyl(0.007, 0.018, 'brass', { seg: 12, pos: [tv[0], tv[1] + 0.016, tv[2]] }),
     cyl(0.006, 0.03, 'brass', { axis: 'x', seg: 12, pos: [tv[0] - 0.015, tv[1] + 0.024, tv[2]] }),
   ], 'brass')), [0, 0.06, 0]);
   const vent = radToM([-RAD.core / 2 + 0.065, RAD.tankY[3] + 0.022, 0.4]);
-  P('14', S.hose([[tv[0] - 0.03, tv[1] + 0.024, tv[2]], [tv[0] - 0.2, tv[1] + 0.06, tv[2] + 0.02], [-2.1, 1.9, 0.44], [-2.4, 1.9, 0.42], [vent[0] + 0.01, vent[1], vent[2]]], 0.0085, { endMaterial: 'zinc' }), [0, 0.1, 0.06]);
+  const c30 = cannele({ p: [tv[0] - 0.026, tv[1] + 0.024, tv[2]], d: [-1, 0, 0] }, 0.0085), c29 = cannele({ p: [vent[0] - 0.003, vent[1], vent[2]], d: [1, 0, 0] }, 0.0085);
+  P('14', S.group(S.tube(arrondi([c30.p, [c30.p.x - 0.08, c30.p.y, c30.p.z], [-1.95, 1.9, 0.42], [-2.35, 1.9, 0.41], [c29.p.x + 0.07, c29.p.y, c29.p.z], c29.p], 0.07).map((p) => p.toArray()), 0.0085, 'hose', { seg: 70, radial: 9, ends: 'none' }), c30.objet, c29.objet), [0, 0.1, 0.06]);
   void unit; void ENG;
   return { view: { dir: [0.8, 0.9, 1.1] } };
 }

@@ -30,6 +30,8 @@
 // la foreuse trace le câble jusqu'à la poulie double), cadre (true : cadre
 // « underground » devant le bâti, comme sur la foreuse).
 import { lister, each, entretien } from './layout.js';
+import { mat, withFinish } from '../../viewer/materials.js';
+import { lathe } from '../../viewer/shapes.js';
 
 // Bâti (page 8.0) : longueur 813, largeur 699 ; tubes du bas 2 × 4 po ; longerons supérieurs
 // 3 1/2 × 2 1/2 po débordant vers l'extérieur (Z 301 à 389 mm), jusqu'à 297 mm devant le centre.
@@ -37,6 +39,24 @@ export const BASE = { L: 0.813, W: 0.699, h: 0.1016, t: 0.0508, upH: 0.0635, upZ
 export const UP_TOP = BASE.h + BASE.upH; // dessus des longerons supérieurs (appui sur le traîneau)
 export const AXE = [-0.1415, 0.2475]; // axe du tambour : 548 mm de l'avant, 247 mm du sol (page 8.0)
 export const R_PACK = 0.2, R_CABLE = 0.004; // axe du câble de la couche extérieure ; câble Ø 8 mm
+
+// Câble enroulé : acier terni par la graisse à câble et la crasse, brun-gris et mat (photos des unités) ; l'acier bruni
+// poli de la palette y faisait une plage blanche sous les projecteurs. Matière propre au treuil.
+let CABLE_GRAS = null;
+function cableEnroule(profil) {
+  if (!CABLE_GRAS) {
+    const m = mat('darkSteel').clone();
+    m.name = 'cable-gras';
+    m.color.setHex(0x413e39);
+    m.metalness = 0.5;
+    m.roughness = 0.66;
+    CABLE_GRAS = withFinish(m, 'cast', { fine: 0.05, wave: 0.01, rough: 0.3, tint: 0.16, env: 0.8 });
+  }
+  const g = lathe(profil, CABLE_GRAS, { axis: 'z', seg: 72 });
+  // Pas d'arêtes à polir pour l'usure (usure.js) : chaque spire y passait pour une arête vive, à l'acier nu.
+  g.traverse((o) => { if (o.isMesh) o.geometry.userData.usure = true; });
+  return g;
+}
 export const CAPOT_HAUT = 42; // position haute de la page 8.0 (642 mm hors tout)
 export const PAD = 0.184; // dessus des plaques d'appui des paliers (crapauds arrière de la foreuse)
 const FL = { r: 0.245, t: 0.025, z: [-0.208, 0.263] }; // flasques Ø 490, faces intérieures
@@ -298,7 +318,7 @@ export function P042(api, opts = {}) {
     ...[FL.z[0] - FL.t / 2, FL.z[1] + FL.t / 2].map((z) => at(lathe([[0.0256, -FL.t / 2], [FL.r - 0.004, -FL.t / 2], [FL.r, -FL.t / 2 + 0.004], [FL.r, FL.t / 2 - 0.004], [FL.r - 0.004, FL.t / 2], [0.0256, FL.t / 2]], 'red', { axis: 'z', seg: 64 }), [0, 0, z])),
     ...[FL.z[0] - FL.t, FL.z[1] + FL.t].map((z) => at(ring(0.06, 0.0256, 0.012, 'red', { axis: 'z', seg: 28 }), [0, 0, z + Math.sign(z) * 0.006])),
     at(cyl(0.0254, 0.83, 'steel', { axis: 'z', seg: 24 }), [0, 0, 0]),
-    at(lathe(prof, 'darkSteel', { axis: 'z', seg: 72 }), [0, 0, 0]),
+    at(cableEnroule(prof), [0, 0, 0]),
   );
   P('UM-032-102A', at(drum, [AXE[0], AXE[1], 0]), [0, 0.35, 0]);
 

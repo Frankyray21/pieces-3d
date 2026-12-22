@@ -31,8 +31,19 @@ const TP = 0.5 * IN; // platine
 const TS = 0.375 * IN; // flasques et plancher
 const ZS = 0.115; // plan médian des flasques
 const YE = 0.065; // dessus de l'aile de bout
+// Rangée des six traversées JIC (ordre du dessin : 8, 8, 6, 8, 7, 8), 42 mm d'entraxe : la place des écrous -12.
+const NH = [12, 12, 6, 12, 8, 12], XH = NH.map((_, i) => -0.44 + i * 0.042);
+const XM = -L + 0.065, HM = 0.165, YT = YE + TS + HM, LT = 3 * IN; // manchon du support d'émerillon 2 : axe (au-dessus de la platine, que le boyau franchit) et longueur
+const ZT = -0.045, ZM = 0.045; // rangée des traversées au fond du bac, manchon sur le bord avant : les boyaux passent derrière la ligne d'air
+const XE = XM - LT / 2 - 0.137, RE = 0.06; // coude de l'émerillon 1 : axe de sa sortie, cintre
+/** Prises de la fiche : mâles de l'adaptateur 10 et de l'émerillon 1 (tourné de a rad vers le haut), bouts des traversées. */
+export const PRISES046 = (a = 0) => ({
+  air10: { p: [XM + LT / 2 + 0.035, YT, ZM], d: [1, 0, 0] },
+  air1: { p: [XE - RE, YT + (RE + 0.014) * Math.sin(a), ZM - (RE + 0.014) * Math.cos(a)], d: [0, Math.sin(a), -Math.cos(a)] },
+  haut: NH.map((n, i) => ({ n, p: [XH[i], -TS + { 6: 0.0292, 8: 0.0355, 12: 0.0467 }[n], ZT], d: [0, 1, 0] })),
+});
 
-export default function P046(api) {
+export default function P046(api, { emerillon = 0 } = {}) {
   const { THREE, S } = api;
   const { box, cyl, lathe, extrude, merged, group, at, weld, torus } = S;
   const P = (ref, obj, e) => api.part(ref, obj, e);
@@ -95,15 +106,13 @@ export default function P046(api) {
   // taraudé des vis de butée.
   // Rangée des six trous de traversée selon X (ordre du dessin : 8, 8, 6, 8,
   // 7, 8), au milieu du plancher.
-  const XH = [0, 1, 2, 3, 4, 5].map((i) => -0.4 + i * 0.034);
-  const NH = [12, 12, 6, 12, 8, 12];
-  plates.push(slabY([[-L, -ZS], [-TP, -ZS], [-TP, ZS], [-L, ZS]], 0, TS, 'grey', XH.map((x, i) => [x, 0, (NH[i] === 12 ? 0.83 : NH[i] === 8 ? 0.62 : 0.5) * IN])));
+  plates.push(slabY([[-L, -ZS], [-TP, -ZS], [-TP, ZS], [-L, ZS]], 0, TS, 'grey', XH.map((x, i) => [x, ZT, (NH[i] === 12 ? 0.83 : NH[i] === 8 ? 0.62 : 0.5) * IN])));
   // Tôle de bout : paroi verticale basse à x = −L et tôle horizontale qui
   // ferme le bout du bac (y = YE), deux boutonnières selon X (support 2).
   plates.push(slabX([[-ZS - TS / 2, bot], [ZS + TS / 2, bot], [ZS + TS / 2, YE], [-ZS - TS / 2, YE]], -L - TS / 2, TS, 'grey'));
   const sl = (x, z) => { const q = []; for (let i = 0; i <= 16; i++) { const a = (i / 16) * Math.PI * 2; q.push([x + (Math.cos(a) > 0 ? 0.012 : -0.012) + Math.cos(a) * 0.0071, z + Math.sin(a) * 0.0071]); } return q; };
   const endPl = new THREE.Shape([[-L, -ZS], [-L + 0.13, -ZS], [-L + 0.13, ZS], [-L, ZS]].map(([x, z]) => new THREE.Vector2(x, -z)));
-  for (const x of [-L + 0.03, -L + 0.1]) endPl.holes.push(new THREE.Path(sl(x, 0).map(([a, b]) => new THREE.Vector2(a, -b)).reverse()));
+  for (const x of [-L + 0.03, -L + 0.1]) endPl.holes.push(new THREE.Path(sl(x, ZM + 0.026).map(([a, b]) => new THREE.Vector2(a, -b)).reverse()));
   const endGeo = new THREE.ExtrudeGeometry(endPl, { depth: TS, bevelEnabled: false, curveSegments: 12 });
   endGeo.rotateX(-Math.PI / 2);
   endGeo.translate(0, YE - TS, 0);
@@ -147,20 +156,21 @@ export default function P046(api) {
   // ------------------------------------------------------------- 2 — support d'émerillon
   // Semelle 3/8 × 3 × 4 1/2 po sur la tôle de bout (deux vis dans les
   // boutonnières), âme, manchon Ø 3 1/2 / 3 po × 3 po d'axe X.
-  const xM = -L + 0.065, yT = YE + TS + 0.075; // axe du manchon
-  const RT = 1.75 * IN, LT = 3 * IN;
+  const xM = XM, yT = YT; // axe du manchon
+  const RT = 1.75 * IN;
   const mount = merged([
-    box(0.115, TS, 0.076, 'grey', { pos: [xM, YE + TS / 2, 0] }),
-    box(0.07, 0.075 - RT * 0.7, 0.012, 'grey', { pos: [xM, YE + TS + (0.075 - RT * 0.7) / 2, 0] }),
-    S.shell(RT, RT - 0.25 * IN, LT, 'grey', { axis: 'x', pos: [xM, yT, 0] }),
+    box(0.115, TS, 0.076, 'grey', { pos: [xM, YE + TS / 2, ZM] }),
+    box(0.07, HM - RT * 0.7, 0.012, 'grey', { pos: [xM, YE + TS + (HM - RT * 0.7) / 2, ZM] }),
+    box(0.012, HM - RT * 0.7, 0.06, 'grey', { pos: [xM, YE + TS + (HM - RT * 0.7) / 2, ZM] }),
+    S.shell(RT, RT - 0.25 * IN, LT, 'grey', { axis: 'x', pos: [xM, yT, ZM] }),
   ], 'grey');
   P('2', mount, [0, 0.14, 0]);
   for (const x of [-L + 0.03, -L + 0.1]) {
     const y0 = YE + TS;
-    P('16', nordLock(0.5 * IN, [x, y0 + 0.0012, 0.026], [0, 1, 0], { sp: true }), [0, 0.06, 0]);
-    P('13', hhcs(0.5 * IN, 1.75 * IN, [x, y0 + 0.0024, 0.026]), [0, 0.1, 0]);
-    P('16', nordLock(0.5 * IN, [x, YE - TS - 0.0012, 0.026], [0, -1, 0], { sp: true }), [0, -0.12, 0]);
-    P('18', hexNut(0.5 * IN, [x, YE - TS - 0.0024 - 0.0055, 0.026], [0, 1, 0]), [0, -0.17, 0]);
+    P('16', nordLock(0.5 * IN, [x, y0 + 0.0012, ZM + 0.026], [0, 1, 0], { sp: true }), [0, 0.06, 0]);
+    P('13', hhcs(0.5 * IN, 1.75 * IN, [x, y0 + 0.0024, ZM + 0.026]), [0, 0.1, 0]);
+    P('16', nordLock(0.5 * IN, [x, YE - TS - 0.0012, ZM + 0.026], [0, -1, 0], { sp: true }), [0, -0.12, 0]);
+    P('18', hexNut(0.5 * IN, [x, YE - TS - 0.0024 - 0.0055, ZM + 0.026], [0, 1, 0]), [0, -0.17, 0]);
   }
 
   // ------------------------------------------------------------- 10 / 11 / 3 / 1 — ligne d'air 2 po (axe X)
@@ -171,16 +181,16 @@ export default function P046(api) {
     lathe([[0, -0.04], [r2 * 0.95, -0.04], ...S.thread(r2, -0.039, -0.002, { pitch: 0.0022, maxTurns: 10 }), [r2, 0], [0, 0]], 'zinc', { seg: 28 }),
     lathe([[0, 0.03], [1.2 * IN, 0.03], ...S.thread(1.25 * IN, 0.034, 0.06, { pitch: 0.002, maxTurns: 8, chamferBottom: false }), [1.05 * IN, 0.068], [0.95 * IN, 0.068], [0.95 * IN, 0.064], [0, 0.064]], 'zinc', { seg: 28 }),
   );
-  P('10', place(ad, [xM + LT / 2 + 0.004, yT, 0], [1, 0, 0]), [0.12, 0, 0]);
+  P('10', place(ad, [xM + LT / 2 + 0.004, yT, ZM], [1, 0, 0]), [0.12, 0, 0]);
   // 11 — raccord 2 po FNPT-MNPT côté −X, mâle dans le manchon.
   const xc = xM - LT / 2 - 0.01;
   const conn = group(
     S.nut(3.0 * IN, 0.035, 'zinc', { pos: [0, -0.0175, 0] }),
     lathe([[0, 0], [r2 * 0.95, 0], ...S.thread(r2, 0.001, 0.045, { pitch: 0.0022, maxTurns: 10, chamferBottom: false }), [r2 * 0.9, 0.048], [0, 0.048]], 'zinc', { seg: 28 }),
   );
-  P('11', place(conn, [xc, yT, 0], [1, 0, 0]), [-0.14, 0, 0]);
+  P('11', place(conn, [xc, yT, ZM], [1, 0, 0]), [-0.14, 0, 0]);
   // 3 — platine d'attache anti-fouet entre le manchon et le raccord.
-  P('3', place(whipCheckMount(), [xM - LT / 2 - 0.0035, yT, 0], [0, 1, 0], [0, 0, 1]), [-0.09, 0.04, 0]);
+  P('3', place(whipCheckMount(), [xM - LT / 2 - 0.0035, yT, ZM], [0, 1, 0], [0, 0, 1]), [-0.09, 0.04, 0]);
   // 1 — émerillon d'air 2 po coudé à 90°, sortie vers −Z.
   const xs = xc - 0.035;
   const sw = group(
@@ -188,15 +198,18 @@ export default function P046(api) {
     lathe([[0, -0.092], [1.45 * IN, -0.092], [1.62 * IN, -0.085], [1.62 * IN, -0.03], [0, -0.03]], 'castIron', { seg: 32 }),
     S.torus(1.62 * IN, 0.0015, 'darkSteel', { pos: [0, -0.058, 0] }),
   );
+  // Son coude tourne librement autour de l'axe : dans l'avance, il suit le boyau (page 34).
   P('1', group(
-    place(sw, [xs, yT, 0], [1, 0, 0]),
+    place(sw, [xs, yT, ZM], [1, 0, 0]),
     (() => {
-      const R = 0.06, xe = xs - 0.092;
+      const tour = new THREE.Group(); tour.position.set(0, yT, ZM); tour.rotation.x = emerillon;
+      const R = RE, xe = xs - 0.092;
       const pts = [];
       for (let i = 0; i <= 8; i++) { const a = (i / 8) * (Math.PI / 2); pts.push(new THREE.Vector3(xe - R * Math.sin(a), yT, -R + R * Math.cos(a))); }
       const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 1.3 * IN, 24, false);
       const out = lathe([[0, 0], [r2 * 1.05, 0], [r2 * 1.05, 0.012], [r2 * 0.95, 0.014], ...S.thread(r2 * 0.97, 0.016, 0.05, { r1: r2 * 0.93, pitch: 0.0022, maxTurns: 10, chamferBottom: false }), [r2 * 0.8, 0.052], [0, 0.052]], 'castIron', { seg: 28 });
-      return group(merged([new THREE.Mesh(g)], 'castIron'), place(out, [xe - R, yT, -R], [0, 0, -1]));
+      const c = group(merged([new THREE.Mesh(g)], 'castIron'), place(out, [xe - R, yT, -R], [0, 0, -1])); c.position.y = -yT; tour.add(c);
+      return tour;
     })(),
   ), [-0.22, 0, 0]);
 
@@ -216,7 +229,7 @@ export default function P046(api) {
   XH.forEach((x, i) => {
     const n = NH[i];
     const ref = n === 12 ? '8' : n === 8 ? '7' : '6';
-    const e = place(bulkheadElbow(n, { t: TS }), [x, -TS, 0], [0, 1, 0], [0, 0, 1]);
+    const e = place(bulkheadElbow(n, { t: TS }), [x, -TS, ZT], [0, 1, 0], [0, 0, 1]);
     e.ports = e.userData.ports;
     P(ref, e, [0, -0.28, 0]);
     if (ref === '7') {

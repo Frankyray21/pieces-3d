@@ -1,5 +1,6 @@
 // Pages 18 à 23 : unité de rotation XHS, mandrin et serre-tiges Boyles 12HH, transmission Fairfield à deux vitesses.
 import { S, THREE, PI, JAUNE, NOIR, fus, pose, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, visCreuse, boulon, boulons, axeY, roulement, torique, circlip, cannele, pignon, couronneInt, gerotor, chaine, ovale } from './outils.js';
+import { prise, raccord, gaine } from '../_commun/raccords.js';
 
 const U = 'steel', D = 'darkSteel', F = 'castIron';
 const visser = (api, r, caches = []) => { const n = {}; return (ref, o, d) => { if (caches.includes(ref)) return; n[ref] = (n[ref] || 0) + 1; return r(ref, o, d, { noLabel: n[ref] > 1 }); }; };
@@ -139,6 +140,13 @@ function moteurVariable() {
   o.push(axeY([disque(0.0135, 0, 0.009, 'zinc', 'y', [0, 0, 0], 24), S.cyl(0.007, 0.003, D, { seg: 6, pos: [0, 0.01, 0] })], 'x', [0.065, 0.055, 0]), S.at(S.nameplate(0.045, 0.028), [0.0005, 0.09, 0.0675]));
   return fus(o);
 }
+/** Boyau court entre deux prises : courbe douce qui quitte les douilles dans l'axe ; bombe : écart au milieu (mou). */
+function boyauCourt(A, B, r, { versA = null, versB = null, ka = 0.4, kb = 0.4, bombe = [0, 0, 0] } = {}) {
+  const a = raccord(A, r, { vers: versA }), b = raccord(B, r, { vers: versB }), d = a.p.distanceTo(b.p), w = new THREE.Vector3(...bombe);
+  const u = a.p.clone().addScaledVector(a.d, r), v = b.p.clone().addScaledVector(b.d, r);
+  const c = new THREE.CubicBezierCurve3(u, u.clone().addScaledVector(a.d, d * ka), v.clone().addScaledVector(b.d, d * kb), v);
+  return [gaine([a.p, ...c.getPoints(26).map((p, i) => { const t = i / 26; return p.addScaledVector(w, 16 * t * t * (1 - t) * (1 - t)); }), b.p], r), a.objet, b.objet];
+}
 export function P018(api, { ensemble = false } = {}) {
   const { sub } = api, J = JAUNE, XE = -0.25, YC = 0.012;
   const p = visser(api, (ref, o, d, opt) => api.part(ref, fus(o), Array.isArray(d) ? d : [0, d, 0], opt), ensemble ? CACHE18 : []);
@@ -213,6 +221,14 @@ export function P018(api, { ensemble = false } = {}) {
   p('36', [boite(xf - 0.026, xf + 0.026, -0.148, -0.0905, zf - 0.024, zf + 0.028, 'zinc', 0.004), axeY([S.cyl(0.0135, 0.012, 'zinc', { seg: 6 }), cylE('y', 0.005, 0.022, 0.007, 0, 0, U, 18), S.at(S.box(0.052, 0.006, 0.012, 'black', { r: 0.002 }), [0.014, 0.024, 0])], 'z', [xf, -0.12, zf + 0.03]), axeY(S.cyl(0.0125, 0.016, 'zinc', { seg: 6 }), 'x', [xf + 0.03, -0.12, zf]), boulons([[xf - 0.018, -0.14, zf + 0.028], [xf + 0.018, -0.14, zf + 0.028]], 0.006, 'z')], [-0.2, -0.12, 0.25]);
   p('34', [cylE('y', -0.175, -0.1495, 0.0115, xf, zf, 'zinc', 6), boite(xf - 0.032, xf + 0.032, -0.212, -0.172, zf - 0.03, zf + 0.03, 'castAlu', 0.008), axeY(S.cyl(0.0125, 0.02, 'zinc', { seg: 6 }), 'z', [xf, -0.192, zf + 0.036]), tour([[0, -0.292], [0.018, -0.292], [0.024, -0.286], [0.0265, -0.274], [0.0265, -0.214], [0.03, -0.212], [0, -0.212]], 'castAlu', 'y', [xf, 0, zf], 40), S.cyl(0.011, 0.01, 'castAlu', { seg: 6, pos: [xf, -0.296, zf] })], [-0.2, -0.24, 0.25]);
   p('35', [bague(0.02, 0.009, -0.282, -0.222, 'cream', 'y', [xf, 0, zf], 32), bague(0.0215, 0.009, -0.225, -0.219, 'black', 'y', [xf, 0, zf], 32), disque(0.0215, -0.285, -0.28, 'black', 'y', [xf, 0, zf], 32), rosace(24, 0.0205, ([x, z], a) => S.at(S.box(0.002, 0.052, 0.0012, 'cream'), [xf + x, -0.252, zf + z], [0, -a, 0]))], [-0.2, -0.42, 0.25]);
+  // Graissage (page 16, rep. 4, et couverture) : haut de la transmission → té sur la cage du roulement supérieur, puis du té,
+  // par-dessus le bord de la plaque avant, au raccord coudé de cette plaque.
+  const te = [axeY([S.cyl(0.0105, 0.012, 'zinc', { seg: 6, pos: [0, 0.006, 0] }), S.cyl(0.0085, 0.036, 'zinc', { seg: 20, pos: [0, 0.026, 0] })], 'z', [0, 0.114, 0.115]), axeY(S.cyl(0.0082, 0.02, 'zinc', { seg: 20, pos: [0, 0.009, 0] }), 'y', [0, 0, 0])];
+  const dt = new THREE.Vector3(-0.72, 0.69, 0).normalize(), t0 = new THREE.Vector3(0, 0.114, 0.148);
+  te[1].position.copy(t0); te[1].quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dt);
+  api.add(fus(te,
+    boyauCourt(prise([XE, 0.315, 0.1015], [0, 0, 1]), prise(t0.clone().addScaledVector(dt, 0.018).toArray(), dt.toArray()), 0.007, { versA: [0.62, -0.78, 0], bombe: [-0.012, 0, 0.022] }),
+    boyauCourt(prise([0, 0.114, 0.158], [0, 0, 1]), prise([-0.237, 0, 0.1575], [0, 0, 1]), 0.007, { versA: [-1, 0.1, 1], versB: [0, 1, 0], ka: 0.55, kb: 0.5 })), [-0.1, 0.55, 0.45]);
   // Capteur de rotation : support 47 (tige, noix et réglette), équerre 45, capteur 46
   const a2 = 0.3 + (2 / 8) * 2 * PI, xs = Math.cos(a2) * 0.112, zs = Math.sin(a2) * 0.112;
   p('47', [tole('y', arrondi([[xs - 0.013, zs - 0.012], [xs + 0.013, zs - 0.012], [xs + 0.013, zs + 0.036], [xs - 0.013, zs + 0.036]], 0.012), 0.1085, 0.005, U, [[xs, zs, 0.007], arrondi([[xs - 0.004, zs + 0.012], [xs + 0.004, zs + 0.012], [xs + 0.004, zs + 0.028], [xs - 0.004, zs + 0.028]], 0.0038, 4)]), cylE('y', 0.111, 0.215, 0.006, xs, zs + 0.02, U, 20), boite(xs - 0.012, xs + 0.012, 0.176, 0.2, zs + 0.006, zs + 0.032, 'zinc', 0.004), S.cyl(0.0055, 0.022, 'zinc', { axis: 'x', seg: 6, pos: [xs + 0.02, 0.188, zs + 0.02] }), S.at(boulon(0.0127, 0.03), [xs, 0.111, zs])], [0.05, 0.7, 0.3]);

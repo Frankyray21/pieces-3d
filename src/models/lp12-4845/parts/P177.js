@@ -7,6 +7,7 @@
 // Hors tout ≈ 0,20 (x) × 0,62 (y) × 0,16 (z) m.
 // Pose par le parent (P175) : couchée sur la tablette du garde-boue droit, tête vers la cabine (photo de droite).
 import { inch } from '../dim.js';
+import { assouplir, gaine } from '../cassette/souple.js';
 
 export const EXT = { R: inch(3), t: 0.004, jeu: 0.008, h: 0.48 };
 
@@ -61,7 +62,10 @@ export default function P177(api) {
     g.add(at(S.torus(0.009, 0.0016, 'steel', { axis: 'z' }), [xa - 0.006, yt + 0.09, 0.017]));
     // Flexible noir : de la tête vers la gauche, descend le long de la bouteille ; lance conique sous la sangle.
     const xh = xa - R - 0.018;
-    g.add(tube([[xa - 0.017, yt + 0.06, 0], [xa - 0.05, yt + 0.065, 0], [xh, yt + 0.02, 0], [xh, yt - 0.05, 0], [xh, 0.3, 0]], 0.011, 'hose', { ends: 'none' }));
+    // (embout serti vissé dans le flanc de la tête)
+    g.add(at(S.nut(0.02, 0.008, 'blackCast', { axis: 'x' }), [xa - 0.021, yt + 0.05, 0]));
+    g.add(at(cyl(0.0115, 0.02, 'blackCast', { axis: 'x', seg: 16 }), [xa - 0.034, yt + 0.05, 0]));
+    g.add(gaine(assouplir([[xa - 0.026, yt + 0.05, 0], [xa - 0.05, yt + 0.05, 0], [xh, yt - 0.02, 0], [xh, 0.36, 0], [xh, 0.3, 0]], 0.009, { tete: 0.02, courbure: 5.5, cle: 'P177 lance' }), 0.009));
     g.add(at(lathe([[0, 0], [0.006, 0], [0.011, 0.07], [0.012, 0.075], [0, 0.075]], 'blackCast', { seg: 16 }), [xh, 0.225, 0]));
     api.part('2', g, [-0.25, 0, 0]);
   }

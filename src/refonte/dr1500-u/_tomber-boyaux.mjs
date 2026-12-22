@@ -1,0 +1,159 @@
+// Tracé des boyaux de la place de travail (P001) : chaque boyau est une corde lourde et raide, tenue dans l'axe de ses deux
+// raccords (conduites() de ensemble.js) et lâchée d'un tracé de départ sur les triangles des pièces, le sol et les autres
+// boyaux. Points au repos écrits dans _boyaux-poses.js. Calcul sans hasard ; à relancer si une prise ou une pièce bouge :
+//   node src/refonte/dr1500-u/_tomber-boyaux.mjs            (méthode de scripts/boyaux-tombes-dr.mjs, vague précédente)
+import { writeFileSync, existsSync } from 'node:fs';
+import * as THREE from 'three';
+const SORTIE = new URL('./_boyaux-poses.js', import.meta.url);
+if (!existsSync(SORTIE)) writeFileSync(SORTIE, 'export const POSES = {};\n');
+const { buildProcedural } = await import('../../viewer/assembly.js');
+const { default: type } = await import('./index.js');
+const { conduites, bouts, tenu } = await import('./ensemble.js');
+
+const SOL = 0.002, JEU = 0.002, PAS = Number(process.env.PAS || 1500);
+const s = (x, z) => [x, null, z];
+const boucle = (x, z, R0, R1, a0, a1, n = 12) => Array.from({ length: n + 1 }, (_, i) => { const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180, R = R0 + ((R1 - R0) * i) / n; return s(x + R * Math.cos(a), z + R * Math.sin(a)); });
+
+// Nappe au sol, du groupe à l'arrière de la foreuse puis au côté +Z (x, z). Chaque boyau y a son écart moyen, sa phase et
+// l'ampleur de ses écarts : ils se rapprochent, s'écartent et se recouvrent comme de vrais boyaux jetés au sol.
+const NAPPE = [[-2.74, -2.36], [-2.44, -2.2], [-2.24, -1.85], [-2.3, -1.4], [-2.62, -1.02], [-2.98, -0.66], [-3.1, -0.15], [-3.08, 0.36], [-2.86, 0.8], [-2.5, 1.04], [-2.16, 1.04]];
+function nappe(ecart, ampl, phase, i0 = 0, i1 = NAPPE.length - 1) {
+  const out = [];
+  for (let i = i0; i <= i1; i++) {
+    const a = NAPPE[Math.max(0, i - 1)], b = NAPPE[Math.min(NAPPE.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), e = ecart + ampl * Math.sin(phase + i * 0.95);
+    out.push(s(NAPPE[i][0] - ((b[1] - a[1]) / l) * e, NAPPE[i][1] + ((b[0] - a[0]) / l) * e));
+  }
+  return out;
+}
+/** Montée du sol à la plaque de la goulotte, tracée du sol vers le trou. */
+const goulotte = (p, dz) => [[p.x - 0.42, 0.12, 0.98 + dz], [p.x - 0.36, 0.4, 0.9 + dz * 0.6], [p.x - 0.3, 0.68, p.z * 0.55 + 0.37], [p.x - 0.2, 0.83, p.z * 0.9 + 0.06], [p.x - 0.12, p.y + 0.004, p.z]];
+/** Chute des boyaux de la tête : vers l'arrière, puis au sol du côté +Z du mât, tracée du sol vers la tête. */
+const tete = (p, x, z, zh) => [[x + 0.02, 0.1, z + 0.02], [x + 0.04, 0.45, z], [x + 0.06, 0.8, z - 0.03], [x + 0.1, p.y - 0.28, zh], [p.x - 0.24, p.y - 0.06, p.z * 0.5 + zh * 0.5], [p.x - 0.12, p.y + 0.004, p.z]];
+
+const depart = (q) => {
+  const { a, b } = q.bouts, A = a.p, B = b.p, k = Number(q.nom[2]);
+  if (q.nom.startsWith('io')) {
+    const e = [-0.045, 0.02, 0.085, -0.1, -0.01, 0.05][k - 1], f = [0.045, 0.05, 0.04, 0.03, 0.06, 0.045][k - 1], dz = [-0.02, 0.05, 0.1, -0.09, -0.05, 0.02][k - 1], c = [0.04, 0.05, 0.06, -0.03, -0.02, -0.005][k - 1];
+    return { couche: 0.03 * k, pts: [[A.x + 0.12, A.y - 0.01, A.z], [A.x + 0.3, A.y - 0.16, A.z + c * 0.6], [A.x + 0.42, 0.35, A.z + c], ...nappe(e, f, k * 1.7), ...goulotte(B, dz)] };
+  }
+  if (q.nom === 'A') return { couche: 0.0, pts: [[A.x + 0.14, A.y - 0.02, A.z], [A.x + 0.32, 0.2, A.z + 0.0], ...nappe(0.19, 0.05, 0.4), ...tete(B, -2.12, 0.82, 0.7)] };
+  if (q.nom === 'B') return { couche: 0.05, pts: [[A.x + 0.14, A.y - 0.02, A.z], [A.x + 0.32, 0.16, A.z + 0.0], ...nappe(0.13, 0.05, 2.0), ...tete(B, -1.98, 0.8, 0.72)] };
+  if (q.nom === 'drain') return { couche: 0.1, pts: [[A.x + 0.14, A.y - 0.02, A.z], [A.x + 0.3, 0.13, A.z + 0.0], ...nappe(0.25, 0.04, 3.4), ...tete(B, -1.86, 0.84, 0.76)] };
+  if (q.nom === 'eau') return { couche: 0.0, pts: [[A.x, A.y - 0.06, A.z + 0.09], [A.x + 0.005, 0.69, A.z + 0.2], [A.x + 0.02, 0.5, A.z + 0.32], [A.x + 0.05, 0.22, A.z + 0.38], [A.x + 0.1, 0.06, A.z + 0.48], s(-6.3, -0.95), s(-5.8, -0.72), s(-5.2, -0.6), s(-4.7, -0.25), s(-4.45, 0.3), ...boucle(-3.98, 1.12, 0.47, 0.33, 205, -400, 26), s(-3.72, 0.94)] };
+  return { couche: 0.0, pts: [[A.x + 0.036, A.y - 0.006, A.z - 0.08], [A.x + 0.066, A.y - 0.06, A.z - 0.145], [A.x + 0.08, A.y - 0.17, A.z - 0.176], [A.x + 0.08, 0.45, A.z - 0.18], [A.x + 0.07, 0.17, A.z - 0.2], [A.x + 0.02, 0.05, A.z - 0.28], s(-2.36, 1.5), ...boucle(-2.95, 1.62, 0.33, 0.24, -20, 520, 24), s(-3.42, 1.3), s(-3.6, 0.8), s(-3.58, 0.2), s(-3.55, -0.4), s(-3.85, -0.92), s(-4.5, -1.08), s(-5.15, -1.05), s(-5.55, -1.15), [B.x - 0.13, 0.07, B.z + 0.17], [B.x - 0.19, 0.3, B.z + 0.06], [B.x - 0.195, 0.6, B.z + 0.01], [B.x - 0.17, 0.79, B.z], [B.x - 0.09, B.y - 0.012, B.z]] };
+};
+
+// ---------------------------------------------------------------- triangles des pièces, rangés par cases de 5 cm
+const C = 0.05, MARGE = 0.03;
+function obstacles(objets) {
+  const cases = new Map(), T = [];
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), centre = new THREE.Vector3(), demi = (C / 2) * Math.sqrt(3) + MARGE;
+  const pose = (M, g) => {
+    const p = g.attributes.position, ix = g.index, N = (ix ? ix.count : p.count) / 3;
+    for (let t = 0; t < N; t++) {
+      [a, b, c].forEach((v, k) => v.fromBufferAttribute(p, ix ? ix.getX(3 * t + k) : 3 * t + k).applyMatrix4(M));
+      n.copy(b).sub(a).cross(centre.copy(c).sub(a)); if (n.lengthSq() < 1e-14) continue; n.normalize();
+      const id = T.length; T.push(new THREE.Triangle(a.clone(), b.clone(), c.clone()));
+      const lo = [0, 1, 2].map((k) => Math.floor((Math.min(a.getComponent(k), b.getComponent(k), c.getComponent(k)) - MARGE) / C)), hi = [0, 1, 2].map((k) => Math.floor((Math.max(a.getComponent(k), b.getComponent(k), c.getComponent(k)) + MARGE) / C));
+      for (let i = lo[0]; i <= hi[0]; i++) for (let j = lo[1]; j <= hi[1]; j++) for (let k = lo[2]; k <= hi[2]; k++) {
+        centre.set((i + 0.5) * C, (j + 0.5) * C, (k + 0.5) * C); if (Math.abs(n.dot(centre) - n.dot(a)) > demi) continue;
+        const cle = (i + 400) * 1000000 + (j + 100) * 1000 + (k + 400); if (cases.has(cle)) cases.get(cle).push(id); else cases.set(cle, [id]);
+      }
+    }
+  };
+  for (const obj of objets) obj.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.isInstancedMesh) { const m = new THREE.Matrix4(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); pose(m.premultiply(o.matrixWorld), o.geometry); } } else pose(o.matrixWorld, o.geometry);
+  });
+  const q = new THREE.Vector3();
+  return (P) => {
+    const l = cases.get((Math.floor(P.x / C) + 400) * 1000000 + (Math.floor(P.y / C) + 100) * 1000 + (Math.floor(P.z / C) + 400)); if (!l) return null;
+    let best = null, d = Infinity;
+    for (const id of l) { T[id].closestPointToPoint(P, q); const e = q.distanceTo(P); if (e < d) { d = e; best = best ? best.copy(q) : q.clone(); } }
+    return { d, p: best };
+  };
+}
+
+// ---------------------------------------------------------------- calcul
+function lacher(cordes, proche, pas) {
+  const N = cordes.flatMap((c) => c.P.map((p, i) => { const bout = Math.min(c.s[i], c.L - c.s[i]) < c.fer; return { c, i, p, q: p.clone(), w: i < 2 || i >= c.P.length - 2 ? 0 : 1, r: bout ? c.r * 1.36 : c.r, bout }; }));
+  for (const c of cordes) c.N = N.filter((n) => n.c === c);
+  const v = new THREE.Vector3(), H = 0.07;
+  const lie = (a, b, L, k = 1) => { v.copy(b.p).sub(a.p); const d = v.length(), w = a.w + b.w; if (!w || d < 1e-9) return; v.multiplyScalar((k * (d - L)) / d / w); a.p.addScaledVector(v, a.w); b.p.addScaledVector(v, -b.w); };
+  const contact = (a, b, D) => {
+    const autour = [b.c.N[b.i - 1], b, b.c.N[b.i + 1]]; let best = null, d = Infinity, u = 0;
+    for (const k of [0, 1]) { const s0 = autour[k], s1 = autour[k + 1]; if (!s0 || !s1) continue; const e = s1.p.clone().sub(s0.p), t = Math.min(1, Math.max(0, a.p.clone().sub(s0.p).dot(e) / e.lengthSq())), q = s0.p.clone().addScaledVector(e, t), dd = q.distanceTo(a.p); if (dd < d) { d = dd; best = [s0, s1, q]; u = t; } }
+    if (!best || d >= D || d < 1e-6) return;
+    const [s0, s1, q] = best, w = a.w + s0.w * (1 - u) + s1.w * u; if (!w) return;
+    const m = a.p.clone().sub(q).multiplyScalar((D - d) / d / w); a.p.addScaledVector(m, a.w); s0.p.addScaledVector(m, -s0.w * (1 - u)); s1.p.addScaledVector(m, -s1.w * u);
+  };
+  const DT2 = 9.8 * (1 / 240) ** 2;
+  let paires = [];
+  const voisins = () => {
+    const g = new Map(), k3 = (p, a = 0, b = 0, c = 0) => (Math.floor(p.x / H) + a + 400) * 1000000 + (Math.floor(p.y / H) + b + 100) * 1000 + Math.floor(p.z / H) + c + 400;
+    N.forEach((n, j) => { const k = k3(n.p); n.j = j; if (g.has(k)) g.get(k).push(n); else g.set(k, [n]); }); paires = [];
+    for (const n of N) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) for (const m of g.get(k3(n.p, a, b, c)) ?? []) if (m.j > n.j && (m.c !== n.c || m.i - n.i > 8)) paires.push([n, m]);
+  };
+  const pousser = (n) => { const h = proche(n.p); if (h && h.d < n.c.r + JEU && h.d > 1e-6) { v.copy(n.p).sub(h.p).multiplyScalar((n.c.r + JEU - h.d) / h.d); n.p.add(v); return true; } return false; };
+  for (let t = 0; t < pas; t++) {
+    const amorti = t < pas * 0.6 ? 0.985 : 0.94;
+    for (const n of N) { if (!n.w) continue; v.copy(n.p).sub(n.q).multiplyScalar(amorti); n.q.copy(n.p); v.y -= DT2; if (v.length() > 0.008) v.setLength(0.008); n.p.add(v); }
+    if (t % 5 === 0) voisins();
+    for (let it = 0; it < 12; it++) {
+      for (const c of cordes) {
+        const n = c.N;
+        for (let i = 1; i < n.length; i++) lie(n[i - 1], n[i], c.l[i - 1]);
+        for (const m of [8, 4, 2]) for (let i = 0; i + m < n.length; i++) {
+          const L = c.s[i + m] - c.s[i];
+          if (m === 8) { const a = L / 6 / c.Rmin, long = (L * Math.sin(a)) / a; if (n[i + m].p.distanceTo(n[i].p) < long) lie(n[i], n[i + m], long, 0.06); }
+          const u = Math.min(1.5, L / 2 / c.Rmin), mini = (L * Math.sin(u)) / u, d = n[i + m].p.distanceTo(n[i].p);
+          if (d < mini) lie(n[i], n[i + m], mini, m === 2 ? 1 : 0.6); else if (m === 2) lie(n[i], n[i + m], L, 0.03);
+        }
+      }
+      for (const [a, b] of paires) { const D = a.r + b.r + 0.0015; if (a.p.distanceToSquared(b.p) < D * D * 1.6) contact(a, b, D); }
+      for (const n of N) {
+        if (!n.w) continue;
+        if (n.p.y < SOL + n.r) { n.p.y = SOL + n.r; n.q.x += (n.p.x - n.q.x) * 0.25; n.q.z += (n.p.z - n.q.z) * 0.25; }
+        if (it % 3 === 2 && pousser(n)) n.q.lerp(n.p, 0.3);
+      }
+    }
+  }
+  // Petites cassures des croisements lissées, puis contacts rétablis. Près des raccords, poutre encastrée (différences
+  // quatrièmes) : le boyau quitte sa douille dans l'axe et tourne peu à peu.
+  const LARGE = 13, pres = (c, i) => i <= LARGE || i >= c.P.length - 1 - LARGE;
+  const poutre = (c, k) => { const P = c.P, fin = P.length - 1; for (let e = 0; e < k; e++) for (let j = 2; j <= LARGE; j++) for (const i of [e % 2 ? j : LARGE + 2 - j, fin - (e % 2 ? j : LARGE + 2 - j)]) P[i].lerp(v.copy(P[i - 1]).add(P[i + 1]).multiplyScalar(4).sub(P[i - 2]).sub(P[i + 2]).multiplyScalar(1 / 6), 0.9); };
+  for (let t = 0; t < 18; t++) {
+    for (const c of cordes) { if (t < 13) { const Q = c.P.map((p) => p.clone()); c.P.forEach((p, i) => { if (!pres(c, i)) p.lerp(Q[i - 1].clone().add(Q[i + 1]).multiplyScalar(0.5), 0.3); }); } poutre(c, 24); for (let e = 0; e < 6; e++) for (const k of [4, 2]) for (let i = 0; i + k < c.N.length; i++) { const L = c.s[i + k] - c.s[i], u = Math.min(1.5, L / 2 / c.Rmin), mini = (L * Math.sin(u)) / u; if (c.N[i].p.distanceTo(c.N[i + k].p) < mini) lie(c.N[i], c.N[i + k], mini, 0.6); } }
+    voisins();
+    for (let k = 0; k < 6; k++) { for (const [a, b] of paires) contact(a, b, a.r + b.r + 0.0005); for (const n of N) if (n.w) { n.p.y = Math.max(n.p.y, SOL + n.r); pousser(n); } }
+  }
+}
+
+const m = buildProcedural(type, 'P001', { sansBoyaux: true });
+m.root.updateMatrixWorld(true);
+const proche = obstacles([m.root]);
+const cordes = conduites().map((q) => {
+  q.bouts = bouts(q);
+  const { a, b } = q.bouts, r = q.r, pas = r > 0.0125 ? 0.045 : 0.036, g0 = depart(q), Rmin = 10.5 * r, tn = tenu(q);
+  const g = [a.p.clone().addScaledVector(a.d, tn), ...g0.pts.map(([x, y, z]) => new THREE.Vector3(x, y ?? SOL + r + 0.015 + g0.couche, z)), b.p.clone().addScaledVector(b.d, tn)];
+  const k = new THREE.CatmullRomCurve3(g, false, 'centripetal'); k.arcLengthDivisions = 2000;
+  const P = [a.p.clone(), ...k.getSpacedPoints(Math.round(k.getLength() / pas)), b.p.clone()], l = P.slice(1).map((p, i) => p.distanceTo(P[i])), cum = [0]; l.forEach((x) => cum.push(cum.at(-1) + x));
+  return { nom: q.nom, r, Rmin, P, l, s: cum, L: cum.at(-1), fer: q.nu ? 0.02 : 3.7 * r };
+});
+const t0 = Date.now();
+lacher(cordes, proche, PAS);
+console.log(cordes.reduce((x, c) => x + c.P.length, 0), 'nœuds ;', ((Date.now() - t0) / 1000).toFixed(0), 's');
+for (const c of cordes) {
+  let jeu = Infinity, ou = null, rc = Infinity, orc = null, autre = Infinity, qui = '';
+  c.P.forEach((p, i) => {
+    if (i < 1 || i > c.P.length - 2) return;
+    const h = proche(p); if (i > 1 && i < c.P.length - 2 && h && h.d - c.r < jeu) { jeu = h.d - c.r; ou = p; }
+    const a = c.P[i - 1], b = c.P[i + 1], ab = p.distanceTo(a), bc = b.distanceTo(p), ac = a.distanceTo(b), s2 = (ab + bc + ac) / 2, S = Math.sqrt(Math.max(1e-16, s2 * (s2 - ab) * (s2 - bc) * (s2 - ac))), R = (ab * bc * ac) / (4 * S); if (R < rc) { rc = R; orc = p; }
+    for (const d of cordes) if (d !== c) for (const w of d.P) { const e = w.distanceTo(p) - c.r - d.r; if (e < autre) { autre = e; qui = d.nom; } }
+  });
+  const f = (p) => p?.toArray().map((x) => x.toFixed(2)).join(' ');
+  console.log(`  ${c.nom.padEnd(6)} ${c.P.length} pts, ${c.L.toFixed(1)} m ; jeu ${(jeu * 1000).toFixed(1)} mm (${f(ou)}) ; courbure ${(rc / c.r).toFixed(1)} rayons (${f(orc)}) ; voisin ${(autre * 1000).toFixed(1)} mm (${qui})`);
+}
+// Tous les points près des bouts, un sur deux ailleurs (la gaine passe par les points).
+const lignes = cordes.map((c) => { const n = c.P.length; return `  ${c.nom}: [${c.P.filter((_, i) => i < 5 || i > n - 6 || i % 2 === 0).flatMap((p) => p.toArray().map((x) => Math.round(x * 1e4))).join(',')}],`; });
+writeFileSync(SORTIE, `// Boyaux de la place de travail au repos : points x, y, z (dixièmes de mm) d'un raccord à l'autre, calculés par\n// _tomber-boyaux.mjs. Ne pas retoucher à la main.\nexport const POSES = {\n${lignes.join('\n')}\n};\n`);

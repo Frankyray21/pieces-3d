@@ -127,7 +127,8 @@ export function installerJeu(racine) {
   let gagnees = new Set(); // étapes terminées sans sauter pendant cette tige (elles ont déjà rapporté leurs points)
   let tige = 0, finEtape = ''; // tiges finies ; dernière fin d'étape : « tige:étape » (question du quiz qui s'y rattache)
   const quizPayes = new Set(); // fins d'étape dont la bonne réponse a déjà rapporté des points
-  let cycle = { points: 0, terminees: 0, quizBons: 0, quizTotal: 0, badges: [] }; // pour le bilan
+  const cycleVide = () => ({ points: 0, terminees: 0, quizBons: 0, quizTotal: 0, badges: [], revoir: [] });
+  let cycle = cycleVide(); // pour le bilan (revoir : questions manquées)
   let bilanEnAttente = false;
   const fins = [];
   const ecouter = (cible, type, f, o) => { cible.addEventListener(type, f, o); fins.push(() => cible.removeEventListener(type, f, o)); };
@@ -264,9 +265,10 @@ export function installerJeu(racine) {
     const quizActif = racine.querySelector('#quiz')?.getAttribute('aria-checked') === 'true';
     const avecDefi = !!racine.querySelector('.df-entree'); // défi : foreuses au diamant seulement (defi.js)
     const c = cycle;
-    cycle = { points: 0, terminees: 0, quizBons: 0, quizTotal: 0, badges: [] };
+    cycle = cycleVide();
     pauseAvant = S.enPause();
     S.mettrePause(true);
+    S.carte?.(true);
     focusAvant = document.activeElement;
     const nomM = MACHINES[id]?.modele || MACHINES[id]?.titre || '';
     bilan.innerHTML = `
@@ -277,6 +279,7 @@ export function installerJeu(racine) {
         <div><dt>Étapes</dt><dd>${Math.min(c.terminees, c.nbEtapes || N)} / ${c.nbEtapes || N}<small>sans sauter</small></dd></div>
         <div><dt>Quiz</dt><dd>${c.quizTotal ? `${c.quizBons} / ${c.quizTotal}` : '—'}<small>${c.quizTotal ? 'bonnes réponses' : quizActif ? 'sans réponse' : 'quiz non activé'}</small></dd></div>
       </dl>
+      ${c.revoir.length ? `<div class="jeu-bilan-revoir"><p>À revoir</p><ul>${c.revoir.map((r) => `<li><button type="button" class="sm-btn" data-revoir="${r.etape}">Étape ${r.etape + 1}</button><span>${esc(r.question)} <strong>${esc(r.reponse)}</strong></span></li>`).join('')}</ul></div>` : ''}
       ${c.badges.length ? `<p class="jeu-bilan-badges"><span>Badge${c.badges.length > 1 ? 's' : ''} gagné${c.badges.length > 1 ? 's' : ''} :</span> ${c.badges.map((b) => `<strong>${BADGE[b].ico} ${esc(BADGE[b].nom)}</strong>`).join(' ')}</p>` : ''}
       <p class="jeu-bilan-total">Total : <strong>${P.points} points</strong> · ${Object.keys(P.badges).length} / ${BADGES.length} badges</p>
       ${!c.quizTotal && !quizActif ? '<p class="jeu-bilan-conseil">Astuce : active le quiz dans les Réglages pour gagner plus de points.</p>' : ''}
@@ -291,10 +294,12 @@ export function installerJeu(racine) {
   function fermerBilan() {
     if (bilan.hidden) return;
     bilan.hidden = true;
-    if (S) S.mettrePause(pauseAvant);
+    if (S) { S.mettrePause(pauseAvant); S.carte?.(false); }
     if (focusAvant?.isConnected) focusAvant.focus(); else racine.querySelector('#lecture')?.focus();
   }
   bilan.addEventListener('click', (ev) => {
+    const r = ev.target.closest('[data-revoir]');
+    if (r) { const i = Number(r.dataset.revoir); fermerBilan(); S.aller(i); return; } // question manquée : son étape rejoue
     const b = ev.target.closest('[data-jeu]');
     if (!b) return;
     fermerBilan(); // la lecture reprend comme avant ; le défi la met en pause et la remettra
@@ -362,7 +367,11 @@ export function installerJeu(racine) {
     if (bonne) {
       cycle.quizBons++; machine(P, id).quizBons++; P.serie++;
       if (!quizPayes.has(finEtape)) { quizPayes.add(finEtape); gagner(PTS, 'Bonne réponse'); }
-    } else P.serie = 0;
+    } else {
+      P.serie = 0;
+      const { question, reponse, etape } = ev.detail || {};
+      if (reponse && !cycle.revoir.some((r) => r.question === question)) cycle.revoir.push({ question, reponse, etape });
+    }
     ecrire(P);
     verifierBadges();
   });

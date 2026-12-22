@@ -1,10 +1,14 @@
 // P12 : support de valves à l'avant (plaque des leviers, garde à phares). P13 : flèche horizontale coulissante
 // (« boom ») sous le plateau, avec son vérin de 60 po de course : elle avance la grue, qui tient à son bout.
 import { S, M, PO, at, fus, serie, conge, rect, tole, bte, cyl, barre, boulon, boulons, soud, cintre, deco, grp } from './outils.js';
+import { prise } from '../_commun/raccords.js';
 
 export const XS = 2.0, ZS = -0.08;            // plaque avant : abscisse, milieu en travers
 export const FY = 0.5, FC = 0.076;            // flèche : axe, demi-côté (6 po)
 export const XG = 1.7, ZG = -0.06;            // axe de la grue sur le bout de la flèche
+
+/** Traversée de cloison de la conduite de pression, sur la petite équerre à gauche du col (photo de face). */
+export const UNION = { bas: prise([1.955, 0.343, -0.178], [0, -1, 0]), haut: prise([1.955, 0.392, -0.178], [0, 1, 0]) };
 
 export const P12 = (api) => {
   const p = (r, o, e, k) => api.part(r, fus(o), e, k);
@@ -12,13 +16,15 @@ export const P12 = (api) => {
   // plaque et bords repliés vers la machine
   const f = [tole('zy', cont, XS, 0.0095)];
   for (let i = 0; i < cont.length - 1; i++) {
-    const a = cont[i], b = cont[i + 1], prof = i >= 2 && i <= 4 ? 0.09 : 0.11;
+    const a = cont[i], b = cont[i + 1], prof = i === 1 ? 0.055 : i >= 2 && i <= 4 ? 0.09 : 0.11;   // bord incliné de droite plus court : passage des boyaux
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]), o = S.box(prof, 0.0095, L, M('rouge'), { r: 0.003 });
     const g = grp(o); o.rotation.x = -Math.atan2(b[1] - a[1], b[0] - a[0]);
     at(g, [XS - prof / 2, (a[1] + b[1]) / 2, (a[0] + b[0]) / 2]); f.push(g);
   }
   // attache au bout de la flèche
   f.push(bte(XS - 0.09, 0.37, ZS - 0.055, 1.905, 0.62, ZS + 0.15, 'rouge', 0.004), bte(1.9, 0.4, ZG - 0.1, 1.912, 0.6, ZG + 0.1, 'rouge', 0.003));
+  // équerre de la traversée de cloison, à gauche du col
+  f.push(bte(1.915, 0.36, -0.232, 1.996, 0.3695, -0.12, 'rouge', 0.002), tole('zy', [[-0.12, 0.3695], [-0.225, 0.3695], [-0.12, 0.45]], 1.99, 0.008), cyl(0.02, 0.049, 'zinc', 'y', [1.955, 0.3675, -0.178], { seg: 6 }), cyl(0.0235, 0.007, 'zinc', 'y', [1.955, 0.3735, -0.178], { seg: 6 }), cyl(0.0235, 0.007, 'zinc', 'y', [1.955, 0.3565, -0.178], { seg: 6 }));
   p(1, grp(f), [0, 0, 0]);
   // plaque du bas : renfort boulonné sur le col
   p(4, tole('zy', rect(ZS - 0.03, 0.36, ZS + 0.13, 0.42, 0.006), XS + 0.009, 0.009), [0.25, -0.05, 0]);

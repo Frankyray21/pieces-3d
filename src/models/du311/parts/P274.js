@@ -28,15 +28,17 @@
 // estimées d'après les vues des pages 274-276 (non cotées).
 import { LR, ACC, IN } from './_moteur_surpresseur.js';
 import { GUARD278 } from './P278.js';
+import { DEPARTS314 } from './P314.js';
+import { boyau, prise } from './_boyaux.js';
 
 // opts.chassis (vue d'ensemble P186) : { pos14, ry14 } — admission d'air posée comme sur la vue de la page 276
 // (vanne et filtres à l'arrière droit), carter de courroies debout sur le pont (page 276) ; sans option, la fiche.
 export default function P274(api, opts = {}) {
   const CH = opts.chassis;
   const { THREE, S } = api;
-  const { box, cyl, lathe, plate, bolt, boltSet, hose, ballValve, torus, merged, at, group } = S;
+  const { box, cyl, lathe, plate, bolt, boltSet, ballValve, torus, merged, at, group } = S;
   const P = (ref, obj, e) => api.part(ref, obj, e);
-  const bx = (x0, x1, y0, y1, z0, z1, mat, r = 0) => box(x1 - x0, y1 - y0, z1 - z0, mat, { r, pos: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] });
+  const bx = (x0, x1, y0, y1, z0, z1, mat, r = 0) => box(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0), mat, { r, pos: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] });
 
   // ---------------------------------------------------------------- 10 — compresseur
   P('10', api.sub('P280'), [0, 0.3, 0]);
@@ -49,7 +51,9 @@ export default function P274(api, opts = {}) {
     const Xg = CH ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 0.5, -0.866), Yg = CH ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0.866, 0.5), Zg = new THREE.Vector3(1, 0, 0);
     const [ax] = GUARD278.axes ? [GUARD278.axes] : [null];
     void ax;
-    const loc = new THREE.Vector3(0.315, 0.24, 0.08); // axe de la poulie du surpresseur, plan des gorges
+    // Axe de la poulie du surpresseur, plan des gorges ; dans la machine, le carter reste devant les coudes
+    // d'aspiration 10 (page 276), dont les flexibles 21 descendent entre lui et le compresseur.
+    const loc = new THREE.Vector3(0.315, 0.24, CH ? -0.006 : 0.08);
     const M = new THREE.Matrix4().makeBasis(Xg, Yg, Zg);
     const p = new THREE.Vector3(LR.sheaveX, 0, 0).sub(loc.clone().applyMatrix4(M));
     const g = group(api.sub('P278'));
@@ -93,22 +97,27 @@ export default function P274(api, opts = {}) {
   )), [0.3, 0, -0.45]);
 
   // ---------------------------------------------------------------- 21 — flexibles JIC -24 × 34 po
-  // Des trois départs de la croix de P314 (coudes 29, 29, 25) aux coudes
-  // d'aspiration P280 rep. 10 ; tracés au-dessus du carter de courroies.
+  // Des trois départs de la croix de P314 (coudes 29, 29, 25) aux coudes d'aspiration 10 de P280 : ils montent, passent
+  // en arceau au-dessus du carter de courroies et retombent à la verticale sur les culasses (pages 274 et 276).
+  // Écrous tournants vissés sur les cônes JIC des deux coudes.
   const el10 = ACC.elbow(S, { a: 24, aType: 'orb' }).userData.out;
-  const headTip = (i) => {
-    const c = [0.074 + 0.045 + el10[1], 0.305 + el10[0], 0.012];
-    const { a, x } = LR.cyl[i];
-    return [x + c[0], c[1] * Math.cos(a) - c[2] * Math.sin(a), c[1] * Math.sin(a) + c[2] * Math.cos(a)];
+  const culasse = (i) => {
+    const { a, x } = LR.cyl[i], y0 = 0.305, z0 = 0.012; // embase du coude (repère du cylindre)
+    return prise([x + 0.074 + 0.045 + el10[1], y0 * Math.cos(a) - z0 * Math.sin(a) + el10[0] - 0.036, y0 * Math.sin(a) + z0 * Math.cos(a)], [0, 1, 0]);
   };
-  const starts = [L14([1.21, -0.435, -0.2]), L14([1.296, -0.506, 0.15]), L14([1.36, -0.42, 0])]; // vers cyl. 0, 1, 2
+  const Q14 = new THREE.Euler(0, RY14, 0);
+  // Départ de chaque culasse : dans la machine, la croix est derrière le carter ; sur la fiche, à côté.
+  const de = CH ? [1, 0, 2] : [2, 0, 1];
   for (let i = 0; i < 3; i++) {
-    const a = starts[i], b = headTip(i);
-    const d = LR.cyl[i].a;
-    const up = [b[0] + 0.02, b[1] + 0.12 * Math.cos(d), b[2] + 0.12 * Math.sin(d)];
-    const mid = CH ? [(a[0] + b[0]) / 2, Math.max(a[1], up[1]) + 0.16, (a[2] + b[2]) / 2] : [(a[0] + b[0]) / 2 + 0.2, Math.max(a[1], b[1]) + 0.3, (a[2] + b[2]) / 2];
-    const pts = [a, [a[0], a[1] + 0.1, a[2]], mid, up, b];
-    P('21', hose(pts, 0.019), [0.25, 0.25, 0]);
+    const q = DEPARTS314[de[i]], a = prise(L14(q.p), new THREE.Vector3(...q.d).applyEuler(Q14)), b = culasse(i);
+    const haut = Math.max(a.p.y, b.p.y) + 0.36;
+    // Dans la machine, l'arceau redescend avant le portique (30, dessous à 1,57 m) et finit par-dessous.
+    const fin = CH && b.p.x < 0.17 ? [b.p.clone().setX(0.215).setY(0.7), b.p.clone().setX(0.17).setY(0.56)] : [b.p.clone().setY(haut - 0.08)];
+    P('21', boyau(`P274.21${'abc'[i]}${CH ? '-m' : ''}`, a, b, 0.024, {
+      raccordA: { adapt: false }, raccordB: { adapt: false }, courbe: 6, mou: 1,
+      via: [a.p.clone().addScaledVector(a.d, 0.26).setY(haut - 0.05), a.p.clone().lerp(b.p, 0.5).setY(haut), ...fin],
+      circuit: [`air-aspiration-${i}`, `Air de mine, cylindre ${i + 1}`, '14', '10'],
+    }), [0.25, 0.25, 0]);
   }
 
   // ---------------------------------------------------------------- 11 — admission auxiliaire

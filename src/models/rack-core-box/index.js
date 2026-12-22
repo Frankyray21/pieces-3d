@@ -175,16 +175,38 @@ function diagonale(S, matiere) {
   return S.group(p);
 }
 
-// Bois de chaque boîte : du bois encore clair au bois grisé et bruni par la boue, comme sur la photo où les boîtes n'ont
-// pas le même âge ; les couvercles sont les plus poussiéreux.
+// Bois de chaque boîte (photo) : pin jaune sur les côtés et les bouts, plus ou moins vieilli d'une boîte à l'autre ;
+// couvercles de contreplaqué grisés par la boue séchée, pas du même âge que leur boîte.
 const TONS = [
-  { woodPlaned: 0xb6a78e, woodLight: 0xae9b7c, wood: 0x9c8a6c },
-  { woodPlaned: 0xa39277, woodLight: 0x958164, wood: 0x857254 },
-  { woodPlaned: 0x9c8e78, woodLight: 0x8f7e65, wood: 0x7f6f58 },
-  { woodPlaned: 0xa99c88, woodLight: 0xa28d6c, wood: 0x937b58 },
-  { woodPlaned: 0x8a7b66, woodLight: 0x7d6b52, wood: 0x6f5e48 },
+  { woodPlaned: 0xc3b190, woodLight: 0xcdb07c, wood: 0xc49e64 },
+  { woodPlaned: 0xb3a283, woodLight: 0xbd9e6c, wood: 0xb28c57 },
+  { woodPlaned: 0xa89c89, woodLight: 0xc4a878, wood: 0xb79462 },
+  { woodPlaned: 0xbbac94, woodLight: 0xb0946a, wood: 0xa58052 },
+  { woodPlaned: 0xa19379, woodLight: 0xc8ae83, wood: 0xbe9a65 },
+  { woodPlaned: 0xbda67c, woodLight: 0xb89c74, wood: 0x9d7d55 },
+  { woodPlaned: 0x978d7d, woodLight: 0xa68d6a, wood: 0x92734b },
+  { woodPlaned: 0xb0a28b, woodLight: 0xd0b587, wood: 0xc5a26d },
 ];
 const boisTons = new Map();
+let PIN = null;
+/** Image à multiplier par la teinte du pin (navigateur seulement) : fil le long de u, nœuds, mains sales, éclaboussures. */
+function cartePin() {
+  if (PIN) return PIN;
+  const c = document.createElement('canvas'), n = 1024;
+  c.width = c.height = n;
+  const x = c.getContext('2d');
+  let a = 97;
+  const r = () => (a = (a * 16807) % 2147483647) / 2147483647;
+  x.fillStyle = '#fff'; x.fillRect(0, 0, n, n);
+  for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${r() < 0.7 ? '120,78,38' : '150,120,90'},${0.03 + 0.1 * r()})`; x.fillRect(r() * n - 60, r() * n, 120 + 700 * r(), 0.8 + 1.8 * r()); }
+  const tache = (cx, cy, rx, ry, t, al) => { x.save(); x.translate(cx, cy); x.scale(1, ry / rx); const d = x.createRadialGradient(0, 0, 0, 0, 0, rx); d.addColorStop(0, `rgba(${t},${al})`); d.addColorStop(0.55, `rgba(${t},${al * 0.55})`); d.addColorStop(1, `rgba(${t},0)`); x.fillStyle = d; x.fillRect(-rx, -rx, 2 * rx, 2 * rx); x.restore(); };
+  for (let i = 0; i < 26; i++) tache(r() * n, r() * n, 7 + 9 * r(), 4 + 5 * r(), '92,52,24', 0.65);
+  for (let i = 0; i < 90; i++) tache(r() * n, r() * n, 20 + 90 * r(), 8 + 26 * r(), '104,98,90', 0.05 + 0.22 * r() ** 2);
+  for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(84,80,74,${0.1 + 0.4 * r()})`; const q = 0.8 + 3 * r() ** 4; x.fillRect(r() * n, r() * n, q * 1.4, q); }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  return (PIN = { map: t });
+}
 /** Matière du bois `nom` dans le ton `t` (clone de la bibliothèque : la matière commune ne change pas). */
 function bois(nom, t) {
   const cle = `${nom}|${t}`;
@@ -192,7 +214,7 @@ function bois(nom, t) {
     const m = mat(nom).clone();
     m.name = nom;
     m.color.setHex(TONS[t][nom]);
-    if (typeof document !== 'undefined') Object.assign(m, carteSale());
+    if (typeof document !== 'undefined') Object.assign(m, nom === 'woodPlaned' ? carteSale() : cartePin());
     boisTons.set(cle, withFinish(m, nom === 'woodPlaned' ? 'woodPlaned' : 'wood'));
   }
   return boisTons.get(cle);
@@ -246,10 +268,19 @@ function boite(S, t = 0) {
   return g;
 }
 
-/** Repère 7 : couvercle de contreplaqué, posé sur la boîte, un peu en retrait de ses bords (joint visible sur la photo). */
-function couvercle(S, t = 0) {
-  const W = BOITE.large / 2 - 2.5, L = BOITE.long / 2 - 9;
-  return S.group(planche(S, -W, W, 0, BOITE.couvercle, -L, L, bois('woodPlaned', t)));
+/**
+ * Repère 7 : couvercle de contreplaqué, posé sur la boîte, un peu en retrait de ses bords (joint visible sur la photo).
+ * voile : [avant, arrière, gauche-droite], coins relevés par l'humidité (mm) ; serré sous les boîtes du dessus, presque rien.
+ */
+function couvercle(S, t = 0, voile = [0, 0, 0]) {
+  const W = BOITE.large / 2 - 2.5, L = BOITE.long / 2 - 9, h = BOITE.couvercle;
+  const g = new THREE.BoxGeometry(2 * W * MM, h * MM, 2 * L * MM, 1, 1, 8), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const v = p.getZ(i) / (L * MM), u = Math.sign(p.getX(i)), k = Math.abs(v) ** 3;
+    p.setY(i, p.getY(i) + (h / 2 + (v > 0 ? voile[0] : voile[1]) * k + voile[2] * u * v * k) * MM);
+  }
+  g.computeVertexNormals();
+  return S.group(veines(new THREE.Mesh(g, bois('woodPlaned', t)), 2));
 }
 
 // ------------------------------------------------------------------ assemblage
@@ -259,7 +290,8 @@ export function P01(api) {
   const BLEU = 'bleuRoi', PLATE = BLEU; // bleu au complet (précision du client)
   const vus = new Set();
   const put = (ref, obj, eclate, premier = true) => {
-    if (ref < '6') salir(obj, { poussiere: 1, teintes: { bleuRoi: 0x3a5f92 } });
+    // Plate-forme presque grise de boue séchée, arceaux moins sales (photo).
+    if (ref < '6') salir(obj, { poussiere: 1, solY: ref < '3' ? -0.35 : 0, teintes: { bleuRoi: ref < '3' ? 0x5f7d9e : 0x44699b } });
     api.part(ref, obj, eclate, { noLabel: vus.has(ref) || !premier });
     if (premier) vus.add(ref);
   };
@@ -283,13 +315,14 @@ export function P01(api) {
   for (let col = 0; col < PILE.colonnes; col++) {
     for (let et = 0; et < PILE.etages; et++) {
       // Empilage à la main : chaque boîte glisse de quelques millimètres (bouts non alignés sur la photo).
-      const n = col * PILE.etages + et, dz = (alea(n) - 0.5) * 24, dx = (alea(n, 1) - 0.5) * 5, ton = Math.floor(alea(n, 2) * TONS.length);
+      const n = col * PILE.etages + et, dz = (alea(n) - 0.5) * 34, dx = (alea(n, 1) - 0.5) * 5, ton = Math.floor(alea(n, 2) * TONS.length);
+      const libre = et === PILE.etages - 1 ? 7 : 1.6, voile = [libre * alea(n, 8), libre * alea(n, 9), (alea(n, 10) - 0.5) * libre * 0.4];
       const pos = [(x0 + col * pas + dx) * MM, (yTole + et * haut) * MM, (PILE.decalage[col] + dz) * MM];
       // Vue éclatée : la pile monte et s'étage ; le couvercle de chaque boîte se soulève et recule.
       const e = [0, 0.35 + et * 0.13, 0.25 + col * 0.05];
       const etiquette = col === PILE.colonnes - 1 && et === PILE.etages - 1;
-      put('6', S.at(saleBois(boite(S, ton), n), pos, [0, (alea(n, 5) - 0.5) * 0.008, 0]), e, etiquette);
-      put('7', S.at(saleBois(couvercle(S, ton), n + 50), [pos[0] + (alea(n, 6) - 0.5) * 0.004, pos[1] + BOITE.haut * MM, pos[2] + (alea(n, 7) - 0.5) * 0.008]), [e[0], e[1] + 0.07, e[2] - 0.45], etiquette);
+      put('6', S.at(saleBois(boite(S, ton), n), pos, [0, (alea(n, 5) - 0.5) * 0.013, 0]), e, etiquette);
+      put('7', S.at(saleBois(couvercle(S, Math.floor(alea(n, 3) * TONS.length), voile), n + 50), [pos[0] + (alea(n, 6) - 0.5) * 0.005, pos[1] + BOITE.haut * MM, pos[2] + (alea(n, 7) - 0.5) * 0.014], [0, (alea(n, 5) - 0.5) * 0.013, 0]), [e[0], e[1] + 0.07, e[2] - 0.45], etiquette);
     }
   }
   // Vue de la photo : du côté des bouts de boîtes, à gauche et au-dessus.

@@ -42,6 +42,7 @@ export function attacheCapot(api, h, rt) {
     pts.push([0, h + Math.sin(a) * (rt + 0.004), Math.cos(a) * (rt + 0.006)]);
   }
   pts.push([0, 0.016, rt + 0.03]);
+  // (attache moulée en caoutchouc, pas un boyau : l'audit des raccords la compte à tort)
   g.add(S.tube(pts, 0.0035, 'rubber', { seg: 24, radial: 8, ends: 'none' }));
   // Poignée en T au bout de la sangle.
   g.add(at(cyl(0.005, 0.04, 'blackCast', { axis: 'x', seg: 12 }), [0, 0.012, rt + 0.036]));

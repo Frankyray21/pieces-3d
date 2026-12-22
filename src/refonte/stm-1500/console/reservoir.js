@@ -2,7 +2,8 @@
 // sur les vues 3.0 et 3.1. Repère : cuve centrée en x et z, fond à y = Y0, bout « panneaux avant » vers +X.
 import * as THREE from 'three';
 import * as S from '../../../viewer/shapes.js';
-import { PI, fondre, pose, base, six, droit, coude, queue, bouchon, boulon, rondelle, rNpt, arrondi, IVOIRE, imprime, plaque, txt, repete } from './outils.js';
+import { PI, fondre, pose, base, six, droit, coude, queue, bouchon, boulon, rondelle, rNpt, arrondi, IVOIRE, imprime, plaque, txt, repete, nez } from './outils.js';
+import { etiquette } from '../pose-boyau.js';
 const { at, box, cyl, lathe, extrude, group, ring } = S;
 
 export const Y0 = 0.36, HT = 0.405, LX = 0.5525, LZ = 0.463;
@@ -10,6 +11,7 @@ const T = 0.006;
 export const TAMPONS = [[0.3325, 0], [-0.1575, 0]];
 const FILTRES = [[-0.4775, 0.355, -PI / 2], [-0.4775, -0.15, 0]];
 const PLATINES = [[-0.1575, 0.355], [-0.4775, -0.368]];
+const COUDE_8 = -PI / 4; // sortie du coude de remplissage : vers le coin −X +Z, d'où descend le boyau du collecteur
 const RB = 0.128;
 
 // ------------------------------------------------------------------ filtre RTF-47 : bride à y = 0, sortie vers +Z
@@ -76,7 +78,8 @@ export function P072(api, opts = {}) {
   for (const [x, z] of TAMPONS) t.push(ring(0.176, RB, 0.012, R, { pos: [x, y1 + 0.006, z], seg: 64 }), S.weldRing(0.1775, 0.005, R, { pos: [x, y1 + 0.001, z] }));
   for (const [x, z] of [...FILTRES, ...PLATINES]) t.push(at(extrude(arrondi(-0.07, -0.07, 0.07, 0.07, 0.008), 0.012, R, { holes: [[0, 0, 0.056]] }), [x, y1 + 0.006, z], [PI / 2, 0, 0]));
   // Bossages de vidange et d'aspiration sous la cuve.
-  const S3 = [0.3425, 0.255], S15 = [[0.3425, 0.03, 0.3], [0.3425, -0.135, PI], [0.2, -0.3, PI / 2]], S1 = [0.44, -0.3];
+  // Places mesurées sur la petite vue du réservoir complet (page 3.6) ; S15 : aspirations 34A et 34B, puis la vanne bouchée.
+  const G = -PI / 2, S3 = [0.385, 0.22], S15 = [[0.429, -0.19, G], [0.293, -0.294, G], [0.293, -0.178, G]], S1 = [0.402, -0.36];
   for (const [x, z, r] of [[...S3, 0.056], ...S15.map(([x, z]) => [x, z, 0.033]), [...S1, 0.025]]) t.push(ring(r, r * 0.7, 0.01, R, { pos: [x, Y0 - 0.005, z] }), S.weldRing(r, 0.004, R, { pos: [x, Y0 - 0.001, z] }));
   api.part('10', fondre(t), [0, 0, 0]);
 
@@ -84,14 +87,14 @@ export function P072(api, opts = {}) {
     const u = i ? 0 : 0;
     api.part('11', fondre(box(0.3, 0.022, 0.012, 'zinc', { pos: [x, y1 - 0.024, z] }), [-1, 1].map((s) => box(0.012, 0.04, 0.03, 'zinc', { pos: [x + s * 0.15, y1 - 0.022, z] })), S.nut(0.024, 0.02, 'zinc', { pos: [x, y1 - 0.02, z] })), [0, 0.12 + u, 0]);
     // Tampon embouti : bord roulé, gradin, cône bas.
-    api.part('18', lathe([[0, 0.041], [0.02, 0.0405], [0.021, 0.0445], [0.115, 0.026], [0.13, 0.0215], [0.146, 0.021], [0.149, 0.0185], [0.166, 0.018], [0.1715, 0.0135], [0.1715, 0.001], [0.166, 0], [0, 0]].reverse(), R, { seg: 72, pos: [x, y1 + 0.012, z] }), [0, 0.22, 0]);
+    etiquette(api.part('18', lathe([[0, 0.041], [0.02, 0.0405], [0.021, 0.0445], [0.115, 0.026], [0.13, 0.0215], [0.146, 0.021], [0.149, 0.0185], [0.166, 0.018], [0.1715, 0.0135], [0.1715, 0.001], [0.166, 0], [0, 0]].reverse(), R, { seg: 72, pos: [x, y1 + 0.012, z] }), [0, 0.22, 0]), 'inspection', 'reservoir-trappes');
     api.part('24', at(rondelle(0.0127), [x, y1 + 0.0535, z]), [0, 0.27, 0]);
     api.part('16', at(boulon(0.0127, 0.089), [x, y1 + 0.0556, z]), [0, 0.33, 0]);
   }
   const coins = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
   FILTRES.forEach(([x, z, a], i) => {
     const f = api.sub('P073', { enPlace: true, sansRaccord: true });
-    api.part('9', at(f, [x, y1 + 0.015, z], [0, a, 0]), [0, 0.22, 0]);
+    etiquette(api.part('9', at(f, [x, y1 + 0.015, z], [0, a, 0]), [0, 0.22, 0]), 'filtre', 'reservoir-filtres');
     const d = [Math.sin(a), 0, Math.cos(a)];
     api.part('1', base(droit(24, { npt: true }), [x + d[0] * 0.067, y1 + 0.059, z + d[2] * 0.067], d, [0, 1, 0]), [d[0] * 0.12, 0.22, d[2] * 0.12]);
     for (const [p, q] of coins) {
@@ -114,7 +117,7 @@ export function P072(api, opts = {}) {
     api.part('17', at(fondre(cyl(0.0425, 0.17, 'charcoal', { pos: [0, -0.115, 0] }), ring(0.0455, 0.02, 0.016, 'plastic', { pos: [0, -0.034, 0] }), cyl(0.0455, 0.014, 'plastic', { pos: [0, -0.203, 0] }), pose(six(0.07, 0, 0.012, 'plastic'), [0, -0.027, 0])), [x, h, z]), [0, -0.03, 0]);
     api.part(i ? '3' : '4', at(fondre(queue(0.0285, 0.018), six(0.066, 0, 0.018), ring(0.027, 0.014, 0.004, 'zinc', { pos: [0, 0.019, 0] })), [x, h + 0.03, z]), [0, 0.3, 0]);
     if (i) api.part('25', at(fondre(cyl(0.013, 0.03, 'zinc', { pos: [0, 0.012, 0] }), lathe([[0, 0.022], [0.031, 0.022], [0.0345, 0.024], [0.0345, 0.05], [0.032, 0.056], [0.022, 0.06], [0, 0.061]], 'chrome', { seg: 40 }), S.gear(0.0338, 0.0352, 30, 0.012, 'chrome', { axis: 'y', pos: [0, 0.031, 0] }), lathe([[0, 0.06], [0.02, 0.06], [0.0185, 0.0616], [0, 0.0618]], 'zinc', { seg: 24 })), [x, h + 0.048, z]), [0, 0.38, 0]);
-    else api.part('8', at(coude(16, { bas: 20, npt: true }), [x, h + 0.048, z], [0, PI / 2, 0]), [0, 0.38, 0]);
+    else api.part('8', at(coude(16, { bas: 20, npt: true }), [x, h + 0.048, z], [0, COUDE_8, 0]), [0, 0.38, 0]);
   });
   // Robinetterie : 3 po (aspiration de la grosse pompe), trois 1 1/2 po (deux aspirations, une bouchée), vidange 1 po.
   const b = Y0 - 0.008;
@@ -126,10 +129,17 @@ export function P072(api, opts = {}) {
     api.part('14', at(vanne(24, 0.1, a, i === 2), [x, b - 0.026, z]), [0, -0.17, 0]);
     if (i < 2) api.part('19', at(cannele(24, 0.095), [x, b - 0.11, z]), [0, -0.26, 0]);
   });
-  api.part('15', at(fondre(at(mamelon(16, 0.036, true), [0, 0.004, 0]), at(vanne(16, 0.078, 0, true), [0, -0.022, 0])), [S1[0], b, S1[1]]), [0, -0.17, 0]);
+  api.part('15', at(fondre(at(mamelon(16, 0.036, true), [0, 0.004, 0]), at(vanne(16, 0.078, G, true), [0, -0.022, 0])), [S1[0], b, S1[1]]), [0, -0.17, 0]);
   // Niveau-thermomètre au bout de la cuve.
   api.part('23', at(fondre(box(0.03, 0.17, 0.009, 'zinc', { pos: [0, 0, 0.0045], r: 0.002 }), [-1, 1].map((s) => box(0.034, 0.03, 0.017, 'plastic', { pos: [0, s * 0.082, 0.0085], r: 0.003 })), [-1, 1].map((s) => at(pose(six(0.014, 0, 0.005), [0, 0, 0], [PI / 2, 0, 0]), [0, s * 0.082, 0.017])),
     at(plaque('thermo', arrondi(-0.0105, -0.064, 0.0105, 0.064, 0.002), 0.003, 0xf0efe8, (x) => { x.strokeStyle = '#c4231f'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(6, 116); x.lineTo(6, 58); x.stroke(); for (let i = 0; i < 12; i++) { x.fillStyle = '#222'; x.fillRect(9, 12 + i * 9, i % 2 ? 3 : 5.5, 0.6); } txt(x, '°C', 16, 7, 5); }, { rivets: [], px: 6, rough: 0.15 }), [0, 0, 0.0095])), [LX, Y0 + 0.24, -0.385], [0, PI / 2, 0]), [0.14, 0, 0]);
-  const F = FILTRES[1];
-  return { view: { dir: [1, 0.7, 1.1], anchors: { RETOUR: { p: [F[0], y1 + 0.059, F[1] + 0.12], d: [0, 0, 1], r: 0.024 } } } };
+  const F = FILTRES[1], b24 = droit(24, { npt: true }).userData.bout, b16 = coude(16, { bas: 20, npt: true }).userData.bout;
+  // Bouts mâles où prennent les boyaux : filtres RTF-47 (1 côté refroidisseurs, 2 au milieu), coude du bouchon de remplissage, vannes.
+  const filtre = ([x, z, an]) => { const d = [Math.sin(an), 0, Math.cos(an)]; return nez(24, [x + d[0] * (0.067 + b24), y1 + 0.059, z + d[2] * (0.067 + b24)], d); };
+  const anchors = {
+    RETOUR: { p: [F[0], y1 + 0.059, F[1] + 0.12], d: [0, 0, 1], r: 0.024 }, FILTRE_1: filtre(FILTRES[0]), FILTRE_2: filtre(FILTRES[1]),
+    REMPLISSAGE: nez(16, [PLATINES[0][0] + b16[2] * Math.sin(COUDE_8), y1 + 0.06 + b16[1], PLATINES[0][1] + b16[2] * Math.cos(COUDE_8)], [Math.sin(COUDE_8), 0, Math.cos(COUDE_8)]),
+    VANNE_3PO: { p: [S3[0], b - 0.295, S3[1]], d: [0, -1, 0], n: 48 }, VANNE_K: { p: [S15[1][0], b - 0.205, S15[1][1]], d: [0, -1, 0], n: 24 }, VANNE_N: { p: [S15[0][0], b - 0.205, S15[0][1]], d: [0, -1, 0], n: 24 },
+  };
+  return { view: { dir: [1, 0.7, 1.1], anchors } };
 }

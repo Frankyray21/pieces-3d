@@ -64,7 +64,7 @@ export default function P014(api) {
   // 50 — passe-fils du détecteur (25) : collier caoutchouc vissé sur une patte
   const clip = ({ p, d }) => {
     const g = group(
-      orient(lathe([[0.0022, -0.006], [0.007, -0.006], [0.007, 0.006], [0.0022, 0.006]], 'rubber', { seg: 14 }), d),
+      orient(lathe([[0.0022, -0.006], [0.007, -0.006], [0.007, 0.006], [0.0022, 0.006], [0.0022, -0.006]], 'rubber', { seg: 14 }), d),
       at(box(0.012, 0.003, 0.016, 'zinc'), [0, 0.0085, 0]),
       at(cyl(0.0025, 0.004, 'zinc', { seg: 8 }), [0, 0.0115, 0.004]),
     );

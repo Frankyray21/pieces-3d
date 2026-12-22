@@ -530,7 +530,7 @@ export function P01(api) {
 
 export { COTE_POMPE };
 /** Pose de la pompe et cotes du bac dont le circuit a besoin (circuit.js). */
-const CTX = { L, D, POSE_POMPE, VERS_BAC, MANCHON, yManchon: PIED.h + HB - MANCHON.sousHaut };
+const CTX = { L, D, POSE_POMPE, VERS_BAC, MANCHON, yManchon: PIED.h + HB - MANCHON.sousHaut, fond: PIED.h + T };
 /** Cotes du circuit d'eau et de l'entraînement (pouces, repère du bac), pour le contrôle chiffré. */
 export const geometrieCircuit = () => geometrie(CTX);
 

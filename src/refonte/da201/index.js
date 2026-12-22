@@ -5,9 +5,10 @@ import { P03 } from './chenilles.js';
 import { P02 } from './verins.js';
 import { P11, charge } from './cassette.js';
 import { P12, P13, FY, ZG } from './avant.js';
-import { P14, P15, P16, P17, P18, P19, P22, P23, P24 } from './grue.js';
+import { P14, P15, P16, P17, P18, P19, P22, P23, P24, YB, tourner } from './grue.js';
 import { P04, P05, P06, P07, P08, P10, P26, P27, XM0, XM1, ZM, YH, XC0, XC1, ZC, YC1 } from './module.js';
-import { P09, P25, P28, CLOISON, CROCHETS, boucleManchon } from './hydelec.js';
+import { P09, P25, P28 } from './hydelec.js';
+import { CLOISON, CROCHETS, manchon, passage, RM, PASSAGES, circuits } from './circuit.js';
 
 const XP0 = -1.8, XP1 = -1.36;                 // plateforme de l'opérateur
 const P01 = (api) => {
@@ -16,14 +17,21 @@ const P01 = (api) => {
   // --- 31 : châssis noir, plateau, plateforme arrière gauche, coffre des batteries
   const f = [];
   const joue = conge([[-1.36, 0.7], [-1.36, 0.36, 0.02], [-1.27, 0.27, 0.05], [1.12, 0.27, 0.05], [1.25, 0.4, 0.05], [1.25, 0.7]], 0);
-  for (const s of [1, -1]) f.push(tole('xy', joue, s * 0.36, 0.0127, N, [[-1.28, 0.38, 0.018], [1.17, 0.42, 0.018]]));
+  // passages de boyaux des longerons, bordés de caoutchouc
+  const lum = (b, m = 0) => rect(b[0] + m, b[1] + m, b[2] - m, b[3] - m, 0.018), bord = (b) => [lum(b, -0.003), [lum(b, 0.0035)]];
+  for (const s of [1, -1]) {
+    f.push(tole('xy', joue, s * 0.36, 0.0127, N, [[-1.28, 0.38, 0.018], [1.17, 0.42, 0.018], lum(PASSAGES.arriere), lum(PASSAGES.avant)]));
+    for (const b of [PASSAGES.arriere, PASSAGES.avant]) { const [o, t] = bord(b); f.push(tole('xy', o, s * 0.36, 0.02, 'rubber', t)); }
+  }
   f.push(bte(-1.35, 0.27, -0.355, 1.1, 0.282, 0.355, N), bte(1.238, 0.36, -0.36, 1.25, 0.415, 0.36, N), bte(1.238, 0.585, -0.36, 1.25, 0.7, 0.36, N), ...[-1, 1].map((s) => bte(1.238, 0.41, s * 0.13 + ZG, 1.25, 0.6, s * 0.36, N)));
   for (const x of [-0.9, -0.36, 0.36, 0.9]) for (const s of [1, -1]) f.push(bte(x - 0.055, 0.3, s * 0.36, x + 0.055, 0.41, s * 0.455, N, 0.004));
   // traverses qui portent les quatre stabilisateurs
-  for (const s of [1, -1]) f.push(bte(1.16, 0.3, s * 0.36, 1.232, 0.69, s * 0.715, N, 0.004), bte(-1.166, 0.3, s * 0.36, -1.1, 0.69, s * 0.715, N, 0.004));
+  // l'encoche du haut laisse passer les deux boyaux du vérin
+  const [ea, eh, eb] = PASSAGES.encoche, trav = [[0.36, 0.3], [0.715, 0.3], [0.715, 0.69], [eb, 0.69], [eb, eh], [ea, eh], [ea, 0.69], [0.36, 0.69]];
+  for (const s of [1, -1]) { const q = trav.map(([z, y]) => [s * z, y]); if (s < 0) q.reverse(); f.push(tole('zy', q, 1.196, 0.072, N), tole('zy', q, -1.133, 0.066, N)); }
   // plateau : tôle de 3/4 po sur cornières
   const pl = [[1.19, -0.745], [1.19, 0.745], [-1.68, 0.745], [-1.68, 0.09], [XP1 + 0.01, 0.09], [XP1 + 0.01, -0.715], [XM0 - 0.02, -0.745]];
-  f.push(tole('xz', conge(pl, 0.01), 0.7105, 0.019, N, [[-0.32, 0.1, 0.06]]));
+  f.push(tole('xz', conge(pl, 0.01), 0.7105, 0.019, N, [[-0.32, 0.1, 0.06], rect(...PASSAGES.trappe, 0.02)]));
   for (const s of [1, -1]) f.push(bte(s > 0 ? -1.66 : -1.18, 0.655, s * 0.735, 1.17, 0.7, s * 0.725, N));
   f.push(boulons([0.36, 0.52, -0.2, -0.33, 1.15].flatMap((x) => [1, -1].map((s) => [x, 0.72, s * 0.71])), 0.0127, 0.02, 'y', 'darkSteel'));
   // plateforme : flanc, fond, tablette, caillebotis et lisse avant
@@ -48,7 +56,7 @@ const P01 = (api) => {
 
   // --- module arrière
   api.part(6, api.sub('P04'), [0, 0.9, 0.2]);
-  api.part(9, api.sub('P05'), [0, 0.55, -0.35]);
+  api.part(9, api.sub('P05', { monte: true }), [0, 0.55, -0.35]);
   api.part(10, api.sub('P06'), [-0.3, 0, 0]);
   api.part(21, api.sub('P10'), [-0.2, 0.55, 0]);
   api.part(14, api.sub('P08'), [-0.45, 0, 0]);
@@ -84,22 +92,28 @@ const P01 = (api) => {
   p(28, grp(ch, bte(-1.1, 0.283, zt - 0.055, 0.32, 0.31, zt - 0.05, N), bte(-1.1, 0.283, zt + 0.05, 0.32, 0.31, zt + 0.055, N), bte(-1.1, 0.283, zt - 0.055, 0.32, 0.287, zt + 0.055, N), bte(-0.47, yb + hb - 0.03, zt - 0.05, -0.4, yb + hb + 0.03, ZG - 0.08, N, 0.003)), [0, -0.35, -0.55]);
 
   // --- cloison des coupleurs, crochets du faisceau, gaine, sangles, barre du treuil
-  const c = CLOISON;
-  p(19, grp(tole('xy', rect(c.x0, c.y0 - 0.02, c.x1, c.y1, 0.008), c.z, 0.0095, 'rouge', []), bte(c.x0, c.y0 - 0.024, c.z, c.x1, c.y0 - 0.014, c.z + 0.12, 'rouge', 0.002), tole('zy', [[c.z, c.y0 - 0.016], [c.z + 0.11, c.y0 - 0.016], [c.z, c.y0 + 0.16]], c.x0 + 0.005, 0.008)), [0, 0, -0.42]);
-  p(13, grp(...CROCHETS.map(([x, y]) => grp(tole('zy', conge([[-0.752, y - 0.02], [-0.752, y - 0.12], [-0.74, y - 0.12], [-0.74, y], [-0.752, y]], 0), x, 0.05), bte(x - 0.016, y - 0.012, -0.885, x + 0.016, y, -0.74, 'rouge', 0.002), bte(x - 0.016, y - 0.012, -0.893, x + 0.016, y + 0.11, -0.885, 'rouge', 0.002), boulons([[x, y - 0.095, -0.752]], 0.0095, 0.02, '-z')))), [0, 0.2, -0.45]);
-  p(25, gaine(boucleManchon(), 0.0335, 0.075, 'courroie'), [0, 0, -0.8]);
-  // courtes sangles autoagrippantes autour des paquets de boyaux
-  const lien = (a, b) => S.shell(a, a - 0.003, 0.022, M('courroie'), { axis: 'x', seg: 26 }), L6 = [[0.34, 0.83, -0.826], [0.58, 0.8, -0.828], [0.84, 0.83, -0.826], [0.3, 1.235, -0.805], [0.58, 1.215, -0.808], [0.86, 1.235, -0.805]];
-  L6.slice(0, 3).forEach(([x, y, z], i) => { const o = grp(at(lien(0.05), [0, 0, 0], null, null)); o.scale.set(1, 1.7, 1); p(4, at(grp(o), [x, y + 0.045, z], [0, 0, [-0.35, 0, 0.35][i]]), [0, -0.1, -0.75]); });
-  L6.slice(3).forEach(([x, y, z]) => { const o = grp(lien(0.036)); p(3, at(grp(o), [x, y, z]), [0, 0.1, -0.75]); });
-  // les autres : faisceau de la pince, câbles de la plateforme
-  [[1.56, 0.66, 0.02], [1.62, 0.67, 0.03], [-0.415, 1.02, -0.05]].forEach(([x, y, z]) => p(3, at(grp(lien(0.026)), [x, y, z]), [0, 0.2, 0.3]));
-  [[-1.3, 0.823, -0.52], [-1.3, 0.823, -0.4], [-1.3, 0.823, -0.28]].forEach(([x, y, z]) => { const o = grp(lien(0.03)); o.scale.set(1, 0.6, 1.2); p(4, at(grp(o), [x, y, z], [0, 0.6, 0]), [-0.3, 0.2, 0]); });
+  // 19 : cloison des coupleurs, tôle inclinée entre le module et la cassette, boulonnée au module et appuyée sur un gousset
+  const cl = grp(tole('xy', rect(-0.064, -0.082, 0.064, 0.064, 0.008), 0, 0.0095, 'rouge', [CLOISON.P, CLOISON.T, CLOISON.L].map(([a, b], i) => [a, -b, i < 2 ? 0.0185 : 0.0125])));
+  cl.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(CLOISON.e1, CLOISON.e2.clone().negate(), CLOISON.n.clone().negate())); cl.position.copy(CLOISON.c);
+  p(19, grp(cl, tole('zy', [[-0.745, 0.7205], [-0.64, 0.7205], [-0.69, 0.862], [-0.745, 0.841]], -0.268, 0.006), tole('zy', [[-0.745, 0.72], [-0.685, 0.72], [-0.685, 0.8], [-0.745, 0.8]], -0.397, 0.006)), [0, 0, -0.42]);
+  p(13, grp(...CROCHETS.map(([x, y]) => grp(tole('zy', conge([[-0.752, y - 0.02], [-0.752, y - 0.12], [-0.74, y - 0.12], [-0.74, y], [-0.752, y]], 0), x, 0.05), bte(x - 0.016, y - 0.012, -0.962, x + 0.016, y, -0.74, 'rouge', 0.002), bte(x - 0.016, y - 0.012, -0.97, x + 0.016, y + 0.11, -0.962, 'rouge', 0.002), boulons([[x, y - 0.095, -0.752]], 0.0095, 0.02, '-z')))), [0, 0.2, -0.45]);
+  { // manchon du faisceau, resserré sur les trois boyaux par un ruban à ses deux bouts
+    const m = manchon(), ruban = (a, b) => { const g = grp(S.lathe([[RM * 0.98, -0.022], [RM + 0.002, -0.021], [RM + 0.002, 0.006], [0.0315, 0.02], [0.0285, 0.036], [0, 0.036]], M('hose'), { seg: 24 })); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), a.clone().sub(b).normalize()); g.position.copy(a); return g; };
+    p(25, grp(gaine(m, RM, 0.075, 'courroie'), ruban(m[0], m[3]), ruban(m.at(-1), m.at(-4))), [0, 0, -0.8]);
+  }
+  // courtes sangles autoagrippantes autour des paquets de boyaux nus, puis du faisceau du bras et des trois descentes
+  const sangle = (l, h) => { const e = 0.003, R = Math.min(l, h) * 0.32; return tole('zy', rect(-l / 2 - e, -h / 2 - e, l / 2 + e, h / 2 + e, R + e), 0, 0.022, 'courroie', [rect(-l / 2, -h / 2, l / 2, h / 2, R)]); };
+  for (const [i, t, l, h] of [[6.75, 1, 0.096, 0.073], [9.5, 1, 0.096, 0.073], [11.3, 1, 0.096, 0.073]]) { const q = passage(i, t); p(4, at(grp(sangle(l, h)), q.p, [0, 0, q.a]), [0, -0.1, -0.75]); }
+  for (const [i, t, l, h] of [[1.1, 1.5, 0.096, 0.104], [2, 1.5, 0.096, 0.104], [2.9, 1.5, 0.096, 0.104]]) { const q = passage(i, t); p(3, at(grp(sangle(l, h)), q.p, [0, 0, q.a]), [0, 0.1, -0.75]); }
+  for (const s of [1, -1]) { const g = grp(at(grp(S.shell(0.0285, 0.0252, 0.022, M('courroie'), { axis: 'y', seg: 24 })), [1.279, YB - 0.41, ZG + s * 0.078], [0, 0, -0.35])); p(3, tourner(g), [0, 0.2, 0.3]); }
+  { const q = passage(8.1, 1); p(3, at(grp(sangle(0.096, 0.073)), q.p, [0, 0, q.a]), [0, -0.1, -0.75]); }
+  for (const z of [-0.64, -0.515, -0.39]) p(4, at(grp(sangle(0.082, 0.021)), [-1.3, 0.81, z]), [-0.3, 0.2, 0]);   // câbles du panneau d'alimentation, sur la tablette
   // barre du treuil à sangle, rangée sur le bord droit du plateau devant le module
   p(2, grp(barre([0.2, 0.735, 0.725], [0.9, 0.735, 0.725], 0.0125, 'zinc'), S.lathe([[0, 0], [0.0095, 0], [0.0095, 0.05], [0, 0.05]], M('zinc'), { axis: 'x', pos: [0.9, 0.735, 0.725] }), ...[0.32, 0.8].map((x) => bte(x - 0.012, 0.72, 0.707, x + 0.012, 0.752, 0.743, 'zinc', 0.003))), [0, 0.05, 0.45]);
 
-  api.part('H', api.sub('P25'), [0, 0.15, -0.3], { labelAt: [0.58, 0.85, -0.85] });
-  api.part('E', api.sub('P28'), [-0.1, 0.35, 0.1], { labelAt: [-1.5, 1.4, -0.5] });
+  { const t = fus(...circuits(true).translation.map((x) => x.objet)); t.userData.lot = 'translation'; api.add(t); }   // chenilles et stabilisateurs : sans repère au manuel
+  api.part('H', api.sub('P25', { monte: true }), [0, 0.15, -0.3], { labelAt: [0.58, 0.85, -0.85] });
+  api.part('E', api.sub('P28', { monte: true }), [-0.1, 0.35, 0.1], { labelAt: [-1.5, 1.4, -0.5] });
   return { view: { dir: [1.05, 0.55, 1.15] } };
 };
 

@@ -9,7 +9,7 @@
 // Retour : fermer.
 import * as THREE from 'three';
 import { buildProcedural } from '../../../viewer/assembly.js';
-import modeles, { poser, ANGLE, VOLET } from '../../../models/carte-forage-dd/index.js';
+import modeles, { poser, ANGLE, VOLET } from '../../../refonte/carte-forage-dd/index.js';
 
 const doux = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -315,6 +315,7 @@ export function lire(el, { ouverte = false } = {}) {
       // PDF) sont partagées avec la vue 3D du site et restent chargées.
       scene.traverse((o) => { o.geometry?.dispose(); if (o.material && !Array.isArray(o.material)) o.material.dispose(); });
       renderer.dispose();
+      renderer.forceContextLoss(); // rend le contexte WebGL tout de suite : au-delà d'une dizaine, la vue 3D du site perd le sien
     },
   };
 }

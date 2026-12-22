@@ -2620,7 +2620,11 @@
      "23",
      "9469705116",
      1,
-     "Thrust bearing"
+     "Thrust bearing",
+     {
+      "qty3d": 2,
+      "note": "La liste indique 1, le dessin du catalogue en montre 2."
+     }
     ],
     [
      "24",
@@ -3810,7 +3814,11 @@
      "2",
      "3760017239",
      2,
-     "Assembly bolt"
+     "Assembly bolt",
+     {
+      "qty3d": 1,
+      "note": "La liste indique 2, le dessin du catalogue en montre 1."
+     }
     ],
     [
      "3",
@@ -10380,7 +10388,11 @@
      "1",
      "3760016262",
      1,
-     "Excore II cable swivel assembly"
+     "Excore II cable swivel assembly",
+     {
+      "qty3d": 7,
+      "note": "Ensemble dessiné pièce par pièce : deux manchons, l'œil, le collet, le roulement et deux écrous."
+     }
     ],
     [
      "2",
@@ -10556,7 +10568,11 @@
      "7",
      "3760006447",
      1,
-     "Teflon packing (set of 3)"
+     "Teflon packing (set of 3)",
+     {
+      "qty3d": 3,
+      "note": "Jeu de 3 garnitures, dessinées séparément."
+     }
     ],
     [
      "8",
@@ -11236,7 +11252,11 @@
      "3",
      "3760009437",
      2,
-     "Jaw pin (BW)"
+     "Jaw pin (BW)",
+     {
+      "qty3d": 3,
+      "note": "Le dessin montre les 3 vis des modèles NW et HW ; le BW a 2 goupilles (jaw pin)."
+     }
     ],
     [
      "3",

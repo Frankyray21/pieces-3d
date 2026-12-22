@@ -14,9 +14,14 @@ export const PIED_TILT = { x: -1.83, y: 0.155, z: 0.54 };
 export const PATTE = { haut: [-1.885, 0.705, 0.452], bas: [-1.60, 0.165, 0.452] };
 const X_CLAMP = [-0.49, -1.215, -2.0];
 export const GOULOTTE = { x0: -1.49, x1: -0.74, z0: 0.43, z1: 0.755, y: 0.80 };
-/** Trous du passe-cloison de la goulotte : [z, y, rayon] ; les six premiers reçoivent les boyaux du groupe. */
-export const PASSE = [[0.475, 0.842, 0.019], [0.53, 0.842, 0.019], [0.585, 0.842, 0.019], [0.64, 0.842, 0.014], [0.685, 0.842, 0.014], [0.725, 0.842, 0.012],
-  [0.475, 0.905, 0.019], [0.535, 0.905, 0.019], [0.59, 0.905, 0.014], [0.635, 0.905, 0.014], [0.5, 0.875, 0.01], [0.56, 0.875, 0.01], [0.615, 0.875, 0.01]];
+/** Trous du passe-cloison de la goulotte, d'après la p. 3 : [z, y, rayon] ; rangée haute, rangée basse, six petits. */
+export const PASSE = [
+  [0.721, 0.909, 0.018], [0.664, 0.909, 0.018], [0.614, 0.912, 0.0135], [0.564, 0.913, 0.0135],
+  [0.719, 0.834, 0.018], [0.662, 0.832, 0.018], [0.607, 0.833, 0.0135], [0.562, 0.832, 0.0135],
+  [0.695, 0.868, 0.0105], [0.639, 0.868, 0.0105], [0.589, 0.868, 0.0105], [0.536, 0.867, 0.0105], [0.495, 0.870, 0.0105], [0.470, 0.834, 0.0105],
+];
+/** Plaque passe-cloison : épaisseur, face extérieure (vers l'arrière) et les six petits trous, à la taille du 1/2 po. */
+export const PLAQUE = { ep: 0.0065, x: GOULOTTE.x0 - 0.002 - 0.0065 / 2, demiPouce: PASSE.slice(8) };
 
 function assiseSoudee() {
   const { x0, x1, y, ep } = ASSISE, g = [];
@@ -72,8 +77,9 @@ function goulotte() {
   const flanc = arrondi([[x0, y], [x1, y], [x1 - 0.05, y + 0.105], [x0, y + 0.105]], 0);
   g.push(tole(flanc, t, R, { c: z0 }), tole(flanc, t, R, { c: z1 }));
   for (const [z, s] of [[z0, 1], [z1, -1]]) g.push(cylE([x0, y + 0.106, z + s * 0.004], [x1 - 0.05, y + 0.106, z + s * 0.004], 0.006, R, 10));
-  g.push(tole(arrondi([[z0, y - 0.002], [z1, y - 0.002], [z1, y + 0.075], [z1 - 0.075, y + 0.085], [z1 - 0.09, y + 0.145], [z0, y + 0.145]], 0.008), 0.0065, 'darkSteel', { plan: 'zy', c: x0 - 0.002, holes: PASSE.map(([z, h, r]) => [z, h, r]) }));
-  g.push(cylE([x0 + 0.012, y + 0.05, z1 - 0.012], [x0 + 0.012, y + 0.15, z1 - 0.012], 0.007, 'steel', 14));
+  // Plaque : partie haute du côté extérieur (+Z), marche basse et axe rond du côté de l'assise (p. 2 et 3).
+  g.push(tole(arrondi([[z0, y - 0.002], [z1, y - 0.002], [z1, y + 0.145], [z0 + 0.09, y + 0.145], [z0 + 0.078, y + 0.094], [z0, y + 0.092]], 0.006), PLAQUE.ep, 'darkSteel', { plan: 'zy', c: x0 - 0.002, holes: PASSE }));
+  g.push(cylE([x0 + 0.0085, y + 0.062, z0 + 0.012], [x0 + 0.0085, y + 0.152, z0 + 0.012], 0.007, 'steel', 14));
   for (const x of [x0 + 0.17, x0 + 0.42]) g.push(pave(x - 0.002, x + 0.002, y, y + 0.0015, z0 + 0.01, z1 - 0.01, R));
   // Berceau crénelé sous le bac, et équerre soudée à l'assise.
   for (const x of [x1 - 0.06, x0 + 0.1]) g.push(tole([[0.345, y - 0.012], [0.345, y - 0.05], [0.44, y - 0.05], [0.44, y - 0.03], [0.50, y - 0.03], [0.50, y - 0.045], [0.60, y - 0.045], [0.60, y - 0.03], [0.70, y - 0.03], [0.72, y - 0.005], [0.36, y - 0.005]], 0.008, R, { plan: 'zy', c: x }));

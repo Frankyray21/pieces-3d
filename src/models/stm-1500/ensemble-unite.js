@@ -54,6 +54,7 @@ function viaRotation(J, i, { montee = -1.1, pied = [-1.25, 1.05], contour = -2.2
  *   tige        : { x0, x1 } bouts de la tige de forage le long de l'avance (repère du mât au repos), ou null
  *   rotation    : { montee, pied } tracé du faisceau de rotation (voir viaRotation), ou { via(J, i, outils) } : tracé
  *                 propre à l'unité (points du sol vers le raccord i de la tête ; outils : HEAD_PORTS, HEAD_PORT_N, pointPose)
+ *                 rotation.tenir(i) : tronçon tenu droit, { p, d, l } (raccord de cloison ; voir poser(), boyaux-sol.js)
  *   traineau    : { via(i, via) } : tracé propre à l'unité des boyaux console → sélecteurs du traîneau (via : points
  *                 du modèle de type, du sol vers le raccord i de SLED_PORTS ; renvoie les points à suivre)
  *   lignes      : repères des lignes ajoutées « hors manuel » { plancher: '4', tige: '5' }
@@ -85,22 +86,23 @@ export function vueEnsembleUnite(api, o = {}) {
   const PACK_CIRC = [
     ['pression', 'Pression : groupe → console'], ['retour', 'Retour : console → groupe'], ['drain', 'Drain : console → groupe'],
   ];
-  // o.groupeTour(i) : points au sol (repère du groupe) ajoutés avant le tracé du modèle de type, pour contourner le
-  // groupe quand il est tourné autrement que dans la disposition du modèle de type.
-  const tour = (i) => (o.groupeTour ? o.groupeTour(i) : []);
-  // Groupe déplacé (groupeTour) : les boyaux ne font pas le détour vers +X de la console, ils partent droit vers lui.
-  PP_VIA.forEach((via, i) => { const t = run({ via: (o.groupeTour ? CON_PACK_VIA[2 - i].slice(2) : CON_PACK_VIA[2 - i]).map((q) => W(cons, q)) }, { via: [...tour(i), ...via].map((q) => W(pack, q)) }, i === 0 ? 0.022 : 0.017, { coudes: 110, mou: 0.6 }); if (i < 2) gainer(t); hoses.push(circ(t, ...PACK_CIRC[i])); });
+  // o.groupeTour(i, via) : tracé complet du boyau i (repère du groupe, du sol vers son raccord) à partir de celui du modèle
+  // de type (via), quand le groupe est tourné autrement que dans la disposition du modèle de type.
+  const tour = (i, via) => (o.groupeTour ? o.groupeTour(i, via) : via);
+  // Groupe tourné (groupeTour) : après le demi-tour derrière la console, les boyaux longent son flanc +X vers le groupe.
+  const versGroupe = (i) => { const l = CON_PACK_VIA[2 - i], [x, y, z] = l[0]; return o.groupeTour ? [[x + 0.3, y, z + 0.8], [x + 0.22, y, z + 0.25], ...l] : l; };
+  PP_VIA.forEach((via, i) => { const t = run({ via: versGroupe(i).map((q) => W(cons, q)) }, { via: tour(i, via).map((q) => W(pack, q)) }, i === 0 ? 0.022 : 0.017, { coudes: 110, mou: 0.6, serti: [true, false] }); if (i < 2) gainer(t); hoses.push(circ(t, ...PACK_CIRC[i])); });
   // Rotation A et B : console → moteur de la tête, faisceau pendu le long du mât.
   // Tracé propre à une unité (o.rotation.via(J, i, outils) → points du sol vers le raccord), sinon viaRotation.
   const viaRot = (i) => (o.rotation?.via ? o.rotation.via(J, i, { HEAD_PORTS, HEAD_PORT_N, pointPose }) : viaRotation(J, i, o.rotation));
-  const rot = [0, 1].map((i) => run({ p: W(cons, CON_ROT[i]), n: cBack }, { via: viaRot(i).map((q) => V(q)) }, 0.022));
+  const rot = [0, 1].map((i) => run({ p: W(cons, CON_ROT[i]), n: cBack }, { via: viaRot(i).map((q) => V(q)) }, 0.022, { serti: [true, false], ...(o.rotation?.tenir ? { tenir: o.rotation.tenir(i) } : {}) }));
   rot.forEach((t, i) => circ(t, i ? 'rotation-b' : 'rotation-a', `Rotation ${'AB'[i]} : console → moteur de la tête`));
   rot.forEach(gainer); // gros boyaux sous gaine tressée (photos)
   hoses.push(...rot);
   // Console → sélecteurs du traîneau (le traîneau ne bouge pas : tracés du modèle de type).
   // Tracé propre à une unité (o.traineau.via(i, via) → points du sol vers le raccord i), sinon celui du modèle de type.
   const viaSled = (via, i) => (o.traineau?.via ? o.traineau.via(i, via) : via);
-  SLED_VIA.forEach((via, i) => hoses.push(circ(run({ p: W(cons, CON_SLED[i]), n: cBack }, { via: viaSled(via, i).map((q) => W(drill, q)) }, 0.016),
+  SLED_VIA.forEach((via, i) => hoses.push(circ(run({ p: W(cons, CON_SLED[i]), n: cBack }, { via: viaSled(via, i).map((q) => W(drill, q)) }, 0.016, { serti: [true, false] }),
     i < 2 ? 'avance-treuil' : 'mat', `Console → sélecteur mât / treuil ${i < 2 ? 'gauche' : 'droit'}`)));
 
   // Raccords du dos de la console vus sur les photos : boyaux couchés vers la foreuse, bouchés au bout.

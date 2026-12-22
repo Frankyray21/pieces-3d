@@ -148,7 +148,12 @@ export function affiche(id, seed = 0) {
     d.lignes.forEach((l, i) => texte(x, l, w / 2, h * (0.4 + i * 0.17), w * 0.86, h * 0.15, { couleur: d.couleur }));
     texte(x, d.petit, w / 2, h * 0.82, w * 0.84, h * 0.045, { poids: 700, couleur: '#222', police: 'Arial, Helvetica, sans-serif' });
   }, { sale: 0.55, seed: 60 + seed });
-  const dos = uni('Alu_Affiche_Dos', { color: 0xb4b7b8, metalness: 0.35, roughness: 0.55 });
+  // Dos : aluminium brut laminé (grain vertical), poussière et coulures.
+  const dos = imprime('Alu_Affiche_Dos', 0xa6a9a9, [256, 384], (x, w, h) => {
+    x.fillStyle = '#a9acad'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < w; i++) { const k = 0.5 + 0.5 * Math.sin(i * 12.9898) * Math.sin(i * 0.37 + 1); x.fillStyle = `rgba(${k > 0.5 ? '255,255,255' : '60,62,64'},${0.05 + 0.1 * Math.abs(k - 0.5)})`; x.fillRect(i, 0, 1, h); }
+    for (let i = 0; i < 9; i++) { const cx = ((i * 71) % 97) / 97 * w, l = h * (0.25 + ((i * 37) % 50) / 100), d = x.createLinearGradient(0, 0, 0, l); d.addColorStop(0, 'rgba(96,90,80,0.34)'); d.addColorStop(1, 'rgba(96,90,80,0)'); x.fillStyle = d; x.fillRect(cx, 0, 2 + (i % 4) * 2, l); }
+  }, { sale: 0.75, seed: 66, rough: 0.5 });
   const { w, h, t, r, trou, marge } = AFFICHE;
   const trous = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => ({ x: a * (w / 2 - marge), y: b * (h / 2 - marge), r: trou }));
   const pl = plaque(rectArrondi(w, h, r), t, [face, dos], trous);

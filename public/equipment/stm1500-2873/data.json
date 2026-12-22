@@ -172,7 +172,7 @@
   "P093": "Contrôleur SECFOR CAT3 (8)",
   "P094": "Contrôleur SECFOR CAT3 (9)",
   "P095": "Schéma du panneau 600 V 125 HP",
-  "P096": "Contrôleur SECFOR CAT3 — couverture"
+  "P096": "Schéma hydraulique STM-1500-2 (page 4.14)"
  },
  "root": "P002",
  "assemblies": {
@@ -449,6 +449,42 @@
       "link": "P030",
       "pseudo": true,
       "no3d": true
+     }
+    ],
+    [
+     "22",
+     "UM-064-800AA",
+     null,
+     "DRILL ROTATIVE PLATFORM — OPTION (page 1.14)",
+     {
+      "link": "P027",
+      "pseudo": true,
+      "no3d": true,
+      "note": "Option : la page 1.03 montre la foreuse posée dessus. Sa page donne le dessin du manuel et la liste ; elle n'est pas en 3D."
+     }
+    ],
+    [
+     "23",
+     "UM-024-100A",
+     null,
+     "MUD MIXER",
+     {
+      "link": "P034",
+      "pseudo": true,
+      "no3d": true,
+      "note": "Appareil séparé, sur sa propre base. Sa page donne le dessin du manuel et la liste ; il n'est pas en 3D."
+     }
+    ],
+    [
+     "24",
+     "UM-058-800PP",
+     null,
+     "WATER PUMP (FMC 435) ASSEMBLY FOR STM-1500 (page 1.23)",
+     {
+      "link": "P036",
+      "pseudo": true,
+      "no3d": true,
+      "note": "Appareil séparé, sur ses propres patins. Sa page donne le dessin du manuel et la liste ; elle n'est pas en 3D."
      }
     ]
    ],
@@ -1917,6 +1953,18 @@
      {
       "note": "Garde-corps grillagé non monté en 3D (retiré du modèle à la demande de l'utilisateur) : seul l'arrêt d'urgence à câble est posé sur le mât.",
       "no3d": true
+     }
+    ],
+    [
+     "18",
+     "UM-064-1310S",
+     null,
+     "CONTROL BOX FOR SAFETY SWITCH (page 1.13.1)",
+     {
+      "link": "P024",
+      "pseudo": true,
+      "no3d": true,
+      "note": "Comprise dans UM-064-1300SS (repère 14). Sa page donne le dessin du manuel et la liste ; elle n'est pas en 3D."
      }
     ]
    ],
@@ -6477,8 +6525,7 @@
     "P091",
     "P092",
     "P093",
-    "P094",
-    "P096"
+    "P094"
    ],
    "columns": [
     "ref",
@@ -6494,6 +6541,21 @@
    "titleFr": "Schéma du panneau de commande 600 V, 125 HP",
    "sheets": [
     "P095"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": []
+  },
+  {
+   "id": "P096",
+   "title": "Hydraulic schematic STM-1500-2",
+   "titleFr": "Schéma hydraulique STM-1500-2 (page 4.14)",
+   "sheets": [
+    "P096"
    ],
    "columns": [
     "ref",

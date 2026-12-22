@@ -69,6 +69,9 @@ export function recaler(api, racine) {
       const inv = new THREE.Matrix4().copy(m.parent.matrixWorld).invert();
       a.set(0, 0, 0).applyMatrix4(inv); b.set(d, 0, 0).applyMatrix4(inv);
       m.position.add(b.sub(a));
+      // (pièce faite d'un seul maillage : sa place de repos suit, sinon le visualiseur, qui repart de basePos à chaque
+      //  éclaté, la remet 26 cm trop en arrière, et le boyau quitte ses raccords)
+      m.userData.basePos?.add(b);
       bouges.add(m);
     }
   }

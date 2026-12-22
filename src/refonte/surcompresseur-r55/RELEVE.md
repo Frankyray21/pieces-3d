@@ -17,3 +17,18 @@ Les pages F03 à F05 ne sont pas dans le dépôt (`pages/P01.webp` est un rendu 
 
 Corrigé par rapport à l'ancien modèle : hauteur et longueur calées sur les cotes écrites, orifices du bloc de distribution
 vers l'extérieur (vue de côté F03), boyau de 2 po en boucle de 20 po, cylindres qui ne se traversent plus, cales au contact.
+
+## Boyaux et câbles (audit : 10 bouts, 10 corrects)
+
+Schéma F08 absent : trajets supposés. Aspect des boyaux : photo de boyaux tressés haute température d'une procédure d'entretien
+(tresse inox claire, douilles serties noires, écrous et coudes zingués).
+
+| Boyau | De → à |
+|---|---|
+| 2 po × 20 po (3446026) | coude du bout conique 5000020 → prise avant du collecteur d'admission ; boucle ouverte de 4,6 rayons (la photo montre un cintrage de 4 rayons environ pour cette grosseur) |
+| 3/4 po (3446039) | collecteur de refoulement, coude 45° → tuyau du dessus du réservoir, coude 45° |
+| 3/4 po (3446039) | dessous du bloc de distribution → bossage de côté du réservoir ; il pend librement |
+| Câble du moteur | dos du boîtier de commande → boîte à bornes, presse-étoupe aux deux bouts |
+| Boyau d'extincteur | valve → buse tenue par une pince sur la bouteille |
+
+Bloc de distribution : orifices ouverts, comme sur la vue de côté F03.

@@ -14,7 +14,7 @@
 // moitiés (six vis 1/2 × 3 noyées, 19, Nord-Lock 20), bagues d'usure 5 sur
 // les tourillons, logées dans les supports de la plaque porte-tête (P062).
 // Le flexible 17 (JIC-08, 31 1/2 po) relie l'orifice haut du fût (coude 45°
-// 12) à l'orifice bas (adaptateur 15) en passant dans trois colliers Ø 13/16
+// 12) à l'orifice bas avant (adaptateur 15) en passant dans trois colliers Ø 13/16
 // po (4, vis 18, Nord-Lock SP 21) sur la face avant du collier ; deux autres
 // adaptateurs 15 sur les orifices −X. 22 : trousse de joints (ses joints sont
 // posés un à un).
@@ -30,9 +30,10 @@
 // longueurs ajustées au mât de 3.0 m (la coupe est interrompue).
 import { body } from '../layout.js';
 import {
-  IN, u, CYL, CYL_BOLTS, BLOCK_BOLTS, place, seat, hhcs, nordLock, slab, orient, pClamp, hoseEnd, seal, oring, wiper,
+  IN, u, CYL, CYL_BOLTS, BLOCK_BOLTS, place, seat, hhcs, nordLock, slab, orient, pClamp, jicLen, seal, oring, wiper,
   adapter, elbowLite, M,
 } from './_feed.js';
+import { arrondi, raccord } from './_boyaux.js';
 
 const Z = CYL.z;
 const { rodR, rodBore, tubeR, tubeBore, barR, barBore, yT } = CYL;
@@ -157,8 +158,8 @@ export default function P070(api) {
   const a15 = place(adapter('orb', 10, 8), pp(2.30, [0, 0, 1], 0), [0, 0, 1]);
   P('15', fb(a15), [0, -0.1, 0.2]);
   for (const y of [2.85, 2.30]) P('15', fb(place(adapter('orb', 10, 8), pp(y, [-1, 0, 0], 0), [-1, 0, 0])), [-0.15, 0, 0]);
-  const x0 = 0.02, zl = 0.141;
-  const CL = [yT - 0.04, yT, yT + 0.04];
+  const x0 = -0.025, zl = 0.141;
+  const CL = [yT - 0.024, yT + 0.008, yT + 0.04];
   const pcs = CL.map((y) => {
     const pc = pClamp(13 / 16);
     pc.quaternion.setFromRotationMatrix(new api.THREE.Matrix4().makeBasis(new api.THREE.Vector3(1, 0, 0), new api.THREE.Vector3(0, 0, 1), new api.THREE.Vector3(0, -1, 0)));
@@ -172,18 +173,14 @@ export default function P070(api) {
     P('21', fb(nordLock(0.375 * IN, [x0 + hx, CL[i], zl + 0.0024 + nl3 / 2], [0, 0, 1], { sp: true })), [0.15, 0, 0.32]);
     P('18', fb(hhcs(0.375 * IN, u(0.75), [x0 + hx, CL[i], zl + 0.0024 + nl3], [0, 0, 1])), [0.15, 0, 0.4]);
   });
-  // Flexible : embouts droits sur les deux sièges, passage dans les colliers.
-  const R17 = u(0.88) / 2;
-  const sa = seat(e12, 0), sb = seat(a15, 0);
-  const endA = hoseEnd(R17, u(0.875), 'zinc'), endB = hoseEnd(R17, u(0.875), 'zinc');
-  const ea = place(endA, sa.p, sa.d), eb = place(endB, sb.p, sb.d);
-  const pa = sa.p.clone().addScaledVector(sa.d, endA.userData.len), pb = sb.p.clone().addScaledVector(sb.d, endB.userData.len);
-  const zh = zl + yc;
-  // (le bas du flexible passe dans la fenêtre de la plaque porte-tête, y 2.27 à 2.45)
-  const pts = [pa.toArray(), pa.clone().addScaledVector(sa.d, 0.015).toArray(), [-0.07, 2.72, zh + 0.03], [x0 * 0.7, CL[2] + 0.025, zh + 0.002], [x0, CL[2], zh], [x0, CL[0], zh],
-    [x0 * 0.8, 2.43, zh + 0.03], [0.006, 2.37, pb.z - 0.012], pb.clone().addScaledVector(sb.d, 0.004).add(new api.THREE.Vector3(0, 0.016, 0)).toArray(), pb.toArray()];
-  const hoseBody = S.tube(pts, R17, 'hose', { seg: 64, ends: 'none', radial: 10, tension: 0.5 });
-  P('17', fb(group(hoseBody, M([ea, eb], 'zinc'))), [0.1, 0, 0.35]);
+  // Flexible 17 (JIC-08, un bout coudé) : du coude 45° du haut à l'adaptateur avant du bas (page 70, raccord coudé vers
+  // le haut, dans la fenêtre de la plaque porte-tête, y 2.27 à 2.45), tenu devant le collier à tourillons par les colliers 4.
+  const R17 = u(0.88) / 2, zh = zl + yc;
+  const male = (o) => { const q = seat(o, 0); return { p: q.p.clone().addScaledVector(q.d, -0.6 * jicLen(8)), d: q.d }; };
+  const ea = raccord(male(e12), R17, { adapt: false }), eb = raccord(male(a15), R17, { adapt: false, vers: [0, 1, 0], coude: 90 });
+  const loin = (o, d) => o.p.clone().addScaledVector(o.d, d);
+  const pts = arrondi([ea.p, loin(ea, 0.044), [x0 - 0.004, 2.63, zh + 0.004], [x0, CL[2], zh], [x0, CL[0] - 0.02, zh], [-0.004, eb.p.y + 0.055, eb.p.z], eb.p], [0.075, 0.075, 0.1, 0.058, 0.058], 0.015);
+  P('17', fb(group(S.tube(pts, R17, 'hose', { seg: 64, ends: 'none', radial: 10 }), ea.objet, eb.objet)), [0.1, 0, 0.35]);
 
   void CYL_BOLTS;
   return { view: { dir: [1, 0.35, 1.2] } };

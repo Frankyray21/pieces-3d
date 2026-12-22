@@ -1,13 +1,16 @@
 // Waterpack PA701 (p. 9) et groupe de pompe à eau PA037 (p. 10). Repère local : origine au sol, +Z = façade ouverte,
 // X = largeur. Aucune cote au manuel : 1,00 × 0,72 × 1,00 m déduits de la pompe KF40, seule pièce de taille connue.
-import { S, THREE, PO, MAT, arrondi, rect, cercle, oblong, tole, pave, tubeCarre, pliage, fusion, copie, cylE, coude, boulon, chaine, pignon, visCreuse, loft } from './_outils.js';
+import { S, THREE, PO, MAT, arrondi, rect, cercle, oblong, tole, pave, tubeCarre, pliage, fusion, copie, cylE, coude, boulon, chaine, pignon, visCreuse, loft, jonc } from './_outils.js';
+import { brancher, prise } from './boyaux.js';
 
 const { at, group } = S;
 const R = 'red';
 const BX = 0.5, BZ = 0.36, HT = 0.985, T = 0.035;
 export const POSE_POMPE = [-0.03, 0.655, -0.03];
-/** Départ de l'eau vers la foreuse : coude du débitmètre, dans l'ouverture de la façade. */
-export const EAU = [0.4, 0.86, 0.3];
+/** Départ de l'eau vers la foreuse : orifice de refoulement de la KF40, côté droit de la culasse (petit orifice du haut). */
+export const EAU = { p: [-0.024, 0.9, 0.142], d: [1, 0, 0] };
+/** Aspiration : gros orifice du bas de la culasse, et coude du débitmètre qui l'alimente. */
+const ASPIRATION = { p: [-0.024, 0.775, 0.148], d: [1, 0, 0] }, COUDE = { p: [0.394, 0.818, 0.275], d: [0, -1, 0] };
 /** Arrivée d'huile du moteur HA-028 (repère du waterpack). */
 export const HUILE = [0.315, 0.86, 0.02];
 const vx = (o, s, p) => at(group(o), p, [0, 0, s > 0 ? -Math.PI / 2 : Math.PI / 2]);
@@ -36,7 +39,8 @@ function caisse() {
   const fl = arrondi([[-BZ, 0.27], [-BZ + 0.1, 0.27, 0.004], [-BZ + 0.1, 0.165], [BZ - 0.07, 0.165], [BZ - 0.07, 0.28, 0.004], [BZ, 0.28], [BZ, HT, 0.085], [-BZ, HT, 0.01]], 0, 8);
   for (const s of [-1, 1]) {
     g.push(tole(fl, 0.003, R, { plan: 'zy', c: s * (BX + 0.0005), holes: [goutte] }));
-    g.push(S.tube([[s * BX, 0.915, BZ - 0.002], [s * BX, 0.945, BZ - 0.012], [s * BX, 0.975, BZ - 0.045], [s * BX, HT + 0.002, BZ - 0.095], [s * BX, HT + 0.002, 0], [s * BX, HT + 0.002, -BZ + 0.01]], 0.007, 'rubber', { seg: 36, ends: 'none', radial: 8 }));
+    // Jonc fendu à cheval sur la rive : il suit l'arrondi de rayon 85 mm du flanc, bouts fermés (ce n'est pas un boyau).
+    g.push(jonc([[s * BX, 0.62, BZ - 0.0008], [s * BX, 0.76, BZ - 0.0008], ...[0, 15, 30, 45, 60, 75, 90].map((d) => { const a = (d * Math.PI) / 180, q = 0.0842; return [s * BX, HT - 0.085 + Math.sin(a) * q, BZ - 0.085 + Math.cos(a) * q]; }), [s * BX, HT - 0.0008, 0.1], [s * BX, HT - 0.0008, -0.1], [s * BX, HT - 0.0008, -BZ + 0.012]], 0.0052, 'rubber', { radial: 10, pas: 3.2 }));
     // Barres de levage plates, bout rond percé, trois boulons.
     for (const z of [-0.315, 0.3]) {
       g.push(tole(arrondi([[z - 0.024, 0.7], [z + 0.024, 0.7], [z + 0.024, 1.085, 0.0235], [z - 0.024, 1.085, 0.0235]], 0.004, 8), 0.0127, R, { plan: 'zy', c: s * (BX + 0.0085), holes: [[z, 1.058, 0.0115]] }));
@@ -71,7 +75,8 @@ function caisse() {
   return fusion(...g);
 }
 
-export function P009(api) {
+/** branche : vrai dans la place de travail (P001) ; le débitmètre y est relié à l'aspiration de la pompe. */
+export function P009(api, { branche = false } = {}) {
   api.part(1, caisse(), [0, 0, 0], { labelAt: [BX, 0.5, 0.1] });
   // Réservoir : cuve ouverte à rebord, trois traverses, bride ronde, indicateur de niveau, sortie basse.
   const x0 = -0.41, x1 = 0.41, z0 = -0.29, z1 = 0.23, y0 = 0.17, y1 = 0.635, e = 0.004, A = 'inox', c = [];
@@ -87,13 +92,19 @@ export function P009(api) {
   const couv = (a, b) => { const m = (a + b) / 2, zp = 0.06; return fusion(pave(a, b, y1 - 0.0035, y1 - 0.0005, z0 + 0.004, z1 - 0.004, 'galva'), S.tube([[m - 0.045, y1 - 0.004, zp], [m - 0.045, y1 + 0.028, zp], [m - 0.035, y1 + 0.036, zp], [m + 0.035, y1 + 0.036, zp], [m + 0.045, y1 + 0.028, zp], [m + 0.045, y1 - 0.004, zp]], 0.0042, 'zinc', { seg: 28 })); };
   api.part(4, couv(x0 + 0.003, -0.168), [-1.0, 0.35, 0.35]); api.part(5, couv(-0.164, 0.218), [-1.0, 0.42, 0.35]); api.part(6, couv(0.222, x1 - 0.003), [-1.0, 0.35, 0.35]);
   api.part(3, at(group(api.sub('P010')), POSE_POMPE), [0, 1.0, 0.1]);
-  // Débitmètre électromagnétique monté entre deux bouts de tuyau, coude de départ, boyau qui plonge vers le réservoir.
+  // Débitmètre électromagnétique entre deux bouts de tuyau : à gauche, le boyau en C qui plonge dans le réservoir (bout
+  // coupé, sans raccord, comme au dessin) ; à droite, le coude vers le bas.
   const D = [], yd = 0.86, zd = 0.275, G = 'galva';
   D.push(cylE([0.06, yd, zd], [0.36, yd, zd], 0.0135, G, 20), S.box(0.075, 0.052, 0.05, 'gunmetal', { r: 0.005, pos: [0.21, yd, zd] }), S.box(0.05, 0.028, 0.044, 'black', { r: 0.004, pos: [0.21, yd + 0.038, zd] }), at(S.cyl(0.006, 0.016, 'zinc', { seg: 14 }), [0.232, yd + 0.058, zd]));
-  for (const x of [0.16, 0.26, 0.345, 0.075]) D.push(at(S.cyl(0.019, 0.02, G, { axis: 'x', seg: 6 }), [x, yd, zd]));
-  D.push(at(S.cyl(0.0185, 0.05, G, { axis: 'x', seg: 20 }), [0.385, yd, zd]), at(S.cyl(0.0175, 0.05, G, { axis: 'z', seg: 20 }), [0.4, yd, zd + 0.02]), at(S.cyl(0.02, 0.02, 'brass', { axis: 'z', seg: 6 }), [EAU[0], EAU[1], EAU[2] + 0.02]));
-  const bo = S.hose([[0.065, yd, zd], [0.0, yd + 0.004, zd + 0.002], [-0.1, yd - 0.012, zd - 0.004], [-0.22, yd - 0.06, zd - 0.015], [-0.3, yd - 0.12, zd - 0.03], [-0.345, 0.69, 0.2], [-0.35, 0.648, 0.17]], 0.0125, { material: 'grey' });
+  for (const x of [0.16, 0.26, 0.355]) D.push(at(S.cyl(0.019, 0.02, G, { axis: 'x', seg: 6 }), [x, yd, zd]));
+  D.push(S.tube([[0.355, yd, zd], [0.368, yd, zd], [0.3805, yd - 0.0035, zd], [0.3905, yd - 0.0135, zd], [0.394, yd - 0.026, zd], [0.394, yd - 0.036, zd]], 0.0175, G, { seg: 20, radial: 18, ends: 'none' }), at(S.cyl(0.0205, 0.012, G, { seg: 24 }), [0.394, yd - 0.036, zd]));
+  if (!branche) D.push(at(S.cyl(0.0195, 0.012, 'brass', { seg: 6 }), [0.394, yd - 0.048, zd]), at(S.cyl(0.0125, 0.024, 'brass', { seg: 18 }), [0.394, yd - 0.064, zd]));
+  // Deux colliers de serrage sur le boyau, puis le passe-tôle par où il entre dans le réservoir (place supposée).
+  for (const x of [0.066, 0.04]) D.push(at(S.ring(0.0148, 0.0124, 0.009, 'zinc', { axis: 'x', seg: 24 }), [x, yd, zd]), S.box(0.012, 0.007, 0.012, 'zinc', { r: 0.001, pos: [x, yd + 0.0165, zd] }));
+  D.push(at(S.torus(0.0155, 0.0042, 'rubber'), [-0.115, y1 + 0.001, 0.2]));
+  const bo = S.tube([[0.085, yd, zd], [0.045, yd, zd], [0.0, yd - 0.004, zd], [-0.055, yd - 0.028, zd - 0.004], [-0.095, yd - 0.075, zd - 0.018], [-0.113, yd - 0.14, zd - 0.05], [-0.116, y1 + 0.02, 0.203], [-0.115, y1 - 0.03, 0.2], [-0.095, 0.51, 0.19], [-0.04, 0.42, 0.18], [0.04, 0.375, 0.17], [0.12, 0.365, 0.165]], 0.0125, 'grey', { seg: 64, radial: 14, ends: 'none' });
   api.part(7, group(fusion(...D), bo), [0.35, 0.95, 0.5], { labelAt: [0.21, yd + 0.05, zd] });
+  if (branche) api.add(brancher(prise(COUDE.p, COUDE.d), prise(ASPIRATION.p, ASPIRATION.d), 0.015, { versA: [-1, 0, -0.62], sol: null, mou: 1.012, tours: 160 }));
   // Réducteur de pression sur l'arrivée d'eau, dans l'entaille du flanc droit.
   api.part(8, at(fusion(S.box(0.055, 0.045, 0.045, 'brass', { r: 0.008 }), at(S.lathe([[0, 0.02], [0.024, 0.02], [0.024, 0.032], [0.02, 0.038], [0.018, 0.1], [0.012, 0.112], [0.0055, 0.114], [0.0055, 0.13], [0, 0.13]], 'brass', { seg: 28 }), [0, 0, 0]), at(S.cyl(0.0095, 0.01, 'zinc', { seg: 6 }), [0, 0.118, 0]), at(S.cyl(0.017, 0.022, 'brass', { axis: 'x', seg: 6 }), [0.034, 0, 0]), at(S.lathe([[0.008, 0.045], [0.012, 0.045], ...S.thread(0.0125, 0.047, 0.066, { maxTurns: 5 }), [0.008, 0.068], [0.008, 0.045]], 'brass', { axis: 'x', seg: 18 }), [0, 0, 0]), at(S.cyl(0.02, 0.012, 'brass', { seg: 6 }), [0, -0.027, 0]), at(S.cyl(0.014, 0.03, 'brass', { axis: 'x', seg: 18 }), [-0.038, 0, 0])), [0.455, 0.215, -0.31]), [0.5, 0.0, 0]);
   api.part(9, at(fusion(S.lathe([[0, -0.075], [0.022, -0.071], [0.034, -0.055], [0.034, 0.005], [0.022, 0.021], [0, 0.025]], 'white', { axis: 'x', seg: 32 }), at(S.ring(0.045, 0.012, 0.01, 'brass', { axis: 'x', seg: 36 }), [0.055, 0, 0]), at(S.cyl(0.009, 0.05, 'brass', { axis: 'x', seg: 14 }), [0.04, 0, 0]), at(S.cyl(0.026, 0.085, 'brass', { axis: 'x', seg: 28 }), [0.1, 0, 0]), S.box(0.034, 0.13, 0.034, 'brass', { r: 0.004, pos: [0.12, -0.065, 0] })), [0.02, 0.42, -0.1]), [-0.75, 0.1, 0.9]);

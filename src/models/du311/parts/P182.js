@@ -93,7 +93,7 @@ export default function P182(api) {
     P('4', L([[0, xH - 0.66], [0.02, xH - 0.65], [0.0315, xH - 0.62], [0.0315, xH - 0.2], [0.05, xH - 0.18], [0.05, xH - 0.05], [0, xH - 0.05]], 'brass', 8).translateZ(u(z)), [-0.05, 0, z * 0.1]);
   }
 
-  // 5 — gaine thermorétractable noire 1/2 po (rétreinte), 1 po de long
+  // 5 — gaine thermorétractable noire 1/2 po (rétreinte), 1 po de long ; pas un boyau, l'audit des raccords l'y prend
   P('5', L([[0.08, -10.1], [0.13, -10.1], [0.13, -9.85], [0.1, -9.6], [0.1, -9.1], [0.08, -9.1]], 'rubber', 12), [0, -0.015, 0]);
 
   return { view: { dir: [-0.2, 0.5, 1] } };

@@ -101,7 +101,7 @@ export default function P282(api, opts = {}) {
   for (const p of pick('P302', '9', { crank })) P('30', p, [-0.46, 0, 0]);
   P('31', pick('P286', '3')[0], [0, 0.05, 0.3]);
   [['12', '1'], ['1', '4'], ['2', '5'], ['4', '6'], ['8', '34'], ['9', '35'], ['10', '36'], ['11', '37']]
-    .forEach(([src, ref]) => pick('P306', src).forEach((o) => P(ref, o, [0, 0.25, -0.3])));
+    .forEach(([src, ref]) => pick('P306', src, { nu: true }).forEach((o) => P(ref, o, [0, 0.25, -0.3])));
 
   // ---------------------------------------------------------------- 10 — soupape de sûreté
   // Soupape à ressort laiton 1/2 NPT, anneau de manœuvre, vissée dans le

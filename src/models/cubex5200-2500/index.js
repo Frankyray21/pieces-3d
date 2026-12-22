@@ -4,16 +4,16 @@ import { FRAME } from '../cubex-mri-5200/frame.js';
 import { HAUT_F06 } from '../cubex-mri-5200/track.js';
 import { MAST } from '../cubex-mri-5200/mast.js';
 import { KIT } from '../cubex-mri-5200/tank.js';
-import { prise } from '../cubex-mri-5200/raccords.js';
-import { flexReel as flex } from './boyau-reel.js';
-import { TRAJETS } from '../cubex-mri-5200/raccords-trajets.js';
 import { lumber } from '../plancher-dd/lumber.js';
 import { mat as matiere, withFinish } from '../../viewer/materials.js';
 import { usureCubex } from '../../viewer/usure.js';
 import { decal } from '../lp12-4845/decals.js';
 import { cageArriere, silencieux, bancLeviers, blocDistribution } from './details.js';
-import { boyauxPhotos, gris } from './boyaux-photos.js';
-import { boyauxBras, boyauxCommande } from './boyaux-bras.js';
+import { corpsCommande } from './boyaux-bras.js';
+import { POSE } from './pose.js';
+import { LISTE, AVANCE, BLOC } from './boyaux-liste.js';
+import { CORDES } from './boyaux-cordes.js';
+import { poserBoyaux } from './boyaux-pose.js';
 
 // Cubex MRI 5200, unité 2500 — unité réelle du registre, modélisée d'après les photos de la machine elle-même
 // (docs/unites/cubex5200-2500.md). Type 5200 : compresseur (surpresseur) dans la foreuse, mât standard (pas le mât
@@ -49,20 +49,7 @@ function remplacer(objet, nom, m) {
   });
 }
 
-const DEG = Math.PI / 180;
-export const POSE = {
-  bascule: 20 * DEG, // mât basculé vers l'arrière (rad), autour du tourillon du support (FRAME.actuator)
-  chariot: -0.57, // déplacement du chariot et de la tête le long du mât (m, négatif : vers le pied)
-  // Support coulissant du mât poussé vers la droite (+Z) sur sa glissière latérale (vérin de glissière F08 1) : sur
-  // les photos, le mât se dresse devant la chenille droite.
-  cote: 0.2,
-  // Console sur son tabouret : devant la machine, du côté droit, tournée vers la machine (photo prise derrière la
-  // console, l'opérateur face au mât). Position du tabouret (m) et rotation autour de la verticale (rad).
-  console: { x: 3.2, z: 1.5, rot: 45 * DEG },
-};
-// Prise du câble sur le tabouret, dans le repère du tabouret (general.js : embase y = 0,45, dessus à 0,4725).
-const PRISE_TABOURET = [-0.277, 0.4725 - 0.0475, 0.242];
-
+export { POSE };
 const C = new THREE.Vector3(FRAME.actuator.x, FRAME.actuator.y, 0);
 const RZ = (a) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), a);
 /** Point (tableau ou vecteur) tourné de l'angle a autour du tourillon. */
@@ -122,6 +109,9 @@ function F14(api, opts = {}) {
     const ref = p.userData.partRef;
     // Chariot (F16), tête de rotation (1) et support du joint tournant (2) : glissent le long du mât (X local).
     if (ref === 'F16' || ref === '1' || ref === '2') p.position.x += dx;
+    // Moteurs de rotation (F18, 4) : le modèle de type arrête leurs boyaux au support du chariot ; ici ils vont d'un trait
+    // de l'orifice à la platine du mât (boyaux-liste.js), les bouts d'origine sont retirés.
+    if (ref === '1') p.traverse((o) => { if (o.userData.partRef === '4') for (const c of [...o.children]) { let souple = false; c.traverse((m) => { souple ||= /hose/.test(m.material?.name || ''); }); if (souple) c.removeFromParent(); } });
     // Vérin d'avance (3) : fût et tiges fusionnés au modèle de type, chariot au milieu de la course. Refait ici avec
     // le fût qui suit le chariot (mêmes cotes que F14 : tiges du bloc de pied à la cloison haute).
     if (ref === '3') {
@@ -132,6 +122,8 @@ function F14(api, opts = {}) {
       p.add(S.at(S.cyl(0.06, 1.1, 'red', { axis: 'x' }), [cx, 0, 0]));
       for (const x of [cx - 0.52, cx + 0.52]) p.add(S.at(S.cyl(0.065, 0.06, 'red', { axis: 'x' }), [x, 0, 0]));
       p.add(S.at(S.cyl(0.074, 0.07, 'red', { axis: 'x' }), [cx, 0, 0]));
+      // Bossages des deux orifices (les raccords sont dans boyaux-liste.js).
+      for (const [x, y] of AVANCE) p.add(S.at(S.cyl(0.016, y > 0.1 ? 0.04 : 0.02, 'red'), [x, y > 0.1 ? 0.07 : 0.06, 0]));
     }
   }
   return meta;
@@ -139,58 +131,9 @@ function F14(api, opts = {}) {
 
 // ------------------------------------------------------------------ F04 : vue d'ensemble de l'unité
 
-/** Boyaux de raccordement (9) du modèle de type, redessinés pour le mât basculé et la tête descendue. */
-function boyauxUnite() {
-  const B = KIT.bag();
-  const { bascule: a, chariot: dx } = POSE;
-  const tourne = (p) => autourDuTourillon(p, a).add(new THREE.Vector3(0, 0, POSE.cote)).toArray();
-  const tourneDir = (d) => new THREE.Vector3(...d).applyQuaternion(RZ(a)).toArray();
-  for (const t of TRAJETS) {
-    if (t.cable) {
-      // Câble de la console : de la prise du tabouret déplacé, au sol le long du flanc droit, jusqu'à la boîte de
-      // jonction de la machine (même prise qu'au modèle de type).
-      const { x, z, rot } = POSE.console;
-      const A = new THREE.Vector3(...PRISE_TABOURET).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot).add(new THREE.Vector3(x, 0, z));
-      const mid = [
-        [A.x - 0.01, A.y - 0.06, A.z - 0.01], [A.x - 0.15, 0.012, A.z + 0.1], [1.6, 0.012, 1.75], [0.2, 0.012, 1.55],
-        [-1.25, 0.012, 1.25], [-1.32, 0.45, 0.85], [-1.15, 1.07, 0.64],
-      ];
-      flex(B, A.toArray(), t.da, t.b, t.db, mid, t.r, { cover: 'rubber', fit: 'darkSteel', ends: t.ends, k: t.k });
-      prise(B, t.b, t.db);
-    } else if (t.nom.startsWith('banc 16')) {
-      // Du banc de distributeurs à la platine de jonction du mât : le bout du mât (et les points le long du mât,
-      // x > 1,9 m) suivent la bascule ; le reste du trajet ne change pas.
-      const mid = t.mid.map((p) => (p[0] > 1.9 ? tourne(p) : p));
-      flex(B, t.a, t.da, tourne(t.b), tourneDir(t.db), mid, t.r, { ends: t.ends || [true, true], k: t.k });
-    } else if (t.nom.startsWith('tête')) {
-      // De la tête (descendue de -dx le long du mât, vertical au repos) à la platine : boucle pendue le long du flanc
-      // -Z du mât, comme le faisceau des photos ; le tout tourne avec le mât.
-      const A = [t.a[0], t.a[1] + dx, t.a[2]];
-      const i = Number(t.nom.slice(-1));
-      const e = (i - 2.5) * 0.024;
-      const mid = [
-        [A[0] - 0.03, A[1] + 0.2, A[2] - 0.12 + e],
-        [A[0] - 0.22, A[1] + 0.16, -0.5 + e],
-        [t.b[0] + 0.05, t.b[1] - 0.32 - i * 0.03, -0.56 + e],
-        [t.b[0] + 0.01, t.b[1] - 0.06, -0.36 + e],
-      ];
-      flex(B, tourne(A), tourneDir(t.da), tourne(t.b), tourneDir(t.db), mid.map(tourne), t.r * 1.3, { ends: t.ends || [true, true], k: (t.k ?? 1.5) * 0.8, cover: gris() });
-    } else {
-      flex(B, t.a, t.da, t.b, t.db, t.mid, t.r, { ends: t.ends || [true, true], k: t.k });
-    }
-  }
-  return B.group();
-}
-
-/** 14 — Boyaux vus sur les photos, en plus de ceux du modèle de type (boyaux-photos.js). */
-function boyauxEnPlus() {
-  const { bascule: a, chariot: dx } = POSE;
-  const tourne = (p) => autourDuTourillon(p, a).add(new THREE.Vector3(0, 0, POSE.cote)).toArray();
-  const tourneDir = (d) => new THREE.Vector3(...d).applyQuaternion(RZ(a)).toArray();
-  return boyauxPhotos(KIT.bag(), tourne, tourneDir, dx).group();
-}
-
-function F04(api) {
+function F04(api, opts = {}) {
+  // sansBoyaux : la machine sans ses boyaux, pour en calculer le tracé (boyaux.calcul.mjs).
+  const boyaux = !opts.sansBoyaux;
   const { bascule: a, chariot: dx } = POSE;
   const pieces = [];
   const sub = (id, o = {}) => api.sub(id, id === 'F08' ? { ...o, bascule: a, cote: POSE.cote } : id === 'F14' ? { ...o, chariot: dx } : o);
@@ -283,7 +226,7 @@ function F04(api) {
     }
     if (ref === '9') {
       p.clear();
-      p.add(boyauxUnite());
+      if (boyaux) p.add(poserBoyaux(KIT.bag(), LISTE, CORDES, '9').group());
     }
   }
   // Madriers sous le pied du mât (photos : le pied repose sur deux pièces de bois posées au sol, l'une le long de la
@@ -299,11 +242,12 @@ function F04(api) {
   pieces.push(api.part('11', cageArriere(), [-0.6, 0, 0]));
   pieces.push(api.part('12', silencieux(), [0, 0.3, -0.4]));
   pieces.push(api.part('13', bancLeviers(), [0, 0, 0.5]));
-  pieces.push(api.part('14', boyauxEnPlus(), [0.3, 0.2, 0.4]));
+  if (boyaux) pieces.push(api.part('14', poserBoyaux(KIT.bag(), LISTE, CORDES, '14').group(), [0.3, 0.2, 0.4]));
   // 15 — Boyaux du bras (vérins du support coulissant) et du banc de commande manuel (boyaux-bras.js).
-  const b15 = boyauxBras(KIT.bag(), POSE.cote).group();
-  b15.add(boyauxCommande().group());
-  b15.add(blocDistribution(undefined, flex));
+  const s15 = corpsCommande();
+  if (boyaux) poserBoyaux(s15, LISTE, CORDES, '15');
+  const b15 = s15.group();
+  b15.add(blocDistribution(BLOC));
   pieces.push(api.part('15', b15, [0.4, 0.1, -0.4]));
   // Écussons « Machines Roger International » (photos de l'avant droit et de l'arrière droit) : porte des deux boîtes de
   // jonction (celui de la cuve d'huile de marteau est posé avec la cuve, plus haut).
@@ -332,4 +276,7 @@ function F04(api) {
   return { ...meta, view: { dir: [1, 0.5, 1.2] } };
 }
 
-export default { ...base, F04, F08, F14 };
+// Chenille, plancher, réservoir et toit : petits boyaux et câbles d'un raccord à l'autre (option du modèle de type).
+const raccordes = Object.fromEntries(['F05', 'F09', 'F11', 'F13'].map((id) => [id, (api, opts = {}) => base[id](api, { raccords: true, ...opts })]));
+
+export default { ...base, ...raccordes, F04, F08, F14 };

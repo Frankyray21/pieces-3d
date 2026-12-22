@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { inch } from '../dim.js';
 import { AR } from './P028.js';
 import { sousOu } from '../outils.js';
+import { flexible } from '../cassette/souple.js';
 import { PRESSOSTAT } from './P151.js';
 import { pressostat } from './P153.js';
 
@@ -118,8 +119,9 @@ export default function P149(api) {
     return { g, bouts };
   };
 
-  // 28 — coude 2240-12-12 à l'orifice bas de la bouteille (vers -x puis vers le bas).
-  const coudeFin = add(portBas, [-0.05, -0.035, 0]);
+  // 28 — coude 2240-12-12 à l'orifice bas de la bouteille (vers -x puis vers l'axe de la cabine : le plancher est à 14 cm, un
+  // boyau 3/4 ne peut pas descendre puis tourner).
+  const coudeFin = add(portBas, [-0.05, 0, -0.035]);
   api.part('28', group(
     at(S.nut(I(1.1), 0.018, 'zinc', { axis: 'x' }), add(portBas, [-0.012, 0, 0])),
     S.tube([add(portBas, [-0.02, 0, 0]), add(portBas, [-0.05, 0, 0]), coudeFin], I(0.42), 'zinc', { sharp: true, ends: 'none' }),
@@ -131,7 +133,7 @@ export default function P149(api) {
   api.part('22', raccord(add(sX, [1, 0, 0], 0.006), [1, 0, 0], I(0.5)), [0.12, 0, 0]);
   api.part('22', raccord(add(sY, [0, 1, 0], 0.006), [0, 1, 0], I(0.5)), [0, 0.12, 0]);
   api.part('49', raccord(add(sZ, [0, 0, 1], 0.006), [0, 0, 1], I(0.5)), [0, 0, 0.12]);
-  const bD = { x: add(sX, [1, 0, 0], 0.03), y: add(sY, [0, 1, 0], 0.03), z: add(sZ, [0, 0, 1], 0.03) };
+  const bD = { x: add(sX, [1, 0, 0], 0.0235), y: add(sY, [0, 1, 0], 0.0235), z: add(sZ, [0, 0, 1], 0.0235) }; // (au bout de l'embout du raccord)
 
   // 38 — tés 203002-8-8 (×3) en bout de branche.
   const T1 = corps([-2.15, 1.9, 0.05], [[0, 0, 1], [0, 0, -1], [-1, 0, 0]], I(0.5));
@@ -145,15 +147,18 @@ export default function P149(api) {
   // 27 — raccords 2025-8-8 (×6) à l'entrée des buses.
   const entreeBuse = buses.map((b) => add(b.p, b.d, -0.02));
   buses.forEach((b, k) => api.part('27', raccord(entreeBuse[k], b.d, I(0.5)), add([0, 0.15, 0], b.d, -0.1)));
-  const arriveeBuse = buses.map((b, k) => add(entreeBuse[k], b.d, -0.022));
+  const arriveeBuse = buses.map((b, k) => add(entreeBuse[k], b.d, -0.0135)); // (au bout de l'embout du raccord 27)
 
   // ================================================================ boyaux de décharge
   const lignes = {}; // points de chaque boyau (pour colliers et attaches)
-  const boyau = (ref, pts, r, ecl, mat = 'hose') => { lignes[ref] = (lignes[ref] || []).concat([pts]); api.part(ref, hose(pts, r, { material: mat }), ecl); };
+  const boyau = (ref, pts, r, ecl, mat = 'hose') => {
+    const l = lignes[ref] = lignes[ref] || [], h = flexible(S, pts, r, { material: mat, cle: `P149 ${ref}.${l.length + 1}` });
+    l.push(h.userData.trace.pts); api.part(ref, h, ecl);
+  };
   // 36 — H506-KKK-062 : bouteille → bloc (plancher, traversée de la cloison avant, sous le réservoir de carburant,
   // à l'intérieur de la joue arrière du garde-boue droit, derrière l'équerre arrière du capot moteur).
   const eD2 = add(eD, [-1, 0, 0], 0.035);
-  boyau('36', [coudeFin, add(coudeFin, [0, -0.02, -0.04]), [-2.86, cab.sol + 0.08, 0.8], [-2.72, cab.sol + 0.08, 0.8], [-2.6, 0.78, 0.66], [-2.55, 0.82, 0.624], [-2.5, 0.96, 0.642], [-2.478, 0.99, 0.56], [-2.42, D[1], D[2]], eD2], rH.K, [0, -0.15, 0.2]);
+  boyau('36', [coudeFin, add(coudeFin, [0, 0, -0.06]), [xb - 0.05, cab.sol + 0.11, zb - Rb - 0.05], [xb + 0.06, cab.sol + 0.09, zb - Rb - 0.03], [-2.6, 0.78, 0.66], [-2.55, 0.82, 0.624], [-2.5, 0.96, 0.642], [-2.478, 0.99, 0.56], [-2.42, D[1], D[2]], eD2], rH.K, [0, -0.15, 0.2]);
   // 46 — H505-HHH-096 (×2) : bloc → tés du dessus du moteur ; 19 — H505-HHH-096 : bloc → té des caissons avant.
   boyau('46', [bD.y, add(bD.y, [0, 0.08, 0]), [-2.22, 1.42, 0.44], [-2.2, 1.75, 0.42], [-2.19, 1.93, 0.3], [-2.15, 1.9, 0.14], T1.bouts[0]], rH.H, [0, 0.3, 0.15]);
   boyau('46', [bD.z, add(bD.z, [0, 0, 0.06]), [-2.0, 1.0, 0.6], [-1.75, 1.05, 0.56], [-1.6, 1.15, 0.5], [-1.5, 1.3, 0.49], // (sous le pied du flanc du capot moteur)
@@ -166,7 +171,7 @@ export default function P149(api) {
   boyau('39', versBuse(T2.bouts[2], [1, 0, 0], 2, [[-1.22, 1.9, 0.2]]), rH.H, [0.1, 0.35, 0.1]);
   boyau('48', versBuse(T2.bouts[1], [0, 0, -1], 3, [[-1.3, 1.85, -0.1]]), rH.H, [0.1, 0.35, -0.1]);
   boyau('17', versBuse(T3.bouts[1], [0, 0, -1], 4, [[-0.74, 1.3, -0.2], [-0.8, 1.29, -0.38], [-0.85, 1.39, -0.52]]), rH.H, [0, 0.3, -0.2]);
-  boyau('32', versBuse(T3.bouts[2], [0, 0, 1], 5, [[-0.72, 1.4, 0.1], [-0.82, 1.44, 0.25], [-0.9, 1.45, 0.38], [-0.92, 1.45, 0.43], [-0.94, 1.455, 0.49]]), rH.H, [0, 0.3, 0.2]);
+  boyau('32', versBuse(T3.bouts[2], [0, 0, 1], 5, [[-0.665, 1.39, 0.14], [-0.69, 1.46, 0.21], [-0.76, 1.5, 0.3], [-0.87, 1.52, 0.41], [-0.93, 1.51, 0.48]]), rH.H, [0, 0.3, 0.2]);
 
   // ================================================================ circuit de déclenchement (-4)
   // 21 — raccords 2021-4-4 (×3) : orifice haut de la bouteille, sortie du déclencheur de cabine, déclencheur extérieur.
@@ -209,7 +214,8 @@ export default function P149(api) {
   // 26 — H505-EEE-147 : traversée de la cloison avant → traversée du garde-boue droit (le long du cadre).
   boyau('26', [add(tr1, [0.045, 0, 0]), add(tr1, [0.12, 0, 0]), [-2.45, 0.85, 0.55], [-1.8, 0.85, 0.55], [-1.32, 0.86, 0.6], [-1.27, 0.97, 0.66], [-1.24, 1.08, 0.72], [-1.23, 1.17, 0.84], add(tr2, [-0.045, 0, 0])], rH.E, [0, 0.25, 0.25], 'red');
   // 20 — H505-EEE-016 : traversée du garde-boue → déclencheur extérieur.
-  boyau('20', [add(tr2, [0.015, 0, 0]), add(tr2, [0.03, 0, 0]), add(entDecl2, [-0.02, -0.06, 0]), add(entDecl2, [0, -0.015, 0])], rH.E, [0.15, 0, 0.15], 'red');
+  // (16 po pour 4 cm : une boucle devant le garde-boue, qui remonte d'aplomb dans le raccord)
+  boyau('20', [add(tr2, [0.015, 0, 0]), add(tr2, [0.06, 0, 0]), add(tr2, [0.125, -0.02, 0]), add(tr2, [0.13, -0.09, 0]), add(tr2, [0.08, -0.125, 0]), add(tr2, [0.042, -0.07, 0]), add(entDecl2, [0, -0.06, 0]), add(entDecl2, [0, -0.015, 0])], rH.E, [0.15, 0, 0.15], 'red');
 
   // ================================================================ supports et fixations
   // 3 — plaque support 626-1839 de la bouteille : platine contre la cloison avant, deux sangles rouges à oreilles.
@@ -235,10 +241,14 @@ export default function P149(api) {
     api.part('30', at(S.washer(I(0.24), I(0.14), I(0.06), 'darkSteel', { axis: 'z' }), add(p, [0, 0, I(0.09)])), [0, 0, 0.3]);
     api.part('31', S.nut(I(0.4375), I(0.22), 'zinc', { axis: 'z', pos: add(p, [0, 0, I(0.12) + I(0.11)]) }), [0, 0, 0.35]);
   }
-  // 45 — colliers 1800581 (×6) : un par buse, bride à patte vissée sous le capot ou sur la tôle.
-  buses.forEach((b) => {
-    const g = group(at(ring(0.014, 0.0115, 0.012, 'zinc'), [0, 0.022, 0]), box(0.012, 0.012, 0.045, 'zinc', { pos: [0.016, 0.022, 0.0] }));
-    api.part('45', selon(g, b.p, b.d), add([0, 0.12, 0], b.d, -0.1));
+  // 45 — colliers 1800581 (×6) : un par buse, bride à patte vissée sous le capot ou sur la tôle (trois premières buses : patte
+  // jusqu'au dessus du capot, à son flanc droit et à sa cloison ; pattes[k] = vecteur du collier à la tôle).
+  const pattes = [[0, 0.056, 0], [0, 0, 0.1], [-0.05, 0, 0]];
+  buses.forEach((b, k) => {
+    const g = group(at(ring(0.014, 0.0115, 0.012, 'zinc'), [0, 0.022, 0])), o = group(selon(g, b.p, b.d));
+    if (!pattes[k]) g.add(box(0.012, 0.012, 0.045, 'zinc', { pos: [0.016, 0.022, 0.0] }));
+    else { const L = Math.hypot(...pattes[k]); o.add(selon(group(box(0.014, L - 0.012, 0.003, 'zinc', { pos: [0, 0.012 + (L - 0.012) / 2, 0] }), box(0.032, 0.003, 0.02, 'zinc', { pos: [0, L - 0.0015, 0] }), at(S.nut(0.01, 0.005, 'zinc'), [0.01, L - 0.0055, 0])), add(b.p, b.d, 0.022), unit(pattes[k]))); }
+    api.part('45', o, add([0, 0.12, 0], b.d, -0.1));
   });
   // 44 — colliers 900729-11 (×4) à patte sur les boyaux (bouteille, branche avant ×2, ligne extérieure).
   const surLigne = (pts, t) => { const c = courbe(pts); return { p: c.getPointAt(t), d: c.getTangentAt(t) }; };

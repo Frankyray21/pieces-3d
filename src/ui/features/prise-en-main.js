@@ -245,7 +245,8 @@ export default {
             setTimeout(() => dot.classList.remove('ok', 'ko'), 700);
           }
           if (ok) q.score += 1;
-          q.retour = { ok, t: ok ? `Exact : ${bonne.nom}.` : `Non : c’était le repère ${bonne.n}.` };
+          // La console 3D ne montre pas les numéros : la réponse nomme la commande touchée et celle qu'il fallait trouver.
+          q.retour = { ok, t: ok ? `Exact : ${bonne.nom}.` : `Non : vous avez touché « ${pts.find((x) => x.n === n).nom} ». « ${bonne.nom} » est le repère ${bonne.n || 'É'} de la figure du manuel.` };
           q.i += 1;
           defi();
         }

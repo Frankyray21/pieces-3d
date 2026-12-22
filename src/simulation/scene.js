@@ -131,7 +131,12 @@ export function creerScene(conteneur, qualite) {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
-  controls.maxPolarAngle = Math.PI * 0.53;
+  // (regard libre : on peut lever les yeux vers le toit ; la caméra, elle, reste dans la galerie : borner())
+  controls.minPolarAngle = 0.08;
+  controls.maxPolarAngle = Math.PI - 0.08;
+  // Souris : le clic gauche glissé tourne le regard sur place (voir « regarder sur place » plus bas) ; l'orbite autour
+  // du point visé passe sur la molette enfoncée. Au doigt, rien ne change (un doigt : orbite).
+  controls.mouseButtons = { LEFT: -1, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.PAN };
   controls.minDistance = 0.25;
   controls.maxDistance = 14;
   // la molette (ou le pincement) rapproche vers l'endroit pointé, pas seulement vers le centre de l'orbite
@@ -280,6 +285,44 @@ export function creerScene(conteneur, qualite) {
   window.addEventListener('keydown', suivreMaj);
   window.addEventListener('keyup', suivreMaj);
 
+  // ---------------------------------------------------------------- regarder sur place (souris)
+  // Demande de François (2026-12-21) : « lorsque clic gauche je veux tourner sur place vers où je veux regarder et non
+  // me déplacer ». Clic gauche glissé : la caméra ne bouge pas, c'est le point visé qui tourne autour d'elle (glisser à
+  // droite : regarder à droite ; vers le bas : regarder en bas). Amorti comme l'orbite.
+  const regard = { id: null, lacet: 0, tangage: 0 };
+  const sph = new THREE.Spherical(), dirRegard = new THREE.Vector3();
+  const el = renderer.domElement;
+  const regardBas = (ev) => {
+    if (ev.pointerType !== 'mouse' || ev.button !== 0) return;
+    regard.id = ev.pointerId;
+    vise.pos = vise.cible = null;
+    el.style.cursor = 'grabbing';
+  };
+  const regardBouge = (ev) => {
+    if (regard.id !== ev.pointerId) return;
+    if (!(ev.buttons & 1)) { regardFin(ev); return; }
+    // un écran de haut = un champ de vision : le décor suit à peu près la souris
+    const k = (camera.fov * Math.PI / 180) / (el.clientHeight || 1) * 1.15;
+    regard.lacet += ev.movementX * k;
+    regard.tangage += ev.movementY * k;
+    if (ev.movementX || ev.movementY) surDeplacement?.();
+  };
+  const regardFin = (ev) => { if (regard.id === ev.pointerId) { regard.id = null; el.style.cursor = ''; } };
+  el.addEventListener('pointerdown', regardBas);
+  el.addEventListener('pointermove', regardBouge);
+  el.addEventListener('pointerup', regardFin);
+  el.addEventListener('pointercancel', regardFin);
+  function majRegard(dt) {
+    if (Math.abs(regard.lacet) < 1e-5 && Math.abs(regard.tangage) < 1e-5) { regard.lacet = regard.tangage = 0; return; }
+    const k = calme.matches ? 1 : 1 - Math.exp(-dt * 22);
+    const dl = regard.lacet * k, dt2 = regard.tangage * k;
+    regard.lacet -= dl; regard.tangage -= dt2;
+    sph.setFromVector3(dirRegard.subVectors(controls.target, camera.position));
+    sph.theta -= dl;
+    sph.phi = Math.min(Math.PI - 0.1, Math.max(0.1, sph.phi + dt2));
+    controls.target.copy(camera.position).add(dirRegard.setFromSpherical(sph));
+  }
+
   // Molette : arrivé tout près du point visé, la caméra ne bloquait plus (distance minimale) ; elle passe maintenant
   // au travers et continue d'avancer vers l'endroit pointé par la souris.
   const rayon = new THREE.Raycaster();
@@ -353,6 +396,16 @@ export function creerScene(conteneur, qualite) {
     const avant = renderer.getRenderTarget();
     renderer.setRenderTarget(cible1 ||= new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }));
     try { return f(); } finally { renderer.setRenderTarget(avant); }
+  }
+  /** Compile d'avance les programmes d'un objet (cible : la scène qui l'éclairera) sans bloquer l'image, comme compileAsync
+   *  de three, mais s'arrête quand la simulation se ferme : three continuait d'interroger des matières déjà libérées
+   *  (erreur « isReady » dans la console en passant d'une foreuse à l'autre) et l'attente ne finissait jamais. */
+  async function compiler(objet, cible = null) {
+    const reste = surCible(() => renderer.compile(objet, camera, cible));
+    while (enCours && reste.size) {
+      for (const m of reste) { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) reste.delete(m); }
+      if (reste.size) await new Promise((r) => { setTimeout(r, 10); });
+    }
   }
   /** Programmes qu'un objet o pas encore dans la scène demandera et que compile() ne couvre pas : profondeur des ombres
    *  (peau animée des personnages : variante propre) et passe des normales de l'occlusion ambiante (GTAO). Rendu de
@@ -525,11 +578,14 @@ export function creerScene(conteneur, qualite) {
     avis = null;
     faireReflets();
     reveiller();
+    aRefaire = 2;
     tDessin = tMesure = 0;
     dernier = performance.now();
   };
   renderer.domElement.addEventListener('webglcontextlost', surPerte);
   renderer.domElement.addEventListener('webglcontextrestored', surRetour);
+
+  let cacheAvant = false, aRefaire = 0; // vue cachée par la coupe agrandie ; images encore à dessiner derrière elle
 
   // Allègement automatique : si les images restent lentes (plus de 40 ms en moyenne sur 1,5 s, moins de 25 images
   // par seconde), on allège par paliers, un à la fois : rapport de pixels 1,25, puis 1, puis sans occlusion ambiante
@@ -636,6 +692,7 @@ export function creerScene(conteneur, qualite) {
     if (!fige(now)) horloge.pose += dt;
     for (const f of majs) f(dt, horloge.pose);
     majClavier(dt, majRapide);
+    majRegard(dt);
     // Caméra : vue visée (rapprochement amorti, indépendant du nombre d'images par seconde), puis suivi.
     const k = 1 - Math.exp(-dt * 3.2);
     if (vise.pos) {
@@ -651,8 +708,13 @@ export function creerScene(conteneur, qualite) {
     controls.update();
     // La caméra reste dans la galerie (jamais derrière le roc).
     borner(camera.position);
-    // Rien n'a changé depuis la dernière image, ou coupe agrandie devant la vue (10 images/s suffisent dans ses marges).
-    if (vueCachee() ? now - tVu < 100 : !aDessiner(now)) { tDessin = tMesure = 0; return; }
+    // Rien n'a changé depuis la dernière image, ou coupe agrandie devant la vue : il n'en reste que le fond sombre des deux
+    // barres et une marge de 12 px. La dernière image y reste ; elle n'est refaite que si la fenêtre change de taille (elle
+    // l'était 10 fois par seconde, donc à chaque image de la coupe sur un appareil lent : 2,4 fois plus de travail).
+    const cachee = vueCachee();
+    if (cachee && !cacheAvant) aRefaire = 2;
+    cacheAvant = cachee;
+    if (cachee ? aRefaire-- <= 0 : !aDessiner(now)) { tDessin = tMesure = 0; return; }
     tVu = now;
     // Tremblement (marteau, moteur) : petit décalage aléatoire de la caméra, retiré après le rendu.
     if (tremble > 0) {
@@ -696,9 +758,10 @@ export function creerScene(conteneur, qualite) {
         let compile = null;
         try {
           prechaufferObjet(o);
-          compile = surCible(() => renderer.compileAsync(o, camera, scene));
+          compile = compiler(o, scene);
         } catch { /* compilé au premier rendu */ }
         try { await compile; } catch { /* compilé au premier rendu */ }
+        if (!enCours) return;
         // ses textures (parties visibles) envoyées à la carte graphique avant son arrivée, par petits paquets (tâches
         // de 8 ms au plus, valeur non validée) : l'image où il apparaît n'a plus à les envoyer toutes d'un coup
         const tex = new Set();
@@ -715,7 +778,7 @@ export function creerScene(conteneur, qualite) {
         return;
       }
       prepare = true;
-      try { await surCible(() => renderer.compileAsync(scene, camera)); } catch { /* compilé au premier rendu */ }
+      try { await compiler(scene); } catch { /* compilé au premier rendu */ }
       if (!enCours) return;
       try { rendre(0); } catch { /* l'image suivante réessaie */ }
       prepare = false;
@@ -760,6 +823,10 @@ export function creerScene(conteneur, qualite) {
       window.removeEventListener('keydown', suivreMaj);
       window.removeEventListener('keyup', suivreMaj);
       renderer.domElement.removeEventListener('wheel', molette);
+      el.removeEventListener('pointerdown', regardBas);
+      el.removeEventListener('pointermove', regardBouge);
+      el.removeEventListener('pointerup', regardFin);
+      el.removeEventListener('pointercancel', regardFin);
       window.removeEventListener('click', agir, true);
       window.removeEventListener('keydown', agir, true);
       ecranSim?.removeEventListener('sim:pret', surPret);

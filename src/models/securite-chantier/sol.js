@@ -37,12 +37,13 @@ export function cone() {
 /**
  * Casing de collet (photos PH1, PH3 et PH6) : tube d'acier de 8 5/8 po à collerette soudée au bout, dehors gris de boue
  * sous la collerette, rouge dessus et dedans. Origine au niveau du sol, au centre ; la partie enfouie descend sous y = 0.
- * sortie : hauteur hors sol (m) ; seed : usure différente d'un casing à l'autre.
+ * sortie : hauteur hors sol (m) ; seed : usure différente d'un casing à l'autre ; ras : coupé au ras du sol (lot complet),
+ * sans la partie enfouie.
  */
-export function casing(sortie = CASING.sortie, seed = 0) {
+export function casing(sortie = CASING.sortie, seed = 0, { ras = false } = {}) {
   const g = new THREE.Group();
   const { de, ep, enfoui, collerette: co } = CASING;
-  const ro = de / 2, ri = ro - ep, rc = co.d / 2, y0 = -enfoui, h = sortie;
+  const ro = de / 2, ri = ro - ep, rc = co.d / 2, y0 = ras ? 0 : -enfoui, h = sortie;
   const dehors = peintureBoue(`Casing_Rouge_${seed % 3}`, 0xb5161b, { boue: 0.3, bas: 0.9, eclats: 0.4, seed: 70 + seed, taille: [512, 256], echelle: 6 });
   const dessus = peintureBoue(`Casing_Collerette_${seed % 3}`, 0xc21a1d, { boue: 0.55, bas: 0, eclats: 0.6, seed: 77 + seed, taille: [512, 128], echelle: 5 });
   const dedans = peintureBoue('Casing_Dedans', 0xb5161b, { boue: 0.55, eclats: 0.3, seed: 81, taille: [512, 256], echelle: 5 });
@@ -65,7 +66,7 @@ export function casing(sortie = CASING.sortie, seed = 0) {
   // Fond du trou : boue et eau, à 0,12 m sous le sol.
   const fond = new THREE.Mesh(new THREE.CircleGeometry(ri, 32), uni('Boue_Eau', { color: 0x2a2826, roughness: 0.12 }));
   fond.rotation.x = -Math.PI / 2;
-  fond.position.y = -0.12;
+  fond.position.y = ras ? 0.004 : -0.12;
   g.add(fond);
   return g;
 }

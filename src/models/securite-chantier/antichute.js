@@ -83,17 +83,18 @@ export function mousqueton(grand = false) {
 
 // ------------------------------------------------------------------ harnais
 
-/** Sangle du harnais le long des points (normale du torse par défaut). */
-function brin(points, normale = nTorse, opts = {}) {
-  return bande(points, SANGLE.w, SANGLE.e, matSangle(), { normale, periode: SANGLE.w * 2, tension: 0.4, ...opts });
-}
-
 /**
  * Harnais complet, porté (forme du porteur sans le corps), origine au sol entre les pieds,
  * face vers +Z. Renvoie { sangles, dRing, boucles, plaque } pour l'enregistrer par repères.
+ * prof : profondeur du corps, de 0 à 1 ; plus petite que 1 pour un harnais vide, aplati contre une paroi.
  */
-export function harnais() {
+export function harnais({ prof = 1 } = {}) {
   const sangles = new THREE.Group(), boucles = new THREE.Group();
+  /** Sangle du harnais le long des points (normale du torse par défaut). */
+  const brin = (points, normale = nTorse, opts = {}) => {
+    const n = (p, t) => { const v = normale(new THREE.Vector3(p.x, p.y, p.z / prof), t).clone(); v.z /= prof; return v; };
+    return bande(points.map(([x, y, z]) => [x, y, z * prof]), SANGLE.w, SANGLE.e, matSangle(), { normale: n, periode: SANGLE.w * 2, tension: 0.4, ...opts });
+  };
   for (const s of [1, -1]) {
     const X = (x) => s * x;
     // Bretelle : poitrine, épaule, dos en croix jusqu'à la fesse opposée.
@@ -109,7 +110,7 @@ export function harnais() {
     sangles.add(brin(tour, nCuisse(s), { closed: true }));
     // Boucle du tour de cuisse, à l'avant.
     const b = boucle();
-    b.position.set(s * (CUISSE.x - 0.005), CUISSE.y + 0.024, CUISSE.r + 0.006);
+    b.position.set(s * (CUISSE.x - 0.005), CUISSE.y + 0.024, CUISSE.r * prof + 0.006);
     b.rotation.z = 90 * RAD;
     boucles.add(b);
     // Bout libre de la sangle de cuisse qui pend.
@@ -120,18 +121,19 @@ export function harnais() {
   // Sangle de poitrine et sa boucle.
   sangles.add(brin([[-0.085, 1.27, 0.122], [-0.04, 1.275, 0.13], [0.04, 1.275, 0.13], [0.085, 1.27, 0.122]], () => new THREE.Vector3(0, 0, 1)));
   const bp = boucle(2.2 * IN, 1.2 * IN);
-  bp.position.set(0.012, 1.275, 0.135);
+  bp.position.set(0.012, 1.275, 0.13 * prof + 0.005);
   bp.rotation.set(0, 0, 90 * RAD);
   boucles.add(bp);
   // Plaque dorsale (plastique noir) au croisement des bretelles, porte-anneau.
   const plaque = new THREE.Mesh(new THREE.BoxGeometry(2.8 * IN, 4.2 * IN, 0.25 * IN, 2, 2, 1), plastiqueSale('Harnais_Plaque', 0x1c1d1f, { boue: 0.3, seed: 175, rough: 0.6 }));
-  plaque.position.set(0, 1.385, -0.122);
+  plaque.position.set(0, 1.385, -0.112 * prof - 0.01);
   plaque.rotation.x = -8 * RAD;
   // Anneau dorsal, relevé contre le dos.
   const d = dRing();
-  d.position.set(0, 1.4, -0.132);
+  const zd = -0.112 * prof - 0.02;
+  d.position.set(0, 1.4, zd);
   d.rotation.x = -15 * RAD;
-  return { sangles, boucles, plaque, dRing: d, ancrage: new THREE.Vector3(0, 1.4 + DRING.h * Math.cos(15 * RAD), -0.132 - DRING.h * Math.sin(15 * RAD)) };
+  return { sangles, boucles, plaque, dRing: d, ancrage: new THREE.Vector3(0, 1.4 + DRING.h * Math.cos(15 * RAD), zd - DRING.h * Math.sin(15 * RAD)) };
 }
 
 // ------------------------------------------------------------------ longe
@@ -139,9 +141,10 @@ export function harnais() {
 /**
  * Longe de 6 pi à absorbeur d'énergie, accrochée à l'anneau dorsal (point haut) :
  * petit mousqueton, absorbeur dans sa housse, sangle tubulaire qui pend puis repose au sol,
- * crochet à armature au bout. haut : point d'accrochage (Vector3).
+ * crochet à armature au bout. haut : point d'accrochage (Vector3). avant : la sangle se couche vers l'avant (+Z), pour un
+ * harnais accroché à une paroi, au lieu de partir derrière le porteur.
  */
-export function longe(haut) {
+export function longe(haut, { avant = false } = {}) {
   const g = new THREE.Group();
   const [pw, ph, pd] = LONGE.pack;
   const m1 = mousqueton(false);
@@ -181,15 +184,18 @@ export function longe(haut) {
   g.add(et);
   // Sangle tubulaire : sort du bas de la housse, pend, se couche au sol.
   const y0 = yPack - ph, z0 = haut.z - 0.04;
-  const pts = [[haut.x, y0, z0], [haut.x, y0 - 0.3, z0 - 0.02], [haut.x + 0.01, 0.35, z0 - 0.05], [haut.x + 0.03, 0.05, z0 - 0.14], [haut.x + 0.06, 0.012, z0 - 0.35], [haut.x + 0.02, 0.012, z0 - 0.62]];
+  const v = avant ? 1 : -1;
+  const pts = avant
+    ? [[haut.x, y0, z0], [haut.x, y0 - 0.4, z0 + 0.006], [haut.x + 0.012, 0.42, z0 + 0.014], [haut.x + 0.025, 0.1, z0 + 0.05], [haut.x + 0.05, 0.012, z0 + 0.2], [haut.x + 0.02, 0.005, z0 + 0.45]]
+    : [[haut.x, y0, z0], [haut.x, y0 - 0.3, z0 - 0.02], [haut.x + 0.01, 0.35, z0 - 0.05], [haut.x + 0.03, 0.05, z0 - 0.14], [haut.x + 0.06, 0.012, z0 - 0.35], [haut.x + 0.02, 0.012, z0 - 0.62]];
   const s = bande(pts, LONGE.w, 0.004, sangle('Longe_Sangle', 0x2c2d30, { seed: 185, sale: 0.7, rayure: 0xc9a21a }), {
-    normale: (q) => (q.y > 0.06 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0)), periode: LONGE.w * 2, tension: 0.35,
+    normale: (q) => (q.y > 0.06 ? new THREE.Vector3(0, 0, v) : new THREE.Vector3(0, 1, 0)), periode: LONGE.w * 2, tension: 0.35,
   });
   g.add(s);
-  // Crochet à armature au bout, couché au sol.
-  const m2 = mousqueton(true);
-  m2.rotation.set(-90 * RAD, 0, 180 * RAD);
-  m2.position.set(haut.x + 0.02 + 0.6 * IN, 0.006, z0 - 0.62);
+  // Crochet à armature au bout, couché au sol, œil dans la boucle de la sangle, bec au bout.
+  const m2 = mousqueton(true), fin = pts[pts.length - 1];
+  m2.rotation.set(-90 * RAD, 0, avant ? 180 * RAD : 0);
+  m2.position.set(fin[0] + v * m2.userData.oeil[0], 0.0065, fin[2] - v * 0.004);
   g.add(m2);
   return g;
 }
@@ -200,8 +206,9 @@ export function longe(haut) {
  * Bloc rétractable à câble (enrouleur-dérouleur) : carter de Ø 9 po, émerillon et
  * mousqueton d'ancrage en haut, câble d'acier galvanisé de 3/16 po sorti de 0,45 m,
  * indicateur de chute et mousqueton au bout. Origine : centre du carter ; face vers +Z.
+ * pendu : rayon du boulon d'ancrage où le mousqueton du haut est accroché ; userData.boulon donne l'axe de ce boulon.
  */
-export function blocRetractable() {
+export function blocRetractable({ pendu = 0 } = {}) {
   const g = new THREE.Group();
   const { d, ep, cable, sortie } = SRL;
   const R = d / 2;
@@ -236,8 +243,15 @@ export function blocRetractable() {
   oe.rotation.y = Math.PI / 2;
   g.add(oe);
   const mq = mousqueton(false);
-  mq.rotation.z = Math.PI;
-  mq.position.set(0.8 * IN, oe.position.y + 0.55 * IN + 4.3 * IN * 0.9, 0);
+  if (pendu) {
+    // Accroché au mur : l'œil du mousqueton passé dans l'anneau de l'émerillon, l'arc du crochet par-dessus le boulon.
+    const [ox, oy] = mq.userData.oeil;
+    mq.position.set(-ox, oe.position.y + 0.55 * IN - 0.0075 - oy, 0);
+    g.userData.boulon = [mq.position.x + mq.userData.bec[0], mq.position.y + mq.userData.bec[1] - pendu];
+  } else {
+    mq.rotation.z = Math.PI;
+    mq.position.set(0.8 * IN, oe.position.y + 0.55 * IN + 4.3 * IN * 0.9, 0);
+  }
   g.add(mq);
   // Guide de câble en bas, câble, butée de caoutchouc, indicateur de chute, mousqueton.
   const yG = -R - 0.4 * IN;

@@ -274,12 +274,17 @@ vec3 sW = pow( abs( sN ), vec3( 4.0 ) );
 sW /= ( sW.x + sW.y + sW.z + 1e-5 );
 vec3 sP = vSurfP;
 vec2 sF = vec2( uSurfFreq.x * uSurfFreq.z, uSurfFreq.x );
-vec4 fX = texture2D( uSurfTex, sP.zy * sF );
-vec4 fY = texture2D( uSurfTex, sP.xz * sF );
-vec4 fZ = texture2D( uSurfTex, sP.xy * sF );
-vec4 cX = texture2D( uSurfTex, sP.zy * uSurfFreq.y + 0.31 );
-vec4 cY = texture2D( uSurfTex, sP.xz * uSurfFreq.y + 0.57 );
-vec4 cZ = texture2D( uSurfTex, sP.xy * uSurfFreq.y + 0.13 );
+// (un plan qui compte pour moins de 2 % n'est pas lu : sur un tube, deux à quatre lectures au lieu de six ; coordonnées
+// calculées hors des tests : la finesse lue reste juste au bord)
+vec2 uFX = sP.zy * sF, uFY = sP.xz * sF, uFZ = sP.xy * sF;
+vec2 uCX = sP.zy * uSurfFreq.y + 0.31, uCY = sP.xz * uSurfFreq.y + 0.57, uCZ = sP.xy * uSurfFreq.y + 0.13;
+vec4 fX = vec4( 0.5 ), fY = fX, fZ = fX, cX = fX, cY = fX, cZ = fX;
+#ifndef SURF_LUE
+#define SURF_LUE true // (une matière peut s'en passer, de loin : coupe-couronne.js)
+#endif
+if ( SURF_LUE && sW.x > 0.02 ) { fX = texture2D( uSurfTex, uFX ); cX = texture2D( uSurfTex, uCX ); }
+if ( SURF_LUE && sW.y > 0.02 ) { fY = texture2D( uSurfTex, uFY ); cY = texture2D( uSurfTex, uCY ); }
+if ( SURF_LUE && sW.z > 0.02 ) { fZ = texture2D( uSurfTex, uFZ ); cZ = texture2D( uSurfTex, uCZ ); }
 float sBlot = ( dot( sW, vec3( cX.b, cY.b, cZ.b ) ) - 0.5 ) * uSurfTache;
 float sGrain = dot( sW, vec3( fX.a, fY.a, fZ.a ) ) - 0.5;
 vec3 sGradO = surfGrad( fX, fY, fZ, sW ) * uSurfAmp.x + surfGrad( cX, cY, cZ, sW ) * uSurfAmp.y;
@@ -564,16 +569,16 @@ const capShader = (dir) => `#include <dithering_fragment>
     float hatch = step(0.72, fract((gl_FragCoord.x ${dir > 0 ? '+' : '-'} gl_FragCoord.y) * 0.12 / uPasHachures)) * uForceHachures;
     vec3 cap = mix(diffuseColor.rgb, vec3(1.0), mix(0.22, 0.45, uForceHachures));
     vec4 capColor = vec4(mix(cap, cap * 0.4, hatch), 1.0);
-    if (uForceHachures < 0.5) {
-      // acier : la peinture et l'oxyde noir ne sont qu'en surface, la tranche est à nu ; laiton, caoutchouc : leur couleur
-      vec3 rCap = transpose(mat3(viewMatrix)) * -vViewPosition;
-      vec2 qCap = cameraPosition.xy + rCap.xy * (-cameraPosition.z / (abs(rCap.z) > 1e-6 ? rCap.z : -1e-6)) - vOrigCap;
-      #ifdef STANDARD
+    #ifdef STANDARD // (vViewPosition n'existe pas dans une matière simple, MeshBasicMaterial)
+      if (uForceHachures < 0.5) {
+        // acier : la peinture et l'oxyde noir ne sont qu'en surface, la tranche est à nu ; laiton, caoutchouc : leur couleur
+        vec3 rCap = transpose(mat3(viewMatrix)) * -vViewPosition;
+        vec2 qCap = cameraPosition.xy + rCap.xy * (-cameraPosition.z / (abs(rCap.z) > 1e-6 ? rCap.z : -1e-6)) - vOrigCap;
         float hautC = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), basC = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
         capColor.rgb = mix(capColor.rgb, vec3(0.40, 0.41, 0.42), step(0.25, metalnessFactor) * step(hautC - basC, 0.25 * hautC + 0.01));
-      #endif
-      capColor.rgb *= usineAcier(qCap, 0.00035);
-    }
+        capColor.rgb *= usineAcier(qCap, 0.00035);
+      }
+    #endif
     #if defined( TONE_MAPPING )
       capColor.rgb = toneMapping(capColor.rgb);
     #endif

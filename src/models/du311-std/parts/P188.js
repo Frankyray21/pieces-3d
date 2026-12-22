@@ -26,6 +26,7 @@ import { body } from '../layout.js';
 import { IN, u, L, M, hexPrism, frame, along, hhcs, hexNut, nordLock, washerD, jicAdapter, bx } from './_slide.js';
 import { T190 } from './P190.js';
 import { P192G } from './P192.js';
+import { teteBride, crosse, arrondi, regulier } from './_boyaux.js';
 
 export const TANK = [2.66, 0.525 - T190.cradleY, 0];
 export const PIPE = [3.07, 0.55, -1.0];
@@ -50,32 +51,29 @@ export default function P188(api) {
   }
 
   // ================================================================ 15, 16 — flexibles 2 po à brides code 61
-  // Embout : tête de bride code 61 (Ø 3.06 × 0.5 po, gorge de joint), col, douille sertie six pans.
-  const flangeEnd = () => group(merged([
-    L(S, [[0, 0], [1.53, 0], [1.53, 0.35], [1.2, 0.35], [1.2, 0.6], [1.0, 0.6], [1.0, 1.0], [0, 1.0]], 'steel', 28),
-    L(S, [[0, 1.0], [1.62, 1.0], [1.68, 1.15], [1.68, 2.9], [1.5, 3.3], [0, 3.3]], 'steel', 24),
-  ], 'steel'));
-  const flexHose = (a, na, b, nb, mid) => {
-    const r = 1.45 * IN;
-    const pa = add(a, na.map((v) => v * u(3.3))), pb = add(b, nb.map((v) => v * u(3.3)));
-    const pts = [pa, add(pa, na.map((v) => v * 0.06)), ...mid, add(pb, nb.map((v) => v * 0.06)), pb];
-    return group(
-      tube(pts, r, 'hose', { seg: 64, ends: 'none', radial: 16, tension: 0.5 }),
-      put(flangeEnd(), a, na), put(flangeEnd(), b, nb),
-    );
+  // Embouts à tête de bride code 61 (teteBride) : droits aux deux bouts pour 15, coude à 90° au té pour 16 (page 188).
+  // Le dessous de la glissière (y = 1.34) borne la crosse au-dessus du réservoir : rayon de 9 à 10 cm.
+  const RF = 1.45 * IN;
+  const flexHose = (a, na, b, nb, R, recul, coude) => {
+    const e1 = teteBride({ p: a, d: na }, RF), e2 = teteBride({ p: b, d: nb }, RF, { coude });
+    const p1 = e1.p.clone().addScaledVector(e1.d, 0.4 * RF), k = e2.p.clone().addScaledVector(e2.d, recul);
+    const h = k.clone().sub(p1);
+    const arc = crosse(p1, na, h, R, k);
+    const pts = regulier([e1.p, ...arc, ...arrondi([arc.at(-1), k, e2.p], 0.13, 0.03).slice(1)], 0.032);
+    return group(tube(pts.map((v) => v.toArray()), RF, 'hose', { seg: 64, ends: 'none', radial: 16 }), e1.objet, e2.objet);
   };
   const fA = add(TANK, [0, 0.2691, T190.flanges[0][0]]), fB = add(TANK, [0, 0.2691, T190.flanges[1][0]]);
   const tee = add(PIPE, P192G.tankBranch);
-  P('16', F(flexHose(fA, [0, 1, 0], tee, [0, 1, 0], [[2.7, 1.2, -0.25], [2.9, 1.08, -0.42], [3.07, 0.9, -0.5]])), [0.1, 0.3, -0.1]);
-  // 13 — adaptateur bride code 61 → JIC -24 contre l'âme du caisson gauche (nez dans le caisson)
-  const A13 = [2.72, 0.93, -0.47 + 0.004];
+  P('16', F(flexHose(fB, [0, 1, 0], tee, [0, 1, 0], 0.105, 0.16, [-0.5, 0, 0.866])), [0.1, 0.3, -0.1]);
+  // 13 — adaptateur bride code 61 → JIC -24 contre l'âme du caisson gauche, au-dessus du fond bombé du réservoir (nez dans le caisson)
+  const A13 = [2.76, 1.165, -0.585];
   const ad13 = group(merged([
     L(S, [[0, 0], [1.53, 0], [1.53, 0.35], [1.2, 0.35], [1.2, 0.6], [1.0, 0.6], [1.0, 2.2], [0, 2.2]], 'steel', 28),
     hexPrism(S, THREE, 2.0, 0.7, 2.2, 0, 'steel'),
   ], 'steel'), at(jicAdapter(S, THREE, 24), [0, u(2.9), 0]));
   const fl13 = add(A13, [0, 0, u(4.5)]);
   P('13', F(put(ad13, fl13, [0, 0, -1])), [0, 0, 0.15]);
-  P('15', F(flexHose(fB, [0, 1, 0], fl13, [0, 0, 1], [[2.68, 1.2, -0.02], [2.84, 1.18, -0.16], [2.86, 1.02, -0.27]])), [0.1, 0.35, 0.05]);
+  P('15', F(flexHose(fA, [0, 1, 0], fl13, [0, 0, 1], 0.09, 0.03)), [0.1, 0.35, 0.05]);
   // 1 — collier 2 3/8 po autour du corps de l'adaptateur, pattes contre l'âme ; 21 + 24 + 25
   const zc1 = A13[2] + u(1.6);
   P('1', F(group(merged([

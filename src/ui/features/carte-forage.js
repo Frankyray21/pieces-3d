@@ -9,10 +9,12 @@
 //    carte-forage/lecture.js, adresse #carte-forage-dd.lire), Ouvrir / Fermer
 //    (page tournée), Retourner (demi-tour), Redresser (carte remise droite).
 // Un toucher sans glisser sélectionne la pièce, comme ailleurs sur le site ;
-// glisser hors de la carte fait tourner la vue, comme d'habitude.
+// glisser hors de la carte fait tourner la vue, comme d'habitude ; deux doigts,
+// même posés sur la carte, la rapprochent.
 import * as THREE from 'three';
-import { poser, ANGLE, VOLET } from '../../models/carte-forage-dd/index.js';
+import { poser, ANGLE, VOLET } from '../../refonte/carte-forage-dd/index.js';
 import { lire } from './carte-forage/lecture.js';
+import { deuxiemeDoigt, estRendu, rendreDoigt } from '../deuxdoigts.js';
 import './carte-forage.css';
 
 const EQ = 'carte-forage-dd';
@@ -165,7 +167,12 @@ export default {
     }
 
     const surAppui = (e) => {
-      if (!carte || e.target !== ctx.viewer.canvas || (e.pointerType === 'mouse' && e.button !== 0) || geste) return;
+      if (!carte || e.target !== ctx.viewer.canvas || estRendu(e) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (geste) {
+        // Deuxième doigt sur la carte tenue : on la lâche, la visionneuse zoome avec les deux.
+        if (deuxiemeDoigt(e, geste.id)) { const g = geste; lacher(); rendreDoigt(ctx.viewer.canvas, g); }
+        return;
+      }
       const h = saisi(e);
       if (!h) return; // hors de la carte : la vue tourne, comme d'habitude
       // La carte est saisie : la visionneuse ne fait pas tourner la vue.
@@ -211,14 +218,15 @@ export default {
     const surRelache = (e) => {
       if (!geste || e.pointerId !== geste.id) return;
       e.stopPropagation();
+      // Simple toucher : sélection de la pièce, comme un clic ailleurs sur le site.
+      if (!geste.bouge) { const { ref } = geste; geste = null; if (e.type === 'pointerup') ctx.viewer.select(ref); return; }
+      lacher();
+    };
+    /** Fin du geste : une page tirée ne reste pas en l'air. */
+    const lacher = () => {
       const g = geste;
       geste = null;
-      if (!g.bouge) {
-        // Simple toucher : sélection de la pièce, comme un clic ailleurs sur le site.
-        ctx.viewer.select(g.ref);
-        return;
-      }
-      if (g.quoi === 'page') {
+      if (g.bouge && g.quoi === 'page') {
         // Relâchée : la page se pose du côté où elle allait (ou du plus proche).
         const a = carte.pli.rotation.y;
         const versFermee = Math.abs(g.vit) > 1.2 ? g.vit > 0 : a > Math.PI / 2;

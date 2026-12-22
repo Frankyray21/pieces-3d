@@ -35,6 +35,7 @@
 import { peint, HORS_ROUGE_STD } from '../../du311/peinture.js';
 import { M, body, flex } from '../layout.js';
 import { GR, PIPE, oilCooler } from './_fronta.js';
+import { arrondi, reprise, teteBride } from './_boyaux.js';
 import { PIPE314 } from './P314.js';
 
 const IN = 0.0254;
@@ -182,11 +183,12 @@ function P208(api) {
     at(S.torus(0.04, 0.04, 'castIron', { axis: 'z', seg: 24 }), [F2[0] + 0.04, y2 + 0.06, F2[2]]),
   ), [-0.1, 0.45, 0.2]);
   // 37 — flexible à bride 2 po : du coude, au-dessus de l'articulation, jusqu'au collet arrière de P216
-  const e0 = [F2[0] + 0.07 + elbowDir.x * 0.02, y2 + 0.1, F2[2]];
-  const R = PIPE.rear;
-  const end = R.pos, pre = R.pos.map((v, k) => v + R.dir[k] * 0.16);
-  P('37', flex(S, [e0, [e0[0] + 0.15, e0[1] + 0.06, e0[2] - 0.05], [-0.55, 1.08, 0.12], [0, 1.02, -0.12], [pre[0] - 0.15, pre[1] + 0.06, pre[2] - 0.04], pre, end],
-    ['chassis', 'chassis', 'chassis', ['chassis', 'front', 0.5], 'front', 'front', 'front'], 1.35 * IN, 'hose', { seg: 48 }), [0, 0.3, 0]);
+  const e0 = [F2[0] + 0.07 + elbowDir.x * 0.02, y2 + 0.1, F2[2]], r37 = 1.35 * IN;
+  const R = PIPE.rear, e2 = teteBride({ p: R.pos, d: R.dir }, r37), k2 = e2.p.clone().addScaledVector(e2.d, 0.14);
+  // Le coude 35 regarde vers le haut (collet de P314) : le flexible retombe sur le plancher de la cabine, passe dessous
+  // et rejoint le collet avant. Corps « front » pour les derniers points, rien entre les deux châssis (articulation).
+  const t37 = reprise(arrondi([e0, [e0[0] + 0.07, e0[1] + 0.07, e0[2]], [-0.78, 1.09, 0.2], [-0.2, 0.99, -0.12], [0.06, 0.9, -0.31], k2, e2.p], [0.14, 0.24, 0.3, 0.26, 0.26], 0.04), [0, 0.08, 0.17, 0.27, 0.38, 0.49, 0.6, 0.86, 0.93, 1]);
+  P('37', group(flex(S, t37.map((p) => p.toArray()), t37.map((_, i) => (i < 7 ? 'chassis' : 'front')), r37, 'hose', { seg: 64, radial: 16 }), body('front', e2.objet)), [0, 0.3, 0]);
   return { view: { dir: [1.0, 0.75, 1.25] } };
 }
 

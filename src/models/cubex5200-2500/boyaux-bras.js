@@ -92,10 +92,11 @@ export function boyauxBras(B, cote) {
 }
 
 /**
- * Banc de commande manuel : corps de distributeurs derrière la plaque des leviers (details.js, bancLeviers, posé en p),
- * deux boyaux par levier, cylindre de commande sur le dessus et ses câbles gainés.
+ * Banc de commande manuel : corps de distributeurs derrière la plaque des leviers (details.js, bancLeviers, posé en p) et
+ * cylindre de commande sur le dessus. Les orifices sont sur la face opposée aux leviers (photo du banc) ; les boyaux et
+ * les câbles sont dans boyaux-liste.js.
  */
-export function boyauxCommande(p = [-0.2, 1.0, 0.43], n = 7) {
+export function corpsCommande(p = [-0.2, 1.0, 0.43], n = 7) {
   const B = bag();
   const [x, y, z] = p;
   const pas = 0.075, h = n * pas + 0.06;
@@ -106,36 +107,11 @@ export function boyauxCommande(p = [-0.2, 1.0, 0.43], n = 7) {
     B.add('darkSteel', xf(box(0.11, pas - 0.004, 0.12, 0.004), [xc, yy, zc]));
     B.add('steel', xf(cyl(0.006, 0.02, { seg: 8 }), [xc + 0.04, yy, zc + 0.065], [Math.PI / 2, 0, 0]));
   }
-  B.add('darkSteel', xf(box(0.11, 0.03, 0.12, 0.004), [xc, y + 0.015, zc]));
-  // Deux orifices par section sur la face arrière (-X) ; les boyaux tombent en nappe derrière le banc et plongent au
-  // plancher (photo : faisceau serré de boyaux noirs et verts sous le banc).
-  for (let i = 0; i < n; i++) {
-    const yy = y + h - 0.05 - i * pas;
-    for (const [j, dz] of [[0, -0.03], [1, 0.03]]) {
-      const a = [xc - 0.055, yy, zc + dz];
-      const ecart = 0.022 + 0.011 * i + 0.006 * j;
-      const sol = [xc - 0.07 - ecart, 0.985, zc + dz * 1.3 - 0.01 * i];
-      flex(B, a, [-1, 0, 0], sol, [0, 1, 0], [
-        [a[0] - ecart * 0.8, yy - 0.015, a[2]],
-        [sol[0] + 0.004, (yy + 0.985) / 2, (a[2] + sol[2]) / 2],
-      ], 0.0085, { k: 0.8, cover: (i + j) % 3 ? 'hose' : vert(), ends: [true, false] });
-      B.add('black', new THREE.CylinderGeometry(0.014, 0.014, 0.01, 12).translate(sol[0], 0.98, sol[2]));
-    }
-  }
+  B.add('darkSteel', xf(box(0.11, 0.055, 0.12, 0.004), [xc, y + 0.0025, zc]));
   // Cylindre de commande couché sur le dessus du banc (photo : corps gris poussiéreux et son bloc de bout).
   const yt = y + h + 0.05;
   B.add('lightGrey', aim(cyl(0.035, 0.26, { seg: 20 }), V3([x - 0.03, yt, z - 0.05]), V3([1, 0, 0])));
   B.add('grey', xf(box(0.07, 0.08, 0.08, 0.006), [x + 0.13, yt, z - 0.05]));
   B.add('grey', xf(box(0.16, 0.012, 0.1, 0.003), [x + 0.02, y + h + 0.006, z - 0.05]));
-  // Ses deux câbles gainés (gaine spiralée au départ) pendent derrière le banc jusqu'au plancher.
-  const dep = [x - 0.16, yt, z - 0.05];
-  for (const [k, cover] of [[0, 'hose'], [1, creme()]]) {
-    const fin = [x - 0.2 - 0.05 * k, 0.99, z - 0.02 + 0.04 * k];
-    flex(B, dep, [-1, 0, 0], fin, [0, 1, 0], [
-      [dep[0] - 0.08, yt - 0.02, dep[2] + 0.02 * k],
-      [dep[0] - 0.1 - 0.04 * k, yt - 0.25, dep[2] + 0.03 * k],
-      [fin[0] + 0.01, 1.2, fin[2]],
-    ], 0.005 + 0.002 * k, { k: 0.6, cover, ends: [k === 0, false] });
-  }
   return B;
 }
