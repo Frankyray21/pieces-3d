@@ -688,7 +688,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     const avant = new Map(); // maillage ou arêtes → [matière, géométrie]
     for (const u of unites) for (const o of u.objs) o.traverse((m) => { if (m.isMesh || m.isLine) avant.set(m, [m.material, m.geometry]); });
     const cles = unites.map((u) => u.cle), listes = unites.map(etats);
-    for (const g of fantomes) g.visible = true; // (maj() les cache ensuite)
+    for (const g of fantomes) g.visible = true; // (cote() les cache ensuite)
     const n = Math.max(...listes.map((l) => l.length));
     try {
       for (let k = 0; k < n; k++) {
@@ -1021,7 +1021,6 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     tournerAxe(ecrou, R_?.tete ? -R_.ecrou * 2.5 * Math.PI : 0, R_?.tete ? -R_.ecrou * 1.25 * PAS_ECROU : 0); // 1 tour 1/4 (valeur non validée) : il s'éloigne du corps, vers la couronne
     gLance.position.x = glisse; gTire.position.x = glisse + seule;
     for (const v of verrous) v.rotation.z = -v.userData.s * aV;
-    for (const g of fantomes) g.visible = !aSec && Math.abs(angleVue) > 0.1;
     // le piston monte avec la douille (gLance) ; son ressort s'écrase contre le guide, vissé au bout du col
     etirer(ressortP, loc(bRessortP.min.x), loc(bRessortP.max.x), loc(bRessortP.min.x) + glisse, loc(bRessortP.max.x), pRessortP);
     // ressort de compression : de l'écrou du bas (fixe) au roulement qui le coiffe (suit le tube intérieur)
@@ -1128,6 +1127,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     groupe.scale.y = pivotVue.scale.y = haut;
     pivotVue.rotation.x = haut * a;
     for (const o of demis) { o.rotation.x = a; o.scale.y = haut; }
+    for (const g of fantomes) g.visible = Math.abs(a) > 0.1; // (verrou passé derrière le plan de coupe)
     cle.position.y = Y_CLE * sigma; contre.position.y = Y_CONTRE * sigma; ciel.position.y = sigma; reel.appoint.position.y = Y_APPOINT * sigma;
     scene.environmentRotation.z = ((1 - sigma) * Math.PI) / 2;
   }

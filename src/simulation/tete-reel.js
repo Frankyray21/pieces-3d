@@ -35,7 +35,7 @@ export function creerReel({ basse = false, rayon = 0.045, avant = 0.25, apres = 
   /** Comme applyState(objet, etat, coupe) du catalogue, mais les matières d'ici gardent leur programme. */
   function etat(objet, e, coupe = false) {
     objet.traverse((o) => {
-      if (!o.isMesh) return;
+      if (!o.isMesh || o.userData.tranche) return; // (tranches, copies des verrous vues à travers l'eau : elles gardent leur matière)
       const b = (o.userData.baseMaterial ||= o.material);
       if (!b.userData.reel) { applyState(o, e, coupe); return; }
       o.material = coupe ? coupee(b, o.userData.aTranche) : b;
@@ -104,7 +104,7 @@ export function creerReel({ basse = false, rayon = 0.045, avant = 0.25, apres = 
   }
   const _v = new THREE.Vector3(), _i = new THREE.Matrix4(), _A = new THREE.Matrix4(), _T = new THREE.Matrix4(), _r = new THREE.Matrix4();
   let suivante = 0; // tranche à refaire la prochaine
-  const TEMPS_TRANCHES = 5; // ms par image pour refaire des tranches (toujours une au moins)
+  const TEMPS_TRANCHES = 2.5; // ms par image pour refaire des tranches (toujours une au moins)
   /**
    * À chaque image, après les mouvements et le tour de la vue, avant le rendu : tranches et ombres de contact.
    * a : tour des pièces autour de l'axe dans le repère de la coupe (coupe-orientation.js ; le plan de coupe reste z = 0).
