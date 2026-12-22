@@ -2511,7 +2511,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (TI.teteCat) TI.teteCat.position.x = -L_TUBE + 0.02 - ferme * ALLONGE - appui;
     if (monteEau != null && Math.abs(ferme - fermeEau) > 0.0002) { fermeEau = ferme; construireEau(cheminEau, monteEau - ferme, ecartEau - ferme); }
     TI.g.visible = tiVisible;
-    const lgVue = Math.min(Math.max(passe * (L_TUBE - 0.08), sq || eclatee ? 0 : LG_VUE * bitVue), entree.maj(k == null ? dtReel : 1e9)), // (vue « Bit » en début de passe : assez de core pour le voir passer le core lifter)
+    const lgFin = Math.max(passe * (L_TUBE - 0.08), sq || eclatee ? 0 : LG_VUE * R.carotte * bitVue), lgVue = Math.min(lgFin, entree.maj(k == null ? dtReel : 1e9)), // (vue « Bit » en début de passe : assez de core pour le voir passer le core lifter)
       arrive = sq?.arrive ?? entree.arrive; // (elle entre par la face de la bit : coupe-bit.js)
     TI.carotte.scale.x = Math.max(0.0001, lgVue);
     // la carotte reste prise dans le roc pendant que les tiges et le tube montent ; cassée, elle monte avec le tube
@@ -2641,7 +2641,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const lev = XB_CASSURE - xBas;
       Object.assign(etat, {
         voileRoc, dt, dtReel, k, passe, fore, rpm: f.rpm || 0, prof, decal, recul, casse, levee: TI.g.visible ? (lev > 1e-7 ? lev : 0) : 1,
-        e, eclatee, xCarottier: carottier.position.x, xTI: TI.g.position.x, tiVisible: TI.g.visible, lgCarotte: lg,
+        e, eclatee, reste: entree.reste(lgFin), xCarottier: carottier.position.x, xTI: TI.g.position.x, tiVisible: TI.g.visible, lgCarotte: lg,
         xBasCarotte: xBas, pres: sq?.c.vue === 'pres', gros: sq?.gros ?? 0, vide: sansCarotte, bitFermee: bitVue * bitPleine,
       });
     }
@@ -2662,7 +2662,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       ['tiges', true, carottier.position.x, xCollet, carottier.position.x],
       // haut de la carotte : pendant le forage et quand elle casse (ensuite, elle suit son tube)
       // (cassée : son nom peut se poser n'importe où sur elle, la vue de près ne montre pas son haut)
-      ['carotte', TI.g.visible && !sansCarotte && (k == null ? passe > 0.01 && (!!sq || !bitVue || passe * (L_TUBE - 0.08) > LG_VUE) : k < 0.12), TI.g.position.x + TI.carotte.position.x, null,
+      ['carotte', TI.g.visible && !sansCarotte && (k == null ? passe > 0.01 && (!!sq || !bitVue || passe * (L_TUBE - 0.08) > LG_VUE * R.carotte) : k < 0.12), TI.g.position.x + TI.carotte.position.x, null,
         k != null ? TI.g.position.x + TI.carotte.position.x + TI.carotte.scale.x : null],
     ], k != null);
     if (sq?.pos) { // (trajets : pas de « monte » avant « décolle ! », ni pour le tube plein arrêté au collet ; l'overshot qui freine le dit)
@@ -2895,7 +2895,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     reperesBit.maj({ pres: vueT ? 0 : bitVue, face: lisse(kFace), pleine: bitPleine, carotte: !sansCarotte && k == null, arrive, avant: avantFace(arrive), coupe: fore && (f.rpm || 0) > 30, x: carottier.position.x, vide: sansCarotte && !!tubeAuFond() });
     if (TI.teteCat) TI.teteCat.visible = !(kFace > 0.9 && deBout()); // (de face, la tête est 3 m derrière la bit)
     sortiesBit.maj({ a: vueT || !aides.actif ? 0 : Math.max(lisse(2 * kFace - 1) * (debit > 0.02 ? 1 : 0.7), lisse(3 * pivotBit.w - 2)), coule: pivotBit.w > 0 ? 1 : Math.min(1, debit * 2), dt: pivotBit.w > 0 ? dtReel : Math.min(dt, 1.5 * dtReel), tourne: vueLibre.tour.haut * (vueLibre.tour.a - angle * 2 * Math.PI), x: carottier.position.x });
-    poudreBit.maj({ a: couronneOn && fore && debit > 0.05 ? bitVue * lisse(2 * bitPleine - 1) * (1 - lisse(2 * kFace)) : 0, aides: aides.actif, phi: vueLibre.tour.haut * (vueLibre.tour.a - angle * 2 * Math.PI), omega: -vueLibre.tour.haut * 2 * Math.PI * tours, dt: Math.min(dt, 1.5 * dtReel) * Math.min(1, 1.5 * debit), dtReel, x: carottier.position.x });
+    poudreBit.maj({ a: couronneOn && fore && debit > 0.05 && vient.x > -0.02 ? bitVue * lisse(2 * bitPleine - 1) * (1 - lisse(2 * kFace)) : 0, aides: aides.actif, phi: vueLibre.tour.haut * (vueLibre.tour.a - angle * 2 * Math.PI), omega: -vueLibre.tour.haut * 2 * Math.PI * tours, dt: Math.min(dt, 1.5 * dtReel) * Math.min(1, 1.5 * debit), dtReel, x: carottier.position.x });
     FORCE_HACHURES.value = transparence ? 0 : 1;
     if (vueT) { TT.transparence(transparence); TT.sansCarotte(sansCarotte); } else verre.maj(transparence && !bitNette);
     majAides(sq, f, { tP, uD, clac: eclatee ? sortie.clac : -1, k, passe, fore, debit, dt, dtReel, vueT, eclatee: e > 0.5, nomme: null, direct, cle: cleEtape, x: xVueC, prof, pr, bleue: bleue && visEau > 0.05, vu: visEau, dort: eauDort.visible && uDort.uOpacite.value > 0.3 && xVueC + demiVue > trou.collet + 1, dejaDit: !vueT && nomsCoupe.dit(/^ne tourne/) }); // aides visuelles (coupe-pedago.js ; après les tranches de la tête)
