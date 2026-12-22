@@ -1,22 +1,19 @@
 // Clés à tuyau droites de 6 à 60 po, refaites à neuf d'après la fiche des cotes. Relevé : RELEVE.md.
 import * as THREE from 'three';
-import { outil, preparer } from '../../models/patine-outils.js';   // matière et patine seulement, aucune géométrie
+import { preparer } from '../../models/patine-outils.js';   // distances aux arêtes seulement, aucune géométrie
+import { peinture, metal } from '../_cles/matiere.js';
 import { geometries, GRANDEURS } from './forme.js';
 
 export { geometries, masse, cotes, FICHE, GRANDEURS, IN } from './forme.js';
 
-const teinte = (m) => { m.vertexColors = true; return m; };
 let M = null;
 function matieres() {
   M ||= {
-    // Émail rouge sur fonte : grain de sable visible, un peu de poussière, quelques éclats.
-    rouge: teinte(outil('refonte-cle-rouge', 'red', { color: 0x9c1114, roughness: 0.46, clearcoat: 0.5, clearcoatRoughness: 0.24 }, 'cast', { env: 1.05, fine: 0.075, wave: 0.016, tint: 0.1, rough: 0.2, fs: 55 },
-      { arete: 0.0003, eclats: 0.16, eraflures: 0.35, poussiere: 0.16, crasse: 0.2, f: 7 })),
-    // Acier forgé et trempé des mâchoires : gris sombre satiné ; dents et écrou plus clairs.
-    forge: teinte(outil('refonte-cle-forge', 'darkSteel', { color: 0x77756f, metalness: 0.92, roughness: 0.42 }, 'cast', { env: 1.9, fine: 0.05, wave: 0.01, tint: 0.12, rough: 0.16, fs: 45 },
-      { arete: 0.0004, eclats: 0, eraflures: 0.4, poussiere: 0.14, crasse: 0.32, f: 9, fond: 0xc8c6c0, fondMetal: 1, fondRugosite: 0.3 })),
-    ecrou: teinte(outil('refonte-cle-ecrou', 'steel', { color: 0xa9aaa8, roughness: 0.36 }, 'machined', { env: 2, stretch: 1, fs: 30 },
-      { arete: 0.0002, eclats: 0, eraflures: 0.3, poussiere: 0.12, crasse: 0.35, f: 9, fond: 0xd0cec8, fondMetal: 1, fondRugosite: 0.28 })),
+    // Émail rouge sur fonte : grain de coulée, arêtes écaillées par endroits, crasse dans la gorge du manche et aux joints.
+    rouge: peinture('refonte-cle-rouge', { color: 0x90100f, roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.22 }, { usure: -0.03, bord: 0.0007, grain: 0.1, gros: 1.1, crasse: 0.9, poussiere: 0.18, rayures: 0.5 }),
+    // Acier forgé et trempé des mâchoires : peau de forge sombre, arêtes et sommets du filet polis.
+    forge: metal('refonte-cle-forge', { color: 0x6b6862, metalness: 0.86, roughness: 0.56 }, { usure: 0.34, bord: 0.0008, grain: 0.1, gros: 1, crasse: 0.85, poussiere: 0.14, rayures: 0.5, fond: 0xa6a39c }, 1.2),
+    ecrou: metal('refonte-cle-ecrou', { color: 0x8f8d88, metalness: 0.95, roughness: 0.42 }, { usure: 0.45, bord: 0.0006, grain: 0.05, gros: 0.7, crasse: 0.8, poussiere: 0.1, rayures: 0.35, fond: 0xc3c0b8 }, 1.3),
   };
   return M;
 }
@@ -35,7 +32,7 @@ export function cle(taille, ouverture = null, fin = 1) {
 function P001(api) {
   let x = 0;
   GRANDEURS.forEach((t, i) => {
-    const f = t < 14 ? 0.52 : t < 36 ? 0.58 : 0.67, o = cle(t, null, f), { W, T } = geometries(t, null, f).c, g = new THREE.Group();
+    const f = t < 14 ? 0.52 : t < 36 ? 0.56 : 0.65, o = cle(t, null, f), { W, T } = geometries(t, null, f).c, g = new THREE.Group();
     g.add(o);
     g.rotation.x = Math.PI / 2;            // manche le long de Z, épaisseur à la verticale
     g.position.set(x, T / 2, 0);           // posée sur l'écrou, la pièce la plus épaisse

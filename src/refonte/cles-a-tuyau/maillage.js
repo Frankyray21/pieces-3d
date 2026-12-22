@@ -1,7 +1,9 @@
 // Pièces coulées et forgées : solides décrits par une distance signée (congés fondus, arêtes adoucies), puis maillés sur
 // une grille à pas variable (un sommet par case traversée, ramené sur la surface). Normales prises sur la surface même :
-// une fonte lisse avec peu de triangles. Les creux reçoivent un ton plus sombre (poussière grasse retenue).
+// une fonte lisse avec peu de triangles. Chaque sommet porte aEtat = [creux, exposé, graine] : la matière (_cles/matiere.js)
+// met la crasse dans les creux et l'usure sur les arrondis exposés.
 import * as THREE from 'three';
+import GLYPHES from '../_cles/glyphes.js';
 
 export const borne = (v, a, b) => Math.min(b, Math.max(a, v));
 /** Passage doux de 0 à 1 entre a et b. */
@@ -18,7 +20,9 @@ export const epaissir = (d2, z, h, r) => {
 /** Distance signée à un polygone [[x, y], …] (négative dedans). */
 export function polygone(pts) {
   const n = pts.length;
+  let mx = NaN, my = NaN, md = 0;   // dernier point calculé : même contour à toutes les hauteurs z
   return (x, y) => {
+    if (x === mx && y === my) return md;
     let d = 1e9, s = 1;
     for (let i = 0, j = n - 1; i < n; j = i++) {
       const [ax, ay] = pts[i], [bx, by] = pts[j];
@@ -28,7 +32,8 @@ export function polygone(pts) {
       const c1 = y >= ay, c2 = y < by, c3 = ex * wy > ey * wx;
       if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) s = -s;
     }
-    return s * Math.sqrt(d);
+    mx = x; my = y;
+    return (md = s * Math.sqrt(d));
   };
 }
 /** Suite de valeurs de a à b au pas donné. */
@@ -36,11 +41,12 @@ export const pas = (a, b, p) => { const n = Math.max(1, Math.round((b - a) / p))
 /** Courbe lisse passant par des points du plan, échantillonnée. */
 export const courbe = (pts, n) => new THREE.SplineCurve(pts.map(([x, y]) => new THREE.Vector2(x, y))).getPoints(n).map((p) => [p.x, p.y]);
 
-/** Maille la surface f(x, y, z) = 0 sur la grille X × Y × Z. ombre : portée (m) du noircissement des creux. */
-export function mailler(f, X, Y, Z, ombre) {
+/** Maille la surface f(x, y, z) = 0 (symétrique en z) sur la grille X × Y × Z. ombre : portée (m) des creux ; expo : portée des arrondis exposés. */
+export function mailler(f, X, Y, Z, ombre, expo = ombre * 0.8) {
   const nx = X.length, ny = Y.length, nz = Z.length, id = (i, j, k) => (k * ny + j) * nx + i;
   const V = new Float32Array(nx * ny * nz);
-  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) V[id(i, j, k)] = f(X[i], Y[j], Z[k]);
+  // Pièces symétriques de part et d'autre de z = 0 : une moitié calculée, l'autre recopiée ; Z en dernier (contours en mémoire).
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) for (let k = 0; 2 * k < nz; k++) V[id(i, j, k)] = V[id(i, j, nz - 1 - k)] = f(X[i], Y[j], Z[k]);
   const e = 1e-5, sommet = new Int32Array(nx * ny * nz).fill(-1), P = [], N = [], C = [], I = [];
   const grad = (x, y, z) => {
     const g = [f(x + e, y, z) - f(x - e, y, z), f(x, y + e, z) - f(x, y - e, z), f(x, y, z + e) - f(x, y, z - e)];
@@ -63,7 +69,7 @@ export function mailler(f, X, Y, Z, ombre) {
     }
     let p = s.map((q) => q / n), g;
     const o = [...p], lim = [xs[1] - xs[0], ys[1] - ys[0], zs[1] - zs[0]];
-    for (let it = 0; it < 4; it++) {
+    for (let it = 0; it < 3; it++) {
       g = grad(...p);
       const d = f(...p) / Math.max(g[3], 0.3);
       p = p.map((q, m) => borne(q - g[m] * d, o[m] - lim[m] * 0.6, o[m] + lim[m] * 0.6));
@@ -74,7 +80,9 @@ export function mailler(f, X, Y, Z, ombre) {
     let c = 0;
     for (const r of [0.35, 0.7, 1]) c += borne(1 - f(p[0] + g[0] * r * ombre, p[1] + g[1] * r * ombre, p[2] + g[2] * r * ombre) / (r * ombre), 0, 1);
     c = borne(c / 3, 0, 1);
-    C.push(1 - 0.62 * c, 1 - 0.66 * c, 1 - 0.7 * c);
+    let v2 = 0;
+    for (const r of [0.6, 1]) v2 += borne(1 + f(p[0] - g[0] * r * expo, p[1] - g[1] * r * expo, p[2] - g[2] * r * expo) / (r * expo), 0, 1);
+    C.push(c, borne(v2 * 1.1, 0, 1), 0);
   }
   const face = (a, b, c, d, inv) => {
     if (a < 0 || b < 0 || c < 0 || d < 0) return;
@@ -92,13 +100,13 @@ export function mailler(f, X, Y, Z, ombre) {
   return geometrie(P, I, N, C);
 }
 
-/** Géométrie à partir de listes ; normales et teinte calculées si absentes. */
+/** Géométrie à partir de listes ; normales calculées si absentes ; C : aEtat. */
 export function geometrie(P, I, N = null, C = null) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   if (I) g.setIndex(I);
   if (N) g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); else g.computeVertexNormals();
-  g.setAttribute('color', new THREE.Float32BufferAttribute(C || new Float32Array(P.length).fill(1), 3));
+  g.setAttribute('aEtat', new THREE.Float32BufferAttribute(C || new Float32Array(P.length), 3));
   g.userData.edgeAngle = 180;
   return g;
 }
@@ -116,47 +124,28 @@ export function volume(g) {
   return { v, m };
 }
 
-// Lettres bâton en lignes brisées, dans une case de 1 de haut ; largeur en dernier.
-const LETTRES = {
-  R: [[[0, 0], [0, 1], [0.38, 1], [0.55, 0.87], [0.55, 0.64], [0.38, 0.5], [0, 0.5]], [[0.28, 0.5], [0.58, 0]], 0.58],
-  I: [[[0, 1], [0, 0]], 0],
-  D: [[[0, 0], [0, 1], [0.32, 1], [0.52, 0.86], [0.6, 0.62], [0.6, 0.38], [0.52, 0.14], [0.32, 0], [0, 0]], 0.6],
-  G: [[[0.6, 0.82], [0.46, 0.97], [0.28, 1], [0.08, 0.86], [0, 0.5], [0.08, 0.14], [0.28, 0], [0.48, 0.03], [0.6, 0.18], [0.6, 0.45], [0.36, 0.45]], 0.6],
-  0: [[[0.28, 1], [0.08, 0.88], [0, 0.5], [0.08, 0.12], [0.28, 0], [0.48, 0.12], [0.56, 0.5], [0.48, 0.88], [0.28, 1]], 0.56],
-  1: [[[0, 0.8], [0.2, 1], [0.2, 0]], 0.2],
-  2: [[[0, 0.78], [0.1, 0.95], [0.28, 1], [0.48, 0.9], [0.52, 0.7], [0.42, 0.5], [0, 0], [0.55, 0]], 0.55],
-  3: [[[0, 0.88], [0.24, 1], [0.48, 0.9], [0.5, 0.68], [0.24, 0.53], [0.52, 0.38], [0.52, 0.14], [0.26, 0], [0, 0.1]], 0.52],
-  4: [[[0.42, 0], [0.42, 1], [0, 0.3], [0.58, 0.3]], 0.58],
-  6: [[[0.48, 0.95], [0.24, 0.96], [0.05, 0.7], [0, 0.32], [0.1, 0.07], [0.28, 0], [0.48, 0.1], [0.54, 0.32], [0.46, 0.52], [0.26, 0.58], [0.05, 0.44]], 0.54],
-  8: [[[0.28, 0.54], [0.06, 0.66], [0.06, 0.88], [0.28, 1], [0.5, 0.88], [0.5, 0.66], [0.28, 0.54], [0.03, 0.4], [0.02, 0.13], [0.28, 0], [0.54, 0.13], [0.53, 0.4], [0.28, 0.54]], 0.56],
-  '"': [[[0, 1], [0, 0.72]], [[0.18, 1], [0.18, 0.72]], 0.18],
-};
-/** Adoucit les coins ouverts d'une ligne brisée (les angles francs restent). */
-function adoucir(l) {
-  const out = [l[0]], ferme = l.length > 3 && Math.hypot(l[0][0] - l.at(-1)[0], l[0][1] - l.at(-1)[1]) < 1e-9;
-  for (let i = 1; i < l.length - 1; i++) {
-    const [a, b, c] = [l[i - 1], l[i], l[i + 1]], u = [b[0] - a[0], b[1] - a[1]], v = [c[0] - b[0], c[1] - b[1]];
-    if ((u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v)) < 0.15) out.push(b);
-    else out.push([b[0] - u[0] / 4, b[1] - u[1] / 4], [b[0] + v[0] / 4, b[1] + v[1] / 4]);
-  }
-  out.push(ferme ? out[0] : l.at(-1));
-  return out;
-}
-/** Marque venue de fonte : lettres en relief (traits bombés de demi-largeur r), hauteur h, centrée, face vers +Z. */
-export function marque(texte, h, r) {
-  const P = [], I = [], ecart = 0.3, L = [...texte].map((c) => LETTRES[c]);
-  let x0 = -(L.reduce((t, l) => t + l.at(-1) + ecart, -ecart)) / 2;
-  for (const l of L) {
-    for (const ligne of l.slice(0, -1).map(adoucir)) for (let i = 0; i < ligne.length - 1; i++) {
-      const [a, b] = [ligne[i], ligne[i + 1]].map(([x, y]) => [(x0 + x) * h, (y - 0.5) * h]);
-      const u = [b[0] - a[0], b[1] - a[1]], n = Math.hypot(...u); u[0] *= r / n; u[1] *= r / n;
-      const o = P.length / 3;
-      // Trait à dos arrondi, un peu débordant à chaque bout : les coins se recouvrent sans trou.
-      for (const [q, s] of [[a, -1], [b, 1]]) for (const [t, z, e] of [[1, -0.3, 0.9], [0.55, 0.8, 0.45], [-0.55, 0.8, 0.45], [-1, -0.3, 0.9]]) P.push(q[0] + s * u[0] * e - u[1] * t, q[1] + s * u[1] * e + u[0] * t, z * r);
-      for (let j = 0; j < 3; j++) I.push(o + j, o + j + 1, o + 4 + j, o + j + 1, o + 5 + j, o + 4 + j);
-      I.push(o, o + 2, o + 1, o, o + 3, o + 2, o + 4, o + 5, o + 6, o + 4, o + 6, o + 7);
+/**
+ * Marque venue de fonte : lettres en relief à arête adoucie, h de haut, saillie s, centrées, face vers +Z, pied à z = 0.
+ * Creux au pied (crasse retenue autour des lettres) ; jamais écaillées (exposé = −1), donc sans liseré.
+ */
+export function marque(texte, h, s) {
+  const k = h / 1013, P = [], E = [], b = Math.min(0.35 * s, 0.03 * h);
+  let x = -[...texte].reduce((t, c) => t + GLYPHES[c].ha, 0) * k / 2;
+  for (const c of texte) {
+    const t = GLYPHES[c].o.split(' '), p = new THREE.ShapePath(), n = () => +t[i++];
+    let i = 0;
+    while (i < t.length) {
+      const q = t[i++];
+      if (q === 'm') p.moveTo(n(), n()); else if (q === 'l') p.lineTo(n(), n());
+      else { const u = n(), v = n(), a = n(), d = n(); p.quadraticCurveTo(a, d, u, v); }
     }
-    x0 += l.at(-1) + ecart;
+    const g = new THREE.ExtrudeGeometry(p.toShapes(), { depth: (1.3 * s - b) / k, bevelEnabled: true, bevelThickness: b / k, bevelSize: b / k, bevelOffset: -b / k / 2, bevelSegments: 1, curveSegments: h < 0.02 ? 2 : 3 });
+    const a = (g.index ? g.toNonIndexed() : g).attributes.position.array;
+    for (let j = 0; j < a.length; j += 9) {
+      if (Math.max(a[j + 2], a[j + 5], a[j + 8]) < 1e-3) continue;   // dessous noyé
+      for (let q = 0; q < 9; q += 3) { const z = a[j + q + 2] * k - 0.3 * s; P.push(a[j + q] * k + x, a[j + q + 1] * k - h / 2, z); E.push(z < 0.4 * s ? 0.9 : 0.05, -1, 0); }
+    }
+    x += GLYPHES[c].ha * k;
   }
-  return geometrie(P, I);
+  return geometrie(P, null, null, E);
 }

@@ -3,17 +3,16 @@
 // depuis le bord avant (côté goupille). Modèle : X = x centré, Y = y, Z vers l'avant.
 import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
-import { outil, avecPatine } from '../../models/patine-outils.js';   // matière et patine seulement, aucune géométrie
+import { avecPatine } from '../../models/patine-outils.js';   // distances aux arêtes seulement, aucune géométrie
+import { peinture, etat } from '../_cles/matiere.js';
 
 export const IN = 0.0254;
 const RAD = Math.PI / 180, CX = 12.75, CD = 4.5;
 const X = (x) => (x - CX) * IN, Z = (d) => (CD - d) * IN, W = (x, y, d) => [X(x), y * IN, Z(d)];
 
-// Peinture rouge d'atelier (photo du support) : acier peint après soudage, un peu poussiéreux, frotté là où on pose l'outil.
-const ROUGE = () => outil('refonte-support-rouge', 'red', { color: 0xa81519, roughness: 0.44, clearcoat: 0.55, clearcoatRoughness: 0.24 }, 'paint', { fine: 0.02, wave: 0.008 },
-  { arete: 0.00045, eclats: 0.14, eraflures: 0.4, poussiere: 0.17, crasse: 0.2, f: 5 });
-const CORDON = () => outil('refonte-support-cordon', 'red', { color: 0x9c1317, roughness: 0.5, clearcoat: 0.45, clearcoatRoughness: 0.3 }, 'cast', { env: 1, fine: 0.05 },
-  { arete: 0, eclats: 0, eraflures: 0, poussiere: 0.3, crasse: 0.5, f: 12 });
+// Peinture rouge d'atelier (photo du support) : laque sur acier soudé, éclats aux arêtes, crasse au pied des cordons.
+const ROUGE = () => peinture('refonte-support-rouge', { color: 0xa31114, roughness: 0.38, clearcoat: 0.75, clearcoatRoughness: 0.16 }, { usure: 0.16, bord: 0.0011, grain: 0.035, gros: 1.3, crasse: 0.8, poussiere: 0.2, rayures: 0.7 });
+const CORDON = () => peinture('refonte-support-cordon', { color: 0x9b1013, roughness: 0.42, clearcoat: 0.65, clearcoatRoughness: 0.2 }, { usure: -0.05, bord: 0.0006, grain: 0.05, gros: 1, crasse: 0.95, poussiere: 0.3, rayures: 0 });
 
 const arc = (cx, cy, r, a0, a1, n = 10) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + ((a1 - a0) * i) / n) * RAD; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
 /** Polygone à coins arrondis : sommets [x, y, rayon]. */
@@ -38,7 +37,50 @@ function tole(pts, ep, d, trous = []) {
   m.position.z = Z(d);
   return m;
 }
-const soud = (pts, patte) => S.weld(pts.map((p) => W(...p)), patte * IN * 0.92, CORDON());
+/** Hasard fixe : deux vagues ou deux pièces ne sont jamais pareilles, mais le modèle est le même à chaque visite. */
+const alea = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+let NC = 0;
+/**
+ * Surface d'un cordon : coupe(l, s) → point du plan (po) à la longueur l et au travers s (0 à 1), sortie(l, s) → sens de
+ * la bosse. Vagues en croissant, de pas, de hauteur et de largeur inégaux ; creux entre les vagues et aux deux pieds.
+ */
+function vagues(L, patte, coupe, sortie, { ferme = false } = {}) {
+  const P = [], I = [], E = [], m = 7, g0 = 100 * ++NC, rangs = [];
+  let l = 0, k = 0;
+  while (l < L) { const p = patte * (0.36 + 0.13 * alea(g0 + k)); for (const [t, h] of [[0, 0], [0.22, 0.75], [0.55, 1], [0.85, 0.6]]) if (l + t * p < L) rangs.push([l + t * p, h, k, p]); l += p; k++; }
+  rangs.push([L, 0, ferme ? 0 : k, patte * 0.4]);
+  for (const [l, h, k, p] of rangs) {
+    const bout = ferme ? 1 : Math.min(1, 0.45 + (0.55 * Math.min(l, L - l)) / (0.5 * patte)), larg = bout * (0.94 + 0.16 * (alea(g0 + k * 1.7) - 0.5)), e = patte * bout * (0.1 + 0.07 * h + 0.05 * (alea(g0 + k * 2.3) - 0.5));
+    for (let j = 0; j < m; j++) {
+      const q = j / (m - 1), a = Math.sin(Math.PI * q), c = Math.min(L, Math.max(0, l - 0.55 * p * a + (ferme ? 0 : 0.3 * p))), o = coupe(c, q, larg), d = sortie(c, q);
+      P.push(...W(o[0] + d[0] * e * a, o[1] + d[1] * e * a, o[2] + d[2] * e * a)); E.push(Math.max((1 - h) * 0.6, a < 0.1 ? 0.95 : 0), a > 0.9 ? 0.35 * h : 0, 0);
+    }
+  }
+  const n = rangs.length, tri = (a, b, c) => I.push(a, b, c);
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j; tri(a, a + 1, a + m); tri(a + 1, a + m + 1, a + m); }
+  if (!ferme) for (const b of [0, (n - 1) * m]) for (let j = 1; j < m - 1; j++) (b ? tri(b, b + j + 1, b + j) : tri(b, b + j, b + j + 1));
+  let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.setAttribute('aEtat', new THREE.Float32BufferAttribute(E, 3));
+  g.computeVertexNormals();
+  // Faces vers l'extérieur : la bosse donne le bon côté.
+  const v = Math.floor(n / 2) * m + 3, d = sortie(rangs[Math.floor(n / 2)][0], 0.5), N = g.attributes.normal;
+  if (N.getX(v) * d[0] + N.getY(v) * d[1] - N.getZ(v) * d[2] < 0) { for (let i = 0; i < I.length; i += 3) [I[i + 1], I[i + 2]] = [I[i + 2], I[i + 1]]; g.setIndex(I); g.computeVertexNormals(); }
+  g.userData.edgeAngle = 180;
+  const o = new THREE.Mesh(g, CORDON()); o.userData.noEdges = true;
+  return o;
+}
+/** Cordon en filet : angle suivi le long de pts (po) ; u et v : sens des deux pattes, sur les deux tôles (par point ou fixes). */
+function soud(pts, patte, u, v, opt) {
+  const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(...pts[i].map((x, k) => x - pts[i - 1][k])));
+  const L = cum.at(-1), lit = (T, l) => { let i = 1; while (i < cum.length - 1 && cum[i] < l) i++; const t = (l - cum[i - 1]) / (cum[i] - cum[i - 1]); return T[i].map((x, k) => T[i - 1][k] + (x - T[i - 1][k]) * t); };
+  const U = Array.isArray(u[0]) ? u : pts.map(() => u), V = Array.isArray(v[0]) ? v : pts.map(() => v);
+  return vagues(L, patte, (l, q, k) => { const p = lit(pts, l), a = lit(U, l), b = lit(V, l); return p.map((x, i) => x + patte * k * ((1 - q) * a[i] + q * b[i]) - 0.02 * patte * (a[i] + b[i])); },
+    (l) => { const a = lit(U, l), b = lit(V, l); return a.map((x, i) => (x + b[i]) * Math.SQRT1_2); }, opt);
+}
+/** Cordon autour d'un rond de rayon r posé en (x, y, d). */
+function soudRond(x, y, d, r, patte) {
+  const A = Array.from({ length: 41 }, (_, i) => (i / 40) * 2 * Math.PI), dir = A.map((a) => [Math.cos(a), 0, Math.sin(a)]);
+  return soud(dir.map(([a, , b]) => [x + r * a, y, d + r * b]), patte, dir, [0, 1, 0], { ferme: true });
+}
 
 // ------------------------------------------------------------------ 1 : base pliée de 1/2 po
 function base() {
@@ -50,7 +92,9 @@ function base() {
   lignes.push([[0, 0], [T, 0], 1]);
   const pt = (x, y, d) => new THREE.Vector3(...W(x, y, d));
   // dessus plat : 1 à 25 po, 1 à 8 po de profondeur
-  quad(pt(R, H, 1), pt(L, H, 1), pt(L, H, 8), pt(R, H, 8));
+  // (dessus quadrillé : la crasse s'y ramasse au pied du montant, de la goupille et du tube)
+  const nx = 60, nd = 28, gx = (i) => R + ((L - R) * i) / nx, gd = (j) => 1 + (7 * j) / nd;
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nd; j++) quad(pt(gx(i), H, gd(j)), pt(gx(i + 1), H, gd(j)), pt(gx(i + 1), H, gd(j + 1)), pt(gx(i), H, gd(j + 1)));
   quad(pt(R, H - T, 8), pt(L, H - T, 8), pt(L, H - T, 1), pt(R, H - T, 1));
   quad(pt(L, H - T, 1), pt(L, H - T, 8), pt(L, H, 8), pt(L, H, 1));
   // rabat = (u, y, t) → point ; bords t0(k), t1(k) selon l'avancement du pli
@@ -73,9 +117,18 @@ function base() {
   g.computeVertexNormals();
   g = S.creaseNormals(g, 0.5);
   g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(P.length * 2), 2));
-  // Coins en onglet fermés par un cordon.
+  etat(g, 3.3, (x, y, z) => {
+    const px = x / IN + CX, py = y / IN, d = CD - z / IN;
+    if (py < H - 0.01 || px < R - 0.01 || d < 0.99 || d > 8.01) return [py < 0.1 ? 0.5 : 0, 0];
+    const m = Math.hypot(Math.max(2.94 - px, 0, px - 22.56), Math.max(Math.abs(d - CD) - 0.75, 0)), q = Math.hypot(px - 23.5, d - 2) - 0.75, t = Math.hypot(px - 2.5, d - 6.5) - 1.25;
+    return [0.75 * Math.exp(-Math.max(0, Math.min(m, q, t)) / 0.35), 0];
+  });
+  // Coins en onglet remplis par un cordon : il épouse le pli, puis descend l'angle arrondi.
   const o = [new THREE.Mesh(g, ROUGE())];
-  for (const [s, d0] of [[1, 0], [-1, 9]]) o.push(soud([[0.93, 3.42, d0 + s * 0.93], [0.62, 3.22, d0 + s * 0.62], [0.4, 2.85, d0 + s * 0.4], [0.33, 2.45, d0 + s * 0.33], [0.33, 0.03, d0 + s * 0.33]], 0.4));
+  const lp = (Math.PI / 2) * 0.8, Lc = lp + H - R - 0.03;
+  const coin = (l) => { const a = Math.min(l / lp, 1) * (Math.PI / 2), k = a / (Math.PI / 2); return [1 - 0.5 * k, l < lp ? H - R + R * Math.cos(a) : H - R - (l - lp), Math.max(0.01, Math.sin(a) - 0.5 * k)]; };
+  for (const [s, d0] of [[1, 0], [-1, 9]]) o.push(vagues(Lc, 0.42, (l, q) => { const [c, y, r] = coin(l), b = (q * Math.PI) / 2; return [c - r * Math.sin(b) * 0.98, y - 0.012, d0 + s * (c - r * Math.cos(b) * 0.98)]; },
+    (l, q) => { const b = (q * Math.PI) / 2, h = l < lp ? Math.cos((l / lp) * (Math.PI / 2)) : 0, w = 0.45 * Math.sqrt(1 - h * h) + 0.05; return [-Math.sin(b) * w, h * 0.45, -s * Math.cos(b) * w]; }));
   return S.group(...o);
 }
 
@@ -84,8 +137,8 @@ function plaqueBout() {
   const p = arrondir([[-4.25, 0], [4.25, 0], [4.25, 3.25, 0.75], [-4.25, 3.25, 0.75]]);
   const m = S.extrude(p.map(([a, b]) => [a * IN, b * IN]), 0.5 * IN, ROUGE());
   m.rotation.y = Math.PI / 2; m.position.set(X(25.25), 0, 0);
-  const c = arrondir([[0.23, 0.02], [0.23, 3.27, 0.77], [8.77, 3.27, 0.77], [8.77, 0.02]], 6);
-  return S.group(m, soud(c.map(([d, y]) => [25.03, y, d]), 0.25));
+  const c = arrondir([[0.25, 0.02], [0.25, 3.25, 0.75], [8.75, 3.25, 0.75], [8.75, 0.02]], 6);
+  return S.group(m, soud(c.map(([d, y]) => [25, y, d]), 0.25, [1, 0, 0], c.map(([d, y]) => { const a = Math.max(Math.abs(d - CD) - 3.5, 0), b = Math.max(y - 2.5, 0), n = Math.hypot(a, b) || 1; return [0, b / n, (Math.sign(d - CD) * a) / n]; })));
 }
 
 // ------------------------------------------------------------------ 3 : montant découpé
@@ -108,8 +161,7 @@ function montant() {
   };
   const trous = [[CX, cy, 1.38], [CX - 2.55, cy - 1.59, 1.38], [CX + 2.55, cy + 1.59, 1.38]];
   const o = [tole(pts, ep, CD, [fenetre(1), fenetre(-1), ...trous])];
-  for (const d of [CD - 0.3, CD + 0.3]) o.push(soud([[2.97, 3.55, d], [22.53, 3.55, d]], 0.5));
-  for (const x of [2.9, 22.6]) o.push(soud([[x, 3.53, CD - 0.27], [x, 3.53, CD + 0.27]], 0.35));
+  for (const s of [-1, 1]) o.push(soud([[2.96, 3.5, CD + s * 0.25], [22.54, 3.5, CD + s * 0.25]], 0.5, [0, 0, s], [0, 1, 0]));
   return S.group(...o);
 }
 
@@ -127,7 +179,7 @@ function traverse() {
   const k = E4 * Math.tan(PENTE / 2);
   const p = [[2.69, 28.36], ...arc(3.19, SH + 0.5, 0.5, 180, 270), [G0, SH], [G1, SB], [22.56, SB], [22.56, SB + E4], [G1 + k, SB + E4], [G0 + k, SH + E4], ...arc(3.19, SH + 0.5, 0.25, 270, 180), [2.94, 28.36]];
   const o = [tole(p, 2.25, CD)];
-  for (const d of [CD - 0.29, CD + 0.29]) o.push(soud([[3.2, SH - 0.04, d], [G0, SH - 0.04, d], [G1, SB - 0.04, d], [22.5, SB - 0.04, d]], 0.25));
+  for (const s of [-1, 1]) o.push(soud([[3.2, SH, CD + s * 0.25], [G0, SH, CD + s * 0.25], [G1, SB, CD + s * 0.25], [22.5, SB, CD + s * 0.25]], 0.25, [0, 0, s], [0, -1, 0]));
   // tenons du montant, soudés au ras des sièges
   for (const [x, y] of [[4.18, SH], [21.81, SB]]) o.push(tole([[x - 0.25, y + E4 - 0.02], [x + 0.25, y + E4 - 0.02], [x + 0.25, y + E4 + 0.012], [x - 0.25, y + E4 + 0.012]], 0.5, CD));
   return S.group(...o);
@@ -139,27 +191,29 @@ function oreille(s, x0, x1, y0, haut, trou, coins, cordons) {
   const xm = (x0 + x1) / 2 + (coins === 1 ? 0.12 : 0.02), d = CD - s * 1.125;
   const c = coins === 1 ? [[x1, haut, 0.25], [x0, haut]] : [[x1, haut, 0.5], [x0, haut, 0.5]];
   const p = arrondir([[x0, y0 + 0.004], [xm - 0.25, y0 + 0.004], [xm - 0.25, y0 + 0.1], [xm + 0.25, y0 + 0.1], [xm + 0.25, y0 + 0.004], [x1, y0 + 0.004], ...c]);
-  const o = [tole(p, 0.252, d, [[...trou, 0.281]])], i = CD - s * 0.98;
-  o.push(soud([[x0 + 0.05, y0 + E4 + 0.03, i], [x1 - 0.05, y0 + E4 + 0.03, i]], 0.25));
-  for (const q of cordons) o.push(soud(q.map(([x, y]) => [x, y, i]), 0.25));
+  const o = [tole(p, 0.252, d, [[...trou, 0.281]])], i = CD - s * 0.999;
+  o.push(soud([[x0 + (coins === 1 ? 0.25 : 0.03), y0 + E4, i], [x1 - 0.03, y0 + E4, i]], 0.25, [0, 0, s], [0, 1, 0]));
+  for (const q of cordons) o.push(soud(q.map(([x, y]) => [x, y, i]), 0.25, [0, 0, s], [1, 0, 0]));
   return S.group(...o);
 }
-const oreilleHaut = (s) => oreille(s, 2.945, 4.94, SH, 28.36, [3.94, 27.36], 1, [[[2.97, 26.6], [2.97, 28.3]]]);
+const oreilleHaut = (s) => oreille(s, 2.945, 4.94, SH, 28.36, [3.94, 27.36], 1, [[[2.94, 26.62], [2.94, 28.3]]]);
 const oreilleBas = (s) => oreille(s, 20.6, 22.56, SB, 28.75, [21.6, 28.12], 2, []);
 
 // ------------------------------------------------------------------ 7 et 8 : goupille et tube
-const goupille = () => S.group(S.lathe([[0, 0], [0.5, 0], ...arc(0.25, 2.75, 0.25, 0, 90, 8), [0, 3]].map(([r, y]) => [r * IN, y * IN]), ROUGE(), { seg: 40 }), S.weldRing(0.54 * IN, 0.23 * IN, CORDON()));
-const tube = () => S.group(S.shell(1 * IN, 0.75 * IN, 8 * IN, ROUGE(), { pos: [0, 4 * IN, 0], seg: 48 }), S.weldRing(1.04 * IN, 0.23 * IN, CORDON()));
+const goupille = () => S.group(S.lathe([[0, 0], [0.5, 0], ...arc(0.25, 2.75, 0.25, 0, 90, 8), [0, 3]].map(([r, y]) => [r * IN, y * IN]), ROUGE(), { seg: 40 }));
+const tube = () => S.group(S.shell(1 * IN, 0.75 * IN, 8 * IN, ROUGE(), { pos: [0, 4 * IN, 0], seg: 64 }));
 
 export const P001 = avecPatine((api) => {
-  const vus = new Set();
-  const poser = (ref, o, pos, ecart) => { if (pos) o.position.add(new THREE.Vector3(...pos)); api.part(ref, o, ecart, { noLabel: vus.has(ref) }); vus.add(ref); };
+  const vus = new Set(); let graine = 0; NC = 0;
+  const poser = (ref, o, pos, ecart) => { if (pos) o.position.add(new THREE.Vector3(...pos)); o.traverse((m) => { if (m.isMesh) etat(m.geometry, (graine += 0.83)); }); api.part(ref, o, ecart, { noLabel: vus.has(ref) }); vus.add(ref); };
   poser('1', base(), null, [0, -0.1, 0]);
   poser('2', plaqueBout(), null, [0.16, -0.1, 0]);
   poser('3', montant(), null, [0, 0.1, 0]);
   poser('4', traverse(), null, [0, 0.3, 0]);
   for (const s of [1, -1]) { poser('5', oreilleHaut(s), null, [0, 0.38, s * 0.13]); poser('6', oreilleBas(s), null, [0, 0.38, s * 0.13]); }
-  poser('7', goupille(), W(23.5, 3.5, 2), [0.05, 0.14, 0.12]);
-  poser('8', tube(), W(2.5, 3.5, 6.5), [-0.2, 0.1, -0.02]);
+  // Ronds : la pièce et son cordon, dessinés dans le repère du plan.
+  const rond = (o, x, d, r) => { o.position.set(...W(x, 3.5, d)); return S.group(o, soudRond(x, 3.5, d, r, 0.25)); };
+  poser('7', rond(goupille(), 23.5, 2, 0.5), null, [0.05, 0.14, 0.12]);
+  poser('8', rond(tube(), 2.5, 6.5, 1), null, [-0.2, 0.1, -0.02]);
   return { view: { dir: [0.95, 0.55, 1.15] } };
 });
