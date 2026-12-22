@@ -1142,7 +1142,7 @@ def build(path):
 # à la pièce qu'elle désigne.
 DRAWN = {
     "P013": [("23", 1, {"qty3d": 2})],
-    "P019": [("2", 1, {"note": "La liste indique 2, le dessin du catalogue en montre 1 ; la 3D en montre 2."})],
+    "P019": [("2", 1, {"qty3d": 1})],
     "P055": [("1", 1, {"qty3d": 7, "note": "Ensemble dessiné pièce par pièce : deux manchons, l'œil, le collet, "
                                            "le roulement et deux écrous."})],
     "P056": [("7", 1, {"qty3d": 3, "note": "Jeu de 3 garnitures, dessinées séparément."})],
