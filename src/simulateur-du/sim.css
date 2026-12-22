@@ -426,6 +426,11 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
 @media (max-width: 900px) and (orientation: landscape), (max-width: 560px) {
   .ce-b { padding: 1px 2px; font: 600 11px/1 var(--f-display); letter-spacing: 0.01em; }
   .ce-ax, .ce-l, .ce-r { font: 600 11px/1.05 var(--f-display); letter-spacing: 0.01em; }
+  /* bandeau d'état : les valeurs de la DU311-T (Dump, avance, axe ↔ marquage : quatre cases) tiennent dans la colonne
+     (228 px) ; l'état en toutes lettres, qui sortait de l'écran avec elles, s'efface */
+  .ce-centre #etat span { padding: 2px 5px; }
+  .ce-centre #etat small { font: 600 10.5px var(--f-display); }
+  .ce-centre #etat:has(> span:nth-child(4)) .cyc { display: none; }
 }
 @media (max-width: 900px) and (orientation: landscape) {
   .ce { grid-template-columns: auto minmax(0, 1fr) minmax(228px, 1.1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: max(44vh, 160px); }
