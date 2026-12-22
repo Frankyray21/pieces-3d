@@ -1,0 +1,16 @@
+import { P003, P004, P005, P006, traineau, verinTilt, pinTilt, patte, ancrage, blocIO } from './structure.js';
+import { P018, P020, P021, P023, P024, P025, montage } from './boyles.js';
+import { SELLE, SERRE_X, AXE } from './cotes.js';
+import { S } from './_outils.js';
+const {at,group}=S;
+function P002(api){
+ api.part(1,blocIO()); api.part(13,traineau());
+ for(const s of[-1,1]){api.part(12,verinTilt(s));api.part(15,pinTilt(s));api.part(8,patte(s));}
+ api.part(9,ancrage());
+ api.part(7,api.sub('P003'));api.part(5,api.sub('P004'));api.part(3,api.sub('P005'));api.part(6,api.sub('P006'));
+ api.part(16,at(group(api.sub('P025')),[SELLE.x,SELLE.y,0]));
+ montage.machine=true; api.part(10,at(group(api.sub('P021')),[SERRE_X,AXE,0],[0,0,Math.PI/2])); montage.machine=false;
+ return {view:{dir:[.75,.45,-1]}};
+}
+export default { P002,P003,P004,P005,P006,P018,P020,P021,P023,P024,P025 };
+export const refonte = { date:'2026-12-22', sources:'' };
