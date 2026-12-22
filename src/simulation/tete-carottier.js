@@ -490,7 +490,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
   const X_RESSORT = cx(T('boitier'), 0.4); // cadrage de la fin de passe (ressort, écrou du bas, soupapes)
   // ouvre : pièces qui entourent celles dont on parle, ouvertes (coupées) pour qu'on les voie ; le reste est entier
   const LECONS = [
-    { allume: ['butees', 'boitier', 'interieur'], ouvre: ['boitier', 'bouchon'], centre: cx(T('boitier')), largeur: 0.26, texte: 'Le haut de la tête tourne avec les rods (tiges) ; les thrust bearings (roulements de butée) du spindle bearing housing (boîtier des roulements) laissent l\'inner tube (tube intérieur) immobile : le core (carotte) y entre sans être tordu.' },
+    { allume: ['butees', 'boitier', 'interieur'], ouvre: ['boitier', 'bouchon'], centre: cx(T('boitier')) + 0.008 * K_D, largeur: 0.29, texte: 'Le haut de la tête tourne avec les rods (tiges) ; les thrust bearings (roulements de butée) du spindle bearing housing (boîtier des roulements) laissent l\'inner tube (tube intérieur) immobile : le core (carotte) y entre sans être tordu.' },
     { allume: ['corpsBas', 'indicatrice', 'soupapes'], ouvre: ['douille', 'corpsHaut', 'epaulement', 'corpsBas', 'indicatrice'], centre: (tLance + h0) / 2, largeur: 0.58, eau: true, texte: 'Le drilling fluid (eau de forage) entre dans la tête au-dessus de l\'épaulement, par les water ports (ouvertures du corps supérieur), descend dans le corps, passe la landing indicator bushing (bague indicatrice) et la ball (bille), sort par les 4 trous du corps inférieur sous la landing ring (bague d\'appui), longe les shut-off valves (soupapes) ouvertes, puis descend entre les deux tubes jusqu\'à la bit (couronne). Il passe ainsi dans le locking coupling (raccord de verrouillage) et l\'adapter coupling (raccord adaptateur), et sort au bas par l\'inner tube gap (écart du tube intérieur).' },
     { allume: ['broche', 'ecrou'], ouvre: ['corpsBas', 'boitier', 'bouchon'], centre: (vBas + lb0) / 2, largeur: 0.24, texte: 'Le spindle (broche), vissé dans le corps inférieur et bloqué par le lock nut (contre-écrou), porte l\'inner tube (tube intérieur). À la surface, on desserre l\'écrou et on tourne le spindle : il descend ou monte avec l\'inner tube, ce qui règle l\'inner tube gap (écart du tube intérieur) au fond, dans la bit (couronne) ; puis on resserre l\'écrou. Roc tendre ou friable : écart plus petit, sinon l\'eau lave le core (carotte).' },
     { allume: ['verrous', 'raccordV'], ouvre: ['douille', 'corpsHaut'], centre: (xPivot + lcBas) / 2 + 0.022 * K_D, largeur: 0.24, texte: 'Les latches (verrous), poussés par le latch piston (piston des verrous) et son ressort, sont sortis sous le bout du locking coupling (raccord de verrouillage) : l\'inner tube (tube intérieur) ne peut pas remonter dans les rods (tiges) pendant le forage.' },
@@ -715,6 +715,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     [['interieur', 'lance'], 'Head and inner tube (tête et tube intérieur)', true],
     [['interieur'], 'Inner tube and bearing housing (tube intérieur et boîtier des roulements)', true],
     [['overshot'], 'Overshot (au bout du câble)', false],
+    [['piston', 'douille'], 'Latch piston and case (piston et douille)', true],
   ];
   const precPos = new Map(), precRessort = new Map();
   const bouge = new Map(); // id → { dx, dy (sens, repère du groupe rendu), verbe, t, groupe (nom de l'ensemble ou null) }
@@ -727,7 +728,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     groupe.updateMatrixWorld(true);
     const axiaux = []; // pièces qui glissent le long de l'axe (regroupées ensuite par vitesse)
     for (const t of etiquettes) {
-      if (!visibleDans(t.obj) || t.id === 'piston') { precPos.delete(t.id); continue; } // (piston des verrous : son sens n'est pas sûr, aucun mot ; critique du foreur, 2026-12-22)
+      if (!visibleDans(t.obj)) { precPos.delete(t.id); continue; }
       const w = groupe.worldToLocal(t.obj.localToWorld(_m1.copy(t.p)));
       const prec = precPos.get(t.id);
       precPos.set(t.id, w.clone());
@@ -959,7 +960,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         centre = mix(lr1 + 0.03 * K_D, xInd, pres); largeur = mix(0.2, 0.13, pres); plan = 'pose';
         if (bl.passe > 0) { if (bl.eclat >= 0) contacts.push(['bille', 'passe !', 1, 0, 'choc'], ['indicatrice', 'cède', 0, -1]); } else if (bl.force > 0.12) contacts.push(['bille', 'poussée par l\'eau', 1, 0], ['indicatrice', 'résiste', -1, 0]);
       } else {
-        allume('verrous', 'raccordV');
+        allume('verrous', 'raccordV', ...(k < 0.93 ? ['piston', 'ressortPiston'] : [])); // (le ressort pousse le piston entre les verrous)
         ouvrir('douille', 'corpsHaut');
         if (k < 0.93) {
           texte = 'Les latches (verrous) sortent sous le bas du locking coupling (raccord de verrouillage) : le latch piston (piston des verrous) et son ressort les poussent vers l\'extérieur. Le tube est verrouillé.';
@@ -1008,7 +1009,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     // bille : assise sur la bague indicatrice pendant tout le pompage, à travers à la pose, sur son siège ensuite ; juste
     // avant que la bague cède, elle tremble (0,1 mm) ; la bague se déforme autour d'elle
     const xB = bl ? bl.x + (dt > 0 && bl.force > 0.6 ? 0.0001 * bl.force ** 4 * Math.sin(horloge * 95) : 0) : xBille0;
-    bille.position.x = pBille + (xB - xBille0);
+    bille.position.x = pBille + (xB - xBille0) - rg; // (posée au bout de la broche, elle la suit pendant le réglage)
     bagueSouple.maj(xB, bl ? bl.retour : -1);
     // carotte : son haut arrive sous le bouchon quand le tube est plein (passe 0,96) ; tube vide : pas de carotte
     const xHaut = xHautCarotte - (1 - Math.min(1, passe / 0.96)) * 3.0;

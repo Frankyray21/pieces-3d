@@ -542,7 +542,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
         const a = tourneTete ? 1 : 0;
         tourne(e.x0 - 0.022 * K, G.rCorps * 1.05, phase, { a, gros: 1.15 }); // le haut de la tête
         tourne(b.x1 + 0.012 * K, G.otO * 1.09, phase, { a, gros: 1.15 }); // le tube extérieur, vissé aux tiges
-        immobile(b.x0 + 0.42 * (b.x1 - b.x0), G.rBouchon + 0.0004);
+        immobile(b.x0 + 0.84 * (b.x1 - b.x0), G.rBouchon + 0.0004); // (au bas du bouchon, sur l'inner tube : le ressort, lui, tourne avec la broche)
         const c = etendue('butees'), w = a * entre(r.u ?? 0, 0.45, 0.55); // les billes roulent entre les deux, à mi-vitesse
         if (c) for (const x of [c.x0, c.x1]) tourne(x + (x === c.x0 ? 0.004 : -0.004) * K, 0.34 * D, phase / 2, { a: w, n: 4, gros: 0.6 });
       }
