@@ -3596,9 +3596,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     verrou: 'Il ferme la porte et pousse le verrou dans le boîtier d\'interverrouillage (interlock).',
     vert: 'Voyant vert : porte fermée et verrouillée, personne dans l\'enceinte.',
     dehors: 'Voyant vert : porte fermée et verrouillée, personne dans l\'enceinte.',
-    deverrouille: 'Tout est arrêté : l\'aide-foreur tire le verrou de la porte (voyant rouge) et l\'ouvre.',
-    rouge: 'Tout est arrêté : l\'aide-foreur tire le verrou de la porte (voyant rouge) et l\'ouvre.',
-    ouvre: 'Tout est arrêté : l\'aide-foreur tire le verrou de la porte (voyant rouge) et l\'ouvre.',
+    deverrouille: 'Tout est arrêté : l\'aide-foreur tire le verrou, puis ouvre la porte.',
+    rouge: 'Tout est arrêté : l\'aide-foreur tire le verrou, puis ouvre la porte.',
+    ouvre: 'Tout est arrêté : l\'aide-foreur tire le verrou, puis ouvre la porte.',
   };
   const ENTRE = { e1: 'Il entre dans l\'enceinte pour dévisser la swivel.', e2: 'Il entre dans l\'enceinte pour décrocher l\'overshot et sortir le tube plein.' };
   const PHRASE = 'Sors de l\'enceinte et ferme la porte.';
@@ -3635,11 +3635,14 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   /** Consigne de sécurité en cours (bandeau de l'écran), ou null. */
   const C_VERT = 'Voyant vert : porte fermée et verrouillée, tout le monde est dehors. Le foreur peut actionner la fonction.';
   const C_ROUGE = 'Porte ouverte, voyant rouge : aucune fonction hydraulique ne marche (rotation, avance, treuil, mandrin, tête).';
+  // (porte qui se ferme ou s'ouvre, ou fermée sans son verrou : le bandeau disait encore « Porte ouverte » alors que le
+  // panneau disait « fermée » ; scripts/check-gestes.mjs compare la porte, le panneau et les textes à chaque instant)
+  const C_NON_VERROUILLEE = 'Porte pas verrouillée, voyant rouge : aucune fonction hydraulique ne marche (rotation, avance, treuil, mandrin, tête).';
   const CONSIGNES = {
     signe: 'Personne dans l\'enceinte quand une fonction hydraulique marche, sauf le travailleur qui actionne le dead man. Le foreur fait sortir l\'aide-foreur et attend que la porte soit fermée et verrouillée (voyant vert).',
-    sort: C_ROUGE, ferme: C_ROUGE, verrou: C_ROUGE, vert: C_VERT,
-    deverrouille: 'Avant d\'entrer dans l\'enceinte, tout est arrêté. Verrou tiré, voyant rouge : plus aucune fonction hydraulique ne peut marcher.',
-    rouge: C_ROUGE, ouvre: C_ROUGE, entre: C_ROUGE,
+    sort: C_ROUGE, ferme: C_NON_VERROUILLEE, verrou: C_NON_VERROUILLEE, vert: C_VERT,
+    deverrouille: 'Avant d\'entrer dans l\'enceinte, tout est arrêté. Dès que le verrou est tiré, le voyant passe au rouge : plus aucune fonction hydraulique ne peut marcher.',
+    rouge: C_NON_VERROUILLEE, ouvre: C_NON_VERROUILLEE, entre: C_ROUGE,
     dedans: 'L\'aide-foreur est dans l\'enceinte : porte ouverte, voyant rouge, aucune fonction hydraulique ne marche.',
   };
   // Consignes courtes de la manutention du tube intérieur (poids : « un tube plein pèse plus de 100 lb, surtout avec

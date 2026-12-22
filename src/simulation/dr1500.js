@@ -832,9 +832,11 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   }
   const C_VERT = 'Voyant vert : porte fermée et verrouillée, tout le monde est dehors. Le foreur peut actionner la fonction.';
   const C_ROUGE = 'Porte ouverte, voyant rouge : aucune fonction hydraulique ne marche (rotation, avance, mandrin, serre-tiges, tête).';
+  // (porte qui se ferme, ou fermée sans son verrou : comme à la STM-1500, le bandeau dit la même chose que le panneau)
+  const C_NON_VERROUILLEE = 'Porte pas verrouillée, voyant rouge : aucune fonction hydraulique ne marche (rotation, avance, mandrin, serre-tiges, tête).';
   const CONSIGNES = {
     signe: 'Personne dans l\'enceinte quand une fonction hydraulique marche, sauf le travailleur qui actionne le dead man. Le foreur fait sortir l\'aide-foreur et attend que la porte soit fermée et verrouillée (voyant vert).',
-    sort: C_ROUGE, ferme: C_ROUGE, verrou: C_ROUGE, vert: C_VERT,
+    sort: C_ROUGE, ferme: C_NON_VERROUILLEE, verrou: C_NON_VERROUILLEE, vert: C_VERT,
   };
   function consigneEnCours() {
     if (e.etape === 4) {

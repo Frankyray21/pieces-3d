@@ -2028,6 +2028,7 @@ export function creerRecupDR(ctx) {
     [Infinity, 'Serre-tiges ouvert : la tête redescend les tiges (rods), la couronne (bit) revient au fond. La course suivante peut commencer.'],
   ];
   const MANUT = {
+    verrou: 'Avant d\'entrer dans l\'enceinte, tout est arrêté. Dès que le verrou est tiré, le voyant passe au rouge : plus aucune fonction hydraulique ne peut marcher.',
     entre: 'Treuil arrêté et voyant rouge : aucune fonction hydraulique ne marche pendant que l\'aide-foreur est dans l\'enceinte.',
     doigts: 'Mains hors de la bouche de l\'overshot et des cliquets ; l\'overshot décroché reste pendu au câble.',
     tirage: 'Tube plein : plus de 45 kg (100 lb). Coudes pliés, mains sous les épaules, une prise courte à la fois.',
@@ -2045,13 +2046,15 @@ export function creerRecupDR(ctx) {
   function phase(t) {
     const b = ctx.enceinteA(4, t, _bP);
     if (b.bloc && t >= PO.e2 && t < PO.tube) return 'Treuil arrêté : l\'aide-foreur tire le verrou, entre et monte sur le plancher secondaire.';
+    if (b.bloc && b.phase === 'vert' && t >= PO.s2) return 'Voyant vert : porte fermée et verrouillée, personne dans l\'enceinte.';
     if (b.bloc && t >= PO.s2) return b.signe !== null && b.signe < 2 ? 'Le foreur fait signe à l\'aide-foreur de sortir avant de reculer la tête.' : 'L\'aide-foreur sort, ferme la porte et pousse le verrou (voyant vert).';
     if (t < PO.s2) return PHASES.find(([x]) => t < x)?.[1] ?? null;
     return AJOUT.find(([x]) => t < x)?.[1] ?? null;
   }
   const _bP = enc.etat();
   function consigne(t) {
-    if (t >= PO.e2 && t < PO.tube) return MANUT.entre;
+    // (le voyant reste vert tant que le verrou n'est pas tiré : le bandeau disait « voyant rouge » 0,9 s trop tôt)
+    if (t >= PO.e2 && t < PO.tube) return ctx.enceinteA(4, t, _bP).phase === 'deverrouille' ? MANUT.verrou : MANUT.entre;
     if (t >= PO.tube && t < RC.decr) return MANUT.doigts;
     if (t >= RC.decr && t < RC.main) return MANUT.tirage;
     if (t >= RC.axe && t < RC.enfile) return MANUT.remise;
