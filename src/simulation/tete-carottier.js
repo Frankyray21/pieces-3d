@@ -33,7 +33,7 @@ import { buildProcedural } from '../viewer/assembly.js';
 import { creerVerre } from './coupe-verre.js';
 import { creerReel, modelesFins } from './tete-reel.js';
 import { asseoirBille, placeAssise, cheminBille, cotesIndicateur, creerBagueSouple } from './tete-bille.js';
-import { COUPS, jourCasse, pousseVerrous, eclatVerrous, avanceReglage, SERRE } from './coupe-coups.js';
+import { COUPS, avanceReglage, eclatVerrous, ecraseRessort, jourCasse, pousseVerrous, redescente, SERRE, tireDouille } from './coupe-coups.js';
 import { sectionPlane, PAS_HACHURES } from '../viewer/materials.js';
 import * as S from '../viewer/shapes.js';
 import { lisereBouge, geometrieAretes, REMPLI_BOUGE_TETE, LISERE_TRAIT, LARGEUR_TRAIT, TRAIT_PX } from './lisere.js';
@@ -862,7 +862,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
       }
     } else if (k < 0.1) {
       // les tiges montent : d'abord de la course des soupapes et du ressort (le tube reste), puis la carotte casse
-      h = (DV + TR) * Math.min(1, Math.max(0, (k - 0.005) / (COUPS.fond - 0.005))) ** 1.4 + (RECUL - DV - TR) * jourCasse(k);
+      h = (DV + TR) * ecraseRessort(k) + (RECUL - DV - TR) * jourCasse(k);
       dz = Math.max(-TR, DV - h);
       const casse = k >= 0.066;
       allume('ressort', casse ? 'interieur' : 'soupapes', 'ecrouBas', 'exterieur', 'bouchon'); // bouchon : pièce de la tête nommée dans la vidéo Fordia
@@ -897,7 +897,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         if (k >= COUPS.accroche) contacts.push(['cliquets', k < 0.3585 ? 'clac ! accroché' : 'tiennent la lance', 0, 1, k < 0.3585 ? 'choc' : '']);
         centre = tLance + 0.046 * K_D; largeur = 0.26; plan = 'cliquets'; // (le contact à droite du milieu : la phrase est en haut à gauche)
       } else {
-        glisse = V.course * entre(k, 0.36, 0.395);
+        glisse = V.course * tireDouille(k);
         // la tête et le tube plein remontent ; ils passent devant la bague d'appui et sortent du cadre (séquence : libérée, la
         // tête attend sur sa bague ; c'est l'étape suivante qui la fait décoller)
         monte = (e.u != null ? 0 : 0.06) * entre(k, 0.395, 0.42) + 3.6 * entre(k, 0.42, 0.6);
@@ -926,7 +926,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
       // verrouillage (locking coupling) et le tube ne peut plus remonter (3:03).
       plein = false;
       // tiges redescendues à la fin, une fois le tube verrouillé (k 0,955 à 0,995)
-      h = RECUL * (1 - entre(k, 0.955, 0.995));
+      h = RECUL * (1 - redescente(k));
       // pompé à vitesse régulière, vite dans les tiges (chapitre 16, k 0,68 → 0,8), plus lentement les derniers 30 cm
       // pour qu'on le voie arriver (chapitre 17) ; il s'arrête net quand l'épaulement touche la bague d'appui (K_POSE).
       // Vitesses à l'œil, valeurs non validées.

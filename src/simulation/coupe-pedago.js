@@ -44,7 +44,7 @@ const IDEES = {
   ],
   forage: [
     ['La bit (couronne) coupe un anneau de roc', 'On pousse, elle tourne ; l\'eau sort la poudre de roc.'],
-    [PASSE_OUVERTE, 'La bit (couronne) tourne, le core (carotte) ne tourne pas', 'L\'inner tube (tube intérieur) descend autour.'],
+    [PASSE_OUVERTE, 'La bit (couronne) tourne, le core (carotte) ne tourne pas', 'L\'inner tube descend autour.'],
   ],
   roulements: [
     ['Les rods (tiges) tournent, pas l\'inner tube', 'Sinon, il userait le core (carotte).'],
@@ -71,7 +71,7 @@ const IDEES = {
   ],
   leve: [
     ['Rotation arrêtée, on lève un peu les rods (tiges)', 'Tout monte, sauf l\'inner tube.'],
-    [0.037, 'Le tube reste, le ressort se comprime', 'Le core (carotte), pris dans le roc, retient le tube.'],
+    [0.04, 'Le tube reste, le ressort se comprime', 'Le core (carotte), pris dans le roc, retient le tube.'],
   ],
   casse: [
     ['Le core lifter (arrache-carotte) serre, on tire', 'Dans son cône, plus on tire, plus il serre.'],
@@ -114,12 +114,11 @@ const IDEES = {
   verrouille: [
     ['Les latches (verrous) sortent sous le raccord', 'Un ressort les pousse dehors.'],
     [COUPS.clac, 'Verrouillé : le tube ne peut plus remonter', 'Sinon, il remonterait pendant le forage.'],
-    [0.955, 'Maintenant, on peut forer', 'La bit (couronne) redescend au fond.'],
   ],
   reprise: [
-    ['Nouvelle run (passe) : d\'abord l\'eau', 'À sec, la bit (couronne) brûle.'],
-    [COUPS.tourne - 0.14, 'Puis la rotation', 'La bit tourne, sans avancer.'],
-    [COUPS.avance - 0.14, 'Enfin, on avance', 'Le core (carotte) entre dans le tube vide.'],
+    ['Maintenant, on peut forer', 'La bit (couronne) redescend au fond, l\'eau coule déjà.'],
+    [COUPS.tourne - 3.2 / 18, 'L\'eau coule : on peut tourner', 'À sec, la bit (couronne) brûle.'],
+    [COUPS.avance - 2.2 / 18, 'Enfin, on avance', 'Le core (carotte) entre dans le tube vide.'],
   ],
   // vue « Couronne » : une phrase par cadrage ; bit-vide : le tube intérieur est remonté avec son arrache-carotte
   'bit-entiere': ['La bit (couronne) coupe, l\'eau sort la poudre de roc', 'L\'eau passe par les waterways (passages d\'eau) et refroidit la bit.'],
@@ -663,7 +662,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       if (e && sensEcrou) tourne((e.x0 + e.x1) / 2, G.rCorps * 1.06, -o.ecrou * 1.25 * TAU, { n: 3, sens: -sensEcrou, gros: 1.2 });
       if (e) choc((e.x0 + e.x1) / 2, 0, avanceEclat(avanceReglage(r.u ?? 0), SERRE, 0.14), { force: 0.5 });
     } else if (plan === 'lecon3') { const v = verrous(); bloque(r.pousse); if (v) choc(v.x0 + 0.0065 * K, 0.5 * D, eclatVerrous(r.u ?? -1), { fixe: true }); }
-    else if (plan === 'lecon4') { porte(entre(r.u ?? 1, 0.12, 0.4)); choc(xAppui(), 0.92 * G.sh, avanceEclat(r.u, 0.4, 0.1), { force: 0.3, a: 0.8 }); }
+    else if (plan === 'lecon4') porte(entre(r.u ?? 1, 0.12, 0.4)); // (posé depuis le début : l'effort grandit, pas d'éclat)
     else if (plan === 'plein' || plan === 'plein-verre') {
       const p = o.passe, c = etendue('carotte'), s = etendue('soupapes'), b = etendue('boitier');
       const w = entre(p, 0.964, COUPS.ferme), a = entre(p, 0.962, 0.97) * (1 - entre(p, COUPS.ferme, COUPS.ferme + 0.001)); // (tout s'efface au coup)
@@ -737,7 +736,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       const pres = o.bit > 0.5, xa = pres ? o.xCar - 0.98 : Math.min(x - 0.5 * dl, o.xCar - 0.12 * ALLONGE);
       tourne(xa, R.trou * (pres ? 1.12 : 1.04), phase, { gros: 1.25, a: vue === 'ecart' ? 0 : 1 });
       // on pousse sur la couronne (l'effort passe par le tube extérieur) : au début du forage, puis quand la passe reprend
-      const p = !o.enSeq || vue !== 'fond' ? 0 : o.chap === 'forage' ? entre(o.passe, PASSE_POUSSE[0], PASSE_POUSSE[1]) * (1 - entre(o.passe, PASSE_POUSSE[2], PASSE_POUSSE[3])) : o.chap === 'reprise' ? entre(o.moment, COUPS.avance - 0.03, COUPS.avance + 0.03) * (1 - entre(o.moment, 0.8, 0.86)) : 0;
+      const p = !o.enSeq || vue !== 'fond' ? 0 : o.chap === 'forage' ? entre(o.passe, PASSE_POUSSE[0], PASSE_POUSSE[1]) * (1 - entre(o.passe, PASSE_POUSSE[2], PASSE_POUSSE[3])) : o.chap === 'reprise' ? entre(o.moment, COUPS.avance - 0.03, COUPS.avance + 0.03) * (1 - entre(o.moment, 0.9, 0.95)) : 0;
       // (dans l'épaisseur du tube, qui la porte : ni dans l'eau propre au-dedans, ni dans l'eau de retour au-dehors)
       const yp = (R.extI + R.extD) / 2;
       deux(o.xCar - 1.05, yp, o.xCar - 0.62 + 0.2 * p, yp, EFFORT, { a: p, devant: R.trou, gros: 0.7 + 0.2 * p });
@@ -746,6 +745,11 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       const xc = Math.min(x - 0.2 * dl, o.xTI + o.xEcart - 0.5), c0 = o.xBasCar - o.lgCar;
       if (!pres && vue === 'fond') immobile(xc, o.carotte && xc > c0 + 0.1 ? R.carotte * 1.012 : R.intI, { a: 1 - (o.large || 0), mot: 1 });
       else if (pres && o.ouverte) immobile(xa - 0.25, o.carotte ? R.carotte * 1.012 : R.intI, { mot: -1 }); // (à gauche de l'anneau : à droite, l'arrache-carotte)
+    }
+    if (o.chap === 'reprise' && o.enSeq) { // les tiges redescendent (une flèche dans l'épaisseur du tube), la bit touche le roc
+      const y = (R.extI + R.extD) / 2, q = COUPS.touche;
+      deux(o.xCar - 1.02, y, o.xCar - 0.5, y, BOUGE, { a: entre(o.moment, 0.06, 0.09) * (1 - entre(o.moment, q - 0.02, q)), devant: R.trou, gros: 1.1 });
+      frappe('touche', o.moment, q, 0.053, o.xCar, (R.carotte + R.trou) / 2, { force: 0.45 });
     }
     if (vue === 'pres' && k != null) {
       const xL = o.xTI + o.xEcart - 0.03 * ALLONGE; // l'arrache-carotte

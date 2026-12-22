@@ -163,14 +163,13 @@ const COUPS_SONORES = {
   arrive: [[COUPS.toc, 'toc']],
   pression: [[POSE.cede, 'pop']],
   verrouille: [[COUPS.clac, 'clac']],
-  reprise: [[COUPS.avance, 'coup']],
+  reprise: [[COUPS.touche, 'toc', { a: 0.6, h: 0.9 }]], // la bit touche le roc
 };
 // Bruits qui n'ont pas d'éclat : la bille qui rebondit sur son siège (tete-bille.js : 3 contacts), la pompe qui repart
 const rebond = (u) => POSE.tombe + u * (POSE.calme - POSE.tombe);
 const SANS_ECLAT = {
   pression: [[rebond(0), 'siege'], [rebond(0.5), 'siege', { a: 0.5, h: 1.05 }], [rebond(0.8), 'siege', { a: 0.25, h: 1.09 }]],
   pompe: [[0.6825, 'eau']],
-  reprise: [[COUPS.eau, 'eau']],
 };
 // Vitesse montrée (marque du ralenti, coupe-coups.js) : [hauteur, durée]
 const LENT = { '': [1, 1], r: [0.91, 1.2], v: [0.8, 1.5] };
