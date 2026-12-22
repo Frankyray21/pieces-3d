@@ -526,7 +526,6 @@ void main() {
       uF.uImpair.value = 1 - THREE.MathUtils.smoothstep(lv - n, 0.4, 0.7);
       uF.uGrand.value = THREE.MathUtils.clamp(uF.uEcran.value.x / e.renderer.getPixelRatio() / 1200, 0.8, 1.9);
     }
-    return deFace;
     communs.uOpacite.value = op;
     // angle des panaches : celui de la couronne ; quand elle tourne trop vite pour l'œil, ils tournent plus lentement et se fondent
     const vite = TOUR * (e.tours || 0) > TORSION_MAX * 1.2;
@@ -551,6 +550,7 @@ void main() {
     e.renderer.getDrawingBufferSize(_t);
     communs.uPx.value = e.renderer.getPixelRatio();
     matGrains.uniforms.uEch.value = 0.5 * _t.y * e.camera.projectionMatrix.elements[5];
+    return deFace;
   }
   return {
     objet, temoin, maj,
