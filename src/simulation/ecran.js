@@ -498,7 +498,7 @@ function monter(app, id, options, relancer) {
   // ---------------------------------------------------------------- panneaux : réglages, aide
 
   const panneau = $('#panReglages'), aide = $('#aide'), voile = $('#voile');
-  let retourFocus = null;
+  let retourFocus = null, pauseAvantAide = false;
   // sous un panneau ouvert, le reste de l'écran ne prend ni le clavier ni le lecteur d'écran
   const isoler = (on) => ['.sm-barre', '#mesures', '#cycle', '#afficher', '.sm-coupe', '.et-calque', '.sm-demo'].forEach((q) => { const el = $(q); if (el) el.inert = on; });
   function ouvrirReglages(on = panneau.hidden) {
@@ -515,6 +515,11 @@ function monter(app, id, options, relancer) {
     if (on) { ouvrirReglages(false); retourFocus = document.activeElement; }
     aide.querySelectorAll('[data-offre]').forEach((x) => { x.hidden = quizOn || !QUIZ[id]; }); // quiz offert tant qu'il est coupé
     aide.hidden = !on;
+    // la simulation attend sous l'aide (à la première visite, l'étape 1 passait pendant qu'on la lisait), puis reprend
+    // comme elle était
+    if (on) pauseAvantAide = pause;
+    pause = on || pauseAvantAide;
+    majLecture();
     isoler(on);
     if (on) aide.querySelector('[data-fermer]').focus(); else { ecrire(CLE_AIDE, '1'); retourFocus?.focus?.(); }
   }
@@ -1051,7 +1056,7 @@ function monter(app, id, options, relancer) {
   const tFin = setTimeout(() => $('#chargement')?.remove(), 600);
   defaire.push(() => clearTimeout(tFin));
   // aide à la première ouverture (ne revient pas ; rouvrable par « ? » ou les réglages)
-  if (!lire(CLE_AIDE) && !/[?&]aide=non\b/.test(location.search)) ouvrirAide(true);
+  if (!lire(CLE_AIDE) && !demo && !/[?&]aide=non\b/.test(location.search)) ouvrirAide(true);
   // commandes offertes aux couches ajoutées (jeu.js, tactile.js) : elles ne touchent pas à l'état ci-dessus autrement
   emettre('pret', {
     id, M, INFO, m, sc, qualite, sons,
