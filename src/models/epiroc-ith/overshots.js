@@ -16,6 +16,21 @@ const DOWN = PI / 2;
 // Diamètre de corps selon la taille (passe dans l'alésage des tiges).
 const DIA = { B: 0.04, N: 0.05, H: 0.064, P: 0.05, PU: 0.084 };
 
+/**
+ * Mécanisme des cliquets de l'Excore II, en d (d = 40 mm en B), mesuré sur les p. 17 (rép. 12, 16, 17, 19), 32 (rép. 11, 12,
+ * 16, 17) et 71 (rép. 18, 20, 21, 23) : un seul axe (axe) traverse les deux cliquets, croisés à mi-épaisseur ; ressort
+ * entre leurs queues, AU-DESSUS de l'axe : il écarte les queues, donc ferme les becs ; cornes de part et d'autre de la
+ * goupille (spring pin) : elles y butent quand les becs sont fermés (angle butee, rad). bec : ses deux coins du côté de
+ * l'axe, bas et haut ([x, y] depuis la bouche). Queue : face intérieure des queues, à la hauteur du ressort.
+ */
+export const CLIQUET = { axe: 2.692, bec: [[0.638, 0.115], [0.804, 0.115]], ressort: 3.65, goupille: 3.41, queue: 0.298, butee: -0.033 };
+// contour du cliquet, relevé sur la p. 71 (px du dessin, 0,2295 mm chacun) : [depuis le dos, depuis la pointe]
+const dogPt = ([u, v]) => [(20 + v * 0.2295) / 40, (16.75 - u * 0.2295) / 40];
+const DOG_BRAS = [[21, 575], [21, 334], [70, 334], [70, 272], [28, 122], [28, 49], [53, 53], [53, 24], [36, 0], [0, 42]];
+const DOG_LEVRE = [[0, 547], [-17, 547], [-17, 575]]; // ergot du haut (B seulement : p. 17 et 71)
+const DOG_LOBE = [[14, 318], [70, 318], ...Array.from({ length: 15 }, (_, i) => { const a = -PI / 2 + 0.06 + (i / 14) * 1.72; return [73 + 48 * Math.cos(a), 382 + 48 * Math.sin(a)]; }),
+  [99, 519], [91, 519], [83, 467], [76, 452], [66, 445], [57, 447], [49, 455], [14, 507]];
+
 export function overshot(api, cfg) {
   const S = api.S;
   const { type, ug = false, R } = cfg;
@@ -43,7 +58,8 @@ export function overshot(api, cfg) {
   // ---------------------------------------------------------------- bouche et cliquets
   // Corps de l'overshot : fenêtres des cliquets en haut et en bas, entrée conique.
   const b1 = 4.6; // haut du corps
-  const dogTop = 3.35; // axe des cliquets
+  const ex2 = type !== 'arrow'; // Excore II : mécanisme mesuré sur les planches (CLIQUET)
+  const dogTop = ex2 ? CLIQUET.axe : 3.35; // axe des cliquets
   const bodyRole = type === 'arrow' ? 'body' : 'head';
   if (has(bodyRole) && type === 'arrow') {
     // Corps Arrow 3S : nez conique pointu en bas (il entre dans le boîtier de
@@ -60,16 +76,26 @@ export function overshot(api, cfg) {
     // grand trou de l'axe de pivot et lumières sur les pans ; haut rond taraudé
     // (adaptateur fileté ou coulisse).
     const rot = PI / 8; // pans face à l'axe des cliquets (le groupe est tourné de rot)
-    const wins = [win(UP - rot, 0.62, 0.3, 3.75), win(DOWN - rot, 0.62, 0.3, 3.75), ...hole(-rot, dogTop, 0.12, 0.52), win(-rot, 0.42, 1.3, 2.2), win(PI - rot, 0.42, 1.3, 2.2), ...hole(-rot, 0.75, 0.09, 0.52)];
+    // fente des cliquets de 0,42 à 3,92 d (17 à 158 mm, p. 71) ; le haut plein (filet de la tige) commence au-dessus
+    const wins = [win(UP - rot, 0.8, 0.42, 3.92), win(DOWN - rot, 0.8, 0.42, 3.92), ...hole(-rot, dogTop, 0.165, 0.52), ...hole(-rot, CLIQUET.goupille, 0.082, 0.52), win(-rot, 0.42, 1.3, 2.2), win(PI - rot, 0.42, 1.3, 2.2), ...hole(-rot, 0.75, 0.09, 0.52)];
     const g = S.group(
-      S.slotted(0.52 * d, 0.36 * d, 0, (b1 - 0.9) * d, wins, body, { axis: 'x', seg: 8 }),
-      lat([[0.3, b1 - 0.92], [0.5, b1 - 0.92], [0.5, b1 - 0.04], [0.47, b1], [0.39, b1], ...boxTh(0.39, b1 - 0.5, b1, 0.08), [0.3, b1 - 0.5]], body),
+      S.slotted(0.52 * d, 0.36 * d, 0, (b1 - 0.6) * d, wins, body, { axis: 'x', seg: 8 }),
+      lat([[0.3, b1 - 0.62], [0.5, b1 - 0.62], [0.5, b1 - 0.04], [0.47, b1], [0.39, b1], ...boxTh(0.39, b1 - 0.5, b1, 0.08), [0.3, b1 - 0.5]], body),
     );
     g.rotation.x = rot;
     add(bodyRole, g, { row: 'A' });
   }
   // Cliquets de levage : pivot en haut, bec en bas qui passe sous la lance.
-  if (has('dogs')) {
+  if (has('dogs') && ex2) {
+    for (const s of [1, -1]) {
+      const y = (pts) => pts.map(dogPt).map(([a, b]) => [a * d, s * b * d]), m = cfg.size === 'B' ? 'black' : 'lightGrey';
+      const bras = cfg.size === 'B' && !cfg.sansLevre ? [...DOG_BRAS, ...DOG_LEVRE] : [...DOG_BRAS, [0, 566], [9, 575]];
+      const lobe = S.extrude(y(DOG_LOBE), 0.115 * d, m, { holes: [[dogTop * d, 0, 0.1625 * d]] });
+      lobe.position.z = s * 0.0615 * d; // croisés sur l'axe, chacun dans sa moitié d'épaisseur
+      const teton = S.cyl(0.062 * d, 0.11 * d, m, { axis: 'y', pos: X(CLIQUET.ressort, s * 0.245) }); // le ressort s'y enfile
+      L.add(ref('dogs'), S.group(S.extrude(y(bras), 0.27 * d, m), lobe, teton), { follow: ref(bodyRole), extra: [0, s * 1.4, 0] });
+    }
+  } else if (has('dogs')) {
     for (const s of [1, -1]) {
       // Queue au-dessus du pivot (le ressort la pousse), bras long, crochet en bas.
       const pts = [[0.4, 0.0], [0.4, 0.26], [0.25, 0.32], [-1.6, 0.34], [-2.7, 0.32], [-2.9, 0.18], [-2.95, -0.1], [-2.72, -0.16], [-2.55, 0.04], [-1.6, 0.1], [-0.25, -0.06], [0.2, -0.06]];
@@ -79,18 +105,27 @@ export function overshot(api, cfg) {
     }
   }
   if (has('dogPins')) for (const s of [1, -1]) L.add(ref('dogPins'), pinZ(0.055, 1.05, dogTop, s * 0.14), C);
-  if (has('pivotPin')) add('pivotPin', S.bolt(0.15 * d, 1.05 * d, 'steel', { head: 'button', axis: 'z', pos: X(dogTop, 0, 0.5) }), C);
+  // Axe de pivot : 1/2 x 1 1/2 po, lisse, en B (p. 17, rép. 16) ; à tête, avec retenue et anneau, en N et H (p. 32).
+  if (has('pivotPin')) add('pivotPin', ex2 && cfg.size === 'B' ? pinZ(0.159, 0.95, dogTop, 0, 'steel') : S.bolt(0.318 * d, 0.95 * d, 'steel', { head: 'button', axis: '-z', pos: X(dogTop, 0, -0.45) }), C);
   // Arrêtoirs de l'axe de pivot : un (B) ou un de chaque côté (N, H).
-  if (has('pivotRetainer')) for (const s of (cfg.retainers === 2 ? [-1, 1] : [-1])) L.add(ref('pivotRetainer'), S.washer(0.12 * d, 0.07 * d, 0.03 * d, 'steel', { axis: 'z', pos: X(dogTop, 0, s * 0.56) }), C);
-  if (has('retainingRing')) add('retainingRing', S.torus(0.09 * d, 0.015 * d, 'steel', { axis: 'z', pos: X(dogTop, 0, -0.6) }), C);
+  if (has('pivotRetainer')) for (const s of (cfg.retainers === 2 ? [-1, 1] : [-1])) L.add(ref('pivotRetainer'), S.washer(0.24 * d, 0.162 * d, 0.05 * d, 'steel', { axis: 'z', pos: X(dogTop, 0, -s * 0.5) }), C);
+  if (has('retainingRing')) add('retainingRing', S.torus(0.16 * d, 0.015 * d, 'steel', { axis: 'z', pos: X(dogTop, 0, 0.55) }), C);
   // Ressort de cliquet : un seul (entre les deux cliquets) ou un par cliquet.
-  if (has('dogSpring')) for (const k of (cfg.dogSprings === 2 ? [-1, 1] : [0])) L.add(ref('dogSpring'), S.spring(0.07 * d, 0.016 * d, 0.34 * d, 6, 'steel', { axis: 'y', pos: X(2.6 + k * 0.25) }), C);
-  if (has('springPin')) add('springPin', pinZ(0.04, 0.95, 4.05), C);
+  if (has('dogSpring')) for (const k of (cfg.dogSprings === 2 ? [-1, 1] : [0])) L.add(ref('dogSpring'), ex2
+    ? S.spring((cfg.dogSprings === 2 ? 0.07 : 0.095) * d, 0.0145 * d, 0.59 * d, 8, 'steel', { axis: 'y', pos: X(CLIQUET.ressort, 0, k * 0.09) })
+    : S.spring(0.07 * d, 0.016 * d, 0.34 * d, 6, 'steel', { axis: 'y', pos: X(2.6 + k * 0.25) }), C);
+  // Goupille (spring pin, 1/4 po) au-dessus de l'axe, entre les cornes des cliquets : leur butée.
+  if (has('springPin')) add('springPin', pinZ(ex2 ? 0.079 : 0.04, ex2 ? 0.87 : 0.95, ex2 ? CLIQUET.goupille : 4.05), C);
   if (has('safetyPin')) add('safetyPin', S.group(pinZ(0.05, 1.3, 1.1), S.torus(0.2 * d, 0.025 * d, 'steel', { axis: 'z', pos: X(1.3, 0, 0.72) })), C);
   if (has('releaseBars')) {
-    for (const s of [1, -1]) L.add(ref('releaseBars'), S.box(2.4 * d, 0.07 * d, 0.2 * d, 'steel', { pos: X(2.4, s * 0.47) }), { follow: ref(bodyRole), extra: [0, s * 2.2, 0] });
+    // plaquettes percées comme les cliquets : enfilées sur l'axe de pivot, contre les méplats (p. 17, rép. 18 ; p. 71, rép. 22)
+    for (const s of [1, -1]) {
+      const g = S.extrude([[1.97, -0.225], [2.86, -0.225], [2.93, -0.155], [2.93, 0.155], [2.86, 0.225], [1.97, 0.225]].map(([a, b]) => [a * d, b * d]), 0.075 * d, 'steel', { holes: [[dogTop * d, 0, 0.165 * d]] });
+      g.position.z = s * 0.4 * d;
+      L.add(ref('releaseBars'), g, { follow: ref(bodyRole), extra: [0, 0, s * 2.2] });
+    }
   }
-  if (has('protectionSleeve')) add('protectionSleeve', tube(0.56, 0.5, 3.4, 4.5, [...hole(0, 4.05, 0.06, 0.56)], 'steel'), { row: 'A' });
+  if (has('protectionSleeve')) add('protectionSleeve', tube(0.56, 0.5, 2.9, 3.62, [...hole(0, 3.2, 0.06, 0.56)], 'steel'), { row: 'A' });
   if (has('setScrew') && type === 'excore') add('setScrew', S.cyl(0.05 * d, 0.14 * d, 'black', { axis: 'z', pos: X(4.05, 0, 0.53) }), C);
   if (has('adapterSleeve')) add('adapterSleeve', tube(0.62, 0.5, -0.4, 1.6, [...hole(0, 1.2, 0.05, 0.62), ...hole(PI / 2, 1.2, 0.05, 0.62)], 'steel'), { row: 'A' });
   // Goupilles du manchon adaptateur, radiales (deux, ou quatre à 90°).
@@ -151,7 +186,9 @@ export function overshot(api, cfg) {
     const jt0 = top + 0.35, jt1 = jt0 + 10.6 * lh;
     if (has('jarTube')) add('jarTube', lat([[0.19, jt0], [0.42, jt0], [0.5, jt0 + 0.08], [0.5, jt1 - 0.4], [0.44, jt1 - 0.36], ...th(0.42, jt1 - 0.36, jt1, 0.08, { chamferBottom: false }), [0.34, jt1], [0.34, jt0 + 0.3], [0.19, jt0 + 0.25]], body), { row: 'A' });
     // Manchon de libération (coulisse sur le corps pour ouvrir les cliquets).
-    if (has('releaseSleeve')) add('releaseSleeve', tube(0.58, 0.51, 0.9, top + 0.9, [win(0, 0.5, 1.3, 2.6), win(PI, 0.5, 1.3, 2.6), ...hole(0, top + 0.5, 0.07, 0.58)], body), { row: 'B' });
+    // (vue assemblée de la p. 17 : il est au-dessus de la tête à cliquets, 240 mm de long, encoche en haut)
+    if (has('releaseSleeve')) add('releaseSleeve', type === 'arrow' ? tube(0.58, 0.51, 0.9, top + 0.9, [win(0, 0.5, 1.3, 2.6), win(PI, 0.5, 1.3, 2.6), ...hole(0, top + 0.5, 0.07, 0.58)], body)
+      : tube(0.58, 0.51, top - 0.12, top + 5.9, [win(0.6, 0.76, top + 5.2, top + 6), win(0.6 + PI, 0.76, top + 5.2, top + 6)], body), { row: 'B' });
     const sb0 = jt1, sb1 = sb0 + 15.5 * lh;
     if (has('sinkingBar')) add('sinkingBar', lat([[0.22, sb0 - 0.02], [0.46, sb0 - 0.02], [0.5, sb0 + 0.04], [0.5, sb1 - 0.4], [0.44, sb1 - 0.36], ...th(0.4, sb1 - 0.36, sb1, 0.08, { chamferBottom: false }), [0.22, sb1]], body), { row: 'A' });
     x = sb1;

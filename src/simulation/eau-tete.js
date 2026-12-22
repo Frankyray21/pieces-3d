@@ -18,6 +18,7 @@
 // vitesses et tailles : valeurs non validées, réglées à l'œil.
 import * as THREE from 'three';
 import { champEau } from './eau-champ.js';
+import { profilLance } from '../models/epiroc-ith/heads.js';
 import { COULEURS_EAU, GLSL_EAU, BOUCLE_EAU, debitVu } from './eau-forage.js';
 
 const mix = (a, b, k) => a + (b - a) * k;
@@ -66,7 +67,7 @@ export function vuidesTete(C) {
     [[xA, H], [xA, C.otI], [C.bague0, C.otI], [C.bague0, C.epaule * 0.9], [C.bague1, C.epaule * 0.9], [C.bague1, C.rodI], [C.logement0 - 0.003, C.rodI], [C.logement0, C.rLogement],
       [C.logement1, C.rLogement], [C.logement1, C.rRaccord], [C.raccord1, C.rRaccord], [C.raccord1, C.rodI], [xB, C.rodI], [xB, H]],
     // lance et sa base
-    d([[b0, 0], [b0, 0.47], [rc1, 0.47], [rc1 + 0.02, 0.5], [rc1 + 0.14, 0.5], [rc1 + 0.4, 0.32], [b1, 0.3], [b1 + 0.02, 0.29], [b1 + 0.12, 0.29], [b1 + 0.18, 0.19], [b1 + 0.4, 0.19], [b1 + 0.48, 0.37], [b1 + 0.54, 0.37], [t - 0.04, 0.08], [t, 0]]),
+    d([[b0, 0], [b0, 0.47], [rc1, 0.47], [rc1 + 0.02, 0.5], [rc1 + 0.14, 0.5], [rc1 + 0.4, 0.32], [b1, 0.3], ...profilLance(D).map(([r, u]) => [b1 + u, r])]),
     d([[lw1, 0.36], [lw1, 0.52], [rc1, 0.52], [rc1, 0.465], [u1, 0.465], [u1, 0.36]]), // douille et haut du corps supérieur, au-dessus des fenêtres
     d([[u0 - 0.03, 0.36], [u0 - 0.03, 0.44], [u0, 0.475], [lw0, 0.475], [lw0, 0.36]]), // corps supérieur, sous les fenêtres
     d([[lw0 - 0.1, 0], [lw0 - 0.1, 0.27], [lw1 - 0.4, 0.27], [lw1 - 0.1, 0.12], [lw1 - 0.1, 0]]), // piston

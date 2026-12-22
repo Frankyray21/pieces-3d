@@ -22,6 +22,21 @@ const MAT = {
 };
 
 /**
+ * Lance des têtes Excore (rép. 1, même numéro 9469705061 en B, N et H : même grosseur partout), au-dessus du haut de sa
+ * base : profil [rayon, x] en D, du bas vers la pointe (à 0,95 D). Mesurée sur les p. 10 et 22, corps de 27 mm pris pour
+ * échelle (goupille 7/16 x 1 po) : tête Ø 19,6, cou Ø 12,4, pointe de 21 mm. DESSOUS_LANCE : de la pointe au dessous de
+ * la tête (m), là où les cliquets la tiennent.
+ */
+export const DESSOUS_LANCE = 0.0214;
+export function profilLance(D) {
+  const k = 0.001 / D, bas = 0.02;
+  const P = [[13.5, 44.5], [6.2, 31.5], [6.2, 1000 * DESSOUS_LANCE], [9.8, 20.9], [9.8, 19.7], [1.2, 0.7], [0, 0]].map(([r, x]) => [r * k, 0.95 - x * k]);
+  if (P[0][1] > bas) return [[P[0][0], bas], ...P];
+  const [a, b] = P, t = (bas - a[1]) / (b[1] - a[1]); // (B : le cône part de la base)
+  return [[a[0] + (b[0] - a[0]) * t, bas], ...P.slice(1)];
+}
+
+/**
  * cfg : { size: 'B'|'N'|'H'|'P', type: 'discovore'|'excore'|'lLatch'|'owl',
  *         ug: souterrain, R: { rôle: repère } }.
  * Rôles non listés : pièce absente de la liste (pas dessinée).
@@ -135,11 +150,18 @@ export function head(api, cfg) {
 
   // Axe (spindle) : bas fileté (écrou), haut fileté vissé dans le corps
   // inférieur (Excore, OWL) ou tête taraudée recevant le corps (DiscovOre).
-  const spTop = vs + (type === 'discovore' ? 0.62 : 0.65);
+  // Excore (p. 10, rép. 20 à 22 et vue assemblée ; p. 22, rép. 21 à 23) : une collerette, à même l'axe, arrête les
+  // soupapes ; puis un col court, le contre-écrou de laiton et le corps inférieur. Mesuré en B : collerette 20 mm, col 5,
+  // écrou 7/8-9 de 35 mm sur plats et 19 de haut ; en N, écrou 1 1/8 de 45 et 22.
+  const exc = type === 'excore';
+  const col = exc ? 0.5 : 0, cou = exc ? 0.12 : 0, nh = exc ? (size === 'B' ? 0.45 : 0.4) : 0.24, plats = exc ? 0.83 : 0.52;
+  const spTop = vs + (type === 'discovore' ? 0.62 : exc ? col + cou + nh + 0.35 : 0.65);
   if (has('spindle')) {
     const pts = type === 'discovore'
       ? [[0, 1.25 + k0], [0.13, 1.25 + k0], ...th(0.155, 1.25 + k0, 1.6 + k0, 0.05), [0.155, stackStart], [0.24, stackStart], [0.24, vs], [0.42, vs], [0.42, spTop], [0.3, spTop], [0.3, spTop - 0.4], [0, spTop - 0.4]]
-      : [[0, 1.25 + k0], [0.13, 1.25 + k0], ...th(0.155, 1.25 + k0, 1.6 + k0, 0.05), [0.155, stackStart - 0.02], [0.24, stackStart - 0.02], [0.24, stackStart], [0.155, stackStart], [0.155, vs], ...th(0.16, vs, spTop + 0.4, 0.06, { chamferBottom: false }), [0.12, spTop + 0.42], [0, spTop + 0.42]];
+      : [[0, 1.25 + k0], [0.13, 1.25 + k0], ...th(0.155, 1.25 + k0, 1.6 + k0, 0.05), [0.155, stackStart - 0.02], [0.24, stackStart - 0.02], [0.24, stackStart], [0.155, stackStart], [0.155, vs],
+        ...(exc ? [[0.45, vs], [0.475, vs + 0.03], [0.475, vs + 0.1], [0.455, vs + 0.12], [0.455, vs + col - 0.04], [0.42, vs + col], [0.22, vs + col], [0.22, vs + col + cou + nh], [0.16, vs + col + cou + nh]] : []),
+        ...th(0.16, vs + col + cou + (exc ? nh : 0), spTop + 0.4, 0.06, { chamferBottom: false }), [0.12, spTop + 0.42], [0, spTop + 0.42]];
     add('spindle', lat(pts, 'steel'), S_(9));
   }
   // Écrou de blocage en haut de l'axe (laiton chez Excore / OWL).
@@ -148,10 +170,9 @@ export function head(api, cfg) {
     if (has('topNut')) add('topNut', lat([[0.3, spTop], [0.43, spTop], [0.45, spTop + 0.03], [0.45, spTop + 0.27], [0.42, spTop + 0.3], [0.3, spTop + 0.3]], 'steel'), S_(10));
     lb0 = spTop + 0.3;
   } else {
-    const nh = 0.24;
     if (has('nordLock')) { add('nordLock', S.washer(0.3 * D, 0.16 * D, 0.04 * D, 'steel', { axis: 'x', pos: X(vs + 0.02) }), S_(9.5)); }
-    if (has('topNut')) add('topNut', S.nut(0.52 * D, nh * D, cfg.topNutMat || 'brass', { axis: 'x', pos: X(vs + 0.04 + nh / 2 + 0.02) }), S_(10));
-    lb0 = vs + 0.32;
+    if (has('topNut')) add('topNut', S.nut(plats * D, nh * D, cfg.topNutMat || 'brass', { axis: 'x', pos: X(vs + (exc ? col + cou : 0.06) + nh / 2) }), S_(10));
+    lb0 = spTop - 0.33;
   }
 
   // ---------------------------------------------------------------- corps inférieur, bille, bague, épaulement
@@ -380,7 +401,8 @@ export function head(api, cfg) {
     if (has('detentSpring')) add('detentSpring', spr(0.055 * D, 0.012 * D, 0.2 * D, 6, 'steel', { axis: 'x', pos: X(b1 - 0.64) }), { row: 'B' });
     if (has('spearhead')) {
       const t = b1 + 0.95;
-      add('spearhead', lat([[0, b1 - 0.34], [0.12, b1 - 0.34], [0.12, b1], [0.29, b1 + 0.02], [0.29, b1 + 0.12], [0.19, b1 + 0.18], [0.19, b1 + 0.4], [0.37, b1 + 0.48], [0.37, b1 + 0.54], [0.08, t - 0.04], [0, t]], cfg.spearMat || M.body), { row: 'A' });
+      add('spearhead', lat([[0, b1 - 0.34], [0.12, b1 - 0.34], [0.12, b1], ...(type === 'excore' ? profilLance(D).map(([r, u]) => [r, b1 + u])
+        : [[0.29, b1 + 0.02], [0.29, b1 + 0.12], [0.19, b1 + 0.18], [0.19, b1 + 0.4], [0.37, b1 + 0.48], [0.37, b1 + 0.54], [0.08, t - 0.04], [0, t]])], cfg.spearMat || M.body), { row: 'A' });
     }
     if (has('spearPin')) add('spearPin', pinZ(0.06, 0.66, b1 - 0.16), { follow: ref('spearBase'), extra: [0, 0, 1.3] });
     if (has('spearPin2')) add('spearPin2', pinZ(0.04, 0.6, b0 + 0.3, 0.2), { follow: ref('spearBase'), extra: [0, 0.6, 1.3] });
