@@ -19,7 +19,8 @@
 // Les coordonnées de texture de ces pièces sont nulles : tout est calculé dans le repère de la pièce (il tourne avec
 // elle), en mètres réels. Tailles et teintes : valeurs non validées, à l'œil (diamants de 0,45 à 0,75 mm).
 import * as THREE from 'three';
-import { PASSAGES } from './couronne-detail.js';
+import { PASSAGES, fendre } from './couronne-detail.js';
+import { VERRE } from './coupe-tranches.js';
 
 const ROLES = { couronne: 1, alesoir: 0, fixe: 2 };
 const MATRICE = 'charcoal';
@@ -277,6 +278,9 @@ vec3 courCristal( float t ) { return mix( vec3( 0.23, 0.215, 0.15 ), vec3( 0.80,
     return null;
   }
 
+  // Arrache-carotte entier (vue « Transparence ») : sa paroi intérieure n'est pas une tranche. Tirée vers la caméra comme les autres
+  // (TIRE_TRANCHE, coupe-tranches.js), elle passait de loin (téléphone) devant sa paroi mince : une tache claire en dents de peigne.
+  const uTireBague = { value: 0 };
   function detail(mat, role, base, part = 0) {
     if (!(role in ROLES) || !mat.isMeshStandardMaterial) return;
     if (role === 'alesoir' && part > 0) return; // (stabilisateur : acier du catalogue)
@@ -286,6 +290,7 @@ vec3 courCristal( float t ) { return mix( vec3( 0.23, 0.215, 0.15 ), vec3( 0.80,
     const valeurRole = ROLES[role], valeurPart = part || 0;
     mat.onBeforeCompile = function (sh, r) {
       if (propre) avant.call(this, sh, r);
+      if (role === 'fixe' && part === 1 && sh.uniforms.uTire) sh.uniforms.uTire = uTireBague;
       const v = apres(sh.vertexShader, ['#include <common>'], DECL_V);
       const v2 = v && apres(v, ['#include <project_vertex>'], CORPS_V);
       const g = apres(sh.fragmentShader, ['#include <common>'], `${DECL_F}${matrice ? '' : '\nfloat courVernis = 1.0;'}`);
@@ -311,6 +316,7 @@ vec3 courCristal( float t ) { return mix( vec3( 0.23, 0.215, 0.15 ), vec3( 0.80,
 
   /** Cotes de la couronne (couronne-detail.js affinerBas : rayons, haut du corps), pour la matière. */
   let fentes = [], tourne = false;
+  const OUVERTE = 1.02, REPOS = 0.985 / OUVERTE, lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k)); // (échelles de la bague : ECHELLES_ARRACHE, tete-carottier.js)
   function cotes(c) { if (c) { uCotes.value.set(c.rI, c.rE, c.bit1, 0); fentes = c.fentes; } }
 
   // bruit 64 × 64, raccordé aux bords : r grain doux (somme de deux octaves lissées), g rugosité, b phase des traces,
@@ -359,8 +365,17 @@ vec3 courCristal( float t ) { return mix( vec3( 0.23, 0.215, 0.15 ), vec3( 0.80,
   /** etat.bit : vue de la couronne (0 à 1) ; etat.fente : fente de l'arrache-carotte côté gardé. */
   function maj(etat) {
     uVue.value = Math.max(etat.bit || 0, etat.basPres || 0); // (bas du carottier vu de près : même finesse)
+    uTireBague.value = VERRE.value > 0.5 ? 0 : 0.0005;
     // fente de l'arrache-carotte tournée vers l'œil : devant quand il est entier, au fond quand il est ouvert
     if (tourne !== !!etat.fente) { tourne = !!etat.fente; for (const m of fentes) m.rotateY(Math.PI); } // (demi-tour autour de l'axe de la pièce)
+    // bague fendue : sans carotte, elle est au repos, un peu refermée ; la carotte qui la traverse l'écarte, elle glisse autour ;
+    // puis elle serre (etat.prise, coupe-prise.js). Sa fente suit (tube plein : fentes[0] ; tube vide : fentes[1], sans carotte)
+    for (let i = 0; i < fentes.length; i++) {
+      const haut = etat.xBasCarotte - etat.lgCarotte; // (bout du haut de la carotte)
+      const dedans = i || etat.vide ? 0 : lisse((-0.4 - haut) / 0.16), e = i ? REPOS : REPOS + (1 - REPOS) * Math.max(dedans, etat.prise?.serre ?? 0);
+      if (fentes[i].scale.x !== e) fentes[i].scale.set(e, 1, e);
+      fendre(fentes[i].geometry, e * (i ? OUVERTE : etat.prise?.echelle ?? OUVERTE));
+    }
   }
 
   function liberer() {

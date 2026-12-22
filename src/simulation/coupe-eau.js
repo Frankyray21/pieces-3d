@@ -220,7 +220,7 @@ void main() {
   float epais = 1.0 / (0.13 + nv);
   float devant = 1.0 - smoothstep(-0.03, 0.03, dot(normalize(vRond), uFerme)); // moitié ouverte de la coupe
   // moitié avant : au bord du tube seulement (là où on la voit par la tranche) : rien ne passe devant la carotte ni la bit
-  float cote = mix(uDerriere, mix(uDevant, uDevantLoin, smoothstep(0.7, 1.7, vS)) * mix((1.0 - smoothstep(0.1, 0.42, nv)) * mix(1.0, smoothstep(0.1, 0.16, vS) * (1.0 - vFilm), uRetour), 1.0, uEntiere), devant);
+  float cote = mix(uDerriere, mix(uDevant, uDevantLoin, smoothstep(0.7, 1.7, vS)) * mix((1.0 - smoothstep(0.1, 0.42, nv)) * mix(1.0, smoothstep(0.1, 0.16, vS) * (1.0 - vFilm), uRetour), mix(1.0, 0.35, uRetour * smoothstep(0.12, 0.34, vS)), uEntiere), devant); // (bit entière : bien vue à la sortie des passages, presque rien le long du corps jaune)
   if (cote * uOpacite < 0.004) discard;
   float t = vTau - uT; // place dans l'eau (elle avance avec elle)
   vec3 col; float a;
@@ -263,7 +263,7 @@ void main() {
       // film sur la face de coupe : très mince entre la couronne et le roc, l'eau y file des passages vers la paroi
       float spir = 0.5 + 0.5 * sin(ang * 6.2832 * 3.0 + vTau * 9.0 - uT * 5.0);
       spir *= spir;
-      a = mix(0.03 + 0.22 * spir * spir * (0.4 + 0.6 * nuage), 0.62, pan); // (léger : on voit les diamants dessous)
+      a = mix(0.02 + 0.08 * spir * spir, 0.5, pan); // (très léger : la matrice et ses diamants gardent leur couleur)
       sale = clamp(mix(0.75, 0.04, pan) + 0.75 * smoothstep(0.036, 0.085, s + 0.03 * (nuage - 0.5)), 0.0, 1.0) * uCharge; // (bleue au bord de la carotte, brune à la paroi)
     }
     vec3 propre = mix(uPropre, uVif, 0.18 + 0.5 * traine), brun = mix(uSale * (0.62 + 0.55 * nuage), uSaleVif, 0.7 * traine), trouble = uTrouble * (0.8 + 0.4 * nuage);
@@ -575,7 +575,7 @@ void main() {
     const v = e.nette ? e.entiere : e.verre ? 1 : e.entiere, loin = e.loin ?? 1;
     matD.uniforms.uDevant.value = matD.uniforms.uDevantLoin.value = 0.8 * v * loin * (0.55 + 0.45 * bleu);
     matD.uniforms.uDerriere.value = loin;
-    matR.uniforms.uDevant.value = v * (0.75 + 0.25 * e.entiere) * loin;
+    matR.uniforms.uDevant.value = v * (0.75 - 0.2 * e.entiere) * loin;
     matR.uniforms.uDevantLoin.value = v * (0.75 - 0.4 * e.entiere) * loin;
     matR.uniforms.uDerriere.value = 1;
     matGrains.uniforms.uDevant.value = v * e.entiere;

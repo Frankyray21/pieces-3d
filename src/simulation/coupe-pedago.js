@@ -25,6 +25,7 @@ import { POSE } from './pression-eau.js';
 import { COUPS, avanceEclat, creerEclats, eclatVerrous } from './coupe-coups.js';
 import { GOUTTE } from './eau-front.js'; // (chapitre 4)
 import { IDEES_VUES } from './coupe-pieces.js';
+import { PASSE_OUVERTE, PASSE_POUSSE } from './coupe-bit.js'; // (chapitre 2)
 
 const PROTO = THREE.Material.prototype;
 const TAU = 2 * Math.PI;
@@ -43,7 +44,7 @@ const IDEES = {
   ],
   forage: [
     ['La bit (couronne) coupe un anneau de roc', 'On pousse, elle tourne ; l\'eau sort la poudre de roc.'],
-    [0.42, 'La bit (couronne) tourne, le core (carotte) ne tourne pas', 'Le centre reste entier et monte dans l\'inner tube (tube intérieur).'],
+    [PASSE_OUVERTE, 'La bit (couronne) tourne, le core (carotte) ne tourne pas', 'Le centre reste entier ; l\'inner tube (tube intérieur) descend autour.'],
   ],
   roulements: [
     ['Les rods (tiges) tournent, pas l\'inner tube', 'Sinon, il userait le core (carotte).'],
@@ -639,7 +640,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       const pres = o.bit > 0.5, xa = pres ? o.xCar - 0.98 : Math.min(x - 0.5 * dl, o.xCar - 0.12 * ALLONGE);
       tourne(xa, R.trou * (pres ? 1.12 : 1.04), phase, { gros: 1.25, a: vue === 'ecart' ? 0 : 1 });
       // on pousse sur la couronne (l'effort passe par le tube extérieur) : au début du forage, puis quand la passe reprend
-      const p = !o.enSeq || vue !== 'fond' ? 0 : o.chap === 'forage' ? entre(o.passe, 0.31, 0.33) * (1 - entre(o.passe, 0.415, 0.43)) : o.chap === 'reprise' ? entre(o.moment, COUPS.avance - 0.03, COUPS.avance + 0.03) * (1 - entre(o.moment, 0.8, 0.86)) : 0;
+      const p = !o.enSeq || vue !== 'fond' ? 0 : o.chap === 'forage' ? entre(o.passe, PASSE_POUSSE[0], PASSE_POUSSE[1]) * (1 - entre(o.passe, PASSE_POUSSE[2], PASSE_POUSSE[3])) : o.chap === 'reprise' ? entre(o.moment, COUPS.avance - 0.03, COUPS.avance + 0.03) * (1 - entre(o.moment, 0.8, 0.86)) : 0;
       deux(o.xCar - 1.05, 1.03 * R.extD, o.xCar - 0.62 + 0.2 * p, 1.03 * R.extD, EFFORT, { a: p, devant: R.trou, gros: 1 + 0.4 * p });
       const c0 = o.xBasCar - o.lgCar, xc = Math.max(c0 + 0.35 * dl, x + 0.05 * dl);
       if (o.carotte && !pres && vue === 'fond' && xc < o.xBasCar - 0.1) immobile(xc, R.carotte * 1.012, { a: 1 - (o.large || 0) });
