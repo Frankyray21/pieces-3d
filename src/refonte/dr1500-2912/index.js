@@ -23,9 +23,9 @@ const BRUN = () => peinture('brun-2912-fond', 'black', 0x4a3a2c, { rust: 0.3, rs
 const GRAS = () => matSouple('plastique-graisse-2912', 'hose', 0x24211d, 0.6);
 const LAITON = () => peinture('bronze-2912', 'steel', 0x8c7647, null, { roughness: 0.5 });
 const VIS = () => peinture('zinc-2912-vis', 'zinc', 0x6e675c, null, { roughness: 0.68 });
-const GRIS = () => peinture('gris-2912-assise', 'black', 0x646d78, null, { roughness: 0.62, clearcoat: 0.1, metalness: 0 });
-const NOIR = () => peinture('noir-2912-frame', 'black', 0x4a4947, null, { roughness: 0.85, clearcoat: 0, metalness: 0 });
-const TREUILN = () => peinture('noir-2912-treuil', 'black', 0x3a3938, null, { roughness: 0.8, clearcoat: 0, metalness: 0 });
+const GRIS = () => peinture('gris-2912-assise', 'black', 0x555a5f, null, { roughness: 0.62, clearcoat: 0.1, metalness: 0 });
+const NOIR = () => peinture('noir-2912-frame', 'black', 0x353535, null, { roughness: 0.85, clearcoat: 0, metalness: 0 });
+const TREUILN = () => peinture('noir-2912-treuil', 'black', 0x303030, null, { roughness: 0.8, clearcoat: 0, metalness: 0 });
 const ENCRASSE = () => peinture('noir-2912-encrasse', 'black', 0x262625, null, { roughness: 0.7, clearcoat: 0.1, metalness: 0 });
 const USE = () => peinture('gris-2912-moteur', 'black', 0x4e4b46, null, { roughness: 0.8, clearcoat: 0, metalness: 0 });
 /** Boulonnerie jaune et bronzes de la machine neuve : ternis par la graisse et la boue. */
@@ -65,7 +65,7 @@ function deplacer(piece, choix, dx) {
 }
 
 /** Familles de peinture qui reçoivent la patine. */
-const ROUGES = { rouge: /^rouge-2912/ }, FER = { acier: /^noir-2912-(frame|treuil)$/, rouge: /^rouge-2912/ };
+const ROUGES = { rougePasse: /^rouge-2912-poudre/, rouge: /^rouge-2912/ }, FER = { acier: /^noir-2912-(frame|treuil)$/, rouge: /^rouge-2912/ };
 /** Foreuse de l'unité (p. 2), mât basculé. */
 export function P002(brut) {
   const api = { ...brut, part: (ref, o, ...x) => brut.part(ref, ternir(o), ...x) };
