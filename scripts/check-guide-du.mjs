@@ -410,7 +410,9 @@ for (const [i, c] of cas.entries()) {
   const B = c.t ? lancerT(c.id, c) : lancer(c.id, c);
   const r = suivre(B, { incident: c.incident });
   // faute : celle que la fausse manœuvre doit faire compter ; echec : elle ne doit pas laisser réussir
-  const bon = r === 'fini' && (!c.propre || (B.partie.reussi && !B.partie.fautes.length)) && (!c.faute || B.partie.fautes.some((f) => f.id === c.faute)) && !(c.echec && B.partie.reussi);
+  // bulle suivie à la lettre : elle fait aussi reprendre les réglages de forage après un arrêt
+  const oubli = c.faute !== 'reglages-oublies' && B.partie.fautes.some((f) => f.id === 'reglages-oublies');
+  const bon = r === 'fini' && !oubli && (!c.propre || (B.partie.reussi && !B.partie.fautes.length)) && (!c.faute || B.partie.fautes.some((f) => f.id === c.faute)) && !(c.echec && B.partie.reussi);
   if (!bon) echecs++;
   console.log(`${bon ? '✓' : '✕'} ${c.id} — ${c.nom} : ${r}, note ${B.partie.note ?? '-'}, ${B.partie.temps.toFixed(0)} s${B.partie.fautes.length ? `, fautes ${B.partie.fautes.map((f) => f.id).join(' ')}` : ''}`);
 }
