@@ -19,21 +19,25 @@ const defMat = {
   noirGrue: () => peinture('noirGrue', 0x2b2c2e, 0.5),
   noirChassis: () => peinture('noirChassis', 0x232427, 0.55),
   // chenilles : acier des patins, des maillons, du barbotin, et peinture noire du cadre (IMG 2115 et 2117)
-  patin: () => sali('patinChenille', 3, 'cast', { color: 0x5b5752, metalness: 0.7, roughness: 0.55 }, true),
-  maillon: () => sali('maillonChenille', 4, 'cast', { color: 0x3f3a35, metalness: 0.55, roughness: 0.65 }, true),
+  patin: () => sali('patinChenille', 3, 'cast', { color: 0x5f5d59, metalness: 0.65, roughness: 0.55 }, true),
+  maillon: () => sali('maillonChenille', 4, 'cast', { color: 0x4c4a46, metalness: 0.5, roughness: 0.62 }, true),
   barbotin: () => sali('barbotin', 5, 'cast', { color: 0x4b4a48, metalness: 0.6, roughness: 0.6 }, true),
   cadreChenille: () => sali('cadreChenille', 6, 'paintDark', { color: 0x2f3031, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.4 }, true),
+  moyeu: () => sali('moyeu', 12, 'cast', { color: 0x9b9a93, metalness: 0.25, roughness: 0.6 }, true),
+  galet: () => sali('galetChenille', 12, 'cast', { color: 0x94928b, metalness: 0.35, roughness: 0.55 }, true, 4),
+  boue: () => sali('boue', 13, 'cast', { color: 0x86827a, roughness: 0.96, specularIntensity: 0.2 }, true),
+  cordon: () => sali('cordon', 14, 'paint', { color: 0x9c1518, roughness: 0.62, clearcoat: 0.2, clearcoatRoughness: 0.4 }),
   grisChenille: () => sali('grisChenille', 4, 'cast', { color: 0x7d7b76, metalness: 0.6, roughness: 0.6 }, true),
-  hose: () => sali('hoseNoir', 7, 'rubber', { color: 0x222324, roughness: 0.68, specularIntensity: 0.5 }, true),
-  boyauGris: () => sali('hoseGris', 7, 'rubber', { color: 0x3a3936, roughness: 0.75, specularIntensity: 0.5 }, true, 3),
-  boyauClair: () => sali('hoseClair', 7, 'rubber', { color: 0x6f6b62, roughness: 0.8, specularIntensity: 0.4 }, true, 7),
+  hose: () => sali('hoseNoir', 7, 'rubber', { color: 0x272726, roughness: 0.7, specularIntensity: 0.5 }, true),
+  boyauGris: () => sali('hoseGris', 7, 'rubber', { color: 0x302f2d, roughness: 0.74, specularIntensity: 0.5 }, true, 3),
+  boyauClair: () => sali('hoseClair', 7, 'rubber', { color: 0x42403c, roughness: 0.78, specularIntensity: 0.45 }, true, 7),
   gaine: () => sali('spiralenoire-gaine', 8, 'plastic', { color: 0x2b2c2d, roughness: 0.6, specularIntensity: 0.55 }, true),
   gaineManchon: () => sali('spiralenoire-gaine-manchon', 8, 'plastic', { color: 0x343331, roughness: 0.75, specularIntensity: 0.45 }, true, 5),
   zincTerni: () => sali('zincTerni', 9, 'machined', { color: 0x8d8b84, metalness: 0.85, roughness: 0.52 }, true),
   // intérieur des capots derrière les grilles : noir mat, sans reflet
   noirFond: () => { const m = nom(new THREE.MeshStandardMaterial({ color: 0x060607, metalness: 0, roughness: 1, envMapIntensity: 0.15 }), 'noirFond'); m.userData.usee = true; return m; },
   courroie: () => withFinish(nom(new THREE.MeshStandardMaterial({ color: 0x1c1c1c, metalness: 0, roughness: 0.8 }), 'rubberCourroie'), 'rubber'),
-  sangle: () => withFinish(nom(new THREE.MeshStandardMaterial({ color: 0xb98a1c, metalness: 0, roughness: 0.9 }), 'caoutchoucSangle'), 'rubber'),
+  sangle: () => sali('sangle', 11, 'rubber', { color: 0xa87c1e, roughness: 0.92, specularIntensity: 0.3 }, true),
 };
 // seize tiges, seize teintes et seize dessins : de l'acier terni au brun, aucune n'est pareille
 const TEINTES = [0x6d6a66, 0x5b534b, 0x7d7870, 0x54504c, 0x6a5a4c, 0x75716c, 0x4f4a47, 0x665f58];
@@ -180,7 +184,28 @@ const debout = (axis) => /[xz]$/.test(axis || '');
 const aureoles = (pts, d, axis, m) => (debout(axis) && m === 'zinc' && d < 0.013 ? pts.map((p) => aureole(d, axis, p, nVis++)).filter(Boolean) : []);
 export const boulon = (d, len, axis, pos, m = 'zinc') => S.group(S.bolt(d, len, M(m), { axis, pos, washer: true }), ...aureoles([pos], d, axis, m));
 export const boulons = (pts, d, len, axis, m = 'zinc') => S.group(S.boltSet(pts, d, len, M(m), { axis }), ...aureoles(pts, d, axis, m));
-export const soud = (pts, w = 0.007, m = 'rouge', o) => S.weld(pts, w, M(m), o);
+/** Cordon de soudure ; sur les tôles rouges il est plus fort et sa crasse le détache de la tôle. */
+export const soud = (pts, w = 0.007, m = 'rouge', o) => (m === 'rouge' ? S.weld(pts, w * 1.35, M('cordon'), o) : S.weld(pts, w, M(m), o));
+/**
+ * Boue séchée en épaisseur : nappe sur une surface (u, v) → { p, n } ; relief(u, v) rend l'épaisseur (m), rien là où elle est nulle.
+ * Les bords tombent d'un coup, comme une croûte cassée.
+ */
+export function croute(surface, nu, nv, relief, m = 'boue') {
+  const H = [], P = [], V = [], w = nu + 1, pos = [];
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, h = i && j && i < nu && j < nv ? relief(u, v) : 0, { p, n } = surface(u, v), k = h > 0 ? h : -0.002; H.push(h); P.push(p); V.push([p[0] + n[0] * k, p[1] + n[1] * k, p[2] + n[2] * k]); }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * w + i, q = [a, a + 1, a + w + 1, a + w]; if (q.every((k) => H[k] <= 0)) continue; for (const k of [0, 1, 2, 0, 2, 3]) pos.push(...V[q[k]]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); g.userData.edgeAngle = 180;
+  // sens des faces : vers la normale de la surface
+  const q = surface(0.5, 0.5).n, nn = g.attributes.normal; let s = 0; for (let i = 0; i < nn.count; i++) s += nn.getX(i) * q[0] + nn.getY(i) * q[1] + nn.getZ(i) * q[2];
+  if (s < 0) { const t = g.attributes.position.array; for (let i = 0; i < t.length; i += 9) for (let k = 0; k < 3; k++) { const x = t[i + k]; t[i + k] = t[i + 6 + k]; t[i + 6 + k] = x; } g.computeVertexNormals(); }
+  return new THREE.Mesh(g, M(m));
+}
+/** Bruit fractal en deux dimensions, de 0 à 1 (toujours le même). */
+export function bruit(x, y) {
+  const h = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
+  let r = 0, a = 0.5; for (let o = 0; o < 3; o++) { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); r += a * ((h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v); a /= 2; x = x * 2.1 + 5.3; y = y * 2.1 + 1.7; }
+  return r / 0.875;
+}
 /** Tube cintré (main courante) par ses sommets, rayon de cintrage rc. */
 export function cintre(pts, r, m, rc = 0.06, radial = 14) {
   const P = pts.map(V3), path = new THREE.CurvePath();
@@ -246,16 +271,42 @@ export function boyau(pts, r, m = 'hose', radial = 9) {
 }
 /** Boyau à embouts sertis et écrous. */
 export const boyauSerti = (pts, r) => S.hose(pts, r, { endMaterial: M('zinc') });
-/** Gaine spiralée noire : bande enroulée, joint en hélice tous les pas mètres. */
+/**
+ * Gaine spiralée : bande épaisse enroulée en hélice. Les rangées de points suivent l'hélice : les deux bords de la bande restent
+ * francs et le joint descend à la vraie profondeur. Le pas varie d'un tour à l'autre, comme une bande posée à la main ; les bouts
+ * sont coupés net et creux.
+ */
 export function gaine(pts, r, pas = 0.062, m = 'gaine') {
-  const c = courbe(pts), L = c.getLength(), n = Math.min(420, Math.round(L / (pas / 7)));
-  c.arcLengthDivisions = 400;
-  const o = balaye((t) => c.getPointAt(t), Array.from({ length: n + 1 }, (_, i) => i / n), (t, a) => {
-    const f = (((t * L) / pas + a / (2 * Math.PI)) % 1 + 1) % 1;
-    return r * (f < 0.1 ? 0.86 : 1.02 - 0.07 * f);
-  }, m, 14, true);
-  const u = o.geometry.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, (u.getX(i) * L) / pas);   // u : tours de bande
-  return o;
+  const c = courbe(pts), L = c.getLength(), nb = Math.min(700, Math.ceil(L / 0.008)), R = 16;
+  c.arcLengthDivisions = nb * 2;
+  const C = c.getSpacedPoints(nb), T = C.map((q, i) => C[Math.min(i + 1, nb)].clone().sub(C[Math.max(i - 1, 0)]).normalize());
+  const N = [], B = []; let v = new THREE.Vector3(0, 1, 0);
+  if (Math.abs(T[0].y) > 0.9) v.set(1, 0, 0);
+  for (let i = 0; i <= nb; i++) { v = v.clone().addScaledVector(T[i], -v.dot(T[i])).normalize(); N.push(v); B.push(T[i].clone().cross(v)); }
+  const pos = [], nor = [], uv = [], idx = [], ph = (pts.length * 1.37 + r * 100) % 6.28, w = R + 1;
+  const abs = (u) => Math.min(L, Math.max(0, pas * (u + 0.17 * Math.sin(u * 1.7 + ph) + 0.1 * Math.sin(u * 2.9 + 2 * ph))));
+  const P = new THREE.Vector3(), n = new THREE.Vector3(), rad = new THREE.Vector3();
+  const pose = (s, a, k) => { const x = (s / L) * nb, i = Math.min(nb - 1, Math.floor(x)), f = x - i; rad.copy(N[i]).lerp(N[i + 1], f).multiplyScalar(Math.cos(a)).addScaledVector(P.copy(B[i]).lerp(B[i + 1], f), Math.sin(a)); P.copy(C[i]).lerp(C[i + 1], f).addScaledVector(rad, k); return T[i]; };
+  // rangée : f dans le tour, rayon relatif, normale (part radiale, part axiale)
+  const rang = (tour, f, k, nr, na) => { for (let j = 0; j <= R; j++) { const u = tour + f - j / R, t = pose(abs(u), (j / R) * 2 * Math.PI, r * k); n.copy(rad).multiplyScalar(nr).addScaledVector(t, na).normalize(); pos.push(P.x, P.y, P.z); nor.push(n.x, n.y, n.z); uv.push(u, j / R); } };
+  const bandes = [[[0, 0.85, 1, 0], [0.085, 0.85, 1, 0]], [[0.085, 0.85, 0, -1], [0.085, 1.0, 0, -1]], [[0.085, 1.0, 1, -0.7], [0.12, 1.045, 1, -0.1], [0.4, 1.02, 1, 0.06], [0.7, 1.005, 1, 0.04], [0.97, 1.0, 1, 0.1], [1, 0.975, 1, 0.8]], [[1, 0.975, 0, 1], [1, 0.85, 0, 1]]];
+  for (let k = -1; k <= L / pas + 2; k++) for (const bd of bandes) bd.forEach((q, i) => {
+    rang(k, ...q); if (!i) return;
+    const e = pos.length / 3 - 2 * w; for (let j = 0; j < R; j++) { const a = e + j; idx.push(a, a + 1, a + w, a + 1, a + w + 1, a + w); }
+  });
+  // bouts coupés net : tranche de la bande, puis fond en retrait
+  for (const s of [0, L]) {
+    const d = s ? 1 : -1, e = pos.length / 3;
+    for (const [q, k, nr, na] of [[s, 1.01, 0, d], [s, 0.84, 0, d], [s, 0.84, -1, 0], [s - d * 0.012, 0.84, -1, 0], [s - d * 0.012, 0.84, 0, d], [s - d * 0.012, 0.001, 0, d]]) for (let j = 0; j <= R; j++) { const t = pose(q, (j / R) * 2 * Math.PI, r * k); n.copy(rad).multiplyScalar(nr).addScaledVector(t, na).normalize(); pos.push(P.x, P.y, P.z); nor.push(n.x, n.y, n.z); uv.push((na && k > 0.5 ? 0.5 : 0) - j / R, j / R); }
+    for (const l of [0, 2, 4]) for (let j = 0; j < R; j++) { const a = e + l * w + j; d > 0 ? idx.push(a, a + 1, a + w, a + 1, a + w + 1, a + w) : idx.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); }
+  }
+  // triangles aplatis aux bouts (rangées ramenées sur la coupe) : ôtés
+  const ok = [], A = new THREE.Vector3(), D = new THREE.Vector3(), E = new THREE.Vector3(), pt = (o, i) => o.fromArray(pos, i * 3);
+  for (let i = 0; i < idx.length; i += 3) { pt(A, idx[i]); pt(D, idx[i + 1]).sub(A); pt(E, idx[i + 2]).sub(A); if (D.cross(E).lengthSq() > 1e-15) ok.push(idx[i], idx[i + 1], idx[i + 2]); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ok);
+  g.userData.edgeAngle = 180;
+  return new THREE.Mesh(g, M(m));
 }
 /** Points d'un boyau qui pend de a à b avec une flèche donnée. */
 export function pend(a, b, fleche, n = 6) {
@@ -268,18 +319,24 @@ export function pend(a, b, fleche, n = 6) {
 }
 
 // ------------------------------------------------------------------ grilles
-/** Tôle perforée de trous ronds en quinconce (plan XY, centrée), chaque trou avec sa paroi. */
+/**
+ * Tôle perforée de trous ronds en quinconce (plan XY, centrée) derrière une découpe w × h. Aucun trou n'est coupé : ceux qui
+ * toucheraient le bord de la découpe restent en métal plein (la tôle pleine déborde derrière le panneau).
+ */
 export function perforee(w, h, pas = 0.0125, rt = 0.0051, m = 'rouge') {
   const pos = [], nor = [];
-  const dy = pas * Math.sqrt(3) / 2, nx = Math.round(w / pas), ny = Math.round(h / dy), e = 0.003;
-  const R = pas / Math.sqrt(3);
+  const dy = pas * Math.sqrt(3) / 2, nx = Math.ceil(w / pas / 2) + 1, ny = Math.ceil(h / dy / 2) + 1, e = 0.003, R = pas / Math.sqrt(3), marge = 0.003;
   const tri = (a, b, c, n) => { pos.push(...a, ...b, ...c); for (let i = 0; i < 3; i++) nor.push(...n); };
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    const cx = (i - (nx - 1) / 2 + (j % 2 ? 0.25 : -0.25)) * pas, cy = (j - (ny - 1) / 2) * dy;
+  for (let j = -ny; j <= ny; j++) for (let i = -nx; i <= nx; i++) {
+    const cx = (i + (j & 1 ? 0.5 : 0)) * pas, cy = j * dy;
+    if (Math.abs(cx) > w / 2 + pas * 0.7 || Math.abs(cy) > h / 2 + pas * 0.7) continue;
+    const plein = Math.abs(cx) + rt + marge > w / 2 || Math.abs(cy) + rt + marge > h / 2;
     for (let k = 0; k < 6; k++) {
       const a0 = Math.PI / 6 + (k * Math.PI) / 3, a1 = a0 + Math.PI / 3;
       const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
-      const A = [cx + c0 * R, cy + s0 * R, 0], B = [cx + c1 * R, cy + s1 * R, 0], C = [cx + c0 * rt, cy + s0 * rt, 0], D = [cx + c1 * rt, cy + s1 * rt, 0];
+      const A = [cx + c0 * R, cy + s0 * R, 0], B = [cx + c1 * R, cy + s1 * R, 0];
+      if (plein) { if (k < 4) { const S0 = [cx + Math.cos(Math.PI / 6) * R, cy + R / 2, 0], a2 = a1 + Math.PI / 3; tri(S0, B, [cx + Math.cos(a2) * R, cy + Math.sin(a2) * R, 0], [0, 0, 1]); } continue; }
+      const C = [cx + c0 * rt, cy + s0 * rt, 0], D = [cx + c1 * rt, cy + s1 * rt, 0];
       tri(C, A, B, [0, 0, 1]); tri(C, B, D, [0, 0, 1]);
       const am = (a0 + a1) / 2, n = [-Math.cos(am), -Math.sin(am), 0], C2 = [C[0], C[1], -e], D2 = [D[0], D[1], -e];
       tri(C, D, D2, n); tri(C, D2, C2, n);
@@ -289,8 +346,9 @@ export function perforee(w, h, pas = 0.0125, rt = 0.0051, m = 'rouge') {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.userData.edgeAngle = 180;
-  // fond sombre à 35 mm derrière la grille : l'intérieur du capot reste dans le noir, comme sur les photos
-  return grp(new THREE.Mesh(g, M(m)), S.box(w - 0.004, h - 0.004, 0.001, M('noirFond')).translateZ(-0.035));
+  // caisson sombre fermé derrière la grille : l'intérieur du capot reste dans le noir sous tous les angles, comme sur les photos
+  const f = 0.034, x = w / 2 + 0.004, y = h / 2 + 0.004, F = M('noirFond');
+  return grp(new THREE.Mesh(g, M(m)), S.box(2 * x, 2 * y, 0.001, F, { pos: [0, 0, -f] }), ...[-1, 1].flatMap((s) => [S.box(0.001, 2 * y, f - 0.004, F, { pos: [s * x, 0, -f / 2 - 0.002] }), S.box(2 * x, 0.001, f - 0.004, F, { pos: [0, s * y, -f / 2 - 0.002] })]));
 }
 /** Barreaux d'une découpe en fentes horizontales décalées (plan XY) : polys = contours de la découpe. */
 export function fentes(polys, { pasY = 0.0135, plein = 0.0055, pasX = 0.036, ame = 0.007, m = 'rouge', e = 0.003 } = {}) {

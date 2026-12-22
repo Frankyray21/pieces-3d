@@ -483,7 +483,7 @@
    "titleFr": "Chenilles",
    "pn": "CP004810",
    "sheets": [],
-   "note": "Deux chenilles d'acier à patins boulonnés, barbotin à l'arrière (réducteur et moteur hydraulique), roue folle à l'avant avec vérin et tendeur, six galets. Les quantités de la liste sont celles d'une chenille (sauf les deux cadres et les guides) : les deux sont en 3D. Proportions relevées sur les photos (cadre à lettres « MRI » en relief ; numéro d'unité omis).",
+   "note": "Deux chenilles d'acier à patins boulonnés, barbotin à l'arrière (réducteur et moteur hydraulique), roue folle à l'avant avec vérin et tendeur, six galets. Les quantités de la liste sont celles d'une chenille (sauf les deux cadres et les guides) : les deux sont en 3D. Proportions relevées sur les photos (cadre à lettres « MRI » en relief, marchepied en dents de scie, moyeu moulé ; numéro d'unité omis).",
    "parts": [
     [
      "1",
@@ -2495,7 +2495,7 @@
   "P28": {
    "title": "GENERAL ARRANGEMENT DA201 (électrique)",
    "titleFr": "Commandes électriques",
-   "pn": "GEN10577",
+   "pn": "schéma électrique du manuel",
    "sheets": [],
    "note": "Repères électriques de la vue d'ensemble : six phares DEL (deux sur la tête de grue, deux sur la garde avant, deux à l'arrière), trois arrêts d'urgence, pupitre de télécommande (deux manettes, arrêt, voyant ambre, sélecteur, comme sur la photo), panneau de commande du moteur, panneau d'alimentation principal en inox (photos : boîte de 20 × 16 × 6 po au coin arrière gauche), boîte de jonction de la grue, poste de translation et couvercles.",
    "parts": [

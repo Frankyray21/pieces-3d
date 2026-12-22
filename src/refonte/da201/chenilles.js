@@ -1,5 +1,5 @@
 // P03 : les deux chenilles PT50. Cotes relevées sur la photo de côté (échelle : 36 pas de chaîne et tiges de 5 pi).
-import { THREE, S, M, at, fus, serie, conge, rect, tole, bte, cyl, barre, boulon, soud, LETTRES, cercle } from './outils.js';
+import { THREE, S, M, at, fus, serie, conge, rect, tole, bte, cyl, barre, boulon, soud, LETTRES, cercle, croute, bruit, deco } from './outils.js';
 
 export const VOIE = 0.56;                     // axe de chaque chenille
 const XB = -0.757, XR = 0.763, YC = 0.31;     // barbotin, roue folle
@@ -47,7 +47,9 @@ export const P03 = (api) => {
     const z0 = s * VOIE, ext = (e) => (pos) => [0, 0, s * e];
     // chaîne
     const ch = fus(...Array.from({ length: N }, (_, i) => { const [q, r] = pose(i, z0); const g = maillon.clone(); return at(g, q, r); }));
-    api.part(16, usé(ch), [0, 0.0, s * 0.35]);
+    // boue tassée sur le bord des patins du bas, au pied des maillons
+    const zb = (v) => z0 + s * (0.071 + 0.07 * v), sol = croute((u, v) => ({ p: [XB + 0.02 + u * (LIG - 0.04), YC - RP - 0.034, zb(v)], n: [0, 1, 0] }), 190, 9, (u, v) => { const k = bruit(u * 34 + s * 7, v * 3.1 + 2) + 0.2 * (1 - v) + 0.5 * bruit(u * 9 + s, 3.3) - 0.87; return k > 0 ? 0.004 + Math.min(k * 0.075, 0.02) * (0.6 + 0.6 * bruit(u * 130, v * 9)) : 0; });
+    api.part(16, usé(fus(ch, sol)), [0, 0.0, s * 0.35]);
     for (let i = 0; i < N; i++) {
       const [q, r] = pose(i, z0);
       const c = [(q[0] - 0) * 0.35, (q[1] - YC) * 1.1, s * 0.35];
@@ -64,10 +66,10 @@ export const P03 = (api) => {
     serie(api, 14, tete, anneau(18, 0.152).map(([x, y, z]) => [[x, y, z + s * 0.002], rot]), ext(1.05));
     serie(api, 15, fus(S.washer(0.0145, 0.0068, 0.0025, M('zinc'))), anneau(18, 0.152).map((q) => [q, rot]), ext(0.95));
     const col = (r, a, b, m = 'barbotin', seg = 40) => cyl(r, Math.abs(b - a), m, 'z', [XB, YC, z0 + s * (a + b) / 2], { seg });
-    const chapeau = S.gear(0.103, 0.114, 12, 0.03, M('barbotin'), { axis: 'z', pos: [XB, YC, z0 + s * 0.118] });
+    const chapeau = S.gear(0.103, 0.114, 12, 0.03, M('moyeu'), { axis: 'z', pos: [XB, YC, z0 + s * 0.118] });
     api.part(10, fus(
-      col(0.1, -0.02, 0.1), chapeau, col(0.1, 0.133, 0.139), col(0.05, 0.139, 0.146), col(0.026, 0.146, 0.156, 'darkSteel', 6),
-      at(S.torus(0.074, 0.0035, M('barbotin'), { axis: 'z' }), [XB, YC, z0 + s * 0.14]),
+      col(0.1, -0.02, 0.1, 'moyeu'), chapeau, col(0.1, 0.133, 0.139, 'moyeu'), col(0.05, 0.139, 0.146, 'moyeu'), col(0.026, 0.146, 0.156, 'darkSteel', 6),
+      at(S.torus(0.09, 0.003, M('moyeu'), { axis: 'z' }), [XB, YC, z0 + s * 0.14]), at(S.torus(0.057, 0.0025, M('moyeu'), { axis: 'z' }), [XB, YC, z0 + s * 0.14]), at(fonteMoyeu(), [XB, YC, z0 + s * 0.1394], [0, s > 0 ? 0 : Math.PI, 0.6]),
       col(0.13, -0.16, -0.03), col(0.085, -0.25, -0.16, 'blackCast'), bte(XB - 0.07, YC - 0.07, z0 - s * 0.25, XB + 0.07, YC + 0.07, z0 - s * 0.3, 'blackCast', 0.008),
       ...[-0.035, 0.035].map((dx) => cyl(0.016, 0.05, 'zinc', 'y', [XB + dx, YC + 0.09, z0 - s * 0.275], { seg: 6 })),
     ), [-0.35, 0, s * 0.8]);
@@ -82,7 +84,7 @@ export const P03 = (api) => {
     const cran = [[0, 0]];
     for (let i = 0; i < 8; i++) cran.push([0.0 + i * 0.034, i ? 0.028 : 0.05], [0.017 + i * 0.034, i === 7 ? 0.05 : 0.046]);
     cran.push([0.272, 0.05], [0.272, 0]);
-    const marche = S.extrude(cran, 0.008, M('cadreChenille'));
+    const marche = S.extrude(cran, 0.012, M('cadreChenille'));
     const lettres = [];
     let lx = s > 0 ? 0.06 : 0.27;
     for (const c of 'MRI') {
@@ -91,7 +93,13 @@ export const P03 = (api) => {
       o.rotation.y = s > 0 ? 0 : Math.PI; o.position.set(lx, 0.172, zz(0.0035)); lettres.push(o);
       lx += k * (L.l * h + 0.012);
     }
+    // boue séchée en épaisseur : dos du capot, dessus du longeron entre le montant et le capot, pied de la fourche
+    const dos = []; { const P = capotProf, l = [0]; for (let i = 1; i < P.length; i++) l.push(l[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+      const a = 0.09, b = 0.31; dos.push(croute((u, v) => { const q = a + (b - a) * v; let i = 1; while (i < P.length - 1 && l[i] < q) i++; const f = (q - l[i - 1]) / (l[i] - l[i - 1] || 1), dz = P[i][0] - P[i - 1][0], dy = P[i][1] - P[i - 1][1], L = Math.hypot(dz, dy) || 1; return { p: [-0.172 + u * 0.604, P[i - 1][1] + dy * f, P[i - 1][0] + dz * f], n: [0, Math.abs(dz) / L, (s * Math.abs(dy)) / L] }; }, 110, 36, (u, v) => { const k = bruit(u * 15 + s * 3, v * 5.2) * 0.75 + bruit(u * 44, v * 14 + s) * 0.25 + 0.2 * Math.min(1, v * 1.5) - 0.735; return k > 0 ? 0.0025 + Math.min(0.011, k * 0.06) * (0.5 + bruit(u * 90, v * 27)) : 0; })); }
+    const tas = (x0, x1, h, g) => croute((u, v) => ({ p: [x0 + (x1 - x0) * u, 0.2555, zi + s * 0.012 + s * 0.176 * v], n: [0, 1, 0] }), Math.round((x1 - x0) / 0.006), 26, (u, v) => { const x = x0 + (x1 - x0) * u, c = 0.55 + 0.45 * Math.max(1 - Math.min(u, 1 - u) * 5, Math.abs(v - 0.5)), k = bruit(x * 21 + g, v * 3.7 + g) * 0.6 + bruit(x * 62, v * 11 + g) * 0.4; return k * c > 0.2 ? h * c * (0.25 + 1.1 * (k - 0.2)) : 0; });
+    dos.push(tas(-0.388, -0.182, 0.055, 1.3 + s), tas(-0.5, -0.434, 0.03, 4.1 + s), tas(0.446, 0.7, 0.028, 7.7 + s));
     const cadre = fus(
+      ...dos,
       tole('xy', lon, z0 + s * 0.093, 0.014, 'cadreChenille'), tole('xy', lon, z0 - s * 0.093, 0.014, 'cadreChenille'),
       bte(-0.53, 0.215, zi + s * 0.01, 0.86, 0.258, ze - s * 0.01, 'cadreChenille'),
       bte(0.6, 0.07, ze - s * 0.03, 0.8, 0.14, ze + s * 0.004, 'cadreChenille', 0.01),
@@ -127,8 +135,8 @@ export const P03 = (api) => {
 
     // --- galets du bas
     const galet = fus(
-      S.lathe([[0.018, -0.075], [0.04, -0.075], [0.062, -0.07], [0.062, -0.061], [0.05, -0.058], [0.05, -0.036], [0.062, -0.033], [0.062, -0.026], [0.042, -0.02], [0.042, 0.02], [0.062, 0.026], [0.062, 0.033], [0.05, 0.036], [0.05, 0.058], [0.062, 0.061], [0.062, 0.07], [0.04, 0.075], [0.018, 0.075]], M('maillon'), { axis: 'z', seg: 28 }),
-      cyl(0.02, 0.2, 'darkSteel', 'z', [0, 0, 0]), ...[-1, 1].flatMap((k) => [cyl(0.034, 0.012, 'maillon', 'z', [0, 0, k * 0.082]), bte(-0.05, 0.02, k * 0.08, 0.05, 0.05, k * 0.0855, 'maillon', 0.005)]),
+      S.lathe([[0.018, -0.075], [0.04, -0.075], [0.062, -0.07], [0.062, -0.061], [0.05, -0.058], [0.05, -0.036], [0.062, -0.033], [0.062, -0.026], [0.042, -0.02], [0.042, 0.02], [0.062, 0.026], [0.062, 0.033], [0.05, 0.036], [0.05, 0.058], [0.062, 0.061], [0.062, 0.07], [0.04, 0.075], [0.018, 0.075]], M('galet'), { axis: 'z', seg: 28 }),
+      cyl(0.02, 0.2, 'darkSteel', 'z', [0, 0, 0]), ...[-1, 1].flatMap((k) => [cyl(0.034, 0.012, 'galet', 'z', [0, 0, k * 0.082]), S.ring(0.046, 0.04, 0.004, M('galet'), { axis: 'z', pos: [0, 0, k * 0.077], seg: 28 }), bte(-0.05, 0.02, k * 0.08, 0.05, 0.05, k * 0.0855, 'maillon', 0.005)]),
     );
     const xs = [-0.45, -0.265, -0.08, 0.105, 0.29, 0.475];
     serie(api, 25, usé(galet), xs.map((x) => [x, 0.155, z0]), (q, i) => [0, -0.28, s * 0.62]);
@@ -145,4 +153,10 @@ export const P03 = (api) => {
   api.part(7, fus(S.nut(0.019, 0.011, M('zinc'), { axis: 'z', pos: [0.02, 0.132, VOIE - 0.04] })), [0, -0.55, 0.38]);
   return { view: { dir: [0.7, 0.5, 1.25] } };
 };
+/** Inscription moulée du chapeau de réducteur, telle que photographiée, en creux d'ombre sur la fonte. */
+const fonteMoyeu = () => deco(0.18, 0.18, (g) => {
+  g.translate(90, 90); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 17px Arial, sans-serif';
+  const arc = (t, a0) => [...t].forEach((c, i) => { g.save(); g.rotate(a0 + (i - (t.length - 1) / 2) * 0.235); g.translate(0, -73); g.fillStyle = 'rgba(30,29,27,0.75)'; g.fillText(c, 0.7, 1); g.fillStyle = 'rgba(178,175,165,0.95)'; g.fillText(c, 0, 0); g.restore(); });
+  arc('TORQUE', -0.95); arc('HUB', 0.75); arc('TORQUE', 2.35);
+});
 const boulons2 = (pts) => S.boltSet(pts, 0.014, 0.02, M('zinc'), { axis: 'y' });
