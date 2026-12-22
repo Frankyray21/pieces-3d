@@ -34,11 +34,11 @@ const entre = (k, a, b) => lisse((k - a) / (b - a));
 // temps : [[idée, pourquoi], [moment, idée, pourquoi], …], moment dans l'unité du chapitre (COUPS, coupe-coups.js). Textes
 // de l'agent « metier » (faits.md, vérifiés : vidéo Fordia « Core barrel », Epiroc, brevet US5020612).
 const IDEES = {
-  ensembles: [
+  ensembles: [ // (moment 0 : l'overshot vient chercher le tube ; avant, la présentation)
     ['Au bout, la bit (couronne) coupe le roc', 'Derrière elle, 3 m de core barrel (carottier).'],
-    [4.4 / T_ENSEMBLES, 'Trois ensembles : outer tube, inner tube, overshot', 'L\'inner tube est dans l\'outer tube ; l\'overshot vient le chercher.'],
-    [T_RANGS / T_ENSEMBLES, 'L\'overshot sort l\'inner tube, l\'outer tube reste', 'On sort le core (carotte) sans sortir les rods (tiges).'],
-    [(T_RANGS + T_SORTIE) / T_ENSEMBLES, 'L\'inner tube (tube intérieur) reçoit 3 m de core', 'Le core (carotte) entre par la bit et reste entier.'],
+    [(4.4 - T_RANGS) / T_ENSEMBLES, 'Trois ensembles : outer tube, inner tube, overshot', 'L\'inner tube est dans l\'outer tube ; l\'overshot vient le chercher.'],
+    [0, 'L\'overshot sort l\'inner tube, l\'outer tube reste', 'On sort le core (carotte) sans sortir les rods (tiges).'],
+    [T_SORTIE / T_ENSEMBLES, 'L\'inner tube (tube intérieur) reçoit 3 m de core', 'Le core (carotte) entre par la bit et reste entier.'],
   ],
   forage: [
     ['La bit (couronne) coupe un anneau de roc', 'On pousse, elle tourne ; l\'eau sort la poudre de roc.'],
