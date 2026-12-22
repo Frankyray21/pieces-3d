@@ -249,7 +249,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     cale: 0, cycleAntiblocage: false, appui: false, pAvance: 0,
     // Reset Hole Depth (p. 137) : profondeur réelle (m) prise pour zéro de la profondeur affichée, et dernier compte
     // de remises à zéro vu (s.resetProfondeur, eris.js ; null : pas encore lu)
-    origine: 0, resetVu: null,
+    origine: 0, resetVu: null, resetAuRoc: false,
   };
 
   const haut = (it) => it.y + it.L;
@@ -422,11 +422,12 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
   let uDecor = null;
   const profondeur = () => (E.trou ? Math.max(0, E.trou.sol - E.trou.fond) : 0);
   /** Reset Hole Depth (p. 137 : amener le foret au contact de la surface, puis remettre la profondeur du trou à zéro) :
-   * la profondeur affichée et la profondeur prédéfinie partent de la position du taillant à la remise à zéro. */
+   * la profondeur affichée et la profondeur prédéfinie partent de la position du taillant à la remise à zéro.
+   * resetAuRoc : la dernière remise à zéro a été faite taillant au roc (étape du scénario « Forer »). */
   function suivreReset(s) {
     const n = s.resetProfondeur || 0;
     if (E.resetVu === null) { E.resetVu = n; return; }
-    if (n !== E.resetVu) { E.resetVu = n; E.origine = profondeur(); }
+    if (n !== E.resetVu) { E.resetVu = n; E.origine = profondeur(); E.resetAuRoc = !!E.trou || E.surFond; }
   }
   const profondeurAffichee = () => Math.max(0, profondeur() - E.origine);
 
@@ -1145,7 +1146,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       cale: 0, cycleAntiblocage: false, appui: false, pAvance: 0,
     // Reset Hole Depth (p. 137) : profondeur réelle (m) prise pour zéro de la profondeur affichée, et dernier compte
     // de remises à zéro vu (s.resetProfondeur, eris.js ; null : pas encore lu)
-    origine: 0, resetVu: null,
+    origine: 0, resetVu: null, resetAuRoc: false,
     });
     E.refus.clear();
     for (const it of items) { it.ang = 0; it.bas = null; if (it.kind === 'tige') { it.lieu = 'poche'; it.k = it.id - 1; it.y = RAMPE; } }
@@ -1201,7 +1202,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       plaqueSur: E.plaqueSur?.id ?? null, aligne: meplatsAlignes(aLaPlaque()), chargee: !!E.plaqueSur && haut(E.plaqueSur) < JOINT + LEVE,
       pince: E.o < SERRE ? 'serree' : E.o < OUVERT ? 'guide' : 'ouverte', pinceSur: E.pince?.id ?? null, o: E.o,
       bras: v('clamp') / CLAMP_STROKE, guide: E.c, spline: E.spline, stage: stage(), percussion: E.percussion,
-      profondeur: profondeur(), collet: !!E.trou?.collet, trou: !!E.trou, surFond: E.surFond,
+      profondeur: profondeur(), collet: !!E.trou?.collet, trou: !!E.trou, surFond: E.surFond, resetAuRoc: E.resetAuRoc,
       tigesTrou: dansLeTrou(), carrousel: items.filter((it) => it.lieu === 'poche').length, transfert: transfert(),
       alveolePleine: pleine(transfert()), marteauRange: chaine().includes(marteau) && marteau.y >= HAMMER_STOW - 0.01,
       rpm: E.rpm, taux: E.taux, recul: E.recul, ajuste: !!E.ajuste,

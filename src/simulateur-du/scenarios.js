@@ -288,22 +288,22 @@ export const SCENARIOS = [
   {
     id: 'forer', page: 232, icone: '⛏',
     titre: e('Amorcer le trou et forer le marteau', 'Collar the hole and drill the hammer down'),
-    desc: e('Mât en place sur le trou, marteau rangé dans le centreur. Configurer le trou (profondeur prédéfinie, remise à zéro de la profondeur), puis procédure de forage manuel : guide-mèche fermé sur le marteau, air de collier et eau, avance lente jusqu’au roc, rotation lente jusqu’au collier de roche, puis air de forage et Drill Lock jusqu’en fin de course de l’avance.',
-      'Mast set over the hole, hammer stored in the centralizer. Configure the hole (preset depth, hole depth reset), then the manual drilling procedure: centralizer closed on the hammer, collar air and water, slow feed to the rock, slow rotation until a rock collar forms, then drill air and Drill Lock to the end of the feed stroke.'),
+    desc: e('Mât en place sur le trou, marteau rangé dans le centreur. Régler la profondeur prédéfinie, puis suivre la procédure de forage manuel : guide-mèche fermé sur le marteau, air de collier et eau, avance lente jusqu’au roc, remise à zéro de la profondeur du trou, rotation lente jusqu’au collier de roche, puis air de forage et Drill Lock jusqu’en fin de course de l’avance.',
+      'Mast set over the hole, hammer stored in the centralizer. Set the preset depth, then follow the manual drilling procedure: centralizer closed on the hammer, collar air and water, slow feed to the rock, hole depth reset, slow rotation until a rock collar forms, then drill air and Drill Lock to the end of the feed stroke.'),
     // presetCible : profondeur du trou à forer (pi), réglée dans Hole Configuration (p. 137 ; départ de la console à 40)
     depart: 'forage', console: 'pret', presetCible: 36,
     etapes: [
       // p. 137 : nommer le trou, définir la profondeur à forer (manette gauche : champ, puis valeur)
       { t: e('SYSTEM, couche Hole Configuration : régler Preset Depth à 36 pi (manette gauche)', 'SYSTEM, Hole Configuration layer: set Preset Depth to 36 ft (left joystick)'), ok: (c) => c.s.preset === c.def?.presetCible, page: 137 },
-      // p. 137 : avancer le foret au contact de la surface, puis Reset Hole Depth ; la profondeur affichée et la profondeur
-      // prédéfinie partent de là (train.js, origine)
-      { t: e('Reset Hole Depth : remettre la profondeur du trou à zéro (p. 137)', 'Reset Hole Depth: set the hole depth back to zero (p. 137)'), ok: (c) => c.s.visite.has('reset-hole-depth'), page: 137 },
       { t: e('Passer en mode DRILL', 'Select DRILL mode'), ok: (c) => c.s.mode === 'drill', page: 232 },
       { t: e('Couche Glissement/Guide-mèche : fermer les mâchoires sur le marteau (Centralizer In)', 'Slip/Centralizer layer: close the jaws on the hammer (Centralizer In)'), ok: (c) => c.e.guide < 0.008, page: 232 },
       { t: e('Activer le forage manuel (Manual Drilling)', 'Turn on Manual Drilling'), ok: (c) => c.s.manual, page: 233 },
       { t: e('Activer l’air de collier (Collar Air)', 'Turn on Collar Air'), ok: (c) => c.s.collar, page: 233 },
       { t: e('Ouvrir l’eau (Water)', 'Turn on the water (Water)'), ok: (c) => c.s.eau, page: 233 },
       { t: e('Avancer lentement jusqu’au roc : la percussion commence', 'Feed forward slowly to the rock: percussion starts'), ok: (c) => c.e.percussion || c.e.trou, page: 233 },
+      // p. 137 : avancer le foret au contact de la surface, puis Reset Hole Depth ; la profondeur affichée et la profondeur
+      // prédéfinie partent de là (train.js, origine). Remise à zéro faite avant le contact : elle est à refaire (resetAuRoc)
+      { t: e('Taillant au contact du roc : SYSTEM, couche Hole Configuration, Reset Hole Depth (p. 137)', 'Bit touching the rock: SYSTEM, Hole Configuration layer, Reset Hole Depth (p. 137)'), ok: (c) => c.e.resetAuRoc, page: 137 },
       { t: e('Tourner lentement en avançant jusqu’au collier de roche (25 cm)', 'Rotate slowly while feeding until a rock collar forms (25 cm)'), ok: (c) => c.e.collet, page: 233 },
       { t: e('Activer l’air de forage (Drill Air)', 'Turn on Drill Air'), ok: (c) => c.s.air, page: 233 },
       { t: e('Rotation et avance vers l’avant maintenues, puis Drill Lock', 'Hold rotation and feed forward, then Drill Lock'), ok: (c) => c.s.lock || c.vu('fin-course'), page: 233 },
