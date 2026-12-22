@@ -64,9 +64,42 @@ class Reperee extends THREE.Curve {
   getPointAt(t, o) { return this.c.getPointAt(this.u[Math.round(t * (this.u.length - 1))], o); }
   getTangentAt(t, o) { return this.c.getTangentAt(this.u[Math.round(t * (this.u.length - 1))], o); }
 }
-/** Gaine du boyau : anneaux serrés dans les courbes (7 degrés), espacés dans les parties droites (long boyau sans facettes). */
-export function gaine(points, r, mat = 'hose', { radial = r > 0.0125 ? 12 : r > 0.0065 ? 10 : 8 } = {}) {
-  const c = new THREE.CatmullRomCurve3(points.map(V), false, 'centripetal'), L = c.getLength(), n = Math.max(24, Math.round(L / Math.max(0.004, r * 0.7)));
+/**
+ * Assouplit une ligne : nulle part plus serrée que le rayon R. Les plis trop vifs s'étalent sur leurs voisins ; les deux bouts
+ * gardent leur place et leur direction, et rien ne descend plus bas que le point le plus bas d'origine (boyau posé).
+ */
+export function assouplir(points, r, R) {
+  const c = new THREE.CatmullRomCurve3(points.map(V), false, 'centripetal'), L = c.getLength(), n = Math.max(12, Math.round(L / (1.1 * r)));
+  c.arcLengthDivisions = Math.min(6000, n * 4); c.updateArcLengths();
+  const Q = c.getSpacedPoints(n), F = 3 * (n + 1), bas = Math.min(...Q.map((p) => p.y)); let P = new Float64Array(F), touche = false;
+  Q.forEach((p, i) => p.toArray(P, 3 * i));
+  let vif = 0; const pas = L / n; // rien à faire si aucune courbe n'est trop vive
+  for (let i = 3; i < F - 3; i += 3) vif = Math.max(vif, Math.hypot((P[i - 3] + P[i + 3]) / 2 - P[i], (P[i - 2] + P[i + 4]) / 2 - P[i + 1], (P[i - 1] + P[i + 5]) / 2 - P[i + 2]));
+  if (vif < (1.04 * pas * pas) / (2 * R)) return points;
+  for (let tour = 0; tour < 40; tour++) {
+    let h = 0, pire = 0; for (let i = 3; i < F; i += 3) h += Math.hypot(P[i] - P[i - 3], P[i + 1] - P[i - 2], P[i + 2] - P[i - 1]);
+    h /= n; const s = (h * h) / (2 * R);
+    for (let k = 0; k < 24; k++) for (let i = 1; i < n; i++) {
+      const j = 3 * i, x = (P[j - 3] + P[j + 3]) / 2 - P[j], y = (P[j - 2] + P[j + 4]) / 2 - P[j + 1], z = (P[j - 1] + P[j + 5]) / 2 - P[j + 2], m = Math.hypot(x, y, z);
+      if (m <= s) continue;
+      if (!k) pire = Math.max(pire, m / s);
+      const a = i > 3 ? 1 : 0, b = i > 2 && i < n - 2 ? 1 : 0, d = i < n - 3 ? 1 : 0, l = (1 - s / m) / (b + (a + d) / 4 || 1);
+      P[j] += b * l * x; P[j + 1] += b * l * y; P[j + 2] += b * l * z;
+      P[j - 3] -= (a * l * x) / 2; P[j - 2] -= (a * l * y) / 2; P[j - 1] -= (a * l * z) / 2; P[j + 3] -= (d * l * x) / 2; P[j + 4] -= (d * l * y) / 2; P[j + 5] -= (d * l * z) / 2;
+      if (P[j + 1] < bas) P[j + 1] = bas;
+    }
+    if (pire < 1.04) break;
+    touche = true;
+    // points de nouveau à pas égal
+    const u = [0]; for (let i = 3; i < F; i += 3) u.push(u.at(-1) + Math.hypot(P[i] - P[i - 3], P[i + 1] - P[i - 2], P[i + 2] - P[i - 1]));
+    const N = P.slice(); for (let i = 3, k = 1; i < n - 2; i++) { const t = (u[n] * i) / n; while (u[k] < t) k++; const f = (t - u[k - 1]) / (u[k] - u[k - 1] || 1); for (let q = 0; q < 3; q++) N[3 * i + q] = P[3 * k - 3 + q] + f * (P[3 * k + q] - P[3 * k - 3 + q]); }
+    P = N;
+  }
+  return touche ? Q.map((p, i) => p.fromArray(P, 3 * i)) : points;
+}
+/** Gaine du boyau : anneaux serrés dans les courbes (7 degrés), espacés dans les parties droites ; doux : courbe la plus serrée, en rayons. */
+export function gaine(points, r, mat = 'hose', { radial = r > 0.0125 ? 12 : r > 0.0065 ? 10 : 8, doux = 9 } = {}) {
+  const c = new THREE.CatmullRomCurve3((doux ? assouplir(points, r, doux * r) : points).map(V), false, 'centripetal'), L = c.getLength(), n = Math.max(24, Math.round(L / Math.max(0.004, r * 0.7)));
   c.arcLengthDivisions = Math.min(6000, n * 3); c.updateArcLengths();
   const u = [0], a = new THREE.Vector3(), b = new THREE.Vector3(); c.getTangentAt(0, a);
   for (let i = 1; i < n; i++) { c.getTangentAt(i / n, b); if (a.dot(b) < 0.9926 || ((i + 1) / n - u.at(-1)) * L > 9 * r) { u.push(i / n); a.copy(b); } }

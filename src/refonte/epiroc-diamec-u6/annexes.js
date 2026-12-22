@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
 import { M, V3, fondre, arrondi, toleXY, toleZY, oblong, rect, vis, tubeRectX, traits, arretUrgence } from './base.js';
-import { prise, male, presseEtoupe, flexible, filer } from './boyaux.js';
+import { prise, male, presseEtoupe, flexible, filer, gaine } from './boyaux.js';
 
 const { at, group, box, cyl } = S;
 const J = M.jaune, G = M.gris, P = M.grisPale;
@@ -207,7 +207,7 @@ export function P05(api) {
   const f = new THREE.Group();
   f.add(S.lathe([[0, 0.5], [0.058, 0.5], [0.063, 0.508], [0.063, 0.79], [0.056, 0.822], [0.038, 0.842], [0.022, 0.85], [0.022, 0.862], [0, 0.862]], M.rouge, { seg: 52 }), S.ring(0.0634, 0.062, 0.1, M.blanc, { seg: 52, pos: [0, 0.67, 0] }));
   f.add(cyl(0.017, 0.034, 'brass', { pos: [0, 0.876, 0], seg: 24 }), box(0.022, 0.012, 0.075, 'black', { r: 0.003, pos: [0, 0.905, 0.024] }), at(box(0.022, 0.008, 0.08, M.rouge, { r: 0.003 }), [0, 0.928, 0.028], [-0.18, 0, 0]), at(S.gauge(0.014, { axis: 'x' }), [0.02, 0.878, 0.0]));
-  f.add(S.tube([[-0.018, 0.88, 0], [-0.034, 0.883, 0], [-0.054, 0.88, 0], [-0.072, 0.864, 0], [-0.081, 0.838, 0], [-0.083, 0.8, 0.001], [-0.081, 0.7, 0.004], [-0.076, 0.62, 0.006], [-0.073, 0.575, 0.006]], 0.0078, 'rubber', { ends: 'none', seg: 60 }), S.ring(0.0112, 0.0074, 0.012, 'zinc', { axis: 'x', pos: [-0.024, 0.8812, 0], seg: 20 }), cyl(0.009, 0.06, 'plastic', { r2: 0.011, pos: [-0.072, 0.555, 0.006], seg: 18 }));
+  f.add(gaine([[-0.018, 0.881, 0], [-0.034, 0.881, 0], [-0.062, 0.874, 0], [-0.085, 0.856, 0], [-0.097, 0.83, 0.001], [-0.1, 0.8, 0.002], [-0.097, 0.72, 0.004], [-0.088, 0.66, 0.006], [-0.081, 0.615, 0.006], [-0.08, 0.592, 0.006]], 0.0078, 'rubber'), S.ring(0.0112, 0.0074, 0.012, 'zinc', { axis: 'x', pos: [-0.024, 0.8812, 0], seg: 20 }), cyl(0.009, 0.06, 'plastic', { r2: 0.011, pos: [-0.08, 0.572, 0.006], seg: 18 }), S.ring(0.013, 0.0095, 0.012, 'zinc', { pos: [-0.08, 0.6, 0.006], seg: 18 }), box(0.012, 0.012, 0.01, 'zinc', { pos: [-0.0695, 0.6, 0.006] }));
   f.add(S.ring(0.0665, 0.0632, 0.022, 'zinc', { pos: [0, 0.6, 0], seg: 48 }), S.ring(0.0665, 0.0632, 0.022, 'zinc', { pos: [0, 0.76, 0], seg: 48 }), box(0.03, 0.2, 0.006, 'zinc', { pos: [0, 0.68, -0.068] }));
   api.part('F', fondre(group(at(f, [0.012, 0, 0.0]))), [0.35, 0, 0.15]);
   return { view: { dir: [-0.55, 0.55, 1.2], anchors: { cable: { p: pe.p, d: pe.d } } } };
