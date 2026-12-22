@@ -3,6 +3,7 @@
 // le plan X = 0 est celui des deux coupes A-A ; poignée du côté −X. Peinte en noir (demande du client).
 import * as THREE from 'three';
 import * as K from '../_racks/acier.js';
+import { noir } from './tole.js';
 
 const { IN, cordon, maille, depuis } = K;
 const VIROLE = { r: 7.125, t: 1 / 8, h: 27, joint: 1 / 32 };
@@ -10,11 +11,7 @@ const FOND = { r: 7, y: 3 / 16, t: 1 / 8, tenon: 3 / 16, bout: 7.125 + 1 / 16 };
 const ENCOCHE = { l: 5 / 16, h: 5 / 16 };
 const COUV = { t: 1 / 16, anneau: [7.3125, 6.9375], jupe: 4, jeu: 1 / 8, dessus: 7.5, poignee: { x: -4.5, l: 1, long: 6, h: 2 } };
 
-const BAS = { haut: 0.09, force: 0.6 };
-const noir = () => K.matiere('poubelle-noire', 'black', { color: 0x3b3d41, roughness: 0.36, clearcoat: 0.75, clearcoatRoughness: 0.22 }, 'paintDark', { env: 2.1, wave: 0.012, cs: 2.4, tint: 0.1 },
-  { arete: 0.0003, eclats: 0, eraflures: 0.6, poussiere: 0.11, crasse: 0.05, f: 5, fond: 0x8d8780, terre: 0x827a6e }, BAS);
-const soudure = () => K.matiere('poubelle-soudure', 'black', { color: 0x393b3f, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.3 }, 'paintDark', { env: 2.1 },
-  { arete: 0, eclats: 0, eraflures: 0, poussiere: 0.3, crasse: 0.5, f: 10, terre: 0x827a6e }, BAS);
+const soudure = () => noir('soudure');
 
 /** Tôle roulée : léger faux-rond de fabrication (± 0,012 po), qui casse le reflet parfaitement droit. */
 const fauxRond = (a, y) => 0.006 * Math.sin(3 * a + 0.12 * y) + 0.004 * Math.sin(7 * a - 0.21 * y + 1) + 0.002 * Math.sin(17 * a + 0.3 * y);
@@ -43,7 +40,7 @@ function virole() {
     const l = [q(r, a, 0), q(r, a, ENCOCHE.h), q(ri, a, ENCOCHE.h), q(ri, a, 0)], s = k % 2 === 1;
     if (s) tri.push(l[0], l[1], l[2], l[0], l[2], l[3]); else tri.push(l[0], l[2], l[1], l[0], l[3], l[2]);
   }
-  const g = K.orienter(depuis(tri)), o = maille(g, noir(), { angle: 0.5 });
+  const g = K.orienter(depuis(tri)), o = maille(g, noir('virole'), { angle: 0.5 });
   o.name = 'virole'; o.userData.hasInterior = true;
   return o;
 }
@@ -59,7 +56,7 @@ function fond() {
     pts.push([k * bout, -k * e], [k * bout, k * e]);
     for (let i = 0; i <= 60; i++) { const f = s + a + (i / 60) * (Math.PI - 2 * a); pts.push([r * Math.cos(f), r * Math.sin(f)]); }
   }
-  const o = K.tole(pts, y, y + t, noir());
+  const o = K.tole(pts, y, y + t, noir('fond'));
   o.geometry.rotateX(-Math.PI / 2);
   return new THREE.Group().add(o, K.cordons([cordon(cercle(r, y + t), versAxe, [0, 1, 0], 1 / 8, soudure(), { ferme: true }), cordon(cercle(r, y), versAxe, [0, -1, 0], 1 / 8, soudure(), { ferme: true })], soudure()));
 }
@@ -88,25 +85,25 @@ function dessus() {
     }
     const m = rs.length - 1; tri.push(P(m, k, 0), P(m, k + 1, 1), P(m, k, 1), P(m, k, 0), P(m, k + 1, 0), P(m, k + 1, 1));
   }
-  return maille(K.orienter(depuis(tri)), noir(), { angle: 0.5 });
+  return maille(K.orienter(depuis(tri)), noir('dessus'), { angle: 0.5 });
 }
 
 function poignee() {
   const p = COUV.poignee, t = COUV.t, z = p.long / 2 - t / 2, h = Y2 + p.h - t / 2, x = p.x, l = p.l / 2;
   const trace = K.conger([[x, Y2, -z], [x, h, -z], [x, h, z], [x, Y2, z]], t * 1.5, 6);
-  const o = maille(K.balayage(trace, K.rectRond(t, p.l, 0.014, 2), [1, 0, 0]), noir(), { angle: 0.5 });
+  const o = maille(K.balayage(trace, K.rectRond(t, p.l, 0.014, 2), [1, 0, 0]), noir('poignee'), { angle: 0.5 });
   const j = [];
   for (const s of [1, -1]) for (const [zz, d] of [[s * p.long / 2, s], [s * (p.long / 2 - t), -s]]) j.push(cordon([[x - l + 0.02, Y2, zz], [x + l - 0.02, Y2, zz]], [0, 0, d], [0, 1, 0], 0.09, soudure()));
   return new THREE.Group().add(o, K.cordons(j, soudure()));
 }
 
 export function P03(api) {
-  const [ro, ri] = COUV.anneau, n = noir();
+  const [ro, ri] = COUV.anneau;
   const g = (...o) => K.appreter(new THREE.Group().add(...o), LOIN);
   api.part('3', g(dessus()), [0, 0.1, 0]);
   api.part('4', g(poignee()), [0, 0.2, 0]);
-  api.part('1', g(K.tuyau(ro, ri, 0, COUV.t, n, { seg: 128, c: 0.01 }), cordon(cercle(ro, 0), versAxe, [0, -1, 0], 0.075, soudure(), { ferme: true })), [0, -0.08, 0]);
-  api.part('2', g(K.tuyau(ro + COUV.t, ro, Y1 - COUV.jupe, Y1, n, { seg: 128, c: 0.012 })), [0, -0.22, 0]);
+  api.part('1', g(K.tuyau(ro, ri, 0, COUV.t, noir('fond'), { seg: 128, c: 0.01 }), cordon(cercle(ro, 0), versAxe, [0, -1, 0], 0.075, soudure(), { ferme: true })), [0, -0.08, 0]);
+  api.part('2', g(K.tuyau(ro + COUV.t, ro, Y1 - COUV.jupe, Y1, noir('jupe'), { seg: 128, c: 0.012 })), [0, -0.22, 0]);
   return { view: { dir: [0.8, 0.75, 1.1], section: { axis: 'x' } } };
 }
 

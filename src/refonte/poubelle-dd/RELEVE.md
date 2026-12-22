@@ -13,3 +13,8 @@ Sources : plans 154011700 (P01, 1:5) et 0103001 (P02, 1:4).
 
 Masses calculées sur les maillages, sans les cordons (acier à 0,2836 lb/po³) : poubelle 47,87 lb pour 47,9 ; couvercle 6,86 lb
 pour 6,9.
+
+Finition : les cases « couleur de surface » et « description du matériel » des deux plans sont vides ; `data.json` dit noir, à la
+demande du client. La pièce est donc peinte (pas de calamine nue, qu'aucun document ne montre). Surface dans `tole.js` : peinture
+satinée, poussière au pied et sur le dessus, essuyée autour de la poignée, traits de frottement de la jupe en haut de la virole,
+rayures fines. Cette salissure est une interprétation (« neuf et un peu sale »), sans géométrie ajoutée.
