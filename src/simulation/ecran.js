@@ -131,7 +131,7 @@ function monter(app, id, options, relancer) {
 
     <section class="sm-mesures" id="mesures" aria-label="Mesures" hidden>
       <button type="button" class="sm-mesures-tete" id="mesTete" aria-expanded="true" aria-controls="mesListe">
-        <span class="sm-mesures-nom">Mesures</span><span class="sm-mesures-resume" id="mesResume" aria-hidden="true"></span>${ICONES.deplier}
+        <span class="sm-mesures-nom">Mesures</span><span class="sm-mesures-resume" id="mesResume" aria-hidden="true"><span></span><span></span></span>${ICONES.deplier}
       </button>
       <dl class="sm-mesures-liste" id="mesListe"></dl>
       <p class="sm-mesures-note" id="mesNote" hidden>* valeur non validée (pas de référence)</p>
@@ -653,7 +653,7 @@ function monter(app, id, options, relancer) {
         l.dd.className = etat ? `sm-etat ${etat}` : '';
       }
     });
-    $('#mesResume').textContent = L.slice(0, 2).map(([k, v]) => `${k} ${v}`).join('   ');
+    [...$('#mesResume').children].forEach((e, i) => { const t = L[i] ? `${L[i][0]} ${L[i][1]}` : ''; if (e.textContent !== t) e.textContent = t; });
     const nv = L.some((r) => r[2]);
     if ($('#mesNote').hidden === nv) $('#mesNote').hidden = !nv;
   }
