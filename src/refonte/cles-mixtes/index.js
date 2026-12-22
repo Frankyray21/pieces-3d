@@ -2,12 +2,11 @@
 // grandeur a sa propre forme, calculée de ses cotes (forme.js) ; relevé et hypothèses : RELEVE.md.
 import * as THREE from 'three';
 import { mat, withFinish } from '../../viewer/materials.js';
-import { relief } from '../_molette/marque.js';
 import { COTES, GRANDEURS, cotes, forge, pans } from './forme.js';
 
 export const refonte = {
   date: '2026-12-22',
-  sources: 'Tableau de la page P001 (longueur, tête à fourche, œil, poids, œil à 15°) ; section du manche calculée sur le poids ; angle de la fourche, congés et place du marquage supposés',
+  sources: 'Tableau de la page P001 (longueur, tête à fourche, œil, poids, œil à 15°) ; section du manche calculée sur le poids ; angle de la fourche et congés supposés',
 };
 
 let CHROME = null;
@@ -24,11 +23,9 @@ const GEO = new Map();
 /** Clé de grandeur g : X largeur, Y épaisseur (œil relevé), Z longueur (fourche à z = 0), posée sur y = 0. */
 export function cle(g) {
   const c = cotes(g), nom = `cle_mixte_${g.replace(' po', '').replace(/[ /]/g, '_')}po`;
-  if (!GEO.has(g)) GEO.set(g, [forge(c), pans(c), relief(g.replace(' po', ''), c.ms * 0.5, 0.02, { pied: 0, courbe: 2, gris: 0.2 })]);
-  const [f, p, t] = GEO.get(g), o = new THREE.Group(), piece = (geo) => { const m = new THREE.Mesh(geo, chrome()); m.name = nom; o.add(m); return m; };
+  if (!GEO.has(g)) GEO.set(g, [forge(c), pans(c)]);
+  const [f, p] = GEO.get(g), o = new THREE.Group(), piece = (geo) => { const m = new THREE.Mesh(geo, chrome()); m.name = nom; o.add(m); return m; };
   piece(f); piece(p);
-  // Grandeur frappée au milieu du manche, sur le dessus, lue l'œil à gauche.
-  const m = piece(t); m.rotation.y = Math.PI / 2; m.position.set(0, c.ts / 2000, (c.zf + c.zp) / 2000);
   o.name = nom;
   o.position.y = -Math.min(f.boundingBox.min.y, p.boundingBox.min.y);
   return o;
