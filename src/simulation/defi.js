@@ -82,6 +82,7 @@ const TOUCHER = {
 };
 
 // Situations « Que fais-tu ? » : la première réponse est la bonne (les choix sont mélangés à l'affichage).
+// danger : une mauvaise réponse mettrait quelqu'un en danger, le verdict le dit (comme dans quiz.js).
 const CHOIX = [
   {
     id: 'sortir',
@@ -90,6 +91,7 @@ const CHOIX = [
     choix: ['Il lui indique de sortir avant la mise en marche.', 'Il démarre lentement : l\'aide-foreur va s\'écarter.', 'Il démarre : l\'aide-foreur connaît bien la machine.'],
     explication: 'On fait sortir avant de démarrer.',
     consigne: 'sortir',
+    danger: true,
   },
   {
     id: 'cable',
@@ -98,6 +100,7 @@ const CHOIX = [
     choix: ['Il sort de l\'enceinte et ferme la porte.', 'Il reste près de la tête pour guider le câble.', 'Il sort mais laisse la porte ouverte pour revenir plus vite.'],
     explication: 'Dehors, porte fermée.',
     consigne: 'cable',
+    danger: true,
   },
   {
     id: 'porte',
@@ -114,6 +117,7 @@ const CHOIX = [
     choix: ['Il tient le dead man, à plus de 1,5 m de la foreuse.', 'Il se tient près du mandrin pour surveiller.', 'Il garde la porte ouverte pour pouvoir sortir vite.'],
     explication: 'Seulement en tenant le dead man.',
     consigne: 'deadman',
+    danger: true,
   },
   {
     id: 'deux-facons',
@@ -122,6 +126,7 @@ const CHOIX = [
     choix: ['Tout le monde dehors et porte fermée, ou l\'aide-foreur tient le dead man.', 'Porte ouverte, si tout le monde recule de quelques pas de la foreuse.', 'Aide-foreur près de la tête, si le foreur crie « attention » avant.'],
     explication: 'Dehors porte fermée, ou dead man.',
     consigne: 'deadman',
+    danger: true,
   },
   {
     id: 'aide',
@@ -130,6 +135,7 @@ const CHOIX = [
     choix: ['Je sors et je ferme la porte, ou je vais tenir le dead man.', 'Je reste où je suis, sans bouger, jusqu\'à la fin du forage.', 'Je passe près de la tête de la foreuse pour sortir plus vite.'],
     explication: 'Dehors porte fermée, ou dead man.',
     consigne: 'sortir',
+    danger: true,
   },
 ];
 
@@ -142,6 +148,7 @@ const BON_SENS = [
     choix: ['J\'attends l\'arrêt complet pour le prendre.', 'Je le ramasse vite, la main loin de la tige.', 'Je le pousse du pied pour le ramener vers moi.'],
     explication: 'Jamais la main près d\'une tige qui tourne.',
     consigne: 'deadman',
+    danger: true,
   },
   {
     id: 'epi',
@@ -402,15 +409,16 @@ export function installerDefi(racine) {
   const bonus = (t, t0, t1) => Math.round(BONUS * Math.max(0, Math.min(1, 1 - (t - t0) / (t1 - t0))));
 
   /** revoir : [question, bonne réponse], rappelés au bilan quand la manche est manquée. */
-  function repondre(bonne, { bonusPts = 0, explication, consigne, aValider, detail = '', revoir }) {
+  function repondre(bonne, { bonusPts = 0, explication, consigne, aValider, detail = '', revoir, danger = false }) {
     finManche();
     const pts = bonne ? POINTS + bonusPts : 0;
     if (bonne) { partie.score += pts; partie.bonnes++; vibrer(15); } else { partie.vies--; partie.revoir.push(revoir); vibrer([70, 50, 70]); }
     const fin = partie.vies <= 0;
+    if (danger) detail = 'Une pièce en mouvement peut blesser gravement ou tuer.';
     const html = `
       <div class="df-retour ${bonne ? 'bonne' : 'mauvaise'}" role="status">
-        <p class="df-verdict">${bonne ? 'Bonne réponse' : fin ? 'Plus de casques' : 'Pas tout à fait'}
-          <span>${bonne ? `+${POINTS}${bonusPts ? ` <small>+${bonusPts} rapidité</small>` : ''}` : '−1 casque'}</span></p>
+        <p class="df-verdict">${bonne ? 'Bonne réponse' : danger ? 'Non, c\'est dangereux' : fin ? 'Plus de casques' : 'Pas tout à fait'}
+          <span>${bonne ? `+${POINTS}${bonusPts ? ` <small>+${bonusPts} rapidité</small>` : ''}` : danger && fin ? 'Plus de casques' : '−1 casque'}</span></p>
         ${detail ? `<p class="df-detail">${detail}</p>` : ''}
         <p class="df-explication">${esc(explication)}</p>
         ${consigne ? `<blockquote class="df-consigne"><span>Consigne</span>${esc(CONSIGNES[consigne])}</blockquote>` : ''}
@@ -421,7 +429,7 @@ export function installerDefi(racine) {
     const zone = couche.querySelector('.df-zone-retour') || couche;
     zone.insertAdjacentHTML('beforeend', html);
     couche.classList.add('repondu');
-    D.lire?.(`${bonne ? 'Bonne réponse' : 'Pas tout à fait'}. ${explication}`);
+    D.lire?.(`${bonne ? 'Bonne réponse.' : danger ? `Non, c'est dangereux. ${detail}` : 'Pas tout à fait.'} ${explication}`);
     couche.querySelectorAll('.df-hud').forEach((h) => h.outerHTML = barreHaut());
     brancherQuitter();
     // un toucher qui vient de répondre ne doit pas « cliquer » aussi le bouton apparu sous le doigt
@@ -556,7 +564,7 @@ export function installerDefi(racine) {
       bouts.forEach((b, j) => { b.disabled = true; if (ordre[j].bonne) b.classList.add('bonne'); else if (j === i) b.classList.add('mauvaise'); });
       repondre(ordre[i].bonne, {
         bonusPts: ordre[i].bonne ? bonus(performance.now() - t0, 3000, 12000) : 0,
-        explication: Q.explication, consigne: Q.consigne, aValider: Q.aValider,
+        explication: Q.explication, consigne: Q.consigne, aValider: Q.aValider, danger: Q.danger && !ordre[i].bonne,
         revoir: [`${Q.situation} ${Q.question}`, Q.choix[0]],
       });
     }
