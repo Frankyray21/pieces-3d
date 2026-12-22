@@ -29,8 +29,11 @@ export const M = {
   gris: patiner(peinture('grisAnthracite', 0x4a5157, { roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.35 }, 'paintSatin'), { voile: 0.006, sale: 0.4 }),
   grisPale: peinture('grisMoteur', 0x7f878b, { roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.4 }, 'paintSatin'),
   fonteGrise: patiner(peinture('griseMoulee', 0x9b9d95, { roughness: 0.6, clearcoat: 0.15, clearcoatRoughness: 0.5 }, 'cast', { fine: 0.085, wave: 0.022, rough: 0.2, tint: 0.1, fs: 22, env: 1.1 }), { grain: 0.2 }),
+  // cordons de soudure : la poussière tient dans l'angle ; tour des vis : crasse grasse, en deux voiles
+  cordon: patiner(peinture('jauneCordon', 0xb98f16, { roughness: 0.72, clearcoat: 0.08 }, 'cast'), { sale: 0.9 }),
+  crasse: new THREE.MeshStandardMaterial({ name: 'crasse', color: 0x2c2417, roughness: 0.95, transparent: true, opacity: 0.26, depthWrite: false }),
   // acier : tubes étirés (lisses, reflets longs), raccords zingués ternes, visserie brunie ou zinguée ternie
-  tube: simple('acierEtire', { color: 0xc3c6c8, metalness: 1, roughness: 0.23 }, 'chrome'),
+  tube: simple('acierEtire', { color: 0xc3c6c8, metalness: 1, roughness: 0.15 }, 'chrome'),
   raccord: simple('raccordZingue', { color: 0x8f9088, metalness: 0.95, roughness: 0.43 }, 'machined'),
   visNoire: simple('visBrunie', { color: 0x34363a, metalness: 0.8, roughness: 0.42 }, 'oxide'),
   visTerne: simple('visTernie', { color: 0x9c9a90, metalness: 0.95, roughness: 0.5 }, 'machined'),
@@ -47,6 +50,8 @@ export const M = {
   ecran: simple('ecran', { color: 0x0e2f55, roughness: 0.16, emissive: 0x0b3a6e, emissiveIntensity: 0.55 }),
   tuile: simple('tuile', { color: 0x9ec4de, roughness: 0.3, emissive: 0x4d86ad, emissiveIntensity: 0.55 }),
 };
+
+M.tube.userData.usee = true; // tubes coulissants : essuyés à chaque course, donc sans voile ni marbrure
 
 // ------------------------------------------------------------------ fusion
 /** Fusionne par matière tous les maillages d'un groupe (moins d'appels de dessin) ; repère du groupe conservé. */
@@ -132,6 +137,12 @@ export function vis(pts, d = 0.016, axis = 'z', mat = null, len = 0) {
   pts.forEach((p, i) => {
     const h = Math.abs(Math.sin(p[0] * 91.7 + p[1] * 53.3 + p[2] * 37.1 + i * 2.4) * 437.5) % 1;
     const o = S.boltSet([[0, 0, 0]], d, len, mat || (d <= 0.0125 ? M.visNoire : h > 0.68 ? M.visTerne : 'zinc'), { axis }), q = new THREE.Group();
+    if (d > 0.005) for (const k of [0.98, 1.22]) { // dépôt net au pied de la tête
+      const c = new THREE.Mesh(new THREE.CircleGeometry(d * k, 16), M.crasse), n = axis[0] === '-' ? -1 : 1;
+      c.geometry.userData.edgeAngle = 179;
+      if (l === 'x') c.rotation.y = n * Math.PI / 2; else if (l === 'y') c.rotation.x = -n * Math.PI / 2; else if (n < 0) c.rotation.y = Math.PI;
+      c.position[l] = n * 0.0004; q.add(c);
+    }
     q.add(o); q.rotation[l] = h * 1.05; q.position.set(...p); g.add(q);
   });
   return g;

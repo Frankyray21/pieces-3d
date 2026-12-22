@@ -8,6 +8,8 @@ const { at, group, box, cyl } = S;
 const J = M.jaune, G = M.gris, P = M.grisPale;
 
 // ------------------------------------------------------------------ P04 (côté démarreur vers +X, côté pompes vers −X)
+/** Pompes : grandeur relevée sur P14 (au large de l'ouverture) ; leurs orifices suivent. */
+const KP = 1.2, CP = [-0.36, 0.36, -0.08], pompe = (p) => p.map((v, i) => CP[i] + (v - CP[i]) * KP);
 const HX = 0.877, HZ = 0.395, HT = 1.25;
 function chassisPU() {
   const g = new THREE.Group();
@@ -59,7 +61,7 @@ function carrosserie() {
   g.add(toleZY([[-0.345, 0.65], [0.345, 0.65], [0.345, 1.09, 0.01], [0.3, 1.212, 0.01], [-0.3, 1.212, 0.01], [-0.345, 1.09, 0.01]], 0.012, J, { x: 0.78 }), box(0.02, 0.035, 0.5, G, { pos: [0.775, 0.633, 0] }));
   porte(g, 1.0, 1.168);
   // côté pompes : réservoir gris, regard de niveau, bouchon, bloc de retour, filtre
-  g.add(box(0.44, 0.55, 0.62, P, { r: 0.008, pos: [-0.56, 0.835, -0.035] }), box(0.012, 0.1, 0.02, 'plastic', { r: 0.003, pos: [-0.786, 1.0, -0.13] }), box(0.006, 0.075, 0.008, 'glass', { pos: [-0.794, 1.0, -0.13] }), box(0.004, 0.05, 0.006, 'brass', { pos: [-0.791, 0.985, -0.13] }));
+  g.add(box(0.44, 0.55, 0.62, P, { r: 0.008, pos: [-0.56, 0.835, -0.035] }), box(0.012, 0.1, 0.02, 'plastic', { r: 0.003, pos: [-0.786, 1.0, -0.13] }), box(0.006, 0.075, 0.008, 'glass', { pos: [-0.807, 1.0, -0.13] }), box(0.004, 0.05, 0.006, M.bleu, { pos: [-0.806, 0.985, -0.13] }));
   g.add(box(0.03, 0.17, 0.034, G, { r: 0.004, pos: [-0.79, 0.99, -0.13] }), cyl(0.018, 0.02, 'plastic', { axis: 'x', pos: [-0.8, 0.9, -0.105], seg: 20 }));
   g.add(box(0.06, 0.13, 0.05, 'castAlu', { r: 0.005, pos: [-0.81, 0.98, 0.12] }), cyl(0.013, 0.05, 'zinc', { axis: 'z', pos: [-0.81, 0.96, 0.17], seg: 16 }), cyl(0.013, 0.05, 'zinc', { axis: 'z', pos: [-0.81, 0.96, 0.07], seg: 16 }), cyl(0.013, 0.05, 'zinc', { axis: 'z', pos: [-0.81, 1.01, 0.07], seg: 16 }));
   g.add(S.lathe([[0, 0], [0.03, 0], [0.034, 0.006], [0.034, 0.13], [0.026, 0.14], [0.026, 0.16], [0.04, 0.165], [0.04, 0.19], [0, 0.19]], P, { axis: 'z', seg: 32, pos: [-0.8, 1.165, -0.27] }), box(0.09, 0.012, 0.3, G, { r: 0.002, pos: [-0.79, 1.12, 0.05] }), box(0.07, 0.06, 0.12, P, { r: 0.005, pos: [-0.79, 1.156, 0.06] }));
@@ -85,11 +87,11 @@ function carrosserie() {
   obt(-0.335, 0.012, 0.069, 0.013, 'z');
   p.add(box(0.05, 0.05, 0.022, F, { r: 0.007, pos: [-0.365, -0.03, 0.068] }), S.ring(0.0175, 0.013, 0.003, 'steel', { axis: 'z', pos: [-0.365, -0.03, 0.08] }), cyl(0.013, 0.003, M.trou, { axis: 'z', pos: [-0.365, -0.03, 0.0785], seg: 20 }), vis([[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => [-0.365 + a * 0.0185, -0.03 + b * 0.0185, 0.079]), 0.006, 'z'));
   p.add(male(prise([-0.35, 0.02, -0.066], [0, 0, -1]), 0.0095, { bouchon: true }).objet);
-  g.add(at(p, [-0.36, 0.36, -0.08]));
+  g.add(at(p, CP, null, KP));
   // flexibles du groupe, derrière la cloison : pompe principale → P1 ; T et pompe de service → bloc du filtre de retour
-  g.add(flexible(prise([-0.53, 0.495, -0.037], [0, 0, 1]), prise([-0.855, 0.53, 0.235], [1, 0, 0]), 0.015, { libres: [{ k: 0.45 }] }));
+  g.add(flexible(prise(pompe([-0.53, 0.495, -0.037]), [0, 0, 1]), prise([-0.855, 0.53, 0.235], [1, 0, 0]), 0.015, { libres: [{ k: 0.45 }] }));
   g.add(flexible(prise([-0.855, 0.45, 0.235], [1, 0, 0]), prise([-0.81, 0.915, 0.12], [0, -1, 0]), 0.0125, { versA: [0, 0.45, -0.9], libres: [{ k: 0.45 }] }));
-  g.add(flexible(prise([-0.69, 0.465, -0.08], [0, 1, 0]), prise([-0.81, 0.96, 0.045], [0, 0, -1]), 0.009, { versA: [-0.94, 0, 0.34], versB: [0, -1, 0], libres: [{ k: 0.34 }] }));
+  g.add(flexible(prise(pompe([-0.69, 0.465, -0.08]), [0, 1, 0]), prise([-0.81, 0.96, 0.045], [0, 0, -1]), 0.009, { versA: [-0.94, 0, 0.34], versB: [0, -1, 0], libres: [{ k: 0.34 }] }));
   return fondre(g);
 }
 function porte(g, y0, y1) { // porte à charnières, poignée à gauche (vue de face)
