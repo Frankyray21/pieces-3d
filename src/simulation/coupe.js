@@ -1159,7 +1159,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     panneau.classList.add('explore');
   } });
   function majRegle(vueT, carotte, xIci, nTiges, cachee = false) {
-    const T = TI.g.visible ? TI : TV.g.visible ? TV : null, d = _x.setFromMatrixColumn(camera.matrixWorld, 0).dot(AXE_TROU);
+    const T = TV.g.visible ? TV : TI.g.visible ? TI : null, d = _x.setFromMatrixColumn(camera.matrixWorld, 0).dot(AXE_TROU);
     if (Math.abs(d) > 0.15) regleSens = Math.sign(d);
     regleX = T && !vueT ? T.g.position.x : 0;
     const xc = vueT ? X_LANCE + (centreTete - TT.cadre.x0 - 0.02) * ALLONGE : tout.worldToLocal(_x.copy(pivot)).x - regleX;

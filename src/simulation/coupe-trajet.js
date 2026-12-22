@@ -50,14 +50,15 @@ export function creerTrou({ ech, rod }) {
       }
       return l;
     },
-    /** Numéros des tiges autour de xCam, de chaque côté des joints vus : [[x, numéro], …]. */
+    /** Numéros des tiges autour de xCam : [[x, numéro], …]. De près, de chaque côté des joints vus ; dès qu'une tige tient
+     *  presque en entier dans la vue, un seul numéro par tige, en son milieu. */
     tiges(xCam, portee, n) {
       const l = [], m = T.saut(xCam) > 0.5 ? T.sautees : 0;
       if (T.abrege(xCam)) return l;
       for (let i = Math.max(1, Math.floor((-T.lExt - xCam - portee) / rod)); i <= (-T.lExt - xCam + portee) / rod + 1; i++) {
         if (i + m > n) break;
         const bas = -T.lExt - (i - 1) * rod, haut = bas - rod; // la tige i va de haut (côté collet) à bas
-        for (const x of [bas - 1.6, haut + 1.6]) if (Math.abs(x - xCam) < portee && x > T.collet - 0.5 && !T.abrege(x)) l.push([x, i + m]);
+        for (const x of portee > rod / 2 - 1.6 ? [(bas + haut) / 2] : [bas - 1.6, haut + 1.6]) if (Math.abs(x - xCam) < portee && x > T.collet - 0.5 && !T.abrege(x)) l.push([x, i + m]);
       }
       return l;
     },
