@@ -175,8 +175,8 @@ const ECART_FERME = 0.0014; // m (vraie grandeur) : roc tendre, l'écart (3 mm, 
  *  plat), serre (0 → 1 : de tout près sur l'écart), ferme (m : l'écart qui se referme), w (avance dans le 2e temps,
  *  0 à 1). */
 function ecartSequence(c, u) {
-  // au fond d'abord (w 0 → 0,64), puis le réglage à la surface (v 0 → 1), puis l'écart plus petit, au fond (w 0,64 → 1)
-  const [A, B] = ECART_U, v = Math.max(0, Math.min(1, avanceReglage(u))), w = u < B ? 0.64 * Math.min(1, u / A) : 0.64 + (0.36 * (u - B)) / (1 - B);
+  // au fond d'abord (w 0 → 0,64 ; l'écart reste de tout près 2 à 3 s avant la coupure), puis le réglage à la surface (v 0 → 1), puis l'écart plus petit, au fond (w 0,64 → 1)
+  const [A, B] = ECART_U, v = Math.max(0, Math.min(1, avanceReglage(u))), w = u < B ? 0.64 * Math.min(1, (1.3 * u) / A) : 0.64 + (0.36 * (u - B)) / (1 - B);
   const reglage = REGLAGE_BROCHE * entre(v, 0.3, 0.72); // roc tendre : la broche descend, l'écart sera plus petit
   return {
     tete: u >= A && u < B, reglage, tours: reglage / PAS_BROCHE, ecrou: entre(v, 0.12, 0.26) - entre(v, 0.76, SERRE + 0.01),
