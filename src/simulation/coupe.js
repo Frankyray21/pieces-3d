@@ -60,6 +60,7 @@ import { creerRegle } from './coupe-regle.js';
 import { ligneAuDoigt } from './coupe-ligne.js';
 import { coupARevoir, direEtapeGardee, lienCatalogue, suivreVues } from './coupe-commandes.js';
 import { creerLever } from './coupe-lever.js'; // (« Lever », vue « Bit » ouverte)
+import { creerPoudre } from './coupe-poudre.js'; // (« Bit » entière : la poudre de roc sort avec l'eau)
 import { creerOrientation } from './coupe-orientation.js';
 import { creerFinesse, creerRepos, refaireReflets, surContexte } from './coupe-fluide.js';
 import { creerCadence, creerMarques } from './coupe-reperes.js';
@@ -847,8 +848,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const trierPleines = (a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder
     || (a.material.userData.rang ?? RANG_AUTRE) - (b.material.userData.rang ?? RANG_AUTRE) || a.material.id - b.material.id || a.z - b.z || a.id - b.id;
   let couronneOn = false, bitOuverte = false, bitFace = false, sansCarotte = false, bitPleine = 0, bitVue = 0, kBit = 0, kFace = 0;
-  const entree = creerEntree(), pivotBit = creerPivot(), sortiesBit = creerSorties(ctx); // (coupe-bit.js)
-  tout.add(sortiesBit.objet);
+  const entree = creerEntree(), pivotBit = creerPivot(), sortiesBit = creerSorties(ctx), poudreBit = creerPoudre(ctx); // (coupe-bit.js, coupe-poudre.js)
+  tout.add(sortiesBit.objet, poudreBit.objet);
   const verre = creerVerre();
   let transparence = true;
   /** Pièce du catalogue qui entoure les autres (sinon : pièce du dedans, entière en vue « Transparence »). */
@@ -2894,6 +2895,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     reperesBit.maj({ pres: vueT ? 0 : bitVue, face: lisse(kFace), pleine: bitPleine, carotte: !sansCarotte && k == null, arrive, avant: avantFace(arrive), coupe: fore && (f.rpm || 0) > 30, x: carottier.position.x, vide: sansCarotte && !!tubeAuFond() });
     if (TI.teteCat) TI.teteCat.visible = !(kFace > 0.9 && deBout()); // (de face, la tête est 3 m derrière la bit)
     sortiesBit.maj({ a: vueT || !aides.actif ? 0 : Math.max(lisse(2 * kFace - 1) * (debit > 0.02 ? 1 : 0.7), lisse(3 * pivotBit.w - 2)), coule: pivotBit.w > 0 ? 1 : Math.min(1, debit * 2), dt: pivotBit.w > 0 ? dtReel : Math.min(dt, 1.5 * dtReel), tourne: vueLibre.tour.haut * (vueLibre.tour.a - angle * 2 * Math.PI), x: carottier.position.x });
+    poudreBit.maj({ a: couronneOn && fore && debit > 0.05 ? bitVue * lisse(2 * bitPleine - 1) * (1 - lisse(2 * kFace)) : 0, aides: aides.actif, phi: vueLibre.tour.haut * (vueLibre.tour.a - angle * 2 * Math.PI), omega: -vueLibre.tour.haut * 2 * Math.PI * tours, dt: Math.min(dt, 1.5 * dtReel) * Math.min(1, 1.5 * debit), dtReel, x: carottier.position.x });
     FORCE_HACHURES.value = transparence ? 0 : 1;
     if (vueT) { TT.transparence(transparence); TT.sansCarotte(sansCarotte); } else verre.maj(transparence && !bitNette);
     majAides(sq, f, { tP, uD, clac: eclatee ? sortie.clac : -1, k, passe, fore, debit, dt, dtReel, vueT, eclatee: e > 0.5, nomme: null, direct, cle: cleEtape, x: xVueC, prof, pr, bleue: bleue && visEau > 0.05, vu: visEau, dort: eauDort.visible && uDort.uOpacite.value > 0.3 && xVueC + demiVue > trou.collet + 1, dejaDit: !vueT && nomsCoupe.dit(/^ne tourne/) }); // aides visuelles (coupe-pedago.js ; après les tranches de la tête)
@@ -3438,7 +3440,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       ro?.disconnect();
       TT?.detruire(renderer);
       libererScene(scene, renderer); // (d'abord : après, les matières n'ont plus leurs textures partagées, qui gardaient tout l'ancien écran en mémoire)
-      for (const m of [roche, fondTrou, carotteM, cassure, couronneM, reperesBit, sortiesBit, prise, regle, aides]) m.liberer(); // [accroche A14]
+      for (const m of [roche, fondTrou, carotteM, cassure, couronneM, reperesBit, sortiesBit, poudreBit, prise, regle, aides]) m.liberer(); // [accroche A14]
       renderer?.dispose();
       renderer?.forceContextLoss?.();
       renderer = null; ctx.renderer = null;
