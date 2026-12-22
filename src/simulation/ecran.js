@@ -23,6 +23,7 @@ import { creerVoix } from './voix.js';
 import { installerEtiquettes } from './etiquettes.js';
 import { creerCoupe } from './coupe.js';
 import { QUIZ } from './quiz.js';
+import { creerLecture } from './lecture.js';
 import { installerCouches } from './couches.js';
 
 /* global __VERSION__, __VERSION_DATE__ */
@@ -36,6 +37,7 @@ const CLE_QUIZ = 'pieces3d.simulation.quiz';
 // ordinateur et tablette : texte de l'étape et mesures, dépliés ('1') ou repliés ('0')
 const CLE_TEXTE = 'pieces3d.simulation.texte-etape';
 const CLE_MESURES = 'pieces3d.simulation.mesures';
+const CLE_LECTURE = 'pieces3d.simulation.lecture'; // '0' : la scène n'attend pas la lecture des lignes (lecture.js)
 const lire = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 // Profondeur du trou au départ (foreuses au diamant) : préférence gardée ; l'adresse +prof150 reste prioritaire.
 const CLE_PROF = 'sm-profondeur-depart';
@@ -186,6 +188,10 @@ function monter(app, id, options, relancer) {
       <div class="sm-reglage" id="voixLigne" hidden>
         <span id="voixNom">Lire les étapes à voix haute</span>
         <button type="button" class="sm-bascule" id="voix" role="switch" aria-checked="false" aria-labelledby="voixNom"><i></i></button>
+      </div>
+      <div class="sm-reglage" id="lectureLigne" hidden>
+        <span id="lectureNom">Temps de lecture<small id="lectureNote">La scène attend que la ligne jaune soit lue</small></span>
+        <button type="button" class="sm-bascule" id="attendre" role="switch" aria-checked="true" aria-labelledby="lectureNom"><i></i></button>
       </div>
       <div class="sm-reglage" id="quizLigne" hidden>
         <span id="quizNom">Quiz à la fin de chaque étape</span>
@@ -365,10 +371,13 @@ function monter(app, id, options, relancer) {
   const reprise = typeof m.allerEtape === 'function';
   // un saut d'étape (Précédent, Suivant, frise, répétition, adresse) remet la porte et le mandrin d'un coup : les sons de
   // manœuvre (sons.js) ne doivent pas le prendre pour une manœuvre
-  if (reprise) { const allerEtape0 = m.allerEtape; m.allerEtape = (i) => { sons.recaler(); return allerEtape0(i); }; }
+  if (reprise) { const allerEtape0 = m.allerEtape; m.allerEtape = (i) => { sons.recaler(); saut = true; return allerEtape0(i); }; }
   let pause = false, accel = INFO.accelDefaut, suivi = false;
   let pasAPas = false, repete = null, enAttente = false; // enAttente : pas à pas arrêté en fin d'étape
   let quizOn = lire(CLE_QUIZ) === '1', demo = false, demoT = 0, demoVue = 0; // quiz de fin d'étape, mode démo
+  // temps de lecture des lignes « En ce moment » (machine.phase()) : la scène attend, entre deux gestes, qu'elles soient lues
+  const fil = typeof m.phase === 'function' ? creerLecture() : null;
+  let attendreLecture = lire(CLE_LECTURE) !== '0', saut = false; // réglage ; étape choisie : sa ligne s'affiche tout de suite
 
   // ---------------------------------------------------------------- frise des étapes
 
@@ -666,17 +675,62 @@ function monter(app, id, options, relancer) {
     });
     $('#annonce').textContent = `Étape ${etapeAff + 1} sur ${N} : ${E.titre}`;
     direEtape();
+    if (fil && tetes.length < 2) chercherTetes(); // (les personnages arrivent après la scène)
   }
-  // Ligne « en ce moment » : sous-étape en cours d'une longue manœuvre (machine.phase(), facultatif).
-  let phaseAff = null;
-  function majPhase() {
+  // Ligne « en ce moment » : sous-étape en cours d'une longue manœuvre (machine.phase(), facultatif), à l'écran le temps
+  // de la lire (lecture.js). p : avancement de l'étape ; bruit : ce qui tourne ou tire (machine.son()).
+  const elPhase = $('#etPhase');
+  let phaseAff = null, attendAff = false;
+  // un travailleur marche (tête à plus de 0,45 m/s, valeur non validée) : la scène ne s'arrête pas au milieu d'un pas
+  const tetes = [];
+  const chercherTetes = () => m.objet.traverse((o) => { if (o.isBone && o.name === 'head' && !tetes.some((h) => h.os === o)) tetes.push({ os: o, x: 0, z: 0, v: 0 }); });
+  function marche(dt) {
+    let oui = false;
+    for (const h of tetes) {
+      const e = h.os.matrixWorld.elements;
+      if (dt > 0) h.v += (Math.hypot(e[12] - h.x, e[14] - h.z) / dt - h.v) * Math.min(1, dt * 12);
+      h.x = e[12]; h.z = e[14];
+      oui ||= h.v > 0.45;
+    }
+    return oui;
+  }
+  function majPhase(dt, p, bruit) {
     // machine sans phase() (Cubex) : texte de l'étape replié (téléphone), sa phrase courte reste lisible
-    const ph = (typeof m.phase === 'function' ? m.phase() : !$('#etape').classList.contains('deplie') && m.etapes[m.etape].court) || null;
+    let ph = fil ? m.phase() || null : (!$('#etape').classList.contains('deplie') && m.etapes[m.etape].court) || null;
+    if (fil) {
+      // rien à attendre quand la ligne n'est pas à l'écran : interface masquée, démo, coupe agrandie ou (téléphone) ouverte
+      const montree = !masquee && !demo && !(coupe?.ouvert && (coupe.grande || compact.matches)), enMarche = marche(dt);
+      if (saut || !attendreLecture || !montree) fil.sauter(ph);
+      else {
+        fil.maj(dt, ph, {
+          p, yeux: aide.hidden && panneau.hidden && !carteOuverte,
+          libre: !m.estForage?.() && !(bruit.rotation > 0.15) && !(bruit.treuil > 0.05) && !enMarche,
+        });
+      }
+      saut = false;
+      ph = fil.ligne;
+      if (fil.arret !== attendAff) {
+        attendAff = fil.arret;
+        elPhase.classList.toggle('attend', attendAff);
+        elPhase.title = attendAff ? 'La scène attend la fin de la lecture. Un clic sur la ligne : continuer tout de suite.' : '';
+      }
+      if (attendAff) elPhase.style.setProperty('--lu', fil.part.toFixed(3));
+    }
     if (ph === phaseAff) return;
     phaseAff = ph;
-    const el = $('#etPhase');
-    el.hidden = !ph;
-    el.textContent = ph || '';
+    elPhase.hidden = !ph;
+    elPhase.textContent = ph || '';
+  }
+  elPhase.addEventListener('click', () => { if (attendAff) fil.sauter(); });
+  if (fil) {
+    $('.sm-gestes').insertAdjacentHTML('beforeend', `<li><b>Ligne jaune</b><span>Ce qui se passe. La scène attend la fin de la lecture ; ${tactile ? 'toucher' : 'cliquer sur'} la ligne pour continuer tout de suite</span></li>`);
+    $('#lectureLigne').hidden = false;
+    $('#attendre').setAttribute('aria-checked', String(attendreLecture));
+    $('#attendre').addEventListener('click', () => {
+      attendreLecture = !attendreLecture;
+      ecrire(CLE_LECTURE, attendreLecture ? null : '0');
+      $('#attendre').setAttribute('aria-checked', String(attendreLecture));
+    });
   }
 
   // Consigne de sécurité en cours (machine.consigne(), facultatif) : bandeau dans l'étape.
@@ -768,7 +822,7 @@ function monter(app, id, options, relancer) {
   const oreille = { position: sc.camera.position, machine: null };
   sc.surImage((dt, t) => {
     const avant = m.etape;
-    if (!pause) m.avancer(dt, accel);
+    if (!pause && !fil?.arret) m.avancer(dt, accel); // (la scène attend, entre deux gestes, que la ligne soit lue)
     if (m.etape !== avant) {
       // fin d'étape : répétition (l'étape rejoue), puis pas à pas (pause au début de l'étape qui vient)
       if (repete !== null && m.etape !== repete && reprise) m.allerEtape(repete);
@@ -785,13 +839,14 @@ function monter(app, id, options, relancer) {
     if (demo) { demoT += dt; if (demoT > 9) { demoT = 0; vueDemoSuivante(); } }
     fx.maj(pause ? 0 : dt, 0);
     fx.echelle(sc.renderer.domElement.height / (2 * Math.tan((sc.camera.fov * Math.PI) / 360)));
-    sons.maj(pause ? silence : m.son(), dt, oreille);
+    const bruit = m.son();
+    sons.maj(pause ? silence : bruit, dt, oreille);
     sc.trembler(pause ? 0 : m.tremblement());
     if (m.etape !== etapeAff) majEtape();
-    majPhase();
+    const p = reprise && m.progression ? m.progression() : 0;
+    majPhase(dt, p, bruit);
     majConsigne();
     majParole();
-    const p = reprise && m.progression ? m.progression() : 0;
     boutonsEtape[etapeAff]?.querySelector('b').style.setProperty('transform', `scaleX(${p.toFixed(3)})`);
     $('#etJauge').style.transform = `scaleX(${p.toFixed(3)})`;
     tHud -= dt;
@@ -809,7 +864,7 @@ function monter(app, id, options, relancer) {
   $('#cycle').hidden = false;
   majDefile();
   // accès pour les essais automatisés (scripts de capture)
-  window.__sim = { sc, m, gal, fx, sons, creerSons, get coupe() { return coupe; } };
+  window.__sim = { sc, m, gal, fx, sons, creerSons, get coupe() { return coupe; }, lecture: fil };
   // étiquettes 3D des organes (bouton « Étiquettes », touche E) : la machine donne ses repères par m.reperes()
   if (m.reperes) etiquettes = installerEtiquettes({ racine: app.querySelector('.sm-sim'), sc, m, bouton: $('#etiquettes') });
   // ---------------------------------------------------------------- quiz de fin d'étape (quiz.js)
