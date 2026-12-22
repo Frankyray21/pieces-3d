@@ -11,10 +11,11 @@
 .sm-seq-barre:is(:hover, .tenue) .sm-avance-reperes > * { opacity: 1; }
 .sm-avance-bulle {
   z-index: 4;
-  position: absolute; bottom: calc(100% + 5px); left: 0; margin: 0; padding: 3px 10px; border-radius: 7px; border: 1px solid rgba(255, 179, 102, .7);
+  position: absolute; top: calc(100% + 6px); left: 0; margin: 0; padding: 3px 10px; border-radius: 7px; border: 1px solid rgba(255, 179, 102, .7);
   background: rgba(10, 14, 19, .96); color: #fff; font: 600 calc(14.5px * var(--ech, 1))/1.3 'IBM Plex Sans', system-ui, sans-serif; white-space: nowrap; pointer-events: none;
 }
 .sm-avance-bulle[hidden] { display: none; }
 .sm-avance-bulle b { color: #ffb366; font-variant-numeric: tabular-nums; }
 .sm-avance-bulle em { margin-left: .4em; padding: 0 .45em; border-radius: 5px; background: #ffd166; color: #2b1000; font-style: normal; }
-@media (pointer: coarse) { .sm-seq-barre { height: 6px; } .sm-seq-barre::before { top: -9px; } }
+/* au doigt : la barre un peu plus épaisse, et la bulle au-dessus (dessous, la main la cachait) */
+@media (pointer: coarse) { .sm-seq-barre { height: 6px; } .sm-seq-barre::before { top: -9px; } .sm-avance-bulle { top: auto; bottom: calc(100% + 8px); } }

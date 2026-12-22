@@ -555,8 +555,9 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
     if (!touche(ev.key, ev.shiftKey || ev.ctrlKey)) return;
     ev.preventDefault(); ev.stopPropagation(); // (ailleurs, les flèches changent l'étape de la machine)
   };
-  vue.addEventListener('pointerdown', () => { parSouris = true; }, true);
-  vue.addEventListener('blur', () => { parSouris = false; });
+  const souris = (on) => { parSouris = on; vue.classList.toggle('souris', on); }; // (cliquée, la vue n'a pas le cadre orange du clavier)
+  vue.addEventListener('pointerdown', () => souris(true), true);
+  vue.addEventListener('blur', () => souris(false));
   vue.tabIndex = 0;
   vue.setAttribute('role', 'application');
   vue.setAttribute('aria-label', 'Vue 3D du trou : flèches pour tourner, plus et moins pour zoomer, Début pour la vue de départ');
@@ -605,7 +606,7 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
   });
   vue.addEventListener('dblclick', (ev) => { if (bouge || maintenant() - tNom < 700 || ev.target.closest('button')) return; if (!ouvrirSous(ev.clientX, ev.clientY) && !doigt) vueDepart(); });
   // vue de départ : l'aide des gestes revient, et le clavier reste à la vue (le bouton se cache)
-  bDepart.addEventListener('click', (ev) => { vueDepart(); panneau.classList.remove('explore'); vue.focus({ preventScroll: true }); parSouris = ev.detail > 0; });
+  bDepart.addEventListener('click', (ev) => { vueDepart(); panneau.classList.remove('explore'); vue.focus({ preventScroll: true }); souris(ev.detail > 0); });
 
   // ---------------------------------------------------------------- repère d'orientation et vues rapides
   const VUES = { face: 'Face', dos: 'Dos', dessus: 'Dessus', dessous: 'Dessous', bout: 'Bout' };
