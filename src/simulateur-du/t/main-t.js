@@ -45,6 +45,7 @@ import { creerPiloteT, REPLI } from './pilote-t.js';
 import { SCENARIOS_T, IDS_T } from './scenarios-t.js';
 import { galerieDuPoste } from './poste-t.js';
 import { GUIDES_T } from './guides-t.js';
+import { gesteActionneur, MESSAGES as MESSAGES_FEU } from '../feu.js';
 
 const DEG = Math.PI / 180;
 const $ = (s) => document.querySelector(s);
@@ -614,6 +615,8 @@ export async function demarrerT() {
     alarmes, img: (p) => `${BASE}equipment/du311-std/${p}`,
     son: (n) => sons.evt(n),
     apresAction: () => { if (partie && !partie.fini) partie.pas(0); },
+    // aucun scénario d'incendie sur ce modèle : l'actionneur répond, rien n'est déclenché (feu.js)
+    extincteur: (g) => { const m = MESSAGES_FEU[gesteActionneur({ s: eris.s, eris, feu: null }, null, g)]; if (m) toast(t(m[0]), m[1]); },
   });
   consoleUI.setActif(() => !document.querySelector('.fenetre:not([hidden])'));
   const miseEnPage = creerMiseEnPage();
