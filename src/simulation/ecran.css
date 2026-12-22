@@ -103,8 +103,9 @@
 }
 .sm-etape-tete { display: flex; align-items: center; gap: 6px; }
 .sm-etape-titre { flex: 1; min-width: 0; min-height: var(--pouce); display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
-.sm-etape-titre svg { flex: none; margin: 0 6px 0 auto; color: var(--muted); transition: transform .2s; }
-.sm-etape-titre:hover svg { color: var(--ink); }
+.sm-etape-lire { flex: none; margin-left: auto; color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.sm-etape-titre svg { flex: none; margin: 0 6px 0 -5px; color: var(--muted); transition: transform .2s; }
+.sm-etape-titre:hover :is(svg, .sm-etape-lire) { color: var(--ink); }
 .sm-etape.deplie .sm-etape-titre svg { transform: rotate(180deg); }
 /* texte de l'étape replié : le titre, ce qui se passe et la consigne de sécurité restent */
 .sm-etape:not(.deplie) #etTexte { display: none; }

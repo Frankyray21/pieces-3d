@@ -164,7 +164,7 @@ function monter(app, id, options, relancer) {
         <div class="sm-etape-tete">
           <button type="button" class="sm-btn sm-icone sm-compact" data-nav="prec" aria-label="Étape précédente">${ICONES.prec}</button>
           <button type="button" class="sm-etape-titre" id="etDeplier" aria-expanded="false" aria-controls="etTexte">
-            <span class="sm-etape-num" id="etNum"></span><h2 id="etTitre"></h2>${ICONES.deplier}
+            <span class="sm-etape-num" id="etNum"></span><h2 id="etTitre"></h2><span class="sm-etape-lire" id="etLire">Lire</span>${ICONES.deplier}
           </button>
           <button type="button" class="sm-btn sm-icone sm-compact" data-nav="suiv" aria-label="Étape suivante">${ICONES.suiv}</button>
         </div>
@@ -469,6 +469,7 @@ function monter(app, id, options, relancer) {
   const deplierEtape = (ouvert) => {
     $('#etDeplier').setAttribute('aria-expanded', String(ouvert));
     $('#etDeplier').title = ouvert ? 'Replier le texte de l\'étape' : 'Lire le texte de l\'étape';
+    $('#etLire').textContent = ouvert ? 'Replier' : 'Lire';
     $('#etape').classList.toggle('deplie', ouvert);
     if (ouvert && etroit()) deplierMesures(false);
   };
@@ -761,9 +762,12 @@ function monter(app, id, options, relancer) {
     }
     return oui;
   }
+  // Texte de l'étape replié (téléphone) et aucune ligne « en ce moment » (forage, Cubex) : la phrase courte de la machine,
+  // sinon le début du texte (phrases entières), dit quand même ce qui se passe.
+  const PHRASE = 140; // caractères : trois lignes au téléphone
+  const phrases = m.etapes.map((E) => E.court || (E.texte.match(/.+?[.!?](?=\s|$)/g) || [E.texte]).reduce((a, x) => (`${a}${x}`.length > PHRASE ? a : a + x)).trim());
   function majPhase(dt, p, bruit) {
-    // machine sans phase() (Cubex) : texte de l'étape replié (téléphone), sa phrase courte reste lisible
-    let ph = fil ? m.phase() || null : (!$('#etape').classList.contains('deplie') && m.etapes[m.etape].court) || null;
+    let ph = fil ? m.phase() || null : null;
     if (fil) {
       // rien à attendre quand la ligne n'est pas à l'écran : interface masquée, démo, coupe agrandie ou (téléphone) ouverte
       const montree = !masquee && !demo && !(coupe?.ouvert && (coupe.grande || compact.matches)), enMarche = marche(dt);
@@ -783,6 +787,7 @@ function monter(app, id, options, relancer) {
       }
       if (attendAff) elPhase.style.setProperty('--lu', fil.part.toFixed(3));
     }
+    if (!ph && !$('#etape').classList.contains('deplie')) ph = phrases[m.etape];
     if (ph === phaseAff) return;
     phaseAff = ph;
     elPhase.hidden = !ph;
