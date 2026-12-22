@@ -448,7 +448,7 @@ const V14 = orificesVerin([3.28, 1.98, ZB], [4.71, 1.81, ZB], inch(4.5), 0.24);
 // table (+y du mât = +z machine).
 const VFEED = (() => {
   const xf = TABLE_X - 1.15, r = inch(1.5), y = -0.015; // (FEED_Y de P014)
-  return [xf + r * 1.05, xf + 0.1].map((x, i) => ({ p: mat3(x, y + (i ? 0.075 : r * 1.48), 0), d: matDir(0, 1, 0) }));
+  return [xf + r * 1.05, xf + 0.1].map((x, i) => ({ p: mat3(x, y + (i ? 0.075 : r * 1.48 - 0.006), 0), d: matDir(0, 1, 0) })); // (6 mm : le raccord s'assoit sur le bossage du fût)
 })();
 // Moteur de rotation Rexroth AA6VM80 (P014, repère 22) sous le boîtier : orifices de travail A / B et drain
 // sous le corps, régulation de cylindrée (headspeed) sur le flasque arrière.

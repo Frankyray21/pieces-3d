@@ -367,6 +367,7 @@ export function moteurPompes(api) {
   // rouge vers l'avant (le long du plancher, sous les pompes).
   const ya = YD + 0.075;
   g.add(brideFendue(api, '-y', [X, Y - 0.115, 0.8], 0.03, noir));
+  // (coude d'aspiration moulé, ph06 à ph08 : sa courbe serrée est sa forme)
   g.add(tube([[X, Y - 0.13, 0.8], [X, Y - 0.22, 0.8], [X, ya + 0.02, 0.78], [X, ya, 0.74], [X, ya, 0.69]], 0.044, 'rubber', { ends: 'none', seg: 30, radial: 20, tension: 0.3 }));
   for (const z of [0.7, 0.676]) g.add(collier(api, 0.046, 'z', [X, ya, z], Math.PI * 0.75));
   // Aspiration 1-1/2 po de la pompe 47 (contre la cloche) : coude d'acier court sous la bride, vers l'avant.

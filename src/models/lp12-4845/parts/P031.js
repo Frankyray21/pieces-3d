@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { sousOu, slab, rrect, rect, arc, tole, toleXZ, bande, decal } from '../outils.js';
 import { AR } from './P028.js';
 import { ESSIEU_AR, ROUE } from '../dim.js';
+import { flexible } from '../cassette/souple.js';
 
 const IN = 0.0254;
 const I = (v) => v * IN;
@@ -204,7 +205,7 @@ export function moteurC44(api) {
     yel.push(anneau);
   }
   // (reniflard : son bout bas est libre, il s'ouvre à l'air sous le carter)
-  const reniflard = S.hose([[0.32, 0.535, 0.1], [0.3, 0.52, 0.17], [0.28, 0.3, 0.2], [0.25, 0.0, 0.2]], 0.009);
+  const reniflard = flexible(S, [[0.32, 0.535, 0.1], [0.315, 0.53, 0.15], [0.3, 0.45, 0.225], [0.27, 0.3, 0.235], [0.25, 0.1, 0.22], [0.25, 0.0, 0.21]], 0.009, { cle: 'P031 reniflard' });
   const plaque = at(S.nameplate(0.1, 0.045), [0.42, 0.5, -0.123]);
   plaque.rotation.y = Math.PI;
   // Bossages des supports avant (CAT 3054) sur les flancs du bloc.

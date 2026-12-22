@@ -40,7 +40,7 @@ import { inch, ROUE, RAIL, ESSIEU_AV } from '../dim.js';
 import { AR } from './P028.js';
 import { ESSIEU_CORPS as ESSIEU_AR, recalerSiSeul } from '../recalage.js'; // essieu arrière en cotes du corps (recalage : voir recalage.js)
 import { sousOu, sansRefs, sansAjouts } from '../outils.js';
-import { assouplir, tubeSouple } from '../cassette/souple.js';
+import { assouplir, tubeSouple, emboutCoude } from '../cassette/souple.js';
 import { MOT } from './P127.js';
 import { ZM, poseMoteur, moteurSecours } from './P181.js';
 import { POSE2444 } from './P143.js';
@@ -147,12 +147,14 @@ export default function P117(api) {
   // ------------------------------------------------------------------ boyaux
   const longueurs = [], rang = {};
   /** Boyau ref de taille dash, du bout A au bout B (chacun { tip, dir } sortant de l'orifice), par les points via. */
+  // (vers dans A ou B : embout coudé à 90° tourné de ce côté, là où la place manque devant l'orifice ; objet : tête de bride)
   const boyau = (ref, dash, A, B, via = [], e = [0, 0.15, 0]) => {
-    const r = RB[dash];
-    const k = r * 5.2;
+    const r = RB[dash], extras = [];
+    [A, B] = [A, B].map((Q) => { if (Q.objet) extras.push(Q.objet); if (!Q.vers) return Q; const c = emboutCoude(S, Q.tip, Q.dir, Q.vers, r); extras.push(c.objet); return { tip: c.p, dir: c.d }; });
+    const k = r * 5.2, douille = Math.min(r * 4.3, 0.062);
     // (droit dans la douille à chaque bout, puis courbe d'au moins huit rayons : voir cassette/souple.js)
     rang[ref] = (rang[ref] || 0) + 1;
-    const pts = assouplir([A.tip, add(A.tip, A.dir, A.k ?? k), ...via, add(B.tip, B.dir, B.k ?? k), B.tip], r, { tete: Math.min(r * 5, 0.072), cle: `P117 ${ref}.${rang[ref]}` });
+    const pts = assouplir([A.tip, add(A.tip, A.dir, A.k ?? k), ...via, add(B.tip, B.dir, B.k ?? k), B.tip], r, { tete: douille, cle: `P117 ${ref}.${rang[ref]}` });
     const { geo, courbe: c, L: lg } = tubeSouple(pts, r, { radial: 9 });
     longueurs.push([ref, Math.round(lg / 0.0254)]);
     // Flexible allégé (une soixantaine de boyaux) : tube à 9 pans, embouts sertis simplifiés (écrou six-pans, douille).
@@ -164,11 +166,11 @@ export default function P117(api) {
     for (const [t, sg] of [[0, 1], [1, -1]]) {
       const d = c.getTangentAt(t).multiplyScalar(sg).toArray();
       const R = r * 1.3;
-      const L = Math.min(r * 5.0, 0.072, lg * 0.28);
+      const L = Math.min(douille, lg * 0.28);
       emb.push(poser(lathe([[0, 0], [r * 1.25, 0], [r * 1.25, r * 1.1], [r * 0.9, r * 1.1], [r * 0.9, r * 1.4], [R, r * 1.5], [R, L - r * 0.4], [r * 1.02, L], [0, L]], 'steel', { seg: 10 }), c.getPointAt(t).toArray(), d));
       emb.push(poser(S.nut(r * 2.4, r * 1.1, 'steel'), c.getPointAt(t).toArray(), d));
     }
-    h.add(merged(emb, 'steel'));
+    h.add(merged(emb, 'steel'), ...extras);
     api.part(String(ref), h, e);
     return h;
   };
@@ -219,6 +221,19 @@ export default function P117(api) {
       }
     }
     return { tip: add(p, n, T + 0.02), dir: unit(n) };
+  };
+
+  /**
+   * Tête de bride coudée d'un boyau (bloc à 90° serré sous les demi-brides) : posée en p (normale n, dessus des demi-brides à
+   * T), elle tourne avant serrage et sort du côté vers. Rend le bout où commence le boyau.
+   */
+  const teteCoudee = (p, n, vers, dash, T = 0.012 + I(dash / 32) * 0.25) => {
+    const rb = I(dash / 32), c = 2 * (rb + 0.0065), nn = V(n).normalize(), d = V(vers);
+    d.addScaledVector(nn, -d.dot(nn)).normalize();
+    const o = V(p).addScaledVector(nn, T + c / 2 - 0.0015), bl = box(c, c, c, 'steel', { r: 0.005 });
+    bl.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(d.clone().cross(nn), d, nn)); bl.position.copy(o);
+    const g = group(bl, poser(cyl(rb + 0.004, c / 2 + 0.014, 'steel', { seg: 18, pos: [0, (c / 2 + 0.014) / 2, 0] }), o.toArray(), d.toArray()));
+    return { tip: o.clone().addScaledVector(d, c / 2 + 0.013).toArray(), dir: d.toArray(), objet: g };
   };
 
   // ================================================================== 1 — pompe d'avancement 1012935
@@ -319,7 +334,7 @@ export default function P117(api) {
   // 9 — bloc des électrovalves (freins, cylindrée) et 13 — bloc de remorquage, sur le couvercle du caisson gauche.
   const yC = 1.24; // dessus du couvercle du caisson avant gauche (P028)
   const B9 = { c: [-0.93, yC + 0.03, -0.91], s: [0.14, 0.06, 0.08] };
-  const B13 = { c: [-0.65, yC + 0.035, -0.905], s: [0.13, 0.07, 0.09] };
+  const B13 = { c: [-0.61, yC + 0.035, -0.905], s: [0.13, 0.07, 0.09] }; // (à 18,5 cm du bloc 9 : la place des boyaux 69 et 70 entre les deux)
   {
     const g = group(bloc(B9.c, B9.s, 'castAlu', []));
     for (let k = 0; k < 4; k++) g.add(electrovalve([B9.c[0] - 0.051 + k * 0.034, B9.c[1] + 0.03, B9.c[2]], [0, 1, 0], { r: 0.0155 }));
@@ -374,7 +389,7 @@ export default function P117(api) {
 
   // ================================================================== raccords des orifices
   // Pompe.
-  const pA = bride('22', pompe.A, [0, 0, -1], [1, 0, 0], 20);
+  bride('22', pompe.A, [0, 0, -1], [1, 0, 0], 20);
   const pB = bride('22', pompe.B, [0, 0, 1], [1, 0, 0], 20);
   const pS = raccord(26, pompe.S, [0, -1, 0]);
   const pL1 = raccord(30, pompe.L1, [0, 0.35, 1], [0, -1, 0]);
@@ -387,15 +402,15 @@ export default function P117(api) {
 
   // Bloc de retournement 10 : entrées A / B (face droite), départs vers 7 et 8 (face gauche), prises de balayage.
   const zR = B10.c[2] + B10.s[2] / 2, zL = B10.c[2] - B10.s[2] / 2, y10 = B10.c[1];
-  const r10A = bride('22', [B10.c[0] - 0.06, y10, zR], [0, 0, 1], [1, 0, 0], 20);
+  bride('22', [B10.c[0] - 0.06, y10, zR], [0, 0, 1], [1, 0, 0], 20);
   const r10B = bride('22', [B10.c[0] + 0.06, y10, zR], [0, 0, 1], [1, 0, 0], 20);
-  const nb = unit([0, -0.6, -1]);
-  const r10a = bride('22', [B10.c[0] + 0.085, y10 - 0.02, zL], nb, [1, 0, 0], 20);
-  const r10b = bride('22', [B10.c[0] + 0.02, y10 - 0.02, zL], nb, [1, 0, 0], 20);
-  const r10c = bride('22', [B10.c[0] - 0.045, y10 - 0.02, zL], nb, [1, 0, 0], 20);
-  const r10d = raccord(46, [B10.c[0] - 0.093, y10 - 0.02, zL], unit([0, -1, -0.5]));
-  const r10f1 = raccord(27, [B10.c[0] + 0.06, yb2 + 0.09, B10.c[2] + 0.05], [0, 1, 0], [-1, 0, 0]);
-  const r10f2 = raccord(27, [B10.c[0] + 0.07, yb2 + 0.09, B10.c[2] - 0.05], [0, 1, 0], [-1, 0, 0]);
+  // (face gauche : le flanc du capot est à 8 cm, un boyau -20 n'a pas la place de tourner devant les orifices ; chaque boyau
+  //  court vers le bloc du dessous part et arrive donc par une tête coudée à 90°, les deux têtes tournées l'une vers l'autre)
+  const face = [0, 0, -1], P10 = { a: [B10.c[0] + 0.07, y10 + 0.012, zL], b: [B10.c[0] + 0.004, y10 + 0.012, zL], c: [B10.c[0] - 0.062, y10 + 0.012, zL], d: [B10.c[0] - 0.093, y10 - 0.024, zL] };
+  for (const k of ['a', 'b', 'c']) bride('22', P10[k], face, [1, 0, 0], 20);
+  raccord(46, add(P10.d, face, -0.036), face); // (vissé au fond de son lamage)
+  const r10f1 = raccord(27, [B10.c[0] + 0.06, yb2 + 0.09, B10.c[2] + 0.05], [0, 1, 0], [1, 0, 0]);
+  const r10f2 = raccord(27, [B10.c[0] + 0.07, yb2 + 0.09, B10.c[2] - 0.05], [0, 1, 0], [1, 0, 0]);
   const r10g = raccord(85, [B10.c[0] + 0.105, y10 + 0.02, B10.c[2] + 0.04], [1, 0, 0], [0, 1, 0]);
   const c8 = raccord(44, [B10.c[0] + 0.105, y10 + 0.02, B10.c[2] - 0.04], [1, 0, 0], [0, 1, 0]);
   const r10e = raccord(26, [B10.c[0] + 0.105, y10 - 0.02, B10.c[2]], [1, 0, 0]);
@@ -405,9 +420,8 @@ export default function P117(api) {
   const f6T = raccord(30, ports.f6T, [0, 1, 0], [1, 0, -1]);
   // Bloc avant 7 : entrées (face gauche), quatre sorties -12 (face avant), bouchons.
   const zL7 = B7.c[2] - B7.s[2] / 2;
-  const nh = unit([0, 0.6, -1]);
-  const r7A = bride('22', [B7.c[0] + 0.035, B7.c[1] + 0.02, zL7], nh, [1, 0, 0], 20);
-  const r7B = bride('22', [B7.c[0] - 0.035, B7.c[1] + 0.02, zL7], nh, [1, 0, 0], 20);
+  const P7 = { A: [B7.c[0] + 0.035, B7.c[1] - 0.015, zL7], B: [B7.c[0] - 0.034, B7.c[1] - 0.015, zL7] };
+  for (const k of ['A', 'B']) bride('22', P7[k], face, [1, 0, 0], 20);
   const xF7 = B7.c[0] + B7.s[0] / 2;
   const s7 = [[-0.06, 0.02], [-0.02, -0.02], [0.02, 0.02], [0.06, -0.02]].map(([dz, dy]) => raccord(25, [xF7, B7.c[1] + dy, B7.c[2] + dz], [1, 0, 0], [0, 1, 0]));
   raccord(48, [B7.c[0] - 0.02, B7.c[1] + 0.045, B7.c[2] - 0.05], [0, 1, 0]);
@@ -416,8 +430,9 @@ export default function P117(api) {
   const r7t = raccord(31, [B7.c[0] + 0.045, B7.c[1] + 0.045, B7.c[2] - 0.02], [0, 1, 0]);
   // Bloc arrière 8 : entrées (face gauche), quatre sorties -12 (face arrière).
   const zL8 = B8.c[2] - B8.s[2] / 2;
-  const r8A = bride('22', [B8.c[0] + 0.035, B8.c[1] + 0.02, zL8], unit([0, 0.6, -1]), [1, 0, 0], 20);
-  const r8B = raccord(44, [B8.c[0] - 0.04, B8.c[1] + 0.02, zL8], unit([0, 0.6, -1]));
+  const P8 = { A: [B8.c[0] + 0.037, B8.c[1] - 0.015, zL8], B: [B8.c[0] - 0.036, B8.c[1] - 0.015, zL8] };
+  bride('22', P8.A, face, [1, 0, 0], 20);
+  raccord(44, add(P8.B, face, -0.03), face); // (réduction vissée au fond, sous la bride -16 de la ligne 21)
   const xR8 = B8.c[0] - B8.s[0] / 2;
   const s8 = [[-0.06, 0.02], [-0.02, -0.02], [0.02, 0.02], [0.06, -0.02]].map(([dz, dy], k) => raccord(k < 3 ? 25 : 27, [xR8, B8.c[1] + dy, B8.c[2] + dz], [-1, 0, 0], [0, 0, dz < 0 ? -1 : 1]));
   raccord(48, [B8.c[0], B8.c[1] + 0.045, B8.c[2] - 0.05], [0, 1, 0]);
@@ -432,8 +447,8 @@ export default function P117(api) {
   [['Far1', -0.02], ['Far2', 0.02]].forEach(([k, dz]) => { e9[k] = raccord(45, [xR9, y9, B9.c[2] + dz], [-1, 0, 0], [0, 1, 0]); });
   e9.TCV = raccord(45, [B9.c[0] - 0.035, y9, B9.c[2] - B9.s[2] / 2], [0, 0, -1], [0, 1, 0]);
   e9.X = raccord(45, [B9.c[0] + 0.035, y9, B9.c[2] - B9.s[2] / 2], [0, 0, -1], [0, 1, 0]);
-  e9.D = raccord(38, [B9.c[0] + B9.s[0] / 2, y9, B9.c[2] - 0.02], [1, 0, 0], [0, 1, 0]);
-  e9.D2 = raccord(45, [B9.c[0] + B9.s[0] / 2, y9, B9.c[2] + 0.02], [1, 0, 0], [0, 1, 0]);
+  e9.D = raccord(38, [B9.c[0] + B9.s[0] / 2, yC + 0.017, B13.c[2]], [1, 0, 0], [0, 1, 0]); // (juste en face du té du bloc 13)
+  e9.D2 = raccord(45, [B9.c[0] + B9.s[0] / 2, y9 + 0.012, B9.c[2] + 0.028], [1, 0, 0], [0, 1, 0]);
   // Bloc 13 (remorquage) : P (gavage), D1 / D2 vers 9, T, PGP (manomètre), A / B (coupleurs), H, TGP, B2.
   const zO13 = B13.c[2] + B13.s[2] / 2, zI13 = B13.c[2] - B13.s[2] / 2, y13 = B13.c[1];
   const e13 = {};
@@ -442,7 +457,7 @@ export default function P117(api) {
   e13.D2 = raccord(45, [B13.c[0] - B13.s[0] / 2, y13 + 0.015, B13.c[2] + 0.025], [-1, 0, 0], [0, 1, 0]);
   const t13 = te(82, [B13.c[0] - B13.s[0] / 2, y13 - 0.018, B13.c[2]], [-1, 0, 0], [0, 0, 1]);
   e13.T = te(36, [B13.c[0] - 0.04, y13, zO13], [0, 0, 1], [0, 1, 0]);
-  e13.PGP = raccord(35, [B13.c[0] - 0.005, y13, zO13], [0, 0, 1], [-1, 0, 0]);
+  e13.PGP = raccord(35, [B13.c[0] - 0.005, y13, zO13], [0, 0, 1], [0, 1, 0]);
   e13.A = raccord(85, [B13.c[0] + 0.03, y13 + 0.035, B13.c[2] - 0.03], [0, 1, 0], [-1, 0, 0]);
   e13.B = te(36, [B13.c[0] - 0.045, y13 + 0.035, B13.c[2] - 0.03], [0, 1, 0], [-1, 0, 0]);
   e13.H = raccord(18, [B13.c[0] + B13.s[0] / 2, y13, B13.c[2] - 0.02], [1, 0, 0], [0, 1, 0]);
@@ -571,14 +586,15 @@ export default function P117(api) {
   const yO = 1.165; // rangée de passage dans l'ouverture du capot de transmission (x = −0,45)
   const xO = AR.capot.x1 + 0.7; // −0,45
   // Pompe ↔ bloc de retournement.
-  const mid = (A, B) => [(A.tip[0] + B.tip[0]) / 2, (A.tip[1] + B.tip[1]) / 2, Math.min(A.tip[2], B.tip[2]) + 0.005];
-  boyau(50, 20, pA, r10A, [[-1.07, 1.33, -0.17]]);
+  // (50 : l'orifice A de la pompe et l'entrée A du bloc se font face à 7 cm ; têtes coudées vers l'avant, boucle entre les deux)
+  boyau(50, 20, teteCoudee(pompe.A, [0, 0, -1], [1, 0.45, 0], 20), teteCoudee([B10.c[0] - 0.06, y10, zR], [0, 0, 1], [1, -0.45, 0], 20), [[-0.93, 1.42, -0.137], [-0.86, 1.3, -0.137], [-0.93, 1.17, -0.137]]);
   boyau(51, 20, pB, r10B, [[-1.0, 1.32, 0.16], [-0.93, 1.22, 0.06], [-0.9, 1.24, -0.08]]);
   // Bloc de retournement → blocs avant et arrière (boucles le long du flanc gauche du capot).
-  boyau(101, 20, court(r10a, 0.03), court(r7A, 0.03), [mid(r10a, r7A)]);
-  boyau(102, 20, court(r10b, 0.03), court(r7B, 0.03), [mid(r10b, r7B)]);
-  boyau(52, 20, court(r10c, 0.03), court(r8A, 0.03), [mid(r10c, r8A)]);
-  boyau(108, 16, court(r10d, 0.03), court(r8B, 0.03), [mid(r10d, r8B)]);
+  const direct = (ref, dash, a, b, Ta, Tb) => { const u = [b[0] - a[0], b[1] - a[1], 0]; boyau(ref, dash, teteCoudee(a, face, u, dash, Ta), teteCoudee(b, face, u.map((v) => -v), dash, Tb)); };
+  direct(101, 20, P10.a, P7.A);
+  direct(102, 20, P10.b, P7.B);
+  direct(52, 20, P10.c, P8.A);
+  direct(108, 16, P10.d, P8.B, 0.0165, 0.0165);
   // Bloc de retournement ↔ valve de balayage.
   boyau(77, 12, r10f1, f6A, [[-0.92, 1.36, -0.2]]);
   boyau(112, 12, r10f2, f6B, [[-0.9, 1.37, -0.32]]);
@@ -663,11 +679,13 @@ export default function P117(api) {
     boyau(rA, 12, court(sa, 0.02), trv[`${s}A`].haut, [...pre(0, s > 0 ? -0.2 : -0.32), [Math.max(xa, xb) + 0.04 + (xa > xb ? 0.06 : 0), 0.86, s * zTv], [xa + 0.03, 0.85, s * zTv]]);
     boyau(rB, 12, court(sb, 0.02), trv[`${s}B`].haut, [...pre(0.032, s > 0 ? -0.24 : -0.28), [Math.max(xa, xb) + 0.08, 0.9, s * zTv], [xb + 0.05, 0.89, s * zTv]]);
   }
-  // Dans le caisson : traversées → orifices A / B (kits 20) des moteurs arrière.
+  // Dans le caisson : traversées → orifices A / B (kits 20) des moteurs arrière. L'orifice est à 8 cm de la traversée : tête de
+  // bride coudée vers le milieu de l'essieu, et boucle (21 et 27 po au manuel) entre le moteur et le milieu du caisson.
   for (const s of [1, -1]) {
     const o = MAR[s];
-    boyau(58, 12, court(trv[`${s}A`].bas, 0.03), court(mot[`ar${s}A`], 0.005), [[o.A.p[0] + s * 0.11, 0.62, s * 0.57]], [0, 0, s * 0.3]);
-    boyau(65, 12, court(trv[`${s}B`].bas, 0.03), court(mot[`ar${s}B`], 0.005), [[o.B.p[0] - s * 0.11, 0.62, s * 0.57]], [0, 0, s * 0.3]);
+    const boucle = (x, xo) => [[x, 0.6, s * 0.585], [x, 0.535, s * 0.5], [(x + xo) / 2, 0.58, s * 0.4], [xo, 0.67, s * 0.41]], xa = ESSIEU_AR + s * 0.175, xb = ESSIEU_AR - s * 0.175;
+    boyau(58, 12, court(trv[`${s}A`].bas, 0.03), teteCoudee(o.A.p, o.A.n, [0, 0, -s], 12), boucle(xa, o.A.p[0]), [0, 0, s * 0.3]);
+    boyau(65, 12, court(trv[`${s}B`].bas, 0.03), teteCoudee(o.B.p, o.B.n, [0, 0, -s], 12), boucle(xb, o.B.p[0]), [0, 0, s * 0.3]);
   }
   // Freins arrière : bloc 9 → devant la cuve du filtre → fente derrière le caisson → sous le garde-boue gauche
   // (et sous le compartiment moteur pour le droit) → traversées.
@@ -678,7 +696,7 @@ export default function P117(api) {
       ? [[-1.24, 1.075, -0.45], [-1.27, 1.075, 0.2], [-1.31, 1.03, 0.47], [-1.35, 0.915, 0.48], [-1.44, 0.912, zTf + 0.06], [xf + 0.12, 0.915, zTf]]
       : [[-1.3, 1.0, -0.71], [-1.45, 0.93, -0.71], [-1.52, 0.905, -0.6], [xf + 0.05, 0.905, -zTf - 0.04], [xf + 0.03, 0.88, -zTf]];
     boyau(75, 6, s > 0 ? e9.Far2 : e9.Far1, trv[`${s}F`].haut, [...pre, ...suite]);
-    boyau(69, 6, court(rfr[s], 0.02), court(mot[`ar${s}F`], 0.004), [[ESSIEU_AR - s * 0.1, 0.66, s * 0.47]], [0, 0, s * 0.3]);
+    boyau(69, 6, court(rfr[s], 0.02), { ...mot[`ar${s}F`], vers: [0, 0, -s] }, [[xf, 0.56, s * 0.49], [xf + s * 0.02, 0.53, s * 0.42], [ESSIEU_AR - s * 0.1, 0.58, s * 0.33], [ESSIEU_AR - s * 0.03, 0.69, s * 0.36]], [0, 0, s * 0.3]);
   }
   // Liaisons du couvercle du caisson vers la console sous le capot de transmission : devant la cuve du filtre, fente
   // entre la face avant du capot moteur et le caisson, ouverture de la face avant du capot moteur, descente dans le
@@ -702,11 +720,11 @@ export default function P117(api) {
   // 69 / 70 — liaisons courtes 13 ↔ 9.
   boyau(69, 6, e13.D1, e9.P, [[-0.76, 1.33, -0.92], [-0.8, 1.35, -0.83], [-0.92, 1.33, -0.8]]);
   boyau(69, 6, e13.D2, e9.T, [[-0.75, 1.37, -0.88], [-0.82, 1.39, -0.82], [-0.94, 1.36, -0.81]]);
-  boyau(70, 10, t13, e9.D, [[-0.76, 1.29, -0.905], [-0.82, 1.3, -0.9]]);
-  boyau(70, 10, t13.branch, e9.D2, [[-0.73, 1.3, -0.86], [-0.82, 1.31, -0.87]]);
+  boyau(70, 10, t13, e9.D);
+  boyau(70, 10, t13.branch, { ...e9.D2, vers: [0, 0, 1] }, [[-0.72, 1.262, -0.78], [-0.79, 1.27, -0.78]]);
   // 104, 110 — manomètre et retour de gavage (traversées de la tôle) ; 79 / 80 — coupleurs de remorquage ; 81, 95, 107.
-  boyau(104, 6, e13.PGP, tvG.bas, [[-0.75, 1.31, -0.82], [-0.95, 1.33, -0.88], [COL[1], 1.32, RANG[1]]]);
-  boyau(110, 10, e13.TGP, tvR.bas, [[-0.52, 1.29, -0.88], [-0.62, 1.32, -0.78], [-0.95, 1.33, -0.76], [COL[0], 1.32, RANG[4]]]);
+  boyau(104, 6, e13.PGP, tvG.bas, [[-0.65, 1.37, -0.82], [-0.75, 1.37, -0.82], [-0.95, 1.33, -0.88], [COL[1], 1.32, RANG[1]]]);
+  boyau(110, 10, { ...e13.TGP, vers: [0, 0, 1] }, tvR.bas, [[-0.52, 1.29, -0.78], [-0.62, 1.32, -0.74], [-0.95, 1.33, -0.75], [COL[0], 1.32, RANG[4]]]);
   // (79, 80, 81 le long du bloc 9, côté intérieur de la rangée des bobines et de leurs fiches DIN du faisceau P077)
   boyau(79, 6, e13.A, km1, [[-0.72, 1.36, -0.88], [-0.95, 1.345, -0.876], [COL[0], 1.32, RANG[2]]]);
   boyau(80, 6, e13.B, km2, [[-0.74, 1.385, -0.862], [-0.97, 1.37, -0.86], [COL[0], 1.32, RANG[3]]]);
@@ -728,6 +746,7 @@ export default function P117(api) {
       [ESSIEU_AV + s * 0.24, 0.47, s * 0.56], [ESSIEU_AV, 0.42, s * 0.58], [2.0, 0.4, s * 0.55], [1.9, 0.41, s * 0.3], [1.0, 0.385, s * 0.18], [0.3, 0.345, s * 0.1], ...(s > 0 ? [[0.05, 0.3, 0.12], [-0.05, 0.28, 0.07], [-0.13, 0.315, -0.09]] : [[-0.05, 0.335, -0.2]]),
     ]);
   }
+  // (61 : son raccord 38 est bien vissé sur l'orifice de drain du moteur gauche, comme 60 à droite)
   boyau(72, 10, tD, court(tDr.branch, 0.03), [[-0.4, 0.4, -0.25]]);
   // Filtration portative (16) et élément (17) : groupe 1013413 de P139 (sans le doublon) et élément de rechange dans la cuve.
   {
@@ -742,8 +761,8 @@ export default function P117(api) {
   }
   // Rangement de la lance (113).
   api.part('113', sansAjouts(sousOu(api, 'P141', () => group())), [-0.2, 0, -0.2]);
-  // Coupleurs restants, bride FF595-16 (21, REF) et raccords de traversée : 21 sur le bloc 8 (entrée B, -16).
-  api.part('21', poser(group(box(0.05, 0.012, 0.03, 'zinc', { r: 0.002 })), add(r8B.tip, r8B.dir, -0.03), [0, 1, 0]), [0, 0, -0.1]);
+  // Bride FF595-16 (21, REF) : sur le bloc 8 (entrée B, -16), sous la tête coudée du boyau 108.
+  bride('21', P8.B, face, [1, 0, 0], 16, { a: 0.02, b: 0.017 });
   P117.longueurs = longueurs;
   // Page propre (ou parent affiché seul) : recalage du corps arrière sur l'essieu réel ; dans le porteur, c'est P028
   // qui recale (recalage.js).

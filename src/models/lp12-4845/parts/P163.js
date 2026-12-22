@@ -165,7 +165,7 @@ export default function P163(api) {
       const a = bouts7[de], b = bouts8[vers];
       const s = de.endsWith('-1') ? -1 : 1;
       const zs = a[2] - s * 0.025;
-      g.add(flexible(S, [a, [a[0], a[1], zs], [a[0], 1.095, zs], ...tronc(zs), ...pts, prol(b.p, b.d, 0.05), b.p], r, { cle: `P163 ${vers}` }));
+      g.add(flexible(S, [a, [a[0], a[1], zs], [a[0], 1.095, zs], ...tronc(zs), ...pts, prol(b.p, b.d, 0.05), b.p], r, { cle: `P163 ${vers}`, coudeA: s < 0 ? [0, 1, 0] : null })); // (à gauche, le flanc est à 45 mm du raccord : embout coudé vers le haut)
     };
     // Gauche du dessin (s = -1) : tige gauche (3e section), articulation haute (4e).
     ligne('2-1', 'tigeG', [[corps(-0.04), 0.76, -0.13], [corps(-0.03), 0.84, -0.28]]); // (sous et à côté de la platine du capteur P227)

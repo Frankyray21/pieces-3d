@@ -214,7 +214,8 @@ export default function P149(api) {
   // 26 — H505-EEE-147 : traversée de la cloison avant → traversée du garde-boue droit (le long du cadre).
   boyau('26', [add(tr1, [0.045, 0, 0]), add(tr1, [0.12, 0, 0]), [-2.45, 0.85, 0.55], [-1.8, 0.85, 0.55], [-1.32, 0.86, 0.6], [-1.27, 0.97, 0.66], [-1.24, 1.08, 0.72], [-1.23, 1.17, 0.84], add(tr2, [-0.045, 0, 0])], rH.E, [0, 0.25, 0.25], 'red');
   // 20 — H505-EEE-016 : traversée du garde-boue → déclencheur extérieur.
-  boyau('20', [add(tr2, [0.015, 0, 0]), add(tr2, [0.03, 0, 0]), add(entDecl2, [-0.02, -0.06, 0]), add(entDecl2, [0, -0.015, 0])], rH.E, [0.15, 0, 0.15], 'red');
+  // (16 po pour 4 cm : une boucle devant le garde-boue, qui remonte d'aplomb dans le raccord)
+  boyau('20', [add(tr2, [0.015, 0, 0]), add(tr2, [0.06, 0, 0]), add(tr2, [0.125, -0.02, 0]), add(tr2, [0.13, -0.09, 0]), add(tr2, [0.08, -0.125, 0]), add(tr2, [0.042, -0.07, 0]), add(entDecl2, [0, -0.06, 0]), add(entDecl2, [0, -0.015, 0])], rH.E, [0.15, 0, 0.15], 'red');
 
   // ================================================================ supports et fixations
   // 3 — plaque support 626-1839 de la bouteille : platine contre la cloison avant, deux sangles rouges à oreilles.
@@ -240,10 +241,14 @@ export default function P149(api) {
     api.part('30', at(S.washer(I(0.24), I(0.14), I(0.06), 'darkSteel', { axis: 'z' }), add(p, [0, 0, I(0.09)])), [0, 0, 0.3]);
     api.part('31', S.nut(I(0.4375), I(0.22), 'zinc', { axis: 'z', pos: add(p, [0, 0, I(0.12) + I(0.11)]) }), [0, 0, 0.35]);
   }
-  // 45 — colliers 1800581 (×6) : un par buse, bride à patte vissée sous le capot ou sur la tôle.
-  buses.forEach((b) => {
-    const g = group(at(ring(0.014, 0.0115, 0.012, 'zinc'), [0, 0.022, 0]), box(0.012, 0.012, 0.045, 'zinc', { pos: [0.016, 0.022, 0.0] }));
-    api.part('45', selon(g, b.p, b.d), add([0, 0.12, 0], b.d, -0.1));
+  // 45 — colliers 1800581 (×6) : un par buse, bride à patte vissée sous le capot ou sur la tôle (trois premières buses : patte
+  // jusqu'au dessus du capot, à son flanc droit et à sa cloison ; pattes[k] = vecteur du collier à la tôle).
+  const pattes = [[0, 0.056, 0], [0, 0, 0.1], [-0.05, 0, 0]];
+  buses.forEach((b, k) => {
+    const g = group(at(ring(0.014, 0.0115, 0.012, 'zinc'), [0, 0.022, 0])), o = group(selon(g, b.p, b.d));
+    if (!pattes[k]) g.add(box(0.012, 0.012, 0.045, 'zinc', { pos: [0.016, 0.022, 0.0] }));
+    else { const L = Math.hypot(...pattes[k]); o.add(selon(group(box(0.014, L - 0.012, 0.003, 'zinc', { pos: [0, 0.012 + (L - 0.012) / 2, 0] }), box(0.032, 0.003, 0.02, 'zinc', { pos: [0, L - 0.0015, 0] }), at(S.nut(0.01, 0.005, 'zinc'), [0.01, L - 0.0055, 0])), add(b.p, b.d, 0.022), unit(pattes[k]))); }
+    api.part('45', o, add([0, 0.12, 0], b.d, -0.1));
   });
   // 44 — colliers 900729-11 (×4) à patte sur les boyaux (bouteille, branche avant ×2, ligne extérieure).
   const surLigne = (pts, t) => { const c = courbe(pts); return { p: c.getPointAt(t), d: c.getTangentAt(t) }; };

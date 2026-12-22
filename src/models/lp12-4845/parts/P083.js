@@ -178,7 +178,7 @@ export default function P083(api) {
 
   /** Flexible entre deux sorties de raccord (points intermédiaires facultatifs). */
   let rang = 0;
-  const flex = (a, b, mids, n, k = 0.035) => flexible(S, [a.p, add(a.p, a.d, k), ...mids, add(b.p, b.d, k), b.p], RF[n], { cle: `P083 ${++rang}` });
+  const flex = (a, b, mids, n, k = 0.035, o = {}) => flexible(S, [a.p, add(a.p, a.d, k), ...mids, add(b.p, b.d, k), b.p], RF[n], { cle: `P083 ${++rang}`, ...o });
 
   // ------------------------------------------------------------ 1 — pompe à cylindrée variable (P087)
   const P = HYD.pompe;
@@ -455,10 +455,10 @@ export default function P083(api) {
   }
 
   // ------------------------------------------------------------ 6 — tôle 625-7708 sur le cadre ; 33 — tés de répartition
-  const T6 = HYD.plaque6;
+  const T6 = HYD.plaque6, ZT = 0.08; // ZT : tés écartés pour que les embouts coudés des deux sorties du milieu passent l'un devant l'autre
   {
     const w = T6.x1 - T6.x0;
-    api.part('6', at(S.plate(w, 2 * T6.z, T6.t, 'red', { holes: [[-w / 2 + 0.022, -T6.z + 0.025, I(0.2)], [-w / 2 + 0.022, T6.z - 0.025, I(0.2)], [w / 2 - 0.022, 0, I(0.2)], [0, -0.05, 0.01], [0, 0.05, 0.01]], r: 0.01 }),
+    api.part('6', at(S.plate(w, 2 * T6.z, T6.t, 'red', { holes: [[-w / 2 + 0.022, -T6.z + 0.025, I(0.2)], [-w / 2 + 0.022, T6.z - 0.025, I(0.2)], [w / 2 - 0.022, 0, I(0.2)], [0, -ZT, 0.01], [0, ZT, 0.01]], r: 0.01 }),
       [(T6.x0 + T6.x1) / 2, T6.y, 0]), [0, 0.12, 0]);
   }
   const xt = (T6.x0 + T6.x1) / 2, yt = T6.y + T6.t / 2;
@@ -476,7 +476,7 @@ export default function P083(api) {
     const nut = at(S.nut(FIL[16] * 1.1, d * 0.3, ZN), [xt, yt + d * 0.15, z]);
     return { obj: o, nut, outs: [{ p: [xt, yc + s + d * 0.95, z], d: [0, 1, 0] }, { p: [xt, yc, z + s + d * 0.95], d: [0, 0, 1] }, { p: [xt, yc, z - s - d * 0.95], d: [0, 0, -1] }] };
   };
-  const teA = teCloison(-0.05), teB = teCloison(0.05);
+  const teA = teCloison(-ZT), teB = teCloison(ZT);
   api.part('33', teA.obj, [0, 0.12, -0.05]);
   api.part('33', teB.obj, [0, 0.12, 0.05]);
   api.part('76', teA.nut, [0, 0.06, -0.05]);
@@ -552,9 +552,9 @@ export default function P083(api) {
   // Vérins croisés : A → fond du vérin gauche (31) et tige du vérin droit (40) ; B → fond du droit (31) et tige du gauche (32).
   // (40 et 32 descendent par la lumière avant de la tôle de dessus du caisson, x réel > −0,385)
   H('31', flex(teA.outs[2], cylPort(-1, true), [[xt, 1.0, -0.2]], 8), [0, 0.08, -0.1]);
-  H('40', flex(teA.outs[1], cylPort(1, false), [[-0.7, 1.035, 0.12], [-0.62, 1.022, 0.17], [-0.6, 0.975, 0.22], [-0.45, 0.96, 0.3]], 8), [0, 0.08, 0.1]);
+  H('40', flex(teA.outs[1], cylPort(1, false), [[-0.86, 0.99, 0.06], [-0.8, 0.985, 0.18], [-0.6, 0.975, 0.24], [-0.45, 0.96, 0.3]], 8, 0.035, { coudeA: [-1, 0, 0] }), [0, 0.08, 0.1]);
   H('31', flex(teB.outs[1], cylPort(1, true), [[xt, 1.0, 0.2]], 8), [0, 0.08, 0.1]);
-  H('32', flex(teB.outs[2], cylPort(-1, false), [[-0.7, 1.035, -0.12], [-0.62, 1.022, -0.17], [-0.6, 0.975, -0.22], [-0.45, 0.96, -0.3]], 8), [0, 0.08, -0.1]);
+  H('32', flex(teB.outs[2], cylPort(-1, false), [[-0.86, 0.99, -0.06], [-0.8, 0.985, -0.18], [-0.6, 0.975, -0.24], [-0.45, 0.96, -0.3]], 8, 0.035, { coudeA: [-1, 0, 0] }), [0, 0.08, -0.1]);
 
   // Page propre (ou parent affiché seul) : recalage du corps arrière sur l'essieu réel ; dans le porteur, c'est P028
   // qui recale (recalage.js).
