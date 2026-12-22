@@ -260,3 +260,15 @@ export function marquage(cle, w, h, dessin, { res = 100, metal = 0, rugosite = 0
   o.userData.noEdges = true; o.userData.soudure = true; o.userData.kVolume = 0; o.name = 'marquage';
   return o;
 }
+
+/** Tuyau court à arêtes cassées, axe Y (de y0 à y1) ou +Z : rayon extérieur, rayon intérieur (po). */
+export function tuyau(ro, ri, y0, y1, mat, { axe = 'y', pos = [0, 0, 0], seg = 56, c = 0.022 } = {}) {
+  const pr = [[ri, y0 + c], [ri + c, y0], [ro - c, y0], [ro, y0 + c], [ro, y1 - c], [ro - c, y1], [ri + c, y1], [ri, y1 - c], [ri, y0 + c]];
+  const g = new THREE.LatheGeometry(pr.map(([a, b]) => new THREE.Vector2(a * IN, b * IN)), seg);
+  if (axe === 'z') g.rotateX(Math.PI / 2);
+  g.translate(pos[0] * IN, pos[1] * IN, pos[2] * IN);
+  const m = maille(orienter(g.toNonIndexed()), mat);
+  m.userData.hasInterior = true;
+  return m;
+}
+export { depuis, orienter };
