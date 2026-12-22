@@ -49,7 +49,10 @@ function filtre(m, yb, repere) {
 }
 const cartouche = (y0, y1) => { const n = 30; const c = Array.from({ length: n * 2 }, (_, i) => { const a = (i / (n * 2)) * 2 * PI, r = i % 2 ? 0.035 : 0.04; return [r * Math.cos(a), r * Math.sin(a)]; }); return G(T(ty(c, y1 - y0 - 0.03, 'cream'), [0, (y0 + y1) / 2, 0]), ...[y0 + 0.007, y1 - 0.007].map((y) => T(S.cyl(0.041, 0.014, M.nylon, { seg: 30 }), [0, y, 0])), T(S.nut(0.022, 0.014, 'brass'), [0, y0 - 0.006, 0]), T(S.cyl(0.02, 0.012, M.nylon, { seg: 20 }), [0, y1 + 0.005, 0])); };
 
-export const ASPI = { a: [-1.535, 0.937, 0.7], b: [-1.535, 0.937, 0.565] };   // sorties des vannes 1 et 31, vers les pompes
+export const ASPI = { a: [-1.5865, 0.937, 0.7], b: [-1.588, 0.937, 0.565] };   // face de sortie des vannes 1 et 31, vers les pompes
+
+/** Point et direction du repère d'une pièce posée sur le pan incliné (u, hauteur, z), dans la machine. */
+export const pointPan = ([u, n, z], [a, c, e]) => [[H[0] + u * Math.cos(aP) - n * Math.sin(aP), H[1] + u * Math.sin(aP) + n * Math.cos(aP), z], [a * Math.cos(aP) - c * Math.sin(aP), a * Math.sin(aP) + c * Math.cos(aP), e]];
 
 export const F11 = (api) => {
   const pt = (ref, o, e, opt) => api.part(ref, fondre(o), e, opt);
@@ -122,7 +125,7 @@ export const F11 = (api) => {
 function translation() {
   const g = G(), m = 'blackCast', y0 = 1.586;
   g.add(bloc(-2.33, -2.13, y0, y0 + 0.012, -0.325, -0.155, m, 0.003));
-  for (let k = 0; k < 3; k++) { const z = -0.29 + k * 0.05; g.add(bloc(-2.335, -2.19, y0 + 0.012, y0 + 0.078, z - 0.0235, z + 0.0235, m, 0.004), tz(conge([[-2.19, y0 + 0.014], [-2.075, y0 + 0.014, 0.004], [-2.065, y0 + 0.03, 0.004], [-2.065, y0 + 0.052, 0.004], [-2.11, y0 + 0.094, 0.005], [-2.19, y0 + 0.094, 0.004]]), 0.045, M.nylon, { z }), T(S.cyl(0.013, 0.03, m, { seg: 16 }), [-2.235, y0 + 0.09, z]), T(S.nut(0.02, 0.01, 'zinc'), [-2.235, y0 + 0.11, z]), T(S.nut(0.022, 0.012, 'zinc'), [-2.29, y0 + 0.084, z])); }
+  for (let k = 0; k < 3; k++) { const z = -0.29 + k * 0.05; g.add(bloc(-2.335, -2.19, y0 + 0.012, y0 + 0.078, z - 0.0235, z + 0.0235, m, 0.004), tz(conge([[-2.19, y0 + 0.014], [-2.075, y0 + 0.014, 0.004], [-2.065, y0 + 0.03, 0.004], [-2.065, y0 + 0.052, 0.004], [-2.11, y0 + 0.094, 0.005], [-2.19, y0 + 0.094, 0.004]]), 0.045, M.nylon, { z }), T(S.cyl(0.013, 0.03, m, { seg: 16 }), [-2.235, y0 + 0.09, z]), T(S.nut(0.02, 0.01, 'zinc'), [-2.235, y0 + 0.11, z]), T(S.nut(0.022, 0.012, 'zinc'), [-2.29, y0 + 0.084, z]), ...(k < 2 ? [T(S.cyl(0.0078, 0.057, 'zinc', { seg: 12 }), [-2.29, y0 + 0.1155, z]), T(S.nut(0.018, 0.012, 'zinc'), [-2.29, y0 + 0.124, z])] : [])); }   // rallonges : le second boyau passe au-dessus du premier
   g.add(bloc(-2.33, -2.19, y0 + 0.012, y0 + 0.088, -0.163, -0.15, m, 0.003), T(S.nut(0.03, 0.02, 'zinc', { axis: 'z' }), [-2.26, y0 + 0.05, -0.14]));
   for (const z of [-0.29, -0.24]) g.add(T(S.box(0.03, 0.035, 0.03, m, { r: 0.004 }), [-2.345, y0 + 0.05, z]), barre([-2.35, y0 + 0.06, z], [-2.405, y0 + 0.125, z], 0.0045, 'zinc', 10), P(tourne([[0, 0], [0.007, 0], [0.0095, 0.01], [0.011, 0.045], [0.008, 0.056], [0, 0.057]], 'plastic', 'y', undefined, 16), [-2.39, y0 + 0.107, z], [0, 0, 0.7]));
   return g;

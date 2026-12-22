@@ -66,7 +66,9 @@ function chassis() {
 }
 /** Repère incliné comme le mât (pied PIED) pour l'actionneur. */
 const incline = (o) => T(G(o), PIED, [0, 0, INCL]);
-const ACT = [-0.51, 1.636];   // axe des tourillons dans ce repère
+/** Orifices des valves d'équilibrage 14 (y, z) dans le repère de la valve, face arrière. */
+export const EQUI = [[-0.022, -0.011], [0.008, 0.012]];
+export const ACT = [-0.51, 1.636];   // axe des tourillons dans ce repère
 
 export const F08 = (api, { sansFixations = false } = {}) => {
   const pt = (ref, o, e, opt) => api.part(ref, fondre(o), e, opt);
@@ -149,11 +151,11 @@ export const F08 = (api, { sansFixations = false } = {}) => {
     const oreille = (d) => tz((() => { const ux = Math.cos(dir), uy = Math.sin(dir), nx = -uy, ny = ux, L = 0.113; return [...arc(PIV[0], PIV[1], 0.074, (dir * 180) / PI + 70, (dir * 180) / PI + 290, 16), ...arc(PIV[0] + ux * L, PIV[1] + uy * L, 0.034, (dir * 180) / PI - 80, (dir * 180) / PI + 80, 10)]; })(), 0.018, 'red', { z: z + d, trous: [[PIV[0], PIV[1], 0.0495], [haut[0], haut[1], 0.0165]] });
     pt(17, G(T(S.ring(0.074, 0.054, 0.108, 'red', { axis: 'z', seg: 40 }), [...PIV, z]), oreille(-0.034), oreille(0.034)), [-0.15, 1.15, s * 0.35], o);
     pt(18, T(S.ring(0.0538, 0.0492, 0.112, 'brass', { axis: 'z', seg: 40 }), [...PIV, z]), [-0.05, 0.9, s * 0.62], o);
-    pt(24, verin([...bas, z], [...haut, z], 0.0475, 0.0225, 0.5, { ro: 0.03, eo: 0.034 }), [-0.45, 0.85, s * 0.45], o);
+    pt(24, verin([...bas, z], [...haut, z], 0.0475, 0.0225, 0.5, { ro: 0.03, eo: 0.034, ports: false }), [-0.45, 0.85, s * 0.45], o);
     for (const [q, k] of [[haut, 1], [bas, 0]]) pt(16, T(G(S.cyl(0.0162, 0.112, 'zinc', { axis: 'z', seg: 20 }), T(S.cyl(0.022, 0.006, 'zinc', { axis: 'z', seg: 20 }), [0, 0, s * 0.058])), [...q, z]), [-0.3, k ? 1.35 : 0.6, s * 0.75], { noLabel: s < 0 || !k });
-    // valve d'équilibrage portée par le vérin
-    const c = [1.14 - 0.066, 1.17, z];
-    pt(14, T(G(S.box(0.045, 0.075, 0.05, 'castAlu', { r: 0.003 }), T(S.nut(0.024, 0.03, 'zinc', { axis: '-x' }), [-0.036, 0.018, 0]), T(S.cyl(0.006, 0.02, 'zinc', { axis: 'x', seg: 10 }), [-0.056, 0.018, 0]), T(S.nut(0.022, 0.016, 'zinc'), [0, -0.045, 0.012]), T(S.nut(0.022, 0.016, 'zinc'), [0, 0.045, -0.01])), c, [0, 0, 0.065]), [-0.75, 0.55, s * 0.25], o);
+    // valve d'équilibrage portée par le vérin : tubes d'acier vers les deux orifices du fût, deux orifices vers l'arrière
+    const c = [1.14 - 0.066, 1.17, z], tb = (q) => tuyau([[c[0], c[1] + Math.sign(q[1] - c[1]) * 0.04, z], [c[0] - 0.004, q[1], z], q], 0.0065, 'zinc', { rc: 0.02, radial: 10 });
+    pt(14, G(T(G(S.box(0.045, 0.075, 0.05, 'castAlu', { r: 0.003 }), T(S.nut(0.016, 0.018, 'zinc', { axis: '-x' }), [-0.03, 0.028, -s * 0.013]), T(S.cyl(0.004, 0.016, 'zinc', { axis: 'x', seg: 10 }), [-0.044, 0.028, -s * 0.013]), T(S.nut(0.022, 0.016, 'zinc'), [0, -0.045, 0]), T(S.nut(0.022, 0.016, 'zinc'), [0, 0.045, 0]), ...EQUI.map(([y, dz]) => T(S.cyl(0.0095, 0.003, 'zinc', { axis: 'x', seg: 14 }), [-0.0225, y, dz]))), c, [0, 0, 0.065]), tb([1.092, 1.025, z]), tb([1.114, 1.385, z]), T(S.nut(0.022, 0.012, 'zinc', { axis: 'x' }), [1.086, 1.025, z]), T(S.nut(0.022, 0.012, 'zinc', { axis: 'x' }), [1.106, 1.385, z])), [-0.75, 0.55, s * 0.25], o);
   }
 
   // 12 réservoir d'air (fonds bombés), 9-10 raccords, 8 collecteur d'échappement du surpresseur, 11 soupape

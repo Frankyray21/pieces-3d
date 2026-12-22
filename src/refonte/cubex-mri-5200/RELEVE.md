@@ -31,5 +31,35 @@ Le modèle SolidWorks n'a servi qu'aux cotes ; aucune de ses surfaces n'est repr
 - F17 : les bulles du dessin ne suivent pas la liste ; pièces rattachées à la liste d'après leur forme.
 - F04 : bulles 6 et 7 inversées par rapport à la liste ; la liste est suivie (6 pied, 7 console).
 - F04 rep. 8 : c'est le ballon d'aspiration déjà listé en F09 rep. 25 ; un seul ballon est montré dans la vue générale.
-- Boyaux (F04 rep. 9) : départs et arrivées aux orifices du manuel, parcours d'après les photos, diamètres supposés.
 - Mât relevé de 90 mm sur sa table d'extension pour que son pied ne touche pas le sol.
+
+## Boyaux (F04 rep. 9, F09 rep. 17 et 23)
+
+106 boyaux d'orifice à orifice : `boyaux.js` dit qui va où, `trajets.js` donne les parcours. Après un changement de position d'une
+pièce : `node src/refonte/cubex-mri-5200/trajets-calcul.mjs` (deux minutes ; un motif ne recalcule que certains boyaux), puis
+la même commande avec `--controle` : elle relève ce qui coupe une pièce, s'y enfonce ou rentre dans un autre boyau. État actuel :
+aucune traversée, aucun boyau dans un autre, 105 courbes sur 106 à 6 rayons ou plus, dont 71 à 8 rayons ou plus.
+
+| Circuit | Source |
+| --- | --- |
+| Pompe 1 → filtre → banc 20, tête du banc 16, translation ; pompe 2 → filtre → pied du banc 16 | F19 (1, 2, 40, 41) |
+| Retours : banc 20 → refroidisseur 34 → banc 16 → collecteur 32 ; translation, fuites des pompes, blocs 13 → collecteur 32 | F19 (3, 5, 29, 45) |
+| Rangs du banc 20, de bas en haut : pivotement, glissière, basculement, extension, tables, appui bas, appui haut | F19, étiquettes des photos |
+| Rangs du banc 16 : avance lente, plaque de retenue, air, centreur, pompe à eau, avance rapide, rotation | F19, étiquettes des photos |
+| Plaque 19 : douze trous = six fonctions du mât à deux lignes ; plaque 20 : quatre trous = avance et rotation | F08, compte exact des trous |
+| Valve de séquence 8 en dérivation sur l'avance lente, puis bloc 13 de retenue et réservoir | F19 (44, 45) |
+| Refoulement du compresseur (F09 rep. 17) : droit devant chaque culasse, en crosse vers les trois entrées du collecteur 8 de F08 | dessin F09 (trois boyaux dessinés, un seul en liste) |
+| Moteurs de rotation en parallèle : arceaux par-dessus le raccord tournant, boucles vers le support 7, console 23, gaine spirale | photo de la tête |
+| Air de forage 2 po en deux longueurs : clapet 2 → anneau de la console 23 → raccord tournant | F21 (33, qté 2), photo |
+| Piston à cannelures : valve 18 → coude 5 de la tête, attaché au boyau d'air | F21 (2, 9) |
+| Marche à vide : valve 18 et soupape 8 du toit → sélecteur 7 → déchargeurs des trois culasses | F21 (3, 4, 5) |
+| Huile du marteau : valve 33 → lubrificateur 15 → régulateur 21 et pompe 20 ; clapet 27 → conduite d'air après le clapet 2 | F21 (13, 50, 51, 18, 7) |
+
+Supposé : diamètres ; emplacement des prises d'air de mine (bout du collecteur d'aspiration 25), d'air du réservoir et de pression
+d'huile du compresseur (centre du couvercle avant) ; ordre des départs sous le bloc 5 du toit (le quatrième est bouché) ; valves 18
+alimentées par l'air du réservoir seul (F21 y met des sélecteurs) ; coudes d'aspiration des pompes à 45° vers l'arrière ;
+quatre orifices sur le vérin d'appui 38 ; commande de charge du bloc 13 de poussée. Non faits : tubes des six manomètres, faisceaux
+électriques, eau de la pompe à la conduite d'air (F21, 43 et 52).
+
+Audit (`scripts/audit-raccords.mjs`) : F09 garde quatre bouts « LIBRE », sans défaut : le boyau 23 finit sur la bride de F11 et les
+trois boyaux 17 sur le collecteur 8 de F08, deux pièces d'autres feuilles. Tous sont raccordés dans F04.
