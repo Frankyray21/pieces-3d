@@ -1,7 +1,7 @@
 // Matières, cotes et autocollant du coffre à outils ITH refait à neuf (mètres, Y vers le haut).
 import { THREE, PI, matiere } from '../_racks/coffre.js';
-import { withFinish } from '../../viewer/materials.js';
 import { patine } from '../../models/patine-outils.js';
+import { peindre } from './peinture.js';
 
 export const IN = 0.0254;
 // --- dessin 087 (M.R.I. inc., juin 2011) ---
@@ -15,13 +15,18 @@ export const TILT = Math.atan2(D / 2 - ZT, H - YK); // pente des portes, compté
 export const L = Math.hypot(D / 2 - ZT, H - YK); // 38 5/8 po le long de la pente
 export const ZB = -D / 2 + T; // face intérieure du derrière
 
-// Rouge des photos, laque un peu ternie ; blanc cassé du dedans.
-const LAQUE = { roughness: 0.46, clearcoat: 0.5, clearcoatRoughness: 0.28 };
-export const ROUGE = matiere('red', { color: 0xa81b1d, ...LAQUE }, 'paint', { fine: 0.02, wave: 0.022, cs: 1.3, rough: 0.3, tint: 0.1, craie: 0.08 });
+// Rouge des photos (surexposées ; relevé à l'ombre du devant et du côté) : brique un peu terni, peinture d'atelier peu lustrée.
+const LAQUE = { roughness: 0.52, clearcoat: 0.28, clearcoatRoughness: 0.4 };
+const ROUGE_PHOTO = 0x982a27;
+export const ROUGE = peindre(matiere('red', { color: ROUGE_PHOTO, ...LAQUE }, 'paint', { fine: 0.012, wave: 0.003, rough: 0.2, tint: 0.06, craie: 0.1 }), { voile: 0.011, grain: 0.3, bas: 0.8 });
 // Petites pièces soudées montrées seules : même rouge, patine à l'échelle de la main.
-export const ROUGE_P = patine(matiere('red', { color: 0xa81b1d, ...LAQUE }, 'paint', { fine: 0.024, tint: 0.07, craie: 0.05 }),
-  { arete: 0.00015, eclats: 0, eraflures: 0.35, poussiere: 0.22, crasse: 0.2, f: 7, fond: 0x8d8781 });
-export const BLANC = matiere('white', { color: 0xe4e3dc, roughness: 0.42, clearcoat: 0.4, clearcoatRoughness: 0.3 }, 'paint', { fine: 0.02, wave: 0.012, cs: 1.3, tint: 0.07, craie: 0.05 });
+export const ROUGE_P = patine(matiere('red', { color: ROUGE_PHOTO, ...LAQUE }, 'paint', { fine: 0.024, tint: 0.07, craie: 0.12 }),
+  { arete: 0.0003, eclats: 0, eraflures: 0.35, poussiere: 0.22, crasse: 0.2, f: 7, fond: 0x7d7069 });
+// Dedans : blanc cassé, éclairé un peu de lui-même (les parois claires se renvoient la lumière).
+const PB = { color: 0xb0aea6, emissive: 0x706e68, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.4 };
+const blanc = () => peindre(matiere('white', PB, 'paint', { fine: 0.012, wave: 0.003, rough: 0.2, tint: 0.05, craie: 0.05 }), { voile: 0.006, grain: 0.12, bas: 0.5, arete: 0.0005, fond: 0x6d655c });
+export const BLANC = blanc();
+export const BLANC_M = blanc(); // meuble du dedans : tablettes, divisions, tiroir, panier
 export const ACIER = patine(matiere('forge', { color: 0x4a4b4d, metalness: 0.6, roughness: 0.5 }, 'cast', { fine: 0.05, env: 1.5 }), { arete: 0.0012, eclats: 0.25, eraflures: 0.5, poussiere: 0.25, crasse: 0.3, f: 9, fond: 0xb9b7b2, fondMetal: 0.9, fondRugosite: 0.32 });
 export const FRAPPE = patine(matiere('acierFrappe', { color: 0xaaa9a6, metalness: 0.9, roughness: 0.36 }, 'machined', { tint: 0.08 }), { arete: 0, eclats: 0, eraflures: 0.6, poussiere: 0.15, crasse: 0.3, f: 14 });
 export const MANCHE = matiere('mancheHickory', { color: 0xc09a68, roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.35 }, 'woodPlaned', { grain: 0.24 });
@@ -71,13 +76,11 @@ function dessine() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
   return t;
 }
-// Tôles de 3 mm vues en biais : décalage de profondeur constant. Coffre fermé, le blanc du dedans (jamais vu en face) est
-// repoussé davantage, surtout ses faces rasantes : ses chants ne percent plus en pointillé les tôles rouges.
+// Tôles de 3 mm : une plaque du dedans vue presque par la tranche (divisions, tablettes, joues) a une profondeur si pentue
+// que l'arrondi de calcul la faisait percer la tôle rouge du dos en fins traits clairs. Son décalage suit donc la pente ; la
+// face intérieure des tôles rouges, elle, reste à moins de 3 mm (sinon les pièces du dehors traversent).
 for (const m of [ROUGE, BLANC]) { m.polygonOffsetFactor = 0; m.polygonOffsetUnits = 2; }
-export const BLANC_FERME = BLANC.clone();
-BLANC_FERME.name = 'white';
-BLANC_FERME.polygonOffsetFactor = 2; BLANC_FERME.polygonOffsetUnits = 6;
-withFinish(BLANC_FERME, 'paint', BLANC.userData.fin);
+BLANC_M.polygonOffsetFactor = 2; BLANC_M.polygonOffsetUnits = 6;
 /** Autocollant posé sur le plan XY, centré, face vers +Z. */
 export function autocollant() {
   const k = LOGO.l / U, sh = new THREE.Shape(contourLogo().map(([x, y]) => new THREE.Vector2((x - U / 2) * k, (V / 2 - y) * k)).reverse());
