@@ -57,6 +57,12 @@ for (const eq of avec('donnees')) {
     'LP12, P183 : 428 lbf·pi va aux vis M20 du moteur de roue (réf. 3, 4, 5) ; la valeur imprimée près des vis de 3/8 po est dite douteuse');
 }
 
+// ---------------------------------------------------------------- coupleur 600 V : douilles du côté alimentation
+{
+  const t = JSON.stringify(lire('coupleur-quik-loc', 'data'));
+  verifie(!/douilles[^.]*hors tension/.test(t) && /douilles restent sous 600 V[^.]*tant que le câble n'est pas coupé en amont/.test(t), 'coupleur Quik-Loc : la fiche dit que les douilles restent sous 600 V tant que le câble n\'est pas coupé en amont');
+}
+
 // ---------------------------------------------------------------- plancher de foreuse : cotes de la 3D (PRO-DD-ST-003)
 {
   const { cotes } = await import('../src/refonte/plancher-dd/cotes.js');
