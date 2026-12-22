@@ -1,13 +1,13 @@
 // Cubex 6200 : organes communs avec la 5200 refaite (mât, moteur et pompes, bancs, coffrets, phares), repris de
 // src/refonte/cubex-mri-5200/ et remis à leur place sur la plaque de la 6200, d'après ses bossages (page F07).
 // Repère de P01 (mètres) : x vers le mât, y vers le haut, z positif à droite ; sol à y = 0.
-import { S, THREE, M, G, T, P, PI, rad, V, fondre, rr, arc, conge, tz, tx, ty, bloc, pliage, vis, tourne, soud, versAxe, m4 } from '../cubex-mri-5200/outils.js';
-import { F09, BANC, LACET, COFFRET } from '../cubex-mri-5200/plancher.js';
+import { S, THREE, M, G, T, P, PI, rad, V, fondre, rr, arc, conge, tz, tx, ty, bloc, pliage, vis, tourne, tuyau, soud, versAxe, m4, imprime } from '../cubex-mri-5200/outils.js';
+import { F09, BANC, LACET, COFFRET, orifice } from '../cubex-mri-5200/plancher.js';
+import { F11 } from '../cubex-mri-5200/reservoir.js';
 import { PORTS } from '../cubex-mri-5200/moteur.js';
 import { PM } from '../cubex-mri-5200/tete.js';
 import { withFinish, mat } from '../../viewer/materials.js';
 import { prise, prisePosee } from '../_commun/raccords.js';
-import { banc } from './banc.js';
 
 const mats = new Map();
 function teinte(nom, color, fin = 'paintDark', o = {}) {
@@ -15,10 +15,8 @@ function teinte(nom, color, fin = 'paintDark', o = {}) {
   return mats.get(nom);
 }
 export const C = {
-  get mat() { return teinte('matGrisNoir', 0x34373a, 'paint', { roughness: 0.52 }); },
-  get table() { return teinte('tableGrise', 0x63676a, 'paint', { roughness: 0.55 }); },
-  get moteur() { return teinte('moteurGris', 0x9ea3a6, 'paintSatin'); },
-  get moteurF() { return teinte('fonteGrise', 0x8f9497, 'paint', { roughness: 0.6, clearcoat: 0.2 }); },
+  get moteur() { return teinte('moteurGris', 0x7f888e, 'paint', { roughness: 0.6, clearcoat: 0.14, clearcoatRoughness: 0.5 }); },
+  get moteurF() { return teinte('fonteGrise', 0x747c82, 'cast', { roughness: 0.68, clearcoat: 0.08 }); },
   get air() { return teinte('boyauAirGris', 0x8f8f88, 'rubber', { roughness: 0.7, clearcoat: 0.1 }); },
   get spirale() { return teinte('gaineSpirale', 0x1c1d1f, 'plastic', { roughness: 0.42 }); },
   get jaune() { return teinte('tigeJaune', 0xd6ab16, 'paint'); },
@@ -69,21 +67,17 @@ function fermer(F15) {
   }
 }
 export function mat6200(api) {
+  // Couleurs du dessin : bâti, tables et tête rouges, rails gris clair (F01, F03, F14, F15). Le bâti de l'unité 2819 est rouge
+  // aussi, sous la rouille. L'ancien modèle était gris-noir d'après des photos qui ne sont plus au dossier.
   const g = api.sub('F14', { monte: MAT.monte });
-  g.traverse((q) => { if (q.userData.assemblyId === 'F15') { fermer(q); for (const p of q.children) p.userData.table = ['12', '26', '1', '3'].includes(p.userData.partRef); } });
-  for (const c of g.children) {
-    const r = c.userData.partRef;
-    if (r === '1' || r === '2') continue;                         // tête et fourche rouges
-    c.traverse((p) => { if (p.userData.table) repeindre(p, { red: C.table, grey: C.table }); });
-    repeindre(c, { red: C.mat });
-  }
+  g.traverse((q) => { if (q.userData.assemblyId === 'F15') fermer(q); });
   const b = fondre(berceau()); b.position.set(-MAT.x, MAT.monte - MAT.y, 0); g.add(b);
   g.position.set(MAT.x, MAT.y - MAT.monte, 0);
   return g;
 }
 /** Berceau : tôle de 1 po boulonnée aux platines des quatre patins de la glissière, bride ronde de la table du mât, voiles. */
 export function berceau() {
-  const x1 = MAT.x - 0.2692, x0 = x1 - 0.0254, yc = MAT.y - MAT.monte + 1.636, m = C.mat;
+  const x1 = MAT.x - 0.2692, x0 = x1 - 0.0254, yc = MAT.y - MAT.monte + 1.636, m = 'red';
   const g = G(tx(conge([[-0.395, 0.655, 0.02], [0.395, 0.655, 0.02], [0.395, 1.06, 0.05], [0.235, 1.36, 0.06], [0.12, 1.425, 0.05], [-0.12, 1.425, 0.05], [-0.235, 1.36, 0.06], [-0.395, 1.06, 0.05]]), 0.0254, m, { x: (x0 + x1) / 2, bevel: 0.0015 }),
     T(S.shell(0.192, 0.07, 0.016, m, { axis: 'x', seg: 56 }), [x0 - 0.008, yc, -0.008]), T(S.weldRing(0.193, 0.007, m, { axis: 'x' }), [x0 - 0.001, yc, -0.008]),
     vis(arc(0, 0, 0.157, 15, 345, 11).map(([a, b]) => [x0 - 0.016, yc + a, -0.008 + b]), 0.0143, { axis: '-x' }));
@@ -107,9 +101,17 @@ export function moteur6200(api) {
   for (const r of [1, 2, 3, 4]) for (const c of chercher(g, r)) g.remove(c);   // pas de compresseur : pas de poulie
   g.userData.parts = g.userData.parts.filter((c) => c.parent === g);
   repeindre(g, { blue: C.moteur, fonteBleue: C.moteurF });
+  // plaque signalétique rivée au flanc de la boîte à bornes, tournée vers le haut ; vis de terre
+  g.add(T(G(S.box(0.15, 0.003, 0.098, 'castAlu', { r: 0.001 }), T(plaqueMoteur(0.142), [0, 0.0019, 0], [-PI / 2, 0, 0]), ...[1, -1].flatMap((a) => [1, -1].map((c) => T(S.cyl(0.003, 0.003, 'zinc', { seg: 10 }), [a * 0.07, 0.002, c * 0.044])))), [0.112 + 0.253, 1.112 + 0.098, -0.17], [PI / 2, 0, -PI / 2]));
   POSE_MOTEUR.decompose(g.position, g.quaternion, g.scale);
   return g;
 }
+/** Plaque signalétique : valeurs de la fiche et de la console seulement (37 kW, bâti 326T, 600 V, 60 Hz) ; aucune marque. */
+const plaqueMoteur = (w) => imprime('plaque-moteur-6200', w, w * 0.62, (g, W, H) => {
+  g.strokeStyle = '#2a2d30'; g.lineWidth = H * 0.012; g.strokeRect(H * 0.04, H * 0.04, W - H * 0.08, H * 0.92); g.fillStyle = '#23262a'; g.textBaseline = 'middle'; g.textAlign = 'left';
+  g.font = `900 ${H * 0.17}px Arial, sans-serif`; g.font = `800 ${H * 0.1}px Arial, sans-serif`; g.fillText('3-PHASE INDUCTION MOTOR', W * 0.06, H * 0.17);
+  [['kW', '37'], ['V', '600'], ['Hz', '60'], ['PH', '3'], ['FRAME', '326T'], ['HP', '50']].forEach(([a, b], i) => { const x = W * (0.06 + (i % 3) * 0.31), y = H * (0.42 + Math.floor(i / 3) * 0.26); g.strokeRect(x - W * 0.012, y - H * 0.11, W * 0.29, H * 0.22); g.font = `600 ${H * 0.07}px Arial, sans-serif`; g.fillText(a, x, y - H * 0.055); g.font = `700 ${H * 0.11}px Arial, sans-serif`; g.fillText(b, x + W * 0.09, y + H * 0.03); });
+}, { fond: '#c3c7c8' });
 export const prisePompe = (cle) => prisePosee(prise(PORTS[cle].p, PORTS[cle].d), POSE_MOTEUR);
 
 // ------------------------------------------------------------------ bancs de distribution, coffrets, électrovalves
@@ -119,16 +121,15 @@ const cale = (p, a, mir) => new THREE.Matrix4().makeTranslation(p[0], PLAQUE.y +
 export const POSE = [cale([PLAQUE.x + 0.361, -0.454], rad(153.4), true), cale([PLAQUE.x + 0.305, 0.511], rad(21.6), false)];
 const INV = [0, 1].map((k) => m4([BANC[k][0], 0, BANC[k][1]], [0, LACET, 0]).invert());
 const MIR = new THREE.Matrix4().makeTranslation(COFFRET[0], 0, 0).multiply(new THREE.Matrix4().makeScale(-1, 1, 1)).multiply(new THREE.Matrix4().makeTranslation(-COFFRET[0], 0, 0));
-/** Orifice d'un banc : tranche i (0 en bas), voie a ou b ; ou 'P', 'T' sur les semelles du bas et du haut. */
-export function priseBanc(k, i, voie) {
-  const p = i === 'P' ? [0.0595, 0.965, -0.09] : i === 'T' ? [0.0595, 1.3805, -0.09] : [0.088, 0.985 + 0.0545 * (i + 0.5), voie === 'b' ? -0.115 : -0.055];
-  return prisePosee(prise(p, [1, 0, 0]), POSE[k]);
-}
+/** Orifice d'un banc, au dos comme sur la 5200 : tranche i (0 en bas), voie a ou b ; ou 'P', 'T' au pied, 'P2' en tête. */
+export const priseBanc = (k, i, voie) => prisePosee(prise(typeof i === 'string' ? orifice(i) : orifice(voie.toUpperCase(), i), [0, 0, -1]), POSE[k]);
+/** Direction du repère d'un banc dans la machine. */
+export const dirBanc = (k, d) => V(d).transformDirection(POSE[k]).toArray();
 /** Prise du câble de console sous le coffret de mise en place. */
 export const PRISE_COFFRET = () => prisePosee(prise([COFFRET[0] + 0.02, COFFRET[1] - 0.175, COFFRET[2] + 0.055], [0, -1, 0]), POSE[0]);
 /** Organes de F09 de la 5200, pris un par un et reposés. */
 export function bancs() {
-  const pris = new Map(), VEUT = { 19: 0, 10: 0, 18: 0, 14: 1, 9: 1, 11: 1, 12: 1, 13: 1 };   // 20 et 16 : banc.js
+  const pris = new Map(), VEUT = { 19: 0, 10: 0, 18: 0, 20: 0, 14: 1, 16: 1, 9: 1, 11: 1, 12: 1, 13: 1 };
   F09({ part(ref, o) { if (ref in VEUT) { if (!pris.has(ref)) pris.set(ref, []); pris.get(ref).push(o); } return o; }, sub: () => new THREE.Group() }, { aspiration: false, boyaux: false });
   const out = {};
   for (const [ref, l] of pris) {
@@ -139,9 +140,48 @@ export function bancs() {
       return fondre(g);
     });
   }
-  for (const [ref, k] of [[20, 0], [16, 1]]) { const g = G(banc(7)); g.matrixAutoUpdate = false; g.matrix.copy(POSE[k]); out[ref] = [fondre(g)]; }
   return out;
 }
+
+// ------------------------------------------------------------------ organes de F11 et F12 portés par le réservoir
+/** Distributeur de translation 16, posé sur les plats soudés du couvercle arrière, sous le chevalet. */
+export const DEC_TRANS = [2.004, -0.0493, 0];
+/** Pompe à eau 35 (F12) : ses pattes et l'équerre de son moteur tombent sur les huit trous de la console 10061628. */
+export const DEC_EAU = [2.1085, -0.0637, 0.002];
+/** Filtre de retour 29 et 30 sous la tablette à six lumières (rep. 5 du réservoir), devant la bague de retour 1 1/4 po. */
+export const FILTRE = [0.3275, 1.371, 0.571];
+/** Collecteur de retour 32, vissé à l'entrée du filtre : six orifices par-dessous. */
+export const COLLECTEUR = [0.405, 1.371, 0.571];
+let pris11 = null;
+function deF11() {
+  if (pris11) return pris11;
+  pris11 = new Map();
+  F11({ part(ref, o) { if (ref === 16) pris11.set(ref, o); return o; }, sub: () => new THREE.Group() });
+  return pris11;
+}
+export const distributeurTranslation = () => fondre(T(G(deF11().get(16).clone()), DEC_TRANS));
+export function pompeEau(api) { const g = api.sub('F12'); g.position.set(...DEC_EAU); return g; }
+/** Tête du filtre : lamages d'entrée et de sortie dans l'axe X, oreilles boulonnées sous la tablette. */
+export function filtreRetour() {
+  const [x, y, z] = FILTRE;
+  return [fondre(T(G(tourne([[0, -0.03], [0.046, -0.03], [0.048, -0.026], [0.048, -0.008], [0.036, 0.004], [0.034, 0.022], [0, 0.024]], 'castAlu', 'y', undefined, 36), T(S.cyl(0.0225, 0.104, 'castAlu', { axis: 'x', seg: 24 }), [0, 0, 0]),
+    ...[1, -1].map((s) => T(S.nut(0.05, 0.018, 'castAlu', { axis: 'x' }), [s * 0.048, 0, 0])), T(S.box(0.07, 0.012, 0.09, 'castAlu', { r: 0.003 }), [0, 0.0215, 0]), vis([[-0.026, 0.0342, -0.029], [0.026, 0.0342, -0.029], [-0.026, 0.0342, 0.029], [0.026, 0.0342, 0.029]], 0.0079),
+    // coude de sortie, vissé dans la bague du flanc
+    T(tuyau([[-0.05, 0, 0], [-0.1015, 0, 0], [-0.1015, 0, -0.055]], 0.0165, 'zinc', { rc: 0.03, radial: 18 }), [0, 0, 0]), T(S.nut(0.042, 0.016, 'zinc', { axis: 'x' }), [-0.066, 0, 0]), T(S.nut(0.042, 0.016, 'zinc', { axis: 'z' }), [-0.1015, 0, -0.044])), [x, y, z])),
+  fondre(T(G(tourne([[0, -0.178], [0.02, -0.178], [0.036, -0.17], [0.0445, -0.152], [0.045, -0.145], [0.045, -0.036], [0.043, -0.0305], [0, -0.0305]], 'white', 'y', undefined, 40), T(S.ring(0.0458, 0.04, 0.01, 'white'), [0, -0.037, 0])), [x, y, z]))];
+}
+export function collecteurRetour() {
+  const [x, y, z] = COLLECTEUR;
+  return fondre(T(G(bloc(0, 0.325, -0.03, 0.03, -0.03, 0.03, 'blackCast', 0.004), T(S.nut(0.042, 0.024, 'zinc', { axis: 'x' }), [-0.012, 0, 0]), T(S.nut(0.03, 0.012, 'zinc', { axis: 'x' }), [0.33, 0, 0]), vis([[0.06, 0.03, 0], [0.265, 0.03, 0]], 0.0095)), [x, y, z]));
+}
+/** Orifices sous le collecteur, k = 0 (près du filtre) à 5. */
+export const priseCollecteur = (k) => prise([COLLECTEUR[0] + 0.04 + k * 0.049, COLLECTEUR[1] - 0.03, COLLECTEUR[2]], [0, -1, 0]);
+/** Moteur hydraulique de la pompe à eau : deux orifices en façade. */
+export const priseEau = (j) => prise([-1.6 + DEC_EAU[0], 1.49 + (j ? -0.017 : 0.017) + DEC_EAU[1], 0.077 + (j ? -0.008 : 0.008) + DEC_EAU[2]], [1, 0, 0]);
+/** Distributeur de translation : tranche k (0, 1), voie j sur le dessus ; pression au bout, retour sur la tranche d'entrée. */
+export const priseTrans = (k, j) => prise([(j ? -2.235 : -2.29) + DEC_TRANS[0], (j ? 1.701 : 1.7285) + DEC_TRANS[1], [-0.29, -0.24][k]], [0, 1, 0]);
+export const priseTransP = () => prise([-2.26 + DEC_TRANS[0], 1.636 + DEC_TRANS[1], -0.129], [0, 0, 1]);
+export const priseTransT = () => prise([-2.235 + DEC_TRANS[0], 1.701 + DEC_TRANS[1], -0.19], [0, 1, 0]);
 
 // ------------------------------------------------------------------ phares
 /** Phare à DEL sur étrier, face vers l'avant ; y : dessus de la tôle qui le porte. */
@@ -171,4 +211,4 @@ const surTable = (u, y, v, s) => { const [x, z] = uv(u, v, s), p = V([x, y, z]).
 export const priseRetenue = (k, voie) => surTable(k * 0.118, 0.3735, 0.318 - 0.2 * [0.37, 0.55][voie], -1);
 /** Vérin de la fourrure de centrage, table droite. */
 export const priseCentreur = (voie) => surTable(0, 0.325, 0.327 - 0.205 * [0.37, 0.55][voie], 1);
-export { S, THREE, M, G, T, P, PI, rad, V, fondre, rr, arc, conge, tz, tx, ty, bloc, vis, tourne, soud, versAxe, mat };
+export { S, THREE, M, G, T, P, PI, rad, V, fondre, rr, arc, conge, tz, tx, ty, bloc, vis, tourne, soud, versAxe, m4, tuyau, mat };

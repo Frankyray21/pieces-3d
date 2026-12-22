@@ -2,13 +2,14 @@
 import { F05, F06, F07 } from '../cubex-mri-5200/chenille.js';
 import { F10 } from '../cubex-mri-5200/moteur.js';
 import { F14, F15, F16, F17 } from '../cubex-mri-5200/mat.js';
+import { F12 } from '../cubex-mri-5200/reservoir.js';
 import { F18 } from '../cubex-mri-5200/tete.js';
 import { P02 } from './toit.js';
 import { P03 } from './plaque.js';
 import { P04 } from './reservoir.js';
 import { P01 } from './general.js';
 
-export default { F05, F06, F07, F10, F14, F15, F16, F17, F18, P01, P02, P03, P04 };
+export default { F05, F06, F07, F10, F12, F14, F15, F16, F17, F18, P01, P02, P03, P04 };
 
 export const refonte = {
   date: '2026-12-22',

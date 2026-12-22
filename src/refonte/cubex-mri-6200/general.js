@@ -1,5 +1,5 @@
 // P01 : vue d'ensemble de la foreuse Cubex/MRI 6200.
-import { G, T, mat6200, tige, moteur6200, bancs, phare } from './organes.js';
+import { G, T, mat6200, tige, moteur6200, bancs, phare, distributeurTranslation, pompeEau, filtreRetour, collecteurRetour } from './organes.js';
 import { boyauxMat, boyauxRaccordement } from './boyaux.js';
 import { chassis, cadreAvant, glissiere, stabilisateurs } from './structure.js';
 import { consoleArriere, plateforme, gyrophare } from './arriere.js';
@@ -29,6 +29,13 @@ export const P01 = (api) => {
   const b = bancs(), ec = { 14: [0, 0.6, 0.5], 16: [0, 0.75, 0.35], 9: [0, 0.6, 0.95], 11: [0, 1.05, 0.75], 12: [0, 1.05, 0.6], 13: [0, 1.05, 0.45], 19: [0, 0.6, -0.5], 20: [0, 0.75, -0.35], 10: [0, 0.6, -0.95], 18: [0, 1.05, -0.45] };
   for (const r of Object.keys(b)) b[r].forEach((o, i) => api.part(`F09.${r}`, o, ec[r], { noLabel: i > 0 }));
   for (const [i, z] of [0.37, -0.52].entries()) api.part('F11.15', phare([0.12, 1.532, z]), [-0.5, 0.75, 0], { noLabel: i > 0 });
+  // Repris de F11 de la 5200 : distributeur de translation sous le chevalet, pompe à eau sur sa console, filtre et collecteur de retour
+  api.part('F11.16', distributeurTranslation(), [-0.6, 0.75, 0]);
+  api.part('F11.35', pompeEau(api), [0, 0.9, 0.3], { labelAt: [0.45, 1.5, 0.33] });
+  const [fT, fC] = filtreRetour();
+  api.part('F11.29', fT, [0, 0.15, 0.55]);
+  api.part('F11.30', fC, [0, -0.15, 0.55]);
+  api.part('F11.32', collecteurRetour(), [0.35, 0.1, 0.55]);
   api.part(12, boyauxMat(), [1.2, 0.5, 0], { labelAt: [3.5, 1.3, -0.62] });
   api.part(16, boyauxRaccordement(PRISES), [0, 0.95, 0], { labelAt: [1.6, 1.0, 0.45] });
   return { view: { dir: [0.95, 0.45, 1.05] } };
