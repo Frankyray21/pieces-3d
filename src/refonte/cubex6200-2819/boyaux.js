@@ -54,16 +54,16 @@ export function faisceaux(api, { incl = MAT.incl, montee = MONTEE } = {}) {
   PM.jonctionBas.forEach((p, i) => {
     const e = (i % 3) * 0.045, z = jz - 0.06 - i * 0.05;
     const z2 = -0.86 - ((i * 7) % 5) * 0.06, z3 = -0.84 - ((i * 3) % 5) * 0.06, [y1, z1] = PASS[i];
-    g.add(brancher(q(p), passAv(i), R.t, { ...POSE, mat: i % 2 ? C.boyau : C.boyauP, mou: 1.0 + 0.012 * ((i * 5) % 4), boites: CALES, via: [[1.85 + e, 1.45, -0.6 - i * 0.03], [1.86 + e, 0.7, -0.8 - i * 0.03], [1.8 + e * 2.5, 0.09, z2], [1.5 + e * 2.6 - (i > 2 ? 0.12 : 0), 0.05, z3], [1.3 + e, 0.4, z1 - 0.03], [1.24 + e * 0.6, y1 - 0.08, z1]] }));
+    g.add(brancher(q(p), passAv(i), R.t, { ...POSE, mat: i % 2 ? C.boyau : C.boyauP, mou: 1.0 + 0.012 * ((i * 5) % 4), boites: CALES, via: [[1.85 + e, 1.45, -0.6 - i * 0.03], [1.86 + e, 0.7, -0.8 - i * 0.03], [1.8 + e * 2.5, 0.09, z2], [1.66 + e * 2 - (i > 2 ? 0.08 : 0), 0.05, z3], [jx + 0.2 + e, 0.42, z1 - 0.03], [jx + 0.15 + e * 0.6, y1 - 0.09, z1]] }));
   });
   // Trois boyaux raides qui se dressent en boucle derrière le mât (photos 1, 8 et 11), du dos de la poutre à la plaque
   PM.dos.forEach((p, i) => {
     const A = raccord(q(p), R.t, { mat: C.acierB }), B = raccord(passHaut[i], R.t, { mat: C.acierB }), u = i * 0.09;
     const a = (o, l) => o.p.clone().addScaledVector(o.d, l);
-    g.add(A.objet, B.objet, gaine([A.p, a(A, 0.05), V([1.7 - u * 0.5, 2.78 + u, -0.66 - u]), V([1.55 - u, 3.12 + u * 1.3, -0.84 - u]), V([1.3 - u, 3.02 + u, -0.98 - u]), V([1.12 - u, 2.55, -1.0 - u * 0.8]), V([1.0 - u * 0.4, 1.85, -0.92 - u]), V([1.0, 1.42, -0.8 - u]), a(B, 0.12), a(B, 0.05), B.p], R.t, i % 2 ? C.boyau : C.boyauP));
+    g.add(A.objet, B.objet, gaine([A.p, a(A, 0.05), V([1.7 - u * 0.5, 2.78 + u, -0.66 - u]), V([1.55 - u, 3.12 + u * 1.3, -0.84 - u]), V([1.3 - u, 3.02 + u, -0.98 - u]), V([1.2 - u, 2.5, -1.0 - u * 0.8]), V([1.22 - u * 0.4, 1.85, -0.92 - u]), V([jx - 0.02, 1.42, -0.8 - u]), a(B, 0.12), a(B, 0.05), B.p], R.t, i % 2 ? C.boyau : C.boyauP));
   });
   // Derrière la plaque : quatre boyaux couchés au bord du plateau jusqu'à la banque de mise en place (photo 8)
-  for (let i = 0; i < 4; i++) { const y = PORTS_MISE[i].p.y, z = PASS[i + 1][1]; g.add(tracer(PORTS_MISE[i], passAr(i + 1), R.d, { mat: i % 2 ? C.boyau : C.boyauP, versB: [-0.7, 0.7, 0], via: [[0.19, y - 0.01, -0.25 + i * 0.015], [0.32, 0.99 + i * 0.028, -0.25 - i * 0.02], [0.5, 1.15 + i * 0.012, -0.4 - i * 0.045], [0.67, 1.26, z + 0.08], [0.79, 1.18, z + 0.015]], droit: 0.5 })); }
+  for (let i = 0; i < 4; i++) { const y = PORTS_MISE[i].p.y, z = PASS[i + 1][1]; g.add(tracer(PORTS_MISE[i], passAr(i + 1), R.d, { mat: i % 2 ? C.boyau : C.boyauP, versB: [-0.7, 0.7, 0], via: [[0.19, y - 0.01, -0.25 + i * 0.015], [0.32, 0.99 + i * 0.028, -0.25 - i * 0.02], [0.5, 1.15 + i * 0.012, -0.4 - i * 0.045], [0.74, 1.27, z + 0.08], [1.08, 1.22, z + 0.015]], droit: 0.5 })); }
   return [piece('32', g, [0.5, 0.2, -0.4])];
 }
 /** Boyaux du plateau, rangés avec la banque F09.16 : banque, bloc à cartouche, pompes (photos 4 à 6). */

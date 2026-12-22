@@ -33,14 +33,15 @@ export function ensemble(api, pose) {
   api.part('1', machine, [0, 0, 0.6], { labelAt: [0.4, 2.2, 0] });
   const L = placeStm(api, pose, F, {
     groupe: { p: [3.75, 0, -3.35], ry: Math.PI / 2 },   // d'équerre : une seule boîte à contourner, calcul des boyaux bien plus court
-    faisceau: null, sans: ['ROT_A', 'ROT_B', 'T_MANDRIN', 'T_PRESSION_3', 'T_AVANCE_A'], bloc: 0.76,
-    via: { T_TREUIL: () => [[0.69, 0.5, -0.24], [0.95, 0.6, -0.12], [1.3, 0.62, -0.157]] },
-    mou: { T_TREUIL: 1.0 }, boites: [[0.8, 0.94, 0.26, 0.37, -0.42, -0.35], [-1.0, 1.885, 0, 0.018, -0.54, -0.35], [0.88, 1.05, 0, 0.15, -0.55, -0.35]],
+    faisceau: null, sans: ['ROT_A', 'ROT_B', 'T_MANDRIN', 'T_PRESSION_3', 'T_AVANCE_A', 'T_TREUIL'], bloc: 0.76,
+    boites: [[0.8, 0.94, 0.26, 0.37, -0.42, -0.35], [-1.0, 1.885, 0, 0.018, -0.54, -0.35], [0.88, 1.05, 0, 0.15, -0.55, -0.35]],
   });
   api.part('2', L.groupe.o, [0.9, 0, -0.6]);
   api.part('3', L.console.o, [0, 0, -0.5]);
   L.pieces.add(capuchon(L.bloc.sortie('PRESSION_3'), 0.013));
 
+  // Bloc du longeron → moteur du treuil : part droit vers le haut, par-dessus le bloc.
+  L.poseur.mener(L.bloc.sortie('WIRE_LINE'), orifices(F).TREUIL_A[0], 0.0125, { versA: [0.7, 1, 0.5], versB: [-1, 0, -0.2], via: [[0.79, 0.49, -0.3], [0.96, 0.7, -0.18], [1.3, 0.62, -0.157]], mou: 1.06, courbe: 9, circuit: ['treuil', 'Treuil de câble', 'Bloc de raccords du traîneau', 'Moteur du treuil'] });
   // Sélecteur → vérin d'avance, orifice du bas : coudé vers l'arrière, il passe derrière le tube du pivot avant.
   { const o = orifices(F); L.poseur.mener(o['DF-1_P'][0], o.AVANCE_A[0], 0.0165, { versB: O.dir([1, -1, 0]), via: [[0.02, 0.15, -0.24], [0.04, 0.4, -0.2], [-0.12, 0.7, -0.14]], mou: 1.0, courbe: 11, circuit: ['avance', 'Avance A', 'Sélecteur mât / treuil DF10', 'Vérin d’avance'] }); }
 
@@ -61,7 +62,7 @@ export function ensemble(api, pose) {
     L.boyaux.add(annelee(l, 0.047, 0.24 + i * 0.08, 0.72 + i * 0.08), annelee(l, 0.047, 1.0 + i * 0.1, 1.5 + i * 0.1));
   });
   [[dr, 0.0125, 'Drain du moteur', [T(620, 1480, -580), T(900, 1430, -590), T(1200, 1230, -480), T(1500, 1020, -355), T(1775, 1020, -372), T(1890, 900, -560), T(1820, 500, -640), T(1550, -50, -660), sol(1.08, -0.72), sol(1.25, -0.85)], [1.6, -1.2], [0.05, 0.2, -1]],
-    [man, 0.011, 'Ouverture du mandrin', [T(330, 1480, 40), T(560, 1490, 30), T(800, 1330, -60), T(1100, 1090, -150), T(1500, 1020, -150), T(1995, 1020, -290), T(2110, 880, -480), T(2010, 400, -600), T(1720, -100, -640), sol(1.25, -0.72)], [1.75, -0.85], [0.3, 0.9, 0.3]]].forEach(([A, r, nom, via, [x, z], v], i) => {
+    [man, 0.011, 'Ouverture du mandrin', [T(330, 1480, 40), T(560, 1490, 30), T(800, 1330, -60), T(1100, 1090, -150), T(1500, 1020, -150), T(1995, 1020, -290), T(2110, 880, -480), T(2010, 400, -680), T(1720, -100, -780), sol(1.25, -0.8)], [1.75, -0.85], [0.3, 0.9, 0.3]]].forEach(([A, r, nom, via, [x, z], v], i) => {
     const divers = new THREE.Group();
     const B = prise([x, r * 2.4, z], [-0.85, 0, 0.5]);
     P.mener(A, B, r, { via, colliers: [T(1500, 1020, i ? -150 : -355), T(1775 + i * 220, 1020, i ? -290 : -372)], tours: 200, mou: 1.015, courbe: 13, boites: cotes, circuit: ['tete', nom, 'Tête', 'Au sol'], vers: divers, versA: O.dir(v), raccordB: { adapt: false } });

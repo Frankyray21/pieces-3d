@@ -1,14 +1,15 @@
 # Cubex 6200, unité 2819 : relevé des morceaux propres à l'unité (refonte 2026-12)
 
-État : morceaux prêts, unité PAS assemblée. Il n'y a pas d'`index.js` tant que la 6200 de type n'est pas refaite (`src/refonte/cubex-mri-6200/`).
-Repère : celui de la 5200 refaite (X vers l'avant, +Z à droite, sol à y = -0,02), mètres. Toutes les attaches sont dans `accroches.js`.
+État : unité assemblée (`general.js`) sur la 6200 de type refaite (`src/refonte/cubex-mri-6200/`) : châssis, plaque, réservoir, cadre avant,
+glissière, berceau du mât, chenilles, console et gyrophare. Repère de travail : X vers l'avant, +Z à droite, mètres ; `TYPE` (accroches.js) y
+amène la 6200. Remplacés sur l'unité : réservoir de lubrification et plaque 6 du dessin F10 (par 21 et 27), boyaux 12 et 16, moteur, bancs.
 
 | Fichier | Repères de la liste |
 | --- | --- |
 | `orion.js` | F14 (mât Orion), 13 (tige), 30 (madriers) |
 | `ajouts.js` | 7, 21, 22, 23, 24, 25, 26, 27, 29, 31, F10, F09.10, F09.16, F09.19, F09.20 |
 | `boyaux.js` | 28, 12, 32, et les boyaux de F09.16 et de 29 (réunis à leur pièce par `poser`) |
-| `essai.js` | banc d'essai sur le châssis de la 5200 ; index.js local, jamais commité |
+| `general.js` | assemblage P01 ; pièces de la 6200 de type ; 10, F05, F11.15, F09.11 à 13 et F09.18 |
 
 ## Sources
 
@@ -23,6 +24,9 @@ Repère : celui de la 5200 refaite (X vers l'avant, +Z à droite, sol à y = -0,
 
 ## Supposé
 
+- Vérins stabilisateurs arrière écartés de 0,36 m vers l'extérieur (photos 10 et 11) ; leurs deux plats de fixation : forme supposée.
+- Électrovalves F09.11 à F09.13 : non visibles sur les photos ; posées sur le plateau, entre le moteur et le portique.
+- Hauteur du mât : 4,402 m (fiche de l'unité) ; un dessin simplifié plus ancien disait 3,581 m. À confirmer.
 - Section du mât (0,78 × 0,31 m), diamètres, cotes des ajouts : à l'œil sur photos recadrées. Mât droit (`MAT.incl = 0`).
 - Bouts cachés des boyaux : plaques de jonction du flanc gauche du mât et du bas du cadre avant (photo 8 : raccords à la file, nombre
   supposé) ; retours de la banque sous le bloc noir ; dos du portique pour la conduite grise.

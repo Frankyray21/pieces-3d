@@ -29,3 +29,4 @@ suivis) ; bâti, paliers, capots, sigle UM, bras et guide-câble ne changent pas
 ## Exceptions de l'audit des raccords
 - 2 LIBRE, repère 5 : les deux bouts bouchés ci-dessus.
 - 1 ÉCART, repère 3 (console, 16/4) : vient de la console du modèle de type.
+- 1 PLI à 3,1 r : boyau du moteur du treuil, au départ du bloc du longeron (courbe serrée au-dessus du bloc).
