@@ -2,7 +2,7 @@
 // glissière (origine sur l'axe du forage, au flasque avant ; +X vers l'arrière).
 import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
-import { M, V3, fondre, arrondi, toleXY, toleZY, oblong, rect, vis, tubeRectX, tubeRectZ, verin, chaine, texte } from './base.js';
+import { M, V3, fondre, arrondi, toleXY, toleZY, oblong, rect, vis, tubeRectX, tubeRectZ, verin, chaine, texte, depot } from './base.js';
 import { prise, prisePosee, monter, flexible, presseEtoupe, filer, portee, toron, nappe, gaineSpiralee, semis, gaine, nommer } from './boyaux.js';
 
 const { at, group, box, cyl } = S;
@@ -82,7 +82,8 @@ function patin() {
   for (const x of [-0.45, 0.6]) {
     g.add(tubeRectZ(-0.6, 0.6, x, h + 0.046, 0.09, 0.234, 0.008, G));
     for (const sz of [1, -1]) {
-      g.add(S.weld([[x - 0.121, h + 0.003, sz * 0.425], [x - 0.121, h + 0.003, sz * 0.595]], 0.009, G), S.weld([[x + 0.121, h + 0.003, sz * 0.425], [x + 0.121, h + 0.003, sz * 0.595]], 0.009, G));
+      g.add(S.weld([[x - 0.121, h + 0.003, sz * 0.425], [x - 0.121, h + 0.003, sz * 0.595]], 0.014, M.cordonGris), S.weld([[x + 0.121, h + 0.003, sz * 0.425], [x + 0.121, h + 0.003, sz * 0.595]], 0.014, M.cordonGris));
+      for (const k of [1, -1]) g.add(depot([x + k * 0.124, h + 0.0005, sz * 0.425], [x + k * 0.124, h + 0.0005, sz * 0.595], [k, 0, 0], [0, 1, 0], 0.03), S.weld([[x - 0.112, h + 0.003, sz * 0.602], [x + 0.112, h + 0.003, sz * 0.602]], 0.012, M.cordonGris));
       // platine d'ancrage percée, contre la traverse et la lisse
       const s = x < 0 ? -1 : 1;
       g.add(at(S.extrude(arrondi([[0, 0], [0.1, 0], [0.1, 0.05, 0.02], [0.05, 0.1, 0.02], [0, 0.1]]), 0.012, G, { holes: [[0.05, 0.05, 0.016]] }), [x + s * 0.118, h - 0.006, sz * 0.418], [sz * -Math.PI / 2, 0, 0], [s, 1, 1]));
@@ -90,8 +91,10 @@ function patin() {
   }
   // tôle du pont tournant entre les traverses, sur une cornière
   g.add(box(0.83, 0.016, 0.84, G, { pos: [0.075, 0.186, 0] }));
-  for (const sz of [1, -1]) g.add(box(0.83, 0.05, 0.012, G, { pos: [0.075, 0.156, sz * 0.36] }), S.weld([[-0.33, 0.194, sz * 0.42], [0.48, 0.194, sz * 0.42]], 0.008, G));
+  for (const sz of [1, -1]) g.add(box(0.83, 0.05, 0.012, G, { pos: [0.075, 0.156, sz * 0.36] }));
   g.add(box(0.012, 0.05, 0.7, G, { pos: [0.075, 0.156, 0] }));
+  // la tôle est soudée aux deux traverses, pas aux lisses (jour visible sur P01)
+  for (const [x, k] of [[-0.333, 1], [0.483, -1]]) g.add(S.weld([[x + k * 0.003, 0.196, -0.41], [x + k * 0.003, 0.196, 0.41]], 0.013, M.cordonGris), depot([x + k * 0.008, 0.1942, -0.41], [x + k * 0.008, 0.1942, 0.41], [k, 0, 0], [0, 1, 0], 0.025));
   return fondre(g);
 }
 
@@ -110,7 +113,7 @@ function pont() {
   const joue = [[-0.26, top], [0.17, top], [0.17, top + 0.055, 0.02], [0.075, 0.085, 0.045], [-0.05, 0.085, 0.05], [-0.11, 0.0, 0.05], [-0.185, 0.0, 0.03], [-0.26, 0.0, 0.035]];
   for (const sz of [1, -1]) {
     g.add(at(toleXY(joue, 0.022, J, { trous: [[-0.1, -0.03, 0.026], [0.09, -0.03, 0.026]] }), [PIVOT[0], PIVOT[1], sz * 0.165]));
-    g.add(S.weld([[PIVOT[0] - 0.25, y + 0.056, sz * 0.18], [PIVOT[0] + 0.16, y + 0.056, sz * 0.18]], 0.01, M.cordon));
+    g.add(S.weld([[PIVOT[0] - 0.25, y + 0.056, sz * 0.18], [PIVOT[0] + 0.16, y + 0.056, sz * 0.18]], 0.015, M.cordon), depot([PIVOT[0] - 0.24, y + 0.0532, sz * 0.186], [PIVOT[0] + 0.15, y + 0.0532, sz * 0.186], [0, 0, sz], [0, 1, 0], 0.02));
     g.add(cyl(0.045, 0.014, J, { axis: 'z', pos: [PIVOT[0], PIVOT[1], sz * 0.18] }), cyl(0.03, 0.02, 'zinc', { axis: 'z', pos: [PIVOT[0], PIVOT[1], sz * 0.185] }), S.bolt(0.016, 0, 'zinc', { axis: sz > 0 ? 'z' : '-z', pos: [PIVOT[0], PIVOT[1], sz * 0.195] }));
     // axe d'ancrage du vérin de relevage
     g.add(cyl(0.02, 0.05, 'darkSteel', { axis: 'z', pos: [PIVOT[0] - 0.232, PIVOT[1] - 0.034, sz * 0.165], seg: 20 }));
@@ -341,8 +344,14 @@ function poulieSuperieure(ang, fin) {
   for (const sz of [1, -1]) b.add(toleXY([[-0.13, -0.05, 0.045], [0.31, -0.045, 0.045], [0.31, 0.045, 0.045], [-0.13, 0.05, 0.045]], 0.01, J, { z: sz * 0.034 }), cyl(0.022, 0.008, 'zinc', { axis: 'z', pos: [0.265, 0, sz * 0.042] }), cyl(0.022, 0.008, 'zinc', { axis: 'z', pos: [-0.085, 0, sz * 0.042] }));
   for (const x of [0.265, -0.085]) b.add(S.lathe(reaProfil(0.075, 0.04), 'plastic', { axis: 'z', seg: 44, pos: [x, 0, 0] }), cyl(0.013, 0.09, 'steel', { axis: 'z', pos: [x, 0, 0] }), S.bolt(0.014, 0, 'zinc', { axis: 'z', pos: [x, 0, 0.046] }));
   g.add(at(b, [px, py, 0], [0, 0, ang]));
-  // ressort de rappel (P02)
-  g.add(S.spring(0.014, 0.0025, 0.13, 14, 'black', { axis: 'y', perTurn: 12, radial: 5, pos: [px - 0.02, py - 0.11, 0.07] }), cyl(0.005, 0.18, 'zinc', { pos: [px - 0.02, py - 0.1, 0.07], seg: 10 }));
+  // ressort de rappel (P02) : de la queue du bras à une patte de la traverse, près du tube, accroché aux deux bouts
+  const zr = 0.082, A = new THREE.Vector3(-0.085, 0.035, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), ang).add(V3([px, py, zr])), B = V3([xt + 0.055, YT - 0.05, zr]), d = B.clone().sub(A), D = d.length(); d.normalize();
+  const coude = V3([d.x, d.y, 0]), k0 = A.clone().addScaledVector(d, 0.03), k1 = B.clone().addScaledVector(d, -0.03), res = S.spring(0.012, 0.0024, D - 0.06, Math.round((D - 0.06) / 0.0062), 'black', { axis: 'x', perTurn: 12, radial: 5 });
+  res.position.copy(k0).add(k1).multiplyScalar(0.5); res.rotation.z = Math.atan2(coude.y, coude.x);
+  g.add(res, S.rod(A.clone().addScaledVector(d, 0.006), k0, 0.0026, 'black', 8), S.rod(k1, B.clone().addScaledVector(d, -0.006), 0.0026, 'black', 8));
+  g.add(cyl(0.007, zr - 0.026, 'zinc', { axis: 'z', pos: [A.x, A.y, (zr + 0.034) / 2 + 0.004], seg: 16 }), cyl(0.011, 0.004, 'zinc', { axis: 'z', pos: [A.x, A.y, zr + 0.01], seg: 18 }), S.nut(0.013, 0.007, 'zinc', { axis: 'z', pos: [A.x, A.y, 0.044] }));
+  for (const c of [A, B]) g.add(at(S.torus(0.008, 0.0024, 'black', { axis: 'z' }), [c.x, c.y, zr]));
+  g.add(toleXY([[xt + 0.034, YT - 0.075, 0.004], [xt + 0.06, YT - 0.066, 0.01], [xt + 0.066, YT - 0.04, 0.01], [xt + 0.034, YT - 0.015]], 0.008, J, { z: zr - 0.012 }), cyl(0.0055, 0.028, 'zinc', { axis: 'z', pos: [B.x, B.y, zr - 0.002], seg: 14 }), S.nut(0.012, 0.006, 'zinc', { axis: 'z', pos: [B.x, B.y, zr + 0.009] }));
   return fondre(g);
 }
 function poulieTige(x, rabattue) {

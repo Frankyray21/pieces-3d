@@ -1,7 +1,7 @@
 // P04 groupe de puissance PU6E, P05 tableau de bord RCS, P06 commande à deux mains et pédale. Posés à y = 0, centrés.
 import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
-import { M, V3, fondre, arrondi, toleXY, toleZY, oblong, rect, vis, tubeRectX, traits, arretUrgence } from './base.js';
+import { M, V3, fondre, arrondi, toleXY, toleZY, oblong, rect, vis, tubeRectX, traits, arretUrgence, depot, coulure } from './base.js';
 import { prise, male, presseEtoupe, flexible, filer, gaine } from './boyaux.js';
 
 const { at, group, box, cyl } = S;
@@ -54,6 +54,13 @@ function carrosserie() {
       for (const x of [-0.7, 0.7]) g.add(cyl(0.017, 0.012, 'plastic', { axis: 'z', pos: [x, y1 - 0.05, z + sz * 0.012], seg: 20 }), box(0.02, 0.055, 0.012, 'plastic', { r: 0.005, pos: [x, y1 - 0.085, z + sz * 0.014] }), cyl(0.012, 0.014, 'plastic', { axis: 'z', pos: [x, y1 - 0.11, z + sz * 0.014], seg: 18 }));
     }
     g.add(at(S.nameplate(0.13, 0.07), [-0.62, 0.99, sz * HZ], [0, sz > 0 ? 0 : Math.PI, 0]));
+  }
+  // dépôts nets : pied des tôles, dessous du joint du milieu, tour des loquets ; quelques coulures, chacune sous une pièce
+  for (const sz of [1, -1]) {
+    const n = [0, 0, sz], z = sz * (HZ - 0.001), pan = (y, u, w) => depot([-0.775, y, z], [0.775, y, z], [0, u, 0], n, w);
+    g.add(pan(0.19, 1, 0.03), pan(0.607, -1, 0.012), pan(0.679, 1, 0.013), pan(1.089, -1, 0.009));
+    for (const x of [-0.7, 0.7]) for (const [y1, l] of [[1.092, 0.16], [0.61, 0.11]]) g.add(at(new THREE.Mesh(new THREE.RingGeometry(0.014, 0.0215, 24), M.crasse), [x, y1 - 0.05, z + sz * 0.0005], [0, sz > 0 ? 0 : Math.PI, 0]), coulure([x + 0.002, y1 - 0.122, z], l * (x * sz > 0 ? 1 : 0.6), n, 0.007));
+    for (const [x, y, l] of [[-0.41, 1.088, 0.13], [0.23, 0.605, 0.17], [-0.12, 0.605, 0.08]]) g.add(coulure([x * sz, y, z], l, n, 0.006));
   }
   // cloisons intérieures sombres : on ne voit pas au travers
   g.add(box(0.006, 0.44, 0.72, M.trou, { pos: [0.60, 0.4, 0] }), box(0.006, 0.93, 0.7, M.trou, { pos: [-0.36, 0.625, 0] }), box(1.0, 0.006, 0.72, G, { pos: [-0.36, 0.16, 0] }));
@@ -203,12 +210,9 @@ export function P05(api) {
   g.add(S.nut(0.03, 0.014, 'plastic', { pos: [0.12, YP - 0.006, -0.12] }), cyl(0.012, 0.022, 'plastic', { pos: [0.12, YP - 0.02, -0.12], seg: 16 }));
   api.part('G', fondre(g), [0, 0.12, -0.35]);
 
-  // A écran tactile : cadre noir et dalle, tuiles suggérées
+  // A écran tactile : cadre noir et dalle bleue unie, éteinte de tout affichage (P05)
   const a = new THREE.Group();
   a.add(at(S.extrude(arrondi(rect(-0.165, 0.05, 0.165, 0.32), 0.02), 0.012, 'black'), [0, 0, -0.005]), at(S.extrude(arrondi(rect(-0.15, 0.063, 0.15, 0.307), 0.014), 0.006, 'plastic'), [0, 0, 0.002]), box(0.248, 0.19, 0.002, M.ecran, { pos: [0, 0.187, 0.0055] }));
-  a.add(box(0.244, 0.018, 0.0006, M.tuile, { pos: [0, 0.27, 0.0068] }));
-  for (let i = 0; i < 5; i++) a.add(box(0.04, 0.022, 0.0006, M.tuile, { pos: [-0.096 + i * 0.048, 0.106, 0.0068] }));
-  for (let i = 0; i < 3; i++) { const cx = -0.08 + i * 0.08; a.add(S.ring(0.03, 0.026, 0.0006, M.tuile, { axis: 'z', pos: [cx, 0.205, 0.0068] }), at(box(0.0022, 0.023, 0.0006, M.blanc), [cx + 0.006, 0.212, 0.007], [0, 0, -0.55 + i * 0.4]), box(0.05, 0.008, 0.0006, M.tuile, { pos: [cx, 0.152, 0.0068] })); }
   a.add(cyl(0.004, 0.002, 'lampAmber', { axis: 'z', pos: [0.14, 0.075, 0.006], seg: 12 }));
   api.part('A', fondre(poseE(a)), [0, 0.35, 0.15]);
 
