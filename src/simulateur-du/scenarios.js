@@ -600,10 +600,10 @@ export const SCENARIOS = [
       // et désactiver l'impact immédiatement (Drill Lock coupé, la percussion s'arrête : p. 233, étape 15)
       { t: e('Surveiller les débris et la pression de rotation. Débris qui diminuent, pression qui monte : désactiver Drill Lock tout de suite, la percussion s’arrête (p. 240, 241)', 'Watch the cuttings and the rotation pressure. Fewer cuttings, rising pressure: turn Drill Lock off at once, the percussion stops (p. 240, 241)'), ok: (c) => c.vu('blocage') && !c.s.lock, page: 241 },
       // 15 cm : valeur du simulateur (le manuel n'en donne pas), au-delà du recul automatique de deux secondes
-      { t: e('Reculer doucement l’avance en gardant la rotation : taillant décollé du fond de 15 cm ou plus', 'Reverse the feed gently while keeping the rotation on: bit 15 cm or more off bottom'), ok: (c) => c.vu('trou-propre') || (c.e.hFond >= 0.15 && c.e.rpm > 5), page: 241 },
+      { t: e('Reculer doucement l’avance en gardant la rotation : taillant décollé du fond de 15 cm ou plus (distance du simulateur, le manuel n’en donne pas)', 'Reverse the feed gently while keeping the rotation on: bit 15 cm or more off bottom (simulator distance, the manual gives none)'), ok: (c) => c.vu('trou-propre') || (c.e.hFond >= 0.15 && c.e.rpm > 5), page: 241 },
       { t: e('Garder la rotation jusqu’à ce que les débris ressortent et que la pression de rotation retombe', 'Keep the rotation on until the cuttings come out again and the rotation pressure drops'), ok: (c) => c.vu('trou-propre'), page: 241 },
       { t: e('Trou propre : redescendre lentement en tournant, jusqu’au contact ; la percussion reprend', 'Clean hole: feed back down slowly while rotating, until contact; the percussion starts again'), ok: (c) => c.vu('trou-propre') && c.e.percussion, page: 233 },
-      { t: e('Drill Lock, puis forer 20 cm : les débris sortent, la pression de rotation reste basse', 'Drill Lock, then drill 20 cm: the cuttings come out, the rotation pressure stays low'), ok: (c) => c.vu('trou-propre') && c.s.lock && c.e.profondeur >= c.e.propre + 0.2, page: 145 },
+      { t: e('Drill Lock, puis forer 20 cm (distance du simulateur) : les débris sortent, la pression de rotation reste basse', 'Drill Lock, then drill 20 cm (simulator distance): the cuttings come out, the rotation pressure stays low'), ok: (c) => c.vu('trou-propre') && c.s.lock && c.e.profondeur >= c.e.propre + 0.2, page: 145 },
     ],
     fautes: [
       // 35 points, comme l'arrêt de fin de quart (« Replier ») : le train coincé, le scénario est à reprendre
