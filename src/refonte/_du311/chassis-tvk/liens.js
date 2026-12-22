@@ -3,6 +3,7 @@
 // Aucune liste ne nomme ces boyaux : ils sont ajoutés sans repère. Après tout changement : node src/refonte/_du311/chassis-tvk/calculer.mjs
 export const RB = { 4: 0.007, 6: 0.009, 8: 0.011, 12: 0.015, 16: 0.019, 20: 0.024, 24: 0.028, 32: 0.034 };
 export const CIRCUITS = {
+  mat: 'Hydraulique du mât (cloison vers avance, tête, mors)',
   p1: 'Hydraulique : pression, pompe 100 cc', p2: 'Hydraulique : pression, pompe 74 cc (avance)', pd: 'Hydraulique : pompe diesel', ret: 'Hydraulique : retour au réservoir',
   dr: 'Hydraulique : drains', ls: 'Hydraulique : pilotage (LS)', rot: 'Rotation et tête', av: 'Avance', mors: 'Mors, centreur et serrage', bras: 'Bras à tiges', sting: 'Stabilisateurs du mât (stingers)',
   gli: 'Glissière : coulissement, pivot, bascule', ext: "Extension de l'avance", jam: 'Stabilisateurs de la machine', trans: 'Translation des chenilles', act: "Vanne d'air de forage (actionneur)",
