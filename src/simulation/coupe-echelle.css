@@ -1,0 +1,11 @@
+/* Coupe du trou : barre d'échelle des vues de près (coupe-echelle.js), à la place de la règle du tube quand elle n'y est pas. */
+.sm-echelle {
+  position: absolute; z-index: 1; left: var(--marge); bottom: calc(2px + var(--marge) + var(--geste, 20px)); margin: 0; padding: calc(3px * var(--ech, 1)) calc(8px * var(--ech, 1)) calc(6px * var(--ech, 1));
+  border-radius: calc(6px * var(--ech, 1)); background: rgba(13, 17, 22, .6); color: #e6ebf1; font: 600 calc(13.5px * var(--ech, 1))/1.25 'IBM Plex Sans', system-ui, sans-serif; text-align: center; white-space: nowrap; pointer-events: none; opacity: 0;
+}
+.sm-echelle.vu { opacity: 1; transition: opacity .3s; } /* (elle part d'un coup : la règle prend sa place) */
+.sm-echelle.droite { left: auto; right: var(--marge); }
+.sm-coupe.explore .sm-echelle { bottom: var(--marge); }
+.sm-coupe.sans-aides .sm-echelle { opacity: 0; }
+.sm-echelle b { display: block; font-weight: 600; }
+.sm-echelle i { display: block; box-sizing: border-box; height: calc(6px * var(--ech, 1)); margin: calc(2px * var(--ech, 1)) auto 0; border: solid #e6ebf1; border-width: 0 max(1.5px, .11em) max(1.5px, .11em); }
