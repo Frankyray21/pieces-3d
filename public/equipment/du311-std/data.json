@@ -8743,7 +8743,11 @@
      "7",
      "CX025550",
      1,
-     "DRIVABLE CARRIER - PEGASUS"
+     "DRIVABLE CARRIER - PEGASUS",
+     {
+      "link": "P220",
+      "note": "La liste (page 209) porte le numéro CX025550, sans renvoi de page. Le manuel détaille le porteur sous le numéro CX030872, page 220."
+     }
     ],
     [
      "8",

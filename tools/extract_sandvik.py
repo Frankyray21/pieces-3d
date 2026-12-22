@@ -164,6 +164,21 @@ def join_pn(parts):
     return pn, marks
 
 
+# Renvois de page que la liste imprimée oublie, prouvés ailleurs au manuel :
+# (fiche, feuille, repère) -> (assemblage, note).
+LIENS = {
+    ("du311-std", "P208", "7"): ("P220", "La liste (page 209) porte le numéro CX025550, sans renvoi de page. "
+                                 "Le manuel détaille le porteur sous le numéro CX030872, page 220."),
+}
+
+
+def relier(key, rows):
+    for r in rows:
+        lien = LIENS.get((EQUIPMENT["id"], key, r[0]))
+        if lien:
+            r[4:] = [{**(r[4] if len(r) > 4 else {}), "link": lien[0], "note": lien[1]}]
+
+
 def to_row(r, link_of):
     ref = r["ref"][0]
     pn, marks = join_pn(r["pn"])
@@ -255,6 +270,7 @@ def main(path):
         for pg in lists:
             titles[sid(pg)] = f"{e['title']} — liste"
         key = sid(e["page"])
+        relier(key, rows)
         base = {"title": e["title"], "titleFr": e["title"], "pn": first["pn"], "rev": first["rev"],
                 "chapter": e["chapter"]["title"] if e["chapter"] else None}
         if e["chapter"] and DOC_CHAPTERS.search(e["chapter"]["title"]):
