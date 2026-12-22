@@ -12,6 +12,12 @@
 // Dimensions des pièces du commerce (moteur, accouplement, raccords) : ordres de grandeur, relevés sur la
 // photo à l'échelle de la pompe.
 // Repère : celui du bac (pouces ; X depuis le bout gauche, Y depuis le sol, Z depuis la face arrière).
+// Boyaux : raccords et cordes pesantes de la bibliothèque commune (src/refonte/_commun/raccords.js). Chaque prise est
+// définie ici, une fois, au bout de la pièce qui porte l'orifice. Les quatre boyaux qui vont à la foreuse ou au groupe
+// hydraulique et l'arrivée d'eau sont montrés débranchés : raccord rapide bouché, posé au sol. L'audit des raccords les
+// dit « LIBRE » : c'est voulu. Le retour de la soupape, lui, se couche ouvert au fond du bac.
+import * as THREE from 'three';
+import { prise, brancher } from '../../refonte/_commun/raccords.js';
 import { COTE, RELEVE, BOITIER, FACE_ENTRAINEMENT } from '../pompe-bean-420/index.js';
 
 const IN = 0.0254;
@@ -37,14 +43,18 @@ export function geometrie(ctx) {
   const te = { z: avt[2] + 1.825, haut: avt[1] + 0.95 };
   const yMan = ctx.yManchon, zMan = ctx.MANCHON.z[0];
   const R = { hyd: 0.6, drain: 0.37, refoul: 0.75, retour: 0.6, arrivee: 0.7, tuyau: 0.95 };
-  const sol = (r) => r + 0.1;
+  // Prises des boyaux [x, y, z] et sortie de chaque orifice ; fin : dos du raccord rapide posé au sol, sens du boyau.
+  // via : points de passage du tracé de départ (la corde tombe ensuite d'elle-même). mou : longueur en trop.
+  const sol = (r) => 1.62 * r; // axe d'un raccord rapide posé au sol (rayon de sa bague)
   const BOYAUX = {
-    pression: { r: R.hyd, pts: [[xa + 3.2, ya, zPort], [xa + 4.6, ya - 0.17, zPort - 0.2], [xa + 5.4, ya - 1.6, zPort - 1.6], [xa + 5.4, ya - 4.9, -1.6], [xa + 5.3, 31, -2.4], [xa + 5.2, 12, -2.5], [xa + 5.2, 4, -2.8], [xa + 5.2, 1.6, -5.4], [xa + 5.2, sol(R.hyd), -9], [xa + 5.2, sol(R.hyd), -12]] },
-    retourHyd: { r: R.hyd, pts: [[xa - 3.2, ya, zPort], [xa - 4.6, ya - 0.17, zPort - 0.2], [xa - 5.4, ya - 1.6, zPort - 1.6], [xa - 5.4, ya - 4.9, -1.6], [xa - 5.3, 31, -2.4], [xa - 5.2, 12, -2.5], [xa - 5.2, 4, -2.8], [xa - 5.2, 1.6, -5.4], [xa - 5.2, sol(R.hyd), -9], [xa - 5.2, sol(R.hyd), -12]] },
-    drain: { r: R.drain, pts: [[xa, ya + 2.75, zDrain], [xa, ya + 3.75, zDrain - 0.6], [xa, ya + 4, zDrain - 2.8], [xa, ya + 3, zM - 6.9], [xa, ya - 1.4, -2.6], [xa, 31, -2.6], [xa, 12, -2.6], [xa, 4, -2.9], [xa, 1.6, -5.4], [xa, sol(R.drain), -9], [xa, sol(R.drain), -12]] },
-    retour: { r: R.retour, pts: [soupape.sortie, [soupape.sortie[0] - 1.3, soupape.sortie[1] - 0.25, soupape.z], [soupape.sortie[0] - 2.6, soupape.sortie[1] - 2, soupape.z + 0.05], [soupape.sortie[0] - 3.2, 39, soupape.z + 0.15], [soupape.sortie[0] - 3.3, 33, soupape.z + 0.15], [soupape.sortie[0] - 3.3, 26, soupape.z + 0.15], [soupape.sortie[0] - 3.3, 22, soupape.z + 0.15]] },
-    refoulement: { r: R.refoul, pts: [[avt[0], avt[1], te.z + 0.8], [avt[0], avt[1] - 0.19, te.z + 2.9], [avt[0] + 0.07, 41, 32], [avt[0] + 0.17, 37.6, 35.6], [avt[0] + 0.27, 33.5, 36.95], [avt[0] + 0.27, 22, 37.25], [avt[0] + 0.27, 6, 37.25], [avt[0] + 0.27, 1.6, 38.9], [avt[0] + 0.27, sol(R.refoul), 43], [avt[0] + 0.27, sol(R.refoul), 47.5]] },
-    arrivee: { r: R.arrivee, pts: [[-1.95, yMan, zMan], [-3.6, yMan - 0.34, zMan + 0.04], [-5, yMan - 2.94, zMan + 0.24], [-5.4, 18, zMan + 0.44], [-5.4, 6, zMan + 0.44], [-6.6, 1.6, zMan + 0.44], [-10, sol(R.arrivee), zMan + 0.44], [-14, sol(R.arrivee), zMan + 0.44]] },
+    // Coudes à 90° sur les orifices de côté : les deux boyaux quittent le moteur vers l'arrière et passent le rebord.
+    pression: { r: R.hyd, de: [[xa + 2.87, ya, zPort], [1, 0, 0]], vers: [0, -0.3, -1], fin: [[xa + 7.4, sol(R.hyd), -23], [0.16, 0, -1]], via: [[xa + 5.2, 36, -8], [xa + 5.4, 14, -9.5], [xa + 6, 1.5, -14]], mou: 1.03 },
+    retourHyd: { r: R.hyd, de: [[xa - 2.87, ya, zPort], [-1, 0, 0]], vers: [0, -0.3, -1], fin: [[xa - 5.6, sol(R.hyd), -25], [-0.05, 0, -1]], via: [[xa - 5.2, 36, -8], [xa - 5.3, 14, -10], [xa - 5.3, 1.5, -15]], mou: 1.04 },
+    drain: { r: R.drain, de: [[xa, ya + 2.52, zDrain], [0, 1, 0]], vers: [0.12, 0, -1], fin: [[xa + 1.6, sol(R.drain), -21], [0.1, 0, -1]], via: [[xa + 0.3, ya + 4, -2.6], [xa + 0.5, ya - 0.5, -7.2], [xa + 0.5, 28, -8.4], [xa + 0.6, 12, -8.6], [xa + 1.2, 1, -13]], mou: 1.01 },
+    // Retour de la soupape : coude vers le bas, puis le boyau descend dans le compartiment ouvert et se couche au fond.
+    retour: { r: R.retour, de: [soupape.sortie, [-1, 0, 0]], vers: [0, -1, 0.05], fin: [[5.4, ctx.fond + 1.46 * R.retour, 7.4], [-1, 0, -0.35]], via: [[12.4, 30, 9.9], [12.2, 9, 9.9], [10, ctx.fond + 0.7, 9]], mou: 1.02 },
+    refoulement: { r: R.refoul, de: [[avt[0], avt[1], te.z + 0.8], [0, 0, 1]], vers: null, fin: [[avt[0] + 1.6, sol(R.refoul), 52], [0.12, 0, 1]], via: [[avt[0], 40.5, 36], [avt[0] + 0.2, 26, 39.2], [avt[0] + 0.4, 6, 40]], mou: 1.02 },
+    arrivee: { r: R.arrivee, de: [[-1.47, yMan, zMan], [-1, 0, 0]], vers: [-1, -1, 0], fin: [[-19, sol(R.arrivee), zMan + 3], [-1, 0, 0.2]], via: [[-5.6, 22, zMan + 0.2], [-6.4, 8, zMan + 0.4], [-9, 1, zMan + 0.8]], mou: 1.02 },
   };
   const ASP = { x: asp[0], z: asp[2], haut: asp[1], mamelon: 33.4, union: 31.5, tuyau: 11.2, clapet: 8.6, crepine: 5.8, r: R.tuyau, rCrepine: 1.55 };
   return { xa, ya, zFace, zBout, zM, zPort, zDrain, LANT, MOT, arr, avt, coude, soupape, te, ASP, BOYAUX, R };
@@ -84,14 +94,39 @@ export function circuit(api, ctx) {
     p.position.z = (z0 - D / 2) * IN;
     return p;
   };
-  /** Raccord rapide au bout d'un boyau : corps et bague, dans la direction d ('x', '-x', 'z' ou '-z') depuis le point o. */
-  const raccordRapide = (o, d, r, material = 'zinc') => {
-    const k = d.replace('-', ''), s = d.startsWith('-') ? -1 : 1, a = o['xyz'.indexOf(k)];
-    const prof = [[0, 0], [r * 1.05, 0], [r * 1.05, 0.5], [r * 1.3, 0.6], [r * 1.3, 1.5], [r * 1.12, 1.6], [r * 1.12, 2.3], [r * 0.7, 2.5], [0, 2.5]];
-    // lathe : profil parcouru dans le sens croissant de la coordonnée le long de l'axe.
-    const profil = (s > 0 ? prof : [...prof].reverse()).map(([rr, t]) => [rr, a + s * t]);
-    return k === 'x' ? tourX(profil, material, o[1], o[2], 24) : tourZ(profil, material, o[0], o[1], 24);
+  /** Pièce tournée d'axe quelconque : profil [[rayon, distance]] en pouces, depuis le point o dans la direction d. */
+  const tourD = (profil, material, o, d, seg = 24) => {
+    const g = S.group(S.lathe(profil.map(([r, t]) => [r * IN, t * IN]), material, { axis: 'y', seg }));
+    g.position.set(...pos(...o));
+    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...d).normalize());
+    return g;
   };
+  /**
+   * Raccord rapide au bout d'un boyau débranché : six-pans vissé dans l'écrou du boyau, corps, bague à crans, et son bouchon
+   * de caoutchouc avec sa lanière. o : dos du raccord ; d : direction du boyau à son bout ; r : rayon du boyau.
+   */
+  const raccordRapide = (o, d, r, material = 'zinc') => {
+    const k = (l) => l.map(([a, t]) => [a * r, t * r]);
+    const D = new THREE.Vector3(...d).normalize(), au = (t, h = 0) => P([[o[0] + D.x * t * r, o[1] + h * r, o[2] + D.z * t * r]])[0];
+    return S.group(
+      tourD(k([[0.7, -0.6], [0.7, 0], [1.28, 0], [1.4, 0.1], [1.4, 0.8], [1.28, 0.9], [0.9, 0.9]]), material, o, d, 6),
+      tourD(k([[0.9, 0.85], [1.18, 0.9], [1.18, 1.15], [1.02, 1.2], [1.02, 1.45], [1.48, 1.45], [1.6, 1.55], [1.6, 1.95], [1.5, 2], [1.5, 2.1], [1.6, 2.15], [1.6, 2.75], [1.48, 2.85], [1.2, 2.85], [1.2, 3.1]]), material, o, d, 20),
+      tourD(k([[1.22, 3], [1.5, 3], [1.58, 3.08], [1.58, 3.95], [1.45, 4.15], [0, 4.2]]), 'rubber', o, d, 20),
+      // Lanière : anneau autour du corps, puis brin qui passe par-dessus la bague jusqu'au bouchon.
+      tourD(k([[1.02, 1.24], [1.2, 1.24], [1.2, 1.4], [1.02, 1.4]]), 'rubber', o, d, 16),
+      S.tube([au(1.32, 1.15), au(1.5, 1.72), au(2.3, 1.95), au(3.2, 1.85), au(3.6, 1.55)], 0.12 * r * IN, 'plastic', { seg: 10, radial: 5 }),
+    );
+  };
+  /** Boyau du circuit d'eau, de sa prise au dos de son raccord rapide (ou à son bout couché au fond du bac). */
+  const boyau = (cle, o = {}) => {
+    const b = G.BOYAUX[cle], [p, d] = b.de, [f, df] = b.fin;
+    return brancher(prise(pos(...p), d), prise(pos(...f), df.map((c) => -c)), b.r * IN, {
+      versA: b.vers, raccordB: { adapt: false }, via: P(b.via), mou: b.mou, ...o,
+    });
+  };
+  // Le bac et le moteur, que les boyaux contournent.
+  const BAC = [-L / 2, L / 2, 0, 33.94, -D / 2, D / 2].map((v) => v * IN);
+  const MOTEUR = [xa - 2.3 - L / 2, xa + 2.3 - L / 2, ya - 2.3, ya + 2.3, MOT.fond[0] - 0.6 - D / 2, zM - D / 2].map((v) => v * IN);
   const rArbre = COTE.arbre.d / 2;
 
   // --- Moteur hydraulique orbital (1) : flasque carré, pilote, arbre, palier, corps à orifices, gérotor, fond.
@@ -141,11 +176,10 @@ export function circuit(api, ctx) {
     put('6', S.group(hex(1, Math.min(x0, x1), Math.max(x0, x1), 'zinc', 'x', ya, G.zPort), tourX([[0, Math.min(x1, x2)], [0.42, Math.min(x1, x2)], [0.42, Math.max(x1, x2)], [0, Math.max(x1, x2)]], 'zinc', ya, G.zPort, 16)), [sx * 0.08, 0, -0.45]);
   }
   put('6', S.group(hex(0.75, ya + 2.25, ya + 2.5, 'zinc', 'y', xa, G.zDrain), tourY([[0, ya + 2.5], [0.28, ya + 2.5], [0.28, ya + 2.75], [0, ya + 2.75]], 'zinc', xa, G.zDrain, 16)), [0, 0.05, -0.45]);
-  for (const [cle, ref, rr] of [['pression', '7', 0.6], ['retourHyd', '7', 0.6], ['drain', '8', 0.37]]) {
+  for (const [cle, ref] of [['pression', '7'], ['retourHyd', '7'], ['drain', '8']]) {
     const b = G.BOYAUX[cle];
-    put(ref, S.hose(P(b.pts), b.r * IN), [0, 0.05, -0.5]);
-    const fin = b.pts[b.pts.length - 1];
-    put('9', raccordRapide(fin, '-z', rr), [0, 0, -0.62]);
+    put(ref, boyau(cle, { raccordA: { adapt: false }, boites: [BAC, MOTEUR] }), [0, 0.05, -0.5]);
+    put('9', raccordRapide(...b.fin, b.r), [0, 0, -0.62]);
   }
 
   // --- Soupape de sûreté sur un coude au bout arrière du collecteur (10, 11), retour au bac (12).
@@ -167,7 +201,7 @@ export function circuit(api, ctx) {
     tourX([[0, soupape.x - 1.4], [0.55, soupape.x - 1.4], [0.55, soupape.x - 0.5], [0, soupape.x - 0.5]], 'brass', y0 + 1.3, soupape.z, 24),
     hex(1, soupape.sortie[0], soupape.x - 1.4, 'brass', 'x', y0 + 1.3, soupape.z),
   ), [0, 0.25, -0.12]);
-  put('12', S.hose(P(G.BOYAUX.retour.pts), G.BOYAUX.retour.r * IN), [-0.12, 0.25, -0.1]);
+  put('12', boyau('retour', { sol: ctx.fond * IN }), [-0.12, 0.25, -0.1]);
 
   // --- Refoulement : mamelon (13), té (14), manomètre (15), boyau vers la foreuse (16) et son raccord rapide (17).
   const { avt, te } = G;
@@ -184,9 +218,8 @@ export function circuit(api, ctx) {
   const mano = S.gauge(rG * IN, { axis: 'z' });
   mano.position.set(...pos(avt[0], te.haut + 0.3 + 1.4 * rG, te.z));
   put('15', S.group(hex(1.375, te.haut, te.haut + 0.3, 'brass', 'y', avt[0], te.z), mano), [0, 0.15, 0.14]);
-  const ref = G.BOYAUX.refoulement;
-  put('16', S.hose(P(ref.pts), ref.r * IN), [0, 0, 0.3]);
-  put('17', raccordRapide(ref.pts[ref.pts.length - 1], 'z', 0.75, 'brass'), [0, 0, 0.42]);
+  put('16', boyau('refoulement', { boites: [BAC] }), [0, 0, 0.3]);
+  put('17', raccordRapide(...G.BOYAUX.refoulement.fin, G.BOYAUX.refoulement.r, 'brass'), [0, 0, 0.42]);
 
   // --- Aspiration : mamelon (18), raccord union (19), tuyau (20), clapet de pied à crépine (21).
   const A = G.ASP;
@@ -213,9 +246,8 @@ export function circuit(api, ctx) {
     hex(1.375, -1.45, -1.05, 'darkSteel', 'x', yM, zMan),
     tourX([[0, -1.95], [0.66, -1.95], [0.66, -1.45], [0, -1.45]], 'darkSteel', yM, zMan, 20),
   ), [-0.08, 0, 0]);
-  const arrivee = G.BOYAUX.arrivee;
-  put('22', S.hose(P(arrivee.pts), arrivee.r * IN), [-0.25, 0, 0]);
-  put('17', raccordRapide(arrivee.pts[arrivee.pts.length - 1], '-x', 0.75, 'brass'), [-0.35, 0, 0]);
+  put('22', boyau('arrivee', { raccordA: { adapt: false }, boites: [BAC] }), [-0.25, 0, 0]);
+  put('17', raccordRapide(...G.BOYAUX.arrivee.fin, G.BOYAUX.arrivee.r, 'brass'), [-0.35, 0, 0]);
 
   return { view: { dir: [-0.7, 0.6, -1] } };
 }
