@@ -503,7 +503,7 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
     // (en marchant, les pieds se posent plus près de la ligne de marche que debout : 14 cm entre les chevilles au lieu
     // de 24 ; valeur non validée)
     out.atterrit[i].q = -1; out.atterrit[i].s = -1; out.atterrit[i].qa = 0; // (pied posé, ou levé sans pas réglé : rempli plus bas)
-    const ec = ECART_PIEDS * (1 - (fixe ? SERRE_PIEDS * a * borne(A / A0) : 0)) * (1 + CH_ECART * ch);
+    const ec = ECART_PIEDS * (1 - (fixe ? SERRE_PIEDS * a * borne(A / A0) : 0)) * (1 + CH_ECART * ch + (out.ecartPlus || 0)); // (ecartPlus, facultatif : pieds écartés pendant un effort, pose-table.js)
     const cote = i === 0 ? ec : -ec; // gauche : +cote
     let x = p.x + ux * av * avant + fz * cote, z = p.z + uz * av * avant - fx * cote, yaw = cap;
     // (semelle entière sur le dessus ou en bas, pas à cheval sur le bord ; pied orienté comme il se posera : caleBord, ancrer)
@@ -537,7 +537,7 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
       Pa.pux = ux; Pa.puz = uz; Pa.pfx = fx; Pa.pfz = fz; Pa.pA = A; Pa.pcote = cote;
     }
     if (sd && fixe) { caleBord(sd, x, z, yawB, yawL, Pa ? Pa.niv : undefined, _cale); x += _cale.dx; z += _cale.dz; }
-    if (st) { ancrer(st, i, x, z, cap, leve, q, out.t, A, rho, _pied); x = _pied.x; z = _pied.z; yaw = _pied.yaw; haut = Math.max(haut, _pied.haut); }
+    if (st) { ancrer(st, i, x, z, cap, leve, q, out.t, out.ecartPlus > 0 && Math.abs(v) < 0.02 ? 0 : A, rho, _pied); x = _pied.x; z = _pied.z; yaw = _pied.yaw; haut = Math.max(haut, _pied.haut); }
     // Pied levé : sa hauteur passe de celle du sol où il a quitté terre à celle du sol où il se posera, au lieu de
     // suivre le sol sous lui. Une marche (plateforme) se descend ou se monte ainsi pendant tout le pas, et le bassin
     // (posé sur le pied le plus bas) ne tombe plus de 15 cm d'une image à l'autre.
