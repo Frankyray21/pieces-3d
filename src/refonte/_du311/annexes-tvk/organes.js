@@ -188,7 +188,7 @@ export const P238 = (api0, o = {}) => {
   });
   // coupleur rapide sous la poignée, avec ses deux cache-poussière à lanière
   const e = plus([L0[0] - 0.127, yL - 0.134, L0[2]], [-0.35, -0.94, 0], 0.013), d = [-0.349, -0.937, 0], q = (k) => plus(e, d, k);
-  if (!l) api.part('9', fondre(vers(e, d, mamelon(0.0085, N4, 0.034, 'brass'))), [-0.03, -0.09, 0]);
+  api.part('9', fondre(vers(e, d, mamelon(0.0085, N4, 0.034, 'brass'))), [-0.03, -0.09, 0]);
   api.part('2', fondre(vers(q(0.026), d, hexa(0.019, 0, 0.012, 'zinc'), S.lathe([[0, 0.012], [0.0125, 0.012], [0.0135, 0.014], [0.0135, 0.02], [0.0125, 0.0215], [0.0135, 0.023], [0.0135, 0.03], [0.012, 0.032], [0, 0.032]], 'zinc', { seg: 28 }))), [-0.05, -0.13, 0]);
   api.part('1', fondre(vers(q(0.056), d, cylY(0.0068, 0, 0.012, 'steel', 20), hexa(0.0175, 0.011, 0.023, 'zinc'), cylY(0.0068, 0.022, 0.03, 'zinc', 16))), [-0.08, -0.18, 0]);
   const lan = (k, dir, obj) => { const c = q(k), f = plus(c, dir, 0.125); return fondre(G(vers(c, d, S.shell(0.0155, 0.0122, 0.003, 'plastic', { seg: 24 })), barre(plus(c, dir, 0.014), plus(f, dir, -0.012), 0.0022, 'plastic', 8), T(obj, f))); };

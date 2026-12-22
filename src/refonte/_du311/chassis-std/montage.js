@@ -37,7 +37,8 @@ export const P208L = [
   ['34', 'P410', [-0.28, 0.98, 0.61], null, [0.2, 0.9, 0.7]],
 ];
 /** 35 : sortie du coude à 45° au bout du tuyau d'air arrière (P292) ; le boyau rép. 3 de P430 s'y visse. */
-export const COUDE35 = { p: [-2.765, 1.147 + 0.128, -0.096 - 0.04], d: [0, Math.SQRT1_2, -Math.SQRT1_2] };
+const A35 = (282.97 * Math.PI) / 180, H35 = [Math.cos(A35), Math.sin(A35)]; // coude tournant orienté pour que le boyau de 2 po garde plus de 3 rayons
+export const COUDE35 = { p: [-2.765 + 0.04 * H35[0], 1.147 + 0.128, -0.096 + 0.04 * H35[1]], d: [H35[0] * Math.SQRT1_2, Math.SQRT1_2, H35[1] * Math.SQRT1_2] };
 /** Pivot de la glissière : dos de P180 (x −1,42) contre la plaque avant du porteur (x 1,993) ; hauteur lue sur P164. */
 export const PIVOT = [3.413, 0.905, 0];
 const pv = (x, y, z) => [PIVOT[0] + x, PIVOT[1] + y, PIVOT[2] + z];

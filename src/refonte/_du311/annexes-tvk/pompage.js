@@ -35,7 +35,7 @@ function moteur(l, m, boite, marque) {
     if (!l) g.add(q(G(bloc(0.21, 0.229, 0.16, 0.2, -0.018, 0.018, m, 0.004), tz([[0.214, yh + 0.012], [0.238, yh + 0.012], [0.226, yh + 0.07], [0.214, yh + 0.09]], 0.03, m), visDir([[0.236, yh + 0.036, 0]], [1, 0, 0], 0.008, 'zinc'))));
   }
   // capot du ventilateur et grille
-  g.add(S.lathe([[0.2, yh], [0.229, yh], [0.231, yh + 0.004], [0.231, yh + 0.075], [0.226, yh + 0.095], [0.19, 0.685], [0.168, 0.71], [0.15, 0.716], [0.13, 0.716], [0.13, 0.712], [0.2, 0.67], [0.2, yh]], m, { seg: sg }));
+  g.add(S.lathe([[0.2, yh], [0.229, yh], [0.231, yh + 0.004], [0.231, yh + 0.075], [0.226, yh + 0.095], [0.19, 0.685], [0.168, 0.71], [0.15, 0.716], [0.13, 0.716], [0.13, 0.712], [0.165, 0.703], [0.184, 0.68], [0.2, 0.6], [0.2, yh]], m, { seg: sg }));
   g.add(cylY(0.134, 0.69, 0.7, 'black', 28));
   for (let i = 0; i < (l ? 6 : 11); i++) { const n = l ? 6 : 11, r = 0.022 + (0.108 * i) / (n - 1); g.add(T(new THREE.Mesh(new THREE.TorusGeometry(r, 0.0021, l ? 4 : 6, l ? 24 : 40), mat(m)), [0, 0.715, 0], [PI / 2, 0, 0])); }
   for (let i = 0; i < 4; i++) g.add(P(bloc(0, 0.133, 0.71, 0.7165, -0.006, 0.006, m, 0.001), null, [0, (i * PI) / 2, 0]));
@@ -107,7 +107,7 @@ const D74 = { R: 0.085, yj: -0.122, yp: -YP2, ye: -0.235, X: X2, vp: [0.0524, 0.
 function groupe(std) {
   return (api, o = {}) => {
     const l = !!o.ensemble, y1 = BRIDE_POMPE, y2 = BRIDE_POMPE - PAS_POMPE;
-    api.part('4', fondre(moteur(l, std ? 'blue' : 'grey', std ? 'z' : 'x', std)), [0, 0.5, 0]);
+    api.part('4', fondre(moteur(l, std ? 'black' : 'grey', std ? 'z' : 'x', std)), [0, 0.5, 0]);
     // lanterne : deux brides, tube à deux regards, goussets de soudure
     const g = G(ty(rr(0.356, 0.356, 0.1779, 14), 0.018, 'rougeMRI', { y: -0.009, trous: [[0, 0, 0.09], ...trousC(4, 0.1397, 0.0085, PI / 4)] }), S.lathe([[0.088, -0.18], [0.105, -0.18], [0.105, -0.017], [0.088, -0.017], [0.088, -0.18]], 'rougeMRI', { seg: l ? 28 : 56 }));
     const bp = []; for (let i = 0; i < 48; i++) { const a = (i / 48) * 2 * PI; bp.push([Math.max(-0.112, Math.min(0.112, Math.cos(a) * 0.123)), Math.sin(a) * 0.123]); }
@@ -180,7 +180,7 @@ export const P212 = (api, o = {}) => {
     return { o: fondre(g), p: plus(fin, s, 0.008), d: s, fin: plus(fin, s, 0.03) };
   };
   const a1 = adapt(F.reservoirD, T25, 0.0318, [0, -1, 0], 0.105, 0.085), a3 = adapt(F.pompe1, T25, 0.0318, [-0.707, 0.707, 0], 0.075, 0.045);
-  const a2 = adapt(F.pompe2, T2, 0.0254, [0, 0.98, -0.2], 0.125, 0.12), a5a = adapt(F.reservoirAv, T25, 0.0254, [0, -0.42, 0.9], 0.11, 0.1);
+  const a2 = adapt(F.pompe2, T2, 0.0254, o.coude2 || [0, 0.98, -0.2], 0.125, 0.12), a5a = adapt(F.reservoirAv, T25, 0.0254, [0, -0.42, 0.9], 0.11, 0.1);
   const a5b = adapt(F.reservoirG, T25, 0.0254, [1, 0, 0], 0.09, 0.09), a4 = adapt(F.pompeDiesel, T2, 0.0254, null, 0.06, 0.05);
   const E = { a1: [0, 0.2, 0.2], a3: [-0.16, 0, 0.16], a2: [0.16, -0.12, 0.1], a5a: [0.2, 0.12, 0], a5b: [-0.1, 0.15, -0.2], a4: [0.2, -0.1, 0] };
   api.part('1', a1.o, E.a1); api.part('2', a2.o, E.a2); api.part('3', a3.o, E.a3); api.part('4', a4.o, E.a4); api.part('5', a5a.o, E.a5a); api.part('5', a5b.o, E.a5b);

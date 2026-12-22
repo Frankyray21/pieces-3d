@@ -3,9 +3,23 @@
 // Boyaux branchés : TOUJOURS src/refonte/_commun/raccords.js (prise, brancher), jamais boyau()/S.hose d'ici.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as S from '../../viewer/shapes.js';
+import * as formes from '../../viewer/shapes.js';
 import { mat, matBoyau, withFinish } from '../../viewer/materials.js';
 
+/**
+ * Sens d'un profil de tour [[r, y], …] : la matière doit rester à gauche du parcours, sinon la pièce se voit par le dedans.
+ * Un profil fermé (boucle, ou qui part de l'axe et y revient) écrit à l'endroit ou à l'envers (cote qui descend, symétrique
+ * par « s * y ») est remis dans le bon sens ; une peau ouverte, dont le côté est un choix, reste telle quelle.
+ */
+export function sensTour(p) {
+  const n = p.length, a = p[0], b = p[n - 1];
+  if (n < 3 || !((a[0] < 1e-6 && b[0] < 1e-6) || Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6)) return p;
+  let s = 0;
+  for (let i = 0; i < n; i++) { const u = p[i], v = p[(i + 1) % n]; s += u[0] * v[1] - v[0] * u[1]; }
+  return s < 0 ? [...p].reverse() : p;
+}
+/** Formes communes, avec un tour et une extrusion (épaisseur donnée négative) qui ne sortent jamais une pièce à l'envers. */
+const S = { ...formes, extrude: (pts, ep, m, o) => formes.extrude(pts, Math.abs(ep), m, o), lathe: (profil, m, o) => formes.lathe(sensTour(profil), m, o) };
 export { S, THREE };
 export const PI = Math.PI;
 export const rad = (d) => (d * PI) / 180;
@@ -33,6 +47,8 @@ export const M = {
   caoutchouc: 'rubber', plastique: 'plastic', moteurBleu: 'blue', grisElec: 'grey', blanc: 'white',
   /** Fonte peinte du même rouge, plus mate et grenue que la tôle. */
   get fonteR() { return matiere('fonteRougeDU', { color: 0xc23c1c, metalness: 0, roughness: 0.62, clearcoat: 0.22, clearcoatRoughness: 0.45 }, 'paint', { fine: 0.07, wave: 0.015 }); },
+  /** Fût de vérin : tube étiré, peinture tendue et brillante, un ton plus clair que la tôle poudreuse du châssis. */
+  get fut() { return matiere('futRougeDU', { color: 0xdd4f22, metalness: 0, roughness: 0.3, clearcoat: 0.75, clearcoatRoughness: 0.18 }, 'paint', { fine: 0.02, wave: 0.03 }); },
   /** Patins et maillons de chenille : acier trempé bruni, poli aux arêtes. */
   get chenille() { return matiere('acierChenille', { color: 0x6b6056, metalness: 0.75, roughness: 0.52 }, 'cast', { fine: 0.06, tint: 0.16 }); },
   /** Barres de guidage rectifiées ; plaques d'usure en polymère. */

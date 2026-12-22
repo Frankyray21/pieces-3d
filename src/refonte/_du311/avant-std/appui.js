@@ -1,4 +1,5 @@
 // P228 cadre d'appui de mât et supports du pont avant, bâti directement dans le repère de la machine (P230, quatre vues).
+import { imprime } from '../outils.js';
 import { S, G, T, V, PI, XP, ZP, XS, YS, fondre, tole, conge, rr, bloc, hss, soud, tuyau, poser, pose, axes, prise, nez, repere, J, droit, boutDroit, prisesDe, texte } from './base.js';
 const R = 'rougeMRI';
 /** Équerre pliée : contour horizontal [x, z] épais de t, entre deux hauteurs ; trous : percés à travers (facultatif). */
@@ -132,7 +133,7 @@ export function P228(api, opts = {}) {
   part('14', fondre(tole('z', conge([[XS(1096), YS(1182), 0.008], [XS(1044), YS(1182), 0.008], [XS(1044), YS(1163.5), 0.008], [XS(1096), YS(1163.5), 0.008]], 0), ZP(560.5), 0.006, R, [[XS(1093), YS(1172.5), 0.005], [XS(1047), YS(1172.5), 0.005]]), tole('y', conge([[XS(1096), ZP(560.5)], [XS(1044), ZP(560.5)], [XS(1044), ZP(548), 0.006], [XS(1096), ZP(548), 0.006]], 0), YS(1181), 0.006, R)), [0, 0, -0.6]);
   // ---- 18 panneau de manomètres : façade à six trous et grande échancrure, retour arrière boulonné
   const zf = ZP(568), xg = XS(1139.5);
-  part('18', panneau(api, zf, xg, e), [0, 0, -0.75]);
+  part('18', G(panneau(api, zf, xg, e), etiquettes(zf)), [0, 0, -0.75]);
   pr.panneau = prise([0.29, 1.354, zf], [0, 0, -1]);
   void texte; void tuyau; void prisesDe;
   return { view: { dir: [0.9, 0.55, -0.8], prises: pr } };
@@ -141,12 +142,15 @@ const seg2 = (e) => (e ? 18 : 32);
 /** Deux cercles fondus (tête d'eau) : entraxe 2a, rayon r. */
 const huitre = (a, r, n) => { const o = []; for (let i = 0; i <= n; i++) { const t = -PI * 0.62 + (i / n) * PI * 1.24; o.push([a + Math.cos(t) * r, Math.sin(t) * r]); } for (let i = 0; i <= n; i++) { const t = PI * 0.38 + (i / n) * PI * 1.24; o.push([-a + Math.cos(t) * r, Math.sin(t) * r]); } return o; };
 
+/** Panneau de manomètres : tôle grise laissée au naturel, une étiquette blanche en face de chaque cadran (U011, U099 rép. 4 ; noms de U105). */
+const GRIS = 'grey', NOMS = ['CIRCUIT HYDR.', 'AVANCE', 'ROTATION', 'RETENUE', 'ABAISSEMENT', 'EAU'];
+const etiquettes = (zf) => G(...CADRANS.map(([x, y], i) => T(imprime(`manoStd${i}`, 0.052, 0.017, (g, w, h) => { g.fillStyle = '#26282b'; g.font = `700 ${h * 0.46}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(NOMS[i], w / 2, h * 0.53, w * 0.9); }), [CADRANS[i % 2 ? 0 : 1][0] - (i % 2 ? 0 : 0.004), y, zf - 0.0008], [0, PI, 0])));
 /** Trous du panneau : [x, y] machine, du haut vers le bas (P348 : pression, avance, rotation, retenue, abaissement, eau). */
 export const CADRANS = [[1167.5, 1061], [1150.5, 1079.5], [1167.5, 1099], [1150.5, 1118], [1167.5, 1185], [1150.5, 1204.5]].map(([a, b]) => [XS(a), YS(b)]);
 export function panneau(api, zf, xg, e, rayon = 0.0335) {
   const y0 = YS(1216), y1 = YS(1049.5), xr = 0.2885, t = 0.006, bas = YS(1178), haut = YS(1129.5), n = e ? 10 : 22, m = (bas + haut) / 2, r = (haut - bas) / 2, xc = XS(1150.5), ech = [];
   for (let i = 0; i <= n; i++) { const a = -PI / 2 + (i / n) * PI; ech.push([xc - Math.cos(a) * r * 0.86, m + Math.sin(a) * r]); }
-  return fondre(tole('z', [[xg, y0], ...[[xg, bas], ...ech, [xg, haut]], [xg, y1], [xr + 0.008, y1], [xr + 0.008, y0]].reverse(), zf + t / 2, t, 'rougeMRI', CADRANS.map(([x, y]) => [x, y, rayon])),
-    tole('x', conge([[zf + 0.008, y0], [zf + 0.105, y0, 0.01], [zf + 0.105, y1, 0.01], [zf + 0.008, y1]], 0), xr + t / 2, t, 'rougeMRI', [1.05, 1.354, 1.66].map((y) => [ZP(557), y, 0.0055])),
-    tole('y', [...arcs(xr + 0.008, zf + 0.008, 0.008, -1, -1, e), ...arcs(xr + 0.008, zf + 0.008, 0.002, -1, -1, e).reverse()], (y0 + y1) / 2, y1 - y0, 'rougeMRI'));
+  return fondre(tole('z', [[xg, y0], ...[[xg, bas], ...ech, [xg, haut]], [xg, y1], [xr + 0.008, y1], [xr + 0.008, y0]].reverse(), zf + t / 2, t, GRIS, CADRANS.map(([x, y]) => [x, y, rayon])),
+    tole('x', conge([[zf + 0.008, y0], [zf + 0.105, y0, 0.01], [zf + 0.105, y1, 0.01], [zf + 0.008, y1]], 0), xr + t / 2, t, GRIS, [1.05, 1.354, 1.66].map((y) => [ZP(557), y, 0.0055])),
+    tole('y', [...arcs(xr + 0.008, zf + 0.008, 0.008, -1, -1, e), ...arcs(xr + 0.008, zf + 0.008, 0.002, -1, -1, e).reverse()], (y0 + y1) / 2, y1 - y0, GRIS));
 }

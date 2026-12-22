@@ -54,12 +54,12 @@ const HUILE_R = 0.011;
 const flexibles = () => {
   const B = PRISES_HUILE, dep = prise(PORTS.depart.p, PORTS.depart.d), arr = prise(PORTS.arrivee.p, PORTS.arrivee.d);
   const bloc3 = [[-0.14, 0.158, -0.17, 0.14, -0.14, 0.14], [0.14, 0.172, -0.13, 0.13, -0.13, 0.13]];
-  const o = { sol: null, mou: 1.02, tours: 200, pas: 0.026, boites: bloc3, courbe: 10 };
+  const o = { sol: null, mou: 1, tours: 60, pas: 0.026, boites: bloc3, courbe: 5.5 };
   // photo de P306 : du bloc, les deux boyaux partent vers l'avant, descendent devant le palier, font une boucle vers le bas
   // (l'une dans l'autre, sans se croiser) et remontent droit dans les coudes du couvercle
   const f = (A, C, z, x, zd, y, nom) => { const zm = (z + zd) / 2, r = (zd - z) / 2; return brancher(A, C, HUILE_R, { ...o, versA: [1, 0, 0], versB: [0, -1, 0], via: [[0.253, 0.370, A.p.z], [0.274, 0.325, A.p.z], [0.272, 0.23, A.p.z], [x + 0.008, 0.10, (A.p.z + zd) / 2], [x, y + 0.03, zd], [x, y - r * 0.7, zm + r * 0.7], [x, y - r, zm], [x, y - r * 0.7, zm - r * 0.7], [x, y + 0.004, z]], circuit: nom }); };
-  return G(f(arr, prise(B.refoulement.p, [1, 0, 0]), B.refoulement.p[2], 0.238, 0.165, -0.055, ['huile-pression', 'Huile sous pression vers le filtre', 'Pompe à huile du compresseur', 'Bloc du filtre']),
-    f(dep, prise(B.entree.p, [1, 0, 0]), 0, 0.250, 0.125, -0.055, ['huile-filtree', 'Huile filtrée vers le vilebrequin', 'Bloc du filtre', "Couvercle d'entrée d'huile"]));
+  return G(f(arr, prise(B.refoulement.p, [1, 0, 0]), B.refoulement.p[2], 0.238, 0.215, -0.085, ['huile-pression', 'Huile sous pression vers le filtre', 'Pompe à huile du compresseur', 'Bloc du filtre']),
+    f(dep, prise(B.entree.p, [1, 0, 0]), 0, 0.250, 0.118, -0.055, ['huile-filtree', 'Huile filtrée vers le vilebrequin', 'Bloc du filtre', "Couvercle d'entrée d'huile"]));
 };
 
 export const P282 = (id) => (api, opts = {}) => {

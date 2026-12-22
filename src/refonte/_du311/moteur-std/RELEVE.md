@@ -30,3 +30,4 @@ P220 branche 8 sur moteur_A et 9 sur moteur_B, le schéma P506 dit l'inverse (8 
 - P276 : bouts d'après P510 et P512 ; les boyaux sont plus courts que la liste (30, 25, 40, 44 et 45 po), le mou réel n'est pas dessiné.
 - Teintes d'après U105. Boyau de remplissage et évent : pièces de P224, dessinées en contexte hors du mode ensemble, d'où un bout LIBRE à l'audit.
 - P276 seule : raccords d'arrivée montrés en contexte ; l'audit les compte en partie LIBRES, tous sont branchés dans P246.
+Filtre à air (P274) et refroidisseur (P270) reculés de 4 cm : ils sortaient de la tôle ajourée du capot (U011, U099).

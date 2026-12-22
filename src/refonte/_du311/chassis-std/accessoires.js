@@ -1,7 +1,8 @@
 // P010, hors des feuilles : coffrets électriques (ligne 1, contenu en P542), roue de secours (3), télécommande ERIS sur son pied (5),
 // câble CAN de 50 pi lové (4). Places : planche P010 ; formes et couleurs : photos U046, U099, U112.
-import { S, T, G, M, PI, fondre, tole, conge, bloc, cylE, bague, tuyau, rect, imprime, texte, V } from '../outils.js';
+import { THREE, S, T, G, M, PI, fondre, tole, conge, bloc, cylE, bague, tuyau, rect, imprime, V } from '../outils.js';
 import { roue } from '../porteur-std/roues.js';
+import { inoxBrosse } from './habillage.js';
 
 /** Panneau d'alimentation principal : façade vers −X ; w = z, h = y ; origine au coin bas, milieu de la façade. */
 export function panneauArriere() {
@@ -28,13 +29,14 @@ export function panneauArriere() {
 }
 /** Coffret inox avant droit : porte vers +Z, charnières à gauche, deux loquets, étiquette ; équerres au support. */
 export function coffretAvant() {
-  const [x0, x1, y0, y1, z0, z1] = [0.356, 0.975, 1.08, 1.67, 0.60, 0.85], t = 0.004, o = [];
-  o.push(bloc(x0, x1, y0, y1, z0, z1 - 0.03, M.inox, 0.004), bloc(x0 - 0.004, x1 + 0.004, y0 - 0.004, y1 + 0.004, z1 - 0.026, z1, M.inox, 0.005), bloc(x0 - 0.02, x1 + 0.02, y1 + 0.004, y1 + 0.008, z0 - 0.005, z1 + 0.025, M.inox, 0.0015));
-  for (const y of [1.20, 1.55]) o.push(cylE('y', y - 0.03, y + 0.03, 0.007, x0 - 0.006, z1 - 0.024, M.inox, 12), cylE('z', z1 - 0.002, z1 + 0.012, 0.014, x1 - 0.05, y, M.inox, 18), bloc(x1 - 0.062, x1 - 0.038, y - 0.004, y + 0.004, z1 + 0.010, z1 + 0.017, 'steel', 0.001));
+  const [x0, x1, y0, y1, z0, z1] = [0.356, 0.975, 1.08, 1.67, 0.60, 0.85], IX = inoxBrosse(), o = [];
+  o.push(bloc(x0, x1, y0, y1, z0, z1 - 0.03, IX, 0.004), bloc(x0 - 0.004, x1 + 0.004, y0 - 0.004, y1 + 0.004, z1 - 0.026, z1, IX, 0.005), T(new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0 - 0.004, y1 - y0 - 0.004), inoxBrosse(true)), [(x0 + x1) / 2, (y0 + y1) / 2, z1 + 0.0003]), bloc(x0 - 0.02, x1 + 0.02, y1 + 0.004, y1 + 0.008, z0 - 0.005, z1 + 0.025, IX, 0.0015));
+  for (const y of [1.20, 1.55]) o.push(cylE('y', y - 0.03, y + 0.03, 0.007, x0 - 0.006, z1 - 0.024, IX, 12), cylE('z', z1 - 0.002, z1 + 0.012, 0.014, x1 - 0.05, y, IX, 18), bloc(x1 - 0.062, x1 - 0.038, y - 0.004, y + 0.004, z1 + 0.010, z1 + 0.017, 'steel', 0.001));
   for (const x of [x0 + 0.12, x0 + 0.22, x0 + 0.32, x0 + 0.42]) o.push(cylE('y', y0 - 0.03, y0 + 0.002, 0.014, x, 0.70, 'black', 12));
   o.push(bloc(x0 + 0.05, x1 - 0.05, y0 + 0.05, y0 + 0.09, z0 - 0.02, z0, M.rouge), bloc(x0 + 0.05, x1 - 0.05, y1 - 0.12, y1 - 0.08, z0 - 0.02, z0, M.rouge));
-  void t;
-  return G(fondre(...o), T(G(texte('DANGER', 0.13, 0.045, { fond: '#c62c22', encre: '#ffffff' })), [0.80, 1.60, z1 + 0.0012]));
+  // étiquette rouge à flèche blanche, en haut à droite de la porte (U099 ; petit texte illisible sur la photo, montré en traits)
+  const fleche = imprime('du-coffret-fleche', 0.15, 0.062, (g, W, H) => { g.fillStyle = '#c3303a'; g.fillRect(0, 0, W, H); g.fillStyle = '#f4f1ec'; g.beginPath(); [[0.12, 0.36], [0.62, 0.36], [0.62, 0.16], [0.92, 0.48], [0.62, 0.80], [0.62, 0.60], [0.12, 0.60]].forEach(([a, c], k) => g[k ? 'lineTo' : 'moveTo'](a * W, c * H)); g.fill(); g.fillRect(W * 0.08, H * 0.08, W * 0.4, H * 0.07); g.fillRect(W * 0.08, H * 0.86, W * 0.62, H * 0.06); });
+  return G(fondre(...o), T(G(fleche), [0.86, 1.605, z1 + 0.0008]));
 }
 /** Roue de secours, debout à côté de la machine comme sur la planche. */
 export const roueSecours = () => { const o = roue(true); o.position.set(0.78, 0.546, 2.88); return G(o); };
@@ -58,6 +60,20 @@ export function eris() {
   for (const s of [-1, 1]) pied.push(S.rod([s * 0.20, H - 0.015, 0.14], [s * 0.29, 0.012, 0.36], 0.0155, 'steel', 12), S.rod([s * 0.292, 0.03, 0.364], [s * 0.296, 0, 0.373], 0.021, 'rubber', 12));
   pied.push(S.rod([0, H - 0.015, -0.08], [0, 0.012, -0.36], 0.0155, 'steel', 12), S.rod([0, 0.03, -0.354], [0, 0, -0.364], 0.021, 'rubber', 12), S.rod([-0.25, 0.36, 0.262], [0.25, 0.36, 0.262], 0.009, 'steel', 10), S.rod([0, H - 0.06, -0.09], [0, 0.36, 0.262], 0.011, 'steel', 10), S.nut(0.022, 0.014, 'steel', { pos: [0, 0.372, 0.262] }));
   return T(G(tete, fondre(...pied)), [2.06, 0, 2.69], [0, PI / 2, 0]);
+}
+/** Câbles du boîtier P374 : du connecteur, le long du flanc de la cabine, puis par-dessous son arête vers l'intérieur (trajet supposé). */
+export function cablesP374() {
+  const o = [], tube = (p, r, seg) => S.tube(p, r, 'black', { seg, radial: 6 });
+  o.push(tube([[-0.29, 1.42, -0.62], [-0.289, 1.39, -0.626], [-0.286, 1.34, -0.629], [-0.285, 1.22, -0.629], [-0.285, 1.13, -0.628], [-0.286, 1.095, -0.612], [-0.288, 1.105, -0.588], [-0.29, 1.18, -0.58], [-0.33, 1.28, -0.575]], 0.0045, 44));
+  o.push(tube([[-0.41, 1.42, -0.62], [-0.408, 1.385, -0.624], [-0.40, 1.32, -0.62], [-0.385, 1.27, -0.605], [-0.36, 1.26, -0.585], [-0.33, 1.28, -0.575]], 0.0045, 30));
+  for (const y of [1.32, 1.19]) o.push(S.box(0.026, 0.012, 0.012, 'black', { r: 0.002, pos: [-0.281, y, -0.628] }), S.bolt(0.0048, 0.01, 'zinc', { axis: '-z', pos: [-0.273, y, -0.634] }));
+  return fondre(...o);
+}
+/** Câble de la sonde du petit réservoir avant gauche (P218) : du connecteur, le long du flanc du châssis derrière la roue, vers le tableau de manomètres. */
+export function cableP218() {
+  const o = [S.tube([[0.955, 0.412, -0.812], [0.985, 0.412, -0.80], [1.02, 0.425, -0.73], [1.035, 0.46, -0.61], [1.04, 0.52, -0.535], [1.04, 0.62, -0.519], [1.04, 0.80, -0.519], [1.02, 0.92, -0.519], [0.965, 1.02, -0.505], [0.90, 1.075, -0.46], [0.84, 1.09, -0.40]], 0.0035, 'black', { seg: 60, radial: 6 })];
+  for (const [y, x] of [[0.60, 1.04], [0.80, 1.04]]) o.push(S.box(0.026, 0.010, 0.011, 'black', { r: 0.002, pos: [x + 0.006, y, -0.5185] }), S.bolt(0.0048, 0.01, 'zinc', { axis: '-z', pos: [x + 0.013, y, -0.523] }));
+  return fondre(...o);
 }
 /** Câble CAN de 50 pi (15,2 m) : Ø 14 mm, sept tours lovés au sol, un bout au pupitre, connecteur rond à l'autre. */
 export function cableCan() {

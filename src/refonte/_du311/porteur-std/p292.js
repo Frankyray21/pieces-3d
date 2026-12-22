@@ -110,7 +110,7 @@ export function P292(api, opts = {}) {
   [-1, 1].forEach((s, i) => {
     const z = (s * (0.62 + ZP(1015))) / 2, w = ZP(1015) - 0.62, bas = V([XB(1275), YB(903), z]), a = Math.atan2(dv.y, dv.x);
     const pl = (d0, d1, ep, off, m, l = w, r = 0.02) => { const c = bas.clone().addScaledVector(dv, (d0 + d1) / 2).addScaledVector(nv, off); const o = S.extrude(rr(d1 - d0, l, r, 3), ep, m); const g = G(o); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(dv, V([0, 0, 1]), dv.clone().cross(V([0, 0, 1])))); g.position.copy(c); return g; }; void a;
-    un('48', pl(-0.055, 0.262, 0.0095, -0.0085, 'rubber', w - 0.012), [-0.4, -0.12, s * 0.3], { noLabel: i > 0 });
+    un('48', pl(-0.055, 0.218, 0.0095, -0.0085, 'rubber', w - 0.012), [-0.4, -0.12, s * 0.3], { noLabel: i > 0 });
     un('49', pl(-0.05, -0.012, 0.0065, -0.0165, R, w - 0.03, 0.002), [-0.45, -0.2, s * 0.3], { noLabel: i > 0 });
     for (const d of [-0.125, -0.042, 0.042, 0.125]) bo88.push([bas.clone().addScaledVector(dv, -0.031).addScaledVector(nv, 0.0035).add(V([0, 0, d])).toArray(), nv.toArray()]);
   });
@@ -215,12 +215,14 @@ export function P292(api, opts = {}) {
   ['A', 'B'].forEach((n, i) => { const q = pm(MOT[n]); un('22', fondre(pose(G(brideSAE(0.0205, e, 0.014)), repere(q.p, q.d, [0, 1, 0]))), V(q.d).multiplyScalar(0.25).add(V([-0.55, 0.4, 0])).toArray(), { noLabel: i > 0 }); api.prises[`moteur_${n}`] = { p: q.p, d: q.d, r: 0.024, bride: true }; });
   // freins : un raccord et un té par orifice d'essieu ; le reste des raccords droits M14 ferme les orifices de purge
   let n19 = 0; const d19 = (p, d, nom) => { const q = visse(api, '19', droit(6, 6), [[0, boutDroit(6, 6), 0], Y1], p, d, null, [p[0] > 0 ? 0.55 : -0.55, 0.25, 0], nom, 0.009); void n19++; return q; };
+  // té à écrou tournant sur la branche (FA01007) : les deux sorties sont à l'horizontale, sous le réservoir de carburant qui passe juste au-dessus
+  const teBranche = (a) => { const q = J[a], w = q * 1.9, h = q * 1.4 + w * 0.9, y = w * 0.5, m = () => G(S.lathe([[0, y], [q * 0.86, y], [q * 0.86, y + q * 0.35], [q, y + q * 0.45], [q, y + q * 1.25], [q * 0.6, y + q * 1.8], [q * 0.42, y + q * 1.8], [q * 0.42, y + q * 0.9], [0, y + q * 0.9]], 'zinc', { seg: 16 })); return fondre(S.nut(q * 2.3, q * 1.3, 'zinc', { pos: [0, q * 0.65, 0] }), S.cyl(q, h, 'zinc', { seg: 16, pos: [0, h / 2, 0] }), T(S.box(w, w, w, 'zinc', { r: w * 0.15 }), [0, h, 0]), ...[-1, 1].map((k) => T(m(), [0, h, 0], [0, 0, k * PI / 2]))); };
   // P508 : par essieu, deux tés du même côté (service et stationnement : gauche à l'avant, droite à l'arrière) et deux raccords nus de l'autre
   [[XE, 'av', -1], [-XE, 'ar', 1]].forEach(([x, n, st0], j) => ['service', 'stationnement'].forEach((f, i) => {
     const [a, b, c] = PORTS_ESSIEU[i], z = Math.abs(c), px = x + (x > 0 ? -a : a);
     const q = d19([px, YE + b, st0 * z], Y1), M = repere(q.p, q.d, [0, 0, -st0]), bt = boutTe(6), nom = `essieu_${n}_${f}`;
-    un('71', pose(G(te(6)), M), [x > 0 ? 0.55 : -0.55, 0.32, 0], { noLabel: i + j > 0 });
-    for (const [m, w, d] of [['a', bt.droit, Y1], ['b', bt.cote, [1, 0, 0]]]) api.prises[`${nom}_${m}`] = { p: V(w).applyMatrix4(M), d: V(d).transformDirection(M), male: true, r: 0.009 };
+    un('71', pose(G(teBranche(6)), M), [x > 0 ? 0.55 : -0.55, 0.32, 0], { noLabel: i + j > 0 });
+    for (const [m, w, d] of [['a', [-bt.cote[0], bt.cote[1], 0], [-1, 0, 0]], ['b', bt.cote, [1, 0, 0]]]) api.prises[`${nom}_${m}`] = { p: V(w).applyMatrix4(M), d: V(d).transformDirection(M), male: true, r: 0.009 };
     d19([px, YE + b, -st0 * z], Y1, `${nom}_x`);
   }));
   { // anciens noms

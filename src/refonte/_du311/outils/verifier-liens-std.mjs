@@ -18,7 +18,7 @@ const huit = /^(moteur[AB]|retourMine|refoulement)$/, LISTE = {
   P338: (n) => (huit.test(n) ? 8 : n === 'entreeEau' ? 16 : 6), P350: (n) => (n === 'aspiration_bas' ? 40 : 32), P376: () => 16, P240: () => 16, P270: () => 16, P188: (n) => ({ sortieForage: 24, entreeAir: 32 })[n] || 0,
   P380: (n) => (n === 'aspiration_100' ? 40 : 32), P234: (n) => (n === 'frein_accu' ? 12 : 6),
   P278: (n) => (/mano/.test(n) ? 4 : ({ collecteur_pompe_60cc: 32, collecteur_pompe_charge: 20, collecteur_drain_accu_frein: 12, collecteur_desaeration: 6, valve_P: 12, valve_T: 8 })[n] || (/^collecteur/.test(n) ? 16 : 6)),
-  P168: (n) => { const m = /^pc[GD](\d+)(av|ar)$/.exec(n); return !m ? 6 : m[1] === '3' || m[1] === '4' ? 12 : /^[567]$/.test(m[1]) ? (m[2] === 'ar' ? 8 : 6) : 6; },
+  P168: (n) => { const m = /^pc[GD](\d+)(av|ar)$/.exec(n); return !m ? 6 : m[1] === '3' || m[1] === '4' ? 12 : /^pcD([5-9]|10)a/.test(n) ? (m[2] === 'ar' ? 8 : 6) : 6; },
 };
 /** Grosseur du nez : champ taille, sinon rayon de boyau r (P292) ; 0 si inconnue. */
 const taille = (q, id, n) => q?.taille || LISTE[id]?.(n) || (q?.male && G.find((t) => Math.abs(RB[t] - q.r) < 1e-5)) || 0;
