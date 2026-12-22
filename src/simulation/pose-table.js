@@ -26,7 +26,7 @@ const H = V3(0, 1, 0), RAD = Math.PI / 180;
 // instants (s)
 const P = { tourne: [0, 2.2], touche: [0.55, 2.15], f1: 2.95, f2: 3.7, va: [3.7, 4.35], leve: [5.2, 7.0], bord: [7.05, 8.65], glisse: [8.8, 10.6],
   lache: 10.6, vers: [10.9, 12.15], prend: [11.95, 12.5], recule: [12.45, 14.1], porte: [13.3, 15.3], fin: 15.6 };
-const F = { prend: [-0.7, 0], glisse: [0.05, 1.35], bord: [1.4, 3.0], baisse: [3.05, 4.4], va: [4.45, 5.05], sort: [5.05, 5.75], recule: 6.35, plat: 7.4, pose: [7.3, 9.1], lache: [9.15, 9.8] };
+const F = { prend: [-0.7, 0], glisse: [0.05, 1.2], bord: [1.2, 3.1], baisse: [3.1, 4.4], va: [4.45, 5.05], sort: [5.05, 5.75], recule: 6.35, plat: 7.4, pose: [7.3, 9.1], lache: [9.15, 9.8] };
 // prises (m du bout de la lance ; m : du milieu du tube) et bassin → axe du tube (m)
 const PR = { hanche: { av: [PORT.devant.av, PORT.cote.av] }, tou: [-0.17, 0.24], sol: [1.1, 1.55], bord: [0.33, 0.78], caisse: [0.14, 0.56], videM: [-0.13, 0.31], finM: [-0.17, 0.24] };
 const R_HANCHE = 0.225, R_DEVANT = 0.3, D_DEVANT = 0.13, R_SOL = 0.34;
@@ -254,16 +254,17 @@ export function creerPoseTable({ longueur, rTube, creux, lance, L: LA, U: UA, ha
     for (let i = 0; i < 2; i++) {
       const d = mix(mix(mix(PR.caisse[i], PR.bord[i], kf), PR.sol[i], kb[i]), M + PR.finM[i], k1);
       const g = 1 - 0.45 * Math.max(entre(u, F.bord[0], F.bord[0] + 0.2, F.bord[1] - 0.2, F.bord[1]), entre(u, F.va[0], F.va[0] + 0.15, F.va[1] - 0.15, F.va[1]));
-      // la droite dessous tant que le haut du tube est au-dessus de l'épaule ; dessus avant de quitter le plancher (doigts hors
-      // de l'appui quand il couche le tube)
-      const kr = Math.min(lisse((u - F.sort[1]) / 0.5), 1 - lisse((u - F.recule - 0.3) / 0.8));
-      main(i, s, d, i ? 1 - lisse((u - F.sort[1] + 0.05) / 0.6) : 0, i ? mix(0.15, 1.4, kr) : 0.15, i ? -0.6 * kr : 0, w, g * w, 0.075 + 0.045 * (1 - w));
+      // la droite dessous tant que la lance n'est pas au plancher ; le tube sur ses deux appuis (plancher, Y), elle s'ouvre,
+      // redescend et le reprend comme au portage (coude bas) ; elle roule dessus quand il est à plat (doigts hors de l'appui)
+      const lib = i ? entre(u, F.va[0] - 0.1, F.va[0] + 0.25, F.va[0] + 0.4, F.va[0] + 0.95) : 0, kr = 1 - lisse((u - F.recule + 0.1) / 1.1);
+      main(i, s, d, i && u < F.va[0] + 0.29 ? 1 : 0, i ? mix(0.15, R_COTE, kr) : 0.15, i && u > F.va[0] + 0.29 ? -PORT.cote.biais * kr : 0, w * (1 - lib), Math.min(g * w, 1 - lib), 0.075 + 0.045 * Math.max(1 - w, lib));
       const leve = 0.08 * (1 - w) * (u > F.lache[0] ? 1 : 0.5); mains[i].poignet.y += leve; mains[i].prise.point.y += leve;
     }
     const wP = Math.min(lisse((u + 0.7) / 0.7), 1 - lisse((u - F.lache[0]) / 0.6));
     const sol = entre(u, F.baisse[0] + 0.1, F.baisse[1] - 0.1, F.baisse[1], F.va[1] + 0.1), tou = entre(u, F.sort[1], F.recule, F.recule + 0.1, F.plat);
     const pousse = 1 - lisse((u - 0.3) / 1.2), pose = lisse((u - F.pose[0] - 0.7) / 0.9);
-    out.plie = wP * (0.02 + 0.2 * sol + 0.07 * tou + 0.07 * pose); out.penche = wP * (0.05 + 0.2 * sol + 0.05 * tou + 0.24 * pousse + 0.2 * pose);
+    out.plie = wP * (0.02 + 0.2 * sol + 0.07 * tou + 0.07 * pose); const va = entre(u, F.va[0] - 0.1, F.va[0] + 0.15, F.va[0] + 0.3, F.va[1] + 0.3); // (une main dessus : il reste près du tube)
+    out.penche = wP * (0.05 + 0.2 * sol + 0.16 * va + 0.05 * tou + 0.24 * pousse + 0.2 * pose);
     out.tourneMax = 0.1; out.hanche = 0; out.incline = 0;
     out.regard.copy(lance); vise(u, 0.2, 1, L_BORD); vise(u, F.bord[0], F.bord[0] + 0.5, point(s, 0.1, _r)); vise(u, F.va[0] + 0.1, F.sort[0] + 0.1, creux);
     vise(u, F.recule, F.recule + 0.6, _r.copy(C_PLACE));
