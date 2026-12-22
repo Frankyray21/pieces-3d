@@ -109,7 +109,7 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
     (base.auto ||= new THREE.Vector3()).copy(v);
     if (saut) { // autre scène, ou cadrage posé ailleurs d'un coup : rien ne vole d'une vue à l'autre
       rendu = null;
-      if (autre) { prise = null; veut = false; }
+      if (autre) { prise = null; veut = false; pres = null; }
       if (autre || trajet?.retour) finir();
       if (autre && !essai) { voulu.decal.set(0, 0, 0); voulu.zoom = 1; copier(montre, voulu); } // (les deux scènes n'ont pas la même échelle)
     }
@@ -164,6 +164,37 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
     const fin = etat(); copier(fin, voulu);
     trajet = { t: 0, T: calme.matches ? 0 : T_VUE, de, vers: fin, a0: aCoupe, a1: aCoupe + tour(a - aCoupe), retour };
   }
+  // cliquer un nom : la caméra s'approche de sa pièce (PRES : part de la distance qui reste, à l'œil) ; un second clic, ou
+  // « Vue de départ », la ramène d'où elle venait
+  const PRES = 0.45;
+  let pres = null; // { nom, avant (réglages d'avant), libre (la vue n'était pas prise) }
+  /** (cx, cy) : la pièce, en px de la fenêtre. */
+  function approcher(cx, cy, nom) {
+    if (!base.pret) return;
+    if (pres?.nom === nom) { reculer(); return; }
+    if (!pres) { pres = { libre: !prise && !veut, avant: etat() }; copier(pres.avant, voulu); }
+    pres.nom = nom;
+    saisir();
+    // la pièce est où le regard perce le plan de la coupe ; coupe vue par la tranche : au plus près de l'axe du trou
+    const d = rayon(cx, cy).clone(), P = new THREE.Vector3(), b = d.dot(trou.axe), e = pos.dot(trou.axe);
+    const n = new THREE.Vector3(0, 0, 1).applyAxisAngle(trou.axe, -aCoupe), dn = d.dot(n);
+    let t = -pos.dot(n) / dn;
+    P.copy(pos).addScaledVector(d, t);
+    if (!(t > 0) || Math.abs(dn) < 0.2 || P.addScaledVector(trou.axe, -P.dot(trou.axe)).length() > 2.5 * trou.rayon) t = b * b > 0.88 ? (trou.bout - e) / b : (b * e - pos.dot(d)) / (1 - b * b);
+    if (!(t > 0)) return;
+    P.copy(pos).addScaledVector(d, t);
+    const v = etat(); v.lacet = voulu.lacet; v.tangage = voulu.tangage;
+    v.decal.copy(P).sub(base.v);
+    const loin = t * d.dot(direction(v, _w).negate()); // de la caméra à la pièce, le long du regard
+    v.zoom = Math.max(bornerZoom((PRES * loin) / base.r), sortie(P, direction(v, _w)) / base.r, (0.4 * trou.rayon) / tanV() / base.r);
+    rejoindre(v, aCoupe);
+  }
+  function reculer() {
+    const { avant, libre } = pres;
+    pres = null;
+    if (!libre) rejoindre(avant, aCoupe); else if (enSequence()) { avantBout = avant; garderAngle(); } else vueDepart();
+  }
+
   /** Le cadrage automatique reprend, en douceur, d'où l'utilisateur l'avait laissé. */
   function lacher() {
     if (prise) {
@@ -171,7 +202,7 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
       horsAxeTourne(rendu.v, -1); rendu.c.sub(ecartV); rendu.v.sub(ecartV); // (poser le lui rendra)
       prise = null;
     }
-    essai = null; veut = false;
+    essai = null; veut = false; pres = null;
   }
   /** Revenir au cadrage prévu (en douceur) : la caméra est rendue à la vue. */
   function vueDepart() { lacher(); avantBout = null; rejoindre(etat(), 0, true); }
@@ -546,7 +577,33 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
   // Vue « Tête » : double-clic sur une pièce = l'ouvrir pour voir dedans (ou la refermer) ; ailleurs : vue de départ.
   let doigt = false; // (au doigt, deux touchers rapides ouvrent une pièce mais n'effacent pas la vue choisie)
   vue.addEventListener('pointerdown', (ev) => { doigt = ev.pointerType === 'touch'; }, true);
-  vue.addEventListener('dblclick', (ev) => { if (bouge || ev.target.closest('button')) return; if (!ouvrirSous(ev.clientX, ev.clientY) && !doigt) vueDepart(); });
+  /** Nom de pièce sous (cx, cy) : { el, nom, x, y } ; (x, y) : le bout de son trait, sur la pièce. Les noms laissent passer
+   *  les gestes (pointer-events: none) : glisser à partir d'un nom tourne toujours la vue. */
+  function nomSous(cx, cy) {
+    if (panneau.classList.contains('sans-aides')) return null;
+    for (const el of vue.querySelectorAll('.sm-coupe-noms.visibles > .allume')) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) continue;
+      const e = r.width / (el.offsetWidth || 1), v = (n) => (parseFloat(el.style.getPropertyValue(n)) || 0) * e;
+      return { el, nom: (el.querySelector('b') || el).textContent, x: r.left + v('--dx'), y: el.classList.contains('bas') ? r.top - v('--l') - 2 * e : r.bottom + v('--l') + 2 * e };
+    }
+    return null;
+  }
+  let tNom = -1e9, nomVise = null, tVise = 0;
+  vue.addEventListener('click', (ev) => {
+    if (bouge || ev.detail > 1 || ev.target.closest('button')) return;
+    const n = nomSous(ev.clientX, ev.clientY);
+    if (n) { tNom = maintenant(); approcher(n.x, n.y, n.nom); }
+  });
+  vue.addEventListener('pointermove', (ev) => { // (le nom qu'on peut cliquer se cerne)
+    if (ev.pointerType !== 'mouse' || ev.buttons || maintenant() - tVise < 50) return;
+    tVise = maintenant();
+    const el = nomSous(ev.clientX, ev.clientY)?.el || null;
+    if (el === nomVise) return;
+    nomVise?.classList.remove('vise'); el?.classList.add('vise');
+    nomVise = el; vue.classList.toggle('sur-nom', !!el);
+  });
+  vue.addEventListener('dblclick', (ev) => { if (bouge || maintenant() - tNom < 700 || ev.target.closest('button')) return; if (!ouvrirSous(ev.clientX, ev.clientY) && !doigt) vueDepart(); });
   // vue de départ : l'aide des gestes revient, et le clavier reste à la vue (le bouton se cache)
   bDepart.addEventListener('click', (ev) => { vueDepart(); panneau.classList.remove('explore'); vue.focus({ preventScroll: true }); parSouris = ev.detail > 0; });
 
@@ -642,7 +699,7 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
       return {
         voulu: { lacet: voulu.lacet, tangage: voulu.tangage, zoom: voulu.zoom, decal: voulu.decal.toArray() },
         montre: { lacet: montre.lacet, tangage: montre.tangage, zoom: montre.zoom, decal: montre.decal.toArray() },
-        coupe: aCoupe, camera: aCam, haut, dist: rayonVu, pos: pos.toArray(), dir: dir.toArray(), prise: !!prise, tournee: explore(), enRoute: !!trajet || !!elan, scene: trou.scene, base: base.v.toArray(),
+        coupe: aCoupe, camera: aCam, haut, dist: rayonVu, pos: pos.toArray(), dir: dir.toArray(), prise: !!prise, tournee: explore(), pres: pres?.nom || null, enRoute: !!trajet || !!elan, scene: trou.scene, base: base.v.toArray(),
       };
     },
   };

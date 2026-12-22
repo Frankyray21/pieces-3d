@@ -9,6 +9,9 @@
   .sm-coupe-vue:has(> .sm-regle.droite:not([hidden])):not(:has(.sm-repere-vues:not([hidden]))) > .sm-repere { right: auto; left: var(--marge); justify-items: start; }
   .sm-coupe .sm-coupe-vue:has(> .sm-regle.droite:not([hidden])):not(:has(.sm-repere-vues:not([hidden]))) > :is(.sm-coupe-ralenti, .sm-accelere) { left: calc(var(--marge) + 126px * var(--kc)); }
 }
+/* nom de pièce sous la souris : on peut le cliquer, la caméra s'en approche */
+.sm-coupe-vue.sur-nom { cursor: pointer; }
+.sm-coupe-noms > span.vise { box-shadow: 0 0 0 2px #ffb366; }
 .sm-coupe-vue:focus { outline: none; }
 .sm-coupe-vue:focus-visible { outline: 2px solid #ffb366; outline-offset: -2px; }
 .sm-repere { position: absolute; right: var(--marge); top: var(--marge); z-index: 2; display: grid; justify-items: end; gap: 6px; cursor: default; }

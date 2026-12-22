@@ -105,6 +105,7 @@ const GESTES_COUPE = (tactile) => [
   ['Tourner', `${tactile ? 'Glisser un doigt' : 'Glisser, ou ↑ ↓'} : le tour complet ; l'angle reste d'une étape à l'autre`],
   ['Zoomer', tactile ? 'Pincer avec deux doigts' : 'Molette, vers l\'endroit pointé'],
   ['Déplacer', tactile ? 'Glisser avec deux doigts' : 'Glisser avec le clic droit'],
+  ['Approcher', `${tactile ? 'Toucher' : 'Cliquer'} le nom d'une pièce ; encore une fois : revenir`],
   ['Ouvrir', `${tactile ? 'Deux touchers' : 'Double-clic'} sur une pièce de la head (tête)`],
   ['Revenir', 'Bouton « Vue de départ »'],
 ];
@@ -112,7 +113,7 @@ const RACCOURCIS_COUPE = [
   ['Espace', 'Lecture ou pause'],
   ['← →', 'Étape précédente ou suivante (aussi avec une télécommande)'],
   ['P', 'Pas à pas : arrêt à la fin de chaque étape'],
-  ['R', 'Revoir le coup de l\'étape, au ralenti'],
+  ['R', 'Revoir le coup de l\'étape, au ralenti (ou cliquer la barre orange)'],
   ['1 à 5', 'Face, Dos, Dessus, Dessous, Bout'],
   ['0', 'Vue de départ (l\'étape ne change pas)'],
   ['W A S D', 'Avancer, reculer, aller de côté'],

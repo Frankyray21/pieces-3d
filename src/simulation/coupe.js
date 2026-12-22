@@ -58,7 +58,8 @@ import { COLLET, FREIN, PROF_SEQUENCE, T_ENSEMBLES, T_LONG, T_RANGS, T_SORTIE, a
 import './coupe-trajet.css';
 import { creerRegle } from './coupe-regle.js';
 import { ligneAuDoigt } from './coupe-ligne.js';
-import { coupARevoir, direEtapeGardee, lienCatalogue, suivreVues } from './coupe-commandes.js';
+import { coupARevoir, coupsDe, direEtapeGardee, lienCatalogue, suivreVues } from './coupe-commandes.js';
+import { creerAvance } from './coupe-avance.js';
 import { creerOrientation } from './coupe-orientation.js';
 import { imageDeCoupe } from './coupe-image.js';
 import { creerFinesse, creerRepos, refaireReflets, surContexte } from './coupe-fluide.js';
@@ -1789,6 +1790,13 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (!b || !seq) return;
     const a = b.dataset.seq;
     if (a === 'lecture') basculer(); else if (a === 'pas') pasAPas(); else if (a === 'revoir') revoir(); else voisin(a === 'prec' ? -1 : 1);
+  });
+  // barre de la séquence : cliquer ou glisser y va (coupe-avance.js)
+  let pauseAvant = false;
+  creerAvance(barreSeq.querySelector('.sm-seq-barre'), {
+    etapes: () => CHAPITRES.map((c, i) => ({ nom: ETAPES[i].court, duree: dureeChap(c), coups: coupsDe(c) })),
+    aller(i, t, premier) { if (!seq) return; if (premier) commencerFondu(); allerInstant(i, t); seq.tr = null; },
+    tenir(on) { if (!seq) return; if (on) { pauseAvant = seq.pause && !seq.fini; seq.fini = seq.attend = false; seq.pause = true; } else seq.pause = pauseAvant; majBarre(); },
   });
   bSequence.addEventListener('click', () => {
     if (!seq) reprendre();

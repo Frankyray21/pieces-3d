@@ -1,0 +1,20 @@
+/* Coupe du trou : la barre de la séquence (coupe-avance.js), fine au repos, plus épaisse sous la souris. On l'attrape un peu au-dessus et
+   au-dessous du trait ; les boutons de la barre passent devant. */
+.sm-seq-barre { cursor: pointer; touch-action: none; transition: height .12s; }
+.sm-seq-barre::before { content: ''; position: absolute; left: 0; right: 0; top: -7px; bottom: -8px; }
+.sm-seq-barre > i { z-index: 0; pointer-events: none; }
+.sm-seq > .sm-btn { z-index: 1; }
+.sm-avance-reperes { position: absolute; inset: 0; pointer-events: none; }
+.sm-avance-reperes > * { position: absolute; top: 0; bottom: 0; width: 1.5px; margin-left: -.75px; background: rgba(20, 10, 3, .75); opacity: 0; }
+.sm-avance-reperes > b { width: 4px; margin-left: -2px; border-radius: 1px; background: #ffe9c9; opacity: .75; } /* un coup */
+.sm-seq-barre:is(:hover, .tenue) { height: 9px; background: rgba(255, 255, 255, .26); }
+.sm-seq-barre:is(:hover, .tenue) .sm-avance-reperes > * { opacity: 1; }
+.sm-avance-bulle {
+  z-index: 4;
+  position: absolute; bottom: calc(100% + 5px); left: 0; margin: 0; padding: 3px 10px; border-radius: 7px; border: 1px solid rgba(255, 179, 102, .7);
+  background: rgba(10, 14, 19, .96); color: #fff; font: 600 calc(14.5px * var(--ech, 1))/1.3 'IBM Plex Sans', system-ui, sans-serif; white-space: nowrap; pointer-events: none;
+}
+.sm-avance-bulle[hidden] { display: none; }
+.sm-avance-bulle b { color: #ffb366; font-variant-numeric: tabular-nums; }
+.sm-avance-bulle em { margin-left: .4em; padding: 0 .45em; border-radius: 5px; background: #ffd166; color: #2b1000; font-style: normal; }
+@media (pointer: coarse) { .sm-seq-barre { height: 6px; } .sm-seq-barre::before { top: -9px; } }

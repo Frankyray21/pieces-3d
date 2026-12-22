@@ -139,12 +139,13 @@ export function suivreVues(panneau, surAutre) {
 }
 
 // ---------------------------------------------------------------- « Revoir le coup »
-const AVANT_COUP = 0.5; // s avant le ralenti (valeur à l'œil)
+export const AVANT_COUP = 0.5; // s avant le ralenti (valeur à l'œil)
+/** Débuts (s) des coups d'une étape : ses ralentis (rythmes : coupe-coups.js). */
+export const coupsDe = (c) => (c.rythme || []).filter((q, i, l) => q.marque && !l[i - 1]?.marque).map((q) => q.t0);
 /** Où reprendre (s dans l'étape c, au temps t) pour revoir son coup : un peu avant le dernier ralenti commencé, ou avant le
  *  premier. Deux appuis de suite : le coup d'avant. null : pas de coup dans cette étape. (Rythmes : coupe-coups.js.) */
 export function coupARevoir(c, t = 0) {
-  const debuts = (c.rythme || []).filter((q, i, l) => q.marque && !l[i - 1]?.marque).map((q) => q.t0);
-  const d = debuts.filter((x) => t > x + 1).at(-1) ?? debuts[0];
+  const debuts = coupsDe(c), d = debuts.filter((x) => t > x + 1).at(-1) ?? debuts[0];
   return d == null ? null : Math.max(0, d - AVANT_COUP);
 }
 
