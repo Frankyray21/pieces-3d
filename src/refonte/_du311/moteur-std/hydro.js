@@ -61,7 +61,7 @@ export const OB = {
   A: { p: [BL.x1, 1.822, -0.706], d: [1, 0, 0], e: [0, -1, 0] }, B: { p: [BL.x1, 1.79, -0.795], d: [1, 0, 0], e: [0, -1, 0] },
   s2A: { p: [BL.x0, 1.885, -0.712], d: [-1, 0, 0], e: [0, -1, 0] }, s2B: { p: [BL.x0, 1.805, -0.79], d: [-1, 0, 0], e: [0, -1, 0] },
   IN: { p: [-1.57, 1.862, BL.z0], d: [0, 0, -1], e: [0, -1, 0] }, H: { p: [-1.62, 1.79, BL.z0], d: [0, 0, -1], e: [0, -1, 0] },
-  T: { p: [BL.x1, 1.90, -0.755], d: [1, 0, 0], e: [0, 0.72, 0.69] },
+  T: { p: [BL.x1, 1.90, -0.755], d: [1, 0, 0], e: [0, 0.93, 0.36] },
 };
 export const blocSurp = (e) => G(pave(BL.x0, BL.x1, BL.y0, BL.y1, BL.z0, BL.z1, 'zinc', 0.002), ...(e ? [] : [[-1.60, 1.90], [-1.60, 1.83], [-1.56, 1.80]].map(([x, y]) => G(rond([x, y, BL.z0], [0, 0, -1], [[0, 0], [0.009, 0], [0.009, 0.002], [0.005, 0.002], [0.004, 0], [0, 0]], 'zinc', 18)))), ...(e ? [] : [vis([[-1.63, 1.915, BL.z0], [-1.558, 1.915, BL.z0]], 0.0064, { axis: '-z', m: 'blackOxide', tete: 'cap' }), T(S.nameplate(0.05, 0.02), [-1.594, 1.775, BL.z0 - 0.0008], [0, PI, 0]), rond([-1.565, 1.938, -0.80], [0, 1, 0], [[0, 0], [0.008, 0], [0.008, 0.003], [0, 0.003]], 'zinc', 16)]));
 /** Multiplicateur de pression (n° 16), axe selon X ; IN et R au bout +X, H au bout -X. */
@@ -83,9 +83,9 @@ export function raccordsSurp() {
   const k = (n) => coudeP(OB[n].p, OB[n].d, OB[n].e, 8), t = te(OB.T.p, OB.T.d, OB.T.e, 12), red = t.q.map((q) => reduction(q));
   const ad = (o) => { const a = droit(o.p, o.d, 8); return a; };
   const i69 = { IN: ad({ ...MO.IN, d: [1, 0, 0] }), R: ad({ ...MO.R, d: [1, 0, 0] }), H: ad({ ...MO.H, d: [-1, 0, 0] }) };
-  const av = (q, m) => V(q.p).addScaledVector(V(q.d), m), i44 = { IN: coudeP(av(i69.IN.q, 0.003), [1, 0, 0], [0, 0.45, -0.9], 8), R: coudeP(av(i69.R.q, 0.003), [1, 0, 0], [0, -0.2, -1], 8), H: coudeP(av(i69.H.q, 0.003), [-1, 0, 0], [0, -0.2, -1], 8) };
+  const av = (q, m) => V(q.p).addScaledVector(V(q.d), m), i44 = { IN: coudeP(av(i69.IN.q, 0.003), [1, 0, 0], [-0.15, 0.55, -0.82], 8), R: coudeP(av(i69.R.q, 0.003), [1, 0, 0], [0.42, 0.88, -0.2], 8), H: coudeP(av(i69.H.q, 0.003), [-1, 0, 0], [0, -0.2, -1], 8) };
   const A3 = droit(en262(-0.108, -0.008, -0.017), [-1, 0, 0], 8), B3 = droit(en262(-0.108, -0.02, 0.015), [-1, 0, 0], 8);
-  const T1 = droit(en262(-0.107, 0.13, 0.036), [-1, 0, 0], 12), tv = te(V(T1.q.p).addScaledVector(V(T1.q.d), 0.003), [-1, 0, 0], [0, 1, 0.35], 12), rv = reduction(tv.q[0]);
+  const T1 = droit(en262(-0.107, 0.13, 0.036), [-1, 0, 0], 12), tv = te(V(T1.q.p).addScaledVector(V(T1.q.d), 0.003), [-1, 0, 0], [0, 1, -0.05], 12), rv = reduction(tv.q[0]);
   const s2A = droit(en260(-0.107, -0.098, 0.061), [1, 0, 0], 8), s2B = droit(en260(0.107, -0.098, 0.061), [1, 0, 0], 8);
   return { c: { A: k('A'), B: k('B'), s2A: k('s2A'), s2B: k('s2B'), IN: k('IN'), H: k('H') }, t, red, i69, i44, A3, B3, T1, tv, rv, s2A, s2B };
 }
@@ -94,15 +94,15 @@ const reduction = (q) => { const d = V(q.d), p = V(q.p).addScaledVector(d, -R[12
 /** Origine de P276 : centre du bloc de surpression. */
 export const O276 = [-1.594, 1.85, -0.755];
 export const P276 = (api, opts = {}) => {
-  const { pt, pr, e } = chantier(api, opts, O276), r = raccordsSurp(), h = 0.0112, m = { raccordA: { adapt: false }, raccordB: { adapt: false }, sol: 1.12, tours: e ? 60 : 150, pas: e ? 0.03 : 0.02, courbe: 5.5, radial: e ? 7 : 10 };
+  const { pt, pr, e } = chantier(api, opts, O276), r = raccordsSurp(), h = 0.0112, m = { raccordA: { adapt: false }, raccordB: { adapt: false }, sol: 1.12, tours: e ? 60 : 150, pas: e ? 0.03 : 0.02, courbe: 5.5, radial: e ? 6 : 10 };
   // obstacles : pompes, bloc, distributeur, filtres, multiplicateur
   const bo = [[-1.70, -1.49, 1.40, 1.625, -0.63, -0.34], [-1.685, -1.515, 1.43, 1.64, -0.90, -0.62], [-1.649, -1.539, 1.761, 1.94, -0.835, -0.675], [-1.492, -1.386, 1.606, 1.95, -0.83, -0.43], [-1.645, -1.285, 1.298, 1.40, -0.862, -0.758], [-1.886, -1.766, 1.585, 1.80, -0.772, -0.652]];
   const b = (ref, A, B, via, ecl, circ, o = {}) => pt(ref, brancher(A.q, B.q, h, { ...m, via, mou: 1.0, circuit: ['translation-surpression', ...circ], ...o }), ecl, { brut: true, noLabel: !!o.muet });
-  b(1, r.A3, r.c.A, [[-1.60, 1.765, -0.60], [-1.685, 1.73, -0.545], [-1.70, 1.69, -0.46], [-1.62, 1.665, -0.42], [-1.54, 1.665, -0.50], [-1.518, 1.69, -0.63]], [0.1, -0.1, 0.15], ['Translation A', 'Distributeur, section de translation A', 'Bloc de surpression A'], { boites: bo });
-  b(1, r.B3, r.c.B, [[-1.59, 1.75, -0.575], [-1.72, 1.71, -0.57], [-1.76, 1.68, -0.68], [-1.72, 1.67, -0.80], [-1.62, 1.665, -0.86], [-1.53, 1.675, -0.84]], [0.1, -0.16, 0.05], ['Translation B', 'Distributeur, section de translation B', 'Bloc de surpression B'], { boites: bo, muet: true });
-  b(1, r.c.IN, r.i44.IN, [[-1.55, 1.74, -0.885], [-1.48, 1.60, -0.945], [-1.33, 1.48, -0.95]], [0.1, -0.1, -0.2], ['Alimentation du multiplicateur', 'Bloc de surpression', 'Multiplicateur IN'], { boites: bo, muet: true });
-  b(3, r.i44.R, { q: r.red[1].q }, [[-1.25, 1.31, -0.96], [-1.21, 1.45, -1.0], [-1.33, 1.70, -0.99], [-1.44, 1.80, -0.92]], [0.18, 0, -0.2], ['Retour du multiplicateur', 'Multiplicateur R', 'Bloc de surpression T'], { boites: bo });
-  b(2, { q: r.red[0].q }, r.rv, [[-1.52, 2.03, -0.67], [-1.53, 2.07, -0.6], [-1.545, 2.05, -0.535]], [0.08, 0.2, 0], ['Retour', 'Bloc de surpression T', 'Distributeur T'], { boites: bo });
+  b(1, r.A3, r.c.A, [[-1.62, 1.765, -0.60], [-1.70, 1.74, -0.545], [-1.715, 1.69, -0.45], [-1.62, 1.655, -0.41], [-1.54, 1.655, -0.50], [-1.518, 1.69, -0.65]], [0.1, -0.1, 0.15], ['Translation A', 'Distributeur, section de translation A', 'Bloc de surpression A'], { boites: bo });
+  b(1, r.B3, r.c.B, [[-1.59, 1.75, -0.575], [-1.72, 1.71, -0.57], [-1.76, 1.68, -0.68], [-1.72, 1.67, -0.80], [-1.62, 1.655, -0.87], [-1.535, 1.65, -0.835]], [0.1, -0.16, 0.05], ['Translation B', 'Distributeur, section de translation B', 'Bloc de surpression B'], { boites: bo, muet: true });
+  b(1, r.c.IN, r.i44.IN, [[-1.56, 1.70, -0.90], [-1.51, 1.585, -0.965], [-1.38, 1.52, -0.985]], [0.1, -0.1, -0.2], ['Alimentation du multiplicateur', 'Bloc de surpression', 'Multiplicateur IN'], { boites: bo, muet: true });
+  b(3, r.i44.R, { q: r.red[1].q }, [[-1.17, 1.52, -0.87], [-1.20, 1.64, -0.90], [-1.33, 1.71, -0.89]], [0.18, 0, -0.2], ['Retour du multiplicateur', 'Multiplicateur R', 'Bloc de surpression T'], { boites: bo });
+  b(2, { q: r.red[0].q }, r.rv, [[-1.512, 2.09, -0.67], [-1.52, 2.125, -0.62], [-1.53, 2.09, -0.567]], [0.08, 0.2, 0], ['Retour', 'Bloc de surpression T', 'Distributeur T'], { boites: bo });
   b(4, r.i44.H, r.c.H, [[-1.70, 1.33, -0.92], [-1.74, 1.42, -0.98], [-1.70, 1.60, -0.97], [-1.63, 1.70, -0.90]], [-0.1, -0.1, -0.24], ['Haute pression', 'Multiplicateur H', 'Bloc de surpression'], { boites: bo });
   b(5, r.c.s2A, r.s2A, [[-1.68, 1.76, -0.70], [-1.71, 1.62, -0.60], [-1.80, 1.50, -0.62], [-1.96, 1.42, -0.72], [-2.09, 1.44, -0.771]], [-0.2, -0.05, 0.1], ['Translation A, haute pression', 'Bloc de surpression', 'Collecteur de translation 2A'], { boites: bo });
   b(5, r.c.s2B, r.s2B, [[-1.685, 1.68, -0.79], [-1.72, 1.45, -0.80], [-1.80, 1.28, -0.80], [-1.95, 1.21, -0.79], [-2.09, 1.23, -0.771]], [-0.2, -0.15, 0], ['Translation B, haute pression', 'Bloc de surpression', 'Collecteur de translation 2B'], { boites: bo, muet: true });
