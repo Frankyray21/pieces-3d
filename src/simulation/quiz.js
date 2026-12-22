@@ -108,7 +108,7 @@ const SECU = {
   // source : bandeaux de l'app (STM, étape 5) : « attendre que tout soit arrêté (rotation, treuil) » ; verrou tiré,
   // voyant rouge ; enceinte.js
   entrer: {
-    q: 'Le treuil est arrêté, le tube plein est sorti. Comment l\'aide-foreur entre-t-il dans l\'enceinte\u00a0?',
+    q: 'Le treuil est arrêté : il reste à sortir le tube plein des tiges. Comment l\'aide-foreur entre-t-il dans l\'enceinte\u00a0?',
     choix: ['Tout est arrêté : il tire le verrou, puis ouvre la porte', 'Il ouvre la porte pendant que le treuil finit de tourner', 'Il ouvre la porte et laisse le foreur continuer'],
     bonne: 0,
     pourquoi: 'Verrou tiré, voyant rouge : plus rien d\'hydraulique ne peut marcher.',
