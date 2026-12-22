@@ -162,7 +162,7 @@ const COUPS_SONORES = {
   pompe: [[0, 'eau', { a: 1.4 }]], // l'eau pousse le tube vide
   arrive: [[COUPS.toc, 'toc']],
   pression: [[POSE.cede, 'pop']],
-  verrouille: [[COUPS.clac, 'clac'], [COUPS.bute, 'butee']],
+  verrouille: [[COUPS.clac, 'clac']],
   reprise: [[COUPS.avance, 'coup']],
 };
 // Bruits qui n'ont pas d'éclat : la bille qui rebondit sur son siège (tete-bille.js : 3 contacts), la pompe qui repart

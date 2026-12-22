@@ -32,7 +32,7 @@ import { buildProcedural } from '../viewer/assembly.js';
 import { creerVerre } from './coupe-verre.js';
 import { creerReel, modelesFins } from './tete-reel.js';
 import { asseoirBille, placeAssise, cheminBille, cotesIndicateur, creerBagueSouple } from './tete-bille.js';
-import { COUPS, pousseVerrous, avanceReglage, SERRE } from './coupe-coups.js';
+import { COUPS, jourCasse, pousseVerrous, avanceReglage, SERRE } from './coupe-coups.js';
 import { sectionPlane, PAS_HACHURES } from '../viewer/materials.js';
 import * as S from '../viewer/shapes.js';
 import { lisereBouge, geometrieAretes, REMPLI_BOUGE_TETE, LISERE_TRAIT, LARGEUR_TRAIT, TRAIT_PX } from './lisere.js';
@@ -846,7 +846,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
       }
     } else if (k < 0.1) {
       // les tiges montent : d'abord de la course des soupapes et du ressort (le tube reste), puis la carotte casse
-      h = (DV + TR) * entre(k, 0.005, 0.065) + (RECUL - DV - TR) * entre(k, 0.068, 0.095);
+      h = (DV + TR) * entre(k, 0.005, 0.065) + (RECUL - DV - TR) * jourCasse(k);
       dz = Math.max(-TR, DV - h);
       const casse = k >= 0.066;
       allume('ressort', casse ? 'interieur' : 'soupapes', 'ecrouBas', 'exterieur', 'bouchon'); // bouchon : pièce de la tête nommée dans la vidéo Fordia
@@ -910,11 +910,6 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
       // Vitesses à l'œil, valeurs non validées.
       const K_POSE = 0.85, APPROCHE = 0.3;
       monte = k < 0.8 ? APPROCHE + (2.6 - APPROCHE) * (0.8 - k) / 0.12 : APPROCHE * Math.max(0, K_POSE - k) / (K_POSE - 0.8);
-      // tentative de remontée (chapitre 19, k 0,93 à 0,95) : la carotte pousserait le tube vers le haut ; le bec des
-      // verrous ouverts bute contre le bas du raccord de verrouillage, 0,5 mm plus haut (jeu de lcBas) : il ne monte pas plus
-      const essai = k > 0.93 ? Math.sin(Math.PI * entre(k, 0.93, 0.952)) : 0;
-      pousse = essai;
-      if (essai > 0) monte = (lcBas - hautBec) * Math.min(1, 1.6 * essai);
       visibleTete = k >= 0.68;
       bl = cheminBille(k, INDICATEUR); // bille et bague indicatrice (tete-bille.js) : avant la bague jusqu'au coup de pression
       // verrous : pressés contre l'alésage tant que le tube descend et pendant le coup de pression, puis ils s'ouvrent
@@ -962,7 +957,6 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
           else if (ouvre > 0.02) contacts.push(['verrous', 'sortent', 0, 1]);
         } else if (k < 0.955) {
           texte = 'Le tube ne peut plus remonter : si le core (carotte) le pousse vers le haut, le bec des latches (verrous) bute contre le bas du locking coupling (raccord de verrouillage). Mal verrouillé, il remonterait dans les rods (tiges) en forant (vidéo Fordia 3:03).';
-          if (k >= COUPS.bute && essai > 0.05) contacts.push(['verrous', 'bloqués !', -1, 0, 'choc'], ['raccordV', 'retient', 1, 0]);
         } else texte = 'Tube verrouillé : les tiges redescendent, la couronne revient au fond du trou ; le forage peut reprendre.';
         centre = (xPivot + lcBas) / 2 + 0.014 * K_D; largeur = k < 0.955 ? 0.17 : 0.24; plan = 'verrouille';
       }

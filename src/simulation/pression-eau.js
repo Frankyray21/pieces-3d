@@ -2,8 +2,9 @@
 // le manomètre WATER PUMP de la console de la STM-1500 (stm-1500.js). Les deux affichent donc la même pression au
 // même moment du cycle :
 //   - forage : pression de pompage (normale), proportionnelle au débit de la pompe ;
-//   - tube plein (fin de passe, passe 0,96 → 1) : la carotte pousse le tube, les soupapes d'arrêt (shut-off valves)
-//     gonflent et bouchent l'eau : la pression monte franchement (vidéo Fordia « Core barrel », 1:03) ;
+//   - tube plein (fin de passe) : la carotte pousse le tube, les soupapes d'arrêt (shut-off valves) s'élargissent, à peine
+//     plus de pression ; elles touchent la paroi (FERME), l'eau ne passe plus : ALORS la pression monte franchement
+//     (vidéo Fordia « Core barrel », 1:03 ; avant, l'aiguille était au rouge avant la fermeture : l'effet avant la cause) ;
 //   - tube vide pompé (k 0,68 → 0,86) : pression de pompage ;
 //   - tube vide posé : la pression monte de 600 psi au-dessus du pompage (bague indicatrice de pose) tant que la bille
 //     tient ; la bague cède, la bille passe d'un coup sec et la pression retombe (moments : POSE) (Fordia 2:51, 3:13) ;
@@ -29,12 +30,16 @@ export const debitDe = (k, eau) => (k != null ? (k < 0.68 ? 0 : entre(k, 0.68, 0
  *  Au ralenti du chapitre (1 s = 0,00133), la bille passe en 0,4 s. Valeurs non validées, réglées à l'œil. */
 export const POSE = { monte: 0.8615, cede: 0.8855, sort: 0.88595, tombe: 0.8861, calme: 0.88705, coule: 0.8885 };
 
-/** Pression d'eau (psi) et ce qui la fait monter : ferme (soupapes du tube plein, 0 → 1) et pic (coup de pression de
+/** Tube plein (passe) : les soupapes touchent la paroi, l'eau ne passe plus (COUPS.ferme, coupe-coups.js) ; et la part de la
+ *  montée déjà faite à ce moment (l'eau se serre en passant ; valeur non validée, à l'œil). */
+export const FERME = 0.9895, SERREE = 0.12;
+
+/** Pression d'eau (psi) et ce qui la fait monter : ferme (soupapes du tube plein, 0 → 1 ; monte : fermées, l'aiguille part) et pic (coup de pression de
  *  la pose, 0 → 1 → 0) ; retombe : la bille a passé la bague indicatrice. La pression monte vite, puis plafonne tant que la
  *  bague résiste ; elle retombe d'un coup quand elle cède. */
 export function pressionDe(k, passe, debit) {
-  const ferme = k == null ? entre(passe, 0.96, 1) : 0;
+  const ferme = k == null ? SERREE * entre(passe, 0.98, FERME) + (1 - SERREE) * entre(passe, FERME, FERME + 0.005) : 0;
   const pic = k == null || k <= POSE.monte ? 0 : k < POSE.cede ? 1 - (1 - (k - POSE.monte) / (POSE.cede - POSE.monte)) ** 2.2 : 1 - entre(k, POSE.cede, POSE.coule);
   const psi = debit < 0.02 ? 0 : PSI_EAU * debit + PSI_FERME * ferme + PSI_INDIC * pic;
-  return { psi, ferme, pic, retombe: k != null && k >= POSE.cede && k < 0.9 };
+  return { psi, ferme, monte: ferme > SERREE + 0.005, pic, retombe: k != null && k >= POSE.cede && k < 0.9 };
 }
