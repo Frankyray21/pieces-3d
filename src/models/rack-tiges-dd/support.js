@@ -6,6 +6,8 @@
 // Peinture : tout le support en rouge (demande du client ; le rapport le montre gris, pattes rouges).
 // Repère du support (debout) : X le long des traverses, Y le long des poteaux, +Z côté tiges, −Z côté mur.
 
+import { salir } from '../plancher-dd/matieres.js';
+
 export const IN = 0.0254;
 export const T2 = 2 * IN, T15 = 1.5 * IN, T25 = 2.5 * IN; // profilés HSS carrés (estimés)
 export const NQ = { od: 0.0699, id: 0.0603, len: 3, cols: 23, rows: 8 };
@@ -166,6 +168,8 @@ export function P01(api, opts = {}) {
   const seen = new Set();
   const put = (ref, obj, pos, explode) => {
     S.at(obj, pos);
+    // Support peint, en service sur le plancher : poussière sur les dessus, boue aux pattes (chaînes et goupilles comprises).
+    salir(obj, { poussiere: 0.5, teintes: { red: 0xa8261f } });
     api.part(ref, obj, explode, { noLabel: seen.has(ref) });
     seen.add(ref);
   };

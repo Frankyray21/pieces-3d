@@ -24,11 +24,16 @@
 // percées, boulons de 3/8 po. Ruban isolant blanc et attache autobloquante tels
 // qu'on les voit sur la photo.
 //
+// Audit des raccords (scripts/audit-raccords.mjs) : pas de boyau ici. Le câble entre directement dans les fiches, dont le
+// corps de caoutchouc moulé sert de presse-étoupe (deux « SANS RACCORD ») ; ses deux amorces finissent par une coupe
+// nette, conducteurs visibles, parce que la photo coupe le câble : c'est voulu.
+//
 // Repère, en millimètres : y vers le haut, 0 à la face inférieure de la bague
 // d'accouplement (épaulement de la fiche mâle), x vers la droite de la photo,
 // z vers l'avant (côté de la photo). Modèle en mètres.
 import * as THREE from 'three';
-import { withFinish } from '../../viewer/materials.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { withFinish, mat } from '../../viewer/materials.js';
 import { avecPatine, patine } from '../patine-outils.js';
 
 const MM = 0.001;
@@ -168,7 +173,11 @@ function male(S) {
   // Ligne de moulage du corps, visible de haut en bas sur la photo (plan de joint du moule : deux lignes opposées).
   const joints = [100, 280].map((a) => {
     const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180);
-    return S.tube([[M.r1, M.y1 + 2], [(M.r0 - 1 + M.r1) / 2, (M.y1 - 10) / 2], [M.r0 - 1, -11]].map(([r, y]) => V3(r * c, y, r * s)), 0.7 * MM, caoutchouc(), { ends: 'none', seg: 2, radial: 6 });
+    const [p, q] = [[M.r1, M.y1 + 2], [M.r0 - 1, -11]].map(([r, y]) => new THREE.Vector3(...V3(r * c, y, r * s))), l = q.clone().sub(p);
+    const filet = S.group(S.cyl(0.7 * MM, l.length(), caoutchouc(), { seg: 6 }));
+    filet.position.copy(p).add(q).multiplyScalar(0.5);
+    filet.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), l.normalize());
+    return filet;
   });
   const broches = [...phases(), [0, 0]].map(([x, z], i) => {
     const r = i < 3 ? CONTACTS.broche - 0.6 : CONTACTS.terre - 0.6;
@@ -316,13 +325,51 @@ function attache(S) {
   return S.group(boucle, queue);
 }
 
-/** Repère 11 : amorce de câble portatif 3 × 4/0 AWG à gaine jaune, en haut (alimentation) et en bas. */
-function cableHaut(S) {
-  return S.tube([V3(0, FEMELLE.bout - 4, 0), V3(0, FEMELLE.bout + 120, 0), V3(0, FEMELLE.bout + 240, -6)], CABLE.r * MM, gaineJaune(), { ends: 'none', radial: 20 });
+/**
+ * Bout coupé d'un câble portatif 3 × 4/0 AWG, face vers +y : gaine jaune, bourrage noir, trois conducteurs de phase de
+ * 4/0 (19 torons de cuivre sous leur isolant) et trois petits conducteurs de terre dans les creux.
+ */
+function coupeCable(S) {
+  const g = S.group(), rg = CABLE.r, cu = [], iso = [];
+  g.add(S.lathe(P([[rg - 5, -8], [rg - 5, 0], [rg - 0.6, 0], [rg, -0.6], [rg, -8]]), gaineJaune(), { seg: 28 }));
+  g.add(S.cyl((rg - 4.6) * MM, 6 * MM, caoutchouc(), { pos: V3(0, -4.4, 0), seg: 24 }));
+  const conducteur = (x, z, ri, rc, hex) => {
+    iso.push(S.cyl(ri * MM, 3 * MM, caoutchoucSale(), { pos: V3(x, -1.9, z), seg: 18 }));
+    // Torons : un au centre, puis des couronnes de 6 et de 12.
+    const t = rc / (2 * hex + 1);
+    for (let k = 0; k <= hex; k++) for (let i = 0; i < (k ? 6 * k : 1); i++) {
+      const a = (i / Math.max(1, 6 * k)) * 2 * Math.PI, c = new THREE.ConeGeometry(t * 0.96 * MM, 0.5 * MM, 8, 1, true);
+      c.translate((x + 2 * t * k * Math.cos(a)) * MM, 0, (z + 2 * t * k * Math.sin(a)) * MM);
+      cu.push(c);
+    }
+  };
+  for (const a of [90, 210, 330].map((v) => (v * Math.PI) / 180)) {
+    conducteur(12 * Math.cos(a), 12 * Math.sin(a), 9.4, 6.7, 2);
+    conducteur(18 * Math.cos(a + Math.PI / 3), 18 * Math.sin(a + Math.PI / 3), 4, 2.6, 1);
+  }
+  const m = new THREE.Mesh(mergeGeometries(cu), mat('copper'));
+  m.userData.noEdges = true;
+  g.add(...iso, m);
+  return g;
 }
+
+/** Repère 11 : amorce de câble portatif 3 × 4/0 AWG à gaine jaune, en haut (alimentation) et en bas, coupée net. */
+function amorce(S, pts) {
+  const g = S.group(S.tube(pts.map((q) => V3(...q)), CABLE.r * MM, gaineJaune(), { ends: 'none', radial: 20, seg: 32 }));
+  // La coupe est d'équerre à l'axe du câble, à son dernier point.
+  const fin = new THREE.Vector3(...V3(...pts.at(-1))), avant = new THREE.Vector3(...V3(...pts.at(-2)));
+  const c = coupeCable(S);
+  c.position.copy(fin);
+  c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), fin.clone().sub(avant).normalize());
+  g.add(c);
+  return g;
+}
+const cableHaut = (S) => amorce(S, [[0, FEMELLE.bout - 4, 0], [0, FEMELLE.bout + 120, 0], [0, FEMELLE.bout + 225, -1], [0, FEMELLE.bout + 240, -1.3]]);
+/** En bas, le câble de 57 mm ne se plie pas à la main : courbe d'environ 40 cm de rayon. */
 function cableBas(S) {
-  const y0 = MALE.bout.y + 4;
-  return S.tube([V3(0, y0, 0), V3(0, y0 - 70, 0), V3(-25, y0 - 150, 4), V3(-90, y0 - 205, 8)], CABLE.r * MM, gaineJaune(), { ends: 'none', radial: 20 });
+  const y0 = MALE.bout.y + 4, pts = [[0, y0, 0], [0, y0 - 60, 0]], Rc = 400;
+  for (let k = 1; k <= 8; k++) { const a = k * 0.085; pts.push([-Rc * (1 - Math.cos(a)), y0 - 60 - Rc * Math.sin(a), 6 * (1 - Math.cos(a * 2))]); }
+  return amorce(S, pts);
 }
 
 // ------------------------------------------------------------------ assemblage

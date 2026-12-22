@@ -178,6 +178,69 @@ const X_COUVERCLE = -1.5; // face avant des culasses de cylindre
 /** Trous de passage des huit goujons, [z, y, r]. */
 const trousGoujons = (r = 0.28) => GOUJONS.map((g) => [g.z, g.y, r]);
 
+const R_ORIFICE = 0.66; // entrée du taraudage de 1 po NPT (tuyau de 1,315 po), po
+
+/**
+ * Collecteur de refoulement, d'une seule peau : barreau aux coins ronds, arêtes des deux bouts adoucies, faces des bouts
+ * percées pour l'orifice taraudé.
+ */
+function collecteur(S, material) {
+  const c = RELEVE.collecteur, bout = 0.2, n = 9, yc = (c.y0 + c.y1) / 2, hy = (c.y1 - c.y0) / 2;
+  const tour = [[1, -1], [1, 1], [-1, 1], [-1, -1]].flatMap(([sx, sy], k) => Array.from({ length: n + 1 }, (_, i) => {
+    const a = (k - 1 + i / n) * (Math.PI / 2);
+    return [sx, sy, Math.cos(a), Math.sin(a)];
+  }));
+  /** Contour rentré de e : [x, y] (po). */
+  const contour = (e) => tour.map(([sx, sy, nx, ny]) => [sx * (c.x - c.r) + (c.r - e) * nx, yc + sy * (hy - c.r) + (c.r - e) * ny]);
+  const anneaux = [];
+  for (const s of [-1, 1]) {
+    for (let i = 0; i <= 5; i++) {
+      const f = ((s < 0 ? 5 - i : i) / 5) * (Math.PI / 2);
+      anneaux.push({ pts: contour(bout * (1 - Math.cos(f))), z: s * (c.z - bout * (1 - Math.sin(f))), cos: Math.cos(f), sin: s * Math.sin(f) });
+    }
+  }
+  const P = [], N = [];
+  const sommet = (a, i) => { P.push(...pos(a.pts[i][0], a.pts[i][1], a.z)); N.push(tour[i][2] * a.cos, tour[i][3] * a.cos, a.sin); };
+  for (let k = 0; k + 1 < anneaux.length; k++) {
+    const a = anneaux[k], b = anneaux[k + 1];
+    for (let i = 0; i < tour.length; i++) {
+      const j = (i + 1) % tour.length;
+      sommet(a, i); sommet(a, j); sommet(b, j);
+      sommet(a, i); sommet(b, j); sommet(b, i);
+    }
+  }
+  const peau = new THREE.BufferGeometry();
+  peau.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  peau.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  const face = new THREE.Shape(m(contour(bout)).map(([x, y]) => new THREE.Vector2(x, y)));
+  face.holes.push(new THREE.Path().absarc(0, COTE.refoulement * IN, R_ORIFICE * IN, 0, 2 * Math.PI, true));
+  const faces = [-1, 1].map((s) => {
+    const o = new THREE.Mesh(new THREE.ShapeGeometry(face, 14));
+    if (s < 0) o.rotation.y = Math.PI;
+    o.position.z = s * c.z * IN;
+    return o;
+  });
+  return S.merged([new THREE.Mesh(peau), ...faces], material);
+}
+
+/** Orifice de refoulement de 1 po NPT, au bout s = ±1 du collecteur : chanfrein, filets au pas de 1/11,5 po, passage. */
+function orifice(S, s) {
+  const z = RELEVE.collecteur.z, pas = 1 / 11.5, zf = z - 0.08, r = 0.6;
+  // Fond des filets : bagues sombres presque à fleur de la paroi, sinon le taraudage ne se lit pas sans ombre.
+  const fonds = Array.from({ length: 7 }, (_, i) => {
+    const h = zf - (i + 0.2) * pas, b = h - 0.42 * pas;
+    return S.lathe(m([[r - 0.007, b], [r + 0.02, b], [r + 0.02, h], [r - 0.007, h], [r - 0.007, b]]), 'blackOxide', { axis: 'z', seg: 28 });
+  });
+  const o = S.group(
+    S.lathe(m([[0, 4.5], [0.74, 4.5], [0.74, z - 0.16], [R_ORIFICE, z], [r, zf], [r, zf - 7.2 * pas], [0.5, zf - 7.6 * pas], [0.5, 4.7], [0, 4.7]]), 'steel', { axis: 'z', seg: 28 }),
+    S.merged(fonds, 'blackOxide'),
+    S.cyl(0.49 * IN, 0.02 * IN, 'blackOxide', { axis: 'z', seg: 20, pos: pos(0, 0, 4.75) }),
+  );
+  if (s < 0) o.rotation.y = Math.PI;
+  o.position.y = COTE.refoulement * IN;
+  return o;
+}
+
 /** Boîte à clapets (38) : bloc des trois cylindres, colonnes de clapets et collecteur de refoulement, en fonte. */
 function boiteAClapets(S, material) {
   const b = RELEVE.bloc, c = RELEVE.collecteur, col = RELEVE.colonne;
@@ -187,7 +250,7 @@ function boiteAClapets(S, material) {
   g.add(selonX(S, face, b.x0, RELEVE.chemise.x0, material, [...ZC.map((z) => [z, CY, COTE.alesage / 2]), ...trousGoujons()]));
   g.add(selonX(S, face, RELEVE.chemise.x0, b.x1, material, [...ZC.map((z) => [z, CY, RELEVE.chemise.ro + 0.025]), ...trousGoujons()]));
   // Collecteur de refoulement : caisson arrondi en travers, au-dessus des trois colonnes.
-  g.add(S.box(2 * c.x * IN, (c.y1 - c.y0) * IN, 2 * c.z * IN, material, { r: c.r * IN, pos: pos(0, (c.y0 + c.y1) / 2, 0) }));
+  g.add(collecteur(S, material));
   for (const z of ZC) {
     // Colonne du bas : orifice d'aspiration de 1 1/2 po NPT, chambre et portée conique du siège.
     g.add(tourY(S, [
@@ -200,7 +263,7 @@ function boiteAClapets(S, material) {
     ], material, 0, z, 40));
   }
   // Orifices de refoulement de 1 po NPT, un à chaque bout du collecteur.
-  for (const s of [-1, 1]) g.add(S.cyl(0.575 * IN, 0.06 * IN, 'blackOxide', { axis: 'z', seg: 28, pos: pos(0, COTE.refoulement, s * (c.z - 0.02)) }));
+  for (const s of [-1, 1]) g.add(orifice(S, s));
   return g;
 }
 

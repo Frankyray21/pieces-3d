@@ -101,10 +101,68 @@ export function carteSale() {
   }, 0);
   return SALE;
 }
+let PAS = null;
+/**
+ * Saleté du plancher de foreuse : carteSale adoucie, puis semelles crottées (photos), traînées, éclaboussures et points
+ * de boue dessinés par-dessus à deux fois sa finesse. L'image se raccorde d'une tuile à l'autre.
+ */
+function carteChantier() {
+  if (PAS) return PAS;
+  const n = 1024, c = toile(n), x = c.getContext('2d');
+  let k = 0;
+  const r = () => hache(++k, 17, 3), BOUES = ['98,92,84', '84,78,70', '116,110,100'];
+  x.fillStyle = '#fff'; x.fillRect(0, 0, n, n);
+  x.imageSmoothingQuality = 'high';
+  x.globalAlpha = 0.58; x.drawImage(carteSale().map.image, 0, 0, n, n); x.globalAlpha = 1;
+  /** Dessine f en (cx, cy) et sur les tuiles voisines que le rayon m déborde. */
+  const autour = (cx, cy, m, f) => {
+    for (const dx of [-n, 0, n]) for (const dy of [-n, 0, n]) {
+      const X = cx + dx, Y = cy + dy;
+      if (X > -m && X < n + m && Y > -m && Y < n + m) { x.save(); x.translate(X, Y); f(); x.restore(); }
+    }
+  };
+  const tache = (cx, cy, rx, ry, t, al) => autour(cx, cy, rx, () => {
+    x.scale(1, ry / rx);
+    const d = x.createRadialGradient(0, 0, 0, 0, 0, rx);
+    d.addColorStop(0, `rgba(${t},${al})`); d.addColorStop(0.5, `rgba(${t},${al * 0.6})`); d.addColorStop(1, `rgba(${t},0)`);
+    x.fillStyle = d; x.fillRect(-rx, -rx, 2 * rx, 2 * rx);
+  });
+  // Semelle de botte (30 cm) : crampons en chevrons, l'avant, puis le talon ; il en manque, l'empreinte est partielle.
+  const semelle = (cx, cy, a, cote, al, g) => {
+    const lug = [];
+    for (let i = 0; i < 12; i++) {
+      const v = -44 + i * 7.6; if (v > 7 && v < 21) continue; // cambrure
+      const l = v < 8 ? 16.5 * Math.sqrt(Math.max(0.1, 1 - ((v + 17) / 31) ** 2)) : 11.5;
+      for (const s of [-1, 1]) if (hache(i, s + g, 7) > 0.24) lug.push([s, v, l, 0.45 + 0.55 * hache(i, s, g)]);
+    }
+    autour(cx, cy, 60, () => {
+      x.rotate(a); x.scale(cote, 1);
+      for (const [s, v, l, f] of lug) { x.fillStyle = `rgba(${BOUES[g % 3]},${al * f})`; x.beginPath(); x.moveTo(s * 1.5, v); x.lineTo(s * l, v + 2.6); x.lineTo(s * l * 0.96, v + 7.4); x.lineTo(s * 1.5, v + 5); x.fill(); }
+    });
+  };
+  for (let p = 0; p < 8; p++) {
+    let cx = r() * n, cy = r() * n, a = r() * 6.283, cote = 1;
+    const al = 0.2 + 0.26 * r();
+    for (let i = 0; i < 5; i++) {
+      const dx = Math.cos(a) * 27 * cote, dy = Math.sin(a) * 27 * cote;
+      semelle((cx + dx + n) % n, (cy + dy + n) % n, a + cote * 0.14, cote, al * (1 - i * 0.16), p * 5 + i);
+      cx = (cx + Math.sin(a) * 190 + n) % n; cy = (cy - Math.cos(a) * 190 + n) % n; a += (r() - 0.5) * 0.3; cote = -cote;
+    }
+  }
+  // Traînées : pièces et tiges tirées sur les planches, bois éraflé (clair) ou noirci.
+  for (let i = 0; i < 46; i++) {
+    const cx = r() * n, cy = r() * n, a = r() * 6.283, l = 40 + 260 * r() ** 2, e = 0.8 + 2.4 * r() ** 2, clair = r() < 0.45, al = 0.12 + 0.24 * r();
+    autour(cx, cy, l, () => { x.rotate(a); x.strokeStyle = clair ? `rgba(255,250,240,${al * 1.5})` : `rgba(70,62,54,${al})`; x.lineWidth = e; x.beginPath(); x.moveTo(-l / 2, 0); x.quadraticCurveTo(0, (r() - 0.5) * 26, l / 2, 0); x.stroke(); });
+  }
+  for (let i = 0; i < 80; i++) { const d = 5 + 20 * r() ** 2; tache(r() * n, r() * n, d, d * (0.6 + 0.4 * r()), BOUES[i % 3], 0.18 + 0.3 * r()); }
+  for (let i = 0; i < 4200; i++) { x.fillStyle = `rgba(${BOUES[i % 3]},${0.15 + 0.45 * r()})`; const d = 0.5 + 2.6 * r() ** 5; x.beginPath(); x.ellipse(r() * n, r() * n, d * (0.8 + 0.7 * r()), d, 0, 0, 7); x.fill(); }
+  return (PAS = { map: texture(c, true) });
+}
+
 export function boisChantier(k = 0) {
   k = Math.floor(k) % BOIS.length;
   return matiere(`bois-chantier-${k}`, { color: BOIS[k], roughness: 0.88 }, 'wood', { tint: 0.12 }, () => {
-    return carteSale();
+    return carteChantier();
   });
 }
 
@@ -140,7 +198,7 @@ export function solRoc() {
       const t1 = TABLE[(c.id + 333) % (TB * TB)], t2 = TABLE[(d.id + 333) % (TB * TB)];
       const gros = rampe(0.62, 0.7, t1) * rampe(0.03, 0.2, c.bord) * (1 - boue * 0.75), petit = rampe(0.45, 0.55, t2) * rampe(0.02, 0.22, d.bord) * (1 - boue * 0.7) * (1 - gros);
       const h = 0.02 * gros * (1 - c.r) + 0.007 * petit * (1 - d.r) + 0.004 * fin + 0.0015 * g;
-      const l = 78 + 16 * (fin - 0.5) + 18 * (g - 0.5) + gros * (18 + 50 * (t1 - 0.62) / 0.38) + petit * (8 + 34 * (t2 - 0.5)) - boue * 8;
+      const l = 78 + 16 * (fin - 0.5) + 18 * (g - 0.5) + gros * (12 + 30 * (t1 - 0.62) / 0.38) + petit * (5 + 20 * (t2 - 0.5)) - boue * 8;
       return [l * 1.03, l, l * 0.95, h];
     }, 1);
   });

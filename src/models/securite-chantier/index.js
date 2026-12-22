@@ -13,7 +13,8 @@ import { IN, RAD, pose } from './geo.js';
 import { RUBAN, AFFICHE, FIL, CARTE, ruban, noeud, fil, carte, affiche, attache } from './signalisation.js';
 import { cone, casing, couvercle, monterie, CASING } from './sol.js';
 import { BOITE, boite, cadenas, etiquette, pince } from './cadenassage.js';
-import { harnais, longe, blocRetractable, SRL } from './antichute.js';
+import { harnais, longe, blocRetractable, SRL, DRING } from './antichute.js';
+import { paroi, PAROI } from './paroi.js';
 import { extincteur, trousse } from '../poste-secours/index.js';
 
 export { RUBAN, AFFICHE, FIL, CARTE, CASING, BOITE, SRL };
@@ -156,17 +157,28 @@ export function P08(api) {
 
 // ------------------------------------------------------------------ antichute
 
-/** P09 — protection contre les chutes : harnais porté, longe accrochée à l'anneau dorsal, bloc rétractable. */
-export function P09(api) {
+/**
+ * P09 — protection contre les chutes : harnais porté, longe accrochée à l'anneau dorsal, bloc rétractable.
+ * mur (lot complet) : { z, harnais: [x, y], bloc: [x, y] }, plan du grillage et bouts des boulons d'ancrage où pendent
+ * le harnais, vide et aplati, par son anneau dorsal, et le bloc rétractable par son mousqueton.
+ */
+export function P09(api, { mur = null } = {}) {
   const put = poseur(api);
-  const h = harnais();
-  put('1', h.sangles, [0, 0, 0]);
-  put('2', h.dRing, [0, 0.05, -0.18]);
-  put('3', h.boucles, [0, 0, 0.12]);
-  put('4', h.plaque, [0, 0.02, -0.1]);
-  put('5', longe(h.ancrage), [0.1, 0, -0.35]);
-  const b = blocRetractable();
-  b.position.set(0.75, 1.25, -0.1);
+  const h = harnais({ prof: mur ? 0.5 : 1 });
+  const rb = PAROI.boulon.r;
+  // Dessous de la barre du haut de l'anneau dorsal posé sur le boulon.
+  const d = mur ? new THREE.Vector3(mur.harnais[0], mur.harnais[1] + rb + DRING.r - h.ancrage.y, mur.z + 0.062 - h.ancrage.z) : new THREE.Vector3();
+  const o = (x) => { const g = new THREE.Group().add(x); g.position.copy(d); return g; };
+  put('1', o(h.sangles), [0, 0, 0]);
+  put('2', o(h.dRing), [0, 0.05, -0.18]);
+  put('3', o(h.boucles), [0, 0, 0.12]);
+  put('4', o(h.plaque), [0, 0.02, -0.1]);
+  const a = h.ancrage.clone().add(d);
+  if (mur) a.add(new THREE.Vector3(0.02, -0.0067, 0)); // à côté du boulon, sur l'arrondi de l'anneau
+  put('5', longe(a, { avant: !!mur }), [0.1, 0, -0.35]);
+  const b = blocRetractable({ pendu: mur ? rb : 0 });
+  if (mur) b.position.set(mur.bloc[0] - b.userData.boulon[0], mur.bloc[1] - b.userData.boulon[1], mur.z + 0.056);
+  else b.position.set(0.75, 1.25, -0.1);
   put('6', b, [0.3, 0.1, 0]);
   return { view: { dir: [-0.8, 0.2, -1] } };
 }
@@ -176,27 +188,33 @@ export function P09(api) {
 /**
  * P01 — le lot complet, disposé comme sur une place de travail : barricade et
  * affiches au fond, cône, casings et couvercles au sol, cadenassage au mur à
- * gauche, extincteur et trousse, protection antichute à droite.
+ * gauche, extincteur et trousse, protection antichute à droite. Tout ce qui pend
+ * est accroché au grillage de la paroi ou à ses boulons (photos) ; le reste pose au sol.
  */
 export function P01(api) {
   const put = poseur(api);
   const S = api.S;
   const place = (o, pos, rot) => pose(o, pos, rot);
-  put('1', place(api.sub('P02'), [0, 0, -1.6]), [0, 0.3, -0.6]);
+  const zMur = PAROI.z + 0.008, L = RUBAN.portee / 2, H = [2.5, 1.72], B = [3.12, 1.82], C = [-2.4, 0.9 + BOITE.h / 2];
+  const pan = paroi({
+    accroches: [[-L, RUBAN.haut, 0.25], [L, RUBAN.haut, 0.25], [...C, 0.3], [...H, 0.12], [B[0], B[1] - 0.2, 0.36]],
+    plaques: [[...H, PAROI.boulon.sortie], [...B, PAROI.boulon.sortie], [-1.55, 1.8], [0.05, 1.72], [1.35, 1.86], [-2.6, 0.36], [-0.72, 0.3], [0.83, 0.33], [2.02, 0.42]],
+  });
+  put('1', new THREE.Group().add(place(api.sub('P02'), [0, 0, zMur]), pan), [0, 0.3, -0.6]);
   // Affiches pendues au ruban de la barricade (même repère que P02).
   const aff = new THREE.Group();
   [-1.15, 0, 1.15].forEach((x, i) => aff.add(afficheSurRuban(AFFICHES[i], i, x)));
-  put('2', place(aff, [0, 0, -1.6]), [0, 0.4, 0.2]);
+  put('2', place(aff, [0, 0, zMur]), [0, 0.4, 0.2]);
   put('3', place(api.sub('P04'), [-1.3, 0, 0.1]), [-0.3, 0.3, 0.3]);
-  [[-0.55, 0.12, 0.35, 0], [-0.1, 0.18, -0.25, 1], [0.35, 0.1, 0.45, 2]].forEach(([x, s, z, i]) => put('4', place(casing(s, i), [x, 0, z], [0, i * 50, 0]), [0, 0.35, 0.1]));
+  [[-0.55, 0.12, 0.35, 0], [-0.1, 0.18, -0.25, 1], [0.35, 0.1, 0.45, 2]].forEach(([x, s, z, i]) => put('4', place(casing(s, i, { ras: true }), [x, 0, z], [0, i * 50, 0]), [0, 0.35, 0.1]));
   // Couvercle de trou posé sur un casing ras du sol, près de la foreuse.
   put('5', place(api.sub('P06'), [1.15, 0, 0.35], [0, 25, 0]), [0, 0.4, 0.3]);
   put('6', place(api.sub('P07'), [2.3, 0, 0.35]), [0.3, 0.3, 0.4]);
-  put('7', place(api.sub('P08'), [-2.4, 0, -1.5]), [-0.4, 0.2, 0.2]);
+  put('7', place(api.sub('P08'), [C[0], 0, PAROI.z + FIL.d / 2 + 0.0005]), [-0.4, 0.2, 0.2]);
   // Extincteur debout au sol et trousse couchée, à côté du cadenassage (repris du poste de secours).
   put('9', place(extincteur(S), [-2.65, 0.0006, -0.55], [0, 30, 0]), [-0.3, 0.2, 0.3]);
   put('10', place(trousse(S), [-2.15, 1.75 * IN, -0.4], [-90, 0, 15]), [-0.2, 0.3, 0.4]);
-  put('8', place(api.sub('P09'), [2.75, 0, -1.3], [0, -20, 0]), [0.5, 0.2, 0]);
+  put('8', api.sub('P09', { mur: { z: PAROI.z, harnais: H, bloc: B } }), [0.5, 0.2, 0]);
   return { view: { dir: [0.15, 0.55, 1] } };
 }
 
