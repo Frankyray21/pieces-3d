@@ -608,7 +608,8 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
     if (st) {
       const P = st.pieds[i];
       // (out.vMontee : montée plus lente demandée par l'appelant, facultative ; STM : pas qui monte sur la plateforme)
-      if (leve && st.dt > 0 && P.hy !== undefined) yp = Math.min(Math.max(yp, P.hy - V_DESCENTE * st.dt), P.hy + (out.vMontee || V_MONTEE) * st.dt);
+      // (out.vDescente : de même, descente plus lente ; STM : il quitte la plateforme à côté du tube plein)
+      if (leve && st.dt > 0 && P.hy !== undefined) yp = Math.min(Math.max(yp, P.hy - (out.vDescente || V_DESCENTE) * st.dt), P.hy + (out.vMontee || V_MONTEE) * st.dt);
       P.hy = yp;
     }
     // Plante du pied levé pas plus vite que V_PLANTE (m/s, en tout sens : avance, rotation du pied, levée, déroulé) :
