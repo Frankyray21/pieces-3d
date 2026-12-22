@@ -510,6 +510,7 @@
 .sm-coupe-noms > span.allume { opacity: 1; visibility: visible; transition: opacity .25s; }
 .sm-coupe-noms > span.bas { border-width: 2px 0 0; padding: 4px 9px 3px; }
 .sm-coupe-noms > span.bouge { --c: #ff8a00; background: rgba(48, 26, 8, .94); }
+.sm-coupe-noms > span.choc { --c: #ffd166; background: rgba(66, 24, 4, .96); }
 .sm-coupe-noms > span.eau { --c: #55b6ff; background: rgba(7, 28, 49, .93); }
 .sm-coupe-noms b { grid-column: 1; font-weight: inherit; }
 .sm-coupe-noms small { grid-column: 1; font-weight: 500; font-size: 12.5px; line-height: 1.25; color: #c9d3dd; }
@@ -521,6 +522,10 @@
 .sm-coupe-noms em i { display: inline-flex; flex: none; }
 .sm-coupe-noms span.bouge em { background: #ff8a00; color: #1d0e00; }
 .sm-coupe-noms span.eau em { background: #8fd0ff; color: #04213a; }
+/* le mot du coup (« clac ! », « casse ! ») : plus gros, il éclate */
+.sm-coupe-noms span.choc em { padding: 4px 10px; background: linear-gradient(#fff0b8, #ffb021); color: #2b1000; font-weight: 800; font-size: 15px; animation: sm-clac .46s cubic-bezier(.2, 1.5, .4, 1) both; }
+@keyframes sm-clac { from { scale: .35; opacity: 0; } 55% { scale: 1.2; opacity: 1; } to { scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .sm-coupe-noms span.choc em { animation: none; } }
 .sm-coupe-noms > span::after {
   content: ''; position: absolute; left: var(--dx, 10px); top: calc(100% + 2px); width: 1.6px; height: var(--l, 7px); margin-left: -.8px;
   background: var(--c); box-shadow: 0 0 0 .7px rgba(8, 11, 15, .6);

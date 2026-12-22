@@ -125,34 +125,3 @@ export function creerBagueSouple({ meshes, repere, bas, haut, D }) {
   }
   return { maj };
 }
-
-/** Éclat du coup sec : un anneau et des rayons qui s'ouvrent autour de la bague, face à la caméra, par-dessus les pièces
- *  (aide visuelle, comme les flèches). maj(e) : e de 0 à 1, sinon caché. */
-export function creerEclat(rayon) {
-  const g = new THREE.PlaneGeometry(2, 2), u = { uE: { value: 0 }, uR: { value: rayon * 3.4 } };
-  const m = new THREE.ShaderMaterial({
-    uniforms: u, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
-    vertexShader: `uniform float uR; varying vec2 vP;
-void main() { vP = position.xy; vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); c.xy += position.xy * uR; gl_Position = projectionMatrix * c; }`,
-    fragmentShader: `uniform float uE; varying vec2 vP;
-const float TAU = 6.2831853, N = 20.0;
-void main() {
-  float r = length(vP), a = atan(vP.y, vP.x), s = 1.0 - pow(1.0 - uE, 3.0); // vite, puis lentement
-  float l = fwidth(r) * 1.2;
-  float an = 0.36 + 0.36 * s, ep = 0.022 * (1.0 - s) + 0.004;
-  float anneau = 1.0 - smoothstep(ep, ep + l, abs(r - an));
-  float halo = exp(-pow((r - an) / 0.07, 2.0)) * 0.42 * (1.0 - s);
-  float f = a * N / TAU, c = (fract(f) - 0.5) * TAU / N, lg = mod(floor(f), 2.0) < 0.5 ? 1.0 : 0.62; // un long, un court
-  float r0 = an + 0.05, r1 = r0 + (0.1 + 0.2 * s) * lg, t = clamp((r - r0) / (r1 - r0), 0.0, 1.0);
-  float w = 0.017 * (1.0 - t) * (1.0 - 0.45 * s) + 0.002;
-  float rayons = step(r0, r) * step(r, r1) * (1.0 - smoothstep(w, w + l, abs(sin(c) * r)));
-  float net = max(anneau, rayons), v = max(net, halo) * (1.0 - smoothstep(0.45, 1.0, uE));
-  if (v < 0.01) discard;
-  gl_FragColor = vec4(mix(vec3(1.0, 0.95, 0.78), vec3(1.0, 0.55, 0.08), clamp(s * 1.1 - 0.15, 0.0, 1.0)), v);
-  #include <colorspace_fragment>
-}`,
-  });
-  const o = new THREE.Mesh(g, m);
-  o.frustumCulled = false; o.renderOrder = 60; o.raycast = () => {}; o.visible = false;
-  return { objet: o, maj(e) { o.visible = e >= 0 && e < 1; if (o.visible) u.uE.value = e; }, liberer() { g.dispose(); m.dispose(); } };
-}
