@@ -1669,7 +1669,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         s.pos.tv = lance - X_LANCE;
         s.pos.ti = null;
         s.pos.ov = null;
-        s.cam = { x: lance + 1.9, d: 1.25 }; // toute la tête et le haut du tube intérieur (valeurs à l'œil)
+        s.cam = { x: lance + 1.4, d: 1.25 }; // l'eau qui pousse, puis la tête (valeurs à l'œil)
         s.objX = lance;
         s.eauTiges = lance;
         s.eau = 0.8;
