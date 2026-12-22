@@ -91,7 +91,9 @@ export const ligne = (pts) => (x, y) => {
 
 /** Section en superellipse (demi-axes a, b ; exposant n) : distance approchée. */
 export const galbe = (u, v, a, b, n = 2.6) => {
-  const p = Math.abs(u) / a, q = Math.abs(v) / b, s = Math.pow(Math.pow(p, n) + Math.pow(q, n), 1 / n);
+  const p = Math.abs(u) / a, q = Math.abs(v) / b, m = Math.max(p, q), r = Math.min(p, q) / (m || 1);
+  // Loin de la surface, ou presque sur un axe : la puissance ne change rien.
+  const s = m > 2.5 || r < 0.02 ? m : m * Math.pow(1 + Math.pow(r, n), 1 / n);
   return (s - 1) * Math.min(a, b);
 };
 /** Boîte arrondie centrée. */
@@ -124,8 +126,10 @@ function poser(f, p, max) {
  * z ≥ 0 est maillée (bord net en z = 0), à compléter par miroir().
  */
 export function mailler(f, min, max, pas, { miroir: demi = false, vif = false } = {}) {
-  const lo = [...min], F = demi ? (x, y, z) => f(x, y, Math.abs(z)) : f;
+  // Marge autour de la boîte : une face à moins d'une maille du bord resterait ouverte.
+  const lo = min.map((v) => v - 1.6 * pas), F = demi ? (x, y, z) => f(x, y, Math.abs(z)) : f;
   if (demi) lo[2] = -1.5 * pas;
+  max = max.map((v) => v + 0.8 * pas);
   const [nx, ny, nz] = [0, 1, 2].map((i) => Math.ceil((max[i] - lo[i]) / pas) + 1);
   const V = new Float32Array(nx * ny * nz), at = (i, j, k) => i + nx * (j + ny * k);
   for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
@@ -255,6 +259,7 @@ export function raffiner(M, g, lim = 1, passes = 2, angle = 0, ou = null) {
     if (!angle) for (let i = 0; i < p.length; i += 3) v.push(Math.abs(g(p[i], p[i + 1], p[i + 2])));
     const vise = (a, b, l) => (angle ? n[a * 3] * n[b * 3] + n[a * 3 + 1] * n[b * 3 + 1] + n[a * 3 + 2] * n[b * 3 + 2] < ca && (!ou || ou(p[a * 3], p[a * 3 + 1], p[a * 3 + 2])) : Math.min(v[a], v[b]) < 0.55 * l);
     const milieu = (a, b) => {
+      if (!angle && Math.min(v[a], v[b]) > 5) return -1; // loin de la ligne (aucune arête ne dépasse 9 mm)
       const cle = a < b ? a * 1e7 + b : b * 1e7 + a;
       if (cache.has(cle)) return cache.get(cle);
       const l = Math.hypot(p[a * 3] - p[b * 3], p[a * 3 + 1] - p[b * 3 + 1], p[a * 3 + 2] - p[b * 3 + 2]);
@@ -276,6 +281,7 @@ export function raffiner(M, g, lim = 1, passes = 2, angle = 0, ou = null) {
       else if (nb === 1) { const j = m.findIndex((x) => x >= 0), a = T[j], b = T[(j + 1) % 3], c = T[(j + 2) % 3]; t.push(a, m[j], c, m[j], b, c); }
       else { const j = m.findIndex((x) => x < 0), a = T[j], b = T[(j + 1) % 3], c = T[(j + 2) % 3], mb = m[(j + 1) % 3], mc = m[(j + 2) % 3]; t.push(a, b, mb, a, mb, mc, mc, mb, c); }
     }
+    if (p.length === M.p.length) break;
     M = { p, n, t, f: M.f };
   }
   return M;
@@ -287,17 +293,6 @@ export const affiner = (M, a = 0.2, lim = 0.6, passes = 3, ou = null) => raffine
 /** Fond d'un trou : le morceau descendu de h millimètres, avec sa paroi. */
 export const enfoncer = (M, h) => relief(M, () => 99, -h, 0, -h);
 
-/** Raffine tout un morceau à lim millimètres et le repose sur la surface g (stries d'une poignée, moletage). */
-export function reposer(M, g, lim, passes = 2) {
-  M = raffiner(M, () => 0, lim, passes);
-  const p = M.p.slice(), n = [];
-  for (let i = 0; i < p.length; i += 3) {
-    const q = poser(g, [p[i], p[i + 1], p[i + 2]], 0.6);
-    if (p[i + 2] === 0) q[2] = 0;
-    p[i] = q[0]; p[i + 1] = q[1]; p[i + 2] = q[2]; n.push(...gradient(g, ...q).slice(0, 3));
-  }
-  return { p, n, t: M.t, f: g };
-}
 /** Paroi intérieure d'une demi-coque : la surface rentrée de ep, retournée, et la tranche du plan de joint. */
 export function paroi(M, ep) {
   const p = [], n = [], t = [];
@@ -317,46 +312,95 @@ export function paroi(M, ep) {
   return { p, n, t, f: M.f };
 }
 
-/** Relief d'un morceau : surface décalée de off, bord arrondi sur r (d = distance au bord, positive dedans), flanc rentré. */
-function relief(M, d, off, r, flanc) {
-  if (r > 0) for (const k of r > 0.95 ? [0.3 * r, r] : [r * 0.8]) M = fendre(M, d, k);
-  const p = M.p.slice(), n = M.n.slice(), N = p.length / 3, sale = new Array(N).fill(0);
+/**
+ * Relief d'un morceau : surface décalée de off, bord arrondi au rayon r, flanc rentré (d = distance au bord, positive
+ * dedans). Le morceau est coupé le long de d = r, distance mesurée SUR la surface ; le congé est ensuite balayé le long
+ * de cette ligne, quart de rond à normales exactes. Il ne dépend plus du maillage de la coque : joint droit et régulier.
+ * bosse(x, y, z) : relief fin ajouté au plein du morceau (stries), nul au bord ; sale(x, y, z) : sa poussière.
+ */
+function relief(M, d, off, r, flanc, { bosse = null, sale: poudre = null } = {}) {
   const e = 0.1;
+  /** Direction de sortie dans la surface, et pente de d le long de la surface. */
+  const sortie = (x, y, z, a) => {
+    const g = [d(x + e, y, z) - d(x - e, y, z), d(x, y + e, z) - d(x, y - e, z), z === 0 ? 0 : d(x, y, z + e) - d(x, y, z - e)];
+    const s = g[0] * a[0] + g[1] * a[1] + g[2] * a[2];
+    for (let c = 0; c < 3; c++) g[c] -= s * a[c];
+    const l = Math.hypot(...g);
+    return [-g[0] / (l || 1), -g[1] / (l || 1), -g[2] / (l || 1), l / (2 * e)];
+  };
+  const G = (x, y, z) => {
+    const v = d(x, y, z);
+    if (v > r || v < 0.12 * r) return v - r;
+    return v / Math.max(0.15, sortie(x, y, z, gradient(M.f, x, y, z))[3]) - r;
+  };
+  if (r > 0) { const S = extraire(fendre(M, G), 1); if (S.t.length) M = S; else r = 0; }
+  const p = M.p.slice(), n = M.n.slice(), N = p.length / 3, sale = new Array(N).fill(0);
   for (let i = 0; i < N; i++) {
     const o = i * 3, x = M.p[o], y = M.p[o + 1], z = M.p[o + 2], a = [M.n[o], M.n[o + 1], M.n[o + 2]];
     let h = off;
-    if (r > 0) {
-      const u = borne(d(x, y, z) / r);
-      if (u < 1) {
-        sale[i] = 1 - u;
-        h -= r * (1 - Math.sqrt(1 - (1 - u) ** 2));
-        const g = [d(x + e, y, z) - d(x - e, y, z), d(x, y + e, z) - d(x, y - e, z), d(x, y, z + e) - d(x, y, z - e)];
-        const s = g[0] * a[0] + g[1] * a[1] + g[2] * a[2];
-        for (let c = 0; c < 3; c++) g[c] -= s * a[c];
-        const l = Math.hypot(...g) || 1, b = Math.min(0.85, 1 - u);
-        for (let c = 0; c < 3; c++) n[o + c] = a[c] * Math.sqrt(1 - b * b) - (g[c] / l) * b;
-      }
+    if (bosse) {
+      const v = bosse(x, y, z), g = [bosse(x + e, y, z) - bosse(x - e, y, z), bosse(x, y + e, z) - bosse(x, y - e, z), bosse(x, y, z + e) - bosse(x, y, z - e)].map((q) => q / (2 * e));
+      const s = g[0] * a[0] + g[1] * a[1] + g[2] * a[2], m = [0, 1, 2].map((c) => a[c] - g[c] + s * a[c]), l = Math.hypot(...m);
+      for (let c = 0; c < 3; c++) n[o + c] = m[c] / l;
+      h += v;
     }
+    if (poudre) sale[i] = poudre(x, y, z);
     for (let c = 0; c < 3; c++) p[o + c] += a[c] * h;
     if (z === 0) { p[o + 2] = 0; }
   }
-  // Flanc : arêtes libres du morceau (sauf le plan de joint), descendues sous la surface.
-  const t = M.t.slice(), bord = new Map();
+  // Arêtes libres du morceau (sauf le plan de joint) : congé balayé puis flanc, descendus sous la surface.
+  const t = M.t.slice(), fin = t.length, dur = [], bord = new Map();
   for (let i = 0; i < M.t.length; i += 3) for (let k = 0; k < 3; k++) {
     const a = M.t[i + k], b = M.t[i + (k + 1) % 3], inv = b * 1e7 + a;
     if (bord.has(inv)) bord.delete(inv); else bord.set(a * 1e7 + b, [a, b]);
   }
+  const K = 3, rangs = new Map(), suivant = new Map(), arrivee = new Set();
+  const surBord = (v) => Math.abs(G(M.p[v * 3], M.p[v * 3 + 1], M.p[v * 3 + 2])) < 0.3;
+  /** Sommets du profil au point v du bord : quart de rond, puis pied du flanc. */
+  const rang = (v) => {
+    if (rangs.has(v)) return rangs.get(v);
+    const o = v * 3, x = M.p[o], y = M.p[o + 1], z = M.p[o + 2], a = [M.n[o], M.n[o + 1], M.n[o + 2]];
+    const s = sortie(x, y, z, a), id = p.length / 3;
+    for (let k = 0; k <= K + 1; k++) {
+        const q = (Math.min(k, K) / K) * Math.PI * 0.5, w = r * Math.sin(q), h = off - r * (1 - Math.cos(q)) - (k > K ? flanc : 0);
+        for (let c = 0; c < 3; c++) { p.push(M.p[o + c] + s[c] * w + a[c] * h); n.push(a[c] * Math.cos(q) + s[c] * Math.sin(q)); }
+        sale.push(k > K ? 0.7 : k === K ? 0.3 : 0);
+    }
+    rangs.set(v, id);
+    return id;
+  };
   for (const [a, b] of bord.values()) {
     if (M.p[a * 3 + 2] === 0 && M.p[b * 3 + 2] === 0) continue;
+    if (r > 0 && surBord(a) && surBord(b) && !suivant.has(a)) { suivant.set(a, b); arrivee.add(b); } else dur.push([a, b]);
+  }
+  // Le bord est suivi de proche en proche ; les points alignés à 0,04 mm près sont sautés.
+  const P = (v) => [M.p[v * 3], M.p[v * 3 + 1], M.p[v * 3 + 2]], pareil = (a, b) => M.n[a * 3] * M.n[b * 3] + M.n[a * 3 + 1] * M.n[b * 3 + 1] + M.n[a * 3 + 2] * M.n[b * 3 + 2] > 0.985;
+  const droit = (L) => {
+    const a = P(L[0]), b = P(L[L.length - 1]), u = b.map((v, c) => v - a[c]), l = Math.hypot(...u);
+    if (l > 6 || l < 1e-6 || !pareil(L[0], L[L.length - 1])) return false;
+    return L.every((v) => { const w = P(v).map((q, c) => q - a[c]), s = (w[0] * u[0] + w[1] * u[1] + w[2] * u[2]) / l; return s > -0.02 && s < l + 0.02 && w[0] ** 2 + w[1] ** 2 + w[2] ** 2 - s * s < 0.0016; });
+  };
+  const balayer = (a, b) => { const u = rang(a), v = rang(b); for (let k = 0; k <= K; k++) t.push(u + k, u + k + 1, v + k, v + k, u + k + 1, v + k + 1); };
+  for (const depart of [...[...suivant.keys()].filter((v) => !arrivee.has(v)), ...suivant.keys()]) {
+    let L = [depart], v = depart;
+    while (suivant.has(v)) {
+      const s = suivant.get(v); suivant.delete(v);
+      if (L.length > 1 && !droit([...L, s])) { balayer(L[0], v); L = [v]; }
+      L.push(s); v = s;
+    }
+    if (L.length > 1) balayer(L[0], v);
+  }
+  const doux = [fin, t.length];
+  for (const [a, b] of dur) {
     const c0 = p.length / 3, q = [];
     for (const v of [a, b]) for (const bas of [0, 1]) for (let c = 0; c < 3; c++) q.push(p[v * 3 + c] - (bas ? M.n[v * 3 + c] * flanc : 0));
     const u = [q[6] - q[0], q[7] - q[1], q[8] - q[2]], w = [q[3] - q[0], q[4] - q[1], q[5] - q[2]];
     const m = [w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]], l = Math.hypot(...m) || 1;
-    p.push(...q); sale.push(0.45, 0.8, 0.45, 0.8);
+    p.push(...q); sale.push(0.2, 0.7, 0.2, 0.7);
     for (let k = 0; k < 4; k++) n.push(m[0] / l, m[1] / l, m[2] / l);
     t.push(c0, c0 + 1, c0 + 2, c0 + 2, c0 + 1, c0 + 3);
   }
-  return { p, n, t, sale, f: M.f };
+  return { p, n, t, sale, f: M.f, doux: bosse ? [0, t.length] : doux };
 }
 
 /**
@@ -368,9 +412,11 @@ export function decouper(M, regions, reste = {}) {
   for (const R of regions) {
     if (R.fin) M = raffiner(M, R.d, R.fin, R.passes || 2);
     const S = fendre(M, R.d), avant = faits.slice();
-    const morceau = extraire(S, 1);
+    let morceau = extraire(S, 1);
+    if (R.grille) morceau = raffiner(morceau, () => 0, R.grille, 1);
+    for (const c of R.coupes || []) morceau = fendre(morceau, c); // arêtes du maillage couchées le long des stries
     M = extraire(S, -1);
-    if (morceau.t.length) out[R.nom] = relief(morceau, (x, y, z) => { let v = R.d(x, y, z); for (const g of avant) v = Math.min(v, -g(x, y, z)); return v; }, R.off ?? 0, R.r ?? 0.6, R.flanc ?? 2);
+    if (morceau.t.length) out[R.nom] = relief(morceau, (x, y, z) => { let v = R.d(x, y, z); for (const g of avant) v = Math.min(v, -g(x, y, z)); return v; }, R.off ?? 0, R.r ?? 0.6, R.flanc ?? 2, R);
     if (R.uni || !morceau.t.length) continue; // uni : même surface que les voisins, sans joint
     // Loin du morceau, inutile de mesurer la distance à son contour.
     const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9];
@@ -404,7 +450,7 @@ function encrasser(M) {
 export function geometrie(morceaux, cotes = [1, -1]) {
   const P = [], N = [], T = [], A = [], doux = [];
   for (const M of [morceaux].flat().filter(Boolean)) for (const s of cotes) {
-    if (M.doux) doux.push([T.length, T.length + M.t.length]);
+    if (M.doux) doux.push([T.length + M.doux[0], T.length + M.doux[1]]);
     const b = P.length / 3, sale = (M.crasse ||= encrasser(M));
     for (const v of sale) A.push(v);
     for (let i = 0; i < M.p.length; i += 3) { P.push(M.p[i] * MM, M.p[i + 1] * MM, M.p[i + 2] * MM * s); N.push(M.n[i], M.n[i + 1], M.n[i + 2] * s); }
@@ -531,16 +577,18 @@ const matiere = (nom, o, fin, reg, crasse) => {
   }
   return M.get(nom);
 };
-const BRUN = [0.42, 0.4, 0.37, 0.12], POUSSIERE = [2.9, 2.65, 2.3, 0.35];
+const BRUN = [0.42, 0.4, 0.37, 0.12], POUSSIERE = [1.9, 1.78, 1.6, 0.25];
 export const MAT = {
   turquoise: () => matiere('turquoise', { color: 0x1f7e8d, roughness: 0.5, specularIntensity: 0.75 }, 'plastic', { fine: 0.05, wave: 0, fs: 210, cs: 9, rough: 0.35, tint: 0.09 }, BRUN),
   rouge: () => matiere('rouge', { color: 0xbd151b, roughness: 0.46, specularIntensity: 0.75 }, 'plastic', { fine: 0.045, wave: 0, fs: 210, cs: 9, rough: 0.35, tint: 0.08 }, BRUN),
-  gomme: () => matiere('gomme', { color: 0x2f3033, roughness: 0.8, specularIntensity: 0.5 }, 'rubber', { fine: 0.28, wave: 0, fs: 170, cs: 7, rough: 0.3, tint: 0.3 }, POUSSIERE),
-  noir: () => matiere('noir', { color: 0x1d1e20, roughness: 0.42, specularIntensity: 0.7 }, 'plastic', { fine: 0.03, wave: 0, fs: 240, cs: 9, rough: 0.4, tint: 0.1 }, POUSSIERE),
+  gomme: () => matiere('gomme', { color: 0x393a3d, roughness: 0.84, specularIntensity: 0.45 }, 'rubber', { fine: 0.34, wave: 0, fs: 170, cs: 7, rough: 0.3, tint: 0.3 }, POUSSIERE),
+  noir: () => matiere('noir', { color: 0x151618, roughness: 0.3, specularIntensity: 0.85 }, 'plastic', { fine: 0.03, wave: 0, fs: 240, cs: 9, rough: 0.4, tint: 0.1 }, POUSSIERE),
+  lentille: () => matiere('lentille', { color: 0xc3c7c8, roughness: 0.1, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.05 }, 'plastic', { fine: 0, wave: 0, rough: 0.05, tint: 0.02 }),
   creux: () => matiere('creux', { color: 0x08090a, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6, roughness: 0.95, specularIntensity: 0.1 }, 'plastic', { fine: 0.02, wave: 0 }),
   lame: () => matiere('lame', { color: 0x2a8593, metalness: 0.25, roughness: 0.36, specularIntensity: 0.9 }, 'paintSatin', { fine: 0.02, wave: 0, fs: 190, cs: 11, rough: 0.5, tint: 0.12, large: 0 }),
+  plaque: () => matiere('plaque', { color: 0xb4b5b4, metalness: 0.35, roughness: 0.46 }, 'paintSatin', { fine: 0.02, wave: 0, fs: 200, cs: 10, rough: 0.25, tint: 0.06, large: 0 }),
   encre: () => matiere('encre', { color: 0xe8e8e4, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, specularIntensity: 0.6 }, 'plastic', { fine: 0.03, wave: 0, fs: 210, cs: 30, rough: 0.2, tint: 0.12 }),
-  tole: () => matiere('tole', { color: 0x232427, metalness: 0.25, roughness: 0.45, specularIntensity: 0.8 }, 'paintSatin', { fine: 0.05, wave: 0, fs: 170, cs: 11, rough: 0.5, tint: 0.2, large: 0 }),
+  tole: () => matiere('tole', { color: 0x2b2c2f, metalness: 0.4, roughness: 0.34, specularIntensity: 1 }, 'paintSatin', { fine: 0.05, wave: 0, fs: 170, cs: 11, rough: 0.5, tint: 0.2, large: 0 }),
   nez: () => matiere('nez', { color: 0xa3a6a9, metalness: 0.55, roughness: 0.44 }, 'cast', { fine: 0.035, wave: 0, fs: 300, cs: 8, rough: 0.35, tint: 0.1 }),
   bleu: () => matiere('bleu', { color: 0x3b46b4, roughness: 0.4, specularIntensity: 0.7 }, 'plastic', { fine: 0.03, wave: 0, fs: 210, rough: 0.3 }),
 };

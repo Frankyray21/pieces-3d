@@ -5,7 +5,7 @@ import { mat } from '../../viewer/materials.js';
 import { creaseNormals } from '../../viewer/shapes.js';
 import { MM, MAT, aplat, encre, arrondir, bloc, boite, cercle, croise, dans, fond, fusion, geometrie, lame, piece, tour } from '../_scies/coque.js';
 import { LETTRES, M18 } from './marquages.js';
-import { NEZ, RPUITS, VIS, VIS62, dansRouge, X, Y, coques, tranche, epaisseur, poly, px } from './boitier.js';
+import { DEL, NEZ, RPUITS, VIS, VIS62, dansRouge, X, Y, coques, tranche, epaisseur, poly, px } from './boitier.js';
 
 /** Hauteur de l'axe au-dessus du bas de l'agrafe (point le plus bas). */
 const AXE = 185.4;
@@ -76,11 +76,11 @@ export function P01(api) {
   const memo = new Map();
   const epaisseurMemo = (x, y) => { const k = `${x.toFixed(1)},${y.toFixed(1)}`; if (!memo.has(k)) memo.set(k, epaisseur(x, y)); return memo.get(k); };
   const bossages = (s) => fusion([...VIS, VIS62].map((p) => { const [x, y] = px(...p), e = Math.max(4, epaisseurMemo(x, y) - 3); return poser(tour([[0.3, 1.3], [0.3, 3.4], [e, 3.8], [e, 0]], 14), [x, y, 0], [0, 0, 1]); })
-    .concat([76, 91, 107].map((x) => nervure(x, 24.4)))
+    .concat([76, 91, 104].map((x) => nervure(x, 24.4)))
     .concat([[600, 520], [625, 600], [655, 700], [670, 770]].map(([x, y]) => { const [a, b] = px(x, y), e = Math.max(4, epaisseurMemo(a, b) - 1.6); return lame([[a - 6, b - 0.8], [a + 6, b - 0.8], [a + 6, b + 0.8], [a - 6, b + 0.8]], 2.6, 0).translate(0, 0, (e - 2.4) * MM); })));
   const interieur = bossages();
   // Puits de vis : trous ronds et droits, fond plat où porte la tête.
-  const fondPuits = (p) => { const [x, y] = px(...p); let z = 99; for (let i = 0; i < 12; i++) z = Math.min(z, epaisseurMemo(x + RPUITS * Math.cos((PI * i) / 6), y + RPUITS * Math.sin((PI * i) / 6))); return Math.max(5, Math.min(z - 2.3, epaisseurMemo(x, y) - 3.2)); };
+  const fondPuits = (p) => { const [x, y] = px(...p); let z = 99; for (let i = 0; i < 12; i++) z = Math.min(z, epaisseurMemo(x + RPUITS * Math.cos((PI * i) / 6), y + RPUITS * Math.sin((PI * i) / 6))); const c = epaisseurMemo(x, y); return Math.max(5, z - 2.3, Math.min(c - 4.4, z - 0.6)); };
   const puits = [true, false].map((r) => m(fusion([...VIS, VIS62].filter((p) => dansRouge(p) === r).map((p) => {
     const [x, y] = px(...p), f = fondPuits(p), P = [], T = [], n = 28;
     for (let i = 0; i <= n; i++) {
@@ -100,7 +100,7 @@ export function P01(api) {
     if (s < 0) { inn.scale(1, 1, -1); retourner(inn); }
     put(ref, G(p([D.reste, D.prise, tranche()], gomme()), p([D.rouge, D.panneau, D.grille, D.piedRouge, D.dessus, D.pouce], rouge()), p([D.fentes, D.commande, D.del], creux()), ...(s > 0 ? [p(D.trousR, rouge()), p(D.trousN, gomme()), logo] : puits), p([D.loge, dedans], noir()), m(inn, noir())), [0, 0, s * 85]);
   }
-  put('48', G(m(geometrie(plaque, [-1]), mat('zinc'))), [0, 0, -120]);
+  put('48', G(m(geometrie(plaque, [-1]), MAT.plaque())), [0, 0, -120]);
   // Patins en caoutchouc : quatre par demi-coque, entre les cloisons.
   for (const s of [1, -1]) for (const x of [79.6, 94.6]) for (const a of [-0.62, 0.62]) {
     const g = new THREE.BoxGeometry(7 * MM, 9 * MM, 2.6 * MM); g.translate(x * MM, 0, 25.7 * MM); g.rotateX(-a); if (s < 0) g.rotateY(PI).translate(2 * x * MM, 0, 0);
@@ -108,7 +108,7 @@ export function P01(api) {
   }
   const placeVis = (ref, p, d, l, tete, h) => {
     const [x, y] = px(...p), z = -fondPuits(p), [corps, empreinte] = vis(d, l, tete, h);
-    put(ref, G(m(poser(corps, [x, y, z], [0, 0, -1]), mat('darkSteel')), m(poser(empreinte, [x, y, z], [0, 0, -1]), creux())), [0, 0, -135]);
+    put(ref, G(m(poser(corps, [x, y, z], [0, 0, -1]), mat('zinc')), m(poser(empreinte, [x, y, z], [0, 0, -1]), creux())), [0, 0, -135]);
   };
   for (const p of VIS) placeVis('50', p, 3, 16, 5.6, 2.1);
   placeVis('62', VIS62, 2.9, 19, 5.4, 2.1);
@@ -214,9 +214,9 @@ export function P01(api) {
   for (const s of [1, -1]) { const [x, y] = px(576, 465); cote.add(m(lame([[x - 3.2, y], [x + 1.6, y + 1.7], [x + 0.6, y], [x + 1.6, y - 1.7]], 0.5, 0).translate(0, 0, s * (zc + 0.9) * MM), mat('lightGrey'))); }
   put('40', cote, [0, 20, 60]);
 
-  const gach = bloc((x, y, z) => croise(-CONTOUR_GACHETTE(x, y), Math.abs(z) - 9.2, 6), [38, -68, 0], [68, -34, 10.5], 1.6, { miroir: true, vif: true });
+  const gach = bloc((x, y, z) => croise(-CONTOUR_GACHETTE(x, y), Math.abs(z) - 9.2, 6), [38, -68, 0], [68, -34, 10.5], 1.45, { miroir: true });
   const b = (x0, x1, y0, y1, l, mt, r = 0.6) => { const o = S.box((x1 - x0) * MM, (y1 - y0) * MM, 2 * l * MM, mt, { r: r * MM }); o.position.set(((x0 + x1) / 2) * MM, ((y0 + y1) / 2) * MM, 0); return o; };
-  const [xd, yd] = px(424, 474);
+  const [xd, yd] = px(416, 472);
   const elec = G(m(gach, noir()),
     b(69, 89, -58, -38, 8, noir(), 1.2), b(70, 87, -59.5, -58, 7, mat('charcoal')), b(60, 70, -47, -43, 3, noir()),
     ...[-5, 5].map((z) => { const o = b(74, 82, -38.2, -36.6, 2.2, mat('brass'), 0.2); o.position.z = z * MM; return o; }),
@@ -226,8 +226,9 @@ export function P01(api) {
     ...[-10, -3.4, 3.4, 10].map((z) => { const o = b(74, 90, -149, -143.6, 0.45, mat('brass'), 0.1); o.position.z = z * MM; return o; }),
     ...[-6, 6].map((z) => m(filage([[86, -58, z], [92, -68, z], [97, -76, z * 0.9]], 1.1, 16), z > 0 ? rouge() : mat('hose'))),
     ...[-7, 7].map((z) => m(filage([[104, -105, z], [106, -120, z], [102, -134, z]], 1.1, 16), z > 0 ? rouge() : mat('hose'))),
-    // DEL dans la fente à l'avant du menton.
-    b(xd - 1.9, xd + 0.9, yd - 1.8, yd + 1.8, 6.4, mat('lamp'), 0.9), b(xd + 1.4, xd + 3.6, yd - 2.5, yd + 2.5, 8, noir(), 0.4),
+    // DEL : petite lentille claire enchâssée dans le nez rouge, puce et réflecteur derrière (P03, P04).
+    b(xd + 0.75, xd + 2.6, yd - DEL.h + 0.25, yd + DEL.h - 0.25, DEL.l - 0.25, MAT.lentille(), 0.7),
+    m(tour([[xd + 0.74, 0.85], [xd + 0.6, 0.95], [xd + 0.6, 1.25], [xd + 0.8, 1.4]], 28).translate(0, yd * MM, 0), mat('chrome')), m(tour([[xd + 0.66, 0], [xd + 0.66, 0.9], [xd + 0.8, 0.9]], 24).translate(0, yd * MM, 0), mat('lamp')),
     m(filage([[xd + 4, yd, 0], [48, -33, 0], [58, -36, 3], [66, -40, 4]], 0.8, 18), mat('hose')));
   put('57', elec, [-46, -14, 0]);
   put('34', G(m(ressort(-129.5, -121.5, 5.6, 0.45, 4).rotateZ(PI / 2).translate(99 * MM, 0, 0), acier)), [34, 6, 0]);

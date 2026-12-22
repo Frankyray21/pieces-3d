@@ -1,7 +1,7 @@
 // Boîtier de la visseuse : demi-coques moulées (surface implicite, voir ../_scies/coque.js), profil relevé sur la vue de
 // côté cotée P03. Millimètres : X depuis l'avant du manchon, Y depuis l'axe de l'enclume, Z vers le flanc gauche (P03).
 import {
-  affiner, arrondir, boite, borne, courbe, croise, dans, decouper, extraire, fendre, fond, galbe, mailler, paroi, raffiner, reposer,
+  affiner, arrondir, boite, borne, courbe, croise, dans, decouper, extraire, fendre, fond, galbe, mailler, paroi, raffiner,
 } from '../_scies/coque.js';
 
 // Page P03 : 5,5 po (139,7 mm) entre 293 et 786 px ; axe à 361 px.
@@ -66,8 +66,11 @@ function masse(x, y, z) {
 }
 export const coque = plein;
 const PAS_STRIE = 4.25;
-/** Stries obliques de la poignée : crêtes arrondies. */
-const stries = (x, y, z) => { const u = (y + 0.3 * x) / PAS_STRIE, f = u - Math.floor(u); return coque(x, y, z) + borne(PRISE(x, y) / 3) * (Math.exp(-(((f - 0.5) / 0.19) ** 2)) - 0.3); };
+/** Phase des stries obliques de la poignée (tours), et distance au creux le plus proche (0 à 0,5 tour). */
+const phase = (x, y) => (y + 0.3 * x) / PAS_STRIE;
+const auCreux = (x, y) => { const u = phase(x, y); return Math.abs(u - Math.round(u)); };
+/** Nervures larges, creux étroits ; elles s'effilent vers le cadre de la prise (P03). */
+const stries = (x, y) => { const k = borne((PRISE(x, y) - 1) / 7); return -1.15 * k * k * (3 - 2 * k) * Math.exp(-((auCreux(x, y) / 0.15) ** 2)); };
 
 // ------------------------------------------------------------------ régions (vue de côté)
 const g2 = (p, r) => dans(poly(p, r));
@@ -80,10 +83,13 @@ const FENTES = [
   [[533, 300], [603, 300], [599, 308], [537, 308]], [[533, 403], [538, 396], [596, 392], [604, 397]],
 ].map((p) => dans(poly(p, 0.4)));
 const dFentes = (x, y) => { let v = -50; for (const f of FENTES) v = Math.max(v, f(x, y)); return v; };
-const PRISE = g2([[538, 626, 2], [576, 608, 3], [626, 637, 4], [661, 747, 3], [647, 794, 3], [596, 822, 2], [560, 822], [520, 640]]);
+const PRISE = g2([[538, 632, 2], [570, 615, 3], [614, 643, 4], [647, 747, 3], [638, 792, 3], [596, 822, 2], [560, 822], [520, 640]]);
 const PIED_ROUGE = g2([[450, 820], [491, 820], [492, 848, 1], [507, 909, 2], [621, 907, 2], [652, 875, 3], [719, 875, 2], [727, 889, 2], [790, 889], [790, 950], [450, 950]]);
 const COMMANDE = g2([[541, 470, 1], [550, 455, 1], [603, 452, 1], [609, 459, 1], [601, 477, 1], [548, 479, 1]]);
-const PLAQUE = g2([[525, 316, 2], [640, 316, 2], [616, 385, 2], [507, 390, 2]]);
+// Contour découpé autour des deux fentes, d'après le repère 48 de P01.
+const PLAQUE = g2([[524, 303, 1], [531, 303, 1], [536, 312, 1.5], [600, 312, 1.5], [606, 303, 1], [645, 303, 1], [652, 311, 1], [622, 389, 2], [614, 395, 1], [607, 395.5, 1], [600, 388, 1.5], [537, 392, 1.5], [531, 401, 1], [508, 402, 1], [499, 393, 1], [499, 327, 1]]);
+/** Fenêtre de la DEL dans le nez rouge : demi-largeur et demi-hauteur, mm (P03, P04). */
+export const DEL = { l: 6.2, h: 2.2 };
 const rect = (x0, x1, l) => (x, y, z) => Math.min(x - X(x0), X(x1) - x, l - Math.abs(z), y - 18);
 const DESSUS1 = rect(512, 580, 13), DESSUS2 = rect(674, 718, 10);
 const POUCE = (x, y, z) => Math.min(x - X(780), Y(322) - y, y - Y(386), 13 - Math.abs(z));
@@ -92,7 +98,7 @@ const LOGE = (x, y, z) => Math.min(120 - x, -143.2 - y, 26.4 - Math.abs(z), y + 
 const BOUCHE = (x, y) => (ENTREE(y) - x) * 0.8;
 
 /** Vis des demi-coques et vis 62 (px de la page P03 ; places supposées). */
-export const VIS = [[640, 279], [748, 286], [752, 436], [464, 467], [541, 580], [694, 650], [700, 800], [530, 856]];
+export const VIS = [[680, 287], [736, 288], [742, 420], [470, 472], [562, 585], [684, 642], [700, 800], [530, 847]];
 export const VIS62 = [628, 446];
 /** Puits ronds des vis, rayon en mm. */
 export const RPUITS = 3.4;
@@ -109,7 +115,7 @@ export function coques() {
   M = sansBouche(affiner(M, 0.36, 0.9, 1, (x, y) => x < 56 && y < -14 && y > -46));
   const D = decouper(M, [
     ...[true, false].map((r) => ({ nom: r ? 'trousR' : 'trousN', d: trous([...VIS, VIS62].filter((p) => dansRouge(p) === r)), off: r ? 0 : 0.7, r: 0, flanc: 0.1, uni: true, fin: 1.6, passes: 1 })),
-    { nom: 'del', d: (x, y, z) => Math.min(8.4 - Math.abs(z), 2.3 - Math.abs(y - Y(474)), X(440) - x), off: -2.2, r: 0, flanc: -2, fin: 0.9 },
+    { nom: 'del', d: (x, y, z) => Math.min(-boite(0, y - Y(472), z, 9, DEL.h, DEL.l, 1.3), X(440) - x), off: -1.3, r: 0, flanc: -1.5, fin: 0.8, passes: 3 },
     { nom: 'loge', d: LOGE, off: 0, r: 0, flanc: 0.2 },
     { nom: 'commande', d: flanc(COMMANDE), off: -1.4, r: 0, flanc: 0.2, fin: 1.6, passes: 1 },
     { nom: 'fentes', d: flanc(dFentes), off: -2.2, r: 0, flanc: -2.2, fin: 1.5, passes: 1, uni: true },
@@ -119,22 +125,13 @@ export function coques() {
     { nom: 'pouce', d: POUCE, off: 0.4, r: 0.7 },
     { nom: 'rouge', d: ROUGE, off: 0, r: 0.8, fin: 1.8, passes: 1 },
     { nom: 'piedRouge', d: (x, y) => (y < -125 ? PIED_ROUGE(x, y) : -20), off: 0.1, r: 0.8 },
-    { nom: 'prise', d: (x, y) => (y < -60 && y > -140 ? PRISE(x, y) : -20), off: 0.3, r: 0, flanc: 1.2 },
+    { nom: 'prise', d: (x, y) => (y < -60 && y > -140 ? PRISE(x, y) : -20), off: 0.75, r: 0.7, flanc: 1.6, fin: 1.6, grille: 3, bosse: stries, sale: (x, y) => -0.35 * stries(x, y),
+      coupes: [(x, y) => Math.sin(2 * Math.PI * phase(x, y)), ...[0.07, 0.15, 0.27].map((u) => (x, y) => Math.cos(2 * Math.PI * phase(x, y)) - Math.cos(2 * Math.PI * u))] },
   ], { off: 0.7, r: 0.9, flanc: 1.9 });
-  // Stries : la zone de prise est remaillée plus fin sur la surface striée.
-  // Le maillage est d'abord coupé le long des crêtes, des flancs et des fonds : stries régulières.
-  let P = raffiner({ ...D.prise, f: coque }, () => 0, 2.1, 1);
-  const phase = (x, y) => (2 * Math.PI * (y + 0.3 * x)) / PAS_STRIE;
-  P = fendre(P, (x, y) => Math.sin(phase(x, y)));
-  for (const c of [0.72, 0.1]) P = fendre(P, (x, y) => Math.cos(phase(x, y)) + c);
-  D.prise = reposer(P, stries, 99, 1);
-  D.prise.doux = true;
-  // Poussière au fond des stries, inégale.
-  D.prise.crasse = Float32Array.from({ length: D.prise.p.length / 3 }, (_, i) => { const [x, y, z] = D.prise.p.slice(3 * i, 3 * i + 3), u = (y + 0.3 * x) / PAS_STRIE, f = u - Math.floor(u); return Math.exp(-(((f - 0.5) / 0.16) ** 2)) * borne(PRISE(x, y) / 3) * (0.35 + 0.25 * Math.sin(0.5 * z + 0.3 * y)); });
   C = {
     D,
     dedans: paroi(extraire(fendre(sansBouche(mailler(masse, [32, -164, 0], [143, 33, 34], 6.5, { miroir: true })), (x) => x - X(470)), 1), 3),
-    plaque: decouper(M, [{ nom: 'plaque', d: flanc(PLAQUE), off: 0.55, r: 0.25, flanc: 0.6 }]).plaque,
+    plaque: decouper(M, [{ nom: 'plaque', d: flanc(PLAQUE), off: 0.4, r: 0.25, flanc: 0.6, fin: 1.2, passes: 1 }]).plaque,
   };
   return C;
 }
