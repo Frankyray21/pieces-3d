@@ -334,6 +334,7 @@ function monter(app, id, options, relancer) {
     },
   };
   const progres = (k, txt) => {
+    if (ferme) throw new Error('simulation quittée'); // (le reste du chargement s'arrête là, sans bruit : catch plus bas)
     $('#chJauge').style.width = `${Math.round(k * 100)}%`;
     $('#chJaugeBarre').setAttribute('aria-valuenow', String(Math.round(k * 100)));
     $('#chTexte').textContent = txt;
@@ -361,8 +362,9 @@ function monter(app, id, options, relancer) {
       m = C.joindre(m, c);
     }
   } catch (err) {
+    if (ferme) return;
     console.error(err);
-    if (ferme || await secourir() || ferme) return; // (page d'une version dépassée : elle se recharge)
+    if (await secourir() || ferme) return; // (page d'une version dépassée : elle se recharge)
     $('#chargement').classList.add('erreur');
     $('#chTexte').hidden = true;
     $('#chJaugeBarre').hidden = true;
