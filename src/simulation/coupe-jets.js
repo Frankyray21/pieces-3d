@@ -21,6 +21,7 @@ const TOUR = 2 * Math.PI, PAS_PASSAGE = TOUR / PASSAGES.n;
 const PAS_DESCEND = 0.83, PAS_REMONTE = 0.42, OUVRE = 0.1, TRAVERSE = 0.055, LARGE = 2.3;
 const N = 12; // flèches par bord, au plus (une sur deux est cachée hors du très gros plan ; 3 par bord se voient)
 const SANS_ROTATION = 0.72; // passages par seconde comptés quand la bit ne tourne pas : l'eau avance quand même
+const FILM = 0.0045; // u : film le long de la carotte, 2 à 3 pixels dans une vue de 1240 pixels (hors échelle, à l'œil)
 const HAUT_BANDE = 1.0; // unités : hauteur de la bande brune de ce module ; plus haut, la nappe du plan de coupe prend la suite
 export const RELAIS = [-HAUT_BANDE + 0.02, -HAUT_BANDE + 0.14]; // x : l'une s'efface dans l'autre
 const lisse = (a, b, v) => THREE.MathUtils.smoothstep(v, a, b);
@@ -180,7 +181,8 @@ void main() {
     for (let i = 1; i < P.length; i++) if (P[i - 1][1] <= m && P[i][1] > m && P[i][0] > -0.1) { s0 = P[i - 1][3] + ((P[i][3] - P[i - 1][3]) * (m - P[i - 1][1])) / (P[i][1] - P[i - 1][1]); break; }
     for (const p of P) p[3] -= s0;
     const g = creux.geometry, h = paroi.geometry, hp = PASSAGES.haut * ALLONGE;
-    creux.geometry = rectangles([[xB - 0.002, -hp - 0.003, C, R.extI, 0], [-hp - 0.003, 0.0002, C, T, 1]]);
+    // film de l'écart aux passages, le long de la carotte : hors échelle (le vrai jeu ne ferait qu'un pixel et demi ; FILM : à l'œil)
+    creux.geometry = rectangles([[xB - 0.002, -hp - 0.003, C, R.extI, 0], [-hp - 0.003, 0.0002, C, T, 1], [xB - 0.002, -hp - 0.002, C - FILM, C, 0]]);
     paroi.geometry = rectangles([[0, 0.0085, C, T, 2], [-HAUT_BANDE, 0.004, T - W, T + 0.0006, 3]]);
     g.dispose(); h.dispose();
   }

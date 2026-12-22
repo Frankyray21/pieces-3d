@@ -109,13 +109,18 @@ export function head(api, cfg) {
 
   // Boîtier de roulement : filet mâle vissé dans le chapeau, flasque percée en haut.
   const hTop = 3.45 + k0;
+  // cloison (P010, P022) : une butée de chaque côté, celle du haut logée dans un lamage du boîtier, sous les rondelles et les
+  // soupapes (p. 10, rép. 24, 25, 26 ; p. 22, rép. 25, 26, 27 ; vues assemblées : elle ne se voit pas). Profondeurs : valeurs non validées.
+  const cloison = cfg.cloison;
   if (has('housing')) {
-    const pts = [[0.33, 1.9 + k0], [0.37, 1.9 + k0], ...th(0.4, 1.9 + k0, capTop - 0.02), [0.4, capTop], [0.5, capTop + 0.04], [0.5, hTop - 0.05], [0.45, hTop], [0.19, hTop], [0.19, hTop - 0.2], [0.33, hTop - 0.26]];
+    const pts = [[0.33, 1.9 + k0], [0.37, 1.9 + k0], ...th(0.4, 1.9 + k0, capTop - 0.02), [0.4, capTop], [0.5, capTop + 0.04], [0.5, hTop - 0.05], [0.45, hTop],
+      ...(cloison ? [[0.33, hTop], [0.33, hTop - 0.12], [0.19, hTop - 0.12], [0.19, hTop - 0.42], [0.33, hTop - 0.42]] : [[0.19, hTop], [0.19, hTop - 0.2], [0.33, hTop - 0.26]])];
     add('housing', lat(pts, M.body), S_(6));
   }
   const twoThrust = Array.isArray(R.thrust) && R.thrust.length > 1;
   if (has('thrust')) {
-    L.add(ref('thrust', 0), S.bearing(0.3 * D, 0.155 * D, 0.15 * D, 'steel', { thrust: true, axis: 'x', pos: X(hTop - 0.3) }), S_(7));
+    // (cloison : son dessus touche la première rondelle, à hTop + 0,03 ; le boîtier qui ne tourne pas ne la touche pas)
+    L.add(ref('thrust', 0), S.bearing(0.3 * D, 0.155 * D, 0.15 * D, 'steel', { thrust: true, axis: 'x', pos: X(cloison ? hTop - 0.045 : hTop - 0.3) }), S_(7));
     if (twoThrust || cfg.thrustAbove) L.add(ref('thrust', 1), S.bearing(0.3 * D, 0.155 * D, 0.13 * D, 'steel', { thrust: true, axis: 'x', pos: X(hTop + 0.07) }), S_(7.1));
   }
   // Sous le boîtier : roulement de suspension, ou la même butée qu'au-dessus (même numéro de pièce).
@@ -448,9 +453,9 @@ export const P092 = H('P', 'discovore', {
 // P010 : butée 24 au-dessus du boîtier 25, butée 26 dessous, contre le ressort 27.
 export const P010 = H('B', 'excore', {
   spearhead: '1', spearPin: '2', detentSpring: '3', detent: '4', spearBase: '5', retCase: '6', casePin: '7', casePins: '8', hhcs: '9', guide: '10', pistonSpring: '11', piston: '12', upperBody: '13', latches: '14', latchPins: '15', bushing: '16', shoulder: '17', ball: '18', lowerBody: '19', topNut: '20', spindle: '21', valves: '22', valveWashers: '23', thrust: '24', housing: '25', hanger: '26', cushion: '27', bottomNut: '28', cap: '29', capGrease: '30',
-}, { thrustBelow: true });
+}, { thrustBelow: true, cloison: true });
 const EX_N = { spearhead: '1', spearPin: '2', detentSpring: '3', detent: '4', spearBase: '5', retCase: '6', casePin: '7', casePins: '8', spearPin2: '9', hhcs: '10', guide: '11', pistonSpring: '12', piston: '13', upperBody: '14', latches: '15', latchPins: '16', bushing: '17', shoulder: '18', ball: '19', lowerBody: '20', topNut: '21', spindle: '22', valves: '23', valveWashers: '24', thrust: '25', housing: '26', hanger: '27', cushion: '28', bottomNut: '29', cap: '30', capGrease: '31' };
-export const P022 = H('N', 'excore', EX_N, { casePins: 1 });
+export const P022 = H('N', 'excore', EX_N, { casePins: 1, cloison: true });
 // P039 : deux roulements 25 sur le boîtier 26, butée 27 dessous, contre le ressort 28.
 export const P039 = H('H', 'excore', { ...EX_N, thrust: ['25', '25'] }, { casePins: 1 });
 // Excore souterrain : joints de pompage sur le raccord du corps de verrou.

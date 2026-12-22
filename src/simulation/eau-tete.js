@@ -22,6 +22,7 @@ import { champEau } from './eau-champ.js';
 import { profilLance } from '../models/epiroc-ith/heads.js';
 import { COULEURS_EAU, GLSL_EAU, BOUCLE_EAU, debitVu } from './eau-forage.js';
 import { creerEauDort } from './eau-dort.js';
+import { GOUTTE } from './eau-front.js';
 
 const mix = (a, b, k) => a + (b - a) * k;
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
@@ -46,11 +47,22 @@ export const ETAPES_EAU = [
   ['tubes', 'Between the two tubes', 'entre les deux tubes'],
 ];
 
+/** Les mêmes étapes, en cinq arrêts (chapitre 4, eau-etapes.js) : étape où l'étiquette se pose, ce que fait l'eau, en anglais puis en
+ *  français. */
+export const ARRETS_EAU = [
+  ['tiges', 'Down the rods', 'dans les tiges'],
+  ['douille', 'Around the head', 'autour de la tête'],
+  ['corps', 'In through the upper latch body', 'par les ouvertures du corps supérieur'],
+  ['bille', 'Through the bushing, past the ball', 'par la bague, autour de la bille'],
+  ['soupapes', 'Out, then between the two tubes', 'elle ressort, puis descend entre les deux tubes'],
+];
+
 /**
  * Pièces pleines dans le demi-plan de coupe (repère de la tête : x = 0 au bas du bouchon, lance vers +x), d'après les
  * profils de heads.js (en D) et le train refait par creerTete. C : cotes (m) mesurées sur les pièces par creerTete.
  */
 export function vuidesTete(C) {
+  if (C.vuides) return C.vuides(C); // tête aux cotes des planches (tete-vraie.js)
   const { D } = C, d = (pts) => pts.map(([x, r]) => [x * D, r * D]);
   const lb0 = C.corpsBas / D, lb1 = lb0 + 1.7, u0 = lb1 + 0.43, lw0 = u0 + 1.45, lw1 = u0 + 2.95, u1 = u0 + 3.25;
   const rc1 = u1 + 0.75, b0 = rc1 - 0.55, b1 = rc1 + 0.62, t = b1 + 0.95, sh = C.epaule / D;
@@ -94,6 +106,7 @@ export function vuidesTete(C) {
       corps: [(lw0 - 0.55) * D, 0.31 * D], indicatrice: [(lb1 - 0.04) * D, 0.07 * D], bille: [C.bille, (C.rBille + C.rAlesage) / 2], trous: [(lb0 + 0.55) * D, 0.4 * D],
       soupapes: [(C.pileBas + C.pileHaut) / 2, 0.51 * D], tubes: [-0.02, (C.itO + C.otI) / 2],
     },
+    bute: [(lb1 + 0.47) * D, 0.53 * D], // contre l'épaulement, qui ferme le tour de la tête
   };
 }
 
@@ -127,6 +140,7 @@ vec4 trajet(float t) {
 }
 `;
 const UNIFORMES = `uniform float uT;
+uniform float uTG; // où en est la goutte (la lueur du front) : l'heure de l'eau, ou l'avance du chapitre 4
 uniform float uTemps;
 uniform float uPeriode;
 uniform float uTrainees;
@@ -224,7 +238,7 @@ ${voile || pas <= 9 ? '  float fond = 0.0;' : `  vec3 q1 = p + dir * 0.3 * uRayo
   // front lumineux : fait le trajet, puis recommence
   // (il traîne un peu contre les parois : sa pointe est ronde)
   float ecart = ${voile ? '0.0' : '1.0 - min(d / (0.62 * tr.z), 1.0)'}, retard = 0.30 * ecart * ecart;
-  float g = fract((uT - tau - retard) / (${BOUCLE_EAU}.0 * uPeriode));
+  float g = fract((uTG - tau - retard) / (${BOUCLE_EAU}.0 * uPeriode));
   float front = uFront * vie * exp(-9.0 * g) * smoothstep(0.0, 0.05, g) * mix(1.15, 0.62, smoothstep(14.0, 70.0, largPx / uPx));
   // relief doux : l'eau bombe un peu contre les parois ; lampe en haut à gauche
   vec2 q0 = vec2(p.x, r), hx = vec2(uGrille.y, 0.0), hr = hx.yx; // pente lue dans la carte (une maille de part et d'autre), pas d'un bloc de 2 × 2 pixels à l'autre
@@ -269,6 +283,7 @@ uniform vec2 uTaille;
 uniform vec2 uSepare;
 uniform vec2 uCache;
 uniform vec2 uLueur;
+uniform float uAvant;
 varying float vLueur;
 varying vec2 vQ;
 varying float vA;
@@ -285,14 +300,14 @@ void main() {
   float e = uDebut + uPas * (aFl.x + fract(uT / uPas)), t = e, a = uButeF - uTasseL, h = ${SERRE}.0 * uTasse / uTasseL;
   if (h > 1e-4 && e > a) t = a + (sqrt(1.0 + 4.0 * h * (e - a)) - 1.0) / (2.0 * h); // flèches serrées contre l'obstacle
   // lueur du front : un tour en BOUCLE_EAU périodes, de l'entrée à la sortie
-  if (vLueur > 0.5) t = uLueur.x + mod(uT - uLueur.x - 0.25, ${BOUCLE_EAU}.0 * uPeriode);
+  if (vLueur > 0.5) t = uLueur.x + mod(uTG - uLueur.x - 0.25, ${BOUCLE_EAU}.0 * uPeriode);
   float w, w1, w2;
   vec3 p = lieu(t, w), p1 = lieu(t - 0.05, w1), p2 = lieu(t + 0.05, w2);
   vec4 c = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
   vec2 s0 = ecran(p), dir = ecran(p2) - ecran(p1);
   dir = length(dir) > 1e-3 ? normalize(dir) : vec2(1.0, 0.0);
   float larg = length(ecran(p + vec3(0.0, w, 0.0)) - s0); // largeur du passage, en pixels (à peu près)
-  float g = fract((uT - t) / (${BOUCLE_EAU}.0 * uPeriode));
+  float g = fract((uTG - t) / (${BOUCLE_EAU}.0 * uPeriode));
   vFront = uFront * exp(-7.0 * g);
   float demi = clamp(0.40 * larg, uTaille.x * uPx, uTaille.y * uPx) * (1.0 + 0.18 * vFront);
   if (vLueur > 0.5) demi = clamp(0.8 * larg, 2.0 * uTaille.x * uPx, 1.7 * uTaille.y * uPx);
@@ -300,7 +315,7 @@ void main() {
   vec2 o = position.x * dir * demi * 1.7 + position.y * vec2(-dir.y, dir.x) * demi;
   // un peu en avant du plan de coupe : le bord des pièces rondes voisines ne la rogne pas, une pièce fermée la cache
   vec4 v = modelViewMatrix * vec4(p, 1.0);
-  v.xyz -= normalize(v.xyz) * 0.58 * uRayon;
+  v.xyz -= normalize(v.xyz) * uAvant * uRayon;
   vec4 cv = projectionMatrix * v;
   c.z = cv.z / cv.w * c.w;
   c.xy += o / (0.5 * uEcran) * c.w;
@@ -357,7 +372,7 @@ export function creerEauTete({ cotes, basse = false }) {
     entree: cotes.lance + 0.7 * D, sortie: -0.3 * D, duree: DUREE,
   });
   const uniforms = {
-    uT: { value: 0 }, uTemps: { value: 0 }, uPeriode: { value: PERIODE }, uTrainees: { value: 1 }, uOpacite: { value: 1 }, uNappe: { value: 0.5 }, uPale: { value: 0 },
+    uT: { value: 0 }, uTG: { value: 0 }, uTemps: { value: 0 }, uPeriode: { value: PERIODE }, uTrainees: { value: 1 }, uOpacite: { value: 1 }, uNappe: { value: 0.5 }, uPale: { value: 0 },
     uCoupure: { value: 1e9 }, uCoupureA: { value: 1 }, uDort: { value: 0 }, uTasse: { value: 0 }, uTasseL: { value: 0.35 }, uPx: { value: 1 }, uMinPx: { value: 5 }, uFront: { value: 1 },
     uRayon: { value: cotes.rodI }, uRMax: { value: 1 }, uCreux: { value: new THREE.Vector2(0, 0) }, uEcran: { value: new THREE.Vector2(1, 1) },
     uChamp: { value: F.champ }, uTrajet: { value: F.trajet }, uGrille: { value: F.grille }, uDroite: { value: F.droite }, uPentes: { value: F.pentes },
@@ -395,7 +410,7 @@ export function creerEauTete({ cotes, basse = false }) {
   gF.setAttribute('aFl', new THREE.InstancedBufferAttribute(iF, 2));
   gF.instanceCount = 2 * nF + 2;
   const fleches = new THREE.Mesh(gF, matiere(FLECHE, {
-    uButeF: { value: 1e9 }, uDebut: { value: debut }, uPas: { value: PF }, uTaille: { value: new THREE.Vector2(7, 19) }, uCache: { value: new THREE.Vector2(1e9, 1e9) },
+    uButeF: { value: 1e9 }, uDebut: { value: debut }, uPas: { value: PF }, uTaille: { value: new THREE.Vector2(7, 19) }, uCache: { value: new THREE.Vector2(1e9, 1e9) }, uAvant: { value: 0.58 },
     uLueur: { value: new THREE.Vector2(F.tauA(cotes.lance + 0.7 * D, 0.01), F.tauA(-0.4 * D, rV)) },
     uSepare: { value: new THREE.Vector2(cotes.lance - 0.25 * D, cotes.lance + 0.5 * D) },
   }));
@@ -404,31 +419,45 @@ export function creerEauTete({ cotes, basse = false }) {
 
   // ---------------- étapes du trajet, pour les noms et les explications
   const etapes = ETAPES_EAU.map(([id, en, nom]) => { const [x, r] = V.points[id]; return { id, x, r, nom, en, tau: F.tauA(x, r) }; });
+  // chapitre 4 : [part du chapitre, étape où est la goutte, détour jusqu'à l'épaulement (0 → 1)] ; elle ralentit où il se passe
+  // quelque chose (moments : GOUTTE ; le reste, valeurs non validées, à l'œil)
+  const tauDe = (id, d = 0) => etapes.find((q) => q.id === id).tau + d, tourne = tauDe('fenetres', -0.06);
+  const TRAJET = [[0, tauDe('tiges', 0.02), 0], [0.2, tauDe('lance', 0.1), 0], [0.26, tourne, 0], [GOUTTE.bute, tourne, 1], [GOUTTE.ferme, tourne, 1], [0.41, tourne, 0],
+    [0.6, tauDe('indicatrice', -0.1), 0], [0.68, tauDe('bille', -0.04), 0], [0.8, tauDe('trous', -0.05), 0], [0.9, tauDe('soupapes'), 0], [1, tauDe('tubes', 0.25), 0]];
+  const arrets = ARRETS_EAU.map(([id, en, nom]) => { const q = etapes.find((p) => p.id === id); return { id, en, nom, x: q.x, r: q.r }; });
+  const goutte = { tau: 0, detour: 0, arret: -1 }; // (arret −1 : pas de goutte à suivre)
+  function suivre(k) { // k : part du chapitre
+    let i = 1;
+    while (i < TRAJET.length - 1 && k > TRAJET[i][0]) i++;
+    const [a, ta, da] = TRAJET[i - 1], [b, tb, db] = TRAJET[i], w = Math.max(0, Math.min(1, (k - a) / (b - a)));
+    goutte.tau = mix(ta, tb, w); goutte.detour = mix(da, db, db > da ? w * w : lisse(w)); // (elle arrive de plus en plus vite : elle bute)
+    goutte.arret = Math.min(GOUTTE.arrets - 1, Math.floor(k * GOUTTE.arrets));
+  }
   const TAU_SOUPAPE = F.tauA(cotes.pileHaut, 0.51 * D), TAU_FIN = F.tauA(-0.5 * D, rV) + 40;
   // front de l'eau : jusqu'où la bille touche la bague indicatrice (cercle de contact), pas plus loin
   const rFront = Math.min(0.2 * D, 0.8 * cotes.rTrou), dContact = Math.sqrt(Math.max(0, cotes.rBille ** 2 - cotes.rTrou ** 2)), tauBille = (x) => F.tauA(x - dContact + 0.02 * D, rFront);
-  const CACHE = [F.tauA(cotes.bille + 0.6 * D, 0.2 * D), etapes.find((q) => q.id === 'trous').tau + 0.14]; // du haut du corps inférieur à la sortie de ses trous
+  const CACHE = [F.tauA(cotes.bille + 0.6 * D, 0.2 * D), etapes.find((q) => q.id === 'trous').tau + 0.14, etapes.find((q) => q.id === 'fenetres').tau + 0.05]; // du haut du corps inférieur à la sortie de ses trous
   const pompeVu = debitVu(), coulantVu = debitVu(); // pompe (eau montrée) ; débit après les soupapes (traînées)
   let saut = true;
   // 4. l'eau qui dort, dans le train de tiges (elle ne suit pas la tête), à poser dans le repère du carottier (tete-carottier.js) ;
   // au sec : dedans du tube intérieur et du boîtier des roulements
   const dort = creerEauDort([[-3.05, cotes.otI], ...V.solides[0].slice(2, -2), [cotes.raccord1 + 3.05, cotes.rodI]], { recul: 0.0004 });
   const uD = dort.userData.eauDort;
-  let etatDort = false, parcours0 = null; // l'eau dort-elle (légende) ; départ de la goutte (chapitre du chemin de l'eau)
+  let etatDort = false; // l'eau dort-elle (légende)
 
   return {
-    groupe, etapes, champ: F, uniforms, voile, plan, fleches, dort,
+    groupe, etapes, arrets, champ: F, uniforms, voile, plan, fleches, dort,
     /** Une part de l'eau montrée est-elle immobile à cette image (légende) ? */
     get dormante() { return etatDort; },
     /** Saut (chapitre, étape) : l'eau prend d'un coup son débit. */
     sauter() { saut = true; },
     /** Où en est le front lumineux : temps du trajet, part du trajet (0 → 1), étape en cours (null : pas encore entré), place (x, r). */
     front() {
-      const B = BOUCLE_EAU * PERIODE, t0 = etapes[0].tau, t = t0 + (((uniforms.uT.value - t0) % B) + B) % B;
+      const B = BOUCLE_EAU * PERIODE, t0 = etapes[0].tau, t = t0 + (((uniforms.uTG.value - t0) % B) + B) % B;
       let id = null;
       for (const q of etapes) if (q.tau <= t + 0.05) id = q.id;
-      const [x, r] = F.au(t - 0.2); // (la lueur suit la pointe du front)
-      return { tau: t, part: Math.min(1, (t - t0) / (etapes[etapes.length - 1].tau - t0)), id, x, r: x > cotes.lance + 0.3 * D ? 0.004 : r };
+      const [x, r] = F.au(t - 0.2), d = goutte.arret < 0 ? 0 : goutte.detour; // (la lueur suit la pointe du front)
+      return { tau: t, part: Math.min(1, (t - t0) / (etapes[etapes.length - 1].tau - t0)), id, arret: goutte.arret, x: mix(x, V.bute[0], d), r: x > cotes.lance + 0.3 * D ? 0.004 : mix(r, V.bute[1], d) };
     },
     /** Point (x, r) du plan de l'eau, dans le repère du monde (v : THREE.Vector3). */
     lieu: (v, x, r) => plan.localToWorld(v.set(x, r, 0)),
@@ -436,9 +465,9 @@ export function creerEauTete({ cotes, basse = false }) {
      * e : debit (0 → 1, pompe) ; dt ; dtReel ; visible (tête montrée) ; place (tube en place ou qui arrive) ; soupape (0 → 1 :
      * fermée) ; vide (tube vide, la bille ferme la tête) ; posee (arrivée sur la bague d'appui) ; passe (0 → 1 : la bille
      * traverse la bague indicatrice ; xBille : où elle est, repère de la tête ; elan : 0 → 1, l'eau part d'un coup derrière elle) ; monte (m : tête au-dessus de sa place) ; entiere (rien d'ouvert) ; voile (l'eau devant les pièces
-     * rondes, derrière le verre) ; corpsFerme (corps inférieur entier) ; rendu (moteur de rendu) ; train (x du train de tiges) ;
+     * rondes, derrière le verre) ; corpsFerme (corps inférieur entier) ; hautFerme (corps supérieur entier aussi) ; rendu (moteur de rendu) ; train (x du train de tiges) ;
      * bas (m : tube intérieur et boîtier au-dessus de leur place dans le train) ; parcours (0 → 1 : chapitre du chemin de l'eau, la
-     * goutte fait tout le trajet pendant le chapitre ; null : l'eau coule à sa vitesse).
+     * goutte fait tout le trajet pendant le chapitre, d'arrêt en arrêt ; null : pas de goutte).
      */
     maj(e) {
       const ouvre = e.vide ? entre(e.passe, 0.55, 1) : 1; // la bille sort de la bague indicatrice : l'eau repart
@@ -455,23 +484,20 @@ export function creerEauTete({ cotes, basse = false }) {
       if (!e.visible) sec[0].z = sec[1].z = 0; // (tube parti)
       groupe.visible = e.place && e.visible && pompeVu.opacite > 0.004;
       if (!groupe.visible) return;
-      const u = uniforms, BC = BOUCLE_EAU * PERIODE;
-      if (e.parcours != null) { // la goutte part de l'entrée au début du chapitre (à un pas de flèches près : les flèches ne sautent pas)
-        const t0 = etapes[0].tau + 0.02, pf = PAS_FLECHES * PERIODE, tour = etapes[etapes.length - 1].tau - etapes[0].tau; // (jusqu'entre les tubes, sans recommencer)
-        parcours0 ??= u.uT.value + Math.ceil(((((t0 - u.uT.value) % BC) + BC) % BC) / pf) * pf;
-        u.uT.value = (parcours0 + e.parcours * tour) % (2000 * PERIODE);
-      } else {
-        parcours0 = null;
-        u.uT.value = (u.uT.value + e.dt * coulant * (1 + 1.6 * (e.elan || 0))) % (2000 * PERIODE);
-      }
+      const u = uniforms;
+      u.uT.value = (u.uT.value + e.dt * coulant * (1 + 1.6 * (e.elan || 0))) % (2000 * PERIODE);
+      if (e.parcours != null) suivre(e.parcours); else goutte.arret = -1; // (chapitre 4 : l'eau coule à sa vitesse, la goutte prend son temps)
+      u.uTG.value = goutte.arret < 0 ? u.uT.value : goutte.tau;
       u.uTemps.value = (u.uTemps.value + (e.dt > 0 ? e.dtReel : 0)) % 1000;
       u.uOpacite.value = pompeVu.opacite;
       u.uTrainees.value = pompe > 0 ? 1 : 0; // arrêtées, les flèches restent : elles montrent où l'eau pousse
-      u.uFront.value = Math.min(1, coulant * 1.4);
+      u.uFront.value = Math.min(1, coulant * 1.4) * (goutte.arret < 0 ? 1 : 1 - Math.min(1, 6 * goutte.detour)); // (contre l'épaulement : la goutte seule, eau-etapes.js)
       u.uRMax.value = e.monte > 0.004 ? cotes.rodI : 1; // tête dans les tiges : pas de logement des verrous autour d'elle
       u.uCreux.value.set(cotes.bille, e.vide && e.passe < 0.55 ? cotes.rBille * 1.05 : 0);
       voile.visible = e.voile;
-      fleches.material.uniforms.uCache.value.set(e.corpsFerme ? CACHE[0] : 1e9, CACHE[1]);
+      // tête fermée : les flèches passent devant son corps rond (il les coupait en deux), et celles du dedans sont cachées dès les ouvertures
+      fleches.material.uniforms.uCache.value.set(e.hautFerme ? CACHE[2] : e.corpsFerme ? CACHE[0] : 1e9, CACHE[1]);
+      fleches.material.uniforms.uAvant.value = e.hautFerme ? 1 : 0.58;
       if (e.vide) { // front de l'eau : sur la bille, puis il descend jusqu'au bout quand elle est passée
         u.uCoupure.value = ouvre >= 1 ? TAU_FIN : mix(tauBille(e.xBille ?? cotes.billeHaut), F.tB + 1, ouvre);
         fleches.material.uniforms.uButeF.value = ouvre >= 1 ? TAU_FIN : mix(F.tauA((e.xBille ?? cotes.billeHaut) + 1.1 * cotes.rBille, rFront), F.tB + 1, ouvre);

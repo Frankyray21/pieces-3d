@@ -95,14 +95,17 @@ export function lisereBouge(m, force = 0, { trait = false, aretes = false } = {}
   const bord = trait
     // d : 0 au bord apparent ; fwidth(d) : sa variation d'un pixel à l'autre (grande au bord d'une surface courbe,
     // presque nulle sur une face plane). Près du bord d'un cylindre, d ≈ √(2s/R) à s pixels du bord : d < 2·fwidth(d)·L
-    // jusqu'à s ≈ L pixels, quel que soit le rayon R. Trait plein sur L/2, qui s'efface jusqu'à L. Pièces à faces
-    // planes (verrous, cliquets : profils extrudés) : rien ne varie sur une face ; leurs côtés, vus presque de profil
-    // (d < 0,03, puis jusqu'à 0,1), font le trait. Sous le trait, la pièce s'assombrit (couleur et reflets du métal,
+    // jusqu'à s ≈ L pixels, quel que soit le rayon R. Trait plein sur L/2, qui s'efface jusqu'à L ; sur une pièce fine à
+    // l'écran (fil du ressort : moins de 4 largeurs de trait), il s'efface : il la couvrait, le ressort vert devenait une
+    // échelle orange. Pièces à faces planes (verrous, cliquets : profils extrudés, aretes) : rien ne varie sur une face ;
+    // leurs côtés, vus presque de profil (d < 0,03, puis jusqu'à 0,1), font le trait (pas sur les pièces rondes : les faces
+    // du bout, vues de profil, y faisaient des dents). Sous le trait, la pièce s'assombrit (couleur et reflets du métal,
     // calculés après) : le trait reste orange franc sur l'acier clair comme sur l'oxyde noir.
     ? `float dBord = abs(dot(nonPerturbedNormal, normalize(vViewPosition)));
     float wBord = 2.0 * fwidth(dBord) * uLisereL;
-    float aBord = max(1.0 - smoothstep(0.5 * wBord, wBord + 0.001, dBord), 1.0 - smoothstep(0.03, 0.1, dBord));
-    ${aretes ? `// arêtes vives (geometrieAretes) : distance au côté j en largeurs de trait ≈ coin j / (variation par pixel) ;
+    float aBord = (1.0 - smoothstep(0.5 * wBord, wBord + 0.001, dBord)) * (1.0 - smoothstep(0.9, 1.8, wBord));
+    ${aretes ? `aBord = max(aBord, 1.0 - smoothstep(0.03, 0.1, dBord));
+    // arêtes vives (geometrieAretes) : distance au côté j en largeurs de trait ≈ coin j / (variation par pixel) ;
     // les deux faces de l'arête en font chacune la moitié
     vec3 dVive = vCoin / max(fwidth(vCoin) * uLisereL, vec3(1e-5));
     aBord = max(aBord, max(vVive.x * (1.0 - smoothstep(0.25, 0.5, dVive.x)), max(vVive.y * (1.0 - smoothstep(0.25, 0.5, dVive.y)), vVive.z * (1.0 - smoothstep(0.25, 0.5, dVive.z)))));` : ''}

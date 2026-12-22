@@ -46,7 +46,7 @@ async function router() {
   }
   if (moi !== tour) return;
   // options de l'adresse : celles de la machine (compresseurs) et celles de l'écran (coupe du trou, coupe agrandie, vue de la tête, couronne entière, ouverte ou de face, avec ou sans la carotte, pièces nommées, tête entière, coupe hachurée, angle de vue, séquence, son chapitre et le pas à pas, étape, démo, profondeur au départ)
-  courante = ecran.ouvrirSimulation(app, id, options.filter((o) => MACHINES[id].options?.[o] || /^(coupe|grande|tete|couronne|ouverte|face|sanscarotte|aveccarotte|sequence|chap\d+|pasapas|pieces|entiere|hachure|cam[-\d_]+|demo|etape\d+|prof\d+)$/.test(o)));
+  courante = ecran.ouvrirSimulation(app, id, options.filter((o) => MACHINES[id].options?.[o] || /^(coupe|grande|tete|couronne|ouverte|face|sanscarotte|aveccarotte|sequence|chap\d+|pasapas|pieces|entiere|hachure|sansaides|cam[-\d_]+|demo|etape\d+|prof\d+)$/.test(o)));
 }
 window.addEventListener('hashchange', router);
 entretenir({ depart: true }); // appareil préparé pour le hors ligne : garde une version complète, puis prend la nouvelle
