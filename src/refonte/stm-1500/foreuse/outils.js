@@ -255,7 +255,7 @@ export const boyau = (pts, r, material = 'hose', endMaterial = 'zinc') => S.hose
  * Corde pesante : boyau posé par simulation (chaînons de longueur fixe, raideur de courbure, gravité, sol, boîtes à
  * contourner). pts = tracé de départ (m) ; d0, d1 = directions de sortie des raccords ; mou = excédent de longueur.
  */
-export function poser(pts, r, { d0, d1, sol = true, boites = [], mou = 1.0, tours = 480, pas = 0.055, raide = 0.35, courbe = 8 } = {}) {
+export function poser(pts, r, { d0, d1, sol = true, boites = [], mou = 1.0, tours = 480, pas = 0.055, raide = 0.35, courbe = 9.5 } = {}) {
   const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
   const L0 = c.getLength(), n = Math.max(12, Math.round((L0 * mou) / pas)), seg = (L0 * mou) / n;
   const p = c.getSpacedPoints(n), q = p.map((v) => v.clone());
@@ -297,9 +297,9 @@ export function poser(pts, r, { d0, d1, sol = true, boites = [], mou = 1.0, tour
       // Raideur : chaque nœud tiré vers le milieu de ses voisins.
       for (let i = 1; i < n; i++) if (!fixe.has(i)) { m.copy(p[i - 1]).add(p[i + 1]).multiplyScalar(0.5).sub(p[i]); p[i].addScaledVector(m, raide); }
       // Rayon de courbure minimal : deux nœuds voisins d'un même arc ne se rapprochent pas en deçà de la corde.
-      for (const e of [2, 4]) { const c0 = 2 * courbe * r * Math.sin((e * seg) / (2 * courbe * r)); if (e * seg < 2.6 * courbe * r) for (let i = 0; i + e <= n; i++) {
+      for (const e of [2, 4, 6]) { const c0 = 2 * courbe * r * Math.sin((e * seg) / (2 * courbe * r)); if (e * seg < 2.6 * courbe * r) for (let i = 0; i + e <= n; i++) {
         v.copy(p[i + e]).sub(p[i]); const d = v.length() || 1e-6; if (d >= c0) continue;
-        const a = fixe.has(i), b = fixe.has(i + e); if (a && b) continue; const w = ((d - c0) / d) * (a || b ? 1 : 0.5) * 0.8;
+        const a = fixe.has(i), b = fixe.has(i + e); if (a && b) continue; const w = ((d - c0) / d) * (a || b ? 1 : 0.5);
         if (!a) p[i].addScaledVector(v, w); if (!b) p[i + e].addScaledVector(v, -w);
       } }
       for (let i = 0; i <= n; i++) {

@@ -83,7 +83,7 @@ export const ensemble = (api) => {
   const haut = [[monde([1080, 1400, -590]), monde([1080, 1150, -680])], [monde([1090, 1420, -300]), monde([1120, 1150, -500])], [monde([500, 1450, -50]), monde([800, 1480, -130]), monde([1010, 1420, -330]), monde([1020, 1150, -490])]];
   [['ROT_A', rot[0], 0], ['ROT_B', rot[1], 1], ['PRESSION_3', mandrin, 2]].forEach(([n, B, i]) => {
     const A = C.an(n), e = i * 0.07;
-    mene(A, B, [[A.p[0] - 0.02, 0.04, -2.46 + e], [1.05 - e, 0.03, -1.99], [1.3 - e, 0.03, -1.48], [1.15 - e, 0.04, -1.01 + e * 0.5], [0.78 - e, 0.12, -0.86 + e * 0.5], ...haut[i].reverse()], A.r, 1.04, [...BO, ...BI]);
+    mene(A, B, [[A.p[0] - 0.02, 0.04, -2.46 + e], [1.05 - e, 0.03, -1.99], [1.3 - e, 0.03, -1.48], [1.15 - e, 0.04, -1.01 + e * 0.5], [0.78 - e, 0.12, -0.86 + e * 0.5], ...haut[i].reverse()], A.r, 1.04, [...BO, ...BI, [-0.36, 0.1, 0, 0.62, -0.62, -0.38]]);
   });
   // Console → sélecteurs DF10 du traîneau (avance) et bloc du vérin de bascule.
   [['AVANCE_A', orif('DF-1_1_-1'), 0], ['AVANCE_B', orif('DF-1_0_-1'), 1], ['INCL_A', orif('INCL_A', -1), 2], ['INCL_B', orif('INCL_B', -1), 3]].forEach(([n, B, i]) => {
@@ -94,7 +94,7 @@ export const ensemble = (api) => {
   // Console → moteur du treuil.
   { const A = C.an('WIRE_LINE'), B = orif('TREUIL_A'); mene(A, B, [[A.p[0] + 0.06, 0.03, -2.43], [1.35, 0.03, -1.86], [1.35, 0.03, -1.14], [1.12, 0.05, -0.65], [1.08, 0.2, -0.36], [1.12, 0.1, -0.05], [1.3, 0.42, 0.15]], A.r); }
   // Sélecteurs → vérin d'avance, par-dessous la poutre.
-  [['DF-1_P', 'AVANCE_A', 0], ['DF1_P', 'AVANCE_B', 1]].forEach(([a, b, i]) => { const A = orif(a), B = orif(b); if (A && B) mene(A, B, [[0.05, 0.12, A.p[2]], [0.5 + i * 0.05, 0.25, -0.2 + i * 0.3], ...(i ? [monde([330, 520, -60]), monde([300, 660, -90])] : [[B.p[0] + 0.1, B.p[1] - 0.6, -0.25]])], 0.0165, 1.02); });
+  [['DF-1_P', 'AVANCE_A', 0], ['DF1_P', 'AVANCE_B', 1]].forEach(([a, b, i]) => { const A = orif(a), B = orif(b); if (A && B) mene(A, B, [[0.05, 0.12, A.p[2]], [0.5 + i * 0.05, 0.25, -0.2 + i * 0.3], ...(i ? [monde([330, 520, -60]), monde([300, 660, -90])] : [[B.p[0] + 0.1, B.p[1] - 0.6, -0.25]])], 0.0165, 1.02, i ? [...BO, { ...BI[0], b: [-0.17, 0.19, 0.3, 0.64, -0.3, 0.3] }] : BO); });
   return { view: { dir: [-0.35, 0.5, -1] } };
 };
 const boyauM = (pts, r, mat = 'hose') => boyau(pts.map((p) => p.map((c) => c / k)), r / k, mat);
