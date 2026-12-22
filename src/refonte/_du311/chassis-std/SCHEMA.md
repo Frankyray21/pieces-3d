@@ -51,7 +51,8 @@ P507 et P508 ne montrent pas le carrousel : ils ne confirment ni n'infirment rie
 
 ## Faisceau vers le mât (passe-cloisons de P168)
 Le compte 4 × n° 12, 6 × n° 8 avec six réducteurs 08-06 et 23 × n° 6 est lu sur P170 ; **la place de chaque ligne est supposée**.
-n° 12 : rotation D3, D4 ; avance G3, G4. n° 8 : cales D5, D6 ; centreurs D7, G5 ; vanne d'air G6, G7. n° 6 : le reste ; pcD13 à D17 libres.
+n° 12 : rotation D3, D4 ; avance G3, G4. n° 8 : cales G6, G7 ; centreurs G5, D7 ; vanne d'air D5, D6. n° 6 : le reste ; pcD13 à D17 libres.
+Places choisies pour que les deux nappes du faisceau (`nappes.js`) partent et arrivent dans le même ordre, sans croisement.
 Air 1½ po, eau, pression et retour du carrousel passent hors plaque.
 
 ## Points douteux

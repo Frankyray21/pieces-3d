@@ -75,7 +75,7 @@ export function bandage(e) {
 // ---------------------------------------------------------------- P274
 /** Origine de P274 : centre du corps du filtre à air. */
 export const O274 = [-2.092, 1.798, -0.6];
-export const FIL = { x: -2.092, y: 1.798, z0: -0.40, z1: -0.905, R: 0.1397 };
+export const FIL = { x: -2.092, y: 1.798, z0: -0.40, z1: -0.868, R: 0.1397 };
 export const P274 = (api, opts = {}) => {
   const a0 = allege(!!opts.ensemble), { pt, pr, e } = chantier(api, opts, O274), n = e ? 24 : 40, m = 'black', r3 = 0.0381, r2 = 0.0254, r4 = 0.0508, dh = 0.0045, F = FIL, up = [0, 1, 0];
   // ---- admission : filtre, rehausse, tuyau de 4 po, coude au turbo
