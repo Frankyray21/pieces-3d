@@ -2,13 +2,13 @@
 // dossier « 35 COMPRESSEUR SIMPLE R-55 » (assemblage 35290000) et la description de la photo de terrain. Relevé :
 // RELEVE.md. Un repère de la liste P01 = une pièce. Cotes en pouces ; +X = timon ; côté −Z = garde et cadrans.
 import * as THREE from 'three';
-import { Lot, PO, imprime, prise, rentre, v3 } from '../_r55/lot.js';
+import { Lot, PO, depots, imprime, prise, rentre, v3 } from '../_r55/lot.js';
 import { manometre, plaqueSignal, roue, verin, moteur, volant, courroies, cylindre, cuve, berceau, soupape, vanne, manchon, filtre, poteau, oreille, oeil, deploye, larmes, rect, arrondi } from '../_r55/organes.js';
 
 export const refonte = {
   date: '2026-12-22',
   sources: 'Cotes des plans 35290000, 351233100, 35283110, 35283130, 35283132, 35060501, 3110010, 352100300, 3110110-ASS et description de la photo de terrain ; bloc, moteur, garde et ligne d\'air sans plan',
-  usure: { vue: 'P01', options: { neuve: true } },
+  usure: { vue: 'P01', options: { neuve: true, poussiere: 0.25 } },
 };
 
 const SOL = -28.5;                       // sol sous le plancher (vérins descendus ; roue de 27 po, estimée)
@@ -20,10 +20,14 @@ const RIVE = 9;                          // hauteur des rives du frame
 const CX = -20, CY = 13, CZ = -3;        // axe du vilebrequin (centre de la grille du garde)
 const MX = 9.5, MY = 10, MZ = -1.5;      // axe du moteur
 const ZB = -19;                          // plan des courroies, dans le garde
-// Bouts des collecteurs du bloc (arc de rayon 12,75 po autour du vilebrequin) : le refoulement part à droite, bouchon à
-// gauche, au-dessus du réservoir ; l'admission arrive à droite aussi, côté moteur.
-const FIN = 1.17, DX = Math.cos(FIN), DY = -Math.sin(FIN);
-const COLL = (z) => [CX + Math.sin(FIN) * 12.75, CY + Math.cos(FIN) * 12.75, z];
+// Collecteurs du bloc (arc de rayon RC autour du vilebrequin) : le refoulement part à droite, bouchon à gauche, au-dessus du
+// réservoir ; l'admission arrive par une tubulure entre le cylindre du milieu et celui de droite, tournée vers le moteur.
+const RC = 14.1, FIN = 1.17, DX = Math.cos(FIN), DY = -Math.sin(FIN);
+const COLL = (z) => [CX + Math.sin(FIN) * RC, CY + Math.cos(FIN) * RC, z];
+// Tubulure d'admission : pied sur l'arc, direction, bout où s'emmanche le boyau annelé.
+const TA = 0.52, TD = [Math.cos(0.3), Math.sin(0.3), 0], TP = [CX + Math.sin(TA) * RC, CY + Math.cos(TA) * RC, CZ - 5.4], TB = TP.map((v, i) => v + TD[i] * 5.2);
+// Prises des deux instruments du bloc : pression d'huile à l'arrière du carter, température sur le refoulement.
+const PH = [CX - 5.4, CY - 5.9, CZ - 5.9], TT = 0.5, TR = [CX - Math.sin(TT) * (RC + 0.8), CY + Math.cos(TT) * (RC + 0.8), CZ + 5.2];
 const PLAN = [[XR, -27.5], [XC + 1, -27.5], [XF, -18.5], [XF, 18.5], [XC + 1, 27.5], [XR, 27.5]];
 
 /** Tôle debout entre deux points du plan [x, z], de y0 à y1, épaisseur ep. */
@@ -47,9 +51,13 @@ function frame() {
   const vid = [];
   for (const x of [-40, -5, 22]) for (const z of [-24, 24]) vid.push([x, z, 0.75]);
   const c = pont.map(([x, z]) => [x * 0.99, z * 0.981]);
-  L.dalle('larmee', c, 0.25, 0, vid);
-  larmes(L, 'larmee', c, 0);
+  // Deux tôles bout à bout (une feuille de 4 pi ne couvre pas la longueur), joint soudé et meulé entre le bloc et le moteur.
+  const XJ = -0.9, coupe = (s) => { const g = [], d = (p) => s * (p[0] - XJ); c.forEach((p, i) => { const q = c[(i + 1) % c.length]; if (d(p) >= 0) g.push(p); if (d(p) * d(q) < 0) { const t = d(p) / (d(p) - d(q)); g.push([XJ + s * 0.06, p[1] + (q[1] - p[1]) * t]); } }); return g; };
+  for (const s of [-1, 1]) { const t = coupe(s); L.dalle('larmee', t, 0.25, 0, vid.filter((q) => s * (q[0] - XJ) > 0)); larmes(L, 'larmee', t, 0, 1.55, s > 0 ? 1 : 0); }
+  L.soude([[XJ, -0.05, -26.6], [XJ, -0.05, 26.6]], 0.36, 'acier');
   for (const z of [-27.02, 27.02]) L.soude([[XR + 0.5, 0.03, z], [XC, 0.03, z]], 0.26);
+  // Coins des rives soudés bout à bout sur toute la hauteur ; rives cousues au ventre.
+  for (const [x, z] of PLAN) L.soude([[x, -RIVE + 0.3, z], [x, -0.2, z]], 0.36);
   // Traverses sous le pontage, de part et d'autre du ventre.
   for (const x of [-38, -24, 20, 33]) for (const s of [-1, 1]) L.b('rouge', 0.4, 6.5, x === 33 ? 6 : 8, x, -3.6, s * (x === 33 ? 21.5 : 23), 0.08);
   // Oreilles percées aux bouts.
@@ -60,7 +68,11 @@ function frame() {
       for (const s of [-1, 1]) L.soude([[0.05, -1.5, s * 0.55], [0.05, 1.5, s * 0.55]], 0.32);
     });
   }
-  return L.fin(SOL);
+  const bord = (x, z) => Math.min(x - XR, XF - x, 27.5 - Math.abs(z), x > XC ? 27.5 - Math.abs(z) - (x - XC) * 0.545 : 99);
+  const poses = [[CX - 9, CX + 9, CZ - 6, CZ + 6], [-0.5, 19.5, -9.2, 6.2], [-32.5, 17.5, -22, -15.5], [-42.6, -39, -6, 6], [-36.8, -33.2, -6, 6]];
+  // Passage : de l'avant du compartiment vers le bloc, le long du moteur, côté ligne d'air.
+  const pas = (x, z) => 1.5 - Math.hypot(Math.max(-30 - x, 0, x - 27), z - (15.5 + 1.6 * Math.sin(x * 0.12))) / 5.5;
+  return L.fin(SOL, { chassis: true, ...depots(bord, poses, pas), maille: { larmee: 4 } });
 }
 
 function structure() {
@@ -78,6 +90,13 @@ function structure() {
     L.b('rouge', l - 0.6, 0.25, 2, m[0] - Math.sin(a), H - 0.14, m[1] + Math.cos(a), 0.05, [0, -a, 0]);
   });
   L.b('rouge', 0.375, 4, 2 * ZS - 3, XC, H - 2, 0, 0.09);
+  // Cordons : coins des deux ceintures, pied de la ceinture sur le pontage, ceintures cousues aux montants.
+  tour.forEach(([x, z], i) => {
+    L.soude([[x, H - 3.9, z], [x, H - 0.1, z]], 0.34);
+    L.soude([[x, 0.15, z], [x, 2.95, z]], 0.34);
+    const q = tour[(i + 1) % 6]; if (i !== 5) L.soude([[x, 0.02, z], [q[0], 0.02, q[1]]], 0.28);
+  });
+  for (const [x, z] of pt) for (const s of [-1, 1]) for (const y of [H - 4.02, 3.02]) L.soude([[x - 1.5, y, s * (z + 1.53)], [x + 1.5, y, s * (z + 1.53)]], 0.3);
   // Bout arrière : tôle à deux grandes fenêtres aux coins ronds.
   const w = ZS - 3, h = H - 4;
   L.dans([XR + 0.45, 0, 0], [0, Math.PI / 2, 0], () => {
@@ -112,7 +131,7 @@ function poutres() {
     const x = x0 + l / 2;                                              // tôle pliée en U, âme vers l'extérieur
     L.b('rouge', l, 6.5, 0.25, x, y, z, 0.1);
     for (const d of [-1, 1]) L.b('rouge', l, 0.25, 2, x, y + d * 3.12, z - s * 0.95, 0.08);
-    for (const e of [x - l / 2 + 0.05, x + l / 2 - 0.05]) L.soude([[e, y - 3.1, z + s * 0.16], [e, y + 3.1, z + s * 0.16]], 0.26);
+    for (const e of [x - l / 2, x + l / 2]) { L.soude([[e, y - 3.2, z + s * 0.13], [e, y + 3.2, z + s * 0.13]], 0.36); for (const d of [-1, 1]) L.soude([[e, y + d * 3.25, z + s * 0.1], [e, y + d * 3.25, z - s * 1.9]], 0.32); }
   };
   for (const s of [-1, 1]) profil(s * (ZS - 0.35), 24.5 + 3.25, s, XR + 3.05, 77.375 - 3.2);   // coupées entre les montants
   profil(0.95, H - 4 - 3.3, 1, XR + 0.66, 77.375);                             // 35283131, du bout arrière au compartiment
@@ -167,12 +186,15 @@ function cadrans() {
     L.b('rouge', 19.4, 0.19, 2.6, 0, 9.4, 4.9, 0.05, [0.12, 0, 0]);             // casquette au-dessus des cadrans
     for (const s of [-1, 1]) L.b('rouge', 0.25, 1.4, 7, s * 8.6, -9.4, -0.2, 0.05);
   });
-  // Tubes de mesure en cuivre : de la boîte vers le réservoir, le long du montant.
-  for (const k of [0, 1]) {
-    const x = -41.4 + k * 1.9, z = -5.4 - k * 0.3;
-    L.tuyau('laiton', [[x, 31.3, -21], [x, 21.5 - k, -21], [x, 20 - k, z], [x, 15.6, z]], 0.13, 1.2, 8);
-    L.compression([x, 31.15, -21], [0, -1, 0], 0.15); L.compression([x, 15.66, z], [0, 1, 0], 0.15);
-  }
+  // Un tube de mesure en cuivre par cadran, du dessous de la boîte à sa prise : deux au réservoir, un à la pression d'huile
+  // du carter, un à la sonde de température du refoulement (affectation supposée).
+  const zb = -20.6, tube = (x, pts, p, d) => {
+    L.compression([x, 31.15, zb], [0, -1, 0], 0.15); L.compression(p, d, 0.15);
+    L.tuyau('laiton', [[x, 31.2, zb], ...pts, p.map((v, i) => v + d[i] * 0.1)], 0.13, 1.1, 8);
+  };
+  for (const k of [0, 1]) { const x = -41.4 + k * 1.9, z = -5.4 - k * 0.3; tube(x, [[x, 21.5 - k, zb], [x, 20 - k, z]], [x, 15.6, z], [0, 1, 0]); }
+  tube(-35.4, [[-35.4, 27.4, zb], [-35.4, 26.6, -13.2], [PH[0], 26.6, -13.2], [PH[0], PH[1], -13.2]], PH, [0, 0, -1]);
+  tube(-32.6, [[-32.6, 29.4, zb], [-32.6, 29.4, TR[2]], [TR[0] - Math.sin(TT) * 3.4, 29.4, TR[2]]], TR, [-Math.sin(TT), Math.cos(TT), 0]);
   return L.fin(SOL);
 }
 
@@ -211,12 +233,12 @@ function bloc() {
     L.dans([0, -7.1, 5.72], null, () => plaqueSignal(L, 3.4, 1.7, ['R-55', 'HUILE : VÉRIFIER', 'AVANT DÉMARRAGE']));
     // Cylindres : ailettes carrées serrées (photo).
     for (const a of [-A, 0, A]) L.dans([0, 0, 0], [0, 0, -a], () => {
-      cylindre(L, m, { r0: 6, n: 11, p: 0.42, d: 3.3, alesage: 2.35 });
-      const y = 12.75;
+      cylindre(L, m, { r0: 7, n: 10, p: 0.5, d: 3.85, alesage: 2.75, fut: 'rougeCreux' });
+      const y = RC;
       for (const s of [-1, 1]) {                                              // brides des deux collecteurs
-        L.b(m, 2.8, 1.7, 0.5, 0, y, s * 3.4, 0.15);
+        L.b(m, 2.8, 1.7, 0.7, 0, y, s * 3.8, 0.15);
         L.c('galva', 0.8, 1.7, 'z', 0, y, s * 4.4, { seg: 20 });
-        L.vis([[-1.05, y, s * 3.65], [1.05, y, s * 3.65]], 0.32, s > 0 ? 'z' : '-z');
+        L.vis([[-1.05, y, s * 4.12], [1.05, y, s * 4.12]], 0.32, s > 0 ? 'z' : '-z');
       }
     });
     const arc = (r0, z, rayon) => {
@@ -224,16 +246,25 @@ function bloc() {
       for (let i = 0; i <= 26; i++) { const a = -A - 0.17 + ((2 * A + 0.34) * i) / 26; pts.push([Math.sin(a) * r0, Math.cos(a) * r0, z]); }
       return [pts, rayon];
     };
-    const [pr, rr] = arc(12.75, 5.2, 0.85), [pa, ra] = arc(12.75, -5.4, 1.15);
+    const [pr, rr] = arc(RC, 5.2, 0.85), [pa, ra] = arc(RC, -5.4, 1.15);
     L.tuyau('galva', pr, rr, 0.1); L.tuyau(m, pa, ra, 0.1);
-    for (const a of [-A, 0, A]) for (const [z, r] of [[5.2, 1.05], [-5.4, 1.35]]) L.dans([Math.sin(a) * 12.75, Math.cos(a) * 12.75, z], [0, 0, -a], () => L.c(z > 0 ? 'galva' : m, r, 2.3, 'x', 0, 0, 0, { seg: 24 }));
+    for (const a of [-A, 0, A]) for (const [z, r] of [[5.2, 1.05], [-5.4, 1.35]]) L.dans([Math.sin(a) * RC, Math.cos(a) * RC, z], [0, 0, -a], () => L.c(z > 0 ? 'galva' : m, r, 2.3, 'x', 0, 0, 0, { seg: 24 }));
     L.dans([pr[0][0], pr[0][1], 5.2], [0, 0, A + 0.17], () => L.six('galva', 2.1, 1.0, 'x', -0.35, 0, 0));       // bouchon
     L.dans([pa[0][0], pa[0][1], -5.4], [0, 0, A + 0.17], () => L.t(m, [[0, 0], [1.5, 0], [1.5, 0.35], [1.1, 0.5], [0, 0.5]], '-x', 0, 0, 0, 24));
+    {
+      const n = pa.length - 1;                                                // bout droit de l'admission : tampon boulonné
+      L.dans([pa[n][0], pa[n][1], -5.4], [0, 0, -A - 0.17], () => L.t(m, [[0, 0], [1.5, 0], [1.5, 0.35], [1.1, 0.5], [0, 0.5]], 'x', 0, 0, 0, 24));
+      // Bossages des sondes : température sur le refoulement, pression d'huile derrière le carter.
+      L._oriente(v3(-Math.sin(TT) * RC, Math.cos(TT) * RC, 5.2), v3(-Math.sin(TT) * 20, Math.cos(TT) * 20, 5.2), () => L.t('galva', [[0, 0.6], [0.55, 0.6], [0.5, 0.82], [0, 0.82]], 'y', 0, 0, 0, 18));
+      L.t(m, [[0, 0], [0.75, 0], [0.62, 0.75], [0, 0.75]], '-z', PH[0] - CX, PH[1] - CY, -5.15, 20);
+    }
     // Vilebrequin et volant dans le garde.
     L.c('acier', 1.15, 9, 'z', 0, 0, -11.5, { seg: 24 });
   });
+  // Tubulure d'admission venue de fonderie, bourrelet au bout pour le boyau annelé.
+  L._oriente(v3(...TP), v3(...TB), () => L.t('rougeBloc', [[1.15, 0], [1.32, 0.9], [1.28, 2.2], [1.46, 2.9], [1.46, 5.0], [1.4, 5.2], [1.28, 5.2], [1.28, 3]], 'y', 0, 0, 0, 32));
   L.dans([CX, CY, 0], null, () => volant(L, 'fonte', 8.6, 3, ZB));
-  return L.fin(SOL);
+  return L.fin(SOL, { graisse: 1.15 });
 }
 
 function moteurElectrique() {
@@ -279,7 +310,7 @@ function garde() {
     x.clearRect(0, 0, w, h); x.fillStyle = '#f1ede2'; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.font = `900 ${h * 0.98}px "Arial Black", Arial, sans-serif`; x.fillText('MRI', w / 2, h * 0.54, w * 0.96);
   }, { transparent: true }), [2.6, 11.2, zAv - 0.085], [0, Math.PI, 0]);
-  return L.fin(SOL);
+  return L.fin(SOL, { graisse: 0.5 });
 }
 
 function reservoir() {
@@ -377,13 +408,10 @@ function admission() {
   for (const y of [11.9, 13.1]) L.tore('acier', 1.9, 0.12, 'y', x, y, 0);
   const f = [x - 2.6, 6.6, -1.7];
   L.tuyau('acier', [[x, 11.6, 0], [x, 9.4, 0], f], 1.45, 1.8, 24);
-  // Boyau annelé 3 po : du filtre, il passe au plancher derrière le moteur, sous l'arbre, et remonte au collecteur du bloc,
-  // élargi au bout pour le recevoir.
-  const c = COLL(CZ - 5.4), d = [DX, DY, 0];
-  L._oriente(v3(...c), v3(c[0] + DX, c[1] + DY, c[2]), () => L.t('rougeBloc', [[1.1, -0.6], [1.24, -0.5], [1.26, 0], [1.46, 0.7], [1.46, 2.7], [1.3, 2.7], [1.3, 0.7]], 'y', 0, 0, 0, 32));
-  L.annele(prise(f, [f[0] - x, f[1] - 9.4, f[2]]), prise([c[0] + d[0] * 2.7, c[1] + d[1] * 2.7, c[2]], d), 1.55, {
-    via: [[27.2, 2.6, -6.6], [21.5, 1.75, -11.4], [12, 1.75, -13.2], [3, 1.75, -13.1], [-3.2, 3.4, -11.4], [-6, 8.4, -9.2]], mou: 1.02,
-    boites: [[0.4, 18.6, 0, 19, -10.95, 7], [-0.6, 19.6, 0, 1.4, -9.4, -5.5], [8.2, 10.8, 8.8, 11.2, -19, -10], [-33, 18, 0.5, 24, -22, -15.8], [12.4, 15.6, 0, 0.6, -16.1, -13.7]],
+  // Boyau annelé 3 po : de la tubulure du bloc, il passe au-dessus du bout d'arbre du moteur, derrière l'anneau de levage,
+  // puis redescend en crosse jusqu'à l'adaptateur du filtre. Rien au plancher ni contre le garde-courroie.
+  L.annele(prise(f, [f[0] - x, f[1] - 9.4, f[2]]), prise(TB, TD), 1.55, {
+    trace: [[f[0] - 6.1, f[1] - 6.57, f[2] - 3.99], [20.6, 22.6, -11], [8, 23.6, -10.9], [TB[0] + TD[0] * 5, TB[1] + TD[1] * 5, TB[2]]], rayon: 7.7,
   });
   return L.fin(SOL);
 }

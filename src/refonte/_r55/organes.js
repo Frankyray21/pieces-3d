@@ -230,10 +230,10 @@ export function courroies(L, a, ra, b, rb, n, z, pas = 0.62) {
  * Cylindre à ailettes d'axe Y partant de l'axe du vilebrequin : r0 = départ, n ailettes au pas p, demi-côté d ;
  * rond : ailettes rondes. Renvoie la hauteur du dessus de culasse.
  */
-export function cylindre(L, mt, { r0, n, p, d, alesage, rond = false, culasse = 2.2 }) {
+export function cylindre(L, mt, { r0, n, p, d, alesage, rond = false, culasse = 2.2, fut = mt }) {
   L.b(mt, alesage * 2.3, 0.7, alesage * 2.3, 0, r0 + 0.2, 0, 0.2);
   L.vis([[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [a * alesage * 0.94, r0 + 0.55, b * alesage * 0.94]), 0.42, 'y');
-  L.c(mt, alesage, n * p + 0.8, 'y', 0, r0 + 0.4 + (n * p) / 2, 0, { seg: 32 });
+  L.c(fut, alesage, n * p + 0.8, 'y', 0, r0 + 0.4 + (n * p) / 2, 0, { seg: 32 });
   for (let i = 0; i < n; i++) {
     const y = r0 + 1.0 + i * p;
     if (rond) L.c(mt, d, 0.17, 'y', 0, y, 0, { seg: 40 }); else L.b(mt, d * 2, 0.17, d * 2, 0, y, 0, 0.08);
@@ -342,7 +342,7 @@ export function deploye(L, mt, R, x, y, z) {
   return t;
 }
 /** Larmes d'une tôle larmée posées sur y, à l'intérieur du contour convexe [x, z] : 3 mm de relief à peine. */
-export function larmes(L, mt, contour, y, pas = 1.55) {
+export function larmes(L, mt, contour, y, pas = 1.55, sensIni = 0) {
   const pos = [], n = contour.length;
   let sens = 0;
   for (let i = 0; i < n; i++) { const a = contour[i], b = contour[(i + 1) % n]; sens += a[0] * b[1] - b[0] * a[1]; }
@@ -352,7 +352,7 @@ export function larmes(L, mt, contour, y, pas = 1.55) {
   for (let i = 0; x0 + i * pas < x1; i++) for (let j = 0; z0 + j * pas < z1; j++) {
     const cx = x0 + i * pas, cz = z0 + j * pas;
     if (!dedans(cx, cz)) continue;
-    const a = (i + j) % 2 ? 0.785 : -0.785, c = Math.cos(a), s = Math.sin(a), h = 0.075;
+    const a = (i + j + sensIni) % 2 ? 0.785 : -0.785, c = Math.cos(a), s = Math.sin(a), h = 0.075;
     const P = [[-0.62, 0, 0], [0, 0, 0.17], [0.62, 0, 0], [0, 0, -0.17], [-0.3, h, 0], [0.3, h, 0]].map(([u, v, w]) => [cx + u * c + w * s, y + v, cz - u * s + w * c]);
     for (const [p, q, r] of [[0, 1, 4], [1, 5, 4], [1, 2, 5], [2, 3, 5], [3, 4, 5], [3, 0, 4]]) pos.push(...P[p], ...P[q], ...P[r]);
   }
