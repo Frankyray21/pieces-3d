@@ -28,7 +28,7 @@ function tresseInox() {
     const fils = 0.66 + 0.34 * Math.abs(Math.sin(t * Math.PI * 4));              // quatre fils par mèche
     const bord = Math.min(1, Math.min(t, 1 - t) * 6 + 0.1) * (0.74 + 0.26 * Math.sin(u * Math.PI));
     const c = 245 * fils * bord;
-    px.set([c, c * 0.99, c * 0.965, 255], (j * N + i) * 4);
+    px.set([c * 0.955, c * 0.965, c * 0.975, 255], (j * N + i) * 4);
   }
   const t = new THREE.DataTexture(px, N, N, THREE.RGBAFormat);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;

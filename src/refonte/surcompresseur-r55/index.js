@@ -8,7 +8,7 @@ import { manometre, plaqueSignal, roue, verin, moteur, volant, courroies, cylind
 export const refonte = {
   date: '2026-12-22',
   sources: 'Manuel P15125-MRI, pages F03 (cotes hors tout, vues), F04 et F05 (vues éclatées, listes) ; cotes intérieures mesurées à l\'échelle ou estimées',
-  usure: { vue: 'P01', options: { neuve: true, poussiere: 0.25 } },
+  usure: { vue: 'P01', options: { neuve: true } },
 };
 
 const mm = (v) => v / 25.4;

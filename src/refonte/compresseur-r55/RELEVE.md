@@ -22,4 +22,21 @@ Aucune page de plan n'est dans le dépôt : `pages/P01.webp` est un rendu de l'a
 
 Corrigé par rapport à l'ancien modèle : ventre à 13 1/8 (hors tout respecté), courroies et volant dans le garde (ils
 étaient derrière), sélecteur, compteur et voyant de la boîte à cadrans retirés (pas dans la liste), cylindres qui ne se
-traversent plus, boyaux en pendant.
+traversent plus.
+
+## Boyaux et câbles (audit : 10 bouts, 10 corrects)
+
+Le plan de tuyauterie n'est pas dans le dépôt : la photo de terrain montre des boyaux tressés vers le bloc et le réservoir, un
+filtre, des tuyaux galvanisés et une vanne à actionneur. Aspect des boyaux : photo de boyaux tressés haute température d'une
+procédure d'entretien (tresse inox claire, douilles serties noires, coudes 45° et écrous zingués). Trajets supposés.
+
+| Boyau | De → à | Grosseur |
+|---|---|---|
+| Refoulement | bout droit du collecteur avant → coude de la vanne ; il pend entre les deux | 3/4 po, supposée (seule grosseur écrite : 3446039 du surcompresseur) |
+| Air au réservoir | té de la ligne d'air → bossage de côté du réservoir, coude 45° | 3/4 po, supposée |
+| Admission | adaptateur 45° du filtre → collecteur arrière, au plancher derrière le moteur, sous l'arbre | annelé 3 po |
+| Câble du moteur | boîte à bornes → trous des deux tablettes → boîtier électrique, presse-étoupe aux deux bouts | |
+| Câble du solénoïde | actionneur → poutre et tablettes → boîtier électrique, presse-étoupe aux deux bouts | |
+
+Tubes des manomètres : raccords à compression aux deux bouts. Courroies : bandes fermées, matière « courroie », pour que l'audit
+ne les prenne plus pour des boyaux.

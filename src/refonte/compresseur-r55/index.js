@@ -8,7 +8,7 @@ import { manometre, plaqueSignal, roue, verin, moteur, volant, courroies, cylind
 export const refonte = {
   date: '2026-12-22',
   sources: 'Cotes des plans 35290000, 351233100, 35283110, 35283130, 35283132, 35060501, 3110010, 352100300, 3110110-ASS et description de la photo de terrain ; bloc, moteur, garde et ligne d\'air sans plan',
-  usure: { vue: 'P01', options: { neuve: true, poussiere: 0.25 } },
+  usure: { vue: 'P01', options: { neuve: true } },
 };
 
 const SOL = -28.5;                       // sol sous le plancher (vérins descendus ; roue de 27 po, estimée)

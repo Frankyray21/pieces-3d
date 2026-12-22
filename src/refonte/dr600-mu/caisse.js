@@ -73,7 +73,8 @@ function cintrer(pts, R, n = 9) {
     for (let k = 0; k <= n; k++) out.push(u.clone().applyAxisAngle(axe, ((PI - an) * k) / n).add(c));
   }
   out.push(P[P.length - 1].clone());
-  return out;
+  // Points à pas régulier dans les bouts droits aussi : la courbe lissée ne fait pas de faux pli à l'entrée du coude.
+  return out.flatMap((p, i) => { if (!i) return [p]; const a = out[i - 1], m = Math.max(1, Math.round((a.distanceTo(p) * n * 2) / (R * PI))); return Array.from({ length: m }, (_, k) => a.clone().lerp(p, (k + 1) / m)); });
 }
 /** Collier à vis sans fin serré sur un boyau de rayon r (axe Y, à l'origine) ; tour : côté de la vis. */
 const collier = (r, cote = 0) => S.at(S.group(bague(r + 0.0014, r - 0.0004, -0.0055, 0.0055, 'zinc', 'y', [0, 0, 0], 28), S.box(0.011, 0.011, 0.02, 'zinc', { r: 0.002, pos: [r + 0.006, 0, 0] }), S.cyl(0.0042, 0.026, 'steel', { axis: 'z', seg: 6, pos: [r + 0.007, 0, 0] })), [0, 0, 0], [0, cote, 0]);
@@ -90,15 +91,17 @@ function durite(A, B, angles, r, R, cotes = [0, 0]) {
 }
 /** Manchon de caoutchouc à deux colliers, sur un tube de rayon r (axe donné, centré en pos). */
 const manchonAir = (r, axe, pos, L = 0.05) => axeY([tour([[r - 0.001, -L / 2], [r + 0.003, -L / 2], [r + 0.0036, -L / 2 + 0.001], [r + 0.0036, L / 2 - 0.001], [r + 0.003, L / 2], [r - 0.001, L / 2], [r - 0.001, -L / 2]], 'rubber', 'y', [0, 0, 0], 28), S.at(collier(r + 0.0036, 0.6), [0, -L * 0.3, 0]), S.at(collier(r + 0.0036, 0.6), [0, L * 0.3, 0])], axe, pos);
+/** Tube d'injection : de l'injecteur (z0) à la rampe (z1), écrou à chaque bout. */
+const tubeInjection = (z0, z1) => S.group(S.tube([[-0.04, 0.65, z0], [-0.035, 0.668, z0], [-0.01, 0.679, z0], [0.05, 0.668, z0 * 0.85 + z1 * 0.15], [0.11, 0.622, (z0 + z1) / 2], [0.155, 0.55, z0 * 0.1 + z1 * 0.9], [0.17, 0.51, z1], [0.17, 0.488, z1]], 0.0035, 'steel', { ends: 'none', radial: 7, seg: 40 }), S.cyl(0.0075, 0.014, 'zinc', { seg: 6, pos: [0.17, 0.498, z1] }), S.cyl(0.0068, 0.01, 'zinc', { seg: 6, pos: [-0.04, 0.653, z0] }));
 /** Moteur Hatz 3H50TIC : trois cylindres verticaux, turbo, échappement, radiateur sur châssis vers +Z ; axe du vilebrequin Z. */
 function hatz() {
   const o = [], B = 'blackCast', A = 'castAlu';
   // Bloc et carter d'huile (vilebrequin le long de Z)
   o.push(boite(-0.15, 0.13, 0.16, 0.44, -0.29, 0.13, B, 0.012), boite(-0.13, 0.11, 0.05, 0.165, -0.26, 0.1, A, 0.02), boite(-0.12, 0.1, 0.44, 0.53, -0.27, 0.11, A, 0.01), boite(-0.1, 0.08, 0.53, 0.585, -0.26, 0.1, NOIR, 0.022));
   for (let i = 0; i < 7; i++) o.push(boite(0.13, 0.137, 0.2, 0.42, -0.265 + i * 0.06, -0.255 + i * 0.06, B), boite(-0.157, -0.15, 0.2, 0.42, -0.265 + i * 0.06, -0.255 + i * 0.06, B));
-  for (const z of [-0.2, -0.08, 0.04]) o.push(S.cyl(0.02, 0.05, A, { pos: [-0.04, 0.6, z], seg: 18 }), S.cyl(0.012, 0.03, 'steel', { seg: 6, pos: [-0.04, 0.635, z] }), S.tube([[-0.04, 0.655, z], [-0.02, 0.675, z], [0.05, 0.665, z], [0.1, 0.6, z], [0.135, 0.5, z]], 0.0035, 'steel', { ends: 'none', radial: 6, seg: 24 }));
+  for (const z of [-0.2, -0.08, 0.04]) o.push(S.cyl(0.02, 0.05, A, { pos: [-0.04, 0.6, z], seg: 18 }), S.cyl(0.012, 0.03, 'steel', { seg: 6, pos: [-0.04, 0.635, z] }), tubeInjection(z, z > 0 ? -0.05 : z - 0.02));
   // Rampe, pompe d'injection et filtre côté +X
-  o.push(cylE('z', -0.25, 0.08, 0.013, 0.17, 0.48, 'steel', 16), boite(0.13, 0.218, 0.28, 0.39, -0.055, 0.04, A, 0.01), S.at(S.cyl(0.036, 0.11, 'white', { seg: 28 }), [0.185, 0.24, -0.17]), S.cyl(0.03, 0.02, 'black', { pos: [0.185, 0.305, -0.17] }));
+  o.push(cylE('z', -0.25, 0.012, 0.013, 0.17, 0.48, 'steel', 16), boite(0.13, 0.218, 0.28, 0.39, -0.055, 0.04, A, 0.01), S.at(S.cyl(0.036, 0.11, 'white', { seg: 28 }), [0.185, 0.24, -0.17]), S.cyl(0.03, 0.02, 'black', { pos: [0.185, 0.305, -0.17] }));
   // Volant et cloche SAE vers -Z
   o.push(axeY([bague(0.19, 0.05, 0, 0.055, A), boulons(rosace(10, 0.175, ([x, z]) => [x, 0.055, z]), 0.01, 'y')], '-z', [-0.01, 0.27, -0.29]));
   // Collecteur d'échappement, turbo, coude, silencieux vertical
@@ -127,7 +130,7 @@ function hatz() {
   for (const [x, z] of [[-0.18, -0.2], [0.17, -0.2], [-0.22, 0.24], [0.22, 0.24]]) o.push(tour([[0, 0], [0.036, 0], [0.036, 0.006], [0.02, 0.02], [0.02, 0.03], [0, 0.03]], 'rubber', 'y', [x, 0, z], 24), S.cyl(0.009, 0.014, 'zinc', { seg: 6, pos: [x, 0.036, z] }));
   for (const s of [-1, 1]) o.push(boite(Math.min(s * 0.12, s * 0.2), Math.max(s * 0.12, s * 0.2), 0.034, 0.05, -0.23, -0.17, NOIR), boite(Math.min(s * 0.12, s * 0.135), Math.max(s * 0.12, s * 0.135), 0.05, 0.2, -0.23, -0.17, NOIR));
   // Faisceau électrique
-  o.push(S.tube([[0.115, 0.468, 0.02], [0.114, 0.47, -0.02], [0.118, 0.5, -0.07], [0.142, 0.505, -0.13], [0.152, 0.47, -0.19], [0.152, 0.43, -0.225]], 0.006, 'black', { ends: 'none', seg: 34, radial: 8 }), cylE('z', 0.004, 0.024, 0.009, 0.115, 0.468, 'plastic', 14), boite(0.128, 0.166, 0.385, 0.435, -0.25, -0.2, 'plastic', 0.003));
+  o.push(S.tube([[0.115, 0.468, 0.02], [0.114, 0.47, -0.02], [0.118, 0.5, -0.07], [0.14, 0.505, -0.13], [0.147, 0.47, -0.19], [0.147, 0.43, -0.225]], 0.006, 'black', { ends: 'none', seg: 34, radial: 8 }), cylE('z', 0.004, 0.024, 0.009, 0.115, 0.468, 'plastic', 14), boite(0.128, 0.166, 0.385, 0.435, -0.25, -0.2, 'plastic', 0.003));
   return fus(o);
 }
 /** Moteur électrique 100 HP, axe X, arbre vers +X. */

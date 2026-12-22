@@ -5,6 +5,9 @@ import { S, THREE, PI, JAUNE, NOIR, fus, pose, arrondi, rect, cercle, tole, boit
 const YV = 0.225, ZV = 0.05, DX = 0.19; // axe de la vis ; demi-écart des flasques
 const Xp = -0.262; // plan de la chaîne
 
+/** Connecteur moulé au bout du fil du capteur de vitesse : bague moletée et corps, dans l'axe du fil. */
+const axeConnecteur = () => { const g = S.group(S.cyl(0.0062, 0.008, 'zinc', { seg: 16, pos: [0, 0.02, 0] }), S.cyl(0.0052, 0.018, 'plastic', { seg: 16, pos: [0, 0.008, 0] })); g.position.set(0.029, 0.092, -0.0205); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0.65, -0.05, -0.75).normalize()); return g; };
+
 /** Vis d'Archimède croisée : deux filets inverses creusés dans un cylindre d'axe X. */
 function visCroisee(x0, x1, r, pas, prof) {
   const nx = 150, na = 40, P = [];
@@ -88,7 +91,7 @@ export function P024(api) {
   // 15 couronne du capteur, 13 cloche du moteur, 25 moteur, 14 capteur
   p('15', axeY(tole('y', cercle(0, 0, 0.062, 80).map(([a, b], i) => (i % 10 < 3 ? [a * 0.86, b * 0.86] : [a, b])), 0, 0.01, U, [[0, 0, 0.0255]]), 'x', [DX + 0.048, 0, 0]), [0.62, 0, 0]);
   p('13', axeY([tour([[0.098, 0], [0.135, 0], [0.135, 0.012], [0.105, 0.013], [0.102, 0.03], [0.098, 0.07], [0.09, 0.075], [0.042, 0.075], [0.042, 0.066], [0.088, 0.066], [0.092, 0.03], [0.096, 0.012], [0.098, 0]], J, 'y', [0, 0, 0], 56), boulons(rosace(12, 0.118, ([a, b]) => [a, 0.012, b], 0.26), 0.0095, 'y')], 'x', [DX + 0.006, 0, 0]), [0.68, 0, 0]);
-  p('14', S.at([cylE('y', 0, 0.045, 0.006, 0, 0, U, 20), S.cyl(0.011, 0.005, 'zinc', { seg: 6, pos: [0, 0.024, 0] }), S.cyl(0.0075, 0.02, 'black', { pos: [0, 0.054, 0] }), S.tube([[0, 0.062, 0], [0.01, 0.085, 0], [0.03, 0.095, -0.02]], 0.0025, 'black', { ends: 'none', seg: 16, radial: 8 })].reduce((g, o) => g.add(o), new THREE.Group()), [DX + 0.048, 0.066, 0.02]), [0.68, 0.2, 0]);
+  p('14', S.at([cylE('y', 0, 0.045, 0.006, 0, 0, U, 20), S.cyl(0.011, 0.005, 'zinc', { seg: 6, pos: [0, 0.024, 0] }), S.cyl(0.0075, 0.02, 'black', { pos: [0, 0.054, 0] }), S.tube([[0, 0.062, 0], [0.008, 0.083, -0.001], [0.022, 0.092, -0.013], [0.03, 0.092, -0.022]], 0.0025, 'black', { ends: 'none', seg: 16, radial: 8 }), axeConnecteur()].reduce((g, o) => g.add(o), new THREE.Group()), [DX + 0.048, 0.066, 0.02]), [0.68, 0.2, 0]);
   p('25', axeY(gerotor(0.19, 0.052, NOIR, 0.05), '-x', [DX + 0.097, 0, 0]), [0.85, 0, 0]);
   for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) p18([DX + 0.097, a * 0.022, b * 0.063], 'x', [0.98, 0, 0]);
   // 12 pignon du tambour (14 dents), 16 roue de la vis (60 dents), chaîne 40, tendeur 11, 27
