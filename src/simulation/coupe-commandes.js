@@ -9,7 +9,7 @@
  * niveau() : 0 fermée, 1 ouverte, 2 agrandie ; poser(n) : amène la coupe là. Entrée : { coupe: niveau, sous: [niveaux d'en dessous] }.
  */
 export function creerRetour({ niveau, poser }) {
-  const ici = location.href;
+  const adresse = () => location.href.replace(/\+defi\b/, ''), ici = adresse(); // (defi.js retire son option en route)
   let enRoute = 0; // recul demandé ici, pas encore arrivé (minuterie : un recul perdu ne bloque pas la suite)
   let pose = false; // la coupe est en train d'être amenée au niveau de l'historique
   function suivre() {
@@ -25,7 +25,7 @@ export function creerRetour({ niveau, poser }) {
     }
   }
   const surRetour = () => {
-    if (location.href !== ici) return; // autre page : main.js
+    if (adresse() !== ici) return; // autre page : main.js
     if (enRoute) { clearTimeout(enRoute); enRoute = 0; suivre(); return; }
     if (history.state?.coupe != null) { pose = true; poser(history.state.coupe); pose = false; }
     suivre();
@@ -90,4 +90,27 @@ export function toucheCoupe(coupe, ev) {
   if (/^[1-9]$/.test(ev.key)) { const v = VUES[Number(ev.key) - 1]; if (v && !(v === 'bout' && coupe.pose.scene === 'tete')) coupe.vueRapide(v); return true; }
   if (/^Key[WASDRV]$/.test(ev.code)) return coupe.touche(ev.code);
   return /^([-+=_0]|Home)$/.test(ev.key) && coupe.touche(ev.key);
+}
+
+/** Ligne des étapes : l'étape la plus proche du doigt (ou de la souris) montre son nom, et s'ouvre quand on lâche ; on peut
+ *  glisser de l'une à l'autre (au téléphone, une étape fait 12 px de large). */
+export function viserEtapes(ligne) {
+  const pts = [...ligne.querySelectorAll('[data-chap]')];
+  let id = null, vise = null;
+  const ecart = (b, x) => { const r = b.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - x); };
+  const viser = (x) => {
+    const b = x == null ? null : pts.reduce((a, c) => (ecart(c, x) < ecart(a, x) ? c : a));
+    if (b !== vise) { vise?.classList.remove('vise'); b?.classList.add('vise'); vise = b; }
+  };
+  ligne.addEventListener('pointerdown', (ev) => { if (ev.button || !ev.isPrimary) return; id = ev.pointerId; try { ligne.setPointerCapture(id); } catch { /* pointeur parti */ } viser(ev.clientX); });
+  ligne.addEventListener('pointermove', (ev) => { if (ev.pointerId === id) viser(ev.clientX); });
+  const fin = (ev) => {
+    if (ev.pointerId !== id) return;
+    const b = vise;
+    id = null; viser(null);
+    if (ev.type === 'pointerup') b?.click();
+  };
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) ligne.addEventListener(t, fin);
+  // (le vrai clic qui suit l'appui a déjà été fait ci-dessus ; au clavier, detail vaut 0)
+  ligne.addEventListener('click', (ev) => { if (ev.isTrusted && ev.detail) ev.stopImmediatePropagation(); }, true);
 }

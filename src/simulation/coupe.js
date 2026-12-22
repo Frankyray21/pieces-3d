@@ -48,6 +48,7 @@ import { PSI_EAU, POSE, debitDe, pressionDe } from './pression-eau.js';
 import { T_SORTIE, boutDirect, creerTrou, dureeTrajet, longer, longerPieces, sortirInterieur } from './coupe-trajet.js';
 import { creerRegle } from './coupe-regle.js';
 import { creerOrientation } from './coupe-orientation.js';
+import { viserEtapes } from './coupe-commandes.js';
 
 // Dimensions en mm (série Q à câble) : trou, tube extérieur, tube intérieur, carotte.
 const SERIES = {
@@ -407,6 +408,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       <button type="button" class="sm-btn sm-icone sm-coupe-btn" data-seq="suiv" aria-label="Chapitre suivant" title="Chapitre suivant">${ICONE.suiv}</button>
       <button type="button" class="sm-btn sm-coupe-btn sm-seq-pas" data-seq="pas" aria-pressed="false" aria-label="Pas à pas" title="Pas à pas : arrêt à la fin de chaque étape ; › ou Espace pour continuer (touche P)">${ICONE.pas}<span>Pas à pas</span></button>
       <div class="sm-seq-info"><strong><b></b> <span></span></strong><small></small></div>
+      <button type="button" class="sm-btn sm-coupe-btn sm-coupe-lien" data-lien title="Copier le lien de cette étape">${ICONE.lien}<span>Copier le lien</span></button>
       <div class="sm-seq-barre" aria-hidden="true"><i></i></div>
     </div>
     <div class="sm-coupe-pied">
@@ -1636,7 +1638,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   /** « Pas à pas » : la séquence s'arrête à la fin de chaque étape ; « › », Espace ou la télécommande : la suite. */
   function pasAPas(on = !pasSeq) { pasSeq = !!on; bPas.setAttribute('aria-pressed', String(pasSeq)); majBarre(); return pasSeq; }
   /** Chapitre d'avant (−1 ; plus de 2 s dans le chapitre : son début) ou d'après (1). */
-  function voisin(n) { if (seq) { if (pasSeq) seq.pause = false; allerChapitre(n < 0 ? (seq.t > 2 || seq.i === 0 ? seq.i : seq.i - 1) : seq.i + 1); majBarre(); } } // (pas à pas : l'étape demandée joue)
+  function voisin(n) { if (seq) { if (pasSeq) seq.pause = false; allerChapitre(n < 0 ? (seq.t > 2 || seq.i === 0 ? seq.i : seq.i - 1) : seq.i + 1, 0, !(n > 0 && seq.attend)); majBarre(); } } // (pas à pas : l'étape demandée joue ; elle attendait : la suite sans saut)
   barreSeq.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-seq]');
     if (!b || !seq) return;
@@ -1650,6 +1652,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // ---------------------------------------------------------------- ligne de la séquence complète et texte court
   // Les 20 étapes (CHAPITRES) en points regroupés par phases : l'étape en cours en orange, les étapes passées marquées.
   // Clic sur une étape : en séquence, aller à ce chapitre ; sinon, lancer la séquence à ce chapitre.
+  viserEtapes(ligne); // (coupe-commandes.js : au doigt, l'étape la plus proche)
   ligne.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-chap]');
     if (!b) return;

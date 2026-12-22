@@ -787,14 +787,22 @@
 @media (prefers-reduced-motion: reduce) { .sm-seq.suite [data-seq="suiv"] { animation: none; } }
 @container coupe (max-width: 620px) { .sm-seq-pas span { display: none; } .sm-seq-pas { width: var(--h-btn, 36px); padding: 0; } }
 @media (pointer: coarse) { @container coupe (max-width: 620px) { .sm-seq-pas { width: var(--pouce); } } }
-@container coupe (max-width: 700px) { .sm-coupe-lien { display: none; } } /* (petite fenêtre : Réglages, « Lien de cette étape ») */
+/* « Copier le lien » : au bout de la barre de la séquence ; autres vues : icône dans l'en-tête, s'il y a la place (sinon : Réglages) */
+.sm-seq .sm-coupe-lien { gap: .45em; min-width: 10em; }
+.sm-coupe .sm-coupe-lien.copie { border-color: #3fbf6f; background: rgba(63, 191, 111, .22); }
+.sm-coupe.en-sequence .sm-coupe-tete .sm-coupe-lien { display: none; }
+@container coupe (max-width: 1300px) { .sm-coupe-tete .sm-coupe-lien { display: none; } }
+@container coupe (max-width: 760px) { .sm-seq .sm-coupe-lien { display: none; } }
 .sm-coupe-avis {
-  position: absolute; z-index: 3; left: 50%; top: 10px; transform: translateX(-50%); max-width: calc(100% - 24px); margin: 0; padding: 8px 14px;
+  position: absolute; z-index: 3; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: calc(100% - 24px); margin: 0; padding: 8px 14px;
   border-radius: 9px; border: 1px solid rgba(255, 179, 102, .6); background: rgba(13, 17, 22, .94); color: #fff; font-size: calc(15px * var(--ech, 1)); line-height: 1.3; cursor: default;
 }
-.sm-coupe-avis[hidden], .sm-aide-coupe, .sm-aide.de-coupe .sm-aide-coupe ~ :not(.sm-btn) { display: none; }
+.sm-coupe-avis[hidden], .sm-aide:not(.de-coupe) .sm-aide-coupe, .sm-aide.de-coupe .sm-aide-machine { display: none; }
 .sm-coupe-avis input { width: min(520px, 60vw); padding: 6px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 13px; user-select: text; -webkit-user-select: text; }
-.sm-aide.de-coupe .sm-aide-coupe { display: block; }
+.sm-ligne { touch-action: pan-y; }
+.sm-ligne button.vise::before { transform: translate(-50%, -50%) scale(1.35); }
+.sm-ligne button.vise::after { opacity: 1; }
+.sm-ligne:has(.vise) button:not(.vise)::after { opacity: 0; }
 
 /* ---------------------------------------------------------------- quiz, lien, mode démo */
 .sm-quiz {

@@ -73,6 +73,7 @@ const ICONES = {
   deplier: I('<path d="M6 9l6 6 6-6"/>'),
   capture: I('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
   lien: I('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
+  fait: I('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   demo: I('<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M10 8.5v5l4.5-2.5z" fill="currentColor" stroke="none"/><path d="M8 21h8"/>'),
   masquer: I('<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.4 7.6A16.6 16.6 0 0 0 2.5 12s3.5 6 9.5 6a9.6 9.6 0 0 0 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'),
   afficher: I('<path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="3"/>'),
@@ -249,11 +250,7 @@ function monter(app, id, options, relancer) {
     <div class="sm-aide" id="aide" role="dialog" aria-modal="true" aria-labelledby="aideTitre" hidden>
       <div class="sm-aide-carte">
         <h2 id="aideTitre">Regarder la machine</h2>
-        <div class="sm-aide-coupe">
-          <ul class="sm-gestes">${GESTES_COUPE(tactile).map(([g, t]) => `<li><b>${g}</b><span>${esc(t)}</span></li>`).join('')}</ul>
-          <h3>Raccourcis clavier</h3>
-          <dl class="sm-touches">${RACCOURCIS_COUPE.map(([k, t]) => `<div><dt><kbd>${esc(k)}</kbd></dt><dd>${esc(t)}</dd></div>`).join('')}</dl>
-        </div>
+        <div class="sm-aide-machine">
         <ul class="sm-gestes">
           <li><b>${tactile ? 'Tourner' : 'Regarder'}</b><span>${tactile ? 'Glisser un doigt' : 'Glisser avec le clic gauche : on tourne sur place. Molette enfoncée : tourner autour d\'un point'}</span></li>
           <li><b>Zoomer</b><span>${tactile ? 'Pincer avec deux doigts' : 'Molette de la souris, vers l\'endroit pointé ; elle continue d\'avancer tout près'}</span></li>
@@ -262,6 +259,12 @@ function monter(app, id, options, relancer) {
         </ul>
         <h3>Raccourcis clavier</h3>
         <dl class="sm-touches">${RACCOURCIS.map(([k, t]) => `<div><dt><kbd>${esc(k)}</kbd></dt><dd>${esc(t)}</dd></div>`).join('')}</dl>
+        </div>
+        <div class="sm-aide-coupe">
+          <ul class="sm-gestes">${GESTES_COUPE(tactile).map(([g, t]) => `<li><b>${g}</b><span>${esc(t)}</span></li>`).join('')}</ul>
+          <h3>Raccourcis clavier</h3>
+          <dl class="sm-touches">${RACCOURCIS_COUPE.map(([k, t]) => `<div><dt><kbd>${esc(k)}</kbd></dt><dd>${esc(t)}</dd></div>`).join('')}</dl>
+        </div>
         <button type="button" class="sm-btn primaire" data-fermer>Compris</button>
       </div>
     </div>
@@ -999,20 +1002,26 @@ function monter(app, id, options, relancer) {
     if (!coupe.ouvert && history.state?.coupe) { majCoupe(true); if (history.state.coupe > 1) coupe.agrandir(true); }
     retour = creerRetour({
       niveau: () => (coupe.ouvert ? (coupe.grande ? 2 : 1) : 0),
-      poser: (n) => { if (coupe.grande !== n > 1) coupe.agrandir(n > 1); if (coupe.ouvert !== n > 0) majCoupe(n > 0); },
+      poser: (n) => { if (n && coupe.grande !== (n > 1)) coupe.agrandir(n > 1); if (coupe.ouvert !== (n > 0)) majCoupe(n > 0); }, // (fermée agrandie, elle se rouvre agrandie)
     });
     defaire.push(() => retour.detruire());
     retour.suivre();
     coupe.panneau.addEventListener('agrandie', () => { retour.suivre(); majLecture(); });
-    // « Copier le lien de cette vue » : la réponse s'affiche un moment sur la vue
+    // « Copier le lien » : le bouton répond « Lien copié » ; presse-papiers refusé : le lien, sur la vue, prêt à copier
     const avis = coupe.panneau.querySelector('.sm-coupe-avis');
     let tAvis = 0;
     avis.addEventListener('pointerdown', (ev) => ev.stopPropagation()); // (le lien se sélectionne : pas un geste de la vue)
-    coupe.panneau.querySelector('[data-lien]').addEventListener('click', async () => {
+    const bLiens = [...coupe.panneau.querySelectorAll('[data-lien]')], mots = bLiens.map((b) => b.innerHTML); // (en-tête ; séquence : dans sa barre)
+    const rendre = () => { avis.hidden = true; bLiens.forEach((b, i) => { b.classList.remove('copie'); b.innerHTML = mots[i]; }); };
+    bLiens.forEach((b) => b.addEventListener('click', async () => {
       const ok = await copierLien(avis);
-      clearTimeout(tAvis);
-      tAvis = setTimeout(() => { avis.hidden = true; }, ok ? 3200 : 20000);
-    });
+      clearTimeout(tAvis); rendre();
+      if (ok) {
+        $('#annonce').textContent = avis.textContent;
+        bLiens.forEach((x) => { x.classList.add('copie'); x.innerHTML = `${ICONES.fait}${x.querySelector('span') ? '<span>Lien copié</span>' : ''}`; });
+      } else { avis.hidden = false; avis.querySelector('input').select(); }
+      tAvis = setTimeout(rendre, ok ? 2600 : 20000);
+    }));
     defaire.push(() => clearTimeout(tAvis));
     majDefile();
   }
