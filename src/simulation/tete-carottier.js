@@ -204,6 +204,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
   const bEcrou = boite(T('ecrou')[0]);
   const bEcrouBas = boite(T('ecrouBas')[0]);
   const bRessort = boite(T('ressort')[0]);
+  const boiteBouchon = boite(T('bouchon')[0]).max.z; // rayon du bouchon (aides visuelles, coupe-pedago.js)
   const bRessortP = boite(T('ressortPiston')[0]);
   const lb0 = bCorpsBas.min.x;
   const rBille = (bBille.max.y - bBille.min.y) / 2;
@@ -1098,6 +1099,18 @@ export function creerTete({ serie = 'BQ' } = {}) {
     groupe,
     /** Étendue de la tête (m, repère du groupe : de la lance au bas du bouchon) et rayon du dessin (tube extérieur). */
     cadre: { x0: xVu(tLance) - 0.02, x1: xVu(h0) + 0.02, demi: Math.max(otO, rodO * 1.02) },
+    /** Aides visuelles (coupe-pedago.js) : pièces par nom (avec : goupilles et vis qui vont avec elles), rayons utiles (m), et
+     *  rotation montrée le temps du rendu (a, rad, horaire vu du collet) : tiges, tube extérieur et haut de la tête ; les
+     *  billes des roulements à mi-vitesse ; boîtier, bouchon et tube intérieur ne tournent pas. */
+    pedago: {
+      pieces: PIECES, D, K_D, otO, otI, sh, rBouchon: boiteBouchon,
+      avec: { douille: T('goupilleDouille').concat(T('goupillesDouille'), P.T.goupilleBase ? T('goupilleBase') : []), lance: T('goupilleLance').concat(T('ressortCran'), T('cran')), verrous: T('axesVerrous'), piston: T('vis').concat(T('guide')), bouchon: T('graisseur') },
+      tourner(a) {
+        gTrain.rotation.x = tete.rotation.x = -a; // (repère du catalogue : axe vers le collet)
+        gBas.rotation.x = eau.rotation.x = a;
+        for (const o of T('butees')) { if (!departs.has(o)) departs.set(o, { p: o.position.clone(), q: o.quaternion.clone() }); tournerAxe(o, -a / 2, 0); }
+      },
+    },
     etiquettes,
     sousTitre: `Tête Excore ${P.taille} du catalogue (Epiroc, ${P.pages}) · coupe · proportions réelles · double-clic sur une pièce : voir dedans`,
     environnement,
