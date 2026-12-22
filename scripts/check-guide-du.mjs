@@ -230,6 +230,7 @@ cas.push(
   { nom: 'tête relevée au-delà de STAGE 1', id: 'remonter', incident: tenir((B) => { if (!a(10)(B)) return false; if (B.s.makeup) B.eris.bouton('R', 'makeup-breakout'); return true; }, 'feed-reverse', 0.8) },
   { nom: 'marteau relevé trop haut au-dessus des méplats', id: 'forer', incident: tenir(a(14), 'feed-reverse', 1.5) },
   { nom: 'arrêt d’urgence en fin de course', id: 'forer', incident: estop(a(13)) },
+  { nom: 'abaissement à 100 % : trop de poids', id: 'forer', incident: faire(a(12), (B) => { B.s.pulldown = 100; }), faute: 'trop-poids' },
   // bouton de forage appuyé par erreur pendant un vissage ou un dévissage : la bulle le fait relâcher
   ...[['ajouter', 6], ['ajouter', 8], ['remonter', 9], ['remonter', 14]].flatMap(([id, k]) => ['accrafeed', 'manual-drilling']
     .map((b) => ({ nom: `${b} par erreur, étape ${k}`, id, incident: faire(a(k), (B) => B.eris.bouton('R', b)) }))),

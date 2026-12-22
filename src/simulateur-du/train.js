@@ -128,6 +128,9 @@ export const P_ANTIBLOCAGE = (1200 * PSI) / BAR;
 export const EAU_LPM_MAX = 20, EAU_LPM_MIN = 8;
 /** Longueur forée sans eau (m) avant de compter la faute « forage à sec » (choix du simulateur, pas du manuel). */
 const A_SEC = 0.05;
+/** Charge sur le taillant (N) comptée comme une faute : plus du double de celle conseillée à 24 bar (p. 184), gardée sur
+ *  A_SEC m forés. Choix du simulateur : le manuel dit « excessif », sans donner de seuil. */
+const TROP_DE_POIDS = 2 * CHARGE_CONSEILLEE.forage;
 // Eau injectée qui rend les déblais tout à fait foncés (l), et eau injectée par mètre foré au réglage par défaut
 // (44 %, environ 9 l/min pour environ 1 m/min) : estimées.
 const EAU_MOUILLE = 30, EAU_PAR_M = 9;
@@ -251,7 +254,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     cale: 0, cycleAntiblocage: false, appui: false, pAvance: 0,
     // Reset Hole Depth (p. 137) : profondeur réelle (m) prise pour zéro de la profondeur affichée, et dernier compte
     // de remises à zéro vu (s.resetProfondeur, eris.js ; null : pas encore lu)
-    origine: 0, resetVu: null, resetAuRoc: false, aSec: 0,
+    origine: 0, resetVu: null, resetAuRoc: false, aSec: 0, tropPoids: 0,
   };
 
   const haut = (it) => it.y + it.L;
@@ -1049,6 +1052,14 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     E.trou.fond -= taux * (E.vitesse || 1) * dt;
     const p1 = profondeur();
     s.profondeurTotale = (s.profondeurTotale || 0) + (p1 - p0) / PI_M;
+    // trop de poids sur le taillant : couple de rotation en hausse, trou dévié (p. 184), foret usé (p. 233, étape 10)
+    if (E.charge > TROP_DE_POIDS) {
+      E.tropPoids += p1 - p0;
+      if (E.tropPoids > A_SEC) {
+        if (!E.fautes.has('trop-poids')) { E.fautes.add('trop-poids'); emit({ type: 'trop-poids' }); }
+        dire(t2('Beaucoup trop de poids sur le taillant : baisser l’abaissement (Pulldown Decrease). Charge conseillée : 10 500 N pour un marteau de 4 po à 24 bar (p. 184) ; plus de poids n’avance presque pas plus vite et use le foret (p. 233).', 'Far too much weight on the bit: lower the pulldown (Pulldown Decrease). Recommended load: 10,500 N for a 4 in hammer at 24 bar (p. 184); more weight hardly drills faster and wears the bit (p. 233).'));
+      }
+    }
     // forage à sec (eau coupée ou débit à 0 %) : une quantité suffisante d'eau réduit la poussière (p. 217), dangereuse à
     // respirer (p. 77 et 78, silice). Compté une fois, après A_SEC m forés sans eau : ouvrir l'eau en retard d'un
     // instant n'est pas une faute.
@@ -1154,7 +1165,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       cale: 0, cycleAntiblocage: false, appui: false, pAvance: 0,
     // Reset Hole Depth (p. 137) : profondeur réelle (m) prise pour zéro de la profondeur affichée, et dernier compte
     // de remises à zéro vu (s.resetProfondeur, eris.js ; null : pas encore lu)
-    origine: 0, resetVu: null, resetAuRoc: false, aSec: 0,
+    origine: 0, resetVu: null, resetAuRoc: false, aSec: 0, tropPoids: 0,
     });
     E.refus.clear();
     for (const it of items) { it.ang = 0; it.bas = null; if (it.kind === 'tige') { it.lieu = 'poche'; it.k = it.id - 1; it.y = RAMPE; } }

@@ -135,6 +135,9 @@ const F = {
   aSec: { id: 'a-sec', pts: 15, evt: 'a-sec', page: 217,
     t: e('Foré à sec, sans eau : la poussière de silice est dangereuse à respirer (p. 77-78)', 'Drilled dry, without water: silica dust is dangerous to breathe (p. 77-78)'),
     geste: e('Ouvrir l’eau (Water) après l’air et régler son débit (Water Flow Increase) avant de forer.', 'Turn on the water (Water) after the air and set its flow (Water Flow Increase) before drilling.') },
+  tropPoids: { id: 'trop-poids', pts: 10, evt: 'trop-poids', page: 233,
+    t: e('Foré avec plus du double de la charge conseillée sur le taillant (p. 184 ; p. 233, étape 10)', 'Drilled with more than twice the recommended load on the bit (p. 184; p. 233, step 10)'),
+    geste: e('Forage manuel, couche Pulldown/Holdback : baisser l’abaissement (Pulldown Decrease) ; plus de poids n’avance presque pas plus vite.', 'Manual Drilling, Pulldown/Holdback layer: lower the pulldown (Pulldown Decrease); more weight hardly drills faster.') },
   airTot: { id: 'air-tot', pts: 10, evt: 'air-tot', page: 233,
     t: e('Air de forage avant le collier de roche : amorcer à l’air de collier (p. 233, étapes 5 et 11)', 'Drill air before the rock collar: collar with collar air (p. 233, steps 5 and 11)') },
   guideOuvert: { id: 'guide-ouvert', pts: 15, evt: 'guide-ouvert', page: 232,
@@ -321,7 +324,7 @@ export const SCENARIOS = [
       { t: e('Arrêter la rotation et rincer le trou : air maintenu, taillant décollé du fond', 'Stop rotation and flush the hole: air kept on, bit off bottom'), ok: (c) => c.e.trou && !c.e.surFond && Math.abs(c.e.rpm) < 1 && (c.s.air || c.s.collar), page: 200 },
       { t: e('Couper l’eau, puis l’air', 'Turn off the water, then the air'), ok: (c) => !c.s.eau && !c.s.air && !c.s.collar, page: 204 },
     ],
-    fautes: [F.guideOuvert, F.airTot, F.aSec, F.jointLache, F.eauAir, F.eauAvantAir, F.manoeuvre, F.matTrain, F.toit, F.estop],
+    fautes: [F.guideOuvert, F.airTot, F.aSec, F.tropPoids, F.jointLache, F.eauAir, F.eauAvantAir, F.manoeuvre, F.matTrain, F.toit, F.estop],
   },
   {
     id: 'ajouter', page: 200, icone: '🔩',
@@ -348,7 +351,7 @@ export const SCENARIOS = [
       { t: e('Drill Lock, puis forer jusqu’en fin de course', 'Drill Lock, then drill to the end of the stroke'), ok: (c) => c.vu('fin-course'), page: 234 },
       { t: e('Désactiver Drill Lock : l’avance recule pendant deux secondes', 'Turn Drill Lock off: the feed backs off for two seconds'), ok: (c) => !c.s.lock && c.apres('recul', 'fin-course') && c.train.E.recul === 0, page: 233 },
     ],
-    fautes: [F.chargee, F.chute, F.aSec, F.jointLache, F.cannelure, F.eauAir, F.eauAvantAir, F.manoeuvre, F.matTrain, F.toit, F.estop,
+    fautes: [F.chargee, F.chute, F.aSec, F.tropPoids, F.jointLache, F.cannelure, F.eauAir, F.eauAvantAir, F.manoeuvre, F.matTrain, F.toit, F.estop,
       // guidage jugé au début du vissage du raccordement final (tige 1 sur le marteau), pas après coup : les pinces,
       // bras sur l'axe, guident la tige pendant la descente et le vissage (p. 202, étapes 10 à 12) et ne s'ouvrent
       // complètement qu'à l'étape 13. État relu à l'événement (c.e date du pas précédent).
