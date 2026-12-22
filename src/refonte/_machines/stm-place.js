@@ -90,6 +90,12 @@ const LIGNES = {
   SERRE: ['SETUP_1', 'serre-tiges', 'Serre-tiges : console → serre-tiges du pied', 'SETUP 1', 'Serre-tiges Boyles, dessus du corps'],
 };
 
+/** Chemins de la console (à la place du modèle de type) au sélecteur gauche (26A) : par-dessus le patin, devant le poteau avant. */
+export const VERS_26A = {
+  INCL_A: { versB: [-0.75, 0.66, 0], courbe: 13, via: [[0.81, 0.26, -2.46], [0.78, 0.12, -2.12], [0.62, 0.03, -1.95], [0.35, 0.03, -1.75], [0, 0.03, -1.45], [-0.4, 0.03, -1.0], [-0.56, 0.1, -0.74], [-0.63, 0.175, -0.46], [-0.63, 0.19, -0.27], [-0.6, 0.25, -0.1], [-0.53, 0.33, 0.04], [-0.44, 0.32, 0.115]] },
+  WIRE_LINE: { versB: [-1, 0, 0], via: [[1.08, 0.98, -2.52], [1.035, 0.6, -2.44], [1.035, 0.12, -2.3], [0.98, 0.03, -2.0], [0.75, 0.03, -1.6], [0.4, 0.03, -1.35], [-0.05, 0.03, -1.12], [-0.45, 0.03, -0.85], [-0.68, 0.08, -0.66], [-0.72, 0.17, -0.42], [-0.72, 0.16, -0.15], [-0.66, 0.15, 0.06], [-0.53, 0.17, 0.11]] },
+};
+
 /**
  * Pose la console et le groupe, et les relie.
  *   cle       identifiant de l'unité, préfixe de ses tracés ;
@@ -99,7 +105,7 @@ const LIGNES = {
  *   branches  coupleurs que cette machine utilise en plus (SETUP_1 pour le serre-tiges) ;
  *   mat       matière des boyaux ; treuil : { inverse, capot } (voir obstacles()) ; boites : obstacles en plus.
  * Rend { O, console, groupe, boyaux (THREE.Group), orif(nom, côté), rot (prises A et B du moteur), obs (obstacles), mener(nom, A, B, r, options),
- * ligne(nom, B, r, options), poses }.
+ * ligne(nom, B, r, options), poses, fixes (obstacles de tous les boyaux), LIGNES }.
  */
 export function placeStm(api, pose, F, { cle, console: pc = PLACE.console, groupe: pg = null, relier = null, branches = [], mat = 'hose', treuil = {}, boites = [] } = {}) {
   const O = outilsPose(pose), obs = obstacles(pose, treuil), boyaux = new THREE.Group();
@@ -121,8 +127,8 @@ export function placeStm(api, pose, F, { cle, console: pc = PLACE.console, group
     }
     boyaux.add(g); G.poses = P.poses;
   }
-  const P = poseur(cle, { ajouter: (o) => (boyaux.add(o), o), courbe: 10, mou: 1.01, souple: 6, mat,
-    boites: [...obs.traineau, ...emprise(C.M, [-0.4, 0.4, 0, 1.45, -0.386, 0.42]), ...emprise(C.M, [-0.01, 0.34, 0.79, 1.18, -0.55, -0.38]), ...boites] });
+  const fixes = [...obs.traineau, ...emprise(C.M, [-0.4, 0.4, 0, 1.45, -0.386, 0.42]), ...emprise(C.M, [-0.01, 0.34, 0.79, 1.18, -0.55, -0.38]), ...boites];
+  const P = poseur(cle, { ajouter: (o) => (boyaux.add(o), o), courbe: 10, mou: 1.01, souple: 6, mat, boites: fixes });
   if (G.poses) P.poses.push(...G.poses);
   // Raccord selon la prise : déjà mâle (moteur, console, foreuse) ou orifice nu.
   const mener = (nom, A, B, r, { raccordA, raccordB, ...o } = {}) => P.mener(nom, A, B, r, { raccordA: { ...(A.male || A.nom ? bout(A) : {}), ...raccordA }, raccordB: { ...(B.male || B.nom ? bout(B) : {}), ...raccordB }, ...o });
@@ -132,6 +138,6 @@ export function placeStm(api, pose, F, { cle, console: pc = PLACE.console, group
   const rot = orificesMoteur(pose).map((q) => ({ p: q.p.toArray(), d: q.d.toArray(), male: true }));
   /** Boyau de la console à la prise B ; o.vers : autre étiquette d'arrivée (plaque de raccords). */
   const ligne = (nom, B, r, { vers, etiquette, ...o }) => { const [c, id, titre, coupleur, a] = LIGNES[nom], A = C.an(c); return mener(nom, A, B, r, { circuit: [id, etiquette || titre, `Console : coupleur ${coupleur}`, vers || a], ...o }); };
-  return { O, console: C, groupe: G, boyaux, orif, rot, obs, mener, ligne, poses: P.poses, LIGNES };
+  return { O, console: C, groupe: G, boyaux, orif, rot, obs, mener, ligne, poses: P.poses, fixes, LIGNES };
 }
 export { k, prise };

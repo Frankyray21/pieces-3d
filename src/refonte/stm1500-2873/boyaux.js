@@ -5,7 +5,7 @@ import { raccord, gaine } from '../_commun/raccords.js';
 import { trace } from '../stm-1500/pose-boyau.js';
 import { boitesGroupe, males } from '../stm-1500/foreuse/ensemble.js';
 import { RAYON } from '../stm-1500/foreuse/boyaux.js';
-import { placeStm, plaqueRaccords, rubanSpirale, capuchon, prise } from '../_machines/stm-place.js';
+import { placeStm, plaqueRaccords, rubanSpirale, capuchon, prise, VERS_26A } from '../_machines/stm-place.js';
 
 const ID = 'stm1500-2873', V = (p) => (p.isVector3 ? p.clone() : new THREE.Vector3(...p));
 const GROUPE = [[3.75, 0, -3.35], (112 * Math.PI) / 180];   // porte du coffret tournée vers la console (demande de François)
@@ -64,8 +64,8 @@ export function boyaux2873(api, POSE, F, { bouche, GRIS, JAUNE, mat }) {
   W.ligne('AVANCE_A', orif('AVANCE_A'), RAYON[12], { boites: sous, courbe: 9, via: [[1.225, 0.14, -2.2], [1.24, y, -1.7], [1.32, y, -1.0], [1.38, 0.12, -0.66], [1.36, 0.42, -0.42], [1.2, 0.57, -0.25], [0.95, 0.59, -0.14], [0.81, 0.62, -0.121]] });
   W.ligne('AVANCE_B', orif('AVANCE_B'), RAYON[12], { boites: sous, courbe: 9, via: [[1.29, 0.1, -2.2], [1.36, y, -1.7], [1.46, y, -1.0], [1.52, 0.12, -0.66], [1.48, 0.4, -0.4], [1.28, 0.55, -0.2]] });
   // ---------------- console → sélecteur gauche (26A) : par-dessus le patin, devant le poteau avant
-  W.ligne('INCL_A', orif('DF1_1_-1'), RAYON[8], { versB: [-0.75, 0.66, 0], courbe: 13, via: [[0.81, 0.26, -2.46], [0.78, 0.12, -2.12], [0.62, y, -1.95], [0.35, y, -1.75], [0, y, -1.45], [-0.4, y, -1.0], [-0.56, 0.1, -0.74], [-0.63, 0.175, -0.46], [-0.63, 0.19, -0.27], [-0.6, 0.25, -0.1], [-0.53, 0.33, 0.04], [-0.44, 0.32, 0.115]] });
-  W.ligne('WIRE_LINE', orif('DF1_0_-1'), RAYON[10], { versB: [-1, 0, 0], via: [[1.08, 0.98, -2.52], [1.035, 0.6, -2.44], [1.035, 0.12, -2.3], [0.98, y, -2.0], [0.75, y, -1.6], [0.4, y, -1.35], [-0.05, y, -1.12], [-0.45, y, -0.85], [-0.68, 0.08, -0.66], [-0.72, 0.17, -0.42], [-0.72, 0.16, -0.15], [-0.66, 0.15, 0.06], [-0.53, 0.17, 0.11]] });
+  W.ligne('INCL_A', orif('DF1_1_-1'), RAYON[8], VERS_26A.INCL_A);
+  W.ligne('WIRE_LINE', orif('DF1_0_-1'), RAYON[10], VERS_26A.WIRE_LINE);
   // ---------------- console → serre-tiges : il tombe du dessus du corps au plancher (60918)
   W.ligne('SERRE', prise(O.m(O.mat([-515, 1383, 0])), [0, 1, 0]), RAYON[8], { boites: HAUT, versB: [0.1, 0, -1], courbe: 10, via: [[1.25, 0.7, -2.45], [1.2, 0.2, -2.3], [0.9, y, -2.05], [0.2, y, -1.85], [-0.6, y, -1.6], [-1.1, y, -1.2], [-1.24, 0.25, -0.86], [-1.16, 0.85, -0.6], [-1.12, 1.3, -0.4], [-1.115, 1.46, -0.2]] });
 

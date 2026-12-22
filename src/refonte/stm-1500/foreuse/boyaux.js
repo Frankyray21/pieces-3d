@@ -35,10 +35,10 @@ export const boitesTreuil = (dx = 0, inverse = false) => [[1.17, 1.245, 0.05, 0.
 export const SUPPORT = [[-0.53, -0.434, 0.549, 0.645, -0.424, 0.424], [-0.424, -0.36, 0.557, 0.62, -0.349, 0.349], [-0.588, -0.525, 0.557, 0.62, -0.349, 0.349], [-0.586, -0.37, 0.62, 0.633, -0.111, 0.111], [-0.165, 0.165, 0.601, 0.62, -0.292, 0.292], [-0.59, 0.6, 0.62, 0.713, 0.225, 0.352], [-0.59, 0.6, 0.62, 0.713, -0.352, -0.225], [-0.42, 1.0, 0.643, 0.723, -0.04, 0.04]];
 
 /** Boyaux propres à la foreuse. orif : voir orifices() ; u : point du support → repère de P010 ; pivot, bascule (rad) du support ; angle des vérins.
- * Machine réelle : cle (préfixe des tracés), treuil ({ dx, inverse }), viaA et viaB (chemins vers les deux orifices du moteur du treuil), mat. */
-export function boyauxForeuse(orif, u, pivot, bascule, angle, { cle = `P010@${Math.round((bascule * 180) / Math.PI)}`, treuil = {}, viaA = null, viaB = null, mat = 'hose' } = {}) {
+ * Machine réelle : cle (préfixe des tracés), treuil ({ dx, inverse }), viaA et viaB (chemins vers les deux orifices du moteur du treuil), plus (obstacles), mat. */
+export function boyauxForeuse(orif, u, pivot, bascule, angle, { cle = `P010@${Math.round((bascule * 180) / Math.PI)}`, treuil = {}, viaA = null, viaB = null, plus = [], mat = 'hose' } = {}) {
   const l = [], cyl = (s) => [{ b: [-0.03, 0.4, 0.118, 0.218, s * 0.465 - 0.05, s * 0.465 + 0.05], c: [0, 0.168], a: angle }, { b: [0.236, 0.316, -0.082, 0.073, s * 0.465 - 0.02, s * 0.465 + 0.02], c: [0, 0.168], a: angle }];
-  const boites = [...TRAINEAU, ...boitesTreuil(treuil.dx, treuil.inverse), ...cyl(-1), ...cyl(1)];
+  const boites = [...TRAINEAU, ...boitesTreuil(treuil.dx, treuil.inverse), ...cyl(-1), ...cyl(1), ...plus];
   const mene = (A, B, r, o) => { const g = poseBoyau(`${cle}/${l.length}`, A, B, r, { raccordA: bout(A), raccordB: bout(B), boites, mou: 1.02, mat, ...o }); l.push(g); return g; };
   // 26A → moteur du treuil (17), le long du patin gauche puis par-dessus la traverse du treuil.
   mene(orif('DF1_0_1'), orif('TREUIL_A'), RAYON[10], { versA: [0.6, 0.8, 0], versB: [-1, 0, 0.1], via: [[-0.2, 0.27, 0.32], [0.05, 0.2, 0.3], [0.5, 0.16, 0.27], [0.95, 0.1, 0.22], [1.16, 0.28, 0.17]], ...viaA, circuit: ['treuil', 'Treuil : sélecteur gauche → moteur White (orifice avant)', 'Foreuse : sélecteur DF10-6B-12L gauche (6400-8-8)', 'Moteur White du treuil : orifice avant (6400-12-12)'] });
