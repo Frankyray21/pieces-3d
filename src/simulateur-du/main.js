@@ -90,7 +90,8 @@ async function demarrer() {
   // l'image revient telle qu'elle était et le temps d'arrêt ne compte pas. Aux niveaux moyen et bas, les maillages de
   // la machine ont quitté la mémoire JS (fusion.js) : la page est à recharger. L'avis suit le changement de langue
   // (data-t, majTextes).
-  // raisons de suspendre la logique : 'essais' (window.SIM.pause), 'contexte' (affichage interrompu)
+  // raisons de suspendre la logique : 'essais' (window.SIM.pause), 'contexte' (affichage interrompu), 'fenetre' (aide,
+  // menu ou code QR ouvert pendant une partie), 'demo', 'cachee'
   const pauses = new Set();
   let boucleLancee = false;
   const avis = (cle, recharger = false) => {
@@ -1431,6 +1432,9 @@ async function demarrer() {
     demo.image(now);
     // affichage interrompu : rien n'avance, sons coupés (main.js, contexte)
     if (pauses.has('contexte')) { sons.maj(SILENCE, dt); rendPrec = null; return; }
+    // aide, menu ou code QR ouvert pendant un scénario : la partie attend (chrono figé), rien n'arrive derrière la
+    // fenêtre ; les fenêtres de l'exercice (inspection, bilan) n'arrêtent rien
+    if (partie && !partie.fini && ['#aide', '#menu', '#qr'].some((f) => !$(f).hidden)) pauses.add('fenetre'); else pauses.delete('fenetre');
     // logique en sous-pas d'au plus 0,05 s (boucle.js) : le temps simulé suit le temps réel jusqu'à 4 images/s
     if (!pauses.size) avancerLogique(dtReel, pasLogique);
     // caméra
