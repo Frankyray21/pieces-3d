@@ -25,7 +25,9 @@ Usage :
 Les fichiers OCR viennent de tools/ocr_pages.py (une ligne JSON par planche).
 Les textes lus sont relus sur les planches (tools/atelier_review.py) ; la
 relecture, tools/atelier/<id>.json, donne la transcription exacte, la
-traduction, les couples et les valeurs : seuls les textes relus sont publiés.
+traduction, les couples et les valeurs : seuls les textes relus sont publiés. Sa
+section « entretien » ajoute ce qu'une autre fiche que le manuel dit d'un point
+(intervalle), avec sa source.
 Le script affiche la liste des fichiers écrits, à déclarer dans le champ
 « extras » de public/equipment/index.json. Sans OCR, seules les données des
 listes sont produites.
