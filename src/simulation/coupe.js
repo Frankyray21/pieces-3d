@@ -1913,7 +1913,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         ang: (Math.atan2(-(_f2.y - _f1.y) * h, (_f2.x - _f1.x) * l) * 180) / Math.PI,
       });
     }
-    nomsCoupe.poser(liste, { l, h, zones: [...zonesVue(), ...enPlus], max: maxNoms(), bords: bitVue > 0.6 && kFace > 0.5 ? bordsRond(aLEcran(carottier.position.x, 0, 0, l, h), aLEcran(carottier.position.x, 0, -R.trou, l, h)) : bordsDe(tout, R.trou), ecart: haut > 20 ? 46 : 9, dt: dtNoms, vite: nomsVite, sujet: couronneOn ? `bit-${kFace > 0.9 ? 2 : bitPleine < 0.5 ? 1 : 0}` : seq?.i }); // (autre cadrage de la bit : chaque nom reprend le côté le plus proche)
+    nomsCoupe.poser(liste, { l, h, zones: [...zonesVue(), ...enPlus], max: maxNoms(), bords: bitVue > 0.6 && kFace > 0.5 ? bordsRond(aLEcran(carottier.position.x, 0, 0, l, h), aLEcran(carottier.position.x, 0, -R.trou, l, h)) : bordsDe(tout, R.trou), ecart: haut > 20 ? 46 : 9, dt: dtNoms, vite: nomsVite, sujet: seq?.i });
     rectsNoms.length = 0;
     rectsNoms.push(...nomsCoupe.rects, ...zonesVue());
   }
@@ -1962,18 +1962,18 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const cale = ([y, z], demi) => { if (tourne && dt) return [y, z]; const r = Math.hypot(y, z), t = t0 + (Math.round((Math.atan2(z, y) - t0) / pas - demi) + demi) * pas; return [r * Math.cos(t), r * Math.sin(t)]; };
     if (kFace > 0.5) { // de face : z < 0 à droite de l'écran ; ancres vers les bords, les noms autour de la bit
       const r = (R.carotte + R.trou) / 2, en = (t, q = r) => [q * Math.sin(t), -q * Math.cos(t)]; // (t : 0 à droite, π/2 en haut)
-      nom('Waterways (passages d\'eau)', 'passages', eau, [xB], cale(en(0.35, R.trou * 0.93), 0));
-      nom('Impregnated matrix (diamants dans la matrice)', 'matrice', '', [xB], cale(en(-0.45), 0.5));
-      nom('Bit (couronne)', 'couronne', bit, [xB], cale(en(2.85, R.trou * 0.93), 0.5));
-      nom('Kerf (saignée)', '', 'le roc coupé', [xB], en(-2.8, R.trou * 0.95));
+      nom('Waterways (passages d\'eau)', 'passages', eau, [xB], cale(en(0.35, R.trou * 0.93), 0), cale(en(-0.35, R.trou * 0.93), 0)); // (nom dessus : point du haut ; dessous : point du bas)
+      nom('Impregnated matrix (diamants dans la matrice)', 'matrice', '', [xB], cale(en(0.75), 0.5), cale(en(-0.75), 0.5));
+      nom('Bit (couronne)', 'couronne', bit, [xB], cale(en(2.85, R.trou * 0.93), 0.5), cale(en(-2.4, R.trou * 0.93), 0.5));
+      nom('Kerf (saignée)', '', 'le roc coupé', [xB], en(2.4, R.trou * 0.95), en(-2.8, R.trou * 0.95));
       if (!sansCarotte) nom('Core (carotte)', '', 'reste au centre', [xB], en(Math.PI, R.carotte * 0.5));
     } else if (couronneOn && bitPleine < 0.5) { // ouverte : l'intérieur
       if (T) nom('Core lifter (arrache-carotte)', 'arrache', '', long(fx[1], xB - 0.075 * A, [0.5, 0.75, 0.25]), [R.carotte * 1.06]);
       nom('Bit (couronne)', 'couronne', bit, [xB - 0.012 * A, xB - 0.03 * A], [(R.carotte + R.trou) / 2 + 0.012]);
       if (T) nom('Core lifter case (boîtier d\'arrache-carotte)', 'boitier', '', [milieuDe(fx[0], xB - 0.08 * A) - 0.028 * A], [(R.carotte * 1.1 + R.intD) / 2]);
       nom('Inner shoulder (épaulement intérieur)', 'epaulement', '', [xB - 0.0355 * A], [(R.carotte + R.extI) / 2 + 0.004]);
-      if (T) nom('Stop ring (arrêtoir)', 'arretoir', '', [milieuDe(fx[2], xB - 0.092 * A)], [R.carotte * 1.08]);
-      nom('Reaming shell (alésoir)', 'alesoir', '', long(basCat?.alesoir.parts[0], xB - 0.125 * A, [0.5, 0.65, 0.8]), [R.trou * 0.95]);
+      if (T && large) nom('Stop ring (arrêtoir)', 'arretoir', '', [milieuDe(fx[2], xB - 0.092 * A)], [R.carotte * 1.08]);
+      if (large) nom('Reaming shell (alésoir)', 'alesoir', '', long(basCat?.alesoir.parts[0], xB - 0.125 * A, [0.5, 0.65, 0.8]), [R.trou * 0.95]); // (téléphone : la place va au core lifter)
     } else { // entière : du côté de la caméra (57° de part et d'autre de son regard), au bord du haut ou du bas de l'écran
       tout.worldToLocal(_xv.copy(camera.position));
       const fc = Math.atan2(_xv.z, _xv.y), y2 = (t) => _xv.set(xB, R.trou * Math.cos(t), R.trou * Math.sin(t)).applyMatrix4(tout.matrixWorld).project(camera).y;
