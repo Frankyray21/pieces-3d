@@ -84,7 +84,8 @@ export function bordsCylindre(camera, obj, x, r, l, h) {
  *  o : { l, h (calque), zones (rectangles interdits ; trait: false : un trait peut passer dessus ; trait: 2 : s'il le faut (flèche)), max (noms à la fois), bords (bordsCylindre), ecart (au bord du dessin,
  *  px), dt (s), vite (image arrêtée : tout de suite, sans attendre), sujet (étape montrée : quand elle change, rien n'est gardé),
  *  reste (s avant la fin de l'étape), phrase (la phrase de l'étape : ses pièces d'abord), voir (it, ancre) → vrai si la caméra
- *  voit bien sa pièce à ce point (coupe-visee.js) ; un nom dont aucune ancre n'est vue ne se montre pas }. */
+ *  voit bien sa pièce à ce point (coupe-visee.js) ; un nom dont aucune ancre n'est vue ne se montre pas ; file : la caméra file
+ *  (vue « Pièces », où l'ancre glisse avec elle) : pas de nom neuf }. */
 // en marche (s, à l'œil), pour que rien ne clignote : un nom demandé un instant seulement ne se montre pas (ATTENDRE) ; montré,
 // il reste le temps d'être lu (GARDER), son mot aussi (TENIR ; le mot du coup : TENIR_COUP) ; parti, il ne revient pas tout de suite
 // (REVENIR) ; aucun nouveau nom à la fin d'une étape (FINIR : on ne le lirait pas) ; et il attend que la caméra se pose (FILE :
@@ -95,7 +96,7 @@ const ATTENDRE = 0.3, GARDER = 1.3, TENIR = 0.7, TENIR_COUP = 1.2, REVENIR = 1.6
 // à plus de LOIN (largeur de vue) : il s'y rallume au lieu d'y filer ; changer de côté coûte COTE. TRAVERSE : part du carottier qu'un
 // trait peut traverser (à l'œil). RAYONS : ancres vérifiées par image, en marche ; REVOIR : s avant de revérifier la même
 const CROISE = 4; // coût d'un trait qui croise une flèche (sans lui, la pièce qu'on tire n'avait pas de nom : ses flèches sont dessus)
-const VOL = 0.4, PLACE = 0.8, SERRES = 12, LOIN = 0.14, COTE = 12, TRAVERSE = 0.72, RAYONS = 1, REVOIR = 0.9;
+const VOL = 0.4, PLACE = 0.8, SERRES = 12, LOIN = 0.14, COTE = 12, TRAVERSE = 0.72, RAYONS = 1, REVOIR = 0.6;
 // au bord de la vue (part de sa largeur), pas de nom neuf : sa pièce y passe
 const BORD = 0.04;
 // un nom qui n'est plus demandé finit son temps de lecture à sa dernière place, sauf si sa pièce y filait (GLISSE, largeurs de vue par seconde)
@@ -282,7 +283,7 @@ export function creerNoms(calque) {
     for (const [i, p] of it.pts.entries()) {
       const k = p.k ?? i;
       let v = n.vues[k];
-      const vieux = !v || horloge - v.t > REVOIR * (v.ok ? 1 : 0.6);
+      const vieux = !v || horloge - v.t > REVOIR * (v.ok ? 1 : v.non < 2 ? 0.25 : 0.6);
       if (vieux && (vite ? rayons < 40 : rayons < RAYONS) && !(ok.length && !v)) {
         rayons++;
         const bon = voir(it, p);
@@ -307,7 +308,7 @@ export function creerNoms(calque) {
     return null;
   }
 
-  function poser(items, { l, h, zones = [], max = 6, bords: b = null, ecart: e = 9, dt = 0.016, vite: v = false, sujet, reste: finDans = 1e9, phrase = '', voir = null } = {}) {
+  function poser(items, { l, h, zones = [], max = 6, bords: b = null, ecart: e = 9, dt = 0.016, vite: v = false, sujet, reste: finDans = 1e9, phrase = '', voir = null, file = false } = {}) {
     horloge += dt; ecart = e; vite = v; image++; rayons = 0;
     const garde = !vite && sujet === sujetVu, fin = !vite && finDans < FINIR;
     if (sujet !== sujetVu) { sujetVu = sujet; for (const n of noms.values()) n.parti = -9; }
@@ -335,7 +336,7 @@ export function creerNoms(calque) {
       const p0 = it.pts[0];
       const pasEcran = Math.hypot(p0.x - n.px, p0.y - n.py);
       if (n.image === image - 1 && dt > 0) vites.push(n.vit = pasEcran / dt);
-      if (n.image !== image - 1 || pasEcran > FILE * L * dt) n.depuis = horloge; // (demandé sans arrêt, et sans bouger à l'écran, depuis)
+      if (n.image !== image - 1 || file || pasEcran > FILE * L * dt) n.depuis = horloge; // (demandé sans arrêt, et sans bouger à l'écran, depuis)
       n.image = image; n.px = p0.x; n.py = p0.y;
       if (enVol && it.genre !== 'choc') continue;
       if (!n.vu && !vite && it.genre !== 'choc') {
