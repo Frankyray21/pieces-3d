@@ -15,3 +15,4 @@ Source unique : photo du client (P01), de face, un peu plongeante. Échelle : 12
 Supposé : dessus plat de 50 mm, tôle de 0,6 mm, largeur de la poignée dans la main, rivets des pattes, profondeur des
 pièces du fermoir, charnière du dos, feuillure intérieure du caisson.
 Non modélisé : le marquage estampé à gauche du couvercle (deux lignes, illisibles sur la photo).
+Ronde 2 : flancs logés dans l'enveloppe (liseré de 0,6 mm), joint fermé, tôle sans taches, ferrures nickel clair.

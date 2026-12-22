@@ -23,7 +23,7 @@
   ],
   [
    "Tôle",
-   "Acier galvanisé, 0,6 mm d'épaisseur (calibre 24, supposé), arêtes pliées"
+   "Acier galvanisé, 0,6 mm d'épaisseur (calibre 24, supposé) ; flancs logés dans l'enveloppe, dont la tranche fait un mince liseré"
   ],
   [
    "Caisson",
@@ -39,15 +39,15 @@
   ],
   [
    "Poignée",
-   "Tige d'acier chromée de Ø 8 mm (relevé), cintrée : barre du haut de 78 mm à 40 mm au-dessus du couvercle, pieds couchés écartés de 114 mm ; ses bouts tournent dans deux pattes"
+   "Tige d'acier nickelée de Ø 8,4 mm (relevé), cintrée, un peu aplatie dans la main : main de 56 mm à 41,5 mm au-dessus du couvercle, jambes à 52° ; ses bouts tournent dans deux pattes"
   ],
   [
    "Pattes de poignée",
-   "Feuillard nickelé en selle sur la tige, 18 mm × 22 mm, entraxe 146 mm (relevé) ; deux rivets chacune (supposés)"
+   "Coquilles nickelées embouties de 20 mm de long et 11 mm de haut (relevé), ouvertes vers la poignée ; deux rivets chacune (supposés)"
   ],
   [
    "Fermoirs",
-   "Deux fermoirs à levier nickelés, entraxe 190 mm (relevé) : gâche en ogive de 36 mm × 23 mm sur la jupe du couvercle, platine de 36 mm × 34 mm sur le caisson, levier jusqu'à 41 mm sous le joint ; deux rivets par platine, boucle de fil qui prend le crochet de la gâche. Formes simplifiées d'après la photo"
+   "Deux fermoirs à levier nickelés, entraxe 190 mm (relevé) : gâche en ogive de 37,4 mm × 24 mm sur la jupe du couvercle, platine de 37 mm × 39 mm sur le caisson, levier jusqu'à 41 mm sous le joint ; deux rivets par platine, dans leur cuvette, boucle de fil de 2,3 mm qui prend l'ergot de la gâche. Contours relevés sur la photo ; profondeurs supposées, la photo étant de face"
   ],
   [
    "Rivets du couvercle",
@@ -99,18 +99,18 @@
      "3",
      "",
      1,
-     "POIGNÉE, tige d'acier chromée Ø 8 mm",
+     "POIGNÉE, tige d'acier nickelée Ø 8,4 mm",
      {
-      "note": "Cintrée, 40 mm au-dessus du couvercle."
+      "note": "Cintrée, axe à 41,5 mm au-dessus du couvercle."
      }
     ],
     [
      "4",
      "",
      2,
-     "PATTE DE POIGNÉE, feuillard nickelé",
+     "PATTE DE POIGNÉE, coquille nickelée",
      {
-      "note": "En selle sur le bout de la poignée, rivetée sur le dessus du couvercle."
+      "note": "Coiffe le bout de la poignée, rivetée sur le dessus du couvercle."
      }
     ],
     [
