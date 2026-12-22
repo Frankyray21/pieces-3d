@@ -374,7 +374,7 @@ pièces (numéro, quantité, page du manuel).
   - `support.js` (P01) : le support pièce par pièce, peint en rouge, avec les
     rallonges du haut et du bas qui dépassent les 8 rangées de tiges ;
   - `installation.js` (P02) : l'installation selon la procédure, en 15 étapes
-    (la page s'ouvre en montage par étapes, `view.stepsAuto`) : trou de 18 po
+    (la page s'ouvre sur l'installation finie ; bouton « Montage ») : trou de 18 po
     au centre du support à ± 5 pi du plancher, boulon à œil pas enfoncé
     jusqu'au fond, support levé à deux et incliné à 78° (75° à 80° exigé),
     chaîne d'ancrage passée dans le boulon puis dans les œillets et serrée au
