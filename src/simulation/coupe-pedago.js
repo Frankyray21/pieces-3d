@@ -19,7 +19,7 @@
 //  - rects() : places à laisser libres (repère des calques) ; montrer(on) ; liberer().
 import * as THREE from 'three';
 import { ECART_U, avanceReglage, SERRE } from './coupe-coups.js'; // (écart)
-import { T_ENSEMBLES, T_RANGS, T_SORTIE } from './coupe-trajet.js';
+import { T_ENSEMBLES, T_LONG, T_RANGS, T_SORTIE } from './coupe-trajet.js';
 import { esc } from './outils.js';
 import { POSE } from './pression-eau.js';
 import { COUPS, DUREE_ECLAT, avanceEclat, creerEclats, eclatVerrous } from './coupe-coups.js';
@@ -37,13 +37,13 @@ const entre = (k, a, b) => lisse((k - a) / (b - a));
 // de l'agent « metier » (faits.md, vérifiés : vidéo Fordia « Core barrel », Epiroc, brevet US5020612).
 const IDEES = {
   ensembles: [
-    ['Au bout, la bit (couronne) coupe le roc', 'Derrière elle, 3 m de core barrel (carottier).'],
-    [4.4 / T_ENSEMBLES, 'Trois ensembles : outer tube, inner tube, overshot', 'L\'inner tube est dans l\'outer tube ; l\'overshot le sort.'],
+    ['Au bout, la bit (couronne) coupe le roc', 'Derrière, 3 m de core barrel.'],
+    [T_LONG / T_ENSEMBLES, 'Trois ensembles : outer tube, inner tube, overshot', 'L\'overshot sort l\'inner tube.'],
     [T_RANGS / T_ENSEMBLES, 'L\'inner tube sort, l\'outer tube reste', 'On sort le core (carotte) sans sortir les rods (tiges).'],
     [(T_RANGS + T_SORTIE) / T_ENSEMBLES, 'L\'inner tube (tube intérieur) reçoit 3 m de core', 'Le core (carotte) entre par la bit et reste entier.'],
   ],
   forage: [
-    ['La bit (couronne) coupe un anneau de roc', 'On pousse, elle tourne ; l\'eau sort la poudre de roc.'],
+    ['La bit (couronne) coupe un anneau de roc', 'On pousse, elle tourne ; l\'eau sort la poudre.'],
     [PASSE_OUVERTE, 'La bit (couronne) tourne, le core (carotte) ne tourne pas', 'Le centre reste entier ; l\'inner tube (tube intérieur) descend autour.'],
   ],
   roulements: [
@@ -51,8 +51,8 @@ const IDEES = {
     [0.47, 'Les thrust bearings (roulements) les séparent', 'Les billes roulent, pas le tube.'],
   ],
   eau: [
-    ['L\'eau descend dans les rods (tiges)', 'Suis la goutte : elle doit traverser la tête.'],
-    [0.2, 'Le landing shoulder (épaulement) l\'arrête', 'Posé sur sa bague, il ferme le tour de la tête.'],
+    ['L\'eau descend dans les rods (tiges)', 'Suis la goutte.'],
+    [0.2, 'Le landing shoulder (épaulement) l\'arrête', 'Il ferme le tour de la tête.'],
     [GOUTTE.entre, 'Elle traverse la tête, puis descend entre les tubes', 'C\'est son seul chemin vers la bit (couronne).'],
   ],
   ecart: [
@@ -80,7 +80,7 @@ const IDEES = {
   ],
   descend: [
     ['L\'overshot va chercher le tube plein', 'Seul l\'inner tube (tube intérieur) remonte ; les rods (tiges) restent.'],
-    [COUPS.voit, 'La spearhead (lance) est là : il ralentit', 'C\'est le haut du tube plein.'],
+    [COUPS.voit, 'La spearhead (lance) est là : il ralentit', 'C\'est le haut du tube.'],
   ],
   accroche: [
     ['La spearhead (lance) écarte les cliquets', 'Les lifting dogs (cliquets) glissent sur son cône.'],
@@ -96,7 +96,7 @@ const IDEES = {
   ],
   surface: [
     ['L\'inner tube (tube intérieur) plein sort des rods (tiges)', 'Il apporte les 3 m de core (carotte).'],
-    [COUPS.trophee, 'Voici le core (carotte), cassé au fond', 'Le core lifter (arrache-carotte) le tient dans le tube.'],
+    [COUPS.trophee, 'Voici le core (carotte), cassé au fond', 'Le core lifter (arrache-carotte) le retient.'],
     [COUPS.repart, 'L\'autre inner tube (tube intérieur), vide, repart', 'Avec deux tubes, la foreuse attend moins.'],
   ],
   pompe: [
