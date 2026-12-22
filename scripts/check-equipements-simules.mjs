@@ -1,0 +1,131 @@
+// Contrôle de l'outil « Simuler » (compresseur R-55 et surcompresseur R-55 Booster), sans navigateur : le vrai panneau
+// (src/ui/features/simulation.js) et la vraie logique (simulation/machines.js) sont joués bouton par bouton, à la main et
+// en démonstration, sur une page réduite à ce qu'ils touchent.
+//
+// Usage : node scripts/check-equipements-simules.mjs
+//         JEU=<dépôt Chantier-Cubex-ITH> node scripts/check-equipements-simules.mjs   (compare aussi machines.js à l'original)
+import { readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createServer } from 'vite';
+
+const RACINE = join(import.meta.dirname, '..');
+let failed = false;
+const verifie = (ok, msg) => { console.log(`${ok ? '✓' : '✕'} ${msg}`); if (!ok) failed = true; };
+
+// ---------------------------------------------------------------- page réduite
+class El {
+  constructor(t) { this.tagName = t; this.children = []; this.dataset = {}; this.style = { setProperty() {} }; this.q = new Map(); this.txt = ''; const C = this.C = new Set(); this.classList = { add: (c) => C.add(c), remove: (c) => C.delete(c), toggle: (c, v) => { if (v ?? !C.has(c)) C.add(c); else C.delete(c); }, contains: (c) => C.has(c) }; }
+  get textContent() { return this.txt || this.children.map((c) => c.textContent || '').join(''); } set textContent(v) { this.txt = String(v); this.children = []; }
+  get firstChild() { return this.children[0] || (this.innerHTML ? {} : null); }
+  appendChild(c) { this.children.push(c); return c; } append(...c) { this.children.push(...c); } replaceChildren(...c) { this.children = c; this.txt = ''; }
+  setAttribute() {} addEventListener() {} remove() {} scrollIntoView() {} closest() { return null; }
+  querySelector(s) { if (!this.q.has(s)) this.q.set(s, new El(s)); return this.q.get(s); } querySelectorAll() { return []; }
+  getBoundingClientRect() { return { width: 100, height: 20, left: 0, top: 0, right: 100, bottom: 20 }; }
+  tous() { return this.children.flatMap((c) => [c, ...(c.tous?.() || [])]); }
+}
+let suite = null, horloge = 0;
+Object.assign(globalThis, {
+  window: globalThis, innerWidth: 1200, requestAnimationFrame: (f) => { suite = f; },
+  document: { createElement: (t) => new El(t), body: new El('body'), addEventListener() {}, querySelector: () => null },
+});
+globalThis.location ??= { search: '', hash: '', href: 'http://localhost/' };
+Object.defineProperty(globalThis, 'performance', { value: { now: () => horloge }, configurable: true });
+Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => null, setItem() {} }, configurable: true });
+
+const vite = await createServer({
+  root: RACINE, configFile: false, appType: 'custom', logLevel: 'error', cacheDir: join(tmpdir(), 'pieces-3d-check-equipements'),
+  server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] },
+});
+
+try {
+  const simulation = (await vite.ssrLoadModule('/src/ui/features/simulation.js')).default;
+
+  /** Un panneau neuf ouvert sur `id`, avec ce qu'une personne peut faire : appuyer, attendre, lire. */
+  function panneau(id) {
+    const dits = [], ecoute = {}, montres = []; let page = null; suite = null;
+    const cote = { owner: null, isOpen: false, open: ({ owner, content }) => { cote.owner = owner; cote.isOpen = true; page = content; }, release: () => { cote.owner = null; cote.isOpen = false; }, has: (o) => cote.owner === o };
+    simulation.init({
+      esc: (t) => t, icons: { icon: () => '' }, equipment: { id, root: 'P01', name: id }, view: { type: 'assembly', id: 'P01' }, toast: (t) => dits.push(t),
+      viewer: { is3d: true, highlight: (r) => montres.push(r.join()), clear() {} }, go() {}, hashFor: () => '', registerRoute() {}, on: (e, f) => { (ecoute[e] ||= []).push(f); },
+      ui: { equipmentHomeTop: new El('div'), sidePanel: cote, showPage() {}, addTool: (o) => { ecoute.outil = o.onClick; return new El('button'); } },
+    });
+    ecoute.outil();
+    const dans = (s) => page.querySelector(s).tous(), lib = (t) => String(t).replace(/[  ]/g, ' ');
+    const P = {
+      dits, montres,
+      attend(s) { for (let i = 0; i < s * 10; i++) { horloge += 100; const f = suite; suite = null; f(horloge); } },
+      appuie(cmd) { const b = dans('.simulation-groupes').find((x) => x.dataset.cmd === cmd); b.onclick(); P.attend(0.2); return lib(dits.at(-1)); },
+      bouton: (t) => dans('.simulation-scen').find((x) => x.tagName === 'button' && lib(x.textContent) === t),
+      lance(titre, geste) { const c = dans('.simulation-scen').find((x) => x.className === 'simulation-scenario' && lib(x.children[0].textContent) === titre); c.tous().find((x) => x.tagName === 'button' && lib(x.textContent) === geste).onclick(); P.attend(0.2); },
+      machine(nom) { page.querySelector('.simulation-machines').tous().find((x) => lib(x.textContent) === nom).onclick(); P.attend(0.2); },
+      etape: () => lib(dans('.simulation-quefaire')[0]?.textContent || dans('.simulation-scen').find((x) => x.className === 'simulation-quefaire')?.children[0].textContent || ''),
+      bilan: () => { const d = dans('.simulation-scen').find((x) => x.className === 'simulation-bilan'); return d ? lib(d.tous().filter((x) => ['b', 'p', 'li'].includes(x.tagName)).map((x) => x.textContent).join(' | ')) : null; },
+      suivant() { P.bouton('Continuer').onclick(); P.attend(0.2); },
+      cible: () => dans('.simulation-groupes').filter((b) => b.C.has('cible')).map((b) => b.dataset.cmd),
+      /** Laisse la démonstration jouer jusqu'au bilan ; rend le bilan, ou l'étape où elle reste bloquée. */
+      fini(max = 1200) { for (let t = 0; t < max; t += 2) { if (P.bilan()) return P.bilan(); P.attend(2); } return `BLOQUÉ : ${P.etape()}`; },
+    };
+    return P;
+  }
+  const PARFAIT = /: 100 \/ 100 \| Aucune faute : séquence complète et sécuritaire\./;
+
+  // ---------------------------------------------------------------- démarrer, arrêter, redémarrer, en démonstration
+  for (const [id, demarrer] of [['compresseur-r55', 'Démarrer et mettre en pression'], ['surcompresseur-r55', 'Démarrer et alimenter la foreuse']]) {
+    const P = panneau(id), bilans = [];
+    for (const titre of [demarrer, 'Arrêter et cadenasser', demarrer]) { P.lance(titre, '▶ Démonstration'); bilans.push(P.fini()); if (P.bilan()) P.suivant(); else break; }
+    verifie(bilans.length === 3 && bilans.every((b) => PARFAIT.test(b)), `${id}, démonstration : démarrer, arrêter et cadenasser, redémarrer, sans blocage ni faute${bilans.every((b) => PARFAIT.test(b)) ? '' : ` (${bilans.join(' ; ')})`}`);
+  }
+
+  // ---------------------------------------------------------------- à la main : la commande de chaque étape, rien d'autre
+  {
+    const { MACHINES } = await vite.ssrLoadModule('/src/ui/features/simulation/machines.js');
+    const main = (P, M, titre) => {
+      const S = M.scenarios.find((s) => s.titre === titre); P.lance(titre, 'Jouer');
+      for (let n = 0; n < 900 && !P.bilan(); n++) { const e = S.etapes.find((x) => P.etape().startsWith(x.titre)); if (e?.cmd) P.appuie(e.cmd); P.attend(e?.cmd === 'sortie' ? 4 : 1); }
+      return P.bilan() || `BLOQUÉ : ${P.etape()}`;
+    };
+    const [R, B] = MACHINES, bilans = [], P = panneau('surcompresseur-r55');
+    const joue = (M, titre) => { bilans.push(main(P, M, titre)); if (P.bilan()) P.suivant(); };
+    P.machine(R.nom); joue(R, 'Démarrer et mettre en pression'); P.machine('Surcompresseur');
+    for (const t of ['Démarrer et alimenter la foreuse', 'Arrêter et cadenasser', 'Démarrer et alimenter la foreuse', 'Arrêter et cadenasser']) joue(B, t);
+    P.machine(R.nom); for (const t of ['Arrêter et cadenasser', 'Démarrer et mettre en pression', 'Panne : haute température', 'Démarrer et mettre en pression']) joue(R, t);
+    verifie(bilans.length === 9 && bilans.every((b) => PARFAIT.test(b)), `à la main : neuf scénarios de suite sur les deux machines, chacun à 100 / 100${bilans.every((b) => PARFAIT.test(b)) ? '' : ` (${bilans.join(' ; ')})`}`);
+  }
+
+  // ---------------------------------------------------------------- panne : essai de démarrage, cadenas, message vrai
+  {
+    const P = panneau('compresseur-r55'); P.lance('Démarrer et mettre en pression', '▶ Démonstration'); P.fini(); P.suivant();
+    P.lance('Panne : haute température', 'Jouer'); P.appuie('arret');
+    verifie(/n'est pas cadenassé/.test(P.appuie('signaler')), 'panne : signaler avant de cadenasser dit que le compresseur n\'est pas cadenassé');
+    for (const c of ['sortie', 'sect', 'cadenas', 'purge']) { P.appuie(c); P.attend(4); }
+    for (let n = 0; n < 300 && /^Attendre 0 psi/.test(P.etape()); n++) P.attend(1);
+    verifie(!P.bilan() && /^Essayer de démarrer/.test(P.etape()), `panne : cadenassée, vidée et signalée, elle demande encore l'essai de démarrage (${P.etape()})`);
+    P.appuie('cadenas'); P.appuie('sect');
+    verifie(!P.bilan() && /sectionneur à OFF/.test(P.etape()), `panne : cadenas retiré et courant remis, on revient en arrière (${P.etape()})`);
+    for (const c of ['sect', 'cadenas', 'demarrer']) P.appuie(c);
+    verifie(/: 94 \/ 100 \| À retenir :.*Retirer mon cadenas.*Sectionneur : OFF/.test(P.bilan() || ''), `panne : elle se finit cadenassée et essayée ; retirer le cadenas et remettre le courant sont comptés (${(P.bilan() || `BLOQUÉ : ${P.etape()}`).split(' | ')[0]})`);
+    P.suivant(); P.lance('Démarrer et mettre en pression', '▶ Démonstration'); P.fini(); P.suivant(); P.lance('Panne : haute température', 'Jouer');
+    let dit = ''; for (let n = 0; n < 900 && !P.bilan(); n++) { const c = { Arrêter: 'arret', Fermer: 'sortie', Mettre: 'sect', Poser: 'cadenas', Ouvrir: 'purge', Essayer: 'demarrer', Signaler: 'signaler' }[P.etape().split(' ')[0]]; if (c) dit = P.appuie(c); P.attend(c === 'sortie' ? 4 : 1); }
+    verifie(P.dits.some((d) => /machine cadenassée en attendant le mécanicien/.test(d)) && PARFAIT.test(P.bilan() || ''), `panne jouée dans l'ordre : « machine cadenassée » est dit une fois que c'est vrai (${dit})`);
+  }
+
+  // ---------------------------------------------------------------- vérifications, arrêt d'urgence oublié, bouton entouré
+  {
+    const P = panneau('surcompresseur-r55'); P.lance('Démarrer et alimenter la foreuse', '▶ Démonstration'); P.fini(); P.suivant();
+    verifie(/^Moteur en marche/.test(P.appuie('v_boyaux')), 'vérifier les boyaux HP en marche, sous 300 psi, est refusé');
+    P.machine('Compresseur R-55'); verifie(/^Moteur en marche/.test(P.appuie('v_courroie')), 'vérifier la courroie moteur en marche est refusé');
+    const Q = panneau('compresseur-r55'); Q.appuie('urgence'); Q.lance('Démarrer et mettre en pression', '▶ Démonstration');
+    verifie(PARFAIT.test(Q.fini()), 'arrêt d\'urgence resté enfoncé : la démonstration le tire, puis démarre');
+    const V = panneau('compresseur-r55'); V.lance('Démarrer et mettre en pression', 'Jouer'); const avant = V.cible().join();
+    V.appuie('demarrer'); const apres = V.cible().join(); V.appuie('v_huile'); V.bouton('Montrer le bouton').onclick();
+    verifie(avant === '' && apres === 'v_huile' && V.cible().join() === 'v_courroie', '« Jouer » : le bouton ne s\'entoure qu\'après une erreur ou sur demande');
+  }
+
+  // ---------------------------------------------------------------- copie du jeu
+  if (process.env.JEU) {
+    const jeu = readFileSync(join(process.env.JEU, 'js', 'equipements', 'machines.js'), 'utf8');
+    verifie(readFileSync(join(RACINE, 'src/ui/features/simulation/machines.js'), 'utf8').endsWith(jeu), 'machines.js : identique à celui du jeu, sauf l\'en-tête');
+  }
+} finally { await vite.close(); }
+process.exit(failed ? 1 : 0);

@@ -6,12 +6,13 @@
 // étoile-triangle, arrêt, arrêt d'urgence, réarmement, vannes ; ligne d'air couplée (le R-55 alimente le surcompresseur,
 // qui alimente la foreuse) ; scénarios notés (fautes graves −25, fautes −10, gestes hors de l'ordre −3) ; « ▶ Démonstration »
 // (le site prend les commandes et montre chaque geste du doigt avec une bulle d'explication ; toucher une commande rend
-// la main). La pièce de la machine qui porte la commande de l'étape s'allume sur le modèle 3D.
+// la main). La pièce de la machine qui porte la commande de l'étape s'allume sur le modèle 3D ; le bouton, lui, ne
+// s'entoure qu'après une erreur à cette étape ou sur demande (« Montrer le bouton »), comme dans le jeu.
 // Logique des machines : simulation/machines.js, copie de js/equipements/machines.js du jeu (à garder identique).
 // La simulation est continue : les machines gardent leur état quand on ferme le panneau ou change d'équipement.
 // Vue « équipement seul » (vitrine.js, adresse « #<équipement>.equipement ») : le panneau de commande s'y ouvre d'office.
 import './simulation.css';
-import { MACHINES, majEnv } from './simulation/machines.js';
+import { MACHINES, etapeCourante, majEnv } from './simulation/machines.js';
 
 const ID = 'simulation';
 const JEU_CUBEX = 'https://frankyray21.github.io/Chantier-Cubex-ITH/';
@@ -361,7 +362,7 @@ export default {
         if (b.textContent !== t) b.textContent = t;
         const on = c.on ? !!c.on(s) : c.fait ? !!c.fait(s) : false;
         b.classList.toggle('on', on);
-        b.classList.toggle('cible', !!etape && etape.cmd === id && scen.M === M && !demo);
+        b.classList.toggle('cible', !!etape && etape.cmd === id && scen.M === M && !demo && scen.montre === scen.i);
         b.setAttribute('aria-pressed', String(on));
       }
       majLigne();
@@ -396,6 +397,11 @@ export default {
         const bs = el('div', 'simulation-btns');
         const bd = el('button', demo ? 'btn' : 'btn primary', demo ? '⏸ Reprendre les commandes' : '▶ Démonstration'); bd.type = 'button';
         bd.onclick = () => (demo ? arreteDemo('Vous avez les commandes.') : demarreDemo()); bs.appendChild(bd);
+        if (e?.cmd && scen.M === M && !demo && scen.montre !== scen.i) {
+          const bb = el('button', 'btn', 'Montrer le bouton'); bb.type = 'button';
+          bb.onclick = () => { scen.montre = scen.i; majScen(); majUI(true); boutons.get(e.cmd)?.b.scrollIntoView?.({ block: 'nearest' }); };
+          bs.appendChild(bb);
+        }
         if (scen.M !== M) { const bm = el('button', 'btn', 'Aller à la machine'); bm.type = 'button'; bm.onclick = () => choisit(scen.M); bs.appendChild(bm); }
         const ba = el('button', 'btn', 'Abandonner'); ba.type = 'button';
         ba.onclick = () => { arreteDemo(); scen.def.fin?.(etats[scen.M.id]); scen = null; majScen(); majUI(true); }; bs.appendChild(ba);
@@ -420,7 +426,7 @@ export default {
 
     function lance(M, S, enDemo) {
       const s = etats[M.id];
-      if (!S.depart(s)) { ctx.toast(fr(S.departTxt), 3600); return; }
+      if (!S.depart(s, env)) { ctx.toast(fr(val(S.departTxt, env)), 4200); return; }
       if (S.id.endsWith('-demarrer')) s.verifs = {}; // une vérification se refait à chaque démarrage
       s.tour = false; s.signale = false; s.essai = false;
       S.prepare?.(s);
@@ -434,8 +440,8 @@ export default {
     }
     function avanceScen() {
       if (!scen || scen.fini) return;
-      const s = etats[scen.M.id]; let bouge = false;
-      while (scen.i < scen.def.etapes.length && scen.def.etapes[scen.i].fait(s, env)) { scen.i++; bouge = true; }
+      const s = etats[scen.M.id], i = etapeCourante(scen.def, scen.i, s, env), bouge = i !== scen.i;
+      scen.i = i;
       if (scen.i >= scen.def.etapes.length) {
         const g2 = scen.fautes.filter((f) => f.g === 2).length, g1 = scen.fautes.filter((f) => f.g === 1).length, g0 = scen.fautes.filter((f) => !f.g).length;
         const score = Math.max(0, 100 - 25 * g2 - 10 * g1 - 3 * g0);
@@ -453,16 +459,20 @@ export default {
       const M = courant, s = etats[M.id];
       if (!parDemo && demo) arreteDemo('Vous reprenez les commandes.');
       const etape = scen && !scen.fini && scen.M === M ? scen.def.etapes[scen.i] : null;
+      // nom du geste avant de le faire : après, « Poser mon cadenas » est devenu « Retirer mon cadenas »
+      const geste = fr(val(boutons.get(id)?.c.libelle, s) || id);
       const r = M.agir(s, id, env) || {};
       if (r.refus) ctx.toast(fr(r.refus), 3600);
       else if (r.msg) ctx.toast(fr(r.msg), 2600);
       if (scen && !scen.fini && scen.M === M) {
         if (r.faute) faute(r.faute);
         const i = scen.def.interdit?.find((x) => x.cmd === id); if (i && !r.refus) faute({ g: i.g, texte: i.texte });
-        // un geste qui change la machine hors de l'ordre de la procédure : remarque (sans danger direct)
-        if (!r.refus && etape && etape.cmd && etape.cmd !== id && !id.startsWith('v_') && id !== 'signaler' && !r.faute) {
-          faute({ g: 0, texte: `Hors de l'ordre : « ${fr(val(boutons.get(id)?.c.libelle, s) || id)} » avant « ${etape.titre} ».` });
-        }
+        // un geste qui change la machine hors de l'ordre de la procédure : remarque (sans danger direct) ; pendant une attente
+        // aussi, sauf ce que l'étape permet (arrêter un compresseur qui chauffe) et l'arrêt d'urgence, jamais compté
+        const horsOrdre = !r.refus && etape && etape.cmd !== id && !id.startsWith('v_') && id !== 'signaler' && !r.faute
+          && !(etape.attente && (id === 'urgence' || etape.permis?.includes(id)));
+        if (horsOrdre) faute({ g: 0, texte: `Hors de l'ordre : « ${geste} » ${etape.attente ? 'pendant' : 'avant'} « ${etape.titre} ».` });
+        if (r.refus || r.faute || horsOrdre) scen.montre = scen.i; // après une erreur, le bon bouton s'entoure
       }
       if (r.faute && !parDemo) ctx.toast(`⚠ ${fr(r.faute.texte)}`, 4600);
       majUI(true); avanceScen();
@@ -498,10 +508,17 @@ export default {
       if (e?.equipement && !e.fait(etats[M.id], env)) {
         const N = parId[e.equipement], sN = etats[N.id];
         const S = N.scenarios.find((x) => x.id.endsWith('-demarrer'));
-        const sous = S.etapes.find((x) => !x.fait(sN, env));
+        // déjà en marche : on ne refait pas les vérifications (elles se font cadenassé, la démonstration y restait bloquée) ;
+        // il reste la purge à refermer, la pression à attendre et la sortie à ouvrir
+        const enMarche = sN.moteur !== 'arret', iDem = S.etapes.findIndex((x) => x.cmd === 'demarrer');
+        const purge = enMarche && sN.purge > 0.5 ? S.etapes.find((x) => x.titre === 'Refermer la purge') : null;
+        const sous = purge || S.etapes.find((x, i) => (!enMarche || i >= iDem) && !x.fait(sN, env));
         if (sous) {
           M = N; e = sous;
-          if (!demo.sous) { demo.sous = true; sN.verifs = {}; ctx.toast(`Démonstration : on démarre d'abord le ${N.nom}.`, 3000); }
+          if (!demo.sous) {
+            demo.sous = true; if (!enMarche) sN.verifs = {};
+            ctx.toast(`Démonstration : on ${enMarche ? 'prépare' : 'démarre'} d'abord le ${N.nom}.`, 3000);
+          }
         }
       } else if (demo.sous) { demo.sous = false; }
       if (!e) return;
