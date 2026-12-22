@@ -1,6 +1,6 @@
 // Réseau de boyaux de la vue d'ensemble (F04, rep. 9) : qui va où, d'après les schémas F19 à F21, le dessin F04 et les
 // photos de la machine. Chaque boyau relie deux orifices modélisés ; les trajets sont calculés par trajets-calcul.mjs.
-import { S, THREE, M, G, T, V, INCL, PIED, duMat } from './outils.js';
+import { S, THREE, M, G, T, V, INCL, PIED, duMat, tourne } from './outils.js';
 import { prise, raccord, gaine, corde } from '../_commun/raccords.js';
 import { duBanc, orifice, BO, TETES, surTete, Y1 } from './plancher.js';
 import { PORTS } from './moteur.js';
@@ -203,8 +203,16 @@ export function trace(b) {
 /** Tous les boyaux. raccords : true pour ne construire que les raccords, tés et traversées (calcul des trajets). */
 export function boyaux({ raccords = false } = {}) {
   const { L, O } = reseau(), g = G(...O.map((o) => o.clone()));
-  for (const b of L) { if (b.hors) continue; const e = bouts(b); g.add(e.a.objet, e.b.objet); if (!raccords) g.add(gaine(trace(b), b.r, b.mat || 'hose', { radial: b.r > 0.02 ? 14 : b.r > 0.0125 ? 11 : 8, pas: b.r > 0.0125 ? 2.4 : 3 })); }
+  for (const b of L) { if (b.hors) continue; const e = bouts(b); g.add(e.a.objet, e.b.objet); if (!raccords) g.add(gaine(trace(b), b.r, b.mat || 'hose', { radial: b.r > 0.02 ? 14 : b.r > 0.0125 ? 11 : 8, pas: b.r > 0.02 ? 1.3 : b.r > 0.0125 ? 2 : 3 })); }
+  if (!raccords) g.add(spirale());
   return g;
+}
+/** Gaine spirale noire autour des quatre boyaux, au-dessus du support 7 (photo de la tête). */
+function spirale() {
+  const y0 = 2.142, n = 13, pas = 0.0148, profil = [[0.0362, 0]];
+  for (let i = 0; i < n; i++) profil.push([0.0385, i * pas + 0.0008], [0.0398, i * pas + 0.003], [0.0398, i * pas + 0.0108], [0.0385, i * pas + 0.013], [0.0366, i * pas + 0.0139]);
+  profil.push([0.0362, n * pas]);
+  return poser(tourne(profil, 'plastic', 'y', undefined, 22), mm([GAINE7[0], y0, GAINE7[1]]), dirMat([0, 1, 0]));
 }
 /** Boyaux tressés du refoulement du compresseur (rep. 17 du plancher F09). */
 export function refoulement({ raccords = false } = {}) {

@@ -111,8 +111,9 @@ function pupitre() {
 function cable() {
   const [x, , z] = CONS, y = HT + 0.056 - SOL, fin = duBanc(0, [COFFRET[0] - 0.166, COFFRET[1] - 0.12, COFFRET[2] + 0.05]), av = duBanc(0, [COFFRET[0] - 0.24, COFFRET[1] - 0.14, COFFRET[2] + 0.05]);
   const s = -SOL + 0.0075;
-  const o = boyauPts([[x, y, z - 0.212], [x, y, z - 0.235], [x, y, z - 0.26], [x, y - 0.018, z - 0.292], [x - 0.005, y - 0.07, z - 0.312], [x - 0.02, y - 0.35, z - 0.318], [x - 0.04, 0.17, z - 0.32], [x - 0.055, 0.045, z - 0.335], [x - 0.085, s + 0.006, z - 0.355], [x - 0.15, s, z - 0.375], [x - 0.3, s, z - 0.33], [x - 0.48, s, z - 0.16], [x - 0.72, s, z - 0.12], [x - 0.86, s, z - 0.3], [x - 0.74, s, z - 0.5], [x - 0.6, s + 0.012, z - 0.36], [x - 0.68, s, z - 0.14], [x - 0.95, s, z - 0.14], [x - 1.07, s, z - 0.4], [x - 1.05, s + 0.004, z - 0.55], [x - 1.0, 0.04, 1.03], [x - 0.985, 0.13, 0.965], [-1.33, 0.36, 0.925], [-1.33, 0.74, 0.895], [-1.31, 0.835, 0.868], [-1.27, 0.868, 0.81], [-1.22, 0.96, 0.76], av, fin], 0.0075, { m: 'rubber', bouts: false, radial: 8, pas: 4 });
-  return o;
+  const c = new THREE.CatmullRomCurve3([[x, y, z - 0.212], [x, y, z - 0.235], [x, y, z - 0.26], [x, y - 0.018, z - 0.292], [x - 0.005, y - 0.07, z - 0.312], [x - 0.02, y - 0.35, z - 0.318], [x - 0.04, 0.17, z - 0.32], [x - 0.055, 0.045, z - 0.335], [x - 0.085, s + 0.006, z - 0.355], [x - 0.15, s, z - 0.375], [x - 0.3, s, z - 0.33], [x - 0.48, s, z - 0.16], [x - 0.72, s, z - 0.12], [x - 0.86, s, z - 0.3], [x - 0.74, s, z - 0.5], [x - 0.6, s + 0.012, z - 0.36], [x - 0.68, s, z - 0.14], [x - 0.95, s, z - 0.14], [x - 1.07, s, z - 0.4], [x - 1.05, s + 0.004, z - 0.55], [x - 1.0, 0.04, 1.03], [x - 0.985, 0.13, 0.965], [-1.33, 0.36, 0.925], [-1.33, 0.74, 0.895], [-1.31, 0.835, 0.868], [-1.27, 0.868, 0.81], [-1.22, 0.96, 0.76], av, fin].map(V), false, 'centripetal');
+  c.getPointAt = c.getPoint; c.getTangentAt = c.getTangent;   // anneaux serrés où les points le sont : départ droit dans la prise
+  return new THREE.Mesh(new THREE.TubeGeometry(c, 112, 0.0075, 8, false), S.box(1, 1, 1, 'rubber').material);
 }
 
 export const F04 = (api, { boyaux: mode = true } = {}) => {
