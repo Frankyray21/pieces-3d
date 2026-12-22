@@ -312,6 +312,20 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     piv.userData.s = s;
     return piv;
   });
+  // Vue tournée : le verrou passé derrière le plan de coupe s'y noyait dans la nappe d'eau. Une copie en transparence, après
+  // l'eau, le laisse voir au travers (montrée seulement quand la vue a tourné : de face, rien ne change).
+  const fantomes = verrous.flatMap((piv) => {
+    const l = [];
+    piv.traverse((m) => { if (m.isMesh) l.push(m); });
+    return l.map((m) => {
+      const b = m.material, x = b.clone(), g = new THREE.Mesh(m.geometry, x);
+      Object.assign(x, { onBeforeCompile: b.onBeforeCompile, customProgramCacheKey: b.customProgramCacheKey, clippingPlanes: [sectionPlane], transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+      g.matrixAutoUpdate = false; g.matrix.copy(piv.matrixWorld).invert().multiply(m.matrixWorld); g.renderOrder = 3.5; g.raycast = () => {};
+      g.userData.verre = g.userData.tranche = true; // (jamais touchée ni soulignée)
+      piv.add(g);
+      return g;
+    });
+  });
   const piston = T('piston')[0];
   const ressortP = T('ressortPiston')[0];
   const ressort = T('ressort')[0];
@@ -674,6 +688,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     const avant = new Map(); // maillage ou arêtes → [matière, géométrie]
     for (const u of unites) for (const o of u.objs) o.traverse((m) => { if (m.isMesh || m.isLine) avant.set(m, [m.material, m.geometry]); });
     const cles = unites.map((u) => u.cle), listes = unites.map(etats);
+    for (const g of fantomes) g.visible = true; // (maj() les cache ensuite)
     const n = Math.max(...listes.map((l) => l.length));
     try {
       for (let k = 0; k < n; k++) {
@@ -841,7 +856,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         }
         if (n === 2 && e.reglage?.tete) { // à la surface : le contre-écrou resserré bloque la broche, l'écart est réglé
           const v = avanceReglage(u), w = Math.max(1 - entre(v, 0.27, 0.36), entre(v, 0.7, 0.78)); // (de près quand on desserre l'écrou, et quand on le resserre)
-          centre = mix(centre, X_ECROU, w); largeur = mix(largeur, 0.15, w);
+          centre = mix(centre, X_ECROU, w); largeur = mix(largeur, 0.15, w); pres = 0.4 * w;
           if (v >= SERRE) contacts.push(['ecrou', 'clac ! réglé', 0, 1, 'choc']);
         }
         if (n === 0) { // d'abord ce qui tourne et ce qui ne tourne pas, puis de près sur les roulements, entre les deux
@@ -1006,6 +1021,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     tournerAxe(ecrou, R_?.tete ? -R_.ecrou * 2.5 * Math.PI : 0, R_?.tete ? -R_.ecrou * 1.25 * PAS_ECROU : 0); // 1 tour 1/4 (valeur non validée) : il s'éloigne du corps, vers la couronne
     gLance.position.x = glisse; gTire.position.x = glisse + seule;
     for (const v of verrous) v.rotation.z = -v.userData.s * aV;
+    for (const g of fantomes) g.visible = !aSec && Math.abs(angleVue) > 0.1;
     // le piston monte avec la douille (gLance) ; son ressort s'écrase contre le guide, vissé au bout du col
     etirer(ressortP, loc(bRessortP.min.x), loc(bRessortP.max.x), loc(bRessortP.min.x) + glisse, loc(bRessortP.max.x), pRessortP);
     // ressort de compression : de l'écrou du bas (fixe) au roulement qui le coiffe (suit le tube intérieur)
@@ -1127,7 +1143,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     pedago: {
       tranches: reel.tranches,
       pieces: PIECES, D, K_D, otO, otI, sh, rBouchon: boiteBouchon, rCorps: bCorpsBas.max.z,
-      avec: { douille: T('goupilleDouille').concat(T('goupillesDouille'), P.T.goupilleBase ? T('goupilleBase') : []), lance: T('goupilleLance').concat(T('ressortCran'), T('cran')), verrous: T('axesVerrous'), piston: T('vis').concat(T('guide')), bouchon: T('graisseur') },
+      avec: { douille: T('goupilleDouille').concat(T('goupillesDouille'), P.T.goupilleBase ? T('goupilleBase') : []), lance: T('goupilleLance').concat(T('ressortCran'), T('cran')), verrous: T('axesVerrous').concat(fantomes), piston: T('vis').concat(T('guide')), bouchon: T('graisseur') },
       tourner(a) {
         gTrain.rotation.x = tete.rotation.x = -a; // (repère du catalogue : axe vers le collet)
         gBas.rotation.x = eauT.groupe.rotation.x = a;

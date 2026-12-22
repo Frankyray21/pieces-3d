@@ -240,9 +240,9 @@ uniform float uSensT;`;
 // touchent n'ont pas la même. Ce qui tourne avec les tiges : gris neutre, plus sombre ; la tête : sa douille et son corps
 // supérieur gris-bleu (planche P010), le reste clair. Les mêmes en B et en N (tout bruni : seule la tranche y distingue les pièces).
 const TEINTES = {
-  tige: 0x8b8d90, exterieur: 0x96989b, raccordA: 0x7b7d81, raccordV: 0x84868a, bague: 0xd9d2c2,
-  douille: 0x8fa9bd, corpsHaut: 0x6f8ba3, baseLance: 0xd4d6d8, epaulement: 0xe6e7e8, corpsBas: 0xb9bec4, indicatrice: 0xf4f3ee,
-  boitier: 0xd6d8dc, bouchon: 0x70757c, interieur: 0xc9cbcd, overshot: 0xbfc3c7,
+  tige: 0x85878a, exterieur: 0x929497, raccordA: 0x75777b, raccordV: 0x7e8084, bague: 0xe0d5bb,
+  douille: 0x94b0c6, corpsHaut: 0x5f7f9b, baseLance: 0xd4d6d8, epaulement: 0xf0f1f2, corpsBas: 0xc0c6cc, indicatrice: 0xf4f3ee,
+  boitier: 0xdadce0, bouchon: 0x6b7078, interieur: 0xc9cbcd, overshot: 0xbfc3c7,
 };
 /** Teinte de tranche de la pièce id (tete-carottier.js : nom ou coque de l'unité). */
 export const teinteTranche = (id) => new THREE.Color(TEINTES[id] ?? 0xc4c6c8);

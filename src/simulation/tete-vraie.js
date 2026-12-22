@@ -23,7 +23,7 @@ const JEU_LANCE = 3; // mm dont la lance et sa base montent seules avant que le 
 /** Cotes en mm (r : rayon), mêmes noms que la table TA du catalogue refait. */
 const TA = {
   B: {
-    Rc: 20.85, Ric: 16.8, L: 224, bas: 18, piv: 43, mil: 105, haut: 179.5, gueule: [20, 27.5, 13.7],
+    Rc: 20.85, Ric: 16.8, L: 224, bas: 18, piv: 43, mil: 105, haut: 179.5, gueule: [20, 27.5, 13.7], prise: [22, 37],
     g: { haut: [4.76, 41.3], mil: [3.17, 41.3], bas: [3.17, 41.3], cl: [3.17, 19] },
     corps: { r: 15.6, ri: 11.4, ep: 74.5, col: 11, haut: 134, bride: 8, rb: 22, plat: 8.84 }, py: 8.6, hw: 7.4, s: 1, tip: 26.8, ecl: 8, creux: 0.7,
     piston: [111, 13.6], guide: [5, 8], ress: [13.3, 0.95, 7], base: [160, 203, 8], course: 10.5,
@@ -33,7 +33,7 @@ const TA = {
     Rcap: 21.4, zone: [22, 43, 11.4], tg: [34, 5.2, 0.42], fente: [13, 20, 15],
   },
   N: {
-    Rc: 25.7, Ric: 21.2, L: 279, bas: 14, piv: 46, mil: 124, haut: 215, gueule: [24, 31, 8],
+    Rc: 25.7, Ric: 21.2, L: 279, bas: 14, piv: 46, mil: 124, haut: 215, gueule: [24, 31, 8], prise: [27, 44],
     g: { haut: [6.35, 50.8], mil: [3.97, 50.8], bas: [3.17, 50.8], cl: [3.97, 25.4] },
     corps: { r: 20.3, ri: 15, ep: 97, col: 14, haut: 173, bride: 10, rb: 28.6, plat: 11 }, py: 11.3, hw: 9, s: 1.28, tip: 32, ecl: 10, creux: 0,
     piston: [135, 18], guide: [5, 10], ress: [17.4, 1.35, 7], base: [192, 244, 9], course: 11,
@@ -98,7 +98,8 @@ function fiche(taille) {
       const e = (l / 2 - rc) / ro, coins = (x) => (e * ro < 0.2 ? trou(a, x, rc, ro, false) : [-e, e].flatMap((d) => trou(a + d, x, rc, ro, false)));
       return [...coins(x0 + rc), ...(ouverte ? [] : coins(x2 - rc)), fen(a, l / ro, x0 + rc, ouverte ? x2 : x2 - rc), ...(e * ro < 0.2 ? [] : [fen(a, 2 * e, x0, x2)])];
     };
-    const goup = (r, L, x, y, m = 'steel', axis = 'z') => S.cyl(r * MM, L * MM, m, { axis, pos: [x * MM, y * MM, 0] });
+    // spring pins (goupilles élastiques, planches P010 et P022) : un tube d'acier fendu en long, la fente vers la lance (tête assemblée de P010 : un « C » au bout de la goupille 7), pas une tige pleine (paroi et fente à l'œil, valeurs non validées)
+    const goup = (r, L, x, y, m = 'steel', axis = 'z') => S.slotted(r * MM, 0.58 * r * MM, (-L / 2) * MM, (L / 2) * MM, [{ a: F, w: 0.5, y0: -L * MM, y1: L * MM }], m, { axis, pos: [x * MM, y * MM, 0] });
     const pose = (ref, o) => api.part(ref, o);
     const R = N ? { vis: '10', guide: '11', ress: '12', piston: '13', corps: '14', verrou: '15', gv: '16', bague: '17', ep: '18', bille: '19', cb: '20', ecrou: '21', axe: '22', clap: '23', rond: '24', bh: '25', pal: '26', bb: '27', rs: '28', eb: '29', cap: '30', gr: '31' }
       : { vis: '9', guide: '10', ress: '11', piston: '12', corps: '13', verrou: '14', gv: '15', bague: '16', ep: '17', bille: '18', cb: '19', ecrou: '20', axe: '21', clap: '22', rond: '23', bh: '24', pal: '25', bb: '26', rs: '27', eb: '28', cap: '29', gr: '30' };
@@ -124,12 +125,14 @@ function fiche(taille) {
     // douille : fenêtres des verrous, trous des goupilles, gueule ouverte devant et derrière pour la lance
     const wV = (t.ecl + 0.6) / t.Ric, finV = X + t.piv + 61 * k;
     const mi = 78 * k; // (deux longueurs : moins de facettes qu'une seule grille)
-    pose('6', une([], [[t.Rc, t.Ric, X, X + mi, [
+    // fines rainures de prise sous la gueule (P010, repère 6 et tête assemblée ; P022, tête assemblée ; creux à l'œil, valeur non validée)
+    const [p2, p3] = t.prise.map((d) => X + t.L - d), nr = 8, pr = (p2 - p3) / nr;
+    const rainures = [[p3, t.Rc], ...Array.from({ length: nr }, (_, i) => [0.3, 0.5, 0.7].map((u) => [p3 + (i + u) * pr, t.Rc - (u === 0.5 ? 0.45 : 0)])).flat(), [p2, t.Rc]];
+    pose('6', une([rainures, [[p2, t.Ric], [p3, t.Ric]]], [[t.Rc, t.Ric, X, X + mi, [
       ...[HAUT, BAS].flatMap((a) => [fen(a, wV, X + e0, finV), ...(N ? [fen(a, wV + t.pied / t.Rc, X + e0, X + e0 + 9), fen(a, t.encoche / t.Rc, X - 1, X + t.L * 0.082)] : [fen(a, t.fente[2] / t.Rc, X + t.fente[0], X + t.fente[1])])]),
-      ...trou(0, X + t.bas, t.g.bas[0] + 0.25, t.Rc), ...trousZ(X + t.piv, t.py, t.g.cl[0] + 0.5, t.Rc)], 2], [t.Rc, t.Ric, X + mi, X + t.L, [
-      ...[0, PI].flatMap((a) => oblong(a, t.gueule[1], X + t.L - t.gueule[0], X + t.L + 1, t.gueule[2], t.Rc, true)),
+      ...trou(0, X + t.bas, t.g.bas[0] + 0.25, t.Rc), ...trousZ(X + t.piv, t.py, t.g.cl[0] + 0.5, t.Rc)], 2], [t.Rc, t.Ric, X + mi, p3, [
       ...[HAUT, BAS].map((a) => fen(a, wV, X + mi - 1, finV)), // (les fenêtres des verrous continuent dans la 2e longueur)
-      ...trou(0, X + t.haut, t.g.haut[0] + 0.25, t.Rc), ...trou(0, X + t.mil, t.g.mil[0] + 0.25, t.Rc)], 1]], corps, [[X, t.Ric], [X, t.Rc], [X + t.L, t.Rc], [X + t.L, t.Ric]]));
+      ...trou(0, X + t.haut, t.g.haut[0] + 0.25, t.Rc), ...trou(0, X + t.mil, t.g.mil[0] + 0.25, t.Rc)], 3], [t.Rc, t.Ric, p2, X + t.L, [0, PI].flatMap((a) => oblong(a, t.gueule[1], X + t.L - t.gueule[0], X + t.L + 1, t.gueule[2], t.Rc, true)), 1]], corps, [[X, t.Ric], [X, t.Rc], [X + t.L, t.Rc], [X + t.L, t.Ric]]));
     pose('7', goup(...t.g.haut, X + t.haut, 0, N ? 'bruniClair' : 'blackOxide')); // (noire sur P010)
     pose('8', goup(...t.g.mil, X + t.mil, 0)); // lie la douille au piston, à travers la lumière du col
     pose(N ? '9' : '8', goup(...t.g.bas, X + t.bas, 0));
