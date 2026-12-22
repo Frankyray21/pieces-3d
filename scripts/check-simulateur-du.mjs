@@ -5,6 +5,7 @@
 //     récent en tête), reprise depuis l'historique, effacement ;
 //   - bilan (bilan.js), le même pour la DU311 et la DU311-T : raisons d'un échec, étapes à refaire et leur page, geste
 //     juste et page de chaque faute, message d'un refus, bouton principal, français et anglais ;
+//   - console ERIS éteinte puis rallumée : aucune fonction ne revient d'elle-même ;
 //   - textes (i18n.js) : chaque clé a son français et son anglais ; l'accord de « essai(s) » ;
 //   - messages de la console ERIS en anglais (messageEris) : chaque fonction des manettes avec chacun des compléments
 //     de dire() (eris.js), le bouton Deck Slide après une autre fonction, les verrouillages (INTERLOCKS, msgEn) ;
@@ -26,7 +27,7 @@ const R = new URL('../', import.meta.url);
 const { SCENARIOS, IDS, creerPartie, POINTS_INSPECTION, PANNES } = await import(new URL('src/simulateur-du/scenarios.js', R));
 const progres = await import(new URL('src/simulateur-du/progres.js', R));
 const I = await import(new URL('src/simulateur-du/i18n.js', R));
-const { T } = await import(new URL('src/ui/features/prise-en-main/eris.js', R));
+const { T, createSim } = await import(new URL('src/ui/features/prise-en-main/eris.js', R));
 const { SCENARIOS_T, IDS_T } = await import(new URL('src/simulateur-du/t/scenarios-t.js', R));
 const Bilan = await import(new URL('src/simulateur-du/bilan.js', R));
 const { INTERLOCKS } = await import(new URL('src/sim/du311-std.js', R));
@@ -137,6 +138,22 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
   h = texte(Bilan.htmlBilan(r, insp));
   verifier(h.includes(pneus.ok.fr) && !h.includes(pneus.ko.fr), `point conforme signalé en défaut : le bilan décrit un défaut (« ${h.slice(h.indexOf('Fautes'), h.indexOf('Fautes') + 260)} »)`);
   if (echecs === e0) console.log(`✓ bilan : ${SCENARIOS.length + SCENARIOS_T.length} scénarios des deux modèles (raisons, étapes à refaire et pages, bouton principal), ${nf} fautes avec leur geste juste et leur page, refus expliqué en français et en anglais`);
+}
+
+// ---------------------------------------------------------------- console éteinte puis rallumée
+{
+  const e0 = echecs;
+  const eris = createSim(), s = eris.s, neuf = createSim().s;
+  eris.preparer('pret');
+  // toutes les fonctions à bascule actives, puis marche/arrêt deux fois
+  for (const id of ['drill-light', 'laser', 'makeup-breakout', 'collar-air', 'spline-piston', 'horn', 'reverse-drilling', 'water']) eris.bouton('R', id);
+  verifier(s.collar && s.spline, 'essai : air de collier et piston cannelé actifs avant d’éteindre');
+  eris.power();
+  const reste = Object.keys(neuf).filter((k) => typeof neuf[k] === 'boolean' && s[k] === true && neuf[k] === false);
+  verifier(!reste.length && !s.klaxon, `console éteinte : encore actif ${reste.join(', ')}${s.klaxon ? ' klaxon' : ''}`);
+  eris.power();
+  verifier(!s.collar && !s.spline && !s.compresseur && !s.pompe, 'console rallumée : une fonction est revenue d’elle-même');
+  if (echecs === e0) console.log('✓ console ERIS : éteinte puis rallumée, aucune fonction ne revient d’elle-même');
 }
 
 // ---------------------------------------------------------------- textes FR/EN
