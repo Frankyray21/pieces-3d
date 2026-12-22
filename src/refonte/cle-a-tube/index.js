@@ -6,7 +6,7 @@
 // vers −x), y du côté du dos de la mâchoire de liaison, z le long du tube (tête du boulon côté +z). Modèle en mètres.
 import * as THREE from 'three';
 import { MM, hyp, RAD, borne, doux, pol, unir, couper, epaissir, disque, fuseau, demiPlan, secteur, polygone, conges, bruit, mailler, piece, filet, martelee } from '../_tubes/champ.js';
-import { forge, visserie, carbure, brasure, matiere } from '../_tubes/matieres.js';
+import { forge, visserie, boulonUse, carbure, brasure, matiere } from '../_tubes/matieres.js';
 
 export const refonte = {
   date: '2026-12-22',
@@ -130,7 +130,7 @@ const corps = ({ p }) => {
 // ------------------------------------------------------------------ pièces
 const crochet = () => piece('cle-crochet', () => mailler(fCrochet, [-46, -56, -11], [63, 30, 11], 1.45, prise(CARBURE.crochet)), forge());
 const liaison = () => piece('cle-liaison', () => mailler(fLiaison, [-72, -28, -19.5], [63, 47, 19.5], [1.35, 1.35, 1.2], prise(CARBURE.liaison)), forge());
-const manche = () => piece('cle-manche', () => mailler(fManche, [X1, -58, -13.5], [-18, 4, 9.5], [2.1, 1.25, 1.2], corps), forge());
+const manche = () => piece('cle-manche', () => mailler(fManche, [X1, -58, -13.5], [-18, 4, 9.5], [1.7, 1.15, 1.15], corps), forge());
 
 /** Repère 8 : plaquette de carbure, coins ébréchés, dans son bain de brasure débordant (angle a d'une face de prise, n° i). */
 const dedansR = (x, z, l, h, r) => { const a = Math.abs(x) - l / 2 + r, b = Math.abs(z) - h / 2 + r; return Math.min(Math.max(a, b), 0) + hyp(Math.max(a, 0), Math.max(b, 0)) - r; };
@@ -168,8 +168,8 @@ const enB = (z) => [B[0] * MM, B[1] * MM, z * MM];
 /** Repères 5, 6, 7 : boulon de 1/2 po à 13 filets au pouce (tête côté +z), rondelle, écrou. */
 function boulon(S) {
   const g = new THREE.Group(), z = EP.liaison + VIS.rondelle, l = 40;
-  g.add(S.bolt(D * MM, l * MM, visserie(), { axis: 'z', pos: enB(z) }));
-  const f = piece('cle-filet', () => filet(D / 2, 25.4 / 13, z - VIS.long, z - l + 0.5), visserie());
+  g.add(S.bolt(D * MM, l * MM, boulonUse(), { axis: 'z', pos: enB(z) }));
+  const f = piece('cle-filet', () => filet(D / 2, 25.4 / 13, z - VIS.long, z - l + 0.5), boulonUse());
   f.position.set(B[0] * MM, B[1] * MM, 0);
   g.add(f);
   return g;
@@ -208,8 +208,8 @@ function monter(api, haut, eclate) {
   put('3', crochet(), EC, 'crochet');
   put('4', axe(), [0, 0.085, 0]);
   put('5', boulon(S), [0, 0.12, 0]);
-  put('6', S.washer(13.5 * MM, 6.9 * MM, VIS.rondelle * MM, visserie(), { axis: 'z', pos: enB(EP.liaison + VIS.rondelle / 2) }), [0, 0.075, 0]);
-  put('7', S.nut(19.05 * MM, VIS.ecrou * MM, visserie(), { axis: 'z', pos: enB(-EP.liaison - VIS.ecrou / 2) }), [0, -0.035, 0.07]);
+  put('6', S.washer(13.5 * MM, 6.9 * MM, VIS.rondelle * MM, boulonUse(), { axis: 'z', pos: enB(EP.liaison + VIS.rondelle / 2) }), [0, 0.075, 0]);
+  put('7', S.nut(19.05 * MM, VIS.ecrou * MM, boulonUse(), { axis: 'z', pos: enB(-EP.liaison - VIS.ecrou / 2) }), [0, -0.035, 0.07]);
   // En vue éclatée, chaque dent sort de sa cuvette vers le centre de sa mâchoire.
   CARBURE.liaison.forEach((a, i) => { const d = pol(-24, a); put('8', dent(a, i), [d[0] * MM, 0, -d[1] * MM], '', { noLabel: i > 0 }); });
   CARBURE.crochet.forEach((a, i) => { const d = pol(-24, a + OUVERT); put('8', dent(a, i + 3), [EC[0] + d[0] * MM, 0, EC[2] - d[1] * MM], 'crochet', { noLabel: true }); });
