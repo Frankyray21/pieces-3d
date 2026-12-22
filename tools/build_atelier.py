@@ -376,8 +376,11 @@ def cyl(add, title, s, sysk):
 
 # ---------------------------------------------------------------- entretien
 GREASE = re.compile(r'GREASE (?:NIPPLE|FITTING|ZERK)|\bZERK\b|LUBE FITTING|GRAISSEUR|GREASE FITTING')
-FILTER = re.compile(r'\b(FILTERS?|ELEMENTS?|STRAINER|SEPARATOR|BREATHER|CARTRIDGE)\b')
-NOT_FILTER = re.compile(r'BRACKET|MOUNT|DECAL|LABEL|HOUSING|SWITCH|INDICATOR|GASKET|WELD|PLATE|SUPPORT|GUARD|TUBE|HOSE|CLAMP|SPRING|FITTING|SCREW|BOLT|NUT|WASHER|O-RING|ADAPTER|ELEMENTARY|HEATING ELEMENT|TRANSDUCER')
+# Filtre : la ligne nomme un filtre, une crépine, un séparateur ou un reniflard. « ELEMENT » ou « CARTRIDGE » seul n'en est
+# pas un (LOGIC ELEMENT, SEQUENCE VALVE CARTRIDGE : valves logées dans un bloc sous pression ; cartouche de gaz de
+# l'extincteur), ni le compresseur livré avec son filtre (C/W), ni le filtre électronique (LOW-PASS).
+FILTER = re.compile(r'\b(FILTERS?|STRAINER|SEPARATOR|BREATHER)\b')
+NOT_FILTER = re.compile(r'BRACKET|MOUNT|DECAL|LABEL|HOUSING|SWITCH|INDICATOR|GASKET|WELD|PLATE|SUPPORT|GUARD|TUBE|HOSE|CLAMP|SPRING|FITTING|SCREW|BOLT|NUT|WASHER|O-RING|ADAPTER|TRANSDUCER|C/W|LOW-PASS')
 KIT = re.compile(r'\bKIT\b|TROUSSE')
 SERVICE_KIT = re.compile(r'SEAL|SERVICE|REPAIR|SPARE|REPLACEMENT|O-RING|CONSUMABLE|REBUILD|OVERHAUL|BACK-UP|GASKET|FILTER|SHIM|BUSHING|WEAR|PARTS')
 TOOL = re.compile(r'TOOL KIT|\bTOOLS?\b|WRENCH|SPANNER|PULLER|LOADING TOOL|EXTRACTOR|OUTIL')
@@ -1011,9 +1014,6 @@ def donnees_json(eid, data, tech, maint):
     }
 
 
-FILTRE = re.compile(r'\b(FILTERS?|ELEMENTS?|STRAINER|SEPARATOR|BREATHER)\b')
-
-
 def entretien_json(eid, data, maint):
     """Points d'entretien des listes (graisseurs, éléments filtrants, reniflards, repères de remplissage),
     placés en 3D sur la pièce de leur repère (marqueur sans coordonnées)."""
@@ -1040,7 +1040,7 @@ def entretien_json(eid, data, maint):
             add('G', 'graisseur', g['src']['id'], r['ref'], r['pn'], r['desc'], r['qty'], f"Graisseur{'s' if (r['qty'] or 1) > 1 else ''}")
     for f in maint['filters']:
         u = f['desc'].upper()
-        if f['src']['type'] != 'asm' or not FILTRE.search(u) or re.search(r'VALVE|DIVIDER|EXPELLANT|GAS', u):
+        if f['src']['type'] != 'asm':
             continue
         typ = 'reniflard' if 'BREATHER' in u else 'filtre'
         add('F', typ, f['src']['id'], f['src']['ref'], f['pn'], f['desc'], f['qty'], 'Reniflard' if typ == 'reniflard' else 'Filtre ou élément filtrant')

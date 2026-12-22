@@ -1,0 +1,43 @@
+// Contrôle du contenu des fiches du catalogue (public/equipment/<id>/*.json et animations), sans navigateur : ce que dit
+// une fiche doit être vrai et suivre le manuel. Chaque ligne cite la page du manuel qui fait foi.
+//
+// Usage : node scripts/check-fiches.mjs
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const EQUIPEMENTS = join(import.meta.dirname, '..', 'public', 'equipment');
+const lire = (eq, f) => JSON.parse(readFileSync(join(EQUIPEMENTS, eq, `${f}.json`), 'utf8'));
+const avec = (f) => JSON.parse(readFileSync(join(EQUIPEMENTS, 'index.json'), 'utf8')).equipment.map((e) => e.id)
+  .filter((eq) => existsSync(join(EQUIPEMENTS, eq, `${f}.json`)));
+let failed = false;
+const verifie = (ok, msg) => { console.log(`${ok ? '✓' : '✕'} ${msg}`); if (!ok) failed = true; };
+const tableaux = (eq) => lire(eq, 'donnees').groupes.flatMap((g) => g.tableaux || []);
+
+// ---------------------------------------------------------------- entretien (STM-1500, fiche d'inspection MA4657056)
+{
+  const e = lire('stm-1500', 'entretien'), graisseurs = e.points.filter((p) => p.type === 'graisseur');
+  const textes = JSON.stringify(e.points);
+  verifie(graisseurs.length > 0 && graisseurs.every((p) => /Avant le démarrage, groupe hydraulique arrêté/.test(JSON.stringify(p))),
+    `STM-1500 : les ${graisseurs.length} graisseurs se graissent avant le démarrage, groupe hydraulique arrêté (MA4657056, item 16)`);
+  verifie(!/rotation coupée/i.test(textes) && !!e.avant?.lien, 'STM-1500 : aucun point ne se contente de la rotation coupée ; le bandeau renvoie à la fiche MA4657056');
+  verifie(e.points.some((p) => (p.marqueurs || []).some((m) => m.assemblage === 'P052')), 'STM-1500 : le graisseur du mandrin (P052, repère 1) a son point');
+}
+
+// ---------------------------------------------------------------- chiffre clé du poids (Cubex 5200, planche F03)
+{
+  const c = lire('cubex-mri-5200', 'donnees').cles.find((x) => /poids|masse/i.test(JSON.stringify(x)));
+  verifie(/20[\s ,]?800/.test(JSON.stringify(c)), `Cubex 5200 : poids de la machine ${JSON.stringify(c)} (20 800 lb à vide, F03)`);
+}
+
+// ---------------------------------------------------------------- filtres (listes de pièces)
+for (const eq of avec('donnees')) {
+  const nom = /\b(FILTERS?|FILTRES?|FILTREUR|FILTRATION|AIR CLEANER|STRAINER|CRÉPINE|SEPARATOR|SÉPARATEUR|BREATHER|RENIFLARD)\b/i, non = /\bC\/W\b|LOW-PASS/i;
+  const lignes = tableaux(eq).filter((t) => t.titre === 'Filtres et éléments filtrants').flatMap((t) => t.lignes);
+  const points = existsSync(join(EQUIPEMENTS, eq, 'entretien.json')) ? lire(eq, 'entretien').points.filter((p) => ['filtre', 'reniflard'].includes(p.type) && /^Liste /.test(p.source || '')) : [];
+  const A = lire(eq, 'data').assemblies;
+  const desc = (p) => p.marqueurs.map((m) => A[m.assemblage].parts.find((r) => String(r[0]) === m.repere)?.[3] || '').join();
+  const faux = [...lignes.filter((l) => !nom.test(l.l) || non.test(l.l)).map((l) => `${l.p} ${l.l}`), ...points.filter((p) => !nom.test(desc(p)) || non.test(desc(p))).map((p) => `${p.source} ${desc(p)}`)];
+  if (lignes.length || points.length) verifie(!faux.length, `${eq} : ${lignes.length} filtres aux données techniques, ${points.length} à l'entretien, aucune valve ni cartouche${faux.length ? ` : ${faux.join(' ; ')}` : ''}`);
+}
+
+process.exit(failed ? 1 : 0);
