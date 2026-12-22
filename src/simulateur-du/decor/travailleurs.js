@@ -98,6 +98,87 @@ function serrerCeinture(modele) {
   }
 }
 
+/**
+ * Aisselles du couvre-tout : dans le fichier, le dessous de la manche (poids sur le bras seul) touche le flanc (poids
+ * sur le tronc seul) sans transition : deux sommets à 1,5 cm l'un de l'autre s'écartaient de 32 cm bras tendu vers
+ * l'avant, et le tissu s'ouvrait sous le bras (trou noir). Les poids sont étalés de proche en proche le long du tissu,
+ * de part et d'autre de cette couture (part entière au plus près, nulle au-delà de AISSELLE_R m ; rayon et nombre de
+ * passes : valeurs réglées à l'œil). Les os d'appoint jamais posés (torsion du bras, dorsal, pectoral…) sont remplacés
+ * par l'os posé qui les porte ; celui de l'épaule, posé à mi-chemin entre clavicule et bras, et spine_04 par leurs deux
+ * voisins : quatre os par sommet suffisent alors. Fait une fois par géométrie.
+ */
+const AISSELLE_FAITE = new WeakSet();
+const AISSELLE = [0.2, 1.235, 0.01], AISSELLE_R = 0.2, AISSELLE_PLEIN = 0.09, AISSELLE_PASSES = 80;
+const OS_APPOINT = [[/^upperarm_(twist|bicep|tricep)/, 'upperarm'], [/^upperarm_(in|out|fwd|bck|correctiveRoot)_/, 'clavicle', 'upperarm'],
+  [/^lowerarm_(in|out|fwd|bck|correctiveRoot)_/, 'lowerarm'], [/^clavicle_(scap|out)_/, 'clavicle'], [/^(clavicle_pec|spine_04_latissimus)_/, 'spine_05'],
+  [/^thigh_/, 'pelvis'], [/^spine_04$/, 'spine_03', 'spine_05']];
+const CHAINE = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'spine_05', 'neck', 'clavicle', '', '', 'upperarm', 'lowerarm'];
+function adoucirAisselles(modele) {
+  modele.traverse((m) => {
+    if (!m.isSkinnedMesh || !/Couvre/.test(m.material?.name || '') || AISSELLE_FAITE.has(m.geometry)) return;
+    const g = m.geometry, p = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, os = m.skeleton.bones;
+    AISSELLE_FAITE.add(g);
+    const parNom = new Map(os.map((b, i) => [b.name, i]));
+    const porteurs = os.map((b, i) => {
+      const e = OS_APPOINT.find(([re]) => re.test(b.name)); if (!e) return [i];
+      const L = e.slice(1).map((n) => parNom.get(n) ?? parNom.get(n + b.name.slice(-2)));
+      return L.some((n) => n === undefined) ? [i] : L;
+    });
+    // place de chaque os dans la chaîne tronc → bras (côté droit à la suite)
+    const place = (b) => { const n = os[b].name, k = CHAINE.findIndex((c) => c && n.startsWith(c)); return (k < 0 ? CHAINE.length : k) + (n.endsWith('_r') ? 20 : 0); };
+    // sommets de la zone, réunis quand ils sont au même endroit (coutures de la texture) ; w : poids par os de la zone
+    const points = new Map(), liste = [], de = new Int32Array(p.count).fill(-1), rang = new Map();
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), d = Math.hypot(Math.abs(x) - AISSELLE[0], y - AISSELLE[1], z - AISSELLE[2]);
+      if (d > AISSELLE_R + 0.05) continue;
+      const cle = `${Math.round(x * 1e5)},${Math.round(y * 1e5)},${Math.round(z * 1e5)}`;
+      let s = points.get(cle);
+      if (s === undefined) { points.set(cle, s = liste.length); liste.push({ i, part: 1 - ss(AISSELLE_PLEIN, AISSELLE_R, d), voisins: new Set() }); }
+      de[i] = s;
+      for (let k = 0; k < 4; k++) if (sw.getComponent(i, k) > 0) for (const b of porteurs[si.getComponent(i, k)]) if (!rang.has(b)) rang.set(b, rang.size);
+    }
+    for (let t = 0; t < g.index.count; t += 3) {
+      const tri = [0, 1, 2].map((k) => de[g.index.getX(t + k)]);
+      for (const a of tri) for (const b of tri) if (a >= 0 && b >= 0 && a !== b) liste[a].voisins.add(b);
+    }
+    // pièces cousues par-dessus (poches, bandes : maille à part) : reliées à ce qu'elles touchent (8 mm, même face)
+    const nr = g.attributes.normal, px = (s, k) => p.getComponent(liste[s].i, k), nx = (s, k) => nr.getComponent(liste[s].i, k);
+    for (let s = 0; s < liste.length; s++) for (let u = 0; u < s; u++) {
+      const dx = px(s, 0) - px(u, 0); if (dx > 0.008 || dx < -0.008) continue;
+      if (Math.hypot(dx, px(s, 1) - px(u, 1), px(s, 2) - px(u, 2)) > 0.008) continue;
+      if (nx(s, 0) * nx(u, 0) + nx(s, 1) * nx(u, 1) + nx(s, 2) * nx(u, 2) > 0.5) { liste[s].voisins.add(u); liste[u].voisins.add(s); }
+    }
+    const N = rang.size, osZone = [...rang.keys()], voisins = liste.map((s) => [...s.voisins]);
+    let w = new Float32Array(liste.length * N);
+    liste.forEach(({ i }, s) => { for (let k = 0; k < 4; k++) { const v = sw.getComponent(i, k), L = porteurs[si.getComponent(i, k)]; if (v > 0) for (const b of L) w[s * N + rang.get(b)] += v / L.length; } });
+    let suite = w.slice();
+    for (let n = 0; n < AISSELLE_PASSES; n++) {
+      for (let s = 0; s < liste.length; s++) {
+        const part = liste[s].part, V = voisins[s]; if (!part || !V.length) continue;
+        for (let b = 0; b < N; b++) {
+          let v = 0; for (let j = 0; j < V.length; j++) v += w[V[j] * N + b];
+          suite[s * N + b] = w[s * N + b] * (1 - part) + v * part / V.length;
+        }
+      }
+      [w, suite] = [suite, w];
+    }
+    for (let i = 0; i < p.count; i++) {
+      const s = de[i]; if (s < 0 || !liste[s].part || !voisins[s].length) continue;
+      // quatre os par sommet : les deux os les plus proches dans la chaîne et les moins pesants n'en font plus qu'un
+      // (abandonner le plus petit poids dentelait le tissu)
+      const q = osZone.map((b, j) => [b, w[s * N + j]]).filter((e) => e[1] > 1e-4).sort((a, b) => place(a[0]) - place(b[0]));
+      while (q.length > 4) {
+        let k = 0, c = Infinity;
+        for (let j = 0; j < q.length - 1; j++) { const v = Math.min(q[j][1], q[j + 1][1]) * (place(q[j + 1][0]) - place(q[j][0])); if (v < c) { c = v; k = j; } }
+        const fort = q[k][1] >= q[k + 1][1] ? q[k] : q[k + 1]; fort[1] = q[k][1] + q[k + 1][1]; q.splice(k, 2, fort);
+      }
+      const total = q.reduce((v, e) => v + e[1], 0);
+      for (let k = 0; k < 4; k++) { si.setComponent(i, k, q[k] ? q[k][0] : 0); sw.setComponent(i, k, q[k] ? q[k][1] / total : 0); }
+    }
+    si.needsUpdate = true; sw.needsUpdate = true;
+  });
+}
+
 const hauteurOs = (o, b) => { o.updateMatrixWorld(true); return o.worldToLocal(b.getWorldPosition(new THREE.Vector3())).y; };
 
 /**
@@ -153,6 +234,7 @@ export function creerAtelier(url, { onProgres, partage = false } = {}) {
       modele = copierModele((await source).scene);
     } else modele = (await loader.parseAsync(await lire(), '')).scene;
     serrerCeinture(modele);
+    adoucirAisselles(modele);
     const o = new THREE.Group(); o.name = nom;
     o.add(modele);
     const faits = {}, V = T2_VARIANTE;

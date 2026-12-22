@@ -222,10 +222,11 @@ function soufflet(y0, y1, rIn, rOut, plis, parent) {
 
 /**
  * Crée la chaise du foreur.
- * @param {{ hauteurAssise?: number }} options hauteur du dessus du coussin, depuis le sol (m)
+ * @param {{ hauteurAssise?: number, reposePieds?: boolean }} options hauteur du dessus du coussin, depuis le sol (m) ;
+ *   reposePieds : false pour une chaise de bureau basse, pieds au sol, sans anneau
  * @returns {{ objet: THREE.Group, assise: THREE.Vector3, repose: { y: number, rayon: number } }}
  */
-export function creerChaise({ hauteurAssise = 0.75 } = {}) {
+export function creerChaise({ hauteurAssise = 0.75, reposePieds = true } = {}) {
   const h = hauteurAssise;
   const objet = new THREE.Group();
   objet.name = 'chaise-foreur';
@@ -250,24 +251,27 @@ export function creerChaise({ hauteurAssise = 0.75 } = {}) {
   // --- Vérin à gaz : cache conique sur le moyeu, tube noir, bague, soufflet, tige chromée ---
   const ySousAssise = h - ASSISE.e; // dessous du coussin
   const yMeca = ySousAssise - 0.05; // dessous du mécanisme
-  const yTube = Math.max(REPOSE.y + 0.07, Math.min(0.46, yMeca - 0.06));
+  // (chaise basse, sans anneau : le tube du vérin s'arrête sous le mécanisme)
+  const yTube = Math.max(reposePieds ? REPOSE.y + 0.07 : yMoyeu + 0.10, Math.min(0.46, yMeca - 0.06));
   cylindre(0.034, yMoyeu + 0.025, yMoyeu + 0.07, PLASTIQUE, objet, 14, 0.029); // cache conique
   cylindre(0.028, yMoyeu + 0.02, yTube, PLASTIQUE, objet, 14);
   cylindre(0.014, yTube - 0.02, yMeca + 0.005, CHROME, objet, 12);
   cylindre(0.031, yTube - 0.006, yTube + 0.008, PLASTIQUE, objet, 14, 0.026); // bague chanfreinée du haut du tube
   soufflet(yTube + 0.008, yTube + 0.042, 0.0165, 0.022, 3, objet);
 
-  // --- Anneau repose-pieds chromé, collier sur le tube, trois rayons ---
-  const anneau = maille(new THREE.TorusGeometry(REPOSE.rayon, REPOSE.tube, 6, 40), CHROME, objet, 0, REPOSE.y, 0);
-  anneau.rotation.x = Math.PI / 2;
-  cylindre(0.036, REPOSE.y - 0.025, REPOSE.y + 0.02, PLASTIQUE, objet, 12); // collier (molette de serrage)
-  maille(new THREE.BoxGeometry(0.02, 0.026, 0.03), PLASTIQUE, objet, 0.038, REPOSE.y - 0.002, 0.0) // vis du collier
-    .rotation.y = Math.PI / 2;
-  for (let k = 0; k < 3; k++) {
-    const ang = (k / 3) * Math.PI * 2;
-    const dx = Math.sin(ang), dz = Math.cos(ang);
-    barre(new THREE.Vector3(dx * 0.03, REPOSE.y, dz * 0.03),
-      new THREE.Vector3(dx * (REPOSE.rayon - 0.004), REPOSE.y, dz * (REPOSE.rayon - 0.004)), 0.016, 0.010, CHROME, objet);
+  // --- Anneau repose-pieds chromé, collier sur le tube, trois rayons (chaise haute seulement : reposePieds) ---
+  if (reposePieds) {
+    const anneau = maille(new THREE.TorusGeometry(REPOSE.rayon, REPOSE.tube, 6, 40), CHROME, objet, 0, REPOSE.y, 0);
+    anneau.rotation.x = Math.PI / 2;
+    cylindre(0.036, REPOSE.y - 0.025, REPOSE.y + 0.02, PLASTIQUE, objet, 12); // collier (molette de serrage)
+    maille(new THREE.BoxGeometry(0.02, 0.026, 0.03), PLASTIQUE, objet, 0.038, REPOSE.y - 0.002, 0.0) // vis du collier
+      .rotation.y = Math.PI / 2;
+    for (let k = 0; k < 3; k++) {
+      const ang = (k / 3) * Math.PI * 2;
+      const dx = Math.sin(ang), dz = Math.cos(ang);
+      barre(new THREE.Vector3(dx * 0.03, REPOSE.y, dz * 0.03),
+        new THREE.Vector3(dx * (REPOSE.rayon - 0.004), REPOSE.y, dz * (REPOSE.rayon - 0.004)), 0.016, 0.010, CHROME, objet);
+    }
   }
 
   // --- Mécanisme sous l'assise : plaque (un peu enfoncée dans le coussin : pas de faces confondues), boîtier,

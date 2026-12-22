@@ -6,6 +6,8 @@
 //   - quatre boutons de réglage du panneau du bas (PRESSURE GAUGE, SCREW ROD, TORQUE ROTATION, FAST FEED PRESS.) et LOW
 //     FEED PRESSURE : sortis du maillage noir de la console (refaits moletés, ronds) et tournés quand l'opérateur change
 //     un réglage ;
+//   - six leviers (deux du distributeur de gauche, manette de rotation et deux leviers du distributeur de droite, manette
+//     du dessus) : sortis de leurs maillages et inclinés de ±15° autour de leur chape, selon les commandes de l'étape ;
 //   - boutons (arrêt d'urgence, START, STOP, RESET) et voyants du boîtier refaits ronds et lisses, face redessinée avec
 //     une usure fine (console-commandes.js).
 // La texture du boîtier est retournée verticalement à l'export (ligne d'image = 512 − y de l'atlas de la visite) : le
@@ -121,16 +123,124 @@ function geoMolette(r, h, n = 22) {
   return g.translate(0, 0, -h / 2).rotateY(-PI / 2); // +Z → −X
 }
 
+// Leviers de la console (repère du monde, relevés sur le maillage : tiges, pommeaux et chapes ; mêmes pivots et même
+// angle que la visite, inter_console.js). pivot : centre de la chape ; axe : direction de la tige au neutre ; pommeau :
+// distance du pivot au centre du pommeau (m), tant que le levier n'est pas sorti du maillage (ensuite, elle est mesurée).
+// gaine : [rayon, distance] de la partie du bas (soufflet), au-delà le rayon est celui du pommeau (rayon).
+const PENTE = [-Math.SQRT1_2, Math.SQRT1_2]; // leviers du pupitre : perpendiculaires à sa pente de 45°
+const LEVIERS = [
+  // distributeur de gauche (SDS150)
+  { id: 'avanceLente', pivot: [-3.919, 0.830, 1.365], axe: PENTE, pommeau: 0.194, gaine: [0.022, 0.06], rayon: 0.022 }, // LOW FEED : DRILL / RETRACT
+  { id: 'mandrin', pivot: [-3.919, 0.830, 1.455], axe: PENTE, pommeau: 0.194, gaine: [0.022, 0.06], rayon: 0.022 }, // CHUCK : OPEN / CLAMP
+  // distributeur de droite (SD25)
+  { id: 'rotation', pivot: [-3.959, 0.825, 1.662], axe: PENTE, pommeau: 0.223, gaine: [0.022, 0.06], rayon: 0.034 }, // ROTATION DRILL (manette à soufflet)
+  { id: 'vissage', pivot: [-3.959, 0.825, 1.728], axe: PENTE, pommeau: 0.257, gaine: [0.022, 0.06], rayon: 0.022 }, // SCREW / UNSCREW ROD
+  { id: 'avanceRapide', pivot: [-3.959, 0.825, 1.794], axe: PENTE, pommeau: 0.257, gaine: [0.022, 0.06], rayon: 0.022 }, // FAST FEED
+  // manette du dessus, penchée de 0,1 rad vers le foreur au neutre. HYPOTHÈSE : WIRE LINE (C), treuil du câble (la plaque
+  // du pupitre annonce trois fonctions à gauche pour deux leviers) ; à confirmer par François.
+  { id: 'haut', pivot: [-3.666, 1.460, 1.455], axe: [-Math.sin(0.1), Math.cos(0.1)], pommeau: 0.194, gaine: [0.01, 0.12], rayon: 0.02 },
+];
+const ANGLE_LEVIER = (15 * PI) / 180;
+const T_LEVIER = 0.08; // constante de temps (s) : 95 % de la course en 0,25 s
+
+/** Leviers sortis des maillages noir (pommeaux, soufflets) et acier (tiges), même matière, chacun sous un pivot à sa
+ *  chape, ajouté à objet. Un triangle n'est pris que si ses trois sommets sont dans l'enveloppe du levier : les tôles,
+ *  plaques et écrous voisins restent entiers. Un levier incomplet (moins de triangles que prévu) reste dans le maillage.
+ *  Rend { id: { pivot | null, val, bout (centre du pommeau au neutre, depuis le pivot), pos (monde), triangles } }. */
+function sortirLeviers(objet, noir, acier) {
+  const mailles = [{ o: noir, min: 40 }, { o: acier, min: 8 }]; // relevé : 72 à 414 noirs, 14 à 20 d'acier par levier
+  const v = new THREE.Vector3();
+  // sommet v (depuis le pivot) dans l'enveloppe du levier L ?
+  const dedans = (L) => {
+    const h = v.x * L.axe[0] + v.y * L.axe[1];
+    if (h < 0.005 && L.id !== 'haut') return false;
+    if (h < -0.006 || h > 0.32) return false;
+    return Math.hypot(v.x * L.axe[1] - v.y * L.axe[0], v.z) < (h < L.gaine[1] ? L.gaine[0] : L.rayon);
+  };
+  const pris = mailles.map(({ o }) => {
+    const t = LEVIERS.map(() => []), I = o?.geometry.index;
+    if (!I) return t;
+    const P = o.geometry.attributes.position, n = P.count;
+    // levier de chaque sommet (−1 : aucun), une fois par sommet
+    const lev = new Int8Array(n).fill(-1);
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < LEVIERS.length && lev[i] < 0; j++) {
+        const [x, y, z] = LEVIERS[j].pivot;
+        v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld);
+        v.x -= x; v.y -= y; v.z -= z;
+        if (dedans(LEVIERS[j])) lev[i] = j;
+      }
+    }
+    for (let k = 0; k < I.count; k += 3) {
+      const j = lev[I.getX(k)];
+      if (j >= 0 && lev[I.getX(k + 1)] === j && lev[I.getX(k + 2)] === j) t[j].push(k);
+    }
+    return t;
+  });
+  const sortis = LEVIERS.map((_, j) => mailles.every(({ min }, q) => pris[q][j].length >= min));
+  const leviers = {};
+  LEVIERS.forEach((L, j) => {
+    const pivot = sortis[j] ? new THREE.Group() : null;
+    const base = new THREE.Vector3(...L.pivot);
+    if (pivot) { pivot.name = `console-levier-${L.id}`; pivot.position.copy(base); objet.add(pivot); }
+    leviers[L.id] = { pivot, base, val: 0, bout: new THREE.Vector3(...L.axe, 0).multiplyScalar(L.pommeau), pos: new THREE.Vector3(), triangles: 0 };
+  });
+  mailles.forEach(({ o }, q) => {
+    if (!o?.geometry.index) return;
+    const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, I = g.index;
+    const N3 = new THREE.Matrix3().getNormalMatrix(o.matrixWorld), enleves = new Set();
+    LEVIERS.forEach((L, j) => {
+      if (!sortis[j]) return;
+      const B = leviers[L.id], p = [], nn = [];
+      let h0 = Infinity, h1 = -Infinity; // étendue du pommeau le long de la tige
+      for (const k of pris[q][j]) {
+        enleves.add(k);
+        for (let s = 0; s < 3; s++) {
+          const i = I.getX(k + s);
+          v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).sub(B.base); p.push(v.x, v.y, v.z);
+          const h = v.x * L.axe[0] + v.y * L.axe[1];
+          if (h > L.gaine[1]) { h0 = Math.min(h0, h); h1 = Math.max(h1, h); }
+          if (N) { v.fromBufferAttribute(N, i).applyMatrix3(N3).normalize(); nn.push(v.x, v.y, v.z); }
+        }
+      }
+      if (o === noir && h1 > h0) B.bout.set(...L.axe, 0).multiplyScalar((h0 + h1) / 2);
+      const gg = new THREE.BufferGeometry();
+      gg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      if (N) gg.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); else gg.computeVertexNormals();
+      const m = new THREE.Mesh(gg, o.material);
+      m.name = `${B.pivot.name}-${o === noir ? 'pommeau' : 'tige'}`;
+      m.castShadow = o.castShadow; m.receiveShadow = true;
+      B.pivot.add(m);
+      B.triangles += pris[q][j].length;
+    });
+    if (!enleves.size) return;
+    const garde = [];
+    for (let k = 0; k < I.count; k += 3) if (!enleves.has(k)) garde.push(I.getX(k), I.getX(k + 1), I.getX(k + 2));
+    g.setIndex(garde);
+  });
+  Object.values(leviers).forEach(poserLevier);
+  return leviers;
+}
+
+/** Incline le levier selon val (−1 tiré vers le foreur, −X ; +1 poussé vers la console) et met à jour son pommeau. */
+function poserLevier(B) {
+  if (!B.pivot) { B.pos.copy(B.base).add(B.bout); return; } // resté dans le maillage : position fixe
+  const a = -B.val * ANGLE_LEVIER;
+  B.pivot.rotation.z = a;
+  const c = Math.cos(a), s = Math.sin(a);
+  B.pos.set(B.base.x + B.bout.x * c - B.bout.y * s, B.base.y + B.bout.x * s + B.bout.y * c, B.base.z + B.bout.z);
+}
+
 /** Console animée. groupe : décor (plancher) déjà placé, pas encore dans la scène (son repère est celui du monde).
  *  fin : texture du boîtier dessinée en double résolution (1024 px : libellés et rayures fines nets de près).
- *  Rend { objet (aiguilles et boutons, repère du monde), maj(dt, { psi: [5 valeurs], boutons: { id: angle } }),
- *  voyant(id, allume) } ou null. */
+ *  Rend { objet (aiguilles et boutons, repère du monde), maj(dt, { psi: [5 valeurs], boutons: { id: angle },
+ *  leviers: { id: −1 à +1 } }), positionLevier(id), voyant(id, allume) } ou null. */
 export function consoleSTM(groupe, { fin = false } = {}) {
   groupe.updateMatrixWorld(true);
-  let boitier = null, noir = null;
+  let boitier = null, noir = null, acier = null;
   let rouge = null, chrome = null, jaune = null, lampe = null;
   groupe.traverse((o) => {
-    if (o.name === 'Console63_boitier') boitier = o; else if (o.name === 'Console_5') noir = o; else if (o.name === 'Console_8') rouge = o;
+    if (o.name === 'Console63_boitier') boitier = o; else if (o.name === 'Console_5') noir = o; else if (o.name === 'Console_4') acier = o; else if (o.name === 'Console_8') rouge = o;
     else if (o.name === 'Console_12') chrome = o; else if (o.name === 'Console_9') jaune = o; else if (o.name === 'Console_10') lampe = o;
   });
   if (!boitier?.material?.map?.image) return null;
@@ -263,13 +373,21 @@ export function consoleSTM(groupe, { fin = false } = {}) {
     }
   }
 
+  // ---- leviers des distributeurs et manette du dessus
+  const leviers = sortirLeviers(objet, noir, acier);
+
   // ---- mise à jour : pressions (psi) visées, aiguilles amorties (montée vive, descente plus lente, comme un manomètre
   // à bain de glycérine) ; boutons tournés vers leur angle de réglage (un quart de tour en une seconde au plus)
   const T_MAIN = 0.45; // temps que la main du foreur met pour arriver au bouton (s, valeur non validée)
   let horloge = 0, actif = null, main = 0;
-  return {
+  const vivante = {
     objet,
     boutons: Object.keys(boutons),
+    /** Leviers sortis du maillage et animés : { id: nombre de triangles } (essais). */
+    leviers: Object.fromEntries(Object.entries(leviers).filter(([, B]) => B.pivot).map(([id, B]) => [id, B.triangles])),
+    /** Centre du pommeau d'un levier (monde), à jour à chaque image : toujours le même objet, à copier si on le garde.
+     *  Position fixe si le levier est resté dans le maillage ; null si l'id est inconnu. */
+    positionLevier: (id) => leviers[id]?.pos ?? null,
     /** Bouton tourné le plus récemment (pour la main du foreur) : { id, position (monde), age : s depuis son dernier
      *  mouvement } ou null. */
     dernierBouton() {
@@ -292,6 +410,14 @@ export function consoleSTM(groupe, { fin = false } = {}) {
         a.val += e * (1 - Math.exp(-dt / (e > 0 ? 0.25 : 0.6)));
         poserAiguille(a);
       });
+      // leviers : chacun va vers sa consigne (absente : neutre)
+      for (const [k, B] of Object.entries(leviers)) {
+        if (!B.pivot) continue;
+        const e = Math.max(-1, Math.min(1, etat.leviers?.[k] || 0)) - B.val;
+        if (!e) continue;
+        B.val += Math.abs(e) < 1e-3 ? e : e * (1 - Math.exp(-dt / T_LEVIER));
+        poserLevier(B);
+      }
       // un bouton à la fois (une seule main) : la main y va (T_MAIN), puis il tourne ; les autres attendent leur tour
       if (!actif) {
         for (const [k, B] of Object.entries(boutons)) if (Math.abs((etat.boutons?.[k] ?? 0) - B.angle) >= 1e-4) { actif = k; main = 0; break; }
@@ -308,4 +434,6 @@ export function consoleSTM(groupe, { fin = false } = {}) {
       }
     },
   };
+  objet.userData.console = vivante; // accès pour les essais (page : window.__sim)
+  return vivante;
 }

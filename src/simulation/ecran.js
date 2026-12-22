@@ -229,7 +229,7 @@ function monter(app, id, options, relancer) {
       <div class="sm-aide-carte">
         <h2 id="aideTitre">Regarder la machine</h2>
         <ul class="sm-gestes">
-          <li><b>Tourner</b><span>${tactile ? 'Glisser un doigt' : 'Glisser avec la souris'}</span></li>
+          <li><b>${tactile ? 'Tourner' : 'Regarder'}</b><span>${tactile ? 'Glisser un doigt' : 'Glisser avec le clic gauche : on tourne sur place. Molette enfoncée : tourner autour d\'un point'}</span></li>
           <li><b>Zoomer</b><span>${tactile ? 'Pincer avec deux doigts' : 'Molette de la souris, vers l\'endroit pointé ; elle continue d\'avancer tout près'}</span></li>
           <li><b>Déplacer</b><span>${tactile ? 'Glisser avec deux doigts' : 'Glisser avec le clic droit, ou W A S D au clavier'}</span></li>
           <li><b>Étapes</b><span>${tactile ? 'Toucher' : 'Cliquer'} une étape pour y revenir ; Pas à pas s'arrête à la fin de chaque étape</span></li>
@@ -846,6 +846,11 @@ function monter(app, id, options, relancer) {
     if (coupe?.ouvert && !opts.includes('coupe')) opts.push('coupe');
     if (coupe?.ouvert && coupe.grande && !opts.includes('grande')) opts.push('grande');
     if (coupe?.ouvert && coupe.vueTete && !coupe.enSequence && !opts.includes('tete')) opts.push('tete');
+    // vue « Couronne » : l'état du moment remplace celui du lien d'origine
+    for (const o of ['couronne', 'ouverte', 'face', 'sanscarotte', 'aveccarotte']) { const i = opts.indexOf(o); if (i >= 0) opts.splice(i, 1); }
+    if (coupe?.ouvert && coupe.vueCouronne) opts.push('couronne', ...(coupe.couronneOuverte ? ['ouverte'] : coupe.couronneDeFace ? ['face'] : []));
+    if (coupe?.ouvert && !coupe.avecCarotte && !coupe.vueCouronne) opts.push('sanscarotte'); // (la vue « Couronne » l'enlève d'elle-même)
+    if (coupe?.ouvert && coupe.avecCarotte && coupe.vueCouronne) opts.push('aveccarotte');
     if (coupe?.ouvert && coupe.enSequence) opts.push(coupe.chapitreEnCours > 1 ? `chap${coupe.chapitreEnCours}` : 'sequence');
     if (m.fond && profDepart !== PROF_DEFAUT && !opts.some((o) => /^prof\d+$/.test(o))) opts.push(`prof${profDepart}`);
     const url = new URL(location.href);
@@ -931,10 +936,12 @@ function monter(app, id, options, relancer) {
     hCycle();
     const oChap = options.map((o) => /^chap(\d+)$/.exec(o)).find(Boolean);
     const oSeq = options.includes('sequence') || !!oChap;
-    if (options.includes('coupe') || options.includes('tete') || oSeq) majCoupe(true);
+    if (options.includes('coupe') || options.includes('tete') || options.includes('couronne') || oSeq) majCoupe(true);
     if (options.includes('grande')) coupe.agrandir(true);
     if (options.includes('tete') && !oSeq) coupe.tete(true);
     if (oSeq) coupe.sequence(true, oChap ? Number(oChap[1]) - 1 : 0);
+    if (options.includes('couronne') && !oSeq) { coupe.couronne(true); if (options.includes('ouverte') || options.includes('face')) coupe.cadrerCouronne(options.includes('face') ? 'face' : 'ouverte'); }
+    if (options.includes('sanscarotte') || options.includes('aveccarotte')) coupe.carotte(options.includes('aveccarotte'));
     majDefile();
   }
   // adresse …#stm-1500+etape3 : ouvre directement l'étape 3 ; …+demo : lance le mode démo
