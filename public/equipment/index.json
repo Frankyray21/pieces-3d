@@ -275,7 +275,7 @@
       "manufacturer": "Epiroc",
       "category": "Foreuse au diamant souterraine",
       "thumbnail": "equipment/epiroc-diamec-u6/thumbnail.webp",
-      "status": "3D d'après les manuels d'opération Diamec Smart 6 et RHS (aucune liste de pièces) et les photos de la machine du client : unité de forage (patin, pont tournant, positionneur, glissière 1800, dispositif de rotation, porte-tige, palan), manipulateur de tiges RHS tenant une tige, groupe de puissance PU6E, tableau de bord, commande bimanuelle et pédale ; cotes publiées reprises (patin de 2 700 mm, PU6E, axe de la tige à 56 po), le reste estimé sur les figures ; sans la cage grillagée"
+      "status": "3D d'après les manuels d'opération Diamec Smart 6 et RHS (aucune liste de pièces) et les photos de la machine du client : unité de forage (patin, pont tournant, positionneur, glissière 1800, dispositif de rotation, porte-tige, palan), manipulateur de tiges RHS tenant une tige, groupe de puissance PU6E, tableau de bord, commande bimanuelle et pédale ; flexibles et câbles de raccord à raccord (parcours supposés) ; cotes publiées reprises (patin de 2 700 mm, PU6E, axe de la tige à 56 po), le reste relevé sur les figures ; sans la cage grillagée"
     },
     {
       "id": "epiroc-ith",

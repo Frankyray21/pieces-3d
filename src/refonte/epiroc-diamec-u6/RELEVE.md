@@ -21,7 +21,19 @@ Repère : X le long du forage, le trou vers −X ; Y vers le haut ; Z vers la ga
 | Pupitre, commande à deux mains, pédale | | supposée (figures P05, P06 sans cote) |
 | Guide-flexibles gris au bout du bac de la chaîne : 0,41 m, fentes par paires, bord arrière roulé vers le bas | | mesurée, P02, P07 et P10 |
 | Platine à six raccords sur le fourreau du manipulateur ; pression et retour à l'avant du coffret de valves | | mesurée, P03 |
-| Place du groupe et des deux pupitres autour du patin | | supposée (zones de la figure 4.1.1) |
+| Place du groupe et des deux pupitres autour du patin (groupe à 2,02 m derrière le pont, pour que le faisceau porte au sol sans pli) | | supposée (zones de la figure 4.1.1) |
+
+## Matières et couleurs
+
+| Élément | Choix | État |
+| --- | --- | --- |
+| Vérins de relevage et de bascule : fûts jaunes | P01 (relevage jaune) | vérifié ; bascule : supposé pareil |
+| Commande à deux mains : bac et boîtier jaunes, capots et pied gris | P06 | vérifié sur la figure ; data.json signalait un boîtier noir sur la machine du client |
+| Pivot du bras : tambour sombre à gorges au bout avant, brides à cercle de vis, poutre carrée à l'arrière | P01, P03 | vérifié ; diamètres et nombre de vis de chaque bride supposés |
+| Pompes A et B en tandem : corps à pans, bride carrée, coude d'aspiration, bride à quatre vis | P14 | vérifié ; cotes supposées |
+| Jaune : tôle voilée, pièce moulée grenue (boîte, mandrin, porte-tige, plateau, fourreau) | | supposé (nature des pièces lue sur les formes) |
+| Vis : petites brunies (P01, P03 les montrent sombres), grosses zinguées | | supposé |
+| Saleté, arêtes et rares éclats de la vue d'ensemble (`patine.js`) | | supposé : machine neuve un peu sale |
 
 ## Boyaux et câbles
 
@@ -49,6 +61,13 @@ Bouchonnés, faute d'usage connu ici : WD, CI, CO et la seconde prise d'eau (clo
 pupitre. À confirmer sur photo : la liste (P02 repère 15) fait passer la gaine noire « le long du bras » jusqu'au berceau ; ici
 elle va du capot au guide gris de P02, P07 et P10, à côté du bras. Le câble de la commande à deux mains finit à la boîte
 grise du support, reliée au commutateur par deux câbles.
+
+Outil Circuits : étiquetés P1, T, LS, eau (cloison) ; RHP1, RHT1 (manuel RHS, section 9) ; et, par organe seulement, rotation,
+vérin d'avance, porte-tige, palan, positionneur (sens A/B et rang supposés). Non étiquetés, faute de repère au manuel : drain,
+cylindrée, mandrin, flexibles du bloc de valves vers les préhenseurs, la pince et le pivot, flexibles intérieurs du groupe.
+
+La gaine jaune couvre le faisceau là où les brins sont réunis, du bas du patin jusque devant la cloison, et pose au sol. RHP1, RHT1 et leur câble
+font le tour du pont tournant sur la tôle, sous trois brides (supposé).
 
 Exception de l'audit des raccords : P06 seule, un bout « LIBRE » : fiche du câble principal posée au sol (dans P01, le câble
 continue jusqu'au manipulateur).
