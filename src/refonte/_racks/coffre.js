@@ -107,9 +107,17 @@ export function maillage(pos, m, pli = 0.6) {
   return new THREE.Mesh(S.creaseNormals(g, pli), mat(m));
 }
 
-/** Peau tendue entre des anneaux fermés de même nombre de points [x, y, z] ; bouts fermés en éventail. */
+/**
+ * Peau tendue entre des anneaux fermés de même nombre de points [x, y, z] ; bouts fermés en éventail. Les anneaux peuvent
+ * tourner dans un sens ou dans l'autre : le volume signé, bouts compris, dit où est le dehors, et les triangles le suivent.
+ */
 export function peau(anneaux, m, { pli = 0.6, bouts = [true, true] } = {}) {
-  const pos = [], N = anneaux[0].length, tri = (a, b, c) => pos.push(...a, ...b, ...c);
+  const pos = [], N = anneaux[0].length;
+  let vol = 0;
+  const tri = (a, b, c, garde = true) => {
+    vol += a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0]);
+    if (garde) pos.push([a, b, c]);
+  };
   for (let i = 0; i < anneaux.length - 1; i++) for (let j = 0; j < N; j++) {
     const A = anneaux[i][j], B = anneaux[i][(j + 1) % N], C = anneaux[i + 1][j], D = anneaux[i + 1][(j + 1) % N];
     tri(A, B, D); tri(A, D, C);
@@ -117,10 +125,10 @@ export function peau(anneaux, m, { pli = 0.6, bouts = [true, true] } = {}) {
   const centre = (r) => [0, 1, 2].map((k) => r.reduce((s, p) => s + p[k], 0) / N);
   const a = anneaux[0], z = anneaux.at(-1), ca = centre(a), cz = centre(z);
   for (let j = 0; j < N; j++) {
-    if (bouts[0]) tri(ca, a[(j + 1) % N], a[j]);
-    if (bouts[1]) tri(cz, z[j], z[(j + 1) % N]);
+    tri(ca, a[(j + 1) % N], a[j], bouts[0]);
+    tri(cz, z[j], z[(j + 1) % N], bouts[1]);
   }
-  return maillage(pos, m, pli);
+  return maillage(pos.flatMap(([p, q, r]) => (vol < 0 ? [...p, ...r, ...q] : [...p, ...q, ...r])), m, pli);
 }
 
 /** Lame pliée : stations { p: [y, z], w: demi-largeur } dans le plan YZ, largeur selon X, épaisseur t aux bords cassés. */
