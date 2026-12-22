@@ -375,6 +375,11 @@
 .sm-coupe-depart { position: absolute; right: 6px; bottom: 6px; background: rgba(13, 17, 22, .72); }
 /* vue « Tête » : bouton « Tête entière » (sans coupe), en haut à droite de la vue */
 .sm-coupe-entiere { position: absolute; right: 6px; top: 6px; min-height: 32px; padding: 0 10px; font-size: 13px; background: rgba(13, 17, 22, .72); }
+/* vue « Couronne » : trois cadrages (Entière, Ouverte, De face) au même endroit */
+.sm-coupe-cadrages { display: flex; gap: 2px; padding: 2px; border-radius: 10px; }
+.sm-coupe-cadrages[hidden] { display: none; }
+.sm-coupe-cadrages .sm-btn { min-height: 32px; padding: 0 12px; background: transparent; border-color: transparent; }
+.sm-coupe-cadrages .sm-btn[aria-pressed="true"] { background: #ff8a00; color: #14181d; border-color: transparent; }
 /* séquence : barre du chapitre (précédent, lecture ou pause, suivant ; titre, minutage de la vidéo Fordia, avance) */
 .sm-seq { position: relative; display: flex; align-items: center; gap: 6px; padding: 4px 10px 6px 4px; background: rgba(62, 34, 15, .9); border-top: 1px solid rgba(255, 138, 0, .35); }
 .sm-seq[hidden] { display: none; }
