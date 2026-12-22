@@ -1,12 +1,12 @@
 // Console de commande (P026) : hors manuel, d'après une seule photo du client. Cotes et réserves : notes de la liste.
 // Repère local : origine au sol sous le montant, +Z vers l'opérateur (face inclinée et télécommande).
-import { S, MAT, arrondi, rect, cercle, oblong, tole, pave, tubeCarre, fusion, copie, cylE, loft } from './_outils.js';
+import { S, MAT, arrondi, rect, tole, pave, tubeCarre, fusion, copie, loft } from './_outils.js';
 
 const { at, group } = S;
 const G = MAT.consoleGris, N = MAT.noirMat, P = 'galva';
 const W = 0.46, YC = 0.5, YT = 0.7, INC = 31 * Math.PI / 180;
 /** Départ du gros câble, en haut à l'arrière du boîtier. */
-export const CABLE = [-0.17, 0.955, -0.165];
+const CABLE = [-0.17, 0.955, -0.165];
 export function P026(api) {
   // Pied : plaque à bords tombés, montant, deux goussets.
   api.part(1, fusion(tole(rect(-0.31, -0.2, 0.31, 0.22, 0.006), 0.005, P, { plan: 'xz', c: 0.0275, holes: [[-0.2, 0.02, 0.008], [0.2, 0.02, 0.008]] }), pave(-0.31, 0.31, 0, 0.026, 0.215, 0.22, P), pave(-0.31, 0.31, 0, 0.026, -0.2, -0.195, P), pave(-0.31, -0.305, 0, 0.026, -0.2, 0.22, P), pave(0.305, 0.31, 0, 0.026, -0.2, 0.22, P)), [0, -0.12, 0]);
@@ -54,12 +54,20 @@ export function P026(api) {
   const c = [], demi = 0.205;
   const co = [[-demi, 0.0], [-demi + 0.03, -0.01], [demi - 0.03, -0.01], [demi, 0.0], [demi, 0.05], [-demi, 0.05]];
   c.push(loft([[-0.105, 0.8], [-0.095, 1], [0.0, 1], [0.095, 0.95], [0.108, 0.8]].map(([z, k]) => co.map(([x, y]) => [x * (0.9 + 0.1 * k), (y - 0.02) * k + 0.02, z])), N));
-  c.push(loft([[-0.09, 0.105], [-0.02, 0.098], [0.0, 0.055]].map(([z, h]) => [[-demi + 0.012, 0.045, z], [demi - 0.012, 0.045, z], [demi - 0.012, h, z], [-demi + 0.012, h, z]]), N));
+  c.push(loft([[-0.128, 0.11], [-0.02, 0.098], [0.0, 0.055]].map(([z, h]) => [[-demi + 0.012, 0.045, z], [demi - 0.012, 0.045, z], [demi - 0.012, h, z], [-demi + 0.012, h, z]]), N));
   const arc = Array.from({ length: 15 }, (_, i) => { const u = -1 + i / 7; return [u * (demi - 0.004), 0.205 - 0.04 * u * u]; });
   c.push(at(group(tole([[-demi + 0.004, 0.09], [demi - 0.004, 0.09], ...arc.slice().reverse()], 0.02, N)), [0, 0, -0.092], [-0.35, 0, 0]));
-  for (const s of [-1, 1]) c.push(loft([[-0.1, 0.17], [0.0, 0.115], [0.09, 0.06]].map(([z, h]) => [[s * (demi - 0.012), 0.0, z], [s * (demi + 0.004), 0.0, z], [s * (demi + 0.004), h, z], [s * (demi - 0.012), h, z]]), N));
+  // Joues : profil en pente douce du bandeau vers l'avant, arêtes arrondies.
+  const pente = (u) => 0.058 + 0.132 * Math.pow(1 - u, 1.7);
+  for (const s of [-1, 1]) c.push(loft(Array.from({ length: 11 }, (_, i) => {
+    const u = i / 10, z = -0.128 + 0.232 * u, h = pente(u) * (i === 0 || i === 10 ? 0.93 : 1), a = s * (demi - 0.02), e = s * (demi + 0.006);
+    return [[a, 0, z], [e - s * 0.005, 0, z], [e, 0.006, z], [e, h - 0.012, z], [e - s * 0.004, h - 0.003, z], [e - s * 0.011, h, z], [a + s * 0.006, h, z], [a, h - 0.006, z]];
+  }), N, { lisse: 0.9 }));
   api.part(16, TL(fusion(...c)), [0, 0.0, 0.4], { labelAt: [0, 0.05, 0.1] });
-  for (const s of [-1, 1]) api.part(17, TL(fusion(loft([[-0.112, 0.02, 0.075], [-0.06, 0.004, 0.095], [0.05, 0.002, 0.075], [0.1, 0.006, 0.05], [0.122, 0.014, 0.036]].map(([z, a, b], i) => { const x = s * (demi + 0.004), e = s * (i === 0 || i === 4 ? 0.012 : 0.026); return [[x, a, z], [x + e, a + 0.012, z], [x + e, b - 0.012, z], [x, b, z]]; }), 'red', { lisse: 0.8 }), pave(s * (demi - 0.055), s * (demi + 0.02), 0.012, 0.034, 0.108, 0.122, 'red', 0.005))), [s * 0.12, 0, 0.4], { noLabel: s > 0 });
+  for (const s of [-1, 1]) api.part(17, TL(fusion(loft(Array.from({ length: 13 }, (_, i) => {
+    const u = i / 12, z = -0.115 + 0.24 * u, b = pente(u) * 0.62 + 0.012, e0 = 0.006 + 0.022 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.06 + u * 0.92)), 0.4), x = s * (demi + 0.003);
+    return [[x, 0.002, z], [x + s * e0 * 0.7, 0.004, z], [x + s * e0, 0.013, z], [x + s * e0, b - 0.013, z], [x + s * e0 * 0.7, b - 0.003, z], [x, b, z]];
+  }), 'red', { lisse: 0.9 }), pave(s * (demi - 0.055), s * (demi + 0.02), 0.012, 0.034, 0.108, 0.122, 'red', 0.005))), [s * 0.12, 0, 0.4], { noLabel: s > 0 });
   const lev = fusion(S.box(0.027, 0.006, 0.062, 'charcoal', { r: 0.002, pos: [0, 0.001, 0] }), at(S.lathe([[0.0135, 0], [0.012, 0.008], [0.009, 0.012], [0.006, 0.02], [0, 0.02], [0, 0]], 'rubber', { seg: 20 }), [0, 0.003, 0.004]), S.rod([0, 0.02, 0.004], [0, 0.045, 0.002], 0.0035, 'steel', 10), loft([[[-0.007, 0.042, -0.004], [0.007, 0.042, -0.004], [0.007, 0.042, 0.008], [-0.007, 0.042, 0.008]], [[-0.0125, 0.062, -0.0055], [0.0125, 0.062, -0.0055], [0.0125, 0.062, 0.0065], [-0.0125, 0.062, 0.0065]], [[-0.0105, 0.082, -0.005], [0.0105, 0.082, -0.005], [0.0105, 0.082, 0.002], [-0.0105, 0.082, 0.002]]], 'black', { lisse: 0.8 }), S.box(0.005, 0.002, 0.003, MAT.vertLed, { pos: [-0.006, 0.0045, -0.025] }), S.box(0.005, 0.002, 0.003, 'white', { pos: [0.006, 0.0045, -0.025] }));
   for (let i = 0; i < 8; i++) api.part(18, TL(at(lev.clone(), [(i - 3.5) * 0.039, 0.1, -0.05], [0.09 + (i % 3) * 0.004, 0, 0])), [0, 0.14, 0.4], { noLabel: i !== 7 });
   const bd = (o) => TL(at(group(o), [0, 0, -0.092], [-0.35, 0, 0]));
@@ -80,4 +88,3 @@ export function P026(api) {
   [[-0.14, 'red'], [-0.075, 'safety'], [-0.01, MAT.orange]].forEach(([x, m], i) => api.part(25, TL(fusion(at(S.cyl(0.016, 0.0007, m, { axis: 'z', seg: 28 }), [x, 0.022, zi + 0.0019], null, i === 1 ? [0.8, 1, 1] : [1.4, 0.75, 1]), at(S.cyl(0.0095, 0.0007, 'cream', { axis: 'z', seg: 24 }), [x, 0.022, zi + 0.0023], null, i === 1 ? [0.8, 1, 1] : [1.4, 0.6, 1]))), [0, 0, 0.74], { noLabel: i > 0 }));
   return { view: { dir: [0.55, 0.6, 1] } };
 }
-void cercle; void oblong; void cylE;
