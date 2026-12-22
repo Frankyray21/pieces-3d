@@ -75,11 +75,11 @@ function maillage(B, m, t) {
 
 /**
  * Plancher x0..x1, z0..z1 (m), dessus à y = 0. sens : axe des planches, 'z' ou 'x' ; coupe : rangs coupés sur une même
- * ligne quand la place est plus longue que les planches ; eau : 0 sec à 1 mouillé ; graine : autre bois, autres taches.
+ * ligne quand la place est plus longue que les planches ; eau : 0 sec à 1 mouillé ; larg : largeur des planches (m) ; graine : autre bois, autres taches.
  */
-export function plancher({ x0, x1, z0, z1, sens = 'z', eau = 0.8, graine = 1 }) {
+export function plancher({ x0, x1, z0, z1, sens = 'z', eau = 0.8, graine = 1, larg = LARG }) {
   const t = sens === 'x', [u0, u1, v0, v1] = t ? [z0, z1, x0, x1] : [x0, x1, z0, z1], g = new THREE.Group(), r = alea(graine + 77);
-  const vide = () => ({ p: [], n: [], uv: [], c: [], t }), H = vide(), n = Math.max(1, Math.round((u1 - u0) / LARG)), pas = (u1 - u0) / n;
+  const vide = () => ({ p: [], n: [], uv: [], c: [], t }), H = vide(), n = Math.max(1, Math.round((u1 - u0) / larg)), pas = (u1 - u0) / n;
   const m = Math.max(2, Math.round((v1 - v0 - MAD) / ENTRAXE) + 1), axes = Array.from({ length: m }, (_, k) => v0 + MAD / 2 + (k * (v1 - v0 - MAD)) / (m - 1));
   const pans = Math.max(1, Math.ceil((v1 - v0) / 5.6)), rive = Array.from({ length: n + 1 }, (_, i) => u0 + i * pas + (i && i < n ? (r() - 0.5) * 0.02 : 0));
   const coupes = Array.from({ length: pans + 1 }, (_, k) => (k === 0 ? v0 : k === pans ? v1 : axes[Math.round((k * (m - 1)) / pans)]));
