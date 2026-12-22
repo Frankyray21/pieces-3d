@@ -114,6 +114,17 @@
       "marqueurs": [{ "assemblage": "P041", "repere": "21" }]
     },
     {
+      "id": "plateforme",
+      "type": "graisseur",
+      "titre": "Plateforme rotative (option)",
+      "lieu": "Plaque supérieure UM-064-810AA, autour de l'ouverture centrale : 8 graisseurs 1/8 NPT Z125. Seulement si la foreuse est posée sur cette plateforme",
+      "assemblage": "P027",
+      "pages": ["P027"],
+      "source": "Page 1.14 (Z125 ×8), absent de la page 1.04",
+      "consigne": "Avant le démarrage, groupe hydraulique arrêté (fiche MA4657056, item 16). Pomper lentement jusqu'à voir la graisse propre sortir, 1 à 5 coups selon les guides (le manuel n'en donne pas) ; arrêter si ça résiste.",
+      "marqueurs": [{ "assemblage": "P027", "repere": "13" }]
+    },
+    {
       "id": "tete-niveau",
       "type": "niveau",
       "titre": "Niveau d'huile de la tête",

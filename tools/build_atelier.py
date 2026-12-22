@@ -377,7 +377,7 @@ def cyl(add, title, s, sysk):
 
 
 # ---------------------------------------------------------------- entretien
-GREASE = re.compile(r'GREASE (?:NIPPLE|FITTING|ZERK)|\bZERK\b|LUBE FITTING|GRAISSEUR|GREASE FITTING')
+GREASE = re.compile(r'GREASE (?:NIPPLE|FITTING|ZERK)|LUBRICATING NIPPLE|\bZERK\b|LUBE FITTING|GRAISSEUR')
 # Filtre : la ligne nomme un filtre, une crépine, un séparateur ou un reniflard. « ELEMENT » ou « CARTRIDGE » seul n'en est
 # pas un (LOGIC ELEMENT, SEQUENCE VALVE CARTRIDGE : valves logées dans un bloc sous pression ; cartouche de gaz de
 # l'extincteur), ni le compresseur livré avec son filtre (C/W), ni le filtre électronique (LOW-PASS).

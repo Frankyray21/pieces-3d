@@ -39,6 +39,15 @@ for (const [eq, base] of EXTRAS('entretien')) {
     `${eq} : ${liste.length} points d'entretien sur la machine complète, sur ${points.length} au manuel${sans.length ? ` (${sans.map((p) => p.id).join(', ')} : assemblage qu'aucune liste n'appelle)` : ''}`);
 }
 
+// ---------------------------------------------------------------- graisseurs : chaque ligne de graisseur des listes de pièces a son point
+for (const eq of avec('entretien')) {
+  const points = lire(eq, 'entretien').points.filter((p) => p.type === 'graisseur');
+  const lignes = Object.entries(lire(eq, 'data').assemblies).flatMap(([id, a]) => a.parts.filter((r) => /\bZERK\b|GREASE (NIPPLE|FITTING)|LUBRICATING NIPPLE|GRAISSEUR/i.test(r[3])).map((r) => [id, String(r[0])]));
+  // Repéré par sa pièce, ou nommé par la 3D (points A à E de la STM-1500 : détails de la page 1.04, sans marqueur).
+  const oublies = lignes.filter(([id, ref]) => !points.some((p) => (p.marqueurs || []).some((m) => m.assemblage === id && String(m.repere) === ref) || (p.assemblage === id && !p.marqueurs)));
+  if (lignes.length) verifie(!oublies.length, `${eq} : ${lignes.length} lignes de graisseurs dans les listes, ${oublies.length ? `sans point d'entretien : ${oublies.map(([id, ref]) => `${id} réf. ${ref}`).join(', ')}` : "toutes avec leur point d'entretien"}`);
+}
+
 // ---------------------------------------------------------------- serre-tiges de pied (STM-1500, page 1.0) et ses 4 unités
 for (const eq of ['stm-1500', 'stm1500-2873', 'stm1500-2877', 'stm1500-2884', 'stm1500-2885']) {
   const A = lire(eq, 'data').assemblies, l = ['P010', 'P013'].map((p) => A[p].parts.find((r) => /FOOT CLAMP BOYLES/.test(r[3])));
