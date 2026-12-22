@@ -48,6 +48,19 @@ for (const eq of avec('entretien')) {
   if (lignes.length) verifie(!oublies.length, `${eq} : ${lignes.length} lignes de graisseurs dans les listes, ${oublies.length ? `sans point d'entretien : ${oublies.map(([id, ref]) => `${id} réf. ${ref}`).join(', ')}` : "toutes avec leur point d'entretien"}`);
 }
 
+// ---------------------------------------------------------------- autocollants, graisse nommée et faux moteur (DU311)
+for (const eq of ['du311', 'du311-std']) {
+  const e = lire(eq, 'entretien'), marque = (mot) => e.points.filter((p) => p.titre.startsWith(`Repère de ${mot}`));
+  const faux = [...marque('remplissage').filter((p) => /DRAIN|PRES|FILTER|GREASE/.test(p.lieu)), ...marque('vidange').filter((p) => !/DRAIN/.test(p.lieu))];
+  const moteurs = tableaux(eq).filter((t) => t.titre === 'Moteurs').flatMap((t) => t.lignes);
+  verifie(!faux.length && marque('remplissage').length >= 3, `${eq} : ${marque('remplissage').length} repères de remplissage ou de niveau, ${marque('vidange').length} de vidange, aucun pour une pression ou un filtre${faux.map((p) => ` ; ${p.lieu}`).join('')}`);
+  verifie(moteurs.length > 0 && !moteurs.some((l) => /660 V/.test(l.v)), `${eq} : ${moteurs.length} moteurs, aucun à 660 V (coquille de la page 151 du DU311)`);
+}
+{
+  const e = lire('du311-std', 'entretien');
+  verifie(/UNIREX EP2.*GADUS S3 V220C 2.*page P174/.test(e.points.find((p) => p.id === 'G-P174-3').consigne) && !/ni lubrifiants/.test(e.note), 'DU311 : la graisse imprimée à la page 174 est dite sur les graisseurs du vérin rotatif, et la note ne dit plus que le manuel n\'en donne aucune');
+}
+
 // ---------------------------------------------------------------- serre-tiges de pied (STM-1500, page 1.0) et ses 4 unités
 for (const eq of ['stm-1500', 'stm1500-2873', 'stm1500-2877', 'stm1500-2884', 'stm1500-2885']) {
   const A = lire(eq, 'data').assemblies, l = ['P010', 'P013'].map((p) => A[p].parts.find((r) => /FOOT CLAMP BOYLES/.test(r[3])));

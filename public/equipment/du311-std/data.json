@@ -6360,7 +6360,10 @@
      "25",
      "CP007572",
      12,
-     "ELECTRIC MOTOR, 60HP, 660V, 50HZ, 364/5TC F1"
+     "ELECTRIC MOTOR, 60HP, 660V, 50HZ, 364/5TC F1",
+     {
+      "note": "Erreur du manuel (page 151) : un moteur de 60 HP, 12 fois, dans une boîte de jonction. Ce n'est pas un moteur de la machine ; vérifier le numéro avant de commander."
+     }
     ],
     [
      "25",

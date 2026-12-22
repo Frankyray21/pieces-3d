@@ -171,12 +171,21 @@ LIENS = {
                                  "Le manuel détaille le porteur sous le numéro CX030872, page 220."),
 }
 
+# Lignes que le manuel imprime par erreur, vues sur la page : (fiche, feuille, numéro) -> note.
+ERREURS = {
+    ("du311-std", "P150", "CP007572"): "Erreur du manuel (page 151) : un moteur de 60 HP, 12 fois, dans une boîte de jonction. "
+                                       "Ce n'est pas un moteur de la machine ; vérifier le numéro avant de commander.",
+}
+
 
 def relier(key, rows):
     for r in rows:
         lien = LIENS.get((EQUIPMENT["id"], key, r[0]))
         if lien:
             r[4:] = [{**(r[4] if len(r) > 4 else {}), "link": lien[0], "note": lien[1]}]
+        erreur = ERREURS.get((EQUIPMENT["id"], key, r[1]))
+        if erreur:
+            r[4:] = [{**(r[4] if len(r) > 4 else {}), "note": erreur}]
 
 
 def to_row(r, link_of):
