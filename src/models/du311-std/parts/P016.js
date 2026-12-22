@@ -52,9 +52,9 @@ const UT = {
 // châssis avant.
 const NOZ = [
   { p: [-2.3, 1.85, 0.1], d: [0, -1, 0], v: [0, 0, 1], s: [-2.324, 1.948, 0.1] }, // 37 — haut arrière du moteur, vers le bas (toit du capot)
-  { p: [-2.36, 1.84, 0.5], d: [0, -0.2, -1], v: [-1, 0, 0], s: [-2.36, 1.948, 0.512] }, // 36 — haut arrière du moteur, en travers
-  { p: [-3.06, 1.86, 0.4], d: [-1, -0.3, 0], v: [0, 0, 1], s: [-3.045, 1.935, 0.4] }, // 35 — avant du pont arrière, vers le surpresseur
-  { p: [-1.2, 1.0, -0.1], d: [0, -1, 0], v: [0, 0, 1], s: [-1.2, 1.089, -0.126] }, // 38 — milieu bas, à l'arrière de la cabine
+  { p: [-2.36, 1.84, 0.5], d: [0, -0.2, -1], v: [-1, 0, 0], s: [-2.36, 1.9495, 0.512] }, // 36 — haut arrière du moteur, en travers
+  { p: [-3.06, 1.86, 0.4], d: [-1, -0.3, 0], v: [0, 0, 1], s: [-3.045, 1.951, 0.4] }, // 35 — avant du pont arrière, vers le surpresseur
+  { p: [-1.2, 1.0, -0.1], d: [0, -1, 0], v: [0, 0, 1], s: [-1.1025, 1.012, -0.1] }, // 38 — milieu bas, à l'arrière de la cabine (tôle avant du capot)
   { p: [0.82, 1.13, -0.42], d: [0, -1, 0], v: [-1, 0, 0], s: [0.82, 1.21, -0.463], f: true }, // 33 — châssis avant (portique)
   { p: [1.0, 1.13, -0.37], d: [0, -0.5, 1], v: [-1, 0, 0], s: [1.02, 1.21, -0.463], f: true }, // 34 — châssis avant, en travers
 ];
@@ -179,9 +179,9 @@ export default function P016(api) {
     return obj;
   };
   // Boyau entre deux prises : raccord complet aux deux bouts, sortie droite, angles arrondis à huit rayons.
-  const boyau = (A, B, r, via = [], { corps = null, seg = 90 } = {}) => {
+  const boyau = (A, B, r, via = [], { corps = null, seg = 90, R = 8 * r } = {}) => {
     const e = [A, B].map((k) => raccord(k, r, { adapt: false })), k = e.map((x) => x.p.clone().addScaledVector(x.d, 4.6 * r));
-    const pts = arrondi([e[0].p, k[0], ...via, k[1], e[1].p], 8 * r, 0.03).map((p) => p.toArray());
+    const pts = arrondi([e[0].p, k[0], ...via, k[1], e[1].p], R, 0.03).map((p) => p.toArray());
     return { e, pts, objet: corps ? null : group(S.tube(pts, r, 'hose', { seg, radial: 9, ends: 'none' }), e[0].objet, e[1].objet) };
   };
   const o22 = [CART[0] - 0.035, cy + 0.395, CART[2]], o24 = [gIn[0] + 0.012, gIn[1], gIn[2]];
@@ -197,7 +197,7 @@ export default function P016(api) {
     ...[0.16, 0.44].map((y) => at(torus(0.128, 0.006, 'zinc'), [TANK[0], TANK[1] + y, TANK[2]])),
     ...[0.16, 0.44].map((y) => at(S.boltSet([[0, 0, -0.03], [0, 0, 0.03]], 0.008, 0.03, 'zinc', { axis: 'x' }), [TANK[0] - 0.14, TANK[1] + y, TANK[2]])),
     at(cyl(0.02, 0.03, 'zinc', { seg: 16 }), [gIn[0] - 0.01, gIn[1], gIn[2]]).rotateZ(Math.PI / 2),
-    at(cyl(0.024, 0.04, 'zinc', { seg: 16 }), [TANK[0] + 0.12, TANK[1] + 0.06, TANK[2]]).rotateZ(Math.PI / 2),
+    along(cyl(0.024, 0.05, 'zinc', { seg: 16 }), [Math.SQRT1_2, 0, Math.SQRT1_2], [TANK[0] + 0.12 * Math.SQRT1_2, TANK[1] + 0.06, TANK[2] + 0.12 * Math.SQRT1_2]),
   ), [0, 0.35, 0]);
   // 44 — pochette d'étiquettes : plaques sur le réservoir et sur l'ICM
   P('44', group(
@@ -206,10 +206,11 @@ export default function P016(api) {
   ), [0, 0, 0.15]);
 
   // 26, 27 — raccords 3/4 et flexible 3/4 po : sortie du réservoir vers le té de distribution
-  const tOut = [TANK[0] + 0.15, TANK[1] + 0.06, TANK[2]];
-  P('26', along(jicAdapter(S, THREE, 12, { npt: true }), [1, 0, 0], tOut), [0.08, 0, 0]);
+  // sortie tournée à 45° vers la rive : le flexible contourne la platine du refroidisseur final
+  const tOut = [TANK[0] + 0.15 * Math.SQRT1_2, TANK[1] + 0.06, TANK[2] + 0.15 * Math.SQRT1_2], dOut = [Math.SQRT1_2, 0, Math.SQRT1_2];
+  P('26', along(jicAdapter(S, THREE, 12, { npt: true }), dOut, tOut), [0.08, 0, 0]);
   P('26', along(jicAdapter(S, THREE, 12, { npt: true }), [-1, 0, 0], [TEE[0] - 0.045, TEE[1], TEE[2]]), [-0.08, 0, 0]);
-  P('27', boyau(male(tOut, [1, 0, 0], null, 12), male([TEE[0] - 0.045, TEE[1], TEE[2]], [-1, 0, 0], null, 12), 0.015, [[-3.78, 1.045, 0.62], [-3.58, 1.035, 0.82]]).objet, [0, 0.1, 0]);
+  P('27', boyau(male(tOut, dOut, null, 12), male([TEE[0] - 0.045, TEE[1], TEE[2]], [-1, 0, 0], null, 12), 0.015, [[-3.87, 1.055, 0.852]]).objet, [0, 0.1, 0]);
   // 28 — té de distribution ; 29 — mamelons hexagonaux (trois sorties)
   P('28', at(group(box(0.05, 0.05, 0.05, 'brass', { r: 0.004 }), at(cyl(0.018, 0.08, 'brass', { axis: 'x', seg: 16 }), [0, 0, 0])), TEE), [0, 0.15, 0]);
   const teeOuts = [[1, 0, 0], [0, 0, -1], [0, 1, 0]];
@@ -227,11 +228,11 @@ export default function P016(api) {
   P('30', H(s8(1), t8('arriere', BR), [[-3.34, 1.07, 0.655], [-2.8, 1.5, 0.7]]), [0, 0.1, 0]);
   // 31 — vers le té avant : sous le châssis arrière, puis passe l'articulation (flexible souple)
   {
-    const L = boyau(s8(0), t8('avant', AR), R8, [[-3.17, 1.0, 0.9], [-2.79, 0.62, 0.915], [-2.65, 0.68, 0.7], [-2.25, 0.65, 0.34], [-1.65, 0.8, 0.2], [-1.17, 0.94, -0.2], [-0.93, 0.985, -0.28], [-0.75, 0.91, -0.42], [-0.35, 0.85, -0.42], [0.27, 1.085, -0.42]], { corps: true });
+    const L = boyau(s8(0), t8('avant', AR), R8, [[-3.17, 1.0, 0.9], [-2.8, 0.605, 0.92], [-2.705, 0.6, 0.915], [-2.655, 0.69, 0.7], [-2.25, 0.65, 0.34], [-1.65, 0.8, 0.2], [-1.17, 0.945, -0.2], [-1.05, 1.03, -0.24], [-0.93, 0.995, -0.28], [-0.75, 0.88, -0.42], [-0.39, 0.775, -0.42], [0.27, 1.085, -0.42]], { corps: true, R: 0.05 });
     const f = [...Array.from({ length: 34 }, (_, i) => (i / 33) * 0.71), 0.74, 0.77, 0.9, 0.93, 0.96, 1], pp = reprise(L.pts.map(V3), f);
     P('31', group(flex(S, pp.map((p) => p.toArray()), f.map((v) => (v > 0.85 ? 'front' : 'chassis')), R8, 'hose', { seg: 200, radial: 9, ends: 'none' }), L.e[0].objet, F(L.e[1].objet, true)), [0, -0.1, 0]);
   }
-  P('32', H(s8(2), t8('moteur', AR), [[-3.36, 1.24, 0.84], [-2.74, 1.875, 0.84], [-2.52, 1.875, 0.66]]), [0, 0.1, 0]);
+  P('32', H(s8(2), t8('moteur', AR), [[-3.36, 1.24, 0.84], [-2.72, 1.855, 0.845], [-2.46, 1.84, 0.7]]), [0, 0.1, 0]);
   const buse = (ref, A, i, via) => P(ref, H(A, nez(NOZ[i]).prise, via, NOZ[i].f), [0, 0.08, 0]);
   buse('33', t8('avant', AV), 4, []);
   buse('34', t8('avant', BR), 5, [[0.55, 1.245, -0.385], [0.7, 1.215, -0.34], [0.86, 1.16, -0.345]]);

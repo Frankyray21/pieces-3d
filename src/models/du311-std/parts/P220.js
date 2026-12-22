@@ -43,7 +43,7 @@ export function flexiblesTranslation() {
     // 10 — 44,5 po : orifice A de la pompe (vers l'avant, coude vers le bas) → portée 1A du collecteur
     10: f(PUMP_A, [1, 0, 0], BAS, MAN['1A'], BAS, [[-1.41, 1.13, -0.48], [-1.52, 1.12, -0.43], [-2.12, 1.09, -0.43], [-2.25, 1.055, -0.6], [-2.255, 1.05, -0.71]]),
     // 11 — 23,75 po : orifice B de la pompe (vers l'arrière) → portée 1B du collecteur
-    11: f(PUMP_B, [-1, 0, 0], null, MAN['1B'], BAS, [[-1.93, 1.32, -0.5], [-1.99, 1.09, -0.42], [-2.38, 1.07, -0.46], [-2.335, 1.05, -0.7]]),
+    11: f(PUMP_B, [-1, 0, 0], null, MAN['1B'], BAS, [[-1.93, 1.32, -0.5], [-1.99, 1.09, -0.42], [-2.37, 1.06, -0.455], [-2.36, 1.045, -0.66], [-2.335, 1.045, -0.715]]),
   };
 }
 

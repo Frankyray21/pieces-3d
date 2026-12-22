@@ -147,7 +147,7 @@ export default function P224(api) {
   const ro = u(1.25);
   // Entre la tôle du châssis (0.97) et le plancher de la cabine (1.035) : le boyau de 2 1/2 po de diamètre passe juste,
   // d'où la courbe serrée au départ ; il remonte ensuite dans le goulot.
-  const fill = tube(arrondi([[FILL[0], yT + 0.03, FILL[1]], [FILL[0], 1.0025, FILL[1]], [NECK[0], 1.0025, NECK[2]], [NECK[0], NECK[1] + 0.04, NECK[2]]], [0.045, 0.097], 0.03).map((p) => p.toArray()), ro, 'hose', { seg: 60, radial: 16, ends: 'none' });
+  const fill = tube(arrondi([[FILL[0], yT + 0.03, FILL[1]], [FILL[0], 0.9995, FILL[1]], [NECK[0], 0.9995, NECK[2]], [NECK[0], NECK[1] + 0.04, NECK[2]]], [0.045, 0.097], 0.03).map((p) => p.toArray()), ro, 'hose', { seg: 60, radial: 16, ends: 'none' });
   const bands = merged([[FILL[0], yT + 0.015, FILL[1]], [NECK[0], NECK[1] + 0.025, NECK[2]]].map((p) => at(S.ring(ro + 0.004, ro - 0.002, 0.012, 'zinc', { seg: 24 }), p)), 'zinc');
   P('6', group(fill, bands), [0.1, 0.12, 0.1]);
   // Goulot (tube 2 po sur patte soudée au châssis avant de la cabine) et bouchon à clapet.
