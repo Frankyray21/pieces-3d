@@ -8,7 +8,7 @@
 // vont plus vite là où le passage est étroit (même débit, moins de place). Eau propre : translucide, gris neutre (l'eau
 // dans l'ombre du passage), reflets et traînées blancs (un liseré sombre autour les détache de l'acier clair) ; boue
 // de forage (sludge) : gris roc, chargée de poudre de roc. Pompe arrêtée : les traînées ralentissent, s'arrêtent, puis
-// l'eau s'efface.
+// l'eau vive s'efface et laisse voir l'eau qui dort (eau-dort.js).
 //
 // Un seul maillage par chemin (bande de chaque côté de l'axe), tout le dessin dans le programme de la carte graphique :
 // rien à recalculer à chaque image (téléphone compris), seulement quelques valeurs (temps, débit, collet).
@@ -84,6 +84,7 @@ export function matiereEau({ periode = 0.32, longueur = 0.4, largeur = 1, nappe 
       uBleu: { value: COULEURS_EAU.bleu }, uBleuVif: { value: COULEURS_EAU.bleuVif },
       uBleuDense: { value: COULEURS_EAU.bleuDense }, uBleuBord: { value: COULEURS_EAU.bleuBord },
       uBleuClair: { value: COULEURS_EAU.bleuClair }, uBleuProfond: { value: COULEURS_EAU.bleuProfond }, uFront: { value: front },
+      uSans: { value: new THREE.Vector2(1e4, 1e4 + 1) }, // (de, à : temps de parcours où il n'y a pas de flèche, elle s'y casserait)
     },
     defines: fleches ? { FLECHES: '' } : {},
     vertexShader: `attribute float aV;
@@ -155,6 +156,7 @@ varying float vX;
 varying float vAxe;
 uniform vec2 uEcran;
 uniform float uFront;
+uniform vec2 uSans;
 uniform vec3 uBleuClair;
 uniform vec3 uBleuProfond;
 ${GLSL_EAU}
@@ -173,6 +175,7 @@ void main() {
     float dq = max(fwidth(tauE) / uPeriode, 1e-5); // part de période par pixel, le long du passage
     float phase = (uT - tauE) / uPeriode, large = 1.0 / dv; // largeur du passage, en pixels
     float net = 1.0 - smoothstep(0.07, 0.15, dq); // flèches à moins de 8 pixels l'une de l'autre : seule l'eau reste
+    net *= 1.0 - smoothstep(uSans.x - 0.04, uSans.x, vTau) * (1.0 - smoothstep(uSans.y, uSans.y + 0.04, vTau));
     // traînées portées par le courant, de deux finesses (bruit : rien ne se répète à vue d'œil)
     float f1 = bruitE(vec2(vV * 6.0 + 3.0, phase * 0.8), 1600.0), f2 = bruitE(vec2(vV * 15.0 + 41.0, phase * 2.0), 4000.0);
     float fil = smoothstep(0.52, 0.98, 0.62 * f1 + 0.48 * f2) * (1.0 - smoothstep(0.25, 0.6, 15.0 * dv)) * (1.0 - smoothstep(0.1, 0.3, 2.0 * dq));

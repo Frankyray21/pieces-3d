@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { MM, borne, fbm } from './outils.js';
 
-const L2 = Math.hypot;
+const L2 = (a, b, c = 0) => Math.sqrt(a * a + b * b + c * c); // bien plus vite que Math.hypot
 /** Union lissée de rayon k. */
 export const lisse = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 /** Capsule ou cylindre arrondi entre A et B (rayon r, bouts plats à arête e). */
@@ -30,6 +30,8 @@ export function couler(f, min, max, p, matiere, creux = () => 0) {
   for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) for (let k = 0; k < nz; k++) F[id(i, j, k)] = f(min[0] + i * p, min[1] + j * p, min[2] + k * p);
   const co = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]], ar = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
   for (let i = 0; i < nx - 1; i++) for (let j = 0; j < ny - 1; j++) for (let k = 0; k < nz - 1; k++) {
+    const o = id(i, j, k), g0 = F[o] < 0; // cellule sans surface : on passe, sans rien allouer
+    if (F[o + 1] < 0 === g0 && F[o + nz] < 0 === g0 && F[o + nz + 1] < 0 === g0 && F[o + ny * nz] < 0 === g0 && F[o + ny * nz + 1] < 0 === g0 && F[o + ny * nz + nz] < 0 === g0 && F[o + ny * nz + nz + 1] < 0 === g0) continue;
     const v = co.map(([a, b, c]) => F[id(i + a, j + b, k + c)]); let nb = 0, s = [0, 0, 0];
     for (const [a, b] of ar) { if (v[a] < 0 === v[b] < 0) continue; const t = v[a] / (v[a] - v[b]); for (let q = 0; q < 3; q++) s[q] += co[a][q] + (co[b][q] - co[a][q]) * t; nb++; }
     if (!nb) continue;

@@ -5,14 +5,16 @@
 import * as S from '../../viewer/shapes.js';
 import { mat, withFinish } from '../../viewer/materials.js';
 import { COTE, BOITIER, FACE_ENTRAINEMENT, ORIFICES, rad } from '../pompe-bean-420/index.js';
-import { prise, brancher } from '../_commun/raccords.js';
+import { prise, raccord, corde, gaine } from '../_commun/raccords.js';
 import { IN, arrondi, rect, cercle, geoCoulee as C, geoTour as T, geoPans, geoVis, filet, piece } from '../_eau/outils.js';
-import { L, D, HAUT, POSE_POMPE, VERS_BAC, MANCHON } from './cotes.js';
+import { L, D, HAUT, PIED, T as TOLE, POSE_POMPE, VERS_BAC, MANCHON } from './cotes.js';
 
 const GRIS_MOTEUR = withFinish(mat('blackCast').clone(), 'paintDark', { fine: 0.05, fs: 40 }); GRIS_MOTEUR.name = 'moteur-orbital'; GRIS_MOTEUR.color.set(0x35363a);
 const BRONZE = mat('brass').clone(); BRONZE.name = 'bronze-soupape'; BRONZE.color.set(0x9a6a48); BRONZE.roughness = 0.46;
 const FONTE_GALVA = mat('galva').clone(); FONTE_GALVA.name = 'raccord-galva'; FONTE_GALVA.color.set(0xa3a7aa);
 const LAITON = 'brass';
+/** Gaine de caoutchouc : noir mat, un peu gris, grain de la toile de vulcanisation. */
+const CAOUTCHOUC = withFinish(mat('hose').clone(), 'rubber', { fine: 0.1, fs: 55, tint: 0.14 }); CAOUTCHOUC.name = 'hose-boyau'; CAOUTCHOUC.color.set(0x2a2a29); CAOUTCHOUC.userData.patine = { crasse: 1, grain: 0.12 };
 
 // Rayons extérieurs des boyaux (m), comme dans la bibliothèque : 3/4 po, 3/8 po, 1 po.
 const R34 = 0.015, R38 = 0.009, R1 = 0.019, p = (r) => r / IN;
@@ -35,6 +37,18 @@ function rapide(axe, pos, r, m) {
   const g = [geoPans(2.1 * r, 0, 0.9 * r, { axe, pos }), T([[0, -0.9 * r], ...filet(0.84 * r, -0.85 * r, 0.02, 1 / 14), [0, 0.02]], { axe, pos, seg: 18, pli: 0.2 }),
     T([[0, 0.9 * r], [0.95 * r, 0.9 * r], [0.95 * r, 1.25 * r], [1.24 * r, 1.33 * r], [1.24 * r, 1.75 * r], [1.14 * r, 1.82 * r], [1.14 * r, 2.35 * r], [1.24 * r, 2.42 * r], [1.24 * r, 2.95 * r], [1.1 * r, 3.05 * r], [0.95 * r, 3.05 * r], [0.95 * r, 3.2 * r], [0, 3.2 * r]], { axe, pos, seg: 30 })];
   return S.group(piece(m, g), piece('plastic', T([[0, 3.1 * r], [1.12 * r, 3.1 * r], [1.18 * r, 3.2 * r], [1.18 * r, 3.7 * r], [1.05 * r, 3.85 * r], [0, 3.88 * r]], { axe, pos, seg: 26 })));
+}
+
+/** Boyau entre deux prises (raccords et corde de la bibliothèque), gaine à maille serrée : silhouette lisse de près.
+ *  coupe : le bout B n'a pas de raccord, il est coupé droit (la gaine montre sa paroi et son trou). */
+function boyau(A, B, r, { versA = null, raccordA = {}, raccordB = {}, coupe = null, circuit, ...o } = {}) {
+  const a = raccord(A, r, { vers: versA, ...raccordA }), b = coupe ? { p: B.p, d: B.d } : raccord(B, r, raccordB);
+  const m = gaine(corde(a, b, r, o), r, CAOUTCHOUC, { radial: r > 0.0125 ? 18 : 12, pas: 0.95 }), [id, nom, de, vers] = circuit;
+  Object.assign(m.userData, { circuit: id, circuitLabel: nom, circuitFrom: de, circuitTo: vers });
+  const g = S.group(m, a.objet);
+  if (coupe) g.add(piece('rubber', T([[0, -4 * p(r)], [0.66 * p(r), -4 * p(r)], [0.66 * p(r), 0], [p(r), 0.001]].reverse(), { axe: coupe, pos: b.p.toArray().map((v) => v / IN), seg: 24, pli: 0.3 })));
+  else g.add(b.objet);
+  return g;
 }
 
 function moteur(G) {
@@ -91,27 +105,28 @@ export function P03(api) {
   for (const s of [-1, 1]) {
     const ax = s > 0 ? 'x' : '-x', x0 = xa + s * 2.3, zR = -17, xR = xa + s * 6.2;
     put('6', piece('zinc', male(ax, [x0, ya, G.zPort], r3, 2.3 * r3)), [s * 0.08, 0, -0.45]);
-    put('7', brancher(pr(x0 + s * 0.95 * r3, ya, G.zPort, [s, 0, 0]), pr(xR, 1.05 * r3 + 0.24, zR, [0, 0, 1]), R34, {
-      raccordA: { adapt: false }, raccordB: { adapt: false }, versA: [0, -1, -0.06], via: [[(xR) * IN, 20 * IN, -2.2 * IN], [xR * IN, 2 * IN, -5 * IN]], boites: [BAC, MOT], mou: 1.02, courbe: 7, tours: 420,
+    put('7', boyau(pr(x0 + s * 0.95 * r3, ya, G.zPort, [s, 0, 0]), pr(xR, 1.05 * r3 + 0.24, zR, [0, 0, 1]), R34, {
+      raccordA: { adapt: false }, raccordB: { adapt: false }, versA: [0, -1, -0.06], via: [[(xR) * IN, 20 * IN, -2.2 * IN], [xR * IN, 2 * IN, -5 * IN]], boites: [BAC, MOT], mou: 1.02, courbe: 7, tours: 300,
       circuit: s > 0 ? ['hyd-pression', 'Pression du moteur de pompe', 'Groupe hydraulique', 'Moteur orbital'] : ['hyd-retour', 'Retour du moteur de pompe', 'Moteur orbital', 'Groupe hydraulique'],
     }), [0, 0.05, -0.5]);
     put('9', rapide('-z', [xR, 1.05 * r3 + 0.24, zR], r3, 'zinc'), [0, 0, -0.62]);
   }
   const yD = ya + 2.17;
   put('6', piece('zinc', male('y', [xa, yD, G.zDrain], r8, 2.3 * r8)), [0, 0.05, -0.45]);
-  put('8', brancher(pr(xa, yD + 0.95 * r8, G.zDrain, [0, 1, 0]), pr(xa, 0.55, -17, [0, 0, 1]), R38, {
-    raccordA: { adapt: false }, raccordB: { adapt: false }, versA: [0, 0.05, -1], via: [[xa * IN, (ya + 3.6) * IN, (zM - 8.6) * IN], [xa * IN, (ya + 0.5) * IN, (zM - 11) * IN], [xa * IN, (ya - 8) * IN, -6.5 * IN], [xa * IN, 14 * IN, -2.4 * IN], [xa * IN, 1.5 * IN, -6 * IN]], boites: [BAC, MOT], mou: 1.0, courbe: 11, tours: 420,
+  put('8', boyau(pr(xa, yD + 0.95 * r8, G.zDrain, [0, 1, 0]), pr(xa, 0.55, -25, [0, 0, 1]), R38, {
+    raccordA: { adapt: false }, raccordB: { adapt: false }, versA: [0, 0, -1], via: [[xa * IN, (yD + 0.9) * IN, (zM - 6) * IN], [xa * IN, (ya + 0.4) * IN, (zM - 12) * IN], [xa * IN, (ya - 8) * IN, (zM - 14.2) * IN], [xa * IN, 13 * IN, (zM - 14.4) * IN], [xa * IN, 2.4 * IN, (zM - 18) * IN]], boites: [BAC, MOT], mou: 1.0, courbe: 15, raide: 0.7, tours: 300,
     circuit: ['hyd-drain', 'Drain du carter', 'Moteur orbital', 'Réservoir hydraulique'],
   }), [0, 0.05, -0.5]);
-  put('9', rapide('-z', [xa, 0.55, -17], r8, 'zinc'), [0, 0, -0.62]);
+  put('9', rapide('-z', [xa, 0.55, -25], r8, 'zinc'), [0, 0, -0.62]);
 
-  // Soupape de sûreté sur un coude mâle-femelle au bout arrière du collecteur ; retour dans le compartiment ouvert.
+  // Soupape de sûreté sur un coude mâle-femelle au bout arrière du collecteur. Son retour plonge dans le compartiment ouvert
+  // et se couche au fond, bout coupé droit, loin de la crépine : « retour au réservoir, jamais à l'aspiration » (section 4.4).
   const zc = G.coude, tube1 = (axe, pos, a, b) => T([[0, a], [0.74, a], [0.74, b - 0.36], [0.92, b - 0.3], [0.92, b - 0.05], [0.86, b], [0, b]], { axe, pos, seg: 30, pli: 0.6 });
   put('10', piece(FONTE_GALVA, T([[0, 0.5], [0.74, 0.5], [0.74, 1.05], ...filet(0.655, 1.1, 1.95, 1 / 11.5), [0, 1.95]], { axe: 'z', pos: [arr[0], arr[1], zc], seg: 28, pli: 0.3 }), tube1('y', [arr[0], arr[1], zc], 0, 1.35), C(rect(-0.8, 0.8, -0.8, 0.8, 0.3), -0.8, 0.8, { r: 0.25, seg: 3 }).translate(arr[0], arr[1], zc)), [0, 0.05, -0.12]);
-  const yS = arr[1] + 1.33;
+  const yS = arr[1] + 1.33, yF = PIED.h + TOLE;
   put('11', soupape(arr[0], yS, zc), [0, 0.25, -0.12]);
-  put('12', brancher(pr(arr[0] - 1.78, yS + 2.1, zc, [-1, 0, 0]), pr(arr[0] - 5.6, 21, zc - 0.6, [0, 1, 0]), R34, {
-    raccordB: { adapt: false }, versA: [0, -1, 0], via: [[(arr[0] - 5.6) * IN, 32 * IN, (zc - 0.4) * IN]], sol: null, mou: 1.005, courbe: 8,
+  put('12', boyau(pr(arr[0] - 1.78, yS + 2.1, zc, [-1, 0, 0]), pr(1.9, yF + r3 + 0.05, zc - 2.4, [1, 0, 0]), R34, {
+    coupe: '-x', versA: [0, -1, 0], via: [[(arr[0] - 5.4) * IN, 32 * IN, zc * IN], [(arr[0] - 5.2) * IN, 16 * IN, zc * IN], [(arr[0] - 7.6) * IN, (yF + 2) * IN, (zc - 1.4) * IN]], sol: (yF + 0.05) * IN, mou: 1.0, courbe: 10, tours: 300,
     circuit: ['eau-retour', 'Retour de la soupape', 'Soupape de sûreté', 'Bac à eau'],
   }), [-0.12, 0.25, -0.1]);
 
@@ -123,8 +138,8 @@ export function P03(api) {
   mano.rotation.y = -Math.PI / 2.6; mano.position.set(avt[0] * IN, (bas + 1.4 * 1.25) * IN, zt * IN);
   put('15', S.group(piece(LAITON, geoPans(1.375, yt - 0.02, yt + 0.36, { pos: [avt[0], 0, zt] }), geoPans(0.6, yt + 0.34, yt + 0.62, { pos: [avt[0], 0, zt] }), T([[0, yt + 0.6], [0.24, yt + 0.6], [0.24, bas + 0.2], [0, bas + 0.2]], { pos: [avt[0], 0, zt], seg: 16 })), mano), [0, 0.15, 0.14]);
   const yR = 1.05 * r1 + 0.3;
-  put('16', brancher(pr(avt[0], avt[1], zt + 1.3, [0, 0, 1]), pr(avt[0] + 1, yR, 56, [0, 0, -1]), R1, {
-    raccordB: { adapt: false }, versA: [0, -1, 1], via: [[avt[0] * IN, 35.2 * IN, 36.6 * IN], [avt[0] * IN, 30 * IN, 37.6 * IN], [(avt[0] + 0.5) * IN, 14 * IN, 37.4 * IN], [(avt[0] + 1) * IN, 1.4 * IN, 42 * IN]], mou: 1.0, courbe: 10, tours: 420, raide: 0.6, pas: 0.024,
+  put('16', boyau(pr(avt[0], avt[1], zt + 1.3, [0, 0, 1]), pr(avt[0] + 1, yR, 56, [0, 0, -1]), R1, {
+    raccordB: { adapt: false }, versA: [0, -1, 1], via: [[avt[0] * IN, 35.2 * IN, 36.6 * IN], [avt[0] * IN, 30 * IN, 37.6 * IN], [(avt[0] + 0.5) * IN, 14 * IN, 37.4 * IN], [(avt[0] + 1) * IN, 1.4 * IN, 42 * IN]], mou: 1.0, courbe: 10, tours: 300, raide: 0.6, pas: 0.024,
     // Lèvre du bac contournée en rond : boîtes étagées, le boyau ne se casse pas sur l'arête.
     boites: [BAC, B(0, L, 0, 32.4, 0, D + 0.4), B(0, L, 0, 30, 0, D + 0.75), B(0, L, 0, 27, 0, D + 0.95)],
     circuit: ['eau-refoulement', 'Refoulement vers la foreuse', 'Pompe Bean 420', 'Foreuse'],
@@ -144,8 +159,8 @@ export function P03(api) {
   // Arrivée d'eau : mamelon dans le premier demi-manchon de 1 po, boyau jusqu'au raccord rapide posé au sol.
   const zE = MANCHON.z[0], yE = MANCHON.y, xE = -MANCHON.len;
   put('13', piece(FONTE_GALVA, mam('-x', [xE, yE, zE], [-0.45, 0.12, 0.54, 1.3])), [-0.08, 0, 0]);
-  put('22', brancher(pr(xE - 0.6, yE, zE, [-1, 0, 0]), pr(-23, yR, zE + 1.5, [1, 0, 0]), R1, {
-    raccordA: { adapt: false }, raccordB: { adapt: false }, versA: [0, -1, 0], raide: 0.6, pas: 0.024, via: [[-5.5 * IN, 14 * IN, zE * IN], [-10.5 * IN, 3.4 * IN, (zE + 0.8) * IN]], boites: [BAC], mou: 1.015, courbe: 8, tours: 420,
+  put('22', boyau(pr(xE - 0.6, yE, zE, [-1, 0, 0]), pr(-23, yR, zE + 1.5, [1, 0, 0]), R1, {
+    raccordA: { adapt: false }, raccordB: { adapt: false }, versA: [0, -1, 0], raide: 0.6, pas: 0.024, via: [[-5.5 * IN, 14 * IN, zE * IN], [-10.5 * IN, 3.4 * IN, (zE + 0.8) * IN]], boites: [BAC], mou: 1.015, courbe: 8, tours: 300,
     circuit: ['eau-arrivee', 'Arrivée d\'eau', 'Réseau d\'eau', 'Bac à eau'],
   }), [-0.25, 0, 0]);
   put('17', rapide('-x', [-23, yR, zE + 1.5], r1, LAITON), [-0.35, 0, 0]);

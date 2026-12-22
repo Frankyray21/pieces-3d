@@ -39,7 +39,7 @@
   ],
   [
    "Modèle 3D",
-   "Profil du boîtier relevé sur la vue de côté cotée du fabricant (page P03), largeurs estimées à environ 10 % près ; pièces internes dessinées d'après la vue éclatée, cotes estimées. Le nom de la marque n'est pas écrit sur le modèle"
+   "Profil du boîtier relevé sur la vue de côté cotée du fabricant (page P03), largeurs estimées à environ 10 % près ; pièces internes dessinées d'après la vue éclatée, cotes estimées. Inscriptions visibles sur les pages (nom et éclair de la plaque gauche, écusson « M18 ») redessinées simplement"
   ]
  ],
  "weights": [
@@ -98,7 +98,7 @@
      "HANDLE HALVE - LEFT (demi-coque gauche)",
      {
       "nss": true,
-      "note": "Commander l'ensemble 70. Côté de la vue de côté (page P03) : carter du moteur rouge à panneau noir, plaque et grille d'aération rouges, poignée surmoulée de caoutchouc noir, pied noir à jupe rouge. Profil relevé sur la vue cotée du fabricant ; largeurs estimées (largeur hors tout publiée de 2,4 po). La plaque porte le nom de la marque sur l'outil ; il n'est pas écrit sur le modèle."
+      "note": "Commander l'ensemble 70. Côté de la vue de côté (page P03) : carter du moteur rouge à panneau noir, plaque et grille d'aération rouges, poignée surmoulée de caoutchouc noir, pied noir à jupe rouge. Profil relevé sur la vue cotée du fabricant ; largeurs estimées (largeur hors tout publiée de 2,4 po). La plaque porte le nom de la marque et son éclair, redessinés d'après les pages P01 et P03."
      }
     ],
     [
@@ -173,7 +173,7 @@
      1,
      "GEARCASE WITH BUSHING (carter d'engrenages avec bague)",
      {
-      "note": "Nez gris de l'outil, environ 55 mm de diamètre à l'arrière (relevé sur la vue de côté). Écusson « M18 » sur le dessus, inscription non reproduite. Graisser l'intérieur de la bague (graisse de type « J », no 49-08-4220). Il s'emboîte sur le couvercle 24 muni de son joint torique 80, en appuyant également et bien d'équerre à la main (liste de pièces) ; les pièces du mécanisme 58 peuvent tomber du carter : les tenir en place au montage."
+      "note": "Nez gris de l'outil, environ 55 mm de diamètre à l'arrière (relevé sur la vue de côté). Écusson « M18 » sur le dessus, redessiné d'après l'encadré de la page P01. Graisser l'intérieur de la bague (graisse de type « J », no 49-08-4220). Il s'emboîte sur le couvercle 24 muni de son joint torique 80, en appuyant également et bien d'équerre à la main (liste de pièces) ; les pièces du mécanisme 58 peuvent tomber du carter : les tenir en place au montage."
      }
     ],
     [

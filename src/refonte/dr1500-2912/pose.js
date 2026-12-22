@@ -9,7 +9,7 @@ export const POSE = {
   recul: 0.76,                     // table et tête reculées sur le mât
   tete: 0.13,                      // tête en arrière sur la table
   entraxe: 1.15,                   // tourillons avant et arrière (1,64 m sur la couverture)
-  treuil: 0.085,                   // treuil relevé sur ses deux poutres
+  treuil: 0.195,                   // treuil relevé sur ses deux poutres : fente du capot au niveau du haut des montants (dessous-glissiere)
   penche: 7 * Math.PI / 180,       // kit de poulie penché vers l'arrière
   kit: 0.22,                       // kit de poulie porté au-delà du bout du mât
 };

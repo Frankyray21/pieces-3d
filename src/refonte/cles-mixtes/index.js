@@ -1,8 +1,9 @@
 // Clés mixtes 12 pans de 1/4 à 1 1/4 po, refaites à neuf par Opus 5.6 d'après le tableau de cotes de la page P001. Chaque
 // grandeur a sa propre forme, calculée de ses cotes (forme.js) ; relevé et hypothèses : RELEVE.md.
 import * as THREE from 'three';
-import { mat, withFinish } from '../../viewer/materials.js';
-import { COTES, GRANDEURS, cotes, forge, pans } from './forme.js';
+import { withFinish } from '../../viewer/materials.js';
+import { acier, atelier, projeter } from '../_molette/matiere.js';
+import { GRANDEURS, cotes, forge, nominale, pans } from './forme.js';
 
 export const refonte = {
   date: '2026-12-22',
@@ -10,20 +11,19 @@ export const refonte = {
 };
 
 let CHROME = null;
-/** Chrome miroir ; la couleur des sommets assombrit les creux. */
+/** Chrome miroir, micro-rayé, avec un léger voile gras et quelques traces de doigts ; la couleur des sommets assombrit les creux. */
 function chrome() {
   if (CHROME) return CHROME;
-  if (typeof document === 'undefined') return (CHROME = mat('steel'));
-  CHROME = new THREE.MeshStandardMaterial({ color: 0xdcdedf, metalness: 1, roughness: 0.17, vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  CHROME = new THREE.MeshStandardMaterial({ color: 0xe6e8ea, metalness: 1, roughness: 0.155, envMap: atelier(true), vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...acier({ graine: 3, rayures: 420, voile: 0.3, relief: 0.4, doigts: 7 }) });
   CHROME.name = 'chrome_cles_mixtes';
-  return withFinish(CHROME, 'chrome', { env: 2.3, fine: 0.006, wave: 0.003, rough: 0.14, tint: 0.09, fs: 60, cs: 12, tache: 0.8 });
+  return withFinish(CHROME, 'chrome', { env: 1, fine: 0, wave: 0.0008, rough: 0, tint: 0.01, fs: 60, cs: 9, tache: 0.3 });
 }
 
 const GEO = new Map();
 /** Clé de grandeur g : X largeur, Y épaisseur (œil relevé), Z longueur (fourche à z = 0), posée sur y = 0. */
 export function cle(g) {
   const c = cotes(g), nom = `cle_mixte_${g.replace(' po', '').replace(/[ /]/g, '_')}po`;
-  if (!GEO.has(g)) GEO.set(g, [forge(c), pans(c)]);
+  if (!GEO.has(g)) { const k = GRANDEURS.indexOf(g), d = [k * 0.377, k * 0.619]; GEO.set(g, [forge(c), pans(c)].map((geo) => projeter(geo, 40 + 2.2 * nominale(g) * 25.4, d))); }
   const [f, p] = GEO.get(g), o = new THREE.Group(), piece = (geo) => { const m = new THREE.Mesh(geo, chrome()); m.name = nom; o.add(m); return m; };
   piece(f); piece(p);
   o.name = nom;

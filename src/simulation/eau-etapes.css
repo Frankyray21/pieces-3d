@@ -1,0 +1,16 @@
+/* « Suis la goutte » (eau-etapes.js) : la goutte, un trait et l'étiquette de l'étape, sous le dessin ; mêmes tailles que les noms */
+.sm-goutte { position: absolute; left: 0; top: 0; width: calc(100% / var(--ech, 1)); height: calc(100% / var(--ech, 1)); transform: scale(var(--ech, 1)); transform-origin: 0 0; pointer-events: none; opacity: 0; transition: opacity .25s; }
+.sm-goutte.vu { opacity: 1; }
+.sm-goutte p {
+  position: absolute; left: 0; top: 0; width: max-content; margin: 0; padding: 4px 10px 4px 6px; box-sizing: border-box; display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 9px;
+  border-top: 2px solid #55b6ff; border-radius: 7px; background: rgba(7, 28, 49, .93); color: #fff; font: 700 13.5px/1.25 'IBM Plex Sans', system-ui, sans-serif; white-space: nowrap;
+}
+.sm-goutte span { grid-row: 1 / span 2; padding: 4px 7px; border-radius: 6px; background: #8fd0ff; color: #04213a; font-size: 13.5px; line-height: 1.1; }
+.sm-goutte b { font-weight: 700; }
+.sm-goutte small { grid-column: 2; font-weight: 500; font-size: 12.5px; line-height: 1.25; color: #c9d3dd; }
+.sm-goutte u { position: absolute; left: 0; top: 0; height: 1.6px; margin-top: -.8px; transform-origin: 0 50%; background: #55b6ff; box-shadow: 0 0 0 .7px rgba(8, 11, 15, .6); }
+.sm-goutte i { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 36% 32%, #fff 0 22%, #bfe6ff 45%, #59b7ff 100%); box-shadow: 0 0 0 1.5px rgba(4, 20, 40, .85), 0 0 12px 4px rgba(170, 224, 255, .55); }
+@media (max-width: 520px) { .sm-goutte p { font-size: 14px; padding: 3px 8px 3px 5px; column-gap: 7px; } .sm-goutte small { font-size: 13px; } }
+/* légende : l'eau immobile ; en direct, l'eau propre garde sa vraie couleur (grise) */
+.sm-aides-legende .dort { --c: #35566f; }
+.sm-aides-legende .eau.grise { --c: #a9bac6; }

@@ -4,7 +4,7 @@
 // 3.5 et 3.6. Le manuel ne dessine pas ces boyaux : le tracé est supposé, les bouts sont ceux des raccords modélisés.
 import * as THREE from 'three';
 import * as S from '../../../viewer/shapes.js';
-import { withFinish } from '../../../viewer/materials.js';
+import { mat, withFinish } from '../../../viewer/materials.js';
 import { gaine } from '../../_commun/raccords.js';
 import { poseBoyau, boitesDe } from '../pose-boyau.js';
 
@@ -24,7 +24,7 @@ export const BOITES = [
 /** Embout d'aspiration 1 1/2 po : écrou tournant, collet et douille courte (la douille commune, de 170 mm, ne tient pas sous les pompes). */
 function emboutCourt(P, r) {
   const o = new THREE.Group(), d = new THREE.Vector3(...P.d);
-  o.add(S.nut(0.057, 0.034, 'zinc', { pos: [0, 0.017, 0] }), S.lathe([[0.02, 0.03], [0.02, 0.042], [r * 1.02, 0.046], [r * 1.17, 0.05], ...[0, 1, 2].flatMap((i) => [[r * 1.17, 0.056 + i * 0.016], [r * 1.09, 0.058 + i * 0.016], [r * 1.09, 0.062 + i * 0.016], [r * 1.17, 0.064 + i * 0.016]]), [r * 1.17, 0.102], [r * 1.1, 0.105], [r * 0.97, 0.105], [r * 0.97, 0.08]], 'zinc', { seg: 24 }));
+  o.add(S.nut(0.057, 0.034, 'zinc', { pos: [0, 0.017, 0] }), S.lathe([[0.02, 0.03], [0.02, 0.042], [r * 1.02, 0.046], [r * 1.02, 0.055]], 'zinc', { seg: 24 }), new THREE.Mesh(S.douilleSertie(r, { y0: 0.048, long: 0.057, R: r * 1.17 }), mat('zinc')));
   o.position.set(...P.p); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
   return { objet: o, p: new THREE.Vector3(...P.p).addScaledVector(d, 0.09), d };
 }

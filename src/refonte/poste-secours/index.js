@@ -92,29 +92,25 @@ const pvc = () => { const m = surface('panneau-pvc', 0xdfe4e8, 1024, (u, v) => {
   const t = Math.min(0.85, 0.1 * rampe(0.45, 0.75, f) + 0.6 * pt + 0.5 * rampe(3.4, 1.5, y + 1.6 * (f - 0.5)) * (0.4 + 0.8 * g));
   return [...melange(BLANC, [108, 103, 94], t), 0.5, 0.4 + 0.35 * t];
 }, { bumpScale: 0 }); m.userData.tuile = 24; return m; };
-/** Toit, image du panneau entier (20 × 12,5 po ; v = 1 devant) : coulures et griffure au coin gauche du devant, coups isolés,
+/** Toit, image du panneau entier (20 × 12,5 po ; v = 1 devant) : griffure au coin gauche du devant, coups isolés,
  *  gris de frottement où la main le prend ; dessus de la feuille seulement. */
-const GRIFFES = ((h) => Array.from({ length: 14 }, (_, k) => { const X = k ? 20 * h() : 3.75, Y = k ? 12.5 * h() : 11.6, a = k ? 6.3 * h() : 1; return [X, Y, Math.cos(a), Math.sin(a), k ? 0.12 + 0.3 * h() * h() : 0.75, k ? 0.4 : 0.7]; }))(hasard(77));
+const GRIFFES = ((h) => Array.from({ length: 11 }, (_, k) => { const X = k ? 20 * h() : 3.75, Y = k ? 12.5 * h() : 11.6, a = k ? 6.3 * h() : 1; return [X, Y, Math.cos(a), Math.sin(a), k ? 0.1 + 0.12 * h() : 0.4, k ? 0.3 : 0.5]; }))(hasard(77));
 const ECLATS = ((h) => Array.from({ length: 16 }, () => [20 * h(), 12.5 * h(), 0.02 + 0.035 * h() ** 2, 0.5 + 1.6 * h()]))(hasard(78));
 const pvcToit = () => surface('toit-pvc', 0xe2e6e9, 1024, (u, v) => {
   const x = u * 20, y = v * 12.5, f = fbm(x * 0.35, y * 0.35, 5), g = bruit(x * 11, y * 11), bal = fbm(x * 0.22 + 4, y * 1.5, 4);
   let c = melange([199, 206, 213], [166, 170, 172], 0.14 * rampe(0.35, 0.8, f) + 0.12 * rampe(0.45, 0.8, bal) + 0.05 * g);
-  // Deux coulures brunes nées un peu au-dessus du bord, de largeur inégale.
-  let t = 0; for (const [X, l, w, k] of [[1.25, 1.75, 0.05, 0.75], [1.62, 1.35, 0.028, 0.5], [2.9, 0.7, 0.02, 0.35]]) { const d = 12.5 - y; if (d > l || Math.abs(x - X) > 0.6) continue; const X1 = X + 0.16 * (fbm(d * 1.1, X * 9, 3) - 0.5) + 0.03 * d; t = Math.max(t, k * rampe(w * (1.5 + fbm(d * 3, X, 2)), w * 0.3, Math.abs(x - X1)) * rampe(l, l * 0.45, d) * (0.45 + 0.7 * bruit(d * 5, X))); }
-  t = Math.max(t, 0.5 * rampe(0.35, 0, 12.5 - y + 0.25 * (f - 0.5)) * rampe(8, 1, x), 0.22 * rampe(0.3, 0, 12.5 - y) * g);
-  c = melange(c, [104, 86, 58], t);
-  // Griffure courbe à côté, éraflures courtes, petits éclats sombres, deux points de peinture rouge.
-  let r = 0; for (const [X0, Y0, co, si, L, f0] of GRIFFES) { const X = x - X0, Y = y - Y0, p = X * co + Y * si, q = Math.abs(-X * si + Y * co - 0.12 * p * p); if (q < 0.03) r = Math.max(r, f0 * rampe(0.03, 0.008, q) * rampe(L, L * 0.6, Math.abs(p))); }
+  // Griffure courbe au coin gauche, éraflures de quelques millimètres, petits éclats sombres, deux points de peinture rouge.
+  let r = 0; for (const [X0, Y0, co, si, L, f0] of GRIFFES) { const X = x - X0, Y = y - Y0, p = X * co + Y * si, q = Math.abs(-X * si + Y * co - 0.12 * p * p); if (q < 0.022) r = Math.max(r, f0 * rampe(0.022, 0.01, q) * rampe(L, L * 0.6, Math.abs(p))); }
   for (const [X0, Y0, s, e] of ECLATS) { const X = x - X0, Y = y - Y0; if (Math.abs(X) < 0.15 && Math.abs(Y) < 0.3) r = Math.max(r, 0.75 * rampe(s, s * 0.5, Math.hypot(X, Y * e) + 0.05 * (bruit(x * 24, y * 24) - 0.4))); }
   c = melange(c, [74, 70, 62], r);
   for (const [X, Y] of [[11.7, 11.3], [7.1, 12.3]]) if (Math.abs(x - X) < 0.2 && Math.abs(y - Y) < 0.2) c = melange(c, [140, 44, 40], 0.8 * rampe(0.06, 0.03, Math.hypot(x - X, (y - Y) * 0.7) + 0.08 * (bruit(x * 20, y * 20) - 0.4)));
-  return [...c, 0.5 - 0.1 * r, 0.4 + 0.3 * t + 0.08 * f];
+  return [...c, 0.5 - 0.1 * r, 0.4 + 0.08 * f];
 }, { bumpScale: 0 });
-/** Chant scié du toit : jauni, noirci par endroits où les doigts et l'eau passent. u = 20 po. */
-const chantToit = () => surface('toit-chant', 0xc9c2ab, 512, (u, v) => {
-  const x = u * 20, y = v * 20, f = 0.5 * fbm(x * 0.7, y * 1.5 + 3, 4) + 0.5 * fbm(x * 3, y * 4, 3), g = bruit(x * 14, y * 14), s = Math.min(0.8, 0.5 * rampe(0.42, 0.68, f) * (0.5 + 0.7 * g) + 0.6 * rampe(4, 0.2, x) * (0.4 + 0.6 * g));
-  return [...melange([212, 208, 192], [92, 78, 56], s), 0.4 + 0.3 * g, 0.75];
-}, { bumpScale: 0.6 });
+/** Chant du toit : même blanc que le dessus, à peine grisé, quelques points de boue (P01). u = 20 po. */
+const chantToit = () => surface('toit-chant', 0xdadfe2, 512, (u, v) => {
+  const x = u * 20, y = v * 20, f = fbm(x * 0.5, y * 1.2 + 3, 4), g = bruit(x * 16, y * 16), s = Math.min(0.6, 0.12 * rampe(0.4, 0.75, f) + 0.07 * g + 0.5 * rampe(0.9, 0.97, bruit(x * 9 + 4, y * 9)));
+  return [...melange([196, 203, 209], [120, 113, 100], s), 0.5, 0.5 + 0.2 * s];
+}, { bumpScale: 0 });
 
 function caisson() {
   const { x0, x1, y0, p, dos, dev, e } = A, m = pvc(), w = x1 - x0;
@@ -263,7 +259,7 @@ function dessinEtiquette(x, W, Hh) {
   for (const [a, w, s] of [[W * 0.03, W * 0.13, 11], [W * 0.19, W * 0.16, 12], [W * 0.77, W * 0.19, 13]]) { texte(x, s === 12 ? 'MISE EN GARDE' : s === 11 ? 'ENTRETIEN' : 'INSPECTION MENSUELLE', a + w / 2, Hh * 0.075, Hh * 0.036, w); lignes(x, a, Hh * 0.13, w, 32, Hh * 0.0245, Hh * 0.008, '#3c3d40', s); }
   crasse(x, W, Hh, { seed: 9, voile: 0.08, bas: 0.1, points: 130, traits: 16, coul: 3 });
 }
-const rougeCyl = () => surface('peinture-cylindre', 0xb80e17, 1024, (u, v) => {
+const rougeCyl = () => surface('peinture-cylindre', 0xb80e17, 640, (u, v) => {
   // Émail rouge : éclaboussures de poussière de roc, voile au bas et sur l'épaule, petits coups.
   const f = fbm(u * 9, v * 7, 5), g = bruit(u * 170, v * 150), pt = rampe(0.87, 0.95, bruit(u * 110 + 7, v * 100)) * rampe(0.42, 0.6, fbm(u * 6 + 3, v * 5 + 1)) ;
   const s = Math.min(0.75, 0.38 * rampe(0.3, 0, v) * rampe(0.3, 0.65, f) + 0.5 * rampe(0.78, 0.95, v) * rampe(0.35, 0.7, f) + 0.5 * pt + 0.05 * g);
@@ -381,8 +377,9 @@ function grillage() {
   return lot((o) => {
     const g = M.galva, r = 0.08, h = hasard(4), x0 = -3, x1 = 37, y0 = -3, y1 = 27, zf = -EP - 0.24;
     for (let i = 0; i <= 20; i++) { const x = x0 + i * 2 + (h() - 0.5) * 0.06, y = y0 - 0; o.a(g, tuyau([[x, y + 0.01, zf], [x + (h() - 0.5) * 0.08, 12, zf], [x, y1, zf]], r, { seg: 3, radial: 8 })); }
-    for (let j = 0; j <= 14; j++) { const y = y0 + 0.9 + j * 2 + (h() - 0.5) * 0.06; o.a(g, tuyau([[x0 - 0.25, y, zf - 0.13], [17, y + (h() - 0.5) * 0.08, zf - 0.13], [x1 + 0.25, y, zf - 0.13]], r, { seg: 3, radial: 8 })); }
-    for (let i = 0; i <= 20; i++) for (let j = 0; j <= 14; j++) { const q = 0.92 + 0.16 * h(); o.a(g, new THREE.SphereGeometry(0.077, 10, 7), [x0 + i * 2, y0 + 0.9 + j * 2, zf - 0.065], [0, 0, 90 * h()], [q * 1.12, q, 0.95]); }
+    for (let j = 0; j <= 14; j++) { const y = y0 + 0.9 + j * 2 + (h() - 0.5) * 0.06; o.a(g, tuyau([[x0 - 0.25, y, zf - 0.12], [17, y + (h() - 0.5) * 0.08, zf - 0.12], [x1 + 0.25, y, zf - 0.12]], r, { seg: 3, radial: 8 })); }
+    // Soudure par résistance : les fils s'écrasent l'un dans l'autre ; un mince bourrelet inégal déborde, d'un côté surtout.
+    for (let i = 0; i <= 20; i++) for (let j = 0; j <= 14; j++) { const q = 0.074 + 0.028 * h(), a = 90 * Math.floor(4 * h()) + 45 + 30 * (h() - 0.5), d = 0.025 * h(); o.a(g, new THREE.SphereGeometry(1, 8, 4), [x0 + i * 2 + d * Math.cos(a * RAD), y0 + 0.9 + j * 2 + d * Math.sin(a * RAD), zf - 0.06], [0, 0, a], [q * 1.15, q * 0.85, 0.032]); }
   });
 }
 

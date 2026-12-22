@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as S from '../../viewer/shapes.js';
-import { mat, withFinish } from '../../viewer/materials.js';
+import { mat, matBoyau, withFinish } from '../../viewer/materials.js';
 
 export { S, THREE };
 export const PI = Math.PI;
@@ -197,14 +197,15 @@ export const tourne = (profil, m, axis = 'y', pos, seg = 32) => S.lathe(profil, 
 function emboutGeo(r) {
   return geoDe(
     T(S.nut(r * 2.7, r * 1.15, 'zinc'), [0, r * 0.58, 0]),
-    S.lathe([[0, r * 1.1], [r * 0.95, r * 1.1], [r * 0.95, r * 1.5], [r * 1.34, r * 1.6], [r * 1.38, r * 2.3], [r * 1.3, r * 2.45], [r * 1.38, r * 2.6], [r * 1.38, r * 3.3], [r * 1.3, r * 3.45], [r * 1.38, r * 3.6], [r * 1.36, r * 4.6], [r, r * 4.8]], 'zinc', { seg: 14 }),
+    S.lathe([[0, r * 1.1], [r * 1.05, r * 1.1], [r * 1.05, r * 1.6]], 'zinc', { seg: 14 }),
+    new THREE.Mesh(S.douilleSertie(r, { y0: r * 1.5, long: r * 3.3, R: r * 1.38 })),
   );
 }
 const embouts = new Map();
 export function boyauPts(points, r, { m = 'hose', bouts = true, radial = 10, mBout = 'zinc', pas = 2.2 } = {}) {
   const c = new THREE.CatmullRomCurve3(points.map(V), false, 'centripetal');
   const n = Math.max(10, Math.min(110, Math.round(c.getLength() / (r * pas))));
-  const o = new THREE.Mesh(new THREE.TubeGeometry(c, n, r, radial, false), mat(m));
+  const o = new THREE.Mesh(new THREE.TubeGeometry(c, n, r, radial, false), typeof m === 'string' ? matBoyau(points, m) : m);
   const g = G(o);
   if (bouts) {
     if (!embouts.has(r)) embouts.set(r, emboutGeo(r));

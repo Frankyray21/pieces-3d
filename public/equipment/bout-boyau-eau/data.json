@@ -19,15 +19,15 @@
   ],
   [
    "Identification",
-   "Buse de lavage réglable en laiton, du bout vers le boyau : pare-chocs en caoutchouc, manchon réglable (deux bandes de prise moletées), corps, écrou tournant femelle moleté et sa bague d'appui, contre-écrou six-pans en acier, raccord du boyau (filet mâle, six-pans, embout cannelé à 3 cannelures)"
+   "Buse de lavage réglable en laiton, du bout vers le boyau : pare-chocs en caoutchouc, manchon réglable (deux bandes de prise moletées), corps, écrou tournant femelle moleté et sa bague d'appui, contre-écrou six-pans en acier, raccord du boyau (filet mâle, six-pans, embout cannelé à gradins)"
   ],
   [
    "Échelle",
-   "Prise sur l'embout cannelé, supposé pour un boyau de 1 po (Ø ext. des cannelures ≈ 31 mm). Cotes à ±15 % (photo en plongée, de près)"
+   "Prise sur l'embout cannelé, supposé pour un boyau de 1 po (Ø ext. des cannelures ≈ 31 mm). Photo prise de près et en plongée : cotes redressées de la perspective, à ±15 %"
   ],
   [
    "Relevé sur la photo",
-   "Pare-chocs : Ø 51 mm × 12 mm. Manchon : Ø 36,8 mm × 68 mm, collet Ø 40 mm, bandes de prise Ø 38,8 mm. Écrou tournant : Ø 50 mm × 22 mm, deux bandes moletées. Contre-écrou : surplat 46 mm, 11 mm. Six-pans du raccord : surplat 36 mm, 13 mm. Embout cannelé : Ø 31 mm × 28 mm, passage Ø 20 mm. Longueur : 160 mm du pare-chocs au bout de l'embout"
+   "Pare-chocs : Ø 70 mm × 16 mm. Manchon : Ø 47 mm × 87 mm, collet évasé Ø 57 mm, bandes de prise Ø 48,6 mm. Écrou tournant : Ø 57 mm × 21,5 mm, deux bandes moletées. Contre-écrou : surplat 50 mm, 9 mm. Six-pans du raccord : surplat 36 mm, 13 mm. Embout cannelé : Ø 31 mm × 27 mm, passage Ø 20 mm. Longueur : 192 mm du pare-chocs au bout de l'embout"
   ],
   [
    "Réglage (supposé)",
@@ -68,7 +68,7 @@
      "RACCORD DU BOYAU : filet mâle, six-pans, embout cannelé",
      {
       "pseudo": true,
-      "note": "Filet mâle (1 po NPT supposé) visible entre les deux six-pans, six-pans de 36 mm en acier noirci, embout à 3 cannelures Ø 31 mm qui entre dans le boyau, lèvre du haut noircie."
+      "note": "Filet mâle (1 po NPT supposé) visible entre les deux six-pans, six-pans de 36 mm en acier noirci, embout à gradins de Ø 31 mm qui entre dans le boyau, bande lisse du bout noircie."
      }
     ],
     [
@@ -78,7 +78,7 @@
      "CONTRE-ÉCROU SIX-PANS EN ACIER",
      {
       "pseudo": true,
-      "note": "Surplat 46 mm, 11 mm d'épaisseur, acier noirci."
+      "note": "Surplat 50 mm, 9 mm d'épaisseur, acier noirci."
      }
     ],
     [
@@ -88,7 +88,7 @@
      "ÉCROU TOURNANT FEMELLE MOLETÉ EN LAITON, avec bague d'appui",
      {
       "pseudo": true,
-      "note": "Ø 50 mm × 22 mm : deux bandes moletées de part et d'autre d'une bande lisse ; bague d'appui en laiton bruni. Visse la buse sur le raccord du boyau."
+      "note": "Ø 57 mm × 21,5 mm : deux bandes moletées de part et d'autre d'une bande lisse ; bague d'appui en acier brun. Visse la buse sur le raccord du boyau."
      }
     ],
     [
@@ -98,7 +98,7 @@
      "CORPS DE LA BUSE avec pointeau",
      {
       "pseudo": true,
-      "note": "Col Ø 31 mm visible entre le manchon et l'écrou tournant ; noyau et pointeau au fond du nez du manchon (supposés, non visibles)."
+      "note": "Tige lisse Ø 37 mm visible entre le manchon et l'écrou tournant ; noyau et pointeau au fond du nez du manchon (supposés, non visibles)."
      }
     ],
     [
@@ -108,7 +108,7 @@
      "MANCHON RÉGLABLE EN LAITON, 2 bandes de prise moletées",
      {
       "pseudo": true,
-      "note": "Ø 36,8 mm × 68 mm, collet Ø 40 mm au-dessus du pare-chocs, nez percé Ø 16 mm. On le tourne pour régler le jet : concentré vissé, diffus dévissé d'un demi-tour (supposé). Taches sombres de la photo."
+      "note": "Ø 47 mm × 87 mm, collet évasé Ø 57 mm sur le pare-chocs, nez percé Ø 16 mm. On le tourne pour régler le jet : concentré vissé, diffus dévissé d'un demi-tour (supposé). Laiton bruni, taches sombres de la photo."
      }
     ],
     [
@@ -118,7 +118,7 @@
      "PARE-CHOCS EN CAOUTCHOUC",
      {
       "pseudo": true,
-      "note": "Ø 51 mm × 12 mm, noir, sur le nez du manchon."
+      "note": "Ø 70 mm × 16 mm, noir, sur le nez du manchon."
      }
     ]
    ]

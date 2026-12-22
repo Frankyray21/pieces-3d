@@ -53,7 +53,7 @@ function chapes() {
   for (const y of [YH, YB]) {
     o.push(enPlan(l, y - 0.75, y + 0.75, C.rouge, [[0, 0, 1.98], [0, 5.95, 1.6]]));
     for (const s of [1, -1]) o.push(T(tourne([[1.98, -0.13], [3.02, -0.13], [3.02, 0.1], [2.9, 0.16], [1.98, 0.16], [1.98, -0.13]].map(([a, b]) => [a * PO, b * PO]), 'steel', 'y', null, 40), [0, p(y + s * 0.75), 0], [s > 0 ? 0 : PI, 0, 0]));
-    for (const s of [1, -1]) o.push(cordon([[-7.25, y + (y > 0 ? -0.85 : 0.85), s * 1], [-7.25, y + (y > 0 ? -0.85 : 0.85), s * 9]], 0.014));
+    for (const s of [1, -1]) o.push(cordon([[-7.25, y + (y > 0 ? -0.85 : 0.85), s * 1], [-7.25, y + (y > 0 ? -0.85 : 0.85), s * 9]], 0.014), cordon([[-7.2, y + 0.8, s * 9.5], [-7.2, y + 0.8, s * 1]], 0.014));
   }
   // Cloison avant : échancrures rondes des vérins, grande fenêtre ovale, barre à deux trous au-dessus.
   const arc = (s) => Array.from({ length: 9 }, (_, i) => { const a = rad(-90 - (180 * i) / 8); return [s * (9.5 + 3.1 * Math.cos(a)), -6.8 + 3.1 * Math.sin(a)]; });

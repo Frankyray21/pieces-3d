@@ -9,17 +9,33 @@ de la fiche `docs/unites/lp12-4845.md` et des encombrements relevés autrefois s
 ## Organisation
 - `cotes.js` : repère (X vers l'avant, Y vers le haut, Z à droite, origine au sol sous l'articulation), essieux, bras, poses.
 - Un dossier par groupe ; `porteur/` assemble P028, P001 (transport) et F001 (forage), les boyaux de tête et la saleté.
-- Tracés calculés, à relancer si une tôle ou un orifice bouge : `porteur/boyaux-calcul.mjs` (bras, tête, stabilisateurs),
+- Tracés calculés, à relancer si une tôle ou un orifice bouge : `porteur/boyaux-calcul.mjs 900` (4 minutes ; bras, tête, stabilisateurs),
   `roulage/calcul-traces.mjs 750` (transmission) et `500 electrique`, `cassette/calcul-traces.mjs 340`.
+  Puis `calcul-cordes.mjs` (35 s) : cordes simulées de `raccords.js`, rangées dans `cordes.js` ; une corde absente du fichier est
+  simulée à l'ouverture (juste, mais lente).
+- `raccords.js` : raccords sertis JIC aux proportions du catalogue (zinc terni) et boyau dont les anneaux suivent la courbure.
+  Mêmes places que `_commun/raccords.js` : les tracés restent bons.
+- `tole.js` : tôles chanfreinées (tous les profils extrudés du dossier passent par elle). `soudure.js` : cordons de soudure.
+- `habillage.js` : entoure chaque vue ; étiquette les boyaux (`SANS`), réunit les circuits et préfixe par `lp-` ceux que la légende
+  de l'outil Circuits prendrait pour ceux d'une autre machine.
+- Avant de la tête : mêmes couleurs en transport et en forage (photos) : mandrin rouge, serre-tiges noir terni, plaque en acier brut
+  (`N.plaqueUsee` en transport, `N.plaqueBrute` au front). Les feuilles P014, P022, P023 seules gardent la peinture d'atelier.
+- `raccords.js` donne à chaque boyau `hose` l'une de quatre gommes, tirée de sa place, et ouvre les coudes plus serrés que 6,5 rayons.
+- Bras et mât allégés à 2 mm dans la machine entière (`allegerObjet`, `porteur/index.js`) ; `soudure.js` : cordons d'au moins 13 mm en vue d'ensemble.
+- `porteur/boyaux-formes.js` : gaine de textile plissée et boyaux de la tête.
+- Contrôle : `scripts/audit-raccords.mjs --eq lp12-4845 P001` puis `F001` : 444 bouts sur 444, rien d'autre.
 
 ## Règles demandées pour cette machine
 Plaque d'ancrage d'un seul morceau à fentes ; pine glissée à travers la fente du bas, qui ressort ; couette de boyaux
 qui repose et pend par son poids, jamais en arche libre.
 
 ## Supposé, faute de document
+- Cadre de fer plat derrière le boîtier électrique arrière (P065) : le manuel ne montre pas sa fixation.
 - Tracés de tous les boyaux et fils ; passage de la couette par-dessus le mât en transport.
 - Ordre des quatre voies du swivel ; lignes des stingers, de l'extension et de la table arrêtées à la plaque de passage
   de la glissière (leurs orifices ne sont pas dessinés au manuel).
+- Câble de la sonde de température du réservoir : contourne la cuve par l'arrière, deux colliers. Fils du côté du turbo : d'après la
+  photo pour les couleurs, tracés supposés.
 - Place de la bouteille d'extinction (aile droite) ; siège du passager sans accoudoirs (la largeur ne le permet pas).
 - Orifice droit du refroidisseur d'huile et bouchon 53 du réservoir ; raccord 8 de P083 coudé, blocs 10 et 13 déplacés
   de quelques centimètres pour dégager le capot.

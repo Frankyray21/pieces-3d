@@ -209,7 +209,7 @@ function jonction() {
 }
 /** Texte lu de l'arrière : plaque tournée de 180° (x décroissant de gauche à droite). */
 const plaqueDos = (cle, x0, y0, x1, y1, fond, dessin, trous, rivets) => at(group(plaque(cle, arrondi(-x1, y0, -x0, y1, 0.004), 0.003, fond, (c) => dessin(c, (x) => (x1 - x) * 1000, (y) => (y1 - y) * 1000), { rough: 0.45, px: 3.4, trous: trous.map(([x, y, r]) => [-x, y, r]), rivets: rivets.map(([x, y]) => [-x, y]) })), [0, 0, ZR - 0.0035], [0, PI, 0]);
-function dos() {
+function dos(branches) {
   const g = [], A = {};
   g.push(plaqueDos('dosBas', -0.345, 0.178, 0.345, 0.405, CREME, (c, X, Y) => {
     for (const [, x, y, n, b, s] of RACCORDS) { const h = Y(y) - n * 1.65 - 13; T(c, s, X(x), h, 7.2); rond(c, X(x) + (y > 0.3 ? n * 1.75 + 8 : -n * 1.75 - 8), Y(y) + 14, 4.2, TEINTE[b]); }
@@ -221,7 +221,7 @@ function dos() {
   }, HAUT.map(([, x, y, n]) => [x, y, n * 0.00125 + 0.0045]), [[-0.334, 1.184], [-0.071, 1.184], [-0.334, 0.976], [-0.071, 0.976], [-0.19, 1.184]]));
   g.push(plaqueDos('dosSetup', -0.342, 0.862, -0.218, 0.948, CREME, (c) => T(c, 'SETUP', 62, 11, 11), SETUP.map(([, x, y]) => [x, y, 0.0145]), [[-0.335, 0.94], [-0.225, 0.94], [-0.335, 0.87], [-0.225, 0.87]]));
   for (const [nom, x, y, n, b] of [...RACCORDS, ...HAUT, ...SETUP.map((s, i) => [...s, 8, i ? 'umBlue' : 'red'])]) {
-    const q = coupleur(n, b, { bouchonne: LIBRES.has(nom) }), h = q.userData.bout, z = ZR - 0.0065; // coupleurs libres : bouchon
+    const q = coupleur(n, b, { bouchonne: LIBRES.has(nom) && !branches.includes(nom) }), h = q.userData.bout, z = ZR - 0.0065; // coupleurs libres : bouchon
     g.push(at(pose(q, [0, 0, 0], [-PI / 2, 0, 0]), [x, y, z]), at(pose(droit(n), [0, 0, 0], [PI / 2, 0, 0]), [x, y, ZR + 0.006]));
     A[nom] = { p: [x, y, z - h], d: [0, 0, -1], r: RAY[n] };
   }
@@ -236,7 +236,8 @@ const E713 = () => fondre(box(0.03, 0.12, 0.004, TOLE, { pos: [-0.199, 1.283, 0.
 const E716 = () => fondre(box(0.05, 0.15, 0.003, TOLE, { pos: [-0.199, 1.323, 0.1515] }), [-1, 1].map((s) => [box(0.003, 0.15, 0.013, TOLE, { pos: [-0.199 + s * 0.026, 1.323, 0.1455] }), box(0.012, 0.15, 0.003, TOLE, { pos: [-0.199 + s * 0.02, 1.323, 0.1355] })]));
 const supports = () => fondre(E703(), E713(), E716());
 
-export function P078(api) {
+/** branches : coupleurs normalement bouchés (LIBRES) où une machine réelle branche un boyau. */
+export function P078(api, { branches = [] } = {}) {
   const p = (r, o, e = [0, 0, 0]) => api.part(r, o, e);
   api.add(bati());
   api.add(plaquesHaut());
@@ -268,7 +269,7 @@ export function P078(api) {
   p('4', devant(conges([[-0.347, 0.665], [0.347, 0.665], [0.347, 1.205], [-0.347, 1.205]], 0.006, 2), 0.002, TOLE, ZR - 0.0015, [[-0.12, 0.765, 0.06], ...HAUT.map(([, x, y]) => [x, y, 0.024]), ...SETUP.map(([, x, y]) => [x, y, 0.0142])]), [0, 0, -0.28]);
   p('3', devant(conges([[-0.347, 0.42], [0.347, 0.42], [0.347, 0.6645], [-0.347, 0.6645]], 0.006, 2), 0.002, TOLE, ZR - 0.0015, [[-0.16, 0.555, 0.055], cone(0.07, 0.5, 0.26, 0.6, 0.012)]), [0, 0, -0.28]);
   for (const [x, y] of [[-0.334, 0.682], [0.334, 0.682], [0.0, 0.682], [-0.334, 0.835], [-0.334, 0.434], [0.334, 0.434], [-0.334, 0.645], [0.334, 0.645]]) fixe([x, y, ZR - 0.0025], [0, 0, -1], [0, 0, -0.28]);
-  const [d, A] = dos(); api.add(d);
+  const [d, A] = dos(branches); api.add(d);
   // Sortie du haut du bloc d'eau (repère 6 de P079) : boyau vers l'émerillon de la tête.
   A.EAU = { ...nez(16, [0.382, 0.544, 0.1485 - droit(16).userData.bout], [0, 0, -1]), r: 0.0205, male: true };
   // Accessoires du dessus.

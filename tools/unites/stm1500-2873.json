@@ -14,13 +14,13 @@
   ],
   "racine": {
     "titleFr": "STM-1500, unité MRI 2873 : la machine telle que photographiée",
-    "note": "Unité réelle du registre. D'après ses photos : foreuse en place de travail pour un trou horizontal, mât à l'horizontale (non basculé), avancé de 0,6 m dans son support jusqu'à la paroi, treuil glissé vers l'avant sous le support (l'arrière du traîneau est vide), tête de rotation au milieu de sa course, tige dans le mandrin jusqu'au serre-tiges du pied, émerillon d'eau absent. Peinture rouge vive, propre (machine bien moins usée que les deux autres STM-1500 du registre) ; traîneau noir, gras et boueux au bas ; boyaux de la tête réunis sous une gaine spiralée, deux boyaux d'eau jaunes branchés à la tête (leur autre bout n'est pas visible sur les photos : il est montré bouché). Le tout sur un plancher de planches. La console, le groupe hydraulique et le tracé des boyaux au sol restent ceux du modèle de type : leurs photos montrent leurs panneaux de commande, pas leur place autour de la foreuse.",
+    "note": "Unité réelle du registre. D'après ses photos : foreuse en place de travail pour un trou horizontal, mât à l'horizontale (non basculé), avancé de 0,6 m dans son support jusqu'à la paroi, treuil avancé vers le support jusqu'au tube de fourche arrière du traîneau (les photos le montrent encore plus en avant, où celui du manuel ne tiendrait pas), tête de rotation au milieu de sa course, tige dans le mandrin jusqu'au serre-tiges du pied, émerillon d'eau absent. Peinture rouge vive, propre (machine bien moins usée que les deux autres STM-1500 du registre) ; traîneau noir, gras et boueux au bas ; boyaux de la tête réunis sous une gaine spiralée, deux boyaux d'eau jaunes du refroidisseur de la tête au bloc d'eau de la console (branchement supposé : leur autre bout n'est pas visible sur les photos). Le tout sur un plancher de larges madriers bruts. La console, le groupe hydraulique et le tracé des boyaux au sol restent ceux du modèle de type : leurs photos montrent leurs panneaux de commande, pas leur place autour de la foreuse.",
     "lignes": [
       [
         "4",
         "",
         1,
-        "PLANCHER (planches 3 × 8 sur madriers 6 × 6)",
+        "PLANCHER (madriers de 3 po sur traverses 6 × 6)",
         {
           "note": "Hors manuel, d'après les photos : plancher de la place de travail qui porte la machine."
         }
@@ -39,7 +39,7 @@
   "solY": 0,
   "assemblages": {
     "P010": {
-      "note": "Foreuse de l'unité MRI 2873, posée comme sur ses photos : mât à l'horizontale, avancé de 0,6 m dans son support, treuil glissé vers l'avant sous le support, tête de rotation au milieu de sa course, émerillon d'eau retiré (tige en place). Jambes non posées. Peinture rouge vive peu usée, traîneau et treuil noirs. Comme au modèle de type : garde-corps grillagé (page 1.13) et vérin d'avance supérieur (pages 1.12 et 1.15) non montés ; attelage non posé. Les sous-ensembles qui ont leur liste ouvrent leur page (dessins du manuel).",
+      "note": "Foreuse de l'unité MRI 2873, posée comme sur ses photos : mât à l'horizontale, avancé de 0,6 m dans son support, treuil avancé jusqu'au tube de fourche arrière, tête de rotation au milieu de sa course, émerillon d'eau retiré (tige en place). Jambes non posées. Peinture rouge vive peu usée, traîneau et treuil noirs. Comme au modèle de type : garde-corps grillagé (page 1.13) et vérin d'avance supérieur (pages 1.12 et 1.15) non montés ; attelage non posé. Les sous-ensembles qui ont leur liste ouvrent leur page (dessins du manuel).",
       "parts": [
         [
           "1",
@@ -72,7 +72,7 @@
           "WIRE LINE",
           {
             "link": "P042",
-            "note": "Sur l'unité 2873, le treuil est glissé vers l'avant sous le support d'avance, comme pour la position de trou ascendant du manuel : sur les photos prises de l'arrière, le tambour est sous le mât et l'arrière du traîneau est vide. Capot gardé en position haute (sa position n'est pas visible)."
+            "note": "Sur l'unité 2873, le treuil est avancé de 0,735 m vers le support : son bâti touche presque le tube de fourche arrière du traîneau. Les photos prises de l'arrière montrent un tambour encore plus en avant, sous le support, mais le treuil du manuel y recouperait les tubes de fourche et les poteaux. Capot rabattu (position basse de la page 8.0)."
           }
         ],
         [
@@ -215,7 +215,7 @@
           {
             "link": "P023",
             "pseudo": true,
-            "note": "En 3D : l'arrêt d'urgence à câble seulement (interrupteur Telemecanique XY2-CH sur son support, câble tendu le long du flanc du mât jusqu'à la plaque d'attache avant). Le garde-corps grillagé n'est pas monté (retiré du modèle à la demande de l'utilisateur)."
+            "note": "En 3D : l'arrêt d'urgence à câble seulement (interrupteur Telemecanique XY2-CH vissé à plat sur sa plaque, câble tendu le long du flanc +Z du mât jusqu'à la plaque d'attache avant). Le garde-corps grillagé n'est pas monté (retiré du modèle à la demande de l'utilisateur)."
           }
         ],
         [
@@ -280,5 +280,5 @@
       ]
     }
   },
-  "status": "Unité réelle MRI 2873 : STM-1500 en place de travail pour un trou horizontal, mât à l'horizontale, treuil sous le support, modélisée d'après 5 photos de la machine elle-même ; listes de pièces et pages du manuel du modèle STM-1500"
+  "status": "Unité réelle MRI 2873 : STM-1500 en place de travail pour un trou horizontal, mât à l'horizontale, treuil avancé vers le support, modélisée d'après 5 photos de la machine elle-même ; listes de pièces et pages du manuel du modèle STM-1500"
 }

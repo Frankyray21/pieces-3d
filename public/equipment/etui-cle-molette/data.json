@@ -32,7 +32,7 @@
   ],
   [
    "Fourreau",
-   "Ouvert en haut et en bas ; 50 mm de large à l'intérieur en haut, 38 mm en bas, 21,6 mm de profond"
+   "Ouvert en haut et en bas ; 50 mm de large à l'intérieur en haut, 38 mm en bas, 21,6 mm de profond ; devant affaissé et plis debout vers le bas, d'après l'allure sur la photo (dessin exact supposé)"
   ],
   [
    "Rivets",
@@ -40,7 +40,7 @@
   ],
   [
    "Passant de ceinture",
-   "Dos replié par-dessus la ceinture et repris par les rivets du bas : jour de 6 mm, hauteur libre d'environ 88 mm — supposé, caché sur la photo"
+   "Dos replié par-dessus la ceinture et repris par les rivets du bas : jour de 6 mm, hauteur libre d'environ 80 mm — supposé, caché sur la photo"
   ],
   [
    "Cuir",
@@ -48,7 +48,7 @@
   ],
   [
    "Clé rangée",
-   "Clé à molette de 12 po, mâchoires fermées : la tête dépasse de 67 mm au-dessus de l'étui, le manche de 111 mm au-dessous (photo : 59 mm et 119 mm)"
+   "Clé à molette de 12 po, mâchoires entrouvertes de 16 mm (jour lu sur la photo entre 12 et 25 mm, à 8 mm près) : la tête dépasse de 71 mm au-dessus de l'étui, le manche de 107 mm au-dessous (photo : 59 mm et 119 mm)"
   ],
   [
    "Ceinture",
@@ -56,7 +56,7 @@
   ],
   [
    "Export pour moteur de jeu",
-   "unreal/SM_Etui_Cle_A_Molette.glb (l'étui seul) et unreal/etui-avec-cle.glb (l'étui et la clé de 12 po rangée), glTF binaire, mètres — voir docs/etui-cle-molette-unreal.md"
+   "unreal/SM_Etui_Cle_A_Molette.glb (l'étui seul) et unreal/etui-avec-cle.glb (l'étui et la clé de 12 po rangée), glTF binaire, mètres ; ces fichiers contiennent encore l'ancien modèle — voir docs/etui-cle-molette-unreal.md"
   ]
  ],
  "weights": [],
@@ -73,7 +73,7 @@
     "P002",
     "P001"
    ],
-   "note": "Mise en situation, comme sur la photo reçue : l'étui pend à la ceinture, la clé à molette y est rangée manche en bas, mâchoires vers le haut. La clé descend dans le fourreau jusqu'à ce que les épaules de sa tête s'appuient sur la gueule, large de 50 mm à l'intérieur : la tête dépasse alors de 67 mm au-dessus de l'étui et le manche de 111 mm au-dessous (59 mm et 119 mm relevés sur la photo, à 8 mm près). La pose est calculée, pas relevée. Les mâchoires sont fermées : ouverte, la tige de la mâchoire mobile dépasserait du côté de la tête et buterait sur l'étui. Le tronçon de ceinture ne sert qu'à situer l'étui ; sa largeur est supposée.",
+   "note": "Mise en situation, comme sur la photo reçue : l'étui pend à la ceinture, la clé à molette y est rangée manche en bas, mâchoires vers le haut. La clé descend dans le fourreau jusqu'à ce que les épaules de sa tête s'appuient sur la gueule, large de 50 mm à l'intérieur : la tête dépasse alors de 71 mm au-dessus de l'étui et le manche de 107 mm au-dessous (59 mm et 119 mm relevés sur la photo, à 8 mm près). La pose est calculée, pas relevée. Les mâchoires sont entrouvertes de 16 mm : la photo montre un jour entre elles, lu entre 12 et 25 mm. La page P001 donne encore les dépassements de l'ancien modèle (67 et 111 mm). Le tronçon de ceinture ne sert qu'à situer l'étui ; sa largeur est supposée.",
    "parts": [
     [
      "1",
@@ -90,10 +90,10 @@
      "2",
      "",
      1,
-     "CLÉ À MOLETTE DE 12 PO, mâchoires fermées, rangée manche en bas",
+     "CLÉ À MOLETTE DE 12 PO, mâchoires entrouvertes, rangée manche en bas",
      {
       "pseudo": true,
-      "note": "Hors étui : c'est la clé de la page « Clé à molette (Westcott) de 12 po » du site (modèle d'OpenGameArt, CC0)."
+      "note": "Hors étui : c'est la clé de la page « Clé à molette (Westcott) de 12 po » du site."
      }
     ],
     [
@@ -124,7 +124,7 @@
      "DOS replié en passant de ceinture — bande de cuir de 3 po à 2 1/2 po de large",
      {
       "pseudo": true,
-      "note": "Une seule bande de 3,5 mm d'épais : elle monte contre la clé, se replie en haut par-dessus la ceinture et redescend derrière ; les deux épaisseurs se rejoignent en bas, serrées par les rivets. Jour de 6 mm pour la ceinture, hauteur libre d'environ 88 mm. Entièrement supposé : le dos est caché sur la photo."
+      "note": "Une seule bande de 3,5 mm d'épais : elle monte contre la clé, se replie en haut par-dessus la ceinture et redescend derrière ; les deux épaisseurs se rejoignent en bas, serrées par les rivets. Jour de 6 mm pour la ceinture, hauteur libre d'environ 80 mm. Entièrement supposé : le dos est caché sur la photo."
      }
     ],
     [

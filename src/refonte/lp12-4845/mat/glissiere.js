@@ -110,7 +110,7 @@ function goupille(x, s) {
 }
 
 export function P014(api, o = {}) { return allege(true, () => P014x(api, o)); }
-function P014x(api, { mandrinRouge = false, plaqueRouillee = false, branche = false } = {}) {
+function P014x(api, { mandrinRouge = false, plaque = null, terni = false, branche = false } = {}) {
   const m = C.rouge;
   api.part('7', sous(api, 'P019', [0, 0, 0], null, { leger: true }), [0, -0.3, 0]);
   api.part('4', sous(api, 'P016', [0, 0, 0], null, { leger: true }), [0, 0.12, 0]);
@@ -134,8 +134,8 @@ function P014x(api, { mandrinRouge = false, plaqueRouillee = false, branche = fa
   api.part('9', verinAvance(m), [0, -0.18, 0]);
   api.part('20', tx([[-0.05, 0.0495], [0.05, 0.0495], [0.05, 0.084], [-0.05, 0.084], [-0.05, 0.0495]].slice(0, 4).concat([]).reduce((a, p, i) => (i === 1 ? [...a, [-0.004, 0.0495], ...arc(0.008, 0.0565, 0.012, 180, 0, 8), [0.02, 0.0495], p] : [...a, p]), []), 0.09, C.acier, { x: VER.selle }), [0, 0.06, 0]);
   api.part('10', baseClamp(m), [0.15, 0.15, 0]);
-  api.part('11', sous(api, 'P023', CLAMP, null, { leger: true, capuchon: !branche }), [0.15, 0.45, 0]);
-  api.part('3', plaqueAncrage(plaqueRouillee ? N.plaqueBrute : m), [0.5, 0, 0]);
+  api.part('11', sous(api, 'P023', CLAMP, null, { leger: true, capuchon: !branche, terni }), [0.15, 0.45, 0]);
+  api.part('3', plaqueAncrage(plaque ? N[plaque] : m), [0.5, 0, 0]);
   api.part('5', sous(api, 'P018', [0, 0, 0], null, { leger: true }), [-0.1, 0.4, 0]);
   api.part('2', sous(api, 'P017', [0, 0, 0], null, { leger: true }), [-0.4, -0.15, 0]);
   api.part('6', supportStingers(m), [-0.2, 0.18, 0]);

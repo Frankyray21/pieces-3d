@@ -5,7 +5,7 @@
 // Repère : celui des prises données ; la pesanteur est −Y, sauf « pes » (vecteur, repère incliné du manipulateur).
 import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
-import { mat as matiere } from '../../viewer/materials.js';
+import { mat as matiere, matBoyau } from '../../viewer/materials.js';
 import { prise, prisePosee, raccord, corde } from '../_commun/raccords.js';
 import { M } from './base.js';
 
@@ -108,7 +108,7 @@ export function gaine(points, r, mat = 'hose', { radial = r > 0.0125 ? 12 : r > 
   const u = [0], a = new THREE.Vector3(), b = new THREE.Vector3(); c.getTangentAt(0, a);
   for (let i = 1; i < n; i++) { c.getTangentAt(i / n, b); if (a.dot(b) < 0.9926 || ((i + 1) / n - u.at(-1)) * L > 9 * r) { u.push(i / n); a.copy(b); } }
   u.push(1);
-  const geo = new THREE.TubeGeometry(new Reperee(c, u), u.length - 1, r, radial, false), m = new THREE.Mesh(geo, typeof mat === 'string' ? matiere(mat) : mat);
+  const geo = new THREE.TubeGeometry(new Reperee(c, u), u.length - 1, r, radial, false), m = new THREE.Mesh(geo, typeof mat === 'string' ? matBoyau(points, mat) : mat);
   geo.userData.edgeAngle = 70; m.userData.noEdges = true;
   return m;
 }

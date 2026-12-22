@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
-import { applyState, CRAIE, preparerBois, sectionPlane, edgeMaterial, setEdgeColor } from './materials.js';
+import { applyState, CRAIE, PHOTO, STUDIO_PROCHE, surfaceTexture, preparerBois, sectionPlane, edgeMaterial, setEdgeColor } from './materials.js';
 import { preparerRouille } from './usure.js';
 import { featureEdges } from './shapes.js';
 import { disposeObject } from './assembly.js';
@@ -25,7 +25,9 @@ const SPREAD = 0.9;
 const KEY_AZEL = [35, 60];
 // Clé à KEY_DIST rayons du modèle, éclairement KEY_LUX au centre.
 const KEY_DIST = 4;
-const KEY_LUX = 3.6;
+const KEY_LUX = 3.05;
+// Boîtes à lumière et parois du studio, pour les reflets : à STUDIO_DIST rayons du modèle (voir STUDIO_PROCHE).
+const STUDIO_DIST = 2.2;
 const FILL_AZEL = [-55, 10];
 const azEl = (az, el) => {
   const a = THREE.MathUtils.degToRad(az), e = THREE.MathUtils.degToRad(el);
@@ -46,8 +48,8 @@ vec3 CustomToneMapping( vec3 color ) {
   float x = min( color.r, min( color.g, color.b ) );
   color -= ${PIED.toFixed(2)} * ( x < 0.08 ? x - 6.25 * x * x : 0.04 );
   float peak = max( color.r, max( color.g, color.b ) );
-  if ( peak < 0.72 ) return color;
-  float newPeak = 1.0 - 0.0784 / ( peak - 0.44 );
+  if ( peak < 0.6 ) return color;
+  float newPeak = 1.0 - 0.16 / ( peak - 0.2 );
   color *= newPeak / peak;
   return mix( color, vec3( newPeak ), 1.0 - 1.0 / ( 0.2 * ( peak - newPeak ) + 1.0 ) );
 }`);
@@ -55,12 +57,12 @@ const TONE = { doux: [THREE.CustomToneMapping, 'CustomToneMapping'], neutral: [T
 
 // Studio : luminance du dôme (zénith, horizon, sol), courbe du dégradé
 // zénith-horizon et boîtes à lumière [largeur, hauteur, intensité, azimut,
-// élévation, teinte]. Fond sombre et grandes boîtes lumineuses, comme un
-// studio photo : volumes marqués, vernis saturés, reflets nets. Les faces
+// élévation, teinte]. Murs gris clair, sol sombre et grandes boîtes lumineuses,
+// comme un studio photo : flancs lisibles, métaux clairs, reflets nets. Les faces
 // verticales vues d'en haut reflètent le bas du studio : deux réflecteurs au
 // sol, sur les côtés, y dessinent un reflet (peintures noires lisibles).
 const STUDIO = {
-  dome: [0.32, 0.06, 0.16],
+  dome: [0.42, 0.26, 0.12],
   curve: 1.6,
   boxes: [
     [16, 10, 2.0, 0, 88], // zénithale
@@ -76,9 +78,9 @@ const STUDIO = {
 };
 
 /**
- * Studio photo (éclairage d'ambiance et reflets), sans ombre : dôme sombre
- * (zénith gris, horizon sombre, sol gris : ligne d'horizon dans les reflets
- * du vernis, renvoi de lumière sous les pièces), boîtes à lumière. Construit
+ * Studio photo (éclairage d'ambiance et reflets), sans ombre : dôme gris
+ * (zénith et murs clairs, sol sombre : ligne d'horizon dans les reflets du
+ * vernis et des métaux), boîtes à lumière. Construit
  * pour une vue depuis l'azimut 0 ; la scène le fait tourner avec la caméra.
  */
 function studioEnvironment(renderer, cfg = STUDIO) {
@@ -102,7 +104,14 @@ function studioEnvironment(renderer, cfg = STUDIO) {
   for (const [w, h, k, az, el, tint = [1, 1, 1]] of cfg.boxes) {
     const g = new THREE.Group();
     const col2 = new THREE.Color(k * tint[0], k * tint[1], k * tint[2]);
-    g.add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: col2, side: THREE.DoubleSide })));
+    // Toile plus claire au centre (l'ampoule est derrière) : dans une tôle plane, le reflet se dégrade au lieu d'un aplat.
+    const toile = new THREE.PlaneGeometry(w, h, 12, 12), q = toile.attributes.position, tc = [];
+    for (let i = 0; i < q.count; i++) {
+      const u = (2 * q.getX(i)) / w, v = (2 * q.getY(i)) / h, f = 0.5 + 1.12 * (1 - u * u) * (1 - v * v);
+      tc.push(f, f, f);
+    }
+    toile.setAttribute('color', new THREE.Float32BufferAttribute(tc, 3));
+    g.add(new THREE.Mesh(toile, new THREE.MeshBasicMaterial({ color: col2, vertexColors: true, side: THREE.DoubleSide })));
     const halo = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.2, h * 1.12), new THREE.MeshBasicMaterial({ color: col2.clone().multiplyScalar(0.3), side: THREE.DoubleSide }));
     halo.position.z = -0.05;
     g.add(halo);
@@ -176,6 +185,9 @@ const COMPOSITE = {
     cameraNear: { value: 0.1 },
     cameraFar: { value: 100 },
     toneMappingExposure: { value: 1 },
+    tBruit: { value: null },
+    versMonde: { value: new THREE.Matrix4() },
+    crasse: { value: 0 },
   },
   vertexShader: /* glsl */`
     precision highp float;
@@ -201,6 +213,9 @@ const COMPOSITE = {
     uniform vec2 texel;
     uniform float cameraNear;
     uniform float cameraFar;
+    uniform sampler2D tBruit;
+    uniform mat4 versMonde;
+    uniform float crasse;
     #include <tonemapping_pars_fragment>
     #include <colorspace_pars_fragment>
     in vec2 vUv;
@@ -223,9 +238,19 @@ const COMPOSITE = {
       float depth = texture2D(tDepth, vUv).x;
       // Occlusion seulement sur les pièces opaques, plafonnée : un simple
       // ombrage de creux, jamais une tache sombre.
-      float ao = depth < 1.0 && c.a > 0.9 ? mix(1.0, max(texture2D(tAO, vUv).r, 0.55), aoStrength) : 1.0;
+      float ao = depth < 1.0 && c.a > 0.9 ? max(texture2D(tAO, vUv).r, 0.35) : 1.0;
       vec3 rgb = c.a > 0.0001 ? c.rgb / c.a : vec3(0.0);
-      rgb = TONE_FN(rgb * ao);
+      float creux = (1.0 - ao) * aoStrength;
+      // Crasse des angles rentrants (pied des soudures, tour des boulons, joints) : poussière et vieille graisse déposées par
+      // plaques, serrées au fond de l'angle, en grains épars plus loin ; jamais un dégradé régulier, qui ferait une ombre.
+      vec4 pm = versMonde * vec4(vUv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+      vec3 pos = pm.xyz / pm.w;
+      vec3 nf = abs(cross(dFdx(pos), dFdy(pos)));
+      vec2 pq = nf.x > nf.y && nf.x > nf.z ? pos.zy : (nf.y > nf.z ? pos.xz : pos.xy);
+      float bl = textureLod(tBruit, pq * 2.3 + 0.17, 0.0).b, bf = texture2D(tBruit, pq * 11.0 + 0.43).a, bg = texture2D(tBruit, pq * 3.7).a;
+      float dep = smoothstep(0.13, 0.44, creux * (0.45 + 1.5 * bl) + (bf * 0.6 + bg * 0.4 - 0.5) * 0.35 * smoothstep(0.02, 0.2, creux)) * crasse;
+      rgb = mix(rgb, vec3(0.062, 0.053, 0.043), 0.8 * dep) * mix(vec3(1.0), vec3(0.42, 0.37, 0.32), creux * (1.0 - 0.6 * crasse));
+      rgb = TONE_FN(rgb);
       if (edgeStrength > 0.0 && depth < 1.0 && c.a > 0.9) {
         rgb = mix(rgb, edgeColor, silhouette(depth) * edgeStrength);
       }
@@ -319,6 +344,7 @@ export class Viewer {
     scene.add(this.key);
     for (const l of [this.fill, this.bounce, this.rim]) scene.add(l, l.target);
     CRAIE.value = 1; // peintures un peu ternies (materials.js)
+    PHOTO.value = 1; // vernis net, reflets qui ne brûlent pas, usure aux arêtes (materials.js, usure-shader.js)
     this.setLook({ tone: 'doux', exposure: 1 }); // exposition ajustée au thème
 
     this.grid = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), gridMaterial());
@@ -683,10 +709,12 @@ export class Viewer {
   }
 
   /**
-   * Rendu de tons et exposition. tone : 'doux' | 'neutral' | 'agx' | 'aces'.
+   * Rendu de tons et exposition. tone : 'doux' | 'neutral' | 'agx' | 'aces' ; photo : vernis et usure de la fiche
+   * pièce (1) ou des simulateurs (0), voir PHOTO dans materials.js.
    * Appliqué au rendu direct comme à la composition finale.
    */
-  setLook({ tone = this._tone || 'doux', exposure = this.renderer.toneMappingExposure } = {}) {
+  setLook({ tone = this._tone || 'doux', exposure = this.renderer.toneMappingExposure, photo = PHOTO.value } = {}) {
+    PHOTO.value = photo;
     const [tm, fn] = TONE[tone] || TONE.doux;
     this._tone = tone;
     this.renderer.toneMapping = tm;
@@ -740,6 +768,7 @@ export class Viewer {
     // ensuite orienté d'après la caméra à chaque image (_placeLights).
     const rad = Math.max(0.3, size.length() / 2);
     this._rig = { c: c.clone(), rad };
+    STUDIO_PROCHE.value.set(c.x, c.y, c.z, rad * STUDIO_DIST);
     this.key.intensity = KEY_LUX * Math.pow(rad * KEY_DIST, this.key.decay);
     const vd = this.model.view.dir || [1, 0.65, 1.1];
     this._placeLights(THREE.MathUtils.radToDeg(Math.atan2(vd[2], vd[0])));
@@ -1289,6 +1318,15 @@ export class Viewer {
     return { axis, pos: 0.5, flip: view[axis] < 0 };
   }
 
+  /** Place (0,05 à 0,95) du milieu d'une pièce le long de axis, dans la boîte du modèle entier (0,5 : pièce introuvable). */
+  sectionPosOf(path, axis) {
+    const objs = this.resolve(path);
+    if (!objs.length) return 0.5;
+    const [a, b] = this._atTargets(() => [[this.model.root], objs].map((l) => { const q = new THREE.Box3(); l.forEach((o) => q.expandByObject(o)); return q; }));
+    const l = a.max[axis] - a.min[axis], pos = ((b.min[axis] + b.max[axis]) / 2 - a.min[axis]) / l;
+    return Number.isFinite(pos) ? Math.min(0.95, Math.max(0.05, pos)) : 0.5;
+  }
+
   _sectionBox() {
     const objs = this.section.scope === 'selection' && this.selectedObjs.length ? this.selectedObjs : [this.model.root];
     return this._atTargets(() => { const b = new THREE.Box3(); objs.forEach((o) => b.expandByObject(o)); return b; });
@@ -1611,6 +1649,7 @@ export class Viewer {
       mat.uniforms.tColor.value = rt.texture;
       mat.uniforms.tDepth.value = depthTexture;
       mat.uniforms.tAO.value = gtao.gtaoMap;
+      mat.uniforms.tBruit.value = surfaceTexture();
       mat.uniforms.edgeColor.value.setHex(this.theme?.edge ?? 0x16181b);
       this.post = { rt, gtao, quad: new FullScreenQuad(mat), w, h, aw, ah };
     } else if (this.post.w !== w || this.post.h !== h || this.post.aw !== aw) {
@@ -1640,7 +1679,9 @@ export class Viewer {
       const p = this._ensurePost();
       const u = p.quad.material.uniforms;
       u.toneMappingExposure.value = r.toneMappingExposure;
-      u.aoStrength.value = useAO ? 0.5 : 0;
+      u.aoStrength.value = useAO ? 0.85 : 0;
+      u.crasse.value = useAO ? 1 : 0;
+      u.versMonde.value.copy(this.camera.matrixWorld).multiply(this.camera.projectionMatrixInverse);
       u.edgeStrength.value = this.edgesVisible ? 0.85 : 0;
       u.cameraNear.value = this.camera.near;
       u.cameraFar.value = this.camera.far;
@@ -1648,8 +1689,8 @@ export class Viewer {
       r.setRenderTarget(p.rt);
       r.render(this.scene, this.camera);
       if (useAO) {
-        // Creux fins seulement : 1,5 à 4 cm selon le zoom, jamais une ombre.
-        const rad = THREE.MathUtils.clamp(dist * 0.006, 0.015, 0.04);
+        // Creux fins seulement : 1,5 à 8 cm selon le zoom, jamais une ombre.
+        const rad = THREE.MathUtils.clamp(dist * 0.012, 0.015, 0.08);
         p.gtao.updateGtaoMaterial({ radius: rad, thickness: rad });
         p.gtao.render(r, null, p.rt);
       }

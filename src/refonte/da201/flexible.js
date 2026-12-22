@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { raccord } from '../_commun/raccords.js';
 import * as S from '../../viewer/shapes.js';
 import { M, fus } from './outils.js';
+import { matBoyau } from '../../viewer/materials.js';
 
 const V = (p) => (p.isVector3 ? p.clone() : new THREE.Vector3(...p));
 
@@ -64,7 +65,7 @@ export function tuyau(P, r, mat = 'hose', { radial = r > 0.02 ? 12 : r > 0.0125 
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   g.userData.edgeAngle = 80;
-  return new THREE.Mesh(g, M(mat));
+  return new THREE.Mesh(g, mat === 'hose' ? matBoyau(P) : M(mat));
 }
 
 const profils = new Map();

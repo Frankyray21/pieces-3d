@@ -10,4 +10,17 @@ données publiées reprises dans la fiche. Aucun plan.
   « LINCOLN » et de « CAUTION » ; tour du piston, nervure, bossages de sortie et du bouchon ; coudes de la rallonge.
 - **Supposé** : intérieur de la tête (alésage et canaux, sans clapets), piston Ø 9,5 mm, épaisseurs des tôles (2 et 1,7 mm), têtes des
   axes, poussoir, ressort, fentes du coupleur (caché par un bouton sur la photo).
-- Les petites lignes sous « CAUTION » sont illisibles sur la photo : dessinées en tirets, sans texte inventé.
+- Les petites lignes sous « CAUTION » sont illisibles sur la photo : dessinées en traits serrés, sans texte inventé.
+
+## Ronde 2
+- Petite tige ronde de la tête : relevée sur la photo redressée (Ø 6,6 mm, dépasse de 22 mm environ, au-dessus de la sortie, sous l'œil
+  de la biellette) ; profondeur (z) supposée, rôle non lisible. Embase à pans au bout du bossage de sortie : formes vues, cote de 17,5 mm estimée.
+- Corrigé d'après les juges : bleu-gris foncé satiné sans taches, éclats seulement aux bords, poussière dans les gorges ; inscriptions
+  estampées en relief ; congés de la fonte plus fermes ; collet bombé jusqu'à la tête (plus de jour).
+
+### Tour 2
+- Petite tige raccourcie, épaissie et penchée de 9° vers la biellette (sur la photo elle finit juste après la sortie ; à l'image, son
+  écart avec l'axe du corps n'est que d'un ou deux degrés, l'inclinaison est donc estimée).
+- Biellette en étrier : dos rabattu entre les deux flasques. Gorges du corps presque effacées, bouchon arrière à bague large, épaulement
+  puis cône, comme sur la photo. Collet propre, levier zingué clair et lisse, bleu ardoise brillant sans éclats.
+- Lignes sous « CAUTION » : illisibles sur la photo, montrées comme un estampage usé presque effacé.

@@ -10,7 +10,7 @@ const LONG = 4.25, DEP = 2.3;
 function embout(r) {
   const k = `${r}:${ETAT.leger}`; if (bouts.has(k)) return bouts.get(k).clone();
   const o = ETAT.leger ? fondre(S.lathe([[r * 0.7, 0], [r * 1.3, 0], [r * 1.3, r * 1.3], [r * 0.9, r * 1.4]], Z, { seg: 6 }), S.lathe([[r * 0.9, r * 1.4], [r * 1.24, r * 1.7], [r * 1.24, r * LONG], [r * 0.98, r * LONG]], Z, { seg: r > 0.015 ? 12 : 8 }))
-    : fondre(hexa(r * 2.45, 0, r * 1.3, Z), S.lathe([[r * 1.12, r * 1.25], [r * 1.12, r * 1.42], [r * 0.8, r * 1.5], [r * 0.8, r * 1.66], [r * 1.2, r * 1.78], [r * 1.28, r * 1.9], ...[2.2, 2.75, 3.3, 3.85].flatMap((y) => [[r * 1.28, r * y], [r * 1.18, r * (y + 0.08)], [r * 1.18, r * (y + 0.24)], [r * 1.28, r * (y + 0.32)]]), [r * 1.28, r * (LONG - 0.08)], [r * 1.22, r * LONG], [r * 0.98, r * LONG], [r * 0.98, r * 3.4]], Z, { seg: r > 0.015 ? 30 : 18 }));
+    : fondre(hexa(r * 2.45, 0, r * 1.3, Z), S.lathe([[r * 1.12, r * 1.25], [r * 1.12, r * 1.42], [r * 0.8, r * 1.5], [r * 0.8, r * 1.66], [r * 1.1, r * 1.78], [r * 1.1, r * 1.9]], Z, { seg: r > 0.015 ? 30 : 18 }), new THREE.Mesh(S.douilleSertie(r, { y0: r * 1.76, long: r * (LONG - 1.76), R: r * 1.28 })));
   bouts.set(k, o); return o.clone();
 }
 /** A, B : orifices { p, d } (nez mâles) ; via : points de passage ; tenus : points fixes (colliers) ; lisse : tours de lissage. */

@@ -32,23 +32,35 @@ export function contour(pts, pas = 0.35) {
   return out;
 }
 
-/** Distance signée à un polygone (mémorise le dernier point : une colonne de la grille ne coûte qu'un calcul). */
-export function distance(poly) {
-  const n = poly.length, S = new Float64Array(n * 5);
+/**
+ * Distance signée à un polygone. Le plan est quadrillé : chaque carreau retient, à sa première lecture, les seuls côtés qui
+ * peuvent y être les plus proches, et s'il est tout entier dedans ou dehors. Le dernier point est mémorisé (une colonne de la
+ * grille ne coûte qu'un calcul).
+ */
+export function distance(poly, carreau = 2) {
+  const n = poly.length, S = new Float64Array(n * 5), cases = new Map(), demi = carreau * Math.SQRT1_2;
   poly.forEach(([x, y], i) => { const [u, v] = poly[(i + 1) % n], dx = u - x, dy = v - y; S.set([x, y, dx, dy, 1 / (dx * dx + dy * dy || 1)], i * 5); });
+  let tour = 0; for (let i = 0; i < n; i++) { const [x, y] = poly[i], [u, v] = poly[(i + 1) % n]; tour += x * v - u * y; } // sens de parcours
+  const carre = (x, y, i) => { const px = x - S[i], py = y - S[i + 1], dx = S[i + 2], dy = S[i + 3]; let t = (px * dx + py * dy) * S[i + 4]; t = t < 0 ? 0 : t > 1 ? 1 : t; const ex = px - dx * t, ey = py - dy * t; return ex * ex + ey * ey; };
+  const dedans = (x, y) => { let o = false; for (let i = 0; i < n * 5; i += 5) { const px = x - S[i], py = y - S[i + 1], dy = S[i + 3]; if ((py < 0) !== (py - dy < 0) && px < (S[i + 2] * py) / dy) o = !o; } return o; };
   let lx = NaN, ly = NaN, ld = 0;
   return (x, y) => {
     if (x === lx && y === ly) return ld;
-    let d = 1e18, dedans = false;
-    for (let i = 0; i < n * 5; i += 5) {
-      const px = x - S[i], py = y - S[i + 1], dx = S[i + 2], dy = S[i + 3];
-      let t = (px * dx + py * dy) * S[i + 4]; t = t < 0 ? 0 : t > 1 ? 1 : t;
-      const ex = px - dx * t, ey = py - dy * t, q = ex * ex + ey * ey;
-      if (q < d) d = q;
-      if ((py < 0) !== (py - dy < 0) && px < (dx * py) / dy) dedans = !dedans;
+    const a = floor(x / carreau), b = floor(y / carreau), cle = (a + 2000) * 4096 + b + 2000; let c = cases.get(cle);
+    if (!c) {
+      const cx = (a + 0.5) * carreau, cy = (b + 0.5) * carreau, D = []; let m = 1e18;
+      for (let i = 0; i < n; i++) { D.push(sqrt(carre(cx, cy, i * 5))); m = min(m, D[i]); }
+      c = { cotes: D.map((d, i) => (d <= m + 2 * demi + 1e-9 ? i * 5 : -1)).filter((i) => i >= 0), sens: m > demi + 1e-9 ? (dedans(cx, cy) ? -1 : 1) : 0 };
+      cases.set(cle, c);
+    }
+    let d = 1e18, k = 0; for (const i of c.cotes) { const q = carre(x, y, i); if (q < d) { d = q; k = i; } }
+    let s = c.sens;
+    if (!s) { // le côté le plus proche donne le sens, sauf en face d'un sommet
+      const px = x - S[k], py = y - S[k + 1], t = (px * S[k + 2] + py * S[k + 3]) * S[k + 4];
+      s = t > 1e-6 && t < 1 - 1e-6 ? ((S[k + 2] * py - S[k + 3] * px) * tour > 0 ? -1 : 1) : dedans(x, y) ? -1 : 1;
     }
     lx = x; ly = y;
-    return (ld = dedans ? -sqrt(d) : sqrt(d));
+    return (ld = sqrt(d) * s);
   };
 }
 
@@ -70,13 +82,15 @@ export function axe(zones) {
  * aretes : arrondis entre une face à plat (|y| = h) et une paroi droite, [{ d, h, r, creux }] : d(x, z) distance dans le
  * plan, négative du côté de la face ; les sommets sont rangés sur les deux bords de l'arrondi (reflet net, sans
  * dentelure). teinte(x, y, z) : facteur de couleur.
+ * Grille couchée : si f lit x à travers couche(x, z), donner aussi brute, la même pièce sans détour ; les creux se mesurent
+ * alors en vrais millimètres.
  * La grille doit déborder la pièce de plus d'une cellule de chaque côté, sinon la peau reste ouverte.
  */
-export function mailler(f, X, Y, Z, { ombre = 0.5, aretes = [], teinte = null } = {}) {
+export function mailler(f, X, Y, Z, { ombre = 0.5, aretes = [], teinte = null, brute = f, couche = null } = {}) {
   const nx = X.length, ny = Y.length, nz = Z.length, V = new Float32Array(nx * ny * nz), id = (i, j, k) => (i * nz + k) * ny + j;
   for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) V[id(i, j, k)] = f(X[i], Y[j], Z[k]);
-  const grad = (x, y, z) => {
-    const h = 0.02, a = f(x + h, y - h, z - h), b = f(x - h, y - h, z + h), c = f(x - h, y + h, z - h), d = f(x + h, y + h, z + h);
+  const grad = (x, y, z, F = f) => {
+    const h = 0.02, a = F(x + h, y - h, z - h), b = F(x - h, y - h, z + h), c = F(x - h, y + h, z - h), d = F(x + h, y + h, z + h);
     const gx = a - b - c + d, gy = -a - b + c + d, gz = -a + b - c + d, l = hypot(gx, gy, gz) || 1;
     return [gx / l, gy / l, gz / l];
   };
@@ -97,7 +111,7 @@ export function mailler(f, X, Y, Z, { ombre = 0.5, aretes = [], teinte = null } 
     vus.set(cle, h);
     return h;
   };
-  const P = [], N = [], C = [], sommet = new Int32Array(nx * ny * nz).fill(-1);
+  const P = [], N = [], C = [], K = [], sommet = new Int32Array(nx * ny * nz).fill(-1);
   const poser = (i, j, k) => {
     let s = 0; for (let c = 0; c < 8; c++) if (V[id(i + (c & 1), j + ((c >> 1) & 1), k + (c >> 2))] < 0) s |= 1 << c;
     if (s === 0 || s === 255) return;
@@ -136,7 +150,10 @@ export function mailler(f, X, Y, Z, { ombre = 0.5, aretes = [], teinte = null } 
     sommet[id(i, j, k)] = P.length / 3;
     P.push(x / 1000, y / 1000, z / 1000); N.push(n[0], n[1], n[2]);
     // Creux : la surface voisine est plus proche que si la face était seule.
-    let o = 0; for (const l of [0.7, 1.8, 4]) o += max(0, 1 - f(x + n[0] * l, y + n[1] * l, z + n[2] * l) / l) / 3;
+    const X0 = couche ? couche(x, z) : x, n0 = couche ? grad(X0, y, z, brute) : n;
+    let o = 0; for (const l of [0.7, 1.8, 4]) o += max(0, 1 - brute(X0 + n0[0] * l, y + n0[1] * l, z + n0[2] * l) / l) / 3;
+    // Humidité : elle reste au plus profond des creux, plus ou moins selon l'endroit (attribut lu par rouiller()).
+    K.push(min(1, o * 1.9) * (0.62 + 0.38 * Math.sin(x * 0.13 + z * 0.09 + 1.7 * Math.sin(z * 0.045 + 0.8))));
     const t = (1 - ombre * min(1, o * 1.6)) * (teinte ? teinte(x, y, z) : 1);
     C.push(t, t * (0.985 + 0.015 * t), t * (0.95 + 0.05 * t));
   };
@@ -159,6 +176,7 @@ export function mailler(f, X, Y, Z, { ombre = 0.5, aretes = [], teinte = null } 
   geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  geo.setAttribute('aCreux', new THREE.Float32BufferAttribute(K, 1));
   geo.setIndex(I);
   geo.userData.edgeAngle = 179; // l'arrondi de forge se lit à ses reflets : pas de contour tracé
   geo.userData.cm3 = volume(geo);

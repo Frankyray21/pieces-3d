@@ -1,4 +1,5 @@
 // Petites pièces et matières propres au groupe « mat » (glissière DR-0119, X-Spec, Boyles).
+import { filet } from '../soudure.js';
 import * as THREE from 'three';
 import { withFinish } from '../../../viewer/materials.js';
 import { S, G, T, C, PI, tuyau, versAxe, barre, prise, fondre, tx as tx0, ty as ty0, tz as tz0 } from '../commun.js';
@@ -10,13 +11,19 @@ const matiere = (nom, p, fin, reg) => {
 };
 export const N = {
   // Visserie grade 8 zinguée jaune.
-  get jaune() { return matiere('zincJaune4845', { color: 0xb08a3e, metalness: 0.72, roughness: 0.42 }, 'machined', { fine: 0.08 }); },
+  get jaune() { return matiere('zincJaune4845', { color: 0x8f7a4c, metalness: 0.7, roughness: 0.52 }, 'machined', { fine: 0.08 }); },
   get usine() { return matiere('usine4845', { color: 0x8d9092, metalness: 0.82, roughness: 0.38 }, 'machined', { fine: 0.1 }); },
   // Mandrin au front : rouge de la photo ; tambour central noirci par la graisse et la chaleur.
   get rougeMandrin() { return matiere('rouge-4845-mandrin', { color: 0x9a1619, metalness: 0, roughness: 0.46, clearcoat: 0.45, clearcoatRoughness: 0.28 }, 'paint', { tint: 0.22, rough: 0.3, wave: 0.008 }); },
   get brunMandrin() { return matiere('brun-4845-mandrin', { color: 0x4a2620, metalness: 0.15, roughness: 0.5 }, 'cast', { tint: 0.28, fine: 0.06 }); },
   // Plaque d'ancrage au front : acier brut, rouille brun gris, restes de peinture (photo).
   get plaqueBrute() { return matiere('acier-4845-plaque', { color: 0x7c7064, metalness: 0.34, roughness: 0.72 }, 'paintRust', { fine: 0.14, tint: 0.3, large: 0.4, rust: 0.13 }); },
+  // La même plaque hors du trou : acier brut gris brun, moins rouillé, faces frottées.
+  get plaqueUsee() { return matiere('acier-4845-plaque-usee', { color: 0x857b70, metalness: 0.42, roughness: 0.62 }, 'paintRust', { fine: 0.12, tint: 0.24, large: 0.4, rust: 0.06 }); },
+  // Serre-tiges : noir terni, usé jusqu'au gris (photo de la tête).
+  get noirTerni() { return matiere('noirTerni4845', { color: 0x313130, metalness: 0.28, roughness: 0.56 }, 'cast', { fine: 0.09, tint: 0.3, large: 0.5 }); },
+  // Bagues, broche et coiffes frottées par les tiges.
+  get poli() { return matiere('acierPoli4845', { color: 0xb9b2a4, metalness: 0.9, roughness: 0.24 }, 'machined', { fine: 0.06 }); },
   // Rails en V de la glissière : acier frotté et gras, sombre.
   get rail() { return matiere('rail4845', { color: 0x54524e, metalness: 0.5, roughness: 0.46 }, 'machined', { fine: 0.12 }); },
   get teflon() { return matiere('teflon4845', { color: 0xdcdad2, metalness: 0, roughness: 0.55 }, 'plastic'); },
@@ -29,7 +36,7 @@ let leger = false;
 export const allege = (oui, f) => { const avant = leger; leger = avant || !!oui; try { return f(); } finally { leger = avant; } };
 export const estLeger = () => leger;
 /** Cordon de soudure ; ruban simple dans les vues d'ensemble. */
-export const soud = (pts, e = 0.008, m = 'red') => leger ? G(pts.slice(1).map((p, i) => S.rod(pts[i], p, e * 0.55, m, 5))) : S.weld(pts, e, m);
+export const soud = (pts, e = 0.008, m = 'red') => filet(pts, e * 1.25, m, { leger });
 
 /** Jeu de boulons en un maillage ; simple tête et rondelle dans les vues d'ensemble. */
 export const jeu = (pts, d, len, m, { axis = 'y', washer = true, head = 'hex' } = {}) => {
@@ -54,12 +61,11 @@ function chc(p, axis, d, len, m) {
   return o;
 }
 const dec = (p, axis, h) => { const q = [...p], s = axis[0] === '-' ? -1 : 1; q[{ x: 0, y: 1, z: 2 }[axis.slice(-1)]] += s * h; return q; };
-/** Rondelle posée au point p (face d'appui), épaisseur e. */
-const disque = (R, r, e, m, axis, p) => S.lathe([[R, -e / 2], [R, e / 2], [r, e / 2]], m, { axis: axis.slice(-1), seg: 14, pos: dec(p, axis, e / 2) });
-export const plate = (p, axis, R, r, e, m = 'zinc') => leger ? G(disque(R, r, e, m, axis, p), axis[0] === '-' ? disque(R, r, -e, m, axis, p) : null) : S.ring(R, r, e, m, { axis: axis.slice(-1), seg: 18, pos: dec(p, axis, e / 2) });
+/** Rondelle posée au point p (face d'appui), épaisseur e ; dans les vues d'ensemble, sans la face cachée. */
+export const plate = (p, axis, R, r, e, m = 'zinc') => leger ? S.lathe([[R, 0], [R, e * 0.8], [R * 0.94, e], [r, e]], m, { axis, seg: 14, pos: p }) : S.ring(R, r, e, m, { axis: axis.slice(-1), seg: 18, pos: dec(p, axis, e / 2) });
 /** Rondelle fendue (Grower). */
 export function fendue(p, axis, d, m = 'zinc') {
-  if (leger) return S.lathe([[d * 0.86, 0], [d * 0.86, d * 0.22]], m, { axis: axis.slice(-1), seg: 10, pos: dec(p, axis, axis[0] === '-' ? d * 0.22 : 0) });
+  if (leger) return S.lathe([[d * 0.86, 0], [d * 0.86, d * 0.22], [d * 0.5, d * 0.22]], m, { axis, seg: 12, pos: p });
   const e = d * 0.22, o = S.extrude([...Array(17)].map((_, i) => { const a = 0.12 + (i / 16) * (2 * PI - 0.24); return [Math.cos(a) * d * 0.86, Math.sin(a) * d * 0.86]; }).concat([...Array(17)].map((_, i) => { const a = 2 * PI - 0.12 - (i / 16) * (2 * PI - 0.24); return [Math.cos(a) * d * 0.53, Math.sin(a) * d * 0.53]; })), e, m);
   const g = G(o); versAxe([0, 0, 0], [0, 0, 1]); const k = axis.slice(-1); if (k === 'x') o.rotation.y = PI / 2; if (k === 'y') o.rotation.x = PI / 2;
   g.position.set(...dec(p, axis, e / 2)); return g;

@@ -18,9 +18,11 @@
 //  - maj(o) à chaque image, après la caméra et avant le rendu ; apres() juste après le rendu ;
 //  - rects() : places à laisser libres (repère des calques) ; montrer(on) ; liberer().
 import * as THREE from 'three';
+import { ECART_U, avanceReglage, SERRE } from './coupe-coups.js'; // (écart)
 import { esc } from './outils.js';
 import { POSE } from './pression-eau.js';
 import { COUPS, avanceEclat, creerEclats, eclatVerrous } from './coupe-coups.js';
+import { IDEES_VUES } from './coupe-pieces.js';
 
 const PROTO = THREE.Material.prototype;
 const TAU = 2 * Math.PI;
@@ -40,14 +42,17 @@ const IDEES = {
     [0.42, 'La bit (couronne) tourne, le core (carotte) ne tourne pas', 'Le centre reste entier et monte dans l\'inner tube (tube intérieur).'],
   ],
   roulements: [
-    ['Les rods (tiges) tournent, l\'inner tube reste immobile', 'Un tube qui tournerait casserait et userait le core (carotte).'],
+    ['Les rods (tiges) partent, l\'inner tube reste immobile', 'Un tube qui tournerait casserait et userait le core (carotte).'],
     [0.47, 'Les thrust bearings (roulements) séparent les deux', 'Leurs billes roulent entre ce qui tourne et ce qui ne tourne pas.'],
   ],
-  eau: ['L\'eau traverse la tête, puis descend entre les tubes', 'Le landing shoulder (épaulement) posé ferme le passage autour de la tête.'],
+  eau: [
+    ['Le landing shoulder (épaulement) barre la route à l\'eau', 'Posé sur sa bague, il ferme le tour de la tête.'],
+    [0.32, 'L\'eau traverse la tête, puis descend entre les tubes', 'C\'est son seul chemin vers la bit (couronne).'],
+  ],
   ecart: [
-    ['Le spindle (broche) règle l\'inner tube gap (écart)', 'À la surface : on desserre le lock nut (contre-écrou), on tourne, on resserre.'],
-    [0.3, 'Un petit gap (écart) laisse sortir l\'eau au fond', 'Trop petit : la bit (couronne) chauffe. Trop grand : le core (carotte) est lavé.'],
-    [0.77, 'Roc tendre : un gap (écart) plus petit', 'Moins d\'eau touche le core (carotte) : il est moins lavé.'],
+    ['Un petit gap (écart) laisse sortir l\'eau au fond', 'Trop petit : la bit (couronne) chauffe. Trop grand : le core (carotte) est lavé.'],
+    [ECART_U[0], 'À la surface, le spindle (broche) règle le gap (écart)', 'On desserre le lock nut (contre-écrou), on tourne, on resserre.'],
+    [ECART_U[1], 'Roc tendre : un gap (écart) plus petit', 'Moins d\'eau touche le core (carotte) : il est moins lavé.'],
   ],
   verrous: [
     ['Latches (verrous) sortis : ils tiennent le tube en place', 'Un ressort les garde sortis sous le locking coupling (raccord).'],
@@ -66,7 +71,10 @@ const IDEES = {
     ['Le core lifter (arrache-carotte) serre, on tire', 'Bague fendue dans un cône : plus on tire, plus elle serre.'],
     [COUPS.casse, 'Le core (carotte) casse au fond', 'La force passe par la bit (couronne), pas par la tête.'],
   ],
-  descend: ['L\'overshot va chercher le tube plein', 'Seul l\'inner tube (tube intérieur) remonte ; les rods (tiges) restent.'],
+  descend: [
+    ['L\'overshot va chercher le tube plein', 'Seul l\'inner tube (tube intérieur) remonte ; les rods (tiges) restent.'],
+    [COUPS.voit, 'La spearhead (lance) est là : il ralentit', 'C\'est le haut du tube plein : l\'overshot va l\'accrocher.'],
+  ],
   accroche: [
     ['La spearhead (lance) écarte les cliquets', 'Les lifting dogs (cliquets) glissent sur son cône ; leur ressort les referme.'],
     [COUPS.accroche, 'Accroché : l\'overshot tient le tube', 'Les lifting dogs (cliquets) sont refermés sous la tête de la lance.'],
@@ -75,12 +83,18 @@ const IDEES = {
     ['Le câble tire, les latches (verrous) se replient', 'La latch retracting case (douille) monte d\'abord et les rentre.'],
     [COUPS.libre, 'Libéré : le tube peut monter', 'Les latches (verrous) ne touchent plus le locking coupling (raccord).'],
   ],
-  remonte: ['Le wireline (câble) remonte le tube, pas les rods (tiges)', 'On évite de dévisser toutes les tiges à chaque run (passe).'],
+  remonte: [
+    ['Le wireline (câble) se tend', 'Il porte le tube et ses 3 m de core (carotte).'],
+    [COUPS.decolle, 'Le wireline (câble) remonte le tube, pas les rods (tiges)', 'On évite de dévisser toutes les tiges à chaque run (passe).'],
+  ],
   surface: [
     ['L\'inner tube (tube intérieur) plein sort des rods (tiges)', 'On le vide sur la core table (table à carottes).'],
     [0.671, 'L\'autre inner tube (tube intérieur), vide, repart', 'Avec deux tubes, la foreuse attend moins.'],
   ],
-  pompe: ['L\'eau pousse le tube vide vers le fond', 'La ball (bille) bouche la tête : l\'eau pousse au lieu de passer.'],
+  pompe: [
+    ['La pompe s\'ouvre, la ball (bille) bouche la tête', 'L\'eau ne passe plus : elle pousse.'],
+    [COUPS.pousse, 'L\'eau pousse le tube vide vers le fond', 'À plat ou en montant, son poids ne suffit pas.'],
+  ],
   arrive: [
     ['Le tube vide arrive, poussé par l\'eau', 'La ball (bille) bouche la tête : l\'eau pousse au lieu de passer.'],
     [COUPS.toc, 'La landing ring (bague) l\'arrête net', 'Le landing shoulder (épaulement) est plus large que son trou.'],
@@ -103,6 +117,7 @@ const IDEES = {
   'bit-ouverte': ['Le core lifter (arrache-carotte) laisse entrer le core', 'Bague fendue dans un cône : quand on lève, elle descend et serre le core (carotte).'],
   'bit-face': ['On coupe l\'anneau, on garde le centre', 'La matrice s\'use et découvre de nouveaux diamants.'],
   'bit-vide': ['L\'inner tube est remonté avec le core (carotte)', 'Le core lifter (arrache-carotte) et son boîtier sont partis avec lui.'],
+  ...IDEES_VUES,
 };
 
 /** Espaces qui ne se coupent pas devant « : », « ; », « ! » et « ? » (sinon la ligne suivante commence par eux). */
@@ -305,7 +320,7 @@ void main() {
 }
 
 const LEGENDE = [
-  ['bouge', 'tourne ou bouge'], ['fixe', 'ne bouge pas'], ['eau', 'eau propre'], ['boue', 'eau chargée de roc'], ['effort', 'pression, effort'],
+  ['bouge', 'bouge'], ['fixe', 'fixe'], ['eau', 'clean water (eau propre)'], ['dort', 'still water (eau immobile)'], ['boue', 'return water (eau de retour)'], ['effort', 'effort'],
 ];
 const TOURS_VUS = 0.3; // tours par seconde des anneaux et des pièces de la tête (au ralenti, sinon l'œil ne suit pas)
 
@@ -315,7 +330,10 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   bloc.className = 'sm-aides';
   bloc.innerHTML = `<p class="sm-aides-idee" hidden><strong></strong><em></em></p><ul class="sm-aides-legende" aria-label="Couleurs de l'image" hidden>${LEGENDE.map(([c, t]) => `<li class="${c}" hidden>${esc(t)}</li>`).join('')}</ul>`;
   vue.appendChild(bloc);
-  const elIdee = bloc.firstChild, elPhrase = elIdee.firstChild, elPourquoi = elIdee.lastChild, elLegende = bloc.lastChild;
+  const elIdee = panneau.querySelector('.sm-seq-info').appendChild(bloc.firstChild), elPhrase = elIdee.firstChild, elPourquoi = elIdee.lastChild, elLegende = bloc.lastChild;
+  // mot de la barre (attente, chargement) : il prend la place de la raison ; le minutage de la vidéo Fordia, lui, reste derrière « Détails »
+  const elMot = elIdee.parentNode.querySelector('small');
+  new MutationObserver(() => elMot.parentNode.classList.toggle('dit', !!elMot.textContent && !/^Vidéo/.test(elMot.textContent))).observe(elMot, { childList: true });
   const lignes = Object.fromEntries([...elLegende.children].map((li) => [li.className, li]));
   const bouton = document.createElement('button');
   bouton.type = 'button';
@@ -334,7 +352,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   bouton.addEventListener('click', () => montrer());
 
   // ---------------------------------------------------------------- scènes (coupe du trou, vue « Tête »)
-  const communs = { uW: { value: 5 }, uT: { value: 0 }, uEcran: { value: new THREE.Vector2(1, 1) } };
+  const communs = { uW: { value: 5 }, uT: { value: 0, reel: true }, uEcran: { value: new THREE.Vector2(1, 1) } }; // (reel : avance aussi en pause, coupe-fluide.js)
   const scene = () => ({ force: { value: 0 }, foyers: new Map(), fleches: creerFleches(14, communs), anneaux: creerAnneaux(6, communs), eclats: creerEclats(4, communs), nF: 0, nA: 0, nE: 0 });
   const TROU = scene();
   let TETE = null, TT = null;
@@ -459,10 +477,12 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   }
   const deux = (x0, r0, x1, r1, coul, o) => { fleche(x0, r0, x1, r1, 1, coul, o); fleche(x0, r0, x1, r1, -1, coul, o); };
   let secousse = 0; // le plus fort des coups de cette image (0 à 1)
+  const coup = { e: -1, son: null, chap: null, v: null }; // l'éclat le plus jeune de cette image (−1 : aucun) : coupe-sons.js
   /** Coup : un éclat part du contact, en x, au rayon r, du côté cote (comme fleche) ; e : son avance (0 → 1, sinon rien) ;
    *  gros : rayon à l'écran, en demi-largeurs de flèche ; force : l'image tremble d'autant ; libre : part de ce rayon où aucun
-   *  nom ne se pose (0 : pas de place gardée). */
-  function choc(x, r, cote, e, { gros = 22, fixe = false, force = 0.6, a = 1, libre = 0.18 } = {}) {
+   *  nom ne se pose (0 : pas de place gardée) ; son : son bruit (coupe-sons.js ; sans lui, celui du chapitre). */
+  function choc(x, r, cote, e, { gros = 22, fixe = false, force = 0.6, a = 1, libre = 0.18, son = null } = {}) {
+    if (e >= 0 && e < 1 && (coup.e < 0 || e < coup.e)) { coup.e = e; coup.son = son; }
     const { A, max } = S.eclats, uy = fixe ? tour.haut * Math.cos(tour.a) : _u.y, uz = fixe ? Math.sin(tour.a) : _u.z;
     if (libre) garder(x, cote * r * uy, cote * r * uz, (libre * gros * communs.uW.value) / prVu);
     if (!(e >= 0 && e < 1) || S.nE >= max) return;
@@ -523,8 +543,17 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
         tourne(e.x0 - 0.022 * K, G.rCorps * 1.05, phase, { a, gros: 1.15 }); // le haut de la tête
         tourne(b.x1 + 0.012 * K, G.otO * 1.09, phase, { a, gros: 1.15 }); // le tube extérieur, vissé aux tiges
         immobile(b.x0 + 0.42 * (b.x1 - b.x0), G.rBouchon + 0.0004);
+        const c = etendue('butees'), w = a * entre(r.u ?? 0, 0.45, 0.55); // les billes roulent entre les deux, à mi-vitesse
+        if (c) for (const x of [c.x0, c.x1]) tourne(x + (x === c.x0 ? 0.004 : -0.004) * K, 0.34 * D, phase / 2, { a: w, n: 4, gros: 0.6 });
       }
-    } else if (plan === 'lecon2' && o.reglage) {
+    } else if (plan === 'lecon1' && r.u != null && o.enSeq) {
+      // l'eau descend autour de la tête, pousse sur l'épaulement et bute : il ferme le tour ; elle passera par le dedans
+      const e = etendue('epaulement'), w = entre(r.u, 0.02, 0.1);
+      if (e) {
+        deux(e.x0 - (0.03 + 0.05 * w) * K, 0.94 * G.sh, e.x0 - 0.003 * K, 0.94 * G.sh, EFFORT, { a: entre(w, 0.05, 0.4) * (1 - entre(r.u, 0.29, 0.34)), devant: 0.5 * D, gros: 0.8 + 0.5 * w, bute: r.u > 0.09, libre: false });
+        chocs(e.x0, 0.94 * G.sh, avanceEclat(r.u, 0.09, 0.07), { force: 0.35, a: 0.8, gros: 18 });
+      }
+    } else if (plan === 'lecon2' && o.reglage != null) {
       // la broche tourne et descend (ou remonte) : l'écart se règle
       const v = o.reglage - (precRegl ?? o.reglage);
       if (o.dt > 0) { sensRegl = Math.abs(v) > 1e-7 ? Math.sign(v) : 0; precRegl = o.reglage; }
@@ -533,6 +562,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
         tourne(s.x1 + 0.004 * K, 0.36 * D, -o.tours * TAU, { n: 2, sens: -sensRegl });
         deux(s.x1 + (sensRegl > 0 ? 0.006 : 0.05) * K, 0.62 * D, s.x1 + (sensRegl > 0 ? 0.05 : 0.006) * K, 0.62 * D, BOUGE, { devant: D });
       }
+      if (e) choc((e.x0 + e.x1) / 2, 0, 1, avanceEclat(avanceReglage(r.u ?? 0), SERRE, 0.14), { gros: 44, force: 0.5 }); // l'écrou resserré bloque la broche
     } else if (plan === 'lecon3') { bloque(r.pousse); chocVerrous(eclatVerrous(r.u ?? -1)); }
     else if (plan === 'lecon4') { porte(entre(r.u ?? 1, 0.12, 0.4)); chocs(xAppui(), 0.92 * G.sh, avanceEclat(r.u, 0.4, 0.1), { force: 0.3, a: 0.8 }); }
     else if (plan === 'plein' || plan === 'plein-verre') {
@@ -548,6 +578,12 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     } else if (plan === 'retrait') {
       const a = entre(k, 0.004, 0.012) * (1 - entre(k, 0.09, 0.097)), x = r.centre, y = (G.otI + G.otO) / 2;
       for (const dx of [-0.085, 0.045]) deux(x + (dx + 0.03) * K, y, x + (dx - 0.03) * K, y, BOUGE, { a, devant: 0.4 * D, gros: 1.1 });
+      // la broche monte avec les tiges, le tube reste : le ressort s'écrase, de plus en plus fort ; puis le tube s'appuie dans la couronne
+      const s = etendue('ressort'), w = entre(k, 0.03, COUPS.fond);
+      if (s) {
+        fleche(s.x1 + (0.03 + 0.05 * w) * K, 0, s.x1 + 0.008 * K, 0, 1, EFFORT, { a: entre(w, 0.03, 0.25) * (1 - entre(k, 0.068, 0.075)), devant: D, gros: 1 + 0.9 * w, bute: k >= COUPS.fond });
+        chocs((s.x0 + s.x1) / 2, 0.25 * D, avanceEclat(k, COUPS.fond, 0.0024), { force: 0.9, gros: 26 });
+      }
     } else if (plan === 'overshot') {
       const ov = etendue('cliquets'), l = etendue('lance');
       if (ov && l) { const j = l.x0 - ov.x1; fleche(ov.x1 + 0.004 * K, 0, ov.x1 + Math.min(0.055 * K, j - 0.004 * K), 0, 1, BOUGE, { a: entre(j / K, 0.02, 0.05), devant: D, gros: 1.3 }); }
@@ -613,11 +649,22 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     }
     const loin = 0.34 * dl;
     if (vue === 'ov' && o.xOv != null) fleche(o.xOv + o.ovBouche + 0.04 * dl, 0, o.xOv + o.ovBouche + 0.04 * dl + loin, 0, 1, BOUGE, { devant: R.extI, gros: 1.4 });
-    if (vue === 'ti' && o.xOv != null) fleche(o.xOv - 0.12 * dl, 0, o.xOv - 0.12 * dl - loin, 0, 1, EFFORT, { devant: R.trou, gros: 1.4 });
-    if (vue === 'tv' && o.xTV != null) fleche(o.xTV + o.xLance - 0.03 * dl - loin, 0, o.xTV + o.xLance - 0.03 * dl, 0, 1, EFFORT, { devant: R.trou, gros: 1.4 });
+    // tube plein, tube vide : l'effort grandit (le câble se tend, l'eau pousse), puis le tube part d'un coup
+    if (vue === 'ti' && o.xOv != null) {
+      const w = entre(k, 0.434, COUPS.decolle), bouge = k >= COUPS.decolle;
+      fleche(o.xOv - 0.1 * dl, 0, o.xOv - 0.1 * dl - loin * (0.55 + 0.6 * w), 0, 1, bouge ? BOUGE : EFFORT, { a: bouge ? 1 : entre(w, 0.01, 0.2), devant: R.trou, gros: 1 + 0.8 * w * (bouge ? 0.5 : 1) });
+      if (o.xBague != null) chocs(o.xBague, R.extI * 0.9, avanceEclat(k, COUPS.decolle, 0.0075), { force: 0.45, a: 0.9 });
+    }
+    if (vue === 'tv' && o.xTV != null) {
+      const w = entre(k, 0.684, COUPS.pousse), bouge = k >= COUPS.pousse, x1 = o.xTV + o.xLance - 0.03 * dl;
+      fleche(x1 - loin * (0.55 + 0.6 * w), 0, x1, 0, 1, bouge ? BOUGE : EFFORT, { a: bouge ? 1 : entre(w, 0.01, 0.2), devant: R.trou, gros: 1 + 0.8 * w * (bouge ? 0.5 : 1) });
+      if (o.xBille != null) choc(o.xBille, 0, 1, avanceEclat(k, COUPS.pousse, 0.0045), { gros: 40, force: 0.45, a: 0.9 });
+    }
     if (vue === 'collet' && o.xCollet != null) {
       if (o.xOv != null && o.sort > 0.02 && o.sort < 0.98) fleche(o.xCollet + 0.12 * dl + loin, 0, o.xCollet + 0.12 * dl, 0, 1, BOUGE, { devant: R.trou, gros: 1.4 });
       else if (o.rentre > 0.02 && o.rentre < 0.98) fleche(o.xCollet + 0.12 * dl, 0, o.xCollet + 0.12 * dl + loin, 0, 1, BOUGE, { devant: R.trou, gros: 1.4 });
+      chocs(o.xCollet - 0.9, R.extI, avanceEclat(k, COUPS.dehors, 0.0009), { force: 0.45 }); // le bas du tube plein sort des tiges
+      chocs(o.xCollet - 0.9, R.extI, avanceEclat(k, COUPS.repart, 0.0009), { force: 0.3, a: 0.8, gros: 18 }); // celui du tube vide y entre
     }
   }
 
@@ -645,9 +692,10 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     phase = (phase + Math.min(o.rpm / 60, TOURS_VUS) * o.dt * TAU) % TAU;
     S = o.vueT ? TETE : TROU;
     S.nF = S.nA = S.nE = nPlaces = secousse = 0; prVu = o.pr; echVu = o.ech;
+    coup.e = -1; coup.son = null; coup.chap = o.chap; coup.v = o.moment;
     tourneTete = false;
     if (o.vueT) envelopper();
-    const idee = actif && o.chap ? ideeA(IDEES[o.chap], o.moment) : null;
+    const idee = actif && o.chap ? ideeA(IDEES[o.chap], o.chap === 'ecart' && o.vueT ? ECART_U[0] : o.moment) : null; // (écart, en direct : la vue « Tête » montre le réglage)
     if (actif) {
       communs.uEcran.value.copy(o.ecran);
       repereVu = o.vueT ? TT.groupe : tout; tour = o.tour;
@@ -659,6 +707,10 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
         const d = camera.position.distanceTo(_h.set(o.xVue, 0, 0).applyMatrix4(tout.matrixWorld));
         scenesTrou(o, (d * Math.tan((camera.fov * Math.PI) / 360) * Math.min(camera.aspect, 2.7)) / camera.zoom);
       }
+    }
+    if (!actif && o.sonne) { // aides masquées, son allumé : on cherche quand même les éclats (coup, plus haut), rien n'est montré
+      if (o.vueT) scenesTete(o.r, o); else if (o.eclatee) choc(o.xLance, 0, 1, o.clac); else scenesTrou(o, 1);
+      S.nF = S.nA = S.nE = nPlaces = secousse = 0; tourneTete = false;
     }
     // projecteur : vue « Tête », les pièces dont on parle ; coupe, celles du chapitre ; « Pièces », celle qu'on nomme
     let poids = null;
@@ -676,16 +728,15 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
         if (n) for (const t of Object.values(T.A)) t.needsUpdate = true;
       }
     }
-    // écran : idée clé (à la place de la ligne du pied) et légende
+    // écran : idée clé (dans la barre sous le dessin, à la place du titre du chapitre : ecran.css) et légende
     if (idee !== vu.idee) {
       vu.idee = idee;
       elIdee.hidden = !idee;
       panneau.classList.toggle('avec-idee', !!idee);
       if (idee) { elPhrase.textContent = insecable(idee[0]); elPourquoi.textContent = insecable(idee[1]); }
-      vu.l = 0;
     }
-    if (vu.l !== l) { vu.l = l; panneau.style.setProperty('--idee', `${idee ? elIdee.offsetTop + elIdee.offsetHeight : 0}px`); } // (marques posées dessous, sur téléphone)
-    vus.eau = o.vueT ? o.debit > 0.05 : !!o.bleue; vus.boue = !!o.boue && !o.eclatee;
+    vus.eau = !o.eclatee && o.debit > 0.05; vus.dort = o.vueT ? !!o.r.dort : !!o.dort; lignes.eau.classList.toggle('grise', !o.vueT && !o.bleue); vus.boue = !!o.boue && !o.eclatee;
+    if (LEGENDE.reduce((q, [c]) => q + (vus[c] ? 1 : 0), 0) > 4) vus.fixe = false; // (cinq couleurs : une deuxième ligne, qui cachait la bit)
     let n = 0;
     for (const [c] of LEGENDE) { const on = actif && !!vus[c]; if (on) n++; if (lignes[c].hidden === on) lignes[c].hidden = !on; }
     if (elLegende.hidden === n > 0) elLegende.hidden = n === 0;
@@ -693,12 +744,12 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   }
   /** Juste après le rendu : les pièces de la tête reprennent leur place (noms et mouvements sont calculés sans rotation). */
   function apres() { if (tourneTete) { TT.pedago.tourner(0); tourneTete = false; } }
-  /** Places à laisser libres : idée clé, légende, flèches et signes de l'image (repère des calques des noms). */
-  const rects = () => [elIdee, elLegende].filter((e) => !e.hidden && e.offsetWidth > 0).map((e) => rectDans(e)).concat(places.slice(0, nPlaces).map((b) => ({ ...b })));
+  /** Places à laisser libres : légende, flèches et signes de l'image (repère des calques des noms). */
+  const rects = () => [elLegende].filter((e) => !e.hidden && e.offsetWidth > 0).map((e) => rectDans(e)).concat(places.slice(0, nPlaces).map((b) => ({ ...b })));
   function liberer() {
     for (const v of variantes.values()) v.dispose();
     for (const Sc of [TROU, TETE]) if (Sc) for (const T of [Sc.fleches, Sc.anneaux, Sc.eclats]) { T.objet.geometry.dispose(); T.objet.material.dispose(); }
     variantes.clear(); lot.length = 0; nomDe.clear(); mailles.clear();
   }
-  return { habiller, tete, envelopper, maj, apres, rects, montrer, liberer, get actif() { return actif; }, get secousse() { return secousse; }, basse };
+  return { habiller, tete, envelopper, maj, apres, rects, montrer, liberer, get actif() { return actif; }, get secousse() { return secousse; }, coup, basse };
 }

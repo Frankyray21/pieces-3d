@@ -16,7 +16,8 @@ Pièces dessinées en pouces ; sol à y = 0.
 
 Harnais : sangles tendues par calcul sur une forme de buste et de cuisses qui n'est pas dessinée. Extincteur et trousse :
 ceux du nouveau poste de secours. Vue d'ensemble : deux bouts de treillis (maille de 100 mm, à l'œil), plaques
-d'ancrage de 6 po et crochet du bloc d'après PH1, PH3, PH6 ; étrier du harnais supposé ; roc non dessiné. Décor hors liste.
+d'ancrage de 6 po et crochet du bloc d'après PH1, PH3, PH6 ; étrier du harnais supposé. Décor hors liste : sol de boue d'un seul tenant
+(PH1, PH3) et pans de roc bosselés où le treillis se plaque (PH1, PH6), formes supposées ; la paroi s'efface vue de derrière.
 Noms et dates : traits illisibles, volontairement.
 
 Seconde passe : casings gris dehors, à peine rouges (PH1, PH3, PH6) ; boue du disque étalée en traînées (PH1) ; boucles du

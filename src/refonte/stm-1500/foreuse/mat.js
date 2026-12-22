@@ -2,6 +2,7 @@
 // de la tête (1.8), vérin d'avance (1.11), vérin supérieur (1.12), arrêt à câble (1.13.x), réglage de l'œil (1.15).
 import { S, THREE, k, po, tXY, tYZ, tXZ, bx, cy, tu, to, hX, hZ, rr, arc, oblong, cord, cordR, ps, gr, mz, souder, memo, vis, frein, rond, ecr, ecrFrein, ecrEmbase, beta, oeil, zerk, jic, hJic, marquer, coude, boyau, capuchon, priseCoude } from './outils.js';
 import { etiquette } from '../pose-boyau.js';
+import { encre, txt, sigle } from '../console/outils.js';
 
 const R = 'red';
 export const AXE = 1235;      // axe de la broche (écrit, page 1.01)
@@ -18,20 +19,23 @@ function poutre() {
   // Joue de renfort avant, plaque à deux trous, plats latéraux.
   c.push(tXY([[-829, 798], [-829, 952], [-465, 952], [-465, 798]], 230, 235, R, [[-775, 880, 25], [-700, 880, 25], [-622, 880, 25]]));
   c.push(tXY(rr(-605, -478, 845, 945, 3), 235, 241, R, [[-583, 863, 7], [-501, 927, 7]]));
-  c.push(tXY(rr(707, 923, 787, 850, 3), 230, 240, R, [[775, 819, 7], [851, 819, 7]]));
-  c.push(tXY(rr(1205, 1412, 787, 865, 3), 230, 238, R, [[1213, 851, 5], [1213, 800, 5]]), tXY(rr(1420, 1458, 787, 865, 3), 230, 240, R));
   c.push(tXY(rr(2085, 2215, 716, 830, 4), 240, 249, R, [[2106, 749, 7], [2190, 811, 7]]));
   c.push(bx(2200, 2215, 722, 953, 170, 218, R, 2));
   const p = souder(c);
   const o = [p, mz(p)];
-  // Traverses et diagonales (page 1.02, vue de dessous).
-  for (const [a, b] of [[845, 920], [1080, 1152], [2140, 2200]]) o.push(hZ(a, b, 724, 774, -218, 218, 6, R));
+  // Flanc +Z seul (pages 1.3 et 1.13) : plaque à deux trous du support UM-064-907GG, plaque de l'interrupteur d'arrêt et sa patte à encoche.
+  o.push(tXY(rr(707, 923, 787, 850, 3), 230, 240, R, [[775, 819, 7], [851, 819, 7]]), tXY(rr(1205, 1412, 787, 865, 3), 230, 238, R, [[1213, 851, 5], [1213, 800, 5]]));
+  o.push(tYZ([[230, 787], [286, 787], [286, YA - 13], [ZA, YA - 13], ...arc(ZA, YA, 13, 270, 90, 8), [286, YA + 13], [286, 865], [230, 865]], 1412, 1420, R), cord([[1421, 789, 231], [1421, 863, 231]], 5));
+  // Traverses et diagonales (page 1.02, vue de dessous), chacune soudée tout autour de ses deux bouts contre les âmes.
+  const tour = (a, b, s, y0 = 723, y1 = 775) => cord([[a, y0, s * 216.5], [b, y0, s * 216.5], [b, y1, s * 216.5], [a, y1, s * 216.5]], 7, R, true), bouts = (a, b) => [-1, 1].map((s) => tour(a, b, s));
+  for (const [a, b] of [[845, 920], [1080, 1152], [2140, 2200]]) o.push(hZ(a, b, 724, 774, -218, 218, 6, R), bouts(a, b));
   o.push(bx(-600, -560, 724, 800, -218, 218, R, 3));
   o.push(tYZ([[-218, 724], [-218, 952], [218, 952], [218, 724]], -640, -622, R, [[0, YV, 44]]));
-  const diag = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0); return gr([hX(-L / 2, L / 2, 726, 772, -32, 32, 6, R)], [(x0 + x1) / 2, 0, (z0 + z1) / 2], [0, (-Math.atan2(z1 - z0, x1 - x0) * 180) / Math.PI, 0]); };
-  o.push(diag(560, -55, 835, -205), diag(1230, 170, 1560, -205));
+  /** Diagonale d'une âme à l'autre : x0 contre l'âme +Z, x1 contre l'âme −Z ; bouts coupés en biais. */
+  const diag = (x0, x1) => { const e = (32 * Math.hypot(x1 - x0, 436)) / 436; return [tXZ([[x0 - e, 218], [x0 + e, 218], [x1 + e, -218], [x1 - e, -218]], 726, 772, R), tour(x0 - e, x0 + e, 1, 725, 773), tour(x1 - e, x1 + e, -1, 725, 773)]; };
+  o.push(diag(60, 800), diag(1190, 1571));
   // Attache du vérin de relevage (page 1.15) : joues sous la poutre, x 1455–1650.
-  o.push(bx(1480, 1650, 704, 713, -130, 130, R, 2), hZ(1565, 1640, 724, 774, -218, 218, 6, R));
+  o.push(bx(1480, 1650, 704, 713, -130, 130, R, 2), hZ(1565, 1640, 724, 774, -218, 218, 6, R), bouts(1565, 1640));
   for (const z of [-34, 34]) o.push(tXY([[1470, 712], [1455, 690], ...arc(1480, 682, 27, 170, 280, 8), [1650, 672], [1650, 712]], z - 6, z + 6, R, [[1480, 682, 13]]));
   // Consoles des boîtes (tôles grises de la page 1.3) et plaque passe-boyaux à huit trous, côté −Z.
   o.push(tXZ([[330, -232], [560, -232], [560, -400], [330, -400]], 789, 795, 'grey', [[350, -380, 6], [540, -380, 6]]));
@@ -39,6 +43,16 @@ function poutre() {
   o.push(cordR('x', 45, [-622, YV, 0], 6));
   return souder(o);
 }
+/**
+ * Lettrage blanc des flancs, posé par la foreuse de type seulement (page couverture : « STM - 1500 » vers le pied et le logo vers le treuil,
+ * flanc +Z ; photo d'une machine réelle : le même lettrage vers le treuil, flanc −Z).
+ */
+export const lettrage = () => {
+  const blanc = '#eceae4', plan = (cle, w, h, x, s, dessin) => { const o = encre(cle, w * k, h * k, dessin, { px: 2 }); o.position.set(x * k, 0.839, s * 0.2304); if (s < 0) o.rotation.y = Math.PI; o.userData.noEdges = true; return o; };
+  const nom = (c) => txt(c, 'STM - 1500', 270, 54, 100, { coul: blanc, larg: 536 });
+  return gr([plan('stm-flanc', 540, 100, 150, 1, nom), plan('stm-flanc', 540, 100, 1610, -1, nom),
+    plan('um-flanc', 294, 70, 1668, 1, (c) => { c.scale(0.7, 0.7); sigle(c, 56, 52, 56, blanc); txt(c, 'USINAGE', 118, 27, 22, { coul: blanc, al: 'left' }); txt(c, 'MARCOTTE', 118, 64, 46, { coul: blanc, al: 'left' }); txt(c, 'Inc.', 384, 74, 16, { coul: blanc, al: 'left' }); })]);
+};
 /** Plateforme du serre-tiges : dessus à deux oreilles rondes, console de pivot des tirants. */
 const plateformeClamp = () => souder(
   tXZ([[-735, 232], [-735, 250], [-713, 300], ...arc(-660, 290, 52, 160, 20, 10).map(([a, b]) => [a, b]), [-600, 262], [-405, 262], [-405, -262], [-600, -262], ...arc(-660, -290, 52, -20, -160, 10), [-713, -300], [-735, -250]], 965, 983, R, [[-660, 290, 26], [-660, -290, 26], ...[[-712, 135], [-712, -135], [-433, 135], [-433, -135]].map(([a, b]) => [a, b, 8.5])]),
@@ -388,39 +402,47 @@ export const reglage = (api) => {
 };
 
 // ------------------------------------------------------------------ arrêt d'urgence à câble (pages 1.13, 1.13.1, 1.13.2)
-const ZC = -352, YC = 858, XA = -560, XS = 1395;
+// Flanc +Z (pages 1.13 et 1.13.2, photos de deux machines) : interrupteur vissé à plat sur sa plaque de la poutre, presse-étoupe dans
+// l'encoche de la patte, câble tendu jusqu'à la plaque UM-064-960G prise sous les deux vis 3/4 × 5 du pied.
+const YA = 826, ZA = 265;                       // axe de l'interrupteur (cotes du fabricant : corps 138 × 68 × 50, œil 29 devant)
+const XB = 1406, XO = XB - 138 - 29;            // bout arrière du corps ; œil du levier
+const TROU = [-818, 853, 245];                  // trou de la plaque d'attache
+/** Bout du raccord 5406-12-8 de l'interrupteur (mm), repère de la poutre : départ du câble électrique d'une machine réelle. */
+export const BOUT_ARRET = [XB + 96, YA, ZA];
 export const garde = (api) => {
-  api.part('14', api.sub('P025', { sansPlaque: true }), [0, 0, -0.35]);
-  api.part('13', plaqueCable(), [-0.2, 0, -0.35]);
-  return { view: { dir: [0.4, 0.5, -1.1] } };
+  api.part('14', api.sub('P025', { monte: true }), [0, 0, 0.35]);
+  api.part('13', plaqueCable(), [-0.2, 0, 0.35]);
+  return { view: { dir: [0.4, 0.5, 1.1] } };
 };
-const plaqueCable = () => souder(tYZ([[-232, 838], [-340, 838], ...arc(ZC, YC, 22, -90, -270, 10), [-340, 880], [-232, 880]], XA - 5, XA + 5, 'red', [[ZC, YC, 7]]), bx(XA - 40, XA + 40, 828, 890, -238, -232, 'red', 2), [-26, 26].map((x) => vis(0.375, 1, '-z', [XA + x, 859, -238])));
-export const arretCable = (api, { sansPlaque = false } = {}) => {
-  const X = XS;
-  // Interrupteur : corps jaune (tôle bleue bouton), soufflet, œil vers l'avant.
-  const jaune = 'yellow';
-  api.part('1', souder(S.box(0.2, 0.062, 0.098, jaune, { r: 0.012, pos: [(X + 175) * k, YC * k, ZC * k] }),
-    [[-88, -38], [88, -38], [-88, 38], [88, 38]].map(([a, b]) => cy('z', 4, ZC - 50, ZC - 48, X + 175 + a, YC + b * 0.6, 'zinc', 8)),
-    S.box(0.09, 0.056, 0.004, 'bleuRoi', { r: 0.001, pos: [(X + 180) * k, YC * k, (ZC - 50.5) * k] }), to('z', [[0, -68], [15, -68], [18, -64], [18, -50], [0, -50]].map(([a, b]) => [a, b]), X + 180, YC, 'bleuRoi', 30, ZC), tu('z', 24, 19, ZC - 55, ZC - 52, X + 180, YC, 'black', 30),
-    S.box(0.02, 0.009, 0.003, 'black', { pos: [(X + 147) * k, (YC + 17) * k, (ZC - 52.5) * k] }), S.box(0.009, 0.018, 0.003, 'green', { pos: [(X + 213) * k, YC * k, (ZC - 52.5) * k] }),
-    [0, 1, 2, 3].map((i) => to('x', [[0, 0], [20 - i * 2, 0], [22 - i * 2, 4], [20 - i * 2, 8], [0, 8]], YC, ZC, 'rubber', 28, X + 67 - i * 8.5)), cy('x', 6, X + 14, X + 44, YC, ZC, 'zinc', 14), tu('z', 14, 8, ZC - 5, ZC + 5, X + 4, YC, 'zinc', 24)), [0, 0, -0.1]);
-  // Câble gainé, serre-câbles et cosse aux deux bouts.
-  const boucle = (x, d) => S.tube([[x + d * 70, YC + 4, ZC], [x + d * 26, YC + 9, ZC], [x + d * 6, YC + 10.5, ZC], [x - d * 9, YC, ZC], [x + d * 6, YC - 10.5, ZC], [x + d * 26, YC - 9, ZC], [x + d * 90, YC - 3, ZC]].map((p) => p.map((v) => v * k)), 0.0032, 'bleuRoi', { seg: 36, radial: 7 });
-  const serre = (x) => [bx(x - 7, x + 7, YC - 11, YC + 10, ZC - 6, ZC + 6, 'zinc', 2), S.at(S.torus(0.0085, 0.0022, 'zinc', { axis: 'x' }), [x * k, YC * k, ZC * k]), ecr(0.25, '-y', [x, YC - 11, ZC], 'zinc')];
-  api.part('2', souder(cy('x', 3.2, XA + 60, X - 60, YC, ZC, 'bleuRoi', 10), boucle(XA + 14, 1), boucle(X - 4, -1), serre(XA + 62), serre(XA + 92), serre(X - 62), serre(X - 92), S.tube([[XA + 6, YC, ZC - 14], [XA + 1, YC, ZC - 4], [XA, YC + 10, ZC], [XA + 1, YC, ZC + 4], [XA + 14, YC, ZC], [XA + 12, YC, ZC - 8]].map((p) => p.map((v) => v * k)), 0.003, 'zinc', { seg: 30, radial: 7 })), [0, 0.1, -0.1]);
-  // Bout arrière : presse-étoupe, raccords.
-  const x0 = X + 275;
-  api.part('3', souder(cy('x', 15, x0, x0 + 12, YC, ZC, 'plastic', 6), to('x', [[0, 12], [16, 12], [17, 22], [14, 38], [0, 40]], YC, ZC, 'lightGrey', 28, x0)), [0.1, 0, -0.1]);
-  api.part('4', jic(8, 'x', [x0 + 38, YC, ZC]), [0.18, 0, -0.1]);
-  api.part('5', souder(cy('x', 15, x0 + 62, x0 + 80, YC, ZC, 'zinc', 6), to('x', [[0, 80], ...S.thread(13, 80, 104, { pitch: 1.8, maxTurns: 12 }), [0, 104]], YC, ZC, 'zinc', 22, x0)), [0.26, 0, -0.1]);
-  // Support UM-064-907GG : platine à encoches, quatre pieds plats, patte boulonnée à la poutre.
-  const yb = YC - 31;
-  api.part('7', souder(tXZ([[X + 70, -404], [X + 284, -404], [X + 284, -300], [X + 200, -300], [X + 200, -326], [X + 176, -326], [X + 176, -300], [X + 70, -300]], yb - 6, yb, 'grey', [[X + 90, -390, 5], [X + 264, -390, 5]]), bx(X + 78, X + 98, 752, yb - 6, -404, -396, 'grey', 1), bx(X + 256, X + 276, 752, yb - 6, -404, -396, 'grey', 1), bx(X + 78, X + 276, 744, 752, -404, -238, 'grey', 1.5), tXZ([[X + 78, -245], [X + 276, -245], [X + 276, -234], [X + 78, -234]], 744, 780, 'grey'), [100, 250].map((d) => vis(0.375, 1, '-z', [X + d, 766, -245]))), [0, -0.15, -0.1]);
-  api.part('8', jic(12, 'x', [X + 284, yb - 28, -370]), [0.15, -0.1, -0.1]);
-  if (sansPlaque) api.add(capuchon(12, { p: [X + 284 + hJic(12), yb - 28, -370], d: [1, 0, 0] })); // les fils vont à la boîte BJ-08 (page 1.13.1), absente de la liste 1.1
-  api.add(souder(bx(X + 276, X + 284, yb - 48, yb - 5, -396, -344, 'grey', 1)));
-  if (!sansPlaque) api.part('6', plaqueCable(), [-0.2, 0, -0.1]);
-  return { view: { dir: [0.5, 0.45, -1.1] } };
+const plaqueCable = () => tXY([[-885, 793], [-841, 793], [-841, 838], [-812, 838], ...arc(TROU[0], TROU[1], 15, -70, 70, 8), [-812, 868], [-841, 868], [-841, 918], [-885, 918]], 242, 248, 'red', [[-863, 893, 10], [-863, 818, 10], [TROU[0], TROU[1], 7]]);
+/** monte : posé sur la foreuse (P023). Le support UM-064-907GG porte la serrure du garde-corps : sans garde-corps, il n'est pas monté. */
+export const arretCable = (api, { monte = false } = {}) => {
+  const jaune = 'yellow', X0 = XB - 138, xm = XB - 62, zf = ZA + 25, m = (l) => l.map((p) => p.map((v) => v * k));
+  api.part('1', souder(bx(X0, XB, YA - 34, YA + 34, 239, zf - 6, jaune, 6), bx(X0 + 16, XB - 2, YA - 33, YA + 33, zf - 8, zf, jaune, 5),
+    [-22, 22].map((d) => vis(0.25, 0.75, 'z', [X0 + 8, YA + d, zf - 6])), [[22, -26], [22, 26], [132, -26], [132, 26]].map(([a, b]) => cy('z', 4, zf, zf + 1.4, X0 + a, YA + b, 'zinc', 8)),
+    bx(xm - 31, xm + 31, YA - 25, YA + 25, zf - 0.5, zf + 0.6, 'bleuRoi', 0), to('z', [[0, 0], [15, 0], [15, 6], [13, 8], [0, 8]], xm, YA, 'bleuRoi', 26, zf), tu('z', 19, 15.2, zf, zf + 5, xm, YA, 'black', 26),
+    bx(xm - 28, xm - 23, YA + 2, YA + 18, zf + 0.5, zf + 1.4, 'yellow', 0), bx(xm + 23, xm + 26, YA - 9, YA + 9, zf + 0.5, zf + 1.4, 'green', 0),
+    [0, 1, 2, 3].map((i) => to('x', [[0, 0], [20 - i * 2, 0], [21.5 - i * 2, 2], [20 - i * 2, 4], [0, 4]], YA, ZA, 'rubber', 24, X0 - 4 - i * 4)), cy('x', 7, XO + 8, X0 - 14, YA, ZA, 'zinc', 12), tu('z', 13, 6, ZA - 6, ZA + 6, XO, YA, 'zinc', 24)), [0, 0, 0.1]);
+  // Câble gainé tendu entre l'œil et la plaque d'attache : boucle, cosse et deux serre-câbles à chaque bout.
+  const A = new THREE.Vector3(...TROU), B = new THREE.Vector3(XO, YA, ZA), u = B.clone().sub(A).normalize(), pt = (t, dy = 0, dz = 0) => { const q = (t < 0 ? B : A).clone().addScaledVector(u, t); return [q.x, q.y + dy, q.z + dz]; };
+  const serre = (t) => { const [x, y, z] = pt(t); return [bx(x - 6, x + 6, y - 9, y + 9, z - 5, z + 5, 'zinc', 2), cy('z', 2.6, z - 9, z + 9, x, y + 5, 'zinc', 8), ecr(0.1875, 'z', [x, y - 5, z + 5], 'zinc')]; };
+  api.part('2', souder(S.tube(m([pt(24), pt(-24)]), 0.0032, 'bleuRoi', { seg: 4, radial: 8 }),
+    S.tube(m([pt(78, 6), pt(30, 7, 1), pt(12, 5, 5), [TROU[0] + 2, TROU[1], 253], [TROU[0] - 4, TROU[1] - 2, 245], [TROU[0] + 4, TROU[1] - 3, 238], pt(14, -4, -3), pt(30)]), 0.0032, 'bleuRoi', { seg: 36, radial: 7 }),
+    S.tube(m([pt(-78, 6), pt(-30, 7), pt(-10, 6, 6), [XO + 2, YA + 1, ZA + 10], [XO + 3, YA, ZA], [XO + 2, YA - 1, ZA - 10], pt(-12, -4, -5), pt(-30)]), 0.0032, 'bleuRoi', { seg: 36, radial: 7 }),
+    [46, 70, -46, -70].map(serre)), [0, 0.1, 0.1]);
+  // Bout arrière : presse-étoupe pris dans l'encoche de la patte (écrou devant, corps derrière), raccords.
+  api.part('3', souder(cy('x', 11.5, XB, XB + 16, YA, ZA, 'plastic', 20), cy('x', 17, XB + 1, XB + 6, YA, ZA, 'plastic', 6), to('x', [[0, 14], [19, 14], [19, 30], [15, 42], [0, 44]], YA, ZA, 'lightGrey', 20, XB)), [0.1, 0, 0.1]);
+  api.part('4', jic(8, 'x', [XB + 43, YA, ZA]), [0.18, 0, 0.1]);
+  api.part('5', souder(cy('x', 15, XB + 60, XB + 76, YA, ZA, 'zinc', 6), to('x', [[0, 76], ...S.thread(13, 76, 96, { pitch: 1.8, maxTurns: 11 }), [0, 96]], YA, ZA, 'zinc', 20, XB)), [0.26, 0, 0.1]);
+  if (!monte) {
+    // Support UM-064-907GG : semelle boulonnée à la plaque à deux trous, deux jambes, tôle dressée à échancrure et deux boutonnières.
+    const z1 = 413, ech = arc(800, 962, 46, 200, 340, 14);
+    api.part('7', souder(tXY(rr(735, 891, 797, 841, 2), 240, 248, 'grey', [[775, 819, 7], [851, 819, 7]]), [743, 871].map((x) => bx(x, x + 12, 803, 835, 248, z1, 'grey', 1.5)),
+      tXY([[704, 770], [894, 770], [894, 990], [886, 996], [862, 996], [ech.at(-1)[0], 962], ...[...ech].reverse(), [ech[0][0], 962], [738, 996], [712, 996], [704, 990]], z1, z1 + 6, 'grey', [oblong(776, 824, 78, 9, 90), oblong(806, 824, 78, 9, 90), [728, 952, 5], [872, 952, 5]]), tYZ(rr(372, 413, 776, 816, 3), 886, 894, 'grey')), [0, -0.05, 0.2]);
+    api.part('8', jic(12, 'x', [894, 796, 390]), [0.12, 0, 0.2]);
+    api.part('6', plaqueCable(), [-0.2, 0, 0.1]);
+  }
+  return { view: { dir: [0.5, 0.45, 1.1], cadre: { min: [0.68, 0.76, 0.22], max: [1.54, 1.0, 0.43] } } }; // cadré sur l'interrupteur et le support
 };
 /** Boîte de commande BJ-08 ouverte (page 1.13.1), avec ses quatre raccords traversants. */
 export const boiteSecurite = (api) => {

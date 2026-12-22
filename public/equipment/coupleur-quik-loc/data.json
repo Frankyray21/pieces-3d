@@ -35,7 +35,7 @@
   ],
   [
    "Support",
-   "Fabriqué à la mine, relevé sur la photo, en inox : collier supérieur (sur la fiche femelle, Ø int. 163,5 mm) et collier intermédiaire (sous la bague, Ø int. 140 mm), chacun en deux demi-colliers à oreilles de 32 mm × 4 mm, 270 mm d'une oreille à l'autre, serrés par des boulons de 3/8 po ; deux tiges de 1/2 po accrochées par-dessus les oreilles du collier supérieur, bout fileté dans les pattes ; deux pattes plates de 1 × 1/4 po, de 390 mm, bout arrondi, boulonnées sous les oreilles du collier intermédiaire, percées de Ø 13 mm (gauche à 176 mm et 273 mm sous la bague, droite à 144 mm et 209 mm). Le support tient les deux fiches accouplées et reprend la traction des câbles"
+   "Fabriqué à la mine, relevé sur la photo, en inox : collier supérieur (sur la fiche femelle, Ø int. 163,5 mm) et collier intermédiaire (sous la bague, Ø int. 140 mm), chacun en deux demi-colliers à oreilles de 32 mm × 4 mm, 270 mm d'une oreille à l'autre, serrés par des boulons de 3/8 po ; deux tiges de 1/2 po pliées à l'équerre dans un trou de l'oreille du collier supérieur, bout fileté dans les pattes ; deux pattes plates de 1 × 1/4 po, 390 mm à gauche et 324 mm à droite, bout arrondi, boulonnées sous les oreilles du collier intermédiaire, percées de Ø 13 mm (gauche à 176 mm et 273 mm sous la bague, droite à 144 mm et 209 mm). Le support tient les deux fiches accouplées et reprend la traction des câbles"
   ],
   [
    "Encombrement",
@@ -90,7 +90,7 @@
      "COLLIER SUPÉRIEUR en inox, deux demi-colliers à oreilles (support du coupleur)",
      {
       "pseudo": true,
-      "note": "Sur la fiche femelle, Ø int. 163,5 mm, 32 mm de large. Les tiges s'accrochent par-dessus ses oreilles. Fabriqué à la mine (relevé sur la photo)."
+      "note": "Sur la fiche femelle, Ø int. 163,5 mm, 32 mm de large. Les tiges, pliées à l'équerre, entrent dans un trou de chaque oreille. Fabriqué à la mine (relevé sur la photo)."
      }
     ],
     [
@@ -110,7 +110,7 @@
      "TIGE À CROCHET en inox, Ø 1/2 po",
      {
       "pseudo": true,
-      "note": "Crochet par-dessus l'oreille du collier supérieur, bout fileté dans le trou de la patte, 318 mm entre les deux."
+      "note": "Bout du haut plié à l'équerre dans un trou de l'oreille du collier supérieur ; bout du bas plié aussi, fileté, dans le trou de la patte, 318 mm entre les deux."
      }
     ],
     [
@@ -120,7 +120,7 @@
      "PATTE PLATE en inox, 1 × 1/4 po, percée, bout arrondi",
      {
       "pseudo": true,
-      "note": "390 mm de long, de part et d'autre de la fiche mâle ; trous de Ø 13 mm relevés sur la photo (l'attache autobloquante passe dans le trou bas de la patte droite)."
+      "note": "390 mm de long à gauche, 324 mm à droite (relevé sur la photo), de part et d'autre de la fiche mâle ; trous de Ø 13 mm relevés sur la photo (l'attache autobloquante passe dans le trou bas de la patte droite)."
      }
     ],
     [

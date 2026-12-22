@@ -10,7 +10,7 @@ const bleu = () => { if (!BLEU) { BLEU = mat('plastic').clone(); BLEU.name = 'pl
 
 /** Bouchon rond en caoutchouc bleu pendu par sa lanière au raccord où un boyau est branché. */
 export function bouchonsAttache(api, C) {
-  for (const [n, t] of [['ROT_A', 0.4], ['ROT_B', -0.3], ['G_RETOUR', 0.2], ['WATER_PUMP', -0.35], ['WIRE_LINE', 0.3]]) {
+  for (const [n, t] of [['ROT_A', 0.4], ['ROT_B', -0.3], ['G_RETOUR', 0.2], ['WIRE_LINE', 0.3]]) {
     const q = C.orif(n), r = q.r, p = q.p.clone().addScaledVector(q.d, 3.2 * r), g = new THREE.Group();
     const col = new THREE.Mesh(new THREE.TorusGeometry(1.42 * r, 0.0022, 8, 28), bleu()); col.quaternion.setFromUnitVectors(new V(0, 0, 1), q.d); col.position.copy(p);
     const cote = new V(0, 1, 0).cross(q.d).normalize(), R = 1.55 * r + 0.006, c = p.clone().addScaledVector(cote, Math.sign(t) * 1.5 * r); c.y -= 1.3 * r + 0.03 + R;
@@ -27,7 +27,7 @@ let TOILE = null;
 /** Manchons de toile brune, serrés par deux attaches, sur les gros boyaux à leur sortie du dos de la console (60903). */
 export function manchons(api, C, poses) {
   if (!TOILE) { TOILE = mat('rubber').clone(); TOILE.name = 'toile-brune-2884'; TOILE.color.setHex(0x40362e); TOILE.roughness = 0.95; TOILE.userData = { ...TOILE.userData, usee: true }; }
-  for (const [n, L] of [['ROT_A', 0.42], ['ROT_B', 0.3], ['G_RETOUR', 0.5], ['WATER_PUMP', 0.34]]) {
+  for (const [n, L] of [['ROT_A', 0.42], ['ROT_B', 0.3], ['G_RETOUR', 0.5]]) {
     const q = C.orif(n), b = poses.find(({ l }) => Math.min(l[0].distanceTo(q.p), l.at(-1).distanceTo(q.p)) < 0.25 && l.some((v) => v.distanceTo(q.p) < 6 * q.r));
     if (!b) continue;
     const l = b.l[0].distanceTo(q.p) < b.l.at(-1).distanceTo(q.p) ? b.l : [...b.l].reverse(), p = [];
@@ -56,14 +56,15 @@ function matTexte() {
 export function inscriptions(api, racine) {
   let i = 0;
   const geos = [];
+  racine.updateMatrixWorld(true);
   racine.traverse((o) => {
-    const p = o.geometry?.parameters; if (!p?.path || !/^hose/.test(o.material.name) || p.radius < 0.012) return;
+    const p = o.geometry?.parameters; if (!p?.path || !/^(hose|boyau-noir)/.test(o.material.name) || p.radius < 0.012) return;
     const c = p.path, L = c.getLength(), r = p.radius, larg = r * 0.95, long = larg * 16;
     for (let s = 0.7 + (i++ % 3) * 0.25; s + long < L - 0.6; s += 1.9) {
       const P = [], U = [], F = [], n = 26, m = 3;
       let ok = true;
       for (let j = 0; j <= n && ok; j++) {
-        const u = (s + (long * j) / n) / L, q = c.getPointAt(u), t = c.getTangentAt(u);
+        const u = (s + (long * j) / n) / L, q = c.getPointAt(u).applyMatrix4(o.matrixWorld), t = c.getTangentAt(u).transformDirection(o.matrixWorld);
         if (Math.abs(t.y) > 0.25 || q.y > 0.2) { ok = false; break; }
         const w = new V(0, 1, 0).cross(t).normalize(), h = t.clone().cross(w).normalize();
         for (let k = 0; k <= m; k++) { const a = ((k / m - 0.5) * larg) / r, x = q.clone().addScaledVector(h, Math.cos(a) * (r + 0.0007)).addScaledVector(w, Math.sin(a) * (r + 0.0007)); P.push(x.x, x.y, x.z); U.push(j / n, k / m); if (j < n && k < m) { const A = j * (m + 1) + k; F.push(A, A + m + 1, A + 1, A + 1, A + m + 1, A + m + 2); } }
@@ -74,4 +75,20 @@ export function inscriptions(api, racine) {
     }
   });
   geos.forEach((e) => api.add(e));
+}
+
+/**
+ * Bride d'un faisceau sur le flanc −Z de la poutre : collier de fer plat autour de la gaine, tenu par une patte boulonnée au flanc.
+ * p : centre du faisceau, t : son axe, R : rayon de la gaine, flanc : z du flanc (m).
+ */
+export function bride(p, t, R, flanc, m) {
+  const g = new THREE.Group(), P = new V(...p), T = new V(...t).normalize(), n = 40, a = R + 0.001, b = R + 0.005, l = 0.014;
+  const c = new THREE.Mesh(new THREE.LatheGeometry([[a, -l], [b, -l], [b, l], [a, l], [a, -l]].map(([x, y]) => new THREE.Vector2(x, y)), n), m);
+  c.quaternion.setFromUnitVectors(new V(0, 1, 0), T); c.position.copy(P);
+  const L = flanc - (P.z + b) + 0.006, y = P.y + R * 0.45;
+  const patte = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.005, L), m); patte.position.set(P.x, y, flanc - L / 2);
+  const pied = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.045, 0.005), m); pied.position.set(P.x, y + 0.02, flanc - 0.0025);
+  const vis = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.006, 6), m); vis.rotation.x = Math.PI / 2; vis.position.set(P.x, y + 0.028, flanc - 0.008);
+  g.add(c, patte, pied, vis); g.traverse((o) => { o.userData.noEdges = true; });
+  return g;
 }
