@@ -42,10 +42,10 @@ export function projeter(geo, mm = 100, d = [0, 0]) {
 
 /**
  * Acier chromé qui a servi. rayures : nombre, surtout le long de l'outil et rassemblées par endroits ; piqures : nombre de
- * points de rouille, en familles ; voile : pellicule grasse (0 à 1). Le roughness du matériau multiplie la carte (0,42 =
+ * points de rouille, en familles ; voile : pellicule grasse (0 à 1) ; doigts : traces de doigts, grasses, à demi étalées. Le roughness du matériau multiplie la carte (0,42 =
  * chrome nu). Le rouge de la carte de rugosité porte le grain de rouille que rouiller() lit dans les creux.
  */
-export function acier({ graine = 1, rayures = 300, piqures = 0, voile = 0.3, relief = 1 } = {}) {
+export function acier({ graine = 1, rayures = 300, piqures = 0, voile = 0.3, relief = 1, doigts = 0 } = {}) {
   const r = hasard(graine), n = N * N, H = new Float32Array(n), R = new Float32Array(n), F = new Float32Array(n), G = new Float32Array(n), S = new Float32Array(n), Z = new Float32Array(n), Q = new Float32Array(n);
   bruit(F, 3, 0.8, r); bruit(F, 7, 0.5, r); bruit(F, 17, 0.2, r); bruit(G, 512, 0.6, r); bruit(G, 256, 0.6, r);
   bruit(Z, 4, 1, r); bruit(Z, 9, 0.7, r); bruit(Z, 23, 0.4, r);
@@ -60,9 +60,19 @@ export function acier({ graine = 1, rayures = 300, piqures = 0, voile = 0.3, rel
     const a = 0.35 + 1.5 * r() ** 4, e = 0.7 + 0.6 * r(), b = floor(a * 4 + 2), g0 = r() * 6, f = 0.5 + 0.5 * r();
     for (let j = -b; j <= b; j++) for (let k = -b; k <= b; k++) { const t = Math.atan2(j, k), d = hypot(k * e, j / e) / (a * (1 + 0.22 * sin(3 * t + g0) + 0.15 * sin(5 * t + 2 * g0))), q = ((floor(y) + j) & M) * N + ((floor(x) + k) & M), v = f * (d < 0.6 ? 1 : max(0, min(1, 1.5 - d) * 0.8, 0.22 * (1 - d / 4))); if (v > S[q]) S[q] = v; }
   }
+  // Doigt : ovale de 9 × 14 mm environ, crêtes tous les demi-millimètres, à moitié essuyées d'un côté.
+  const T = doigts ? new Float32Array(n) : null;
+  for (let i = 0; i < doigts; i++) {
+    const x = floor(r() * N), y = floor(r() * N), a = r() * PI, ca = cos(a), sa = sin(a), l = 38 + 14 * r(), L = l * 1.5, e = 0.35 + 0.65 * r(), g0 = r() * 9;
+    for (let j = -80; j <= 80; j++) for (let k = -80; k <= 80; k++) {
+      const u = (k * ca + j * sa) / l, w = (j * ca - k * sa) / L, d = hypot(u, w); if (d >= 1) continue;
+      const q = ((y + j) & M) * N + ((x + k) & M), crete = 0.5 + 0.5 * sin(hypot(u * l, (w + 0.35) * L * 0.8) * 1.25 + 1.6 * sin(w * 4 + g0) + 5 * F[q]);
+      T[q] = max(T[q], e * min(1, (1 - d) * 3.5) * max(0, min(1, 0.65 + Z[q] + 0.4 * u)) * (0.45 + 0.55 * crete));
+    }
+  }
   const D = new Uint8ClampedArray(n * 4), O = new Uint8ClampedArray(n * 4);
   for (let k = 0; k < n; k++) {
-    const film = voile * max(0, min(1, 0.4 + F[k])), rs = S[k], ry = min(1, R[k]), t = 0.99 - 0.1 * film + 0.012 * G[k] - 0.05 * ry, w = 0.85 + G[k];
+    const film = min(1, voile * max(0, min(1, 0.4 + F[k])) + (T ? 0.75 * T[k] : 0)), rs = S[k], ry = min(1, R[k]), t = 0.99 - 0.1 * film + 0.012 * G[k] - 0.05 * ry, w = 0.85 + G[k];
     D[k * 4] = 255 * (t * (1 - rs) + rs * 0.36 * w); D[k * 4 + 1] = 255 * (t * (1 - 0.01 * film) * (1 - rs) + rs * 0.25 * w); D[k * 4 + 2] = 255 * (t * (1 - 0.035 * film) * (1 - rs) + rs * 0.18 * w); D[k * 4 + 3] = 255;
     O[k * 4] = 255 * (0.5 + 0.75 * Q[k]); O[k * 4 + 1] = 255 * min(1, 0.42 + 0.3 * film + 0.3 * ry + 0.04 * G[k] + 0.58 * rs); O[k * 4 + 2] = 255 * (1 - 0.06 * film - 0.9 * rs); O[k * 4 + 3] = 255;
     H[k] = -0.4 * ry - 0.6 * rs;
@@ -71,32 +81,34 @@ export function acier({ graine = 1, rayures = 300, piqures = 0, voile = 0.3, rel
   return { map: texture(D, true), roughnessMap: orm, metalnessMap: orm, normalMap: normales(H, 0.35 * relief) };
 }
 
-let ATELIER = null;
+const ATELIERS = [null, null];
 /**
  * Ce que le chrome reflète : un atelier clair, avec de grands panneaux lumineux à bord net, une ligne d'horizon sombre et un
  * sol gris. Un miroir ne montre que son entourage : sans ces contrastes, il se lit comme un acier brossé.
+ * doux : panneaux à bord fondu, plafond et horizon moins tranchés, pour les longues faces presque planes.
  */
-export function atelier() {
-  if (ATELIER) return ATELIER;
-  const w = 1024, h = 512, D = new Uint16Array(w * h * 4), pas = (a, b, v) => { const t = min(1, max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+export function atelier(doux = false) {
+  if (ATELIERS[+doux]) return ATELIERS[+doux];
+  const b1 = doux ? 7 : 0.8, b2 = doux ? 6 : 0.8, b3 = doux ? 9 : 1.2, zenith = doux ? 0.42 : 0.95, noir = doux ? 0.6 : 0.82, eclat = doux ? 0.88 : 1;
+  const w = doux ? 512 : 1024, h = w / 2, D = new Uint16Array(w * h * 4), pas = (a, b, v) => { const t = min(1, max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
   // Panneaux : azimut du milieu, demi-largeur, bas, haut (degrés), éclat.
   const P = [[-158, 15, 11, 48, 1.05], [-104, 8, 16, 56, 0.85], [-58, 19, 13, 44, 1.1], [4, 11, 10, 52, 0.95], [47, 6, 18, 60, 0.8], [92, 20, 12, 46, 1.05], [143, 7, 15, 54, 0.85]];
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const el = ((j + 0.5) / h - 0.5) * 180, az = ((i + 0.5) / w - 0.5) * 360; let v;
     if (el >= 0) {
-      v = 0.4 - 0.2 * pas(5, 40, el) + 0.95 * pas(66, 72, el);
-      for (const [a, l, b, t, e] of P) { const d = abs(((az - a + 540) % 360) - 180); v += (e - v) * pas(l + 0.8, l - 0.8, d) * pas(b - 0.8, b + 0.8, el) * pas(t + 1.2, t - 1.2, el); }
+      v = 0.4 - 0.2 * pas(5, 40, el) + zenith * pas(doux ? 55 : 66, doux ? 82 : 72, el);
+      for (const [a, l, b, t, e] of P) { const d = abs(((az - a + 540) % 360) - 180); v += (e * eclat - v) * pas(l + b1, l - b1, d) * pas(b - b2, b + b2, el) * pas(t + b3, t - b3, el); }
     } else {
       v = 0.25 + 0.22 * pas(-10, -42, el) - 0.12 * pas(-50, -85, el);
       for (const [a, l, , , e] of P) { const d = abs(((az - a + 540) % 360) - 180); v += 0.42 * e * pas(l + 5, l - 3, d) * pas(-8, -18, el) * pas(-64, -34, el); }
     }
-    v = v * (1 - 0.82 * pas(-8, -6.5, el) * pas(1.2, -0.2, el));
+    v = v * (1 - noir * pas(doux ? -14 : -8, doux ? -5 : -6.5, el) * pas(doux ? 5 : 1.2, doux ? -3 : -0.2, el));
     const k = (j * w + i) * 4, c = el > 0 ? [0.985, 1, 1.03] : [1.01, 1, 0.985];
     for (let q = 0; q < 3; q++) D[k + q] = THREE.DataUtils.toHalfFloat(v * c[q]); D[k + 3] = THREE.DataUtils.toHalfFloat(1);
   }
-  ATELIER = new THREE.DataTexture(D, w, h, THREE.RGBAFormat, THREE.HalfFloatType, THREE.EquirectangularReflectionMapping);
-  ATELIER.magFilter = ATELIER.minFilter = THREE.LinearFilter; ATELIER.colorSpace = THREE.LinearSRGBColorSpace; ATELIER.needsUpdate = true;
-  return ATELIER;
+  const A = new THREE.DataTexture(D, w, h, THREE.RGBAFormat, THREE.HalfFloatType, THREE.EquirectangularReflectionMapping);
+  A.magFilter = A.minFilter = THREE.LinearFilter; A.colorSpace = THREE.LinearSRGBColorSpace; A.needsUpdate = true;
+  return (ATELIERS[+doux] = A);
 }
 
 /** Rouille logée dans les creux : l'attribut aCreux (0 à 1) la place, le grain de la carte de rugosité la découpe et la fond. */
@@ -124,7 +136,7 @@ export function rouiller(m) {
  * Cuir pleine fleur : petits grains arrondis et inégaux (six dixièmes de millimètre), presque effacés là où il est lustré,
  * pores, éraflures à peine visibles, poussière au fond du grain.
  */
-export function cuir({ graine = 5, cellule = 7, eraflures = 90 } = {}) {
+export function cuir({ graine = 5, cellule = 7, eraflures = 210 } = {}) {
   const r = hasard(graine), n = N * N, H = new Float32Array(n), F = new Float32Array(n), G = new Float32Array(n), E = new Float32Array(n), W = new Float32Array(n), c = floor(N / cellule), px = new Float32Array(c * c).map(r), py = new Float32Array(c * c).map(r), ph = new Float32Array(c * c).map(r);
   bruit(F, 5, 0.6, r); bruit(F, 13, 0.4, r); bruit(F, 40, 0.25, r); bruit(G, 512, 0.7, r); bruit(G, 300, 0.7, r); bruit(W, 60, 1, r); bruit(W, 120, 0.7, r);
   for (let i = 0; i < eraflures; i++) trait(E, r() * N, r() * N, 10 + 200 * r() ** 3, r() * PI * 2, (r() - 0.5) * 0.02, 0.15 + 0.6 * r() ** 3);
@@ -134,10 +146,10 @@ export function cuir({ graine = 5, cellule = 7, eraflures = 90 } = {}) {
     for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const q = ((iy + b + c) % c) * c + ((ix + a + c) % c), dx = ix + a + px[q] - x, dy = iy + b + py[q] - y, d = dx * dx + dy * dy; if (d < d1) { d2 = d1; d1 = d; id = q; } else if (d < d2) d2 = d; }
     // Grain bombé, sans sillon tranché ; il s'efface par plages (cuir lustré).
     const s = min(1, (Math.sqrt(d2) - Math.sqrt(d1)) * 1.5), creux = (1 - s) * (1 - s), vif = max(0.15, min(1, 0.6 + 1.3 * F[k])), e = min(1, E[k]), po = max(0, min(1, 0.35 + F[k])), pore = ph[id] > 0.93 ? max(0, 1 - 2.2 * Math.sqrt(d1)) : 0;
-    const t = (0.92 + 0.05 * (ph[id] - 0.5) + 0.1 * F[k] + 0.07 * G[k]) * (1 - 0.13 * creux * vif - 0.2 * pore) + 0.12 * e, g = 0.07 * po * (0.3 + creux);
+    const t = (0.92 + 0.05 * (ph[id] - 0.5) + 0.17 * F[k] + 0.09 * G[k]) * (1 - 0.13 * creux * vif - 0.22 * pore) + 0.3 * e, g = 0.07 * po * (0.3 + creux);
     H[k] = vif * (0.8 * (1 - creux) + 0.25 * ph[id]) + 0.16 * G[k] - 0.5 * pore - 0.15 * e;
     D[k * 4] = 255 * (t * (1 - g) + 0.62 * g); D[k * 4 + 1] = 255 * (t * (1 - g) + 0.63 * g); D[k * 4 + 2] = 255 * (t * (1 - g) + 0.65 * g); D[k * 4 + 3] = 255;
-    O[k * 4 + 1] = 255 * min(1, 0.68 + 0.16 * creux + 0.14 * vif + 0.08 * po); O[k * 4 + 2] = 0; O[k * 4 + 3] = 255;
+    O[k * 4 + 1] = 255 * min(1, 0.54 + 0.2 * creux + 0.28 * vif + 0.1 * po + 0.12 * e); O[k * 4 + 2] = 0; O[k * 4 + 3] = 255;
   }
   const orm = texture(O);
   return { map: texture(D, true), roughnessMap: orm, normalMap: normales(H, 0.42) };

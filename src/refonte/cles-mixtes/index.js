@@ -11,10 +11,10 @@ export const refonte = {
 };
 
 let CHROME = null;
-/** Chrome miroir, à peine rayé, avec un léger voile gras ; la couleur des sommets assombrit les creux. */
+/** Chrome miroir, micro-rayé, avec un léger voile gras et quelques traces de doigts ; la couleur des sommets assombrit les creux. */
 function chrome() {
   if (CHROME) return CHROME;
-  CHROME = new THREE.MeshStandardMaterial({ color: 0xe6e8ea, metalness: 1, roughness: 0.13, envMap: atelier(), vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...acier({ graine: 3, rayures: 170, voile: 0.22, relief: 0.35 }) });
+  CHROME = new THREE.MeshStandardMaterial({ color: 0xe6e8ea, metalness: 1, roughness: 0.155, envMap: atelier(true), vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...acier({ graine: 3, rayures: 420, voile: 0.3, relief: 0.4, doigts: 7 }) });
   CHROME.name = 'chrome_cles_mixtes';
   return withFinish(CHROME, 'chrome', { env: 1, fine: 0, wave: 0.0008, rough: 0, tint: 0.01, fs: 60, cs: 9, tache: 0.3 });
 }
