@@ -30,10 +30,10 @@ export const carre = (cx, cy, w, h, r = 0.75) => rr(w, h, r, 4, cx, cy);
 export function cordon(l, e = 0.012, m = C.rouge) {
   const pts = pp(l).map((q) => new THREE.Vector3(...q)), c = new THREE.CurvePath();
   for (let i = 1; i < pts.length; i++) c.add(new THREE.LineCurve3(pts[i - 1], pts[i]));
-  const n = Math.max(4, Math.min(200, Math.round((c.getLength() / (e * 1.3)) * (qualite() < 1 ? 0.45 : 1)))), k = qualite() < 1 ? 3 : 5, g = new THREE.TubeGeometry(c, n, e / 2, k, false), a = g.attributes.position, q = new THREE.Vector3(), v = new THREE.Vector3();
+  const n = Math.max(4, Math.min(200, Math.round((c.getLength() / (e * 1.15)) * (qualite() < 1 ? 0.46 : 1)))), k = qualite() < 1 ? 4 : 6, g = new THREE.TubeGeometry(c, n, e * 0.6, k, false), a = g.attributes.position, q = new THREE.Vector3(), v = new THREE.Vector3();
   for (let i = 0; i <= n; i++) { c.getPointAt(i / n, q); const f = (i % 2 ? 1.08 : 0.86) * Math.min(1, 0.4 + Math.min(i, n - i) * 0.4); for (let j = 0; j <= k; j++) { const o = i * (k + 1) + j; v.fromBufferAttribute(a, o).sub(q).multiplyScalar(f).add(q); a.setXYZ(o, v.x, v.y, v.z); } }
   g.computeVertexNormals(); g.userData.edgeAngle = 80;
-  return new THREE.Mesh(g, mat(m));
+  return new THREE.Mesh(g, (m.name ?? m) === 'red' ? C.cordon : mat(m));
 }
 
 const extr = (pts, ep, m, trous = []) => {

@@ -1,6 +1,6 @@
 // P047 « Shrouding Installation » 628-2646 : capot moteur 16, garde-boue 1 et 2, capot de transmission 17 et ses deux panneaux
 // 3 et 4, relevés sur la page 22 (vue iso, coupe B-B et élévation ; échelles : 1,397 mm/px à l'élévation, 1,07 à la coupe).
-import { S, G, T, P, C, PI, conge, rr, arc, pliage, tuyau, fondre, geoDe, THREE } from '../commun.js';
+import { bloc, S, G, T, P, C, PI, conge, rr, arc, pliage, tuyau, fondre, geoDe, THREE } from '../commun.js';
 import { serie, boulonGeo, rondelleGeo, ecrouGeo, cintre, ruban, attache, cordon, tx, ty, tz } from './petit.js';
 
 const e = 0.006, R = () => C.rouge;
@@ -62,8 +62,8 @@ function capotMoteur() {
   return fondre(g);
 }
 
-// Lettres « LP12 » découpées dans l'aile (traits de 10 mm, ponts laissés au P).
-const trait = (pts) => pliage(pts, 0.0105, 0);
+// Lettres « LP12 » découpées dans l'aile (traits de 13 mm, ponts laissés au P).
+const trait = (pts) => pliage(pts, 0.0135, 0);
 const LETTRES = (() => { const h = 0.087, k = 0.001397; return [
   trait([[0.005, h], [0.005, 0.005], [35 * k, 0.005]]),
   trait([[47 * k + 0.005, 0], [47 * k + 0.005, h - 0.005], [66 * k, h - 0.005], ...arc(66 * k, h - 0.0265, 0.0215, 80, -80, 8), [47 * k + 0.0185, h - 0.048]]),
@@ -76,6 +76,8 @@ function aile(miroir) {
   const arche = [[160, 1225], [160, 1080], [168, 1010], [183, 950], [204, 902], [230, 860], [262, 818], [300, 780], [345, 745], [400, 712], [445, 694], [490, 680], [530, 671], [570, 665], [635, 662], [700, 665], [746, 671], [790, 682], [830, 696], [870, 714], [905, 734], [930, 750], [952, 764], [975, 775], [1000, 779]].map(([a, b]) => [X(a), Y(b)]);
   const lx = X(165), ly = Y(690), W = 170 * 0.001397;
   const lettres = LETTRES.map((l) => l.map(([a, b]) => [lx + (miroir ? W - a : a), ly + b]));
+  // Fond noir derrière la découpe : l'intérieur de l'aile est dans l'ombre, les lettres se lisent comme sur le dessin.
+  g.add(bloc(lx - 0.012, lx + W + 0.012, ly - 0.01, ly + 0.097, zo - e / 2 - 0.0016, zo - e / 2 - 0.0004, C.noir));
   g.add(tz([...arche, [x1, Y(779)], [x1, 1.3], [x0, 1.3], [x0, Y(1225)]], e, R(), { z: zo, trous: lettres }));
   const haut = [[zo, 1.3], ...cintre([zo, 1.305], [zo, ys], [zo - 0.062, yAile(zo - 0.062)], 10), ...cintre([zi + 0.06, yAile(zi + 0.06)], [zi, yAile(zi)], [zi, yAile(zi) - 0.058], 9), [zi, 1.066]];
   g.add(ruban(haut, e, x0, x1));

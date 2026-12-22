@@ -1,9 +1,10 @@
 // Petite quincaillerie hydraulique du groupe « roulage » : raccords droits, coudes, tés, bouchons, demi-brides SAE.
 // Chaque raccord se visse sur une prise et rend la prise suivante (bout du mâle, « male : true » : le boyau s'y
 // raccorde sans second adaptateur). R : rayon du taraudage, r : rayon extérieur du boyau qui suivra.
+import { filet } from '../soudure.js';
 import * as THREE from 'three';
 import { S as formes, G, T, prise, fondre, versAxe, tuyau, V } from '../commun.js';
-import { raccord } from '../../_commun/raccords.js';
+import { raccord, habille } from '../raccords.js';
 import { relier, poserGaine } from './acheminement.js';
 
 export const R = { 4: 0.007, 6: 0.009, 8: 0.011, 10: 0.0125, 12: 0.015, 16: 0.019, 20: 0.024, 32: 0.032 };
@@ -16,10 +17,10 @@ export function tour(profil, m, o = {}) {
 let LEGER = false;
 export function allege(oui, f) { const avant = LEGER; LEGER = oui || avant; try { return f(); } finally { LEGER = avant; } }
 const tete = (d, L) => { const h = formes.lathe([[0, 0], [d * 0.92, 0], [d * 0.92, d * 0.62], [0, d * 0.64]], 'zinc', { seg: 6 }); return h; };
-/** Cordons de soudure : laissés de côté dans la vue de la machine entière (3 à 4 mm de large). */
-export const cordonFin = (f) => (...x) => (LEGER ? new THREE.Group() : f(...x));
+/** Cordons de soudure : moins d'écailles dans la vue de la machine entière. */
+export const cordonFin = () => (...x) => filet(x[0], (x[1] ?? 0.007) * 1.25, x[2] ?? 'red', { leger: LEGER });
 export const S = { ...formes,
-  lathe: (p, m, o = {}) => formes.lathe(p, m, LEGER && o.seg > 10 ? { ...o, seg: Math.max(10, Math.round(o.seg * 0.5)) } : o),
+  lathe: (p, m, o = {}) => formes.lathe(p, m, LEGER && o.seg > 10 ? { ...o, seg: Math.max(Math.max(...p.map((q) => q[0])) > 0.05 ? Math.min(o.seg, 40) : 10, Math.round(o.seg * 0.5)) } : o),
   bolt: (d, L, m, o = {}) => (LEGER && o.axis !== 'x' ? (o.axis === 'z' ? T(G(tete(d)), [0, 0, 0], [Math.PI / 2, 0, 0]) : tete(d)) : formes.bolt(d, L, m, o)),
   nut: (d, h, m, o = {}) => (LEGER ? T(G(formes.lathe([[0, -h / 2], [d * 0.577, -h / 2], [d * 0.577, h / 2], [0, h / 2]], m, { seg: 6 })), [0, 0, 0], o.axis === 'x' ? [0, 0, Math.PI / 2] : o.axis === 'z' ? [Math.PI / 2, 0, 0] : [0, 0, 0]) : formes.nut(d, h, m, o)),
   box: (x, y, z, m, o) => (LEGER ? formes.box(x, y, z, m) : formes.box(x, y, z, m, o)),
@@ -106,21 +107,13 @@ export const boyau = (A, B, r, o = {}) => {
   const n = { sol: false, radial: r < 0.012 ? 7 : r < 0.02 ? 8 : 11, ...o, raccordA: { adapt: !A.male, ...o.raccordA }, raccordB: { adapt: !B.male, ...o.raccordB } };
   return LEGER ? boyauLeger(A, B, r, n) : relier(A, B, r, n);
 };
-const simple = {
-  a: (r) => S.lathe([[1.2 * r, 0], [1.3 * r, 0.1 * r], [1.3 * r, 0.9 * r], [0.8 * r, 1 * r]], 'zinc', { seg: 6 }),
-  e: (r) => S.lathe([[1.25 * r, 0], [1.44 * r, 0.1 * r], [1.44 * r, 0.95 * r], [0.7 * r, 1.5 * r]], 'zinc', { seg: 6 }),
-  d: (r) => S.lathe([[0.66 * r, -0.15 * r], [0.66 * r, 0.45 * r], [1.34 * r, 0.8 * r], [1.34 * r, 5.25 * r], [0.98 * r, 5.3 * r]], 'zinc', { seg: 8 }),
-};
-/** Remplace l'adaptateur, l'écrou et la douille d'un raccord commun par leurs formes simplifiées (géométries partagées). */
-export function simplifier(objet, r, adapt = false) {
-  const noms = adapt ? ['a', 'e', 'd'] : ['e', 'd'];
-  objet.children.filter((c) => !c.userData.coude).forEach((c, i) => { const g = G(M(`s${noms[i]}${r}`, () => fondre(simple[noms[i]](r)))); g.position.copy(c.position); g.quaternion.copy(c.quaternion); objet.remove(c); objet.add(g); });
-}
+/** Remplace l'adaptateur, l'écrou et la douille d'un raccord par leurs formes simplifiées (géométries partagées). */
+export const simplifier = (objet, r, adapt = false) => habille(objet, r, adapt, true);
 /** Même tracé et mêmes raccords que relier(), formes simplifiées. */
 function boyauLeger(A, B, r, { versA = null, versB = null, raccordA, raccordB, circuit = null, radial, ...o }) {
   const bout = (q, vers, k) => { const x = raccord(q, r, { vers, ...k }); simplifier(x.objet, r, k.adapt); return x; };
   const a = bout(A, versA, raccordA), b = bout(B, versB, raccordB);
-  return poserGaine(a, b, r, o, circuit, { radial: r > 0.02 ? 8 : r > 0.012 ? 6 : 5, pas: 3.2 });
+  return poserGaine(a, b, r, o, circuit, { radial: r > 0.02 ? 12 : r > 0.012 ? 9 : 7, leger: true });
 }
 /** Bossage taraudé ouvert, du plan de base jusqu'à la prise. */
 export const bossage = (q, r, h, mat = 'red') => poser(S.lathe([[1.5 * r, -h], [1.5 * r, -0.0015], [1.42 * r, 0], [0.82 * r, 0], [0.82 * r, -Math.min(h, r)], [0, -Math.min(h, r)]], mat, { seg: seg(r) + 4 }), q.p, q.d);

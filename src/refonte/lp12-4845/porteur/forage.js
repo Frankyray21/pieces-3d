@@ -1,5 +1,6 @@
 // Pièces et état propres à la machine entière : tige en place (F001, ligne 14), saleté des deux vues.
 import { usureCubex } from '../../../viewer/usure.js';
+import { cuireVue } from './cuisson.js';
 import { G, T, S, C, chaine, POSE_MAT, MAST, deplacer, THREE } from '../commun.js';
 
 /** Tige NQ (Ø 69,9 mm) sur l'axe du mandrin, du boîtier de rotation jusqu'au trou ; bout avant à 1,6 m devant le mât. */
@@ -26,6 +27,7 @@ export function salir(objet, forage = false) {
     // Pneus : gomme ternie et arêtes des crampons frottées ; crampons chargés de boue sur tout le tour au front.
     if (n === 'pneu') { o.userData.usureProfil = { pneu: true, neuve: false, graisse: 0.02 }; o.userData.hautUsure = forage ? 0.13 : 0.42; }
   });
+  cuireVue(vue);
   const base = { neuve: true, reference: vue, solY: 0 }, sous = (r) => { const p = vue.children.find((c) => c.userData.partRef === r[0]); return r.slice(1).map((q) => p?.children.filter((c) => c.userData.partRef === q)).flat().filter(Boolean); };
   // Mât, stingers et leur support : noircis au front (la peinture rouge ne s'y devine plus que par endroits).
   if (forage) for (const o of sous(['3', '7', '6', '8', '14'])) o.traverse((m) => { if (m.isMesh && m.material === C.rouge) m.material = C.rougeNoirci; });

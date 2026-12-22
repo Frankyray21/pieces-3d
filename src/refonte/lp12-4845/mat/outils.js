@@ -1,4 +1,5 @@
 // Petites pièces et matières propres au groupe « mat » (glissière DR-0119, X-Spec, Boyles).
+import { filet } from '../soudure.js';
 import * as THREE from 'three';
 import { withFinish } from '../../../viewer/materials.js';
 import { S, G, T, C, PI, tuyau, versAxe, barre, prise, fondre, tx as tx0, ty as ty0, tz as tz0 } from '../commun.js';
@@ -29,7 +30,7 @@ let leger = false;
 export const allege = (oui, f) => { const avant = leger; leger = avant || !!oui; try { return f(); } finally { leger = avant; } };
 export const estLeger = () => leger;
 /** Cordon de soudure ; ruban simple dans les vues d'ensemble. */
-export const soud = (pts, e = 0.008, m = 'red') => leger ? G(pts.slice(1).map((p, i) => S.rod(pts[i], p, e * 0.55, m, 5))) : S.weld(pts, e, m);
+export const soud = (pts, e = 0.008, m = 'red') => filet(pts, e * 1.25, m, { leger });
 
 /** Jeu de boulons en un maillage ; simple tête et rondelle dans les vues d'ensemble. */
 export const jeu = (pts, d, len, m, { axis = 'y', washer = true, head = 'hex' } = {}) => {

@@ -1,6 +1,7 @@
 // Foreuse BTI LP12, unité MRI 4845, refaite à neuf d'après ses manuels et ses photos (RELEVE.md). Un dossier par groupe
 // d'assemblages ; identifiant = première page du dessin dans public/equipment/lp12-4845/data.json.
 import { declarer } from './commun.js';
+import { habille } from './habillage.js';
 import chassis from './chassis/index.js';
 import moteur from './moteur/index.js';
 import cabine from './cabine/index.js';
@@ -12,7 +13,8 @@ import mat from './mat/index.js';
 import cassette from './cassette/index.js';
 import porteur from './porteur/index.js';
 
-const builders = { ...chassis, ...moteur, ...cabine, ...electrique, ...pompe, ...roulage, ...bras, ...mat, ...cassette, ...porteur };
+const tous = { ...chassis, ...moteur, ...cabine, ...electrique, ...pompe, ...roulage, ...bras, ...mat, ...cassette, ...porteur };
+const builders = Object.fromEntries(Object.entries(tous).map(([id, f]) => [id, habille(id, f)]));
 declarer(builders);
 export default builders;
 

@@ -9,7 +9,10 @@ export function reservoir() {
   const g = G(), q = PRISES.reservoir, d = PRISES.drain51, y0 = AILE + 0.012;
   // Cuve soudée : coins pliés, couvercle boulonné débordant.
   g.add(T(S.extrude(rr(X1 - X0, Z1 - Z0, 0.022, 5), Y1 - 0.008 - y0, C.rouge), [(X0 + X1) / 2, (y0 + Y1 - 0.008) / 2, (Z0 + Z1) / 2], [Math.PI / 2, 0, 0]),
-    bloc(X0 - 0.012, X1 + 0.012, Y1 - 0.008, Y1, Z0 - 0.012, Z1 + 0.012, C.rouge, 0.002), soud([[X0 + 0.02, Y1 - 0.011, Z0 - 0.002], [X1 - 0.02, Y1 - 0.011, Z0 - 0.002]], 0.006, C.rouge), soud([[X1 + 0.002, Y1 - 0.011, Z0 + 0.02], [X1 + 0.002, Y1 - 0.011, Z1 - 0.02]], 0.006, C.rouge));
+    T(S.extrude(rr(X1 - X0 + 0.024, Z1 - Z0 + 0.024, 0.026, 5), 0.0095, C.rouge), [(X0 + X1) / 2, Y1 - 0.00475, (Z0 + Z1) / 2], [Math.PI / 2, 0, 0]));
+  // Cordon continu sous le débord du couvercle et au tour du fond, joint vertical de la virole.
+  const tour = (y, d) => { const q = rr(X1 - X0 + 2 * d, Z1 - Z0 + 2 * d, 0.022, 3).map(([a, b]) => [(X0 + X1) / 2 + a, y, (Z0 + Z1) / 2 + b]); return [...q, q[0]]; };
+  g.add(fondre(soud(tour(Y1 - 0.011, 0.001), 0.0075, C.rouge), soud(tour(y0 + 0.002, 0.0005), 0.0075, C.rouge), soud([[X1 + 0.0005, y0 + 0.01, Z0 + 0.03], [X1 + 0.0005, Y1 - 0.014, Z0 + 0.03]], 0.005, C.rouge)));
   // Berceau : cornières sur le garde-boue et pieds sur le plancher (le bord intérieur dépasse le garde-boue).
   g.add(fondre(...[X0 + 0.02, X1 - 0.02].map((x) => bloc(x - 0.025, x + 0.025, AILE + 0.004, y0, Z0 + 0.01, Z1 - 0.01, C.grisFonce)), bloc(X0, X1, AILE - 0.02, AILE + 0.004, 0.6, 0.64, C.grisFonce),
     ...[X0 + 0.03, X1 - 0.03].map((x) => hss([x, SOL + 0.008, 0.62], [x, AILE - 0.02, 0.62], 0.04, 0.04, C.grisFonce)), hss([X0 + 0.03, SOL + 0.008, 0.875], [X0 + 0.03, AILE + 0.004, 0.875], 0.04, 0.04, C.grisFonce), ...[[X0 + 0.03, 0.62], [X1 - 0.03, 0.62], [X0 + 0.03, 0.87]].map(([x, z]) => bloc(x - 0.035, x + 0.035, SOL, SOL + 0.008, z - 0.032, z + 0.032, C.grisFonce))),
