@@ -2345,13 +2345,13 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const mEau = piston ? (bleue ? eauPistonBleue : eauPiston) : bleue ? eauBleue : eau;
     for (const m of [eau, eauPiston, eauBleue, eauPistonBleue]) m.visible = m === mEau && visEau > 0.004;
     eauBleueSur.visible = eauBleue.visible && bitPleine < 0.5; // (couronne entière : l'eau reste derrière elle)
-    // eau vue de côté ou d'en haut, ou couronne entière : la nappe du plan de coupe passe derrière les pièces qui la cachent
-    const deFace = _n.copy(camera.position).sub(pivot).normalize().z * coteOuvert > 0.72 && bitPleine < 0.5;
-    for (const m of [eau, eauPiston, eauBleue, eauPistonBleue, eauBleueSur]) m.material.depthTest = !deFace;
-    eauFond.maj({
+    const collet = -prof - carottier.position.x; // (rien au-dessus)
+    // (rend : coupe vue de face ? sinon, ou couronne entière, la nappe du plan de coupe passe derrière les pièces qui la cachent)
+    const deFace = eauFond.maj({
       visible: piston ? 0 : visEau, debit: dv, dt, dtReel, saut: saut0, angle, tours, fore, bleue, verre: transparence, entiere: bitPleine, camera, renderer,
-      loin: 1 - (sq?.ecart?.serre ?? 0), xVue: xVueC - carottier.position.x, collet: -prof - carottier.position.x, bout: trajet ? -prof - carottier.position.x : Math.max(-prof - carottier.position.x, X_FIN - 1.5),
+      loin: 1 - (sq?.ecart?.serre ?? 0), xVue: xVueC - carottier.position.x, collet, bout: trajet ? collet : Math.max(collet, X_FIN - 1.5),
     });
+    for (const m of [eau, eauPiston, eauBleue, eauPistonBleue, eauBleueSur]) m.material.depthTest = !deFace;
     if (visEau > 0.004) {
       const uE = mEau.material.uniforms;
       uE.uPx.value = renderer.getPixelRatio();
@@ -2381,11 +2381,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       uE.uTrainees.value = Math.min(1, dv / 0.1) * chev;
       // passages minces à l'écran (vue de loin, petit écran) : au moins 4,5 px de large (valeur non validée, à l'œil)
       renderer.getDrawingBufferSize(uE.uEcran.value);
-      // (de très loin, tout le carottier : moins, pour que l'eau propre et l'eau sale, voisines, ne se recouvrent pas)
-      const pxU = (0.5 * vue.clientHeight * camera.projectionMatrix.elements[5]) / Math.max(1e-3, camera.position.distanceTo(pivot)); // pixels par unité
-      uE.uMinPx.value = borne(0.45 * pxU * (R.extD + R.trou - R.intD - R.extI), 1.6, 4.5) * renderer.getPixelRatio();
+      uE.uMinPx.value = eauFond.minPx * renderer.getPixelRatio(); // (de très loin : moins, l'eau propre et l'eau sale ne se recouvrent pas)
       // collet (rien au-dessus) et bout loin de l'eau : le collet pendant les trajets, sinon le bout des tiges dessinées
-      const collet = -prof - carottier.position.x;
       uE.uCollet.value = collet - xP;
       uE.uLoin.value = (trajet ? collet : Math.max(collet, X_FIN - 1.5)) - xP;
     }

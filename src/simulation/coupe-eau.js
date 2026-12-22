@@ -481,13 +481,14 @@ void main() {
 
   // ---------------------------------------------------------------- à chaque image
   const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _t = new THREE.Vector2();
-  let op = 0, charge = 1, debris = 0, bleu = 1, premier = true, phi = 0, angle0 = 0;
+  let op = 0, charge = 1, debris = 0, bleu = 1, premier = true, phi = 0, angle0 = 0, minPx = 4.5;
   const vers = (v, but, dt, tau) => (premier ? but : v + (but - v) * (1 - Math.exp(-dt / tau)));
   /**
    * visible : opacité de l'eau (0 à 1) ; debit : débit vu (0 à 1) ; dt, dtReel ; saut : on arrive d'un coup ;
    * angle (tours de la couronne), tours (par seconde) ; fore ; bleue : eau propre en bleu (sinon grise claire) ;
    * verre : tubes en verre ; entiere : couronne entière (0 à 1) ; loin : 0 à 1, circuit montré en grand (vue de très près :
    * les enveloppes s'effacent) ; xVue : milieu de la vue (repère du carottier) ; collet, bout : cotes du haut.
+   * Rend vrai si la coupe est vue de face (la nappe du plan de coupe peut alors passer par-dessus tout).
    */
   function maj(e) {
     premier = premier || !!e.saut;
@@ -498,13 +499,14 @@ void main() {
     bleu = vers(bleu, e.bleue ? 1 : 0, dr, 0.3);
     premier = false;
     const vu = op > 0.004;
+    objet.updateWorldMatrix(true, false); temoin.updateWorldMatrix(true, false);
+    const deFace = -e.camera.getWorldDirection(_a).dot(_b.set(0, 0, 1).transformDirection(temoin.matrixWorld)) > 0.72 && e.entiere < 0.5;
     descente.visible = retour.visible = vu;
     grains.visible = vu && debris > 0.01;
     const forceF = 1 - Math.min(1, 2 * e.entiere); // (couronne entière : la coupe est fermée, pas de flèches)
     fleches.visible = vu && forceF > 0.01;
-    if (!vu) return;
+    if (!vu) return deFace;
     // moitié fermée de la coupe, lue sur le témoin (miroir ou rotation : coupe.js en décide)
-    objet.updateWorldMatrix(true, false); temoin.updateWorldMatrix(true, false);
     objet.worldToLocal(_a.setFromMatrixPosition(temoin.matrixWorld)); objet.worldToLocal(temoin.localToWorld(_b.set(0, 0, -1))).sub(_a);
     communs.uFerme.value.set(_b.y, _b.z).normalize();
     const dt = Math.min(e.dt, 1.5 * Math.max(dr, 1 / 120)) * e.debit, omega = Math.min(TOUR * (e.tours || 0), TORSION_MAX);
@@ -515,13 +517,16 @@ void main() {
     uF.uVue.value = Math.min(e.xVue ?? 0, 0); uF.uForce.value = forceF;
     uF.uHaut.value = -L_TUBE + 0.1; uF.uBas.value = xB - 0.06; uF.uFond.value = -0.1 * ALLONGE;
     e.renderer.getDrawingBufferSize(uF.uEcran.value);
-    { // pas des flèches selon le recul de la caméra (largeur vue)
+    { // pas des flèches selon le recul de la caméra (largeur vue) ; largeur minimale des nappes minces du plan de coupe
       const D = objet.localToWorld(_a.set(uF.uVue.value, 0, 0)).distanceTo(e.camera.position);
+      const pxU = (0.5 * (uF.uEcran.value.y / e.renderer.getPixelRatio()) * e.camera.projectionMatrix.elements[5]) / D; // pixels CSS par unité
+      minPx = THREE.MathUtils.clamp(0.45 * pxU * (R.extD + R.trou - R.intD - R.extI), 1.6, 4.5);
       const large = (2 * D) / e.camera.projectionMatrix.elements[0], lv = Math.max(0, Math.log2(large / MAX_FLECHES / PAS_FLECHE)), n = Math.floor(lv);
       uF.uPas.value = PAS_FLECHE * 2 ** n;
       uF.uImpair.value = 1 - THREE.MathUtils.smoothstep(lv - n, 0.4, 0.7);
       uF.uGrand.value = THREE.MathUtils.clamp(uF.uEcran.value.x / e.renderer.getPixelRatio() / 1200, 0.8, 1.9);
     }
+    return deFace;
     communs.uOpacite.value = op;
     // angle des panaches : celui de la couronne ; quand elle tourne trop vite pour l'œil, ils tournent plus lentement et se fondent
     const vite = TOUR * (e.tours || 0) > TORSION_MAX * 1.2;
@@ -551,7 +556,8 @@ void main() {
     objet, temoin, maj,
     /** Bas du boîtier d'arrache-carotte (x, à l'écran) et écart sous lui : le chemin de l'eau y passe. */
     bas(o) { if (Math.abs(o.xB - xB) < 1e-5 && Math.abs(o.ecart - ecart) < 1e-5) return; xB = o.xB; ecart = o.ecart; construire(); },
-    fleches,
+    /** Largeur minimale à l'écran (pixels CSS) d'une nappe du plan de coupe : assez pour la voir, sans toucher sa voisine. */
+    get minPx() { return minPx; },
     get etapes() { return etapesEau({ R, ALLONGE, xB, ecart }); },
     liberer() { for (const o of [descente, retour, grains, fleches]) { o.geometry.dispose(); o.material.dispose(); } },
   };
