@@ -528,9 +528,11 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   // prend la place d'une couleur partie de l'image, sinon de « fixe » (la légende changeait 78 fois en 20 étapes ; critique du 2026-12-22)
   // Nouvelle étape : celle d'avant reste écrite NEUVE s, le temps de voir les couleurs de la nouvelle, puis change d'un coup
   const dite = [], vuesDe = {}, VUE = 0.3, NEUVE = 0.9; // (s ; valeurs non validées, à l'œil)
-  let etapeDite = '', tDite = 0, idee = null, phrase = '';
+  let etapeDite = '', tDite = 0, jouee = false, idee = null, phrase = '';
   function suivreLegende(etape, dt, arret) {
-    if (etape !== etapeDite) { etapeDite = etape; tDite = 0; for (const c in vuesDe) vuesDe[c] = 0; if (arret) dite.length = 0; }
+    if (etape !== etapeDite) { etapeDite = etape; tDite = 0; jouee = false; for (const c in vuesDe) vuesDe[c] = 0; }
+    if (!arret) jouee = true;
+    else if (!jouee) { dite.length = 0; for (const [c] of LEGENDE) if (vus[c] && dite.length < 4) dite.push(c); return; } // (étape ouverte en pause : ce qu'on voit, rien d'autre)
     if (tDite < NEUVE && !arret) {
       tDite += dt;
       for (const [c] of LEGENDE) if (vus[c]) vuesDe[c] = (vuesDe[c] || 0) + dt;
