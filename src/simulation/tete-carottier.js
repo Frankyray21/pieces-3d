@@ -8,7 +8,7 @@
 //
 // Mouvements (d'après la vidéo Fordia « Core barrel », youtube 6g5S1yaBsAY) :
 //   - tube plein : la carotte pousse le bouchon et le tube intérieur vers le haut ; le boîtier des roulements écrase les
-//     soupapes d'arrêt (shut-off valves) contre le contre-écrou, elles gonflent et ferment le passage de l'eau ;
+//     soupapes d'arrêt (shut-off valves) contre la collerette de la broche, elles gonflent et ferment le passage de l'eau ;
 //   - fin de passe : les tiges montent, le tube retenu par la carotte reste ; les soupapes se rouvrent, le ressort de
 //     compression s'écrase jusqu'à ce que le tube s'appuie dans la couronne, puis la carotte casse ;
 //   - l'overshot descend, ses cliquets de levage (lifting dogs) passent sur la tête de la lance et se referment
@@ -21,7 +21,7 @@
 // ressort 6 mm, tiges levées de 30 mm en fin de passe, course de la douille 0,45 D, course du piston 0,35 D ; le
 // raccord de verrouillage du catalogue est placé juste au-dessus du bec des verrous et le raccord adaptateur a un
 // logement (recess) sous lui, pour que les verrous aient où s'ouvrir ; ressorts étirés jusqu'aux pièces qui les
-// touchent ; cliquets de l'overshot rognés au diamètre de l'alésage (ils sont dessinés plus larges dans le catalogue).
+// touchent.
 //
 // Repère du groupe rendu (groupe) : axe du trou le long de X, collet vers −X, couronne vers +X ; x = 0 au haut de la
 // bague d'appui (appui de l'épaulement). On garde la moitié arrière (z ≤ 0, plan de coupe du catalogue) ; les tranches
@@ -866,7 +866,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         xBouche = mix(xArrive, xBoucheTient, entre(k, 0.34, COUPS.passeLance));
         if (k > 0.346 && k < COUPS.passeLance) contacts.push(['cliquets', 's\'écartent', 0, 1]);
         if (k >= COUPS.accroche) contacts.push(['cliquets', k < 0.3585 ? 'clac ! accroché' : 'tiennent la lance', 0, 1, k < 0.3585 ? 'choc' : '']);
-        centre = tLance; largeur = 0.24; plan = 'cliquets'; // (le contact à droite du milieu : la phrase est en haut à gauche)
+        centre = tLance + 0.035 * K_D; largeur = 0.26; plan = 'cliquets'; // (le contact à droite du milieu : la phrase est en haut à gauche)
       } else {
         glisse = 0.45 * D * entre(k, 0.36, 0.395);
         // la tête et le tube plein remontent ; ils passent devant la bague d'appui et sortent du cadre
@@ -977,7 +977,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     etirer(ressortP, loc(bRessortP.min.x), loc(bRessortP.max.x), loc(bRessortP.min.x), loc(bRessortP.max.x) - p, pRessortP);
     // ressort de compression : de l'écrou du bas (fixe) au roulement qui le coiffe (suit le tube intérieur)
     etirer(ressort, loc(bRessort.min.x), loc(bRessort.max.x), loc(bEcrouBas.max.x) - rg, loc(hautRessort) + dz - rg, pRessort);
-    // soupapes : la pile monte avec le boîtier (dz > 0) ; contre le contre-écrou, les soupapes s'écrasent et gonflent
+    // soupapes : la pile monte avec le boîtier (dz > 0) ; contre la collerette de la broche, les soupapes s'écrasent et gonflent
     const leve = Math.max(0, dz), ecrase = Math.max(0, leve - jeuPile);
     const nS = pile.filter((q) => q.soupape).length;
     let curseur = pile[0].a0 + leve - rg;

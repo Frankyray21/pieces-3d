@@ -89,7 +89,7 @@ export function overshot(api, cfg) {
   if (has('dogs') && ex2) {
     for (const s of [1, -1]) {
       const y = (pts) => pts.map(dogPt).map(([a, b]) => [a * d, s * b * d]), m = cfg.size === 'B' ? 'black' : 'lightGrey';
-      const bras = cfg.size === 'B' && !cfg.sansLevre ? [...DOG_BRAS, ...DOG_LEVRE] : [...DOG_BRAS, [0, 566], [9, 575]];
+      const bras = cfg.size === 'B' ? [...DOG_BRAS, ...DOG_LEVRE] : [...DOG_BRAS, [0, 566], [9, 575]];
       const lobe = S.extrude(y(DOG_LOBE), 0.115 * d, m, { holes: [[dogTop * d, 0, 0.1625 * d]] });
       lobe.position.z = s * 0.0615 * d; // croisés sur l'axe, chacun dans sa moitié d'épaisseur
       const teton = S.cyl(0.062 * d, 0.11 * d, m, { axis: 'y', pos: X(CLIQUET.ressort, s * 0.245) }); // le ressort s'y enfile
