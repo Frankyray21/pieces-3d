@@ -2,6 +2,7 @@
 // commune. La courbe passe par tous les points (spline cubique à courbure continue) et quitte chaque douille dans l'axe.
 import * as THREE from 'three';
 import { raccord } from '../_commun/raccords.js';
+import * as S from '../../viewer/shapes.js';
 import { M } from './outils.js';
 
 const V = (p) => (p.isVector3 ? p.clone() : new THREE.Vector3(...p));
@@ -78,4 +79,33 @@ export function paquet(C, N0, tour = null, N1 = null) {
   if (N1) { const q = out[n - 1], w = V(N1); fin = Math.atan2(w.dot(q.b), w.dot(q.n)); }
   out.forEach((q, i) => { const a = (tour ? tour(s[i] / s[n - 1]) : 0) + (fin * s[i]) / s[n - 1], x = q.n.clone(), y = q.b.clone(); q.n = x.clone().multiplyScalar(Math.cos(a)).addScaledVector(y, Math.sin(a)); q.b = y.multiplyScalar(Math.cos(a)).addScaledVector(x, -Math.sin(a)); });
   return (u, v) => out.map((q) => q.c.clone().addScaledVector(q.n, u).addScaledVector(q.b, v));
+}
+
+/** Presse-étoupe : six-pans contre la tôle, chapeau, le câble en sort dans l'axe. */
+function presse(q, r, m) {
+  const g = new THREE.Group();
+  g.add(S.cyl(r * 1.9, r * 1.7, M(m), { axis: 'y', pos: [0, r * 0.85, 0], seg: 6 }), S.lathe([[r * 1.6, r * 1.6], [r * 1.6, r * 2.6], [r * 1.14, r * 3.4], [r * 0.95, r * 3.4], [r * 0.95, r * 2.2]], M(m), { seg: 12 }));
+  g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), V(q.d).normalize()); g.position.copy(V(q.p));
+  return g;
+}
+/** Câble de A à B (p sur la tôle, d vers l'extérieur) : un presse-étoupe à chaque bout. */
+export function cable(A, B, r, via = [], mat = 'hose', { pe = 'plastic' } = {}) {
+  const g = new THREE.Group(), [a, b] = [A, B].map((q) => ({ d: V(q.d).normalize(), p: V(q.p).addScaledVector(V(q.d).normalize(), r * 2.4) }));
+  const u = [a, b].map((q) => q.p.clone().addScaledVector(q.d, r * 2));
+  g.add(presse(A, r, pe), presse(B, r, pe), tuyau([a.p, ...lisse([u[0], ...via, u[1]], a.d, b.d.clone().negate()), b.p], r, mat, { radial: 7 }));
+  return g;
+}
+/** Durite enfilée sur deux embouts cannelés : A, B = { p : fond de l'emmanchement, d : direction de sortie }. */
+export function durite(nom, A, B, r, via = [], mat = 'hose') {
+  const [a, b] = [A, B].map((q) => ({ p: V(q.p), d: V(q.d).normalize() })), k = Math.max(0.03, 1.3 * r), u = [a, b].map((q) => q.p.clone().addScaledVector(q.d, k));
+  const ligne = [a.p, ...lisse([u[0], ...via, u[1]], a.d, b.d.clone().negate()), b.p], g = new THREE.Group();
+  g.add(tuyau(ligne, r, mat));
+  return { nom, r, mat, objet: g, ligne, bouts: [] };
+}
+/** Collier de serrage à vis autour d'une durite de rayon r ; p sur l'axe, d l'axe. */
+export function collier(p, d, r) {
+  const g = new THREE.Group();
+  g.add(S.ring(r + 0.0018, r - 0.0004, 0.012, M('zinc'), { seg: 24 }), S.cyl(0.005, 0.02, M('zinc'), { axis: 'x', pos: [0, 0, r + 0.006], seg: 8 }));
+  g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), V(d).normalize()); g.position.copy(V(p));
+  return g;
 }

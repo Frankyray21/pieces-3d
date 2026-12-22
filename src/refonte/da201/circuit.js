@@ -2,7 +2,8 @@
 // photos, le reste est supposé (voir RELEVE.md). Chaque ligne part d'un orifice défini sur la pièce qui le porte.
 import * as THREE from 'three';
 import { prise } from '../_commun/raccords.js';
-import { flexible, paquet, lisse } from './flexible.js';
+import { flexible, paquet, lisse, durite, collier } from './flexible.js';
+import { FILTRE, RESV } from './module.js';
 import { gaine } from './outils.js';
 import { pt, YB, PRISES as G, PEIGNE, COLLIER } from './grue.js';
 import { XS, ZS, ZG, UNION } from './avant.js';
@@ -101,18 +102,44 @@ function ombilical() {
     const [ca, cb] = CLOISON[q], d = r === R34 ? D34 : D38, h = ACCOUPLE * d, B = { ...prise(surCloison([ca, cb], h), n), adapt: false };
     P.push(...[[[-0.075, 1.325, z], [-0.186, 1.266, z - 0.001], [-0.252, 1.188, z - 0.002]], [[-0.072, 1.312, z - 0.002], [-0.145, 1.255, z - 0.009], [-0.195, 1.178, z - 0.02]], [[-0.08, 1.308, z], [-0.178, 1.235, z + 0.004], [-0.238, 1.14, -0.77]]][k]);
     const D = q === 'P' ? { ...UNION.haut, vers: [-0.55, 0.6, -0.6] } : q === 'T' ? { ...HIAB.T, vers: [0, -1, 0] } : { ...HIAB.L, vers: [0, -1, 0] };
-    const av = q === 'P' ? [[1.842, 0.578, -0.302], [1.735, 0.675, -0.432], [1.61, 0.808, -0.59], [1.507, 0.965, -0.745], [1.422, 1.115, -0.863], [1.3, 1.244, -0.93]]
-      : q === 'T' ? [[1.783, 0.66, 0.2], [1.783, 0.5, 0.19], [1.785, 0.395, 0.115], [1.785, 0.362, -0.01], [1.777, 0.383, -0.145], [1.74, 0.46, -0.285], [1.655, 0.59, -0.425], [1.55, 0.755, -0.59], [1.475, 0.925, -0.745], [1.4, 1.075, -0.85], [1.285, 1.225, -0.902]]
-        : [[1.853, 0.735, -0.348], [1.81, 0.675, -0.415], [1.7, 0.7, -0.52], [1.57, 0.82, -0.65], [1.465, 0.965, -0.785], [1.365, 1.095, -0.885], [1.262, 1.198, -0.92]];
+    const av = q === 'P' ? [[1.842, 0.578, -0.302], [1.735, 0.675, -0.432], [1.61, 0.808, -0.59], [1.507, 0.965, -0.745], [1.422, 1.115, -0.87], [1.305, 1.24, -0.942]]
+      : q === 'T' ? [[1.783, 0.66, 0.2], [1.783, 0.5, 0.19], [1.785, 0.395, 0.115], [1.785, 0.362, -0.01], [1.777, 0.383, -0.145], [1.74, 0.46, -0.285], [1.655, 0.59, -0.425], [1.55, 0.755, -0.59], [1.475, 0.925, -0.748], [1.4, 1.078, -0.86], [1.29, 1.222, -0.912]]
+        : [[1.853, 0.735, -0.348], [1.81, 0.675, -0.415], [1.71, 0.69, -0.54], [1.56, 0.82, -0.69], [1.437, 0.982, -0.823], [1.352, 1.1, -0.884], [1.262, 1.198, -0.924]];
     l.push(flexible(nom, D, B, r, [...av, ...P], q === 'T' ? 'boyauGris' : 'hose'));
   });
   l.push(flexible('pression : section d’entrée P → traversée de cloison', avec(HIAB.P, BAS), { ...UNION.bas, vers: [0, 0, 1] }, R34, [[1.829, 0.63, 0.203], [1.85, 0.51, 0.2], [1.905, 0.39, 0.158], [1.948, 0.306, 0.075]], 'hose'));
   return l;
 }
 
+// ------------------------------------------------------------------ circuit principal, dans le module (sans repère au manuel)
+/** Orifices des organes du module (P25, 1 à 37). */
+export const ORIF = {
+  pompe: prise([-0.45, 1.05, 0.455], [0, 0, 1]), mamelon: prise([-0.45, 1.05, 0.243], [0, 0, -1]), aspiration: prise([RESV.x0 + 0.1, RESV.y0 + 0.0312, RESV.z1 + 0.1238], [0, -1, 1]),
+  filtreE: prise([FILTRE[0] - 0.07, FILTRE[1] + 0.038, FILTRE[2]], [-1, 0, 0]), filtreS: prise([FILTRE[0] + 0.07, FILTRE[1] + 0.038, FILTRE[2]], [1, 0, 0]),
+  collP: prise([-0.46, 0.95, -0.1], [0, 0, 1]), collH: prise([-0.46, 0.926, -0.32], [0, 0, -1]), collL: prise([-0.46, 0.977, -0.328], [0, 0, -1]), coll: (z) => prise([-0.495, 0.95, z], [-1, 0, 0]),
+  accu: prise([-0.6, 0.813, 0.02], [0, -1, 0]), distP: prise([-1.12, 1.375, -0.106], [0, -1, 0]), distT: prise([-1.077, 1.375, -0.106], [0, -1, 0]),
+  refrE: prise([-0.9, 1.31, 0.088], [0, 0, -1]), refrS: prise([-0.9, 1.0, 0.088], [0, 0, -1]), retour: prise([RESV.x0 + 0.12, RESV.y1 + 0.03, (RESV.z0 + RESV.z1) / 2 + 0.077], [0, 0, 1]), cuve: prise([RESV.x0 + 0.3, RESV.y1 + 0.04, RESV.z1 - 0.06], [0, 1, 0]),
+};
+const dos = (q) => prise(surCloison(CLOISON[q], -0.005), n.clone().negate());
+function module() {
+  const l = [], O = ORIF, f = (nom, a, b, r, via, mat) => l.push(flexible(nom, a, b, r, via, mat)), coude = 90;
+  const asp = durite('aspiration : réservoir → pompe', O.aspiration, O.mamelon, 0.033, [[-0.735, 1.094, -0.165], [-0.665, 1.074, -0.09], [-0.585, 1.073, -0.015], [-0.507, 1.068, 0.07], [-0.46, 1.056, 0.14]]);
+  asp.objet.add(collier(O.aspiration.p.clone().addScaledVector(O.aspiration.d, 0.014), O.aspiration.d, 0.033), collier([-0.45, 1.05, 0.228], [0, 0, 1], 0.033)); l.push(asp);
+  f('pompe → filtre haute pression', O.pompe, avec(O.filtreE, BAS), R34, [[-0.463, 1.045, 0.63], [-0.512, 1.037, 0.668], [-0.587, 1.045, 0.685], [-0.66, 1.09, 0.68], [-0.707, 1.16, 0.655]]);
+  f('filtre haute pression → collecteur', avec(O.filtreS, { vers: [0, 0, -1] }), avec(O.collP, HAUT), R34, [[-0.431, 1.355, 0.38], [-0.431, 1.32, 0.25], [-0.432, 1.245, 0.15], [-0.438, 1.165, 0.07], [-0.453, 1.115, 0.005]]);
+  f('collecteur → distributeur de translation, P', O.coll(-0.18), O.distP, 0.011, [[-0.7, 0.962, -0.165], [-0.86, 0.975, -0.13], [-0.99, 0.985, -0.108], [-1.075, 1.025, -0.104], [-1.115, 1.11, -0.106]]);
+  f('distributeur de translation, T → refroidisseur', O.distT, avec(O.refrE, BAS), R34, [[-1.064, 1.17, -0.097], [-1.02, 1.085, -0.065], [-0.96, 1.052, -0.025], [-0.915, 1.085, 0.005]], 'boyauGris');
+  f('refroidisseur → filtre de retour', O.refrS, O.retour, R34, [[-0.897, 1.017, -0.1], [-0.886, 1.09, -0.158], [-0.868, 1.2, -0.185], [-0.835, 1.33, -0.187], [-0.785, 1.425, -0.217], [-0.75, 1.455, -0.277]], 'boyauGris');
+  f('collecteur → coupleur de pression', O.collH, avec(dos('P'), { vers: [0, 0, 1], coude }), R34, [[-0.392, 0.876, -0.555], [-0.442, 0.908, -0.49]]);
+  f('coupleur de retour → réservoir', avec(dos('T'), { vers: [-0.1, 0, 1], coude }), { ...O.cuve, vers: [0, 0, 1], adapt: false }, R34, [[-0.385, 0.862, -0.535], [-0.45, 0.862, -0.46], [-0.52, 0.89, -0.385], [-0.56, 0.97, -0.315], [-0.572, 1.09, -0.265], [-0.572, 1.24, -0.228], [-0.571, 1.385, -0.216], [-0.565, 1.485, -0.253]], 'boyauGris');
+  f('coupleur pilote → collecteur', avec(dos('L'), { vers: [-0.3, 0, 1], coude }), O.collL, R38, [[-0.378, 0.915, -0.545], [-0.42, 0.952, -0.475]]);
+  f('accumulateur → collecteur', avec(O.accu, { vers: [0.25, 0, -1] }), avec(O.coll(-0.125), BAS), R38, [[-0.564, 0.781, -0.099]]);
+  return l;
+}
+
 let memoire = null;
 /** Toutes les lignes, par lot : bras (34), ombilical (36), module, translation. */
 export function circuits() {
-  if (!memoire) memoire = { bras: bras(), ombilical: ombilical() };
+  if (!memoire) memoire = { bras: bras(), ombilical: ombilical(), module: module() };
   return memoire;
 }

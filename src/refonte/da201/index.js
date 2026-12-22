@@ -85,20 +85,19 @@ const P01 = (api) => {
   p(28, grp(ch, bte(-1.1, 0.283, zt - 0.055, 0.32, 0.31, zt - 0.05, N), bte(-1.1, 0.283, zt + 0.05, 0.32, 0.31, zt + 0.055, N), bte(-1.1, 0.283, zt - 0.055, 0.32, 0.287, zt + 0.055, N), bte(-0.47, yb + hb - 0.03, zt - 0.05, -0.4, yb + hb + 0.03, ZG - 0.08, N, 0.003)), [0, -0.35, -0.55]);
 
   // --- cloison des coupleurs, crochets du faisceau, gaine, sangles, barre du treuil
-  // 19 : cloison des coupleurs, tôle inclinée entre le module et la cassette, sur deux goussets
+  // 19 : cloison des coupleurs, tôle inclinée entre le module et la cassette, boulonnée au module et appuyée sur un gousset
   const cl = grp(tole('xy', rect(-0.064, -0.082, 0.064, 0.064, 0.008), 0, 0.0095, 'rouge', [CLOISON.P, CLOISON.T, CLOISON.L].map(([a, b], i) => [a, -b, i < 2 ? 0.0185 : 0.0125])));
-  cl.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(CLOISON.e1, CLOISON.e2.clone().negate(), CLOISON.n)); cl.position.copy(CLOISON.c);
-  p(19, grp(cl, ...[-0.388, -0.268].map((x) => tole('zy', [[-0.745, 0.7205], [-0.62, 0.7205], [-0.62, 0.875 + (-0.388 - x) * 0.23], [-0.745, 0.808 + (-0.388 - x) * 0.23]], x, 0.006))), [0, 0, -0.42]);
+  cl.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(CLOISON.e1, CLOISON.e2.clone().negate(), CLOISON.n.clone().negate())); cl.position.copy(CLOISON.c);
+  p(19, grp(cl, tole('zy', [[-0.745, 0.7205], [-0.64, 0.7205], [-0.69, 0.862], [-0.745, 0.841]], -0.268, 0.006), tole('zy', [[-0.745, 0.72], [-0.685, 0.72], [-0.685, 0.8], [-0.745, 0.8]], -0.397, 0.006)), [0, 0, -0.42]);
   p(13, grp(...CROCHETS.map(([x, y]) => grp(tole('zy', conge([[-0.752, y - 0.02], [-0.752, y - 0.12], [-0.74, y - 0.12], [-0.74, y], [-0.752, y]], 0), x, 0.05), bte(x - 0.016, y - 0.012, -0.962, x + 0.016, y, -0.74, 'rouge', 0.002), bte(x - 0.016, y - 0.012, -0.97, x + 0.016, y + 0.11, -0.962, 'rouge', 0.002), boulons([[x, y - 0.095, -0.752]], 0.0095, 0.02, '-z')))), [0, 0.2, -0.45]);
   p(25, gaine(manchon(), RM, 0.075, 'courroie'), [0, 0, -0.8]);
   // courtes sangles autoagrippantes autour des paquets de boyaux nus, puis du faisceau du bras et des trois descentes
   const sangle = (l, h) => { const e = 0.003, R = Math.min(l, h) * 0.32; return tole('zy', rect(-l / 2 - e, -h / 2 - e, l / 2 + e, h / 2 + e, R + e), 0, 0.022, 'courroie', [rect(-l / 2, -h / 2, l / 2, h / 2, R)]); };
-  const lien = (a, b) => S.shell(a, a - 0.003, 0.022, M('courroie'), { axis: 'x', seg: 26 });
   for (const [i, t, l, h] of [[6.75, 1, 0.096, 0.073], [9.5, 1, 0.096, 0.073], [11.3, 1, 0.096, 0.073]]) { const q = passage(i, t); p(4, at(grp(sangle(l, h)), q.p, [0, 0, q.a]), [0, -0.1, -0.75]); }
   for (const [i, t, l, h] of [[1.1, 1.5, 0.096, 0.104], [2, 1.5, 0.096, 0.104], [2.9, 1.5, 0.096, 0.104]]) { const q = passage(i, t); p(3, at(grp(sangle(l, h)), q.p, [0, 0, q.a]), [0, 0.1, -0.75]); }
   for (const s of [1, -1]) { const g = grp(at(grp(S.shell(0.0285, 0.0252, 0.022, M('courroie'), { axis: 'y', seg: 24 })), [1.279, YB - 0.41, ZG + s * 0.078], [0, 0, -0.35])); p(3, tourner(g), [0, 0.2, 0.3]); }
   p(3, (() => { const q = passage('descente'); const g = grp(tole('xz', rect(-0.041, -0.051, 0.041, 0.051, 0.022), 0, 0.022, 'courroie', [rect(-0.038, -0.048, 0.038, 0.048, 0.02)])); g.quaternion.setFromRotationMatrix(q.m); g.position.set(...q.p); return grp(g); })(), [0, 0.1, -0.6]);
-  [[-1.3, 0.823, -0.52], [-1.3, 0.823, -0.4], [-1.3, 0.823, -0.28]].forEach(([x, y, z]) => { const o = grp(lien(0.03)); o.scale.set(1, 0.6, 1.2); p(4, at(grp(o), [x, y, z], [0, 0.6, 0]), [-0.3, 0.2, 0]); });
+  for (const z of [-0.64, -0.515, -0.39]) p(4, at(grp(sangle(0.082, 0.021)), [-1.3, 0.81, z]), [-0.3, 0.2, 0]);   // câbles du panneau d'alimentation, sur la tablette
   // barre du treuil à sangle, rangée sur le bord droit du plateau devant le module
   p(2, grp(barre([0.2, 0.735, 0.725], [0.9, 0.735, 0.725], 0.0125, 'zinc'), S.lathe([[0, 0], [0.0095, 0], [0.0095, 0.05], [0, 0.05]], M('zinc'), { axis: 'x', pos: [0.9, 0.735, 0.725] }), ...[0.32, 0.8].map((x) => bte(x - 0.012, 0.72, 0.707, x + 0.012, 0.752, 0.743, 'zinc', 0.003))), [0, 0.05, 0.45]);
 
