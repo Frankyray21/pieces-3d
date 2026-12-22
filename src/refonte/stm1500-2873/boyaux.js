@@ -1,0 +1,86 @@
+// Boyaux de l'unité 2873 : branchements du schéma hydraulique (page 4.14), allure des photos 60909, 60915, 60917 et 60918 : faisceau
+// de la tête sous ruban spiralé jusqu'à la plaque de raccords du coin avant du support, boyau du serre-tiges, boyaux d'eau jaunes.
+import * as THREE from 'three';
+import { raccord, gaine } from '../_commun/raccords.js';
+import { trace } from '../stm-1500/pose-boyau.js';
+import { boitesGroupe, males } from '../stm-1500/foreuse/ensemble.js';
+import { RAYON } from '../stm-1500/foreuse/boyaux.js';
+import { placeStm, plaqueRaccords, prise, VERS_26A } from '../_machines/stm-place.js';
+import { prisesEau, rubanSpires } from './details.js';
+
+const ID = 'stm1500-2873', V = (p) => (p.isVector3 ? p.clone() : new THREE.Vector3(...p));
+const GROUPE = [[3.75, 0, -3.35], (112 * Math.PI) / 180];   // porte du coffret tournée vers la console (demande de François)
+
+/** Groupe → console : par le côté ouvert, autour du bout du moteur, puis le long du plancher jusqu'au dos de la console. */
+function relier(mener, G, C) {
+  const g = (x, y, z) => G.au([x, y, z]), dg = (...d) => new THREE.Vector3(...d).transformDirection(G.M).toArray(), boites = () => boitesGroupe(G);
+  const cons = (s) => `Console : coupleur ${s}`;
+  [
+    ['RETOUR', 'G_RETOUR', RAYON[24], dg(-0.3, 0, 1), [g(-0.5, 0.45, 0.68), g(-0.75, 0.12, 0.92)], 0, ['retour', 'Retour : console → groupe'], 'RETOUR'],
+    ['DRAIN', 'G_DRAIN', RAYON[8], null, [g(-0.19, 0.42, 0.57), g(-0.22, 0.2, 0.72), g(-0.45, 0.03, 0.86)], 1, ['drain', 'Drain : console → groupe'], 'DRAIN'],
+    ['PRESSION', 'G_PRESSION', RAYON[16], dg(0.7, 0, 1), [g(0.62, 0.5, 0.36), g(0.66, 0.3, 0.6), g(0.45, 0.05, 0.86), g(0.1, 0.03, 0.95)], 2, ['pression', 'Pression : groupe → console'], 'PRESSION'],
+  ].forEach(([n, c, r, versA, sortie, i, [id, nom], s]) => {
+    const A = G.an(n), B = C.an(c), e = i * 0.1, sens = id === 'pression' ? [A.organe, cons(s)] : [cons(s), A.organe];
+    mener(n, A, B, r, { ...males(A, B), versA, courbe: 9, boites, via: [...sortie, g(-1.15, 0.03, 0.92 - e), g(-1.45 + e, 0.03, 0.55 - e), g(-1.5 + e, 0.03, -0.1), [3.2, 0.03, -1.85 - e], [2.4, 0.03, -1.95 - e], [1.75, 0.03, -2.05 - e], [B.p[0] + 0.22, 0.05, -2.16 - e * 0.4], [B.p[0] + 0.02, B.p[1] * 0.75, -2.44 + e * 0.4]], circuit: [id, nom, ...sens] });
+  });
+  const A = G.an('PRESSION_3'), B = C.an('PRESSION_3');
+  mener('PRESSION_3', A, B, RAYON[12], { ...males(A, B), courbe: 11, boites, via: [g(0.76, 0.5, 0.42), g(0.8, 0.25, 0.62), g(0.62, 0.04, 0.98), g(0.1, 0.03, 1.1), g(-1.2, 0.03, 1.08), g(-1.62, 0.03, 0.6), g(-1.62, 0.03, -0.1), [3.2, 0.03, -1.7], [2.4, 0.03, -1.82], [1.95, 0.15, -2.0], [1.65, 0.55, -2.2], [1.45, 0.95, -2.38]], circuit: ['pression', 'Pression 3 : groupe → console', A.organe, cons('PRESSION 3')] });
+}
+
+export function boyaux2873(api, POSE, F, { bouche, GRIS, JAUNE, mat }) {
+  const W = placeStm(api, POSE, F, { cle: ID, groupe: GROUPE, relier, branches: ['SETUP_1'], mat, treuil: { capot: 0.5 }, boites: [[0.75, 1.24, 0.3, 0.555, -0.28, 0.23]] });
+  const { O, obs, orif, rot, boyaux } = W, tete = (q) => O.m(O.tete(q)), sup = (q) => O.m(O.support(q)), HAUT = [...obs.support, ...obs.poutre, ...obs.tete], y = 0.03;
+
+  // ---------------- faisceau de la tête (60918) : rotation A et B, mandrin, jusqu'à la plaque de raccords
+  const f = { plaque: [-585, 838, -640], via: [[1070, 1440, -430], [1230, 1200, -480], [1080, 910, -540]], attache: [1198, 812, -604], gaine: [0.4, 0.88], R: 0.052 };
+  const pq = plaqueRaccords(O, f.plaque, { ROT_A: [30, 45], ROT_B: [30, -45], MANDRIN: [-40, 0] }); boyaux.add(pq.o);
+  const [ma, mb] = rot, mandrin = orif('MANDRIN'), TB = [...obs.traineau, ...HAUT];
+  const A0 = { p: V(mb.p).lerp(V(ma.p), 0.9), d: V(ma.d) }, B0 = { p: V(sup([f.plaque[0] + 5, f.plaque[1], f.plaque[2]])), d: pq.entree('ROT_A').d };
+  const c = new THREE.CatmullRomCurve3(trace(`${ID}/FAISCEAU`, A0, B0, f.R, { via: f.via.map(tete), boites: TB, mou: 1.02, colliers: [O.m(O.mat(f.attache))], courbe: 3.6, pas: 0.05, raide: 0.5 }), false, 'centripetal').getSpacedPoints(80);
+  const milieu = c.slice(Math.round(f.gaine[0] * 80), Math.round(f.gaine[1] * 80) + 1);
+  boyaux.add(rubanSpires(milieu, f.R + 0.002));
+  const tg = milieu.map((_, i) => milieu[Math.min(i + 1, milieu.length - 1)].clone().sub(milieu[Math.max(0, i - 1)]).normalize());
+  const cote = tg.map((t) => V([0, 0, 1]).addScaledVector(t, -t.z).normalize()), haut = tg.map((t, i) => t.clone().cross(cote[i]).normalize());
+  /** Un boyau du faisceau : orifice A de la tête → gaine → prise n de la plaque. */
+  const lien = (nom, n, A, r, u, w, circuit, { raccordA = {}, versA = null, ruban = null, ...o }) => {
+    const pts = milieu.map((q, i) => q.clone().addScaledVector(cote[i], u).addScaledVector(haut[i], w));
+    const a = raccord(A, r, { vers: versA, adapt: false, ...raccordA }), b = raccord(pq.entree(n), r);
+    const s1 = trace(`${ID}/${nom}-1`, a, { p: pts[0], d: tg[0].clone().negate() }, r, { boites: HAUT, sol: 0, courbe: 11, mou: 1.03, souple: 6, ...o }), s2 = trace(`${ID}/${nom}-2`, { p: pts.at(-1), d: tg.at(-1) }, b, r, { sol: 0, courbe: 8, mou: 1.01 });
+    const m = gaine([...s1.slice(0, -1), ...pts.slice(1, -1), ...s2.slice(1)], r, mat);
+    Object.assign(m.userData, { circuit: circuit[0], circuitLabel: circuit[1], circuitFrom: circuit[2], circuitTo: circuit[3] });
+    boyaux.add(m, a.objet, b.objet);
+    // Chaque gros boyau est enrubanné à part, du moteur au faisceau (60917, 60918).
+    if (ruban) { const p = new THREE.CatmullRomCurve3(s1, false, 'centripetal').getSpacedPoints(60); boyaux.add(rubanSpires(p.slice(Math.round(ruban[0] * 60), Math.round(ruban[1] * 60) + 1), r + 0.0012, { pas: 0.05, levre: 0.0035, graine: 9 + ruban[2], serre: 0.97 })); }
+  };
+  const PL = 'Plaque de raccords du support';
+  lien('TETE_A', 'ROT_A', ma, RAYON[16], 0.0215, -0.012, ['rotation-a', 'Rotation A : plaque de raccords → moteur de la tête', PL, W.LIGNES.ROT_A[4]], { ruban: [0.1, 0.96, 0], via: [tete([1000, 1450, -500]), tete([1180, 1330, -470])] });
+  lien('TETE_B', 'ROT_B', mb, RAYON[16], -0.0215, -0.012, ['rotation-b', 'Rotation B : plaque de raccords → moteur de la tête', PL, W.LIGNES.ROT_B[4]], { ruban: [0.14, 0.94, 1], via: [tete([1000, 1455, -200]), tete([1200, 1360, -300])] });
+  lien('TETE_M', 'MANDRIN', mandrin, RAYON[8], 0, 0.024, ['mandrin', 'Mandrin : plaque de raccords → mandrin Boyles', PL, W.LIGNES.MANDRIN[4]], { via: [[420, 1445, -30], [650, 1480, -200], [860, 1480, -360], [1050, 1400, -450], [1130, 1210, -490]].map(tete), mou: 0.97, boites: TB });
+  // Console → plaque : au plancher, puis à côté du traîneau jusque sous la plaque.
+  const vers = (nom) => ({ vers: `${PL}, puis ${W.LIGNES[nom][4]}` });
+  W.ligne('ROT_A', pq.sortie('ROT_A'), RAYON[16], { ...vers('ROT_A'), courbe: 9, mou: 1.03, via: [[0.955, 0.24, -2.42], [0.95, 0.09, -2.12], [0.75, y, -1.9], [0.1, y, -1.6], [-0.55, y, -1.35], [-1.0, y, -0.98], [-1.0, 0.4, -0.75], [-0.82, 0.8, -0.62]] });
+  W.ligne('ROT_B', pq.sortie('ROT_B'), RAYON[16], { ...vers('ROT_B'), courbe: 9, mou: 1.03, via: [[1.11, 0.24, -2.42], [1.08, 0.09, -2.12], [0.88, y, -1.78], [0.2, y, -1.45], [-0.45, y, -1.2], [-0.85, y, -1.02], [-0.92, 0.4, -0.86], [-0.76, 0.8, -0.72]] });
+  W.ligne('MANDRIN', pq.sortie('MANDRIN'), RAYON[8], { ...vers('MANDRIN'), courbe: 11, mou: 1.03, via: [[1.17, 0.08, -2.3], [1.0, y, -1.7], [0.35, y, -1.28], [-0.3, y, -1.08], [-0.66, y, -0.98], [-0.76, 0.4, -0.86], [-0.7, 0.72, -0.72]] });
+
+  // ---------------- console → vérin d'avance : derrière le support, par-dessus le patin et sous la poutre
+  const sous = [...obs.support, ...obs.poutre];
+  W.ligne('AVANCE_A', orif('AVANCE_A'), RAYON[12], { boites: sous, courbe: 9, via: [[1.225, 0.14, -2.2], [1.24, y, -1.7], [1.32, y, -1.0], [1.38, 0.12, -0.66], [1.36, 0.42, -0.42], [1.2, 0.6, -0.25], [0.95, 0.62, -0.14], [0.81, 0.64, -0.121]] });
+  W.ligne('AVANCE_B', orif('AVANCE_B'), RAYON[12], { boites: sous, courbe: 9, via: [[1.29, 0.1, -2.2], [1.36, y, -1.7], [1.46, y, -1.0], [1.52, 0.12, -0.66], [1.48, 0.4, -0.4], [1.28, 0.55, -0.2]] });
+  // ---------------- console → sélecteur gauche (26A) : par-dessus le patin, devant le poteau avant
+  W.ligne('INCL_A', orif('DF1_1_-1'), RAYON[8], VERS_26A.INCL_A);
+  W.ligne('WIRE_LINE', orif('DF1_0_-1'), RAYON[10], VERS_26A.WIRE_LINE);
+  // ---------------- console → serre-tiges : il tombe du dessus du corps au plancher (60918)
+  W.ligne('SERRE', prise(O.m(O.mat([-515, 1383, 0])), [0, 1, 0]), RAYON[8], { boites: HAUT, versB: [0.1, 0, -1], courbe: 10, via: [[1.25, 0.7, -2.45], [1.2, 0.2, -2.3], [0.9, y, -2.05], [0.2, y, -1.85], [-0.6, y, -1.6], [-1.1, y, -1.2], [-1.24, 0.25, -0.86], [-1.16, 0.85, -0.6], [-1.12, 1.3, -0.4], [-1.115, 1.46, -0.2]] });
+
+  // ---------------- eau de forage (60915, 60917) : bloc d'eau à trois voies de la console → raccord tournant derrière la broche
+  { const A = W.console.an('EAU');
+    W.mener('EAU', A, bouche, RAYON[16], { mat: GRIS, courbe: 10, boites: [...obs.poutre, ...obs.tete, [1.85, 2.44, 0.45, 1.175, -0.115, 0.115], [1.8, 1.93, 0.78, 1.06, -0.2, 0.2]], via: [[0.615, 0.5, -2.98], [0.59, 0.3, -2.62], [0.6, 0.06, -2.25], [1.0, y, -1.75], [1.55, y, -1.35], [2.2, y, -1.1], [2.6, y, -0.75], [2.66, 0.35, -0.5], [2.58, 0.85, -0.33], [2.36, 1.22, -0.17], [2.05, 1.27, -0.06]], circuit: ['eau', 'Eau : console → raccord tournant de la tête', "Console : sortie du haut du bloc d'eau 3 voies UM-020-643P (2404-16-16)", 'Tête : raccord tournant derrière la broche'] }); }
+  // Deux boyaux d'eau jaunes (60918, 60915) : embouts du refroidisseur, deux grandes chutes inégales devant le support, puis au ras du
+  // plancher vers la console. Leur autre bout est hors champ : branché au bloc d'eau à trois voies de la console (supposé).
+  { const q = prisesEau(W.console.o), M = W.console.M, monde = ({ p, d, ...o }) => ({ ...o, p: V(p).applyMatrix4(M).toArray(), d: V(d).transformDirection(M).toArray() });
+    const BLOC = "Console : bloc d'eau 3 voies UM-020-643P", J = (n, A, versA, B, o, circuit) => W.mener(n, A, B, 0.0175, { mat: JAUNE, versA, courbe: 9, boites: HAUT, mou: 1.02, ...o, circuit: ['eau-refroidisseur', ...circuit] });
+    J('EAU_1', prise(tete([-237, 1404, -436]), [0, 1, 0]), [-1, 0, 0], monde(q.BAS), { via: [[0.36, 1.33, -0.47], [0.12, 1.02, -0.62], [-0.03, 0.6, -0.8], [-0.06, 0.2, -0.98], [0.0, y, -1.2], [0.24, y, -1.5], [0.3, y, -1.95], [0.36, y, -2.45], [0.55, 0.1, -2.85], [0.61, 0.3, -3.1]] }, ['Eau du refroidisseur : console → tête (haut)', 'Refroidisseur de la tête : embout du haut', `${BLOC}, sortie du bas (2404-16-16)`]);
+    J('EAU_2', prise(tete([-277, 1118, -436]), [-1, 0, 0]), null, monde(q.TE), { versB: [0, -0.35, 1], via: [[0.42, 1.08, -0.5], [0.22, 0.86, -0.66], [0.08, 0.42, -0.9], [0.13, 0.1, -1.1], [0.36, y, -1.32], [0.52, y, -1.62], [0.2, y, -2.15], [0.12, y, -2.65], [0.3, 0.12, -2.98], [0.48, 0.36, -3.2]] }, ['Eau du refroidisseur : tête (bas) → console', 'Refroidisseur de la tête : embout du bas', `${BLOC}, té tournant 6602-16-16-16`]);
+  }
+  return W;
+}
