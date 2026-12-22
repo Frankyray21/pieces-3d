@@ -1290,6 +1290,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const INFO_PRETS = Object.fromEntries(['corpsBas', 'bouchon'].map((id) => [id, { ...INFO_ROULEMENTS[id], verbe: '', rot: false }])); // (pas encore en rotation : les deux noms de la phrase, sans mot)
   // tiges levées : la carotte retient le tube (son point est sur le bouchon, vissé dessus : le nom le dit) ; les tiges de la phrase, avant qu'elles bougent
   const INFO_RETENU = { bouchon: { nom: 'Inner tube and its cap (tube intérieur et son bouchon)', verbe: 'ne bougent pas', prio: 0.4 }, exterieur: { nom: 'Rods and outer tube (tiges et tube extérieur)', verbe: '', prio: -0.5 } };
+  // de près sur la tête, le tube dont parle la phrase est hors de la vue : le nom de l'ensemble, sur le corps de la tête (citee : seulement si la phrase le dit)
+  const TETE_ET_TUBE = 'Head and inner tube (tête et tube intérieur)', INFO_TUBE = (id) => ({ [id]: { nom: TETE_ET_TUBE, verbe: '', prio: 0, citee: true } }), DE_PRES = { lecon3: INFO_TUBE('corpsHaut'), lecon4: INFO_TUBE('corpsBas'), verrous: INFO_TUBE('corpsHaut'), pose: INFO_TUBE('corpsHaut'), verrouille: INFO_TUBE('corpsHaut') };
   let centreTete = NaN, planTete = null, cibleTete = NaN; // vue « Tête » : centre visé (le long de la tête, m), plan et cible précédents
   let entiere = false; // bouton « Tête entière » : tête du tube intérieur sans coupe (seuls les tiges et le tube extérieur sont ouverts)
   let pasSeq = false; // « Pas à pas » : la séquence s'arrête à la fin de chaque étape (gardé d'une étape à l'autre, et coupe fermée)
@@ -2191,7 +2193,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (c.objet === 'tv' && sq.cam.bas > 0.6) info('Standing water (eau déjà là)', 'chassée devant le tube', TV.g.position.x + 0.5, R.extI * 0.5);
   }
   // Au départ d'un trajet, on voit la tête, pas le tube : le nom dit les deux, et ses points sont sur le corps plein de la tête (jamais sur un verrou)
-  const TETE_ET_TUBE = 'Head and inner tube (tête et tube intérieur)', surTete = (g) => [0.28, 0.23, 0.33, 0.19, 0.4].map((f) => g.position.x + X_LANCE - f * (X_LANCE + L_TUBE));
+  const surTete = (g) => [0.28, 0.23, 0.33, 0.19, 0.4].map((f) => g.position.x + X_LANCE - f * (X_LANCE + L_TUBE));
   /** Où sont, le long du trou, les pièces que la phrase peut dire (noms-phrase.js : citer). */
   function lieuxPhrase(k) {
     const T = tubeAuFond() || (k != null && k >= 0.68 ? TV : TI), x = T.g.position.x, vu = T.g.visible, cable = overshot.visible, xO = overshot.position.x, C = T.carotte, le = (o) => { const e = o && etendueTrou(o); return e && [e.x0, e.x1]; };
@@ -2699,7 +2701,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       allumesTete = r.allume; rAides = r;
       bougeTete = r.bouge || bougeTete;
       // leçon des roulements : ce qui tourne avec les tiges, et ce qui ne tourne pas (la vue ne montre pas la rotation)
-      infoTete = r.plan === 'lecon0' ? ((f.rpm || 0) > 30 ? INFO_ROULEMENTS : INFO_PRETS) : r.plan === 'retrait' && k < COUPS.fond ? INFO_RETENU : null;
+      infoTete = r.plan === 'lecon0' ? ((f.rpm || 0) > 30 ? INFO_ROULEMENTS : INFO_PRETS) : r.plan === 'retrait' && k < COUPS.fond ? INFO_RETENU : (seq && DE_PRES[r.plan]) || null;
       const doux = 1 - Math.exp(-dtReel * 1.6);
       const debout = camera.aspect < 1, rL = r.largeur * (debout ? (r.plan === 'repos' ? 0.93 : r.largeur > 0.45 ? 0.85 : 0.65) : 1); // (téléphone debout : plus près, la bille, les valves et les verrous sont grands ; valeurs à l'œil)
       if (debout && r.plan === 'repos') r.centre -= 0.05 * r.largeur; // (toute la tête : la lance dans le cadre, le bas du bouchon peut en sortir)
@@ -3108,7 +3110,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     for (const t of etTete) {
       const b = bougeTete.get(t.id);
       if (seq && b && b.genre !== 'choc' && !allumesTete.has(t.id) && (planTete === 'verrous' || (planTete === 'verrouille' && (t.id === 'piston' || t.id === 'douille')))) continue; // (étapes 13 et 19 : les pièces de la phrase, seules ; pas le piston, ni l'overshot, hors de la vue)
-      if (!(b || allumesTete.has(t.id) || infoTete?.[t.id] || (dite && dansPhrase(t.nom, dite) >= 0)) || !visibleDans(t.obj)) continue;
+      const inf = infoTete?.[t.id], info = inf && !(inf.citee && dansPhrase(inf.nom, dite) < 0) ? inf : null;
+      if (!(b || allumesTete.has(t.id) || info || (dite && dansPhrase(t.nom, dite) >= 0)) || !visibleDans(t.obj)) continue;
       const pts = []; // (son point, puis d'autres le long d'elle ; six au plus dans la vue)
       for (let k = 0; k <= t.autres.length && pts.length < 6; k++) { const [p, q, m] = k ? t.autres[k - 1] : [t.p, t.q, t.m], a = aLEcranTete(t.obj, p, l, h); if (a) pts.push({ ...ancreDouble({ ...a, m }, q && aLEcranTete(t.qObj, q, l, h)), k, p }); }
       if (!pts.length) continue;
@@ -3117,7 +3120,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (b) TT.groupe.localToWorld(TT.groupe.worldToLocal(_f1.copy(_v)).add(_f2.set(b.dx, b.dy, 0).multiplyScalar(0.004))).project(camera);
       _v.project(camera);
       const v = {
-        t, b, pts, x: ((_v.x + 1) / 2) * l, y: ((1 - _v.y) / 2) * h,
+        t, b, info, pts, x: ((_v.x + 1) / 2) * l, y: ((1 - _v.y) / 2) * h,
         ang: b ? (Math.atan2(-(_f1.y - _v.y) * h, (_f1.x - _v.x) * l) * 180) / Math.PI : 0,
       };
       const dMilieu = Math.abs(_v.x) + 0.5 * Math.abs(_v.y);
@@ -3143,8 +3146,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       vus.push(v);
       for (const c of cands) if (c.v !== v && allumesTete.has(c.v.t.id) && nomsDeTete.montre(c.v.t.nom)) vus.push({ ...c.v, b: null }); // (déjà nommée, et l'explication en parle : son nom reste)
     }
-    const items = vus.map(({ t, b, ang, pts }) => {
-      const info = b ? null : infoTete?.[t.id], etat = b ? b.verbe : info?.verbe || (!seq && l >= 800 && ROLES_TETE[t.id]) || ''; // (hors séquence : à quoi sert la pièce)
+    const items = vus.map(({ t, b, ang, pts, info: inf }) => {
+      const info = b ? null : inf, etat = b ? b.verbe : info?.verbe || (!seq && l >= 800 && ROLES_TETE[t.id]) || ''; // (hors séquence : à quoi sert la pièce)
       const p = priorite(t.id); // d'abord ce qui bouge seul et ce dont parle l'explication, dans son ordre
       return {
         enPlus: !b && !info, nom: b?.groupe || info?.nom || t.nom, etat, ang, cote: t.bas ? -1 : 1, piece: info?.pieces || (t.id === 'bouchon' ? ['bouchon', 'interieur'] : [t.id]), pts,

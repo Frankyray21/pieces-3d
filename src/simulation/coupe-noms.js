@@ -316,7 +316,7 @@ export function creerNoms(calque) {
     let doute = false;
     const bon = (k, p) => { // vue ? (null : pas encore vérifiée)
       let v = n.vues[k];
-      const vieux = !v || horloge - v.t > REVOIR * (v.ok ? 1 : v.non < 2 ? 0.25 : 0.6) * (n.vu && !vite && n.k !== k ? 4 : 1); // (nom montré : surtout l'ancre dont il se sert)
+      const vieux = !v || horloge - v.t > REVOIR * (v.ok ? 1 : v.non < 2 ? 0.25 : v.non < 4 ? 0.6 : 2.5) * (n.vu && !vite && n.k !== k ? 4 : 1); // (nom montré : surtout l'ancre dont il se sert)
       if (vieux && (vite ? rayons < 40 : rayons < RAYONS) && (v || !ok.length || n.vu || horloge - n.refus < 1)) { // (les autres points de la pièce : pour un nom montré, ou resté sans place)
         rayons++;
         const vu = voir(it, p);
