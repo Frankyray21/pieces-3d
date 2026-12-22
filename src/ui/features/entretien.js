@@ -9,7 +9,8 @@
 // 3D est placé par coordonnées (« marqueurs » : repère local d'un assemblage,
 // accroché à une de ses pièces), ou, marqueur sans « pos », sur la pièce même
 // de son repère (points tirés des listes par tools/build_atelier.py). Équipement sans fichier entretien.json :
-// l'outil n'apparaît pas.
+// l'outil n'apparaît pas. « avant » : consigne affichée en tête de liste quand le modèle a un graisseur ; « note » :
+// un paragraphe, ou une liste de paragraphes, au bas de la liste.
 //
 // La machine est estompée par des matériaux transparents (pas par le fantôme de
 // la visionneuse) : un clic sur une pièce la sélectionne, sa fiche se pose
@@ -227,6 +228,7 @@ export default {
       wrap.innerHTML = `
         <p class="ent-intro"><strong>${points.length} point${points.length > 1 ? 's' : ''} à vérifier</strong>${a ? ` — ${esc(a.titleFr || a.title)}` : ''}</p>
         <p class="ent-types">${Object.entries(counts).map(([t, n]) => `<span class="ent-type ent-${esc(t)}"><i aria-hidden="true">${esc(LETTRE[t] || '')}</i>${esc(TYPES[t] || t)} · ${n}</span>`).join('')}</p>
+        ${def.avant && counts.graisseur ? `<p class="ent-rule ent-avant">${esc(def.avant.texte)}${def.avant.lien ? ` <a href="${esc(def.avant.lien.adresse)}">${esc(def.avant.lien.titre)}</a>` : ''}</p>` : ''}
         <ol class="ent-list">${points.map((p) => `
           <li class="ent-item" data-ent="${esc(p.def.id)}">
             <button type="button" class="ent-go" title="Cadrer ce point dans la vue 3D">
@@ -245,7 +247,7 @@ export default {
             </span>
           </li>`).join('')}
         </ol>
-        ${def.note ? `<p class="ent-note">${esc(def.note)}</p>` : ''}`;
+        ${[].concat(def.note || []).map((t) => `<p class="ent-note">${esc(t)}</p>`).join('')}`;
       wrap.querySelectorAll('.ent-item').forEach((li) => {
         li.querySelector('.ent-go').addEventListener('click', () => focus(li.dataset.ent, { frame: true }));
       });
