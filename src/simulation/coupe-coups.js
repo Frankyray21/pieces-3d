@@ -62,7 +62,7 @@ export const ecrouDesserre = (v) => entre(v, 0.12, 0.26) - entre(v, 0.76, SERRE)
 export const DEPART_U = 0.13;
 /** Leçon des verrous (u) : la carotte pousse le tube vers le haut deux fois, la deuxième au ralenti (0 → 1 ; à 0,6, ils butent). La
  *  première poussée se voit dès que la phrase la dit (u 0,16) et grandit pendant qu'on lit, jusqu'au choc. */
-export const BUTE_U = [0.326, 0.666]; // où ils butent, à chaque poussée
+export const BUTE_U = [0.326, 0.6653]; // où ils butent, à chaque poussée
 export const pousseVerrous = (u) => (0.6 * Math.max(0, Math.min(1, (u - 0.16) / (BUTE_U[0] - 0.16))) ** 0.6 + 0.4 * entre(u, BUTE_U[0], 0.36)) * (1 - entre(u, 0.46, 0.5)) + entre(u, 0.62, 0.7) * (1 - entre(u, 0.88, 0.94));
 /** Leçon des verrous : avance de l'éclat (0 → 1, sinon −1). */
 export const eclatVerrous = (u) => { for (const [a, d] of [[BUTE_U[0], 0.07], [BUTE_U[1], 0.05]]) if (u >= a && u < a + d) return (u - a) / d; return -1; };

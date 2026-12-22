@@ -2907,9 +2907,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         for (let i = items.length; i--;) if (/tube int/i.test(items[i].nom)) items.splice(i, 1);
         items.unshift({ nom: mt.objet === 'tv' ? MOB.tv[0] : MOB.ti[0], verbe: mt.mot, x: xT, xs: [0, -0.4, 0.4, -0.8, 0.8].map((d) => xT + d), y: R.intD * 0.5, choc: true }); // (à mi-rayon : sur la tête, plus mince que le tube, comme sur le tube)
       }
-      // dernière étape : un seul nom, de la bit levée à la bit qui descend, puis le mot du coup
-      if (sq?.c.id === 'reprise' && sq.u >= COUPS.touche && sq.u < COUPS.touche + 0.08) items.unshift({ ...tigesBit(), nom: 'Bit (couronne)', verbe: 'touche le roc', info: false, choc: true, prio: 0 });
-      if (sq?.c.id === 'reprise' && sq.u < COUPS.touche && !items.some((it) => /^Rods and bit/.test(it.nom))) items.push(tigesBit());
+      // dernière étape : un seul nom sur la bit, qui descend avec les tiges ; au coup, son mot prend cette place (jamais les deux)
+      if (sq?.c.id === 'reprise' && sq.u < COUPS.touche + 0.08) {
+        const i = items.findIndex((it) => /^Rods and bit/.test(it.nom)), coup = sq.u >= COUPS.touche;
+        if (i >= 0 && coup) items.splice(i, 1); else if (i < 0 && !coup) items.push(tigesBit());
+        if (coup) items.unshift({ ...tigesBit(), nom: 'Bit (couronne)', verbe: 'touche le roc', info: false, choc: true, prio: 0 });
+      }
       // câble tendu, ou pompe ouverte, avant que le tube parte : ce qu'on regarde, sans verbe
       if (tendu) items.push({ nom: MOB.overshot[0], verbe: '', x: overshot.position.x - 0.4, xs: [-0.4, -0.8, -0.2].map((d) => overshot.position.x + d), y: 0, info: true }, { nom: MOB.ti[0], verbe: '', x: TI.g.position.x + X_LANCE + 4.4, xs: [4.4, 4.9, 2.2, 1.6].map((d) => TI.g.position.x + X_LANCE + d), y: R.intD * 0.5, info: true });
       else if (sq?.c.id === 'pompe' && k < COUPS.pousse) items.push({ nom: MOB.tv[0], verbe: '', x: TV.g.position.x + X_LANCE + 4.4, xs: [4.4, 4.9, 2.2, 1.6].map((d) => TV.g.position.x + X_LANCE + d), y: R.intD * 0.5, info: true });
