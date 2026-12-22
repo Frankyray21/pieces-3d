@@ -10,7 +10,7 @@ export const CAGE = { x0: -2.9, x1: -2.37, y: 0.446, z: 0.56, haut: 1.5 };      
 export const STAB = [-1.68, -0.99], DZ_STAB = 0.36;   // vérin stabilisateur arrière gauche (x, z) ; écart vers l'extérieur par rapport au type (photos 10 et 11)
 // Mât : pied du repère de la table d'extension, plateau tournant de l'actionneur (centre, face avant), inclinaison.
 export const MAT = { pied: [1.7108, 0, 0], pivot: [-0.3105, 1.2506, -0.008], rPlateau: 0.148, incl: 0 };
-export const MADRIERS = 0.25;                   // hauteur du pied du mât au-dessus du sol (photo 1)
+export const GARDE = 0.25;                      // hauteur du pied du mât au-dessus du sol (photo 1)
 export const JONCTION = [1.33, 0.94, -0.66];    // plaque de passage des boyaux, sur la joue gauche du cadre avant (photo 8)
 /** Bouts de la rampe du pan incliné : point à la hauteur y. */
 export const surPan = (y) => { const { panHaut: h, panBas: b } = RESERVOIR; return h[0] + ((h[1] - y) / (h[1] - b[1])) * (b[0] - h[0]); };

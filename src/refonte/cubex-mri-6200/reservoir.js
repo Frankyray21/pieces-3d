@@ -90,7 +90,7 @@ function boite() {
   // fourreaux de fourche en U au bas des flancs (1/4 po)
   for (const s of [1, -1]) g.add(tz(pliage([[0.108, 0.291], [0.0095, 0.291], [0.0095, 0.2015], [0.108, 0.2015]], 0.0064, 0.009), 0.072, m, { z: s * (ZF + 0.036) }), soud([[0.02, 0.2955, s * (ZF + 0.001)], [0.106, 0.2955, s * (ZF + 0.001)]], 0.0055), soud([[0.02, 0.197, s * (ZF + 0.001)], [0.106, 0.197, s * (ZF + 0.001)]], 0.0055));
   // autocollants du constructeur sur les flancs (photos)
-  g.add(T(logo(0.2), [0.42, 0.62, -ZF - 0.0008], [0, PI, 0]));
+  g.add(T(logo(0.2), [0.28, 0.6, -ZF - 0.0008], [0, PI, 0]));
   return g;
 }
 const YV = Y1 + 0.0112;

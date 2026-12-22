@@ -4,7 +4,6 @@ import { THREE, G, T, fondre, bloc, vis } from '../cubex-mri-5200/outils.js';
 import { chassis, cadreAvant, glissiere, stabilisateurs } from '../cubex-mri-6200/structure.js';
 import { consoleArriere, gyrophare } from '../cubex-mri-6200/arriere.js';
 import { berceau, bancs, phare } from '../cubex-mri-6200/organes.js';
-import { colliersReservoir } from '../cubex-mri-6200/reservoir.js';
 import { POSES } from '../cubex-mri-6200/commun6200.js';
 import { repeindre, retirer } from '../_machines/peinture.js';
 import { C, piece, poser } from './matieres.js';
@@ -30,7 +29,8 @@ function deType(api) {
   l.push(m('1', terne(chassis()), [0, 0, 0]));
   l.push(m('2', pose(terne(api.sub('P03', { quality: 0.7 })), POSES.P03), [0, 0.35, 0]));
   // Plaque 6 et réservoir de lubrification du dessin : remplacés sur l'unité par les leviers (27) et le bidon d'huile (21).
-  l.push(m('4', pose(terne(G(sansLogo(retirer(api.sub('P04'), '5', '6', '7', '8')), colliersReservoir())), POSES.P04), [-0.9, 0.35, 0]));
+  // Colliers bleus du flanc gauche : absents des photos 2, 10 et 11, où la plaque du fabricant est dégagée.
+  l.push(m('4', pose(terne(sansLogo(retirer(api.sub('P04'), '5', '6', '7', '8'))), POSES.P04), [-0.9, 0.35, 0]));
   l.push(m('5', sombre(cadreAvant()), [0.45, 0, 0]), m('6', consoleArriere(), [-1.3, 0.5, 0]), m('11', gyrophare(), [-0.6, 0.9, 0]));
   l.push(m('15', sombre(glissiere()), [0.8, 0.1, 0]), m('F14', sombre(fondre(berceau())), [1.3, 0, 0]));
   return l;
@@ -55,7 +55,7 @@ function repetees(api) {
 export const P01 = (api) => {
   poser(api, [
     ...deType(api),
-    ...['matOrion', 'tige', 'madriersMat'].map((f) => orion[f](api)),
+    ...['matOrion', 'tige'].map((f) => orion[f](api)),
     ...ajouts.TOUS.map((f) => f(api)),
     ...boyaux.TOUS.map((f) => f(api)),
   ], -SOL);

@@ -5,7 +5,7 @@ import { S, THREE, G, T, P, PI, rad, V, fondre, rr, arc, conge, tz, tx, ty, bloc
 import { prise } from '../_commun/raccords.js';
 import { user } from '../_machines/peinture.js';
 import { C, piece } from './matieres.js';
-import { MAT, SOL, MADRIERS } from './accroches.js';
+import { MAT, SOL, GARDE } from './accroches.js';
 
 export const H = 4.402, AXE = 0.62, YC = 2.8;    // hauteur hors tout, axe de forage, milieu du chariot (photo 1)
 const ZA = 0.29, ZE = 0.392;                     // âme et bord extérieur des poutres
@@ -14,27 +14,32 @@ const DESSUS = 0.385;                            // dessus de la table du bas
 const cyl = (x, y0, y1, z, r, m, seg = 32) => T(S.cyl(r, y1 - y0, m, { seg }), [x, (y0 + y1) / 2, z]);
 const CU = [1, -1];
 
-/** Deux poutres caissonnées, tête à goussets, traverses arrière, manilles. */
+/** Cadre de tête : grande fenêtre à coins coupés, épaules biseautées (photos 6, 8, 10, 12 et 13). */
+const EP = 0.2, TETE = [[-0.392, 3.3], [-0.262, 3.3], [-0.262, H - 0.5], [-0.135, H - 0.25], [0.135, H - 0.25], [0.262, H - 0.5], [0.262, 3.3], [0.392, 3.3], [0.392, H - EP], [0.292, H - 0.03], [-0.292, H - 0.03], [-0.392, H - EP]];
+/** Deux poutres caissonnées, tête biseautée, traverses arrière, manilles. */
 function bati() {
   const m = C.bati, g = G();
   for (const s of CU) {
-    // Âme percée d'une fenêtre en haut (photo 8), ailes larges, joue extérieure qui ferme le caisson.
-    g.add(tz([[XR + 0.02, 0.02], [XV - 0.02, 0.02], [XV - 0.02, H - 0.03], [XR + 0.02, H - 0.03]], 0.019, m, { z: s * ZA, trous: [rr(0.15, 0.36, 0.03, 4, -0.066, 3.72).reverse(), ...[0.95, 1.95, 2.95].map((y) => [-0.066, y, 0.032])] }));
-    g.add(bloc(XR, XR + 0.024, 0.02, H - 0.03, s * (ZA - 0.012), s * ZE, m, 0.004), bloc(XV - 0.024, XV, 0.02, H - 0.03, s * (ZA - 0.012), s * ZE, m, 0.004));
+    // Âme pleine (photo 8), ailes larges coupées en biseau en haut, joue extérieure qui ferme le caisson, épaule en tôle.
+    g.add(tz([[XR + 0.02, 0.02], [XV - 0.02, 0.02], [XV - 0.02, H - 0.03], [XR + 0.02, H - 0.03]], 0.019, m, { z: s * ZA, trous: [0.95, 1.95, 2.95].map((y) => [-0.066, y, 0.032]) }));
+    for (const x of [XR + 0.012, XV - 0.012]) g.add(tx([[s * (ZA - 0.012), 0.02], [s * ZE, 0.02], [s * ZE, H - EP], [s * 0.292, H - 0.03], [s * (ZA - 0.012), H - 0.03]], 0.024, m, { x }));
+    g.add(tx([[s * ZE, H - EP], [s * 0.292, H - 0.024], [s * 0.274, H - 0.024], [s * (ZE - 0.016), H - EP - 0.01]], XV - XR - 0.004, m, { x: (XV + XR) / 2 }), soud([[XR - 0.001, H - EP, s * ZE], [XR - 0.001, H - 0.03, s * 0.293]], 0.006, m));
     g.add(bloc(XR + 0.02, XV - 0.02, 0.45, 3.3, s * 0.366, s * 0.38, m, 0.003));
     for (const y of [0.45, 3.3]) g.add(bloc(XR + 0.02, XV - 0.02, y - 0.008, y + 0.008, s * ZA, s * 0.386, m));
-    for (const y of [3.52, 3.94, 4.2]) g.add(bloc(XR + 0.02, XV - 0.02, y - 0.007, y + 0.007, s * ZA, s * 0.38, m));
+    for (const y of [3.52, 3.94, 4.14]) g.add(bloc(XR + 0.02, XV - 0.02, y - 0.007, y + 0.007, s * ZA, s * 0.38, m));
     for (const [y0, y1] of [[0.55, 0.85], [1.25, 1.5], [1.95, 2.2], [2.7, 2.95]]) g.add(soud([[XV - 0.022, y0, s * 0.3815], [XV - 0.022, y1, s * 0.3815]], 0.007, m), soud([[XR + 0.026, y0, s * 0.3815], [XR + 0.026, y1, s * 0.3815]], 0.007, m));
     // Platines boulonnées sur la joue
     for (const y of [0.78, 2.32]) g.add(bloc(-0.15, 0.02, y - 0.09, y + 0.09, s * 0.38, s * 0.39, m, 0.003), vis(CU.flatMap((a) => CU.map((b) => [-0.065 + a * 0.06, y + b * 0.065, s * 0.39])), 0.0127, { axis: s > 0 ? 'z' : '-z', m: C.acierB }));
-    // Goussets de tête, devant et derrière (photos 1, 6 et 12 : la fenêtre du haut est à pans coupés)
-    for (const x of [XR + 0.01, XV - 0.012]) g.add(tx(conge([[s * 0.285, H - 0.56], [s * 0.285, H - 0.05], [s * 0.15, H - 0.05], [s * 0.15, H - 0.23]], 0.004), 0.016, m, { x }), soud([[x + 0.009, H - 0.54, s * 0.282], [x + 0.009, H - 0.25, s * 0.282]], 0.007, m));
+    for (const x of [XR - 0.001, XV + 0.001]) g.add(soud([[x, H - 0.51, s * 0.266], [x, H - 0.255, s * 0.139]], 0.006, m));
     // Manille de levage au coin arrière
     g.add(tz(conge([[XR - 0.07, H - 0.5, 0.03], [XR + 0.004, H - 0.52], [XR + 0.004, H - 0.34], [XR - 0.07, H - 0.4, 0.03]]), 0.02, m, { z: s * 0.35, trous: [[XR - 0.04, H - 0.445, 0.013]] }));
     g.add(T(G(T(S.torus(0.04, 0.009, C.acierB, { axis: 'z' }), [0, -0.045, 0]), T(S.cyl(0.011, 0.075, C.acierB, { axis: 'z', seg: 14 }), [0, 0, 0]), T(S.nut(0.024, 0.014, C.acierB, { axis: 'z' }), [0, 0, 0.04])), [XR - 0.04, H - 0.445, s * 0.35], [0, 0, s * 0.1]));
   }
+  // Cadre découpé d'une pièce, devant et derrière ; tôle claire boulonnée à la face intérieure de la poutre droite (photos 8, 10 et 12)
+  for (const x of [XR + 0.006, XV - 0.006]) g.add(tx(conge(TETE), 0.013, m, { x }));
+  g.add(tz(conge([[XR + 0.035, 3.36], [XV - 0.03, 3.36], [XV - 0.03, H - 0.4], [XV - 0.075, H - 0.3], [XR + 0.08, H - 0.3], [XR + 0.035, H - 0.4]]), 0.006, C.claire, { z: ZA - 0.0125 }), vis([3.44, 3.98].flatMap((y) => [[XR + 0.06, y, ZA - 0.0155], [XV - 0.055, y, ZA - 0.0155]]), 0.0127, { axis: '-z', m: C.acierB }));
   // Traverse de tête : deux plats, dessus débordant, chape de la tige haute du vérin d'avance
-  g.add(bloc(XV - 0.022, XV + 0.004, H - 0.2, H - 0.02, -0.29, 0.29, m, 0.004), bloc(XR, XR + 0.02, H - 0.2, H - 0.02, -0.29, 0.29, m, 0.004), bloc(XR - 0.01, XV + 0.012, H - 0.03, H, -0.4, 0.4, m, 0.004), bloc(XV - 0.01, XV + 0.022, H - 0.085, H - 0.03, -0.27, 0.27, m, 0.006));
+  g.add(bloc(XV - 0.022, XV + 0.004, H - 0.2, H - 0.02, -0.29, 0.29, m, 0.004), bloc(XR, XR + 0.02, H - 0.2, H - 0.02, -0.29, 0.29, m, 0.004), bloc(XR - 0.01, XV + 0.012, H - 0.03, H, -0.3, 0.3, m, 0.004), bloc(XV - 0.01, XV + 0.022, H - 0.085, H - 0.03, -0.27, 0.27, m, 0.006));
   g.add(bloc(-0.1, 0.04, H - 0.23, H - 0.03, -0.075, -0.05, m, 0.003), bloc(-0.1, 0.04, H - 0.23, H - 0.03, 0.05, 0.075, m, 0.003), T(S.cyl(0.018, 0.19, C.acierB, { axis: 'z', seg: 18 }), [-0.03, H - 0.19, 0]));
   // Traverses arrière en tube
   for (const [y0, y1] of [[0.5, 0.68], [1.98, 2.12], [3.12, 3.3]]) {
@@ -194,6 +199,8 @@ function extension(montee) {
     g.add(bloc(x1, XR + 0.028, y - 0.45, y + 0.45, s * 0.396, s * 0.45, m, 0.004), bloc(XR + 0.0265, XR + 0.05, y - 0.45, y + 0.45, s * 0.386, s * 0.45, m, 0.004), bloc(x1 - 0.001, x1 + 0.0035, y - 0.44, y + 0.44, s * 0.28, s * 0.39, C.beige));
     g.add(vis([-0.4, -0.24, -0.08, 0.08, 0.24, 0.4].map((d) => [XR + 0.05, y + d, s * 0.424]), 0.0159, { axis: 'x', m: C.acierB }));
   }
+  // Boîtier sur son poteau, au dos du mât, un peu à droite (photos 6, 8, 10 et 12) : contenu non visible
+  g.add(bloc(x0 - 0.15, x0 + 0.004, y + 0.3, y + 0.63, 0.06, 0.2, m, 0.006), T(S.box(0.25, 0.07, 0.34, m, { r: 0.008 }), [x0 - 0.1, y + 0.665, 0.13], [0, 0, 0.12]), T(S.box(0.262, 0.012, 0.352, C.tole, { r: 0.003 }), [x0 - 0.105, y + 0.705, 0.13], [0, 0, 0.12]), vis([0.36, 0.44].flatMap((d) => [[x0 - 0.151, y + d, 0.09], [x0 - 0.151, y + d, 0.17]]), 0.0127, { axis: '-x', m: C.acierB }), soud([[x0 - 0.004, y + 0.31, 0.057], [x0 - 0.004, y + 0.455, 0.057]], 0.006, m));
   const xe = x0 - 0.005, ze = 0.505, bas = 0.15, haut = y + 0.36;
   g.add(bloc(xe - 0.02, xe + 0.02, haut - 0.05, haut + 0.05, 0.44, ze + 0.03, m, 0.006), bloc(xe - 0.02, xe + 0.02, bas - 0.05, bas + 0.05, 0.33, ze + 0.03, C.table, 0.006));
   g.add(cyl(xe, bas + 0.32, haut - 0.03, ze, 0.041, C.fut, 32), cyl(xe, bas + 0.04, bas + 0.33, ze, 0.021, 'chrome', 24), T(S.cyl(0.015, 0.09, 'zinc', { axis: 'x', seg: 18 }), [xe, haut, ze]), T(S.cyl(0.015, 0.09, 'zinc', { axis: 'x', seg: 18 }), [xe, bas, ze]), T(S.ring(0.03, 0.014, 0.036, C.fut, { axis: 'x' }), [xe - 0.035, haut, ze]), T(S.ring(0.03, 0.014, 0.036, C.acierB, { axis: 'x' }), [xe - 0.035, bas, ze]));
@@ -215,8 +222,8 @@ export const PRISES = {
   avance: [prise([-0.03, YC - 0.5, -0.12], [0, 0, -1])],
   flanc: prise([0.0, 2.33, 0.43], [0, -1, 0]),
 };
-/** Relèvement du mât dans sa table d'extension pour que son pied repose sur les madriers. */
-export const MONTEE = SOL + MADRIERS;
+/** Relèvement du mât dans sa table d'extension (pied à GARDE du sol, photo 1) ; il est porté par le vérin d'extension. */
+export const MONTEE = SOL + GARDE;
 /** Pose du mât dans la machine (repère de la 5200). */
 export const poseMat = (incl = MAT.incl, montee = MONTEE) => new THREE.Matrix4().makeTranslation(...MAT.pied).multiply(new THREE.Matrix4().makeRotationZ(incl)).multiply(new THREE.Matrix4().makeTranslation(0, montee, 0));
 
@@ -229,7 +236,7 @@ export function matOrion(api, { incl = MAT.incl, montee = MONTEE } = {}) {
   return [piece('F14', G(g), [1.3, 0, 0], { labelAt: p.toArray() })];
 }
 /** 13 : tige de forage, de la tête jusque dans le trou ; joints tous les 6 pi, brune et mouillée. */
-export function tige(api, { incl = MAT.incl, montee = MONTEE, fond = 0.45 } = {}) {
+export function tige(api, { incl = MAT.incl, montee = MONTEE, fond = 0.15 } = {}) {
   const m = C.tige, g = G(), haut = BAS_TETE, r = 0.057, bas = -(montee - SOL) - fond, L = 1.829;
   for (let y = haut; y > bas; y -= L) {
     const b = Math.max(bas, y - L);
@@ -239,11 +246,4 @@ export function tige(api, { incl = MAT.incl, montee = MONTEE, fond = 0.45 } = {}
   const o = user(fondre(g), { haut: 2, graisse: 0.5 });   // mouillée : sans poussière jusque dans le trou
   const h = G(o); poseMat(incl, montee).decompose(h.position, h.quaternion, h.scale);
   return [piece('13', G(h), [2.1, 0, 0])];
-}
-/** 30 : madriers sous le pied du mât : deux en long de part et d'autre du trou, deux en travers par-dessus. */
-export function madriersMat() {
-  const x = MAT.pied[0], y = SOL, h = MADRIERS / 2, g = G();
-  const mad = (x0, x1, y0, z0, z1, m, a) => { const o = T(S.box(x1 - x0, h - 0.002, z1 - z0, m, { r: 0.012 }), [0, 0, 0]); return T(G(o), [(x0 + x1) / 2, y0 + h / 2, (z0 + z1) / 2], [0, a, 0]); };
-  g.add(mad(x - 0.35, x + 0.9, y, -0.47, -0.24, C.madrier, 0.03), mad(x - 0.32, x + 0.86, y, 0.2, 0.42, C.madrier, -0.025), mad(x + 0.14, x + 0.4, y + h, -0.72, 0.6, C.madrier, 0.02), mad(x - 0.24, x - 0.02, y + h, -0.6, 0.58, C.madrier, -0.02));
-  return [piece('30', user(fondre(g), { haut: 1.6, graisse: 0.6 }), [0.6, -0.3, 0])];
 }
