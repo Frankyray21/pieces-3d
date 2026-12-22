@@ -1,4 +1,4 @@
-/* Animation de la Cubex : dévisser une tige */
+/* Animations de la Cubex (animation-cubex.js) */
 .anc-card { display: flex; flex-direction: column; gap: 14px; padding: 16px; }
 .anc-card-ligne { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .anc-card-ligne + .anc-card-ligne { border-top: 1px solid var(--line, rgba(127,127,127,.25)); padding-top: 14px; }
@@ -6,28 +6,42 @@
 .anc-card p { margin: 0; color: var(--muted); }
 .anc-kicker { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); font-weight: 600; }
 
-.anc { display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: minmax(0, 1fr) auto; gap: 12px; height: 100%; min-height: 0; padding: 12px 16px 16px; box-sizing: border-box; }
-.anc-scene { position: relative; min-height: 320px; border-radius: var(--radius); overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #3c3d3f, #141516 75%); border: 1px solid var(--line); }
-.anc-charge { color: #c9c9c4; }
+/* La page tient dans la fenêtre : la machine, sa barre de lecture dessous, les étapes à droite (elles seules défilent). */
+.wp-body:has(> .anc) { padding: 0; overflow: hidden; }
+.wp-body > .anc { max-width: none; }
+.anc { display: grid; grid-template-columns: minmax(0, 1fr) min(320px, 38%); grid-template-rows: minmax(0, 1fr) auto; gap: 12px; height: 100%; min-height: 0; padding: 12px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px)); box-sizing: border-box; }
+.anc-scene { position: relative; min-height: 0; border-radius: var(--radius); overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #3c3d3f, #141516 75%); border: 1px solid var(--line); }
 .anc-vue { position: absolute; inset: 0; }
-.anc-charge { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
+.anc-charge { position: absolute; inset: 0; display: grid; place-items: center; color: #c9c9c4; text-align: center; padding: 16px; }
 .anc-vues { position: absolute; top: 10px; left: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+.anc-vues .chip { min-height: 36px; }
 .anc-legende { position: absolute; left: 10px; bottom: 8px; margin: 0; padding: 4px 10px; border-radius: 6px; background: color-mix(in srgb, var(--surface) 85%, transparent); font-weight: 600; }
-.anc-panneau { overflow: auto; min-height: 0; }
+.anc-panneau { position: relative; overflow: auto; overscroll-behavior: contain; min-height: 0; }
 .anc-etapes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .anc-etapes button { display: flex; gap: 10px; width: 100%; text-align: left; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; }
 .anc-etapes b { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--line); font-size: 13px; }
-.anc-etapes span { display: grid; gap: 2px; font-size: 13px; color: var(--muted); }
-.anc-etapes strong { color: var(--ink); font-size: 14px; }
+.anc-etapes span { display: grid; gap: 2px; font-size: 14px; line-height: 1.35; color: var(--muted); }
+.anc-etapes strong { color: var(--ink); font-size: 15px; }
+.anc-etapes li.on span { color: var(--ink); }
 .anc-etapes li.on button { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .anc-etapes li.on b, .anc-etapes li.fait b { background: var(--accent); color: #fff; }
 .anc-note { font-size: 12px; color: var(--muted); margin: 10px 2px 0; }
 .anc-barre { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; }
-.anc-temps { flex: 1; min-width: 60px; }
+.anc-barre .btn { min-height: 40px; }
+.anc-lire { min-width: 84px; }
+.anc-zero, .anc-vitesse { min-width: 44px; }
+.anc-temps { flex: 1; min-width: 60px; height: 40px; margin: 0; accent-color: var(--accent); }
 .anc-chrono { min-width: 52px; text-align: right; }
 
-@media (max-width: 900px) {
-  .anc { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(300px, 1fr) auto auto; }
+/* Téléphone ou tablette debout : la machine, la lecture, puis l'étape en cours. */
+@media (max-width: 900px) and (orientation: portrait) {
+  .anc { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto minmax(150px, 34%); gap: 8px; padding-block: 8px; }
   .anc-barre { grid-row: 2; }
-  .anc-panneau { grid-row: 3; max-height: 34vh; }
+  .anc-panneau { grid-row: 3; }
+}
+/* Peu de hauteur (téléphone couché, petite fenêtre) : l'en-tête du site et les onglets s'effacent, la machine garde la place. */
+@media (max-height: 560px) {
+  .anc { gap: 8px; padding-block: 8px; }
+  body.page-open:has(.anc) .shell { grid-template-rows: minmax(0, 1fr); }
+  body.page-open:has(.anc) :is(.topbar, .mtabs) { display: none; }
 }
