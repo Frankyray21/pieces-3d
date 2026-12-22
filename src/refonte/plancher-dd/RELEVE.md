@@ -21,3 +21,8 @@ est montré à la section 2 ; blocage du dessus de la cage appuyé sur ses deux 
 la vue publiée n'en a pas (« sans la foreuse ») et la procédure n'en montre que le pied (p. 17).
 
 Parois en écorché : une paroi n'est pas dessinée quand la caméra passe derrière elle (`ecorche`, roc.js).
+
+**Ronde 2** : la barricade reste ancrée au roc ; dans la paroi coupée, un massif reste en place à son droit (`massif`, roc.js). Le
+grillage de 24 po disparaît avec sa paroi. Boue du plancher calculée selon la place, pas selon la planche (`boue`, bois.js). Vis des
+marches et des garde-corps : vues p. 14 et 16, nombre supposé. Gravats de toutes tailles par plages (p. 3 et 10), répartition supposée.
+Vue d'ouverture cadrée sur le plancher par `view.cadre`.
