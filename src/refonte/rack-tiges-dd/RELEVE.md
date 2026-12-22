@@ -16,9 +16,11 @@ Repris de l'ancien modèle, sans changement de fond : étapes, notes, animations
 poses du travailleur, position des trous. Refait ici : toute la géométrie et les matières (support, tiges, chaînes, tendeur,
 outils, travailleur, roche, treillis, boulons, plancher).
 
-Seconde passe : massif de roche plein (0,6 m, dos et dessus fermés) et sol prolongé dessous, bois gris-brun, travailleur en
-étoffe continue recalculée à chaque pose, repères de mesure redessinés (mêmes fonctions, mêmes angles). À l'étape 5, la caméra
-de l'interface est dans le front de taille : ce massif s'efface alors, tant que le niveau est montré.
+La page s'ouvre sur l'installation finie, cadrée sur le support (`view.cadre`) ; le montage se lance par son bouton.
+
+Parois en écorché : paroi ou front de taille ne sont pas dessinés quand la caméra passe derrière eux (`ecorche`, chantier.js),
+avec le treillis et les plaques qu'ils portent ; leur dos n'est donc pas modélisé. Treillis : nappe tendue sur les bosses, plaquée
+au roc par les plaques seulement (photos des étapes 3, 8 et 13). Bois : une bande de texture par planche, la saleté s'arrête au joint.
 
 Supposé : casque, lunettes, bottes et coupe de la combinaison (non visibles dans les pages) ; forme de la perceuse et du tournevis, épaisseur des tubes, usure, position exacte des trous des montants.
 Décor de galerie et travailleur : schématiques, ils situent les étapes et ne reproduisent aucun chantier.

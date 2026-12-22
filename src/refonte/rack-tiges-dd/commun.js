@@ -93,6 +93,7 @@ export function conges(S, n = 6) {
 
 /** Maillon soudé (ovale à côtés droits), le long de Y : fil de rayon f, pas p. Sommets par maillon : voir SOMMETS_MAILLON. */
 const TOUR = 14, FIL = 6;
+/** Sommets d'un maillon, triangles séparés : check-rack compte les maillons avec. */
 export const SOMMETS_MAILLON = TOUR * FIL * 6;
 function maillon(p, f) {
   const R = f * 1.62, h = Math.max(0, p / 2 + f - R), pts = [];
