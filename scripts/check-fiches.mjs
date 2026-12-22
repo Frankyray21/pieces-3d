@@ -99,4 +99,20 @@ for (const eq of avec('donnees')) {
   verifie(/côté sans marche doit obligatoirement avoir un garde-corps fixé solidement/.test(lire('plancher-dd', 'data').assemblies.P17.note), 'plancher secondaire : le garde-corps obligatoire d\'un côté sans marche est dit (page 17, point 1b)');
 }
 
+// ---------------------------------------------------------------- arbre : on atteint les assemblages depuis la machine complète
+{
+  const atteints = (eq) => {
+    const { root, assemblies: A } = lire(eq, 'data'), vus = new Set(), suit = (id) => { if (!A[id] || vus.has(id)) return; vus.add(id); for (const r of A[id].parts || []) suit(r[4]?.link); };
+    suit(root);
+    return { vus, reste: Object.keys(A).filter((id) => !vus.has(id)) };
+  };
+  const std = atteints('du311-std');
+  verifie(['P246', 'P278', 'P224', 'P326', 'P266', 'P292', 'P308'].every((id) => std.vus.has(id)), 'DU311 : moteur, cabine, réservoirs, radiateur, porteur et freins sont dans l\'arbre (P208, repère 7, vers P220)');
+  // P134 (vérin) et P330 (boîte de jonction) ne sont sur aucune liste du manuel, P370 répète P264 : le rail les range sous « Autres vues ».
+  const connus = { 'du311-std': 'P134, P330, P370' };
+  const machines = ['stm-1500', 'cubex-mri-5200', 'cubex-mri-6200', 'epiroc-ith', 'du311', 'du311-std', 'lp12-4845', 'dr1500-u'].map((eq) => ({ eq, reste: atteints(eq).reste.join(', ') }));
+  const perdus = machines.filter(({ eq, reste }) => reste !== (connus[eq] || ''));
+  verifie(!perdus.length, `${machines.length} machines : tous les assemblages sont dans l'arbre, sauf ${connus['du311-std']} du DU311${perdus.map((m) => ` ; ${m.eq} : ${m.reste || 'rien'}`).join('')}`);
+}
+
 process.exit(failed ? 1 : 0);
