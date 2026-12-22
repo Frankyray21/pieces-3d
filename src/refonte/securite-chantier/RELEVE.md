@@ -17,3 +17,6 @@ Pièces dessinées en pouces ; sol à y = 0.
 Harnais : sangles tendues par calcul sur une forme de buste et de cuisses qui n'est pas dessinée. Extincteur et trousse :
 ceux du nouveau poste de secours. Supports non dessinés : grillage (sauf les deux fils des nœuds), mur, ancrage du bloc.
 Noms et dates : traits illisibles, volontairement.
+
+Seconde passe : casings gris dehors, à peine rouges (PH1, PH3, PH6) ; boue du disque étalée en traînées (PH1) ; boucles du
+harnais réellement enfilées ; une étiquette sous chaque cadenas ; vue d'ensemble resserrée, disposition libre (aucun plan).

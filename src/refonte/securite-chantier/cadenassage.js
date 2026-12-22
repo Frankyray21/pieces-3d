@@ -76,12 +76,12 @@ export function cadenas(couleur, k) {
 }
 
 // ------------------------------------------------------------------ étiquette
-/** Étiquette de 3 × 5 3/4 po pendue par un lien ; origine au centre de l'œillet ; lien jusqu'au point L (repère de l'étiquette). */
-export function etiquette(k, L = [0, 0.6, 0]) {
+/** Étiquette de 3 × 5 3/4 po ; origine au centre de l'œillet. */
+export function etiquette(k) {
   const o = new Lot(), w = 3, h = 5.75, yc = -h / 2 + 0.42;
   const c = arrondi([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]], [0.16, 0.16, 0.5, 0.5], 5);
   const cintre = (g) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + (0.03 + 0.012 * k) * p.getX(i) ** 2 * (k % 2 ? 1 : -0.8) - 0.006 * (p.getY(i) - 2) ** 2); g.computeVertexNormals(); return g; };
-  const faceE = (nom, dess, s) => { const g = cintre(new THREE.PlaneGeometry(w, h, 10, 14)); if (s < 0) { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, 1 - u.getX(i)); const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } g.computeVertexNormals(); }
+  const faceE = (nom, dess, s) => { const g = cintre(new THREE.PlaneGeometry(w, h, 10, 14)); { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, 0.006 + 0.988 * u.getX(i), 0.004 + 0.992 * u.getY(i)); } if (s < 0) { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, 1 - u.getX(i)); const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } g.computeVertexNormals(); }
     o.a(imprime(nom, 0xefeee6, [600, 1150], (x, W, H) => { x.clearRect(0, 0, W, H); const r = 0.5 / w * W; x.save(); x.beginPath(); x.moveTo(r, 0); x.lineTo(W - r, 0); x.lineTo(W, r); x.lineTo(W, H); x.lineTo(0, H); x.lineTo(0, r); x.closePath(); x.clip(); dess(x, W, H); crasse(x, W, H, { seed: 60 + s, voile: 0.09, bas: 0.25, points: 60, traits: 12, coul: 2 }); x.restore(); }, { roughness: 0.42, alphaTest: 0.5 }), g, [0, yc, s * 0.016]); };
   faceE('etiquette-cadenasse', (x, W, H) => {
     x.fillStyle = '#f4f2ea'; x.fillRect(0, 0, W, H); x.fillStyle = '#131415'; x.fillRect(0, 0, W, H * 0.33);
@@ -92,8 +92,14 @@ export function etiquette(k, L = [0, 0.6, 0]) {
   }, 1);
   faceE('etiquette-dos', (x, W, H) => { x.fillStyle = '#f4f2ea'; x.fillRect(0, 0, W, H); x.strokeStyle = '#c4171d'; x.lineWidth = 12; rectR(x, 24, H * 0.14, W - 48, H * 0.83, 20); x.stroke(); texte(x, 'REMARQUES', W / 2, H * 0.2, H * 0.036, W * 0.7, { couleur: '#c4171d' }); x.fillStyle = '#555'; for (let i = 0; i < 10; i++) x.fillRect(W * 0.1, H * (0.3 + i * 0.065), W * 0.8, 3); }, -1);
   o.a(M.zinc, tour([[0.1, -0.035], [0.19, -0.03], [0.19, 0.03], [0.1, 0.035]], 24), [0, 0, 0], [90, 0, 0]);
-  // Lien de nylon blanc, en boucle fermée de l'œillet à l'anse.
-  const l = V(L), m = l.clone().multiplyScalar(0.5);
-  o.a(plast('lien-nylon', 0xdcdbd2, 0.45), tuyau([[0, -0.08, 0.05], [m.x + 0.08, m.y, m.z + 0.12], [l.x + 0.06, l.y + 0.08, l.z + 0.16], [l.x, l.y + 0.16, l.z], [l.x - 0.06, l.y + 0.06, l.z - 0.16], [m.x - 0.08, m.y, m.z - 0.12], [0, -0.08, -0.05]], 0.04, { ferme: true, seg: 50, radial: 8 }));
   return o;
+}
+/** Lien de nylon blanc, boucle fermée : de l'œillet q, le long de `via`, autour du brin d'anse (centre c, axe t). */
+export function lien(q, via, c, t) {
+  const o = new Lot(), T = V(t).normalize(), C = V(c), r = 0.172, b = via.map((p) => V(p)), dec = (p, s) => p.clone().add(V(0.05 * s, 0, 0.03 * s));
+  const un = [V(q).add(V(0, -0.09, 0.05)), V(q).add(V(0.03, 0.12, 0.07)), ...b.map((p) => dec(p, 1))], deux = [V(q).add(V(0, -0.09, -0.05)), V(q).add(V(-0.03, 0.12, -0.07)), ...b.map((p) => dec(p, -1))].reverse();
+  const e = b[b.length - 1].clone().sub(C); e.addScaledVector(T, -e.dot(T)).normalize(); const f = T.clone().cross(e), anneau = [50, 90, 135, 180, 225, 270, 310].map((a) => C.clone().addScaledVector(e, r * Math.cos(a * RAD)).addScaledVector(f, r * Math.sin(a * RAD)));
+  if (un[un.length - 1].distanceTo(anneau[0]) + deux[0].distanceTo(anneau[6]) > un[un.length - 1].distanceTo(anneau[6]) + deux[0].distanceTo(anneau[0])) anneau.reverse();
+  o.a(plast('lien-nylon', 0xdcdbd2, 0.45), tuyau([...un, ...anneau, ...deux], 0.038, { ferme: true, seg: 110, radial: 8 }));
+  return o.fin();
 }

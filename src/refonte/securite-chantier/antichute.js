@@ -46,39 +46,51 @@ const W = 1.75, E = 0.075;
 const pose = (o, S, mat = jaune, w = W, g = 0) => o.a(mat(), bande(S.p, S.n, w, E, { sale: 0.55, graine: g }));
 
 // ------------------------------------------------------------------ harnais
-/** Boucle à passant de tôle emboutie, plan XY, passage selon Y. */
-function boucle(o, r = 0) {
-  const a = M.forge; o.dans([0, 0, 0], [0, 0, r], () => {
-    o.a(a, tole(rect(2.5, 1.9, 0.28), 0.13, [rect(1.9, 0.42, 0.08, 0, 0.52), rect(1.9, 0.42, 0.08, 0, -0.52)], 0.04, 3));
-    o.a(a, tole(rect(2.15, 0.62, 0.12), 0.11, [], 0.04, 3), [0, 0, 0.17]).a(M.acier, tuyau([[-1.05, 0, 0.27], [1.05, 0, 0.27]], 0.075, { seg: 1, radial: 12 }));
-    for (const s of [-1, 1]) o.a(a, cyl(0.12, 0.06, 16), [s * 1.08, 0.62, 0.08], [90, 0, 0]);
-  });
+const HB = 0.27;   // hauteur du plan de la boucle au-dessus de la sangle
+/** Boucle à passant de tôle emboutie, plan XY, passage selon Y : cadre, deux fentes, barre centrale. */
+function boucle(o) {
+  const a = M.forge;
+  o.a(a, tole(rect(2.5, 1.96, 0.3), 0.13, [rect(1.92, 0.42, 0.08, 0, 0.52), rect(1.92, 0.42, 0.08, 0, -0.52)], 0.045, 3));
+  for (const s of [-1, 1]) o.a(a, tuyau([[-1.0, s * 0.86, 0.02], [1.0, s * 0.86, 0.02]], 0.1, { seg: 1, radial: 14 }));
+}
+/** Sangle enfilée dans la boucle posée au rang i : sous le bord du cadre, dans la fente, par-dessus la barre du milieu, et
+ *  retour par l'autre fente. sup : couche de plus (bout libre) ; de, a : étendue en pouces de part et d'autre du rang. */
+function enfile(S, i, { sup = 0, de = null, a = null } = {}) {
+  const l = [0]; for (let k = 1; k < S.p.length; k++) l.push(l[k - 1] + S.p[k].distanceTo(S.p[k - 1]));
+  const L = l[l.length - 1], x0 = de == null ? 0 : l[i] + de, x1 = a == null ? L : l[i] + a, pas = 0.09, n = Math.round((x1 - x0) / pas), P = [], N = []; let j = 0;
+  for (let k = 0; k <= n; k++) {
+    const x = x0 + (x1 - x0) * k / n; while (j < l.length - 2 && x > l[j + 1]) j++; const t = Math.min(1, Math.max(0, (x - l[j]) / (l[j + 1] - l[j]))), nn = S.n[j].clone().lerp(S.n[j + 1], t).normalize(), h = (HB + 0.112) * (1 - rampe(0.22, 0.8, Math.abs(x - l[i]))) + sup * 0.085;
+    P.push(S.p[j].clone().lerp(S.p[j + 1], t).addScaledVector(nn, h)); N.push(nn);
+  }
+  return { p: P, n: N };
 }
 /** Oriente un objet à la place du rang i d'une sangle : Y local = sangle, Z = dehors. */
 function surSangle(o, S, i, h, fn) {
   const T = S.p[Math.min(S.p.length - 1, i + 1)].clone().sub(S.p[Math.max(0, i - 1)]).normalize(), N = S.n[i].clone().addScaledVector(T, -S.n[i].dot(T)).normalize(), X = T.clone().cross(N), m = new THREE.Matrix4().makeBasis(X, T, N).setPosition(S.p[i].clone().addScaledVector(N, h));
   o.pile.push(o.pile[o.pile.length - 1].clone().multiply(m)); fn(); o.pile.pop();
 }
+/** Passant élastique noir autour d'une sangle. */
+function passant(s, S, i, h) { surSangle(s, S, i, h, () => s.a(noire(), bande(arc(0, 0, 1, 0, 360, 40).map(([x, y]) => V(x * 0.98, 0, y * (0.12 + h * 0.8))), arc(0, 0, 1, 0, 360, 40).map(([x, y]) => V(x * 0.15, 0, y).normalize()), 0.55, 0.05, { nv: 3, sale: 0.3 }))); }
 export function harnais() {
   const s = new Lot(), b = new Lot(), pl = new Lot(), d = new Lot(), yD = 53;
   for (const c of [-1, 1]) {
     // Bretelle : de la plaque dorsale par-dessus l'épaule, devant la poitrine, jusqu'à la hanche.
-    const br = tendre([[c * 0.75, yD + 0.6, -5], [c * 2.3, 56, -4.4], [c * 3.9, 58.6, -1.5], [c * 4.1, 58.7, 1.2], [c * 4.2, 55, 4.6], [c * 4.2, 50, 5], [c * 4.7, 44, 4.4], [c * 6.0, 38.5, 2.4], [c * 6.6, 35.8, 0.6]], 0.12, { n: 130 }); pose(s, br, jaune, W, 3 + c);
+    const br = tendre([[c * 0.75, yD + 0.6, -5], [c * 2.3, 56, -4.4], [c * 3.9, 58.6, -1.5], [c * 4.1, 58.7, 1.2], [c * 4.2, 55, 4.6], [c * 4.2, 50, 5], [c * 4.7, 44, 4.4], [c * 6.0, 38.5, 2.4], [c * 6.75, 34.95, 0.5]], 0.03, { n: 130 }); pose(s, br, jaune, W, 3 + c);
     // Dos : les sangles se croisent sous la plaque et vont à la hanche opposée.
-    const ds = tendre([[-c * 0.8, yD + 1, -5], [c * 0.4, yD - 2.2, -5], [c * 2.4, 47.5, -4.6], [c * 4.8, 42, -3.4], [c * 6.2, 38, -1.4], [c * 6.8, 35.6, 0.2]], c > 0 ? 0.13 : 0.24, { n: 100 }); pose(s, ds, jaune, W, 8 + c);
+    const ds = tendre([[-c * 0.8, yD + 1, -5], [c * 0.4, yD - 2.2, -5], [c * 2.4, 47.5, -4.6], [c * 4.8, 42, -3.4], [c * 6.2, 38, -1.4], [c * 7, 34.7, 0]], c > 0 ? 0.2 : 0.285, { n: 100 }); pose(s, ds, jaune, W, 8 + c);
     // Tour de cuisse : haut dehors, bas dedans, derrière sous la fesse.
-    const cu = tendre([[c * 7.3, 34.6, 0], [c * 6.3, 33.2, 3.2], [c * 3.6, 31.6, 4.2], [c * 1.2, 30.2, 2.4], [c * 0.55, 29.4, 0], [c * 1.2, 30, -2.4], [c * 3.6, 31.4, -4.1], [c * 6.3, 33.2, -3]], 0.12, { n: 110, ferme: true, tours: 6 }); pose(s, cu, jaune, W, 15 + c);
+    const cu = tendre([[c * 7.3, 34.6, 0], [c * 6.3, 33.2, 3.2], [c * 3.6, 31.6, 4.2], [c * 1.2, 30.2, 2.4], [c * 0.55, 29.4, 0], [c * 1.2, 30, -2.4], [c * 3.6, 31.4, -4.1], [c * 6.3, 33.2, -3]], 0.12, { n: 110, ferme: true, tours: 6 }); const ib = 16; pose(s, enfile(cu, ib), jaune, W, 15 + c);
     // Pièces cousues : hanche, haut de bretelle ; passant élastique noir ; bout libre de la sangle de cuisse.
-    couture(s, br, 128, 4.2); couture(s, ds, 98, 3); couture(s, br, 84, 2.4); couture(s, cu, 3, 2.6, { dz: 0.1 });
-    for (const i of [72, 102]) surSangle(s, br, i, 0.02, () => s.a(noire(), bande(arc(0, 0, 1, 0, 360, 40).map(([x, y]) => V(x * 0.98, 0, y * 0.12)), arc(0, 0, 1, 0, 360, 40).map(([x, y]) => V(x * 0.15, 0, y).normalize()), 0.55, 0.05, { nv: 3, sale: 0.3 })));
-    const ib = 16; surSangle(b, cu, ib, 0.16, () => boucle(b)); couture(s, cu, 33, 1.8);
-    const q = cu.p[ib], N = cu.n[ib], bas = lisse([q.clone().addScaledVector(N, 0.3), q.clone().addScaledVector(N, 0.75).add(V(0, -0.9, 0)), q.clone().addScaledVector(N, 0.7).add(V(c * 0.1, -2.6, 0)), q.clone().addScaledVector(N, 0.5).add(V(c * 0.2, -4.6, 0.1))], 30), nb = bas.map((_, i) => N.clone().setY(0).normalize().add(V(0, i < 5 ? 0.7 : 0, 0.05 * Math.sin(i * 0.2))).normalize());
-    s.a(jaune(), bande(bas, nb, W, E, { sale: 0.5, graine: 30 + c })); couture(s, { p: bas, n: nb }, 28, 0.7, { dz: 0.05 });
+    couture(s, br, 116, 3); couture(s, ds, 98, 3); couture(s, br, 84, 2.4); couture(s, cu, 3, 2.6, { dz: 0.1 });
+    for (const i of [72, 102]) passant(s, br, i, 0.02);
+    surSangle(b, cu, ib, HB, () => boucle(b)); couture(s, cu, 42, 1.6);
+    // Bout libre : ressort de la boucle et suit la sangle de cuisse, tenu par un passant élastique.
+    const bl = enfile(cu, ib, { sup: 1, de: -0.05, a: 3.9 }); pose(s, bl, jaune, W, 30 + c); couture(s, bl, bl.p.length - 5, 0.6, { dz: 0.05 }); passant(s, cu, ib + 8, 0.05);
   }
   // Sangle de poitrine et sangle sous-fessière.
-  const po = tendre([[-4.3, 50.4, 4.8], [-2.2, 50.2, 5.1], [0, 50.1, 5.3], [2.2, 50.2, 5.1], [4.3, 50.4, 4.8]], 0.24, { n: 70 }); pose(s, po, jaune, W, 40); couture(s, po, 6, 2.2, { dz: 0.06 }); couture(s, po, 64, 2.2, { dz: 0.06 }); surSangle(b, po, 35, 0.16, () => boucle(b));
-  { const i = 40, S = { p: po.p.slice(36, 56).map((p, k) => p.clone().addScaledVector(po.n[36 + k], 0.12 + 0.02 * k)), n: po.n.slice(36, 56) }; pose(s, S, jaune, W, 44); couture(s, S, 18, 0.7, { dz: 0.05 }); }
-  const sf = tendre([[-6.9, 35.6, -0.6], [-5.2, 33.6, -3.9], [-2.4, 32.7, -5], [0, 32.5, -4.7], [2.4, 32.7, -5], [5.2, 33.6, -3.9], [6.9, 35.6, -0.6]], 0.26, { n: 100, tours: 10 }); pose(s, sf, jaune, W, 50); couture(s, sf, 5, 2.4); couture(s, sf, 95, 2.4);
+  const po = tendre([[-4.3, 50.4, 4.8], [-2.2, 50.2, 5.1], [0, 50.1, 5.3], [2.2, 50.2, 5.1], [4.3, 50.4, 4.8]], 0.24, { n: 70 }); pose(s, enfile(po, 35), jaune, W, 40); couture(s, po, 6, 2.2, { dz: 0.06 }); surSangle(b, po, 35, HB, () => boucle(b));
+  { const bl = enfile(po, 35, { sup: 1, de: -0.05, a: 2.7 }); pose(s, bl, jaune, W, 44); couture(s, bl, bl.p.length - 5, 0.6, { dz: 0.05 }); passant(s, po, 50, 0.05); }
+  const sf = tendre([[-6.9, 35.6, -0.6], [-5.2, 33.6, -3.9], [-2.4, 32.7, -5], [0, 32.5, -4.7], [2.4, 32.7, -5], [5.2, 33.6, -3.9], [6.9, 35.6, -0.6]], 0.37, { n: 100, tours: 10 }); sf.n.forEach((v, i) => { const [a, b] = coupe(sf.p[i].y); v.set(sf.p[i].x / (a * a), 0, sf.p[i].z / (b * b)).normalize(); }); pose(s, sf, jaune, W, 50); couture(s, sf, 5, 2.4); couture(s, sf, 95, 2.4);
   // Plaque dorsale moulée, à quatre fentes, épousant le dos.
   const zd = (x, y, off) => { const p = V(x, y, -6); for (let i = 0; i < 12; i++) p.z += (F(p) - off) * 0.7; return p.z; };
   const z0 = zd(0, yD, 0.45), ct = arrondi([[-1.9, -2.7], [1.9, -2.7], [2.9, 0.2], [2.3, 2.6], [-2.3, 2.6], [-2.9, 0.2]], 0.7, 8), g = tole(ct, 0.2, [arrondi([[-1.75, 0.35], [-0.75, 0.75], [-0.75, 1.9], [-1.75, 1.9]], 0.2, 4), arrondi([[1.75, 0.35], [1.75, 1.9], [0.75, 1.9], [0.75, 0.75]], 0.2, 4), arrondi([[-1.3, -1.9], [-0.45, -1.9], [-0.45, -0.7], [-1.6, -0.7]], 0.2, 4), arrondi([[1.3, -1.9], [1.6, -0.7], [0.45, -0.7], [0.45, -1.9]], 0.2, 4)], 0.07, 3);
@@ -165,6 +177,7 @@ export function blocRetractable() {
   const boucleC = [[0.02, yF + 3.1, 0], [0.12, yF + 2.2, 0], [0.42, yF + 1.35, 0], [0.38, yF + 0.72, 0], [0, yF + 0.5, 0], [-0.38, yF + 0.72, 0], [-0.42, yF + 1.35, 0], [-0.12, yF + 2.2, 0], [-0.05, yF + 2.9, 0]];
   o.a(tor, tuyau(boucleC, 0.0625, { seg: 60, radial: 12 })).a(M.zinc, tuyau(boucleC.slice(2, 7).map(([x, y, z]) => [x * 0.86, y + 0.04, z]), 0.1, { seg: 30, radial: 10, plat: 1.5 }));
   for (const y of [2.35, 2.85]) o.a(M.alu, boite(0.36, 0.42, 0.22, 0.09, 3), [0, yF + y, 0]);
-  o.dans([0, yF + 0.5 - 0.02 - 0.5 + 0.1 + 0.02, 0], [180, 90, 0], () => { mousqueton(o, {}); });
+  // L'œil passe dans la cosse et porte dans son creux (rayon intérieur 0,33 sous une cosse qui monte à 0,64).
+  o.dans([0, yF + 0.31, 0], [180, 90, 0], () => { mousqueton(o, {}); });
   return o.fin();
 }

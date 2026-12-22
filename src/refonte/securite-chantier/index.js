@@ -5,7 +5,7 @@ import { PO, RAD, pose, poseur, salir } from '../_racks/securite.js';
 import { extincteur, trousse } from '../poste-secours/index.js';
 import { RUBAN, AFFICHES, affiche, affichePendue, carte, fil, noeud, ruban, yRuban } from './signalisation.js';
 import { casing, cone, couvercle, monterie } from './sol.js';
-import { boiteGroupe, cadenas, etiquette, pince, trouBoite, trouPince } from './cadenassage.js';
+import { boiteGroupe, cadenas, etiquette, lien, pince, trouBoite, trouPince } from './cadenassage.js';
 import { blocRetractable, harnais, longe } from './antichute.js';
 
 export const refonte = {
@@ -50,20 +50,22 @@ export function P08(api) {
   // L'anneau passe dans les deux tôles : son bas de cercle intérieur porte sur le trou.
   const t = trouBoite(2), c = [t[0], t[1] - 0.63 + 0.07, t[2]], H = (k) => { const [a, b] = trouPince(k); return [c[0], c[1] + b, c[2] - a]; };
   put('2', pose(pince().fin(), at(c), [0, 90, 0]), [-0.05, -0.05, 0.15]);
-  // Cadenas : devant en bas ; devant en haut, couché à gauche sur le premier ; derrière, couché à droite.
-  // T : œillet de l'étiquette (écart x, —, z derrière le cadenas) et son inclinaison.
-  const T = [[0.35, -1.35, -1.24, 3], [-0.85, -2.3, -0.46, -4], [0.6, -1.2, -0.6, 6]];
-  // La colonne « impaire » de la pince est devant (z +) une fois la pince tournée.
-  [[5, 5], [1, -46], [4, 42]].forEach(([k, inc], i) => {
-    const h = H(k), g = [h[0], h[1] - 0.065 - 0.5 + 0.0, h[2]];
-    put('3', pose(cadenas('rouge', i).fin(), at(g), [0, 0, inc]), [-0.05 + (i - 1) * 0.06, -0.08 - i * 0.02, 0.3]);
-    const s = i === 1 ? -1 : 1, a = inc * RAD, jx = s * 0.5, jy = -0.45, w = [g[0] + jx * Math.cos(a) - jy * Math.sin(a), g[1] + jx * Math.sin(a) + jy * Math.cos(a), g[2]];
-    const q = [w[0] + T[i][0] * 0.4, Math.min(w[1] - 0.75, c[1] - 3.38 - 0.62), g[2] + T[i][2]], rz = T[i][3], cz = Math.cos(-rz * RAD), sz = Math.sin(-rz * RAD), d = [w[0] - q[0], w[1] - q[1], w[2] - q[2]];
-    put('4', pose(etiquette(i, [d[0] * cz - d[1] * sz, d[0] * sz + d[1] * cz, d[2]]).fin(), at(q), [0, 0, rz]), [-0.05 + (i - 1) * 0.06, -0.12 - i * 0.02, 0.42]);
+  // Cadenas : devant en bas ; devant en haut, couché à gauche sur le premier ; derrière, couché à droite ; bleu dans la patte.
+  // Chaque étiquette pend sous son cadenas, au bout de son lien : `et` = œillet (écart x, z au corps), rotation, brin d'anse.
+  const b = trouBoite(7), pend = [
+    { c: 'rouge', h: H(5), inc: 0, yaw: 0, s: 1, et: [0.5, 0.3], r: [0, -58, 2] },
+    { c: 'rouge', h: H(1), inc: -46, yaw: 0, s: -1, et: [-0.42, -0.5], r: [0, 7, -3] },
+    { c: 'rouge', h: H(4), inc: 42, yaw: 0, s: 1, et: [0.4, -0.5], r: [0, -9, 3] },
+    { c: 'bleu', h: [b[0], b[1] - 0.005, b[2]], inc: 0, yaw: 72, s: 1, et: [0.42, -0.5], r: [0, -8, -2] },
+  ];
+  pend.forEach(({ c: coul, h, inc, yaw, s, et, r }, i) => {
+    const g = [h[0], h[1] - 0.565, h[2]], m = new api.THREE.Matrix4().makeRotationFromEuler(new api.THREE.Euler(0, yaw * RAD, inc * RAD)).setPosition(...g), w = (...p) => new api.THREE.Vector3(...p).applyMatrix4(m), ec = [-0.05 + (i - 1) * 0.06, -0.08 - i * 0.02, 0.3];
+    put('3', pose(cadenas(coul, i).fin(), at(g), [0, yaw, inc]), ec);
+    // Bas du corps (coins) et milieu : l'œillet se place dessous, le lien passe derrière le corps ou le long de son flanc.
+    const bas = Math.min(w(0.75, -2.9, 0).y, w(-0.75, -2.9, 0).y), mil = w(0, -2, 0), q = [mil.x + et[0], bas - 0.42, mil.z + et[1]], brin = w(s * 0.5, -0.8, 0), axe = w(s * 0.5, 0, 0).sub(brin).toArray();
+    const via = inc ? [w(s * 0.35, -2.5, -0.5), w(s * 0.42, -1.3, -0.5)] : [w(s * 0.93, -2.3, 0), w(s * 0.9, -1.15, 0)];
+    const G = new api.THREE.Group(); G.add(pose(etiquette(i).fin(), at(q), r), pose(lien(q, via, brin.toArray(), axe), at([0, 0, 0]))); put('4', G, [ec[0], ec[1] - 0.05, 0.42]);
   });
-  const b = trouBoite(7), g = [b[0], b[1] - 0.07 - 0.5, b[2]];
-  put('3', pose(cadenas('bleu', 3).fin(), at(g), [0, 72, 0]), [0.04, -0.08, 0.25]);
-  put('4', pose(etiquette(3, [-0.12, 0.62, 0.2]).fin(), at([g[0] - 0.05, g[1] - 1.05, g[2] - 0.72]), [0, -8, -3]), [0.1, -0.12, 0.25]);
   return { view: { dir: [0.35, 0.15, 1] } };
 }
 
@@ -82,17 +84,19 @@ export function P09(api) {
 /** Le lot complet, disposé comme sur une place de travail. */
 export function P01(api) {
   const put = poseur(api);
-  put('1', pose(api.sub('P02'), [0, 0, -1.15]), [0, 0.3, -0.6]);
-  const S = new (api.THREE.Group)(); [-45, 0, 45].forEach((x, i) => S.add(affichePendue(i, x, (i - 1) * 1.4)));
-  put('2', pose(S, [0, 0, -1.15]), [0, 0.4, 0.2]);
-  put('3', pose(api.sub('P04'), [-1.3, 0, 0.1]), [-0.3, 0.3, 0.3]);
-  [[-0.55, 4.7, 0.35], [-0.1, 7.1, -0.25], [0.35, 3.94, 0.45]].forEach(([x, s, z], i) => put('4', pose(casing(s, i), [x, 0, z], [0, i * 50, 0]), [0, 0.35, 0.1]));
-  put('5', pose(api.sub('P06'), [1.15, 0, 0.35], [0, 25, 0]), [0, 0.4, 0.3]);
-  put('6', pose(api.sub('P07'), [2.3, 0, 0.35]), [0.3, 0.3, 0.4]);
-  put('7', pose(api.sub('P08'), [-2.4, 0, -1.1]), [-0.4, 0.2, 0.2]);
-  put('9', pose(extincteur(), [-2.55, 0, -0.35], [0, 20, 0]), [-0.3, 0.2, 0.3]);
-  put('10', pose(trousse(), [-2.05, 1.76 * PO, -0.2], [-90, 0, 75]), [-0.2, 0.3, 0.4]);
-  put('8', pose(api.sub('P09'), [2.6, 0, -1.0], [0, 155, 0]), [0.5, 0.2, 0]);
+  // Disposition serrée : la barricade de 4 m donne la largeur, tout le reste tient devant elle.
+  const zR = -0.8;
+  put('1', pose(api.sub('P02'), [0, 0, zR]), [0, 0.3, -0.6]);
+  const S = new (api.THREE.Group)(); [-34, -4, 44].forEach((x, i) => S.add(affichePendue(i, x, (i - 1) * 1.4)));
+  put('2', pose(S, [0, 0, zR]), [0, 0.4, 0.2]);
+  put('3', pose(api.sub('P04'), [-0.98, 0, 0.0]), [-0.3, 0.3, 0.3]);
+  [[-0.62, 4.7, 0.32], [-0.5, 7.1, -0.14], [-0.18, 3.94, 0.03]].forEach(([x, s, z], i) => put('4', pose(casing(s, i), [x, 0, z], [0, i * 50, 0]), [0, 0.35, 0.1]));
+  put('5', pose(api.sub('P06'), [0, 0, 0.6], [0, 25, 0]), [0, 0.4, 0.3]);
+  put('6', pose(api.sub('P07'), [1.1, 0, 0.02], [0, -6, 0]), [0.3, 0.3, 0.4]);
+  put('7', pose(api.sub('P08'), [-1.62, 0, -0.45], [0, 8, 0]), [-0.4, 0.2, 0.2]);
+  put('9', pose(extincteur(), [-1.72, 0, 0.08], [0, 20, 0]), [-0.3, 0.2, 0.3]);
+  put('10', pose(trousse(), [-1.36, 1.76 * PO, 0.22], [-90, 0, 75]), [-0.2, 0.3, 0.4]);
+  put('8', pose(api.sub('P09'), [1.84, 0, -0.4], [0, -158, 0]), [0.5, 0.2, 0]);
   return { view: { dir: [0.15, 0.55, 1] } };
 }
 
