@@ -47,13 +47,14 @@ export function emerillon(api, { ensemble = false } = {}) {
   });
   // 3 grand tube : carré de 80 mm à angles abattus, alésé, entrée d'air de 2 po
   const c = R(719), ch = 0.009, carre = [[-c, -c + ch], [-c + ch, -c], [c - ch, -c], [c, -c + ch], [c, c - ch], [c - ch, c], [-c + ch, c], [-c, c - ch]].map(([x, z]) => [x, z]);
-  const rt = 0.0293, t3 = [];
+  const rt = 0.0284, t3 = [];
   const yh = Y(418), yb = Y(765);
   {
     // quatre faces : la face +X est percée ; dessus percé pour le petit tube ; alésage et queue cylindrique
     t3.push(tole('x', rr(2 * (c - ch), yh - yb, 0.001, 1, 0, (yh + yb) / 2), c - 0.004, 0.008, F, [[0, Y(558), rt]]));
     t3.push(tole('y', [[c - 0.0081, -c + ch], [c - ch, -c], [-c + ch, -c], [-c, -c + ch], [-c, c - ch], [-c + ch, c], [c - ch, c], [c - 0.0081, c - ch]], (yh + yb) / 2, yh - yb, F, [cercleP(0, 0, R(684), 40)]));
-    t3.push(B(637, 684, 446, 418, F, 40), S.at(bague(rt + 0.002, rt, 0, 0.028, 'steel', 'x', [0, 0, 0], 36), [c - 0.0285, Y(558), 0]));
+    for (const q of [-1, 1]) t3.push(tole('y', [[c - ch, q * (c - ch - 0.001)], [c, q * (c - ch - 0.001)], [c, q * (c - ch)], [c - ch, q * c]], (yh + yb) / 2, yh - yb, F));
+    t3.push(B(637, 684, 446, 418, F, 40), S.at(bague(rt + 0.0012, rt, 0, 0.028, 'steel', 'x', [0, 0, 0], 36), [c - 0.0285, Y(558), 0]));
     if (!e) t3.push(T([[684, 1146], [709, 1146], [713, 1140], [713, 766], [684, 766], [684, 1146]], 'steel', 56));
   }
   t3.push(surAxe(G(S.lathe([[rt, 0.0003], [rt * 1.05, 0.0003], [rt * 1.04, 0.0009], [rt, 0.0009]], 'steel', { seg: 36 }), S.cyl(rt * 0.985, 0.0006, 'black', { seg: 36, pos: [0, e ? -0.02 : -0.034, 0] })), [c, Y(558), 0], [1, 0, 0]));
