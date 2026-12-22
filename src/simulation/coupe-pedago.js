@@ -27,26 +27,26 @@ const mix = (a, b, k) => a + (b - a) * k;
 // Idée clé (4 à 9 mots) et « pourquoi » de chaque chapitre, par titre (comme COURTS de coupe.js). Textes de l'agent
 // « metier » (faits.md, vérifiés : vidéo Fordia « Core barrel », Epiroc, brevet US5020612).
 const IDEES = {
-  'Les trois ensembles du carottier': ['Trois ensembles : extérieur, intérieur, overshot', 'On sort la carotte sans sortir les tiges.'],
-  'Forage : la carotte entre dans le tube intérieur': ['La couronne tourne, la carotte ne tourne pas', 'La couronne coupe un anneau ; le centre devient la carotte.'],
-  'Les roulements : le tube intérieur ne tourne pas': ['Les tiges tournent, le tube intérieur reste immobile', 'Un tube qui tourne casserait et userait la carotte.'],
-  'Le chemin de l\'eau dans la tête': ['L\'eau traverse la tête, puis descend autour', 'L\'épaulement posé ferme le passage autour de la tête.'],
-  'L\'écart du tube intérieur (inner tube gap)': ['L\'eau sort par un petit écart au fond', 'Roc tendre : écart plus petit, sinon l\'eau lave la carotte.'],
-  'Les verrous tiennent le tube en place': ['Verrous ouverts : le tube ne remonte pas', 'Sinon la carotte repousse le tube dans les tiges.'],
+  'Les trois ensembles du carottier': ['Trois ensembles : tube extérieur, tube intérieur, overshot', 'On sort la carotte sans sortir les tiges.'],
+  'Forage : la carotte entre dans le tube intérieur': ['La couronne tourne, la carotte ne tourne pas', 'Elle coupe un anneau de roc ; le centre reste entier.'],
+  'Les roulements : le tube intérieur ne tourne pas': ['Les tiges tournent, le tube intérieur reste immobile', 'Un tube qui tournerait casserait et userait la carotte.'],
+  'Le chemin de l\'eau dans la tête': ['L\'eau traverse la tête, puis descend entre les tubes', 'L\'épaulement posé ferme le passage autour de la tête.'],
+  'L\'écart du tube intérieur (inner tube gap)': ['Un petit écart laisse sortir l\'eau au fond', 'Trop petit : la couronne chauffe. Trop grand : la carotte est lavée.'],
+  'Les verrous tiennent le tube en place': ['Verrous ouverts : le tube ne peut pas remonter', 'Sinon la carotte repousserait le tube dans les tiges.'],
   'L\'épaulement porte sur la bague d\'appui': ['L\'épaulement repose sur la bague d\'appui', 'La bague arrête le tube à la bonne hauteur.'],
-  'Tube plein : la soupape ferme, la pression monte': ['Tube plein : la pression monte, on arrête', 'La carotte pousse ; les soupapes gonflent et ferment l\'eau.'],
-  'Fin de passe : on lève les tiges': ['Rotation arrêtée, les tiges montent un peu', 'La carotte retient le tube ; l\'écart se ferme.'],
-  'L\'arrache-carotte casse la carotte': ['L\'arrache-carotte serre, la couronne tire', 'La force passe par la couronne, pas par la tête.'],
-  'L\'overshot descend dans les tiges': ['L\'overshot va chercher le tube intérieur', 'Seul le tube remonte ; les tiges restent au fond.'],
-  'L\'overshot accroche la lance': ['Les cliquets se referment sous la lance', 'Leur ressort les ramène sous la tête de lance.'],
-  'Les verrous se replient : la tête est libérée': ['Tirer le câble replie les verrous', 'La douille monte d\'abord et rentre les verrous.'],
-  'Le tube plein remonte au bout du câble': ['Le câble remonte le tube, pas les tiges', 'Des centaines de mètres sans dévisser une tige.'],
-  'À la surface : vider le tube, en renvoyer un vide': ['Un tube se vide, l\'autre repart', 'Deux tubes : la foreuse attend moins.'],
-  'Le tube vide est pompé jusqu\'au fond': ['La pompe pousse le tube vide au fond', 'À plat ou en montant, son poids ne suffit pas.'],
-  'Le tube vide arrive à la bague d\'appui': ['L\'épaulement touche la bague : arrêt net', 'La tête est trop large pour descendre plus.'],
-  'Posé : le coup de pression de l\'indicateur': ['Coup de pression : le tube est posé', 'La bille bouche la bague, puis passe à 600 psi.'],
-  'Les verrous s\'ouvrent : le tube est verrouillé': ['Verrous ouverts : le tube est prisonnier', 'Mal verrouillé, le tube remonte en forant.'],
-  'Le forage reprend avec le tube vide': ['Nouvelle passe, tube vide, même trou', 'Même cycle, un tube plus profond.'],
+  'Tube plein : la soupape ferme, la pression monte': ['Tube plein : la pression monte, on arrête', 'La carotte pousse ; les soupapes gonflent et freinent l\'eau.'],
+  'Fin de passe : on lève les tiges': ['Rotation arrêtée, on lève un peu les tiges', 'La carotte retient le tube ; l\'écart se ferme.'],
+  'L\'arrache-carotte casse la carotte': ['L\'arrache-carotte serre, les tiges tirent, ça casse', 'La force passe par la couronne, pas par la tête.'],
+  'L\'overshot descend dans les tiges': ['L\'overshot va chercher le tube plein', 'Seul le tube intérieur remonte ; les tiges restent.'],
+  'L\'overshot accroche la lance': ['Les cliquets se referment sous la lance', 'Un ressort les ramène sous la tête de la lance.'],
+  'Les verrous se replient : la tête est libérée': ['Le câble tire, les verrous se replient', 'La douille monte d\'abord et rentre les verrous.'],
+  'Le tube plein remonte au bout du câble': ['Le câble remonte le tube, pas les tiges', 'On évite de dévisser toutes les tiges à chaque passe.'],
+  'À la surface : vider le tube, en renvoyer un vide': ['Un tube se vide, l\'autre repart', 'Deux tubes intérieurs : la foreuse attend moins.'],
+  'Le tube vide est pompé jusqu\'au fond': ['L\'eau pousse le tube vide vers le fond', 'À plat ou en montant, son poids ne suffit pas.'],
+  'Le tube vide arrive à la bague d\'appui': ['L\'épaulement touche la bague : arrêt net', 'L\'épaulement est plus large que le trou de la bague.'],
+  'Posé : le coup de pression de l\'indicateur': ['Coup de pression : le tube est posé', 'La bille bouche la bague, puis la force et passe.'],
+  'Les verrous s\'ouvrent : le tube est verrouillé': ['Verrous ouverts : maintenant, on peut forer', 'Mal verrouillé, le tube remonterait dans les tiges.'],
+  'Le forage reprend avec le tube vide': ['Nouvelle passe : l\'eau d\'abord, puis on fore', 'Couper à sec brûle la couronne.'],
 };
 
 // Pièces mises en lumière : poids de 0 (recule) à 1 (vraies couleurs). Vue « Tête » : par plan (sinon, les pièces dont
@@ -331,12 +331,45 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     _h.setFromMatrixColumn(camera.matrixWorld, 1).transformDirection(_inv);
     if (_u.dot(_h) < 0) _u.negate();
   }
+  const _s = new THREE.Vector3(), _s2 = new THREE.Vector3();
+  let repereVu = tout, xMin = -Infinity, xMax = Infinity;
+  /** Bouts de l'axe à l'image (repère de la scène) : une flèche le long de l'axe reste entière dans la vue. */
+  function borner(x) {
+    const nd = (v) => _s.set(v, 0, 0).applyMatrix4(repereVu.matrixWorld).project(camera).x;
+    const e = 0.02 * camera.position.distanceTo(_s2.set(x, 0, 0).applyMatrix4(repereVu.matrixWorld));
+    const n0 = nd(x), p = (nd(x + e) - n0) / e;
+    if (Math.abs(p) < 0.35 / (e / 0.02)) { xMin = -Infinity; xMax = Infinity; return; } // (vue presque dans l'axe)
+    const a = x + (-0.95 - n0) / p, b = x + (0.95 - n0) / p;
+    xMin = Math.min(a, b); xMax = Math.max(a, b);
+  }
+  const places = []; // boîtes des flèches et des signes dans l'image (repère des calques), pour les noms
+  let nPlaces = 0;
+  function placer(...pts) {
+    const l = vue.clientWidth, h = vue.clientHeight, ech = echVu;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (let i = 0; i < pts.length; i += 3) {
+      _s.set(pts[i], pts[i + 1], pts[i + 2]).applyMatrix4(repereVu.matrixWorld).project(camera);
+      const x = ((_s.x + 1) / 2) * l, y = ((1 - _s.y) / 2) * h;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    const m = communs.uW.value / prVu * 1.8, b = places[nPlaces] || (places[nPlaces] = { x0: 0, y0: 0, x1: 0, y1: 0 });
+    b.x0 = (x0 - m) / ech; b.x1 = (x1 + m) / ech; b.y0 = (y0 - m) / ech; b.y1 = (y1 + m) / ech;
+    nPlaces++;
+  }
+  let prVu = 1, echVu = 1;
   /** Flèche de (x0, r0) à (x1, r1) : r rayon, cote : 1 au-dessus de l'axe à l'écran, −1 au-dessous (fixe : dans le plan
    *  de coupe, haut et bas de la pièce ; verrous, cliquets). devant : m, passe devant les pièces. */
   function fleche(x0, r0, x1, r1, cote, coul, { a = 1, bute = false, devant = 0, gros = 1, fixe = false } = {}) {
     const { A, max } = S.fleches;
     if (a < 0.02 || S.nF >= max) return;
+    if (r0 === r1) { // le long de l'axe : entière dans la vue, la pointe à sa place si possible
+      const s = Math.sign(x1 - x0), lg = Math.abs(x1 - x0);
+      x1 = Math.max(xMin, Math.min(xMax, x1));
+      x0 = Math.max(xMin, Math.min(xMax, x0));
+      if ((x1 - x0) * s < 0.6 * lg) { x0 = s > 0 ? xMin : xMax; x1 = x0 + 0.6 * lg * s; }
+    }
     const uy = fixe ? 1 : _u.y, uz = fixe ? 0 : _u.z, i = S.nF++;
+    if (a > 0.5) placer(x0, cote * r0 * uy, cote * r0 * uz, x1, cote * r1 * uy, cote * r1 * uz);
     A.iA.setXYZW(i, x0, cote * r0 * uy, cote * r0 * uz, gros);
     A.iB.setXYZW(i, x1, cote * r1 * uy, cote * r1 * uz, devant);
     A.iC.setXYZW(i, ...coul[1], a);
@@ -356,7 +389,10 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     const { A, max } = S.anneaux;
     if (a < 0.02 || S.nA >= max) return;
     // un des signes regarde la caméra (à 120° près) : sa place autour de l'axe ne suit la caméra que par bonds d'un cran
-    A.iA.setXYZW(S.nA, x, r, 0.25 * TAU - Math.PI / n, n); A.iB.setXYZW(S.nA++, 1, 1, a, gros);
+    const c = Math.atan2(_cam.z, _cam.y), pas = TAU / n, cran = Math.round((c - Math.PI / 2) / pas) * pas + Math.PI / 2;
+    A.iA.setXYZW(S.nA, x, r, cran - 0.5 * pas, n); A.iB.setXYZW(S.nA++, 1, 1, a, gros);
+    const cy = r * Math.cos(cran), cz = r * Math.sin(cran), e = 0.45 * r;
+    placer(x - e, cy + e * Math.sin(cran), cz - e * Math.cos(cran), x + e, cy - e * Math.sin(cran), cz + e * Math.cos(cran));
     vus.fixe = true;
   }
   const _e = { x0: 0, x1: 0 };
@@ -389,8 +425,8 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       const e = etendue('ecrou'), b = etendue('bouchon');
       if (e && b) {
         const a = tourneTete ? 1 : 0;
-        tourne(e.x0 - 0.028 * K, G.otO * 1.09, phase, { a, gros: 1.15 });
-        tourne(b.x1 + 0.012 * K, G.otO * 1.09, phase, { a, gros: 1.15 });
+        tourne(e.x0 - 0.022 * K, G.rCorps * 1.05, phase, { a, gros: 1.15 }); // le haut de la tête
+        tourne(b.x1 + 0.012 * K, G.otO * 1.09, phase, { a, gros: 1.15 }); // le tube extérieur, vissé aux tiges
         immobile(b.x0 + 0.42 * (b.x1 - b.x0), G.rBouchon + 0.0004);
       }
     } else if (plan === 'lecon2' && o.reglage) {
@@ -490,13 +526,15 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     communs.uT.value = (communs.uT.value + o.dtReel) % 1000;
     phase = (phase + Math.min(o.rpm / 60, TOURS_VUS) * o.dt * TAU) % TAU;
     S = o.vueT ? TETE : TROU;
-    S.nF = S.nA = 0;
+    S.nF = S.nA = nPlaces = 0; prVu = o.pr; echVu = o.ech;
     tourneTete = false;
     if (o.vueT) envelopper();
     const idee = actif && o.titre ? IDEES[o.titre] : null;
     if (actif) {
       communs.uEcran.value.copy(o.ecran);
-      orienter(o.vueT ? TT.groupe : tout);
+      repereVu = o.vueT ? TT.groupe : tout;
+      orienter(repereVu);
+      borner(o.vueT ? o.r.centre : o.xVue);
       if (o.vueT) scenesTete(o.r, o);
       else if (!o.eclatee) {
         const d = camera.position.distanceTo(_h.set(o.xVue, 0, 0).applyMatrix4(tout.matrixWorld));
@@ -533,8 +571,8 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   }
   /** Juste après le rendu : les pièces de la tête reprennent leur place (noms et mouvements sont calculés sans rotation). */
   function apres() { if (tourneTete) { TT.pedago.tourner(0); tourneTete = false; } }
-  /** Places de l'idée clé et de la légende, à laisser libres (repère des calques des noms). */
-  const rects = () => [elIdee, elLegende].filter((e) => !e.hidden && e.offsetWidth > 0).map((e) => rectDans(e));
+  /** Places à laisser libres : idée clé, légende, flèches et signes de l'image (repère des calques des noms). */
+  const rects = () => [elIdee, elLegende].filter((e) => !e.hidden && e.offsetWidth > 0).map((e) => rectDans(e)).concat(places.slice(0, nPlaces).map((b) => ({ ...b })));
   function liberer() {
     for (const v of variantes.values()) v.dispose();
     for (const Sc of [TROU, TETE]) if (Sc) for (const T of [Sc.fleches, Sc.anneaux]) { T.objet.geometry.dispose(); T.objet.material.dispose(); }

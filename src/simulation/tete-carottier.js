@@ -1103,7 +1103,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
      *  rotation montrée le temps du rendu (a, rad, horaire vu du collet) : tiges, tube extérieur et haut de la tête ; les
      *  billes des roulements à mi-vitesse ; boîtier, bouchon et tube intérieur ne tournent pas. */
     pedago: {
-      pieces: PIECES, D, K_D, otO, otI, sh, rBouchon: boiteBouchon,
+      pieces: PIECES, D, K_D, otO, otI, sh, rBouchon: boiteBouchon, rCorps: bCorpsBas.max.z,
       avec: { douille: T('goupilleDouille').concat(T('goupillesDouille'), P.T.goupilleBase ? T('goupilleBase') : []), lance: T('goupilleLance').concat(T('ressortCran'), T('cran')), verrous: T('axesVerrous'), piston: T('vis').concat(T('guide')), bouchon: T('graisseur') },
       tourner(a) {
         gTrain.rotation.x = tete.rotation.x = -a; // (repère du catalogue : axe vers le collet)

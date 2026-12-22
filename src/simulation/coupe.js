@@ -2112,7 +2112,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     bitPleine += ((couronneOn ? (bitOuverte ? 0 : 1) : bitVue) - bitPleine) * (seq?.pause || !dtReel ? 1 : 1 - Math.exp(-dtReel * 4));
     if (bitPleine < 0.002) bitPleine = 0; else if (bitPleine > 0.998) bitPleine = 1;
     planBit.constant = bitPleine * R.trou * 1.05; planVerreBit.constant = -planBit.constant;
-    angle += tours * dt;
+    angle -= tours * dt; // (rotation.x = −angle : horaire vu du collet, comme les tiges vues de la foreuse)
     texExt.offset.x = -angle;
     texTige.offset.x = -angle;
     matCouronne.map.offset.x = -angle;
@@ -2900,7 +2900,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const i = sq ? seq.i : cle == null ? direct?.i : null, u = sq?.u ?? 0;
     renderer.getDrawingBufferSize(ecranAides);
     aides.maj({
-      ...o, vue, pr, enSeq: !!sq, titre: i == null || couronneOn ? null : CHAPITRES[i].titre, rpm: f.rpm || 0, ecran: ecranAides,
+      ...o, vue, pr, ech: echTexte, enSeq: !!sq, titre: i == null || couronneOn ? null : CHAPITRES[i].titre, rpm: f.rpm || 0, ecran: ecranAides,
       r: o.vueT ? rAides : null, reglage: sq?.ecart?.reglage ?? null, tours: sq?.ecart?.tours ?? 0,
       bit: bitVue, xVue: x, large: sq?.cam?.large || 0, xCar: carottier.position.x, xTI: TI.g.position.x, xTV: TV.g.position.x, xOv: overshot.visible ? overshot.position.x : null,
       ovBouche, xLance: X_LANCE, xEcart, xCollet: -prof, xBasCar: TI.g.position.x + TI.carotte.position.x + TI.carotte.scale.x, lgCar: TI.carotte.scale.x,
