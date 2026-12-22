@@ -720,11 +720,13 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // Le tube est tiré à la main jusqu'à ce que son bout avant sorte de l'arrière de la tête (le bout des tiges est dans
   // la broche creuse) ; le tube vide repart de là et glisse dans les tiges par son poids (trou descendant).
   const X_TETE = 0.45; // m, le long de l'axe, derrière le bout des tiges (l'arrière de la tête est à 0,36 m)
-  // tirage : N_TIR cycles sans jamais croiser les bras (7e vague c), la main gauche toujours côté tête, la droite toujours côté
-  // diabolo. La gauche tire (part A_TIR du cycle, environ 0,2 m) pendant que la droite, ouverte, revient ; la droite, refermée
-  // EC_TIR plus loin sur le tube, tire le reste pendant que la gauche revient. Le tube ne glisse jamais seul : une main le
-  // tient toujours ; un temps d'arrêt (P_TIR), les deux mains dessus, à mi-chemin (valeurs non validées)
-  const N_TIR = 14, A_TIR = 0.72, W_TIR = 0.6, EC_TIR = 0.09, P_TIR = 0.5;
+  // tirage : N_TIR cycles, main après main, dans la même zone juste derrière la tête, là où le tube est le plus bas. La gauche
+  // tire (part A_TIR du cycle, environ 0,17 m) pendant que la droite, ouverte, revient dessous ; la droite tire le reste
+  // pendant que la gauche revient. Le tube ne glisse jamais seul : une main le tient toujours ; un temps d'arrêt (P_TIR), les
+  // deux mains dessus, à mi-chemin. Chaque main sur son côté (la droite plus loin sur le tube) a été essayé à la 7e vague c :
+  // la main droite montait 10 cm plus haut, au-dessus du casque (règle de François : jamais au-dessus de la tête). Valeurs
+  // non validées.
+  const N_TIR = 10, A_TIR = 0.5, W_TIR = 0.5, P_TIR = 0.5, EC_FIN = 0.09;
   const _tir = { j: 0, g: 0, d: 0 };
   /** Coup de tirage à l'instant T : cycle j, parts tirées par la gauche (g) et par la droite (d), 0 → 1. */
   function coupTir(T) {
@@ -1203,14 +1205,14 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const CAP_REMIS = 0; // face à l'axe des tiges, le tube vide remis dans l'axe
   // tirage : juste derrière la tête (X_PRISE, 0,39 m du bout des tiges, le tube repoussé de DEGAGE), là où le tube est le plus
   // bas : il sort de la tête au-dessus des épaules (machine). Paume dessous, coudes bas ; la main qui revient est ouverte,
-  // dessous, côté corps (OFF_TIR). Chaque main garde son côté (coupTir). Valeurs d'aspect, non validées.
+  // dessous, côté corps (OFF_TIR). Main après main, dans la même zone (coupTir). Valeurs d'aspect, non validées.
   const X_PRISE = 0.45;
   // mains près du bas du tube, sorti de la tête ou présenté devant elle (m du bas : gauche, droite) : jamais au bord ouvert,
   // la droite côté diabolo, bras non croisés ; D_BAS : place de la droite quand elle passe sous la gauche, le tube devant lui
   const D_FIN = [0.16, 0.29], D_BAS = 0.14;
   const TOURNE_FIN = 0; // (rad ; plus besoin de se tourner : les mains ne se croisent plus)
   const AVANCE_T = 0.09; // m, bassin avancé vers le tube au-dessus de l'avant des pieds (overshot, tirage)
-  const AVANCE_G = 0.05; // m, et vers sa gauche (côté tête)
+  const AVANCE_G = 0.09; // m, et vers sa gauche (côté tête) : les mains travaillent devant la poitrine
   const RECUL_TIR = 0.022; // m : à chaque coup de la main gauche, le poids passe sur la jambe droite (le corps tire)
   const OFF_TIR = 0.10; // m, main qui revient : écartée du tube vers le corps
   const PRISE_DESSOUS = 0.35; // vissage : part « vers le corps » de la direction poignet ← tube
@@ -2165,7 +2167,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
         const tl = Math.min(t, RC.deg + 1.1), el = overshot.matrix.elements;
         poseOvCote(_am, { kA: Math.min(1, (tl - RC.deg) / OV_COTE.duree), kS: 0, tau: 0 }, _oc.t, _aR, false);
         const kl = lisse((t - RC.deg - 0.8) / 0.3), kr = lisse((t - RC.deg - 1.0) / (RC.decr - RC.deg - 1.0));
-        axe(bout - X_PRISE + DEGAGE - A_TIR * courseTir(bout) / N_TIR - EC_TIR, _aq);
+        axe(bout - X_PRISE + DEGAGE, _aq);
         _aR.lerp(_aq, kr);
         // (lâché, il ne tient plus rien : main ouverte, écartée vers le corps, qui va attendre son tour au début de la
         // zone du tirage)
@@ -2176,13 +2178,15 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       }
     } else if (t < RC.main) { // tire le tube à la main, une main après l'autre, au même endroit juste derrière la tête :
       // la main qui tire le tient par-dessous ; l'autre, ouverte, revient à côté du tube (côté corps) et le reprend
-      // (gauche côté tête, droite côté diabolo ; coupTir)
+      // (main après main dans la même zone, la plus basse ; coupTir)
       const c = coupTir(t), L = courseTir(bout) / N_TIR, x0 = bout - X_PRISE + DEGAGE, dern = c.j === N_TIR - 1;
       const LA = A_TIR * L, LB = L - LA;
       // d'une image à l'autre : la main qui tient suit le tube ; l'autre, ouverte, revient dessous
       const og = dern ? 0 : OFF_TIR * Math.sin(Math.PI * c.d); // (au dernier coup, la gauche garde le tube avec la droite)
       const od = c.j === 0 ? OFF_TIR * (1 - lisse((c.g - 0.45) / 0.5)) : OFF_TIR * Math.sin(Math.PI * c.g);
-      const X = [x0 - LA * c.g + (dern ? -LB : LA) * c.d, x0 - LA - EC_TIR - LB * (c.j === 0 ? c.d : 1 - c.g + c.d)];
+      // (même zone pour les deux mains ; au dernier coup, la droite, ouverte, va se placer EC_FIN plus loin que la gauche et
+      // les deux mains finissent ensemble, sans se croiser, à leurs places près du bas du tube : D_FIN)
+      const X = [x0 - LA * c.g + (dern ? -LB : LA) * c.d, dern ? x0 - LB + (LB - LA - EC_FIN) * c.g - LB * c.d : x0 - LB * (c.j === 0 ? c.d : 1 - c.g + c.d)];
       const kF = dern ? c.d : 0; // (fin : places de mainsMat, D_FIN)
       for (let i = 0; i < 2; i++) {
         const off = i ? od : og;
