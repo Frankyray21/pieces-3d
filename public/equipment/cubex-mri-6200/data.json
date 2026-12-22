@@ -293,6 +293,69 @@
      }
     ],
     [
+     "F11.1",
+     "2014801",
+     1,
+     "VANNE À BILLE 2 PO, ARRIVÉE D'AIR (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F11, rep. 1). Monté dans les deux colliers bleus du flanc gauche, au même entraxe que sur la 5200."
+     }
+    ],
+    [
+     "F11.2",
+     "0206063",
+     2,
+     "COLLIER EN DEUX BLOCS 2 PO (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F11, rep. 2). Celui de l'avant porte aussi le tube de sortie d'air."
+     }
+    ],
+    [
+     "F11.3",
+     "0400005",
+     1,
+     "SÉPARATEUR D'EAU (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F11, rep. 3). Monté dans les deux colliers bleus du flanc gauche, au même entraxe que sur la 5200."
+     }
+    ],
+    [
+     "F11.5",
+     "5002018",
+     1,
+     "RACCORD (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F11, rep. 5). Monté dans les deux colliers bleus du flanc gauche, au même entraxe que sur la 5200."
+     }
+    ],
+    [
+     "F11.6",
+     "5002021",
+     1,
+     "RACCORD (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F11, rep. 6). Monté dans les deux colliers bleus du flanc gauche, au même entraxe que sur la 5200."
+     }
+    ],
+    [
+     "F11.7",
+     "0400004",
+     1,
+     "FILTRE À AIR (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F11, rep. 7). Monté dans les deux colliers bleus du flanc gauche, au même entraxe que sur la 5200."
+     }
+    ],
+    [
+     "F11.8",
+     "2013008",
+     2,
+     "VANNE À BILLE 1/2 PO, PURGE (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F11, rep. 8). Purges du séparateur et du filtre."
+     }
+    ],
+    [
      "F11.15",
      "0300002",
      2,
@@ -308,6 +371,15 @@
      "DISTRIBUTEUR DE TRANSLATION À MANETTES (repris de la 5200)",
      {
       "note": "Repris de la 5200 (P15125-MRI F11, rep. 16), posé sur les plats soudés du couvercle arrière (dessin F10 de la 6200), sous le chevalet. Des leviers se voient au même endroit sur les photos de l'unité 2819."
+     }
+    ],
+    [
+     "F11.20",
+     "2384934",
+     1,
+     "POMPE D'HUILE DE FORATION (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F11, rep. 20). Debout sur le réservoir de lubrification noir (dessin F10 de la 6200, rep. 7) ; place supposée."
      }
     ],
     [

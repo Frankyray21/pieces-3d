@@ -15,10 +15,8 @@ function teinte(nom, color, fin = 'paintDark', o = {}) {
   return mats.get(nom);
 }
 export const C = {
-  get moteur() { return teinte('moteurGris', 0x7f888e, 'paint', { roughness: 0.6, clearcoat: 0.14, clearcoatRoughness: 0.5 }); },
-  get moteurF() { return teinte('fonteGrise', 0x747c82, 'cast', { roughness: 0.68, clearcoat: 0.08 }); },
   get air() { return teinte('boyauAirGris', 0x8f8f88, 'rubber', { roughness: 0.7, clearcoat: 0.1 }); },
-  get spirale() { return teinte('gaineSpirale', 0x1c1d1f, 'plastic', { roughness: 0.42 }); },
+  get spirale() { return teinte('gaineSpirale', 0x26282a, 'plastic', { roughness: 0.68, clearcoat: 0 }); },
   get jaune() { return teinte('tigeJaune', 0xd6ab16, 'paint'); },
 };
 /** Change la matière des maillages d'après son nom. */
@@ -96,11 +94,28 @@ export function tige() {
 /** 5200 : 115 HP ; 6200 : 37 kW (50 HP, bâti 326T, fiche) : 0,8 de la taille, pattes de 12 × 12 1/2 po sur les bossages 6. */
 const EM = 0.8, CM = [PLAQUE.x - 0.4835, PLAQUE.y + HAUT.moteur, -0.2005];
 export const POSE_MOTEUR = new THREE.Matrix4().makeTranslation(...CM).multiply(new THREE.Matrix4().makeScale(EM, EM, EM)).multiply(new THREE.Matrix4().makeTranslation(-0.112, -0.8605, 0.2));
+/** Retire d'un maillage les triangles dont tout est en deçà de z (repère de la racine). */
+function couperAvant(o, racine, z) {
+  racine.updateMatrixWorld(true);
+  const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, a = g.attributes.position, M4 = racine.matrixWorld.clone().invert().multiply(o.matrixWorld), v = new THREE.Vector3(), garde = [];
+  for (let i = 0; i < a.count; i += 3) { let n = 0; for (let k = 0; k < 3; k++) if (v.fromBufferAttribute(a, i + k).applyMatrix4(M4).z < z) n++; if (n < 3) garde.push(i, i + 1, i + 2); }
+  if (garde.length === a.count) return;
+  const r = new THREE.BufferGeometry(); r.userData = { ...g.userData };
+  for (const [nom, q] of Object.entries(g.attributes)) { const t = new q.array.constructor(garde.length * q.itemSize); garde.forEach((i, j) => { for (let c = 0; c < q.itemSize; c++) t[j * q.itemSize + c] = q.array[i * q.itemSize + c]; }); r.setAttribute(nom, new THREE.BufferAttribute(t, q.itemSize, q.normalized)); }
+  o.geometry = r; if (!garde.length) o.visible = false;
+}
+function capotFentes() {
+  const f = []; for (let k = -7; k <= 7; k++) { const y = k * 0.0205, L = Math.sqrt(Math.max(0.156 ** 2 - y * y, 0)), i = Math.max(0.014, Math.sqrt(Math.max(0.045 ** 2 - y * y, 0)) + 0.008); for (const s of [1, -1]) if (L - i > 0.02) f.push(rr(L - i, 0.0105, 0.005, 3, s * (L + i) / 2, y)); }
+  return fondre(G(tz(arc(0, 0, 0.172, 0, 354, 60), 0.006, 'blue', { z: -0.009, trous: f }), T(S.cyl(0.171, 0.01, 'rubber', { axis: 'z', seg: 44 }), [0, 0, 0]), T(S.cyl(0.006, 0.003, 'zinc', { axis: 'z', seg: 12 }), [0, 0, -0.0135])));
+}
 export function moteur6200(api) {
   const g = api.sub('F10');
   for (const r of [1, 2, 3, 4]) for (const c of chercher(g, r)) g.remove(c);   // pas de compresseur : pas de poulie
   g.userData.parts = g.userData.parts.filter((c) => c.parent === g);
-  repeindre(g, { blue: C.moteur, fonteBleue: C.moteurF });
+  // Bleu : couleur du manuel (F01, F03, F09, F10) ; la photo 10 de l'unité 2819 montre ce bleu là où la poussière est frottée.
+  // Pas de surcompresseur : le bout d'arbre du côté ventilateur n'existe pas ; capot à fentes couchées et pastille pleine (photo 10).
+  g.traverse((o) => { if (o.isMesh && /steel|rubber/i.test(o.material.name)) couperAvant(o, g, -0.672); });
+  g.add(T(capotFentes(), [0.112, 1.11, -0.6845]));
   // plaque signalétique rivée sur le couvercle de la boîte à bornes (place supposée)
   g.add(T(G(S.box(0.15, 0.003, 0.098, 'castAlu', { r: 0.001 }), T(plaqueMoteur(0.142), [0, 0.0019, 0], [-PI / 2, 0, 0]), ...[1, -1].flatMap((a) => [1, -1].map((c) => T(S.cyl(0.003, 0.003, 'zinc', { seg: 10 }), [a * 0.07, 0.002, c * 0.044])))), [0.5165, 1.102, -0.17], [PI / 2, 0, -PI / 2]));
   POSE_MOTEUR.decompose(g.position, g.quaternion, g.scale);
@@ -156,10 +171,19 @@ let pris11 = null;
 function deF11() {
   if (pris11) return pris11;
   pris11 = new Map();
-  F11({ part(ref, o) { if (ref === 16) pris11.set(ref, o); return o; }, sub: () => new THREE.Group() });
+  F11({ part(ref, o) { if ([1, 3, 5, 6, 7, 8, 16, 20].includes(ref)) { if (!pris11.has(ref)) pris11.set(ref, []); pris11.get(ref).push(o); } return o; }, sub: () => new THREE.Group() });
   return pris11;
 }
-export const distributeurTranslation = () => fondre(T(G(deF11().get(16).clone()), DEC_TRANS));
+const F11de = (ref, i, d) => fondre(T(G(deF11().get(ref)[i].clone()), d));
+/** Ligne d'air de la 5200 (F11 rep. 1, 3, 5, 6, 7, 8) : ses deux colliers 2 sont à 490 mm, ceux de la 6200 à 495 mm. */
+export const DEC_LIGNE = [2.0725, -0.0555, 0.0025];
+export const ligneAir = () => [[1, 0], [3, 0], [5, 0], [6, 0], [7, 0], [8, 0], [8, 1]].map(([r, i]) => [r, F11de(r, i, DEC_LIGNE)]);
+/** Tube de sortie du filtre à air (partie du rep. 2 de la 5200), tenu par le collier avant ; il finit par une bague taraudée. */
+export function sortieAir() { const [a, b, c] = DEC_LIGNE, p = ([x, y, z]) => [x + a, y + b, z + c]; return G(tuyau([[-1.905, 1.49, -0.7], [-1.7, 1.49, -0.7], [-1.672, 1.42, -0.69]].map(p), 0.0255, 'black', { rc: 0.075, radial: 18 })); }
+export const priseSortieAir = () => prise([0.4005 + 0.0015, 1.3645 - 0.004, -0.6875 + 0.0005], [0.368, -0.921, 0.131]);
+/** Pompe d'huile de foration 20, debout sur le réservoir 26 (ici le rep. 7 du dessin F10), dans son trou de droite. */
+export const pompeHuile = () => fondre(G(F11de(20, 0, [2.048, -0.0535, -0.049]), T(S.box(0.09, 0.008, 0.09, 'black', { r: 0.003 }), [0.036, 1.4645, 0.588])));
+export const distributeurTranslation = () => fondre(T(G(deF11().get(16)[0].clone()), DEC_TRANS));
 export function pompeEau(api) { const g = api.sub('F12'); g.position.set(...DEC_EAU); return g; }
 /** Tête du filtre : lamages d'entrée et de sortie dans l'axe X, oreilles boulonnées sous la tablette. */
 export function filtreRetour() {

@@ -90,7 +90,7 @@ function boite() {
   // fourreaux de fourche en U au bas des flancs (1/4 po)
   for (const s of [1, -1]) g.add(tz(pliage([[0.108, 0.291], [0.0095, 0.291], [0.0095, 0.2015], [0.108, 0.2015]], 0.0064, 0.009), 0.072, m, { z: s * (ZF + 0.036) }), soud([[0.02, 0.2955, s * (ZF + 0.001)], [0.106, 0.2955, s * (ZF + 0.001)]], 0.0055), soud([[0.02, 0.197, s * (ZF + 0.001)], [0.106, 0.197, s * (ZF + 0.001)]], 0.0055));
   // autocollants du constructeur sur les flancs (photos)
-  g.add(T(logo(0.2), [0.28, 0.6, -ZF - 0.0008], [0, PI, 0]));
+  g.add(T(logo(0.2), [0.5, 0.56, -ZF - 0.0008], [0, PI, 0]));
   return g;
 }
 const YV = Y1 + 0.0112;
@@ -114,7 +114,8 @@ function chevalet() {
 }
 /** Bouchon à cran noir et sa goulotte (photo : gros bouchon moulé). */
 const bouchon = (r) => G(tourne([[0, 0], [r * 0.86, 0], [r * 0.9, 0.012], [r, 0.014], [r, 0.036], [r * 0.93, 0.042], [r * 0.5, 0.0425], [0, 0.0405]], 'plastic', 'y', undefined, 40), ...Array.from({ length: 16 }, (_, k) => { const a = (k / 16) * 2 * PI; return T(S.box(0.006, 0.02, 0.009, 'plastic', { r: 0.002 }), [Math.cos(a) * r, 0.025, Math.sin(a) * r], [0, -a, 0]); }));
-function lubrification() {
+function lubrification(pompe) {
+  const m = 'black';   // noir, comme le réservoir d'huile de foration de la 5200 (F01, F03 et F11 rep. 26)
   const x0 = 0.012, x1 = 0.393, y0 = 0.346, y1 = 0.781, zp = ZF + 0.0006, z1 = 0.6715, g = G();
   // plaque de fixation à deux oreilles, quatre boulons 3/8
   const o = [[x0, 0.341], [0.09, 0.341], [0.102, 0.334, 0.01], [0.118, 0.306, 0.012], [0.286, 0.306, 0.012], [0.302, 0.334, 0.01], [0.315, 0.341], [x1, 0.341], [x1, 0.793], [0.315, 0.793], [0.302, 0.8, 0.01], [0.286, 0.828, 0.012], [0.118, 0.828, 0.012], [0.102, 0.8, 0.01], [0.09, 0.793], [x0, 0.793]];
@@ -122,11 +123,11 @@ function lubrification() {
   // caisse pliée à arêtes soudées, couvercle débordant
   g.add(tz(rr(x1 - x0 - 0.008, y1 - y0, 0.007, 4, (x0 + x1) / 2, (y0 + y1) / 2), z1 - zp - 0.005, m, { z: (z1 + zp + 0.005) / 2 }));
   g.add(bloc(x0 - 0.001, x1 + 0.001, y1 - 0.001, y1 + 0.0055, zp + 0.005, z1 + 0.005, m, 0.0015));
-  for (const x of [x0 + 0.004, x1 - 0.004]) g.add(soud([[x, y0 + 0.006, z1 - 0.0005], [x, y1 - 0.004, z1 - 0.0005]], 0.0055));
-  g.add(soud([[x0 + 0.01, y0, z1 - 0.0005], [x1 - 0.01, y0, z1 - 0.0005]], 0.0055));
+  for (const x of [x0 + 0.004, x1 - 0.004]) g.add(soud([[x, y0 + 0.006, z1 - 0.0005], [x, y1 - 0.004, z1 - 0.0005]], 0.0055, m));
+  g.add(soud([[x0 + 0.01, y0, z1 - 0.0005], [x1 - 0.01, y0, z1 - 0.0005]], 0.0055, m));
   // remplissage, évent, vidange
   g.add(T(G(tourne([[0.03, -0.001], [0.034, -0.001], [0.034, 0.012], [0.03, 0.012]], m, 'y', undefined, 32), T(bouchon(0.04), [0, 0.011, 0])), [0.095, y1 + 0.0055, 0.588]));
-  g.add(T(G(S.nut(0.026, 0.012, 'zinc'), T(S.cyl(0.009, 0.016, 'zinc', { seg: 16 }), [0, 0.012, 0]), tourne([[0, 0.018], [0.015, 0.018], [0.016, 0.022], [0.016, 0.034], [0.012, 0.04], [0, 0.041]], 'zinc', 'y', undefined, 24)), [0.33, y1 + 0.0115, 0.588]));
+  if (!pompe) g.add(T(G(S.nut(0.026, 0.012, 'zinc'), T(S.cyl(0.009, 0.016, 'zinc', { seg: 16 }), [0, 0.012, 0]), tourne([[0, 0.018], [0.015, 0.018], [0.016, 0.022], [0.016, 0.034], [0.012, 0.04], [0, 0.041]], 'zinc', 'y', undefined, 24)), [0.33, y1 + 0.0115, 0.588]));
   g.add(T(G(T(S.cyl(0.03, 0.01, m, { seg: 32 }), [0, -0.005, 0]), T(cordon(0.031, 0.005, m), [0, -0.001, 0]), T(S.nut(0.026, 0.012, 'zinc'), [0, -0.0155, 0]), T(S.cyl(0.0078, 0.01, 'zinc', { seg: 4 }), [0, -0.025, 0])), [0.338, y0, 0.619]));
   // étiquettes (photo du réservoir d'huile du marteau)
   g.add(T(etiquetteHuile(0.075), [0.075, 0.735, z1 + 0.0008]), T(logo(0.2), [0.215, 0.55, z1 + 0.0008]));
@@ -142,7 +143,8 @@ function niveauLub() {
   g.add(T(S.cyl(0.0085, 0.024, 'brass', { seg: 18 }), [x - 0.0085, y0 - 0.011, z]), T(S.nut(0.02, 0.009, 'brass'), [x - 0.0085, y0 - 0.026, z]), T(S.cyl(0.0085, 0.02, 'brass', { seg: 18 }), [x - 0.0085, y0 - 0.038, z]), T(S.cyl(0.006, 0.03, 'brass', { axis: 'z', seg: 14 }), [x - 0.0085, y0 - 0.036, z - 0.02]), T(S.nut(0.013, 0.009, 'brass', { axis: 'z' }), [x - 0.0085, y0 - 0.036, z - 0.034]));
   return g;
 }
-export const P04 = (api) => {
+/** pompe : la pompe d'huile F11.20 est montée sur le réservoir de lubrification (vue d'ensemble). */
+export const P04 = (api, { pompe = false } = {}) => {
   const pt = (ref, o, e, opt) => api.part(ref, fondre(o), e, opt);
   pt(3, boite(), [0, 0, 0], { labelAt: [0.7, 0.45, 0.2] });
   // 2 et 1 : couvercles arrière et avant, boulons 3/8 (rep. 9), étriers des phares soudés au couvercle avant
@@ -159,7 +161,7 @@ export const P04 = (api) => {
   c1.add(T(G(T(S.cyl(0.04, 0.006, 'zinc', { seg: 36 }), [0, 0.003, 0]), vis(arc(0, 0, 0.0335, 0, 300, 5).map(([a, b]) => [a, 0.006, b]), 0.005, { rondelle: false }), tourne([[0, 0.006], [0.028, 0.006], [0.028, 0.02], [0.039, 0.024], [0.0405, 0.028], [0.0405, 0.056], [0.036, 0.063], [0, 0.065]], 'zinc', 'y', undefined, 36)), [0.434, YV - 0.001, 0.235]));
   pt(1, c1, [0.12, 0.28, 0], { labelAt: [0.45, 0.87, 0.05] });
   pt(6, chevalet(), [-0.1, 0.5, 0], { labelAt: [0.2, 1.155, -0.1] });
-  pt(7, lubrification(), [0, 0, 0.4], { labelAt: [0.3, 0.6, 0.68] });
+  pt(7, lubrification(pompe), [0, 0, 0.4], { labelAt: [0.3, 0.6, 0.68] });
   pt(8, niveauLub(), [-0.3, 0, 0.4]);
   // 4 : indicateur de niveau d'huile à deux vis (coupe A-A)
   pt(4, T(G(tz(rr(0.031, 0.161, 0.0152, 8), 0.02, 'plastic', { z: 0.0105, trous: [rr(0.014, 0.088, 0.006, 5, 0, 0)] }), T(S.box(0.0138, 0.0875, 0.004, 'glass'), [0, 0, 0.0175]), T(S.box(0.0138, 0.0875, 0.004, 'white'), [0, 0, 0.004]), T(S.box(0.0125, 0.052, 0.0024, 'lampAmber'), [0, -0.017, 0.0074]), ...[0.02, -0.02].map((y) => T(S.box(0.013, 0.0014, 0.001, 'red'), [0, y, 0.0092])), vis([[0, 0.0645, 0.0205], [0, -0.0645, 0.0205]], 0.0095, { axis: 'z', rondelle: false })), [0.444, 0.6595, ZF]), [0, 0, 0.28]);
@@ -171,12 +173,13 @@ export const P04 = (api) => {
 };
 /** Colliers Stauff bleus de 2 po portés par deux tubes carrés, flanc -Z du réservoir, repère de P04 (modèle SolidWorks, photos). */
 export function colliersReservoir() {
-  const g = G(), y = 0.7605;
-  for (const x of [0.0315, 0.5265]) {
+  const y = 0.7605;
+  return [0.0315, 0.5265].map((x) => {
+    const g = G();
     g.add(hss([x, y, -ZF], [x, y, -0.638], 0.051, 0.153, m, { t: 0.006 }), T(S.box(0.046, 0.142, 0.009, m, { r: 0.002 }), [x, y, -0.6425]));
     for (const s of [1, -1]) g.add(T(tx([[0, -0.0575], [s * 0.0505, -0.0575], [s * 0.0505, 0.0575], [0, 0.0575], ...arc(0, 0, 0.0302, 90, s > 0 ? -90 : 270, 18)], 0.044, 'blue'), [x, y, -0.6975 + s * 0.0008]));
     g.add(T(S.box(0.046, 0.142 * 0.82, 0.005, 'zinc', { r: 0.002 }), [x, y, -0.7515]), vis([[x, y + 0.0445, -0.754], [x, y - 0.0445, -0.754]], 0.0111, { axis: '-z' }));
     g.add(soud([[x - 0.0265, y - 0.07, -ZF - 0.002], [x - 0.0265, y + 0.07, -ZF - 0.002]], 0.007), soud([[x + 0.0265, y - 0.07, -ZF - 0.002], [x + 0.0265, y + 0.07, -ZF - 0.002]], 0.007));
-  }
-  return fondre(g);
+    return fondre(g);
+  });
 }
