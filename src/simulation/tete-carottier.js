@@ -46,6 +46,7 @@ import { P009, P021 } from '../models/epiroc-ith/barrels.js';
 import { P010, P022, profilLance, DESSOUS_LANCE } from '../models/epiroc-ith/heads.js';
 import { P017, P032, CLIQUET } from '../models/epiroc-ith/overshots.js';
 import { teteVraie, profilLanceVraie } from './tete-vraie.js';
+import { overshotVrai } from './overshot-vrai.js';
 
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const entre = (k, a, b) => lisse((k - a) / (b - a));
@@ -138,7 +139,8 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
   // ------------------------------------------------------------------ pièces du catalogue
   const reel = creerReel({ basse }), S = reel.S; // formes fines, vraies matières, tranches et ombres de contact (tete-reel.js)
   const V = teteVraie(P.taille); // tête aux cotes des planches P010, P022 et son mécanisme (tete-vraie.js)
-  const modele = buildProcedural(reel.modeles({ P009, P021, P010, P022, P017, P032, [P.tete]: V.construire }), P.carottier);
+  const Ov = overshotVrai(P.taille); // overshot aux cotes des planches P017, P032 (overshot-vrai.js)
+  const modele = buildProcedural(reel.modeles({ P009, P021, P010, P022, P017, P032, [P.tete]: V.construire, [P.overshot]: Ov.construire }), P.carottier);
   const train = modele.root; // repère du carottier : axe X, collet vers +X (comme le catalogue)
   train.updateMatrixWorld(true);
   const parRef = (map, ref) => [].concat(ref).flatMap((r) => map.get(String(r)) || []);
@@ -367,7 +369,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
   // ------------------------------------------------------------------ overshot sur l'axe, cliquets
   ov.position.set(0, 0, 0); // posé à côté du train dans le catalogue ; replacé sur l'axe dans maj()
   ov.updateMatrixWorld(true);
-  const dO = P.d;
+  const dO = Ov.d;
   const cliquets = parRef(refO, P.O.cliquets).map((c) => {
     const bc = boite(c);
     const s = Math.sign((bc.min.y + bc.max.y) / 2) || 1;
@@ -392,9 +394,9 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     return 0;
   };
   // Bouche de l'overshot quand les cliquets tiennent la lance : pointe juste sous la tête de la lance, dans le cou.
-  const xBoucheTient = tLance - DESSOUS_LANCE - 0.001 - X_BEC;
+  const xBoucheTient = tLance - DESSOUS_LANCE - Ov.jeu - X_BEC;
   const A_TIENT = angleCliquet(R_COU + 0.0004);
-  const A_FERME = CLIQUET.butee; // (cornes des cliquets contre la goupille)
+  const A_FERME = Ov.butee; // (cornes des cliquets contre la goupille)
   // Cliquets : matériaux propres, coupés aussi à l'alésage (ils sont plus larges que la place dans le catalogue).
   // Une variante par état (base, mark : on en parle, select : il bouge) et par coupe (entier : seulement l'alésage).
   const planesCliquet = new Map();
@@ -499,7 +501,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     interieur: [interieur, h0 - 0.12, -itO * 0.98, false],
     tige: [tige, lc1 + 0.08, rodO * 0.98, true],
     carotte: [carotte, h0 - 0.06, 0.4 * rCarotte, true],
-    overshot: [PIECES.overshot.find((p) => p.userData.partRef === (P.taille === 'N' ? '13' : '15')) || PIECES.overshot[0], 2.4 * dO, -0.45 * dO, false],
+    overshot: [PIECES.overshot.find((p) => p.userData.partRef === (P.taille === 'N' ? '13' : '15')) || PIECES.overshot[0], ...Ov.attaches.overshot, false],
     cliquets: [cliquetHaut, 0.95 * dO, -0.34 * dO, false], // (près de leur crochet, là où ils se referment)
     axeCliquets: [PIECES.axeCliquets[0], CLIQUET.axe * dO, 0.06 * dO, true],
     ressortCliquets: [PIECES.ressortCliquets[0], CLIQUET.ressort * dO, 0.12 * dO, true],
@@ -1619,13 +1621,14 @@ function basCarottier(modele, parRef, boite, P, Z) {
 export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}) {
   const P = PAGES[serie] || PAGES.BQ;
   const Z = SIZES[P.taille];
-  const D = Z.D, dO = P.d, rodI = Z.rod[1] / 2;
+  const Ov = seules ? null : overshotVrai(P.taille); // overshot aux cotes des planches (overshot-vrai.js) ; la foreuse garde celui du catalogue
+  const D = Z.D, dO = Ov?.d ?? P.d, rodI = Z.rod[1] / 2;
   const boite = (o) => new THREE.Box3().setFromObject(o);
   const parRef = (map, ref) => [].concat(ref).flatMap((r) => map.get(String(r)) || []);
   const builders = { P009, P021, P010, P022, P017, P032 };
   // tête et overshot en formes fines (tete-formes.js) ; la foreuse et le bas du carottier gardent celles du catalogue
   const V = seules ? null : teteVraie(P.taille); // tête aux cotes des planches (tete-vraie.js) ; la foreuse garde celle du catalogue
-  if (V) Object.assign(builders, modelesFins({ [P.tete]: V.construire, P017, P032 }, qualite));
+  if (V) Object.assign(builders, modelesFins({ [P.tete]: V.construire, [P.overshot]: Ov.construire }, qualite));
   let tete1, ov, bague = null, bas = null, lgLc = 0.2;
   if (seules) {
     tete1 = buildProcedural(builders, P.tete, { quality: qualite }).root;
@@ -1747,7 +1750,7 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
       return piv;
     });
     const PROFIL_LANCE = seules ? profilLance(D) : profilLanceVraie(D), { X_POINTE: xPointe, X_BEC, L_BEC, angle, serre } = becCliquet(dO);
-    const A_FERME = CLIQUET.butee, ressortsC = parRef(refO, P.O.ressort);
+    const A_FERME = Ov?.butee ?? CLIQUET.butee, ressortsC = parRef(refO, P.O.ressort);
     // rayon de la lance à xR du bout de la lance (vers le collet : +)
     const rLance = (xR) => {
       const u = xR / D + 0.95;
@@ -1760,7 +1763,7 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
     };
     // la lance tenue : pointe des crochets juste sous la tête de la lance, dans le cou, à 1 mm (comme creerTete ; valeur
     // non validée) ; la bouche dépasse alors le bout de la lance de « bouche » vers la couronne
-    const bouche = DESSOUS_LANCE + 0.001 + X_BEC;
+    const bouche = DESSOUS_LANCE + (Ov?.jeu ?? 0.001) + X_BEC;
     const haut = (assemblage.userData.view?.anchors?.top ?? boite(assemblage).max.x) - bouche;
     assemblage.rotation.z = Math.PI; // câble vers le collet (−X)
     assemblage.position.x = bouche;
@@ -1778,8 +1781,8 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
     });
     const A_OUVERT = angle(Math.max(...PROFIL_LANCE.map(([r]) => r)) * D + 0.002);
     return {
-      groupe, bouche, haut, parts: assemblage.userData.parts, cliquets, manchons,
-      coques: new Set((P.O.coques || []).flatMap((r) => parRef(refO, r))), // (comme les têtes)
+      groupe, bouche, haut, parts: assemblage.userData.parts, cliquets, manchons, cable: Ov?.cable,
+      coques: new Set([...(P.O.coques || []).flatMap((r) => parRef(refO, r)), ...assemblage.userData.parts.filter((p) => p.userData.coque)]), // (comme les têtes ; coque : bout creux de la barre, overshot-vrai.js)
       /** ecart : hauteur (m) de l'overshot au-dessus de la place où il tient la lance ; ses cliquets s'écartent sur la tête
        *  de la lance, puis se referment dessous. libere (0 → 1) : le manchon de libération poussé vers la bouche
        *  (course : COURSE_MANCHON) ouvre les cliquets. */
