@@ -363,7 +363,15 @@ function monter(app, id, options, relancer) {
     const e = v.etroit && sc.camera.aspect < 0.8 ? v.etroit : null;
     sc.allerA((e || v).pos, (e || v).cible, instant, e ? 1 : undefined);
   };
-  allerVue(m.vues[m.vueDepart], true);
+  // Première étape d'une foreuse au diamant : l'action est à la porte de l'enceinte (l'aide-foreur sort, la verrouille,
+  // voyant vert). La simulation s'ouvre donc de ce côté, porte, aide-foreur et foreur dans la même image (la vue « Porte »
+  // serre la porte : au téléphone, le foreur y sort de l'écran), puis passe à la vue de la machine quand la rotation
+  // commence. Un geste de la personne (vue choisie, caméra déplacée) garde la main.
+  const A_LA_PORTE = { pos: [-7, 2.3, 1.9], cible: [-3.1, 1.2, 0], etroit: { pos: [-8.6, 2.25, 1.7], cible: [-2.9, 0.6, 0.42] } };
+  let vueAuto = !!m.vues.porte && m.etape === 0 && options.every((o) => /^prof\d+$/.test(o));
+  const vueOuverture = vueAuto ? 'porte' : m.vueDepart;
+  allerVue(vueAuto ? A_LA_PORTE : m.vues[m.vueDepart], true);
+  sc.controls.addEventListener('start', () => { vueAuto = false; });
 
   // ---------------------------------------------------------------- état de la lecture
 
@@ -476,7 +484,7 @@ function monter(app, id, options, relancer) {
   const cles = Object.keys(m.vues);
   $('#vues').innerHTML = cles.map((k, i) => `<button type="button" class="sm-btn" data-vue="${k}" title="Vue ${esc(m.vues[k].nom)}${i < 9 ? ` (${i + 1})` : ''}">${esc(m.vues[k].nom)}</button>`).join('');
   const bSuivre = $('#suivre');
-  const majSuivi = (on) => { suivi = on; bSuivre.setAttribute('aria-pressed', String(on)); sc.suivre(on ? m.suivre : null); };
+  const majSuivi = (on) => { vueAuto = false; suivi = on; bSuivre.setAttribute('aria-pressed', String(on)); sc.suivre(on ? m.suivre : null); };
   function vue(k) {
     const v = m.vues[k];
     if (!v) return;
@@ -488,7 +496,7 @@ function monter(app, id, options, relancer) {
   if (!m.suivre) bSuivre.hidden = true;
   bSuivre.addEventListener('click', () => majSuivi(!suivi));
   // se déplacer au clavier : on quitte le suivi de la tête (sinon la vue serait ramenée vers elle)
-  sc.surDeplacement(() => { if (suivi) majSuivi(false); });
+  sc.surDeplacement(() => { vueAuto = false; if (suivi) majSuivi(false); });
   $$('[data-bascule]').forEach((b) => b.addEventListener('click', () => {
     const k = b.dataset.bascule;
     const opts = options.includes(k) ? options.filter((x) => x !== k) : [...options, k];
@@ -851,6 +859,7 @@ function monter(app, id, options, relancer) {
     if (m.etape !== etapeAff) majEtape();
     const p = reprise && m.progression ? m.progression() : 0;
     majPhase(dt, p, bruit);
+    if (vueAuto && (m.etape !== 0 || bruit.rotation > 0.15)) { vueAuto = false; allerVue(m.vues[m.vueDepart]); emettre('vue', { cle: m.vueDepart, auto: true }); }
     majConsigne();
     majParole();
     boutonsEtape[etapeAff]?.querySelector('b').style.setProperty('transform', `scaleX(${p.toFixed(3)})`);
@@ -1060,7 +1069,7 @@ function monter(app, id, options, relancer) {
   if (!lire(CLE_AIDE) && !demo && !/[?&]aide=non\b/.test(location.search)) ouvrirAide(true);
   // commandes offertes aux couches ajoutées (jeu.js, tactile.js) : elles ne touchent pas à l'état ci-dessus autrement
   emettre('pret', {
-    id, M, INFO, m, sc, qualite, sons,
+    id, M, INFO, m, sc, qualite, sons, vueOuverture,
     enPause: () => pause,
     // (une pause de plus, bilan ou défi, garde l'attente du pas à pas : « Continuer » reprend l'étape au lieu de la sauter)
     mettrePause(on) { pause = !!on; if (!pause) enAttente = false; majLecture(); },
