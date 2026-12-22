@@ -87,25 +87,25 @@ export const ensemble = (api) => {
     return l;
   });
   [
-    ['RETOUR', 'G_RETOUR', RAYON[24], dg(0.3, 0, 1), [g(-0.34, 0.5, 0.6), g(-0.2, 0.16, 0.86), g(0.3, 0.03, 1.02)], 0, ['retour', 'Retour : console → groupe', cons('coupleur RETOUR'), null]],
-    ['DRAIN', 'G_DRAIN', RAYON[8], null, [g(-0.19, 0.42, 0.57), g(-0.19, 0.2, 0.72), g(0.12, 0.03, 0.87)], 1, ['drain', 'Drain : console → groupe', cons('coupleur DRAIN'), null]],
-    ['PRESSION', 'G_PRESSION', RAYON[16], dg(0.7, 0, 1), [g(0.62, 0.52, 0.32), g(0.72, 0.36, 0.5), g(0.76, 0.12, 0.7), g(0.92, 0.03, 0.82)], 2, ['pression', 'Pression : groupe → console', null, cons('coupleur PRESSION')]],
+    ['RETOUR', 'G_RETOUR', RAYON[24], dg(0.3, 0, 1), [g(-0.34, 0.5, 0.6), g(-0.2, 0.16, 0.86), g(0.3, 0.03, 1.05)], 0, ['retour', 'Retour : console → groupe', cons('coupleur RETOUR'), null]],
+    ['DRAIN', 'G_DRAIN', RAYON[8], null, [g(-0.19, 0.42, 0.57), g(-0.19, 0.2, 0.72), g(0.12, 0.03, 0.9)], 1, ['drain', 'Drain : console → groupe', cons('coupleur DRAIN'), null]],
+    ['PRESSION', 'G_PRESSION', RAYON[16], dg(0.7, 0, 1), [g(0.62, 0.52, 0.32), g(0.72, 0.36, 0.5), g(0.76, 0.12, 0.7), g(0.92, 0.03, 0.84)], 2, ['pression', 'Pression : groupe → console', null, cons('coupleur PRESSION')]],
   ].forEach(([n, c, r, versA, sortie, i, [id, nom, de, vers]]) => {
-    const A = G.an(n), B = C.an(c), e = i * 0.11;
-    mene(n, A, B, r, { versA, courbe: 9, boites: BATI, via: [...sortie, g(1.2, 0.03, 0.98 - e), g(1.6, 0.03, 0.88 - e), [1.66 + e, 0.03, -4.0], [1.64 + e, 0.03, -3.1], [1.56 + e, 0.03, -2.6 + e * 0.6], [1.24, 0.03, -2.2 + e], [B.p[0] + 0.15, 0.05, -2.24 + e], [B.p[0] + 0.01, B.p[1] * 0.75, -2.5 + e * 0.5]], circuit: [id, nom, de || A.organe, vers || A.organe] });
+    const A = G.an(n), B = C.an(c), e = i * 0.11; // un couloir par boyau
+    mene(n, A, B, r, { versA, courbe: 9, boites: BATI, via: [...sortie, g(1.2, 0.03, 1.02 - e), g(1.6, 0.03, 0.94 - e), [1.66 + e, 0.03, -4.0], [1.64 + e, 0.03, -3.1], [1.56 + e, 0.03, -2.6 + e * 0.6], [1.24, 0.03, -2.2 + e], [B.p[0] + 0.15, 0.05, -2.24 + e], [B.p[0] + 0.01, B.p[1] * 0.75, -2.5 + e * 0.5]], circuit: [id, nom, de || A.organe, vers || A.organe] });
   });
   { // Troisième pression, au haut de la console : le boyau passe par-dessus les trois autres.
     const A = G.an('PRESSION_3'), B = C.an('PRESSION_3');
-    mene('PRESSION_3', A, B, RAYON[12], { versA: dg(0.1, 0, 1), mou: 1.0, boites: BATI,
-      via: [g(0.75, 0.56, 0.36), g(0.84, 0.4, 0.55), g(0.88, 0.2, 0.7), g(1.12, 0.03, 0.72), g(1.6, 0.03, 0.55), [1.98, 0.03, -4.0], [1.98, 0.03, -3.3], [1.9, 0.12, -2.95], [1.74, 0.42, -2.62], [1.5, 0.8, -2.44], [1.33, 1.0, -2.46]],
+    mene('PRESSION_3', A, B, RAYON[12], { versA: dg(0.1, 0, 1), mou: 1.0, courbe: 14, boites: BATI,
+      via: [g(0.75, 0.56, 0.36), g(0.85, 0.4, 0.52), g(0.92, 0.2, 0.64), g(1.14, 0.03, 0.66), g(1.6, 0.03, 0.54), [2.02, 0.03, -4.0], [2.02, 0.03, -3.3], [1.94, 0.12, -2.95], [1.76, 0.42, -2.6], [1.55, 0.82, -2.36], [1.36, 1.0, -2.4]],
       circuit: ['pression', 'Pression 3 : groupe → console', A.organe, cons('coupleur PRESSION 3')] });
   }
 
   // --- Console → tête : ils montent aux coupleurs, filent au sol et pendent à côté de la poutre jusqu'à la tête.
   const tombe = (cle, A, B, r, { x, z, haut, sol = [], ...o }) => mene(cle, A, B, r, { boites: HAUT, via: [[A.p[0], A.p[1] * 0.62, -2.46], [A.p[0] - 0.01, 0.12, -2.14], ...sol, [x + 0.04, 0.05, z - 0.14], [x, 0.4, z], [x, 1.2, z + 0.03], ...haut], ...o });
-  tombe('ROT_A', C.an('ROT_A'), rot[0], RAYON[16], { x: -0.09, z: -0.86, sol: [[0.75, 0.03, -1.8], [0.28, 0.03, -1.4]], haut: [[-0.1, 1.8, -0.82]], versB: [0, 0, -1], circuit: ['rotation-a', 'Rotation A : console → moteur de la tête', cons('coupleur ROTATION A'), "Tête : coude 290T de l'orifice A du moteur de rotation"] });
+  tombe('ROT_A', C.an('ROT_A'), rot[0], RAYON[16], { x: 0.02, z: -0.92, sol: [[0.75, 0.03, -1.8], [0.3, 0.03, -1.4]], haut: [[0.02, 1.72, -0.84]], versB: [0.45, -0.24, -0.86], courbe: 13, circuit: ['rotation-a', 'Rotation A : console → moteur de la tête', cons('coupleur ROTATION A'), "Tête : coude 290T de l'orifice A du moteur de rotation"] });
   tombe('ROT_B', C.an('ROT_B'), rot[1], RAYON[16], { x: 0.29, z: -0.82, sol: [[0.92, 0.03, -1.7], [0.55, 0.03, -1.25]], haut: [[0.29, 1.62, -0.76], [0.2, 1.84, -0.52]], versB: dir([0.45, -0.9, -0.95]), circuit: ['rotation-b', 'Rotation B : console → moteur de la tête', cons('coupleur ROTATION B'), "Tête : coude 290T de l'orifice B du moteur de rotation"] });
-  tombe('MANDRIN', C.an('INCL_B'), orif('MANDRIN'), RAYON[8], { x: 0.4, z: -0.8, sol: [[1.0, 0.03, -1.66], [0.66, 0.03, -1.18]], haut: [u([1.4, 1.2, -0.72]), u([1.4, 1.38, -0.5]), u([1.24, 1.5, -0.2]), u([0.8, 1.54, -0.06]), u([0.45, 1.49, -0.01])], circuit: ['pression', 'Mandrin : console → mandrin Boyles', cons('coupleur INCL. B'), 'Tête : mandrin Boyles H (coude 2501-8-6)'] });
+  tombe('MANDRIN', C.an('INCL_B'), orif('MANDRIN'), RAYON[8], { x: 0.4, z: -0.8, sol: [[1.0, 0.03, -1.66], [0.66, 0.03, -1.18]], haut: [u([1.4, 1.2, -0.72]), u([1.4, 1.38, -0.5]), u([1.24, 1.5, -0.2]), u([0.8, 1.54, -0.06]), u([0.45, 1.49, -0.01])], mou: 0.975, courbe: 13, circuit: ['pression', 'Mandrin : console → mandrin Boyles', cons('coupleur INCL. B'), 'Tête : mandrin Boyles H (coude 2501-8-6)'] });
   // --- Console → vérin d'avance : entre le vérin de bascule et le poteau arrière, sous la poutre.
   const sousPoutre = [...POUTRE, incline([-0.95, 2.0, 0.75, 1.09, -0.07, 0.36])];
   mene('AVANCE_A', C.an('AVANCE_A'), orif('AVANCE_A'), RAYON[12], { boites: sousPoutre, versB: [0, -1, 0], via: [[1.22, 0.2, -2.46], [1.2, 0.1, -2.12], [1.08, 0.03, -1.7], [0.82, 0.03, -1.2], [0.6, 0.03, -0.8], [0.36, 0.05, -0.66], [0.25, 0.28, -0.57], [0.17, 0.53, -0.4], [0.0, 0.64, -0.2], u([-0.24, 0.62, -0.13])], circuit: ['avance', "Avance : console → vérin d'avance, orifice avant", cons('coupleur AVANCE A'), "Vérin d'avance UM-064-100Z : orifice avant du fût (6801-12-12)"] });
@@ -115,7 +115,7 @@ export const ensemble = (api) => {
     mene('EAU', A, emerillon, RAYON[16], { boites: HAUT, via: [[0.565, 0.5, -3.0], [0.55, 0.3, -2.6], [0.53, 0.06, -2.2], [0.45, 0.07, -1.8], [0.33, 0.1, -1.4], [0.17, 0.08, -1.0], [0.14, 0.4, -0.85], [0.13, 1.2, -0.83], u([1.13, 1.05, -0.7]), u([1.13, 1.23, -0.42]), u([0.98, 1.25, -0.1])], circuit: ['eau', 'Eau : console → émerillon', cons("sortie du haut du bloc d'eau 3 voies UM-020-643P (2404-16-16)"), "Tête : entrée axiale de l'émerillon d'eau UM-106-10011-UG"] });
   }
   // --- Console → sélecteur gauche (26A) : par-dessus le patin, devant le poteau avant.
-  mene('INCL_A', C.an('INCL_A'), orif('DF1_1_-1'), RAYON[8], { versB: [-0.6, 0.8, 0], via: [[0.81, 0.26, -2.46], [0.78, 0.12, -2.12], [0.62, 0.08, -1.95], [0.35, 0.09, -1.75], [0.0, 0.03, -1.45], [-0.4, 0.03, -1.05], [-0.56, 0.1, -0.72], [-0.62, 0.17, -0.45], [-0.62, 0.17, -0.2], [-0.56, 0.2, 0.0], [-0.45, 0.29, 0.1]], circuit: ['avance-treuil', 'Console → sélecteur mât / treuil gauche, raccord arrière', cons('coupleur INCL. A'), 'Foreuse : sélecteur DF10-6B-12L gauche, raccord arrière (6400-8-8)'] });
+  mene('INCL_A', C.an('INCL_A'), orif('DF1_1_-1'), RAYON[8], { versB: [-0.75, 0.66, 0], courbe: 13, via: [[0.81, 0.26, -2.46], [0.78, 0.12, -2.12], [0.62, 0.08, -1.95], [0.35, 0.09, -1.75], [0.0, 0.03, -1.45], [-0.4, 0.03, -1.05], [-0.56, 0.1, -0.74], [-0.63, 0.175, -0.46], [-0.63, 0.19, -0.27], [-0.6, 0.25, -0.1], [-0.53, 0.33, 0.04], [-0.44, 0.32, 0.115]], circuit: ['avance-treuil', 'Console → sélecteur mât / treuil gauche, raccord arrière', cons('coupleur INCL. A'), 'Foreuse : sélecteur DF10-6B-12L gauche, raccord arrière (6400-8-8)'] });
   mene('WIRE_LINE', C.an('WIRE_LINE'), orif('DF1_0_-1'), RAYON[10], { versB: [-1, 0, 0], via: [[1.08, 0.98, -2.52], [1.035, 0.6, -2.44], [1.035, 0.12, -2.3], [0.98, 0.1, -2.0], [0.75, 0.1, -1.75], [0.45, 0.09, -1.62], [0.1, 0.05, -1.4], [-0.35, 0.03, -0.96], [-0.62, 0.08, -0.7], [-0.72, 0.17, -0.42], [-0.72, 0.16, -0.15], [-0.66, 0.15, 0.06], [-0.53, 0.17, 0.11]], circuit: ['avance-treuil', 'Console → sélecteur mât / treuil gauche, raccord avant', cons('coupleur WIRE LINE'), 'Foreuse : sélecteur DF10-6B-12L gauche, raccord avant (6400-8-8)'] });
   return { view: { dir: [-0.35, 0.5, -1] } };
 };
