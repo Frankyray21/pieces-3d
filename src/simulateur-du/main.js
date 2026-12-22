@@ -968,6 +968,11 @@ async function demarrer() {
     if (!lavage || !T1 || versPistolet) return;
     if (lavage.etat() === 'tenu') { toast(t('arroser_deja'), 'info'); return; }
     if (lavage.etat() === 'retour') return;
+    // la buse pend à l'arrière de la foreuse : personne n'y va tant qu'elle fonctionne (p. 39, 167)
+    if (foreuseEnMarche()) {
+      toast(`⚠ ${t({ fr: 'Foreuse en marche : arrêter d’abord la rotation et la percussion (Drill Lock désactivé, manettes relâchées), puis aller arroser (p. 39, 167).', en: 'Rig running: stop the rotation and the percussion first (Drill Lock off, joysticks released), then go and hose down (p. 39, 167).' })}`, 'danger');
+      return;
+    }
     const g = lavage.pistolet.position.clone();
     // déjà en marche et à portée : il le prend
     if (marcheur.actif() && Math.hypot(g.x - camera.position.x, g.z - camera.position.z) < 2.5) { lavage.tentePrendre(); return; }
@@ -1127,17 +1132,20 @@ async function demarrer() {
     camera.position.lerp(_oeil, k); controls.target.lerp(_vise, k);
     camera.lookAt(controls.target);
   }
+  /** Déplacement, mouvement commandé, rotation ou percussion en cours. Simulation figée (pause de la démonstration) : rien ne
+   *  fonctionne. */
+  function foreuseEnMarche() {
+    const s = eris.s, TE = train.E, manettes = !!(s.L.x || s.L.y || s.R.x || s.R.y);
+    return !pauses.size && s.power && !s.estop && (Math.abs(pilote.etat.mouvement) > 0.005 || Math.abs(TE.rpm) > 0.5 || !!TE.percussion || (bougeDernier && manettes));
+  }
   /** Zone de danger (manuel p. 39 : personne dans la zone de l'engin en fonctionnement ; le manuel ne donne pas de
    *  distance, limites de formation du simulateur) : à moins de 1,5 m de la machine, ou de 2,6 m de l'axe de forage,
    *  mât dressé (comme le scénario de l'arrêt d'urgence). Le danger est d'y être pendant que la machine fonctionne (déplacement, mouvement commandé, rotation ou percussion). */
   function surveillerMarche() {
-    const q = marcheur.position(), a = axeMonde(), s = eris.s, TE = train.E;
+    const q = marcheur.position(), a = axeMonde();
     const dans = marcheur.distanceMachine(q.x, q.z) < 1.5
       || (Math.abs(rig.get('tilt')) < 20 * DEG && Math.hypot(q.x - a.x, q.z - a.z) < 2.6);
-    const manettes = !!(s.L.x || s.L.y || s.R.x || s.R.y);
-    // simulation figée (pause de la démonstration) : rien ne fonctionne
-    const enMarche = !pauses.size && s.power && !s.estop && (Math.abs(pilote.etat.mouvement) > 0.005 || Math.abs(TE.rpm) > 0.5 || !!TE.percussion || (bougeDernier && manettes));
-    const danger = dans && enMarche;
+    const danger = dans && foreuseEnMarche();
     marcheur.majZone(danger ? 'danger' : dans ? 'zone' : 'sure');
     if (danger && !dangerPrec) {
       toast(`⚠ ${t('marche_alerte')}`, 'danger');
