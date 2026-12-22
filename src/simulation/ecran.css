@@ -747,7 +747,7 @@
   .sm-coupe.en-sequence .sm-cadran > svg:first-child, .sm-coupe.en-sequence .sm-cadran.focus > svg:first-child { grid-area: cadran; width: calc(88px * (1 + (var(--ech, 1) - 1) * .3)); height: calc(88px * (1 + (var(--ech, 1) - 1) * .3)); margin: 4px; }
   .sm-coupe.en-sequence .sm-cadran figcaption { grid-area: legende; text-align: right; }
   .sm-coupe.en-sequence .sm-coupe-cadrans { width: calc(322px * var(--t, 1)); justify-content: end; } /* largeur fixe : la ligne des étapes ne saute plus d'un chapitre à l'autre */
-  .sm-coupe.en-sequence .sm-cadran.focus figcaption b { max-width: 8.5em; }
+  .sm-coupe.en-sequence .sm-cadran.focus figcaption b { max-width: 8.5em; text-wrap: balance; } /* (« Coup de pression ↑ » : la flèche restait seule sur sa ligne) */
 }
 /* téléphone, coupe ouverte : l'étape se réduit au titre et à la consigne de sécurité */
 @media (max-width: 720px), (max-height: 500px) {
