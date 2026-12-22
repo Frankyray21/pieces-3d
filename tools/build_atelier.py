@@ -976,12 +976,18 @@ def donnees_json(eid, data, tech, maint):
             ln['n'] = n
         return ln
 
+    def avis(x):
+        """Avertissement écrit sur la ligne de la liste (data.json, « note ») : un numéro douteux le reste ici aussi."""
+        a = data['assemblies'].get(x['src']['id']) if x['src']['type'] == 'asm' else None
+        r = next((r for r in (a or {}).get('parts', []) if str(r[0]) == str(x['src'].get('ref')) and r[1] == x['pn']), [])
+        return f". {r[4]['note']}" if len(r) > 4 and r[4].get('note') else ''
+
     special = {
         '_fills': [row(x, x['pn'], f"réf. {x['src']['ref']}") for x in maint['fills'] if x['marque'] == 'remplissage'],
         '_drains': [row(x, x['pn'], f"réf. {x['src']['ref']}") for x in maint['fills'] if x['marque'] != 'remplissage'],
         '_grease': [{'l': g['title'], 'v': f"{g['points']} graisseur{'s' if g['points'] > 1 else ''}", 'p': page_of(data, g['src']),
                      'n': ' · '.join(f"réf. {r['ref']} {r['pn']}" for r in g['rows'][:6])} for g in maint['grease']],
-        '_filters': [row(x, x['pn'], f"qté {x['qty']} · réf. {x['src']['ref']}" if x['qty'] is not None else f"réf. {x['src']['ref']}") for x in maint['filters']],
+        '_filters': [row(x, x['pn'], (f"qté {x['qty']} · réf. {x['src']['ref']}" if x['qty'] is not None else f"réf. {x['src']['ref']}") + avis(x)) for x in maint['filters']],
         '_kits': [row(x, x['pn'], ' · '.join(filter(None, [x.get('life') and f"durée indiquée : {x['life']}", f"réf. {x['src']['ref']}" if x['src'].get('ref') is not None else None]))) for x in maint['kits']],
         '_tools': [row(x, x['pn'] or '—') for x in maint['tools']],
     }

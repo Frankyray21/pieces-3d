@@ -275,7 +275,7 @@
         ["6", "5002021", 1, "FITTING"],
         ["7", "0400004", 1, "AIR FILTER ASSEMBLY"],
         ["8", "2013008", 2, "1/2\" BALL VALVE"],
-        ["9", "0301311", 1, "AIR FILTER ELEMENT"],
+        ["9", "0301311", 1, "AIR FILTER ELEMENT", {"note": "Numéro à vérifier avant de commander : 0400045 à la page F21 et sur la fiche d'entretien mensuel. Le 0301311 de la liste F11 est, à la page F27, celui d'une sonde de niveau d'huile. Comparer avec l'élément enlevé."}],
         ["10", "2442213", 1, "WATER PRESSURE REGULATOR/STRAINER"],
         ["11", "0301212", 2, "OUTLET BOX"],
         ["12", "", 1, "OIL LEVEL SENSOR", {"flag": "no-pn", "note": "Aucun numéro au manuel. Piste : la page F27 (clé 6) liste « GEMS OIL LEVEL PROBE » sous 0301311."}],

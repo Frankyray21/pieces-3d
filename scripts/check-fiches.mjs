@@ -218,6 +218,14 @@ for (const eq of avec('donnees')) {
   verifie(filtres.length === 12 && !muets.length && !inconnus.length, `cubex-mri-5200 : ${filtres.length} filtres, chacun dit quand le changer ou le vérifier (ou que la fiche ne le dit pas), numéros du manuel${muets.length ? ` ; sans consigne : ${muets.join(', ')}` : ''}${inconnus.length ? ` ; numéro inconnu : ${inconnus.join(', ')}` : ''}`);
 }
 
+// ---------------------------------------------------------------- filtre à air de la planche F11 : son numéro est celui d'une sonde (F27)
+{
+  const averti = (t) => /à vérifier avant de commander : 0400045/.test(t || '');
+  const lignes = ['cubex-mri-5200', 'cubex5200-2500'].map((eq) => lire(eq, 'data').assemblies.F11.parts.find((r) => r[0] === '9'));
+  const donnees = tableaux('cubex-mri-5200').flatMap((t) => t.lignes).filter((l) => l.v === '0301311');
+  verifie(lignes.every((r) => r[1] === '0301311' && averti(r[4]?.note)) && donnees.length === 1 && donnees.every((l) => averti(l.n)), 'Cubex 5200 et MRI 2500 : le filtre à air F11, repère 9, dit partout que son numéro est à vérifier (0400045 à la page F21)');
+}
+
 // ---------------------------------------------------------------- avant d'ouvrir un filtre (Cubex 5200) : le mât s'appuie foreuse en marche
 {
   const n = lire('cubex-mri-5200', 'entretien').note.find((t) => /Avant d'ouvrir un filtre/.test(t)) || '';
