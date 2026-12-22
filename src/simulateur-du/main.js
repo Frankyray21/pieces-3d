@@ -453,8 +453,9 @@ async function demarrer() {
   });
 
   /** Lance un scénario. panne : n° d'alarme imposé par le formateur (scénario « alarme » ; sinon tirée au hasard). */
-  /** panne : alarme imposée ; cote : où l'aide est sur le trajet ('devant', 'derriere', null), sinon tiré au hasard. */
-  function lancer(id, { panne = null, cote } = {}) {
+  /** panne : alarme imposée ; meme : alarme à redonner (reprise à une étape) ; cote : où l'aide est sur le trajet
+   *  ('devant', 'derriere', null), sinon tiré au hasard. */
+  function lancer(id, { panne = null, meme = null, cote } = {}) {
     // un scénario repart du poste : l'opérateur qui marchait revient à la télécommande (placerTravailleurs)
     if (versPistolet) { versPistolet = null; t1SuitCamera = false; }   // le foreur qui allait au pistolet revient au poste (placerTravailleurs)
     sortirMarche(vueCourante, true);
@@ -475,6 +476,7 @@ async function demarrer() {
     ctx.panne = { declenchee: false, corrigee: false, def: null, t: 6 + Math.random() * 8, impose: panne, erreurs: 0, faux: new Set() };
     compMain = eris.s.compresseur;
     ctx.intrusion = { declenchee: false, presente: false, arret: false, degagee: false, t0: 0, t: 6 + Math.random() * 8, fin: 0 };
+    ctx.panne.meme = meme;
     if (def?.preset) eris.s.preset = def.preset;
     // eau, abaissement et rotation laissés par le trou précédent (scenarios.js, reglages)
     if (def?.reglages) Object.assign(eris.s, def.reglages);
@@ -558,7 +560,7 @@ async function demarrer() {
           let prec = null;
           try { prec = Number(sessionStorage.getItem('du-sim-alarme')) || null; } catch { /* stockage indisponible */ }
           const choix = PANNES.filter((x) => x.n !== prec);
-          P.def = PANNES.find((x) => x.n === P.impose) || choix[Math.floor(Math.random() * choix.length)];
+          P.def = P.meme || PANNES.find((x) => x.n === P.impose) || choix[Math.floor(Math.random() * choix.length)];
           try { sessionStorage.setItem('du-sim-alarme', String(P.def.n)); } catch { /* stockage indisponible */ }
           P.declenchee = true;
           eris.alarme(P.def.n);
@@ -1045,7 +1047,8 @@ async function demarrer() {
     eris, guide, partie: () => partie, def: () => def,
     scenarios: () => SCENARIOS,
     // scénario des alarmes : l'alarme choisie par le formateur dans le menu, comme pour le scénario joué
-    lancer: (id) => lancer(id, { panne: id === 'alarme' ? Number(alarmeChoisie) || null : null }),
+    // « Reprendre à cette étape » : la même alarme que celle en cours, pas une autre tirée au hasard
+    lancer: (id, { reprise = false } = {}) => lancer(id, { panne: id === 'alarme' ? Number(alarmeChoisie) || null : null, meme: reprise ? ctx.panne.def : null }),
     figer: (on) => { if (on) pauses.add('demo'); else { pauses.delete('demo'); last = performance.now(); } rendu.demander(); },
     // (t1Rentre n'est remis à faux que par vue() ou retourT1() : sans cela, tout geste ultérieur du foreur, comme son
     // signe à l'intrus, passerait pour un retour à pied)

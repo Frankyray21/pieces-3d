@@ -59,7 +59,8 @@ const ICONE = {
  *   eris, guide           console ERIS et bulle d'aide de la page ;
  *   partie(), def()       partie et scénario en cours ;
  *   scenarios()           scénarios du modèle, dans l'ordre : [{ id, titre }] ;
- *   lancer(id, { suite }) lance un scénario ; suite : la machine reste où elle est si son état convient au départ ;
+ *   lancer(id, { suite, reprise }) lance un scénario ; suite : la machine reste où elle est si son état convient au
+ *                         départ ; reprise : le même qu'en cours, avec ce qu'il a tiré au hasard (alarme) ;
  *   figer(on)             suspend ou reprend la simulation (pause de la démonstration) ;
  *   pret()                vrai quand l'opérateur est à la télécommande ; sinon 'marche' (l'apprenant marche dans la
  *                         galerie) ou 'retour' (il y revient à pied) : la démonstration attend, manettes relâchées ;
@@ -673,7 +674,7 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
     enReprise = true; majVisibleMission();
     toast(t(e(`Reprise à l’étape ${n + 1} : la machine est remise en place…`, `Restarting from step ${n + 1}: the rig is being set up…`)), 'info');
     arreter('autre');
-    lancer(id);
+    lancer(id, { reprise: true });
     if (document.body.classList.contains('console-pliee')) q('#btn-console')?.click();   // la démonstration commande à la console
     let ok = demarrer();
     figer(true); // la boucle de la page ne fait plus de pas : seuls ceux de reprendre (sons coupés pendant la pause)
