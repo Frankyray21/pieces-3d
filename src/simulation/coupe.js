@@ -1771,7 +1771,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const w = avanceTrajet(c.objet, u), P = -trou.collet; // (trou montré, départs et arrivées : coupe-trajet.js)
       // caméra le long du tube : rel sous le bout de la lance ; large : tout le tube dans le cadre, objectif long (à plat)
       const lgT = -X_LANCE, suit = (x, dn) => {
-        const F = c.objet === 'ti' ? cadreFuyant(-2.2, lgT + 0.5, tanR) : null; // (le tube plein entier : en perspective)
+        const F = c.objet === 'ti' ? cadreFuyant(0.8, lgT + 0.5, tanR) : null; // (le tube plein entier, en perspective : ses 3 m de carotte d'abord)
         const q = longer(c.objet, u, lgT, lgT - L_TUBE, F?.vise), dG = (Math.min(lgT + 4, 0.034 * vue.clientWidth) / 2) / tanR / 2.8;
         dn *= borne((1.8 * tanV) / tanR, 0.72, 1); // (fenêtre très large : plus près, la tête y tient encore)
         return { x: x + q.rel, d: Math.exp(mixage(Math.log(dn), Math.log(dG), q.large)), reel: q.large, face: 0.3 * q.large, zoom: F ? 1 : 1 + 2 * q.large, fuite: F };
@@ -2637,11 +2637,11 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       // retient la carotte
       const mt = sq && k != null && motTrajet(sq.c.id, k);
       if (mt) {
-        const T = mt.objet === 'tv' ? TV.g : TI.g, xT = T.position.x + (sq.c.vue === 'collet' ? xEcart - 0.5 : X_LANCE + 2.2);
+        const T = mt.objet === 'tv' ? TV.g : TI.g, xT = sq.c.vue === 'collet' ? Math.min(T.position.x + xEcart - 0.5, trou.collet - 1.4) : T.position.x + X_LANCE + 2.2;
         for (let i = items.length; i--;) if (/tube int/i.test(items[i].nom)) items.splice(i, 1);
         items.unshift({ nom: mt.objet === 'tv' ? MOB.tv[0] : MOB.ti[0], verbe: mt.mot, x: xT, xs: [0, -0.4, 0.4, -0.8, 0.8].map((d) => xT + d), y: (R.intI + R.intD) / 2, choc: true });
       }
-      if (sq?.c.objet === 'ov' && k > COUPS.voit) items.push({ nom: 'Spearhead (lance)', verbe: 'haut du tube plein', x: X_LANCE + 0.25, xs: [0.25, 0.1, 0.4].map((d) => X_LANCE + d), y: 0, info: true });
+      if (sq?.c.objet === 'ov' && k > COUPS.voit) items.push({ nom: 'Spearhead (lance)', verbe: 'haut du tube plein', x: X_LANCE + 0.12, xs: [0.12, 0.05, 0.25].map((d) => X_LANCE + d), y: 0, info: true });
       if (sq?.c.objet === 'ti' && sq.cam.reel < 0.2 && Math.abs(TI.g.position.x + xEcart - xVueC) < 2.5) items.push({ nom: 'Core lifter (arrache-carotte)', verbe: 'retient le core', x: TI.g.position.x + xEcart - 0.03 * ALLONGE, y: (R.carotte + R.intD) / 2, info: true });
       if (sq?.c.vue === 'pres') { // l'arrache-carotte, pièce du chapitre : toujours nommé (ancres le long de sa section, loin des flèches qui le serrent)
         const eA = basCat?.fixes[0].parts[1] && etendueTrou(basCat.fixes[0].parts[1]), xL = TI.g.position.x + xEcart - 0.03 * ALLONGE;
