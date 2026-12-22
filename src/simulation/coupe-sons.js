@@ -150,7 +150,6 @@ const COUPS_SONORES = {
   eau: [[0, 'caoutchouc', { a: 0.6, h: 1.12 }]], // l'eau bute sur l'épaulement posé : un coup mou, son bruit s'éteint
   ecart: [[0, 'butee', { a: 0.7, h: 1.2 }]], // le contre-écrou resserré
   verrous: [[0, 'butee']], // la carotte pousse, ils retiennent
-  appui: [[0, 'toc', { a: 0.7 }]], // l'épaulement porte
   plein: [[COUPS.ferme, 'caoutchouc']],
   leve: [[COUPS.fond, 'toc', { a: 0.85 }]], // le tube s'appuie dans la couronne, ressort écrasé
   casse: [[COUPS.casse, 'craque']],
