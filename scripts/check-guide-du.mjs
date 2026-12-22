@@ -240,6 +240,17 @@ const sensDe = (B, id) => { // manette et sens d'une fonction à l'écran affich
   for (const side of ['L', 'R']) for (const [k, x, y] of [['up', 0, 1], ['down', 0, -1], ['left', -1, 0], ['right', 1, 0]]) if (ax[side][k] === id) return [side, x, y];
   throw new Error(`${id} : pas à l'écran (${B.s.mode}, ${B.eris.couche()})`);
 };
+/** Fausse manœuvre f, pendant laquelle la console doit dire re ; ok(B), à la fin. */
+const dit = (f, re, ok = () => true) => {
+  let vu = '';
+  return (B, o) => {
+    const r = f(B, o), m = B.pilote.etat.msg?.texte ?? '';
+    if (re.test(m)) vu = m;
+    if (r === true && !vu) throw new Error(`message attendu ${re}, vu « ${m} »`);
+    if (r === true && !ok(B)) throw new Error(`${re} : machine pas dans l'état attendu (profondeur ${B.ctx.e.profondeur.toFixed(3)}, étape ${B.partie.etape + 1})`);
+    return r;
+  };
+};
 const tenir = (quand, id, sec) => pousser(quand, (B) => [sensDe(B, id)], sec);
 const et = (...f) => (B) => f.every((x) => x(B));
 const relevant = (B) => !!B.guide.geste()?.ids?.includes('feed-reverse');
@@ -263,6 +274,10 @@ cas.push(
   { nom: 'marteau relevé trop haut au-dessus des méplats', id: 'forer', incident: tenir(a(17), 'feed-reverse', 1.5) },
   { nom: 'arrêt d’urgence en fin de course', id: 'forer', incident: estop(a(16)) },
   { nom: 'abaissement à 100 % : trop de poids', id: 'forer', incident: faire(a(15), (B) => { B.s.pulldown = 100; }), faute: 'trop-poids' },
+  // amorçage (p. 233, étapes 7 à 9) : sans rotation, le trou n'avance pas et l'étape reste ouverte ; trop vite, un conseil
+  { nom: 'amorçage sans rotation', id: 'forer', propre: true, incident: dit(tenir(et(a(10), (B) => B.ctx.e.percussion), 'feed-forward', 10), /sans rotation : tourner lentement/, (B) => B.ctx.e.profondeur < 0.035 && B.partie.etape === 9) },
+  { nom: 'amorçage à pleine rotation', id: 'forer', propre: true, incident: dit(pousser(et(a(10), (B) => B.ctx.e.percussion), (B) => [['R', sensDe(B, 'rotation-forward')[1], sensDe(B, 'feed-forward')[2]]], 1.5), /Rotation trop rapide pour amorcer/) },
+  { nom: 'roc abordé à pleine vitesse', id: 'forer', propre: true, incident: dit(tenir((B) => B.guide.geste()?.ids?.includes('feed-forward') && a(8)(B), 'feed-forward', 8), /Roc abordé trop vite/) },
   // réglages (p. 233, étapes 7 et 13) : roc abordé avec l'abaissement du trou précédent ; foré sans rien régler sous Drill Lock
   { nom: 'roc abordé avec un fort abaissement', id: 'forer', incident: faire(a(8), (B) => { B.s.pulldown = 30; }), faute: 'approche-forte' },
   { nom: 'arrêt d’urgence pendant le réglage de l’abaissement', id: 'forer', incident: estop(a(13)) },

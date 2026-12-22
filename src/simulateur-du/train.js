@@ -113,6 +113,11 @@ const COUPLE = { libre: 300, forage: 600, parMetre: 20, cale: 4000 };
 // tourner compté comme une faute. Les signes sont nets dès les premières secondes (racine de l'avancement) : débris
 // réduits de moitié et pression d'une fois et demie en deux secondes environ.
 const T_BLOQUE = 20, T_NETTOIE = 8, COUPLE_BLOQUE = 1.8, SANS_ROTATION = 0.1;
+// Amorçage (p. 233, étapes 7 à 9 : avancer lentement jusqu'au roc, tourner lentement, avancer et tourner doucement jusqu'au
+// collier). Sans rotation, le taillant ne fait que son empreinte (m), puis le trou n'avance plus : effet estimé. « Lentement »
+// n'est pas chiffré par le manuel, limites du simulateur pour le conseil affiché : rotation sous celle du forage (45 tr/min,
+// p. 183), approche du roc à la moitié de la pleine vitesse de l'avance au plus (m/s).
+const EMPREINTE = 0.03, RPM_COLLIER = 45, V_APPROCHE = 0.15;
 // kg : tête de rotation et son chariot (masses des corps spin et feed du circuit, du311-std.js, estimées) ; leur poids
 // pèse sur l'avance comme celui du train qu'elle tient (forcesAvance), et le levage le compte aussi (hydraulics.js).
 export const MASSE_TETE = HYDRAULICS.masses.feed + HYDRAULICS.masses.spin;
@@ -269,6 +274,8 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     // décollé depuis, recul sans rotation (m), profondeur où le trou a été nettoyé (null : pas encore), débris qui sortent
     // (part de la normale, effets.js)
     fissure: null, bouchon: 0, decolle: false, sansRotation: 0, propre: null, hFond: 0, debris: 1,
+    // amorçage : hauteur de la tête au pas précédent (m), vitesse de descente (m/s), durées sans rotation et trop vite (s)
+    fPrec: null, vDescente: 0, tSansTour: 0, tVite: 0,
   };
 
   const haut = (it) => it.y + it.L;
@@ -1071,6 +1078,10 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     if (E.recul > 0) E.recul = Math.max(0, E.recul - dt);
     s.recul = E.recul;
     bloquer(dt, air);
+    // vitesse de descente de la tête, gardée quelques pas : au contact, l'avance est déjà arrêtée par le roc
+    const f1 = v('feed');
+    E.vDescente = Math.max(((E.fPrec ?? f1) - f1) / dt, 0.7 * E.vDescente);
+    E.fPrec = f1;
     if (!E.percussion) {
       // fin de course pendant le forage verrouillé (p. 233, étape 14)
       if (s.lock && lie && v('feed') <= rig.bodies.get('feed').min + 1e-4 && !E.finCourse) {
@@ -1080,9 +1091,20 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       }
       return false;
     }
-    if (!E.trou) { ouvrirTrou(fond); emit({ type: 'trou' }); }
+    if (!E.trou) {
+      ouvrirTrou(fond); emit({ type: 'trou' });
+      if (E.vDescente > V_APPROCHE) dire(t2('Roc abordé trop vite : avancer lentement, manette à peine poussée ou par petits coups (p. 233, étape 7).', 'Rock approached too fast: feed slowly, joystick barely pushed or in short taps (p. 233, step 7).'));
+    }
     suivreReset(s);
     const p0 = profondeur();
+    // amorçage sans rotation, ou à la vitesse du forage : conseil, une fois par manque (p. 233, étapes 8 et 9)
+    if (p0 < COLLET) {
+      const av = [E.tSansTour, E.tVite];
+      E.tSansTour = E.rpm <= 5 ? E.tSansTour + dt : 0;
+      E.tVite = E.rpm > RPM_COLLIER ? E.tVite + dt : 0;
+      if (av[0] < 1 && E.tSansTour >= 1) dire(t2('Le trou n’avance pas sans rotation : tourner lentement en avançant, manette droite en haut à gauche, jusqu’au collier de roche (p. 233, étapes 8 et 9).', 'The hole does not advance without rotation: rotate slowly while feeding, right joystick up and left, until the rock collar forms (p. 233, steps 8 and 9).'));
+      else if (av[1] < 0.5 && E.tVite >= 0.5) dire(t2('Rotation trop rapide pour amorcer : tourner doucement jusqu’au collier de roche, manette à peine poussée ou par petits coups (p. 233, étapes 8 et 9).', 'Rotation too fast for collaring: rotate gently until the rock collar forms, joystick barely pushed or in short taps (p. 233, steps 8 and 9).'));
+    }
     // fautes d'amorçage (p. 232 et 233)
     if (p0 < COLLET && s.air && !E.fautes.has('air-tot')) { E.fautes.add('air-tot'); emit({ type: 'air-tot' }); }
     if (p0 < COLLET && E.c > 0.02 && !E.fautes.has('guide-ouvert')) { E.fautes.add('guide-ouvert'); emit({ type: 'guide-ouvert' }); }
@@ -1091,9 +1113,10 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       dire(t2('Joint fileté pas serré : le serrer avant de forer, avec la pleine puissance de la tête (p. 203).', 'Threaded joint not tight: make it up before drilling, with full top drive power (p. 203).'));
     }
     // facteurs de la pénétration (estimés) : air de collier, ou air de forage avec le surpresseur (p. 186, 233) ; tête
-    // qui tourne ou non (la vitesse de rotation n'y change presque rien, p. 183)
+    // qui tourne ou non (la vitesse de rotation n'y change presque rien, p. 183) ; avant le collier, sans rotation, rien de
+    // plus que l'empreinte du taillant (p. 233, étapes 8 et 9)
     const kAir = s.air ? 1 : 0.35;
-    const kRot = E.rpm > 5 ? 1 : 0.25;
+    const kRot = E.rpm > 5 ? 1 : p0 >= COLLET ? 0.25 : p0 < EMPREINTE ? 0.25 : 0;
     // charge sur le taillant (p. 183-184) : insuffisante, l'énergie de frappe reste dans le marteau ; au-delà de la charge
     // conseillée, un poids supplémentaire n'augmente presque plus la pénétration (p. 233, étape 10). Loi estimée.
     const conseillee = s.air ? CHARGE_CONSEILLEE.forage : CHARGE_CONSEILLEE.collier;
@@ -1226,6 +1249,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     // de remises à zéro vu (s.resetProfondeur, eris.js ; null : pas encore lu)
     origine: 0, resetVu: null, resetAuRoc: false, aSec: 0, tropPoids: 0,
     fissure: null, bouchon: 0, decolle: false, sansRotation: 0, propre: null, hFond: 0, debris: 1,
+    fPrec: null, vDescente: 0, tSansTour: 0, tVite: 0,
     });
     E.refus.clear();
     for (const it of items) { it.ang = 0; it.bas = null; if (it.kind === 'tige') { it.lieu = 'poche'; it.k = it.id - 1; it.y = RAMPE; } }
