@@ -1,6 +1,7 @@
 // Électricité 600 V (P03), d'après la photo de la console : armoire rouge à façade ouverte, boîtier inox à porte vitrée
 // (CB1, contacteur 100-D140), coude et conduit gris, deux câbles armés, transformateur. Mur dans le plan z = 0.
-import { S, THREE, V, M, Y, grp, poser, boite, cyl, tour, souple, feuillard, etiquette, ecrire, salir, presseEtoupe, visFendue } from './outils.js';
+import { S, THREE, V, M, Y, grp, poser, boite, cyl, tour, souple, feuillard, etiquette, ecrire, salir, calque, coulure, projections, presseEtoupe, visFendue } from './outils.js';
+import { paroi, plaque } from './paroi.js';
 import { corde } from '../_commun/raccords.js';
 
 /** Console : hors tout, tablette de fond, centre en X. */
@@ -9,7 +10,7 @@ const C = { x: -2.2, L: 1.3, H: 1.75, P: 0.65, fond: 0.28, sol: 0.11 };
 const B = { x: -0.32, L: 0.56, y0: 0.52, y1: 1.57, P: 0.24 };
 const ZB = C.fond + 0.004, ZF = ZB + B.P, BD = B.x + B.L / 2, HB = B.y1 - B.y0;
 /** Transformateur. */
-const T = { x: 0.43, L: 0.3, y0: 0.74, y1: 1.1, P: 0.2 };
+const T = { x: 0.385, L: 0.42, y0: 0.5, y1: 0.965, P: 0.23 };
 const RC = 0.024;                                        // câble minier Ø 48 mm
 const XC = B.x + 0.13, ZC = ZB + 0.12;                    // descente du câble dans le boîtier
 const Y_CR = 2.1, X_CR = [-1.0, 0.5, 2.0], Z_CR = 0.082;  // crochets
@@ -46,13 +47,49 @@ function armoire() {
   const xp = 0.3, yp = 1.6;
   g.add(boite(0.105, 0.075, 0.005, 'rouge', [xp, yp, ZB + 0.016], 0.002), boite(0.105, 0.005, 0.034, 'rouge', [xp, yp + 0.036, ZB + 0.03], 0.002), boite(0.005, 0.075, 0.016, 'rouge', [xp - 0.05, yp, ZB + 0.008]), boite(0.005, 0.075, 0.016, 'rouge', [xp + 0.05, yp, ZB + 0.008]), cordon([[xp - 0.053, yp - 0.037, ZB + 0.001], [xp - 0.053, yp + 0.037, ZB + 0.001]]), cordon([[xp + 0.053, yp - 0.037, ZB + 0.001], [xp + 0.053, yp + 0.037, ZB + 0.001]]));
   const xr0 = BD + 0.01, xr1 = L / 2 - 0.045, xr = (xr0 + xr1) / 2, lr = xr1 - xr0;
-  g.add(boite(lr, 0.03, 0.02, 'rouge', [xr, 1.175, ZB + 0.01], 0.002));
-  g.add(boite(0.36, 0.034, 0.005, 'galva', [T.x, 1.128, ZB + 0.0025]));
-  g.add(S.boltSet([[T.x - 0.15, 1.128, ZB + 0.005], [T.x + 0.15, 1.128, ZB + 0.005]], 0.01, 0.01, M('boulon'), { axis: 'z' }));
+  g.add(boite(lr, 0.03, 0.02, 'rouge', [xr, 1.055, ZB + 0.01], 0.002));
+  g.add(boite(0.36, 0.034, 0.005, 'galva', [T.x, 1.008, ZB + 0.0025]));
+  g.add(S.boltSet([[T.x - 0.15, 1.008, ZB + 0.005], [T.x + 0.15, 1.008, ZB + 0.005]], 0.01, 0.01, M('boulon'), { axis: 'z' }));
   g.add(boite(lr, 0.03, 0.02, 'rouge', [xr, 0.6, ZB + 0.01], 0.002));
+  // Deux pattes soudées au dos, boulonnées dans la paroi (supposées).
+  for (const s of [1, -1]) g.add(boite(0.06, 0.13, 0.006, 'rouge', [s * 0.42, H + 0.035, 0.0065], 0.0015), S.bolt(0.0125, 0.016, M('boulonNoir'), { axis: 'z', washer: true, pos: [s * 0.42, H + 0.065, 0.0095] }), cordon([[s * 0.42 - 0.029, H + 0.002, 0.011], [s * 0.42 + 0.029, H + 0.002, 0.011]]));
+  salete(g);
   // Passe-toit du câble 600 V.
   g.add(presseEtoupe([XC, H, ZC], [0, 1, 0], RC, 'acierZinc'));
   return g;
+}
+
+const NOIR = '26,20,17', ROUILLE = '104,56,30', VIN = '58,10,16', TERRE = '92,86,77';
+/** Saleté de la console, relevée sur la photo : crasse noire et coulures sous les rebords, panneau de fond lavé par plages, boue en bas. */
+function salete(g) {
+  const { L, H, P, sol } = C, yT = H - 0.052, h = yT - sol, yc = (yT + sol) / 2;
+  const bordNoir = (c, al, x0, x1, e) => { c.beginPath(); c.moveTo(x0, 0); for (let x = x0; x <= x1; x += 5) c.lineTo(x, e * (0.35 + 0.9 * al())); c.lineTo(x1, 0); c.fillStyle = `rgba(${NOIR},.72)`; c.fill(); };
+  const rang = (c, al, l, y, n, Lm, w, t, a) => { for (let i = 0; i < n; i++) coulure(c, al, (0.03 + 0.94 * al()) * l, y, Lm * (0.08 + 0.92 * al() ** 3), w * (0.2 + 1.3 * al() ** 2), t, a * (0.35 + 0.65 * al())); };
+  // Fond, derrière le boîtier et le transformateur : l'huile descend du rebord et de la patte ; gouttelettes à droite.
+  const lf = L - 0.1;
+  g.add(calque('fond', lf, h, [0, yc, C.fond + 0.0024], (c, l, k, al) => {
+    const X = (x) => ((x + lf / 2) / lf) * l, Q = (y) => ((yT - y) / h) * k;
+    for (const [x, w, a] of [[0.075, 0.09, 0.55], [0.47, 0.16, 0.34], [0.58, 0.1, 0.42]]) { const d = c.createLinearGradient(X(x - w), 0, X(x + w), 0); d.addColorStop(0, `rgba(${VIN},0)`); d.addColorStop(0.5, `rgba(${VIN},${a})`); d.addColorStop(1, `rgba(${VIN},0)`); c.fillStyle = d; c.fillRect(X(x - w), 0, X(x + w) - X(x - w), k); }
+    rang(c, al, l, 0, 30, k * 0.7, 12, VIN, 0.5); bordNoir(c, al, 0, l, 9); rang(c, al, l, 3, 26, k * 0.34, 4, NOIR, 0.75);
+    for (let i = 0; i < 16; i++) coulure(c, al, X(0.25 + 0.1 * al()), Q(1.565), k * (0.05 + 0.4 * al() ** 2), 2 + 5 * al(), NOIR, 0.35 + 0.4 * al());
+    c.fillStyle = `rgba(${NOIR},.6)`; for (let x = X(0); x < l; x += 4) c.fillRect(x, Q(1.071) - 1 - 4 * al(), 5, 5); rang(c, al, l, Q(1.04), 14, k * 0.1, 4, NOIR, 0.6);
+    for (let i = 0; i < 1500; i++) { const x = X(0.3 + 0.33 * Math.sqrt(al())), y = al() * k * 0.62; c.fillStyle = al() < 0.35 ? 'rgba(214,190,182,.4)' : `rgba(${VIN},.55)`; c.fillRect(x, y, 0.8 + al(), 0.8 + 1.8 * al()); }
+    projections(c, al, l, k, k * 0.2, 500, TERRE, 0.6);
+  }, { graine: 4, rugosite: 0.4 }));
+  // Dos et flancs.
+  const paroiExt = (nom, l0, pos, ry, graine, n) => g.add(calque(nom, l0, h, pos, (c, l, k, al) => {
+    bordNoir(c, al, 0, l, 5); rang(c, al, l, 2, n, k * 0.8, 11, VIN, 0.42); rang(c, al, l, 2, Math.round(n * 0.6), k * 0.42, 3.6, NOIR, 0.62);
+    for (const x of [0.012, 0.988]) for (let i = 0; i < 5; i++) coulure(c, al, l * (x + 0.01 * (al() - 0.5)), k * al() * 0.7, k * (0.08 + 0.2 * al()), 3 + 3 * al(), ROUILLE, 0.55);
+    for (let i = 0; i < 9; i++) { const x = al() * l, y = k * (0.35 + 0.5 * al()); c.strokeStyle = `rgba(150,120,110,${0.25 + 0.3 * al()})`; c.lineWidth = 0.8 + al(); c.beginPath(); c.moveTo(x, y); c.lineTo(x + 20 + 70 * al(), y + 12 * (al() - 0.5)); c.stroke(); }
+    projections(c, al, l, k, k * 0.3, Math.round(700 * l0), TERRE, 0.72);
+  }, { rot: [0, ry, 0], graine }));
+  paroiExt('dos', L - 0.004, [0, yc, 0.0192], Math.PI, 5, 24);
+  paroiExt('flanc-d', P - 0.052, [L / 2 + 0.0008, yc, 0.02 + (P - 0.05) / 2], Math.PI / 2, 6, 18);
+  paroiExt('flanc-g', P - 0.052, [-L / 2 - 0.0008, yc, 0.02 + (P - 0.05) / 2], -Math.PI / 2, 7, 15);
+  // Faces internes des flancs, larmier et plancher.
+  g.add(calque('interne', P - C.fond - 0.05, h, [L / 2 - 0.0052, yc, (P + C.fond) / 2 - 0.02], (c, l, k, al) => { bordNoir(c, al, 0, l, 8); rang(c, al, l, 2, 10, k * 0.6, 8, VIN, 0.6); rang(c, al, l, 2, 9, k * 0.3, 4, NOIR, 0.7); projections(c, al, l, k, k * 0.15, 90, TERRE, 0.6); }, { rot: [0, -Math.PI / 2, 0], graine: 8 }));
+  g.add(calque('larmier', L + 0.07, 0.046, [0, H - 0.0255, 0.01 + P + 0.0706], (c, l, k, al) => { for (let i = 0; i < 30; i++) coulure(c, al, al() * l, 0, k * (0.4 + 0.6 * al()), 2 + 4 * al(), al() < 0.4 ? ROUILLE : VIN, 0.55); const d = c.createLinearGradient(0, k * 0.72, 0, k); d.addColorStop(0, `rgba(${NOIR},0)`); d.addColorStop(1, `rgba(${NOIR},.6)`); c.fillStyle = d; c.fillRect(0, k * 0.7, l, k * 0.3); }, { graine: 9 }));
+  g.add(calque('plancher', L - 0.1, P - C.fond - 0.06, [0, sol + 0.0062, (P + C.fond) / 2 - 0.02], (c, l, k, al) => { const d = c.createLinearGradient(0, 0, 0, k); d.addColorStop(0, `rgba(${TERRE},.85)`); d.addColorStop(0.55, `rgba(${TERRE},.42)`); d.addColorStop(1, `rgba(${TERRE},.6)`); c.fillStyle = d; c.fillRect(0, 0, l, k); for (let i = 0; i < 700; i++) { c.fillStyle = `rgba(${al() < 0.5 ? '88,82,74' : '150,143,132'},${0.3 + 0.4 * al()})`; c.fillRect(al() * l, al() * k, 1 + 2 * al(), 1 + 2 * al()); } }, { rot: [-Math.PI / 2, 0, 0], graine: 10, rugosite: 0.95 }));
 }
 
 function relais() {
@@ -106,6 +143,16 @@ function boitier() {
   cadre.position.set(B.x, yc, ZF - e / 2); g.add(cadre);
   const xm = B.x - 0.005, l = B.L - 0.09, h = HB - 0.068;
   g.add(boite(l + 0.004, 0.002, 0.011, 'inox', [xm, yc + h / 2, ZF + 0.0045]), boite(l + 0.004, 0.002, 0.011, 'inox', [xm, yc - h / 2, ZF + 0.0045]), boite(0.002, h, 0.011, 'inox', [xm - l / 2, yc, ZF + 0.0045]), boite(0.002, h, 0.011, 'inox', [xm + l / 2, yc, ZF + 0.0045]));
+  // Film d'huile brun et doré sur le bord droit du cadre et le flanc, plus noir autour des ferrures (photo).
+  const brun = (c, l, k, al, ferr) => {
+    c.fillStyle = 'rgba(122,88,34,.5)'; c.fillRect(0, 0, l, k);
+    for (let i = 0; i < 26; i++) coulure(c, al, al() * l, al() * k * 0.8, k * (0.06 + 0.25 * al()), 3 + 8 * al(), al() < 0.5 ? '64,42,18' : '150,112,44', 0.5);
+    for (let i = 0; i < 3200; i++) { const r = 0.4 + 1.3 * al() ** 3; c.fillStyle = `rgba(${al() < 0.75 ? '30,20,12' : '196,160,84'},${0.35 + 0.5 * al()})`; c.beginPath(); c.ellipse(al() * l, al() * k, r, r * (1 + al()), 0, 0, 7); c.fill(); }
+    for (const y of ferr) { const Q = ((B.y1 - y) / HB) * k; for (let i = 0; i < 10; i++) coulure(c, al, al() * l, Q + 0.03 * 1000 * al(), k * (0.03 + 0.09 * al()), 4 + 6 * al(), '34,21,12', 0.8); }
+  };
+  g.add(calque('cadre-d', 0.047, HB - 0.004, [BD - 0.0245, yc, ZF + 0.0004], (c, l, k, al) => brun(c, l, k, al, [1.475, 1.34, 1.09]), { res: 1000, graine: 12, rugosite: 0.42 }));
+  g.add(calque('cadre-h', B.L - 0.05, 0.03, [B.x - 0.024, B.y1 - 0.0165, ZF + 0.0004], (c, l, k, al) => { c.fillStyle = 'rgba(112,86,42,.34)'; c.fillRect(0, 0, l, k); for (let i = 0; i < 500; i++) { c.fillStyle = `rgba(36,26,16,${0.2 + 0.5 * al()})`; c.fillRect(al() * l, k * (1 - al() ** 2), 1 + 2 * al(), 1 + al()); } }, { graine: 13 }));
+  g.add(calque('boitier-d', B.P - 0.004, HB - 0.004, [BD + 0.0006, yc, zc], (c, l, k, al) => { c.fillStyle = 'rgba(70,20,20,.35)'; c.fillRect(0, 0, l, k); for (let i = 0; i < 22; i++) coulure(c, al, al() * l, 0, k * (0.4 + 0.6 * al()), 3 + 7 * al(), al() < 0.5 ? '40,22,14' : '104,74,34', 0.55); }, { rot: [0, Math.PI / 2, 0], graine: 14 }));
   // Moraillon à cadenas au bord droit (photo).
   g.add(boite(0.034, 0.062, 0.003, 'inox', [BD - 0.02, 1.34, ZF + 0.0015], 0.001), S.tube([[BD - 0.02, 1.357, ZF], [BD - 0.02, 1.357, ZF + 0.011], [BD - 0.02, 1.348, ZF + 0.016], [BD - 0.02, 1.332, ZF + 0.016], [BD - 0.02, 1.323, ZF + 0.011], [BD - 0.02, 1.323, ZF]], 0.0032, M('acierZinc'), { seg: 30, radial: 10, ends: 'none' }));
   // Intérieur : platine blanche, colonne de commande, puis CB1 et contacteur à droite.
@@ -186,7 +233,7 @@ function vitre() {
   let map = null;
   if (typeof document !== 'undefined') {
     const c = document.createElement('canvas'); c.width = 512; c.height = 1024; const g = c.getContext('2d');
-    g.fillStyle = 'rgba(214,222,220,.13)'; g.fillRect(0, 0, 512, 1024);
+    g.fillStyle = 'rgba(150,156,153,.27)'; g.fillRect(0, 0, 512, 1024);
     const b = g.createLinearGradient(0, 620, 0, 1024); b.addColorStop(0, 'rgba(150,143,130,0)'); b.addColorStop(1, 'rgba(150,143,130,.4)'); g.fillStyle = b; g.fillRect(0, 620, 512, 404);
     for (const [x, y, r, o] of [[0, 0, 300, 0.32], [512, 60, 220, 0.26], [500, 1000, 340, 0.3], [20, 960, 300, 0.32], [180, 560, 150, 0.12]]) { const d = g.createRadialGradient(x, y, 0, x, y, r); d.addColorStop(0, `rgba(140,132,118,${o})`); d.addColorStop(1, 'rgba(140,132,118,0)'); g.fillStyle = d; g.fillRect(0, 0, 512, 1024); }
     let s = 7; const al = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -199,7 +246,7 @@ function vitre() {
   return VITRE;
 }
 
-const RG = 0.03, RA = 0.0125, XG = BD + 0.085;           // conduit gris Ø 60 mm, câbles armés Ø 25 mm
+const RG = 0.03, RA = 0.0155, XG = BD + 0.085;           // conduit gris Ø 60 mm, câbles armés Ø 31 mm
 function conduit() {
   const g = new THREE.Group(), y = 1.44, r = 0.0385, Rc = 0.05, x0 = BD;
   // Coude à 90 degrés sorti du flanc du boîtier : contre-écrou, bourrelet, coude, écrou de compression.
@@ -212,16 +259,16 @@ function conduit() {
   // Gaine grise jusqu'au presse-étoupe du plancher, un peu cintrée.
   const pe = presseEtoupe([XG, C.sol + 0.005, ZC], [0, 1, 0], RG, 'galva'), yh = yb - 0.03;
   g.add(pe, souple([[XG, yh, ZC], [XG, yh - 0.09, ZC], [XG + 0.004, 1.1, ZC + 0.01], [XG + 0.012, 0.8, ZC + 0.018], [XG + 0.008, 0.48, ZC + 0.012], [XG, 0.27, ZC], [XG, C.sol + 0.02, ZC]], RG, 'gaine-grise', { pas: 0.03, radial: 28, haut: new THREE.Vector3(0, 0, 1) }));
-  // Deux câbles armés, du flanc du boîtier au flanc du transformateur.
-  const zt = ZB + 0.075, xT = T.x - T.L / 2, bague = (p, d) => { const b = grp(poser(S.nut(0.04, 0.006, M('acierZinc')), [0, 0.003, 0]), tour([[0, 0.006], [0.0165, 0.006], [0.0165, 0.02], [0.0185, 0.021], [0.0185, 0.034], [0.0165, 0.0365], [0.0129, 0.0375], [0.0129, 0.014], [0, 0.014]], 'acierZinc', null, 'y', 28), S.bolt(0.005, 0.008, M('boulon'), { axis: 'z', pos: [0, 0.027, 0.0185] })); return poser(b, p, d); };
-  for (const [ys, ye, m] of [[1.315, 0.95, [[0.105, 1.302], [0.166, 1.225], [0.186, 1.12], [0.182, 1.03]]], [1.235, 0.85, [[0.095, 1.224], [0.13, 1.155], [0.137, 1.04], [0.142, 0.94]]]]) {
-    const a = [x0, ys, zt], b = [xT, ye, zt];
-    g.add(bague(a, [1, 0, 0]), bague(b, [-1, 0, 0]));
-    const P = [[x0 + 0.018, ys, zt], [x0 + 0.06, ys, zt], ...m.map(([X, yy], i) => [x0 + X, yy, zt + [0.004, 0.012, 0.014, 0.008][i]]), [xT - 0.06, ye + 0.003, zt + 0.002], [xT - 0.04, ye, zt], [xT - 0.018, ye, zt]];
-    g.add(souple(P, RA, 'gaine-armee', { pas: 0.0024, radial: 18, relief: feuillard(RA, 0.0024, 0.0125, 0.45) }));
+  // Deux câbles armés : ils sortent du flanc du boîtier, tombent en se croisant derrière le conduit et remontent sous le transformateur.
+  const zt = ZB + 0.062, k = RA / 0.0125, zT = ZB + 0.1, bague = (p, d) => { const b = grp(poser(S.nut(0.04 * k, 0.0075, M('acierZinc')), [0, 0.0037, 0]), tour([[0, 0.0075], [0.0165 * k, 0.0075], [0.0165 * k, 0.024], [0.0188 * k, 0.025], [0.0188 * k, 0.041], [0.0165 * k, 0.0445], [0.0129 * k, 0.0455], [0.0129 * k, 0.017], [0, 0.017]], 'acierZinc', null, 'y', 32), S.bolt(0.006, 0.009, M('boulon'), { axis: 'z', pos: [0, 0.033, 0.0188 * k] })); return poser(b, p, d); };
+  for (const [ys, xe, m] of [[1.35, 0.43, [[0.105, 1.338, 0], [0.18, 1.265, 0.002], [0.212, 1.14, 0.004], [0.197, 1.0, 0.003], [0.16, 0.85, 0], [0.125, 0.7, -0.004], [0.118, 0.46, 0], [0.17, 0.312, 0.012], [0.294, 0.256, 0.026], [0.418, 0.306, 0.035]]], [1.262, 0.295, [[0.09, 1.25, 0.004], [0.14, 1.185, 0.012], [0.158, 1.08, 0.022], [0.142, 0.93, 0.03], [0.105, 0.78, 0.033], [0.083, 0.62, 0.035], [0.088, 0.45, 0.037], [0.124, 0.352, 0.038], [0.2115, 0.316, 0.038], [0.299, 0.352, 0.038]]]]) {
+    const a = [x0, ys, zt], b = [xe, T.y0, zT];
+    g.add(bague(a, [1, 0, 0]), bague(b, [0, -1, 0]));
+    const P = [[x0 + 0.022, ys, zt], [x0 + 0.06, ys, zt], ...m.map(([X, yy, dz]) => [x0 + X, yy, zt + dz]), [xe, T.y0 - 0.07, zT], [xe, T.y0 - 0.022, zT]];
+    g.add(souple(P, RA, 'gaine-armee', { pas: 0.0028, radial: 20, relief: feuillard(RA, 0.003, 0.0155, 0.45) }));
   }
   // Étiquette jaune de tension enroulée sur le premier câble.
-  const tag = tour([[RA + 0.0003, -0.015], [RA + 0.0012, -0.015], [RA + 0.0012, 0.015], [RA + 0.0003, 0.015], [RA + 0.0003, -0.015]], 'jaunePlast'); poser(tag, [x0 + 0.1865, 1.118, zt + 0.0145], [0.03, -1, -0.02]); g.add(tag);
+  const tag = tour([[RA + 0.0003, -0.015], [RA + 0.0012, -0.015], [RA + 0.0012, 0.015], [RA + 0.0003, 0.015], [RA + 0.0003, -0.015]], 'jaunePlast'); poser(tag, [x0 + 0.1585, 1.09, zt + 0.0215], [-0.02, -1, 0.05]); g.add(tag);
   return g;
 }
 
@@ -231,12 +278,12 @@ function transformateur() {
   for (const s of [1, -1]) g.add(boite(0.003, 0.022, P + 0.012, 'galva', [x + s * (L / 2 + 0.0045), y1 - 0.007, zc], 0.001));
   // Couvercle vissé de façade, ouïes en bas.
   g.add(boite(L - 0.014, H - 0.05, 0.003, 'galva', [x, yc - 0.012, zf + 0.0015], 0.0012));
-  const ou = []; for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { const b = S.box(0.1, 0.0075, 0.006, M('galva'), { r: 0.002, pos: [x + s * 0.066, y0 + 0.03 + i * 0.016, zf + 0.004] }); b.rotation.x = 0.5; ou.push(b); g.add(boite(0.098, 0.004, 0.0004, 'noir', [x + s * 0.066, y0 + 0.0245 + i * 0.016, zf + 0.0032])); }
+  const ou = []; for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { const b = S.box(0.15, 0.0075, 0.006, M('galva'), { r: 0.002, pos: [x + s * 0.092, y0 + 0.03 + i * 0.016, zf + 0.004] }); b.rotation.x = 0.5; ou.push(b); g.add(boite(0.148, 0.004, 0.0004, 'noir', [x + s * 0.092, y0 + 0.0245 + i * 0.016, zf + 0.0032])); }
   g.add(S.merged(ou, M('galva')));
   for (const a of [-1, 1]) for (const b of [-1, 1]) g.add(visFendue(0.0048, [x + a * (L / 2 - 0.017), yc - 0.012 + b * (H / 2 - 0.036), zf + 0.003], a + b));
-  g.add(boite(0.05, 0.03, 0.006, 'galva', [x - 0.09, y1 + 0.012, ZB + 0.008]), boite(0.05, 0.03, 0.006, 'galva', [x + 0.09, y1 + 0.012, ZB + 0.008]));
+  g.add(boite(0.05, 0.05, 0.006, 'galva', [x - 0.13, y1 + 0.02, ZB + 0.008]), boite(0.05, 0.05, 0.006, 'galva', [x + 0.13, y1 + 0.02, ZB + 0.008]));
   // Étiquette jaune déchirée.
-  g.add(etiquette('transfo', 0.21, 0.135, [x + 0.018, y1 - 0.1, zf + 0.0036], (c, l, h) => {
+  g.add(etiquette('transfo', 0.26, 0.167, [x + 0.01, y1 - 0.125, zf + 0.0036], (c, l, h) => {
     c.beginPath(); c.moveTo(18, 6); let s = 11; const al = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (let X = 40; X < l; X += 22) c.lineTo(X, 4 + al() * 5); c.lineTo(l - 4, h - 6); for (let X = l - 20; X > 160; X -= 18) c.lineTo(X, h - 4 - al() * 6);
     for (const [X, Q] of [[150, h - 40], [128, h - 34], [120, h - 78], [92, h - 96], [96, h - 128], [70, h - 150], [40, h - 146], [28, h - 178], [8, h - 196], [14, 90], [4, 60], [16, 34]]) c.lineTo(X, Q); c.closePath(); c.clip();
@@ -249,13 +296,7 @@ function transformateur() {
 
 /** Crochet au mur : plaque d'ancrage bombée, bout de boulon et écrou, tige Ø 16 mm pliée en J ; le câble repose au creux. */
 function crochet(x, i) {
-  const g = new THREE.Group(), y = Y_CR + 0.115, geo = new THREE.PlaneGeometry(0.15, 0.15, 16, 16), p = geo.attributes.position;
-  const bombe = (u, v) => 0.016 * Math.exp(-((u * u + v * v) / 0.0016));
-  // Plaque emboutie autour du trou, épaisseur 6 mm.
-  const pl = S.box(0.15, 0.15, 0.006, M('galva'), { r: 0.0015 }); pl.position.z = 0.004; g.add(pl); void p; void bombe;
-  g.add(tour([[0, 0.004], [0.042, 0.004], [0.036, 0.009], [0.026, 0.016], [0.021, 0.018], [0, 0.018]], 'galva', null, 'z', 40));
-  g.add(cyl(0.0105, 0.085, 'acierZinc', [0, 0, 0.0425], 'z'), S.nut(0.033, 0.021, M('boulon'), { axis: 'z', pos: [0, 0, 0.0285] }));
-  const f = []; for (let k = 0; k < 10; k++) f.push(S.torus(0.0104, 0.0009, M('boulon'), { axis: 'z', pos: [0, 0, 0.044 + k * 0.004] })); g.add(S.merged(f, M('boulon')));
+  const g = plaque([0.05, -0.08, 0.03][i], i === 1 ? 'plaqueRouille' : 'galva'), y = Y_CR + 0.115;
   // J : soudé à plat sur le bas de la plaque, sort, creux sous le câble, remonte devant.
   const zc = Z_CR, R = RC + 0.0085, yo = -0.115, J = [[0.0, -0.045, 0.0155], [0, -0.075, 0.0155]];
   J.push([0, yo + 0.02, zc - R - 0.026], [0, yo + 0.0, zc - R - 0.006]);
@@ -263,7 +304,7 @@ function crochet(x, i) {
   J.push([0, yo + 0.012, zc + R + 0.001], [0, yo + 0.05, zc + R + 0.008]);
   const tj = S.tube(J, 0.008, M('acierZinc'), { seg: 70, radial: 14, ends: 'none', tension: 0.5 }); g.add(tj, S.ball(0.008, M('acierZinc'), { pos: J.at(-1) }), S.ball(0.008, M('acierZinc'), { pos: J[0] }));
   for (const s of [1, -1]) g.add(S.weld([[s * 0.0075, -0.047, 0.008], [s * 0.0075, -0.073, 0.008]], 0.004, M('galva')));
-  g.position.set(x, y, 0); g.children.slice(0, 1).forEach((o) => { o.rotation.z = [0.05, -0.08, 0.03][i]; });
+  g.position.set(x, y, 0);
   return g;
 }
 
@@ -282,6 +323,7 @@ function boiteDefaut() {
   const xp = x + L / 2 - 0.03;
   g.add(boite(0.032, 0.1, 0.006, 'noir', [xp, yc - 0.02, zf + 0.003], 0.003), tour([[0, 0], [0.013, 0], [0.013, 0.012], [0.011, 0.014], [0, 0.014]], 'noir', [xp, yc + 0.008, zf + 0.006], 'z', 28), boite(0.017, 0.074, 0.011, 'noir', [xp, yc - 0.022, zf + 0.0215], 0.005), cyl(0.005, 0.0015, 'boulon', [xp, yc + 0.008, zf + 0.0275], 'z'));
   g.add(boite(0.022, 0.03, 0.003, 'acierZinc', [x + L / 2 + 0.012, yc + 0.1, zp + 0.004], 0.001), S.ring(0.0075, 0.0045, 0.0036, M('acierZinc'), { axis: 'z', pos: [x + L / 2 + 0.014, yc + 0.1, zp + 0.004] }));
+  g.add(calque('gfb-face', L - 0.004, H - 0.004, [x, yc, zf + 0.0003], (c, l, k, al) => { for (let i = 0; i < 16; i++) coulure(c, al, al() * l, 0, k * (0.08 + 0.5 * al() ** 2), 2 + 4 * al(), al() < 0.4 ? ROUILLE : '52,49,45', 0.4); projections(c, al, l, k, k * 0.4, 160, TERRE, 0.45); }, { graine: 15 }));
   // Étiquette, voyants, boutons.
   g.add(etiquette('gfb', 0.27, 0.19, [x - 0.02, yc + 0.115, zf + 0.0006], (c, l, h) => {
     c.fillStyle = '#e9e7e0'; c.fillRect(0, 0, l, h); c.fillStyle = '#e8b90e'; c.fillRect(0, 0, l, h * 0.27); ecrire(c, 'ATTENTION', l / 2, h * 0.145, 72, '#17150f', { etroit: 1.05 });
@@ -328,7 +370,12 @@ function crochetPlastique(x) {
   return { g, y: Y_CP, z };
 }
 
+/** Appuis, en repère de P03 : le béton y affleure le plan des fixations. */
+const APPUIS = [...X_CR.map((x) => [x, Y_CR + 0.115, 0.16]), [G.x, G.y + G.H / 2, 0.3], [AU.x, AU.y, 0.18], ...X_CP.map((x) => [x, Y_CP, 0.1]), [C.x - 0.42, C.H + 0.06, 0.12], [C.x + 0.42, C.H + 0.06, 0.12]];
+const DECOR = { x: [-3.15, 3.5], H: 2.5, appuis: APPUIS, plaques: [[-0.35, 1.72, 0.3], [1.25, 1.62, -0.2], [2.45, 1.3, 0.5], [1.15, 0.72, 0.1], [-0.5, 0.62, -0.35], [2.35, 0.42, 0.2], [2.95, 2.12, -0.1]] };
+
 export function P03(api) {
+  api.add(paroi(DECOR));
   const pose = (o) => { o.position.x += C.x; return o; };
   api.part('3', pose(armoire()), [0, 0, 0]);
   api.part('4', pose(boitier()), [0, 0, 0.35]);
@@ -347,11 +394,11 @@ export function P03(api) {
   const l1 = [[xa, 1.81, ZC], [xa, 1.9, ZC], [xa + 0.02, 2.04, ZC - 0.004], [xa + 0.1, 2.18, ZC - 0.02], [xa + 0.26, 2.27, ZC - 0.06], [xa + 0.5, 2.28, 0.27], [xa + 0.85, 2.2, 0.17], [xa + 1.14, 2.125, 0.105], [h1, yc, zs], [h1 + 0.18, yc - 0.045, zs + 0.002], [(h1 + h2) / 2, yc - f, zs + 0.006], [h2 - 0.18, yc - 0.045, zs + 0.002], [h2, yc, zs], [h2 + 0.18, yc - 0.045, zs + 0.002], [(h2 + h3) / 2, yc - f, zs + 0.006], [h3 - 0.18, yc - 0.045, zs + 0.002], [h3, yc, zs], [h3 + 0.15, yc - 0.045, 0.085], [h3 + 0.27, yc - 0.19, 0.092], [h3 + 0.33, yc - 0.43, 0.1], [h3 + 0.37, 1.2, 0.12], [h3 + 0.43, 0.84, 0.13], [h3 + 0.55, 0.61, 0.135], [h3 + 0.7, 0.545, 0.13], [h3 + 0.84, 0.635, 0.118], [xg, 0.82, 0.111], [xg, 0.94, 0.11], [xg, G.y - 0.6 * RC, 0.11]].map(V);
   const c1 = souple([V([xa, B.y1 + 0.6 * RC, ZC]), V([xa, (B.y1 + C.H) / 2, ZC]), ...l1], RC, 'gaine-600v', { ...opt, haut: V([0, 0, 1]) });
   api.part('1', c1, [0, 0.2, 0]);
-  // Alimentation : de la boîte au sol, puis vers l'amont le long du mur ; bout isolé par un capuchon moulé.
-  const fin = V([5.35, 0.0305, 0.2]), Ag = { p: V([G.x + 0.1, G.y - 0.6 * RC, 0.11]), d: V([0, -1, 0]) };
-  const l2 = corde(Ag, { p: fin, d: V([-1, 0, 0]) }, RC, { mou: 1.0, sol: 0, via: [[3.1, 0.7, 0.115], [3.14, 0.4, 0.14], [3.3, 0.1, 0.2], [3.6, RC, 0.27], [4.2, RC, 0.3], [4.8, RC, 0.16]] });
+  // Alimentation : de la boîte au sol, puis au pied de la paroi vers l'amont ; bout isolé par un capuchon moulé.
+  const fin = V([1.5, 0.0305, 0.5]), Ag = { p: V([G.x + 0.1, G.y - 0.6 * RC, 0.11]), d: V([0, -1, 0]) };
+  const l2 = corde(Ag, { p: fin, d: V([1, 0, 0]) }, RC, { mou: 1.0, sol: 0, via: [[3.1, 0.7, 0.115], [3.12, 0.4, 0.16], [3.04, 0.14, 0.32], [2.78, RC, 0.5], [2.35, RC, 0.57], [1.9, RC, 0.46]] });
   const g2 = grp(souple(l2, RC, 'gaine-600v', { ...opt, graine: 3, haut: V([0, 0, 1]) }));
-  g2.add(poser(tour([[0.99 * RC, -0.085], [RC + 0.004, -0.085], [RC + 0.006, -0.082], [RC + 0.006, 0.02], [RC + 0.003, 0.032], [0.016, 0.04], [0, 0.042], [0, 0.006], [0.99 * RC, 0.006], [0.99 * RC, -0.085]], 'noir', null, 'y', 32), fin, [1, 0, 0]), poser(tour([[RC + 0.0055, -0.07], [RC + 0.0075, -0.07], [RC + 0.0075, -0.058], [RC + 0.0055, -0.058], [RC + 0.0055, -0.07]], 'acierZinc', null, 'y', 32), fin, [1, 0, 0]));
+  g2.add(poser(tour([[0.99 * RC, -0.085], [RC + 0.004, -0.085], [RC + 0.006, -0.082], [RC + 0.006, 0.02], [RC + 0.003, 0.032], [0.016, 0.04], [0, 0.042], [0, 0.006], [0.99 * RC, 0.006], [0.99 * RC, -0.085]], 'noir', null, 'y', 32), fin, [-1, 0, 0]), poser(tour([[RC + 0.0055, -0.07], [RC + 0.0075, -0.07], [RC + 0.0075, -0.058], [RC + 0.0055, -0.058], [RC + 0.0055, -0.07]], 'acierZinc', null, 'y', 32), fin, [-1, 0, 0]));
   api.part('1', g2, [0.2, 0.05, 0.1]);
 
   // Câble de commande : flanc droit de la console → deux crochets de plastique → arrêt d'urgence.

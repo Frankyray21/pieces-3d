@@ -1,12 +1,13 @@
 // Lot de sécurité de la place de travail (poste ITH Cubex), refait à neuf par Opus 5.6 d'après les six photos de places de
 // travail (PH1 à PH6) et les cotes d'articles courants de data.json. Relevé : RELEVE.md. L'extincteur et la trousse sont
 // ceux du nouveau poste de secours. Mètres, sol à y = 0 ; les pièces sont dessinées en pouces.
-import { PO, RAD, pose, poseur, salir } from '../_racks/securite.js';
+import { Lot, PO, RAD, devantSeulement, pose, poseur, salir } from '../_racks/securite.js';
 import { extincteur, trousse } from '../poste-secours/index.js';
 import { RUBAN, AFFICHES, affiche, affichePendue, carte, fil, noeud, ruban, yRuban } from './signalisation.js';
-import { casing, cone, couvercle, monterie } from './sol.js';
+import { SORTIES, casing, cone, couvercle, monterie, solGalerie } from './sol.js';
 import { boiteGroupe, cadenas, etiquette, lien, pince, trouBoite, trouPince } from './cadenassage.js';
 import { blocRetractable, harnais, longe } from './antichute.js';
+import { barrette, crochet, etrier, roc, treillis } from './paroi.js';
 
 export const refonte = {
   date: '2026-12-22',
@@ -34,10 +35,10 @@ export function P03(api) {
 
 export function P04(api) { api.part('1', cone(), null); return { view: { dir: [0.6, 0.45, 1] } }; }
 
-const SORTIES = [5.9, 3.94, 7.87];
 export function P05(api) {
-  const put = poseur(api);
-  [[0, 0], [0.34, 0.2], [-0.32, 0.13]].forEach(([x, z], i) => put('1', pose(casing(SORTIES[i], i), [x, 0, z], [0, i * 70, 0]), [x * 0.6, 0.25 + i * 0.05, 0]));
+  const put = poseur(api), C = [[0, 0], [0.34, 0.2], [-0.32, 0.13]];
+  api.add(solGalerie([-0.78, 0.82], [-0.5, 0.7], C.map((c, k) => [...c, k])));
+  C.forEach(([x, z], i) => put('1', pose(casing(i), [x, 0, z], [0, i * 70, 0]), [x * 0.6, 0.25 + i * 0.05, 0]));
   return { view: { dir: [0.4, 0.8, 1] } };
 }
 export function P06(api) { api.part('1', couvercle(), null); return { view: { dir: [0.3, 1, 0.8] } }; }
@@ -69,34 +70,48 @@ export function P08(api) {
   return { view: { dir: [0.35, 0.15, 1] } };
 }
 
-/** Protection contre les chutes : harnais porté, longe à l'anneau dorsal, bloc rétractable. */
-export function P09(api) {
+/** Protection contre les chutes : harnais porté, longe à l'anneau dorsal, bloc rétractable. mur (vue d'ensemble) : place du
+ *  bloc quand l'ensemble est accroché, dos à la paroi ; la longe s'étale alors vers l'avant. */
+export function P09(api, { mur = null } = {}) {
   const put = poseur(api), h = harnais();
   put('1', h.sangles, [0, 0, 0]);
   put('2', salir(h.anneau), [0, 0.05, -0.18]);
   put('3', salir(h.boucles), [0, 0, 0.12]);
   put('4', salir(h.plaque), [0, 0.02, -0.1]);
-  put('5', salir(longe(h)), [0.1, 0, -0.35]);
-  put('6', salir(pose(blocRetractable(), [-0.62, 1.25, -0.1], [0, 180, 0])), [-0.3, 0.1, 0]);
+  put('5', salir(longe(h, mur ? 1 : -1)), [0.1, 0, -0.35]);
+  put('6', salir(pose(blocRetractable(), ...(mur ? [mur.bloc, [0, 90, 0]] : [[-0.62, 1.25, -0.1], [0, 180, 0]]))), [-0.3, 0.1, 0]);
   return { view: { dir: [0.45, 0.2, -1] } };
 }
 
-/** Le lot complet, disposé comme sur une place de travail. */
+/** Le lot complet, disposé comme sur une place de travail : le ruban barre la galerie d'une paroi à l'autre ; ce qui pend
+ *  tient au treillis de ces deux parois (décor hors liste), le reste est posé au sol. */
 export function P01(api) {
-  const put = poseur(api);
-  // Disposition serrée : la barricade de 4 m donne la largeur, tout le reste tient devant elle.
-  const zR = -0.8;
+  const put = poseur(api), D = RUBAN.demi * PO, zR = -0.8;
+  // Parois : le fil du bord est celui du nœud ; gauche tournée de 45°, droite de −50°, vers la galerie.
+  const G = { p: [-D, 0, zR], r: 45 }, R = { p: [D, 0, zR], r: -50 };
+  const sur = (m, [x, y, z]) => { const a = m.r * RAD; return [m.p[0] + (x * Math.cos(a) + z * Math.sin(a)) * PO, y * PO, m.p[2] + (z * Math.cos(a) - x * Math.sin(a)) * PO]; };
+  const xC = -11.81, xB = 20.6, xH = 40.2, dH = 8.9, yB = 49.21, dB = 5.6;   // boîte, bloc, harnais ; écart du harnais ; bloc
+  // Appui, effacé quand on regarde de derrière (roc, treillis, plaques) ; ferrures qui portent les objets, toujours là.
+  const pans = [[G, -21.6, 0.3, [[xC, 40, 7]], [[-16.6, 59.5, 38], [-5.6, 14, -9]], 1], [R, -0.3, 49, [[xB, 60, 4], [xH, 57, 7]], [[8.6, 60.8, 20], [30.2, 21, 47]], 2]];
+  const fer = [(o) => barrette(o, xC, 0.9 / PO + 5.2), (o) => { crochet(o, xB, 15, yB + 11.03, dB); etrier(o, xH, dH); }];
+  pans.forEach(([m, ...t], i) => {
+    const D0 = new api.THREE.Group(), f = new Lot(); fer[i](f);
+    D0.add(treillis(...t).fin(), roc(...t)); D0.name = 'decor-paroi';
+    for (const q of [devantSeulement(D0), salir(f.fin(), { poussiere: 0.4 })]) api.add(pose(q, m.p, [0, m.r, 0]));
+  });
+  const C = [[-0.72, 0.34, 0], [-0.52, -0.16, 2], [-0.2, 0.06, 1]];
+  api.add(solGalerie([-2.62, 2.85], [-1.12, 1.4], C));
   put('1', pose(api.sub('P02'), [0, 0, zR]), [0, 0.3, -0.6]);
   const S = new (api.THREE.Group)(); [-34, -4, 44].forEach((x, i) => S.add(affichePendue(i, x, (i - 1) * 1.4)));
   put('2', pose(S, [0, 0, zR]), [0, 0.4, 0.2]);
-  put('3', pose(api.sub('P04'), [-0.98, 0, 0.0]), [-0.3, 0.3, 0.3]);
-  [[-0.62, 4.7, 0.32], [-0.5, 7.1, -0.14], [-0.18, 3.94, 0.03]].forEach(([x, s, z], i) => put('4', pose(casing(s, i), [x, 0, z], [0, i * 50, 0]), [0, 0.35, 0.1]));
-  put('5', pose(api.sub('P06'), [0, 0, 0.6], [0, 25, 0]), [0, 0.4, 0.3]);
+  put('3', pose(api.sub('P04'), [-1.08, 0, 0.02]), [-0.3, 0.3, 0.3]);
+  C.forEach(([x, z, k]) => put('4', pose(casing(k), [x, 0, z], [0, k * 50, 0]), [0, 0.35, 0.1]));
+  put('5', pose(api.sub('P06'), [0.02, 0, 0.62], [0, 25, 0]), [0, 0.4, 0.3]);
   put('6', pose(api.sub('P07'), [1.1, 0, 0.02], [0, -6, 0]), [0.3, 0.3, 0.4]);
-  put('7', pose(api.sub('P08'), [-1.62, 0, -0.45], [0, 8, 0]), [-0.4, 0.2, 0.2]);
-  put('9', pose(extincteur(), [-1.72, 0, 0.08], [0, 20, 0]), [-0.3, 0.2, 0.3]);
-  put('10', pose(trousse(), [-1.36, 1.76 * PO, 0.22], [-90, 0, 75]), [-0.2, 0.3, 0.4]);
-  put('8', pose(api.sub('P09'), [1.84, 0, -0.4], [0, -158, 0]), [0.5, 0.2, 0]);
+  put('7', pose(api.sub('P08'), sur(G, [xC, 0, 0.12]), [0, G.r, 0]), [-0.4, 0.2, 0.2]);
+  put('9', pose(extincteur(), [-1.86, 0, 0.1], [0, 20, 0]), [-0.3, 0.2, 0.3]);
+  put('10', pose(trousse(), [-1.46, 1.76 * PO, 0.26], [-90, 0, 75]), [-0.2, 0.3, 0.4]);
+  put('8', pose(api.sub('P09', { mur: { bloc: po(xB - xH, yB, dB - dH) } }), sur(R, [xH, 0, dH]), [0, R.r, 0]), [0.5, 0.2, 0]);
   return { view: { dir: [0.15, 0.55, 1] } };
 }
 

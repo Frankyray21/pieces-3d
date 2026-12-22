@@ -212,7 +212,7 @@
      }
     ]
    ],
-   "note": "Prêt à forer, disposé d'après le plan de l'atelier : foreuse à gauche, inclinée vers le trou ; console STM à droite de la foreuse, à plus de 3 m (3,3 m), commandes tournées vers l'opérateur qui se tient entre la console et le groupe et regarde la foreuse par-dessus la console ; groupe hydraulique en haut à droite, à plus de 3 m (5,5 m), raccords au bout tourné vers la console, interrupteur principal accessible du côté bas. Boyaux branchés au sol : groupe → console (pression, retour, drain) ; console → tête (rotation A et B), bloc du traîneau (avance, vérins) et eau vers l'émerillon (par-dessus le moteur de la tête), chaque boyau dans sa voie. Seul le matériel du manuel est en 3D."
+   "note": "Prêt à forer, disposé d'après le plan de l'atelier : foreuse à gauche, inclinée vers le trou ; console STM à droite de la foreuse, à plus de 3 m (3,3 m), commandes tournées vers l'opérateur qui se tient entre la console et le groupe et regarde la foreuse par-dessus la console ; groupe hydraulique en haut à droite, à plus de 3 m (5,5 m), raccords au bout tourné vers la console, interrupteur principal accessible du côté bas. Boyaux branchés au sol : groupe → console (pression, retour, drain) ; console → tête (rotation A et B), bloc du traîneau (avance, vérins) et eau vers l'émerillon (par-dessus le moteur de la tête), chaque boyau dans sa voie ; les quatre boyaux de la tête montent en faisceau, sanglés à la plaque passe-boyaux de la poutre (page 1.3 ; sangles et chemin supposés). Seul le matériel du manuel est en 3D."
   },
   "P010": {
    "title": "Drill parts",
@@ -400,7 +400,7 @@
      {
       "link": "P023",
       "pseudo": true,
-      "note": "En 3D : l'arrêt d'urgence à câble seulement (interrupteur Telemecanique XY2-CH sur son support, câble tendu le long du flanc du mât jusqu'à la plaque d'attache avant). Le garde-corps grillagé n'est pas monté (retiré du modèle à la demande de l'utilisateur)."
+      "note": "En 3D : l'arrêt d'urgence à câble seulement (interrupteur Telemecanique XY2-CH vissé à plat sur sa plaque, câble tendu le long du flanc +Z du mât jusqu'à la plaque d'attache avant). Le garde-corps grillagé n'est pas monté (retiré du modèle à la demande de l'utilisateur)."
      }
     ],
     [
@@ -461,7 +461,7 @@
      }
     ]
    ],
-   "note": "Avance à 0° (horizontale) comme sur la page 1.01. Garde-corps grillagé (page 1.13) et vérin d'avance supérieur (pages 1.12 et 1.15) retirés du modèle 3D à la demande de l'utilisateur ; de la page 1.13, seul l'arrêt d'urgence à câble (page 1.13.2) est posé, sur le flanc −Z du mât ; le vérin d'avance UM-064-100Z (page 1.11) est dans la poutre. Treuil de câble posé sur l'arrière du traîneau, capot en position haute comme à la page 1.01 (volant sous la poutre) ; vérins de bascule de la chape des longerons à la patte avant du support d'avance, vérin de relevage couché dans le support, sous la poutre ; jambes et attelage non posés (page 1.01). Les sous-ensembles qui ont leur liste ouvrent leur page (dessins du manuel)."
+   "note": "Avance à 0° (horizontale) comme sur la page 1.01. Garde-corps grillagé (page 1.13) et vérin d'avance supérieur (pages 1.12 et 1.15) retirés du modèle 3D à la demande de l'utilisateur ; de la page 1.13, seul l'arrêt d'urgence à câble (page 1.13.2) est posé, sur le flanc +Z du mât ; le vérin d'avance UM-064-100Z (page 1.11) est dans la poutre. Treuil de câble posé sur l'arrière du traîneau, capot en position haute comme à la page 1.01 (volant sous la poutre) ; vérins de bascule de la chape des longerons à la patte avant du support d'avance, vérin de relevage couché dans le support, sous la poutre ; jambes et attelage non posés (page 1.01). Les sous-ensembles qui ont leur liste ouvrent leur page (dessins du manuel)."
   },
   "P011": {
    "title": "Frame",
@@ -1941,7 +1941,7 @@
      }
     ]
    ],
-   "note": "En 3D : l'arrêt d'urgence à câble seulement, à sa place sur le flanc −Z du mât (côté console) : plaque d'attache UM-064-960G à l'avant, câble UM-064-925G tendu sur la longueur du mât, interrupteur XY2-CH sur son support à l'arrière. Le garde-corps grillagé, son interrupteur de porte et sa visserie ne sont pas montés (retirés du modèle à la demande de l'utilisateur)."
+   "note": "En 3D : l'arrêt d'urgence à câble seulement, à sa place sur le flanc +Z du mât (côté opposé à la console) : plaque d'attache UM-064-960G à l'avant, câble UM-064-925G tendu sur la longueur du mât, interrupteur XY2-CH vissé à plat sur sa plaque à l'arrière. Le garde-corps grillagé, son interrupteur de porte et sa visserie ne sont pas montés (retirés du modèle à la demande de l'utilisateur)."
   },
   "P024": {
    "title": "Control box for safety switch",
@@ -2124,7 +2124,7 @@
      }
     ]
    ],
-   "note": "Interrupteur d'arrêt d'urgence à câble Telemecanique (Schneider Electric) XY2-CH, « H7 » sur l'étiquette (référence actuelle probable : XY2CH13250H7) : corps jaune, couvercle bleu, bouton de réarmement et deux fenêtres (tension du câble, état des contacts : vert réarmé, jaune déclenché). Posé sur son support UM-064-907GG au bout arrière du flanc −Z du mât, œil tourné vers l'avant ; câble UM-064-925G tendu jusqu'à la plaque UM-064-960G près du pied. Presse-étoupe TSRC10 et raccords 2404-8-8 et 5406-12-8 au bout arrière. L'interrupteur du garde-corps (UM-102-1860AA, en bas de la page) n'est pas monté."
+   "note": "Interrupteur d'arrêt d'urgence à câble Telemecanique (Schneider Electric) XY2-CH, « H7 » sur l'étiquette (référence actuelle probable : XY2CH13250H7) : corps jaune, couvercle bleu, bouton de réarmement et deux fenêtres (tension du câble, état des contacts : vert réarmé, jaune déclenché). Vu ici avec son support UM-064-907GG ; sur la foreuse, il est vissé à plat sur la plaque du flanc +Z du mât (pages 1.13 et 1.13.2), œil tourné vers l'avant, et ce support, qui porte la serrure du garde-corps, n'est pas monté ; câble UM-064-925G tendu jusqu'à la plaque UM-064-960G près du pied. Presse-étoupe TSRC10 et raccords 2404-8-8 et 5406-12-8 au bout arrière. L'interrupteur du garde-corps (UM-102-1860AA, en bas de la page) n'est pas monté."
   },
   "P027": {
    "title": "Drill rotative platform",

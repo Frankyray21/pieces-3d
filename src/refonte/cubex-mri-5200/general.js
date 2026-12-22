@@ -11,7 +11,7 @@ function tolePerforee(x0, x1, y0, y1, z, m) {
   const px = 0.066, py = 0.036, L = 0.021, r = 0.0095, nx = Math.floor((x1 - x0 - 0.05) / px), ny = Math.floor((y1 - y0 - 0.05) / py);
   for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx - (j % 2); i++) {
     const x = (x0 + x1) / 2 + (i - (nx - (j % 2)) / 2) * px, y = (y0 + y1) / 2 + (j - ny / 2) * py, h = [];
-    for (const [s, a0] of [[1, 90], [-1, 270]]) for (let k = 0; k <= 4; k++) { const a = rad(a0 - (180 * k) / 4); h.push(new THREE.Vector2(x + s * (L - r) + r * Math.cos(a), y + r * Math.sin(a))); }
+    for (const [s, a0] of [[1, 90], [-1, 270]]) for (let k = 0; k <= 3; k++) { const a = rad(a0 - (180 * k) / 3); h.push(new THREE.Vector2(x + s * (L - r) + r * Math.cos(a), y + r * Math.sin(a))); }
     f.holes.push(new THREE.Path(h));
   }
   const g = new THREE.ExtrudeGeometry(f, { depth: 0.003, bevelEnabled: false, curveSegments: 1 }); g.translate(0, 0, z - 0.0015);
@@ -29,7 +29,7 @@ function panier() {
     const z = s * 0.541;
     // montants, traverses, poteau du support de boyau, tôle perforée
     g.add(t([-2.852, 0.44, z], [-2.852, 1.4915, z]), t([-2.375, 0.44, z], [-2.375, 1.4915, z]), t([-2.8266, 1.466, z], [-2.4004, 1.466, z]), t([-2.8266, 1.0, z], [-2.4004, 1.0, z]), t([-2.61, 1.0254, z], [-2.61, 1.4406, z]), t([-2.883, 0.413, s * 0.541], [-2.35, 0.413, s * 0.541]));
-    g.add(tolePerforee(-2.85, -2.377, 0.47, 1.487, s * 0.5135, m), bloc(-2.826, -2.401, 0.521, 0.527, s * 0.517, s * 0.55, m));
+    g.add(tolePerforee(-2.85, -2.377, 0.47, 1.487, s * 0.5135, M.tolePercee), bloc(-2.826, -2.401, 0.521, 0.527, s * 0.517, s * 0.55, m));
     for (const y of [0.4395, 0.975, 1.4405]) g.add(soud([[-2.826, y, s * 0.567], [-2.88, y, s * 0.567]], 0.006), soud([[-2.4, y, s * 0.567], [-2.352, y, s * 0.567]], 0.006));
     // main courante, crochet de boyau à gousset
     g.add(tuyau([[-2.875, 1.475, z], [-2.94, 1.475, z], [-2.94, 1.07, z], [-2.875, 0.985, z]], 0.0095, m, { rc: 0.03 }));
@@ -110,16 +110,34 @@ function pupitre() {
 /** Câble de la console : prise arrière du pupitre, boucle au sol, par-dessus la chenille, coffret 10. */
 function cable() {
   const [x, , z] = CONS, y = HT + 0.056 - SOL, fin = duBanc(0, [COFFRET[0] - 0.166, COFFRET[1] - 0.12, COFFRET[2] + 0.05]), av = duBanc(0, [COFFRET[0] - 0.24, COFFRET[1] - 0.14, COFFRET[2] + 0.05]);
-  const s = -SOL + 0.0075;
-  const c = new THREE.CatmullRomCurve3([[x, y, z - 0.212], [x, y, z - 0.235], [x, y, z - 0.26], [x, y - 0.018, z - 0.292], [x - 0.005, y - 0.07, z - 0.312], [x - 0.02, y - 0.35, z - 0.318], [x - 0.04, 0.17, z - 0.32], [x - 0.055, 0.045, z - 0.335], [x - 0.085, s + 0.006, z - 0.355], [x - 0.15, s, z - 0.375], [x - 0.3, s, z - 0.33], [x - 0.48, s, z - 0.16], [x - 0.72, s, z - 0.12], [x - 0.86, s, z - 0.3], [x - 0.74, s, z - 0.5], [x - 0.6, s + 0.012, z - 0.36], [x - 0.68, s, z - 0.14], [x - 0.95, s, z - 0.14], [x - 1.07, s, z - 0.4], [x - 1.05, s + 0.004, z - 0.55], [x - 1.0, 0.04, 1.03], [x - 0.985, 0.13, 0.965], [-1.33, 0.36, 0.925], [-1.33, 0.74, 0.895], [-1.31, 0.835, 0.868], [-1.27, 0.868, 0.81], [-1.22, 0.96, 0.76], av, fin].map(V), false, 'centripetal');
+  const r = 0.009, s = -SOL + r;
+  // Mou lové à plat sur le sol : deux spires côte à côte, de l'extérieur vers l'intérieur ; la sortie repasse par-dessus.
+  const love = []; for (let i = 0; i <= 26; i++) { const a = -PI / 2 - (4 * PI * i) / 26, R = 0.215 - (0.05 * i) / 26; love.push([x - 0.6 + R * Math.cos(a), s + (i > 24 ? 0.004 : 0), z - 0.3 + R * Math.sin(a)]); }
+  const c = new THREE.CatmullRomCurve3([[x, y, z - 0.212], [x, y, z - 0.235], [x, y, z - 0.26], [x, y - 0.018, z - 0.292], [x - 0.005, y - 0.07, z - 0.312], [x - 0.02, y - 0.35, z - 0.318], [x - 0.04, 0.17, z - 0.32], [x - 0.055, 0.045, z - 0.335], [x - 0.085, s + 0.006, z - 0.355], [x - 0.2, s, z - 0.43], [x - 0.4, s, z - 0.505], ...love, [x - 0.7, s + 0.021, z - 0.468], [x - 0.8, s + 0.02, z - 0.475], [x - 0.93, s, z - 0.49], [x - 1.0, 0.04, 1.03], [x - 0.985, 0.13, 0.965], [-1.33, 0.36, 0.925], [-1.33, 0.74, 0.895], [-1.31, 0.835, 0.868], [-1.27, 0.868, 0.81], [-1.22, 0.96, 0.76], av, fin].map(V), false, 'centripetal');
   c.getPointAt = c.getPoint; c.getTangentAt = c.getTangent;   // anneaux serrés où les points le sont : départ droit dans la prise
-  return new THREE.Mesh(new THREE.TubeGeometry(c, 112, 0.0075, 8, false), S.box(1, 1, 1, 'rubber').material);
+  const m = new THREE.Mesh(new THREE.TubeGeometry(c, 210, r, 8, false), S.box(1, 1, 1, 'rubber').material);
+  return Object.assign(m, { userData: { circuit: 'console', circuitLabel: 'Câble de la console', circuitFrom: 'Pupitre 7', circuitTo: 'Coffret de mise en place 10' } });
 }
 
+/** Vue d'ensemble : têtes de vis des patins sans leur tige, joints et rondelles cachés entre les maillons en peu de facettes. */
+export function alleger(f05) {
+  const faites = new Map();
+  f05.traverse((o) => {
+    if (!o.isInstancedMesh) return; let p = o; while (p && p.userData.partRef == null) p = p.parent; const ref = p?.userData.partRef;
+    if (!['2', '4', '15', '16'].includes(ref)) return;
+    if (!faites.has(o.geometry)) {
+      o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox, s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+      let n; if (+ref < 5) { n = new THREE.CylinderGeometry(s.x * 0.42, s.x * 0.5, s.x * 0.36, 12, 1, false); n.translate(c.x, b.max.y - s.x * 0.18, c.z); } else { n = new THREE.CylinderGeometry(s.x / 2, s.x / 2, s.z, 14, 1, true); n.rotateX(PI / 2); n.translate(c.x, c.y, c.z); }
+      n.deleteAttribute('uv'); faites.set(o.geometry, n);
+    }
+    o.geometry = faites.get(o.geometry);
+  });
+  return f05;
+}
 export const F04 = (api, { boyaux: mode = true } = {}) => {
   const haut = (o) => T(G(o), [0, SOL, 0]);
   const pt = (ref, o, e, opt) => api.part(ref, haut(fondre(o)), e, opt);
-  const sub = (ref, id, e, o, opt) => api.part(ref, haut(api.sub(id, o)), e, opt);
+  const sub = (ref, id, e, o, opt) => { const f = api.sub(id, o); return api.part(ref, haut(id === 'F05' ? alleger(f) : f), e, opt); };
   sub('F05', 'F05', [0, -0.55, 0.75], { cote: 1 }, { labelAt: [-0.3, 0.3, 0.87] });
   sub('F05', 'F05', [0, -0.55, -0.75], { cote: -1 }, { noLabel: true });
   sub(5, 'F08', [0, 0, 0], {}, { labelAt: [0.55, 0.45, 0.52] });
@@ -132,6 +150,7 @@ export const F04 = (api, { boyaux: mode = true } = {}) => {
   pt(8, ballon(), [0, 1.3, -0.5], { labelAt: [-0.55, 1.66, -0.78] });
   api.part(6, T(fondre(pied()), CONS), [0, 0, 0.35], { labelAt: [CONS[0] + 0.22, 0.45, CONS[2] + 0.2] });
   api.part(7, T(fondre(pupitre()), [CONS[0], HT + 0.006, CONS[2]]), [0, 0.35, 0.35], { labelAt: [CONS[0], HT + 0.13, CONS[2]] });
-  api.part(9, haut(fondre(G(boyaux({ raccords: mode === 'raccords' }), cable()))), [0, 0.4, 0.9], { labelAt: [1.5, 1.6, -0.55] });
+  const tous = boyaux({ raccords: mode === 'raccords' }), tubes = tous.children.filter((o) => o.userData.circuit); for (const o of tubes) tous.remove(o);   // un maillage par boyau : outil Circuits
+  api.part(9, haut(G(fondre(tous), ...tubes, cable())), [0, 0.4, 0.9], { labelAt: [1.5, 1.6, -0.55] });
   return { view: { dir: [0.95, 0.42, 1.1], cadre: { min: [-2.45, 0.25, -0.75], max: [2.15, 2.95, 1.0] } } };
 };

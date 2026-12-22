@@ -23,19 +23,19 @@
   ],
   [
    "Relevé sur la photo",
-   "Relevés sur la photo, par proportion avec la longueur hors tout : lèvre de 18 mm sur tout le pourtour, paroi en retrait de 6 mm sous la lèvre, ceinture pleine entre les passages et la lèvre, passages au pied des parois (4 par côté long, 2 par côté court, 72 mm de large, 88 mm de haut), grille du caillebotis de 30 × 13 alvéoles. Cotes à ±10 % environ (photo en perspective)"
+   "Relevés sur la photo, par proportion avec la longueur hors tout : bandeau de 46 mm de haut sur tout le pourtour, en saillie de 14 mm sur les parois ; parois presque droites (7 mm de dépouille) ; poches à fond rond au pied, qui montent jusqu'au bandeau (4 par côté long, 1 au milieu de chaque petit côté, 62 mm de large) ; angles du pied en creux ; caillebotis en trois panneaux clipsés de 6, 18 et 18 rangées, 42 × 15 alvéoles allongées dans le sens de la largeur (comptées sur la photo redressée), environ 12 × 28 mm. Cotes à ±10 % environ (photo en perspective)"
   ],
   [
    "Intérieur (supposé)",
-   "Supposés : ouverture de 940 × 535 mm sous la lèvre (5 mm de jeu autour du caillebotis), épaulement à 108 mm du sol qui porte le caillebotis (dessus du caillebotis à 138 mm, 7 mm sous la lèvre), cuve de 910 × 505 mm sous l'épaulement, fond de 14 mm ; caillebotis de 30 mm d'épaisseur. Parois dessinées pleines (le bac rotomoulé est en fait creux, à paroi de quelques millimètres)"
+   "Supposés : ouverture de 940 × 535 mm sous la lèvre (5 mm de jeu autour du caillebotis), épaulement à 108 mm du sol qui porte le caillebotis (dessus du caillebotis à 138 mm, 7 mm sous la lèvre), cuve de 910 × 505 mm sous l'épaulement, rétrécie à 866 × 475 mm au fond, fond de 14 mm ; caillebotis de 30 mm d'épaisseur. Parois dessinées pleines (le bac rotomoulé est en fait creux, à paroi de quelques millimètres)"
   ],
   [
    "Volume de rétention",
-   "Le volume publié (100 L) dépasse le volume de l'encombrement publié lui-même (99 × 64,5 × 14,5 cm = 92,6 L) : il ne peut pas être le volume de rétention réel. Dans le modèle, la cuve retient 62 L jusqu'au haut de la lèvre (57 L caillebotis en place). Les « 100 L » semblent désigner la capacité des contenants à poser sur le bac. À vérifier sur la fiche technique avant de s'y fier pour une rétention réglementaire"
+   "Le volume publié (100 L) dépasse le volume de l'encombrement publié lui-même (99 × 64,5 × 14,5 cm = 92,6 L) : il ne peut pas être le volume de rétention réel. Dans le modèle, la cuve retient environ 60 L jusqu'au haut du bandeau (52 L caillebotis en place), intérieur supposé. Les « 100 L » semblent désigner la capacité des contenants à poser sur le bac. À vérifier sur la fiche technique avant de s'y fier pour une rétention réglementaire"
   ],
   [
    "Encombrement",
-   "990 × 645 × 145 mm (publié) ; caillebotis 930 × 525 × 30 mm, 3,6 L de matière"
+   "990 × 645 × 145 mm (publié) ; caillebotis 930 × 525 × 30 mm, environ 9 L de matière à l'épaisseur supposée"
   ],
   [
    "Affiche",
@@ -47,7 +47,7 @@
   ],
   [
    "À confirmer",
-   "Volume de rétention réel, forme intérieure (épaulement ou plots sous le caillebotis), épaisseur et grille du caillebotis, nombre et taille des passages au pied"
+   "Volume de rétention réel, forme intérieure (épaulement ou plots sous le caillebotis), épaisseur et grille du caillebotis, profondeur des poches du pied"
   ]
  ],
  "weights": [],
@@ -65,7 +65,7 @@
     "P01",
     "P02"
    ],
-   "note": "Reconstitution 3D d'après la page du produit fournie par le client (photo, P01, et caractéristiques, P02), sans plan : les cotes hors tout et celles du caillebotis sont publiées, la lèvre, la ceinture, les passages au pied et la grille sont relevés sur la photo, l'intérieur (épaulement et cuve) est supposé. La coupe par le milieu montre le caillebotis posé sur l'épaulement. L'affiche « MAX 100 LITRES » est ajoutée à la demande du client. Attention : le volume publié de 100 L dépasse l'encombrement du bac (92,6 L) ; le modèle retient 62 L. Pour faire mieux : la fiche technique du bac (PDF du distributeur) ou le bac mesuré au ruban.",
+   "note": "Reconstitution 3D d'après la page du produit fournie par le client (photo, P01, et caractéristiques, P02), sans plan : les cotes hors tout et celles du caillebotis sont publiées, le bandeau, les poches du pied et la grille sont relevés sur la photo, l'intérieur (épaulement et cuve) est supposé. La coupe par le milieu montre le caillebotis posé sur l'épaulement. L'affiche « MAX 100 LITRES » est ajoutée à la demande du client. Attention : le volume publié de 100 L dépasse l'encombrement du bac (92,6 L) ; le modèle retient environ 60 L. Pour faire mieux : la fiche technique du bac (PDF du distributeur) ou le bac mesuré au ruban.",
    "parts": [
     [
      "1",
@@ -73,7 +73,7 @@
      1,
      "BAC DE RÉTENTION 100 L à poser, PEHD jaune, sans caillebotis",
      {
-      "note": "990 × 645 × 145 mm hors tout, jaune TEIN006 (proche RAL 1028) ; lèvre, ceinture et passages au pied relevés sur la photo ; épaulement et cuve supposés. Charge admissible publiée : 150 kg. Retient 62 L dans le modèle (100 L publiés : voir « Volume de rétention »). Réf. du bac vendu seul."
+      "note": "990 × 645 × 145 mm hors tout, jaune TEIN006 (proche RAL 1028) ; bandeau et poches du pied relevés sur la photo ; épaulement et cuve supposés. Charge admissible publiée : 150 kg. Retient environ 60 L dans le modèle (100 L publiés : voir « Volume de rétention »). Réf. du bac vendu seul."
      }
     ],
     [
@@ -83,7 +83,7 @@
      "CAILLEBOTIS amovible, 930 × 525 mm, noir",
      {
       "pseudo": true,
-      "note": "Cotes publiées ; 30 mm d'épaisseur et grille de 30 × 13 alvéoles relevées sur la photo. Posé sur l'épaulement, dessus à 7 mm sous la lèvre : les contenants restent au-dessus d'un éventuel déversement. En PP (texte) ou PEHD (choix de la version). Vendu avec le bac sous la réf. PFCP100006F (bac avec caillebotis) ; pas de réf. seule publiée."
+      "note": "Cotes publiées ; trois panneaux clipsés et grille de 42 × 15 alvéoles relevés sur la photo ; épaisseur de 30 mm supposée. Posé sur l'épaulement, dessus à 7 mm sous la lèvre : les contenants restent au-dessus d'un éventuel déversement. En PP (texte) ou PEHD (choix de la version). Vendu avec le bac sous la réf. PFCP100006F (bac avec caillebotis) ; pas de réf. seule publiée."
      }
     ],
     [

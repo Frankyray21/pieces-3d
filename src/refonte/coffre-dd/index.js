@@ -6,8 +6,9 @@ import { avecPatine } from '../../models/patine-outils.js';
 import { salir } from '../../models/plancher-dd/matieres.js';
 import { reuse } from '../../models/reuse.js';
 import epiroc from '../epiroc-ith/index.js';
-import { IN, W, D, Y0, H, YK, ZT, T, TILT, L, ZB, ROUGE, BLANC, BLANC_M, autocollant } from './commun.js';
+import { IN, W, D, Y0, H, YK, ZT, T, TP, TILT, L, ZB, ROUGE, SOUDURE, JOUR, BLANC, BLANC_M, autocollant } from './commun.js';
 import { situer } from './peinture.js';
+import { soudure } from './soudure.js';
 import { P03, P04, masse, marteau, crochet } from './pieces.js';
 
 // Outils de la liste de matériel (repères 30 à 35) : pièces du catalogue Epiroc refait (src/refonte/epiroc-ith).
@@ -17,14 +18,16 @@ const WI = W - 2 * T; // largeur entre les côtés
 const SH = 16 * IN, LIP = 4 * IN, YA = H - 12 * IN, YB = H - 24 * IN; // tablettes : profondeur, rebord, hauteurs
 const KEY = [-W / 2, Y0 + 20 * IN, 2 * IN], HOOK = [-W / 2, Y0 + 44 * IN, -D / 2 + 9 * IN];
 const PIN = [W / 2 + 0.47 * IN, 0.12 * IN]; // axe des pentures, repère des portes
-const YBAR = L - 12 * IN, XPIV = -5.65 * IN; // barre de verrouillage
+const YBAR = L - 12 * IN, XPIV = 2.54 * IN; // barre de verrouillage : pivot Ø 1/2 po sur la porte droite (vue de face du dessin)
+const PLAT = 0.375 * IN; // relief du plat du joint : longueur de son ombre sur la photo, à l'échelle des poignées de 4 po
+const Z14 = TP + PLAT + 0.02 * IN, ZTROU = Z14 + 1.125 * IN; // dessous de la barre (elle passe devant le plat) ; trous du cadenas
 
 const po = (l) => l.map((p) => p.map((v) => v * IN));
-const cordon = (a, b, m = ROUGE, s = 0.006) => S.weld([a, b], s, m);
+const cordon = (a, b, m = ROUGE, s = 0.006) => soudure(a, b, s, m === ROUGE ? SOUDURE : m);
 /** Cordons discontinus : n longueurs de l réparties entre a et b. */
 const points = (a, b, n, l, m, s = 0.006) => {
   const d = a.map((v, i) => b[i] - v), lg = Math.hypot(...d), at = (q) => a.map((v, i) => v + (d[i] * q) / lg);
-  return Array.from({ length: n }, (_, i) => { const c = l / 2 + ((lg - l) * (n > 1 ? i / (n - 1) : 0.5)); return S.weld([at(c - l / 2), at(c + l / 2)], s, m); });
+  return Array.from({ length: n }, (_, i) => { const c = l / 2 + ((lg - l) * (n > 1 ? i / (n - 1) : 0.5)); return cordon(at(c - l / 2), at(c + l / 2), m, s); });
 };
 
 // ------------------------------------------------------------------ caisse
@@ -32,7 +35,7 @@ const points = (a, b, n, l, m, s = 0.006) => {
 function cote(s) {
   const o = S.extrude([[-D / 2, Y0], [D / 2, Y0], [D / 2, YK], [ZT, H], [-D / 2, H]], T, ROUGE);
   o.rotation.y = -PI / 2;
-  const x = s * (W / 2 - T / 2), e = 0.0003, X = s * (W / 2 - e), c = 0.0082, i = s * (W / 2 - T - 0.001);
+  const x = s * (W / 2 - T / 2), e = 0.0009, X = s * (W / 2 - e), c = 0.006, i = s * (W / 2 - T - 0.001);
   const f = D / 2 - e, b = -D / 2 + e, dedans = Y0 + T + 0.001;
   return fus(bicolore(pose(o, [x, 0, 0]), [s, 0, 0], ROUGE, BLANC),
     cordon([X, Y0 + 0.004, f], [X, YK - 0.004, f], ROUGE, c), cordon([X, Y0 + 0.004, b], [X, H - 0.004, b], ROUGE, c), cordon([X, H - e, b + 0.004], [X, H - e, ZT - 0.006], ROUGE, c),
@@ -45,7 +48,8 @@ const plaque = (sx, sy, sz, p, dir) => bicolore(S.box(sx, sy, sz, ROUGE, { pos: 
 function dessus() {
   const z = ZT - T / 2 - 0.0008;
   const o = pliee([[-D / 2 + T, H - T / 2], [z, H - T / 2, 0.005], [z, H - 1.5 * IN]], T, WI, ROUGE);
-  return bicolore(o, [0, 1, 0], ROUGE, BLANC, 0.2);
+  // Cordons courts le long du bord avant (photo du coffre ouvert).
+  return fus(bicolore(o, [0, 1, 0], ROUGE, BLANC, 0.2), points([-WI / 2 + 0.05, H - 0.0027, ZT - 0.0035], [WI / 2 - 0.05, H - 0.0027, ZT - 0.0035], 8, 0.055, ROUGE, 0.006));
 }
 /** Tube de base 4 × 4 × 1/4 le long de Z, bouts ouverts, soudé sous le fond. */
 function tubeBase() {
@@ -80,10 +84,12 @@ function surPorte(o, s = 0, a = 0) {
 /** Porte de 24 × 39 po ; celle de gauche porte le plat qui couvre le joint (photo du coffre fermé). */
 function porte(s) {
   const j = 0.03 * IN, c = rect(s < 0 ? -W / 2 : j, 0.05 * IN, s < 0 ? -j : W / 2, L - 0.04 * IN, 0.12 * IN, 3);
-  const o = [bicolore(pose(S.extrude(c, T, ROUGE), [0, 0, T / 2]), [0, 0, 1], ROUGE, BLANC)];
+  const o = [bicolore(pose(S.extrude(c, TP, ROUGE), [0, 0, TP / 2]), [0, 0, 1], ROUGE, BLANC)];
   if (s < 0) {
-    o.push(S.box(1.25 * IN, L - 0.4 * IN, 0.22 * IN, ROUGE, { r: 0.0012, pos: [0.15 * IN, L / 2, T + 0.11 * IN] }));
-    o.push(...points([-0.49 * IN, 0.5 * IN, T + 0.0008], [-0.49 * IN, L - 0.5 * IN, T + 0.0008], 9, 0.035, ROUGE, 0.0045));
+    o.push(S.box(1.25 * IN, L - 0.12 * IN, PLAT, ROUGE, { r: 0.0024, pos: [0.15 * IN, L / 2, TP + PLAT / 2] }));
+    // Bord libre du plat : il couvre la porte droite sans la toucher, le jour reste sombre et encrassé.
+    o.push(S.box(0.0035, L - 0.14 * IN, 0.0018, JOUR, { pos: [0.775 * IN + 0.0006, L / 2, TP + 0.0009] }));
+    o.push(...points([-0.49 * IN, 0.4 * IN, TP + 0.0008], [-0.49 * IN, L - 0.4 * IN, TP + 0.0008], 8, 0.05, ROUGE, 0.0065));
   }
   return fus(o);
 }
@@ -98,31 +104,44 @@ function penture(s, y, a) {
   const [px, pz] = PIN, r = 0.44 * IN;
   const fixe = fus(S.cyl(r, 1.9 * IN, ROUGE, { seg: 32 }), S.cyl(0.25 * IN, 3.72 * IN, ROUGE, { seg: 20 }), [-1, 1].map((k) => cordon([-s * 0.4 * IN, -0.9 * IN, k * 0.24 * IN - 0.1 * IN], [-s * 0.4 * IN, 0.9 * IN, k * 0.24 * IN - 0.1 * IN], ROUGE, 0.006)));
   // Patte découpée : anneau autour de la broche, bec qui descend sur la tôle.
-  const c = [], q = 0.6, bas = (T - pz) / IN;
+  const c = [], q = 0.6, bas = (TP - pz) / IN;
   for (let i = 0; i <= 20; i++) { const t = -0.35 * PI + (i / 20) * 1.35 * PI; c.push([q * Math.cos(t), q * Math.sin(t)]); }
   const contour = [[0.2, -q], ...c.slice(0, 14), [-0.75, 0.62], [-1.9, 0.5], [-2.65, 0.62], [-2.95, 0.42], [-2.75, bas], [-0.62, bas], [-0.5, -0.3]];
   const patte = (k) => { const o = S.extrude(po(contour), 0.42 * IN, ROUGE); o.rotation.x = PI / 2; const g = pose(o, [0, k * 1.24 * IN, 0]); g.scale.set(s, 1, 1); return g; };
-  const mob = fus([-1, 1].flatMap((k) => [patte(k), ...[-1, 1].map((e) => cordon([-s * 0.8 * IN, (k * 1.24 + e * 0.24) * IN, T - pz + 0.001], [-s * 2.7 * IN, (k * 1.24 + e * 0.24) * IN, T - pz + 0.001], ROUGE, 0.005))]));
+  const mob = fus([-1, 1].flatMap((k) => [patte(k), ...[-1, 1].map((e) => cordon([-s * 0.8 * IN, (k * 1.24 + e * 0.24) * IN, TP - pz + 0.001], [-s * 2.7 * IN, (k * 1.24 + e * 0.24) * IN, TP - pz + 0.001], ROUGE, 0.005))]));
   const g = new THREE.Group(), m = pose(mob, [0, 0, 0], [0, s * a, 0]);
   g.add(fixe, m);
   return fus(pose(g, [s * px, y, pz]));
 }
-/** Barre de verrouillage (détail 3), origine au pivot, vers +X ; trou de 1/2 po sous la poignée. */
+/**
+ * Barre de verrouillage (détail 3), origine au pivot : 9 po vers la gauche, 4 po vers la droite. L'ovale de la vue de dessus est
+ * la poignée elle-même (6 po, tige de 3/4, pattes en cercles cachés) ; le seul perçage est le trou de 1/2 po du pivot.
+ */
 function barre() {
-  const x0 = -0.75 * IN, x1 = 12.25 * IN, xa = x1 - 4 * IN, e = 0.375 * IN;
-  const o = S.extrude(rect(x0, -0.75 * IN, x1, 0.75 * IN, 0.12 * IN, 3), e, ROUGE, { holes: [[0, 0, 0.1875 * IN], [xa, 0, 0.25 * IN]] });
-  return fus(pose(o, [0, 0, e / 2]), pose(anse(6 * IN, 3 * IN - e + 0.002, 0.375 * IN, ROUGE, 'x'), [xa, 0, e - 0.001]));
+  const e = 0.375 * IN, h = 0.75 * IN;
+  const o = S.extrude(rect(-9 * IN, -h, 4 * IN, h, 0.1 * IN, 3), e, ROUGE, { holes: [[0, 0, 0.25 * IN]] });
+  return fus(pose(o, [0, 0, e / 2]), pose(anse(6 * IN, 3 * IN, 0.375 * IN, ROUGE, 'x'), [0, 0, e - 0.0005]));
 }
-const Z17 = T, Z14 = T + 0.25 * IN, Z16 = Z14 + 0.375 * IN;
-const carre = (b, h, z) => fus(pose(S.extrude(po(rect(-b / 2, -h / 2, b / 2, h / 2, 0.06, 2)), 0.25 * IN, ROUGE, { holes: [[0, 0, 0.1875 * IN]] }), [XPIV, YBAR, z + 0.125 * IN]));
-/** Fer angle de 1/4 po : aile de 3/4 po soudée à la porte, face de 2 × 2 po devant la barre. */
+/** Plaque de 1/4 po debout (plan XZ), percée de 3/8 po pour le cadenas : large de 1 1/2 po, haute de h, trou à `trou` du pied. */
+function morail(h, trou) {
+  const o = S.extrude(po(rect(-0.75, 0, 0.75, h, 0.08, 3)), 0.25 * IN, ROUGE, { holes: [[0, trou * IN, 0.1875 * IN]] });
+  return pose(o, [0, 0, 0], [PI / 2, 0, 0]);
+}
+const pieds = (y, z, m = 0.7) => cordon([-m * IN, y, z], [m * IN, y, z], ROUGE, 0.006);
+/** Plaque 2 : debout sur le bout gauche de la barre, à fleur de son bord du bas. Repère du pivot. */
+const plaque2 = () => pose(fus(morail(1.5, 0.75), pieds(0.135 * IN, 0.001)), [-8.25 * IN, -0.625 * IN, 0.375 * IN]);
+/** Plaque 3 : même montage, soudée à la porte gauche, juste sous la barre ; son trou tombe devant celui de la plaque 2. */
+const plaque3 = () => pose(fus(morail(2, (ZTROU - TP) / IN), pieds(-0.135 * IN, 0.001), pieds(0.135 * IN, 0.001)), [XPIV - 8.25 * IN, YBAR - 0.89 * IN, TP]);
+/** Fer angle de 1/4 po : aile soudée à la porte sous la barre, face de 2 × 2 po devant elle. La barre y descend par le haut. */
 function ferAngle() {
-  const o = S.extrude(po(arrondi([[0, 0], [0.92, 0, 0.08], [0.92, 2, 0.05], [0.67, 2, 0.05], [0.67, 0.25, 0.12], [0, 0.25]], 0)), 2 * IN, ROUGE);
+  const a = (Z14 - TP) / IN + 0.375 + 0.04, b = a + 0.25;
+  const o = S.extrude(po(arrondi([[0, 0], [b, 0, 0.08], [b, 2, 0.05], [a, 2, 0.05], [a, 0.25, 0.1], [0, 0.25]], 0)), 2 * IN, ROUGE);
   o.rotation.y = -PI / 2;
   const y = YBAR - 1.03 * IN, x = -3 * IN;
-  return fus(pose(o, [x, y, T]), [0, 0.25].map((h) => cordon([x - 0.95 * IN, y + h * IN, T + 0.001], [x + 0.95 * IN, y + h * IN, T + 0.001], ROUGE, 0.006)));
+  return fus(pose(o, [x, y, TP]), [0, 0.25].map((h) => cordon([x - 0.95 * IN, y + h * IN, TP + 0.001], [x + 0.95 * IN, y + h * IN, TP + 0.001], ROUGE, 0.007)));
 }
-const boulon = () => fus(pose(S.bolt(0.375 * IN, 0.9 * IN, 'zinc', { axis: 'z', washer: true }), [XPIV, YBAR, Z16 + 0.25 * IN]));
+/** Pivot : boulon de 1/2 po, et la bague qui tient la barre devant le plat du joint. */
+const boulon = () => fus(pose(S.bolt(0.5 * IN, 1.45 * IN, 'zinc', { axis: 'z', washer: true }), [XPIV, YBAR, Z14 + 0.375 * IN]), S.cyl(0.5 * IN, Z14 - TP, 'zinc', { axis: 'z', seg: 32, pos: [XPIV, YBAR, (Z14 + TP) / 2] }));
 
 // ------------------------------------------------------------------ ajouts visibles sur la photo du coffre ouvert
 const TIR = { x: -2.3 * IN, l: 26 * IN, h: 5 * IN, d: 14 * IN, y: YB - T - 7.1 * IN, z: ZB + SH + 0.5 * IN };
@@ -214,15 +233,18 @@ function coffre(api, ouv, ajouts) {
   for (const s of [-1, 1]) {
     const a = ouv[s < 0 ? 0 : 1], dx = s * (0.3 + 0.3 * Math.sin(a));
     put('6', surPorte(porte(s), s, a), out(0.7, dx));
-    put('13', surPorte(pose(anse(12 * IN, 4 * IN, 0.375 * IN, ROUGE), [s * 3 * IN, 17.6 * IN, T]), s, a), out(1, dx));
+    put('13', surPorte(pose(anse(12 * IN, 4 * IN, 0.375 * IN, ROUGE), [s * 3 * IN, 17.6 * IN, TP]), s, a), out(1, dx));
     for (const y of [5 * IN, L - 5 * IN]) put('11', surPorte(penture(s, y, a)), [s * 0.8, 0, 0]);
   }
-  const [aG] = ouv, dG = -(0.3 + 0.3 * Math.sin(aG)), g = (o) => surPorte(o, -1, aG);
-  put('14', g(pose(barre(), [XPIV, YBAR, Z14], [0, 0, aG > 0 ? PI : 0])), out(1.3, dG)); // tournée de 180° portes ouvertes
+  const [aG, aD] = ouv, dG = -(0.3 + 0.3 * Math.sin(aG)), dD = 0.3 + 0.3 * Math.sin(aD);
+  const g = (o) => surPorte(o, -1, aG), d = (o) => surPorte(o, 1, aD);
+  // Portes ouvertes : la barre, levée hors du fer angle, reste debout sur la porte droite (photo du coffre ouvert).
+  const surBarre = (o) => d(pose(o, [XPIV, YBAR, Z14], [0, 0, aD > 0 ? -1.27 : 0]));
+  put('14', surBarre(barre()), out(1.3, dD));
+  put('16', surBarre(plaque2()), out(1.5, dD - 0.12));
+  put('24', d(boulon()), out(1.7, dD));
   put('15', g(ferAngle()), out(0.95, dG));
-  put('16', g(carre(1.5, 1.5, Z16)), out(1.5, dG - 0.12));
-  put('17', g(carre(1.5, 2, Z17)), out(0.9, dG - 0.12));
-  put('24', g(boulon()), out(1.7, dG - 0.12));
+  put('17', g(plaque3()), out(0.9, dG - 0.12));
 
   const sup = api.sub('P03', { inPlace: true });
   sup.rotation.y = PI / 2;
@@ -255,9 +277,9 @@ function contenu(api, put) {
     return g;
   };
   const bas = Y0 + T, zc = ZB + SH / 2;
-  put('30', place(api.sub('E077', { quality: 0.5 }), [-0.14, bas, -0.02]), [0, 0.1, 1.5], true);
-  put('30', place(api.sub('E077', { quality: 0.5 }), [-0.14, bas, 0.1]), [0, 0.25, 1.5], true);
-  put('31', place(api.sub('E080', { quality: 0.5 }), [-0.14, bas, 0.24]), [0, 0.4, 1.5], true);
+  put('30', place(api.sub('E077', { quality: 0.5 }), [-0.08, bas, -0.02]), [0, 0.1, 1.5], true);
+  put('30', place(api.sub('E077', { quality: 0.5 }), [-0.08, bas, 0.1]), [0, 0.25, 1.5], true);
+  put('31', place(api.sub('E080', { quality: 0.5 }), [-0.08, bas, 0.24]), [0, 0.4, 1.5], true);
   const tube = api.sub('E076', { quality: 0.5 }), piece = (r) => tube.userData.parts.find((o) => o.userData.partRef === r);
   const rang = (ref, src, n, x0, z, dx) => { const p = piece(src); const m = Array.from({ length: n }, (_, i) => (i ? p.clone() : p)); m.forEach((o, i) => put(ref, place(o, [x0 + i * dx, YB, z], true), [0, 0.1, 0.9], true)); };
   rang('32', '14', 4, -0.12, zc + 0.06, 0.08);

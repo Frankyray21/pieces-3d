@@ -1,8 +1,9 @@
 # Blocs de bois 92-1500 : relevé
 
-Publié (P01) : 2 × 3/4 × 3/4 po, sac en vrac. Fiche P02 : sept blocs debout, places et angles repris tels quels.
-Relevé sur la photo : résineux clair, cernes fins d'environ 1,3 à 2 mm, un bloc à flamme large, un nœud dans un coin, bleui par
-endroits, bouts rugueux à traits de scie obliques, un bout éclaté.
-Supposé : largeur exacte des cernes, essence. Le sac n'est pas modélisé, à la demande du client.
-À vérifier avec le client : sur la photo, les blocs de devant ressemblent plutôt à deux rangs couchés l'un sur l'autre (deux
-rangées de bouts visibles) qu'à trois blocs debout ; la quantité et la disposition de la fiche ont été gardées.
+Publié (P01) : 2 × 3/4 × 3/4 po, sac en vrac.
+Relevé sur la photo : dix blocs. Quatre debout derrière, le dernier tourné d'environ 22° (coin avant droit vers nous ; la fiche P02 le tourne dans l'autre sens) ; devant, six couchés sur deux rangs de
+trois, bouts vers nous. Preuve du second rang : deux rangées de bouts sciés, séparées par une bande claire (le dessus du rang du
+bas, qui avance de quelques millimètres), et le flanc du bloc du bas à gauche. La fiche P02, plus ancienne, en comptait sept.
+Résineux clair, cernes fins, un bloc à veine rousse, un départ de nœud en V dans un coin, bleui en traits fins le long de
+quelques arêtes, bouts sciés à grain fin, un seul bloc éclaté (derrière, à droite).
+Supposé : largeur exacte des cernes, essence, angles à quelques degrés près. Le sac n'est pas modélisé, à la demande du client.

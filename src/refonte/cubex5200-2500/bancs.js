@@ -26,7 +26,7 @@ export function banc(k, noms = []) {
     const y = Y + H * (i + 0.5);
     g.add(T(S.box(0.112, H - 0.004, 0.13, m, { r: 0.003 }), [0, y, -0.09]));
     // module électrique en pointe à deux vis sur chaque flanc
-    for (const s of [-1, 1]) g.add(T(G(tz(conge([[-0.052, -0.019, 0.004], [0.03, -0.019, 0.006], [0.052, 0.004, 0.01], [0.03, 0.021, 0.006], [-0.052, 0.021, 0.004]]), 0.026, m, { bevel: 0.002 }), vis([[-0.006, 0, 0.013], [0.014, 0, 0.013]], 0.006, { axis: 'z', m: 'darkSteel', rondelle: false })), [s * 0.068, y, -0.085], [0, s * PI / 2, 0]));
+    for (const s of [-1, 1]) g.add(T(G(tz(conge([[-0.052, -0.019, 0.004], [0.03, -0.019, 0.006], [0.052, 0.004, 0.01], [0.03, 0.021, 0.006], [-0.052, 0.021, 0.004]]), 0.026, m, { bevel: 0.002 }), ...[-0.006, 0.014].map((x) => T(S.cyl(0.0045, 0.004, 'darkSteel', { axis: 'z', seg: 6 }), [x, 0, 0.0145]))), [s * 0.068, y, -0.085], [0, s * PI / 2, 0]));
     for (const b of [0, 1]) g.add(T(S.cyl(0.0125, 0.004, 'darkSteel', { axis: 'z', seg: 14 }), [b ? 0.026 : -0.026, y + (b ? -0.011 : 0.011), ZP - 0.002]));
     // levier : rotule, tige, poignée noire ; il pend un peu vers l'avant, chacun à sa façon
     const a = (k ? 0.42 : i < 2 ? 0.12 : 0.34) + 0.08 * Math.sin(i * 2.3 + k), l = 0.02 * Math.sin(i * 1.7 + 1);

@@ -1,7 +1,7 @@
 // Pose des boyaux du châssis et de la machine : lit les tracés calculés (boyaux.data.js, écrit par calculer.mjs). Chaque boyau
 // finit sur une vraie prise : adaptateur si l'orifice est nu, coude au besoin, écrou tournant, douille sertie, dans l'axe.
 import { S, THREE, V, G, T, fondre } from '../outils.js';
-import { mat } from '../../../viewer/materials.js';
+import { mat, matBoyau } from '../../../viewer/materials.js';
 import { ori, D } from '../mat-tvk/commun.js';
 import { RB, CIRCUITS } from './liens.js';
 import { DATA } from './boyaux.data.js';
@@ -46,7 +46,7 @@ export function gaine(points, r, radial) {
   }
   k = 0; const w = radial + 1; for (let j = 0; j < N - 1; j++) for (let m = 0; m < radial; m++) { const a = j * w + m, b = a + w; I[k++] = a; I[k++] = a + 1; I[k++] = b; I[k++] = b; I[k++] = a + 1; I[k++] = b + 1; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Q, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.userData.edgeAngle = 70;
-  const m = new THREE.Mesh(g, mat('hose')); m.userData.noEdges = true; return m;
+  const m = new THREE.Mesh(g, matBoyau(points)); m.userData.noEdges = true; return m;
 }
 const lire = (a) => { const q = []; for (let i = 0; i < a.length; i += 3) q.push(new THREE.Vector3(a[i], a[i + 1], a[i + 2])); return q; };
 const pr = (a) => ({ p: a.slice(0, 3), d: a.slice(3, 6) });

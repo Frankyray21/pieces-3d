@@ -109,6 +109,9 @@ const defs = {
   // Tôle ou profilé galvanisé à chaud (caillebotis, poteaux, bacs) : gris mat, fleur du zinc.
   galva: { color: 0xb4b9bc, metalness: 0.9, roughness: 0.5, fin: 'galva' },
   hose: { color: 0x242526, metalness: 0, roughness: 0.62, specularIntensity: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.5, fin: 'rubber' },
+  // Autres boyaux noirs d'une même machine : gomme neuve encore luisante, gomme sèche un peu brune (voir matBoyau).
+  hoseNeuf: { color: 0x191a1b, metalness: 0, roughness: 0.42, specularIntensity: 0.75, clearcoat: 0.35, clearcoatRoughness: 0.34, fin: 'rubber' },
+  hoseSec: { color: 0x2e2c29, metalness: 0, roughness: 0.8, specularIntensity: 0.45, clearcoat: 0.08, clearcoatRoughness: 0.6, fin: 'rubber' },
   plastic: { color: 0x323437, metalness: 0, roughness: 0.5, fin: 'plastic' },
   // Acier bruni / phosphaté des outils de forage (Epiroc) : très sombre mais métallique.
   blackOxide: { color: 0x1e2023, metalness: 0.75, roughness: 0.32, fin: 'oxide' },
@@ -639,6 +642,19 @@ export function mat(name) {
     cache.set(name, m);
   }
   return m;
+}
+
+/**
+ * Matière d'un boyau noir : sur une vraie machine, deux boyaux voisins n'ont ni le même âge ni le même lustre. Tirée des
+ * bouts du boyau (points [x, y, z] ou Vector3), donc toujours la même d'une ouverture à l'autre. Une autre matière que
+ * 'hose' est rendue telle quelle.
+ */
+export function matBoyau(points, nom = 'hose') {
+  if (nom !== 'hose') return mat(nom);
+  const v = (p) => (p.isVector3 ? [p.x, p.y, p.z] : p), a = v(points[0]), b = v(points[points.length - 1]);
+  const h = Math.sin(Math.round((a[0] + b[0]) * 50) * 12.9898 + Math.round((a[1] + b[1]) * 50) * 78.233 + Math.round((a[2] + b[2]) * 50) * 37.719) * 43758.5453;
+  const t = h - Math.floor(h);
+  return mat(t < 0.44 ? 'hose' : t < 0.74 ? 'hoseSec' : 'hoseNeuf');
 }
 
 /**

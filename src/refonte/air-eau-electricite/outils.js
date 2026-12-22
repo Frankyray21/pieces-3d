@@ -59,6 +59,33 @@ export function etiquette(nom, l, h, pos, dessin, { fond = 0xffffff, rot = null,
   return o;
 }
 
+/** Saleté à cause, en calque transparent l × h face à +Z : dessin(g, l, h, al) en pixels, 1 px = 1/res m. */
+export function calque(nom, l, h, pos, dessin, { rot = null, res = 460, graine = 3, rugosite = 0.6, metal = 0 } = {}) {
+  const cle = `aee-c-${nom}`;
+  let m = MATS.get(cle);
+  if (!m) {
+    const t = toile(cle, Math.round(l * res), Math.round(h * res), (g, a, b) => dessin(g, a, b, des(graine)));
+    m = new THREE.MeshPhysicalMaterial({ map: t || null, transparent: true, opacity: t ? 1 : 0, roughness: rugosite, metalness: metal, specularIntensity: 0.12, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    m.name = cle; MATS.set(cle, m);
+  }
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(l, h), m);
+  o.position.copy(V(pos)); if (rot) o.rotation.set(...rot);
+  o.userData.noEdges = true;
+  return o;
+}
+/** Coulure : part de (x, y), descend de L en s'amincissant, goutte au bout. */
+export function coulure(g, al, x, y, L, w, teinte, a) {
+  const n = 14, d = g.createLinearGradient(0, y, 0, y + L); d.addColorStop(0, `rgba(${teinte},${a})`); d.addColorStop(0.55, `rgba(${teinte},${a * 0.7})`); d.addColorStop(0.93, `rgba(${teinte},${a * 0.45})`); d.addColorStop(1, `rgba(${teinte},0)`);
+  const ph = al() * 6, bord = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, c = x + 0.6 * w * Math.sin(ph + t * 4) * t, e = (w / 2) * (t < 0.12 ? 1.7 - 5.8 * t : 1 - 0.55 * t) * (0.8 + 0.4 * al()); bord.push([c - e, c + e, y + L * t]); }
+  g.fillStyle = d; g.beginPath(); bord.forEach(([a0, , Y0], i) => (i ? g.lineTo(a0, Y0) : g.moveTo(a0, Y0))); [...bord].reverse().forEach(([, b0, Y0]) => g.lineTo(b0, Y0)); g.closePath(); g.fill();
+}
+/** Boue projetée du sol : dense en bas, gouttes de plus en plus rares en montant (H px). */
+export function projections(g, al, l, h, H, n, teinte = '92,86,77', a = 0.7) {
+  const d = g.createLinearGradient(0, h - H * 0.55, 0, h); d.addColorStop(0, `rgba(${teinte},0)`); d.addColorStop(1, `rgba(${teinte},${a})`); g.fillStyle = d; g.fillRect(0, h - H * 0.55, l, H * 0.55);
+  for (let i = 0; i < n; i++) { const t = al() ** 2.2, r = 0.5 + 2.6 * al() ** 4 * (1.2 - t); g.fillStyle = `rgba(${teinte},${a * (0.35 + 0.6 * al())})`; g.beginPath(); g.ellipse(al() * l, h - t * H, r, r * (1 + al()), 0, 0, 7); g.fill(); }
+}
+
 // ------------------------------------------------------------------ matières
 
 const MATS = new Map();
@@ -67,12 +94,12 @@ const boyauTexte = (nom, fond, bande, textes, encre) => toile(nom, 2048, 256, (g
   g.fillStyle = fond; g.fillRect(0, 0, l, h);
   const r = des(9);
   // Empreinte du bandage de vulcanisation : fines stries en travers.
-  for (let x = 0; x < l; x += 3) { g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},${0.02 + 0.05 * r()})`; g.fillRect(x, 0, 1 + 2 * r(), h); }
+  for (let x = 0; x < l; x += 3) { g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},${0.01 + 0.02 * r()})`; g.fillRect(x, 0, 1 + 2 * r(), h); }
   const y = h / 6;
-  if (bande) { g.fillStyle = bande; g.fillRect(0, y - 12, l, 24); }
+  if (bande) { g.fillStyle = bande; g.fillRect(0, y - 18, l, 36); }
   ecrire(g, textes, l * 0.25, y + 1, 21, encre, { gras: 700 }); ecrire(g, textes, l * 0.75, y + 1, 21, encre, { gras: 700 });
   for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(${r() < 0.6 ? '30,26,22' : '190,184,172'},${0.08 + 0.16 * r()})`; g.lineWidth = 0.8 + 1.4 * r(); const X = r() * l, Q = r() * h; g.beginPath(); g.moveTo(X, Q); g.lineTo(X + 20 + 90 * r(), Q + 8 * (r() - 0.5)); g.stroke(); }
-  salir(g, l, h, { n: 900, voile: 12, force: 0.2, graine: 11 });
+  salir(g, l, h, { n: 260, voile: 0, graine: 11 });
 }, { repete: true });
 
 /** Matière propre au lot : clone de la palette, image éventuelle, patine à l'échelle de l'outil. */
@@ -80,12 +107,12 @@ function M0(nom, base, couleur, image, params, fini, reglages, pat) {
   const t = image?.();
   return outil(`aee-${nom}`, base, { color: t ? 0xffffff : couleur, ...(t ? { map: t } : {}), ...params }, fini, reglages, pat);
 }
-const boyau = { arete: 0, eclats: 0, eraflures: 0.25, poussiere: 0.3, crasse: 0.3, f: 3 };
+const boyau = { arete: 0, eclats: 0, eraflures: 0.25, poussiere: 0.22, crasse: 0.12, f: 3 };
 const DEFS = {
   // Boyaux et câbles (noms lus par l'audit des raccords : boyau, gaine, tresse).
-  'boyau-jaune': () => M0('boyau-jaune', 'hose', 0xcfa226, () => boyauTexte('air-bp', '#cfa226', null, 'AIR BASSE PRESSION   2 po   ID 51 mm', '#231f16'), { roughness: 0.62, clearcoat: 0.12, vertexColors: true }, 'rubber', { fine: 0.05 }, { ...boyau, crasse: 0.4 }),
-  'boyau-hp': () => M0('boyau-hp', 'hose', 0x2b2a29, () => boyauTexte('air-hp', '#2b2a29', '#a8201c', 'AIR HAUTE PRESSION   2 po   ID 51 mm', '#ece6da'), { roughness: 0.6, clearcoat: 0.15, vertexColors: true }, 'rubber', { fine: 0.06 }, boyau),
-  'boyau-eau': () => M0('boyau-eau', 'hose', 0x2b2a29, () => boyauTexte('eau', '#2b2a29', '#1f57a8', 'EAU   1 po   ID 25 mm', '#eef0f2'), { roughness: 0.6, clearcoat: 0.15, vertexColors: true }, 'rubber', { fine: 0.06 }, boyau),
+  'boyau-jaune': () => M0('boyau-jaune', 'hose', 0xd2a922, () => boyauTexte('air-bp', '#d2a922', null, 'AIR BASSE PRESSION   2 po   ID 51 mm', '#231f16'), { roughness: 0.72, clearcoat: 0.04, vertexColors: true }, 'rubber', { fine: 0.05 }, boyau),
+  'boyau-hp': () => M0('boyau-hp', 'hose', 0x2b2a29, () => boyauTexte('air-hp', '#2b2a29', '#a8281f', 'AIR HAUTE PRESSION   2 po   ID 51 mm', '#ece6da'), { roughness: 0.68, clearcoat: 0.06, vertexColors: true }, 'rubber', { fine: 0.06 }, boyau),
+  'boyau-eau': () => M0('boyau-eau', 'hose', 0x2b2a29, () => boyauTexte('eau', '#2b2a29', '#2a5c98', 'EAU   1 po   ID 25 mm', '#eef0f2'), { roughness: 0.68, clearcoat: 0.06, vertexColors: true }, 'rubber', { fine: 0.06 }, boyau),
   'gaine-600v': () => M0('gaine-600v', 'hose', 0x242424, () => boyauTexte('gaine600', '#242424', null, 'CÂBLE MINIER 600 V   TYPE SHD-GC', '#8c8a84'), { roughness: 0.58, clearcoat: 0.2, vertexColors: true }, 'rubber', { fine: 0.04 }, boyau),
   'gaine-commande': () => M0('gaine-commande', 'hose', 0x232323, null, { roughness: 0.6 }, 'rubber', null, { ...boyau, f: 8 }),
   // Conduit étanche gris de la photo : gaine lisse mate, poussière de roc collée.
@@ -120,12 +147,16 @@ const DEFS = {
   },
   toron: () => M0('toron', 'steel', 0xa9aaa6, null, { roughness: 0.42, metalness: 0.9 }, 'machined', { stretch: 1 }, { ...boyau, poussiere: 0.12, crasse: 0.55, f: 14 }),
   // Pièces de fonte et d'acier zingué des raccords.
-  fonteZinc: () => M0('fonteZinc', 'galva', 0xaaaca8, null, { roughness: 0.52, metalness: 0.78 }, 'cast', { fine: 0.05, wave: 0.01 }, { arete: 0.0007, eclats: 0.05, eraflures: 0.3, poussiere: 0.28, crasse: 0.55, f: 9, fond: 0xd2d2cc, fondMetal: 0.9, fondRugosite: 0.35 }),
+  fonteZinc: () => M0('fonteZinc', 'galva', 0xaaaca8, null, { roughness: 0.52, metalness: 0.78 }, 'cast', { fine: 0.05, wave: 0.01 }, { arete: 0.0007, eclats: 0.05, eraflures: 0.3, poussiere: 0.46, crasse: 0.75, f: 9, fond: 0xb9b8b1, fondMetal: 0.9, fondRugosite: 0.35 }),
   acierZinc: () => M0('acierZinc', 'zinc', 0xb3b4ae, null, { roughness: 0.38, metalness: 0.92 }, 'machined', null, { arete: 0.0004, eclats: 0, eraflures: 0.3, poussiere: 0.2, crasse: 0.5, f: 12, fond: 0xdadad4 }),
   boulon: () => M0('boulon', 'zinc', 0xb8b6a8, null, { roughness: 0.42 }, 'machined', null, { arete: 0.0003, eclats: 0, poussiere: 0.15, crasse: 0.5, f: 20 }),
   bouchon: () => M0('bouchon', 'red', 0xb3271d, null, { roughness: 0.5, clearcoat: 0.15 }, 'plastic', null, { arete: 0.0004, eclats: 0, poussiere: 0.3, crasse: 0.3, f: 10, fond: 0xd06a5c, fondMetal: 0 }),
   // Électricité.
-  rouge: () => M0('rouge', 'red', 0xb51419, null, { roughness: 0.42, clearcoat: 0.45 }, 'paint', { fine: 0.02 }, { arete: 0.0011, eclats: 0.12, eraflures: 0.35, poussiere: 0.17, crasse: 0.42, f: 2.6, fond: 0x6b625a, fondMetal: 0.35, fondRugosite: 0.6 }),
+  rouge: () => M0('rouge', 'red', 0x740d13, null, { roughness: 0.46, clearcoat: 0.35 }, 'paint', { fine: 0.02 }, { arete: 0.0009, eclats: 0.05, eraflures: 0.25, poussiere: 0.12, crasse: 0.1, f: 2.6, fond: 0x5d4f46, fondMetal: 0.35, fondRugosite: 0.6 }),
+  // Paroi : treillis galvanisé terni, plaques rouillées.
+  treillis: () => M0('treillis', 'galva', 0xcfccc2, null, { roughness: 0.6, metalness: 0.15 }, 'galva', null, { arete: 0, eclats: 0, poussiere: 0.25, crasse: 0.4, f: 5 }),
+  plaqueRouille: () => M0('plaqueRouille', 'steel', 0x6d4a38, null, { roughness: 0.82, metalness: 0.25 }, 'cast', { fine: 0.06 }, { arete: 0.0008, eclats: 0.3, poussiere: 0.3, crasse: 0.5, f: 9, fond: 0x8b857b }),
+  boulonNoir: () => M0('boulonNoir', 'steel', 0x5b5650, null, { roughness: 0.62, metalness: 0.6 }, 'machined', null, { arete: 0.0004, eclats: 0, poussiere: 0.25, crasse: 0.45, f: 14 }),
   galva: () => M0('galva', 'galva', 0x9a9c95, null, { roughness: 0.55 }, 'galva', null, { arete: 0.0008, eclats: 0.1, poussiere: 0.25, crasse: 0.6, f: 7, fond: 0xc6c6be }),
   inox: () => M0('inox', 'inox', 0xb9b6ac, null, { roughness: 0.36, metalness: 0.92 }, 'machined', { stretch: 12, fine: 0.018 }, { arete: 0.0005, eclats: 0, eraflures: 0.4, poussiere: 0.12, crasse: 0.55, f: 5, fond: 0xe0ded6, fondMetal: 0.9 }),
   gris: () => M0('gris', 'grey', 0x7f8487, null, { roughness: 0.5, clearcoat: 0.25 }, 'paintSatin', null, { arete: 0.0009, eclats: 0.18, eraflures: 0.35, poussiere: 0.25, crasse: 0.4, f: 6, fond: 0x8d8a84, fondMetal: 0.7, fondRugosite: 0.45 }),
@@ -157,12 +188,12 @@ function bruit(x, y, p) {
   const i = Math.floor(x), j = Math.floor(y), u = x - i, w = y - j, a = u * u * (3 - 2 * u), b = w * w * (3 - 2 * w), m = (k) => ((k % p) + p) % p;
   return (hache(i, m(j)) * (1 - a) + hache(i + 1, m(j)) * a) * (1 - b) + (hache(i, m(j + 1)) * (1 - a) + hache(i + 1, m(j + 1)) * a) * b;
 }
-const TERRE = new THREE.Color(0x6e665b);
+const TERRE = new THREE.Color(0x57514a);
 /**
  * Boyau ou câble : tube ouvert le long des points. relief(θ, s) : rayon local (feuillard, toron, spirale). tuile : mètres
- * par image. boue : [couleur du souple, hauteur salie] : boue séchée en bas, par plaques.
+ * par image. film : part du voile gris au-dessus de la boue (1 = plein). boue : [couleur du souple, hauteur salie] : boue séchée en bas, par plaques.
  */
-export function souple(points, r, m, { pas = 0.02, radial = 20, relief = null, tuile = 2, boue = null, graine = 0, haut = Y } = {}) {
+export function souple(points, r, m, { pas = 0.02, radial = 20, relief = null, tuile = 2, boue = null, graine = 0, haut = Y, torsion = 0, film: voile = 1 } = {}) {
   const c = points.isCurve ? points : new THREE.CatmullRomCurve3(points.map(V), false, 'centripetal');
   c.arcLengthDivisions = Math.max(400, points.length ? points.length * 8 : 400);
   const L = c.getLength(), n = Math.max(8, Math.round(L / pas)), P = c.getSpacedPoints(n);
@@ -172,14 +203,18 @@ export function souple(points, r, m, { pas = 0.02, radial = 20, relief = null, t
     T.copy(P[Math.min(n, i + 1)]).sub(P[Math.max(0, i - 1)]).normalize();
     N.addScaledVector(T, -N.dot(T)); if (N.lengthSq() < 1e-6) N.set(0, 0, 1).addScaledVector(T, -T.z); N.normalize(); B.crossVectors(T, N);
     const s = (i / n) * L;
+    // Gaine un peu vrillée : la bande et l'inscription tournent lentement autour du boyau.
+    const vrille = torsion * (0.09 * Math.sin(s * 1.1 + graine * 2) + 0.045 * s), plage = bruit(s * 0.9 + graine * 5.3, 0.5, 1e6), ligneBoue = boue ? boue[1] * (0.45 + 0.85 * plage) : 0;
     for (let j = 0; j <= radial; j++) {
       const a = (j / radial) * 2 * Math.PI, R = relief ? relief(a, s) : r;
       v.copy(P[i]).addScaledVector(N, Math.cos(a) * R).addScaledVector(B, Math.sin(a) * R);
-      pos.push(v.x, v.y, v.z); uv.push(s / tuile, 1 - j / radial);
+      pos.push(v.x, v.y, v.z); uv.push(s / tuile, 1 - j / radial + vrille);
       if (boue) {
-        const b = bruit(s * 5 + graine * 17, (j / radial) * 6, 6) * 0.6 + bruit(s * 19 + graine, (j / radial) * 14, 14) * 0.4;
-        const h = v.y / boue[1], t = Math.min(0.85, Math.max(0, 1.25 - h + 1.5 * (b - 0.5)) * 0.75 + 0.35 * Math.max(0, b - 0.62));
-        col.push(1 + (k[0] - 1) * t, 1 + (k[1] - 1) * t, 1 + (k[2] - 1) * t);
+        // Boue de sol : croûte jusqu'à une ligne déchiquetée, film gris au-dessus, éclaboussures rares, plages plus ou moins sales.
+        const u = j / radial, b1 = bruit(s * 5 + graine * 17, u * 6, 6), b2 = bruit(s * 19 + graine, u * 14, 14), h = (v.y - ligneBoue + 0.35 * boue[1] * (b1 + b2 - 1)) / (0.3 * boue[1]);
+        const bas = Math.min(1, Math.max(0, 0.5 - h)), film = v.y < 0.4 ? 0.3 + 0.62 * plage * b1 : 0.14 * b1, ecl = v.y < 0.6 ? Math.max(0, b2 - 0.62) * 2 * plage : 0;
+        const t = Math.min(0.94, Math.max(bas * (0.72 + 0.3 * b2), film * voile + ecl)), sec = 0.86 + 0.3 * b2;
+        col.push(1 + (k[0] * sec - 1) * t, 1 + (k[1] * sec - 1) * t, 1 + (k[2] * sec - 1) * t);
       }
     }
   }

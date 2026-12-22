@@ -2,6 +2,7 @@
 // clonée ensuite. Sauf mention, axe +Y et pied à l'origine.
 import { S, G, T, C, V, THREE, geoDe, fondre, versAxe, arc, prise, tz as tz0, tx as tx0 } from '../commun.js';
 
+import { filet, filetRond } from '../soudure.js';
 const cache = new Map();
 export const memo = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k).clone(); };
 /** Pose un objet d'axe +Y au point p, vers n. */
@@ -138,14 +139,9 @@ export const poser = (o, M) => { const g = G(o); M.decompose(g.position, g.quate
 export const local = (p, d, M) => { const q = prise(p, d); return { p: q.p.applyMatrix4(M), d: q.d.transformDirection(M) }; };
 export { geoDe };
 
-/** Cordon de soudure allégé (écailles larges, quatre pans) : les longs cordons du bras restent dans le budget. */
-export function soud(pts, e = 0.009, m = 'red') {
-  const c = new THREE.CurvePath(), v = pts.map(V); for (let i = 1; i < v.length; i++) c.add(new THREE.LineCurve3(v[i - 1], v[i]));
-  const n = Math.max(6, Math.min(30, Math.round(c.getLength() / (e * 1.6)))), g = new THREE.TubeGeometry(c, n, e / 2, 4, false), p = g.attributes.position, o = new THREE.Vector3(), q = new THREE.Vector3();
-  for (let i = 0; i <= n; i++) { c.getPointAt(i / n, o); const k = (i % 2 ? 1.02 : 0.84) * Math.min(1, 0.4 + Math.min(i, n - i) * 0.4); for (let j = 0; j <= 4; j++) { const a = i * 5 + j; q.fromBufferAttribute(p, a).sub(o).multiplyScalar(k).add(o); p.setXYZ(a, q.x, q.y, q.z); } }
-  g.computeVertexNormals(); g.userData.edgeAngle = 75;
-  const b = S.box(0.01, 0.01, 0.01, m); return new THREE.Mesh(g, b.material);
-}
+/** Cordon de soudure des tôles épaisses du bras : jambe de 8 à 14 mm, écailles lisibles. */
+export const soud = (pts, e = 0.009, m = 'red') => filet(pts, Math.max(0.011, e * 1.35), m, { leger: true });
+export const soudRond = (p, R, e = 0.011, axe = 'z') => T(G(filetRond(R, e, 'red', 32, { leger: true })), p, axe === 'x' ? [0, Math.PI / 2, 0] : [0, 0, 0]);
 
 // Tôles : trous ronds en polygones selon leur grosseur (les 40 côtés d'un cercle par défaut coûtent cher sur les couronnes).
 const rond = (h) => { if (Array.isArray(h[0])) return h; const n = h[2] < 0.012 ? 8 : h[2] < 0.03 ? 14 : h[2] < 0.05 ? 24 : 34; return Array.from({ length: n }, (_, i) => [h[0] + h[2] * Math.cos((-2 * Math.PI * i) / n), h[1] + h[2] * Math.sin((-2 * Math.PI * i) / n)]); };

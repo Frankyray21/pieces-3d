@@ -89,7 +89,8 @@ export function tracer() {
   run(10, [[t7[0] + 0.04, t7[1], t7[2]], [t7[0] + 0.075, t7[1], t7[2]], [t7[0] + 0.095, 1.12, -0.17], [-2.6, 1.099, -0.098], [-2.45, 1.099, -0.098], [-2.33, ...voie.b], [-1.14, ...voie.b], [-1.06, 1.01, -0.3], [-1.04, 1.03, -0.235], [-1.04, 1.112, -0.235]], { rc: 0.045 });
   p('27', poser(deutsch(4), [-1.04, 1.139, -0.235], [0, -1, 0]));
   run(10, [y7.b, [-0.9, 0.97, -0.352], [-0.8, 1.05, -0.4], [-0.8, 1.32, -0.47], [-0.8, 1.6, -0.5], [-0.668, 1.6, -0.5], [-0.668, 1.6, -0.62], [-0.696, 1.6, -0.62]], { rc: 0.035 }); p('20', poser(presseDIN(), [-0.714, 1.6, -0.62], [1, 0, 0]));
-  run(10, [y7.a, [-0.96, 0.9592, -0.3], [-0.96, 0.963, 0.35], [-0.945, 1.012, 0.42], [-0.93, 0.958, 0.52], [-0.858, 0.955, 0.56], [-0.856, 0.72, 0.62], [-0.85, 0.706, 0.81], [-0.7, 0.706, 0.82], [-0.52, 0.706, 0.85], [-0.45, 0.705, 0.955], [-0.425, 0.705, 0.955]], { rc: 0.035 });
+  run(10, [y7.a, [-0.96, 0.9592, -0.3], [-0.96, 0.963, 0.35], [-0.945, 1.012, 0.42], [-0.93, 0.958, 0.52], [-0.858, 0.955, 0.56], [-0.856, 0.72, 0.62], [-0.852, 0.706, 0.8], [-0.852, 0.706, 0.8965], [-0.8, 0.706, 0.8965], [-0.53, 0.706, 0.8965], [-0.48, 0.705, 0.955], [-0.425, 0.705, 0.955]], { rc: 0.03 });   // contourne le réservoir par l'arrière et longe sa face
+  att([-0.74, 0.706, 0.8965], [1, 0, 0], [0, 0, -1], 10); att([-0.58, 0.706, 0.8965], [1, 0, 0], [0, 0, -1], 10);
   p('19', poser(presse(R[12]), [-0.392, 0.705, 0.955], [-1, 0, 0])); p('15', reducteur([-0.422, 0.705, 0.955], [-1, 0, 0], R[12], R[10]));
 
   // ================= du boîtier arrière (P027) =================
@@ -143,8 +144,8 @@ export function tracer() {
   p('33', poser(fondre(S.lathe([[0, -0.012], [0.003, -0.012], [0.0036, -0.009], [0.003, -0.006], [0.003, 0.006], [0.0036, 0.009], [0.003, 0.012], [0, 0.012]], E.bleu, { seg: 12 }), T(S.cyl(0.0004, 0.034, 'steel', { seg: 5 }), [0, 0, 0])), [-1.632, 1.392, 0.348], [0, 1, 0.2]));
 
   // Colliers : [point, direction de la gaine, vers la tôle, rayon]
-  for (const x of [-2.2, -1.95, -1.7, -1.45, -1.2]) att([x, ...voie[1]], [1, 0, 0], [0, -1, 0], 23);
-  for (const x of [-2.1, -1.85, -1.6, -1.35]) att([x, ...voie[7]], [1, 0, 0], [0, -1, 0], 12);
+  for (const x of [-2.2, -1.87, -1.54, -1.2]) att([x, ...voie[1]], [1, 0, 0], [0, -1, 0], 23);
+  for (const x of [-2.1, -1.73, -1.35]) att([x, ...voie[7]], [1, 0, 0], [0, -1, 0], 12);
   for (const x of [-2.2, -1.95, -1.75]) att([x, 0.9616, 0.385], [1, 0, 0], [0, -1, 0], 17);
   for (const x of [-1.2, -1.4]) att([x, 0.9616, 0.39], [1, 0, 0], [0, -1, 0], 17);
   for (const x of [-0.42, -0.72]) att([x, l1, z1], [1, 0, 0], [0, 0, -1], 23);
@@ -162,7 +163,7 @@ export const LONGUEURS = () => Object.fromEntries(Object.entries(T0().G1).map(([
 const unir = (gs) => { const P = [], N = [], U = [], I = []; let b = 0; for (const g of gs) { P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); U.push(...g.attributes.uv.array); for (const i of g.index.array) I.push(i + b); b += g.attributes.position.count; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.userData.edgeAngle = 70; return g; };
 let geos = null;
 export function P077(api) {
-  const t = T0(), { part } = api; geos ??= Object.fromEntries(Object.entries(t.G1).map(([k, l]) => [k, unir(l.map((c) => tubeGeo(c, R[k], k > 12 ? 8 : 6, k > 12 ? 0.0042 : 0.0034)))]));
+  const t = T0(), { part } = api; geos ??= Object.fromEntries(Object.entries(t.G1).map(([k, l]) => [k, unir(l.map((c) => tubeGeo(c, R[k], k > 12 ? 10 : 8, k > 12 ? 0.0042 : 0.0034)))]));
   for (const k of [23, 17, 12, 10]) { const m = new THREE.Mesh(geos[k], E.anneaux); m.userData.noEdges = true; const g = G(m); if (k === 10) g.add(fondre(...t.fils.map(([p, r, c]) => tubeE(p, r, E[c], { rc: Math.max(0.012, 5.5 * r), radial: 6 })), ...t.bouts)); if (k === 12) g.add(fondre(t.masse), fondre(...t.passes.map((q) => passe(...q)))); part(REF[k], g, [0, 0, 0]); }
   const vu = {}; for (const [ref, o, e] of t.pieces) { part(ref, G(o), e ?? [0, 0.1, 0], { noLabel: !!vu[ref] }); vu[ref] = 1; }
   // Câble de communication (paire blindée) : visible à la sortie des gaines, au calculateur et au tableau

@@ -15,8 +15,14 @@ d'extincteur de 4 1/4 po (tailles courantes). En pouces, à environ 1 po près.
 | Extincteur | cylindre Ø 4 1/4 × 12, 14 5/8 hors tout | mesurée ; dos du robinet supposé |
 | Grillage | maille de 2, fil d'environ 0,16 | mesurée |
 
+Seconde ronde : toit blanc froid, coulures et chant sali au coin gauche, voile laiteux de la façade, d'après la photo ; soudures du
+grillage fondues dans les fils.
+
 Textes : l'inscription de la trousse est celle de la photo ; mode d'emploi, bouteilles et étiquettes d'inspection redessinés
 en français d'après leur disposition. Marque, numéros d'inventaire et écritures à la main volontairement absents.
 
 Boyau de l'extincteur : trop petit pour `audit-raccords.mjs`, contrôlé par calcul (22 décembre) : écart à l'axe nul au
 bout de la douille et en haut de la buse, enfoncé de 0,3 po dans chacune, à 0,33 po du cylindre au plus près.
+
+Dernier tour : chant du toit du même blanc que le dessus, à peine sali (P01) ; plus de longues éraflures ni de coulures ; soudures du
+grillage en bourrelets écrasés, inégaux.

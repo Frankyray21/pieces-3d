@@ -12,10 +12,10 @@ export const refonte = {
 };
 
 /** Vue d'ensemble : l'électricité contre le mur, l'air et l'eau au sol devant, le balisage plus loin. */
-export const POSE = { P03: [0, 0, 0], P01: [0.2, 0, 2.1], P02: [0.1, 0, 3.45], P04: [0.3, 0, 4.95] };
+export const POSE = { P03: [0, 0, 0], P01: [0, 0, 1.35], P02: [0.15, 0, 2.85], P04: [0.1, 0, 4.45] };
 function P00(api) {
   [['1', 'P01'], ['2', 'P02'], ['3', 'P03'], ['4', 'P04']].forEach(([ref, id]) => { const g = api.sub(id); g.position.set(...POSE[id]); api.part(ref, g, null); });
-  return { view: { dir: [0.34, 0.5, 0.8] } };
+  return { view: { dir: [0.26, 0.36, 0.9], cadre: { min: [-3.05, -0.1, 0.1], max: [3.4, 2.1, 4.5] } } };
 }
 
 const V4 = Object.fromEntries(Object.entries({ P01, P02, P03, P04 }).map(([k, f]) => [k, avecPatine(f)]));

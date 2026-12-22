@@ -170,12 +170,16 @@ export function conger(pts, r, n = 6, ferme = false) {
   return pts[0].length === 2 ? out.map((p) => [p.x, p.y]) : out;
 }
 
-/** Tôle découpée dans le plan XY (pouces), de z0 à z1, arêtes cassées ; trous ronds ou polygones. */
-export function tole(points, z0, z1, mat, trous = []) {
-  const k = ([x, y]) => [x * IN, y * IN];
-  const p = S.extrude(points.map(k), Math.abs(z1 - z0) * IN, mat, { center: false, holes: trous.map((h) => (Array.isArray(h[0]) ? h.map(k) : h.map((v) => v * IN))) });
-  p.geometry.translate(0, 0, Math.min(z0, z1) * IN);
-  return p;
+/** Tôle découpée dans le plan XY (pouces), de z0 à z1, arêtes cassées ; trous ronds ou polygones. arete : chanfrein imposé (po). */
+export function tole(points, z0, z1, mat, trous = [], arete = 0) {
+  const k = ([x, y]) => [x * IN, y * IN], e = Math.abs(z1 - z0) * IN, b = arete * IN;
+  const holes = trous.map((h) => (Array.isArray(h[0]) ? h.map(k) : h.map((v) => v * IN)));
+  if (!b) { const p = S.extrude(points.map(k), e, mat, { center: false, holes }); p.geometry.translate(0, 0, Math.min(z0, z1) * IN); return p; }
+  const f = new THREE.Shape(points.map((p) => new THREE.Vector2(...k(p))));
+  for (const h of holes) { const t = new THREE.Path(); if (Array.isArray(h[0])) t.setFromPoints(h.map((p) => new THREE.Vector2(...p))); else t.absarc(h[0], h[1], h[2], 0, 2 * Math.PI, true); f.holes.push(t); }
+  const g = new THREE.ExtrudeGeometry(f, { depth: e - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 1, curveSegments: 20 });
+  g.translate(0, 0, Math.min(z0, z1) * IN + b);
+  return maille(g, mat, { angle: 0.5 });
 }
 export const rect = (x0, x1, y0, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 /** Bloc à arêtes adoucies entre deux coins (pouces). */
@@ -187,15 +191,20 @@ export function bloc(x0, x1, y0, y1, z0, z1, mat, r = 0.03) {
 
 let graine = 1;
 /**
- * Cordon de soudure à écailles. pts : tracé (po) ; u, v : directions (vecteur, ou fonction du point) des deux faces à
- * souder ; jambe : côté du cordon (po). plat : soudure bout à bout, u = travers, v = dessus de la tôle.
+ * Cordon de soudure à la main. pts : tracé (po) ; u, v : directions (vecteur, ou fonction du point) des deux faces à
+ * souder ; creux : hauteur du sillon entre deux vaguelettes (1 = lisse) ; jambe : côté du cordon (po). plat : soudure bout à bout, u = travers, v = dessus de la tôle. Vaguelettes peu
+ * profondes, de pas et de largeur inégaux (pas : longueur moyenne d'une vaguelette, en jambes), départ épais, fin en cratère.
  */
-export function cordon(pts, u, v, jambe, mat, { ferme = false, plat = false, bombe = plat ? 0.22 : 0.2, pas = 0.55, grain = null } = {}) {
+export function cordon(pts, u, v, jambe, mat, { ferme = false, plat = false, bombe = plat ? 0.22 : 0.2, pas = 0.85, creux = 0.82, grain = null } = {}) {
   const P = pts.map(V), g0 = grain ?? graine++;
   if (ferme) P.push(P[0].clone());
   const L = [0];
   for (let i = 1; i < P.length; i++) L.push(L[i - 1] + P[i].distanceTo(P[i - 1]));
   const tot = L.at(-1), nE = Math.max(3, Math.round(tot / (jambe * pas))), st = 3, N = nE * st, m = 5, T = [], tri = [];
+  // Bornes des vaguelettes : pas inégal (± 30 %), ramené à la longueur du tracé.
+  const bornes = [0];
+  for (let e = 0; e < nE; e++) bornes.push(bornes[e] + 0.7 + 0.6 * alea(g0 * 7.3 + e * 1.9));
+  const kB = tot / bornes[nE];
   let k = 0;
   const lieu = (s) => {
     s = ferme ? ((s % tot) + tot) % tot : THREE.MathUtils.clamp(s, 0, tot);
@@ -203,14 +212,15 @@ export function cordon(pts, u, v, jambe, mat, { ferme = false, plat = false, bom
     return P[k].clone().lerp(P[k + 1], (s - L[k]) / (L[k + 1] - L[k] || 1));
   };
   const dirDe = (f, p) => (typeof f === 'function' ? V(f(p)) : V(f)).normalize();
+  const onde = (e) => 0.09 * Math.sin((e / nE) * 2 * Math.PI * (1 + Math.floor(alea(g0) * 3)) + g0) + 0.06 * Math.sin((e / nE) * 2 * Math.PI * (4 + Math.floor(alea(g0 + 5) * 4)) + 2 * g0);
   for (let i = 0; i <= N; i++) {
-    const ec = Math.floor((i % N) / st), ph = (i % st) / st, s = (i / N) * tot;
-    let j = jambe * (0.93 + 0.16 * alea(g0 * 17 + ec % nE)) * (ph === 0 ? 0.93 : 1);
-    const h = bombe * (ph === 0 ? 0.55 : ph < 0.5 ? 1.15 : 0.95);
-    if (!ferme) { const e = Math.min(i, N - i) / st; j *= Math.min(1, 0.45 + 0.4 * e); }
+    const e = Math.floor(i / st), ph = (i % st) / st, s = i === N ? tot : (bornes[e] + ph * (bornes[e + 1] - bornes[e])) * kB, ec = e % nE;
+    let j = jambe * (1 + onde(e + ph) + 0.07 * (alea(g0 * 17 + ec) - 0.5)) * (ph === 0 ? 0.975 : 1);
+    let h = bombe * (ph === 0 ? creux : ph < 0.5 ? 1.08 : 1) * (0.9 + 0.2 * alea(g0 * 3 + ec * 5));
+    if (!ferme) { const b = Math.min(i, N - i) / st; j *= Math.min(1, 0.55 + 0.45 * b); if (i > N - 2 * st) h *= 0.7; }
     const ligne = [];
     for (let q = 0; q < m; q++) {
-      const t = q / (m - 1), arc = 4 * t * (1 - t), p = lieu(s + (arc - 0.6) * jambe * pas * 0.55), U = dirDe(u, p), W = dirDe(v, p);
+      const t = q / (m - 1), arc = 4 * t * (1 - t), p = lieu(s + (arc - 0.6) * jambe * pas * 0.5), U = dirDe(u, p), W = dirDe(v, p);
       if (plat) p.addScaledVector(U, j * (t - 0.5)).addScaledVector(W, j * h * arc - 0.006);
       else p.addScaledVector(U, j * (1 - t) + (q === m - 1 ? -0.01 : 0)).addScaledVector(W, j * t + (q === 0 ? -0.01 : 0)).addScaledVector(U.clone().add(W), j * h * arc * 0.7);
       ligne.push(p.multiplyScalar(IN));

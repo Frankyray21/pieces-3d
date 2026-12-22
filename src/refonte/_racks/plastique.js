@@ -57,11 +57,11 @@ export const rect = (L, P) => [[-L / 2, -P / 2], [L / 2, -P / 2], [L / 2, P / 2]
  * chaque ligne est jointe à la suivante. ton(p, i, j) : couleur du sommet (gris 0 à 1 ou [r, v, b]). Pli : angle au-delà
  * duquel une arête reste vive. Les lignes tournent de sorte que la face regarde dehors quand le profil monte par l'extérieur.
  */
-export function peau(lignes, { ferme = true, ton = null, pli = 0.6, inverse = false, u0 = 0 } = {}) {
+export function peau(lignes, { ferme = true, ton = null, pli = 0.6, inverse = false, u0 = 0, reference = null } = {}) {
   const N = lignes[0].pts.length, M = ferme ? N + 1 : N, pos = [], uv = [], col = [], idx = [];
   let l = [0];
   const longueur = (q) => q.reduce((t, b, i) => { const c = q[(i || q.length) - 1]; return t + Math.hypot(b[0] - c[0], b[1] - c[1], b[2] - c[2]); }, 0);
-  const ref = lignes.reduce((m, { pts }) => { const t = longueur(pts); return t > m[0] ? [t, pts] : m; }, [0, lignes[0].pts])[1]; // la plus longue ligne donne u
+  const ref = reference || lignes.reduce((m, { pts }) => { const t = longueur(pts); return t > m[0] ? [t, pts] : m; }, [0, lignes[0].pts])[1]; // la plus longue ligne donne u
   for (let i = 1; i < M; i++) { const a = ref[i - 1], b = ref[i % N]; l.push(l[i - 1] + Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])); }
   const tot = l[M - 1] || 1;
   lignes.forEach(({ pts, v }, j) => {
@@ -256,6 +256,55 @@ export function eraflures(g, L, H, n, l, couleur, { a = 0, jeu = 0.5, zone = () 
     const x = u * L, y = (1 - v) * H, b = (h() - 0.5) * d * 0.2;
     g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + d * 0.5 * Math.cos(t) - b * Math.sin(t), y + d * 0.5 * Math.sin(t) + b * Math.cos(t), x + d * Math.cos(t), y + d * Math.sin(t)); g.stroke();
   }
+}
+
+/**
+ * Coulures d'un liquide sale sous un bord (v0) : filets de largeur, de longueur et de force toutes différentes, par paquets,
+ * qui s'effacent vers le bas ; tirés d'un bruit, sans forme répétée. long : longueur au plus (part de la hauteur).
+ */
+export function ruissellement(g, L, H, rvb, v0, { graine = 1, long = 0.2, force = 0.5, seuil = 0.55, paquets = 7, fins = 130, l = 2048, h = 512 } = {}) {
+  const gros = bruit(graine, paquets, 1, 2), fin = bruit(graine + 1, fins, 1, 2), lg = bruit(graine + 2, fins >> 1, 1, 2), grain = bruit(graine + 3, fins, 14, 2), derive = bruit(graine + 4, 24, 5, 2);
+  voile(g, L, H, rvb, (u, v) => {
+    const q = u + 0.004 * (derive(u, v) - 0.5), t = (v0 - v) / (long * (0.12 + 0.88 * lg(q, 0) ** 1.6) * (0.35 + 0.65 * gros(q, 0)));
+    if (t < 0 || t > 1) return 0;
+    return force * lisse(seuil, seuil + 0.22, fin(q, 0) * 0.62 + gros(q, 0) * 0.38) * (1 - t) ** 0.8 * lisse(0, 0.06, t) * (0.45 + 0.9 * grain(q, v));
+  }, { graine, p: 2, q: 2, o: 1, l, h });
+}
+/** Frottements : groupes de petites marques inégales et brisées, là où un objet a raclé (zone : 0 à 1). d : étendue d'un groupe (px). */
+export function frottis(g, L, H, n, d, couleur, { graine = 1, zone = () => 1, force = 0.4, e = 1.6, penche = 0.35 } = {}) {
+  const h = hasard(graine); g.lineCap = 'round';
+  for (let i = 0; i < n; i++) {
+    let u = h(), v = h(); for (let k = 0; k < 12 && h() > zone(u, v); k++) { u = h(); v = h(); }
+    const a = (h() < 0.7 ? 0 : Math.PI / 2) + (h() - 0.5) * 2 * penche, m = 3 + Math.floor(20 * h() ** 2), D = d * (0.3 + h()), c = Math.cos(a), s = Math.sin(a);
+    for (let k = 0; k < m; k++) {
+      const p = (h() + h() - 1) * D * 0.4, q = (h() + h() - 1) * D * 0.7, l = D * (0.05 + 0.5 * h() ** 3), f = force * (0.25 + 0.75 * h()), b = (h() - 0.5) * 0.12;
+      let x = u * L + q * c - p * s, y = (1 - v) * H + q * s + p * c;
+      const pas = 3 + 3 * h(); for (let t = 0; t < l; t += pas) {
+        const o = Math.sin(Math.PI * Math.min(1, (t + pas) / l)) * (h() < 0.2 ? 0 : 1);
+        g.strokeStyle = `rgba(${couleur},${f * o})`; g.lineWidth = e * (0.35 + 0.9 * h()); g.beginPath(); g.moveTo(x, y); x += pas * Math.cos(a + b * t / l); y += pas * Math.sin(a + b * t / l); g.lineTo(x, y); g.stroke();
+      }
+    }
+  }
+}
+
+/** Griffes isolées : traits courbes, effilés aux deux bouts, de longueurs et de sens tous différents ; jamais en paquet. lmax en px. */
+export function griffes(g, L, H, n, lmax, couleur, { graine = 1, zone = () => 1, force = 0.45, e = 1.6 } = {}) {
+  const h = hasard(graine);
+  for (let i = 0; i < n; i++) {
+    let u = h(), v = h(); for (let k = 0; k < 16 && h() > zone(u, v); k++) { u = h(); v = h(); }
+    const l = lmax * (0.12 + 0.88 * h() ** 2.5), a = (h() < 0.65 ? 0.25 : 1.35) * (h() < 0.5 ? -1 : 1) * (0.2 + 1.2 * h()), b = (h() - 0.5) * 1.1, w = e * (0.5 + h()), m = 14, A = [], B = [];
+    let x = u * L, y = (1 - v) * H;
+    for (let k = 0; k <= m; k++) { const t = k / m, q = a + b * t, d = w * Math.sin(Math.PI * t) ** 0.7 * (0.7 + 0.5 * h()) / 2; A.push([x - d * Math.sin(q), y + d * Math.cos(q)]); B.unshift([x + d * Math.sin(q), y - d * Math.cos(q)]); x += (l / m) * Math.cos(q); y += (l / m) * Math.sin(q); }
+    g.fillStyle = `rgba(${couleur},${force * (0.4 + 0.6 * h())})`; g.beginPath(); for (const p of [...A, ...B]) g.lineTo(...p); g.fill();
+  }
+}
+/**
+ * Taches franches : plaques à bord net et découpé, plus denses sur leur pourtour, tirées d'un seuil sur un bruit rond (px, py
+ * cases en u et v). quantite(u, v) : 0 rien, 1 presque tout couvert ; bord : douceur du contour.
+ */
+export function taches(g, L, H, rvb, quantite, { graine = 1, p = 9, q = 4, o = 6, force = 0.6, bord = 0.03, l = 2048, h = 1024 } = {}) {
+  const fond = bruit(graine + 1, p * 3, q * 3, 3);
+  voile(g, L, H, rvb, (u, v, n) => { const c = quantite(u, v), s = 0.78 - 0.45 * c, t = lisse(0, 0.08, c) * lisse(s, s + bord, n); return t && force * t * (0.35 + 0.65 * lisse(0.25, 0.75, fond(u, v)) + 0.3 * lisse(s + 2.5 * bord, s, n)); }, { graine, p, q, o, l, h });
 }
 
 /** Police des étiquettes. */

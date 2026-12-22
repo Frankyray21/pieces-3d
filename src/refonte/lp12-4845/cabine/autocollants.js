@@ -52,8 +52,8 @@ export function P185(api) {
   for (const s of [-1, 1]) a('9', picto('d9', 0.105, 0.05, ['GREASE PINS', 'WEEKLY'], D.graisse), [0.42, 0.51, s * 0.3016], [-0.5, 0, s * 0.866], [0, 1, 0], 0.08, { noLabel: s > 0 });
   a('10', picto('d10', 0.09, 0.045, ['GREASE PINS', 'WEEKLY'], D.graisse), ...hautG(-0.35));
   const art = () => picto('d11', 0.27, 0.1, ['WARNING', 'ARTICULATION AREA', 'KEEP CLEAR'], D.triangle, { f: '#e98a10', e: '#121314' }), art2 = () => picto('d11b', 0.15, 0.056, ['WARNING', 'ARTICULATION AREA', 'KEEP CLEAR'], D.triangle, { f: '#e98a10', e: '#121314' });
-  for (const s of [-1, 1]) a('11', art(), [0.5, s < 0 ? 0.778 : 0.73, s * 0.3478], [-0.5, 0, s * 0.866], [0, 1, 0], 0.08, { noLabel: s > 0 });
-  a('11', art2(), [-0.56, 0.86, -0.774], [0.6, 0, -0.8], [0, 1, 0], 0.08, { noLabel: true }); a('11', art2(), [-0.6, 0.72, ZR], [0, 0, 1], [0, 1, 0], 0.08, { noLabel: true });
+  for (const s of [-1, 1]) a('11', art(), [0.5, 0.742, s * 0.3478], [-0.5, 0, s * 0.866], [0, 1, 0], 0.08, { noLabel: s > 0 });
+  a('11', art2(), [-0.56, 0.86, -0.774], [0.6, 0, -0.8], [0, 1, 0], 0.08, { noLabel: true }); a('11', art2(), [-0.62, 0.81, ZR], [0, 0, 1], [0, 1, 0], 0.08, { noLabel: true });
   a('12', bandeau('d12', 0.09, 0.046, 'HYDRAULIC', ['CLOSED LOOP TANK'], { t: '#141414' }), ...hautG(-0.78));
   a('13', bandeau('d13', 0.08, 0.045, 'HYDRAULIC', ['PRESSURE FILTER'], { t: '#141414' }), ...hautG(-0.47));
   a('14', bandeau('d14', 0.1, 0.05, 'FIRE SUPPRESSION', ['ACTUATOR']), sur(-1.2, -0.76), nA(-1), [0, 0, 1]);

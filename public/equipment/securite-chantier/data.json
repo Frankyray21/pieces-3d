@@ -39,7 +39,7 @@
   ],
   [
    "Casings",
-   "Tube d'acier de 8 5/8 po (paroi de 3/8 po) à collerette de 11 1/2 po, peint rouge, 100 à 200 mm hors sol, modélisé sur 150 mm sous le sol"
+   "Tube d'acier de 8 5/8 po (paroi de 3/8 po) à collerette de 11 1/2 po, peint rouge, 60 à 200 mm hors sol ; coupé au ras du sol dans cette vue (150 mm de plus dans les fichiers GLB)"
   ],
   [
    "Couvercle de trou",
@@ -85,7 +85,7 @@
     "PH5",
     "PH6"
    ],
-   "note": "Le lot complet disposé comme sur une place de travail, d'après les six photos du client : barricade et affiches au fond, cône, casings et couvercles au sol, boîte de cadenassage au mur, extincteur et trousse, protection antichute. Les supports (grillage, mur, ancrage du bloc rétractable, porteur du harnais) ne sont pas modélisés. Chaque article s'ouvre sur sa page ; le fichier GLB de chacun, en mètres, est dans le dossier unreal/ de l'équipement.",
+   "note": "Le lot complet disposé comme sur une place de travail, d'après les six photos du client : barricade et affiches au fond, cône, casings et couvercles au sol, boîte de cadenassage au mur, extincteur et trousse, protection antichute. Deux bouts de treillis fixés à la paroi par des boulons d'ancrage à plaque (photos PH1, PH3 et PH6) portent ce qui pend : ruban, boîte, bloc rétractable, harnais. Le sol de galerie d'un seul tenant, le roc et le treillis sont un décor, hors du lot ; la paroi s'efface quand on regarde de derrière ; le crochet du bloc suit ceux de PH1, l'étrier du harnais est supposé. La disposition est libre : aucune photo ne montre le lot réuni. Chaque article s'ouvre sur sa page ; le fichier GLB de chacun, en mètres, est dans le dossier unreal/ de l'équipement.",
    "parts": [
     [
      "1",
@@ -286,7 +286,7 @@
     "PH3",
     "PH6"
    ],
-   "note": "Bouts de tube d'acier peints rouge, enfoncés au collet des trous (photos PH1, PH3 et PH6). Pris de 8 5/8 po de diamètre extérieur (tube de 8 po, paroi de 3/8 po) d'après leur taille sur les photos : à mesurer. Sortie de 100 à 200 mm hors sol ; le tube est modélisé sur 150 mm sous le sol (à enfoncer dans le plancher dans Unreal) ; collerette soudée au bout, un peu cognée (11 1/2 po, estimée sur PH1, PH3 et PH6 : à mesurer) ; dehors gris de boue, dedans rouge et sale, eau boueuse à 120 mm sous le sol.",
+   "note": "Bouts de tube d'acier peints rouge, enfoncés au collet des trous (photos PH1, PH3 et PH6). Pris de 8 5/8 po de diamètre extérieur (tube de 8 po, paroi de 3/8 po) d'après leur taille sur les photos : à mesurer. Sortie de 60 à 200 mm hors sol : sur les photos, la plupart sont presque au ras du sol, un ou deux dépassent davantage. Le sol de boue autour des tubes est un décor ; le tube s'arrête à cette hauteur (les fichiers GLB pour Unreal ont 150 mm de plus, à enfoncer dans le plancher). Collerette soudée au bout, un peu cognée (11 1/2 po, estimée sur PH1, PH3 et PH6 : à mesurer) ; dehors gris de boue, rouge sous la collerette ; deux tubes sont remplis de déblais, comme sur PH1, l'autre a de l'eau boueuse au fond.",
    "parts": [
     [
      "1",
@@ -294,7 +294,7 @@
      3,
      "CASING, tube d'acier de 8 5/8 po peint rouge",
      {
-      "note": "Trois sorties différentes : 100, 150 et 200 mm."
+      "note": "Trois sorties différentes : 60, 110 et 200 mm."
      }
     ]
    ]
@@ -307,7 +307,7 @@
     "PH1",
     "PH6"
    ],
-   "note": "Disque d'acier coupé au chalumeau, Ø 30 po × 1/2 po (estimé sur PH1, à côté des casings), percé de trous (deux de 1 1/2 po pour le crochet, quatre de 1 po). Rouge frotté sous une boue grise, bord rouillé (PH1). Légèrement voilé.",
+   "note": "Disque d'acier coupé au chalumeau, Ø 30 po × 1/2 po (estimé sur PH1, à côté des casings), percé de trous (deux de 1 1/2 po pour le crochet, quatre de 1 po). Rouge frotté en traînées sous une boue grise granuleuse, bord rouillé (PH1). Légèrement voilé.",
    "parts": [
     [
      "1",
@@ -380,7 +380,7 @@
    "titleFr": "Protection contre les chutes",
    "pn": "",
    "sheets": [],
-   "note": "Harnais complet montré porté (forme d'un travailleur de taille moyenne, sans le corps) : sangles de polyester jaune à bande noire de 1 3/4 po, bretelles croisées au dos sur une plaque dorsale, anneau en D dorsal forgé de 2 5/8 po, sangle de poitrine, tours de cuisse et sangle sous-fessière, boucles à passant. Longe de 6 pi à absorbeur d'énergie accrochée à l'anneau dorsal : mousqueton à double verrouillage, absorbeur dans sa housse, sangle tubulaire qui pend et repose au sol, crochet à armature au bout. Bloc rétractable (enrouleur-dérouleur) de Ø 9 po : carter, émerillon et mousqueton d'ancrage en haut, câble galvanisé de 1/8 po sorti de 450 mm, butée et mousqueton. Point d'ancrage non modélisé. Formats courants ; pas de photo du client.",
+   "note": "Harnais complet montré porté (forme d'un travailleur de taille moyenne, sans le corps) : sangles de polyester jaune à bande noire de 1 3/4 po, bretelles croisées au dos sur une plaque dorsale, anneau en D dorsal forgé de 2 5/8 po, sangle de poitrine, tours de cuisse et sangle sous-fessière, boucles à passant. Longe de 6 pi à absorbeur d'énergie accrochée à l'anneau dorsal : mousqueton à double verrouillage, absorbeur dans sa housse, sangle tubulaire qui pend et repose au sol, crochet à armature au bout. Bloc rétractable (enrouleur-dérouleur) de Ø 9 po : carter, émerillon et mousqueton d'ancrage en haut, câble galvanisé de 1/8 po sorti de 450 mm, butée et mousqueton. Point d'ancrage non modélisé sur cette page ; dans la vue d'ensemble, le harnais et le bloc sont accrochés au treillis de la paroi. Formats courants ; pas de photo du client.",
    "parts": [
     [
      "1",

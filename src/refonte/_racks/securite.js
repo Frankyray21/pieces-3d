@@ -32,6 +32,16 @@ export function bruit(x, y) {
 export function fbm(x, y, n = 4) { let s = 0, a = 0.5, t = 0; for (let i = 0; i < n; i++) { s += a * bruit(x + i * 17.3, y + i * 9.1); t += a; a *= 0.5; x *= 2.03; y *= 2.01; } return s / t; }
 export const rampe = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
+/** Champ lent fn(u, v), calculé sur une grille de m cases puis interpolé : un bruit large coûte ainsi une lecture par point. */
+export function grossier(fn, m = 160) {
+  let T = null; const n = m + 1;
+  return (u, v) => {
+    if (!T) { T = new Float32Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) T[j * n + i] = fn(i / m, j / m); }
+    const x = Math.min(m - 1e-4, Math.max(0, u * m)), y = Math.min(m - 1e-4, Math.max(0, v * m)), i = x | 0, j = y | 0, a = x - i, b = y - j, k = j * n + i;
+    return (T[k] * (1 - a) + T[k + 1] * a) * (1 - b) + (T[k + n] * (1 - a) + T[k + n + 1] * a) * b;
+  };
+}
+
 // ------------------------------------------------------------------ textures
 
 const toile = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -116,7 +126,7 @@ export const M = {
   chrome: () => metal('chrome-secu', 0xd6d9db, 1, 0.14, 'chrome'),
   acier: () => metal('acier-secu', 0xa9acad, 1, 0.36),
   zinc: () => metal('zinc-secu', 0xc2c6c8, 0.75, 0.42, 'machined', { tint: 0.09 }),
-  galva: () => metal('galva-secu', 0xbcc0c0, 0.4, 0.5, 'galva', { tint: 0.14 }),
+  galva: () => metal('galva-secu', 0xa8aeb2, 0.4, 0.55, 'galva', { tint: 0.06, tache: 0.14, fleur: 0.02, cs: 5 }),
   alu: () => metal('alu-secu', 0xc4c7c8, 0.7, 0.42, 'machined', { tint: 0.1 }),
   laiton: () => metal('laiton-secu', 0xc29a4b, 1, 0.34),
   forge: () => metal('acier-forge', 0xb2b5b3, 0.8, 0.4, 'cast', { fine: 0.03 }),
@@ -273,6 +283,59 @@ export class Lot {
     return G;
   }
 }
+// ------------------------------------------------------------------ roc, béton projeté, sol de galerie (décor, mètres)
+
+/** Bruit qui se répète toutes les p cases (p entier) : image raccordable. */
+const bruitP = (x, y, p, d = 0) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b), t = (q, r) => TAB[((((r % p) + p) % p) + d & 255) * NB + ((((q % p) + p) % p) + 3 * d & 255)]; const m = t(i, j), n = t(i + 1, j), o = t(i, j + 1), q = t(i + 1, j + 1); return m + (n - m) * u + (o - m) * v + (m - n - o + q) * u * v; };
+/** Grain minéral, image de 0,7 m : sable serré, gravier en relief, trous ; teinte moyenne grise, colorée par sommet. */
+const TUILE_ROC = 0.7;
+export const matRoc = () => surface('roc-projete', 0x9c9a95, 512, (u, v) => {
+  // Trames obliques et décalées par un bruit large : aucun quadrillage visible.
+  const l = bruitP(u * 13, v * 13, 13, 150), l2 = bruitP(u * 11, v * 11, 11, 200), a = u + 0.014 * l, b = v + 0.014 * l2;
+  const s = bruitP(a * 190, b * 190, 190), g = bruitP((a + b) * 61, (b - a) * 61, 61, 40), c = bruitP((a + 2 * b) * 14, (b - 2 * a) * 14, 14, 90);
+  const gr = rampe(0.62, 0.78, g), tr = rampe(0.3, 0.14, g) * rampe(0.35, 0.6, c), h = 0.3 * s + 0.3 * g + 0.25 * c + 0.15 * l, k = 112 + 80 * h + 26 * gr * (0.4 + s) - 44 * tr;
+  return [k, k * 0.985, k * 0.95, Math.min(1, h * 0.8 + 0.25 * gr - 0.3 * tr + 0.1), 0.95];
+}, { vertexColors: true, bumpScale: 1.7 });
+/** Arête vive : 1 sur la crête, 0 au creux. */
+const crete = (x, y) => 1 - Math.abs(2 * bruit(x, y) - 1);
+/** Creux rugueux du roc (m, ≥ 0) : écailles anguleuses de plus en plus fines. */
+export const ecailles = (x, y) => { const a = x + 0.09 * bruit(x * 4 + 9, y * 4), b = y + 0.09 * bruit(x * 4, y * 4 + 5); return 0.034 * (1 - crete(a * 3.1 + 0.6 * b, b * 3.6)) + 0.022 * (1 - crete(a * 8.3 + 11, b * 7.1 - 0.5 * a)) + 0.013 * (1 - crete(a * 19 + 5, b * 17)) + 0.012 * bruit(a * 41, b * 41 + 3); };
+/**
+ * Pan minéral à contour cassé, face vers +Z : x0..x1, y0..y1, pas (m) ; relief(x, y) → z ; teinte(x, y) → facteur ou [r, g, b] ;
+ * bords [gauche, droite, bas, haut] : profondeur du contour cassé, 0 = droit ; ep : épaisseur de la cassure visible au chant.
+ */
+export function pan({ x: [x0, x1], y: [y0, y1], pas = 0.024, relief, teinte = () => 1, bords = [0.14, 0.14, 0, 0.16], ep = 0.13, graine = 1 }) {
+  const lx = x1 - x0, ly = y1 - y0, nx = Math.round(lx / pas), ny = Math.round(ly / pas), P = [], C = [], U = [], I = [];
+  // Contour en écailles : grands décrochements, puis dents plus fines.
+  const dent = (t, k) => (t * 0 + 0.62 * crete(t * 2.1 + k * 7.3 + graine, k + 0.5) ** 1.5 + 0.28 * crete(t * 6.7 + k, graine + 2.5) + 0.14 * crete(t * 19 + k, graine + 5.5));
+  const g = (w) => bords[0] * dent(w * ly, 1), d = (w) => bords[1] * dent(w * ly, 2), b = (u) => bords[2] * dent(u * lx, 3), h = (u) => bords[3] * dent(u * lx, 4);
+  const met = (x, y, z, f) => { const t = teinte(x, y), c = Array.isArray(t) ? t : [t, t, t]; P.push(x, y, z); U.push(x / TUILE_ROC, y / TUILE_ROC); C.push(c[0] * f, c[1] * f, c[2] * f); };
+  const place = (i, j) => { const u = i / nx, w = j / ny, xa = x0 + g(w), xb = x1 - d(w), ya = y0 + b(u), yb = y1 - h(u); return [xa + (xb - xa) * u, ya + (yb - ya) * w]; };
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const [x, y] = place(i, j); met(x, y, relief(x, y), 1); }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const p = j * (nx + 1) + i, q = p + nx + 1; if ((i * 7 + j * 5 + ((i * j) % 3)) & 1) I.push(p, p + 1, q, p + 1, q + 1, q); else I.push(p, p + 1, q + 1, p, q + 1, q); }
+  // Chant : cassure anguleuse vers l'arrière, tout autour.
+  const tour = []; for (let i = 0; i < nx; i++) tour.push([i, 0]); for (let j = 0; j < ny; j++) tour.push([nx, j]); for (let i = nx; i > 0; i--) tour.push([i, ny]); for (let j = ny; j > 0; j--) tour.push([0, j]);
+  const N = tour.length, o = P.length / 3, R = 4, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  for (let r = 0; r <= R; r++) for (let k = 0; k <= N; k++) {
+    const [i, j] = tour[k % N], [x, y] = place(i, j), t = r / R, e = r ? 0.03 * (crete(k * 0.19 + r * 3.7, r * 1.3 + graine) - 0.75) : 0, lat = i === 0 || i === nx;
+    const X = x + (lat ? Math.sign(x - cx) * e : 0), Y = y + (lat ? 0 : Math.sign(y - cy) * e), z = relief(x, y) - ep * t * (0.8 + 0.4 * bruit(k * 0.13, r + graine));
+    met(X, Y, z, 0.8 + 0.3 * bruit(k * 0.7, r * 2.1)); U[U.length - 2] = (k * pas) / TUILE_ROC; U[U.length - 1] = (ep * t) / TUILE_ROC;
+  }
+  for (let r = 0; r < R; r++) for (let k = 0; k < N; k++) { const p = o + r * (N + 1) + k, q = p + N + 1; I.push(p, q, p + 1, p + 1, q, q + 1); }
+  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); G.setIndex(I); G.computeVertexNormals(); G.userData.edgeAngle = 180;
+  const m = new THREE.Mesh(G, matRoc()); m.userData.noEdges = true; return m;
+}
+const OEIL = new THREE.Vector3();
+/** Paroi vue en coupe : l'appui (roc, treillis, plaques) ne se dessine que si l'œil est du côté de la galerie (z > −0,12 m dans le
+ *  repère de `o`) ; de derrière, on voit les objets accrochés sans rien devant. */
+export function devantSeulement(o) {
+  o.traverse((q) => {
+    if (!q.isMesh) return; q.userData.noEdges = true;
+    q.onBeforeRender = (_r, _s, camera) => { OEIL.setFromMatrixPosition(camera.matrixWorld); o.worldToLocal(OEIL); q.geometry.setDrawRange(0, OEIL.z > -0.12 ? Infinity : 0); };
+  });
+  return o;
+}
+
 const ORIGINE = new THREE.Object3D();
 /** Neuf et un peu sale (poussière de roc) sur les matières sans image. */
 export function salir(o, { poussiere = 0.25, solY = 0, graisse = 0.12 } = {}) { usureCubex(o, { neuve: true, poussiere, solY, graisse, reference: ORIGINE }); return o; }

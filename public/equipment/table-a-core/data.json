@@ -34,7 +34,7 @@
       "titleFr": "Table à carottes",
       "pn": "C16080960",
       "sheets": ["P001", "P002"],
-      "note": "Modèle 3D tiré du fichier d'assemblage SolidWorks C16080960.SLDASM de Foresco (facettes exactes de chaque pièce, positions de l'assemblage), monté et rendu dans Blender. Repères 1 à 7 : articles de la nomenclature du plan, où toutes les pièces portent le titre « PLAQUE » ; les descriptions entre parenthèses décrivent la pièce d'après sa forme. Le contreplaqué (repère 8) est dans le modèle mais pas dans la nomenclature. Montrée en aluminium nu, le matériau de la nomenclature (le modèle CAO est coloré en rouge ; le plan ne précise pas de fini).",
+      "note": "Modèle 3D redessiné tôle par tôle d'après le plan, le développé de la jupe et les cotes mesurées sur l'assemblage SolidWorks C16080960.SLDASM de Foresco. Les cordons de soudure sont supposés : ni le plan ni la CAO ne les montrent. Repères 1 à 7 : articles de la nomenclature du plan, où toutes les pièces portent le titre « PLAQUE » ; les descriptions entre parenthèses décrivent la pièce d'après sa forme. Le contreplaqué (repère 8) est dans le modèle mais pas dans la nomenclature. Montrée en aluminium nu, le matériau de la nomenclature (le modèle CAO est coloré en rouge ; le plan ne précise pas de fini).",
       "parts": [
         ["1", "C16080961", 1, "PLAQUE (jupe pliée : façade ouverte, côtés découpés « MRI », quatre pieds)", {"note": "Aluminium 6061-T6, 3/16 po. Développé 114 1/2 × 33 5/8 po (plan C16080961)."}],
         ["2", "C16080962", 1, "PLAQUE (tablette du bas, 63 1/2 × 23 1/8 po)", {"note": "Aluminium 6061-T6. Cotes de la coupe B-B."}],

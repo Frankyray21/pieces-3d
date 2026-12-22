@@ -543,6 +543,8 @@ export function creerScene(conteneur, qualite) {
   const fige = (now) => enPause() && now - tAction > REPLACER && !(coupeOuverte() && ecranSim.querySelector('.sm-seq:not([hidden])'));
   const coupeOuverte = () => !!ecranSim?.classList.contains('avec-coupe');
   const vueCachee = () => coupeOuverte() && !!ecranSim.querySelector('.sm-coupe.grande');
+  // coupe agrandie au repos (coupe-fluide.js) et machine en pause : rien ne bouge nulle part
+  const toutDort = () => enPause() && coupeOuverte() && !!ecranSim.querySelector('.sm-coupe.grande.au-repos');
 
   // ---------------------------------------------------------------- contexte graphique perdu
 
@@ -673,8 +675,8 @@ export function creerScene(conteneur, qualite) {
     requestAnimationFrame(image);
     // page cachée, ou préparation de l'affichage (compilation sous l'écran de chargement) : rien n'est dessiné
     if (document.hidden || prepare || perdu) { dernier = now; tDessin = tMesure = 0; return; }
-    // au repos : l'état n'est relu que 10 fois par seconde (sauf coupe ouverte : elle garde son rythme)
-    if (repos && !coupeOuverte() && now - tRelu < REPOS.relire) return;
+    // au repos : l'état n'est relu que 10 fois par seconde (coupe ouverte : elle garde son rythme, sauf au repos elle aussi)
+    if (now - tRelu < REPOS.relire && (toutDort() || (repos && !coupeOuverte()))) return;
     tRelu = now;
     // mesure pour l'allègement : temps écoulé depuis la dernière image dessinée (voir adapter())
     if (tDessin) {

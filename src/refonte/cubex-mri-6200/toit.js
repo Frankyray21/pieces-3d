@@ -7,6 +7,9 @@ const Lx = 87 * PO, Lz = 39 * PO, W2 = 2 * PO, YC = 27 * PO, YA = YC - PO, xg = 
 const EP = PO / 8, YS = YC + 0.0008, XT = xg + (35.8125 + 3) * PO;          // XT : axe de la traverse (35 13/16 po entre tubes)
 const X0 = -1.1445, X1 = 1.1705, ZB = 22.0625 * PO, PLI = 0.0365;           // tôles : 91 1/8 po hors tout, 44 1/8 po de large
 const m = 'red';
+// Couleurs : le même constructeur montre, sur la 5200 (couverture F01 et vues F03), des tôles de toit et une trappe noires sur un cadre et un
+// support de flèche rouges ; aucune photo de la 6200 au dossier ne dit le contraire.
+const mt = 'black';
 /** Platine 10062101 : 6 × 2 × 3/8 po, deux trous oblongs. Longueur selon Z, hauteur selon Y, épaisseur selon X. */
 const platine = () => tx(rr(6 * PO, W2, 0.004, 2), 0.375 * PO, m, { trous: [[-0.058, 0], [0.058, 0]].map(([z, y]) => rr(0.0175, 0.0125, 0.006, 4, z, y)) });
 function cadre() {
@@ -59,18 +62,18 @@ function cadre() {
 function tole(xb, xj, s, trous) {
   // Section d'un bord plié : à plat puis à 45° vers le bas, hauteur hors tout 1 9/16 po
   const g = G(), bord = ZB - PLI, xf = xb - s * PLI, dz = 17.8 * PO, xn = xj + s * 1.0625 * PO;
-  g.add(ty([[xj, -bord], [xj, -dz], [xn, -dz], [xn, dz], [xj, dz], [xj, bord], [xf, bord], [xf, -bord]], EP, m, { y: YS + EP / 2, trous }));
+  g.add(ty([[xj, -bord], [xj, -dz], [xn, -dz], [xn, dz], [xj, dz], [xj, bord], [xf, bord], [xf, -bord]], EP, mt, { y: YS + EP / 2, trous }));
   const e = EP * Math.SQRT1_2;
   // Bords : prismes à onglet vrai (bouts coupés à 45° au coin)
   const prisme = (p) => { const geo = new THREE.BufferGeometry(), v = [], F = [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]]; for (const f of F) for (const k of [0, 1, 2, 0, 2, 3]) v.push(...p[f[k]]); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.computeVertexNormals(); return geo; };
   const y1 = YS + EP, y0 = YS, B = PLI + 0.0005, H = PLI;
-  const add = (p) => { const o = S.box(0.01, 0.01, 0.01, m); let geo = prisme(p); const a = geo.attributes; const c = new THREE.Vector3(...p[0]).add(V(p[6])).multiplyScalar(0.5); const w = new THREE.Vector3(a.position.getX(0), a.position.getY(0), a.position.getZ(0)).sub(c); if (w.dot(new THREE.Vector3(a.normal.getX(0), a.normal.getY(0), a.normal.getZ(0))) < 0) geo = prisme([p[3], p[2], p[1], p[0], p[7], p[6], p[5], p[4]]); o.geometry = geo; g.add(o); };
+  const add = (p) => { const o = S.box(0.01, 0.01, 0.01, mt); let geo = prisme(p); const a = geo.attributes; const c = new THREE.Vector3(...p[0]).add(V(p[6])).multiplyScalar(0.5); const w = new THREE.Vector3(a.position.getX(0), a.position.getY(0), a.position.getZ(0)).sub(c); if (w.dot(new THREE.Vector3(a.normal.getX(0), a.normal.getY(0), a.normal.getZ(0))) < 0) geo = prisme([p[3], p[2], p[1], p[0], p[7], p[6], p[5], p[4]]); o.geometry = geo; g.add(o); };
   // long du bord Z (deux côtés)
   for (const q of [1, -1]) add([[xj, y1, q * bord], [xj, y1 - H, q * (bord + B)], [xj, y1 - H - e, q * (bord + B - e)], [xj, y0, q * (bord - e * 0.4)], [xf, y1, q * bord], [xf + s * B, y1 - H, q * (bord + B)], [xf + s * (B - e), y1 - H - e, q * (bord + B - e)], [xf - s * e * 0.4, y0, q * (bord - e * 0.4)]]);
   add([[xf, y1, bord], [xf + s * B, y1 - H, bord + B], [xf + s * (B - e), y1 - H - e, bord + B - e], [xf - s * e * 0.4, y0, bord - e * 0.4], [xf, y1, -bord], [xf + s * B, y1 - H, -bord - B], [xf + s * (B - e), y1 - H - e, -bord - B + e], [xf - s * e * 0.4, y0, -bord + e * 0.4]]);
   // Arrondi du pli : fine baguette de 1/8 po
-  for (const q of [1, -1]) g.add(S.rod([xj, y1 - 0.0016, q * (bord - 0.0004)], [xf, y1 - 0.0016, q * (bord - 0.0004)], 0.0017, m, 10));
-  g.add(S.rod([xf - s * 0.0004, y1 - 0.0016, bord], [xf - s * 0.0004, y1 - 0.0016, -bord], 0.0017, m, 10));
+  for (const q of [1, -1]) g.add(S.rod([xj, y1 - 0.0016, q * (bord - 0.0004)], [xf, y1 - 0.0016, q * (bord - 0.0004)], 0.0017, mt, 10));
+  g.add(S.rod([xf - s * 0.0004, y1 - 0.0016, bord], [xf - s * 0.0004, y1 - 0.0016, -bord], 0.0017, mt, 10));
   return g;
 }
 /** Vis de toit 60030601 : tête ronde percée d'un trou de broche, rondelle soudée, filet 1/2-13. */
@@ -97,7 +100,7 @@ export const P02 = (api) => {
     for (let i = 0; i <= 10; i++) { const b = a - rad(75) + (rad(150) * i) / 10; c.push([o[0] + Math.cos(b) * 0.0175, o[1] + Math.sin(b) * 0.0175]); }
     for (let i = 1; i < 26; i++) { const b = a + rad(11) + (rad(158) * i) / 26; c.push([Math.cos(b) * R, Math.sin(b) * R]); }
   }
-  pt(5, T(ty(c, 0.0048, m, { trous: [[...OR, 0.0072], [-OR[0], -OR[1], 0.0072]] }), [TRAP[0], yt + 0.0026, TRAP[1]]), [0.12, 0.5, 0], { labelAt: [TRAP[0], yt + 0.01, TRAP[1]] });
+  pt(5, T(ty(c, 0.0048, mt, { trous: [[...OR, 0.0072], [-OR[0], -OR[1], 0.0072]] }), [TRAP[0], yt + 0.0026, TRAP[1]]), [0.12, 0.5, 0], { labelAt: [TRAP[0], yt + 0.01, TRAP[1]] });
   for (const s of [1, -1]) pt(4, T(visToit(), [TRAP[0] + s * OR[0], yt + 0.0052, TRAP[1] + s * OR[1]], [0, s, 0]), [0.12, 0.64, 0], { noLabel: true });
   // 6 : support de boom (10062119) : semelle posée sur la traverse, âme de 1 po à deux cornes
   const ys = YC, h = 0.375 * PO, zz = 17.6875 * PO;

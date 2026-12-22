@@ -21,7 +21,7 @@ export const PASSE = [
   [0.695, 0.868, 0.0105], [0.639, 0.868, 0.0105], [0.589, 0.868, 0.0105], [0.536, 0.867, 0.0105], [0.495, 0.870, 0.0105], [0.470, 0.834, 0.0105],
 ];
 /** Plaque passe-cloison : épaisseur, face extérieure (vers l'arrière) et les six petits trous, à la taille du 1/2 po. */
-export const PLAQUE = { ep: 0.0065, x: GOULOTTE.x0 - 0.002 - 0.0065 / 2, demiPouce: PASSE.slice(8) };
+export const PLAQUE = { ep: 0.0065, x: GOULOTTE.x0 - 0.002 - 0.0065 / 2, demiPouce: PASSE.slice(8), eau: PASSE[0] };
 
 function assiseSoudee() {
   const { x0, x1, y, ep } = ASSISE, g = [];
@@ -139,7 +139,7 @@ function matSoude() {
     g.push(at(S.ring(0.024, 0.0125, 0.02, 'darkSteel', { axis: 'z', seg: 28 }), [x0 + 0.74, y1 - 0.085, s * 0.203]));
     for (const x of [-0.34, -0.82, -1.44, -1.94, -2.55]) {
       g.push(tole(rect(x - 0.045, 0.912, x + 0.045, 0.952, 0.012), 0.009, R, { c: s * 0.2025 }));
-      for (const d of [-0.028, 0.028]) g.push(at(S.cyl(0.0042, 0.003, 'black', { axis: 'z', seg: 12 }), [x + d, 0.932, s * 0.2065]));
+      for (const d of [-0.028, 0.028]) g.push(at(S.cyl(0.0042, 0.003, 'zinc', { axis: 'z', seg: 14 }), [x + d, 0.932, s * 0.2078]));
     }
     for (const x of [x0 + 0.33, x0 + 0.42]) g.push(at(S.cyl(0.008, 0.002, 'black', { axis: 'z', seg: 14 }), [x, y1 - 0.16, s * 0.1985]));
     g.push(soude([[-0.05, y1 - 0.017, s * 0.200], [x0 + 0.05, y1 - 0.017, s * 0.200]], 0.006));
@@ -308,35 +308,81 @@ export function P006(api) {
 }
 
 // ================================================================== p. 2 et couverture : pièces sans feuille propre
+/**
+ * Un patin (côté −Z) en tôle épaisse, creux : dessus plat percé d'outre en outre, rive extérieure en biseau, joue
+ * intérieure, dessous relevé en rampe aux deux bouts où l'on voit la tranche des tôles, deux fourreaux de fourches ouverts.
+ */
+function patin() {
+  const { x0, x1, zi, zo, h } = SKID, e = 0.0095, v = 0.034, zt = zo - 0.052, bout = h - 0.028, rampe = 0.17, g = [];
+  const trous = [x0 - 0.10, x1 + 0.10], fourches = [-0.81, -1.69], F = 0.115;
+  const bas = (x) => Math.max(0, bout * (1 - Math.min(x0 - x, x - x1) / rampe));
+  const zb = (y) => (y <= v ? zo : zt + ((h - y) / (h - v)) * (zo - zt));   // rive extérieure à la hauteur y
+  g.push(tole(rect(x1, -zt, x0, -zi, 0.004), e, R, { plan: 'xz', c: h - e / 2, holes: trous.map((x) => [x, -0.47, 0.031]) }));
+  // Joue intérieure, ouverte au droit des fourreaux.
+  g.push(tole([[x0, h - e], [x0, bout], [x0 - rampe, 0], [x1 + rampe, 0], [x1, bout], [x1, h - e]], e, R, { c: -zi - e / 2, holes: fourches.map((x) => rect(x - F, 0.012, x + F, 0.082)) }));
+  // Dessous plat et deux rampes percées, à la largeur que laisse le biseau.
+  g.push(pave(x1 + rampe, x0 - rampe, 0, e, -zi - e, -zo + 0.001, R));
+  const a = Math.atan2(bout, rampe), L = Math.hypot(bout, rampe);
+  for (const [xh, s] of [[x0, 1], [x1, -1]]) {
+    // Contour déplié : u le long de la rampe depuis le haut, z en travers ; il suit la coupe du biseau.
+    const u = (y) => ((bout - y) / bout) * L, pts = [[0, -zi - e], [0, -zb(bout) + 0.001], [u(v), -zo + 0.001], [L, -zo + 0.001], [L, -zi - e]];
+    const q = tole(pts.map(([x, z]) => [-s * x, z]), e, R, { plan: 'xz', c: e / 2, holes: [[-s * (0.10 / Math.cos(a)), -0.47, 0.031]] });
+    g.push(at(group(q), [xh, bout, 0], [0, 0, s * a]));
+  }
+  // Rive en biseau puis droite, interrompue par les fourreaux.
+  const n = new THREE.Vector2(h - v, zo - zt).normalize();        // normale (z vers l'extérieur, y vers le haut)
+  const bord = [x1, ...[...fourches].reverse().flatMap((x) => [x - F, x + F]), x0];
+  const xv = rampe * (1 - v / bout);                               // la rampe croise le bas du biseau
+  for (let k = 0; k < bord.length; k += 2) {
+    const xs = [bord[k], bord[k + 1]];
+    for (const x of [x1 + xv, x1 + rampe, x0 - rampe, x0 - xv]) if (x > xs[0] + 1e-6 && x < xs[1] - 1e-6) xs.push(x);
+    xs.sort((p, q) => q - p);
+    const biseau = (x) => { const y = Math.max(bas(x), v), z = zb(y); return [[x, h, -zt], [x, y, -z], [x, y - n.y * e * 0.2, -z + n.x * e], [x, h - n.y * e, -zt + n.x * e]]; };
+    g.push(loft(xs.map(biseau), R));
+    const droit = xs.filter((x) => bas(x) <= v + 1e-6).map((x) => [[x, v, -zo], [x, Math.min(v - 0.0006, bas(x)), -zo], [x, Math.min(v - 0.0006, bas(x)), -zo + e], [x, v, -zo + e]]);
+    if (droit.length > 1) g.push(loft(droit, R));
+  }
+  // Fourreaux : quatre tôles, ouverts des deux côtés, à fleur de la rive.
+  for (const x of fourches) for (const [a0, a1, b0, b1] of [[x - F, x + F, 0.012, 0.019], [x - F, x + F, 0.075, 0.082], [x - F, x - F + 0.009, 0.019, 0.075], [x + F - 0.009, x + F, 0.019, 0.075]]) g.push(pave(a0, a1, b0, b1, -zi + 0.004, -zo - 0.0025, R));
+  // Cordons : biseau sur le dessus, fourreaux sur la rive.
+  for (let k = 0; k < bord.length; k += 2) g.push(soude([[bord[k] + 0.006, h - 0.001, -zt + 0.001], [bord[k + 1] - 0.006, h - 0.001, -zt + 0.001]], 0.006));
+  for (const x of fourches) for (const s of [-1, 1]) g.push(soude([[x + s * F, h - 0.012, -zt - 0.012], [x + s * F, 0.036, -zo - 0.0005]], 0.007));
+  return g;
+}
+
 /** Frame skud FA601 : deux patins à passages de fourches, flancs découpés, montants des split-blocs, traverses. */
+const MORTAISES = [[-0.366, 0.27], [-0.411, 0.27], [-0.366, 0.496], [-2.0, 0.27], [-2.045, 0.27]];
 export function traineau() {
   const g = [];
   const { x0, x1, zi, zo, h } = SKID;
   // Un côté (z négatif), puis son symétrique.
   const c = [];
-  const sec = (x, yb, z1 = zi, z2 = zo) => [[x, yb, -z1], [x, yb, -z2 + 0.01], [x, Math.max(yb, 0.022), -z2], [x, Math.max(yb + 0.002, 0.034), -z2], [x, h, -z2 + 0.052], [x, h, -z1]];
-  c.push(loft([sec(x0, h - 0.028), sec(x0 - 0.17, 0), sec(x1 + 0.17, 0), sec(x1, h - 0.028)], R));
-  for (const x of [x0 - 0.10, x1 + 0.10]) c.push(at(S.torus(0.034, 0.0035, R), [x, h, -0.47]), at(S.cyl(0.031, 0.002, 'black'), [x, h + 0.0004, -0.47]));
-  // Passages de fourches (rectangles de la couverture) : fourreau traversant, intérieur sombre.
-  for (const x of [-0.81, -1.69]) {
-    c.push(pave(x - 0.115, x + 0.115, 0.012, 0.074, -zi - 0.004 + 0.008, -zo - 0.0025, R));
-    c.push(pave(x - 0.106, x + 0.106, 0.019, 0.067, -zi + 0.0055, -zo - 0.0035, MAT.noirMat));
-  }
+  c.push(...patin());
   // Flanc : deux ailes hautes et berceau du treuil au milieu.
   const fl = arrondi([[-0.33, h - 0.005], [-0.33, 0.60, 0.02], [-0.64, 0.605, 0.03], [-0.69, 0.56, 0.02], [-0.70, 0.46, 0.015], [-0.725, 0.43, 0.03], [-0.75, 0.26, 0.06], [-0.84, 0.15, 0.10], [-1.58, 0.15, 0.12], [-1.72, 0.30, 0.08], [-1.78, 0.52, 0.04], [-1.82, 0.585, 0.03], [-1.87, 0.605, 0.02], [-2.12, 0.605, 0.02], [-2.13, 0.40], [-2.13, h - 0.005]], 0, 7);
-  c.push(tole(fl, 0.0127, R, { c: -0.385, holes: [[-0.70, 0.395, 0.013], [-1.0, 0.123, 0.011], [-1.80, 0.555, 0.010], [-1.76, 0.34, 0.012], [-0.66, 0.565, 0.010], [-1.90, 0.19, 0.007], [-1.93, 0.19, 0.007]] }));
-  c.push(soude([[-0.34, h + 0.002, -0.393], [-2.12, h + 0.002, -0.393]], 0.009));
+  c.push(tole(fl, 0.0127, R, { c: -0.385, holes: [[-0.70, 0.395, 0.013], [-1.0, 0.123, 0.011], [-1.80, 0.555, 0.010], [-1.76, 0.34, 0.012], [-0.66, 0.565, 0.010], [-1.90, 0.19, 0.007], [-1.93, 0.19, 0.007], ...MORTAISES.map(([x, y]) => rect(x - 0.0115, y - 0.0085, x + 0.0115, y + 0.0085))] }));
+  // Tenons des tablettes dans leurs mortaises (petits rectangles de la couverture), un cordon au pied de chacun.
+  for (const [x, y] of MORTAISES) c.push(pave(x - 0.0098, x + 0.0098, y - 0.0068, y + 0.0068, -0.379, -0.3895, R));
+  for (const z of [-0.393, -0.377]) c.push(soude([[-0.34, h + 0.002, z], [-2.12, h + 0.002, z]], 0.010));
   for (const [x, y] of [[-0.705, 0.55], [-0.72, 0.40], [-1.775, 0.55]]) c.push(at(S.cyl(0.013, 0.02, R, { axis: 'z', seg: 20 }), [x, y, -0.38]));
   // Montants : goussets en équerre de part et d'autre de chaque split-bloc, tablettes à lumière entre eux.
   for (const px of PIVOT.x) {
     const top = PIVOT.y - 0.047;
-    const gous = (y1) => arrondi([[-0.39, h], [-0.578, h], [-0.578, h + 0.03], [-0.555, y1], [-0.39, y1]], 0.004);
-    c.push(tole(gous(top), 0.0127, R, { plan: 'zy', c: px + 0.05, holes: [rect(-0.44, 0.33, -0.425, 0.365)] }));
-    c.push(tole(gous(top), 0.0127, R, { plan: 'zy', c: px - 0.05, holes: [rect(-0.44, 0.25, -0.425, 0.275)] }));
-    c.push(tole(gous(top - 0.11), 0.0127, R, { plan: 'zy', c: px - 0.15, holes: [rect(-0.44, 0.25, -0.425, 0.275)] }));
-    c.push(pave(px - 0.058, px + 0.058, top - 0.012, top, -0.39, -0.56, R));
-    for (const y of [0.27, top - 0.122]) c.push(tole(rect(px - 0.146, -0.565, px - 0.054, -0.39), 0.0095, R, { plan: 'xz', c: y, holes: [oblong([px - 0.115, -0.49], [px - 0.085, -0.49], 0.011)] }));
-    for (const x of [px + 0.05, px - 0.05, px - 0.15]) c.push(soude([[x + 0.008, h + 0.003, -0.40], [x + 0.008, h + 0.003, -0.57]], 0.008));
+    // Couverture : un grand gousset effilé vers le haut du côté du bout, deux montants étroits et deux tablettes entre eux ;
+    // le montant qui porte le split-bloc monte jusqu'à lui, l'autre s'arrête à la tablette du haut.
+    const av = px > -1, [xg, xh, xb] = av ? [px + 0.05, px - 0.05, px - 0.15] : [px - 0.092, px - 0.045, px + 0.055], yt = top - 0.122;
+    const fente = [rect(-0.44, 0.33, -0.425, 0.365)], bas = [rect(-0.44, 0.24, -0.425, 0.262)];
+    c.push(tole(arrondi([[-0.388, h], [-0.59, h], [-0.59, h + 0.035], [-0.478, top], [-0.388, top]], 0.003), 0.0127, R, { plan: 'zy', c: xg, holes: fente }));
+    c.push(tole(arrondi([[-0.388, h], [-0.565, h], [-0.565, yt + 0.01], [-0.535, top], [-0.388, top]], 0.003), 0.0127, R, { plan: 'zy', c: xh, holes: bas }));
+    c.push(tole(arrondi([[-0.388, h], [-0.565, h], [-0.565, yt + 0.006], [-0.388, yt + 0.006]], 0.003), 0.0127, R, { plan: 'zy', c: xb, holes: bas }));
+    c.push(pave(px - 0.058, px + 0.058, top - 0.012, top, -0.388, -0.56, R));
+    const [xa, xz] = [Math.min(xh, xb) + 0.0055, Math.max(xh, xb) - 0.0055], xm = (xa + xz) / 2;
+    for (const y of [0.27, yt]) {
+      c.push(tole(rect(xa, -0.558, xz, -0.388), 0.0095, R, { plan: 'xz', c: y, holes: [oblong([xm - 0.015, -0.49], [xm + 0.015, -0.49], 0.011)] }));
+      for (const [x, d] of [[xa, 1], [xz, -1]]) c.push(soude([[x + d * 0.003, y - 0.006, -0.40], [x + d * 0.003, y - 0.006, -0.552]], 0.007));
+    }
+    // Cordons d'angle : pied des tôles sur le patin, tôles sur le flanc.
+    for (const [x, z, y1] of [[xg, -0.58, top], [xh, -0.558, top - 0.012], [xb, -0.558, yt]]) for (const d of [-1, 1]) c.push(soude([[x + d * 0.0085, h + 0.0025, -0.398], [x + d * 0.0085, h + 0.0025, z]], 0.009), soude([[x + d * 0.0085, h + 0.012, -0.394], [x + d * 0.0085, y1 - 0.02, -0.394]], 0.008));
     // Split-bloc boulonné : deux demi-paliers, quatre vis, bout de tourillon visible.
     for (const [a, b] of [[-0.045, -0.0012], [0.0012, 0.045]]) c.push(S.extrude(arrondi(a < 0 ? [[-0.052, a], [0.052, a], [0.052, b], ...Array.from({ length: 13 }, (_, i) => { const q = (-i / 12) * Math.PI; return [Math.cos(q) * 0.0364, Math.sin(q) * 0.0364 + b]; }), [-0.052, b]] : [[0.052, a], [0.052, b], [-0.052, b], [-0.052, a], ...Array.from({ length: 13 }, (_, i) => { const q = Math.PI - (i / 12) * Math.PI; return [Math.cos(q) * 0.0364, Math.sin(q) * 0.0364 + a]; })], 0), 0.072, R));
     for (const m of c.slice(-2)) m.position.set(px, PIVOT.y, -PIVOT.z);
@@ -348,14 +394,16 @@ export function traineau() {
   for (const dz of [-0.036, 0.036]) c.push(tole(arrondi([[P.x + 0.13, h - 0.004], [P.x + 0.02, P.y + 0.03, 0.02], [P.x - 0.03, P.y + 0.032, 0.02], [P.x - 0.13, h - 0.004]], 0), 0.0127, R, { c: -(P.z + dz), holes: [[P.x, P.y, 0.0165]] }));
   c.push(tole(arrondi([[-0.13, h], [-0.13, 0.20, 0.03], [-0.19, 0.245, 0.035], [-0.26, 0.245, 0.02], [-0.33, 0.21], [-0.33, h]], 0), 0.019, R, { c: -0.385, holes: [[-0.205, 0.19, 0.027]] }));
   c.push(tole(arrondi([[-2.36, h], [-2.60, h], [-2.74, 0.155, 0.045], [-2.745, 0.245, 0.05], [-2.65, 0.25, 0.04]], 0, 8), 0.019, R, { c: -0.40, holes: [[-2.695, 0.20, 0.027]] }));
+  for (const dz of [-0.036, 0.036]) for (const d of [-1, 1]) c.push(soude([[P.x - 0.12, h + 0.002, -(P.z + dz + d * 0.0082)], [P.x + 0.12, h + 0.002, -(P.z + dz + d * 0.0082)]], 0.007));
+  for (const [xa, xb, z] of [[-0.135, -0.325, -0.385], [-2.37, -2.60, -0.40]]) for (const d of [-1, 1]) c.push(soude([[xa, h + 0.0025, z + d * 0.0115], [xb, h + 0.0025, z + d * 0.0115]], 0.009));
   // Patte de rangement basse de la jambe.
   const Q = PATTE.bas;
   c.push(tole(arrondi([[Q[0] - 0.05, h], [Q[0] + 0.05, h], [Q[0] + 0.024, Q[1] + 0.024, 0.02], [Q[0] - 0.024, Q[1] + 0.024, 0.02]], 0), 0.0095, R, { c: -Q[2], holes: [[Q[0], Q[1], 0.0105]] }));
   c.push(at(S.cyl(0.0095, 0.075, 'steel', { axis: 'z', seg: 18 }), [Q[0], Q[1], -Q[2]]), at(S.cyl(0.015, 0.006, 'steel', { axis: 'z', seg: 18 }), [Q[0], Q[1], -Q[2] - 0.036]));
   const cote = fusion(...c);
   g.push(cote, miroirZ(cote.clone()));
-  // Plaquette du côté −Z (cadre de la couverture : aucun texte lisible).
-  const pq = S.nameplate(0.085, 0.055); pq.rotation.y = Math.PI; g.push(at(pq, [-0.585, 0.50, -0.392], [0, Math.PI, 0]));
+  // Plaque du fabricant du côté −Z : place, taille et mise en page de la couverture (sigle, puis lignes de texte illisibles).
+  g.push(at(group(plaqueDR()), [-0.602, 0.485, -0.3917], [0, Math.PI, 0]));
   // Traverses avant et arrière ; l'avant porte « DR FAB » découpé et un grand jour en bas.
   const w = 0.379;
   const jour = arrondi([[-0.27, 0.10], [0.27, 0.10], [0.27, 0.285, 0.03], [-0.27, 0.285, 0.03]], 0);
@@ -369,6 +417,17 @@ export function traineau() {
   g.at(-1).position.set(-0.335, 0.098, 0);
   // Fond du treuil : deux longerons plats où se boulonne le socle 206-414.
   for (const x of [-0.79, -1.47]) g.push(pave(x - 0.05, x + 0.05, 0.068, 0.0805, -0.367, 0.367, R));
+  return fusion(...g);
+}
+
+/** Plaque du fabricant, 115 × 80 mm : tôle claire, sigle du manuel en haut, cinq lignes d'encre, quatre rivets. Face vers +Z. */
+function plaqueDR() {
+  const w = 0.115, h = 0.08, g = [tole(rect(-w / 2, -h / 2, w / 2, h / 2, 0.004), 0.0016, 'inox', { c: 0.0008 })];
+  const trait = (x0, x1, y, e) => g.push(pave(x0, x1, y - e / 2, y + e / 2, 0.0014, 0.0019, MAT.encre));
+  for (const [y0, y1] of [[-h / 2 + 0.004, -h / 2 + 0.005], [h / 2 - 0.005, h / 2 - 0.004]]) trait(-w / 2 + 0.004, w / 2 - 0.004, (y0 + y1) / 2, 0.001);
+  g.push(at(lettres('DR', 0.016, { w: 0.013, e: 0.0036, t: 0.0008, material: MAT.encre, jeu: 0.005 }), [0, 0.021, 0.0017]));
+  [[-0.036, 0.036], [-0.028, 0.03], [-0.044, 0.044], [-0.044, 0.02], [-0.044, 0.038]].forEach(([a, b], i) => trait(a, b, 0.004 - i * 0.0078, i ? 0.0021 : 0.003));
+  for (const x of [-1, 1]) for (const y of [-1, 1]) g.push(at(S.cyl(0.0026, 0.0016, 'zinc', { axis: 'z', seg: 12 }), [x * (w / 2 - 0.007), y * (h / 2 - 0.0105), 0.0022]));
   return fusion(...g);
 }
 

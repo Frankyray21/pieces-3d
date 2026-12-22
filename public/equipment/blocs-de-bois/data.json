@@ -31,7 +31,7 @@
   ],
   [
    "Bois",
-   "Résineux clair, scié (bouts rugueux), fil dans le sens de la longueur : relevé sur la photo. Essence non publiée. Sur le modèle, chaque bloc a ses propres cernes, les mêmes sur ses six faces (arcs sur les bouts, veines le long des côtés) ; leur largeur, de 2 à 4,5 mm, est supposée"
+   "Résineux clair, scié (bouts rugueux), fil dans le sens de la longueur : relevé sur la photo. Essence non publiée. Sur le modèle, chaque bloc a ses propres cernes, les mêmes sur ses six faces (arcs sur les bouts, veines le long des côtés) ; leur largeur, de 1,3 à 1,9 mm, est supposée"
   ],
   [
    "Masse",
@@ -39,17 +39,17 @@
   ],
   [
    "Disposition",
-   "Les 7 blocs de la photo, debout sur leur bout : quatre derrière, trois devant, le dernier de la rangée du fond tourné de 25°. Places relevées sur la photo à quelques millimètres près ; les blocs ne se touchent pas (jeu minimal de 0,5 mm). Encombrement : 87,4 mm × 49,3 mm × 50,8 mm de haut"
+   "Les 10 blocs de la photo : quatre debout derrière, le dernier tourné d'environ 22° ; devant, six couchés sur deux rangs de trois, bouts vers l'avant, le rang du dessous avancé de quelques millimètres. Places relevées sur la photo à quelques millimètres près. Le croquis de la page P02, plus ancien, comptait 7 blocs debout : il n'avait pas vu le rang du dessous et tournait le dernier bloc du fond dans l'autre sens"
   ],
   [
    "Non modélisé",
-   "Le sac (à la demande du client). Aucune inscription sur les blocs. Arêtes vives : les éclats du sciage ne sont pas dessinés"
+   "Le sac (à la demande du client). Aucune inscription sur les blocs. Le dessin des cernes, des éclats et du bleui est propre au modèle : il s'inspire de la photo sans la copier"
   ]
  ],
  "weights": [],
  "sheetTitles": {
   "P01": "Page du produit TIME Limited « Blocs de bois » (92-1500), fournie par le client",
-  "P02": "Cotes d'un bloc et disposition des sept blocs (publiées, relevées)"
+  "P02": "Cotes d'un bloc et première disposition relevée (7 blocs ; la photo en montre 10)"
  },
  "root": "P01",
  "assemblies": {
@@ -61,12 +61,12 @@
     "P01",
     "P02"
    ],
-   "note": "Reconstitution 3D d'après la page du produit de TIME Limited (P01) : blocs de bois de 2 po × 3/4 po × 3/4 po, vendus en vrac au sac. Bloc repère de la boîte à carottes : on y écrit le métrage (la profondeur du trou) au crayon-feutre et on le pose dans la rangée, au bout de la carotte de chaque course. Les blocs du modèle sont vierges, comme sur la photo. Le sac n'est pas modélisé. Les 7 blocs sont ceux que la photo montre à côté du sac, debout sur leur bout ; en vue éclatée, ils s'écartent les uns des autres. Essence du bois non publiée : résineux clair scié, d'après la photo.",
+   "note": "Reconstitution 3D d'après la page du produit de TIME Limited (P01) : blocs de bois de 2 po × 3/4 po × 3/4 po, vendus en vrac au sac. Bloc repère de la boîte à carottes : on y écrit le métrage (la profondeur du trou) au crayon-feutre et on le pose dans la rangée, au bout de la carotte de chaque course. Les blocs du modèle sont vierges, comme sur la photo. Le sac n'est pas modélisé. Les 10 blocs sont ceux que la photo montre à côté du sac : quatre debout derrière, six couchés devant sur deux rangs ; en vue éclatée, ils s'écartent les uns des autres. Essence du bois non publiée : résineux clair scié, d'après la photo.",
    "parts": [
     [
      "1",
      "92-1500",
-     7,
+     10,
      "BLOC DE BOIS (core block), 2 po × 3/4 po × 3/4 po",
      {
       "note": "Bois résineux clair scié, fil dans le sens de la longueur ; 50,8 mm × 19,05 mm × 19,05 mm, environ 8 g (calculé, épinette supposée). Le numéro 92-1500 est celui du sac en vrac ; la quantité est celle des blocs montrés sur la photo, pas celle du sac (non publiée)."

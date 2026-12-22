@@ -5,8 +5,9 @@ import * as THREE from 'three';
 import base from '../stm-1500/index.js';
 import { PIV, jambe } from '../stm-1500/foreuse/traineau.js';
 import { piedMonte } from '../stm-1500/foreuse/mat.js';
+import { orifices as orificesDe, boyauxForeuse, boitesTreuil, TRAINEAU, SUPPORT } from '../stm-1500/foreuse/boyaux.js';
 import { boutsMoteur } from '../stm-1500/foreuse/tete.js';
-import { brancher, prise } from '../_commun/raccords.js';
+import { prise } from '../_commun/raccords.js';
 import { retirer, repeindre, user } from './peinture.js';
 
 export { base };
@@ -37,8 +38,10 @@ export const outilsPose = (pose) => {
 /**
  * Foreuse posée (P010). peintures : { repère: { matière d'origine: matière } } ('*' : toutes les pièces) ;
  * usure : { repère: profil } ; sans : repères non montés ; retouche(repère, objet) : dernier mot de l'unité sur une pièce.
+ * boyaux : { cle: identifiant de l'unité (tracés), inverse: treuil à mécanique inversée, viaA, viaB, mat, finir(objet) } : boyaux de la
+ * foreuse (sélecteurs, treuil, bascule, relevage), les mêmes que ceux du modèle de type (schéma de la page 4.14).
  */
-export function foreusePosee(api, pose, { peintures = {}, usure = {}, sans = [], retouche = null, vue = null } = {}) {
+export function foreusePosee(api, pose, { peintures = {}, usure = {}, sans = [], retouche = null, vue = null, boyaux = {} } = {}) {
   const O = outilsPose(pose), { p, a } = O, hors = new Set(sans.map(String));
   const eclat = ([x, y, z]) => O.dir([x, y, z]);
   /** Tourne avec le support autour de l'axe avant du traîneau ; g : glissement le long du mât (mm). */
@@ -53,8 +56,9 @@ export function foreusePosee(api, pose, { peintures = {}, usure = {}, sans = [],
     if (usure[ref] || usure['*']) user(o, usure[ref] || usure['*']);
     return retouche?.(ref, o) || o;
   };
-  const fixe = (ref, o, ex, op) => { if (!hors.has(ref)) api.part(ref, finir(ref, o), ex, op); };
-  const support = (ref, f, ex, op) => { if (!hors.has(ref)) api.part(ref, tourner(finir(ref, f())), eclat(ex), op); };
+  const garde = []; // pièces qui portent des orifices nommés
+  const fixe = (ref, o, ex, op) => { if (!hors.has(ref)) garde.push(api.part(ref, finir(ref, o), ex, op)); };
+  const support = (ref, f, ex, op) => { if (!hors.has(ref)) garde.push(api.part(ref, tourner(finir(ref, f())), eclat(ex), op)); };
   const mat = (ref, f, ex, op) => { if (!hors.has(ref)) api.part(ref, tourner(finir(ref, f()), -p.relevage), eclat(ex), op); };
   const table = (ref, f, ex, op) => { if (!hors.has(ref)) api.part(ref, tourner(finir(ref, f()), p.avance - p.relevage), eclat(ex), op); };
 
@@ -92,9 +96,9 @@ export function foreusePosee(api, pose, { peintures = {}, usure = {}, sans = [],
     return v;
   }, [0.35, 0.2, 0.55]);
   support('12', () => api.sub('P019', { qui: 'relevage', A: [-432, 683], B: [1480 - p.relevage, 682] }), [0.35, 0.1, 0.75]);
-  mat('19', () => api.sub('P023'), [0, 0.6, -0.6]);
+  mat('19', () => api.sub('P023'), [0, 0.6, 0.6]);
   const B = O.support([-328, 575]);
-  for (const s of [-1, 1]) fixe('18', api.sub('P019', { qui: 'bascule', A: [0, 168], B: [B[0], B[1]], z: s * 465, retourne: s < 0 }), [0, 0, s * 0.5], { noLabel: s < 0 });
+  for (const s of [-1, 1]) fixe('18', api.sub('P019', { qui: 'bascule', A: [0, 168], B: [B[0], B[1]], z: s * 465, retourne: true, sortie: s }), [0, 0, s * 0.5], { noLabel: s < 0 });
   if (p.jambes) {
     const { bas, haut } = p.jambes, w = O.mat(haut);
     for (const s of [-1, 1]) {
@@ -109,6 +113,8 @@ export function foreusePosee(api, pose, { peintures = {}, usure = {}, sans = [],
       fixe('14', g, [0.3, 0, s * 0.4], { noLabel: s < 0 });
     }
   }
+  const { cle, inverse, finir: fini, ...ob } = boyaux;
+  for (const o of boyauxForeuse(orificesDe(garde), (q) => O.m(O.support(q.map((v) => v / k))), PIV.map((v) => v * k), a, Math.atan2(B[1] - 168, B[0]), { cle: `${cle}/P010`, treuil: { dx: p.treuil * k, inverse }, ...ob })) { fini?.(o); api.add(o); }
   return { view: { dir: vue || [-0.55, 0.42, 1] } };
 }
 /** Déplace une pièce d'un sous-ensemble déjà construit (sa position de repos aussi, dont se sert la vue éclatée). */
@@ -125,24 +131,23 @@ export function orifices(racine) {
 /** Orifices A et B du moteur de rotation, la foreuse posée. */
 export const orificesMoteur = (pose) => { const O = outilsPose(pose); return boutsMoteur().map((o) => prise(O.m(O.tete(o.p)), O.dir(o.d))); };
 
-/** Boîtes à contourner par les boyaux (traîneau, treuil, support, poutre, tête), pour corde() ; à compléter par l'unité. */
-export function boitesForeuse(pose) {
+/**
+ * Obstacles de la foreuse posée (m), pour les boyaux : { traineau, support, poutre, tete } ; poutre : âmes, semelles, traverses et
+ * vérin d'avance, ouverte dessous comme la vraie ; tete : table, moteur, transmission, mandrin, serre-tiges et pied. inverse : treuil à
+ * mécanique inversée ; capot : hauteur du treuil (m), 0,62 capot relevé, 0,5 rabattu.
+ */
+export function obstacles(pose, { inverse = false, capot = 0.62 } = {}) {
   const O = outilsPose(pose), { p } = O, c = PIV.map((v) => v * k), dt = p.treuil * k, g = -p.relevage * k, h = (p.avance - p.relevage) * k;
-  const T = (b, d = 0) => ({ b: [b[0] + d, b[1] + d, b[2], b[3], b[4], b[5]], c, a: O.a });
-  return [
-    [-0.408, -0.197, 0, 0.13, -0.33, 0.33], [0.197, 0.413, 0, 0.13, -0.33, 0.33], [-0.72, 1.98, 0, 0.158, -0.435, -0.318], [-0.72, 1.98, 0, 0.158, 0.318, 0.435],
-    [-0.54, -0.42, 0.158, 0.6, -0.44, -0.33], [0.42, 0.54, 0.158, 0.6, -0.44, -0.33], [-0.54, -0.42, 0.158, 0.6, 0.33, 0.44], [0.42, 0.54, 0.158, 0.6, 0.33, 0.44],
-    [1.17 + dt, 1.98 + dt, 0.05, 0.62, -0.43, 0.53],
-    T([-0.62, 0.62, 0.5, 0.74, -0.52, 0.52]), T([-1.0, 2.24, 0.62, 1.0, -0.33, 0.33], g), T([-0.36, 0.52, 0.86, 1.09, -0.41, 0.41], h), T([-0.25, 0.55, 1.0, 1.5, -0.6, 0.2], h),
-  ];
-}
-
-/** Console (P078) et groupe (P068) posés : objet, matrice et orifices nommés dans le repère du monde. */
-export function poser(api, id, [x, y, z], ry = 0) {
-  const o = api.sub(id), M = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z), an = o.userData.view?.anchors || {};
-  o.position.set(x, y, z); o.rotation.y = ry;
-  const orif = (nom) => { const q = an[nom]; if (!q) throw new Error(`${id} : orifice ${nom} absent`); return Object.assign(prise(new THREE.Vector3(...q.p).applyMatrix4(M), new THREE.Vector3(...q.d).transformDirection(M)), { r: q.r }); };
-  return { o, M, orif, monde: (p) => new THREE.Vector3(...p).applyMatrix4(M).toArray() };
+  const T = (b, d = 0) => ({ b: [b[0] + d, b[1] + d, b[2], b[3], b[4], b[5]], c, a: O.a }), M = (l) => l.map((b) => T(b, g)), H = (l) => l.map((b) => T(b, h));
+  const B = O.support([-328, 575]).map((v) => v * k), a = Math.atan2(B[1] - 0.168, B[0]), L = Math.hypot(B[0], B[1] - 0.168);
+  return {
+    traineau: [...TRAINEAU, ...boitesTreuil(dt, inverse), [1.2 + dt, 1.98 + dt, 0.2, capot, -0.4, 0.4], inverse ? [1.2 + dt, 1.95 + dt, 0.05, 0.56, -0.54, -0.4] : [1.2 + dt, 1.95 + dt, 0.05, 0.56, 0.4, 0.54],
+      ...[-1, 1].map((s) => ({ b: [-0.03, L + 0.05, 0.118, 0.218, s * 0.465 - 0.05, s * 0.465 + 0.05], c: [0, 0.168], a }))],
+    support: [...SUPPORT.slice(0, -1), [-0.42, 1.48 - p.relevage * k, 0.643, 0.723, -0.04, 0.04], [-0.4, 0.4, 0.57, 0.74, -0.54, -0.352], [-0.4, 0.4, 0.57, 0.74, 0.352, 0.54]].map((b) => T(b)),
+    poutre: M([[-0.83, 2.22, 0.713, 0.965, -0.272, -0.17], [-0.83, 2.22, 0.713, 0.965, 0.17, 0.272], [-0.83, 2.2, 0.79, 0.91, -0.065, 0.065], ...[[0.845, 0.92], [1.08, 1.152], [1.565, 1.64], [2.14, 2.2], [-0.6, -0.56]].map(([x, y]) => [x, y, 0.724, 0.774, -0.218, 0.218]),
+      [1.455, 1.65, 0.665, 0.715, -0.13, 0.13], [2.2, 2.62, 0.742, 0.963, -0.228, 0.228], [-1.0, -0.96, 0.656, 1.48, -0.235, 0.235]]),
+    tete: [...H([[-0.36, 0.52, 0.965, 1.09, -0.41, 0.41], [0.07, 0.41, 1.08, 1.392, -0.155, 0.155], [0.02, 0.372, 1.1, 1.49, -0.45, -0.2], [0.37, 0.56, 1.17, 1.42, -0.46, -0.24], [0.54, 0.76, 1.17, 1.48, -0.46, -0.24]]), ...M([[-0.79, -0.4, 0.965, 1.47, -0.2, 0.2], [-0.735, -0.405, 0.965, 0.985, -0.342, 0.342]])],
+  };
 }
 
 /** Tige de forage dans l'axe de la broche, de x0 à x1 (mm, repère du mât), posée. */
@@ -151,4 +156,4 @@ export function tige(api, pose, x0, x1, matiere, r = 0.0278) {
   for (let i = 0; i < n; i++) { const A = O.m(O.mat([x0 + (i * (x1 - x0)) / n, 1235])), B = O.m(O.mat([x0 + ((i + 1) * (x1 - x0)) / n - (i < n - 1 ? 3 : 0), 1235])); g.add(S.rod(A, B, r, matiere, 28)); }
   return g;
 }
-export { brancher, prise };
+export { prise };
