@@ -83,11 +83,11 @@ export function liaisonsGroupe(mene, G, C) {
     ['PRESSION', 'G_PRESSION', RAYON[16], dg(0.7, 0, 1), [g(0.62, 0.52, 0.32), g(0.72, 0.36, 0.5), g(0.76, 0.12, 0.7), g(0.92, 0.03, 0.84)], 2, ['pression', 'Pression : groupe → console', null, cons('coupleur PRESSION')]],
   ].forEach(([n, c, r, versA, sortie, i, [id, nom, de, vers]]) => {
     const A = G.an(n), B = C.an(c), e = i * 0.075;
-    mene(n, A, B, r, { versA, courbe: 9, boites: BATI, via: [...sortie, g(1.2, 0.03, 1.0 - e), ...toron(VERS_CONSOLE, i, { ecart: 0.07 }), [B.p[0] + 0.05, B.p[1] * 0.6, -2.42 + e * 0.4]], circuit: [id, nom, de || A.organe, vers || A.organe] });
+    mene(n, A, B, r, { versA, boites: BATI, via: [...sortie, g(1.2, 0.03, 1.0 - e), ...toron(VERS_CONSOLE, i, { ecart: 0.07 }), [B.p[0] + 0.05, B.p[1] * 0.6, -2.42 + e * 0.4]], circuit: [id, nom, de || A.organe, vers || A.organe] });
   });
   { // Troisième pression, au haut de la console : le boyau passe par-dessus les trois autres.
     const A = G.an('PRESSION_3'), B = C.an('PRESSION_3');
-    mene('PRESSION_3', A, B, RAYON[12], { courbe: 10, poids: 1.6, boites: BATI,
+    mene('PRESSION_3', A, B, RAYON[12], { poids: 3, boites: BATI,
       via: [g(0.75, 0.56, 0.36), g(0.85, 0.4, 0.52), g(0.92, 0.2, 0.64), g(1.2, 0.03, 0.72), ...toron(VERS_CONSOLE.slice(0, 4), 3, { ecart: 0.09 }), [1.86, 0.05, -2.3], [1.62, 0.3, -2.1], [1.42, 0.75, -2.25], [1.32, 0.98, -2.5]],
       circuit: ['pression', 'Pression 3 : groupe → console', A.organe, cons('coupleur PRESSION 3')] });
   }
@@ -107,7 +107,7 @@ export const ensemble = (api) => {
   const POUTRE = [[-0.4, 0.4, 0.57, 0.74, -0.54, -0.352], [-0.59, -0.36, 0.55, 0.76, -0.352, 0.352], [-0.165, -0.075, 0.6, 0.62, -0.292, 0.292], [0.085, 0.165, 0.6, 0.62, -0.292, 0.292], [-0.59, 0.6, 0.62, 0.713, -0.352, -0.225]].map(incline);
   const HAUT = [[-0.4, 0.4, 0.57, 0.74, -0.54, 0.54], [-0.95, 2.0, 0.65, 1.12, -0.41, 0.36], [0.02, 0.44, 1.05, 1.39, -0.16, 0.16], [-0.25, 0.75, 1.0, 1.5, -0.6, -0.17]].map(incline);
   // Chaque boyau contourne les obstacles et ceux déjà posés : au sol, il passe par-dessus.
-  const P = poseur('P002', { boites: SOL, ajouter: (o) => api.add(o), courbe: 10, mou: 1.01 }), mene = (nom, A, B, r, o) => P.mener(nom, A, B, r, { ...males(A, B), ...o });
+  const P = poseur('P002', { boites: SOL, ajouter: (o) => api.add(o), mou: 1.01 }), mene = (nom, A, B, r, o) => P.mener(nom, A, B, r, { ...males(A, B), ...o });
   liaisonsGroupe(mene, G, C);
 
   // --- Console → tête : quatre boyaux en faisceau. Du sol ils montent à la plaque passe-boyaux du flanc −Z (page 1.3), y sont tenus par
@@ -120,10 +120,10 @@ export const ensemble = (api) => {
     mene(cle, A, B, r, { boites: HAUT, colliers: c, via: [...sol, [x + 0.05, 0.3, z - 0.2], [x + 0.03, 0.9, z - 0.09], ...c, ...haut], ...o });
   };
   const quitte = (A, i) => [[A.p[0], A.p[1] * 0.75, -2.5], [A.p[0] - 0.02, 0.04, -2.2], ...toron(SOL4, i, { ecart: 0.1 })];
-  { const A = C.an('EAU'); tombe('EAU', A, emerillon, RAYON[16], 0, { sol: [[0.565, 0.5, -3.0], [0.55, 0.3, -2.6], [0.55, 0.04, -2.2], ...toron(SOL4, 3, { ecart: 0.1 })], haut: [u([1.26, 1.04, -0.6]), u([1.35, 1.2, -0.48]), u([1.28, 1.29, -0.27]), u([1.08, 1.26, -0.08])], courbe: 13, mou: 1.01, circuit: ['eau', 'Eau : console → émerillon', cons("sortie du haut du bloc d'eau 3 voies UM-020-643P (2404-16-16)"), "Tête : entrée axiale de l'émerillon d'eau UM-106-10011-UG"] }); }
-  { const A = C.an('ROT_A'); tombe('ROT_A', A, rot[0], RAYON[16], 2, { sol: quitte(A, 0), haut: [u([1.24, 1.06, -0.64]), u([1.36, 1.24, -0.67]), u([1.32, 1.42, -0.63]), u([1.16, 1.47, -0.56])], courbe: 13, mou: 1.02, circuit: ['rotation-a', 'Rotation A : console → moteur de la tête', cons('coupleur ROTATION A'), "Tête : coude 290T de l'orifice A du moteur de rotation"] }); }
-  { const A = C.an('ROT_B'); tombe('ROT_B', A, rot[1], RAYON[16], 3, { sol: quitte(A, 1), haut: [u([1.22, 1.0, -0.61]), u([1.32, 1.18, -0.65]), u([1.46, 1.38, -0.55]), u([1.36, 1.5, -0.37]), u([1.15, 1.5, -0.23])], colliers: [lie(3, 800)], courbe: 14, mou: 1.03, circuit: ['rotation-b', 'Rotation B : console → moteur de la tête', cons('coupleur ROTATION B'), "Tête : coude 290T de l'orifice B du moteur de rotation"] }); }
-  { const A = C.an('INCL_B'); tombe('MANDRIN', A, orif('MANDRIN'), RAYON[8], 1, { sol: quitte(A, 2), haut: [u([1.28, 1.08, -0.62]), u([1.4, 1.32, -0.52]), u([1.24, 1.5, -0.3]), u([0.85, 1.54, -0.1]), u([0.45, 1.5, -0.02])], courbe: 13, circuit: ['mandrin', 'Mandrin : console → mandrin Boyles', cons('coupleur INCL. B'), 'Tête : mandrin Boyles H (coude 2501-8-6)'] }); }
+  { const A = C.an('EAU'); tombe('EAU', A, emerillon, RAYON[16], 0, { sol: [[0.565, 0.5, -3.0], [0.55, 0.3, -2.6], [0.55, 0.04, -2.2], ...toron(SOL4, 3, { ecart: 0.1 })], haut: [u([1.17, 1.0, -0.54]), u([1.13, 1.16, -0.42]), u([1.05, 1.25, -0.22]), u([0.9, 1.25, -0.05])], mou: 1.01, circuit: ['eau', 'Eau : console → émerillon', cons("sortie du haut du bloc d'eau 3 voies UM-020-643P (2404-16-16)"), "Tête : entrée axiale de l'émerillon d'eau UM-106-10011-UG"] }); }
+  { const A = C.an('ROT_A'); tombe('ROT_A', A, rot[0], RAYON[16], 2, { sol: quitte(A, 0), haut: [u([1.13, 1.2, -0.59]), u([1.0, 1.4, -0.56])], mou: 1.02, circuit: ['rotation-a', 'Rotation A : console → moteur de la tête', cons('coupleur ROTATION A'), "Tête : coude 290T de l'orifice A du moteur de rotation"] }); }
+  { const A = C.an('ROT_B'); tombe('ROT_B', A, rot[1], RAYON[16], 3, { sol: quitte(A, 1), haut: [u([1.19, 1.06, -0.605]), u([1.12, 1.26, -0.59]), u([1.0, 1.42, -0.46])], colliers: [lie(3, 800)], mou: 1.03, circuit: ['rotation-b', 'Rotation B : console → moteur de la tête', cons('coupleur ROTATION B'), "Tête : coude 290T de l'orifice B du moteur de rotation"] }); }
+  { const A = C.an('INCL_B'); tombe('MANDRIN', A, orif('MANDRIN'), RAYON[8], 1, { sol: quitte(A, 2), haut: [u([1.2, 1.12, -0.6]), u([1.18, 1.32, -0.48]), u([1.08, 1.44, -0.25]), u([0.8, 1.52, -0.08]), u([0.45, 1.49, -0.01])], boites: [...HAUT, incline([0.44, 0.68, 1.15, 1.32, -0.09, 0.09])], circuit: ['mandrin', 'Mandrin : console → mandrin Boyles', cons('coupleur INCL. B'), 'Tête : mandrin Boyles H (coude 2501-8-6)'] }); }
   { const o = tourne([0, 0], INCL), g = gr([souder([780, 857].map((y) => [tXZ(rr(1153, 1243, -625, -507, 21), y - 11, y + 11, 'plastic', [rr(1156, 1240, -622, -510, 19)]), bx(1186, 1210, y - 12, y + 12, -631, -624, 'zinc', 1)]))], [o[0], o[1], 0], [0, 0, INCL]); api.add(g); }
   // --- Console → vérin d'avance : entre le vérin de bascule et le poteau arrière, sous la poutre.
   const sousPoutre = [...POUTRE, incline([-0.95, 2.0, 0.75, 1.09, -0.07, 0.36])];
@@ -131,8 +131,8 @@ export const ensemble = (api) => {
   mene('AVANCE_B', C.an('AVANCE_B'), orif('AVANCE_B'), RAYON[12], { boites: sousPoutre, via: [[1.29, 0.17, -2.5], [1.26, 0.04, -2.2], ...toron(SOL4, 5, { ecart: 0.12 }), [0.5, 0.05, -0.72], [0.35, 0.32, -0.56], [0.28, 0.62, -0.38], [0.14, 0.95, -0.17]], circuit: ['recul', "Recul : console → vérin d'avance, orifice arrière", cons('coupleur AVANCE B'), "Vérin d'avance UM-064-100Z : orifice arrière du fût (6801-12-12)"] });
   const VERS_PIED = [[0.74, -1.82], [0.4, -1.5], [-0.05, -1.25], [-0.4, -0.98], [-0.6, -0.72]];
   // --- Console → sélecteur gauche (26A) : par-dessus le patin, devant le poteau avant.
-  mene('INCL_A', C.an('INCL_A'), orif('DF1_1_-1'), RAYON[8], { versB: [-0.75, 0.66, 0], courbe: 13, via: [[0.81, 0.27, -2.5], [0.79, 0.04, -2.2], ...toron(VERS_PIED, 0, { ecart: 0.07 }), [-0.62, 0.185, -0.46], [-0.63, 0.19, -0.27], [-0.6, 0.25, -0.1], [-0.53, 0.33, 0.04], [-0.44, 0.32, 0.115]], circuit: ['avance-treuil', 'Console → sélecteur mât / treuil gauche, raccord arrière', cons('coupleur INCL. A'), 'Foreuse : sélecteur DF10-6B-12L gauche, raccord arrière (6400-8-8)'] });
-  mene('WIRE_LINE', C.an('WIRE_LINE'), orif('DF1_0_-1'), RAYON[10], { poids: 1.6, versB: [-1, 0, 0], via: [[1.08, 0.98, -2.52], [1.03, 0.65, -2.36], [0.98, 0.2, -2.12], ...toron(VERS_PIED, 1, { ecart: 0.07 }), [-0.7, 0.18, -0.42], [-0.72, 0.16, -0.15], [-0.66, 0.15, 0.06], [-0.53, 0.17, 0.11]], circuit: ['avance-treuil', 'Console → sélecteur mât / treuil gauche, raccord avant', cons('coupleur WIRE LINE'), 'Foreuse : sélecteur DF10-6B-12L gauche, raccord avant (6400-8-8)'] });
+  mene('INCL_A', C.an('INCL_A'), orif('DF1_1_-1'), RAYON[8], { versB: [-0.75, 0.66, 0], via: [[0.81, 0.27, -2.5], [0.79, 0.04, -2.2], ...toron(VERS_PIED, 0, { ecart: 0.07 }), [-0.62, 0.185, -0.46], [-0.63, 0.19, -0.27], [-0.6, 0.25, -0.1], [-0.53, 0.33, 0.04], [-0.44, 0.32, 0.115]], circuit: ['avance-treuil', 'Console → sélecteur mât / treuil gauche, raccord arrière', cons('coupleur INCL. A'), 'Foreuse : sélecteur DF10-6B-12L gauche, raccord arrière (6400-8-8)'] });
+  mene('WIRE_LINE', C.an('WIRE_LINE'), orif('DF1_0_-1'), RAYON[10], { poids: 3, versB: [-1, 0, 0], via: [[1.08, 0.98, -2.52], [1.03, 0.65, -2.36], [0.98, 0.2, -2.12], ...toron(VERS_PIED, 1, { ecart: 0.07 }), [-0.7, 0.18, -0.42], [-0.72, 0.16, -0.15], [-0.66, 0.15, 0.06], [-0.53, 0.17, 0.11]], circuit: ['avance-treuil', 'Console → sélecteur mât / treuil gauche, raccord avant', cons('coupleur WIRE LINE'), 'Foreuse : sélecteur DF10-6B-12L gauche, raccord avant (6400-8-8)'] });
   // Une seule teinte de caoutchouc du sol à la tête, et traîneau noir : la boue du bas ne monte pas en dégradé sur la machine de type.
   const haut = (o, h) => o.traverse((q) => { if (q.isMesh) q.userData.hautUsure ??= h; });
   for (const o of P.poses) haut(o, 0.45);
