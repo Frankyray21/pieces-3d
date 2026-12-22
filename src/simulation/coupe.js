@@ -40,6 +40,7 @@ import { PX_CSS, VERRE, faceCoupee, matCatalogue, creerContours, GABARIT_BAS } f
 import { creerCouronne } from './coupe-couronne.js';
 import { finDePasse, creerPrise } from './coupe-prise.js';
 import { PSI_EAU, debitDe, pressionDe } from './pression-eau.js';
+import { creerOrientation } from './coupe-orientation.js';
 
 // Dimensions en mm (série Q à câble) : trou, tube extérieur, tube intérieur, carotte.
 const SERIES = {
@@ -901,7 +902,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         // programmes des pièces du catalogue (et de leurs plans de coupe) compilés avant de les montrer, toutes à la fois,
         // cachées comprises : pas d'à-coup à l'image suivante ni quand une pièce apparaît dans la séquence (prechauffe.js)
         if (renderer) prechauffer(renderer, scene, camera);
-        poserMiroirs(tout); // (pièces ajoutées)
+        vueLibre.monter(tout, coteVu.a, coteVu.haut); // (pièces ajoutées)
         piecesPretes = true;
       }).catch((err) => console.error(err));
     }
@@ -1208,56 +1209,56 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   }
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(taille) : null;
 
-  // ---------------------------------------------------------------- exploration 3D (souris, doigts)
-  // Glisser : tourner autour du point visé ; molette ou pincer : zoom vers le pointeur ; clic droit, Maj + glisser ou
-  // deux doigts : déplacer ; double-clic ou bouton : vue de départ. Ces réglages s'ajoutent au cadrage de base (fond du
-  // trou, pièces écartées, descente), qui continue de bouger dessous. Amortis pour que le geste reste doux.
-  const voulu = { lacet: 0, tangage: 0, zoom: 1, decal: new THREE.Vector3() };
-  const montre = { lacet: 0, tangage: 0, zoom: 1, decal: new THREE.Vector3() };
-  // zoom : de très près (0,06) jusqu'à reculer assez pour voir tout le carottier (demande de François : « pas capable
-  // reculer plus ») ; vue « Tête » : cadrage de base serré (quelques centimètres), on peut donc reculer davantage
-  // recul : jusqu'à ×5 (avant ×1,8 : « jai pas capable reculer plus ») ; à ×8, la tête n'était plus qu'un trait
-  const ZOOM_MIN = 0.06, ZOOM_MAX = 5;
+  // ---------------------------------------------------------------- exploration 3D (coupe-orientation.js)
+  // Glisser : tourner autour de ce qu'on regarde, sans butée ; molette ou pincer : zoom vers le pointeur ; clic droit, bouton
+  // du milieu, Maj + glisser ou deux doigts : déplacer ; flèches ; double-clic ou bouton : vue de départ. La coupe reste
+  // ouverte vers la caméra (repère de la coupe : le plan z = 0 et les lumières ne bougent pas, voir coupe-orientation.js).
   const borne = (v, a, b) => Math.max(a, Math.min(b, v));
-  const pivot = new THREE.Vector3(); // point visé montré (centre de rotation et de zoom)
-  const _sph = new THREE.Spherical(), _o = new THREE.Vector3(), _ndc = new THREE.Vector2(), _x = new THREE.Vector3(), _y = new THREE.Vector3();
-  const rayon = new THREE.Raycaster(), planVise = new THREE.Plane();
-  const tangageLibre = [-1.4, 1.4]; // selon le cadrage de base de l'image (poserCamera)
-  const explore = () => Math.abs(voulu.lacet) > 0.005 || Math.abs(voulu.tangage) > 0.005 || Math.abs(voulu.zoom - 1) > 0.005 || voulu.decal.lengthSq() > 1e-6;
-  /** Pose la caméra : cadrage de base (pos, vise) puis rotation, zoom et déplacement voulus par l'utilisateur. */
-  function poserCamera(pos, vise, dtR) {
-    const a = 1 - Math.exp(-dtR * 14);
-    montre.lacet += (voulu.lacet - montre.lacet) * a;
-    montre.tangage += (voulu.tangage - montre.tangage) * a;
-    montre.zoom = Math.exp(Math.log(montre.zoom) + (Math.log(voulu.zoom) - Math.log(montre.zoom)) * a);
-    montre.decal.lerp(voulu.decal, a);
-    _sph.setFromVector3(_o.copy(pos).sub(vise));
-    _sph.theta += montre.lacet;
-    tangageLibre[0] = _sph.phi - (Math.PI - 0.05); tangageLibre[1] = _sph.phi - 0.05;
-    _sph.phi = borne(_sph.phi - montre.tangage, 0.05, Math.PI - 0.05);
-    _sph.radius *= montre.zoom;
-    pivot.copy(vise).add(montre.decal);
-    camera.position.copy(pivot).add(_o.setFromSpherical(_sph));
-    camera.lookAt(pivot);
-    const proche = borne(_sph.radius * 0.02, 0.005, 0.1); // de très près : plan de coupe avant rapproché
-    const loin = Math.max(40, _sph.radius * 4); // de loin : tout reste dans le champ
-    if (Math.abs(proche - camera.near) > 1e-4 || loin !== camera.far) { camera.near = proche; camera.far = loin; camera.updateProjectionMatrix(); }
-    // passée de l'autre côté du trou : la moitié ouverte change de côté, on voit toujours l'intérieur (petite marge : la
-    // coupe ne bascule pas deux fois quand on regarde droit dans l'axe)
-    const zc = camera.position.z / _sph.radius;
-    if (zc * coteOuvert < -0.02) tournerCoupe(-coteOuvert);
-    camera.updateMatrixWorld(); // repères projetés avec la pose de cette image (lookAt garde l'ancienne inverse)
-    const v = explore();
-    if (bDepart.hidden === v) bDepart.hidden = !v;
+  const AXE_TETE = new THREE.Vector3(Math.cos(groupeTete.rotation.z), Math.sin(groupeTete.rotation.z), 0);
+  const repTrou = { scene: 'trou', angle: tout.rotation.z, axe: AXE_TROU, rayon: R.trou, bout: 0, recul: 20 };
+  const repTete = { scene: 'tete', angle: groupeTete.rotation.z, axe: AXE_TETE, rayon: 0.03, bout: 1e3, recul: 2 };
+  const vueLibre = creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, rectDans, surCote });
+  const vueDepart = vueLibre.vueDepart, pivot = vueLibre.pivot;
+  const suiviTete = { plan: null, x: 0, cible: NaN };
+  /** Cadrage de l'image (c, v, zoom) tenu par l'utilisateur s'il a pris la caméra ; rend le zoom de l'objectif. La caméra
+   *  suit quand même la pièce qui voyage (x : overshot ou tube dans les tiges, descente ; vue « Tête » : ce qui y bouge). */
+  function tenirVue(c, v, zoom, dtR, vueT, xSuivi) {
+    if (vueT) {
+      if (planTete === suiviTete.plan && Number.isFinite(cibleTete - suiviTete.cible)) suiviTete.x += cibleTete - suiviTete.cible;
+      suiviTete.plan = planTete; suiviTete.cible = cibleTete;
+      repTete.rayon = TT.cadre.demi; repTete.recul = 2.2 * camTete.distanceTo(viseTete);
+    } else { suiviTete.plan = null; repTrou.recul = 2.2 * cam0.distanceTo(vise0); }
+    return vueLibre.tenir(c, v, zoom, vueT ? suiviTete.x : xSuivi, vueT ? repTete : repTrou, dtR);
+  }
+  const poserCamera = vueLibre.poser;
+  /** Côté montré (coupe-orientation.js) : a, angle de la coupe autour du trou ; haut, sens de l'axe y de la coupe à
+   *  l'écran ; sigma, le même en douceur. Pièces entières tenues dans le vrai repère du trou ; la lumière vient d'en haut. */
+  const Y_SOLEIL = DIR_SOLEIL.y, Y_CONTRE = contre.position.y, Y_LAMPE = lampeFace.position.y;
+  const ciel = scene.children.find((o) => o.isHemisphereLight);
+  const coteVu = { a: 0, haut: 1, sigma: 1 };
+  function surCote(a, haut, sigma) {
+    if (teteOn && TT) { TT.cote(a, haut, sigma); return; }
+    vueLibre.monter(tout, a, haut);
+    if (haut !== coteVu.haut || sigma !== coteVu.sigma) {
+      DIR_SOLEIL.set(DIR_SOLEIL.x, Y_SOLEIL * sigma, DIR_SOLEIL.z); // (longueur un peu plus petite en route : sans effet)
+      contre.position.y = Y_CONTRE * sigma; lampeFace.position.y = Y_LAMPE * sigma; ciel.position.y = sigma;
+      soleil.position.copy(DIR_SOLEIL).multiplyScalar(6);
+      scene.environmentRotation.x = scene.environmentRotation.y = 0; scene.environmentRotation.z = ((1 - sigma) * Math.PI) / 2;
+      tout.updateMatrixWorld(true);
+      relief.poser(tout, _oC.copy(DIR_SOLEIL).normalize());
+      coteVu.haut = haut; coteVu.sigma = sigma;
+    }
+    coteVu.a = a;
   }
   /** Ombres : la carte d'ombre du soleil couvre ce que la caméra regarde (largeur vue, par paliers de taille). Hors vue
    *  éclatée, elle est couchée le long du trou, centrée sur son axe à la hauteur du point visé, et n'en couvre que la
    *  largeur (tout ce qui fait ou reçoit une ombre est dans le trou) : de loin, ses texels restent fins en travers du trou.
    *  Profondeur (near, far) au plus juste : le biais des ombres reste petit devant l'écart entre deux tubes. Calée sur
    *  ses texels le long du trou (sinon le bord des ombres frémit quand la caméra glisse). eclat : vue éclatée (0 à 1). */
-  const _oR = new THREE.Vector3(), _oU = new THREE.Vector3(), _oC = new THREE.Vector3();
+  const _oR = new THREE.Vector3(), _oU = new THREE.Vector3(), _oC = new THREE.Vector3(), _oS = new THREE.Vector3();
   function suivreOmbre(eclat = 0) {
-    const vu = (_sph.radius * Math.tan((camera.fov * Math.PI) / 360) * Math.max(1, camera.aspect) * 1.15) / camera.zoom;
+    const S = _oS.copy(DIR_SOLEIL).normalize();
+    const vu = (vueLibre.rayon * Math.tan((camera.fov * Math.PI) / 360) * Math.max(1, camera.aspect) * 1.15) / camera.zoom;
     const demi = Math.pow(1.25, Math.ceil(Math.log(borne(vu, 0.15, 6)) / Math.log(1.25)));
     const long = eclat < 0.001; // carte couchée le long du trou
     const travers = long ? Math.min(demi, R.trou * 1.3) : demi;
@@ -1269,114 +1270,19 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       sc.updateProjectionMatrix();
     }
     // axes de la carte (vue depuis le soleil) : le long du trou (x de la carte), en travers (y)
-    if (long) _oR.copy(AXE_TROU).addScaledVector(DIR_SOLEIL, -AXE_TROU.dot(DIR_SOLEIL)).normalize();
-    else _oR.set(0, 1, 0).cross(DIR_SOLEIL).normalize();
-    _oU.copy(DIR_SOLEIL).cross(_oR);
+    if (long) _oR.copy(AXE_TROU).addScaledVector(S, -AXE_TROU.dot(S)).normalize();
+    else _oR.set(0, 1, 0).cross(S).normalize();
+    _oU.copy(S).cross(_oR);
     sc.up.copy(_oU);
     // centre : sur l'axe du trou, en face du point visé (vue éclatée : le point visé)
     if (long) { tout.worldToLocal(_oC.copy(pivot)); _oC.set(_oC.x, 0, 0); tout.localToWorld(_oC); } else _oC.copy(pivot);
     const tx = (2 * demi) / soleil.shadow.mapSize.x, ty = (2 * travers) / soleil.shadow.mapSize.y;
     const a = _oC.dot(_oR), b = _oC.dot(_oU);
     soleil.target.position.copy(_oC).addScaledVector(_oR, Math.round(a / tx) * tx - a).addScaledVector(_oU, Math.round(b / ty) * ty - b);
-    soleil.position.copy(soleil.target.position).addScaledVector(DIR_SOLEIL, prof + 0.05);
+    soleil.position.copy(soleil.target.position).addScaledVector(S, prof + 0.05);
     // décalage le long de la normale : un texel et demi en travers (les faces du trou regardent son axe), au moins un demi le long
     soleil.shadow.normalBias = borne(Math.max(1.5 * ty, 0.5 * tx), 0.0015, 0.012);
   }
-  /** Revenir au cadrage de base (en douceur). */
-  function vueDepart() {
-    montre.lacet = Math.atan2(Math.sin(montre.lacet), Math.cos(montre.lacet)); // (par le plus court après plusieurs tours)
-    voulu.lacet = 0; voulu.tangage = 0; voulu.zoom = 1; voulu.decal.set(0, 0, 0); }
-  /** Côté ouvert de la coupe (1 : z > 0, comme au départ ; −1 : de l'autre côté du trou). Tout est rond autour de l'axe :
-   *  les demi-formes (tubes simples, roc, eau : userData.demi) sont mises en miroir, les pièces du catalogue (userData.entier)
-   *  ne bougent pas, seul leur plan de coupe se retourne ; les lumières suivent. */
-  let coteOuvert = 1;
-  function poserMiroirs(o, parent = 1) {
-    const s = o.userData.demi || o.geometry?.userData.demi ? coteOuvert : o.userData.entier ? 1 : parent;
-    if (o.userData.verre) return; // (moitié avant : elle suit sa pièce)
-    const local = s * parent;
-    if (local !== (o.userData.signe || 1)) { o.userData.signe = local; o.scale.z *= -1; o.updateMatrix(); }
-    for (const c of o.children) poserMiroirs(c, s);
-  }
-  function tournerCoupe(c) {
-    coteOuvert = c;
-    poserMiroirs(tout);
-    for (const p of [planCoupe, planBit, planPrise, planDedans]) p.normal.z = -c;
-    planVerre.normal.z = planVerreBit.normal.z = c;
-    for (const o of [DIR_SOLEIL, contre.position, lampeFace.position, soleil.position]) o.z = Math.abs(o.z) * (o === contre.position ? -c : c);
-    relief.poser(tout, DIR_SOLEIL);
-    TT?.cote(c);
-  }
-  /** Zoom de facteur s (< 1 : plus près) vers le point sous le pointeur (cx, cy en px de la fenêtre). */
-  function zoomVers(cx, cy, s) {
-    const avant = voulu.zoom;
-    voulu.zoom = borne(avant * s, ZOOM_MIN, ZOOM_MAX);
-    const k = voulu.zoom / avant;
-    if (Math.abs(k - 1) < 1e-6) return;
-    const b = vue.getBoundingClientRect();
-    _ndc.set(((cx - b.left) / b.width) * 2 - 1, -((cy - b.top) / b.height) * 2 + 1);
-    rayon.setFromCamera(_ndc, camera);
-    planVise.setFromNormalAndCoplanarPoint(camera.getWorldDirection(_o), pivot);
-    if (rayon.ray.intersectPlane(planVise, _x)) voulu.decal.addScaledVector(_x.sub(pivot), 1 - k);
-  }
-  /** Déplacer la vue de (dx, dy) px : la scène suit le pointeur. */
-  function deplacer(dx, dy) {
-    const parPx = (2 * camera.position.distanceTo(pivot) * Math.tan((camera.fov * Math.PI) / 360)) / camera.zoom / Math.max(1, vue.clientHeight);
-    _x.setFromMatrixColumn(camera.matrixWorld, 0);
-    _y.setFromMatrixColumn(camera.matrixWorld, 1);
-    voulu.decal.addScaledVector(_x, -dx * parPx).addScaledVector(_y, dy * parPx);
-  }
-  function tourner(dx, dy) {
-    const k = (1.2 * Math.PI) / Math.max(300, vue.clientWidth); // toute la largeur : un peu plus d'un demi-tour
-    // libre : tour complet, et jusqu'à la verticale au-dessus et au-dessous (« je veux aussi vue libre 360 », 2026-12-21)
-    voulu.lacet -= dx * k;
-    voulu.tangage = borne(voulu.tangage + dy * k, tangageLibre[0], tangageLibre[1]);
-  }
-  const doigts = new Map(); // pointeurs posés : id → { x, y }
-  let geste = null; // 'tourner' | 'deplacer' | 'deux'
-  let ecart0 = 0; // deux doigts : écart précédent
-  const milieu = () => { const p = [...doigts.values()]; return { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2, d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) }; };
-  function debutGeste(ev) {
-    if (doigts.size >= 2) { geste = 'deux'; ecart0 = milieu().d; }
-    else geste = ev.button === 1 || ev.button === 2 || ev.shiftKey || ev.ctrlKey || ev.metaKey ? 'deplacer' : 'tourner';
-  }
-  vue.addEventListener('pointerdown', (ev) => {
-    if (ev.target.closest('button') || doigts.size >= 2) return;
-    ev.preventDefault();
-    vue.setPointerCapture?.(ev.pointerId);
-    doigts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-    debutGeste(ev);
-    panneau.classList.add('explore'); // l'aide des gestes s'efface après le premier geste
-  });
-  vue.addEventListener('pointermove', (ev) => {
-    const p = doigts.get(ev.pointerId);
-    if (!p) return;
-    ev.preventDefault();
-    if (geste === 'deux') {
-      const avant = milieu();
-      p.x = ev.clientX; p.y = ev.clientY;
-      const apres = milieu();
-      if (avant.d > 8 && apres.d > 8) zoomVers(apres.x, apres.y, avant.d / apres.d);
-      deplacer(apres.x - avant.x, apres.y - avant.y);
-      return;
-    }
-    const dx = ev.clientX - p.x, dy = ev.clientY - p.y;
-    p.x = ev.clientX; p.y = ev.clientY;
-    if (geste === 'deplacer') deplacer(dx, dy); else tourner(dx, dy);
-  });
-  const finGeste = (ev) => {
-    if (!doigts.delete(ev.pointerId)) return;
-    if (doigts.size === 1) geste = 'tourner'; // un doigt levé sur deux : on continue à tourner avec l'autre
-    else if (!doigts.size) geste = null;
-  };
-  vue.addEventListener('pointerup', finGeste);
-  vue.addEventListener('pointercancel', finGeste);
-  vue.addEventListener('wheel', (ev) => {
-    ev.preventDefault();
-    const pas = ev.deltaMode === 1 ? 33 : ev.deltaMode === 2 ? 400 : 1;
-    zoomVers(ev.clientX, ev.clientY, Math.exp(borne(ev.deltaY * pas, -300, 300) * 0.0016));
-    panneau.classList.add('explore');
-  }, { passive: false });
-  vue.addEventListener('contextmenu', (ev) => ev.preventDefault());
   // Vue « Tête » : double-clic sur une pièce de la tête = l'ouvrir pour voir dedans (ou la refermer) ; ailleurs (ou dans
   // les autres vues) : vue de départ.
   const rayonClic = new THREE.Raycaster(), _clic = new THREE.Vector2();
@@ -1393,11 +1299,6 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     });
     return TT.basculer(vus.map((t) => t.object));
   }
-  vue.addEventListener('dblclick', (ev) => {
-    if (ev.target.closest('button')) return;
-    if (!ouvrirSous(ev.clientX, ev.clientY)) vueDepart();
-  });
-  bDepart.addEventListener('click', vueDepart);
 
   // ---------------------------------------------------------------- agrandir la fenêtre
   let grande = false;
@@ -1493,7 +1394,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     }
     sousTitre.textContent = on ? (TT ? TT.sousTitre : 'Tête du tube intérieur (backend) : chargement des pièces du catalogue…') : SOUS_TITRE;
     panneau.classList.toggle('vue-tete', on);
-    if (on && !TT) chargerTete().then(() => { TT?.cote(coteOuvert); if (teteOn && TT) sousTitre.textContent = TT.sousTitre; }).catch((err) => { console.error(err); sousTitre.textContent = 'Tête : chargement impossible'; });
+    if (on && !TT) chargerTete().then(() => { if (teteOn && TT) sousTitre.textContent = TT.sousTitre; }).catch((err) => { console.error(err); sousTitre.textContent = 'Tête : chargement impossible'; });
     largeurTete = NaN; centreTete = NaN; planTete = null;
     vueDepart();
     return on;
@@ -1889,6 +1790,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const rects = [...enPlus], traits = []; // (enPlus : places à laisser libres, la cote de l'écart par exemple)
     if (ralentiVu) rects.push(rectRalenti()); // pas de nom sur la marque « Ralenti »
     if (gesteVu()) rects.push(rectGeste()); // ni sur l'aide des gestes
+    rects.push(...vueLibre.rects()); // ni sur le repère d'orientation
     let n = 0;
     for (const v of vus) {
       const s = calqueBouge.children[n] || calqueBouge.appendChild(nomBouge());
@@ -2503,6 +2405,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const w = lisse(tr.t / 0.9);
       if (tr.ok && w < 1) { _c.lerpVectors(tr.c, _c, w); _v.lerpVectors(tr.v, _v, w); zoomVoulu = Math.exp(mixage(Math.log(tr.zoom || 1), Math.log(zoomVoulu), w)); } else seq.tr = null;
     }
+    zoomVoulu = tenirVue(_c, _v, zoomVoulu, dtReel, vueT, descente || sq?.c.vue === 'suivi' ? xD : null); // (point de vue pris par l'utilisateur)
     camPrec.c.copy(_c); camPrec.v.copy(_v); camPrec.tete = vueT; camPrec.zoom = zoomVoulu;
     if (Math.abs(camera.zoom - zoomVoulu) > 1e-4) { camera.zoom = zoomVoulu; camera.updateProjectionMatrix(); }
     poserCamera(_c, _v, dtReel);
@@ -2779,6 +2682,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     }
     if (ralentiVu) fixes.push(rectRalenti());
     if (gesteVu()) fixes.push(rectGeste());
+    fixes.push(...vueLibre.rects()); // (repère d'orientation)
     // Noms posés un à un, dans deux ordres : de gauche à droite (comme avant), et de droite à gauche (le nom posé plus
     // loin du dessin a son trait à gauche des noms posés plus près, puisqu'un nom part de son trait vers la droite : son
     // trait ne les traverse pas). On garde l'ordre qui pose le moins de noms sur le dessin, puis le moins de traits qui
@@ -2916,9 +2820,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     vueDepart,
     /** Exploration 3D réglée d'un coup (essais) : { lacet, tangage, zoom, decal: [x, y, z] }. */
     explorer(o = {}) {
-      for (const c of ['lacet', 'tangage', 'zoom']) if (o[c] !== undefined) { voulu[c] = o[c]; montre[c] = o[c]; }
-      if (o.decal) { voulu.decal.fromArray(o.decal); montre.decal.fromArray(o.decal); }
+      vueLibre.explorer(o);
     },
+    /** Pose de la caméra (essais) et vues rapides : 'face', 'dos', 'dessus', 'dessous', 'bout', 'depart'. */
+    get pose() { return vueLibre.pose; },
+    vueRapide: vueLibre.vueRapide,
+    vuesRapides: vueLibre.deplier,
     /** Vue « Tête » : cadrage posé d'un coup à la prochaine image, sans glisser (essais, saut d'étape). */
     recadrer() { centreTete = NaN; largeurTete = NaN; planTete = null; },
     /** Vue « Tête », pendant le forage : explication n tout de suite, cadrage posé d'un coup (essais, vidéo explicative). */
@@ -2938,6 +2845,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       seq.pause = pause;
       seq.tr = null;
       seq.gros = null; // caméra du ralenti posée d'un coup aussi
+      vueLibre.dUnCoup();
       centreTete = NaN; largeurTete = NaN; planTete = null;
       majBarre();
       return CHAPITRES[seq.i];

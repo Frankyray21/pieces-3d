@@ -552,7 +552,6 @@ export function creerTete({ serie = 'BQ' } = {}) {
   const cle = new THREE.DirectionalLight(0xffffff, 1.7);
   cle.position.set(-0.6, 1.2, 1.6);
   scene.add(cle);
-  let coteOuvert = 1;
   const contre = new THREE.DirectionalLight(0xf2efe9, 0.5); // neutre (il était bleuté)
   contre.position.set(0.8, -0.6, -1);
   scene.add(contre);
@@ -1093,6 +1092,20 @@ export function creerTete({ serie = 'BQ' } = {}) {
     scene.environmentIntensity = INTENSITE_STUDIO;
   }
 
+  // tour de la vue (voir cote plus bas) : pivot autour de l'axe, entre le groupe (repère de la coupe) et les pièces
+  const Y_CLE = cle.position.y, Y_CONTRE = contre.position.y, ciel = scene.children.find((o) => o.isHemisphereLight);
+  const pivotVue = new THREE.Group();
+  groupe.add(pivotVue);
+  pivotVue.add(train);
+  eau.userData.demi = true;
+  function cote(a, haut = 1, sigma = haut) {
+    groupe.scale.y = pivotVue.scale.y = haut;
+    pivotVue.rotation.x = haut * a;
+    tete.traverse((o) => { if (o.userData.demi) { o.rotation.x = a; o.scale.y = haut; } });
+    cle.position.y = Y_CLE * sigma; contre.position.y = Y_CONTRE * sigma; ciel.position.y = sigma;
+    scene.environmentRotation.z = ((1 - sigma) * Math.PI) / 2;
+  }
+
   return {
     scene,
     groupe,
@@ -1102,7 +1115,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
     sousTitre: `Tête Excore ${P.taille} du catalogue (Epiroc, ${P.pages}) · coupe · proportions réelles · double-clic sur une pièce : voir dedans`,
     environnement,
     preparer,
-    maj,
+    maj(e, dt, dtReel) { cote(0, 1, cle.position.y / Y_CLE); return maj(e, dt, dtReel); }, // (mouvements mesurés sans le tour de la vue)
     /** Saut (nouveau chapitre, retour dans la vue) : les pièces déplacées d'un coup ne comptent pas comme « en mouvement ». */
     oublier,
     /** Pièces soulignées d'un trait orange (ids des noms ; une ou deux au plus), posées à la prochaine image. */
@@ -1113,14 +1126,12 @@ export function creerTete({ serie = 'BQ' } = {}) {
      *  remplirait tout entières, ils paraîtraient orange) ; leur nom orange, la flèche et le mot suffisent. */
     soulignable: (id) => !FINES.has(id),
     /** Vue « Transparence » : verre des moitiés avant, à cette image (après maj, avant le rendu). */
-    /** Côté ouvert (1 : z > 0 ; −1 : l'autre côté, la caméra a fait le tour) : plan de coupe, verre et lumières. */
-    cote(c) {
-      coteOuvert = c;
-      planVerre.normal.z = c;
-      cle.position.z = c * Math.abs(cle.position.z); contre.position.z = -c * Math.abs(contre.position.z);
-    },
-    /** Rendu : le plan de coupe est celui du catalogue (partagé), retourné seulement le temps de l'image. */
-    rendre(f) { const z = sectionPlane.normal.z; sectionPlane.normal.z = -coteOuvert; try { f(); } finally { sectionPlane.normal.z = z; } },
+    /** Côté montré (coupe-orientation.js) : a, angle de la coupe autour de l'axe ; haut, sens de l'axe y de la coupe à
+     *  l'écran (±1) ; sigma, le même en douceur (la lumière vient toujours d'en haut). Le plan de coupe ne bouge pas : les
+     *  pièces tournent autour de l'axe ; l'eau (userData.demi) reste dans le plan de coupe. */
+    cote,
+    /** Rendu (le plan de coupe partagé du catalogue reste z = 0). */
+    rendre(f) { f(); },
     /** Carotte (core) enlevée (on) : on voit l'intérieur du tube. */
     sansCarotte(on) { carotteOtee = !!on; },
     transparence(on) { enVerre = on; verre.maj(on); },
