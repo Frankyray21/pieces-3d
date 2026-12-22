@@ -6,7 +6,8 @@ import * as THREE from 'three';
 const SORTES = {
   // couleur [r, g, b], opacité, taille (m), vie (s), gravité, traînée, croissance (taille par seconde), rebond
   poussiere: { c: [0.36, 0.34, 0.31], a: 0.16, t: 0.07, vie: [2.2, 4.2], g: -0.08, tr: 1.3, cr: 0.42, rebond: 0 },
-  eclat: { c: [0.32, 0.31, 0.3], a: 1, t: 0.014, vie: [0.8, 1.6], g: 9.8, tr: 0.3, cr: 0, rebond: 0.25 },
+  // éclats de la Cubex : petit gravier de moins de 0,5 cm (point au bord fondu : on en voit la moitié, 2,6 à 4,9 mm)
+  eclat: { c: [0.32, 0.31, 0.3], a: 1, t: 0.0075, vie: [0.8, 1.6], g: 9.8, tr: 0.3, cr: 0, rebond: 0.25 },
   // boue de forage au diamant : roc broyé dans l'eau, gris beige
   boue: { c: [0.4, 0.38, 0.35], a: 0.9, t: 0.012, vie: [0.6, 1.4], g: 9.8, tr: 0.4, cr: 0.01, rebond: 0, net: 0.5 },
   // boue de forage ITH (Cubex) : roc broyé gris foncé, mouillé (aspect non validé)
