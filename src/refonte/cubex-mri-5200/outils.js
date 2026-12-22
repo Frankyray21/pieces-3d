@@ -57,6 +57,8 @@ export const M = {
   get fonteNoire() { return matiere('fonteNoire', { color: 0x37332f, metalness: 0.25, roughness: 0.74 }, 'cast'); },
   get noirSupport() { return matiere('noirSupport', { color: 0x2d2f32, metalness: 0, roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.35 }, 'paintDark'); },
   get tolePercee() { return matiere('tolePercee', { color: 0xa4a8ab, metalness: 0.55, roughness: 0.52 }, 'galva'); },
+  // Panneaux du panier de la machine de type : gris clair peint (dessins F03 et F04).
+  get grisPanier() { return matiere('grisPanier', { color: 0xc3c6c8, metalness: 0, roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.4 }, 'paint'); },
   get nylon() { return matiere('nylonGris', { color: 0x4a4d50, metalness: 0, roughness: 0.55 }, 'plastic'); },
 };
 

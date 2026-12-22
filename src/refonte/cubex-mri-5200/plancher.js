@@ -125,7 +125,8 @@ const poseBanc = (k, o) => T(G(o), [BANC[k][0], 0, BANC[k][1]], [0, LACET, 0]);
 export const duBanc = (k, [x, y, z]) => [BANC[k][0] + x * Math.cos(LACET) + z * Math.sin(LACET), y, BANC[k][1] - x * Math.sin(LACET) + z * Math.cos(LACET)];
 export const COFFRET = [0.075, 1.205, 0.03];
 
-function plaque() {
+/** soude : cordons, platines et trous de fixation dessinés (modèle de type). */
+function plaque(soude = false) {
   const xc = -0.452, zc = -0.005;
   // découpes aux coins arrondis : profil complet en une extrusion
   const p = ty(rr(1.838, 1.676, 0.045, 6, xc, zc), 0.0254, 'red', { y: 0.8305, trous: [rr(0.42, 0.48, 0.03, 4, -1.11, 0.06), rr(0.42, 0.48, 0.03, 4, -0.62, 0.06), rr(0.075, 0.2, 0.012, 3, 0.365, 0.33), rr(0.14, 0.1, 0.02, 4, 0.36, -0.55)].map((c) => c.reverse()) });
@@ -136,13 +137,20 @@ function plaque() {
   g.add(T(S.cyl(0.0125, 0.68, 'darkSteel', { axis: 'x', seg: 16 }), [-0.68, 0.866, -0.46]), T(S.nut(0.038, 0.022, 'darkSteel', { axis: 'x' }), [-1.02, 0.866, -0.46]), bloc(-0.93, -0.915, 0.843, 0.905, -0.5, -0.42, 'red'));
   for (const k of [0, 1]) for (const x of [-0.12, 0.17]) g.add(poseBanc(k, tx(conge([[-0.225, 0.843], [0.03, 0.843], [-0.02, 0.9255], [-0.225, 0.9255]], 0.004), 0.05, 'red', { x })));
   g.add(vis([[-1.33, 0.843, -0.79], [-1.33, 0.843, 0.78], [0.42, 0.843, -0.79], [0.42, 0.843, 0.78], [-1.355, 0.843, 0.44], [-0.87, 0.843, 0.44], [0.433, 0.843, 0.44], [-1.355, 0.843, -0.45], [-0.87, 0.843, -0.3], [0.433, 0.843, -0.45]], 0.0159));
+  if (soude) {
+    for (const k of [0, 1]) for (const x of [-0.12, 0.17]) g.add(poseBanc(k, G(...[1, -1].map((s) => soud([[x + s * 0.026, 0.8445, -0.22], [x + s * 0.026, 0.8445, 0.022]], 0.008)), T(S.box(0.1, 0.006, 0.05, 'red', { r: 0.0015 }), [x, 0.846, -0.2]))));
+    for (const z of [-0.6675, -0.2625]) g.add(soud([[-0.9, 0.8445, z + 0.0265], [-0.33, 0.8445, z + 0.0265]], 0.008));
+    for (const x of [-0.105, 0.33]) for (const s of [1, -1]) g.add(soud([[x + s * 0.046, 0.8445, -0.47], [x + s * 0.046, 0.8445, 0.04]], 0.007));
+    // chant de la plaque : cordon des traverses du dessous, le long du bord droit
+    for (const x of [-1.2, -0.65, -0.1, 0.32]) g.add(soud([[x - 0.05, 0.8175, 0.5], [x + 0.05, 0.8175, 0.5]], 0.009));
+  }
   return g;
 }
 
 /** facade : leviers et étiquettes à gauche des coffrets, comme sur la photo du banc et le dessin (modèle de type). */
 export const F09 = (api, { aspiration = true, boyaux = true, facade = false } = {}) => {
   const pt = (ref, o, e, opt) => api.part(ref, fondre(o), e, opt);
-  pt(1, plaque(), [0, 0, 0], { labelAt: [-1.2, 0.85, -0.7] });
+  pt(1, plaque(facade), [0, 0, 0], { labelAt: [-1.2, 0.85, -0.7] });
   api.part('F10', api.sub('F10'), [0.35, 0.3, 0.1]);   // avant les boyaux : F10 fixe les orifices des pompes
   // Compresseur
   pt(22, ty(rr(0.44, 0.42, 0.006, 2, -0.567, -0.477), 0.03, 'red', { y: 0.915 }), [0, 0.3, 0]);
@@ -152,7 +160,8 @@ export const F09 = (api, { aspiration = true, boyaux = true, facade = false } = 
   const c = [[-0.918, 0.82], ...arc(BO.x, 1.13, 0.346, 180, 72, 14), ...arc(0.17, 1.17, 0.125, 72, 0, 8), [0.295, 0.82]];
   const rg = 0.205, regard = [BO.x + 0.005, 1.155];
   const garde = G(tz(c.slice().reverse(), 0.004, 'black', { z: -0.843, trous: [[...regard, rg]] }));
-  for (let i = 0; i < c.length - 1; i++) { const [a, b] = [c[i], c[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); garde.add(T(S.box(L + 0.004, 0.004, 0.128, 'black'), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -0.781], [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])])); }
+  if (facade) garde.add(champ(c, -0.845, -0.717, 0.004));     // tôle roulée d'une pièce, sans facettes
+  else for (let i = 0; i < c.length - 1; i++) { const [a, b] = [c[i], c[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); garde.add(T(S.box(L + 0.004, 0.004, 0.128, 'black'), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -0.781], [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])])); }
   const per = []; for (let i = -9; i <= 9; i++) for (let j = -10; j <= 10; j++) { const x = (i + (j % 2 ? 0.5 : 0)) * 0.021, y = j * 0.0182; if (Math.hypot(x, y) < rg - 0.012) per.push([regard[0] + x, regard[1] + y]); }
   garde.add(perfore(per, 0.0072, regard, rg + 0.004), S.ring(rg + 0.012, rg - 0.006, 0.004, 'black', { axis: 'z', seg: 56, pos: [...regard, -0.847] }), vis(arc(...regard, rg + 0.003, 22, 337, 7).map(([x, y]) => [x, y, -0.849]), 0.008, { axis: '-z' }));
   for (const [x0, x1] of [[-0.96, -0.918], [0.295, 0.335]]) garde.add(bloc(x0, x1, 0.844, 0.848, -0.845, -0.717, 'black'), vis([[(x0 + x1) / 2, 0.848, -0.81], [(x0 + x1) / 2, 0.848, -0.75]], 0.0127));
@@ -202,6 +211,23 @@ export const F09 = (api, { aspiration = true, boyaux = true, facade = false } = 
     tuyau([[xa, ya, za + 0.075], [xa, ya, za + 0.19], [xa + 0.187, ya, za + 0.19], [xa + 0.187, 0.818, za + 0.19]], 0.028, 'black', { rc: 0.06 }), T(S.nut(0.074, 0.02, 'zinc'), [xa + 0.187, 0.832, za + 0.19])), [0.6, -0.1, -0.45]);
   return { view: { dir: [0.9, 0.75, 1.1] } };
 };
+/** Champ d'un carter : bande de tôle d'épaisseur e suivant le contour c entre z0 et z1, courbes lissées, plis francs. */
+function champ(c, z0, z1, e) {
+  const n = c.length, dir = c.slice(1).map((q, i) => { const d = [q[0] - c[i][0], q[1] - c[i][1]], l = Math.hypot(...d); return [d[0] / l, d[1] / l]; }), P = [], N = [], I = [];
+  const nor = (i, k) => { const a = dir[Math.min(n - 2, i)], b = dir[Math.min(n - 2, Math.max(0, k))]; const t = a[0] * b[0] + a[1] * b[1] > 0.9 ? [a[0] + b[0], a[1] + b[1]] : a, l = Math.hypot(...t); return [-t[1] / l, t[0] / l]; };
+  const s = nor(5, 5)[1] > 0 || nor(5, 5)[0] < 0 ? 1 : -1;      // vers l'extérieur
+  for (let i = 0; i < n - 1; i++) {
+    const a = nor(i, i - 1), b = nor(i, i + 1), k = P.length / 3;
+    for (const [q, m] of [[c[i], a], [c[i + 1], b]]) for (const [ep, sn] of [[e / 2, 1], [-e / 2, -1]]) for (const z of [z0, z1]) { P.push(q[0] + m[0] * s * ep, q[1] + m[1] * s * ep, z); N.push(m[0] * s * sn, m[1] * s * sn, 0); }
+    // dessus 0,1 → 4,5 ; dessous 2,3 → 6,7 ; chants avant et arrière
+    I.push(k, k + 1, k + 4, k + 4, k + 1, k + 5, k + 2, k + 6, k + 3, k + 6, k + 7, k + 3);
+    for (const [z, o, sg] of [[z1, 1, 1], [z0, 0, -1]]) { const j = P.length / 3; for (const v of [0, 2, 4, 6]) { P.push(P[(k + v + o) * 3], P[(k + v + o) * 3 + 1], z); N.push(0, 0, sg); } sg > 0 ? I.push(j, j + 1, j + 2, j + 2, j + 1, j + 3) : I.push(j, j + 2, j + 1, j + 2, j + 3, j + 1); }
+  }
+  // sens des triangles d'après les normales
+  for (let t = 0; t < I.length; t += 3) { const [a, b, d] = [I[t], I[t + 1], I[t + 2]], v = (i) => new THREE.Vector3(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]), w = v(b).sub(v(a)).cross(v(d).sub(v(a))); if (w.dot(new THREE.Vector3(N[a * 3], N[a * 3 + 1], N[a * 3 + 2])) < 0) { I[t + 1] = d; I[t + 2] = b; } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I);
+  return new THREE.Mesh(g, S.box(1, 1, 1, 'black').material);
+}
 /** Disque de tôle perforée (trous à six pans, en quinconce). */
 function perfore(trous, r, [cx, cy], R) {
   const f = new THREE.Shape(arc(cx, cy, R, 0, 354, 59).map(([x, y]) => new THREE.Vector2(x, y)));

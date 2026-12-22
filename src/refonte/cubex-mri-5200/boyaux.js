@@ -1,12 +1,13 @@
 // Réseau de boyaux de la vue d'ensemble (F04, rep. 9) : qui va où, d'après les schémas F19 à F21, le dessin F04 et les
 // photos de la machine. Chaque boyau relie deux orifices modélisés ; les trajets sont calculés par trajets-calcul.mjs.
 import { S, THREE, M, G, T, V, INCL, PIED, duMat, tourne } from './outils.js';
-import { prise, raccord, gaine, corde } from '../_commun/raccords.js';
+import { prise, gaine, corde } from '../_commun/raccords.js';
+import { raccord } from './embouts.js';
 import { duBanc, orifice, BO, TETES, surTete, Y1 } from './plancher.js';
 import { PORTS } from './moteur.js';
 import { ASPI, pointPan } from './reservoir.js';
 import { FILTRES } from './toit.js';
-import { ACT, EQUI } from './chassis.js';
+import { ACT, EQUI, collier } from './chassis.js';
 import { uv, APPUI } from './mat.js';
 import { PM, AXE } from './tete.js';
 import { TRAJETS } from './trajets.js';
@@ -67,9 +68,11 @@ const CIRCUITS = [
 export const etiqueter = (m, id) => { const c = CIRCUITS.find(([re]) => re.test(id)); if (c) Object.assign(m.userData, { circuit: c[1], circuitLabel: c[2], circuitFrom: c[3], circuitTo: c[4] }); return m; };
 
 let memo = null;
+/** Air de forage, premier boyau : de la vanne, couché sur la première glissière, puis bridé au mât sous la console 23. */
+const BRIDE = [-0.12, 1.3, -0.495], AIR1 = [[0.55, 1.07, -0.785], [0.635, 1.158, -0.8], [0.74, 1.19, -0.8], [0.86, 1.172, -0.79], [1.0, 1.125, -0.77], [1.17, 1.078, -0.735], [1.33, 1.058, -0.69], [1.46, 1.068, -0.645], [1.56, 1.11, -0.59], [1.63, 1.19, -0.54], mm([-0.121, 1.21, -0.503]), mm(BRIDE), mm([-0.119, 1.345, -0.495]), mm([-0.105, 1.5, -0.505]), mm([-0.085, 1.68, -0.54]), mm([-0.076, 1.8, -0.557])];
 /** Axes des deux faisceaux : sous les pompes, devant le moteur, par-dessus la vanne 4 et le rail, puis en crosse vers la plaque. */
-const CENTRE19 = [[-0.9, 0.905, 0.165], [-0.62, 0.905, 0.15], [-0.36, 0.905, 0.15], [-0.2, 0.903, 0.21], [-0.07, 0.9, 0.32], [0.09, 0.9, 0.39], [0.28, 0.9, 0.375], [0.42, 0.9, 0.25], [0.53, 0.9, 0.06], [0.55, 0.93, -0.07], [0.553, 1.0, -0.16], [0.57, 1.11, -0.25], [0.605, 1.23, -0.36], [0.655, 1.325, -0.49], [0.71, 1.38, -0.62], [0.8, 1.375, -0.71], [0.88, 1.325, -0.71]];
-const CENTRE20 = [[-0.36, 1.0, 0.17], [-0.2, 0.985, 0.25], [-0.07, 0.93, 0.4], [0.09, 0.9, 0.48], [0.3, 0.9, 0.47], [0.46, 0.92, 0.33], [0.545, 0.985, 0.08], [0.565, 1.08, -0.06], [0.6, 1.2, -0.18], [0.64, 1.315, -0.3], [0.7, 1.405, -0.42], [0.77, 1.42, -0.53], [0.86, 1.335, -0.605]];
+const CENTRE19 = [[-0.9, 0.905, 0.165], [-0.62, 0.905, 0.15], [-0.36, 0.905, 0.15], [-0.2, 0.903, 0.21], [-0.07, 0.9, 0.32], [0.09, 0.9, 0.39], [0.28, 0.9, 0.375], [0.42, 0.9, 0.25], [0.53, 0.9, 0.06], [0.55, 0.93, -0.07], [0.555, 1.0, -0.16], [0.575, 1.1, -0.25], [0.61, 1.19, -0.36], [0.665, 1.265, -0.48], [0.735, 1.31, -0.59], [0.82, 1.318, -0.665], [0.89, 1.29, -0.695]];
+const CENTRE20 = [[-0.36, 1.0, 0.17], [-0.2, 0.985, 0.25], [-0.07, 0.93, 0.4], [0.09, 0.9, 0.48], [0.3, 0.9, 0.47], [0.46, 0.92, 0.33], [0.545, 0.985, 0.08], [0.565, 1.08, -0.06], [0.6, 1.19, -0.18], [0.645, 1.285, -0.3], [0.71, 1.355, -0.42], [0.785, 1.375, -0.53], [0.865, 1.33, -0.6]];
 const ENTREE0 = [-0.78, 0.905, 0.16], ENTREE1 = [-0.28, 0.95, 0.18], FAISCEAU = {};
 /** Réseau complet : liste des boyaux { id, A, B, r, … } et pièces de raccordement (tés, traversées). */
 export function reseau() {
@@ -189,7 +192,10 @@ export function reseau() {
   // ---- air de forage 2 po : clapet 2 → anneau de la console 23 → raccord tournant (photo : grande boucle à gauche du mât)
   const an = cloison(O, mm([-0.075, 1.985, -0.56]), dirMat(haut), 0.026, 0.062);
   // photo 12 : du clapet, le boyau monte le long du bras et se visse SOUS la console ; au-dessus, un coude, et le second boyau pend en U jusqu'à la tête
-  b('air-forage-1', male([0.425, 0.905, -0.713], ext), an[1], 0.0285, { versA: [0.55, 0.835, 0], via: [[0.86, 1.3, -0.78]], courbe: 10, mou: 1.02 });
+  b('air-forage-1', male([0.425, 0.905, -0.713], ext), an[1], 0.0285, { versA: [0.55, 0.835, 0], points: AIR1 });
+  // bride en deux coquilles sur une patte boulonnée au flanc du mât, à mi-montée : le boyau pèse sur la glissière et sur elle
+  O.push(poser(T(collier(0.0285, 0.095, 0.045, 'red'), [0, 0, 0], [0, 0, Math.PI / 2]), mm(BRIDE), dirMat([0, 1, 0])));
+  { const p = G(T(S.box(0.09, 0.05, 0.13, 'red', { r: 0.003 }), [0, 0, 0.115]), T(S.box(0.16, 0.12, 0.01, 'red', { r: 0.002 }), [0, 0, 0.175]), ...[-0.06, 0.06].map((x) => T(S.nut(0.019, 0.01, 'zinc', { axis: 'z' }), [x, 0.035, 0.166]))); O.push(poser(p, mm(BRIDE), dirMat([0, 1, 0]))); }
   b('air-forage-2', an[0], surMat([AXE, 2.035, -0.083], ext, true), 0.0285, { versA: [0.75, 0, -0.66], courbe: 9.5, via: [mm([0.2, 1.75, -0.8]), mm([0.36, 1.42, -0.8]), mm([0.52, 1.7, -0.68])], mou: 1.03 });
   { // piston : par-dessus le faisceau de la plaque 20, puis le long du boyau d'air de forage
     const P = L.find((x) => x.id === 'piston'), e = bouts(P);

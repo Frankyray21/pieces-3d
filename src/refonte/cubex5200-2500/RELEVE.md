@@ -15,7 +15,8 @@ moteurs, boyaux du pied, silencieux kaki et boyau tressé, voyants verts, écuss
 Tête du mât en tôle pliée à coins coupés, goussets et boulons (`corps(tete)` de `../cubex-mri-5200/mat.js`, option de l'unité).
 Pied (`pied.js`) : fourreaux des axes d'articulation, cadres boulonnés sur les vérins, couvre-joints.
 Trois rouges : vif et lustré (tête, chariot, vérin d'avance, réservoir), franc mais passé (châssis), terni (corps du mât).
-Glissières en acier poli noir de graisse.
+Glissières en acier à reflet doré sous la graisse. Toit à bord roulé, un peu affaissé entre ses appuis, et grille ronde ouverte
+(`tolerie.js`) ; armoire 18 noire à porte claire.
 
 ## Supposé
 - Tracé exact et fonction de chaque boyau : seuls les faisceaux se lisent sur les photos, la correspondance orifice-vérin suit
@@ -23,6 +24,8 @@ Glissières en acier poli noir de graisse.
 - Septième tranche du banc de mise en place : fonction inconnue, orifices bouchés.
 - Vérin d'extension monté fût en bas ; pièces 11, 12, 23, 26 et 27 de F09 absentes des photos ou remplacées (ligne 12).
 - Cadres, fourreaux et goussets du pied et de la tête : formes lues sur les photos, cotes estimées.
+- Sangles du gros boyau d'air (jambe du toit et faisceau) : points d'attache supposés. Lignes d'huile et d'air reprises de la
+  machine de type et câbles d'électrovannes (`complements.js`) : parcours supposés.
 - Cotes des ajouts estimées par comparaison avec des pièces connues.
 
 ## Non modélisé
@@ -30,4 +33,4 @@ Objets du chantier : madriers sous le pied, boyaux bleu et crème d'alimentation
 
 ## Boyaux
 Chaque boyau porte son circuit (`etiquette` et `duDistributeur` de `boyaux.js`), lu par l'outil « Circuits ».
-Audit : 73 boyaux, 146 bouts raccordés sur 146, aucune traversée.
+Audit : 99 boyaux, 198 bouts raccordés sur 198, aucune traversée.

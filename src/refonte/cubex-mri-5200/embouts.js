@@ -19,7 +19,7 @@ function terni(k) {
 }
 const cache = new Map(), memo = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
 const lot = (...l) => mergeGeometries(l.flatMap((o) => { const r = []; o.updateMatrixWorld(true); o.traverse((c) => { if (!c.isMesh) return; const g = c.geometry.index ? c.geometry.toNonIndexed() : c.geometry.clone(); g.applyMatrix4(c.matrixWorld); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); r.push(g); }); return r; }), false);
-const seg = (r) => (r > 0.02 ? 18 : r > 0.0125 ? 14 : r > 0.006 ? 10 : 8);
+const seg = (r) => (r > 0.02 ? 16 : r > 0.0125 ? 12 : r > 0.006 ? 9 : 8);
 const tour = (p, r, n = seg(r)) => S.lathe(p.map(([a, b]) => [a * r, b * r]), 'zinc', { seg: n });
 /** Six-pans chanfreiné de y0 à y1, surplat s (en rayons). */
 const six = (r, s, y0, y1) => { const c = (y1 - y0) * 0.14; return tour([[s * 0.42, y0], [s * 0.5, y0], [s * 0.577, y0 + c], [s * 0.577, y1 - c], [s * 0.5, y1], [s * 0.3, y1]], r, 6); };
@@ -33,9 +33,9 @@ const LD = (r) => cote(r, 4.0, 2.1), RD = (r) => cote(r, 1.36, 1.26);
 const adaptateur = (r) => memo(`a${r}`, () => lot(tour([[1.2, -0.06], [1.2, 0.09], [0.9, 0.09]], r), six(r, cote(r, 2.45, 2.2), 0.06, 0.8)));
 const ecrou = (r) => memo(`e${r}`, () => lot(six(r, cote(r, 2.6, 2.35), 0, cote(r, 0.95, 0.75)), tour([[1.12, 0.6], [1.08, cote(r, 1.1, 0.9)], [0.7, 1.25], [0, 1.25]], r)));
 const douille = (r) => memo(`d${r}`, () => {
-  const L = LD(r), R = RD(r), m = r > 0.02 ? 4 : r > 0.0105 ? 3 : 2, e = (L - 0.9) / m, p = [[0.66, -0.15], [0.66, 0.3], [R * 0.93, COL], [R, COL + 0.12]];
+  const L = LD(r), R = RD(r), m = r > 0.02 ? 4 : r > 0.0105 ? 3 : 2, e = (L - 0.9) / m, p = [[0.66, -0.15], [R * 0.93, COL], [R, COL + 0.12]];
   for (let i = 0; i < m; i++) { const y = COL + 0.45 + i * e; p.push([R, y], [R * 0.9, y + 0.12], [R * 0.9, y + e * 0.42], [R, y + e * 0.42 + 0.12]); }
-  p.push([R, COL + L - 0.1], [R * 0.94, COL + L], [0.98, COL + L], [0.98, COL + Math.min(L, 2)]);
+  p.push([R, COL + L - 0.1], [R * 0.94, COL + L], [0.98, COL + L]);
   return lot(tour(p, r));
 });
 
