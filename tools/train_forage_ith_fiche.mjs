@@ -3,7 +3,7 @@
 // Usage : node tools/train_forage_ith_fiche.mjs
 import { writeFileSync } from 'node:fs';
 import {
-  IN, TIGE, TIGES, MARTEAUX, BITS, CASSE_BITS, SAVER_SUBS, CHARIOT, API_REG,
+  IN, TIGE, TIGES, MARTEAUX, BITS, CASSE_BITS, SAVER_SUBS, CHARIOT,
   tige, marteau, bit, bitAvecChuck, casseBit, cotesMarteau, cotesBit, volume,
 } from '../src/models/train-forage-ith/forme.js';
 
@@ -16,6 +16,9 @@ const lb = (k) => k / 0.45359237;
 const SRC016 = 'PRO-OP-ITH-016 « Manipulation des marteaux de forage et de leurs composantes » (novembre 2021)';
 const SRC001 = 'PRO-OP-ITH-001 « Changements de bit de forage sur les Cubex » (février 2025)';
 const SRC004 = 'PRO-OP-ITH-004 « Forage long-trou ITH-Cubex » (révision mars 2025)';
+
+// Filets : cotes publiées, pas celles du modèle (elles en diffèrent). API Spec 7-2, addenda 1, table F.2 : Z-66 = 2 3/8 REG, Z-88 = 3 1/2 REG (diamètres en mm).
+const FILETS = '2 3/8 API REG : Ø 66,7 mm (2 5/8 po) au gros bout du filet mâle, 76,2 mm (3 po) de long ; 3 1/2 API REG : Ø 88,9 mm (3 1/2 po), 95,3 mm (3 3/4 po) de long ; tous deux 5 filets au pouce, conicité 1/4 (3 po par pied). Sources : Flowtech Energy, « Drill Rod Thread Compatibility Chart », et PMC Lone Star, « Regular Rotary » (la norme API 7-2 n\'a pas été ouverte). Le modèle 3D n\'est pas à ces cotes : Ø 68,3 et 95,3 mm, conicité 1/6, et six gros filets ronds en hélice à droite, comme sur la photo du marteau de 6 po (F02), au lieu de 15 et 19 à la norme ; même proportion au 2 3/8, supposée. Ne pas mesurer un filet dans la 3D';
 
 const tiges = [];
 for (const [diam, nomD, marteauD] of [['3-1-2', '3 1/2', '3 et 4'], ['5-1-2', '5 1/2', '6']]) {
@@ -107,7 +110,7 @@ const data = {
     ['Choix des modèles Epiroc', 'La procédure ne nomme pas les marteaux. Les masses qu\'elle donne sont celles des COP 32 HD (26 kg), COP 44 Gold (40,5 kg) et COP 64 Gold (96 kg) : leurs diamètres, longueurs et raccords sont repris. À corriger si la flotte compte d\'autres marteaux (Sandvik, Mincon…)'],
     ['Tiges', `Ø 3 1/2 po (slip plate « FOR 3 1/2" ROD » du manuel de la Cubex), 4, 5 et 6 pi d'épaulement à épaulement, paroi de 1/4 po (supposée), filets 2 3/8 API REG (mâle en haut, femelle en bas). Peintes en jaune ou en noir comme sur les photos, bouts d'acier nu à deux entailles plates. Tiges de 5 1/2 po (slip plate « FOR 5 1/2\" ROD », marteau de 6 po) : mêmes longueurs et couleurs (demande du client), filets 3 1/2 API REG, paroi de 3/8 po et méplats à 4 1/2 po supposés`],
     ['Bits', BITS.map((b) => `${b.nom} (marteau de ${b.marteau} po)`).join(', ')],
-    ['Filets', Object.entries(API_REG).map(([k, F]) => `${k} API REG : Ø ${fr(F.grand, 1)} mm à l'épaulement, ${fr(F.long, 1)} mm de long, ${fr(IN / F.pas)} filets au pouce, conicité 1/6`).join(' ; ') + ' (filets représentés par des gorges, sans hélice)'],
+    ['Filets', FILETS],
     ['Usure', 'Pièces qui ont servi : peinture partie aux arêtes et sur les bouts, rayée par les mâchoires, acier nu piqué de rouille, filets graissés et sombres, bits rouillés, boutons de carbure ternis. Mise en apparence seulement : aucune cote ne change'],
     ['Export Unreal Engine', 'Un .glb par pièce, en mètres, axe vertical, origine au centre de la face du bas : public/equipment/train-forage-ith/unreal/ (voir docs/train-forage-ith-unreal.md). Textures PBR usées propres à chaque pièce (couleur, normales, rugosité-métal), générées par scripts/export-train-ith-unreal.mjs'],
   ],

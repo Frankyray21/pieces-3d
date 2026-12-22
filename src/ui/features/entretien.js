@@ -8,14 +8,17 @@
 // userData.entretien = { type, id } (src/models/<id>/*.js) ; un point sans objet
 // 3D est placé par coordonnées (« marqueurs » : repère local d'un assemblage,
 // accroché à une de ses pièces), ou, marqueur sans « pos », sur la pièce même
-// de son repère (points tirés des listes par tools/build_atelier.py). Équipement sans fichier entretien.json :
-// l'outil n'apparaît pas. « avant » : consigne affichée en tête de liste quand le modèle a un graisseur ; « note » :
-// un paragraphe, ou une liste de paragraphes, au bas de la liste.
+// de son repère (points tirés des listes par tools/build_atelier.py). Un point
+// dont la pièce n'est pas dessinée dans la vue reste dans la liste, sans
+// pastille : il le dit et ouvre son assemblage ou sa page (_points.js).
+// « avant » : consigne affichée en tête de liste quand le modèle a un
+// graisseur ; « note » : un paragraphe, ou une liste de paragraphes, au bas de
+// la liste. Équipement sans fichier entretien.json : l'outil n'apparaît pas.
 //
 // La machine est estompée par des matériaux transparents (pas par le fantôme de
 // la visionneuse) : un clic sur une pièce la sélectionne, sa fiche se pose
 // par-dessus la liste des points (le mode reste actif) ; un clic sur une
-// pastille ramène la liste. Sans point dans le modèle affiché, l'outil est
+// pastille ramène la liste. Sans point dans l'assemblage affiché, l'outil est
 // masqué (et rien n'est estompé si le mode est déjà actif). Les pastilles qui
 // se chevauchent à l'écran sont regroupées (« 3 +2 ») ; un clic cadre le groupe
 // au plus près ; s'il reste groupé (points presque au même endroit), le clic
@@ -23,6 +26,7 @@
 import './entretien.css';
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
+import { pointsDeLaVue } from './_points.js';
 
 const TYPES = {
   graisseur: 'Graisseur',
@@ -54,7 +58,7 @@ export default {
     const { icon } = ctx.icons;
     let active = false;
     let pins = []; // { label, el, point }
-    let points = []; // points présents dans le modèle affiché : { n, def, objs, marks }
+    let points = []; // points de l'assemblage affiché : { n, def, objs, marks, absent } (absent : pièce pas dessinée dans la vue)
     let current = null; // id du point mis en évidence
     let shown = null; // modèle déjà cadré par le mode
 
@@ -89,8 +93,7 @@ export default {
         const a = o.userData.isAssembly && o.userData.assemblyId;
         if (a) { if (!subs.has(a)) subs.set(a, []); subs.get(a).push(o); }
       });
-      const list = [];
-      for (const p of def.points || []) {
+      const trouve = (p) => {
         const objs = [...(tagged.get(p.id) || [])];
         const marks = [];
         for (const m of p.marqueurs || []) {
@@ -101,9 +104,9 @@ export default {
             marks.push({ sub, part: part || sub, pos: m.pos });
           }
         }
-        if (objs.length || marks.length) list.push({ n: list.length + 1, def: p, objs, marks });
-      }
-      return list;
+        return { objs, marks };
+      };
+      return pointsDeLaVue(def.points || [], ctx.equipment.assemblies, ctx.view?.id, trouve);
     };
 
     // ------------------------------------------------------------ pastilles
@@ -190,7 +193,7 @@ export default {
     const ghost = () => {
       if (!ctx.viewer.is3d) return;
       const model = ctx.viewer.model;
-      if (!points.length || !model) { ctx.viewer.restoreBaseMaterials(); ctx.viewer.clear(); return; }
+      if (points.every((p) => p.absent) || !model) { ctx.viewer.restoreBaseMaterials(); ctx.viewer.clear(); return; }
       const keep = new Set();
       for (const o of points.flatMap((p) => p.objs)) o.traverse((m) => keep.add(m));
       const map = new Map();
@@ -208,6 +211,9 @@ export default {
       if (!a) return '';
       return `${esc(a.titleFr || a.title)}`;
     };
+    // Point pas dessiné dans la vue : on ouvre son assemblage, ou sa page du manuel si on y est déjà (ou s'il n'a pas de 3D).
+    const versPage = (p) => !ctx.has3d(p.def.assemblage) || ctx.view?.id === p.def.assemblage;
+    const ouvrePoint = (p) => (versPage(p) ? ctx.openPage(p.def.pages?.[0] || p.def.assemblage) : ctx.go(p.def.assemblage));
     const pageBtn = (s) => `<button type="button" class="chip ent-page" data-page="${esc(s)}" title="${esc(ctx.sheetTitle(s))}">${esc(ctx.sheetTitle(s) || s)}</button>`;
 
     const panel = () => {
@@ -225,17 +231,20 @@ export default {
       }
       const counts = {};
       points.forEach((p) => { counts[p.def.type] = (counts[p.def.type] || 0) + 1; });
+      const absents = points.filter((p) => p.absent).length;
       wrap.innerHTML = `
         <p class="ent-intro"><strong>${points.length} point${points.length > 1 ? 's' : ''} à vérifier</strong>${a ? ` — ${esc(a.titleFr || a.title)}` : ''}</p>
+        ${absents ? `<p class="ent-absents">${absents > 1 ? `${absents} de ces points n'ont pas de pastille : leur pièce n'est pas dessinée` : "Un de ces points n'a pas de pastille : sa pièce n'est pas dessinée"} dans cette vue.</p>` : ''}
         <p class="ent-types">${Object.entries(counts).map(([t, n]) => `<span class="ent-type ent-${esc(t)}"><i aria-hidden="true">${esc(LETTRE[t] || '')}</i>${esc(TYPES[t] || t)} · ${n}</span>`).join('')}</p>
         ${def.avant && counts.graisseur ? `<p class="ent-rule ent-avant">${esc(def.avant.texte)}${def.avant.lien ? ` <a href="${esc(def.avant.lien.adresse)}">${esc(def.avant.lien.titre)}</a>` : ''}</p>` : ''}
         <ol class="ent-list">${points.map((p) => `
-          <li class="ent-item" data-ent="${esc(p.def.id)}">
-            <button type="button" class="ent-go" title="Cadrer ce point dans la vue 3D">
+          <li class="ent-item${p.absent ? ' is-absent' : ''}" data-ent="${esc(p.def.id)}">
+            <button type="button" class="ent-go" title="${!p.absent ? 'Cadrer ce point dans la vue 3D' : versPage(p) ? 'Ouvrir la page de ce point' : "Ouvrir l'assemblage de ce point"}">
               <span class="ent-num ent-${esc(p.def.type)}">${p.n}</span>
               <span class="ent-main">
                 <span class="ent-kind">${esc(TYPES[p.def.type] || p.def.type)}${/^[A-F]$/.test(p.def.id) ? ` · détail ${esc(p.def.id)} (1.04)` : ''}${p.def.approx ? ' · position approchée' : ''}</span>
                 <span class="ent-title">${esc(p.def.titre)}</span>
+                ${p.absent ? `<span class="ent-ici">Pas dessiné dans cette vue : toucher pour ouvrir ${versPage(p) ? 'sa page du manuel' : 'son assemblage'}</span>` : ''}
                 <span class="ent-where">${esc(p.def.lieu)}</span>
                 ${p.def.consigne ? `<span class="ent-rule">${esc(p.def.consigne)}</span>` : ''}
               </span>
@@ -249,7 +258,8 @@ export default {
         </ol>
         ${[].concat(def.note || []).map((t) => `<p class="ent-note">${esc(t)}</p>`).join('')}`;
       wrap.querySelectorAll('.ent-item').forEach((li) => {
-        li.querySelector('.ent-go').addEventListener('click', () => focus(li.dataset.ent, { frame: true }));
+        const p = points.find((q) => q.def.id === li.dataset.ent);
+        li.querySelector('.ent-go').addEventListener('click', () => (p.absent ? ouvrePoint(p) : focus(li.dataset.ent, { frame: true })));
       });
       return wrap;
     };
@@ -420,13 +430,13 @@ export default {
     ctx.on('select', ({ objects }) => {
       selected = new Set();
       for (const o of objects || []) o.traverse((m) => { if (m.isMesh) selected.add(m); });
-      if (active && points.length) ghost();
+      if (active && points.some((p) => !p.absent)) ghost();
     });
 
     // Nouvel assemblage ou nouvelle vue : bouton montré seulement pour une vue 3D d'un équipement qui a des données ;
     // en mode entretien, les points du nouvel assemblage remplacent les anciens.
     const refresh = () => {
-      // Outil montré seulement s'il y a des points dans le modèle affiché (ou si le mode est déjà actif).
+      // Outil montré seulement s'il y a des points dans l'assemblage affiché (ou si le mode est déjà actif).
       btn.hidden = !usable() || (!active && !collect().length);
       if (!active) return;
       clearPins();

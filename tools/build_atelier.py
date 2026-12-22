@@ -25,7 +25,9 @@ Usage :
 Les fichiers OCR viennent de tools/ocr_pages.py (une ligne JSON par planche).
 Les textes lus sont relus sur les planches (tools/atelier_review.py) ; la
 relecture, tools/atelier/<id>.json, donne la transcription exacte, la
-traduction, les couples et les valeurs : seuls les textes relus sont publiés.
+traduction, les couples et les valeurs : seuls les textes relus sont publiés. Sa
+section « entretien » ajoute ce qu'une autre fiche que le manuel dit d'un point
+(intervalle), avec sa source.
 Le script affiche la liste des fichiers écrits, à déclarer dans le champ
 « extras » de public/equipment/index.json. Sans OCR, seules les données des
 listes sont produites.
@@ -306,7 +308,7 @@ def techdata(data, sysmap, docsys):
             mt = re.search(r'(\d+\.\d+)\s*-\s*(\d+)', u)
             if mt:
                 add('Roues et pneus', desc, f'Pneu {mt[1]}-{mt[2]}', sr, sysk, key=('tire', mt[0]))
-        if re.search(r'(\d+(?:\.\d+)?)\s*HP\b', u) and re.search(r'MOTOR|DRIVE|ENGINE|PUMP', u) and not re.search(r'MOUNT|PAD|BRACKET|COUPLING|GUARD|DECAL', u):
+        if re.search(r'(\d+(?:\.\d+)?)\s*HP\b', u) and re.search(r'MOTOR|DRIVE|ENGINE|PUMP', u) and not re.search(r'MOUNT|PAD|BRACKET|COUPLING|GUARD|DECAL', u) and (data['id'], s[1], pn) not in COQUILLES:
             add('Moteurs et entraînements', desc, motor(u), sr, sysk, key=('mot', u))
         mc = re.search(r'(\d+(?:\.\d+)?)\s*CC\b', u)
         if mc and re.search(r'PUMP|MOTOR', u):
@@ -377,7 +379,7 @@ def cyl(add, title, s, sysk):
 
 
 # ---------------------------------------------------------------- entretien
-GREASE = re.compile(r'GREASE (?:NIPPLE|FITTING|ZERK)|\bZERK\b|LUBE FITTING|GRAISSEUR|GREASE FITTING')
+GREASE = re.compile(r'GREASE (?:NIPPLE|FITTING|ZERK)|LUBRICATING NIPPLE|\bZERK\b|LUBE FITTING|GRAISSEUR')
 # Filtre : la ligne nomme un filtre, une crépine, un séparateur ou un reniflard. « ELEMENT » ou « CARTRIDGE » seul n'en est
 # pas un (LOGIC ELEMENT, SEQUENCE VALVE CARTRIDGE : valves logées dans un bloc sous pression ; cartouche de gaz de
 # l'extincteur), ni le compresseur livré avec son filtre (C/W), ni le filtre électronique (LOW-PASS).
@@ -386,7 +388,24 @@ NOT_FILTER = re.compile(r'BRACKET|MOUNT|DECAL|LABEL|HOUSING|SWITCH|INDICATOR|GAS
 KIT = re.compile(r'\bKIT\b|TROUSSE')
 SERVICE_KIT = re.compile(r'SEAL|SERVICE|REPAIR|SPARE|REPLACEMENT|O-RING|CONSUMABLE|REBUILD|OVERHAUL|BACK-UP|GASKET|FILTER|SHIM|BUSHING|WEAR|PARTS')
 TOOL = re.compile(r'TOOL KIT|\bTOOLS?\b|WRENCH|SPANNER|PULLER|LOADING TOOL|EXTRACTOR|OUTIL')
-FILL = re.compile(r'FLUID|FUEL|OIL|COOLANT|GREASE|LEVEL|FILL')
+FILL = re.compile(r'FLUID|FUEL|OIL|COOLANT|LEVEL|FILL')
+
+
+def autocollant(u):
+    """Ce que marque un autocollant : 'remplissage' (ou niveau), 'vidange', 'graissage', ou None. Un autocollant qui dit
+    « OIL » n'est pas toujours un remplissage (ENGINE OIL DRAIN) ; une pression ou un filtre ne marque rien de cela."""
+    if re.search(r'\bDRAIN\b', u):
+        return 'vidange'
+    if 'GREASE' in u:
+        return 'graissage'
+    return 'remplissage' if FILL.search(u) and not re.search(r'\bPRES|FILTER', u) else None
+
+
+# Lignes que le manuel imprime par erreur, vues sur la page : (équipement, feuille, numéro).
+COQUILLES = {
+    # Page 151, boîte de jonction du carrousel : un moteur de 60 HP, 660 V, 12 fois, entre un connecteur et une bague d'étanchéité.
+    ('du311-std', 'P150', 'CP007572'),
+}
 LIFE = re.compile(r'\((\d[\d ,]*)\s*m\s*/\s*(\d[\d ,]*)\s*ft[^)]*\)', re.I)
 
 
@@ -416,8 +435,8 @@ def maintenance(data, sysmap, docsys, tech):
         if TOOL.search(u) and not re.search(r'DECAL|LABEL|BOX|HOLDER|BRACKET|MOUNT', u) and (pn, desc) not in seent:
             seent.add((pn, desc))
             tools.append({'desc': desc, 'pn': pn, 'qty': qty, 'src': sr, 'system': sysk})
-        if re.search(r'DECAL|DECL|LABEL', u) and FILL.search(u):
-            fills.append({'desc': desc, 'pn': pn, 'qty': qty, 'src': sr})
+        if re.search(r'DECAL|DECL|LABEL', u) and autocollant(u):
+            fills.append({'desc': desc, 'pn': pn, 'qty': qty, 'src': sr, 'marque': autocollant(u)})
     # assemblages d'outillage (titre), assemblages de graissage centralisé
     for k, a in data['assemblies'].items():
         t = (a.get('title') or '').upper()
@@ -723,7 +742,7 @@ def load_review(eid):
 
 def apply_review(eid, data, notes, settings, schem, tech):
     """Textes relus sur les planches (tools/atelier/<id>.json) : transcription exacte,
-    traduction, couples et valeurs ; les lectures écartées disparaissent."""
+    traduction, cadre, couples et valeurs ; les lectures écartées disparaissent."""
     rv = load_review(eid)
     rn, rs, rt = rv.get('notes', {}), rv.get('settings', {}), rv.get('titles', {})
     flat = lambda t: re.sub(r'[^A-Z0-9]', '', t.upper())
@@ -755,6 +774,7 @@ def apply_review(eid, data, notes, settings, schem, tech):
             n['en'] = r.get('en', n['en'])
             n['fr'] = r.get('fr', '')
             n['kind'] = r.get('kind', n['kind'])
+            n['box'] = r.get('box', n['box'])  # cadre relu : la note ou le tableau entier, quand l'OCR n'en a pris qu'un morceau
             pm = printed_metric(n['en'])
             for t in r.get('torques', []):
                 v = [t['min']] + ([t['max']] if t.get('max') not in (None, t['min']) else [])
@@ -914,7 +934,7 @@ PAGE_MASSES = {'cubex-mri-5200': 'F03', 'du311': 'P010', 'du311-std': 'P010'}
 
 DN_GROUPS = [  # (id, titre, icône, [(groupe d'origine, titre du tableau)])
     ('identification', 'Identification', 'page', [('Identification', 'Fiche de la machine'), ('Masses', 'Masses')]),
-    ('capacites', 'Capacités et liquides', 'goutte', [('Capacités', 'Réservoirs et capacités'), ('_fills', 'Repères de remplissage')]),
+    ('capacites', 'Capacités et liquides', 'goutte', [('Capacités', 'Réservoirs et capacités'), ('_fills', 'Repères de remplissage et de niveau'), ('_drains', 'Repères de vidange et de graissage')]),
     ('moteurs', 'Moteurs et entraînements', 'engrenage', [('Moteurs et entraînements', 'Moteurs')]),
     ('hydraulique', 'Hydraulique', 'goutte', [('Hydraulique — pompes et moteurs', 'Pompes et moteurs'), ('Hydraulique — pressions et réglages', 'Pressions et réglages des listes'), ('Vérins', 'Vérins')]),
     ('air', 'Air comprimé', 'cable', [('Air — pressions et réglages', 'Pressions et réglages des listes')]),
@@ -957,7 +977,8 @@ def donnees_json(eid, data, tech, maint):
         return ln
 
     special = {
-        '_fills': [row(x, x['pn'], f"réf. {x['src']['ref']}") for x in maint['fills']],
+        '_fills': [row(x, x['pn'], f"réf. {x['src']['ref']}") for x in maint['fills'] if x['marque'] == 'remplissage'],
+        '_drains': [row(x, x['pn'], f"réf. {x['src']['ref']}") for x in maint['fills'] if x['marque'] != 'remplissage'],
         '_grease': [{'l': g['title'], 'v': f"{g['points']} graisseur{'s' if g['points'] > 1 else ''}", 'p': page_of(data, g['src']),
                      'n': ' · '.join(f"réf. {r['ref']} {r['pn']}" for r in g['rows'][:6])} for g in maint['grease']],
         '_filters': [row(x, x['pn'], f"qté {x['qty']} · réf. {x['src']['ref']}" if x['qty'] is not None else f"réf. {x['src']['ref']}") for x in maint['filters']],
@@ -1020,11 +1041,19 @@ def donnees_json(eid, data, tech, maint):
     }
 
 
-def entretien_json(eid, data, maint):
+def entretien_json(eid, data, maint, notes):
     """Points d'entretien des listes (graisseurs, éléments filtrants, reniflards, repères de remplissage),
-    placés en 3D sur la pièce de leur repère (marqueur sans coordonnées)."""
+    placés en 3D sur la pièce de leur repère (marqueur sans coordonnées). Une graisse nommée sur le dessin
+    (« FILL WITH … GREASE ») est écrite sur les graisseurs de cet assemblage. La relecture (tools/atelier/<id>.json,
+    « entretien ») ajoute ce qu'une autre fiche dit d'un point (« consignes » : point -> texte) et sa source (« note »)."""
     asms = data['assemblies']
-    points, seen = [], set()
+    relu = load_review(eid).get('entretien', {})
+    consignes = dict(relu.get('consignes', {}))
+    points, seen, graisses = [], set(), {}
+    for n in notes:
+        m = re.search(r'(?:^|\s)\d+\.\s+(Remplir de graisse.+?)(?=\s\d+\.\s|$)', n.get('fr') or '')
+        if m and not n.get('ocr'):
+            graisses[n['src']['id']] = (m[1], n['src']['sheet'])
 
     def add(kind, typ, sid, ref, pn, desc, qty, titre):
         if sid not in asms or (sid, ref) in seen:
@@ -1032,10 +1061,14 @@ def entretien_json(eid, data, maint):
         seen.add((sid, ref))
         a = asms[sid]
         pg = a.get('sheet') or sid
+        consigne = consignes.pop(f'{kind}-{sid}-{ref}', None)
+        if not consigne and typ == 'graisseur' and sid in graisses:
+            consigne = f"{graisses[sid][0].rstrip('.')} (page {graisses[sid][1]})."
         points.append({
             'id': f'{kind}-{sid}-{ref}', 'type': typ, 'titre': titre,
             'lieu': f"{a.get('titleFr') or a.get('title')} : {qty if qty is not None else '?'} × {desc} (réf. {ref}{f', {pn}' if pn else ''})",
             'assemblage': sid, 'pages': [pg], 'source': f'Liste {pg}, réf. {ref}',
+            **({'consigne': consigne} if consigne else {}),
             'marqueurs': [{'assemblage': sid, 'repere': str(ref)}],
         })
 
@@ -1052,16 +1085,22 @@ def entretien_json(eid, data, maint):
         add('F', typ, f['src']['id'], f['src']['ref'], f['pn'], f['desc'], f['qty'], 'Reniflard' if typ == 'reniflard' else 'Filtre ou élément filtrant')
     for d in maint['fills']:
         if d['src']['type'] == 'asm':
-            add('R', 'plaque', d['src']['id'], d['src']['ref'], d['pn'], d['desc'], d['qty'], 'Repère de remplissage (autocollant)')
+            titre = {'remplissage': 'Repère de remplissage ou de niveau', 'vidange': 'Repère de vidange', 'graissage': 'Repère de graissage'}[d['marque']]
+            add('R', 'plaque', d['src']['id'], d['src']['ref'], d['pn'], d['desc'], d['qty'], f'{titre} (autocollant)')
+    if consignes:
+        raise SystemExit(f"{eid} : consignes d'entretien sans point : {', '.join(consignes)}")
     central = [c for c in maint['central']]
     return {
         'titre': f"Entretien et graissage — {data.get('name') or eid}",
-        'note': ("Points tirés des listes du manuel de pièces (graisseurs, éléments filtrants, reniflards, autocollants de remplissage), "
-                 "placés sur la pièce de leur repère. Le manuel de pièces ne donne ni intervalles ni lubrifiants : voir le manuel "
-                 "d'utilisation et d'entretien du constructeur."),
+        'note': relu.get('note') or ("Points tirés des listes du manuel de pièces (graisseurs, éléments filtrants, reniflards, autocollants), "
+                 "placés sur la pièce de leur repère. " + (
+                     "Le manuel de pièces ne donne pas d'intervalle, et ne nomme la graisse que pour "
+                     + ', '.join(f"{asms[k].get('titleFr') or asms[k].get('title')} (page {pg})" for k, (_, pg) in graisses.items() if k in asms)
+                     + ". Pour le reste, voir" if graisses else "Le manuel de pièces ne donne ni intervalles ni lubrifiants : voir")
+                 + " le manuel d'utilisation et d'entretien du constructeur."),
         'points': points,
         'renvoi': {
-            'texte': ('Graissage centralisé : ' + ' ; '.join(f"{c['title']} ({c['id']})" for c in central) + '.') if central else
+            'texte': ('Ensembles de graissage : ' + ' ; '.join(f"{c['title']} ({c['id']})" for c in central) + '.') if central else
                      "Aucun point d'entretien listé dans cet assemblage ; voir les données techniques (pièces d'entretien).",
             'pages': [c['id'] for c in central],
         },
@@ -1149,7 +1188,7 @@ def main():
     files = {
         'bulles': bulles_json(data, pages, own, hs) if hs else None,
         'donnees': donnees_json(eid, data, tech, maint),
-        'entretien': entretien_json(eid, data, maint),
+        'entretien': entretien_json(eid, data, maint, notes),
         'consignes': consignes_json(data, notes),
         'schemas': schemas_json(data, schem, docsys),
         'systemes': systemes_json(data, sysmap, docsys),

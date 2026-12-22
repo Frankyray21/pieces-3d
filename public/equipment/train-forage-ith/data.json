@@ -35,7 +35,7 @@
   ],
   [
    "Filets",
-   "2 3/8 API REG : Ø 68,3 mm à l'épaulement, 76,2 mm de long, 5 filets au pouce, conicité 1/6 ; 3 1/2 API REG : Ø 95,3 mm à l'épaulement, 95,3 mm de long, 4 filets au pouce, conicité 1/6 (norme). Sur le modèle, diamètres, longueurs et cône de la norme, mais six gros filets ronds en hélice à droite sur la hauteur : c'est ce que montre la photo du marteau de 6 po (F02), au lieu des 15 de la norme ; même proportion appliquée au 2 3/8, supposée"
+   "2 3/8 API REG : Ø 66,7 mm (2 5/8 po) au gros bout du filet mâle, 76,2 mm (3 po) de long ; 3 1/2 API REG : Ø 88,9 mm (3 1/2 po), 95,3 mm (3 3/4 po) de long ; tous deux 5 filets au pouce, conicité 1/4 (3 po par pied). Sources : Flowtech Energy, « Drill Rod Thread Compatibility Chart », et PMC Lone Star, « Regular Rotary » (la norme API 7-2 n'a pas été ouverte). Le modèle 3D n'est pas à ces cotes : Ø 68,3 et 95,3 mm, conicité 1/6, et six gros filets ronds en hélice à droite, comme sur la photo du marteau de 6 po (F02), au lieu de 15 et 19 à la norme ; même proportion au 2 3/8, supposée. Ne pas mesurer un filet dans la 3D"
   ],
   [
    "Usure",
@@ -465,7 +465,7 @@
      1,
      "SAVER SUB 2 3/8 API REG",
      {
-      "note": "Raccord d'usure sous la tête de rotation : six pans de 110 mm à coins cassés où s'ouvre le bout femelle 2 3/8 API REG (cône 1/6) qui reçoit la tige ou le marteau (« visser le marteau dans le saver sub », PRO-OP-ITH-016). Puis un épaulement tourné et le filet mâle fin, presque cylindrique, qui se visse dans la tête : forme et proportions mesurées sur le dessin du manuel de la Cubex 5200 (F18, n° 2216208), échelle supposée. Le .glb garde l'ancienne forme, plus longue. Export Unreal : SM_SaverSub_2_3_8.glb."
+      "note": "Raccord d'usure sous la tête de rotation : six pans de 110 mm à coins cassés où s'ouvre le bout femelle 2 3/8 API REG (conicité 1/4 à la norme, 1/6 sur le modèle) qui reçoit la tige ou le marteau (« visser le marteau dans le saver sub », PRO-OP-ITH-016). Puis un épaulement tourné et le filet mâle fin, presque cylindrique, qui se visse dans la tête : forme et proportions mesurées sur le dessin du manuel de la Cubex 5200 (F18, n° 2216208), échelle supposée. Le .glb garde l'ancienne forme, plus longue. Export Unreal : SM_SaverSub_2_3_8.glb."
      }
     ],
     [
@@ -474,7 +474,7 @@
      1,
      "SAVER SUB 3 1/2 API REG",
      {
-      "note": "Raccord d'usure sous la tête de rotation : six pans de 130 mm à coins cassés où s'ouvre le bout femelle 3 1/2 API REG (cône 1/6) qui reçoit la tige ou le marteau (« visser le marteau dans le saver sub », PRO-OP-ITH-016). Puis un épaulement tourné et le filet mâle fin, presque cylindrique, qui se visse dans la tête : forme et proportions mesurées sur le dessin du manuel de la Cubex 5200 (F18, n° 2216208), échelle supposée. Le .glb garde l'ancienne forme, plus longue. Export Unreal : SM_SaverSub_3_1_2.glb."
+      "note": "Raccord d'usure sous la tête de rotation : six pans de 130 mm à coins cassés où s'ouvre le bout femelle 3 1/2 API REG (conicité 1/4 à la norme, 1/6 sur le modèle) qui reçoit la tige ou le marteau (« visser le marteau dans le saver sub », PRO-OP-ITH-016). Puis un épaulement tourné et le filet mâle fin, presque cylindrique, qui se visse dans la tête : forme et proportions mesurées sur le dessin du manuel de la Cubex 5200 (F18, n° 2216208), échelle supposée. Le .glb garde l'ancienne forme, plus longue. Export Unreal : SM_SaverSub_3_1_2.glb."
      }
     ]
    ]

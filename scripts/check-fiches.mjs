@@ -5,11 +5,15 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { etapes } from '../src/ui/features/_etapes.js';
+import { pointsDeLaVue } from '../src/ui/features/_points.js';
 
 const EQUIPEMENTS = join(import.meta.dirname, '..', 'public', 'equipment');
 const lire = (eq, f) => JSON.parse(readFileSync(join(EQUIPEMENTS, eq, `${f}.json`), 'utf8'));
 const avec = (f) => JSON.parse(readFileSync(join(EQUIPEMENTS, 'index.json'), 'utf8')).equipment.map((e) => e.id)
   .filter((eq) => existsSync(join(EQUIPEMENTS, eq, `${f}.json`)));
+/** [équipement, équipement dont il prend le fichier] : une unité réelle reprend les données de sa machine (« stm-1500/entretien »). */
+const EXTRAS = (f) => JSON.parse(readFileSync(join(EQUIPEMENTS, 'index.json'), 'utf8')).equipment
+  .flatMap((e) => (e.extras || []).filter((x) => x.split('/').pop() === f).map((x) => [e.id, x.includes('/') ? x.split('/')[0] : e.id]));
 let failed = false;
 const verifie = (ok, msg) => { console.log(`${ok ? '✓' : '✕'} ${msg}`); if (!ok) failed = true; };
 const tableaux = (eq) => lire(eq, 'donnees').groupes.flatMap((g) => g.tableaux || []);
@@ -24,6 +28,47 @@ const tableaux = (eq) => lire(eq, 'donnees').groupes.flatMap((g) => g.tableaux |
   verifie(e.points.some((p) => (p.marqueurs || []).some((m) => m.assemblage === 'P052')), 'STM-1500 : le graisseur du mandrin (P052, repère 1) a son point');
 }
 
+// ---------------------------------------------------------------- entretien : aucun point du manuel ne manque à la liste de la machine
+for (const [eq, base] of EXTRAS('entretien')) {
+  const { root, assemblies: A } = lire(eq, 'data'), points = lire(base, 'entretien').points;
+  const lies = new Map(Object.entries(A).map(([id, a]) => [id, { children: a.parts.map((r) => r[4]?.link).filter((k) => k in A) }]));
+  // Le pire cas, rien de dessiné : chaque point reste dans la liste, dit « pas dessiné ». Seul un assemblage qu'aucune liste n'appelle n'en est pas.
+  const liste = pointsDeLaVue(points, lies, root, () => ({ objs: [], marks: [] })), sans = points.filter((p) => !liste.some((l) => l.def === p));
+  const appele = (id) => [...lies.values()].some((a) => a.children.includes(id));
+  verifie(liste.length > 0 && liste.every((l, i) => l.absent && l.n === i + 1) && sans.every((p) => p.assemblage in A && !appele(p.assemblage)),
+    `${eq} : ${liste.length} points d'entretien sur la machine complète, sur ${points.length} au manuel${sans.length ? ` (${sans.map((p) => p.id).join(', ')} : assemblage qu'aucune liste n'appelle)` : ''}`);
+}
+
+// ---------------------------------------------------------------- graisseurs : chaque ligne de graisseur des listes de pièces a son point
+for (const eq of avec('entretien')) {
+  const points = lire(eq, 'entretien').points.filter((p) => p.type === 'graisseur');
+  const lignes = Object.entries(lire(eq, 'data').assemblies).flatMap(([id, a]) => a.parts.filter((r) => /\bZERK\b|GREASE (NIPPLE|FITTING)|LUBRICATING NIPPLE|GRAISSEUR/i.test(r[3])).map((r) => [id, String(r[0])]));
+  // Repéré par sa pièce, ou nommé par la 3D (points A à E de la STM-1500 : détails de la page 1.04, sans marqueur).
+  const oublies = lignes.filter(([id, ref]) => !points.some((p) => (p.marqueurs || []).some((m) => m.assemblage === id && String(m.repere) === ref) || (p.assemblage === id && !p.marqueurs)));
+  if (lignes.length) verifie(!oublies.length, `${eq} : ${lignes.length} lignes de graisseurs dans les listes, ${oublies.length ? `sans point d'entretien : ${oublies.map(([id, ref]) => `${id} réf. ${ref}`).join(', ')}` : "toutes avec leur point d'entretien"}`);
+}
+
+// ---------------------------------------------------------------- autocollants, graisse nommée et faux moteur (DU311)
+for (const eq of ['du311', 'du311-std']) {
+  const e = lire(eq, 'entretien'), marque = (mot) => e.points.filter((p) => p.titre.startsWith(`Repère de ${mot}`));
+  const faux = [...marque('remplissage').filter((p) => /DRAIN|PRES|FILTER|GREASE/.test(p.lieu)), ...marque('vidange').filter((p) => !/DRAIN/.test(p.lieu))];
+  const moteurs = tableaux(eq).filter((t) => t.titre === 'Moteurs').flatMap((t) => t.lignes);
+  verifie(!faux.length && marque('remplissage').length >= 3, `${eq} : ${marque('remplissage').length} repères de remplissage ou de niveau, ${marque('vidange').length} de vidange, aucun pour une pression ou un filtre${faux.map((p) => ` ; ${p.lieu}`).join('')}`);
+  verifie(moteurs.length > 0 && !moteurs.some((l) => /660 V/.test(l.v)), `${eq} : ${moteurs.length} moteurs, aucun à 660 V (coquille de la page 151 du DU311)`);
+}
+{
+  const e = lire('du311-std', 'entretien');
+  verifie(/UNIREX EP2.*GADUS S3 V220C 2.*page P174/.test(e.points.find((p) => p.id === 'G-P174-3').consigne) && !/ni lubrifiants/.test(e.note), 'DU311 : la graisse imprimée à la page 174 est dite sur les graisseurs du vérin rotatif, et la note ne dit plus que le manuel n\'en donne aucune');
+}
+
+// ---------------------------------------------------------------- noms français des assemblages et des schémas (toutes les machines)
+for (const eq of ['stm-1500', 'lp12-4845', 'cubex-mri-5200', 'dr600-mu', 'du311', 'du311-std']) {
+  const d = lire(eq, 'data'), tous = [...Object.entries(d.assemblies), ...d.documents.map((x) => [x.id, x])];
+  const anglais = tous.filter(([, a]) => !a.titleFr || !a.title || (/^du311/.test(eq) && (a.titleFr === a.title || /\b(ASSY|ASSEMBLY|KIT|HOSE|PUMP|CYLINDER|TANK|FRAME|PANEL|BOX)\b/i.test(a.titleFr))));
+  const pages = /^du311/.test(eq) ? Object.entries(d.sheetTitles).filter(([, t]) => /\b(ASSY|ASSEMBLY|KIT|VALVE|HOSE|PUMP|CYLINDER|TANK|SCHEMATICS?)\b/.test(t)) : [];
+  verifie(!anglais.length && !pages.length, `${eq} : ${tous.length} assemblages et schémas nommés en français, le titre du manuel gardé à côté${anglais.map(([id, a]) => ` ; ${id} ${a.titleFr}`).join('')}${pages.map(([s, x]) => ` ; page ${s} ${x}`).join('')}`);
+}
+
 // ---------------------------------------------------------------- serre-tiges de pied (STM-1500, page 1.0) et ses 4 unités
 for (const eq of ['stm-1500', 'stm1500-2873', 'stm1500-2877', 'stm1500-2884', 'stm1500-2885']) {
   const A = lire(eq, 'data').assemblies, l = ['P010', 'P013'].map((p) => A[p].parts.find((r) => /FOOT CLAMP BOYLES/.test(r[3])));
@@ -35,6 +80,18 @@ for (const eq of ['stm-1500', 'stm1500-2873', 'stm1500-2877', 'stm1500-2884', 's
 {
   const c = lire('cubex-mri-5200', 'donnees').cles.find((x) => /poids|masse/i.test(JSON.stringify(x)));
   verifie(/20[\s ,]?800/.test(JSON.stringify(c)), `Cubex 5200 : poids de la machine ${JSON.stringify(c)} (20 800 lb à vide, F03)`);
+}
+
+// ---------------------------------------------------------------- épaisseur de la plaque principale (Cubex 6200, dessin 10071401, F08)
+for (const eq of ['cubex-mri-6200', 'cubex6200-2819']) {
+  const d = lire(eq, 'data'), fiche = d.specs.map((s) => s[1]).join(' ');
+  verifie(/Plaque principale[^.]*66 po, 1 po d'épaisseur/.test(fiche) && !/66 po et 7\/8 po/.test(fiche) && Object.values(d.assemblies).some((a) => /Tôle de 1 po \(dessin 10071401\)/.test(a.note)), `${eq} : la plaque principale fait 1 po partout (dessin 10071401, F08)`);
+}
+
+// ---------------------------------------------------------------- filets API REG du train de forage (Flowtech Energy et PMC Lone Star)
+{
+  const f = lire('train-forage-ith', 'data').specs.find((s) => s[0] === 'Filets')[1].split('Le modèle 3D')[0];
+  verifie(/2 3\/8 API REG : Ø 66,7 mm.*3 1\/2 API REG : Ø 88,9 mm.*tous deux 5 filets au pouce, conicité 1\/4/.test(f) && /Sources : /.test(f), 'train de forage : les deux filets API REG ont 5 filets au pouce et une conicité de 1/4, sources écrites');
 }
 
 // ---------------------------------------------------------------- systèmes (Cubex 5200, planches F05 à F07)
@@ -58,6 +115,8 @@ for (const eq of avec('donnees')) {
 {
   const liste = avec('consignes').flatMap((eq) => lire(eq, 'consignes').consignes.map((c) => ({ ...c, eq }))), chiffres = (t) => t.replace(/\D/g, '');
   const perdus = liste.filter((c) => { const e = etapes(c.fr); return e && chiffres(e.avant + e.etapes.map((t, i) => (i + 1) + t).join('')) !== chiffres(c.fr); });
+  const coupes = liste.filter((c) => /…/.test(c.fr + c.en));
+  verifie(!coupes.length, `consignes : aucune n'est coupée avant la fin${coupes.map((c) => ` ; ${c.eq} ${c.sheet}`).join('')}`);
   const texte = (eq, page) => etapes(liste.find((c) => c.eq === eq && c.sheet === page).fr);
   verifie(!perdus.length && texte('lp12-4845', 'P115') === null && texte('du311', 'P140').etapes[1].endsWith('18, 25 et 26.'),
     `${liste.length} consignes : aucun chiffre perdu par la mise en étapes (LP12 P115, tolérance entière ; DU311-TVK P140, repère 26)${perdus.map((c) => ` ; ${c.eq} ${c.id}`).join('')}`);
@@ -138,6 +197,16 @@ for (const eq of avec('donnees')) {
   }
 }
 
+// ---------------------------------------------------------------- filtres du Cubex 5200 : quand les changer
+{
+  // Le manuel de pièces ne le dit pas ; la fiche d'entretien mensuel, si (tools/atelier/cubex-mri-5200.json, « entretien »).
+  const d = lire('cubex-mri-5200', 'data'), filtres = lire('cubex-mri-5200', 'entretien').points.filter((p) => p.type === 'filtre');
+  const pns = new Set([...Object.values(d.assemblies), ...d.documents].flatMap((a) => (a.parts || []).map((r) => r[1])));
+  const muets = filtres.filter((p) => !/entretien mensuel/.test(p.consigne || '')).map((p) => p.id);
+  const inconnus = filtres.flatMap((p) => ((p.consigne || '').match(/\b\d{7}\b/g) || []).filter((n) => !pns.has(n)).map((n) => `${p.id} (${n})`));
+  verifie(filtres.length === 12 && !muets.length && !inconnus.length, `cubex-mri-5200 : ${filtres.length} filtres, chacun dit quand le changer ou le vérifier (ou que la fiche ne le dit pas), numéros du manuel${muets.length ? ` ; sans consigne : ${muets.join(', ')}` : ''}${inconnus.length ? ` ; numéro inconnu : ${inconnus.join(', ')}` : ''}`);
+}
+
 // ---------------------------------------------------------------- prise en main du DU311 (console ERIS) : missions rejouées
 {
   const d = lire('du311-std', 'prise-en-main');
@@ -165,6 +234,14 @@ for (const eq of avec('donnees')) {
   verifie(joue('mettre-en-place', [...avant, ...mat]) === `2/${n}`, 'mission du mât : arrêtée tant que les stabilisateurs arrière sont relevés');
   verifie(joue('mettre-en-place', [...avant, ...arriere, 'couche:feed', 'L:left', 'L:up', 'R:up']) === `4/${n}`, 'mission du mât : Swing fait avant Dump est à refaire (page 171, points 2 et 3)');
   verifie(joue('mettre-en-place', [...avant, ...arriere, 'couche:feed', 'L:up', 'L:left', 'couche:outrigger', 'R:right', 'couche:feed', 'R:up']) === `5/${n}`, 'mission du mât : pas réussie si on relève les stabilisateurs en cours de route');
+
+  // Une étape dit toujours quelle manette, et la bonne : celle qui porte la fonction à l'écran (déplacement : p. 138).
+  const sim = createSim(), flou = [];
+  sim.preparer('pret');
+  sim.modeKey(true); while (sim.s.mode !== 'tram') { sim.stick('L', 1, 0); sim.stick('L', 0, 0); } sim.modeKey(false);
+  const cote = (f) => (Object.values(sim.axes().R).includes(f) ? 'droite' : 'gauche');
+  for (const m of d.missions) for (const e of m.etapes) if (/manette(?! (?:gauche|droite))/.test(e.t) || (/^tram-/.test(e.si.action || '') && !e.t.includes(`manette ${cote(e.si.action)}`))) flou.push(`${m.id} : « ${e.t} »`);
+  verifie(!flou.length, `missions : chaque étape dit quelle manette${flou.map((x) => ` ; ${x}`).join('')}`);
 
   // Quiz : la longueur d'un choix ne doit pas trahir la bonne réponse (toujours la plus longue, la 2e, la 3e ou la plus courte).
   const seuil = Math.ceil(d.quiz.length * 0.8), rangs = [0, 0, 0, 0];
