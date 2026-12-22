@@ -16,12 +16,31 @@ const versY = (o, p, d) => { const g = G(o); g.position.copy(p.isVector3 ? p : V
 
 // ---------------------------------------------------------------- 10 : madriers
 export const HMAD = 0.15;
+/** Bois scié : fil dans le sens de la longueur, fentes, boue grise ; la texture porte sa propre poussière. */
+function bois() {
+  const m = peinture('bois-madrier', 'wood', 0xc79a55, null, { roughness: 0.9 });
+  if (m.map || typeof document === 'undefined') return m;
+  const W = 1024, H = 256, cv = document.createElement('canvas'), c = cv.getContext('2d'); let s = 9176; const r = () => ((s = (s * 48271) % 2147483647) / 2147483647);
+  cv.width = W; cv.height = H; c.fillStyle = '#a48a60'; c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 260; i++) { const y = r() * H, a = 1 + r() * 5, f = r() * 6; c.strokeStyle = r() < 0.6 ? `rgba(112,74,34,${0.06 + r() * 0.24})` : `rgba(204,184,146,${0.06 + r() * 0.2})`; c.lineWidth = 0.6 + r() * 2.2; c.beginPath(); for (let x = 0; x <= W; x += 32) c.lineTo(x, y + a * Math.sin((x / W) * 2 * Math.PI + f)); c.stroke(); }
+  for (let i = 0; i < 14; i++) { const x = r() * W, y = r() * H; c.strokeStyle = 'rgba(48,32,18,0.6)'; c.lineWidth = 1 + r() * 1.5; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 60 + r() * 200, y + r() * 5 - 2.5); c.stroke(); }
+  for (let i = 0; i < 170; i++) { const x = r() * W, y = r() * H, R = 20 + r() * 80, g = c.createRadialGradient(x, y, 1, x, y, R); g.addColorStop(0, `rgba(108,102,92,${0.1 + r() * 0.3})`); g.addColorStop(1, 'rgba(108,102,92,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, 2 * R, 2 * R); }
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  m.map = t; m.color.setHex(0xffffff);
+  return m;
+}
+/** Coordonnées de texture d'un madrier : le fil suit la longueur (x) ; bout debout étiré. */
+function fil(geo) {
+  const p = geo.attributes.position, n = geo.attributes.normal, uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) { const h = Math.abs(n.getY(i)) > 0.6, x = Math.abs(n.getX(i)) > 0.6; uv[2 * i] = x ? p.getY(i) * 0.4 : p.getX(i) * 0.8; uv[2 * i + 1] = (h || x ? p.getZ(i) : p.getY(i) + 0.31) * 3; }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+}
 export function madriers() {
-  const bois = () => peinture('bois-madrier', 'wood', 0xb8965f), un = (L, l, x, z, a) => {
+  const un = (L, l, x, z, a) => {
     const g = G(S.box(L, HMAD, l, 'wood', { r: 0.006 }));
     // feuillard d'acier rouillé près du bout, comme sur la photo
     g.add(T(S.box(0.032, HMAD + 0.003, l + 0.003, peinture('feuillard', 'steel', 0x5a4232, null, { roughness: 0.75 }), { r: 0.002 }), [-L / 2 + 0.075, 0, 0]));
-    g.children[0].material = bois();
+    g.children[0].geometry = g.children[0].geometry.clone(); fil(g.children[0].geometry); g.children[0].material = bois();
     return T(G(T(g, null, [0, a, 0])), [x, HMAD / 2, z]);
   };
   return [un(1.25, 0.2, 1.78, 0.2, 0.0), un(1.3, 0.2, 2.02, 0.735, -0.09)];
@@ -63,7 +82,7 @@ export function silencieux() {
   g.add(T(pot, [x, y + 0.155, z]), T(S.cyl(0.0302, 0.25, brut, { seg: 28 }), [x, y + 0.215, z]), T(S.nut(0.074, 0.03, brut), [x, y + 0.11, z]), T(S.weldRing(0.1365, 0.004, brut), [x, y + 0.355, z]));
   for (let i = 0; i < 7; i++) g.add(T(S.torus(0.0305, 0.0012, brut), [x, y + 0.128 + i * 0.004, z]));
   // boyau tressé 2 po en U, du bas de la vanne au tuyau du réservoir
-  g.add(pendre(prise([x, y - 0.0945, z], [0, -1, 0]), prise(fixe([-1.6725, 1.4185, -0.69]), [0.37, -0.92, 0.13]), 0.031, { sorte: 'tresse', sol: 0.95, mou: 1.0, via: [[-1.16, 1.2, -0.79], [-1.3, 1.03, -0.77], [-1.48, 1.08, -0.74], [-1.6, 1.24, -0.71]] }));
+  g.add(pendre(prise([x, y - 0.0945, z], [0, -1, 0]), prise(fixe([-1.6725, 1.4185, -0.69]), [0.37, -0.92, 0.13]), 0.031, { sorte: 'tresse', sol: 0.95, mou: 1.07, via: [[-1.16, 1.2, -0.79], [-1.3, 1.03, -0.77], [-1.48, 1.08, -0.74], [-1.6, 1.24, -0.71]] }));
   // manomètre sur le coude
   const pm = [-1.7, 1.49 + SOL, -0.7];
   g.add(T(S.cyl(0.007, 0.03, 'brass', { axis: 'z', seg: 12 }), [pm[0], pm[1], pm[2] - 0.036]), T(S.nut(0.02, 0.012, 'brass', { axis: 'z' }), [pm[0], pm[1], pm[2] - 0.034]), T(tourne([[0, -0.022], [0.034, -0.022], [0.036, -0.018], [0.036, 0.006], [0.041, 0.007], [0.041, 0.011], [0.035, 0.012], [0.034, 0.009], [0, 0.009]], 'castAlu', 'z', undefined, 40), [pm[0], pm[1], pm[2] - 0.068], [0, PI, 0]), T(cadran(0.0335, 300, 5, 'psi', 0.38), [pm[0], pm[1], pm[2] - 0.0776], [0, PI, 0]));
@@ -104,7 +123,7 @@ function dessin(c, W, H, cadre) {
   if (cadre) { c.save(); c.translate(W * 0.5, H * 0.78); c.rotate(0.7); c.fillStyle = '#17181a'; for (let i = 0; i < 8; i++) { c.rotate(PI / 4); c.fillRect(-W * 0.016, -W * 0.08, W * 0.032, W * 0.03); } c.beginPath(); c.arc(0, 0, W * 0.058, 0, 7); c.arc(0, 0, W * 0.026, 0, 7, true); c.fill(); c.fillRect(W * 0.03, -W * 0.018, W * 0.13, W * 0.036); c.restore(); }
   // poussière et coulures
   let s = 7; const h = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  for (let i = 0; i < 90; i++) { const x = h() * W, y = h() * H, R = (0.04 + h() * 0.16) * W, g = c.createRadialGradient(x, y, 1, x, y, R); g.addColorStop(0, `rgba(134,124,104,${0.04 + h() * 0.12})`); g.addColorStop(1, 'rgba(134,124,104,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+  for (let i = 0; i < 170; i++) { const x = h() * W, y = h() * H, R = (0.04 + h() * 0.16) * W, g = c.createRadialGradient(x, y, 1, x, y, R); g.addColorStop(0, `rgba(134,124,104,${0.04 + h() * 0.12})`); g.addColorStop(1, 'rgba(134,124,104,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
   for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(92,78,58,${0.1 + h() * 0.25})`; c.fillRect(h() * W, h() * H, W * 0.004, H * (0.01 + h() * 0.05)); }
 }
 const FOND = '#dedbcf';

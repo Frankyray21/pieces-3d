@@ -14,16 +14,18 @@ const cyl = (x, y0, y1, z, r, m = 'red', seg = 32) => T(S.cyl(r, y1 - y0, m, { s
 
 // ---------------------------------------------------------------- peintures relevées sur les photos
 const PE = () => {
-  const rouge = peinture('rouge-2500', 'red', 0xa3141c), brun = peinture('rouge-brun-cage', 'red', 0x6d2a26, null, { roughness: 0.78, clearcoat: 0.05 });
+  const rouge = peinture('rouge-2500', 'red', 0xb0161e), brun = peinture('rouge-brun-cage', 'red', 0x6d2a26, null, { roughness: 0.78, clearcoat: 0.05 });
   return {
     rouge, brun,
     toit: peinture('toit-gris', 'black', 0x85837d, null, { roughness: 0.85, clearcoat: 0.04 }),
-    pale: peinture('support-gris-pale', 'black', 0xb9b8b1, null, { roughness: 0.68, clearcoat: 0.08 }),
+    pale: peinture('support-gris-pale', 'black', 0xc9c9c4, null, { roughness: 0.68, clearcoat: 0.08 }),
     moteur: peinture('moteur-gris-bleu', 'blue', 0x59656f, null, { roughness: 0.78, clearcoat: 0.05 }),
     coffret: peinture('coffret-creme', 'lightGrey', 0xd3d0c3, null, { roughness: 0.7, clearcoat: 0.08 }),
-    chenille: peinture('chenille-rouille', 'steel', 0x6b4a38, null, { metalness: 0.4, roughness: 0.78 }),
-    longeron: peinture('longeron-rouille', 'black', 0x573c2e, null, { roughness: 0.88, clearcoat: 0 }),
-    creme: peinture('roue-folle-creme', 'lightGrey', 0xc9bd99, null, { roughness: 0.75, clearcoat: 0.05 }),
+    chenille: peinture('chenille-rouille', 'steel', 0x8a4f33, null, { metalness: 0.4, roughness: 0.78 }),
+    longeron: peinture('longeron-rouille', 'black', 0x74442b, null, { roughness: 0.88, clearcoat: 0 }),
+    creme: peinture('roue-folle-creme', 'lightGrey', 0xd6c699, null, { roughness: 0.75, clearcoat: 0.05 }),
+    mat: peinture('rouge-mat', 'red', 0x8e3632, null, { roughness: 0.82, clearcoat: 0.03 }),
+    pied: peinture('brun-pied', 'red', 0x5c3a31, null, { roughness: 0.85, clearcoat: 0.02 }),
     guide: peinture('guide-gras', 'steel', 0x8a7440, null, { metalness: 0.8, roughness: 0.3 }),
   };
 };
@@ -119,7 +121,12 @@ export const F04 = (api) => {
   const f11 = repeindre(api.sub('F11'), R);
   for (const o of pieces(f11, '26')) { repeindre(o, { black: C.rouge }); for (const m of [...o.children]) if (m.userData.imprime || m.material?.map) o.remove(m); const q = ecussonCuve(); q.position.y -= SOL; o.add(q); }
   poser(3, haut(f11), [-1.0, 0.45, 0], { labelAt: [-1.75, 1.3, 0.5] });
-  const f14 = repeindre(mat(api), { ...R, acierGuide: C.guide }), g14 = G(f14);
+  const m14 = mat(api), corps = pieces(m14, '4')[0];
+  // corps du mât terni par la boue et la poussière, tables et mâchoires du pied brunes ; tête, vérins et appui restent rouges
+  corps.updateMatrixWorld(true);
+  const bas = new THREE.Box3(); for (const o of corps.children) if (o.userData.partRef && o.userData.partRef !== 'M' && bas.setFromObject(o).max.y < 0.75) repeindre(o, { red: C.pied });
+  for (const o of pieces(corps, 'M')) repeindre(o, { red: C.mat });
+  const f14 = repeindre(m14, { ...R, acierGuide: C.guide }), g14 = G(f14);
   mMat.decompose(g14.position, g14.quaternion, g14.scale);
   poser('F14', g14, [1.3, 0, 0], { labelAt: [1.75, 2.9, 0.2] });
   poser(2, repeindre(ici.get('2'), { red: C.brun }), [-2.0, 0.25, 0], { labelAt: [-2.6, 1.5, 0.55] });

@@ -31,7 +31,7 @@ export function boyauxMachine() {
   const F = (i, s) => { const [x, z] = FILTRES[i], c = Math.cos(rad(55)), q = Math.sin(rad(55)); return priseFixe([x + s * 0.083 * c, 1.567, z - s * 0.083 * q], [s * c, 0, -s * q]); };
   g.add(mener(pf(PORTS.ref71), F(1, 1), 0.019, [[0.27, 1.36, 0.52], [0.285, 1.46, 0.33], [0.25, 1.555, 0.16], [0.17, 1.587, 0.06]], { sorte: 'jaune', droit: 4 }));
   g.add(mener(pf(PORTS.ref28), F(0, 1), 0.015, [[0.235, 1.35, 0.745], [0.27, 1.48, 0.56], [0.3, 1.55, 0.3], [0.22, 1.585, 0.09], [0.08, 1.587, 0.05]], { sorte: 'jaune', droit: 4 }));
-  g.add(mener(F(1, -1), pression(1), 0.015, [[-0.275, 1.53, 0.6], [-0.31, 1.42, 0.55], [-0.235, 1.28, 0.385], [-0.26, 1.09, 0.29], [-0.4, 0.985, 0.215]], { sorte: 'jaune', droit: 4 }));
+  g.add(mener(F(1, -1), pression(1), 0.015, [[-0.265, 1.55, 0.625], [-0.3, 1.45, 0.58], [-0.23, 1.29, 0.4], [-0.235, 1.15, 0.31], [-0.29, 1.04, 0.16], [-0.44, 1.0, 0.105]], { sorte: 'jaune', droit: 4 }));
   g.add(mener(F(0, -1), pression(0), 0.015, [[-0.3, 1.578, 0.47], [-0.45, 1.565, 0.44], [-0.6, 1.53, 0.33], [-0.75, 1.42, 0.24], [-0.98, 1.25, 0.2], [-1.12, 1.05, 0.18], [-1.14, 0.97, 0.22]], { sorte: 'vert', droit: 4 }));
   // retours et drains : collecteur 32, faisceau ceinturé de ruban noir (photo du collecteur)
   const c32 = (k) => priseFixe([-1.62 + k * 0.048, 1.177, 0.555], [0, -1, 0]);
@@ -88,7 +88,7 @@ export function boyauxPhotos() {
   for (const b of [0, 1]) {
     const v = [0.2697, 0.2418][b], o = b ? 1 : -1;
     // centreurs
-    const a = te(surTable(0, v, 0.3265, -1), dirMat([0.55 * o, 0, 0.5]), 0.0072, 0.05), d = surTable(0, v, 0.3265, 1);
+    const a = te(surTable(0, v, 0.3265, -1), dirMat([b ? 0.55 : 0.25, 0, 0.5]), 0.0072, 0.07), d = surTable(0, v, 0.3265, 1);
     pied.push(a.objet);
     lignes.push([1, 3, b, a.droit, [...montee(b), ...mat2([[0.06, 0.68, -0.44 - b * 0.025], [0.2, 0.64, -0.46 - b * 0.03], [0.34 + b * 0.03, 0.61, -0.45 - b * 0.02]])], 'vert', 0.0072]);
     pont(a.cote, d, [[0.42 + b * 0.05, 0.47 + b * 0.03, -0.24], [0.4 + b * 0.05, 0.52 + b * 0.03, 0], [0.4 + b * 0.05, 0.53 + b * 0.03, 0.24], [0.42 + b * 0.03, 0.47 + b * 0.02, 0.36]]);
@@ -98,10 +98,10 @@ export function boyauxPhotos() {
     lignes.push([1, 1, b, p.droit, [...montee(2 + b), ...mat2([[0.07, 0.7, -0.48 - b * 0.02], [0.2, 0.66, -0.52 - b * 0.03]])], 'noir', 0.0072]);
     pont(p.cote, q, []);
     // vérins de table : le long du creux du profilé, un pont derrière le mât
-    const t = te(verT(0.47 + b * 0.19, -1), dirMat([-1, 0.1, 0.3]), 0.0072), u = verT(0.47 + b * 0.19, 1);
+    const t = te(verT(0.47 + b * 0.19, -1), dirMat([-0.3, 0, -1]), 0.0072), u = verT(0.47 + b * 0.19, 1);
     pied.push(t.objet);
-    lignes.push([0, 5, b, t.droit, mat2([[-0.29, 1.42, -0.55], [-0.24 + b * 0.022, 1.12, -0.5], [-0.27 + b * 0.024, 0.8, -0.5], [-0.36 + b * 0.024, 0.52, -0.5]]), 'vert', 0.0072]);
-    pont(t.cote, u, [[-0.4 - b * 0.03, 0.33 + b * 0.05, -0.2], [-0.44 - b * 0.03, 0.45 + b * 0.05, 0.05], [-0.42 - b * 0.03, 0.42 + b * 0.05, 0.27], [-0.3, 0.33 - b * 0.03, 0.42]], 'noir');
+    lignes.push([0, 5, b, t.cote, mat2([[-0.29, 1.42, -0.55], [-0.24 + b * 0.022, 1.12, -0.5], [-0.25 + b * 0.024, 0.8, -0.52], [-0.26 + b * 0.024, 0.48, -0.55], [-0.2 + b * 0.02, 0.3 + b * 0.02, -0.5]]), 'vert', 0.0072]);
+    pont(t.droit, u, [[-0.3, 0.33 - b * 0.03, -0.42], [-0.42 - b * 0.03, 0.42 + b * 0.05, -0.25], [-0.44 - b * 0.03, 0.45 + b * 0.05, 0.05], [-0.42 - b * 0.03, 0.42 + b * 0.05, 0.27], [-0.3, 0.33 - b * 0.03, 0.42]], 'noir');
   }
   const f = faisceau(cheminA, lignes.map(() => R), { tour: 0.35 });
   // Les boyaux du pied (plus nombreux) au cœur, ceux de la console autour.
