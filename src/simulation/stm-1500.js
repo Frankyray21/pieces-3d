@@ -2748,7 +2748,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // ---------------------------------------------------------------- cycle
 
   const ETAPES = [
-    { titre: 'Mise en marche', texte: 'Groupe hydraulique en marche : la broche monte à 900 tr/min, l\'eau de forage passe par la swivel et la tige jusqu\'à la couronne diamantée.' },
+    { titre: 'Mise en marche', texte: 'L\'aide-foreur (helper) sort de l\'enceinte, ferme la porte et pousse le verrou. Voyant vert : le foreur démarre. La broche (spindle) monte à 900 tr/min ; l\'eau de forage passe par la swivel et les tiges jusqu\'à la couronne diamantée.' },
     { titre: 'Forage : 1re course', texte: 'Le mandrin Boyles serre la tige ; la tête avance sur la poutre (course de 1 808 mm). L\'eau ressort au collet, chargée de boue de roc.' },
     { titre: 'Reprise de course', texte: 'Rotation arrêtée. Le serre-tiges se ferme sur la tige, le mandrin s\'ouvre et la tête recule le long de la tige.' },
     { titre: 'Forage : 2e course', texte: 'Mandrin refermé, serre-tiges ouvert : la tête avance de 1 240 mm, jusqu\'au bout de la tige.' },
@@ -3768,7 +3768,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     mesures(accel) {
       const fore = e.etape === 1 || e.etape === 3;
       return [
-        ['Profondeur', `${e.profondeur.toFixed(2)} m`],
+        ['Profondeur', `${e.profondeur.toFixed(2).replace('.', ',')} m`],
         ['Tiges', `${e.tiges}`],
         ['Rotation', `${Math.round(e.rpm)} tr/min`],
         ['Pénétration', fore ? `${Math.round(PENETRATION * 100)} cm/min` : '—', fore],

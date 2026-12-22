@@ -14,16 +14,27 @@ de rayons 4 et 6 po ; trous de base Ø 9/16 à 1/2 po des bords ; cornières 2 �
 du dessus, tiroir et glissières, panier en métal déployé, support à dents de la porte gauche, autocollant argent et
 charbon redessiné en tracés nets (l'image logo.png n'a que des pixels grossis).
 
-**Supposé** : tôle de 1/8 po, dimensions du tiroir, du panier, du support et des crochets, place du support de tube, de la boîte
+**Supposé** : tôle de 1/8 po (portes : 3/16 po), dimensions du tiroir, du panier, du support et des crochets, place du support de tube, de la boîte
 à clés et des outils, forme du marteau et des masses.
 
-**Écarts à trancher** : au détail 3, l'ovale de la vue de dessus de la barre a la place et la taille exactes de la poignée (6 po, tige de
-3/4) : il est lu comme la poignée vue de dessus, avec un trou de 1/2 po dessous, et non comme une fente (texte de data.json).
-Les plaques 2 et 3 (trous de 3/8 po) pourraient être des oreilles de cadenas ; le montage au pivot de data.json est gardé.
+**Barre de verrouillage, tranché (ronde 2)** : l'ovale de la vue de dessus du détail 3 est la poignée, pas une fente.
+- Il mesure 6,05 × 0,77 po à l'échelle des 13 po : la poignée (6 po, tige de 3/4), exactement à son aplomb dans la vue de face.
+- Ses deux bouts portent des cercles cachés (rouges) de 3/4 po : les pattes de la tige, vues à travers la main.
+- En vue de face, les traits cachés du plat ne montrent qu'un perçage de 1/2 po ; une fente en montrerait 6 po.
+- Ce trou de 1/2 po, à 4 po du bout, tombe 2 1/2 po à droite du joint : pivot sur la porte droite. Le fer angle (1), ouvert vers le
+  haut, reçoit le bout gauche. Les plaques 2 (debout sur la barre) et 3 (debout sur la porte) se touchent, trous à 3/8 po alignés :
+  cadenas (déduit). La photo du coffre ouvert montre la petite poignée et une plaque percée sur la porte droite.
+L'ancien montage (pivot à gauche, plaques à plat) était faux et a été repris.
+
+**Plat du joint** : absent du dessin. Sur P02 son ombre vaut environ un dixième de celle des poignées de 4 po : 3/8 po de relief.
+La barre passe devant, donc l'aile du fer angle est plus longue que les 3/4 po cotés.
 
 Outils 30 à 35 : pièces de `src/refonte/epiroc-ith` par `reuse`.
 
 **Seconde passe** : teinte relevée sur les parties à l'ombre de la photo du coffre fermé (le soleil brûle le reste). Usure des
-arêtes, voile des tôles et poussière du bas : supposés, dosés pour un coffre neuf et un peu sale. Plat du joint : épaisseur de
-0,22 po, supposée (la barre de verrouillage passe devant à 1/4 po). Tubes de base laissés ouverts, comme sur la photo, malgré la
+arêtes, voile des tôles et poussière du bas : supposés, dosés pour un coffre neuf et un peu sale. Tubes de base laissés ouverts, comme sur la photo, malgré la
 note « Fermer les bouts » du dessin 087.
+
+**Ronde 2** : poussière au pied, coulures courtes et dessus voilés, par un bruit calculé, sans texture répétée ; cordons à écailles.
+Masses et marteau (36 à 38) : ils viennent de la « liste de matériel du coffre 629 » citée par data.json ; aucune page P01 à P05 ne
+les montre. Le crochet (26) est une demande du client. Gardés, à confirmer.

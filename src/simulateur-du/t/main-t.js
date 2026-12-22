@@ -21,7 +21,7 @@ import { createPlant } from '../../sim/plant.js';
 import * as DT from '../../sim/du311-t.js';
 import { enveloppes } from '../../sim/enveloppe.js';
 import { createSim, T } from '../../ui/features/prise-en-main/eris.js';
-import { creerScene, creerMarque, GALERIE, MOBILE } from '../scene.js';
+import { creerScene, creerMarque, GALERIE, MOBILE, PROFIL } from '../scene.js';
 import { fusionnerMachine, figerMatrices, libererApresEnvoi } from '../fusion.js';
 import { construireParTranches, userParTranches, tranches, uneImage } from '../chargement.js';
 import { QUALITE, creerQualite, NIVEAUX } from '../qualite.js';
@@ -34,6 +34,7 @@ import { creerMarche } from '../marche.js';
 import { creerSons } from '../sons.js';
 import { creerPartie } from '../scenarios.js';
 import * as progres from '../progres.js';
+import { htmlBilan, htmlHistorique, listeFautes, mmss, texteDebut } from '../bilan.js';
 import { t, en, lang, changerLangue, messageEris } from '../i18n.js';
 import { horsLigne } from '../hors-ligne.js';
 import { creerMiseEnPage } from '../mise-en-page.js';
@@ -42,6 +43,7 @@ import { repeindre } from '../peinture.js';
 import { creerChenilles } from './chenilles.js';
 import { creerPiloteT, REPLI } from './pilote-t.js';
 import { SCENARIOS_T, IDS_T } from './scenarios-t.js';
+import { galerieDuPoste } from './poste-t.js';
 import { GUIDES_T } from './guides-t.js';
 
 const DEG = Math.PI / 180;
@@ -113,7 +115,8 @@ export async function demarrerT() {
   // Affichage interrompu (contexte WebGL perdu) : la partie est suspendue, les sons coupés et un avis affiché ; au
   // retour, l'image revient telle qu'elle était. Aux niveaux moyen et bas, les maillages de la machine ont quitté la
   // mémoire JS (fusion.js) : la page est à recharger.
-  // raisons de suspendre la logique : 'essais' (window.SIM.pause), 'contexte' (affichage interrompu)
+  // raisons de suspendre la logique : 'essais' (window.SIM.pause), 'contexte' (affichage interrompu), 'fenetre' (aide,
+  // menu ou code QR ouvert pendant une partie), 'demo', 'cachee'
   const pauses = new Set();
   let boucleLancee = false;
   const avis = (cle, recharger = false) => {
@@ -198,13 +201,11 @@ export async function demarrerT() {
   const AIDE_REPOS = { x: CIBLE.x + 5.75, z: CIBLE.z - 2.35, vers: [CIBLE.x + 5.4, CIBLE.z - 1.9] };
   const AIDE_PAROI = { x: CIBLE.x - 3.4, z: -2.2, vers: [CIBLE.x - 3.4, 0] };
   const TRAVERSEE = [[AIDE_PAROI.x, -1.1], [AIDE_PAROI.x, 0.15]];
-  // Toit calé à 4,2 m sur l'appui des deux élindes supérieures (à 0,465 m derrière l'axe de forage, à ± 0,4 m) ;
-  // ailleurs, la voûte naturelle. Le mât est contrôlé sur ce toit maillé et sur la gaine de ventilation.
-  const ELINDES = rep.toit.map((p) => p.p);
-  const xEl = ELINDES.length ? ELINDES[0][0] - AXE_X : -0.465, zEl = ELINDES.length ? Math.max(...ELINDES.map((p) => Math.abs(p[2]))) : 0.4;
+  // Voûte à la hauteur que demande le mât qui se dresse, toit calé sur l'appui des élindes supérieures (poste-t.js). Le
+  // mât est contrôlé sur ce toit maillé et sur la gaine de ventilation.
   const decor = await sc.construireDecor({
     cible: CIBLE, collets: COLLETS, postes: [[CIBLE.x, CIBLE.z], [POSTE.x, POSTE.z]], urlModeles: 'modeles/',
-    calages: [{ x0: CIBLE.x + xEl - 0.25, x1: CIBLE.x + xEl + 0.25, z0: CIBLE.z - zEl - 0.25, z1: CIBLE.z + zEl + 0.25, y: 4.2, fondu: 0.3 }],
+    ...galerieDuPoste({ rig, env, axeX: AXE_X, cible: CIBLE, elindes: rep.toit.map((p) => p.p), PROFIL }),
     // pas de roche où se tient l'aide, ni sur sa traversée
     eviter: [{ x: AIDE_REPOS.x, z: AIDE_REPOS.z, r: 0.7 }, { x: AIDE_PAROI.x, z: AIDE_PAROI.z, r: 0.9 }, { x: AIDE_PAROI.x, z: -1.1, r: 0.9 }],
     progres: (k) => etapeChargement(0.45 + 0.25 * k),
@@ -874,6 +875,7 @@ export async function demarrerT() {
         <span class="res">${r ? `${r.reussi ? '✔ ' : ''}${r.score}/100 · ${esc(t('essais', r.essais))}` : suivant ? esc(t('a_faire')) : ''}</span></button>
         <button type="button" class="scen-demo" data-demo="${x.id}" title="${esc(demoTitre)}" aria-label="${esc(`${L('Démonstration', 'Demonstration')} : ${t(x.titre)}`)}">▶ <span class="dl">${esc(L('Démonstration', 'Demonstration'))}</span><span class="dc">${esc(L('Démo', 'Demo'))}</span></button></li>`;
     }).join('')}<li class="libre"><button data-lancer=""><span class="ic">🎮</span><span class="tx"><b>${esc(t('libre'))}</b><small>${esc(t('libre_desc'))}</small></span></button></li></ol>
+      ${htmlHistorique(progres.historique(IDS_T, STOCK).slice(0, 10), SCENARIOS_T)}
       <button class="btn petit" id="menu-effacer">${esc(t('effacer'))}</button>`;
     $('#menu-liste').querySelectorAll('[data-lancer]').forEach((bt) => bt.addEventListener('click', () => lancer(bt.dataset.lancer || null)));
     $('#menu-liste').querySelectorAll('[data-demo]').forEach((bt) => bt.addEventListener('click', () => demo.demontrer(bt.dataset.demo)));
@@ -910,24 +912,25 @@ export async function demarrerT() {
       ['Joystick buttons', 'The buttons above each pad, or keys 1 to 5 (left) and 6 to 0 (right), E (right side button). The screen list can be clicked too (except Tram Enable, which must be held).'],
       ['Change mode', 'Hold the Mode key (Q) and push the left joystick left or right (manual p. 124).'],
       ['Tracks (TRAM mode)', 'Hold Tram Enable (bottom button of the left joystick, or key 5) during the whole move; released, tramming stops (manual p. 138). Pull the right joystick and the unit comes towards you, push it and it moves away. Sideways, the two tracks run at different speeds and the rig turns; with no forward motion it pivots on the spot. Tramming is locked until the outriggers are up and the stingers in. Touch: one finger on Tram Enable, another on the joystick.'],
-      ['Mast', 'The mast travels laid on the carrier (Dump 0° on the screen). Before Dump Up, extend the feed about 35 cm so its top clears the back (roof). Laid back more than 45°, it can neither swing nor slide; to lay it down again, centre it and retract the stingers first.'],
+      ['Mast', 'The mast travels laid on the carrier (Dump 0° on the screen). Before Dump Up, extend the feed about 10 cm so its top clears the back (roof). Laid back more than 45°, it can neither swing nor slide; to lay it down again, centre it and retract the stingers first.'],
       ['Demonstration', '“▶ Demonstration” (scenario menu, mission panel, or “Show me” in the help bubble): the simulator takes the controls and plays the scenario one action at a time; a finger shows the control used, the joystick moves, and the bubble explains the action. “Full demonstration” plays every scenario in a row. Pause freezes the rig (the view stays free); touching any console control gives you the controls back. A demonstrated scenario does not count in your progress.'],
       ['Emergency stop', 'Red button or space bar: pressed at once. To release it, hold the button or the space bar 1 s (on the rig it is turned or pulled, p. 46). Then reset it in SYSTEM mode, Error layer (Reset).'],
       ['Camera', 'Operator view: drag to turn your head; zoom in the other views (wheel or pinch). “View” cycles operator, overview, mast and top views.'],
-      ['Walk', '“🚶 Walk” (or M) takes you away from the remote: you walk around the drift at eye level, as the driller. Drag to look around; move with the on-screen arrows, the mouse wheel or the keys I (forward), K (back), J and L (side steps), U and O (turn). Walls and the rig stop you. The ERIS remote stays on its tripod, outside the danger zone, and the on-screen console still works. Nobody may stand in the danger zone of the rig while it is running; the simulator limit is 1.5 m from the rig (2.6 m from the drill axis, mast upright): it is a critical fault in the scenarios. M, Esc or “Back to remote” to go back.'],
+      ['Walk', '“🚶 Walk” (or M) takes you away from the remote: you walk around the drift at eye level, as the driller. Drag to look around; move with W A S D (forward, back, side steps) or the arrow keys (forward, back, turn), the on-screen arrows or the wheel; I K, J L and U O do the same. Walls and the rig stop you. The ERIS remote stays on its tripod, outside the danger zone, and the on-screen console still works. Nobody may stand in the danger zone of the rig while it is running; the simulator limit is 1.5 m from the rig (2.6 m from the drill axis, mast upright): it is a critical fault in the scenarios. M, Esc or “Back to remote” to go back.'],
       ['Sources', 'Sandvik DU311-TVK parts manual (s/n 10680) and DU311-T data sheet. There is no DU311-T operator’s manual in this project: the ERIS remote and the pages quoted are those of the DU311 operator’s manual. Speeds and pressures come from the hydraulic circuit; some values are estimated. Drilling is not simulated on this model yet.'],
     ] : [
       ['Manettes', 'Glisser les pastilles rondes (doigt ou souris), ou au clavier : gauche W A S D, droite flèches.'],
       ['Boutons des manettes', 'Les boutons au-dessus de chaque pastille, ou les touches 1 à 5 (gauche) et 6 à 0 (droite), E (bouton de côté droit). La liste de l’écran se clique aussi (sauf Tram Enable, qui se tient).'],
       ['Changer de mode', 'Maintenir la touche Mode (Q) et pousser la manette gauche vers la gauche ou la droite (manuel p. 124).'],
       ['Chenilles (mode TRAM)', 'Tenir Tram Enable (bouton du bas de la manette gauche, ou touche 5) pendant tout le déplacement ; relâché, le déplacement s’arrête (manuel p. 138). Tirer la manette droite : l’unité vient vers vous ; la pousser : elle s’éloigne. De côté, les deux chenilles tournent à des vitesses différentes et la foreuse tourne ; sans avancer, elle pivote sur place. Le déplacement reste verrouillé tant que les stabilisateurs ne sont pas relevés et les élindes rentrées. Au doigt : un doigt sur Tram Enable, un autre sur la manette.'],
-      ['Mât', 'Le mât voyage couché sur le porteur (Dump 0° à l’écran). Avant Dump Up, sortir l’avance d’environ 35 cm pour que son sommet passe sous le toit. Couché à plus de 45°, il ne peut ni se balancer ni glisser ; pour le recoucher, le recentrer et rentrer les élindes d’abord.'],
+      ['Mât', 'Le mât voyage couché sur le porteur (Dump 0° à l’écran). Avant Dump Up, sortir l’avance d’environ 10 cm pour que son sommet passe sous le toit. Couché à plus de 45°, il ne peut ni se balancer ni glisser ; pour le recoucher, le recentrer et rentrer les élindes d’abord.'],
       ['Démonstration', '« ▶ Démonstration » (menu des scénarios, panneau de la mission ou « Montre-moi » de la bulle d’aide) : le simulateur prend les commandes et joue le scénario geste par geste ; un doigt montre la commande utilisée, la manette bouge et la bulle explique le geste. « Démonstration complète » joue tous les scénarios à la suite. Pause fige la machine (la vue reste libre) ; toucher une commande de la console vous rend les commandes. Un scénario montré ne compte pas dans votre progression.'],
       ['Arrêt d’urgence', 'Bouton rouge ou barre d’espace : enfoncé aussitôt. Pour le relâcher, tenir le bouton ou la barre d’espace 1 s (sur la machine, on le tourne ou on le tire, p. 46). Le réinitialiser ensuite en mode SYSTEM, couche Error (Reset).'],
       ['Caméra', 'Vue Opérateur : glisser pour tourner la tête ; zoom dans les autres vues (molette ou pincer). « Vue » passe de l’opérateur à l’ensemble, au mât et au-dessus.'],
-      ['Se déplacer', '« 🚶 Se déplacer » (ou M) fait quitter la télécommande : vous marchez dans la galerie à hauteur d’yeux, comme le foreur. Glisser pour tourner la tête ; avancer avec les flèches à l’écran, la molette ou les touches I (avancer), K (reculer), J et L (pas de côté), U et O (tourner). Les parois et la foreuse arrêtent le pas. La télécommande ERIS reste sur son trépied, hors de la zone de danger, et la console à l’écran reste utilisable. Personne ne doit se tenir dans la zone de danger de la machine pendant qu’elle fonctionne ; la limite du simulateur est de 1,5 m de la machine (2,6 m de l’axe de forage, mât dressé) : c’est une faute critique dans les scénarios. M, Échap ou « Revenir à la télécommande » pour revenir.'],
+      ['Se déplacer', '« 🚶 Se déplacer » (ou M) fait quitter la télécommande : vous marchez dans la galerie à hauteur d’yeux, comme le foreur. Glisser pour tourner la tête ; avancer avec W A S D (avancer, reculer, pas de côté) ou les flèches du clavier (avancer, reculer, tourner), les flèches à l’écran ou la molette ; I K, J L et U O font de même. Les parois et la foreuse arrêtent le pas. La télécommande ERIS reste sur son trépied, hors de la zone de danger, et la console à l’écran reste utilisable. Personne ne doit se tenir dans la zone de danger de la machine pendant qu’elle fonctionne ; la limite du simulateur est de 1,5 m de la machine (2,6 m de l’axe de forage, mât dressé) : c’est une faute critique dans les scénarios. M, Échap ou « Revenir à la télécommande » pour revenir.'],
       ['Sources', 'Manuel de pièces Sandvik DU311-TVK (s/n 10680) et fiche technique DU311-T. Il n’y a pas de manuel de l’utilisateur de la DU311-T dans ce projet : la télécommande ERIS et les pages citées sont celles du manuel de l’utilisateur de la DU311. Vitesses et pressions tirées du circuit hydraulique ; certaines valeurs sont estimées. Le forage n’est pas encore simulé sur ce modèle.'],
     ];
+    lignes.unshift([t('debut'), texteDebut(SCENARIOS_T, 't-demarrer')]);
     $('#aide-corps').innerHTML = `<dl>${lignes.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
       <p class="note"><a href="${BASE}#du311-std.utilisation" target="_blank" rel="noopener">${L('Ouvrir le manuel de l’utilisateur de la DU311', 'Open the DU311 operator’s manual')}</a> · <a href="${BASE}#du311.P010" target="_blank" rel="noopener">${L('Pièces de la DU311-T en 3D', 'DU311-T parts in 3D')}</a><br>${esc(t('aide_reseau'))}</p>`;
   }
@@ -958,7 +961,11 @@ export async function demarrerT() {
     // la démonstration a-t-elle joué dans cette partie ? (demonstration.js)
     const D = demo.finPartie(p);
     // un scénario arrêté par l'apprenant, ou joué par la démonstration, n'est pas enregistré dans sa progression
-    if (def && !p.abandon && !D.joue) progres.garder(def.id, p.note, p.reussi, IDS_T, STOCK);
+    // (l'historique s'écrit après la meilleure note, dans cet ordre)
+    if (def && !p.abandon && !D.joue) {
+      progres.garder(def.id, p.note, p.reussi, IDS_T, STOCK);
+      progres.ajouterHistorique(def.id, p.note, p.reussi, p.temps, STOCK, undefined, !!p.aide);
+    }
     sons.evt(p.reussi ? 'reussi' : 'faute');
     majMission(true);
     // démonstration complète : le scénario suivant se lance de lui-même (annoncé dans le bandeau), sans fenêtre
@@ -971,26 +978,21 @@ export async function demarrerT() {
    *  démonstration a fait dans la partie (demo.finPartie). */
   function afficherResultat(p, D) {
     const suivant = IDS_T[IDS_T.indexOf(def.id) + 1];
-    const mm = Math.floor(p.temps / 60), ss = String(Math.floor(p.temps % 60)).padStart(2, '0');
-    const fautes = `<h4>${esc(t('fautes'))}</h4>${p.fautes.length ? `<ul class="res-fautes">${p.fautes.map((f) => `<li>−${f.pts} ${esc(t(f.t))}${f.critique ? ' ⛔' : ''}</li>`).join('')}</ul>` : `<p>${esc(t('aucune_faute'))}</p>`}`;
     const tete = (html, titre = t(def.titre)) => `<div class="f-tete"><b id="resultat-t">${esc(titre)}</b><button class="fermer" data-ferme="resultat" aria-label="${esc(t('fermer'))}">✕</button></div>${html}`;
     // boutons : [action, libellé, principal]
     const boutons = (liste) => `<div class="btns">${liste.filter(Boolean).map(([r, lib, prim]) => `<button class="btn${prim ? ' prim' : ''}" data-r="${r}">${esc(lib)}</button>`).join('')}</div>`;
     if (D.demo && p.reussi) {
       // scénario montré jusqu'au bout : à l'apprenant de le faire
-      const detail = D.fin ? `${IDS_T.length} ${L('scénarios montrés', 'scenarios shown')}` : `${t('temps')} ${mm}:${ss} · ${p.etape}/${def.etapes.length}`;
+      const detail = D.fin ? `${IDS_T.length} ${L('scénarios montrés', 'scenarios shown')}` : `${t('temps')} ${mmss(p.temps)} · ${t('etapes')} ${p.etape}/${def.etapes.length}`;
       $('#resultat').innerHTML = tete(`<div class="res-tete demo"><span class="res-note">▶</span><span>${esc(D.fin ? L('Démonstration complète terminée', 'Full demonstration finished') : L('Démonstration terminée', 'Demonstration finished'))}<br><small>${esc(detail)}</small></span></div>
         <p class="demo-note">${esc(D.fin ? L('À vous maintenant : refaites les scénarios dans l’ordre, la bulle « Comment faire » vous guide à chaque étape. Une démonstration ne compte pas dans votre progression.', 'Your turn now: do the scenarios in order, the “How to” bubble guides you at each step. A demonstration does not count in your progress.')
     : L('À vous maintenant : refaites ce scénario, la bulle « Comment faire » vous guide à chaque étape. Une démonstration ne compte pas dans votre progression.', 'Your turn now: do this scenario yourself, the “How to” bubble guides you at each step. A demonstration does not count in your progress.'))}</p>
-        ${p.fautes.length ? fautes : ''}
+        ${p.fautes.length ? `<h4>${esc(t('fautes'))}</h4>${listeFautes(p, def)}` : ''}
         ${boutons(D.fin ? [['premier', L('À vous : commencer le scénario 1', 'Your turn: start scenario 1'), true], ['menu', t('menu')]]
     : [['re', L('À vous : faire ce scénario', 'Your turn: do this scenario'), true], suivant && ['demo-suiv', `▶ ${L('Démonstration suivante', 'Next demonstration')}`], ['menu', t('menu')]])}`, D.fin ? L('Démonstration complète', 'Full demonstration') : undefined);
     } else {
-      $('#resultat').innerHTML = tete(`<div class="res-tete ${p.reussi ? 'ok' : 'ko'}"><span class="res-note">${p.note}<small>/100</small></span><span>${esc(p.reussi ? t('reussi') : t('echoue'))}<br><small>${esc(t('temps'))} ${mm}:${ss} · ${p.etape}/${def.etapes.length}</small></span></div>
-        ${p.abandon ? `<p class="note">${esc(t('abandon'))}</p>` : ''}
-        ${D.joue && !p.abandon ? `<p class="demo-note">${esc(L('La démonstration a joué une partie de ce scénario : ce résultat n’est pas enregistré dans votre progression.', 'The demonstration played part of this scenario: this result is not saved in your progress.'))}</p>` : ''}
-        ${fautes}
-        ${boutons([['re', t('recommencer')], suivant && ['suiv', t('suivant'), true], ['menu', t('menu')]])}`);
+      // même bilan que la DU311 (bilan.js) ; les pages citées sont celles de son manuel
+      $('#resultat').innerHTML = htmlBilan(p, def, { suivant: !!suivant, demoJouee: !!D.joue, source: t('pages_du311') });
     }
     const sur = (r, f) => $('#resultat').querySelector(`[data-r="${r}"]`)?.addEventListener('click', f);
     sur('re', () => lancer(def.id));
@@ -1045,6 +1047,9 @@ export async function demarrerT() {
     demo.image(now);
     // affichage interrompu : rien n'avance, sons coupés
     if (pauses.has('contexte')) { sons.maj(SILENCE, dt); rendPrec = null; return; }
+    // aide, menu ou code QR ouvert pendant un scénario : la partie attend (chrono figé), rien n'arrive derrière la
+    // fenêtre ; les fenêtres de l'exercice (inspection, bilan) n'arrêtent rien
+    if (partie && !partie.fini && ['#aide', '#menu', '#qr'].some((f) => !$(f).hidden)) pauses.add('fenetre'); else pauses.delete('fenetre');
     // logique en sous-pas d'au plus 0,05 s (boucle.js) : le temps simulé suit le temps réel jusqu'à 4 images/s
     if (!pauses.size) avancerLogique(dtReel, pasLogique);
     // caméra

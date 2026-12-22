@@ -1,7 +1,7 @@
 # Chaudières de 5 gallons : relevé
 
 - **Mesuré sur la photo (P01)**, en proportion de la hauteur du seau de droite : deux colliers à environ 266 et 308 mm du sol,
-  le plus bas plus saillant ; pattes carrées des pivots entre les deux, à 290 mm ; jupe du couvercle de 32 mm avec gorge ;
+  le plus bas plus saillant ; pattes carrées des pivots entre les deux, à 290 mm ; jupe du couvercle de 32 mm, lisse, à bourrelet ;
   chaudière coupée de 115 mm de haut, coupe ondulée ; **anse moulée en plastique**, bande plus large au pivot (la liste dit
   « fil d'acier », qui était supposé : la photo montre du plastique).
 - **Supposé** : cotes usuelles d'un seau de 5 gal US (368 mm de haut, Ø 303 / 262 mm, paroi de 2,3 mm), couvercle Ø 312 mm,
@@ -12,6 +12,8 @@
   `bac-retention-100l` refait. Les seaux d'huile sont presque propres.
 - **P02, placement** : entraxe de 326 mm (au lieu de 315), anses tournées dans les creux du quinconce : aucune ne touche une
   chaudière voisine (jeu calculé : 4,9 mm au plus serré).
-- **Saleté** (demande : neuf, un peu sale) : plastique blanc cassé uni ; coulures sous la jupe du couvercle et les colliers, graisse aux
-  pivots et sous la poignée, poussière au pied et dans la gorge du couvercle. La chaudière coupée reste brunie dehors, comme sur la photo.
-- **P02 allégé** (243 000 triangles) : 96 pans par seau et couvercle ; fentes d'arrachage dessinées au lieu d'être creusées.
+- **Saleté** (demande : neuf, un peu sale) : plastique blanc terni (photo) : crasse dans les raclures, au pied, sous la jupe et les colliers, graisse aux
+  pivots et sous la poignée. La chaudière coupée est le même plastique, plus sali.
+- **P02 allégé** (243 000 triangles) : 96 pans par seau et couvercle.
+- **Orientations (P01, ronde 2)** : pivot du dégraisseur face à l'observateur, anse à droite ; anse du savon devant. Jeu calculé entre l'anse
+  du savon et le seau voisin : 16 mm ; 30 mm entre les deux couvercles.

@@ -14,6 +14,7 @@ const SVG = (d, e = 2.2) => `<svg viewBox="0 0 16 16" width="14" height="14" ari
 const ICONES = {
   fl: SVG('M1.5 8h10M7.5 3.5L12.5 8l-5 4.5'), // sens du mouvement (tournée)
   rot: SVG('M13 8a5 5 0 1 1-1.6-3.7M13 2.5v3.5H9.5'), // tourne
+  choc: SVG('M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3M3.6 3.6l1.8 1.8M10.6 10.6l1.8 1.8M12.4 3.6l-1.8 1.8M5.4 10.6l-1.8 1.8', 2), // coup : ça cède, ça bute, ça se referme
   fixe: SVG('M8 2.2a5.8 5.8 0 1 0 0 11.6a5.8 5.8 0 0 0 0-11.6M4 12L12 4', 2), // ne tourne pas
 };
 // marges (px du calque ; valeurs non validées, à l'œil) : bord du cadre, entre deux noms (à la pose, puis tolérées avant de
@@ -75,15 +76,21 @@ export function bordsCylindre(camera, obj, x, r, l, h) {
 }
 
 /** Noms d'un calque. poser(items, o) les écrit et les pose à cette image ; rects : boîtes et traits des noms montrés.
- *  items : [{ nom, cle (nom par défaut), etat (mot), genre ('bouge', 'eau', 'rot' ou ''), icone ('fl', 'rot', 'fixe'), ang
+ *  items : [{ nom, cle (nom par défaut), etat (mot), genre ('bouge', 'choc', 'eau' ou ''), icone ('fl', 'rot', 'choc', 'fixe'), ang
  *  (degrés, icône 'fl'), prio (0 : le plus important), cote (1 : plutôt au-dessus, −1 : au-dessous), pts : ancres possibles
  *  [{ x, y, m, bas }] (px du calque ; m : place le long de la pièce, pour garder la même d'une image à l'autre ; bas :
  *  { x, y }, ancre d'un nom posé dessous) }].
  *  o : { l, h (calque), zones (rectangles interdits ; trait: false : un trait peut passer dessus), max (noms à la fois), bords (bordsCylindre), ecart (au bord du dessin,
- *  px), dt (s) }. */
+ *  px), dt (s), vite (image arrêtée : tout de suite, sans attendre), sujet (étape montrée : quand elle change, rien n'est gardé) }. */
+// en marche (s, à l'œil), pour que rien ne clignote : un nom demandé un instant seulement ne se montre pas (ATTENDRE) ; montré,
+// il reste le temps d'être lu (GARDER), son mot aussi (TENIR) ; parti, il ne revient pas tout de suite (REVENIR, sauf image sautée) ;
+// et il attend que la caméra se pose (FILE : vitesse de sa pièce à l'écran, en largeurs de vue par seconde)
+const ATTENDRE = 0.2, GARDER = 0.7, TENIR = 0.45, REVENIR = 0.8, FILE = 0.12;
 export function creerNoms(calque) {
   const noms = new Map(); // clé → nom écrit, sa taille et sa place
   const rects = [];
+  let aPoser = []; // noms demandés à cette image
+  let image = 0, vite = true, sujetVu;
   let L = 0, H = 0, etroit = false, bords = null, ecart = 9, horloge = 0, repos = 0, revu = 0, refait = -9, ensemble = '';
 
   if (typeof document !== 'undefined') document.fonts?.ready.then(() => { for (const n of noms.values()) n.w = 0; }); // police arrivée après coup : tailles à relire
@@ -96,10 +103,12 @@ export function creerNoms(calque) {
       const el = document.createElement('span');
       el.innerHTML = '<b></b><small></small><em><i></i><u></u></em>';
       calque.appendChild(el);
-      n = { cle, el, b: el.children[0], fr: el.children[1], em: el.children[2], w: 0, h: 0, vu: false, place: null, x: 0, y: 0, rx: 0, ry: 0, a: null, refus: -9, txt: '', etat: null, icone: '', cls: '', sens: null, tr: '', dx: '', lg: '' };
+      n = { cle, el, b: el.children[0], fr: el.children[1], em: el.children[2], w: 0, h: 0, vu: false, place: null, x: 0, y: 0, rx: 0, ry: 0, a: null, refus: -9, txt: '', etat: null, icone: '', cls: '', sens: null, tr: '', dx: '', lg: '', image: -9, depuis: 0, tEtat: -9, de: -9, parti: -9, px: 0, py: 0 };
       n.ic = n.em.firstChild; n.mot = n.em.lastChild;
       noms.set(cle, n);
     }
+    // (le mot du coup, lui, n'attend pas)
+    if (n.vu && !vite && it.genre !== 'choc' && n.etat !== (it.etat || '') && horloge - n.tEtat < TENIR) it = { ...it, etat: n.etat, genre: n.cls, icone: n.icone };
     n.it = it;
     if (n.txt !== it.nom) {
       n.txt = it.nom;
@@ -107,13 +116,13 @@ export function creerNoms(calque) {
       n.b.textContent = deuxLignes(en, 27); n.fr.textContent = deuxLignes(fr, 30); n.fr.hidden = !fr; n.w = 0;
     }
     const etat = it.etat || '';
-    if (n.etat !== etat || n.etroit !== etroit) { n.etat = etat; n.etroit = etroit; n.mot.textContent = deuxLignes(etat, etroit ? 26 : 16); n.em.hidden = !etat; n.w = 0; }
+    if (n.etat !== etat || n.etroit !== etroit) { n.tEtat = horloge; n.etat = etat; n.etroit = etroit; n.mot.textContent = deuxLignes(etat, etroit ? 26 : 16); n.em.hidden = !etat; n.w = 0; }
     const icone = etat ? it.icone || '' : '';
     if (n.icone !== icone) { n.icone = icone; n.ic.innerHTML = ICONES[icone] || ''; n.ic.hidden = !icone; n.sens = null; n.w = 0; }
     const sens = icone === 'fl' ? Math.round(it.ang || 0) : 0;
     if (n.sens === null || Math.abs(sens - n.sens) > 1) { n.sens = sens; n.ic.style.transform = sens ? `rotate(${sens}deg)` : ''; }
     const cls = it.genre || '';
-    if (n.cls !== cls) { for (const c of ['bouge', 'eau', 'info']) n.el.classList.toggle(c, c === (cls || 'info')); n.cls = cls; if (!cls) n.el.classList.add('info'); }
+    if (n.cls !== cls) { for (const c of ['bouge', 'choc', 'eau', 'info']) n.el.classList.toggle(c, c === (cls || 'info')); n.cls = cls; if (!cls) n.el.classList.add('info'); }
     if (!n.w) { n.w = n.el.offsetWidth; n.h = n.el.offsetHeight; }
     return n;
   }
@@ -154,6 +163,11 @@ export function creerNoms(calque) {
   function meilleure(n, poses, zones) {
     let mieux = null;
     const pts = n.it.pts;
+    const gene = (x0, x1, y0, y1, cote) => { // ancres des autres noms que cette boîte couperait du bord : ils n'auraient plus de place de ce côté
+      let g = 0;
+      for (const m of aPoser) if (m !== n) { const q = ancre(m.it.pts[0], cote); if (q.x > x0 - 6 && q.x < x1 + 6 && (cote > 0 ? y0 < q.y : y1 > q.y)) g++; }
+      return g;
+    };
     for (let k = 0; k < pts.length && k < 6; k++) for (const cote of [1, -1]) {
       const a = ancre(pts[k], cote);
       for (const f of PARTS) {
@@ -170,7 +184,7 @@ export function creerNoms(calque) {
           if (lg < TRAIT_MIN) continue;
           const cv = couvre(b);
           let c = lg * 0.045 + Math.abs(f - 0.5) * 1.5 + (cote === (n.it.cote || 1) ? 0 : 1.5) + k * 0.6
-            + cv * (9 + (9 * (cote > 0 ? y0 : H - b.y1)) / H);
+            + cv * (9 + (9 * (cote > 0 ? y0 : H - b.y1)) / H) + 1.1 * gene(x0, x1, b.y0, b.y1, cote);
           if (n.vu) c += Math.min(5, (Math.abs(b.x0 - n.x) + Math.abs(b.y0 - n.y)) * 0.02) + (n.place.cote !== cote ? 3 : 0);
           if (mieux && c >= mieux.c) continue;
           if (!tient(b, a, cote, poses, zones, ENTRE, TRAIT_MIN)) continue;
@@ -213,8 +227,10 @@ export function creerNoms(calque) {
   }
   const coutGarde = (q) => (q.place.cote > 0 ? q.a.y - q.b.y1 : q.b.y0 - q.a.y) * 0.045 + couvre(q.b) * (9 + (9 * (q.place.cote > 0 ? q.b.y0 : H - q.b.y1)) / H);
 
-  function poser(items, { l, h, zones = [], max = 6, bords: b = null, ecart: e = 9, dt = 0.016 } = {}) {
-    horloge += dt; ecart = e;
+  function poser(items, { l, h, zones = [], max = 6, bords: b = null, ecart: e = 9, dt = 0.016, vite: v = false, sujet } = {}) {
+    horloge += dt; ecart = e; vite = v; image++;
+    const garde = !vite && sujet === sujetVu;
+    if (sujet !== sujetVu) { sujetVu = sujet; for (const n of noms.values()) n.parti = -9; }
     if (l !== L || h !== H) { // vue ou échelle changée : noms à remesurer ; téléphone : l'état passe sous le nom
       L = l; H = h; etroit = l < 520;
       calque.classList.toggle('etroit', etroit);
@@ -225,6 +241,13 @@ export function creerNoms(calque) {
     for (const it of items) {
       if (!it.pts.length || deja.has(it.cle || it.nom)) continue;
       const n = ecrire(it);
+      const p0 = it.pts[0];
+      if (n.image !== image - 1 || Math.hypot(p0.x - n.px, p0.y - n.py) > FILE * L * dt) n.depuis = horloge; // (demandé sans arrêt, et sans bouger à l'écran, depuis)
+      n.image = image; n.px = p0.x; n.py = p0.y;
+      if (!n.vu && !vite && it.genre !== 'choc') {
+        const parti = horloge - n.parti;
+        if (horloge - n.depuis < ATTENDRE || (parti > 0.12 && parti < REVENIR)) continue;
+      }
       deja.add(n.cle); liste.push(n);
       // ancre : la plus près de celle d'avant, le long de la pièce
       let k = 0;
@@ -234,6 +257,8 @@ export function creerNoms(calque) {
       if (n.vu && n.a && Math.hypot(a.x - n.a.x, a.y - n.a.y) > 0.6) repos = horloge;
       n.a = a;
     }
+    if (garde) for (const n of noms.values()) if (n.vu && !deja.has(n.cle) && horloge - n.de < GARDER) { deja.add(n.cle); n.saut = false; liste.push(n); } // (à sa dernière place)
+    aPoser = liste;
     liste.sort((p, q) => (p.it.prio || 0) - (p.vu ? 0.6 : 0) - (q.it.prio || 0) + (q.vu ? 0.6 : 0));
     // 1. garder les places d'avant qui tiennent encore ; 2. replacer les autres ; 3. sinon (vue neuve, ou un nom important
     // sans place) tout reposer
@@ -277,7 +302,7 @@ export function creerNoms(calque) {
     for (const q of poses) {
       const { n, a, b: bn, place } = q;
       montres.add(n);
-      if (!n.vu) { n.vu = true; n.rx = n.ry = 0; n.el.classList.add('allume'); } else if (n.place !== place) {
+      if (!n.vu) { n.vu = true; n.de = horloge; n.rx = n.ry = 0; n.el.classList.add('allume'); } else if (n.place !== place) {
         // changement de place : le nom y glisse ; de l'autre côté du dessin, ou saut de vue : il y réapparaît
         if (n.saut || n.place.cote !== place.cote) { n.rx = n.ry = 0; n.el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 260 }); } else { n.rx = n.x - bn.x0; n.ry = n.y - bn.y0; }
       }
@@ -292,7 +317,7 @@ export function creerNoms(calque) {
       if (lg !== n.lg) n.el.style.setProperty('--l', n.lg = lg);
       rects.push(bn, q.t);
     }
-    for (const n of noms.values()) if (n.vu && !montres.has(n)) { n.vu = false; n.el.classList.remove('allume'); }
+    for (const n of noms.values()) if (n.vu && !montres.has(n)) { n.vu = false; n.parti = horloge; n.el.classList.remove('allume'); }
     return poses;
   }
   return {

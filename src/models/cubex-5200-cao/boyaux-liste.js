@@ -78,6 +78,6 @@ export const LISTE = BOYAUX.map((t) => {
 });
 
 /** Raccord du bout a ou b : bibliothèque commune (adaptateur, écrou, coude, douille sertie). */
-export function bout(h, cote) {
-  return raccord(h[cote], h.r, { vers: h[`v${cote}`], mat: 'zinc' });
+export function bout(h, cote, mat = 'zinc') {
+  return raccord(h[cote], h.r, { vers: h[`v${cote}`], mat });
 }

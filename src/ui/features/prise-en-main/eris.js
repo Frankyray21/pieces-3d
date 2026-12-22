@@ -253,7 +253,9 @@ export function createSim() {
   function power() {
     s.power = !s.power;
     if (!s.power) {
-      Object.assign(s, { control: false, pompe: false, compresseur: false, eclairage: false, laser: false, modeKey: false, tramEnable: false, lock: false, air: false, eau: false, manual: false, accrafeed: false, makeup: false, reverse: false });
+      // tout ce que la console commande s'arrête : aucune fonction ne revient d'elle-même à l'allumage (l'air de collier
+      // et le piston cannelé restaient actifs)
+      Object.assign(s, { control: false, pompe: false, compresseur: false, eclairage: false, laser: false, modeKey: false, tramEnable: false, lock: false, air: false, collar: false, eau: false, manual: false, accrafeed: false, makeup: false, reverse: false, spline: false, klaxon: 0 });
       s.L = { x: 0, y: 0 }; s.R = { x: 0, y: 0 };
       msg('Console éteinte.', 'info', 121);
     } else {
