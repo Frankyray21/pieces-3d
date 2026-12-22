@@ -211,7 +211,7 @@ float rocRug = 0.5, rocPente = 0.0, rocH = 0.0, rocCasse = smoothstep(0.4, 0.6, 
   float m = uMouille * (1.0 - 0.6 * rocCasse);
   c = mix(c, c * (0.72 + 0.32 * c), m);
   diffuseColor.rgb *= c * (1.0 - vCasse.y);
-  rocRug = mix(mix(mix(0.66, 0.44, lustre), mix(0.4, 0.2, lustre), m), mix(0.95, 0.7, uMouille), rocCasse);
+  rocRug = mix(mix(mix(0.66, 0.44, lustre), mix(0.34, 0.17, lustre), m), mix(0.95, 0.7, uMouille), rocCasse);
   // fines traces de rotation, plus ou moins marquées autour de la carotte
   rocPente = (texture2D(uTraces, vec2(sT * 2.0, 0.5)).r - 0.5) * (0.25 + 0.55 * b1.y) + 0.05 * (b2.y - 0.5);
 }`;

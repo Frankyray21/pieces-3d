@@ -200,7 +200,7 @@ function granite(n = 1024, hasard = alea(1)) {
 /** Tuile de granite de la carotte (couleur ; alpha : lustre, le quartz luit plus que le mica), gardée d'une ouverture à
  *  l'autre : la même image pour la coupe et la vue « Tête » (coupe-lithologie.js). */
 const forees = new Map();
-const CLAIR_FOREE = 1.3, TEINTE_FOREE = 0.62, LUSTRE = [0.5, 0.45, 0.85, 0.65, 0.5]; // (valeurs non validées, à l'œil ; minéraux dans l'ordre de MINERAUX)
+const CLAIR_FOREE = 1.2, TEINTE_FOREE = 0.62, LUSTRE = [0.5, 0.45, 0.85, 0.65, 0.5]; // (valeurs non validées, à l'œil ; minéraux dans l'ordre de MINERAUX)
 export function tuileForee(basse) {
   const n = basse ? 512 : 1024;
   if (!forees.has(n)) for (const t of Object.values(granite(n))) t.dispose();
