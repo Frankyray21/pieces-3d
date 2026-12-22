@@ -161,6 +161,26 @@ export const CRAIE = { value: 0 };
 // brûler, l'usure suit les arêtes au lieu d'être semée au milieu des tôles.
 export const PHOTO = { value: 0 };
 
+// Studio à distance finie (fiche pièce) : xyz = centre du modèle, w = distance des boîtes à lumière (m) ; w = 0 (simulateurs) :
+// studio à l'infini, comme three.js le suppose. À l'infini, une tôle plane reflète partout le même point du studio et n'est
+// qu'un aplat ; à distance finie, le reflet et l'éclairement glissent d'un bout à l'autre du panneau, comme sur une photo.
+export const STUDIO_PROCHE = { value: new THREE.Vector4(0, 0, 0, 0) };
+const ENV_PROCHE = THREE.ShaderChunk.envmap_physical_pars_fragment
+  .replace('vec3 getIBLIrradiance(', `uniform vec4 uStudio;
+	vec3 studioPos() { // place du point dans le studio (bornée : une pièce éclatée loin du centre reste devant les boîtes)
+		vec3 p = ( cameraPosition - uStudio.xyz - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz ) / uStudio.w;
+		return p * min( 1.0, 0.85 / max( length( p ), 1e-4 ) );
+	}
+	vec3 getIBLIrradiance(`)
+  .replace('vec3 worldNormal = inverseTransformDirection( normal, viewMatrix );', `vec3 worldNormal = inverseTransformDirection( normal, viewMatrix );
+			if ( uStudio.w > 0.0 ) worldNormal = normalize( worldNormal + studioPos() );`)
+  .replace('reflectVec = inverseTransformDirection( reflectVec, viewMatrix );', `reflectVec = inverseTransformDirection( reflectVec, viewMatrix );
+			if ( uStudio.w > 0.0 ) {
+				vec3 sP0 = studioPos();
+				float sB = dot( sP0, reflectVec );
+				reflectVec = normalize( sP0 + reflectVec * ( sqrt( max( sB * sB + 1.0 - dot( sP0, sP0 ), 0.0 ) ) - sB ) );
+			}`);
+
 // ------------------------------------------------------- relief de surface
 
 let SURF_TEX = null;
@@ -168,7 +188,7 @@ let SURF_TEX = null;
  * Texture de bruit périodique 128×128, générée une fois :
  * R, G = pente d'un relief (somme d'octaves), B = taches larges, A = grain fin.
  */
-function surfaceTexture() {
+export function surfaceTexture() {
   if (SURF_TEX) return SURF_TEX;
   const N = 128;
   let s = 0x2f6b9d;
@@ -312,7 +332,7 @@ float sTerni = 0.0;
 #ifdef SURF_LARGE
 { // Peinture : une seule lecture, dans un plan oblique (aucune couture) ; panneaux un peu plus pâles et mats que d'autres.
   float pL = texture2D( uSurfTex, sP.xz * vec2( 0.21, 0.17 ) + sP.y * vec2( 0.13, 0.29 ) + 0.37 ).b - 0.5;
-  float pT = uCraie * uSurfLarge.y * ( 1.0 + 1.6 * pL + 0.7 * sBlot ) * ( 1.0 - 0.45 * uPhoto );
+  float pT = uCraie * uSurfLarge.y * ( 1.0 + 1.6 * pL + 0.7 * sBlot ) * ( 1.0 - 0.72 * uPhoto );
   float pG = dot( diffuseColor.rgb, vec3( 0.35, 0.5, 0.15 ) );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.1, 1.0, 0.9 ) * ( pG + 0.02 ), clamp( pT, 0.0, 1.0 ) ) * ( 1.0 + uSurfLarge.x * 1.4 * pL );
   roughnessFactor = clamp( roughnessFactor * ( 1.0 + uSurfLarge.x * 1.6 * pL ), 0.02, 1.0 );
@@ -321,7 +341,7 @@ float sTerni = 0.0;
   // n'était qu'un aplat ; la teinte bouge à peine, c'est surtout le reflet qui change d'une plage à l'autre.
   sTerni = uPhoto * clamp( 0.45 + 1.9 * sBlot / max( uSurfTache, 0.2 ) + 0.7 * pL, 0.0, 1.0 );
   float pGris = dot( diffuseColor.rgb, vec3( 0.3, 0.5, 0.2 ) );
-  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.115, 0.104, 0.092 ) + 0.55 * pGris, 0.13 * sTerni * sTerni );
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.115, 0.104, 0.092 ) + 0.55 * pGris, 0.065 * sTerni * sTerni );
 #endif
 }
 #endif
@@ -471,6 +491,7 @@ function injectSurface(shader, fin) {
   shader.uniforms.uSurfEnv = { value: fin.env ?? 1 };
   shader.uniforms.uSurfTache = { value: fin.tache ?? 1 };
   shader.uniforms.uPhoto = PHOTO;
+  shader.uniforms.uStudio = STUDIO_PROCHE;
   const L = !!(fin.large || fin.craie), F = !!fin.fleur, P = !!fin.peint;
   if (L) shader.uniforms.uSurfLarge = { value: new THREE.Vector2(fin.large || 0, fin.craie || 0) };
   if (L) shader.uniforms.uCraie = CRAIE;
@@ -491,7 +512,8 @@ function injectSurface(shader, fin) {
     .replace('#include <common>', SURF_VERT_PARS + (G ? GRAIN_VERT : '') + (R && !U ? '\nattribute vec4 aUsure;\nvarying vec4 vUsure;' : '') + (W ? '\nattribute float aWear;\nvarying float vWear;' : '') + (U ? USURE_VERT_PARS : ''))
     .replace('#include <begin_vertex>', SURF_VERT + (G ? '\nvGrain = aGrain;' : '') + (R && !U ? '\nvUsure = aUsure;' : '') + (W ? '\nvWear = aWear;' : '') + (U ? USURE_VERT : ''));
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', (L ? '#define SURF_LARGE\n' : '') + (P ? '#define SURF_PEINT\n#define SURF_ONDE 1.6\n' : '') + (F ? '#define SURF_FLEUR\n' : '') + SURF_FRAG_PARS + (G ? '\nvarying vec3 vGrain;\nuniform float uSurfGrain;' : '') + (R && !U ? '\nvarying vec4 vUsure;' : '') + (R ? '\nuniform vec4 uSurfRust;\nuniform vec2 uSurfRust2;' : '') + (W ? '\nvarying float vWear;\nuniform float uSurfWear;' : '') + (U ? USURE_FRAG_PARS : ''))
+    .replace('#include <envmap_physical_pars_fragment>', ENV_PROCHE)
+    .replace('#include <common>', (L ? '#define SURF_LARGE\n' : '') + (P ? '#define SURF_PEINT\n#define SURF_ONDE 1.0\n' : '') + (F ? '#define SURF_FLEUR\n' : '') + SURF_FRAG_PARS + (G ? '\nvarying vec3 vGrain;\nuniform float uSurfGrain;' : '') + (R && !U ? '\nvarying vec4 vUsure;' : '') + (R ? '\nuniform vec4 uSurfRust;\nuniform vec2 uSurfRust2;' : '') + (W ? '\nvarying float vWear;\nuniform float uSurfWear;' : '') + (U ? USURE_FRAG_PARS : ''))
     .replace('#include <roughnessmap_fragment>', SURF_FRAG + (G ? GRAIN_FRAG : '') + (K ? ROCHE_FRAG : '') + (W ? WEAR_FRAG : '') + (R ? RUST_FRAG : '') + (U ? USURE_FRAG : ''))
     // Acier à nu sous la peinture usée : métallique ; la rouille, elle, ne l'est jamais.
     .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>${W ? '\nmetalnessFactor = mix( metalnessFactor, 0.85, sWear );' : ''}${R ? '\nmetalnessFactor *= 1.0 - sRust;' : ''}${U ? USURE_METAL : ''}`)
@@ -531,7 +553,8 @@ normal = normalize( normal + faceDirection * sDelta );`)
   material.specularColor *= 1.0 - 0.5 * uPhoto;   // un seul film brillant : le vernis ; la base colorée ne renvoie que peu
   material.specularF90 *= 1.0 - 0.5 * uPhoto;
   material.clearcoat = mix( material.clearcoat, min( 1.0, 1.5 * material.clearcoat ) * ( 1.0 - 0.45 * sTerni ), uPhoto );
-  material.clearcoatRoughness *= 1.0 - uPhoto * ( 0.45 - 0.75 * sTerni );` : ''}${R ? '\n  material.clearcoat *= 1.0 - sRust;' : ''}${W ? '\n  material.clearcoat *= 1.0 - sWear;' : ''}${U ? USURE_CC : ''}
+  material.clearcoatRoughness *= 1.0 - uPhoto * ( 0.45 - 0.75 * sTerni );
+  material.clearcoatF90 = mix( 1.0, 0.55, uPhoto );   // vernis industriel : en vue rasante, un dessus rouge reste rouge au lieu de virer au saumon` : ''}${R ? '\n  material.clearcoat *= 1.0 - sRust;' : ''}${W ? '\n  material.clearcoat *= 1.0 - sWear;' : ''}${U ? USURE_CC : ''}
 #endif`);
 }
 
