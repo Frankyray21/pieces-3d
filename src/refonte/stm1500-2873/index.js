@@ -11,14 +11,17 @@ const fini = { fine: 0.02, wave: 0.006, rough: 0.24, tint: 0.09, fs: 27, cs: 0.9
 /** Peintures de la machine : rouge vif un peu poussiéreux, noir gras, moteur gris sali, serre-tiges noir rouillé, groupe écaillé. */
 const teintes = () => ({
   ROUGE: peinture('rouge2873', 'red', 0xc3101c, { ...fini, craie: 0.12, rust: 0.02 }),
-  ROUGE_GROUPE: peinture('rougeGroupe2873', 'red', 0xa8141d, { ...fini, craie: 0.3, rust: 0.2, rs: 9 }),
-  NOIR: peinture('noirTraineau2873', 'black', 0x242426, { ...fini, craie: 0.12, rust: 0.05 }, { clearcoat: 0.35, clearcoatRoughness: 0.4, roughness: 0.55 }),
+  ROUGE_GROUPE: peinture('rougeGroupe2873', 'red', 0xa8141d, { ...fini, craie: 0.3, rust: 0.1, rs: 15 }),
+  NOIR: peinture('noirTraineau2873', 'black', 0x131314, { ...fini, craie: 0.06, rust: 0.03 }, { clearcoat: 0.35, clearcoatRoughness: 0.4, roughness: 0.55 }),
   GRIS: peinture('grisMoteur2873', 'blackCast', 0x7f7a6e, { ...fini, fine: 0.05, craie: 0.35, rust: 0.16, rs: 16 }, { clearcoat: 0.05, roughness: 0.8 }),
-  SERRE: peinture('serreTiges2873', 'black', 0x34302c, { ...fini, rust: 0.42, rs: 10 }, { clearcoat: 0.1, roughness: 0.75 }),
-  BRIDE: peinture('brideRouillee2873', 'black', 0x6d5238, { ...fini, rust: 0.6, rs: 14 }, { clearcoat: 0, roughness: 0.85 }),
-  TIGE: peinture('tigeRouillee2873', 'black', 0x7a4d24, { ...fini, craie: 0.2, rust: 0.55, rs: 11, rc: 0.6 }, { clearcoat: 0, roughness: 0.82 }),
-  GALET: peinture('tambourRouille2873', 'black', 0x4a4038, { ...fini, rust: 0.35, rs: 10 }, { clearcoat: 0.1, roughness: 0.7 }),
+  SERRE: peinture('serreTiges2873', 'black', 0x2b2825, { ...fini, rust: 0.2, rs: 10 }, { clearcoat: 0.1, roughness: 0.75 }),
+  BRIDE: peinture('brideRouillee2873', 'black', 0x7a5a38, { ...fini, rust: 0.2, rs: 14 }, { clearcoat: 0, roughness: 0.85 }),
+  TIGE: peinture('tigeRouillee2873', 'black', 0x8c5a28, { ...fini, craie: 0.3, tint: 0.2, rust: 0.1, rs: 16, rc: 0.8 }, { clearcoat: 0, roughness: 0.82 }),
+  GALET: peinture('tambourRouille2873', 'black', 0x2c2825, { ...fini, rust: 0.14, rs: 10 }, { clearcoat: 0.1, roughness: 0.7 }),
 });
+
+let bois = null;
+const PLANCHES = (m) => (bois ??= Object.assign(m.clone(), { name: 'planches-2873', color: new THREE.Color(0x7d6a58), roughness: 0.6 }));
 
 const P010 = (api) => {
   const C = teintes(), rouges = { red: C.ROUGE, umBlue: C.ROUGE, redDark: C.ROUGE };
@@ -34,8 +37,8 @@ const P010 = (api) => {
 const P002 = (api) => {
   const C = teintes(), O = outilsPose(POSE), F = api.sub('P010', { quality: 0.7 }), tete = (q) => O.m(O.tete(q));
   api.part('1', F);
-  const GRIS = peinture('boyauGris2873', 'hose', 0x5e6163), JAUNE = peinture('boyauJaune2873', 'hose', 0xb98a22), a = new THREE.Group();
-  const W = placeStm(api, POSE, F, { capuchons: ['SETUP_2'] });
+  const GRIS = peinture('boyauGris2873', 'hose', 0x5e6163), JAUNE = peinture('boyauJaune2873', 'hose', 0xd2a02c), a = new THREE.Group();
+  const W = placeStm(api, POSE, F, { capuchons: ['SETUP_2'], boyau: peinture('boyauNoir2873', 'hose', 0x19191b) });
   // Tige brun rouille : à travers le serre-tiges, la broche et le mandrin, puis le raccord et le boyau gris (branché à la sortie
   // « pompe à eau » du bloc du traîneau : hypothèse, son autre bout est hors champ).
   const RB = raccordBroche(470, C.TIGE), decale = (o, dx) => { const g = new THREE.Group(); g.add(o); g.position.x = dx * k; return g; };
@@ -56,7 +59,10 @@ const P002 = (api) => {
   // Console et groupe de la machine.
   poserConsoleSystem(W.console.o); repeindre(W.groupe.o, { red: C.ROUGE_GROUPE }); poserPorte(W.groupe.o, C.ROUGE_GROUPE); user(W.groupe.o, { graisse: 0.4 });
   api.part('2', W.groupe.o); api.part('3', W.console.o); api.add(W.boyaux); api.add(a);
-  api.part('4', plancher({ x0: -2.1, x1: 4.9, z0: -5.4, z1: 1.6, eau: 1, graine: 3 }));
+  // Planches brun foncé, mouillées et boueuses.
+  const sol = plancher({ x0: -2.1, x1: 4.9, z0: -5.4, z1: 1.6, eau: 1, graine: 3 });
+  sol.traverse((o) => { if (o.isMesh && o.material.name === 'planches-place') o.material = PLANCHES(o.material); });
+  api.part('4', sol);
   return { view: { dir: [-0.3, 0.42, 1] } };
 };
 export default { ...base, P002, P010 };

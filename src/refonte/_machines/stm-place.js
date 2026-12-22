@@ -173,17 +173,17 @@ export function rabattreCapot(objet) {
  *             (boucle derrière le moteur), attache: [x, y, z] mm (mât) ou null : point lié, par défaut contre la plaque passe-boyaux, corps: [[x, y, z] mm, repère du support] (passage le long de la poutre), gaine: [f0, f1]
  *             fraction gainée, mou, ruban: couleur } ;
  *   capuchons sorties du bloc de longeron laissées ouvertes (l'unité peut y brancher un boyau : place.bloc.sortie(nom)) ;
- *   boites    obstacles en plus ; matieres : { NOM: matière du boyau }.
+ *   boites    obstacles en plus ; boyau : matière de tous les boyaux ; matieres : { NOM: matière d'un boyau }.
  * place.mener(NOM, prise, prise, rayon, via, circuit, options) pose un boyau de plus de la même façon.
  * Rend { console, groupe, boyaux (THREE.Group), pieces, poseur, orifices, boites, O }.
  */
-export function placeStm(api, pose, F, { console: pc = CONSOLE0, groupe: pg = GROUPE0, via = {}, mou = {}, sans = [], bloc = 0.93, faisceau = {}, boites = [], matieres = {}, capuchons = ['WATER_PUMP', 'SETUP_1', 'SETUP_2'] } = {}) {
+export function placeStm(api, pose, F, { console: pc = CONSOLE0, groupe: pg = GROUPE0, via = {}, mou = {}, sans = [], bloc = 0.93, faisceau = {}, boites = [], matieres = {}, capuchons = ['WATER_PUMP', 'SETUP_1', 'SETUP_2'], boyau = 'hose' } = {}) {
   const O = outilsPose(pose), C = poser(api, 'P078', pc.p, pc.ry), G = poser(api, 'P068', pg.p, pg.ry), or = orifices(F), hors = new Set(sans);
   const BF = boitesForeuse(pose);
   const T = (b, g) => ({ b: [b[0] + g, b[1] + g, ...b.slice(2)], c: BF.at(-1).c, a: O.a }), gm = -O.p.relevage * k;
   const queue = [T([2.2, 2.62, 0.6, 1.02, -0.22, 0.22], gm)];
   const BO = [...BF, ...queue, T([1.185, 1.211, 0.75, 0.89, -0.545, -0.23], gm), ...(O.p.treuil < -400 ? [[0.45, 1.26, 0.05, 0.6, -0.41, 0.42]] : []), [-0.72, 1.98, 0, 0.18, -0.435, -0.318], [-0.72, 1.98, 0, 0.18, 0.318, 0.435], ...emprise(C.M, [-0.37, 0.4, 0, 1.22, -0.386, 0.39]), ...emprise(C.M, [-0.01, 0.34, 0.79, 1.18, -0.55, -0.38]), ...emprise(G.M, [-1.1, 1.1, 0, 1.4, -0.56, 0.56]), [bloc - 0.21, bloc + 0.21, 0.158, 0.3, -0.42, -0.35], ...boites];
-  const P = poseur({ boites: BO }), pieces = new THREE.Group();
+  const P = poseur({ boites: BO, mat: boyau }), pieces = new THREE.Group();
   const m0 = { defaut: 1.05, ...mou }, M = (n) => m0[n] ?? m0.defaut;
   const chemin = (n, defaut) => { const v = via[n]; return typeof v === 'function' ? v(defaut) : v || defaut; };
   const mene = (n, A, B, r, defaut, circuit, o = {}) => { if (hors.has(n) || !A || !B) return null; return P.mener(A, B, r, { via: chemin(n, defaut), mou: M(n), circuit, courbe: 11, matiere: matieres[n], ...o }); };

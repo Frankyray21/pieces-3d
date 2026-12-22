@@ -2,11 +2,10 @@
 // d'ancrage, raccord tournant derrière la broche. Mètres pour les coffrets, millimètres (outils de la foreuse) pour l'acier.
 import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
-import { tYZ, tXY, to, cy, oblong, souder, cord, gr, k } from '../stm-1500/foreuse/outils.js';
-import { plaque, txt, arrondi, cadre, fondre, VOYANT, BOITE } from '../stm-1500/console/outils.js';
+import { tYZ, to, oblong, souder, gr, k } from '../stm-1500/foreuse/outils.js';
+import { plaque, txt, arrondi, fondre, VOYANT } from '../stm-1500/console/outils.js';
 import { TOLE_ETIRE } from '../stm-1500/console/groupe.js';
-import { peinture } from '../_machines/peinture.js';
-import { pieces } from '../_machines/peinture.js';
+import { peinture, pieces } from '../_machines/peinture.js';
 
 const { at, box, cyl, lathe, extrude, group, ring } = S, PI = Math.PI;
 
@@ -60,12 +59,10 @@ export function consoleSystem() {
 }
 /** Remplace le petit contrôleur du manuel (repère 27 de P079) sur la console posée. */
 export function poserConsoleSystem(consoleO) {
-  let fait = false;
   // Contrôleur et équerre du manuel : au-dessus de la tôle du dessus, à droite du poste marche-arrêt.
   rogner(consoleO, (x, y, z) => y > 1.2255 && x > 0.012 && x < 0.3 && z > 0.0 && z < 0.27);
   const g = at(consoleSystem(), [0.127, 1.222 + 0.2, 0.128], [-0.06, 0, 0]);
-  consoleO.add(g); fait = true;
-  return fait;
+  consoleO.add(g);
 }
 
 // ------------------------------------------------------------------ porte de la boîte électrique du groupe (photos 60921 et 60923)
@@ -118,7 +115,9 @@ export function poserPorte(groupeO, ROUGE) {
 const AXE = 1235;
 /** Pied FBRA-002-305BB : tôle refaite avec les deux oreilles du haut (photos 60909 et 60918) et la fente du bas élargie à 46 × 136 mm. */
 export function piedAFentes(objet, mat) {
-  rogner(objet, (x) => x < -0.9748);
+  // Les deux tirants du manuel (pied → plateforme) ne sont pas montés sur cette machine (photos 60909, 60917, 60918).
+  const A = [-0.895, 1.393], D = [0.43, -0.343], L2 = D[0] ** 2 + D[1] ** 2;
+  rogner(objet, (x, y, z) => { if (x < -0.9748) return true; const t = Math.min(1, Math.max(0, ((x - A[0]) * D[0] + (y - A[1]) * D[1]) / L2)); return Math.abs(z) > 0.222 && Math.hypot(x - A[0] - D[0] * t, y - A[1] - D[1] * t) < 0.034; });
   const face = [[-230, 760], [-172, 652], [172, 652], [230, 760], [230, 1300], [214, 1345], [230, 1385], [230, 1440], [190, 1480], [90, 1480], [42, 1432], [32, 1396], [-32, 1396], [-42, 1432], [-90, 1480], [-190, 1480], [-230, 1440], [-230, 1385], [-214, 1345], [-230, 1300]];
   const a = Array.from({ length: 41 }, (_, i) => { const t = ((-90 + 9 * i) * PI) / 180; return [112 * Math.cos(t), AXE + 112 * Math.sin(t)]; }).slice(0, 40);
   const o = souder(tYZ(face, -1000, -975, mat, [a, oblong(0, 745, 136, 46, 90), oblong(0, 945, 100, 46, 90)]));
