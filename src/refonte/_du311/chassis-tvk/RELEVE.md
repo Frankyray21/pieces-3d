@@ -31,16 +31,21 @@ vont à leurs vrais orifices.
 - 5, 8, 14, 20 : formes relevées sur P186 et P188, épaisseurs supposées.
 - Cloison (P088) et joints JIC (P090) : posés derrière la glissière, x ≈ 0,71 et 0,11 ; les boyaux de ces deux feuilles y sont retracés dans P010.
 
+## Reprendre un boyau (sans tout recalculer)
+- `tendre.mjs perimes` : boyaux dont une prise a bougé ; `tendre.mjs '<départ>arrivée>|x,y,z;…|coude départ|coude arrivée'` repose un boyau nommé.
+- `polir.mjs 8 6000` ensuite (deux minutes) : les 268 boyaux ensemble, par petites bosses. Il ne fait pas passer un boyau de l'autre côté d'une
+  tôle : donner alors des passages à `tendre.mjs`. Puis `contacts.mjs P010` et l'audit. `calculer.mjs` réécrit tout et perd ce travail.
+- `gaine()` pose un anneau dès que la corde s'écarte de l'axe de 8 % du rayon : avant, les courbes étaient coupées et les boyaux dessinés se touchaient
+  alors que leurs tracés étaient dégagés.
+- Aspiration P212 rép. 6 (pompe 2) : passe par l'ouverture du longeron (x ≈ −1,38, y ≈ 0,75) ; passage supposé, le manuel ne le montre pas.
+- P222 : place relevée sur P186 (x 0,09) ; les boyaux de 28 po du manuel (CP41018-28) ne sont pas tous tenus, P308 vers P392 reste plus long.
+
 ## Audit des raccords (P010) : ce qui reste
-- TRAVERSE : aucun.
-- LIBRE, faux positifs (10 bouts) : P214 A1 à A4, P350 entrée 1, P222 eauEntree, P238, P376 T1, P392 et l'aspiration du filtre. Le raccord est vissé, mais la pièce est juste
-  hors de la boule de recherche de l'outil (0,1 m ou 8 rayons) ; avec une boule 1,8 fois plus grande, dix bouts sur quinze sont corrects.
-- LIBRE, ouverts d'après le manuel : 4/22/7/2 (P250, « VENT HOSE »), 4/26/5/3 (boyau de graisse au bout de son pistolet).
-- LIBRE sans preuve par l'outil : 4/22/7/9 (sur le bouchon de remplissage 4/22/12), 2/16/6 (bout sur un té), P376.T vers P224 : son coude (P224 rép. 3) est bien
-  vissé, mais il passe à travers le longeron 4/30/39, sans trou modélisé.
-- PLI : 16, tous entre 2,6 et 3,6 rayons ; les trois sous 3 : filtre à huile du moteur (2,6), P368 (2,9) et l'entrée de P364 (3).
-- `contacts.mjs`, plus sévère : 46 contacts entre boyaux, dont 5 de plus de 6 mm ; 23 boyaux entrent de plus d'un tiers de rayon dans une pièce (aspiration P212
-  rép. 6 à travers un té près de P350 ; graisse P368 dans 4/30/33 ; les autres sont des bouts de feuilles P044, P058, P084 et P250).
+- 562 bouts, 550 corrects, 12 LIBRE, aucune TRAVERSE, 8 PLI (1,6 à 3,6 rayons ; le pire : P204 selecteur_3, puis 2/16/10, 2,4).
+- LIBRE ouverts d'après le manuel : 4/22/7/2 (P250, « VENT HOSE »), 4/26/5/3 (graisse, au bout de son pistolet). Quatre autres sont P214 A1 à A4 : raccord vissé,
+  pièce hors de la boule de recherche de l'outil. 4/22/7/9, 2/16/6 et quatre bouts du châssis : non tranchés.
+- `contacts.mjs`, plus sévère : 1 contact entre boyaux (2,3 mm, 2/16/10 et 2/46) ; 8 boyaux de plus d'un tiers de rayon dans une pièce : P368.graisse
+  dans le bord du bac 4/30/33/1/6 (8,5 mm), P204 selecteur_3 (3,2 mm), 4/22/11/10/7 (6,8 mm, 4/30/22), filtre du compresseur (à son couvercle), 4/22/7/2 et 4/26/5/3 (leurs embouts).
 
 ## Orifices du schéma sans boyau
 P214 A7/B7 (enrouleur : aucune prise sur P198), P204 selecteur_LS, navette, verrou_retenue_1, retenue_te2/te3, P226 v2_P, P218 sortieStd,
