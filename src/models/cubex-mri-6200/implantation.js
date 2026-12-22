@@ -19,9 +19,10 @@ export const POSES = {
   // Banque de forage à droite, orifices vers l'ouverture (−Z) ; banque de réglage à gauche, orifices vers +Z.
   forage: pose([1.25, 0.32], Math.PI / 2, [1.90, 0.5125], 0.083),
   reglage: pose([0.90, 0.32], -Math.PI / 2, [1.955, -0.455], 0.083),
-  // Boîtes de jonction devant les banques, couvercle vers l'extérieur.
+  // Boîtes de jonction, couvercle vers l'extérieur : « J » contre la banque de réglage (photo 9 de la 2819), l'autre devant
+  // la banque de forage.
   boite9: pose([1.28, 0.6], 0, [2.33, 0.68], 0),
-  boite10: pose([0.94, 0.6], Math.PI, [2.33, -0.70], 0),
+  boite10: pose([0.94, 0.6], Math.PI, [1.95, -0.69], 0),
 };
 /** Pièces de la F09 par groupe de pose. */
 export const GROUPE = { F10: 'F10', 9: 'boite9', 10: 'boite10', 11: 'forage', 12: 'forage', 13: 'forage', 14: 'forage', 16: 'forage', 18: 'reglage', 19: 'reglage', 20: 'reglage' };
@@ -98,5 +99,7 @@ export const ASPIRATIONS = {
   71: [ORIFICES.reservoir2po, [1, 0, 0], 0.030, { nez: 0.02 }],
   28: [ORIFICES.reservoir112, [1, 0, 0], 0.024, { nez: 0.115 }],
 };
+/** Prise du câble de la console sur le côté arrière de la boîte J. */
+export const PRISE_J = { p: [1.8, 0.98, -0.69], d: [-1, 0, 0] };
 /** Attaches du câble de la boîte J sur le flanc gauche du réservoir (z = −0,50) : centre du câble, sens du câble. */
-export const ATTACHES = [0.1, 0.48].map((x) => ({ p: [x, 0.9, -0.514], d: [1, 0, 0], n: [0, 0, -1] }));
+export const ATTACHES = [0.2, 0.48].map((x) => ({ p: [x, 0.9, -0.514], d: [1, 0, 0], n: [0, 0, -1] }));

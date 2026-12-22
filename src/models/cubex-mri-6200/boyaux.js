@@ -44,6 +44,7 @@ export function coudeLisse(q, vers, rt, { nez = 0.02, R = 1.6 * rt, bout = 2.6 *
 
 /** Bout d'un trajet : { p, d, vers, coude, adapt, genre } → pièce de raccord et départ du boyau. */
 export function bout(q, r, mat = 'zinc') {
+  if (q.genre === 'libre') return { objet: new THREE.Group(), p: V3(q.p), d: V3(q.d).normalize() }; // bout au sol, fermé par le modèle
   if (q.genre === 'cable') return presseEtoupe(q, r);
   if (q.genre === 'enfile') return enfile(q, r);
   return raccord(prise(q.p, q.d), r, { vers: q.vers || null, coude: q.coude ?? null, adapt: q.adapt !== false, mat });

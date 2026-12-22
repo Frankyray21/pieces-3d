@@ -24,6 +24,7 @@ function relier(c, noms, o) {
   const B = bag();
   for (const n of noms) for (const t of tires(n)) boyau(B, t, o);
   const g = B.group();
+  g.name = 'câbles';
   c.updateMatrix();
   g.applyMatrix4(c.matrix.clone().invert());
   c.add(g);
