@@ -2,12 +2,12 @@
 // arrondis saillants. Un petit volume (texture 3D) garde la quantité de surface autour de chaque point ; le shader le lit
 // juste devant la face : rien sur un plan nu, beaucoup dans un creux ou contre une pièce voisine. Aucune géométrie ajoutée.
 //   patiner(racine, { pas, zone }) : après usureCubex. pas = maille du volume (m) ; zone = boîte où chercher les creux (hors
-//   d'elle, seulement la poussière et l'usure).
-// Chaque matière peut porter userData.patine = { crasse, usure, grain, vernis, tole } (voir REGLAGES).
+//   d'elle, seulement la poussière et l'usure) ; ombre = boîte (repère de la racine) d'un intérieur qui reste noir.
+// Chaque matière peut porter userData.patine = { crasse, usure, grain, vernis, tole, creux } (voir REGLAGES).
 import * as THREE from 'three';
 import { withFinish } from '../../viewer/materials.js';
 
-const REGLAGES = { crasse: 1, usure: 0, grain: 0, vernis: 0, tole: 0 };
+const REGLAGES = { crasse: 1, usure: 0, grain: 0, vernis: 0, tole: 0, creux: 0 };
 
 const VERT = /* glsl */`attribute vec3 aPat;
 varying vec3 vPat;`;
@@ -17,6 +17,8 @@ uniform vec4 uPatT;   // taille de la boîte (m), distance de lecture (m)
 uniform vec3 uPatO;   // coin de la boîte (m)
 uniform vec4 uPatR;   // crasse, usure, grain de fonte, tôle à coulures
 uniform float uPatV;  // rugosité du vernis (0 : inchangée)
+uniform float uPatC;  // teinte retenue au fond des creux (laque épaisse, gras)
+uniform vec3 uPatN0, uPatN1; // intérieur fermé, sombre
 float paH( float n ) { return fract( sin( n * 91.345 + 7.13 ) * 47453.5453 ); }
 // Rares coulures d'eau séchées sous le rebord : voile mince, bords fondus, qui s'efface vers le bas. c : (travers, hauteur
 // sous le bord).
@@ -31,7 +33,7 @@ float paCoule( vec2 c, float pasC, float seuil, float g ) {
   return s;
 }`;
 const CORPS = /* glsl */`
-float paCC = 1.0;
+float paCC = 1.0; vec3 paG = vec3( 0.0 );
 {
   vec3 pM = vPat * uPatT.xyz;
   vec3 pN = cross( dFdx( pM ), dFdy( pM ) ); float pL = length( pN );
@@ -50,6 +52,9 @@ float paCC = 1.0;
   float kC = uPatR.x;
   diffuseColor.rgb = mix( diffuseColor.rgb, mix( cGras, cSec, 0.25 + 0.6 * pH ), clamp( d * 0.62 * kC, 0.0, 0.8 ) );
   float sale = clamp( d * kC, 0.0, 1.0 );
+  // Laque épaisse et film gras au fond des creux : teinte plus profonde, fondue, inégale.
+  float fo = uPatC * smoothstep( 0.45, 1.25, cr ) * ( 0.55 + 0.45 * smoothstep( 0.35, 0.65, g3 ) );
+  diffuseColor.rgb *= 1.0 - fo; paCC *= 1.0 - 0.7 * fo;
   // Poussière fine des dessus : voile mince, un peu plus dense au pied des parois, sans îlots.
   float po = pH * pH * pH * kC * ( 0.04 + 0.02 * g3 + 0.03 * g1 + 0.12 * smoothstep( 0.05, 0.7, cr ) );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.2, 0.188, 0.168 ), clamp( po, 0.0, 0.6 ) );
@@ -77,9 +82,10 @@ float paCC = 1.0;
   // Fonte : grain de sable net, laque inégale.
   if ( uPatR.z > 0.0 ) {
     vec4 b1 = texture2D( uSurfTex, pq * 41.0 + 0.53 ), b2 = texture2D( uSurfTex, mat2( 0.8, 0.6, -0.6, 0.8 ) * pq * 23.0 + 0.19 );
-    vec2 s = ( b1.rg - 0.5 ) * 0.7 + ( b2.rg - 0.5 ) * 0.5; s *= smoothstep( 0.0, 0.7, abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ) ) * uPatR.z * ( 0.8 + 0.5 * smoothstep( 0.35, 0.7, g3 ) );
+    vec2 s = ( b1.rg - 0.5 ) * 0.7 + ( b2.rg - 0.5 ) * 0.5; s *= smoothstep( 0.0, 0.7, abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ) ) * uPatR.z * ( 0.35 + 0.9 * smoothstep( 0.36, 0.64, g3 ) );
     vec3 sG = pA.x > pA.y && pA.x > pA.z ? vec3( 0.0, s.y, s.x ) : ( pA.y > pA.z ? vec3( s.x, 0.0, s.y ) : vec3( s, 0.0 ) );
-    sDelta -= mat3( viewMatrix ) * uPatM * sG;
+    // Le vernis nivelle un peu le grain : son reflet est plus calme que la fonte dessous.
+    paG = - mat3( viewMatrix ) * uPatM * sG; sDelta += paG * 1.1;
     diffuseColor.rgb *= 0.95 + 0.1 * g2;
   }
   // Tôle peinte du bac : eau séchée sous le rebord, poussière au bas.
@@ -102,6 +108,12 @@ float paCC = 1.0;
   roughnessFactor = clamp( mix( roughnessFactor, 0.92, clamp( sale * 1.2, 0.0, 1.0 ) ), 0.03, 1.0 );
   metalnessFactor *= 1.0 - 0.8 * clamp( sale, 0.0, 1.0 );
   paCC *= 1.0 - clamp( sale * 1.6, 0.0, 1.0 );
+  // Intérieur que la lumière n'atteint pas : à peine lisible.
+  if ( uPatN1.x > uPatN0.x ) {
+    vec3 pR = pM + uPatO, pI = min( pR - uPatN0, uPatN1 - pR );
+    float no = smoothstep( -0.0005, 0.0025, min( pI.x, min( pI.y, pI.z ) ) );
+    diffuseColor.rgb *= 1.0 - 0.975 * no; paCC *= 1.0 - no; metalnessFactor *= 1.0 - no; roughnessFactor = mix( roughnessFactor, 1.0, no );
+  }
 }
 #include <normal_fragment_begin>`;
 
@@ -117,12 +129,12 @@ function matiere(base, vol, rot) {
   v.name = base.name; v.userData.patinee = true;
   v.onBeforeCompile = (s, r) => {
     base.onBeforeCompile(s, r);
-    Object.assign(s.uniforms, { uPatS: { value: vol.tex }, uPatT: { value: vol.T }, uPatO: { value: vol.O }, uPatR: { value: new THREE.Vector4(R.crasse, R.usure, R.grain, R.tole) }, uPatV: { value: R.vernis }, uPatM: { value: rot.m } });
+    Object.assign(s.uniforms, { uPatS: { value: vol.tex }, uPatT: { value: vol.T }, uPatO: { value: vol.O }, uPatR: { value: new THREE.Vector4(R.crasse, R.usure, R.grain, R.tole) }, uPatV: { value: R.vernis }, uPatC: { value: R.creux }, uPatN0: { value: vol.ombre.min }, uPatN1: { value: vol.ombre.max }, uPatM: { value: rot.m } });
     s.vertexShader = s.vertexShader.replace('void main() {', `${VERT}\nvoid main() {\nvPat = aPat;`);
     s.fragmentShader = s.fragmentShader.replace('void main() {', `${us ? '#define USE_USURE_PAT\n' : ''}uniform mat3 uPatM;\n${PARS}\nvoid main() {`)
       .replace('#include <normal_fragment_begin>', CORPS)
       .replace('#include <lights_fragment_begin>', `#ifdef USE_CLEARCOAT
-  material.clearcoat *= paCC;
+  material.clearcoat *= paCC; clearcoatNormal = normalize( clearcoatNormal - faceDirection * paG * 0.35 );
   if ( uPatV > 0.0 ) material.clearcoatRoughness = clamp( uPatV * ( 0.9 + 0.3 * texture2D( uSurfTex, vPat.xy * uPatT.xy * 3.1 + vPat.z * uPatT.z * 2.3 ).b ), 0.03, 1.0 );
 #endif
 #include <lights_fragment_begin>`);
@@ -175,7 +187,7 @@ function volume(l, boite, pas) {
   return { id: ++nVol, tex, O, T: new THREE.Vector4(T.x, T.y, T.z, 2.5 * pas) };
 }
 
-export function patiner(racine, { pas = 0.005, zone = null } = {}) {
+export function patiner(racine, { pas = 0.005, zone = null, ombre = null } = {}) {
   if (typeof document === 'undefined') return; // rien à voir dans les contrôles
   racine.updateMatrixWorld(true);
   const inv = racine.matrixWorld.clone().invert(), l = [], boite = new THREE.Box3(), q = new THREE.Box3();
@@ -187,6 +199,7 @@ export function patiner(racine, { pas = 0.005, zone = null } = {}) {
   if (!l.length) return;
   if (zone) boite.intersect(zone);
   const vol = volume(l, boite, pas), rots = new Map();
+  vol.ombre = ombre ?? { min: new THREE.Vector3(), max: new THREE.Vector3() };
   for (const { o, g, m } of l) {
     if (o.material.userData.patinee || !o.material.userData.fin) continue;
     // Géométrie parfois partagée entre pièces : mêmes tampons, place propre.
