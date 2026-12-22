@@ -54,12 +54,12 @@ function chassis() {
   // Dessous du moteur et des pompes ; cadre de la boîte électrique ; rails du réservoir.
   // Berceau du moteur : la tôle percée pose sur les traverses et sur les deux longerons, soudée à leurs rives.
   g.push(tole(rect(0.14, -0.375, 0.86, 0.375, 0.01), 0.0127, R, { plan: 'xz', c: 0.1163, holes: [[0.34, -0.17, 0.011], [0.34, 0.26, 0.011], [0.72, -0.17, 0.011], [0.72, 0.26, 0.011]] }));
-  for (const s of [-1, 1]) g.push(S.weld([[0.15, 0.1115, s * 0.377], [0.85, 0.1115, s * 0.377]], 0.009, R));
+  for (const s of [-1, 1]) g.push(S.weld([[0.15, 0.1115, s * 0.377], [0.85, 0.1115, s * 0.377]], 0.009, MAT.cordon));
   // Lisse basse du cadre du boîtier électrique (p. 7) : ses montants y tiennent, elle repose sur le berceau et la traverse.
   t([0.16, 0.139, -0.265], [X1, 0.139, -0.265], T, 0.034);
-  for (const x of [0.18, X1]) for (const d of [-1, 1]) g.push(S.weld([[x - 0.02, 0.157, -0.265 + d * 0.021], [x + 0.02, 0.157, -0.265 + d * 0.021]], 0.007, R));
+  for (const x of [0.18, X1]) for (const d of [-1, 1]) g.push(S.weld([[x - 0.02, 0.157, -0.265 + d * 0.021], [x + 0.02, 0.157, -0.265 + d * 0.021]], 0.007, MAT.cordon));
   // Pied des montants sur les longerons.
-  for (const s of [-1, 1]) for (const x of [X1, XM, X0, ...(s > 0 ? [0.43] : [])]) for (const d of [-1, 1]) g.push(S.weld([[x + d * 0.021, 0.112, s * (W - 0.019)], [x + d * 0.021, 0.112, s * (W + 0.019)]], 0.008, R), ...(d < 0 ? [S.weld([[x - 0.02, 0.112, s * (W - 0.0215)], [x + 0.02, 0.112, s * (W - 0.0215)]], 0.008, R)] : []));
+  for (const s of [-1, 1]) for (const x of [X1, XM, X0, ...(s > 0 ? [0.43] : [])]) for (const d of [-1, 1]) g.push(S.weld([[x + d * 0.021, 0.112, s * (W - 0.019)], [x + d * 0.021, 0.112, s * (W + 0.019)]], 0.008, MAT.cordon), ...(d < 0 ? [S.weld([[x - 0.02, 0.112, s * (W - 0.0215)], [x + 0.02, 0.112, s * (W - 0.0215)]], 0.008, MAT.cordon)] : []));
   t([X1 - 0.02, 0.56, -0.265], [XM, 0.56, -0.265]); t([X1, 0.56, -W], [X1, 0.56, -0.245]); t([XM, 0.56, -W], [XM, 0.56, 0.0]);
   for (const x of [X1 - 0.0, 0.18]) t([x, 0.15, -0.265], [x, HT - T, -0.265]);
   t([X1, Y, -0.265], [XM - 0.02, Y, -0.265]);

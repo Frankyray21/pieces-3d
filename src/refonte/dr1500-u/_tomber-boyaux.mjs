@@ -14,19 +14,35 @@ const SOL = 0.002, JEU = 0.002, PAS = Number(process.env.PAS || 1500);
 const s = (x, z) => [x, null, z];
 const boucle = (x, z, R0, R1, a0, a1, n = 12) => Array.from({ length: n + 1 }, (_, i) => { const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180, R = R0 + ((R1 - R0) * i) / n; return s(x + R * Math.cos(a), z + R * Math.sin(a)); });
 
-// Nappe au sol, du groupe à l'arrière de la foreuse puis au côté +Z (x, z). Chaque boyau y a sa propre suite d'écarts (cm, un par
-// point) : ils changent de côté, se croisent et se recouvrent comme de vrais boyaux jetés au sol, au lieu d'arcs parallèles.
-const NAPPE = [[-2.74, -2.36], [-2.44, -2.2], [-2.24, -1.85], [-2.3, -1.4], [-2.62, -1.02], [-2.98, -0.66], [-3.1, -0.15], [-3.08, 0.36], [-2.86, 0.8], [-2.5, 1.04], [-2.16, 1.04]];
-const ECARTS = {
-  io1: [0, 5, 16, 22, 10, -4, -16, -20, -10, 0, 2], io2: [2, -3, -10, -4, 12, 28, 34, 20, 2, -6, -4], io3: [6, 10, 2, -14, -22, -14, 2, 18, 26, 14, 5],
-  io4: [-5, -10, -2, 12, 4, -10, -20, -10, 10, 12, 2], io5: [-2, 6, 14, 6, -10, -4, 14, 30, 14, -4, 0], io6: [5, 0, 8, 16, 30, 18, -2, -10, 6, 18, 6],
-  A: [10, 16, 26, 34, 28, 10, -8, -18, -24, -12, 0], B: [6, 2, -12, -20, -8, 12, 30, 36, 24, 8, 0], drain: [14, 24, 14, -5, -20, -22, -8, 10, 30, 30, 10],
+// Nappe au sol : une seule trajectoire large, faite d'arcs et de droites, du groupe à l'arrière de la foreuse puis au côté +Z.
+// Boyaux lourds posés à plat : chacun y suit sa voie (cm, à gauche du sens de marche) et n'en change qu'une ou deux fois, sur
+// plus d'un mètre ; quelques croisements, aucune ondulation. Le mou est lové devant le groupe (K : centre, rayon) : certains
+// boyaux y font un tour de plus, sur les autres.
+const K = { x: -2.36, z: -1.72, R: 0.58 };
+const VOIES = {   // entrée, milieu de la boucle, passage derrière les patins, arrivée ; tours : tour complet en plus, R : son écart de rayon
+  io1: { e: [-5, 2, 13, 2] }, io2: { e: [1, 8, -7, 7], tours: 1, R: 0.03 }, io3: { e: [12, 14, 9, 17] },
+  io4: { e: [-2, -3, 4, 12] }, io5: { e: [4, 5, 18, 9], tours: 1, R: -0.05 }, io6: { e: [9, 11, 0, 21], tours: 1, R: 0.085 },
+  A: { e: [-13, -13, -15, -19] }, B: { e: [-9, -8, -11, -5] }, drain: { e: [-17, -17, -3, -13], tours: 1, R: -0.1 },
 };
 function nappe(nom) {
-  return NAPPE.map((p, i) => { const a = NAPPE[Math.max(0, i - 1)], b = NAPPE[Math.min(NAPPE.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), e = ECARTS[nom][i] / 100; return s(p[0] - ((b[1] - a[1]) / l) * e, p[1] + ((b[0] - a[0]) / l) * e); });
+  const { e, tours = 0, R: dR = 0 } = VOIES[nom], P = [], pas = 0.12, arc = (x, z, R, a0, a1) => { const n = Math.max(3, Math.round((Math.abs(a1 - a0) * Math.PI / 180) * R / pas)); for (let i = 0; i < n; i++) { const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180, d = Math.sign(a1 - a0); P.push([x + R * Math.cos(a), z + R * Math.sin(a), -Math.sin(a) * d, Math.cos(a) * d]); } };
+  const droite = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / pas)); for (let i = 0; i < n; i++) P.push([x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n, (x1 - x0) / L, (z1 - z0) / L]); };
+  droite(K.x - 0.42, K.z - K.R, K.x, K.z - K.R);
+  arc(K.x, K.z, K.R, -90, 90 + 360 * tours);
+  const ib = P.length;
+  droite(K.x, K.z + K.R, -2.76, K.z + K.R);
+  arc(-2.76, K.z + K.R + 0.6, 0.6, -90, -180);
+  droite(-3.36, K.z + K.R + 0.6, -3.36, 0.42);
+  arc(-2.72, 0.42, 0.64, 180, 90);
+  droite(-2.72, 1.06, -2.24, 1.06); P.push([-2.24, 1.06, 1, 0]);
+  const c = new THREE.CatmullRomCurve3(e.map((v, i) => new THREE.Vector3(i, v / 100, 0)), false, 'catmullrom', 0.4), N = P.length - 1, im = ib * 0.45;
+  return P.map(([x, z, tx, tz], i) => {
+    // Rang du point entre les quatre voies : 0 à l'entrée, 1 au milieu de la boucle, 2 derrière les patins, 3 à l'arrivée.
+    const t = i < im ? i / im : i < ib + 9 ? 1 + (i - im) / (ib + 9 - im) : 2 + (i - ib - 9) / (N - ib - 9), v = c.getPoint(t / 3).y;
+    const g = tours && i < ib ? dR * Math.sin((Math.PI * i) / ib) : 0, h = tours && i < ib ? 0.028 * Math.min(1, Math.max(0, (i / ib - 0.3) * 3)) : 0;
+    return [x - tz * v + (tz || 0) * g, h ? 0.03 + h : null, z + tx * v - (tx || 0) * g];
+  });
 }
-/** Mou d'un boyau, lové en une boucle au milieu de la nappe. */
-const lover = (pts, i, x, z, R0, R1, a0, a1) => [...pts.slice(0, i), ...boucle(x, z, R0, R1, a0, a1, 14), ...pts.slice(i)];
 /** Sangles : boyaux serrés, hauteur du serrage, bout compté (0 : départ, 1 : arrivée). */
 const SERRAGES = [{ noms: ['io1', 'io2', 'io3', 'io4', 'io5', 'io6', 'eau'], y: 0.42, bout: 1 }, { noms: ['A', 'B', 'drain'], y: 0.62, bout: 1 }];
 /** Montée du sol à la plaque de la goulotte, tracée du sol vers le trou. */
@@ -38,13 +54,13 @@ const depart = (q) => {
   const { a, b } = q.bouts, A = a.p, B = b.p, k = Number(q.nom[2]);
   if (q.nom.startsWith('io')) {
     const dz = [-0.02, 0.05, 0.08, -0.06, -0.05, 0.02][k - 1], sol = nappe(q.nom), c = [0.04, 0.05, 0.06, -0.03, -0.02, -0.005][k - 1];
-    return { couche: 0.03 * k, pts: [[A.x + 0.12, A.y - 0.01, A.z], [A.x + 0.3, A.y - 0.16, A.z + c * 0.6], [A.x + 0.42, 0.35, A.z + c], ...(k === 5 ? lover(sol, 6, -3.36, 0.02, 0.3, 0.24, -100, -470) : k === 2 ? lover(sol, 9, -2.72, 1.32, 0.27, 0.33, 170, -200) : sol), ...goulotte(B, dz)] };
+    return { couche: 0.03 * k, pts: [[A.x + 0.12, A.y - 0.01, A.z], [A.x + 0.3, A.y - 0.16, A.z + c * 0.6], [A.x + 0.42, 0.35, A.z + c], ...sol, ...goulotte(B, dz)] };
   }
   if (q.nom === 'A') return { couche: 0.0, pts: [[A.x + 0.14, A.y - 0.02, A.z], [A.x + 0.32, 0.2, A.z + 0.0], ...nappe('A'), ...tete(B, -2.05, 0.8, 0.7)] };
   if (q.nom === 'B') return { couche: 0.05, pts: [[A.x + 0.14, A.y - 0.02, A.z], [A.x + 0.32, 0.16, A.z + 0.0], ...nappe('B'), ...tete(B, -2.0, 0.82, 0.72)] };
   if (q.nom === 'drain') return { couche: 0.1, pts: [[A.x + 0.14, A.y - 0.02, A.z], [A.x + 0.3, 0.13, A.z + 0.0], ...nappe('drain'), ...tete(B, -1.95, 0.85, 0.76)] };
-  if (q.nom === 'eau') return { couche: 0.0, pts: [[A.x, A.y - 0.06, A.z + 0.09], [A.x + 0.005, 0.69, A.z + 0.2], [A.x + 0.02, 0.5, A.z + 0.32], [A.x + 0.05, 0.22, A.z + 0.38], [A.x + 0.1, 0.06, A.z + 0.48], s(-6.3, -0.95), s(-5.8, -0.72), s(-5.2, -0.6), s(-4.75, -0.25), s(-4.72, 0.35), s(-4.35, 0.85), s(-3.85, 0.95), s(-3.4, 1.18), s(-2.95, 1.12), s(-2.5, 1.24), s(-2.2, 1.12), ...goulotte(B, 0.1)] };
-  return { couche: 0.0, pts: [[A.x + 0.036, A.y - 0.006, A.z - 0.08], [A.x + 0.066, A.y - 0.06, A.z - 0.145], [A.x + 0.08, A.y - 0.17, A.z - 0.176], [A.x + 0.08, 0.45, A.z - 0.18], [A.x + 0.07, 0.17, A.z - 0.2], [A.x + 0.02, 0.05, A.z - 0.28], s(-2.36, 1.5), ...boucle(-2.95, 1.62, 0.33, 0.24, -20, 520, 24), s(-3.42, 1.3), s(-3.6, 0.8), s(-3.58, 0.2), s(-3.55, -0.4), s(-3.85, -0.92), s(-4.5, -1.08), s(-5.15, -1.05), s(-5.55, -1.15), [B.x - 0.13, 0.07, B.z + 0.17], [B.x - 0.19, 0.3, B.z + 0.06], [B.x - 0.195, 0.6, B.z + 0.01], [B.x - 0.17, 0.79, B.z], [B.x - 0.09, B.y - 0.012, B.z]] };
+  if (q.nom === 'eau') return { couche: 0.0, pts: [[A.x, A.y - 0.06, A.z + 0.09], [A.x + 0.005, 0.69, A.z + 0.2], [A.x + 0.02, 0.5, A.z + 0.32], [A.x + 0.05, 0.22, A.z + 0.42], [A.x + 0.09, 0.06, A.z + 0.6], s(-6.4, -0.85), s(-6.12, -0.4), s(-5.6, -0.02), s(-4.95, 0.24), s(-4.25, 0.52), s(-3.6, 0.9), s(-3.0, 1.22), s(-2.4, 1.31), ...goulotte(B, 0.1)] };
+  return { couche: 0.0, pts: [[A.x + 0.066, A.y - 0.06, A.z - 0.145], [A.x + 0.08, A.y - 0.17, A.z - 0.176], [A.x + 0.08, 0.45, A.z - 0.18], [A.x + 0.05, 0.17, A.z - 0.21], [A.x - 0.07, 0.05, A.z - 0.29], ...boucle(-3.0, 2.02, 0.46, 0.4, -55, -450, 26), s(-3.55, 1.6), s(-4.2, 1.36), s(-4.8, 0.9), s(-5.25, 0.25), s(-5.52, -0.45), s(-5.65, -1.05), [B.x - 0.165, 0.07, B.z + 0.17], [B.x - 0.19, 0.3, B.z + 0.06], [B.x - 0.195, 0.6, B.z + 0.01], [B.x - 0.185, 0.78, B.z], [B.x - 0.13, B.y - 0.025, B.z]] };
 };
 
 // ---------------------------------------------------------------- triangles des pièces, rangés par cases de 5 cm
@@ -133,8 +149,8 @@ function lacher(cordes, proche, pas) {
   // quatrièmes) : le boyau quitte sa douille dans l'axe et tourne peu à peu.
   const LARGE = 13, pres = (c, i) => i <= LARGE || i >= c.P.length - 1 - LARGE;
   const poutre = (c, k) => { const P = c.P, fin = P.length - 1; for (let e = 0; e < k; e++) for (let j = 2; j <= LARGE; j++) for (const i of [e % 2 ? j : LARGE + 2 - j, fin - (e % 2 ? j : LARGE + 2 - j)]) P[i].lerp(v.copy(P[i - 1]).add(P[i + 1]).multiplyScalar(4).sub(P[i - 2]).sub(P[i + 2]).multiplyScalar(1 / 6), 0.9); };
-  for (let t = 0; t < 18; t++) {
-    for (const c of cordes) { if (t < 13) { const Q = c.P.map((p) => p.clone()); c.P.forEach((p, i) => { if (!pres(c, i)) p.lerp(Q[i - 1].clone().add(Q[i + 1]).multiplyScalar(0.5), 0.3); }); } poutre(c, 24); for (let e = 0; e < 6; e++) for (const k of [4, 2]) for (let i = 0; i + k < c.N.length; i++) { const L = c.s[i + k] - c.s[i], u = Math.min(1.5, L / 2 / c.Rmin), mini = (L * Math.sin(u)) / u; if (c.N[i].p.distanceTo(c.N[i + k].p) < mini) lie(c.N[i], c.N[i + k], mini, 0.6); } }
+  for (let t = 0; t < 44; t++) {
+    for (const c of cordes) { if (t < 38) { const Q = c.P.map((p) => p.clone()); c.P.forEach((p, i) => { if (!pres(c, i)) p.lerp(Q[i - 1].clone().add(Q[i + 1]).multiplyScalar(0.5), 0.3); }); } poutre(c, 24); for (let e = 0; e < 6; e++) for (const k of [4, 2]) for (let i = 0; i + k < c.N.length; i++) { const L = c.s[i + k] - c.s[i], u = Math.min(1.5, L / 2 / c.Rmin), mini = (L * Math.sin(u)) / u; if (c.N[i].p.distanceTo(c.N[i + k].p) < mini) lie(c.N[i], c.N[i + k], mini, 0.6); } }
     voisins();
     for (let k = 0; k < 6; k++) { for (const [a, b] of paires) contact(a, b, a.r + b.r + 0.0005); for (const n of N) if (n.w) { n.p.y = Math.max(n.p.y, SOL + n.r); pousser(n); } }
   }
@@ -145,11 +161,11 @@ m.root.updateMatrixWorld(true);
 const proche = obstacles([m.root]);
 const cordes = conduites().map((q) => {
   q.bouts = bouts(q);
-  const { a, b } = q.bouts, r = q.r, pas = r > 0.0125 ? 0.045 : 0.036, g0 = depart(q), Rmin = 10.5 * r, tn = tenu(q);
+  const { a, b } = q.bouts, r = q.r, pas = r > 0.0125 ? 0.045 : 0.036, g0 = depart(q), Rmin = (r > 0.016 || q.nu ? 12 : 16) * r, tn = tenu(q);
   const g = [a.p.clone().addScaledVector(a.d, tn), ...g0.pts.map(([x, y, z]) => new THREE.Vector3(x, y ?? SOL + r + 0.015 + g0.couche, z)), b.p.clone().addScaledVector(b.d, tn)];
   const k = new THREE.CatmullRomCurve3(g, false, 'centripetal'); k.arcLengthDivisions = 2000;
   const P = [a.p.clone(), ...k.getSpacedPoints(Math.round(k.getLength() / pas)), b.p.clone()], l = P.slice(1).map((p, i) => p.distanceTo(P[i])), cum = [0]; l.forEach((x) => cum.push(cum.at(-1) + x));
-  return { nom: q.nom, r, Rmin, P, l, s: cum, L: cum.at(-1), fer: q.nu ? 0.02 : 3.7 * r };
+  return { nom: q.nom, r, Rmin, P, l, s: cum, L: cum.at(-1), fer: q.nu ? 0.05 : 3.7 * r };
 });
 const t0 = Date.now();
 lacher(cordes, proche, PAS);

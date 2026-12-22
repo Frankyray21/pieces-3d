@@ -9,6 +9,7 @@ import { P007, P008 } from './groupe.js';
 import { P009, P010 } from './waterpack.js';
 import { P026 } from './console.js';
 import { P001 } from './ensemble.js';
+import { avec, SOL } from './matieres.js';
 
 const { at, group } = S;
 
@@ -35,11 +36,17 @@ function P002(api) {
   return { view: { dir: [0.75, 0.45, -1] } };
 }
 
-export default { P001, P002, P003, P004, P005, P006, P007, P008, P009, P010, P011, P012, P014, P016, P018, P020, P021, P023, P024, P025, P026 };
+// Finitions par sous-ensemble (matieres.js), aux matières de mêmes noms : le mât, l'assise, le traîneau, la tête, le treuil, le
+// groupe et le waterpack n'ont ni le même lustre ni la même salissure.
+export default {
+  P001: avec(P001, 'mat'), P002: avec(P002, 'mat', { 1: 'tete', 13: 'bati', 12: 'bati', 15: 'bati', 8: 'assise' }), P003: avec(P003, 'assise'), P004: avec(P004, 'mat'), P005: avec(P005, 'tete'),
+  P006: avec(P006, 'assise'), P007: avec(P007, 'groupe', { 1: 'chassis' }), P008: avec(P008, 'groupe'), P009: avec(P009, 'water'), P010: avec(P010, 'water'), P011: avec(P011, 'tete'), P012: avec(P012, 'tete'),
+  P014: avec(P014, 'treuil', { 20: 'tete' }), P016: avec(P016, 'treuil'), P018: avec(P018, 'tete'), P020: avec(P020, 'tete'), P021: avec(P021, 'tete'), P023: avec(P023, 'tete'), P024: avec(P024, 'tete'), P025: avec(P025, 'mat'), P026: avec(P026, 'tete'),
+};
 
 export const refonte = {
   date: '2026-12-22',
   sources: 'Manuel de pièces DR1500-U de DR Fabrication (couverture et vues éclatées, pages 2 à 26) ; console : photo du client. Disposition et boyaux au sol : hors manuel, demandés pour le site.',
-  // solY sous le sol : la boue reste au bas des patins et par plaques sur le dessus, au lieu d'un voile rosé uniforme.
-  usure: { vue: 'P001', options: { neuve: true, solY: -0.1 } },
+  // Sol de l'usure commune abaissé : la salissure graduelle est celle de matieres.js. Un peu de graisse aux pièces mobiles.
+  usure: { vue: 'P001', options: { neuve: true, solY: -SOL, feuilles: { P012: { graisse: 0.25 }, P014: { graisse: 0.35 } } } },
 };
