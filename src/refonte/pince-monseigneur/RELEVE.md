@@ -5,8 +5,9 @@
   biseau, biseau 2 3/4 po d'un seul côté, acier nu à partir du biseau, fût qui grossit un peu vers le pied (0,7 mm de demi-largeur
   retenu, le pied restant à 1 1/8 po).
 - Supposé : huit pans au fût, arêtes de forge (rayon 1,2 à 3 mm), tranchant émoussé de 2 mm, irrégularités de forge (± 0,6 mm,
-  vrille d'environ 1°, flèche de 1 mm), traits de meule du biseau, largeur des épaulements (8 et 6 mm sur la photo, 10 à 12 mm
-  fondus et inégaux sur le modèle).
-- Demandes gardées : pas d'étiquette ; barre qui a servi : peinture partie le long des arêtes, au bout, près de la pointe,
-  rouille sur l'acier découvert et piqûres dans la peinture (`_tubes/grain.js`, calculé en millimètres).
+  vrille d'environ 1°, flèche de 1 mm), traits de meule du biseau, épaulements francs de 7 et 6 mm (8 et 6 mm
+  sur la photo), à peine inégaux.
+- Demandes gardées : pas d'étiquette ; barre qui a servi : laque rouge orangé pleine comme sur la photo ; peinture partie par passages sur
+  les arêtes de contact (pied surtout, de plus en plus vers la pointe), au bout de la poignée ; rouille par plages sur l'acier
+  découvert (`_tubes/grain.js`). Limite nette entre peinture et acier au départ du biseau.
 - Masse du modèle : 6,8 kg (`masse()` : volume du maillage à 7 850 kg/m³). La page P02, une image, dit encore 7,0 kg.

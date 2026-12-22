@@ -60,65 +60,60 @@ const METAL = /* glsl */`
   float trait = 0.0;
   if ( uTb2.w > 0.0 ) { vec3 tT = tP * vec3( 0.09, 3.6, 3.6 ); trait = ( tbN( tT, 5u ).x - 0.5 ) * ( 1.0 - smoothstep( 0.12, 0.4, tPx ) ); }
   float fin = 0.7 * g3 + 0.9 * g4;
-  diffuseColor.rgb *= 1.0 + uTb.x * ( 0.35 * ( n1.x - 0.5 ) + 0.22 * g2 + fin + 0.8 * trait );
-  roughnessFactor *= 1.0 + 0.4 * ( n1.x - 0.5 ) + 0.2 * g2 + 0.35 * g3 + 0.35 * g4 + 0.4 * trait;
-  // Taches grasses : film brun, mangé par le grain fin.
-  float tache = smoothstep( -0.1, 0.22, n1.x * 0.62 + n2.x * 0.22 + 0.4 * g3 + 0.4 * g4 - 0.45 ) * uTb2.z;
+  diffuseColor.rgb *= 1.0 + uTb.x * ( 0.3 * ( n1.x - 0.5 ) + 0.15 * g2 + 0.7 * fin + 0.5 * trait );
+  roughnessFactor *= 1.0 + 0.4 * ( n1.x - 0.5 ) + 0.1 * g2 + 0.2 * g3 + 0.3 * g4 + 0.3 * trait;
+  // Film gras : voile brun fondu, plus épais près des creux.
+  float nL = tbN( TBA * tP / 42.0, 8u ).x, tache = smoothstep( 0.2, 0.85, 0.55 * nL + 0.45 * n1.x + 0.12 * g3 + 0.3 * vMat.y ) * uTb2.z;
   diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * uTbRouille, tache );
   roughnessFactor += 0.1 * tache;
   // Piqûres : points sombres, serrés par plages.
   float piq = smoothstep( 0.74, 0.86, n4.x * 0.62 + n3.x * 0.38 + 0.3 * ( n1.x - 0.5 ) + 0.1 * g2 ) * v4 * uTb2.y;
-  diffuseColor.rgb *= 1.0 - 0.5 * piq; roughnessFactor += 0.2 * piq;
-  // Arêtes et zones frottées : métal clair, fondu dans le grain fin, traits fins.
-  float vif = smoothstep( 0.22, 0.85, vMat.x * ( 0.75 + 0.5 * n1.x ) + 0.3 * g2 + 0.35 * g3 + 0.3 * g4 ) * uTb.z;
-  float poli = clamp( vMat.z * ( 0.9 + 0.5 * g2 + 0.6 * g3 + 0.6 * g4 ), 0.0, 1.0 );
+  diffuseColor.rgb *= 1.0 - 0.3 * piq; roughnessFactor += 0.15 * piq;
+  // Arêtes frottées par passages, jamais d'un bout à l'autre ; zones polies ; métal clair, fondu dans le grain fin.
+  float vif = smoothstep( 0.42, 0.95, vMat.x * clamp( 0.1 + 2.6 * ( nL - 0.35 ) + 1.2 * ( n1.x - 0.5 ), 0.0, 1.15 ) * ( 1.0 + 0.25 * g2 + 0.35 * g3 + 0.35 * g4 ) ) * uTb.z;
+  float poli = clamp( vMat.z * ( 0.9 + 0.2 * g2 + 0.22 * g3 + 0.25 * g4 ), 0.0, 1.0 );
   float clair = max( vif, poli );
   diffuseColor.rgb = mix( diffuseColor.rgb, uTbNu * ( 1.0 + 0.6 * uTb.x * fin ), clair * 0.85 );
   roughnessFactor = mix( roughnessFactor, 0.3 + 0.12 * g3 + 0.12 * g4, clair * 0.75 );
   diffuseColor.rgb = mix( diffuseColor.rgb, uTbNu * 1.05, min( raie, 1.0 ) * 0.55 );
   pente *= 1.0 - 0.6 * clair;
   // Crasse tassée dans les creux et contre les joints : mate, sans éclat de métal.
-  float sale = smoothstep( 0.52, 0.74, vMat.y * 1.25 + 0.35 * ( n1.x - 0.5 ) + 0.35 * g2 + 0.45 * g3 + 0.35 * g4 ) * uTb.y * ( 1.0 - 0.8 * vif );
+  float sale = smoothstep( 0.3, 1.0, vMat.y * ( 1.15 + 0.5 * ( n1.x - 0.5 ) + 0.5 * g2 + 0.5 * g3 + 0.4 * g4 ) ) * uTb.y * ( 1.0 - 0.8 * vif );
   diffuseColor.rgb = mix( diffuseColor.rgb, uTbSale * ( 1.0 + 1.1 * g3 + 0.9 * g4 ), 0.88 * sale );
   metalnessFactor *= 1.0 - 0.85 * sale;
   roughnessFactor = clamp( mix( roughnessFactor, 0.86, sale ), 0.12, 1.0 );`;
 
 const PEINT = /* glsl */`
-  // Peinture : champ d'usure (arêtes, bouts, mains) contre un bruit à quatre échelles ; bord net, en petites écailles.
-  vec4 nL = tbN( tP * vec3( 0.03, 0.24, 0.24 ), 9u );
-  float nA = tbN( tP * vec3( 0.075, 0.03, 0.03 ), 11u ).x;   // le long de la barre : passages usés, passages presque intacts
-  float f = smoothstep( 0.1, 0.75, vMat.x ) * uTb.z * ( 0.3 + 0.75 * nA + 0.35 * n1.x ) + vMat.z * ( 0.35 + 1.35 * nL.x ) + 0.34 * ( n1.x - 0.5 ) + 0.42 * ( n2.x - 0.5 ) + 0.22 * ( n3.x - 0.5 ) * v3 + 0.1 * g4;
-  float bord = 0.012 + 0.07 * smoothstep( 0.1, 1.5, tPx ), nu = smoothstep( 0.5 - bord, 0.5 + bord, f );
-  // Éclats isolés, petits.
-  float ec = smoothstep( 0.82, 0.845, n2.x * 0.72 + n3.x * 0.28 + 0.12 * ( n1.x - 0.5 ) ) * v2; nu = max( nu, ec );
-  vec3 p0 = diffuseColor.rgb;
-  // Peau de la peinture : plus ou moins chargée, passée, tachée par les mains et la poussière.
-  diffuseColor.rgb *= 1.0 + uTb.x * ( 0.7 * ( n1.x - 0.5 ) + 0.5 * ( nL.x - 0.5 ) + 0.4 * g2 + 0.55 * g3 + 0.5 * g4 );
-  roughnessFactor *= 1.0 + 0.5 * ( n1.x - 0.5 ) + 0.4 * ( nL.x - 0.5 ) + 0.5 * g3;
+  // Peinture (barre le long de x). vMat.z dit où l'on frotte : jusqu'à 0,7, seules les arêtes s'usent, par passages
+  // étirés le long de la barre ; au-delà (bout de la poignée), tout le tour est à nu.
+  float nA = tbN( tP * vec3( 0.028, 0.06, 0.06 ), 11u ).x, nB = tbN( tP * vec3( 0.11, 0.3, 0.3 ), 9u ).x, nC = tbN( tP * vec3( 0.45, 0.9, 0.9 ), 12u ).x;
+  float ar = smoothstep( 0.3, 1.0, vMat.x + 0.25 * ( nB - 0.5 ) );
+  float f = max( ar * ( 0.98 * vMat.z + 1.2 * ( nA - 0.5 ) + 0.45 * ( nB - 0.5 ) + 0.22 * ( nC - 0.5 ) * v3 ),
+    smoothstep( 0.7, 1.0, vMat.z ) + 0.75 * ( nB - 0.5 ) + 0.3 * ( nC - 0.5 ) * v3 - 0.02 ) + 0.02 * g3;
+  float bord = 0.012 + 0.05 * smoothstep( 0.1, 1.5, tPx ), nu = smoothstep( 0.5 - bord, 0.5 + bord, f );
+  // Laque : couleur presque égale, grain très fin, brillant qui varie ; un peu passée là où l'on frotte.
+  diffuseColor.rgb *= 1.0 + uTb.x * ( 0.34 * ( nA - 0.5 ) + 0.3 * ( nB - 0.5 ) + 0.22 * g3 + 0.3 * g4 );
+  roughnessFactor *= 1.0 + 0.5 * ( nB - 0.5 ) + 0.3 * ( n1.x - 0.5 ) + 0.35 * g3 + 0.3 * g4;
+  // Poussière tassée au pied des épaulements ; voile à peine visible sur le dessus.
   float haut = dot( normalize( vSurfM * sN ), normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) );
-  float film = smoothstep( -0.12, 0.3, 0.5 * n1.x + 0.25 * n2.x + 0.35 * nL.x + 0.6 * g3 + 0.6 * g4 - 0.6 + 0.12 * max( haut, 0.0 ) );
-  float sale = clamp( uTb2.z * film * 0.3 + uTb.y * smoothstep( 0.3, 0.75, vMat.y + 0.6 * g2 + 0.5 * g3 ) * 0.7, 0.0, 0.8 );
-  diffuseColor.rgb = mix( diffuseColor.rgb, uTbSale * ( 1.0 + 1.2 * g3 + g4 ), sale );
+  float sale = clamp( uTb.y * smoothstep( 0.35, 0.95, vMat.y * ( 0.75 + 0.5 * nB ) + 0.2 * g3 ) * 0.6 + uTb2.z * max( haut, 0.0 ) * ( 0.03 + 0.08 * nB ) * ( 1.0 + 1.5 * g3 + g4 ), 0.0, 0.7 );
+  diffuseColor.rgb = mix( diffuseColor.rgb, uTbSale * ( 1.0 + 0.7 * g3 + 0.6 * g4 ), sale );
   roughnessFactor = mix( roughnessFactor, 0.85, sale );
-  // Rayures : la peinture blanchit ; les plus fortes vont à l'acier.
-  diffuseColor.rgb = mix( diffuseColor.rgb, p0 * 1.25 + vec3( 0.1, 0.075, 0.065 ), min( raie, 1.0 ) * 0.6 );
-  nu = max( nu, smoothstep( 0.72, 0.9, raie ) * 0.9 );
-  // Rouille : auréole mangée sous le bord de la peinture, petits points de piqûre.
-  float aur = smoothstep( 0.3, 0.5, f + 0.5 * g3 + 0.2 * g4 ) * smoothstep( 0.42, 0.6, n1.x + 0.4 * g2 );
-  float pt = smoothstep( 0.8, 0.86, n3.x + 0.5 * ( n1.x - 0.5 ) + 0.35 * g2 + 0.15 * g4 ) * v3;
-  float r = clamp( 0.75 * aur + 0.6 * pt * uTb2.y, 0.0, 0.9 ) * ( 1.0 - nu );
-  diffuseColor.rgb = mix( diffuseColor.rgb, uTbRouille * ( 0.75 + 1.0 * g3 + 0.6 * g4 ), r );
-  roughnessFactor = mix( roughnessFactor, 0.9, r );
-  // Acier découvert : gris bruni, taches de rouille franches, rayé ; poli là où l'on frotte encore (arête, main).
-  float ro = smoothstep( 0.42, 0.56, 0.55 * n2.x + 0.3 * n1.x + 0.3 * n3.x - 0.05 - 0.22 * vMat.x + 0.2 * g4 );
-  vec3 ac = mix( uTbNu * ( 0.72 + 0.7 * g3 + 0.5 * g4 + 0.25 * vMat.x + 0.5 * min( raie, 1.0 ) ), uTbRouille * ( 1.0 + 1.3 * g3 + g4 ), ro * 0.85 );
-  // Tranche de la peinture : liseré sombre d'une fraction de millimètre.
-  float tr = smoothstep( 0.47 - bord, 0.5, f ) * ( 1.0 - smoothstep( 0.5, 0.52 + bord, f ) );
-  diffuseColor.rgb = mix( diffuseColor.rgb, ac, nu ) * ( 1.0 - 0.3 * tr );
-  metalnessFactor = mix( metalnessFactor, 0.88 * ( 1.0 - 0.9 * ro ), nu );
-  roughnessFactor = clamp( mix( roughnessFactor, mix( 0.4 + 0.4 * g3, 0.92, ro ), nu ), 0.1, 1.0 );
-  pente = pente * mix( 0.35, 1.5, nu ) + tr * ( n2.yzw * 0.5 + n3.yzw * 0.5 * v3 ) * 0.5;
-  tbCC = ( 1.0 - nu ) * ( 1.0 - r ) * ( 1.0 - min( 1.0, 1.5 * sale ) );`;
+  // Fines rayures de service : la laque se ternit sans blanchir.
+  diffuseColor.rgb *= 1.0 - 0.22 * min( raie, 1.0 ); roughnessFactor += 0.2 * min( raie, 1.0 );
+  // Rouille : mince auréole au bord de la peinture, par endroits.
+  float r = smoothstep( 0.4, 0.5, f ) * smoothstep( 0.5, 0.66, n1.x + 0.3 * g2 ) * ( 1.0 - nu ) * 0.7;
+  diffuseColor.rgb = mix( diffuseColor.rgb, uTbRouille * ( 0.9 + 0.7 * g3 ), r );
+  // Acier découvert : gris satiné, bruni par la rouille en plages fondues, poli sur l'arête même.
+  float ro = smoothstep( 0.45, 0.75, 0.6 * n1.x + 0.4 * n2.x + 0.25 * g3 + 0.15 * g4 - 0.1 * vMat.x ) * uTb2.y;
+  vec3 ac = mix( uTbNu * ( 0.95 + 0.16 * g3 + 0.2 * g4 + 0.25 * vMat.x + 0.2 * min( raie, 1.0 ) ), uTbRouille * ( 1.2 + 0.9 * g3 + 0.7 * g4 ), ro * 0.75 );
+  // Tranche de la peinture : trait sombre d'une fraction de millimètre.
+  float tr = smoothstep( 0.47 - bord, 0.5, f ) * ( 1.0 - smoothstep( 0.5, 0.52 + bord, f ) ) * v3;
+  diffuseColor.rgb = mix( diffuseColor.rgb, ac, nu ) * ( 1.0 - 0.25 * tr );
+  metalnessFactor = mix( metalnessFactor, 0.75 * ( 1.0 - 0.9 * ro ), nu );
+  roughnessFactor = clamp( mix( mix( roughnessFactor, 0.9, r ), mix( 0.42 + 0.3 * g3, 0.88, ro ), nu ), 0.1, 1.0 );
+  pente *= mix( 0.3, 1.4, nu );
+  tbCC = ( 1.0 - nu ) * ( 1.0 - r ) * ( 1.0 - min( 1.0, 1.3 * sale ) ) * ( 1.0 - 0.5 * min( raie, 1.0 ) );`;
 
 const FIN = /* glsl */`
   pente -= sN * dot( pente, sN );

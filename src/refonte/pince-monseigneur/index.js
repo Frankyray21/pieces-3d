@@ -27,7 +27,7 @@ function forme(s, u0, v0) {
   const rond = hyp(u, v) - RP;
   const oct = Math.max(carre(u, v, fh, 1.2 + 1.5 * bruit(s, u > 0 ? 9 : 60, v > 0 ? 9 : 60, 33)), carre((u + v) * K, (u - v) * K, fh, 1.5));
   const pied = carre(u, v, H, 1.5 + 1.5 * bruit(s, u > 0 ? 5 : 50, v > 0 ? 5 : 50, 27));
-  const j = 5 * (bruit(tour, 3, 8, 11) - 0.5), a = doux(S1 - 10 + j, S1 + 2 + j, s), b = doux(S2 - 8 + j, S2 + 2 + j, s);
+  const j = 2.4 * (bruit(tour, 3, 8, 11) - 0.5), a = doux(S1 - 4 + j, S1 + 3 + j, s), b = doux(S2 - 3 + j, S2 + 3 + j, s);
   let d = b > 0 ? oct + (pied - oct) * b : rond + (oct - rond) * a;
   d += relief * (0.35 + 0.65 * doux(S1 - 60, S1 + 20, s)) * nu;
   if (s > S3 - 4) { // biseau meulé, tranchant et arêtes à peine cassés
@@ -56,7 +56,7 @@ function troncon(rangs, teinte, [debut, fin]) {
       const l = Math.hypot(...g) || 1, n = g.map((x) => x / l);
       // Arête : distance moyenne prise de part et d'autre, en travers.
       const t = 1.5, vif = borne((f(q, u - n[2] * t, v + n[1] * t) + f(q, u + n[2] * t, v - n[1] * t)) / 0.9);
-      return { s, u, v, n, t: teinte(s, u, v, vif, n) };
+      return { s, u, v, n, t: teinte(s, u, v, vif) };
     });
   });
   sections.forEach((sec) => sec.forEach((p) => ajoute(p.s, p.u, p.v, p.n, p.t)));
@@ -85,30 +85,29 @@ function rangs(s0, s1, pas, serre) {
 }
 
 // ------------------------------------------------------------------ usure
-/** Peinture → [r, v, b, arête, creux, usure] : à nu aux arêtes, au bout de la poignée, sous les mains, près de la pointe. */
+/** Peinture → [r, v, b, arête, creux, frottement] : laque pleine ; à nu au bout de la poignée et, par passages, sur les
+ *  arêtes de contact (pied, surtout près de la pointe ; à peine sur le fût). Lu par grain.js (peinte). */
 function peinture(s, u, v, vif) {
-  const f = bruit(s, u + 40, v, 150), main = 0.2 * doux(40, 140, s) * doux(520, 300, s);
-  const bout = 0.95 * doux(95, 2, s) ** 1.6, pointe = 0.62 * doux(S3 - 210, S3 + 5, s) ** 1.7;
-  const creux = 0.6 * Math.max(doux(12, 2, Math.abs(s - S1 + 7)), doux(10, 2, Math.abs(s - S2 + 5)));
-  const l = 0.9 + 0.2 * f;
-  return [l, l * (0.92 + 0.16 * f), l, vif * (0.75 + 0.35 * doux(S1, S3, s)), creux, borne(Math.max(main, bout, pointe))];
+  const bout = doux(34, 1, s), pied = 0.21 + 0.18 * doux(S2 - 30, S2 + 5, s) + 0.24 * doux(S3 - 170, S3 - 5, s);
+  const creux = Math.max(doux(9, 1.5, Math.abs(s - S1 + 5)), doux(8, 1.5, Math.abs(s - S2 + 4)));
+  return [1, 1, 1, vif, creux, s < 100 ? bout : pied];
 }
-/** Acier nu du biseau : tranchant et arêtes polis, le reste terni et piqué de rouille. */
-function nu(s, u, v, vif, n) {
-  const l = 0.86 + 0.1 * bruit(s, u, v, 30);
-  return [l, l, l, 0.8 * vif, 0, Math.max(0.75 * doux(L - 13, L - 2, s), n[2] < -0.5 ? 0.12 : 0)];
+/** Acier nu du biseau : tranchant et arêtes un peu polis. */
+function nu(s, u, v, vif) {
+  const l = 0.95 + 0.08 * bruit(s, u, v, 30);
+  return [l, l, l, 0.6 * vif * bruit(s, u > 0 ? 9 : 90, v > 0 ? 9 : 90, 14), 0, 0.6 * doux(L - 7, L - 1, s)];
 }
-const rouge = () => matiere('pm-rouge', 0xa82a12, 0, 0.5, 'paintSatin', { fine: 0.004, wave: 0.02, fs: 34, cs: 5, tint: 0.05, rough: 0.1, large: 0, craie: 0.2 }, { vertexColors: true, clearcoat: 0.4, clearcoatRoughness: 0.3, specularIntensity: 0.9 },
-  { peinte: true, grain: 0.42, crasse: 0.85, arete: 0.72, raies: 0.85, relief: 0.1, piq: 1, tache: 0.9, nu: 0x8b8781, sale: 0x7a6655, rouille: 0x54290f });
-const acier = () => matiere('pm-acier', 0x99948c, 0.92, 0.38, 'machined', { stretch: 1, fine: 0.004, wave: 0.008, fs: 34, cs: 9, rough: 0.06, tint: 0.03, env: 1.8 }, { vertexColors: true },
-  { grain: 0.55, crasse: 0.5, arete: 1, raies: 1, relief: 0.06, piq: 1, tache: 0.75, biais: 1.45, nu: 0xcfccc6, rouille: 0xa87a58 });
+const rouge = () => matiere('pm-rouge', 0xb42709, 0, 0.42, 'paintSatin', { fine: 0.002, wave: 0.012, fs: 34, cs: 5, tint: 0.02, rough: 0.06, large: 0, craie: 0 }, { vertexColors: true, clearcoat: 0.55, clearcoatRoughness: 0.2, specularIntensity: 0.6 },
+  { peinte: true, grain: 0.42, crasse: 0.6, arete: 1, raies: 0.55, relief: 0.08, piq: 1, tache: 0.8, nu: 0xb3aa9e, sale: 0x6e5a49, rouille: 0x5a3018 });
+const acier = () => matiere('pm-acier', 0xa39b8f, 0.72, 0.5, 'machined', { stretch: 1, fine: 0.003, wave: 0.006, fs: 34, cs: 9, rough: 0.05, tint: 0.02, env: 1.3 }, { vertexColors: true },
+  { grain: 0.5, crasse: 0.5, arete: 0.8, raies: 0.5, relief: 0.04, piq: 0.5, tache: 0.5, biais: 1.45, nu: 0xc4bfb6, rouille: 0xb08a68 });
 
 let geos = null;
 const COUPE = [0.72, 0.72, 0.72, 0, 0, 0];
 function geometries() {
   const c = [0, S1, S2, S3, L].map((v, k) => [v, S1 - 5, S2 - 3, v, v][k]);
   geos ||= [
-    troncon(rangs(0, S1 - 9, 5, [c[0], c[1]]), peinture, [[1, 1, 1, 0.2, 0, 0.95], COUPE]),
+    troncon(rangs(0, S1 - 9, 5, [c[0], c[1]]), peinture, [[1, 1, 1, 0, 0, 1], COUPE]),
     troncon(rangs(S1 - 9, S2 - 7, 5, [c[1], c[2]]), peinture, [COUPE, COUPE]),
     troncon(rangs(S2 - 7, S3, 5, [c[2], S3]), peinture, [COUPE, COUPE]),
     troncon(rangs(S3, L, 1.6, [S3, L]), nu, [COUPE, [1, 1, 1, 0, 0, 0.8]]),
