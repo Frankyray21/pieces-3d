@@ -1,5 +1,5 @@
 // Pages 14, 15 et 26 : table coulissante, table inférieure, système de tilt, dans le repère de la machine.
-import { S, THREE, PI, V, JAUNE, NOIR, UHMW, fus, pose, miroir, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, boulons, axeY, copie, visCreuse } from './outils.js';
+import { JAUNE_TABLES, teinte, S, THREE, PI, V, JAUNE, NOIR, UHMW, fus, pose, miroir, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, boulons, axeY, copie, visCreuse } from './outils.js';
 
 export const XT = 1.397, XP = 2.25, YPIV = 0.985, XPIV = 2.4, ZLUG = 0.53;
 const PAIR = 0.2775; // axe de chaque paire de rails (± Z)
@@ -13,6 +13,7 @@ function bras(L) {
   return fus(o);
 }
 export function P015(api, { ensemble = false } = {}) {
+  teinte(JAUNE_TABLES);
   const { part } = api, N = JAUNE, o = [];
   const c = arrondi([[X0, -0.4], [X0 + 0.11, -0.5], [X1 - 0.11, -0.5], [X1, -0.4], [X1, 0.4], [X1 - 0.11, 0.5], [X0 + 0.11, 0.5], [X0, 0.4]], 0.02, 3);
   o.push(tole('y', c, (YP0 + YP) / 2, YP - YP0, N, [arrondi([[XT - 0.13, -0.09], [XT + 0.13, -0.09], [XT + 0.13, 0.09], [XT - 0.13, 0.09]], 0.05, 6), ...trousC(20, 0.148 + 0.02, 0.0085, 0.15, XT, 0)]));
@@ -40,11 +41,13 @@ export function P015(api, { ensemble = false } = {}) {
     // bras longs non fournis : à côté de la table, comme sur la page
     if (!ensemble) part('5', S.at(bras(0.56), [X0 + 0.25, YP0 + 0.03, 0.62 + i * 0.12]), [0, 0, 0.12], { noLabel: i > 0 });
   }
+  teinte(null);
   return { view: { dir: [0.9, 0.6, 0.65] } };
 }
 
 // ------------------------------------------------ P014 table coulissante GA013
 export function P014(api) {
+  teinte(JAUNE_TABLES);
   const { part } = api, N = JAUNE, YB = 1.012, YH = 1.042, xa = 1.13, xb = 2.29;
   const o = [];
   const tr = []; for (const z of [-0.43, -0.4, -0.37, -0.2, -0.17, 0.17, 0.2, 0.37, 0.4, 0.43]) for (let i = 0; i < 7; i++) tr.push([1.22 + i * 0.1, z, 0.0065]);
@@ -82,6 +85,7 @@ export function P014(api) {
   }
   // Attaches des bras de blocage, sous la table, dans l'axe de chaque paire
   for (const [i, s] of [1, -1].entries()) part('8', fus(tole('y', rect(1.39, s * PAIR - 0.045, 1.47, s * PAIR + 0.045, 0.008), 1.006, 0.012, N, [[1.402, s * PAIR - 0.032, 0.005], [1.402, s * PAIR + 0.032, 0.005], [1.458, s * PAIR - 0.032, 0.005], [1.458, s * PAIR + 0.032, 0.005]]), tole('z', arrondi([[1.41, 1.0], [1.443, 1.0], [1.44, 0.915, 0.012], [1.405, 0.915, 0.012]], 0, 5), s * PAIR, 0.028, N, [[1.423, 0.939, 0.0085]])), [0, -0.55, 0], { noLabel: i > 0 });
+  teinte(null);
   return { view: { dir: [1, 0.55, 0.45] } };
 }
 
@@ -98,6 +102,7 @@ function verin(L, conduite) {
   return fus(o);
 }
 export function P026(api) {
+  teinte(JAUNE_TABLES);
   const { part } = api, N = JAUNE, o = [];
   const Y0 = 1.158, Y1 = 1.198;
   // Plaque octogonale : bras vers les flasques, trou central, couronne de fixation
@@ -130,5 +135,6 @@ export function P026(api) {
   let i = 0; for (const s of [1, -1]) for (const p of [A, B]) part('5', S.at(axe5(), [p[0], p[1], s * ZLUG], [0, s < 0 ? PI : 0, 0]), [p === A ? -0.3 : 0.05, 0, s * 0.45], { noLabel: i++ > 0 });
   const axe6 = () => fus(axeY([S.cyl(0.026, 0.19, 'steel', { seg: 36 }), disque(0.04, 0.095, 0.107, 'steel'), bague(0.016, 0.011, 0.107, 0.109, 'darkSteel')], 'z'));
   for (const [k, s] of [1, -1].entries()) part('6', S.at(axe6(), [XPIV, YPIV, s * 0.455], [0, s < 0 ? PI : 0, 0]), [0.05, -0.05, s * 0.4], { noLabel: k > 0 });
+  teinte(null);
   return { view: { dir: [0.85, 0.6, 0.9] } };
 }

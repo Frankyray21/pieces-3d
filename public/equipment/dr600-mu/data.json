@@ -62,7 +62,7 @@
   ],
   [
    "Dimensions (3D)",
-   "Estimées sur la couverture à partir du mât de 102 po et du pneu 7.00-15 : environ 6,0 m de long en position de transport, 1,45 m de large, 2,1 m de haut ; le manuel n'a pas de plan d'encombrement"
+   "Estimées sur la couverture à partir du mât de 102 po et du pneu 7.00-15 : environ 5,6 m de long en position de transport (7,4 m avec le timon), 1,6 m de large, 2,3 m de haut au toit et 2,4 m au treuil ; le manuel n'a pas de plan d'encombrement"
   ]
  ],
  "weights": [
@@ -202,7 +202,7 @@
      "Towing Attachment"
     ]
    ],
-   "note": "Liste de la page 2 : les repères E et K à S n'existent pas. Vue 3D : la foreuse en position de transport, comme sur la couverture (page 1) : mât couché vers l'avant sur la table, tête et serre-tiges en porte-à-faux devant les roues avant. Le timon de remorquage FA006 (T) n'a pas de page ; il est dessiné accroché à l'arrière, comme sur la figure de la section 3.2 du manuel d'opération. Couleur : jaune, comme sur les photos du manuel d'opération (le manuel de pièces est en noir et blanc). Cotes d'ensemble estimées sur la couverture à partir du mât de 102 po et du pneu 7.00-15 : le manuel n'a aucun plan d'encombrement."
+   "note": "Liste de la page 2 : les repères E et K à S n'existent pas. Vue 3D : la foreuse en position de transport, comme sur la couverture (page 1) : mât couché vers l'avant sur la table, tête et serre-tiges en porte-à-faux devant les roues avant. Le timon de remorquage FA006 (T) n'a pas de page ; il est dessiné accroché à l'arrière, comme sur la figure de la section 3.2 du manuel d'opération. Couleur : jaune, comme sur les photos du manuel d'opération (le manuel de pièces est en noir et blanc). Cotes d'ensemble estimées sur la couverture à partir du mât de 102 po et du pneu 7.00-15 : le manuel n'a aucun plan d'encombrement. Le support d'écran (I) est posé au sol, séparé de la machine : le manuel ne donne pas sa place."
   },
   "P003": {
    "title": "Motor compartment",
@@ -484,7 +484,7 @@
      "Rear Panel"
     ]
    ],
-   "note": "Le repère 31 n'existe ni dans la liste ni sur le dessin. Les repères 3, 7, 8, 20, 23 et 30 n'ont pas de numéro de pièce dans le manuel. La pompe à eau (24) et son moteur hydraulique (25) sont détaillés à la page 4."
+   "note": "Le repère 31 n'existe ni dans la liste ni sur le dessin. Les repères 3, 7, 8, 20, 23 et 30 n'ont pas de numéro de pièce dans le manuel. La pompe à eau (24) et son moteur hydraulique (25) sont détaillés à la page 4. Coffrets électriques 7 et 8 : boutons, voyants et sélecteurs placés d'après la couverture ; le manuel ne donne ni leurs couleurs ni leurs étiquettes."
   },
   "P004": {
    "title": "Water pump",
@@ -1375,7 +1375,7 @@
      "Extension Cylinder Pin"
     ]
    ],
-   "note": "Le mât glisse dans son assise (mast holding unit GA011) par le vérin d'extension HF-011 ; l'unité de rotation avance sur le mât par le vérin d'avance HF-026, de 40 po de course (manuel d'opération, section 6.8.6). La base du serre-tiges 55-4000 n'a pas de page dans ce manuel : même numéro que sur la DR1500-U, dont le plan coté sert ici."
+   "note": "Le mât glisse dans son assise (mast holding unit GA011) par le vérin d'extension HF-011 ; l'unité de rotation avance sur le mât par le vérin d'avance HF-026, de 40 po de course (manuel d'opération, section 6.8.6). La base du serre-tiges 55-4000 n'a pas de page dans ce manuel : elle est dessinée d'après la page 16 (même numéro que sur la DR1500-U)."
   },
   "P017": {
    "title": "Pulley kit",
@@ -2001,7 +2001,7 @@
      "SLOTTED SPRING PIN, 3/8 X 1-3/4"
     ]
    ],
-   "note": "Mêmes pièces Boyles 12HH (numéros 55-xxxx) que le mandrin de la DR1500-U : la 3D en reprend la géométrie. Le jeu de mâchoires (« jaw set ») et la bague de mandrin (« chuck bushing ») sont dessinés sur la page 19 sans ligne dans la liste : ils dépendent du calibre des tiges. Mâchoires normalement fermées, ouvertes par une pression de 1500 psi au plus (manuel d'opération, section 9.6.3)."
+   "note": "Mêmes pièces Boyles 12HH (numéros 55-xxxx) que le mandrin de la DR1500-U ; la 3D est tracée sur la page 19, à l'échelle des joints de 10 et 8,75 po. Le jeu de mâchoires (« jaw set ») et la bague de mandrin (« chuck bushing ») sont dessinés sur la page 19 sans ligne dans la liste : ils dépendent du calibre des tiges. Mâchoires normalement fermées, ouvertes par une pression de 1500 psi au plus (manuel d'opération, section 9.6.3)."
   },
   "P020": {
    "title": "12HH clamp Boyles",
@@ -2222,7 +2222,7 @@
      "WEAR BUSHING SUPPORT PLATE"
     ]
    ],
-   "note": "Le repère 21 n'existe pas dans la liste. Mêmes pièces Boyles 12HH que le serre-tiges de la DR1500-U (dont la plaque support 55-0029 et son roulement) : la 3D en reprend la géométrie. Mâchoires (« jaw set »), bague de mandrin et bague de guidage (« guide bushing ») sont dessinées sans ligne : elles dépendent du calibre des tiges."
+   "note": "Le repère 21 n'existe pas dans la liste. Mêmes pièces Boyles 12HH que le serre-tiges de la DR1500-U (dont la plaque support 55-0029 et son roulement) ; la 3D est tracée sur la page 20, à l'échelle des joints de 10 et 8,75 po. Mâchoires (« jaw set »), bague de mandrin et bague de guidage (« guide bushing ») sont dessinées sans ligne : elles dépendent du calibre des tiges."
   },
   "P021": {
    "title": "Two speed transmission 101A005",

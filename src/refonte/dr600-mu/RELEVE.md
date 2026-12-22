@@ -8,19 +8,37 @@ Repère : X vers la tête, Y vers le haut, Z vers le côté des portes ; origine
 | Échelle de la couverture | 378 px/m, vue tournée de 25,2°, plongée 7,7° | mesurée, calée sur le pneu |
 | Pneu 7.00-15 | Ø 740 mm | désignation écrite ; diamètre courant supposé |
 | Empattement, largeur hors pneus | 1,377 m ; 1,56 m | mesurées, couverture |
+| Encombrement au transport | 5,6 m (7,4 m avec le timon) × 1,6 m ; toit 2,26 m, treuil 2,38 m | sorti du modèle |
 | Compartiment moteur | X −2,17 à −0,10 ; largeur 1,51 m ; dessus 2,21 m | mesurées, couverture |
+| Toit du compartiment | 16 vis au bord, 6 perçages sur la casquette, 3 languettes de 76 mm par côté (X −1,70 ; −1,06 ; −0,44) | page 3 et page 2, vue A |
+| Bandeau arrière | trou Ø 62 mm au milieu, Y 2,06 | page 3, couverture |
+| Coffrets électriques 7 et 8 | 0,64 × 0,636 m chacun ; boutons, voyants, sélecteurs et fenêtre de coupure à leur place | page 3 et couverture |
+| Prise 600 V, rep. 30 | bride carrée à 4 vis, manchon à gorges, 3 broches et un centre | page 3 |
 | Table inférieure, table coulissante | dessus 0,88 et 1,04 m | mesurées, couverture |
 | Axe de bascule du tilt | X 2,40 ; Y 0,985 | mesurée, couverture |
+| Capots 6 et 7, coin arrière | pan conique, plis réunis au coin bas arrière | page 13 |
 | Mât couché | axe à Y 1,89 ; 2,55 m, 2,65 m avec les platines | 102 po écrit ; reste mesuré |
+| Rails avant du mât | bande de glissement de 5 cm, retrait de 8 mm vers le creux ; 3 perçages en haut (y 2,21 ; 2,33 ; 2,44) ; deux pattes boulonnées à y 2,14 (rôle non écrit) | mesurées, couverture |
+| Assise du mât GA011 | 4 nervures à bouts arrondis (x ±0,125 et ±0,20), 2 oreilles de 42 mm à coin rond (y 0,64 et 1,33) | mesurées, page 16 ; oreilles recoupées sur la couverture |
+| Treuil sur l'assise | axe à y 1,03 ; volant à y 1,25 | mesurée, page 16 et couverture |
+| Vérin d'extension, rep. 7 | flanc gauche du mât, axes à y 0,52 et 1,62 | page 16 et page 2, vue F |
 | Mandrin et serre-tiges 12HH | Ø 278 mm, environ 0,29 m | joints de 10 et 8,75 po écrits ; reste mesuré, pages 19 et 20 |
 | Transmission Fairfield | bride Ø 10,5 po, 4 trous sur 9 po, longueur 8,09 po | écrites, page 21 ; profil tracé sur la coupe, page 22 |
 | Roulements 23024, 3222, 6016, 6213, 6018, 6006 | dimensions normalisées | désignations écrites |
 | Chaînes 80-2 et 40, pignon 14 dents | pas 25,4 et 12,7 mm | désignations écrites |
 | Visserie | diamètre et longueur | écrites dans les listes |
 
-Supposé : couleurs (manuel en noir et blanc), matières des plaquettes, profondeur des pièces vues d'un seul côté, moteur
-diesel et moteur électrique (formes générales), nombre de dents non écrit, place du support d'écran 42 et du collier 18,
-timon FA006 (sans page de pièces), place du pied d'écran au sol.
+Cotes du mât (assise, treuil, vérin) : repère du mât debout, y = 0 au pied.
+
+Supposé : couleurs (manuel en noir et blanc), y compris celles des boutons et voyants ; matières des plaquettes, profondeur
+des pièces vues d'un seul côté, moteur diesel et moteur électrique (formes générales), nombre de dents non écrit, place du
+support d'écran 42 et du collier 18, timon FA006 (sans page de pièces), place du pied d'écran au sol (rapproché du mât, côté
+portes). Porte-étiquettes et plaques signalétiques des coffrets : laissés sans texte, le manuel n'en donne aucun.
+
+Saleté (vue d'ensemble seulement) : le shader d'usure du site est gardé ; `outils.js` y remplace les coulures à pas fixe par
+des coulures éparses et pose la crasse à des endroits choisis (`JAUNE_CAISSE`, `JAUNE_CAPOTS`… : charnières, joints,
+graisseurs, bas de caisse), en segments dans le repère de chaque assemblage. Déplacer une pièce demande de déplacer son dépôt.
+Acier mis à nu : bandes de glissement avant du mât, sur les 40 po de course de la table de forage.
 
 Boyaux : le manuel n'en montre que sur deux pièces (audit de P002 : 8 bouts, 8 corrects).
 
