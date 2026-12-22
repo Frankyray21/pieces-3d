@@ -24,7 +24,7 @@ export const COUPS = {
   // trajets dans les tiges (k de chaque chapitre : CHAPITRES, coupe.js ; départs et arrêts : DEPART et COLLET, coupe-trajet.js)
   voit: 0.198, // l'overshot freine : la lance est dans l'image, juste devant lui
   decolle: 0.43 + 0.23 * DEPART.ti, // le câble est tendu : le tube plein quitte la bague d'appui
-  dehors: 0.66 + 0.02 * COLLET.dehors, vide: 0.66 + 0.02 * COLLET.vu, repart: 0.66 + 0.02 * COLLET.repart, // le bas du tube plein sort des tiges ; on voit le tube vide ; il y entre
+  dehors: 0.66 + 0.02 * COLLET.dehors, trophee: 0.66 + 0.02 * (COLLET.dehors + 0.035), vide: 0.66 + 0.02 * COLLET.vu, repart: 0.66 + 0.02 * COLLET.repart, // le bas du tube plein sort des tiges ; la caméra est au bout cassé de la carotte ; on voit le tube vide ; il y entre
   pousse: 0.68 + 0.12 * DEPART.tv, // la pompe est ouverte, l'eau pousse sur la bille : le tube vide part
   sort: 0.9055, // k : les verrous partent…
   clac: 0.9073, // … et sont sortis sous le raccord

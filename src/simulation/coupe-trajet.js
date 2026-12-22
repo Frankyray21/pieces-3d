@@ -137,7 +137,7 @@ export function passageCollet(u, x, lg, bout) {
   const base = mixage(mixage(x + 0.6, x - 1, e(0, 0.12)), mixage(x - 1.75, x - 1, e(0.68, 0.84)), large);
   return {
     ti: u < 0.86 ? bas - lg : null, tv: u > C.pose - 0.01 ? bv - lg : null, yTi: -RANGE * e(C.pose, C.pose + 0.055),
-    cam: { x: mixage(base, ras - ARRET - 0.3, pres), d: Math.exp(mixage(Math.log(mixage(1.25, 1.7, e(0, 0.12))), Math.log(0.92), pres)), biais: 1.4 * pres },
+    cam: { x: mixage(base, ras - ARRET - 0.22, pres), d: Math.exp(mixage(Math.log(mixage(1.25, 1.7, e(0, 0.12))), Math.log(0.7), pres)), biais: 1.5 * pres },
   };
 }
 /** Séquence : profondeur la plus petite (m). Machine au collet (0 m) : le carottier de 3,7 m était montré dans la galerie. */
@@ -162,20 +162,9 @@ export function longer(objet, u, lg, lgTete, relLarge = lg * 0.5, ovHaut = 8.8) 
   const cable = -(ovHaut + 0.35);
   const cles = objet === 'ti'
     ? [[0, cable, 0], [0.115, cable, 0], [DEPART.ti - 0.025, 1, 0], [DEPART.ti + 0.06, 1, 0], [0.4, lgTete, 0], [0.62, lg - 1.1, 0], [0.67, lg - 1.1, 0], [0.76, relLarge, 1], [0.87, relLarge, 1], [0.97, 0.1, 0.1], [1, 0.1, 0.1]]
-    : [[0, 0.2, 0.16], [0.09, 0.2, 0.16], [0.2, -0.9, 0.08], [0.3, -0.9, 0.2], [0.52, -0.9, 0.2], [FREIN.u, 1.25, 0.26], [0.88, 1.25, 0.26], [1, 0.95, 0.16]];
+    : [[0, 0.2, 0.16], [0.09, 0.2, 0.16], [0.2, -0.9, 0.08], [0.3, -0.9, 0.2], [0.52, -0.9, 0.2], [FREIN.u, 1.5, 0.26], [0.88, 1.5, 0.26], [1, 0.95, 0.16]];
   const [rel, large] = clesDouces(cles, u);
   return { rel, large };
-}
-
-/** Vue « Pièces » (t : s depuis l'ouverture ; T : durée du passage) : d'abord tout le carottier, de l'overshot à la
- *  couronne ; puis la caméra s'approche et longe les pièces, du haut vers la couronne ; puis tout, de nouveau.
- *  x0, x1 : bouts de l'ensemble (unités) ; demi : demi-largeur vue de près ; petit : petit écran
- *  (30 unités n'y seraient qu'un fil : on finit de près, sur la couronne). Rend { x, large (1 : tout), passe (0 : pas encore, 1 : on longe, 2 : fini) }. */
-export function longerPieces(t, T, x0, x1, demi, petit = false) {
-  const m = (x0 + x1) / 2, a = Math.min(m, x0 + 0.62 * demi), b = Math.max(m, x1 - 0.62 * demi);
-  const cles = [[0, m, 1], [0.14, m, 1], [0.26, a, 0], [0.31, a, 0], [0.76, b, 0], [0.86, b, 0], petit ? [1, b, 0] : [1, m, 1]];
-  const u = Math.min(1, t / T), [x, large] = clesDouces(cles, u);
-  return { x, large, passe: u < 0.2 ? 0 : u < 0.93 ? 1 : 2 };
 }
 
 /** Vue « Pièces » : avant de longer les pièces, l'overshot vient accrocher la tête (vue de près), sort l'inner tube d'un
@@ -197,3 +186,22 @@ export function sortirInterieur(t) {
  *  tête (overshot qui descend et accroche, tube plein qui passe, tube vide qui arrive et se verrouille). k : moment de la
  *  fin de passe (null pendant le forage). */
 export const boutDirect = (k) => (k != null && k >= 0.1 ? 1 : 0);
+
+// ------------------------------------------------------------------ chapitre 1 : les trois ensembles
+/** Avant que l'overshot vienne chercher le tube (sortirInterieur) : la bit de près, qui tourne ; on recule le long des 3 m du
+ *  carottier jusqu'à sa tête (tout entier, il n'était qu'un fil au milieu du vide) ; là, les trois ensembles s'écartent sur
+ *  trois rangs (outer tube en haut, inner tube au milieu, overshot en bas) et rentrent l'un dans l'autre. Après : on longe la
+ *  carotte jusqu'à la bit. Temps (s) à l'œil, non validés. */
+export const T_RANGS = 11, T_ENSEMBLES = T_RANGS + T_SORTIE + 7.5;
+/** t : s depuis le début du chapitre ; xLance : bout de la lance ; pres : demi-largeur vue de près (unités). Rend { bit (1 :
+ *  caméra sur la bit), rang (0 → 1 : trois rangs), tours (1 : la bit tourne), x, large (0 : de près, 1 : tout), passe (comme
+ *  arretsPieces, coupe-pieces.js), seuls (noms permis, ou null) }. */
+export function presenterEnsembles(t, xLance, pres) {
+  const e = (a, b) => lisse((t - a) / (b - a)), T = T_RANGS, xR = xLance + 0.1, xP = xLance + 0.2 * pres;
+  const [x, large] = clesDouces([[0, xR, 0], [T + 0.6, xR, 0], [T + 1.8, xP, 0], [T + 4.2, xP, 0], [T + 6, xLance - 4.1, 0.25],
+    [T + 8.4, xLance - 4.1, 0.25], [T + 10, xLance + 0.4 * pres, 0], [T_ENSEMBLES - 1.2, -0.9, -0.3], [T_ENSEMBLES, -0.9, -0.3]], t);
+  return {
+    bit: 1 - e(1.5, 5.4), rang: e(5, 6.4) - e(T - 1.2, T), tours: 1 - e(3, 4), x, large, passe: t < 4.6 ? 2 : t < T + 9 ? 0 : 1,
+    seuls: t < 4.6 ? ['couronne'] : t < T + 0.4 ? ['overshot', 'interieur', 'exterieur'] : null,
+  };
+}

@@ -23,7 +23,7 @@ import { esc } from './outils.js';
 import { POSE } from './pression-eau.js';
 import { COUPS, avanceEclat, creerEclats, eclatVerrous } from './coupe-coups.js';
 import { IDEES_VUES } from './coupe-pieces.js';
-import { FREIN } from './coupe-trajet.js';
+import { FREIN, T_ENSEMBLES, T_RANGS, T_SORTIE } from './coupe-trajet.js';
 
 const PROTO = THREE.Material.prototype;
 const TAU = 2 * Math.PI;
@@ -35,8 +35,10 @@ const entre = (k, a, b) => lisse((k - a) / (b - a));
 // de l'agent « metier » (faits.md, vérifiés : vidéo Fordia « Core barrel », Epiroc, brevet US5020612).
 const IDEES = {
   ensembles: [
-    ['L\'overshot sort l\'inner tube, l\'outer tube reste', 'On sort le core (carotte) sans sortir les rods (tiges).'],
-    [0.355, 'Trois ensembles : outer tube, inner tube, overshot', 'L\'un dans l\'autre, sur le même axe.'],
+    ['Au bout, la bit (couronne) coupe le roc', 'Derrière elle, 3 m de core barrel (carottier).'],
+    [4.4 / T_ENSEMBLES, 'Trois ensembles : outer tube, inner tube, overshot', 'L\'inner tube est dans l\'outer tube ; l\'overshot vient le chercher.'],
+    [T_RANGS / T_ENSEMBLES, 'L\'overshot sort l\'inner tube, l\'outer tube reste', 'On sort le core (carotte) sans sortir les rods (tiges).'],
+    [(T_RANGS + T_SORTIE) / T_ENSEMBLES, 'L\'inner tube (tube intérieur) reçoit 3 m de core', 'Le core (carotte) entre par la bit et reste entier.'],
   ],
   forage: [
     ['La bit (couronne) coupe un anneau de roc', 'On pousse, elle tourne ; l\'eau sort la poudre de roc.'],
@@ -90,7 +92,7 @@ const IDEES = {
   ],
   surface: [
     ['L\'inner tube (tube intérieur) plein sort des rods (tiges)', 'Il apporte les 3 m de core (carotte).'],
-    [COUPS.dehors, 'Voici le core (carotte), cassé au fond', 'Le core lifter (arrache-carotte) le tient dans le tube.'],
+    [COUPS.trophee, 'Voici le core (carotte), cassé au fond', 'Le core lifter (arrache-carotte) le tient dans le tube.'],
     [COUPS.vide, 'L\'autre inner tube (tube intérieur), vide, repart', 'Avec deux tubes, la foreuse attend moins.'],
   ],
   pompe: [
