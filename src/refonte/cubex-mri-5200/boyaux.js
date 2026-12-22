@@ -162,7 +162,7 @@ export function reseau() {
   // ---- manomètres : bloc de transmetteurs 5 (F13)
   // ---- air de forage 2 po : clapet 2 → anneau de la console 23 → raccord tournant (photo : grande boucle à gauche du mât)
   const an = cloison(O, mm([-0.075, 1.985, -0.56]), dirMat(haut), 0.026, 0.062);
-  b('air-forage-1', male([0.425, 0.905, -0.713], ext), an[0], 0.0285, { via: [[0.78, 1.04, -0.87], mm([-0.33, 2.4, -0.66])], courbe: 9 });
+  b('air-forage-1', male([0.425, 0.905, -0.713], ext), an[0], 0.0285, { via: [[0.86, 1.2, -0.92], mm([-0.36, 2.42, -0.68])], courbe: 13, mou: 1.05 });
   b('air-forage-2', an[1], surMat([AXE, 2.035, -0.083], ext, true), 0.0285, { courbe: 9, via: [mm([0.3, 1.05, -0.8]), mm([0.56, 1.6, -0.62])], mou: 1.03 });
   memo = { L, O };
   return memo;
