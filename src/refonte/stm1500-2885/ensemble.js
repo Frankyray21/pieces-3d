@@ -17,7 +17,7 @@ const ID = 'stm1500-2885';
 export const jambes = (pose) => { const O = outilsPose(pose), { bas, haut } = pose.jambes, w = O.mat(haut), n = 9; return [-1, 1].flatMap((s) => Array.from({ length: n }, (_, i) => { const p = (f, j) => (bas[j] + ((j === 2 ? haut[2] : w[j]) - bas[j]) * f) * k, a = i / n, b = (i + 1) / n, z = [s * p(a, 2), s * p(b, 2)]; return [Math.min(p(a, 0), p(b, 0)) - 0.03, Math.max(p(a, 0), p(b, 0)) + 0.03, p(a, 1), p(b, 1), Math.min(...z) - 0.03, Math.max(...z) + 0.03]; })); };
 
 export function ensemble(api, pose) {
-  const F = api.sub('P010', { quality: 0.7 });
+  const F = api.sub('P010', { quality: 0.64 });
   const machine = new THREE.Group(); machine.add(F, cableTreuil(pose, { rouleau: true, fin: [2432, 1158] }), railsNus(pose), croute(pose));
   api.part('1', machine, [0, 0, 0.6], { labelAt: [0.4, 2.2, 0] });
   const L = boyaux(api, pose, F, { cle: ID, jambes: jambes(pose) });

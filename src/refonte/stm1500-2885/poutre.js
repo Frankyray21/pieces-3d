@@ -14,10 +14,10 @@ export function croute(pose, { x0 = 430, x1 = 2196 } = {}) {
   const O = outilsPose(pose), P = [], C = [], F = [];
   // Du haut de l'âme au bord de la semelle du bas, un congé de terre dans l'angle : [y, z, normale y, normale z].
   const prof = [];
-  for (let y = 951; y > 745; y -= 7) prof.push([y, -217.5, 0, 1]);
+  for (let y = 951; y > 745; y -= 6) prof.push([y, -217.5, 0, 1]);
   for (let i = 0; i <= 6; i++) { const a = (i / 6) * Math.PI / 2; prof.push([745 - 22 * Math.sin(a), -195.5 - 22 * Math.cos(a), Math.sin(a), Math.cos(a)]); }
   for (let z = -189; z <= -172; z += 6) prof.push([723, z, 1, 0]);
-  const n = Math.round((x1 - x0) / 10), m = prof.length;
+  const n = Math.round((x1 - x0) / 6), m = prof.length;
   for (let i = 0; i <= n; i++) {
     const x = x0 + ((x1 - x0) * i) / n;
     prof.forEach(([y, z, ny, nz], j) => {
