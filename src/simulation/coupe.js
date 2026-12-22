@@ -2182,9 +2182,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (u < COLLET.pose) {
         info('Core lifter (arrache-carotte)', 'tient le core', xT - 0.03 * ALLONGE, (R.carotte + R.intD) / 2);
         if (!motTrajet(c.id, k)) info('Core (carotte)', 'cassé au fond', XB_CASSURE + TI.g.position.x - 0.03, R.carotte * 0.5);
-      } else if (u < COLLET.vu + 0.12) {
-        const y = (R.intI + R.intD) / 2, x = xT - 0.15;
-        info('Full inner tube (tube intérieur plein)', 'on le vide', x, yT + y, { xs: [x, x - 0.35, x - 0.8], bas: [yT - y] });
+      } else { // les deux tubes : le vide, sujet de la phrase, nommé jusqu'au bout ; le plein tant qu'il est là
+        const y = R.carotte * 0.7, x = xT - 0.3, v = TV.g.position.x + xEcart;
+        if (TV.g.visible && !motTrajet(c.id, k) && !bougeMob.has('tv')) info(MOB.tv[0], u < COLLET.repart ? 'attend' : '', v - 0.3, R.intD * 0.6, { xs: [v - 0.3, v - 0.7, v - 1.2, v - 2], cote: 1 });
+        if (u < COLLET.repart + 0.04) info(MOB.ti[0], 'on le vide', x, yT + y, { xs: [x, x - 0.35, x - 0.8], bas: [yT - y], cote: -1 });
       }
     }
     if (c.objet === 'tv' && k >= COUPS.pousse && sq.u < 0.66) { const i = items.findIndex((it) => it.nom.startsWith('Ball')); if (i >= 0) items.splice(i, 1); } // (nommée avant le départ, puis au retour de la caméra)
@@ -3233,7 +3234,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const i = sq ? seq.i : cle == null ? direct?.i : null, u = sq?.u ?? 0, C = i == null ? null : CHAPITRES[i];
     // moment dans l'unité du chapitre (COUPS, coupe-coups.js) ; en direct : la leçon de la tête, ou la reprise du forage (et la 2e phrase
     // du forage à 0,42 de la passe : au chapitre 2, elle vient bien plus tôt)
-    const moment = !C ? null : C.k ? o.k : C.id === 'ensembles' ? tP / (T_SORTIE + T_PIECES + 1) : C.id === 'reprise' ? (sq ? u : o.fore ? 1 : 0) : C.passe ? (sq || C.id !== 'forage' ? o.passe : o.passe * (PASSE_OUVERTE / 0.42)) : sq ? u : C.id === 'ecart' ? 0 : rAides?.u ?? 0;
+    const moment = !C ? null : C.k ? o.k : C.id === 'ensembles' ? (sq ? u - T_RANGS / T_ENSEMBLES : tP / (T_SORTIE + T_PIECES + 1)) : C.id === 'reprise' ? (sq ? u : o.fore ? 1 : 0) : C.passe ? (sq || C.id !== 'forage' ? o.passe : o.passe * (PASSE_OUVERTE / 0.42)) : sq ? u : C.id === 'ecart' ? 0 : rAides?.u ?? 0;
     renderer.getDrawingBufferSize(ecranAides);
     aides.maj({
       ...o, vue, pr, tour: vueLibre.tour, ech: echTexte, enSeq: !!sq, chap: couronneOn ? `bit-${bitFace ? 'face' : !bitOuverte ? (f.rpm || 0) > 30 ? 'entiere' : 'arret' : tubeAuFond() ? 'ouverte' : 'vide'}` : !sq && eclatee && cadreP.arret ? pivotBit.w > 0.5 ? 'bit-arret' : `pieces-${cadreP.arret}` : !sq && !descente && tubeParti(o.k) ? 'direct-parti' : C ? C.id : cle ? `${o.vueT ? 'tete' : 'direct'}-${cle}` : null, moment: cle ? uD : moment, xCassure: XB_CASSURE, rpm: f.rpm || 0, ecran: ecranAides,
