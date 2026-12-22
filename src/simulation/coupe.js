@@ -56,6 +56,7 @@ import { PSI_EAU, POSE, debitDe, pressionDe } from './pression-eau.js';
 import { creerCable } from './coupe-cable.js';
 import { COLLET, FREIN, PROF_SEQUENCE, T_ENSEMBLES, T_LONG, T_RANGS, T_SORTIE, avanceTrajet, boutDirect, cadreFuyant, cadrerSuivi, creerTrou, dureeTrajet, fuiteBit, hauteurVue, passageCollet, presenterEnsembles, retardCamera, sortirInterieur } from './coupe-trajet.js';
 import './coupe-trajet.css';
+import { creerEchelle } from './coupe-echelle.js';
 import { creerRegle } from './coupe-regle.js';
 import { ligneAuDoigt } from './coupe-ligne.js';
 import { coupARevoir, direEtapeGardee, lienCatalogue, suivreVues } from './coupe-commandes.js';
@@ -1236,6 +1237,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (teteOn) return;
     vueLibre.glisser(x + regleX);
   } });
+  const echelle = creerEchelle(vue); // barre « 5 cm » des vues de près, là où la règle n'est pas (coupe-echelle.js)
   function majRegle(vueT, carotte, xIci, nTiges, cachee = false) {
     cachee ||= !!seq && (CHAPITRES[seq.i]?.id === 'ecart' || CHAPITRES[seq.i]?.id === 'roulements'); // (à la surface et aux roulements, elle ne dit rien)
     cachee ||= !!seq && CHAPITRES[seq.i]?.id === 'ensembles' && seq.t > T_LONG && seq.t < T_RANGS; // (les trois rangs : la place va aux noms)
@@ -1332,7 +1334,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // à refaire la mise en page au milieu de l'image) ; tout de suite seulement si la règle vient de changer de côté ou d'état.
   let boite = null, boiteCl = '';
   const boiteRegle = () => { if (!boite || boiteCl !== regle.el.className) { boite = rectDans(regle.el); boiteCl = regle.el.className; } return boite; };
-  function relireTailles() { if (Math.abs(tReel - zonesT) < 0.25) return; zonesVue(); boite = null; if (!regle.el.hidden) boiteRegle(); }
+  function relireTailles() { if (Math.abs(tReel - zonesT) < 0.25) return; zonesVue(); boite = null; if (!regle.el.hidden) boiteRegle(); echelle.relire(); }
   /** Bords à l'écran du cylindre de rayon r autour de l'axe x de obj, au droit du point visé : les noms se posent dehors. */
   const bordsDe = (obj, r) => bordsCylindre(camera, obj, obj.worldToLocal(_p.copy(pivot)).x, r, lVue(), hVue());
   /** Noms à la fois, au plus : 3 quand la séquence joue (plus le mot du coup) ; arrêtée, ou hors séquence, 5 sur ordinateur et
@@ -2726,8 +2728,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (e > 0.001) { // vue « Pièces » : tout le carottier assemblé, du haut de l'overshot à la couronne, au milieu du cadre
       const x0 = X_LANCE - OV_ECART - Math.min(ovHaut, OV_VU) - 0.1, x1 = 0.12;
       const pres = 1.05 * base.hv * tanR / tanV / 2; // demi-largeur vue, de près
-      const lgT = -L_TUBE - X_LANCE, q = !sq // (bouton : trois arrêts de près, coupe-pieces.js ; tout, overshot, tête, bit : [x, demi-largeur vue])
-        ? arretsPieces(tPieces, pres, (x0 + x1) / 2, (x1 - x0 + 1.5) / 2, X_LANCE - OV_ECART / 2 - 0.3 * pres, pres, X_LANCE + 0.5 * lgT, Math.max(pres, 0.6 * lgT), -0.55, Math.min(pres, 1.25 * K_TROU))
+      const lgT = -L_TUBE - X_LANCE, demiT = Math.max(pres, 0.6 * lgT * Math.min(1, 0.5 + 0.5 * (tanH / Math.tan(0.52)))), q = !sq // (demiT : écran étroit, le haut de la tête d'abord ; bouton : trois arrêts de près, coupe-pieces.js ; tout, overshot, tête, bit : [x, demi-largeur vue])
+        ? arretsPieces(tPieces, pres, (x0 + x1) / 2, (x1 - x0 + 1.5) / 2, X_LANCE - OV_ECART / 2 - 0.3 * pres, pres, X_LANCE + Math.min(0.5 * lgT, 0.95 * demiT), demiT, -0.55, Math.min(pres, 1.25 * K_TROU))
         : sq.E || presenterEnsembles(T_ENSEMBLES, X_LANCE, pres); // la bit, trois rangs, la sortie du tube, puis le long de la carotte (coupe-trajet.js)
       if (!sq && sortie.pres > 0) { q.x = mixage(q.x, X_LANCE + 0.2 * pres, sortie.pres); q.large *= 1 - sortie.pres; } // de près sur la lance pendant que l'overshot l'accroche
       const dP = q.demi ? q.demi / tanR : Math.exp(mixage(Math.log(pres / tanR), Math.log((x1 - x0 + 1.5) / 2 / tanR), q.large));
@@ -2812,6 +2814,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (ombres && !vueT) suivreOmbre(e);
     vueLibre.ici(e > 0.5 ? null : sq?.ecart?.tete ? 0 : borne(trou.sous(vueT ? X_LANCE : xVueC) / prof, 0, 1)); // (repère : « ici » ; le réglage de l'écart se fait à la surface)
     majRegle(vueT, (e > 0.5 ? 1 : passe) * L_TUBE, xIci, nTiges, couronneOn || sq?.c.vue === 'pres' || (!!sq?.ecart && !sq.ecart.tete)); // (de tout près sur le bas : pas de règle, elle couvrirait les pièces)
+    echelle.maj({ on: (regle.el.hidden || regle.el.classList.contains('efface')) && !descente && enFuite < 0.02 && sq?.c.vue !== 'suivi', camera, pivot, objet: vueT ? groupeTete : tout, r: vueT ? TT.cadre.demi : R.trou + rang, parMetre: vueT ? 1 : ALLONGE, l: vueL, h: vueH, g: echTexte, dt: nomsVite ? 0 : dtReel, droite: couronneOn && !sq });
     if (descente && uD >= 1 && !descente.arrive) {
       const sens = descente.sens;
       prochainSens = -sens;
@@ -3373,7 +3376,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       ro?.disconnect();
       TT?.detruire(renderer);
       libererScene(scene, renderer); // (d'abord : après, les matières n'ont plus leurs textures partagées, qui gardaient tout l'ancien écran en mémoire)
-      for (const m of [roche, fondTrou, carotteM, cassure, couronneM, reperesBit, sortiesBit, prise, regle, aides]) m.liberer(); // [accroche A14]
+      for (const m of [roche, fondTrou, carotteM, cassure, couronneM, reperesBit, sortiesBit, prise, regle, aides, echelle]) m.liberer(); // [accroche A14]
       renderer?.dispose();
       renderer?.forceContextLoss?.();
       renderer = null; ctx.renderer = null;
