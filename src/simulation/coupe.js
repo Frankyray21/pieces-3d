@@ -2400,7 +2400,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       carottier.position.y = rang;
       couronne.position.x = 0; alesoir.position.x = 0;
     } else {
-      overshot.position.y = TI.g.position.y = sq?.pos?.yTi || 0; carottier.position.y = 0; // (yTi : tube plein rangé à côté, au collet) couronne.position.x = 0; alesoir.position.x = 0;
+      overshot.position.y = TI.g.position.y = sq?.pos?.yTi || 0; carottier.position.y = 0; couronne.position.x = 0; alesoir.position.x = 0; // (yTi : tube plein rangé à côté, au collet)
     }
     // cliquets de levage (lifting dogs) de l'overshot du catalogue : ils s'écartent sur la tête de la lance du tube en place
     // (ou du tube plein qu'il remonte), puis la tiennent ; vue éclatée : fermés
@@ -2634,7 +2634,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const pres = 1.05 * base.hv * tanR / tanV / 2; // demi-largeur vue, de près
       const lgT = -L_TUBE - X_LANCE, q = !sq // (bouton : trois arrêts de près, coupe-pieces.js ; tout, overshot, tête, bit : [x, demi-largeur vue])
         ? arretsPieces(tPieces, pres, (x0 + x1) / 2, (x1 - x0 + 1.5) / 2, X_LANCE - OV_ECART / 2 - 0.3 * pres, pres, X_LANCE + 0.5 * lgT, Math.max(pres, 0.6 * lgT), -0.55, Math.min(pres, 1.25 * K_TROU))
-        : sq.E || presenterEnsembles(T_ENSEMBLES, X_LANCE, pres); // la bit, tout, trois rangs, la sortie du tube, puis de près le long de la carotte (presenterEnsembles, coupe-trajet.js)
+        : sq.E || presenterEnsembles(T_ENSEMBLES, X_LANCE, pres); // la bit, trois rangs, la sortie du tube, puis le long de la carotte (coupe-trajet.js)
       if (!sq && sortie.pres > 0) { q.x = mixage(q.x, X_LANCE + 0.2 * pres, sortie.pres); q.large *= 1 - sortie.pres; } // de près sur la lance pendant que l'overshot l'accroche
       const dP = Math.exp(mixage(Math.log(pres / tanR), Math.log((x1 - x0 + 1.5) / 2 / tanR), q.large));
       cadreP.x = q.x; cadreP.demi = dP * tanR; cadreP.passe = q.passe; cadreP.arret = q.arret || 0;
