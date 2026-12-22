@@ -1196,7 +1196,8 @@ export function creerRecupDR(ctx) {
 
   // Passage de l'étape 5 au vidage (comme la STM-1500, e.dVid et PIED_VID) : pas faits (dVid)
   // continués, pied qui part le premier fixé (premierPas) ; sans cela les pieds sautaient au départ (12 à 13 cm)
-  const PIED_VID = 1, PIED_DEP = 0, PIED_R2 = 0;
+  // (étape 5 : pied droit d'abord, quel que soit le chemin fait avant ; les paliers au mât sont réglés pour ce départ)
+  const PIED_VID = 1, PIED_DEP = 0, PIED_R2 = 0, PIED_E5 = 1;
   // début des paliers au mât (aller : descente sur la marche, puis au plancher, pied gauche d'abord, le second 0,1 s
   // avant le palier, sinon pic de 8 cm au pied droit ; retour : montée sur le plancher secondaire, pied droit d'abord, 0,04 s avant ;
   // la montée sur la marche tombe d'elle-même dans son palier, un premierPas y faisait sauter le pied). Valeurs d'aspect.
@@ -1433,6 +1434,8 @@ export function creerRecupDR(ctx) {
     // départ du retour (RC.dep) : pied qui part fixé, comme au départ du vidage ; la marche au mât ne dépend plus des
     // pas faits à la table (valeur d'aspect)
     if (e.etape === 4 && tDepPrec !== null && tDepPrec < RC.dep && t >= RC.dep && t - tDepPrec < 0.2) premierPas(pasAide, PIED_DEP);
+    // étape 5, quand il quitte son poste pour entrer (PO.e2) : même départ quel que soit le chemin fait avant
+    if (e.etape === 4 && tDepPrec !== null && tDepPrec < PO.e2 && t >= PO.e2) premierPas(pasAide, PIED_E5);
     // paliers au mât (tube arrêté, il change de niveau) : il part arrêté ; pied qui part fixé (celui du côté où il va)
     if (e.etape === 4 && tDepPrec !== null && t - tDepPrec < 0.2) for (const [tp, i] of PIEDS_PALIER) if (tDepPrec < tp && t >= tp) premierPas(pasAide, i);
     tDepPrec = e.etape === 4 ? t : null;

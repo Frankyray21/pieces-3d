@@ -581,6 +581,9 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
       // (au-dessus du bord tant qu'il ne l'a pas franchi ; devant : jusqu'à la place de la pose, décalée s'il le faut,
       // caleBord : un pied qui se pose en bas, au pied de la marche, ne reste pas levé au-dessus du dessus)
       if (sd) h = Math.max(h, solPied(sd, x, z, yaw, true, ux, uz, Math.max(0, Math.min(devant, (lx - x) * ux + (lz - z) * uz)), arriere));
+      // (sol adouci, DR1500-U : le pied qui descend une marche reste au-dessus tant que sa semelle y est ; il passait 13 à
+      // 15 cm sous le dessus, à travers)
+      else if (st && rho > 0.4 && h0 - h1 > 0.08) h = Math.max(h, solPied(sol, x, z, yaw, false));
       if (fixe) {
         // (talon qui attaque, pointe levée de ATTAQUE × ks : la cheville est un peu plus haute et un peu en arrière)
         const ta = ATTAQUE * ks, dfa = TALON * Math.cos(ta) - CHEVILLE * Math.sin(ta) - TALON, at = out.atterrit[i];
