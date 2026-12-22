@@ -25,18 +25,20 @@ const CEINTURE = { large: 2.5 * IN, epais: 5, long: 330 };
 const rivets = [[1, RIVET.bas], [-1, RIVET.bas], [1, RIVET.haut], [-1, RIVET.haut]].map(([s, y]) => ({ s, y, x: s * (large(y) / 2 - AILE / 2 - 0.1), bas: y < H / 2 }));
 
 // ------------------------------------------------------------------ matières
+let dessin = null;
 const cache = new Map(), CARREAU = 78; // côté du carreau de matière, en mm
 /** Cuir pleine fleur : pores et cellules du grain, éraflures, poussière dans les sillons. Reflet mat et large, sans vernis. */
-function cuir(nom, color, roughness, dessin, fini) {
+function cuir(nom, color, roughness, fini) {
   if (!cache.has(nom)) {
-    const m = new THREE.MeshPhysicalMaterial({ color, roughness, metalness: 0, specularIntensity: 0.4, vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...cartes(dessin) });
+    dessin ??= cartes({ graine: 5, cellule: 10, eraflures: 520 });
+    const m = new THREE.MeshPhysicalMaterial({ color, roughness, metalness: 0, specularIntensity: 0.4, vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...dessin });
     m.name = nom;
     cache.set(nom, withFinish(m, 'cast', { fine: 0, wave: 0.03, rough: 0.1, tint: 0.1, fs: 42, cs: 16, env: 1, tache: 0.8, ...fini }));
   }
   return cache.get(nom);
 }
-const brun = () => cuir('cuir_etui', 0x765339, 0.86, { graine: 5, cellule: 10, eraflures: 520 });
-const noir = () => cuir('cuir_ceinture', 0x3a3633, 0.8, { graine: 23, cellule: 8, eraflures: 320 }, { env: 1.3 });
+const brun = () => cuir('cuir_etui', 0x765339, 0.86);
+const noir = () => cuir('cuir_ceinture', 0x3a3633, 0.8, { env: 1.3 });
 
 // ------------------------------------------------------------------ nappe de cuir
 /** Suite de stations de 0 à l (mm) : serrées près des deux bords, où la tranche s'arrondit. */

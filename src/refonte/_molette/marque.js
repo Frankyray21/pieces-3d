@@ -1,6 +1,5 @@
 // Marquage en relief des outils forgés : lettres à flancs en dépouille, comme sorties d'une matrice, posées sur la face y = 0 et lues d'en haut.
 import * as THREE from 'three';
-import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import G from './glyphes.js';
 
 function formes(c) {
@@ -40,7 +39,16 @@ export function relief(texte, h, saillie = 0.5, { pied = 0.3, courbe = 5, gris =
   // Dessus des lettres poli par la main, pied encrassé.
   const col = pos.map((_, i) => gris * (0.55 + 0.45 * Math.min(1, Math.max(0, pos[i - (i % 3) + 1] * 1000 / saillie))));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  const g = toCreasedNormals(geo, 0.75);
-  g.setIndex([...Array(pos.length / 3).keys()]); g.userData.edgeAngle = 179;
-  return g;
+  // Normales adoucies entre facettes voisines de moins de 43°, vives au-delà ; coordonnées au micron pour retrouver les voisines.
+  const n = pos.length / 3, F = new Float32Array(n), voisins = new Map(), nor = new Float32Array(n * 3), u = new THREE.Vector3(), v = new THREE.Vector3(), cle = (i) => (Math.round((pos[i * 3] + 0.1) * 1e6) * 1e4 + Math.round((pos[i * 3 + 1] + 0.001) * 1e6)) * 1e5 + Math.round((pos[i * 3 + 2] + 0.02) * 1e6);
+  for (let i = 0; i < n; i += 3) {
+    u.fromArray(pos, i * 3 + 3).sub(v.fromArray(pos, i * 3)); const w = new THREE.Vector3().fromArray(pos, i * 3 + 6).sub(v); u.cross(w).normalize(); F.set([u.x, u.y, u.z], i);
+    for (let k = i; k < i + 3; k++) { const c = cle(k), l = voisins.get(c); if (l) l.push(i); else voisins.set(c, [i]); }
+  }
+  for (let k = 0; k < n; k++) {
+    const i = k - (k % 3); u.set(0, 0, 0); for (const j of voisins.get(cle(k))) if (F[i] * F[j] + F[i + 1] * F[j + 1] + F[i + 2] * F[j + 2] > 0.73) { u.x += F[j]; u.y += F[j + 1]; u.z += F[j + 2]; }
+    u.normalize(); nor.set([u.x, u.y, u.z], k * 3);
+  }
+  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setIndex([...Array(n).keys()]); geo.userData.edgeAngle = 179;
+  return geo;
 }

@@ -17,11 +17,10 @@ function trait(A, x, y, l, a, c, v) {
   for (let s = 0; s < l; s++) { const f = v * sin((PI * (s + 0.5)) / l); x += cos(a); y += sin(a); a += c; const i = floor(x), j = floor(y), u = x - i, w = y - j;
     A[(j & M) * N + (i & M)] += f * (1 - u) * (1 - w); A[(j & M) * N + ((i + 1) & M)] += f * u * (1 - w); A[((j + 1) & M) * N + (i & M)] += f * (1 - u) * w; A[((j + 1) & M) * N + ((i + 1) & M)] += f * u * w; }
 }
-const texture = (data, srgb = false) => { const t = new THREE.DataTexture(data, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; return t; };
-const oct = (v) => max(0, min(255, Math.round(v * 255)));
+const texture = (data, srgb = false) => { const t = new THREE.DataTexture(new Uint8Array(data.buffer), N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; return t; };
 function normales(H, force) {
-  const D = new Uint8Array(N * N * 4);
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, gx = (H[j * N + ((i + 1) & M)] - H[j * N + ((i - 1) & M)]) * force, gy = (H[((j + 1) & M) * N + i] - H[((j - 1) & M) * N + i]) * force, l = 1 / hypot(gx, gy, 1); D[k * 4] = oct(0.5 - 0.5 * gx * l); D[k * 4 + 1] = oct(0.5 - 0.5 * gy * l); D[k * 4 + 2] = oct(0.5 + 0.5 * l); D[k * 4 + 3] = 255; }
+  const D = new Uint8ClampedArray(N * N * 4);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, gx = (H[j * N + ((i + 1) & M)] - H[j * N + ((i - 1) & M)]) * force, gy = (H[((j + 1) & M) * N + i] - H[((j - 1) & M) * N + i]) * force, l = 1 / Math.sqrt(gx * gx + gy * gy + 1); D[k * 4] = 255 * (0.5 - 0.5 * gx * l); D[k * 4 + 1] = 255 * (0.5 - 0.5 * gy * l); D[k * 4 + 2] = 255 * (0.5 + 0.5 * l); D[k * 4 + 3] = 255; }
   return texture(D);
 }
 /** Coordonnées de matière : chaque triangle est projeté sur le plan qu'il regarde ; mm : côté du carreau ; d : décalage. */
@@ -54,11 +53,11 @@ export function acier({ graine = 1, rayures = 900, piqures = 0, voile = 0.5, rel
     const a = 0.6 + 3.2 * r() ** 5, e = 0.7 + 0.6 * r(), b = floor(a * 2.2 + 2), g0 = r() * 6;
     for (let j = -b; j <= b; j++) for (let k = -b; k <= b; k++) { const t = Math.atan2(j, k), d = hypot(k * e, j / e) / (a * (1 + 0.22 * sin(3 * t + g0) + 0.15 * sin(5 * t + 2 * g0))), q = ((floor(y) + j) & M) * N + ((floor(x) + k) & M); const v = d < 1 ? 1 : max(0, 1.9 - d) * 0.32; if (v > S[q]) S[q] = v; }
   }
-  const D = new Uint8Array(n * 4), O = new Uint8Array(n * 4);
+  const D = new Uint8ClampedArray(n * 4), O = new Uint8ClampedArray(n * 4);
   for (let k = 0; k < n; k++) {
     const film = voile * max(0, min(1, 0.42 + F[k] * 1.5 + G[k] * 0.5)), rs = S[k], ry = min(1, R[k]), t = 0.985 - 0.13 * film + 0.03 * G[k] - 0.1 * ry, w = 0.85 + G[k];
-    D[k * 4] = oct(t * (1 - rs) + rs * 0.42 * w); D[k * 4 + 1] = oct(t * (1 - 0.012 * film) * (1 - rs) + rs * 0.27 * w); D[k * 4 + 2] = oct(t * (1 - 0.05 * film) * (1 - rs) + rs * 0.18 * w); D[k * 4 + 3] = 255;
-    O[k * 4 + 1] = oct(min(1, 0.42 + 0.42 * film + 0.35 * ry + 0.12 * G[k] + 0.6 * rs)); O[k * 4 + 2] = oct(1 - 0.12 * film - 0.85 * rs); O[k * 4 + 3] = 255;
+    D[k * 4] = 255 * (t * (1 - rs) + rs * 0.42 * w); D[k * 4 + 1] = 255 * (t * (1 - 0.012 * film) * (1 - rs) + rs * 0.27 * w); D[k * 4 + 2] = 255 * (t * (1 - 0.05 * film) * (1 - rs) + rs * 0.18 * w); D[k * 4 + 3] = 255;
+    O[k * 4 + 1] = 255 * (min(1, 0.42 + 0.42 * film + 0.35 * ry + 0.12 * G[k] + 0.6 * rs)); O[k * 4 + 2] = 255 * (1 - 0.12 * film - 0.85 * rs); O[k * 4 + 3] = 255;
     H[k] = 0.08 * G[k] - 0.5 * ry - 0.85 * rs;
   }
   const orm = texture(O);
@@ -70,15 +69,15 @@ export function cuir({ graine = 5, cellule = 11, eraflures = 260 } = {}) {
   const r = hasard(graine), n = N * N, H = new Float32Array(n), F = new Float32Array(n), G = new Float32Array(n), E = new Float32Array(n), W = new Float32Array(n), c = floor(N / cellule), px = new Float32Array(c * c).map(r), py = new Float32Array(c * c).map(r), ph = new Float32Array(c * c).map(r);
   bruit(F, 7, 0.5, r); bruit(F, 19, 0.45, r); bruit(F, 60, 0.35, r); bruit(G, 512, 1, r); bruit(W, 48, 1, r); bruit(W, 90, 0.6, r);
   for (let i = 0; i < eraflures; i++) { const a = r() * PI * 2; trait(E, r() * N, r() * N, 14 + 120 * r() * r(), a, (r() - 0.5) * 0.02, 0.3 + 0.7 * r() ** 2); }
-  const D = new Uint8Array(n * 4), O = new Uint8Array(n * 4);
+  const D = new Uint8ClampedArray(n * 4), O = new Uint8ClampedArray(n * 4);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const k = j * N + i, x = ((i + 5 * W[k]) / N) * c, y = ((j - 5 * W[(k + 33333) % n]) / N) * c, ix = floor(x), iy = floor(y); let d1 = 9, d2 = 9, id = 0;
     for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const q = ((iy + b + c) % c) * c + ((ix + a + c) % c), dx = ix + a + px[q] - x, dy = iy + b + py[q] - y, d = dx * dx + dy * dy; if (d < d1) { d2 = d1; d1 = d; id = q; } else if (d < d2) d2 = d; }
     const s = min(1, (Math.sqrt(d2) - Math.sqrt(d1)) * 3.2), sillon = 1 - s, e = min(1, E[k]), po = max(0, min(1, 0.3 + 1.3 * F[k])), t = (0.88 + 0.05 * ph[id] + 0.12 * F[k] + 0.1 * G[k]) * (1 - 0.17 * sillon * (0.5 + F[k])) + 0.3 * e;
     H[k] = (0.5 + 0.5 * F[k]) * s + 0.2 * ph[id] + 0.3 * G[k] - 0.35 * e;
     const g = 0.1 * po * (0.5 + sillon);                                        // poussière grise, surtout dans les sillons
-    D[k * 4] = oct(t * (1 - g) + 0.62 * g); D[k * 4 + 1] = oct(t * (1 - g) + 0.62 * g + 0.02 * g); D[k * 4 + 2] = oct(t * (1 - g) + 0.66 * g); D[k * 4 + 3] = 255;
-    O[k * 4 + 1] = oct(0.7 + 0.2 * sillon + 0.12 * F[k] + 0.15 * po + 0.1 * e); O[k * 4 + 2] = 0; O[k * 4 + 3] = 255;
+    D[k * 4] = 255 * (t * (1 - g) + 0.62 * g); D[k * 4 + 1] = 255 * (t * (1 - g) + 0.62 * g + 0.02 * g); D[k * 4 + 2] = 255 * (t * (1 - g) + 0.66 * g); D[k * 4 + 3] = 255;
+    O[k * 4 + 1] = 255 * (0.7 + 0.2 * sillon + 0.12 * F[k] + 0.15 * po + 0.1 * e); O[k * 4 + 2] = 0; O[k * 4 + 3] = 255;
   }
   const orm = texture(O);
   return { map: texture(D, true), roughnessMap: orm, normalMap: normales(H, 0.5) };

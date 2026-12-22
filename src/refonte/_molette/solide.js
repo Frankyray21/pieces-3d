@@ -32,23 +32,35 @@ export function contour(pts, pas = 0.35) {
   return out;
 }
 
-/** Distance signée à un polygone (mémorise le dernier point : une colonne de la grille ne coûte qu'un calcul). */
-export function distance(poly) {
-  const n = poly.length, S = new Float64Array(n * 5);
+/**
+ * Distance signée à un polygone. Le plan est quadrillé : chaque carreau retient, à sa première lecture, les seuls côtés qui
+ * peuvent y être les plus proches, et s'il est tout entier dedans ou dehors. Le dernier point est mémorisé (une colonne de la
+ * grille ne coûte qu'un calcul).
+ */
+export function distance(poly, carreau = 2) {
+  const n = poly.length, S = new Float64Array(n * 5), cases = new Map(), demi = carreau * Math.SQRT1_2;
   poly.forEach(([x, y], i) => { const [u, v] = poly[(i + 1) % n], dx = u - x, dy = v - y; S.set([x, y, dx, dy, 1 / (dx * dx + dy * dy || 1)], i * 5); });
+  let tour = 0; for (let i = 0; i < n; i++) { const [x, y] = poly[i], [u, v] = poly[(i + 1) % n]; tour += x * v - u * y; } // sens de parcours
+  const carre = (x, y, i) => { const px = x - S[i], py = y - S[i + 1], dx = S[i + 2], dy = S[i + 3]; let t = (px * dx + py * dy) * S[i + 4]; t = t < 0 ? 0 : t > 1 ? 1 : t; const ex = px - dx * t, ey = py - dy * t; return ex * ex + ey * ey; };
+  const dedans = (x, y) => { let o = false; for (let i = 0; i < n * 5; i += 5) { const px = x - S[i], py = y - S[i + 1], dy = S[i + 3]; if ((py < 0) !== (py - dy < 0) && px < (S[i + 2] * py) / dy) o = !o; } return o; };
   let lx = NaN, ly = NaN, ld = 0;
   return (x, y) => {
     if (x === lx && y === ly) return ld;
-    let d = 1e18, dedans = false;
-    for (let i = 0; i < n * 5; i += 5) {
-      const px = x - S[i], py = y - S[i + 1], dx = S[i + 2], dy = S[i + 3];
-      let t = (px * dx + py * dy) * S[i + 4]; t = t < 0 ? 0 : t > 1 ? 1 : t;
-      const ex = px - dx * t, ey = py - dy * t, q = ex * ex + ey * ey;
-      if (q < d) d = q;
-      if ((py < 0) !== (py - dy < 0) && px < (dx * py) / dy) dedans = !dedans;
+    const a = floor(x / carreau), b = floor(y / carreau), cle = (a + 2000) * 4096 + b + 2000; let c = cases.get(cle);
+    if (!c) {
+      const cx = (a + 0.5) * carreau, cy = (b + 0.5) * carreau, D = []; let m = 1e18;
+      for (let i = 0; i < n; i++) { D.push(sqrt(carre(cx, cy, i * 5))); m = min(m, D[i]); }
+      c = { cotes: D.map((d, i) => (d <= m + 2 * demi + 1e-9 ? i * 5 : -1)).filter((i) => i >= 0), sens: m > demi + 1e-9 ? (dedans(cx, cy) ? -1 : 1) : 0 };
+      cases.set(cle, c);
+    }
+    let d = 1e18, k = 0; for (const i of c.cotes) { const q = carre(x, y, i); if (q < d) { d = q; k = i; } }
+    let s = c.sens;
+    if (!s) { // le côté le plus proche donne le sens, sauf en face d'un sommet
+      const px = x - S[k], py = y - S[k + 1], t = (px * S[k + 2] + py * S[k + 3]) * S[k + 4];
+      s = t > 1e-6 && t < 1 - 1e-6 ? ((S[k + 2] * py - S[k + 3] * px) * tour > 0 ? -1 : 1) : dedans(x, y) ? -1 : 1;
     }
     lx = x; ly = y;
-    return (ld = dedans ? -sqrt(d) : sqrt(d));
+    return (ld = sqrt(d) * s);
   };
 }
 

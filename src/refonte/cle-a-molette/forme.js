@@ -8,7 +8,7 @@
 // p = 0 : fond de la bouche, sur lequel la mâchoire mobile coulisse.
 // Repère 3D : X = −v, Y = épaisseur, Z = L/2 − u (tête vers −Z).
 import * as THREE from 'three';
-import { axe, boite, contour, croiser, distance, lisse, mailler, oter, unir } from '../_molette/solide.js';
+import { axe, boite, contour, croiser, distance, lisse, mailler, oter, unir, volume } from '../_molette/solide.js';
 
 const { abs, hypot, max, min, sin, cos, PI } = Math;
 export const L = 304.8, LARGEUR = 67.7, EPAIS = 16.4, D_MOLETTE = 17.9, ANGLE = (22.5 * PI) / 180, OUVERTURE = 25.3;
@@ -88,6 +88,7 @@ export function corps() {
     const x = P.getX(i) * 1000, z = P.getZ(i) * 1000, dx = (couche(x + e, z) - couche(x - e, z)) / (2 * e), dz = (couche(x, z + e) - couche(x, z - e)) / (2 * e), nx = N.getX(i) / dx;
     n.set(nx, N.getY(i), N.getZ(i) - nx * dz).normalize(); P.setX(i, couche(x, z) / 1000); N.setXYZ(i, n.x, n.y, n.z);
   }
+  geo.userData.cm3 = volume(geo);
   return geo;
 }
 

@@ -52,7 +52,7 @@ export function cotes(g, ms = COTES[g][7]) {
   c.arr = min(0.075 * S, c.T * 0.24);                               // arrondi des arêtes des têtes
   // Centre de la fourche : le point le plus avancé des becs arrondis est à z = 0.
   c.zf = 0; const tete = fourche(c), plan = (x, z) => tete.ouvrir(tete.disque(x, z), x, z); let z0 = 0;
-  for (let i = -300; i <= 300; i++) { const x = (i / 300) * c.R; let a = -1.05 * c.R, b = a; while (b < z0 + 0.02 * c.R && plan(x, b) > 0) { a = b; b += 0.01 * c.R; } if (plan(x, b) > 0) continue; for (let k = 0; k < 14; k++) { const m = (a + b) / 2; if (plan(x, m) > 0) a = m; else b = m; } z0 = min(z0, b); }
+  for (let i = -150; i <= 150; i++) { const x = (i / 150) * c.R; let a = -1.05 * c.R, b = a; while (b < z0 + 0.04 * c.R && plan(x, b) > 0) { a = b; b += 0.02 * c.R; } if (plan(x, b) > 0) continue; for (let k = 0; k < 14; k++) { const m = (a + b) / 2; if (plan(x, m) > 0) a = m; else b = m; } z0 = min(z0, b); }
   c.zf = -z0;
   // Centre de l'œil une fois plié, puis longueur à plat du col.
   const bout = (c.Ro - c.arr) * cos(INCLINAISON) + (c.Tb / 2 - c.arr) * sin(INCLINAISON) + c.arr;
@@ -128,7 +128,7 @@ export function forge(c) {
   for (let k = 0; k < 9000; k++) {
     const [gx, gz] = grad(x, z); brut.push([x, z, gx, gz]);
     x += -gz * pas; z += gx * pas;
-    for (let q = 0; q < 3; q++) { const [ux, uz] = grad(x, z), d = plan(x, z); x -= ux * d; z -= uz * d; }
+    const [ux, uz] = grad(x, z); for (let q = 0; q < 3; q++) { const d = plan(x, z); x -= ux * d; z -= uz * d; }
     if (k > 20 && hypot(x + m, z - zm) < pas * 0.8) break;
   }
   const C = [], stations = []; { const n = 9, p = 0.1 * S; for (let k = 0; k <= 9; k++) stations.push(za + p * k, zb - p * k); for (let k = 1; k < n; k++) stations.push(za + 9 * p + ((zb - za - 18 * p) * k) / n); stations.sort((a, b) => a - b); }
