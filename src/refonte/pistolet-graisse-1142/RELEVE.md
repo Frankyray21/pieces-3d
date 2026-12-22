@@ -1,0 +1,13 @@
+# Pistolet à graisse Lincoln 1142 : relevé
+
+Sources : photo du produit (`pages/P01.webp`, trois quarts, en perspective, redressée de 41° pour mesurer), page de cotes `P02`,
+données publiées reprises dans la fiche. Aucun plan.
+
+- **Écrit (publié ou page P02)** : 552,5 mm hors tout ; corps Ø 57 × 278 mm ; levier 316 mm ; axes A, B, C (entraxe A–C 48,4 mm,
+  A–B 37 mm) ; poignée en T de 60 mm ; collet Ø 68 mm ; course 15,9 mm ; bouchon six pans 7/16 po ; coupleur 9/16 po, Ø 15 × 34 mm.
+- **Mesuré sur la photo redressée (0,8 mm par pixel, ±5 %)** : bouchon arrière en cône derrière une jupe à bord roulé ; levier en U de
+  hauteur presque constante (27 mm), coupé en biais au bout, qui passe à la poignée tubulaire par un décrochement ; place de
+  « LINCOLN » et de « CAUTION » ; tour du piston, nervure, bossages de sortie et du bouchon ; coudes de la rallonge.
+- **Supposé** : intérieur de la tête (alésage et canaux, sans clapets), piston Ø 9,5 mm, épaisseurs des tôles (2 et 1,7 mm), têtes des
+  axes, poussoir, ressort, fentes du coupleur (caché par un bouton sur la photo).
+- Les petites lignes sous « CAUTION » sont illisibles sur la photo : dessinées en tirets, sans texte inventé.
