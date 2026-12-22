@@ -63,6 +63,12 @@ function machine311() {
   return (M311 = { model, rig, plant, scene, CIBLE, hauteurToit });
 }
 
+/** Télécommande, câble, opérateur et aide aux places de la page (main.js), pour un marquage en (x, z). */
+const postes = ({ x, z }) => ({
+  telecommande: { x: x + 4.0, z: 1.7, r: 0.5, quoi: 'obstacle' }, cable: { x: x + 4.6, z: 2.2, r: 0.45, quoi: 'obstacle' },
+  operateur: { x: x + 4.46, z: 1.89, r: 0.55, quoi: 'personne' }, aide: { x: x + 5.75, z: z - 2.35, r: 0.55, quoi: 'personne' },
+});
+
 /** Machine, console et partie neuves pour un scénario ; mêmes départs que la page (main.js, lancer). */
 function lancer(id) {
   const { model, rig, plant, scene, CIBLE, hauteurToit } = machine311();
@@ -80,7 +86,10 @@ function lancer(id) {
   const a0 = pilote.axeForage().point.clone();
   const poser = (P) => { for (const [k, v] of Object.entries(P)) rig.set(k, v); rig.apply(); };
   const transport = { tilt: TILT_APPUI, ext: EXT_TRANSPORT, roll: 0, shift: 0, stingUpL: 0, stingUpR: 0, stingDnL: 0, stingDnR: 0, outL: 0.24, outR: 0.24, jackL: 0.18, jackR: 0.18, front: 0 };
-  Object.assign(pilote.etat.pose, { x: CIBLE.x - a0.x, z: CIBLE.z - a0.z - (def.depart === 'sur-cible' ? 0.03 : 0), heading: 0 });
+  // « Déplacer » part à 13 m du trou, comme la page ; les autres sont au trou
+  const loin = id === 'deplacer';
+  Object.assign(pilote.etat.pose, loin ? { x: CIBLE.x - a0.x - 13, z: 0, heading: 0 }
+    : { x: CIBLE.x - a0.x, z: CIBLE.z - a0.z - (def.depart === 'sur-cible' ? 0.03 : 0), heading: 0 });
   pilote.oublierContacts(); pilote.poser(); poser(transport); train.depart('transport'); rig.apply();
   if (def.depart === 'sur-cible') def.swingCible = 4 * DEG;
   if (['forage', 'fin-marteau', 'fore', 'forage-en-cours'].includes(def.depart)) {
@@ -97,10 +106,18 @@ function lancer(id) {
   // axe de forage au sol et marquage : 15 cm à côté de l'axe, une fois le mât dressé et le Swing fait
   const axe = () => { const { point } = pilote.axeForage(); return point; };
   const cibleZ = { v: null };
+  // axe de forage qu'aura le mât une fois dressé, articulation et cap compris (main.js, axeMonde)
+  const axeCouche = () => {
+    const p = pilote.etat.pose, g = rig.get('front'), z0 = a0.z + rig.get('shift');
+    const ax = a0.x * Math.cos(g) + z0 * Math.sin(g), az = -a0.x * Math.sin(g) + z0 * Math.cos(g), c = Math.cos(p.heading), sn = Math.sin(p.heading);
+    return { x: p.x + ax * c + az * sn, z: p.z - ax * sn + az * c };
+  };
   const ctx = {
     def, s, eris, train, pilote, etat: pilote.etat, e: train.etat(), quand: new Map(), seq: 0, rangees: [],
     vu: (t) => ctx.quand.has(t), apres: (a, b) => ctx.quand.has(b) && (ctx.quand.get(a) ?? -1) > ctx.quand.get(b),
-    v: (b) => rig.get(b), surCible: () => true, ecartCible: () => 0,
+    v: (b) => rig.get(b),
+    surCible: (tol) => { if (!loin) return true; const p = axeCouche(); return Math.hypot(p.x - CIBLE.x, p.z - CIBLE.z) <= tol; },
+    ecartCible: () => (loin ? axeCouche().x - CIBLE.x : 0),
     ecartLateral: () => { if (cibleZ.v === null) cibleZ.v = axe().z + 0.15; return cibleZ.v - axe().z; },
     sol: () => groundClearance(rig, 'ext'),
     contact: (a) => pilote.etat.contact.get(a) === 1 && (!a.startsWith('sting') || pilote.jeuElinde(a) <= pilote.JEU_APPUI),
@@ -121,11 +138,14 @@ function lancer(id) {
     }
   };
   pilote.on((e) => {
+    if (e.type === 'klaxon') ctx.klaxon = ctx.klaxonDepuisArret = true;
     ctx.quand.set(e.type, ++ctx.seq);
     if (e.type === 'separe') ctx.quand.set(`separe-${e.joint}`, ctx.seq);
     if (e.type === 'tige-rangee') ctx.rangees.push(e.item);
     partie.evenement(e);
+    if (e.type === 'depart') ctx.klaxonDepuisArret = false;
   });
+  if (loin) pilote.setObstacles(() => Object.values(postes(CIBLE)));
   const guide = creerGuide({ eris, ctx, partie: () => partie, def: () => def });
   return { def, eris, s, train, pilote, ctx, partie, guide, monde, rig };
 }
@@ -165,7 +185,7 @@ function suivre(B, { max = 1500, incident = null } = {}) {
           case 'relacher': stick(g.side, 0, 0); break;
           case 'axe': { const on = !g.bref || tG % 0.85 < 0.3; stick(g.side, on ? g.x : 0, on ? g.y : 0, g.lent); break; }
           case 'tp': stick('R', g.x, g.y); if (tG > 0.9 && coup) eris.bouton('R', g.id); break;
-          case 'ui': if (g.sel.includes('diag')) ctx.panne.corrigee = true; else if (g.sel === '#m-signaler') ctx.signale = true; else return `étape ${etape + 1} : ${g.sel}`; break;
+          case 'ui': if (g.sel.includes('diag')) ctx.panne.corrigee = true; else if (g.sel === '#m-signaler') ctx.signale = true; else if (g.sel === '#m-zone') ctx.zoneLibre = ++ctx.seq; else return `étape ${etape + 1} : ${g.sel}`; break;
           default: return `étape ${etape + 1} : geste hors console ${g.k}`;
         }
       }
@@ -185,7 +205,7 @@ function suivre(B, { max = 1500, incident = null } = {}) {
 
 const a = (k) => (B) => B.partie.etape === k - 1; // à l'étape k (numérotée comme à l'écran)
 const cas = [
-  ...['mise-en-place', 'forer', 'ajouter', 'remonter', 'alarme', 'urgence'].map((id) => ({ nom: id, id, propre: true })),
+  ...['deplacer', 'mise-en-place', 'forer', 'ajouter', 'remonter', 'alarme', 'urgence'].map((id) => ({ nom: id, id, propre: true })),
 ];
 
 // ---------------------------------------------------------------- fausses manœuvres
@@ -264,6 +284,61 @@ if (SEUL ? SEUL === 'rouler' : PART === 1 && !T_SEULE) {
     const bon = ok(r);
     if (!bon) echecs++;
     console.log(`${bon ? '✓' : '✕'} rouler, ${nom} : ${r.d.toFixed(2)} m, ${[...new Set(r.ev)].join(' ') || 'rien'}, « ${r.msg} »`);
+  }
+}
+
+// ---------------------------------------------------------------- personnes et obstacles sur le chemin (p. 39 ; p. 161, étape 4)
+/** Écart (m) entre l'emprise au sol de la foreuse (deux châssis, points de pilote.emprise) et un point ; 0 dessous. */
+function ecartEmprise(pilote, o) {
+  const p = pilote.emprise();
+  let d = Infinity;
+  for (const P of [[p[0], p[2], p[3], p[1]], [p[4], p[6], p[8], p[9], p[7], p[5]]]) {
+    let dedans = true;
+    for (let i = 0; i < P.length; i++) {
+      const [ax, az] = P[i], [bx, bz] = P[(i + 1) % P.length], ux = bx - ax, uz = bz - az;
+      if (ux * (o.z - az) - uz * (o.x - ax) < 0) dedans = false;
+      const k = Math.min(1, Math.max(0, ((o.x - ax) * ux + (o.z - az) * uz) / (ux * ux + uz * uz)));
+      d = Math.min(d, Math.hypot(o.x - ax - k * ux, o.z - az - k * uz));
+    }
+    if (dedans) return 0;
+  }
+  return d;
+}
+/** Roule vers l'opérateur depuis le trou, machine décalée de dz (m) sur le côté : la fonction id, tenue sec secondes. */
+function foncer({ dz = 0, dx = 0, sec = 15, id = 'tram-forward', autres = {} } = {}) {
+  const B = lancer('deplacer'), { eris, s, pilote, partie, rig } = B, ev = [];
+  const O = { ...postes(machine311().CIBLE), ...autres };
+  pilote.setObstacles(() => Object.values(O));
+  pilote.on((x) => { if (x.type === 'collision') ev.push(x.quoi); });
+  Object.assign(s, { mode: 'tram', modeKey: false }); s.ampli = { L: { x: 1, y: 1 }, R: { x: 1, y: 1 } };
+  pilote.etat.pose.x += 13 + dx; pilote.etat.pose.z += dz; pilote.poser(); rig.apply();
+  const x0 = pilote.etat.pose.x, touche = new Map();
+  const tenirAxe = (f, t) => {
+    eris.tramEnable(true);
+    const [side, sx, sy] = sensDe(B, f);
+    for (let k = 0; k < t; k += DT) {
+      eris.stick(side, sx, sy); eris.tick(DT); pilote.pas(DT); partie.pas(DT);
+      for (const [nom, o] of Object.entries(O)) if (!touche.has(nom) && ecartEmprise(pilote, o) < o.r - 0.02) touche.set(nom, Math.hypot(pilote.etat.pose.x - x0));
+    }
+  };
+  tenirAxe(id, sec);
+  const d = pilote.etat.pose.x - x0, msg = pilote.etat.msg?.texte ?? '', gamma = rig.get('front');
+  const recule = () => { const a0 = pilote.etat.pose.x; tenirAxe('tram-reverse', 1.5); return a0 - pilote.etat.pose.x; };
+  return { d, ev, msg, gamma, partie, touche: [...touche].map(([n, m]) => `${n} après ${m.toFixed(1)} m`), recule };
+}
+if (SEUL ? SEUL === 'personne' : PART === 2 && !T_SEULE) {
+  const P = postes(machine311().CIBLE);
+  const fautes = (q) => q.partie.fautes.map((f) => f.id);
+  for (const [nom, o, ok] of [
+    ['vers la télécommande (0,9 m de côté)', { dz: 0.9 }, (q) => q.ev.join() === 'obstacle' && /Obstacle devant la foreuse/.test(q.msg) && fautes(q).includes('paroi')],
+    ['vers l’aide (1,3 m de l’autre côté)', { dz: -1.3 }, (q) => q.ev.join() === 'personne' && /Une personne est devant la foreuse/.test(q.msg) && fautes(q).includes('personne') && q.partie.fini && !q.partie.reussi],
+    ['vers l’opérateur à pied devant la machine', { autres: { operateur: { ...P.operateur, z: 0.2 } } }, (q) => q.ev.join() === 'personne' && fautes(q).includes('personne')],
+    ['braquage vers une personne à côté du mât', { sec: 6, id: 'steering-left', autres: { operateur: { ...P.operateur, x: machine311().CIBLE.x + 0.3, z: 1.5 } } }, (q) => q.ev.join() === 'personne' && Math.abs(q.gamma) > 0.02],
+  ]) {
+    const q = foncer(o), libre = q.recule();
+    const bon = ok(q) && !q.touche.length && (o.id || libre > 0.3);
+    if (!bon) echecs++;
+    console.log(`${bon ? '✓' : '✕'} foncer, ${nom} : ${q.d.toFixed(2)} m, collision ${q.ev.join(' ') || 'aucune'}, contact ${q.touche.join(', ') || 'aucun'}, fautes ${fautes(q).join(' ') || 'aucune'}, recul ${libre.toFixed(2)} m, « ${q.msg} »`);
   }
 }
 

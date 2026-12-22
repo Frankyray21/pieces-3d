@@ -5,10 +5,10 @@
 // arrêtent les mouvements. Rien ne se téléporte : la simulation est continue, chaque objet garde son état.
 //
 // Événements (pour les scénarios et les sons) : pilote.on(fn) reçoit { type, ... } :
-//   deplace (ds), collision, verrou (msg, cle), contact (quoi), toit, klaxon, estop, mat-train, et ceux du train de
-//   tiges (train.js) : trou, collet, fin-course, profondeur, engage, serre, casse, separe, quart-tour, plaque,
-//   tige-axe, tige-prise, tige-rangee, cannelure, cannelure-avant, chute, plaque-chargee, air-tot, guide-ouvert,
-//   joint-lache, eau-air.
+//   deplace (ds), collision (quoi : paroi, toit, personne, obstacle), verrou (msg, cle), contact (quoi), toit, klaxon,
+//   estop, mat-train, et ceux du train de tiges (train.js) : trou, collet, fin-course, profondeur, engage, serre,
+//   casse, separe, quart-tour, plaque, tige-axe, tige-prise, tige-rangee, cannelure, cannelure-avant, chute,
+//   plaque-chargee, air-tot, guide-ouvert, joint-lache, eau-air.
 import * as THREE from 'three';
 import { INTERLOCKS, driveStep, steerStep, groundClearance, matCouche, appuiSupport, decalageAppui, CENTRE_APPUI, WHEEL_R, REEL_DRUM, RATIO, SPEEDS } from '../sim/du311-std.js';
 import { FEED } from '../models/du311-std/feed.js';
@@ -347,6 +347,42 @@ export function creerPilote({ rig, plant, train, eris, model }) {
   }
   const hors = (pts) => pts.some(([x, z]) => Math.abs(z) > GALERIE.demiLargeur - 0.12 || x < GALERIE.x0 + 0.3 || x > GALERIE.x1 - 0.3);
 
+  // Obstacles au sol (opérateur, aide, télécommande, câble) : cercles { x, z, r, quoi } donnés par la scène à chaque pas
+  // (une personne marche). La foreuse s'arrête avant de les toucher, comme la DU311-T (t/pilote-t.js) : personne dans la
+  // zone de danger (p. 39, 2.4), zone exempte de personnes et d'obstacles (p. 161, étape 4).
+  let obstacles = () => [];
+  const contour = (coins) => [...coins.filter(([, z]) => z < 0), ...coins.filter(([, z]) => z > 0).reverse()];
+  const CONTOUR_AR = contour(COINS_AR), CONTOUR_AV = contour(COINS_AV);
+  /** Distance (m) du point (x, z) au contour convexe P, négative dedans. */
+  function ecartContour(P, x, z) {
+    let d = Infinity, droite = -Infinity;
+    for (let i = 0; i < P.length; i++) {
+      const [ax, az] = P[i], [bx, bz] = P[(i + 1) % P.length], ux = bx - ax, uz = bz - az, l2 = ux * ux + uz * uz;
+      const k = Math.min(1, Math.max(0, ((x - ax) * ux + (z - az) * uz) / l2));
+      d = Math.min(d, Math.hypot(x - ax - k * ux, z - az - k * uz));
+      droite = Math.max(droite, ((x - ax) * uz - (z - az) * ux) / Math.sqrt(l2));
+    }
+    return droite < 0 ? -d : d;
+  }
+  /** Jeu entre l'emprise au sol de la foreuse (pose, articulation gamma) et l'obstacle le plus proche (m, négatif s'ils
+   *  se touchent). */
+  function jeuObstacles(pose = etat.pose, gamma = v('front')) {
+    let jeu = Infinity, lequel = null;
+    const c = Math.cos(pose.heading), sn = Math.sin(pose.heading), cg = Math.cos(gamma), sg = Math.sin(gamma);
+    for (const o of obstacles()) {
+      // centre de l'obstacle dans le repère du châssis arrière, puis dans celui du châssis avant (inverse d'emprise)
+      const dx = o.x - pose.x, dz = o.z - pose.z, x = dx * c - dz * sn, z = dx * sn + dz * c;
+      const d = Math.min(ecartContour(CONTOUR_AR, x, z), ecartContour(CONTOUR_AV, x * cg - z * sg, x * sg + z * cg)) - o.r;
+      if (d < jeu) { jeu = d; lequel = o; }
+    }
+    return { jeu, lequel };
+  }
+  /** Un pas qui rapproche d'un obstacle touché est refusé ; celui qui en écarte reste permis. Rend l'obstacle, ou null. */
+  const heurte = (o0, o1) => (o1.jeu < 0 && o1.jeu < o0.jeu - 1e-6 ? o1.lequel : null);
+  const msgObstacle = (quoi) => (quoi === 'personne'
+    ? t2('Une personne est devant la foreuse : elle s’arrête. Ne jamais avancer vers quelqu’un.', 'A person is in front of the rig: it stops. Never tram towards someone.')
+    : t2('Obstacle devant la foreuse (télécommande, câble) : elle s’arrête. Reculer.', 'Obstacle in front of the rig (remote, cable): it stops. Back up.'));
+
   // ------------------------------------------------------------------ console → fonctions
 
   /** Fonctions des axes actifs d'une manette : [id, amplitude 0..1 (course de la manette, s.ampli), manette]. */
@@ -682,14 +718,17 @@ export function creerPilote({ rig, plant, train, eris, model }) {
     // différentiel) et l'essieu avant roule un peu ; à l'arrêt, les deux moitiés se replient l'une vers l'autre.
     const dg = v('front') - gAvant;
     if (Math.abs(dg) > 1e-7) {
-      const p0 = { ...etat.pose };
+      const p0 = { ...etat.pose }, o0 = jeuObstacles(p0, gAvant);
       const dsAv = steerStep(etat.pose, gAvant, dg);
-      if (hors(emprise())) {
+      const touche = heurte(o0, jeuObstacles());
+      if (touche || hors(emprise())) {
         Object.assign(etat.pose, p0);
         rig.set('front', gAvant);
-        if (!etat.collision) emit({ type: 'collision', quoi: 'paroi' });
+        const quoi = touche?.quoi ?? 'paroi';
+        if (!etat.collision) emit({ type: 'collision', quoi });
         etat.collision = true;
-        msg = t2('Paroi de la galerie : le braquage s’arrête. Avancer ou reculer un peu, puis braquer.', 'Gallery wall: steering stops. Move forward or back a little, then steer.');
+        msg = touche ? msgObstacle(quoi)
+          : t2('Paroi de la galerie : le braquage s’arrête. Avancer ou reculer un peu, puis braquer.', 'Gallery wall: steering stops. Move forward or back a little, then steer.');
       } else {
         for (const w of ['wFL', 'wFR']) rig.set(w, v(w) - dsAv / WHEEL_R);
         poser();
@@ -703,16 +742,17 @@ export function creerPilote({ rig, plant, train, eris, model }) {
       const ds = res.get('drive').qdot * dt;
       // mât dressé : le porteur ne doit pas l'amener sous un toit plus bas (« suffisamment bas pour dégager les
       // obstacles aériens lors du déplacement », p. 155) ; mât couché, tout est sous 3 m et la garde ne joue pas
-      const g0 = gardeToit();
+      const g0 = gardeToit(), o0 = jeuObstacles();
       driveStep(etat.pose, v('front'), ds);
-      const paroi = hors(emprise());
-      if (!paroi) poser();
-      const g1 = paroi ? null : gardeToit();
-      if (paroi) {
+      const touche = heurte(o0, jeuObstacles());
+      const arret = touche?.quoi ?? (hors(emprise()) ? 'paroi' : null);
+      if (!arret) poser();
+      const g1 = arret ? null : gardeToit();
+      if (arret) {
         Object.assign(etat.pose, p0);
-        if (!etat.collision) emit({ type: 'collision', quoi: 'paroi' });
+        if (!etat.collision) emit({ type: 'collision', quoi: arret });
         etat.collision = true;
-        msg = t2('Paroi de la galerie : la foreuse s’arrête. Reculer et braquer.', 'Gallery wall: the rig stops. Back up and steer.');
+        msg = touche ? msgObstacle(arret) : t2('Paroi de la galerie : la foreuse s’arrête. Reculer et braquer.', 'Gallery wall: the rig stops. Back up and steer.');
       } else if (refusToit(g0, g1)) {
         Object.assign(etat.pose, p0);
         poser();
@@ -803,6 +843,8 @@ export function creerPilote({ rig, plant, train, eris, model }) {
     pretAForer: () => { const m = pretAForer(); return m ? t2(m.fr, m.en) : ''; },
     /** Toit de la galerie maillée : hauteur (m) sous un point (x, z) du monde (decor.hauteurToit). */
     setToit: (f) => { hauteurToit = f; },
+    /** f() : obstacles au sol du moment, [{ x, z, r, quoi: 'personne' | 'obstacle' }] (main.js). */
+    setObstacles: (f) => { obstacles = f; },
     on: (f) => ecouteurs.push(f),
     off: (f) => { const i = ecouteurs.indexOf(f); if (i >= 0) ecouteurs.splice(i, 1); },
     emit,

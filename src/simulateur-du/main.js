@@ -216,11 +216,13 @@ async function demarrer() {
   marque.position.set(CIBLE.x, hSol(CIBLE.x, CIBLE.z), CIBLE.z);
   scene.add(marque);
   for (const p of rechange) { p.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(p); p.position.y += hSol(p.position.x, p.position.z) - b.min.y; }
-  // télécommande et câble posés au sol devant le trou, hors de la zone de danger
+  // télécommande et câble posés au sol devant le trou, hors de la zone de danger ([distance au marquage le long de la
+  // galerie, z])
+  const OU_TELECOMMANDE = [4.0, 1.7], OU_CABLE = [4.6, 2.2];
   function poserAccessoires() {
     const bb = new THREE.Box3();
     for (const p of accessoires) {
-      const ou = p.userData.partRef === '5' ? [CIBLE.x + 4.0, 1.7] : [CIBLE.x + 4.6, 2.2];
+      const [dx, z] = p.userData.partRef === '5' ? OU_TELECOMMANDE : OU_CABLE, ou = [CIBLE.x + dx, z];
       p.updateMatrixWorld(true);
       const c = bb.setFromObject(p).getCenter(new THREE.Vector3());
       p.position.x += ou[0] - c.x; p.position.z += ou[1] - c.z; p.position.y += hSol(ou[0], ou[1]) - bb.min.y;
@@ -330,6 +332,16 @@ async function demarrer() {
     sc.ombres.demander();
   }
   for (const o of [T1, T2]) if (o) scene.add(o);
+  // Ce que la foreuse ne doit pas atteindre (pilote.js), comme sur la DU311-T : les deux travailleurs (le foreur aussi
+  // quand il marche), la télécommande et le câble posés au sol.
+  pilote.setObstacles(() => {
+    const out = [
+      { x: CIBLE.x + OU_TELECOMMANDE[0], z: OU_TELECOMMANDE[1], r: 0.5, quoi: 'obstacle' },
+      { x: CIBLE.x + OU_CABLE[0], z: OU_CABLE[1], r: 0.45, quoi: 'obstacle' },
+    ];
+    for (const o of [T1, T2]) if (o) out.push({ x: o.position.x, z: o.position.z, r: 0.55, quoi: 'personne' });
+    return out;
+  });
   const teteT1 = new THREE.Vector3();
   /** Œil de l'opérateur (T1) : la vue de l'opérateur s'y place. */
   function oeilOperateur() {

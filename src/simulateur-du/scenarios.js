@@ -119,6 +119,12 @@ const MANOEUVRES = new Set(['stage2', 'axe-encombre', 'bras-ouvrir', 'bras-guide
 // quand le texte de la faute ne le dit pas déjà (repris des étapes et des messages du pilote et du train de tiges). Un
 // refus porte le sien : le message affiché au moment de la commande (événement « verrou », ev.refus).
 
+/** La foreuse avance jusqu'à une personne : le pilote l'arrête (événement « collision », quoi : personne). Même faute sur
+ *  la DU311-T (t/scenarios-t.js). */
+export const PERSONNE = { id: 'personne', pts: 100, critique: true, page: 39, evt: 'collision', si: (c, ev) => ev.quoi === 'personne',
+  geste: e('Arrêt d’urgence dès qu’une personne est devant la foreuse. Repartir quand la zone est libre.', 'Emergency stop as soon as a person is in front of the rig. Move off again when the area is clear.'),
+  t: e('La foreuse a avancé jusqu’à une personne', 'The rig was trammed right up to a person') };
+
 // Fautes communes aux scénarios de forage.
 const F = {
   // le pilote refuse le mouvement (rien ne bouge) : c'est la commande qui est fautive
@@ -217,6 +223,7 @@ export const SCENARIOS = [
       // AVIS p. 152 (main.js : événement au démarrage du compresseur, vanne d'eau fermée)
       { id: 'comp-sans-eau', pts: 10, evt: 'comp-sans-eau', page: 152,
         t: e('Compresseur démarré sans l’eau de la mine : ouvrir l’alimentation en eau avant (AVIS p. 152)', 'Compressor started without mine water: open the water supply first (NOTICE p. 152)') },
+      PERSONNE,
     ],
   },
   {
@@ -242,8 +249,10 @@ export const SCENARIOS = [
       // être précédé d'un avertissement (p. 161, étapes 7-8) ; le manuel ne donne pas de délai depuis le klaxon
       { id: 'sans-klaxon', pts: 25, repete: true, max: 2, page: 161, t: e('Départ sans avertir (Horn, p. 161, étape 7)', 'Moving off without warning (Horn, p. 161, step 7)'), evt: 'depart', si: (c) => !c.klaxonDepuisArret,
         geste: e('Avant chaque départ : SYSTEM, couche Start, Horn.', 'Before each start: SYSTEM, Start layer, Horn.') },
-      { id: 'paroi', pts: 20, page: 161, t: e('Contact avec la paroi de la galerie', 'Contact with the gallery wall'), evt: 'collision', si: (c, ev) => ev.quoi === 'paroi', repete: true,
-        geste: e('S’arrêter avant la paroi, s’en éloigner dans l’autre sens, braquer, puis repartir.', 'Stop before the wall, move away from it, steer, then go on.') },
+      // télécommande et câble posés au sol devant le trou : le pilote arrête la foreuse avant de les toucher (obstacle)
+      { id: 'paroi', pts: 20, page: 161, t: e('Contact avec la paroi de la galerie ou un obstacle', 'Contact with the gallery wall or an obstacle'), evt: 'collision', si: (c, ev) => ev.quoi === 'paroi' || ev.quoi === 'obstacle', repete: true,
+        geste: e('S’arrêter avant, s’éloigner de la paroi ou de l’obstacle dans l’autre sens, braquer, puis repartir.', 'Stop before it, move away from the wall or obstacle, steer, then go on.') },
+      PERSONNE,
       { id: 'mat-dresse', pts: 40, page: 161, t: e('Déplacement avec le mât dressé (p. 161)', 'Tramming with the mast raised (p. 161)'), evt: 'mat-dresse',
         geste: e('Coucher le mât sur son support avant de rouler : SETUP, couche Feed, Dump Down.', 'Lay the mast on its support before tramming: SETUP, Feed layer, Dump Down.') },
       F.toit,
@@ -285,7 +294,7 @@ export const SCENARIOS = [
     fautes: [
       { id: 'mat-avant-stab', pts: 20, page: 140, t: e('Mât relevé avant d’abaisser les stabilisateurs', 'Mast raised before lowering the outriggers'),
         geste: e('Couche Outrigger d’abord : stabilisateurs avant et arrière au sol, puis Dump Up.', 'Outrigger layer first: front and rear outriggers on the ground, then Dump Up.'), veille: (c) => c.v('tilt') < 70 * DEG && ['outL', 'outR', 'jackL', 'jackR'].some((b) => c.v(b) > 0.05) },
-      F.toit,
+      F.toit, PERSONNE,
       { id: 'axe', pts: 15, page: 171, t: e('Axe de forage à plus de 30 cm du marquage (Mast Slide, p. 171, étape 1)', 'Drill axis more than 30 cm from the marking (Mast Slide, p. 171, step 1)'), fin: (c) => !c.surCible(0.3),
         geste: e('Ramener l’axe sur le marquage avec Mast Slide avant de poser le pied du mât.', 'Bring the axis back over the marking with Mast Slide before setting the mast foot down.') },
       { id: 'hors-verticale', pts: 15, page: 139, t: e('Mât hors de la verticale à la fin (Dump pas à 90° à 1,5° près)', 'Mast off vertical at the end (Dump not within 1.5° of 90°)'), fin: (c) => !matVertical(c),
