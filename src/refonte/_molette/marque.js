@@ -1,5 +1,6 @@
 // Marquage en relief des outils forgés : lettres à flancs en dépouille, comme sorties d'une matrice, posées sur la face y = 0 et lues d'en haut.
 import * as THREE from 'three';
+import { facesPlanes } from '../../viewer/shapes.js';
 import G from './glyphes.js';
 
 function formes(c) {
@@ -26,7 +27,7 @@ export function relief(texte, h, saillie = 0.5, { pied = 0.3, courbe = 5, gris =
   const k = h / CAP, L = longueur(texte, h), pos = [], b = saillie * 0.78, depouille = saillie * 0.42; let x = -L / 2;
   for (const c of texte) {
     if (c === ' ') { x += 360 * k; continue; }
-    const e = new THREE.ExtrudeGeometry(formes(c), { depth: (saillie + pied - b) / k, bevelEnabled: true, bevelThickness: b / k, bevelSize: depouille / k, bevelOffset: -depouille / k / 2, bevelSegments: 2, curveSegments: courbe });
+    const e = facesPlanes(new THREE.ExtrudeGeometry(formes(c), { depth: (saillie + pied - b) / k, bevelEnabled: true, bevelThickness: b / k, bevelSize: depouille / k, bevelOffset: -depouille / k / 2, bevelSegments: 2, curveSegments: courbe }));
     const g = e.index ? e.toNonIndexed() : e, a = g.attributes.position.array;
     for (let i = 0; i < a.length; i += 9) {
       if (Math.max(a[i + 2], a[i + 5], a[i + 8]) < 1e-3) continue;             // dessous noyé : inutile

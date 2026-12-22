@@ -56,7 +56,7 @@ function tubeBase() {
   const a = 2 * IN, sh = new THREE.Shape(rect(-a, 0, a, 2 * a, 0.5 * IN, 6).map(([x, y]) => new THREE.Vector2(x, y)));
   const t = 0.25 * IN;
   sh.holes.push(new THREE.Path(rect(-a + t, t, a - t, 2 * a - t, 0.25 * IN, 5).reverse().map(([x, y]) => new THREE.Vector2(x, y))));
-  const g = new THREE.ExtrudeGeometry(sh, { depth: D - 0.003, bevelEnabled: true, bevelSize: 0.0012, bevelThickness: 0.0012, bevelOffset: -0.0012, bevelSegments: 2 });
+  const g = S.facesPlanes(new THREE.ExtrudeGeometry(sh, { depth: D - 0.003, bevelEnabled: true, bevelSize: 0.0012, bevelThickness: 0.0012, bevelOffset: -0.0012, bevelSegments: 2 }));
   g.translate(0, 0, -(D - 0.003) / 2);
   const o = new THREE.Mesh(S.creaseNormals(g, 0.5), ROUGE), z = D / 2 - 0.01;
   return fus(o, [-1, 1].flatMap((s) => points([s * (a - 0.006), 2 * a - 0.003, -z], [s * (a - 0.006), 2 * a - 0.003, z], 6, 0.075, ROUGE, 0.008)));

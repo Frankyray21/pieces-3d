@@ -4,7 +4,7 @@
 // Repère, en millimètres : x le long de l'axe du corps, vers la tête (0 au bout avant du corps) ; y vers le levier.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { creaseNormals } from '../../viewer/shapes.js';
+import { creaseNormals, facesPlanes } from '../../viewer/shapes.js';
 import { MM, TAU, borne, doux, mel, fondre, texel, rvb, fbm, bruit, grain, rayure, normales, matiereTextures, conges, tour, hexa, cuire, unie } from '../_graisse/outils.js';
 import { lisse, cylindre, nervure, couler } from '../_graisse/fonte.js';
 
@@ -195,11 +195,11 @@ function flasque(cote) {
   s.absarc(0, Lb, r, -Math.PI / 2 + a * 0.75, Math.PI * 1.5 - a * 0.75, false);
   s.quadraticCurveTo(-w, Lb / 2, -r * Math.sin(a * 0.75), r * Math.cos(a * 0.75));
   for (const y of [0, Lb]) { const h = new THREE.Path(); h.absarc(0, y, 3.3, 0, TAU, true); s.holes.push(h); }
-  const g = new THREE.ExtrudeGeometry(s, { depth: 1.7, bevelEnabled: true, bevelSize: 0.35, bevelThickness: 0.35, bevelOffset: -0.35, bevelSegments: 2, curveSegments: 32 });
+  const g = facesPlanes(new THREE.ExtrudeGeometry(s, { depth: 1.7, bevelEnabled: true, bevelSize: 0.35, bevelThickness: 0.35, bevelOffset: -0.35, bevelSegments: 2, curveSegments: 32 }));
   g.translate(0, 0, -0.85); g.scale(MM, MM, MM);
   // Dos : section en L à pli rond, sur le bord côté sortie, jusqu'au milieu.
   const pli = new THREE.Shape(), e = 1.7, x1 = 6.6, d = 12.45; pli.moveTo(1, -e / 2); pli.lineTo(x1 - 2, -e / 2); pli.absarc(x1 - 2.2, -e / 2 + 2.2, 2.2, -Math.PI / 2, 0, false); pli.lineTo(x1, d); pli.lineTo(x1 - e, d); pli.lineTo(x1 - e, e / 2 + 0.6); pli.absarc(x1 - e - 0.6, e / 2 + 0.6, 0.6, 0, -Math.PI / 2, true); pli.lineTo(1, e / 2);
-  const dos = new THREE.ExtrudeGeometry(pli, { depth: 19.4, bevelEnabled: true, bevelSize: 0.25, bevelThickness: 0.3, bevelOffset: -0.25, bevelSegments: 2, curveSegments: 10 });
+  const dos = facesPlanes(new THREE.ExtrudeGeometry(pli, { depth: 19.4, bevelEnabled: true, bevelSize: 0.25, bevelThickness: 0.3, bevelOffset: -0.25, bevelSegments: 2, curveSegments: 10 }));
   dos.rotateX(Math.PI / 2); dos.translate(0, 29.5, 0); if (cote < 0) dos.scale(1, 1, -1); dos.scale(MM, MM, MM);
   if (cote < 0) { const q = dos.attributes.position.array; for (let i = 0; i < q.length; i += 9) for (let k = 0; k < 3; k++) { const v = q[i + 3 + k]; q[i + 3 + k] = q[i + 6 + k]; q[i + 6 + k] = v; } }
   const o = new THREE.Mesh(creaseNormals(mergeGeometries([g, dos]), 0.5), zincMat()); o.userData.noEdges = true;

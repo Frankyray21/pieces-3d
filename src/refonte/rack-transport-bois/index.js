@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mat } from '../../viewer/materials.js';
+import { facesPlanes } from '../../viewer/shapes.js';
 import { cordon, matiere as peinture, appreter } from '../_racks/acier.js';
 import { Tole, NAVIGATEUR, bruit, rampe, toile, texture, PO, arc, rect, rectRond, rond, fente, cordonNet } from '../_racks/bois.js';
 import { bille, rayon, DIAM } from './billes.js';
@@ -227,7 +228,7 @@ function tendeur(S, b) {
   const corpsT = new THREE.LatheGeometry([[0.45, 16.4], [0.72, 16.5], [0.78, 16.9], [0.7, 17.2], [0.7, 20.1], [0.82, 20.3], [0.82, 22.3], [0.7, 22.5], [0.7, 25.4], [0.78, 25.7], [0.72, 26.1], [0.45, 26.2]].map(([r, v]) => new THREE.Vector2(r, y(v))), 26);
   // Roue à rochet entre les deux flasques du levier.
   const dents = []; for (let k = 0; k < 14; k++) { const a = (k / 14) * 2 * Math.PI; dents.push([1.22 * Math.cos(a), 1.22 * Math.sin(a)], [1.0 * Math.cos(a + 0.12), 1.0 * Math.sin(a + 0.12)]); }
-  const extr = (p, h, r = 0.03) => new THREE.ExtrudeGeometry(new THREE.Shape(p.map((v) => new THREE.Vector2(...v))), { depth: h - 2 * r, bevelEnabled: true, bevelSize: r, bevelThickness: r, bevelOffset: -r, bevelSegments: 1 }).translate(0, 0, -h / 2 + r);
+  const extr = (p, h, r = 0.03) => facesPlanes(new THREE.ExtrudeGeometry(new THREE.Shape(p.map((v) => new THREE.Vector2(...v))), { depth: h - 2 * r, bevelEnabled: true, bevelSize: r, bevelThickness: r, bevelOffset: -r, bevelSegments: 1 })).translate(0, 0, -h / 2 + r);
   const roue = extr(dents, 0.86).rotateX(Math.PI / 2).translate(0, y(21.3), 0);
   // Levier du plan (page 2) : lame pleine de 1 3/8 po de haut, large au cliquet, effilée d'un trait jusqu'à 13 3/4 po de l'axe,
   // un peu relevée au bout ; les deux flasques de la fourche entrent dans son talon.
