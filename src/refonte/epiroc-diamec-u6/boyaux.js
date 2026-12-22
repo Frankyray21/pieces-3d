@@ -24,9 +24,10 @@ export function pont(X, Z, pas, k = 0.4) {
   const c = new THREE.CubicBezierCurve3(a, a.clone().addScaledVector(V(X.d).normalize(), h), b.clone().addScaledVector(V(Z.d).normalize(), h), b);
   return c.getSpacedPoints(Math.max(4, Math.round(c.getLength() / pas)));
 }
-/** Portée libre : corde pesante, ou Bézier si o.k est donné. o.L : longueur voulue. */
+/** Portée libre : corde pesante, Bézier si o.k est donné, courbe par les points o.par. o.L : longueur voulue. */
 export function portee(X, Z, r, o = {}) {
   if (o.k) return pont(X, Z, Math.max(0.012, r * 1.6), o.k);
+  if (o.par) { const a = V(X.p), b = V(Z.p); return semis([a, a.clone().addScaledVector(V(X.d).normalize(), 2 * r), ...o.par, b.clone().addScaledVector(V(Z.d).normalize(), 3.5 * r), b], Math.max(0.01, r * 1.3)); }
   const { L, pes, ...q } = o;
   let A = { p: V(X.p), d: V(X.d).normalize() }, B = { p: V(Z.p), d: V(Z.d).normalize() }, R = null;
   if (pes) {
@@ -34,6 +35,8 @@ export function portee(X, Z, r, o = {}) {
     const t = (e) => ({ p: e.p.clone().applyQuaternion(R), d: e.d.clone().applyQuaternion(R) });
     A = t(A); B = t(B); q.sol = null;
     for (const c of ['via', 'colliers']) if (q[c]) q[c] = q[c].map((p) => V(p).applyQuaternion(R));
+    const e = new THREE.Vector3(1, 0, 0).applyQuaternion(R), an = Math.atan2(e.y, e.x); // repère incliné autour de Z : obstacles tournés
+    if (q.boites) q.boites = q.boites.map((b) => ({ b, c: [0, 0], a: an }));
   }
   if (L) {
     const t = 4 * r, c = new THREE.CatmullRomCurve3([A.p, A.p.clone().addScaledVector(A.d, t), ...(q.via || []).map(V), B.p.clone().addScaledVector(B.d, t), B.p], false, 'centripetal');
@@ -104,8 +107,10 @@ export function presseEtoupe(q, r, mat = 'plastic') {
 }
 /** Câble électrique entre deux presse-étoupes, ou deux bouts { p, d } déjà montés (A.objet absent). */
 export function filer(A, B, r, { mat = 'rubber', circuit = null, radial = 8, ...o } = {}) {
-  const g = new THREE.Group();
-  g.add(nommer(gaine(trace(A, B, r, o), r, mat, { radial, pas: 2.6 }), circuit));
+  const g = new THREE.Group(), c = new THREE.CatmullRomCurve3(trace(A, B, r, o), false, 'centripetal');
+  const geo = new THREE.TubeGeometry(c, Math.max(12, Math.min(480, Math.round(c.getLength() / Math.max(0.011, r * 2)))), r, radial, false), m = new THREE.Mesh(geo, matiere(mat));
+  geo.userData.edgeAngle = 70; m.userData.noEdges = true;
+  g.add(nommer(m, circuit));
   for (const e of [A, B]) if (e.objet) g.add(e.objet);
   return g;
 }

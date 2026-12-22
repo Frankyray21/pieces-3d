@@ -15,7 +15,7 @@ export default function P01(api) {
   h.applyMatrix4(R.glissiere);
   const pu = api.sub('P04'); pu.position.set(...PU);
   const tb = api.sub('P05'); tb.position.set(...TB); tb.rotation.y = 0.12;
-  const bm = api.sub('P06'); bm.position.set(...BM); bm.rotation.y = -0.25;
+  const bm = api.sub('P06', { suite: true }); bm.position.set(...BM); bm.rotation.y = -0.25;
   api.part('1', f, [0, 0, 0]);
   api.part('2', h, [0, 0.5, 0.75]);
   api.part('3', pu, [0.4, 0, -0.8]);
@@ -39,21 +39,20 @@ export default function P01(api) {
   g.add(pe.objet);
   // flexibles et câble du manipulateur
   g.add(liaisonRHS(R, anc));
-  // câble du tableau de bord : surplus lové au sol, puis sous la glissière jusqu'au capot
+  // câble du tableau de bord : surplus lové au sol, puis par-dessus la lisse et la traverse arrière du patin jusqu'au capot
   tb.updateMatrix(); bm.updateMatrix();
-  const cT = V3(tb.userData.view.anchors.cable).applyMatrix4(tb.matrix), cB = V3(bm.userData.view.anchors.cable).applyMatrix4(bm.matrix);
+  const bout = (q, m) => ({ p: V3(q.p).applyMatrix4(m), d: V3(q.d).transformDirection(m) }), cT = bout(tb.userData.view.anchors.cable, tb.matrix), cc = bm.userData.view.anchors.cable, cB = bout(cc, bm.matrix);
   const boucle = [], bc = [0.95, 1.2];
   for (let i = 0; i <= 78; i++) { const a = 0.35 - i / 78 * (6 * Math.PI + 1.13), r = 0.2 + 0.018 * Math.sin(i * 0.9) + 0.012 * (i / 78); boucle.push([bc[0] + Math.cos(a) * r * 1.06, 0.0125 + 0.006 * Math.floor(i / 26) + 0.003 * Math.sin(i * 1.7), bc[1] + Math.sin(a) * r]); }
-  const b0 = boucle[0], b1 = boucle[boucle.length - 1], t0 = V3(boucle[1]).sub(V3(b0)).normalize(), t1 = V3(b1).sub(V3(boucle[boucle.length - 2])).normalize();
   // (câbles souples posés à la main : grands rayons au sol, montée franche sur la lisse, sans pli ni zigzag)
-  const c1 = [cT, cT.clone().add(V3([0, -0.05, 0])), [cT.x, 0.2, cT.z + 0.004], [cT.x - 0.03, 0.07, cT.z + 0.01], [cT.x - 0.1, 0.014, cT.z + 0.005], [1.22, 0.0085, 1.625], [1.135, 0.0085, 1.53], [1.105, 0.01, 1.4]].map(V3);
-  // entre la traverse arrière et la couronne du pont tournant
-  const c2 = [[0.98, 0.0085, 0.93], [0.81, 0.0085, 0.815], [0.65, 0.012, 0.725], [0.55, 0.05, 0.665], [0.49, 0.12, 0.628], [0.462, 0.166, 0.598], [0.45, 0.17, 0.54], [0.444, 0.178, 0.46], [0.442, 0.203, 0.39], [0.442, 0.2035, 0.25], [0.442, 0.2035, 0], [0.436, 0.2035, -0.2], [0.405, 0.205, -0.32], [0.34, 0.212, -0.42], [0.245, 0.237, -0.49], [0.14, 0.285, -0.54], [0.06, 0.315, -0.55], [0.012, 0.32, -0.55]].map(V3);
-  const cable = S.tube([...c1, ...boucle.map(V3), ...c2], 0.008, 'rubber', { seg: 420, ends: 'gland', endMaterial: 'plastic', radial: 8 });
-  g.add(cable);
-  // câble de la commande à deux mains jusqu'au commutateur du manipulateur
-  const s = V3([1.86, -0.84, 0.44]).applyMatrix4(R.glissiere);
-  g.add(S.tube([cB, cB.clone().add(V3([-0.004, 0, -0.05])), [cB.x + 0.02, 0.009, cB.z - 0.13], [cB.x + 0.1, 0.0075, cB.z - 0.21], [-1.25, 0.0075, 1.0], [-1.0, 0.0075, 0.985], [-0.7, 0.0075, 0.93], [-0.42, 0.0075, 0.81], [-0.24, 0.02, 0.69], [-0.17, 0.09, 0.632], [-0.12, 0.158, 0.602], [-0.06, 0.1695, 0.56], [s.x + 0.012, 0.21, s.z + 0.045], [s.x + 0.006, 0.36, s.z + 0.012], [s.x, s.y - 0.06, s.z], s].map(V3), 0.0065, 'rubber', { seg: 260, ends: 'gland', endMaterial: 'plastic', radial: 8 }));
+  const x0 = cT.p.x, z0 = cT.p.z, c1 = [[x0, 0.6, z0], [x0 - 0.002, 0.3, z0 + 0.004], [x0 - 0.012, 0.13, z0 + 0.008], [x0 - 0.05, 0.045, z0 + 0.01], [x0 - 0.12, 0.013, z0 + 0.003], [1.22, 0.0085, 1.625], [1.135, 0.0085, 1.53], [1.105, 0.01, 1.4]];
+  const c2 = [[0.98, 0.0085, 0.95], [0.82, 0.0085, 0.86], [0.69, 0.018, 0.775], [0.61, 0.065, 0.7], [0.575, 0.145, 0.66], [0.558, 0.216, 0.638], [0.548, 0.259, 0.603], [0.542, 0.266, 0.55], [0.539, 0.2595, 0.47], [0.535, 0.2595, 0.3], [0.532, 0.2595, 0], [0.53, 0.2595, -0.18], [0.5, 0.262, -0.29], [0.42, 0.272, -0.365], [0.3, 0.296, -0.394], [0.17, 0.317, -0.396]];
+  const pt = presseEtoupe(CAPOT.tableau, 0.008); g.add(pt.objet);
+  g.add(filer(cT, { p: pt.p, d: pt.d }, 0.008, { via: [[...c1, ...boucle, ...c2]], libres: [{ k: 0.3 }, { k: 0.3 }] }));
+  // câble de la commande à deux mains : du bac, le long de son pied, au sol, par-dessus la lisse et jusque sous le support du manipulateur
+  const fin = bout(anc.commande, R.glissiere), sx = fin.p.x, sz = fin.p.z;
+  const c3 = [...cc.via.map((q) => V3(q).applyMatrix4(bm.matrix)), ...[[-1.46, 0.0065, 1.05], [-1.3, 0.0065, 0.985], [-1.05, 0.0065, 0.965], [-0.75, 0.0065, 0.925], [-0.47, 0.0065, 0.84], [-0.29, 0.012, 0.745], [-0.195, 0.058, 0.67], [-0.14, 0.135, 0.622], [-0.1, 0.24, 0.585], [sx - 0.02, 0.38, sz + 0.03], [sx - 0.002, 0.48, sz + 0.005]].map(V3)];
+  g.add(filer(cB, fin, 0.0055, { via: [c3], libres: [{ k: 0.35 }, { k: 0.3 }] }));
   api.part('6', fondre(g, 0.45), [0.1, 0.35, -0.1]);
   return { view: { dir: [0.02, 0.4, 1] } };
 }

@@ -270,24 +270,25 @@ export default function P03(api, opts = {}) {
   });
   for (const x of [2.0, 2.2, 2.42]) h.add(box(0.022, 0.004, 0.044, 'zinc', { r: 0.001, pos: [x, 0.0065, 0.5845] }), box(0.022, 0.018, 0.003, 'zinc', { pos: [x, -0.001, 0.6055] }), box(0.022, 0.018, 0.003, 'zinc', { pos: [x, -0.001, 0.5635] }));
   // support des raccordements sous le chariot : pression et retour ressortent vers l'extérieur
-  const sup = new THREE.Group(), of = { pes: pes.toArray(), sol: null, courbe: 9 };
+  const sup = new THREE.Group(), of = { pes: pes.toArray(), sol: null, courbe: 9, boites: [[2.1, 2.93, -0.41, -0.28, 0.675, 0.77], [1.79, 2.105, -0.61, -0.2, 0.61, 0.96], [1.55, 2.13, -0.64, -0.36, 0.48, 0.615]] };
   hf.add(sup);
-  // dessous du support : raccords mâles des flexibles de la foreuse et presse-étoupe du câble (P17)
+  // dessous du support : raccords mâles des flexibles de la foreuse, presse-étoupes de son câble et de la commande à deux mains (P17)
   const bas = [0, 1].map((i) => male(prise([1.93 + i * 0.05, YB - 0.34, ZB - 0.005], [0, -1, 0]), 0.0125)), pf = presseEtoupe(prise([1.885, YB - 0.34, ZB + 0.03], [0, -1, 0]), 0.0075);
-  sup.add(...bas.map((m) => m.objet), pf.objet);
+  const pm = presseEtoupe(prise([1.835, YB - 0.315, ZB + 0.02], [0, -1, 0]), 0.0055);
+  sup.add(...bas.map((m) => m.objet), pf.objet, pm.objet);
   const arrivee = bas.map((m) => m.q), entreeFil = { p: pf.p, d: pf.d };
   // pression et retour : du support au coffret, en boucle derrière le commutateur (laisse pivoter le bras)
   const T2 = new THREE.Matrix4().makeTranslation(0, PIV[0], PIV[1]).multiply(new THREE.Matrix4().makeRotationX(a * 0.55)).multiply(new THREE.Matrix4().makeTranslation(0, -PIV[0], -PIV[1]));
   const mi = (p) => V3(p).applyMatrix4(T2), eg = (q) => prisePosee(prisePosee(q, mG), T);
-  ENTREES.forEach((q, i) => hf.add(flexible(prise([1.945 + i * 0.045, YB - 0.245, ZB + 0.075], [0, 0, 1]), eg(q), 0.0105, { libres: [{ ...of, mou: 1.04, via: [[2.07 + i * 0.045, YB - 0.23, 0.745 + i * 0.01], [2.185 + i * 0.03, -0.6, 0.83 + i * 0.015], mi([2.195 + i * 0.028, -0.4, 0.845 + i * 0.01]), mi([2.2 + i * 0.026, -0.25, 0.8])] }] })));
+  ENTREES.forEach((q, i) => hf.add(flexible(prise([1.945 + i * 0.045, YB - 0.245, ZB + 0.075], [0, 0, 1]), eg(q), 0.0105, { libres: [{ ...of, mou: 1.04, via: [[2.07 + i * 0.045, YB - 0.23, 0.745 + i * 0.01], [2.19 + i * 0.03, -0.6, 0.835 + i * 0.015], mi([2.2 + i * 0.028, -0.4, 0.86 + i * 0.01]), mi([2.205 + i * 0.026, -0.25, 0.81])] }] })));
   // câbles : du commutateur à la boîte grise du support, et aux bobines du bloc de valves
-  const boite = [-0.7, -0.745].map((y) => presseEtoupe(prise([1.835, y, ZB + 0.07], [0, 0, 1]), 0.0055));
-  co.userData.ge.slice(0, 2).forEach((q, i) => hf.add(filer(q, boite[i], 0.0055, { libres: [{ ...of, mou: 1.03, courbe: 7, via: [[2.13 - i * 0.012, -0.64 - i * 0.012, 0.84 - i * 0.02], [2.02, -0.665 - i * 0.03, 0.79 - i * 0.02], [1.88, -0.69 - i * 0.04, 0.7 - i * 0.01]] }] })));
-  const ef = eg(ENTREE_FIL); hf.add(filer(co.userData.ge[2], presseEtoupe(ef, 0.0055), 0.0055, { libres: [{ ...of, mou: 1.03, courbe: 7, via: [mi([2.17, -0.42, 0.82]), mi([2.2, -0.34, 0.81])] }] }));
+  const boite = [-0.685, -0.725].map((y) => presseEtoupe(prise([1.835, y, ZB + 0.07], [0, 0, 1]), 0.0055));
+  co.userData.ge.slice(0, 2).forEach((q, i) => hf.add(filer(q, boite[i], 0.0055, { libres: [{ par: (i ? [[2.135, -0.575, 0.797], [2.15, -0.605, 0.79], [2.14, -0.645, 0.78], [2.1, -0.672, 0.76], [2.01, -0.683, 0.72], [1.91, -0.7, 0.67], [1.857, -0.718, 0.625]] : [[2.137, -0.536, 0.827], [2.156, -0.565, 0.82], [2.148, -0.607, 0.81], [2.105, -0.638, 0.785], [2.0, -0.652, 0.735], [1.9, -0.67, 0.68], [1.855, -0.681, 0.63]]) }] })));
+  const ef = eg(ENTREE_FIL); hf.add(filer(co.userData.ge[2], presseEtoupe(ef, 0.0055), 0.0055, { libres: [{ ...of, mou: 1.03, courbe: 9, via: [mi([2.17, -0.42, 0.82]), mi([2.2, -0.34, 0.81])] }] }));
   const hj = fondre(h), hg = group(hj); hg.applyMatrix4(T);
   api.part('J', group(hg, fondre(hf)), [0.05, 0.25, 0.3]);
   if (!opts.sansTige) api.part('T', fondre(tigeN(1.255)), [0.2, 0.1, -0.5]);
 
   // arrivée des flexibles de la foreuse au support (P17)
-  return { view: { dir: [0.75, 0.75, 1.15], anchors: { arrivee, cable: entreeFil, ge: co.userData.ge } } };
+  return { view: { dir: [0.75, 0.75, 1.15], anchors: { arrivee, cable: entreeFil, commande: { p: pm.p, d: pm.d } } } };
 }

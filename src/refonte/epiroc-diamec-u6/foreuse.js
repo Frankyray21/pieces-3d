@@ -269,9 +269,9 @@ function rotation() {
   g.add(mot);
   // console du bout mobile de la chaîne porte-câbles : équerre au chariot, plateau, joues et bride des boyaux
   const [zc, W] = [CH.z, CH.W];
-  g.add(toleXY([[0.03, -0.18], [0.3, -0.18], [0.3, 0.104, 0.01], [0.17, 0.104, 0.01], [0.03, -0.05, 0.03]], 0.008, M.grisPale, { z: -0.232 }), box(0.13, 0.008, 0.24, M.grisPale, { pos: [0.235, 0.1, zc], r: 0.002 }), toleXY([[0.17, 0.1], [0.3, 0.1], [0.3, 0.15, 0.02], [0.17, 0.15, 0.02]], 0.006, M.grisPale, { z: -0.467 }));
+  g.add(toleXY([[0.03, -0.18], [0.36, -0.18], [0.36, 0.104, 0.01], [0.17, 0.104, 0.01], [0.03, -0.05, 0.03]], 0.008, M.grisPale, { z: -0.232 }), box(0.19, 0.008, 0.24, M.grisPale, { pos: [0.265, 0.1, zc], r: 0.002 }), toleXY([[0.17, 0.1], [0.36, 0.1], [0.36, 0.15, 0.02], [0.17, 0.15, 0.02]], 0.006, M.grisPale, { z: -0.467 }));
   for (const sz of [1, -1]) g.add(box(0.05, 0.05, 0.004, 'darkSteel', { r: 0.001, pos: [0.205, 0.129, zc + sz * (W / 2 + 0.004)] }));
-  g.add(box(0.026, 0.016, W, 'plastic', { r: 0.003, pos: [0.281, 0.112, zc] }), box(0.026, 0.014, W, 'plastic', { r: 0.003, pos: [0.281, 0.158, zc] }), vis([[0.281, 0.166, zc - 0.083], [0.281, 0.166, zc + 0.083]], 0.01, 'y'));
+  g.add(box(0.026, 0.016, 0.16, 'plastic', { r: 0.003, pos: [0.34, 0.112, zc + 0.007] }), box(0.026, 0.014, 0.16, 'plastic', { r: 0.003, pos: [0.34, 0.158, zc + 0.007] }), vis([[0.34, 0.166, zc - 0.062], [0.34, 0.166, zc + 0.077]], 0.01, 'y'));
   // bossage de l'orifice du mandrin
   g.add(at(cyl(0.017, 0.012, J, { seg: 24 }), [0.2, 0.0772, -0.092], [-0.873, 0, 0]));
   return fondre(g);
@@ -424,7 +424,7 @@ function palan() {
 
 // ------------------------------------------------------------------ 15 chaîne et boyaux (tracés dans le repère du sol, selon la pesanteur)
 /** Obstacles contournés par les boyaux pendants : palan, capot, traverse arrière ; e : marge pour un faisceau. */
-const boites = (e = 0) => [[-0.2, 0.25, 0.5, 0.96, -0.235, 0.3], [-0.93, -0.03, 0.2, 0.78, -0.65, -0.25], [0.48, 0.72, 0, 0.252, -0.6, 0.6], [-0.26, 0.42, 0, 0.25, -0.335, 0.335]].map((b) => b.map((v, i) => v + (i % 2 ? e : -e)));
+const boites = (e = 0, palan = 0.3) => [[-0.2, 0.25, 0.5, 0.96, -0.235, palan], [-0.93, -0.03, 0.2, 0.78, -0.65, -0.25], [0.48, 0.72, 0, 0.252, -0.6, 0.6], [-0.26, 0.42, 0, 0.25, -0.335, 0.335], [-0.16, 0.29, 0.2, 0.42, -0.19, 0.19]].map((b) => b.map((v, i) => v + (i % 2 ? e : -e)));
 function circuits(pose, R, src) {
   const g = new THREE.Group(), gl = (p) => V3(p).applyMatrix4(R.glissiere), vd = (d) => V3(d).transformDirection(R.glissiere), plat = !pose.incl;
   const { ax, y0, y1, z, W } = CH, rx = pose.rot, mx = rx + CH.mob, rb = (y1 - y0) / 2, yc = (y0 + y1) / 2, b = (ax + mx - CH.brins) / 2;
@@ -464,7 +464,7 @@ function circuits(pose, R, src) {
   const voie = (k) => {
     const [zz, r] = VOIES[k], q = [], n = Math.max(2, Math.round(pose.roule / 0.2));
     for (let i = 0; i < n; i++) { const a = pose.roule * (1 - i / n); q.push([G0.x1 + (G0.R + r) * Math.sin(a), G0.y - G0.R + (G0.R + r) * Math.cos(a), zz]); }
-    if (k !== 'porteTige') return [...q, ...tour(0.0155 - r, G0.x1, rx + 0.3).map(([x, y]) => [x, y, zz])].map(gl);
+    if (k !== 'porteTige') return [...q, ...tour(0.0155 - r, G0.x1, rx + (k === 'mandrin' ? 0.215 : 0.362)).map(([x, y]) => [x, y, zz])].map(gl);
     // porte-tige : quitte le guide vers la poutre et longe la glissière derrière les goussets du bac
     return [...q, [2.02, G0.y + r, zz], [1.95, G0.y + r, zz], [1.88, -0.432, -0.276], [1.8, -0.418, -0.254], [1.72, -0.405, -0.231], [1.65, -0.4, -0.2205], [1.55, -0.4, -0.2195], [1.3, -0.4, -0.2195], [1.02, -0.4, -0.2195], [0.75, -0.4, -0.2195], [0.5, -0.4, -0.2195], [0.43, -0.4, -0.2195]].map(gl);
   };
@@ -473,7 +473,9 @@ function circuits(pose, R, src) {
     drain: monter(prisePosee(ROTATION.drain, mRot), 0.009), pilote: monter(prisePosee(ROTATION.pilote, mRot), 0.007), mandrin: monter(prisePosee(ROTATION.mandrin, mRot), 0.009),
     porteTige: monter(prisePosee(PORTE, R.glissiere), 0.009, { vers: vd([0, -1, -0.25]) }),
   };
-  const poignees = { A: 0.35, B: 0.35, drain: 0.3, pilote: 0.3, mandrin: 0.75, porteTige: 0.45 };
+  // mandrin : le boyau sort de la chaîne, tourne à 8 rayons par-dessus les autres et redescend sur le mandrin
+  const arcMandrin = [[25, 0.151], [55, 0.166], [85, 0.18], [110, 0.189], [130, 0.1935]].map(([a, y]) => { const t = (a * Math.PI) / 180; return [0.215 + 0.08 * Math.sin(t), y, -0.334 - 0.08 * Math.cos(t)]; }).concat([[0.236, 0.188, -0.232], [0.209, 0.166, -0.196]]).map((p) => V3(p).applyMatrix4(mRot));
+  const libres = { A: { k: 0.35 }, B: { k: 0.35 }, drain: { k: 0.3 }, pilote: { k: 0.3 }, porteTige: { k: 0.45 }, mandrin: { par: arcMandrin } };
   // du capot au guide : les six boyaux réunis sous une gaine spiralée noire
   const noms = Object.keys(VOIES), tenus = noms.map(voie), departs = noms.map((k) => monter(CAPOT[k], VOIES[k][1]));
   const dE = vd([Math.cos(pose.roule), -Math.sin(pose.roule), 0]), cE = [G0.x1 + (G0.R + 0.012) * Math.sin(pose.roule), G0.y - G0.R + (G0.R + 0.012) * Math.cos(pose.roule), -0.35];
@@ -482,7 +484,7 @@ function circuits(pose, R, src) {
   g.add(gaineSpiralee(T.coeur, T.R, M.gaineNoire));
   noms.forEach((k, i) => {
     const q = tenus[i], n = q.length, bout = { p: q[n - 1], d: q[n - 1].clone().sub(q[n - 2]).normalize() }, r = VOIES[k][1];
-    g.add(gaine([...T.lignes[i], ...q.slice(1), ...portee(bout, arrivees[k], r, { k: poignees[k] }).slice(1)], r), departs[i].objet, arrivees[k].objet);
+    g.add(gaine([...T.lignes[i], ...q.slice(1), ...portee(bout, arrivees[k], r, libres[k]).slice(1)], r), departs[i].objet, arrivees[k].objet);
   });
 
   // vérin d'avance : sous la poutre dans deux brides, puis en pente jusqu'au capot
@@ -491,7 +493,7 @@ function circuits(pose, R, src) {
     g.add(flexible(CAPOT.avance[i], prisePosee(q, R.glissiere), 0.011, { versB: vd([0, -0.72, -0.69]), via: [l], libres: [{ L: plat ? 1.12 : 1.72, courbe: 10, boites: boites(), sol: 0.25, via: plat ? [[0.3, 0.52, -0.38], [0.46, 0.62, -0.25], [0.5, 0.82, -0.14]] : [[0.22, 0.62, -0.39], [0.2, 1.05, -0.3], [0.02, 1.6, -0.18]] }, { k: 0.5 }] }));
   });
   // palan : pression et retour, derrière le tambour
-  PALAN.forEach((q, i) => g.add(flexible(CAPOT.palan[i], prisePosee(q, R.bras), 0.011, { versB: V3([1, 0, 0]).transformDirection(R.bras), libres: [{ mou: 1.05, courbe: 10, boites: boites(), sol: 0.25, via: [[0.3, 0.55 - i * 0.02, -0.3], [0.4 + i * 0.01, 0.52 - i * 0.03, -0.1], [0.42 + i * 0.01, 0.58 - i * 0.03, 0.1], [0.3, 0.72 - i * 0.02, 0.22 + i * 0.03]] }] })));
+  PALAN.forEach((q, i) => g.add(flexible(CAPOT.palan[i], prisePosee(q, R.bras), 0.011, { versB: V3([1, 0, 0]).transformDirection(R.bras), libres: [{ mou: 1.02, courbe: 10, boites: boites(0, 0.17), sol: 0.25, via: [[0.22, 0.6 - i * 0.03, -0.325], [0.36 + i * 0.012, 0.57 - i * 0.035, -0.22], [0.42 + i * 0.012, 0.57 - i * 0.035, -0.03], [0.38 + i * 0.012, 0.64 - i * 0.03, 0.15], [0.25, 0.755 - i * 0.012, 0.222 + i * 0.036]] }] })));
   // positionneur : deux boyaux par vérin, du flanc intérieur du capot au bloc de retenue
   src.positionneur.forEach((l, k) => l.forEach((q, j) => g.add(flexible(q, CAPOT.positionneur[k][1 - j], 0.009, { versA: [-1, 0.1, -0.2], raccordA: { coude: 45 }, libres: [{ k: 0.55 }] }))));
   return fondreBoyaux(g);
