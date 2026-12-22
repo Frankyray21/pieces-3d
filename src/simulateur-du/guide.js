@@ -46,7 +46,8 @@ const MOU = [['#ce-msg', 2.5], ['.toast', 4], ['.insp-m', 2], ['#m-extra .diag',
 
 /** Bouton d'une manette (fonction de la manette droite, couche ou Tram Enable à gauche). on : état voulu. */
 const B = (id, on, o = {}) => ({ k: 'btn', id, on, ...o });
-/** Manette(s) : ids des fonctions (ou fonction du contexte), lent : petite course, bref : petit coup. */
+/** Manette(s) : ids des fonctions (ou fonction du contexte), lent : petite course, bref : petit coup, piston : état
+ *  voulu du piston cannelé pendant le geste (resoudre). */
 const A = (ids, o = {}) => ({ k: 'axe', ids, ...o });
 /** Manette droite tenue, puis bouton (Drill Lock). */
 const TP = (ids, id, o = {}) => ({ k: 'tp', ids, id, ...o });
@@ -193,31 +194,50 @@ const DEPLACEMENT = [
   A('rear-outrigger-up', { garde: true, fait: (c) => stabHaut(c, 'jackL') && stabHaut(c, 'jackR'), jusqua: J.releve }),
 ];
 
+// Désaccouplement dérangé en route (piston cannelé relâché, console éteinte, rotation inverse trop longue) : buts de
+// garde, bornés par l'état du train, tant que la tige h tient encore à celle du dessous.
+const tient = (c, h) => !!c.e.axe.find((x) => x.id === h)?.bas;
+const poseeSur = (c, h) => c.v('feed') <= haut(c, h) + c.train.geometrie.PIN - c.train.geometrie.SAVER + 0.003;
+/** Joint de la tête détaché, ou trop dévissé pour que le piston cannelé s'engage (80 % des filets, train.js) : revisser la
+ *  tête. Plaque sur h (quart de tour à refaire) : jusqu'au serrage. */
+const G_TETE = (h) => A((c) => (c.e.td || poseeSur(c, h) ? 'makeup' : 'feed-forward'), {
+  garde: true, lent: (c) => !c.e.td && !poseeSur(c, h),
+  fait: (c) => !tient(c, h) || (c.e.td?.id === h && c.e.td.eng > 0.8 && !(c.e.plaqueSur === h && c.s.makeup && c.e.td.eng < 1)),
+  jusqua: (c) => (c.e.td || poseeSur(c, h) ? J.visse : J.contact),
+  note: e('Tête trop dévissée : la revisser d’abord sur la tige (Makeup), piston cannelé désengagé (p. 203).', 'Head unscrewed too far: first make it up on the rod again (Makeup), spline piston disengaged (p. 203).') });
+/** Quart de tour perdu avec le joint resserré : le refaire avant le piston cannelé (p. 205, étapes 5 et 6). */
+const G_QUART = (h) => A('rotation-reverse', { garde: true, lent: true, bref: true, piston: false, jusqua: J.quart,
+  fait: (c) => quartFait(c) || c.e.spline || !tient(c, h) || c.e.plaqueSur !== h });
+/** Quart de tour fait : le piston cannelé reste engagé jusqu'à ce que le joint du bas soit séparé (p. 205 à 207) ; sans lui,
+ *  c'est la tête qui se dévisserait. */
+const G_PISTON = (h) => B('spline-piston', true, { garde: true, fait: (c) => c.s.spline || !tient(c, h) || c.e.td?.id !== h || (c.e.plaqueSur === h && !quartFait(c)) });
+
 /** Désaccouplement d'une tige (manuel p. 204 à 207) : h, tige du haut (tenue par la plaque) ; b, celle du dessous. */
 function cycle(h, b) {
+  const TENIR = [G_TETE(h), G_PISTON(h)];
   return [
     [A('slip-in', { fait: (c) => c.e.plaqueSur === h })],
     // piston cannelé engagé trop tôt : il bloque le joint de la tête, le désengager pour finir la rotation
-    [B('spline-piston', false, { fait: (c) => !c.s.spline || quartFait(c) }), A('rotation-reverse', { lent: true, bref: true, fait: quartFait, jusqua: J.quart })],
-    [B('spline-piston', true), A('rotation-reverse', { lent: true, bref: true, fait: (c) => c.e.spline, jusqua: J.declic })],
-    [A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.chargee || c.e.plaqueSur !== h, jusqua: J.soulager }),
+    [G_TETE(h), B('spline-piston', false, { fait: (c) => !c.s.spline || quartFait(c) }), A('rotation-reverse', { lent: true, bref: true, fait: quartFait, jusqua: J.quart })],
+    [G_TETE(h), G_QUART(h), B('spline-piston', true), A('rotation-reverse', { lent: true, bref: true, fait: (c) => c.e.spline, jusqua: J.declic })],
+    [...TENIR, A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.chargee || c.e.plaqueSur !== h, jusqua: J.soulager }),
       A('slip-out', { fait: (c) => c.e.plaqueSur !== h }),
       A('feed-reverse', { fait: (c) => haut(c, b) > c.train.geometrie.JOINT + 0.02, jusqua: J.meplats }),
       A(versMeplats(b, 'slip-in'), { lent: (c) => ecartMeplats(c, b) !== 0, fait: (c) => c.e.plaqueSur === b, jusqua: (c) => (ecartMeplats(c, b) ? J.meplats : undefined) })],
-    [A('clamp-open', { fait: (c) => c.e.o >= 1 && c.e.pinceSur === null }),
+    [...TENIR, A('clamp-open', { fait: (c) => c.e.o >= 1 && c.e.pinceSur === null }),
       A('carousel-rotate-out', { bref: true, enCours: carrouselTourne, fait: (c) => !c.e.alveolePleine })],
     // bras sur l'axe de forage, à 2 mrad près comme le train (train.js, brasAxe) : arrêté plus tôt, la fourche se fermerait à vide
-    [A('arm-in', { fait: (c) => Math.abs(c.v('clamp')) < 2e-3 }),
+    [...TENIR, A('arm-in', { fait: (c) => Math.abs(c.v('clamp')) < 2e-3 }),
       A('clamp-close', { fait: (c) => (c.e.pinceSur === h && c.e.pince === 'serree') || c.e.pince === 'guide' }),
       A('clamp-open', { bref: true, fait: (c) => c.e.pinceSur === h && c.e.pince === 'guide' })],
-    [B('makeup-breakout', true, { fait: (c) => c.s.makeup || !c.e.chaine.includes(b) }),
+    [...TENIR, B('makeup-breakout', true, { fait: (c) => c.s.makeup || !c.e.chaine.includes(b) }),
       A('breakout', { fait: (c) => !c.e.chaine.includes(b), jusqua: J.devisse })],
     [B('makeup-breakout', false, { fait: (c) => !c.s.makeup || c.e.stage === 1 }),
       A(versStage1(h, 'feed-reverse'), { lent: true, fait: (c) => c.e.stage === 1, jusqua: J.stage1 }),
       B('spline-piston', false),
       A(versStage1(h, 'clamp-close'), { lent: (c) => c.e.stage !== 1, fait: (c) => c.e.pince === 'serree', jusqua: (c) => (c.e.stage === 1 ? undefined : J.stage1) })],
     [B('makeup-breakout', true, { fait: (c) => c.s.makeup || !c.e.td }),
-      A('breakout', { fait: (c) => !c.e.td, jusqua: J.devisse }),
+      A('breakout', { piston: false, fait: (c) => !c.e.td, jusqua: J.devisse }),
       B('makeup-breakout', false),
       A('feed-reverse', { fait: (c) => c.e.stage === 2, jusqua: J.stage2 })],
     [A('arm-out', { fait: (c) => c.e.bras > 0.999, jusqua: J.sorti }), A('clamp-open', { fait: (c) => c.rangees.includes(h) })],
@@ -332,7 +352,7 @@ export const GUIDES = {
   ajouter: [
     [A('slip-in')],
     [B('manual-drilling', false), B('makeup-breakout', true)],
-    [A('breakout', { jusqua: J.devisse })],
+    [A('breakout', { piston: false, jusqua: J.devisse })],
     [B('makeup-breakout', false), A('feed-reverse', { jusqua: J.stage2 })],
     [A('clamp-close', { fait: (c) => c.e.pince === 'serree' }), A('arm-in', { jusqua: J.axe })],
     [B('makeup-breakout', false), A('feed-forward', { fait: (c) => contact(c) || c.s.makeup, jusqua: J.contact }),
@@ -471,6 +491,12 @@ function resoudre(G, c, prof = 0) {
     const manque = !s.manual && !s.accrafeed ? 'manual-drilling' : !s.air ? 'drill-air' : !s.eau ? 'water' : null;
     if (manque) return resoudre(B(manque, true), c, prof + 1);
   }
+  // piston cannelé : son bouton n'est plus à l'écran en forage manuel ni en Accrafeed (eris.js, fonctions) ; les couper pour
+  // l'atteindre, et le désengager avant de passer en forage manuel (jamais de rotation vers l'avant avec lui, p. 203)
+  if (G.k === 'btn' && G.on !== undefined && !!eris.actif(G.id) !== G.on) {
+    if (G.id === 'spline-piston' && (s.manual || s.accrafeed)) return resoudre(B(s.accrafeed ? 'accrafeed' : 'manual-drilling', false), c, prof + 1);
+    if (G.id === 'manual-drilling' && G.on && s.spline) return resoudre(B('spline-piston', false), c, prof + 1);
+  }
   const cle = G.k === 'mode' ? G.m : G.k === 'couche' ? G.c : G.k === 'btn' ? G.id : ids[0];
   const ou = G.k === 'mode' ? { m: G.m } : OU[cle] || {};
   // mode : touche Mode + manette gauche (p. 124) ; hors SYSTEM, il faut avoir pris le contrôle (p. 123)
@@ -496,6 +522,9 @@ function resoudre(G, c, prof = 0) {
     const mk = ids.some((i) => i === 'makeup' || i === 'breakout');
     const av = ids.some((i) => R_AVANT.has(i));
     if (av && s.lock && G.k === 'axe') return resoudre(B('drill-lock', false), c, prof + 1);
+    // piston cannelé : désengagé pour tourner vers l'avant (p. 203), sinon l'état que demande le but
+    const piston = ids.some((i) => i === 'makeup' || i === 'rotation-forward') ? false : G.piston;
+    if (piston !== undefined && !!s.spline !== piston) return resoudre(B('spline-piston', piston), c, prof + 1);
     // Makeup et Breakout ne prennent la manette que Drill Lock, Accrafeed et Manual Drilling coupés (eris.js, axes)
     const tient = mk && (s.lock ? 'drill-lock' : s.accrafeed ? 'accrafeed' : s.manual ? 'manual-drilling' : null);
     if (tient) return resoudre(B(tient, false), c, prof + 1);

@@ -397,6 +397,12 @@ cas.push(
       return true;
     };
   })() },
+  // piston cannelé (p. 203 à 207) appuyé par erreur, ou coupé avec la console : la bulle le remet d'abord dans le bon état ;
+  // jamais de rotation vers l'avant avec lui, et la tête revissée si elle s'est détachée
+  ...[['ajouter', 3], ['ajouter', 6], ['ajouter', 8], ['remonter', 6], ['remonter', 7], ['remonter', 9], ['remonter', 13]]
+    .map(([id, k]) => ({ nom: `Spline Piston par erreur, étape ${k}`, id, propre: true, incident: faire(a(k), (B) => B.eris.bouton('R', 'spline-piston')) })),
+  { nom: 'rotation inverse trop longue', id: 'remonter', faute: 'quart-tour', incident: tenir(a(4), 'rotation-reverse', 1.2) },
+  { nom: 'console éteinte, bras sur la tige', id: 'remonter', propre: true, incident: faire(et(a(8), (B) => B.ctx.e.bras < 0.01), (B) => B.eris.power()) },
   { nom: 'arrêt d’urgence en relevant le train', id: 'remonter', incident: estop(et((B) => B.ctx.e.plaque === 'ouverte', relevant)) },
 );
 // ---------------------------------------------------------------- déplacement de la DU311 : mât et élindes (p. 161)
