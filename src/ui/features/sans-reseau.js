@@ -4,7 +4,8 @@
 //   (avancement), prêt, ou téléchargement arrêté avec « Réessayer » ; il reste affiché aux visites suivantes, avec ou
 //   sans réseau (src/hors-ligne/enregistrer.js). Dessous, le nombre de manuels gardés.
 // - Page « #sans-reseau » (« #<équipement>.sans-reseau » garde la machine ouverte) : les machines qui ont un manuel,
-//   le poids de chacun, un bouton pour le garder, l'avancement (src/hors-ligne/manuels.js).
+//   le poids de chacun, un bouton pour le garder, l'avancement (src/hors-ligne/manuels.js). Dessous, les pages des outils,
+//   du matériel et des formulaires : gardées ensemble d'un toucher, ou une à une.
 // - Page d'une machine (« #<équipement>.apercu ») : la ligne de son manuel (celui du modèle de base, pour une unité du
 //   registre).
 import './sans-reseau.css';
@@ -20,10 +21,10 @@ const s = (n) => (n > 1 ? 's' : '');
 /** Textes du catalogue lui-même, par phase (enregistrer.js) ; « dev » : rien n'est gardé, rien n'est affiché. */
 const PHASES = {
   preparation: 'Le catalogue se prépare pour l’usage sans réseau. Gardez le réseau jusqu’à la fin.',
-  pret: 'Prêt sans réseau : les machines en 3D et leurs listes de pièces s’ouvrent sous terre.',
+  pret: 'Prêt sans réseau : tous les équipements en 3D et leurs listes de pièces s’ouvrent sous terre.',
   echec: 'Pas encore prêt sans réseau : le téléchargement s’est arrêté.',
   impossible: 'Cet appareil ne peut pas garder le catalogue pour l’usage sans réseau.',
-  appli: 'Dans l’application, les machines en 3D et leurs listes de pièces s’ouvrent sans réseau.',
+  appli: 'Dans l’application, tous les équipements en 3D et leurs listes de pièces s’ouvrent sans réseau.',
 };
 
 export default {
@@ -42,7 +43,7 @@ export default {
     suivreManuels((id) => {
       for (const l of [...lignes]) {
         if (!l.el.isConnected && l.vue) { lignes.delete(l); continue; }
-        if (l.id === id) l.maj();
+        if (l.id === id || l.ids?.includes(id)) l.maj(id);
       }
       majAccueil();
     });
@@ -98,15 +99,68 @@ export default {
       return el;
     }
 
+    /** Plusieurs petits manuels d'un seul toucher (outils, matériel, formulaires : une quarantaine de lignes sinon). */
+    function ligneGroupe(ids, nom) {
+      const el = document.createElement('div');
+      el.className = 'sr-ligne';
+      el.innerHTML = `<div class="sr-texte"><strong>${esc(nom)}</strong><span class="sr-etat" role="status"></span></div>
+        <progress max="1" value="0" hidden aria-label="Avancement : ${esc(nom)}"></progress>
+        <div class="sr-boutons"><button type="button" class="btn primary sr-agir"></button></div>`;
+      const $ = (sel) => el.querySelector(sel);
+      const agir = $('.sr-agir'), barre = $('progress');
+      const etats = new Map();
+      let actif = false, erreur = null;
+      const l = { ids, el, vue: false, maj };
+      async function maj(id = null) {
+        for (const x of id ? [id] : ids) etats.set(x, await etatManuel(x).catch(() => null));
+        l.vue ||= el.isConnected;
+        const es = [...etats.values()].filter(Boolean);
+        const somme = (c) => es.reduce((n, e) => n + e[c], 0);
+        const gardes = es.filter((e) => e.garde).length, tout = gardes === es.length;
+        const poids = `${nombre(es.length)} fiches · ${nombre(somme('pages'))} pages · ${mo(somme('octets'))}`;
+        el.hidden = !es.length;
+        $('.sr-etat').textContent = actif ? `Téléchargement : ${nombre(somme('faits'))} pages sur ${nombre(somme('total'))}`
+          : tout ? `✓ Gardées sur cet appareil · ${poids}`
+            : erreur === 'plein' ? `Plus de place sur l’appareil : ${nombre(gardes)} fiches gardées sur ${nombre(es.length)}.`
+              : erreur === 'reseau' ? `Réseau coupé : ${nombre(gardes)} fiches gardées sur ${nombre(es.length)}. Ce qui est reçu reste gardé.`
+                : gardes ? `${nombre(gardes)} gardées sur ${poids}` : poids;
+        el.classList.toggle('garde', tout && !actif);
+        barre.hidden = !actif;
+        barre.max = somme('total');
+        barre.value = somme('faits');
+        agir.hidden = tout && !actif;
+        agir.textContent = actif ? 'Arrêter' : somme('faits') ? 'Reprendre' : 'Tout garder';
+        agir.classList.toggle('primary', !actif);
+        agir.setAttribute('aria-label', `${agir.textContent} : ${nom}`);
+      }
+      agir.addEventListener('click', async () => {
+        if (actif) { actif = false; ids.forEach(arreterManuel); maj(); return; }
+        if (navigator.onLine === false) { ctx.toast('Pas de réseau. Les pages se gardent avec du réseau, avant de descendre.', 5000); return; }
+        actif = true;
+        erreur = null;
+        for (const id of ids) {
+          if (!actif || erreur) break;
+          await garderManuel(id);
+          erreur = (await etatManuel(id).catch(() => null))?.erreur || null;
+        }
+        actif = false;
+        maj();
+      });
+      lignes.add(l);
+      maj();
+      return el;
+    }
+
     // ---------------------------------------------------------------- accueil
     let bloc = null;
     let etat = { phase: 'dev', faits: 0, total: 0 };
     let aPart = []; // machines dont le modèle 3D n'est pas gardé d'office (Cubex CAO), tant qu'il ne l'est pas sur demande
-    /** Nombre de manuels gardés, sous l'état du catalogue. */
+    const MACHINES = new Set(SECTEURS.flatMap((x) => x.ids));
+    /** Nombre de manuels de machines gardés, sous l'état du catalogue. */
     async function majAccueil() {
       const el = bloc;
       if (!el?.isConnected) return;
-      const ids = Object.keys(await machines().catch(() => null) || {});
+      const ids = Object.keys(await machines().catch(() => null) || {}).filter((id) => MACHINES.has(id));
       const lus = await Promise.all(ids.map((id) => etatManuel(id).catch(() => null)));
       const etats = lus.filter(Boolean);
       if (el !== bloc) return;
@@ -182,13 +236,19 @@ export default {
         return;
       }
       page.innerHTML = '<p>Un manuel gardé s’ouvre sans réseau : pages des pièces et guide de l’utilisateur. Gardez-le avec du réseau, avant de descendre.</p>';
-      // La machine ouverte d'abord, puis l'ordre de l'accueil.
-      const ici = manuelDe(ctx.equipment?.id);
-      const ordre = [...new Set([ici, ...SECTEURS.flatMap((x) => x.ids), ...ids])].filter((id) => ids.includes(id));
-      const box = document.createElement('div');
-      box.className = 'card-box sr-liste';
-      box.append(...ordre.map((id) => ligne(id, ctx.index.find((e) => e.id === id)?.name || id)));
-      page.append(box);
+      const nomDe = (id) => ctx.index.find((e) => e.id === id)?.name || id;
+      const boite = (...contenu) => { const b = document.createElement('div'); b.className = 'card-box sr-liste'; b.append(...contenu); return b; };
+      // L'équipement ouvert d'abord (« #<équipement>.sans-reseau »), puis les machines dans l'ordre de l'accueil.
+      const ici = location.hash.includes('.') ? manuelDe(ctx.equipment?.id) : null;
+      const ordre = [...new Set([ici, ...MACHINES])].filter((id) => ids.includes(id));
+      page.append(boite(...ordre.map((id) => ligne(id, nomDe(id)))));
+      const autres = ids.filter((id) => !MACHINES.has(id));
+      if (!autres.length) return;
+      const detail = document.createElement('details');
+      detail.className = 'sr-detail';
+      detail.innerHTML = '<summary>Garder une fiche à la fois</summary>';
+      detail.addEventListener('toggle', () => { if (detail.children.length === 1) detail.append(...autres.filter((id) => id !== ici).map((id) => ligne(id, nomDe(id)))); });
+      page.append(boite(ligneGroupe(autres, 'Outils, matériel et formulaires'), detail));
     });
   },
 };

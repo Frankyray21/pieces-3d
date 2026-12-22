@@ -29,6 +29,16 @@ const PIECES_BOOSTER = { v_huile: ['8'], v_boyaux: ['11'], cadenas: ['5'], sect:
 
 const ACCES_CUBEX = 'Dans le jeu : bouton « Simuler les équipements » de l\'accueil, bouton « Simuler » de la visite libre, ou toucher un compresseur dans la scène.';
 
+/** Ce que jouent les scénarios du simulateur DU, dans son ordre (titres : src/simulateur-du/scenarios.js). */
+const SCENARIOS_DU = [
+  'Inspection avant démarrage et démarrage de la console ERIS',
+  'Déplacer la foreuse jusqu\'au trou, mettre le mât en place',
+  'Préparer le poste de forage : protections, terrain, trous ratés',
+  'Amorcer le trou et forer, ajouter une tige, remonter le train de tiges',
+  'Replier et finir le quart : coucher le mât, dégager le trou, stationner, éteindre la console',
+  'Réagir à une alarme, arrêt d\'urgence',
+];
+
 // Fiches « Simulation interactive » : une par équipement simulé.
 export const FICHES = {
   'compresseur-r55': {
@@ -74,10 +84,7 @@ export const FICHES = {
     jeu: SIM_DU, nomJeu: 'Simulateur opérateur des foreuses Sandvik DU', version: 'DU311 sur roues',
     resume: 'Simulateur d\'opérateur de la Sandvik DU311 sur roues : console ERIS, déplacement, mise en place du mât et forage, avec scénarios guidés et démonstration.',
     points: [
-      'Inspection avant démarrage et démarrage de la console ERIS',
-      'Déplacer la foreuse jusqu\'au trou, mettre le mât en place',
-      'Amorcer le trou et forer, ajouter une tige, remonter le train de tiges',
-      'Réagir à une alarme, arrêt d\'urgence',
+      ...SCENARIOS_DU,
       'Lavage de la foreuse au pistolet, machine neuve et un peu sale',
     ],
     acces: 'Le simulateur s\'ouvre dans le navigateur (ordinateur, tablette, téléphone) et fonctionne aussi hors ligne.',
@@ -85,12 +92,7 @@ export const FICHES = {
   du311: {
     jeu: `${SIM_DU}?modele=du311t`, nomJeu: 'Simulateur opérateur des foreuses Sandvik DU', version: 'DU311-T sur chenilles',
     resume: 'Simulateur d\'opérateur de la Sandvik DU311-T sur chenilles : console ERIS, déplacement, mise en place du mât et forage, avec scénarios guidés et démonstration.',
-    points: [
-      'Inspection avant démarrage et démarrage de la console ERIS',
-      'Déplacer la foreuse jusqu\'au trou, mettre le mât en place',
-      'Amorcer le trou et forer, ajouter une tige, remonter le train de tiges',
-      'Réagir à une alarme, arrêt d\'urgence',
-    ],
+    points: SCENARIOS_DU,
     acces: 'Le simulateur s\'ouvre dans le navigateur (ordinateur, tablette, téléphone) et fonctionne aussi hors ligne.',
   },
 };

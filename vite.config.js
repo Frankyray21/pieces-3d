@@ -16,12 +16,13 @@ function dateVersion() {
 }
 
 // Hors ligne : écrit dist/sw.js (source src/hors-ligne/service-worker.js) avec la liste des fichiers gardés sur
-// l'appareil : la page, son code, ses styles et ses polices, la liste des équipements et, pour chaque équipement de la vitrine
-// (foreuses DD et ITH, compresseurs) et chaque unité réelle du registre, son image, ses données (.json), les images de sa
-// prise en main et son modèle 3D (.glb, .bin ; rien pour une machine refaite à neuf, src/refonte : elle est dans le code).
-// Écrit aussi dist/manuels.json : ce qui se garde sur demande, une machine à la fois (src/hors-ligne/manuels.js), soit
-// les pages de ses manuels et les maillages du modèle CAO (21 Mo) : { machines: { <id>: { pages, octets, dossiers:
+// l'appareil : la page, son code, ses styles et ses polices, la liste des équipements et, pour CHAQUE équipement de la
+// liste (machines, outils, formulaires, matériel : tout s'ouvre sous terre), son image, ses données (.json), les images de
+// sa prise en main et son modèle 3D (.glb, .bin ; rien pour un modèle refait à neuf, src/refonte : il est dans le code).
+// Écrit aussi dist/manuels.json : ce qui se garde sur demande, un manuel à la fois (src/hors-ligne/manuels.js), soit
+// les pages de chaque équipement et les maillages du modèle CAO (21 Mo) : { machines: { <id>: { pages, octets, dossiers:
 // { pages: « P001.webp:<empreinte> P002.webp:… » } } } }.
+const FEUILLES = ['carte-forage-dd', 'fiche-inspection-dd'];
 function horsLigne(numero) {
   const RACINE = import.meta.dirname;
   const empreinte = (contenu) => createHash('sha256').update(contenu).digest('hex').slice(0, 12);
@@ -46,22 +47,25 @@ function horsLigne(numero) {
     // Empreintes lues sur les fichiers écrits (d'autres greffons retouchent le code après generateBundle).
     writeBundle({ dir }) {
       const liste = noms.map((n) => [n, empreinte(readFileSync(resolve(dir, n)))]);
-      const index = JSON.parse(readFileSync(resolve(RACINE, 'public/equipment/index.json'), 'utf8'));
+      const tous = JSON.parse(readFileSync(resolve(RACINE, 'public/equipment/index.json'), 'utf8')).equipment;
       // Machines de la vitrine (SECTEURS) et unités réelles du registre (entrées de l'index qui portent « unite »,
-      // src/data/registre.js) : leurs données et leur image sont gardées d'avance, donc dans les applis aussi
-      // (scripts/apk-www.mjs et desktop-www.mjs lisent cette liste).
-      const ids = [...new Set([...SECTEURS.flatMap((s) => s.ids), ...unites(index.equipment || index).map((e) => e.id)])];
-      const publics = ['equipment/index.json', `equipment/${(index.equipment || index)[0].id}/data.json`];
+      // src/data/registre.js) : elles ont en plus l'image de leur carte (vitrine.webp). Les applis emportent la même
+      // liste (scripts/apk-www.mjs et desktop-www.mjs la lisent).
+      const enVitrine = new Set([...SECTEURS.flatMap((s) => s.ids), ...unites(tous).map((e) => e.id)]);
+      const publics = ['equipment/index.json'];
       const machines = {};
-      for (const id of ids) {
+      for (const { id } of tous) {
         const refaite = existsSync(resolve(RACINE, 'src/refonte', id, 'index.js'));
         publics.push(
-          ...dossier(`equipment/${id}`, refaite ? /(\.json|^vitrine\.webp|^thumbnail\.webp)$/ : /(\.json|\.glb|^vitrine\.webp|^thumbnail\.webp)$/),
+          ...dossier(`equipment/${id}`, refaite ? /(\.json|^thumbnail\.webp)$/ : /(\.json|\.glb|^thumbnail\.webp)$/),
+          ...(enVitrine.has(id) ? dossier(`equipment/${id}`, /^vitrine\.webp$/) : []),
           ...dossier(`equipment/${id}/prise-en-main`, /\.webp$/),
           ...(refaite ? [] : dossier(`equipment/${id}/stl`, /\.bin$/)),
+          // feuille imprimée (carte de travail, fiche d'inspection) : ses pages sont l'objet montré en 3D
+          ...(FEUILLES.includes(id) ? dossier(`equipment/${id}/pages`, /\.webp$/) : []),
         );
         const m = { pages: 0, octets: 0, dossiers: {} };
-        for (const d of ['pages', 'utilisation', 'cao']) {
+        for (const d of FEUILLES.includes(id) ? [] : ['pages', 'utilisation', 'cao']) {
           const fichiers = dossier(`equipment/${id}/${d}`, d === 'cao' ? /\.bin$/ : /\.(webp|jpg)$/).sort().map((p) => {
             const contenu = readFileSync(resolve(RACINE, 'public', p));
             m.octets += contenu.length;

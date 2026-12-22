@@ -72,6 +72,11 @@ body.vitrine-seul .workspace > .stage { display: block !important; }
    « équipement seul » (--vitrine-bas, mesuré par vitrine.js) plutôt que sous elle. !important : host.js écrit
    --tools-bottom dans le style de la scène. */
 body.vitrine-seul #stage { --tools-bottom: var(--vitrine-bas, 56px) !important; }
+/* Peu de hauteur (téléphone couché, petite fenêtre) : la fiche monte d'ordinaire jusqu'en haut de la scène ; ici elle
+   commence sous la barre, sinon « Voir les pièces » couvrait sa croix. */
+@media (max-height: 500px) and (max-width: 900px), (min-width: 901px) and (max-width: 1400px) and (max-height: 560px) {
+  body.vitrine-seul #stage.side-open .sidepanel { top: var(--vitrine-bas, 56px); }
+}
 .vitrine-barre {
   position: absolute; top: 12px; left: 12px; right: 12px; z-index: 7; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
   pointer-events: none;

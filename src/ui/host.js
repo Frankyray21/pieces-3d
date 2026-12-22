@@ -380,13 +380,31 @@ export function createHost(app) {
   dock.innerHTML = '<span class="dock-t">Atelier</span><div class="dock-list"></div>';
   $('#stage').append(dock);
   const dockList = dock.querySelector('.dock-list');
+  /** Rangée qui défile : fondu sur le bord où il reste des boutons (classes « more-l », « more-r »). Rend { l, r }. */
+  const bords = (el) => {
+    const over = el.scrollWidth > el.clientWidth + 1;
+    const l = over && el.scrollLeft > 2;
+    const r = over && el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+    el.classList.toggle('more-l', l);
+    el.classList.toggle('more-r', r);
+    return { l, r };
+  };
+  /** Molette verticale convertie en défilement horizontal, sur une rangée qui déborde. */
+  const molette = (el) => el.addEventListener('wheel', (e) => {
+    if (el.scrollWidth <= el.clientWidth + 1 || e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    el.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientWidth : 1);
+  }, { passive: false });
   /** Dock visible avec la barre de la vue 3D, s'il a au moins un bouton affiché. */
   const placeDock = () => {
     dock.hidden = tools.hidden || ![...dockList.children].some((b) => !b.hidden);
     const r = dock.getBoundingClientRect();
     $('#stage').style.setProperty('--dock-h', `${dock.hidden ? 0 : Math.round(r.height)}px`);
     $('#stage').classList.toggle('has-dock', !dock.hidden);
+    bords(dock);
   };
+  dock.addEventListener('scroll', () => bords(dock), { passive: true });
+  molette(dock);
   new MutationObserver(placeDock).observe(tools, { attributes: true, attributeFilter: ['hidden'] });
   new MutationObserver(placeDock).observe(dockList, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
   new ResizeObserver(placeDock).observe(dock);
@@ -430,22 +448,14 @@ export function createHost(app) {
   const moreR = tools.querySelector('.tmore.r');
   const overflowing = () => mainGroup.scrollWidth > mainGroup.clientWidth + 1;
   const toolEdges = () => {
-    const over = overflowing();
-    const l = over && mainGroup.scrollLeft > 2;
-    const r = over && mainGroup.scrollLeft + mainGroup.clientWidth < mainGroup.scrollWidth - 2;
-    mainGroup.classList.toggle('more-l', l);
-    mainGroup.classList.toggle('more-r', r);
+    const { l, r } = bords(mainGroup);
     if (moreL) moreL.hidden = !l;
     if (moreR) moreR.hidden = !r;
   };
   mainGroup.addEventListener('scroll', toolEdges, { passive: true });
   new ResizeObserver(toolEdges).observe(mainGroup);
   new MutationObserver(toolEdges).observe(mainGroup, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'style'] });
-  mainGroup.addEventListener('wheel', (e) => {
-    if (!overflowing() || e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
-    e.preventDefault();
-    mainGroup.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? mainGroup.clientWidth : 1);
-  }, { passive: false });
+  molette(mainGroup);
   const scrollTools = (dir) => mainGroup.scrollBy({ left: dir * mainGroup.clientWidth * 0.7, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   moreL?.addEventListener('click', () => scrollTools(-1));
   moreR?.addEventListener('click', () => scrollTools(1));

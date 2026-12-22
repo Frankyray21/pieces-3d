@@ -3,13 +3,13 @@
 // version du site, l'empreinte de la liste et la liste des fichiers gardés (chemin relatif à sw.js, empreinte).
 // Seule la version publiée l'enregistre (src/hors-ligne/enregistrer.js).
 //
-// - Installation : la page, le code, les styles, la liste des équipements et, pour chaque équipement de la vitrine
-//   (src/data/vitrine.js : foreuses DD et ITH, compresseurs), son image, ses données et son modèle 3D. Un fichier dont
+// - Installation : la page, le code, les styles, la liste des équipements et, pour chacun d'eux (machines, outils,
+//   formulaires, matériel), son image, ses données et son modèle 3D. Un fichier dont
 //   l'empreinte n'a pas changé est repris de la version déjà installée, sans nouveau téléchargement. Le service worker
 //   ne devient actif qu'avec un cache complet ; il dit son avancement aux pages ouvertes (« catalogue-progres »).
-// - Requêtes : le cache d'abord. Ce qui n'est pas dans la liste (pages du manuel, autres équipements, images) est
-//   gardé au passage quand on le consulte avec du réseau, et resservi ensuite sans réseau. Les listes de pièces et les
-//   modèles des équipements hors liste (.json, .glb) sont redemandés au réseau à chaque ouverture : une liste
+// - Requêtes : le cache d'abord. Ce qui n'est pas dans la liste (pages du manuel, autres images) est
+//   gardé au passage quand on le consulte avec du réseau, et resservi ensuite sans réseau. Les données (.json) et les
+//   modèles (.glb) hors liste sont redemandés au réseau à chaque ouverture : une liste
 //   corrigée (numéro de pièce) doit remplacer la copie gardée. Une page ou une image corrigée aussi : chaque copie porte
 //   l'empreinte de son contenu et la version du site ; une page de manuel est redemandée quand son empreinte publiée
 //   (manuels.json) a changé, une autre image une fois par version du site.
