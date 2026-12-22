@@ -84,6 +84,8 @@ for (const eq of STM) {
   verifie(/Bon passage[^.]* du côté où le câble sort\. Mauvais passage[^.]* par-dessus le tambour/.test(bras) && trous === '10,9,8,7,9,8,7', `${eq} : bras du treuil, bon passage du câble et trou de chaque angle, 10° à 70° (${trous || 'aucun'})`);
   verifie(/2\. Desserrer l'écrou JN1\. 3\. [^.]*éloigner la tête du serre-tiges de pied\. 4\. Serrer l'écrou JN1\. 5\. .*HP1000/.test(oeil), `${eq} : œil du vérin supérieur, les cinq étapes de la page 1.15, tête éloignée du serre-tiges à l'étape 3`);
   verifie(d.assemblies.P041.parts.filter((r) => /^UM-032-11[56]F$/.test(r[1])).every((r) => r[4]?.see?.join() === 'P043,P044'), `${eq} : les bras du treuil (P041) ouvrent leurs pages de réglage`);
+  const b = ['13', '14', '15', '25'].map((ref) => d.assemblies.P079.parts.find((r) => r[0] === ref));
+  verifie(b.every((r) => /page 4\.3.*50 Hz, sous l'accumulateur de 1 gal/.test(r[4]?.note)) && !/Non dessiné/.test(JSON.stringify(d.assemblies.P079)), `${eq} : les raccords du détail B (P079, repères 13, 14, 15 et 25) disent où ils sont dessinés, modèle 50 Hz`);
 }
 verifie(lire('stm-1500', 'procedures').procedures.find((p) => p.id === 'tete').steps.filter((e) => /^Mandrin/.test(e.title)).every((e) => /appeler Usinage Marcotte inc\. \(page 2\.4\)/.test(e.text)), 'STM-1500 : la procédure de la tête dit d\'appeler Usinage Marcotte pour installer le mandrin');
 

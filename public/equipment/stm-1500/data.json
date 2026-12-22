@@ -5475,7 +5475,7 @@
      1,
      "MJIC 8 x MP 8",
      {
-      "note": "Non dessiné sur les pages de la console (4.1 à 4.4) : pas de 3D.",
+      "note": "Dessiné à la page 4.3, détail B : montage du modèle 50 Hz, sous l'accumulateur de 1 gal. Pas de 3D.",
       "no3d": true
      }
     ],
@@ -5485,7 +5485,7 @@
      1,
      "MP 8 x FJIC 8 SWIVEL STRAIGHT",
      {
-      "note": "Non dessiné sur les pages de la console (4.1 à 4.4) : pas de 3D.",
+      "note": "Dessiné à la page 4.3, détail B : montage du modèle 50 Hz, sous l'accumulateur de 1 gal. Pas de 3D.",
       "no3d": true
      }
     ],
@@ -5495,7 +5495,7 @@
      1,
      "MJIC 8 x MJIC 8 x FJIC 8 TEE",
      {
-      "note": "Non dessiné sur les pages de la console (4.1 à 4.4) : pas de 3D.",
+      "note": "Dessiné à la page 4.3, détail B : montage du modèle 50 Hz, sous l'accumulateur de 1 gal. Pas de 3D.",
       "no3d": true
      }
     ],
@@ -5583,7 +5583,7 @@
      3,
      "BKH-1/2-NPT",
      {
-      "note": "Repère 27 du schéma hydraulique. La liste en indique 3 ; les dessins de la console (pages 4.1 à 4.4) en montrent 2 (en 3D).",
+      "note": "Repère 27 du schéma hydraulique. La liste en indique 3 : 2 sur la console (en 3D) et 1 au détail B de la page 4.3, montage du modèle 50 Hz, sous l'accumulateur de 1 gal (pas de 3D).",
       "qty3d": 2
      }
     ],

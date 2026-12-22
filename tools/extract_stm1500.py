@@ -188,11 +188,11 @@ NOTES3D = {
                            "n'en dessine qu'un, la vis du bout de la vis-mère (en 3D) : les autres boulons ne sont pas dessinés.",
     ('P039', 'W375'): "La liste (versions gauche et droite UM-032-100A_L et _R) indique 25 rondelles ; en 3D, 4 : sous "
                       "les trois boulons du carter et sous la vis du bout. Les autres boulons ne sont pas dessinés.",
-    ('P079', 'UM-10B-TR#8'): "Repère 27 du schéma hydraulique. La liste en indique 3 ; les dessins de la console (pages 4.1 à 4.4) en montrent 2 (en 3D).",
+    ('P079', 'UM-10B-TR#8'): "Repère 27 du schéma hydraulique. La liste en indique 3 : 2 sur la console (en 3D) et 1 au détail B de la page 4.3, montage du modèle 50 Hz, sous l'accumulateur de 1 gal (pas de 3D).",
     ('P079', 'M02-03-B-2'): "La liste en indique 2 ; les dessins de la console (pages 4.1 à 4.4) en montrent 1 (en 3D).",
 }
-# Lignes de liste sans pièce dessinée : pas de 3D (note propre à la ligne).
-NOT_DRAWN = {
+# Lignes dessinées seulement au détail B de la page 4.3 (« IN THE 50 HERTZ MODEL ») : pas de 3D (note propre à la ligne).
+DETAIL_B = {
     ('P079', '2404-8-8'), ('P079', '6505-8-8'), ('P079', '6600-8-8-8'),
 }
 # Ensembles détaillés dans la même liste : la ligne de l'ensemble désigne ses pièces (n° des lignes).
@@ -458,8 +458,8 @@ for aid, (title, fr, pn, sheets) in ASM.items():
         if r['pn'] in NO3D_ROWS.get(aid, {}):
             extra['note'] = NO3D_ROWS[aid][r['pn']]
             extra['no3d'] = True
-        if (aid, r['pn']) in NOT_DRAWN:
-            extra['note'] = 'Non dessiné sur les pages de la console (4.1 à 4.4) : pas de 3D.'
+        if (aid, r['pn']) in DETAIL_B:
+            extra['note'] = "Dessiné à la page 4.3, détail B : montage du modèle 50 Hz, sous l'accumulateur de 1 gal. Pas de 3D."
             extra['no3d'] = True
         if r['pn'] in ROW_NOTES.get(aid, {}):
             extra['note'] = ' '.join(filter(None, [extra.get('note'), ROW_NOTES[aid][r['pn']]]))
