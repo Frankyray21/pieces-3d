@@ -35,11 +35,11 @@
   ],
   [
    "Filets",
-   "2 3/8 API REG : Ø 68,3 mm à l'épaulement, 76,2 mm de long, 5 filets au pouce, conicité 1/6 ; 3 1/2 API REG : Ø 95,3 mm à l'épaulement, 95,3 mm de long, 4 filets au pouce, conicité 1/6 (filets en hélice à droite)"
+   "2 3/8 API REG : Ø 68,3 mm à l'épaulement, 76,2 mm de long, 5 filets au pouce, conicité 1/6 ; 3 1/2 API REG : Ø 95,3 mm à l'épaulement, 95,3 mm de long, 4 filets au pouce, conicité 1/6 (norme). Sur le modèle, diamètres, longueurs et cône de la norme, mais six gros filets ronds en hélice à droite sur la hauteur : c'est ce que montre la photo du marteau de 6 po (F02), au lieu des 15 de la norme ; même proportion appliquée au 2 3/8, supposée"
   ],
   [
    "Usure",
-   "Pièces presque neuves, un peu sales : tiges ocre plus ou moins grisées, marteaux noirs et gras avec boue séchée et éraflures, filets graissés, film de rouille sur les bits et les casse-bits, restes de peinture jaune dans les casse-bits (photos F02, F03, F04, F08, F11). Mise en apparence seulement : aucune cote ne change. Les .glb pour Unreal gardent leur propre usure"
+   "Pièces presque neuves, un peu sales : tiges ocre plus ou moins grisées, marteaux noirs et gras avec boue séchée et éraflures, filets graissés, bits et driver subs en acier gris satiné (F08), un seul bit rouillé (F04), casse-bits bruns de rouille, restes de peinture jaune dans les casse-bits (photos F02, F03, F04, F08, F11). Mise en apparence seulement : aucune cote ne change. Les .glb pour Unreal gardent leur propre usure"
   ],
   [
    "Export Unreal Engine",
@@ -295,7 +295,7 @@
      1,
      "MARTEAU FOND-DE-TROU 3 po (27,2 kg, 60 lb)",
      {
-      "note": "Masse publiée par la procédure (60 lb, sources Sandvik et Epiroc) : celle du COP 32 HD d'Epiroc, dont les cotes sont reprises : Ø 82 mm, 925,0 mm sans bit, raccord de tête mâle 2 3/8 API REG. Modèle : fourreau et raccord de tête (deux méplats de clé), sans driver sub (P05) ni bit ; 847 mm du bas du fourreau à l'épaulement. Pièces internes (piston, cylindre, clapet) non modélisées : 18,1 kg calculés sur le modèle. Installé à la main sur le gear box, comme une tige. Export Unreal : SM_Marteau_3po.glb."
+      "note": "Masse publiée par la procédure (60 lb, sources Sandvik et Epiroc) : celle du COP 32 HD d'Epiroc, dont les cotes sont reprises : Ø 82 mm, 925,0 mm sans bit, raccord de tête mâle 2 3/8 API REG. Modèle : fourreau et raccord de tête (deux encoches étagées de chaque côté, photo F02), sans driver sub (P05) ni bit ; 847 mm du bas du fourreau à l'épaulement. Pièces internes (piston, cylindre, clapet) non modélisées : 18,1 kg calculés sur le modèle. Installé à la main sur le gear box, comme une tige. Export Unreal : SM_Marteau_3po.glb."
      }
     ],
     [
@@ -304,7 +304,7 @@
      1,
      "MARTEAU FOND-DE-TROU 4 po (40,4 kg, 89 lb)",
      {
-      "note": "Masse publiée par la procédure (89 lb, sources Sandvik et Epiroc) : celle du COP 44 Gold d'Epiroc, dont les cotes sont reprises : Ø 100 mm, 1037,5 mm sans bit, raccord de tête mâle 2 3/8 API REG. Modèle : fourreau et raccord de tête (deux méplats de clé), sans driver sub (P05) ni bit ; 943 mm du bas du fourreau à l'épaulement. Pièces internes (piston, cylindre, clapet) non modélisées : 29,7 kg calculés sur le modèle. Installé à la main sur le gear box, comme une tige. Export Unreal : SM_Marteau_4po.glb."
+      "note": "Masse publiée par la procédure (89 lb, sources Sandvik et Epiroc) : celle du COP 44 Gold d'Epiroc, dont les cotes sont reprises : Ø 100 mm, 1037,5 mm sans bit, raccord de tête mâle 2 3/8 API REG. Modèle : fourreau et raccord de tête (deux encoches étagées de chaque côté, photo F02), sans driver sub (P05) ni bit ; 943 mm du bas du fourreau à l'épaulement. Pièces internes (piston, cylindre, clapet) non modélisées : 29,7 kg calculés sur le modèle. Installé à la main sur le gear box, comme une tige. Export Unreal : SM_Marteau_4po.glb."
      }
     ],
     [
@@ -313,7 +313,7 @@
      1,
      "MARTEAU FOND-DE-TROU 6 po (95,7 kg, 211 lb)",
      {
-      "note": "Masse publiée par la procédure (211 lb, sources Sandvik et Epiroc) : celle du COP 64 Gold d'Epiroc, dont les cotes sont reprises : Ø 142 mm, 1258,0 mm sans bit, raccord de tête mâle 3 1/2 API REG. Modèle : fourreau et raccord de tête (deux méplats de clé), sans driver sub (P05) ni bit ; 1123 mm du bas du fourreau à l'épaulement. Pièces internes (piston, cylindre, clapet) non modélisées : 70,6 kg calculés sur le modèle. Toujours transporté sur le chariot (P07), driver sub installé. Export Unreal : SM_Marteau_6po.glb."
+      "note": "Masse publiée par la procédure (211 lb, sources Sandvik et Epiroc) : celle du COP 64 Gold d'Epiroc, dont les cotes sont reprises : Ø 142 mm, 1258,0 mm sans bit, raccord de tête mâle 3 1/2 API REG. Modèle : fourreau et raccord de tête (deux encoches étagées de chaque côté, photo F02), sans driver sub (P05) ni bit ; 1123 mm du bas du fourreau à l'épaulement. Pièces internes (piston, cylindre, clapet) non modélisées : 70,6 kg calculés sur le modèle. Toujours transporté sur le chariot (P07), driver sub installé. Export Unreal : SM_Marteau_6po.glb."
      }
     ]
    ]
@@ -495,7 +495,7 @@
      1,
      "CASSE-BIT pour bit de 6 po",
      {
-      "note": "Cuvette octogonale de 204 mm sur plats et 95 mm de haut (poche de 72 mm, quatre ergots qui prennent les rainures du bit) sur un fût de Ø 5 1/2 po qui entre dans la slip plate. Forme relevée sur les photos de PRO-OP-ITH-016, cotes supposées. Masse calculée : 35,8 kg. Export Unreal : SM_CasseBit_6po.glb."
+      "note": "Cuvette octogonale de 204 mm sur plats et 62 mm de haut (poche de 40 mm) sur un fût de Ø 5 1/2 po et 255 mm de haut qui entre dans la slip plate. Proportions mesurées sur les photos F03 à l'échelle du fût, à 15 % près ; largeurs supposées. Les photos ne montrent pas d'ergots dans la cuvette ; l'ancien .glb en garde quatre et une cuvette plus haute. Masse calculée : 41,0 kg. Export Unreal : SM_CasseBit_6po.glb."
      }
     ],
     [
@@ -504,7 +504,7 @@
      1,
      "CASSE-BIT pour bit de 6 1/2 po",
      {
-      "note": "Cuvette octogonale de 217 mm sur plats et 95 mm de haut (poche de 72 mm, quatre ergots qui prennent les rainures du bit) sur un fût de Ø 5 1/2 po qui entre dans la slip plate. Forme relevée sur les photos de PRO-OP-ITH-016, cotes supposées. Masse calculée : 37,3 kg. Export Unreal : SM_CasseBit_6_1_2po.glb."
+      "note": "Cuvette octogonale de 217 mm sur plats et 62 mm de haut (poche de 40 mm) sur un fût de Ø 5 1/2 po et 255 mm de haut qui entre dans la slip plate. Proportions mesurées sur les photos F03 à l'échelle du fût, à 15 % près ; largeurs supposées. Les photos ne montrent pas d'ergots dans la cuvette ; l'ancien .glb en garde quatre et une cuvette plus haute. Masse calculée : 42,2 kg. Export Unreal : SM_CasseBit_6_1_2po.glb."
      }
     ],
     [
@@ -513,7 +513,7 @@
      1,
      "CASSE-BIT pour bit de 8 po",
      {
-      "note": "Cuvette octogonale de 255 mm sur plats et 95 mm de haut (poche de 72 mm, quatre ergots qui prennent les rainures du bit) sur un fût de Ø 5 1/2 po qui entre dans la slip plate. Forme relevée sur les photos de PRO-OP-ITH-016, cotes supposées. Masse calculée : 41,9 kg. Export Unreal : SM_CasseBit_8po.glb."
+      "note": "Cuvette octogonale de 255 mm sur plats et 62 mm de haut (poche de 40 mm) sur un fût de Ø 5 1/2 po et 255 mm de haut qui entre dans la slip plate. Proportions mesurées sur les photos F03 à l'échelle du fût, à 15 % près ; largeurs supposées. Les photos ne montrent pas d'ergots dans la cuvette ; l'ancien .glb en garde quatre et une cuvette plus haute. Masse calculée : 45,8 kg. Export Unreal : SM_CasseBit_8po.glb."
      }
     ],
     [
@@ -522,7 +522,7 @@
      1,
      "CASSE-BIT pour bit de 10 po",
      {
-      "note": "Cuvette octogonale de 306 mm sur plats et 95 mm de haut (poche de 72 mm, quatre ergots qui prennent les rainures du bit) sur un fût de Ø 5 1/2 po qui entre dans la slip plate. Forme relevée sur les photos de PRO-OP-ITH-016, cotes supposées. Masse calculée : 48,9 kg. Export Unreal : SM_CasseBit_10po.glb."
+      "note": "Cuvette octogonale de 306 mm sur plats et 62 mm de haut (poche de 40 mm) sur un fût de Ø 5 1/2 po et 255 mm de haut qui entre dans la slip plate. Proportions mesurées sur les photos F03 à l'échelle du fût, à 15 % près ; largeurs supposées. Les photos ne montrent pas d'ergots dans la cuvette ; l'ancien .glb en garde quatre et une cuvette plus haute. Masse calculée : 51,4 kg. Export Unreal : SM_CasseBit_10po.glb."
      }
     ]
    ]
@@ -619,7 +619,7 @@
      1,
      "CADRE du chariot (montants, traverses, berceau, pied, essieu)",
      {
-      "note": "Diable à bouteille peint en rouge (photo de PRO-OP-ITH-016) : montants tubulaires de Ø 1 po à 330 mm d'entraxe, 1150 mm de haut, pied de 300 × 210 mm, berceau cintré derrière le marteau, pattes de la chaîne. Cotes relevées sur la photo à l'échelle du marteau de 6 po (à 10 % près)."
+      "note": "Diable à bouteille peint en rouge (photo de PRO-OP-ITH-016) : montants tubulaires de Ø 1 po à 330 mm d'entraxe, 1150 mm de haut, pied de 300 × 210 mm, fer plat droit et traverses cintrées, berceau en U autour du marteau, où s'accroche la chaîne. Cotes relevées sur la photo à l'échelle du marteau de 6 po (à 10 % près)."
      }
     ],
     [
@@ -646,7 +646,7 @@
      1,
      "CHAÎNE DE SÛRETÉ rouge",
      {
-      "note": "Maillons de 6 mm, passée devant le marteau d'une patte à l'autre, le bout pendant. À enlever avant de remonter le marteau (étape 6) et à remettre pour sortir le chariot (étape 34)."
+      "note": "Maillons de 6 mm, passée devant le marteau d'un bras du berceau à l'autre, le bout pendant. À enlever avant de remonter le marteau (étape 6) et à remettre pour sortir le chariot (étape 34)."
      }
     ],
     [
