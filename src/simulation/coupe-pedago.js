@@ -696,6 +696,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
    * carotte, bleue, boue, sort, rentre, large, ecran (Vector2 : taille du dessin), pr }.
    */
   function maj(o) {
+    if (o.chap === 'ensembles') o.moment += T_RANGS / T_ENSEMBLES; // (compté depuis le début du chapitre, pas depuis la venue de l'overshot)
     for (const c in vus) vus[c] = false;
     const a = 1 - Math.exp(-o.dtReel * 5), l = vue.clientWidth;
     communs.uW.value = o.pr * Math.max(3.2, Math.min(12, l * 0.0048));
@@ -706,7 +707,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     coup.e = -1; coup.son = null; coup.chap = o.chap; coup.v = o.moment;
     tourneTete = false;
     if (o.vueT) envelopper();
-    const idee = actif && o.chap ? ideeA(IDEES[o.chap], o.chap === 'ecart' && o.vueT ? ECART_U[0] : o.chap === 'ensembles' ? o.moment + T_RANGS / T_ENSEMBLES : o.moment) : null; // (écart, en direct : la vue « Tête » montre le réglage)
+    const idee = actif && o.chap ? ideeA(IDEES[o.chap], o.chap === 'ecart' && o.vueT ? ECART_U[0] : o.moment) : null; // (écart, en direct : la vue « Tête » montre le réglage)
     if (actif) {
       communs.uEcran.value.copy(o.ecran);
       repereVu = o.vueT ? TT.groupe : tout; tour = o.tour;
