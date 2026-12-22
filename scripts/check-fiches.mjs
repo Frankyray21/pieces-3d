@@ -80,6 +80,12 @@ for (const eq of ['cubex-mri-6200', 'cubex6200-2819']) {
   verifie(/Plaque principale[^.]*66 po, 1 po d'épaisseur/.test(fiche) && !/66 po et 7\/8 po/.test(fiche) && Object.values(d.assemblies).some((a) => /Tôle de 1 po \(dessin 10071401\)/.test(a.note)), `${eq} : la plaque principale fait 1 po partout (dessin 10071401, F08)`);
 }
 
+// ---------------------------------------------------------------- filets API REG du train de forage (Flowtech Energy et PMC Lone Star)
+{
+  const f = lire('train-forage-ith', 'data').specs.find((s) => s[0] === 'Filets')[1].split('Le modèle 3D')[0];
+  verifie(/2 3\/8 API REG : Ø 66,7 mm.*3 1\/2 API REG : Ø 88,9 mm.*tous deux 5 filets au pouce, conicité 1\/4/.test(f) && /Sources : /.test(f), 'train de forage : les deux filets API REG ont 5 filets au pouce et une conicité de 1/4, sources écrites');
+}
+
 // ---------------------------------------------------------------- systèmes (Cubex 5200, planches F05 à F07)
 {
   const s = lire('cubex-mri-5200', 'systemes').assemblages;
