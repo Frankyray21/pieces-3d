@@ -79,12 +79,12 @@ function distanceCorps(c) {
 
 /** Contour du crochet forgé (repère de la clé, mâchoires entrouvertes). */
 function contourCrochet(c) {
-  const { W, ycr } = c, h = c.L - ycr, e = 0.1 * W, bas = c.y1 - 0.12 * W;
+  const { W, ycr } = c, h = c.L - ycr, e = 0.1 * W, bas = c.bcr;
   const dos = courbe([[c.xs0, ycr - 0.02 * W], [0.155 * W, ycr + 0.3 * h], [0.225 * W, ycr + 0.68 * h], [0.36 * W, ycr + 0.94 * h], [0.51 * W, ycr + h], [0.69 * W, ycr + 0.92 * h], [0.86 * W, ycr + 0.68 * h], [0.965 * W, ycr + 0.4 * h], [W, ycr + 0.14 * h + 0.04 * W]], 40);
   return [[c.xs0, bas], ...dos, [W, ycr + e * 0.7], [0.985 * W, ycr + e], ...courbe([[0.52 * W, ycr + e], [0.45 * W, ycr + 0.075 * W], [0.41 * W, ycr + 0.02 * W], [c.xs1, ycr - 0.06 * W]], 10), [c.xs1, bas]];
 }
 function distanceCrochet(c) {
-  const { W, T } = c, prof = polygone(contourCrochet(c)), h = c.zs, bas = c.y1 - 0.12 * W, y2 = c.ycr - 0.12 * W;
+  const { W, T } = c, prof = polygone(contourCrochet(c)), h = c.zs, bas = c.bcr, y2 = c.ycr - 0.12 * W;
   return (x, y, z) => {
     let d = epaissir(prof(x, y), z, h, 0.03 * W);
     // coupe nette en bas (la tige filetée prend la suite), gorge ovale des faces
@@ -212,12 +212,14 @@ const faits = new Map();
 export function geometries(taille, ouverture = null, fin = 1, k, e) {
   const cle = `${taille}|${ouverture}|${fin}|${k}|${e}`;
   if (faits.has(cle)) return faits.get(cle);
-  const c = cotes(taille, k, e), { W, T, L } = c, p = (0.027 * W) / fin, pz = Math.min(p * 1.1, (0.055 * T) / fin), dy = ouverture == null ? 0 : ouverture - c.jeu;
+  const c = cotes(taille, k, e), { W, T, L } = c;
+  c.bcr = ouverture == null ? c.y1 - 0.12 * W : c.yb + 0.055 * W;   // bas du corps du crochet : jusqu'au filet quand les mâchoires sont ouvertes
+  const p = (0.027 * W) / fin, pz = Math.min(p * 1.1, (0.055 * T) / fin), dy = ouverture == null ? 0 : ouverture - c.jeu;
   const yh = c.yb - c.hn - 0.62 * W, Y = [...pas(-0.01 * W, 0.72 * W, p * 1.15), ...pas(0.72 * W, 0.94 * W, p * 1.5).slice(1), ...pas(0.94 * W, yh, Math.min(0.13 * W, p * 5)).slice(1), ...pas(yh, c.y1 + 0.03 * W, p).slice(1)];
   // Demi-pièce symétrique : la grille est symétrique en Z.
   const Z = pas(-c.hz - 0.055 * W, c.hz + 0.055 * W, pz);
   const corps = mailler(distanceCorps(c), pas(-0.012 * W, 0.95 * W, p), Y, Z, 0.09 * W, 0.055 * W);
-  const crochet = mailler(distanceCrochet(c), pas(c.xs0 - 0.01 * W, 1.01 * W, p), pas(c.y1 - 0.14 * W, L + 0.01 * W, p), pas(-c.zs * 1.06, c.zs * 1.06, c.zs / Math.round(5 * fin + 1)), 0.05 * W, 0.04 * W);
+  const crochet = mailler(distanceCrochet(c), pas(c.xs0 - 0.01 * W, 1.01 * W, p), pas(c.bcr - 0.02 * W, L + 0.01 * W, p), pas(-c.zs * 1.06, c.zs * 1.06, c.zs / Math.round(5 * fin + 1)), 0.05 * W, 0.04 * W);
   const dentsC = blocDents(0.47 * W, 0.99 * W, c.ycr, -1, 0, 0.17 * W, 1.4 * c.hz, 0.05 * W), tige = tigeFiletee(c);
   const mobile = mergeGeometries([crochet.toNonIndexed(), dentsC, tige]);
   mobile.translate(0, dy, 0);

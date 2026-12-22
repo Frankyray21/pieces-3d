@@ -20,7 +20,9 @@ export const epaissir = (d2, z, h, r) => {
 /** Distance signée à un polygone [[x, y], …] (négative dedans). */
 export function polygone(pts) {
   const n = pts.length;
+  let mx = NaN, my = NaN, md = 0;   // dernier point calculé : même contour à toutes les hauteurs z
   return (x, y) => {
+    if (x === mx && y === my) return md;
     let d = 1e9, s = 1;
     for (let i = 0, j = n - 1; i < n; j = i++) {
       const [ax, ay] = pts[i], [bx, by] = pts[j];
@@ -30,7 +32,8 @@ export function polygone(pts) {
       const c1 = y >= ay, c2 = y < by, c3 = ex * wy > ey * wx;
       if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) s = -s;
     }
-    return s * Math.sqrt(d);
+    mx = x; my = y;
+    return (md = s * Math.sqrt(d));
   };
 }
 /** Suite de valeurs de a à b au pas donné. */
@@ -38,11 +41,12 @@ export const pas = (a, b, p) => { const n = Math.max(1, Math.round((b - a) / p))
 /** Courbe lisse passant par des points du plan, échantillonnée. */
 export const courbe = (pts, n) => new THREE.SplineCurve(pts.map(([x, y]) => new THREE.Vector2(x, y))).getPoints(n).map((p) => [p.x, p.y]);
 
-/** Maille la surface f(x, y, z) = 0 sur la grille X × Y × Z. ombre : portée (m) des creux ; expo : portée des arrondis exposés. */
+/** Maille la surface f(x, y, z) = 0 (symétrique en z) sur la grille X × Y × Z. ombre : portée (m) des creux ; expo : portée des arrondis exposés. */
 export function mailler(f, X, Y, Z, ombre, expo = ombre * 0.8) {
   const nx = X.length, ny = Y.length, nz = Z.length, id = (i, j, k) => (k * ny + j) * nx + i;
   const V = new Float32Array(nx * ny * nz);
-  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) V[id(i, j, k)] = f(X[i], Y[j], Z[k]);
+  // Pièces symétriques de part et d'autre de z = 0 : une moitié calculée, l'autre recopiée ; Z en dernier (contours en mémoire).
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) for (let k = 0; 2 * k < nz; k++) V[id(i, j, k)] = V[id(i, j, nz - 1 - k)] = f(X[i], Y[j], Z[k]);
   const e = 1e-5, sommet = new Int32Array(nx * ny * nz).fill(-1), P = [], N = [], C = [], I = [];
   const grad = (x, y, z) => {
     const g = [f(x + e, y, z) - f(x - e, y, z), f(x, y + e, z) - f(x, y - e, z), f(x, y, z + e) - f(x, y, z - e)];
@@ -65,7 +69,7 @@ export function mailler(f, X, Y, Z, ombre, expo = ombre * 0.8) {
     }
     let p = s.map((q) => q / n), g;
     const o = [...p], lim = [xs[1] - xs[0], ys[1] - ys[0], zs[1] - zs[0]];
-    for (let it = 0; it < 4; it++) {
+    for (let it = 0; it < 3; it++) {
       g = grad(...p);
       const d = f(...p) / Math.max(g[3], 0.3);
       p = p.map((q, m) => borne(q - g[m] * d, o[m] - lim[m] * 0.6, o[m] + lim[m] * 0.6));
