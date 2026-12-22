@@ -1,15 +1,16 @@
 // Tôlerie du tube à l'eau (plan 1524010812) et flotte (plan 152042600). Formes en pouces, repère du bac.
+import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
 import { mat, withFinish } from '../../viewer/materials.js';
-import { arrondi, rect, enveloppe, geoCoulee as C, geoTour as To, geoPans, geoVis, filet, piece, po } from '../_eau/outils.js';
+import { arrondi, rect, enveloppe, geoCoulee as C, geoTour as To, geoPans, geoVis, filet, piece, po, IN } from '../_eau/outils.js';
 import { T, RI, L, D, PIED, HAUT, REBORD, TRAV, AJOUR, BARRE, MANCHON, BRIDE, FLOTTE as F, EMBASE, POSE_POMPE, TROUS_POMPE } from './cotes.js';
 
 /** Peinture noire (demande du client), satinée, assez claire pour lire plis et cordons. */
 export const NOIR = withFinish(mat('black').clone(), 'paintDark', { fine: 0.02, wave: 0.012, cs: 1.1, rough: 0.28, tint: 0.12, env: 2 });
-NOIR.name = 'tube-eau-noir'; NOIR.color.set(0x2f3135); NOIR.roughness = 0.46; NOIR.clearcoat = 1; NOIR.clearcoatRoughness = 0.2; NOIR.userData.patine = { vernis: 0.2, usure: 0.6, grain: 0.03 };
-/** Grandes tôles du bac : coulures sous le rebord, éclaboussures au pied. */
-export const NOIR_BAC = withFinish(NOIR.clone(), 'paintDark', { fine: 0.014, wave: 0.002, cs: 0.8, rough: 0.12, tint: 0.05, env: 2.4, large: 0.05, craie: 0.02, tache: 0.4 });
-NOIR_BAC.name = 'tube-eau-noir-tole'; NOIR_BAC.userData.patine = { vernis: 0.17, usure: 0.6, grain: 0.03, tole: 33.9375 * 0.0254 };
+NOIR.name = 'tube-eau-noir'; NOIR.color.set(0x2f3135); NOIR.roughness = 0.46; NOIR.clearcoat = 1; NOIR.clearcoatRoughness = 0.2; NOIR.userData.patine = { vernis: 0.2, usure: 0.3, grain: 0.03 };
+/** Grandes tôles du bac : rares coulures sous le rebord, poussière au pied. */
+export const NOIR_BAC = withFinish(NOIR.clone(), 'paintDark', { fine: 0.014, wave: 0.002, cs: 0.8, rough: 0.04, tint: 0.02, env: 2.4, craie: 0, tache: 0.3 });
+NOIR_BAC.name = 'tube-eau-noir-tole'; NOIR_BAC.userData.patine = { vernis: 0.17, usure: 0.3, grain: 0.03, tole: 33.9375 * 0.0254 };
 
 const RE = RI + T; // rayon extérieur
 /** Contour d'une tôle pliée : ligne de sa face, épaisseur vers la gauche (g = 1) ou la droite (−1) du parcours. */
@@ -38,6 +39,28 @@ function cordon(pts, l, matiere, graine) {
   }
   g.computeVertexNormals(); return o;
 }
+/** Long cordon d'angle : vagues serrées, plates et en croissant, largeur et avance inégales, reprises d'arc fondues. r : rayon (pouces). */
+function vagues(lignes, matiere, r, graine, pas = 0.055) {
+  const P = [], X = [], N = 7, v = (q) => new THREE.Vector3(...q), h = (k) => { const w = Math.sin(k * 127.1 + graine * 311.7) * 43758.5453; return w - Math.floor(w); };
+  const lent = (u) => { const a = Math.floor(u), t = u - a, w = t * t * (3 - 2 * t); return h(a) * (1 - w) + h(a + 1) * w; };
+  for (const l of lignes) {
+    const pts = l.map(v), base = P.length / 3; let n = 0, dir = null, U = null;
+    const anneau = (c, i) => {
+      const V = new THREE.Vector3().crossVectors(dir, U).normalize(), m = i % 2; // creux, puis dos de la vague
+      const k = r * (0.93 + 0.1 * lent(i / 21) + 0.035 * h(i) + (m ? 0.05 : -0.045)), av = pas * 0.9 * (0.6 + 0.6 * h(i + 0.5));
+      for (let j = 0; j < N; j++) { const a = (j / N) * 2 * Math.PI, q = c.clone().addScaledVector(U, Math.cos(a) * k).addScaledVector(V, Math.sin(a) * k).addScaledVector(dir, (j % 2 ? av : -av) * 0.5 * m); P.push(q.x * IN, q.y * IN, q.z * IN); }
+      n++;
+    };
+    for (let i = 0; i < pts.length - 1; i++) {
+      dir = pts[i + 1].clone().sub(pts[i]); const L1 = dir.length(), k = Math.max(1, Math.round(L1 / pas / 2)); dir.normalize();
+      U = U ? U.addScaledVector(dir, -U.dot(dir)).normalize() : new THREE.Vector3(1, 0, 0);
+      for (let j = i ? 1 : 0; j <= k; j++) anneau(pts[i].clone().addScaledVector(dir, (L1 * j) / k), n);
+    }
+    for (let i = 0; i < n - 1; i++) for (let j = 0; j < N; j++) { const a = base + i * N + j, b = base + i * N + ((j + 1) % N); X.push(a, b, a + N, b, b + N, a + N); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(X); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, matiere); m.userData.soudure = true; m.userData.noEdges = true; return S.group(m);
+}
 /** Cordon de soudure (hors cotes et hors masse) : lignes brisées en pouces, largeur 3/16 po. */
 export function cordons(lignes, matiere = NOIR, w = 0.2) {
   const m = S.merged(lignes.map((l, i) => cordon(l.map((p) => po(...p)), w * 0.0254, matiere, i)), matiere);
@@ -57,13 +80,12 @@ export function bout(s, trous) {
   const yp = H - 0.6, pan = arrondi([[T, Y0 + T, RI], [D - T, Y0 + T, RI], [D - T, H - T, RI], [D - w + 0.02, H - T], [D - w + 0.02, yp], [w - 0.02, yp], [w - 0.02, H - T], [T, H - T, RI]]);
   g.push(C(pan, ...X(0, T), { axe: 'x', trous, r: 0 }));
   g.push(C(pliee([[x0, yp - 0.012], [x0, H], [x0 + s * w, H], [x0 + s * w, H - REBORD.h]], -s), w, D - w, { r: 0 }));
-  const xc = x0 + s * 0.07, xi = x0 + s * (T + 0.04), e = 0.07, i = T + 0.06;
-  // Joint d'angle ouvert avec la plaque 1, soudé des deux côtés ; retombées soudées bout à bout.
-  const lignes = [[[xc, H - 0.35, e], [xc, Y0 + 0.4, e], [xc, Y0 + e, 0.4], [xc, Y0 + e, D - 0.4], [xc, Y0 + 0.4, D - e], [xc, H - 0.35, D - e]],
-    [[xi, H - 1.4, i], [xi, Y0 + i + 0.1, i], [xi, Y0 + i, i + 0.1], [xi, Y0 + i, D - i - 0.1], [xi, Y0 + i + 0.1, D - i], [xi, H - 1.4, D - i]]];
+  // Joint d'angle ouvert avec la plaque 1 (3/16 po), rempli de part en part : le cordon ressort des deux côtés.
+  const xc = x0 + s * T * 0.95, e = T * 0.95, k = 0.1;
+  const angle = [[xc, H - 0.3, e], [xc, Y0 + e + k, e], [xc, Y0 + e + k * 0.3, e + k * 0.3], [xc, Y0 + e, e + k], [xc, Y0 + e, D - e - k], [xc, Y0 + e + k * 0.3, D - e - k * 0.3], [xc, Y0 + e + k, D - e], [xc, H - 0.3, D - e]];
   // Coins du haut : joint rempli d'un bord à l'autre, tournant avec le pli du rebord.
   const coins = [w, D - w].map((z) => [[x0 + s * 0.02, H - 0.42, z], [x0 + s * 0.1, H - 0.16, z], [x0 + s * 0.3, H - 0.1, z], [x0 + s * (w - 0.32), H - 0.1, z], [x0 + s * (w - 0.1), H - 0.2, z], [x0 + s * (w - 0.07), H - REBORD.h, z]]);
-  return S.group(piece(NOIR_BAC, g), cordons(lignes, NOIR, 0.32), cordons(coins, NOIR, 0.32));
+  return S.group(piece(NOIR_BAC, g), vagues([angle], NOIR, 0.28, s + 2), cordons(coins, NOIR, 0.32));
 }
 /** Traverse 4 : oméga ouvert vers le haut, fond ajouré, flancs prolongés en pattes sous les rebords. */
 export function traverse() {
@@ -97,7 +119,7 @@ export function barre(z) {
 export function pied(x) {
   const c = [];
   for (const [xx, s] of [[x, -1], [x + PIED.w, 1]]) c.push([[xx + s * 0.05, Y0 - 0.05, 0.1], [xx + s * 0.05, Y0 - 0.05, D - 0.1]]);
-  return S.group(piece(NOIR_BAC, C(pliee([[x, Y0], [x, 0], [x + PIED.w, 0], [x + PIED.w, Y0]], 1), 0, D, { r: 0.018, seg: 1 })), cordons(c));
+  return S.group(piece(NOIR_BAC, C(pliee([[x, Y0], [x, 0], [x + PIED.w, 0], [x + PIED.w, Y0]], 1), 0, D, { r: 0.018, seg: 1 })), cordons(c, NOIR, 0.27));
 }
 /** Demi-manchon inox 1 po NPT femelle, soudé au bout gauche. */
 export function manchon(z) {

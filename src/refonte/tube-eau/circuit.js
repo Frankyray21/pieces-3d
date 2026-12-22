@@ -106,7 +106,7 @@ export function P03(api) {
     const ax = s > 0 ? 'x' : '-x', x0 = xa + s * 2.3, zR = -17, xR = xa + s * 6.2;
     put('6', piece('zinc', male(ax, [x0, ya, G.zPort], r3, 2.3 * r3)), [s * 0.08, 0, -0.45]);
     put('7', boyau(pr(x0 + s * 0.95 * r3, ya, G.zPort, [s, 0, 0]), pr(xR, 1.05 * r3 + 0.24, zR, [0, 0, 1]), R34, {
-      raccordA: { adapt: false }, raccordB: { adapt: false }, versA: [0, -1, -0.06], via: [[(xR) * IN, 20 * IN, -2.2 * IN], [xR * IN, 2 * IN, -5 * IN]], boites: [BAC, MOT], mou: 1.02, courbe: 7, tours: 420,
+      raccordA: { adapt: false }, raccordB: { adapt: false }, versA: [0, -1, -0.06], via: [[(xR) * IN, 20 * IN, -2.2 * IN], [xR * IN, 2 * IN, -5 * IN]], boites: [BAC, MOT], mou: 1.02, courbe: 7, tours: 300,
       circuit: s > 0 ? ['hyd-pression', 'Pression du moteur de pompe', 'Groupe hydraulique', 'Moteur orbital'] : ['hyd-retour', 'Retour du moteur de pompe', 'Moteur orbital', 'Groupe hydraulique'],
     }), [0, 0.05, -0.5]);
     put('9', rapide('-z', [xR, 1.05 * r3 + 0.24, zR], r3, 'zinc'), [0, 0, -0.62]);
@@ -114,7 +114,7 @@ export function P03(api) {
   const yD = ya + 2.17;
   put('6', piece('zinc', male('y', [xa, yD, G.zDrain], r8, 2.3 * r8)), [0, 0.05, -0.45]);
   put('8', boyau(pr(xa, yD + 0.95 * r8, G.zDrain, [0, 1, 0]), pr(xa, 0.55, -25, [0, 0, 1]), R38, {
-    raccordA: { adapt: false }, raccordB: { adapt: false }, versA: [0, 0, -1], via: [[xa * IN, (yD + 0.9) * IN, (zM - 6) * IN], [xa * IN, (ya + 0.4) * IN, (zM - 12) * IN], [xa * IN, (ya - 8) * IN, (zM - 14.2) * IN], [xa * IN, 13 * IN, (zM - 14.4) * IN], [xa * IN, 2.4 * IN, (zM - 18) * IN]], boites: [BAC, MOT], mou: 1.0, courbe: 15, raide: 0.7, tours: 420,
+    raccordA: { adapt: false }, raccordB: { adapt: false }, versA: [0, 0, -1], via: [[xa * IN, (yD + 0.9) * IN, (zM - 6) * IN], [xa * IN, (ya + 0.4) * IN, (zM - 12) * IN], [xa * IN, (ya - 8) * IN, (zM - 14.2) * IN], [xa * IN, 13 * IN, (zM - 14.4) * IN], [xa * IN, 2.4 * IN, (zM - 18) * IN]], boites: [BAC, MOT], mou: 1.0, courbe: 15, raide: 0.7, tours: 300,
     circuit: ['hyd-drain', 'Drain du carter', 'Moteur orbital', 'Réservoir hydraulique'],
   }), [0, 0.05, -0.5]);
   put('9', rapide('-z', [xa, 0.55, -25], r8, 'zinc'), [0, 0, -0.62]);
@@ -126,7 +126,7 @@ export function P03(api) {
   const yS = arr[1] + 1.33, yF = PIED.h + TOLE;
   put('11', soupape(arr[0], yS, zc), [0, 0.25, -0.12]);
   put('12', boyau(pr(arr[0] - 1.78, yS + 2.1, zc, [-1, 0, 0]), pr(1.9, yF + r3 + 0.05, zc - 2.4, [1, 0, 0]), R34, {
-    coupe: '-x', versA: [0, -1, 0], via: [[(arr[0] - 5.4) * IN, 32 * IN, zc * IN], [(arr[0] - 5.2) * IN, 16 * IN, zc * IN], [(arr[0] - 7.6) * IN, (yF + 2) * IN, (zc - 1.4) * IN]], sol: (yF + 0.05) * IN, mou: 1.0, courbe: 10, tours: 420,
+    coupe: '-x', versA: [0, -1, 0], via: [[(arr[0] - 5.4) * IN, 32 * IN, zc * IN], [(arr[0] - 5.2) * IN, 16 * IN, zc * IN], [(arr[0] - 7.6) * IN, (yF + 2) * IN, (zc - 1.4) * IN]], sol: (yF + 0.05) * IN, mou: 1.0, courbe: 10, tours: 300,
     circuit: ['eau-retour', 'Retour de la soupape', 'Soupape de sûreté', 'Bac à eau'],
   }), [-0.12, 0.25, -0.1]);
 
@@ -139,7 +139,7 @@ export function P03(api) {
   put('15', S.group(piece(LAITON, geoPans(1.375, yt - 0.02, yt + 0.36, { pos: [avt[0], 0, zt] }), geoPans(0.6, yt + 0.34, yt + 0.62, { pos: [avt[0], 0, zt] }), T([[0, yt + 0.6], [0.24, yt + 0.6], [0.24, bas + 0.2], [0, bas + 0.2]], { pos: [avt[0], 0, zt], seg: 16 })), mano), [0, 0.15, 0.14]);
   const yR = 1.05 * r1 + 0.3;
   put('16', boyau(pr(avt[0], avt[1], zt + 1.3, [0, 0, 1]), pr(avt[0] + 1, yR, 56, [0, 0, -1]), R1, {
-    raccordB: { adapt: false }, versA: [0, -1, 1], via: [[avt[0] * IN, 35.2 * IN, 36.6 * IN], [avt[0] * IN, 30 * IN, 37.6 * IN], [(avt[0] + 0.5) * IN, 14 * IN, 37.4 * IN], [(avt[0] + 1) * IN, 1.4 * IN, 42 * IN]], mou: 1.0, courbe: 10, tours: 420, raide: 0.6, pas: 0.024,
+    raccordB: { adapt: false }, versA: [0, -1, 1], via: [[avt[0] * IN, 35.2 * IN, 36.6 * IN], [avt[0] * IN, 30 * IN, 37.6 * IN], [(avt[0] + 0.5) * IN, 14 * IN, 37.4 * IN], [(avt[0] + 1) * IN, 1.4 * IN, 42 * IN]], mou: 1.0, courbe: 10, tours: 300, raide: 0.6, pas: 0.024,
     // Lèvre du bac contournée en rond : boîtes étagées, le boyau ne se casse pas sur l'arête.
     boites: [BAC, B(0, L, 0, 32.4, 0, D + 0.4), B(0, L, 0, 30, 0, D + 0.75), B(0, L, 0, 27, 0, D + 0.95)],
     circuit: ['eau-refoulement', 'Refoulement vers la foreuse', 'Pompe Bean 420', 'Foreuse'],
@@ -160,7 +160,7 @@ export function P03(api) {
   const zE = MANCHON.z[0], yE = MANCHON.y, xE = -MANCHON.len;
   put('13', piece(FONTE_GALVA, mam('-x', [xE, yE, zE], [-0.45, 0.12, 0.54, 1.3])), [-0.08, 0, 0]);
   put('22', boyau(pr(xE - 0.6, yE, zE, [-1, 0, 0]), pr(-23, yR, zE + 1.5, [1, 0, 0]), R1, {
-    raccordA: { adapt: false }, raccordB: { adapt: false }, versA: [0, -1, 0], raide: 0.6, pas: 0.024, via: [[-5.5 * IN, 14 * IN, zE * IN], [-10.5 * IN, 3.4 * IN, (zE + 0.8) * IN]], boites: [BAC], mou: 1.015, courbe: 8, tours: 420,
+    raccordA: { adapt: false }, raccordB: { adapt: false }, versA: [0, -1, 0], raide: 0.6, pas: 0.024, via: [[-5.5 * IN, 14 * IN, zE * IN], [-10.5 * IN, 3.4 * IN, (zE + 0.8) * IN]], boites: [BAC], mou: 1.015, courbe: 8, tours: 300,
     circuit: ['eau-arrivee', 'Arrivée d\'eau', 'Réseau d\'eau', 'Bac à eau'],
   }), [-0.25, 0, 0]);
   put('17', rapide('-x', [-23, yR, zE + 1.5], r1, LAITON), [-0.35, 0, 0]);
