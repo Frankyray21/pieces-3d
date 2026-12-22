@@ -69,7 +69,7 @@ export function creerRegle(vue, { R, L_TUBE, ech, aller = null }) {
     if (el.hidden !== !o) el.hidden = !o;
     if (!o) return;
     const larg = Math.round(Math.max(236, Math.min(420, o.l * 0.3))), c = `${larg}|${o.sens}|${o.xLance.toFixed(2)}`;
-    if (c !== cle) { cle = c; dessiner(larg, o.sens, o.xLance); }
+    if (c !== cle) { cle = c; dessiner(larg, o.sens, o.xLance); el.classList.toggle('droite', o.sens < 0); el.classList.toggle('etroite', o.l < larg + 90); }
     const w = `${Math.round(larg * o.g)}px`;
     if (vu.w !== w) { vu.w = w; svg.style.width = w; svg.style.height = `${Math.round(H * o.g)}px`; }
     const a = px(-Math.max(0.001, o.carotte)), b = px(0);

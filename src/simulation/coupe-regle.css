@@ -6,6 +6,8 @@
 }
 .sm-coupe.explore .sm-regle { bottom: 8px; }
 .sm-regle[hidden] { display: none; }
+.sm-regle.droite { left: auto; right: 62px; } /* vue de l'autre côté : la couronne est en bas à gauche, la règle passe à droite (à côté du bouton « vue de départ ») */
+.sm-regle.droite.etroite { right: 8px; bottom: 54px; } /* (téléphone : au-dessus du bouton) */
 .sm-regle p { margin: 0; display: flex; justify-content: space-between; gap: 1em; font: 500 calc(11.5px * var(--ech, 1))/1.3 'IBM Plex Sans', system-ui, sans-serif; white-space: nowrap; color: #c3ccd5; }
 .sm-regle p b { font-weight: 700; color: #f1ddcc; }
 .sm-regle svg { display: block; overflow: visible; }
