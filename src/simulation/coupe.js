@@ -2077,10 +2077,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   function nommerTrajet(items, sq, k, xVue) {
     const c = sq.c, xT = TI.g.position.x + xEcart, yT = TI.g.position.y, large = lVue() >= 520;
     const info = (nom, verbe, x, y, plus) => items.push({ nom, verbe: large ? verbe : '', x, y, info: true, ...plus });
-    if (c.objet === 'ti' && k < COUPS.decolle && xVue < overshot.position.x - 0.5 * ovHaut) {
-      const x = overshot.position.x - ovHaut;
-      items.push({ nom: 'Wireline (câble)', verbe: 'tire', x: x - 0.75, xs: [x - 0.75, x - 0.45, x - 1.1], y: 0.02, sens: -1 });
-      info('Overshot', 'tient la spearhead (lance)', x + 1.1, R.intD * 0.7);
+    if (c.objet === 'ti' && k < COUPS.decolle) { // (le câble, puis la bouche de l'overshot, avec la caméra)
+      const x = overshot.position.x - ovHaut, haut = xVue < overshot.position.x - 0.5 * ovHaut;
+      if (haut) items.push({ nom: 'Wireline (câble)', verbe: 'tire', x: x - 0.75, xs: [x - 0.75, x - 0.45, x - 1.1], y: 0.02, sens: -1 });
+      info('Overshot', 'tient la spearhead (lance)', haut ? x + 1.1 : overshot.position.x - 0.35, R.intD * 0.7);
     }
     if (c.vue === 'collet' && k >= COUPS.dehors) {
       const u = sq.u;
@@ -2092,6 +2092,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         info('Full inner tube (tube intérieur plein)', 'on le vide', x, yT + y, { xs: [x, x - 0.35, x - 0.8], bas: [yT - y] });
       }
     }
+    if (c.objet === 'tv' && k >= COUPS.pousse && sq.u < 0.66) { const i = items.findIndex((it) => it.nom.startsWith('Ball')); if (i >= 0) items.splice(i, 1); } // (nommée avant le départ, puis au retour de la caméra)
     if (c.objet === 'tv' && sq.cam.bas > 0.6) info('Standing water (eau déjà là)', 'chassée devant le tube', TV.g.position.x + 0.5, R.extI * 0.5);
   }
   /** Ce qui reste dans le trou quand le tube intérieur est remonté : bague d'appui, raccord de verrouillage, tube extérieur. */
@@ -2504,7 +2505,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     ], k != null);
     if (sq?.pos) { // (trajets : pas de « monte » avant « décolle ! », ni pour le tube plein arrêté au collet ; l'overshot qui freine le dit)
       const fige = sq.c.objet === 'ti' ? k < COUPS.decolle : sq.c.vue === 'collet' && k >= COUPS.dehors, freine = sq.c.objet === 'ov' && sq.u > FREIN.u - 0.7 * FREIN.d;
-      for (const [c, b] of bougeMob) if (b.ids.includes('overshot') || b.ids.includes('ti')) { if (fige) bougeMob.delete(c); else if (freine) b.verbe = 'ralentit'; }
+      for (const [c, b] of bougeMob) if (b.ids.includes('tiges')) bougeMob.delete(c); /* (les rods ne montent pas) */ else if (b.ids.includes('overshot') || b.ids.includes('ti')) { if (fige) bougeMob.delete(c); else if (freine) b.verbe = 'ralentit'; }
     }
     // chapitre de l'écart : le tube intérieur qui descend de 2 mm va trop lentement pour être vu « en mouvement » : il est
     // nommé et souligné en orange tant que l'écart se referme
@@ -2638,7 +2639,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         : sq.E || presenterEnsembles(T_ENSEMBLES, X_LANCE, pres); // la bit, trois rangs, la sortie du tube, puis le long de la carotte (coupe-trajet.js)
       if (!sq && sortie.pres > 0) { q.x = mixage(q.x, X_LANCE + 0.2 * pres, sortie.pres); q.large *= 1 - sortie.pres; } // de près sur la lance pendant que l'overshot l'accroche
       const dP = Math.exp(mixage(Math.log(pres / tanR), Math.log((x1 - x0 + 1.5) / 2 / tanR), q.large));
-      cadreP.x = q.x; cadreP.demi = dP * tanR; cadreP.passe = q.passe; cadreP.arret = q.arret || 0;
+      cadreP.x = q.bit > 0.02 ? 0 : q.x; cadreP.demi = dP * tanR; cadreP.passe = q.passe; cadreP.arret = q.arret || 0;
       // tout l'ensemble : en perspective (à plat, un fil au milieu du vide) ; vu du bout de l'overshot, puis, à la fin, de celui de la couronne
       // (pendant que l'overshot sort le tube d'un mètre : le cadre laisse cette place, le tube vient vers nous)
       const xg = x0 - ALLONGE * (1 - lisse((tP - T_SORTIE) / 1.5)), F = cadreFuyant(0, x1 - xg, tanR), fin = tPieces > 0.6 * T_PIECES;

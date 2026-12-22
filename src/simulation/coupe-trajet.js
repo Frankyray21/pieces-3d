@@ -161,7 +161,7 @@ export function longer(objet, u, lg, lgTete, relLarge = lg * 0.5) {
     return { rel: mixage(1.4, lg + 0.1, w), large: 2.3 * w * (1 - w) + 0.2 * l, bas: w };
   }
   const cles = objet === 'ti'
-    ? [[0, 0, 0, 1], [0.115, 0, 0, 1], [DEPART.ti - 0.025, 1, 0, 0], [DEPART.ti + 0.06, 1, 0, 0], [0.4, lgTete, 0, 0], [0.62, lg - 1.1, 0, 0], [0.67, lg - 1.1, 0, 0], [0.76, relLarge, 1, 0], [0.87, relLarge, 1, 0], [0.97, 0.1, 0.1, 0], [1, 0.1, 0.1, 0]]
+    ? [[0, 0, 0, 1], [0.1, 0, 0, 1], [DEPART.ti - 0.04, 1, 0, 0], [DEPART.ti + 0.06, 1, 0, 0], [0.4, lgTete, 0, 0], [0.62, lg - 1.1, 0, 0], [0.67, lg - 1.1, 0, 0], [0.76, relLarge, 1, 0], [0.87, relLarge, 1, 0], [0.97, 0.1, 0.1, 0], [1, 0.1, 0.1, 0]]
     : [[0, 0.2, 0.16], [0.09, 0.2, 0.16], [0.2, -0.9, 0.08], [0.3, -0.9, 0.2], [0.52, -0.9, 0.2], [FREIN.u, 1.5, 0.26], [0.88, 1.5, 0.26], [1, 0.95, 0.16]];
   const [rel, large, cable = 0] = clesDouces(cles, u);
   return { rel, large, cable };
@@ -199,9 +199,9 @@ export const T_RANGS = 11, T_ENSEMBLES = T_RANGS + T_SORTIE + 7; // (28 s : la d
 export function presenterEnsembles(t, xLance, pres) {
   const e = (a, b) => lisse((t - a) / (b - a)), T = T_RANGS, xR = xLance + 0.1, xP = xLance + 0.2 * pres;
   const [x, large] = clesDouces([[0, xR, 0], [T + 0.6, xR, 0], [T + 1.8, xP, 0], [T + 4.2, xP, 0], [T + 6, xLance - 4.1, 0.25],
-    [T + 8.4, xLance - 4.1, 0.25], [T + 10, xLance + 0.4 * pres, 0], [T_ENSEMBLES - 1, -0.9, -0.3], [T_ENSEMBLES, -0.9, -0.3]], t);
+    [T + 8.4, xLance - 4.1, 0.25], [T + 10, xLance + 0.4 * pres, 0], [T_ENSEMBLES - 2.2, -0.9, -0.3], [T_ENSEMBLES, -0.9, -0.3]], t);
   return {
-    bit: 1 - e(1.5, 5.4), rang: e(5, 6.4) - e(T - 1.2, T), tours: 1 - e(3, 4), x, large, passe: t < 4.6 ? 2 : t < T + 9 ? 0 : 1,
-    seuls: t < 4.6 ? ['couronne'] : t < T + 0.4 ? ['overshot', 'interieur', 'exterieur'] : null,
+    bit: 1 - e(1.8, 5.5), rang: e(5.1, 6.5) - e(T - 1.2, T), tours: 1 - e(3, 4), x, large, passe: t < 4.6 ? 2 : t < T + 9 ? 0 : 1,
+    seuls: t < 4.6 ? ['couronne'] : t < T + 0.4 ? ['overshot', 'interieur', 'exterieur'] : t < T + 8.8 ? null : ['interieur', 'carotte', 'couronne'], // (à la fin : les mots de la phrase)
   };
 }
