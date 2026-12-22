@@ -64,7 +64,7 @@ import { coupARevoir, direEtapeGardee, lienCatalogue, suivreVues } from './coupe
 import { creerOrientation } from './coupe-orientation.js';
 import { creerFinesse, creerNettete, creerRepos, refaireReflets, surContexte } from './coupe-fluide.js';
 import { creerCadence, creerMarques } from './coupe-reperes.js';
-import { placer } from './coupe-places.js';
+import { placer, placerVus } from './coupe-places.js';
 import { creerOmbre, menue } from './coupe-ombre.js';
 
 // Dimensions en mm (série Q à câble) : trou, tube extérieur, tube intérieur, carotte.
@@ -550,7 +550,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const nettete = creerNettete({ ecran: typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, leger: qualite?.niveau === 'basse' }); // image nette à l'arrêt
   let trouPause = null; // Séquence en pause : trou de la foreuse (profondeur, tiges) gardé tel quel
   /** Dessine S ; ses places viennent de placer (coupe-places.js) : seulement ce qui a bougé. */
-  const rendreScene = (S) => { placer(S); S.matrixWorldAutoUpdate = false; renderer.render(S, camera); S.matrixWorldAutoUpdate = true; };
+  const rendreScene = (S) => { placerVus(S); S.matrixWorldAutoUpdate = false; renderer.render(S, camera); S.matrixWorldAutoUpdate = true; };
   let toileVide = false; // toile effacée par un changement de taille, pas encore redessinée : pas de fondu depuis elle
   let arreterContexte = null;
   const scene = new THREE.Scene();
