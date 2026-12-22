@@ -1,6 +1,6 @@
 // P185 « Decals Installation » 628-2448 : textes des désignations de la page 161, places de la page 160.
 // Repère de la machine (P028) : les pièces de la cabine et des capots y sont à +0,26 m.
-import { G, T, P, C, PI, imprime, S, THREE } from '../commun.js';
+import { G, T, P, C, PI, imprime, dosPapier, S, THREE } from '../commun.js';
 import { pointPente } from './console.js';
 import { yAile } from './capots.js';
 import { zFlanc, poseFlanc } from '../chassis/arriere.js';
@@ -34,8 +34,9 @@ function coller(o, p, n, h = [0, 1, 0]) {
   const g = G(o); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); g.position.set(...p).addScaledVector(z, 0.0009); return g;
 }
 
-export function P185(api) {
-  const a = (ref, o, p, n, h, ecl = 0.08, opt = {}) => { const v = new THREE.Vector3(...n).normalize().multiplyScalar(ecl); api.part(ref, coller(o, p, n, h), v.toArray(), opt); };
+export function P185(api, { machine = false } = {}) {
+  // Planche vue seule : les étiquettes y flottent sans leur tôle, on voit aussi leur dos.
+  const a = (ref, o, p, n, h, ecl = 0.08, opt = {}) => { const v = new THREE.Vector3(...n).normalize().multiplyScalar(ecl); api.part(ref, coller(machine ? o : dosPapier(o), p, n, h), v.toArray(), opt); };
   const con = ([x, y, z]) => [x - 3.22 + DX, y + 0.66, z + 0.057], NP = (() => { const p = pointPente(0, 0.7), q = pointPente(0, 0.7, 1); return q.map((v, i) => v - p[i]); })();
   // Tôles du cadre qui portent des étiquettes : flanc plat du réservoir hydraulique, bandeau haut du flanc gauche (ouvert de 9°).
   const ZR = 0.8877, OUV = 0.1566, hautG = (x) => [[x, 1.1905, -zFlanc(x / 0.0254) * 0.0254], [Math.sin(OUV), 0, -Math.cos(OUV)]];

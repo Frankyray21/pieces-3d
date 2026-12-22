@@ -2,7 +2,7 @@
 // cylindrée et de frein, retours. Le plan de pose 628-2443 manque au manuel : chaque liaison suit le schéma 628-2441 et le
 // code des numéros de pièce (diamètre et longueur). Les organes intermédiaires sont placés d'après les boîtes communes.
 import * as THREE from 'three';
-import { G, T, P, C, tx, ty, tz, conge, fondre, prise, prisePosee, texte, imprime, pose, sous, existe, V, PI, rad, deplacer } from '../commun.js';
+import { G, T, P, C, tx, ty, tz, conge, fondre, prise, prisePosee, texte, imprime, pose, sous, existe, V, PI, rad, deplacer, dosPapier } from '../commun.js';
 import { poseFlanc } from '../chassis/arriere.js';
 import { MOTEUR, P145, P137, P117 as Q, POSE_P145 } from './prises.js';
 import { S, R, droit, coude, te, bouchon, bride, visSeule, rondelle, boyau, bossage, tour, allege } from './pieces.js';
@@ -289,7 +289,7 @@ export default {
   },
 };
 function groupe(api, o) {
-  const v = () => T(imprime('schema-628', 0.2, 0.13, (g, w, h) => { g.strokeStyle = '#1b1c1e'; g.lineWidth = 3; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#1b1c1e'; g.font = `700 ${h * 0.09}px Arial`; g.fillText('628-2440 / 628-2441', w * 0.42, h * 0.92); g.strokeRect(w * 0.12, h * 0.42, w * 0.2, h * 0.2); g.beginPath(); g.arc(w * 0.22, h * 0.52, h * 0.09, 0, 7); g.moveTo(w * 0.32, h * 0.52); g.lineTo(w * 0.7, h * 0.52); g.lineTo(w * 0.7, h * 0.2); g.moveTo(w * 0.5, h * 0.52); g.lineTo(w * 0.5, h * 0.75); g.lineTo(w * 0.85, h * 0.75); g.stroke(); g.strokeRect(w * 0.62, h * 0.1, w * 0.2, h * 0.14); }), [-3.29, 1.39, 0]);
+  const v = () => T(dosPapier(imprime('schema-628', 0.2, 0.13, (g, w, h) => { g.strokeStyle = '#1b1c1e'; g.lineWidth = 3; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#1b1c1e'; g.font = `700 ${h * 0.09}px Arial`; g.fillText('628-2440 / 628-2441', w * 0.42, h * 0.92); g.strokeRect(w * 0.12, h * 0.42, w * 0.2, h * 0.2); g.beginPath(); g.arc(w * 0.22, h * 0.52, h * 0.09, 0, 7); g.moveTo(w * 0.32, h * 0.52); g.lineTo(w * 0.7, h * 0.52); g.lineTo(w * 0.7, h * 0.2); g.moveTo(w * 0.5, h * 0.52); g.lineTo(w * 0.5, h * 0.75); g.lineTo(w * 0.85, h * 0.75); g.stroke(); g.strokeRect(w * 0.62, h * 0.1, w * 0.2, h * 0.14); })), [-3.29, 1.39, 0]);
   // Schémas 628-2440 et 628-2441 : documents, montrés dans la vue du groupe seulement.
   if (!o.machine) { api.part('1', T(G(v()), [0, 0, -0.05]), [0, 0.1, 0]); api.part('2', T(G(v()), [0.02, -0.01, 0.05]), [0, -0.1, 0]); }
   api.part('3', sous(api, 'P083', [0, 0, 0], null, { machine: !!o.machine }, [-0.88, -0.1, 0.85, 1.9, -0.33, 0.9]), [0.25, 0.3, 0]);

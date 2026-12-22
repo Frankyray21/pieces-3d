@@ -1,7 +1,7 @@
 // Outils communs de la BTI LP12 refaite : formes et matières de la vague 1, raccords, cotes, insertion des sous-ensembles.
 import * as THREE from 'three';
-import { withFinish } from '../../viewer/materials.js';
-import { S as S0, G, T, imprime } from '../cubex-mri-5200/outils.js';
+import { mat as matiere, withFinish } from '../../viewer/materials.js';
+import { S as S0, G, T, imprime, tourne as tourne0 } from '../cubex-mri-5200/outils.js';
 import { extrude } from './tole.js';
 export * from '../cubex-mri-5200/outils.js';
 export { fondre, geoDe } from './fusion.js';
@@ -11,17 +11,68 @@ export { corde as cordePesante, raccord as raccordPose } from './raccords.js';
 
 /** Formes communes, avec les tôles chanfreinées de la LP12 (tole.js). */
 export const S = { ...S0, extrude };
+/**
+ * Pièce tournée dessinée par sa seule peau du dehors (bague sans alésage, goujon ou tête sans dessous) : le profil est refermé,
+ * d'un disque s'il touche l'axe, sans quoi l'intérieur se voit au travers, de dos. Reste tel quel un profil dont la fermeture
+ * recouperait la peau, qui montre le dedans d'un creux, ou dont la face plate s'arrête au bord d'un trou (empreinte dessinée à part).
+ */
+function refermer(p) {
+  const n = p.length, a = p[0], z = p[n - 1], axeA = a[0] < 1e-6, axeZ = z[0] < 1e-6;
+  if (n < 2 || (axeA && axeZ) || (axeZ && Math.abs(p[1][1] - a[1]) < 1e-6) || (axeA && Math.abs(p[n - 2][1] - z[1]) < 1e-6)) return p;
+  const s = axeZ ? [0, a[1]] : z, t = axeA ? [0, z[1]] : a, u = t[0] - s[0], v = t[1] - s[1];
+  if (Math.hypot(u, v) < 1e-6) return p;
+  let large = 0; for (const [r, y] of p) { const e = u * (y - s[1]) - v * (r - s[0]); if (e < -1e-9) return p; large = Math.max(large, e); }
+  return large < 1e-9 ? p : axeZ ? [s, ...p] : [...p, t];
+}
+/** Fil (THREE.TubeGeometry) coupé net : ses deux bouts sont fermés d'un disque. */
+export function finsDeFil(o) {
+  o.traverse((m) => {
+    const t = m.isMesh && m.geometry.parameters; if (!t?.tubularSegments || t.closed) return;
+    const { position: P, normal: N, uv: U } = m.geometry.attributes, k = t.radialSegments, pos = [...P.array], nor = [...N.array], uv = [...U.array], I = [...m.geometry.index.array];
+    for (const [b, s] of [[0, -1], [t.tubularSegments * (k + 1), 1]]) {
+      const d = t.path.getTangentAt(s < 0 ? 0 : 1).multiplyScalar(s), n = pos.length / 3;
+      for (let i = 0; i < k; i++) { pos.push(P.getX(b + i), P.getY(b + i), P.getZ(b + i)); nor.push(d.x, d.y, d.z); uv.push(0, 0); }
+      for (let i = 1; i < k - 1; i++) I.push(n, s < 0 ? n + i : n + i + 1, s < 0 ? n + i + 1 : n + i);
+    }
+    const g = new THREE.BufferGeometry(); for (const [nom, l, w] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2]]) g.setAttribute(nom, new THREE.Float32BufferAttribute(l, w));
+    g.setIndex(I); Object.assign(g.userData, m.geometry.userData); m.geometry = g;
+  });
+  return o;
+}
+/** Étiquette plane (imprime, texte) enroulée sur une virole de rayon R, d'axe local « y » ou « x » : le milieu ne bouge pas, les bords suivent la tôle. */
+export function enrouler(o, R, axe = 'y') {
+  const { width: w, height: h } = o.geometry.parameters, v = axe === 'x', g = new THREE.PlaneGeometry(w, h, v ? 1 : 12, v ? 12 : 1), P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) {
+    const a = (v ? P.getY(i) : P.getX(i)) / R, s = Math.sin(a), c = Math.cos(a);
+    if (v) P.setY(i, R * s); else P.setX(i, R * s);
+    P.setZ(i, R * (c - 1)); g.attributes.normal.setXYZ(i, v ? 0 : s, v ? s : 0, c);
+  }
+  o.geometry = g; return o;
+}
+/** Bord d'une empreinte six pans (r : rayon sur angles) sous un trou rond de même rayon : comble le jour laissé sur chaque pan. */
+export const lunules = (r, y, m = 'zinc', o = {}) => S.lathe([[1.17 * r, y], [r, y]], m, { ...o, seg: 6 });
+/** Étiquette dont on voit aussi l'envers (planche sans ses tôles, réservoir clair) : son dos de papier, contre elle. */
+export function dosPapier(o) {
+  const g = o.geometry.clone(), I = g.index.array, N = g.attributes.normal.array;
+  for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]];
+  for (let i = 0; i < N.length; i++) N[i] = -N[i];
+  const d = new THREE.Mesh(g, matiere('cream')); d.position.z = -0.0003; d.userData.noEdges = true; o.add(d); return o;
+}
 // Formes demandées plusieurs fois aux mêmes cotes (écrous, tiges, platines) : une seule géométrie, posée autant de fois qu'il faut.
 const FORMES = new Map();
-for (const nom of ['lathe', 'box', 'cyl', 'ring', 'nut', 'bolt', 'weldRing', 'shell', 'spring', 'gear', 'torus', 'boltSet']) {
+for (const nom of ['lathe', 'box', 'cyl', 'ring', 'nut', 'bolt', 'weldRing', 'shell', 'spring', 'tube', 'gear', 'torus', 'boltSet']) {
   const f = S0[nom];
   S[nom] = (...a) => {
     const q = S0.setQuality(1); S0.setQuality(q);
     // Machine entière : un écrou en six-pans chanfreiné, sans son taraudage caché par la vis.
     if (nom === 'nut' && q < 1) { const [d, h, m, o] = a, R = d * 0.577; return S.lathe([[0, -h / 2], [R * 0.9, -h / 2], [R, -h * 0.4], [R, h * 0.4], [R * 0.9, h / 2], [0, h / 2]], m, { ...o, seg: 6 }); }
-    const c = `${nom}${q}${JSON.stringify(a.map((x) => x?.uuid ?? x))}`; let o = FORMES.get(c); if (!o) FORMES.set(c, (o = f(...a))); return o.clone();
+    // Pièce vue seule ou éclatée : ni peau ouverte, ni ressort ou fil aux bouts ouverts.
+    if (nom === 'lathe' && q === 1) a[0] = refermer(a[0]);
+    const c = `${nom}${q}${JSON.stringify(a.map((x) => x?.uuid ?? x))}`; let o = FORMES.get(c); if (!o) { o = f(...a); if ((nom === 'spring' || nom === 'tube') && q === 1) finsDeFil(o); FORMES.set(c, o); } return o.clone();
   };
 }
+/** Pièce tournée, profil fermé dans un sens ou dans l'autre ; peau ouverte refermée comme ci-dessus. */
+export const tourne = (profil, ...reste) => { const q = S0.setQuality(1); S0.setQuality(q); return tourne0(q === 1 ? refermer(profil) : profil, ...reste); };
 const Q = Math.PI / 2;
 /** Tôle découpée d'épaisseur ep : tz selon Z (profil x, y), tx selon X (profil z, y), ty selon Y (profil x, z). */
 export const tz = (pts, ep, m = 'red', { z = 0, trous = [], bevel = 0 } = {}) => T(extrude(pts, ep, m, { holes: trous, bevel }), [0, 0, z]);

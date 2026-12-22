@@ -101,6 +101,7 @@ export function cordon(pts, e = 0.007, m = C.rouge) {
     h.set(0, 1, 0); if (Math.abs(d.y) > 0.9) h.set(1, 0, 0); u.crossVectors(d, h).normalize(); w.crossVectors(d, u);
     const base = pos.length / 3;
     for (let i = 0; i <= n; i++) { const r = (e / 2) * (i % 2 ? 1.12 : 0.86), o = A[q].clone().addScaledVector(d, (L * i) / n); for (j = 0; j < k; j++) { const a = (j / k) * 2 * PI, c = Math.cos(a) * r, s = Math.sin(a) * r; pos.push(o.x + u.x * c + w.x * s, o.y + u.y * c + w.y * s, o.z + u.z * c + w.z * s); if (i < n) { const b = base + i * k + j, f = base + i * k + ((j + 1) % k); idx.push(b, f, b + k, f, f + k, b + k); } } }
+    if (k > 3) for (let i = 1; i < k - 1; i++) { const z = base + n * k; idx.push(base, base + i + 1, base + i, z, z + i, z + i + 1); }   // les deux bouts
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); g.userData.edgeAngle = 89;
   return maille(g, m);
@@ -109,6 +110,6 @@ export { P, fondre, PI };
 
 /** Câble à deux manchons moulés : points de passage, rayon ; chaque manchon ferme le bout et entre dans l'appareil. */
 export function cable(pts, r, o = {}) {
-  const n = pts.length, v = (q) => new THREE.Vector3(...q), man = (p, q) => { const m = S.lathe([[r * 0.98, -5 * r], [r * 1.3, -5 * r], [r * 1.42, -4.5 * r], [r * 1.42, r * 0.8], [r * 1.1, r * 1.2], [0, r * 1.2]], o.m || 'black', { seg: 10 }); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v(p).sub(v(q)).normalize()); m.position.set(...p); return m; };
+  const n = pts.length, v = (q) => new THREE.Vector3(...q), man = (p, q) => { const m = S.lathe([[0, -5 * r], [r * 1.3, -5 * r], [r * 1.42, -4.5 * r], [r * 1.42, r * 0.8], [r * 1.1, r * 1.2], [0, r * 1.2]], o.m || 'black', { seg: 10 }); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v(p).sub(v(q)).normalize()); m.position.set(...p); return m; };
   return G(gaine(pts, r, 'hose', { radial: 8, ...o }), man(pts[0], pts[1]), man(pts[n - 1], pts[n - 2]));
 }

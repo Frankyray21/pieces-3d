@@ -1,4 +1,5 @@
 // P161 à P173 : graissage automatique du porteur (manuel p. 136 à 149) : pompe 24 V 8 L, répartiteur huit points.
+import { enrouler, dosPapier } from '../commun.js';
 import { S, G, T, V, fondre, tz, ty, tx, bloc, rr, conge, circ, PI, E, tuyau, tourne, poser, modele, sous, prise, brancher, raccordMale, coudeMale, passe, imprime, tubeE, matE, THREE, alleger, manchonFil } from './rep.js';
 import { relier } from '../roulage/acheminement.js';
 
@@ -25,8 +26,8 @@ export function P169(api, { leger = false } = {}) {
   P('30', tuyau([[0, -0.083, AX], [0, -0.173, AX]], 0.0075, E.noir, { radial: 14 }), [0, -0.3, 0]);
   // 1 réservoir clair et sa graisse, 38 couvercle, 41 bague, 40 joint
   const y1 = 0.116, res = tourne([[0.1175, y1], [0.1175, y1 + 0.02], [0.1125, y1 + 0.024], [0.1125, 0.33], [0.106, 0.345], [0.097, 0.35], [0.097, 0.356], [0.094, 0.356], [0.094, 0.349], [0.1035, 0.342], [0.1098, 0.328], [0.1098, y1]], clair(), 'y', [0, 0, AX], 48); res.renderOrder = 3;
-  P('1', G(res, ax(tourne([[0, 0.121], [0.1085, 0.121], [0.1085, 0.262], [0.08, 0.268], [0.02, 0.262], [0, 0.262]], graisseM(), 'y', null, 40)), T(imprime('pompe-graisse', 0.05, 0.09, (g, W, H) => { g.fillStyle = '#17181a'; g.textAlign = 'center'; g.font = `800 ${H * 0.13}px Arial`; g.fillText('8 L', W / 2, H * 0.2); g.font = `700 ${H * 0.075}px Arial`; ['24 V', 'GREASE', 'PUMP'].forEach((t, i) => g.fillText(t, W / 2, H * (0.4 + i * 0.12))); g.strokeRect(3, 3, W - 6, H - 6); for (let i = 0; i < 6; i++) g.fillRect(W * 0.82, H * (0.12 + i * 0.13), W * 0.12, 2); }), [0.0, 0.215, AX + 0.1138])), [0, 0.34, 0]);
-  P('38', ax(fondre(tourne([[0.1005, 0.3405], [0.108, 0.342], [0.108, 0.352], [0.1005, 0.354], [0.1005, 0.384], [0.096, 0.389], [0.078, 0.39], [0.074, 0.385], [0.03, 0.385], [0.027, 0.39], [0, 0.39]], N, 'y', null, 44), ...Array.from({ length: 12 }, (_, i) => T(S.box(0.005, 0.03, 0.009, N, { r: 0.0015 }), [0.1015 * Math.cos(i * 0.5236), 0.369, 0.1015 * Math.sin(i * 0.5236)], [0, -i * 0.5236, 0])))), [0, 0.62, 0]);
+  P('1', G(res, ax(tourne([[0, 0.121], [0.1085, 0.121], [0.1085, 0.262], [0.08, 0.268], [0.02, 0.262], [0, 0.262]], graisseM(), 'y', null, 40)), T(dosPapier(enrouler(imprime('pompe-graisse', 0.05, 0.09, (g, W, H) => { g.fillStyle = '#17181a'; g.textAlign = 'center'; g.font = `800 ${H * 0.13}px Arial`; g.fillText('8 L', W / 2, H * 0.2); g.font = `700 ${H * 0.075}px Arial`; ['24 V', 'GREASE', 'PUMP'].forEach((t, i) => g.fillText(t, W / 2, H * (0.4 + i * 0.12))); g.strokeRect(3, 3, W - 6, H - 6); for (let i = 0; i < 6; i++) g.fillRect(W * 0.82, H * (0.12 + i * 0.13), W * 0.12, 2); }), 0.1138)), [0.0, 0.215, AX + 0.1138])), [0, 0.34, 0]);
+  P('38', ax(fondre(tourne([[0, 0.36], [0.0975, 0.36], [0.0975, 0.3405], [0.1005, 0.3405], [0.108, 0.342], [0.108, 0.352], [0.1005, 0.354], [0.1005, 0.384], [0.096, 0.389], [0.078, 0.39], [0.074, 0.385], [0.03, 0.385], [0.027, 0.39], [0, 0.39]], N, 'y', null, 44), ...Array.from({ length: 12 }, (_, i) => T(S.box(0.005, 0.03, 0.009, N, { r: 0.0015 }), [0.1015 * Math.cos(i * 0.5236), 0.369, 0.1015 * Math.sin(i * 0.5236)], [0, -i * 0.5236, 0])))), [0, 0.62, 0]);
   P('41', ax(fondre(tourne([[0.1185, 0.074], [0.1215, 0.078], [0.1215, 0.112], [0.119, 0.116], [0.1125, 0.116], [0.1125, 0.098], [0.1165, 0.094], [0.1165, 0.074]], N, 'y', null, 48), ...(leger ? [] : [0.083, 0.09, 0.097, 0.104].map((y) => S.ring(0.1223, 0.12, 0.0025, N, { axis: 'y', seg: 40, pos: [0, y, 0] }))))), [0, 0.24, 0]);
   // Extérieurs : bouchons, graisseur, capot de minuterie, cordon, élément de pompe, soupape
   const bouchon = fondre(T(S.nut(0.022, 0.009, 'zinc'), [0, 0.0055, 0]), T(S.cyl(0.0118, 0.018, 'zinc', { seg: 18 }), [0, -0.006, 0]), S.ring(0.0142, 0.011, 0.002, 'copper', { axis: 'y', seg: 20 }));
@@ -78,7 +79,7 @@ export function P167(api, { sansPompe = false, leger = false } = {}) {
     g.font = `700 ${W * 0.075}px Arial`; for (let i = 0; i <= 5; i++) { const a = PI * (0.75 + 1.5 * i / 5); g.fillText(String(i * 1000), W * 0.26 * Math.cos(a), W * 0.26 * Math.sin(a)); } g.fillText('PSI', 0, W * 0.3);
   })), [0, 0, 0.0115])), [0.157, 0.045, 0.188]), [0.05, 0, 0.3]);
   part('6', fondre(T(S.nut(0.019, 0.012, 'zinc'), [0.19, -0.013, AX]), tourne([[0.0062, -0.031], [0.0078, -0.027], [0.0078, -0.004]], 'zinc', 'y', [0.19, 0, AX], 16)), [0.1, -0.08, 0]);
-  part('7', fondre(T(S.nut(0.0225, 0.016, 'zinc'), [0.19, -0.037, AX]), tourne([[0.0102, -0.045], [0.0102, -0.078]], 'zinc', 'y', [0.19, 0, AX], 20), T(S.nut(0.0225, 0.016, 'zinc'), [0.19, -0.086, AX]), tourne([[0, -0.102], [0.0062, -0.102], [0.0072, -0.1], [0.0072, -0.094]], 'zinc', 'y', [0.19, 0, AX], 16)), [0.1, -0.16, 0]);
+  part('7', fondre(T(S.nut(0.0225, 0.016, 'zinc'), [0.19, -0.037, AX]), tourne([[0.0102, -0.078], [0.0102, -0.045]], 'zinc', 'y', [0.19, 0, AX], 20), T(S.nut(0.0225, 0.016, 'zinc'), [0.19, -0.086, AX]), tourne([[0, -0.102], [0.0062, -0.102], [0.0072, -0.1], [0.0072, -0.094]], 'zinc', 'y', [0.19, 0, AX], 16)), [0.1, -0.16, 0]);
   return { view: { dir: [0.5, 0.4, 1] } };
 }
 export function P165(api, { leger = false } = {}) {
