@@ -2,7 +2,7 @@
 // liste de pièces des pages F03 à F05 du manuel P15125-MRI. Relevé : RELEVE.md. Un repère de la liste P01 = une pièce.
 // Cotes en pouces ; +X = timon et boîtier de commande ; côté −Z = garde-courroie ; Y = 0 au dessus du plancher.
 import * as THREE from 'three';
-import { Lot, PO, imprime, rentre, balai, souple } from '../_r55/lot.js';
+import { Lot, PO, imprime, prise, rentre, v3 } from '../_r55/lot.js';
 import { manometre, plaqueSignal, roue, verin, moteur, volant, courroies, cylindre, cuve, berceau, soupape, vanne, manchon, filtre, griffes, poteau, oreille, oeil, rect, arrondi } from '../_r55/organes.js';
 
 export const refonte = {
@@ -159,8 +159,8 @@ function moteur75() {
     L.dans([0, 0, 0], [0, 0, 2.5], () => { L.b('bleu', 1.8, 3.4, 5.2, 8.8, 0, 3, 0.12); L.dans([9.71, 0, 3], [0, Math.PI / 2, 0], () => L.dans([0, 0, 0], [0, 0, Math.PI], () => plaqueSignal(L, 4.8, 3, ['MOTEUR 2000100', '75 HP · 3 PHASES', '1000 V · 50 HZ']))); });
   });
   courroies(L, [BX, BY], 9.85, [MX, MY], 4.05, 3, ZG);
-  // Câble 1000 V : boîtier de commande → plancher → boîte à bornes, sans tension.
-  L.cable([[34.1, 8, 10], [31.8, 7.6, 10.4], [30.4, 3.4, 12], [29.6, 0.75, 15.4], [27, 0.7, 18.6], [23.6, 0.75, 20.4], [20.6, 2.6, 20.8], [21.6, 9, 20.6], [23.2, 17, 17.6], [23.8, 22, 10], [23.6, 23, 4.6], [21.4, 23.1, 3.2]], 0.52);
+  // Câble 1000 V : dos du boîtier de commande → boîte à bornes ; il pend entre les deux, avec du mou.
+  L.cordon(prise([XF - 12.4, 25.5, MZ + 2.2], [-1, 0, 0]), prise([MX + 3.2, 23.1, MZ + 2.2], [1, 0, 0]), 0.52, { via: [[27.6, 21.6, MZ + 2.2]], mou: 1.03, pas: 0.9 * PO });
   return L.fin(SOL);
 }
 
@@ -196,9 +196,11 @@ function bloc() {
     // Collecteur d'admission en Y et collecteur de refoulement.
     L.tuyau(m, [p(-A, 14, 6.4), [-4.2, 11.6, 6.4], [4.2, 11.6, 6.4], p(A, 14, 6.4)], 1.25, 1.6, 20);
     for (const s of [-1, 1]) { const q = p(s * A, 14, 6.3); L.obj(ballon(1.36), q); }
-    L.tuyau(m, [[0, 11.6, 6.4], [0, 13.4, 6.4], [-2.6, 13.4, 6.4]], 1.25, 1.5, 20); L.six('acier', 3.1, 0.9, 'x', -2.7, 13.4, 6.4);
+    L.c(m, 1.35, 1.9, 'z', 0, 11.6, 7.3); L.six('acier', 3.1, 0.9, 'z', 0, 11.6, 8.5);                          // prise du boyau de 2 po
     L.tuyau('galva', [p(A, 14, -6.2), [4.6, 12.2, -6.2], [-4.6, 12.2, -6.2], p(-A, 14, -6.2)], 0.72, 1.2, 16);
     for (const s of [-1, 1]) L.obj(ballon(0.82, 'galva'), p(s * A, 14, -6.2));
+    const [rx, ry, rz] = p(-A, 14, -6.2);                                     // départ du refoulement
+    L.c('galva', 0.66, 1.6, 'x', rx - 1.3, ry, rz, { seg: 18 }); L.six('galva', 1.5, 0.7, 'x', rx - 1.9, ry, rz);
     L.c('acier', 1.35, 11, 'z', 0, 0, -12.6, { seg: 24 });
   });
   L.dans([BX, BY, 0], null, () => volant(L, 'noirFonte', 10, 3, ZG));
@@ -232,7 +234,7 @@ function reservoir() {
   // Manomètre sur sa colonnette.
   L.c('galva', 0.36, 3, 'y', -29.5, TY + TR + 1.2, TZ, { seg: 14 }); L.six('laiton', 1.1, 0.6, 'y', -29.5, TY + TR + 0.7, TZ);
   L.dans([-29.5, TY + TR + 4.2, TZ], [0, 0, 0], () => { manometre(L, 1.55, 0.62, 'psi', 600); L.t('acier', [[0, -0.7], [1.4, -0.7], [1.55, -0.45], [1.55, 0.02], [0, 0.02]], 'z', 0, 0, 0, 32); });
-  L.tuyau('galva', [[-23.4, TY + TR + 0.6, TZ], [-23.4, 28.2, TZ], [-23.4, 28.2, TZ - 2]], 0.6, 0.9);
+  L.tuyau('galva', [[-23.4, TY + TR + 0.6, TZ], [-23.4, 28.2, TZ], [-23.4, 28.2, TZ - 2]], 0.6, 0.9); L.six('galva', 1.5, 0.7, 'z', -23.4, 28.2, TZ - 2.25);
   // Purge.
   L.c('galva', 0.45, 1.8, 'y', -30, TY - TR - 0.5, TZ, { seg: 16 }); vanne(L, 0.75, 'z', [-30, TY - TR - 1.6, TZ + 0.6]);
   // Bossages : entrée du refoulement, prise de côté, plaque.
@@ -284,11 +286,11 @@ function admission() {
   L.c('galva', 1.0, 4, 'x', 10, YF, fz, { seg: 20 });
   L.tuyau('galva', [[15.8, YF, fz], [24.8, YF, fz], [24.8, YF, Z], [24.8, Y, Z], [21.2, Y, Z]], 1.0, 2.2, 20);
   manchon(L, 1.0, 'x', 19.6, YF, fz, 1.9); manchon(L, 1.0, 'z', 24.8, YF, -8, 1.9);
-  // Boyau tressé 2 po × 20 po (3446026) : bout conique → collecteur ; 3/4 po (3446039) : refoulement → réservoir.
-  const yp = BY + 13.4, xp = BX - 3.4, zp = BZ + 6.4;                        // prise du collecteur du bloc, vers l'arrière
-  L.boyauTresse([[-15, Y, Z], [-16.6, Y, Z], [-19.4, Y - 0.8, Z - 0.1], [-21.0, (Y + yp) / 2, (Z + zp) / 2], [-20.2, yp + 0.9, zp], [xp - 1.4, yp + 0.05, zp], [xp, yp, zp]], 1.12);
-  const a = 0.7, rx = BX - Math.sin(a) * 14, ry = BY + Math.cos(a) * 14, rz = BZ - 6.2;
-  L.boyauTresse([[rx, ry, rz - 0.6], [rx - 0.2, ry + 0.2, rz - 2.6], [rx - 3, ry - 0.6, rz - 4.4], [rx - 6.2, ry - 2.6, rz - 1.6], [-30.4, 19.6, -2], [-30.2, 24, 4.4], [-26.4, 27.4, 8.6], [-24, 28.1, 10.4], [-23.4, 28.2, 12]], 0.56);
+  // Boyau tressé 2 po × 20 po (3446026) : coude au bout conique, boucle ouverte, prise du collecteur d'admission.
+  L.flexible(prise([-15.2, Y, Z], [-1, 0, 0]), prise([BX, BY + 11.6, BZ + 8.95], [0, 0, 1]), 1.12, { versA: [0, 0, 1], arc: [0.9, 0.7] });
+  // Boyau tressé 3/4 po (3446039) : refoulement, derrière la culasse gauche → tuyau du dessus du réservoir.
+  const a = 0.7, rx = BX - Math.sin(a) * 14 - 2.25, ry = BY + Math.cos(a) * 14, rz = BZ - 6.2;
+  L.flexible(prise([rx, ry, rz], [-1, 0, 0]), prise([-23.4, 28.2, TZ - 2.6], [0, 0, -1]), 0.56, { versA: [-1, 0, 1], versB: [-1, 0, -1], arc: 0.4 });
   return L.fin(SOL);
 }
 
@@ -313,7 +315,7 @@ function distribution() {
   L.dans([rx, y - 0.1, z - 2.1], [0, Math.PI, 0], () => { L.t('chrome', [[0, -0.5], [1.1, -0.5], [1.15, 0], [0, 0]], 'z', 0, 0, 0, 28); manometre(L, 1.1, 0.4, 'psi', 200); L.c('laiton', 0.3, 1.2, 'z', 0, 0, -1); });
   L.c('galva', 0.5, 1.4, 'x', rx + 2.4, y, z, { seg: 18 }); L.six('galva', 1.3, 0.6, 'x', rx + 3.2, y, z);
   // Boyau 3/4 po : dessous du bloc → prise de côté du réservoir, en pendant.
-  L.boyauTresse([[x, y - 3.8, z], [x, y - 6, z + 0.1], [x + 0.2, 26, z + 3.6], [x + 0.4, 16.5, -18.4], [x + 0.6, 10.6, -11.4], [x + 0.7, 10.6, -4.4], [-32, 14.6, 1.6], [-32, 17, 3.2], [-32, TY, 4.9]], 0.56);
+  L.flexible(prise([x, y - 3.8, z], [0, -1, 0]), prise([-32, TY, TZ - TR - 0.9], [0, 0, -1]), 0.56, { via: [[x, 22, z + 1.6], [-32.4, 13, -18], [-32, 13.4, -7]], mou: 1.02 });
   return L.fin(SOL);
 }
 const ferme = () => { const l = new Lot(); l.t('acier', [[0, 0], [0.95, 0], [0.95, 0.25], [0.8, 0.35], [0, 0.35]], '-z', 0, 0, 0, 24); l.b('creux', 0.5, 0.5, 0.03, 0, 0, -0.36); return l.fin(0); };
@@ -324,7 +326,12 @@ function extincteur() {
   L.t('chrome', [[0, 16.8], [0.62, 16.8], [0.62, 17.4], [0.85, 17.5], [0.85, 18.5], [0.5, 18.8], [0, 18.8]], 'y', x, 0, z, 24);
   L.b('plastique', 3.6, 0.32, 0.75, x + 1.3, 18.7, z, 0.12, [0, 0, -0.08]); L.b('plastique', 3.8, 0.32, 0.75, x + 1.3, 19.8, z, 0.12, [0, 0, 0.16]);
   L.tore('acier', 0.42, 0.05, 'x', x, 19.2, z + 0.85); L.c('jaune', 0.42, 0.25, 'z', x - 0.1, 17.9, z + 0.9, { seg: 18 });
-  L.geo('caoutchouc', tuyauExt(x, z));
+  // Boyau serti sur le côté de la valve ; la buse est tenue par une pince contre la bouteille.
+  const d = [-0.78, -0.62, 0], v = [x - 0.6, 17.9, z];
+  L._oriente(v3(...v), v3(v[0] + d[0], v[1] + d[1], z), () => L.c('chrome', 0.36, 0.9, 'y', 0, 0.35, 0, { seg: 18 }));
+  L.t('plastique', [[0, 0], [0.36, 0], [0.5, 0.25], [0.44, 2.4], [0.4, 3.1], [0.32, 3.3], [0, 3.3]], 'y', x - 3.0, 4.4, z, 20);
+  L.b('acier', 1.0, 0.7, 0.16, x - 2.72, 6.2, z - 0.5, 0.03); L.b('acier', 1.0, 0.7, 0.16, x - 2.72, 6.2, z + 0.5, 0.03); L.b('acier', 0.16, 0.7, 1.16, x - 2.36, 6.2, z, 0.03);
+  L.flexible(prise([v[0] + d[0] * 0.8, v[1] + d[1] * 0.8, z], d), prise([x - 3.0, 7.65, z], [0, 1, 0]), 0.29, { tresse: false, raccordB: { adapt: false }, arc: 0.4, radial: 12 });
   L.b('acier', 5.2, 0.3, 5.2, x, 0.3, z, 0.06); L.t('acier', [[2.4, 0.4], [2.6, 0.4], [2.6, 1.8], [2.4, 1.8], [2.4, 0.4]], 'y', x, 0, z, 40);
   L.t('acier', [[2.36, 10.6], [2.5, 10.6], [2.5, 11.6], [2.36, 11.6], [2.36, 10.6]], 'y', x, 0, z, 40);
   L.b('acier', 1.2, 14, 0.22, x + 2.2, 7.2, z + 2.3, 0.04, [0, 0.78, 0]);
@@ -336,7 +343,6 @@ function extincteur() {
   if (et) { et.geometry.dispose(); const g = new THREE.CylinderGeometry(2.365 * PO, 2.365 * PO, 4.6 * PO, 20, 1, true, -0.68, 1.36); et.geometry = g; L.libre(et, [x, 6.6, z], [0, 0, 0]); }
   return L.fin(SOL);
 }
-const tuyauExt = (x, z) => balai(souple([[x - 0.7, 18, z], [x - 2.2, 17.6, z + 0.2], [x - 3.0, 15.6, z + 0.4], [x - 2.9, 11, z + 0.4], [x - 2.75, 7, z + 0.3], [x - 2.7, 5.4, z + 0.3]], 0.4), (s) => (s > 11.4 ? 0.42 : 0.29), 12);
 
 function essieu() {
   const L = new Lot(), R = 11.75, W = 8.5, y = SOL + R, zc = mm(1463.23) / 2 - W / 2;
