@@ -344,7 +344,7 @@ export function teteOwl(api, c) {
   if (c.g9 && !court9) trC.push(...[0, PI].map((a) => trou(X(h.g9), a, (c.g9[0]) / 2, Rc, 24)));
   if (c.trou2) trC.push(...[fz, 3 * fz].map((a) => trou(x2 + mm(c.D < 50 ? 17 : 22), a, rg * 0.9, Rc, 28)));
   const boit = [perce([[cx0, Rc - 0.0012], [cx0 + 0.0012, Rc], [cx1 - 0.0012, Rc], [cx1, Rc - 0.0012]], [[cx0, Ri + 0.0008], [cx0 + 0.0008, Ri], [cx1 - 0.0008, Ri], [cx1, Ri + 0.0008]], trC, T.boit, { seg: 72 })];
-  if (c.sout) boit.push(marque('FORDIA', x2 - mm(c.Dc * 0.62), Rc, fz, mm(c.Dc * 0.17), { couleur: '#e6c46c', police: '800 {h}px Arial, sans-serif' }));
+  if (c.sout) boit.push(marque('FORDIA', x2 - mm(c.Dc * 0.8), Rc, fz, mm(c.Dc * 0.36), { couleur: '#d8bf7a', police: '800 {h}px Arial, sans-serif' }));
 
   // cliquet : dans le plan XY, z ≥ 0 ; le second est tourné d'un demi-tour autour de l'axe
   const yT = epO + mm(2.6), r0 = Math.min(rpv + mm(c.D < 50 ? 4 : 5.4), Rh - 0.001), yk = c.lien ? rg + mm(c.D < 50 ? 6.6 : 9.4) : 0, rk = mm(c.D < 50 ? 3.7 : 5), xk = xti + mm(0.5), z0 = 0.0002;
@@ -365,9 +365,10 @@ export function teteOwl(api, c) {
   const bielle = () => [plaque(oeil(x1, 0, rg + mm(c.D < 50 ? 2.6 : 3.4), xk, yk, rk), t / 2 + 0.0001, t, T.biel, [[x1, 0, rg + 0.0001]], 0.0004), av(new THREE.Mesh(new THREE.CylinderGeometry(rk * 0.5, rk * 0.5, t / 2, 24).rotateX(PI / 2), M(T.biel)), xk, yk, t / 4 + 0.0004)];
 
   // lance articulée et sa base : pivot en xq
-  const xq = cx1 + mm(33), sh = cx1 + mm(4), rl = 0.0143, gf = 0.0056, ro2 = Ri - 0.0003, bb = x2 - mm(c.D < 50 ? 19 : 21), F = xq + 0.013;
+  const xq = cx1 + mm(33), sh = cx1 + mm(un === 'U' ? -5 : 4), rl = 0.0143, gf = 0.0056, ro2 = Ri - 0.0003, bb = x2 - mm(c.D < 50 ? 19 : 21), F = xq + 0.013;
+  const dEp = ro2 - Math.max(0.0148, ro2 - mm(8)), ep5 = un === 'U' ? [[sh - mm(9), ro2], [sh - mm(5), ro2 - dEp * 0.14], [sh - mm(2), ro2 - dEp * 0.45], [sh, ro2 - dEp]] : [[sh - 0.002, ro2], [sh, ro2 - 0.002]]; // épaule arrondie, en retrait dans l'échancrure (photo p. 63)
   const base = [
-    perce([[bb, ro2 - 0.001], [bb + 0.001, ro2], [sh - 0.002, ro2], [sh, ro2 - 0.002]], [[bb, ro2 - mm(5)], [x2 + rg + mm(9), ro2 - mm(5)], [x2 + rg + mm(13), 0.004], [sh, 0.004]], [fz, 3 * fz].map((a) => lumiere(c.baseFendue ? bb - 0.02 : x2 - rg - mm(9), x2 + rg + 0.0002, a, gd + 0.0005, ro2, rg)), T.corps, { seg: 72 }),
+    perce([[bb, ro2 - 0.001], [bb + 0.001, ro2], ...ep5], [[bb, ro2 - mm(5)], [x2 + rg + mm(9), ro2 - mm(5)], [x2 + rg + mm(13), 0.004], [sh, 0.004]], [fz, 3 * fz].map((a) => lumiere(c.baseFendue ? bb - 0.02 : x2 - rg - mm(9), x2 + rg + 0.0002, a, gd + 0.0005, ro2, rg)), T.corps, { seg: 72 }),
     tour([[sh - 0.0002, 0], [sh - 0.0002, 0.0147], [sh + 0.0012, 0.0136], [xq - 0.0165, 0.0136], [xq - 0.0155, 0.0126], [xq - 0.0155, 0]], T.corps, { seg: 56 }),
     plaque([[xq - 0.0175, -0.0126], [xq + 0.001, -0.0126], [xq + 0.0068, -0.0085], [xq + 0.0068, -0.0052], [xq + 0.0098, -0.0052], [xq + 0.0066, 0], [xq + 0.0098, 0.0052], [xq + 0.0068, 0.0052], [xq + 0.0068, 0.0085], [xq + 0.001, 0.0126], [xq - 0.0175, 0.0126]], -gf + 0.0002, gf - 0.0002, T.corps, [[xq, 0, 0.0056]]),
   ];

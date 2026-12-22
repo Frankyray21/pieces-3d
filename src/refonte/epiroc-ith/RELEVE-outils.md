@@ -35,3 +35,9 @@
   dans l'entonnoir une fois montée ; elle se lit en vue éclatée).
 - **P094** : becs des loquets relevés (cran franc de 7 mm). La planche ne montre pas la face arrière du corps : laissée plane. Ressort 3
   entre les deux loquets, donc caché une fois monté.
+
+## P105, ronde 2, tour 2 (22 décembre 2026 ; remplace les notes du boîtier ci-dessus)
+- Vérifié sur la vue montée et l'éclaté : boîtier 14 d'un seul tenant à l'œil, un seul plat par face au milieu ; adaptateur 20 à bague lisse
+  et gorge au bout, sans filet visible ; graisseur 10 gris ; corps gris acier moyen.
+- Supposé : la liste compte deux repères 14 ; deux moitiés à joint vif au bout du plat (x = 105 mm), réunies dans l'éclaté. Plat à 16,2 mm de
+  l'axe (creux de 2,3 mm), limite donnée par l'alésage ; la planche le montre un peu plus large.

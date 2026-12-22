@@ -31,3 +31,8 @@ Deux rangées comme sur les planches : boîtier → corps inférieur, contre-éc
 ## Ronde 2 (22 décembre 2026)
 - Vérifié sur P007 : cliquet 7 en S, le dos suit la rampe. Boîtier : encre marbrée à filets fins (photo p. 5), dessin exact supposé.
 - Supposé : rainures du chapeau profondes de 2,6 mm et larges de 4 mm (B et N). Teinte olive : celle de la planche (photo : plus noire).
+
+## Ronde 2, tour 2 (22 décembre 2026)
+- Marbrure du boîtier refaite d'après la photo p. 5 : filets coulés d'épaisseur inégale, étirés dans l'axe, sans zigzag. Dessin libre, pas un relevé.
+- Rainures du chapeau (B, N) : six, plus étroites (2,6 et 3,4 mm), fond d'acier clair comme sur la planche P007. Nombre supposé d'après l'écart
+  angulaire des deux rainures visibles.
