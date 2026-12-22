@@ -323,7 +323,7 @@
    "id": "mettre-en-place",
    "titre": "Mettre le mât en place",
    "page": 139,
-   "but": "En mode SETUP, abaisser les stabilisateurs, orienter le mât et l'appuyer sur la surface de forage.",
+   "but": "En mode SETUP, abaisser les stabilisateurs avant et arrière, orienter le mât (Dump, puis Swing) et l'appuyer sur la surface de forage.",
    "etapes": [
     {
      "t": "Passer en mode SETUP.",
@@ -333,30 +333,40 @@
      "page": 139
     },
     {
-     "t": "Choisir la couche Outrigger (stabilisateur) et abaisser le stabilisateur avant (Front Outrigger Down).",
+     "t": "Choisir la couche Outrigger (stabilisateur) et abaisser les stabilisateurs avant (Front Outrigger Down).",
      "si": {
-      "action": "front-outrigger-down"
+      "stabAvant": true
      },
      "page": 140
     },
     {
-     "t": "Choisir la couche Feed (avance) et régler le balancement (Swing) : les angles s'affichent en temps réel.",
+     "t": "Dans la même couche, abaisser les stabilisateurs arrière (Rear Outrigger Down, manette droite).",
      "si": {
-      "actionDebut": "swing"
+      "stabAvant": true,
+      "stabArriere": true
      },
-     "page": 139
+     "page": 140
     },
     {
-     "t": "Régler le déchargement (Dump Up ou Dump Down).",
+     "t": "Choisir la couche Feed (avance) et régler le déchargement (Dump Up ou Dump Down) : les angles s'affichent en temps réel.",
      "si": {
       "actionDebut": "dump"
      },
      "page": 139
     },
     {
-     "t": "Sortir l'extension d'avance (Feed Extend) pour mettre le mât en contact avec la surface de forage.",
+     "t": "Ensuite seulement, régler le balancement (Swing Clockwise ou Swing Counterclockwise).",
      "si": {
-      "action": "feed-extend"
+      "actionDebut": "swing"
+     },
+     "page": 171
+    },
+    {
+     "t": "Stabilisateurs avant et arrière abaissés, sortir l'extension d'avance (Feed Extend) pour mettre le mât en contact avec la surface de forage.",
+     "si": {
+      "actionDebut": "feed-extend",
+      "stabAvant": true,
+      "stabArriere": true
      },
      "page": 171
     }
@@ -814,10 +824,10 @@
   {
    "q": "Comment passe-t-on d'un mode à l'autre (SYSTEM, TRAM, SETUP, DRILL) ?",
    "r": [
-    "En maintenant le bouton extérieur de la manette gauche et en déplaçant la manette vers la gauche ou la droite",
-    "En touchant le nom du mode à l'écran",
-    "Avec l'interrupteur marche/arrêt",
-    "En maintenant Control sur la manette droite"
+    "En maintenant le bouton extérieur de la manette gauche et en déplaçant cette manette à gauche ou à droite",
+    "En maintenant le bouton extérieur de la manette droite et en poussant cette manette vers l'avant",
+    "En touchant le nom du mode dans le coin supérieur droit de l'écran",
+    "Avec l'interrupteur marche/arrêt de la console"
    ],
    "ok": 0,
    "page": 124
@@ -825,9 +835,9 @@
   {
    "q": "Le voyant CONTROL est gris. Que peut-on faire ?",
    "r": [
-    "Rien en Déplacement, Mise en place ou Forage : ces modes ne peuvent pas être sélectionnés",
-    "Forer seulement",
-    "Se déplacer seulement",
+    "Ni se déplacer, ni mettre en place, ni forer",
+    "Forer, mais pas se déplacer ni mettre en place",
+    "Se déplacer et mettre en place, mais pas forer",
     "Tout : CONTROL gris est normal"
    ],
    "ok": 0,
@@ -836,9 +846,9 @@
   {
    "q": "Le voyant affiche DRIVE au lieu de DRILL. Qu'est-ce que cela signifie ?",
    "r": [
-    "Conduite sélectionnée : l'unité ne peut pas être contrôlée par le panneau ERIS",
-    "Le forage est en cours",
-    "La commande à distance est active",
+    "Conduite choisie : le panneau ERIS ne commande pas l'unité",
+    "Conduite choisie : on déplace l'unité avec la manette gauche d'ERIS",
+    "Commande à distance : un autre panneau ERIS commande l'unité",
     "Le compresseur est arrêté"
    ],
    "ok": 0,
@@ -848,8 +858,8 @@
    "q": "En mode TRAM, que se passe-t-il si on relâche le bouton Tram Enable ?",
    "r": [
     "Les pointeurs disparaissent et le déplacement est désactivé",
-    "La foreuse continue à la même vitesse",
-    "La foreuse freine puis recule",
+    "La foreuse garde sa vitesse tant que la manette reste poussée",
+    "La foreuse freine, puis recule",
     "Le mode SYSTEM s'affiche"
    ],
    "ok": 0,
@@ -859,9 +869,9 @@
    "q": "L'opérateur est devant l'unité et lui fait face. Il pousse la manette vers l'avant. L'unité…",
    "r": [
     "s'éloigne de l'opérateur",
-    "vient vers l'opérateur",
-    "tourne vers la gauche",
-    "ne bouge pas"
+    "se rapproche de l'opérateur",
+    "tourne vers la gauche de l'opérateur",
+    "ne bouge pas : il faut tirer la manette"
    ],
    "ok": 0,
    "page": 138
@@ -870,9 +880,9 @@
    "q": "Dans quel ordre engage-t-on le verrouillage de la foreuse (forage manuel) ?",
    "r": [
     "Air/eau, rotation avant, avance avant, puis Drill Lock en maintenant avance et rotation",
-    "Drill Lock, puis air/eau, puis rotation",
-    "Avance avant, Drill Lock, puis rotation",
-    "Rotation arrière, avance arrière, Drill Lock"
+    "Air/eau, rotation avant, avance avant, puis Drill Lock une fois la manette relâchée",
+    "Drill Lock, puis air/eau, rotation avant et avance avant",
+    "Avance avant, Drill Lock, puis rotation avant et air/eau"
    ],
    "ok": 0,
    "page": 145
@@ -880,10 +890,10 @@
   {
    "q": "La profondeur de trou prédéfinie est atteinte. Que fait la foreuse ?",
    "r": [
-    "Le forage s'arrête automatiquement et l'avance est ramenée en arrière pendant deux secondes",
-    "Elle continue jusqu'à ce qu'on relâche la manette",
-    "Elle s'arrête et le compresseur s'éteint",
-    "Elle ajoute une tige automatiquement"
+    "Elle arrête de forer et ramène l'avance en arrière pendant deux secondes",
+    "Elle continue de forer jusqu'à ce que l'opérateur relâche la manette droite",
+    "Elle arrête de forer et éteint le compresseur",
+    "Elle ajoute une tige et continue de forer"
    ],
    "ok": 0,
    "page": 137
@@ -891,9 +901,9 @@
   {
    "q": "D'où peut-on faire le silence et la réinitialisation des alarmes ?",
    "r": [
-    "Seulement depuis l'écran Error (mode SYSTEM)",
-    "De n'importe quel écran",
-    "Depuis le mode DRILL",
+    "Seulement depuis l'écran Error, en mode SYSTEM",
+    "Depuis n'importe quel écran, quand l'alarme défile en bas",
+    "Depuis l'écran du mode DRILL, sans arrêter le forage",
     "Avec le bouton d'arrêt d'urgence"
    ],
    "ok": 0,
@@ -903,9 +913,9 @@
    "q": "Sur l'écran du mode Forage, un bouton s'affiche en orange. Cela veut dire…",
    "r": [
     "que la fonction est active",
-    "qu'il y a une erreur",
+    "que la fonction est en erreur",
     "que la fonction n'est pas disponible",
-    "qu'il faut un mot de passe"
+    "que la fonction demande un mot de passe"
    ],
    "ok": 0,
    "page": 141
@@ -914,9 +924,9 @@
    "q": "Avant de remettre à zéro l'angle de balancement/déchargement, il faut…",
    "r": [
     "placer le mât exactement à la verticale sur les deux axes avec un instrument de précision",
-    "abaisser les stabilisateurs",
-    "arrêter le compresseur",
-    "passer en mode TRAM"
+    "placer le mât à la verticale à l'œil, stabilisateurs abaissés",
+    "coucher le mât sur son support et passer en mode TRAM",
+    "arrêter le compresseur et la pompe hydraulique"
    ],
    "ok": 0,
    "page": 129
@@ -924,10 +934,10 @@
   {
    "q": "On a enfoncé le bouton d'arrêt d'urgence, puis on l'a réinitialisé. La machine…",
    "r": [
-    "ne redémarre pas seule : la réinitialisation permet seulement de la redémarrer",
-    "redémarre là où elle s'était arrêtée",
-    "redémarre en mode TRAM",
-    "s'éteint complètement et doit être réparée"
+    "reste arrêtée : il faut ensuite la redémarrer",
+    "reste arrêtée : un concessionnaire doit d'abord la débloquer",
+    "redémarre seule, là où elle s'était arrêtée",
+    "redémarre seule, en mode TRAM"
    ],
    "ok": 0,
    "page": 45
@@ -936,9 +946,9 @@
    "q": "Où obtient-on le mot de passe de la configuration ?",
    "r": [
     "Auprès d'un concessionnaire local",
-    "Il est écrit sur la console",
-    "C'est 000000",
-    "Aucun mot de passe n'est requis"
+    "Il est écrit sur la console, sous l'écran",
+    "C'est 000000 pour toutes les consoles",
+    "Nulle part : aucun mot de passe n'est demandé"
    ],
    "ok": 0,
    "page": 128

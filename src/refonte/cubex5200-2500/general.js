@@ -6,6 +6,7 @@ import { F04 as F04type, alleger } from '../cubex-mri-5200/general.js';
 import { ballon, BO } from '../cubex-mri-5200/plancher.js';
 import { peinture, repeindre, pieces, retirer } from '../_machines/peinture.js';
 import { POSE, SOL, PIV, DELTA, mSupport, mMat, duMat, appliquer, deplacer, mTable } from './pose.js';
+import { finirChassis, finirMat, finirCuve } from '../cubex-mri-5200/finitions.js';
 import { renfortTable, verinTable } from './pied.js';
 import { banc, versArriere } from './bancs.js';
 import { boyauxMachine, boyauxPhotos, boyauxBras, DECAL, EXT } from './boyaux.js';
@@ -23,6 +24,7 @@ const PE = () => {
     vif: peinture('rouge-vif', 'red', 0xc4101c, null, { roughness: 0.42, clearcoat: 0.45 }),   // tête, chariot, réservoir : repeints, gras (photos 1, 3, 12)
     toit: peinture('toit-gris', 'black', 0x85837d, null, { roughness: 0.85, clearcoat: 0.04 }),
     pale: peinture('support-gris-pale', 'black', 0xc9c9c4, null, { roughness: 0.68, clearcoat: 0.08 }),
+    moyeu: peinture('moyeu-gris-blanc', 'steel', 0xc6c4bc, null, { metalness: 0.35, roughness: 0.5 }),
     moteur: peinture('moteur-gris-bleu', 'blue', 0x59656f, null, { roughness: 0.78, clearcoat: 0.05 }),
     coffret: peinture('coffret-creme', 'lightGrey', 0xd3d0c3, null, { roughness: 0.7, clearcoat: 0.08 }),
     chenille: peinture('chenille-rouille', 'steel', 0x8a4f33, null, { metalness: 0.4, roughness: 0.78 }),
@@ -46,12 +48,14 @@ const PE = () => {
 const tous = (o, f) => o.traverse((m) => { if (m.isMesh) f(m); });
 
 // ---------------------------------------------------------------- F08 : le support glisse, l'actionneur et les leviers basculent
-function chassis(api) {
-  const r = api.sub('F08'), glisse = new Set(['25', '14', '24', '16', '15', '22', '23', '17', '18']);
+function chassis(api, C) {
+  const r = finirChassis(api.sub('F08')), glisse = new Set(['25', '14', '24', '16', '15', '22', '23', '17', '18']);
   // vérin de glissière : le fût suit le support, la tige traversante reste entre ses platines
   for (const o of pieces(r, '1')) for (const m of o.children) if (!['chrome', 'steel'].includes(m.material.name)) m.position.z += POSE.cote;
   const R = new THREE.Matrix4().makeTranslation(PIV[0], PIV[1], 0).multiply(new THREE.Matrix4().makeRotationZ(DELTA)).multiply(new THREE.Matrix4().makeTranslation(-PIV[0], -PIV[1], 0));
   const haut0 = V([1.178, 1.678, 0]), bas = V([1.13, 0.957, 0]), haut = haut0.clone().applyMatrix4(R);
+  // bouts des tourillons : moyeu gris-blanc à rondelles empilées et vis (photos 1 et 3), non le rouge du corps
+  for (const s of [1, -1]) { const b = (r2, e, z, m) => T(S.cyl(r2, e, m, { axis: 'z', seg: 32 }), [PIV[0], PIV[1], -0.008 + s * z]), g = fondre(b(0.0485, 0.009, 0.4125, 'grey'), b(0.034, 0.005, 0.4195, 'zinc'), b(0.0215, 0.004, 0.424, 'grey'), T(S.nut(0.027, 0.012, 'zinc', { axis: 'z' }), [PIV[0], PIV[1], -0.008 + s * 0.432])); repeindre(g, { grey: C.moyeu }); pieces(r, '15')[0].add(...g.children); }
   const vue = new Map();
   for (const o of [...r.children]) {
     const ref = o.userData.partRef;
@@ -70,7 +74,7 @@ function chassis(api) {
 
 // ---------------------------------------------------------------- F14 : tête descendue, vérins refaits à leur course
 function mat(api) {
-  const r = api.sub('F14', { monte: POSE.monte, tete: true }), h = POSE.monte, dy = POSE.chariot;
+  const r = finirMat(api.sub('F14', { monte: POSE.monte, tete: true })), h = POSE.monte, dy = POSE.chariot;
   for (const o of pieces(r, 'F16', '1', '2')) deplacer(o, 0, dy, 0);
   for (const o of pieces(r, '3')) {
     // vérin d'avance télescopique, fût entraîné par le chariot : la grosse tige sort par le haut, collier, tige mince au sommet
@@ -118,7 +122,18 @@ const banc0 = () => { const b = banc(0); const g = new THREE.Group(); g.add(b); 
 /** Matières du pied, pièce par pièce (repères de F15). */
 function habillerPied(o, C) {
   const r = o.userData.partRef;
-  if (['12', '26'].includes(r)) repeindre(o, { red: C.pied, lightGrey: C.reste, black: C.grasNoir });
+  if (['12', '26'].includes(r)) {
+    // photos 1 et 12 : charnons noirs de graisse, face d'accouplement et entaille polies par le tube, capots et
+    // chant du dessus au rouge usé, dessous et nervures sombres ; parois et dessus d'acier brun
+    const tole = [...o.children].filter((m) => m.isMesh && m.material.name === 'red');
+    repeindre(o, { red: C.pied, lightGrey: C.reste, black: C.grasNoir });
+    for (const m of tole) {
+      partager(m, (c) => Math.hypot(c.x - 0.1, Math.abs(c.z) - 0.347) < 0.05, C.grasNoir);
+      partager(m, (c) => Math.hypot(c.x - 0.62, Math.abs(c.z) - 0.505) < 0.1 || ((c.x - 0.62) * -0.891 + (Math.abs(c.z) - 0.505) * 0.454 < 0.062 && c.y > 0.13), C.poli);
+      partager(m, (c, n) => c.y > 0.287 || (Math.abs(n.y) < 0.4 && c.y > 0.268), C.reste);
+      partager(m, (c) => c.y < 0.128, C.longeron);
+    }
+  }
   else if (['1', '3', '14', '17', '27', '5', '7', '10'].includes(r)) repeindre(o, { red: C.poli, grey: C.poli, zinc: C.poli });
   else if (r === '21') repeindre(o, { steel: C.poli, zinc: C.grasNoir });
   else if (['6', '8'].includes(r)) repeindre(o, { black: C.reste, red: C.reste });
@@ -138,7 +153,7 @@ export const F04 = (api) => {
     for (const o of pieces(f, '17')) repeindre(o, { [C.longeron.name]: C.creme, blackCast: C.creme });
     poser('F05', haut(f), [0, -0.55, s * 0.75], s > 0 ? { labelAt: [-0.3, 0.3, 0.87] } : { noLabel: true });
   }
-  const f8 = repeindre(chassis(api), R);
+  const f8 = repeindre(chassis(api, C), R);
   for (const o of pieces(f8, '25')) repeindre(o, { black: C.pale, noirBras: C.pale });
   poser(5, haut(f8), [0, 0, 0], { labelAt: [0.55, 0.45, 0.52] });
   const f9 = repeindre(plancher(api), R);
@@ -158,7 +173,7 @@ export const F04 = (api) => {
   const f13 = repeindre(api.sub('F13'), R);
   toitUse(f13, pieces, C.toit, C.dessous);
   poser('F13', haut(f13), [0, 1.6, 0], { labelAt: [-0.6, 1.7, 0.3] });
-  const f11 = repeindre(api.sub('F11'), { red: C.vif });
+  const f11 = repeindre(finirCuve(api.sub('F11')), { red: C.vif });
   for (const o of pieces(f11, '7')) repeindre(o, { [C.vif.name]: C.filtre });                                    // photo 10 : un filtre gris, un noir
   for (const o of pieces(f11, '18')) for (const m of [...o.children]) if (m.material.name === 'lightGrey') { m.material = C.armoire; partager(m, (c) => c.x < -2.5515, C.coffret); }   // armoire noire, porte claire (photo 3)
   for (const o of pieces(f11, '26')) { repeindre(o, { black: C.vif }); for (const m of [...o.children]) if (m.userData.imprime || m.material?.map) o.remove(m); const q = ecussonCuve(); q.position.y -= SOL; o.add(q); }

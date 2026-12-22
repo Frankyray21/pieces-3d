@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 import { SECTEURS } from './src/data/vitrine.js';
 import { unites } from './src/data/registre.js';
 
@@ -17,8 +17,11 @@ function dateVersion() {
 
 // Hors ligne : écrit dist/sw.js (source src/hors-ligne/service-worker.js) avec la liste des fichiers gardés sur
 // l'appareil : la page, son code, ses styles et ses polices, la liste des équipements et, pour chaque équipement de la vitrine
-// (foreuses DD et ITH, compresseurs) et chaque unité réelle du registre, son image, ses données (.json) et son modèle
-// 3D (.glb, .bin).
+// (foreuses DD et ITH, compresseurs) et chaque unité réelle du registre, son image, ses données (.json), les images de sa
+// prise en main et son modèle 3D (.glb, .bin ; rien pour une machine refaite à neuf, src/refonte : elle est dans le code).
+// Écrit aussi dist/manuels.json : ce qui se garde sur demande, une machine à la fois (src/hors-ligne/manuels.js), soit
+// les pages de ses manuels et les maillages du modèle CAO (21 Mo) : { machines: { <id>: { pages, octets, dossiers:
+// { pages: « P001.webp:<empreinte> P002.webp:… » } } } }.
 function horsLigne(numero) {
   const RACINE = import.meta.dirname;
   const empreinte = (contenu) => createHash('sha256').update(contenu).digest('hex').slice(0, 12);
@@ -49,14 +52,30 @@ function horsLigne(numero) {
       // (scripts/apk-www.mjs et desktop-www.mjs lisent cette liste).
       const ids = [...new Set([...SECTEURS.flatMap((s) => s.ids), ...unites(index.equipment || index).map((e) => e.id)])];
       const publics = ['equipment/index.json', `equipment/${(index.equipment || index)[0].id}/data.json`];
+      const machines = {};
       for (const id of ids) {
+        const refaite = existsSync(resolve(RACINE, 'src/refonte', id, 'index.js'));
         publics.push(
-          ...dossier(`equipment/${id}`, /(\.json|\.glb|^vitrine\.webp|^thumbnail\.webp)$/),
-          ...dossier(`equipment/${id}/cao`, /\.bin$/),
-          ...dossier(`equipment/${id}/stl`, /\.bin$/),
+          ...dossier(`equipment/${id}`, refaite ? /(\.json|^vitrine\.webp|^thumbnail\.webp)$/ : /(\.json|\.glb|^vitrine\.webp|^thumbnail\.webp)$/),
+          ...dossier(`equipment/${id}/prise-en-main`, /\.webp$/),
+          ...(refaite ? [] : dossier(`equipment/${id}/stl`, /\.bin$/)),
         );
+        const m = { pages: 0, octets: 0, dossiers: {} };
+        for (const d of ['pages', 'utilisation', 'cao']) {
+          const fichiers = dossier(`equipment/${id}/${d}`, d === 'cao' ? /\.bin$/ : /\.(webp|jpg)$/).sort().map((p) => {
+            const contenu = readFileSync(resolve(RACINE, 'public', p));
+            m.octets += contenu.length;
+            return `${basename(p)}:${empreinte(contenu).slice(0, 8)}`;
+          });
+          if (d !== 'cao') m.pages += fichiers.length;
+          if (fichiers.length) m.dossiers[d] = fichiers.join(' ');
+        }
+        if (m.octets) machines[id] = m;
       }
       for (const p of new Set(publics)) liste.push([p, empreinte(readFileSync(resolve(RACINE, 'public', p)))]);
+      const manuels = JSON.stringify({ machines });
+      writeFileSync(resolve(dir, 'manuels.json'), manuels);
+      liste.push(['manuels.json', empreinte(manuels)]);
       const manquants = liste.filter(([p]) => !existsSync(resolve(dir, p))).map(([p]) => p);
       if (manquants.length) throw new Error(`hors ligne : fichiers absents de dist/ : ${manquants.join(', ')}`);
       liste.sort((a, b) => a[0].localeCompare(b[0]));
@@ -69,6 +88,35 @@ function horsLigne(numero) {
   };
 }
 
+// Fichiers lus sur le disque par les modèles dans Node seulement (scripts de contrôle) : « new URL(`…/public/${url}`,
+// import.meta.url) ». Vite y voyait des ressources de la page et copiait tout public/ une seconde fois dans
+// dist/assets : 460 Mo publiés pour rien (un site GitHub Pages est limité à 1 Go). Leur adresse lui est masquée.
+export const sansCopieDePublic = {
+  name: 'sans-copie-de-public',
+  apply: 'build',
+  enforce: 'pre', // avant le greffon de Vite qui cherche ces adresses
+  transform(code, id) {
+    if (!/\/src\/models\/.*\.m?js$/.test(id) || !code.includes('/public/')) return null;
+    return { code: code.replace(/(new URL\(`[^`]*\/public\/[^`]*`,\s*)import\.meta\.url\)/g, '$1String(import.meta.url))'), map: null };
+  },
+};
+
+// Machines et outils refaits à neuf (src/refonte/<id>/) : la page n'affiche plus leur ancien modèle (src/data/refonte.js),
+// mais l'embarquait encore, un tiers du code à télécharger. Dans la version construite, la page principale et la
+// recherche reçoivent à sa place un module vide. Le serveur de développement garde les anciens (« ?ancien » compare), et
+// les autres pages qui se servent d'un ancien modèle le gardent aussi.
+export const sansModelesRemplaces = {
+  name: 'sans-modeles-remplaces',
+  apply: 'build',
+  enforce: 'pre',
+  resolveId(source, importeur) {
+    const id = /(?:^|\/)models\/([^/]+)\/index\.js$/.exec(source)?.[1];
+    if (!id || !/\/src\/(main|ui\/features\/recherche)\.js$/.test(importeur || '')) return null;
+    return existsSync(resolve(import.meta.dirname, 'src/refonte', id, 'index.js')) ? '\0modele-remplace' : null;
+  },
+  load: (id) => (id === '\0modele-remplace' ? { code: 'export default {};', syntheticNamedExports: true } : null),
+};
+
 export default defineConfig({
   base: './',
   define: {
@@ -76,7 +124,7 @@ export default defineConfig({
     __VERSION_DATE__: JSON.stringify(dateVersion()),
   },
   server: { host: true, port: 5173 },
-  plugins: [horsLigne(version())],
+  plugins: [sansModelesRemplaces, sansCopieDePublic, horsLigne(version())],
   build: {
     chunkSizeWarningLimit: 1500,
     modulePreload: false,

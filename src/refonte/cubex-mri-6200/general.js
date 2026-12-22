@@ -5,6 +5,7 @@ import { chassis, cadreAvant, glissiere, stabilisateurs } from './structure.js';
 import { consoleArriere, plateforme, gyrophare } from './arriere.js';
 import { colliersReservoir } from './reservoir.js';
 import { POSES } from './commun6200.js';
+import { chromer } from './chrome.js';
 import * as PRISES from './prises.js';
 
 /** Chenilles de la 5200 à l'échelle 0,93 : le barbotin tombe dans l'échancrure ronde du châssis, le brin haut sous la plaque. */
@@ -19,9 +20,9 @@ export const P01 = (api) => {
   api.part(5, cadreAvant(), [0.45, 0, 0], { labelAt: [2.85, 0.95, 0.8] });
   api.part(6, consoleArriere(), [-1.3, 0.5, 0]);
   api.part(7, plateforme(), [-1.7, 0, 0]);
-  stabilisateurs().forEach((o, i) => api.part(10, o, [i < 2 ? -0.4 : 0.6, 0, i % 2 ? -1.1 : 1.1], { noLabel: i > 0 }));
+  stabilisateurs().forEach((o, i) => api.part(10, chromer(o), [i < 2 ? -0.4 : 0.6, 0, i % 2 ? -1.1 : 1.1], { noLabel: i > 0 }));
   api.part(11, gyrophare(), [-0.6, 0.9, 0]);
-  api.part(15, glissiere(), [0.8, 0.1, 0], { labelAt: [3.2, 0.95, 0.66] });
+  api.part(15, chromer(glissiere()), [0.8, 0.1, 0], { labelAt: [3.2, 0.95, 0.66] });
   for (const s of [1, -1]) api.part('F05', T(G(api.sub('F05', { cote: s, quality: 0.8 })), [CH.x, CH.y, s * CH.z], null, CH.k), [0, -0.5, s * 0.9], { labelAt: [1.9, 0.3, s * 0.85], noLabel: s < 0 });
   api.part('F14', mat6200(api), [1.5, 0, 0]);
   api.part(13, tige(), [1.9, 0, 0]);

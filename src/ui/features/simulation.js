@@ -15,7 +15,8 @@ import { MACHINES, majEnv } from './simulation/machines.js';
 
 const ID = 'simulation';
 const JEU_CUBEX = 'https://frankyray21.github.io/Chantier-Cubex-ITH/';
-const SIM_DU = 'https://frankyray21.github.io/pieces-3d/simulateur-du/';
+const SITE = 'https://frankyray21.github.io/pieces-3d/';
+const SIM_DU = `${SITE}simulateur-du/`;
 const CLE_SCORES = 'pieces3d.scoresEquipements.v1';
 const SEUL = 'equipement'; // adresse de la vue « équipement seul » (vitrine.js)
 
@@ -96,8 +97,18 @@ export const FICHES = {
 const fr = (t) => String(t).replace(/ ([:»])/g, ' $1').replace(/ ([;!?])/g, ' $1').replace(/« /g, '« ');
 const val = (x, s) => (typeof x === 'function' ? x(s) : x);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = fr(txt); return e; };
-const lienJeu = (f) => (f.jeu.startsWith('https://frankyray21.github.io/pieces-3d/') && location.href.startsWith('https://frankyray21.github.io/pieces-3d/')
-  ? f.jeu.slice('https://frankyray21.github.io/pieces-3d/'.length) : f.jeu);
+// Dans les applis (APK Android, ordinateur), le simulateur DU est embarqué (scripts/apk-www.mjs) : il s'ouvre sans
+// réseau. Son fichier est nommé en entier : dans l'APK, une adresse de dossier rend l'accueil du catalogue.
+const EMBARQUE = !!window.Capacitor || !!window.catalogueDesktop;
+const lienJeu = (f) => {
+  if (!f.jeu.startsWith(SITE)) return f.jeu;
+  const chemin = f.jeu.slice(SITE.length);
+  if (EMBARQUE) return chemin.replace('simulateur-du/', 'simulateur-du/index.html');
+  return location.href.startsWith(SITE) ? chemin : f.jeu;
+};
+const interne = (f) => EMBARQUE && f.jeu.startsWith(SITE);
+/** Ouverture du lien : nouvel onglet ; dans l'APK Android, le simulateur embarqué prend l'écran (Retour revient au catalogue). */
+const cible = (f) => (interne(f) && window.Capacitor ? '' : ' target="_blank" rel="noopener"');
 
 export default {
   id: ID,
@@ -135,7 +146,7 @@ export default {
             <button type="button" class="btn primary" data-go="${SEUL}">Voir l'équipement ${icon('droite', { size: 16 })}</button>
             ${f.machine ? `<button type="button" class="btn" data-simulation-ouvrir>Simuler sur le modèle 3D</button>` : ''}
             <button type="button" class="btn" data-go="${ID}">Fiche de la simulation</button>
-            <a class="btn" href="${esc(lienJeu(f))}" target="_blank" rel="noopener">${f.machine ? 'Ouvrir le jeu' : 'Ouvrir la simulation'} ↗</a>
+            <a class="btn" href="${esc(lienJeu(f))}"${cible(f)}>${f.machine ? 'Ouvrir le jeu' : 'Ouvrir la simulation'} ↗</a>
           </div>
         </div>
         <p class="simulation-card-sub">${esc(fr(f.resume))}</p>`;
@@ -155,7 +166,7 @@ export default {
         <div class="simulation-actions">
           <button type="button" class="btn primary" data-go="${SEUL}">Voir l'équipement ${icon('droite', { size: 16 })}</button>
           ${M ? `<button type="button" class="btn" data-simulation-ouvrir>Simuler sur le modèle 3D</button>` : ''}
-          <a class="btn" href="${esc(lienJeu(f))}" target="_blank" rel="noopener">Ouvrir ${esc(f.nomJeu)}${f.version ? ` (${esc(f.version)})` : ''} ↗</a>
+          <a class="btn" href="${esc(lienJeu(f))}"${cible(f)}>Ouvrir ${esc(f.nomJeu)}${f.version ? ` (${esc(f.version)})` : ''} ↗</a>
         </div>
         <h3>Ce qui est simulé</h3>
         <ul>${f.points.map((p) => `<li>${esc(fr(p))}</li>`).join('')}</ul>
@@ -163,7 +174,7 @@ export default {
         <ul class="simulation-fiche-scen">${M.scenarios.map((S) => `<li><b>${esc(fr(S.titre))}</b> : ${esc(fr(S.but))}${scores[S.id] !== undefined ? ` <span class="chip">Meilleur score : ${scores[S.id]} / 100</span>` : ''}</li>`).join('')}</ul>
         <p class="simulation-note">Fautes graves −25, fautes −10, gestes hors de l'ordre −3. « ▶ Démonstration » : le site prend les commandes et montre chaque geste du doigt ; toucher une commande rend la main.</p>` : ''}
         <h3>Où la trouver</h3>
-        <p>${esc(fr(f.acces))} <a href="${esc(lienJeu(f))}" target="_blank" rel="noopener">${esc(f.jeu)}</a></p>`;
+        <p>${esc(fr(interne(f) ? 'Le simulateur est dans cette application : il s\'ouvre sans réseau.' : f.acces))} <a href="${esc(lienJeu(f))}"${cible(f)}>${interne(f) ? 'Ouvrir le simulateur' : esc(f.jeu)}</a></p>`;
       ctx.ui.showPage('Simulation interactive', page, { icon: 'panneau', repli: 'apercu' });
     });
 

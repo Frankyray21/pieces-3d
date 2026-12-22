@@ -114,7 +114,10 @@ function init() {
   if (widths.rail) apply('rail', clamp('rail', widths.rail));
   if (widths.panel) apply('panel', clamp('panel', widths.panel));
   place();
-  new ResizeObserver(place).observe(ws);
+  // La scène aussi : dans une fenêtre basse, une fiche ouverte masque les deux colonnes, qui reviennent ensuite.
+  const suivi = new ResizeObserver(place);
+  suivi.observe(ws);
+  suivi.observe(document.getElementById('stage'));
 }
 
 init();

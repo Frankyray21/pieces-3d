@@ -542,9 +542,10 @@ export function creerScene(conteneur, qualite) {
   ecranSim?.addEventListener('sim:pret', surPret);
   const fige = (now) => enPause() && now - tAction > REPLACER && !(coupeOuverte() && ecranSim.querySelector('.sm-seq:not([hidden])'));
   const coupeOuverte = () => !!ecranSim?.classList.contains('avec-coupe');
-  const vueCachee = () => coupeOuverte() && !!ecranSim.querySelector('.sm-coupe.grande');
+  // (pendant le défi, defi.css masque la coupe sans la fermer : la vue est devant, elle se dessine)
+  const vueCachee = () => coupeOuverte() && !ecranSim.classList.contains('defi-actif') && !!ecranSim.querySelector('.sm-coupe.grande');
   // coupe agrandie au repos (coupe-fluide.js) et machine en pause : rien ne bouge nulle part
-  const toutDort = () => enPause() && coupeOuverte() && !!ecranSim.querySelector('.sm-coupe.grande.au-repos');
+  const toutDort = () => enPause() && vueCachee() && !!ecranSim.querySelector('.sm-coupe.grande.au-repos');
 
   // ---------------------------------------------------------------- contexte graphique perdu
 

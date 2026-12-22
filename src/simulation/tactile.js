@@ -275,7 +275,7 @@ export function installerTactile(racine) {
   // ---------------------------------------------------------------- commandes de l'écran, une fois la scène prête
   ecouter(racine, 'sim:pret', (ev) => {
     detail = ev.detail;
-    nomVue(detail.m?.vueDepart);
+    nomVue(detail.vueOuverture || detail.m?.vueDepart);
     tiroir.querySelector('.tc-r-vitesse').hidden = !!$('#vitesse')?.hidden;
     majBadge();
   });

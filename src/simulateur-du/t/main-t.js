@@ -92,7 +92,7 @@ export async function demarrerT() {
   // ---------------------------------------------------------------- travailleurs (téléchargement en parallèle)
   // Les mêmes travailleurs que la DU311 : T1, le foreur, à la télécommande ; T2, l'aide.
   let chargeT = 0;
-  const atelier = creerAtelier('modeles/T1_Travailleur.glb', { onProgres: (k) => { chargeT = k; } });
+  const atelier = creerAtelier(QUALITE.travailleur, { onProgres: (k) => { chargeT = k; } });
   const pT1 = atelier.travailleur('Foreur', { mobile: MOBILE, lampe: QUALITE.R.lampesCasque }).catch((e) => { console.warn('travailleur T1', e); return null; });
   const pT2 = pT1.then(() => atelier.travailleur('Aide', { t2: true, mobile: MOBILE, lampe: QUALITE.R.lampesCasque })).catch((e) => { console.warn('travailleur T2', e); return null; });
 
@@ -625,7 +625,8 @@ export async function demarrerT() {
     d.textContent = texte;
     toasts.prepend(d);
     while (toasts.children.length > 3) toasts.lastChild.remove();
-    setTimeout(() => d.remove(), 5000);
+    // le temps de le lire : une demi-seconde par mot, 5 s au moins (main.js)
+    setTimeout(() => d.remove(), Math.max(5000, 500 * texte.split(/\s+/).length));
   }
 
   // Bulle d'aide de l'étape en cours (guide.js), avec la table de la DU311-T (guides-t.js)
@@ -1047,9 +1048,9 @@ export async function demarrerT() {
     demo.image(now);
     // affichage interrompu : rien n'avance, sons coupés
     if (pauses.has('contexte')) { sons.maj(SILENCE, dt); rendPrec = null; return; }
-    // aide, menu ou code QR ouvert pendant un scénario : la partie attend (chrono figé), rien n'arrive derrière la
+    // aide, menu, code QR ou tiroir ☰ ouvert pendant un scénario : la partie attend (chrono figé), rien n'arrive derrière la
     // fenêtre ; les fenêtres de l'exercice (inspection, bilan) n'arrêtent rien
-    if (partie && !partie.fini && ['#aide', '#menu', '#qr'].some((f) => !$(f).hidden)) pauses.add('fenetre'); else pauses.delete('fenetre');
+    if (partie && !partie.fini && ['#aide', '#menu', '#qr', '#tiroir'].some((f) => !$(f).hidden)) pauses.add('fenetre'); else pauses.delete('fenetre');
     // logique en sous-pas d'au plus 0,05 s (boucle.js) : le temps simulé suit le temps réel jusqu'à 4 images/s
     if (!pauses.size) avancerLogique(dtReel, pasLogique);
     // caméra

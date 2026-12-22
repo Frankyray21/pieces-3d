@@ -12,7 +12,6 @@
 import './utilisation.css';
 
 const ID = 'utilisation';
-const SITE = 'https://frankyray21.github.io/pieces-3d/';
 /** Texte de recherche : minuscules sans accents. */
 const norm = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, "'");
 /** Pages absentes de la publication allégée (Artifact) : « <id>/utilisation » vaut « * ». */
@@ -141,12 +140,12 @@ export default {
         const si = sectionIndex(page);
         const s = man.sommaire[si] || null;
         where.textContent = nomSection(s);
-        if (absent) {
-          const full = location.href.startsWith(SITE) ? '' : ` <a href="${SITE}${esc(location.hash)}" target="_blank" rel="noopener">Voir la version complète du site</a>.`;
-          fig.innerHTML = `<p class="missing">Les pages de ce manuel ne sont pas incluses dans cette version du site.${full}</p>`;
-        } else {
+        if (absent) fig.innerHTML = ctx.missingPage(`La page ${page}`);
+        else {
           const src = `equipment/${eq.id}/${man.image.replace('{n}', String(page).padStart(3, '0'))}`;
           fig.innerHTML = `<img src="${esc(src)}" alt="Page ${page} du manuel de l'utilisateur${s ? ` : ${esc(s[2])}` : ''}" decoding="async">`;
+          // Page qui n'est pas sur l'appareil, sans réseau : le même message que les planches, au lieu d'une feuille blanche.
+          fig.firstElementChild.addEventListener('error', (e) => { if (e.target.isConnected) fig.innerHTML = ctx.missingPage(`La page ${page}`); });
           // Page suivante préchargée : la lecture page à page reste fluide.
           if (page < n) new Image().src = `equipment/${eq.id}/${man.image.replace('{n}', String(page + 1).padStart(3, '0'))}`;
         }

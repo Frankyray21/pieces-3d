@@ -27,7 +27,7 @@
   ],
   [
    "Tiges",
-   "Ø 3 1/2 po (slip plate « FOR 3 1/2\" ROD » du manuel de la Cubex), 4, 5 et 6 pi d'épaulement à épaulement, paroi de 1/4 po (supposée), filets 2 3/8 API REG (mâle en haut, femelle en bas). Peintes en jaune ou en noir comme sur les photos, bouts d'acier nu à deux entailles plates. Tiges de 5 1/2 po (slip plate « FOR 5 1/2\" ROD », marteau de 6 po) : mêmes longueurs et couleurs (demande du client), filets 3 1/2 API REG, paroi de 3/8 po et méplats à 4 1/2 po supposés"
+   "Ø 3 1/2 po (slip plate « FOR 3 1/2\" ROD » du manuel de la Cubex), 4, 5 et 6 pi d'épaulement à épaulement, paroi de 1/4 po (supposée), filets 2 3/8 API REG (mâle en haut, femelle en bas). Peintes en jaune ou en noir comme sur les photos, bouts d'acier nu à entailles plates (deux étagées en haut, une en bas). Tiges de 5 1/2 po (slip plate « FOR 5 1/2\" ROD », marteau de 6 po) : mêmes longueurs et couleurs (demande du client), filets 3 1/2 API REG, paroi de 3/8 po et méplats à 4 1/2 po supposés"
   ],
   [
    "Bits",
@@ -35,11 +35,11 @@
   ],
   [
    "Filets",
-   "2 3/8 API REG : Ø 68,3 mm à l'épaulement, 76,2 mm de long, 5 filets au pouce, conicité 1/6 ; 3 1/2 API REG : Ø 95,3 mm à l'épaulement, 95,3 mm de long, 4 filets au pouce, conicité 1/6 (filets en hélice à droite)"
+   "2 3/8 API REG : Ø 68,3 mm à l'épaulement, 76,2 mm de long, 5 filets au pouce, conicité 1/6 ; 3 1/2 API REG : Ø 95,3 mm à l'épaulement, 95,3 mm de long, 4 filets au pouce, conicité 1/6 (norme). Sur le modèle, diamètres, longueurs et cône de la norme, mais six gros filets ronds en hélice à droite sur la hauteur : c'est ce que montre la photo du marteau de 6 po (F02), au lieu des 15 de la norme ; même proportion appliquée au 2 3/8, supposée"
   ],
   [
    "Usure",
-   "Pièces qui ont servi : peinture partie aux arêtes et sur les bouts, rayée par les mâchoires, acier nu piqué de rouille, filets graissés et sombres, bits rouillés, boutons de carbure ternis. Mise en apparence seulement : aucune cote ne change"
+   "Pièces presque neuves, un peu sales : tiges ocre plus ou moins grisées, marteaux noirs et gras avec boue séchée et éraflures, filets graissés, bits et driver subs en acier gris satiné (F08), un seul bit rouillé (F04), casse-bits bruns de rouille, restes de peinture jaune dans les casse-bits (photos F02, F03, F04, F08, F11). Mise en apparence seulement : aucune cote ne change. Les .glb pour Unreal gardent leur propre usure"
   ],
   [
    "Export Unreal Engine",
@@ -92,7 +92,7 @@
     "F10",
     "F11"
    ],
-   "note": "Toutes les pièces du train de forage ITH nommées dans les procédures PRO-OP-ITH-001, 004, 016, chacune sur sa page. Pièces debout, telles qu'on les pose au chantier. Rendu usé : pièces qui ont servi. Chaque pièce a son export .glb pour Unreal Engine.",
+   "note": "Toutes les pièces du train de forage ITH nommées dans les procédures PRO-OP-ITH-001, 004, 016, chacune sur sa page. Pièces debout, telles qu'on les pose au chantier. Pièces presque neuves, un peu sales. Chaque pièce a son export .glb pour Unreal Engine.",
    "parts": [
     [
      "1",
@@ -175,7 +175,7 @@
      1,
      "TIGE DE FORAGE Ø 3 1/2 po × 4 pi, peinte en jaune",
      {
-      "note": "Pour les marteaux de 3 et 4 po. 4 pi (1219 mm) d'épaulement à épaulement, filet mâle 2 3/8 API REG en haut, femelle en bas. Bouts d'acier nu à deux entailles plates (méplats à 3 po l'un de l'autre, 100 mm de long). Paroi de 1/4 po (supposée). Masse calculée : 22,4 kg (49 lb). Export Unreal : SM_Tige_4pi_Jaune.glb."
+      "note": "Pour les marteaux de 3 et 4 po. 4 pi (1219 mm) d'épaulement à épaulement, filet mâle 2 3/8 API REG en haut, femelle en bas. Bouts d'acier nu à entailles plates (méplats à 3 po l'un de l'autre) : deux étagées en haut (44 mm chacune, 100 mm en tout), une seule en bas (58 mm) ; hauteurs mesurées sur la photo F11. Paroi de 1/4 po (supposée). Masse calculée : 22,4 kg (49 lb). Export Unreal : SM_Tige_4pi_Jaune.glb."
      }
     ],
     [
@@ -184,7 +184,7 @@
      1,
      "TIGE DE FORAGE Ø 3 1/2 po × 4 pi, peinte en noire",
      {
-      "note": "Pour les marteaux de 3 et 4 po. 4 pi (1219 mm) d'épaulement à épaulement, filet mâle 2 3/8 API REG en haut, femelle en bas. Bouts d'acier nu à deux entailles plates (méplats à 3 po l'un de l'autre, 100 mm de long). Paroi de 1/4 po (supposée). Masse calculée : 22,4 kg (49 lb). Export Unreal : SM_Tige_4pi_Noire.glb."
+      "note": "Pour les marteaux de 3 et 4 po. 4 pi (1219 mm) d'épaulement à épaulement, filet mâle 2 3/8 API REG en haut, femelle en bas. Bouts d'acier nu à entailles plates (méplats à 3 po l'un de l'autre) : deux étagées en haut (44 mm chacune, 100 mm en tout), une seule en bas (58 mm) ; hauteurs mesurées sur la photo F11. Paroi de 1/4 po (supposée). Masse calculée : 22,4 kg (49 lb). Export Unreal : SM_Tige_4pi_Noire.glb."
      }
     ],
     [
@@ -193,7 +193,7 @@
      1,
      "TIGE DE FORAGE Ø 3 1/2 po × 5 pi, peinte en jaune",
      {
-      "note": "Pour les marteaux de 3 et 4 po. 5 pi (1524 mm) d'épaulement à épaulement, filet mâle 2 3/8 API REG en haut, femelle en bas. Bouts d'acier nu à deux entailles plates (méplats à 3 po l'un de l'autre, 100 mm de long). Paroi de 1/4 po (supposée). Masse calculée : 26,4 kg (58 lb). Export Unreal : SM_Tige_5pi_Jaune.glb."
+      "note": "Pour les marteaux de 3 et 4 po. 5 pi (1524 mm) d'épaulement à épaulement, filet mâle 2 3/8 API REG en haut, femelle en bas. Bouts d'acier nu à entailles plates (méplats à 3 po l'un de l'autre) : deux étagées en haut (44 mm chacune, 100 mm en tout), une seule en bas (58 mm) ; hauteurs mesurées sur la photo F11. Paroi de 1/4 po (supposée). Masse calculée : 26,4 kg (58 lb). Export Unreal : SM_Tige_5pi_Jaune.glb."
      }
     ],
     [
@@ -202,7 +202,7 @@
      1,
      "TIGE DE FORAGE Ø 3 1/2 po × 5 pi, peinte en noire",
      {
-      "note": "Pour les marteaux de 3 et 4 po. 5 pi (1524 mm) d'épaulement à épaulement, filet mâle 2 3/8 API REG en haut, femelle en bas. Bouts d'acier nu à deux entailles plates (méplats à 3 po l'un de l'autre, 100 mm de long). Paroi de 1/4 po (supposée). Masse calculée : 26,4 kg (58 lb). Export Unreal : SM_Tige_5pi_Noire.glb."
+      "note": "Pour les marteaux de 3 et 4 po. 5 pi (1524 mm) d'épaulement à épaulement, filet mâle 2 3/8 API REG en haut, femelle en bas. Bouts d'acier nu à entailles plates (méplats à 3 po l'un de l'autre) : deux étagées en haut (44 mm chacune, 100 mm en tout), une seule en bas (58 mm) ; hauteurs mesurées sur la photo F11. Paroi de 1/4 po (supposée). Masse calculée : 26,4 kg (58 lb). Export Unreal : SM_Tige_5pi_Noire.glb."
      }
     ],
     [
@@ -211,7 +211,7 @@
      1,
      "TIGE DE FORAGE Ø 3 1/2 po × 6 pi, peinte en jaune",
      {
-      "note": "Pour les marteaux de 3 et 4 po. 6 pi (1829 mm) d'épaulement à épaulement, filet mâle 2 3/8 API REG en haut, femelle en bas. Bouts d'acier nu à deux entailles plates (méplats à 3 po l'un de l'autre, 100 mm de long). Paroi de 1/4 po (supposée). Masse calculée : 30,3 kg (67 lb). Export Unreal : SM_Tige_6pi_Jaune.glb."
+      "note": "Pour les marteaux de 3 et 4 po. 6 pi (1829 mm) d'épaulement à épaulement, filet mâle 2 3/8 API REG en haut, femelle en bas. Bouts d'acier nu à entailles plates (méplats à 3 po l'un de l'autre) : deux étagées en haut (44 mm chacune, 100 mm en tout), une seule en bas (58 mm) ; hauteurs mesurées sur la photo F11. Paroi de 1/4 po (supposée). Masse calculée : 30,3 kg (67 lb). Export Unreal : SM_Tige_6pi_Jaune.glb."
      }
     ],
     [
@@ -220,7 +220,7 @@
      1,
      "TIGE DE FORAGE Ø 3 1/2 po × 6 pi, peinte en noire",
      {
-      "note": "Pour les marteaux de 3 et 4 po. 6 pi (1829 mm) d'épaulement à épaulement, filet mâle 2 3/8 API REG en haut, femelle en bas. Bouts d'acier nu à deux entailles plates (méplats à 3 po l'un de l'autre, 100 mm de long). Paroi de 1/4 po (supposée). Masse calculée : 30,3 kg (67 lb). Export Unreal : SM_Tige_6pi_Noire.glb."
+      "note": "Pour les marteaux de 3 et 4 po. 6 pi (1829 mm) d'épaulement à épaulement, filet mâle 2 3/8 API REG en haut, femelle en bas. Bouts d'acier nu à entailles plates (méplats à 3 po l'un de l'autre) : deux étagées en haut (44 mm chacune, 100 mm en tout), une seule en bas (58 mm) ; hauteurs mesurées sur la photo F11. Paroi de 1/4 po (supposée). Masse calculée : 30,3 kg (67 lb). Export Unreal : SM_Tige_6pi_Noire.glb."
      }
     ],
     [
@@ -229,7 +229,7 @@
      1,
      "TIGE DE FORAGE Ø 5 1/2 po × 4 pi, peinte en jaune",
      {
-      "note": "Pour les marteaux de 6 po. 4 pi (1219 mm) d'épaulement à épaulement, filet mâle 3 1/2 API REG en haut, femelle en bas. Bouts d'acier nu à deux entailles plates (méplats à 4 1/2 po l'un de l'autre, 130 mm de long). Paroi de 3/8 po (supposée, comme les méplats). Masse calculée : 60,1 kg (132 lb). Export Unreal : SM_Tige_5_1_2po_4pi_Jaune.glb."
+      "note": "Pour les marteaux de 6 po. 4 pi (1219 mm) d'épaulement à épaulement, filet mâle 3 1/2 API REG en haut, femelle en bas. Bouts d'acier nu à entailles plates (méplats à 4 1/2 po l'un de l'autre) : deux étagées en haut (58 mm chacune, 130 mm en tout), une seule en bas (72 mm) ; hauteurs d'après la photo F11. Paroi de 3/8 po (supposée, comme les méplats). Masse calculée : 60,1 kg (132 lb). Export Unreal : SM_Tige_5_1_2po_4pi_Jaune.glb."
      }
     ],
     [
@@ -238,7 +238,7 @@
      1,
      "TIGE DE FORAGE Ø 5 1/2 po × 4 pi, peinte en noire",
      {
-      "note": "Pour les marteaux de 6 po. 4 pi (1219 mm) d'épaulement à épaulement, filet mâle 3 1/2 API REG en haut, femelle en bas. Bouts d'acier nu à deux entailles plates (méplats à 4 1/2 po l'un de l'autre, 130 mm de long). Paroi de 3/8 po (supposée, comme les méplats). Masse calculée : 60,1 kg (132 lb). Export Unreal : SM_Tige_5_1_2po_4pi_Noire.glb."
+      "note": "Pour les marteaux de 6 po. 4 pi (1219 mm) d'épaulement à épaulement, filet mâle 3 1/2 API REG en haut, femelle en bas. Bouts d'acier nu à entailles plates (méplats à 4 1/2 po l'un de l'autre) : deux étagées en haut (58 mm chacune, 130 mm en tout), une seule en bas (72 mm) ; hauteurs d'après la photo F11. Paroi de 3/8 po (supposée, comme les méplats). Masse calculée : 60,1 kg (132 lb). Export Unreal : SM_Tige_5_1_2po_4pi_Noire.glb."
      }
     ],
     [
@@ -247,7 +247,7 @@
      1,
      "TIGE DE FORAGE Ø 5 1/2 po × 5 pi, peinte en jaune",
      {
-      "note": "Pour les marteaux de 6 po. 5 pi (1524 mm) d'épaulement à épaulement, filet mâle 3 1/2 API REG en haut, femelle en bas. Bouts d'acier nu à deux entailles plates (méplats à 4 1/2 po l'un de l'autre, 130 mm de long). Paroi de 3/8 po (supposée, comme les méplats). Masse calculée : 69,4 kg (153 lb). Export Unreal : SM_Tige_5_1_2po_5pi_Jaune.glb."
+      "note": "Pour les marteaux de 6 po. 5 pi (1524 mm) d'épaulement à épaulement, filet mâle 3 1/2 API REG en haut, femelle en bas. Bouts d'acier nu à entailles plates (méplats à 4 1/2 po l'un de l'autre) : deux étagées en haut (58 mm chacune, 130 mm en tout), une seule en bas (72 mm) ; hauteurs d'après la photo F11. Paroi de 3/8 po (supposée, comme les méplats). Masse calculée : 69,4 kg (153 lb). Export Unreal : SM_Tige_5_1_2po_5pi_Jaune.glb."
      }
     ],
     [
@@ -256,7 +256,7 @@
      1,
      "TIGE DE FORAGE Ø 5 1/2 po × 5 pi, peinte en noire",
      {
-      "note": "Pour les marteaux de 6 po. 5 pi (1524 mm) d'épaulement à épaulement, filet mâle 3 1/2 API REG en haut, femelle en bas. Bouts d'acier nu à deux entailles plates (méplats à 4 1/2 po l'un de l'autre, 130 mm de long). Paroi de 3/8 po (supposée, comme les méplats). Masse calculée : 69,4 kg (153 lb). Export Unreal : SM_Tige_5_1_2po_5pi_Noire.glb."
+      "note": "Pour les marteaux de 6 po. 5 pi (1524 mm) d'épaulement à épaulement, filet mâle 3 1/2 API REG en haut, femelle en bas. Bouts d'acier nu à entailles plates (méplats à 4 1/2 po l'un de l'autre) : deux étagées en haut (58 mm chacune, 130 mm en tout), une seule en bas (72 mm) ; hauteurs d'après la photo F11. Paroi de 3/8 po (supposée, comme les méplats). Masse calculée : 69,4 kg (153 lb). Export Unreal : SM_Tige_5_1_2po_5pi_Noire.glb."
      }
     ],
     [
@@ -265,7 +265,7 @@
      1,
      "TIGE DE FORAGE Ø 5 1/2 po × 6 pi, peinte en jaune",
      {
-      "note": "Pour les marteaux de 6 po. 6 pi (1829 mm) d'épaulement à épaulement, filet mâle 3 1/2 API REG en haut, femelle en bas. Bouts d'acier nu à deux entailles plates (méplats à 4 1/2 po l'un de l'autre, 130 mm de long). Paroi de 3/8 po (supposée, comme les méplats). Masse calculée : 78,7 kg (174 lb). Export Unreal : SM_Tige_5_1_2po_6pi_Jaune.glb."
+      "note": "Pour les marteaux de 6 po. 6 pi (1829 mm) d'épaulement à épaulement, filet mâle 3 1/2 API REG en haut, femelle en bas. Bouts d'acier nu à entailles plates (méplats à 4 1/2 po l'un de l'autre) : deux étagées en haut (58 mm chacune, 130 mm en tout), une seule en bas (72 mm) ; hauteurs d'après la photo F11. Paroi de 3/8 po (supposée, comme les méplats). Masse calculée : 78,7 kg (174 lb). Export Unreal : SM_Tige_5_1_2po_6pi_Jaune.glb."
      }
     ],
     [
@@ -274,7 +274,7 @@
      1,
      "TIGE DE FORAGE Ø 5 1/2 po × 6 pi, peinte en noire",
      {
-      "note": "Pour les marteaux de 6 po. 6 pi (1829 mm) d'épaulement à épaulement, filet mâle 3 1/2 API REG en haut, femelle en bas. Bouts d'acier nu à deux entailles plates (méplats à 4 1/2 po l'un de l'autre, 130 mm de long). Paroi de 3/8 po (supposée, comme les méplats). Masse calculée : 78,7 kg (174 lb). Export Unreal : SM_Tige_5_1_2po_6pi_Noire.glb."
+      "note": "Pour les marteaux de 6 po. 6 pi (1829 mm) d'épaulement à épaulement, filet mâle 3 1/2 API REG en haut, femelle en bas. Bouts d'acier nu à entailles plates (méplats à 4 1/2 po l'un de l'autre) : deux étagées en haut (58 mm chacune, 130 mm en tout), une seule en bas (72 mm) ; hauteurs d'après la photo F11. Paroi de 3/8 po (supposée, comme les méplats). Masse calculée : 78,7 kg (174 lb). Export Unreal : SM_Tige_5_1_2po_6pi_Noire.glb."
      }
     ]
    ]
@@ -295,7 +295,7 @@
      1,
      "MARTEAU FOND-DE-TROU 3 po (27,2 kg, 60 lb)",
      {
-      "note": "Masse publiée par la procédure (60 lb, sources Sandvik et Epiroc) : celle du COP 32 HD d'Epiroc, dont les cotes sont reprises : Ø 82 mm, 925,0 mm sans bit, raccord de tête mâle 2 3/8 API REG. Modèle : fourreau et raccord de tête (deux méplats de clé), sans driver sub (P05) ni bit ; 847 mm du bas du fourreau à l'épaulement. Pièces internes (piston, cylindre, clapet) non modélisées : 18,1 kg calculés sur le modèle. Installé à la main sur le gear box, comme une tige. Export Unreal : SM_Marteau_3po.glb."
+      "note": "Masse publiée par la procédure (60 lb, sources Sandvik et Epiroc) : celle du COP 32 HD d'Epiroc, dont les cotes sont reprises : Ø 82 mm, 925,0 mm sans bit, raccord de tête mâle 2 3/8 API REG. Modèle : fourreau et raccord de tête (deux encoches étagées de chaque côté, photo F02), sans driver sub (P05) ni bit ; 847 mm du bas du fourreau à l'épaulement. Pièces internes (piston, cylindre, clapet) non modélisées : 18,1 kg calculés sur le modèle. Installé à la main sur le gear box, comme une tige. Export Unreal : SM_Marteau_3po.glb."
      }
     ],
     [
@@ -304,7 +304,7 @@
      1,
      "MARTEAU FOND-DE-TROU 4 po (40,4 kg, 89 lb)",
      {
-      "note": "Masse publiée par la procédure (89 lb, sources Sandvik et Epiroc) : celle du COP 44 Gold d'Epiroc, dont les cotes sont reprises : Ø 100 mm, 1037,5 mm sans bit, raccord de tête mâle 2 3/8 API REG. Modèle : fourreau et raccord de tête (deux méplats de clé), sans driver sub (P05) ni bit ; 943 mm du bas du fourreau à l'épaulement. Pièces internes (piston, cylindre, clapet) non modélisées : 29,7 kg calculés sur le modèle. Installé à la main sur le gear box, comme une tige. Export Unreal : SM_Marteau_4po.glb."
+      "note": "Masse publiée par la procédure (89 lb, sources Sandvik et Epiroc) : celle du COP 44 Gold d'Epiroc, dont les cotes sont reprises : Ø 100 mm, 1037,5 mm sans bit, raccord de tête mâle 2 3/8 API REG. Modèle : fourreau et raccord de tête (deux encoches étagées de chaque côté, photo F02), sans driver sub (P05) ni bit ; 943 mm du bas du fourreau à l'épaulement. Pièces internes (piston, cylindre, clapet) non modélisées : 29,7 kg calculés sur le modèle. Installé à la main sur le gear box, comme une tige. Export Unreal : SM_Marteau_4po.glb."
      }
     ],
     [
@@ -313,7 +313,7 @@
      1,
      "MARTEAU FOND-DE-TROU 6 po (95,7 kg, 211 lb)",
      {
-      "note": "Masse publiée par la procédure (211 lb, sources Sandvik et Epiroc) : celle du COP 64 Gold d'Epiroc, dont les cotes sont reprises : Ø 142 mm, 1258,0 mm sans bit, raccord de tête mâle 3 1/2 API REG. Modèle : fourreau et raccord de tête (deux méplats de clé), sans driver sub (P05) ni bit ; 1123 mm du bas du fourreau à l'épaulement. Pièces internes (piston, cylindre, clapet) non modélisées : 70,6 kg calculés sur le modèle. Toujours transporté sur le chariot (P07), driver sub installé. Export Unreal : SM_Marteau_6po.glb."
+      "note": "Masse publiée par la procédure (211 lb, sources Sandvik et Epiroc) : celle du COP 64 Gold d'Epiroc, dont les cotes sont reprises : Ø 142 mm, 1258,0 mm sans bit, raccord de tête mâle 3 1/2 API REG. Modèle : fourreau et raccord de tête (deux encoches étagées de chaque côté, photo F02), sans driver sub (P05) ni bit ; 1123 mm du bas du fourreau à l'épaulement. Pièces internes (piston, cylindre, clapet) non modélisées : 70,6 kg calculés sur le modèle. Toujours transporté sur le chariot (P07), driver sub installé. Export Unreal : SM_Marteau_6po.glb."
      }
     ]
    ]
@@ -465,7 +465,7 @@
      1,
      "SAVER SUB 2 3/8 API REG",
      {
-      "note": "Raccord d'usure sous la tête de rotation : filet mâle vers la tête, six pans de 110 mm, collet, bout femelle 2 3/8 API REG qui reçoit la tige ou le marteau (« visser le marteau dans le saver sub », PRO-OP-ITH-016). Forme d'après le manuel de la Cubex (F18, n° 2216208), cotes supposées. Export Unreal : SM_SaverSub_2_3_8.glb."
+      "note": "Raccord d'usure sous la tête de rotation : six pans de 110 mm à coins cassés où s'ouvre le bout femelle 2 3/8 API REG (cône 1/6) qui reçoit la tige ou le marteau (« visser le marteau dans le saver sub », PRO-OP-ITH-016). Puis un épaulement tourné et le filet mâle fin, presque cylindrique, qui se visse dans la tête : forme et proportions mesurées sur le dessin du manuel de la Cubex 5200 (F18, n° 2216208), échelle supposée. Le .glb garde l'ancienne forme, plus longue. Export Unreal : SM_SaverSub_2_3_8.glb."
      }
     ],
     [
@@ -474,7 +474,7 @@
      1,
      "SAVER SUB 3 1/2 API REG",
      {
-      "note": "Raccord d'usure sous la tête de rotation : filet mâle vers la tête, six pans de 130 mm, collet, bout femelle 3 1/2 API REG qui reçoit la tige ou le marteau (« visser le marteau dans le saver sub », PRO-OP-ITH-016). Forme d'après le manuel de la Cubex (F18, n° 2216208), cotes supposées. Export Unreal : SM_SaverSub_3_1_2.glb."
+      "note": "Raccord d'usure sous la tête de rotation : six pans de 130 mm à coins cassés où s'ouvre le bout femelle 3 1/2 API REG (cône 1/6) qui reçoit la tige ou le marteau (« visser le marteau dans le saver sub », PRO-OP-ITH-016). Puis un épaulement tourné et le filet mâle fin, presque cylindrique, qui se visse dans la tête : forme et proportions mesurées sur le dessin du manuel de la Cubex 5200 (F18, n° 2216208), échelle supposée. Le .glb garde l'ancienne forme, plus longue. Export Unreal : SM_SaverSub_3_1_2.glb."
      }
     ]
    ]
@@ -495,7 +495,7 @@
      1,
      "CASSE-BIT pour bit de 6 po",
      {
-      "note": "Cuvette octogonale de 204 mm sur plats et 95 mm de haut (poche de 72 mm, quatre ergots qui prennent les rainures du bit) sur un fût de Ø 5 1/2 po qui entre dans la slip plate. Forme relevée sur les photos de PRO-OP-ITH-016, cotes supposées. Masse calculée : 35,8 kg. Export Unreal : SM_CasseBit_6po.glb."
+      "note": "Cuvette octogonale de 204 mm sur plats et 62 mm de haut (poche de 40 mm) sur un fût de Ø 5 1/2 po et 255 mm de haut qui entre dans la slip plate. Proportions mesurées sur les photos F03 à l'échelle du fût, à 15 % près ; largeurs supposées. Les photos ne montrent pas d'ergots dans la cuvette ; l'ancien .glb en garde quatre et une cuvette plus haute. Masse calculée : 41,0 kg. Export Unreal : SM_CasseBit_6po.glb."
      }
     ],
     [
@@ -504,7 +504,7 @@
      1,
      "CASSE-BIT pour bit de 6 1/2 po",
      {
-      "note": "Cuvette octogonale de 217 mm sur plats et 95 mm de haut (poche de 72 mm, quatre ergots qui prennent les rainures du bit) sur un fût de Ø 5 1/2 po qui entre dans la slip plate. Forme relevée sur les photos de PRO-OP-ITH-016, cotes supposées. Masse calculée : 37,3 kg. Export Unreal : SM_CasseBit_6_1_2po.glb."
+      "note": "Cuvette octogonale de 217 mm sur plats et 62 mm de haut (poche de 40 mm) sur un fût de Ø 5 1/2 po et 255 mm de haut qui entre dans la slip plate. Proportions mesurées sur les photos F03 à l'échelle du fût, à 15 % près ; largeurs supposées. Les photos ne montrent pas d'ergots dans la cuvette ; l'ancien .glb en garde quatre et une cuvette plus haute. Masse calculée : 42,2 kg. Export Unreal : SM_CasseBit_6_1_2po.glb."
      }
     ],
     [
@@ -513,7 +513,7 @@
      1,
      "CASSE-BIT pour bit de 8 po",
      {
-      "note": "Cuvette octogonale de 255 mm sur plats et 95 mm de haut (poche de 72 mm, quatre ergots qui prennent les rainures du bit) sur un fût de Ø 5 1/2 po qui entre dans la slip plate. Forme relevée sur les photos de PRO-OP-ITH-016, cotes supposées. Masse calculée : 41,9 kg. Export Unreal : SM_CasseBit_8po.glb."
+      "note": "Cuvette octogonale de 255 mm sur plats et 62 mm de haut (poche de 40 mm) sur un fût de Ø 5 1/2 po et 255 mm de haut qui entre dans la slip plate. Proportions mesurées sur les photos F03 à l'échelle du fût, à 15 % près ; largeurs supposées. Les photos ne montrent pas d'ergots dans la cuvette ; l'ancien .glb en garde quatre et une cuvette plus haute. Masse calculée : 45,8 kg. Export Unreal : SM_CasseBit_8po.glb."
      }
     ],
     [
@@ -522,7 +522,7 @@
      1,
      "CASSE-BIT pour bit de 10 po",
      {
-      "note": "Cuvette octogonale de 306 mm sur plats et 95 mm de haut (poche de 72 mm, quatre ergots qui prennent les rainures du bit) sur un fût de Ø 5 1/2 po qui entre dans la slip plate. Forme relevée sur les photos de PRO-OP-ITH-016, cotes supposées. Masse calculée : 48,9 kg. Export Unreal : SM_CasseBit_10po.glb."
+      "note": "Cuvette octogonale de 306 mm sur plats et 62 mm de haut (poche de 40 mm) sur un fût de Ø 5 1/2 po et 255 mm de haut qui entre dans la slip plate. Proportions mesurées sur les photos F03 à l'échelle du fût, à 15 % près ; largeurs supposées. Les photos ne montrent pas d'ergots dans la cuvette ; l'ancien .glb en garde quatre et une cuvette plus haute. Masse calculée : 51,4 kg. Export Unreal : SM_CasseBit_10po.glb."
      }
     ]
    ]
@@ -544,7 +544,7 @@
      1,
      "BIT 3 5/8 po AVEC SON CHUCK (driver sub du marteau de 3 po) ET SES ANNEAUX",
      {
-      "note": "Bit, chuck et anneaux de retenue tels qu'on les manipule au changement de bit : le chuck reste sur la queue du bit et c'est lui qui se visse dans le fourreau du marteau (vidéos de chantier). Le chuck couvre les cannelures et s'appuie sur la tête ; anneaux juste au-dessus, tube de pied blanc qui dépasse de 18 mm. Masse calculée : 7,1 kg. Export Unreal : SM_Bit_3_5_8po_AvecChuck.glb (maillages séparés : bit, boutons, tube de pied, chuck, anneaux)."
+      "note": "Bit, chuck et anneaux de retenue tels qu'on les manipule au changement de bit : le chuck reste sur la queue du bit et c'est lui qui se visse dans le fourreau du marteau (vidéos de chantier). Le chuck couvre les cannelures et s'appuie sur la tête ; anneaux de retenue plus haut, sous le collet de la queue (photos F08), graisse brune sur les filets du chuck, tube de pied blanc qui dépasse d'environ 54 mm (1,9 fois son diamètre, mesuré sur les photos F08). Masse calculée : 7,1 kg. Export Unreal : SM_Bit_3_5_8po_AvecChuck.glb (maillages séparés : bit, boutons, tube de pied, chuck, anneaux)."
      }
     ],
     [
@@ -553,7 +553,7 @@
      1,
      "BIT 4 1/2 po AVEC SON CHUCK (driver sub du marteau de 4 po) ET SES ANNEAUX",
      {
-      "note": "Bit, chuck et anneaux de retenue tels qu'on les manipule au changement de bit : le chuck reste sur la queue du bit et c'est lui qui se visse dans le fourreau du marteau (vidéos de chantier). Le chuck couvre les cannelures et s'appuie sur la tête ; anneaux juste au-dessus, tube de pied blanc qui dépasse de 22 mm. Masse calculée : 12,6 kg. Export Unreal : SM_Bit_4_1_2po_AvecChuck.glb (maillages séparés : bit, boutons, tube de pied, chuck, anneaux)."
+      "note": "Bit, chuck et anneaux de retenue tels qu'on les manipule au changement de bit : le chuck reste sur la queue du bit et c'est lui qui se visse dans le fourreau du marteau (vidéos de chantier). Le chuck couvre les cannelures et s'appuie sur la tête ; anneaux de retenue plus haut, sous le collet de la queue (photos F08), graisse brune sur les filets du chuck, tube de pied blanc qui dépasse d'environ 66 mm (1,9 fois son diamètre, mesuré sur les photos F08). Masse calculée : 12,6 kg. Export Unreal : SM_Bit_4_1_2po_AvecChuck.glb (maillages séparés : bit, boutons, tube de pied, chuck, anneaux)."
      }
     ],
     [
@@ -562,7 +562,7 @@
      1,
      "BIT 5 1/8 po AVEC SON CHUCK (driver sub du marteau de 4 po) ET SES ANNEAUX",
      {
-      "note": "Bit, chuck et anneaux de retenue tels qu'on les manipule au changement de bit : le chuck reste sur la queue du bit et c'est lui qui se visse dans le fourreau du marteau (vidéos de chantier). Le chuck couvre les cannelures et s'appuie sur la tête ; anneaux juste au-dessus, tube de pied blanc qui dépasse de 22 mm. Masse calculée : 15,2 kg. Export Unreal : SM_Bit_5_1_8po_AvecChuck.glb (maillages séparés : bit, boutons, tube de pied, chuck, anneaux)."
+      "note": "Bit, chuck et anneaux de retenue tels qu'on les manipule au changement de bit : le chuck reste sur la queue du bit et c'est lui qui se visse dans le fourreau du marteau (vidéos de chantier). Le chuck couvre les cannelures et s'appuie sur la tête ; anneaux de retenue plus haut, sous le collet de la queue (photos F08), graisse brune sur les filets du chuck, tube de pied blanc qui dépasse d'environ 66 mm (1,9 fois son diamètre, mesuré sur les photos F08). Masse calculée : 15,2 kg. Export Unreal : SM_Bit_5_1_8po_AvecChuck.glb (maillages séparés : bit, boutons, tube de pied, chuck, anneaux)."
      }
     ],
     [
@@ -571,7 +571,7 @@
      1,
      "BIT 6 po (casing) AVEC SON CHUCK (driver sub du marteau de 6 po) ET SES ANNEAUX",
      {
-      "note": "Bit, chuck et anneaux de retenue tels qu'on les manipule au changement de bit : le chuck reste sur la queue du bit et c'est lui qui se visse dans le fourreau du marteau (vidéos de chantier). Le chuck couvre les cannelures et s'appuie sur la tête ; anneaux juste au-dessus, tube de pied blanc qui dépasse de 31 mm. Masse calculée : 30,9 kg. Export Unreal : SM_Bit_6po_AvecChuck.glb (maillages séparés : bit, boutons, tube de pied, chuck, anneaux)."
+      "note": "Bit, chuck et anneaux de retenue tels qu'on les manipule au changement de bit : le chuck reste sur la queue du bit et c'est lui qui se visse dans le fourreau du marteau (vidéos de chantier). Le chuck couvre les cannelures et s'appuie sur la tête ; anneaux de retenue plus haut (photos F08), sous la bague épaisse du bout de la queue (photo F04, étape 12), graisse brune sur les filets du chuck, tube de pied blanc qui dépasse d'environ 93 mm (1,9 fois son diamètre, mesuré sur les photos F08). Masse calculée : 30,9 kg. Export Unreal : SM_Bit_6po_AvecChuck.glb (maillages séparés : bit, boutons, tube de pied, chuck, anneaux)."
      }
     ],
     [
@@ -580,7 +580,7 @@
      1,
      "BIT 6 1/2 po AVEC SON CHUCK (driver sub du marteau de 6 po) ET SES ANNEAUX",
      {
-      "note": "Bit, chuck et anneaux de retenue tels qu'on les manipule au changement de bit : le chuck reste sur la queue du bit et c'est lui qui se visse dans le fourreau du marteau (vidéos de chantier). Le chuck couvre les cannelures et s'appuie sur la tête ; anneaux juste au-dessus, tube de pied blanc qui dépasse de 31 mm. Masse calculée : 34,2 kg. Export Unreal : SM_Bit_6_1_2po_AvecChuck.glb (maillages séparés : bit, boutons, tube de pied, chuck, anneaux)."
+      "note": "Bit, chuck et anneaux de retenue tels qu'on les manipule au changement de bit : le chuck reste sur la queue du bit et c'est lui qui se visse dans le fourreau du marteau (vidéos de chantier). Le chuck couvre les cannelures et s'appuie sur la tête ; anneaux de retenue plus haut (photos F08), sous la bague épaisse du bout de la queue (photo F04, étape 12), graisse brune sur les filets du chuck, tube de pied blanc qui dépasse d'environ 93 mm (1,9 fois son diamètre, mesuré sur les photos F08). Masse calculée : 34,2 kg. Export Unreal : SM_Bit_6_1_2po_AvecChuck.glb (maillages séparés : bit, boutons, tube de pied, chuck, anneaux)."
      }
     ],
     [
@@ -589,7 +589,7 @@
      1,
      "BIT 8 po AVEC SON CHUCK (driver sub du marteau de 6 po) ET SES ANNEAUX",
      {
-      "note": "Bit, chuck et anneaux de retenue tels qu'on les manipule au changement de bit : le chuck reste sur la queue du bit et c'est lui qui se visse dans le fourreau du marteau (vidéos de chantier). Le chuck couvre les cannelures et s'appuie sur la tête ; anneaux juste au-dessus, tube de pied blanc qui dépasse de 31 mm. Masse calculée : 43,9 kg. Export Unreal : SM_Bit_8po_AvecChuck.glb (maillages séparés : bit, boutons, tube de pied, chuck, anneaux)."
+      "note": "Bit, chuck et anneaux de retenue tels qu'on les manipule au changement de bit : le chuck reste sur la queue du bit et c'est lui qui se visse dans le fourreau du marteau (vidéos de chantier). Le chuck couvre les cannelures et s'appuie sur la tête ; anneaux de retenue plus haut (photos F08), sous la bague épaisse du bout de la queue (photo F04, étape 12), graisse brune sur les filets du chuck, tube de pied blanc qui dépasse d'environ 93 mm (1,9 fois son diamètre, mesuré sur les photos F08). Masse calculée : 43,9 kg. Export Unreal : SM_Bit_8po_AvecChuck.glb (maillages séparés : bit, boutons, tube de pied, chuck, anneaux)."
      }
     ],
     [
@@ -598,7 +598,7 @@
      1,
      "BIT 10 po AVEC SON CHUCK (driver sub du marteau de 6 po) ET SES ANNEAUX",
      {
-      "note": "Bit, chuck et anneaux de retenue tels qu'on les manipule au changement de bit : le chuck reste sur la queue du bit et c'est lui qui se visse dans le fourreau du marteau (vidéos de chantier). Le chuck couvre les cannelures et s'appuie sur la tête ; anneaux juste au-dessus, tube de pied blanc qui dépasse de 31 mm. Masse calculée : 67,7 kg. Export Unreal : SM_Bit_10po_AvecChuck.glb (maillages séparés : bit, boutons, tube de pied, chuck, anneaux)."
+      "note": "Bit, chuck et anneaux de retenue tels qu'on les manipule au changement de bit : le chuck reste sur la queue du bit et c'est lui qui se visse dans le fourreau du marteau (vidéos de chantier). Le chuck couvre les cannelures et s'appuie sur la tête ; anneaux de retenue plus haut (photos F08), sous la bague épaisse du bout de la queue (photo F04, étape 12), graisse brune sur les filets du chuck, tube de pied blanc qui dépasse d'environ 93 mm (1,9 fois son diamètre, mesuré sur les photos F08). Masse calculée : 67,7 kg. Export Unreal : SM_Bit_10po_AvecChuck.glb (maillages séparés : bit, boutons, tube de pied, chuck, anneaux)."
      }
     ]
    ]
@@ -619,7 +619,7 @@
      1,
      "CADRE du chariot (montants, traverses, berceau, pied, essieu)",
      {
-      "note": "Diable à bouteille peint en rouge (photo de PRO-OP-ITH-016) : montants tubulaires de Ø 1 po à 330 mm d'entraxe, 1150 mm de haut, pied de 300 × 210 mm, berceau cintré derrière le marteau, pattes de la chaîne. Cotes relevées sur la photo à l'échelle du marteau de 6 po (à 10 % près)."
+      "note": "Diable à bouteille peint en rouge (photo de PRO-OP-ITH-016) : montants tubulaires de Ø 1 po à 330 mm d'entraxe, 1150 mm de haut, pied de 300 × 210 mm, fer plat droit et traverses cintrées, berceau en U autour du marteau, où s'accroche la chaîne. Cotes relevées sur la photo à l'échelle du marteau de 6 po (à 10 % près)."
      }
     ],
     [
@@ -646,7 +646,7 @@
      1,
      "CHAÎNE DE SÛRETÉ rouge",
      {
-      "note": "Maillons de 6 mm, passée devant le marteau d'une patte à l'autre, le bout pendant. À enlever avant de remonter le marteau (étape 6) et à remettre pour sortir le chariot (étape 34)."
+      "note": "Maillons de 6 mm, passée devant le marteau d'un bras du berceau à l'autre, le bout pendant. À enlever avant de remonter le marteau (étape 6) et à remettre pour sortir le chariot (étape 34)."
      }
     ],
     [

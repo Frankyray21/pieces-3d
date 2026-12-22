@@ -455,6 +455,12 @@
   position: absolute; z-index: 2; pointer-events: none; padding: 4px 8px; border-radius: 6px; font-size: 12px; white-space: nowrap;
   background: var(--ink); color: var(--surface); box-shadow: var(--shadow);
 }
+.c3-ici { position: absolute; z-index: 2; pointer-events: none; border: 3px solid #1f9d55; border-radius: 12px; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85); }
+.c3-ici span {
+  position: absolute; top: 100%; transform: translate(-50%, 6px); padding: 4px 8px; border-radius: 6px; font-size: 13px; font-weight: 600;
+  width: max-content; max-width: 190px; text-align: center; background: #17663a; color: #fff;
+}
+.c3-ici.haut span { top: auto; bottom: 100%; transform: translate(-50%, -6px); }
 .pem-3d-reset { position: absolute; right: 10px; top: 10px; z-index: 3; height: 32px; border-radius: 8px; }
 .pem-3d-aide { margin: -4px 0 0; }
 .pem-c3 { display: grid; gap: 6px; min-width: 0; }

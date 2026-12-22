@@ -3,6 +3,7 @@
 import { S, THREE, M, G, T, P, PI, rad, V, fondre, rr, arc, conge, tz, tx, ty, bloc, hss, pliage, vis, visDir, tourne, soud, tuyau, boyauPts, corde, versAxe, barre, imprime, autocollant, INCL, PIED, duMat } from './outils.js';
 import { ballon, duBanc, COFFRET } from './plancher.js';
 import { boyaux, MONTE } from './boyaux.js';
+import { finirChassis, finirMat, finirCuve } from './finitions.js';
 
 const SOL = 0.02;
 /** Tôle perforée de trous oblongs en quinconce (photos du panier), plan XY. */
@@ -134,17 +135,18 @@ export function alleger(f05) {
   });
   return f05;
 }
+const FINIR = { F08: finirChassis, F11: finirCuve };
 export const F04 = (api, { boyaux: mode = true } = {}) => {
   const haut = (o) => T(G(o), [0, SOL, 0]);
   const pt = (ref, o, e, opt) => api.part(ref, haut(fondre(o)), e, opt);
-  const sub = (ref, id, e, o, opt) => { const f = api.sub(id, o); return api.part(ref, haut(id === 'F05' ? alleger(f) : f), e, opt); };
+  const sub = (ref, id, e, o, opt) => { const f = (FINIR[id] || ((x) => x))(api.sub(id, o)); return api.part(ref, haut(id === 'F05' ? alleger(f) : f), e, opt); };
   sub('F05', 'F05', [0, -0.55, 0.75], { cote: 1 }, { labelAt: [-0.3, 0.3, 0.87] });
   sub('F05', 'F05', [0, -0.55, -0.75], { cote: -1 }, { noLabel: true });
   sub(5, 'F08', [0, 0, 0], {}, { labelAt: [0.55, 0.45, 0.52] });
   sub(4, 'F09', [0, 0.75, 0], { aspiration: false, boyaux: mode }, { labelAt: [0.3, 0.86, 0.7] });
   sub('F13', 'F13', [0, 1.6, 0], {}, { labelAt: [-0.6, 1.7, 0.3] });
   sub(3, 'F11', [-1.0, 0.45, 0], {}, { labelAt: [-1.75, 1.3, 0.5] });
-  api.part('F14', T(G(api.sub('F14', { monte: MONTE })), [PIED[0], SOL, 0], [0, 0, INCL]), [1.3, 0, 0], { labelAt: [1.75, 2.9, 0.2] });
+  api.part('F14', T(G(finirMat(api.sub('F14', { monte: MONTE }))), [PIED[0], SOL, 0], [0, 0, INCL]), [1.3, 0, 0], { labelAt: [1.75, 2.9, 0.2] });
   pt(2, panier(), [-2.0, 0.25, 0], { labelAt: [-2.6, 1.5, 0.55] });
   pt(1, attelage(), [-2.6, 0.1, 0]);
   pt(8, ballon(), [0, 1.3, -0.5], { labelAt: [-0.55, 1.66, -0.78] });

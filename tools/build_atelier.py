@@ -3,8 +3,8 @@
 Données d'atelier d'un équipement, tirées uniquement de son manuel de pièces,
 aux formats lus par src/ui/features/ (public/equipment/<id>/<nom>.json) :
 
-- bulles.json : position des bulles de repère sur les planches (OCR validé par
-  la liste de la planche), par numéro de pièce (fiche.js, « Voir sur le dessin »)
+- bulles.json : position des bulles de repère sur les planches (OCR relu sur
+  l'image et validé par la liste de la planche), par numéro de pièce (fiche.js, « Voir sur le dessin »)
   et par repère (planches.js, clic sur la planche) ;
 - donnees.json : données techniques (capacités, moteurs, pompes, pressions,
   vérins, instruments, pneus) relevées dans les titres et les descriptions des
@@ -36,6 +36,7 @@ import json
 import re
 import sys
 from collections import defaultdict
+from pathlib import Path
 
 # ---------------------------------------------------------------- systèmes
 SYSTEMS = {
@@ -97,6 +98,7 @@ WEAK = [
 OVERRIDES = {
     'du311-std': {'P216': 'air', 'P312': 'air', 'P314': 'air', 'P276': 'hydraulique', 'P418': 'air', 'P144': 'carrousel'},
     'du311': {},
+    'cubex-mri-5200': {'F07': 'porteur'},  # « Rotation motor assembly » : moteur de chenille (ligne F05:30)
     # STM-1500 : tête de forage et serre-tiges (avance), treuil, groupe hydraulique, eau et boue, protections.
     'stm-1500': {**{k: 'avance' for k in ('P032', 'P048', 'P049', 'P052')}, **{k: 'treuil' for k in ('P039', 'P040', 'P041', 'P042')},
                  **{k: 'hydraulique' for k in ('P068', 'P069', 'P071')}, **{k: 'air' for k in ('P029', 'P034', 'P036')},
@@ -376,8 +378,11 @@ def cyl(add, title, s, sysk):
 
 # ---------------------------------------------------------------- entretien
 GREASE = re.compile(r'GREASE (?:NIPPLE|FITTING|ZERK)|\bZERK\b|LUBE FITTING|GRAISSEUR|GREASE FITTING')
-FILTER = re.compile(r'\b(FILTERS?|ELEMENTS?|STRAINER|SEPARATOR|BREATHER|CARTRIDGE)\b')
-NOT_FILTER = re.compile(r'BRACKET|MOUNT|DECAL|LABEL|HOUSING|SWITCH|INDICATOR|GASKET|WELD|PLATE|SUPPORT|GUARD|TUBE|HOSE|CLAMP|SPRING|FITTING|SCREW|BOLT|NUT|WASHER|O-RING|ADAPTER|ELEMENTARY|HEATING ELEMENT|TRANSDUCER')
+# Filtre : la ligne nomme un filtre, une crépine, un séparateur ou un reniflard. « ELEMENT » ou « CARTRIDGE » seul n'en est
+# pas un (LOGIC ELEMENT, SEQUENCE VALVE CARTRIDGE : valves logées dans un bloc sous pression ; cartouche de gaz de
+# l'extincteur), ni le compresseur livré avec son filtre (C/W), ni le filtre électronique (LOW-PASS).
+FILTER = re.compile(r'\b(FILTERS?|STRAINER|SEPARATOR|BREATHER)\b')
+NOT_FILTER = re.compile(r'BRACKET|MOUNT|DECAL|LABEL|HOUSING|SWITCH|INDICATOR|GASKET|WELD|PLATE|SUPPORT|GUARD|TUBE|HOSE|CLAMP|SPRING|FITTING|SCREW|BOLT|NUT|WASHER|O-RING|ADAPTER|TRANSDUCER|C/W|LOW-PASS')
 KIT = re.compile(r'\bKIT\b|TROUSSE')
 SERVICE_KIT = re.compile(r'SEAL|SERVICE|REPAIR|SPARE|REPLACEMENT|O-RING|CONSUMABLE|REBUILD|OVERHAUL|BACK-UP|GASKET|FILTER|SHIM|BUSHING|WEAR|PARTS')
 TOOL = re.compile(r'TOOL KIT|\bTOOLS?\b|WRENCH|SPANNER|PULLER|LOADING TOOL|EXTRACTOR|OUTIL')
@@ -489,7 +494,15 @@ def is_list_page(p):
     return sum(1 for l in p.get('lines', []) if l[2] < 0.14 and LIST_HEAD.search(l[0].upper())) >= 2
 
 
+# Bulles relues sur l'image, une par une (tools/atelier/bulles_relues.json) : l'OCR prend souvent un chiffre pour un
+# autre, et un repère faux ouvre une autre pièce. Sous RAYON_MIN pixels de rayon, les chiffres ne se lisent pas avec
+# certitude : la bulle n'est gardée que si elle est relue. Mieux vaut pas de bulle qu'une fausse.
+BULLES_RELUES = Path(__file__).with_name('atelier') / 'bulles_relues.json'
+RAYON_MIN = 10
+
+
 def hotspots(data, pages, own):
+    relues = json.loads(BULLES_RELUES.read_text(encoding='utf8')).get(data['id'], {})
     out = {}
     for s, p in pages.items():
         o = own.get(s)
@@ -498,19 +511,15 @@ def hotspots(data, pages, own):
         refs = refs_of(data, *o)
         keep = []
         for t, x, y, r, conf in p.get('bubbles', []):
-            t = t.strip('.')
-            cand = t if t in refs else None
-            if not cand and conf >= 0.6:
-                # confusions fréquentes des chiffres CAO (1↔4, 1↔7) sur un seul caractère
-                for a, b in (('4', '1'), ('7', '1'), ('1', '4'), ('1', '7')):
-                    for i, ch in enumerate(t):
-                        if ch == a and (t[:i] + b + t[i + 1:]) in refs:
-                            cand = t[:i] + b + t[i + 1:]
-                            break
-                    if cand:
-                        break
-            if cand and (conf >= 0.45 or t == cand):
-                keep.append([cand, round(x, 4), round(y, 4), round(r, 4)])
+            relue = next((l for l in relues.get(s, []) if abs(l[1] - x) < 0.002 and abs(l[2] - y) < 0.002), None)
+            if relue:
+                t = relue[0]
+            elif r * (p.get('w') or 1) < RAYON_MIN:
+                continue
+            else:
+                t = t.strip('.')
+            if t in refs:
+                keep.append([t, round(x, 4), round(y, 4), round(r, 4)])
         if keep:
             out[s] = keep
     return out
@@ -873,7 +882,7 @@ def bulles_json(data, pages, own, hs):
                     if box not in lst:
                         lst.append(box)
     return {
-        'source': 'Bulles de repère lues par OCR sur les planches du manuel (tools/ocr_pages.py), gardées seulement si le repère figure dans la liste de la planche ; tools/build_atelier.py',
+        'source': 'Bulles de repère lues par OCR sur les planches du manuel (tools/ocr_pages.py), relues sur l\'image (tools/atelier/bulles_relues.json), gardées seulement si le repère figure dans la liste de la planche ; tools/build_atelier.py',
         'format': "pages[feuille][numéro normalisé] = [[x, y, largeur, hauteur], …] ; reperes[feuille] = [[repère, x, y, largeur, hauteur], …] ; relatifs à l'image",
         'pages': by_pn,
         'reperes': by_ref,
@@ -900,6 +909,9 @@ def split_value(value, printed=False):
     return out
 
 
+# Page du manuel qui donne les masses de la fiche (« weights » de data.json).
+PAGE_MASSES = {'cubex-mri-5200': 'F03', 'du311': 'P010', 'du311-std': 'P010'}
+
 DN_GROUPS = [  # (id, titre, icône, [(groupe d'origine, titre du tableau)])
     ('identification', 'Identification', 'page', [('Identification', 'Fiche de la machine'), ('Masses', 'Masses')]),
     ('capacites', 'Capacités et liquides', 'goutte', [('Capacités', 'Réservoirs et capacités'), ('_fills', 'Repères de remplissage')]),
@@ -918,9 +930,12 @@ DN_GROUPS = [  # (id, titre, icône, [(groupe d'origine, titre du tableau)])
 def donnees_json(eid, data, tech, maint):
     catalogue = data['document'].get('kind') == 'catalogue'
 
+    def page_de(t):
+        return PAGE_MASSES.get(eid) if t['group'] == 'Masses' else page_of(data, t['src'])
+
     def line(t):
         ln = {'l': t['label'], **split_value(t['value'], t.get('printed'))}
-        pg = page_of(data, t['src'])
+        pg = page_de(t)
         if pg:
             ln['p'] = pg
         n = []
@@ -963,35 +978,36 @@ def donnees_json(eid, data, tech, maint):
 
     def key(lbl, t):
         sv = split_value(t['value'], t.get('printed'))
+        pg = page_de(t)
         val = re.sub(r'\s*\((?:C[XPM]|[A-Z]{2})\w*[-\w]*\)', '', t['value'])  # sans le n° de pièce entre parenthèses
         mh = re.search(r'(\d+(?:[.,]\d+)?)\s*HP\b', val)
         ml = re.fullmatch(r'([\d ]+)\s*lb', val.strip())
         if mh:  # « Mercedes 904, 174 HP » → 174 HP, Mercedes 904 (tuile courte)
             rest = ' · '.join(x.strip() for x in re.split(r',', val.replace(mh[0], '')) if x.strip())
-            cles.append({'l': lbl, 'v': f'{mh[1]} HP', **({'s': rest} if rest else {}), **({'p': page_of(data, t['src'])} if page_of(data, t['src']) else {})})
+            cles.append({'l': lbl, 'v': f'{mh[1]} HP', **({'s': rest} if rest else {}), **({'p': pg} if pg else {})})
             return
         if ml:
             lb = float(ml[1].replace(' ', ''))
-            cles.append({'l': lbl, 'v': val.strip(), 's': f'{fr(lb * 0.45359237, 0)} kg', 'conv': 's'})
+            cles.append({'l': lbl, 'v': val.strip(), 's': f'{fr(lb * 0.45359237, 0)} kg', 'conv': 's', **({'p': pg} if pg else {})})
             return
         k = {'l': lbl, 'v': sv.get('i') or sv.get('m') or sv.get('v')}
         if 'i' in sv and 'm' in sv:
             k['s'] = sv['m'] if k['v'] == sv['i'] else sv['i']
             if sv.get('conv'):
                 k['conv'] = 's' if sv['conv'] == ('m' if k['v'] == sv['i'] else 'i') else 'v'
-        pg = page_of(data, t['src'])
         if pg:
             k['p'] = pg
         cles.append(k)
 
     if not catalogue:
         pick = lambda grp, pat: next((t for t in tech if t['group'] == grp and re.search(pat, t['label'].upper())), None)
-        for lbl, grp, pat in (('Poids total', 'Masses', r'.'), ('Moteur diesel', 'Identification', r'DIESEL'),
+        # Le total de la machine, jamais la première masse de la fiche (celle d'une pièce).
+        for lbl, grp, pat in (('Poids total', 'Masses', r'POIDS TOTAL'), ('Moteur diesel', 'Identification', r'DIESEL'),
                               ('Groupe de pompage électrique', 'Identification', r'POMPAGE'), ('Réservoir hydraulique', 'Capacités', r'HYD.*TANK|TANK.*HYD|HYDTANK'),
                               ('Réservoir de carburant', 'Capacités', r'FUEL'), ('Réservoir d\'air', 'Capacités', r'RECEIVER')):
             t = pick(grp, pat)
             if t:
-                key(lbl, t)
+                key('Poids total à vide' if grp == 'Masses' and 'À VIDE' in t['label'].upper() else lbl, t)
     title = data['document'].get('title') or eid
     return {
         'equipement': eid,
@@ -1002,9 +1018,6 @@ def donnees_json(eid, data, tech, maint):
         'cles': cles[:6],
         'groupes': groupes,
     }
-
-
-FILTRE = re.compile(r'\b(FILTERS?|ELEMENTS?|STRAINER|SEPARATOR|BREATHER)\b')
 
 
 def entretien_json(eid, data, maint):
@@ -1033,7 +1046,7 @@ def entretien_json(eid, data, maint):
             add('G', 'graisseur', g['src']['id'], r['ref'], r['pn'], r['desc'], r['qty'], f"Graisseur{'s' if (r['qty'] or 1) > 1 else ''}")
     for f in maint['filters']:
         u = f['desc'].upper()
-        if f['src']['type'] != 'asm' or not FILTRE.search(u) or re.search(r'VALVE|DIVIDER|EXPELLANT|GAS', u):
+        if f['src']['type'] != 'asm':
             continue
         typ = 'reniflard' if 'BREATHER' in u else 'filtre'
         add('F', typ, f['src']['id'], f['src']['ref'], f['pn'], f['desc'], f['qty'], 'Reniflard' if typ == 'reniflard' else 'Filtre ou élément filtrant')

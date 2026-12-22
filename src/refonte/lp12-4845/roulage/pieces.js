@@ -20,11 +20,11 @@ const tete = (d, L) => { const h = formes.lathe([[0, 0], [d * 0.92, 0], [d * 0.9
 /** Cordons de soudure : moins d'écailles dans la vue de la machine entière. */
 export const cordonFin = () => (...x) => filet(x[0], (x[1] ?? 0.007) * 1.25, x[2] ?? 'red', { leger: LEGER });
 export const S = { ...formes,
-  lathe: (p, m, o = {}) => formes.lathe(p, m, LEGER && o.seg > 10 ? { ...o, seg: Math.max(Math.max(...p.map((q) => q[0])) > 0.05 ? Math.min(o.seg, 40) : 10, Math.round(o.seg * 0.5)) } : o),
+  lathe: (p, m, o = {}) => formes.lathe(p, m, LEGER && o.seg > 10 ? { ...o, seg: Math.max(Math.max(...p.map((q) => q[0])) > 0.028 ? Math.min(o.seg, 40) : 10, Math.round(o.seg * 0.5)) } : o),
   bolt: (d, L, m, o = {}) => (LEGER && o.axis !== 'x' ? (o.axis === 'z' ? T(G(tete(d)), [0, 0, 0], [Math.PI / 2, 0, 0]) : tete(d)) : formes.bolt(d, L, m, o)),
   nut: (d, h, m, o = {}) => (LEGER ? T(G(formes.lathe([[0, -h / 2], [d * 0.577, -h / 2], [d * 0.577, h / 2], [0, h / 2]], m, { seg: 6 })), [0, 0, 0], o.axis === 'x' ? [0, 0, Math.PI / 2] : o.axis === 'z' ? [Math.PI / 2, 0, 0] : [0, 0, 0]) : formes.nut(d, h, m, o)),
   box: (x, y, z, m, o) => (LEGER ? formes.box(x, y, z, m) : formes.box(x, y, z, m, o)),
-  cyl: (r, h, m, o = {}) => formes.cyl(r, h, m, LEGER ? { ...o, seg: Math.min(o.seg || 24, r > 0.05 ? 24 : r > 0.02 ? 14 : 8) } : o),
+  cyl: (r, h, m, o = {}) => formes.cyl(r, h, m, LEGER ? { ...o, seg: Math.min(o.seg || 24, r > 0.028 ? 24 : r > 0.02 ? 14 : 8) } : o),
   ring: (a, b, h, m, o = {}) => formes.ring(a, b, h, m, LEGER ? { ...o, seg: Math.min(o.seg || 32, a > 0.05 ? 28 : a > 0.02 ? 14 : 8) } : o),
   boltSet: (l, d, L, m, o) => (LEGER && !o ? fondre(...l.map((p) => T(tete(d), p))) : formes.boltSet(l, d, L, m, o)),
 };

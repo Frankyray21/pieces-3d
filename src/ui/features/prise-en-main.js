@@ -13,6 +13,7 @@ import './prise-en-main.css';
 import { createSim, T, BOUTON, POSITION } from './prise-en-main/eris.js';
 import { ecran, court } from './prise-en-main/ecran.js';
 import { creerConsole3D } from './prise-en-main/console3d.js';
+import { etapeFaite } from './prise-en-main/missions.js';
 
 const ID = 'prise-en-main';
 const RM = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
@@ -182,12 +183,14 @@ export default {
         const vus = new Set();
         // Console 3D : chaque commande touchée vaut le repère correspondant de la figure.
         const REPERE = { power: 1, manette: (c) => (c.side === 'L' ? 2 : 3), estop: 4, ext: 5, bouton: (c) => (c.side === 'L' ? 2 : 3) };
+        const COMMANDE = { 1: ['power'], 2: ['manette', 'L'], 3: ['manette', 'R'], 4: ['estop'], 5: ['ext'] }; // et l'inverse : repère → commande de la console 3D
         let c3 = null;
         const ouvrir3d = () => {
           if (c3 || u.vueConsole === 'fig') return;
           try {
             c3 = creerConsole3D(body.querySelector('.pem-c3 .pem-3d'), createSim(), {
               plein: body.querySelector('.pem-two'),
+              muet: () => mode === 'defi',
               surCible: (c) => { const r = REPERE[c.type]; if (r != null) choisir(typeof r === 'function' ? r(c) : r, null); },
             });
             c3.ecran.addEventListener('click', () => choisir(0, null));
@@ -244,9 +247,17 @@ export default {
             dot.classList.add(ok ? 'ok' : 'ko');
             setTimeout(() => dot.classList.remove('ok', 'ko'), 700);
           }
+          c3?.designer(null); // marque de la question d'avant
           if (ok) q.score += 1;
-          // La console 3D ne montre pas les numéros : la réponse nomme la commande touchée et celle qu'il fallait trouver.
-          q.retour = { ok, t: ok ? `Exact : ${bonne.nom}.` : `Non : vous avez touché « ${pts.find((x) => x.n === n).nom} ». « ${bonne.nom} » est le repère ${bonne.n || 'É'} de la figure du manuel.` };
+          else {
+            // La bonne commande est montrée en vert là où on la cherchait : cadre et nom sur la console 3D, point de la figure.
+            const [type, side] = COMMANDE[bonne.n] || [];
+            if (type) c3?.designer(type, side, bonne.nom);
+            const point = body.querySelector(`.pem-dot[data-n="${bonne.n}"]`);
+            point?.classList.add('ok');
+            setTimeout(() => point?.classList.remove('ok'), 5000);
+          }
+          q.retour = { ok, t: ok ? `Exact : ${bonne.nom}.` : `Non : vous avez touché « ${pts.find((x) => x.n === n).nom} ». « ${bonne.nom} » est montré en vert ${u.vueConsole === 'fig' ? 'sur la figure' : 'sur la console'} (repère ${bonne.n || 'É'} de la figure du manuel).` };
           q.i += 1;
           defi();
         }
@@ -431,20 +442,12 @@ export default {
         let dernierMsg = 0;
 
         const missionCourante = () => d.missions.find((m) => m.id === u.mission);
-        const cond = (si) => {
-          const et = sim.etat();
-          return Object.entries(si).every(([k, v]) => {
-            if (k === 'visite' || k === 'action') return sim.s.visite.has(v);
-            if (k === 'actionDebut') return [...sim.s.visite].some((x) => x.startsWith(v));
-            return et[k] === v;
-          });
-        };
         const verifier = () => {
           const m = missionCourante();
           if (!m) return;
           u.etapesM = u.etapesM || {};
           let k = u.etapesM[m.id] ?? 0;
-          while (k < m.etapes.length && cond(m.etapes[k].si)) k += 1;
+          while (k < m.etapes.length && etapeFaite(sim, m.etapes[k].si)) k += 1;
           if (k !== (u.etapesM[m.id] ?? 0)) {
             u.etapesM[m.id] = k;
             dessinerMissions();
@@ -695,11 +698,11 @@ export default {
 
       // ------------------------------------------------------------ 5. alarmes
       function etapeAlarmes(body, titre, e) {
-        fait(eq.id, 'etapes', 'alarmes');
         const effets = [...new Set(d.alarmes.map((a) => a.effet))];
         body.innerHTML = `${titre('Alarmes et arrêts', 'La machine se protège : selon l’alarme, elle arrête l’unité de forage, la pompe hydraulique, le compresseur ou la pompe à eau, ou affiche un simple avertissement. Les alarmes actives défilent en bas de l’écran ; le silence et la réinitialisation se font seulement depuis l’écran Error (mode SYSTEM).', e.page)}
           <div class="pem-al-sum">${effets.map((ef) => `<button type="button" class="card-box pem-al-k" data-ef="${esc(ef)}"><b>${d.alarmes.filter((a) => a.effet === ef).length}</b><span>${esc(ef)}</span></button>`).join('')}</div>
           <label class="pem-search">${icon('recherche', { size: 16 })}<input type="search" placeholder="Chercher une alarme (ex. : huile, arrêt d’urgence, câble)" aria-label="Chercher une alarme"></label>
+          <p class="pem-small">Cherchez une alarme ou touchez un des effets ci-dessus : l’étape est alors cochée.</p>
           <p class="pem-small pem-al-n"></p>
           <ol class="pem-al"></ol>
           <p class="pem-small">Certaines alarmes ou certains arrêts concernent des options qui ne s’appliquent peut-être pas à votre unité ${pageBtn(131)}</p>`;
@@ -709,6 +712,8 @@ export default {
         const dessiner = () => {
           const q = norm(body.querySelector('.pem-search input').value).split(/\s+/).filter(Boolean);
           const vis = d.alarmes.filter((a) => (!filtre || a.effet === filtre) && q.every((m) => norm(`${a.n} ${a.nom} ${a.effet} ${a.detail}`).includes(m)));
+          // Étape faite quand on a trié les alarmes par effet ou trouvé celles qu'on cherchait, pas en ouvrant la page.
+          if (filtre || (q.join('').length > 1 && vis.length && vis.length < d.alarmes.length)) fait(eq.id, 'etapes', 'alarmes');
           body.querySelectorAll('.pem-al-k').forEach((b) => b.classList.toggle('on', b.dataset.ef === filtre));
           body.querySelector('.pem-al-n').textContent = `${vis.length} alarme${vis.length > 1 ? 's' : ''} sur ${d.alarmes.length}${filtre ? ` · ${filtre}` : ''}`;
           liste.innerHTML = vis.map((a) => {

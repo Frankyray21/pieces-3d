@@ -23,16 +23,16 @@ const filetFemelle = (x) => filet((x - AW.L) * MM, (x - 1) * MM, (AW.R - AW.prof
 const orange = 'jauneJoint';
 function P105(api) {
   const E = eclate(api), A = (r, o, ordre) => E.part(r, o, { rang: 'A', ordre });
-  { // adaptateur de tube intérieur : six pans arrondis, filet mâle vers le tube intérieur
-    const ext = noeuds([[0, 17.4], [0.8, 18], [14.4, 18], [15, 19.3], [26.5, 19.3], [27, 18.8], [27, 14.4], [28.4, 14], [28.4, 9.7]], [15.1, 26.4]);
-    const c = tour(mm([...ext, [9, 9.7], [8, 14.5], [1, 14.5], [0, 15.4]]), ACIER, { creux: true, seg: 120 });
-    A('20', fondre(creuser(c, Array.from({ length: 6 }, (_, k) => ({ a: H + (k * PI) / 3, d: (x) => (x > 15.05 && x < 27.1 ? 17.5 : 99) }))), filet(0.001, 0.0142, 0.0186, { pas: 0.003, prof: 0.0006, m: 'acierFonce', seg: 64 }), filet(0.0095, 0.028, 0.009, { pas: 0.002, prof: 0.0007, interne: true, forme: 'v', m: 'acierFonce', seg: 40 })), 0);
+  { // adaptateur de tube intérieur : six pans arrondis, bague lisse à gorge au bout (vue montée de P105)
+    const ext = noeuds([[0, 17.6], [0.6, 18.2], [2.8, 18.2], [3, 17.7], [3.5, 17.7], [3.7, 18.3], [4, 18.6], [14.9, 18.6], [15, 19.3], [26.5, 19.3], [27, 18.8], [27, 14.4], [28.4, 14], [28.4, 9.7]], [15.1, 26.4]);
+    const c = tour(mm([...ext, [9, 9.7], [8, 14.5], [1, 14.5], [0, 15.4]]), GRIS(), { creux: true, seg: 120 });
+    A('20', fondre(creuser(c, Array.from({ length: 6 }, (_, k) => ({ a: H + (k * PI) / 3, d: (x) => (x > 15.05 && x < 27.1 ? 17.5 : 99) }))), filet(0.0095, 0.028, 0.009, { pas: 0.002, prof: 0.0007, interne: true, forme: 'v', m: 'acierFonce', seg: 40 })), 0);
   }
   { // arbre de roulement
-    const c = tour(mm(noeuds([[4, 0], [4, 7.8], [5, 8.8], [38, 8.8], [39, 9.6], [44, 9.6], [44, 13.8], [44.6, 14.5], [54, 14.5], [54, 18], [54.4, 18.4], [57.6, 18.4], [58, 18], [58, 12.2], [59, 12.2], [59, 9], [62, 9], [62, 7.45], [97, 7.45], [97, 5], [110, 5], [111, 4.2], [111, 0]], [44.7, 53.9])), ACIER, { seg: 96 });
+    const c = tour(mm(noeuds([[4, 0], [4, 7.8], [5, 8.8], [38, 8.8], [39, 9.6], [44, 9.6], [44, 13.8], [44.6, 14.5], [54, 14.5], [54, 18], [54.4, 18.4], [57.6, 18.4], [58, 18], [58, 12.2], [59, 12.2], [59, 9], [62, 9], [62, 7.45], [97, 7.45], [97, 5], [110, 5], [111, 4.2], [111, 0]], [44.7, 53.9])), GRIS(), { seg: 96 });
     A('18', fondre(creuser(c, [0, PI].map((a) => ({ a, d: (x) => (x > 44.65 && x < 53.95 ? 12.6 : 99) }))), filet(0.0052, 0.0378, 0.0095, { pas: 0.002, prof: 0.0007, forme: 'v', m: 'acierFonce', seg: 40 }), filet(0.0982, 0.11, 0.0058, { pas: 0.00175, prof: 0.0008, forme: 'v', m: 'acierFonce', seg: 32 })), 2);
   }
-  A('19', fondre(ecrou(0.029, 0.039, 0.0254, 0.019, ACIER)), 1);
+  A('19', fondre(ecrou(0.0285, 0.0385, 0.0254, 0.019, GRIS())), 1);
   A('17', fondre(tour(mm([[59, 9.1], [59, 14.6], [60, 15.9], [61.4, 15.9], [62, 15], [62, 9.1]]), orange, { creux: true, seg: 64 })), 3);
   const roule = (x) => { // roulement à billes rainuré 15 × 32 × 9
     const g = [tour(mm([[x, 12.9], [x, 15.6], [x + 0.4, 16], [x + 8.6, 16], [x + 9, 15.6], [x + 9, 12.9], [x + 6.4, 13.4], [x + 2.6, 13.4]]), 'inox', { creux: true, seg: 64 }), tour(mm([[x, 7.9], [x, 10.4], [x + 2.6, 9.9], [x + 6.4, 9.9], [x + 9, 10.4], [x + 9, 7.9], [x + 8.6, 7.5], [x + 0.4, 7.5]]), 'inox', { creux: true, seg: 48 })];
@@ -43,39 +43,41 @@ function P105(api) {
   A('13', roule(62.05), 4);
   A('16', tube(0.0711, 0.0719, 0.011, 0.0075, 'inox', { c: 0.0001 }), 5);
   A('15', butee(0.072, 0.084, 0.016, 0.0076, { n: 12 }), 6);
-  // boîtier : liste 2, un seul cylindre au dessin ; deux moitiés emboîtées de même silhouette, chacune son plat de clé
-  const moitie = (x0, x1, dedans, xp, manchon) => {
-    const c = tour(mm([...noeuds([[x0, 18.1], [x0 + 0.4, 18.5], [x1 - 0.4, 18.5], [x1, 18.1]], [xp - 7.05, xp - 6.95, xp + 6.95, xp + 7.05]), ...manchon, ...dedans]), ACIER, { creux: true, seg: 120 });
-    return creuser(c, [H, -H].map((a) => ({ a, d: (x) => (Math.abs(x - xp) < 7 ? 16.9 : 99) })));
-  };
-  A('14', fondre(moitie(59, 97.75, [[88, 16.1], [88, 9], [84.1, 9], [84.1, 16.1], [59, 16.1]], 78, [[97.75, 17.2], [103, 17.2], [103, 16.1]])), 7);
+  // boîtier : liste 2, mais la vue montée et l'éclaté ne montrent qu'un cylindre continu à un seul plat de clé par face. Les deux
+  // moitiés s'emboîtent à joint vif dans le cylindre lisse, au-delà du plat (x = 113) et restent ensemble dans l'éclaté.
+  const J = 113, plat = [91, 91.1, 104.9, 105];
+  const bord = (l) => tour(mm(l), GRIS(), { creux: true, seg: 120 });
+  A('14', fondre(creuser(bord([...noeuds([[59, 17.8], [59.7, 18.5], [J, 18.5]], [90.9, ...plat]), [J, 17.2], [J + 4, 17.2], [J + 4, 16.1], [88, 16.1], [88, 9], [84.1, 9], [84.1, 16.1], [59, 16.1]]), [H, -H].map((a) => ({ a, d: (x) => (x > 91.05 && x < 104.95 ? 16.2 : 99) })))), 7);
   A('13', roule(88.05), 8);
-  A('14', fondre(moitie(97.8, 136.5, [[121, 16.7], [118, 16.1], [103.2, 16.1], [103.2, 17.3], [97.8, 17.3]], 117, [[136.5, 16.9], [135.5, 16.7]]), filet(0.1212, 0.1355, 0.0160, { pas: 0.002, prof: 0.0007, interne: true, m: 'acierFonce', seg: 48 })), 11);
-  A('12', tube(0.0971, 0.1005, 0.01, 0.0061, ACIER, { c: 0.0004 }), 9);
-  A('11', fondre(ecrou(0.1006, 0.108, 0.017, 0.0116, ACIER)), 10);
+  E.part('14', fondre(bord([[J + 0.02, 18.5], [135.8, 18.5], [136.5, 17.8], [136.5, 16.9], [135.5, 16.7], [121, 16.7], [118, 16.1], [J + 4.2, 16.1], [J + 4.2, 17.3], [J + 0.02, 17.3]]), filet(0.1212, 0.1355, 0.0160, { pas: 0.002, prof: 0.0007, interne: true, m: 'acierFonce', seg: 48 })), { suit: '14' });
+  A('12', tube(0.0971, 0.1005, 0.01, 0.0061, GRIS(), { c: 0.0004 }), 9);
+  A('11', fondre(ecrou(0.1006, 0.108, 0.017, 0.0116, GRIS())), 10);
   { // arbre de guidage : col à deux plats, graisseur noyé, trou de la goupille 7, queue taraudée M8
-    const c = tour(mm([[131, 0], [131, 11], [121, 11], [121, 15.4], [122, 15.9], [136, 15.9], [136.5, 18.1], [137, 18.5], [146.3, 18.5], [146.3, 10], [157.2, 10], [157.2, 18.5], [160.6, 18.5], [161, 18.1], [161, 10], [187, 10], [187, 3.2], [200, 3.2], [200, 10], [209, 10], [209.5, 9.5], [209.5, 6.2], [238, 6.2], [238.4, 5.8], [238.4, 4.1], [219, 4.1], [218, 0]]), ACIER, { seg: 96 });
-    const col = creuser(perce(noeuds(mm([[146.2, 18.5], [157.3, 18.5]]), [0.14645, 0.14655, 0.15695, 0.15705]), mm([[146.2, 10], [157.3, 10]]), [trou(0.1518, H, 0.0044, 0.0185)], ACIER, { seg: 120 }), [0, PI].map((a) => ({ a, d: (x) => (x > 146.5 && x < 157 ? 14.35 : 99) })));
-    const bague = perce(mm([[186.9, 10], [200.1, 10]]), mm([[186.9, 3.2], [200.1, 3.2]]), [trou(0.1933, H, 0.0026, 0.01, 20), trou(0.1933, -H, 0.0026, 0.01, 20)], ACIER, { seg: 64 });
+    const c = tour(mm([[131, 0], [131, 11], [121, 11], [121, 15.4], [122, 15.9], [136, 15.9], [136.5, 18.1], [137, 18.5], [146.3, 18.5], [146.3, 10], [157.2, 10], [157.2, 18.5], [160.6, 18.5], [161, 18.1], [161, 10], [187, 10], [187, 3.2], [200, 3.2], [200, 10], [209, 10], [209.5, 9.5], [209.5, 6.2], [238, 6.2], [238.4, 5.8], [238.4, 4.1], [219, 4.1], [218, 0]]), GRIS(), { seg: 96 });
+    const col = creuser(perce(noeuds(mm([[146.2, 18.5], [157.3, 18.5]]), [0.14645, 0.14655, 0.15695, 0.15705]), mm([[146.2, 10], [157.3, 10]]), [trou(0.1518, H, 0.0044, 0.0185)], GRIS(), { seg: 120 }), [0, PI].map((a) => ({ a, d: (x) => (x > 146.5 && x < 157 ? 14.35 : 99) })));
+    const bague = perce(mm([[186.9, 10], [200.1, 10]]), mm([[186.9, 3.2], [200.1, 3.2]]), [trou(0.1933, H, 0.0026, 0.01, 20), trou(0.1933, -H, 0.0026, 0.01, 20)], GRIS(), { seg: 64 });
     A('6', fondre(c, col, bague, filet(0.1222, 0.1358, 0.0166, { pas: 0.002, prof: 0.0007, m: 'acierFonce', seg: 48 })), 12);
   }
-  E.part('10', S.group(graisseur(0.1518, 0.0098, H, 'laiton', 0.72)), { rang: 'B', ordre: 0 });
+  E.part('10', S.group(graisseur(0.1518, 0.0098, H, 'inox', 0.72)), { rang: 'B', ordre: 0 });
   // clapet d'arrêt orange entre l'arbre et la rondelle conique
   A('9', fondre(tour(mm([[161.05, 10.3], [161.05, 17.4], [162.4, 18.7], [171.4, 18.7], [172.8, 17.4], [172.8, 10.3]]), CLAPET(), { creux: true, seg: 80 })), 13);
-  A('8', fondre(tour(mm([[172.9, 10.2], [172.9, 18.3], [174.6, 18.7], [178.4, 14.6], [178.4, 10.2]]), ACIER, { creux: true, seg: 72 })), 14);
+  A('8', fondre(tour(mm([[172.9, 10.2], [172.9, 18.3], [174.6, 18.7], [178.4, 14.6], [178.4, 10.2]]), 'acierFonce', { creux: true, seg: 72 })), 14);
   E.part('7', gz(193.3, 0, 5, 26, 'usine'), { rang: 'B', ordre: 1 });
   { // raccord AWJ : bout crénelé pour la goupille, filet du tube extérieur, deux plats de clé, bouche AWJ
-    const cren = perce(mm([[178.6, 13.9], [179, 14.35], [196, 14.35]]), mm([[178.6, 10.25], [196, 10.25]]), Array.from({ length: 6 }, (_, k) => decoupe(mm([[170, -2.8], [197, -2.8], [197, 2.8], [170, 2.8]]), H + (k * PI) / 3, 0.01435)), ACIER, { seg: 72 });
-    const c = tour(mm([...noeuds([[192.4, 20.2], [193, 20.8], [196, 20.8], [197, 20.4], [219.6, 20.4], [220.5, 22.3], [220.9, 22.75], [297.4, 22.75], [298, 22.2]], [251.4, 251.6, 285.9, 286.1]), ...femelle(298, 12.6), [209.6, 12.6], [209.6, 10.25], [192.4, 10.25]]), ACIER, { creux: true, seg: 120 });
+    const cren = perce(mm([[178.6, 13.9], [179, 14.35], [196, 14.35]]), mm([[178.6, 10.25], [196, 10.25]]), Array.from({ length: 6 }, (_, k) => decoupe(mm([[170, -2.8], [197, -2.8], [197, 2.8], [170, 2.8]]), H + (k * PI) / 3, 0.01435)), GRIS(), { seg: 72 });
+    const c = tour(mm([...noeuds([[192.4, 20.2], [193, 20.8], [196, 20.8], [197, 20.4], [219.6, 20.4], [220.5, 22.3], [220.9, 22.75], [297.4, 22.75], [298, 22.2]], [251.4, 251.6, 285.9, 286.1]), ...femelle(298, 12.6), [209.6, 12.6], [209.6, 10.25], [192.4, 10.25]]), GRIS(), { creux: true, seg: 120 });
     A('5', fondre(cren, creuser(c, [0, PI].map((a) => ({ a, d: (x) => (x > 251.5 && x < 286 ? 20 : 99) }))), filet(0.1975, 0.2194, 0.0214, { pas: 0.0045, prof: 0.0009, m: 'acierFonce', seg: 72 }), filetFemelle(298)), 15);
   }
-  A('4', tube(0.2097, 0.2135, 0.0119, 0.0064, ACIER, { c: 0.0004 }), 16);
+  A('4', tube(0.2097, 0.2135, 0.0119, 0.0064, GRIS(), { c: 0.0004 }), 16);
   A('3', tube(0.2136, 0.2384, 0.01, 0.0064, PLASTIQUE(), { c: 0.0005 }), 17);
-  A('2', fondre(tour(mm([[238.5, 4.2], [238.5, 11.4], [239.2, 11.9], [243, 8.4], [243, 4.2]]), ACIER, { creux: true, seg: 56 })), 18);
+  A('2', fondre(tour(mm([[238.5, 4.2], [238.5, 11.4], [239.2, 11.9], [243, 8.4], [243, 4.2]]), GRIS(), { creux: true, seg: 56 })), 18);
   A('1', pose(visCHC(8, 20, 'acierFonce'), [0.24305, 0, 0]), 19);
   E.poser(['A', 'B'], { ecart: 0.012 });
   return { view: { ...VUE, section: { axis: 'z', pos: 0.5 }, anchors: { bas: 0, filet: 0.2205, top: 0.298 } } };
 }
+// gris acier moyen de la planche P105 : corps moins miroir, plus clair dans les flancs
+let gris = null;
+const GRIS = () => (gris ??= Object.assign(M('acier').clone(), { name: 'acierGrisMoyen', metalness: 0.74, roughness: 0.42 }), gris.color.set(0x9a9a9f), gris);
 let clap = null, plas = null;
 const CLAPET = () => (clap ??= Object.assign(M('jauneClapet').clone(), { name: 'caoutchoucOrange' }), clap.color.set(0xd9791f), clap);
 const PLASTIQUE = () => (plas ??= Object.assign(M('teflon').clone(), { name: 'plastiqueRessort' }), plas.color.set(0x9a9ca0), plas);

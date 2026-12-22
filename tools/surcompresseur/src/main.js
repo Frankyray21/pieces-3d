@@ -222,7 +222,7 @@ function plaqueTex() {
   x.fillStyle = '#b4b7b6'; x.fillRect(0, 0, 512, 256);
   x.fillStyle = '#2a2c2e'; x.font = '700 34px Arial'; x.fillText('MACHINES ROGER INT.', 22, 50);
   x.font = '26px Arial';
-  ['R-55 BOOSTER RECIPROCATING', 'S/N : 7582-07-98', '1000 V 50 Hz · 75 HP', 'POIDS VIDE : 4600 LB'].forEach((t, i) => x.fillText(t, 22, 98 + i * 38));
+  ['R-55 BOOSTER RECIPROCATING', 'S/N : —', '1000 V 50 Hz · 75 HP', 'POIDS VIDE : 4600 LB'].forEach((t, i) => x.fillText(t, 22, 98 + i * 38));
   for (let i = 0; i < 90; i++) { x.fillStyle = `rgba(60,58,52,${Math.random() * 0.25})`; x.beginPath(); x.arc(Math.random() * 512, Math.random() * 256, 2 + Math.random() * 20, 0, 7); x.fill(); }
   return tex(c);
 }

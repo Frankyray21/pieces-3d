@@ -13,7 +13,9 @@ import '@fontsource/ibm-plex-mono/500.css';
 import './base.css';
 import { MACHINES } from './machines.js';
 import { accueil } from './accueil.js';
+import { entretenir, secourir } from './hors-ligne.js';
 
+window.simSecours = true; // le code de la page est arrivé : le secours de index.html ne sert plus
 const app = document.getElementById('app');
 let courante = null; // simulation ouverte : { fermer() }
 let tour = 0; // numéro de la navigation en cours : une navigation plus récente annule une ouverture en attente
@@ -38,7 +40,8 @@ async function router() {
     ecran = await import('./ecran.js');
   } catch (err) {
     console.error(err);
-    if (moi === tour) app.innerHTML = '<div class="sm-panne"><p>La simulation n\'a pas pu se charger. Vérifiez le réseau.</p><p><button type="button" onclick="location.reload()">Recharger la page</button> <a href="#">Retour aux simulations</a></p></div>';
+    if (await secourir()) return; // page d'une version dépassée : elle se recharge
+    if (moi === tour) app.innerHTML = '<div class="sm-panne"><p>La simulation n\'a pas pu se charger. Vérifie le réseau.</p><p><button type="button" onclick="location.reload()">Recharger la page</button> <a href="#">Retour aux simulations</a></p></div>';
     return;
   }
   if (moi !== tour) return;
@@ -46,4 +49,5 @@ async function router() {
   courante = ecran.ouvrirSimulation(app, id, options.filter((o) => MACHINES[id].options?.[o] || /^(coupe|grande|tete|couronne|ouverte|face|sanscarotte|aveccarotte|sequence|chap\d+|pasapas|pieces|entiere|hachure|sansaides|cam[-\d_]+|demo|etape\d+|prof\d+)$/.test(o)));
 }
 window.addEventListener('hashchange', router);
+entretenir({ depart: true }); // appareil préparé pour le hors ligne : garde une version complète, puis prend la nouvelle
 router();

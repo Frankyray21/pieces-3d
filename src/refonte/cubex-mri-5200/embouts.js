@@ -11,7 +11,7 @@ const ternis = new Map();
 /** Zinc terni : 0 douille grise mate, 1 corps, 2 chromatage jaune passé (petites lignes). */
 function terni(k) {
   if (!ternis.has(k)) {
-    const m = new THREE.MeshStandardMaterial({ color: [0x7b7a74, 0x8f8f8a, 0x8b7f5c][k], metalness: 0.72, roughness: [0.56, 0.44, 0.5][k], polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    const m = new THREE.MeshStandardMaterial({ color: [0x8f9091, 0xa3a5a6, 0x9c8d5e][k], metalness: 0.62, roughness: [0.5, 0.4, 0.46][k], polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
     m.name = ['zinc-douille', 'zinc-terni', 'zinc-jaune'][k];
     ternis.set(k, withFinish(m, 'machined', { fine: 0.05 }));
   }
@@ -28,13 +28,13 @@ const six = (r, s, y0, y1) => { const c = (y1 - y0) * 0.14; return tour([[s * 0.
 const part = (r) => Math.min(1, Math.max(0, (r - 0.0072) / (0.0285 - 0.0072)));
 const cote = (r, a, b) => a + (b - a) * part(r);
 const ADAPT = 0.85, ECROU = 1.25, COL = 0.5, ENTREE = 1.0;
-const LD = (r) => cote(r, 4.0, 2.1), RD = (r) => cote(r, 1.36, 1.26);
+const LD = (r) => cote(r, 4.3, 2.5), RD = (r) => cote(r, 1.5, 1.38);
 
-const adaptateur = (r) => memo(`a${r}`, () => lot(tour([[1.2, -0.06], [1.2, 0.09], [0.9, 0.09]], r), six(r, cote(r, 2.45, 2.2), 0.06, 0.8)));
-const ecrou = (r) => memo(`e${r}`, () => lot(six(r, cote(r, 2.6, 2.35), 0, cote(r, 0.95, 0.75)), tour([[1.12, 0.6], [1.08, cote(r, 1.1, 0.9)], [0.7, 1.25], [0, 1.25]], r)));
+const adaptateur = (r) => memo(`a${r}`, () => lot(tour([[1.2, -0.06], [1.2, 0.09], [0.9, 0.09]], r), six(r, cote(r, 2.7, 2.5), 0.06, 0.8)));
+const ecrou = (r) => memo(`e${r}`, () => lot(six(r, cote(r, 2.9, 2.7), 0, cote(r, 0.95, 0.75)), tour([[1.12, 0.6], [1.08, cote(r, 1.1, 0.9)], [0.7, 1.25], [0, 1.25]], r)));
 const douille = (r) => memo(`d${r}`, () => {
   const L = LD(r), R = RD(r), m = r > 0.02 ? 4 : r > 0.0105 ? 3 : 2, e = (L - 0.9) / m, p = [[0.66, -0.15], [R * 0.93, COL], [R, COL + 0.12]];
-  for (let i = 0; i < m; i++) { const y = COL + 0.45 + i * e; p.push([R, y], [R * 0.9, y + 0.12], [R * 0.9, y + e * 0.42], [R, y + e * 0.42 + 0.12]); }
+  for (let i = 0; i < m; i++) { const y = COL + 0.45 + i * e; p.push([R, y], [R * 0.87, y + 0.1], [R * 0.87, y + e * 0.4], [R, y + e * 0.42 + 0.12]); }
   p.push([R, COL + L - 0.1], [R * 0.94, COL + L], [0.98, COL + L]);
   return lot(tour(p, r));
 });
@@ -62,3 +62,6 @@ export function raccord(q, r, { vers = null, coude = null, adapt = true, mat: zi
   poser(douille(r), p, d, fut);
   return { objet: g, p: p.clone().addScaledVector(d, (COL + ENTREE) * r), d };
 }
+
+/** Réglage de la patine pour ces zincs : l'embout reste lisible entre deux boyaux poussiéreux (index.js des deux machines). */
+export const ZINCS = Object.fromEntries(['zinc-douille', 'zinc-terni', 'zinc-jaune'].map((n) => [n, { poussiere: 0.35, huile: 0.35, frottements: 0.3 }]));

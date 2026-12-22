@@ -5,7 +5,7 @@
 // portée est simulateur-du/ : les autres pages du site Catalogue équipement 3D ne passent jamais par lui.
 //
 // - Installation : tout est mis en cache (page, code, styles, polices, travailleurs et gaine de ventilation, alarmes et
-//   voyants de la console ERIS, manifeste, icônes). Un fichier dont l'empreinte n'a pas changé depuis la version déjà
+//   voyants de la console ERIS, manifeste, icônes ; fichiers en deux versions : celle de l'appareil). Un fichier dont l'empreinte n'a pas changé depuis la version déjà
 //   installée est repris de son cache, sans nouveau téléchargement. Le service worker ne devient actif qu'avec un
 //   cache complet : une page qu'il contrôle est prête hors ligne.
 // - Requêtes : le cache d'abord, sans attendre le réseau (sous terre, un réseau présent mais muet ferait attendre).
@@ -18,12 +18,22 @@ const VERSION = __VERSION_SW__;
 const EMPREINTE = __EMPREINTE_SW__;
 const FICHIERS = __FICHIERS_SW__;
 
+// Fichiers en deux versions, [complète, allégée] : la page demande l'une ou l'autre selon le niveau de qualité de l'appareil
+// (qualite.js, scene.js). Un téléphone ou une tablette enregistre sw.js?leger (hors-ligne.js) et ne garde que les versions
+// allégées ; un ordinateur ne garde que les complètes : personne ne télécharge les deux. Le build vérifie ces noms.
+const VERSIONS = [['modeles/T1_Travailleur.glb', 'modeles/T1_Travailleur_leger.glb'], ['modeles/gaine_hd.glb', 'modeles/gaine.glb']];
+const LEGER = new URL(self.location.href).searchParams.has('leger');
+
 // Préfixe propre au simulateur : l'origine (frankyray21.github.io) est partagée avec d'autres sites, dont les caches
 // ne sont jamais touchés.
 const PREFIXE = 'pieces-3d-simulateur-du-';
-const CACHE = `${PREFIXE}v${VERSION}-${EMPREINTE}`;
+const CACHE = `${PREFIXE}v${VERSION}-${EMPREINTE}${LEGER ? '-leger' : ''}`;
 const adresse = (chemin) => new URL(chemin, self.location.href).href;
-const LISTE = new Map(FICHIERS.map(([chemin, empreinte]) => [adresse(chemin), empreinte]));
+const INUTILES = new Set(VERSIONS.map(([complet, leger]) => (LEGER ? complet : leger)));
+const LISTE = new Map(FICHIERS.filter(([chemin]) => !INUTILES.has(chemin)).map(([chemin, empreinte]) => [adresse(chemin), empreinte]));
+/** Adresse d'un fichier en deux versions → adresse de l'autre version. */
+const AUTRE = new Map(VERSIONS.flatMap(([a, b]) => [[adresse(a), adresse(b)], [adresse(b), adresse(a)]]));
+const ATTENTE = 6000; // ms laissées au réseau pour une version que l'appareil n'a pas, quand il a l'autre
 const PAGE = adresse('index.html');
 const PORTEE = adresse('./');
 // Entrée interne du cache : l'empreinte de chaque fichier gardé, relue par la version suivante.
@@ -121,7 +131,13 @@ async function servir(e, cle, requete) {
   const cache = await caches.open(CACHE);
   const copie = await cache.match(cle, { ignoreVary: true });
   if (copie) return copie;
-  const r = await fetch(requete);
+  // niveau de qualité changé sans réseau (ou premier passage d'un téléphone équipé avant les versions allégées) : l'autre
+  // version du fichier, gardée sur l'appareil, plutôt qu'une galerie sans travailleur ni gaine
+  const secours = AUTRE.has(cle) ? await cache.match(AUTRE.get(cle)) : null;
+  const r = secours
+    ? await Promise.race([fetch(requete).then((x) => (x.ok ? x : null)), new Promise((ok) => setTimeout(ok, ATTENTE, null))]).catch(() => null)
+    : await fetch(requete);
+  if (!r) return secours;
   if (r.status === 200 && r.type === 'basic') e.waitUntil(cache.put(cle, r.clone()).catch(() => {}));
   return r;
 }

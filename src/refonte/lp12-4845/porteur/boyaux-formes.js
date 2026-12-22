@@ -1,13 +1,13 @@
-// Formes des boyaux vers la tête : tube sur points calculés, gaine de textile plissée, liens.
+// Formes des boyaux vers la tête : tube sur points calculés, gaine de bande enroulée, liens.
 import { S, G, THREE, fondre } from '../commun.js';
 import { habille, gaine } from '../raccords.js';
 import { mat as matiere, withFinish } from '../../../viewer/materials.js';
 
 const V3 = THREE.Vector3, Y = new V3(0, 1, 0);
 let MG = null, MB = null;
-/** Textile tissé gris foncé de la couette (photo de la tête) : mat, trame fine en relief. */
+/** Bande tissée gris foncé de la couette (photo de la tête) : mate, trame fine en relief. */
 const matGaine = () => (MG ||= (() => {
-  const m = new THREE.MeshStandardMaterial({ color: 0x474745, metalness: 0, roughness: 0.96 }); m.name = 'gaineTextile';
+  const m = new THREE.MeshStandardMaterial({ color: 0x363635, metalness: 0, roughness: 0.96 }); m.name = 'gaineTextile';
   if (typeof document !== 'undefined') {
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 128, 128);
     for (let i = 0; i < 32; i++) for (let j = 0; j < 32; j++) { const v = 128 + ((i + j) % 2 ? 46 : -46) + 26 * Math.sin(i * 7.3 + j * 3.1); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(i * 4, j * 4 + 0.6, 4, 2.8); }
@@ -26,27 +26,42 @@ function maillage(pos, nor, I, uv, mat) {
 /** Boyau ouvert à ses deux bouts (les douilles les ferment) : anneaux selon la courbure (raccords.js). */
 export const tube = (P0, r) => gaine(P0, r, 'hose', { radial: r > 0.0125 ? 10 : 7, leger: true });
 /**
- * Couette : gaine de textile passée sur les boyaux (photos au front). Elle est trop longue : elle se tasse en plis de travers,
- * inégaux, plus serrés au creux des coudes ; un lien de plastique la ferme à chaque bout. Jamais plus grosse que r + ep.
+ * Couette : bande de textile enroulée en spirale serrée sur les boyaux (photos au front). Chaque tour recouvre le précédent : lèvre
+ * franche, puis la bande redescend vers le tour suivant ; pas et tension un peu inégaux, quelques tours relâchés. Le maillage
+ * suit la spirale, si bien que les lèvres restent nettes. Jamais plus grosse que r + ep.
  */
 export function gaineTressee(A, r, ep) {
-  const c = new THREE.CatmullRomCurve3(A, false, 'centripetal'), L = c.getLength(), n = Math.round(L / 0.0125), F = reperes(c.getSpacedPoints(n)), seg = 30, M = seg + 1, pos = [], uv = [], I = [];
+  const c = new THREE.CatmullRomCurve3(A, false, 'centripetal'), L = c.getLength(), n = Math.round(L / 0.0125), F = reperes(c.getSpacedPoints(n)), seg = 36, M = seg + 1, pos = [], uv = [], I = [];
   let g0 = 4845; const hasard = () => { g0 = (g0 * 16807) % 2147483647; return g0 / 2147483647; };
-  // Plis : place, penché (amplitude et sens), hauteur, largeur ; certains ne font qu'une partie du tour.
-  const plis = []; for (let x = 0.03; x < L - 0.03; x += 0.02 + 0.036 * hasard() ** 1.4) plis.push({ x, k: 0.005 + 0.02 * hasard(), f: 6.28 * hasard(), h: 0.0035 + 0.0055 * hasard(), l: 0.007 + 0.009 * hasard(), part: hasard() < 0.45 ? 0.35 + 0.65 * hasard() : 0, o: 6.28 * hasard() });
-  const rayon = (i, a) => {
-    const s = (i / n) * L, d = Math.min(s, L - s), p = F[i], q = F[Math.min(n, i + 6)], b = F[Math.max(0, i - 6)], cx = q.t.x - b.t.x, cy = q.t.y - b.t.y, cz = q.t.z - b.t.z, C = Math.cos(a), S1 = Math.sin(a), creux = Math.min(1, 1.6 * Math.max(0, (p.u.x * C + p.w.x * S1) * cx + (p.u.y * C + p.w.y * S1) * cy + (p.u.z * C + p.w.z * S1) * cz));
-    let y = -0.0052 + 0.0013 * Math.sin(2 * a + s * 9) + 0.0009 * Math.sin(3 * a - s * 23);
-    for (const f of plis) { const e = s - f.x - f.k * Math.sin(a + f.f); if (e < -0.03 || e > 0.03) continue; const m = f.part ? Math.max(0, Math.min(1, 0.55 + Math.cos(a - f.o) + f.part * 0.3)) : 1; y += f.h * m * (1 + 0.8 * creux) * Math.exp(-((e / (e > 0 ? f.l * 0.55 : f.l)) ** 2)); }   // un flanc plus raide que l'autre
-    y = Math.min(ep, y); return r + (d < 0.03 ? Math.min(y, -0.004 + 0.12 * d) : y);
+  // Départ de chaque tour (pas de 30 à 62 mm), hauteur de sa lèvre, relâchement : un tour sur trois bâille.
+  const tours = []; for (let x = -0.06; x < L + 0.12; x += 0.03 + 0.032 * hasard()) tours.push({ x, h: 0.0022 + 0.0052 * hasard(), o: 6.28 * hasard(), k: hasard() < 0.35 ? 0.0085 : 0.003 });
+  const place = (s) => { const f = Math.max(0, Math.min(1, s / L)) * n, i = Math.min(n - 1, Math.floor(f)), t = f - i, a = F[i], b = F[i + 1]; return { p: a.p.clone().lerp(b.p, t), u: a.u.clone().lerp(b.u, t), w: a.w.clone().lerp(b.w, t) }; };
+  // Rangs d'un tour : sous la lèvre du précédent, lèvre arrondie, plat de la bande.
+  const RANGS = [[0, 0], [0.05, 0.5], [0.15, 0.95], [0.36, 0.9], [0.68, 0.4]];
+  const rang = (f) => {
+    for (let j = 0; j < M; j++) {
+      const tour = (j % seg) / seg, a = tour * 2 * Math.PI + (j === seg ? 2 * Math.PI : 0), q = f(j / seg), T = place(q.s), C = Math.cos(a), S1 = Math.sin(a), bout = Math.min(q.s, L - q.s);
+      const y = q.lisse ? q.y : Math.min(ep, -0.0052 + q.y + 0.0017 * Math.sin(2 * a + q.s * 9) + 0.0012 * Math.sin(3 * a - q.s * 23) + 0.0007 * Math.sin(5 * a - q.s * 31)), R = r + (bout < 0.03 ? Math.min(y, -0.004 + 0.12 * Math.max(0, bout)) : y);
+      pos.push(T.p.x + (T.u.x * C + T.w.x * S1) * R, T.p.y + (T.u.y * C + T.w.y * S1) * R, T.p.z + (T.u.z * C + T.w.z * S1) * R); uv.push((j / seg) * 9.37, q.s / 0.0467 + (j / seg) * 0.31);
+    }
   };
-  // Profil : lèvre intérieure, dehors plissé, lèvre intérieure (gaine refermée sur elle-même, paroi intérieure jamais vue).
-  const couches = [[2, -1], [0, -1], ...F.map((_, i) => [i, 1]), [n, -1], [n - 2, -1], ...Array.from({ length: Math.floor((n - 4) / 10) }, (_, k) => [n - 2 - 10 * (k + 1), -1]).filter(([i]) => i > 8)];
-  couches.forEach(([i, dehors], k) => { const { p, u, w } = F[i]; for (let j = 0; j < M; j++) { const a = ((j % seg) / seg) * 2 * Math.PI, R = dehors > 0 ? rayon(i, a) : r - 0.0095, C = Math.cos(a) * R, S1 = Math.sin(a) * R; pos.push(p.x + u.x * C + w.x * S1, p.y + u.y * C + w.y * S1, p.z + u.z * C + w.z * S1); uv.push((j / seg) * 9.37, (i / n) * (L / 0.0467) + (j / seg) * 0.31); }
-    if (k) for (let j = 0; j < seg; j++) { const a = (k - 1) * M + j, b = a + 1, e = a + M, f = b + M; I.push(a, b, e, e, b, f); } });
-  const z = couches.length - 1; for (let j = 0; j < seg; j++) { const a = z * M + j, b = a + 1, e = j, f = j + 1; I.push(a, b, e, e, b, f); }
+  let N = 0; const relie = () => { if (N++) for (let j = 0; j < seg; j++) { const a = (N - 2) * M + j, b = a + 1, e = a + M, f = b + M; I.push(a, b, e, e, b, f); } };
+  const creux = r - 0.0095;
+  rang(() => ({ s: 0.024, y: creux - r, lisse: true })); relie(); rang(() => ({ s: 0, y: creux - r, lisse: true })); relie();
+  for (let k = 0; k < tours.length - 2; k++) for (const [t, h] of RANGS) {
+    const A1 = tours[k], B1 = tours[k + 1], D1 = tours[k + 2];
+    const s = (v) => { const a = A1.x + (B1.x - A1.x) * v, b = B1.x + (D1.x - B1.x) * v; const ondule = (q) => q.k * Math.sin(6.28 * v + q.o) + 0.0008 * Math.sin(18.8 * v + 3 * q.o); return a + (b - a) * t + ondule(A1) * (1 - t) * (1 - v) + ondule(B1) * ((1 - t) * v + t * (1 - v)) + ondule(D1) * t * v; };
+    if (s(0) > L && s(1) > L) break; if (s(1) < 0) continue;
+    rang((v) => ({ s: Math.max(0, Math.min(L, s(v))), y: h * (A1.h * (1 - v) + B1.h * v) })); relie();
+  }
+  rang(() => ({ s: L, y: creux - r, lisse: true })); relie();
+  for (let s = L - 0.024; s > 0.03; s -= 0.12) { rang(() => ({ s, y: creux - r, lisse: true })); relie(); }
+  rang(() => ({ s: 0.024, y: creux - r, lisse: true })); relie();
   const m = maillage(pos, new Array(pos.length).fill(0), I, uv, matGaine()); m.geometry.computeVertexNormals();
-  const N = m.geometry.attributes.normal; for (let k = 0; k <= z; k++) { const a = k * M, b = a + seg, v = new V3(N.getX(a) + N.getX(b), N.getY(a) + N.getY(b), N.getZ(a) + N.getZ(b)).normalize(); N.setXYZ(a, v.x, v.y, v.z); N.setXYZ(b, v.x, v.y, v.z); }
+  // Couture du maillage : la fin d'un rang est le début du rang d'un tour plus loin sur la bande, même normale.
+  const H = m.geometry.attributes.normal, P = m.geometry.attributes.position, par = new Map(), cle = (i) => `${Math.round(P.getX(i) * 4e3)},${Math.round(P.getY(i) * 4e3)},${Math.round(P.getZ(i) * 4e3)}`;
+  for (let k = 0; k < N; k++) for (const i of [k * M, k * M + seg]) { const q = cle(i); if (!par.has(q)) par.set(q, []); par.get(q).push(i); }
+  for (const l of par.values()) if (l.length > 1) { const v = new V3(); for (const i of l) v.add(new V3(H.getX(i), H.getY(i), H.getZ(i))); v.normalize(); for (const i of l) H.setXYZ(i, v.x, v.y, v.z); }
   const o = G(m);
   for (const [i, s] of [[0, 1], [n, -1]]) { const { p, t } = F[i], g = G(S.ring(r + 0.0006, r - 0.004, 0.009, matLien(), { seg: 30 }), S.box(0.011, 0.012, 0.006, matLien())); g.children[1].position.set(0, 0, r + 0.0015); g.position.copy(p).addScaledVector(t, s * 0.016); g.quaternion.setFromUnitVectors(Y, t); o.add(g); }
   return o;
