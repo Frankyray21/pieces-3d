@@ -5,30 +5,35 @@
 // (tête, overshot, arrache-carotte, arrêtoir, carotte) sont entières et opaques, dans leurs vraies matières. Sans
 // hachures ni teinte de dessin (coupe-tranches.js, VERRE).
 //
-// Moitié avant : même géométrie que la pièce (rien de copié), autre matière. Verre : presque invisible de face, plus
-// dense là où la surface fuit le regard (bords, bouts, épaulements) : on voit la forme de la pièce sans perdre le
-// dedans. Il n'écrit pas la profondeur et passe après les pièces opaques. Un seul programme pour toutes.
+// Moitié avant : même géométrie que la pièce (rien de copié), autre matière. Verre fin : la face ne se voit presque pas
+// (plusieurs coques l'une sur l'autre ne font pas un voile gris), la pièce se lit par ses bords : un trait net au bord
+// apparent, un trait net sur ses arêtes (aArete, tete-formes.js) et un reflet étroit en haut. Il n'écrit pas la profondeur
+// et passe après les pièces opaques. Un seul programme pour toutes.
 import * as THREE from 'three';
 
-// opacité de face, au bord, et finesse du bord (valeurs non validées, à l'œil sur les captures)
-const FACE = 0.07, BORD = 0.62, FINESSE = 2.6;
+// opacité de face, au bord, finesse du bord, et trait des arêtes (valeurs non validées, à l'œil sur les captures)
+const FACE = 0.03, BORD = 0.6, FINESSE = 4.5, ARETE = 0.4;
+const DISCRET = 0.6; // vue « Tête » : part du verre du train (tiges, tube extérieur), plus effacé que les coques de la tête
 const C_BOUGE = new THREE.Color().setRGB(1, 0.27, 0, THREE.LinearSRGBColorSpace);
 
 /** creerVerre() : ajouter(mesh, { plan, teinte, miroir, rang }), maj(actif) à chaque image avant le rendu. */
 export function creerVerre() {
   const suivis = [];
-  const matiere = (teinte, plan, miroir, face) => {
+  const matiere = (teinte, plan, miroir, face, force) => {
     const m = new THREE.ShaderMaterial({
-      uniforms: { uTeinte: { value: new THREE.Color(teinte) }, uOpacite: { value: 1 }, uFace: { value: face }, uBouge: { value: 0 }, uBougeC: { value: C_BOUGE }, uMiroir: { value: miroir ? 1 : 0 } },
+      uniforms: { uTeinte: { value: new THREE.Color(teinte) }, uOpacite: { value: 1 }, uFace: { value: face }, uForce: { value: force }, uBouge: { value: 0 }, uBougeC: { value: C_BOUGE }, uMiroir: { value: miroir ? 1 : 0 } },
       vertexShader: `#include <common>
 #include <clipping_planes_pars_vertex>
+attribute float aArete;
 uniform float uMiroir;
 varying vec3 vN;
 varying vec3 vV;
 varying float vFace;
+varying float vArete;
 void main() {
   // tube simple (demi-anneau) : sa face coupée, dans le plan de coupe, n'existe pas sur la pièce entière
   vFace = uMiroir * step(0.9, normal.z) * step(abs(position.z), 1e-4);
+  vArete = aArete;
   vN = normalize(normalMatrix * normal);
   #include <begin_vertex>
   #include <project_vertex>
@@ -41,23 +46,26 @@ uniform vec3 uTeinte;
 uniform vec3 uBougeC;
 uniform float uOpacite;
 uniform float uFace;
+uniform float uForce;
 uniform float uBouge;
 varying vec3 vN;
 varying vec3 vV;
 varying float vFace;
+varying float vArete;
 void main() {
   if (vFace > 0.5) discard;
   #include <clipping_planes_fragment>
   vec3 n = normalize(vN), v = normalize(vV);
   float d = clamp(abs(dot(n, v)), 0.0, 1.0);
   float bord = pow(1.0 - d, ${FINESSE.toFixed(2)});
-  // reflet long et doux d'une lampe au-dessus, à gauche de la caméra
-  float eclat = pow(max(dot(n, normalize(v + normalize(vec3(-0.25, 0.9, 0.55)))), 0.0), 60.0);
-  // et reflet étroit, plus bas : deux lampes, comme sur un vrai tube poli
-  eclat += 0.5 * pow(max(dot(n, normalize(v + normalize(vec3(0.5, -0.55, 0.7)))), 0.0), 180.0);
-  vec3 c = mix(uTeinte, vec3(1.0), 0.25 * bord + 0.6 * min(eclat, 1.0));
-  c = mix(c, uBougeC, min(uBouge, 1.0) * smoothstep(0.55, 0.9, bord));
-  gl_FragColor = vec4(c, uOpacite * min(mix(uFace, ${BORD.toFixed(3)}, bord) + 0.22 * eclat, 1.0));
+  // arête (congé ou chanfrein) : un trait net, moins fort là où le bord apparent se voit déjà
+  float arete = smoothstep(0.35, 0.9, vArete) * (1.0 - 0.6 * bord);
+  // reflet étroit d'une longue lampe, en haut devant : il suit le tube d'un bout à l'autre
+  float eclat = pow(max(dot(n, normalize(v + normalize(vec3(-0.15, 0.95, 0.45)))), 0.0), 220.0);
+  vec3 c = mix(uTeinte, vec3(1.0), clamp(0.3 * bord + 0.35 * arete + 0.7 * min(eclat, 1.0), 0.0, 1.0));
+  c = mix(c, uBougeC, min(uBouge, 1.0) * smoothstep(0.35, 0.8, bord));
+  float a = uFace + uForce * (${BORD.toFixed(3)} * bord + ${ARETE.toFixed(3)} * arete + 0.2 * eclat);
+  gl_FragColor = vec4(c, uOpacite * min(a, 1.0));
   #include <colorspace_fragment>
 }`,
       transparent: true, depthWrite: false, toneMapped: false, side: THREE.FrontSide,
@@ -72,7 +80,9 @@ void main() {
    * vu() : la moitié avant est-elle ouverte à cette image.
    */
   function ajouter(mesh, { plan = null, teinte = 0xc8d2da, miroir = false, rang = 0, face = FACE, racine = null, vu = null } = {}) {
-    const v = new THREE.Mesh(mesh.geometry, matiere(teinte, plan, miroir, face));
+    // vue « Tête » (racine) : le train, tout autour, s'efface devant les coques de la tête, qu'on regarde
+    const force = racine && rang > 1 ? DISCRET : 1;
+    const v = new THREE.Mesh(mesh.geometry, matiere(teinte, plan, miroir, face * force, force));
     if (miroir) v.scale.z = -1;
     v.renderOrder = 4 + 0.1 * rang; // après les pièces opaques, avant l'eau (5)
     v.raycast = () => {};

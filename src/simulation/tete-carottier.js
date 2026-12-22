@@ -28,10 +28,10 @@
 // coupées sont hachurées comme dans le catalogue.
 import { libererScene } from './liberer-scene.js';
 import * as THREE from 'three';
-import { studioCatalogue, INTENSITE_STUDIO } from './studio.js';
 import { buildProcedural } from '../viewer/assembly.js';
 import { creerVerre } from './coupe-verre.js';
-import { applyState, sectionPlane, PAS_HACHURES } from '../viewer/materials.js';
+import { creerReel, modelesFins } from './tete-reel.js';
+import { sectionPlane, PAS_HACHURES } from '../viewer/materials.js';
 import * as S from '../viewer/shapes.js';
 import { lisereBouge, geometrieAretes, REMPLI_BOUGE_TETE, LISERE_TRAIT, LARGEUR_TRAIT, TRAIT_PX } from './lisere.js';
 import { matiereEau, bandeEau, debitVu } from './eau-forage.js';
@@ -139,7 +139,8 @@ function texRoc() {
  * Construit la vue. serie : 'BQ' ou 'NQ'. Renvoie { scene, groupe, cadre, etiquettes, sousTitre, environnement(renderer),
  * maj(e, dt, dtReel) → { texte, allume, bouge, centre, largeur, plan }, oublier(eauAussi), entiere(on), lecon(n), detruire() }.
  */
-export function creerTete({ serie = 'BQ' } = {}) {
+export function creerTete({ serie = 'BQ', qualite = 0.9 } = {}) {
+  const reel = creerReel({ qualite }), S = reel.S; // formes fines, vraies matières, tranches et ombres de contact (tete-reel.js)
   const P = PAGES[serie] || PAGES.BQ;
   const Z = SIZES[P.taille];
   const D = Z.D;
@@ -154,7 +155,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
   const rLc = rodI * 0.98; // alésage du raccord de verrouillage
 
   // ------------------------------------------------------------------ pièces du catalogue
-  const modele = buildProcedural({ P009, P021, P010, P022, P017, P032 }, P.carottier);
+  const modele = buildProcedural(reel.modeles({ P009, P021, P010, P022, P017, P032 }), P.carottier);
   const train = modele.root; // repère du carottier : axe X, collet vers +X (comme le catalogue)
   train.updateMatrixWorld(true);
   const parRef = (map, ref) => [].concat(ref).flatMap((r) => map.get(String(r)) || []);
@@ -263,18 +264,18 @@ export function creerTete({ serie = 'BQ' } = {}) {
   const bagueN = lat([[sh * 0.9, lr0], [pinO * 0.98, lr0], [pinO * 0.98, lr1], [sh * 0.9, lr1]], 'steel');
   const ot1 = lr1 + PIN;
   const exterieur = S.group(
-    lat([[otI, lr0 - 3.05], [otO, lr0 - 3.05], [otO, ot1 - 0.003], [otO * 0.97, ot1], ...boxTh(pinO, lr0, ot1), [otI, lr0]], 'gunmetal'),
+    lat([[otI, lr0 - 3.05], [otO, lr0 - 3.05], [otO, ot1 - 0.003], [otO * 0.97, ot1], ...boxTh(pinO, lr1, ot1), [pinO, lr0], [otI, lr0]], 'gunmetal'),
   );
   const recess0 = xPivot + 0.85 * D; // bas du logement des verrous (valeur non validée)
   const raccordA = lat([[rodI, lr1], ...th(pinO, lr1, ot1), [otO, ot1], [otO, lc0 - 0.003], [otO * 0.97, lc0], ...boxTh(pinR, lcBas, lc0), [pinR, lcBas], [pinR, recess0], [rodI, recess0 - 0.003]], 'gunmetal');
   const raccordVN = S.group(lat([[rLc, lcBas], ...th(pinR, lcBas, lc0), [rodO * 1.02, lc0], [rodO * 1.02, lc1 - 0.003], [rodO, lc1], ...boxTh(pinR, lc1 - PIN, lc1), [rLc, lc1 - PIN]], 'blackOxide'));
-  raccordVN.add(S.slotted(rodO * 1.03, rodO * 1.0, lc0 + 0.03, lc1 - 0.06, [0, 1, 2, 3].map((k) => ({ a: (k * Math.PI) / 2 + Math.PI / 4, w: 0.35, y0: lc0 + 0.06, y1: lc1 - 0.09 })), 'steel', { axis: 'x', seg: 48 }));
+  raccordVN.add(S.slotted(rodO * 1.03, rodO * 1.02, lc0 + 0.03, lc1 - 0.06, [0, 1, 2, 3].map((k) => ({ a: (k * Math.PI) / 2 + Math.PI / 4, w: 0.35, y0: lc0 + 0.06, y1: lc1 - 0.09 })), 'steel', { axis: 'x', seg: 48 }));
   const tige = lat([[rodI, lc1 - PIN], ...th(pinR, lc1 - PIN, lc1), [rodO, lc1], [rodO, lc1 + 3.05], [rodI, lc1 + 3.05]], 'blackOxide');
   gTrain.add(bagueN, exterieur, raccordA, raccordVN, tige);
 
   // ------------------------------------------------------------------ tête : groupes qui bougent
   // Tube intérieur : haut fileté du catalogue + 3 m de tube ; il suit le bas de la tête (bouchon, boîtier).
-  const interieur = lat([[itI, h0 - 3.05], [itO, h0 - 3.05], [itO, h0], [pinI, h0], ...th(pinI, h0, h0 + 0.58 * D, { chamferBottom: false }), [itI, h0 + 0.58 * D]], 'lightGrey');
+  const interieur = lat([[itI, h0 - 3.05], [itO, h0 - 3.05], [itO, h0], [pinI, h0], ...th(pinI, h0, h0 + 0.58 * D, { chamferBottom: false, pitch: (0.6 * D) / 9 }), [itI, h0 + 0.58 * D]], 'lightGrey');
   // Carotte : roc dans le tube intérieur ; son haut bute sous le bouchon quand le tube est plein.
   const xHautCarotte = h0 + 0.58 * D; // haut du filet du tube intérieur, sous l'épaulement intérieur du bouchon
   // Carotte entière (pièce interne : on ne la coupe pas), en roc moucheté sans hachures : on la distingue tout de suite
@@ -404,7 +405,6 @@ export function creerTete({ serie = 'BQ' } = {}) {
   // Une variante par état (base, mark : on en parle, select : il bouge) et par coupe (entier : seulement l'alésage).
   const planesCliquet = new Map();
   for (const piv of cliquets) {
-    applyState(piv.userData.cliquet, 'base', true);
     const local = new THREE.Plane(new THREE.Vector3(0, -piv.userData.s, 0), rLc - 0.0003);
     const monde = new THREE.Plane();
     planesCliquet.set(piv, { local, monde });
@@ -416,6 +416,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
         c.onBeforeCompile = base.onBeforeCompile;
         c.customProgramCacheKey = base.customProgramCacheKey;
         c.clippingPlanes = coupe ? [sectionPlane, monde] : [monde];
+        c.side = THREE.DoubleSide; // (rogné à l'alésage : on ne voit pas au travers)
         if (etat === 'mark') {
           c.color = c.color.clone().lerp(new THREE.Color(0x12a39a), 0.65);
           c.emissive = new THREE.Color(0x12a39a);
@@ -434,7 +435,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
 
   // ------------------------------------------------------------------ coupe et matières (catalogue)
   const coupes = [gTrain, tete, ov].flatMap((g) => g.children.filter((c) => !cliquets.includes(c)));
-  for (const o of coupes) applyState(o, 'base', true);
+  for (const o of coupes) reel.etat(o, 'base', true);
   carotte.traverse((m) => { if (m.userData.mats) m.material = m.userData.mats.base; }); // la carotte garde sa face en roc
   // (gBas, gLance et les verrous sont dans la tête : déjà coupés)
 
@@ -548,13 +549,18 @@ export function creerTete({ serie = 'BQ' } = {}) {
   train.position.x = X0;
   groupe.add(train);
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xe8e6e2, 0x403a36, 0.7));
-  const cle = new THREE.DirectionalLight(0xffffff, 1.7);
-  cle.position.set(-0.6, 1.2, 1.6);
+  // studio : principale haute devant, à gauche ; contre-jour derrière (il détache les bords) ; appoint bas, du côté de l'œil
+  // (reel.maj le retourne) ; le reste vient des reflets (tete-matieres.js studioTete). Forces à l'œil, non validées.
+  scene.add(new THREE.HemisphereLight(0xeef0f2, 0x3a3734, 0.35));
+  const cle = new THREE.DirectionalLight(0xfffaf2, 2.1);
+  cle.position.set(-0.55, 1.35, 1.25);
   scene.add(cle);
+  const appoint = new THREE.DirectionalLight(0xe9eef5, 0.35);
+  appoint.position.set(0.7, -0.5, 1.4);
+  scene.add(appoint);
   let coteOuvert = 1;
-  const contre = new THREE.DirectionalLight(0xf2efe9, 0.5); // neutre (il était bleuté)
-  contre.position.set(0.8, -0.6, -1);
+  const contre = new THREE.DirectionalLight(0xf4f2ee, 1.1); // neutre (il était bleuté)
+  contre.position.set(0.5, 0.9, -1);
   scene.add(contre);
   const xVu = (x) => X0 - x; // repère du carottier → repère du groupe rendu (le long de l'axe)
 
@@ -644,14 +650,14 @@ export function creerTete({ serie = 'BQ' } = {}) {
         m.material = m.userData.mats[cle] ||= m.userData.fait(etatV, coupe);
       });
       else if (etatV === 'select') { // soulignée : matière de base (coupée ou non), avec un trait orange au bord
-        applyState(o, 'base', coupe);
+        reel.etat(o, 'base', coupe);
         const aretes = ARETES.has(u.id);
         o.traverse((m) => {
           if (!m.isMesh) return;
           if (aretes && !essai) versAretes(m); // (gardée ensuite : les autres matières l'ignorent)
           m.material = enBouge(m.material, aretes);
         });
-      } else applyState(o, etatV, coupe);
+      } else reel.etat(o, etatV, coupe);
       o.traverse((m) => { for (const x of [].concat(m.material || [])) posees.add(x); });
     }
   }
@@ -714,6 +720,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
       verre.ajouter(m, { plan: planVerre, teinte: m.material.color.clone().lerp(new THREE.Color(0xdfe7ee), 0.55), rang: u.train ? 2 : 1, racine: scene, vu: () => u.train || estOuverte(u.coque) });
     });
   }
+  reel.pieces(unites, { scene, train, tete, lampe: cle, appoint, ouverte: (u) => estOuverte(u.coque) });
   function surbrillance() {
     for (const u of unites) {
       const etatV = u.id && soulignes.has(u.id) ? 'select' : 'base'; // (on en parle sans qu'elle bouge : son nom, pas de trait)
@@ -1089,8 +1096,8 @@ export function creerTete({ serie = 'BQ' } = {}) {
   function environnement(renderer) {
     if (renderer) rendu = renderer; // (aussi pour la largeur minimale de l'eau à l'écran)
     if (scene.environment || !renderer) return;
-    scene.environment = studioCatalogue(renderer);
-    scene.environmentIntensity = INTENSITE_STUDIO;
+    scene.environment = reel.studio(renderer);
+    scene.environmentIntensity = 0.62; // (valeur non validée, à l'œil)
   }
 
   return {
@@ -1123,7 +1130,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
     rendre(f) { const z = sectionPlane.normal.z; sectionPlane.normal.z = -coteOuvert; try { f(); } finally { sectionPlane.normal.z = z; } },
     /** Carotte (core) enlevée (on) : on voit l'intérieur du tube. */
     sansCarotte(on) { carotteOtee = !!on; },
-    transparence(on) { enVerre = on; verre.maj(on); },
+    transparence(on) { enVerre = on; verre.maj(on); reel.maj(coteOuvert); },
     /** Bouton « Tête entière » : on = aucune coque ouverte (seul le train autour est coupé). */
     entiere(on = !entier) { entier = !!on; inverses.clear(); return entier; },
     get estEntiere() { return entier; },
@@ -1146,6 +1153,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
     lecon(n) { tLecon = (((n % LECONS.length) + LECONS.length) % LECONS.length) * 7 + 0.01; },
     detruire(renderer) {
       libererScene(scene, renderer, posees);
+      reel.liberer();
     },
   };
 }
@@ -1536,6 +1544,7 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
   const boite = (o) => new THREE.Box3().setFromObject(o);
   const parRef = (map, ref) => [].concat(ref).flatMap((r) => map.get(String(r)) || []);
   const builders = { P009, P021, P010, P022, P017, P032 };
+  if (!seules) Object.assign(builders, modelesFins(builders, qualite)); // formes fines (la foreuse garde celles du catalogue)
   let tete1, ov, bague = null, bas = null, lgLc = 0.2;
   if (seules) {
     tete1 = buildProcedural(builders, P.tete, { quality: qualite }).root;
