@@ -4,7 +4,6 @@
 import * as THREE from 'three';
 import { peinture, repeindre } from '../_machines/peinture.js';
 import { sansBoutDeCable } from '../_machines/stm-mat.js';
-import { retourner } from './treuil.js';
 
 const TERNE = { clearcoat: 0.05, roughness: 0.78 };
 const m = {
@@ -73,8 +72,6 @@ export function retouche(ref, o) {
     const vides = []; o.traverse((q) => { if (q.isMesh && !q.geometry.attributes.position.count) vides.push(q); }); for (const q of vides) q.removeFromParent();
     return o;
   }
-  // Arrêt d'urgence à câble : monté du côté +Z sur cette machine (deux photos), l'inverse du manuel.
-  if (ref === '19') { retourner(o); o.traverse((q) => { for (const v of [q.userData.basePos, q.userData.explode]) if (v?.isVector3) v.z *= -1; }); }
   if (ref === '17') repeindre(o, { steel: m.tige(), chrome: m.tige() });
   if (ref === '11') peindreFaces(o, 'rouge-2885-table', m.plateau(), (n, p) => n.y > 0.9 && p.y > 0.985 && p.y < 1.002);
   if (ref === '14') {

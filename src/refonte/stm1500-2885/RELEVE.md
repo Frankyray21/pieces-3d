@@ -42,7 +42,7 @@ Tracés calculés d'avance : `traces.js` ; après un changement, `node src/refon
   Gaine : ruban plat blanc jaunâtre d'environ 55 mm, tours inégaux (`_machines/gaines.js`).
 - Longeron −Z : croûte de boue ; rail +Z : acier nu rayé dans la longueur (`poutre.js`).
 - Émerillon : au manuel, bleu et étiqueté (page 1.16) ; sur la photo, bloc d'acier nu jauni, gardé dans cette teinte.
-- Arrêt d'urgence à câble : côté +Z (`tete-glissiere`, `vue-ensemble`), l'inverse du manuel (page 1.13.2).
+- Arrêt d'urgence à câble : côté +Z (`tete-glissiere`, `vue-ensemble`), comme au modèle de type (pages 1.13 et 1.13.2).
 
 ## Supposé
 - Groupe : place du modèle de type par rapport à la console, rien sur les photos.

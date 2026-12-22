@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { prise, raccord, gaine } from '../_commun/raccords.js';
 import { trace, boitesDe } from '../stm-1500/pose-boyau.js';
 import { RAYON } from '../stm-1500/foreuse/boyaux.js';
+import { BOUT_ARRET } from '../stm-1500/foreuse/mat.js';
 import { outilsPose, obstacles, k } from '../_machines/stm.js';
 import { capuchon, VERS_26A } from '../_machines/stm-place.js';
 import { serrer } from '../_machines/gaines.js';
@@ -98,11 +99,11 @@ export function faisceau(pose, W) {
  * Fil de l'arrêt d'urgence (pages 1.13 et 1.13.1, photos 1 à 3) : de l'interrupteur au bout du mât, une boucle, retour sous la poutre
  * jusqu'à l'entrée PULL CORD de la boîte UM-064-1310S, puis de la boîte à la boîte de jonction de la console.
  */
-export function cableInterrupteur(pose, dx, W) {
+export function cableInterrupteur(pose, W) {
   const { traineau, support, poutre } = obstacles(pose, { inverse: true }), boites = [...traineau, ...support];
   const O = outilsPose(pose), M = (q) => O.m(O.mat(q)), r = 0.0085, nu = { adapt: false }, P = prisesBoite(), pr = (q) => prise(M(q.p), O.dir(q.d));
-  const a1 = raccord(prise(M([1395 + 379 + dx, 858, 352]), O.dir([1, 0, 0])), r), b1 = raccord(pr(P.cordon), r, nu), D = V(O.dir([-0.75, -0.16, -0.62])).normalize(), S0 = V(M([1540, 636, 195]));
-  const l = [[1720, 905, 330], [1900, 900, 296], [2080, 860, 290], [2230, 830, 296], [2310, 770, 292], [2270, 700, 288], [2120, 672, 286], [1850, 664, 288], [1660, 655, 270]].map(M).map(V);
+  const a1 = raccord(prise(M(BOUT_ARRET), O.dir([1, 0, 0])), r), b1 = raccord(pr(P.cordon), r, nu), D = V(O.dir([-0.75, -0.16, -0.62])).normalize(), S0 = V(M([1540, 636, 195]));
+  const l = [[1640, 846, 275], [1760, 868, 285], [1900, 900, 296], [2080, 860, 290], [2230, 830, 296], [2310, 770, 292], [2270, 700, 288], [2120, 672, 286], [1850, 664, 288], [1660, 655, 270]].map(M).map(V);
   const s = trace(`${ID}/ARRET`, { p: S0, d: D }, b1, r, { via: [M([1400, 540, 40]), M([1150, 490, -200]), M([960, 600, -480]), M([740, 800, -410])], mou: 1.0, courbe: 8, boites: [...boites, ...poutre, { b: [0.36, 0.6, 0.549, 0.65, -0.43, 0.43], c: PIV.map((v) => v * k), a: O.a }], souple: 6 });
   const g = new THREE.Group(), au = (q) => W.console.au(q);
   g.add(gaine([a1.p, a1.p.clone().addScaledVector(a1.d, 0.03), ...l, ...s], r, 'hose', { pas: 2.6 }), a1.objet, b1.objet);

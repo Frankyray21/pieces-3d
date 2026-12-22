@@ -96,7 +96,7 @@ export function foreusePosee(api, pose, { peintures = {}, usure = {}, sans = [],
     return v;
   }, [0.35, 0.2, 0.55]);
   support('12', () => api.sub('P019', { qui: 'relevage', A: [-432, 683], B: [1480 - p.relevage, 682] }), [0.35, 0.1, 0.75]);
-  mat('19', () => api.sub('P023'), [0, 0.6, -0.6]);
+  mat('19', () => api.sub('P023'), [0, 0.6, 0.6]);
   const B = O.support([-328, 575]);
   for (const s of [-1, 1]) fixe('18', api.sub('P019', { qui: 'bascule', A: [0, 168], B: [B[0], B[1]], z: s * 465, retourne: true, sortie: s }), [0, 0, s * 0.5], { noLabel: s < 0 });
   if (p.jambes) {

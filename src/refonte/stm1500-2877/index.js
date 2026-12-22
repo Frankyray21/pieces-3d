@@ -1,7 +1,7 @@
 // STM-1500, unité MRI 2877 : machine réelle refaite à neuf par Opus 5.6 d'après ses photos (RELEVE.md).
 // P010 : foreuse posée comme sur les photos ; P002 : la même sur son plancher, avec sa tige, ses boyaux, sa console et son groupe.
 import * as THREE from 'three';
-import { base, foreusePosee, outilsPose, k } from '../_machines/stm.js';
+import { base, foreusePosee, outilsPose } from '../_machines/stm.js';
 import { attelage } from '../stm-1500/foreuse/traineau.js';
 import { bx, souder, tXY, arc, vis } from '../stm-1500/foreuse/outils.js';
 import { plancher } from '../_machines/plancher.js';
@@ -42,8 +42,8 @@ const P010 = (api) => {
         const c = souder([-1, 1].flatMap((s) => [-18, 18].map((d) => tXY([[1812, 140], [1905, 140], ...arc(1866, 196, 30, 10, 170, 10)], s * ZJ + d - 5, s * ZJ + d + 5, 'black', [[1866, 196, 10]]))), [-1, 1].map((s) => vis(0.75, 2.25, s > 0 ? 'z' : '-z', [1866, 196, s * (ZJ + 23)])));
         g.add(repeindre(c, M.peintures[1])); return salir(r, g);
       }
-      // Arrêt d'urgence à câble : sur le flanc +Z de cette machine, interrupteur à 1,31 m (photos 1 à 3).
-      if (r === '19') { const g = new THREE.Group(); g.add(o); o.scale.z = -1; o.position.x += DX19 * k; g.add(boiteArret()); return g; }
+      // Boîte de jonction de l'arrêt d'urgence (page 1.13.1), avec l'interrupteur du modèle de type.
+      if (r === '19') { const g = new THREE.Group(); g.add(o, boiteArret()); return g; }
       return salir(r, o);
     },
   });
@@ -57,7 +57,6 @@ const P010 = (api) => {
   api.add(platsDeLaPoutre(POSE, M));
   return vue;
 };
-const DX19 = -230;
 
 const P002 = (api) => {
   const M = matieres(), F = api.sub('P010', { quality: 0.6 });
@@ -70,7 +69,7 @@ const P002 = (api) => {
   api.part('5', tigeEnPlace(POSE, M), [0, 0.5, 0]);
   api.part('6', tolePerforee(POSE, M.tole), [0, 0.4, 0]);
   const f = faisceau(POSE, place);
-  api.add(place.boyaux); api.add(f.rotation); const fil = cableInterrupteur(POSE, DX19, place); api.add(fil);
+  api.add(place.boyaux); api.add(f.rotation); const fil = cableInterrupteur(POSE, place); api.add(fil);
   f.petits.forEach((o, i) => api.part('7', o, [0, 0.2, -0.3], { noLabel: i > 0 }));
   for (const o of [place.boyaux, f.rotation, fil, ...f.petits]) sale(o);
   return { view: { dir: [-0.3, 0.42, 1] } };
