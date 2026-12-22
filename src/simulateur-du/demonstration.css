@@ -92,7 +92,10 @@ body.demo #barre { padding-top: 8px; }
   .dm-long { display: none; }
   .dm-court { display: inline; }
   .dm-texte { -webkit-line-clamp: 2; font-weight: 600; }
-  .scen button.scen-demo { padding: 6px 9px; }
+}
+/* téléphone debout ou couché : « ▶ Démo » dans le menu, le titre du scénario garde la place */
+@media (max-width: 600px), (max-width: 900px) and (orientation: landscape) {
+  .scen button.scen-demo { padding: 6px 9px; min-width: 44px; }
   .scen button.scen-demo .dl { display: none; }
   .scen button.scen-demo .dc { display: inline; }
 }
