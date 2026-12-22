@@ -10,7 +10,7 @@
 //     rouille  0 à 1 (arêtes, éclats, joints) ; eclats 0 à 1 ; raies 0 à 1
 //     salete   0 à 1 (creux et joints), terre : sa couleur ; poussiere 0 à 1 (dessus)
 //     lieux    [{ c: [x, y, z], k: [1, 1, 1], r, t }] (m) : k pèse les axes (0 = plan ou droite) ;
-//              t : 0 joint sale (et rouillé), 1 plaque de boue séchée, 2 frotté par la main ou par une pièce
+//              t : 0 joint sale (et rouillé), 1 plaque de boue séchée, 1.5 voile de boue essuyé, 2 frotté par la main ou par une pièce
 import * as THREE from 'three';
 import { outil, preparer } from '../../models/patine-outils.js';
 
@@ -54,12 +54,12 @@ if ( gl_FrontFacing ) {
   vec4 g1 = vNd( vQ * uVA.z ), g2 = vNd( vRot * vQ * uVA.z * 2.3 );
   float n3 = mix( 0.5, 0.6 * g1.w + 0.4 * g2.w, kG );
   // Joints, plaques de boue, endroits frottés.
-  float jS = 0.0, jB = 0.0, jM = 0.0;
+  float jS = 0.0, jB = 0.0, jV = 0.0, jM = 0.0;
   for ( int i = 0; i < ${N}; i++ ) {
     if ( uVLc[i].w <= 0.0 ) continue;
     float d = length( ( sP - uVLc[i].xyz ) * uVLk[i].xyz ) / uVLc[i].w;
     if ( uVLk[i].w < 0.5 ) jS = max( jS, exp( - d * 1.2 ) );
-    else if ( uVLk[i].w < 1.5 ) jB = max( jB, 1.0 - d );
+    else if ( uVLk[i].w < 1.6 ) { jV = max( jV, 1.0 - d ); if ( uVLk[i].w < 1.2 ) jB = max( jB, 1.0 - d ); }
     else jM = max( jM, 1.0 - smoothstep( 0.3, 1.0, d + ( n1 - 0.5 ) * 0.9 ) );
   }
   // Brossage ou traits d'outil : bruit étiré.
@@ -85,7 +85,7 @@ if ( gl_FrontFacing ) {
   // Arêtes frottées et éclats, avec leur bord bruni.
   float lA = uVB.z * ( 0.1 + 2.3 * smoothstep( 0.38, 0.7, n1 * 0.5 + n2 * 0.5 ) + 1.2 * jM );
   float dA = vVif + ( n2 - 0.5 ) * lA * 1.4 + ( n3 - 0.5 ) * lA * 0.8;
-  float nu = ( 1.0 - smoothstep( lA * 0.75, lA + vPx, dA ) ) * step( 1e-6, uVB.z );
+  float nu = ( 1.0 - smoothstep( lA * 0.75, lA + vPx, dA ) ) * step( 1e-6, uVB.z ) * min( 1.0, 1.4 * lA / vPx ); // de loin, l'usure plus fine que le pixel s'atténue
   float cE = n2 + ( n1 - 0.5 ) * 0.55 + ( n3 - 0.5 ) * 0.28 + 0.16 * jS + 0.1 * exp( - vVif / 0.004 ), sE = 1.16 - 0.36 * uVC.y;
   float ec = smoothstep( sE, sE + 0.015, cE ) * step( 0.001, uVC.y );
   float bE = smoothstep( sE - 0.05, sE, cE ) * step( 0.001, uVC.y ) * ( 1.0 - ec );
@@ -111,15 +111,14 @@ if ( gl_FrontFacing ) {
   po = max( po, 0.85 * sa );
   vec3 cT = uVTerre * ( 0.7 + 0.6 * n3 ) * ( 0.85 + 0.3 * n2 );
   diffuseColor.rgb = mix( diffuseColor.rgb, cT, po ); metalnessFactor *= 1.0 - po; roughnessFactor = mix( roughnessFactor, 0.95, po ); patCC *= 1.0 - min( 1.0, po * 1.5 );
-  // Boue séchée : plaque au bord écaillé, craquelée, plus claire au milieu.
-  float n4 = jB > 0.0 ? vF( vQ + 9.1, uVA.x * 2.6, vPx ) : 0.5;
-  float cB = jB * 1.15 + ( n4 - 0.5 ) * 1.15 + ( n2 - 0.5 ) * 0.7 + ( n3 - 0.5 ) * 0.22;
-  float bo = smoothstep( 0.4, 0.47, cB ) * step( 0.001, jB );
-  float ha = smoothstep( 0.0, 0.45, cB ) * smoothstep( 0.0, 0.35, jB ) * ( 1.0 - bo ) * ( 0.35 + 0.9 * n3 );
-  float cr = ( 1.0 - smoothstep( 0.0, 0.02, abs( n4 - 0.5 - 0.3 * ( n2 - 0.5 ) ) ) ) * 0.5 + 0.8 * ( 1.0 - smoothstep( 0.47, 0.56, cB ) );
-  diffuseColor.rgb = mix( diffuseColor.rgb, uVBoue * 0.55, clamp( ha * 0.6, 0.0, 1.0 ) );
-  diffuseColor.rgb = mix( diffuseColor.rgb, uVBoue * ( 0.35 + 0.8 * n2 + 0.55 * n3 ) * ( 1.0 - 0.3 * cr ), bo * ( 0.72 + 0.26 * n2 ) );
-  metalnessFactor *= 1.0 - bo; roughnessFactor = mix( roughnessFactor, 0.96, max( bo, ha ) ); patCC *= 1.0 - max( bo, ha );
+  // Boue séchée : dépôt épais et pâle au milieu, aminci puis fondu dans la gomme, un peu plus sombre à la lisière.
+  vec3 qB = vQ * vec3( 1.0, 0.45, 1.0 ) + 9.1; // étirée de haut en bas : l'eau l'a fait couler
+  float n4 = jV > 0.0 ? vF( qB, uVA.x * 2.6, vPx ) : 0.5, n5 = jV > 0.0 ? vF( qB + 3.3, uVA.x * 11.0, vPx ) : 0.5;
+  float cB = ( jB * 1.25 + ( n4 - 0.5 ) * 1.3 + ( n5 - 0.5 ) * 0.8 + ( n3 - 0.5 ) * 0.3 ) * smoothstep( 0.0, 0.3, jB );
+  float ha = smoothstep( 0.0, 0.8, jV * 1.2 + ( n4 - 0.5 ) * 0.5 ) * ( 0.36 + 0.3 * n3 ) * smoothstep( 0.0, 0.25, jV ), bo = smoothstep( 0.5, 0.95, cB ) * ( 0.25 + 0.75 * smoothstep( 0.3, 0.6, n5 ) );
+  diffuseColor.rgb = mix( diffuseColor.rgb, uVBoue * 0.7, ha );
+  diffuseColor.rgb = mix( diffuseColor.rgb, uVBoue * ( 0.62 + 0.5 * n5 + 0.2 * n3 ), bo );
+  metalnessFactor *= 1.0 - bo; roughnessFactor = mix( roughnessFactor, 0.9, max( bo, ha ) ); patCC *= 1.0 - max( bo, ha );
   // Relief : grain et brossage (pente), éclats en creux.
   vec3 vG = ( g1.xyz + ( g2.xyz * vRot ) * 0.6 ) * uVA.y * kG * ( 1.0 + 1.6 * max( sa, bo ) ) + uVSens * b1.xyz * uVB.x * 0.05 * kB;
   vG -= sN * dot( vG, sN );
@@ -166,19 +165,20 @@ export function vrai(nom, base, params, fini, reglages, v = {}) {
 
 /**
  * Cordon d'angle : pour chaque point de la boucle fermée, `coin(i)` rend { c, a, b } : le coin, puis les deux pieds du
- * congé (sur chacune des deux pièces). Face à peine bombée, rides serrées et inégales, pieds fondus dans le métal.
+ * congé (sur chacune des deux pièces). Congé creux, tangent aux deux pièces à ses pieds (donc fondu, sans arête) ; les
+ * vagues, serrées et inégales, n'ont que quelques centièmes de millimètre et s'éteignent avant les pieds.
  */
-export function congeSoude(n, coin, { rides = 40, seg = 9, bombe = 0.16, graine = 1 } = {}) {
+export function congeSoude(n, coin, { rides = 40, seg = 12, plein = 0.1, vague = 0.014, graine = 1 } = {}) {
   const h = (k) => { const x = Math.sin(k * 127.1 + graine * 311.7) * 43758.5453; return x - Math.floor(x); };
   const lent = (t, m) => { const x = t * m, i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return h(i % m) * (1 - u) + h((i + 1) % m) * u; };
   return Array.from({ length: n + 1 }, (_, ii) => {
     const i = ii % n, t = i / n, { c, a, b } = coin(i);
-    const C = new THREE.Vector3(...c), k = 0.93 + 0.14 * lent(t, 11), A = new THREE.Vector3(...a).sub(C).multiplyScalar(k), B = new THREE.Vector3(...b).sub(C).multiplyScalar(0.95 + 0.1 * lent(t, 7));
+    const C = new THREE.Vector3(...c), k = 0.94 + 0.12 * lent(t, 7), A = new THREE.Vector3(...a).sub(C).multiplyScalar(k), B = new THREE.Vector3(...b).sub(C).multiplyScalar(0.94 + 0.12 * lent(t, 5));
     const leg = (A.length() + B.length()) / 2, N0 = A.clone().add(B).normalize(), out = [];
     for (let j = 0; j <= seg; j++) {
-      const v = j / seg, m = Math.sin(Math.PI * v), ph = t * rides + 0.32 * m + 0.35 * lent(t, 17);
-      const r = (Math.abs((ph % 1) - 0.5) * 2) ** 2 * (0.6 + 0.8 * lent(t, 23));
-      const q = C.clone().addScaledVector(A, 1 - v).addScaledVector(B, v).addScaledVector(N0, leg * m * (bombe - 0.035 * r) - leg * 0.012);
+      const v = j / seg, m = Math.sin(Math.PI * v) ** 2, ph = t * rides + 0.45 * m + 0.8 * lent(t, 13);
+      const q = C.clone().addScaledVector(A, (1 - v) ** 2 + 2 * v * (1 - v) * plein).addScaledVector(B, v * v + 2 * v * (1 - v) * plein);
+      q.addScaledVector(N0, leg * (m * vague * Math.cos(ph * Math.PI * 2) * (0.35 + 0.9 * lent(t, 19)) - 0.006));
       out.push([q.x, q.y, q.z]);
     }
     const q = C.clone().addScaledVector(N0, -leg * 0.25); out.push([q.x, q.y, q.z]);
