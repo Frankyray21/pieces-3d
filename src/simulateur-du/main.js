@@ -469,6 +469,8 @@ async function demarrer() {
     compMain = eris.s.compresseur;
     ctx.intrusion = { declenchee: false, presente: false, arret: false, degagee: false, t0: 0, t: 6 + Math.random() * 8, fin: 0 };
     if (def?.preset) eris.s.preset = def.preset;
+    // eau, abaissement et rotation laissés par le trou précédent (scenarios.js, reglages)
+    if (def?.reglages) Object.assign(eris.s, def.reglages);
     ctx.quand = new Map(); ctx.seq = 0; ctx.rangees = [];
     const depart = def?.depart || 'transport';
     if (depart === 'transport') poseTransport(CIBLE.x - AXE0.x - 13);
@@ -1546,10 +1548,16 @@ async function demarrer() {
     // portable ou un téléphone, et les étapes demandent 90° et −90°) ; ailleurs, profondeur et tiges
     const deg = (x) => `${(Math.abs(x) < 0.05 ? 0 : x).toFixed(1).replace('-', '−').replace('.', en() ? '.' : ',')}°`;
     const S = eris.s;
+    // réglages du forage (p. 233, étapes 7, 10 et 13), que l'écran ERIS ne chiffre pas : couche Pulldown/Holdback,
+    // l'abaissement et la charge à la place des tiges ; Drill Lock actif, la rotation devant l'état du train
+    const nbN = (x) => `${(Math.round(x / 100) * 100).toLocaleString(en() ? 'en-CA' : 'fr-CA')} N`;
+    const poids = S.power && S.mode === 'drill' && S.manual && eris.couche() === 'pulldown-holdback';
+    if (S.lock) train_.unshift(`${Math.round(e.rpmReglee)} ${en() ? 'rpm' : 'tr/min'}`);
     const html = `${S.power && S.mode === 'setup'
       ? `<span><i>Dump</i><b>${deg(S.dump <= 90 ? S.dump : S.dump - 180)}</b></span><span><i>Swing</i><b>${deg(S.swing)}</b></span>`
       : `<span><i>${esc(t('profondeur'))}</i><b>${(d / PI_M).toFixed(1)} ${en() ? 'ft' : 'pi'}</b><small>${d.toFixed(2)} m</small></span>
-      <span><i>${esc(t('tiges'))}</i><b>${e.tigesTrou}</b><small>${e.carrousel}/17</small></span>`}
+      ${poids ? `<span><i>${esc(t({ fr: 'Abaissement', en: 'Pulldown' }))}</i><b>${Math.round(S.pulldown)} %</b><small>${nbN(e.chargeReglee)}</small></span>`
+    : `<span><i>${esc(t('tiges'))}</i><b>${e.tigesTrou}</b><small>${e.carrousel}/17</small></span>`}`}
       <span class="cyc" title="${esc(train_.join(' · '))}"><i>${esc(t('train'))}</i><b>${esc(train_.slice(0, 3).join(' · ') || '—')}</b></span>`;
     if (html !== dernierEtat) { dernierEtat = html; $('#etat').innerHTML = html; }
   }

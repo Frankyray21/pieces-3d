@@ -16,7 +16,7 @@
 // l'état voulu) sont résolus d'après l'état de la console ERIS, comme l'écran les affiche.
 import { BOUTON, T, MODES } from '../ui/features/prise-en-main/eris.js';
 import { TIGE, MARTEAU } from './train.js';
-import { PIED_LEVE, STABS, stabHaut, trouDegage } from './scenarios.js';
+import { PIED_LEVE, STABS, stabHaut, trouDegage, REGLAGES, chargeBonne, rotationBonne } from './scenarios.js';
 import { t, en } from './i18n.js';
 import './guide.css';
 
@@ -131,6 +131,11 @@ const J = {
   axe: e('jusqu’à ce que la tige soit sur l’axe de forage', 'until the rod is on the drill axis'),
   sorti: e('jusqu’en butée (bras sorti)', 'to the stop (arm out)'),
   rincer: e('taillant décollé du fond, air maintenu : le trou se rince', 'bit off bottom, air kept on: the hole is flushed'),
+  debit: e('jusqu’à 40 % ou plus à l’écran', 'until the screen reads 40% or more'),
+  faible: e('jusqu’à 5 % ou moins dans le bandeau', 'until the status bar reads 5% or less'),
+  charge: e('jusqu’à 10 500 N environ dans le bandeau', 'until the status bar reads about 10,500 N'),
+  tours: e('jusqu’à une rotation de 45 à 52 tr/min dans le bandeau', 'until the status bar reads 45 to 52 rpm'),
+  retenue: e('un petit coup : la charge du bandeau reste près de 10 500 N', 'one short push: the load in the status bar stays near 10,500 N'),
   range: e('jusqu’à ce que le marteau soit rangé dans le centreur', 'until the hammer is stored in the centralizer'),
   rentree: e('jusqu’en butée (élinde rentrée)', 'to the stop (stinger retracted)'),
   pied: e('jusqu’à ce que le pied du mât soit bien décollé du sol', 'until the mast foot is well clear of the ground'),
@@ -267,12 +272,16 @@ export const GUIDES = {
     [A('centralizer-in')],
     [B('manual-drilling', true)],
     [B('collar-air', true)],
-    [B('water', true)],
+    [G_MANUEL, G_COLLIER, B('water', true), A('water-flow-increase', { fait: (c) => c.s.debitEau >= REGLAGES.eau, jusqua: J.debit })],
+    [G_MANUEL, A('pulldown-decrease', { fait: (c) => c.s.pulldown <= REGLAGES.faible, jusqua: J.faible }), R('L')],
     [G_MANUEL, G_COLLIER, G_EAU, A('feed-forward', { lent: true, jusqua: J.roc })],
     [B('reset-hole-depth', undefined, { fait: (c) => c.e.resetAuRoc })],
     [G_MANUEL, G_COLLIER, G_EAU, A(AVANT, { lent: true, jusqua: J.collier })],
     [B('drill-air', true)],
     [TP(AVANT, 'drill-lock'), R('R')],
+    // réglages sous Drill Lock (p. 233, étape 13) : la manette droite relâchée d'abord, elle y règle la rotation
+    [G_LOCK, R('R'), A((c) => (c.e.chargeReglee > REGLAGES.charge ? 'pulldown-decrease' : 'pulldown-increase'), { lent: true, bref: true, fait: chargeBonne, jusqua: J.charge }), R('L')],
+    [G_LOCK, R('L'), A((c) => (c.e.rpmReglee > REGLAGES.rpm[1] ? 'rotation-decrease' : 'rotation-increase'), { lent: true, bref: true, fait: rotationBonne, jusqua: J.tours }), R('R')],
     [G_LOCK, R('R')],
     [G_RECUL, R('R'), B('drill-lock', false)],
     [A('feed-reverse', { lent: true, bref: true, jusqua: J.meplats })],
@@ -296,6 +305,8 @@ export const GUIDES = {
     [B('makeup-breakout', false), A('clamp-open', { fait: (c) => c.e.o >= 1 || (c.e.bras > 0.99 && (c.e.pinceSur > 1 || c.e.o >= 0.45)) }), A('arm-out', { fait: (c) => c.e.bras > 0.999, jusqua: J.sorti }),
       A('carousel-rotate-in', { bref: true, enCours: carrouselTourne, fait: (c) => c.e.pinceSur > 1 || c.e.alveolePleine }), A('clamp-close')],
     [B('manual-drilling', true), A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.chargee, jusqua: J.soulager }), A('slip-out')],
+    // retenue poussée trop loin, la charge descend sous celle conseillée : on en rend un peu
+    [G_MANUEL, A((c) => (c.s.holdback > 0 && c.e.chargeReglee < REGLAGES.charge ? 'holdback-decrease' : 'holdback-increase'), { lent: true, bref: true, fait: (c) => c.s.holdback > 0 && chargeBonne(c), jusqua: J.retenue }), R('L')],
     [G_MANUEL, G_AIR, G_EAU, A(AVANT, { lent: true, jusqua: J.contact })],
     [G_LOCK, R('R')],
     [G_RECUL, R('R'), B('drill-lock', false)],

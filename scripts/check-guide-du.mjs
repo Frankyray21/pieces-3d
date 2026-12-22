@@ -101,6 +101,7 @@ function lancer(id) {
     train.depart(def.depart, def.tiges ?? 1);
   }
   eris.preparer(def.console === 'eteint' ? 'eteint' : 'pret');
+  if (def.reglages) Object.assign(s, def.reglages); // laissés par le trou précédent (main.js)
   if (def.depart === 'fin-marteau') Object.assign(s, { mode: 'drill', manual: true });
   if (def.depart === 'fore') Object.assign(s, { mode: 'drill', manual: true, air: true, eau: true });
   if (def.depart === 'train-range') s.mode = 'drill';
@@ -239,25 +240,31 @@ const auxMeplats = (id) => (B) => { const x = B.ctx.e.axe.find((k) => k.id === i
 cas.push(
   { nom: 'mât poussé au-delà de 90° après l’avoir atteint', id: 'mise-en-place', incident: tenir(et(a(4), (B) => Math.abs(B.ctx.v('tilt')) < 1 * DEG), 'dump-up', 2.5) },
   { nom: 'arrêt d’urgence en dressant le mât', id: 'mise-en-place', incident: estop(et(a(4), (B) => B.ctx.v('tilt') < 0.6)) },
-  { nom: 'Drill Lock coupé pendant le forage du marteau', id: 'forer', incident: faire(et(a(12), (B) => B.s.lock && B.ctx.e.profondeur > 0.35), (B) => B.eris.bouton('R', 'drill-lock')) },
-  { nom: 'arrêt d’urgence pendant le forage du marteau', id: 'forer', incident: estop(et(a(12), (B) => B.s.lock && B.ctx.e.profondeur > 0.35)) },
-  { nom: 'arrêt d’urgence pendant l’amorçage', id: 'forer', incident: estop(et(a(9), (B) => B.ctx.e.percussion)) },
-  { nom: 'arrêt d’urgence avant Drill Lock', id: 'forer', incident: estop(a(11)) },
-  { nom: 'compresseur arrêté pendant le forage', id: 'forer', incident: faire(et(a(12), (B) => B.s.lock && B.ctx.e.profondeur > 0.35), (B) => B.eris.bouton('R', 'compressor')) },
-  { nom: 'Drill Lock coupé en forant la tige', id: 'ajouter', incident: faire(et(a(12), (B) => B.s.lock), (B) => B.eris.bouton('R', 'drill-lock')) },
-  { nom: 'arrêt d’urgence en forant la tige', id: 'ajouter', incident: estop(et(a(12), (B) => B.s.lock)) },
-  { nom: 'arrêt d’urgence à l’avance jusqu’au contact', id: 'ajouter', incident: estop(et(a(11), (B) => B.s.air && B.s.eau)) },
+  { nom: 'Drill Lock coupé pendant le forage du marteau', id: 'forer', incident: faire(et(a(15), (B) => B.s.lock && B.ctx.e.profondeur > 0.35), (B) => B.eris.bouton('R', 'drill-lock')) },
+  { nom: 'arrêt d’urgence pendant le forage du marteau', id: 'forer', incident: estop(et(a(15), (B) => B.s.lock && B.ctx.e.profondeur > 0.35)) },
+  { nom: 'arrêt d’urgence pendant l’amorçage', id: 'forer', incident: estop(et(a(10), (B) => B.ctx.e.percussion)) },
+  { nom: 'arrêt d’urgence avant Drill Lock', id: 'forer', incident: estop(a(12)) },
+  { nom: 'compresseur arrêté pendant le forage', id: 'forer', incident: faire(et(a(15), (B) => B.s.lock && B.ctx.e.profondeur > 0.35), (B) => B.eris.bouton('R', 'compressor')) },
+  { nom: 'Drill Lock coupé en forant la tige', id: 'ajouter', incident: faire(et(a(13), (B) => B.s.lock), (B) => B.eris.bouton('R', 'drill-lock')) },
+  { nom: 'arrêt d’urgence en forant la tige', id: 'ajouter', incident: estop(et(a(13), (B) => B.s.lock)) },
+  { nom: 'arrêt d’urgence à l’avance jusqu’au contact', id: 'ajouter', incident: estop(et(a(12), (B) => B.s.air && B.s.eau)) },
   { nom: 'train relevé trop haut au-dessus des méplats', id: 'remonter', incident: tenir(et(a(6), auxMeplats(1)), 'feed-reverse', 0.6) },
   { nom: 'train relevé trop haut au-dessus des méplats, tige 1', id: 'remonter', incident: tenir(et(a(14), auxMeplats(0)), 'feed-reverse', 0.6) },
   { nom: 'tête relevée au-delà de STAGE 1', id: 'remonter', incident: tenir((B) => { if (!a(10)(B)) return false; if (B.s.makeup) B.eris.bouton('R', 'makeup-breakout'); return true; }, 'feed-reverse', 0.8) },
-  { nom: 'marteau relevé trop haut au-dessus des méplats', id: 'forer', incident: tenir(a(14), 'feed-reverse', 1.5) },
-  { nom: 'arrêt d’urgence en fin de course', id: 'forer', incident: estop(a(13)) },
-  { nom: 'abaissement à 100 % : trop de poids', id: 'forer', incident: faire(a(12), (B) => { B.s.pulldown = 100; }), faute: 'trop-poids' },
+  { nom: 'marteau relevé trop haut au-dessus des méplats', id: 'forer', incident: tenir(a(17), 'feed-reverse', 1.5) },
+  { nom: 'arrêt d’urgence en fin de course', id: 'forer', incident: estop(a(16)) },
+  { nom: 'abaissement à 100 % : trop de poids', id: 'forer', incident: faire(a(15), (B) => { B.s.pulldown = 100; }), faute: 'trop-poids' },
+  // réglages (p. 233, étapes 7 et 13) : roc abordé avec l'abaissement du trou précédent ; foré sans rien régler sous Drill Lock
+  { nom: 'roc abordé avec un fort abaissement', id: 'forer', incident: faire(a(8), (B) => { B.s.pulldown = 30; }), faute: 'approche-forte' },
+  { nom: 'arrêt d’urgence pendant le réglage de l’abaissement', id: 'forer', incident: estop(a(13)) },
+  { nom: 'arrêt d’urgence pendant le réglage de la rotation', id: 'forer', incident: estop(a(14)) },
+  { nom: 'fin de course sans régler le poids ni la rotation', id: 'forer', incident: (B) => (B.ctx.vu('fin-course') ? true : a(13)(B) && B.s.lock ? 'main' : false), faute: 'reglages-oublies' },
+  { nom: 'retenue poussée trop loin', id: 'ajouter', incident: faire(a(11), (B) => { B.s.holdback = 12; }) },
   // bouton de forage appuyé par erreur pendant un vissage ou un dévissage : la bulle le fait relâcher
   ...[['ajouter', 6], ['ajouter', 8], ['remonter', 9], ['remonter', 14]].flatMap(([id, k]) => ['accrafeed', 'manual-drilling']
     .map((b) => ({ nom: `${b} par erreur, étape ${k}`, id, incident: faire(a(k), (B) => B.eris.bouton('R', b)) }))),
   { nom: 'manual-drilling par erreur, étape 3', id: 'ajouter', incident: faire(a(3), (B) => B.eris.bouton('R', 'manual-drilling')) },
-  { nom: 'débit d’eau à 0 % : forage à sec', id: 'forer', incident: faire(a(7), (B) => { B.s.debitEau = 0; }), faute: 'a-sec' },
+  { nom: 'débit d’eau à 0 % : forage à sec', id: 'forer', incident: faire(a(8), (B) => { B.s.debitEau = 0; }), faute: 'a-sec' },
   { nom: 'Reset Hole Depth avant de toucher le roc : à refaire', id: 'forer', incident: faire(a(5), (B) => { B.s.resetProfondeur = (B.s.resetProfondeur || 0) + 1; }) },
   { nom: 'arrêt d’urgence avant que personne ne vienne', id: 'urgence', incident: estop((B) => B.partie.temps > 2) },
   { nom: 'arrêt d’urgence à la reprise du forage', id: 'alarme', incident: estop(et(a(6), (B) => B.s.air && B.s.eau)) },

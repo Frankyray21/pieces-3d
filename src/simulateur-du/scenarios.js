@@ -8,6 +8,7 @@
 // train de tiges (c.e = train.etat()), les événements vus (c.vu, c.apres) et les tiges rangées (c.rangees).
 //
 // Les pages citées sont celles du manuel de l'utilisateur.
+import { CHARGE_CONSEILLEE, EAU_LPM_MAX, EAU_LPM_MIN } from './train.js';
 
 const DEG = Math.PI / 180;
 const PI_M = 0.3048;
@@ -108,6 +109,14 @@ export const trouDegage = (c) => c.ecartCible() <= -RECUL_TROU;
 // arrêt de fin de quart : arrêt d'urgence relâché et réinitialisé (console éteinte trop tôt : faute « console-avant »)
 const sansUrgence = (c) => !c.s.estop && !c.s.alarmes.length;
 
+// Réglages du forage (p. 233, étapes 6, 7, 10 et 13) : eau, 8 l/min au moins (p. 186), en % de la pompe ; charge sur le
+// taillant conseillée pour un marteau de 4 po à 24 bar (p. 184) ; rotation d'un taillant de 121 mm, de la roche dure
+// (45 tr/min) à mi-dure (52), lue sur le graphique de la p. 183. Choix du simulateur (le manuel ne chiffre pas) :
+// abaissement « faible » de 5 % au plus, et charge acceptée à 20 % près.
+export const REGLAGES = { eau: (100 * EAU_LPM_MIN) / EAU_LPM_MAX, faible: 5, charge: CHARGE_CONSEILLEE.forage, pres: 0.2, rpm: [45, 52] };
+export const chargeBonne = (c) => Math.abs(c.e.chargeReglee / REGLAGES.charge - 1) <= REGLAGES.pres;
+export const rotationBonne = (c) => c.e.rpmReglee >= REGLAGES.rpm[0] && c.e.rpmReglee <= REGLAGES.rpm[1];
+
 // Étape du Swing de « Mettre le mât en place » : texte d'après l'angle tiré (swingCible). Écran U139 : « Swing » vaut
 // |roll| − 90 ; l'aiguille du cadran est à droite du bas pour roll > 0, à gauche pour roll < 0 (pilote.js).
 const TEXTE_SWING = {
@@ -167,6 +176,14 @@ const F = {
   tropPoids: { id: 'trop-poids', pts: 10, evt: 'trop-poids', page: 233,
     t: e('Foré avec plus du double de la charge conseillée sur le taillant (p. 184 ; p. 233, étape 10)', 'Drilled with more than twice the recommended load on the bit (p. 184; p. 233, step 10)'),
     geste: e('Forage manuel, couche Pulldown/Holdback : baisser l’abaissement (Pulldown Decrease) ; plus de poids n’avance presque pas plus vite.', 'Manual Drilling, Pulldown/Holdback layer: lower the pulldown (Pulldown Decrease); more weight hardly drills faster.') },
+  // premier contact avec le roc : charge réglée au-dessus de celle conseillée pour forer (p. 184), au lieu d'une faible
+  approche: { id: 'approche-forte', pts: 10, evt: 'trou', page: 233, si: (c) => c.train.E.chargeReglee > REGLAGES.charge,
+    t: e('Roc abordé avec un fort abaissement : l’approcher avec une faible pression d’abaissement (p. 233, étape 7)', 'Rock approached with a strong pulldown: approach it with low pulldown pressure (p. 233, step 7)'),
+    geste: e('Forage manuel, couche Pulldown/Holdback : baisser l’abaissement (Pulldown Decrease) avant d’avancer jusqu’au roc.', 'Manual Drilling, Pulldown/Holdback layer: lower the pulldown (Pulldown Decrease) before feeding down to the rock.') },
+  // fin de course atteinte sans les réglages de l'étape 13 (p. 233)
+  reglages: { id: 'reglages-oublies', pts: 10, evt: 'fin-course', page: 233, si: (c) => !chargeBonne(c) || !rotationBonne(c),
+    t: e('Foré jusqu’en fin de course sans avoir réglé l’abaissement et la rotation (p. 233, étape 13)', 'Drilled to the end of the stroke without setting the pulldown and the rotation (p. 233, step 13)'),
+    geste: e('Dès que Drill Lock est actif : charge d’environ 10 500 N sur le taillant (p. 184), rotation de 45 à 52 tr/min (p. 183).', 'As soon as Drill Lock is on: about 10,500 N on the bit (p. 184), rotation at 45 to 52 rpm (p. 183).') },
   airTot: { id: 'air-tot', pts: 10, evt: 'air-tot', page: 233,
     t: e('Air de forage avant le collier de roche : amorcer à l’air de collier (p. 233, étapes 5 et 11)', 'Drill air before the rock collar: collar with collar air (p. 233, steps 5 and 11)') },
   guideOuvert: { id: 'guide-ouvert', pts: 15, evt: 'guide-ouvert', page: 232,
@@ -317,8 +334,10 @@ export const SCENARIOS = [
   {
     id: 'forer', page: 232, icone: '⛏',
     titre: e('Amorcer le trou et forer le marteau', 'Collar the hole and drill the hammer down'),
-    desc: e('Mât en place sur le trou, marteau rangé dans le centreur. Régler la profondeur prédéfinie, puis suivre la procédure de forage manuel : guide-mèche fermé sur le marteau, air de collier et eau, avance lente jusqu’au roc, remise à zéro de la profondeur du trou, rotation lente jusqu’au collier de roche, puis air de forage et Drill Lock jusqu’en fin de course de l’avance.',
-      'Mast set over the hole, hammer stored in the centralizer. Set the preset depth, then follow the manual drilling procedure: centralizer closed on the hammer, collar air and water, slow feed to the rock, hole depth reset, slow rotation until a rock collar forms, then drill air and Drill Lock to the end of the feed stroke.'),
+    desc: e('Mât en place sur le trou, marteau rangé dans le centreur, roche dure à mi-dure. L’eau, l’abaissement et la rotation sont encore réglés pour un autre trou : les reprendre. Régler la profondeur prédéfinie, puis suivre la procédure de forage manuel : guide-mèche fermé sur le marteau, air de collier et eau, avance lente jusqu’au roc avec un faible abaissement, remise à zéro de la profondeur du trou, rotation lente jusqu’au collier de roche, puis air de forage et Drill Lock, réglage du poids et de la rotation, jusqu’en fin de course de l’avance.',
+      'Mast set over the hole, hammer stored in the centralizer, hard to medium-hard rock. Water, pulldown and rotation are still set for another hole: set them again. Set the preset depth, then follow the manual drilling procedure: centralizer closed on the hammer, collar air and water, slow feed to the rock with low pulldown, hole depth reset, slow rotation until a rock collar forms, then drill air and Drill Lock, weight and rotation settings, to the end of the feed stroke.'),
+    // réglages de la console laissés par le trou précédent (elle les garde : p. 145, 146 et 202, remarque de l'étape 15)
+    reglages: { debitEau: 20, pulldown: 30, holdback: 0, rotationVitesse: 90 },
     // presetCible : profondeur du trou à forer (pi), réglée dans Hole Configuration (p. 137 ; départ de la console à 40)
     depart: 'forage', console: 'pret', presetCible: 36,
     etapes: [
@@ -328,7 +347,9 @@ export const SCENARIOS = [
       { t: e('Couche Glissement/Guide-mèche : fermer les mâchoires sur le marteau (Centralizer In)', 'Slip/Centralizer layer: close the jaws on the hammer (Centralizer In)'), ok: (c) => c.e.guide < 0.008, page: 232 },
       { t: e('Activer le forage manuel (Manual Drilling)', 'Turn on Manual Drilling'), ok: (c) => c.s.manual, page: 233 },
       { t: e('Activer l’air de collier (Collar Air)', 'Turn on Collar Air'), ok: (c) => c.s.collar, page: 233 },
-      { t: e('Ouvrir l’eau (Water)', 'Turn on the water (Water)'), ok: (c) => c.s.eau, page: 233 },
+      // p. 233, étape 6 ; débit lu à l'écran (couche Carousel/Water, p. 146)
+      { t: e('Ouvrir l’eau (Water), couche Carrousel/Eau : débit à 40 % ou plus (8 l/min au moins, p. 186)', 'Turn on the water (Water), Carousel/Water layer: flow at 40% or more (at least 8 l/min, p. 186)'), ok: (c) => c.s.eau && c.s.debitEau >= REGLAGES.eau, page: 233 },
+      { t: e('Couche Abaissement/Retenue : faible abaissement (Pulldown Decrease), 5 % ou moins', 'Pulldown/Holdback layer: low pulldown (Pulldown Decrease), 5% or less'), ok: (c) => c.s.pulldown <= REGLAGES.faible || !!c.e.trou, page: 233 },
       { t: e('Avancer lentement jusqu’au roc : la percussion commence', 'Feed forward slowly to the rock: percussion starts'), ok: (c) => c.e.percussion || c.e.trou, page: 233 },
       // p. 137 : avancer le foret au contact de la surface, puis Reset Hole Depth ; la profondeur affichée et la profondeur
       // prédéfinie partent de là (train.js, origine). Remise à zéro faite avant le contact : elle est à refaire (resetAuRoc)
@@ -336,6 +357,9 @@ export const SCENARIOS = [
       { t: e('Tourner lentement en avançant jusqu’au collier de roche (25 cm)', 'Rotate slowly while feeding until a rock collar forms (25 cm)'), ok: (c) => c.e.collet, page: 233 },
       { t: e('Activer l’air de forage (Drill Air)', 'Turn on Drill Air'), ok: (c) => c.s.air, page: 233 },
       { t: e('Rotation et avance vers l’avant maintenues, puis Drill Lock', 'Hold rotation and feed forward, then Drill Lock'), ok: (c) => c.s.lock || c.vu('fin-course'), page: 233 },
+      // p. 233, étapes 10 et 13 ; bandeau d'état : charge (abaissement + poids − retenue) et rotation réglées
+      { t: e('Drill Lock actif : augmenter l’abaissement (Pulldown Increase) jusqu’à 10 500 N environ sur le taillant (marteau de 4 po à 24 bar, p. 184)', 'Drill Lock on: raise the pulldown (Pulldown Increase) to about 10,500 N on the bit (4 in hammer at 24 bar, p. 184)'), ok: (c) => chargeBonne(c) || c.vu('fin-course'), page: 233 },
+      { t: e('Drill Lock actif : régler la rotation entre 45 et 52 tr/min (manette droite, Rotation Decrease ou Increase) : roche dure à mi-dure', 'Drill Lock on: set the rotation between 45 and 52 rpm (right joystick, Rotation Decrease or Increase): hard to medium-hard rock'), ok: (c) => rotationBonne(c) || c.vu('fin-course'), page: 183 },
       { t: e('Forer jusqu’en fin de course de l’avance', 'Drill to the end of the feed stroke'), ok: (c) => c.vu('fin-course'), page: 233 },
       { t: e('Désactiver Drill Lock : l’avance recule pendant deux secondes', 'Turn Drill Lock off: the feed backs off for two seconds'), ok: (c) => !c.s.lock && c.apres('recul', 'fin-course') && c.train.E.recul === 0, page: 233 },
       // p. 233, étape 16 : après le recul, ajuster l'avance à la main (train.js, ajuste) jusqu'aux méplats alignés
@@ -345,7 +369,7 @@ export const SCENARIOS = [
       { t: e('Arrêter la rotation et rincer le trou : air maintenu, taillant décollé du fond', 'Stop rotation and flush the hole: air kept on, bit off bottom'), ok: (c) => c.e.trou && !c.e.surFond && Math.abs(c.e.rpm) < 1 && (c.s.air || c.s.collar), page: 200 },
       { t: e('Couper l’eau, puis l’air', 'Turn off the water, then the air'), ok: (c) => !c.s.eau && !c.s.air && !c.s.collar, page: 204 },
     ],
-    fautes: [F.guideOuvert, F.airTot, F.aSec, F.tropPoids, F.jointLache, F.eauAir, F.eauAvantAir, F.manoeuvre, F.matTrain, F.toit, F.estop],
+    fautes: [F.guideOuvert, F.approche, F.airTot, F.aSec, F.tropPoids, F.reglages, F.jointLache, F.eauAir, F.eauAvantAir, F.manoeuvre, F.matTrain, F.toit, F.estop],
   },
   {
     id: 'ajouter', page: 200, icone: '🔩',
@@ -353,6 +377,8 @@ export const SCENARIOS = [
     desc: e('Le marteau est foré sur toute la course, méplats alignés sur la plaque, eau et air coupés ; la tige 1 attend dans les pinces du bras. L’ajouter avec la plaque coulissante, le bras et Makeup/Breakout, puis reprendre le forage jusqu’en fin de course.',
       'The hammer has been drilled down the full stroke, flats aligned with the slip plate, water and air off; rod 1 waits in the arm clamp. Add it with the slip plate, the arm and Makeup/Breakout, then resume drilling to the end of the stroke.'),
     depart: 'fin-marteau', console: 'pret',
+    // réglages du marteau (« Amorcer le trou et forer le marteau »), que la foreuse reprend (p. 233, étape 22)
+    reglages: { debitEau: 44, pulldown: 9, holdback: 0, rotationVitesse: 70 },
     etapes: [
       { t: e('Couche Glissement/Guide-mèche : engager la plaque coulissante sur les méplats (Slip In)', 'Slip/Centralizer layer: engage the slip plate on the flats (Slip In)'), ok: (c) => c.e.plaque === 'engagee', page: 200 },
       { t: e('Désactiver le forage manuel, activer Makeup/Breakout', 'Turn Manual Drilling off, turn Makeup/Breakout on'), ok: (c) => !c.s.manual && c.s.makeup, page: 201 },
@@ -368,6 +394,8 @@ export const SCENARIOS = [
       // carrousel vers l'extérieur, ou de deux alvéoles, prend la tige 17 ou 3 ; exiger la tige 2 le bloquait ici
       { t: e('Pinces ouvertes, bras sorti, carrousel tourné : tige suivante serrée dans les pinces', 'Clamp open, Arm Out, carousel rotated: next rod clamped'), ok: (c) => c.e.bras > 0.99 && c.e.pinceSur > 1 && c.e.pince === 'serree', page: 202 },
       { t: e('Forage manuel ; avance en marche arrière pour soulager la plaque, puis la dégager (Slip Out)', 'Manual Drilling; feed reverse to take the weight off the plate, then Slip Out'), ok: (c) => c.e.plaque === 'ouverte', page: 202 },
+      // trou vers le bas : la tige ajoutée pèse sur le taillant (p. 234, remarque de l'étape 26)
+      { t: e('Couche Abaissement/Retenue : augmenter un peu la retenue (Holdback Increase) pour compenser le poids de la tige ajoutée', 'Pulldown/Holdback layer: raise the holdback a little (Holdback Increase) to offset the weight of the added rod'), ok: (c) => c.s.holdback > 0 && chargeBonne(c), page: 234 },
       { t: e('Air de forage, eau ; rotation et avance jusqu’au contact : percussion', 'Drill air, water; rotation and feed down to contact: percussion'), ok: (c) => c.e.percussion && c.s.air && c.s.eau, page: 202 },
       { t: e('Drill Lock, puis forer jusqu’en fin de course', 'Drill Lock, then drill to the end of the stroke'), ok: (c) => c.vu('fin-course'), page: 234 },
       { t: e('Désactiver Drill Lock : l’avance recule pendant deux secondes', 'Turn Drill Lock off: the feed backs off for two seconds'), ok: (c) => !c.s.lock && c.apres('recul', 'fin-course') && c.train.E.recul === 0, page: 233 },
