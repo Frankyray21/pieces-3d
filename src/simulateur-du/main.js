@@ -498,6 +498,9 @@ async function demarrer() {
       def.swingCible = swingDeg * DEG;
     }
     if (['forage', 'fin-marteau', 'fore', 'forage-en-cours', 'train-range'].includes(depart)) poseForage(depart, def?.tiges ?? 1);
+    // roche fracturée atteinte après quelques secondes de forage, à toute vitesse d'essai (de 4 à 7 s à ×10) ; 70 cm au
+    // plus : il reste de la course pour reprendre après le nettoyage
+    if (def?.fracture) train.fracturer(Math.min(0.7, train.E.vitesse * (0.04 + Math.random() * 0.03)));
     // console : état laissé par l'étape précédente de la procédure
     if (depart === 'fin-marteau') Object.assign(eris.s, { mode: 'drill', manual: true });
     // trou foré : état laissé par la p. 204, étapes 1-2 (méplats alignés, rotation arrêtée, trou rincé à l'air et à
@@ -1512,7 +1515,7 @@ async function demarrer() {
     // une pause.
     const E = train.E, s = eris.s;
     const air = (s.air || s.collar) && s.compresseur && !s.estop && !!E.trou && (E.percussion || train.dansTrou());
-    if (effets.maj(dt, { air, percussion: E.percussion, kEau: Math.min(1, train.debitEau(s) / EAU_LPM_MIN), trou: E.trou })) rendu.demander();
+    if (effets.maj(dt, { air, percussion: E.percussion, kEau: Math.min(1, train.debitEau(s) / EAU_LPM_MIN), trou: E.trou, debris: E.debris })) rendu.demander();
     lavage?.pas(dt);
     return bouge;
   }
@@ -1660,11 +1663,14 @@ async function demarrer() {
     const nbN = (x) => `${(Math.round(x / 100) * 100).toLocaleString(en() ? 'en-CA' : 'fr-CA')} N`;
     const poids = S.power && S.mode === 'drill' && S.manual && couche === 'pulldown-holdback';
     if (S.lock) train_.unshift(`${Math.round(e.rpmReglee)} ${en() ? 'rpm' : 'tr/min'}`);
+    // trou qui se bloque : la pression de rotation à surveiller (p. 240), en psi comme sa jauge à l'écran ERIS
+    const rot = def?.fracture && S.power;
     const html = `${S.power && S.mode === 'setup' ? cases([['Dump', deg(S.dump <= 90 ? S.dump : S.dump - 180)], ['Swing', deg(S.swing)]])
       : couche === 'hole' ? cases([['Preset Depth', pi(S.preset)], ['Actual Depth', pi(S.profondeur)]])
       : couche === 'carousel-water' ? cases([['Water Flow', `${Math.round(S.debitEau)} %`], [esc(t('profondeur')), pi(d / PI_M)]])
       : `<span><i>${esc(t('profondeur'))}</i><b>${(d / PI_M).toFixed(1)} ${en() ? 'ft' : 'pi'}</b><small>${d.toFixed(2)} m</small></span>
       ${poids ? `<span><i>${esc(t({ fr: 'Abaissement', en: 'Pulldown' }))}</i><b>${Math.round(S.pulldown)} %</b><small>${nbN(e.chargeReglee)}</small></span>`
+    : rot ? `<span><i>${esc(t({ fr: 'Pression rotation', en: 'Rotation pressure' }))}</i><b>${Math.round((e.pRot * 14.5038) / 10) * 10} psi</b></span>`
     : `<span><i>${esc(t('tiges'))}</i><b>${e.tigesTrou}</b><small>${e.carrousel}/17</small></span>`}`}
       <span class="cyc" title="${esc(train_.join(' · '))}"><i>${esc(t('train'))}</i><b>${esc(train_.slice(0, 3).join(' · ') || '—')}</b></span>`;
     if (html !== dernierEtat) { dernierEtat = html; $('#etat').innerHTML = html; }

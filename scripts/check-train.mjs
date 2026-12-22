@@ -704,5 +704,55 @@ sequence = 'déblais du trou (p. 186)';
   if (echecs === e0) console.log(`✓ déblais : bourrelet ouvert (bouche à ${mm(bouche)}) qui grossit sans reculer (rayon ${mm(m0.rMax)} → ${mm(m2.rMax)}, crête ${mm(m2.h)}), mouillé par l'eau seulement (${m2.m.toFixed(2)})`);
 }
 
+// ---------------------------------------------------------------- 11 — trou qui se bloque (p. 240, 241)
+// signes : débris qui diminuent, pression de rotation qui monte, pénétration qui baisse ; le trou se nettoie taillant
+// décollé et tête en rotation, avec ou sans air, jamais sans rotation ; frapper de nouveau avant est signalé
+sequence = 'trou qui se bloque (p. 240, 241)';
+{
+  const e0 = echecs, forage = { mode: 'drill', manual: true, air: true, eau: true, lock: true, pulldown: 15 };
+  const psi = (b) => `${Math.round(b * 14.5038)} psi`;
+  const bloque = (sec) => {
+    positionForage();
+    train.depart('forage-en-cours');
+    s = Object.assign(s0(), forage);
+    train.E.vitesse = 1;
+    arret(1);
+    const sain = { p: train.E.pRot, taux: train.E.taux, debris: train.E.debris };
+    train.fracturer(0.02);
+    const t0 = t;
+    for (let k = 0; k < 10 / DT && !vu(t0, 'blocage'); k++) pas({});
+    verifier(vu(t0, 'blocage') && train.profondeur() > 0.02, 'roche fracturée atteinte : le trou commence à se bloquer');
+    for (let k = 0; k < sec / DT; k++) pas({});
+    return { t0, sain };
+  };
+  const { t0, sain } = bloque(4);
+  verifier(sain.debris === 1 && train.E.pRot > 1.6 * sain.p && train.E.debris < 0.5 && train.E.taux < 0.9 * sain.taux, `après 4 s : ${psi(sain.p)} → ${psi(train.E.pRot)}, débris ${train.E.debris.toFixed(2)}, pénétration ${mmS(sain.taux)} → ${mmS(train.E.taux)}`);
+  const signes = `${psi(sain.p)} → ${psi(train.E.pRot)} et débris à ${Math.round(100 * train.E.debris)} % en 4 s`;
+  // rien fait : train coincé, plus de débris ni d'avance, sous le seuil de l'antiblocage (p. 230)
+  for (let k = 0; k < 20 / DT && !vu(t0, 'coince'); k++) pas({});
+  verifier(vu(t0, 'coince') && train.E.debris === 0 && train.E.taux === 0 && train.E.pRot < P_ANTIBLOCAGE, `rien fait : train coincé (${psi(train.E.pRot)}, débris ${train.E.debris})`);
+  // percussion coupée, avance reculée sans rotation : rien ne se nettoie, c'est signalé ; avec la rotation, le trou se nettoie
+  s.lock = false;
+  for (let k = 0; k < 6 / DT; k++) pas({ avance: -0.3 });
+  verifier(train.E.bouchon === 1 && vu(t0, 'sans-rotation'), `recul sans rotation : bouchon ${train.E.bouchon.toFixed(2)}, signalé ${vu(t0, 'sans-rotation')}`);
+  const t1 = t;
+  for (let k = 0; k < 20 / DT && !vu(t1, 'trou-propre'); k++) pas({ rotation: 1 });
+  const net = t - t1;
+  verifier(vu(t1, 'trou-propre') && train.E.debris === 1 && train.E.blocage === 0 && !vu(t0, 'force'), `rotation, taillant décollé : trou propre en ${net.toFixed(1)} s`);
+  // repris sans nettoyer : signalé
+  const B = bloque(4);
+  s.lock = false;
+  for (let k = 0; k < 2.2 / DT; k++) pas({});
+  s.lock = true;
+  for (let k = 0; k < 2 / DT && !vu(B.t0, 'force'); k++) pas({});
+  verifier(vu(B.t0, 'force'), 'percussion remise avant le nettoyage : signalée');
+  // sans air de rinçage : plus long, mais possible (p. 241)
+  s.lock = false; s.air = false; s.eau = false;
+  const t2 = t;
+  for (let k = 0; k < 30 / DT && !vu(t2, 'trou-propre'); k++) pas({ rotation: 1, avance: rig.get('feed') < -0.4 ? -0.3 : 0 });
+  verifier(vu(t2, 'trou-propre'), 'sans air de rinçage, la rotation nettoie aussi');
+  if (echecs === e0) console.log(`✓ trou qui se bloque : ${signes}, train coincé si rien n'est fait, nettoyé en ${net.toFixed(0)} s taillant décollé et tête en rotation seulement`);
+}
+
 console.log(echecs ? `✕ ${echecs} écart(s)` : `✓ train de tiges conforme aux procédures (${n} étapes, ${Math.round(t)} s simulées)`);
 process.exit(echecs ? 1 : 0);

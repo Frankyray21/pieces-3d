@@ -152,6 +152,8 @@ const J = {
   faible: e('jusqu’à 5 % ou moins dans le bandeau', 'until the status bar reads 5% or less'),
   charge: e('jusqu’à 10 500 N environ dans le bandeau', 'until the status bar reads about 10,500 N'),
   tours: e('jusqu’à une rotation de 45 à 52 tr/min dans le bandeau', 'until the status bar reads 45 to 52 rpm'),
+  decolle: e('taillant décollé du fond, sans arrêter la rotation', 'bit off bottom, without stopping the rotation'),
+  nettoie: e('jusqu’à ce que les débris ressortent et que la pression de rotation retombe', 'until the cuttings come out again and the rotation pressure drops'),
   retenue: e('un petit coup : la charge du bandeau reste près de 10 500 N', 'one short push: the load in the status bar stays near 10,500 N'),
   range: e('jusqu’à ce que le marteau soit rangé dans le centreur', 'until the hammer is stored in the centralizer'),
   rentree: e('jusqu’en butée (élinde rentrée)', 'to the stop (stinger retracted)'),
@@ -363,6 +365,17 @@ export const GUIDES = {
     [SANS_ALARME, B('compressor', false)],
     [SANS_ALARME, B('compressor', false), B('hydraulic-pump', false)],
     [P(false)],
+  ],
+  // trou qui se bloque (p. 241). La bulle laisse d'abord l'apprenant voir les signes : elle ne montre Drill Lock qu'au bout
+  // de quelques secondes (bouchon à 30 %, train.js). Reculer et nettoyer avec ou sans air : rien d'imposé.
+  blocage: [
+    [TP(AVANT, 'drill-lock', { garde: true, fait: (c) => c.s.lock || c.vu('blocage') }),
+      B('drill-lock', false, { garde: true, fait: (c) => !c.s.lock || !(c.e.bouchon > 0.3),
+        note: e('Les débris diminuent et la pression de rotation monte : le trou se bloque (p. 240, 241).', 'The cuttings decrease and the rotation pressure rises: the hole is blocking up (p. 240, 241).') })],
+    [A(['rotation-forward', 'feed-reverse'], { lent: true, jusqua: J.decolle })],
+    [A('rotation-forward', { jusqua: J.nettoie })],
+    [G_MANUEL, G_AIR, G_EAU, A(AVANT, { lent: true, jusqua: J.contact })],
+    [TP(AVANT, 'drill-lock', { garde: true }), R('R')],
   ],
   alarme: [
     [],

@@ -102,6 +102,7 @@ function lancer(id, { cote = null, alarme = 17 } = {}) {
     bissecte('ext', rig.bodies.get('ext').max, rig.bodies.get('ext').min, () => groundClearance(rig, 'ext') < 0.01);
     for (const c of ['L', 'R']) for (const a of [`stingDn${c}`, `stingUp${c}`]) { bissecte(a, 0, rig.bodies.get(a).max, () => pilote.jeuElinde(a) <= 0); pilote.poserAppui(a); }
     train.depart(def.depart, def.tiges ?? 1);
+    if (def.fracture) train.fracturer(0.1);
   }
   eris.preparer(def.console === 'eteint' ? 'eteint' : 'pret');
   if (def.reglages) Object.assign(s, def.reglages); // laissés par le trou précédent (main.js)
@@ -215,7 +216,7 @@ function suivre(B, { max = 1500, incident = null } = {}) {
 
 const a = (k) => (B) => B.partie.etape === k - 1; // à l'étape k (numérotée comme à l'écran)
 const cas = [
-  ...['deplacer', 'mise-en-place', 'forer', 'ajouter', 'remonter', 'replier', 'alarme', 'urgence'].map((id) => ({ nom: id, id, propre: true })),
+  ...['deplacer', 'mise-en-place', 'forer', 'ajouter', 'remonter', 'replier', 'blocage', 'alarme', 'urgence'].map((id) => ({ nom: id, id, propre: true })),
 ];
 
 // ---------------------------------------------------------------- fausses manœuvres
@@ -294,6 +295,14 @@ cas.push(
       return true;
     };
   })() },
+  // trou qui se bloque (p. 241) : réagir tard, pousser avant d'avoir nettoyé ou reculer sans tourner coûte des points ;
+  // l'air de rinçage n'est pas indispensable pour dégager le train
+  { nom: 'percussion gardée jusqu’au train coincé', id: 'blocage', faute: 'coince', echec: true, incident: (B) => (B.ctx.vu('coince') ? true : B.ctx.vu('blocage') ? 'main' : false) },
+  { nom: 'avance poussée avant d’avoir nettoyé', id: 'blocage', faute: 'force', incident: pousser(a(2), (B) => [['R', sensDe(B, 'rotation-forward')[1], sensDe(B, 'feed-forward')[2]]], 4) },
+  { nom: 'avance reculée sans rotation', id: 'blocage', faute: 'sans-rotation', incident: tenir(a(2), 'feed-reverse', 3) },
+  { nom: 'Drill Lock coupé avant le blocage', id: 'blocage', propre: true, incident: faire((B) => B.partie.temps > 2, (B) => { if (B.ctx.vu('blocage')) throw new Error('trou déjà bloqué'); B.eris.bouton('R', 'drill-lock'); }) },
+  { nom: 'trou nettoyé sans air', id: 'blocage', propre: true, incident: faire(a(2), (B) => { for (const x of ['water', 'drill-air']) B.eris.bouton('R', x); if (B.s.air || B.s.eau) throw new Error('air ou eau encore ouverts'); }) },
+  { nom: 'arrêt d’urgence dans un trou qui se bloque', id: 'blocage', faute: 'estop', incident: estop((B) => B.ctx.vu('blocage')) },
   // l'aide est resté sur le trajet (p. 161, étape 4) : la bulle le fait écarter ; dit libre trop vite, la zone reste à vérifier
   { nom: 'l’aide devant la foreuse', id: 'deplacer', cote: 'devant', propre: true },
   { nom: 'l’aide derrière la foreuse, voie dite libre', id: 'deplacer', cote: 'derriere', faute: 'zone-manque', incident: (B) => {

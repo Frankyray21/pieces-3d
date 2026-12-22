@@ -553,6 +553,38 @@ export const SCENARIOS = [
     ],
   },
   {
+    // trou qui se bloque en terrain fracturé (p. 239 à 241 ; train.js, bloquer) : signes, percussion coupée, avance reculée
+    // en tournant, trou nettoyé, reprise
+    id: 'blocage', page: 241, icone: '🕳️',
+    titre: e('Dégager un trou qui se bloque', 'Clear a hole that is blocking up'),
+    desc: e('Forage en cours. Un peu plus bas, la roche est fracturée : le trou va se bloquer. Surveiller les débris qui sortent du trou et la pression de rotation. Au premier signe : couper la percussion, reculer doucement l’avance en gardant la rotation, nettoyer le trou, puis reprendre (p. 239 à 241).',
+      'Drilling in progress. A little deeper, the rock is fractured: the hole is going to block up. Watch the cuttings coming out of the hole and the rotation pressure. At the first sign: stop the percussion, reverse the feed gently while keeping the rotation on, clean the hole, then resume (p. 239 to 241).'),
+    depart: 'forage-en-cours', console: 'pret', fracture: true,
+    etapes: [
+      // p. 240 : une hausse de la pression de rotation indique un blocage ; p. 241 : débris qui diminuent, inverser l'avance
+      // et désactiver l'impact immédiatement (Drill Lock coupé, la percussion s'arrête : p. 233, étape 15)
+      { t: e('Surveiller les débris et la pression de rotation. Débris qui diminuent, pression qui monte : désactiver Drill Lock tout de suite, la percussion s’arrête (p. 240, 241)', 'Watch the cuttings and the rotation pressure. Fewer cuttings, rising pressure: turn Drill Lock off at once, the percussion stops (p. 240, 241)'), ok: (c) => c.vu('blocage') && !c.s.lock, page: 241 },
+      // 15 cm : valeur du simulateur (le manuel n'en donne pas), au-delà du recul automatique de deux secondes
+      { t: e('Reculer doucement l’avance en gardant la rotation : taillant décollé du fond de 15 cm ou plus', 'Reverse the feed gently while keeping the rotation on: bit 15 cm or more off bottom'), ok: (c) => c.vu('trou-propre') || (c.e.hFond >= 0.15 && c.e.rpm > 5), page: 241 },
+      { t: e('Garder la rotation jusqu’à ce que les débris ressortent et que la pression de rotation retombe', 'Keep the rotation on until the cuttings come out again and the rotation pressure drops'), ok: (c) => c.vu('trou-propre'), page: 241 },
+      { t: e('Trou propre : redescendre lentement en tournant, jusqu’au contact ; la percussion reprend', 'Clean hole: feed back down slowly while rotating, until contact; the percussion starts again'), ok: (c) => c.vu('trou-propre') && c.e.percussion, page: 233 },
+      { t: e('Drill Lock, puis forer 20 cm : les débris sortent, la pression de rotation reste basse', 'Drill Lock, then drill 20 cm: the cuttings come out, the rotation pressure stays low'), ok: (c) => c.vu('trou-propre') && c.s.lock && c.e.profondeur >= c.e.propre + 0.2, page: 145 },
+    ],
+    fautes: [
+      // 35 points, comme l'arrêt de fin de quart (« Replier ») : le train coincé, le scénario est à reprendre
+      { id: 'coince', pts: 35, evt: 'coince', page: 241,
+        t: e('Percussion gardée trop longtemps dans un trou qui se bloque : le train s’est coincé (p. 241)', 'Percussion kept on too long in a hole that is blocking up: the string got stuck (p. 241)'),
+        geste: e('Dès que les débris diminuent ou que la pression de rotation monte : désactiver Drill Lock et reculer l’avance.', 'As soon as the cuttings decrease or the rotation pressure rises: turn Drill Lock off and reverse the feed.') },
+      { id: 'force', pts: 20, repete: true, max: 2, evt: 'force', page: 241,
+        t: e('Avance poussée et percussion remise dans un trou pas encore nettoyé (p. 241)', 'Feed pushed and percussion turned back on in a hole that is not clean yet (p. 241)'),
+        geste: e('Garder le taillant décollé et la rotation active jusqu’à ce que les débris ressortent, puis redescendre.', 'Keep the bit off bottom and the rotation on until the cuttings come out again, then feed back down.') },
+      { id: 'sans-rotation', pts: 10, evt: 'sans-rotation', page: 241,
+        t: e('Avance reculée sans rotation dans un trou qui se bloque (p. 241)', 'Feed reversed without rotation in a hole that is blocking up (p. 241)'),
+        geste: e('Manette droite en bas à gauche : avance en marche arrière et rotation vers l’avant ensemble.', 'Right joystick down and left: feed reverse and forward rotation together.') },
+      F.aSec, F.eauAvantAir, F.eauAir, F.matTrain, F.toit, F.estop,
+    ],
+  },
+  {
     id: 'alarme', page: 130, icone: '⚠',
     titre: e('Réagir à une alarme', 'Respond to an alarm'),
     desc: e('Forage en cours. Une alarme va se déclencher : la lire dans la couche Error, faire taire le signal, trouver la cause. Avant que quelqu’un touche à la foreuse : tout arrêter avec les boutons, faire cadenasser, faire purger l’air ou l’huile (p. 47 à 50). Faire corriger, retirer le verrou, réinitialiser, puis redémarrer.',
