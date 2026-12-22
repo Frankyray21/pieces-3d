@@ -1,7 +1,8 @@
 // P03 : manipulateur de tiges RHS, dans le repère de la glissière (s = X depuis le flasque avant, axe du forage à Y = Z = 0).
 import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
-import { prise, prisePosee, male, presseEtoupe, flexible, filer, tubeRigide } from './boyaux.js';
+import { prise, prisePosee, monter, male, presseEtoupe, flexible, filer, nappe, tubeRigide } from './boyaux.js';
+import { gaine } from '../_commun/raccords.js';
 import { M, V3, fondre, arrondi, toleXY, toleZY, oblong, rect, vis, tubeRectX, plaqueMain, plaqueLevage, traits, texte } from './base.js';
 
 const { at, group, box, cyl } = S;
@@ -222,8 +223,8 @@ function commutateur() {
   g.add(box(0.012, 0.15, 0.05, 'plastic', { r: 0.002, pos: [x1 + 0.022, -0.5, 0.9] }));
   for (let i = 0; i < 7; i++) for (const d of [-0.011, 0.011]) g.add(box(0.004, 0.011, 0.012, M.trou, { pos: [x1 + 0.028, -0.56 + i * 0.02, 0.9 + d] }));
   // presse-étoupes : deux câbles vers le support, un vers les bobines du bloc de valves ; le quatrième trou est bouché
-  const ge = [[-0.53, 0.83], [-0.57, 0.8], [-0.49, 0.8]].map(([y, z]) => { const p = presseEtoupe(prise([x1 + 0.017, y, z], [1, 0, 0]), 0.0055); g.add(p.objet); return { p: p.p, d: p.d }; });
-  g.add(S.bolt(0.018, 0, 'plastic', { axis: 'x', pos: [x1 + 0.017, -0.53, 0.76] }));
+  const ge = [[-0.535, 0.8], [-0.572, 0.775], [-0.497, 0.775]].map(([y, z]) => { const p = presseEtoupe(prise([x1 + 0.017, y, z], [1, 0, 0]), 0.0055); g.add(p.objet); return { p: p.p, d: p.d }; });
+  g.add(S.bolt(0.018, 0, 'plastic', { axis: 'x', pos: [x1 + 0.017, -0.542, 0.745] }));
   g.add(at(S.nameplate(0.1, 0.055), [(x0 + x1) / 2, -0.34, 0.9555]), at(group(at(traits([[-0.02, -0.022, 0.006, 0.004], [0.006, 0.004, -0.008, 0.002], [-0.008, 0.002, 0.012, 0.028]], 0.004, M.encre), [0, 0, 0.0012]), box(0.075, 0.075, 0.001, J)), [(x0 + x1) / 2, -0.46, 0.9558]));
   g.add(cyl(0.022, 0.004, M.trou, { axis: 'z', pos: [x0 + 0.05, -0.55, 0.9555], seg: 20 }));
   g.userData.ge = ge;
@@ -265,12 +266,12 @@ export default function P03(api, opts = {}) {
   PLATINE.forEach(([y, z], i) => h.add(flexible(sg[i], prise([SP + 0.004, y, z], [1, 0, 0]), RF, { libres: [{ k: 0.42 + (i % 3) * 0.03 }] })));
   // pince à cordon : deux flexibles bridés sur le rail de l'entretoise, par-dessus le flasque avant, le long de la console grise
   CORDON.forEach((q, i) => {
-    const z = 0.592 - i * 0.0155, rail = [1.95, 2.05, 2.2, 2.35, 2.47].map((x) => [x, -0.003, z]), tete = [[1.55, 0.06 - i * 0.03, 0.572], [1.64, 0.066 - i * 0.008, 0.6 - i * 0.004], [1.73, 0.06, 0.6 - i * 0.0155]];
+    const z = 0.592 - i * 0.0155, rail = [1.95, 2.05, 2.2, 2.35, 2.47].map((x) => [x, -0.003, z]), tete = [[1.55, 0.066 - i * 0.032, 0.575], [1.64, 0.08 - i * 0.023, 0.604 - i * 0.012], [1.73, 0.07 - i * 0.009, 0.601 - i * 0.0165]];
     h.add(flexible(q, sg[6 + i], RF, { via: [tete, rail], libres: [{ k: 0.42 }, { k: 0.35 }, { k: 0.45 }] }));
   });
   for (const x of [2.0, 2.2, 2.42]) h.add(box(0.022, 0.004, 0.044, 'zinc', { r: 0.001, pos: [x, 0.0065, 0.5845] }), box(0.022, 0.018, 0.003, 'zinc', { pos: [x, -0.001, 0.6055] }), box(0.022, 0.018, 0.003, 'zinc', { pos: [x, -0.001, 0.5635] }));
   // support des raccordements sous le chariot : pression et retour ressortent vers l'extérieur
-  const sup = new THREE.Group(), of = { pes: pes.toArray(), sol: null, courbe: 9, boites: [[2.1, 2.93, -0.41, -0.28, 0.675, 0.77], [1.79, 2.105, -0.61, -0.2, 0.61, 0.96], [1.55, 2.13, -0.64, -0.36, 0.48, 0.615]] };
+  const sup = new THREE.Group();
   hf.add(sup);
   // dessous du support : raccords mâles des flexibles de la foreuse, presse-étoupes de son câble et de la commande à deux mains (P17)
   const bas = [0, 1].map((i) => male(prise([1.93 + i * 0.05, YB - 0.34, ZB - 0.005], [0, -1, 0]), 0.0125)), pf = presseEtoupe(prise([1.885, YB - 0.34, ZB + 0.03], [0, -1, 0]), 0.0075);
@@ -278,13 +279,13 @@ export default function P03(api, opts = {}) {
   sup.add(...bas.map((m) => m.objet), pf.objet, pm.objet);
   const arrivee = bas.map((m) => m.q), entreeFil = { p: pf.p, d: pf.d };
   // pression et retour : du support au coffret, en boucle derrière le commutateur (laisse pivoter le bras)
-  const T2 = new THREE.Matrix4().makeTranslation(0, PIV[0], PIV[1]).multiply(new THREE.Matrix4().makeRotationX(a * 0.55)).multiply(new THREE.Matrix4().makeTranslation(0, -PIV[0], -PIV[1]));
-  const mi = (p) => V3(p).applyMatrix4(T2), eg = (q) => prisePosee(prisePosee(q, mG), T);
-  ENTREES.forEach((q, i) => hf.add(flexible(prise([1.945 + i * 0.045, YB - 0.245, ZB + 0.075], [0, 0, 1]), eg(q), 0.0105, { libres: [{ ...of, mou: 1.04, via: [[2.07 + i * 0.045, YB - 0.23, 0.745 + i * 0.01], [2.19 + i * 0.03, -0.6, 0.835 + i * 0.015], mi([2.2 + i * 0.028, -0.4, 0.86 + i * 0.01]), mi([2.205 + i * 0.026, -0.25, 0.81])] }] })));
+  const eg = (q) => prisePosee(prisePosee(q, mG), T), mi = (x, y, z, f) => { const c = Math.cos(a * f), q = Math.sin(a * f), u = y - PIV[0], w = z - PIV[1]; return V3([x, PIV[0] + u * c - w * q, PIV[1] + u * q + w * c]); };
+  const dp = [0, 1].map((i) => monter(prise([1.945 + i * 0.045, YB - 0.245, ZB + 0.075], [0, 0, 1]), 0.0105)), fp = ENTREES.map((q) => monter(eg(q), 0.0105));
+  nappe(dp.map((e, i) => ({ a: e, b: fp[i], r: 0.0105 })), { libre: { par: [[2.0, -0.757, 0.72], [2.06, -0.76, 0.797], [2.118, -0.72, 0.85], [2.146, -0.64, 0.88], [2.148, -0.54, mi(0, -0.54, 0.885, 0.1).z], mi(2.141, -0.42, 0.862, 0.3), mi(2.136, -0.32, 0.83, 0.6), mi(2.141, -0.25, 0.795, 0.85), mi(2.166, -0.206, 0.762, 1)] } }).forEach((l, i) => hf.add(gaine(l, 0.0105), dp[i].objet, fp[i].objet));
   // câbles : du commutateur à la boîte grise du support, et aux bobines du bloc de valves
   const boite = [-0.685, -0.725].map((y) => presseEtoupe(prise([1.835, y, ZB + 0.07], [0, 0, 1]), 0.0055));
-  co.userData.ge.slice(0, 2).forEach((q, i) => hf.add(filer(q, boite[i], 0.0055, { libres: [{ par: (i ? [[2.135, -0.575, 0.797], [2.15, -0.605, 0.79], [2.14, -0.645, 0.78], [2.1, -0.672, 0.76], [2.01, -0.683, 0.72], [1.91, -0.7, 0.67], [1.857, -0.718, 0.625]] : [[2.137, -0.536, 0.827], [2.156, -0.565, 0.82], [2.148, -0.607, 0.81], [2.105, -0.638, 0.785], [2.0, -0.652, 0.735], [1.9, -0.67, 0.68], [1.855, -0.681, 0.63]]) }] })));
-  const ef = eg(ENTREE_FIL); hf.add(filer(co.userData.ge[2], presseEtoupe(ef, 0.0055), 0.0055, { libres: [{ ...of, mou: 1.03, courbe: 9, via: [mi([2.17, -0.42, 0.82]), mi([2.2, -0.34, 0.81])] }] }));
+  co.userData.ge.slice(0, 2).forEach((q, i) => hf.add(filer(q, boite[i], 0.0055, { libres: [{ par: (i ? [[2.135, -0.577, 0.772], [2.15, -0.607, 0.765], [2.14, -0.647, 0.755], [2.1, -0.673, 0.738], [2.01, -0.684, 0.705], [1.91, -0.7, 0.66], [1.857, -0.718, 0.622]] : [[2.137, -0.541, 0.797], [2.156, -0.57, 0.79], [2.148, -0.61, 0.78], [2.105, -0.638, 0.76], [2.0, -0.652, 0.715], [1.9, -0.67, 0.665], [1.855, -0.681, 0.625]]) }] })));
+  const ef = eg(ENTREE_FIL); hf.add(filer(co.userData.ge[2], presseEtoupe(ef, 0.0055), 0.0055, { libres: [{ k: 0.45 }] }));
   const hj = fondre(h), hg = group(hj); hg.applyMatrix4(T);
   api.part('J', group(hg, fondre(hf)), [0.05, 0.25, 0.3]);
   if (!opts.sansTige) api.part('T', fondre(tigeN(1.255)), [0.2, 0.1, -0.5]);

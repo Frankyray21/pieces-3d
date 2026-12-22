@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
 import { M, V3, fondre, arrondi, toleXY, toleZY, oblong, rect, vis, tubeRectX, tubeRectZ, verin, chaine, texte } from './base.js';
-import { prise, prisePosee, monter, flexible, presseEtoupe, filer, portee, toron, gaineSpiralee, semis } from './boyaux.js';
+import { prise, prisePosee, monter, flexible, presseEtoupe, filer, portee, toron, nappe, gaineSpiralee, semis } from './boyaux.js';
 import { gaine } from '../_commun/raccords.js';
 
 const { at, group, box, cyl } = S;
@@ -36,10 +36,10 @@ const XP = -0.008;
 export const CAPOT = (() => {
   const q = (y, z) => prise([XP, y, z], [1, 0, 0]);
   return {
-    P1: q(0.62, -0.575), T: q(0.55, -0.575), eau: q(0.485, -0.575), LS: q(0.435, -0.575), cablePU: q(0.375, -0.575),
-    A: q(0.605, -0.505), B: q(0.55, -0.505), pilote: q(0.5, -0.505), mandrin: q(0.6, -0.45), porteTige: q(0.55, -0.45), drain: q(0.5, -0.45),
+    LS: q(0.655, -0.575), P1: q(0.605, -0.575), T: q(0.535, -0.575), eau: q(0.465, -0.575), cablePU: q(0.39, -0.575),
+    mandrin: q(0.61, -0.505), A: q(0.56, -0.505), B: q(0.5, -0.505), drain: q(0.605, -0.45), pilote: q(0.555, -0.45), porteTige: q(0.505, -0.45),
     avance: [q(0.62, -0.395), q(0.575, -0.395)], tableau: q(0.325, -0.395), palan: [q(0.62, -0.335), q(0.575, -0.335)],
-    RHP1: q(0.41, -0.335), RHT1: q(0.36, -0.335), cableRHS: q(0.315, -0.335),
+    cableRHS: q(0.42, -0.335), RHP1: q(0.375, -0.335), RHT1: q(0.325, -0.335),
     positionneur: [[-0.72, 0.5, 0.43], [-0.86, 0.42, 0.35], [-0.79, 0.54, 0.47]].map(([x, ...ys]) => ys.map((y) => prise([x, y, -0.25], [0, 0, 1]))),
   };
 })();
@@ -464,7 +464,10 @@ function circuits(pose, R, src) {
   const voie = (k) => {
     const [zz, r] = VOIES[k], q = [], n = Math.max(2, Math.round(pose.roule / 0.2));
     for (let i = 0; i < n; i++) { const a = pose.roule * (1 - i / n); q.push([G0.x1 + (G0.R + r) * Math.sin(a), G0.y - G0.R + (G0.R + r) * Math.cos(a), zz]); }
-    if (k !== 'porteTige') return [...q, ...tour(0.0155 - r, G0.x1, rx + (k === 'mandrin' ? 0.215 : 0.362)).map(([x, y]) => [x, y, zz])].map(gl);
+    if (k !== 'porteTige') {
+      const t = tour(0.0155 - r, G0.x1, rx + (k === 'mandrin' ? 0.215 : 0.362)); if (k === 'mandrin') t.at(-1)[1] += 0.007; // passe au-dessus des autres
+      return [...q, ...t.map(([x, y]) => [x, y, zz])].map(gl);
+    }
     // porte-tige : quitte le guide vers la poutre et longe la glissière derrière les goussets du bac
     return [...q, [2.02, G0.y + r, zz], [1.95, G0.y + r, zz], [1.88, -0.432, -0.276], [1.8, -0.418, -0.254], [1.72, -0.405, -0.231], [1.65, -0.4, -0.2205], [1.55, -0.4, -0.2195], [1.3, -0.4, -0.2195], [1.02, -0.4, -0.2195], [0.75, -0.4, -0.2195], [0.5, -0.4, -0.2195], [0.43, -0.4, -0.2195]].map(gl);
   };
@@ -474,12 +477,14 @@ function circuits(pose, R, src) {
     porteTige: monter(prisePosee(PORTE, R.glissiere), 0.009, { vers: vd([0, -1, -0.25]) }),
   };
   // mandrin : le boyau sort de la chaîne, tourne à 8 rayons par-dessus les autres et redescend sur le mandrin
-  const arcMandrin = [[25, 0.151], [55, 0.166], [85, 0.18], [110, 0.189], [130, 0.1935]].map(([a, y]) => { const t = (a * Math.PI) / 180; return [0.215 + 0.08 * Math.sin(t), y, -0.334 - 0.08 * Math.cos(t)]; }).concat([[0.236, 0.188, -0.232], [0.209, 0.166, -0.196]]).map((p) => V3(p).applyMatrix4(mRot));
+  const arcMandrin = [[30, 0.158], [55, 0.17], [80, 0.181], [105, 0.189], [130, 0.1935]].map(([a, y]) => { const t = (a * Math.PI) / 180; return [0.215 + 0.08 * Math.sin(t), y, -0.334 - 0.08 * Math.cos(t)]; }).concat([[0.236, 0.188, -0.232], [0.209, 0.166, -0.196]]).map((p) => V3(p).applyMatrix4(mRot));
   const libres = { A: { k: 0.35 }, B: { k: 0.35 }, drain: { k: 0.3 }, pilote: { k: 0.3 }, porteTige: { k: 0.45 }, mandrin: { par: arcMandrin } };
   // du capot au guide : les six boyaux réunis sous une gaine spiralée noire
   const noms = Object.keys(VOIES), tenus = noms.map(voie), departs = noms.map((k) => monter(CAPOT[k], VOIES[k][1]));
   const dE = vd([Math.cos(pose.roule), -Math.sin(pose.roule), 0]), cE = [G0.x1 + (G0.R + 0.012) * Math.sin(pose.roule), G0.y - G0.R + (G0.R + 0.012) * Math.cos(pose.roule), -0.35];
-  const axe = portee({ p: [0.075, 0.55, -0.4775], d: [1, 0, 0] }, { p: gl(cE), d: dE }, 0.02, { L: 1.6, courbe: 9, sol: 0.2, boites: boites(0.025), via: plat ? [[0.36, 0.36, -0.46], [0.53, 0.38, -0.44], [0.62, 0.56, -0.42], [0.58, 0.8, -0.39], [0.42, 0.94, -0.365]] : [[0.3, 0.6, -0.46], [0.38, 0.85, -0.44], [0.3, 1.25, -0.41], [0.12, 1.65, -0.37]] });
+  const axe = portee({ p: [0.075, 0.555, -0.4775], d: [1, 0, 0] }, { p: gl(cE), d: dE }, 0.02, plat
+    ? { par: [[0.17, 0.537, -0.476], [0.27, 0.48, -0.468], [0.365, 0.434, -0.458], [0.465, 0.432, -0.447], [0.55, 0.48, -0.434], [0.6, 0.565, -0.42], [0.603, 0.67, -0.406], [0.555, 0.775, -0.392], [0.47, 0.86, -0.378], [0.37, 0.92, -0.365], [0.27, 0.957, -0.355]] }
+    : { par: [[0.16, 0.556, -0.476], [0.26, 0.586, -0.47], [0.34, 0.66, -0.46], [0.365, 0.77, -0.447], [0.345, 0.92, -0.43], [0.285, 1.1, -0.414], [0.2, 1.3, -0.397], [0.1, 1.48, -0.38], [0, 1.64, -0.366], [-0.085, 1.745, -0.356]] });
   const T = toron(semis(axe, 0.022), noms.map((k, i) => ({ a: departs[i], b: { p: tenus[i][0], d: dE }, r: VOIES[k][1] })), { t0: 0.2, t1: 0.74 });
   g.add(gaineSpiralee(T.coeur, T.R, M.gaineNoire));
   noms.forEach((k, i) => {
@@ -488,12 +493,18 @@ function circuits(pose, R, src) {
   });
 
   // vérin d'avance : sous la poutre dans deux brides, puis en pente jusqu'au capot
-  AVANCE.forEach((q, i) => {
-    const zz = i ? -0.075 : -0.103, l = [[2.42, -0.472], [2.5, -0.472], [2.6, -0.473], [2.7, -0.4775], [2.78, -0.486], [2.845, -0.4905]].map(([x, y]) => gl([x, y, zz]));
-    g.add(flexible(CAPOT.avance[i], prisePosee(q, R.glissiere), 0.011, { versB: vd([0, -0.72, -0.69]), via: [l], libres: [{ L: plat ? 1.12 : 1.72, courbe: 10, boites: boites(), sol: 0.25, via: plat ? [[0.3, 0.52, -0.38], [0.46, 0.62, -0.25], [0.5, 0.82, -0.14]] : [[0.22, 0.62, -0.39], [0.2, 1.05, -0.3], [0.02, 1.6, -0.18]] }, { k: 0.5 }] }));
-  });
+  const ra = 0.011, deuxBoyaux = (dep, arr, prolonge, libre) => { // paire du capot à deux raccords (ou brides), sans croisement
+    const l = nappe(dep.map((e, i) => ({ a: e, b: arr[i], r: ra })), { libre });
+    l.forEach((pts, i) => g.add(gaine(prolonge ? [...pts, ...prolonge(i)] : pts, ra), dep[i].objet));
+  };
+  const fonds = AVANCE.map((q) => monter(prisePosee(q, R.glissiere), ra, { vers: vd([0, -0.72, -0.69]) })); fonds.forEach((f) => g.add(f.objet));
+  const sous = [-0.103, -0.075].map((zz) => [[2.42, -0.472], [2.5, -0.472], [2.6, -0.473], [2.7, -0.4775], [2.78, -0.486], [2.845, -0.4905]].map(([x, y]) => gl([x, y, zz])));
+  deuxBoyaux(CAPOT.avance.map((q) => monter(q, ra)), sous.map((l) => ({ p: l[0], d: vd([-1, 0, 0]) })), (i) => [...sous[i].slice(1), ...portee({ p: sous[i][5], d: vd([1, 0, 0]) }, fonds[i], ra, { k: i ? 0.42 : 0.56 }).slice(1)],
+    { par: plat ? [[0.12, 0.588, -0.395], [0.22, 0.555, -0.394], [0.32, 0.51, -0.385], [0.41, 0.49, -0.36], [0.465, 0.52, -0.32], [0.48, 0.59, -0.27], [0.47, 0.68, -0.215], [0.452, 0.77, -0.165], [0.45, 0.85, -0.125], [0.464, 0.912, -0.101]]
+      : [[0.12, 0.598, -0.394], [0.2, 0.625, -0.388], [0.262, 0.69, -0.372], [0.285, 0.79, -0.35], [0.27, 0.95, -0.32], [0.215, 1.15, -0.285], [0.13, 1.36, -0.24], [0.02, 1.57, -0.195], [-0.09, 1.75, -0.155], [-0.17, 1.9, -0.12], [-0.19, 2.0, -0.1], [-0.173, 2.075, -0.091]] });
   // palan : pression et retour, derrière le tambour
-  PALAN.forEach((q, i) => g.add(flexible(CAPOT.palan[i], prisePosee(q, R.bras), 0.011, { versB: V3([1, 0, 0]).transformDirection(R.bras), libres: [{ mou: 1.02, courbe: 10, boites: boites(0, 0.17), sol: 0.25, via: [[0.22, 0.6 - i * 0.03, -0.325], [0.36 + i * 0.012, 0.57 - i * 0.035, -0.22], [0.42 + i * 0.012, 0.57 - i * 0.035, -0.03], [0.38 + i * 0.012, 0.64 - i * 0.03, 0.15], [0.25, 0.755 - i * 0.012, 0.222 + i * 0.036]] }] })));
+  const mp = PALAN.map((q) => monter(prisePosee(q, R.bras), ra, { vers: V3([1, 0, 0]).transformDirection(R.bras) })); mp.forEach((f) => g.add(f.objet));
+  deuxBoyaux(CAPOT.palan.map((q) => monter(q, ra)), mp, null, { mou: 1.02, courbe: 8, boites: boites(0.012, 0.16), sol: 0.25, via: [[0.22, 0.585, -0.325], [0.365, 0.555, -0.22], [0.43, 0.555, -0.03], [0.39, 0.625, 0.15], [0.25, 0.75, 0.24]] });
   // positionneur : deux boyaux par vérin, du flanc intérieur du capot au bloc de retenue
   src.positionneur.forEach((l, k) => l.forEach((q, j) => g.add(flexible(q, CAPOT.positionneur[k][1 - j], 0.009, { versA: [-1, 0.1, -0.2], raccordA: { coude: 45 }, libres: [{ k: 0.55 }] }))));
   return fondreBoyaux(g);
@@ -545,10 +556,11 @@ export default function P02(api, opts = {}) {
 
 /** Pression RHP1, retour RHT1 et câble : du capot des vannes au manipulateur, bridés sur la tôle derrière le pont tournant. */
 export function liaisonRHS(R, anc) {
-  const g = new THREE.Group(), plat = R.plat, lit = (x, y) => [[x, y, -0.2], [x, y, -0.05], [x, y, 0.1], [x, y, 0.24]], haut = plat ? [] : [[0.45, 0.5, 0.45], [0.36, 0.95, 0.5], [0.12, 1.32, 0.5]];
-  const suite = [{ k: 0.4 }, { mou: plat ? 1.03 : 1.04, courbe: 10, sol: 0.2, via: haut }];
-  anc.arrivee.forEach((q, i) => g.add(flexible(i ? CAPOT.RHT1 : CAPOT.RHP1, prisePosee(q, R.glissiere), 0.0125, { raccordB: { adapt: false }, via: [lit(0.4375 + i * 0.0275, 0.207)], libres: suite })));
-  g.add(filer(presseEtoupe(CAPOT.cableRHS, 0.0075), prisePosee(anc.cable, R.glissiere), 0.0075, { via: [lit(0.4512, 0.2215)], libres: suite }));
+  const g = new THREE.Group(), tenu = [[0.4512, 0.2215], [0.4375, 0.207], [0.465, 0.207]].map(([x, y]) => [-0.2, -0.05, 0.1, 0.24].map((z) => V3([x, y, z]))), rs = [0.0075, 0.0125, 0.0125];
+  const dep = [presseEtoupe(CAPOT.cableRHS, rs[0]), monter(CAPOT.RHP1, rs[1]), monter(CAPOT.RHT1, rs[2])], arr = [prisePosee(anc.cable, R.glissiere), ...anc.arrivee.map((q, i) => monter(prisePosee(q, R.glissiere), rs[1 + i], { adapt: false }))];
+  const l1 = nappe(dep.map((a, i) => ({ a, b: { p: tenu[i][0], d: V3([0, 0, -1]) }, r: rs[i] })), { libre: { k: 0.42 }, jeu: 0.001 });
+  const l2 = nappe(arr.map((b, i) => ({ a: { p: tenu[i][3], d: V3([0, 0, 1]) }, b, r: rs[i] })), { jeu: 0.001, libre: { mou: R.plat ? 1.03 : 1.04, courbe: 7, sol: 0.205, via: R.plat ? [] : [[0.45, 0.5, 0.45], [0.36, 0.95, 0.5], [0.12, 1.32, 0.5]] } });
+  l1.forEach((l, i) => { g.add(gaine([...l, ...tenu[i].slice(1, 3), ...l2[i]], rs[i], i ? 'hose' : 'rubber'), dep[i].objet); if (arr[i].objet) g.add(arr[i].objet); });
   for (const z of [-0.17, 0.21]) g.add(box(0.1, 0.008, 0.028, 'zinc', { r: 0.002, pos: [0.437, 0.2335, z] }), box(0.008, 0.042, 0.028, 'zinc', { r: 0.002, pos: [0.391, 0.2165, z] }), vis([[0.375, 0.199, z]], 0.012, 'y'), box(0.036, 0.005, 0.028, 'zinc', { r: 0.001, pos: [0.373, 0.1965, z] }));
   return fondre(g);
 }

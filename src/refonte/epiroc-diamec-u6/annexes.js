@@ -72,7 +72,7 @@ function carrosserie() {
   g.add(at(p, [-0.36, 0.36, -0.08]));
   // flexibles du groupe, derrière la cloison : pompe principale → P1, T → bloc du filtre de retour, pompe de service → refroidisseur
   g.add(flexible(prise([-0.53, 0.495, -0.035], [0, 0, 1]), prise([-0.855, 0.53, 0.235], [1, 0, 0]), 0.015, { libres: [{ k: 0.45 }] }));
-  g.add(flexible(prise([-0.855, 0.45, 0.235], [1, 0, 0]), prise([-0.81, 0.915, 0.12], [0, -1, 0]), 0.0125, { versA: [0, 1, -0.05], libres: [{ k: 0.45 }] }));
+  g.add(flexible(prise([-0.855, 0.45, 0.235], [1, 0, 0]), prise([-0.81, 0.915, 0.12], [0, -1, 0]), 0.0125, { versA: [0, 0.45, -0.9], libres: [{ k: 0.45 }] }));
   g.add(flexible(prise([-0.69, 0.46, -0.08], [0, 1, 0]), prise([-0.855, 0.37, 0.232], [1, 0, 0]), 0.009, { versA: [0, 0, 1], libres: [{ k: 0.45 }] }));
   return fondre(g);
 }

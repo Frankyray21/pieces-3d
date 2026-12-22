@@ -153,19 +153,32 @@ export function toron(axe, brins, { t0 = 0.22, t1 = 0.8, jeu = 0.0012 } = {}) {
   let phi = 0, note = 1e9;
   for (let k = -18; k <= 18; k++) { const f = (k * Math.PI) / 18, c = Math.cos(f), s = Math.sin(f); const e = M.reduce((z, p, i) => z + (p.x * c - p.y * s - B[i].x) ** 2 + (p.x * s + p.y * c - B[i].y) ** 2, 0) + 0.00012 * Math.abs(k); if (e < note) { note = e; phi = f; } }
   const cum = [0]; for (let i = 1; i <= n; i++) cum.push(cum[i - 1] + P[i].distanceTo(P[i - 1]));
-  const lignes = brins.map(() => []);
+  const Q = [];
   for (let i = 0; i <= n; i++) {
     const t = cum[i] / cum[n], f = phi * lisse(t), c = Math.cos(f), s = Math.sin(f), wa = 1 - lisse(t / t0), wb = lisse((t - t1) / (1 - t1));
-    const o = M.map((p, k) => { const m = { x: p.x * c - p.y * s, y: p.x * s + p.y * c }; return { x: m.x + (A[k].x - m.x) * wa + (B[k].x - m.x) * wb, y: m.y + (A[k].y - m.y) * wa + (B[k].y - m.y) * wb }; });
-    if ((wa > 0 && wa < 1) || (wb > 0 && wb < 1)) ecarter(o, R, jeu * 0.5, 40);
-    o.forEach((p, k) => lignes[k].push(P[i].clone().addScaledVector(U[i], p.x).addScaledVector(W[i], p.y)));
+    Q.push(M.map((p, k) => { const m = { x: p.x * c - p.y * s, y: p.x * s + p.y * c }; return { x: m.x + (A[k].x - m.x) * wa + (B[k].x - m.x) * wb, y: m.y + (A[k].y - m.y) * wa + (B[k].y - m.y) * wb }; }));
   }
-  lignes.forEach((l, k) => {
-    for (let j = 0; j < 10; j++) for (let i = 2; i < l.length - 2; i++) l[i].lerp(l[i - 1].clone().add(l[i + 1]).multiplyScalar(0.5), 0.5);
-    const a = V(brins[k].a.p), b = V(brins[k].b.p); l[0].copy(a); l[l.length - 1].copy(b);
-  });
+  // éventails des deux bouts : tour à tour on écarte ce qui se touche et on adoucit le long du boyau
+  for (let j = 0; j < 40; j++) {
+    for (let i = 1; i < n; i++) ecarter(Q[i], R, jeu, 3);
+    if (j < 39) for (let k = 0; k < brins.length; k++) for (let i = 1; i < n; i++) for (const e of ['x', 'y']) Q[i][k][e] += ((Q[i - 1][k][e] + Q[i + 1][k][e]) / 2 - Q[i][k][e]) * 0.5;
+  }
+  const lignes = brins.map((b, k) => Q.map((o, i) => P[i].clone().addScaledVector(U[i], o[k].x).addScaledVector(W[i], o[k].y)));
+  lignes.forEach((l, k) => { l[0].copy(V(brins[k].a.p)); l[n].copy(V(brins[k].b.p)); });
   const i0 = cum.findIndex((c) => c / cum[n] >= t0), i1 = cum.findIndex((c) => c / cum[n] >= t1);
-  return { lignes, R: Math.max(...M.map((p, i) => Math.hypot(p.x, p.y) + R[i])) + 0.0015, coeur: P.slice(Math.max(0, i0 - 1), i1 + 1) };
+  return { lignes, R: Math.max(...M.map((p, i) => Math.hypot(p.x, p.y) + R[i])) + 0.0015, coeur: P.slice(i0 + 2, i1 - 3) };
+}
+/**
+ * Boyaux de même parcours, côte à côte sans se croiser : une portée commune au centre (libre : réglages de portee), chacun à
+ * son rang. brins : [{ a, b, r }], bouts { p, d } déjà dans leur douille ou sur leur bride. Rend les points de chaque brin.
+ */
+export function nappe(brins, { libre = {}, t0 = 0.3, t1 = 0.7, jeu = 0.003 } = {}) {
+  const bout = (k) => { // plan commun, au-delà de tous les bouts
+    const d = V(brins[0][k].d).normalize(), c = brins.map((b) => V(b[k].p)), s = Math.max(...c.map((p) => p.dot(d))), m = new THREE.Vector3();
+    c.forEach((p) => m.add(p).addScaledVector(d, s - p.dot(d))); return { p: m.divideScalar(c.length), d };
+  };
+  const r = Math.max(...brins.map((b) => b.r));
+  return toron(semis(portee(bout('a'), bout('b'), r * 1.4, libre), Math.max(0.012, r * 1.8)), brins, { t0, t1, jeu }).lignes;
 }
 /** Gaine spiralée : bande plate enroulée, fin sillon entre les spires ; colliers de serrage aux deux bouts. */
 export function gaineSpiralee(pts, r, mat, { pas = 0.03, bande = 0.88, collier = 'plastic' } = {}) {

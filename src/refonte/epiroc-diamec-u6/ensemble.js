@@ -26,11 +26,11 @@ export default function P01(api) {
   // faisceau principal, sous gaine jaune : pression, retour, commande de cylindrée, eau et câble, chacun d'un seul tenant de la
   // cloison du groupe à la plaque du capot ; il tombe au sol, contourne la lisse du patin par le côté droit et remonte.
   const P = Object.fromEntries(Object.entries(pu.userData.view.anchors.ports).map(([k, q]) => [k, { p: V3(q.p).add(V3(PU)), d: V3(q.d) }]));
-  const dC = V3([0, -0.6, -0.8]), brins = [['P1', 0.019, 'P1'], ['T', 0.019, 'T'], ['LS', 0.007, 'LS'], ['eau', 0.0125, 'eau1']].map(([c, r, k]) => ({ r, a: monter(CAPOT[c], r, { vers: dC }), b: monter(P[k], r, { adapt: false }) }));
-  const pe = presseEtoupe(CAPOT.cablePU, 0.01), ca = { p: V3([0.104, 0.327, -0.64]), d: dC };
+  const dC = V3([0, -0.6, -0.8]), brins = [['LS', 0.007, 'LS'], ['P1', 0.019, 'P1'], ['T', 0.019, 'T'], ['eau', 0.0125, 'eau1']].map(([c, r, k]) => ({ r, a: monter(CAPOT[c], r, { vers: dC }), b: monter(P[k], r, { adapt: false }) }));
+  const pe = presseEtoupe(CAPOT.cablePU, 0.01), ca = { p: V3([0.104, 0.342, -0.64]), d: dC };
   brins.push({ r: 0.01, a: ca, b: P.cable });
-  const axe = portee({ p: [0.075, 0.4164, -0.6948], d: dC }, { p: [0.77, 0.42, -1.46], d: [-1, 0, 0] }, 0.024, { courbe: 9, mou: 1.02, sol: 0.024, via: [[0.13, 0.16, -0.88], [0.18, 0.055, -1.06], [0.3, 0.05, -1.27], [0.46, 0.1, -1.4], [0.62, 0.3, -1.455]] });
-  const T = toron(semis(axe, 0.024), brins, { t0: 0.2, t1: 0.78 });
+  const axe = portee({ p: [0.075, 0.4164, -0.6948], d: dC }, { p: [0.77, 0.4, -1.46], d: [-1, 0, 0] }, 0.024, { courbe: 9, mou: 1.02, sol: 0.024, via: [[0.13, 0.16, -0.88], [0.18, 0.055, -1.06], [0.3, 0.05, -1.27], [0.46, 0.1, -1.4], [0.62, 0.3, -1.455]] });
+  const T = toron(semis(axe, 0.024), brins, { t0: 0.2, t1: 0.72 });
   g.add(gaineSpiralee(T.coeur, T.R, M.gaine, { pas: 0.04 }));
   brins.forEach((q, i) => {
     g.add(gaine(i < 4 ? T.lignes[i] : [...pont(pe, { p: ca.p, d: dC.clone().negate() }, 0.02, 0.45), ...T.lignes[i].slice(1)], q.r, i < 4 ? 'hose' : 'rubber'));
