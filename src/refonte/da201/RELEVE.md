@@ -21,7 +21,7 @@ Le manuel n'offre qu'une nomenclature, sans dessin : les formes viennent des pho
 | Pivot de la grue ; tôle avant | x 1,70 ; x 2,00 | mesurée |
 | Intérieurs (moteur, pompe, distributeurs, réservoirs), dessous du châssis | gabarits | supposée |
 | Pied du pupitre (P09), hauteur 0,80 | — | supposée (seul le pupitre est photographié) |
-| Position des raccords cachés, tracé des boyaux sous le plateau | — | supposée |
+| Position des raccords cachés, tracé des boyaux sous le plateau et dans le module | — | supposée |
 
 Lecture des photos contre la nomenclature :
 - la « flèche » (P13) est une poutre télescopique horizontale sous le plateau ; la grue est posée à son bout ;
@@ -32,3 +32,22 @@ Lecture des photos contre la nomenclature :
 l'entrepreneur ; numéro d'unité omis ; extincteur et bonbonnes des photos omis (hors nomenclature) ;
 pupitre montré sur P09 seulement ; baie remplie de tiges.
 Les batteries, sans repère à la nomenclature, sont montrées sans étiquette derrière leur porte.
+
+## Circuit hydraulique (`circuit.js`)
+
+Le manuel ne donne que la nomenclature du schéma (P25), sans plan de tuyauterie. Chaque ligne va d'un orifice à l'autre ;
+« photo » = arrivées visibles, « supposé » = à confirmer sur la machine.
+
+| Lignes | Trajet | Source |
+|---|---|---|
+| Bras (34), 16 boyaux de 3/8 po | sept sections du distributeur Hiab → couronne, levage, rallonges, rotateur, poignets, pince | photo pour les arrivées ; ordre des sections lu sur la plaque, côtés A et B supposés |
+| Ombilical (36) : pression, retour, ligne pilote | distributeur Hiab → coupleurs de la cloison, enroulé sur les deux crochets du flanc gauche | photo ; nombre de tours et cloison inclinée supposés |
+| Module : aspiration, pression, retours, accumulateur | réservoir → pompe → filtre → collecteur → coupleurs et distributeur du poste ; retour par le refroidisseur | supposé |
+| Chenilles et stabilisateurs, 12 boyaux | six sections du distributeur du poste → moteurs et têtes des vérins | photo aux stabilisateurs (deux boyaux à l'horizontale vers le dessous du plateau) ; suite et affectation des sections supposées |
+| Vérin de la flèche (P13) | non tracé | rien au manuel ni sur les photos ne dit qui l'alimente |
+
+Écarts avec les photos : la gaine des rallonges passe à gauche de celle de la pince (à droite sur la machine) ; les
+orifices du moteur de couronne sont tournés vers la droite pour dégager la vis sans fin ; le rebord incliné de droite de la
+tôle avant est raccourci là où passe la grande boucle.
+Sur les planches seules (P05, P25, P28), les blocs gris clair sont des gabarits d'organes d'autres planches : ils montrent où
+arrive chaque boyau et disparaissent de la vue d'ensemble. Audit des raccords : aucune exception.

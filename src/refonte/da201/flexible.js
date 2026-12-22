@@ -30,8 +30,11 @@ export function lisse(P, d0 = null, d1 = null, pas = 0.006) {
   return out;
 }
 
+let pasAngle = 0.2;
+/** Pas angulaire des anneaux dans les courbes (rad) : serré pour la vue d'ensemble, plus lâche pour les planches seules. */
+export const finesse = (v) => { pasAngle = v; };
 /** Tube ouvert le long de points serrés : anneaux rapprochés dans les courbes, espacés dans les droits. */
-export function tuyau(P, r, mat = 'hose', { radial = r > 0.02 ? 12 : r > 0.0125 ? 10 : 8, angle = 0.2, long = 0.09 } = {}) {
+export function tuyau(P, r, mat = 'hose', { radial = r > 0.02 ? 12 : r > 0.0125 ? 10 : 8, angle = pasAngle, long = 0.09 } = {}) {
   const T = P.map((p, i) => P[Math.min(i + 1, P.length - 1)].clone().sub(P[Math.max(i - 1, 0)]).normalize());
   const I = [0]; let s = 0;
   for (let i = 1; i < P.length - 1; i++) { s += P[i].distanceTo(P[i - 1]); const j = I[I.length - 1]; if (s > 1.2 * r && (T[i].angleTo(T[j]) > angle || s > long)) { I.push(i); s = 0; } }

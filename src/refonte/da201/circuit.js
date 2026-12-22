@@ -2,7 +2,7 @@
 // photos, le reste est supposé (voir RELEVE.md). Chaque ligne part d'un orifice défini sur la pièce qui le porte.
 import * as THREE from 'three';
 import { prise } from '../_commun/raccords.js';
-import { flexible, paquet, lisse, durite, collier } from './flexible.js';
+import { flexible, paquet, lisse, durite, collier, finesse } from './flexible.js';
 import { FILTRE, RESV, LEVIERS } from './module.js';
 import { gaine } from './outils.js';
 import { pt, YB, PRISES as G, PEIGNE, COLLIER } from './grue.js';
@@ -79,7 +79,8 @@ const tr = (i, d, z) => { const j = ((i % TOUR.length) + TOUR.length) % TOUR.len
 const creux = (i) => { const j = i % TOUR.length; return j > 5 && j < 14 ? 1 : j === 5 || j === 14 ? 0.5 : 0; };   // le bas des boucles s'écarte du plateau
 const ZM0 = -0.92; export const RM = 0.0355;
 const dm = (i) => (i > 11 ? 0.002 : i > 10 ? 0.011 : RM - 0.0165);   // l'axe du manchon rentre vers la fin du tour, sous les tours nus
-export const manchon = () => { const P = []; for (let i = 0; i <= 12; i++) P.push(tr(i, dm(i), ZM0 - 0.035 * creux(i))); return lisse(P); };
+/** Axe du manchon : il commence et finit là où les trois boyaux filent encore droit. */
+export const manchon = () => { const P = []; for (let i = 0; i <= 12; i++) P.push(tr(i, dm(i), ZM0 - 0.035 * creux(i))); return lisse(P).slice(17, -14); };
 /** Milieu du paquet de boyaux nus au point i du tour (t : tours empilés), pour les sangles. */
 export function passage(i, t = 1) {
   const j = Math.floor(i), f = i - j, haut = i < 4, e = (k) => (haut ? 0.0325 : 0.0325 * (t - 0.5) + 0.0325 * Math.min(1, Math.max(0, (k - 5) / 8))), zc = -0.815 - (haut ? 0 : 0.05);
@@ -161,9 +162,9 @@ function translation() {
   return l;
 }
 
-let memoire = null;
-/** Toutes les lignes, par lot : bras (34), ombilical (36), module, translation. */
-export function circuits() {
-  if (!memoire) memoire = { bras: bras(), ombilical: ombilical(), module: module(), translation: translation() };
-  return memoire;
+const memoire = {};
+/** Toutes les lignes, par lot : bras (34), ombilical (36), module, translation. fin : courbes lisses (vue d'ensemble). */
+export function circuits(fin = false) {
+  if (!memoire[fin]) { finesse(fin ? 0.11 : 0.2); memoire[fin] = { bras: bras(), ombilical: ombilical(), module: module(), translation: translation() }; finesse(0.2); }
+  return memoire[fin];
 }

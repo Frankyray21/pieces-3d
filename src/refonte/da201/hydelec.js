@@ -1,9 +1,9 @@
 // P09 : support et pupitre de télécommande. P25 : composants du schéma hydraulique à leur place. P28 : commandes
 // électriques, phares, arrêts d'urgence, marquages.
-import { THREE, S, M, at, fus, serie, conge, rect, tole, bte, cyl, barre, boulon, boulons, soud, cintre, deco, texte, fentes, boyau, boyauSerti, gaine, pend, cercle, grp, LETTRES } from './outils.js';
-import { pt, tourner, YB } from './grue.js';
-import { XG, ZG, XS, ZS, FY } from './avant.js';
-import { XM0, XM1, ZM, YH, YP, XC0, XC1, ZC, YC1, LEVIERS, RESV, FILTRE, POSE_PHARE_TOUR } from './module.js';
+import { THREE, S, M, at, fus, serie, conge, rect, tole, bte, cyl, barre, boulons, cintre, deco, texte, fentes, cercle, grp, LETTRES } from './outils.js';
+import { pt, YB } from './grue.js';
+import { ZG, XS, ZS } from './avant.js';
+import { XM1, ZM, YH, XC0, XC1, ZC, YC1, LEVIERS, RESV, POSE_PHARE_TOUR } from './module.js';
 import { circuits, zH, CLOISON, surCloison, D34, D38 } from './circuit.js';
 import { cable } from './flexible.js';
 
@@ -145,7 +145,7 @@ export const P25 = (api, { monte } = {}) => {
   pendu(22, bou(D38, 'rubber'), [0.05, 0.05], [-0.246, 0.8, -0.785]);
 
   // --- 34 : boyaux du bras et de la pince ; 36 : faisceau ombilical (tracés et prises : circuit.js)
-  const lot = circuits();
+  const lot = circuits(!!monte);
   p(34, grp(...lot.bras.map((x) => x.objet), ...lot.bras.gaines), [0.15, 0.35, 0.35], { labelAt: [0.9, 2.05, 0.3] });
   p(36, grp(...lot.ombilical.map((x) => x.objet)), [0, 0, -0.6]);
   // circuit principal du module : la nomenclature ne le détaille pas, il reste donc sans repère
