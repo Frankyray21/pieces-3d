@@ -95,8 +95,8 @@ export function creerGoutte(vue) {
       trait.style.width = `${Math.hypot(dx, dy).toFixed(1)}px`;
       point.style.opacity = trait.style.opacity = g && !f.cache && g.x > 4 && g.x < l - 4 ? 1 : 0; // (elle passe derrière un verrou, pas dessus)
       if (g) {
-        let serre = 1; // (entre les deux verrous, la place est mince : la goutte s'y serre, elle ne les touche pas)
-        if (f.libre < 0.004 && !f.cache) { const q = ecran(eau, o.camera, f.x - 0.01, f.r, l, h); if (q) serre = borne(((Math.hypot(q.x - g.x, q.y - g.y) / 0.01) * f.libre - 0.5) / 8.5, 0.7, 1); }
+        let serre = 1; // (entre les deux verrous, la place est mince : la goutte s'y serre, elle les touche à peine)
+        if (f.libre < 0.004 && !f.cache) { const q = ecran(eau, o.camera, f.x - 0.01, f.r, l, h); if (q) serre = borne(((Math.hypot(q.x - g.x, q.y - g.y) / 0.01) * f.libre - 0.5) / 8.5, l < 600 ? 0.7 : 0.5, 1); } // (téléphone : à 0,5 ce ne serait plus qu'un point)
         point.style.transform = `translate(${g.x.toFixed(1)}px, ${g.y.toFixed(1)}px) scale(${serre.toFixed(2)})`;
       }
       const y0 = Math.min(o.bords.bas(0), o.bords.bas(l));
