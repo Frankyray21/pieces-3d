@@ -126,6 +126,8 @@ export const P_ANTIBLOCAGE = (1200 * PSI) / BAR;
 // déblais et les chasse du trou (p. 186). Correspondance estimée (p. 254 : environ 12 l/min à 225 tr/min de la pompe ;
 // vitesse maximale non donnée).
 export const EAU_LPM_MAX = 20, EAU_LPM_MIN = 8;
+/** Longueur forée sans eau (m) avant de compter la faute « forage à sec » (choix du simulateur, pas du manuel). */
+const A_SEC = 0.05;
 // Eau injectée qui rend les déblais tout à fait foncés (l), et eau injectée par mètre foré au réglage par défaut
 // (44 %, environ 9 l/min pour environ 1 m/min) : estimées.
 const EAU_MOUILLE = 30, EAU_PAR_M = 9;
@@ -249,7 +251,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     cale: 0, cycleAntiblocage: false, appui: false, pAvance: 0,
     // Reset Hole Depth (p. 137) : profondeur réelle (m) prise pour zéro de la profondeur affichée, et dernier compte
     // de remises à zéro vu (s.resetProfondeur, eris.js ; null : pas encore lu)
-    origine: 0, resetVu: null, resetAuRoc: false,
+    origine: 0, resetVu: null, resetAuRoc: false, aSec: 0,
   };
 
   const haut = (it) => it.y + it.L;
@@ -1047,6 +1049,12 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     E.trou.fond -= taux * (E.vitesse || 1) * dt;
     const p1 = profondeur();
     s.profondeurTotale = (s.profondeurTotale || 0) + (p1 - p0) / PI_M;
+    // forage à sec (eau coupée ou débit à 0 %) : une quantité suffisante d'eau réduit la poussière (p. 217), dangereuse à
+    // respirer (p. 77 et 78, silice). Compté une fois, après A_SEC m forés sans eau : ouvrir l'eau en retard d'un
+    // instant n'est pas une faute.
+    if (qEau <= 0) E.aSec += p1 - p0;
+    if (E.aSec > A_SEC && !E.fautes.has('a-sec')) { E.fautes.add('a-sec'); emit({ type: 'a-sec' }); }
+    if (qEau <= 0 && E.aSec > A_SEC) dire(t2('Forage à sec : arrêter, ouvrir l’eau (Water) et régler son débit (p. 217). La poussière de silice est dangereuse à respirer (p. 77-78).', 'Dry drilling: stop, turn on the water (Water) and set its flow (p. 217). Silica dust is dangerous to breathe (p. 77-78).'));
     if (!E.trou.collet && p1 >= COLLET) { E.trou.collet = true; emit({ type: 'collet' }); }
     deblais(E.trou, p1 - p0, qEau, dt);
     // profondeur prédéfinie (p. 137) : le forage s'arrête et l'avance recule pendant deux secondes
@@ -1146,7 +1154,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       cale: 0, cycleAntiblocage: false, appui: false, pAvance: 0,
     // Reset Hole Depth (p. 137) : profondeur réelle (m) prise pour zéro de la profondeur affichée, et dernier compte
     // de remises à zéro vu (s.resetProfondeur, eris.js ; null : pas encore lu)
-    origine: 0, resetVu: null, resetAuRoc: false,
+    origine: 0, resetVu: null, resetAuRoc: false, aSec: 0,
     });
     E.refus.clear();
     for (const it of items) { it.ang = 0; it.bas = null; if (it.kind === 'tige') { it.lieu = 'poche'; it.k = it.id - 1; it.y = RAMPE; } }
