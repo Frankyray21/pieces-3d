@@ -3,6 +3,7 @@ import { poser } from '../outils.js';
 import { prise } from '../../_commun/raccords.js';
 import { PLACES, POS160, POS162 } from './montage.js';
 import { entretoise, arretEmerillon, attacheAir, gardeBride, boiteCapteurs, collierFaisceau, rallonge, cableSurete, coudeAir, TETE } from './pieces.js';
+import { alleger } from './alleger.js';
 import { PRISES, poserTrousse, prisesCloison, priseLibre } from './reseau.js';
 
 /** Déplacement en vue éclatée de chaque repère. */
@@ -10,6 +11,7 @@ const ECL = { 33: [0.9, 0.6, 0], 22: [0.7, -0.5, 0], 34: [1.2, -0.6, 0], 7: [0.7
   11: [-0.4, -0.6, -0.6], 12: [-0.8, -0.6, -0.2], 14: [-0.4, 0, 0.4], 18: [0.9, 0, -0.5], 30: [-0.9, 0, 0], 35: [-0.6, 0.1, 0.4], 36: [-0.6, 0, -0.6], 37: [0, 0, 0.6], 38: [0.2, 0, 1], 39: [-0.3, 0.2, 0.9] };
 
 export function P032(api, opts = {}) {
+  if (opts.ensemble) { const plein = api.part; api = { ...api, part: (r, ob, ...q) => plein.call(api, r, alleger(ob), ...q) }; }
   const e = !!opts.ensemble, o = { ensemble: true }, P = PRISES, un = {};
   for (const [ref, f, pos, r, op] of PLACES) {
     const s = pos[2] < 0 ? -1 : 1, d = ECL[ref] || (ref === '42' ? [0, 0, 0.8 * s] : ref === '29' ? [-0.4, pos[1] > 1 ? 0.5 : -0.5, s * 0.2] : ['23', '24', '25'].includes(ref) ? [-0.25, 0, s * 0.45] : null);
@@ -33,6 +35,8 @@ export function P032(api, opts = {}) {
   if (c1.every((q) => q[0])) c1.forEach(([a, b, k], i) => api.part('1', cableSurete(a, b, e, k), [0.4, 0.8, 0.8], { noLabel: i > 0 }));
   const pr = Object.fromEntries(['P042.MA1', 'P042.MA2', 'P042.VA1', 'P042.VA2', 'P154.cable', 'P040.capteur', 'P092.sortieDebris', 'P138.CAPTEUR_D', 'P138.CAPTEUR_G'].filter((k) => PRISES[k]).map((k) => [k.replace('.', '_'), PRISES[k]]));
   for (const [k, q] of Object.entries(prisesCloison())) if (k[0] === 'm') pr[k.replace('m', 'cloison')] = q; // face du châssis
+  // MA1 et MA2 du clapet portent déjà leurs boyaux (repères 11 et 13) : le vérin d'avance droit se branche au bout des tubes D7 et D8 du mât
+  if (PRISES['P130.D7']) { pr.P042_MA1 = PRISES['P130.D7']; pr.P042_MA2 = PRISES['P130.D8']; }
   pr.air = priseLibre().air46;
   return { view: { dir: [-1, 0.816, 1], prises: pr } };
 }
