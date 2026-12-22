@@ -12,13 +12,15 @@ export const COTE = {
 export const RELEVE = {
   axeCyl: 5.25, pas: 3, vilebrequin: 15.433, avant: -3.86, bille: 15 / 16,
   goujon: { z: [-4.5, -1.5, 1.5, 4.5], y: 1.5, d: 0.5 },
-  bloc: { x0: -1.19, x1: 3.943, y0: 3.06, y1: 7.54, z: 5.24 },
+  bloc: { x0: -1.19, x1: 3.63, y0: 3.06, y1: 7.54, z: 5.24 },
   collecteur: { x: 1.455, y0: 6.75, y1: 9.22 }, // colonne haute (figure 3)
   bout: { x: 1.73, y0: 6.57, y1: 9.9, z: 6.25, r: 0.65 }, // blocs de bout du refoulement (figure 7)
   colonne: { r: 1.37, collet: 1.5, y0: 1.26, y1: 1.94 },
   chemise: { x0: 1, x1: 4.3, ro: 1.375 },
   bati: { x0: 3.945, bride: 17.83, x1: 18.43, z: 5.48, haut: 9.75, avantZ: 4.99 },
 };
+/** Creux entre la jupe du bloc et le bâti (pouces) : jamais éclairé, il ne montre qu'une ligne sombre (photo, page 7). */
+export const CREUX = { min: [1.52, 3.3, -4.92], max: [4.38, 7.27, 4.92] };
 export const CY = RELEVE.axeCyl, XV = RELEVE.vilebrequin, AR = COTE.arbre;
 export const ZC = [-RELEVE.pas, 0, RELEVE.pas];
 const entraxe = Math.hypot(XV - AR.x, AR.y - CY);

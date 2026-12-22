@@ -75,7 +75,7 @@ function boitierPalier(s) {
 function boitierArbre(s) {
   const z0 = B.z + BOITIER.joint, z1 = FACE_ENTRAINEMENT, axe = s > 0 ? 'z' : '-z', pos = [AR.x, AR.y, 0], trou = 0.62;
   const g = [C(brideArbre(), ...cote(s, z0, z1), { trous: s < 0 ? [[AR.x, AR.y, trou]] : [], r: 0.06, seg: 2 })];
-  if (s < 0) g.push(T([[1.29, z1 - 0.03], [1.22, z1 + 0.03], [0.95, z1 + 0.09], [0.86, z1 + 0.16], [0.83, NEZ - 0.05], [0.78, NEZ], [trou, NEZ], [trou, z0]], { axe, pos, seg: 44, pli: 0.55 }));
+  if (s < 0) g.push(T([[1.2, z1 - 0.03], [1.2, z1 + 0.02], [1.14, z1 + 0.06], [1.12, z1 + 0.14], [1.06, z1 + 0.19], [0.9, z1 + 0.19], [0.84, z1 + 0.23], [0.83, NEZ - 0.05], [0.78, NEZ], [trou, NEZ], [trou, z0]], { axe, pos, seg: 44, pli: 0.55 }));
   else g.push(T([[1.05, z1 - 0.02], [0.92, z1 + 0.09], [0.8, z1 + 0.13], [0, z1 + 0.13]], { axe, pos, seg: 40, pli: 0.55 }));
   const o = S.group(piece(BLEU, g));
   if (s < 0) o.add(piece('rubber', T([[0.565, NEZ - 0.12], [trou + 0.005, NEZ - 0.12], [trou + 0.005, NEZ - 0.03], [0.565, NEZ - 0.06]], { axe, pos, seg: 32 })));
@@ -140,7 +140,10 @@ export function P02(api, opts = {}) {
     for (let k = 0; k < 12; k++) g10.push(C(rect(-0.13, 0.13, 0.98, 1.09), 5.44, 5.66, { axe: 'x', r: 0.02, seg: 1 }).rotateX((k * Math.PI) / 6).translate(0, CY, z));
     put('10', piece('brass', g10), [-0.06, 0.2, e]);
     put('11', piece(PAPIER, T([[0.5, 6.6], [0.98, 6.6], [0.98, 6.66], [0.5, 6.66], [0.5, 6.6]], p)), [-0.03, 0.14, e]);
-    put('22', piece('brass', T([[0, 6.3], [0.1, 6.3], [0.1, 7.0], [0, 7.0]], { pos: [6.37, 0, z], seg: 14 }), geoPans(0.4, 7.02, 7.17, { pos: [6.37, 0, z] }), T([[0, 7.13], [0.12, 7.13], [0.12, 7.2], [0.17, 7.24], [0.17, 7.33], [0.1, 7.39], [0, 7.4]], { pos: [6.37, 0, z], seg: 18 })), [0, 0.35, e]);
+    const pg = { pos: [6.37, 0, z], seg: 20 };
+    put('22', S.group(piece('brass', T([[0, 6.3], [0.1, 6.3], [0.1, 7.0], [0, 7.0]], pg)),
+      piece(BLEU_L, geoPans(0.4375, 6.99, 7.16, { pos: [6.37, 0, z], tourne: 0.3 + 1.9 * i })),
+      piece('zinc', T([[0, 7.12], [0.15, 7.12], [0.15, 7.17], [0.115, 7.2], [0.1, 7.27], [0.075, 7.29], [0.075, 7.32], [0.125, 7.36], [0.13, 7.39], [0.09, 7.44], [0.04, 7.455], [0.035, 7.44], [0, 7.44]], { ...pg, pli: 0.8 }))), [0, 0.35, e]);
   });
   let n = 0;
   for (const s of [-1, 1]) {

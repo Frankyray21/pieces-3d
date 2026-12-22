@@ -25,10 +25,19 @@ nervures intérieures du dessous simplifiées. Les blancs du collecteur et du de
 - Émail brillant à grain de fonte, crasse aux joints, peinture usée sur les arêtes et la visserie : `src/refonte/_eau/patine.js`.
 
 **Ronde 2, tour 2**
-- Bloc hydraulique plaqué contre la bride du bâti : la photo de la page 7 montre un simple trait sombre. Les figures 3 et 7 dessinent
-  un jour d'environ 0,3 po à cet endroit ; la photo est suivie (`bloc.x1` : 3,65 → 3,943 po), les chemises ne se voient plus.
 - Bouchon : chapeau bombé plus large que la goulotte, col fileté visible dessous (photo, sommet de la figure 7 gardé).
 - Plaque agrandie (4,5 × 1,75 po, estimée sur la photo), aluminium clair, gravure lisible.
 - Crasse fondue et rare dans les creux, grain de fonte régulier, plus d'éclats ocre sur la visserie neuve.
+
+**Ronde 2, tour 3**
+- Jour entre la jupe du bloc et le bâti rétabli : 0,315 po (`bloc.x1` = 3,63 ; mesuré 0,33 po sur la figure 3, 0,28 po sur la figure 7). L'intérieur
+  reste noir (`CREUX`, option `ombre` de `patine.js`) : la photo de la page 7 n'y laisse voir qu'une ligne sombre.
+- Chemises : céramique dans un fourreau d'acier renflé au milieu, les deux hachures de la figure 3 ; l'acier est supposé, la figure ne nomme
+  pas la matière du fourreau.
+- Flasques : paroi du carter en retrait de 0,16 po derrière la face dressée (0,08 po avant ; la vue de dessous de la figure 7 en montre peu,
+  la photo davantage), moyeu de l'arbre à deux gradins (photo), teinte plus profonde au pied des reliefs.
+- Bride arrière percée en haut, au droit des trois vis 29 (photo). Les trous des côtés, visibles aussi, tomberaient dans la paroi : non faits.
+- Graisseurs : embase à six pans peinte, tête d'acier à collet ; forme courante, la figure 2B n'en montre que le profil.
+- Émail plus brillant, grain de fonte plus marqué et inégal d'une zone à l'autre, usure rare aux arêtes.
 
 Contrôle : `node scripts/check-pompe-bean-420.mjs` vise maintenant ce modèle, 104 mesures conformes.

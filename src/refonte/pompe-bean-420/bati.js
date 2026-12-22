@@ -11,7 +11,7 @@ const TROUS = [[XV, CY, PALIER.trou], [AR.x, AR.y, BOITIER.trou]];
 export const X_AVANT = 9.78; // paroi avant du carter, où est la plaque
 
 export function bati() {
-  const g = [], tz = (x) => B.avantZ + ((Math.min(x, 9.9) - B.x0) / (9.9 - B.x0)) * 0.42; // joues évasées (vue de dessous)
+  const g = [], tz = (x) => B.avantZ + ((Math.min(x, 9.9) - B.x0) / (9.9 - B.x0)) * 0.33; // joues évasées (vue de dessous)
   // Carter : coque de 0,35 po d'épais, cuve d'huile comprise, ouverte à l'arrière et vers les glissières.
   const sil = [[X_AVANT, 6.5], [X_AVANT, 9.36, 0.18], [11.3, H, 0.3], [17.95, H], [17.95, 0.64], [16.3, 0.66], [13.18, 0.77, 0.25], [11.6, 2.6], [11.6, 6.5]];
   const ouvert = (c, n) => !((Math.abs(n.x) > 0.5 && c.x > 17.5) || (n.x < -0.5 && c.y < 6.4 && Math.abs(c.x - 11.6) < 0.5 && c.y > 2.7)
@@ -23,7 +23,7 @@ export function bati() {
   const face = arrondi([V(783, 176, 0.18), V(783, 330, 0.5), V(745, 376, 0.4), V(708, 396, 0.42), V(740, 432, 0.6), V(790, 449, 0.8), V(895, 440, 0.8), V(1035, 522, 0.5), V(1055, 546, 0.3), V(1172, 684, 0.12), V(1230, 684), V(1230, 253, 0.2), V(1052, 257, 0.25), V(960, 151, 0.1), V(870, 151, 0.3)], 0, 5);
   for (const s of [-1, 1]) {
     const z = (a, b) => (s > 0 ? [a, b] : [-b, -a]);
-    g.push(C(joue, ...z(4.85, 5.4), { trous: TROUS }), C(face, ...z(5.2, B.z), { trous: TROUS, r: 0.055, seg: 2 }));
+    g.push(C(joue, ...z(4.85, 5.32), { trous: TROUS }), C(face, ...z(5.2, B.z), { trous: TROUS, r: 0.075, seg: 3 }));
     // Joue de l'avant : muret qui monte de 7,3 à 7,6 po, percé (figure 7), évasé vers le carter.
     const av = arrondi([[B.x0, 3.08, 0.12], [B.x0, 7.3, 0.12], [9.2, 7.6], [10, 7.64], [10, 2.76], [7.1, 2.86], [4.6, 2.98]]);
     g.push(deformer(C(av, ...z(-0.42, 0), { trous: [[8.6, 7.03, 0.15]], r: 0.09 }), (v) => { v.z += s * tz(v.x); }));
@@ -52,7 +52,7 @@ export function bati() {
   for (const z of ZC) g.push(geoTour([[1.387, 7.6], [1.56, 7.6], [1.56, 11.55], [1.387, 11.55], [1.387, 7.6]], { axe: 'x', pos: [0, CY, z], seg: 40 }));
   g.push(C(lat(4.9, 2.75, 6.7, 0.05), 11.3, 11.62, { axe: 'x', trous: trous(1.45), r: 0.03, seg: 1 }));
   // Bride arrière.
-  g.push(C(lat(5.98, 0.12, 10.42, 0.5), B.bride, B.x1, { axe: 'x', trous: [rect(-4.95, 4.95, 0.95, 9.5, 0.5)], r: 0.09 }));
+  g.push(C(lat(5.98, 0.12, 10.42, 0.5), B.bride, B.x1, { axe: 'x', trous: [rect(-4.95, 4.95, 0.95, 9.5, 0.5), ...[-3, 0, 3].map((z) => [z, 9.98, 0.17])], r: 0.09 }));
   // Goulotte de remplissage, à congé de fonderie.
   g.push(geoTour([[1.62, H - 0.04], [1.34, H + 0.03], [1.23, H + 0.1], [1.19, H + 0.2], [1.19, 10.2], [1.13, 10.26], [0.9, 10.26], [0.9, H - 0.4]], { pos: [XV - 0.03, 0, 0], seg: 40, pli: 0.6 }));
   const corps = S.group(piece(BLEU, g));

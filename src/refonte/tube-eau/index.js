@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
 import { usureCubex } from '../../viewer/usure.js';
-import POMPE from '../pompe-bean-420/index.js';
+import POMPE, { ombreCreux } from '../pompe-bean-420/index.js';
 import { patiner } from '../_eau/patine.js';
 import { mat, withFinish } from '../../viewer/materials.js';
 import { IN } from '../_eau/outils.js';
@@ -50,7 +50,7 @@ export function P01(api) {
   // Neuf et un peu sale : boue au pied du bac et des boyaux, poussière sur les dessus, gras à la pompe.
   // La poussière des boyaux vient de l'usure commune du site, celle des tôles, de la fonte et des raccords de patine.js.
   c.parent.traverse((o) => { if (o.isMesh && o.userData.circuit) usureCubex(o, { neuve: true, solY: -0.05, graisse: 0.12, reference: c.parent }); });
-  patiner(pompe, { pas: 0.006 }); // la pompe à sa maille, puis le reste
+  patiner(pompe, { pas: 0.006, ombre: ombreCreux() }); // la pompe à sa maille, puis le reste
   patiner(c.parent, { pas: 0.011, zone: new THREE.Box3(new THREE.Vector3(-0.62, 0, -0.5), new THREE.Vector3(0.6, 1.22, 0.5)) });
   return { view: { dir: [-0.75, 0.8, 1] } };
 }
