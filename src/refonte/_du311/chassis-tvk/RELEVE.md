@@ -39,7 +39,7 @@ vont à leurs vrais orifices.
 - LIBRE sans preuve par l'outil : 4/22/7/9 (sur le bouchon de remplissage 4/22/12), 2/16/6 (bout sur un té), P376.T vers P224 : son coude (P224 rép. 3) est bien
   vissé, mais il passe à travers le longeron 4/30/39, sans trou modélisé.
 - PLI : 16, tous entre 2,6 et 3,6 rayons ; les trois sous 3 : filtre à huile du moteur (2,6), P368 (2,9) et l'entrée de P364 (3).
-- `contacts.mjs`, plus sévère : 46 contacts entre boyaux, dont 4 de plus de 6 mm ; 23 boyaux entrent de plus d'un tiers de rayon dans une pièce (aspiration P212
+- `contacts.mjs`, plus sévère : 46 contacts entre boyaux, dont 5 de plus de 6 mm ; 23 boyaux entrent de plus d'un tiers de rayon dans une pièce (aspiration P212
   rép. 6 à travers un té près de P350 ; graisse P368 dans 4/30/33 ; les autres sont des bouts de feuilles P044, P058, P084 et P250).
 
 ## Orifices du schéma sans boyau
