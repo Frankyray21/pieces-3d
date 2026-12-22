@@ -32,7 +32,7 @@ import { prechauffer } from './prechauffe.js';
 import { TUILE, alea, uvMetres, uvParoi, creerRoc } from './coupe-roc.js';
 import { creerFond } from './coupe-fond.js';
 import { creerCarotte } from './coupe-carotte.js';
-import { creerEauFond, milieuCouronne, EAU_SALE, EAU_SALE_VIVE } from './coupe-eau.js'; // (circuit de l'eau au bas du carottier, en volume)
+import { creerEauFond, milieuCouronne, adoucirSections, salir } from './coupe-eau.js'; // (circuit de l'eau au bas du carottier, en volume)
 import { XB_CASSURE, creerCassure } from './coupe-cassure.js';
 import { FORCE_HACHURES } from '../viewer/materials.js';
 import { creerVerre } from './coupe-verre.js';
@@ -1031,7 +1031,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   for (const m of [eauBleue.material, eauBleueSur.material]) { m.stencilFail = m.stencilZFail = m.stencilZPass = THREE.KeepStencilOp; }
   for (const m of [eau, eauPiston, eauBleue, eauPistonBleue, eauBleueSur]) { m.frustumCulled = false; m.renderOrder = 5; m.visible = false; m.material.depthTest = false; m.userData.demi = true; carottier.add(m); }
   // eau qui remonte : chargée de boue de roc, gris-brun (coupe-eau.js), pour qu'on voie d'un coup d'œil la propre et la sale
-  for (const m of [eauBleue, eauBleueSur]) { m.material.uniforms.uBoue = { value: EAU_SALE }; m.material.uniforms.uBoueVive = { value: EAU_SALE_VIVE }; }
+  salir(eauBleue.material); salir(eauBleueSur.material);
   const fluxEau = debitVu();
   // chemin de l'eau du catalogue (gardé pour le refaire quand l'écart du tube intérieur se referme) ; xEcart : bas du
   // boîtier d'arrache-carotte, au-dessus de l'épaulement intérieur de la couronne (repère du trou)
@@ -1102,7 +1102,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     for (const q of bas) { q.a[0] *= ALLONGE; q.b[0] *= ALLONGE; }
     // couronne : coudes doux dans le passage d'eau, l'eau se charge de boue, puis remonte (coupe-eau.js)
     const mc = milieuCouronne({ R, ALLONGE });
-    S.push(...bas, ...sectionsMilieu(mc, (i) => ({ boue: mc[i][3] })));
+    S.push(...adoucirSections(bas), ...sectionsMilieu(mc, (i) => ({ boue: mc[i][3], v: V_EAU * 0.8 })));
     if (xB != null && fermeEau === 0) eauFond.bas({ xB: xB * ALLONGE, ecart: ecart * ALLONGE });
     // remontée jusqu'au collet (le long du tube extérieur, puis des tiges) : dehors (a) et dedans (b) comme au-dessus
     S.push({ a: [-1.12, R.trou], b: [-1.12, R.extD], boue: 1, loin: true });
@@ -2371,7 +2371,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const deFace = _n.copy(camera.position).sub(pivot).normalize().z * coteOuvert > 0.72 && bitPleine < 0.5;
     for (const m of [eau, eauPiston, eauBleue, eauPistonBleue, eauBleueSur]) m.material.depthTest = !deFace;
     eauFond.maj({
-      visible: piston ? 0 : visEau, debit: dv, dt, dtReel, saut: saut0, angle, tours, fore, bleue, verre: transparence, entiere: bitPleine, camera, renderer,
+      visible: piston ? 0 : visEau, debit: dv, dt, dtReel, saut: saut0, angle, tours, fore, bleue, verre: transparence, entiere: bitPleine, camera, renderer, deFace,
       loin: 1 - (sq?.ecart?.serre ?? 0), xVue: xVueC - carottier.position.x, collet: -prof - carottier.position.x, bout: trajet ? -prof - carottier.position.x : Math.max(-prof - carottier.position.x, X_FIN - 1.5),
     });
     if (visEau > 0.004) {
