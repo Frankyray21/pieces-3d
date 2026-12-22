@@ -13,37 +13,42 @@ const AXE_Z = -11;                                // axe du presse-étoupe
 const PE = 27, SPIRALE = 53, FIL = 5.5, LONGUEUR = 4000, M12 = 44;
 
 // ------------------------------------------------------------------ matières
+/** Puits de vis des flancs jaunes (P02) : fond profond et franc du côté du joint, évasé en rampe vers le dos.
+ *  [y, demi-hauteur, z du fond, z du bout de la rampe, profondeur]. */
+const EMPREINTES = [[138.2, 3.7, -14, -24.5, 6.2], [58, 3, -13.6, -22.8, 5.4], [9.6, 2.9, -5.4, -21.5, 5.6]];
 // Repère des champs : celui de la poignée (M.x en travers, M.y du bas vers la tête, M.z vers les doigts), en mm.
 const JOINT = 'exp( - abs( M.z ) / 0.45 )';
 const jaune = () => sale('dead-man-jaune', { color: 0xe6c224, roughness: 0.5, specularIntensity: 0.75 }, {
   champ: `float nX = abs( M.x );
   creux = 0.9 * ${JOINT} + 0.7 * exp( - max( M.y, 0.0 ) / 0.7 ) * step( - 0.4, sN.y );
-  ${[[138.5, 2.7, 15, 23.5], [58, 2.3, 14.6, 21.5], [10.2, 2.1, 6.4, 20.6]].map(([y, h, a, b]) => `if ( nX > 8.0 ) { float k = ( - M.z - ${a.toFixed(1)} ) / ${(b - a).toFixed(1)}; if ( k > - 0.05 && k < 1.0 ) creux = max( creux, ( 1.0 - 0.8 * k ) * ( 1.0 - smoothstep( ${(h * 0.8).toFixed(2)}, ${(h * 1.2).toFixed(2)}, abs( M.y - ${y.toFixed(1)} ) + ${(h * 0.5).toFixed(2)} * k * k ) ) ); }`).join('\n  ')}
+  // Puits de vis : la lumière n'atteint pas le fond, la crasse y reste.
+  float puits = 0.0;
+  ${EMPREINTES.map(([y, h, a, b]) => `{ float k = ( - M.z - ${(-a).toFixed(1)} ) / ${(a - b).toFixed(1)}, v = M.y - mix( ${penche(y, a).toFixed(2)}, ${penche(y, b).toFixed(2)}, k ), hh = ${(penche(y + h / 2, (a + b) / 2) - penche(y - h / 2, (a + b) / 2)).toFixed(2)} * ( 0.55 + 0.45 * clamp( k * 1.8, 0.0, 1.0 ) ); if ( nX > 6.0 && k > 0.0 && k < 1.0 ) puits = max( puits, pow( 1.0 - k, 0.8 ) * smoothstep( 0.0, 0.12, k ) * smoothstep( hh * 1.0, hh * 0.74, abs( v ) ) ); }`).join('\n  ')}
+  diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.16, 0.115, 0.05 ), puits ); roughnessFactor = mix( roughnessFactor, 0.95, puits );
   if ( nX > 7.0 && M.x > 0.0 ) creux = max( creux, 0.5 * exp( - abs( max( abs( M.y - 27.0 ) - 13.0, abs( - M.z - 20.0 ) - 11.2 ) ) / 0.35 ) );
   poli = smoothstep( 50.0, 66.0, M.y ) * ( 1.0 - smoothstep( 108.0, 120.0, M.y ) ) * smoothstep( - 14.0, - 21.0, M.z );
   raie = 1.0 + 0.8 * smoothstep( - 20.0, - 27.0, M.z );`,
-  dessus: 0.16, creux: 0.95, relief: 0.10, grains: 2.0, teinte: 0.07, rugosite: 0.35, rayures: 1.4 }, 1);
+  dessus: 0.07, creux: 0.75, relief: 0.10, grains: 2.0, teinte: 0.04, rugosite: 0.3, rayures: 0.08 }, 1);
 const NOIR = { color: 0x36373b, roughness: 0.56, specularIntensity: 0.85 };
-const MOULE = { dessus: 0.14, creux: 0.85, relief: 0.12, grains: 1.9, teinte: 0.12, rugosite: 0.3, rayures: 1.1 };
+const MOULE = { dessus: 0.05, creux: 0.7, relief: 0.12, grains: 1.9, teinte: 0.08, rugosite: 0.25, rayures: 0.05 };
 const noir = () => sale('dead-man-noir', NOIR, { ...MOULE, champ: `float nX = abs( M.x );
   creux = 0.9 * ${JOINT};
-  if ( M.y > 48.0 && M.y < 121.0 && M.z > 3.0 ) creux = max( creux, 0.8 * exp( - abs( max( nX - 9.4, 0.0 ) ) / 0.6 ) );
+  if ( M.y > 48.0 && M.y < 121.0 && M.z > 3.0 ) creux = max( creux, 0.35 * exp( - abs( max( nX - 9.4, 0.0 ) ) / 0.6 ) );
   if ( nX > 12.0 && M.z > 0.5 && M.z < 7.5 ) { float a = mod( M.y - 57.5 + 6.0, 12.0 ) - 6.0; if ( M.y > 52.0 && M.y < 111.0 ) creux = max( creux, 0.55 * exp( - abs( a + 1.1 ) / 0.4 ) ); }
   poli = max( smoothstep( 17.0, 23.0, M.z ), 0.6 * smoothstep( 50.0, 60.0, M.y ) * ( 1.0 - smoothstep( 108.0, 118.0, M.y ) ) );` }, 1.25);
 const moule = () => sale('dead-man-moule', NOIR, { ...MOULE, champ: '' }, 1.25);
-const gomme = () => sale('dead-man-gomme', { color: 0x29292c, roughness: 0.76, specularIntensity: 0.6 }, { dessus: 0.18, creux: 0.8, relief: 0.14, grains: 1.8, teinte: 0.18, rayures: 0.4 }, 1.3);
-const barre = () => sale('dead-man-barre', { color: 0x2c2d30, roughness: 0.7, specularIntensity: 0.7 }, { dessus: 0.14, creux: 0.9, relief: 0.13, grains: 1.9, teinte: 0.14, rayures: 0.8,
+const gomme = () => sale('dead-man-gomme', { color: 0x29292c, roughness: 0.76, specularIntensity: 0.6 }, { dessus: 0.08, creux: 0.7, relief: 0.14, grains: 1.8, teinte: 0.1, rayures: 0.1 }, 1.3);
+const barre = () => sale('dead-man-barre', { color: 0x2c2d30, roughness: 0.7, specularIntensity: 0.7 }, { dessus: 0.05, creux: 0.8, relief: 0.13, grains: 1.9, teinte: 0.08, rayures: 0.08,
   champ: 'creux = 1.0 - smoothstep( 8.8, 11.2, M.z ); poli = 0.9 * smoothstep( 19.0, 21.0, M.z );' }, 1.3);
-const nylon = () => sale('dead-man-nylon', { color: 0x232427, roughness: 0.45 }, { dessus: 0.2, creux: 0.9, relief: 0.05, grains: 2.4, teinte: 0.12, rayures: 0.8,
+const nylon = () => sale('dead-man-nylon', { color: 0x232427, roughness: 0.45 }, { dessus: 0.08, creux: 0.8, relief: 0.05, grains: 2.4, teinte: 0.08, rayures: 0.2,
   champ: 'creux = exp( - abs( M.y + 8.3 ) / 0.35 ) + exp( - max( - M.y, 0.0 ) / 0.4 );' }, 1.4);
 const nickel = () => sale('dead-man-nickel', { color: 0xc9c5ba, metalness: 1, roughness: 0.3 }, { dessus: 0.14, creux: 0.8, relief: 0.012, grains: 3, teinte: 0.05, rugosite: 0.5, rayures: 1 }, 1.7);
-/** Gaine : mate, poussiéreuse, impression pâle illisible par endroits (vue sur P02, texte non lu). vFil = longueur, tour (mm). */
-const gaine = () => sale('dead-man-gaine', { color: 0x1e1f21, roughness: 0.58, specularIntensity: 0.8 }, { fil: true, dessus: 0.13, creux: 0, relief: 0.05, grains: 2.6, teinte: 0.16, rugosite: 0.35, rayures: 0.9,
-  apres: `{ float s = mod( vFil.x, 210.0 ), t = vFil.y / 0.55 + 1.0; vec2 c = vec2( s / 0.8, t ); vec2 f = fract( c * vec2( 1.0, 0.5 ) );
-    float h = nH( vec3( floor( c.x ), floor( vFil.x / 210.0 ), 3.0 ) ), v = nVu( 1.25, px );
-    float encre = step( 0.12, h ) * step( f.x, 0.72 ) * max( step( abs( f.x - 0.36 - 0.26 * ( h * 2.0 - 1.0 ) ), 0.12 ), step( abs( f.y - fract( h * 7.0 ) ), 0.13 ) );
-    float zone = step( 0.0, t ) * step( t, 2.0 ) * step( 20.0, s ) * step( s, 92.0 );
-    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.26 ), zone * mix( 0.34, encre, v ) * ( 0.35 + 0.4 * nB( MT * 1.7 ) ) * ( 1.0 - p ) ); }` }, 1.35);
+/** Gaine : noire, satinée, presque propre ; impression à peine visible, usée (P02 n'en montre que quelques taches pâles). vFil = longueur, tour (mm). */
+const gaine = () => sale('dead-man-gaine', { color: 0x1b1c1e, roughness: 0.5, specularIntensity: 0.8 }, { fil: true, dessus: 0.06, creux: 0, relief: 0.05, grains: 2.6, teinte: 0.1, rugosite: 0.3, rayures: 0.06,
+  apres: `{ float s = mod( vFil.x, 640.0 ), t = abs( vFil.y ) / 0.55;
+    float encre = smoothstep( 0.42, 0.62, nB( vec3( vFil.x * 1.9, vFil.y * 2.4, 4.0 ) ) ) * smoothstep( 0.30, 0.42, nB( vec3( vFil.x * 0.32, 1.0, 8.0 ) ) );
+    float zone = smoothstep( 1.0, 0.75, t ) * step( 60.0, s ) * step( s, 118.0 );
+    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.20 ), 0.5 * zone * mix( 0.35, encre, nVu( 1.9, px ) ) * ( 0.3 + 0.7 * smoothstep( 0.3, 0.7, nB( MT * 0.4 ) ) ) * ( 1.0 - p ) ); }` }, 1.35);
 
 // ------------------------------------------------------------------ profils relevés sur P02
 const LARGE = courbe([[0, 20], [36, 20], [48, 16.6], [58, 16], [106, 16], [122, 18.7], [132, 20], [150, 20]]);
@@ -71,7 +76,7 @@ function demiJaune(y, e = 0) {
   const w = LARGE(y) - e, d = DOS(y) - e;
   const A = [w - 0.55, -0.01], B = [w, -0.75], C = [w - 0.7, -d], D = [0, -d - 0.9];
   const c = conge(B, C, D, 11.5, 12);
-  return [A, ...entre(B, c[0], 26), ...c, ...entre(c[12], D, 6).slice(1), D];
+  return [A, ...entre(B, c[0], 34), ...c, ...entre(c[12], D, 6).slice(1), D];
 }
 /** Demi-section de la coque noire, du joint au milieu du devant. */
 function demiNoire(y, e = 0) {
@@ -99,33 +104,68 @@ function tranches(y0, y1, pas, r, exactes = []) {
 }
 
 const creux = (a, b, x, m) => Math.min(1, Math.max(0, Math.min((x - a) / m, (b - x) / m)));
-/** Empreintes moulées du flanc jaune : fond du côté du joint, qui remonte en rampe vers le dos. [y, demi-hauteur, z0, z1, prof.] */
-const EMPREINTES = [[138.5, 2.7, -15, -23.5, 2.6], [58, 2.3, -14.6, -21.5, 2.4], [10.2, 2.1, -6.4, -20.6, 2.6]];
-function enfonce(y, z) {
-  let p = 0;
-  for (const [yc, h, z0, z1, prof] of EMPREINTES) {
-    const k = (z0 - z) / (z0 - z1); // 0 au bord franc, 1 au bout de la rampe
-    if (k < -0.02 || k > 1) continue;
-    const demi = h * (1 - 0.55 * k * k);
-    p = Math.max(p, prof * Math.min(1, Math.max(0, (k + 0.02) / 0.05)) * (1 - k) * creux(-demi, demi, y - yc, 0.55));
-  }
-  return p;
-}
+/** Ouverture du puits : étroite au fond, pleine largeur à mi-rampe. k = 0 au bord franc, 1 au bout de la rampe. */
+const evase = (k) => 0.55 + 0.45 * Math.min(1, Math.max(0, k * 1.8));
+const RANGS = [-1.02, -1, -0.86, -0.72, -0.4, 0, 0.4, 0.72, 0.86, 1, 1.02];
 
 function coqueJaune() {
-  const exactes = EMPREINTES.flatMap(([y, h]) => [-h, -h + 0.5, h - 0.5, h].map((d) => y + d));
-  const an = tranches(0, 150, 0.95, 1.3, exactes).map(([y, e]) => entiere(demiJaune(y, e)).map(([x, z]) => {
-    const v = penche(y, z), s = Math.sign(x);
-    return [Math.abs(x) > 8 ? x - s * enfonce(v, z) : x, v, z];
+  const libre = (y) => EMPREINTES.every(([yc, h]) => Math.abs(y - yc) > 1.06 * h);
+  const rangs = tranches(0, 150, 0.95, 1.3).filter(([y]) => libre(y));
+  for (const [yc, h] of EMPREINTES) for (const r of RANGS) rangs.push([yc + r * h, 0]);
+  rangs.sort((a, b) => a[0] - b[0]);
+  const an = rangs.map(([y, e]) => entiere(demiJaune(y, e)).map(([x, z]) => {
+    let Y = y, p = 0;
+    if (Math.abs(x) > 6) for (const [yc, h, z0, z1, prof] of EMPREINTES) {
+      const r = (y - yc) / h, u = Math.abs(r), k = (z0 - z) / (z0 - z1), s = evase(k);
+      if (u >= 2) continue;
+      // Les rangs suivent le bord évasé, puis reprennent leur place : aucune marche au bord du puits.
+      Y = yc + Math.sign(r) * h * (u <= 1 ? u * s : s + (u - 1) * (2 - s));
+      if (u < 1 && k > 0 && k < 1) p = prof * Math.min(1, k / 0.12) * (1 - k) ** 1.1 * Math.min(1, (1 - u) / 0.28);
+    }
+    return [x - Math.sign(x) * p, penche(Y, z), z];
   }));
+  // Dessus fermé par des anneaux resserrés : il suit la pente du dessus sans facettes.
+  const bord = an[an.length - 1];
+  for (let i = 1; i <= 12; i++) { const c = 1 - i / 12 * 0.995; an.push(bord.map(([x, , z]) => [x * c, DESSUS(z * c), z * c])); }
   return new THREE.Mesh(peau(an, { angle: 0.55 }), jaune());
+}
+
+/** Tête noire (P01, P02) : bossage plein, bombé d'un flanc à l'autre, gorge arrondie dessous, facette en pente dessus.
+ *  Anneaux de la gorge au sommet, depuis la section du haut de la prise ; chaque point a sa propre hauteur. */
+function teteNoire() {
+  const Y0 = LOGE[1] + 0.05, brut = demiNoire(Y0), w0 = LARGE(Y0), n0 = NEZ(Y0) + 0.5, l = [0];
+  brut.forEach((p, i) => { if (i) l.push(l[i - 1] + Math.hypot(p[0] - brut[i - 1][0], p[1] - brut[i - 1][1])); });
+  const M = 52, t = Array.from({ length: M + 1 }, (_, i) => i / M);
+  const le_long = (pts, cum, v) => { const s = v * cum[cum.length - 1]; let i = 1; while (i < cum.length - 1 && cum[i] < s) i++; const k = Math.min(1, Math.max(0, (s - cum[i - 1]) / (cum[i] - cum[i - 1]))); return [0, 1].map((q) => pts[i - 1][q] + (pts[i][q] - pts[i - 1][q]) * k); };
+  const d0 = t.map((v) => le_long(brut, l, v));
+  // Plan de la tête : flancs droits près du joint, puis large arc jusqu'au devant ; points répartis comme sur la gorge.
+  const fin = Array.from({ length: 401 }, (_, i) => { const a = i / 400 * Math.PI / 2; return [Math.cos(a) ** 0.72, Math.sin(a) ** 0.86]; }), lf = [0];
+  fin.forEach((p, i) => { if (i) lf.push(lf[i - 1] + Math.hypot((p[0] - fin[i - 1][0]) * 20, (p[1] - fin[i - 1][1]) * 23.6)); });
+  const plan = t.map((v) => le_long(fin, lf, v));
+  const an = [], VENTRE = 132, doux = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
+  const joint = (j, x) => (j === 0 ? x - 0.4 : x);
+  for (let i = 0; i <= 16; i++) {                      // gorge et dessous arrondi
+    const y = Y0 + (VENTRE - Y0) * (1 - Math.cos(i / 16 * Math.PI / 2)) ** 0.8, h = doux((y - Y0) / 6);
+    an.push(d0.map(([x, z], j) => [joint(j, LARGE(y) * (x / w0 * (1 - h) + plan[j][0] * h)), y, Math.max(0.01, (NEZ(y) + 0.5) * (z / n0 * (1 - h) + plan[j][1] * h))]));
+  }
+  const L = 20, N = NEZ(VENTRE) + 0.5;
+  const rayon = (j) => 1.3 + 3.2 * doux(plan[j][1] * 1.6);           // arête du dessus : vive au joint, douce devant
+  const penche_ = (j, k) => 1 - 0.075 * k * k * plan[j][1];
+  const bord = plan.map(([u, v], j) => { const r = rayon(j), f = penche_(j, 1), z = N * v * f, zi = z * Math.max(0, 1 - r / Math.hypot(L * u, z)); return { r, x: L * u, z, y: DESSUS(zi) - r }; });
+  for (let i = 1; i <= 10; i++) { const k = i / 10; an.push(plan.map(([u, v], j) => [joint(j, L * u), VENTRE + (bord[j].y - VENTRE) * k, Math.max(0.01, N * v * penche_(j, k))])); }
+  for (let i = 1; i <= 7; i++) {
+    const a = i / 7 * Math.PI / 2;
+    an.push(bord.map(({ r, x, z, y }) => { const c = 1 - r * (1 - Math.cos(a)) / Math.hypot(x, z); return [x * c, y + r * Math.sin(a), Math.max(0.01, z * c)]; }));
+  }
+  for (let i = 1; i <= 12; i++) an.push(bord.map(({ r, x, z }) => { const c = (1 - r / Math.hypot(x, z)) * (1 - i / 12 * 0.995), Z = Math.max(0.01, z * c); return [x * c, DESSUS(Z), Z]; }));
+  return an;
 }
 
 const NERVURES = [57.5, 69.5, 81.5, 93.5, 105.5];
 const LOGE = [50.2, 119];                          // logement du bouton dans la coque noire
 function coqueNoire(S) {
   const exactes = [LOGE[0], LOGE[0] + 0.05, LOGE[1], LOGE[1] + 0.05, ...NERVURES.flatMap((y) => [y - 0.9, y - 0.35, y + 0.2, y + 2.6])];
-  const an = tranches(0, 150, 1.2, 1.1, exactes).map(([y, e]) => entiere(demiNoire(y, e)).map(([x, z]) => {
+  const an = tranches(0, 150, 1.2, 1.1, exactes).filter(([y]) => y <= LOGE[1] + 0.051).map(([y, e]) => entiere(demiNoire(y, e)).map(([x, z]) => {
     let X = x, Z = z;
     if (y > LOGE[0] && y <= LOGE[1] && Math.abs(x) <= 9.6) Z = 4;  // logement creusé
     // Nervures du flanc : arête vive vers le bas, qui se fond vers la tête (la lumière de P02 souligne le bas).
@@ -133,9 +173,11 @@ function coqueNoire(S) {
       const k = y < n ? Math.max(0, (y - n + 0.9) / 0.55) : 1 - (y - n) / 2.6;
       X += Math.sign(x) * 0.85 * Math.min(1, Math.max(0, k)) * creux(0.9, 7.2, z, 1.2);
     }
-    return [X, penche(y, Z), Z];
+    return [X, y, Z];
   }));
   const g = S.group(new THREE.Mesh(peau(an, { angle: 0.7, inverse: true }), noir()));
+  const tete = teteNoire().map((d) => [...d, ...d.slice(0, -1).reverse().map(([x, y, z]) => [-x, y, z])]);
+  g.add(new THREE.Mesh(peau(tete, { angle: 0.7, inverse: true }), noir()));
   // Pied sous la garde : cadre mince ouvert vers le bas, flancs échancrés, où brillent les deux pièces métalliques.
   const mur = (l, p, x, z, h = 6.4) => S.box(l * MM, h * MM, p * MM, moule(), { r: 0.45 * MM, pos: [x * MM, (1.4 - h / 2) * MM, z * MM] });
   g.add(mur(25, 1.2, 0, 21), mur(25, 1.2, 0, 6.4), mur(1.2, 15.4, 11.9, 13.7, 2.6), mur(1.2, 15.4, -11.9, 13.7, 2.6), mur(1.2, 15.4, 0, 13.7, 5.6));
@@ -160,21 +202,39 @@ function bouton() {
 /** Étiquette noire : dessin générique (marque et type illisibles sur les photos). */
 const ETIQ = { y0: 14, y1: 40 };
 function etiquette() {
-  const carte = image(720, 640, (c, l, h) => {
-    c.fillStyle = '#17181a'; c.fillRect(0, 0, l, h);
-    c.strokeStyle = c.fillStyle = '#c9cdcf'; c.lineWidth = 3;
-    const ligne = (x, y, w, e = 13) => { for (let q = x, k = 0; q < x + w; k++) { const s = 8 + ((k * 7) % 5) * 5; c.fillRect(q, y, Math.min(s, x + w - q), e); q += s + 5; } };
-    ligne(40, 34, 330, 34); ligne(420, 34, 230, 34); ligne(40, 86, 300, 18); ligne(40, 114, 260, 18);
-    c.lineWidth = 17;                                               // CE : arcs du marquage normalisé
-    c.beginPath(); c.arc(105, 220, 56, 0.28 * Math.PI, 1.72 * Math.PI); c.stroke();
-    c.beginPath(); c.arc(235, 220, 56, 0.28 * Math.PI, 1.72 * Math.PI); c.stroke();
-    c.fillRect(182, 211, 76, 17);
-    c.lineWidth = 15; c.beginPath(); c.arc(365, 220, 47, 0, 7); c.stroke(); c.lineWidth = 7; c.beginPath(); c.arc(365, 220, 21, 0, 7); c.stroke();
-    for (let i = 0; i < 6; i++) ligne(445, 160 + i * 23, 210, 12);
-    c.fillRect(34, 316, 652, 5); c.fillRect(395, 316, 5, 290);
-    c.beginPath(); c.arc(120, 460, 72, 0, 7); c.fill(); c.fillStyle = '#17181a'; ligne(72, 440, 96, 14); ligne(82, 468, 76, 14);
-    c.fillStyle = '#c9cdcf'; for (let i = 0; i < 8; i++) ligne(215, 360 + i * 26, 160, 13);
-    ligne(430, 370, 230, 16); ligne(430, 400, 190, 16); ligne(430, 520, 200, 40);
+  const carte = image(1040, 1000, (c, l, h) => {
+    c.fillStyle = '#141517'; c.fillRect(0, 0, l, h);
+    let g = 7; const h1 = () => ((g = (g * 16807) % 2147483647) / 2147483647);
+    // Texte fin : mots de longueurs inégales, lettres serrées et encre bavée ; le contenu n'est pas lisible sur P02.
+    const texte = (x, y, w, e, gras = 0.9) => {
+      c.save(); c.fillStyle = c.strokeStyle = '#c3c8ca'; c.lineWidth = e * 0.15 * gras; c.lineCap = 'round'; c.filter = `blur(${(e * 0.17).toFixed(1)}px)`;
+      for (let q = x; q < x + w - e;) {
+        const mot = 2 + Math.floor(h1() * 8);
+        for (let k = 0; k < mot && q < x + w - e * 0.5; k++) {
+          const a = e * (0.34 + 0.2 * h1()), t = Math.floor(h1() * 5), haut = h1() < 0.35 ? e : e * 0.72;
+          c.beginPath();
+          if (t < 2) c.ellipse(q + a / 2, y + e - haut / 2, a / 2, haut / 2, 0, h1() * 2, h1() * 2 + 4.6);
+          else { c.moveTo(q, y + e); c.lineTo(q, y + e - haut); if (t > 2) { c.lineTo(q + a, y + e - haut); if (t > 3) c.lineTo(q + a, y + e); else { c.moveTo(q, y + e - haut / 2); c.lineTo(q + a * 0.8, y + e - haut / 2); } } }
+          c.stroke(); q += a + e * 0.2;
+        }
+        q += e * 0.42;
+      }
+      c.restore();
+    };
+    const bloc = (x, y, w, n, e, pas) => { for (let i = 0; i < n; i++) texte(x, y + i * pas, i === n - 1 ? w * 0.6 : w, e); };
+    texte(45, 40, 420, 34, 1.7); texte(500, 46, 480, 24); bloc(45, 104, 600, 4, 18, 24); bloc(690, 104, 300, 4, 17, 24);
+    c.strokeStyle = c.fillStyle = '#dfe2e3';                         // CE : arcs du marquage normalisé
+    c.lineWidth = 27; c.beginPath(); c.arc(140, 312, 80, 0.27 * Math.PI, 1.73 * Math.PI); c.stroke();
+    c.beginPath(); c.arc(325, 312, 80, 0.27 * Math.PI, 1.73 * Math.PI); c.stroke(); c.fillRect(255, 299, 104, 26);
+    c.lineWidth = 20; c.beginPath(); c.arc(525, 312, 74, 0, 7); c.stroke();      // sigle rond à anneau
+    c.fillStyle = '#8f9496'; c.beginPath(); c.arc(525, 312, 50, 0, 7); c.fill();
+    bloc(645, 214, 345, 9, 17, 23);
+    c.fillStyle = '#9ea3a5'; c.fillRect(40, 438, 640, 5); c.fillRect(690, 438, 4, 520);
+    c.fillStyle = '#e2e5e6'; c.beginPath(); c.arc(195, 660, 135, 0, 7); c.fill();  // pastille claire, dessin intérieur non lu
+    c.filter = 'blur(22px)'; c.strokeStyle = '#8b9092'; c.lineWidth = 26; c.beginPath(); c.moveTo(140, 600); c.lineTo(150, 700); c.lineTo(196, 690); c.moveTo(226, 625); c.lineTo(240, 722); c.stroke(); c.filter = 'none';
+    bloc(365, 466, 305, 21, 17, 23);
+    bloc(725, 466, 265, 8, 17, 23); texte(725, 772, 250, 36, 1.5); bloc(725, 860, 265, 4, 17, 23);
+    bloc(45, 850, 290, 5, 17, 23);
   });
   const ny = 6, d0 = demiJaune(27).filter(([, z]) => z < -9 && z > -31).filter(([x]) => x > 7.5);
   const cum = [0]; d0.forEach((p, i) => { if (i) cum.push(cum[i - 1] + Math.hypot(p[0] - d0[i - 1][0], p[1] - d0[i - 1][1])); });
