@@ -62,7 +62,9 @@ L('barillet', 'P140.D_A3', 'P108.moteurA', 6); L('barillet', 'P140.D_B3', 'P108.
 L('bras', 'P140.D_A1', 'P140.M_PA', 6); L('bras', 'P140.D_B1', 'P140.M_PB', 6);
 L('bras', 'P140.M_CSP1', 'P108.sortieH_fond', 6); L('bras', 'P140.M_CSR1', 'P108.sortieH_tige', 6); L('bras', 'P140.M_CSP2', 'P108.sortieB_fond', 6); L('bras', 'P140.M_CSR2', 'P108.sortieB_tige', 6);
 L('bras', 'P140.M_CLP', 'P108.rotation_fond', 6); L('bras', 'P140.M_CLR', 'P108.rotation_tige', 6);
-L('pinces', 'P140.D_A2', 'P108.cloisonH1', 6); L('pinces', 'ouvre1', 'P108.cloisonH2', 6); L('pinces', 'ouvre2', 'P108.cloisonH3', 6); L('pinces', 'P140.M_T2', 'P108.cloisonH4', 6);
+// les quatre lignes des pinces montent droit des cloisons du bras et passent en un faisceau de deux rangs vers le banc
+const bras4 = (y, z) => ({ vb: [0, 1, 0], cb: 45, tunnel: [{ p: [0.25, y, z], d: X }] });
+L('pinces', 'P140.D_A2', 'P108.cloisonH1', 6, bras4(2.7, -0.66)); L('pinces', 'ouvre1', 'P108.cloisonH2', 6, bras4(2.7, -0.639)); L('pinces', 'ouvre2', 'P108.cloisonH3', 6, bras4(2.721, -0.66)); L('pinces', 'P140.M_T2', 'P108.cloisonH4', 6, bras4(2.7, -0.681));
 L('pinces', 'P108.cloisonB1', 'P108.pilote', 6); L('pinces', 'P108.serrage1', 'P108.pinceH_fond', 6); L('pinces', 'P108.serrage2', 'P108.pinceB_fond', 6);
 L('pinces', 'P108.cloisonB2', 'P108.pinceH_tige', 6); L('pinces', 'P108.cloisonB3', 'P108.pinceB_tige', 6); L('pinces', 'P108.cloisonB4', 'P108.retour', 6);
 

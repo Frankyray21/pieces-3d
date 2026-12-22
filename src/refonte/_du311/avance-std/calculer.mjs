@@ -51,7 +51,7 @@ const pose = (p, r) => { for (const q of p) { const [cx, cy, cz] = [q.x - O[0], 
 const VOIS = []; for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) if (x || y || z) VOIS.push([x, y, z, Math.hypot(x, y, z) * G2]);
 const couloir = (S) => { let n = 0; for (let i = 1; i < S.length; i++) n += S[i].distanceTo(S[i - 1]); return n; };
 /** Bouts possibles d'un raccord : droit, 45° ou 90° dans huit sens ; ne garde que ceux qui ont la place. */
-function bouts(q, r, nu) {
+function bouts(q, r, nu, force, angle) {
   const out = [], D = q.d, U = new THREE.Vector3(Math.abs(D.x) < 0.8 ? 1 : 0, Math.abs(D.x) < 0.8 ? 0 : 1, 0).cross(D).normalize(), W = U.clone().cross(D), axes = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(V);
   const essai = (vers, ang, prix) => {
     const b = bout(q, r, vers, ang, nu, true), tete = b.p.clone().addScaledVector(b.d, 6.2 * r); // fin de la douille et 3 rayons droits
@@ -59,6 +59,7 @@ function bouts(q, r, nu) {
     let pire = 1; for (let i = 1; i < L.length; i++) { const n = Math.ceil(L[i].distanceTo(L[i - 1]) / 0.006); for (let k = 0; k <= n; k++) { const p = L[i - 1].clone().lerp(L[i], k / n); if (p.distanceTo(q.p) < 3.0 * r) continue; const g = libre(p).d - (p.distanceTo(tete) < 3.2 * r ? r : 1.36 * r); pire = Math.min(pire, g); const z = dedans(p); void z; const [cx, cy, cz] = [p.x - O[0], p.y - O[1], p.z - O[2]].map((v) => Math.round(v / G2)); const h = dGaine[c2(cx, cy, cz)]; if (h !== undefined && h < 1.3 * r - 0.004) pire = Math.min(pire, h - 1.3 * r); } }
     out.push({ vers, ang, prix: prix + (pire < 0.001 ? 0.6 + Math.min(1, -pire * 40) : 0), p: b.p, d: b.d, tete, pire });
   };
+  if (force) { essai(force, angle, 0); return out; } // sens imposé par la liste
   essai(null, 0, 0);
   const dirs = axes.filter((a) => Math.abs(a.dot(D)) < 0.4); for (const s of [1, -1]) for (const u of [1, -1]) dirs.push(U.clone().multiplyScalar(s).add(W.clone().multiplyScalar(u)).normalize());
   for (const v of dirs) { const pl = v.clone().addScaledVector(D, -v.dot(D)).normalize(); essai(pl.clone().add(D).normalize().toArray(), 45, 0.07); essai(pl.toArray(), 90, 0.1); }
@@ -98,7 +99,7 @@ const reposer = (sauf) => { dGaine.fill(1); for (const [k, L] of Object.entries(
 const ordre = [...LIENS].sort((a, b) => (b.opt.tunnel ? 1 : 0) - (a.opt.tunnel ? 1 : 0) || P[a.a].p.distanceTo(P[a.b].p) - P[b.a].p.distanceTo(P[b.b].p));
 for (const tour of [0, 1, 2]) for (const l of ordre) {
   if (tour) reposer(l.id); // chacun cherche de nouveau, les autres en place
-  const r = RB[l.t], A = bouts(P[l.a], r, NU.test(l.a)), Z = bouts(P[l.b], r, NU.test(l.b)); let s, f, via = [], tenus = [], prix = 0;
+  const r = RB[l.t], A = bouts(P[l.a], r, NU.test(l.a), l.opt.va, l.opt.ca), Z = bouts(P[l.b], r, NU.test(l.b), l.opt.vb, l.opt.cb); let s, f, via = [], tenus = [], prix = 0;
   if (l.opt.tunnel) { // la boucle : bouts cherchés, milieu tenu par les entretoises
     const T = l.opt.tunnel, a = T[0], z = T.at(-1), av = V(a.p).addScaledVector(V(a.d), -0.07), ap = V(z.p).addScaledVector(V(z.d), 0.05);
     const c1 = chemin(A, [point(av, V(a.d))], r), c3 = chemin([point(ap, V(z.d))], Z, r); s = c1.s; f = c3.f; via = [...c1.l.slice(1), ...T.map((q) => V(q.p)), ...c3.l.slice(0, -1)]; tenus = T.filter((q) => q.d); prix = c1.prix + c3.prix;
@@ -113,10 +114,12 @@ function tendre(b) {
   const { r, s, f, via, tenus } = b, c = new THREE.CatmullRomCurve3([s.p, s.tete, ...via, f.tete, f.p], false, 'centripetal'), L = c.getLength(), n = Math.max(10, Math.min(260, Math.round(L / Math.max(0.011, 1.1 * r)))), p = c.getSpacedPoints(n), o = p.map((v) => v.clone()), seg = L / n, fixe = new Set([0, n]), k = Math.max(1, Math.round((3 * r) / seg));
   for (let j = 1; j <= k; j++) { p[j].copy(s.p).addScaledVector(s.d, seg * j); p[n - j].copy(f.p).addScaledVector(f.d, seg * j); fixe.add(j); fixe.add(n - j); }
   for (const t of tenus) { let i = 0, m = 9; p.forEach((q, j) => { const e = q.distanceTo(V(t.p)); if (e < m) { m = e; i = j; } }); for (const j of [-2, -1, 0, 1, 2]) { p[i + j].copy(V(t.p)).addScaledVector(V(t.d), j * seg); fixe.add(i + j); } }
+  // la boucle garde l'ampleur du dessin entre les entretoises ; ailleurs, un peu de tension
+  const ti = tenus.map((t) => p.reduce((a, q, j) => (q.distanceTo(V(t.p)) < p[a].distanceTo(V(t.p)) ? j : a), 0)), libreA = ti.length > 1 ? ti[0] : n, libreB = ti.length > 1 ? ti.at(-1) : 0;
   const m = new THREE.Vector3(), v = new THREE.Vector3(), courbe = r < 0.012 ? 6.5 : 5.2, w = tenus.length ? 0.02 : 0.012;
   const pas = (it) => {
     for (let i = 2; i <= n - 2; i++) if (!fixe.has(i)) { m.copy(p[i - 1]).add(p[i + 1]).multiplyScalar(4).sub(p[i - 2]).sub(p[i + 2]).multiplyScalar(1 / 6); p[i].lerp(m, it < 700 ? 0.85 : 0.25).lerp(o[i], it < 150 ? 0.05 : it < 600 ? w * 0.5 : 0); }
-    if (it > 60 && !tenus.length) for (let i = 1; i < n; i++) if (!fixe.has(i)) { m.copy(p[i - 1]).add(p[i + 1]).multiplyScalar(0.5); p[i].lerp(m, 0.06); } // un peu de tension
+    if (it > 60) for (let i = 1; i < n; i++) if (!fixe.has(i) && (i < libreA || i > libreB)) { m.copy(p[i - 1]).add(p[i + 1]).multiplyScalar(0.5); p[i].lerp(m, 0.06); } // un peu de tension
     for (const e of [2, 4, 7]) { const an = (e * seg) / (2 * courbe * r); if (an > 1.3 || e > n) continue; const c0 = 2 * courbe * r * Math.sin(an); for (let i = 0; i + e <= n; i++) { v.copy(p[i + e]).sub(p[i]); const l = v.length() || 1e-6; if (l >= c0) continue; const a = fixe.has(i), z = fixe.has(i + e); if (a && z) continue; const q = ((l - c0) / l) * (a || z ? 0.9 : 0.45); if (!a) p[i].addScaledVector(v, q); if (!z) p[i + e].addScaledVector(v, -q); } }
     for (let i = 2; i <= n - 2; i++) if (!fixe.has(i)) { const { d, i: j } = libre(p[i]), mini = r + 0.0035; if (j >= 0 && d < mini && d > 1e-5) { v.set(p[i].x - pts[j], p[i].y - pts[j + 1], p[i].z - pts[j + 2]).multiplyScalar((mini - d) / d); p[i].add(v); } }
   };
