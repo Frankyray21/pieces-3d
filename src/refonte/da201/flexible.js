@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { raccord } from '../_commun/raccords.js';
 import * as S from '../../viewer/shapes.js';
-import { M } from './outils.js';
+import { M, fus } from './outils.js';
+import { matBoyau } from '../../viewer/materials.js';
 
 const V = (p) => (p.isVector3 ? p.clone() : new THREE.Vector3(...p));
 
@@ -30,6 +31,19 @@ export function lisse(P, d0 = null, d1 = null, pas = 0.006) {
   return out;
 }
 
+/** Lignes d'un lot : raccords et boyaux fondus, sauf les boyaux étiquetés, gardés entiers pour l'outil « Circuits ». */
+export function lot(lignes, ...autres) {
+  const g = new THREE.Group(), reste = [...autres];
+  for (const l of lignes) {
+    if (!l.circuit) { reste.push(l.objet); continue; }
+    const [id, nom, de, vers] = l.circuit;
+    reste.push(...l.objet.children.filter((o) => o !== l.tube).map((o) => o.clone()));
+    const t = l.tube.clone(); Object.assign(t.userData, { circuit: id, circuitLabel: nom, circuitFrom: de, circuitTo: vers }); g.add(t);
+  }
+  g.add(fus(...reste));
+  return g;
+}
+
 let pasAngle = 0.2;
 /** Pas angulaire des anneaux dans les courbes (rad) : serré pour la vue d'ensemble, plus lâche pour les planches seules. */
 export const finesse = (v) => { pasAngle = v; };
@@ -47,11 +61,19 @@ export function tuyau(P, r, mat = 'hose', { radial = r > 0.02 ? 12 : r > 0.0125 
     for (let j = 0; j <= radial; j++) { const a = (j / radial) * 2 * Math.PI; q.copy(N).multiplyScalar(Math.cos(a)).addScaledVector(B, Math.sin(a)); nor.push(q.x, q.y, q.z); pos.push(P[i].x + q.x * r, P[i].y + q.y * r, P[i].z + q.z * r); uv.push(l * 8, j / radial); }
   });
   const w = radial + 1;
-  for (let i = 0; i < I.length - 1; i++) for (let j = 0; j < radial; j++) { const a = i * w + j; idx.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); }
+  for (let i = 0; i < I.length - 1; i++) for (let j = 0; j < radial; j++) { const a = i * w + j; idx.push(a, a + 1, a + w, a + 1, a + w + 1, a + w); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   g.userData.edgeAngle = 80;
-  return new THREE.Mesh(g, M(mat));
+  return new THREE.Mesh(g, mat === 'hose' ? matBoyau(P) : M(mat));
+}
+
+const profils = new Map();
+/** Douille des photos : jupe lisse et longue, trois fines gorges au bout, lèvre rabattue sur la gaine (remplace la douille à anneaux). */
+function lisser(x, r) {
+  if (!profils.has(r)) { let g; S.lathe([[0.66 * r, -0.15 * r], [0.66 * r, 0.45 * r], [1.0 * r, 0.52 * r], [1.24 * r, 0.75 * r], [1.24 * r, 1.25 * r], [1.33 * r, 1.4 * r], [1.33 * r, 4.05 * r],
+    ...[4.1, 4.42, 4.74].flatMap((y) => [[1.33 * r, y * r], [1.25 * r, (y + 0.06) * r], [1.25 * r, (y + 0.14) * r], [1.33 * r, (y + 0.2) * r]]), [1.33 * r, 5.1 * r], [1.24 * r, 5.24 * r], [1.03 * r, 5.34 * r], [0.94 * r, 5.36 * r], [0.94 * r, 5.0 * r]], M('zincTerni'), { seg: r > 0.0125 ? 20 : 14 }).traverse((o) => { g ??= o.geometry; }); profils.set(r, g); }
+  x.objet.children.at(-1).geometry = profils.get(r);
 }
 
 /**
@@ -59,11 +81,11 @@ export function tuyau(P, r, mat = 'hose', { radial = r > 0.02 ? 12 : r > 0.0125 
  * Rend { nom, r, mat, objet, ligne, bouts } ; bouts sert à la sonde de contrôle.
  */
 export function flexible(nom, A, B, r, via = [], mat = 'hose') {
-  const g = new THREE.Group(), R = [A, B].map((q) => { const x = raccord(q, r, { vers: q.vers || null, coude: q.coude ?? null, adapt: q.adapt ?? true }); g.add(x.objet); return x; });
+  const g = new THREE.Group(), R = [A, B].map((q) => { const x = raccord(q, r, { vers: q.vers || null, coude: q.coude ?? null, adapt: q.adapt ?? true, mat: M('zincTerni') }); lisser(x, r); g.add(x.objet); return x; });
   const [a, b] = R, k = 4.2 * r, a1 = a.p.clone().addScaledVector(a.d, k), b1 = b.p.clone().addScaledVector(b.d, k);
   const ligne = [a.p.clone(), ...lisse([a1, ...via, b1], a.d, b.d.clone().negate()), b.p.clone()];
-  g.add(tuyau(ligne, r, mat));
-  return { nom, r, mat, objet: g, ligne, bouts: [{ q: A, x: a }, { q: B, x: b }] };
+  const tube = tuyau(ligne, r, mat); g.add(tube);
+  return { nom, r, mat, objet: g, tube, ligne, bouts: [{ q: A, x: a }, { q: B, x: b }] };
 }
 
 /**
@@ -108,7 +130,7 @@ export function durite(nom, A, B, r, via = [], mat = 'hose') {
 /** Collier de serrage à vis autour d'une durite de rayon r ; p sur l'axe, d l'axe. */
 export function collier(p, d, r) {
   const g = new THREE.Group();
-  g.add(S.ring(r + 0.0018, r - 0.0004, 0.012, M('zinc'), { seg: 24 }), S.cyl(0.005, 0.02, M('zinc'), { axis: 'x', pos: [0, 0, r + 0.006], seg: 8 }));
+  g.add(S.ring(r + 0.0018, r - 0.0004, 0.012, M('zincTerni'), { seg: 24 }), S.cyl(0.005, 0.02, M('zinc'), { axis: 'x', pos: [0, 0, r + 0.006], seg: 8 }));
   g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), V(d).normalize()); g.position.copy(V(p));
   return g;
 }

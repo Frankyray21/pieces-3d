@@ -45,7 +45,7 @@ export function P028(api, { machine = true, seul = true } = {}) {
   // Autocollant de ventilation 11 800 pi³/min (ligne 28) : sur la retombée de l'aile gauche, à côté du capot.
   api.part('28', ventilation(), [0, 0.2, -0.9]);
   p('29', 'P223', undefined, null, q(0.7), [0.3, 0.7, 0]);
-  p('30', 'P225', DX, null, q(0.5), [-0.4, 1.2, -0.9]);
+  p('30', 'P225', DX, null, q(0.75), [-0.4, 1.2, -0.9]);
   p('31', 'P227', undefined, null, q(0.7), [0.4, 0.5, 0]);
   if (seul) salir(cadre);
   return { view: { dir: [-0.9, 0.5, -1.0] } };
@@ -62,9 +62,9 @@ function ventilation() {
 /** Machine entière ; ch : résultat de chaine() pour la position de forage. */
 function machine(api, ch) {
   const porteur = api.part('1', sous(api, 'P028', undefined, null, { machine: true, seul: false }), [-1.2, 0, 0]);
-  api.part('2', sous(api, 'P004', BRAS, null, { chaine: ch }), [0.6, 0.6, 0]);
+  api.part('2', allegerObjet(sous(api, 'P004', BRAS, null, { chaine: ch }), 0.002), [0.6, 0.6, 0]);
   const M = ch ? ch.mat.clone().multiply(POSE_MAT) : POSE_MAT.clone();
-  const mat = G(sous(api, 'P014', undefined, null, { mandrinRouge: !!ch, plaqueRouillee: !!ch, branche: true }));
+  const mat = G(allegerObjet(sous(api, 'P014', undefined, null, { mandrinRouge: true, plaque: ch ? 'plaqueBrute' : 'plaqueUsee', terni: true, branche: true }), 0.002));
   api.part('3', deplacer(mat, M), [1.2, 0.3, ch ? -0.6 : 0.6]);
   api.part('5', K.chassisCassette(), [0, 0.35, 0]);
   api.part('6', K.moteurPompes(), [0, 0.9, 0]);

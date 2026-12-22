@@ -5,7 +5,7 @@
 // Repère en millimètres : x d'un côté à l'autre, y vers le haut (sol à 0), z le long des boîtes, +z vers les bouts visibles.
 import * as THREE from 'three';
 import { cordon, matiere as peinture, appreter } from '../_racks/acier.js';
-import { Tole, NAVIGATEUR, alea, suite, bruit, arc, rect, rectRond, nuage, rampe, toile, texture, peindre, matiere, essence } from '../_racks/bois.js';
+import { Tole, NAVIGATEUR, alea, suite, bruit, arc, rect, rectRond, nuage, rampe, toile, texture, peindre, matiere, essence, cordonNet } from '../_racks/bois.js';
 
 const MM = 0.001, PO = 25.4;
 const BOITE = { long: 1500, large: 197, haut: 60, paroi: 13, fond: 6, latte: 9, couvercle: 6 };
@@ -27,13 +27,14 @@ function corps(t, plan, profil, de, a, trous = []) {
   t.panneau({ contour: profil.map(conv), trous: trous.map((h) => h.map(conv)), O, U, V, ep: a - de });
 }
 const EN_PO = (p) => p.map((v) => v / PO);
-/** cordons : [a, b, u, v, jambe (mm)] : filet entre les faces de directions u et v. */
+/** cordons : [a, b, u, v, jambe (mm), options] : filet entre les faces de directions u et v ; b absent : a est un tracé fermé. */
 function acier(S, faire, cordons = [], m = BLEU) {
   const t = new Tole({ u: MM, casse: 0.9 });
   faire(t);
   const o = new THREE.Mesh(t.geometrie(0.6), m);
   if (!cordons.length) return S.group(o);
-  const c = S.merged(cordons.map(([p, q, u, v, j = 6]) => cordon([EN_PO(p), EN_PO(q)], u, v, j / PO, m, { pas: 0.45, bombe: 0.16 })), m);
+  const c = S.merged(cordons.map(([p, q, u, v, j = 6, o]) => cordon(q ? [EN_PO(p), EN_PO(q)] : p.map(EN_PO), u, v, j / PO, m, { pas: 0.6, bombe: 0.14, ...o })), m);
+  cordonNet(c);
   c.geometry.userData.edgeAngle = 180; c.userData.noEdges = true; c.name = 'cordons';
   return S.group(o, c);
 }
@@ -64,13 +65,15 @@ function passage(S, z) {
 }
 /** 3, 4, 5 : arceau (deux montants, traverse haute, diagonale du pied avant à la tête arrière). y depuis la tôle. */
 const H_M = ARCEAU.haut - TUBE;
-function montant(S, x, z) {
-  // Filet au tour du pied, sur la tôle, et sous la traverse haute.
-  const c = TUBE / 2 - 0.4, e = c - 3, s = [];
-  for (const [y, v, j] of [[0.3, Y, 7], [H_M - 0.3, mY, 5]]) for (const q of [-1, 1]) {
-    s.push([[x + q * c, y, z - e], [x + q * c, y, z + e], [q, 0, 0], v, j]);
-    s.push([[x - e, y, z + q * c], [x + e, y, z + q * c], [0, 0, q], v, j]);
-  }
+function montant(S, x, z, dedans) {
+  // Pied : un filet continu sur la tôle, qui tourne avec les coins ronds du tube. Tête : la traverse est au ras de trois
+  // faces (cordon plat, arrêté avant les coins) et se prolonge du quatrième côté (filet dessous). dedans : ce côté, en z.
+  const c = TUBE / 2 - 0.3, a = c - 5, e = a - 0.5, y = H_M - 0.2, borne = (v) => Math.max(-a, Math.min(a, v));
+  const tour = carre(x, z, 2 * c).map(([p, q]) => [p, 0.3, q]);
+  const dehors = (p) => { const dx = p.x * PO - x, dz = p.z * PO - z; return [dx - borne(dx), 0, dz - borne(dz)]; };
+  const s = [[tour, null, dehors, Y, 5.5, { ferme: true }], [[x - e, y, z + dedans * c], [x + e, y, z + dedans * c], [0, 0, dedans], mY, 5]];
+  for (const q of [-1, 1]) s.push([[x + q * (c + 0.1), y, z - e], [x + q * (c + 0.1), y, z + e], Y, [q, 0, 0], 6, { plat: true }]);
+  s.push([[x - e, y, z - dedans * (c + 0.1)], [x + e, y, z - dedans * (c + 0.1)], Y, [0, 0, -dedans], 6, { plat: true }]);
   return acier(S, (t) => corps(t, 'y', carre(x, z, TUBE), 0.4, H_M), s);
 }
 const traverse = (S, x, z) => acier(S, (t) => corps(t, 'z', carre(x, H_M + TUBE / 2, TUBE), z - ARCEAU.large / 2, z + ARCEAU.large / 2));
@@ -95,6 +98,12 @@ function atlas() {
   const c = toile(A.w, A.h), x = c.getContext('2d');
   // Poussière frottée le long du fil : traînées fines, jamais de plaque ronde qui passerait d'une boîte à l'autre.
   const usee = (o, X0, Y0, g, t) => { const f = t * (0.35 + 0.9 * rampe(0.35, 0.75, 0.6 * bruit(X0 * 0.008 + g * 9, Y0 * 0.45 + g) + 0.4 * bruit(X0 * 0.03, Y0 * 1.7 + g))); return o.map((q, i) => q + ([150, 142, 128][i] - q) * f); };
+  // Bois vieilli : nappes grises et traînées d'eau brunes, allongées dans le fil, inégales d'un bout à l'autre ; veines à demi noyées.
+  const terni = (o, X0, Y0, g) => {
+    const n = nuage(X0 * 0.0045 + g * 7, Y0 * 0.028 + g * 3, 4), e = rampe(0.52, 0.72, nuage(X0 * 0.003 + g * 5 + 40, Y0 * 0.06 + g, 4)), p = rampe(0.62, 0.9, bruit(X0 * 0.02 + g, Y0 * 1.3 + g * 9));
+    const a = 0.46 + 0.36 * rampe(0.35, 0.65, n);
+    return o.map((q, i) => { q += ([156, 151, 141][i] - q) * a; q += ([92, 84, 72][i] - q) * (0.27 * e + 0.2 * p); return q; });
+  };
   const gris = (o, t) => o.map((q, i) => q + ([170, 154, 130][i] - q) * t);
   let y = 0;
   for (let k = 0; k < 5; k++, y += A.large) {
@@ -102,16 +111,16 @@ function atlas() {
     peindre(x, 0, y, A.w, A.large, (u, v) => {
       const X0 = u * 1500, Y0 = (v - 0.5) * 200, o = gris(E(Y0, 0, X0), 0.3);
       const b = Math.min(v, 1 - v) * 200, m = 1 - 0.25 * (1 - rampe(0, 9, b)); // rives salies
-      return usee(o, X0, Y0, k, 0.56).map((q) => q * m);
+      return usee(terni(o, X0, Y0, k), X0, Y0, k, 0.4).map((q) => q * m);
     });
   }
   for (let k = 0; k < 6; k++, y += A.mince) {
-    const E = essence(k + 80, { cerne: 3.4 + k * 0.4, coeur: 60 + 11 * k, angle: 0.14 * (k - 2.5), onde: 0.5, pas: 0.002, pale: [218, 188, 140], ete: [170, 120, 70] });
-    peindre(x, 0, y, A.w, A.mince, (u, v) => usee(gris(E((v - 0.5) * 60, 0, u * 1500), 0.26), u * 1500, v * 60 + 300, k + 7, 0.42));
+    const E = essence(k + 80, { cerne: 4.4 + k * 0.7, coeur: 58 + 13 * k, angle: 0.3 * (k - 2.5), onde: 1.4, pas: 0.0035, pale: [214, 190, 150], ete: [158, 120, 82] });
+    peindre(x, 0, y, A.w, A.mince, (u, v) => usee(terni(E((v - 0.5) * 60 + 5 * (bruit(u * 9 + k, 3) - 0.5), 0, u * 1500), u * 1500, v * 60 + 300, k + 7), u * 1500, v * 60 + 300, k + 7, 0.3));
   }
   for (let k = 0; k < 8; k++) {
     const E = essence(k + 100, { cerne: 3 + (k % 3), coeur: 60 + 20 * (k % 4), angle: k * 1.1, onde: 0.6, pas: 0.01, pale: [222, 188, 132], ete: [176, 120, 62] });
-    peindre(x, (k % 4) * 256, y + Math.floor(k / 4) * A.bout, 256, A.bout, (u, v) => { const X0 = u * 197, Y0 = v * 60, b = Math.min(X0, 197 - X0, Y0 * 1.5, (60 - Y0) * 1.5); return usee(gris(E(Y0, 0, X0 + 40 * k), 0.08), X0 * 5, Y0, k + 20, 0.4).map((q) => q * (1 - 0.28 * (1 - rampe(0, 10, b)))); });
+    peindre(x, (k % 4) * 256, y + Math.floor(k / 4) * A.bout, 256, A.bout, (u, v) => { const X0 = u * 197, Y0 = v * 60, b = Math.min(X0, 197 - X0, Y0 * 1.5, (60 - Y0) * 1.5); return usee(terni(gris(E(Y0, 0, X0 + 40 * k), 0.05), X0 * 5, Y0, k + 20).map((q, i) => q * [1.05, 1.0, 0.9][i]), X0 * 5, Y0, k + 20, 0.3).map((q) => q * (1 - 0.28 * (1 - rampe(0, 10, b)))); });
   }
   y += 2 * A.bout;
   const E = essence(133, { cerne: 3, coeur: 60, pale: [196, 164, 118], ete: [140, 98, 58] });
@@ -136,9 +145,9 @@ class Planches extends Tole {
     return g;
   }
 }
-// Boîtes d'âges différents (photo) : neuves et jaunes, dorées, brunies, grisées.
-const TONS = [0xfff0d2, 0xecd2a4, 0xc2ab88, 0xe8d6b6, 0x9c8e7c, 0xd6b98e, 0xb7ab9a, 0xc9ae88];
-const COUV = [0xd9cdb8, 0xc4b69f, 0xb3a894, 0xcdbb9b, 0xa79b88, 0xd6c3a0];
+// Boîtes d'âges différents (photo) : toutes grisées et ternies, une ou deux restées plus jaunes.
+const TONS = [0xdcd8cc, 0xcac5b9, 0xb9b4aa, 0xd0cabd, 0xa8a39b, 0xdccba6, 0xb4afa7, 0xc2bcaf];
+const COUV = [0xd4cec1, 0xc4beb1, 0xb9b3a8, 0xccc4b2, 0xb0aba1, 0xd0c6b0];
 const debout = (m) => { m.rotation.y = -Math.PI / 2; return m; };
 const MATS = [];
 const boisBoite = (t) => (MATS[t] ??= matiere('woodLight', { color: NAVIGATEUR ? [...TONS, ...COUV][t] : 0xb39b75, roughness: 0.9, metalness: 0, map: NAVIGATEUR ? atlas() : null }, 'wood', { grain: 0, tint: 0.42, fine: 0.05, wave: 0, fs: 17, stretch: 0.035, tache: 0, large: 0, craie: 0 }));
@@ -194,14 +203,14 @@ export function P01(api) {
   const pose = (g) => S.at(g, [0, Y_TOLE * MM, 0]);
   for (const s of [-1, 1]) for (const b of [1, -1]) {
     const x = s * (W - TUBE / 2), z = b * (D - ARCEAU.large / 2), e = [s * 0.35, 0, b * 0.12];
-    for (const q of [1, -1]) put('3', pose(montant(S, x, z + q * (ARCEAU.large - TUBE) / 2)), [e[0], 0, e[2] + q * 0.06]);
+    for (const q of [1, -1]) put('3', pose(montant(S, x, z + q * (ARCEAU.large - TUBE) / 2, -q)), [e[0], 0, e[2] + q * 0.06]);
     put('4', pose(traverse(S, x, z)), [e[0], 0.25, e[2]]);
     put('5', pose(diagonale(S, x, z)), e);
   }
   const haut = BOITE.haut + BOITE.couvercle;
   for (let col = 0; col < PILE.colonnes; col++) for (let et = 0; et < PILE.etages; et++) {
-    // Empilage à la main : bouts jamais tout à fait alignés, comme sur la photo.
-    const n = col * PILE.etages + et, x = -LARGE / 2 + BOITE.large / 2 + col * (BOITE.large + PILE.jeu) + (alea(n, 1) - 0.5) * 6, z = PILE.decalage[col] + (et % 2 ? 6 : -6) + (alea(n, 2) - 0.5) * 13, y = Y_TOLE + et * haut, ry = (alea(n, 3) - 0.5) * 0.007;
+    // Empilage à la main : bouts décalés d'un étage à l'autre, de 1 à 6 cm, comme sur la photo.
+    const n = col * PILE.etages + et, x = -LARGE / 2 + BOITE.large / 2 + col * (BOITE.large + PILE.jeu) + (alea(n, 1) - 0.5) * 6, z = Math.max(-46, Math.min(46, PILE.decalage[col] * 0.7 + (et % 2 ? 1 : -1) * (6 + 22 * alea(n, 2)) + (alea(n, 4) - 0.5) * 12)), y = Y_TOLE + et * haut, ry = (alea(n, 3) - 0.5) * 0.007;
     const e = [0, 0.35 + et * 0.13, 0.25 + col * 0.05], nom = col === PILE.colonnes - 1 && et === PILE.etages - 1;
     put('6', S.at(S.group(boite(n)), [x * MM, y * MM, z * MM], [0, ry, 0]), e, nom);
     put('7', S.at(S.group(couvercle(n)), [(x + (alea(n, 6) - 0.5) * 3) * MM, (y + BOITE.haut) * MM, (z + (alea(n, 7) - 0.5) * 7) * MM], [0, ry + (alea(n, 8) - 0.5) * 0.003, 0]), [0, e[1] + 0.07, e[2] - 0.45], nom);

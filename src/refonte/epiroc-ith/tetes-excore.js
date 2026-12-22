@@ -161,7 +161,7 @@ const TA = {
     corps: { r: 15.6, ri: 11.4, ep: 74.5, col: 11, haut: 134, bride: 8, rb: 22 }, py: 8.6, hw: 7.4, s: 1, tip: 26.8, ecl: 8,
     piston: [87, 111, 12.8], guide: [5, 8], ress: [13.3, 0.95, 7], base: [160, 203, 8],
     nez: 15, tet: 20, colb: 10, lb: 92, rbas: 20.4, rcol: 22.4, passe: [45, 10.5, 10.5],
-    ecrou: [19, 35], ax: { r1: 11.1, L1: 52, col: 23, rc: 21.3, r2: 9.85, r3: 7.85 }, jeu: 5,
+    ecrou: [19, 35], ax: { r1: 11.1, L1: 52, col: 23, rc: 21.3, r2: 9.85, r3: 7.85 }, jeu: 0.6,
     clap: 9, rond: 2.5, pal: 43, fp: 21, rfp: 18, bh: 13, bhR: 14.8, bb: 12, bbR: 14.8, rs: [54, 11.2, 3.6, 5], eb: [14, 24], cap: 147,
     Rcap: 21.4, Ep: 22.6, bille: 8.5, soup: { r: 14.6, bride: 18.3, b: 14.2, L: [16, 5, 8] }, zone: [22, 43, 11.4], tg: [34, 5.2],
     ug: { cp: 28, rl: 22.6, lip: 5, bloc: 44, rbl: 21.2, plat: 0.9, nez: 15.8, joint: 23, rj: 23.4 },
@@ -172,7 +172,7 @@ const TA = {
     corps: { r: 20.3, ri: 15, ep: 97, col: 14, haut: 173, bride: 10, rb: 28.6 }, py: 11.3, hw: 9, s: 1.28, tip: 32, ecl: 10,
     piston: [111, 135, 17], guide: [5, 10], ress: [17.4, 1.35, 7], base: [192, 244, 9],
     nez: 17, tet: 24, colb: 13, lb: 118, rbas: 24.2, rcol: 29, passe: [58, 15, 27],
-    ecrou: [22, 45], ax: { r1: 14.25, L1: 66, col: 27, rc: 27.6, r2: 12, r3: 9.5 }, jeu: 5,
+    ecrou: [22, 45], ax: { r1: 14.25, L1: 61, col: 27, rc: 27.6, r2: 12, r3: 9.5 }, jeu: 0.6,
     clap: 11, rond: 2.5, pal: 57, fp: 25, rfp: 23.5, bh: 17, bhR: 23.4, bb: 15, bbR: 19.6, rs: [65, 14.6, 4.6, 5.5], eb: [17, 28.6], cap: 185,
     Rcap: 27.8, Ep: 29.7, bille: 11, soup: { r: 19.4, bride: 24.2, b: 15.5, L: [20, 7, 10] }, zone: [30, 55, 14.5], tg: [43, 6],
     ug: { cp: 36, rl: 28.8, lip: 6, bloc: 50, rbl: 25.6, plat: 0.9, nez: 18.3, joint: 27, rj: 30.4 },
@@ -183,7 +183,7 @@ const TA = {
     corps: { r: 27.5, ri: 21, ep: 106, col: 19, haut: 200, bride: 12, rb: 37.2 }, py: 16, hw: 11.6, s: 1.42, tip: 42.5, ecl: 13,
     piston: [118, 158, 23], guide: [5, 13], ress: [24, 1.35, 6], base: [222, 277, 16],
     nez: 20, tet: 28, colb: 22, lb: 138, rbas: 31, rcol: 36.4, passe: [71, 15, 15],
-    ecrou: [28, 57], ax: { r1: 15.85, L1: 74, col: 38, rc: 36, r2: 14.3, r3: 12.6 }, jeu: 6,
+    ecrou: [28, 57], ax: { r1: 15.85, L1: 74, col: 38, rc: 36, r2: 14.3, r3: 12.6 }, jeu: 0.6,
     clap: 12, rond: 3, pal: 78, fp: 28, rfp: 31, bh: 18, bhR: 30, bb: 16, bbR: 25.5, rs: [76, 19.5, 5.6, 5.5], eb: [22, 38], cap: 215,
     Rcap: 36.4, Ep: 38.4, bille: 11, soup: { r: 21, bride: 26.5, b: 18, L: [24, 7, 11] }, zone: [32, 60, 15], tg: [47, 7],
     ug: { cp: 44, rl: 37.4, lip: 8, bloc: 72, rbl: 29, plat: 0.84, nez: 20.5, joint: 32, rj: 39.6 },
@@ -220,19 +220,20 @@ function boitier(t, X, p, m) { // pièce 6
   for (const a of [ap, -ap, PI - ap, PI + ap]) tr.push(trou(x(t.piv), a, t.g.cl[0] + 0.5, R));
   for (const a of [0, PI]) {
     const w = t.ecl + 1.6, u0 = t.piv + 18 * s, u1 = t.piv + 61 * s;
-    tr.push(lumiere(x(u0), x(u1), a, w, R, 1.5));
+    tr.push(lumiere(x(u0), x(u1), a, w, R, 0.7)); // fenêtre à angles vifs (P077)
     if (p.t !== 'B') tr.push(lumiere(x(u0 - 2), x(u0 + 7), a, w + 7, R, 2)); // pied élargi de la fenêtre
     if (p.encoche) tr.push(lumiere(X - 40, x(L * 0.082), a, p.t === 'N' ? 22 : 24, R, p.t === 'N' ? 2.5 : 9));
     if (p.t === 'B') tr.push(lumiere(x(13), x(20), a, 15, R, 2));
   }
-  return fondre(perce(ext, [[X, Ri + 0.6], [x(0.6), Ri], [x(L - 0.6), Ri], [x(L), Ri + 0.6]], tr, m, { seg: 60 }));
+  return fondre(perce(ext, [[X, Ri + 0.6], [x(0.6), Ri], [x(L - 0.6), Ri], [x(L), Ri + 0.6]], tr, m, { seg: 60 }), O.aretesTrous(tr, R * MM, m, { l: 0.0006, x0: X * MM, x1: x(L * 0.83) * MM }));
 }
 function cliquet(t, X, s, m) { // pièces 14 et 15 : plaque coudée, dos carré vers le câble, rampe vers la couronne
   const k = t.s, h = t.hw, v = t.tip - t.py, sh = new THREE.Shape(), P = [];
   for (let i = 0; i <= 14; i++) { const a = F + (i * PI) / 14; P.push([h * Math.cos(a), h * Math.sin(a) * -1]); } // pied rond, de v = -h à +h
   const c = [...P.reverse().map(([a, b]) => [a, -b]), [4 * k, -h * 0.95], [25 * k, -h * 0.05], [38 * k, v - 13.5 * k], [41 * k, v - 13.8 * k], [55 * k - 1.5, v - 6.8 * k], [55 * k, v - 6 * k], [55 * k, v], [35 * k, v], [16 * k, h], [2, h]];
   if (Math.abs(c[0][1] + h) > 0.1) c.splice(0, 15, ...c.slice(0, 15).reverse());
-  c.forEach(([a, b], i) => (i ? sh.lineTo(a * MM, b * MM) : sh.moveTo(a * MM, b * MM)));
+  const arr = [...c.slice(0, 15), ...O.adoucir([c[14], ...c.slice(15), c[0]], 3 * k, 4).slice(1, -1)];
+  arr.forEach(([a, b], i) => (i ? sh.lineTo(a * MM, b * MM) : sh.moveTo(a * MM, b * MM)));
   sh.holes.push(new THREE.Path().absarc(0, 0, (t.g.cl[0] + 0.15) * MM, 0, TAU, true));
   const b = 0.4, g = new THREE.ExtrudeGeometry(sh, { depth: (t.ecl - 2 * b) * MM, bevelEnabled: true, bevelThickness: b * MM, bevelSize: b * MM, bevelOffset: -b * MM, bevelSegments: 1, curveSegments: 20 });
   g.translate(0, 0, (-t.ecl / 2 + b) * MM);
@@ -291,6 +292,24 @@ function axe(t, x0, x1, xh, p, m) { // x0 : dessous du collet ; x1 : bas du gros
   g.push(filet(c + 5.5, L - 1.5, a.r1 - 0.1, a.r1 * 0.26, 1.2, { forme: 'v', m }), filet(xh + 1.5, x1 - t.bb - 6, a.r3 - 0.1, a.r3 * 0.28, 1, { forme: 'v', m }));
   return fondre(g);
 }
+/** Bande du milieu d'un joint à lèvre, moulée de stries fines dans l'axe (P077, vue assemblée) ; sans, le joint reste lisse. */
+function strier(o, R, oui) {
+  if (oui) o.traverse((q) => {
+    if (!q.isMesh) return;
+    const P = q.geometry.attributes.position, N = q.geometry.attributes.normal, pas = TAU / 120, r0 = (R - 1) * MM;
+    for (let i = 0; i < P.count; i += 3) {
+      const t = [i, i + 1, i + 2], a = t.map((k) => Math.atan2(P.getZ(k), P.getY(k)));
+      if (!t.every((k) => Math.hypot(P.getY(k), P.getZ(k)) > r0)) continue;
+      const am = Math.atan2(t.reduce((s, k) => s + P.getZ(k), 0), t.reduce((s, k) => s + P.getY(k), 0)), pente = Math.floor((am + TAU) / pas) % 2 ? 1 : -1;
+      t.forEach((k, j) => {
+        const y = N.getY(k), z = N.getZ(k), d = pente * 0.13;
+        N.setXYZ(k, N.getX(k), y - d * Math.sin(a[j]), z + d * Math.cos(a[j]));
+        if (Math.round((a[j] + TAU) / pas) % 2) { const f = 1 - (0.06 * MM) / (R * MM); P.setXYZ(k, P.getX(k), P.getY(k) * f, P.getZ(k) * f); }
+      });
+    }
+  });
+  return fondre(o);
+}
 const clapet = (x, t, ri) => { const R = t.Rcap - 0.2, e = t.clap; return fondre(tour(O.adoucir([[x, ri], [x, R - 3.2], [x + e * 0.24, R - 0.4], [x + e * 0.5, R], [x + e * 0.76, R - 0.4], [x + e, R - 3.2], [x + e, ri]], 1.4), 'noirClapet', { creux: true })); };
 const roulement = (x0, x1, ro, ri, m) => { const r1 = ri + (ro - ri) * 0.62, e = 0.7; return fondre(tour([[x0, ro - e], [x0 + e, ro], [x1 - e, ro], [x1, ro - e], [x1, r1 + 0.8], [x1 - 1.4, r1 + 0.5], [x1 - 1.4, r1 - 0.5], [x1, r1 - 0.8], [x1, ri + e], [x1 - e, ri], [x0 + e, ri], [x0, ri + e]], m, { creux: true })); };
 const buteeB = (x0, x1, ro, ri, m, n = 12) => droit(O.butee(x0 * MM, x1 * MM, ro * MM, ri * MM, { n, m }));
@@ -305,7 +324,7 @@ function chapeau(t, p, mc, ms) {
   const special = p.epaule, zf = z0, rcb = s.bride + 0.8, rf = t.rfp + 0.1;
   const xb = special ? -lb : z0 - lc - lb, sx = xb - la; // bride de la soupape
   let ext;
-  if (special) ext = [[0, R - 3.6], [1.2, R - 2.4], [15, R - 2.4], [15, t.Ep - 0.8], [15.8, t.Ep], [20, t.Ep], [20.8, t.Ep - 0.8], [20.8, special], [L - 1.2, special], [L, special - 1.2]];
+  if (special) ext = [[0, R - 3.6], [1.2, R - 2.4], [15, R - 2.4], [15, t.Ep - 0.8], [15.8, t.Ep], [20, t.Ep], [20.8, t.Ep - 0.8], [20.8, special], [L - 0.5, special], [L, special - 0.5]];
   else ext = [[0, R - 0.8], [0.8, R], [L - 0.6, R], [L, R - 0.6]];
   const yt = L - t.fp - 2;
   const int = [[0, special ? s.r + 0.15 : rcb + 0.6], ...(special ? [] : [[0.6, rcb], [xb + lb, rcb], [xb + lb, s.r + 0.15]]), [zf, s.r + 0.15], [zf, rz], [z1, rz], [z1 + (ro - rz) * 0.5, ro], [yt, ro], [yt, rf], [L - 0.8, rf], [L, rf + 0.8]].filter((q, i, l) => !i || q[0] >= l[i - 1][0]);
@@ -325,8 +344,8 @@ function chapeau(t, p, mc, ms) {
 // ------------------------------------------------------------------ montage
 function tete(nom, p) {
   return (api) => {
-    const t = { ...TA[p.t] }; t.rtete = t.Rcap - (p.t === 'B' ? 1.6 : 2.2); t.ug = { ...t.ug, fil: 20, nezc: t.corps.r * 0.965 };
-    const c = p.m, r = p.r, E = O.eclate(api), u = t.ug;
+    const t = { ...TA[p.t] }; t.rtete = t.Rcap - (p.t === 'B' ? 1.6 : 2.2); if (p.Rcap) t.Rcap = p.Rcap; t.ug = { ...t.ug, fil: 20, nezc: t.corps.r * 0.965 };
+    const c = p.m, r = p.r, E = O.eclate(api, p.tourne), u = t.ug;
     // positions le long de l'axe, du chapeau (0) à la lance
     const xp = t.cap, H = xp + t.pal, clap = [], ron = [];
     let x = H; for (let i = 0; i < 2; i++) { ron.push(x); x += t.rond; clap.push(x); x += t.clap; }
@@ -363,7 +382,7 @@ function tete(nom, p) {
     if (p.sout) {
       for (let i = 1; i >= 0; i--) { // joints à lèvre, lèvre vers le câble
         const a = T + u.cp + i * u.joint, b = a + u.joint - 0.5, R = u.rj, ri = u.nez + 0.05, e = (R - ri);
-        E.part(r.joint, fondre(tour(O.adoucir([[a, ri], [a, R - 2.6, 1.6], [a + 2.6, R - 0.8, 1.5], [b - 5, R, 1], [b - 2.2, R - 1.4, 1], [b - 2.2, R - e * 0.36, 0.4], [b - u.joint * 0.42, R - e * 0.46, 1], [b - u.joint * 0.42, R - e * 0.56, 1], [b, R - e * 0.62, 0.8], [b, ri]], 0, 3), c.joint, { creux: true, seg: 56 })), { rang: 'A', ordre: 7 + i });
+        E.part(r.joint, strier(tour(O.adoucir([[a, ri], [a, R - 2.6, 1.6], [a + 2.6, R - 0.8, 1.5], [b - 5, R, 1], [b - 2.2, R - 1.4, 1], [b - 2.2, R - e * 0.36, 0.4], [b - u.joint * 0.42, R - e * 0.46, 1], [b - u.joint * 0.42, R - e * 0.56, 1], [b, R - e * 0.62, 0.8], [b, ri]], 0, 3), c.joint, { creux: true, seg: p.stries ? 120 : 56 }), R, p.stries), { rang: 'A', ordre: 7 + i });
       }
       const rc = u.rbl + 0.1, y = T + u.cp, re = u.nezc, f = T - t.nez, rb = u.nez + 0.05;
       const o = tour([[f, re - 1.8], [f + 1, re - 1.1], [T, re - 1.1], [T, rc - 1], [T + 1, rc], [y - 1, rc], [y, rc - 1], [y, rb + 1], [y - 1, rb], [y - u.fil - 2, rb], [y - u.fil - 2, 11], [f, 11]], c.coupleur, { creux: true, seg: 72 });
@@ -412,6 +431,6 @@ export default {
   P022: tete('P022', { t: 'N', r: R22, jeu: 0.6, ag: 0.5, encoche: true, m: sombre }),
   P039: tete('P039', { t: 'H', r: R22, jeu: 7, ag: 0.4, encoche: true, m: { ...clair, boitier: 'acier', corps: 'acier', petit: 'grisBleu' } }),
   P068: tete('P068', { t: 'B', r: R68, sout: true, jeu: 0.6, ag: 0, expose: true, m: sout }),
-  P077: tete('P077', { t: 'N', r: R77, sout: true, jeu: 0.6, ag: 0, encoche: true, epaule: 29.2, m: { ...sout, chapeau: 'grisBleu' } }),
+  P077: tete('P077', { t: 'N', r: R77, sout: true, jeu: 0.6, ag: 0, encoche: true, epaule: 29.4, Rcap: 25.7, tourne: 0.62, stries: true, m: { ...sout, chapeau: 'grisBleu' } }),
   P086: tete('P086', { t: 'H', r: R77, sout: true, jeu: 0.6, ag: 0, plat: true, m: { ...sout, petit: 'noir', ecrou: 'acier', ressort: 'teflon', ecrouBas: 'noir', palier: 'acierFonce', gHaut: 'inox' } }),
 };

@@ -4,7 +4,7 @@ import { THREE, G, T, fondre, bloc, vis } from '../cubex-mri-5200/outils.js';
 import { chassis, cadreAvant, glissiere, stabilisateurs } from '../cubex-mri-6200/structure.js';
 import { consoleArriere, gyrophare } from '../cubex-mri-6200/arriere.js';
 import { berceau, bancs, phare } from '../cubex-mri-6200/organes.js';
-import { colliersReservoir } from '../cubex-mri-6200/reservoir.js';
+import { chromer } from '../cubex-mri-6200/chrome.js';
 import { POSES } from '../cubex-mri-6200/commun6200.js';
 import { repeindre, retirer } from '../_machines/peinture.js';
 import { C, piece, poser } from './matieres.js';
@@ -14,8 +14,8 @@ import * as ajouts from './ajouts.js';
 import * as boyaux from './boyaux.js';
 
 const CH = { k: 0.93, x: 1.979, y: 0.0214, z: 0.05 };               // chenilles : même pose que la 6200 de type
-const terne = (o) => repeindre(o, { red: C.rouge, black: C.bati, zinc: C.acierB });
-const sombre = (o) => repeindre(o, { red: C.bati, black: C.bati, zinc: C.acierB, 'mat-6200': C.bati });
+const terne = (o) => repeindre(o, { red: C.rouge, black: C.bati, zinc: C.boulon });
+const sombre = (o) => repeindre(o, { red: C.bati, black: C.bati, zinc: C.boulon, 'mat-6200': C.bati });
 /** Les plaques crème de l'unité (31) remplacent l'autocollant noir de la 6200 de type. */
 const sansLogo = (o) => { const l = []; o.traverse((q) => { if (q.isMesh && /logo-6200/.test(q.material.name + q.name)) l.push(q); }); for (const q of l) q.removeFromParent(); return o; };
 /** Une pièce posée par son dessous : centre (x, z), hauteur y. */
@@ -30,9 +30,10 @@ function deType(api) {
   l.push(m('1', terne(chassis()), [0, 0, 0]));
   l.push(m('2', pose(terne(api.sub('P03', { quality: 0.7 })), POSES.P03), [0, 0.35, 0]));
   // Plaque 6 et réservoir de lubrification du dessin : remplacés sur l'unité par les leviers (27) et le bidon d'huile (21).
-  l.push(m('4', pose(terne(G(sansLogo(retirer(api.sub('P04'), '5', '6', '7', '8')), colliersReservoir())), POSES.P04), [-0.9, 0.35, 0]));
+  // Colliers bleus du flanc gauche : absents des photos 2, 10 et 11, où la plaque du fabricant est dégagée.
+  l.push(m('4', pose(terne(sansLogo(retirer(api.sub('P04'), '5', '6', '7', '8'))), POSES.P04), [-0.9, 0.35, 0]));
   l.push(m('5', sombre(cadreAvant()), [0.45, 0, 0]), m('6', consoleArriere(), [-1.3, 0.5, 0]), m('11', gyrophare(), [-0.6, 0.9, 0]));
-  l.push(m('15', sombre(glissiere()), [0.8, 0.1, 0]), m('F14', sombre(fondre(berceau())), [1.3, 0, 0]));
+  l.push(m('15', chromer(sombre(glissiere())), [0.8, 0.1, 0]), m('F14', sombre(fondre(berceau())), [1.3, 0, 0]));
   return l;
 }
 /** Pièces en plusieurs exemplaires : une entrée de la liste par exemplaire. */
@@ -41,8 +42,8 @@ function repetees(api) {
   const un = (ref, o, e, i) => api.part(ref, o, e, { noLabel: i > 0 });
   // Vérins arrière plus écartés que sur la 6200 de type : la conduite grise passe entre eux et le réservoir (photo 10). Console supposée.
   stabilisateurs().forEach((o, i) => {
-    const s = i % 2 ? -1 : 1, g = G(T(G(repeindre(o, { black: C.vif, red: C.vif, zinc: C.acierB })), [h3[0], h3[1], i < 2 ? s * DZ_STAB : 0])), x = STAB[0], z0 = s * 0.49, z1 = s * (DZ_STAB + 0.52);
-    if (i < 2) for (const y of [0.56, 0.7]) g.add(T(fondre(G(bloc(x - 0.09, x + 0.09, y, y + 0.02, Math.min(z0, z1), Math.max(z0, z1), C.rouge, 0.003), vis([[x - 0.06, y + 0.02, z0 + s * 0.05], [x + 0.06, y + 0.02, z0 + s * 0.05]], 0.016, { m: C.acierB }))), [0, h, 0]));
+    const s = i % 2 ? -1 : 1, g = G(T(G(repeindre(o, { black: C.vif, red: C.vif, zinc: C.boulon })), [h3[0], h3[1], i < 2 ? s * DZ_STAB : 0])), x = STAB[0], z0 = s * 0.49, z1 = s * (DZ_STAB + 0.52);
+    if (i < 2) for (const y of [0.56, 0.7]) g.add(T(fondre(G(bloc(x - 0.09, x + 0.09, y, y + 0.02, Math.min(z0, z1), Math.max(z0, z1), C.rouge, 0.003), vis([[x - 0.06, y + 0.02, z0 + s * 0.05], [x + 0.06, y + 0.02, z0 + s * 0.05]], 0.016, { m: C.boulon }))), [0, h, 0]));
     un('10', g, [i < 2 ? -0.4 : 0.6, 0, s * 1.1], i);
   });
   [1, -1].forEach((s, i) => un('F05', T(G(T(G(terne(api.sub('F05', { cote: s, quality: 0.8 }))), [CH.x, CH.y, s * CH.z], null, CH.k)), h3), [0, -0.5, s * 0.9], i));
@@ -55,10 +56,10 @@ function repetees(api) {
 export const P01 = (api) => {
   poser(api, [
     ...deType(api),
-    ...['matOrion', 'tige', 'madriersMat'].map((f) => orion[f](api)),
+    ...['matOrion', 'tige'].map((f) => orion[f](api)).map((l) => l.map((p) => ({ ...p, objet: chromer(p.objet) }))),
     ...ajouts.TOUS.map((f) => f(api)),
     ...boyaux.TOUS.map((f) => f(api)),
   ], -SOL);
-  repetees(api);
+  repetees({ ...api, sub: api.sub, part: (r, o, ...q) => api.part(r, chromer(o), ...q) });
   return { view: { dir: [0.95, 0.42, -1.1] } };
 };

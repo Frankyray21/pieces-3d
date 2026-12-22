@@ -37,6 +37,8 @@ const CIRCUITS = [
   { id: 'bascule', color: '#f47cb4', name: 'Bascule', desc: 'Sélecteur droit → blocs YEJ des deux vérins de bascule HBU-3010 (« MAT » au schéma, page 4.14).' },
   { id: 'relevage', color: '#820d49', name: 'Relevage', desc: 'Sélecteur droit → bloc YEJ du vérin UM-064-300Z (« EXT MAT » au schéma, page 4.14).' },
   { id: 'console-dos', color: '#9aa3ad', name: 'Raccords du dos de la console', desc: 'D\'après les photos : un boyau sur chacun des 4 gros coupleurs du haut (WATER PUMP OUT, MUD MIX OUT, WIRE LINE, PRESSION 3) et des 2 coupleurs « SETUP ». Ce qu\'ils alimentent n\'est ni au manuel ni sur les photos : chaque boyau file au sol vers la foreuse et s\'arrête sur un bouchon.' },
+  { id: 'mandrin', color: '#f0a11c', name: 'Mandrin', desc: 'Console → coude 2501-8-6 du mandrin Boyles de la tête (schéma, page 4.14) ; coupleur choisi au dos de la console : supposé.' },
+  { id: 'serre-tiges', color: '#7c5cff', name: 'Serre-tiges', desc: 'Console → dessus du corps du serre-tiges, sur les machines réelles qui en portent un ; le manuel n\'en montre ni l\'orifice ni le boyau (branchement supposé).' },
   { id: 'eau', color: '#3cb4f0', name: 'Eau', desc: 'Bloc d\'eau 3 voies de la console → émerillon d\'eau de la tête.' },
   { id: 'lubrification', color: '#b4dfbf', name: 'Lubrification', desc: 'Tête : UM-012-139 (« HYDRAULIC MOTOR » à la liste, pompe d\'aspiration de la page 2.3) → filtre → refroidisseur → régulateur NDV-10-N → transmission et roulements inférieur et supérieur (page 2.3).', branches: ['lubrification-retour'] },
   { id: 'lubrification-retour', color: '#81b474', name: 'Lubrification — aspiration', desc: 'Tête : carter, transmission et boîte → vanne 3 voies → UM-012-139 (page 2.3).' },

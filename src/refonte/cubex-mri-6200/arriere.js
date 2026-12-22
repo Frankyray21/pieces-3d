@@ -1,5 +1,5 @@
 // Arrière de la 6200 dans le repère de la machine (P01) : console électrique 600 V, plateforme, gyrophare. D'après les photos.
-import { S, THREE, G, T, PI, fondre, rr, arc, conge, bloc, hss, pliage, tuyau, tourne, texte, imprime } from '../cubex-mri-5200/outils.js';
+import { S, THREE, M, G, T, PI, fondre, rr, arc, conge, bloc, hss, pliage, tuyau, tourne, texte, imprime } from '../cubex-mri-5200/outils.js';
 import { logo, perforee, cordon, soud, tz, tx, ty, vis } from './commun6200.js';
 
 const m = 'red';
@@ -47,7 +47,7 @@ function panneau(s) {
   const w = (XB - XA) / 2 - l * 1.5 + 0.012, h = Y1 - Y0 - 2 * l + 0.012;
   for (const q of [-1, 1]) {
     const cx = xm + q * ((XB - XA) / 4 - l / 4);
-    g.add(T(perforee(w, h, 0.003, { m, px: 0.042, py: 0.0305, l: 0.03, e: 0.0125, marge: 0.012 }), [cx, (Y0 + Y1) / 2, z + s * 0.006]));
+    g.add(T(perforee(w, h, 0.003, { m: M.grisPanier, px: 0.042, py: 0.0305, l: 0.03, e: 0.0125, marge: 0.012 }), [cx, (Y0 + Y1) / 2, z + s * 0.006]));
     for (const y of [Y0 + l + 0.002, Y1 - l - 0.002]) g.add(soud([[cx - w * 0.4, y, z + s * 0.009], [cx + w * 0.4, y, z + s * 0.009]], 0.0045));
   }
   // onglets et pieds soudés

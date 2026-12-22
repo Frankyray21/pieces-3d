@@ -3,27 +3,30 @@
 // gardent leur géométrie d'origine ; une géométrie partagée n'est traitée qu'une fois.
 import * as THREE from 'three';
 
+let TA = 0, tete, suiv, exact, suivE;
+const tables = (n) => { let t = 256; while (t < 2 * n) t *= 2; if (t > TA) { TA = t; tete = new Int32Array(t); suiv = new Int32Array(t); exact = new Int32Array(t); suivE = new Int32Array(t); } tete.fill(-1, 0, t); exact.fill(-1, 0, t); return t - 1; };
 const faits = new Map(), box = new THREE.Box3(), dim = new THREE.Vector3();
 function reduire(geo, pas) {
   const P = geo.attributes.position, idx = geo.index?.array, nt = (idx ? idx.length : P.count) / 3;
   if (nt < 24 || P.isInterleavedBufferAttribute) return geo;
-  box.setFromBufferAttribute(P).getSize(dim);
+  { const q = P.array, m = [1e9, 1e9, 1e9], M = [-1e9, -1e9, -1e9]; for (let i = 0; i < q.length; i += 3) for (let c = 0; c < 3; c++) { const v = q[i + c]; if (v < m[c]) m[c] = v; if (v > M[c]) M[c] = v; } box.min.fromArray(m); box.max.fromArray(M); box.getSize(dim); }
   const e = Math.min(pas, dim.length() * 0.03); if (e < 1e-4) return geo;
-  // Regroupement des sommets : chacun rejoint le premier représentant à moins de e, dans sa case ou les voisines.
-  const e2 = e * e, a = P.array, n = P.count, rep = new Int32Array(n), tete = new Map(), suiv = new Int32Array(n).fill(-1);
-  const inv = 1 / e, ox = box.min.x, oy = box.min.y, oz = box.min.z, cle = (i, j, k) => (i * 2097152 + j) * 2097152 + k;
-  // Sommets confondus d'abord (géométries sans index) : une seule recherche par position.
-  const exact = new Map();
+  // Regroupement des sommets : chacun rejoint le représentant le plus proche à moins de e, dans sa case (large de 2 e) ou les sept plus proches voisines (tables
+  // d'adressage : deux cases qui tombent au même rang ne gênent pas, la distance tranche).
+  const e2 = e * e, a = P.array, n = P.count, rep = new Int32Array(n), M = tables(n), inv = 0.5 / e, ox = box.min.x, oy = box.min.y, oz = box.min.z;
+  const h = (i, j, k) => (Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ Math.imul(k, 83492791)) & M;
   for (let v = 0; v < n; v++) {
-    const x = a[3 * v], y = a[3 * v + 1], z = a[3 * v + 2], kx = cle(Math.round((x - ox) * 2e4), Math.round((y - oy) * 2e4), Math.round((z - oz) * 2e4));
-    const deja = exact.get(kx); if (deja !== undefined) { rep[v] = deja; continue; }
-    const fx = (x - ox) * inv, fy = (y - oy) * inv, fz = (z - oz) * inv, i = Math.floor(fx) + 1, j = Math.floor(fy) + 1, k = Math.floor(fz) + 1;
-    let r = -1, m = e2;
-    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) for (let dk = -1; dk <= 1; dk++) {
-      for (let q = tete.get(cle(i + di, j + dj, k + dk)) ?? -1; q >= 0; q = suiv[q]) { const u = a[3 * q] - x, w = a[3 * q + 1] - y, t = a[3 * q + 2] - z, d = u * u + w * w + t * t; if (d < m) { m = d; r = q; } }
+    const x = a[3 * v], y = a[3 * v + 1], z = a[3 * v + 2], c0 = h(Math.round((x - ox) * 2e4), Math.round((y - oy) * 2e4), Math.round((z - oz) * 2e4));
+    let r = exact[c0]; while (r >= 0 && !(Math.abs(a[3 * r] - x) < 2e-5 && Math.abs(a[3 * r + 1] - y) < 2e-5 && Math.abs(a[3 * r + 2] - z) < 2e-5)) r = suivE[r];
+    if (r >= 0) { rep[v] = rep[r]; continue; }          // sommets confondus : une seule recherche par position
+    suivE[v] = exact[c0]; exact[c0] = v;
+    const fx = (x - ox) * inv, fy = (y - oy) * inv, fz = (z - oz) * inv, i = Math.floor(fx), j = Math.floor(fy), k = Math.floor(fz);
+    r = -1; let m = e2; const di = fx - i < 0.5 ? -1 : 1, dj = fy - j < 0.5 ? -1 : 1, dk = fz - k < 0.5 ? -1 : 1;
+    for (let w8 = 0; w8 < 8; w8++) {
+      for (let q = tete[h(w8 & 1 ? i + di : i, w8 & 2 ? j + dj : j, w8 & 4 ? k + dk : k)]; q >= 0; q = suiv[q]) { const u = a[3 * q] - x, w = a[3 * q + 1] - y, t = a[3 * q + 2] - z, d = u * u + w * w + t * t; if (d < m) { m = d; r = q; } }
     }
-    if (r < 0) { r = v; const c = cle(i, j, k); suiv[v] = tete.get(c) ?? -1; tete.set(c, v); }
-    rep[v] = r; exact.set(kx, r);
+    if (r < 0) { r = v; const c = h(i, j, k); suiv[v] = tete[c]; tete[c] = v; }
+    rep[v] = r;
   }
   const garde = [];
   for (let t = 0; t < nt; t++) { const i = idx ? idx[3 * t] : 3 * t, j = idx ? idx[3 * t + 1] : 3 * t + 1, k = idx ? idx[3 * t + 2] : 3 * t + 2, A = rep[i], B = rep[j], D = rep[k]; if (A !== B && B !== D && A !== D) garde.push(i, j, k); }

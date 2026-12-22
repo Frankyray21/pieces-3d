@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as S from '../../viewer/shapes.js';
-import { mat, withFinish } from '../../viewer/materials.js';
+import { mat, matBoyau, withFinish } from '../../viewer/materials.js';
 
 export { S, THREE };
 export const PI = Math.PI;
@@ -49,6 +49,18 @@ export const M = {
   // Barres de guidage rectifiées, coulisses de polymère gris (dessin F16).
   get guide() { return matiere('acierGuide', { color: 0x9a9b9a, metalness: 0.85, roughness: 0.33 }, 'machined'); },
   get teflonB() { return matiere('teflonGris', { color: 0x8d8f8e, metalness: 0, roughness: 0.55 }, 'plastic'); },
+  // Teintes du dessin (F03, F04, F06, F08, F09), propres au modèle de type : posées par index.js, les fonctions communes gardent les leurs.
+  get jaune() { return matiere('jauneChenille', { color: 0xd3a50c, metalness: 0, roughness: 0.52, clearcoat: 0.35, clearcoatRoughness: 0.4 }, 'paint'); },
+  get noirBras() { return matiere('noirBras', { color: 0x3a3d42, metalness: 0, roughness: 0.4, clearcoat: 0.8, clearcoatRoughness: 0.22 }, 'paintDark'); },
+  get noirCarter() { return matiere('noirCarter', { color: 0x2a2928, metalness: 0, roughness: 0.88, clearcoat: 0.02, clearcoatRoughness: 0.8 }, 'cast', { fine: 0.09, fs: 60, env: 0.8 }); },
+  get noirLaque() { return matiere('noirLaque', { color: 0x14161a, metalness: 0, roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.07 }, 'paintDark'); },
+  get fonteNoire() { return matiere('fonteNoire', { color: 0x37332f, metalness: 0.25, roughness: 0.74 }, 'cast'); },
+  get noirSupport() { return matiere('noirSupport', { color: 0x2d2f32, metalness: 0, roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.35 }, 'paintDark'); },
+  get tolePercee() { return matiere('tolePercee', { color: 0xa4a8ab, metalness: 0.55, roughness: 0.52 }, 'galva'); },
+  // Panneaux du panier de la machine de type : gris clair peint (dessins F03 et F04).
+  get grisPanier() { return matiere('grisPanier', { color: 0xc3c6c8, metalness: 0, roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.4 }, 'paint'); },
+  // Intérieur des tubes ouverts : sombre ; l'émission très faible le garde hors de la patine.
+  get fondTube() { return matiere('fond-tube', { color: 0x1d1311, metalness: 0, roughness: 1, emissive: new THREE.Color(0x040202), emissiveIntensity: 1 }, 'cast', { env: 0.3 }); },
   get nylon() { return matiere('nylonGris', { color: 0x4a4d50, metalness: 0, roughness: 0.55 }, 'plastic'); },
 };
 
@@ -193,21 +205,27 @@ export function visDir(pts, dir, d = 0.0127, m = 'zinc', len) {
   const g = geoDe(S.boltSet([[0, 0, 0]], d, len ?? d * 1.4, m));
   return G(pts.map((p) => { const o = new THREE.Mesh(g, mat(m)); versAxe(p, dir).decompose(o.position, o.quaternion, o.scale); return o; }));
 }
-export const tourne = (profil, m, axis = 'y', pos, seg = 32) => S.lathe(profil, m, { axis, seg, pos });
+/** Profil fermé (ou fermé par l'axe) parcouru dans le sens qui met la peau dehors ; un profil ouvert garde le sien. */
+const versDehors = (p) => {
+  const [a, z] = [p[0], p.at(-1)], ferme = Math.hypot(a[0] - z[0], a[1] - z[1]) < 1e-6 || (a[0] < 1e-6 && z[0] < 1e-6);
+  return ferme && p.reduce((s, [r, y], i) => { const [r2, y2] = p[(i + 1) % p.length]; return s + r * y2 - r2 * y; }, 0) < 0 ? [...p].reverse() : p;
+};
+export const tourne = (profil, m, axis = 'y', pos, seg = 32) => S.lathe(versDehors(profil), m, { axis, seg, pos });
 
 // ---------------------------------------------------------------- boyaux
 /** Embout serti (écrou six-pans, collet, douille) le long de +Y, vers le boyau. */
 function emboutGeo(r) {
   return geoDe(
     T(S.nut(r * 2.7, r * 1.15, 'zinc'), [0, r * 0.58, 0]),
-    S.lathe([[0, r * 1.1], [r * 0.95, r * 1.1], [r * 0.95, r * 1.5], [r * 1.34, r * 1.6], [r * 1.38, r * 2.3], [r * 1.3, r * 2.45], [r * 1.38, r * 2.6], [r * 1.38, r * 3.3], [r * 1.3, r * 3.45], [r * 1.38, r * 3.6], [r * 1.36, r * 4.6], [r, r * 4.8]], 'zinc', { seg: 14 }),
+    S.lathe([[0, r * 1.1], [r * 1.05, r * 1.1], [r * 1.05, r * 1.6]], 'zinc', { seg: 14 }),
+    new THREE.Mesh(S.douilleSertie(r, { y0: r * 1.5, long: r * 3.3, R: r * 1.38 })),
   );
 }
 const embouts = new Map();
 export function boyauPts(points, r, { m = 'hose', bouts = true, radial = 10, mBout = 'zinc', pas = 2.2 } = {}) {
   const c = new THREE.CatmullRomCurve3(points.map(V), false, 'centripetal');
   const n = Math.max(10, Math.min(110, Math.round(c.getLength() / (r * pas))));
-  const o = new THREE.Mesh(new THREE.TubeGeometry(c, n, r, radial, false), mat(m));
+  const o = new THREE.Mesh(new THREE.TubeGeometry(c, n, r, radial, false), typeof m === 'string' ? matBoyau(points, m) : m);
   const g = G(o);
   if (bouts) {
     if (!embouts.has(r)) embouts.set(r, emboutGeo(r));

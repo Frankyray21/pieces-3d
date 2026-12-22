@@ -101,7 +101,7 @@
     "F07",
     "F10"
    ],
-   "note": "Unité réelle du registre, d'après les 13 photos de la visite du 14 décembre 2026 : Cubex 6200 (pas de compresseur dans la foreuse) à mât Orion, mât vertical en forage vers le bas, tige de forage rouillée dans le trou sous la tête de rotation, pas de toit au-dessus du moteur, moteur électrique gris pâle, boîte de jonction « J » beige, banque de valves à leviers et faisceau de boyaux sur le flanc, réservoir rouge avec le réservoir d'huile du marteau, cage arrière à grilles rouges avec extincteur et rouleau de boyau pendu au flanc gauche, vérins stabilisateurs rouges, madrier sous le vérin arrière gauche. Il n'existe pas de dessin du mât Orion : il est refait d'après les photos, à la hauteur de mât de la fiche du fabricant (4,402 m) ; sa section et ses détails sont relevés à l'œil. Ce qu'aucune photo ne montre reste comme au modèle de type.",
+   "note": "Unité réelle du registre, d'après les 13 photos de la visite du 14 décembre 2026 : Cubex 6200 (pas de compresseur dans la foreuse) à mât Orion, mât vertical en forage vers le bas, tige de forage rouillée dans le trou sous la tête de rotation, pas de toit au-dessus du moteur, moteur électrique gris pâle, boîte de jonction « J » beige, banque de valves à leviers et faisceau de boyaux sur le flanc, réservoir rouge avec le réservoir d'huile du marteau, cage arrière à grilles rouges avec extincteur et rouleau de boyau pendu au flanc gauche, vérins stabilisateurs rouges. Les objets de chantier (madriers, planche, câble au sol) ne sont pas modélisés. Il n'existe pas de dessin du mât Orion : il est refait d'après les photos, à la hauteur de mât de la fiche du fabricant (4,402 m) ; sa section et ses détails sont relevés à l'œil. Ce qu'aucune photo ne montre reste comme au modèle de type.",
    "parts": [
     [
      "1",
@@ -157,9 +157,9 @@
      "F14",
      "",
      1,
-     "MÂT ORION ET TABLES (mât de la 5200 allongé à la hauteur Orion et grossi ; bâti rouge rouillé)",
+     "MÂT ORION ET TABLES (bâti rouge rouillé)",
      {
-      "note": "Mât Orion (« le mât plus gros et robuste », François). Sans dessin du mât Orion, le mât de la 5200 est allongé à 4,40 m (hauteur du mât de la fiche Orion du fabricant, tiges de 6 pi) et sa section grossie de 15 % ; la tête de rotation et les tables gardent leur forme. Bâti du mât, vérins d'avance et tables rouge terni et rouillé, tête de rotation rouge (photos 1 et 13)."
+      "note": "Aucun dessin du mât Orion : refait d'après les photos 1, 6, 8 et 10 à 13. Hauteur 4,402 m de la fiche du fabricant ; section, tête biseautée à grande fenêtre et détails relevés à l'œil."
      }
     ],
     [
@@ -168,7 +168,7 @@
      1,
      "MOTEUR ÉLECTRIQUE PRINCIPAL ET POMPES (repris de la 5200)",
      {
-      "note": "Repris de la 5200 (P15125-MRI F10). Sur l'unité 2819 : moteur gris pâle, axe le long de la machine, grille du ventilateur vers l'arrière tout près du réservoir, pompes vers le mât, sur la moitié gauche du plateau (photo 10, prise de l'arrière le long du flanc gauche ; photos 7, 9 et 11). Il n'entraîne pas de surcompresseur (pas de compresseur dans la foreuse) : sans poulie, capot à grille comme sur la photo 9."
+      "note": "Sur l'unité 2819 : moteur gris-bleu poudreux posé en travers, grille du ventilateur au flanc gauche, boîte à bornes du côté du réservoir, deux pompes à droite (photos 4 à 6 et 9 à 12)."
      }
     ],
     [
@@ -332,7 +332,7 @@
      1,
      "GLISSIÈRE DU MÂT (RAILS CHROMÉS ET PATINS)",
      {
-      "note": "D'après les photos de face et de côté de la 6200 (deux rails chromés horizontaux dans un cadre rouge) ; dimensions estimées. Le mât repose sur ses patins, pied au sol."
+      "note": "D'après les photos de face et de côté de la 6200 (deux rails chromés horizontaux dans un cadre rouge) ; dimensions estimées. Le mât repose sur ses patins."
      }
     ],
     [
@@ -341,7 +341,7 @@
      1,
      "BOYAUX DE RACCORDEMENT ET CÂBLE DE CONSOLE (repris de la 5200)",
      {
-      "note": "Non montés sur l'unité 2819 : les trajets de la 5200 suivent le moteur posé en travers ; sur cette machine le moteur est posé en long et la banque de valves est autre (photos 4 à 6 et 10). Les boyaux visibles sont ceux de la banque de valves (F09.16).",
+      "note": "Non montés sur l'unité 2819 : la banque de valves et le moteur y sont autres ; les boyaux visibles sont aux repères F09.16, 28, 29 et 32.",
       "no3d": true
      }
     ],
@@ -369,10 +369,10 @@
      "23",
      "",
      1,
-     "ROULEAU DE BOYAU BLANC ET DE CÂBLE GRIS",
+     "ROULEAU DE BOYAU BLANC ET DE BOYAU GRIS",
      {
       "pnText": "Hors manuel",
-      "note": "Hors manuel, d'après les photos 2, 11 et 12 : boyau blanc et câble gris enroulés, pendus au flanc gauche de la cage arrière."
+      "note": "Hors manuel, d'après les photos 2, 11 et 12 : boyau blanc et boyau gris plus fin enroulés, pendus au flanc gauche de la cage arrière."
      }
     ],
     [
@@ -382,7 +382,8 @@
      "MADRIER SOUS LE VÉRIN STABILISATEUR ARRIÈRE GAUCHE",
      {
       "pnText": "Hors manuel",
-      "note": "Hors manuel, d'après les photos 11 et 12 : planche posée au sol sous le patin du vérin."
+      "note": "Non modélisé : planche de chantier, objet posé au sol et non pièce de la machine (photos 11 et 12).",
+      "no3d": true
      }
     ],
     [
@@ -392,7 +393,8 @@
      "CÂBLE D'ALIMENTATION (TRONÇON VISIBLE)",
      {
       "pnText": "Hors manuel",
-      "note": "Hors manuel, d'après la photo 11 : câble noir qui descend du flanc gauche jusqu'au sol."
+      "note": "Non modélisé : câble d'alimentation du chantier, couché au sol hors de la machine (photo 11).",
+      "no3d": true
      }
     ],
     [
@@ -422,7 +424,7 @@
      "BOYAUX DE LA TÊTE DE ROTATION (SIX BOYAUX NOIRS)",
      {
       "pnText": "Hors manuel",
-      "note": "Hors manuel, d'après la photo 1 : boyaux noirs qui partent du dessus de la tête, font une anse à gauche du mât et pendent jusqu'au cadre avant."
+      "note": "Hors manuel, d'après la photo 1 : boyaux noirs qui partent du dessus de la tête, font une anse à gauche du mât et rejoignent la plaque de jonction du mât."
      }
     ],
     [
@@ -432,7 +434,7 @@
      "CONDUITE GRISE DU FLANC GAUCHE, VANNE ET BOYAU BLANC",
      {
       "pnText": "Hors manuel",
-      "note": "Hors manuel, d'après les photos 9 à 11 : tuyau gris le long du plateau, côté gauche, vanne sous la boîte « J », boyau blanc qui descend au sol. Dimensions estimées."
+      "note": "Hors manuel, d'après les photos 9 à 11 : tuyau gris le long du plateau, côté gauche, vanne sous la boîte « J », boyau blanc qui pend du té jusqu'au rouleau. Dimensions estimées."
      }
     ],
     [
@@ -442,7 +444,8 @@
      "MADRIERS SOUS LE PIED DU MÂT",
      {
       "pnText": "Hors manuel",
-      "note": "Hors manuel, d'après la photo 1 : madriers sous la table du bas du mât, deux en long de part et d'autre du trou et deux en travers par-dessus ; ils portent le pied du mât (0,25 m)."
+      "note": "Non modélisés : madriers de chantier (photo 1). Le pied du mât reste à 0,25 m du sol comme sur la photo ; son vérin d'extension le porte.",
+      "no3d": true
      }
     ],
     [
@@ -452,7 +455,7 @@
      "PLAQUES DU FABRICANT SUR LE RÉSERVOIR (DEUX)",
      {
       "pnText": "Hors manuel",
-      "note": "D'après les photos 2, 3 et 11 : plaques ovales crème du fabricant sur le flanc gauche et le dos du réservoir. Lettrage non reproduit."
+      "note": "D'après les photos 2, 3 et 11 : plaques crème du fabricant sur le flanc gauche et le dos du réservoir."
      }
     ],
     [
@@ -462,7 +465,7 @@
      "FAISCEAUX DE BOYAUX NOIRS (BANQUE VERS MÂT, FLANC GAUCHE DU MÂT)",
      {
       "pnText": "Hors manuel",
-      "note": "Hors manuel, d'après les photos 6, 8 et 11 : faisceau de huit boyaux du haut de la banque de valves vers le dos du mât, et six boyaux qui pendent du flanc gauche du mât jusqu'au sol avant de remonter au cadre avant ; boyaux des deux pompes vers le réservoir et vers un bloc de valves posé au pied de la banque (photos 4 à 6). Branchements exacts inconnus."
+      "note": "Hors manuel, d'après les photos 1, 6, 8 et 11 : six boyaux qui longent le flanc gauche du mât puis filent vers la plaque du cadre avant, un écheveau de cinq boyaux de grosseurs différentes sanglés derrière le mât, quatre boyaux de la banque de mise en place."
      }
     ]
    ]

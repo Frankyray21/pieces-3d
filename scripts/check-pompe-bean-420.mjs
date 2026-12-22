@@ -10,9 +10,9 @@
 // Usage : node scripts/check-pompe-bean-420.mjs
 import * as THREE from 'three';
 import { buildProcedural } from '../src/viewer/assembly.js';
-import builders, { COTE, RELEVE, DENTURE } from '../src/models/pompe-bean-420/index.js';
-import bac, { POSE_POMPE, EMBASE, TROUS_POMPE, D, L, PIED, T as TOLE, TRAV, geometrieCircuit } from '../src/models/tube-eau/index.js';
-import { PALIER } from '../src/models/pompe-bean-420/index.js';
+import builders, { COTE, RELEVE, DENTURE } from '../src/refonte/pompe-bean-420/index.js';
+import bac, { POSE_POMPE, EMBASE, TROUS_POMPE, D, L, PIED, T as TOLE, TRAV, geometrieCircuit } from '../src/refonte/tube-eau/index.js';
+import { PALIER } from '../src/refonte/pompe-bean-420/index.js';
 
 const IN = 0.0254;
 const meca = buildProcedural(builders, 'P02');
@@ -118,6 +118,9 @@ const tub = buildProcedural(bac, 'P01');
 tub.root.updateMatrixWorld(true);
 const T = (ref) => tub.refs.get(ref);
 const traverse = boite(T('4')), plaque1 = boite(T('1'));
+// La tôle seule (premier maillage), sans ses cordons aux vagues inégales : elle donne l'axe de la traverse.
+let tole = null;
+T('4')[0].traverse((o) => { if (o.isMesh && !tole) tole = boite(o); });
 const barres = T('5').map((o) => boite(o)).sort((a, b) => a.z0 - b.z0);
 const pompe = T('11')[0];
 const bp = boite(pompe);
@@ -148,7 +151,7 @@ releve('Plaque, jeu à la barre arrière', plaque.z0 - barres[0].z1, EMBASE.jeu)
 releve('Plaque, jeu à la barre avant', barres[1].z0 - plaque.z1, EMBASE.jeu);
 releve('Pattes de la pompe sur la plaque', bp.y0 - plaque.y1, 0);
 const origine = pompe.getWorldPosition(new THREE.Vector3()); // axe des clapets, base et axe de la pompe
-releve('Axe de la pompe sur celui de la traverse, en travers', origine.z / IN - milieu(traverse, 'z'), 0);
+releve('Axe de la pompe sur celui de la traverse, en travers', origine.z / IN - milieu(tole, 'z'), 0);
 releve('Pompe en long : trous centrés sur l\'axe de la traverse', (TROUS_POMPE[0][0] + TROUS_POMPE[2][0]) / 2 - TRAV.xc, 0);
 // Boulons de la pompe : à l'aplomb de ses trous taraudés (gabarit du manuel porté dans le repère du bac).
 const boulons = T('13').map((o) => boite(o));

@@ -2,6 +2,7 @@
 // rouleaux (p. 55). Cotes en MILLIMÈTRES dans ce fichier (converties par les petits outils ci-dessous) ; relevé et parts supposées
 // dans RELEVE-exoshot.md. Bouche à x = 0, câble vers +X ; les cliquets battent dans le plan XY, l'axe de pivot est selon Z.
 import * as K from '../_ith/outils.js';
+import { withFinish } from '../../viewer/materials.js';
 
 const { THREE, MM, PI, TAU, M, fondre } = K;
 const conv = (l) => l.map(([x, r]) => [x * MM, r * MM]);
@@ -183,10 +184,13 @@ const incline = (x0, h0, x1, h1, axes = 'yz') => { const l = Math.hypot(x1 - x0,
 // ------------------------------------------------------------------ matières de chaque planche
 let CITRON;
 const citron = () => (CITRON ??= Object.assign(M('jauneJoint').clone(), { name: 'caoutchoucCitron', color: new THREE.Color(0xb3aa10) })); // joints jaune-vert des p. 71, 80, 88
+// Noirs de la p. 69 : trois brunissages voisins (corps, pièces tournées, cliquets) pour que les pièces se séparent à l'œil.
+const NOIRS = {}, noir = (n, color, metalness, roughness, o) => () => (NOIRS[n] ??= withFinish(Object.assign(new THREE.MeshStandardMaterial({ color, metalness, roughness }), { name: n, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }), 'oxide', { tint: 0.18, rough: 0.3, wave: 0.001, fine: 0.015, env: 2.3, large: 0.22, ...o }));
+const noirCorps = noir('noirCorps', 0x343736, 0.72, 0.36), noirTourne = noir('noirTourne', 0x4c504f, 0.8, 0.32), noirCliquet = noir('noirCliquet', 0x7d827f, 0.72, 0.38);
 const TEINTES = {
   P017: { evase: true, c: 'bruni', cl: 'noir', e: 'acierFonce', n: 'bruni', col: 'olive', axe: 'noir', g: 'acierFonce' },
   P071: { c: 'bruni', cl: 'noir', e: 'acierFonce', n: 'bruni', col: 'bruni', axe: 'acierFonce', g: 'acierFonce', j: citron, but: 'acierFonce', ec: 'acierFonce' },
-  P069: { c: 'noir', cl: 'noir', e: 'acier', n: 'laiton', col: 'noir', axe: 'usine', g: 'laiton', j: citron, but: 'grisBleu', ec: 'acier' },
+  P069: { c: 'noir', c1: noirCorps, c2: noirTourne, cl: noirCliquet, e: 'acier', n: 'laiton', col: noirCorps, axe: 'usine', g: 'laiton', j: citron, but: 'grisBleu', ec: 'acier' },
   N: { c: 'olive', cl: 'usine', e: 'zingueJaune', n: 'olive', col: 'olive', axe: 'bruni', g: 'laiton', j: citron, but: 'usine', ec: 'olive' },
 };
 
@@ -206,17 +210,21 @@ function emerillon(x0, t) {
   const manchon = (x) => { // Nicopress ovale : deux passages de câble de 3/16
     const n = 48, L = 22.6, c = 3.9, r = 4.4, g = [], taille0 = t.evase ? 0.77 : 0.985; // évasé seulement sur la p. 17
     const shape = new THREE.Shape(); const pt = [];
-    for (let i = 0; i <= n; i++) { const a = (i / n) * TAU, u = Math.cos(a), v = Math.sin(a); pt.push(new THREE.Vector2(r * u * 1.0, v * r + Math.sign(Math.abs(v) < 1e-9 ? 0 : v) * c)); }
-    shape.setFromPoints(pt);
+    for (let i = 0; i <= n; i++) { const a = (i / n) * TAU, u = Math.cos(a), v = Math.sin(a); const y = v * r + Math.sign(Math.abs(v) < 1e-9 ? 0 : v) * c; pt.push([r * u, y]); if (Math.abs(v) < 1e-9) pt.pop(); }
+    // section à deux lobes : la taille se creuse entre les deux passages (p. 69)
+    const taille = (y) => Math.sign(y[0]) * (Math.abs(y[0]) - 1.25 * Math.cos(Math.min(1, Math.abs(y[1]) / c) * PI / 2) ** 2), cote = (s2) => Array.from({ length: 13 }, (_, i) => [s2 * r, s2 * (-c + (2 * c * i) / 12)]);
+    const haut = pt.filter((q) => q[1] > c + 0.01), bas = pt.filter((q) => q[1] < -c - 0.01);
+    shape.setFromPoints([...cote(1), ...haut, ...cote(-1), ...bas].map((q) => (Math.abs(q[1]) <= c + 1e-6 ? new THREE.Vector2(taille(q), q[1]) : new THREE.Vector2(...q))));
     for (const s2 of [1, -1]) { const h = new THREE.Path(); h.absarc(0, s2 * 3.3, 2.55, 0, TAU, true); shape.holes.push(h); }
     const geo = new THREE.ExtrudeGeometry(shape, { depth: L, bevelEnabled: false, steps: 12, curveSegments: 20 });
     const p = geo.attributes.position;
     for (let i = 0; i < p.count; i++) { const z = (p.getZ(i) / L) * 2 - 1, k = taille0 + (1 - taille0) * z * z; p.setXY(i, p.getX(i) * k, p.getY(i) * k); }
     geo.computeVertexNormals(); geo.rotateY(PI / 2); geo.scale(MM, MM, MM); geo.translate(x * MM, 0, 0);
-    g.push(K.maille(geo, t.n, true));
+    const lisse = K.S.creaseNormals(geo, 0.6), N = lisse.attributes.normal; for (let i = 0; i < N.count; i++) if (Math.hypot(N.getX(i), N.getY(i), N.getZ(i)) < 0.5) N.setXYZ(i, 0, N.getY(i) || 1, 0);
+    g.push(K.maille(lisse, t.n, true));
     return fondre(g);
   };
-  return { boulon, collier, roulement: rl, ecrous: ec, manchons: [manchon(s + 46), manchon(s + 70)], haut: s + 92.6, oeil: s };
+  return { boulon, collier, roulement: rl, ecrous: ec, manchons: [manchon(s + 39), manchon(s + 63.4)], haut: s + 86, oeil: s };
 }
 /** Bout creux qui reçoit l'émerillon (x1 : face) : alésage fileté, chambre des écrous et de graisse. */
 const chambre = (x1, x0) => [[x0, 4.2], [x1 - 60, 4.2], [x1 - 58, 11.5], [x1 - 1, 11.5], [x1, 12.6]];
@@ -407,7 +415,7 @@ function siege(d, x, m, hex) { // x : face du loquet
 }
 function jointLevre(d, x, m) { // coupelle à lèvre : ouverte vers le câble (la poussée de l'eau l'écarte)
   const [D, L] = d.joint, R = D / 2, ri = (d.siege[6] || d.siege[3]) / 2 + 0.05, w = (R - ri), rn = ri + w * 0.42;
-  return fondre(TC([...K.adoucir([[x, ri], [x, R - 2.6, 1], [x + L * 0.26, R - 1.5, 1], [x + L * 0.34, R - 0.5, 1.5], [x + L * 0.74, R, 2], [x + L - 1, R - 1, 1], [x + L - 1, R - w * 0.3, 0.6], [x + L * 0.62, rn + 0.5, 1.5], [x + L * 0.62, rn - 0.2, 0.8], [x + L, rn - 0.6, 0.8], [x + L, ri]])], m, { seg: 80 }));
+  return fondre(TC([...K.adoucir([[x, ri], [x, R - 1.9, 0.8], [x + 1.6, R - 0.7, 0.6], [x + L * 0.12, R - 0.6, 2], [x + L * 0.52, R, 6], [x + L - 3.4, R], [x + L - 2.4, R - 0.9, 0.5], [x + L - 2.4, R - w * 0.27, 0.5], [x + L * 0.6, R - w * 0.36, 1], [x + L * 0.6, rn, 1], [x + L, rn - 0.6, 0.8], [x + L, ri]])], m, { seg: 80 }));
 }
 function contreEcrou(d, x, m) {
   const [f, D, L] = d.ecrou, r = d.siege[3] / 2;
@@ -427,10 +435,11 @@ function corpsEmerillon(x, m) { // 3760007767 : tenon Ø 18,7 dans le chapeau, p
   return { obj: fondre(PC(e, [[x - 19, 1.6], [x + 2, 1.6], [x + 3, 4.2], ...chambre(y, x).slice(1)], tr, m), F(y - 24, y - 0.6, 11.55, 1.8, 0.65, m, { interne: true, forme: 'v', seg: 36 })), y };
 }
 function souterrain(api, taille, t, R, type) {
+  const c1 = t.c1?.() ?? t.c, c2 = t.c2?.() ?? t.c, tc = typeof t.cl === 'function' ? t.cl() : t.cl; if (typeof t.col === 'function') t = { ...t, c: c2, col: t.col() };
   const d = SOUT[taille], k = d.k, E = K.eclate(api), H = taille === 'H', S = type === 'S';
   const p = (role, o, op = {}) => (Array.isArray(o) ? o.forEach((q, i) => E.part(R[role], q, typeof op === 'function' ? op(i) : op)) : E.part(R[role], o, op));
-  p('tete', tete(k, type, d.cou, d.tar, t.c, { goupilles: H }), { rang: 'T' });
-  p('cliquets', cliquets(k, t.cl, { levre: S, studs: S ? [-3.6, 3.6] : [0] }), (i) => ({ rang: 'T', ordre: (S ? 0.21 : 0.26) + i * 0.001 }));
+  p('tete', tete(k, type, d.cou, d.tar, c1, { goupilles: H }), { rang: 'T' });
+  p('cliquets', cliquets(k, tc, { levre: S, studs: S ? [-3.6, 3.6] : [0] }), (i) => ({ rang: 'T', ordre: (S ? 0.21 : 0.26) + i * 0.001 }));
   p('ressort', S ? [ressortCliquets(k, -3.6, true), ressortCliquets(k, 3.6, true)] : ressortCliquets(k), { rang: 'P' });
   p('goupille', goupilleTete(k, k === 1 ? 34.9 : 44.45, S ? 'acierFonce' : 'acier'), { rang: 'P' });
   if (S) {
@@ -443,19 +452,19 @@ function souterrain(api, taille, t, R, type) {
   }
   if (H) { p('adaptateurH', manchonAdaptateur(t.c), { rang: 'T' }); p('gAdapt', goupillesAdaptateur('usine'), (i) => ({ rang: 'P', ordre: 0.001 + i * 0.001 })); }
   let x = d.L + 0.1;
-  p('adapt', adaptateur(d, x, t.c), { rang: 'A' }); x += d.adapt[1] + 0.1;
-  const l = loquetBas(d, x, t.c); p('loquet', l.obj, { rang: 'A' });
+  p('adapt', adaptateur(d, x, c2), { rang: 'A' }); x += d.adapt[1] + 1; // gorge de 1 mm entre les épaulements : les pièces se séparent à l'œil
+  const l = loquetBas(d, x, c1); p('loquet', l.obj, { rang: 'A' });
   p('bague', fondre(TC([[l.bas + 0.1, 13.9], [l.bas + 0.9, 14.7], [l.bas + 5, 14.7], [l.bas + 5.6, 14.1], [l.bas + 9.4, 14.1], [l.bas + 10, 14.7], [l.bas + 14.1, 14.7], [l.bas + 14.9, 13.9], [l.bas + 14.9, 11.2], [l.bas + 13.4, 10.2], [l.bas + 1.6, 10.2], [l.bas + 0.1, 11.2]], t.but)), { rang: 'A' });
   p('bille', fondre(K.bille(0.011, 'poli', [(l.bas + 18.2) * MM, 0, 0])), { rang: 'A' });
-  x = l.haut + 0.1; const y = x + d.siege[1];
-  p('siege', siege(d, x, t.c, taille === 'B'), { rang: 'A', ordre: x * MM });
+  x = l.haut + 1; const y = x + d.siege[1];
+  p('siege', siege(d, x, c2, taille === 'B'), { rang: 'A', ordre: x * MM });
   const Lj = d.joint[1], j = [y + 0.2, y + 0.4 + Lj];
   p('joints', j.map((q) => jointLevre(d, q, t.j())), { rang: 'A' });
   x = j[1] + Lj + 0.1;
   if (d.rondelle) { p('rondelle', fondre(TB(x, x + d.rondelle[1], d.rondelle[0] / 2, 12.9, t.c, 0.3)), { rang: 'A' }); x += d.rondelle[1] + 0.1; }
   p('contreEcrou', contreEcrou(d, x, t.ec), { rang: 'A' }); x += d.ecrou[2] + 0.1;
-  const c = chapeau(d, x, t.c); p('chapeau', c.obj, { rang: 'S' });
-  const b = corpsEmerillon(c.haut + 0.1, t.c); p('corps', b.obj, { rang: 'S' });
+  const c = chapeau(d, x, c1); p('chapeau', c.obj, { rang: 'S' });
+  const b = corpsEmerillon(c.haut + 0.1, c2); p('corps', b.obj, { rang: 'S' });
   p('cisaillement', fondre(en(K.tourner(T([[-d.chapeau[2] / 2, 0], [-d.chapeau[2] / 2, 2], [-d.chapeau[2] / 2 + 0.4, 2.38], [d.chapeau[2] / 2 - 0.4, 2.38], [d.chapeau[2] / 2, 2], [d.chapeau[2] / 2, 0]], 'acier', { seg: 24 }), 'z'), c.goupille)), { rang: 'P', ordre: 9 });
   const e = poserEmerillon(p, b.y, t, 'S');
   p('graisseur', graisseurEn(b.y - 70, t.g), { rang: 'P', ordre: 10 });
@@ -498,7 +507,10 @@ function p055(api) {
     p('4', fondre(en(autourX(goup(0.00476, 0.03175, 'olive'), q.a), q.x)), { rang: rg, ordre: (q.x + 20) * MM });
   }
   const e = emerillon(y, { ...t, e: 'acier' });
-  p('1', fondre(e.manchons, e.boulon, e.collier, e.roulement, e.ecrous), { rang: 'S' });
+  // émerillon dessiné pièce par pièce sur la planche : deux manchons, l'œil, le collier, le roulement, deux écrous
+  for (const q of [...e.ecrous, e.roulement, e.collier]) p('1', q, { rang: 'S' });
+  p('1', e.boulon, { rang: 'S', ordre: (y + 30) * MM });
+  for (const q of e.manchons) p('1', q, { rang: 'S' });
   p('3', graisseurEn(y - 70, 'laiton'), { rang: 'R', ordre: 9 });
   E.poser(['R', 'S', 'A', 'B', 'Q'], { ecart: 0.022 });
   return { view: { ...K.VUE, anchors: { mouth: 0, top: e.haut * MM } } };

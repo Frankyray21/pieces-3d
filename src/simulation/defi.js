@@ -316,7 +316,7 @@ export function installerDefi(racine) {
       if (avant.suivi?.getAttribute('aria-pressed') === 'false') avant.suivi.click();
     }
     // adresse …+defi : retirée sans relancer la simulation (pas d'événement hashchange)
-    if (/\+defi\b/.test(location.hash)) history.replaceState(null, '', location.href.replace(/\+defi\b/, ''));
+    if (/\+defi\b/.test(location.hash)) history.replaceState(history.state, '', location.href.replace(/\+defi\b/, ''));
     (avant?.focus?.isConnected ? avant.focus : bouton)?.focus?.();
     avant = null;
   }

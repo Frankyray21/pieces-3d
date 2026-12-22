@@ -8,7 +8,7 @@
 // Usage : node scripts/check-tube-eau.mjs
 import * as THREE from 'three';
 import { buildProcedural } from '../src/viewer/assembly.js';
-import builders from '../src/models/tube-eau/index.js';
+import builders from '../src/refonte/tube-eau/index.js';
 
 const IN = 0.0254;
 const ACIER = 0.2836; // lb/po³

@@ -251,7 +251,7 @@ vec3 courCristal( float t ) { return mix( vec3( 0.23, 0.215, 0.15 ), vec3( 0.80,
       roughnessFactor = 0.33 + 0.2 * tour; metalnessFactor = 0.9;
     } else if ( uCourPart < 1.5 ) { // arrache-carotte : acier à ressort bruni ; dedans, stries qui mordent la carotte
       float strie = cP.y / 0.0011, st = abs( fract( strie ) - 0.5 ) * 2.0, vs = ( 1.0 - smoothstep( 0.25, 0.6, cPx / 0.0011 ) ) * dedans;
-      diffuseColor.rgb = mix( vec3( 0.085, 0.09, 0.10 ), vec3( 0.30, 0.28, 0.25 ), dedans * 0.8 ) * ( 1.0 - 0.45 * vs * smoothstep( 0.55, 1.0, st ) );
+      diffuseColor.rgb = mix( vec3( 0.14, 0.145, 0.155 ), vec3( 0.30, 0.28, 0.25 ), dedans * 0.8 ) * ( 1.0 - 0.45 * vs * smoothstep( 0.55, 1.0, st ) );
       normal = normalize( normal + vCourM * vec3( 0.0, 1.0, 0.0 ) * vs * ( fract( strie ) - 0.5 ) * 0.1 );
       roughnessFactor = 0.36; metalnessFactor = 0.85;
     } else { diffuseColor.rgb = vec3( 0.62, 0.62, 0.61 ) * ( 1.0 + 0.3 * tour ); roughnessFactor = 0.26; metalnessFactor = 0.95; }

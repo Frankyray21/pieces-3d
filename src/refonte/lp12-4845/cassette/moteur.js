@@ -14,8 +14,8 @@ function moteur() {
   for (let i = 0; i < n; i++) { const a = (i / n) * 2 * Math.PI, d = 0.022; for (const [r, k] of [[R, -2.6], [H, -0.9], [H, 0.9], [R, 2.6]]) ail.push([X + r * Math.cos(a + k * d), Y + r * Math.sin(a + k * d)]); }
   g.add(tz(ail, 0.565, C.bleuMoteur, { z: -0.3825 }));
   // Flasque avant, capot de ventilateur à grille perforée (côté gauche).
-  g.add(tourne([[0.05, -0.02], [0.2, -0.02], [0.262, -0.045], [0.272, -0.06], [0.272, -0.1], [0.2, -0.105]], C.bleuMoteur, 'z', [X, Y, 0], 44));
-  g.add(tourne([[0.2, -0.66], [0.278, -0.66], [0.284, -0.675], [0.284, -0.87], [0.268, -0.905], [0.225, -0.925], [0.225, -0.92], [0.1, -0.92]], C.bleuMoteur, 'z', [X, Y, 0], 48));
+  g.add(tourne([[0.05, -0.02], [0.2, -0.02], [0.262, -0.045], [0.272, -0.06], [0.272, -0.1], [0.2, -0.105]].reverse(), C.bleuMoteur, 'z', [X, Y, 0], 44));
+  g.add(tourne([[0.2, -0.66], [0.278, -0.66], [0.284, -0.675], [0.284, -0.87], [0.268, -0.905], [0.225, -0.925], [0.225, -0.92], [0.1, -0.92]].reverse(), C.bleuMoteur, 'z', [X, Y, 0], 48));
   // Mailles de la grille : trous sombres sur la tôle bleue, un seul maillage plat.
   const pts = []; for (let i = -12; i <= 12; i++) for (let j = -11; j <= 11; j++) { const u = (i + (j % 2 ? 0.5 : 0)) * 0.0205, v = j * 0.0178; if (Math.hypot(u, v) < 0.205) pts.push([u, v]); }
   g.add(disc(0.225, -0.926, -0.92, C.bleuMoteur, 44));

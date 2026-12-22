@@ -5,8 +5,12 @@
 // Repère : celui des prises données ; la pesanteur est −Y, sauf « pes » (vecteur, repère incliné du manipulateur).
 import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
-import { mat as matiere } from '../../viewer/materials.js';
-import { prise, prisePosee, raccord as monter, corde } from '../_commun/raccords.js';
+import { mat as matiere, matBoyau } from '../../viewer/materials.js';
+import { prise, prisePosee, raccord, corde } from '../_commun/raccords.js';
+import { M } from './base.js';
+
+/** Raccord de la bibliothèque commune, en zingué terne (le zinc clair faisait des bouts presque blancs). */
+const monter = (q, r, o = {}) => raccord(q, r, { mat: M.raccord, ...o });
 
 export { prise, prisePosee, monter };
 const V = (p) => (p.isVector3 ? p.clone() : new THREE.Vector3(...p));
@@ -104,11 +108,12 @@ export function gaine(points, r, mat = 'hose', { radial = r > 0.0125 ? 12 : r > 
   const u = [0], a = new THREE.Vector3(), b = new THREE.Vector3(); c.getTangentAt(0, a);
   for (let i = 1; i < n; i++) { c.getTangentAt(i / n, b); if (a.dot(b) < 0.9926 || ((i + 1) / n - u.at(-1)) * L > 9 * r) { u.push(i / n); a.copy(b); } }
   u.push(1);
-  const geo = new THREE.TubeGeometry(new Reperee(c, u), u.length - 1, r, radial, false), m = new THREE.Mesh(geo, typeof mat === 'string' ? matiere(mat) : mat);
+  const geo = new THREE.TubeGeometry(new Reperee(c, u), u.length - 1, r, radial, false), m = new THREE.Mesh(geo, typeof mat === 'string' ? matBoyau(points, mat) : mat);
   geo.userData.edgeAngle = 70; m.userData.noEdges = true;
   return m;
 }
-const nommer = (m, c) => { if (c) Object.assign(m.userData, { circuit: c[0], circuitLabel: c[1], circuitFrom: c[2], circuitTo: c[3] }); return m; };
+/** Étiquette de l'outil Circuits : [id, nom, départ, arrivée]. */
+export const nommer = (m, c) => { if (c) Object.assign(m.userData, { circuit: c[0], circuitLabel: c[1], circuitFrom: c[2], circuitTo: c[3] }); return m; };
 /** Boyau complet : raccords aux deux prises, portées libres et tronçons tenus entre les deux. */
 export function flexible(A, B, r, { versA = null, versB = null, raccordA = {}, raccordB = {}, circuit = null, radial, mat = 'hose', ...o } = {}) {
   const a1 = monter(A, r, { vers: versA, ...raccordA }), b1 = monter(B, r, { vers: versB, ...raccordB }), g = new THREE.Group();
@@ -122,8 +127,8 @@ export function flexible(A, B, r, { versA = null, versB = null, raccordA = {}, r
  */
 export function male(o, r, { bouchon = false } = {}) {
   const g = new THREE.Group(), d = V(o.d).normalize(), p = V(o.p), seg = r > 0.0125 ? 20 : 14;
-  g.add(S.lathe([[0, -0.06 * r], [1.22 * r, -0.06 * r], [1.22 * r, 0.1 * r], [0, 0.1 * r]], 'zinc', { seg }), S.nut(2.35 * r, 0.8 * r, 'zinc', { pos: [0, 0.5 * r, 0] }));
-  g.add(S.lathe([[0, 0.85 * r], [0.84 * r, 0.85 * r], [0.84 * r, 1.02 * r], [0.76 * r, 1.06 * r], [0.76 * r, 1.7 * r], [0.7 * r, 1.78 * r], [0.45 * r, 1.78 * r], [0.45 * r, 1 * r], [0, 1 * r]], 'zinc', { seg }));
+  g.add(S.lathe([[0, -0.06 * r], [1.22 * r, -0.06 * r], [1.22 * r, 0.1 * r], [0, 0.1 * r]], M.raccord, { seg }), S.nut(2.35 * r, 0.8 * r, M.raccord, { pos: [0, 0.5 * r, 0] }));
+  g.add(S.lathe([[0, 0.85 * r], [0.84 * r, 0.85 * r], [0.84 * r, 1.02 * r], [0.76 * r, 1.06 * r], [0.76 * r, 1.7 * r], [0.7 * r, 1.78 * r], [0.45 * r, 1.78 * r], [0.45 * r, 1 * r], [0, 1 * r]], M.raccord, { seg }));
   if (bouchon) g.add(S.lathe([[0.8 * r, 0.95 * r], [1.05 * r, 0.95 * r], [1.02 * r, 2.15 * r], [0.9 * r, 2.3 * r], [0, 2.3 * r]], 'plastic', { seg }));
   g.position.copy(p); g.quaternion.setFromUnitVectors(Y, d);
   return { objet: g, q: { p: p.addScaledVector(d, 0.95 * r), d } };

@@ -14,7 +14,7 @@ Sources : planches éclatées, photos des têtes assemblées p. 5 (OWL L-Latch e
 |---|---|---|---|---|
 | chapeau (long.) | 162 | 200 | 212 | 234 |
 | boîtier surface | 200 | 245 | 289 std, 330 L | 330 |
-| boîtier souterrain | 227 | 252 | 330 | |
+| boîtier souterrain | 227 | 266 (photo p. 63 : 264) | 330 | |
 | épaulement (diam., `EPAULEMENT`) | 45,2 | 59,4 | 76,8 | 102 |
 
 - NTW et HTW : pièces de N et de H (mêmes numéros), sauf chapeau, clapets et épaulement (60,5 / 63,4 et 77 / 80).
@@ -28,3 +28,18 @@ Sources : planches éclatées, photos des têtes assemblées p. 5 (OWL L-Latch e
 - Supposé : alésages, filets, cloison graissée, siège de soupape, place du ressort de torsion (enroulé sur la goupille basse du
   boîtier) et course des lumières ; rôle de la goupille basse 9 (P072, P081, P090) et 8 (P053). Marquage « FORDIA » lu sur la
   photo p. 63 (seconde ligne illisible, non reprise). Variantes en option (clapet souple, bague 800 psi) : même 3D.
+
+## Ronde 2 (22 décembre 2026)
+- Vérifié sur P081 et la photo p. 63 : lèvres rouges = deux larges bagues lisses à bords arrondis, une gorge entre elles ; bouche du
+  boîtier souterrain B et N ouverte du côté des goupilles (surface : dessus et dessous, photo p. 5) ; « FORDIA » doré devant la goupille haute.
+- Butée au-dessus du palier : cage extérieure pleine (photos : aucune bille visible). Billes gardées dedans, en coupe.
+- Supposé : quatre passages d'eau égaux au corps inférieur (la planche n'en montre qu'un ou deux à la fois).
+
+## Ronde 2, tour 2 (22 décembre 2026)
+- « FORDIA » (souterraines) agrandi à l'échelle de la photo p. 63 (capitales d'environ 0,2 diamètre), doré pâle. La seconde ligne et le petit
+  signe au-dessus sont illisibles sur la photo : non reproduits.
+- Épaule de la base 5 arrondie et en retrait dans l'échancrure du boîtier (têtes B et N), d'après la photo p. 63 ; retrait de 5 mm mesuré à l'œil.
+
+## Ronde 2, tour 3 (22 décembre 2026)
+- Noirs satinés plus lustrés (reflet long des photos p. 5 et 63), alésages et fonds de trou sombres ; trous et échancrure de l'étui à arête
+  cassée de 0,8 mm (supposé ; bord arrondi vérifié sur la P081 et la photo p. 63).

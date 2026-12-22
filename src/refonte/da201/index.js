@@ -99,7 +99,7 @@ const P01 = (api) => {
   p(13, grp(...CROCHETS.map(([x, y]) => grp(tole('zy', conge([[-0.752, y - 0.02], [-0.752, y - 0.12], [-0.74, y - 0.12], [-0.74, y], [-0.752, y]], 0), x, 0.05), bte(x - 0.016, y - 0.012, -0.962, x + 0.016, y, -0.74, 'rouge', 0.002), bte(x - 0.016, y - 0.012, -0.97, x + 0.016, y + 0.11, -0.962, 'rouge', 0.002), boulons([[x, y - 0.095, -0.752]], 0.0095, 0.02, '-z')))), [0, 0.2, -0.45]);
   { // manchon du faisceau, resserré sur les trois boyaux par un ruban à ses deux bouts
     const m = manchon(), ruban = (a, b) => { const g = grp(S.lathe([[RM * 0.98, -0.022], [RM + 0.002, -0.021], [RM + 0.002, 0.006], [0.0315, 0.02], [0.0285, 0.036], [0, 0.036]], M('hose'), { seg: 24 })); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), a.clone().sub(b).normalize()); g.position.copy(a); return g; };
-    p(25, grp(gaine(m, RM, 0.075, 'courroie'), ruban(m[0], m[3]), ruban(m.at(-1), m.at(-4))), [0, 0, -0.8]);
+    p(25, grp(gaine(m, RM, 0.085, 'gaineManchon'), ruban(m[0], m[3]), ruban(m.at(-1), m.at(-4))), [0, 0, -0.8]);
   }
   // courtes sangles autoagrippantes autour des paquets de boyaux nus, puis du faisceau du bras et des trois descentes
   const sangle = (l, h) => { const e = 0.003, R = Math.min(l, h) * 0.32; return tole('zy', rect(-l / 2 - e, -h / 2 - e, l / 2 + e, h / 2 + e, R + e), 0, 0.022, 'courroie', [rect(-l / 2, -h / 2, l / 2, h / 2, R)]); };

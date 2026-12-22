@@ -5,7 +5,7 @@ import { IN, FT, B66, P3, P8, L, SEC, DECK, Z0, Z1, MUR, HAUTE, SERREE, planche,
 import { LASERS } from './etapes.js';
 import { bois, coins } from './bois.js';
 import { dessin, hasard } from './textures.js';
-import { zMur, xFront, solVu, massif } from './roc.js';
+import { tendu, zMur, xFront, solVu, massif } from './roc.js';
 import { salir } from '../../models/plancher-dd/matieres.js'; // saleté seulement, aucune géométrie
 
 const V = (...a) => new THREE.Vector3(...a);
@@ -184,14 +184,16 @@ export function supportTiges(S) {
 
 /** Grillage soudé de 24 po au bas de la paroi s : suit le sol, tenu par des ancrages au roc. */
 export function grillage(S, s) {
-  const x0 = -0.05, x1 = L + 0.3, z = s * (MUR - 0.03), m = 1 * IN, h = 24 * IN, p = [], f = 0.0012, nx = Math.round((x1 - x0) / m), ny = 24, bas = (x) => sol(x, z) + 0.012;
+  const x0 = -0.05, x1 = L + 0.3, z0 = MUR - 0.03, m = 2 * IN, h = 24 * IN, p = [], f = 0.0017, nx = Math.round((x1 - x0) / m), ny = 12, bas = (x) => sol(x, s * z0) + 0.012,
+    zg = (x, y) => s * (MUR + tendu(x, y, s > 0 ? 1 : 2) - 0.006); // le grillage s'appuie sur les bosses du roc
   const fil = (a, b, e) => { const o = p; const q = [[-e[0], -e[1], 0], [e[0], e[1], 0], [0, 0, f * 1.6]]; for (let i = 0; i < 3; i++) { const u = q[i], v = q[(i + 1) % 3], A = (c, d) => [c[0] + d[0], c[1] + d[1], c[2] + d[2]]; o.push(...A(a, u), ...A(b, u), ...A(b, v), ...A(a, u), ...A(b, v), ...A(a, v)); } };
-  for (let i = 0; i <= nx; i++) { const x = x0 + i * m, y = bas(x); fil([x, y, z], [x, y + h, z], [f, 0]); }
-  for (let j = 0; j <= ny; j++) for (let i = 0; i < nx; i += 6) { const a = x0 + i * m, b = x0 + Math.min(nx, i + 6) * m, y = j * m; fil([a, bas(a) + y, z], [b, bas(b) + y, z], [0, f]); }
+  for (let i = 0; i <= nx; i++) { const x = x0 + i * m, y = bas(x); for (let k = 0; k < 4; k++) { const a = y + (k * h) / 4, b = a + h / 4; fil([x, a, zg(x, a)], [x, b, zg(x, b)], [f, 0]); } }
+  for (let j = 0; j <= ny; j++) for (let i = 0; i < nx; i += 3) { const a = x0 + i * m, b = x0 + Math.min(nx, i + 3) * m, y = j * m; fil([a, bas(a) + y, zg(a, bas(a) + y)], [b, bas(b) + y, zg(b, bas(b) + y)], [0, f]); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals();
-  const mail = S.box(0.01, 0.01, 0.01, 'galva'); mail.geometry = g; mail.material = Object.assign(mail.material.clone(), { side: THREE.DoubleSide, name: 'grillage-galva' }); mail.userData.noEdges = true;
+  const mail = S.box(0.01, 0.01, 0.01, 'galva'); mail.geometry = g; mail.material = Object.assign(mail.material.clone(), { side: THREE.DoubleSide, name: 'grillage-galva' }); mail.material.color.setHex(0x84898c); mail.material.metalness = 0.35; mail.material.roughness = 0.7; mail.userData.noEdges = true;
   const out = S.group(mail), l = [];
-  for (let i = 0; i < 8; i++) for (const dy of [0.1, h - 0.06]) { const x = x0 + 0.35 + i * 1.36, y = bas(x) + dy, d = Math.abs(zMur(s, x, y)) - Math.abs(z); l.push(S.cyl(0.006, d + 0.04, 'galva', { axis: 'z', pos: [x, y, z + s * (d / 2)] }), S.box(0.05, 0.05, 0.004, 'galva', { pos: [x, y, z - s * 0.005] }), S.nut(0.016, 0.01, 'zinc', { axis: 'z', pos: [x, y, z - s * 0.012] })); }
+  for (let i = 0; i < 9; i++) for (const dy of i % 8 ? [0.1, h - 0.06] : [0.08, h / 2, h - 0.05]) { const x = x0 + 0.03 + (i * (nx * m - 0.06)) / 8, // les deux bouts sont ancrés eux aussi
+    y = bas(x) + dy, z = zg(x, y), d = Math.abs(zMur(s, x, y)) - Math.abs(z); l.push(S.cyl(0.006, d + 0.04, 'galva', { axis: 'z', pos: [x, y, z + s * (d / 2)] }), S.box(0.05, 0.05, 0.004, 'galva', { pos: [x, y, z - s * 0.005] }), S.nut(0.016, 0.01, 'zinc', { axis: 'z', pos: [x, y, z - s * 0.012] })); }
   out.add(S.merged(l, 'galva'));
   return out;
 }

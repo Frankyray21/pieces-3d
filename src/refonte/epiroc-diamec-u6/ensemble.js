@@ -4,9 +4,9 @@ import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
 import { M, V3, fondre } from './base.js';
 import { liaisonRHS, CAPOT } from './foreuse.js';
-import { monter, presseEtoupe, filer, portee, pont, toron, gaineSpiralee, semis, gaine } from './boyaux.js';
+import { monter, presseEtoupe, filer, portee, pont, toron, gaineSpiralee, semis, gaine, nommer } from './boyaux.js';
 
-const PU = [1.72, 0, -1.72], TB = [1.55, 0, 1.75], BM = [-1.6, 0, 1.45];
+const PU = [2.02, 0, -1.72], TB = [1.55, 0, 1.75], BM = [-1.6, 0, 1.45];
 
 export default function P01(api) {
   const f = api.sub('P02', { pose: 'plat', sansRHS: true }), { R } = f.userData.view.anchors;
@@ -28,14 +28,19 @@ export default function P01(api) {
   const dC = V3([0, -0.6, -0.8]), brins = [['LS', 0.007, 'LS'], ['P1', 0.019, 'P1'], ['T', 0.019, 'T'], ['eau', 0.0125, 'eau1']].map(([c, r, k]) => ({ r, a: monter(CAPOT[c], r, { vers: dC }), b: monter(P[k], r, { adapt: false }) }));
   const pe = presseEtoupe(CAPOT.cablePU, 0.01), ca = { p: V3([0.104, 0.342, -0.64]), d: dC };
   brins.push({ r: 0.01, a: ca, b: P.cable });
-  const axe = portee({ p: [0.075, 0.4164, -0.6948], d: dC }, { p: [0.77, 0.385, -1.46], d: [-1, 0, 0] }, 0.024, { courbe: 9, mou: 1.02, sol: 0.024, via: [[0.13, 0.16, -0.88], [0.18, 0.055, -1.06], [0.3, 0.05, -1.27], [0.46, 0.105, -1.4], [0.61, 0.27, -1.455]] });
-  const T = toron(semis(axe, 0.024), brins, { t0: 0.2, t1: 0.66 });
-  g.add(gaineSpiralee(T.coeur, T.R, M.gaine, { pas: 0.04 }));
+  // parcours : de la sortie des coudes du capot au sol, où le faisceau porte à plat, puis devant la cloison
+  const axe = semis([[0.075, 0.4164, -0.6948], [0.077, 0.385, -0.736], [0.088, 0.295, -0.83], [0.112, 0.19, -0.925], [0.155, 0.105, -1.02], [0.215, 0.06, -1.115], [0.295, 0.055, -1.21], [0.4, 0.055, -1.3], [0.53, 0.056, -1.375], [0.665, 0.066, -1.425], [0.785, 0.12, -1.45], [0.875, 0.2, -1.46], [0.95, 0.29, -1.462], [1.01, 0.352, -1.461], [1.065, 0.38, -1.46], [1.11, 0.385, -1.46]], 0.024);
+  const T = toron(axe, brins, { t0: 0.07, t1: 0.91 });
+  // la gaine commence et finit là où tous les brins sont réunis (mesuré : aucun ne la perce)
+  const RG = T.R + 0.008, serre = axe.map((p, i) => brins.every((q, k) => { let d = 9; for (let j = Math.max(0, i - 2); j <= Math.min(axe.length - 1, i + 2); j++) d = Math.min(d, T.lignes[k][j].distanceTo(p)); return d + q.r < RG - 0.002; }));
+  const g0 = serre.indexOf(true), g1 = serre.lastIndexOf(true);
+  g.add(gaineSpiralee(axe.slice(g0 + 1, g1), RG, M.gaine, { pas: 0.04 }));
   // le câble quitte le paquet au bout de la gaine et file droit à son presse-étoupe
-  const lc = T.lignes[4], k = T.fin, sortie = { p: lc[k], d: lc[k].clone().sub(lc[k - 2]).normalize() };
+  const lc = T.lignes[4], k = Math.max(T.fin, g1), sortie = { p: lc[k], d: lc[k].clone().sub(lc[k - 2]).normalize() };
   T.lignes[4] = [...pont(pe, { p: ca.p, d: dC.clone().negate() }, 0.02, 0.45), ...lc.slice(1, k), ...pont(sortie, P.cable, 0.02, 0.42)];
   brins.forEach((q, i) => {
-    g.add(gaine(T.lignes[i], q.r, i < 4 ? 'hose' : 'rubber'));
+    const nom = [['u6-ls', 'LS, détection de charge'], ['u6-p1', 'P1, pression'], ['u6-t', 'T, retour'], ['u6-eau', 'Eau']][i];
+    g.add(nommer(gaine(T.lignes[i], q.r, i < 4 ? 'hose' : 'rubber', { doux: 5.5 }), nom && [...nom, 'Cloison du groupe de puissance', 'Capot des vannes de la foreuse']));
     if (q.a.objet) g.add(q.a.objet); if (q.b.objet) g.add(q.b.objet);
   });
   g.add(pe.objet);

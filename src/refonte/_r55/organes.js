@@ -69,11 +69,12 @@ function crampon(R, W, cote, larg, haut, biais) {
   return g;
 }
 /** Roue d'axe Z, face extérieure vers +Z, centrée à l'origine : pneu à crampons, jante peinte, moyeu à goujons. */
-export function roue(L, R, W, rj, { n = 26, goujons = 6 } = {}) {
-  const h = W / 2;
-  L.doux('gomme', profilPneu(R - 0.55, W, rj), 'z', 0, 0, 0, 72);
+export function roue(L, R, W, rj, { n = 26, goujons = 6, plein = false } = {}) {
+  // plein : pneu plein industriel, pavés courts et droits ; sinon crampons en biais.
+  const h = W / 2, [Rb, lg, ht, bi] = plein ? [R - 0.25, ((R * TAU) / n) * 0.76, 0.25, 0.35] : [R - 0.55, 1.65, 0.55, 2.3];
+  L.doux('gomme', profilPneu(Rb, W, rj), 'z', 0, 0, 0, 72);
   for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
-    const g = crampon(R - 0.55, W, s, 1.65, 0.55, 2.3);
+    const g = crampon(Rb, W, s, lg, ht, bi);
     g.rotateZ((i + (s > 0 ? 0.5 : 0)) * (TAU / n));
     L.geo('gomme', g);
   }
@@ -230,10 +231,10 @@ export function courroies(L, a, ra, b, rb, n, z, pas = 0.62) {
  * Cylindre à ailettes d'axe Y partant de l'axe du vilebrequin : r0 = départ, n ailettes au pas p, demi-côté d ;
  * rond : ailettes rondes. Renvoie la hauteur du dessus de culasse.
  */
-export function cylindre(L, mt, { r0, n, p, d, alesage, rond = false, culasse = 2.2 }) {
+export function cylindre(L, mt, { r0, n, p, d, alesage, rond = false, culasse = 2.2, fut = mt }) {
   L.b(mt, alesage * 2.3, 0.7, alesage * 2.3, 0, r0 + 0.2, 0, 0.2);
   L.vis([[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [a * alesage * 0.94, r0 + 0.55, b * alesage * 0.94]), 0.42, 'y');
-  L.c(mt, alesage, n * p + 0.8, 'y', 0, r0 + 0.4 + (n * p) / 2, 0, { seg: 32 });
+  L.c(fut, alesage, n * p + 0.8, 'y', 0, r0 + 0.4 + (n * p) / 2, 0, { seg: 32 });
   for (let i = 0; i < n; i++) {
     const y = r0 + 1.0 + i * p;
     if (rond) L.c(mt, d, 0.17, 'y', 0, y, 0, { seg: 40 }); else L.b(mt, d * 2, 0.17, d * 2, 0, y, 0, 0.08);
@@ -296,6 +297,23 @@ export function manchon(L, r, axis, x, y, z, long = 2) {
   prof.push([0, long / 2 + 0.9]);
   L.t('acier', prof, axis, x, y, z, 24);
 }
+/** Coude fileté en fonte malléable galvanisée au point p, entre les directions a et b (vers les tuyaux) ; r : rayon du tuyau. */
+export function coude(L, p, a, b, r) {
+  const P = new THREE.Vector3(...p), A = new THREE.Vector3(...a).normalize(), B = new THREE.Vector3(...b).normalize(), l = r * 2.1;
+  const q = (d, k) => P.clone().addScaledVector(d, k).toArray();
+  L.tuyau('galva', [q(A, l), p, q(B, l)], r * 1.3, r * 1.55, 24);
+  for (const d of [A, B]) L._oriente(P, P.clone().add(d), () => {
+    L.t('galva', [[r * 0.9, l * 0.66], [r * 1.3, l * 0.66], [r * 1.56, l * 0.74], [r * 1.6, l * 0.8], [r * 1.6, l * 1.14], [r * 1.52, l * 1.2], [r * 0.95, l * 1.2]], 'y', 0, 0, 0, 32);
+    const f = [[r * 0.9, l * 1.18]]; for (let k = 0; k <= 8; k++) f.push([r * (k % 2 ? 1.0 : 1.055), l * 1.2 + k * r * 0.07]); f.push([r * 0.9, l * 1.2 + r * 0.58]);
+    L.t('acier', f, 'y', 0, 0, 0, 24);                                       // filets apparents
+  });
+}
+/** Ligne de tuyaux filetés : tuyaux droits, un coude vissé à chaque angle. */
+export function ligneFiletee(L, pts, r) {
+  const P = pts.map((p) => new THREE.Vector3(...p));
+  for (let i = 1; i < P.length; i++) L.tuyau('galva', [P[i - 1].toArray(), P[i].toArray()], r, 1, 24);
+  for (let i = 1; i < P.length - 1; i++) coude(L, pts[i], P[i - 1].clone().sub(P[i]).toArray(), P[i + 1].clone().sub(P[i]).toArray(), r);
+}
 /** Filtre d'air comprimé : tête, bague, cuve et purge ; passage selon X, origine au centre de la tête. */
 export function filtre(L, { tete = 'jaune', cuve: mc = 'alu', r = 1.85, h = 12, marque = null }) {
   L.b(tete, r * 2.7, 3.2, r * 2.5, 0, 0, 0, 0.55);
@@ -316,7 +334,7 @@ export function filtre(L, { tete = 'jaune', cuve: mc = 'alu', r = 1.85, h = 12, 
 // ------------------------------------------------------------------ charpente
 /** Tube carré debout, soudé au pied et en tête. */
 export function poteau(L, x, z, y0, y1, p = 3, soudures = [y0]) {
-  L.b('rouge', p, y1 - y0, p, x, (y0 + y1) / 2, z, 0.32);
+  L.b('rougeTube', p, y1 - y0, p, x, (y0 + y1) / 2, z, 0.32);
   const e = p / 2 + 0.03;
   for (const y of soudures) L.soude([[x - e, y, z - e], [x + e, y, z - e], [x + e, y, z + e], [x - e, y, z + e], [x - e, y, z - e]], 0.3);
 }
@@ -342,7 +360,7 @@ export function deploye(L, mt, R, x, y, z) {
   return t;
 }
 /** Larmes d'une tôle larmée posées sur y, à l'intérieur du contour convexe [x, z] : 3 mm de relief à peine. */
-export function larmes(L, mt, contour, y, pas = 1.55) {
+export function larmes(L, mt, contour, y, pas = 1.55, sensIni = 0) {
   const pos = [], n = contour.length;
   let sens = 0;
   for (let i = 0; i < n; i++) { const a = contour[i], b = contour[(i + 1) % n]; sens += a[0] * b[1] - b[0] * a[1]; }
@@ -352,7 +370,7 @@ export function larmes(L, mt, contour, y, pas = 1.55) {
   for (let i = 0; x0 + i * pas < x1; i++) for (let j = 0; z0 + j * pas < z1; j++) {
     const cx = x0 + i * pas, cz = z0 + j * pas;
     if (!dedans(cx, cz)) continue;
-    const a = (i + j) % 2 ? 0.785 : -0.785, c = Math.cos(a), s = Math.sin(a), h = 0.075;
+    const a = (i + j + sensIni) % 2 ? 0.785 : -0.785, c = Math.cos(a), s = Math.sin(a), h = 0.075;
     const P = [[-0.62, 0, 0], [0, 0, 0.17], [0.62, 0, 0], [0, 0, -0.17], [-0.3, h, 0], [0.3, h, 0]].map(([u, v, w]) => [cx + u * c + w * s, y + v, cz - u * s + w * c]);
     for (const [p, q, r] of [[0, 1, 4], [1, 5, 4], [1, 2, 5], [2, 3, 5], [3, 4, 5], [3, 0, 4]]) pos.push(...P[p], ...P[q], ...P[r]);
   }

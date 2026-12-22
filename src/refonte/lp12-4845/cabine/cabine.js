@@ -31,7 +31,9 @@ function coque() {
   // Longeron du plancher en deux morceaux, coupé aux marchepieds.
   g.add(barreCadre([k(1, t0), TOUR[2], TOUR[1], TOUR[0], TOUR[5], k(-1, t0), ki(-1, t0), I[5], I[0], I[1], I[2], ki(1, t0)], ...K.rail), barreCadre([k(1, t1), TOUR[3], TOUR[4], k(-1, t1), ki(-1, t1), I[4], I[3], ki(1, t1)], ...K.rail));
   // Toit : cadre en tube de 3 po, traverses, tôle.
-  g.add(barreCadre(TOUR, ...K.toit, [retrait(TOUR, 0.071)]), ty(conge(retrait(TOUR, 0.006), 0.012, 4), 0.008, R(), { y: 2.318, bevel: 0 }));
+  g.add(barreCadre(TOUR, ...K.toit, [retrait(TOUR, 0.071)]), ty(conge(retrait(TOUR, 0.013), 0.012, 4), 0.01, R(), { y: 2.319, bevel: 0.0025 }));
+  // Tôle de toit soudée tout autour sur le cadre ; angles du cadre soudés debout (page 30 : bande en retrait sur le tube).
+  { const t = retrait(TOUR, 0.0115); g.add(cordon([...t, t[0]].map(([x, z]) => [x, 2.3155, z]), 0.011, R())); for (const [x, z] of retrait(TOUR, 0.0015)) g.add(cordon([[x, K.toit[0] + 0.006, z], [x, K.toit[1] - 0.006, z]], 0.009, R())); }
   for (const z of [-0.43, 0, 0.43]) g.add(hss([K.xr + 0.06, 2.276, z], [K.xf - 0.06, 2.276, z], 0.051, 0.07, R()));
   // Montants.
   const mont = [[-2.802, 0.83], [-2.802, -0.83], [K.xr + 0.04, 0.565], [K.xr + 0.04, -0.565]];
@@ -79,7 +81,7 @@ function coffretPhares() {
 }
 /** Coffret du tableau de bord (repère « REF »), bord droit contre la tôle avant (coupe B-B, page 30) : tôle nue derrière la façade d'instruments posée par le groupe électrique. */
 function coffretTableau() {
-  const y0 = 1.51, g = G(P(S.extrude(conge([[-0.25, y0], [-0.006, y0], [-0.006, y0 + 0.07], [-0.075, y0 + 0.27, 0.01], [-0.25, y0 + 0.27, 0.01]], 0, 3), 0.64, C.noir), [-3.15, 0, 0], [0, -PI / 2, 0]));
+  const y0 = 1.51, g = G(P(S.extrude(conge([[-0.25, y0], [-0.006, y0], [-0.006, y0 + 0.07], [-0.095, y0 + 0.27, 0.01], [-0.25, y0 + 0.27, 0.01]], 0, 3), 0.64, C.noir), [-3.15, 0, 0], [0, -PI / 2, 0]));
   return fondre(g);
 }
 

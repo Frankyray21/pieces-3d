@@ -39,7 +39,7 @@
   ],
   [
    "Rendu",
-   "Machine neuve et un peu sale : peinture intacte, voile de poussière, un peu de boue en bas (textures PBR dessinées)"
+   "Machine neuve et un peu sale : peinture intacte, boue séchée au bas des roues, mince bande au bas du châssis, léger voile de poussière sur les dessus, dépôts au plancher dans l'angle des rives et au pied des pièces, coulée d'huile du regard du bloc au plancher"
   ],
   [
    "Simulation (choix à confirmer)",
@@ -59,7 +59,7 @@
    "sheets": [
     "P01"
    ],
-   "note": "Modèle 3D bâti d'après les plans du dossier 35 (pastille « d'après les plans ») ; le bloc, le moteur, le garde-courroie, le réservoir, la ligne d'air et la boîte électrique sont en formes simplifiées. Équipement simulé du jeu Chantier Cubex ITH (v60) : panneau de commande, scénarios notés et démonstration dans la fiche « Simulation interactive ».",
+   "note": "Modèle 3D refait à neuf d'après les cotes des plans du dossier 35 ; le bloc, le moteur, le garde-courroie, le réservoir, la ligne d'air et la boîte électrique n'ont pas de plan de détail : position et volume relevés sur la vue générale, formes supposées. Équipement simulé du jeu Chantier Cubex ITH (v60) : panneau de commande, scénarios notés et démonstration dans la fiche « Simulation interactive ».",
    "parts": [
     [
      "1",
@@ -67,7 +67,7 @@
      1,
      "FRAME R-55 (BASE)",
      {
-      "note": "Base soudée de 94 7/8 po. Le ventre descend vers le centre (vue de côté du plan 35290000). Matière : Acier 44W, plaques 1/4 à 1 po. Poids : 2314,9 lb. Source : FRAME/351233100.pdf. D'après les plans."
+      "note": "Base soudée de 94 7/8 po. Le ventre descend vers le centre (vue de côté du plan 35290000). Matière : Acier 44W, plaques 1/4 à 1 po, plancher en tôle larmée (deux feuilles, joint soudé supposé). Poids : 2314,9 lb. Source : FRAME/351233100.pdf. D'après les plans."
      }
     ],
     [
@@ -129,7 +129,7 @@
      1,
      "BOÎTE À CADRANS",
      {
-      "note": "Boîte de 19 x 18 1/2 x 8 po en haut du bout arrière, avec 4 manomètres (vue 35290000). Matière : Acier 44W 1/4 po (35280801 à 35280803). Poids : 53,2 lb. Source : BOITE CADRAN/3110010.pdf. D'après les plans."
+      "note": "Boîte de 19 x 18 1/2 x 8 po en haut du bout arrière, avec 4 manomètres (vue 35290000). Un tube de cuivre part de chaque cadran : deux vers le réservoir, un vers le carter du bloc, un vers le refoulement (affectation et trajets supposés). Matière : Acier 44W 1/4 po (35280801 à 35280803). Poids : 53,2 lb. Source : BOITE CADRAN/3110010.pdf. D'après les plans."
      }
     ],
     [
@@ -147,7 +147,7 @@
      1,
      "COMPRESSEUR (BLOC)",
      {
-      "note": "Le bloc n'a pas de plan dans le dossier R-55. Position et volume pris sur la vue générale 35290000 ; aspect d'après la photo de terrain (bloc rouge huileux, cylindres à ailettes serrées). Matière : Fonte. Source : FRAME/35290000.pdf (vue générale). Forme simplifiée (position et volume relevés, sans plan de détail)."
+      "note": "Le bloc n'a pas de plan dans le dossier R-55. Position et volume pris sur la vue générale 35290000 ; aspect d'après la photo de terrain (bloc rouge huileux, trois cylindres à ailettes serrées disposés en W ; disposition et dimensions supposées). Matière : Fonte. Source : FRAME/35290000.pdf (vue générale). Sans plan de détail : position et volume relevés, forme supposée."
      }
     ],
     [
@@ -156,7 +156,7 @@
      1,
      "MOTEUR ÉLECTRIQUE",
      {
-      "note": "Aspect d'après la photo de terrain (carcasse gris-vert à ailettes profondes, rouillée et poussiéreuse, anneau de levage). Entraîne le compresseur par courroies sous le garde. Position déduite du bout arrondi du garde-courroie. Matière : Moteur TEFC à ailettes, gris-vert. Source : FRAME/35290000.pdf (vue générale). Forme simplifiée (position et volume relevés, sans plan de détail)."
+      "note": "Aspect d'après la photo de terrain (carcasse gris-vert à ailettes profondes, anneau de levage), montré neuf et un peu sale. Entraîne le compresseur par courroies sous le garde. Position déduite du bout arrondi du garde-courroie. Matière : Moteur TEFC à ailettes, gris-vert. Source : FRAME/35290000.pdf (vue générale). Sans plan de détail : position et volume relevés, forme supposée."
      }
     ],
     [
@@ -165,7 +165,7 @@
      1,
      "GARDE-COURROIE",
      {
-      "note": "Jaune et sale comme sur la photo de terrain. Contour pris sur la vue générale : 50 po de long, 24 po de haut, grille ronde devant le volant. Les plans du garde sont dans 65 COMPRESSEUR/GARDE COMPRESEUR. Matière : Tôle. Source : FRAME/35290000.pdf (vue générale). Forme simplifiée (position et volume relevés, sans plan de détail)."
+      "note": "Jaune, un peu sale en bas (photo de terrain). Contour pris sur la vue générale : 50 po de long, 24 po de haut, grille ronde devant le volant. Les plans du garde sont dans 65 COMPRESSEUR/GARDE COMPRESEUR. Matière : Tôle. Source : FRAME/35290000.pdf (vue générale). Sans plan de détail : position et volume relevés, forme supposée."
      }
     ],
     [
@@ -174,7 +174,7 @@
      1,
      "RÉSERVOIR D'AIR ET SUPPORT",
      {
-      "note": "Le support est sur le plan du frame. Le réservoir est simplifié : position et diamètre pris sur la vue générale (bout arrière, 16 po de diamètre). Matière : Support acier 44W 1/4 po. Source : FRAME/351233100.pdf (item 19). Forme simplifiée (position et volume relevés, sans plan de détail).",
+      "note": "Le support est sur le plan du frame. Le réservoir est simplifié : position et diamètre pris sur la vue générale (bout arrière, 16 po de diamètre). Matière : Support acier 44W 1/4 po. Source : FRAME/351233100.pdf (item 19). Sans plan de détail : position et volume relevés, forme supposée.",
       "pnText": "Support MR000020-90"
      }
     ],
@@ -184,7 +184,7 @@
      1,
      "LIGNE D'AIR (FILTRE, VANNE, BOYAUX)",
      {
-      "note": "D'après la photo de terrain : filtre Parker (tête jaune, cuve grise) fixé au châssis, tuyauterie filetée galvanisée avec té et coudes, vanne à bille à actionneur bleu, boyaux à tresse d'acier inoxydable vers le bloc et le réservoir. Emplacements et cotes approximatifs. Matière : Filtre Parker, tuyau fileté galvanisé, vanne à bille à actionneur, boyaux à tresse inox. Source : Photo de terrain (2026-09-15). Forme simplifiée (position et volume relevés, sans plan de détail)."
+      "note": "D'après la photo de terrain : filtre Parker (tête jaune, cuve grise) fixé au châssis, tuyauterie filetée galvanisée avec té et coudes, vanne à bille à actionneur bleu, boyaux à tresse d'acier inoxydable vers le bloc et le réservoir. Emplacements et cotes approximatifs. Matière : Filtre Parker, tuyau fileté galvanisé, vanne à bille à actionneur, boyaux à tresse inox. Source : Photo de terrain (2026-09-15). Sans plan de détail : position et volume relevés, forme supposée."
      }
     ],
     [
@@ -193,7 +193,7 @@
      1,
      "BOÎTE ÉLECTRIQUE",
      {
-      "note": "Numéro tiré du détail A. Dimensions approximatives (18 x 14 x 8 po), dans le compartiment avant. Matière : Boîtier NEMA 4 inox. Source : FRAME/35290000.pdf (détail A). Forme simplifiée (position et volume relevés, sans plan de détail).",
+      "note": "Numéro tiré du détail A. Dimensions approximatives (18 x 14 x 8 po), dans le compartiment avant. Matière : Boîtier NEMA 4 inox. Source : FRAME/35290000.pdf (détail A). Sans plan de détail : position et volume relevés, forme supposée.",
       "pnText": "1418N4SSM8"
      }
     ],
@@ -203,7 +203,7 @@
      1,
      "ADMISSION D'AIR (DÉTAIL A)",
      {
-      "note": "Filtre et réducteur fixés sur la plaque de 14 5/16 po (4 trous Ø 0,3437). Boyau vers le compresseur ajouté pour la lecture du modèle. Source : FRAME/35290000.pdf (détail A). Forme simplifiée (position et volume relevés, sans plan de détail).",
+      "note": "Filtre et réducteur fixés sur la plaque de 14 5/16 po (4 trous Ø 0,3437). Le boyau d'admission annelé remonte en crosse courte, passe au-dessus du moteur et rejoint la tubulure du bloc (trajet supposé). Source : FRAME/35290000.pdf (détail A). Sans plan de détail : position et volume relevés, forme supposée.",
       "pnText": "Adapteur 45° 4546S, connecteur 8346-202"
      }
     ],
@@ -213,7 +213,7 @@
      1,
      "ESSIEU ASSEMBLÉ",
      {
-      "note": "Arbre soudé de 56 1/8 po. Le diamètre des roues (27 po) est estimé : le plan de la roue 3115010 n'est pas dans le dossier. Matière : Shaft 3110110-10, roues 3115010 (x2), hubs 35270204-2 (x2). Poids : 1155,8 lb. Source : ESSIEUX ASSEMBLER/3110110-ASS.pdf. Forme simplifiée (position et volume relevés, sans plan de détail).",
+      "note": "Arbre soudé de 56 1/8 po d'un bout à l'autre. Avec un hors tout de 57 po, les roues logent sous le plancher, entre le ventre et les rives ; voie (46 1/2 po) et largeur des pneus (6 1/2 po) déduites. Le diamètre des roues (27 po) est estimé : le plan de la roue 3115010 n'est pas dans le dossier. Matière : Shaft 3110110-10, roues 3115010 (x2), hubs 35270204-2 (x2). Poids : 1155,8 lb. Source : ESSIEUX ASSEMBLER/3110110-ASS.pdf. Sans plan de détail : position et volume relevés, forme supposée.",
       "pnText": "3110110-ASS"
      }
     ],
@@ -223,7 +223,7 @@
      1,
      "TIMON",
      {
-      "note": "Ajouté d'après la vue isométrique de Forcetech (projet CUBEX / MRI R-55). Longueur et angle approximatifs. Matière : Tube carré (approx.). Source : FRAME/P015125-C002-F01@F31-01.pdf (vue iso). Forme simplifiée (position et volume relevés, sans plan de détail)."
+      "note": "Ajouté d'après la vue isométrique de Forcetech (projet CUBEX / MRI R-55). Longueur et angle approximatifs. Matière : Tube carré (approx.). Source : FRAME/P015125-C002-F01@F31-01.pdf (vue iso). Sans plan de détail : position et volume relevés, forme supposée."
      }
     ]
    ]

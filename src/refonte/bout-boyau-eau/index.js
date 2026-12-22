@@ -4,46 +4,53 @@
 //
 // Repère, en millimètres : y le long de l'axe, 0 au bout du pare-chocs (sortie de l'eau, vers −Y), le boyau vers +Y.
 import * as THREE from 'three';
-import { MM, TAU, borne, doux, mel, teinte, alea, fbm, bruit, conges, courbe, tour, hexa, cuire, unie } from '../_graisse/outils.js';
+import { MM, TAU, borne, doux, mel, fondre, texel, rvb, alea, fbm, bruit, grain, rayure, conges, tour, hexa, cuire, unie } from '../_graisse/outils.js';
 
-// ------------------------------------------------------------------ cotes (mm ; fiche, sauf mention dans RELEVE.md)
-const PC = { r: 25.5, h: 12 };                                          // pare-chocs
-const MA = { r: 18.4, y1: 71, collet: 20, bandes: [[27, 35], [41, 49]], rBande: 19.4, nez: 8 }; // manchon
-const CO = { r: 15.5, passage: 9.5 };                                   // corps, col visible
-const ET = { y0: 76, y1: 98, r: 25, bandes: [[77, 84], [90, 97]] };     // écrou tournant
-const CE = { y0: 102, y1: 113, s: 46 };                                 // contre-écrou
-const SP = { y0: 119, y1: 128, epaule: 132, s: 36 };                    // six-pans du raccord et son épaulement
-const EM = { y0: 132, y1: 160, r: 15.6, passage: 10 };                  // embout cannelé
+// ------------------------------------------------------------------ cotes (mm ; photo redressée, échelle : embout, voir RELEVE.md)
+const PC = { r: 35, h: 16 };                                            // pare-chocs
+const MA = { r: 23.4, y1: 90, collet: 28.6, bandes: [[31.5, 38], [53.5, 60]], rBande: 24.3, nez: 8 }; // manchon
+const CO = { r: 18.6, passage: 9.5 };                                   // corps, tige lisse visible
+const ET = { y0: 103.5, y1: 125, r: 28.3, bandes: [[104.6, 111], [118, 124.2]] }; // écrou tournant
+const CE = { y0: 134, y1: 143, s: 50 };                                 // contre-écrou
+const SP = { y0: 151.5, y1: 161, epaule: 165, s: 36 };                  // six-pans du raccord et son épaulement
+const EM = { y0: 165, y1: 192, r: 15.6, passage: 10 };                  // embout cannelé
 const REG = { tour: 180, recul: 2.5 };                                  // réglage (supposé)
 const JET = { r: 4.5, long: 0.9, cone: 0.34, demi: 35 };                // jet (supposé)
 
 // ------------------------------------------------------------------ matières, d'après la photo
-const LAITON = [176, 146, 94], LAITON_VIF = [216, 184, 118], BRUN = [92, 66, 40], NOIR = [44, 36, 30], ROUILLE = [138, 84, 46], TERRE = [146, 128, 100];
-/** Laiton terni : fond doré, brunissures, noir dans les creux (creux(p) : 0 à 1), métal frotté (vif(p)). */
-const laiton = (nom, creux = () => 0, vif = () => 0, { bruni = 0.42, w = 640, h = 320 } = {}) => cuire(`buse-${nom}`, (p) => {
-  const g = fbm(p.x, p.y * 0.7, p.z, 0.09, 4), m = fbm(p.x + 40, p.y, p.z, 0.45, 3), fin = bruit(p.x * 2.2, p.y * 2.2, p.z * 2.2);
-  const b = borne(doux(0.62 - bruni * 0.45, 0.88 - bruni * 0.3, g) * 0.75 + doux(0.55, 0.78, m) * 0.35);
-  let c = teinte(LAITON, BRUN, b);
-  const v = borne(vif(p) * (0.5 + m)); c = teinte(c, LAITON_VIF, v * 0.8);
-  const n = borne(creux(p) * (0.55 + 0.9 * m)); c = teinte(c, NOIR, n * 0.9);
-  const k = 0.93 + 0.14 * fin;
-  return [c[0] * k, c[1] * k, c[2] * k, 0.33 + 0.22 * b + 0.3 * n - 0.1 * v + 0.06 * fin, 1 - 0.75 * n - 0.15 * b];
-}, { w, h });
-/** Acier noirci : gris bleuté sombre, arêtes frottées, un peu de rouille et de terre. */
-const acier = (nom, creux = () => 0, vif = () => 0, terre = 0.25, fond = [138, 141, 148]) => cuire(`buse-${nom}`, (p) => {
-  const g = fbm(p.x, p.y, p.z, 0.12, 4), m = fbm(p.x, p.y + 30, p.z, 0.6, 3), fin = bruit(p.x * 2.5, p.y * 2.5, p.z * 2.5);
-  let c = teinte(fond, [92, 94, 99], doux(0.35, 0.7, g));
-  const v = borne(vif(p) * (0.35 + 1.1 * m)); c = teinte(c, [186, 188, 190], v);
-  const t = borne(doux(0.62 - terre * 0.3, 0.85, m * 0.6 + g * 0.4) * 0.8 + creux(p) * (0.4 + m)); c = teinte(c, teinte(ROUILLE, TERRE, g), t * 0.75);
-  const k = 0.93 + 0.14 * fin;
-  return [c[0] * k, c[1] * k, c[2] * k, 0.46 - 0.14 * v + 0.34 * t, 0.9 - 0.75 * t];
-}, { w: 512, h: 256 });
-/** Caoutchouc : noir mat, gris de poussière de roc sur le dessus et par traînées. */
-const gomme = (nom) => cuire(`buse-${nom}`, (p) => {
-  const g = fbm(p.x, p.y, p.z, 0.1, 4), m = fbm(p.x, p.y, p.z, 0.8, 3), t = borne(doux(0.42, 0.8, g * 0.6 + m * 0.4) * 0.4);
-  const c = teinte([40, 41, 43], [112, 108, 101], t);
-  return [...c, 0.62 + 0.3 * t, 0];
-}, { w: 384, h: 192, fini: 'rubber' });
+const LAITON = rvb(150, 126, 82), BRONZE = rvb(118, 95, 60), VIF = rvb(186, 160, 108), BRUN = rvb(74, 54, 36), NOIR = rvb(40, 34, 30), ROUILLE = rvb(146, 88, 46), DEPOT = rvb(168, 122, 70), TERRE = rvb(150, 134, 108);
+const champs3 = (f) => (p) => [fbm(p.x, p.y * 0.55, p.z, f, 4), fbm(p.x + 40, p.y, p.z, f * 4, 3), fbm(p.x + 80, p.y * 0.16, p.z, f * 3, 3)];
+/**
+ * Laiton de chantier, tirant sur le bronze (photo) : patine brune en coulures, piqûres noires, dépôt orangé (depot), noir gras
+ * au creux (creux(p) : 0 à 1), métal frotté sur les arêtes et là où la main passe (vif(p)), relief(p) en mm facultatif.
+ */
+const laiton = (nom, creux = () => 0, vif = () => 0, { bruni = 0.42, w = 1024, h = 256, relief = null, depot = () => 0, k = 1 } = {}) => cuire(`buse-${nom}`, (p, [g, m, v]) => {
+  const { i, j } = p, f = grain(i, j), f2 = grain(j * 2 + 31, i * 2 + 87), ry = rayure(i / 12 + 60, j * 3 + 5);
+  const b = borne(doux(0.7 - bruni * 0.6, 0.98 - bruni * 0.45, g * 0.45 + v * 0.55 + 0.07 * f) + 0.12 * f2);
+  let c = fondre(LAITON, BRONZE, b), ro = 0.44 + 0.14 * b + 0.07 * f + 0.1 * (m - 0.5), me = 0.95 - 0.2 * b, z = 0.004 * f2 * k;
+  c = fondre(c, BRUN, 0.42 * doux(0.42, 0.78, g * 0.6 + v * 0.4 + 0.05 * f)); // ternissure fondue
+  const d = borne(depot(p) * (0.45 + 0.8 * f + (m - 0.4) * 2)); c = fondre(c, DEPOT, d * 0.7); ro = mel(ro, 0.75, d); me = mel(me, 0.25, d);
+  const vf = borne(vif(p) * (0.55 + 0.5 * f + (m - 0.3))); c = fondre(c, VIF, vf * 0.8); ro = mel(ro, 0.34, vf); me = mel(me, 1, vf);
+  const ra = doux(0.6, 0.92, ry) * doux(0.48, 0.62, m); c = fondre(c, VIF, ra * 0.14); ro -= 0.03 * ra;
+  const pq = doux(0.82, 0.92, f2 * 0.6 + f * 0.4 + (m - 0.5) * 0.7) * k, n = borne(Math.max(creux(p) * (0.7 + 0.5 * f + (m - 0.5) * 1.4), pq * 0.8)); c = fondre(c, NOIR, n * 0.88); ro = mel(ro, 0.72, n); me = mel(me, 0.12, n); z -= pq * 0.03;
+  return texel(c, ro, me, relief ? z + relief(p, f, m) : z);
+}, { w, h, champs: champs3(0.09), ech: 8, reglages: { stretch: 1, fine: 0.006, tint: 0.02, rough: 0.05 } });
+/** Acier noirci : gris bleuté, arêtes frottées à bord net, rouille piquée et terre dans les angles. */
+const acier = (nom, creux = () => 0, vif = () => 0, terre = 0.25, fond = [112, 114, 121], w = 1024, h = 256) => { const A = rvb(...fond), B = rvb(...fond.map((x) => x * 0.68)), C = rvb(160, 163, 168); return cuire(`buse-${nom}`, (p, [g, m, v]) => {
+  const { i, j } = p, f = grain(i, j), f2 = grain(j * 2 + 11, i * 2 + 47), ry = rayure(i / 14 + 90, j * 3 + 55);
+  let c = fondre(A, B, borne(0.6 * doux(0.2, 0.8, g) + 0.18 * f)), ro = 0.5 + 0.08 * f + 0.08 * (m - 0.5), me = 0.9, z = 0.006 * f2 + 0.004 * f;
+  const vf = doux(0.3, 0.9, vif(p) * (0.5 + 0.6 * f + m)); c = fondre(c, C, vf * 0.5); ro = mel(ro, 0.3, vf); me = mel(me, 1, vf);
+  const ra = doux(0.62, 0.9, ry) * doux(0.5, 0.62, m); c = fondre(c, C, ra * 0.1);
+  const t = borne(creux(p) * (0.62 + 0.25 * f + (m - 0.5) * 0.7)), rl = 0.6 * doux(0.66, 0.9, m * 0.6 + v * 0.4 + 0.11 * f + terre * 0.16);
+  c = fondre(c, TERRE, t * 0.42); c = fondre(c, fondre(ROUILLE, BRUN, borne(0.55 + 0.9 * f2)), rl * 0.6); const s = Math.max(t, rl); ro = mel(ro, 0.84, s); me = mel(me, 0.15, s); z += rl * (0.03 + 0.02 * f);
+  return texel(c, ro, me, z);
+}, { w, h, champs: champs3(0.12), ech: 8, reglages: { stretch: 1, fine: 0.006, tint: 0.02, rough: 0.05 } }); };
+/** Caoutchouc : noir mat un peu lustré par le frottement, poussière de roc fine, tassée dans l'angle (creux). */
+const gomme = (nom, creux = () => 0) => cuire(`buse-${nom}`, (p, [g, m]) => {
+  const f = grain(p.i, p.j), f2 = grain(p.j * 2 + 5, p.i * 2 + 99), t = borne(doux(0.5, 0.72, g * 0.6 + m * 0.4 + 0.1 * f) * 0.3 + 0.35 * doux(0.45, 0.85, f2) * doux(0.4, 0.6, g) + creux(p) * (0.45 + 0.6 * f + (m - 0.4)));
+  return texel(fondre(rvbG, rvbP, t), 0.55 + 0.35 * t + 0.05 * f, 0, 0.012 * f2 + 0.008 * f);
+}, { w: 1024, h: 256, fini: 'rubber', reglages: { fine: 0.02, tint: 0.02 }, champs: champs3(0.1), ech: 8 });
+const rvbG = rvb(37, 38, 40), rvbP = rvb(128, 122, 112);
 const eauM = (nom, o) => new THREE.MeshPhysicalMaterial({ name: nom, color: 0xffffff, vertexColors: true, metalness: 0, roughness: 0.12, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide });
 
 const G = (...o) => { const g = new THREE.Group(); g.add(...o.flat()); return g; };
@@ -51,26 +58,30 @@ const pres = (v, c, l) => borne(1 - Math.abs(v - c) / l);
 
 // ------------------------------------------------------------------ pièces
 
-/** 1. Raccord du boyau : filet mâle, six-pans à épaulement rond, embout à trois cannelures. */
+const EO = rvb(146, 116, 72), EB = rvb(94, 82, 66), EJ = rvb(172, 134, 82), EG = rvb(146, 144, 142), EN = rvb(44, 46, 54), EM2 = rvb(96, 100, 112);
+/** 1. Raccord du boyau : filet mâle, six-pans à épaulement rond, embout à gradins. */
 function raccord() {
   const pas = 25.4 / 11.5, y0 = ET.y0 + 7;
   // Filet hélicoïdal : le rayon suit (y / pas − angle), crêtes émoussées comme sur la photo.
-  const pf = []; for (let y = y0; y <= SP.y0 + 0.01; y += pas / 8) pf.push([16.6, y]);
-  const filet = tour([[EM.passage, y0], ...pf, [16, SP.y0], [EM.passage, SP.y0]], acier('filet', (p) => pres((p.y / pas - p.a / TAU) % 1, 0, 0.35) * 0.9, () => 0.1, 0.55, [120, 118, 114]), {
+  const pf = []; pf.push([16.4, y0], [16.4, CE.y0 - 5]); for (let y = CE.y0 - 5; y <= SP.y0 + 0.01; y += pas / 8) pf.push([16.6, y]);
+  const filet = tour([[EM.passage, y0], ...pf, [16, SP.y0], [EM.passage, SP.y0]], acier('filet', (p) => borne(1.15 - 2.6 * Math.abs((((p.y / pas - p.a / TAU) % 1) + 1) % 1 - 0.5)) * 0.9, (p) => 0.4 * borne(2.6 * Math.abs((((p.y / pas - p.a / TAU) % 1) + 1) % 1 - 0.5) - 0.7), 0.4, [96, 94, 90]), {
     seg: 72, pli: 1.1, rayon: (a, r, y) => (r < 16.5 ? r : r - 1.25 * doux(0.15, 0.85, Math.abs((((y / pas - a / TAU) % 1) + 1) % 1 * 2 - 1))),
   });
-  const six = hexa(SP.s, SP.y0, SP.y1, EM.passage, acier('six', () => 0, (p) => (pres(p.y, SP.y0, 2) + pres(p.y, SP.y1, 2)) * 0.3 + pres(((p.a + 0.3) % (TAU / 6)) / (TAU / 6), 0.5, 0.06) * 0.2), { phase: 0.3, ch: 2 });
+  const six = hexa(SP.s, SP.y0, SP.y1, EM.passage, acier('six', () => 0, (p) => (pres(p.y, SP.y0, 1.5) + pres(p.y, SP.y1, 1.5)) * 0.55 + (p.r > 17 ? pres(((p.a + 0.3) % (TAU / 6)) / (TAU / 6), 0, 0.03) + pres(((p.a + 0.3) % (TAU / 6)) / (TAU / 6), 1, 0.03) : 0) * 0.7), { phase: 0.3, ch: 2 });
   const epaule = tour(conges([[17.6, SP.y1 - 0.3], [17.6, SP.epaule, 1], [EM.passage, SP.epaule]]), acier('epaule', (p) => pres(p.y, SP.y1, 1.6) * 0.8, () => 0.1, 0.5));
-  // Embout : deux bourrelets arrondis entre des gorges, puis large bande lisse et noircie (photo).
-  const e = EM.y0, ext = courbe([[14.1, e], [14.0, e + 2.6], [14.5, e + 5.2], [15.5, e + 6.6], [15.0, e + 7.8], [13.7, e + 9], [13.8, e + 11.2], [14.7, e + 13.6], [15.6, e + 15], [15, e + 16.2], [14.4, e + 17.2], [15, e + 18.6], [15.6, e + 19.8], [15.6, e + 23]], 60);
-  const embout = tour([...ext, ...conges([[15.6, e + 23.5], [15.6, EM.y1, 2.2], [EM.passage, EM.y1, 0.8], [EM.passage, y0]])], cuire('buse-embout', (p) => {
-    const y = p.y - e, dehors = p.r > 12 ? 1 : 0, g = fbm(p.x, p.y, p.z, 0.16, 4), m = fbm(p.x, p.y * 2.5, p.z, 0.4, 3);
-    const noir = dehors * doux(17.5, 21, y + (g - 0.5) * 5);
-    const cr = dehors * borne(pres(y, 6.7, 1.1) + pres(y, 15, 1.1)); // crêtes frottées, grises
-    let c = teinte([158, 122, 76], [104, 86, 66], doux(0.3, 0.72, g)); c = teinte(c, [118, 112, 106], cr * 0.8); c = teinte(c, NOIR, doux(0.6, 0.8, m) * 0.45 * (1 - noir));
-    c = teinte(c, [56, 57, 64], noir * 0.95);
-    return [...c, 0.5 - 0.16 * noir - 0.1 * cr + 0.15 * m, mel(0.72, 0.95, Math.max(noir, cr))];
-  }, { w: 512, h: 512 }), { seg: 96 });
+  // Embout à gradins larges (photo) : portée du bas, gradin, gorge creuse, second gradin en cône, puis bande lisse noircie.
+  const e = EM.y0, ext = conges([[15.2, e], [15.2, e + 5.4], [14.7, e + 6, 0.3], [15.7, e + 6.7, 0.35], [15.6, e + 7.5, 0.4], [14, e + 10, 1.6], [13.8, e + 12.4, 0.7], [15.7, e + 13, 0.4], [15.7, e + 14, 0.5], [15, e + 18.6, 3], [15.3, e + 20], [15.3, e + 23]]);
+  const embout = tour([...ext, ...conges([[15.3, e + 23.5], [15.3, EM.y1, 2], [EM.passage, EM.y1, 0.8], [EM.passage, y0]])], cuire('buse-embout', (p, [g, m, v]) => {
+    const y = p.y - e, dehors = p.r > 12 ? 1 : 0, f = grain(p.i, p.j), f2 = grain(p.j * 2 + 9, p.i * 2 + 66), lg = rayure(p.j / 9 + 20, p.i * 2 + 40);
+    const noir = dehors * doux(14.6, 19.6, y + (m - 0.5) * 2.2 + 0.35 * f) * (0.9 + 0.1 * f), cercle = dehors * rayure(p.i / 40 + 8, p.j * 2 + 13); // noirci au feu : bande régulière, bord fondu, rayée en cercles
+    const cr = dehors * borne((pres(y, 7.1, 0.8) + pres(y, 13.5, 0.9)) * (0.8 + 0.6 * f)); // gradins frottés, gris
+    const og = dehors * borne((pres(y, 9.4, 2.2) + pres(y, 16, 3) + pres(y, 2.5, 3.5)) * (0.75 + 0.3 * f + (m - 0.5) * 0.6));
+    let c = fondre(EO, EB, borne(doux(0.32, 0.7, g) + 0.3 * f2)); c = fondre(c, EJ, og * 0.6);
+    const li = dehors * borne(pres(y, 6, 0.6) + pres(y, 12.3, 0.8) * 0.8 + pres(y, 0, 0.9)) * (0.6 + 0.5 * f); c = fondre(c, NOIR, borne(li) * 0.8);
+    c = fondre(c, EB, 0.4 * doux(0.4, 0.8, m * 0.8 + 0.2 * cercle + 0.05 * lg) * dehors);
+    c = fondre(c, EG, cr * 0.75); c = fondre(c, fondre(EN, EM2, borne(0.18 + 0.25 * f2 + (m - 0.5) * 0.8)), noir * 0.96); c = fondre(c, EM2, noir * 0.5 * doux(0.3, 0.8, cercle));
+    return texel(c, 0.58 - 0.14 * noir - 0.2 * cr + 0.12 * og + 0.07 * f, mel(0.55, 0.85, Math.max(noir, cr)) * (1 - 0.6 * og), 0.02 * og * f + 0.008 * f2 + 0.01 * f);
+  }, { w: 1024, h: 512, champs: champs3(0.14), ech: 8, reglages: { stretch: 1, fine: 0.006, tint: 0.02 } }), { seg: 128 });
   const g = G(filet, six, epaule, embout);
   g.userData.hasInterior = true;
   return g;
@@ -79,27 +90,30 @@ function raccord() {
 /** 2. Contre-écrou : large six-pans plat, chanfrein tourné dessous et dessus. */
 function contreEcrou() {
   return hexa(CE.s, CE.y0, CE.y1, 16.7, acier('contre-ecrou', (p) => pres(p.r, 17.7, 3.5) * (p.y > CE.y1 - 0.5 ? 0.9 : 0.2),
-    (p) => (pres(p.y, CE.y0, 1.6) + pres(p.y, CE.y1, 1.2)) * 0.35, 0.3), { cb: 2.6, ch: 1.2 });
+    (p) => (pres(p.y, CE.y0 + 1.2, 1.4) + pres(p.y, CE.y1 - 0.4, 1)) * 0.6 + (p.r > 21 ? pres((p.a % (TAU / 6)) / (TAU / 6), 0, 0.025) + pres((p.a % (TAU / 6)) / (TAU / 6), 1, 0.025) : 0) * 0.7, 0.1, [106, 108, 116], 1024, 256), { cb: 2.6, ch: 1.2 });
 }
 
+const JA = rvb(86, 70, 59), JB = rvb(62, 54, 50), JC = rvb(160, 120, 78);
 /** 3. Écrou tournant : deux bandes rayées, gorge lisse entre elles ; joint et bague d'appui rouillés. */
 function tournant() {
   const { y0, y1, r, bandes: [b0, b1] } = ET, N = 104;
-  const rainure = (a) => doux(0.62, 0.86, Math.abs(((a / TAU) * N) % 1 * 2 - 1));
-  const bande = ([a, b], nom) => tour(conges([[r - 1.4, a - 0.9], [r, a, 0.8], [r, (a + b) / 2], [r, b, 0.8], [r - 1.4, b + 0.9]], 3),
-    laiton(nom, (p) => rainure(p.a) * 0.85 + pres(p.y, a - 1, 1) * 0.6 + pres(p.y, b + 1, 1) * 0.6, (p) => (1 - rainure(p.a)) * 0.5, { bruni: 0.5, w: 1248, h: 96 }),
-    { seg: N * 5, pli: 0.7, rayon: (t, q, y) => q - 0.6 * rainure(t) * doux(a - 0.6, a + 0.8, y) * (1 - doux(b - 0.8, b + 0.6, y)) });
-  const milieu = tour(conges([[r - 1.4, b0[1] + 0.6], [r - 0.5, b0[1] + 1.4, 0.5], [r - 1, (b0[1] + b1[0]) / 2, 6], [r - 0.5, b1[0] - 1.4, 0.5], [r - 1.4, b1[0] - 0.6]]),
-    laiton('milieu', (p) => pres(p.y, b0[1] + 0.7, 0.9) * 0.9 + pres(p.y, b1[0] - 0.7, 0.9) * 0.9, () => 0.55, { bruni: 0.55, w: 768, h: 48 }));
-  const dedans = tour(conges([[16.8, y0], [r - 2.4, y0, 0.6], [r - 1.4, b0[0] - 0.9]]).concat([]), laiton('dessous', () => 0.35));
-  const dessus = tour([[r - 1.4, b1[1] + 0.9], [r - 2.2, y1 + 0.3], [16.8, y1 + 0.3], [16.8, y0]], laiton('dessus', (p) => pres(p.r, 21.5, 2) * 0.9));
-  // Joint écrasé et bague d'appui : brun-rouge, bords mangés (photo).
-  const sale = (nom) => cuire(`buse-${nom}`, (p) => {
-    const g = fbm(p.x, p.y * 2, p.z, 0.25, 4), m = fbm(p.x, p.y * 4, p.z, 0.8, 3);
-    return [...teinte(teinte([120, 78, 48], [66, 50, 42], doux(0.35, 0.65, g)), [168, 122, 76], doux(0.58, 0.8, m) * 0.7), 0.72, 0.25];
-  }, { w: 768, h: 64 });
-  const joint = tour(conges([[17, y1 + 0.2], [22.6, y1 + 0.2, 0.4], [22.9, y1 + 1.2, 0.5], [22.4, y1 + 1.7], [17, y1 + 1.7]]), sale('joint'), { seg: 180, rayon: (a, q) => (q > 20 ? q + (fbm(Math.sin(a) * 23, 3, Math.cos(a) * 23, 0.5, 3) - 0.5) * 1.6 : q) });
-  const bague = tour(conges([[17, y1 + 1.6], [22.6, y1 + 1.6, 0.7], [23, y1 + 2.8, 0.8], [22.5, CE.y0 + 0.05], [17, CE.y0 + 0.05]]), sale('bague'));
+  // Moletage droit (photo) : traits étroits taillés dans la matière, serrés, usés par places ; la bande lisse affleure.
+  const trait = (a) => doux(0.66, 1, Math.abs((((a / TAU) * N) % 1) * 2 - 1)), use = (a, y) => 0.45 + 0.55 * doux(0.3, 0.6, fbm(Math.sin(a) * r, y * 0.6, Math.cos(a) * r, 0.11, 2));
+  const bande = ([a, b], nom) => tour(conges([[r - 1, a - 0.5], [r - 0.1, a, 0.5], [r, a + 1], [r, b - 1], [r - 0.1, b, 0.5], [r - 1, b + 0.5]], 2),
+    laiton(nom, (p) => trait(p.a) * 0.7 + pres(p.y, a - 0.4, 0.8) * 0.6 + pres(p.y, b + 0.4, 0.8) * 0.6, (p) => (1 - trait(p.a)) * 0.25,
+      { bruni: 0.6, w: 1024, h: 128, k: 0.4 }), { seg: N * 6, pli: 0.6, rayon: (a, q, y) => (q < r - 0.4 ? q : q - 0.36 * trait(a) * use(a, y)) });
+  const milieu = tour(conges([[r - 1, b0[1] + 0.4], [r - 0.45, b0[1] + 0.8, 0.3], [r - 0.15, (b0[1] + b1[0]) / 2, 9], [r - 0.45, b1[0] - 0.8, 0.3], [r - 1, b1[0] - 0.4]]),
+    laiton('milieu', (p) => pres(p.y, b0[1] + 0.5, 0.8) * 0.8 + pres(p.y, b1[0] - 0.5, 0.8) * 0.8, () => 0.2, { bruni: 0.6, h: 96 }));
+  const dedans = tour(conges([[16.8, y0], [r - 2, y0, 0.6], [r - 1, b0[0] - 0.5]]).concat([]), laiton('dessous', () => 0.35, undefined, { w: 512, h: 64 }));
+  const dessus = tour([[r - 1, b1[1] + 0.5], [r - 1.8, y1 + 0.3], [16.8, y1 + 0.3], [16.8, y0]], laiton('dessus', (p) => pres(p.r, 25.2, 1.2) * 0.8, undefined, { w: 512, h: 96 }));
+  // Filet écrasé, terreux et effiloché, puis bague d'appui d'acier brune, plate (photo).
+  const sale = (nom, fil) => cuire(`buse-${nom}`, (p, [g, m]) => {
+    const f = grain(p.i, p.j), f2 = grain(p.j * 2 + 3, p.i * 2 + 21), l = rayure(p.i / 10 + 9, p.j * 3 + 130);
+    return texel(fondre(fondre(JA, JB, borne(0.25 + 0.5 * g + 0.2 * f + (fil ? 0.5 * l : 0))), JC, borne((fil ? 0.45 : 0.12) * doux(0.35, 0.75, m) + (fil ? 0.35 * l : 0.05 * f2))), 0.74 + 0.08 * f, 0.3, 0.02 * f + (fil ? 0.07 * l : 0.012 * f2));
+  }, { w: 1024, h: 128, champs: champs3(0.16), ech: 8, reglages: { stretch: 1, fine: 0.006 } });
+  const ondes = (a, q, y, k) => (q > 20 ? q + (fbm(Math.sin(a) * 25 + y * 9, y * 3, Math.cos(a) * 25, 0.25, 2) - 0.5) * k : q);
+  const joint = tour(conges([[17, y1 + 0.2], [26, y1 + 0.2], [25.7, y1 + 0.9, 0.3], [25.2, y1 + 1.15, 0.2], [25.5, y1 + 1.7, 0.3], [24.8, y1 + 2.05, 0.2], [25.1, y1 + 2.7, 0.3], [24.6, y1 + 3.3], [17, y1 + 3.3]], 3), sale('joint', true), { seg: 200, pli: 1.4, rayon: (a, q, y) => ondes(a, q, y * 0.02, 0.8) });
+  const bague = tour(conges([[17, y1 + 3.2], [25, y1 + 3.2, 0.5], [25.1, CE.y0 - 0.9, 0.7], [23.6, CE.y0 + 0.05], [17, CE.y0 + 0.05]]), sale('bague', false), { seg: 144, rayon: (a, q, y) => ondes(a, q, 0, 0.35) });
   const g = G(bande(b0, 'bande-t0'), bande(b1, 'bande-t1'), milieu, dedans, dessus, joint, bague);
   g.userData.hasInterior = true;
   return g;
@@ -108,8 +122,8 @@ function tournant() {
 /** 4. Corps : col visible, noyau dans le manchon, pointeau au centre tenu par trois bras (intérieur supposé). */
 function corps() {
   const P = CO.passage, col = tour(conges([
-    [P, 26], [12.4, 26, 0.6], [12.4, 60], [13, 61], [13, 66], [CO.r, 67.5, 0.5], [CO.r, 73.5, 1.2], [14.2, 75, 1], [14.6, ET.y0 + 6], [P, ET.y0 + 6], [P, 26]]),
-  laiton('corps', (p) => pres(p.y, 70, 2.5) * 0.7 + 0.15, () => 0, { bruni: 0.65 }), { seg: 72 });
+    [P, 26], [12.4, 26, 0.6], [12.4, 60], [16.4, 62, 0.6], [16.4, 74], [CO.r, 76, 0.6], [CO.r, ET.y0 + 6], [P, ET.y0 + 6], [P, 26]]),
+  laiton('corps', (p) => doux(94, 78, p.y) * 0.5 * (p.r > 15 ? 1 : 0.3) + pres(p.y, ET.y0, 2) * 0.5, () => 0.1, { bruni: 0.7, w: 512 }), { seg: 72 });
   const ptx = tour(conges([[0, 5], [3.6, 5, 1], [6.2, 8.5, 1.2], [6.2, 10.5, 1.5], [3, 16, 3], [3, 34, 1], [1.6, 36, 0.8], [0, 36]]), laiton('pointeau', () => 0.1, () => 0.3, { w: 256, h: 128 }), { seg: 48 });
   const bras = [0, 1, 2].map((i) => { const m = new THREE.Mesh(new THREE.BoxGeometry((P - 2) * MM, 6 * MM, 1.8 * MM), unie('buse-bras', 0xa8874e, { metal: 0.9, rug: 0.45 })); const a = (i * TAU) / 3 + 0.5; m.position.set(Math.cos(a) * 6.2 * MM, 30 * MM, -Math.sin(a) * 6.2 * MM); m.rotation.y = a; return m; });
   const torique = new THREE.Mesh(new THREE.TorusGeometry(12.3 * MM, 0.95 * MM, 10, 60), unie('buse-torique', 0x1d1d1e, { rug: 0.7, fini: 'rubber' }));
@@ -121,23 +135,26 @@ function corps() {
 
 /** 5. Manchon réglable : collet évasé sur le pare-chocs, deux bandes de prise à stries, lèvre mince en haut. */
 function manchon() {
-  const { r, y1, collet: rc, bandes, rBande, nez } = MA, N = 68;
+  const { r, y1, collet: rc, bandes, rBande, nez } = MA, N = 60;
   // Taches sombres de la photo : angle, hauteur, demi-largeurs.
-  const taches = [[-0.62, 62.5, 2.4, 2.2], [-0.18, 57.5, 3.4, 1.4], [-0.7, 17, 2.2, 1.4], [2.4, 60, 2, 1.6], [3.5, 20, 2.6, 1.3]];
+  const taches = [[-0.5, 78, 2.2, 2.4], [-0.16, 70, 2.8, 1.4], [-0.62, 14.5, 1.9, 1.3]];
   const tache = (p) => taches.reduce((s, [a, y, l, h]) => {
     let d = p.a - a; d -= TAU * Math.round(d / TAU);
-    return Math.max(s, doux(1.5, 0.6, Math.hypot((d * r) / l, (p.y - y) / h) + (fbm(p.x, p.y, p.z, 0.5, 3) - 0.5) * 1.5));
+    if (Math.abs(p.y - y) > h * 3 || Math.abs(d * r) > l * 3) return s;
+    return Math.max(s, doux(1.7, 0.6, Math.hypot((d * r) / l, (p.y - y) / h) + 0.5 * grain(p.i, p.j) + 0.25 * grain(p.j * 2, p.i * 2 + 50)));
   }, 0);
-  // Repère de réglage : une seule strie frottée, qui laisse voir la rotation.
+  // Lèvre du haut (photo) : devant, elle est mangée de 3 mm ; marche franche à droite, déchirure en biais à gauche.
+  const mange = (a) => { let d = a; d -= TAU * Math.round(d / TAU); return 3 * doux(1.42, 1.34, d) * doux(-1.25, -0.8, d + 0.06 * Math.sin(d * 37)) + 0.35 * (fbm(Math.sin(a) * r, 5, Math.cos(a) * r, 0.2, 2) - 0.5); };
+  const coupe = (a, q, y) => (y > y1 - 5 && q > 16 ? [q, y - mange(a) * doux(y1 - 5, y1 - 1.6, y)] : [q, y]);
   const ext = tour(conges([
-    [nez, 3], [rc - 3, 3], [rc - 1.2, 8, 0.5], [20.2, 11.4, 0.4], [20.5, 12.4, 0.5], [19.6, 12.8, 0.8], [r, 15.5, 3], [r, bandes[0][0]], [r, bandes[0][1]], [r, bandes[1][0]], [r, bandes[1][1]],
-    [r, 60], [r, y1 - 0.2, 1], [r - 1.7, y1, 0.5], [r - 1.9, y1 - 1.6], [16, y1 - 6], [13.4, y1 - 9], [13.4, 24], [nez + 1.6, 10, 2], [nez, 6, 1], [nez, 3]]),
-  laiton('manchon', (p) => (p.r < r - 1.5 ? 0.35 : borne(tache(p) + bandes.reduce((s, [a, b]) => s + pres(p.y, a - 0.6, 2.2) * 0.85 + pres(p.y, b + 0.5, 1.4) * 0.7, 0) + pres(p.y, 13, 1.2) * 0.35)),
-    (p) => pres(p.y, y1, 1.3) * 1.2 + pres(p.y, 12.3, 0.8) * 0.6 + (p.y > 50 && p.y < 69 ? 0.12 : 0), { bruni: 0.55, w: 768, h: 768 }), { seg: 120 });
-  const cote = (a) => doux(0.95, 0.45, Math.abs(((a / TAU) * N) % 1 * 2 - 1));
-  const stries = bandes.map(([a, b], i) => tour(conges([[r - 0.3, a], [rBande - 0.2, a + 0.2, 0.3], [rBande, a + 1], [rBande, b - 1], [rBande - 0.2, b - 0.2, 0.3], [r - 0.3, b]], 3),
-    laiton(`strie-${i}`, (p) => (1 - cote(p.a)) * 0.95 + pres(p.y, a, 1.4) * 0.5, (p) => cote(p.a) * 0.35, { bruni: 0.75, w: 1088, h: 96 }),
-    { seg: N * 7, pli: 0.8, rayon: (t, q) => (q < r ? q : q - 0.95 * (1 - cote(t))) }));
+    [nez, 3], [rc - 3, 3], [rc - 0.3, 7.6, 0.6], [rc, 9.2, 0.5], [rc - 0.7, 9.9, 0.4], [rc - 2.6, 11.4, 1.2], [r + 0.7, 17.5, 5], [r, 25, 3], [r, bandes[0][0]], [r, bandes[0][1]], [r, bandes[1][0]], [r, bandes[1][1]],
+    [r, 72], [r, y1 - 5], [r, y1 - 1.6], [r, y1 - 0.4, 0.4], [r - 0.7, y1, 0.4], [r - 1.5, y1 - 0.4, 0.4], [r - 1.7, y1 - 5], [r - 1.8, y1 - 12], [17.2, y1 - 16], [13.4, y1 - 22], [13.4, 24], [nez + 1.6, 10, 2], [nez, 6, 1], [nez, 3]]),
+  laiton('manchon', (p) => (p.r < r - 1.2 && p.y > 20 ? 0.45 : borne(tache(p) * 0.85 + bandes.reduce((s, [a, b]) => s + pres(p.y, a - 0.5, 1.3) * 0.7 + pres(p.y, b + 0.5, 1.2) * 0.6, 0) + pres(p.r, rc - 1, 1.2) * (p.y < 10.5 ? 0.5 : 0))),
+    (p) => pres(p.y, y1 - 0.8, 1.6) * 0.8 + pres(p.y, 9.6, 0.7) * 0.6, { bruni: 0.72, w: 1024, h: 896, depot: (p) => (p.r > r - 0.5 ? doux(24, 11, p.y) * 0.35 + bandes.reduce((s, [, b]) => s + pres(p.y, b + 1.4, 2), 0) * 0.2 : 0) }), { seg: 160, deplace: coupe });
+  const fente = (a) => doux(0.62, 1, Math.abs(((a / TAU) * N) % 1 * 2 - 1));
+  const stries = bandes.map(([a, b], i) => tour(conges([[r - 0.3, a], [rBande - 0.1, a + 0.1, 0.3], [rBande, a + 0.9], [rBande, b - 0.9], [rBande - 0.1, b - 0.1, 0.3], [r - 0.3, b]], 2),
+    laiton(`strie-${i}`, (p) => fente(p.a) * 0.85 + pres(p.y, a, 1) * 0.5, (p) => (1 - fente(p.a)) * 0.2, { bruni: 0.75, w: 1024, h: 128, k: 0.5 }),
+    { seg: N * 6, pli: 0.6, rayon: (t, q) => (q < r ? q : q - 0.7 * fente(t)) }));
   const g = G(ext, stries);
   g.userData.hasInterior = true;
   return g;
@@ -146,7 +163,7 @@ function manchon() {
 /** 6. Pare-chocs : gros bourrelet de caoutchouc au nez du manchon. */
 function pareChocs() {
   const { r, h } = PC;
-  return tour(conges([[nezPC, 0.6], [12.5, 0, 0.8], [r - 5, 0, 5.5], [r, h * 0.5, 5.8], [r - 3, h + 1, 3.4], [19.9, h - 1.2, 0.6], [19.1, 8], [17.4, 2.85], [nezPC, 2.85], [nezPC, 0.6]], 9), gomme('pare-chocs'), { seg: 96 });
+  return tour(conges([[nezPC, 0.6], [14, 0, 0.8], [r - 7, 0, 7], [r, h * 0.48, 8], [r - 4, h, 5], [MA.collet + 0.5, h - 2.2, 1.6], [MA.collet + 0.1, 9], [MA.collet - 3, 2.85], [nezPC, 2.85], [nezPC, 0.6]], 9), gomme('pare-chocs', (p) => (p.y > 7 ? doux(MA.collet + 2.2, MA.collet + 0.4, p.r) * 0.7 : 0)), { seg: 112 });
 }
 const nezPC = 9.4;
 
@@ -227,11 +244,11 @@ export function jet(S, { gouttes = 220, echelle = 1 } = {}) {
 /** P01 : la buse debout sur son pare-chocs, comme sur la photo. */
 export function P01(api) {
   const ex = (y) => [0, y, 0], lab = (y, r) => ({ labelAt: [0, y * MM, r * MM] });
-  api.part('1', raccord(), ex(0.14), lab(146, EM.r));
-  api.part('2', contreEcrou(), ex(0.09), lab(107, CE.s / 2));
-  api.part('3', tournant(), ex(0.045), lab(87, ET.r));
-  api.part('4', corps(), ex(0.0), lab(72, CO.r));
-  api.part('5', manchon(), ex(-0.085), lab(54, MA.r));
+  api.part('1', raccord(), ex(0.14), lab(178, EM.r));
+  api.part('2', contreEcrou(), ex(0.09), lab(138.5, CE.s / 2));
+  api.part('3', tournant(), ex(0.045), lab(114, ET.r));
+  api.part('4', corps(), ex(0.0), lab(96, CO.r));
+  api.part('5', manchon(), ex(-0.085), lab(68, MA.r));
   api.part('6', pareChocs(), ex(-0.12), lab(6, PC.r));
   return { view: { dir: [0.25, 0.45, 1], section: { axis: 'z', pos: 0.5 } } };
 }
@@ -256,7 +273,7 @@ export function P02(api) {
   tranche.position.copy(c.getPointAt(1)); tranche.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), c.getTangentAt(1));
   tout.add(bout, boyau, tranche);
   tout.rotation.z = Math.PI / 2; // le jet vers +X, le boyau tombe vers −Y
-  tout.position.set(-0.12, 0.25, 0);
+  tout.position.set(-0.1, 0.25, 0);
   api.part('1', tout, [0, 0, 0]);
   const k = [0, 0], maj = () => { const v = borne(k[0] - k[1]); b.reglage(v); j.reglage(v); };
   [1, 2].forEach((step, i) => { const g = new THREE.Group(); g.userData.stepAnim = { step, delay: 200, dur: 2600, update: (u) => { k[i] = u; maj(); } }; api.add(g); });

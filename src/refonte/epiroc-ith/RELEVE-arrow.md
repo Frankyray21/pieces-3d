@@ -18,5 +18,16 @@ entrent dans l'adaptateur P) ; manchon de libération pincé sur le bas du tube 
 (P079 et P089 dessinent l'ordre inverse, repris en vue éclatée) ; longueurs BU, HU et PU (489, 564 et 580 mm), course de la
 coulisse ; joints au diamètre intérieur des tiges ; boucle de câble 3/16 po, visible sur la photo p. 51, rattachée au premier manchon.
 
-P030 et P047 : adaptateur P (repère 23) posé à côté, car il ne sert qu'en série P ; monté sur P051. Outil de libération posé à côté.
+P030 et P047 : adaptateur P (repère 23) posé à côté, car il ne sert qu'en série P ; monté sur P051.
 P030 : manchons de cuivre (pièce identique à P016), dessinés gris sur la planche ; P079 : laiton, comme dessiné.
+
+Ronde 2, tour 1 : câble coupé au ras du second manchon (il n'est pas dans la nomenclature ; la boucle reste, elle porte les manchons) ;
+outil de libération placé comme au dessin de la P016, lame au contact du crochet (de l'aile de l'adaptateur P sur P051), angle de 28° ;
+chanfreins de 2,2 mm au joint 7/8 (supposés) ; teintes propres à la P016.
+
+Ronde 2, tour 2 : points blancs de la tête : triangles sans aire et normales nulles, ôtés (`sain`) sur tous les corps Arrow. Manchons refaits,
+deux lobes et deux conduits francs (P016, P030 et suivantes), brun-rouge à la P016. Outil 21 laissé en biais au contact du crochet : c'est sa place au dessin.
+
+Ronde 2, tour 3 (remplace les notes sur l'outil de libération) : la planche est éclatée et ne donne pas de position montée ; outil couché à côté de
+la tête, parallèle, à 45 mm du corps (place de présentation) sur les quatre vues de surface. P016 : tubes 7 et 8 d'acier clair satiné et crochets 19
+gris clair (vérifié sur la planche) ; joint 7/8 : gorge de 1 mm, chanfreins de 0,7 mm (supposés).

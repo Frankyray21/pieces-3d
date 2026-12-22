@@ -4,8 +4,8 @@
 // Repère en millimètres : y vers le haut, 0 à l'épaulement de la fiche mâle (bas de la bague), x vers la droite de la
 // photo, z vers l'avant. Le modèle est remonté pour que son point le plus bas soit à y = 0.
 import * as THREE from 'three';
-import { avecPatine, outil } from '../../models/patine-outils.js'; // matière seulement
 import { arc, arrondir, filet, grille, piece, placer, prisme, rond, sixPans, tour, versZ, fondre } from '../_serrage/formes.js';
+import { avecVrai, vrai } from '../_serrage/vrai.js';
 
 const MM = 0.001, PO = 25.4, TAU = Math.PI * 2;
 const A = 6.4375 * PO, B = 21.9375 * PO, NEZ = 85; // catalogue : Ø hors tout, longueur d'une fiche ; nez engagé (supposé)
@@ -15,18 +15,27 @@ const COL = { haut: { y: 332, r: A / 2 }, milieu: { y: 80, r: 70 } }, LARGE = 32
 const TIGE = { x: 118, r: 6.35, z: 19, y: 14 }, PATTE = { x: 118, z1: -5, ep: 6.35, l: 25.4 };
 
 // ------------------------------------------------------------------ matières
+// Plaques de boue relevées sur la photo (mm, repère des fiches) ; joints : là où la poussière se loge.
+const lieu = (c, r, t = 0, k = [1, 1, 1]) => ({ c: c.map((v) => v * MM), r: r * MM, t, k });
+const BOUE_F = [lieu([-26, 186, 72], 48, 1, [1, 0.9, 0.7]), lieu([10, 126, 72], 44, 1, [0.7, 1.2, 0.7]), lieu([14, 215, 78], 84, 1.5, [1, 0.72, 0.6]), lieu([-20, 190, -76], 74, 1.5, [1, 0.72, 0.6]), lieu([26, 156, -74], 40, 1, [0.8, 0.7, 1]), lieu([0, 312, 0], 6, 0, [0, 1, 0]), lieu([0, 98, 0], 6, 0, [0, 1, 0])];
+const BOUE_M = [lieu([10, -186, 60], 42, 1, [0.62, 1.35, 1]), lieu([-34, -196, -48], 26, 1, [0.8, 1.2, 1]), lieu([0, -205, 0], 11, 0, [0, 1, 0]), lieu([0, -2, 0], 8, 0, [0, 1, 0])];
+const INOX = { f: 30, brosse: 0.16, grain: 0.004, fg: 2300, marbre: 0.1, couleur2: 0xa9a69d, mat: 0.18, arete: 0.0002, nu: 0xe8e7e2, nuMetal: 0.95, nuRug: 0.28, raies: 0.22, salete: 0.5, terre: 0x4a4034, poussiere: 0.03 };
+const RUBAN = { f: 26, grain: 0.004, fg: 900, marbre: 0.05, couleur2: 0xc9c4b6, mat: 0.15, arete: 0, raies: 0, salete: 0.07, terre: 0xa79f90, poussiere: 0.03 };
 const M = {
-  noir: () => outil('quik-noir', 'rubber', { color: 0x29292a, roughness: 0.6 }, 'rubber', { fine: 0.06, tint: 0.2 }, { arete: 0.0005, eclats: 0, eraflures: 0.5, poussiere: 0.22, crasse: 0.1, f: 7, fond: 0x55524d, fondMetal: 0, fondRugosite: 0.9, terre: 0x6b5c49 }),
-  terreux: () => outil('quik-terreux', 'rubber', { color: 0x403c35, roughness: 0.8 }, 'rubber', { fine: 0.08, tint: 0.35, cs: 5 }, { arete: 0.0004, eclats: 0, eraflures: 0.5, poussiere: 0.78, crasse: 0.35, f: 6, fond: 0x6b6458, fondMetal: 0, fondRugosite: 0.9, terre: 0x978b76 }),
-  inox: () => outil('quik-inox', 'inox', { color: 0xaaa9a4, roughness: 0.38 }, 'machined', { fine: 0.03 }, { arete: 0.0003, eclats: 0, eraflures: 0.6, poussiere: 0.14, crasse: 0.25, f: 9, fond: 0xd2d1cb, fondMetal: 0.95, terre: 0x7b6d58 }),
-  visserie: () => outil('quik-visserie', 'inox', { color: 0xb4b3ae, roughness: 0.3 }, 'machined', null, { arete: 0.0002, eclats: 0, eraflures: 0.2, poussiere: 0.1, crasse: 0.35, f: 14, fond: 0xd2d1cb, fondMetal: 0.95 }),
-  bronze: () => outil('quik-bronze', 'brass', { color: 0xa9824a, roughness: 0.42 }, 'machined', null, { arete: 0.0003, eclats: 0, poussiere: 0.1, f: 9, fond: 0xd9bb7c, fondMetal: 0.95 }),
-  ruban: () => outil('quik-ruban', 'white', { color: 0xdddcd6, roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.4 }, 'plastic', { fine: 0.05, wave: 0.03, tint: 0.05 }, { arete: 0.0002, eclats: 0, eraflures: 0.2, poussiere: 0.14, crasse: 0.22, f: 8, fond: 0xbdbab0, fondMetal: 0, fondRugosite: 0.8, terre: 0x8d8473 }),
-  nylon: () => outil('quik-nylon', 'white', { color: 0xd3d3cc, roughness: 0.45, clearcoat: 0.1 }, 'plastic', null, { arete: 0, eclats: 0, poussiere: 0.12, crasse: 0.15, f: 14 }),
-  jaune: () => outil('quik-gaine', 'rubber', { color: 0xd09a14, roughness: 0.62 }, 'rubber', { fine: 0.07, tint: 0.12 }, { arete: 0.0003, eclats: 0, eraflures: 0.5, poussiere: 0.2, crasse: 0.35, f: 7, fond: 0x8a7434, fondMetal: 0, fondRugosite: 0.9, terre: 0x6b5c49 }),
-  isolant: () => outil('quik-isolant', 'rubber', { color: 0x1b1b1c, roughness: 0.6 }, 'rubber', null, { arete: 0, eclats: 0, poussiere: 0.05, crasse: 0 }),
-  cuivre: () => outil('quik-cuivre', 'copper', {}, 'machined', null, { arete: 0, eclats: 0, poussiere: 0.05, crasse: 0.1 }),
-  trou: () => outil('quik-trou', 'black', { color: 0x0b0b0c, roughness: 0.95, clearcoat: 0 }, 'rubber', null, { arete: 0, eclats: 0, eraflures: 0, poussiere: 0, crasse: 0 }),
+  noir: () => vrai('quik-noir', 'rubber', { color: 0x222223, roughness: 0.5 }, 'rubber', { env: 1.5 }, { f: 14, grain: 0.02, fg: 1500, marbre: 0.14, couleur2: 0x353432, mat: 0.25, arete: 0.0003, nu: 0x5d5a55, nuMetal: 0, nuRug: 0.9, raies: 0.3, salete: 0.4, terre: 0x5d5344, poussiere: 0.06, boue: 0x6f5f4a, lieux: BOUE_M }),
+  terreux: () => vrai('quik-terreux', 'rubber', { color: 0x504e49, roughness: 0.56 }, 'rubber', { env: 1.4 }, { f: 9, sens: [1, 0.06, 1], brosse: 0.28, grain: 0.02, fg: 1300, marbre: 0.3, couleur2: 0x3a3936, mat: 0.3, arete: 0.0003, nu: 0x6b675e, nuMetal: 0, nuRug: 0.9, raies: 0.35, salete: 0.45, terre: 0x4a443a, poussiere: 0.12, boue: 0x8c7f64, lieux: BOUE_F }),
+  inox: () => vrai('quik-inox', 'inox', { color: 0xdad9d4, roughness: 0.4, metalness: 0.86 }, 'machined', { env: 2.7 }, { ...INOX, sens: [1, 0.03, 1], lieux: [lieu([0, 92, 78], 26, 1, [0.45, 1.5, 1])] }),
+  tige: () => vrai('quik-tige', 'inox', { color: 0xdedcd6, roughness: 0.24, metalness: 0.92 }, 'machined', { env: 2.5, rough: 0.02 }, { ...INOX, brosse: 0.08, sens: [1, 0.03, 1] }),
+  collier: () => vrai('quik-collier', 'inox', { color: 0xd2d1cb, roughness: 0.4, metalness: 0.86 }, 'machined', { env: 2.7 }, { ...INOX, sens: [0.03, 1, 0.03], salete: 0.9, lieux: [lieu([-104, 332, 6], 12, 0), lieu([104, 332, 6], 12, 0), lieu([-96, 80, 6], 14, 0), lieu([96, 80, 6], 14, 0)] }),
+  visserie: () => vrai('quik-visserie', 'inox', { color: 0xc6c5c0, roughness: 0.32 }, 'machined', { env: 2.4 }, { f: 60, grain: 0.015, marbre: 0.3, couleur2: 0x8f8c85, salete: 1, terre: 0x4d4335 }),
+  bronze: () => vrai('quik-bronze', 'brass', { color: 0x7d6a48, roughness: 0.6, metalness: 0.7 }, 'machined', { env: 1.2 }, { f: 40, marbre: 0.6, couleur2: 0x4b4335, salete: 1, terre: 0x6b6252, poussiere: 0.25 }),
+  ruban: () => vrai('quik-ruban', 'white', { color: 0xe6e5e0, roughness: 0.3, clearcoat: 0.55, clearcoatRoughness: 0.24 }, 'plastic', { env: 1.3 }, RUBAN),
+  trait: () => vrai('quik-trait', 'rubber', { color: 0x98958c, roughness: 0.7 }, 'rubber', null, { marbre: 0.6, couleur2: 0x8a877f, arete: 0, raies: 0 }),
+  nylon: () => vrai('quik-nylon', 'white', { color: 0xd8d8d1, roughness: 0.42, clearcoat: 0.1 }, 'plastic', null, { arete: 0, raies: 0, salete: 0.4, poussiere: 0.15 }),
+  jaune: () => vrai('quik-gaine', 'rubber', { color: 0xbf8a14, roughness: 0.62 }, 'rubber', null, { f: 18, grain: 0.05, fg: 1200, marbre: 0.4, couleur2: 0x93701f, mat: 0.35, raies: 0.8, nu: 0x6d5a2a, nuMetal: 0, salete: 0.6, poussiere: 0.22, lieux: [lieu([0, B, 0], 12, 0, [0, 1, 0]), lieu([0, FIN, 0], 12, 0, [0, 1, 0])] }),
+  isolant: () => vrai('quik-isolant', 'rubber', { color: 0x1b1b1c, roughness: 0.6 }, 'rubber', null, { arete: 0 }),
+  cuivre: () => vrai('quik-cuivre', 'copper', {}, 'machined', null, { arete: 0, marbre: 0.3, couleur2: 0x8a5a3e }),
+  trou: () => vrai('quik-trou', 'black', { color: 0x0b0b0c, roughness: 0.95, clearcoat: 0 }, 'rubber', null, { arete: 0, raies: 0, poussiere: 0 }),
 };
 const versY = (g) => g.rotateZ(Math.PI / 2); // axe X → axe Y
 const revol = (profil, seg = 64, o = {}) => versY(tour(profil, seg, o));
@@ -53,7 +62,7 @@ function male() {
   const p = piece(
     [revol([[FIN, CABLE], [FIN, 33], [FIN + 4, 34.5], [-345, 35], [-262, 41], [-240, 46], [-219, 55], [-213, 62], [-207, 65.6], [-200, cone(-200)], [-140, cone(-140)], [-70, cone(-70)], [-6, cone(-6)], [-1.6, 76.4], [0, 74.5], [0, 62], [NEZ - 3, 62], [NEZ, 59], [NEZ, 0]], 72, { bouts: [0, 1] }), M.noir()],
     // Trait clair moulé le long du corps, à gauche de l'axe sur la photo.
-    [grille([-196, -8].map((y) => { const r = cone(y) + 0.35, a = -0.2; return [[-1, -0.6], [1, -0.6], [1, 0], [-1, 0]].map(([u, h]) => [Math.sin(a + u / r) * (r + h), y, Math.cos(a + u / r) * (r + h)]); })), M.ruban()],
+    [grille([-158, -8].map((y) => { const r = cone(y) + 0.35, a = -Math.PI / 18; return [[-0.4, 0.3], [0.4, 0.3], [0.55, -0.6], [-0.55, -0.6]].map(([u, h]) => [Math.sin(a + u / r) * (r + h), y, Math.cos(a + u / r) * (r + h)]); })), M.trait()],
   );
   for (const [x, z, , r] of contacts()) p.add(new THREE.Mesh(placer(revol([[NEZ - 6, r - 0.3], [NEZ + 70, r - 0.3], [NEZ + 74, r - 2], [NEZ + 75, r - 4]], 24), x * MM, 0, z * MM), M.bronze()));
   return creux(p);
@@ -65,7 +74,7 @@ function collier({ y, r }, trous, face) {
   const R = r + EP, g = [], j = 1.2, ze = j + EP; // jeu entre les oreilles
   const a1 = (Math.asin((ze + 5) / R) * 180) / Math.PI, a0 = (Math.asin(j / r) * 180) / Math.PI, pli = Math.cos((a1 * Math.PI) / 180) * R + 0.6;
   const demi = arrondir([[OREILLE, j], [OREILLE, ze], [pli, ze, 4], ...arc(0, 0, R, a1, 180 - a1, 40), [-pli, ze, 4], [-OREILLE, ze], [-OREILLE, j], ...arc(0, 0, r, 180 - a0, a0, 44)]);
-  for (const s of [0, Math.PI]) g.push([prisme(demi, -LARGE / 2, LARGE / 2, 0.7).rotateX(Math.PI / 2).rotateY(s), M.inox()]);
+  for (const s of [0, Math.PI]) g.push([prisme(demi, -LARGE / 2, LARGE / 2, 0.7).rotateX(Math.PI / 2).rotateY(s), M.collier()]);
   for (const x of trous) g.push([placer(versZ(tour([[0, 8.4], [0.12, 8.4]], 32)), x * MM, 0, ze * MM), M.trou()]);
   if (face) for (const a of face) g.push([versZ(tour([[R - 1.2, 5], [R - 0.05 + 0.2, 5]], 24)).rotateY(a), M.trou()]);
   const p = piece(...g);
@@ -77,8 +86,8 @@ function collier({ y, r }, trous, face) {
 function tige(c) {
   const { x, r, z, y } = TIGE, yh = COL.haut.y, q = 13, X = c * x;
   const pts = [[X, yh, -9], [X, yh, z - q], ...arc(0, 0, q, 0, 90, 8).slice(1).map(([u, v]) => [X, yh - q + Math.cos(Math.asin(v / q)) * q, z - q + v]), ...arc(0, 0, q, 0, 90, 8).map(([u, v]) => [X, y + q - v, z - q + u]), [X, y, z - q - 3], [X, y, -8]];
-  return piece([rond(pts, r, { lisse: false, seg: 22 }), M.inox()],
-    [placer(versZ(filet(r, 0.9, 1.95, -26, -7, { seg: 24, parPas: 4 })), X * MM, y * MM, 0), M.inox()],
+  return piece([rond(pts, r, { lisse: false, seg: 26 }), M.tige()],
+    [placer(versZ(filet(r, 0.9, 1.95, -26, -7, { seg: 24, parPas: 4 })), X * MM, y * MM, 0), M.tige()],
     [placer(versZ(tour([[0, 11.5], [2.4, 11.5], [3.4, 9.6], [3.4, 6]], 36)), X * MM, y * MM, PATTE.z1 * MM), M.visserie()]);
 }
 
@@ -103,35 +112,63 @@ function boulon(x, y, zAv, zAr) {
 }
 
 // ------------------------------------------------------------------ ruban, attache, câble
-/** Tour de ruban entre y0 et y1 : profil r(y), penché (mm) vers l'azimut az, de l'angle a0 sur « long » radians. */
-function bande(y0, y1, r, { ep = 0.9, pente = 0, az = 0, a0 = 0, long = TAU, jeu = 0, azJeu = 0, fuite = 0 } = {}) {
-  const n = Math.max(12, Math.round((long / TAU) * 88)), m = 6, rangs = [];
-  for (let i = 0; i <= n; i++) {
-    const a = a0 + (long * i) / n, d = pente * Math.cos(a - az), pli = 0.35 * Math.sin(a * 5 + y0) + 0.25 * Math.sin(a * 11 + y1), g = jeu * Math.max(0, Math.cos(a - azJeu)) ** 2, f = fuite * (i / n) ** 6;
-    const pt = (y, h) => { const q = r(y) + h + g + f; return [Math.sin(a) * q, y + d, Math.cos(a) * q]; };
+const bruitT = (k) => { const x = Math.sin(k * 127.1) * 43758.5453; return x - Math.floor(x); };
+const ondul = (x, g) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return (bruitT(i + g * 57) * (1 - u) + bruitT(i + 1 + g * 57) * u) * 2 - 1; };
+/**
+ * Un seul ruban enroulé, tour sur tour : largeur l, centre y(u), rayon porteur r(y), penché (mm par tour de face),
+ * u de 0 à 1 sur « tours » ; lache(u, a) écarte le ruban ; queue : points [x, y, z] où le bout file, tangent au dernier tour.
+ */
+function enroule({ tours, a0, l, y, r, ep = 0.32, penche = 0, az = 0, lache = () => 0, g = 1, sens = 1, queue = null }) {
+  const n = Math.round(tours * 66), m = 8, rangs = [];
+  const rang = (O, N, V, L, amp) => { // O : milieu, N : dehors, V : travers
     const s = [];
-    for (let k = 0; k <= m; k++) { const t = k / m, y = y0 + (y1 - y0) * t; s.push(pt(y + (k === 0 || k === m ? pli : 0), k === 0 || k === m ? ep * 0.45 : ep + 0.14 * Math.sin(a * 7 + k * 2))); }
-    for (let k = m; k >= 0; k -= 2) s.push(pt(y0 + (y1 - y0) * (k / m), -0.5));
+    for (const [cote, h0] of [[1, 0.42], [-1, 0]]) for (let k = 0; k <= m; k++) {
+      const v = cote > 0 ? k / m : 1 - k / m, h = h0 + amp(v), w = (v - 0.5) * L;
+      s.push([O[0] + V[0] * w + N[0] * h, O[1] + V[1] * w + N[1] * h, O[2] + V[2] * w + N[2] * h]);
+    }
+    return s;
+  };
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, a = a0 + sens * u * tours * TAU, t = u * tours, yc = y(u) + penche * Math.min(1, u * 7) * Math.cos(a - az) + 1.2 * ondul(t * 5, g), S = Math.sin(a), C = Math.cos(a);
+    const s = [];
+    for (const cote of [1, -1]) for (let k = 0; k <= m; k++) {
+      const v = cote > 0 ? k / m : 1 - k / m, yy = yc + (v - 0.5) * l;
+      // Fronces en long, bord un peu relevé, tour précédent qui marque sous le ruban.
+      const fronce = 0.34 * ondul(a * 3.1 + v * 1.7, g + 2) + 0.5 * Math.max(0, ondul(a * 4.3 + v * 6 + yy * 0.05, g + 21)) ** 2 + 0.22 * ondul(a * 9 + v * 4, g + 5) * Math.abs(2 * v - 1) + 0.28 * ondul(v * 5 + a * 0.8, g + 9);
+      const R = r(yy) + ep * t + 0.5 + fronce + lache(u, a) * (0.6 + 0.4 * v) + (cote > 0 ? 0.42 : 0);
+      s.push([S * R, yy, C * R]);
+    }
     rangs.push(s);
   }
-  const ferme = long >= TAU - 1e-3;
-  return grille(rangs, { bouts: ferme ? [0, 0] : [1, 1], crease: 0.6 });
+  if (queue) {
+    const p0 = rangs[n], c0 = p0[m / 2].slice(), pts = new THREE.CatmullRomCurve3([c0, ...queue].map((p) => new THREE.Vector3(...p))), q = 26;
+    for (let i = 1; i <= q; i++) {
+      const t = i / q, P = pts.getPoint(t), T = pts.getTangent(t), V = new THREE.Vector3(0, 1, 0).addScaledVector(T, -T.y).normalize(), N = T.clone().cross(V).multiplyScalar(1);
+      if (N.z < 0) N.negate();
+      // Le bout étiré se resserre et se plisse dans sa longueur.
+      const lib = rang(P.toArray(), N.toArray(), V.toArray(), l * (1 - 0.42 * t ** 0.8), (v) => (r(c0[1] + (v - 0.5) * l) - r(c0[1])) * Math.max(0, 1 - 1.6 * t) ** 2 + 0.5 * Math.sin(v * 16 + 2 * t) * t + 0.25 * ondul(v * 4 + t * 3, g + 11) + (Math.abs(v - 0.5) > 0.49 ? -0.1 : 0));
+      // Départ : la section du dernier tour, transportée, se change peu à peu en bout libre ; déchirure en biais au bout.
+      const k = THREE.MathUtils.smoothstep(t, 0, 0.45), D = P.clone().sub(new THREE.Vector3(...c0)), biais = 7 * Math.max(0, t - 0.55) ** 2 / 0.2;
+      rangs.push(lib.map((q, j) => { const v = j <= m ? j / m : 1 - (j - m - 1) / m; return q.map((c, d) => p0[j][d] * (1 - k) + D.getComponent(d) * (1 - k) + c * k + T.getComponent(d) * biais * (v - 0.5 + 0.12 * ondul(v * 9, g + 31))); }));
+    }
+  }
+  if (sens < 0) rangs.forEach((s) => s.reverse()); // faces toujours vers l'extérieur
+  return grille(rangs, { bouts: [1, 1], crease: 1.25 });
 }
+/** Ruban de la bague : quatre tours en biais, le bout tiré vers la gauche jusqu'à l'écrou de la tige (photo). */
 const rubanBague = () => {
-  const r = (y) => 72 + 4.3 * (1 - THREE.MathUtils.smoothstep(y, -8, 6)) * 0.9 + 0.8;
-  return piece(...[
-    [bande(24, 55, (y) => r(y) - 0.2, { pente: 1.6, az: 0.8 })], [bande(16, 47, (y) => r(y) + 0.8, { pente: 2.2, az: 3.6, a0: 1 })], [bande(4, 38, (y) => r(y) + 1.7, { pente: 1.4, az: 2 })],
-    // Dernier tour : son bout coupé dépasse en bas à gauche, devant, comme sur la photo.
-    [bande(-7, 27, (y) => r(y) + 2.6, { pente: 2.6, az: 1.6, a0: -0.92 - 5.9, long: 5.9, fuite: 5 })],
-  ].map(([g]) => [g, M.ruban()]));
+  const porte = (y) => 72 + 5 * (1 - THREE.MathUtils.smoothstep(y, -8, 5));
+  return piece([enroule({ tours: 4.45, a0: -0.42 + 4.45 * TAU, sens: -1, l: 36, y: (u) => 41 - 25 * THREE.MathUtils.smoothstep(u, 0.1, 0.9), r: porte, ep: 0.55, penche: 3.2, az: 1.4, queue: [[-62, 11, 62], [-88, 10, 45], [-110, 11, 30]] }), M.ruban()]);
 };
-const PRESSE = new THREE.SplineCurve([[-352, 36], [-318, 36.5], [-300, 38], [-287, 45], [-272, 50], [-256, 48], [-240, 50.5], [-226, 56], [-214, 66.5]].map((p) => new THREE.Vector2(...p))).getPoints(60);
-const rPresse = (y) => { for (let i = 1; i < PRESSE.length; i++) if (y <= PRESSE[i].x) { const a = PRESSE[i - 1], b = PRESSE[i]; return a.y + ((b.y - a.y) * Math.min(1, Math.max(0, (y - a.x) / (b.x - a.x)))); } return 66.5; };
-const rubanPresse = () => piece(...[
-  [-350, -326, 1.5, 0.5, 0], [-338, -312, 2.4, 2.8, 0.7], [-322, -294, 2, 5.2, 0.2], [-306, -276, 3, 0.9, 1], [-292, -262, 3.4, 3.7, 0.4], [-276, -246, 4, 2.2, 1.1], [-262, -232, 3.5, 5.6, 0.6], [-244, -219, 3, 1.4, 1.2],
-].map(([a, b, pente, az, h], i) => [bande(a, b, (y) => rPresse(y) + 0.6 + h + (i % 2) * 0.5, { pente, az, a0: i * 0.9 }), M.ruban()]),
-// Boucle lâche : elle bâille à droite, devant (jour sombre sur la photo).
-[bande(-296, -278, (y) => rPresse(y) + 2.6, { pente: 9, az: 0.9 + Math.PI, jeu: 9, azJeu: 1, ep: 1.1 }), M.ruban()]);
+const PRESSE = [[-520, 28.8], [-481, 29.2], [-474, 35.2], [-400, 35.4], [-352, 36.5], [-318, 37], [-300, 38], [-287, 43], [-272, 47.5], [-256, 47.5], [-240, 50.5], [-226, 56], [-214, 65.5], [-200, 67.8]];
+const rPresse = (y) => { for (let i = 1; i < PRESSE.length; i++) if (y <= PRESSE[i][0]) { const [a, b] = [PRESSE[i - 1], PRESSE[i]]; return b[1] + ((a[1] - b[1]) * (b[0] - y)) / (b[0] - a[0]); } return 67.8; };
+/** Presse-étoupe : trois ou quatre tours lâches en bourrelets, puis le ruban serré sur ≈ 110 mm (photo) ; une boucle bâille devant. */
+const rubanPresse = () => piece(
+  [enroule({ tours: 4.3, a0: Math.PI, l: 34, y: (u) => -312 + 74 * u, r: rPresse, ep: 0.35, penche: 4, az: 0.6, g: 3 }), M.ruban()],
+  ...[[-233, 1.25, 26, 5, 7, 0.4, 3.9], [-250, 1.2, 24, 7, 9, 2.1, 0.9], [-267, 1.15, 22, 8.5, 6, 4.4, 5.2], [-283, 1.1, 18, 8, 8, 1.2, 2.6]].map(([y0, t, l, e, pen, a, az], i) =>
+    [enroule({ tours: t, a0: a, l, y: (u) => y0 + 5 * u, r: (y) => rPresse(y0) * 0.55 + rPresse(y) * 0.45 + e - 0.02 * (y - y0) ** 2, ep: 0.8, penche: pen, az, g: 7 + 5 * i, lache: (u, q) => 1.6 + 1.6 * Math.sin(q * 2 + i * 2) }), M.ruban()]),
+  [enroule({ tours: 1.15, a0: -1.5, l: 13, y: (u) => -272 + 6 * u, r: (y) => rPresse(y) + 10, ep: 0.8, penche: 12, az: 4.1, g: 41, lache: (u, a) => 13 * Math.max(0, Math.cos(a - 0.95)) ** 2 }), M.ruban()],
+);
 
 /** Attache autobloquante : fait le tour du presse-étoupe et passe dans le trou bas de la patte droite. */
 function attache() {
@@ -160,7 +197,7 @@ function cable(pts, bout, dir) {
 // ------------------------------------------------------------------ assemblage
 /** P01 : le coupleur accouplé, suspendu dans son support. */
 function P01(api) {
-  const pose = (ref, o, ecl, lab) => { o = fondre(o); o.position.y = -BAS * MM; api.part(ref, o, ecl, lab ? { labelAt: lab.map((v) => v * MM) } : { noLabel: true }); };
+  const pose = (ref, o, ecl, lab) => { o = fondre(o); if (ref === '9') o.traverse((k) => { k.userData.noEdges = true; k.geometry && (k.geometry.userData.edgeAngle = 180); }); o.position.y = -BAS * MM; api.part(ref, o, ecl, lab ? { labelAt: lab.map((v) => v * MM) } : { noLabel: true }); };
   pose('1', femelle(), [0, 0.3, 0], [0, 400, A / 2]);
   pose('2', male(), [0, -0.3, 0], [0, -120, 71]);
   pose('3', collier(COL.haut, [-TIGE.x + 3, TIGE.x - 3], [0, 0.62]), [0, 0.3, 0.2], [20, COL.haut.y, COL.haut.r + EP]);
@@ -183,5 +220,5 @@ function P01(api) {
   return { view: { dir: [0.35, 0.12, 1], section: { axis: 'z', pos: 0.5 } } };
 }
 
-export default { P01: avecPatine(P01) };
+export default { P01: avecVrai(P01) };
 export const refonte = { date: '2026-12-22', sources: 'photo du client (P01) et cotes A et B du catalogue Quik-Loc 600 V ; contacts et bout de la fiche femelle supposés' };
