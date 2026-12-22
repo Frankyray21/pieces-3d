@@ -723,6 +723,7 @@ async function openAssembly(id, { select: selPath = null } = {}) {
       }
       S.section.axis = model.view.section?.axis || 'z';
       S.section.pos = model.view.section?.pos ?? 0.5;
+      planAuto = model.view.section?.pos == null;
       if (S.explode > 0 && !S.view.home) {
         v.setExplode(S.explode);
         v.frame();
@@ -1304,6 +1305,15 @@ function jumpToRow(key) {
 
 // ------------------------------------------------------------------ vue en coupe
 
+let planAuto = false; // plan de coupe jamais déplacé depuis l'ouverture de la page (ni placé par le modèle)
+/** Place du plan (0 à 1) à l'allumage : vue d'ensemble d'une machine, le milieu de la foreuse (première ligne de la liste, un
+ *  assemblage) et non celui de tout ce qui l'entoure (plancher, boyaux, console) : le plan passait à côté et la machine
+ *  disparaissait. Ailleurs : le milieu. */
+function milieuPlan(axis) {
+  const r = S.view?.id === S.eq?.root ? S.eq.assemblies.get(S.view.id)?.parts?.[0] : null;
+  return r?.link && viewer ? viewer.sectionPosOf(path3d([r.ref]), axis) : 0.5;
+}
+
 function setSection(patch) {
   S.section = { ...S.section, ...patch };
   if (S.view?.home) S.section.on = false; // page d'accueil : pas de coupe
@@ -1536,9 +1546,9 @@ function bindChrome() {
   $('#btn-page').addEventListener('click', () => { const page = isAsmView() && S.eq.assemblies.get(S.view.id).page; if (page) openPage(page); });
 
   // Vue en coupe
-  $('#btn-section').addEventListener('click', () => setSection({ on: !S.section.on, scope: S.section.on ? S.section.scope : 'all' }));
-  document.querySelectorAll('#sectionbar [data-axis]').forEach((b) => b.addEventListener('click', () => setSection({ axis: b.dataset.axis })));
-  $('#secpos').addEventListener('input', (e) => setSection({ pos: e.target.value / 100 }));
+  $('#btn-section').addEventListener('click', () => setSection({ on: !S.section.on, scope: S.section.on ? S.section.scope : 'all', ...(!S.section.on && planAuto ? { pos: milieuPlan(S.section.axis) } : {}) }));
+  document.querySelectorAll('#sectionbar [data-axis]').forEach((b) => b.addEventListener('click', () => setSection({ axis: b.dataset.axis, ...(planAuto && S.section.scope === 'all' ? { pos: milieuPlan(b.dataset.axis) } : {}) })));
+  $('#secpos').addEventListener('input', (e) => { planAuto = false; setSection({ pos: e.target.value / 100 }); });
   $('#sec-flip').addEventListener('click', () => setSection({ flip: !S.section.flip }));
   $('#sec-scope').addEventListener('click', () => setSection({ scope: S.section.scope === 'selection' ? 'all' : 'selection' }));
 }

@@ -300,7 +300,7 @@ export function geometrieCarotte({ R, L, parM = 1, cotes = 48 }) {
   };
   const morceau = (i) => { const j = js[i]; return j ? [j.s, j.tour, j.dy * R, j.dz * R] : [0, 0, 0, 0]; };
   // haut de la carotte : bout usé et arrondi (il a frotté dans le tube), à peine penché, un peu bosselé
-  const RO = 0.3, bosse = T.map((t) => 0.035 * Math.sin(2 * t + 0.7) + 0.02 * Math.sin(5 * t + 2)); bosse[cotes] = bosse[0];
+  const RO = 0.12, bosse = T.map((t) => 0.08 * Math.sin(2 * t + 0.7) + 0.05 * Math.sin(5 * t + 2)); bosse[cotes] = bosse[0];
   const profil = [[0, 0.02], [0.35, 0.05], [1 - RO, 0]]; // [r, s] en R
   for (let q = 1; q <= 5; q++) { const f = (q / 5) * (Math.PI / 2); profil.push([1 - RO + RO * Math.sin(f), RO * (1 - Math.cos(f))]); }
   let arc = 0;

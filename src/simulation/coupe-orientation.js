@@ -42,9 +42,9 @@ const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
 /**
  * vue : zone des gestes ; panneau : fenêtre de la coupe ; camera ; bDepart : bouton « vue de départ » ; ouvrirSous(x, y) :
  * double-clic (rend vrai s'il a ouvert une pièce) ; coteChange(haut, sigma) : voir haut ; rectDans(el) : boîte d'un élément
- * dans le repère des noms.
+ * dans le repère des noms ; etapes() : vrai si ← et → sont aux étapes (la séquence joue).
  */
-export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, rectDans, surCote }) {
+export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, rectDans, surCote, etapes = () => false }) {
   const calme = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   const etat = () => ({ lacet: 0, tangage: 0, zoom: 1, decal: new THREE.Vector3() });
   const copier = (a, b) => { a.lacet = b.lacet; a.tangage = b.tangage; a.zoom = b.zoom; a.decal.copy(b.decal); };
@@ -422,19 +422,31 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
     // (pincement du pavé tactile : Ctrl + molette, petits pas)
     zoomVers(ev.clientX, ev.clientY, Math.exp(borne(ev.deltaY * pas * (ev.ctrlKey && Math.abs(ev.deltaY) < 50 ? 5 : 1), -300, 300) * 0.0016));
   };
-  const surTouche = (ev) => {
-    if (ev.altKey || ev.metaKey || ev.target !== vue) return;
-    const k = ev.key, f = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[k];
-    const z = k === '+' || k === '=' ? 0.8 : k === '-' || k === '_' ? 1.25 : 0;
-    if (!f && !z && k !== 'Home' && k !== '0') return;
-    ev.preventDefault(); ev.stopPropagation(); // (ailleurs, les flèches changent l'étape de la machine)
-    if (!f && !z) { vueDepart(); return; }
+  /** Touche pour la vue : flèches (tourner ; maj : déplacer), + et −, Début ou 0 (vue de départ), W A S D R V (comme dans la
+   *  galerie : avancer, reculer, de côté, monter, descendre). Rend vrai si elle est prise. */
+  function touche(k, maj = false) {
+    const f = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[k];
+    const g = { KeyA: [1, 0], KeyD: [-1, 0], KeyR: [0, 1], KeyV: [0, -1] }[k];
+    const z = k === '+' || k === '=' ? 0.8 : k === '-' || k === '_' ? 1.25 : k === 'KeyW' ? 0.9 : k === 'KeyS' ? 1.11 : 0;
+    if (k === 'Home' || k === '0') { vueDepart(); panneau.classList.remove('explore'); return true; }
+    if (!f && !g && !z) return false;
     saisir();
     const b = vue.getBoundingClientRect();
     if (z) zoomVers(b.left + b.width / 2, b.top + b.height / 2, z);
-    else if (ev.shiftKey || ev.ctrlKey) deplacer(f[0] * 60, f[1] * 60);
+    else if (g) deplacer(g[0] * 40, g[1] * 40);
+    else if (maj) deplacer(f[0] * 60, f[1] * 60);
     else { sensLacet(); voulu.lacet -= f[0] * PAS_CLAVIER * envers; voulu.tangage += f[1] * PAS_CLAVIER; }
+    return true;
+  }
+  let parSouris = false; // la vue a le clavier par un clic (pas par Tab) : pendant la séquence, ← et → restent aux étapes
+  const surTouche = (ev) => {
+    if (ev.altKey || ev.metaKey || ev.target !== vue) return;
+    if (parSouris && etapes() && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) return;
+    if (!touche(ev.key, ev.shiftKey || ev.ctrlKey)) return;
+    ev.preventDefault(); ev.stopPropagation(); // (ailleurs, les flèches changent l'étape de la machine)
   };
+  vue.addEventListener('pointerdown', () => { parSouris = true; }, true);
+  vue.addEventListener('blur', () => { parSouris = false; });
   vue.tabIndex = 0;
   vue.setAttribute('role', 'application');
   vue.setAttribute('aria-label', 'Vue 3D du trou : flèches pour tourner, plus et moins pour zoomer, Début pour la vue de départ');
@@ -450,7 +462,7 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
   vue.addEventListener('pointerdown', (ev) => { doigt = ev.pointerType === 'touch'; }, true);
   vue.addEventListener('dblclick', (ev) => { if (bouge || ev.target.closest('button')) return; if (!ouvrirSous(ev.clientX, ev.clientY) && !doigt) vueDepart(); });
   // vue de départ : l'aide des gestes revient, et le clavier reste à la vue (le bouton se cache)
-  bDepart.addEventListener('click', () => { vueDepart(); panneau.classList.remove('explore'); vue.focus({ preventScroll: true }); });
+  bDepart.addEventListener('click', (ev) => { vueDepart(); panneau.classList.remove('explore'); vue.focus({ preventScroll: true }); parSouris = ev.detail > 0; });
 
   // ---------------------------------------------------------------- repère d'orientation et vues rapides
   const VUES = { face: 'Face', dos: 'Dos', dessus: 'Dessus', dessous: 'Dessous', bout: 'Bout' };
@@ -513,7 +525,7 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
   }
 
   return {
-    pivot, tenir, poser, monter, vueDepart, saisir, explore, vueRapide, deplier, glisser,
+    pivot, tenir, poser, monter, vueDepart, saisir, explore, vueRapide, deplier, glisser, touche,
     get rayon() { return rayonVu; },
     /** Tour de la vue : a (rad), angle des pièces dans le repère de la coupe ; haut (±1), sens de son axe y à l'écran. */
     get tour() { return { a: aCoupe, haut }; },

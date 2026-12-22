@@ -75,11 +75,12 @@ uniform float uForceRaies;
 // relief de la paroi : grain du granite et traces circulaires (constantes autour du trou : seule la position le long du
 // trou compte)
 vec4 hParoi(vec2 st) {
-  return vec4(texture2D(bumpMap, st).x + uForceRaies * (texture2D(tRaies, vec2(st.x * uRepRaies, 0.5)).x - 0.5));
+  vec2 grain = fwidth(st) * vec2(textureSize(bumpMap, 0)); // mailles du relief par pixel : de loin, il ferait un moiré
+  return vec4(texture2D(bumpMap, st).x + uForceRaies * (texture2D(tRaies, vec2(st.x * uRepRaies, 0.5)).x - 0.5)) * (1.0 - smoothstep(1.2, 3.0, max(grain.x, grain.y)));
 }
 vec2 dHdxy_fwd`));
   };
-  matParoi.customProgramCacheKey = () => 'paroi-raies-saignee';
+  matParoi.customProgramCacheKey = () => 'paroi-raies-saignee-loin';
   relief.preparer(matParoi, creuxParoi, { toujours: true, plancher: PAROI.plancher });
 
   // fond de la saignée : rainures concentriques (relief, 2e jeu de coordonnées) sur le granite ; opaque (le groupe de la
