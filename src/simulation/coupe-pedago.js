@@ -528,7 +528,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   // prend la place d'une couleur partie de l'image, sinon de « fixe » (la légende changeait 78 fois en 20 étapes ; critique du 2026-12-22)
   // Nouvelle étape : celle d'avant reste écrite NEUVE s, le temps de voir les couleurs de la nouvelle, puis change d'un coup
   const dite = [], vuesDe = {}, VUE = 0.3, NEUVE = 0.9; // (s ; valeurs non validées, à l'œil)
-  let etapeDite = '', tDite = 0;
+  let etapeDite = '', tDite = 0, idee = null, phrase = '';
   function suivreLegende(etape, dt, arret) {
     if (etape !== etapeDite) { etapeDite = etape; tDite = 0; for (const c in vuesDe) vuesDe[c] = 0; if (arret) dite.length = 0; }
     if (tDite < NEUVE && !arret) {
@@ -778,5 +778,5 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     for (const Sc of [TROU, TETE]) if (Sc) for (const T of [Sc.fleches, Sc.anneaux, Sc.eclats]) { T.objet.geometry.dispose(); T.objet.material.dispose(); }
     variantes.clear(); lot.length = 0; nomDe.clear(); mailles.clear();
   }
-  return { habiller, tete, envelopper, maj, apres, rects, montrer, liberer, get actif() { return actif; }, /** La phrase montrée et sa ligne du dessous. */ get phrase() { return vu.idee ? vu.idee.join(' ') : ''; }, get secousse() { return secousse; }, coup, basse };
+  return { habiller, tete, envelopper, maj, apres, rects, montrer, liberer, get actif() { return actif; }, /** La phrase montrée et sa ligne du dessous. */ get phrase() { if (vu.idee !== idee) { idee = vu.idee; phrase = idee ? idee.join(' ') : ''; } return phrase; }, get secousse() { return secousse; }, coup, basse };
 }

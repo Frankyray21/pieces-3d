@@ -2929,7 +2929,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     for (const t of etTete) {
       const b = bougeTete.get(t.id);
       if (!(b || allumesTete.has(t.id) || infoTete?.[t.id]) || !visibleDans(t.obj)) continue;
-      const pts = [[t.p, t.q, t.m], ...t.autres].map(([p, q, m], k) => { const a = aLEcranTete(t.obj, p, l, h); return a && { ...ancreDouble({ ...a, m }, q && aLEcranTete(t.qObj, q, l, h)), k, p }; }).filter(Boolean);
+      const pts = []; // (son point, puis d'autres le long d'elle ; six au plus dans la vue)
+      for (let k = 0; k <= t.autres.length && pts.length < 6; k++) { const [p, q, m] = k ? t.autres[k - 1] : [t.p, t.q, t.m], a = aLEcranTete(t.obj, p, l, h); if (a) pts.push({ ...ancreDouble({ ...a, m }, q && aLEcranTete(t.qObj, q, l, h)), k, p }); }
       if (!pts.length) continue;
       if (pts[0].k) pts.sort((a, b) => Math.abs(a.x - l / 2) - Math.abs(b.x - l / 2)); // (pièce longue dont le point habituel est hors de la vue : le plus près du milieu)
       t.obj.localToWorld(_v.copy(pts[0].p));
@@ -2966,7 +2967,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const info = b ? null : infoTete?.[t.id], etat = b ? b.verbe : info?.verbe || '';
       const p = priorite(t.id); // d'abord ce qui bouge seul et ce dont parle l'explication, dans son ordre
       return {
-        cle: b?.groupe || t.id, enPlus: !b && !info, nom: b?.groupe || info?.nom || t.nom, etat, ang, cote: t.bas ? -1 : 1, piece: t.id === 'overshot' ? ['overshot', 'cliquets'] : [t.id], pts,
+        cle: b?.seul && b.groupe ? b.groupe : t.id, enPlus: !b && !info, nom: b?.groupe || info?.nom || t.nom, etat, ang, cote: t.bas ? -1 : 1, piece: t.id === 'overshot' ? ['overshot', 'cliquets'] : t.id === 'bouchon' ? ['bouchon', 'interieur'] : [t.id], pts,
         genre: b?.genre === 'choc' || b?.genre === 'eau' ? b.genre : b || info?.rot ? 'bouge' : '', icone: b ? { choc: 'choc', rot: 'rot' }[b.genre] || 'fl' : info?.rot ? 'rot' : /^ne (tourne|bouge)/.test(etat) ? 'fixe' : '',
         prio: b?.genre === 'choc' ? -1 : info?.prio ?? Math.min(p < 99 ? p : 9, b ? (b.groupe ? 2.5 : 0.5) : 9), // (le mot du coup d'abord)
       };

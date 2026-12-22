@@ -863,7 +863,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         ? `L'inner tube (tube intérieur) s'appuie sur l'épaulement dans la bit (couronne) : la force des rods (tiges) passe par la bit et casse le core (carotte). ${P.taille === 'B' ? 'Il faut 2 à 3 tonnes pour casser un core B (vidéo Fordia).' : `La vidéo Fordia donne 2 à 3 tonnes pour un core B ; pas de chiffre pour un core ${P.taille}, plus gros.`}`
         : 'Fin de la run (passe) : on lève les rods (tiges) et l\'outer tube (tube extérieur). L\'inner tube (tube intérieur), retenu par le core (carotte), reste en place : les shut-off valves (soupapes) se rouvrent, puis le compression spring (ressort de compression) s\'écrase entre l\'écrou du bas et le roulement, jusqu\'à ce que l\'inner tube s\'appuie sur l\'épaulement dans la bit (couronne).';
       // le bas du tube touche l'épaulement de la couronne : le ressort est écrasé, la couronne porte le tube
-      if (k >= COUPS.fond && k < 0.0675) contacts.push(['ressort', k < 0.0605 ? 'écrasé !' : 'écrasé', -1, 0, k < 0.0605 ? 'choc' : ''], ['interieur', 'appuyé dans la bit', 1, 0]);
+      if (k >= COUPS.fond && k < 0.0675) contacts.push(['ressort', k < 0.0605 ? 'écrasé !' : 'écrasé', -1, 0, k < 0.0605 ? 'choc' : ''], ['bouchon', 'appuyé dans la bit', 1, 0, '', 'Inner tube (tube intérieur)']);
       centre = X_RESSORT - Math.min(h, DV + TR); largeur = 0.3; plan = 'retrait'; // (la caméra reste avec le tube : ce sont les tiges qui montent)
     } else if (k < 0.66) {
       h = RECUL;

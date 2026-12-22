@@ -294,6 +294,11 @@ export function creerNoms(calque) {
     }
     return ok.length ? ok : doute ? null : ok;
   }
+  /** Un nom montré reste où il est, un peu serré (marge négative m), plutôt que de changer de côté ou de prendre la place d'un autre. */
+  function serre(n, poses, zones, m) {
+    const b = boite(n, n.place, n.a);
+    return tient(b, n.a, n.place.cote, poses, zones, m, 2, true) ? { n, a: n.a, b, t: trait(n.a, b, n.place.cote), place: n.place } : null;
+  }
   /** Un nom important sans place : le moins important des autres la lui laisse (et se replace s'il peut), plutôt que de tout reposer. */
   function ceder(n, poses, zones, max) {
     const p0 = n.it.prio || 0, cedent = poses.filter((q) => (q.n.it.prio || 0) > p0 || n.it.genre === 'choc').sort((p, q) => (q.n.it.prio || 0) - (p.n.it.prio || 0));
@@ -386,11 +391,10 @@ export function creerNoms(calque) {
       const fort = n.it.genre === 'choc' || (n.it.prio || 0) <= 0 || n === liste[0];
       if (poses.length >= max) { if (!fort) break; const moins = poses.reduce((q, p) => ((p.n.it.prio || 0) > (q.n.it.prio || 0) ? p : q)); if ((moins.n.it.prio || 0) <= (n.it.prio || 0) || (n.it.genre !== 'choc' && horloge - moins.n.de < GARDER)) continue; poses = poses.filter((p) => p !== moins); }
       if (!n.vu && !vite && n.it.genre !== 'choc' && horloge - n.refus < 0.5) continue;
-      const r = meilleure(n, poses, zones);
-      if (r) { poses.push(r); continue; }
-      const autres = fort ? ceder(n, poses, zones, max) : null;
+      const r = meilleure(n, poses, zones), ici = n.vu && n.place && !n.saut && (!r || r.place.cote !== n.place.cote) ? serre(n, poses, zones, r ? -SERRES / 2 : -SERRES) : null;
+      if (ici || r) { poses.push(ici || r); continue; }
+      const autres = fort && (!n.vu || n.it.genre === 'choc' || horloge - n.de < GARDER) ? ceder(n, poses, zones, max) : null; // (déjà lu : il s'en va plutôt que de déranger les autres)
       if (autres) { poses = autres; continue; }
-      if (n.vu && n.place && !n.saut) { const bn = boite(n, n.place, n.a); if (tient(bn, n.a, n.place.cote, poses, zones, -SERRES, 2, true)) { poses.push({ n, a: n.a, b: bn, t: trait(n.a, bn, n.place.cote), place: n.place }); continue; } }
       n.refus = horloge;
     }
     // image arrêtée depuis un moment : une disposition nettement meilleure est adoptée, une fois (en marche, un nom ne bouge pas pour si peu)
@@ -437,13 +441,13 @@ export function creerNoms(calque) {
   return {
     poser,
     rects,
-    /** Noms montrés (essais) : [{ cle, nom, bouge, place, trait }]. */
     /** Noms demandés mais pas montrés, et pourquoi (essais). */
     get manques() { return [...noms.values()].filter((n) => !n.vu && n.image === image).map((n) => `${n.txt} (${n.vues.length && n.vues.every((v) => !v?.ok) ? 'caché' : horloge - n.refus < 1 ? 'pas de place' : 'en trop, ou attend'}, prio ${(n.it.prio || 0).toFixed(2)})`); },
     /** Ce nom (sa clé) est-il montré ? Son texte, ou ''. */
     montre: (cle) => { const n = noms.get(cle); return n?.vu ? n.txt : ''; },
     /** Noms montrés, avec leur ancre et la pièce attendue (contrôle : coupe-visee.js). */
     get ancres() { return [...noms.values()].filter((n) => n.vu).map((n) => ({ cle: n.cle, nom: n.txt, mot: n.etat, genre: n.cls, x: (n.a.pointe || n.a).x, y: (n.a.pointe || n.a).y, k: n.k, piece: n.it.piece || null, garde: n.image !== image })); },
+    /** Noms montrés (essais) : [{ cle, nom, bouge, place, trait }]. */
     get montres() { return [...noms.values()].filter((n) => n.vu).map((n) => ({ id: n.cle, nom: n.txt, bouge: n.cls === 'bouge', place: n.tr, trait: n.lg })); },
     vider() { for (const n of noms.values()) n.el.remove(); noms.clear(); rects.length = 0; },
   };
