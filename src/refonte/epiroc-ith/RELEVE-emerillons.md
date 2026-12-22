@@ -1,0 +1,17 @@
+# Relevé : émerillons d'eau et presse-étoupes (P056 à P059, P097 à P103)
+
+Mesuré : pixels de la planche ramenés à un diamètre connu. x = 0 au bas du filet côté tige.
+
+| Vue | Écrit au catalogue | Mesuré sur la planche (échelle) | Supposé |
+|---|---|---|---|
+| P056 | Longueur 279 mm, Ø 76, prise 1 po NPT, filet AW femelle | Face p. 57 (Ø 76) : bride Ø 70, rallonge Ø 41, œil 26,8 de large, bloc 53 ; hauteurs étirées de 7,5 % pour tenir 279 mm | Roulement 62 × 30 × 16, plaque de l'anse 22 mm, prise sur la face avant (la planche ne montre pas son trou), jeu des pièces internes |
+| P058 | 296,8 mm, Ø 98,5, alésage 30, JIC 20, 3208 (40 × 80 × 30,2), 51210 (50 × 78 × 22), joints 59,69 × 5,33 et 50 × 2,5, anneau 38, vis 1/4-20 × 1/2 | Face p. 59 (longueur retrouvée à 0,2 % près) : œil Ø 37,8, épaulement de l'anse à x = 222, axe de la prise à x = 202,5 | Anse épaisse de 36, 3 vis dans la face du bas du corps, graisseur au chanfrein, filet BW femelle Ø 44 dans l'axe |
+| P097 | 190,5 mm, axe 26,9 percé 15,8, prise 3/4 NPT, filet AWJ | Axe pris pour échelle : corps Ø 61, collerette Ø 52 à 2 méplats, écrou Ø 55, roulements Ø 52 | Emboîtement : corps et collerette raccourcis de 7 à 10 % pour tenir 190,5 mm |
+| P098 | 147 mm, passage 18, JIC 12 | Même roulement que P097 (Ø 52) pour échelle : boîtier Ø 62, chapeau Ø 69, col Ø 42 | 147 mm = de la portée du raccord de tige au haut du boîtier (seule lecture qui colle aux proportions) ; raccord de tige dessiné : AWJ |
+| P099 | JIC 16 | Hexagone du raccord et roulement 62 × 35 × 14 pour échelle : bride Ø 114, boîtier Ø 75, tige Ø 54 | Aucune longueur au catalogue ; filet de tige Ø 87 (grand raccord dessiné) |
+| P100 | Rondelle 28 × 34 × 1,5, G 3/4 | Rondelle pour échelle, coupe p. 101 pour tout l'intérieur : longueur totale 221, réduction Ø 71,4 (taille N), chapeau Ø 49 | Petit bossage plat sous la rondelle du mamelon ; garnitures et joints jaunes comme sur les dessins |
+| P102 | Trou de l'écrou 16 mm | Réduction prise à Ø 69,6 (N) : corps Ø 59,4, fût Ø 38,8, écrou 54 sur plats, prise Ø 25 dans un plat fraisé ; couleurs de la photo p. 103 | Taraudage de la prise ; écrou presque dévissé, comme sur la photo |
+
+Ancres (`view.anchors`, m) : `seat` portée contre la tige, `top` bout haut, `rFilet` rayon au sommet du filet du bas, `femelle` vrai
+pour P056 et P058 (la portée est alors la face du bas, x = 0). Pas dessinés au catalogue, donc absents : adaptateur « not shown » de P097.
+Le joint sans repère de la planche 98 est posé avec la pièce 7.
