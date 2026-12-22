@@ -30,12 +30,13 @@ export function te(q, t, dirs, nue = false) {
   o.push(...dirs.map((v) => ori(R([[d * 0.46, 0], [d * 0.46, d * 0.75], [d * 0.5, d * 0.78], [d * 0.5, d * 1.15], [d * 0.4, d * 1.35], [d * 0.25, d * 1.35]], 10), c.toArray(), v)));
   return { objet: o, q: dirs.map((v) => ({ p: c.clone().addScaledVector(V(v), d * 0.9), d: V(v), male: true })) };
 }
-/** Gaine : anneaux serrés dans les courbes (un tous les 13 degrés), espacés dans les bouts droits ; ni cassure visible, ni triangle perdu. */
+/** Gaine : anneaux serrés dans les courbes (un tous les 13 degrés, ou dès que la corde s'écarte de l'axe de 8 % du rayon), espacés dans les bouts droits ; ni cassure visible, ni triangle perdu. */
 export function gaine(points, r, radial) {
-  const c = new THREE.CatmullRomCurve3(points, false, 'centripetal'), n = Math.max(24, Math.round((c.getLength() / r) * 0.9)), q = [], t = new THREE.Vector3(), u = new THREE.Vector3();
+  const c = new THREE.CatmullRomCurve3(points, false, 'centripetal'), n = Math.max(24, Math.round((c.getLength() / r) * 0.9)), q = [], t = new THREE.Vector3(), u = new THREE.Vector3(), t2 = new THREE.Vector3(), w3 = new THREE.Vector3();
   for (let i = 0; i <= n; i++) q.push(c.getPoint(i / n));
   const ids = [0]; let an = 0, l = 0; t.copy(q[1]).sub(q[0]).normalize();
-  for (let i = 1; i < n; i++) { u.copy(q[i + 1]).sub(q[i]).normalize(); l += q[i].distanceTo(q[i - 1]); an += Math.acos(Math.min(1, t.dot(u))); t.copy(u); if (an > 0.23 || l > 16 * r || (l > 3 * r && ids.length < 2) || (i === n - 3)) { ids.push(i); an = 0; l = 0; } }
+  const corde = (a, b) => { t2.copy(q[b]).sub(q[a]); const l2 = t2.lengthSq(); for (let j = a + 1; j < b; j++) { w3.copy(q[j]).sub(q[a]); if (w3.lengthSq() - w3.dot(t2) ** 2 / l2 > (0.08 * r) ** 2) return true; } return false; };
+  for (let i = 1; i < n; i++) { u.copy(q[i + 1]).sub(q[i]).normalize(); l += q[i].distanceTo(q[i - 1]); an += Math.acos(Math.min(1, t.dot(u))); t.copy(u); if (an > 0.23 || l > 16 * r || (l > 3 * r && ids.length < 2) || (i === n - 3) || corde(ids.at(-1), i + 1)) { ids.push(i); an = 0; l = 0; } }
   ids.push(n);
   const N = ids.length, P = new Float32Array(N * (radial + 1) * 3), Q = new Float32Array(N * (radial + 1) * 3), I = new Uint16Array((N - 1) * radial * 6), T = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(); let k = 0;
   for (let j = 0; j < N; j++) {

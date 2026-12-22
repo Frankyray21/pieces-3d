@@ -35,25 +35,27 @@ const T0 = 0.06, BO = new Map(), cb = (p) => ((Math.floor(p.x / T0) + 100) * 104
 const poserB = (f) => { f.p.forEach((q, i) => { const k = cb(q); let s = BO.get(k); if (!s) BO.set(k, s = new Set()); s.add(q); q.f = f; q.i = i; q.k = k; }); }, oterB = (f) => { for (const q of f.p) BO.get(q.k)?.delete(q); };
 for (const f of F) {
   const c = new THREE.CatmullRomCurve3(f.brut, false, 'centripetal'), L = c.getLength(); f.pas = Math.max(0.0095, 0.95 * f.r); f.n = Math.max(10, Math.round(L / f.pas)); f.p = c.getSpacedPoints(f.n); f.pas = L / f.n;
-  f.fx = Math.max(1, Math.ceil((3.6 * f.r) / f.pas)); f.hors = Math.ceil((6.5 * f.r) / f.pas); f.o = f.p.map((q) => q.clone()); f.memo = new Map(); f.ym = Math.max(f.brut[0].y, f.brut.at(-1).y) + 0.05; f.zm = Math.max(0.90, Math.abs(f.brut[0].z) + 0.05, Math.abs(f.brut.at(-1).z) + 0.05);
+  f.fx = Math.max(1, Math.ceil((3.6 * f.r) / f.pas)); f.hors = Math.ceil((4.4 * f.r) / f.pas); f.o = f.p.map((q) => q.clone()); f.memo = new Map(); f.ym = Math.max(f.brut[0].y, f.brut.at(-1).y) + 0.05; f.zm = Math.max(0.90, Math.abs(f.brut[0].z) + 0.05, Math.abs(f.brut.at(-1).z) + 0.05);
 }
 F.forEach(poserB);
 const a = new V3(), b = new V3();
 /** Coût du point i (et ses mesures : e enfoncement, R rayon de pli). */
+/** Deux boyaux qui partent de raccords voisins se touchent près du raccord : normal. */
+const voisins = (f, G) => { const m = 5 * Math.max(f.r, G.r); return [f.p[0], f.p[f.n]].some((x) => x.distanceTo(G.p[0]) < m || x.distanceTo(G.p[G.n]) < m); };
 const M0 = { e: 0, R: 99, x: null };
 function point(f, i, P = f.p) {
   const { r, n } = f, q = P[i]; let w = 0; M0.e = 0; M0.R = 99; M0.x = null; const libre = i > f.hors && i < n - f.hors;
-  if (i > 0 && i < n) { a.copy(q).sub(P[i - 1]); b.copy(P[i + 1]).sub(q); const la = a.length(), lb = b.length(); w += (la + lb) * (f.doux ? 0.5 : 1.6); const t = (la + lb) / 2 / Math.max(1e-4, a.angleTo(b)) / r; M0.R = t; if (t < 4.5) w += (4.5 - t) ** 2 * 0.35; const u = (la - f.pas) / f.pas; w += u * u * 0.05; }
+  if (i > 0 && i < n) { a.copy(q).sub(P[i - 1]); b.copy(P[i + 1]).sub(q); const la = a.length(), lb = b.length(); w += (la + lb) * (f.doux ? 0.5 : 1.6); const t = (la + lb) / 2 / Math.max(1e-4, a.angleTo(b)) / r; M0.R = t; if (t < 4.5) w += (4.5 - t) ** 2 * 0.35; const u = (la - f.pas) / f.pas; w += u * u * 0.05 + (u > 0.15 ? 30 * (u - 0.15) ** 2 : 0); }
   if (i > 1 && i < n - 1) { a.copy(q).sub(P[i - 2]); b.copy(P[i + 2]).sub(q); const t = (a.length() + b.length()) / 2 / Math.max(1e-4, a.angleTo(b)) / r; if (t < M0.R) M0.R = t; if (t < 4.7) w += (4.7 - t) ** 2 * 0.5; }
   if (q.y > f.ym) w += (q.y - f.ym) * (f.src === 'a' ? 0.1 : 1.1) * f.pas / 0.02; const z = Math.abs(q.z); if (z > f.zm && f.src === 'c') w += (z - f.zm) * 5 * f.pas / 0.02;
   if (f.doux) w += q.distanceTo(f.o[Math.min(n, i)]) * 0.4;
   if (libre) { const R = r + 0.012, k = Math.round(q.x * 400) * 67108864 + Math.round(q.y * 400) * 8192 + Math.round(q.z * 400); let d = f.memo.get(k); if (d === undefined) { d = dPiece(Math.round(q.x * 400) / 400, Math.round(q.y * 400) / 400, Math.round(q.z * 400) / 400, R); f.memo.set(k, d); }
     const e = r + 0.0022 - d; if (e > 0) { w += 0.4 * (e / r) + 14 * (e / r) ** 2; if (e - 0.0022 > M0.e) { M0.e = e - 0.0022; M0.x = 'pièce'; } } }
   const X = Math.floor(q.x / T0), Y = Math.floor(q.y / T0), Z = Math.floor(q.z / T0);
-  if (i > f.fx) for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) for (let s = -1; s <= 1; s++) { const h = BO.get(((X + u + 100) * 1048576) + ((Y + v + 100) * 1024) + Z + s + 100); if (h) for (const g of h) { if (g.f === f) continue; const G = g.f, bo = g.i < G.hors || g.i > G.n - G.hors; if (!libre && bo) continue; const S = r + G.r + 0.0012, dx = q.x - g.x, dy = q.y - g.y, dz = q.z - g.z, l2 = dx * dx + dy * dy + dz * dz;
+  if (i > f.fx) for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) for (let s = -1; s <= 1; s++) { const h = BO.get(((X + u + 100) * 1048576) + ((Y + v + 100) * 1024) + Z + s + 100); if (h) for (const g of h) { if (g.f === f) continue; const G = g.f, bo = g.i < G.hors || g.i > G.n - G.hors; if (!libre && bo && voisins(f, G)) continue; const S = r + G.r + 0.0022, dx = q.x - g.x, dy = q.y - g.y, dz = q.z - g.z, l2 = dx * dx + dy * dy + dz * dz;
     if (l2 >= (S + 0.006) ** 2) continue; // distance au segment voisin
     let l = Math.sqrt(l2); const g2 = G.p[g.i + 1]; if (g2) { const ex = g2.x - g.x, ey = g2.y - g.y, ez = g2.z - g.z, k = (dx * ex + dy * ey + dz * ez) / (ex * ex + ey * ey + ez * ez || 1); if (k > 0 && k < 1) l = Math.sqrt(Math.max(0, l2 - k * k * (ex * ex + ey * ey + ez * ez))); }
-    const e = S - l; if (e > 0) { const mr = Math.min(r, G.r); w += 0.3 * (e / mr) + 9 * (e / mr) ** 2; if (e - 0.0012 > M0.e) { M0.e = e - 0.0012; M0.x = G.id; } } } }
+    const e = S - l; if (e > 0) { const mr = Math.min(r, G.r); w += 0.3 * (e / mr) + 9 * (e / mr) ** 2; if (e - 0.0022 > M0.e) { M0.e = e - 0.0022; M0.x = G.id; } } } }
   return w;
 }
 const mesure = (f) => { let e = 0, R = 99, x = null, w = 0, ou = null; for (let i = 0; i <= f.n; i++) { w += point(f, i); if (M0.e > e) { e = M0.e; x = M0.x; ou = f.p[i]; } if (i > f.fx - 1 && i < f.n - f.fx + 1 && M0.R < R) R = M0.R; } return Object.assign(f, { e, R, x, w, ou }); };
@@ -73,15 +75,16 @@ function polir(f, essais) {
   oterB(f); poserB(f); return gagne;
 }
 const etat = (q) => { F.forEach(mesure); const c = F.filter((f) => f.e > 0.0015), z = F.filter((f) => f.R < 4); dire(q, `: ${c.length} boyaux touchent (${c.filter((f) => f.e > 0.35 * f.r).length} de plus d'un tiers de rayon), ${z.length} plis sous 4 r (${z.filter((f) => f.R < 3).length} sous 3), ${F.reduce((s, f) => s + f.p.reduce((u, x, i) => (i ? u + x.distanceTo(f.p[i - 1]) : 0), 0), 0).toFixed(0)} m`); };
-etat('avant');
-for (let k = 0; k < PASSES; k++) { const l = F.filter((f) => (process.env.TOUS && k < 2) || f.e > 0.0008 || f.R < 4.1).sort((x, y) => y.e / y.r - x.e / x.r); for (const f of l) { oterB(f); poserB(f); polir(f, ESSAIS); mesure(f); } etat(`passe ${k + 1}, ${l.length} repris`); }
+etat('avant'); if (process.env.VOIR) for (const f of F) if (process.env.VOIR.split(',').some((v) => f.id.includes(v))) f.p.forEach((q, i) => { point(f, i); console.log(f.id, i, f.n, f.fx, f.hors, q.toArray().map((v) => v.toFixed(3)).join(' '), (dPiece(q.x, q.y, q.z, f.r + 0.012) * 1000).toFixed(1), M0.R.toFixed(1)); });
+for (let k = 0; k < PASSES; k++) { const l = F.filter((f) => (process.env.TOUS && k < 2) || f.e > 0.0008 || f.R < 4.05).sort((x, y) => y.e / y.r - x.e / x.r); for (const f of l) { oterB(f); poserB(f); polir(f, ESSAIS); mesure(f); } etat(`passe ${k + 1}, ${l.length} repris`); }
 for (const f of F.filter((x) => x.e > 0.0015 || x.R < 4).sort((x, y) => y.e / y.r - x.e / x.r)) console.log(' ', f.id.padEnd(46), `${(f.e * 1000).toFixed(1)} mm (${(f.e / f.r).toFixed(2)} r) ${f.x || ''} à ${f.ou ? f.ou.toArray().map((v) => v.toFixed(2)).join(' ') : ''} pli ${f.R.toFixed(1)}`);
 if (!process.env.ESSAI) {
   const r4 = (v) => Math.round(v * 1e4) / 1e4, FC = new URL('./boyaux.data.js', import.meta.url), FA = new URL('../avance-tvk/boyaux.data.js', import.meta.url);
   const L = readFileSync(FC, 'utf8').split('\n'); let S = readFileSync(FA, 'utf8');
   for (const f of F) {
-    // un point sur deux, sauf aux bouts ; les extrémités restent celles du raccord
-    const q = f.p.filter((_, i) => i <= f.fx || i >= f.n - f.fx || i % 2 === 0); q[0] = f.brut[0]; q[q.length - 1] = f.brut.at(-1);
+    // un point sur deux là où la courbe passe quand même à moins de 4 % du rayon du point retiré ; les extrémités restent celles du raccord
+    const P = f.p, inutile = (i) => i % 2 && a.copy(P[i - 1]).add(P[i + 1]).multiplyScalar(9 / 16).addScaledVector(P[i - 3], -1 / 16).addScaledVector(P[i + 3], -1 / 16).distanceTo(P[i]) < 0.04 * f.r;
+    const q = P.filter((_, i) => i <= f.fx + 1 || i >= f.n - f.fx - 1 || !inutile(i)); q[0] = f.brut[0]; q[q.length - 1] = f.brut.at(-1);
     if (f.src === 'c') { const d = `${JSON.stringify(f.id)}: `, i = L.findIndex((x) => x.startsWith(d)), v = L[i].endsWith(','), y = JSON.parse(L[i].slice(d.length, v ? -1 : undefined)); y.p = q.flatMap((p) => p.toArray().map(r4)); L[i] = d + JSON.stringify(y) + (v ? ',' : ''); }
     else { const d = `"${f.id}":[`, i = S.indexOf(d), j = S.indexOf(']', i); S = `${S.slice(0, i)}${d}${q.flatMap((p) => p.toArray().map((v, k) => r4(v - pose[k]))).join(',')}${S.slice(j)}`; }
   }
