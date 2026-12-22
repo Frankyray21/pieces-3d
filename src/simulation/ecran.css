@@ -646,7 +646,7 @@
 .sm-cadran.focus > svg:first-child { grid-area: cadran; width: 108px; height: 108px; border-radius: 50%; animation: sm-cadran-lisere 1.1s ease-in-out infinite alternate; }
 .sm-cadran.focus .sm-trace { display: block; grid-area: trace; width: 96px; height: 56px; }
 .sm-cadran.focus figcaption { grid-area: legende; }
-.sm-cadran.focus figcaption b { white-space: normal; max-width: 118px; font-size: 12px; }
+.sm-cadran.focus figcaption b { white-space: normal; text-wrap: balance; max-width: 118px; font-size: 12px; }
 @keyframes sm-cadran-lisere {
   from { box-shadow: 0 0 0 2px #ff8a2a, 0 0 8px 1px rgba(255, 138, 42, .35); }
   to { box-shadow: 0 0 0 3.5px #ff8a2a, 0 0 16px 4px rgba(255, 138, 42, .6); }
@@ -748,7 +748,7 @@
   .sm-coupe.en-sequence .sm-cadran > svg:first-child, .sm-coupe.en-sequence .sm-cadran.focus > svg:first-child { grid-area: cadran; width: calc(88px * (1 + (var(--ech, 1) - 1) * .3)); height: calc(88px * (1 + (var(--ech, 1) - 1) * .3)); margin: 4px; }
   .sm-coupe.en-sequence .sm-cadran figcaption { grid-area: legende; text-align: right; }
   .sm-coupe.en-sequence .sm-coupe-cadrans { width: calc(322px * var(--t, 1)); justify-content: end; } /* largeur fixe : la ligne des étapes ne saute plus d'un chapitre à l'autre */
-  .sm-coupe.en-sequence .sm-cadran.focus figcaption b { max-width: 8.5em; text-wrap: balance; } /* (« Coup de pression ↑ » : la flèche restait seule sur sa ligne) */
+  .sm-coupe.en-sequence .sm-cadran.focus figcaption b { max-width: 8.5em; }
 }
 /* téléphone, coupe ouverte : l'étape se réduit au titre et à la consigne de sécurité */
 @media (max-width: 720px), (max-height: 500px) {
@@ -820,7 +820,7 @@
 .sm-coupe.avec-idee:not(.en-sequence) .sm-seq { padding-left: 12px; }
 .sm-coupe.avec-idee.en-sequence .sm-seq-info { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: calc(10px * var(--ech, 1)); padding-left: calc(6px * var(--ech, 1)); }
 .sm-coupe.avec-idee .sm-seq-info > small, .sm-coupe.avec-idee .sm-seq-info > strong > span { display: none; }
-.sm-coupe.avec-idee .sm-seq-info > strong { grid-row: 1 / span 2; }
+.sm-coupe.avec-idee .sm-seq-info > strong, .sm-coupe.avec-idee .sm-seq-info:not(.dit) > .sm-aides-idee { grid-row: 1 / span 2; } /* (le numéro à la hauteur de la phrase, même courte) */
 .sm-coupe.avec-idee .sm-seq-info > strong b { font-size: calc(17px * var(--ech, 1)); }
 .sm-aides-idee { min-width: 0; margin: 0; }
 .sm-coupe .sm-seq .sm-aides-idee > strong { display: block; font: 700 calc(22px * var(--ech, 1))/1.15 'IBM Plex Sans', system-ui, sans-serif; color: #fff; white-space: normal; overflow: visible; text-wrap: balance; }
