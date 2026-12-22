@@ -11,8 +11,8 @@ const RAD = Math.PI / 180, CX = 12.75, CD = 4.5;
 const X = (x) => (x - CX) * IN, Z = (d) => (CD - d) * IN, W = (x, y, d) => [X(x), y * IN, Z(d)];
 
 // Peinture rouge d'atelier (photo du support) : laque sur acier soudé, éclats aux arêtes, crasse au pied des cordons.
-const ROUGE = () => peinture('refonte-support-rouge', { color: 0xa31114, roughness: 0.38, clearcoat: 0.75, clearcoatRoughness: 0.16 }, { usure: 0.16, bord: 0.0011, grain: 0.035, gros: 1.3, crasse: 0.8, poussiere: 0.2, rayures: 0.7 });
-const CORDON = () => peinture('refonte-support-cordon', { color: 0x9b1013, roughness: 0.42, clearcoat: 0.65, clearcoatRoughness: 0.2 }, { usure: -0.05, bord: 0.0006, grain: 0.05, gros: 1, crasse: 0.95, poussiere: 0.3, rayures: 0 });
+const ROUGE = () => peinture('refonte-support-rouge', { color: 0xa31114, roughness: 0.38, clearcoat: 0.75, clearcoatRoughness: 0.16 }, { usure: 0.3, bord: 0.001, grain: 0.015, gros: 1, crasse: 0.7, poussiere: 0.12, rayures: 0.3 });
+const CORDON = () => peinture('refonte-support-cordon', { color: 0xa31114, roughness: 0.4, clearcoat: 0.7, clearcoatRoughness: 0.18 }, { usure: -0.3, bord: 0.0006, grain: 0.02, gros: 1, crasse: 0.8, poussiere: 0.15, rayures: 0 });
 
 const arc = (cx, cy, r, a0, a1, n = 10) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + ((a1 - a0) * i) / n) * RAD; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
 /** Polygone à coins arrondis : sommets [x, y, rayon]. */
@@ -40,20 +40,27 @@ function tole(pts, ep, d, trous = []) {
 /** Hasard fixe : deux vagues ou deux pièces ne sont jamais pareilles, mais le modèle est le même à chaque visite. */
 const alea = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
 let NC = 0;
+/** Bruit lisse à une variable (0 à 1) : la largeur du cordon ondule, elle ne saute pas d'une vague à l'autre. */
+const onde = (x, g) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return alea(g + i) * (1 - u) + alea(g + i + 1) * u; };
 /**
  * Surface d'un cordon : coupe(l, s) → point du plan (po) à la longueur l et au travers s (0 à 1), sortie(l, s) → sens de
- * la bosse. Vagues en croissant, de pas, de hauteur et de largeur inégaux ; creux entre les vagues et aux deux pieds.
+ * la bosse. Filet presque plat, fondu dans les deux tôles ; vagues serrées et basses, en croissant, de pas inégal.
  */
 function vagues(L, patte, coupe, sortie, { ferme = false } = {}) {
-  const P = [], I = [], E = [], m = 7, g0 = 100 * ++NC, rangs = [];
+  const P = [], I = [], E = [], m = 8, g0 = 100 * ++NC, rangs = [], pas = Math.min(0.085, 0.05 + 0.07 * patte);
   let l = 0, k = 0;
-  while (l < L) { const p = patte * (0.36 + 0.13 * alea(g0 + k)); for (const [t, h] of [[0, 0], [0.22, 0.75], [0.55, 1], [0.85, 0.6]]) if (l + t * p < L) rangs.push([l + t * p, h, k, p]); l += p; k++; }
-  rangs.push([L, 0, ferme ? 0 : k, patte * 0.4]);
-  for (const [l, h, k, p] of rangs) {
-    const bout = ferme ? 1 : Math.min(1, 0.45 + (0.55 * Math.min(l, L - l)) / (0.5 * patte)), larg = bout * (0.94 + 0.16 * (alea(g0 + k * 1.7) - 0.5)), e = patte * bout * (0.1 + 0.07 * h + 0.05 * (alea(g0 + k * 2.3) - 0.5));
+  while (l < L - 0.3 * pas) { const p = pas * (0.75 + 0.75 * alea(g0 + k)), f = 0.5 + 0.7 * alea(g0 + k + 0.5); for (const [t, h] of [[0, 0], [0.3, 0.85], [0.65, 1]]) if (l + t * p < L) rangs.push([l + t * p, h * f]); l += p; k++; }
+  rangs.push([L, 0]);
+  for (const [l, h] of rangs) {
+    const t = ferme ? 1 : Math.min(1, 0.06 + Math.min(l, L - l) / (0.55 * patte)), bout = Math.sqrt(1 - (1 - t) ** 2);
+    const w = ferme && l > L - patte ? (L - l) / patte : 1, on = (f, g) => (onde(l / patte * f, g) - 0.5) * w;   // le tour se referme sans marche
+    const larg = bout * (0.98 + 0.13 * on(0.9, g0 + 31) + 0.05 * on(3.1, g0 + 57)), e = patte * bout * (0.09 + 0.05 * on(0.7, g0 + 71)), v = 0.006 + 0.007 * patte;
     for (let j = 0; j < m; j++) {
-      const q = j / (m - 1), a = Math.sin(Math.PI * q), c = Math.min(L, Math.max(0, l - 0.55 * p * a + (ferme ? 0 : 0.3 * p))), o = coupe(c, q, larg), d = sortie(c, q);
-      P.push(...W(o[0] + d[0] * e * a, o[1] + d[1] * e * a, o[2] + d[2] * e * a)); E.push(Math.max((1 - h) * 0.6, a < 0.1 ? 0.95 : 0), a > 0.9 ? 0.35 * h : 0, 0);
+      const q = j / (m - 1), a = Math.sin(Math.PI * q);
+      let c = l - 0.3 * patte * (a - 0.5);                       // croissant : le milieu de la passe traîne derrière les bords
+      c = ferme ? ((c % L) + L) % L : Math.min(L, Math.max(0, c));
+      const o = coupe(c, q, larg), d = sortie(c, q), b = e * a + v * h * bout * Math.sqrt(a);
+      P.push(...W(o[0] + d[0] * b, o[1] + d[1] * b, o[2] + d[2] * b)); E.push(a < 0.1 ? 0.6 : 0.14 * (1 - Math.min(1, h)), 0, 0);
     }
   }
   const n = rangs.length, tri = (a, b, c) => I.push(a, b, c);
@@ -119,9 +126,9 @@ function base() {
   g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(P.length * 2), 2));
   etat(g, 3.3, (x, y, z) => {
     const px = x / IN + CX, py = y / IN, d = CD - z / IN;
-    if (py < H - 0.01 || px < R - 0.01 || d < 0.99 || d > 8.01) return [py < 0.1 ? 0.5 : 0, 0];
+    if (py < H - 0.01 || px < R - 0.01 || d < 0.99 || d > 8.01) return [0, py < 0.1 ? 0.35 : 0];
     const m = Math.hypot(Math.max(2.94 - px, 0, px - 22.56), Math.max(Math.abs(d - CD) - 0.75, 0)), q = Math.hypot(px - 23.5, d - 2) - 0.75, t = Math.hypot(px - 2.5, d - 6.5) - 1.25;
-    return [0.75 * Math.exp(-Math.max(0, Math.min(m, q, t)) / 0.35), 0];
+    return [0.55 * Math.exp(-Math.max(0, Math.min(m, q, t)) / 0.3), 0];
   });
   // Coins en onglet remplis par un cordon : il épouse le pli, puis descend l'angle arrondi.
   const o = [new THREE.Mesh(g, ROUGE())];
@@ -177,8 +184,10 @@ export function dessusTraverse(x) {
 export const PLAN = { butee: 2.94, bout: 22.56, milieu: CX };
 function traverse() {
   const k = E4 * Math.tan(PENTE / 2);
-  const p = [[2.69, 28.36], ...arc(3.19, SH + 0.5, 0.5, 180, 270), [G0, SH], [G1, SB], [22.56, SB], [22.56, SB + E4], [G1 + k, SB + E4], [G0 + k, SH + E4], ...arc(3.19, SH + 0.5, 0.25, 270, 180), [2.94, 28.36]];
-  const o = [tole(p, 2.25, CD)];
+  const sur = (x) => [x, dessusTraverse(x)];   // points de plus sur la pente : l'usure s'éteint à deux pouces des sièges
+  const p = [[2.69, 28.36], ...arc(3.19, SH + 0.5, 0.5, 180, 270), [G0, SH], [G1, SB], [22.56, SB], [22.56, SB + E4], [G1 + k, SB + E4], sur(18.6), sur(7), [G0 + k, SH + E4], ...arc(3.19, SH + 0.5, 0.25, 270, 180), [2.94, 28.36]];
+  const t4 = tole(p, 2.25, CD), o = [t4];
+  etat(t4.geometry, 0, (x, y) => { const px = x / IN + CX, py = y / IN, siege = px > 3 && py > dessusTraverse(Math.min(px, 22.55)) - 0.06; return [0, !siege ? 0 : px < 5.2 || px > 20.4 ? 0.9 : 0]; });
   for (const s of [-1, 1]) o.push(soud([[3.2, SH, CD + s * 0.25], [G0, SH, CD + s * 0.25], [G1, SB, CD + s * 0.25], [22.5, SB, CD + s * 0.25]], 0.25, [0, 0, s], [0, -1, 0]));
   // tenons du montant, soudés au ras des sièges
   for (const [x, y] of [[4.18, SH], [21.81, SB]]) o.push(tole([[x - 0.25, y + E4 - 0.02], [x + 0.25, y + E4 - 0.02], [x + 0.25, y + E4 + 0.012], [x - 0.25, y + E4 + 0.012]], 0.5, CD));
@@ -191,7 +200,8 @@ function oreille(s, x0, x1, y0, haut, trou, coins, cordons) {
   const xm = (x0 + x1) / 2 + (coins === 1 ? 0.12 : 0.02), d = CD - s * 1.125;
   const c = coins === 1 ? [[x1, haut, 0.25], [x0, haut]] : [[x1, haut, 0.5], [x0, haut, 0.5]];
   const p = arrondir([[x0, y0 + 0.004], [xm - 0.25, y0 + 0.004], [xm - 0.25, y0 + 0.1], [xm + 0.25, y0 + 0.1], [xm + 0.25, y0 + 0.004], [x1, y0 + 0.004], ...c]);
-  const o = [tole(p, 0.252, d, [[...trou, 0.281]])], i = CD - s * 0.999;
+  const t = tole(p, 0.252, d, [[...trou, 0.281]]), o = [t], i = CD - s * 0.999;
+  etat(t.geometry, 0, () => [0, 0.42]);   // chants et trous touchés par la clé : quelques éclats, faces intactes
   o.push(soud([[x0 + (coins === 1 ? 0.25 : 0.03), y0 + E4, i], [x1 - 0.03, y0 + E4, i]], 0.25, [0, 0, s], [0, 1, 0]));
   for (const q of cordons) o.push(soud(q.map(([x, y]) => [x, y, i]), 0.25, [0, 0, s], [1, 0, 0]));
   return S.group(...o);
