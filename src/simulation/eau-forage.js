@@ -102,7 +102,7 @@ attribute float aAxe;
 uniform float uLoin;
 uniform vec2 uEcran;
 uniform float uMinPx;
-varying float vV;
+varying vec2 vLV; // place en travers du passage × sa largeur, et cette largeur (projective : une traînée ne se casse pas entre deux triangles)
 varying float vTau;
 varying float vBoue;
 varying float vDans;
@@ -117,7 +117,7 @@ void main() {
   vTau = aTau + aLoin * (x - p.x) * aPente;
   p.x = x;
   o.x = mix(o.x, uLoin, aLoin);
-  vX = x; vV = aV; vBoue = aBoue; vDans = aDans;
+  vX = x; vLV = vec2(aV, 1.0) * max(length(p.xy - o.xy), 1e-6); vBoue = aBoue; vDans = aDans;
   vec4 cp = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
   // passage plus mince que uMinPx à l'écran (vue de loin : quelques pixels) : la bande s'élargit jusqu'à uMinPx, de
   // part et d'autre de son milieu, pour qu'on la voie (o : l'autre bord de la même section)
@@ -154,7 +154,7 @@ uniform vec3 uBleu;
 uniform vec3 uBleuVif;
 uniform vec3 uBleuDense;
 uniform vec3 uBleuBord;
-varying float vV;
+varying vec2 vLV;
 varying float vTau;
 varying float vBoue;
 varying float vDans;
@@ -171,6 +171,7 @@ uniform vec3 uBleuProfond;
 ${GLSL_EAU}
 float hache(float n) { return fract(sin(n * 91.3458) * 47453.5453); }
 void main() {
+  float vV = vLV.x / vLV.y; // 0 à 1, d'un bord du passage à l'autre
   if (vX < uCollet && vBoue > 0.5) discard; // au-dessus du collet : plus de retour, il déborde là (dans les tiges, l'eau vient de la foreuse)
   if (vBoue < 0.5 ? vX > uVient.x : vX < uVient.y) discard; // l'eau vive n'est pas encore là
 #ifdef FLECHES
