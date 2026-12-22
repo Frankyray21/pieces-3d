@@ -34,3 +34,6 @@ Exceptions de l'audit :
 
 ## Poids
 P416 en mode ensemble : environ 224 000 triangles pour 110 000 prévus. P432 en prend 64 000 et P482 26 000.
+
+## Montage sur la machine
+Option `porteur` de P416 (posée par chassis-std) : les boyaux du pont évitent le réservoir et les tôles réels du porteur. Sans l'option, la feuille ne change pas.

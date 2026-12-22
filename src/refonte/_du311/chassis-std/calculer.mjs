@@ -47,8 +47,11 @@ const tete = new Int32Array(N + 1), rang = new Int32Array(S.length / 3); { const
 const exact = (q, large = 0.02) => { let m = 1e9, r = -1; const i0 = Math.ceil(large / PAS); for (let a = -i0; a <= i0; a++) for (let b = -i0; b <= i0; b++) for (let e = -i0; e <= i0; e++) { const c = idx(q.x + a * PAS, q.y + b * PAS, q.z + e * PAS); if (c < 0) continue; for (let k = tete[c]; k < tete[c + 1]; k++) { const s = rang[k], x = S[s] - q.x, y = S[s + 1] - q.y, z = S[s + 2] - q.z, l = x * x + y * y + z * z; if (l < m) { m = l; r = s; } } } return r; };
 dire(`${S.length / 3} points de surface`);
 const ROUES = [1.605, -1.605].flatMap((x) => [1, -1].map((c) => [x - 0.60, x + 0.60, 0, 1.14, c > 0 ? 0.72 : -1.1, c > 0 ? 1.1 : -0.72]));
-// dehors des capots et du couvercle des bancs : interdit, repoussé vers l'intérieur [volume, axe, valeur]
-const DEHORS = [[[0.95, 1.95, 1.503, 1.64, -0.86, 0.86], 'y', 1.498], [[-3.75, -1.05, 2.055, 2.4, -0.9, 0.9], 'y', 2.05], ...[1, -1].map((c) => [[-4, -1.05, 1.05, 2.1, c > 0 ? 0.888 : -1.3, c > 0 ? 1.3 : -0.888], 'z', c * 0.883])];
+// dehors des capots, du couvercle des bancs et du dessous : interdit, repoussé vers l'intérieur [volume, axe, valeur]
+const DEHORS = [[[-2.4, 2.0, 0, 0.37, -0.72, 0.72], 'y', 0.375],
+  // derrière la porte de P234 (face intérieure z 0,928), flanc gauche du module cabine, dessus de P326
+  [[-1.08, -0.12, 0.75, 1.6, 0.916, 1.3], 'z', 0.912], [[-1.1, -0.1, 0.3, 0.95, -1.3, -0.665], 'z', -0.66], [[-1.1, -0.1, 0.95, 1.33, -1.3, -0.61], 'z', -0.60], [[0.0, 0.75, 1.64, 2.0, -0.6, 0.3], 'y', 1.63],
+  [[0.95, 1.95, 1.503, 1.64, -0.86, 0.86], 'y', 1.498], [[-3.75, -1.05, 2.055, 2.4, -0.9, 0.9], 'y', 2.05], ...[1, -1].map((c) => [[-4, -1.05, 1.05, 2.1, c > 0 ? 0.888 : -1.3, c > 0 ? 1.3 : -0.888], 'z', c * 0.883])];
 const dans = (x, y, z, b) => x > b[0] && x < b[1] && y > b[2] && y < b[3] && z > b[4] && z < b[5];
 const H = new Float32Array(N).fill(9); // distance au boyau déjà posé le plus proche (moins son rayon)
 const cout = (c, r) => {

@@ -41,3 +41,6 @@ Boyaux 8 à 11 : P246 doit exposer `pompe_A`, `pompe_B`, `pompe_C`, `pompe_D`, `
 - Embout formé dessiné sur P296 entre l'orifice A et le bloc gauche : absent de la liste de P292, donc non modélisé.
 - Moyeux regroupés avec les essieux. Lignes 12 et 14 de P306 : représentées par des cordons de soudure.
 - P224 : boyaux de remplissage (6) et d’évent (7) modélisés mais non dessinés sur la feuille (note 1) : tracé supposé, bout d’évent à l’air libre.
+
+## Montage sur la machine (chassis-std)
+P224 posé en (−1,6 ; 0,785 ; −0,037) d'après P208 ; oreilles du châssis et deux portées par côté d'essieu (P292) ajoutées ; option `sansTuyauAv` de P292 : le boyau 37 de P208 remplace le tuyau avant.
