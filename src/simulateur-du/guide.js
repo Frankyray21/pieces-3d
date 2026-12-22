@@ -579,7 +579,8 @@ function sens(x, y) {
   return v || h;
 }
 
-/** Texte de la bulle : { html, cle (touches du clavier) }. tactile : au doigt. */
+/** Texte de la bulle : { html, cle (touches du clavier), lire (la part qui dit le geste, sans la façon de poser le doigt) }.
+ *  tactile : au doigt. */
 function texte(g, tactile) {
   const F = !en();
   const clic = tactile ? e('toucher', 'tap') : e('cliquer', 'click');
@@ -627,8 +628,9 @@ function texte(g, tactile) {
       const ou = tactile ? (g.tram ? (F ? 'Garder un doigt sur Tram Enable et poser l’autre sur le point orange.' : 'Keep one finger on Tram Enable and put the other on the orange dot.')
         : (F ? 'Poser le doigt sur le point orange et le garder.' : 'Put your finger on the orange dot and keep it there.'))
         : (F ? 'Appuyer sur le point orange et tenir le bouton de la souris.' : 'Press on the orange dot and hold the mouse button.');
-      return { html: F ? `Manette ${L(cote(g.side))}${mach} ${L(sens(g.x, g.y))}${course} : ${noms}${bref}${jq}. ${ou}`
-        : `${L(cote(g.side)).replace(/^./, (x) => x.toUpperCase())} joystick${mach} ${L(sens(g.x, g.y))}${course}: ${noms}${bref}${jq}. ${ou}`, cle: touchesManette(g.side, g.x, g.y) };
+      const lire = F ? `Manette ${L(cote(g.side))}${mach} ${L(sens(g.x, g.y))}${course} : ${noms}${bref}${jq}.`
+        : `${L(cote(g.side)).replace(/^./, (x) => x.toUpperCase())} joystick${mach} ${L(sens(g.x, g.y))}${course}: ${noms}${bref}${jq}.`;
+      return { html: `${lire} ${ou}`, lire, cle: touchesManette(g.side, g.x, g.y) };
     }
     case 'tp':
       return { html: F ? `Tenir la manette droite ${L(sens(g.x, g.y))} pour ${g.ids.map(nom).join(' + ')} et, pendant ce temps, appuyer sur ${nom(g.id)}. ${tactile ? 'Un doigt sur la manette, un autre sur le bouton.' : 'À la souris : tenir les flèches du clavier et cliquer le bouton.'} Puis relâcher la manette : l’avance devient automatique.`
@@ -649,6 +651,9 @@ function texte(g, tactile) {
     default: return { html: '', cle: '' };
   }
 }
+
+/** Mots à lire d'un texte (balises et signes seuls ôtés). */
+const compterMots = (html) => html.replace(/<[^>]*>/g, ' ').split(/\s+/).filter((x) => /[\p{L}\p{N}]/u.test(x)).length;
 
 // ------------------------------------------------------------------ schémas (SVG de la bulle)
 
@@ -1166,6 +1171,9 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     // Pour la démonstration (demonstration.js) :
     /** Elle prend (on) ou rend les commandes : pendant qu'elle joue, la bulle de chaque geste reste affichée. */
     demo: (on) => { demoActif = !!on; dernierHtml = ''; },
+    /** Mots à lire dans la bulle du geste g (démonstration). L'avertissement du scénario n'y compte pas : il reste
+     *  affiché pendant toute la première étape. */
+    mots: (g) => { const x = texte(g, tactile); return compterMots(`${g.avant && g.avant !== def()?.avis ? t(g.avant) : ''} ${x.lire ?? x.html}`); },
     /** Recalcule le geste en cours sans rien redessiner (entre deux images). */
     evaluer: () => { geste = calculer(); return geste; },
     /** Centre de la manette et point orange où appuyer pour le sens (x, y) : { cx, cy, px, py, rp }. */

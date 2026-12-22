@@ -32,6 +32,7 @@ const { createSim } = await import('../src/ui/features/prise-en-main/eris.js');
 const { creerTrain, TIGE, MARTEAU } = await import('../src/simulateur-du/train.js');
 const { creerPilote } = await import('../src/simulateur-du/pilote.js');
 const { creerGuide } = await import('../src/simulateur-du/guide.js');
+const { delaiGeste } = await import('../src/simulateur-du/demonstration.js');
 const { construitGalerie } = await import('../src/simulateur-du/decor/galerie.js');
 const { SCENARIOS, PANNES, creerPartie, pointsADefaut } = await import('../src/simulateur-du/scenarios.js');
 const { creerDefauts, detacherEcrous, A_VOIR, SANS_ECROU } = await import('../src/simulateur-du/inspection-defauts.js');
@@ -167,12 +168,15 @@ function lancer(id, { cote = null, alarme = 17 } = {}) {
 
 /**
  * Suit la bulle jusqu'à la fin. incident(B) : appelé à chaque pas ; rend true quand sa fausse manœuvre est faite.
- * reaction : s entre un nouveau geste demandé et le moment où l'opérateur le commence (manettes relâchées).
+ * reaction : s entre un nouveau geste demandé et le moment où l'opérateur le commence (manettes relâchées) ;
+ * 'demo' : le délai de la démonstration (demonstration.js), selon les mots de la bulle.
  * Résultat : 'fini', ou la raison du blocage (aucun geste demandé, ou le même geste sans effet).
  */
 function suivre(B, { max = 1500, incident = null, reaction = 0 } = {}) {
   const { eris, s, guide, partie, pilote, ctx, train, rig } = B;
-  let cle = '', tG = 0, rien = 0, etape = -1, tE = 0, fait = !incident;
+  let cle = '', tG = 0, rien = 0, etape = -1, tE = 0, fait = !incident, dernier = null;
+  const demo = reaction === 'demo';
+  if (demo) reaction = 0;
   const stick = (side, x, y, lent) => {
     if (s[side].x !== x || s[side].y !== y) eris.stick(side, x, y);
     if (s.ampli?.[side]) s.ampli[side] = { x: lent ? 0.3 : 0.9, y: lent ? 0.3 : 0.9 };
@@ -188,7 +192,17 @@ function suivre(B, { max = 1500, incident = null, reaction = 0 } = {}) {
     if (tE > 260) return `étape ${etape + 1} : toujours pas faite après 260 s, geste ${JSON.stringify(g && { k: g.k, id: g.id, ids: g.ids, m: g.m, side: g.side })}, ${pilote.etat.msg?.texte || ''}`;
     if (!main) {
       const c = g ? JSON.stringify([g.k, g.side, g.id, g.ids, g.m, g.on, g.x, g.y, g.dir]) : '';
-      if (c !== cle) { if (VERBEUX) console.log(`      · ${c}`); cle = c; tG = 0; if (!g || !['axe', 'tp'].includes(g.k)) { stick('L', 0, 0); stick('R', 0, 0); } else stick(g.side === 'L' ? 'R' : 'L', 0, 0); } else tG += DT;
+      if (c !== cle) {
+        if (VERBEUX) console.log(`      · ${c}`);
+        cle = c; tG = 0;
+        if (demo && g) {
+          // même manette, même fonction : le geste se prolonge sans nouvelle lecture (demonstration.js, prolonge)
+          const suite = g.k === 'axe' && dernier?.k === 'axe' && dernier.side === g.side && g.ids.some((i) => dernier.ids.includes(i));
+          reaction = suite ? 0 : delaiGeste(g, guide.mots(g));
+          dernier = g;
+        }
+        if (!g || !['axe', 'tp'].includes(g.k)) { stick('L', 0, 0); stick('R', 0, 0); } else stick(g.side === 'L' ? 'R' : 'L', 0, 0);
+      } else tG += DT;
       if (g) rien = 0;
       if (rien > 20) return `étape ${etape + 1} : la bulle ne demande plus rien`;
       if (g && tG < reaction) { stick('L', 0, 0); stick('R', 0, 0); }
@@ -266,6 +280,8 @@ const auxMeplats = (id) => (B) => { const x = B.ctx.e.axe.find((k) => k.id === i
 cas.push(
   // réglages sous Drill Lock (p. 233, étape 13) à la vitesse de la page : le temps de lire et de faire, geste par geste
   ...[2, 4, 8].map((s) => ({ nom: `forer, ${s} s de réaction par geste`, id: 'forer', propre: true, reaction: s })),
+  // au rythme de la démonstration (le temps de lire chaque bulle) : ni faute ni blocage
+  ...['deplacer', 'mise-en-place', 'forer', 'ajouter', 'remonter', 'replier', 'blocage', 'alarme', 'urgence'].map((id) => ({ nom: `${id}, au rythme de la démonstration`, id, propre: true, reaction: 'demo' })),
   { nom: 'mât poussé au-delà de 90° après l’avoir atteint', id: 'mise-en-place', incident: tenir(et(a(4), (B) => Math.abs(B.ctx.v('tilt')) < 1 * DEG), 'dump-up', 2.5) },
   { nom: 'arrêt d’urgence en dressant le mât', id: 'mise-en-place', faute: 'estop', incident: estop(et(a(4), (B) => B.ctx.v('tilt') < 0.6)) },
   { nom: 'Drill Lock coupé pendant le forage du marteau', id: 'forer', incident: faire(et(a(15), (B) => B.s.lock && B.ctx.e.profondeur > 0.35), (B) => B.eris.bouton('R', 'drill-lock')) },
