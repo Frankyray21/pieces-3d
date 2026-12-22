@@ -5,7 +5,7 @@ import { avecVrai, vrai } from '../_serrage/vrai.js';
 import { grille, piece, placer, sixPans, tour } from '../_serrage/formes.js';
 
 const MM = 0.001, L = 1524;
-const NEZ = { r: 32.5, l: 39 }, FILET = { r: 34, l: 133, spires: 18, h: 2.3 }, CORPS = 69.85 / 2;
+const NEZ = { r: 32.5, l: 39 }, FILET = { r: 34, l: 133, spires: 18, h: 1.7 }, CORPS = 69.85 / 2;
 const PORTEE = { r: 17.5, l: 71 }, BOUT = { r: 13, l: 98 };
 const X1 = NEZ.l + FILET.l, X2 = L - PORTEE.l - BOUT.l, X3 = L - BOUT.l;
 
@@ -13,19 +13,20 @@ const X1 = NEZ.l + FILET.l, X2 = L - PORTEE.l - BOUT.l, X3 = L - BOUT.l;
 const joint = (x, r) => ({ c: [x * MM, 0, 0], r: r * MM, t: 0, k: [1, 0, 0] });
 const M = {
   // Acier brut de laminage : calamine brun-noir finement marbrée, traits en long, quelques éraflures.
-  corps: () => vrai('ancrage-corps', 'darkSteel', { color: 0x443c36, roughness: 0.34, metalness: 0.72 }, 'machined', { env: 1.7, rough: 0.02, fine: 0.004, wave: 0.001 }, { f: 40, sens: [0.02, 1, 1], brosse: 0.42, grain: 0.004, fg: 1500, marbre: 0.07, couleur2: 0x4a3a30, mat: 0.12, arete: 0.0003, nu: 0x98938a, nuMetal: 0.85, nuRug: 0.36, rouille: 0.03, raies: 0.05, salete: 0.4, terre: 0x3f372e, poussiere: 0.01, lieux: [joint(X1 + 2, 4), joint(X2 - 1, 4)] }),
-  usine: () => vrai('ancrage-usine', 'steel', { color: 0x99968a, roughness: 0.27 }, 'machined', { env: 1.9, rough: 0.02 }, { f: 34, sens: [1, 0.03, 0.03], brosse: 0.22, grain: 0.003, fg: 2200, marbre: 0.1, couleur2: 0x7d786c, mat: 0.15, arete: 0.0003, nu: 0xc9c8c0, nuMetal: 0.95, nuRug: 0.28, raies: 0.12, salete: 0.8, terre: 0x231e19, poussiere: 0.01, lieux: [joint(X1, 4)] }),
-  clair: () => vrai('ancrage-portee', 'steel', { color: 0xa5a39b, roughness: 0.4 }, 'machined', { env: 1.8, rough: 0.02 }, { f: 40, sens: [1, 0.05, 0.05], brosse: 0.4, grain: 0.005, fg: 1500, marbre: 0.12, couleur2: 0x86837b, mat: 0.2, arete: 0.0006, nu: 0xdcdbd5, nuMetal: 0.95, nuRug: 0.28, raies: 0.15, salete: 0.6, terre: 0x352e27, poussiere: 0.01, lieux: [joint(X2, 5), joint(X3, 4)] }),
-  sombre: () => vrai('ancrage-bout', 'darkSteel', { color: 0x64615c, roughness: 0.32, metalness: 0.82 }, 'machined', { env: 1.9, rough: 0.02 }, { f: 40, sens: [0.03, 1, 1], brosse: 0.5, grain: 0.004, marbre: 0.1, couleur2: 0x38332f, mat: 0.15, arete: 0.0003, nu: 0xa09d96, nuMetal: 0.85, raies: 0.2, salete: 0.4, terre: 0x3f372e, poussiere: 0.01, lieux: [joint(X3, 4)] }),
+  corps: () => vrai('ancrage-corps', 'darkSteel', { color: 0x3a312b, roughness: 0.31, metalness: 0.68 }, 'machined', { env: 1.8, rough: 0.02, fine: 0.004, wave: 0.001 }, { f: 36, fil: [0.5, 1, 1], sens: [0.02, 1, 1], brosse: 0.36, grain: 0.012, fg: 1600, marbre: 0.27, couleur2: 0x51463d, mat: 0.24, arete: 0.0008, nu: 0x98938a, nuMetal: 0.85, nuRug: 0.36, rouille: 0.05, raies: 0.12, salete: 0.5, terre: 0x453b31, poussiere: 0.035, lieux: [joint(X1 + 2, 5), joint(X2 - 1, 5)] }),
+  usine: () => vrai('ancrage-usine', 'steel', { color: 0xa9a9a2, roughness: 0.3 }, 'machined', { env: 2, rough: 0.02 }, { f: 34, sens: [1, 0.03, 0.03], brosse: 0.34, grain: 0.006, fg: 2200, marbre: 0.2, couleur2: 0x807d72, mat: 0.3, arete: 0.0004, nu: 0xd2d2cc, nuMetal: 0.95, nuRug: 0.28, raies: 0.25, salete: 0.55, terre: 0x3a342c, poussiere: 0.02, lieux: [joint(X1, 4)] }),
+  clair: () => vrai('ancrage-portee', 'steel', { color: 0x92958a, roughness: 0.4 }, 'machined', { env: 1.6, rough: 0.02 }, { f: 60, sens: [1, 0.05, 0.05], brosse: 0.75, grain: 0.02, fg: 1400, marbre: 0.38, couleur2: 0x686a60, mat: 0.45, arete: 0.0007, nu: 0xc9cac2, nuMetal: 0.95, nuRug: 0.3, raies: 0.35, salete: 0.6, terre: 0x3b342b, poussiere: 0.02, lieux: [joint(X2, 5), joint(X3, 4)] }),
+  sombre: () => vrai('ancrage-bout', 'darkSteel', { color: 0x342f2a, roughness: 0.38, metalness: 0.72 }, 'machined', { env: 1.8, rough: 0.02 }, { f: 60, fil: [0.35, 1, 1], sens: [0.04, 1, 1], brosse: 0.4, grain: 0.014, marbre: 0.5, couleur2: 0x5a5147, mat: 0.3, arete: 0.0007, nu: 0xa09d96, nuMetal: 0.85, raies: 0.25, salete: 0.5, terre: 0x453b31, poussiere: 0.03, lieux: [joint(X3, 4)] }),
 };
 
-/** Filet rapporté sur un noyau : une bande enroulée, crête plate, flancs droits ; il s'efface aux deux bouts. */
+/** Filet rapporté sur un noyau : une bande enroulée, crêtes et fonds arrondis ; il s'efface aux deux bouts. */
 function filetPlat(x0, x1) {
   const { r, h, spires } = FILET, pas = FILET.l / spires, tr = (x1 - x0) / pas - 1, seg = 64, n = Math.round(tr * seg), fond = r - h;
   return grille(Array.from({ length: n + 1 }, (_, i) => {
     const t = i / seg, a = t * Math.PI * 2, x = x0 + pas * (0.5 + t), k = Math.min(1, t / 0.9, (tr - t) / 0.7), c = fond + h * Math.max(0, k);
-    return [[-0.42, fond - 0.8], [-0.42, fond], [-0.17, c - 0.16], [-0.12, c], [0.12, c], [0.17, c - 0.16], [0.42, fond], [0.42, fond - 0.8]].reverse().map(([u, q]) => [x + u * pas, Math.cos(a) * q, Math.sin(a) * q]);
-  }), { crease: 0.5 });
+    const onde = Array.from({ length: 13 }, (_, m) => { const u = -0.5 + m / 12; return [u, fond + (c - fond) * (0.5 + 0.5 * Math.cos(u * Math.PI * 2)) ** 0.8]; });
+    return [[-0.5, fond - 0.8], ...onde, [0.5, fond - 0.8]].reverse().map(([u, q]) => [x + u * pas, Math.cos(a) * q, Math.sin(a) * q]);
+  }), { crease: 1.2 });
 }
 
 /** P01 : le boulon entier, d'un seul repère. */
@@ -38,7 +39,7 @@ function P01(api) {
       ...[0.25, 0.5, 0.75].map((t) => [NEZ.l + 4 + (FILET.l - 12) * t, FILET.r - FILET.h]), [X1 + 0.6, FILET.r - FILET.h]], 80), M.usine()],
     [pas, M.usine()],
     // Corps rond, au ras du filet (ni gorge ni bague sur la photo), aux arêtes cassées.
-    [tour([[X1, 31], [X1, CORPS - 1], [X1 + 0.9, CORPS - 0.1], [X1 + 1.6, CORPS], ...[0.2, 0.4, 0.6, 0.8].map((t) => [X1 + (X2 - X1) * t, CORPS]), [X2 - 5, CORPS], [X2 - 2.4, CORPS - 0.6], [X2 - 0.6, CORPS - 2.6], [X2, CORPS - 5]], 96), M.corps()],
+    [tour([[X1, 31], [X1, CORPS - 1.5], [X1 + 1.5, CORPS - 0.15], [X1 + 2.2, CORPS], ...[0.2, 0.4, 0.6, 0.8].map((t) => [X1 + (X2 - X1) * t, CORPS]), [X2 - 5, CORPS], [X2 - 2.4, CORPS - 0.6], [X2 - 0.6, CORPS - 2.6], [X2, CORPS - 5]], 96), M.corps()],
     // Portée claire à pans (faces planes et arêtes droites sur la photo), puis bout rond, plus mince et sombre.
     [placer(six, (X2 - 6) * MM, 0, 0), M.clair()],
     [tour([[X3 - 4, BOUT.r], [X3 + 40, BOUT.r], [L - 4.6, BOUT.r], [L - 4.2, BOUT.r - 0.2], [L - 0.5, BOUT.r - 3.6], [L, BOUT.r - 4.2]], 48), M.sombre()],
