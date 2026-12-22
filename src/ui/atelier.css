@@ -113,9 +113,9 @@
 .tmore:hover { color: var(--accent-text); }
 .tmore.l { left: 1px; border-radius: var(--radius) 0 0 var(--radius); }
 .tmore.r { right: 1px; border-radius: 0 var(--radius) var(--radius) 0; }
-.tgroup.more-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent); }
-.tgroup.more-l { -webkit-mask-image: linear-gradient(90deg, transparent, #000 44px); mask-image: linear-gradient(90deg, transparent, #000 44px); }
-.tgroup.more-l.more-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent); }
+.tgroup.more-r, .dock.more-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent); }
+.tgroup.more-l, .dock.more-l { -webkit-mask-image: linear-gradient(90deg, transparent, #000 44px); mask-image: linear-gradient(90deg, transparent, #000 44px); }
+.tgroup.more-l.more-r, .dock.more-l.more-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent); }
 @container stage (max-width: 599px) {
   .tools { left: 8px; right: 8px; }
   .tscroll { flex: 1 1 100%; }
@@ -395,8 +395,11 @@ body.page-open .workspace .resizer { display: none; }
   .dock { left: 8px; right: 8px; top: auto; bottom: 8px; max-height: none; flex-direction: row; align-items: center; padding: 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
   .dock::-webkit-scrollbar { display: none; }
   .dock-t { display: none; }
-  .dock-list { flex-direction: row; }
-  .dock .tbtn.ftool { width: auto; min-width: 70px; min-height: 52px; padding: 5px 6px; flex: none; }
+  /* Les boutons se partagent la rangée (libellé sur deux lignes au besoin) ; trop nombreux, elle défile et son bord s'estompe. */
+  .dock-list { flex: 1 1 auto; min-width: min-content; flex-direction: row; }
+  .dock .tbtn.ftool { width: auto; min-width: auto; min-height: 52px; padding: 5px 4px; flex: 1 0 64px; }
+  /* Le cartouche au-dessus de la rangée, jamais dessous : son numéro de dessin se lit, sa page s'ouvre. */
+  #stage.has-dock .titleblock { bottom: calc(var(--dock-h, 0px) + 14px); }
   #stage.has-dock .sidepanel { bottom: calc(var(--dock-h, 0px) + 14px); height: min(46%, calc(100% - var(--tools-bottom, 8px) - var(--dock-h, 0px) - 22px)); }
   #stage.has-dock .hint { display: none; }
 }
