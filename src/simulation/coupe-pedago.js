@@ -18,9 +18,10 @@
 //  - maj(o) à chaque image, après la caméra et avant le rendu ; apres() juste après le rendu ;
 //  - rects() : places à laisser libres (repère des calques) ; montrer(on) ; liberer().
 import * as THREE from 'three';
+import { ECART_U, avanceReglage, SERRE } from './coupe-coups.js'; // (écart)
 import { esc } from './outils.js';
 import { POSE } from './pression-eau.js';
-import { COUPS, avanceEclat, creerEclats, eclatVerrous, ECART_U, avanceReglage, SERRE } from './coupe-coups.js';
+import { COUPS, avanceEclat, creerEclats, eclatVerrous } from './coupe-coups.js';
 
 const PROTO = THREE.Material.prototype;
 const TAU = 2 * Math.PI;
