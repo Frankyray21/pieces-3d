@@ -446,6 +446,8 @@ const V14 = orificesVerin([3.28, 1.98, ZB], [4.71, 1.81, ZB], inch(4.5), 0.24);
 // Vérin d'avance 3 × 41 po (P014, repère 9) dans le mât : fond vers l'arrière en TABLE_X − 1,15, tige ancrée à
 // l'avant ; ses deux orifices sont groupés près du fond (orifice du fond et bloc du tube rigide), tournés vers la
 // table (+y du mât = +z machine).
+// Boyau de la section 1, orifice B, du banc de positionnement : il monte entre le dos du banc et le montant du bras, puis file vers l'avant.
+const HAUT_1B = [[3.29, 1.44, 0.38], [3.38, 1.5, 0.365], [3.6, 1.46, 0.33], [3.9, 1.34, 0.3]];
 const VFEED = (() => {
   const xf = TABLE_X - 1.15, r = inch(1.5), y = -0.015; // (FEED_Y de P014)
   return [xf + r * 1.05, xf + 0.1].map((x, i) => ({ p: mat3(x, y + (i ? 0.075 : r * 1.48 - 0.006), 0), d: matDir(0, 1, 0) })); // (6 mm : le raccord s'assoit sur le bossage du fût)
@@ -665,7 +667,9 @@ export function boyauxTete(api, opts = {}) {
       [3, 'A', trou(1, 1), 'rotation de table'], [3, 'B', trou(1, 0), 'rotation de table']].forEach(([k, c, h, nom]) => {
       // (raccord de cloison dans le trou de la plaque, écrou de l'autre côté)
       const r0 = CHEMIN_BANC(k, c), a = r0.at(-1);
-      R(`banc ${k + 1}${c} → ${nom} (support de boyaux P010)`, PP[`banc.${k + 1}.${c}`], priseDe(add(h, mul(nP, -EP010)), mul(nP, -1)), [...r0, [4.3, a[1] + 0.012, a[2]], [4.55, (a[1] + h[1]) / 2 + 0.02, (a[2] + h[2]) / 2]], 0.011);
+      // (section 1, orifice B du dos : le montant du bras est à 5 cm ; coude vers le haut, le boyau passe entre les deux)
+      const r1 = k === 0 && c === 'B' ? HAUT_1B : r0;
+      R(`banc ${k + 1}${c} → ${nom} (support de boyaux P010)`, PP[`banc.${k + 1}.${c}`], priseDe(add(h, mul(nP, -EP010)), mul(nP, -1)), [...r1, [4.3, a[1] + 0.012, a[2]], [4.55, (a[1] + h[1]) / 2 + 0.02, (a[2] + h[2]) / 2]], 0.011, r1 === r0 ? {} : { versA: [0, 1, 0] });
       g.add(oriente(S.nut(0.026, 0.009, 'zinc'), add(h, mul(nP, EP010 + 0.0045)), nP));
     });
   }
@@ -753,4 +757,4 @@ function chaine(api, a, b, d) {
 export const ORIFICES = { MOT22, CHUCK, CLAMP, BROCHE, VFEED, QPL, T20, EAU: PM.triplex_refoulement, CHEMIN_EAU };
 export const OUTILS = { boyau, relier, priseDe, prisePlaque, collier, lien, lienNappe, oriente, adaptateur, coude, chaine, sertis, prise, surCourbe };
 // Orifices du bras en transport (boyaux internes du bras, retracés pour la position de forage dans boyaux-forage.js).
-export const ORIFICES_BRAS = { YGI8, SWIVEL, SELECT, YGI9, DIR_YGI9, PASSAGE, DIR_TETE_Y, ZB, orificesVerin, cheminBanc: CHEMIN_BANC, banc: (k, c) => PP[`banc.${k + 1}.${c}`], tete, w };
+export const ORIFICES_BRAS = { HAUT_1B, YGI8, SWIVEL, SELECT, YGI9, DIR_YGI9, PASSAGE, DIR_TETE_Y, ZB, orificesVerin, cheminBanc: CHEMIN_BANC, banc: (k, c) => PP[`banc.${k + 1}.${c}`], tete, w };

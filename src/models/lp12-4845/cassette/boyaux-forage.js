@@ -306,11 +306,12 @@ function boyauxBras(api, g, K) {
     const n = Dn('glissiere', nP);
     [[0, 'A', trou(0, 3)], [0, 'B', trou(0, 2)], [3, 'A', trou(1, 1)], [3, 'B', trou(1, 0)]].forEach(([k, c, h0], i) => {
       const h = P('glissiere', h0);
-      const debut = k ? [...chute(k, c, -0.1), [4.43, 0.84 - i * 0.012, 0.0 - i * 0.025]] : [...chute(k, c, 0), [4.45, 0.95, 0.2 - i * 0.025], [4.5, 0.84 - i * 0.012, 0.0 - i * 0.025]];
+      const monte = k === 0 && c === 'B'; // (coude vers le haut : voir HAUT_1B, boyaux.js)
+      const debut = k ? [...chute(k, c, -0.1), [4.43, 0.84 - i * 0.012, 0.0 - i * 0.025]] : [...(monte ? [...OB.HAUT_1B, ...chute(k, c, 0).slice(-3)] : chute(k, c, 0)), [4.45, 0.95, 0.2 - i * 0.025], [4.5, 0.84 - i * 0.012, 0.0 - i * 0.025]];
       const pts = [...debut, [4.62, 0.83 - i * 0.012, -0.36 - i * 0.025],
         [h[0] - 0.24, 0.95 + i * 0.02, h[2] + 0.06], add(h, add(mul(n, -0.16), [0, -0.03, 0]))];
       // (raccord de cloison dans le trou de la plaque, écrou de l'autre côté)
-      R(`banc ${k + 1}${c} → ${k ? 'rotation de table' : 'longitudinal 4A / 4B'} (support de boyaux P010)`, OB.banc(k, c), priseDe(add(h, mul(n, -0.004)), mul(n, -1)), pts, 0.011);
+      R(`banc ${k + 1}${c} → ${k ? 'rotation de table' : 'longitudinal 4A / 4B'} (support de boyaux P010)`, OB.banc(k, c), priseDe(add(h, mul(n, -0.004)), mul(n, -1)), pts, 0.011, monte ? { versA: haut } : {});
       g.add(U.oriente(api.S.nut(0.026, 0.009, 'zinc'), add(h, mul(n, 0.0085)), n));
     });
   }

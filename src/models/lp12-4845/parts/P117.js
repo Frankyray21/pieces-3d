@@ -335,13 +335,15 @@ export default function P117(api) {
   const yC = 1.24; // dessus du couvercle du caisson avant gauche (P028)
   const B9 = { c: [-0.93, yC + 0.03, -0.91], s: [0.14, 0.06, 0.08] };
   const B13 = { c: [-0.61, yC + 0.035, -0.905], s: [0.13, 0.07, 0.09] }; // (à 18,5 cm du bloc 9 : la place des boyaux 69 et 70 entre les deux)
+  // Corps des blocs 9 et 13 : 4 mm devant la tôle du coffre (P047) qu'ils traversent, sinon les deux faces papillotent.
+  const saillie = ({ c, s }) => [[c[0], c[1], c[2] - 0.002], [s[0], s[1], s[2] + 0.004]];
   {
-    const g = group(bloc(B9.c, B9.s, 'castAlu', []));
+    const g = group(bloc(...saillie(B9), 'castAlu', []));
     for (let k = 0; k < 4; k++) g.add(electrovalve([B9.c[0] - 0.051 + k * 0.034, B9.c[1] + 0.03, B9.c[2]], [0, 1, 0], { r: 0.0155 }));
     api.part('9', g, [0, 0.25, -0.1]);
   }
   {
-    const g = group(bloc(B13.c, B13.s, 'castAlu', []));
+    const g = group(bloc(...saillie(B13), 'castAlu', []));
     // Clapets et limiteur (cartouches sans bobine), étiquette.
     for (const dx of [-0.035, 0, 0.035]) g.add(electrovalve([B13.c[0] + dx, B13.c[1] + 0.035, B13.c[2] + 0.015], [0, 1, 0], { bobine: false }));
     api.part('13', g, [0, 0.25, -0.1]);
@@ -634,7 +636,8 @@ export default function P117(api) {
       ? [[2.32, 0.718, s * 0.598], [o.A.p[0] - s * 0.04, 0.708, s * 0.6], [o.A.p[0] + s * 0.06, 0.708, s * 0.565], ...(s < 0 ? [[2.655, 0.707, -0.545]] : [])] // (sous le câble du capteur de vitesse, y = 0,73)
       : [[2.32, 0.725, s * 0.55]];
     boyau(rA, 12, sa, court(mot[`av${s}A`], 0.04), [...avant(s, zo[0], zv[0], dyA), ...fin(s > 0)]);
-    boyau(rB, 12, sb, court(mot[`av${s}B`], 0.04), [...avant(s, zo[1], zv[1], dyB), ...fin(s < 0)]);
+    // (62 et 64, référence H611 au lieu de H609 : bout serti coudé à 90° vers l'avant, il n'y a pas 6 cm au-dessus de l'orifice)
+    boyau(rB, 12, { ...sb, vers: [1, 0, 0] }, court(mot[`av${s}B`], 0.04), [...avant(s, zo[1], zv[1], dyB), ...fin(s < 0)]);
   }
   // Allées du coffre gauche du capot de transmission (P047, ligne 4) vers l'ouverture basse de sa tôle avant : les boyaux
   // partis des blocs 9 et 13 (couvercle du caisson) et de la tôle de traversée montent sous le dessus du coffre, le
@@ -723,7 +726,8 @@ export default function P117(api) {
   boyau(70, 10, t13, e9.D);
   boyau(70, 10, t13.branch, { ...e9.D2, vers: [0, 0, 1] }, [[-0.72, 1.262, -0.78], [-0.79, 1.27, -0.78]]);
   // 104, 110 — manomètre et retour de gavage (traversées de la tôle) ; 79 / 80 — coupleurs de remorquage ; 81, 95, 107.
-  boyau(104, 6, e13.PGP, tvG.bas, [[-0.65, 1.37, -0.82], [-0.75, 1.37, -0.82], [-0.95, 1.33, -0.88], [COL[1], 1.32, RANG[1]]]);
+  // (104 : par-dessus le bloc 13, le long du bloc 9 côté intérieur, puis sous la tôle arrière du coffre, avec 79 à 81)
+  boyau(104, 6, e13.PGP, tvG.bas, [[-0.66, 1.4, -0.848], [-0.72, 1.385, -0.848], [-0.8, 1.3, -0.84], [-0.86, 1.24, -0.835], [-0.92, 1.225, -0.85], [-0.975, 1.224, -0.862], [-1.005, 1.228, -0.878], [-1.028, 1.25, -0.893]]);
   boyau(110, 10, { ...e13.TGP, vers: [0, 0, 1] }, tvR.bas, [[-0.52, 1.29, -0.78], [-0.62, 1.32, -0.74], [-0.95, 1.33, -0.75], [COL[0], 1.32, RANG[4]]]);
   // (79, 80, 81 le long du bloc 9, côté intérieur de la rangée des bobines et de leurs fiches DIN du faisceau P077)
   boyau(79, 6, e13.A, km1, [[-0.72, 1.36, -0.88], [-0.95, 1.345, -0.876], [COL[0], 1.32, RANG[2]]]);
