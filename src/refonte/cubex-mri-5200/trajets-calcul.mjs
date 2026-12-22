@@ -1,6 +1,7 @@
 // Calcul des trajets de boyaux (hors ligne ; le navigateur ne lit que trajets.js).
 //   node src/refonte/cubex-mri-5200/trajets-calcul.mjs [motif] : recalcule tous les boyaux, ou ceux dont l'identifiant contient le motif.
 //   … --raidir [motif] : garde les trajets en place et ne fait que les assouplir (dernière étape).
+//   … --controle : n'écrit rien ; relève, sur les courbes dessinées, les boyaux qui coupent une pièce, s'y enfoncent ou se rentrent dedans.
 // 1. machine sans boyaux, mais avec tous les raccords : champ de distance (cellules de 12,5 mm) ;
 // 2. chemin le plus court de raccord à raccord, qui longe les tôles et les boyaux déjà posés (faisceaux) ;
 // 3. corde : longueur fixe, courbure limitée, gravité, contact exact avec les triangles de la machine et entre boyaux ;
@@ -12,7 +13,7 @@ import B from './index.js';
 import { liste, bouts, trace, LIENS } from './boyaux.js';
 import { TRAJETS } from './trajets.js';
 
-const args = process.argv.slice(2), RAIDIR = args[0] === '--raidir' && !!args.shift(), motif = args[0] ? new RegExp(args[0]) : /./, T0 = Date.now(), dit = (...a) => console.log(`${((Date.now() - T0) / 1000).toFixed(1)} s`, ...a);
+const args = process.argv.slice(2), CONTROLE = args.includes('--controle'), RAIDIR = args[0] === '--raidir' && !!args.shift(), motif = args[0] ? new RegExp(args[0]) : /./, T0 = Date.now(), dit = (...a) => console.log(`${((Date.now() - T0) / 1000).toFixed(1)} s`, ...a);
 const SOL = 0.02;
 const m = buildProcedural(B, 'F04', { boyaux: 'raccords' }); m.root.updateMatrixWorld(true);
 // ---- triangles de la machine (repère de la machine, sans le relevé SOL)
@@ -166,6 +167,16 @@ const echL = (pts, pas) => {
   const n = Math.max(8, Math.round(s.at(-1) / pas)), l = []; let j = 1; for (let i = 0; i <= n; i++) { const t = (s.at(-1) * i) / n; while (j < s.length - 1 && s[j] < t) j++; const f = (t - s[j - 1]) / (s[j] - s[j - 1] || 1); l.push(q[j].map((v, k) => q[j - 1][k] + (v - q[j - 1][k]) * f)); } return l;
 };
 const ech = (pts, pas) => { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'centripetal'), n = Math.max(8, Math.round(c.getLength() / pas)); c.arcLengthDivisions = 400; return c.getSpacedPoints(n).map((v) => [v.x, v.y, v.z]); };
+if (CONTROLE) {
+  const F = (v) => v.map((x) => x.toFixed(2)).join(','), T = L.map((b) => { const c = new THREE.CatmullRomCurve3(trace(b).map((v) => new THREE.Vector3(...v)), false, 'centripetal'); c.arcLengthDivisions = 1200; return { b, q: c.getSpacedPoints(Math.round(c.getLength() / (0.6 * b.r))).map((v) => [v.x, v.y, v.z]) }; });
+  let nT = 0, nP = 0; const serre = [];
+  for (const { b, q } of T) { const r = b.r, tv = []; let enf = 0, oe = null, rc = 1e9, or = null;
+    for (let i = 10; i < q.length - 11; i++) { const l = voisins(...q[i], r + 0.02); if (l?.length) { if (coupe(...q[i], ...q[i + 1], l)) tv.push(q[i]); const e = ecarter([...q[i]], 0, r, l); if (e > enf) { enf = e; oe = q[i]; } } }
+    for (let i = 4; i < q.length - 4; i++) { const d = (u, v) => Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]), l1 = d(q[i - 4], q[i]), l2 = d(q[i], q[i + 4]), l3 = d(q[i - 4], q[i + 4]), s = (l1 + l2 + l3) / 2, A = Math.sqrt(Math.max(0, s * (s - l1) * (s - l2) * (s - l3))), R = A > 1e-10 ? (l1 * l2 * l3) / (4 * A) / r : 1e9; if (R < rc) { rc = R; or = q[i]; } }
+    serre.push(rc); if (tv.length) nT++; if (tv.length || enf > 0.3 * r || rc < 6) console.log(tv.length ? '✕' : ' ', b.id.padEnd(14), `r ${(r * 1000).toFixed(1)}`, tv.length ? ` TRAVERSE en ${F(tv[0])}` : '', enf > 0.3 * r ? ` enfoncé de ${(enf * 1000).toFixed(1)} mm en ${F(oe)}` : '', rc < 6 ? ` courbe ${rc.toFixed(1)} r en ${F(or)}` : ''); }
+  for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const A = T[i], C = T[j], R = A.b.r + C.b.r; let m = 1e9, o = null; for (let u = 9; u < A.q.length - 9; u += 2) for (let v = 9; v < C.q.length - 9; v += 2) { const x = A.q[u], y = C.q[v]; if (Math.abs(x[0] - y[0]) > R || Math.abs(x[1] - y[1]) > R) continue; const d = Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); if (d < m) { m = d; o = x; } } if (m < 0.72 * R) { nP++; console.log('✕', A.b.id, 'dans', C.b.id, `de ${((R - m) * 1000).toFixed(1)} mm en ${F(o)}`); } }
+  dit(T.length, 'boyaux ;', nT, 'traversent ;', nP, 'paires se rentrent dedans ; courbe d’au moins 8 rayons :', serre.filter((x) => x >= 8).length, '; de 6 à 8 :', serre.filter((x) => x >= 6 && x < 8).length, '; moins de 6 :', serre.filter((x) => x < 6).length); process.exit(0);
+}
 /** Points d'un trajet en place, gardés tels quels, avec des points de la même courbe entre eux. */
 const entre = (pts, pas) => { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'centripetal'), N = pts.length - 1, l = []; for (let i = 0; i < N; i++) { const k = Math.max(1, Math.round(Math.hypot(...pts[i].map((v, j) => v - pts[i + 1][j])) / pas)); for (let j = 0; j < k; j++) l.push(c.getPoint((i + j / k) / N).toArray()); } l.push([...pts[N]]); return l; };
 // d'abord les boyaux gardés (déjà calculés), puis les autres, du plus gros au plus petit dans l'ordre de la liste
@@ -210,7 +221,8 @@ const cle = (i, j, k) => i + 400 * (j + 400 * k), hc = 0.06;
 function entreBoyaux(cs, force) {
   const cases = new Map(); cs.forEach((c, ci) => { for (let i = 0; i < c.n; i++) { const q = cle(Math.floor((c.p[3 * i] + 3) / hc), Math.floor((c.p[3 * i + 1] + 1) / hc), Math.floor((c.p[3 * i + 2] + 2) / hc)); let l = cases.get(q); if (!l) cases.set(q, (l = [])); l.push(ci, i); } });
   cs.forEach((c, ci) => { if (c.fixe) return; for (let i = 0; i < c.n; i++) { const x = Math.floor((c.p[3 * i] + 3) / hc), y = Math.floor((c.p[3 * i + 1] + 1) / hc), z = Math.floor((c.p[3 * i + 2] + 2) / hc); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let d = -1; d <= 1; d++) { const l = cases.get(cle(x + a, y + b, z + d)); if (!l) continue; for (let q = 0; q < l.length; q += 2) { const cj = l[q], j = l[q + 1], o = cs[cj]; if (cj < ci && !o.fixe) continue; if (cj === ci && Math.abs(i - j) * c.seg < 5 * c.b.r) continue; if (cj === ci && j < i) continue;
-    const dx = c.p[3 * i] - o.p[3 * j], dy = c.p[3 * i + 1] - o.p[3 * j + 1], dz = c.p[3 * i + 2] - o.p[3 * j + 2], R = (c.b.r + o.b.r) * 1.07, l2 = dx * dx + dy * dy + dz * dz; if (l2 >= R * R || l2 < 1e-12) continue; const li = Math.sqrt(l2), f1 = c.tenu?.[i] ? 0 : 1, f2 = o.fixe || o.tenu?.[j] ? 0 : 1; if (!f1 && !f2) continue; const s = (force * (R - li)) / li / (f1 + f2); if (f1) { c.p[3 * i] += dx * s; c.p[3 * i + 1] += dy * s; c.p[3 * i + 2] += dz * s; } if (f2) { o.p[3 * j] -= dx * s; o.p[3 * j + 1] -= dy * s; o.p[3 * j + 2] -= dz * s; } } } } });
+    let dx = c.p[3 * i] - o.p[3 * j], dy = c.p[3 * i + 1] - o.p[3 * j + 1], dz = c.p[3 * i + 2] - o.p[3 * j + 2], s1 = 0; if (j + 1 < o.n) { const ex = o.p[3 * j + 3] - o.p[3 * j], ey = o.p[3 * j + 4] - o.p[3 * j + 1], ez = o.p[3 * j + 5] - o.p[3 * j + 2]; s1 = Math.max(0, Math.min(1, (dx * ex + dy * ey + dz * ez) / (ex * ex + ey * ey + ez * ez || 1e-12))); dx -= s1 * ex; dy -= s1 * ey; dz -= s1 * ez; }   // point le plus proche du chaînon j
+    const R = (c.b.r + o.b.r) * 1.07, l2 = dx * dx + dy * dy + dz * dz; if (l2 >= R * R || l2 < 1e-12) continue; const li = Math.sqrt(l2), f1 = c.tenu?.[i] ? 0 : 1, f2 = o.fixe || o.tenu?.[j] ? 0 : 1; if (!f1 && !f2) continue; const s = (force * (R - li)) / li / (f1 + f2); if (f1) { c.p[3 * i] += dx * s; c.p[3 * i + 1] += dy * s; c.p[3 * i + 2] += dz * s; } if (f2) for (const [jj, u] of [[j, 1 - s1], [j + 1, s1]]) { if (!u || o.tenu?.[jj]) continue; o.p[3 * jj] -= dx * s * u; o.p[3 * jj + 1] -= dy * s * u; o.p[3 * jj + 2] -= dz * s * u; } } } } });
 }
 const actifs = cordes.filter((c) => !c.fixe), TOURS = 320, LIBRE = 110, FIN = 70, RAIDE = +(process.env.RAIDE ?? 160);
 /** Rayon de courbure (en rayons de boyau) au nœud i, mesuré sur deux chaînons de chaque côté. */
@@ -222,7 +234,7 @@ for (let t = RAIDIR ? TOURS : 0; t < TOURS + RAIDE; t++) {
   const raide = t >= TOURS, fin = t > TOURS - FIN, debut = t < LIBRE;   // raide : longueur rendue libre, les ondulations courtes s'effacent
   for (const c of actifs) {
     if (t === LIBRE) c.L0 = (longueur(c) * (c.b.mou ?? 1.015)) / (c.n - 1);
-    if (raide) c.L0 = longueur(c) / (c.n - 1);
+    if (raide) { c.L0 = longueur(c) / (c.n - 1); c.Lr ??= c.L0 * 1.01; }   // un boyau peut raccourcir, pas s'allonger
     const { p, n, tenu, b } = c, r = b.r, seg = c.seg, courbe = b.courbe ?? 9.5, lib = debut ? seg * 0.97 : c.L0;
     if (t % 6 === 0 || !c.tri) { c.sain ??= Float64Array.from(p); c.tri = []; for (let i = 0; i < n; i++) c.tri.push(tenu[i] ? null : voisins(p[3 * i], p[3 * i + 1], p[3 * i + 2], r + 0.017)); }
     if (!debut && !fin && !b.leger) for (let i = 0; i < n; i++) if (!tenu[i]) p[3 * i + 1] -= 0.0011;
@@ -230,7 +242,7 @@ for (let t = RAIDIR ? TOURS : 0; t < TOURS + RAIDE; t++) {
     c.av ??= new Float64Array(p.length);
     for (let it = 0; it < 4; it++) {
       c.av.set(p);
-      if (!debut && !raide) for (let i = 0; i < n - 1; i++) { const a = 3 * i, dx = p[a + 3] - p[a], dy = p[a + 4] - p[a + 1], dz = p[a + 5] - p[a + 2], l = Math.hypot(dx, dy, dz) || 1e-9, f1 = tenu[i] ? 0 : 1, f2 = tenu[i + 1] ? 0 : 1; if (!f1 && !f2) continue; const s = (0.8 * (l - c.L0)) / l / (f1 + f2); if (f1) { p[a] += dx * s; p[a + 1] += dy * s; p[a + 2] += dz * s; } if (f2) { p[a + 3] -= dx * s; p[a + 4] -= dy * s; p[a + 5] -= dz * s; } }
+      if (!debut && (!raide || c.L0 > c.Lr)) for (let i = 0; i < n - 1; i++) { const a = 3 * i, dx = p[a + 3] - p[a], dy = p[a + 4] - p[a + 1], dz = p[a + 5] - p[a + 2], l = Math.hypot(dx, dy, dz) || 1e-9, f1 = tenu[i] ? 0 : 1, f2 = tenu[i + 1] ? 0 : 1; if (!f1 && !f2) continue; const s = (0.8 * (l - (raide ? c.Lr : c.L0))) / l / (f1 + f2); if (f1) { p[a] += dx * s; p[a + 1] += dy * s; p[a + 2] += dz * s; } if (f2) { p[a + 3] -= dx * s; p[a + 4] -= dy * s; p[a + 5] -= dz * s; } }
       const w = debut || raide ? 0.6 : 0.4;   // poutre (différences quatrièmes) : lisse sans raccourcir
       for (let i = 1; i < n - 1; i++) if (!tenu[i]) for (let k = 0; k < 3; k++) { const a = 3 * i + k; if (i > 1 && i < n - 2) p[a] += w * ((4 * (p[a - 3] + p[a + 3]) - p[a - 6] - p[a + 6]) / 6 - p[a]) + (t < 80 ? 0.3 : t < LIBRE ? 0.06 : 0) * ((p[a - 3] + p[a + 3]) / 2 - p[a]); else p[a] += w * ((p[a - 3] + p[a + 3]) / 2 - p[a]); }
       for (const e of [13, 9, 6, 4, 3, 2]) { if (e > n - 1) continue; for (let i = 0; i + e < n; i++) { let ar = 0; for (let k = i; k < i + e; k++) ar += tenu[k] && tenu[k + 1] ? seg : lib; const an = ar / (2 * courbe * r); if (an > 1.4) continue; const c0 = 2 * courbe * r * Math.sin(an), a = 3 * i, q = a + 3 * e, dx = p[q] - p[a], dy = p[q + 1] - p[a + 1], dz = p[q + 2] - p[a + 2], l = Math.hypot(dx, dy, dz) || 1e-9; if (l >= c0) continue; const f1 = tenu[i] ? 0 : 1, f2 = tenu[i + e] ? 0 : 1; if (!f1 && !f2) continue; const s = (l - c0) / l / (f1 + f2); if (f1) { p[a] += dx * s; p[a + 1] += dy * s; p[a + 2] += dz * s; } if (f2) { p[q] -= dx * s; p[q + 1] -= dy * s; p[q + 2] -= dz * s; } } }

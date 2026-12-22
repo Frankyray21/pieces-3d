@@ -36,7 +36,9 @@ Le modèle SolidWorks n'a servi qu'aux cotes ; aucune de ses surfaces n'est repr
 ## Boyaux (F04 rep. 9, F09 rep. 17 et 23)
 
 106 boyaux d'orifice à orifice : `boyaux.js` dit qui va où, `trajets.js` donne les parcours. Après un changement de position d'une
-pièce : `node src/refonte/cubex-mri-5200/trajets-calcul.mjs` (une minute ; un motif ne recalcule que certains boyaux).
+pièce : `node src/refonte/cubex-mri-5200/trajets-calcul.mjs` (deux minutes ; un motif ne recalcule que certains boyaux), puis
+la même commande avec `--controle` : elle relève ce qui coupe une pièce, s'y enfonce ou rentre dans un autre boyau. État actuel :
+aucune traversée, aucun boyau dans un autre, 105 courbes sur 106 à 6 rayons ou plus, dont 71 à 8 rayons ou plus.
 
 | Circuit | Source |
 | --- | --- |
@@ -46,6 +48,7 @@ pièce : `node src/refonte/cubex-mri-5200/trajets-calcul.mjs` (une minute ; un m
 | Rangs du banc 16 : avance lente, plaque de retenue, air, centreur, pompe à eau, avance rapide, rotation | F19, étiquettes des photos |
 | Plaque 19 : douze trous = six fonctions du mât à deux lignes ; plaque 20 : quatre trous = avance et rotation | F08, compte exact des trous |
 | Valve de séquence 8 en dérivation sur l'avance lente, puis bloc 13 de retenue et réservoir | F19 (44, 45) |
+| Refoulement du compresseur (F09 rep. 17) : droit devant chaque culasse, en crosse vers les trois entrées du collecteur 8 de F08 | dessin F09 (trois boyaux dessinés, un seul en liste) |
 | Moteurs de rotation en parallèle : arceaux par-dessus le raccord tournant, boucles vers le support 7, console 23, gaine spirale | photo de la tête |
 | Air de forage 2 po en deux longueurs : clapet 2 → anneau de la console 23 → raccord tournant | F21 (33, qté 2), photo |
 | Piston à cannelures : valve 18 → coude 5 de la tête, attaché au boyau d'air | F21 (2, 9) |

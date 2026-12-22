@@ -104,7 +104,7 @@ export function reseau() {
   const cote = (u, y, v, s = -1) => { const [x, z] = uv(u, v); return [x, y, s * z]; }, dirU = (s) => [0.454, 0, s * 0.891];
   const ligne = (nom, k, i, h, conso) => AB.forEach((c, j) => { const [dev, der] = h19(h, j); b(`${nom}-${c}`, Or(k, c, i), der, R6, { portes: place([0, 1, 2, 3, 4, 7, 8, 9, 10, 11, 14, 15][2 * h + j]) }); conso(dev, c, j); });
   ligne('coin', 1, 1, 0, (q, c, j) => { // plaque de retenue : deux petits vérins 6 de la table gauche
-    const o = (k) => surMat(cote(k * 0.0895, 0.3445, [0.244, 0.208][j]), dirU(-1).map((v) => -k * v)), [a, d] = T1(o(-1), R4, dirMat([0.891, 1, 0.454]), dirMat([-0.891, 1, -0.454])); b(`coin-m-${c}`, q, a, R4); b(`coin2-m-${c}`, d, o(1), R4, { versB: d.d.toArray(), arche: 0.68 }); });
+    const o = (k) => surMat(cote(k * 0.0895, 0.3445, [0.244, 0.208][j]), dirU(-1).map((v) => -k * v)), [a, d] = T1(o(-1), R4, dirMat([0.891, 1, 0.454]), dirMat(j ? haut : [-0.891, 1, -0.454])); b(`coin-m-${c}`, q, a, R4); b(`coin2-m-${c}`, d, o(1), R4, { versB: d.d.toArray(), arche: 0.68 }); });
   ligne('centr', 1, 3, 1, (q, c, j) => { const o = (s) => surMat(cote(0, 0.326, [0.2696, 0.2417][j], s), haut), [a, d] = T1(rallonge(O, o(-1), 0.06, R4), R4, dirMat(haut), dirMat(dirU(-1).map((v) => -v))); b(`centr-m-${c}`, q, a, R4); b(`centr2-m-${c}`, d, o(1), R4); });
   const tb = (s, j) => { const k = [0.2, 0.6][j]; return surMat([-0.157 + 0.173 * k, 0.274, s * (0.14 + 0.255 * k)], haut); };
   ligne('table', 0, 4, 2, (q, c, j) => { // vérins de table 20 en parallèle : A par l'intérieur du pied de mât, B par-derrière
