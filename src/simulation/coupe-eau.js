@@ -24,7 +24,9 @@ const N_PASSAGES = 8, DEMI_PASSAGE = 0.09, H_PASSAGE = 0.009;
 // Couleurs (valeurs non validées, à l'œil) : eau propre bleue ; en direct, grise claire (François, 2026-12-17) ; chargée de
 // boue de roc : gris-brun.
 export const EAU_PROPRE = COULEURS_EAU.bleu, EAU_CLAIRE = new THREE.Color(0x9fb0ba);
-export const EAU_SALE = new THREE.Color(0x8c7458), EAU_SALE_VIVE = new THREE.Color(0xd8c3a2);
+export const EAU_SALE = new THREE.Color(0x8c7458), EAU_SALE_VIVE = new THREE.Color(0xbba27f);
+// entre les deux : gris-vert (le mélange direct du bleu et du brun tirait sur le mauve)
+export const EAU_TROUBLE = new THREE.Color(0x6f8a88);
 const VIF_PROPRE = new THREE.Color(0x63bcff), VIF_CLAIR = new THREE.Color(0xf2f7fa);
 
 // Vitesses à l'écran (unités de scène par seconde, débit plein ; valeurs non validées, à l'œil) : même temps entre deux
@@ -74,7 +76,12 @@ export const adoucirSections = (S, n = 4) => adoucirMilieu(S.map((q) => [...q.a,
 /** Matière de la nappe (eau-forage.js) : l'eau qui remonte y prend la vraie teinte de la boue (gris-brun), pas un bleu terni. */
 export function salir(m) {
   m.uniforms.uBoue = { value: EAU_SALE }; m.uniforms.uBoueVive = { value: EAU_SALE_VIVE };
-  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('mix(uBleu, uBoue, 0.7)', 'uBoue').replace('0.6 * vBoue', '0.9 * vBoue'); };
+  m.onBeforeCompile = (sh) => {
+    const t = EAU_TROUBLE, trouble = `vec3(${t.r.toFixed(4)}, ${t.g.toFixed(4)}, ${t.b.toFixed(4)})`;
+    sh.fragmentShader = sh.fragmentShader
+      .replace('base = mix(base, mix(uBleu, uBoue, 0.7), vBoue);', `base = mix(mix(base, ${trouble}, vBoue), mix(${trouble}, uBoue, vBoue), vBoue);`)
+      .replace('0.6 * vBoue', '0.9 * vBoue');
+  };
 }
 
 /** Écart du tube intérieur dans le plan de coupe (repère du carottier, à l'écran) : bords a (boîtier d'arrache-carotte, puis
@@ -116,10 +123,10 @@ export function creerEauFond({ R, ALLONGE, L_TUBE, basse = false }) {
 
   const communs = {
     uT: { value: 0 }, uOpacite: { value: 0 }, uPhi: { value: 0 }, uTors: { value: 0 }, uFerme: { value: new THREE.Vector2(0, -1) },
-    uCollet: { value: -1e9 }, uLoin: { value: -8 }, uCharge: { value: 1 }, uPx: { value: 1 },
-    uPropre: { value: EAU_PROPRE.clone() }, uVif: { value: VIF_PROPRE.clone() }, uSale: { value: EAU_SALE }, uSaleVif: { value: EAU_SALE_VIVE },
+    uCollet: { value: -1e9 }, uLoin: { value: -8 }, uCharge: { value: 1 }, uPx: { value: 1 }, uFlou: { value: 0 },
+    uPropre: { value: EAU_PROPRE.clone() }, uVif: { value: VIF_PROPRE.clone() }, uSale: { value: EAU_SALE }, uSaleVif: { value: EAU_SALE_VIVE }, uTrouble: { value: EAU_TROUBLE },
   };
-  // une seule source de programme pour les deux enveloppes (uSens : 1 descente, −1 retour)
+  // une seule source de programme pour les deux enveloppes (uRetour : 0 descente, 1 sortie et remontée)
   const matiere = (retour) => new THREE.ShaderMaterial({
     uniforms: { ...communs, uDevant: { value: 0 }, uDevantLoin: { value: 0 }, uDerriere: { value: 1 }, uRetour: { value: retour ? 1 : 0 } },
     vertexShader: `attribute float aTau;
@@ -154,6 +161,7 @@ uniform float uTors;
 uniform vec2 uFerme;
 uniform float uCollet;
 uniform float uCharge;
+uniform float uFlou;
 uniform float uPx;
 uniform float uDevant;
 uniform float uDevantLoin;
@@ -163,6 +171,7 @@ uniform vec3 uPropre;
 uniform vec3 uVif;
 uniform vec3 uSale;
 uniform vec3 uSaleVif;
+uniform vec3 uTrouble;
 varying float vTau;
 varying float vS;
 varying float vAngle;
@@ -212,26 +221,27 @@ void main() {
     float dA = abs(fract(ang + 0.5) - 0.5) * ${(TOUR / N_PASSAGES).toFixed(6)}; // rad du milieu du passage le plus proche
     float large = ${DEMI_PASSAGE.toFixed(4)} * 1.05 + 0.36 * smoothstep(0.06, 0.62, s); // le panache s'étale en montant
     float flou = 0.018 + 0.2 * smoothstep(0.05, 0.5, s);
-    float pan = 1.0 - smoothstep(large - flou, large + flou, dA);
-    float n1 = bruit(vec2(vAngle * 28.0 - uTors * 0.35 * s * 28.0 / ${TOUR.toFixed(4)}, t * 5.0), 28.0);
-    float n2 = ${basse ? '0.5' : `bruit(vec2(vAngle * 72.0 - uTors * 0.35 * s * 72.0 / ${TOUR.toFixed(4)}, t * 11.0 + 7.0), 72.0)`};
+    float pan = mix(1.0 - smoothstep(large - flou, large + flou, dA), 0.7, uFlou); // (rotation rapide : les panaches se fondent)
+    float n1 = bruit(vec2(vAngle * 28.0 - uTors * 0.35 * min(s, 2.0) * 28.0 / ${TOUR.toFixed(4)}, t * 5.0), 28.0);
+    float n2 = ${basse ? '0.5' : `bruit(vec2(vAngle * 72.0 - uTors * 0.35 * min(s, 2.0) * 72.0 / ${TOUR.toFixed(4)}, t * 11.0 + 7.0), 72.0)`};
     float nuage = 0.65 * n1 + 0.35 * n2; // volutes de boue, étirées dans le sens de l'eau
     // l'eau se charge : bleue au fond du passage, brune une fois sortie
     float sale = smoothstep(0.07, 0.46, s + 0.14 * (nuage - 0.5)) * uCharge;
     // filets clairs, longs et fins, dans le sens de l'eau
-    float traine = smoothstep(0.56, 0.86, bruit(vec2(vAngle * 64.0 - uTors * 0.35 * s * 64.0 / ${TOUR.toFixed(4)}, t * 2.0 + 3.0), 64.0) * 0.8 + 0.2 * nuage)
+    float traine = smoothstep(0.56, 0.86, bruit(vec2(vAngle * 64.0 - uTors * 0.35 * min(s, 2.0) * 64.0 / ${TOUR.toFixed(4)}, t * 2.0 + 3.0), 64.0) * 0.8 + 0.2 * nuage)
       * (1.0 - smoothstep(0.35, 0.9, fwidth(vAngle) * 64.0)) * (1.0 - smoothstep(0.35, 0.9, fwidth(vTau) * 2.0));
     float plein = mix(1.0, pan, prox);
-    float force = mix(0.22, 1.5, prox * (1.0 - 0.72 * smoothstep(0.08, 0.75, s)));
+    float force = mix(0.3, 1.7, prox * (1.0 - 0.6 * smoothstep(0.08, 0.75, s)));
     float nappe = 1.0 - exp(-force * (0.55 + 0.9 * nuage) * min(epais, 3.5) * 0.9);
-    a = 1.0 - (1.0 - nappe * plein) * (1.0 - 0.3 * traine * plein);
+    a = 1.0 - (1.0 - nappe * plein) * (1.0 - 0.22 * traine * plein);
     if (vFilm > 0.5) {
       // film sur la face de coupe : très mince entre la couronne et le roc, l'eau y file des passages vers la paroi
       float spir = 0.5 + 0.5 * sin(ang * 6.2832 * 3.0 + vTau * 9.0 - uT * 5.0);
       a = mix(0.12 + 0.34 * spir * spir * (0.4 + 0.6 * nuage), 0.5, pan);
       sale = clamp(mix(0.75, 0.12, pan) + 0.25 * smoothstep(0.02, 0.08, s), 0.0, 1.0) * uCharge;
     }
-    col = mix(mix(uPropre, uVif, 0.18 + 0.5 * traine), mix(uSale * (0.72 + 0.5 * nuage), uSaleVif, 0.7 * traine), sale);
+    vec3 propre = mix(uPropre, uVif, 0.18 + 0.5 * traine), brun = mix(uSale * (0.62 + 0.55 * nuage), uSaleVif, 0.7 * traine), trouble = uTrouble * (0.8 + 0.4 * nuage);
+    col = mix(mix(propre, trouble, sale), mix(trouble, brun, sale), sale);
   }
   a *= cote * uOpacite;
   if (a < 0.004) discard;
@@ -342,7 +352,7 @@ void main() {
     a = smoothstep(0.0, 0.012, s) * (1.0 - smoothstep(${(0.72 * PRES).toFixed(3)}, ${PRES.toFixed(3)}, s));
   } else {
     s = uFen + mod(aG.x * ${FENETRE.toFixed(2)} + uTD * v - uFen, ${FENETRE.toFixed(2)});
-    x = -s; r = rT; an = aG.y * ${TOUR.toFixed(6)} + uTors * 0.35 * s;
+    x = -s; r = rT; an = aG.y * ${TOUR.toFixed(6)} + uTors * 0.35 * min(s, 2.0);
     a = smoothstep(0.0, 0.5, s - uFen) * (1.0 - smoothstep(${(FENETRE - 0.9).toFixed(2)}, ${FENETRE.toFixed(2)}, s - uFen));
   }
   // entre le corps (couronne, puis alésoir et tube) et la paroi
@@ -354,9 +364,9 @@ void main() {
   vA = a * uDebris * uOpacite * mix(1.0, uDevant, devant) * step(uCollet, x) * step(uLoin, x);
   vec4 mv = modelViewMatrix * vec4(p3, 1.0);
   gl_Position = vA > 0.01 ? projectionMatrix * mv : vec4(2.0, 2.0, 2.0, 1.0);
-  // 4 à 11 mm à l'écran : poudre et petits éclats, moins de 2 mm de roc agrandis 7 fois (une couronne imprégnée fait une
-  // poudre fine ; valeur non validée), jamais sous 1,6 pixel
-  gl_PointSize = clamp((0.0035 + 0.0075 * aG.z * aG.z * aG.z) * uEch / max(-mv.z, 0.01), 1.6 * uPx, 22.0 * uPx);
+  // 5 à 14 mm à l'écran : poudre et petits éclats, au plus 2 mm de roc agrandis 7 fois (une couronne imprégnée fait une
+  // poudre fine ; valeur non validée), jamais sous 1,9 pixel
+  gl_PointSize = clamp((0.0045 + 0.0095 * aG.z * aG.z * aG.z) * uEch / max(-mv.z, 0.01), 1.9 * uPx, 22.0 * uPx);
 }`,
     fragmentShader: `varying float vA;
 varying vec4 vG;
@@ -372,7 +382,7 @@ void main() {
   }
   float a = vA * (1.0 - smoothstep(0.82, 1.0, d));
   if (a < 0.02) discard;
-  vec3 c = vG.w < 0.4 ? vec3(0.34, 0.30, 0.25) : vG.w < 0.62 ? vec3(0.60, 0.53, 0.44) : vG.w < 0.8 ? vec3(0.42, 0.27, 0.21) : vec3(0.10, 0.09, 0.08);
+  vec3 c = vG.w < 0.4 ? vec3(0.40, 0.35, 0.29) : vG.w < 0.66 ? vec3(0.78, 0.70, 0.58) : vG.w < 0.8 ? vec3(0.42, 0.27, 0.21) : vec3(0.10, 0.09, 0.08);
   gl_FragColor = vec4(c * mix(0.55, 1.15, l), a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -380,12 +390,13 @@ void main() {
     transparent: true, depthWrite: false,
   });
   const grains = new THREE.Points(gD, matGrains);
-  grains.renderOrder = 4.3;
+  grains.renderOrder = 5.2; // par-dessus la nappe du plan de coupe (5) : on les voit dans la bande brune
 
   // ---------------------------------------------------------------- flèches : peu, mais franches ; une pointe tous les PAS_FLECHE
   // sur chaque bord de la coupe, qui avance avec l'eau : bleu clair vers la couronne, sable vers le collet. Même taille à
-  // l'écran de loin comme de près (entre deux bornes), plus large que le passage : on lit le sens d'un coup d'œil.
-  const PAS_FLECHE = 0.9, N_FLECHES = 8; // (par bord et par sens ; fenêtre qui suit la caméra)
+  // l'écran de loin comme de près (entre deux bornes), plus large que le passage : on lit le sens d'un coup d'œil. Vue de
+  // loin (tout le carottier) : une sur deux s'efface, puis une sur quatre… : jamais plus de MAX_FLECHES par bord à l'écran.
+  const PAS_FLECHE = 0.9, N_FLECHES = 12, MAX_FLECHES = 7; // (par bord et par sens ; fenêtre qui suit la caméra)
   const gF = new THREE.BufferGeometry();
   {
     const C = [], Q = [], idx = [];
@@ -400,10 +411,13 @@ void main() {
     gF.setIndex(idx);
   }
   const matFleches = new THREE.ShaderMaterial({
-    uniforms: { ...communs, uVue: { value: 0 }, uEcran: { value: new THREE.Vector2(1, 1) }, uHaut: { value: 0 }, uBas: { value: 0 }, uFond: { value: 0 }, uForce: { value: 1 }, uTF: { value: 0 } },
+    uniforms: { ...communs, uVue: { value: 0 }, uEcran: { value: new THREE.Vector2(1, 1) }, uHaut: { value: 0 }, uBas: { value: 0 }, uFond: { value: 0 }, uForce: { value: 1 }, uTF: { value: 0 }, uPas: { value: PAS_FLECHE }, uImpair: { value: 1 }, uGrand: { value: 1 } },
     vertexShader: `attribute vec4 aC;
 attribute float aI;
 uniform float uTF;
+uniform float uPas;
+uniform float uImpair;
+uniform float uGrand;
 uniform float uVue;
 uniform vec2 uEcran;
 uniform float uPx;
@@ -418,20 +432,21 @@ varying vec2 vQ;
 varying float vSens;
 varying float vA;
 void main() {
-  const float L = ${(PAS_FLECHE * N_FLECHES).toFixed(3)};
+  float L = uPas * ${N_FLECHES.toFixed(1)};
   float sens = aC.z, r = sens > 0.0 ? ${((R.intD + R.extI) / 2).toFixed(5)} : ${((R.extD + R.trou) / 2).toFixed(5)};
   // place le long du trou : la file avance avec l'eau, dans une fenêtre centrée sur la vue (rien ne saute quand elle glisse)
-  float av = aI * ${PAS_FLECHE.toFixed(3)} + sens * uTF * (sens > 0.0 ? 1.0 : ${(V_REMONTE / V_DESCEND).toFixed(4)});
-  float d = uVue - 0.5 * L, x = d + mod(av - d, L);
+  float fil = sens * uTF * (sens > 0.0 ? 1.0 : ${(V_REMONTE / V_DESCEND).toFixed(4)});
+  float d = uVue - 0.5 * L, x = d + mod(aI * uPas + fil - d, L);
+  float impair = mod(floor((x - fil) / uPas + 0.5), 2.0); // (une sur deux : elle s'efface quand on recule)
   // seulement là où le passage est droit : entre les tubes (du haut du tube intérieur à l'écart), et le long du tube extérieur
   float x0 = sens > 0.0 ? uHaut : max(uCollet, uLoin), x1 = sens > 0.0 ? uBas : uFond;
-  vA = uForce * uOpacite * smoothstep(x0, x0 + 0.12, x) * (1.0 - smoothstep(x1 - 0.12, x1, x)) * smoothstep(0.5 * L, 0.42 * L, abs(x - uVue));
+  vA = uForce * uOpacite * mix(1.0, uImpair, impair) * smoothstep(x0, x0 + 0.12, x) * (1.0 - smoothstep(x1 - 0.12, x1, x)) * smoothstep(0.5 * L, 0.42 * L, abs(x - uVue));
   vec4 c = projectionMatrix * modelViewMatrix * vec4(x, aC.w * r, 0.013, 1.0);
   vec4 e = projectionMatrix * modelViewMatrix * vec4(x + 0.05 * sens, aC.w * r, 0.013, 1.0);
   vec2 pc = c.xy / c.w * 0.5 * uEcran, dir = e.xy / e.w * 0.5 * uEcran - pc;
   float l = length(dir);
   dir = l > 1e-4 ? dir / l : vec2(1.0, 0.0);
-  float T = clamp(l / 0.05 * 0.034, 7.0 * uPx, 17.0 * uPx); // demi-longueur (pixels)
+  float T = clamp(l / 0.05 * 0.034, 8.0 * uGrand * uPx, 17.0 * uGrand * uPx); // demi-longueur (pixels)
   vQ = aC.xy; vSens = sens;
   vec2 o = (dir * aC.x + vec2(-dir.y, dir.x) * aC.y * 0.86) * T * 1.25;
   gl_Position = vA > 0.01 ? vec4((pc + o) / (0.5 * uEcran) * c.w, c.zw) : vec4(2.0, 2.0, 2.0, 1.0);
@@ -455,7 +470,7 @@ void main() {
   gl_FragColor = vec4(mix(sombre, clair, plein), a * vA * mix(0.8, 1.0, plein));
   #include <colorspace_fragment>
 }`,
-    transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide,
+    transparent: true, depthWrite: false, depthTest: false, toneMapped: false, side: THREE.DoubleSide,
   });
   const fleches = new THREE.Mesh(gF, matFleches);
   fleches.renderOrder = 5.5; // par-dessus la nappe du plan de coupe (5), sous les contours (6)
@@ -466,7 +481,7 @@ void main() {
 
   // ---------------------------------------------------------------- à chaque image
   const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _t = new THREE.Vector2();
-  let op = 0, charge = 1, debris = 0, bleu = 1, premier = true;
+  let op = 0, charge = 1, debris = 0, bleu = 1, premier = true, phi = 0, angle0 = 0;
   const vers = (v, but, dt, tau) => (premier ? but : v + (but - v) * (1 - Math.exp(-dt / tau)));
   /**
    * visible : opacité de l'eau (0 à 1) ; debit : débit vu (0 à 1) ; dt, dtReel ; saut : on arrive d'un coup ;
@@ -485,7 +500,8 @@ void main() {
     const vu = op > 0.004;
     descente.visible = retour.visible = vu;
     grains.visible = vu && debris > 0.01;
-    fleches.visible = vu && (e.fleches ?? 1) > 0.01;
+    const forceF = 1 - Math.min(1, 2 * e.entiere); // (couronne entière : la coupe est fermée, pas de flèches)
+    fleches.visible = vu && forceF > 0.01;
     if (!vu) return;
     // moitié fermée de la coupe, lue sur le témoin (miroir ou rotation : coupe.js en décide)
     objet.updateWorldMatrix(true, false); temoin.updateWorldMatrix(true, false);
@@ -495,13 +511,24 @@ void main() {
     communs.uT.value = (communs.uT.value + dt) % BOUCLE;
     matGrains.uniforms.uTD.value += dt * V_DEBRIS;
     const uF = matFleches.uniforms;
-    uF.uTF.value = (uF.uTF.value + dt * V_DESCEND) % (PAS_FLECHE * N_FLECHES * 500);
-    uF.uVue.value = Math.min(e.xVue ?? 0, 0); uF.uForce.value = e.fleches ?? 1;
+    uF.uTF.value = (uF.uTF.value + dt * V_DESCEND) % (PAS_FLECHE * N_FLECHES * 1024); // (multiple de tous les pas : aucun saut)
+    uF.uVue.value = Math.min(e.xVue ?? 0, 0); uF.uForce.value = forceF;
     uF.uHaut.value = -L_TUBE + 0.1; uF.uBas.value = xB - 0.06; uF.uFond.value = -0.1 * ALLONGE;
     e.renderer.getDrawingBufferSize(uF.uEcran.value);
-    matFleches.depthTest = !e.deFace;
+    { // pas des flèches selon le recul de la caméra (largeur vue)
+      const D = objet.localToWorld(_a.set(uF.uVue.value, 0, 0)).distanceTo(e.camera.position);
+      const large = (2 * D) / e.camera.projectionMatrix.elements[0], lv = Math.max(0, Math.log2(large / MAX_FLECHES / PAS_FLECHE)), n = Math.floor(lv);
+      uF.uPas.value = PAS_FLECHE * 2 ** n;
+      uF.uImpair.value = 1 - THREE.MathUtils.smoothstep(lv - n, 0.4, 0.7);
+      uF.uGrand.value = THREE.MathUtils.clamp(uF.uEcran.value.x / e.renderer.getPixelRatio() / 1200, 0.8, 1.9);
+    }
     communs.uOpacite.value = op;
-    communs.uPhi.value = (-e.angle * TOUR) % TOUR;
+    // angle des panaches : celui de la couronne ; quand elle tourne trop vite pour l'œil, ils tournent plus lentement et se fondent
+    const vite = TOUR * (e.tours || 0) > TORSION_MAX * 1.2;
+    communs.uFlou.value = vers(communs.uFlou.value, vite ? 1 : 0, dr, 0.25);
+    phi = vite ? phi - TOUR * (e.angle - angle0) * (omega / (TOUR * e.tours)) : -e.angle * TOUR;
+    angle0 = e.angle;
+    communs.uPhi.value = phi % TOUR;
     communs.uTors.value = vers(communs.uTors.value, (0.62 * omega) / V_REMONTE, dr, 0.6);
     communs.uCharge.value = charge;
     communs.uCollet.value = e.collet; communs.uLoin.value = e.bout;
