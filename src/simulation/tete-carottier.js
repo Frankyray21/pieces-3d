@@ -1337,7 +1337,6 @@ const carottierFerme = (builder) => (api, o) => builder({ ...api, S: { ...api.S,
  * verrouillage).
  */
 function hautCarottier(Z, bague, xPivot, hautBec, lgLc, V) {
-  const D = Z.D;
   const [rodO, rodI] = Z.rod.map((v) => v / 2);
   const [otO] = Z.outer.map((v) => v / 2);
   const pinR = rodO * 0.9, pinO = otO * 0.93, rLc = rodI * 0.98; // filets mâles des raccords et des tubes, alésage du raccord de verrouillage (barrels.js)
