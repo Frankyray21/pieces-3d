@@ -2677,7 +2677,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         s.classList.add('allume');
         // le nom part de son trait du côté où le carottier, qui penche, s'éloigne de lui (g : vers la gauche)
         const xa = ((_q.x + 1) / 2) * l, w = s.offsetWidth, g = haut ? regleSens < 0 : regleSens > 0;
-        liste.push({ s, haut, g, xa, ya: ((1 - _q.y) / 2) * h, yb: ((1 - _p.y) / 2) * h, w, px: Math.max(4, Math.min(l - w - 2, g ? xa - w + 9 : xa - 6)) });
+        liste.push({ s, haut, g, xa, ya: ((1 - _q.y) / 2) * h, yb: ((1 - _p.y) / 2) * h, w, px: Math.max(14, Math.min(l - w - 2, g ? xa - w + 9 : xa - 6)) }); // (marge du nom : −10 px)
       };
       tout.updateMatrixWorld(true);
       place('overshot', R.intD * 0.6, false);
