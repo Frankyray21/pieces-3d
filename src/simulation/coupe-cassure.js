@@ -313,7 +313,7 @@ export function creerCassure(ctx) {
     const pos = [], uv = [], nor = [], col = [], idx = [], NX = 12, NT = ctx.carotteM.cotes || 40;
     for (let j = 0; j <= NX; j++) for (let i = 0; i <= NT; i++) {
       const f = j / NX, t = (i / NT) * 2 * Math.PI, y = -Math.sin(t), z = Math.cos(t);
-      pos.push(f * PROLONGE, Rc * y, Rc * z); nor.push(0, y, z); uv.push(i / NT, 0); col.push(1, 1, 1, Math.pow(1 - f, 1.5));
+      pos.push(f * PROLONGE, Rc * y, Rc * z); nor.push(0, y, z); uv.push(i / NT, 0); col.push(1, 1, 1, 0.95 * Math.pow(1 - f, 2));
     }
     for (let j = 0; j < NX; j++) for (let i = 0; i < NT; i++) { const a = j * (NT + 1) + i, b = a + NT + 1; idx.push(a, a + 1, b + 1, a, b + 1, b); }
     const g = new THREE.BufferGeometry();

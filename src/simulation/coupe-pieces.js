@@ -60,8 +60,14 @@ export function arretsPieces(t, pres, ...v) {
  *  rond, son bord compte partout comme son sommet, sinon un nom le mordrait entre ses deux bouts. */
 export function bordsRond(c, b) {
   if (!c || !b) return null;
-  const r = Math.hypot(b.x - c.x, b.y - c.y), h = (x) => (Math.abs(x - c.x) < 0.75 * r ? r : Math.sqrt(Math.max(0, r * r - (x - c.x) * (x - c.x))));
+  const r = Math.hypot(b.x - c.x, b.y - c.y), h = (x) => (Math.abs(x - c.x) < 0.6 * r ? r : Math.sqrt(Math.max(0, r * r - (x - c.x) * (x - c.x))));
   return { haut: (x) => (Math.abs(x - c.x) < r ? c.y - h(x) : 1e9), bas: (x) => (Math.abs(x - c.x) < r ? c.y + h(x) : -1e9) };
+}
+
+/** Le même rond en huit rectangles : aucun nom ne s'y pose (leurs traits, eux, y passent : trait). */
+export function zonesRond(c, b) {
+  const r = c && b ? 1.02 * Math.hypot(b.x - c.x, b.y - c.y) : 0;
+  return r ? Array.from({ length: 8 }, (_, i) => { const a = ((i + 0.5) / 16) * Math.PI, w = r * Math.cos(a), h = r * Math.sin(a); return { x0: c.x - w, x1: c.x + w, y0: c.y - h, y1: c.y + h, trait: false }; }) : [];
 }
 
 /** Une phrase par vue (idée, pourquoi), comme IDEES (coupe-pedago.js). */
