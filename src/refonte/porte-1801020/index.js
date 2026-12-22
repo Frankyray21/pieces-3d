@@ -7,6 +7,7 @@
 // Repère : X largeur (0 au milieu, pentures à +X), Y vers le haut (0 au plancher), +Z vers l'avant ; mètres.
 import * as THREE from 'three';
 import * as K from '../_racks/acier.js';
+import { atelier } from '../_racks/surface.js';
 import { L, H, TREPIED, CADRE, FACE, ANNEAU, PATTE, BATTANT, BUTEE, PENTURE, BARRURE, BOULON } from '../../models/porte-1801020/plan.js';
 import { poser, OUVERTURE } from '../../models/porte-1801020/cinematique.js';
 
@@ -16,18 +17,24 @@ const X0 = L / 2;
 
 // ------------------------------------------------------------------ matières
 
-const BAS = { haut: 0.1, force: 0.4 };
+const BAS = { haut: 0.1, force: 0.2 };
 const M = {
-  // Peinture noire (choix du catalogue : les plans laissent la couleur en blanc), satinée ; poussière de roc aux angles.
-  noir: () => K.matiere('porte-noir', 'black', { color: 0x2f3134, roughness: 0.38, clearcoat: 0.7, clearcoatRoughness: 0.26 }, 'paintDark', { env: 1.9, tint: 0.1 },
-    { arete: 0.00012, eclats: 0, eraflures: 0.25, poussiere: 0.12, crasse: 0.08, f: 5, fond: 0x5c5d5f, terre: 0x827a6e }, BAS),
-  soudure: () => K.matiere('porte-soudure', 'black', { color: 0x2d2f32, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.3 }, 'paintDark', { env: 2.1 },
-    { arete: 0, eclats: 0, eraflures: 0, poussiere: 0.28, crasse: 0.5, f: 9, terre: 0x827a6e }, BAS),
+  // Peinture noire (choix du catalogue : les plans laissent la couleur en blanc), la même du haut du cadre au bout des pieds ;
+  // poussière de roc sur les dessus et au pied, liseré gris sur les arêtes, éclats rares, prise lustrée à la poignée.
+  noir: () => atelier('porte-noir', 'black', { color: 0x34373b, roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.3 }, 'paintDark', { env: 2.4, tint: 0.05, fine: 0.03, fs: 40, large: 0.1 },
+    { dessus: 0.27, angle: 0.4, pied: 0.24, hautPied: 0.1, arete: 0.0005, eclats: 0.8, rayures: 0.45, variation: 0.5, echelle: 1.5, fond: 0x7b7c7e, terre: 0x6f6e6b }),
+  prise: () => atelier('porte-prise', 'black', { color: 0x34373b, roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.22 }, 'paintDark', { env: 2.6, tint: 0.05 },
+    { angle: 0.4, contact: 0.5, variation: 0.4, echelle: 3, fond: 0x7b7c7e, terre: 0x6f6e6b }),
+  // Cordons : même peinture, plus grasse, avec la poussière que retient leur dessus.
+  soudure: () => atelier('porte-soudure', 'black', { color: 0x46494d, roughness: 0.4, clearcoat: 0.55, clearcoatRoughness: 0.28 }, 'paintDark', { env: 2.9, fine: 0.05, fs: 60 },
+    { dessus: 0.3, pied: 0.2, hautPied: 0.1, variation: 0.3, terre: 0x7b7873 }),
   zinc: () => K.matiere('porte-zinc', 'zinc', { color: 0xc3c6c8, roughness: 0.36 }, 'machined', null, { arete: 0, eclats: 0, eraflures: 0.15, poussiere: 0.12, crasse: 0.45, f: 14 }, BAS),
   acier: () => K.matiere('porte-acier', 'steel', { color: 0xbfc0bf, roughness: 0.3 }, 'machined', { fs: 9 }, { arete: 0, eclats: 0, eraflures: 0.5, poussiere: 0.08, crasse: 0.4, f: 10 }),
   fonte: () => K.matiere('porte-alu', 'castAlu', { color: 0xa9adb0, roughness: 0.46 }, 'cast', { fine: 0.06, fs: 60 }, { arete: 0.0003, eclats: 0, eraflures: 0.25, poussiere: 0.08, crasse: 0.4, f: 10, fond: 0xc6c9cb, fondMetal: 0.85 }),
   // Boîtier d'interverrouillage rouge : c'est lui qu'on voit sur la photo de la cage, sur le montant de cette porte.
-  rouge: () => K.matiere('porte-boitier', 'red', { color: 0xb4171c, roughness: 0.36, clearcoat: 0.6, clearcoatRoughness: 0.2 }, 'paintSatin', null, { arete: 0.0003, eclats: 0, eraflures: 0.3, poussiere: 0.12, crasse: 0.3, f: 9 }),
+  // Rouge terni de la photo : peinture passée, mate, poussiéreuse sur le dessus, usée aux arêtes.
+  rouge: () => atelier('porte-boitier', 'red', { color: 0xa32b30, roughness: 0.62, clearcoat: 0.12, clearcoatRoughness: 0.5 }, 'paintSatin', { craie: 0.3, fine: 0.04, fs: 60 },
+    { dessus: 0.6, angle: 0.4, arete: 0.0006, eclats: 1, rayures: 0.9, variation: 0.6, echelle: 6, fond: 0x8d8780, terre: 0x8a8378 }),
   bouton: () => K.matiere('porte-bouton', 'blackOxide', { color: 0x232427, roughness: 0.38 }, 'oxide', null, { arete: 0.0003, eclats: 0, eraflures: 0.3, poussiere: 0.1, crasse: 0.2, f: 10, fond: 0x5f6164 }),
   trou: () => K.matiere('porte-trou', 'plastic', { color: 0x0c0c0d, roughness: 0.8 }, 'plastic', null, { arete: 0, eclats: 0, eraflures: 0, poussiere: 0.1, crasse: 0 }),
 };
@@ -67,11 +74,14 @@ const chanfreine = (x0, x1, y0, y1, g, d) => [[x0 + g, y0], [x1 - d, y0], [x1, y
 
 // ------------------------------------------------------------------ trépied 15250402
 
+/** Arête cassée des plats du trépied (po) : le volume reste celui du plan. */
+const CASSE = 0.025;
+
 export function P02(api) {
   const { plaque: P, douille: D, gousset: G } = TREPIED, n = M.noir(), w = M.soudure(), c = 0.15;
   const vus = new Set();
   const put = (ref, objs, ex) => { api.part(ref, K.appreter(corps(null, 'Trepied', objs)), ex, { noLabel: vus.has(ref) }); vus.add(ref); };
-  const pied = (x0, x1, z0, z1) => { const o = tole(rect(x0, x1, -z1, -z0), 0, P.ep, n); o.geometry.rotateX(-Math.PI / 2); return o; };
+  const pied = (x0, x1, z0, z1) => { const o = tole(rect(x0, x1, -z1, -z0), 0, P.ep, n, [], CASSE); o.geometry.rotateX(-Math.PI / 2); return o; };
   // Traverse soudée entre les deux pieds, tout le tour (1/8 po) : dessus, et chants.
   const t = P.large / 2;
   put('1', [pied(0, P.large, -P.long / 2, P.long / 2)], [-0.12, 0, 0]);
@@ -84,7 +94,7 @@ export function P02(api) {
   for (const x of axes) for (const s of [1, -1]) {
     // Douille : plat debout percé pour le boulon de 1/2 po, soudé au pied des deux côtés.
     const zi = s * D.jeu / 2, ze = s * (D.jeu / 2 + D.ep), l = D.large / 2;
-    const plat = tole(rect(x - l, x + l, y0, y0 + D.haut), zi, ze, n, [[x, BOULON.y, 9 / 32]]);
+    const plat = tole(rect(x - l, x + l, y0, y0 + D.haut), zi, ze, n, [[x, BOULON.y, 9 / 32]], CASSE);
     put('2', [plat, K.cordons([
       cordon([[x - l, y0, ze], [x + l, y0, ze]], [0, 0, s], Y, c, w),
       ...[1, -1].map((k) => cordon([[x + k * l, y0, zi], [x + k * l, y0, ze]], [k, 0, 0], Y, c, w)),
@@ -93,7 +103,7 @@ export function P02(api) {
   for (const x of axes) for (const s of [1, -1]) {
     // Gousset : plat de 2 po à 45° coupé d'équerre contre la douille et le pied, soudé des deux côtés à chaque bout.
     const zf = D.jeu / 2 + D.ep, bas = G.cote - G.large * Math.SQRT2, e = G.ep / 2;
-    const o = tole([[zf, y0 + bas], [zf, y0 + G.cote], [zf + G.cote, y0], [zf + bas, y0]], -e, e, n);
+    const o = tole([[zf, y0 + bas], [zf, y0 + G.cote], [zf + G.cote, y0], [zf + bas, y0]], -e, e, n, [], CASSE);
     o.geometry.rotateY(-s * Math.PI / 2).translate(x * IN, 0, 0);
     put('3', [o, K.cordons([1, -1].flatMap((k) => [
       cordon([[x + k * e, y0 + bas, s * zf], [x + k * e, y0 + G.cote, s * zf]], [k, 0, 0], [0, 0, s], c, w),
@@ -173,8 +183,8 @@ function battant() {
     fils.push(maille(K.balayage(pts, prof, B2), n, { angle: 0.9 }));
   };
   for (const [ya, yb, [h0, h1]] of [[B.y0 + B.tube, B.traverse - t, B.filBas], [B.traverse + t, B.y1 - B.tube, B.filHaut]]) {
-    for (let x = B.filX[0]; x <= B.filX[1] + 1e-6; x += B.pas) { fil([x, ya - 0.02, z - dz], [x, yb + 0.02, z - dz], Z, [1, 0, 0]); point(x, ya, z - dz, 0, 1); point(x, yb, z - dz, 0, 1); }
-    for (let y = h0; y <= h1 + 1e-6; y += B.pas) { fil([B.x0 + B.tube - 0.02, y, z + dz], [B.x1 - B.tube + 0.02, y, z + dz], Z, [0, 1, 0]); point(B.x0 + B.tube, y, z + dz, 1, 0); point(B.x1 - B.tube, y, z + dz, 1, 0); }
+    for (let x = B.filX[0]; x <= B.filX[1] + 1e-6; x += B.pas) { fil([x, ya - 0.004, z - dz], [x, yb + 0.004, z - dz], Z, [1, 0, 0]); point(x, ya, z - dz, 0, 1); point(x, yb, z - dz, 0, 1); }
+    for (let y = h0; y <= h1 + 1e-6; y += B.pas) { fil([B.x0 + B.tube - 0.004, y, z + dz], [B.x1 - B.tube + 0.004, y, z + dz], Z, [0, 1, 0]); point(B.x0 + B.tube, y, z + dz, 1, 0); point(B.x1 - B.tube, y, z + dz, 1, 0); }
   }
   const grille = K.fondre(fils, n, { sansContour: true, nom: 'grillage' });
   grille.userData.lot = 'Grillage';
@@ -195,7 +205,7 @@ function battant() {
   // Poignée : rond de 1/2 po plié en U, soudé tout le tour sur la face du montant.
   const h = B.poignee, zg = FACE + h.saillie;
   const u = K.conger([[h.x, h.y0, FACE - 0.02], [h.x, h.y0, zg], [h.x, h.y1, zg], [h.x, h.y1, FACE - 0.02]], h.coude + 0.25, 8);
-  o.push(nomme(maille(K.balayage(u, K.rondN(h.rond / 2, 20), [1, 0, 0]), n, { sansContour: true }), 'poignee'));
+  o.push(nomme(maille(K.balayage(u, K.rondN(h.rond / 2, 20), [1, 0, 0]), M.prise(), { sansContour: true }), 'poignee'));
   for (const y of [h.y0, h.y1]) s.push(cordon(Array.from({ length: 20 }, (_, i) => [h.x + (h.rond / 2) * Math.cos(i * Math.PI / 10), y + (h.rond / 2) * Math.sin(i * Math.PI / 10), FACE]), (P) => [P.x - h.x, P.y - y, 0], Z, 0.14, w, { ferme: true }));
   return corps('Battant', 'Battant', [o, grille, K.cordons([...s, ...points], w)]);
 }
@@ -204,8 +214,8 @@ function battant() {
 
 function penture(j) {
   const { r, demi: d, x, z } = PENTURE, n = M.noir(), w = M.soudure(), zc = M.zinc(), c = [x, j, z], g = 0.015, B = BATTANT;
-  const bas = [tour([[0, -d - 0.33], [0.2, -d - 0.3], [0.32, -d - 0.16], [r - 0.02, -d - 0.02], [r, -d + 0.03], [r, -0.05 - g], [r - 0.04, -g], [0, -g]], n, c)];
-  const haut = [tour([[0, g], [r - 0.04, g], [r, 0.05 + g], [r, d - 0.03], [r - 0.02, d + 0.02], [0.24, d + 0.35], [0.2, d + 0.37], [0, d + 0.37]], n, c),
+  const bas = [tour([[0, -d - 0.33], [0.2, -d - 0.3], [0.32, -d - 0.16], [r - 0.02, -d - 0.02], [r, -d + 0.03], [r, -0.05], [r - 0.04, 0], [0, 0]], n, c)];
+  const haut = [tour([[0, 2 * g], [r - 0.04, 2 * g], [r, 0.05 + 2 * g], [r, d - 0.03], [r - 0.02, d + 0.02], [0.24, d + 0.35], [0.2, d + 0.37], [0, d + 0.37]], n, c),
     tour([[0, d + 0.36], [0.15, d + 0.36], [0.15, d + 0.46], [0, d + 0.46]], zc, c, 'y', 6),
     tour([[0.09, d + 0.45], [0.065, d + 0.52], [0.065, d + 0.56], [0.085, d + 0.6], [0.05, d + 0.68], [0, d + 0.69]], zc, c, 'y', 14)];
   // Cordon entre le fût et la face du tube, de chaque côté du joint (le fût est tangent aux deux tubes).
