@@ -583,12 +583,12 @@ async function demarrer() {
       const dAxe = () => (T2 ? Math.hypot(T2.position.x - axeMonde().x, T2.position.z - axeMonde().z) : 9);
       // le compte à rebours court tant que la machine est en marche (pompe hydraulique, arrêt d'urgence relâché,
       // aucune alarme), percussion ou non : la percussion s'arrête d'elle-même en fin de course (Drill Lock), le
-      // travailleur doit venir quand même. Un arrêt d'urgence fait d'avance (faute « estop ») arrête la pompe : le
-      // travailleur vient une fois la machine remise en marche (Reset, pompe ; ligne neutre du panneau, reprise_attente),
-      // à toute profondeur
+      // travailleur doit venir quand même. Machine arrêtée avant qu'il ne vienne (arrêt d'urgence sans danger, faute
+      // « estop » ; console éteinte ; pompe coupée) : il vient une fois la machine remise en marche (ligne neutre du
+      // panneau, reprise_attente ou reprise_arret), à toute profondeur
       const enMarche = eris.s.pompe && !eris.s.estop && !eris.s.alarmes.length;
-      if (!I.declenchee && eris.s.estop && !I.tot) { I.tot = true; majMission(true); }
-      if (!I.declenchee && train.E.trou && (prof > 1.0 || I.tot) && enMarche) {
+      if (!I.declenchee && !enMarche && !I.coupe) { I.coupe = true; majMission(true); }
+      if (!I.declenchee && train.E.trou && (prof > 1.0 || I.coupe) && enMarche) {
         I.t -= dt;
         if (I.t <= 0) {
           if (!T2) {
@@ -1380,8 +1380,10 @@ async function demarrer() {
     if (def.panne && ctx.panne.corrigee) extra = `<p class="ok-txt">✔ ${esc(t(ctx.panne.def.correctif))}</p>`;
     // rien n'annonce le travailleur avant l'arrêt d'urgence (c'est la réaction qui est évaluée) ; après, une ligne neutre
     if (def.intrusion && ctx.intrusion.arret && !ctx.intrusion.degagee) extra = `<p class="note">${esc(t('arret_attente'))}</p>`;
-    // arrêt d'urgence enfoncé sans danger (faute « estop ») : remettre la machine en marche pour reprendre le travail
-    if (def.intrusion && ctx.intrusion.tot && !ctx.intrusion.declenchee && !(eris.s.pompe && !eris.s.estop && !eris.s.alarmes.length)) extra = `<p class="note">${esc(t('reprise_attente'))}</p>`;
+    // machine arrêtée sans danger (arrêt d'urgence, faute « estop » ; console éteinte, pompe coupée) : la remettre en marche
+    // pour reprendre le travail
+    const alerte = eris.s.estop || eris.s.alarmes.length;
+    if (def.intrusion && ctx.intrusion.coupe && !ctx.intrusion.declenchee && !(eris.s.pompe && !alerte)) extra = `<p class="note">${esc(t(alerte ? 'reprise_attente' : 'reprise_arret'))}</p>`;
     // dernière étape : signaler le quasi-accident au superviseur (p. 32)
     if (def.intrusion && ctx.intrusion.arret && partie.etape === def.etapes.length - 1 && !ctx.signale) extra = `<button class="btn" id="m-signaler">${esc(t('signaler'))}</button>`;
     const fautes = partie.fautes.map((f) => `<li>−${f.pts} ${esc(t(f.t))}</li>`).join('');

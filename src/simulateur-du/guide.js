@@ -310,8 +310,9 @@ export const GUIDES = {
     [G_LOCK, R('R'), REGLER_CHARGE, R('L'), REGLER_TOURS, R('R')],
     [G_RECUL, R('R'), B('drill-lock', false)],
     [A('feed-reverse', { lent: true, bref: true, jusqua: J.meplats })],
-    // p. 200 : rotation arrêtée, air encore ouvert, taillant décollé du fond (le trou se rince)
-    [R('R'), A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.surFond, jusqua: J.rincer })],
+    // p. 200 : rotation arrêtée, air encore ouvert, taillant décollé du fond (le trou se rince) ; air coupé en route
+    // (console éteinte, arrêt d'urgence) : la bulle le fait remettre
+    [{ ...G_AIR, fait: (c) => c.s.air || c.s.collar }, R('R'), A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.surFond, jusqua: J.rincer })],
     [B('water', false), B('drill-air', false), B('collar-air', false)],
   ],
   ajouter: [
@@ -373,9 +374,9 @@ export const GUIDES = {
   urgence: [
     // C'est la réaction qui est évaluée (faute critique « lent » au-delà de 4 s, qui termine le scénario) : ni anneau
     // ni bulle d'elles-mêmes, pour ne pas désigner le bouton à la place de l'apprenant ; seulement sur demande (« ? »).
-    // Arrêt d'urgence fait d'avance, sans danger (faute « estop », main.js : intrusion.tot) : la personne ne vient que la
-    // machine en marche ; la remettre en marche d'abord (bouton relâché, alarme réinitialisée, pompe).
-    [B('hydraulic-pump', true, { garde: true, fait: (c) => !c.intrusion.tot || c.intrusion.declenchee || c.s.pompe }), ES(true, { note: e('Dès qu’une personne entre dans la zone de danger.', 'As soon as a person enters the danger zone.'), discret: true })],
+    // Machine arrêtée avant que personne ne vienne (arrêt d'urgence sans danger, console éteinte, pompe coupée) : la
+    // personne ne vient que la machine en marche (main.js, surveillerScenario) ; la remettre en marche d'abord.
+    [B('hydraulic-pump', true, { garde: true, fait: (c) => c.intrusion.declenchee || c.s.pompe }), ES(true, { note: e('Dès qu’une personne entre dans la zone de danger.', 'As soon as a person enters the danger zone.'), discret: true })],
     [ES(false, { attendre: (c) => !c.intrusion.degagee })],
     [C('error'), B('reset', undefined, { fait: (c) => !c.s.alarmes.length })],
     [B('hydraulic-pump', true), B('compressor', true)],

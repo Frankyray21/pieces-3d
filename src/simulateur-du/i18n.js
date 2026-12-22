@@ -136,6 +136,7 @@ const TEXTES = {
   // arrêt d'urgence (scénario « urgence ») : ligne neutre après l'arrêt, signalement du quasi-accident (p. 32)
   arret_attente: ['Arrêt d’urgence enclenché : attendre que la zone soit dégagée (p. 46).', 'Emergency stop pressed: wait until the zone is clear (p. 46).'],
   reprise_attente: ['Arrêt d’urgence enfoncé sans danger : le relâcher, réinitialiser l’alarme (SYSTEM, couche Error, Reset) et redémarrer la pompe hydraulique pour reprendre le travail (p. 45, 46).', 'Emergency stop pressed with no danger: release it, reset the alarm (SYSTEM, Error layer, Reset) and restart the hydraulic pump to resume work (p. 45, 46).'],
+  reprise_arret: ['Machine arrêtée : console allumée, redémarrer la pompe hydraulique (SYSTEM, couche Start ; p. 125) pour reprendre le travail.', 'Rig stopped: with the console on, restart the hydraulic pump (SYSTEM, Start layer; p. 125) to resume work.'],
   signaler: ['Signaler le quasi-accident', 'Report the near miss'],
   signale_ok: ['Quasi-accident signalé au superviseur.', 'Near miss reported to the supervisor.'],
   conforme: ['✔ Conforme', '✔ OK'],
