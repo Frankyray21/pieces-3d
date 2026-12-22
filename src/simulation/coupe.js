@@ -28,6 +28,8 @@ import { lisereBouge, LISERE_TRAIT, LARGEUR_TRAIT, TRAIT_PX } from './lisere.js'
 import { creerRelief } from './relief-coupe.js';
 import { studioCatalogue, INTENSITE_STUDIO } from './studio.js';
 import { matiereEau, bandeEau, sectionsMilieu, debitVu } from './eau-forage.js';
+import { creerEauDort, creerPetitesFleches } from './eau-dort.js'; // (pompe arrêtée : l'eau reste, immobile)
+import { creerGoutte } from './eau-etapes.js'; // (chapitre 4 : « suis la goutte »)
 import { prechauffer } from './prechauffe.js';
 // coupe du trou, en modules (un par chantier) : roc, fond du trou, carotte, cassure, tranches, couronne, prise
 import { TUILE, alea, uvMetres, uvParoi, creerRoc } from './coupe-roc.js';
@@ -111,7 +113,7 @@ const CHAPITRES = [
   { id: 'ensembles', titre: 'Les trois ensembles du core barrel (carottier)', fordia: '0:06', vue: 'pieces', d: 28 }, // (T_SORTIE + T_PIECES + 1)
   { id: 'forage', titre: 'Forage : le core (carotte) entre dans l\'inner tube (tube intérieur)', fordia: '0:23', vue: 'fond', bit: true, d: 13, fore: true, passe: [0.3, 0.55] },
   { id: 'roulements', titre: 'Thrust bearings (roulements) : l\'inner tube (tube intérieur) ne tourne pas', fordia: '0:28', vue: 'tete', lecon: 0, d: 9 },
-  { id: 'eau', titre: 'Le chemin de l\'eau dans la tête', fordia: '0:35', vue: 'tete', lecon: 1, d: 11 },
+  { id: 'eau', titre: 'Le chemin de l\'eau dans la tête', fordia: '0:35', vue: 'tete', lecon: 1, d: 14 },
   {
     id: 'ecart', titre: 'L\'inner tube gap (écart du tube intérieur)', fordia: '0:35 à 0:52', vue: 'tete', lecon: 2, d: 24, bas: 0.3,
     texte: 'Au bas du core barrel (carottier) : le drilling fluid (eau de forage) descend entre l\'inner tube (tube intérieur) et l\'outer tube (tube extérieur), passe par l\'inner tube gap (écart du tube intérieur), entre le bas du core lifter case (boîtier d\'arrache-carotte) et l\'épaulement intérieur de la bit (couronne), longe le core (carotte) et sort à la face de la bit. Roc tendre et friable : on règle, à la surface, un écart plus petit avec le spindle (broche), sinon l\'eau lave le core (vidéo Fordia 0:52).',
@@ -489,7 +491,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const cote = panneau.querySelector('.sm-coupe-cote'); // cote orange de l'écart du tube intérieur (deux traits et un mot)
   const calqueProf = panneau.querySelector('.sm-coupe-prof');
   // noms des pièces (coupe-noms.js) : un calque par vue, une seule façon de les écrire et de les poser
-  const nomsCoupe = creerNoms(calqueBouge), nomsPieces = creerNoms(noms), nomsDeTete = creerNoms(nomsTete);
+  const nomsCoupe = creerNoms(calqueBouge), nomsPieces = creerNoms(noms), nomsDeTete = creerNoms(nomsTete), goutte = creerGoutte(vue);
   // fondu enchaîné entre la coupe et la vue « Tête » : calque où l'on copie l'image d'avant, posé sur le rendu
   const voile = document.createElement('canvas');
   voile.className = 'sm-coupe-voile';
@@ -1027,7 +1029,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // (waterways), puis remonte entre le tube extérieur (et les tiges) et la paroi du trou, chargée de poudre de roc (boue
   // de forage, sludge). Eau propre : gris neutre translucide, traînées blanches ; boue : gris roc. Elle va plus vite là
   // où la place est petite (entre les tubes) que dans les tiges. Tube vide pompé : l'eau remplit les tiges et pousse sa
-  // tête (eauPiston). Rien au-dessus du collet. Pompe arrêtée : l'eau ralentit, s'arrête et s'efface.
+  // tête (eauPiston). Rien au-dessus du collet. Pompe arrêtée : l'eau ralentit et s'arrête ; il reste l'eau qui dort (eauDort).
   const Z_EAU = 0.012; // m : devant le plan de coupe (devant les tranches des tubes)
   // vitesse entre les tubes, débit plein : 1,1 m/s à l'écran (valeur non validée, réglée à l'œil ; ailleurs, d'après la
   // place, adoucie : voir bandeEau)
@@ -1068,6 +1070,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // eau qui remonte : chargée de boue de roc, gris-brun (coupe-eau.js), pour qu'on voie d'un coup d'œil la propre et la sale
   for (const m of [eau, eauBleue, eauBleueSur]) salir(m.material);
   const fluxEau = debitVu();
+  // l'eau qui dort (eau-dort.js), du collet à la couronne, derrière les pièces ; et les petites flèches de l'eau qu'un tube dérange
+  const eauDort = creerEauDort([[-3000, R.trou], [0, R.trou]], { recul: 0.004, doux: 0.05, alesage: R.extI * 1.02 }), filEau = creerPetitesFleches();
+  carottier.add(eauDort, filEau.objet);
   // chemin de l'eau du catalogue (gardé pour le refaire quand l'écart du tube intérieur se referme) ; xEcart : bas du
   // boîtier d'arrache-carotte, au-dessus de l'épaulement intérieur de la couronne (repère du trou)
   // (monteEau, ecartEau : m, en vraie grandeur ; xEcart : allongé, ALLONGE)
@@ -2386,7 +2391,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const piston = sq?.eauTiges != null || (k != null && k < 0.86 && TV.g.visible); // tube vide en route : la bille ferme la tête
     const visEau = fluxEau.opacite * (1 - e);
     // eau bleue à flèches : chapitres de la séquence qui expliquent l'eau seulement (voir eauBleue)
-    const bleue = !!sq && (piston ? sq.eauTiges != null : (!!sq.ecart && !sq.ecart.tete) || (transparence && sq.c.vue === 'fond')) || (couronneOn && !piston);
+    const bleue = !!sq && (piston ? sq.eauTiges != null : (!!sq.ecart && !sq.ecart.tete) || sq.c.vue === 'fond') || (couronneOn && !piston);
     const mEau = piston ? (bleue ? eauPistonBleue : eauPiston) : bleue ? eauBleue : eau;
     for (const m of [eau, eauPiston, eauBleue, eauPistonBleue]) m.visible = m === mEau && visEau > 0.004;
     eauBleueSur.visible = eauBleue.visible && bitPleine < 0.5; // (couronne entière : l'eau reste derrière elle)
@@ -2425,6 +2430,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       uE.uCollet.value = collet - xP;
       uE.uLoin.value = collet - xP;
     }
+    dormir(piston, bleue, e, k, dt, xVueC);
     // le même circuit en volume (coupe-eau.js) ; rend : coupe vue de face ? sinon, ou couronne entière, la nappe du plan de
     // coupe passe derrière les pièces qui la cachent
     const deFace = eauFond.maj({
@@ -2573,7 +2579,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     reperesBit.maj({ pres: vueT ? 0 : bitVue, face: lisse(kFace), pleine: bitPleine, carotte: !sansCarotte && k == null, coupe: fore && (f.rpm || 0) > 30, x: carottier.position.x });
     FORCE_HACHURES.value = transparence ? 0 : 1;
     if (vueT) { TT.transparence(transparence); TT.sansCarotte(sansCarotte); } else verre.maj(transparence && !bitNette);
-    majAides(sq, f, { tP, clac: eclatee ? sortie.clac : -1, k, passe, fore, debit, dt, dtReel, vueT, eclatee: e > 0.5, nomme: null, direct, cle: cleEtape, x: xVueC, prof, pr, bleue: bleue && visEau > 0.05 }); // aides visuelles (coupe-pedago.js ; après les tranches de la tête)
+    majAides(sq, f, { tP, clac: eclatee ? sortie.clac : -1, k, passe, fore, debit, dt, dtReel, vueT, eclatee: e > 0.5, nomme: null, direct, cle: cleEtape, x: xVueC, prof, pr, bleue: bleue && visEau > 0.05, dort: eauDort.visible && uDort.uOpacite.value > 0.3 }); // aides visuelles (coupe-pedago.js ; après les tranches de la tête)
     if (!vueT) contours.maj(renderer); // contours des sections du bas (recalculés si la pièce a tourné)
     if (couronneOn && bitPleine < 0.01) contours.objets[0].visible = contours.objets[1].visible; // couronne ouverte : tranches bordées d'un trait fin
     for (const m of simples) m.transparent = m.opacity < 0.999 || !m.depthWrite;
@@ -2643,7 +2649,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
 
     // noms des pièces de la tête dont on parle ; s'ils se chevauchent, on les étage (trait jusqu'à la pièce)
     nomsTete.classList.toggle('visibles', vueT);
-    if (vueT) nommerTete();
+    if (vueT) nommerTete(); else goutte.cacher();
 
     // noms des pièces (vue éclatée)
     noms.classList.toggle('visibles', eclatee && e > 0.6);
@@ -2673,6 +2679,26 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       place('couronne', R.trou, true);
       nomsPieces.poser(liste, { l, h, zones: zonesVue(), max: maxNoms(), bords: bordsDe(tout, R.trou), dt: dtReel, vite: nomsVite, sujet: seq?.i });
     }
+  }
+  /** L'eau qui dort (eau-dort.js) : partout où l'eau ne coule pas. Tube vide pompé : eau vive jusqu'à la bille, elle dort plus bas ;
+   *  petites flèches : l'eau passe autour du tube plein qui remonte, et sort devant le tube vide qui descend. */
+  const uDort = eauDort.userData.eauDort;
+  function dormir(piston, bleue, e, k, dt, xVueC) {
+    const xC = carottier.position.x, sec = uDort.uSec.value, a = (1 - e) * (piston ? 1 : 1 - fluxEau.opacite);
+    uDort.uOpacite.value = a; eauDort.visible = a > 0.004;
+    const monte = k >= 0.42 && k < 0.66 && TI.g.visible, D = _v.set(xVueC, 0, 0).applyMatrix4(tout.matrixWorld).distanceTo(camera.position);
+    const xQ = (monte ? TI : TV).g.position.x - xC, va = eauDort.visible && !eclatee && (monte || piston) ? 1 : 0;
+    filEau.maj({ a: va, dt, sens: 1, x0: xQ + (monte ? X_LANCE - 0.3 : 0.05), x1: monte ? xQ + 0.7 : -0.05, r: monte ? (R.intD + R.extI) / 2 : R.extI * 0.5, xVue: xVueC - xC, demi: D / camera.projectionMatrix.elements[0], rendu: renderer });
+    if (!eauDort.visible) return;
+    [TI, TV].forEach((T, i) => { // au sec : le dedans du tube intérieur et du boîtier des roulements
+      const x = T.g.position.x - xC;
+      sec[i].set(x - L_TUBE - 0.62, x, T.g.visible ? R.intI + 0.3 * (R.intD - R.intI) : 0, 0);
+    });
+    // surface de l'eau : horizontale, au bas du collet (le trou descend : l'eau déborderait là)
+    _v.set(trou.collet, 0, 0).applyMatrix4(tout.matrixWorld);
+    uDort.uSurface.value = _v.y - R.trou * Math.sqrt(Math.max(0, 1 - _n.set(1, 0, 0).transformDirection(tout.matrixWorld).y ** 2));
+    const xB = piston ? TV.g.position.x - xC + (TV.cat && TV.teteCat ? TV.teteCat.position.x - TV.cat.xBille * ALLONGE : X_LANCE) : -1e6; // la bille du tube vide
+    uDort.uVif.value.set(xB, bleue ? 1 : 0); uDort.uDe.value = bleue ? -1e6 : xB;
   }
   function mixage(a, b, k) { return a + (b - a) * k; }
   /** Marque « Ralenti » (séquence, coup de l'étape), en haut de la vue ; on ne touche au document que si ça change. */
@@ -2780,6 +2806,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const a = P(tb.p), b = P(tb.q), r = 0.55 * Math.hypot(a[0] - b[0], a[1] - b[1]), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2;
       zones.push({ x0: x - r, x1: x + r, y0: y - r, y1: y + r, trait: false });
     }
+    const zG = goutte.maj({ on: aides.actif && planTete === 'lecon1' && seq?.i === 3, eau: TT.eau, camera, l, h, bords: bordsDe(TT.groupe, TT.cadre.demi), zones, dt: dtNoms }); // étapes du chemin de l'eau
+    if (zG) zones.push(zG);
     nomsDeTete.poser(items, { l, h, zones, max: maxNoms(), bords: bordsDe(TT.groupe, TT.cadre.demi * 1.04), dt: dtNoms, vite: nomsVite, sujet: seq?.i });
   }
   /** Repères pendant la descente et la remontée, sur la paroi coupée : collet, profondeur (chaque mètre, ou tous les
@@ -2971,7 +2999,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     nomTige,
     detruire() {
       detruit = true;
-      eauFond.liberer();
+      eauFond.liberer(); eauDort.geometry.dispose(); eauDort.material.dispose(); filEau.liberer();
       ro?.disconnect();
       TT?.detruire(renderer);
       for (const m of [roche, fondTrou, carotteM, cassure, couronneM, reperesBit, prise, regle, aides]) m.liberer(); // [accroche A14]

@@ -431,6 +431,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     },
   });
   tete.add(eauT.groupe);
+  train.add(eauT.dort); // l'eau qui dort reste dans les tiges quand la tête s'en va
   let rendu = null; // moteur de rendu (posé par environnement) : taille du dessin à l'écran
 
   // ------------------------------------------------------------------ noms des pièces
@@ -823,7 +824,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
           const w = entre(u, 0.4, 0.55);
           centre = mix(centre, X_BUTEES, w); largeur = mix(largeur, 0.16, w);
           if (w > 0.5) contacts.push(['butees', 'roulent', 0, 1, 'rot']);
-        } else if (n === 1) { // le front de l'eau (eau-tete.js) : où elle en est de son trajet dans la tête
+        } else if (n === 1 && e.u == null) { // le front de l'eau (eau-tete.js) : où elle en est de son trajet dans la tête (séquence : eau-etapes.js)
           const q = ETAPE_EAU[eauT.front().id];
           if (q) contacts.push([q[0], q[1], 1, 0, 'eau']);
         } else if (n === 3) { // la carotte pousse le tube vers le haut : les verrous butent, 0,5 mm plus haut (jeu de lcBas)
@@ -1027,7 +1028,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
       debit: e.debit ?? 0, dt, dtReel, visible: visibleTete, soupape: Math.min(1, Math.max(0, dz) / DV), vide, passe: bl ? bl.passe : 1, monte,
       xBille: loc(xB), elan: bl ? entre(k, POSE.cede, POSE.tombe) * (1 - entre(k, POSE.coule, 0.892)) : 0,
       place: vide || k == null || k > 0.9 || k < 0.36, // tube en place (jusqu'à ce que les verrous se replient), ou qui arrive
-      posee: vide && monte <= 0.004, entiere: entier, voile: enVerre && !entier && plan === 'lecon1', corpsFerme: !estOuverte('corpsBas'), rendu,
+      posee: vide && monte <= 0.004, train: h0 + h, bas: monte + dz - rg, parcours: plan === 'lecon1' && e.u != null ? e.u : null, entiere: entier, voile: enVerre && !entier && plan === 'lecon1', corpsFerme: !estOuverte('corpsBas'), rendu,
     });
 
     // ---------------- cliquets coupés à l'alésage (plans dans le repère du monde)
@@ -1053,7 +1054,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     surbrillance();
     // trait orange et hachures des coupes : même largeur et même pas à l'écran, quelle que soit la finesse du rendu
     if (rendu) { const pr = rendu.getPixelRatio(); LARGEUR_TRAIT.value = TRAIT_PX * pr; PAS_HACHURES.value = pr; }
-    return { texte, allume: allumes, bouge, centre: xVu(centre + h), largeur: largeur * K_D, plan, pres, bille: bl, u, pousse };
+    return { texte, allume: allumes, bouge, centre: xVu(centre + h), largeur: largeur * K_D, plan, pres, bille: bl, u, pousse, dort: eauT.dormante };
   }
 
   // reflets : le studio sombre du catalogue (pas une pièce claire) : les pièces de la tête gardent leurs vraies couleurs,
@@ -1074,7 +1075,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
   const demis = [];
   let nCote = 0, angleVue = 0;
   function cote(a, haut = 1, sigma = haut) {
-    if (nCote++ % 180 === 0) { demis.length = 0; tete.traverse((o) => { if (o.userData.demi) demis.push(o); }); } // (pas à chaque image)
+    if (nCote++ % 180 === 0) { demis.length = 0; train.traverse((o) => { if (o.userData.demi) demis.push(o); }); } // (pas à chaque image)
     angleVue = a;
     groupe.scale.y = pivotVue.scale.y = haut;
     pivotVue.rotation.x = haut * a;
@@ -1108,7 +1109,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     maj(e, dt, dtReel) { cote(0, 1, cle.position.y / Y_CLE); return maj(e, dt, dtReel); }, // (mouvements mesurés sans le tour de la vue)
     /** Trajet de l'eau (eau-tete.js) : etapes [{ id, nom, en, x, r, tau }] (x, r : repère de la tête, objet eau.repere),
      *  front() → { tau, part (0 → 1), id (étape où passe le front lumineux) }. */
-    eau: { etapes: eauT.etapes, front: () => eauT.front(), repere: tete },
+    eau: { etapes: eauT.etapes, front: () => eauT.front(), lieu: eauT.lieu, repere: tete },
     essaiEau: eauT, // (essais)
     /** Saut (nouveau chapitre, retour dans la vue) : les pièces déplacées d'un coup ne comptent pas comme « en mouvement ». */
     oublier,
