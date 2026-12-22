@@ -83,13 +83,13 @@ const platine = (i, j) => prisePosee(prise([1.09 + i * 0.04, -0.02 + j * 0.04, 0
   });
 });
 
-// Vérin d'avance du mât (F14, 3), à double tige : le fût et ses deux orifices suivent le chariot. Orifice du bas : coude,
-// le boyau s'appuie sur la barre de la glissière gauche. Orifice du haut, sous la plaque du chariot : le boyau sort vers le haut,
+// Vérin d'avance du mât (F14, 3), à double tige : le fût et ses deux orifices suivent le chariot. Orifice du bas : bossage
+// plus haut, courte rallonge et coude, le boyau s'appuie sur la barre de la glissière gauche. Orifice du haut, sous la plaque du chariot : le boyau sort vers le haut,
 // tourne au-dessus de la glissière et redescend le long du flanc, à côté de la platine.
 const cx = MAST.carriageX + POSE.chariot;
-export const AVANCE = [[cx - 0.46, 0.13], [cx + 0.46, 0.07]]; // position le long du mât, hauteur de l'orifice
+export const AVANCE = [[cx - 0.46, 0.115], [cx + 0.46, 0.07]]; // position le long du mât, hauteur de l'orifice
 const [avanceBas, avanceHaut] = AVANCE.map(([x, y]) => prisePosee(prise([x, y, 0], [0, 1, 0]), MAT));
-boyau('avance, bas', '14', R.trois8, orifice(16, 3, 1), avanceBas, { vb: dM(0, 0, 1), gaine: 'gris', couche: 1, via: gauche(1.5, R.trois8, [1.5, 0.99, -0.31], M(0.42, -0.15, 0.44), M(0.42, 0.03, 0.39), M(0.42, 0.125, 0.315), tenu(M(0.42, 0.166, 0.21), dM(0, -0.1, -1))), mou: [1.02, 1.05] });
+boyau('avance, bas', '14', R.trois8, orifice(16, 3, 1), avanceBas, { vb: dM(0, 0, 1), rallonge: 0.03, gaine: 'gris', couche: 1, via: gauche(1.5, R.trois8, [1.5, 0.99, -0.31], M(0.42, -0.15, 0.44), M(0.42, 0.03, 0.39), M(0.42, 0.125, 0.315), tenu(M(0.42, 0.159, 0.2), dM(0, 0, -1))), mou: [1.02, 1.05] });
 boyau('avance, haut', '14', R.trois8, orifice(16, 4, 1), avanceHaut, {
   vb: dM(1, 0, 0), gaine: 'gris', mou: [1.0, 1.02], poids: 0.2,
   via: gauche(0, R.trois8, [1.5, 0.98, -0.37], M(0.72, 0.03, 0.48), tenu(M(1.15, 0.095, 0.335), dM(1, 0, 0)), tenu(M(1.45, 0.13, 0.33), dM(1, 0.12, 0)), M(1.58, 0.19, 0.285), tenu(M(1.65, 0.205, 0.17), dM(0, 0, -1)), M(1.6, 0.175, 0.05), M(1.53, 0.135, 0.005)),
@@ -116,7 +116,7 @@ const F4 = (c, l, [x, y, z], s = 1) => tenu(M(x, y + s * (l - 0.5) * P1, z + (c 
 [[1, 0.025, 0.2125], [1, -0.025, 0.1875], [-1, -0.025, 0.1375], [-1, 0.025, 0.1125]].forEach(([s, e, zh], n) => {
   const c = n < 2 ? 1 : 0, l = n % 2, z0 = s * 0.165 + e, [mt, md, sup] = FAISCEAU_TETE, R0 = 0.115 + (l - 0.5) * P1, z = (c - 0.5) * P1;
   boyau(`tête → platine ${n + 1}`, '9', R.demi, prisePosee(prise([cx + 0.2815, MAST.rodY + 0.1156, z0], [1, 0, 0]), MAT), platine(2 + (n < 2 ? 0 : 1), 1 - l), {
-    oa: { adapt: false }, vb: dM(0.7, 0, 0.7), gaine: 'gris', rayon: 0.088, droit: 3.6, mou: [1.0, 1.01], poids: 0.5,
+    oa: { adapt: false }, vb: dM(0.7, 0, 0.7), gaine: 'gris', rayon: 0.088, droit: 3.6, mou: [1.0, 1.01], poids: 0.3, lache: 0,
     via: [...(s > 0 ? [tete(0.4, 0.03, z0), tete(0.4, -0.12, zh)] : [tete(0.4, 0.03, z0), tete(0.385, -0.12, -0.09), tete(0.36, -0.17, 0.03)]), tete(0.426, -0.207, zh), tete(0.53, -0.235, zh + 0.01),
       F4(c, l, mt), F4(c, l, md), M(2.12 + R0 * 0.75, 0.1275 + R0 * 0.66, 0.29 + z), M(2.12 + R0, 0.1275, 0.32 + z), M(2.12 + R0 * 0.75, 0.1275 - R0 * 0.66, 0.35 + z), M(1.98, 0.02 - (l - 0.5) * P1, 0.37 + z), F4(c, l, sup, -1)],
   });

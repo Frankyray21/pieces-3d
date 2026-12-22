@@ -93,7 +93,8 @@ export function cageArriere() {
     for (let k = 0; k < 4; k++) B.add(led(), xf(cyl(0.008, 0.012, { seg: 12 }), [cx - 0.09 + k * 0.05, y0 + 0.5, s * (cd / 2 + 0.004)], [Math.PI / 2, 0, 0]));
     B.add('black', xf(box(0.16, 0.1, 0.004), [cx, y0 + 0.62, s * (cd / 2 + 0.002)]));
   }
-  // Boyau bleu enroulé à droite (photo de l'arrière droit), boyau crème à gauche (photo de l'arrière gauche).
+  // Boyau bleu enroulé à droite (photo de l'arrière droit), boyau crème à gauche (photo de l'arrière gauche). Rouleaux de
+  // réserve, branchés à rien : l'audit des raccords donne leurs deux bouts « libres », c'est voulu.
   rouleau(B, [(x0 + x1) / 2 + 0.02, y1 - 0.06, bz + 0.03], 1, { m: hoseBleu(), r: 0.021, rx: 0.23, ry: 0.36, tours: 4, ep: 0.12 });
   rouleau(B, [(x0 + x1) / 2 + 0.05, y1 - 0.08, -bz - 0.03], -1, { m: 'cream', r: 0.027, rx: 0.24, ry: 0.36, tours: 2, ep: 0.06 });
   return B.group();

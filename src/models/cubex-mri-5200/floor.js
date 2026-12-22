@@ -1228,7 +1228,7 @@ function junctionBox(K, x, z, raccords) {
   b.add('black', G.xf(G.box(0.28, 0.006, 0.03, 0.002), [x, 0.067, z - 0.045]));
   // Câbles sous gaine : des presse-étoupes vers les passe-fils du plancher.
   for (const dx of [-0.075, 0, 0.075]) {
-    const pts = raccords ? [[x + dx, 0.067, z], [x + dx, 0.056, z], [x + dx * 0.98, 0.0375, z - 0.008], [x + dx * 0.9, 0.0305, z - 0.026], [x + dx * 0.7, 0.0305, z - 0.049], [x + dx * 0.62, 0.0235, z - 0.067], [x + dx * 0.6, 0.0075, z - 0.075], [x + dx * 0.6, 0.0005, z - 0.075]]
+    const pts = raccords ? [[1, 0.067, 0], [1, 0.06, 0], [0.98, 0.046, 0.0038], [0.94, 0.0358, 0.014], [0.86, 0.032, 0.028], [0.74, 0.032, 0.049], [0.65, 0.0285, 0.062], [0.605, 0.019, 0.0715], [0.6, 0.006, 0.075], [0.6, 0.0005, 0.075]].map(([k, y, a]) => [x + dx * k, y, z - a])
       : [[x + dx, 0.06, z], [x + dx, 0.035, z - 0.005], [x + dx * 0.8, 0.012, z - 0.03], [x + dx * 0.6, 0.0, z - 0.075]];
     cab.add('rubber', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(K.V3), false, 'centripetal'), 16, 0.0065, 8));
     b.add('black', G.xf(G.ring(0.016, 0.007, 0.006, 16), [x + dx * 0.6, 0.003, z - 0.075]));
