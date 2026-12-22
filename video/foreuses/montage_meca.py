@@ -5,21 +5,22 @@ import sys,json
 REP=json.load(open(sys.argv[5],encoding='utf-8')); ES=sys.argv[6:7]; sys.argv=sys.argv[:5]+ES
 from montage import *
 OR,BU=(40,140,255),(255,150,70)   # BGR : pression, retour
-CH={'M1':('L’ÉLECTRICITÉ DEVIENT PRESSION','Mouvement ralenti · intérieur en schéma de principe'),'M2':('L’HUILE PART VERS LA FOREUSE','Trajet des boyaux du modèle'),'M3':('LE VÉRIN AVANCE LA TÊTE','Course montrée en accéléré'),'M4':('L’HUILE DEVIENT ROTATION','Mouvement ralenti · boîte et moteur en schéma de principe'),'M5':('LE MANDRIN SERRE LA TIGE','Principe : les ressorts serrent, l’huile desserre')}
+CH={'M1':('L’ÉLECTRICITÉ DEVIENT PRESSION','Mouvement ralenti · intérieur en schéma de principe'),'M2':('L’HUILE PART VERS LA FOREUSE','Trajet des boyaux du modèle'),'M3':('LE VÉRIN AVANCE LA TÊTE','Vérin à deux tubes, l’un dans l’autre · course en accéléré'),'M4':('L’HUILE DEVIENT ROTATION','Mouvement ralenti · boîte et moteur en schéma de principe'),'M5':('LE MANDRIN SERRE LA TIGE','Principe : les ressorts serrent, l’huile desserre')}
 def ligne(im,p,q,col,a,e=2):
     x0,x1=sorted((p[0],q[0])); y0,y1=sorted((p[1],q[1])); x0,y0,x1,y1=max(0,int(x0)-8),max(0,int(y0)-8),min(W,int(x1)+9),min(H,int(y1)+9)
     if x1<=x0 or y1<=y0 or a<=0: return
     m=np.zeros((y1-y0,x1-x0),np.uint8); cv2.line(m,(int(p[0]-x0),int(p[1]-y0)),(int(q[0]-x0),int(q[1]-y0)),255,e,cv2.LINE_AA); pose(im,m,x0,y0,col,a)
 def disque(im,x,y,r,col,a): m=np.zeros((2*r+5,2*r+5),np.uint8); cv2.circle(m,(r+2,r+2),r,255,-1,cv2.LINE_AA); pose(im,m,x-r-2,y-r-2,col,a)
 def repere(im,q,i,f,fin):
-    if f<q['a']: return
+    fin=min(fin,q.get('z',fin))   # 'z' : le libellé s'efface avant la fin du plan
+    if f<q['a'] or f>fin: return
     x,y=q['xy'][min(i,len(q['xy'])-1)]; x*=W; y*=H; k=lisse(q['a'],q['a']+8,f)*(1-lisse(fin-7,fin,f))*lisse(-10,70,min(x,W-x))*lisse(-10,60,min(y,H-y))
     if k<=.01: return
     u=lisse(q['a'],q['a']+10,f); dx,dy=q['d']; t=T(q['t'],700,44,3); s=T(q['s'],500,32,1) if q['s'] else None; lw=max(t.shape[1],s.shape[1] if s is not None else 0); hb=58+(44 if s is not None else 0)
-    X,Y=x+dx*70,y-dy*90; Y=min(max(Y,130),H-330)
+    o=q.get('o') if isinstance(q.get('o'),(list,tuple)) else (dx*70,-dy*90); X,Y=x+o[0],y+o[1]; Y=min(max(Y,130),H-330)
     if dx>0 and X+lw+30>W-50: X=W-80-lw
     if dx<0 and X-lw-30<50: X=80+lw
-    k*=1-lisse(0,60,(X-x)*-dx)   # le libellé s'efface quand la pièce sort du cadre
+    k*=1-lisse(0,60,(X-x)*-dx) if not isinstance(q.get('o'),(list,tuple)) else 1   # le libellé s'efface quand la pièce sort du cadre
     if k<=.01: return
     ligne(im,(x,y),(x+(X-x)*u,y+(Y-y)*u),BL,k*.85); ligne(im,(X,Y),(X+dx*(lw-10)*u,Y),COL[::-1],k*.95,3); disque(im,x,y,6,BL,k); disque(im,x,y,3,COL[::-1],k)
     tx=X if dx>0 else X-lw; poseO(im,t,tx-10,Y-64,BL,k,u)
