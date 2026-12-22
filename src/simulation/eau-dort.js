@@ -80,8 +80,8 @@ void main() {
   if (max(a, vif) < 0.004) discard;
   float t = r / (r < uAlesage ? uAlesage : vBord), ep = sqrt(max(1.0 - t * t, 0.0)); // épaisseur d'eau derrière le plan, jusqu'au fond du tube
   vec3 c = mix(uClair * 1.9, mix(uClair, uProfond, ep), clamp((uSurface - vHaut) / px / 2.5, 0.0, 1.0)); // un trait clair à la surface
-  float d = vP.x - uEclat.x, eclat = uEclat.y * exp(min(0.0, 7.0 * d)) * step(d, uDoux); // tête du front : vive, puis elle s'éteint vers l'amont
-  vec3 v = mix(mix(uVifClair, uVifProfond, ep), uVifTrait, 0.62 * eclat);
+  float d = (vP.x - uEclat.x) / (vP.x > uEclat.x ? 0.05 : 0.22), eclat = uEclat.y * exp(-d * d); // tête du front : une onde claire, sans bord dur
+  vec3 v = mix(mix(uVifClair, uVifProfond, ep), uVifTrait, 0.34 * eclat);
   gl_FragColor = vec4(mix(c, v, vif), mix(a, ${OPACITE_VIVE.toFixed(2)}, vif) * mix(0.82, 1.0, ep));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -159,7 +159,7 @@ void main() {
       u.uA.value.set(e.a, e.aDehors); u.uX.value.set(e.x0, e.x1, e.r, 1); u.uX2.value.set(e.dehors0, e.dehors1, e.rDehors, -1); u.uSurface.value = e.surface; u.uPlace.value.set(e.xVue, e.demi / 3, avance, 0);
       e.rendu.getDrawingBufferSize(u.uEcran.value);
       const pr = e.rendu.getPixelRatio();
-      u.uT.value = pr * Math.max(6.5, Math.min(13, (u.uEcran.value.x / pr) * 0.0062));
+      u.uT.value = pr * Math.max(7.5, Math.min(15, (u.uEcran.value.x / pr) * 0.0078));
     },
     liberer() { g.dispose(); m.dispose(); },
   };

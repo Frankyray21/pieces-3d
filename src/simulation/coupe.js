@@ -29,7 +29,7 @@ import { creerRelief } from './relief-coupe.js';
 import { studioCatalogue, INTENSITE_STUDIO } from './studio.js';
 import { matiereEau, bandeEau, sectionsMilieu, debitVu } from './eau-forage.js';
 import { creerEauDort, creerPetitesFleches } from './eau-dort.js'; // (pompe arrêtée : l'eau reste, immobile)
-import { creerFront } from './eau-front.js'; // (la pompe part : l'eau arrive, puis la pièce bouge)
+import { creerFront, creerPas } from './eau-front.js'; // (la pompe part : l'eau arrive, puis la pièce bouge)
 import { creerGoutte } from './eau-etapes.js'; // (chapitre 4 : « suis la goutte »)
 import { lancerProgrammes, prechauffer, programmesPrets } from './prechauffe.js';
 // coupe du trou, en modules (un par chantier) : roc, fond du trou, carotte, cassure, tranches, couronne, prise
@@ -1061,6 +1061,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // vitesse entre les tubes, débit plein : 1,1 m/s à l'écran (valeur non validée, réglée à l'œil ; ailleurs, d'après la
   // place, adoucie : voir bandeEau)
   const V_EAU = 1.1, A_EAU = (R.extI + R.intD) * (R.extI - R.intD);
+  const V_TIGES = V_EAU * Math.sqrt(1 - (R.intD / R.extI) ** 2); // (bandeEau : la place des tiges, comparée à celle entre les tubes)
   const V_PISTON = 0.35; // m/s : l'eau qui avance vers la tête du tube vide pompé (valeur non validée, réglée à l'œil)
   const R_TIGE = R.extI; // alésage des tiges (dessin : R.extI × 1,02)
   const eau = new THREE.Mesh(new THREE.BufferGeometry(), matiereEau());
@@ -1111,7 +1112,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
    *  séquence recule pour garder la même longueur de trou à l'écran ; au cadrage de côté, elle recule moins (sinon le
    *  bas du carottier devient trop petit pour qu'on reconnaisse les pièces). */
   const dEcart = (i) => (D_ECART[i] * K_TROU) / (i === 1 ? Math.sqrt(Math.max(1, Math.pow(Math.tan(0.52) / tanH, 0.8))) : 1);
-  let etageEcart = -1, chevEcart = 0; // eau bleue du chapitre de l'écart : cadrage en cours (−1 : aucun), flèches montrées (0 à 1)
+  const pasEau = creerPas(), pasPiston = creerPas(); // pas des flèches de la nappe (eau-front.js)
   let sautEau = true; // saut (chapitre, étape) : l'eau prend d'un coup son débit
   /** Chemin de l'eau (repère du carottier) ; chemin : celui de la tête posée (piecesCoupe : x au-dessus du bas du bouchon,
    *  rayons réels, × AGRANDI ici), sinon celui des formes simples de la tête. monte, ecart : remontée du boîtier
@@ -1133,7 +1134,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     eauPiston.geometry.dispose();
     const B = bandeEau(S, { z: Z_EAU, origine: 1 });
     eauPiston.geometry = eauPistonBleue.geometry = B.geometrie;
-    eauPistonBleue.material.uniforms.uSans.value.set(B.tau[1] - 0.02, B.tau[2]); // (pas de flèche là où l'eau s'ouvre autour de la lance : elle s'y cassait)
+    eauPistonBleue.material.uniforms.uSans.value.set(B.tau[1] - 0.9 / V_PISTON, B.tau[2]); // (pas de flèche là où l'eau s'ouvre autour de la lance : elle s'y cassait ; ni là où pousse la grosse flèche)
   }
   function construireEau(chemin, monte = null, ecart = 0.003) {
     const x0 = -L_TUBE + 0.02; // bas du bouchon : haut du tube intérieur
@@ -2501,7 +2502,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const piston = sq?.eauTiges != null || (k != null && k < 0.86 && TV.g.visible); // tube vide en route : la bille ferme la tête
     // la pompe part : l'eau vive arrive à la bille ou à la bit, puis remonte (eau-front.js) ; ensuite elle est partout
     const xTrou = xVueC - carottier.position.x, demiVue = _v.set(xVueC, 0, 0).applyMatrix4(tout.matrixWorld).distanceTo(camera.position) / camera.projectionMatrix.elements[0];
-    const vient = frontEau.maj({ ...departPompe(sq), debit, opacite: fluxEau.opacite, dt: Math.min(dt, 1.5 * dtReel), saut: saut0, de: Math.max(xTrou - demiVue, trou.collet - 0.9 - carottier.position.x), a: piston ? xBilleVide() : 0, ferme: piston });
+    const vient = frontEau.maj(Object.assign(departPompe(sq), { debit, opacite: fluxEau.opacite, dt: Math.min(dt, 1.5 * dtReel), saut: saut0, de: Math.max(xTrou - demiVue, trou.collet - 0.9 - carottier.position.x), a: piston ? xBilleVide() : 0, ferme: piston }));
     const visEau = vient.force * (1 - e);
     const bleue = true; // bleue partout, en direct et le long des tiges aussi (François, 2026-12-20 : comme la vidéo Fordia)
     const mEau = piston ? (bleue ? eauPistonBleue : eauPiston) : bleue ? eauBleue : eau;
@@ -2512,24 +2513,11 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       uE.uPx.value = renderer.getPixelRatio();
       const xP = piston ? TV.g.position.x + X_LANCE - carottier.position.x - 0.005 : 0; // bout de la lance du tube vide
       eauPiston.position.x = eauPistonBleue.position.x = xP;
-      // eau bleue du chapitre de l'écart : les flèches gardent le même pas à l'écran (environ 120 px, valeur non validée)
-      // aux trois cadrages, et passent au même rythme : de près, elles seraient sinon à 30 cm l'une de l'autre et
-      // fileraient trop vite pour être vues. Le pas change pendant que la caméra bouge, flèches effacées.
-      let rythme = 1, chev = 1;
-      if (mEau === eauBleue) {
-        const E = sq?.ecart || { pres: 0, serre: 0 }, etage = E.serre > 0.5 ? 2 : E.pres > 0.5 ? 1 : 0;
-        const bouge = (E.pres > 0.02 && E.pres < 0.98) || (E.serre > 0.02 && E.serre < 0.98) || (etage !== etageEcart && etageEcart >= 0);
-        chevEcart = etageEcart < 0 ? 1 : chevEcart + ((bouge ? 0 : 1) - chevEcart) * (1 - Math.exp(-dtReel * 8));
-        if (etage !== etageEcart && (etageEcart < 0 || chevEcart < 0.1)) {
-          const parPx = (2 * 2.8 * dEcart(etage) * Math.max(1, Math.pow(Math.tan(0.52) / tanH, 0.8)) * tanV) / Math.max(1, vue.clientHeight);
-          const P = (120 * parPx) / V_EAU;
-          uE.uT.value *= P / uE.uPeriode.value;
-          uE.uPeriode.value = P;
-          etageEcart = etage;
-        }
-        rythme = (uE.uPeriode.value / 0.3) * 0.7; // (0,7 : un peu plus de 2 flèches par seconde en un point, valeur non validée)
-        chev = chevEcart;
-      } else etageEcart = -1;
+      // les flèches gardent le même pas à l'écran, de près comme de loin (creerPas), et passent au même rythme ; dans les tiges, plus
+      // grandes et plus lentes : la place y est plus grande (pas en pixels, passages par seconde : valeurs non validées, à l'œil)
+      const tiges3 = piston || xTrou + 0.3 * demiVue < -L_TUBE, vitesse = piston ? V_PISTON : tiges3 ? V_TIGES : V_EAU;
+      const chev = (piston ? pasPiston : pasEau).maj(uE, ((tiges3 ? 95 : 120) * 2 * demiVue) / Math.max(1, vue.clientWidth) / vitesse, dtReel, saut0);
+      const rythme = uE.uPeriode.value * (tiges3 ? 1.5 : 2.33);
       uE.uT.value = (uE.uT.value + Math.min(dt, 1.5 * Math.max(dtReel, 1 / 120)) * dv * rythme) % (2000 * uE.uPeriode.value);
       uE.uOpacite.value = visEau;
       if (mEau === eauBleue) eauBleueSur.material.uniforms.uOpacite.value = visEau * EAU_SUR.opacite; // (par-dessus les pièces du bas)
@@ -2833,11 +2821,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   /** Où est la bille du tube vide (repère du carottier). */
   const xBilleVide = () => TV.g.position.x - carottier.position.x + (TV.cat && TV.teteCat ? TV.teteCat.position.x - TV.cat.xBille * ALLONGE : X_LANCE);
   /** Séquence : temps depuis que la pompe est ouverte, et moment où le tube vide part (s) ; rien ailleurs (eau-front.js compte). */
+  const eFront = { depuis: null, part: null, debit: 0, opacite: 0, dt: 0, saut: false, de: 0, a: 0, ferme: false };
   function departPompe(sq) {
-    const c = sq?.c;
-    if (c?.id === 'reprise') return { depuis: seq.t - tDe(c, COUPS.eau) };
-    if (c?.id === 'pompe') return { depuis: seq.t - 0.3, part: tDe(c, (COUPS.pousse - c.k[0]) / (c.k[1] - c.k[0])) - 0.3 }; // (0,3 s : la vue est posée)
-    return { depuis: null };
+    const c = sq?.c, t0 = c?.id === 'reprise' ? tDe(c, COUPS.eau) : c?.id === 'pompe' ? 0.3 : null; // (0,3 s : la vue est posée)
+    eFront.depuis = t0 == null ? null : seq.t - t0;
+    eFront.part = c?.id === 'pompe' ? tDe(c, (COUPS.pousse - c.k[0]) / (c.k[1] - c.k[0])) - t0 : null;
+    return eFront;
   }
   function dormir({ piston, e, k, sq, dt, xTrou, demiVue, vient, visEau }) {
     const xC = carottier.position.x, sec = uDort.uSec.value, metal = uDort.uMetal.value, haut = -L_TUBE + 0.02;

@@ -7,9 +7,15 @@
 //
 //   maj(e) → { x, y, force, eclat, xEclat } : l'eau vive qui descend est à gauche de x, celle qui remonte à droite de y (repère
 //   du carottier) ; force, 0 à 1 : l'eau vive se voit ; eclat, 0 à 1, à xEclat : le trait clair en tête du front.
+import * as THREE from 'three';
+
 const VA = 0.8, REVIENT = 1.3; // s : jusqu'à la bille ou la bit, puis jusqu'au bord de la vue (valeurs non validées, réglées à l'œil)
 const LOIN = 1e6;
 const doux = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+
+/** Chapitre 4, « suis la goutte » (part du chapitre) : elle longe la tête jusqu'à l'épaulement, y bute (il ferme le tour), revient aux
+ *  ouvertures du corps supérieur et entre. Cinq arrêts de même durée (ARRETS_EAU, eau-tete.js). */
+export const GOUTTE = { bute: 0.3, ferme: 0.36, entre: 0.42, arrets: 5 };
 
 export function creerFront() {
   const q = { x: LOIN, y: -LOIN, force: 0, eclat: 0, xEclat: 0 };
@@ -40,6 +46,25 @@ export function creerFront() {
         q.xEclat = g + (a - g) * doux(s); q.eclat = s < 1 ? Math.min(1, 5 * s) : Math.max(0, 1 - (s - 1) * 1.6);
       }
       return q;
+    },
+  };
+}
+
+/**
+ * Flèches et traînées d'une nappe : même pas à l'écran de près comme de loin. Le pas idéal change (zoom, vue des tiges) : elles
+ * s'effacent, le pas change, elles reviennent (elles ne glissent jamais). maj(u, P, dt, saut) : u, uniformes de la nappe (uT,
+ * uPeriode) ; P, période voulue (s d'écoulement) ; rend leur opacité (0 à 1).
+ */
+export function creerPas() {
+  let k = 1, neuf = true;
+  return {
+    maj(u, P, dt, saut) {
+      const loin = Math.abs(Math.log(P / u.uPeriode.value)) > 0.45;
+      if (neuf || saut) k = loin ? 0 : 1;
+      k = THREE.MathUtils.clamp(k + (loin ? -dt : dt) * 5, 0, 1);
+      if (loin && k < 0.02) { u.uT.value *= P / u.uPeriode.value; u.uPeriode.value = P; if (neuf || saut) k = 1; }
+      neuf = false;
+      return k;
     },
   };
 }

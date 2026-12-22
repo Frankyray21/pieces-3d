@@ -1,13 +1,12 @@
-// « Suis la goutte » : les étapes du chemin de l'eau dans la tête (chapitre 4), nommées l'une après l'autre. Une goutte claire fait
+// « Suis la goutte » : le chemin de l'eau dans la tête (chapitre 4), en cinq arrêts nommés l'un après l'autre. Une goutte claire fait
 // tout le trajet pendant le chapitre (eau-tete.js : la lueur blanche de l'eau) ; une étiquette, sous la pièce, dit où elle passe :
-// « 6/10 · Through the indicator bushing (par la bague indicatrice) ». Anglais d'abord, comme les autres noms (coupe-noms.js).
+// « 4 · Through the bushing, past the ball (par la bague, autour de la bille) ». Anglais d'abord, comme les autres noms
+// (coupe-noms.js). Le trait va de l'étiquette à la goutte : l'œil la retrouve toujours.
 //
-// L'étiquette reste sous le dessin, à l'écart des noms des pièces (posés au-dessus) ; elle garde sa place le temps d'être lue (TENIR),
-// même si la goutte va plus vite entre deux pièces voisines, puis elle passe à l'étape suivante.
+// L'étiquette reste sous le dessin, à l'écart des noms des pièces (posés au-dessus) ; elle ne bouge pas pendant un arrêt.
 import * as THREE from 'three';
 import './eau-etapes.css';
 
-const TENIR = 0.95; // s : temps de lecture d'une étape, au moins (valeur non validée, à l'œil)
 const borne = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export function creerGoutte(vue) {
@@ -18,7 +17,7 @@ export function creerGoutte(vue) {
   vue.appendChild(calque);
   const [trait, point, boite] = calque.children, [num, en, fr] = boite.children;
   const _v = new THREE.Vector3();
-  let n = -1, tenu = 0, vu = false, w = 0, haut = 0, lVu = 0, x = 0, y = 0;
+  let n = -1, vu = false, w = 0, haut = 0, lVu = 0, x = 0, y = 0;
   const montrer = (on) => { if (on !== vu) { vu = on; calque.classList.toggle('vu', on); } };
   /** Point (x, r) de l'eau à l'écran, du côté le plus bas (px du calque) ; null : hors de la vue. */
   function ecran(eau, camera, px, pr, l, h) {
@@ -37,14 +36,11 @@ export function creerGoutte(vue) {
     maj(o) {
       const { eau, l, h } = o;
       if (!o.on || !o.bords) { this.cacher(); return null; }
-      const E = eau.etapes, f = eau.front(), i = Math.max(0, E.findIndex((q) => q.id === f.id));
-      tenu += o.dt;
-      const avant = n;
-      if (n < 0 || i < n || i > n + 3 || !(o.dt > 0)) n = i; else if (i > n && tenu >= TENIR) n++;
+      const E = eau.arrets, f = eau.front(), avant = n;
+      n = Math.max(0, f.arret);
       if (n !== avant || l !== lVu) {
-        if (n !== avant) tenu = 0;
         lVu = l;
-        num.textContent = `${n + 1}/${E.length}`; en.textContent = E[n].en; fr.textContent = E[n].nom;
+        num.textContent = n + 1; en.textContent = E[n].en; fr.textContent = E[n].nom;
         w = boite.offsetWidth; haut = boite.offsetHeight;
       }
       const g = ecran(eau, o.camera, f.x, f.r, l, h), a = ecran(eau, o.camera, E[n].x, E[n].r, l, h);
@@ -57,7 +53,7 @@ export function creerGoutte(vue) {
       x += (bx - x) * k; y += (by - y) * k;
       montrer(true);
       boite.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-      const x0 = borne(ax, x + 10, x + w - 10), dx = ax - x0, dy = a.y - y;
+      const p = g || a, gx = borne(p.x, 4, l - 4), x0 = borne(gx, x + 10, x + w - 10), dx = gx - x0, dy = p.y - y;
       trait.style.transform = `translate(${x0.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${((Math.atan2(dy, dx) * 180) / Math.PI).toFixed(1)}deg)`;
       trait.style.width = `${Math.hypot(dx, dy).toFixed(1)}px`;
       point.style.opacity = g && g.x > 4 && g.x < l - 4 ? 1 : 0;

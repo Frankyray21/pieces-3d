@@ -22,6 +22,7 @@ import { ECART_U, avanceReglage, SERRE } from './coupe-coups.js'; // (écart)
 import { esc } from './outils.js';
 import { POSE } from './pression-eau.js';
 import { COUPS, avanceEclat, creerEclats, eclatVerrous } from './coupe-coups.js';
+import { GOUTTE } from './eau-front.js'; // (chapitre 4)
 import { IDEES_VUES } from './coupe-pieces.js';
 
 const PROTO = THREE.Material.prototype;
@@ -46,8 +47,9 @@ const IDEES = {
     [0.47, 'Les thrust bearings (roulements) séparent les deux', 'Leurs billes roulent entre ce qui tourne et ce qui ne tourne pas.'],
   ],
   eau: [
-    ['Le landing shoulder (épaulement) barre la route à l\'eau', 'Posé sur sa bague, il ferme le tour de la tête.'],
-    [0.32, 'L\'eau traverse la tête, puis descend entre les tubes', 'C\'est son seul chemin vers la bit (couronne).'],
+    ['L\'eau de la pompe descend dans les rods (tiges)', 'Suis la goutte : elle va jusqu\'à la bit (couronne).'],
+    [0.2, 'Le landing shoulder (épaulement) barre la route à l\'eau', 'Posé sur sa bague, il ferme le tour de la tête.'],
+    [GOUTTE.entre, 'L\'eau traverse la tête, puis descend entre les tubes', 'C\'est son seul chemin vers la bit (couronne).'],
   ],
   ecart: [
     ['Un petit gap (écart) laisse sortir l\'eau au fond', 'Trop petit : la bit (couronne) chauffe. Trop grand : le core (carotte) est lavé.'],
@@ -548,10 +550,10 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       }
     } else if (plan === 'lecon1' && r.u != null && o.enSeq) {
       // l'eau descend autour de la tête, pousse sur l'épaulement et bute : il ferme le tour ; elle passera par le dedans
-      const e = etendue('epaulement'), w = entre(r.u, 0.02, 0.1);
+      const e = etendue('epaulement'), w = entre(r.u, GOUTTE.bute - 0.09, GOUTTE.bute);
       if (e) {
-        deux(e.x0 - (0.03 + 0.05 * w) * K, 0.94 * G.sh, e.x0 - 0.003 * K, 0.94 * G.sh, EFFORT, { a: entre(w, 0.05, 0.4) * (1 - entre(r.u, 0.29, 0.34)), devant: 0.5 * D, gros: 0.8 + 0.5 * w, bute: r.u > 0.09, libre: false });
-        chocs(e.x0, 0.94 * G.sh, avanceEclat(r.u, 0.09, 0.07), { force: 0.35, a: 0.8, gros: 18 });
+        deux(e.x0 - (0.03 + 0.05 * w) * K, 0.94 * G.sh, e.x0 - 0.003 * K, 0.94 * G.sh, EFFORT, { a: entre(w, 0.05, 0.4) * (1 - entre(r.u, GOUTTE.ferme, GOUTTE.entre)), devant: 0.5 * D, gros: 0.8 + 0.5 * w, bute: r.u >= GOUTTE.bute, libre: false });
+        chocs(e.x0, 0.94 * G.sh, avanceEclat(r.u, GOUTTE.bute, 0.06), { force: 0.35, a: 0.8, gros: 18 });
       }
     } else if (plan === 'lecon2' && o.reglage != null) {
       // la broche tourne et descend (ou remonte) : l'écart se règle

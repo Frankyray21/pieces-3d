@@ -61,7 +61,10 @@ export function adoucirMilieu(P, n = 5, dist = (p, q) => Math.hypot(q[0] - p[0],
   const T = P.map((p, i) => {
     if (i === 0 || i === P.length - 1) { const j = i ? i - 1 : 0; return p.map((_, c) => (P[j + 1][c] - P[j][c]) / d(j)); }
     const a = d(i - 1), b = d(i);
-    return p.map((_, c) => ((P[i][c] - P[i - 1][c]) / a) * (b / (a + b)) + ((P[i + 1][c] - P[i][c]) / b) * (a / (a + b)));
+    return p.map((_, c) => { // pente adoucie, nulle où la cote change de sens : la courbe ne dépasse jamais ses points (l'eau n'entrait pas dans l'acier)
+      const avant = (P[i][c] - P[i - 1][c]) / a, apres = (P[i + 1][c] - P[i][c]) / b;
+      return avant * apres <= 0 ? 0 : (3 * (a + b)) / ((2 * b + a) / avant + (b + 2 * a) / apres);
+    });
   });
   const out = [];
   for (let i = 0; i < P.length - 1; i++) {
@@ -76,7 +79,7 @@ export function adoucirMilieu(P, n = 5, dist = (p, q) => Math.hypot(q[0] - p[0],
 }
 
 /** Sections de la nappe (eau-forage.js bandeEau : bords a et b) adoucies de même : les flèches tournent sans se casser. */
-export const adoucirSections = (S, n = 4) => adoucirMilieu(S.map((q) => [...q.a, ...q.b]), n, (p, q) => Math.hypot((q[0] + q[2] - p[0] - p[2]) / 2, (q[1] + q[3] - p[1] - p[3]) / 2))
+export const adoucirSections = (S, n = 12) => adoucirMilieu(S.map((q) => [...q.a, ...q.b]), n, (p, q) => Math.hypot((q[0] + q[2] - p[0] - p[2]) / 2, (q[1] + q[3] - p[1] - p[3]) / 2))
   .map(([a0, a1, b0, b1]) => ({ a: [a0, a1], b: [b0, b1] }));
 
 /** Matière de la nappe (eau-forage.js) : l'eau qui remonte y prend la vraie teinte de la boue (gris-brun), pas un bleu terni, et
@@ -111,7 +114,7 @@ export function sectionsEcart({ R, ALLONGE, xB }) {
   const baisse = (k) => r0 + (rC - r0) * k;
   return adoucirSections([
     { a: [-0.075 * A, R.intD], b: [-0.075 * A, R.extI] }, { a: [xG - 0.12, r0], b: [xG - 0.12, R.extI] }, s(-0.05, r0, -0.047), s(-0.018, r0, -0.013),
-    s(-0.0008, r0, 0.006), s(0.0012, baisse(0.3), 0.014), s(0.005, baisse(0.68), 0.022), s(0.014, baisse(0.94), 0.031), s(0.03, rC, 0.045),
+    s(-0.0008, r0, 0.006), s(0.0002, baisse(0.35), 0.014), s(0.0007, baisse(0.72), 0.022), s(0.0014, baisse(0.96), 0.031), s(0.014, rC, 0.045), // (l'eau tourne tout contre le bas du boîtier : pas de coin vide)
     { a: [-0.031 * A, rC], b: [-0.0305 * A, bI + 0.0035] }, { a: [-0.026 * A, rC], b: [-0.026 * A, rC + 0.006] },
   ]);
 }
@@ -526,7 +529,7 @@ void main() {
     const vu = op > 0.004;
     objet.updateWorldMatrix(true, false); temoin.updateWorldMatrix(true, false);
     const deFace = -e.camera.getWorldDirection(_a).dot(_b.set(0, 0, 1).transformDirection(temoin.matrixWorld)) > 0.72 && e.entiere < 0.5;
-    descente.visible = retour.visible = vu;
+    retour.visible = vu; descente.visible = vu && (e.xVue ?? 0) + largeVue > -L_TUBE; // (vue des tiges, plus haut : elle n'y est pas)
     grains.visible = vu && debris > 0.01;
     const forceF = 1 - Math.min(1, 2 * e.entiere); // (couronne entière : la coupe est fermée, pas de flèches)
     fleches.visible = vu && forceF > 0.01;
