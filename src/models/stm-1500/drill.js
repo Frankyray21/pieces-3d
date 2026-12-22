@@ -33,6 +33,7 @@
 // et moteurs hydrauliques noirs. Repère : layout.js.
 import { lister, each, entretien, SLED, AXIS_Y, BEAM, PIVOT, FOOT_X } from './layout.js';
 import { SPY, HEAD_PORTS as HEAD_LOCAL, HEAD_PORT_N } from './head.js';
+import { boyauBranche } from './boyaux-machine.js';
 import { BASE as WB, AXE as W_AXE, PAD as W_PAD, MOTOR_PORTS, CAPOT_HAUT, PIV as W_PIV, ARM_TOP as W_ARM_TOP, cadre as wCadre, cableGuide, tangente, arcPts, hull, circle } from './winch.js';
 
 // Table et tête à l'avant de la course (page 1.01, vue à 0° : table de 0,848 à 1,669 m de la pointe du traîneau, soit
@@ -889,41 +890,49 @@ export function P010(api) {
   // Boyaux de la foreuse, des sélecteurs DF10 aux appareils (les raccords sont décrits avec leurs pièces).
   const [l0, l1] = [0, 1].map((k) => dfZ(-1, k)), [r0, r1] = [0, 1].map((k) => dfZ(1, k));
   const back = DF.x - DF.hx - 0.03; // bout des raccords arrière des sélecteurs
+  // Chaque boyau : bout du raccord mâle déjà porté par la pièce, direction de sortie, « vers » = coude tournant quand la
+  // place manque (boyaux-machine.js). Points de passage [x, y, z, corps] : le corps qui les porte dans une pose (pose.js).
   // Vérin d'avance (vannes à bille du sélecteur gauche). Recul (tige arrière) sur la vanne intérieure : du coude, dans
   // le connecteur de la rallonge, sortie par son flanc −Z, le long du flanc −Z de la poutre au-dessus des brides du
-  // support, descente derrière le support et sous la poutre, puis vers l'avant entre les HSS jusqu'au-dessus des vannes.
-  // Avance (tige avant) sur la vanne extérieure : du coude, entre la poutre et la plaque de pied, descente devant le
-  // support, puis vers l'arrière sous la traverse des poteaux avant.
-  const feedRecul = hose([[RX, FC.y, -0.118], [RX, FC.y, -0.15], [RX + 0.005, FC.y - 0.005, -0.22], [bx0 - 0.02, 0.837, -0.3], [bx0 + 0.08, 0.835, -0.31],
-    [-1.3, 0.835, -0.31], [-0.7, 0.835, -0.31], [-0.36, 0.82, -0.31], [-0.3, 0.7, -0.305], [-0.28, 0.55, -0.27], [-0.24, 0.45, -0.17], [-0.15, 0.415, -0.12],
-    [0.1, 0.41, -0.12], [0.45, 0.41, -0.13], [0.65, 0.41, -0.18], [0.77, 0.4, l0], [DF.x, 0.36, l0], [DF.x, BKH_TOP + 0.012, l0], [DF.x, BKH_TOP, l0]], 0.014);
-  const feedAvance = hose([[FX, FC.y - 0.05, 0], [FX, FC.y - 0.1, 0], [FX, 0.62, -0.01], [FX - 0.01, 0.5, -0.05], [FX - 0.06, 0.43, -0.15], [1.2, 0.405, -0.25],
-    [1.02, 0.4, l1], [0.9, 0.395, l1], [DF.x + 0.005, 0.36, l1], [DF.x, BKH_TOP + 0.012, l1], [DF.x, BKH_TOP, l1]], 0.014);
-  // Moteur White du treuil (raccords 6400-12-12 sur le dessus) : au-dessus du moteur, vers l'avant par-dessus les
-  // montants du bâti, le long du longeron gauche sous les bras des poteaux arrière, sur le caisson, jusqu'aux raccords
-  // arrière du sélecteur gauche.
+  // support, par-dessus le câble d'arrêt d'urgence, descente dehors le long du rail du support, coude sur la vanne.
+  // Avance (tige avant) sur la vanne extérieure : du coude, grande courbe devant le support, sous la traverse des poteaux
+  // avant, coude sur la vanne.
+  // Vannes BKH-12NPT à orifice femelle : adaptateur vissé dessus, puis coude tournant.
+  const haut = (z, vers) => ({ p: [DF.x, BKH_TOP, z], d: [0, 1, 0], vers, adapt: true, corps: 'Traineau' });
+  const dos = (z, plus = {}) => ({ p: [back, DF_MID, z], d: [-1, 0, 0], corps: 'Traineau', ...plus });
+  const feedRecul = boyauBranche({ p: [RX, FC.y, -0.118], d: [0, 0, -1], corps: 'Mat' }, haut(l0, [-1, 0, -0.35]), 0.015, { via: [
+    [RX + 0.14, 0.84, -0.308, 'Mat'], [-1.55, 0.838, -0.309, 'Mat'], [-1.32, 0.838, -0.309, 'Mat'], [-0.75, 0.838, -0.309, 'Mat'],
+    [0.05, 0.843, -0.335, 'Support'], [0.27, 0.8, -0.392, 'Support'], [0.41, 0.68, -0.397, 'Support'], [0.49, 0.55, -0.385, 'Support'], [0.565, 0.44, -0.325, 'Support']] });
+  const feedAvance = boyauBranche({ p: [FX, FC.y - 0.05, 0], d: [0, -1, 0], corps: 'Mat' }, haut(l1, [1, 0, 0.05]), 0.015);
+  // Moteur White du treuil (raccords 6400-12-12 sur le dessus) : coudes vers l'avant, par-dessus les montants du bâti, le
+  // long du longeron gauche sous les bras des poteaux arrière, sur le caisson, jusqu'aux raccords arrière du sélecteur
+  // gauche. « glisse » : treuil avancé sous le support (pose des trous ascendants) — boucle courte par-dessus, du moteur
+  // aux mêmes raccords du sélecteur, tournés par un coude de part et d'autre du montant du bâti.
   const [mB, mA] = MOTOR_PORTS.map(([x, y, z]) => [WINCH.x + x, WINCH.y + y, z]); // orifice arrière, orifice avant
+  const moteur = (p, vers) => ({ p, d: [0, 1, 0], vers, corps: 'Treuil' });
   const motorHoses = [
-    hose([mA, [mA[0], mA[1] + 0.03, mA[2]], [mA[0] + 0.008, 0.385, -0.205], [-0.75, 0.37, -0.205], [-0.55, 0.33, -0.205], [-0.35, 0.24, -0.205], [-0.1, 0.188, -0.205],
-      [0.3, 0.172, -0.205], [0.62, 0.165, -0.215], [0.72, 0.162, l0], [back, DF_MID, l0]], 0.014),
-    hose([mB, [mB[0], mB[1] + 0.03, mB[2]], [mB[0] + 0.005, 0.4, -0.22], [mB[0] + 0.05, 0.44, -0.255], [-0.75, 0.42, -0.255], [-0.55, 0.36, -0.255], [-0.35, 0.27, -0.255],
-      [-0.1, 0.198, -0.255], [0.3, 0.18, -0.26], [0.62, 0.17, -0.285], [0.72, 0.162, l1], [back, DF_MID, l1]], 0.014),
+    boyauBranche(moteur(mA, [1, 0, 0]), dos(l0), 0.014, { via: [[-0.62, 0.352, -0.205], [-0.35, 0.235, -0.205], [-0.1, 0.188, -0.205], [0.3, 0.172, -0.205], [0.56, 0.163, -0.228]] }),
+    boyauBranche(moteur(mB, [1, 0, -1]), dos(l1), 0.014, { via: [[-0.62, 0.362, -0.255], [-0.35, 0.255, -0.255], [-0.1, 0.196, -0.255], [0.3, 0.178, -0.265], [0.56, 0.165, -0.298]] }),
   ];
+  motorHoses[0].userData.branche.glisse = { A: moteur(mA, [0.38, 0, 0.92]), B: dos(l0, { vers: [0, 0, 1] }), via: [], long: 2.4 };
+  motorHoses[1].userData.branche.glisse = { A: moteur(mB, [0.38, 0, -0.92]), B: dos(l1, { vers: [0, 1, -0.38] }), via: [], long: 0.9 };
   // Vérins de bascule (sélecteur droit) : raccord extérieur du dessus → bloc YEJ droit, raccord intérieur → bloc YEJ
   // gauche (par-dessus le sélecteur gauche) ; le second raccord de chaque bloc relie les deux vérins sous le support.
   const [yr0, yr1] = yejPorts(1), [yl0, yl1] = yejPorts(-1);
+  const dessus = (z, vers = null) => ({ p: [DF.x, DF_TOP, z], d: [0, 1, 0], vers, corps: 'Traineau' });
+  const yej = (p, c, vers = null) => ({ p, d: [0, -1, 0], vers, corps: `VerinBascule_${c}_Fut` });
   const tiltHoses = [
-    hose([[DF.x, DF_TOP, r1], [DF.x, DF_TOP + 0.03, r1], [0.81, 0.31, 0.31], [0.7, 0.37, 0.35], [0.63, 0.4, 0.385], [yr0[0], yr0[1] - 0.04, yr0[2]], yr0], 0.012),
-    hose([[DF.x, DF_TOP, r0], [DF.x, DF_TOP + 0.03, r0], [0.835, 0.36, 0.21], [0.825, 0.465, 0.1], [0.8, 0.47, -0.1], [0.74, 0.47, -0.28], [0.65, 0.44, -0.38],
-      [yl0[0], yl0[1] - 0.04, yl0[2]], yl0], 0.012),
-    hose([yr1, [yr1[0] + 0.002, yr1[1] - 0.035, 0.4], [0.64, 0.465, 0.32], [0.645, 0.47, 0], [0.64, 0.465, -0.32], [yl1[0] + 0.002, yl1[1] - 0.035, -0.4], yl1], 0.012),
+    boyauBranche(dessus(r1), yej(yr0, 'D', [1, 0, -0.5]), 0.011),
+    boyauBranche(dessus(r0), yej(yl0, 'G', [0, 0, 1]), 0.011, { via: [[0.785, 0.425, 0.1], [0.7, 0.432, -0.12]] }),
+    boyauBranche(yej(yr1, 'D', [-0.3, 0, -1]), yej(yl1, 'G', [-0.3, 0, 1]), 0.011, { via: [[0.52, 0.45, 0, 'Traineau']] }),
   ];
   // Vérin de relevage (sélecteur droit) : raccords arrière → dessous du bloc YEJ ; orifice de la tige → bloc YEJ.
   const ey = DUMP.foot[1], [px0, px1] = DUMP_YEJ.ports, pyz = (DUMP_YEJ.z[0] + DUMP_YEJ.z[1]) / 2, py = DUMP_YEJ.y[0] - 0.027;
+  const relevage = (p, d) => ({ p, d, corps: 'Support' });
   const dumpHoses = [
-    hose([[px0, py, pyz], [px0, py - 0.035, pyz], [px0 - 0.012, 0.45, 0.13], [px0 - 0.02, 0.28, 0.2], [0.7, 0.19, r0], [0.73, 0.163, r0], [back, DF_MID, r0]], 0.012),
-    hose([[px1, py, pyz], [px1, py - 0.035, pyz + 0.005], [px1 - 0.022, 0.45, 0.18], [px1 - 0.04, 0.3, 0.27], [0.7, 0.2, r1], [0.73, 0.163, r1], [back, DF_MID, r1]], 0.012),
-    hose([[0.132, ey, 0.065], [0.2, ey, 0.068], [0.45, ey, 0.08], [DUMP_YEJ.x[0] - 0.06, ey, pyz], [DUMP_YEJ.x[0] - 0.027, ey, pyz]], 0.012),
+    boyauBranche(relevage([px0, py, pyz], [0, -1, 0]), dos(r0, { vers: [0, 1, -0.45] }), 0.011),
+    boyauBranche(relevage([px1, py, pyz], [0, -1, 0]), dos(r1, { vers: [0, 1, 0.5] }), 0.011),
+    boyauBranche(relevage([0.132, ey, 0.065], [1, 0, 0]), relevage([DUMP_YEJ.x[0] - 0.027, ey, pyz], [-1, 0, 0]), 0.011),
   ];
   // Étiquettes de circuit hydraulique (outil « Circuits » de l'interface ; sans effet sur la géométrie).
   const circ = (t, circuit, circuitLabel, circuitFrom, circuitTo) => Object.assign(t.userData, { circuit, circuitLabel, circuitFrom, circuitTo });

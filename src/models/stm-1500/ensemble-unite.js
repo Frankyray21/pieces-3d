@@ -54,6 +54,7 @@ function viaRotation(J, i, { montee = -1.1, pied = [-1.25, 1.05], contour = -2.2
  *   tige        : { x0, x1 } bouts de la tige de forage le long de l'avance (repère du mât au repos), ou null
  *   rotation    : { montee, pied } tracé du faisceau de rotation (voir viaRotation), ou { via(J, i, outils) } : tracé
  *                 propre à l'unité (points du sol vers le raccord i de la tête ; outils : HEAD_PORTS, HEAD_PORT_N, pointPose)
+ *                 rotation.tenir(i) : tronçon tenu droit, { p, d, l } (raccord de cloison ; voir poser(), boyaux-sol.js)
  *   traineau    : { via(i, via) } : tracé propre à l'unité des boyaux console → sélecteurs du traîneau (via : points
  *                 du modèle de type, du sol vers le raccord i de SLED_PORTS ; renvoie les points à suivre)
  *   lignes      : repères des lignes ajoutées « hors manuel » { plancher: '4', tige: '5' }
@@ -93,7 +94,7 @@ export function vueEnsembleUnite(api, o = {}) {
   // Rotation A et B : console → moteur de la tête, faisceau pendu le long du mât.
   // Tracé propre à une unité (o.rotation.via(J, i, outils) → points du sol vers le raccord), sinon viaRotation.
   const viaRot = (i) => (o.rotation?.via ? o.rotation.via(J, i, { HEAD_PORTS, HEAD_PORT_N, pointPose }) : viaRotation(J, i, o.rotation));
-  const rot = [0, 1].map((i) => run({ p: W(cons, CON_ROT[i]), n: cBack }, { via: viaRot(i).map((q) => V(q)) }, 0.022));
+  const rot = [0, 1].map((i) => run({ p: W(cons, CON_ROT[i]), n: cBack }, { via: viaRot(i).map((q) => V(q)) }, 0.022, o.rotation?.tenir ? { tenir: o.rotation.tenir(i) } : {}));
   rot.forEach((t, i) => circ(t, i ? 'rotation-b' : 'rotation-a', `Rotation ${'AB'[i]} : console → moteur de la tête`));
   rot.forEach(gainer); // gros boyaux sous gaine tressée (photos)
   hoses.push(...rot);

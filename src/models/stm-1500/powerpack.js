@@ -15,6 +15,8 @@
 // panneaux, Y vers le haut, Z vers le flanc des refoulements des pompes.
 import { buildProcedural } from '../../viewer/assembly.js';
 import { lister, each, grid, IN, entretien } from './layout.js';
+import { gaine } from '../../refonte/_commun/raccords.js';
+import { trace, boyauBranche } from './boyaux-machine.js';
 
 // Cadre FMX-005-200PP : corps entre les faces extérieures des poteaux d'angle (85 11/16 × 44 po),
 // dessus des longerons du haut (55 5/16 po), sommet des oreilles (60 15/16 po), tube carré 2 po.
@@ -84,7 +86,7 @@ const TANK = { x0: -0.105, x1: 1.03, y0: 0.825, y1: 1.235, w: 0.93 };
 const VALVES = [
   { x: 0.83, z: 0.26, s: 0.08, d: 0.08, len: 0.1, nr: 0.045, a: -Math.PI / 2 },
   { x: 0.74, z: -0.25, s: 0.05, d: 0.045, len: 0.08, nr: 0.03, a: Math.PI / 2 },
-  { x: 0.94, z: -0.13, s: 0.05, d: 0.045, len: 0.08, nr: 0.03, a: Math.PI / 2 },
+  { x: 0.95, z: -0.105, s: 0.05, d: 0.045, len: 0.08, nr: 0.03, a: Math.PI / 2 },
   { x: 0.86, z: -0.37, s: 0.05, nr: 0.03, a: 0, plug: true },
   { x: 0.95, z: -0.32, s: 0.035, nr: 0.021, a: 0, plug: true },
 ].map((v) => {
@@ -692,14 +694,13 @@ export function P068(api) {
   // Boyaux du groupe (non repérés au manuel) : aspirations (vannes du réservoir → pompes, embouts serrés
   // sur les mamelons cannelés), drains des carters → collecteur, collecteur → bouchon à coude du réservoir, pilotage
   // (vanne de démarrage → bride de refoulement de l'A11VO130).
-  const out = (E, d, a = 0.03, b2 = 0.06) => [E, add(E, d, a), add(E, d, b2)];
-  const into = (...args) => out(...args).reverse();
   // Boyau emmanché sur deux mamelons (bout E, sortie n, rayon du mamelon rm) : il recouvre chaque mamelon
-  // sur o (2,8 cm par défaut), collier serré dessus.
-  const clamp = (A, B, mid, r) => {
+  // sur o (2,8 cm par défaut), collier serré dessus ; courbe sans pli entre les deux (trace, boyaux-machine.js).
+  const V3 = (p) => new api.THREE.Vector3(...p);
+  const clamp = (A, B, via, r, droit = 0.5) => {
     const o = (X) => X.o ?? 0.028;
-    const pts = [add(A.E, A.n, -o(A)), ...out(A.E, A.n, A.a ?? 0.03, A.b ?? 0.05), ...mid, ...into(B.E, B.n, B.a ?? 0.03, B.b ?? 0.05), add(B.E, B.n, -o(B))];
-    const h = tube(pts, r, 'hose', { ends: 'none', seg: 56, radial: 24 });
+    const [a, b] = [A, B].map((X) => ({ p: V3(add(X.E, X.n, -o(X))), d: V3(X.n).normalize() }));
+    const h = gaine(trace(a, b, r, { via, droit: o(A) / r + droit }), r, 'hose', { radial: 20, pas: 1 });
     const ends = merged([A, B].map((X) => {
       const { E, n, rm } = X, g = at(ring(r + 0.004, rm, o(X), 'steel', { seg: 24 }), add(E, n, -o(X) / 2));
       g.quaternion.setFromUnitVectors(new api.THREE.Vector3(0, 1, 0), new api.THREE.Vector3(...n));
@@ -709,6 +710,8 @@ export function P068(api) {
     h.add(ends);
     return h;
   };
+  // Boyau serti entre deux raccords mâles (bout p, sortie d ; vers : coude tournant) : boyaux-machine.js.
+  const branche = (p, d, vp, p2, d2, v2, r, via = [], long = null) => boyauBranche({ p, d, vers: vp }, { p: p2, d: d2, vers: v2 }, r, { via, long });
   const [V0, V1, V2] = VALVES, [S0, S1, S2] = SUC;
   // Étiquettes de circuit hydraulique des boyaux ci-dessous, dans leur ordre (outil « Circuits » de l'interface ;
   // sans effet sur la géométrie) : [circuit, libellé, raccord de départ, raccord d'arrivée].
@@ -726,26 +729,21 @@ export function P068(api) {
   ];
   const tuyaux = group(
     // Aspiration 3 po : de la vanne (côté +Z) sous les pompes jusqu'à l'about du coude de l'A11VO130 (côté −Z).
-    clamp({ E: V0.p, n: [0, -1, 0], rm: 0.0345, a: 0.05, b: 0.09 }, { E: S0.p, n: S0.n, rm: 0.0445, a: 0.05, b: 0.09 },
-      [[0.8, 0.3, 0.25], [0.66, 0.235, 0.17], [0.5, 0.21, 0.02], [0.36, 0.205, -0.09], [0.22, 0.205, -0.2], [0.13, 0.215, -0.19]], S0.r),
-    clamp({ E: S1.p, n: S1.n, rm: 0.0152 }, { E: V1.p, n: [0, -1, 0], rm: 0.0193 }, [[0.73, AX.y + 0.014, -0.225]], S1.r),
-    clamp({ E: S2.p, n: S2.n, rm: 0.0145, a: 0.015, b: 0.025, o: 0.016 }, { E: V2.p, n: [0, -1, 0], rm: 0.0193, a: 0.015, b: 0.025 }, [], S2.r),
+    clamp({ E: V0.p, n: [0, -1, 0], rm: 0.0345 }, { E: S0.p, n: S0.n, rm: 0.0445 },
+      [[0.66, 0.235, 0.17], [0.36, 0.205, -0.09]], S0.r, 0.1),
+    clamp({ E: S1.p, n: S1.n, rm: 0.0152 }, { E: V1.p, n: [0, -1, 0], rm: 0.0193 }, [], S1.r, 0.1),
+    clamp({ E: S2.p, n: S2.n, rm: 0.0145, o: 0.016 }, { E: V2.p, n: [0, -1, 0], rm: 0.0193, o: 0.016 }, [], S2.r, 0),
     // Drains des carters → collecteur (601P, 602P, 601P), en nappes étagées au-dessus de la cloche et des pompes.
-    hose([...out(COL_DR[0], [0, 0, -1], 0.03, 0.05), [0.0, 0.47, 0.27], [0.04, 0.62, 0.23], [0.2, 0.655, 0.2], [0.4, 0.66, 0.05],
-      [0.62, 0.655, -0.02], [0.8, 0.635, 0.02], ...into(DRAINS[2].p, DRAINS[2].n, 0.03, 0.06)], 0.012),
-    hose([...out(COL_DR[1], [0, 0, -1], 0.03, 0.05), [0.0, 0.55, 0.31], [0.04, 0.7, 0.29], [0.18, 0.715, 0.14], ...into(DRAINS[0].p, DRAINS[0].n, 0.03, 0.06)], 0.014),
-    hose([...out(COL_DR[2], [0, 0, -1], 0.03, 0.05), [0.0, 0.65, 0.37], [0.08, 0.755, 0.33], [0.25, 0.765, 0.12], [0.5, 0.76, 0.06],
-      ...into(DRAINS[1].p, DRAINS[1].n, 0.03, 0.06)], 0.012),
+    branche(COL_DR[0], [0, 0, -1], [1, 0.3, 0], DRAINS[2].p, DRAINS[2].n, null, 0.011, [[0.22, 0.6, 0.29], [0.5, 0.69, 0.13]]),
+    branche(COL_DR[1], [0, 0, -1], [0.75, 1, 0], DRAINS[0].p, DRAINS[0].n, null, 0.015, [[0.17, 0.76, 0.27]]),
+    branche(COL_DR[2], [0, 0, -1], [1, 0.8, 0], DRAINS[1].p, DRAINS[1].n, null, 0.011, [[0.25, 0.715, 0.27], [0.62, 0.74, 0.07]]),
     // Sortie 603P du collecteur → coude 2501-16-20 du bouchon : montée entre le flanc +Z du réservoir et le cadre.
-    hose([...out(COL_TOP, [0, 1, 0], 0.04, 0.08), [0.0, 0.84, 0.487], [0.12, 0.98, 0.487], [0.17, 1.15, 0.487], [0.17, 1.25, 0.486],
-      [0.19, 1.31, 0.44], ...into(CAP_E, [-1, 0, 0], 0.04, 0.08)], 0.016),
+    branche(COL_TOP, [0, 1, 0], null, CAP_E, [-1, 0, 0], [0, -1, 0.7], 0.016, [[0.1, 0.96, 0.487]]),
     // Pilotage : coude de la vanne de démarrage → 6801F-06-06 de la bride de refoulement de l'A11VO130.
-    hose([...out(GAI_OUT, [0, 0, -1], 0.03, 0.05), [-0.02, 0.77, 0.335], [0.03, 0.78, 0.33], [0.12, 0.8, 0.33], [0.3, 0.78, 0.24],
-      [0.4, 0.7, 0.195], ...into(PILOT, [0, 1, 0], 0.03, 0.06)], 0.009),
+    branche(GAI_OUT, [0, 0, -1], [1, 0.4, 0], PILOT, [0, 1, 0], null, 0.009),
     // Retour d'huile du refroidisseur du haut (bossage côté pompes) → entrée n° 1 du filtre RTF-47 : sous les capots,
     // par-dessus le tirant du support, puis sous la traverse des charnières.
-    hose([...out(COOL_OUT, [0, 1, 0], 0.012, 0.022), [-0.44, 1.372, 0.25], [-0.43, 1.37, 0.13], [-0.39, 1.355, 0.0],
-      [-0.31, 1.32, -0.09], [-0.22, 1.30, -0.12], ...into(F_TIP[0], [-1, 0, 0], 0.03, 0.06)], 0.014),
+    branche(COOL_OUT, [0, 1, 0], [0, 0, -1], F_TIP[0], [-1, 0, 0], null, 0.014, [[-0.43, 1.37, 0.05]]),
     // Embout coudé du boyau de drain de la console sur le 611P (sortie vers +Z).
     at(fitting(0.02, 0.045, 'steel', { elbow: true }), DR_ELBOW, [0, 0, Math.PI]),
   );

@@ -11,17 +11,39 @@
 import * as THREE from 'three';
 import { mat } from '../../viewer/materials.js';
 import { HEAD_PORTS, MECA } from './drill.js';
-import { HEAD_PORT_N, SPY, COOL } from './head.js';
+import { HEAD_PORT_N, SPY, COOL, DRAIN_MOTEUR } from './head.js';
+import { coupleur } from './console-arriere.js';
 import { BEAM } from './layout.js';
 import { pointPose } from './pose.js';
 
 const HX = MECA.headX, HB = MECA.axisY - SPY; // milieu de la tête et sa face d'appui (repère du mât au repos)
 const R_ROT = 0.022, R_PETIT = 0.011, R_EAU = 0.0175;
+const BLOC_AVANT = 1.475; // bloc des boyaux de la tête : au bout avant du longeron −Z, devant les boyaux des sélecteurs
 const FL = 0.025; // garde des tracés au sol (le routeur les couche ensuite)
-const DRAIN = [HX - 0.623, HB + 0.425, 0.35], MANDRIN = [HX - 0.286, HB + 0.426, 0];
+const DRAIN = [HX + DRAIN_MOTEUR.p[0], HB + DRAIN_MOTEUR.p[1], DRAIN_MOTEUR.p[2]], MANDRIN = [HX - 0.286, HB + 0.426, 0];
 // Place des quatre boyaux dans le faisceau (dy, dz) : les deux de rotation côte à côte, les petits dans leurs creux.
 const RANG = [[0, -0.0235], [0, 0.0235], [0.0275, 0], [-0.0275, 0]];
 const R_GAINE = 0.05;
+// Avant la plaque à raccords, les boyaux sortent de la gaine et s'écartent : la place des écrous côte à côte.
+const ecarte = (x, plaque) => { const u = Math.min(1, Math.max(0, (x - plaque + 0.36) / 0.26)); return 1 + 0.8 * u * u * (3 - 2 * u); };
+
+/**
+ * Petit bloc de deux coupleurs (drain du moteur de la tête, ouverture du mandrin) boulonné sur le longeron −Z du
+ * traîneau, comme celui des boyaux du dos de la console (ensemble-unite.js) : François veut ces boyaux branchés, et le
+ * schéma hydraulique (page 4.15) manque à notre copie du manuel. Hypothèse du modèle. x : milieu du bloc.
+ */
+export function blocTete(api, x) {
+  const { box, at, group } = api.S, y = 0.1725, z0 = -0.53;
+  const g = [at(box(0.15, 0.065, 0.06, 'darkSteel', { r: 0.004 }), [x, y, z0 + 0.03])];
+  for (const dx of [-0.031, 0.031]) { const c = coupleur(api, R_PETIT); c.rotation.x = -Math.PI / 2; c.position.set(x + dx, y, z0); g.push(c); }
+  return group(...g);
+}
+/** Arrivée au coupleur k (0 drain, 1 mandrin) du bloc de milieu x : du sol, courbe douce, puis droit dans l'axe. */
+export const versBloc = (x, k, fl) => { const X = x + (k ? 0.031 : -0.031), z = -0.658; return [[X + (k ? 0.02 : -0.02), fl, z - 0.44], [X, 0.09, z - 0.25], [X, 0.158, z - 0.13], [X, 0.1725, z - 0.06], [X, 0.1725, z]]; };
+export const CIRCUIT_TETE = [
+  { circuit: 'drain-tete', circuitLabel: 'Drain du moteur de la tête (hors manuel)', circuitFrom: 'Tête : coude de drain du moteur A6VM160', circuitTo: 'Bloc de raccords du traîneau, voie drain (hypothèse, schéma absent)' },
+  { circuit: 'mandrin', circuitLabel: 'Ouverture du mandrin (hors manuel)', circuitFrom: 'Bloc de raccords du traîneau, voie mandrin (hypothèse, schéma absent)', circuitTo: 'Tête : coude 2501-8-6 du mandrin' },
+];
 // Le faisceau repose sur la patte de la poutre (x 0,35, dessus à 0,872) puis sur les vis des plats du support (0,784).
 const ligne = (x) => {
   const f = (a, b) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
@@ -39,8 +61,11 @@ export function tracesTete(J, { repli, dessus = false, plaque = 0.98, contour = 
   return [HEAD_PORTS[0], HEAD_PORTS[1], DRAIN, MANDRIN].map((p0, k) => {
     const r = k < 2 ? R_ROT : R_PETIT, fl = FL + r, [dy, dz] = RANG[k];
     const p = T(p0), n = k < 2 ? [nx, ny] : k === 2 ? [-1, 0.15] : [-1, 0.1];
-    const fl_ = ligne(repli), y = fl_.y + dy, z = fl_.z + dz, B = ligne(plaque), yp = B.y + dy, zp = B.z + dz;
-    const depart = [p, [p[0] + n[0] * 0.06, p[1] + n[1] * 0.06, p[2]], [p[0] + n[0] * 0.16, p[1] + n[1] * 0.16, p[2]]];
+    const fl_ = ligne(repli), y = fl_.y + dy, z = fl_.z + dz, B = ligne(plaque), ep = ecarte(plaque, plaque), yp = B.y + dy * ep, zp = B.z + dz * ep;
+    // Drain : son coude sort vers le flanc +Z (le bloc incliné du moteur barre l'arrière), puis le boyau recule.
+    const depart = k === 2
+      ? [p, [p[0], p[1], p[2] + 0.06], [p[0] - 0.02, p[1] + 0.005, p[2] + 0.13], [p[0] - 0.15, p[1] + 0.02, p[2] + 0.15]]
+      : [p, [p[0] + n[0] * 0.06, p[1] + n[1] * 0.06, p[2]], [p[0] + n[0] * 0.16, p[1] + n[1] * 0.16, p[2]]];
     const boucle = [];
     if (dessus) {
       // Couchés sur le longeron +Z de la poutre, puis repli par-dessus son bord.
@@ -48,24 +73,37 @@ export function tracesTete(J, { repli, dessus = false, plaque = 0.98, contour = 
       const x0 = Math.min(p[0] - 0.55, p[0] + n[0] * 0.5);
       boucle.push([p[0] - 0.34, p[1] * 0.55 + yt * 0.45 + (k === 3 ? 0.07 : 0), (p[2] + zt) / 2 + 0.02]);
       for (let x = x0; x > repli + 0.12; x -= 0.14) boucle.push([x, yt, zt]);
-      boucle.push([repli, yt + 0.02, 0.3 + dz], [repli - 0.1, yt - 0.03, 0.4 + dz], [repli - 0.14, (yt + y) / 2, 0.43 + dz], [repli - 0.08, y + 0.03, 0.4 + dz]);
+      // Repli par-dessus le bord : grande boucle ouverte vers l'extérieur (rayon de plus de cinq fois celui du boyau).
+      const b = [0, 0.03, -0.03, 0.05][k];
+      boucle.push([repli - 0.02 - b, yt + 0.03, zt + 0.02], [repli - 0.17 - b, yt + 0.045, zt + 0.09], [repli - 0.24 - b, yt + 0.01, 0.42 + dz], [repli - 0.19 - b, y + 0.05, 0.52 + dz], [repli - 0.05, y + 0.012, 0.5 + dz]);
     } else {
-      const xr = repli - 0.035 * (k % 2);
+      const xr = repli + [0, -0.035, 0.085, -0.035][k]; // drain : boucle en dedans des autres
       boucle.push([xr + 0.08, p[1] - 0.03, 0.42 + dz], [xr - 0.06, p[1] - 0.14, 0.47 + dz], [xr - 0.1, (p[1] + y) / 2, 0.48 + dz], [xr - 0.04, y + 0.1, 0.45 + dz]);
     }
     const flanc = [];
-    for (let x = repli + 0.12; x < plaque - 0.02; x += 0.12) { const q = ligne(x); flanc.push([x, q.y + dy, q.z + dz]); }
+    for (let x = repli + (dessus ? 0.2 : 0.12); x < plaque - 0.02; x += 0.12) { const q = ligne(x), e = ecarte(x, plaque); flanc.push([x, q.y + dy * e, q.z + dz * e]); }
     flanc.push([plaque, yp, zp]);
+    // Drain et mandrin : de la plaque, ils retombent vers l'avant, contournent le bout du traîneau au sol et montent au
+    // bloc de deux coupleurs de son longeron −Z.
+    if (k >= 2) {
+      const j = k - 2, w = 0.09 * j, X = 1.72 + w;
+      const tour = [[plaque + 0.12, yp - 0.006, zp + 0.005], [plaque + 0.26, yp - 0.08, zp + 0.05], [plaque + 0.4, yp - 0.27, zp + 0.12 + w], [plaque + 0.5, 0.2, zp + 0.21 + w], [plaque + 0.62, fl, zp + 0.29 + w],
+        [X + 0.12, fl, 0.42 + w], [X + 0.2, fl, 0], [X + 0.2, fl, -0.6], [X + 0.13, fl, -1.02 - w], [X - 0.06, fl, -1.25 - w]];
+      return { pts: [...depart, ...boucle, ...flanc, ...tour, ...versBloc(BLOC_AVANT, j, fl)].reverse(), r };
+    }
     // Après la plaque : sortie droite, retombée en éventail, puis retour vers l'arrière au sol.
-    const e = 0.075 * [1, 2, 0, 3][k];
+    const e = 0.075 * (k + 1);
     const chute = [[plaque + 0.1, yp - 0.004, zp + 0.005], [plaque + 0.2 + e * 0.3, yp - 0.07, zp + 0.05], [plaque + 0.27 + e * 0.4, yp - 0.27, zp + 0.14 + e * 0.4],
       [plaque + 0.24 + e * 0.4, 0.2, zp + 0.27 + e * 0.6], [plaque + 0.12 + e * 0.3, fl, zp + 0.42 + e]];
     const zs = 0.98 + e, c = contour - 0.05 * k;
     const sol = [[plaque - 0.35, fl, zs + 0.03], [0, fl, zs + 0.06 * Math.sin(k * 2)], [-1.1, fl, zs - 0.05 * k * 0.5], [c, fl, 0.72 + 0.05 * k]];
-    sol.push(k < 2 ? [c, fl, -0.75 - 0.06 * k] : [c, fl, -2.3 - 0.13 * (k - 2)]);
+    sol.push([c, fl, -0.75 - 0.06 * k]);
     return { pts: [...depart, ...boucle, ...flanc, ...chute, ...sol].reverse(), r };
   });
 }
+
+/** Boyau k tenu droit dans son union de cloison, à la plaque à raccords. */
+export const tenirPlaque = (k, plaque = 0.98) => { const B = ligne(plaque), e = ecarte(plaque, plaque), r = k < 2 ? R_ROT : R_PETIT; return { p: new THREE.Vector3(plaque, B.y + RANG[k][0] * e, B.z + RANG[k][1] * e), d: new THREE.Vector3(1, 0, 0), l: 6.8 * r + 0.01 }; };
 
 /** Tracé des boyaux de rotation pour vueEnsembleUnite (option rotation.via). */
 export const viaRotationGaine = (reglages) => (J, i) => tracesTete(J, reglages)[i].pts;
@@ -102,6 +140,23 @@ function gaineRuban(pts, R, pas = 0.046) {
   return o;
 }
 
+/**
+ * Union de cloison enfilée sur un boyau de rayon r, le long de +Y, y = 0 au milieu de la tôle (1 cm) : le boyau passe dedans
+ * d'un seul maillage, les anneaux creux le cachent sur toute la longueur du raccord.
+ */
+function unionCloison(api, r) {
+  const { lathe, merged } = api.S, i = r * 1.004, f = [];
+  const anneau = (y0, y1, e, seg) => f.push(lathe([[i, y0], [e, y0], [e, y1], [i, y1], [i, y0]], 'zinc', { seg }));
+  for (const s of [1, -1]) {
+    const y = (a) => s * (0.005 + a * r), o = (a, b) => [Math.min(y(a), y(b)), Math.max(y(a), y(b))];
+    anneau(...o(0, 0.65), 1.5 * r, 6); // six-pans de cloison, contre la tôle
+    anneau(...o(0.75, 1.95), 1.42 * r, 6); // écrou tournant
+    anneau(...o(1.95, 2.25), 1.16 * r, 18);
+    for (let k = 0; k < 4; k++) { anneau(...o(2.25 + k * 1.05, 3.0 + k * 1.05), 1.32 * r, 18); anneau(...o(3.0 + k * 1.05, 3.3 + k * 1.05), 1.2 * r, 18); } // douille et ses sillons
+  }
+  return merged(f, 'zinc');
+}
+
 /** Milieu des deux boyaux de rotation posés, là où garde(point, rang) est vrai (tronçon continu, un point tous les 6 cm). */
 function milieu(rot, garde) {
   const [A, B] = rot.map((t) => t.userData.hose.pts);
@@ -123,7 +178,7 @@ function milieu(rot, garde) {
  */
 export function boyauxDeLaTete(reglages) {
   return (api, { J, rot, suivre, finir }) => {
-    const { group, at, cyl, box, nut, rod } = api.S;
+    const { group, at, cyl, extrude, nut, rod } = api.S;
     const V = (a) => new THREE.Vector3(...a);
     const traces = tracesTete(J, reglages), { repli, plaque = 0.98, dessus } = reglages;
     const objets = [], B = ligne(plaque);
@@ -135,26 +190,17 @@ export function boyauxDeLaTete(reglages) {
       g.position.copy(a);
       return g;
     };
-    const petits = [2, 3].map((k) => {
-      const t = suivre(traces[k].pts.slice().reverse().map(V), traces[k].r, { mou: 0.7, libre: true });
-      Object.assign(t.userData, k === 2 ? { circuit: 'drain-tete', circuitLabel: 'Drain du moteur de la tête (hors manuel)' } : { circuit: 'mandrin', circuitLabel: 'Ouverture du mandrin (hors manuel)' });
-      objets.push(bouchon(t, traces[k].r, 1));
-      return t;
-    });
+    const petits = [2, 3].map((k) => suivre(traces[k].pts.map(V), traces[k].r, { mou: 0.5, coudes: 120, tenir: tenirPlaque(k, plaque) }));
+    petits.forEach((t, k) => Object.assign(t.userData, CIRCUIT_TETE[k]));
+    objets.push(blocTete(api, BLOC_AVANT));
     // Gaine : tout le flanc (et le repli) ; couché sur la poutre, un second tronçon avant le repli.
-    objets.push(gaineRuban(milieu(rot, (q) => { const l = ligne(q.x); return Math.abs(q.y - l.y) < 0.06 && q.x < plaque - 0.09 && q.x > repli && Math.abs(q.z - l.z) < 0.08; }), R_GAINE));
+    objets.push(gaineRuban(milieu(rot, (q) => { const l = ligne(q.x); return Math.abs(q.y - l.y) < 0.06 && q.x < plaque - 0.34 && q.x > repli && Math.abs(q.z - l.z) < 0.08; }), R_GAINE));
     if (dessus) objets.push(gaineRuban(milieu(rot, (q) => q.y > BEAM.top && q.y < BEAM.top + 0.09 && q.x > repli + 0.03 && q.x < repli + 0.42 && q.z < 0.4), R_GAINE));
-    // Plaque à raccords au bout avant du support : tôle debout, deux raccords d'acier par boyau (cloison).
-    objets.push(at(box(0.01, 0.2, 0.13, 'darkSteel', { r: 0.002 }), [plaque, B.y + 0.005 - 0.03, B.z]));
-    RANG.forEach(([dy, dz], k) => {
-      const r = traces[k].r, y = B.y + dy, z = B.z + dz;
-      for (const s of [-1, 1]) {
-        const x = plaque + s * 0.005, e = k < 2 ? 0 : 0.03;
-        objets.push(rod([x, y, z], [x + s * (0.03 + e), y, z], r * 0.85, 'steel', 14));
-        objets.push(at(nut(r * 2.05, 0.016, 'steel', { axis: 'x' }), [x + s * (0.022 + e), y, z]));
-        objets.push(rod([x + s * (0.03 + e), y, z], [x + s * (0.075 + e), y, z], r + 0.0025, 'zinc', 18));
-      }
-    });
+    // Plaque à raccords au bout avant du support : tôle debout, une union de cloison par boyau (six-pans contre la tôle,
+    // écrou tournant et douille sertie de chaque côté), dans l'axe du boyau à cet endroit.
+    const q4 = RANG.map((_, k) => ({ ...tenirPlaque(k, plaque), r: k < 2 ? R_ROT : R_PETIT }));
+    objets.push(at(extrude([[-0.1, -0.125], [0.1, -0.125], [0.1, 0.075], [-0.1, 0.075]], 0.01, 'darkSteel', { holes: q4.map(({ p, r }) => [B.z - p.z, p.y - B.y, 1.06 * r]) }), [plaque, B.y, B.z], [0, Math.PI / 2, 0]));
+    q4.forEach(({ p, d, r }) => { const g = unionCloison(api, r); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); g.position.copy(p); objets.push(g); });
 
     // Boyaux jaunes : embouts bas et haut du refroidisseur (repère de la tête), raccord d'acier vers l'avant.
     if (!JAUNE_LIN) JAUNE_LIN = new THREE.Color(0xad8a2c).toArray();
@@ -168,7 +214,7 @@ export function boyauxDeLaTete(reglages) {
       // Mou lové : un tour et demi, un peu déplacé d'un boyau à l'autre, puis bout bouché au sol.
       const [lx, lz] = [lover[0] + 0.1 * i, lover[1] + 0.05 * i], n = 26;
       for (let k = 0; k <= n; k++) {
-        const a = Math.PI / 2 + (k / n) * Math.PI * (i ? 2.7 : 3.4), R = rayon + 0.05 * i - 0.09 * (k / n) + 0.03 * Math.sin(a * 1.5 + i);
+        const a = Math.PI / 2 + (k / n) * Math.PI * (i ? 2.7 : 3.4), R = rayon + 0.05 * i - (i ? 0.09 : 0.15) * (k / n) + 0.03 * Math.sin(a * 1.5 + i);
         pts.push([lx + 0.05 * (k / n) + R * Math.cos(a), fl, lz + R * 0.8 * Math.sin(a)]);
       }
       const t = suivre(pts.map(V), R_EAU, { libre: true, soi: true, mou: 0.6 });

@@ -2,7 +2,7 @@ import base from '../stm-1500/index.js';
 import { foreusePosee } from '../stm-1500/pose.js';
 import { vueEnsembleUnite } from '../stm-1500/ensemble-unite.js';
 import { UP } from '../stm-1500/rig.js';
-import { viaRotationGaine, boyauxDeLaTete } from '../stm-1500/boyaux-photo.js';
+import { viaRotationGaine, tenirPlaque, boyauxDeLaTete } from '../stm-1500/boyaux-photo.js';
 import { mat, withFinish } from '../../viewer/materials.js';
 import { polirGlissieres, apiQuiNote } from '../stm1500-2877/glissieres.js';
 
@@ -83,7 +83,7 @@ const TETE = { repli: -0.62, dessus: true, eau: { x: 0.35, lover: [-1.5, 1.5], r
 
 function P002(api) {
   return vueEnsembleUnite(api, {
-    rotation: { via: viaRotationGaine(TETE) },
+    rotation: { via: viaRotationGaine(TETE), tenir: (i) => tenirPlaque(i) },
     ajouts: boyauxDeLaTete(TETE),
     // Les quatre photos sont prises du côté +Z, de l'arrière : même côté à l'ouverture.
     vue: { dir: [-0.3, 0.42, 1.0] },

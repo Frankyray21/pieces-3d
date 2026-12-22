@@ -2,7 +2,7 @@ import base from '../stm-1500/index.js';
 import { foreusePosee, DEG } from '../stm-1500/pose.js';
 import { UP } from '../stm-1500/rig.js';
 import { vueEnsembleUnite, DISPOSITION_TYPE } from '../stm-1500/ensemble-unite.js';
-import { viaRotationGaine, boyauxDeLaTete } from '../stm-1500/boyaux-photo.js';
+import { viaRotationGaine, tenirPlaque, boyauxDeLaTete } from '../stm-1500/boyaux-photo.js';
 import { consoleSystem2873 } from './console-system.js';
 import { groupe2873 } from './groupe.js';
 import { avecPine } from './pine.js';
@@ -65,7 +65,7 @@ const tigeRouillee = () => { if (!TIGE) { TIGE = mat('rodRust').clone(); TIGE.na
 function P002(api) {
   return vueEnsembleUnite(api, {
     // Faisceau de rotation (photos de l'arrière gauche) : quitte la tête vers l'arrière et pend du côté de la poutre.
-    rotation: { via: viaRotationGaine(TETE) },
+    rotation: { via: viaRotationGaine(TETE), tenir: (i) => tenirPlaque(i) },
     ajouts: boyauxDeLaTete(TETE),
     // Contrôleur de sécurité « CONSOLE SYSTEM » de Machines Roger sur le dessus des commandes (photo 60920).
     console: consoleSystem2873(api),

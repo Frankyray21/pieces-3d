@@ -7,7 +7,8 @@
 //   — drain du moteur (coude de drain du moteur, page 2.2) ;
 //   — ouverture du mandrin Boyles H (coude 2501-8-6 du dessus du mandrin, page 2.7).
 // Les deux derniers sont hors manuel (le manuel ne dessine pas leur boyau) : leur autre bout n'est visible sur
-// aucune photo ; ils s'arrêtent au sol, couchés le long des boyaux de rotation, près de la console.
+// aucune photo. François veut les boyaux branchés, même sans certitude : ils contournent l'arrière du traîneau et
+// vont à un petit bloc de deux coupleurs sur son longeron −Z (blocTete, boyaux-photo.js ; hypothèse du modèle).
 //
 // Repère : celui de la foreuse au repos (X vers le pied du mât, Y vers le haut, Z à droite quand on regarde le pied)
 // pour la partie portée par le mât (corps « Mat », la table étant à avance 0), puis celui de la vue pour la partie
@@ -15,17 +16,19 @@
 // rotation B le dernier) et se posent au sol de l'intérieur vers l'extérieur (chaque boyau qui pend passe
 // au-dessus de ceux déjà posés au sol) : ils ne se croisent pas.
 import { HEAD_PORTS, MECA } from '../stm-1500/drill.js';
-import { HEAD_PORT_N, SPY } from '../stm-1500/head.js';
+import { HEAD_PORT_N, SPY, DRAIN_MOTEUR } from '../stm-1500/head.js';
+import { blocTete, versBloc, CIRCUIT_TETE } from '../stm-1500/boyaux-photo.js';
 import { pointPose } from '../stm-1500/pose.js';
 import { BEAM } from '../stm-1500/layout.js';
 import * as THREE from 'three';
 
 const HX = MECA.headX, HB = MECA.axisY - SPY; // milieu de la tête, face d'appui de la tête (repère du mât au repos)
 // Bouts des coudes (repère du mât au repos) et sortie : coude de drain du moteur (P048, à x −0,59 de la tête, sur
-// l'axe du moteur, tourné vers l'arrière) ; coude 2501-8-6 du dessus du mandrin (x −0,262, sur l'axe de la broche).
-export const RACCORD_DRAIN = [HX - 0.623, HB + 0.425, 0.35];
+// l'axe du moteur, tourné vers le flanc +Z) ; coude 2501-8-6 du dessus du mandrin (x −0,262, sur l'axe de la broche).
+export const RACCORD_DRAIN = [HX + DRAIN_MOTEUR.p[0], HB + DRAIN_MOTEUR.p[1], DRAIN_MOTEUR.p[2]];
 export const RACCORD_MANDRIN = [HX - 0.286, HB + 0.426, 0];
 const R_ROT = 0.022, R_PETIT = 0.011; // boyaux de rotation 1 po ; drain et mandrin 1/2 po
+const BLOC = 0.295; // milieu du bloc des boyaux de la tête (longeron −Z du traîneau, à l'arrière du vérin de bascule)
 const SOL = 0.025; // garde au sol du routeur de la vue d'ensemble (axe à SOL + rayon)
 
 /**
@@ -39,7 +42,7 @@ const SOL = 0.025; // garde au sol du routeur de la vue d'ensemble (axe à SOL +
  * vrac du côté +Z jusqu'au plancher (photo-4, vue-arriere : faisceau bombé vers l'extérieur), puis filent au sol.
  */
 export function tracesFaisceau(J, { departs = [-1.6, -1.72, -1.2, -1.28], couche = 0, boucles = [0, 0, 0, 0], solZ = [1.05, 0.95, 0.72, 0.8],
-  contours = [-2.42, -2.32, -2.12, -2.2], avance = [0.3, 0.42, 0.12, 0.2], bombe = [0.1, 0.04, 0.16, 0.06], finZ = -2.55 } = {}) {
+  contours = [-2.42, -2.32, -2.12, -2.2], avance = [0.3, 0.42, 0.12, 0.2], bombe = [0.1, 0.04, 0.16, 0.06] } = {}) {
   const P = (q) => pointPose(J, 'Mat', q).toArray();
   const [nx, ny] = HEAD_PORT_N;
   const pA = HEAD_PORTS[0], pB = HEAD_PORTS[1];
@@ -51,8 +54,8 @@ export function tracesFaisceau(J, { departs = [-1.6, -1.72, -1.2, -1.28], couche
   const tete = [
     [pA, [pA[0] + nx * 0.06, pA[1] + ny * 0.06, pA[2]], [pA[0] + nx * 0.16, pA[1] + ny * 0.16, pA[2] - 0.005], [pA[0] - 0.3, 1.33, 0.49], [pA[0] - 0.42, 1.21, 0.42], [pA[0] - 0.52, 1.07, 0.3]],
     [pB, [pB[0] + nx * 0.06, pB[1] + ny * 0.06, pB[2]], [pB[0] + nx * 0.16, pB[1] + ny * 0.16, pB[2] + 0.002], [-0.7, 1.3, 0.195], [-0.83, 1.19, 0.193], [-0.95, 1.06, 0.19]],
-    // Drain : il sort vers l'arrière, remonte aussitôt par-dessus le bloc arrière du moteur, puis redescend derrière lui.
-    [RACCORD_DRAIN, [RACCORD_DRAIN[0] - 0.012, RACCORD_DRAIN[1] + 0.006, 0.35], [-0.255, 1.5, 0.355], [-0.34, 1.54, 0.37], [-0.47, 1.45, 0.385], [-0.6, 1.3, 0.34], [-0.76, 1.19, 0.3], [-0.9, 1.15, 0.272], [-1.02, 1.075, 0.264]],
+    // Drain : il sort vers le flanc +Z, recule par-dessus le coude de rotation A, puis redescend sur la poutre.
+    [RACCORD_DRAIN, [RACCORD_DRAIN[0], RACCORD_DRAIN[1], RACCORD_DRAIN[2] + 0.06], [RACCORD_DRAIN[0] - 0.02, RACCORD_DRAIN[1] + 0.012, RACCORD_DRAIN[2] + 0.12], [-0.33, 1.47, 0.53], [-0.55, 1.45, 0.47], [-0.76, 1.33, 0.4], [-0.92, 1.19, 0.33], [-1.02, 1.085, 0.272]],
     // Mandrin : vers l'arrière au-dessus du mandrin et de la broche, puis vers le longeron +Z derrière le moteur.
     [RACCORD_MANDRIN, [RACCORD_MANDRIN[0] - 0.015, RACCORD_MANDRIN[1] + 0.003, 0], [-0.05, 1.45, 0.02], [-0.3, 1.47, 0.06], [-0.56, 1.42, 0.12], [-0.76, 1.36, 0.17], [-0.96, 1.2, 0.19], [-1.08, 1.1, 0.196]],
   ];
@@ -93,9 +96,10 @@ export function tracesFaisceau(J, { departs = [-1.6, -1.72, -1.2, -1.28], couche
     }
     // Au sol : vers l'arrière, contour de l'arrière du traîneau, puis vers la console (côté −Z).
     const c = contours[k];
-    // Bout du côté de la console : rotation, repris par le routeur jusqu'à la console ; drain et mandrin, couchés au sol.
-    const loin = k < 2 ? [c, fl, -0.75 - 0.06 * k] : [c, fl, finZ - 0.12 * (k - 2)];
-    const sol = [loin, [c, fl, F[2]], [F[0] - 0.35, fl, F[2]]];
+    // Bout du côté de la console : rotation, repris par le routeur jusqu'à la console ; drain et mandrin, au bloc du traîneau.
+    const j = k - 2, w = 0.08 * j;
+    const loin = k < 2 ? [[c, fl, -0.75 - 0.06 * k]] : [...versBloc(BLOC, j, fl).reverse(), [BLOC - 0.45, fl, -1.13 - w], [-1.3, fl, -1.1 - w], [c + 0.25, fl, -0.92 - w], [c, fl, -0.5]];
+    const sol = [...loin, [c, fl, F[2]], [F[0] - 0.35, fl, F[2]]];
     const gaine = [...debut.slice(2), dessus[0]].map(P); // du coude à l'arrivée sur la poutre (gaines de la 2885)
     const pts = [...sol, F, ...chute.reverse(), E, ...passe.slice().reverse().map(P), ...dessus.slice().reverse().map(P), ...debut.slice().reverse().map(P)];
     return { pts, r, gaine };
@@ -108,18 +112,14 @@ export function tracesFaisceau(J, { departs = [-1.6, -1.72, -1.2, -1.28], couche
  */
 export function boyauxHorsManuel(ligne, reglages, { gaines = false } = {}) {
   return (api, { J, suivre, finir }) => {
-    const { group, at, cyl } = api.S;
+    const { group } = api.S;
     const t = tracesFaisceau(J, reglages);
-    const noms = [null, null, ['drain-tete', 'Drain du moteur de la tête (hors manuel)'], ['mandrin', 'Ouverture du mandrin (hors manuel)']];
     const objets = [2, 3].map((k) => {
       const { r } = t[k];
       const tb = suivre(t[k].pts.map((p) => new api.THREE.Vector3(...p)), r);
       finir([tb]);
-      Object.assign(tb.userData, { circuit: noms[k][0], circuitLabel: noms[k][1] });
-      // Bout couché au sol : bouchon (le raccord de l'autre bout n'est pas visible sur les photos).
-      const a = tb.userData.hose.pts[0].toArray();
-      const bouchon = at(cyl(r * 1.25, 0.04, 'steel', { axis: 'z', seg: 12 }), [a[0], a[1], a[2] - 0.015]);
-      return group(tb, bouchon);
+      Object.assign(tb.userData, CIRCUIT_TETE[k - 2]);
+      return k === 2 ? group(tb, blocTete(api, BLOC)) : tb;
     });
     objets.forEach((o) => api.part(ligne, o, [0, 0.3, 0.6]));
     // Gaines des boyaux de rotation : avec les boyaux du manuel (sans ligne propre).
