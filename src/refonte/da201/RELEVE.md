@@ -52,7 +52,17 @@ Les batteries, sans repère à la nomenclature, sont montrées sans étiquette d
   joint creux, bouts coupés net ; pince encrassée de graisse ; grilles perforées bordées de métal plein ; passages de fourches à lèvre.
 - **Supposé** : relief exact de la boue (tiré d'un bruit fixe), pas irrégulier des gaines (± 17 %), épaisseur des flasques de la pince
   (17,5 mm), diamètre des lèvres roulées (13 à 17 mm), boucle à cliquet de la sangle, balancement de chaque boyau de la boucle du bras.
-- Saleté : plaques à bord franc (seuil sur un bruit fractal) au bas des tôles, dans les coins et sous les rebords ; plus de nuages.
+
+### Tour 3
+
+- Les plaques à bord franc du tour 2 sont retirées : voiles continus, sans seuil. Dépôt au bas des tôles et dans les angles, filet de
+  crasse et coulures fines sous les rebords, arêtes de la cassette à peine frottées. **Écart voulu** : bien plus propre que les
+  photos (machine presque neuve, demande du client).
+- Gaines noires unies, poussière grise plus claire dessus. Longeron noir, capot voilé, chaîne brunie, patins gris polis aux arêtes,
+  moyeu clair ; la boue en relief garde sa forme, son bord mince prend la teinte du capot.
+- Pince : graisse sombre autour des trois axes de la mâchoire seulement.
+- **Supposé** : ganse, barre et crochet plat au bout de la sangle (la nomenclature ne donne que la sangle) ; cordons des bouchons
+  (noirs, 7 mm ; ce ne sont pas des boyaux, l'audit ne les compte pas) ; intensité de tous les dépôts.
 
 ## Circuit hydraulique (`circuit.js`)
 

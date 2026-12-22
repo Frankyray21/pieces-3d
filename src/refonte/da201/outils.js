@@ -14,15 +14,15 @@ const V3 = (a) => (a.isVector3 ? a : new THREE.Vector3(...a));
 
 // ------------------------------------------------------------------ matières
 const defMat = {
-  rouge: () => sali('rouge', 1, 'paint', { color: 0xb3171a, roughness: 0.48, clearcoat: 0.55, clearcoatRoughness: 0.24 }),
-  rougePince: () => sali('rougePince', 10, 'paint', { color: 0xb3171a, roughness: 0.48, clearcoat: 0.55, clearcoatRoughness: 0.24 }),
+  rouge: () => sali('rouge', 1, 'paint', { color: 0xb3171a, roughness: 0.42, clearcoat: 0.75, clearcoatRoughness: 0.18 }),
+  rougePince: () => sali('rougePince', 10, 'paint', { color: 0xb3171a, roughness: 0.42, clearcoat: 0.75, clearcoatRoughness: 0.18 }),
   noirGrue: () => peinture('noirGrue', 0x2b2c2e, 0.5),
-  noirChassis: () => peinture('noirChassis', 0x232427, 0.55),
+  noirChassis: () => sali('noirChassis', 15, 'paintDark', { color: 0x232427, roughness: 0.55, clearcoat: 0.55, clearcoatRoughness: 0.24 }),
   // chenilles : acier des patins, des maillons, du barbotin, et peinture noire du cadre (IMG 2115 et 2117)
-  patin: () => sali('patinChenille', 3, 'cast', { color: 0x5f5d59, metalness: 0.65, roughness: 0.55 }, true),
+  patin: () => sali('patinChenille', 3, 'cast', { color: 0x74726d, metalness: 0.65, roughness: 0.55 }, true),
   maillon: () => sali('maillonChenille', 4, 'cast', { color: 0x4c4a46, metalness: 0.5, roughness: 0.62 }, true),
   barbotin: () => sali('barbotin', 5, 'cast', { color: 0x4b4a48, metalness: 0.6, roughness: 0.6 }, true),
-  cadreChenille: () => sali('cadreChenille', 6, 'paintDark', { color: 0x2f3031, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.4 }, true),
+  cadreChenille: () => sali('cadreChenille', 6, 'paintDark', { color: 0x242526, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.4 }, true),
   moyeu: () => sali('moyeu', 12, 'cast', { color: 0x9b9a93, metalness: 0.25, roughness: 0.6 }, true),
   galet: () => sali('galetChenille', 12, 'cast', { color: 0x94928b, metalness: 0.35, roughness: 0.55 }, true, 4),
   boue: () => sali('boue', 13, 'cast', { color: 0x86827a, roughness: 0.96, specularIntensity: 0.2 }, true),
@@ -31,8 +31,8 @@ const defMat = {
   hose: () => sali('hoseNoir', 7, 'rubber', { color: 0x272726, roughness: 0.7, specularIntensity: 0.5 }, true),
   boyauGris: () => sali('hoseGris', 7, 'rubber', { color: 0x302f2d, roughness: 0.74, specularIntensity: 0.5 }, true, 3),
   boyauClair: () => sali('hoseClair', 7, 'rubber', { color: 0x42403c, roughness: 0.78, specularIntensity: 0.45 }, true, 7),
-  gaine: () => sali('spiralenoire-gaine', 8, 'plastic', { color: 0x2b2c2d, roughness: 0.6, specularIntensity: 0.55 }, true),
-  gaineManchon: () => sali('spiralenoire-gaine-manchon', 8, 'plastic', { color: 0x343331, roughness: 0.75, specularIntensity: 0.45 }, true, 5),
+  gaine: () => sali('spiralenoire-gaine', 8, 'plastic', { color: 0x1f2021, roughness: 0.6, specularIntensity: 0.55 }, true),
+  gaineManchon: () => sali('spiralenoire-gaine-manchon', 8, 'plastic', { color: 0x232324, roughness: 0.68, specularIntensity: 0.45 }, true, 5),
   zincTerni: () => sali('zincTerni', 9, 'machined', { color: 0x8d8b84, metalness: 0.85, roughness: 0.52 }, true),
   // intérieur des capots derrière les grilles : noir mat, sans reflet
   noirFond: () => { const m = nom(new THREE.MeshStandardMaterial({ color: 0x060607, metalness: 0, roughness: 1, envMapIntensity: 0.15 }), 'noirFond'); m.userData.usee = true; return m; },
@@ -188,16 +188,16 @@ export const boulons = (pts, d, len, axis, m = 'zinc') => S.group(S.boltSet(pts,
 export const soud = (pts, w = 0.007, m = 'rouge', o) => (m === 'rouge' ? S.weld(pts, w * 1.35, M('cordon'), o) : S.weld(pts, w, M(m), o));
 /**
  * Boue séchée en épaisseur : nappe sur une surface (u, v) → { p, n } ; relief(u, v) rend l'épaisseur (m), rien là où elle est nulle.
- * Les bords tombent d'un coup, comme une croûte cassée.
+ * uv.x garde l'épaisseur relative : le bord mince prend la teinte de la tôle, le coeur est plus pâle.
  */
 export function croute(surface, nu, nv, relief, m = 'boue') {
-  const H = [], P = [], V = [], w = nu + 1, pos = [];
+  const H = [], P = [], V = [], w = nu + 1, pos = [], uv = [];
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, h = i && j && i < nu && j < nv ? relief(u, v) : 0, { p, n } = surface(u, v), k = h > 0 ? h : -0.002; H.push(h); P.push(p); V.push([p[0] + n[0] * k, p[1] + n[1] * k, p[2] + n[2] * k]); }
-  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * w + i, q = [a, a + 1, a + w + 1, a + w]; if (q.every((k) => H[k] <= 0)) continue; for (const k of [0, 1, 2, 0, 2, 3]) pos.push(...V[q[k]]); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); g.userData.edgeAngle = 180;
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * w + i, q = [a, a + 1, a + w + 1, a + w]; if (q.every((k) => H[k] <= 0)) continue; for (const k of [0, 1, 2, 0, 2, 3]) { pos.push(...V[q[k]]); uv.push(Math.min(1, Math.max(0, H[q[k]]) / 0.011), 0); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); g.userData.edgeAngle = 180;
   // sens des faces : vers la normale de la surface
   const q = surface(0.5, 0.5).n, nn = g.attributes.normal; let s = 0; for (let i = 0; i < nn.count; i++) s += nn.getX(i) * q[0] + nn.getY(i) * q[1] + nn.getZ(i) * q[2];
-  if (s < 0) { const t = g.attributes.position.array; for (let i = 0; i < t.length; i += 9) for (let k = 0; k < 3; k++) { const x = t[i + k]; t[i + k] = t[i + 6 + k]; t[i + 6 + k] = x; } g.computeVertexNormals(); }
+  if (s < 0) { const t = g.attributes.position.array; for (let i = 0; i < t.length; i += 9) for (let k = 0; k < 3; k++) { const x = t[i + k]; t[i + k] = t[i + 6 + k]; t[i + 6 + k] = x; } for (let i = 0; i < uv.length; i += 6) { const e = g.attributes.uv.array, x = e[i]; e[i] = e[i + 4]; e[i + 4] = x; } g.computeVertexNormals(); }
   return new THREE.Mesh(g, M(m));
 }
 /** Bruit fractal en deux dimensions, de 0 à 1 (toujours le même). */

@@ -126,7 +126,12 @@ export const P11 = (api) => {
   demi.push([zd + Math.cos(al) * re, yH + Math.sin(al) * re], [za, ya]);
   const dessous = [...demi.slice(1).reverse().map(([z, y]) => [-z, y]), ...demi], nrm = dessous.map((p, i) => { const a = dessous[Math.max(0, i - 1)], b = dessous[Math.min(dessous.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
   const ruban = tole('zy', [...dessous, ...dessous.map(([z, y], i) => [z + nrm[i][0] * ep, y + nrm[i][1] * ep]).reverse()], sx, 0.075, 'sangle');
-  api.part(1, fus(ruban, ...[1, -1].map((s) => bte(sx - 0.045, 0.915, s * (Z - 0.032), sx + 0.045, 0.94, s * (Z - 0.02), 'zinc', 0.003)),
+  api.part(1, fus(ruban, ...[1, -1].flatMap((s) => [
+      // bout de la sangle : ganse cousue autour d'une barre, tenue par un crochet plat passé sur l'arête du flanc
+      S.ring(0.0105, 0.0064, 0.075, M('sangle'), { axis: 'x', pos: [sx, ya, s * za], seg: 20 }), cyl(0.0062, 0.116, 'zinc', 'x', [sx, ya, s * za], { seg: 14 }),
+      ...[-1, 1].map((q) => tole('zy', [[s * (za - 0.01), ya - 0.011], [s * (za - 0.01), ya + 0.011], [s * (Z + 0.0065), ya + 0.005], [s * (Z + 0.0065), 0.872], [s * (Z + 0.0015), 0.872], [s * (Z + 0.0015), 0.9155], [s * (Z - 0.0145), 0.9155], [s * (Z - 0.0145), ya - 0.011]], sx + q * 0.05, 0.012, 'zinc')),
+      bte(sx - 0.056, 0.872, s * (Z + 0.0015), sx + 0.056, 0.9, s * (Z + 0.0065), 'zinc', 0.0015),
+    ]),
     // boucle à cliquet, couchée sur le brin tendu
     (() => { const k = 0.42, c = demi.at(-2), g = new THREE.Group(); g.add(bte(-0.042, -0.04, 0.003, 0.042, 0.04, 0.018, 'zinc', 0.004), bte(-0.03, -0.055, 0.016, 0.03, 0.03, 0.021, 'zincTerni', 0.002), barre([-0.05, 0.008, 0.022], [0.05, 0.008, 0.022], 0.007, 'zinc')); g.rotation.x = -(Math.PI / 2 - Math.atan2(c[1] - ya, za - c[0])); g.position.set(sx, ya + (c[1] - ya) * k, za + (c[0] - za) * k); return grp(g); })()), [0, 0.4, 0]);
   return { view: { dir: [0.75, 0.75, 1.1] } };
