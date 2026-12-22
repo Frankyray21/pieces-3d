@@ -10,7 +10,7 @@
 // Contrôle : node scripts/audit-raccords.mjs --eq <id>, puis la planche de scripts/planche-raccords.mjs.
 import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
-import { mat as matiere } from '../../viewer/materials.js';
+import { mat as matiere, matBoyau } from '../../viewer/materials.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const V = (p) => (p.isVector3 ? p.clone() : new THREE.Vector3(...p));
@@ -49,13 +49,11 @@ const ecrou = (r) => memo(`e${r}`, () => fondre(
   six(r, 2.5 * r, 0.95 * r, 0.48 * r),
   S.lathe([[1.12 * r, 0.9 * r], [1.12 * r, 1.25 * r], [0.7 * r, 1.5 * r], [0, 1.5 * r]], 'zinc', { seg: fac(r) }),
 ));
-/** Col et douille sertie, y = 0 au départ du col ; le boyau entre à y = COL + ENTREE. */
-const douille = (r) => memo(`d${r}`, () => {
-  const p = [[0.66 * r, -0.15 * r], [0.66 * r, 0.45 * r], [0.9 * r, 0.52 * r], [1.24 * r, COL * r], [1.34 * r, (COL + 0.12) * r]], m = r > 0.0125 ? 4 : 3, e = 3.8 / m;
-  for (let i = 0; i < m; i++) { const y = COL + 0.5 + i * e; p.push([1.34 * r, y * r], [1.22 * r, (y + 0.12) * r], [1.22 * r, (y + 0.32) * r], [1.34 * r, (y + 0.44) * r]); }
-  p.push([1.34 * r, (COL + DOUILLE - 0.1) * r], [1.26 * r, (COL + DOUILLE) * r], [0.98 * r, (COL + DOUILLE) * r], [0.98 * r, (COL + 3) * r]);
-  return fondre(S.lathe(p, 'zinc', { seg: fac(r) }));
-});
+/** Col et douille sertie (marques des mors en long), y = 0 au départ du col ; le boyau entre à y = COL + ENTREE. */
+const douille = (r) => memo(`d${r}`, () => fondre(
+  S.lathe([[0.66 * r, -0.15 * r], [0.66 * r, 0.45 * r], [0.95 * r, 0.52 * r], [0.95 * r, (COL + 0.1) * r]], 'zinc', { seg: fac(r) }),
+  new THREE.Mesh(S.douilleSertie(r, { y0: (COL - 0.1) * r, long: (DOUILLE + 0.1) * r, R: 1.34 * r })),
+));
 
 /**
  * Raccord posé sur une prise. vers : direction voulue à la sortie ; coude 45 ou 90 degrés choisi d'après elle (coude : 0
@@ -167,7 +165,7 @@ export function gaine(points, r, mat = 'hose', { radial = r > 0.0125 ? 12 : 9, p
   const n = Math.max(12, Math.min(220, Math.round(c.getLength() / (r * pas))));
   const geo = new THREE.TubeGeometry(c, n, r, radial, false);
   geo.userData.edgeAngle = 70;
-  const m = new THREE.Mesh(geo, typeof mat === 'string' ? matiere(mat) : mat);
+  const m = new THREE.Mesh(geo, typeof mat === 'string' ? matBoyau(points, mat) : mat);
   m.userData.noEdges = true;
   return m;
 }

@@ -50,6 +50,17 @@ export function matiere(nom, params, fin, reglages) {
   return withFinish(m, fin, reglages);
 }
 
+/**
+ * Cordon sans patine d'arête : la patine prend chaque vaguelette pour un angle rentrant et la noircit. Le cordon garde
+ * la peinture et la poussière des faces voisines. À appeler avant appreter.
+ */
+export function cordonNet(m) {
+  const g = m.geometry, n = g.attributes.position.count * 3;
+  for (const k of ['aVif', 'aCreux']) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n).fill(-9), 3));
+  g.userData.patine = true;
+  return m;
+}
+
 // ------------------------------------------------------------------ profils plans
 export const aire = (p) => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + (a[0] * b[1] - b[0] * a[1]) / 2; }, 0);
 export const arc = (x, y, r, a0, a1, n = 8) => Array.from({ length: n + 1 }, (_, k) => { const a = ((a0 + (k / n) * (a1 - a0)) * Math.PI) / 180; return [x + r * Math.cos(a), y + r * Math.sin(a)]; });
@@ -189,7 +200,7 @@ export class Pinceau {
   constructor(x, y, pan, graine) { Object.assign(this, { x, y, pan, r: suite(graine) }); }
 
   /** Pose un voile calculé pixel par pixel : f(s, d) → opacité (s le long de U, d le long de V, unités du panneau). */
-  voile(O, U, V, L, l, f, coul = [139, 131, 119], res = 11) {
+  voile(O, U, V, L, l, f, coul = [122, 107, 86], res = 11) {
     const w = Math.max(2, Math.min(1400, Math.round(L * res))), h = Math.max(2, Math.round(l * res));
     for (const [q, c] of [[this.x, coul], [this.y, [0, 235, 70]]]) {
       const t = toile(w, h), k = t.getContext('2d'), im = k.createImageData(w, h);
@@ -209,7 +220,7 @@ export class Pinceau {
   /** Poussière d'un dessus : voile mince, chassé par plages dans le sens où l'on essuie (u). */
   poussiere(force) {
     const p = this.pan, g = this.r(0, 200);
-    this.voile([p.x0, p.y0], [1, 0], [0, 1], p.x1 - p.x0, p.y1 - p.y0, (s, d) => force * rampe(0.3, 0.8, nuage(s * 0.03 + g, d * 0.3, 5)) * (0.65 + 0.7 * bruit(s * 3.1, d * 3.7 + g)), [150, 143, 132], 7);
+    this.voile([p.x0, p.y0], [1, 0], [0, 1], p.x1 - p.x0, p.y1 - p.y0, (s, d) => force * (0.55 + 0.4 * rampe(0.3, 0.8, nuage(s * 0.07 + g, d * 0.12 + g, 5))) * (0.55 + 0.9 * bruit(s * 4.3, d * 4.9 + g)), [158, 147, 128], 9);
   }
   /** Coulures d'eau sale sous un bord y : filets minces qui s'éteignent vers le bas (−y). */
   coulures(n, y, l, a, x0 = this.pan.x0, x1 = this.pan.x1) {
@@ -234,8 +245,8 @@ function lamine() {
   const faire = (fn) => { const c = toile(1024, 512); peindre(c.getContext('2d'), 0, 0, 1024, 512, fn); return c; };
   const f = (u, v) => 0.4 * bruit(u * 3, v * 256) + 0.3 * bruit(u * 5 + 40, v * 170 + 3) + 0.3 * bruit(u * 9, v * 256 + 77);
   return (LAMINE = [
-    faire((u, v) => { const l = 209 + 15 * (f(u, v) - 0.5) + 5 * (alea(u * 999, v * 777) - 0.5); return [l, l + 1, l + 2]; }),
-    faire((u, v) => [0, 108 + 26 * (f(u, v) - 0.5), 240]),
+    faire((u, v) => { const l = 209 + 6 * (f(u, v) - 0.5) + 5 * (alea(u * 999, v * 777) - 0.5); return [l, l + 1, l + 2]; }),
+    faire((u, v) => [0, 112 + 10 * (f(u, v) - 0.5), 240]),
   ]);
 }
 /** Fond d'une tôle d'aluminium nu : laminage, éraflures de service, traces de mains à peine visibles. */

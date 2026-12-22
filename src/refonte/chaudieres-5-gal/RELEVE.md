@@ -17,3 +17,5 @@
 - **P02 allégé** (243 000 triangles) : 96 pans par seau et couvercle.
 - **Orientations (P01, ronde 2)** : pivot du dégraisseur face à l'observateur, anse à droite ; anse du savon devant. Jeu calculé entre l'anse
   du savon et le seau voisin : 16 mm ; 30 mm entre les deux couvercles.
+- **Couvercles (P01, agrandie)** : à gauche, une large entaille et une petite fente à travers la jupe ; à droite, jupe entière, seulement une
+  fissure en crochet. Anses : bande plate, large d'environ 20 mm à l'attache, tournant sur une petite tête à fleur.

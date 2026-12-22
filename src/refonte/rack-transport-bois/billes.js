@@ -3,17 +3,17 @@
 import * as THREE from 'three';
 import { NAVIGATEUR, PO, alea, suite, bruit, nuage, rampe, toile, texture, peindre, matiere, essence } from '../_racks/bois.js';
 
-export const LONG = 192, DIAM = 10;
+export const LONG = 72, DIAM = 10;
 const FUTS = [], BOUTS = [];
 
-/** Flanc d'une bille : u le long du fil (16 pi), v autour. Fil, nœuds, fentes de séchage, restes de liber, boue frottée. */
+/** Flanc d'une bille : u le long du fil (6 pi), v autour. Fil, nœuds, fentes de séchage, restes de liber, boue frottée. */
 function carteFut(k) {
   if (FUTS[k]) return FUTS[k];
-  const w = 2048, h = 512, c = toile(w, h), r = suite(k * 17 + 3), L = LONG * 25.4, C = Math.PI * DIAM * 25.4;
+  const w = 1024, h = 512, c = toile(w, h), r = suite(k * 17 + 3), L = LONG * 25.4, C = Math.PI * DIAM * 25.4;
   // Nœuds en verticilles, comme sur une épinette ; fentes : lignes minces qui suivent le fil.
   const N = [];
   for (let z = r(80, 260); z < L; z += r(260, 620)) for (let i = 0, n = 1 + Math.floor(r(0, 3.6)); i < n; i++) N.push([z + r(-45, 45), r(0, C), r(7, 15), r()]);
-  const F = Array.from({ length: 16 }, () => [r(0, L), r(0, C), r(250, 1100), r(1.1, 2.7), r(0, 99)]);
+  const F = Array.from({ length: 8 }, () => [r(0, L), r(0, C), r(250, 1100), r(1.1, 2.7), r(0, 99)]);
   // Nœuds et fentes proches de chaque colonne de l'image : les autres ne sont pas lus.
   const NC = Array.from({ length: w }, (_, i) => { const X = ((i + 0.5) / w) * L; return N.filter(([nx, , nr]) => Math.abs(X - nx) <= nr * 9); });
   const FC = Array.from({ length: w }, (_, i) => { const X = ((i + 0.5) / w) * L; return F.filter(([fx, , fl]) => Math.abs(X - fx) <= fl / 2); });

@@ -19,10 +19,13 @@ const X0 = L / 2;
 
 const BAS = { haut: 0.1, force: 0.2 };
 const M = {
+  // Pentures : même peinture, plus mince et ternie par la main et la poussière, percée aux arêtes et près du joint.
+  penture: () => atelier('porte-penture', 'black', { color: 0x54575a, roughness: 0.46, clearcoat: 0.35, clearcoatRoughness: 0.35 }, 'paintDark', { env: 2.6, tint: 0.05, fine: 0.03, fs: 60 },
+    { dessus: 0.5, angle: 0.4, arete: 0.0011, eclats: 1, rayures: 0.9, variation: 0.6, echelle: 6, voile: 0.2, fond: 0x9a9b9c, terre: 0x7d766b }),
   // Peinture noire (choix du catalogue : les plans laissent la couleur en blanc), la même du haut du cadre au bout des pieds ;
   // poussière de roc sur les dessus et au pied, liseré gris sur les arêtes, éclats rares, prise lustrée à la poignée.
   noir: () => atelier('porte-noir', 'black', { color: 0x34373b, roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.3 }, 'paintDark', { env: 2.4, tint: 0.05, fine: 0.03, fs: 40, large: 0.1 },
-    { dessus: 0.27, angle: 0.4, pied: 0.24, hautPied: 0.1, arete: 0.0005, eclats: 0.8, rayures: 0.45, variation: 0.5, echelle: 1.5, fond: 0x7b7c7e, terre: 0x6f6e6b }),
+    { dessus: 0.34, angle: 0.55, pied: 0.36, hautPied: 0.2, arete: 0.0006, eclats: 1, rayures: 0.8, variation: 0.8, echelle: 1.5, voile: 0.1, coulures: 0.26, gouttes: 0.4, fond: 0x7b7c7e, terre: 0x6f675c }),
   prise: () => atelier('porte-prise', 'black', { color: 0x34373b, roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.22 }, 'paintDark', { env: 2.6, tint: 0.05 },
     { angle: 0.4, contact: 0.5, variation: 0.4, echelle: 3, fond: 0x7b7c7e, terre: 0x6f6e6b }),
   // Cordons : même peinture, plus grasse, avec la poussière que retient leur dessus.
@@ -33,8 +36,8 @@ const M = {
   fonte: () => K.matiere('porte-alu', 'castAlu', { color: 0xa9adb0, roughness: 0.46 }, 'cast', { fine: 0.06, fs: 60 }, { arete: 0.0003, eclats: 0, eraflures: 0.25, poussiere: 0.08, crasse: 0.4, f: 10, fond: 0xc6c9cb, fondMetal: 0.85 }),
   // Boîtier d'interverrouillage rouge : c'est lui qu'on voit sur la photo de la cage, sur le montant de cette porte.
   // Rouge terni de la photo : peinture passée, mate, poussiéreuse sur le dessus, usée aux arêtes.
-  rouge: () => atelier('porte-boitier', 'red', { color: 0xa32b30, roughness: 0.62, clearcoat: 0.12, clearcoatRoughness: 0.5 }, 'paintSatin', { craie: 0.3, fine: 0.04, fs: 60 },
-    { dessus: 0.6, angle: 0.4, arete: 0.0006, eclats: 1, rayures: 0.9, variation: 0.6, echelle: 6, fond: 0x8d8780, terre: 0x8a8378 }),
+  rouge: () => atelier('porte-boitier', 'red', { color: 0xa32b30, roughness: 0.56, clearcoat: 0.2, clearcoatRoughness: 0.45 }, 'paintSatin', { craie: 0.12, fine: 0.04, fs: 60 },
+    { dessus: 0.14, angle: 0.5, arete: 0.0006, eclats: 1, rayures: 0.9, variation: 0.6, echelle: 6, fond: 0x8d8780, terre: 0x5d5347 }),
   bouton: () => K.matiere('porte-bouton', 'blackOxide', { color: 0x232427, roughness: 0.38 }, 'oxide', null, { arete: 0.0003, eclats: 0, eraflures: 0.3, poussiere: 0.1, crasse: 0.2, f: 10, fond: 0x5f6164 }),
   trou: () => K.matiere('porte-trou', 'plastic', { color: 0x0c0c0d, roughness: 0.8 }, 'plastic', null, { arete: 0, eclats: 0, eraflures: 0, poussiere: 0.1, crasse: 0 }),
 };
@@ -213,9 +216,11 @@ function battant() {
 // ------------------------------------------------------------------ pentures 0105233
 
 function penture(j) {
-  const { r, demi: d, x, z } = PENTURE, n = M.noir(), w = M.soudure(), zc = M.zinc(), c = [x, j, z], g = 0.015, B = BATTANT;
-  const bas = [tour([[0, -d - 0.33], [0.2, -d - 0.3], [0.32, -d - 0.16], [r - 0.02, -d - 0.02], [r, -d + 0.03], [r, -0.05], [r - 0.04, 0], [0, 0]], n, c)];
-  const haut = [tour([[0, 2 * g], [r - 0.04, 2 * g], [r, 0.05 + 2 * g], [r, d - 0.03], [r - 0.02, d + 0.02], [0.24, d + 0.35], [0.2, d + 0.37], [0, d + 0.37]], n, c),
+  const { r, demi: d, x, z } = PENTURE, n = M.penture(), w = M.soudure(), zc = M.zinc(), c = [x, j, z], g = 0.015, B = BATTANT;
+  // Portée du joint : la peinture est partie là où les deux fûts tournent l'un sur l'autre.
+  const portee = (a, b) => tour([[r - 0.1, a], [r + 0.004, a], [r + 0.004, b], [r - 0.1, b]], M.acier(), c);
+  const bas = [portee(-0.11, -0.045), tour([[0, -d - 0.33], [0.2, -d - 0.3], [0.32, -d - 0.16], [r - 0.02, -d - 0.02], [r, -d + 0.03], [r, -0.05], [r - 0.04, 0], [0, 0]], n, c)];
+  const haut = [portee(0.045 + 2 * g, 0.1 + 2 * g), tour([[0, 2 * g], [r - 0.04, 2 * g], [r, 0.05 + 2 * g], [r, d - 0.03], [r - 0.02, d + 0.02], [0.24, d + 0.35], [0.2, d + 0.37], [0, d + 0.37]], n, c),
     tour([[0, d + 0.36], [0.15, d + 0.36], [0.15, d + 0.46], [0, d + 0.46]], zc, c, 'y', 6),
     tour([[0.09, d + 0.45], [0.065, d + 0.52], [0.065, d + 0.56], [0.085, d + 0.6], [0.05, d + 0.68], [0, d + 0.69]], zc, c, 'y', 14)];
   // Cordon entre le fût et la face du tube, de chaque côté du joint (le fût est tangent aux deux tubes).

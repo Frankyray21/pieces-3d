@@ -192,10 +192,10 @@ export function bloc(x0, x1, y0, y1, z0, z1, mat, r = 0.03) {
 let graine = 1;
 /**
  * Cordon de soudure à la main. pts : tracé (po) ; u, v : directions (vecteur, ou fonction du point) des deux faces à
- * souder ; jambe : côté du cordon (po). plat : soudure bout à bout, u = travers, v = dessus de la tôle. Vaguelettes peu
+ * souder ; creux : hauteur du sillon entre deux vaguelettes (1 = lisse) ; jambe : côté du cordon (po). plat : soudure bout à bout, u = travers, v = dessus de la tôle. Vaguelettes peu
  * profondes, de pas et de largeur inégaux (pas : longueur moyenne d'une vaguelette, en jambes), départ épais, fin en cratère.
  */
-export function cordon(pts, u, v, jambe, mat, { ferme = false, plat = false, bombe = plat ? 0.22 : 0.2, pas = 0.85, grain = null } = {}) {
+export function cordon(pts, u, v, jambe, mat, { ferme = false, plat = false, bombe = plat ? 0.22 : 0.2, pas = 0.85, creux = 0.82, grain = null } = {}) {
   const P = pts.map(V), g0 = grain ?? graine++;
   if (ferme) P.push(P[0].clone());
   const L = [0];
@@ -216,7 +216,7 @@ export function cordon(pts, u, v, jambe, mat, { ferme = false, plat = false, bom
   for (let i = 0; i <= N; i++) {
     const e = Math.floor(i / st), ph = (i % st) / st, s = i === N ? tot : (bornes[e] + ph * (bornes[e + 1] - bornes[e])) * kB, ec = e % nE;
     let j = jambe * (1 + onde(e + ph) + 0.07 * (alea(g0 * 17 + ec) - 0.5)) * (ph === 0 ? 0.975 : 1);
-    let h = bombe * (ph === 0 ? 0.82 : ph < 0.5 ? 1.08 : 1) * (0.9 + 0.2 * alea(g0 * 3 + ec * 5));
+    let h = bombe * (ph === 0 ? creux : ph < 0.5 ? 1.08 : 1) * (0.9 + 0.2 * alea(g0 * 3 + ec * 5));
     if (!ferme) { const b = Math.min(i, N - i) / st; j *= Math.min(1, 0.55 + 0.45 * b); if (i > N - 2 * st) h *= 0.7; }
     const ligne = [];
     for (let q = 0; q < m; q++) {
