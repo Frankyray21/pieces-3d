@@ -37,6 +37,12 @@ for (const eq of ['stm-1500', 'stm1500-2873', 'stm1500-2877', 'stm1500-2884', 's
   verifie(/20[\s ,]?800/.test(JSON.stringify(c)), `Cubex 5200 : poids de la machine ${JSON.stringify(c)} (20 800 lb à vide, F03)`);
 }
 
+// ---------------------------------------------------------------- systèmes (Cubex 5200, planches F05 à F07)
+{
+  const s = lire('cubex-mri-5200', 'systemes').assemblages;
+  verifie(['F05', 'F06', 'F07'].every((k) => s[k] === 'porteur'), 'Cubex 5200 : les chenilles et leurs moteurs (F05 à F07) sont au système « Porteur et châssis »');
+}
+
 // ---------------------------------------------------------------- filtres (listes de pièces)
 for (const eq of avec('donnees')) {
   const nom = /\b(FILTERS?|FILTRES?|FILTREUR|FILTRATION|AIR CLEANER|STRAINER|CRÉPINE|SEPARATOR|SÉPARATEUR|BREATHER|RENIFLARD)\b/i, non = /\bC\/W\b|LOW-PASS/i;

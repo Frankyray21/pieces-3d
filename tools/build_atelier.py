@@ -97,6 +97,7 @@ WEAK = [
 OVERRIDES = {
     'du311-std': {'P216': 'air', 'P312': 'air', 'P314': 'air', 'P276': 'hydraulique', 'P418': 'air', 'P144': 'carrousel'},
     'du311': {},
+    'cubex-mri-5200': {'F07': 'porteur'},  # « Rotation motor assembly » : moteur de chenille (ligne F05:30)
     # STM-1500 : tête de forage et serre-tiges (avance), treuil, groupe hydraulique, eau et boue, protections.
     'stm-1500': {**{k: 'avance' for k in ('P032', 'P048', 'P049', 'P052')}, **{k: 'treuil' for k in ('P039', 'P040', 'P041', 'P042')},
                  **{k: 'hydraulique' for k in ('P068', 'P069', 'P071')}, **{k: 'air' for k in ('P029', 'P034', 'P036')},
