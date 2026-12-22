@@ -4,8 +4,8 @@
 .sm-coupe { --kc: calc(1 + (var(--ech, 1) - 1) * .8); --carte: calc(118px * var(--kc)); }
 /* vue de l'autre côté : l'outil monte vers la droite, la petite carte passe dans le coin de gauche (comme la règle, à droite) */
 @container coupe (min-width: 761px) {
-  .sm-coupe-vue:has(> .sm-regle.droite) { --carte: 0px; }
-  .sm-coupe-vue:has(> .sm-regle.droite) > .sm-repere { right: auto; left: var(--marge); justify-items: start; }
+  .sm-coupe-vue:has(> .sm-regle.droite:not([hidden])) { --carte: 0px; }
+  .sm-coupe-vue:has(> .sm-regle.droite:not([hidden])) > .sm-repere { right: auto; left: var(--marge); justify-items: start; }
 }
 .sm-coupe-vue:focus { outline: none; }
 .sm-coupe-vue:focus-visible { outline: 2px solid #ffb366; outline-offset: -2px; }
@@ -43,6 +43,11 @@
   .sm-repere-axe svg { width: 38px; margin: 0; }
   .sm-repere-axe .sm-rp-tc, .sm-repere-axe .sm-rp-tf, .sm-repere-nom { display: none; }
   .sm-repere-axe .sm-rp-tube { stroke-width: 5; }
+}
+@container coupe (max-width: 640px) { /* petite fenêtre : les vues rapides à côté de la carte (dessous, elles sortaient du dessin) */
+  .sm-coupe:not(.grande) .sm-repere { grid-template-columns: auto auto; }
+  .sm-coupe:not(.grande) .sm-repere > :not(.sm-repere-vues) { grid-column: 2; }
+  .sm-coupe:not(.grande) .sm-repere-vues { grid-column: 1; grid-row: 1 / span 2; }
 }
 @media (max-height: 500px) { /* téléphone couché : « Vue de départ » en icône */
   .sm-coupe .sm-coupe-vue .sm-repere .sm-coupe-btn.sm-coupe-depart { width: var(--h-btn, 44px); padding: 0; }

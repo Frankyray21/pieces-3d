@@ -426,6 +426,7 @@
   .sm-coupe-montrer { flex: 1; }
   .sm-coupe .sm-coupe-tete .sm-coupe-montrer .sm-btn { padding: 0 3px; gap: .3em; font-size: 13px; } /* (sinon le × passait seul à la ligne) */
 }
+@media (pointer: coarse) { @container coupe (min-width: 431px) and (max-width: 520px) { .sm-coupe .sm-coupe-tete strong { display: none; } .sm-coupe .sm-coupe-tete .sm-coupe-montrer .sm-btn { padding: 0 8px; } } } /* (tablette, petite fenêtre : agrandir et × sur la même rangée) */
 @container coupe (max-width: 350px) { .sm-coupe .sm-coupe-tete .sm-coupe-montrer .sm-btn, .sm-coupe .sm-coupe-tete .sm-coupe-modes .sm-btn { padding: 0 2px; font-size: 12.5px; } }
 .sm-coupe-tete strong { font: 700 16px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .03em; }
 /* sous-titre (échelle, série), aide des gestes en séquence : entier, ou pas du tout. Sans la place, il passe au 2e rang, caché (jamais « Double-clic : vo ») */
@@ -898,6 +899,8 @@
 }
 /* petite fenêtre, vue courte : la règle s'efface devant l'outil, la légende descend à sa place (au milieu du dessin, elle cacherait l'outil) */
 @container coupe (max-width: 940px) { .sm-coupe:is(:not(.grande), .deplie):has(.sm-regle:is(.efface, [hidden])) .sm-coupe-vue { --regle-h: 0px; } }
+/* petite fenêtre, « suis la goutte » : l'étiquette prend la place de la règle et de la légende (à côté d'elles, elle sortait de la vue) */
+@container coupe (max-width: 620px) { .sm-coupe:not(.grande):has(.sm-goutte.vu) :is(.sm-regle, .sm-aides-legende) { display: none; } }
 /* téléphone, petite fenêtre d'une tablette : l'eau seulement, en court (« clean (propre) »), au-dessus de la règle du tube */
 @container coupe (max-width: 520px) {
   .sm-aides-legende i, .sm-aides-legende li:not(.eau, .dort, .boue), .sm-aides-legende:not(:has(li:is(.eau, .dort, .boue):not([hidden]))) { display: none; }
@@ -952,7 +955,7 @@
 }
 @media (max-height: 500px) { /* téléphone couché : la phrase à côté des boutons, sur une seule rangée (petite fenêtre : au-dessus d'eux) */
   .sm-coupe.grande.avec-idee.en-sequence .sm-seq { flex-wrap: nowrap; gap: 3px; padding: 3px 71px 5px 4px; }
-  .sm-coupe.grande.avec-idee.en-sequence .sm-seq-info { order: 0; flex: 1; column-gap: 8px; padding-left: 0; }
+  .sm-coupe.grande.avec-idee.en-sequence .sm-seq-info { order: 0; flex: 1; column-gap: 8px; padding-left: 5px; }
   .sm-coupe.grande.avec-idee .sm-seq-info > strong b { font-size: 14px; }
   .sm-coupe .sm-seq .sm-seq-pas { padding: 0 8px; }
   .sm-coupe .sm-seq .sm-aides-idee > strong { font-size: 15px; }
