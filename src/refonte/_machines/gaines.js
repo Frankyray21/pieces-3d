@@ -4,7 +4,7 @@
 //
 //   const f = gaineFaisceau({
 //     trajet: [[x, y, z], …],                    axe du faisceau, de A vers B (m)
-//     boyaux: [{ A, B, r, versA, versB, viaA, viaB, mouA, mouB, matRaccord, circuit }, …],     A, B : prise(p, d)
+//     boyaux: [{ A, B, r, versA, versB, viaA, viaB, mouA, mouB, courbe, matRaccord, circuit }, …],     A, B : prise(p, d)
 //     rubans: [[0, 0.45], [0.6, 1]],             parts du trajet sous ruban (0 à 1) ; ailleurs les boyaux restent nus
 //     boites, sol,                               obstacles et sol des bouts libres, comme corde()
 //   });
@@ -21,8 +21,8 @@ const alea = (graine) => { let s = (graine * 2654435761) >>> 0 || 1; return () =
 
 const MATS = {};
 /** Ruban spiralé : plastique noir mat, gris de poussière. (Noms sans « gaine » : l'audit y chercherait deux embouts.) */
-const matRuban = () => MATS.r || teinte(MATS, 'r', 'ruban-spirale', 0x2f3133, 0.72);
-const matAnnelee = () => MATS.a || teinte(MATS, 'a', 'annele-gris', 0x85888a, 0.7);
+const matRuban = () => MATS.r || teinte(MATS, 'r', 'spirale-ruban', 0x2f3133, 0.72);
+const matAnnelee = () => MATS.a || teinte(MATS, 'a', 'plastique-annele-gris', 0x85888a, 0.7);
 function teinte(o, k, nom, c, rough) { const m = matiere('plastic').clone(); m.name = nom; m.color.setHex(c); m.roughness = rough; o[k] = m; return m; }
 
 /** Place des boyaux dans le faisceau : cercles de rayons donnés serrés autour de l'axe, sans se couper. */
@@ -118,8 +118,8 @@ export function gaineFaisceau({ trajet, boyaux, rubans = [[0, 1]], type = 'ruban
   const n = Math.max(8, Math.round(L / 0.035));
   boyaux.forEach((b, i) => {
     const [A, B] = bouts[i], q0 = voie.en(0), q1 = voie.en(L), dedans = Array.from({ length: n + 1 }, (_, j) => place((j * L) / n, i, tors((j * L) / n)));
-    const c1 = corde(A, { p: dedans[0], d: q0.t.clone().negate() }, b.r, { via: b.viaA || [], boites, sol, mou: b.mouA || mouBouts });
-    const c2 = corde({ p: dedans[n], d: q1.t }, B, b.r, { via: b.viaB || [], boites, sol, mou: b.mouB || mouBouts });
+    const c1 = corde(A, { p: dedans[0], d: q0.t.clone().negate() }, b.r, { via: b.viaA || [], boites, sol, courbe: b.courbe || 15, mou: b.mouA || mouBouts });
+    const c2 = corde({ p: dedans[n], d: q1.t }, B, b.r, { via: b.viaB || [], boites, sol, courbe: b.courbe || 15, mou: b.mouB || mouBouts });
     const m = gaine([...c1, ...dedans.slice(1), ...c2.slice(1)], b.r, b.mat || matBoyau);
     if (b.circuit) { const [id, nom, de, a2] = b.circuit; Object.assign(m.userData, { circuit: id, circuitLabel: nom, circuitFrom: de, circuitTo: a2 }); }
     g.add(m, A.objet, B.objet);
