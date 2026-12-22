@@ -42,7 +42,7 @@ export const P10 = (api) => {
   };
   p(17, dessus(-ZM, 0, -1.03), [0, 0.4, -0.12]);
   p(1, dessus(0.003, ZM, XC1 + 0.004), [0, 0.4, 0.12]);
-  p(2, grp(tole('zy', rect(-ZM + 0.004, YP, ZM - 0.004, yb - 0.004, 0.006), XM1 - t / 2, t, 'rouge', [rect(0.18, 0.95, 0.5, 1.3, 0.01), rect(-0.678, 0.802, -0.44, 0.985, 0.016)]), tole('zy', rect(-0.6805, 0.7995, -0.4375, 0.9875, 0.018), XM1 - t / 2, 0.012, 'rubber', [rect(-0.675, 0.805, -0.443, 0.982, 0.014)]), vis([-0.7, -0.35, 0, 0.35, 0.7].flatMap((z) => [0.77, 1.43].map((y) => [XM1, y, z])), 'x')), [0.4, 0, 0]);
+  p(2, grp(tole('zy', rect(-ZM + 0.004, YP, ZM - 0.004, yb - 0.004, 0.006), XM1 - t / 2, t, 'rouge', [rect(0.18, 0.95, 0.5, 1.3, 0.01), rect(-0.678, 0.802, -0.38, 0.985, 0.016)]), tole('zy', rect(-0.6805, 0.7995, -0.3775, 0.9875, 0.018), XM1 - t / 2, 0.012, 'rubber', [rect(-0.675, 0.805, -0.383, 0.982, 0.014)]), vis([-0.7, -0.35, 0, 0.35, 0.7].flatMap((z) => [0.77, 1.43].map((y) => [XM1, y, z])), 'x')), [0.4, 0, 0]);
   // mur arrière devant la plateforme : trappe des jauges
   const xw = XM0 - 0.002;
   p(6, grp(tole('zy', rect(-ZM + 0.002, 0.8, ZC - 0.004, 1.335, 0.004), xw, t, 'rouge', [rect(-0.09, 0.98, 0.085, 1.16, 0.004)]), bte(XM0 + 0.04, 0.96, -0.1, XM0 + 0.042, 1.18, 0.095, 'rouge'),
@@ -95,6 +95,8 @@ export const P10 = (api) => {
 export const LEVIERS = Array.from({ length: 7 }, (_, i) => [-1.118, 1.525, -0.525 + 0.1415 + i * 0.048]);
 
 // ------------------------------------------------------------------ P04
+/** Embout cannelé de l'arrivée de carburant, vissé au flanc gauche du bloc : la durite P05, 3 s'y enfile. */
+const arriveeCarburant = () => at(grp(S.fitting(0.012, 0.04, M('brass'))), [-0.84, 1.08, 0.188], [-Math.PI / 2, 0, 0]);
 export const P04 = (api) => {
   const p = (r, o, e, k) => api.part(r, fus(o), e, k), zc = 0.36, x0 = -1.06, x1 = -0.6;
   const G = 'grey';
@@ -118,7 +120,7 @@ export const P04 = (api) => {
     cyl(0.062, 0.03, 'steel', 'x', [x0 - 0.025, 1.0, zc]), cyl(0.05, 0.03, 'steel', 'x', [x0 - 0.025, 1.2, zc]), cyl(0.018, 0.07, 'steel', 'x', [x0 - 0.05, 1.2, zc]), cyl(0.045, 0.03, 'blackCast', 'x', [x0 - 0.09, 1.2, zc]),
     ...Array.from({ length: 7 }, (_, i) => { const o = S.box(0.006, 0.165, 0.06, M('blackCast'), { r: 0.002 }); o.rotation.y = 0.55; o.position.y = 0.12; const g = grp(o); g.position.set(x0 - 0.09, 1.2, zc); g.rotation.x = (i * 2 * Math.PI) / 7; return g; }),
   ];
-  b.push(S.fitting(0.012, 0.04, M('brass'), { axis: '-z' }).translateX(-0.84).translateY(1.08).translateZ(0.188));   // arrivée de carburant (P05, 3)
+  b.push(arriveeCarburant());
   api.add(fus(b));
   const filtre = (x, y, z, r, h, m) => grp(S.lathe([[0, -h], [r * 0.8, -h], [r, -h + r * 0.25], [r, -0.008], [r * 1.04, -0.006], [r * 1.04, 0], [0, 0]], M(m), { seg: 32, pos: [x, y, z] }), cyl(r * 0.8, 0.018, 'castAlu', 'y', [x, y + 0.009, z]), ...Array.from({ length: 5 }, (_, i) => S.ring(r * 1.004, r * 0.97, 0.002, M('steel'), { pos: [x, y - h * 0.78 + i * 0.006, z] })));
   p(1, grp(filtre(-0.72, 1.08, zc + 0.215, 0.047, 0.14, 'safety'), bte(-0.76, 1.08, zc + 0.155, -0.68, 1.12, zc + 0.25, 'castAlu', 0.006)), [0, 0, 0.4]);
@@ -146,7 +148,7 @@ export const P04 = (api) => {
 };
 
 // ------------------------------------------------------------------ P05
-export const P05 = (api) => {
+export const P05 = (api, { monte } = {}) => {
   const p = (r, o, e, k) => api.part(r, fus(o), e, k), a = [-1.12, 0.765, -0.7], b = [-0.62, 1.12, -0.36], cx = -0.95, cz = -0.62, ys = b[1];
   p(8, grp(bte(...a, ...b, 'noirChassis', 0.02), ...[-1.0, -0.74].map((x) => bte(x - 0.015, a[1] - 0.005, a[2] + 0.02, x + 0.015, b[1] + 0.004, b[2] + 0.006, 'noirChassis', 0.002)), soud([[a[0] + 0.02, b[1] - 0.012, b[2] + 0.001], [b[0] - 0.02, b[1] - 0.012, b[2] + 0.001]], 0.007, 'noirChassis'), S.ring(0.042, 0.03, 0.03, M('noirChassis'), { pos: [cx, ys + 0.012, cz] }), cyl(0.016, 0.02, 'zinc', 'x', [b[0] + 0.006, 0.79, -0.55], { seg: 6 })), [0, 0, 0]);
   p(4, grp(S.shell(0.034, 0.026, 0.34, M('hose'), { pos: [cx, 1.31, cz], seg: 24 })), [0, 0.28, 0]);
@@ -165,8 +167,9 @@ export const P05 = (api) => {
   p(14, S.fitting(0.012, 0.04, M('brass'), { elbow: true }).translateX(tx).translateY(ys + 0.02).translateZ(tz), [0, 0.22, 0.2]);
   p(12, cyl(0.032, 0.022, 'zinc', 'x', [b[0] + 0.01, 0.84, -0.45], { seg: 6 }), [0.15, 0, 0]);
   p(13, S.fitting(0.012, 0.04, M('brass'), { axis: 'x' }).translateX(b[0] + 0.02).translateY(0.84).translateZ(-0.45), [0.25, 0, 0]);
-  p(15, S.fitting(0.012, 0.035, M('brass'), { elbow: true, axis: '-z' }).translateX(-0.7).translateY(1.0).translateZ(-0.35), [0, 0, 0.25]);
+  p(15, at(grp(S.fitting(0.012, 0.035, M('brass'), { elbow: true })), [-0.7, 1.0, -0.352], [Math.PI / 2, 0, 0]), [0, 0, 0.25]);
   p(3, durite('carburant', { p: [-0.59, 0.84, -0.45], d: [1, 0, 0] }, { p: [-0.84, 1.08, 0.179], d: [0, 0, -1] }, 0.008, [[-0.523, 0.832, -0.428], [-0.505, 0.814, -0.37], [-0.55, 0.81, -0.29], [-0.65, 0.83, -0.2], [-0.735, 0.88, -0.11], [-0.795, 0.96, -0.02], [-0.832, 1.045, 0.065]]).objet, [0.25, 0, 0.25]);
+  if (!monte) api.add(fus(arriveeCarburant(), bte(-0.9, 1.02, 0.2, -0.78, 1.14, 0.24, 'lightGrey', 0.002)));   // gabarit du bloc moteur (P04)
   p(2, collier([-0.574, 0.84, -0.45], [1, 0, 0], 0.008), [0.3, 0.05, 0.3]); p(2, collier([-0.84, 1.08, 0.163], [0, 0, 1], 0.008), [0.3, 0.05, 0.3]);
   return { view: { dir: [0.9, 0.7, 1] } };
 };

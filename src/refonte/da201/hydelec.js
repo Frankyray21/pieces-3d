@@ -93,7 +93,9 @@ function refroidisseur() {
 const cart = (r, h, m = 'zinc') => grp(cyl(r, h * 0.35, m, 'y', [0, h * 0.18, 0], { seg: 6 }), cyl(r * 0.72, h * 0.6, m, 'y', [0, h * 0.6, 0]), cyl(r * 0.4, h * 0.2, m, 'y', [0, h, 0], { seg: 6 }));
 const bloc = (w, h, d, m = 'castAlu') => grp(S.box(w, h, d, M(m), { r: 0.003 }));
 
-export const P25 = (api) => {
+/** Gabarit gris d'un organe absent de la planche, sous l'orifice q : la planche seule montre où va chaque boyau. */
+const gabarit = (q, c = 0.12, e = 0.046) => { const g = grp(S.box(c, e, c, M('lightGrey'), { r: 0 })); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.d); g.position.copy(q.p).addScaledVector(q.d, -e / 2); return g; };
+export const P25 = (api, { monte } = {}) => {
   const p = (r, o, e, k) => api.part(r, fus(o), e, k), T = (o, x, y, z, rot) => at(grp(o), [x, y, z], rot);
   // --- groupe de pompage, devant le volant du moteur
   p(1, grp(cyl(0.085, 0.02, 'blackCast', 'x', [-0.56, 1.05, 0.36]), cyl(0.062, 0.1, 'blackCast', 'x', [-0.505, 1.05, 0.36]), bte(-0.475, 0.985, 0.295, -0.43, 1.115, 0.425, 'blackCast', 0.012), cyl(0.026, 0.03, 'zinc', 'z', [-0.45, 1.05, 0.44], { seg: 6 }), cyl(0.032, 0.03, 'zinc', 'z', [-0.45, 1.05, 0.28], { seg: 6 }), bte(-0.53, 1.11, 0.33, -0.47, 1.145, 0.39, 'blackCast', 0.006), boulons([[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => [-0.549, 1.05 + a * 0.052, 0.36 + b * 0.052]), 0.0127, 0.02, 'x')), [0.3, 0, 0.2]);
@@ -148,6 +150,7 @@ export const P25 = (api) => {
   p(36, grp(...lot.ombilical.map((x) => x.objet)), [0, 0, -0.6]);
   // circuit principal du module : la nomenclature ne le détaille pas, il reste donc sans repère
   const mod = fus(...lot.module.map((x) => x.objet)); mod.userData.lot = 'module'; api.add(mod);
+  if (!monte) api.add(fus(...[...lot.bras, ...lot.ombilical].flatMap((l) => l.bouts.map((b) => b.q)).filter((q) => q.p.x < 1.8 && q.p.x > 0 || q.p.x > 1.92).map((q) => gabarit(q)), gabarit({ p: surCloison([0, 0.005], 0.0045), d: CLOISON.n }, 0.13, 0.009)));
   return { view: { dir: [0.8, 0.5, -1.1] } };
 };
 
@@ -164,7 +167,7 @@ const arret = () => grp(bte(-0.055, -0.036, -0.036, -0.02, 0.036, 0.036, 'lightG
   boulons([[0, 0.03, 0.03], [0, 0.03, -0.03], [0, -0.03, 0.03], [0, -0.03, -0.03]], 0.004, 0.006, 'x'), cyl(0.0095, 0.018, 'plastic', 'y', [-0.036, -0.044, 0], { seg: 6 }));
 const cadran = (r) => deco(r * 2, r * 2, (g, W) => { const c = W / 2; g.beginPath(); g.arc(c, c, c - 0.3, 0, 7); g.fillStyle = '#151515'; g.fill(); g.strokeStyle = '#ecebe4'; g.lineWidth = 0.7; for (let i = 0; i <= 10; i++) { const a = 2.4 + (i / 10) * 4.6; g.beginPath(); g.moveTo(c + Math.cos(a) * c * 0.86, c + Math.sin(a) * c * 0.86); g.lineTo(c + Math.cos(a) * c * 0.68, c + Math.sin(a) * c * 0.68); g.stroke(); } g.strokeStyle = '#e9812a'; g.lineWidth = 1.1; g.beginPath(); g.moveTo(c, c); g.lineTo(c - c * 0.45, c + c * 0.3); g.stroke(); }, { ppm: 7000 });
 
-export const P28 = (api) => {
+export const P28 = (api, { monte } = {}) => {
   const p = (r, o, e, k) => api.part(r, fus(o), e, k);
   // --- six phares : barre du bras (2), garde avant (2), tour (1), coin arrière droit (1)
   const ph = fus(phare()), P = (pos, ry, rz, e) => { const g = new THREE.Group(); g.add(ph.clone()); at(g, pos); g.rotation.set(0, ry, rz, 'YXZ'); api.part(10, g, e); };
@@ -190,13 +193,14 @@ export const P28 = (api) => {
     cyl(0.018, 0.01, 'zinc', 'x', [bx - 0.169, by + 0.043, bz - 0.02]), (() => { const o = S.box(0.012, 0.03, 0.01, M('blackCast'), { r: 0.002 }); const g = grp(o); at(g, [bx - 0.179, by + 0.043, bz - 0.02], [0.75, 0, 0]); return g; })(),
     // presse-étoupes et câbles qui descendent sur la tablette
     ...Array.from({ length: 11 }, (_, i) => {
-      const k = i % 4, z = bz + (Math.floor(i / 4) - 1) * 0.125 + (k - 1.5) * 0.02, x = bx - 0.05 - (k % 2) * 0.05, r = [0.0055, 0.0075, 0.005, 0.009][k], y0 = by - hh - 3.4 * r, ys = 0.7995 + r, R = y0 - ys;
-      return cable({ p: [x, by - hh, z], d: [0, -1, 0] }, { p: [-1.204, k % 2 ? 0.852 : 0.82, z], d: [-1, 0, 0] }, r, [[x + R * 0.293, y0 - R * 0.707, z], [x + R, ys + 0.001, z], [-1.3, ys, z]], i % 3 ? 'hose' : 'boyauGris');
+      const k = i % 4, z = bz + (Math.floor(i / 4) - 1) * 0.125 + (k - 1.5) * 0.02, x = bx - 0.05 - (k % 2) * 0.05, r = [0.0055, 0.0075, 0.005, 0.009][k], y0 = by - hh - 3.6 * r, ys = 0.8015 + r, R = y0 - ys;
+      return cable({ p: [x, by - hh, z], d: [0, -1, 0] }, { p: [-1.204, k % 2 ? 0.852 : 0.82, z], d: [-1, 0, 0] }, r, [[x + R * 0.293, y0 - R * 0.707, z], [x + R, ys, z], [-1.3, ys, z]], i % 3 ? 'hose' : 'boyauGris');
     }),
   ), [-0.5, 0, -0.2]);
+  if (!monte) api.add(fus(bte(-1.204, 0.79, bz - w, -1.2, 0.885, bz + w, 'lightGrey', 0.001), bte(XM1 - 0.004, 1.3, 0.03, XM1, 1.42, 0.17, 'lightGrey', 0.001)));   // gabarits : mur et façade du module (P10)
   p(43, grp(bte(bx - 0.175, by + hh + 0.03, bz - w - 0.015, bx + 0.01, by + hh + 0.034, bz + w + 0.015, 'rouge', 0.001), bte(bx - 0.0, by + hh - 0.02, bz - w - 0.015, bx + 0.004, by + hh + 0.034, bz + w + 0.015, 'rouge', 0.001)), [-0.3, 0.35, -0.2]);
   // --- boîte de jonction de la grue, poste de translation et son capot
-  p(35, grp(bte(-0.68, YH + 0.004, 0.02, -0.56, YH + 0.1, 0.16, 'grey', 0.006), bte(-0.685, YH + 0.094, 0.015, -0.555, YH + 0.108, 0.165, 'grey', 0.004), boulons([[-0.672, 0.028], [-0.568, 0.028], [-0.672, 0.152], [-0.568, 0.152]].map(([x, z]) => [x, YH + 0.108, z]), 0.005, 0.01, 'y'), cable({ p: [-0.561, YH + 0.05, 0.09], d: [1, 0, 0] }, { p: [XM1, 1.36, 0.1], d: [1, 0, 0] }, 0.0075, [[-0.47, YH + 0.048, 0.091], [-0.393, YH + 0.032, 0.094], [-0.346, YH - 0.03, 0.097], [-0.336, 1.46, 0.099], [-0.342, 1.395, 0.1]])), [0, 0.4, 0]);
+  p(35, grp(bte(-0.68, YH + 0.004, 0.02, -0.56, YH + 0.1, 0.16, 'grey', 0.006), bte(-0.685, YH + 0.094, 0.015, -0.555, YH + 0.108, 0.165, 'grey', 0.004), boulons([[-0.672, 0.028], [-0.568, 0.028], [-0.672, 0.152], [-0.568, 0.152]].map(([x, z]) => [x, YH + 0.108, z]), 0.005, 0.01, 'y'), cable({ p: [-0.561, YH + 0.05, 0.09], d: [1, 0, 0] }, { p: [XM1, 1.36, 0.1], d: [1, 0, 0] }, 0.0075, [[-0.47, YH + 0.048, 0.091], [-0.388, YH + 0.031, 0.094], [-0.332, YH - 0.025, 0.097], [-0.314, 1.475, 0.099], [-0.324, 1.402, 0.1]])), [0, 0.4, 0]);
   p(37, grp(bte(-1.075, 1.6, -0.36, -1.01, 1.665, -0.07, 'galva', 0.003), bte(-1.045, YH, -0.33, -1.035, 1.605, -0.1, 'galva', 0.001), ...[0, 1, 2, 3].map((i) => grp(S.ring(0.0145, 0.009, 0.006, M('zinc'), { axis: 'x', seg: 6, pos: [-1.078, 1.633, -0.32 + i * 0.07] }), S.lathe([[0, 0], [0.011, 0], [0.0135, 0.006], [0.0125, 0.02], [0, 0.022]], M('redDark'), { axis: '-x', seg: 24, pos: [-1.08, 1.633, -0.32 + i * 0.07] })))), [-0.25, 0.4, 0]);
   p(44, grp(bte(-1.09, 1.668, -0.368, -1.0, 1.671, -0.062, 'rouge', 0.001), bte(-1.003, 1.6, -0.368, -1.0, 1.671, -0.062, 'rouge', 0.001)), [-0.1, 0.6, 0]);
   // --- marquages : flanc gauche « DA201 » et « SANDVIK », plaque des leviers de grue, étiquettes

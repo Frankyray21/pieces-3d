@@ -8,7 +8,7 @@ import { gaine } from './outils.js';
 import { pt, YB, PRISES as G, PEIGNE, COLLIER } from './grue.js';
 import { XS, ZS, ZG, UNION } from './avant.js';
 
-const R38 = 0.009, R34 = 0.015;                    // rayons extérieurs : 3/8 po, 3/4 po
+const R38 = 0.009, R58 = 0.0125, R34 = 0.015;      // rayons extérieurs : 3/8 po, 5/8 po, 3/4 po
 const g = (x, dy, dz) => pt([x, YB + dy, ZG + dz]); // repère de la grue : hauteur depuis l'axe du bras, écart depuis son plan
 const avec = (q, o) => ({ ...q, ...o });
 
@@ -125,14 +125,14 @@ function module() {
   const l = [], O = ORIF, f = (nom, a, b, r, via, mat) => l.push(flexible(nom, a, b, r, via, mat)), coude = 90;
   const asp = durite('aspiration : réservoir → pompe', O.aspiration, O.mamelon, 0.033, [[-0.735, 1.094, -0.165], [-0.665, 1.074, -0.09], [-0.585, 1.073, -0.015], [-0.507, 1.068, 0.07], [-0.46, 1.056, 0.14]]);
   asp.objet.add(collier(O.aspiration.p.clone().addScaledVector(O.aspiration.d, 0.014), O.aspiration.d, 0.033), collier([-0.45, 1.05, 0.228], [0, 0, 1], 0.033)); l.push(asp);
-  f('pompe → filtre haute pression', O.pompe, avec(O.filtreE, BAS), R34, [[-0.463, 1.045, 0.63], [-0.512, 1.037, 0.668], [-0.587, 1.045, 0.685], [-0.66, 1.09, 0.68], [-0.707, 1.16, 0.655]]);
-  f('filtre haute pression → collecteur', avec(O.filtreS, { vers: [0, 0, -1] }), avec(O.collP, HAUT), R34, [[-0.431, 1.355, 0.38], [-0.431, 1.32, 0.25], [-0.432, 1.245, 0.15], [-0.438, 1.165, 0.07], [-0.453, 1.115, 0.005]]);
+  f('pompe → filtre haute pression', O.pompe, avec(O.filtreE, BAS), R58, [[-0.463, 1.045, 0.63], [-0.512, 1.037, 0.668], [-0.587, 1.045, 0.685], [-0.66, 1.09, 0.68], [-0.707, 1.16, 0.655]]);
+  f('filtre haute pression → collecteur', avec(O.filtreS, { vers: [0, 0, -1] }), avec(O.collP, HAUT), R58, [[-0.431, 1.355, 0.38], [-0.431, 1.32, 0.25], [-0.432, 1.245, 0.15], [-0.438, 1.165, 0.07], [-0.453, 1.115, 0.005]]);
   f('collecteur → distributeur de translation, P', O.coll(-0.18), O.distP, 0.011, [[-0.7, 0.962, -0.165], [-0.86, 0.975, -0.13], [-0.99, 0.985, -0.108], [-1.075, 1.025, -0.104], [-1.115, 1.11, -0.106]]);
-  f('distributeur de translation, T → refroidisseur', O.distT, avec(O.refrE, BAS), R34, [[-1.064, 1.17, -0.097], [-1.02, 1.085, -0.065], [-0.96, 1.052, -0.025], [-0.915, 1.085, 0.005]], 'boyauGris');
-  f('refroidisseur → filtre de retour', O.refrS, O.retour, R34, [[-0.897, 1.017, -0.1], [-0.886, 1.09, -0.158], [-0.868, 1.2, -0.185], [-0.835, 1.33, -0.187], [-0.785, 1.425, -0.217], [-0.75, 1.455, -0.277]], 'boyauGris');
-  f('collecteur → coupleur de pression', O.collH, avec(dos('P'), { vers: [0, 0, 1], coude }), R34, [[-0.392, 0.876, -0.555], [-0.442, 0.908, -0.49]]);
-  f('coupleur de retour → réservoir', avec(dos('T'), { vers: [-0.1, 0, 1], coude }), { ...O.cuve, vers: [0, 0, 1], adapt: false }, R34, [[-0.385, 0.862, -0.535], [-0.45, 0.862, -0.46], [-0.52, 0.89, -0.385], [-0.56, 0.97, -0.315], [-0.572, 1.09, -0.265], [-0.572, 1.24, -0.228], [-0.571, 1.385, -0.216], [-0.565, 1.485, -0.253]], 'boyauGris');
-  f('coupleur pilote → collecteur', avec(dos('L'), { vers: [-0.3, 0, 1], coude }), O.collL, R38, [[-0.378, 0.915, -0.545], [-0.42, 0.952, -0.475]]);
+  f('distributeur de translation, T → refroidisseur', O.distT, avec(O.refrE, BAS), R58, [[-1.064, 1.17, -0.097], [-1.02, 1.085, -0.065], [-0.96, 1.052, -0.025], [-0.915, 1.085, 0.005]], 'boyauGris');
+  f('refroidisseur → filtre de retour', O.refrS, O.retour, R58, [[-0.897, 1.017, -0.1], [-0.886, 1.09, -0.158], [-0.868, 1.2, -0.185], [-0.835, 1.33, -0.187], [-0.785, 1.425, -0.217], [-0.75, 1.455, -0.277]], 'boyauGris');
+  f('collecteur → coupleur de pression', O.collH, avec(dos('P'), { vers: [0, 0, 1], coude }), R34, [[-0.412, 0.888, -0.524]]);
+  f('coupleur de retour → réservoir', avec(dos('T'), { vers: [-0.1, 0, 1], coude }), { ...O.cuve, vers: [0, 0, 1], adapt: false }, R34, [[-0.332, 0.861, -0.52], [-0.378, 0.868, -0.446], [-0.452, 0.868, -0.396], [-0.522, 0.89, -0.352], [-0.56, 0.965, -0.3], [-0.572, 1.09, -0.258], [-0.572, 1.24, -0.228], [-0.571, 1.385, -0.216], [-0.565, 1.485, -0.253]], 'boyauGris');
+  f('coupleur pilote → collecteur', avec(dos('L'), { vers: [0, 0, 1], coude }), O.collL, R38, [[-0.352, 0.918, -0.53], [-0.402, 0.956, -0.465]]);
   f('accumulateur → collecteur', avec(O.accu, { vers: [0.25, 0, -1] }), avec(O.coll(-0.125), BAS), R38, [[-0.564, 0.781, -0.099]]);
   return l;
 }

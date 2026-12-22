@@ -49,7 +49,7 @@ const P01 = (api) => {
 
   // --- module arrière
   api.part(6, api.sub('P04'), [0, 0.9, 0.2]);
-  api.part(9, api.sub('P05'), [0, 0.55, -0.35]);
+  api.part(9, api.sub('P05', { monte: true }), [0, 0.55, -0.35]);
   api.part(10, api.sub('P06'), [-0.3, 0, 0]);
   api.part(21, api.sub('P10'), [-0.2, 0.55, 0]);
   api.part(14, api.sub('P08'), [-0.45, 0, 0]);
@@ -90,7 +90,10 @@ const P01 = (api) => {
   cl.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(CLOISON.e1, CLOISON.e2.clone().negate(), CLOISON.n.clone().negate())); cl.position.copy(CLOISON.c);
   p(19, grp(cl, tole('zy', [[-0.745, 0.7205], [-0.64, 0.7205], [-0.69, 0.862], [-0.745, 0.841]], -0.268, 0.006), tole('zy', [[-0.745, 0.72], [-0.685, 0.72], [-0.685, 0.8], [-0.745, 0.8]], -0.397, 0.006)), [0, 0, -0.42]);
   p(13, grp(...CROCHETS.map(([x, y]) => grp(tole('zy', conge([[-0.752, y - 0.02], [-0.752, y - 0.12], [-0.74, y - 0.12], [-0.74, y], [-0.752, y]], 0), x, 0.05), bte(x - 0.016, y - 0.012, -0.962, x + 0.016, y, -0.74, 'rouge', 0.002), bte(x - 0.016, y - 0.012, -0.97, x + 0.016, y + 0.11, -0.962, 'rouge', 0.002), boulons([[x, y - 0.095, -0.752]], 0.0095, 0.02, '-z')))), [0, 0.2, -0.45]);
-  p(25, gaine(manchon(), RM, 0.075, 'courroie'), [0, 0, -0.8]);
+  { // manchon du faisceau, serré à ses deux bouts par une bande
+    const m = manchon(), bande = (a, b) => { const g = grp(S.shell(RM + 0.0035, 0.024, 0.03, M('courroie'), { seg: 28 })); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); g.position.copy(a); return g; };
+    p(25, grp(gaine(m, RM, 0.075, 'courroie'), bande(m[0], m[4]), bande(m.at(-1), m.at(-5))), [0, 0, -0.8]);
+  }
   // courtes sangles autoagrippantes autour des paquets de boyaux nus, puis du faisceau du bras et des trois descentes
   const sangle = (l, h) => { const e = 0.003, R = Math.min(l, h) * 0.32; return tole('zy', rect(-l / 2 - e, -h / 2 - e, l / 2 + e, h / 2 + e, R + e), 0, 0.022, 'courroie', [rect(-l / 2, -h / 2, l / 2, h / 2, R)]); };
   for (const [i, t, l, h] of [[6.75, 1, 0.096, 0.073], [9.5, 1, 0.096, 0.073], [11.3, 1, 0.096, 0.073]]) { const q = passage(i, t); p(4, at(grp(sangle(l, h)), q.p, [0, 0, q.a]), [0, -0.1, -0.75]); }
@@ -101,8 +104,8 @@ const P01 = (api) => {
   // barre du treuil à sangle, rangée sur le bord droit du plateau devant le module
   p(2, grp(barre([0.2, 0.735, 0.725], [0.9, 0.735, 0.725], 0.0125, 'zinc'), S.lathe([[0, 0], [0.0095, 0], [0.0095, 0.05], [0, 0.05]], M('zinc'), { axis: 'x', pos: [0.9, 0.735, 0.725] }), ...[0.32, 0.8].map((x) => bte(x - 0.012, 0.72, 0.707, x + 0.012, 0.752, 0.743, 'zinc', 0.003))), [0, 0.05, 0.45]);
 
-  api.part('H', api.sub('P25'), [0, 0.15, -0.3], { labelAt: [0.58, 0.85, -0.85] });
-  api.part('E', api.sub('P28'), [-0.1, 0.35, 0.1], { labelAt: [-1.5, 1.4, -0.5] });
+  api.part('H', api.sub('P25', { monte: true }), [0, 0.15, -0.3], { labelAt: [0.58, 0.85, -0.85] });
+  api.part('E', api.sub('P28', { monte: true }), [-0.1, 0.35, 0.1], { labelAt: [-1.5, 1.4, -0.5] });
   return { view: { dir: [1.05, 0.55, 1.15] } };
 };
 
