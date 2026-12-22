@@ -467,6 +467,8 @@
 .sm-coupe-cadrages[hidden] { display: none; }
 .sm-coupe-cadrages .sm-btn { min-height: 32px; padding: 0 12px; background: transparent; border-color: transparent; }
 .sm-coupe-cadrages .sm-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.sm-coupe-cadrages .sm-coupe-lever { margin-right: 6px; border-color: var(--accent); color: #ffc48a; } /* « Lever » : un geste, pas un cadrage */
+@media (max-width: 720px) { .sm-coupe-cadrages .sm-btn { padding: 0 9px; } .sm-coupe-cadrages .sm-coupe-lever { margin-right: 3px; } } /* (téléphone : quatre boutons à côté de la carte) */
 /* séquence : barre du chapitre (précédent, lecture ou pause, suivant ; titre, minutage de la vidéo Fordia, avance) */
 .sm-seq { position: relative; display: flex; align-items: center; gap: 6px; padding: 4px 10px 6px 4px; background: rgba(62, 34, 15, .9); border-top: 1px solid rgba(255, 138, 0, .35); }
 .sm-seq[hidden] { display: none; }

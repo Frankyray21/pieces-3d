@@ -1598,7 +1598,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (on) { sequence(false); tete(false); descendre(false); if (eclatee) poserEclatee(false); }
     couronneOn = on;
     bCouronne.setAttribute('aria-pressed', String(on));
-    bCadrages.hidden = !on;
+    bCadrages.hidden = !on; zonesT = -1; // (les noms s'écartent tout de suite de ses boutons)
     if (on) carotteAvant = !sansCarotte;
     poserCarotte(on ? false : carotteAvant); // sans la carotte dans cette vue ; en sortant, comme avant d'y entrer
     cadrerCouronne('entiere');
