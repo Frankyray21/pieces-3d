@@ -33,7 +33,9 @@ import { TUILE, alea, uvMetres, uvParoi, creerRoc } from './coupe-roc.js';
 import { creerFond } from './coupe-fond.js';
 import { creerCarotte } from './coupe-carotte.js';
 import { XB_CASSURE, creerCassure } from './coupe-cassure.js';
-import { PX_CSS, faceCoupee, matCatalogue, creerContours, GABARIT_BAS } from './coupe-tranches.js';
+import { FORCE_HACHURES } from '../viewer/materials.js';
+import { creerVerre } from './coupe-verre.js';
+import { PX_CSS, VERRE, faceCoupee, matCatalogue, creerContours, GABARIT_BAS } from './coupe-tranches.js';
 import { creerCouronne } from './coupe-couronne.js';
 import { finDePasse, creerPrise } from './coupe-prise.js';
 import { PSI_EAU, debitDe, pressionDe } from './pression-eau.js';
@@ -57,6 +59,11 @@ const OV_VU = 3; // vue « Pièces » : longueur du bas de l'overshot gardée da
 // sur les pièces chargées), pour cadrer la coupe avant qu'elles ne soient chargées
 const L_TETE_VUE = { BQ: 0.54, NQ: 0.7 };
 const ROD_10 = 3.048; // tige de forage de 10 pi
+// vue « Transparence » : ombre dans le creux des tubes, plus légère (le fond éclaire les pièces du dedans ; à l'œil)
+const RELIEF_VERRE = 0.55;
+// et la roche, un simple voile (François, 2026-12-21 : « surtout la roche qui n'a pas besoin d'être vue et comprise, donc
+// facilement être transparent ») : opacité du roc coupé, et de la paroi du trou derrière les tiges (à l'œil)
+const OPAC_ROC = 0.13, OPAC_PAROI = 0.2;
 const L_TETE = 0.42; // tête du tube intérieur (roulements, verrous, lance) : longueur réelle (dessinée × ALLONGE)
 // (court : nom en vue étroite, téléphone debout, où huit noms longs ne tiennent pas autour du carottier assemblé)
 const PIECES = [
@@ -300,12 +307,18 @@ function toile(l, h, f) {
   return t;
 }
 /** Acier avec rayures longitudinales : la rotation du tube se voit au défilement des rayures. */
-const acier = (base, raies, graine = 11) => toile(256, 32, (x, l, h) => {
+const acier = (base, raies, graine = 11) => toile(512, 256, (x, l, h) => {
   const hasard = alea(graine);
   x.fillStyle = base; x.fillRect(0, 0, l, h);
-  for (let i = 0; i < 90; i++) { x.fillStyle = `rgba(255,255,255,${hasard() * 0.08})`; x.fillRect(hasard() * l, 0, 1 + hasard() * 2, h); }
-  for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(70,55,40,${hasard() * 0.25})`; x.fillRect(hasard() * l, hasard() * h, 4 + hasard() * 20, 1 + hasard() * 3); }
-  x.fillStyle = raies; for (let k = 0; k < 4; k++) x.fillRect(k * 64 + 4, 0, 6, h);
+  // étirage à froid (fines lignes), coups et frottements courts, taches de graisse et voile de rouille très légers
+  for (let i = 0; i < 420; i++) { const v = hasard() < 0.55 ? 255 : 20; x.fillStyle = `rgba(${v},${v},${v},${hasard() * 0.07})`; x.fillRect(hasard() * l, 0, 0.6 + hasard() * 1.6, h); }
+  for (let i = 0; i < 26; i++) {
+    const cx = hasard() * l, cy = hasard() * h, rr = 10 + hasard() * 44, c = hasard() < 0.4 ? '96,66,40' : '34,34,36', g = x.createRadialGradient(cx, cy, 0, cx, cy, rr);
+    g.addColorStop(0, `rgba(${c},${0.05 + hasard() * 0.1})`); g.addColorStop(1, `rgba(${c},0)`);
+    x.fillStyle = g; x.fillRect(cx - rr, cy - rr, 2 * rr, 2 * rr);
+  }
+  for (let i = 0; i < 70; i++) { x.strokeStyle = `rgba(${hasard() < 0.6 ? '245,245,245' : '40,36,32'},${0.06 + hasard() * 0.2})`; x.lineWidth = 0.5 + hasard(); const a = hasard() * l, b = hasard() * h; x.beginPath(); x.moveTo(a, b); x.lineTo(a + (hasard() - 0.5) * 36, b + (hasard() - 0.5) * 10); x.stroke(); }
+  x.fillStyle = raies; for (let k = 0; k < 4; k++) x.fillRect(k * 128 + 8, 0, 9, h);
 });
 
 /** Demi-cylindre (moitié arrière, côté −z) le long de X, de x0 à x1. */
@@ -370,7 +383,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         <button type="button" class="sm-btn sm-coupe-btn" data-sequence aria-pressed="false" title="Tout le cycle du carottier, chapitre par chapitre, dans l'ordre de la vidéo Fordia : forage, tube plein, overshot, remontée, tube vide pompé jusqu'au fond, pose et verrouillage">Séquence</button>
         <button type="button" class="sm-btn sm-coupe-btn" data-descente aria-pressed="false" title="Descendre la caméra du collet jusqu'au fond du trou, à la profondeur forée">Descendre</button>
         <button type="button" class="sm-btn sm-coupe-btn" data-tete aria-pressed="false" title="Voir de près la tête du tube intérieur (backend) : verrous, soupape, ressort, roulements, overshot">Tête</button>
-        <button type="button" class="sm-btn sm-coupe-btn" data-eclatee aria-pressed="false" title="Séparer et nommer les pièces du carottier">Pièces</button>
+        <button type="button" class="sm-btn sm-coupe-btn" data-eclatee aria-pressed="false" title="Nommer les pièces du carottier assemblé">Pièces</button>
+        <button type="button" class="sm-btn sm-coupe-btn" data-verre aria-pressed="true" title="Voir à travers les tubes et le roc, pièces dans leurs vraies matières ; sinon, coupe comme un dessin technique">Transparent</button>
       </div>
       <button type="button" class="sm-btn sm-icone sm-coupe-btn" data-agrandir aria-pressed="false" aria-label="Agrandir la coupe du trou" title="Agrandir la fenêtre">${ICONE.agrandir}</button>
       <button type="button" class="sm-btn sm-icone sm-coupe-btn" data-fermer aria-label="Fermer la coupe du trou"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -461,6 +475,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const bDepart = panneau.querySelector('[data-depart]');
   const bSequence = panneau.querySelector('[data-sequence]');
   const bEntiere = panneau.querySelector('[data-entiere]');
+  const bVerre = panneau.querySelector('[data-verre]');
   const barreSeq = panneau.querySelector('.sm-seq');
   const bLecture = barreSeq.querySelector('[data-seq="lecture"]');
   const seqNum = barreSeq.querySelector('.sm-seq-info b'), seqTitre = barreSeq.querySelector('.sm-seq-info span');
@@ -743,15 +758,26 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // Coupées par planCoupe (moitié arrière). La bague d'appui prend la place et la longueur (× ALLONGE) de celle du
   // carottier du catalogue (l'épaulement de la tête s'y pose).
   const planCoupe = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+  // Vue « Transparence » (coupe-verre.js) : les pièces du dedans ne sont pas coupées (planDedans, reculé à 100 m) ; celles
+  // qui entourent gardent leur moitié arrière (planCoupe), leur moitié avant est en verre (planVerre).
+  const planDedans = new THREE.Plane(new THREE.Vector3(0, 0, -1), 100), planVerre = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+  const verre = creerVerre();
+  let transparence = true;
+  /** Pièce du catalogue qui entoure les autres (sinon : pièce du dedans, entière en vue « Transparence »). */
+  const entoure = (role, part, coque) => coque || role === 'couronne' || role === 'alesoir' || role === 'haut' || (role === 'fixe' && !(part > 0));
   // contour net de la section des pièces du bas du carottier (coupe-tranches.js : creerContours)
   const contours = creerContours();
   scene.add(...contours.objets); // (repère du monde)
+  /** Couleur du verre d'une pièce : la sienne, éclaircie (un acier noir donnerait un verre fumé qui cache le dedans). */
+  const teinteVerre = (c) => c.clone().lerp(new THREE.Color(0xdfe7ee), 0.55);
+  for (const o of [ext, tiges, train, alesoir, couronne, bague, ...joints]) verre.ajouter(o, { miroir: true, rang: 2 });
+  for (const T of [TI, TV]) for (const o of [T.tube, T.arrache]) verre.ajouter(o, { miroir: true, rang: 1 });
   let chargementPieces = null, piecesPretes = false, detruit = false, basCat = null;
   function chargerPieces() {
     if (!chargementPieces) {
       chargementPieces = import('./tete-carottier.js').then(async (mod) => {
         if (detruit) return;
-        const C = mod.piecesCoupe({ serie, qualite: qualite?.niveau === 'basse' ? 0.45 : 0.6 });
+        const C = mod.piecesCoupe({ serie, qualite: qualite?.niveau === 'basse' ? 0.55 : 0.9 });
         // une pièce : agrandie (diamètres), matières propres (sens des hachures alterné d'une pièce à l'autre), coupée ;
         // creux : relief du creux (relief-coupe.js) des pièces creuses autour de l'axe du trou (raccords, couronne,
         // alésoir, boîtier d'arrache-carotte), comme les tubes simples qu'elles remplacent : occlusion du ciel, et ombre
@@ -764,10 +790,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
           ech.scale.set(kx, AGRANDI, AGRANDI);
           ech.add(inst.groupe);
           const faites = new Map();
-          const coupee = (o, sens, part = null) => {
-            const cle = `${o.material.uuid}:${sens}:${part}`;
+          const coupee = (o, sens, part = null, coque = false) => {
+            const cle = `${o.material.uuid}:${sens}:${part}:${coque}`;
             if (!faites.has(cle)) {
-              const mc = matCatalogue(o.material, planCoupe, sens, tout.rotation.z, role, part); // (part : teinte, sens et pas des hachures de la tranche)
+              const mc = matCatalogue(o.material, entoure(role, part, coque) ? planCoupe : planDedans, sens, tout.rotation.z, role, part); // (part : teinte, sens et pas des hachures de la tranche)
               couronneM.detail(mc, role, o.material); // [accroche A5] (avant le relief et le trait orange)
               if (creux && mc.isMeshStandardMaterial) relief.preparer(mc, creux);
               const m = lisereBouge(mc, 0, { trait: true }); // trait orange quand elle bouge
@@ -778,7 +804,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
             o.material = faites.get(cle);
             o.castShadow = o.receiveShadow = ombres;
           };
-          inst.parts.forEach((p, i) => p.traverse((o) => { if (o.isMesh) coupee(o, i % 2 ? 1 : -1, i); }));
+          inst.parts.forEach((p, i) => p.traverse((o) => { if (o.isMesh) coupee(o, i % 2 ? 1 : -1, i, !!inst.coques?.has(p)); }));
           ech.traverse((o) => { if (o.isMesh && !mats.includes(o.material)) coupee(o, 1); });
           return ech;
         };
@@ -795,7 +821,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         // (plans posés avant la compilation des matières)
         const rRogne = (C.haut?.cotes.rLc ?? (S.extI / 2000) * 0.98) - 0.0003;
         for (const sy of [1, -1]) plansOv.push({ local: new THREE.Plane(new THREE.Vector3(0, -sy, 0), rRogne), monde: new THREE.Plane() });
-        echOv.traverse((o) => { if (o.isMesh && o.material.userData.catalogue) o.material.clippingPlanes = [planCoupe, ...plansOv.map((q) => q.monde)]; });
+        echOv.traverse((o) => { if (o.isMesh && o.material.userData.catalogue) o.material.clippingPlanes = [o.material.clippingPlanes[0], ...plansOv.map((q) => q.monde)]; });
         echOv.userData.piece = 'overshot';
         C.overshot.poser(1);
         // bas du carottier du catalogue : couronne, alésoir (et stabilisateur), boîtier d'arrache-carotte avec
@@ -834,6 +860,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         // contour de leur section (couronne, alésoir, boîtier d'arrache-carotte, arrache-carotte, arrêtoir) : après
         // monterBas (ses traits ne sont pas des matières des pièces), avant la compilation d'essai
         if (basEch) for (const g of [basEch.couronne, basEch.alesoir, ...basEch.fixes]) g.traverse((o) => { if (o.isMesh && !o.userData.contour) contours.ajouter(o); });
+        // moitiés avant en verre, teintées de la vraie couleur de la pièce (après monterHaut et monterBas : ce ne sont pas des
+        // matières des pièces), avant la compilation d'essai
+        const vitrer = (g, rang, face) => { const l = []; g.traverse((o) => { if (o.isMesh && !o.userData.verre && o.material.clippingPlanes?.includes(planCoupe)) l.push(o); }); for (const o of l) verre.ajouter(o, { plan: [planVerre, ...o.material.clippingPlanes.slice(1)], teinte: face ? o.material.color : teinteVerre(o.material.color), face, rang }); };
+        for (const g of [...tetes, echOv]) vitrer(g, 1);
+        if (hautEch) vitrer(hautEch, 2);
+        if (basEch) { vitrer(basEch.couronne, 2, 0.17); vitrer(basEch.alesoir, 2); for (const g of basEch.fixes) vitrer(g, 1); }
         construireEau(C.tetes[0].chemin, B?.monte ?? null, B?.ecart); // l'eau suit le chemin de la vraie tête (et du vrai bas)
         cheminEau = C.tetes[0].chemin; monteEau = B?.monte ?? null; ecartEau = B?.ecart ?? 0.003; fermeEau = 0;
         courseArrache = B?.prise?.course ?? 0;
@@ -1351,6 +1383,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     return on;
   }
   panneau.querySelector('[data-fermer]').addEventListener('click', () => { ouvrir(false); panneau.dispatchEvent(new CustomEvent('fermee', { bubbles: true })); });
+  /** Vue « Transparence » (on) ou coupe comme un dessin technique (off). */
+  function poserTransparence(on = !transparence) { transparence = !!on; bVerre.setAttribute('aria-pressed', String(transparence)); return transparence; }
+  bVerre.addEventListener('click', () => poserTransparence());
   /** Vue éclatée : les pièces se séparent et se nomment une à une. */
   function poserEclatee(on) { eclatee = on; tEclat = 0; bEclatee.setAttribute('aria-pressed', String(on)); }
   bEclatee.addEventListener('click', () => { sequence(false); poserEclatee(!eclatee); vueDepart(); if (eclatee) { descendre(false); tete(false); } });
@@ -2102,6 +2137,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     tEclat += dtReel;
     const e = lisse(kEclat);
     opacite(roc, 1 - e);
+    const voileRoc = transparence ? OPAC_ROC : 1;
+    if (transparence) { matRoc.opacity *= OPAC_ROC; matParoi.opacity *= OPAC_PAROI; }
+    matRoc.depthWrite = matParoi.depthWrite = !transparence; // (un voile ne cache rien)
     for (const [, c] of avant) c.visible = false; // moitiés avant : jamais (on garde la coupe pour voir dedans)
     tiges.visible = e < 0.5;
     if (eclatee || e > 0.001) {
@@ -2154,7 +2192,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     souche.visible = e < 0.01;
     // ----- relief du creux des tubes (relief-coupe.js) : ce qui est logé dans chaque creux, à cette image (repère du trou ;
     // rayons des têtes et de l'overshot : leur corps à peu près, valeurs non validées, à l'œil) ; vue éclatée : rien
-    relief.commun.uRelief.value = 1 - e;
+    relief.commun.uRelief.value = (1 - e) * (transparence ? RELIEF_VERRE : 1);
     const xC = carottier.position.x;
     relief.vider(creuxParoi);
     relief.ajouter(creuxParoi, (train.visible ? xCollet : xTiges) + xC, xC - 0.11, R.extD); // tiges et tube extérieur dans le trou
@@ -2176,7 +2214,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const c = TI.carotte, lg = c.scale.x, xBas = TI.g.position.x + c.position.x + lg;
       const lev = XB_CASSURE - xBas;
       Object.assign(etat, {
-        dt, dtReel, k, passe, fore, rpm: f.rpm || 0, prof, decal, recul, casse, levee: TI.g.visible ? (lev > 1e-7 ? lev : 0) : 1,
+        voileRoc, dt, dtReel, k, passe, fore, rpm: f.rpm || 0, prof, decal, recul, casse, levee: TI.g.visible ? (lev > 1e-7 ? lev : 0) : 1,
         e, eclatee, xCarottier: carottier.position.x, xTI: TI.g.position.x, tiVisible: TI.g.visible, lgCarotte: lg,
         xBasCarotte: xBas, pres: sq?.c.vue === 'pres', gros: sq?.gros ?? 0,
       });
@@ -2225,7 +2263,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const piston = sq?.eauTiges != null || (k != null && k < 0.86 && TV.g.visible); // tube vide en route : la bille ferme la tête
     const visEau = fluxEau.opacite * (1 - e);
     // eau bleue à flèches : chapitres de la séquence qui expliquent l'eau seulement (voir eauBleue)
-    const bleue = !!sq && (piston ? sq.eauTiges != null : !!sq.ecart && !sq.ecart.tete);
+    const bleue = !!sq && (piston ? sq.eauTiges != null : (!!sq.ecart && !sq.ecart.tete) || (transparence && sq.c.vue === 'fond'));
     const mEau = piston ? (bleue ? eauPistonBleue : eauPiston) : bleue ? eauBleue : eau;
     for (const m of [eau, eauPiston, eauBleue, eauPistonBleue]) m.visible = m === mEau && visEau > 0.004;
     eauBleueSur.visible = eauBleue.visible;
@@ -2239,7 +2277,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       // fileraient trop vite pour être vues. Le pas change pendant que la caméra bouge, flèches effacées.
       let rythme = 1, chev = 1;
       if (mEau === eauBleue) {
-        const E = sq.ecart, etage = E.serre > 0.5 ? 2 : E.pres > 0.5 ? 1 : 0;
+        const E = sq.ecart || { pres: 0, serre: 0 }, etage = E.serre > 0.5 ? 2 : E.pres > 0.5 ? 1 : 0;
         const bouge = (E.pres > 0.02 && E.pres < 0.98) || (E.serre > 0.02 && E.serre < 0.98) || (etage !== etageEcart && etageEcart >= 0);
         chevEcart = etageEcart < 0 ? 1 : chevEcart + ((bouge ? 0 : 1) - chevEcart) * (1 - Math.exp(-dtReel * 8));
         if (etage !== etageEcart && (etageEcart < 0 || chevEcart < 0.1)) {
@@ -2377,6 +2415,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const pr = renderer.getPixelRatio();
     PX_CSS.value = pr;
     LARGEUR_TRAIT.value = TRAIT_PX * pr;
+    VERRE.value = transparence ? 1 : 0;
+    planDedans.constant = transparence ? 100 : 0;
+    FORCE_HACHURES.value = transparence ? 0 : 1;
+    if (vueT) TT.transparence(transparence); else verre.maj(transparence);
     if (!vueT) contours.maj(renderer); // contours des sections du bas (recalculés si la pièce a tourné)
     renderer.render(vueT ? TT.scene : scene, camera);
 
@@ -2790,6 +2832,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     /** Séquence : pause (on) ou lecture (off), sans changer de chapitre. */
     pauserSequence(on = true) { if (seq) { seq.pause = !!on; majBarre(); } },
     get chapitres() { return CHAPITRES.map((c, i) => ({ n: i + 1, titre: c.titre, fordia: c.fordia, vue: c.vue, duree: dureeChap(c) })); },
+    /** Vue « Transparence » (on) ou coupe comme un dessin technique (off). */
+    transparent: poserTransparence,
+    get enTransparence() { return transparence; },
     /** Bouton « Tête entière » : la tête sans coupe (on) ou ouverte là où il faut (off). */
     entiere(on = !entiere) { entiere = !!on; TT?.entiere(entiere); bEntiere.setAttribute('aria-pressed', String(entiere)); return entiere; },
     /** Coques de la tête ouvertes à cette image (essais). */

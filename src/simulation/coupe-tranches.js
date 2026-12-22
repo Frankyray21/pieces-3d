@@ -11,6 +11,7 @@
 // pas de hachures (TRANCHES) ; les autres gardent la teinte de leur surface, éclaircie. Les surfaces non coupées gardent
 // leur vraie couleur (celle du catalogue).
 import * as THREE from 'three';
+import { GLSL_USINE } from '../viewer/materials.js';
 
 // Hachures des faces coupées : de près comme de loin, des traits fins à 45° À L'ÉCRAN (axes de la caméra), d'un pas
 // régulier à l'écran. Pas de base ESP_HACHURES (m de la coupe, diamètres et longueurs agrandis compris : les hachures
@@ -19,15 +20,19 @@ import * as THREE from 'three';
 // en fondu (puis quatre fois, etc.) : l'écart à l'écran reste entre PAS_PX et 2 × PAS_PX, collé à la pièce (les
 // hachures suivent ses mouvements). De loin, sous FONDU_PX pixels, elles s'effacent et la coupe reste unie.
 export const ESP_HACHURES = 0.012; // m entre deux hachures (la paroi d'un tube extérieur en compte 4)
+const PAS_USINE = 0.0025; // m : pas des traits d'outil sur l'acier coupé (vue « Transparence » ; à l'œil)
 const PAS_PX = 7, FONDU_PX = [4, 7], LARGEUR_HACH = 1; // pixels CSS (valeurs non validées, à l'œil sur les captures)
 // Pixels du rendu par pixel CSS (posé à chaque image par la coupe) : le trait de contour et les hachures se règlent en
 // pixels de l'écran, pas du rendu. Sinon, rendue plus finement (téléphone), la coupe avait des traits deux fois plus
 // minces et des hachures gardées deux fois plus serrées, qui se fondaient en gris clair (comme la vue « Tête »).
 export const PX_CSS = { value: 1 };
+// Vue « Transparence » (coupe-verre.js) : 1, les parois gardent leur vrai acier, sans hachures, sans teinte propre et
+// presque sans trait ; 0, coupe comme un dessin technique. (Uniforme commun : pas de recompilation en route.)
+export const VERRE = { value: 1 };
 
 // Fonction GLSL commune : force du trait de hachure (0 à 1) au point q du plan de coupe (m, axes de l'écran : droite,
 // haut ; depuis l'origine de la pièce), pour un sens (±1) et un pas de base (m). mPx : m du plan par pixel CSS.
-const GLSL_HACHURES = `
+const GLSL_HACHURES = `${GLSL_USINE}
 float hachuresCoupe(vec2 q, float sens, float pas, float pxCss) {
   float d = (q.x + sens * q.y) * 0.70711; // m, en travers des hachures
   float mPx = max(fwidth(d) * 1.41421, 1e-7) * pxCss; // m par pixel CSS (le long des axes de l'écran)
@@ -54,6 +59,7 @@ export function faceCoupee(m, hex, sens = 1) {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uCoupe = { value: m.userData.coupe };
     sh.uniforms.uPxCss = PX_CSS;
+    sh.uniforms.uVerre = VERRE;
     sh.uniforms.uSensH = { value: sens > 0 ? 1 : -1 }; // (uniforme : même programme pour les deux sens)
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying float vCoupe;\nvarying vec3 vMondeF;\nvarying vec3 vOrigF;\nattribute vec2 aBord;\nvarying vec2 vBord;')
@@ -62,7 +68,7 @@ export function faceCoupee(m, hex, sens = 1) {
   vMondeF = (modelMatrix * vec4(transformed, 1.0)).xyz; vOrigF = modelMatrix[3].xyz;
   vBord = aBord;`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform vec3 uCoupe;\nuniform float uPxCss;\nuniform float uSensH;\nvarying float vCoupe;\nvarying vec3 vMondeF;\nvarying vec3 vOrigF;\nvarying vec2 vBord;\n${GLSL_HACHURES}`)
+      .replace('#include <common>', `#include <common>\nuniform vec3 uCoupe;\nuniform float uVerre;\nuniform float uPxCss;\nuniform float uSensH;\nvarying float vCoupe;\nvarying vec3 vMondeF;\nvarying vec3 vOrigF;\nvarying vec2 vBord;\n${GLSL_HACHURES}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
   // trait de contour de la face coupée (comme l'encre d'un dessin technique) : ses bords (en travers : paroi intérieure
   // et extérieure ; en long : bouts de la pièce) s'assombrissent sur un pixel et demi (pixels CSS) ; il s'efface si la face
@@ -73,12 +79,12 @@ export function faceCoupee(m, hex, sens = 1) {
   if (vCoupe > 0.5) {
     // hachures fines à 45° à l'écran, sur le point de la face (repère du monde, depuis l'origine de la pièce)
     float ligne = hachuresCoupe(axesEcran(vMondeF - vOrigF), uSensH, ${ESP_HACHURES.toFixed(4)}, uPxCss);
-    diffuseColor.rgb = uCoupe * (1.0 - ${HACH_SOMBRES.toFixed(2)} * ligne) * (1.0 - 0.6 * trait);
+    diffuseColor.rgb = uCoupe * (1.0 - ${HACH_SOMBRES.toFixed(2)} * ligne * (1.0 - uVerre)) * mix(1.0, usineAcier(vMondeF.xy - vOrigF.xy, ${PAS_USINE.toFixed(4)}), uVerre) * (1.0 - 0.6 * trait * (1.0 - 0.5 * uVerre));
   }`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-  if (vCoupe > 0.5) { metalnessFactor *= 0.3; roughnessFactor = max(roughnessFactor, 0.6); }`);
+  if (vCoupe > 0.5) { metalnessFactor *= mix(0.3, 0.8, uVerre); roughnessFactor = max(roughnessFactor, mix(0.6, 0.42, uVerre)); }`);
   };
-  m.customProgramCacheKey = () => 'coupe-acier-bord-h2';
+  m.customProgramCacheKey = () => 'coupe-acier-bord-h2-v';
   return m;
 }
 
@@ -97,10 +103,10 @@ const TR_SOMBRE = 0.36, TR_CLAIR = 0.62, LEVE_SOMBRE = 0.14, PENTE_SOMBRE = 1.6,
 // l'alésoir ; oxyde noir : gris sombre ; jaune : jaune pâle). Sens et pas des hachures : différents d'une pièce à sa
 // voisine, comme sur un dessin (pas : × ESP_HACHURES). Clé : rôle:numéro:couleur du catalogue, ou rôle:numéro.
 const TRANCHES = {
-  'couronne:0:e0c812': { teinte: 0xd9c760, sens: 1 }, // corps de la couronne (bit), acier peint jaune
-  'couronne:0:3c3f44': { teinte: 0x5d6168, sens: -1, pas: 0.6 }, // matrice diamantée de la couronne
+  'couronne:0': { teinte: 0xd9c760, sens: 1 }, // corps de la couronne (bit), acier peint jaune
+  'couronne:0:3c3f44': { matrice: true, teinte: 0x5d6168, sens: -1, pas: 0.6 }, // matrice diamantée de la couronne
   'alesoir:0:4f545a': { teinte: 0x70757b, sens: -1 }, // alésoir (reaming shell)
-  'alesoir:0:3c3f44': { teinte: 0x565a61, sens: 1, pas: 0.6 }, // ses pastilles diamantées
+  'alesoir:0:3c3f44': { matrice: true, teinte: 0x565a61, sens: 1, pas: 0.6 }, // ses pastilles diamantées
   'alesoir:1': { teinte: 0xc3c7cb, sens: 1 }, // stabilisateur
   'fixe:0': { teinte: 0x88a1bd, sens: 1 }, // boîtier d'arrache-carotte (core lifter case)
   'fixe:1': { teinte: 0x4a4e57, sens: -1, pas: 0.7 }, // arrache-carotte (core lifter)
@@ -145,14 +151,19 @@ export function matCatalogue(base, plan, sens = 1, angle = 0, role = null, part 
   const uTranche = { value: new THREE.Vector4(tTeinte.r, tTeinte.g, tTeinte.b, tr ? 1 : 0) };
   // marques claires (hachures, encre) sur une tranche sombre : selon la luminance de la teinte propre (sRGB)
   const uClairT = { value: tr ? (lumOeil(new THREE.Color(tr.teinte).convertLinearToSRGB()) > 0.42 ? 1 : 0) : -1 };
+  // vue « Transparence » : acier à nu sur la tranche (la peinture et l'oxyde noir ne sont qu'en surface), une clarté par
+  // pièce d'après sa teinte, pour la détacher de sa voisine ; matrice diamantée : la sienne
+  const uNu = { value: tr?.matrice ? 0 : tr ? 0.78 + 0.42 * lumOeil(new THREE.Color(tr.teinte).convertLinearToSRGB()) : 1 };
   const uPasH = { value: ESP_HACHURES * (tr?.pas || 1) };
   m.userData.tranche = tr ? { teinte: tr.teinte, clair: uClairT.value } : null;
   const cle = base.customProgramCacheKey();
   m.onBeforeCompile = (sh, r) => {
     base.onBeforeCompile(sh, r); // relief de surface du catalogue
     sh.uniforms.uPxCss = PX_CSS;
+    sh.uniforms.uVerre = VERRE;
     sh.uniforms.uTranche = uTranche;
     sh.uniforms.uClairT = uClairT;
+    sh.uniforms.uNu = uNu;
     sh.uniforms.uPasH = uPasH;
     sh.uniforms.uSensH = { value: sens > 0 ? 1 : -1 }; // (uniforme : même programme pour les deux sens)
     sh.uniforms.uTire = tire;
@@ -162,7 +173,7 @@ export function matCatalogue(base, plan, sens = 1, angle = 0, role = null, part 
   vMondeCoupe = (modelMatrix * vec4(transformed, 1.0)).xyz;
   vOrigCoupe = modelMatrix[3].xy;`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform float uPxCss;\nuniform vec4 uTranche;\nuniform float uClairT;\nuniform float uPasH;\nuniform float uSensH;\nuniform float uTire;\nuniform mat4 projectionMatrix;\nvarying vec3 vMondeCoupe;\nvarying vec2 vOrigCoupe;\n${GLSL_HACHURES}`)
+      .replace('#include <common>', `#include <common>\nuniform float uPxCss;\nuniform float uVerre;\nuniform vec4 uTranche;\nuniform float uClairT;\nuniform float uNu;\nuniform float uPasH;\nuniform float uSensH;\nuniform float uTire;\nuniform mat4 projectionMatrix;\nvarying vec3 vMondeCoupe;\nvarying vec2 vOrigCoupe;\n${GLSL_HACHURES}`)
       .replace('#include <dithering_fragment>', `#include <dithering_fragment>
   // tranche tirée un peu vers la caméra (voir TIRE_TRANCHE) : sa profondeur est recalculée à cette distance ; les
   // surfaces non coupées gardent la leur
@@ -198,16 +209,24 @@ export function matCatalogue(base, plan, sens = 1, angle = 0, role = null, part 
     // sa vraie teinte à peine éclaircie (0,12) ; pièce sombre : relevée à l'œil et contrastée (pente > 1)
     vec3 tClaire = mix(diffuseColor.rgb, vec3(1.0), 0.12);
     vec3 tSombre = min(${LEVE_SOMBRE.toFixed(3)} + ${PENTE_SOMBRE.toFixed(3)} * cOeil, vec3(1.0)); tSombre *= tSombre;
-    diffuseColor.rgb = mix(mix(tSombre, tClaire, clair), uTranche.rgb, uTranche.a);
-    if (uClairT >= 0.0) clair = uClairT;
+    diffuseColor.rgb = mix(mix(tSombre, tClaire, clair), uTranche.rgb, uTranche.a * (1.0 - uVerre));
+    if (uClairT >= 0.0 && uVerre < 0.5) clair = uClairT;
+    ligne *= 1.0 - uVerre;
+    float usine = usineAcier(pCoupe, ${PAS_USINE.toFixed(4)});
+    if (uVerre > 0.5) {
+      float hautC = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), basC = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
+      float nu = uTranche.a > 0.5 ? step(0.01, uNu) : step(0.25, metalnessFactor) * step(hautC - basC, 0.25 * hautC + 0.01);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.44, 0.45, 0.46) * uNu, nu) * usine;
+    }
     // hachures : sombres sur une tranche claire, claires sur une tranche sombre ; discrètes
     diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - ${HACH_SOMBRES.toFixed(2)} * ligne), mix(diffuseColor.rgb, vec3(1.0), ${HACH_CLAIRES.toFixed(2)} * ligne), 1.0 - clair);
     normal = normalize((viewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
-    metalnessFactor *= 0.3; roughnessFactor = max(roughnessFactor, 0.6);
+    metalnessFactor *= mix(0.3, 0.55, uVerre); roughnessFactor = max(roughnessFactor, mix(0.6, 0.42, uVerre));
     #ifdef USE_CLEARCOAT
       clearcoatNormal = normal;
     #endif
   }
+  encre *= 1.0 - 0.7 * uVerre;
   // trait de contour : encre sombre autour d'une pièce claire, claire autour d'une pièce sombre (sans reflet métallique,
   // pour qu'elle reste claire sous le dôme sombre du studio)
   diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.55 * encre), mix(diffuseColor.rgb, vec3(1.0), ${ENCRE_CLAIRE.toFixed(3)} * encre), 1.0 - clair);
@@ -218,7 +237,7 @@ export function matCatalogue(base, plan, sens = 1, angle = 0, role = null, part 
       // scintillement). La tranche reste unie, comme en qualité basse.
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replaceAll('receiveShadow', '( receiveShadow && gl_FrontFacing )'));
   };
-  m.customProgramCacheKey = () => `${cle}-coupe-trou-encre-noirceur-h2-tire-sans-ombre`;
+  m.customProgramCacheKey = () => `${cle}-coupe-trou-encre-noirceur-h2-tire-sans-ombre-v`;
   return m;
 }
 
@@ -384,7 +403,8 @@ export function creerContours() {
       cle += `${e.map((v) => v.toFixed(5)).join(',')}|${s.mesh.material.opacity.toFixed(2)};`;
     }
     vusDerniers = new Set(vus);
-    trait.visible = place.visible = n > 0;
+    trait.visible = n > 0 && VERRE.value < 0.5; // (vue « Transparence » : vraies matières, sans trait de dessin)
+    place.visible = n > 0;
     if (!n || cle === cleTout) return; // rien n'a bougé : tampons gardés
     cleTout = cle;
     capacite(n);

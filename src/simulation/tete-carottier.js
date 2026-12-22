@@ -30,6 +30,7 @@ import { libererScene } from './liberer-scene.js';
 import * as THREE from 'three';
 import { studioCatalogue, INTENSITE_STUDIO } from './studio.js';
 import { buildProcedural } from '../viewer/assembly.js';
+import { creerVerre } from './coupe-verre.js';
 import { applyState, sectionPlane, PAS_HACHURES } from '../viewer/materials.js';
 import * as S from '../viewer/shapes.js';
 import { lisereBouge, geometrieAretes, REMPLI_BOUGE_TETE, LISERE_TRAIT, LARGEUR_TRAIT, TRAIT_PX } from './lisere.js';
@@ -50,7 +51,7 @@ const PAGES = {
     taille: 'B', carottier: 'P009', tete: 'P010', overshot: 'P017', d: 0.04, // d : diamètre de la barre de charge de l'overshot (overshots.js)
     T: { lance: '1', goupilleLance: '2', ressortCran: '3', cran: '4', baseLance: '5', douille: '6', goupilleDouille: '7', goupillesDouille: '8', vis: '9', guide: '10', ressortPiston: '11', piston: '12', corpsHaut: '13', verrous: '14', axesVerrous: '15', indicatrice: '16', epaulement: '17', bille: '18', corpsBas: '19', ecrou: '20', broche: '21', soupapes: '22', rondelles: '23', butees: ['24', '26'], boitier: '25', ressort: '27', ecrouBas: '28', bouchon: '29', graisseur: '30' },
     // coques : pièces de l'overshot qui en entourent d'autres (tête, manchons, tube du coulisseau)
-    O: { cliquets: '19', axe: '16', manchon: '9', coques: ['15', '13', '9', '8'] },
+    O: { cliquets: '19', axe: '16', ressort: '12', manchon: '9', coques: ['15', '13', '9', '8'] },
     // bas du carottier (page 9) : couronne, alésoir, stabilisateur, arrêtoir, arrache-carotte et son boîtier
     bas: { couronne: 'Bit', alesoir: 'Rshell', stabilisateur: '13', arretoir: '14', arrache: '15', boitier: '16' },
     pages: 'tête page 10, carottier page 9, overshot page 17',
@@ -59,7 +60,7 @@ const PAGES = {
     taille: 'N', carottier: 'P021', tete: 'P022', overshot: 'P032', d: 0.05,
     T: { lance: '1', goupilleLance: '2', ressortCran: '3', cran: '4', baseLance: '5', douille: '6', goupilleDouille: '7', goupillesDouille: '8', goupilleBase: '9', vis: '10', guide: '11', ressortPiston: '12', piston: '13', corpsHaut: '14', verrous: '15', axesVerrous: '16', indicatrice: '17', epaulement: '18', bille: '19', corpsBas: '20', ecrou: '21', broche: '22', soupapes: '23', rondelles: '24', butees: ['25', '27'], boitier: '26', ressort: '28', ecrouBas: '29', bouchon: '30', graisseur: '31' },
     // fines : pièces de l'overshot trop fines pour le trait orange (goupille de sûreté et son anneau, safety pin, repère 18)
-    O: { cliquets: '17', axe: '16', manchon: '9', coques: ['13', '9', '8', '14', '15'], fines: ['18'] },
+    O: { cliquets: '17', axe: '16', ressort: '11', manchon: '9', coques: ['13', '9', '8', '14', '15'], fines: ['18'] },
     bas: { couronne: 'Bit', alesoir: 'Rshell', stabilisateur: '20', arretoir: '17', arrache: '18', boitier: '19' },
     pages: 'tête page 22, carottier page 21, overshot page 32',
   },
@@ -97,6 +98,8 @@ const NOMS = {
   carotte: 'Carotte (core)',
   overshot: 'Overshot Excore II, au bout du câble (wireline)',
   cliquets: 'Cliquets de levage de l\'overshot (lifting dogs)',
+  axeCliquets: 'Axe des cliquets (pivot pin)',
+  ressortCliquets: 'Ressort des cliquets (dog spring)',
 };
 // noms et traits : blanc cassé. La surbrillance « mark » du catalogue (bleu-vert) n'est plus posée sur les pièces dont on
 // parle : elles gardent leur vraie couleur, leur nom suffit (François, 2026-12-17 : « retire les couleurs non réalistes »).
@@ -110,13 +113,20 @@ const BOUGE = 0xff8a00; // pièce qui bouge : orange (même teinte que la sélec
 function texRoc() {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
-  c.width = 256; c.height = 64;
+  c.width = 512; c.height = 256;
   const x = c.getContext('2d');
-  x.fillStyle = '#8a827b'; x.fillRect(0, 0, 256, 64);
-  for (let i = 0; i < 900; i++) {
-    const g = 90 + Math.random() * 90;
-    x.fillStyle = `rgba(${g},${g - 6},${g - 12},${0.25 + Math.random() * 0.4})`;
-    x.fillRect(Math.random() * 256, Math.random() * 64, 1 + Math.random() * 3, 1 + Math.random() * 2);
+  // granite, comme la carotte de la coupe du trou : cristaux serrés, feldspath pâle et rosé, quartz gris, mica noir
+  x.fillStyle = '#b3aaa3'; x.fillRect(0, 0, 512, 256);
+  const teintes = ['#cfc8c0', '#c2b9b1', '#b79c90', '#c4aba0', '#9a9793', '#87837f', '#d8d2cb', '#4a4744', '#3a3836'];
+  for (let i = 0; i < 5200; i++) {
+    const a = Math.random() * 512, b = Math.random() * 256, r = 2 + Math.random() * 5, n = 5 + Math.floor(Math.random() * 3), d = Math.random() * 6;
+    x.fillStyle = teintes[Math.floor(Math.random() ** 1.15 * teintes.length)];
+    // (redessiné de l'autre côté des bords : la texture se répète sans couture)
+    for (const [da, db] of [[0, 0], [a < 8 ? 512 : a > 504 ? -512 : 0, b < 8 ? 256 : b > 248 ? -256 : 0]]) {
+      x.beginPath();
+      for (let k = 0; k < n; k++) { const t = d + (k / n) * 2 * Math.PI, q = r * (0.65 + 0.35 * Math.sin(k * 2.4 + d)); x.lineTo(a + da + q * Math.cos(t), b + db + q * Math.sin(t)); }
+      x.fill();
+    }
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -475,7 +485,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
     ecrou: T('ecrou'), broche: T('broche'), soupapes: T('soupapes'), rondelles: T('rondelles'), butees: T('butees'), boitier: T('boitier'),
     ressort: T('ressort'), ecrouBas: T('ecrouBas'), bouchon: T('bouchon'), raccordV: [raccordVN], raccordA: [raccordA], bague: [bagueN],
     exterieur: [exterieur], interieur: [interieur], tige: [tige], carotte: [carotte], overshot: ov.userData.parts.filter((p) => !parRef(refO, P.O.cliquets).includes(p)),
-    cliquets: parRef(refO, P.O.cliquets),
+    cliquets: parRef(refO, P.O.cliquets), axeCliquets: parRef(refO, P.O.axe), ressortCliquets: parRef(refO, P.O.ressort),
   };
   if (P.taille === 'N') NOMS.butees = 'Roulements (thrust bearing, hanger bearing)';
   // point d'attache du nom : [objet, x (repère du carottier), y (repère du carottier : négatif = en haut à l'écran), en bas]
@@ -517,6 +527,8 @@ export function creerTete({ serie = 'BQ' } = {}) {
     carotte: [carotte, h0 - 0.06, 0.4 * rCarotte, true],
     overshot: [PIECES.overshot.find((p) => p.userData.partRef === (P.taille === 'N' ? '13' : '15')) || PIECES.overshot[0], 2.4 * dO, -0.45 * dO, false],
     cliquets: [cliquetHaut, 1.2 * dO, -0.3 * dO, false],
+    axeCliquets: [PIECES.axeCliquets[0], 3.35 * dO, 0.06 * dO, true],
+    ressortCliquets: [PIECES.ressortCliquets[0], 2.6 * dO, 0.15 * dO, true],
   };
   // ------------------------------------------------------------------ explications pendant le forage (en boucle)
   const X_RESSORT = cx(T('boitier'), 0.4); // cadrage de la fin de passe (ressort, écrou du bas, soupapes)
@@ -689,6 +701,17 @@ export function creerTete({ serie = 'BQ' } = {}) {
       unites.forEach((u, i) => { u.cle = cles[i]; });
     }
   }
+  // Vue « Transparence » (coupe-verre.js) : la moitié avant de ce qui est ouvert (train, coques) n'est pas enlevée, elle
+  // est en verre ; la moitié arrière garde son vrai acier.
+  let enVerre = true; // (vue « Transparence » à la dernière image)
+  const verre = creerVerre(), planVerre = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+  for (const u of unites) {
+    if (!u.train && !u.coque) continue;
+    for (const o of u.objs) o.traverse((m) => {
+      if (!m.isMesh || !m.material?.color) return;
+      verre.ajouter(m, { plan: planVerre, teinte: m.material.color.clone().lerp(new THREE.Color(0xdfe7ee), 0.55), rang: u.train ? 2 : 1, racine: scene, vu: () => u.train || estOuverte(u.coque) });
+    });
+  }
   function surbrillance() {
     for (const u of unites) {
       const etatV = u.id && soulignes.has(u.id) ? 'select' : 'base'; // (on en parle sans qu'elle bouge : son nom, pas de trait)
@@ -806,9 +829,11 @@ export function creerTete({ serie = 'BQ' } = {}) {
       const ferme = entre(passe, 0.96, 1);
       dz = DV * ferme;
       if (ferme > 0.02) {
-        allume('soupapes', 'boitier', 'carotte');
+        allume('soupapes', 'boitier', 'carotte', 'bouchon');
         texte = 'Tube plein : la carotte (core) pousse le bouchon et le tube intérieur vers le haut. Le boîtier des roulements (spindle bearing housing) remonte et écrase les soupapes d\'arrêt (shut-off valves) contre le contre-écrou (lock nut) : elles gonflent et bouchent le passage de l\'eau. La pression monte : signal d\'arrêter la passe (run) et de changer le tube.';
         centre = (vBas + vHaut) / 2 - 0.02 * K_D; largeur = 0.22; plan = 'plein';
+        // vue « Transparence » : on voit la carotte pousser le bouchon à travers le tube intérieur (vidéo Fordia, 1:03)
+        if (enVerre) { ouvrir('interieur', 'bouchon'); centre = (vHaut + h0) / 2 - 0.03 * K_D; largeur = vHaut - h0 + 0.16 * K_D; plan = 'plein-verre'; }
       } else if (e.fore) {
         tLecon += dtReel;
         // e.lecon : explication imposée (séquence de la coupe) ; sinon elles passent l'une après l'autre (7 s chacune)
@@ -829,6 +854,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
       dz = Math.max(-TR, DV - h);
       const casse = k >= 0.066;
       allume('ressort', casse ? 'interieur' : 'soupapes', 'ecrouBas', 'exterieur', 'bouchon'); // bouchon : pièce de la tête nommée dans la vidéo Fordia
+      if (enVerre) ouvrir('interieur');
       ouvrir('boitier', 'bouchon'); // le ressort et l'écrou du bas sont dans le boîtier et le bouchon
       texte = casse
         ? `Le tube intérieur s'appuie sur l'épaulement dans la couronne (bit) : la force des tiges passe par la couronne et casse la carotte (core). ${P.taille === 'B' ? 'Il faut 2 à 3 tonnes pour casser une carotte B (vidéo Fordia).' : `La vidéo Fordia donne 2 à 3 tonnes pour une carotte B ; pas de chiffre pour une carotte ${P.taille}, plus grosse.`}`
@@ -840,12 +866,13 @@ export function creerTete({ serie = 'BQ' } = {}) {
       const xArrive = tLance + 0.012 - X_POINTE + 0.004; // bouche de l'overshot quand ses crochets touchent la lance
       if (k < 0.34) {
         allume('overshot');
+        if (enVerre) { ouvrir('overshot'); allume('axeCliquets', 'ressortCliquets', 'cliquets'); } // (ses cliquets se voient dès la descente)
         texte = 'L\'overshot de surface (Excore II) descend dans les tiges au bout du câble (wireline), par son poids, dans un trou descendant. Trou à plat ou montant : on prend un overshot souterrain, poussé par l\'eau de la pompe.';
         // vite dans les tiges, puis plus lentement à l'approche de la tête ; la caméra l'attend, puis le suit
         xBouche = xArrive + 2.6 * (1 - entre(k, 0.12, 0.34)) ** 2;
         centre = Math.min(xArrive + 2.2, Math.max(tLance + 0.06 * K_D, xBouche + 0.02 * K_D)); largeur = 0.34; plan = 'overshot';
       } else if (k < 0.36) {
-        allume('cliquets', 'lance');
+        allume('cliquets', 'lance', 'ressortCliquets', 'axeCliquets');
         ouvrir('overshot'); // les cliquets sont dans la tête de l'overshot
         texte = 'Les cliquets de levage (lifting dogs) de l\'overshot, des crochets qui pivotent sur leur axe (pivot pin), glissent sur le cône de la lance (spearhead), s\'écartent, puis leur ressort (dog spring) les referme sous sa tête : l\'overshot tient la tête du tube intérieur.';
         xBouche = mix(xArrive, xBoucheTient, entre(k, 0.34, 0.358));
@@ -1083,6 +1110,8 @@ export function creerTete({ serie = 'BQ' } = {}) {
     /** La pièce id peut-elle être soulignée ? Pas les ressorts ni les roulements (spires et billes fines : le trait les
      *  remplirait tout entières, ils paraîtraient orange) ; leur nom orange, la flèche et le mot suffisent. */
     soulignable: (id) => !FINES.has(id),
+    /** Vue « Transparence » : verre des moitiés avant, à cette image (après maj, avant le rendu). */
+    transparence(on) { enVerre = on; verre.maj(on); },
     /** Bouton « Tête entière » : on = aucune coque ouverte (seul le train autour est coupé). */
     entiere(on = !entier) { entier = !!on; inverses.clear(); return entier; },
     get estEntiere() { return entier; },
@@ -1564,6 +1593,8 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
     const course = 0.45 * D; // course de la douille de rétraction (valeur non validée, voir l'en-tête)
     return {
       groupe, longueur: tLance, course, parts: assemblage.userData.parts, chemin,
+      // pièces qui en cachent d'autres (vue « Transparence » : moitié avant en verre)
+      coques: new Set(['douille', 'corpsHaut', 'corpsBas', 'boitier', 'bouchon'].flatMap(T)),
       mobiles: [gLance, ...verrous], // groupes qui bougent (lance et douille, verrous) : la scène fond le reste
       /** replie (0 → 1) : l'overshot tire la lance, la douille replie les verrous ; alesage : tube pompé dans les tiges,
        *  les verrous frottent dans l'alésage ; sinon ils sont ouverts (posé, verrouillé). */
@@ -1634,6 +1665,7 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
     const A_OUVERT = angle(Math.max(...PROFIL_LANCE.map(([r]) => r)) * D + 0.002);
     return {
       groupe, bouche, haut, parts: assemblage.userData.parts, cliquets, manchons,
+      coques: new Set((P.O.coques || []).flatMap((r) => parRef(refO, r))), // (comme les têtes)
       /** ecart : hauteur (m) de l'overshot au-dessus de la place où il tient la lance ; ses cliquets s'écartent sur la tête
        *  de la lance, puis se referment dessous. libere (0 → 1) : le manchon de libération poussé vers la bouche
        *  (course : COURSE_MANCHON) ouvre les cliquets. */
