@@ -282,6 +282,7 @@ uniform vec2 uTaille;
 uniform vec2 uSepare;
 uniform vec2 uCache;
 uniform vec2 uLueur;
+uniform float uAvant;
 varying float vLueur;
 varying vec2 vQ;
 varying float vA;
@@ -313,7 +314,7 @@ void main() {
   vec2 o = position.x * dir * demi * 1.7 + position.y * vec2(-dir.y, dir.x) * demi;
   // un peu en avant du plan de coupe : le bord des pièces rondes voisines ne la rogne pas, une pièce fermée la cache
   vec4 v = modelViewMatrix * vec4(p, 1.0);
-  v.xyz -= normalize(v.xyz) * 0.58 * uRayon;
+  v.xyz -= normalize(v.xyz) * uAvant * uRayon;
   vec4 cv = projectionMatrix * v;
   c.z = cv.z / cv.w * c.w;
   c.xy += o / (0.5 * uEcran) * c.w;
@@ -408,7 +409,7 @@ export function creerEauTete({ cotes, basse = false }) {
   gF.setAttribute('aFl', new THREE.InstancedBufferAttribute(iF, 2));
   gF.instanceCount = 2 * nF + 2;
   const fleches = new THREE.Mesh(gF, matiere(FLECHE, {
-    uButeF: { value: 1e9 }, uDebut: { value: debut }, uPas: { value: PF }, uTaille: { value: new THREE.Vector2(7, 19) }, uCache: { value: new THREE.Vector2(1e9, 1e9) },
+    uButeF: { value: 1e9 }, uDebut: { value: debut }, uPas: { value: PF }, uTaille: { value: new THREE.Vector2(7, 19) }, uCache: { value: new THREE.Vector2(1e9, 1e9) }, uAvant: { value: 0.58 },
     uLueur: { value: new THREE.Vector2(F.tauA(cotes.lance + 0.7 * D, 0.01), F.tauA(-0.4 * D, rV)) },
     uSepare: { value: new THREE.Vector2(cotes.lance - 0.25 * D, cotes.lance + 0.5 * D) },
   }));
@@ -434,7 +435,7 @@ export function creerEauTete({ cotes, basse = false }) {
   const TAU_SOUPAPE = F.tauA(cotes.pileHaut, 0.51 * D), TAU_FIN = F.tauA(-0.5 * D, rV) + 40;
   // front de l'eau : jusqu'où la bille touche la bague indicatrice (cercle de contact), pas plus loin
   const rFront = Math.min(0.2 * D, 0.8 * cotes.rTrou), dContact = Math.sqrt(Math.max(0, cotes.rBille ** 2 - cotes.rTrou ** 2)), tauBille = (x) => F.tauA(x - dContact + 0.02 * D, rFront);
-  const CACHE = [F.tauA(cotes.bille + 0.6 * D, 0.2 * D), etapes.find((q) => q.id === 'trous').tau + 0.14]; // du haut du corps inférieur à la sortie de ses trous
+  const CACHE = [F.tauA(cotes.bille + 0.6 * D, 0.2 * D), etapes.find((q) => q.id === 'trous').tau + 0.14, etapes.find((q) => q.id === 'fenetres').tau + 0.05]; // du haut du corps inférieur à la sortie de ses trous
   const pompeVu = debitVu(), coulantVu = debitVu(); // pompe (eau montrée) ; débit après les soupapes (traînées)
   let saut = true;
   // 4. l'eau qui dort, dans le train de tiges (elle ne suit pas la tête), à poser dans le repère du carottier (tete-carottier.js) ;
@@ -463,7 +464,7 @@ export function creerEauTete({ cotes, basse = false }) {
      * e : debit (0 → 1, pompe) ; dt ; dtReel ; visible (tête montrée) ; place (tube en place ou qui arrive) ; soupape (0 → 1 :
      * fermée) ; vide (tube vide, la bille ferme la tête) ; posee (arrivée sur la bague d'appui) ; passe (0 → 1 : la bille
      * traverse la bague indicatrice ; xBille : où elle est, repère de la tête ; elan : 0 → 1, l'eau part d'un coup derrière elle) ; monte (m : tête au-dessus de sa place) ; entiere (rien d'ouvert) ; voile (l'eau devant les pièces
-     * rondes, derrière le verre) ; corpsFerme (corps inférieur entier) ; rendu (moteur de rendu) ; train (x du train de tiges) ;
+     * rondes, derrière le verre) ; corpsFerme (corps inférieur entier) ; hautFerme (corps supérieur entier aussi) ; rendu (moteur de rendu) ; train (x du train de tiges) ;
      * bas (m : tube intérieur et boîtier au-dessus de leur place dans le train) ; parcours (0 → 1 : chapitre du chemin de l'eau, la
      * goutte fait tout le trajet pendant le chapitre, d'arrêt en arrêt ; null : pas de goutte).
      */
@@ -493,7 +494,9 @@ export function creerEauTete({ cotes, basse = false }) {
       u.uRMax.value = e.monte > 0.004 ? cotes.rodI : 1; // tête dans les tiges : pas de logement des verrous autour d'elle
       u.uCreux.value.set(cotes.bille, e.vide && e.passe < 0.55 ? cotes.rBille * 1.05 : 0);
       voile.visible = e.voile;
-      fleches.material.uniforms.uCache.value.set(e.corpsFerme ? CACHE[0] : 1e9, CACHE[1]);
+      // tête fermée : les flèches passent devant son corps rond (il les coupait en deux), et celles du dedans sont cachées dès les ouvertures
+      fleches.material.uniforms.uCache.value.set(e.hautFerme ? CACHE[2] : e.corpsFerme ? CACHE[0] : 1e9, CACHE[1]);
+      fleches.material.uniforms.uAvant.value = e.hautFerme ? 1 : 0.58;
       if (e.vide) { // front de l'eau : sur la bille, puis il descend jusqu'au bout quand elle est passée
         u.uCoupure.value = ouvre >= 1 ? TAU_FIN : mix(tauBille(e.xBille ?? cotes.billeHaut), F.tB + 1, ouvre);
         fleches.material.uniforms.uButeF.value = ouvre >= 1 ? TAU_FIN : mix(F.tauA((e.xBille ?? cotes.billeHaut) + 1.1 * cotes.rBille, rFront), F.tB + 1, ouvre);

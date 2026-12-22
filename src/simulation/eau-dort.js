@@ -95,6 +95,15 @@ void main() {
   return o;
 }
 
+/** Transparent éteint : les pièces coupées sont pleines, mais leur coupe se lit sur leur fond, plus loin que la nappe, qui les
+ *  voilerait. Leurs pixels sont marqués dans le tampon de gabarit (bit GABARIT_PIECES) ; la nappe les saute alors (coupe.js, dormir). */
+export const GABARIT_PIECES = 2;
+export function marquerPieces(racine) {
+  racine.traverse((o) => {
+    if (o.isMesh && !o.userData.verre) Object.assign(o.material, { stencilWrite: true, stencilRef: GABARIT_PIECES, stencilWriteMask: GABARIT_PIECES, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
+  });
+}
+
 const N = 9; // flèches par bord
 /** Petites flèches de l'eau dérangée par un tube, sur les deux bords de deux passages : dedans (x0 à x1, rayon r, vers la bit) et
  *  dehors (dehors0 à dehors1, rayon rDehors, vers le collet). maj(e) : { a, aDehors (opacités), ces cotes (repère du parent), xVue,

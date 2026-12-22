@@ -28,7 +28,7 @@ import { lisereBouge, LISERE_TRAIT, LARGEUR_TRAIT, TRAIT_PX } from './lisere.js'
 import { creerRelief } from './relief-coupe.js';
 import { studioCatalogue, INTENSITE_STUDIO } from './studio.js';
 import { matiereEau, bandeEau, sectionsMilieu, debitVu } from './eau-forage.js';
-import { creerEauDort, creerPetitesFleches } from './eau-dort.js'; // (pompe arrêtée : l'eau reste, immobile)
+import { creerEauDort, creerPetitesFleches, marquerPieces, GABARIT_PIECES } from './eau-dort.js'; // (pompe arrêtée : l'eau reste, immobile)
 import { creerFront, creerPas } from './eau-front.js'; // (la pompe part : l'eau arrive, puis la pièce bouge)
 import { creerGoutte } from './eau-etapes.js'; // (chapitre 4 : « suis la goutte »)
 import { lancerProgrammes, prechauffer, programmesPrets } from './prechauffe.js';
@@ -943,7 +943,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         // moitiés avant en verre, teintées de la vraie couleur de la pièce (après monterHaut et monterBas : ce ne sont pas des
         // matières des pièces), avant la compilation d'essai
         const vitrer = (g, rang, face, plan = planCoupe, devant = planVerre, vu = null) => { const l = []; g.traverse((o) => { if (o.isMesh && !o.userData.verre && o.material.clippingPlanes?.includes(plan)) l.push(o); }); for (const o of l) verre.ajouter(o, { vu, plan: [devant, ...o.material.clippingPlanes.slice(1)], teinte: face ? (o.material.name === 'charcoal' ? o.material.color : o.material.color.clone().lerp(new THREE.Color(0xdfe7ee), 0.8)) : teinteVerre(o.material.color), face: face && o.material.name !== 'charcoal' ? undefined : face, rang }); };
-        for (const g of [...tetes, echOv]) vitrer(g, 1);
+        for (const g of [...tetes, echOv]) { vitrer(g, 1); marquerPieces(g); }
         if (hautEch) vitrer(hautEch, 2);
         if (basEch) { 
           const ouverte = () => bitPleine < 0.999;
@@ -1102,7 +1102,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const eauDort = creerEauDort([[-3000, R.trou], [0, R.trou]], { recul: 0.004, doux: 0.05, alesage: R.extI * 1.02 }), filEau = creerPetitesFleches(), frontEau = creerFront();
   carottier.add(eauDort, filEau.objet);
   // elle ne voile pas l'acier : ni la section des pièces du bas (gabarit de leurs contours, comme l'eau bleue), ni la paroi des tubes (uMetal)
-  Object.assign(eauDort.material, { stencilWrite: true, stencilRef: GABARIT_BAS, stencilFuncMask: GABARIT_BAS, stencilWriteMask: 0, stencilFunc: THREE.NotEqualStencilFunc }); // (test seulement : rien n'est écrit)
+  Object.assign(eauDort.material, { stencilWrite: true, stencilRef: 0, stencilFuncMask: GABARIT_BAS, stencilWriteMask: 0, stencilFunc: THREE.EqualStencilFunc }); // (test seulement : rien n'est écrit)
   // chemin de l'eau du catalogue (gardé pour le refaire quand l'écart du tube intérieur se referme) ; xEcart : bas du
   // boîtier d'arrache-carotte, au-dessus de l'épaulement intérieur de la couronne (repère du trou)
   // (monteEau, ecartEau : m, en vraie grandeur ; xEcart : allongé, ALLONGE)
@@ -2835,7 +2835,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     uDort.uOpacite.value = a; eauDort.visible = a > 0.004 || vive > 0.004;
     uDort.uVif.value.set(Math.min(vient.x, piston ? xBilleVide() : haut), vive * (transparence ? 1 : 0.85)); uDort.uEclat.value.set(vient.xEclat, vient.eclat);
     uDort.uBout.value = trou.collet - 0.9 - xC;
-    eauBleue.material.uniforms.uPlein.value = vive;
+    eauBleue.material.uniforms.uPlein.value = vive; eauPistonBleue.material.uniforms.uPlein.value = 2; eauPistonBleue.material.uniforms.uNappe.value = transparence ? 0 : 0.5;
+    eauDort.material.stencilFuncMask = transparence ? GABARIT_BAS : GABARIT_BAS | GABARIT_PIECES; // (Transparent éteint : pas sur la coupe des pièces)
     // surface de l'eau : horizontale, au bas du collet (le trou descend : l'eau déborderait là)
     _v.set(trou.collet, 0, 0).applyMatrix4(tout.matrixWorld);
     uDort.uSurface.value = _v.y - R.trou * Math.sqrt(Math.max(0, 1 - _n.set(1, 0, 0).transformDirection(tout.matrixWorld).y ** 2));

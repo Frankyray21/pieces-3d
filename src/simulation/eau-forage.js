@@ -69,7 +69,8 @@ float bruitE(vec2 p, float py) {
  * fermée, bille posée sur la bague indicatrice) : bleu plus foncé et plus dense, flèches serrées contre la coupure ;
  * uTasseL : temps de parcours (s) en amont de la coupure sur lequel l'eau se tasse ; uVient (x, y) : la pompe part, l'eau vive
  * qui descend est à gauche de x, celle qui remonte à droite de y (eau-front.js) ; uPlein (0 → 1) : l'alésage des tiges est déjà
- * rempli par une nappe derrière les pièces (eau-dort.js), ici rien que les flèches et les traînées ; uPx : pixels de l'écran par
+ * rempli par une nappe derrière les pièces (eau-dort.js), ici rien que les flèches et les traînées (2 : le tour de la tête aussi,
+ * la nappe seulement dans ses passages) ; uPx : pixels de l'écran par
  * pixel CSS (taille des flèches) ; uFront (0 → 1, option front) : front lumineux qui parcourt le chemin toutes les
  * BOUCLE_EAU périodes.
  */
@@ -209,7 +210,7 @@ void main() {
     float gF = fract(phase / ${BOUCLE_EAU}.0);
     float front = uFront * exp(-10.0 * gF) * smoothstep(0.0, 0.022, gF) * uTrainees * (1.0 - vBoue) * net;
     float coupe = vTau > uCoupure ? uCoupureA : 1.0;
-    float vide = 1.0 - step(0.01, uNappe * (1.0 - uPlein * vAxe)); // (pas de nappe ici : flèches et traînées seulement)
+    float vide = 1.0 - step(0.01, uNappe * (1.0 - min(1.0, uPlein * max(vAxe, step(1.5, uPlein) * (1.0 - vDans))))); // (pas de nappe ici : flèches et traînées seulement)
     float vient = vBoue < 0.5 ? exp(min(0.0, 7.0 * (vX - uVient.x))) : exp(min(0.0, 7.0 * (uVient.y - vX))); // tête du front, claire
     float dense = uTasse * (0.55 + 0.45 * s);
     float t = mix(2.0 * vV - 1.0, vV, vAxe), prof = 0.75 * (1.0 - t * t); // épaisseur : au milieu du passage

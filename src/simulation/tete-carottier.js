@@ -1039,7 +1039,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
       debit: e.debit ?? 0, dt, dtReel, visible: visibleTete && !aSec, soupape: Math.min(1, Math.max(0, dz) / DV), vide, passe: bl ? bl.passe : 1, monte,
       xBille: loc(xB), elan: bl ? entre(k, POSE.cede, POSE.tombe) * (1 - entre(k, POSE.coule, 0.892)) : 0,
       place: vide || k == null || k > 0.9 || k < 0.36, // tube en place (jusqu'à ce que les verrous se replient), ou qui arrive
-      posee: vide && monte <= 0.004, train: h0 + h, bas: monte + dz - rg, parcours: plan === 'lecon1' && e.u != null ? e.u : null, entiere: entier, voile: enVerre && !entier && plan === 'lecon1', corpsFerme: !estOuverte('corpsBas'), rendu,
+      posee: vide && monte <= 0.004, train: h0 + h, bas: monte + dz - rg, parcours: plan === 'lecon1' && e.u != null ? e.u : null, entiere: entier, voile: enVerre && !entier && plan === 'lecon1', corpsFerme: !estOuverte('corpsBas'), hautFerme: !estOuverte('corpsBas') && !estOuverte('corpsHaut'), rendu,
     });
 
     if (eauT.dort) eauT.dort.visible = !aSec; // (à la surface, tête sèche ; remise ensuite : elle restait cachée jusqu'à la fin de la séquence)

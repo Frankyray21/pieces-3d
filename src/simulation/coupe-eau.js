@@ -522,7 +522,7 @@ void main() {
     const coule = e.debit > 0.05;
     if (premier) monte = e.fore || !coule ? 1e3 : 0;
     charge = vers(charge, e.fore || (premier && !coule) ? 1 : e.tours > 0 ? 0.4 : 0.12, coule ? dr : 0, e.fore ? 0.25 : 0.8);
-    if (!e.fore && charge < 0.2) monte = 0; else if (monte < 60) monte += Math.min(e.dt, 1.5 * Math.max(dr, 1 / 120)) * e.debit * V_REMONTE;
+    if (!e.fore && charge < 0.2) monte = 0; else if (monte >= 60) monte = 1e4; else monte += Math.min(e.dt, 1.5 * Math.max(dr, 1 / 120)) * e.debit * V_REMONTE;
     debris = vers(debris, e.fore ? 1 : 0, dr, 0.8);
     bleu = vers(bleu, e.bleue ? 1 : 0, dr, 0.3);
     premier = false;
