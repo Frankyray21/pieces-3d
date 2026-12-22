@@ -115,6 +115,29 @@ for (const eq of avec('donnees')) {
   verifie(!perdus.length, `${machines.length} machines : tous les assemblages sont dans l'arbre, sauf ${connus['du311-std']} du DU311${perdus.map((m) => ` ; ${m.eq} : ${m.reste || 'rien'}`).join('')}`);
 }
 
+// ---------------------------------------------------------------- bulles cliquables des dessins : le repère cliqué ouvre la bonne pièce
+{
+  const outil = (...f) => JSON.parse(readFileSync(join(import.meta.dirname, '..', 'tools', ...f), 'utf8'));
+  const relues = outil('atelier', 'bulles_relues.json'), lp12 = outil('lp12', 'bulles_relues.json');
+  for (const eq of avec('bulles').filter((id) => lire(id, 'bulles').reperes)) {
+    const { assemblies, documents = [] } = lire(eq, 'data'), listes = {}, lp = eq === 'lp12-4845';
+    for (const [id, a] of [...Object.entries(assemblies), ...documents.map((d) => [d.id, d])]) {
+      for (const s of [id, ...(a.sheets || []), ...(a.lists || [])]) listes[s] ??= new Set((a.parts || []).map((r) => String(r[0]).replace(/^[*#]+|[*#]+$/g, '')));
+    }
+    // LP12 : coin du chiffre lu (cadre = chiffre + 0,42 et 0,35 de sa hauteur, tools/lp12/bulles.py) ; ailleurs : centre de la bulle
+    const bulles = Object.entries(lire(eq, 'bulles').reperes).flatMap(([s, l]) => l.map(([ref, x, y, w, h]) => ({ s, ref, x: x + (lp ? 0.42 * h / 1.7 : w / 2), y: y + (lp ? 0.35 * h / 1.7 : h / 2) })));
+    const ici = (s, x, y, d) => bulles.filter((b) => b.s === s && Math.abs(b.x - x) < d && Math.abs(b.y - y) < d).map((b) => b.ref);
+    const hors = bulles.filter((b) => !listes[b.s]?.has(b.ref)).map((b) => `${b.s} : repère ${b.ref} absent de la liste`);
+    // Lectures corrigées à l'œil sur l'image : [feuille, repère imprimé (« » : aucune bulle), repères publiés à cet endroit]
+    const vues = lp
+      ? [...Object.entries(lp12.ajouter).flatMap(([s, l]) => l.map(([ref, x, y]) => [s, ref, ici(s, x, y, 0.01).filter((r) => r === ref)])),
+        ...Object.entries(lp12.retirer).flatMap(([s, l]) => l.map(([ref, x, y]) => [s, '', ici(s, x, y, 0.01).filter((r) => r === ref)]))]
+      : Object.entries(relues[eq] || {}).flatMap(([s, l]) => l.map(([ref, x, y]) => [s, listes[s]?.has(ref) ? ref : '', ici(s, x, y, 0.0015)]));
+    const faux = vues.filter(([, ref, trouve]) => trouve.join() !== ref).map(([s, ref, trouve]) => `${s} : ${trouve.join() || 'rien'} au lieu de ${ref || 'rien'}`);
+    verifie(bulles.length && vues.length && !hors.length && !faux.length, `${eq} : ${bulles.length} bulles cliquables, toutes dans la liste de leur planche ; ${vues.length} lectures corrigées à l'œil respectées${[...hors, ...faux].slice(0, 8).map((x) => ` ; ${x}`).join('')}`);
+  }
+}
+
 // ---------------------------------------------------------------- prise en main du DU311 (console ERIS) : missions rejouées
 {
   const d = lire('du311-std', 'prise-en-main');

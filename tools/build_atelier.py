@@ -3,8 +3,8 @@
 Données d'atelier d'un équipement, tirées uniquement de son manuel de pièces,
 aux formats lus par src/ui/features/ (public/equipment/<id>/<nom>.json) :
 
-- bulles.json : position des bulles de repère sur les planches (OCR validé par
-  la liste de la planche), par numéro de pièce (fiche.js, « Voir sur le dessin »)
+- bulles.json : position des bulles de repère sur les planches (OCR relu sur
+  l'image et validé par la liste de la planche), par numéro de pièce (fiche.js, « Voir sur le dessin »)
   et par repère (planches.js, clic sur la planche) ;
 - donnees.json : données techniques (capacités, moteurs, pompes, pressions,
   vérins, instruments, pneus) relevées dans les titres et les descriptions des
@@ -36,6 +36,7 @@ import json
 import re
 import sys
 from collections import defaultdict
+from pathlib import Path
 
 # ---------------------------------------------------------------- systèmes
 SYSTEMS = {
@@ -493,7 +494,15 @@ def is_list_page(p):
     return sum(1 for l in p.get('lines', []) if l[2] < 0.14 and LIST_HEAD.search(l[0].upper())) >= 2
 
 
+# Bulles relues sur l'image, une par une (tools/atelier/bulles_relues.json) : l'OCR prend souvent un chiffre pour un
+# autre, et un repère faux ouvre une autre pièce. Sous RAYON_MIN pixels de rayon, les chiffres ne se lisent pas avec
+# certitude : la bulle n'est gardée que si elle est relue. Mieux vaut pas de bulle qu'une fausse.
+BULLES_RELUES = Path(__file__).with_name('atelier') / 'bulles_relues.json'
+RAYON_MIN = 10
+
+
 def hotspots(data, pages, own):
+    relues = json.loads(BULLES_RELUES.read_text(encoding='utf8')).get(data['id'], {})
     out = {}
     for s, p in pages.items():
         o = own.get(s)
@@ -502,19 +511,15 @@ def hotspots(data, pages, own):
         refs = refs_of(data, *o)
         keep = []
         for t, x, y, r, conf in p.get('bubbles', []):
-            t = t.strip('.')
-            cand = t if t in refs else None
-            if not cand and conf >= 0.6:
-                # confusions fréquentes des chiffres CAO (1↔4, 1↔7) sur un seul caractère
-                for a, b in (('4', '1'), ('7', '1'), ('1', '4'), ('1', '7')):
-                    for i, ch in enumerate(t):
-                        if ch == a and (t[:i] + b + t[i + 1:]) in refs:
-                            cand = t[:i] + b + t[i + 1:]
-                            break
-                    if cand:
-                        break
-            if cand and (conf >= 0.45 or t == cand):
-                keep.append([cand, round(x, 4), round(y, 4), round(r, 4)])
+            relue = next((l for l in relues.get(s, []) if abs(l[1] - x) < 0.002 and abs(l[2] - y) < 0.002), None)
+            if relue:
+                t = relue[0]
+            elif r * (p.get('w') or 1) < RAYON_MIN:
+                continue
+            else:
+                t = t.strip('.')
+            if t in refs:
+                keep.append([t, round(x, 4), round(y, 4), round(r, 4)])
         if keep:
             out[s] = keep
     return out
@@ -877,7 +882,7 @@ def bulles_json(data, pages, own, hs):
                     if box not in lst:
                         lst.append(box)
     return {
-        'source': 'Bulles de repère lues par OCR sur les planches du manuel (tools/ocr_pages.py), gardées seulement si le repère figure dans la liste de la planche ; tools/build_atelier.py',
+        'source': 'Bulles de repère lues par OCR sur les planches du manuel (tools/ocr_pages.py), relues sur l\'image (tools/atelier/bulles_relues.json), gardées seulement si le repère figure dans la liste de la planche ; tools/build_atelier.py',
         'format': "pages[feuille][numéro normalisé] = [[x, y, largeur, hauteur], …] ; reperes[feuille] = [[repère, x, y, largeur, hauteur], …] ; relatifs à l'image",
         'pages': by_pn,
         'reperes': by_ref,

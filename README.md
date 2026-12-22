@@ -1439,6 +1439,7 @@ tools/atelier_review.py                     planches de relecture des textes lus
 tools/build_atelier.py                      bulles, donnees, entretien, consignes, schemas et systemes (.json)
 tools/atelier/ocr/<id>.jsonl.gz             résultats de l'OCR
 tools/atelier/<id>.json                     relecture : texte exact, traduction, couples, valeurs
+tools/atelier/bulles_relues.json            relecture des bulles des dessins, là où l'OCR a pris un chiffre pour un autre
 ```
 
 ## Simulation mécanique (développement, hors site)
@@ -1537,7 +1538,11 @@ effet sur le rendu du site.
    enfin `python3 tools/build_atelier.py <id> tools/atelier/ocr/<id>.jsonl.gz`
    écrit `bulles`, `donnees`, `entretien`, `consignes`, `schemas` et `systemes` (.json)
    dans `public/equipment/<id>/` et affiche les noms à déclarer dans le champ
-   `extras` de l'index. Seuls les textes relus sont publiés.
+   `extras` de l'index. Seuls les textes relus sont publiés. L'OCR prend souvent
+   un chiffre pour un autre dans une bulle (« 6 » pour « 8 », « 4 » pour « 24 ») et
+   la bulle cliquée ouvre alors une autre pièce : relire les bulles sur l'image et
+   noter les corrections dans `tools/atelier/bulles_relues.json`
+   (`node scripts/check-fiches.mjs` vérifie qu'elles sont respectées).
 
 Un catalogue d'outils (Epiroc) suit le même schéma : `tools/extract_epiroc.py
 catalogue.pdf > data.json` lit les tableaux (cases fusionnées recopiées,
