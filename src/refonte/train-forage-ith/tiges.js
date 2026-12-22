@@ -21,5 +21,5 @@ export function tige(pieds, couleur, diam) {
       m.filet(L), f.filet(),
       relief([[vague(bas, 1, a0), R + 0.02], [vague(bas + 0.8, 1, a0), R + 0.15], [vague(haut - 0.8, 1, a0 + 2), R + 0.15], [vague(haut, 1, a0 + 2), R + 0.02]], angles(72), couleur),
     ];
-  });
+  }, { frotte: (y) => 0.35 + 0.35 * Math.max(0, 1 - Math.min(y - t.nu, L - t.nu - y) / 260) }); // F11 : éraflées partout, davantage près des mâchoires
 }

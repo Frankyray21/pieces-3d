@@ -2,7 +2,7 @@
 // Tête : couronne de calibre biseautée à 35°, encoches entre les boutons, rainures d'évacuation, canaux et trous de
 // soufflage sous la face. Queue : cannelures, cou des anneaux de retenue, collet, tube de pied.
 import { THREE, relief, plan, angles, Sac, piece, M, tour, PI, TAU } from './commun.js';
-import { MARTEAUX, cannelure, anglesCannelure, driver } from './marteaux.js';
+import { MARTEAUX, CREUX, cannelure, anglesCannelure, driver } from './marteaux.js';
 
 // d, H (tête), p (saillie des boutons) ; enc : encoches autour ; princ : une encoche sur princ est une rainure principale
 export const BITS = [
@@ -116,20 +116,23 @@ function bouton(d, p, x, r, a, inc) {
 }
 // Collet du haut de la queue et hauteur des anneaux (F08) : les anneaux se logent juste sous le collet, bien au-dessus du chuck.
 // Mesuré sur F08 : col d'acier dégagé entre le chuck et l'anneau, 0,28 à 0,35 fois le Ø du chuck ; collet à peine visible.
-const COLLET = { 3: 3.5, 4: 4, 6: 7 }, HA = { 3: 11.5, 4: 14, 6: 19 }, COU = 0.88;
+// Bits du marteau de 6 po : F04 (étape 12) montre une bague haute et épaisse au bout de la queue ; elle prend toute la
+// place que laissent le chuck et l'anneau. Petits bits : lèvre mince de F08.
+const COLLET = { 3: 6, 4: 7.5, 6: 34 }, HA = { 3: 11.5, 4: 14, 6: 19 }, COU = 0.84;
+export const TUBE = 1.9; // saillie du tube de pied, en diamètres du tube : mesuré sur F08, étapes 7 et 8
 function queue(b) {
-  const q = MARTEAUX[b.m], X = b.p + b.H, { rq, Lq, n, Lt } = q, hb = { 3: 18, 4: 22, 6: 31 }[b.m]; // hb : saillie du tube de pied (fiche)
-  const cou = rq * COU, col = rq * 0.945, xc = X + Lq - COLLET[b.m], x0 = X + Lq * 0.06, x1 = X + Lq * 0.55, rt = rq * 0.5, fin = X + Lq;
-  const dent = (t) => cannelure(n, rq, rq - rq * 0.1 * t);
+  const q = MARTEAUX[b.m], X = b.p + b.H, { rq, Lq, n, Lt } = q, hb = rq * TUBE; // hb : saillie du tube de pied (Ø du tube = rq)
+  const cou = rq * COU, col = rq * 0.965, xc = X + Lq - COLLET[b.m], x0 = X + Lq * 0.06, x1 = X + Lq * 0.55, rt = rq * 0.5, fin = X + Lq;
+  const dent = (t) => cannelure(n, rq, rq - rq * (1 - CREUX) * t);
   return [
-    relief([[X, rq + 4], [X + 1.2, rq + 1.4], [X + 3.5, rq], [x0, rq], [x0 + Lq * 0.02, dent(0.45)], [x0 + Lq * 0.045, dent(0.8)], [x0 + Lq * 0.08, dent(1)], [x1 - 1, dent(1)], [x1, (a) => Math.min(rq - 1.2, dent(1)(a))], [x1 + 1.5, rq * 0.925]], angles(8, anglesCannelure(n)), 'queue'),
-    relief([[x1, rq * 0.93], [x1 + 1.5, rq * 0.925], [x1 + rq * 0.13, cou + 0.3], [x1 + rq * 0.2, cou], [xc - 1, cou], [xc, cou + 0.5], [xc, col - 0.8], [xc + 0.8, col], [fin - 1.5, col], [fin, col - 1.5], [fin, rt + 1.5], [fin - 1.5, rt + 0.2], [fin - 14, rt + 0.2]], angles(56), 'queue'),
+    relief([[X, rq + 4], [X + 1.2, rq + 1.4], [X + 3.5, rq], [x0, rq], [x0 + Lq * 0.02, dent(0.45)], [x0 + Lq * 0.045, dent(0.8)], [x0 + Lq * 0.08, dent(1)], [x1 - 1, dent(1)], [x1, (a) => Math.min(rq - 1.2, dent(1)(a))], [x1 + 1.5, rq * CREUX]], angles(8, anglesCannelure(n)), 'queue'),
+    relief([[x1, rq * CREUX], [x1 + 1.5, rq * CREUX], [x1 + rq * 0.2, cou], [xc - 1, cou], [xc, cou + 0.5], [xc, col - 1.2], [xc + 1.2, col], [fin - 2.5, col], [fin, col - 2.5], [fin, rt + 1.5], [fin - 1.5, rt + 0.2], [fin - 14, rt + 0.2]], angles(56), 'queue'),
     relief([[fin - 14, rt], [fin + hb - 1, rt], [fin + hb, rt - 1], [fin + hb, rt - 4], [fin + hb - 1, rt - 5]], angles(40), 'plastique'),
     relief([[fin + hb - 1, rt - 5], [fin - 60, rt - 5], [fin - 60, 0]], angles(32), 'plastique'),
   ];
 }
 // acier gris satiné en service (F08) ; un seul rouillé, après un séjour dehors (F04, marteau de 6 po)
-const ROUILLE = [0.03, 0.06, 0.04, 0.8, 0.08, 0.12, 0.08];
+const ROUILLE = [0.03, 0.06, 0.04, 0.34, 0.08, 0.12, 0.08];
 export const bit = (i) => piece(`bit|${i}`, () => [tete(BITS[i]), queue(BITS[i])], { rouille: ROUILLE[i] });
 
 /** Demi-anneau de retenue crénelé (F08) : cote = -1 | 1. */

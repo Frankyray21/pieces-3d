@@ -18,14 +18,17 @@ Repère : pièces debout, Y vers le haut, sol à y = 0. Dessinées en mm le long
 | Canaux et trous de soufflage | 2 (petits bits) ou 4 | supposés |
 | Casse-bits | octogone 204 / 217 / 255 / 306, haut de 62, poche de 40, fût Ø 139,7 × 255 ; pans francs, bord ébréché | mesuré sur les deux photos F03 à l'échelle du fût (0,68 et 0,47 mm par pixel, vue plongeante d'environ 35°), à 15 % près : fût visible 3,5 à 4 fois plus haut que la couronne. Les 95 et 72 mm de l'ancienne fiche étaient supposés. Aucun ergot sur F03 : retirés. Largeurs supposées |
 | Saver subs | six pans de 110 et 130 à coins cassés, épaulement tourné, filet mâle presque cylindrique à 22 filets en hélice, entrée d'alésage conique ; hauteurs 110 et 130 ; tout noir | CHOIX : data.json ne cote pas ces pièces (les 287 et 306 mm viennent de l'ancien .glb, qui n'a pas de source) ; F18 du manuel de la Cubex 5200 (n° 2216208, « SAVER SUB ») est le seul dessin de la pièce et il gagne. Forme, proportions et nombre de filets mesurés sur F18 ; échelle supposée (cote des six pans). Le bout femelle, dans les six pans, reçoit le marteau |
-| Haut de la queue et anneaux | col d'acier dégagé de 24 / 25 / 33 mm entre le chuck et l'anneau, Ø 0,88 fois les cannelures ; collet de 3,5 / 4 / 7 mm ; anneaux de 11,5 / 14 / 19 mm, créneaux d'acier nu en saillie, jaune dans les creux | mesuré sur F08 (étapes 7 et 8 : col de 0,28 à 0,35 fois le Ø du chuck) et F04 (Ø du col) ; longueur de queue de la fiche gardée |
+| Tube de pied | saillie de 1,9 fois son Ø : 54 / 66 / 93 mm | vérifié sur F08 (étapes 7 et 8 : 1,8 à 1,9). Les 18, 22 et 31 mm d'avant ne venaient d'aucun texte : l'ancien outil les calculait (0,32 fois le Ø de la queue). Même proportion pour les bits du marteau de 6 po : supposé, F04 coupe le tube |
+| Cannelures de la queue | fond à 0,84 fois le rayon des dents | estimé sur F04, étape 12 |
+| Haut de la queue et anneaux | petits bits (F08) : col dégagé d'environ 20 mm, Ø 0,84 fois les cannelures, lèvre de 6 et 7,5 mm. Bits du marteau de 6 po (F04) : bague épaisse de 34 mm, col dégagé de 6 mm sous l'anneau ; anneaux de 11,5 / 14 / 19 mm, créneaux d'acier nu en saillie, jaune dans les creux | F08 et F04 montrent deux queues différentes ; attribuer F04 au marteau de 6 po est supposé (procédure 016, casse-bit). F04 donne une bague de 0,6 fois son Ø (environ 56 mm) : limitée à 34 mm par la place du chuck et de l'anneau dans la longueur de queue de la fiche |
 | Chariot | 560 × 1166 × 427, montants Ø 25,4 à 330 d'entraxe, pied 300 × 210, roues Ø 254 ; en haut un fer plat droit doublé d'un cintre, deux traverses en fer plat cintrées vers l'arrière, berceau en U large de 200 mm | fiche ; formes et hauteurs mesurées sur F02 ; flèche des cintres (50 mm) à 30 % près |
 | Chaîne | maillons de fil de 6 mm, pas de 31 mm, environ 24 mm de large | longueur de maillon mesurée sur F02 (environ 45 mm hors tout), à 15 % près |
 
 Graisse du chuck (F08, étape 8) : couche épaisse en plis obliques, laissant dépasser la lèvre du haut.
 
 Saleté : `salete.js`, réglage « neuve » du site (ni pastilles de rouille ni éclats) plus : traits fins tirés un par un (jamais en
-grille), traînées en long, dépôts de boue et restes de peinture à bord net, et une bande de frottement par pièce (`frotte`).
-Les nuages flous de la première version sont presque éteints (`nuage`). Chaque pièce a sa graine, tirée de sa clé. Bits et
-chucks en acier gris satiné (F08) ; seul le bit de 6 po est rouillé (F04). L'appel du site sur P01 ne double rien.
+grille), traînées en long, poussière diffuse portée par un grain calculé (sans carreau répété) et une zone de frottement par
+pièce (`frotte`). Aucune écaille ni plaque de boue sur les marteaux (F02). Chaque pièce a sa graine, tirée de sa clé et brassée ;
+le marteau du chariot a la sienne. Bits et chucks en acier sombre à reflets (F08) ; rouille légère et nuancée sur le seul bit
+de 6 po (F04). L'appel du site sur P01 ne double rien.
 Non modélisés, car hors de la liste de pièces : protecteurs de filets jaunes (F11), pièces internes des marteaux.
