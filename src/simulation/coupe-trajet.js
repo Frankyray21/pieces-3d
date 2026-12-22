@@ -138,7 +138,7 @@ export function passageCollet(u, x, lg, bout, etroit = 0) {
   const pres = e(C.dehors - 0.03, C.arret + 0.02) * (1 - e(C.pose - 0.01, C.pose + 0.075)), large = e(C.pose, C.pose + 0.08);
   const base = mixage(mixage(x + 0.6, x - 1, e(0, 0.12)), mixage(x - 1.95, x - 0.6, e(C.repart + 0.02, 0.86)), large);
   return {
-    ti: u < 0.88 ? bas - lg : null, tv: u > C.pose - 0.01 ? bv - lg : null, yTi: -RANGE * e(C.pose, C.pose + 0.055),
+    ti: u < 0.88 ? bas - lg : null, tv: u > C.pose + 0.02 ? bv - lg : null, yTi: -RANGE * e(C.pose, C.pose + 0.055),
     cam: { x: mixage(base, ras - ARRET - 0.27, pres), d: Math.exp(mixage(Math.log(mixage(1.25, 1.5 - 0.35 * etroit, e(0, 0.12))), Math.log(0.52 * (1 - 0.25 * etroit)), pres)), biais: 1.5 * pres },
   };
 }
