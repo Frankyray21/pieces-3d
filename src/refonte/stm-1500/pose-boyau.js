@@ -1,6 +1,5 @@
 // Boyau branché à ses deux bouts, comme brancher() de ../_commun/raccords.js. Le tracé, long à simuler, est lu dans traces.js
-// quand les deux bouts n'ont pas bougé ; sinon il est recalculé. Refaire traces.js après un changement de tracé :
-//   globalThis.__traces = new Map(), construire les vues P068, P010 et P002, puis écrire la carte (points en dixièmes de mm).
+// quand les deux bouts n'ont pas bougé ; sinon il est recalculé. Refaire traces.js après un changement de tracé : refaire-traces.mjs.
 import * as THREE from 'three';
 import { raccord, corde, gaine } from '../_commun/raccords.js';
 import TRACES from './traces.js';
