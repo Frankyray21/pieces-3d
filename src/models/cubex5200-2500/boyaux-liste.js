@@ -4,7 +4,7 @@
 // entre les deux, le boyau est une corde lourde calculée une fois par boyaux.calcul.mjs (boyaux-cordes.js) : elle tombe,
 // s'appuie sur les pièces et ne traverse rien. Repère F04 : X vers l'avant (mât), Y vers le haut, +Z à droite.
 //   { nom, ref, r, a, va, oa, b, vb, ob, via, tenus, mou, mat }   va, vb : direction voulue (coude) ; oa, ob : options de
-//   raccord() ; via : points de passage du tracé de départ ; tenus : [p, d] colliers.
+//   raccord() ; via : points de passage du tracé de départ, { p, d } = collier ; couche 1 : couché sur les autres.
 import * as THREE from 'three';
 import { prise, prisePosee } from '../../refonte/_commun/raccords.js';
 import { FRAME } from '../cubex-mri-5200/frame.js';
@@ -51,7 +51,7 @@ for (let i = 0; i < COMMANDE.n; i++) for (const k of [-1, 1]) {
 const auPont20 = (i, k) => [k < 0 ? -0.83 : -0.6, 0.205 - (i || 6) * 0.026]; // entre deux raidisseurs de la tôle
 for (let i = 0; i < 6; i++) {
   boyau(`banc 20 ${i + 1}A`, '14', R.trois8, orifice(20, i, -1), cloison(...auPont20(i, -1)), { va: [0, 0, -1], ...(i ? {} : { vb: [0, 0, 1] }) });
-  boyau(`banc 20 ${i + 1}B`, '14', R.trois8, orifice(20, i, 1), cloison(...auPont20(i, 1)), i ? { via: [[-0.68, 1.0775 + i * 0.045, 0.32]] } : { vb: [0, 0, 1], via: [[-0.72, 1.07, 0.35], [-0.61, 1.045, 0.2]] });
+  boyau(`banc 20 ${i + 1}B`, '14', R.trois8, orifice(20, i, 1), cloison(...auPont20(i, 1)), i ? { via: [[-0.725, 1.0775 + i * 0.045, 0.31]] } : { vb: [0, 0, 1], via: [[-0.72, 1.07, 0.35], [-0.61, 1.045, 0.2]] });
 }
 // Banc 16 : section 3 et orifices A des sections 4 à 7 au plancher ; les autres partent au mât.
 boyau('banc 16 3A', '14', R.trois8, orifice(16, 2, -1), cloison(-0.515, 0.2), { va: [0, 0, -1] });
@@ -79,20 +79,20 @@ const platine = (i, j) => prisePosee(prise([1.09 + i * 0.04, -0.02 + j * 0.04, 0
 [[0, -1, 1], [1, -1, 2], [0, 1, 3], [1, 1, 2.5]].forEach(([i, k, c], n) => {
   const e = (n & 1 ? 1 : -1) * 0.02, z = (n >> 1) * 0.028;
   boyau(`banc 16 → mât ${n + 1}`, '9', R.demi, orifice(16, i, k), platine(n >> 1, n & 1), {
-    vb: dM(-0.7, 0, 0.7), via: gauche(c, R.demi, (f) => [1.55, f.y - 0.01, f.z - 0.06], M(0.68, e, 0.44 + z), M(0.9, e, 0.38 + z)), mou: [1.02, 1.05],
+    vb: dM(-0.7, 0, 0.7), couche: c % 1 ? 1 : 0, via: gauche(c, R.demi, (f) => [1.55, f.y - 0.01, f.z - 0.06], M(0.68, e, 0.44 + z), M(0.9, e, 0.38 + z)), mou: [1.02, 1.05],
   });
 });
 
-// Vérin d'avance du mât (F14, 3), à double tige : le fût et ses deux orifices suivent le chariot. Orifice du bas : rallonge et
-// coude, le boyau passe par-dessus la glissière gauche. Orifice du haut, sous la plaque du chariot : le boyau sort vers le haut,
+// Vérin d'avance du mât (F14, 3), à double tige : le fût et ses deux orifices suivent le chariot. Orifice du bas : coude,
+// le boyau s'appuie sur la barre de la glissière gauche. Orifice du haut, sous la plaque du chariot : le boyau sort vers le haut,
 // tourne au-dessus de la glissière et redescend le long du flanc, à côté de la platine.
 const cx = MAST.carriageX + POSE.chariot;
 export const AVANCE = [[cx - 0.46, 0.13], [cx + 0.46, 0.07]]; // position le long du mât, hauteur de l'orifice
 const [avanceBas, avanceHaut] = AVANCE.map(([x, y]) => prisePosee(prise([x, y, 0], [0, 1, 0]), MAT));
-boyau('avance, bas', '14', R.trois8, orifice(16, 3, 1), avanceBas, { vb: dM(0, 0, 1), rallonge: 0.05, gaine: 'gris', via: gauche(1.5, R.trois8, [1.5, 0.99, -0.31], M(0.42, -0.15, 0.44), M(0.41, 0.06, 0.38), M(0.42, 0.172, 0.23)), mou: [1.02, 1.05] });
+boyau('avance, bas', '14', R.trois8, orifice(16, 3, 1), avanceBas, { vb: dM(0, 0, 1), gaine: 'gris', couche: 1, via: gauche(1.5, R.trois8, [1.5, 0.99, -0.31], M(0.42, -0.15, 0.44), M(0.42, 0.03, 0.39), M(0.42, 0.125, 0.315), tenu(M(0.42, 0.166, 0.21), dM(0, -0.1, -1))), mou: [1.02, 1.05] });
 boyau('avance, haut', '14', R.trois8, orifice(16, 4, 1), avanceHaut, {
-  vb: dM(1, 0, 0), gaine: 'gris', mou: [1.0, 1.02],
-  via: gauche(0, R.trois8, [1.5, 0.98, -0.37], M(0.72, 0.03, 0.48), tenu(M(1.15, 0.095, 0.335), dM(1, 0, 0)), M(1.44, 0.16, 0.322), M(1.59, 0.2, 0.275), M(1.66, 0.21, 0.17), M(1.62, 0.19, 0.08), M(1.54, 0.14, 0.02)),
+  vb: dM(1, 0, 0), gaine: 'gris', mou: [1.0, 1.02], poids: 0.2,
+  via: gauche(0, R.trois8, [1.5, 0.98, -0.37], M(0.72, 0.03, 0.48), tenu(M(1.15, 0.095, 0.335), dM(1, 0, 0)), tenu(M(1.45, 0.13, 0.33), dM(1, 0.12, 0)), M(1.58, 0.19, 0.285), tenu(M(1.65, 0.205, 0.17), dM(0, 0, -1)), M(1.6, 0.175, 0.05), M(1.53, 0.135, 0.005)),
 });
 
 // Vérin d'avance d'extension (F14, 6), côté droit du mât : œil à x 1,37, fût vers le pied (mast.js, ram) ; ses deux
@@ -101,7 +101,7 @@ const EXT = { x: 1.37, xs: [0.188, 0.7928], y: -0.1109, z: -0.36 };
 EXT.xs.forEach((d, n) => {
   const N = nappe(4 - n / 2, R.trois8);
   boyau(`extension ${n ? 'pied' : 'haut'}`, '14', R.trois8, orifice(16, 5 + n, 1), prisePosee(prise([EXT.x - d, EXT.y, EXT.z], [0, 1, 0]), MAT), {
-    ob: { adapt: false }, vb: dM(-0.75, 0, -0.65), gaine: 'gris', mou: [1.0, 1.03, 1.06],
+    ob: { adapt: false }, vb: dM(-0.75, 0, -0.65), gaine: 'gris', mou: [1.0, 1.03, 1.06], couche: n,
     via: [N.leviers, N.pompes, [0.55, N.y, N.pompes.p[2]], [0.8, N.y + 0.01, 0.42 + n * 0.02], tenu([1.2, 1.0, 0.577 + n * 0.022], [1, -0.1, 0]), [1.55, 0.86, 0.64 + n * 0.03], M(EXT.x - d - 0.42, -0.2, -0.5 - n * 0.02), M(EXT.x - d - 0.18, -0.08, -0.47)],
   });
 });
@@ -219,20 +219,23 @@ bras('bascule gauche 1', valve(-1, -1), dehors(0, 1), { va: H, vb: H, via: arche
 bras('bascule gauche 2', valve(-1, 1), dehors(0, 3), { va: H, vb: H, via: arche(1.2) });
 // Valve droite : le boyau passe derrière le pied du bras.
 [[-1, 0], [1, 2]].forEach(([k, i], n) => bras(`bascule droite ${n + 1}`, valve(1, k), dehors(0, i), { va: [-1, -0.4, 0], vb: H, via: [...entre(2 + n, 3, 16), [1.08 + n * 0.03, 1.13, -0.2], [1.09 + n * 0.03, 1.27, -0.38], [XS[i], 1.27, -0.51]] }));
-bras('actionneur, bas', prise([AC.x - 0.035, AC.y - 0.48, 0.0586 + dz], [0, 0, -1]), dehors(1, 1), { oa: { adapt: false }, vb: B, via: entre(4, 1, 14) });
-bras('actionneur, haut', prise([AC.x - 0.035, AC.y + 0.48, 0.0814 + dz], [0, 0, 1]), dehors(1, 3), { oa: { adapt: false }, va: [-0.5, -0.85, 0], vb: [0.8, 0.6, 0], via: [[1.47, 1.93, 0.27], ...entre(5, 6, 21), [1.36, 1.14, -0.44], [1.36, 1.09, -0.53]] });
-bras('glissière gauche', prise([1.1, 0.8065, -0.2255], [0, 0, 1]), dehors(1, 0), { oa: { adapt: false }, va: [1, 0, 0], vb: B, rayon: 0.06, via: [[1.25, 0.82, -0.21], [1.27, 0.825, -0.3], [1.2, 0.81, -0.45]] });
-bras('glissière droite', prise([1.1, 0.8065, 0.2445], [0, 0, 1]), dehors(1, 2), { oa: { adapt: false }, va: [1, 0, 0], vb: B, rayon: 0.06, via: [[1.25, 0.815, 0.2], [1.2, 0.8, 0.07], ...entre(7, 6, 14)] });
+// Trois boyaux de la rangée du bas contournent le pied avant de la cloison, sans se croiser, et remontent dans leur coude.
+bras('actionneur, bas', prise([AC.x - 0.035, AC.y - 0.48, 0.0586 + dz], [0, 0, -1]), dehors(1, 1), { oa: { adapt: false }, vb: B, via: [[1.505, 0.91, -0.04], [1.475, 0.84, -0.2], [1.41, 0.815, -0.33], [1.355, 0.805, -0.44], [1.3, 0.8, -0.53], [1.215, 0.83, -0.567]] });
+bras('actionneur, haut', prise([AC.x - 0.035, AC.y + 0.48, 0.0814 + dz], [0, 0, 1]), dehors(1, 3), { oa: { adapt: false }, va: [-0.75, -0.66, 0], vb: [0.8, 0.6, 0], via: [[1.42, 1.95, 0.3], ...entre(5, 6, 18), [1.275, 1.46, -0.185], [1.28, 1.35, -0.26], [1.36, 1.14, -0.44], [1.36, 1.09, -0.53]] });
+bras('glissière gauche', prise([1.1, 0.8065, -0.2255], [0, 0, 1]), dehors(1, 0), { oa: { adapt: false }, va: [1, 0, 0], vb: B, rayon: 0.07, via: [[1.26, 0.802, -0.2], [1.31, 0.798, -0.28], [1.325, 0.796, -0.4], [1.3, 0.796, -0.51], [1.23, 0.796, -0.578], [1.14, 0.825, -0.584]] });
+bras('glissière droite', prise([1.1, 0.8065, 0.2445], [0, 0, 1]), dehors(1, 2), { oa: { adapt: false }, va: [0.93, -0.36, 0], vb: B, rayon: 0.07, via: [[1.245, 0.73, 0.2], [1.235, 0.715, 0.07], [1.23, 0.715, -0.09], [1.265, 0.725, -0.25], [1.32, 0.745, -0.38], [1.32, 0.75, -0.47], [1.28, 0.755, -0.54], [1.2, 0.785, -0.567]] });
 // Côté intérieur : alimentation depuis les quatre leviers du haut, sous le plancher puis entre le longeron et la chenille ;
-// coudes vers le bas entre les deux glissières, ceux de la rangée du haut sur rallonge pour passer devant ceux du bas.
+// les huit boyaux entrent par la fenêtre de la cloison, à plat sur l'aile inclinée du longeron, en deux couches : celle du
+// dessous monte aux coudes de la rangée du haut (sur rallonge), celle du dessus à ceux de la rangée du bas.
 // Par section de levier : bascule (deux sections, un vérin chacune), glissière, actionneur rotatif.
 for (const n of [4, 5, 6, 7, 0, 1, 2, 3]) {
   const l = n >> 2, i = n % 4, rang = [0, 2, 1, 3][i], h = l ? 0 : 0.05, k = i < 2 ? 1 : -1, A = dessous(auPontCommande(3 + [1, 0, 1, 0, 2, 3, 2, 3][n], k)), b = dedans(l, i);
+  const x = XS[i], y = 0.8755 - (x - 1.109) * 0.62 + l * 0.022, zr = -0.503 - rang * 0.0215;
   b.p.z += h;
   boyau(`alimentation du bras ${n + 1}`, '15', R.trois8, A, b, {
-    vb: B, rallonge: h, gaine: 'vert', mou: [1.0, 1.02], via: [[A.p.x + 0.015, k > 0 ? 0.8 : 0.765, A.p.z - 0.05], tenu([-0.05 - (rang + 4 * l) * 0.0235, 0.928 - l * 0.021, -0.44], [0.5, 0, -0.87]),
+    vb: B, rallonge: h, gaine: 'vert', mou: [1.0, 1.02], rayon: 0.07, via: [[A.p.x + 0.015, k > 0 ? 0.8 : 0.765, A.p.z - 0.05], tenu([-0.05 - (rang + 4 * l) * 0.0235, 0.928 - l * 0.021, -0.44], [0.5, 0, -0.87]),
       ...[0.3, 0.68].map((x) => tenu([x, (x < 0.5 ? 0.925 : 0.88) - l * 0.0215, -0.5 - rang * 0.0215], [1, x < 0.5 ? 0 : -0.15, 0])),
-      ...T[n ? 8 + n : 12].filter((p) => p[1] < 0.87 && p[0] > 0.86).filter((_, j) => j % 3 === 1).reverse()],
+      [0.88, 0.81 - l * 0.0215, zr], [0.99, 0.765 - l * 0.0215, zr], [x - 0.036 + l * 0.022, y - 0.07 - l * 0.03, -0.513 - l * 0.02], tenu([x, y, -0.45], [0, 0.2, 0.98])],
   });
 }
 

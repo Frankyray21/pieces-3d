@@ -110,8 +110,8 @@ function F14(api, opts = {}) {
     // Chariot (F16), tête de rotation (1) et support du joint tournant (2) : glissent le long du mât (X local).
     if (ref === 'F16' || ref === '1' || ref === '2') p.position.x += dx;
     // Moteurs de rotation (F18, 4) : le modèle de type arrête leurs boyaux au support du chariot ; ici ils vont d'un trait
-    // de l'orifice à la platine du mât (boyaux-liste.js), les bouts d'origine sont masqués.
-    if (ref === '1') p.traverse((o) => { if (o.userData.partRef === '4') for (const c of o.children) { let souple = false; c.traverse((m) => { souple ||= /hose/.test(m.material?.name || ''); }); if (souple) c.visible = false; } });
+    // de l'orifice à la platine du mât (boyaux-liste.js), les bouts d'origine sont retirés.
+    if (ref === '1') p.traverse((o) => { if (o.userData.partRef === '4') for (const c of [...o.children]) { let souple = false; c.traverse((m) => { souple ||= /hose/.test(m.material?.name || ''); }); if (souple) c.removeFromParent(); } });
     // Vérin d'avance (3) : fût et tiges fusionnés au modèle de type, chariot au milieu de la course. Refait ici avec
     // le fût qui suit le chariot (mêmes cotes que F14 : tiges du bloc de pied à la cloison haute).
     if (ref === '3') {

@@ -18,4 +18,6 @@ const appui = (q, r, h) => {
   if (q.x < -1.45 || q.x > 0.942 || Math.abs(q.z) > 0.752 || q.y < 0.9 || q.y > PONT + r) return;
   if (h.a.p.y < PONT) q.y = Math.min(q.y, 0.946 - r); else if (q.y > 0.962) q.y = PONT + r;
 };
-writeFileSync(SORTIE, module(poserTout(LISTE, { anciens, refaire: (n) => motif.test(n), bout, appui }), 'F04'));
+// Les boyaux de la couche du dessus se posent en dernier : ils s'appuient sur les autres.
+const ordre = [0, 1].flatMap((c) => LISTE.filter((h) => (h.couche || 0) === c));
+writeFileSync(SORTIE, module(poserTout(ordre, { anciens, refaire: (n) => motif.test(n), bout, appui }), 'F04'));

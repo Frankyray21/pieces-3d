@@ -2,7 +2,8 @@
 // encastrée dans ses deux douilles et laissée tomber sur les pièces du modèle, le sol et les boyaux déjà posés ; le rayon de
 // courbure de chaque triplet de points est borné. Même méthode que scripts/cordes-cubex6200.mjs ; en plus : coudes, colliers,
 // rayon plancher et choix de la longueur. Utilisé par boyaux.calcul.mjs (cubex5200-2500 et cubex-5200-cao).
-//   boyau : { nom, r, a, b, via: [point | { p, d } collier], mou, rayon, droit, poids, raide, tours, sol }
+//   boyau : { nom, r, a, b, via: [point | { p, d } collier], mou, rayon, droit, poids, raide, tours, sol, lache }
+//     (lache 0 : bien tendu entre deux colliers, hors de la portée la plus longue)
 //   options : bout(h, 'a' | 'b') → { p, d } de la douille ; appui(q, r, h) : appui propre au modèle (tôle mince)
 import * as THREE from 'three';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -97,7 +98,7 @@ function corde(h, mou, { bout, appui = () => {} }) {
         if (i < N && !fixes[i + 1]) q[i + 1].addScaledVector(d, -k / 2);
       }
       for (let i = 0; i < N; i++) { // chaînons de longueur fixe
-        e.subVectors(q[i + 1], q[i]); const len = e.length() || 1e-6, m = ((len - long[i]) / len) * (len < long[i] && (i < pd || i >= pf) ? 0.04 : 1), wa = fixes[i] ? 0 : 1, wb = fixes[i + 1] ? 0 : 1;
+        e.subVectors(q[i + 1], q[i]); const len = e.length() || 1e-6, m = ((len - long[i]) / len) * (len < long[i] && (i < pd || i >= pf) ? h.lache ?? 0.04 : 1), wa = fixes[i] ? 0 : 1, wb = fixes[i + 1] ? 0 : 1;
         if (!(wa + wb)) continue;
         q[i].addScaledVector(e, (m * wa) / (wa + wb)); q[i + 1].addScaledVector(e, (-m * wb) / (wa + wb));
       }

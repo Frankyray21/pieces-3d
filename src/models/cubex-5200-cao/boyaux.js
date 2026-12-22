@@ -25,6 +25,9 @@ export function boyau(t) {
     const q = h[h.embase], o = S.nut(3.6 * h.r, 0.012, 'zinc');
     o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.d); o.position.copy(q.p).addScaledVector(q.d, -0.005); B.add(null, o);
   }
+  if (t.nom === 'air : refroidisseur → vanne principale') { // bouchon de l'orifice du té qui ne sert pas (boyaux-liste.js)
+    B.add(null, S.at(S.cyl(0.03, 0.006, 'zinc', { axis: 'x' }), [0.391, 0.89, -0.65]), S.at(S.cyl(0.026, 0.018, 'zinc', { axis: 'x', seg: 6 }), [0.379, 0.89, -0.65]));
+  }
   if (pts) B.soft(null, gaine(pts, h.r, mat(GAINE[t.cat] || 'hose'), { radial: h.r > 0.02 ? 16 : h.r > 0.0125 ? 14 : 12 }));
   const g = B.group();
   g.name = t.nom;
