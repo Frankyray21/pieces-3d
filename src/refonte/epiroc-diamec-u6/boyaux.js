@@ -76,6 +76,24 @@ export function male(o, r, { bouchon = false } = {}) {
   return { objet: g, q: { p: p.addScaledVector(d, 0.95 * r), d } };
 }
 
+/** Tube rigide d'acier : tronçons droits, coudes cintrés de rayon R, écrou à chaque bout (faux : sans écrou). */
+export function tubeRigide(pts, r, { R = 4 * r, mat = 'zinc', ecrous = [true, true] } = {}) {
+  const P = pts.map(V), l = [P[0]], g = new THREE.Group();
+  for (let i = 1; i < P.length - 1; i++) {
+    const a = P[i - 1].clone().sub(P[i]), b = P[i + 1].clone().sub(P[i]), c = Math.min(R, a.length() * 0.48, b.length() * 0.48);
+    const u = P[i].clone().addScaledVector(a.normalize(), c), w = P[i].clone().addScaledVector(b.normalize(), c);
+    for (let k = 0; k <= 5; k++) { const t = k / 5; l.push(u.clone().multiplyScalar((1 - t) ** 2).addScaledVector(P[i], 2 * t * (1 - t)).addScaledVector(w, t * t)); }
+  }
+  l.push(P.at(-1));
+  const cb = new THREE.CatmullRomCurve3(l, false, 'centripetal'), geo = new THREE.TubeGeometry(cb, Math.max(8, l.length * 2), r, 8, false);
+  g.add(new THREE.Mesh(geo, matiere(mat)));
+  for (const [k, i, j] of [[0, 0, 1], [1, l.length - 1, l.length - 2]]) if (ecrous[k]) {
+    const d = l[j].clone().sub(l[i]).normalize(), n = S.lathe([[0, 0], [1.7 * r, 0], [1.9 * r, 0.3 * r], [1.9 * r, 1.7 * r], [1.5 * r, 2.1 * r], [1.5 * r, 2.9 * r], [1.02 * r, 3.1 * r]], mat, { seg: 6 });
+    n.position.copy(l[i]); n.quaternion.setFromUnitVectors(Y, d); g.add(n);
+  }
+  return g;
+}
+
 // ------------------------------------------------------------------ câbles
 /** Presse-étoupe vissé sur une face : embase six-pans, chapeau, lèvre ; le câble (rayon r) sort dans l'axe. */
 export function presseEtoupe(q, r, mat = 'plastic') {

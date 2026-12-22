@@ -1,8 +1,8 @@
 // P03 : manipulateur de tiges RHS, dans le repère de la glissière (s = X depuis le flasque avant, axe du forage à Y = Z = 0).
 import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
-import { prise, prisePosee, male, presseEtoupe } from './boyaux.js';
-import { M, V3, fondre, arrondi, toleXY, toleZY, oblong, rect, vis, tubeRectX, boyau, fil, chute, gaineSpirale, raccord, collier, plaqueMain, plaqueLevage, traits, texte } from './base.js';
+import { prise, prisePosee, male, presseEtoupe, flexible, filer, tubeRigide } from './boyaux.js';
+import { M, V3, fondre, arrondi, toleXY, toleZY, oblong, rect, vis, tubeRectX, plaqueMain, plaqueLevage, traits, texte } from './base.js';
 
 const { at, group, box, cyl } = S;
 const J = M.jaune, G = M.gris, P = M.grisPale;
@@ -11,6 +11,15 @@ const ZG = 0.27, ZP = 0.47;                // gros et petit tubes
 const YB = -0.5, ZB = 0.49, LB = 2.86;     // poutrelle
 const SAV = 1.73, SAR = 2.93;              // flasques du bras
 const SE = [1.99, 2.39];                   // préhenseurs
+
+// ------------------------------------------------------------------ prises des flexibles (repère du bras fermé)
+const RF = 0.007, SP = 2.14;               // flexibles de 1/4 po ; platine de raccordement du fourreau
+/** Bloc de valves (repère local) : huit sorties sur le dessus du coffret, pression et retour à l'avant, entrée du câble. */
+const SORTIES = Array.from({ length: 8 }, (_, i) => prise([-0.105 + i * 0.03, 0.11, 0.02], [0, 1, 0]));
+const ENTREES = [-0.03, 0.03].map((y) => prise([-0.2, y, 0.022], [-1, 0, 0])), ENTREE_FIL = prise([-0.2, -0.09, 0.022], [-1, 0, 0]);
+/** Platine du fourreau : six passe-cloisons (P03) ; pince à cordon : deux orifices sur son bloc. */
+const PLATINE = [0.03, 0.068].flatMap((y) => [0.635, 0.595, 0.555].map((z) => [y, z]));
+const CORDON = [0.022, -0.045].map((y) => prise([1.3, y, 0.345], [0, 0, 1]));
 
 // ------------------------------------------------------------------ A poutrelle
 function poutrelle() {
@@ -119,10 +128,8 @@ function pinceCordon() {
   for (const [z, y] of [[0.17, 0.04], [0.3, -0.09], [0.05, 0.098], [0.0, -0.096]]) g.add(cyl(0.013, 0.082, 'darkSteel', { axis: 'x', pos: [x, y, z], seg: 18 }), S.bolt(0.014, 0, 'zinc', { axis: 'x', pos: [x + 0.041, y, z] }));
   // vérin de serrage
   g.add(cyl(0.026, 0.13, J, { axis: 'y', pos: [x, -0.02, 0.235], seg: 28 }), cyl(0.012, 0.07, 'chrome', { axis: 'y', pos: [x, 0.07, 0.225], seg: 18 }));
-  const ports = [raccord(g, [x, -0.05, 0.262], [0, 0, 1], 0.016, [1, 0.3, 0.2]), raccord(g, [x, 0.02, 0.262], [0, 0, 1], 0.016, [1, 0.3, 0.2])];
   // capteur
   g.add(box(0.05, 0.03, 0.035, 'plastic', { r: 0.004, pos: [x + 0.09, 0.08, 0.16] }), box(0.09, 0.008, 0.03, J, { pos: [x + 0.06, 0.06, 0.16] }));
-  g.userData.ports = ports;
   return g;
 }
 
@@ -135,8 +142,19 @@ function fourreau() {
   g.add(S.shell(0.024, 0.018, 0.5, J, { axis: 'x', seg: 32, pos: [2.2, 0.005, 0.375] }), S.ring(0.027, 0.011, 0.03, J, { axis: 'x', pos: [1.945, 0.005, 0.375] }), cyl(0.027, 0.03, J, { axis: 'x', pos: [2.455, 0.005, 0.375] }), cyl(0.0105, 0.2, 'chrome', { axis: 'x', pos: [1.85, 0.005, 0.375], seg: 24 }));
   for (const [x, y] of [[a + 0.12, 0.012], [b - 0.12, 0.012]]) g.add(cyl(0.007, 0.012, 'zinc', { pos: [x, 0.066, ZG], seg: 12 }));
   g.add(at(S.nameplate(0.09, 0.045), [m, 0.0625, ZG], [-Math.PI / 2, 0, 0]));
-  const f = g; f.userData.ports = [raccord(g, [1.965, -0.02, 0.385], [0, -1, 0.3], 0.015), raccord(g, [2.435, -0.02, 0.385], [0, -1, 0.3], 0.015)];
-  return f;
+  // platine de raccordement soudée au fourreau, six passe-cloisons (P03) ; derrière, un tube rigide par orifice, cintré sous le
+  // fourreau jusqu'aux préhenseurs et au vérin de translation (tout cet ensemble coulisse d'une pièce)
+  g.add(toleZY([[0.5, 0.012], [0.655, 0.012, 0.012], [0.655, 0.09, 0.012], [0.53, 0.09, 0.012], [0.485, 0.04, 0.01]], 0.008, J, { x: SP }), S.weld([[SP + 0.004, 0.014, 0.507], [SP + 0.004, 0.036, 0.49]], 0.006, J));
+  const buts = [[SE[0] + 0.182, -0.0025, 0.104], [SE[0] + 0.202, -0.0025, 0.12], [SE[1] + 0.182, -0.0025, 0.104], [SE[1] + 0.202, -0.0025, 0.12], [1.985, -0.019, 0.375], [2.443, -0.019, 0.375]];
+  PLATINE.forEach(([y, z], i) => {
+    const q = buts[i], xd = SP - 0.03 - (i % 3) * 0.012 - (i > 2 ? 0.036 : 0), zb = 0.533 + (i % 2) * 0.012, yb = -0.098 - (i % 3) * 0.012, zl = i < 2 ? q[2] : i < 4 ? 0.19 + (i - 2) * 0.014 : q[2];
+    g.add(S.nut(0.0165, 0.006, 'zinc', { axis: 'x', pos: [SP - 0.007, y, z] }));
+    const pts = [[SP - 0.01, y, z], [xd, y, z], [xd, 0.004, zb], [xd, yb, zb], [xd, yb, zl]];
+    if (i < 2 || i > 3) pts.push([q[0], yb, zl]); else pts.push([q[0] - 0.07, yb, zl], [q[0], yb, q[2]]);
+    g.add(tubeRigide([...pts, q], 0.0042, { R: 0.02 }));
+  });
+  for (const x of [1.985, 2.443]) g.add(box(0.022, 0.012, 0.022, J, { r: 0.002, pos: [x, -0.014, 0.375] }));
+  return g;
 }
 function prehenseur(x) {
   const g = new THREE.Group();
@@ -153,9 +171,10 @@ function prehenseur(x) {
   g.add(toleZY([[0.15, 0.105, 0.02], [0.13, 0.15, 0.03], [0.05, 0.115, 0.04], [-0.03, 0.082, 0.03], [-0.052, 0.03, 0.008], [-0.028, 0.026, 0.004], [-0.015, 0.0335], [0.012, 0.0395], [0.06, 0.068, 0.02], [0.105, 0.085, 0.02]], 0.05, J, { x }));
   g.add(at(box(0.052, 0.006, 0.04, G), [x, 0.0395, -0.006], [0.1, 0, 0]));
   g.add(cyl(0.012, 0.1, 'zinc', { axis: 'x', pos: [x, 0.115, 0.125], seg: 18 }), S.nut(0.022, 0.01, 'zinc', { axis: 'x', pos: [x + 0.053, 0.115, 0.125] }), cyl(0.02, 0.022, 'rubber', { axis: 'x', pos: [x - 0.055, 0.04, 0.12], seg: 24 }));
-  // vérin de serrage le long de la tige, raccord coudé
+  // vérin de serrage le long de la tige
   g.add(S.lathe([[0, 0], [0.027, 0], [0.03, 0.006], [0.03, 0.055], [0.026, 0.06], [0.026, 0.12], [0.021, 0.128], [0, 0.128]], J, { axis: 'x', seg: 36, pos: [x + 0.042, 0.02, 0.112] }), S.ring(0.031, 0.02, 0.006, 'darkSteel', { axis: 'x', pos: [x + 0.105, 0.02, 0.112] }));
-  g.userData.ports = [raccord(g, [x + 0.17, 0.02, 0.112], [1, 0, 0], 0.017, [0, -1, 0.5]), raccord(g, [x + 0.08, 0.02, 0.141], [0, -0.2, 1], 0.015, [0, -1, 0.2])];
+  // petit bloc de valve au bout du vérin et tube rigide vers l'orifice avant (P03, P13)
+  g.add(box(0.044, 0.045, 0.044, 'zinc', { r: 0.003, pos: [x + 0.192, 0.02, 0.112] }), cyl(0.009, 0.014, 'blackCast', { axis: 'x', pos: [x + 0.219, 0.028, 0.112], seg: 16 }), tubeRigide([[x + 0.192, 0.03, 0.134], [x + 0.192, 0.03, 0.153], [x + 0.08, 0.03, 0.153], [x + 0.08, 0.03, 0.139]], 0.0042, { R: 0.012, ecrous: [false, false] }));
   return g;
 }
 function supportTige() {
@@ -184,16 +203,12 @@ function blocValves() {
   g.add(box(0.4, 0.22, 0.1, P, { r: 0.006, pos: [0, 0, -0.01] }), box(0.36, 0.07, 0.02, 'castIron', { r: 0.003, pos: [0, 0, -0.065] }), vis([-0.16, -0.05, 0.05, 0.16].map((x) => [x, 0.09, -0.06]), 0.01, '-z'));
   for (let i = 0; i < 4; i++) for (const sx of [1, -1]) g.add(cyl(0.013, 0.05, 'blackCast', { axis: 'x', pos: [sx * 0.222, -0.075 + i * 0.05, -0.02], seg: 18 }), S.nut(0.017, 0.007, 'zinc', { axis: 'x', pos: [sx * 0.25, -0.075 + i * 0.05, -0.02] }));
   // raccords rapides : groupe de quatre et groupe de deux (P01, P03)
-  const ports = [];
-  const pl = (x, y) => { const b = raccord(g, [x, y, 0.0925], [0, 0, 1], 0.026); g.add(S.lathe([[0, -0.012], [0.0145, -0.012], [0.0145, 0.012], [0.012, 0.016], [0, 0.016]], 'plastic', { axis: 'z', seg: 24, pos: [b.x, b.y, b.z] })); };
-  // sorties vers les récepteurs du bras : raccords sur le dessus du coffret
-  for (let i = 0; i < 6; i++) ports.push([raccord(g, [0.15 - i * 0.06, 0.11, -0.025], [0, 1, 0], 0.017)]);
+  const pl = (x, y) => g.add(S.nut(0.026, 0.01, 'zinc', { axis: 'z', pos: [x, y, 0.0975] }), S.lathe([[0, 0.01], [0.0105, 0.01], [0.0105, 0.018], [0.0145, 0.018], [0.0145, 0.036], [0.012, 0.04], [0, 0.04]], 'plastic', { axis: 'z', seg: 24, pos: [x, y, 0.0925] }));
   g.add(toleXY([[-0.095, -0.0, 0.015], [-0.03, 0.05, 0.015], [0.03, 0.04, 0.015], [0.035, -0.02, 0.015], [-0.03, -0.055, 0.015]], 0.004, G, { z: 0.094 }), toleXY([[0.115, 0.04, 0.012], [0.16, 0.04, 0.012], [0.16, -0.035, 0.012], [0.115, -0.035, 0.012]], 0.004, G, { z: 0.094 }));
   for (const [x, y] of [[-0.065, 0.002], [-0.022, 0.028], [-0.022, -0.024], [0.015, 0.01], [0.137, 0.018], [0.137, -0.014]]) pl(x, y);
   for (const [x, y] of [[-0.12, 0.012], [-0.05, 0.062], [0.06, 0.03], [0.045, -0.04], [0.19, 0.02], [0.19, -0.014]]) g.add(box(0.016, 0.006, 0.0006, M.encre, { pos: [x, y, 0.0929] }));
   // bride sur l'axe et sur l'entretoise
   for (const x of [-0.14, 0.14]) g.add(box(0.03, 0.03, 0.09, J, { r: 0.003, pos: [x, 0.13, 0.03] }), box(0.03, 0.03, 0.09, J, { r: 0.003, pos: [x, -0.13, 0.03] }));
-  g.userData.ports = ports.map((p) => p[0]);
   return g;
 }
 function commutateur() {
@@ -206,8 +221,9 @@ function commutateur() {
   g.add(S.ring(0.075, 0.036, 0.016, J, { axis: 'x', seg: 44, pos: [x1 + 0.024, PIV[0], PIV[1]] }), S.boltCircle(10, 0.06, 0.01, 0, 'darkSteel', { axis: 'x', pos: [x1 + 0.032, PIV[0], PIV[1]] }));
   g.add(box(0.012, 0.15, 0.05, 'plastic', { r: 0.002, pos: [x1 + 0.022, -0.5, 0.9] }));
   for (let i = 0; i < 7; i++) for (const d of [-0.011, 0.011]) g.add(box(0.004, 0.011, 0.012, M.trou, { pos: [x1 + 0.028, -0.56 + i * 0.02, 0.9 + d] }));
-  const ge = [];
-  for (const [y, z] of [[-0.47, 0.82], [-0.52, 0.82], [-0.57, 0.8], [-0.52, 0.76]]) { g.add(S.nut(0.026, 0.012, 'plastic', { axis: 'x', pos: [x1 + 0.022, y, z] }), cyl(0.01, 0.03, 'plastic', { axis: 'x', pos: [x1 + 0.036, y, z], seg: 14 })); ge.push(V3([x1 + 0.05, y, z])); }
+  // presse-étoupes : deux câbles vers le support, un vers les bobines du bloc de valves ; le quatrième trou est bouché
+  const ge = [[-0.53, 0.83], [-0.57, 0.8], [-0.49, 0.8]].map(([y, z]) => { const p = presseEtoupe(prise([x1 + 0.017, y, z], [1, 0, 0]), 0.0055); g.add(p.objet); return { p: p.p, d: p.d }; });
+  g.add(S.bolt(0.018, 0, 'plastic', { axis: 'x', pos: [x1 + 0.017, -0.53, 0.76] }));
   g.add(at(S.nameplate(0.1, 0.055), [(x0 + x1) / 2, -0.34, 0.9555]), at(group(at(traits([[-0.02, -0.022, 0.006, 0.004], [0.006, 0.004, -0.008, 0.002], [-0.008, 0.002, 0.012, 0.028]], 0.004, M.encre), [0, 0, 0.0012]), box(0.075, 0.075, 0.001, J)), [(x0 + x1) / 2, -0.46, 0.9558]));
   g.add(cyl(0.022, 0.004, M.trou, { axis: 'z', pos: [x0 + 0.05, -0.55, 0.9555], seg: 20 }));
   g.userData.ge = ge;
@@ -224,11 +240,10 @@ export function tigeN(x0, L = 3) {
 export default function P03(api, opts = {}) {
   const a = opts.bras || 0;
   const T = new THREE.Matrix4().makeTranslation(0, PIV[0], PIV[1]).multiply(new THREE.Matrix4().makeRotationX(a)).multiply(new THREE.Matrix4().makeTranslation(0, -PIV[0], -PIV[1]));
-  const pes = V3(opts.pesanteur || [0, -1, 0]), pesBras = pes.clone().transformDirection(T.clone().invert());
+  const pes = V3(opts.pesanteur || [0, -1, 0]);
   const bouge = (o) => { const u = o.userData, f = fondre(o), g = group(f); g.applyMatrix4(T); g.userData.src = u; return g; };
   const bv = blocValves(), dir = V3([0, 0.29, -0.12]).normalize(), nor = V3([0, 0.12, 0.29]).normalize();
   const mG = new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), dir, nor).setPosition(2.5, -0.225 + nor.y * 0.07, 0.66 + nor.z * 0.07);
-  const portsG = bv.userData.ports.map((p) => V3(p).applyMatrix4(mG)), dG = V3([0, 1, 0]).transformDirection(mG);
   const gv = group(bv); bv.applyMatrix4(mG);
   const pc = pinceCordon(), fo = fourreau(), e1 = prehenseur(SE[0]), e2 = prehenseur(SE[1]), co = commutateur();
 
@@ -244,31 +259,31 @@ export default function P03(api, opts = {}) {
   api.part('G', bouge(gv), [0.1, 0.05, 0.45]);
   api.part('H', fondre(co), [-0.15, 0, 0.55]);
 
-  // J : flexibles du bras (tombent selon la pesanteur, même bras ouvert) et câbles du commutateur au support
-  const h = new THREE.Group(), hf = new THREE.Group(), o = { g: pesBras.toArray(), mou: 0.12 };
-  const pince = V3([2.2, 0.012, 0.605]), pq = [2.08, 0.012, 0.605];
-  const cibles = [[e2.userData.ports[0], [0, -1, 0.5]], [e2.userData.ports[1], [0, -1, 0.2]], [e1.userData.ports[0], [0, -1, 0.5]], [e1.userData.ports[1], [0, -1, 0.2]], [fo.userData.ports[1], [0, -1, 0.3]], [fo.userData.ports[0], [0, -1, 0.3]]];
-  cibles.forEach(([p, d], i) => {
-    const x = 2.62 - i * 0.055, c = [x, 0.0, 0.565 - (i % 2) * 0.016];
-    h.add(boyau(portsG[i], dG, p, d, 0.0062, { ...o, mou: 0.1, appuis: [c] }));
+  // J : flexibles du bras (h, repère du bras), flexibles et câbles entre le chariot fixe et le bras qui pivote (hf)
+  const h = new THREE.Group(), hf = new THREE.Group(), sg = SORTIES.map((q) => prisePosee(q, mG));
+  // du bloc de valves à la platine du fourreau : par-dessus l'entretoise
+  PLATINE.forEach(([y, z], i) => h.add(flexible(sg[i], prise([SP + 0.004, y, z], [1, 0, 0]), RF, { libres: [{ k: 0.42 + (i % 3) * 0.03 }] })));
+  // pince à cordon : deux flexibles bridés sur le rail de l'entretoise, par-dessus le flasque avant, le long de la console grise
+  CORDON.forEach((q, i) => {
+    const z = 0.592 - i * 0.0155, rail = [1.95, 2.05, 2.2, 2.35, 2.47].map((x) => [x, -0.003, z]), tete = [[1.55, 0.06 - i * 0.03, 0.572], [1.64, 0.066 - i * 0.008, 0.6 - i * 0.004], [1.73, 0.06, 0.6 - i * 0.0155]];
+    h.add(flexible(q, sg[6 + i], RF, { via: [tete, rail], libres: [{ k: 0.42 }, { k: 0.35 }, { k: 0.45 }] }));
   });
-  for (const x of [2.36, 2.48, 2.6]) h.add(box(0.05, 0.022, 0.05, 'plastic', { r: 0.003, pos: [x, 0.0, 0.565] }));
-  pc.userData.ports.forEach((p, i) => h.add(boyau(p, [1, 0.3, 0.2], [2.1, -0.018 + i * 0.016, 0.555], [-1, 0, 0], 0.0058, { ...o, mou: 0.05, appuis: [[1.5, 0.079, 0.33 + i * 0.016], [1.66, 0.084, 0.375 + i * 0.016], [1.76, 0.101, 0.375 + i * 0.016]] })));
-  h.add(S.tube([[2.1, -0.018, 0.555], [2.35, -0.02, 0.552], [2.62, -0.03, 0.56]], 0.0058, 'hose', { ends: 'none' }), S.tube([[2.1, -0.002, 0.555], [2.35, -0.004, 0.552], [2.62, -0.014, 0.56]], 0.0058, 'hose', { ends: 'none' }));
-  // faisceau sous gaine : support du chariot → bloc de valves, en boucle autour de l'axe (laisse pivoter le bras)
-  const inv = T.clone(), mond = (p) => V3(p).applyMatrix4(inv), dmond = (d) => V3(d).transformDirection(inv), of = { g: pes.toArray() };
-  const depart = [2.0, YB - 0.24, ZB + 0.076], sup = new THREE.Group();
-  const pb = [0, 1].map((i) => raccord(sup, [1.945 + i * 0.045, YB - 0.245, ZB + 0.075], [0, 0, 1], 0.024, [1, 0.1, 0.4]));
+  for (const x of [2.0, 2.2, 2.42]) h.add(box(0.022, 0.004, 0.044, 'zinc', { r: 0.001, pos: [x, 0.0065, 0.5845] }), box(0.022, 0.018, 0.003, 'zinc', { pos: [x, -0.001, 0.6055] }), box(0.022, 0.018, 0.003, 'zinc', { pos: [x, -0.001, 0.5635] }));
+  // support des raccordements sous le chariot : pression et retour ressortent vers l'extérieur
+  const sup = new THREE.Group(), of = { pes: pes.toArray(), sol: null, courbe: 9 };
+  hf.add(sup);
   // dessous du support : raccords mâles des flexibles de la foreuse et presse-étoupe du câble (P17)
   const bas = [0, 1].map((i) => male(prise([1.93 + i * 0.05, YB - 0.34, ZB - 0.005], [0, -1, 0]), 0.0125)), pf = presseEtoupe(prise([1.885, YB - 0.34, ZB + 0.03], [0, -1, 0]), 0.0075);
   sup.add(...bas.map((m) => m.objet), pf.objet);
   const arrivee = bas.map((m) => m.q), entreeFil = { p: pf.p, d: pf.d };
-  const arr = [[2.27, -0.29, 0.735], [2.27, -0.25, 0.72]];
-  hf.add(sup);
-  arr.forEach((q, i) => { const r = raccord(h, [2.302, q[1], q[2] - 0.03], [-1, 0, 0], 0.022); arr[i] = r; });
-  pb.forEach((p, i) => hf.add(boyau(p, [1, 0.1, 0.4], mond(arr[i]), dmond([-1, 0, 0]), 0.0105, { ...of, mou: 0.35, murs: [[[1.79, -0.62, 0.6], [2.12, -0.18, 0.97]]] })));
-  co.userData.ge.slice(0, 3).forEach((p, i) => hf.add(fil(p, [1, 0, 0], [1.862, YB - 0.2 - i * 0.03, ZB + 0.05], [0, 0.0, 1], 0.005, { ...of, mou: 0.12 })));
-  hf.add(fil(co.userData.ge[3], [1, 0, 0], mond([2.262, -0.2, 0.66]), dmond([-1, 0, 0.2]), 0.0055, { ...of, mou: 0.35 }));
+  // pression et retour : du support au coffret, en boucle derrière le commutateur (laisse pivoter le bras)
+  const T2 = new THREE.Matrix4().makeTranslation(0, PIV[0], PIV[1]).multiply(new THREE.Matrix4().makeRotationX(a * 0.55)).multiply(new THREE.Matrix4().makeTranslation(0, -PIV[0], -PIV[1]));
+  const mi = (p) => V3(p).applyMatrix4(T2), eg = (q) => prisePosee(prisePosee(q, mG), T);
+  ENTREES.forEach((q, i) => hf.add(flexible(prise([1.945 + i * 0.045, YB - 0.245, ZB + 0.075], [0, 0, 1]), eg(q), 0.0105, { libres: [{ ...of, mou: 1.04, via: [[2.07 + i * 0.045, YB - 0.23, 0.745 + i * 0.01], [2.185 + i * 0.03, -0.6, 0.83 + i * 0.015], mi([2.195 + i * 0.028, -0.4, 0.845 + i * 0.01]), mi([2.2 + i * 0.026, -0.25, 0.8])] }] })));
+  // câbles : du commutateur à la boîte grise du support, et aux bobines du bloc de valves
+  const boite = [-0.7, -0.745].map((y) => presseEtoupe(prise([1.835, y, ZB + 0.07], [0, 0, 1]), 0.0055));
+  co.userData.ge.slice(0, 2).forEach((q, i) => hf.add(filer(q, boite[i], 0.0055, { libres: [{ ...of, mou: 1.03, courbe: 7, via: [[2.13 - i * 0.012, -0.64 - i * 0.012, 0.84 - i * 0.02], [2.02, -0.665 - i * 0.03, 0.79 - i * 0.02], [1.88, -0.69 - i * 0.04, 0.7 - i * 0.01]] }] })));
+  const ef = eg(ENTREE_FIL); hf.add(filer(co.userData.ge[2], presseEtoupe(ef, 0.0055), 0.0055, { libres: [{ ...of, mou: 1.03, courbe: 7, via: [mi([2.17, -0.42, 0.82]), mi([2.2, -0.34, 0.81])] }] }));
   const hj = fondre(h), hg = group(hj); hg.applyMatrix4(T);
   api.part('J', group(hg, fondre(hf)), [0.05, 0.25, 0.3]);
   if (!opts.sansTige) api.part('T', fondre(tigeN(1.255)), [0.2, 0.1, -0.5]);
