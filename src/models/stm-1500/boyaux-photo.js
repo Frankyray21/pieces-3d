@@ -192,7 +192,7 @@ export function boyauxDeLaTete(reglages) {
     const bouchon = (t, r, bout = 0) => {
       const P = t.userData.hose.pts, a = P[bout ? P.length - 1 : 0], b = P[bout ? P.length - 4 : 3];
       const u = a.clone().sub(b).normalize();
-      const g = group(at(cyl(r * 1.22, 0.05, 'steel', { seg: 18 }), [0, 0.01, 0]), at(nut(r * 2.7, 0.018, 'steel'), [0, 0.04, 0]));
+      const g = group(at(cyl(r * 1.22, 0.05, 'steel', { seg: 18 }), [0, 0.01, 0]), at(cyl(r * 1.5, 0.018, 'steel', { seg: 6 }), [0, 0.04, 0])); // bouchon plein, tête à six pans
       g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), u);
       g.position.copy(a);
       return g;
@@ -218,12 +218,14 @@ export function boyauxDeLaTete(reglages) {
       const q = [p[0] + 0.03, p[1], p[2]], fl = FL + R_EAU, d = 0.05 * i, X = p[0] + xc - 0.06 * i;
       const pts = [q, [q[0] + 0.1, q[1] + 0.012, q[2] + 0.01], [q[0] + 0.24, q[1] + (i ? -0.01 : 0.03), q[2] + 0.05], [q[0] + 0.42, q[1] - (i ? 0.1 : 0.12), q[2] + 0.12],
         [X, q[1] * 0.55, 0.68 + d], [X + 0.02, 0.32, 0.8 + d], [X - 0.08, 0.1, 0.98 + d], [X - 0.28, fl, 1.2 + d], [X - 0.75, fl, 1.42 + 0.6 * d]];
-      // Mou lové : un tour et demi, un peu déplacé d'un boyau à l'autre, puis bout bouché au sol.
-      const [lx, lz] = [lover[0] + 0.1 * i, lover[1] + 0.05 * i], n = 26;
-      for (let k = 0; k <= n; k++) {
-        const a = Math.PI / 2 + (k / n) * Math.PI * (i ? 2.7 : 3.4), R = rayon + 0.05 * i - (i ? 0.09 : 0.15) * (k / n) + 0.03 * Math.sin(a * 1.5 + i);
-        pts.push([lx + 0.05 * (k / n) + R * Math.cos(a), fl, lz + R * 0.8 * Math.sin(a)]);
-      }
+      // Mou lové : une boucle lâche pour le premier, une crosse pour le second (60901, 60902 de la 2884). Le bout sort de la
+      // courbe dans son élan et finit droit, bouché, sur le plancher libre : le premier vers l'arrière, le second entre les
+      // boyaux de rotation et l'arrivée des deux jaunes.
+      const [lx, lz] = [lover[0] + 0.1 * i, lover[1] + 0.05 * i], n = i ? 11 : 18, tour = i ? 1.1 : 2;
+      const boucle = (k) => { const a = Math.PI / 2 + k * tour * Math.PI, R = rayon + 0.05 * i - 0.09 * k; return [lx + R * Math.cos(a), lz + R * 0.85 * Math.sin(a)]; };
+      for (let k = 0; k <= n; k++) { const [x, z] = boucle(k / n); pts.push([x, fl, z]); }
+      const [x1, z1] = boucle(1), sortie = i ? [0.94, 0.34] : [-1, 0.12];
+      for (const s of i ? [0.16, 0.33, 0.5] : [0.16, 0.34, 0.52, 0.7]) pts.push([x1 + sortie[0] * s, fl, z1 + sortie[1] * s]);
       const t = suivre(pts.map(V), R_EAU, { libre: true, soi: true, mou: 0.6 });
       Object.assign(t.userData, { teinte: JAUNE_LIN, saleteTeinte: 1.7, sansHabillage: true, circuit: 'eau', circuitLabel: `Eau : refroidisseur de la tête, embout du ${i ? 'bas' : 'haut'} (hors manuel, autre bout non visible sur les photos)` });
       // Exception de l'audit des raccords (« libre ») : bout bouché, posé au sol ; aucune photo ne montre où il se branche.

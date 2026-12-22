@@ -147,6 +147,15 @@ function poser(pts, r, pile, { mou = 1, fixe = 0.08, libre = false, coudes = 260
   return Array.from({ length: n }, (_, k) => new THREE.Vector3(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]));
 }
 
+/** Bout libre, posé au sol : droit sur la longueur de l'embout, sinon le boyau lové perce sa douille ; elle repose au sol. */
+function boutDroit(pts, r) {
+  const n = pts.length, m = Math.ceil((8 * r) / PAS), c = n - 1 - m;
+  if (c < 4) return;
+  const t = pts[c].clone().sub(pts[c - 3]).normalize(), E = pts[c].clone().addScaledVector(t, m * PAS);
+  E.y = Math.max(pts[c].y, 1.45 * r + GARDE);
+  for (let j = 1; j <= m; j++) pts[c + j].copy(pts[c]).lerp(E, j / m);
+}
+
 /** Quitte la douille dans l'axe : cubique entre le bout tenu et le boyau 18 rayons plus loin (sens 1 : départ, -1 : arrivée). */
 function sortir(P, n, r, tenu, sens) {
   let i = sens > 0 ? 0 : n - 1; while (i > 0 && i < n - 1 && tenu(i + sens)) i += sens;
@@ -205,6 +214,7 @@ export function routeur(api) {
   /** Boyau suivant un tracé complet (points d'un bout à l'autre). */
   const suivre = (trace, r, options) => {
     const pts = poser(trace, r, pile, options);
+    if (options?.libre) boutDroit(pts, r);
     const L = pts.length * PAS;
     // Embouts : écrou tournant vissé sur le raccord de la pièce, col, douille sertie où entre le boyau (outil commun).
     // options.serti = [début, fin] : le coupleur de la pièce porte déjà la douille du boyau (coupleur(), console-arriere.js),
