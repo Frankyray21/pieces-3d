@@ -18,18 +18,18 @@ Tout est en mètres. Repère du mât : axe de forage à x = 0, z = 0 ; dessous d
 | P134 (tete) | milieu de la face avant de la plaque | −0,42 ; 2,549 ; 0 (dans P130, haut de course) |
 | P136 avant (P130) | bas de la barre, contre le flanc | −0,474 ; 0,2725 ; ±0,2125 (dans P130) |
 | P124 arrière (P032, 29) | la même | droite : −0,756 ; 2,9525 ; 0,2125, rot [0, 0, π], `inverse: true` ; gauche : −0,756 ; 0,2725 ; −0,2125, rot [0, π, 0] |
-| P164 | milieu du stinger | −0,615 ; 1,556 ; ±0,4925 (gauche : rot [0, π, 0]) |
+| P164 | milieu du stinger | −0,615 ; 1,556 ; ±0,4925 (gauche : rot [0, −π/2, 0], orifices vers l'arrière) |
 | P118, P120, P122 | axe du stinger, dessus du bras | −0,615 ; y ; ±0,4925 (gauche : rot [0, π, 0]). Gauche : P118 à 2,672 et 1,89, P122 à 1,694 et 0,677, P120 à 0,499 ; droite : P118 à 2,672, P122 à 1,694, P120 à 0,499 |
 | P148 | axe du stinger, collier | −0,615 ; 1,88 ; 0,4925 |
 | P150 | face de portée du bloc | −0,774 ; 1,64 ; −0,576 (contre la plaque du bras à tiges) |
 | P152 | axe du stinger, entre les colliers | −0,615 ; 0,98 ; 0,4925 |
 | P154 | axe du stinger, collier | −0,615 ; 0,613 ; 0,4925, rot [0, −0,372, 0], `pied: 1.096` : l'équerre tombe sur les deux trous de la tablette de P156 |
 | P156 | axe du stinger droit, vis du chapeau | −0,615 ; 1,6685 ; 0,4925 ; ses vis remplacent celles des chapeaux : `sansVis: true` au P118 du haut et au P122 du milieu, à droite |
-| P046 | milieu des quatre vis de 3/4 po | environ −0,17 ; 2,81 ; −0,01 (monte et descend avec la tête ; ±3 cm) |
+| P046 | milieu des quatre vis de 3/4 po | −0,2177 ; 2,70 ; 0,045, `sansFourche: true` (avance-tvk/montage.js ; monte et descend avec la tête) |
 | P040 | repère du mât | 0 ; `yAimant` suit la tête (2,5 en haut de course) |
 | P042 | face arrière du bloc | −0,655 ; 1,07 ; −0,2125, rot [0, 0, π/2] (flanc gauche) |
 | P048 | face arrière | sur la colonne du bras à tiges (famille bras-tvk) |
-| P160, P162, P096, P390 | sous les deux paires | non montrés sur l'avance (note 1 de P034) |
+| P160, P162, P096, P390 | sous les deux paires | P162 : −0,98 ; 1,5325 ; −0,54, rot [0, π/2, 0] ; P160 : −0,66 ; 0,71 ; 0,665 (place supposée, non montrés sur P034) |
 - Face arrière qui reçoit P026 : plan x = −0,76, barres P124 de y = 0,2725 à 2,9525, trous x = −0,73, pas de 0,2425. Barre à chapes
   du bas : dehors, x = −0,786 à −0,76, axes à y = 0,1, z = ±0,347, bagues de 19 mm.
 - Oreilles des pivots (centreurs) : x = −0,527, z = ±0,265, trous de 53 mm, dessus à y = 0,041 et 0,208.
@@ -60,3 +60,5 @@ Toutes les prises posées sur un bout mâle JIC se branchent avec `raccordA: { a
   l'arête des barres est ici à 0,258 et leurs chapes tombent 4 cm devant l'axe du vérin : à accorder au montage.
 - Mode ensemble : 163 928 triangles pour les pièces de l'avance (P160 et P162 non comptées), soit 9 % de plus que les 150 000 prévus.
   Les plus lourdes : P130 (43 994, P132 compris, avec la plaque simple au lieu de P134 : la vraie pèsera plus), P156 (26 818), P046 (18 366), P040 (11 764).
+- P156, goulotte : haut fuselé peu incliné puis rabat au-dessus de la bride, relu sur le dessin ; l'ancien pan à 31° coupait les six boyaux
+  de la boucle. En mode ensemble, tout `tvk` passe par `leger(q = 0,52)`.

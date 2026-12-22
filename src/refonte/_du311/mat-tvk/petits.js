@@ -171,7 +171,7 @@ export function P152(api, { ensemble: e = false } = {}) {
   // corps en fonte, quatre lobes latéraux, dôme avant à deux orifices, tiroir à bouton
   const zc = z + 0.0155, prof = 0.062, o = [];
   o.push(bloc(-0.0445, 0.0445, -0.045, 0.043, zc, zc + prof * 0.72, 'blackCast', 0.006), bloc(-0.019, 0.019, -0.051, 0.05, zc + 0.006, zc + prof, 'blackCast', 0.012));
-  for (const s of [-1, 1]) for (const y of [0.024, -0.024]) o.push(S.lathe([[0.021, 0], [0.021, 0.01], [0.018, 0.0135], [0, 0.0135]], 'blackCast', { axis: 'x', seg: e ? 14 : 28, pos: [s > 0 ? 0.034 : -0.034 - 0.0135, y, zc + 0.026] }));
+  for (const s of [-1, 1]) for (const y of [0.024, -0.024]) o.push(S.lathe(s > 0 ? [[0.021, 0], [0.021, 0.01], [0.018, 0.0135], [0, 0.0135]] : [[0, 0], [0.018, 0], [0.021, 0.0035], [0.021, 0.0135]], 'blackCast', { axis: 'x', seg: e ? 14 : 28, pos: [s > 0 ? 0.034 : -0.034 - 0.0135, y, zc + 0.026] }));
   for (const y of [0.024, -0.024]) o.push(S.lathe([[0.021, 0], [0.021, 0.004], [0.0185, 0.0065], [0, 0.0065]], 'blackCast', { axis: 'z', seg: e ? 14 : 28, pos: [0, y, zc + prof - 0.003] }));
   o.push(S.lathe([[0.0165, 0.045], [0.0165, 0.056], [0.0095, 0.058], [0.0093, 0.0915], [0.012, 0.0925]], 'chrome', { seg: 28, pos: [0, 0, zc + 0.03] }), S.lathe([[0, 0.0915], [0.0205, 0.0915], [0.0225, 0.0935], [0.0225, 0.0995], [0.02, 0.102], [0, 0.103]], 'black', { seg: 36, pos: [0, 0, zc + 0.03] }), S.cyl(0.0085, 0.006, 'steel', { seg: 20, pos: [0, -0.054, zc + 0.03] }));
   p('2', o, [0, 0, 0.14]);
@@ -294,8 +294,9 @@ export function P156(api, { ensemble: e = false } = {}) {
   const w = 0.122, yb = ys + 0.014, yh = 1.09, g = [], tg = 0.003;
   g.push(tx(conge([[zg - w, yb], [zg + w, yb], [zg + w, yh], [zg - w, yh]], 0.0, 2).map(([z, y], i) => [z, y]), tg, R, { x: xg + 0.0017, trous: [...[-0.035, 0.035].flatMap((z) => [0.943, 0.965, 0.9].map((y) => [zg + z, y, 0.0052])), [zg + 0.0815, ys + 0.03, 0.0145], [zg + 0.0345, ys + 0.03, 0.0145]] }));
   for (const s of [-1, 1]) g.push(bloc(xg - 0.018, xg + 0.003, yb + 0.035, yh, zg + s * w - tg / 2, zg + s * w + tg / 2, R, 0.0006));
-  { const L = Math.hypot(0.17, 0.278), a = Math.atan2(0.17, 0.278), f = tx([[-w, 0], [w, 0], [0.082, L], [-0.082, L]], tg, R); g.push(P(f, [xg + 0.0017, yh, zg], [0, 0, -a])); for (const s of [-1, 1]) g.push(P(tx([[s * w, 0], [s * 0.082, L], [s * 0.082 , L]], tg, R), [xg, yh, zg], [0, 0, -a]), (() => { const c = P(bloc(-0.016, 0.001, 0, Math.hypot(L, w - 0.082), -tg / 2, tg / 2, R, 0.0006), null, [-s * Math.atan2(w - 0.082, L), 0, 0]); return P(c, [xg + 0.0017, yh, zg + s * w], [0, 0, -a]); })()); }
-  g.push(bloc(xg + 0.165, xg + 0.212, yh + 0.2755, yh + 0.2785, zg - 0.082, zg + 0.082, R, 0.0006));
+  { const L = Math.hypot(0.062, 0.285), a = Math.atan2(0.062, 0.285), f = tx([[-w, 0], [w, 0], [0.082, L], [-0.082, L]], tg, R); g.push(P(f, [xg + 0.0017, yh, zg], [0, 0, -a])); for (const s of [-1, 1]) g.push(P(tx([[s * w, 0], [s * 0.082, L], [s * 0.082 , L]], tg, R), [xg, yh, zg], [0, 0, -a]), (() => { const c = P(bloc(-0.016, 0.001, 0, Math.hypot(L, w - 0.082), -tg / 2, tg / 2, R, 0.0006), null, [-s * Math.atan2(w - 0.082, L), 0, 0]); return P(c, [xg + 0.0017, yh, zg + s * w], [0, 0, -a]); })()); }
+  // rabat par-dessus la bride du haut : les boyaux passent dessous, jamais au travers
+  { const b = Math.atan2(0.037, 0.112); g.push(P(bloc(0, Math.hypot(0.112, 0.037) + 0.001, 0, tg, zg - 0.082, zg + 0.082, R, 0.0006), [xg + 0.062, yh + 0.2845, 0], [0, 0, b]), bloc(xg + 0.173, xg + 0.207, yh + 0.3215, yh + 0.3245, zg - 0.082, zg + 0.082, R, 0.0006)); }
   p('5', g, [-0.0, 0, 0]);
   // ---- 3 bride haute : bras plat et plaque, sur les vis du support P118
   const yk = 0.978;
@@ -317,7 +318,7 @@ export function P156(api, { ensemble: e = false } = {}) {
   // ---- 1 câbles anti-fouet de 96 po
   const xs = xg + 0.0245;
   [-1, 1].forEach((s, i) => { const z = zg + s * 0.12; const yc = yh + 0.3, x3 = xg + 0.19;
-    p('1', [cable([[xs, ys - 0.045, z], [xs, ys + 0.2, z], [xs, ys + 0.6, z], [xs, yh - 0.05, z], [xs + 0.004, yh + 0.09, z], [xs + 0.04, yh + 0.215, z], [xs + 0.1, yc - 0.01, z], [x3, yc, z], [x3 + 0.075, yc - 0.022, z], [x3 + 0.14, yc - 0.088, z], [x3 + 0.178, yc - 0.18, z], [x3 + 0.19, yc - 0.27, z], [x3 + 0.19, yc - 0.4, z], [x3 + 0.19, yc - 0.6, z]], 0.00635, e), bague(0.0068, 0.004, yc - 0.606, yc - 0.595, 'galva', 'y', [x3 + 0.19, 0, z], 12)], [0.1 + 0.05 * i, 0.25, 0], i);
+    p('1', [cable([[xs, ys - 0.045, z], [xs, ys + 0.2, z], [xs, ys + 0.6, z], [xs, yh - 0.05, z], [xs + 0.004, yh + 0.09, z], [xs + 0.0365, yh + 0.18, z], [xs + 0.075, yc - 0.038, z], [x3, yc, z], [x3 + 0.075, yc - 0.022, z], [x3 + 0.14, yc - 0.088, z], [x3 + 0.178, yc - 0.18, z], [x3 + 0.19, yc - 0.27, z], [x3 + 0.19, yc - 0.4, z], [x3 + 0.19, yc - 0.6, z]], 0.00635, e), bague(0.0068, 0.004, yc - 0.606, yc - 0.595, 'galva', 'y', [x3 + 0.19, 0, z], 12)], [0.1 + 0.05 * i, 0.25, 0], i);
     const b1 = boulon([xg + 0.047, ys - 0.0225, z], [-1, 0, 0], 0.0127, 0.0318, { e, jeu: 0.0095 }); p('17', b1.vis, [0.16, 0, 0], i); p('22', T(S.nut(0.019, 0.008, 'zinc', { axis: 'x' }), [xg + 0.0515, ys - 0.0225, z]), [0.09, 0, 0], i); p('19', rondelle([xg + 0.0556, ys - 0.0225, z], [1, 0, 0], 0.0127, e), [0.12, 0, 0], i);
   });
   // ---- raccords de cloison : vers le haut (boucle) et vers le bas (faisceau du porteur)

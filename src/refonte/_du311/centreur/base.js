@@ -29,7 +29,7 @@ export const JIC = 0.0165;
 /** Adaptateur JIC-6 posé sur un orifice : droit, coude 90 ou 45 degrés (sort = direction de sortie). Rend { o, q } ; q = bout du mâle. */
 export function jic(p, d, { sort = null, angle = 90, m = 'zinc', h = 0.03 } = {}) {
   const P = V(p), D = V(d).normalize();
-  const g = [vers(G(enSerie.leger ? null : S.cyl(0.0088, 0.003, m, { seg: 16, pos: [0, 0.0015, 0] }), hexa(0.0185, 0.003, 0.0115, m)), P, D)];
+  const g = [vers(G(enSerie.leger ? null : S.cyl(0.0088, 0.003, m, { seg: 16, pos: [0, 0.0015, 0] }), hexa(0.0185, enSerie.leger ? -0.0002 : 0.003, 0.0115, m)), P, D)];
   if (!sort) { g.push(vers(boutJic(0.0115, m), P, D)); return { o: g, q: { p: P.addScaledVector(D, 0.0115 + JIC).toArray(), d: D.toArray() } }; }
   const W = V(sort).normalize(), N = W.clone().addScaledVector(D, -W.dot(D)).normalize(), a = (angle * PI) / 180;
   const E = D.clone().multiplyScalar(Math.cos(a)).addScaledVector(N, Math.sin(a));

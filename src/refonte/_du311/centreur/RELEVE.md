@@ -13,9 +13,9 @@ Axe du trou (x = z = 0), dessous du corps du centreur (y = 0). TVK : P092, P098,
 | Pivots | TVK x −0,541, z ±0,292 ; roues x −0,306, z ±0,292 | P092, P032, sûr |
 | Trous des stingers (déflecteur P036) | x = −0,638, z = ±0,504, Ø ≈ 0,119 ; dessus de la tôle support y = −0,309 ; bas des jupes y = −0,635 ; lèvre avant x ≈ 0,55, y ≈ −0,10 | P034 TVK, écart ≤ 2 mm au calque |
 | P050 | sur la tôle support, centre ≈ (−0,51, −0,309, −0,545) | P034 TVK, bon |
-| P052 | sur la tôle support, centre ≈ (−0,70, −0,309, −0,385) | P034 TVK, bon |
+| P052 | sur la tôle support, centre (−0,745, −0,309, −0,385) | P034 TVK ; reculé de 4,5 cm pour dégager les raccords de P050 |
 | P126 | arrière bas du mât, centre ≈ (−0,89, 0,06 à 0,12, 0), cartouches vers −X | P032 TVK, profondeur peu sûre |
-| P056 | contre le flanc droit du mât, au-dessus du centreur | P032 TVK repère 14 ; cote non relevée |
+| P056 | dans le repère du mât : (−0,595 ; 1,087 ; 0,2126), rot [π/2, −π/2, 0], debout contre le flanc droit | P032 TVK repère 14 |
 | P092 roues | bas arrière du mât, orifices vers −X | P030 ; cote non relevée |
 | P074 roues | bas côté droit du mât, près de la cornière du centreur | P030 ; cote non relevée |
 | Cornière basse de P032 roues | y ≈ −0,247 à −0,317 | P032 roues |
@@ -40,3 +40,4 @@ Corps : 0,156 de haut (coupes de P102, 488 px/m). P092 : az 220,4, él 39,3, env
 ## Mode ensemble
 Facettes réduites (qualité 0,3), sans cordons de soudure, bagues ni rondelles cachées. P092, P036, P050, P052, P056 et P126 réunis : 108 862 triangles. Roues, P032, P046, P048, P074 et P092 réunis : environ 55 000.
 Boyaux : aucun dans ces feuilles, ils appartiennent aux trousses.
+- P092 `{ sansCales: true }` : cales laissées à P044/P146 quand P032 les monte sous leurs propres repères. `jic` léger sans jeu de 3 mm (raccord creux à l’audit).
