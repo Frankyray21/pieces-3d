@@ -500,13 +500,15 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
         x0 = s > 0 ? a : b; x1 = s > 0 ? b : a;
       }
     }
+    // trop petite à l'écran pour être une flèche (vue de loin) : ni dessinée, ni dans la légende
+    if (xMax - xMin < 1e6 && (Math.hypot(x1 - x0, r1 - r0) * 0.95 * communs.uEcran.value.x) / (xMax - xMin) < 2.4 * communs.uW.value * gros) return;
     const uy = fixe ? tour.haut * Math.cos(tour.a) : _u.y, uz = fixe ? Math.sin(tour.a) : _u.z, i = S.nF++;
     if (a > 0.5 && libre) placer(x0, cote * r0 * uy, cote * r0 * uz, x1, cote * r1 * uy, cote * r1 * uz);
     A.iA.setXYZW(i, x0, cote * r0 * uy, cote * r0 * uz, gros);
     A.iB.setXYZW(i, x1, cote * r1 * uy, cote * r1 * uz, devant);
     A.iC.setXYZW(i, ...coul[1], a);
     A.iE.setXYZW(i, ...coul[0], (coul === EFFORT ? 2 : 0) + (bute ? 1 : 0));
-    if (coul === EFFORT) vus.effort = true; else vus.bouge = true;
+    if (a > 0.2) { if (coul === EFFORT) vus.effort = true; else vus.bouge = true; } // (à peine visible : pas encore dans la légende)
   }
   const deux = (x0, r0, x1, r1, coul, o) => { fleche(x0, r0, x1, r1, 1, coul, o); fleche(x0, r0, x1, r1, -1, coul, o); };
   /** Bout d'une bague en pointillé, là où elle était : son cercle en x0 (rayon r0), puis ses deux bords jusqu'à x1 (rayon r1). */
@@ -541,7 +543,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   function etincelle(x, r, e, fixe) {
     const { A, max } = S.eclats;
     if (!(e >= 0 && e < 1) || S.nE >= max) return;
-    A.iA.setXYZW(S.nE, x, r * (fixe ? tour.haut * Math.cos(tour.a) : _u.y), r * (fixe ? Math.sin(tour.a) : _u.z), 0); A.iB.setXYZW(S.nE++, e, 0.95, 26, 0.36);
+    A.iA.setXYZW(S.nE, x, r * (fixe ? tour.haut * Math.cos(tour.a) : _u.y), r * (fixe ? Math.sin(tour.a) : _u.z), 0); A.iB.setXYZW(S.nE++, e, 0.95, 9, 0.36); // (9 : à peine plus grande que le contact)
   }
   /** Distance à l'écran (px du rendu) de l'axe, en x, au point (x, y, z). */
   function ecartVu(x, y, z) {
@@ -735,7 +737,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       const g = etendue('goupille7'), b = etendue('baseLance'), d = etendue('douille'), v = verrous(), libre = k >= COUPS.libre;
       const w1 = entre(k, 0.36, 0.366), w2 = entre(r.tire, 0.02, 0.3), w3 = entre(r.replie, 0.01, 0.25), part = 1 - entre(k, COUPS.libre - 0.0006, COUPS.libre);
       // (l'effort s'arrête à la goupille 7, dans le bas de la lumière de la base : on les voit se toucher)
-      if (b && !libre) fleche(b.x1 - 0.001 * K, 0, g ? g.x1 + 0.0035 * K : b.x1 - 0.034 * K, 0, 1, EFFORT, { a: w1, devant: 1.2 * D, gros: 1 + 0.7 * w1 });
+      if (b && !libre) fleche(b.x1 - 0.001 * K, 0, g ? g.x1 + 0.0035 * K : b.x1 - 0.034 * K, 0, 1, EFFORT, { a: w1, devant: 1.2 * D, gros: 1 + 0.7 * w1, bord: false });
       else if (b) fleche(b.x1 - 0.002 * K, 0, b.x1 - 0.036 * K, 0, 1, BOUGE, { a: 1, devant: 1.2 * D, gros: 1.3 });
       if (g) frappe('goupille', r.tire, 0.004, 0.2, (g.x0 + g.x1) / 2, 0, MAILLON);
       if (d && v) {
@@ -793,7 +795,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       const L = o.lifter, w = entre(k, 0.055, COUPS.casse), loinB = entre(k, 0.048, 0.063); // w : la traction grandit jusqu'à la cassure ; loinB : la caméra a reculé (etatSequence)
       const serre = entre(k, 0.012, 0.022) * (1 - entre(k, 0.074, 0.08)), tire = entre(k, COUPS.fond - 0.0008, COUPS.fond + 0.0004) * (1 - entre(k, COUPS.casse - 0.0003, COUPS.casse));
       const leve = entre(k, 0.0055, 0.009) * (1 - entre(k, COUPS.fond - 0.0025, COUPS.fond - 0.0005)) + entre(k, 0.0675, 0.0695) * (1 - entre(k, 0.088, 0.096));
-      const xl = x - (0.8 - 0.55 * loinB) * dl, re = (R.extI + R.extD) / 2;
+      const xl = Math.min(x - (0.8 - 0.55 * loinB) * dl, L ? L.x0 - 0.05 - 0.14 * dl : Infinity), re = (R.extI + R.extD) / 2; // (jamais à droite de la bague : sur un téléphone, elle croisait les flèches qui la serrent)
       if (tire > 0.02) deux(xl + 0.14 * dl, re, xl - (0.14 + 0.05 * w) * dl, re, EFFORT, { a: tire, devant: R.trou, gros: 1.15 + 0.6 * w });
       else deux(xl + 0.14 * dl, re, xl - 0.14 * dl, re, BOUGE, { a: leve, devant: R.trou, gros: 1.15 });
       if (L) {
