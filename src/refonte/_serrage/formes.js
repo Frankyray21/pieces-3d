@@ -1,6 +1,7 @@
 // Formes communes des petits outils du groupe « serrage » (pince à sertir, core knocker, boulon d'ancrage, coupleur).
 // Tout est calculé ici, en millimètres ou en pouces selon l'appelant, puis mis à l'échelle par `ech` (vers le mètre).
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { creaseNormals } from '../../viewer/shapes.js';
 
 const TAU = Math.PI * 2;
@@ -136,5 +137,13 @@ export function cuire(g, m) {
     const { array: a, itemSize: n } = g.attributes[k];
     for (let i = 0; i < a.length; i += 3 * n) for (let j = 0; j < n; j++) { const t = a[i + n + j]; a[i + n + j] = a[i + 2 * n + j]; a[i + 2 * n + j] = t; }
   }
+  return g;
+}
+/** Réunit en un seul maillage les géométries d'une même matière (enfants directs, déjà en place). */
+export function fondre(obj) {
+  const par = new Map(), g = new THREE.Group();
+  for (const o of obj.children) { const l = par.get(o.material); const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry; if (l) l.push(q); else par.set(o.material, [q]); }
+  for (const [m, l] of par) { const f = l.length > 1 ? mergeGeometries(l) : l[0]; f.userData.edgeAngle = 55; g.add(new THREE.Mesh(f, m)); }
+  g.userData = obj.userData;
   return g;
 }
