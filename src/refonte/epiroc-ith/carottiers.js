@@ -529,7 +529,7 @@ function ajuster(c, t, a, p) {
 
 /** Teintes des planches d'ensemble : têtes, overshots et émerillons y sont argentés (P018, P076), même s'ils sont bruns ou jaunes à leur page. */
 const argent = () => teinte('argentPlanche', 0xd6d7da, 0.8, 0.34, { grain: 0.16, sale: 0.6 });
-const GARDE = /^(ressort|poli|filetHuile|inox|bronze|matrice|fonte|argentPlanche)/, JAUNE = /^(jaune|raccordZingueJaune|zingueJaune)/, CAOUT = /^caoutchouc(?!Noir)/;
+const GARDE = /^(ressort|poli|filetHuile|bronze|matrice|fonte|argentPlanche)/, JAUNE = /^(jaune|raccordZingueJaune|zingueJaune)/, CAOUT = /^caoutchouc(?!Noir)/;
 const jointGris = () => teinte('jointGris', 0x9b9da2, 0.3, 0.5, { sale: 0.5 });
 /** Pièces d'un sous-assemblage aux teintes de la planche ; gris : ses joints et bagues de couleur y sont gris aussi (tout sauf Excore souterrain). */
 const repeindre = (o, gris = false) => o.traverse((q) => {
