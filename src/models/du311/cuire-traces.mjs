@@ -62,7 +62,7 @@ for (const cadre of [...new Set(CADRES)]) {
   const q = new THREE.Vector3(), sg = new THREE.Line3();
   // Listes de voisins par nœud, refaites seulement quand le nœud a bougé de plus de la moitié de la marge.
   const MARGE = 0.024;
-  const contact = (moi) => { const memoire = new Map(); return (p, R, i) => {
+  const contact = (moi, sol) => { const memoire = new Map(); return (p, R, i) => {
     let m = memoire.get(i);
     if (!m || m.p.distanceToSquared(p) > (MARGE / 2) ** 2) {
       const S = R + MARGE, l = [], vu = new Set(), x0 = Math.floor((p.x - S) / C), x1 = Math.floor((p.x + S) / C), y0 = Math.floor((p.y - S) / C), y1 = Math.floor((p.y + S) / C), z0 = Math.floor((p.z - S) / C), z1 = Math.floor((p.z + S) / C);
@@ -75,10 +75,11 @@ for (const cadre of [...new Set(CADRES)]) {
     const pr = [];
     for (const t of m.l) { t.closestPointToPoint(p, q); const d = q.distanceTo(p); if (d < R && d > 1e-6) pr.push({ d, c: q.clone() }); }
     for (const [o, { pts, r }] of poses) { if (o === moi) continue; for (let i = 0; i < pts.length - 1; i++) { if (Math.abs(pts[i].x - p.x) > 0.12 || Math.abs(pts[i].y - p.y) > 0.12 || Math.abs(pts[i].z - p.z) > 0.12) continue; sg.set(pts[i], pts[i + 1]).closestPointToPoint(p, true, q); const d = q.distanceTo(p) - r; if (d < R && d > -r) pr.push({ d, c: q.clone().addScaledVector(p.clone().sub(q).normalize(), r) }); } }
+    if (sol !== undefined && p.y < sol + R) pr.push({ d: p.y - sol, c: new THREE.Vector3(p.x, sol, p.z), n: new THREE.Vector3(0, 1, 0) });
     if (!pr.length) return null;
     pr.sort((a, b) => a.d - b.d);
     const pl = [];
-    for (const e of pr) { const n = p.clone().sub(e.c).normalize(); if (pl.every((o) => o.n.dot(n) < 0.8)) pl.push({ c: e.c, n }); if (pl.length > 2) break; }
+    for (const e of pr) { const n = e.n ?? p.clone().sub(e.c).normalize(); if (pl.every((o) => o.n.dot(n) < 0.8)) pl.push({ c: e.c, n }); if (pl.length > 2) break; }
     return pl;
   }; };
   // Itinéraire : grille de 12 mm, distance aux pièces (transformée euclidienne), puis A* ; un pas coûte plus cher loin de
@@ -142,7 +143,7 @@ for (const cadre of [...new Set(CADRES)]) {
     const w = (e) => ({ p: e.p.clone().applyMatrix4(M), d: e.d.clone().transformDirection(M) });
     let via = (op.via ?? []).map((p) => (p.isVector3 ? p.clone() : new THREE.Vector3(...p)).applyMatrix4(M)), tenus = (op.tenus ?? []).map((p) => (p.isVector3 ? p.clone() : new THREE.Vector3(...p)).applyMatrix4(M));
     if (op.route) { const it = itineraire(o, w(a), w(b), r, zone[L.indexOf(o)], op); if (it) { via = it.via; tenus = tenus.concat(it.tenus); } else console.log(`${cle} : aucun passage trouvé`); }
-    const p = latte(w(a), w(b), r, { ...op, via, tenus, contact: contact(o) });
+    const p = latte(w(a), w(b), r, { ...op, via, tenus, contact: contact(o, op.sol) });
     poses.set(o, { pts: p, r });
     if (passe || L.length === 1) {
       const inv = M.clone().invert(), pts = p.map((e) => e.clone().applyMatrix4(inv));

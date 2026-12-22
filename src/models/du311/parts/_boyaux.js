@@ -5,6 +5,7 @@
 //    0,0190 pour 1 po, 0,0335 pour 2 po) ; o : versA / versB (sortie voulue : coude 45 ou 90), raccordA / raccordB
 //    (options de raccord()), nuA / nuB pour un bout sans raccord commun (œil de banjo, cannelure, collier : la pièce le
 //    dessine elle-même, au besoin avec banjo() ou collier()), via (points de passage), long ou mou, raideur, courbe,
+//    sol : hauteur du sol (repère de la machine), où un boyau lourd peut se poser,
 //    route : { pas, marge } pour un boyau couru le long du châssis (chemin cherché à la cuisson, tenu tous les pas m) ;
 //  - les tracés, longs à calculer (_corde.js), sont cuits dans _traces.js sous leur clé, au contact des vraies pièces de
 //    la machine : après tout changement de prise, de via ou de pièce voisine, relancer
@@ -67,6 +68,15 @@ export function collier(p, d, r, { l = 0.013, tour = 0, mat = 'zinc' } = {}) {
   g.add(b);
   return fin(oriente(g, V(p), D));
 }
+
+/** Prise au bout d'un mâle JIC (siège du cône, comme seat() de _avance_a.js) : l'écrou tournant le couvre en entier. */
+export const surMale = (q, r) => { const d = V(q.d).normalize(); return { p: V(q.p).addScaledVector(d, -1.5 * r), d }; };
+
+/** Points d'un tracé cuit [[x, y, z], …] pour ce qui suit un boyau (sangles, attaches), ou null. */
+export const pointsCuits = (cle) => {
+  const t = TRACES[cle]; if (!t) return null;
+  return Array.from({ length: t.length / 3 }, (_, i) => [t[3 * i] / 1e4, t[3 * i + 1] / 1e4, t[3 * i + 2] / 1e4]);
+};
 
 /** Points du boyau : cuits (_traces.js, dixièmes de millimètre) ou, à défaut, calculés sans les obstacles. */
 function trace(cle, a, b, r, o) {
