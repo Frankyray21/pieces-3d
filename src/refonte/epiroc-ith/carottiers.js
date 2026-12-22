@@ -435,24 +435,29 @@ const sousAss = (api, id, secours) => { try { const o = api.sub(id); return { o,
 const boite = (o) => new THREE.Box3().setFromObject(o);
 /** Coupe d'un objet par des plans x = cste : pour chaque x, [rayon libre, rayon hors tout, points extérieurs, rayon du noyau]. noyau : ce qui est plus près de l'axe que ce rayon ne compte pas dans le rayon libre. */
 export function jauge(o, xs, noyau = -1) {
-  const res = xs.map(() => [Infinity, 0, [], 0]), v = [0, 1, 2].map(() => new THREE.Vector3());
+  const res = xs.map(() => [Infinity, 0, [], 0]), rang = xs.map((_, i) => i).sort((a, b) => xs[a] - xs[b]), tri = rang.map((i) => xs[i]), M = tri.length;
+  const premier = (x) => { let a = 0, b = M; while (a < b) { const m = (a + b) >> 1; if (tri[m] < x) a = m + 1; else b = m; } return a; }; // première coupe au-delà de x
   o.updateMatrixWorld(true);
   o.traverse((q) => {
     if (!q.isMesh) return;
-    const p = q.geometry.attributes.position, I = q.geometry.index, n = I ? I.count : p.count;
+    const p = q.geometry.attributes.position, I = q.geometry.index?.array, n = I ? I.length : p.count, e = q.matrixWorld.elements, P = p.array, W = new Float64Array(p.count * 3);
+    for (let i = 0, k = 0; i < p.count; i++, k += 3) {
+      const x = P[k], y = P[k + 1], z = P[k + 2];
+      W[k] = e[0] * x + e[4] * y + e[8] * z + e[12]; W[k + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; W[k + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+    }
     for (let i = 0; i < n; i += 3) {
-      v.forEach((w, k) => w.fromBufferAttribute(p, I ? I.getX(i + k) : i + k).applyMatrix4(q.matrixWorld));
-      const lo = Math.min(v[0].x, v[1].x, v[2].x), hi = Math.max(v[0].x, v[1].x, v[2].x);
-      xs.forEach((x, m) => {
-        if (x < lo || x > hi || hi - lo < 1e-9) return;
-        const s = [];
-        for (let k = 0; k < 3; k++) { const a = v[k], b = v[(k + 1) % 3]; if ((a.x - x) * (b.x - x) <= 0 && a.x !== b.x) { const t = (x - a.x) / (b.x - a.x); s.push([a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t]); } }
-        if (s.length < 2) return;
-        const [a, b] = s, dMax = Math.max(Math.hypot(...a), Math.hypot(...b)), d = [b[0] - a[0], b[1] - a[1]], l = d[0] ** 2 + d[1] ** 2, t = l ? Math.max(0, Math.min(1, -(a[0] * d[0] + a[1] * d[1]) / l)) : 0, r = res[m];
+      const v = [(I ? I[i] : i) * 3, (I ? I[i + 1] : i + 1) * 3, (I ? I[i + 2] : i + 2) * 3];
+      const lo = Math.min(W[v[0]], W[v[1]], W[v[2]]), hi = Math.max(W[v[0]], W[v[1]], W[v[2]]);
+      if (hi - lo < 1e-9) continue;
+      for (let m = premier(lo); m < M && tri[m] <= hi; m++) {
+        const x = tri[m], s = [];
+        for (let k = 0; k < 3; k++) { const a = v[k], b = v[(k + 1) % 3]; if ((W[a] - x) * (W[b] - x) <= 0 && W[a] !== W[b]) { const t = (x - W[a]) / (W[b] - W[a]); s.push([W[a + 1] + (W[b + 1] - W[a + 1]) * t, W[a + 2] + (W[b + 2] - W[a + 2]) * t]); } }
+        if (s.length < 2) continue;
+        const [a, b] = s, dMax = Math.max(Math.hypot(...a), Math.hypot(...b)), d = [b[0] - a[0], b[1] - a[1]], l = d[0] ** 2 + d[1] ** 2, t = l ? Math.max(0, Math.min(1, -(a[0] * d[0] + a[1] * d[1]) / l)) : 0, r = res[rang[m]];
         const pres = Math.hypot(a[0] + d[0] * t, a[1] + d[1] * t);
         if (pres > noyau) r[0] = Math.min(r[0], pres); else r[3] = Math.max(r[3], dMax);
-        for (const e of [a, b]) { const h = Math.hypot(...e); r[1] = Math.max(r[1], h); r[2].push([h, Math.atan2(e[1], e[0])]); }
-      });
+        for (const f of [a, b]) { const h = Math.hypot(...f); r[1] = Math.max(r[1], h); r[2].push([h, Math.atan2(f[1], f[0])]); }
+      }
     }
   });
   return res;
@@ -487,8 +492,11 @@ function rompre(o, vise, genre) {
         poly.forEach((e, i) => { const j = (i + 1) % poly.length, w = poly[j]; if (d[i] < 0) out.push(e); if (d[i] < 0 !== d[j] < 0) { let lo = 0, hi = 1; const mi = (t) => e.map((z, n) => z + (w[n] - z) * t); for (let n = 0; n < 16; n++) { const t = (lo + hi) / 2; if (sens * (sec(mi(t)) - x) < 0 === d[i] < 0) lo = t; else hi = t; } out.push(mi((lo + hi) / 2)); } });
         return out;
       };
-      let coupe = false; const h = R * 0.6;
+      let coupe = false; const h = R * 0.6, m = q.matrixWorld.elements, X = (i) => m[0] * P.getX(i) + m[4] * P.getY(i) + m[8] * P.getZ(i) + m[12];
+      const pousse = new THREE.Vector3(-dx, 0, 0).applyMatrix3(new THREE.Matrix3().setFromMatrix4(inv)); // recul des triangles du haut, dans le repère de la pièce
+      const copier = (i, d) => { for (let k = i; k < i + 3; k++) { pos.push(P.getX(k) + d * pousse.x, P.getY(k) + d * pousse.y, P.getZ(k) + d * pousse.z); nor.push(N.getX(k), N.getY(k), N.getZ(k)); if (U) us.push(U.getX(k), U.getY(k), U.getZ(k), U.getW(k)); else us.push(1, 1, 1, 1); if (V) uv.push(V.getX(k), V.getY(k)); else uv.push(0, 0); } };
       for (let i = 0; i < P.count; i += 3) {
+        { const x0 = X(i), x1 = X(i + 1), x2 = X(i + 2); if (Math.max(x0, x1, x2) < c.a - h) { copier(i, 0); continue; } if (Math.min(x0, x1, x2) > c.b + h) { copier(i, 1); continue; } }
         const poly = [0, 1, 2].map((k) => { v.fromBufferAttribute(P, i + k).applyMatrix4(q.matrixWorld); const e = [v.x, v.y, v.z]; v.fromBufferAttribute(N, i + k).applyMatrix3(nm).normalize(); return [...e, v.x, v.y, v.z, ...(U ? [U.getX(i + k), U.getY(i + k), U.getZ(i + k), U.getW(i + k)] : [1, 1, 1, 1]), ...(V ? [V.getX(i + k), V.getY(i + k)] : [0, 0])]; });
         const lo = Math.min(poly[0][0], poly[1][0], poly[2][0]), hi = Math.max(poly[0][0], poly[1][0], poly[2][0]);
         if (hi < c.a - h) { emet(poly, 0); continue; } if (lo > c.b + h) { emet(poly, dx); continue; }
