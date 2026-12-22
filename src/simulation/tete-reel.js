@@ -85,7 +85,7 @@ export function creerReel({ basse = false, rayon = 0.045, avant = 0.25, apres = 
       const g = trancheDe(m, train);
       if (!g) return;
       const c = m.userData.baseMaterial.color;
-      const mt = matiereTranche({ couleur: c, ton: u.train ? 1.25 : [1, 0.82, 0.92][n % 3], sens: n % 2 ? -1 : 1, forceHachures: FORCE_HACHURES, pasHachures: PAS_HACHURES, train: ombrage.uniformes.uTrainInv });
+      const mt = matiereTranche({ couleur: c, ton: u.train ? 1.45 : [1, 0.82, 0.92][n % 3], sens: n % 2 ? -1 : 1, forceHachures: FORCE_HACHURES, pasHachures: PAS_HACHURES, train: ombrage.uniformes.uTrainInv });
       // deux tranches l'une sur l'autre (bague dans un raccord) : toujours la même devant, sans scintiller
       mt.polygonOffset = true; mt.polygonOffsetUnits = -(n % 8);
       n++;
