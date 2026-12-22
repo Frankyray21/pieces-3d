@@ -427,6 +427,7 @@
   .sm-coupe .sm-coupe-tete .sm-coupe-montrer .sm-btn { padding: 0 3px; gap: .3em; font-size: 13px; } /* (sinon le × passait seul à la ligne) */
 }
 @media (pointer: coarse) { @container coupe (min-width: 431px) and (max-width: 520px) { .sm-coupe .sm-coupe-tete strong { display: none; } .sm-coupe .sm-coupe-tete .sm-coupe-montrer .sm-btn { padding: 0 8px; } } } /* (tablette, petite fenêtre : agrandir et × sur la même rangée) */
+@container coupe (max-width: 400px) { .sm-coupe .sm-coupe-tete .sm-coupe-modes .sm-btn { padding: 0 3px; } }
 @container coupe (max-width: 350px) { .sm-coupe .sm-coupe-tete .sm-coupe-montrer .sm-btn, .sm-coupe .sm-coupe-tete .sm-coupe-modes .sm-btn { padding: 0 2px; font-size: 12.5px; } }
 .sm-coupe-tete strong { font: 700 16px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .03em; }
 /* sous-titre (échelle, série), aide des gestes en séquence : entier, ou pas du tout. Sans la place, il passe au 2e rang, caché (jamais « Double-clic : vo ») */

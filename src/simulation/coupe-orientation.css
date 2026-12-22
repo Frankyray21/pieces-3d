@@ -1,7 +1,7 @@
 /* Coupe du trou (coupe-orientation.js) : repère d'orientation (axe du trou, sens de la vue), petite carte dans le coin en haut à droite : c'est
    le seul coin où l'outil ne passe jamais (il descend vers la droite). « Tête entière » et les marques « Ralenti » et « Accéléré » sont à sa gauche, sur la
    même rangée (--carte : sa place) ; « Vue de départ » et les vues rapides dessous, quand la vue a été changée. */
-.sm-coupe { --kc: calc(1 + (var(--ech, 1) - 1) * .8); --carte: calc(118px * var(--kc)); }
+.sm-coupe { --kc: calc(1 + (var(--ech, 1) - 1) * .8); --carte: calc(126px * var(--kc)); }
 /* vue de l'autre côté : l'outil monte vers la droite, la petite carte passe dans le coin de gauche (comme la règle, à droite) */
 @container coupe (min-width: 761px) {
   .sm-coupe-vue:has(> .sm-regle.droite:not([hidden])) { --carte: 0px; }
@@ -15,7 +15,7 @@
 .sm-coupe .sm-coupe-vue .sm-repere .sm-coupe-btn.sm-coupe-depart { width: auto; padding: 0 12px 0 9px; } /* (« Vue de départ » en mots : les autres boutons à icône sont carrés et muets) */
 .sm-coupe .sm-repere .sm-coupe-depart > span { display: inline; white-space: nowrap; }
 .sm-repere-axe {
-  width: calc(118px * var(--kc) - 8px); box-sizing: border-box; display: grid; justify-items: center; gap: 0; margin: 0; padding: 1px 4px; min-width: 44px; min-height: 44px;
+  width: calc(126px * var(--kc) - 8px); box-sizing: border-box; display: grid; justify-items: center; gap: 0; margin: 0; padding: 1px 4px; min-width: 44px; min-height: 44px;
   border: 1px solid rgba(255, 255, 255, .16); border-radius: 9px; background: rgba(13, 17, 22, .62); color: #dfe6ee; cursor: pointer;
 }
 .sm-repere-axe:hover, .sm-repere-axe[aria-expanded="true"] { background: rgba(13, 17, 22, .86); border-color: rgba(255, 179, 102, .6); }
@@ -41,7 +41,8 @@
   .sm-coupe .sm-repere .sm-coupe-depart > span { display: none; }
   .sm-repere-axe { width: 44px; height: 44px; padding: 2px; align-content: center; }
   .sm-repere-axe svg { width: 38px; margin: 0; }
-  .sm-repere-axe .sm-rp-tc, .sm-repere-axe .sm-rp-tf, .sm-repere-nom { display: none; }
+  .sm-repere-axe .sm-rp-tc, .sm-repere-axe .sm-rp-tf, .sm-repere-axe .sm-rp-ici text, .sm-repere-nom { display: none; }
+  .sm-repere-axe .sm-rp-ici rect { transform: scale(1.2); } /* (« ici » : un gros point orange, sans le mot) */
   .sm-repere-axe .sm-rp-tube { stroke-width: 5; }
 }
 @container coupe (max-width: 640px) { /* petite fenêtre : les vues rapides à côté de la carte (dessous, elles sortaient du dessin) */
