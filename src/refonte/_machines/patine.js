@@ -1,65 +1,60 @@
 // Patine d'une machine réelle : couche de shader posée par-dessus la peinture et l'usure du site (src/viewer/usure.js), réglée
-// par unité et par repère d'après les photos. Elle lit un volume des creux de la machine entière (poussière sous les brides et
-// dans les angles) et la hauteur au-dessus du sol (boue du bas), sans ajouter un triangle.
+// par unité et par repère d'après les photos. Elle lit le volume de _patine/volume.js pour la machine entière (plis, pieds, coulures,
+// huile des raccords) et la hauteur au-dessus du sol (bas gras et boueux), sans ajouter un triangle.
 // Tout est calculé dans le repère de la machine au repos : une pièce éclatée garde sa saleté.
 import * as THREE from 'three';
 import { mat, withFinish } from '../../viewer/materials.js';
+import { bruit, Volume } from '../_patine/volume.js';
 
 const NEUTRE = {
-  creux: 0,        // poussière dans les creux et sous les brides, 0 à 1
-  dessus: 0,       // poussière posée sur les dessus
+  creux: 0,        // crasse brune dans les plis, au ras des boulons et des cordons, 0 à 1
+  dessus: 0,       // poussière sur les plats, amassée au pied de ce qui s'y dresse
   poussiere: 0x8d877c,
-  boue: 0,         // boue du bas, 0 à 1 ; se fond vers le haut, plus claire et plus épaisse près du sol
-  hautBoue: 0.4,   // hauteur (m) où elle s'éteint
-  teinteBoue: 0x7d6a50,
-  graisse: 0,      // graisse sombre autour des foyers (mandrin, paliers…) et un peu dans les creux
+  boue: 0,         // bas de la machine : acier brun-noir gras, taché de boue humide, 0 à 1
+  hautBoue: 0.4,   // hauteur (m) où il s'éteint
+  teinteBoue: 0x4a3c2c,
+  graisse: 0,      // graisse sombre autour des foyers (mandrin, paliers…) et des raccords
   aretes: 0,       // arêtes et portées usées au métal
-  eraflures: 0,    // éraflures couchées le long de l'axe de la machine
-  ecailles: 0,     // peinture partie en plaques de tailles inégales, 0 à 1
-  sousPeinture: 0x6b4124, // couleur sous les écailles
-  coulures: 0,     // traînées sombres vers le bas des faces debout
-  lustre: 0.5,     // brillance et teinte qui varient par grandes plages
+  eraflures: 0,    // éraflures couchées le long de l'axe de la machine, par paquets
+  ecailles: 0,     // peinture partie, des arêtes surtout, 0 à 1
+  sousPeinture: 0x6b4124, // couleur sous les éclats
+  coulures: 0,     // traînées sous les boulons, raccords et rebords
+  lustre: 0.5,     // brillance qui varie d'une place à l'autre
   terni: 0,        // métal nu (boulons, axes) terni
+  fine: 0.3,       // pellicule de poussière fine sur toute la peinture, 0 à 1 (égale, sans nuages)
+  encrasse: 0,     // vieille peinture encrassée : film gras brun foncé, des plis et du bas vers le milieu des faces
+  mains: 0,        // traces de mains et de gants le long des chants et au bord des trous
 };
 
-// ------------------------------------------------------------------ volume des creux
+// ------------------------------------------------------------------ volume : creux, pieds, coulures, huile
 const SOUPLE = /^(hose|boyau|gaine|ruban|caoutchouc|tresse|spirale|toile|braid|planches|inscription)/i;
-/** Matière de la machine de part et d'autre de chaque point, floue sur 7 cm (pas de 2,8 cm) : { tex, min, inv } dans le repère de ref. */
-function volumeCreux(objets, ref, pas = 0.028) {
-  const inv = new THREE.Matrix4().copy(ref.matrixWorld).invert(), M = new THREE.Matrix4(), l = [], b = new THREE.Box3(), q = new THREE.Box3();
+/** Volume de _patine (R plis, G eau sale qui descend, B pied de ce qui se dresse, A huile des raccords) des objets, dans le repère de ref. */
+function volume(objets, ref) {
+  const inv = new THREE.Matrix4().copy(ref.matrixWorld).invert(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), l = [], b = new THREE.Box3(), q = new THREE.Box3();
   for (const p of objets) p.traverse((o) => {
-    if (!o.isMesh || o.isInstancedMesh || o.userData.isEdges || Array.isArray(o.material) || o.material.transparent || SOUPLE.test(o.material.name || '')) return;
+    if (!o.isMesh || !o.visible || o.userData.isEdges || Array.isArray(o.material) || o.material.transparent || /^planches/.test(o.material.name) || !o.geometry.attributes.position?.array) return;
     if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-    q.copy(o.geometry.boundingBox).applyMatrix4(M.multiplyMatrices(inv, o.matrixWorld));
-    if (q.min.distanceTo(q.max) < 0.06) return;   // boulonnerie : trop petite pour faire un creux
-    b.union(q); l.push(o);
+    if (o.isInstancedMesh) o.computeBoundingBox();
+    q.copy(o.isInstancedMesh ? o.boundingBox : o.geometry.boundingBox).applyMatrix4(M.multiplyMatrices(inv, o.matrixWorld));
+    if (p.userData.partRef != null) b.union(q);
+    l.push(o);
   });
-  if (!l.length) return null;
-  b.expandByScalar(pas * 3);
-  const T = b.getSize(new THREE.Vector3()), nx = Math.ceil(T.x / pas), ny = Math.ceil(T.y / pas), nz = Math.ceil(T.z / pas);
-  let A = new Float32Array(nx * ny * nz), W = new Float32Array(A.length);
-  const { x: X, y: Y, z: Z } = b.min;
-  const poser = (x, y, z) => { A[((x - X) / pas | 0) + nx * (((y - Y) / pas | 0) + ny * ((z - Z) / pas | 0))] = 1; };
+  if (b.isEmpty()) return null;
+  const vol = new Volume(b); let W = new Float32Array(1 << 16);
   for (const o of l) {
-    const P = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : P.count, V = new Float32Array(P.count * 3), e = M.multiplyMatrices(inv, o.matrixWorld).elements, p = P.array;
+    const g = o.geometry, P = g.attributes.position, a = P.array, n = P.count, e = M.multiplyMatrices(inv, o.matrixWorld).elements;
+    vol.marque = SOUPLE.test(o.material.name) ? 2 : o.material.metalness >= 0.4 && g.boundingBox.min.distanceTo(g.boundingBox.max) < 0.16 ? 4 : 0;
     if (P.isInterleavedBufferAttribute) continue;
-    for (let i = 0; i < V.length; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2]; V[i] = e[0] * x + e[4] * y + e[8] * z + e[12]; V[i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; V[i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; }
-    for (let i = 0; i + 2 < n; i += 3) {
-      const a = 3 * (I ? I.array[i] : i), c = 3 * (I ? I.array[i + 1] : i + 1), d = 3 * (I ? I.array[i + 2] : i + 2);
-      const ux = V[c] - V[a], uy = V[c + 1] - V[a + 1], uz = V[c + 2] - V[a + 2], vx = V[d] - V[a], vy = V[d + 1] - V[a + 1], vz = V[d + 2] - V[a + 2];
-      const eu = Math.max(Math.abs(ux), Math.abs(uy), Math.abs(uz)), ev = Math.max(Math.abs(vx), Math.abs(vy), Math.abs(vz));
-      if (eu < pas * 0.6 && ev < pas * 0.6) { poser(V[a], V[a + 1], V[a + 2]); continue; }
-      const nu = Math.ceil(eu / (pas * 0.9)) || 1, nv = Math.ceil(ev / (pas * 0.9)) || 1;
-      for (let j = 0; j <= nu; j++) for (let k = 0; k <= nv; k++) { const s = j / nu, t = (k / nv) * (1 - s); poser(V[a] + ux * s + vx * t, V[a + 1] + uy * s + vy * t, V[a + 2] + uz * s + vz * t); }
+    if (o.isInstancedMesh) {
+      const pas = Math.max(1, Math.ceil(n / 60));
+      for (let i = 0; i < o.count; i++) { const f = I.fromArray(o.instanceMatrix.array, i * 16).premultiply(M).elements; for (let v = 0; v < n; v += pas) { const x = a[v * 3], y = a[v * 3 + 1], z = a[v * 3 + 2]; vol.point(f[0] * x + f[4] * y + f[8] * z + f[12], f[1] * x + f[5] * y + f[9] * z + f[13], f[2] * x + f[6] * y + f[10] * z + f[14]); } }
+      continue;
     }
+    if (W.length < n * 3) W = new Float32Array(n * 4);
+    for (let i = 0; i < n * 3; i += 3) { const x = a[i], y = a[i + 1], z = a[i + 2]; W[i] = e[0] * x + e[4] * y + e[8] * z + e[12]; W[i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; W[i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; }
+    vol.semer(W, g.index?.array, (g.index ? g.index.count : n) / 3);
   }
-  // Flou 1 2 3 2 1 par axe ; les bords du volume sont vides.
-  const lisser = (s) => { const n = A.length - 2 * s; W.fill(0); for (let i = 2 * s; i < n; i++) W[i] = (A[i - 2 * s] + A[i + 2 * s] + 2 * (A[i - s] + A[i + s]) + 3 * A[i]) / 9; [A, W] = [W, A]; };
-  lisser(1); lisser(nx); lisser(nx * ny);
-  const D = new Uint8Array(A.length); for (let i = 0; i < D.length; i++) D[i] = Math.min(255, Math.max(0, A[i] * 360));
-  const tex = new THREE.Data3DTexture(D, nx, ny, nz);
-  Object.assign(tex, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, unpackAlignment: 1, needsUpdate: true });
-  return { tex, min: b.min.clone(), inv: new THREE.Vector3(1 / (nx * pas), 1 / (ny * pas), 1 / (nz * pas)) };
+  return { tex: vol.texture(), min: vol.min.clone(), inv: new THREE.Vector3(1 / (vol.nx * vol.pas), 1 / (vol.ny * vol.pas), 1 / (vol.nz * vol.pas)) };
 }
 
 // ------------------------------------------------------------------ shader
@@ -75,91 +70,148 @@ const VERT = /* glsl */`#include <project_vertex>
   mat4 ptM = uPtM * modelMatrix; vPtP = ( ptM * ptQ ).xyz; vPtN = mat3( ptM ) * ptR; }`;
 const FRAG_PARS = /* glsl */`varying vec3 vPtP;
 varying vec3 vPtN;
-uniform highp sampler3D uPtVol;
+uniform highp sampler3D uPtVol, uPtBruit;
 uniform vec3 uPtMin, uPtInv, uPtAxe, uPtCP, uPtCB, uPtCS;
+uniform vec3 uPtFin;   // pellicule, 1 : peinture, encrassement
 uniform vec4 uPtA, uPtB, uPtC, uPtF[ 6 ];
-float ptMetal = 0.0, ptVernis = 1.0;
-float ptB( vec3 p, vec3 w, float f, float o ) { return dot( w, vec3( texture2D( uSurfTex, p.zy * f + o ).b, texture2D( uSurfTex, p.xz * f + o * 1.7 ).b, texture2D( uSurfTex, p.xy * f + o * 2.3 ).b ) ); }`;
-// uPtA : creux, dessus, arêtes, éraflures ; uPtB : boue, hauteur, graisse, écailles ; uPtC : coulures, lustre, terni.
+float ptMetal = 0.0, ptVernis = 1.0, ptNet = 0.0;
+float ptT( float seuil, float flou, float v ) { return smoothstep( seuil - flou, seuil + flou, v ); }`;
+// uPtA : creux, dessus, arêtes, éraflures ; uPtB : boue, hauteur, graisse, écailles ; uPtC : coulures, lustre, terni, mains.
+// Règle : rien de flou au milieu d'une tôle. Chaque saleté part d'un endroit (pli, boulon, arête, dessus, bas) et son bord est rongé par le grain.
 const FRAG = /* glsl */`
 {
-  vec3 pN = normalize( vPtN ) * ( gl_FrontFacing ? 1.0 : -1.0 ), pW = pow( abs( pN ), vec3( 6.0 ) ); pW /= pW.x + pW.y + pW.z + 1e-5;
-  vec3 pP = vPtP;
-  vec2 pQ = pW.x >= pW.y && pW.x >= pW.z ? pP.zy : ( pW.y >= pW.z ? pP.xz : pP.xy );
-  float gL = ptB( pP, pW, 0.37, 0.13 ), gM = ptB( pP, pW, 1.31, 0.47 ), gC = ptB( pP, pW, 5.3, 0.29 );
-  float gF = texture2D( uSurfTex, mat2( 0.8, 0.6, -0.6, 0.8 ) * pQ * 2.3 + 0.61 ).a, gT = texture2D( uSurfTex, mat2( 0.6, -0.8, 0.8, 0.6 ) * pQ * 13.0 + 0.27 ).a;
-  float haut = pP.y, dessus = smoothstep( 0.3, 0.9, pN.y ), debout = 1.0 - smoothstep( 0.35, 0.8, abs( pN.y ) );
-  float brume = gM * 0.42 + gC * 0.33 + gF * 0.25;
+  vec3 pN = normalize( vPtN ) * ( gl_FrontFacing ? 1.0 : -1.0 ), P = vPtP;
+  float face = gl_FrontFacing ? 1.0 : 0.0, nu = step( 0.5, metalness ), haut = P.y;
+  float dessus = smoothstep( 0.45, 0.95, pN.y ), debout = 1.0 - smoothstep( 0.35, 0.8, abs( pN.y ) );
+  // Les nuages et la poussière déjà posés par le site s'effacent : la saleté d'ici les remplace.
+  // Seulement sur la peinture : le métal nu, le plastique et le caoutchouc gardent l'usure du site.
+  if ( uPtFin.y > 0.5 ) {
+    ptNet = 1.0;
+    diffuseColor.rgb = diffuse; roughnessFactor = roughness;
+    #ifdef PT_USURE
+      usCC = 1.0;
+    #endif
+    #ifdef SURF_PEINT
+      sTerni = 0.0;
+    #endif
+    sBlot *= 0.25;
+  }
+  vec3 col = diffuseColor.rgb; float ru = roughnessFactor;
+  // Bruit à cinq échelles, chacune dans un repère tourné autrement : aucun dessin ne revient.
+  vec3 Q = mat3( 0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6 ) * P, O = mat3( 0.7717, 0.6172, 0.1543, -0.1543, 0.4166, -0.8959, -0.6172, 0.6676, 0.4166 ) * P;
+  vec4 a0 = texture( uPtBruit, Q * 0.37 + 0.13 ), a1 = texture( uPtBruit, O * 1.07 + 0.41 ), a2 = texture( uPtBruit, Q.zxy * 3.7 + 0.77 ), a3 = texture( uPtBruit, O.yzx * 11.3 + 0.29 ), a4 = texture( uPtBruit, Q.yxz * 27.0 + 0.53 );
+  float nL = a0.r * 0.6 + a1.g * 0.4, nM = a1.b * 0.4 + a2.r * 0.6, nF = a2.a * 0.45 + a3.b * 0.55, nG = a3.a * 0.45 + a4.a * 0.55;
+  float px = max( length( dFdx( P ) ), length( dFdy( P ) ) ), flou = clamp( 0.05 + px * 40.0, 0.05, 0.4 );
   #ifdef PT_BORD
     float bord = min( min( vUsure.x, vUsure.y ), vUsure.z ) * 2.0;
     if ( max( max( vUsure.x, vUsure.y ), vUsure.z ) <= 0.0 ) bord = 2.0;
   #else
     float bord = 2.0;
   #endif
-  // Creux : matière vue à 4 cm devant la face ; une face plane donne 0,24, un angle le double, une poche plus encore.
-  float cr = texture( uPtVol, ( pP + pN * 0.042 - uPtMin ) * uPtInv ).r;
-  float creux = smoothstep( 0.3, 0.62, cr + ( gC - 0.5 ) * 0.14 );
-  float nu = step( 0.5, metalness );
+  // Encombrement à 3,6 et 8,5 cm devant la face : zéro au milieu d'une tôle, un au fond d'un pli.
+  vec3 V = ( P - uPtMin ) * uPtInv;
+  vec4 v1 = texture( uPtVol, V + pN * uPtInv * 0.036 ), v2 = texture( uPtVol, V + pN * uPtInv * 0.085 );
+  float creux = clamp( smoothstep( 0.26, 0.62, v1.r ) * 0.75 + smoothstep( 0.04, 0.4, v2.r ) * 0.45, 0.0, 1.0 );
 
-  // Lustre et teinte qui varient par grandes plages.
-  float lus = uPtC.y * ( 1.0 - 0.65 * nu );
-  diffuseColor.rgb *= 1.0 + lus * ( 0.5 * ( gL - 0.5 ) + 0.42 * ( gM - 0.5 ) + 0.18 * ( gF - 0.5 ) ) - 0.3 * lus * creux;
-  roughnessFactor = clamp( roughnessFactor * ( 1.0 + lus * ( 1.1 * ( gM - 0.5 ) + 0.9 * ( gC - 0.5 ) + 0.5 * ( gT - 0.5 ) ) ), min( roughnessFactor, 0.34 ), 1.0 );
+  // Laque : la teinte bouge à peine, c'est le reflet qui change d'une place à l'autre ; plus sourde au fond des plis.
+  float lus = uPtC.y * ( 1.0 - 0.5 * nu ), film = ptT( 0.56, 0.05, a0.g * 0.35 + a1.r * 0.4 + a2.g * 0.15 + nF * 0.1 );
+  col *= 1.0 + lus * ( 0.05 * ( nL - 0.5 ) + 0.03 * ( nG - 0.5 ) - 0.07 * film );
+  ru = clamp( ru * ( 1.0 + lus * ( 0.35 * ( nM - 0.5 ) + 0.25 * ( nF - 0.5 ) - 0.3 * film ) ), min( ru, 0.26 ), 1.0 );
+  // Pellicule de poussière fine : égale partout, à peine grise, qui ne fait pas de nuages ; piquée de grains plus serrés vers les plis et les arêtes.
+  col = mix( col, col * vec3( 0.62, 0.72, 0.72 ) + uPtCP * 0.035, uPtFin.x * ( 1.0 - nu ) );
+  float mate = clamp( uPtFin.x * 0.3 + dessus * uPtA.y * 0.85, 0.0, 0.92 ) * ( 1.0 - nu ); ru = mix( ru, 0.7, mate ); ptVernis *= 1.0 - mate;   // poussière à plat : plus de reflet blanc du plafond
+  float se0 = uPtFin.x * ( 0.2 + 0.35 * creux + 0.16 * exp( - bord * 18.0 ) + 0.25 * ( nL - 0.5 ) + 0.3 * ( nM - 0.5 ) );
+  float pq = smoothstep( 0.93 - se0 - flou, 0.93 - se0 + flou, a3.a * 0.45 + a4.a * 0.55 + 0.1 ) * face * ( 1.0 - nu );
+  col = mix( col, uPtCP * 0.55 + col * 0.25, 0.6 * pq ); ru = mix( ru, 0.8, 0.6 * pq ); ptVernis *= 1.0 - 0.5 * pq;
   // Métal terni.
-  float te = uPtC.z * nu * ( 0.75 + 0.5 * gF );
-  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.075, 0.062, 0.05 ) * ( 0.6 + 0.9 * gT ), clamp( te, 0.0, 0.92 ) );
-  roughnessFactor = mix( roughnessFactor, 0.62, te ); ptMetal -= 0.5 * te;
+  float te = clamp( uPtC.z * nu * ( 0.7 + 0.6 * nM ), 0.0, 0.92 );
+  col = mix( col, vec3( 0.085, 0.07, 0.056 ) * ( 0.6 + 0.8 * nG ), te ); ru = mix( ru, 0.55 + 0.2 * nF, te ); ptMetal -= 0.5 * te;
 
-  // Écailles : trois échelles mêlées, donc des plaques de toutes tailles, regroupées, rongées par le grain ; bord ombré.
+  // Éclats de peinture : ils partent des arêtes et des trous, à bord net ; en plein panneau, quelques coups groupés seulement.
   if ( uPtB.w > 0.0 && nu < 0.5 ) {
-    float ec = gL * 0.36 + gM * 0.42 + gC * 0.22 + 0.13 * ( 1.0 - smoothstep( 0.0, 0.035, bord ) ) + 0.1 * ( gF - 0.5 ) + 0.09 * ( gT - 0.5 );
-    float se = 0.79 - 0.3 * uPtB.w, pl = smoothstep( se, se + 0.03, ec ), ma = smoothstep( se - 0.07, se, ec ) * ( 1.0 - pl );
-    diffuseColor.rgb *= 1.0 - 0.35 * ma;
-    diffuseColor.rgb = mix( diffuseColor.rgb, uPtCS * ( 0.45 + 0.9 * mix( gF, gT, 0.5 ) ), pl * 0.92 );
-    roughnessFactor = mix( roughnessFactor, 0.9, pl ); ptVernis *= 1.0 - pl;
+    float pres = exp( - bord * 45.0 ), ec = nM * 0.3 + nF * 0.42 + nG * 0.12 + nL * 0.16 + 0.3 * pres + 0.06 * creux;
+    float se = 0.86 - 0.24 * uPtB.w, pl = ptT( se, 0.012 + 0.3 * px, ec ) * face, au = ptT( se - 0.035, 0.03, ec ) * ( 1.0 - pl );
+    col *= 1.0 - 0.3 * au;
+    col = mix( col, uPtCS * ( 0.45 + 0.9 * nG ), pl * 0.94 ); ru = mix( ru, 0.86, pl ); ptVernis *= 1.0 - pl;
   }
-  // Coulures sombres vers le bas des faces debout.
-  float co = smoothstep( 0.5, 0.82, texture2D( uSurfTex, vec2( ( pP.x + pP.z ) * 4.3, haut * 0.31 ) + 0.13 ).b ) * debout * uPtC.x * smoothstep( 0.25, 0.7, gM );
-  diffuseColor.rgb *= 1.0 - 0.62 * co; roughnessFactor = mix( roughnessFactor, 0.6, 0.6 * co );
-  // Arêtes usées : liseré de largeur très inégale, absent des creux, large là où la main et la tige passent.
-  float us = uPtA.z * smoothstep( 0.5, 0.72, 0.62 * ( 1.0 - smoothstep( 0.0, 0.0015 + 0.017 * gC * gM * uPtA.z, bord ) ) + ( gM - 0.4 ) * 0.7 + ( gT - 0.5 ) * 0.35 ) * step( bord, 0.03 ) * ( 1.0 - creux );
-  // Éraflures couchées le long de l'axe, par paquets.
-  float s = dot( pP, uPtAxe ), t = dot( pP, cross( pN, uPtAxe ) );
-  float er = smoothstep( 0.77, 0.86, texture2D( uSurfTex, vec2( s * 0.55 + t * 0.7, t * 11.0 + s * 0.9 ) + 0.41 ).a ) * 0.8 + smoothstep( 0.8, 0.87, texture2D( uSurfTex, vec2( s * 1.7 - t, t * 31.0 - s * 2.0 ) + 0.07 ).a );
-  er *= uPtA.w * smoothstep( 0.5, 0.68, gM * 0.6 + gL * 0.4 ) * ( 1.0 - creux ) * ( 1.0 - 0.6 * nu );
-  float me = clamp( max( us, er * 0.55 ), 0.0, 1.0 );
-  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.29, 0.28, 0.265 ) * ( 0.7 + 0.6 * gT ), me );
-  roughnessFactor = mix( roughnessFactor, 0.38, me ); ptMetal += 0.75 * me * ( 1.0 - nu ); ptVernis *= 1.0 - me;
+  // Arêtes : la peinture manque par bouts, d'un cheveu à quelques millimètres, puis plus rien.
+  float larg = uPtA.z * ptT( 0.58 - 0.16 * uPtA.z, 0.08, nM * 0.6 + nL * 0.4 ) * ( 0.0012 + 0.008 * nF * nF );
+  float us = ( 1.0 - smoothstep( larg * 0.7 - 0.4 * px, larg + 0.0004 + 0.6 * px, bord + ( nG - 0.5 ) * 0.002 ) ) * step( 0.0004, larg ) * face * ( 1.0 - 0.7 * creux );
+  // Éraflures couchées le long de l'axe, par paquets, jamais partout.
+  float s = dot( P, uPtAxe ), t = dot( P, cross( pN, uPtAxe ) ), u = dot( P, pN );
+  float raie = texture( uPtBruit, vec3( s * 1.3 + t * 0.4, t * 23.0 + s * 1.1, u * 3.0 ) + 0.41 ).a * 0.6 + texture( uPtBruit, vec3( s * 2.1 - t * 0.5, t * 57.0 - s * 2.0, u * 3.0 ) + 0.07 ).a * 0.4;
+  float paquet = ptT( 0.66 - 0.1 * uPtA.w, 0.05, a1.g * 0.45 + a2.b * 0.35 + nL * 0.2 );
+  float er = uPtA.w * paquet * ptT( 0.68, 0.04 + 0.3 * flou, raie ) * face * ( 1.0 - 0.6 * nu ) * ( 1.0 - 0.5 * flou );
+  float me = clamp( max( us, er * 0.6 ), 0.0, 1.0 );
+  col = mix( col, vec3( 0.25, 0.24, 0.225 ) * ( 0.65 + 0.7 * nG ), me ); ru = mix( ru, 0.42, me ); ptMetal += 0.7 * me * ( 1.0 - nu ); ptVernis *= 1.0 - me;
 
-  // Poussière : voile continu dans les creux et sur les dessus, essuyé aux arêtes.
-  float voile = smoothstep( 0.18, 0.72, brume ), frotte = mix( 0.4, 1.0, smoothstep( 0.0, 0.03, bord ) );
-  float po = 1.0 - ( 1.0 - uPtA.x * creux * ( 0.45 + 0.55 * voile ) ) * ( 1.0 - uPtA.y * ( dessus * ( 0.25 + 0.75 * voile ) + 0.16 * voile ) * frotte );
-  po *= 0.86 + 0.28 * gT;
-  // Boue du bas : dégradé rongé par le bruit, plus clair en bas, plus épais sur les dessus et dans les angles.
-  float li = uPtB.y * ( 0.45 + 0.8 * gM + 0.35 * gC ), hb = haut + ( gF - 0.5 ) * 0.07 - 0.1 * creux - 0.07 * dessus;
-  float bo = uPtB.x * ( 1.0 - smoothstep( li * 0.12, li, hb ) ) * ( 0.62 + 0.38 * voile ) * ( 0.8 + 0.4 * gT );
-  bo = clamp( bo + 0.55 * uPtB.x * dessus * smoothstep( 0.42, 0.75, brume + 0.2 * creux ) * ( 1.0 - smoothstep( uPtB.y, uPtB.y * 2.6, haut ) ), 0.0, 0.95 );
-  vec3 cb = uPtCB * mix( 0.42, 1.12, clamp( 0.25 + 0.75 * bo * ( 0.45 + 0.7 * gC ) + 0.35 * ( gT - 0.5 ) - 0.25 * smoothstep( 0.1, 0.45, haut ), 0.0, 1.0 ) );
-  diffuseColor.rgb = mix( diffuseColor.rgb, uPtCP * ( 0.72 + 0.5 * gT ), clamp( po, 0.0, 0.9 ) );
-  diffuseColor.rgb = mix( diffuseColor.rgb, cb, bo );
-  float ma2 = clamp( max( po, bo ), 0.0, 1.0 );
-  roughnessFactor = mix( roughnessFactor, 0.94, ma2 ); ptVernis *= 1.0 - ma2; ptMetal -= ma2; sDelta *= 1.0 + 2.5 * bo;
+  // Encrassement gras des vieilles peintures : film brun foncé, bord mangé par le grain ; il part des plis et du bas des faces.
+  if ( uPtFin.z > 0.0 && nu < 0.5 ) {
+    float tr1 = texture( uPtBruit, vec3( s * 0.7 + t * 0.3, t * 6.0 + s, u * 6.0 ) + 0.63 ).b, pres = max( exp( - bord * 9.0 ) * step( bord, 0.9 ), creux );   // traînées dans l'axe, serrées vers les bords et les plis
+    float en = tr1 * 0.24 + nM * 0.18 + nF * 0.24 + nL * 0.22 + nG * 0.12 + 0.26 * pres + 0.07 * smoothstep( 0.1, -0.8, pN.y );
+    float ks = 0.86 - 0.3 * uPtFin.z, ke = smoothstep( ks - 0.1 - 0.1 * flou, ks + 0.08 + 0.1 * flou, en ) * face;
+    col = mix( col, col * vec3( 0.36, 0.48, 0.46 ) + vec3( 0.011, 0.008, 0.0055 ) * ( 0.6 + 0.8 * nG ), 0.85 * ke ); ru = mix( ru, 0.5 + 0.3 * nF, ke ); ptVernis *= 1.0 - 0.75 * ke;
+  }
 
-  // Graisse : autour des foyers, coulée vers le bas ; sombre et luisante, la poussière s'y colle.
+  // Mains, gants et frottements : traces sombres et mates le long des chants, au bord des trous ; la peinture reste dessous.
+  if ( uPtC.w > 0.0 && nu < 0.5 ) {
+    float pr = exp( - bord * 22.0 ) * step( bord, 0.5 ), ma = ptT( 0.8 - 0.42 * pr - 0.05 * uPtC.w, 0.05 + 0.1 * flou, nM * 0.35 + nF * 0.4 + nL * 0.25 );
+    float tr = texture( uPtBruit, vec3( dot( P, vec3( 0.55, 0.75, 0.37 ) ) * 3.1, dot( P, vec3( -0.8, 0.36, 0.48 ) ) * 29.0, dot( P, vec3( 0.23, -0.56, 0.8 ) ) * 29.0 ) ).a;
+    ma *= uPtC.w * ( 0.35 + 0.65 * ptT( 0.5, 0.12 + 0.3 * flou, tr * 0.7 + nG * 0.3 ) ) * face;
+    col = mix( col, col * 0.46 + vec3( 0.012, 0.0095, 0.0075 ), clamp( ma, 0.0, 0.75 ) ); ru = mix( ru, 0.62, ma ); ptVernis *= 1.0 - 0.7 * ma;
+  }
+
+  // Crasse brune tassée dans les plis, au ras des boulons et des cordons.
+  float cr = uPtA.x * creux * creux * ( 0.55 + 0.45 * nM );
+  float kc = 0.9 * smoothstep( 1.0 - clamp( cr, 0.0, 0.95 ) - 0.3 - flou, 1.0 - clamp( cr, 0.0, 0.95 ) + 0.1 + flou, nF * 0.5 + nG * 0.5 ) * step( 0.01, cr );
+  col = mix( col, mix( vec3( 0.024, 0.019, 0.015 ), uPtCP * 0.45, 0.35 * nG ), kc ); ru = mix( ru, 0.82, kc ); ptVernis *= 1.0 - kc; ptMetal -= kc;
+
+  // Coulures : nées d'un boulon, d'un raccord ou d'un rebord, en filets fins vers le bas ; brunes, ou grasses et luisantes.
+  float fil = texture( uPtBruit, vec3( P.x * 13.0, P.y * 0.5, P.z * 13.0 ) + 0.19 ).r * 0.6 + texture( uPtBruit, vec3( ( P.x + 0.7 * P.z ) * 31.0, P.y * 0.9, ( P.z - 0.7 * P.x ) * 31.0 ) ).g * 0.4;
+  float co = debout * uPtC.x * smoothstep( 0.08, 0.3, max( v1.g, v2.g * 0.8 ) * ( 0.15 + 1.4 * smoothstep( 0.42, 0.68, fil ) ) ), gros = ptT( 0.55, 0.06, nL );
+  col = mix( col, mix( vec3( 0.045, 0.031, 0.021 ), vec3( 0.013, 0.01, 0.0075 ), gros ), clamp( co * 0.9, 0.0, 0.85 ) );
+  ru = mix( ru, mix( 0.75, 0.3, gros ), clamp( co, 0.0, 1.0 ) ); ptVernis *= 1.0 - 0.8 * clamp( co, 0.0, 1.0 ); ptMetal -= 0.6 * co;
+
+  // Bas de la machine : acier brun-noir gras et humide, que la boue ne fait que tacher. Teinte loin de celle du plancher.
+  float li = uPtB.y * ( 0.6 + 0.8 * nM ), hb = haut + ( nF - 0.5 ) * 0.05, bas = uPtB.x * ( 1.0 - smoothstep( li * 0.55, li * 1.05, hb ) );
+  float hum = ptT( 0.52, 0.08, a1.r * 0.5 + a2.b * 0.3 + nF * 0.2 );
+  float gras = clamp( bas * ( 0.72 + 0.45 * ( nF - 0.3 ) ), 0.0, 0.93 ) * ( 1.0 - 0.75 * us );
+  col = mix( col, mix( vec3( 0.03, 0.023, 0.016 ), vec3( 0.013, 0.0105, 0.008 ), hum ) * ( 0.65 + 0.7 * nG ), gras ); ru = mix( ru, mix( 0.66, 0.34, hum ), gras ); ptVernis *= 1.0 - 0.6 * gras; ptMetal -= 0.7 * gras;
+
+  // Dépôts à plat : amassés au pied de ce qui se dresse et dans les coins, grain par grain ; presque rien au milieu.
+  float gr = nF * 0.3 + a3.a * 0.3 + a4.a * 0.4, pied = max( v1.b, v2.b * 0.9 );
+  float amas = ptT( 0.86, 0.22, pied * 0.62 + creux * 0.2 + ( nM - 0.5 ) * 0.7 + ( nL - 0.5 ) * 0.5 + 0.08 );
+  float de = dessus * uPtA.y * ( 0.26 + 0.85 * amas ) * mix( 0.35, 1.0, smoothstep( 0.0, 0.012, bord ) ) * ( 1.0 - 0.5 * bas );
+  float po = smoothstep( 0.97 - de - flou, 0.97 - de + flou, gr + 0.17 ) * step( 0.01, de );
+  col = mix( col, uPtCP * ( 0.6 + 0.6 * a4.a ), clamp( po, 0.0, 0.88 ) * 0.9 );
+  // Boue humide : plaques à bord franc sur les plats du bas et dans les angles, éclaboussures rares sur les flancs.
+  float bz = uPtB.x * ( 1.0 - smoothstep( uPtB.y * 0.8, uPtB.y * 2.2, hb ) );
+  float bo = bz * ( dessus * ptT( 0.63 - 0.16 * bz, 0.035 + 0.1 * flou, nM * 0.45 + nF * 0.35 + pied * 0.14 + nG * 0.06 ) + debout * ptT( 0.74 - 0.1 * creux - 0.1 * bas, 0.025 + 0.1 * flou, nF * 0.6 + a2.g * 0.3 + nG * 0.1 ) * ( 0.3 + 0.7 * bas ) );
+  bo = clamp( bo * 1.1, 0.0, 0.93 );
+  col = mix( col, uPtCB * mix( 1.0, 0.45, hum ) * ( 0.6 + 0.7 * nG ), bo );
+  float dep = clamp( max( po, bo ), 0.0, 1.0 );
+  ru = mix( ru, mix( 0.94, 0.5, bo * hum ), dep ); ptVernis *= 1.0 - dep; ptMetal -= dep; sDelta *= 1.0 + 2.0 * bo;
+
+  // Graisse des foyers (mandrin, paliers, joints) : au creux et en coulées, film qui laisse voir la peinture ; empâtée au pli seulement.
   float gg = 0.0;
-  for ( int i = 0; i < 6; i ++ ) { vec3 d = pP - uPtF[ i ].xyz; d.y *= d.y < 0.0 ? 0.6 : 1.25; gg = max( gg, 1.0 - length( d ) / max( uPtF[ i ].w, 1e-3 ) ); }
-  float gr = smoothstep( 0.36, 0.72, 0.95 * max( gg, 0.0 ) + 0.28 * creux * step( 0.01, uPtB.z ) + ( brume - 0.5 ) * 1.1 + 0.16 * co ) * min( uPtB.z * 1.3, 0.94 );
-  diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.013, 0.010, 0.007 ), vec3( 0.06, 0.047, 0.033 ), smoothstep( 0.45, 0.8, gT * 0.6 + gC * 0.4 ) ), gr );
-  roughnessFactor = mix( roughnessFactor, 0.24 + 0.4 * gF, gr ); ptVernis *= 1.0 - gr; ptMetal -= gr;
+  for ( int i = 0; i < 6; i ++ ) { vec3 d = P - uPtF[ i ].xyz; d.y *= d.y < 0.0 ? 0.6 : 1.25; gg = max( gg, 1.0 - length( d ) / max( uPtF[ i ].w, 1e-3 ) ); }
+  gg = max( gg, 0.0 );
+  float gs = uPtB.z * step( 0.001, gg ) * ptT( 0.86, 0.05 + 0.15 * flou, 0.55 * gg + 0.5 * creux + 0.75 * mix( nM, fil, 0.6 * debout ) + 0.25 * ( nF - 0.5 ) );
+  gs = clamp( max( gs, 0.8 * uPtB.z * ptT( 0.52, 0.06 + 0.2 * flou, max( v1.a, v2.a * 0.8 ) + 0.55 * ( nM - 0.5 ) + 0.2 * ( nF - 0.5 ) ) ), 0.0, 1.0 );
+  float pate = creux * ptT( 0.5, 0.1, nF );
+  col = mix( col, mix( col * 0.26 + vec3( 0.006, 0.0045, 0.003 ), mix( vec3( 0.012, 0.009, 0.006 ), vec3( 0.045, 0.034, 0.023 ), nG * nG ), pate ), gs );
+  ru = mix( ru, 0.26 + 0.3 * nF, gs ); ptVernis *= 1.0 - 0.7 * gs; ptMetal -= gs * pate;
+  diffuseColor.rgb = col; roughnessFactor = clamp( ru, 0.04, 1.0 );
 }`;
 
-function injecter(s, e) {
+const NON_PEINT = /^(stmBoyau|cream|urethane|plastic|laiton|brass|zinc|steel|vis-|raccord)/i;
+function injecter(s, e, fin) {
   if (!s.fragmentShader.includes('vec3 sP = vSurfP;')) return;   // matière fantôme, sans relief
-  Object.assign(s.uniforms, e.uniforms);
+  Object.assign(s.uniforms, e.uniforms, { uPtFin: fin });
   s.vertexShader = s.vertexShader.replace('#include <common>', VERT_PARS).replace('#include <project_vertex>', VERT);
-  s.fragmentShader = (s.fragmentShader.includes('varying vec4 vUsure;') ? '#define PT_BORD\n' : '') + s.fragmentShader.replace('void main() {', `${FRAG_PARS}\nvoid main() {`)
+  s.fragmentShader = (s.fragmentShader.includes('varying vec4 vUsure;') ? '#define PT_BORD\n' : '') + (s.fragmentShader.includes('float usCC') ? '#define PT_USURE\n' : '') + s.fragmentShader.replace('void main() {', `${FRAG_PARS}\nvoid main() {`)
     .replace('#include <metalnessmap_fragment>', `${FRAG}\n#include <metalnessmap_fragment>`)
-    .replace('#include <normal_fragment_begin>', 'metalnessFactor = clamp( metalnessFactor + ptMetal, 0.0, 1.0 );\n#include <normal_fragment_begin>')
+    .replace('#include <normal_fragment_begin>', 'metalnessFactor = clamp( mix( metalnessFactor, metalness, ptNet ) + ptMetal, 0.0, 1.0 );\n#include <normal_fragment_begin>')
     .replace('#include <lights_fragment_begin>', '#ifdef USE_CLEARCOAT\n  material.clearcoat *= clamp( ptVernis, 0.0, 1.0 );\n#endif\n#include <lights_fragment_begin>');
 }
 /**
@@ -180,19 +232,19 @@ export function enveloppe(m, cleProg, ajout) {
 const FAITES = new Map(), SERIES = new Map(), C = (h) => new THREE.Color(h);
 /**
  * Patine les pièces déjà posées dans un même parent. reglages : { cle, defaut, pieces: { repère: réglages }, foyers: [[x, y, z, rayon], …]
- * (six au plus, m, repère du parent), axe: [x, y, z] des éraflures, sauf: test sur le nom des matières laissées telles quelles }.
+ * (six au plus, m, repère du parent), axe: [x, y, z] des éraflures, matieres: { nom de matière: { fine, encrasse } }, sauf: test sur le nom des matières laissées telles quelles }.
  */
-export function patiner(objets, { cle, defaut = {}, pieces = {}, foyers = [], axe = [1, 0, 0], sauf = null }) {
+export function patiner(objets, { cle, defaut = {}, pieces = {}, foyers = [], axe = [1, 0, 0], sauf = null, matieres = {} }) {
   const ref = objets[0]?.parent; if (!ref) return;
   let haut = ref; while (haut.parent) haut = haut.parent;
   haut.updateMatrixWorld(true);
-  const vol = volumeCreux(objets.filter((o) => o.userData.partRef != null), ref); if (!vol) return;
+  const vol = volume(objets, ref); if (!vol) return;
   const inv = new THREE.Matrix4().copy(ref.matrixWorld).invert(), F = Array.from({ length: 6 }, (_, i) => new THREE.Vector4(...(foyers[i] || [0, -99, 0, 0.001]))), A = new THREE.Vector3(...axe).normalize();
   objets.forEach((p, rang) => {
     const g = { ...NEUTRE, ...defaut, ...pieces[p.userData.partRef] }, repos = inv.clone().multiply(p.matrixWorld), M = new THREE.Matrix4();
     const valeurs = {
-      uPtVol: vol.tex, uPtMin: vol.min, uPtInv: vol.inv, uPtAxe: A, uPtF: F, uPtA: new THREE.Vector4(g.creux, g.dessus, g.aretes, g.eraflures), uPtB: new THREE.Vector4(g.boue, g.hautBoue, g.graisse, g.ecailles),
-      uPtC: new THREE.Vector4(g.coulures, g.lustre, g.terni, 0), uPtCP: C(g.poussiere), uPtCB: C(g.teinteBoue), uPtCS: C(g.sousPeinture),
+      uPtFin: null, uPtVol: vol.tex, uPtBruit: bruit(), uPtMin: vol.min, uPtInv: vol.inv, uPtAxe: A, uPtF: F, uPtA: new THREE.Vector4(g.creux, g.dessus, g.aretes, g.eraflures), uPtB: new THREE.Vector4(g.boue, g.hautBoue, g.graisse, g.ecailles),
+      uPtC: new THREE.Vector4(g.coulures, g.lustre, g.terni, g.mains), uPtCP: C(g.poussiere), uPtCB: C(g.teinteBoue), uPtCS: C(g.sousPeinture),
     };
     // Une série d'uniformes par pièce, reprise d'une ouverture à l'autre (les programmes déjà compilés la gardent).
     const k0 = `${cle}|${rang}`; let e = SERIES.get(k0);
@@ -203,14 +255,16 @@ export function patiner(objets, { cle, defaut = {}, pieces = {}, foyers = [], ax
     }
     e.piece = p; e.repos = repos;
     if (rang === 0 && e.uniforms.uPtVol.value) e.uniforms.uPtVol.value.dispose();
-    for (const n in valeurs) e.uniforms[n].value = valeurs[n];
+    for (const n in valeurs) if (n !== 'uPtFin') e.uniforms[n].value = valeurs[n];
     p.traverse((o) => {
       const m = o.material;
       // Objets hors liste (boyaux et leurs attaches) : seules leurs tôles peintes sont patinées.
       if (p.userData.partRef == null && !/^(red|black|umBlue|grey|rouge|noir)/i.test(m?.name || '')) return;
       if (!o.isMesh || Array.isArray(m) || !m.isMeshStandardMaterial || !m.userData.fin || m.map || m.transparent || SOUPLE.test(m.name) || sauf?.test(m.name)) return;
-      const k = `${k0}|${m.uuid}`; let n = FAITES.get(k);
-      if (!n) { n = m.clone(); withFinish(n, typeof m.userData.fin === 'string' ? m.userData.fin : 'paint', typeof m.userData.fin === 'string' ? null : m.userData.fin); enveloppe(n, 'patine', (s) => injecter(s, e)); FAITES.set(k, n); }
+      const k = `${k0}|${m.uuid}`, q = { ...g, ...matieres[m.name] }; let n = FAITES.get(k);
+      if (!n) { n = m.clone(); withFinish(n, typeof m.userData.fin === 'string' ? m.userData.fin : 'paint', typeof m.userData.fin === 'string' ? null : m.userData.fin); enveloppe(n, 'patine', (s) => injecter(s, e, n.userData.ptFin)); FAITES.set(k, n); }
+      (n.userData.ptFin ??= { value: new THREE.Vector3() })
+        .value.set(q.fine, NON_PEINT.test(m.name) || /^(rubber|plastic|chrome)$/.test(m.userData.fin) || m.metalness >= 0.5 ? 0 : 1, q.encrasse);
       o.material = n;
     });
   });

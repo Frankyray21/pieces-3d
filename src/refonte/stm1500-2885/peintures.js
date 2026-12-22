@@ -89,17 +89,18 @@ export const PATINE = (pose) => {
   return {
     cle: '2885', axe: O.dir([1, 0, 0]),
     foyers: [P([-40, 1235, 0], 0.25), P([420, 1235, 0], 0.18), P([200, 1290, -330], 0.3), M([-600, 1235, 0], 0.32), O.m([0, 560, 0]).concat(0.4), P([150, 1010, 330], 0.25)],
-    defaut: { creux: 0.42, dessus: 0.42, poussiere: 0x65523a, graisse: 0.8, aretes: 0.75, eraflures: 0.6, ecailles: 0.4, sousPeinture: 0x6b4226, coulures: 0.7, lustre: 0.95, terni: 0.75 },
+    defaut: { creux: 0.8, dessus: 0.7, poussiere: 0x55452f, fine: 0.45, encrasse: 0.75, graisse: 0.8, aretes: 0.75, eraflures: 0.6, ecailles: 0.36, sousPeinture: 0x5a3822, coulures: 0.85, lustre: 0.9, terni: 0.75, mains: 0.8 },
     pieces: {
-      9: { creux: 0.7, dessus: 0.25, ecailles: 0.18, sousPeinture: 0x4a3226, eraflures: 0.45 }, 10: { creux: 0.4, dessus: 0.35, graisse: 0.2, ecailles: 0.62, sousPeinture: 0x8a6243 }, 11: { eraflures: 1, aretes: 1 },
-      2: { creux: 0.25, ecailles: 0.3 },
-      1: { boue: 0.8, hautBoue: 0.26, teinteBoue: 0x6e583a, dessus: 0.42, ecailles: 0.4 }, 4: { boue: 0.6, hautBoue: 0.3, teinteBoue: 0x6e583a, dessus: 0.45, ecailles: 0.35 }, 5: { boue: 0.4, hautBoue: 0.6, teinteBoue: 0x6a5539, dessus: 0.55 },
-      18: { boue: 0.45, hautBoue: 0.6, teinteBoue: 0x6a5539, dessus: 0.55 }, 12: { dessus: 0.65 }, 14: { boue: 0.35, hautBoue: 0.6, teinteBoue: 0x75603f, ecailles: 0.35 },
+      9: { encrasse: 0.3, creux: 0.9, dessus: 0.45, fine: 0.25, ecailles: 0.18, sousPeinture: 0x4a3226, eraflures: 0.45 }, 10: { encrasse: 0.4, creux: 0.6, dessus: 0.5, graisse: 0.2, ecailles: 0.5, sousPeinture: 0x7a5236, mains: 0.5 }, 11: { eraflures: 1, aretes: 1 },
+      2: { creux: 0.6, ecailles: 0.3 },
+      // Assise : acier brun-noir gras, arêtes polies, boue sombre à plat (vue arrière, vue de côté).
+      1: { boue: 0.95, hautBoue: 0.32, teinteBoue: 0x453622, dessus: 0.65, ecailles: 0.36, aretes: 1, mains: 0 }, 4: { boue: 0.75, hautBoue: 0.42, teinteBoue: 0x453622, dessus: 0.75, ecailles: 0.32, aretes: 1, mains: 0 }, 5: { boue: 0.6, hautBoue: 0.6, teinteBoue: 0x453622, dessus: 0.75 },
+      18: { boue: 0.6, hautBoue: 0.6, teinteBoue: 0x453622, dessus: 0.75 }, 12: { dessus: 0.8 }, 14: { boue: 0.5, hautBoue: 0.5, teinteBoue: 0x453622, ecailles: 0.32 },
     },
     sauf: /^(chrome|boue|acier-2885)/,
   };
 };
 export const PATINE_PLACE = {
-  cle: '2885-place', defaut: { creux: 0.6, dessus: 0.5, poussiere: 0x75654c, boue: 0.7, hautBoue: 0.24, teinteBoue: 0x6e583a, aretes: 0.7, eraflures: 0.5, ecailles: 0.42, sousPeinture: 0x5e402a, coulures: 0.65, lustre: 0.85, terni: 0.55 },
-  pieces: { 3: { ecailles: 0 } }, sauf: /^chrome/,
+  cle: '2885-place', defaut: { creux: 0.95, dessus: 0.8, poussiere: 0x625239, fine: 0.9, encrasse: 0.6, boue: 0.85, hautBoue: 0.24, teinteBoue: 0x483823, aretes: 0.75, eraflures: 0.55, ecailles: 0.38, sousPeinture: 0x4e3524, coulures: 0.85, lustre: 0.85, terni: 0.55, mains: 0.75 },
+  pieces: { 3: { ecailles: 0, dessus: 0.65, fine: 0.4 } }, sauf: /^chrome/,
 };

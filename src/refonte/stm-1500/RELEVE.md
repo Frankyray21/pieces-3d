@@ -83,4 +83,4 @@ Branchements d'après le schéma hydraulique de la page 4.14 (`pages/P096.webp`)
 - Câble enroulé sur le tambour : diamètre ¼ po, un seul rang visible.
 
 ## Patine
-Machine neuve, à peine sale : lustre inégal, un peu de poussière dans les angles et le long des cordons, un peu de boue sous les patins (`index.js`, couche de `_machines/patine.js`). Supposé.
+Machine neuve, à peine sale : lustre inégal, crasse fine au fond des plis et le long des cordons, bas des patins gras ; toits et mât sans tache (`index.js`, couche de `_machines/patine.js`). Supposé.

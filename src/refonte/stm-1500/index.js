@@ -11,12 +11,12 @@ const NEUVE = (opts) => {
   return {
     cle: `stm-1500-${opts?.incl || 0}`, axe: [c, s, 0],
     foyers: [[-0.06, 1.235], [0.42, 1.235]].map(([x, y]) => { const [X, Y] = tourne([x * 1000, y * 1000], opts?.incl || 0); return [X / 1000, Y / 1000, 0, 0.13]; }),
-    defaut: { creux: 0.42, dessus: 0.09, poussiere: 0x6f6a64, graisse: 0.5, lustre: 0.65, coulures: 0.12 },
-    pieces: { 1: { creux: 0.4, dessus: 0.24, boue: 0.5, hautBoue: 0.1, teinteBoue: 0x6b645a }, 4: { creux: 0.4, dessus: 0.22 } },
+    defaut: { creux: 0.5, dessus: 0.05, poussiere: 0x5a554e, fine: 0.16, graisse: 0.35, lustre: 0.8, coulures: 0 },
+    pieces: { 1: { creux: 0.55, dessus: 0.3, boue: 0.35, hautBoue: 0.07, teinteBoue: 0x4c463d }, 4: { creux: 0.55, dessus: 0.2 } },
     sauf: /^chrome/,
   };
 };
-const PLACE_NEUVE = { cle: 'stm-1500-place', defaut: { creux: 0.4, dessus: 0.1, poussiere: 0x6f6a64, boue: 0.4, hautBoue: 0.1, teinteBoue: 0x6b645a, lustre: 0.6, coulures: 0.12 }, sauf: /^chrome/ };
+const PLACE_NEUVE = { cle: 'stm-1500-place', defaut: { creux: 0.5, dessus: 0.05, poussiere: 0x5a554e, fine: 0.16, boue: 0.35, hautBoue: 0.07, teinteBoue: 0x4c463d, lustre: 0.8 }, sauf: /^chrome/ };
 
 export default { ...console_, ...foreuse, P010: avecPatine(foreuse.P010, NEUVE), P002: avecPatine(foreuse.P002, PLACE_NEUVE, ['2', '3']) };
 export const refonte = {

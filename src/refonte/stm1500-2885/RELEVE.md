@@ -56,5 +56,5 @@ Tracés calculés d'avance : `traces.js` ; après un changement, `node src/refon
 - Aucune.
 
 ## Patine
-Couche de `_machines/patine.js` (poussière des creux, boue du bas, graisse des foyers, arêtes, éraflures, écailles) : peinture partie en plaques inégales sur rouille ocre, terre sur l'assise et les vérins, plancher brun-jaune d'une seule famille de teinte (quatre photos). Réglages : `peintures.js`, `ensemble.js`.
+Couche de `_machines/patine.js` (volume des plis, pieds, coulures et huile de `_patine/volume.js` ; elle remplace l'usure du site sur les peintures) : rouge foncé encrassé, éclats le long des arêtes, assise et treuil en acier brun-noir gras à arêtes polies, boue sombre à plat, plancher brun-jaune sec (quatre photos). Réglages : `peintures.js`, bois : `ensemble.js`.
 Dosages réglés à l'œil d'après les photos ; console et groupe : même état que la foreuse, supposé là où aucune photo ne les montre.

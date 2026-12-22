@@ -66,18 +66,18 @@ export const PATINE = (pose) => {
   return {
     cle: '2877', axe: O.dir([1, 0, 0]),
     foyers: [P([-40, 1235, 0], 0.26), P([420, 1235, 0], 0.22), P([150, 1010, 330], 0.34), M([-600, 1235, 0], 0.34), O.m([0, 560, 0]).concat(0.55), P([200, 1290, -330], 0.3)],
-    defaut: { creux: 0.62, dessus: 0.34, poussiere: 0x5b4633, graisse: 0.95, aretes: 0.75, eraflures: 0.5, ecailles: 0.34, sousPeinture: 0x4a3022, coulures: 0.7, lustre: 1, terni: 0.8 },
+    defaut: { creux: 0.9, dessus: 0.65, poussiere: 0x4e3d2c, fine: 0.6, encrasse: 0.7, graisse: 0.95, aretes: 0.75, eraflures: 0.5, ecailles: 0.32, sousPeinture: 0x4a3022, coulures: 0.85, lustre: 0.9, terni: 0.8, mains: 0.8 },
     pieces: {
-      9: { creux: 0.7, dessus: 0.22, ecailles: 0.2, eraflures: 0.4 }, 11: { dessus: 0.45, eraflures: 0.9, aretes: 1 },
-      1: { boue: 0.8, hautBoue: 0.32, teinteBoue: 0x72573a, dessus: 0.5, ecailles: 0.45, sousPeinture: 0x6a4427 }, 4: { boue: 0.6, hautBoue: 0.35, teinteBoue: 0x72573a, dessus: 0.45, ecailles: 0.5, sousPeinture: 0x6e4727 },
-      14: { boue: 0.5, hautBoue: 0.5, teinteBoue: 0x72573a, ecailles: 0.4, sousPeinture: 0x6a4427 }, 10: { creux: 0.45, dessus: 0.2, graisse: 0.2, ecailles: 0.22 },
+      9: { encrasse: 0.35, dessus: 0.45, ecailles: 0.2, eraflures: 0.4, fine: 0.4 }, 11: { dessus: 0.7, eraflures: 0.9, aretes: 1, ecailles: 0.45 },
+      1: { boue: 0.95, hautBoue: 0.34, teinteBoue: 0x4b3827, dessus: 0.6, ecailles: 0.4, sousPeinture: 0x553620, aretes: 0.9, mains: 0 }, 4: { boue: 0.75, hautBoue: 0.4, teinteBoue: 0x4b3827, dessus: 0.65, ecailles: 0.42, sousPeinture: 0x5a3a22, mains: 0 },
+      14: { boue: 0.6, hautBoue: 0.5, teinteBoue: 0x4b3827, ecailles: 0.35, sousPeinture: 0x553620 }, 10: { encrasse: 0.3, creux: 0.6, dessus: 0.35, graisse: 0.2, ecailles: 0.26, mains: 0.5 },
     },
     sauf: /^(chrome|glissiere|tige|tube)/,
   };
 };
 export const PATINE_PLACE = {
-  cle: '2877-place', defaut: { creux: 0.55, dessus: 0.45, poussiere: 0x6f6250, boue: 0.7, hautBoue: 0.25, teinteBoue: 0x72573a, aretes: 0.7, eraflures: 0.5, ecailles: 0.38, sousPeinture: 0x4d382c, coulures: 0.6, lustre: 0.85, terni: 0.5 },
-  pieces: { 3: { ecailles: 0, dessus: 0.35 } }, sauf: /^chrome/,
+  cle: '2877-place', defaut: { creux: 0.95, dessus: 0.8, poussiere: 0x5f5140, fine: 0.9, encrasse: 0.6, boue: 0.85, hautBoue: 0.24, teinteBoue: 0x4b3a29, aretes: 0.75, eraflures: 0.6, ecailles: 0.36, sousPeinture: 0x432f25, coulures: 0.85, lustre: 0.85, terni: 0.55, mains: 0.75 },
+  pieces: { 3: { ecailles: 0, dessus: 0.6, fine: 0.4, coulures: 0.7 } }, sauf: /^chrome/,
 };
-/** Madriers brun-jaune, passages mouillés presque noirs (photos 1 à 3). */
-export const BOIS = { nom: 'planches-2877', teinte: 0x86693f, uni: 0.75, clarte: 0.92, contraste: 0.6, passage: 0.5, crasse: 0x4d3a22, eau: 0.6, rugosite: 0.72 };
+/** Madriers brun-jaune, passages mouillés presque noirs, miettes de boue ocre (photos 1 à 5). */
+export const BOIS = { nom: 'planches-2877', teinte: 0x826038, uni: 0.75, clarte: 0.92, contraste: 0.8, passage: 0.5, crasse: 0x3f2c19, eau: 0.85, taches: 0.6, boue: 0.35, ocre: 0x725332, rugosite: 0.8 };

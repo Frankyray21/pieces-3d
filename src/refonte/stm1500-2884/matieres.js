@@ -89,24 +89,26 @@ export function boue(plages, pas = 0.009, ep = 0.007) {
 }
 
 // ------------------------------------------------------------------ patine (60900 à 60902)
-/** Tête rouge vif sous la poussière, poutre et table sombres, châssis enseveli dans la boue sèche, plus épaisse et plus pâle en bas. */
+/** Tête presque toute rouge vif, moteur beige taché, poutre et table sombres, châssis en acier brun-noir gras, boue sur les plats du bas. */
 export const PATINE = (pose) => {
   const O = outilsPose(pose), P = (q, r) => [...O.m(O.tete(q)), r], M = (q, r) => [...O.m(O.mat(q)), r];
   return {
     cle: '2884', axe: [1, 0, 0],
     foyers: [P([-50, 1235, 0], 0.27), P([420, 1235, 0], 0.2), P([200, 1290, -330], 0.25), M([-600, 1235, 0], 0.3), [0, 0.45, 0, 0.45], P([200, 1000, 0], 0.36)],
-    defaut: { creux: 0.7, dessus: 0.5, poussiere: 0x7d705e, graisse: 0.85, aretes: 0.6, eraflures: 0.45, ecailles: 0.3, sousPeinture: 0x4a3326, coulures: 0.75, lustre: 0.95, terni: 0.85 },
+    defaut: { creux: 0.9, dessus: 0.8, poussiere: 0x5f5342, fine: 0.4, encrasse: 0.5, graisse: 0.8, aretes: 0.6, eraflures: 0.5, ecailles: 0.28, sousPeinture: 0x4a3326, coulures: 0.85, lustre: 0.9, terni: 0.85, mains: 0.6 },
     pieces: {
-      9: { creux: 0.75, dessus: 0.62, poussiere: 0x857b6d, ecailles: 0.14, coulures: 0.6, eraflures: 0.5, aretes: 0.75 }, 11: { dessus: 0.65, eraflures: 0.8, aretes: 0.8 }, 2: { dessus: 0.6, coulures: 0.9, graisse: 0.6 },
-      1: { boue: 0.85, hautBoue: 0.27, teinteBoue: 0x84745c, dessus: 0.42, creux: 0.45, poussiere: 0x625440 }, 4: { boue: 0.7, hautBoue: 0.34, teinteBoue: 0x7b6a52, dessus: 0.5, poussiere: 0x625440 }, 5: { boue: 0.7, hautBoue: 0.75, teinteBoue: 0x7b6b53 }, 18: { boue: 0.5, hautBoue: 0.6 },
-      10: { ecailles: 0.55, sousPeinture: 0x7a4a24, dessus: 0.4 }, 3: { ecailles: 0.4, sousPeinture: 0x6e452a },
+      // Tête rouge vif : poussière aux plis et sur les dessus, quelques coulures de graisse (60901, 60902).
+      9: { encrasse: 0.12, creux: 0.85, dessus: 0.6, fine: 0.14, poussiere: 0x6b6152, ecailles: 0.05, coulures: 0.8, eraflures: 0.25, aretes: 0.5, graisse: 0.55, mains: 0.35 }, 11: { dessus: 0.85, eraflures: 0.8, aretes: 0.8 }, 2: { dessus: 0.85, coulures: 1, graisse: 0.7, mains: 0.8 },
+      1: { boue: 0.95, hautBoue: 0.36, teinteBoue: 0x584a37, dessus: 0.8, poussiere: 0x51452f, aretes: 0.9, mains: 0 }, 4: { boue: 0.8, hautBoue: 0.4, teinteBoue: 0x584a37, dessus: 0.8, poussiere: 0x51452f, mains: 0 }, 5: { boue: 0.75, hautBoue: 0.8, teinteBoue: 0x584a37, mains: 0 }, 18: { boue: 0.6, hautBoue: 0.6, teinteBoue: 0x584a37 },
+      10: { ecailles: 0.5, sousPeinture: 0x6a3f1e, dessus: 0.6 }, 3: { ecailles: 0.36, sousPeinture: 0x5e3b25 },
     },
+    matieres: { '2884-moteur': { fine: 0.6, encrasse: 0.85 } },   // moteur beige taché de graisse (60901)
     sauf: /^(chrome|boue)/,
   };
 };
 export const PATINE_PLACE = {
-  cle: '2884-place', defaut: { creux: 0.6, dessus: 0.55, poussiere: 0x7d705e, boue: 0.85, hautBoue: 0.32, teinteBoue: 0x84735a, aretes: 0.6, eraflures: 0.45, ecailles: 0.3, sousPeinture: 0x4d382c, coulures: 0.7, lustre: 0.85, terni: 0.6 },
-  pieces: { 3: { ecailles: 0.12 } }, sauf: /^chrome/,
+  cle: '2884-place', defaut: { creux: 0.95, dessus: 0.9, poussiere: 0x685c4a, fine: 0.9, encrasse: 0.6, boue: 0.9, hautBoue: 0.28, teinteBoue: 0x584a37, aretes: 0.7, eraflures: 0.55, ecailles: 0.34, sousPeinture: 0x432f25, coulures: 0.9, lustre: 0.85, terni: 0.6, mains: 0.8 },
+  pieces: { 3: { ecailles: 0.14, dessus: 0.75, fine: 0.5 } }, sauf: /^chrome/,
 };
-/** Larges madriers brun-roux, mouillés, à boue écrasée (60900 à 60902). */
-export const BOIS = { nom: 'planches-2884', teinte: 0x7b5936, uni: 0.72, clarte: 0.86, contraste: 0.55, passage: 0.6, crasse: 0x55432e, eau: 0.6, rugosite: 0.74 };
+/** Larges madriers brun-roux, mouillés, à miettes de boue écrasées (60900 à 60902). */
+export const BOIS = { nom: 'planches-2884', teinte: 0x745234, uni: 0.72, clarte: 0.76, contraste: 0.8, passage: 0.45, crasse: 0x40301f, eau: 0.85, taches: 0.6, boue: 0.4, ocre: 0x75562f, rugosite: 0.8 };

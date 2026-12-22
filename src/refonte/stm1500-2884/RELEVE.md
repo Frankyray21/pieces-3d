@@ -55,5 +55,5 @@ Tracés calculés d'avance : `traces.js` ; après un changement, `node src/refon
 - Boîtes à crochets du traîneau, valve de la plaque, davantage de boyaux au sol : non modélisés, branchement inconnu.
 
 ## Patine
-Couche de `_machines/patine.js` (poussière des creux, boue du bas, graisse des foyers, arêtes, éraflures, écailles) : tête rouge vif sous la poussière, poutre et table sombres, boue sèche plus pâle et plus épaisse au bas du châssis, larges madriers brun-roux (60900 à 60902). Réglages : `matieres.js`.
+Couche de `_machines/patine.js` (volume des plis, pieds, coulures et huile de `_patine/volume.js` ; elle remplace l'usure du site sur les peintures) : tête presque toute rouge vif (poussière aux plis et sur les dessus, quelques coulures de graisse), moteur beige taché, poutre et table sombres, châssis brun-noir gras à boue seulement sur les plats du bas, larges madriers brun-roux mouillés (60900 à 60902). Réglages : `matieres.js`.
 Dosages réglés à l'œil d'après les photos ; console et groupe : même état que la foreuse, supposé là où aucune photo ne les montre.

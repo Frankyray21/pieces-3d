@@ -50,5 +50,5 @@ Tracés calculés d'avance : `traces.js` ; après un changement, `node src/refon
 **Raccords, exceptions** : aucune ; aucun bout libre.
 
 ## Patine
-Couche de `_machines/patine.js` (poussière des creux, boue du bas, graisse des foyers, arêtes, éraflures, écailles) : rouge resté vif sous une poussière de roc grise, moteur et mandrin gras, plaque de pied éraflée, traîneau noir à boue grise au ras du sol, madriers sombres et mouillés (60909 à 60923). Réglages : `patine.js`.
+Couche de `_machines/patine.js` (volume des plis, pieds, coulures et huile de `_patine/volume.js` ; elle remplace l'usure du site sur les peintures) : foreuse presque neuve, rouge vif : crasse aux plis et aux boulons, traces de gants autour du trou et sur les chants de la plaque de pied, éraflures (60909, 60915, 60917) ; traîneau et treuil noirs gras et humides ; la crasse va au groupe (60921, 60923) : film gras le long des bords, poussière sur les plats, éclats ; madriers bruns presque noirs, luisants par plages, à taches d'huile. Réglages : `patine.js`.
 Dosages réglés à l'œil d'après les photos ; console et groupe : même état que la foreuse, supposé là où aucune photo ne les montre.

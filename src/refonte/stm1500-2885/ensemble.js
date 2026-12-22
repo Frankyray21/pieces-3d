@@ -8,7 +8,7 @@ import { croute, railsNus } from './poutre.js';
 import { boyaux } from './boyaux.js';
 
 /** Planches brun-jaune, sèches, ternies par les bottes (vue-cote et vue-ensemble) ; les madriers se distinguent par leur clarté, pas par leur couleur. */
-const BOIS = { nom: 'planches-2885', teinte: 0x917a58, uni: 0.88, clarte: 1.1, contraste: 0.5, passage: 0.6, crasse: 0x66553a, eau: 0, rugosite: 0.9, relief: 0.5 };
+const BOIS = { nom: 'planches-2885', teinte: 0x8a7049, uni: 0.85, clarte: 0.98, contraste: 0.7, passage: 0.6, crasse: 0x54432b, eau: 0, taches: 0.45, boue: 0.35, ocre: 0x7d6238, rugosite: 0.9, relief: 0.6 };
 const ID = 'stm1500-2885';
 /** Jambes : obstacles des boyaux, par tronçons. */
 export const jambes = (pose) => { const O = outilsPose(pose), { bas, haut } = pose.jambes, w = O.mat(haut), n = 9; return [-1, 1].flatMap((s) => Array.from({ length: n }, (_, i) => { const p = (f, j) => (bas[j] + ((j === 2 ? haut[2] : w[j]) - bas[j]) * f) * k, a = i / n, b = (i + 1) / n, z = [s * p(a, 2), s * p(b, 2)]; return [Math.min(p(a, 0), p(b, 0)) - 0.03, Math.max(p(a, 0), p(b, 0)) + 0.03, p(a, 1), p(b, 1), Math.min(...z) - 0.03, Math.max(...z) + 0.03]; })); };
