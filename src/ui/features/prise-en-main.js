@@ -688,11 +688,11 @@ export default {
 
       // ------------------------------------------------------------ 5. alarmes
       function etapeAlarmes(body, titre, e) {
-        fait(eq.id, 'etapes', 'alarmes');
         const effets = [...new Set(d.alarmes.map((a) => a.effet))];
         body.innerHTML = `${titre('Alarmes et arrêts', 'La machine se protège : selon l’alarme, elle arrête l’unité de forage, la pompe hydraulique, le compresseur ou la pompe à eau, ou affiche un simple avertissement. Les alarmes actives défilent en bas de l’écran ; le silence et la réinitialisation se font seulement depuis l’écran Error (mode SYSTEM).', e.page)}
           <div class="pem-al-sum">${effets.map((ef) => `<button type="button" class="card-box pem-al-k" data-ef="${esc(ef)}"><b>${d.alarmes.filter((a) => a.effet === ef).length}</b><span>${esc(ef)}</span></button>`).join('')}</div>
           <label class="pem-search">${icon('recherche', { size: 16 })}<input type="search" placeholder="Chercher une alarme (ex. : huile, arrêt d’urgence, câble)" aria-label="Chercher une alarme"></label>
+          <p class="pem-small">Cherchez une alarme ou touchez un des effets ci-dessus : l’étape est alors cochée.</p>
           <p class="pem-small pem-al-n"></p>
           <ol class="pem-al"></ol>
           <p class="pem-small">Certaines alarmes ou certains arrêts concernent des options qui ne s’appliquent peut-être pas à votre unité ${pageBtn(131)}</p>`;
@@ -702,6 +702,8 @@ export default {
         const dessiner = () => {
           const q = norm(body.querySelector('.pem-search input').value).split(/\s+/).filter(Boolean);
           const vis = d.alarmes.filter((a) => (!filtre || a.effet === filtre) && q.every((m) => norm(`${a.n} ${a.nom} ${a.effet} ${a.detail}`).includes(m)));
+          // Étape faite quand on a trié les alarmes par effet ou trouvé celles qu'on cherchait, pas en ouvrant la page.
+          if (filtre || (q.join('').length > 1 && vis.length && vis.length < d.alarmes.length)) fait(eq.id, 'etapes', 'alarmes');
           body.querySelectorAll('.pem-al-k').forEach((b) => b.classList.toggle('on', b.dataset.ef === filtre));
           body.querySelector('.pem-al-n').textContent = `${vis.length} alarme${vis.length > 1 ? 's' : ''} sur ${d.alarmes.length}${filtre ? ` · ${filtre}` : ''}`;
           liste.innerHTML = vis.map((a) => {
