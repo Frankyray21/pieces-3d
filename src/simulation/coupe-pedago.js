@@ -338,7 +338,7 @@ const LEGENDE = [
 ];
 const TOURS_VUS = 0.3; // tours par seconde des anneaux et des pièces de la tête (au ralenti, sinon l'œil ne suit pas)
 
-export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, basse = false }) {
+export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, basse = false, cadre = { get l() { return vue.clientWidth; }, get h() { return vue.clientHeight; } } }) {
   // ---------------------------------------------------------------- écran : idée clé, légende, bouton
   const bloc = document.createElement('div');
   bloc.className = 'sm-aides';
@@ -448,7 +448,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   const places = []; // boîtes des flèches et des signes dans l'image (repère des calques), pour les noms
   let nPlaces = 0;
   function placer(...pts) {
-    const l = vue.clientWidth, h = vue.clientHeight, ech = echVu;
+    const l = cadre.l, h = cadre.h, ech = echVu;
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (let i = 0; i < pts.length; i += 3) {
       _s.set(pts[i], pts[i + 1], pts[i + 2]).applyMatrix4(repereVu.matrixWorld).project(camera);
@@ -463,7 +463,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   function garder(x, y, z, px) {
     _s.set(x, y, z).applyMatrix4(repereVu.matrixWorld).project(camera);
     if (_s.z > 1 || Math.abs(_s.x) > 1.1 || Math.abs(_s.y) > 1.1) return;
-    const cx = ((_s.x + 1) / 2) * vue.clientWidth, cy = ((1 - _s.y) / 2) * vue.clientHeight, b = places[nPlaces] || (places[nPlaces] = {});
+    const cx = ((_s.x + 1) / 2) * cadre.l, cy = ((1 - _s.y) / 2) * cadre.h, b = places[nPlaces] || (places[nPlaces] = {});
     b.x0 = (cx - px) / echVu; b.x1 = (cx + px) / echVu; b.y0 = (cy - px) / echVu; b.y1 = (cy + px) / echVu; b.trait = false;
     nPlaces++;
   }
@@ -561,10 +561,10 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   bloc.appendChild(elFixe);
   const motFixe = { vu: false, ech: 0, l: 0, h: 0, x: -999, y: -999 };
   function dire(p, cote) {
-    if (vue.clientWidth < 520) return;
+    if (cadre.l < 520) return;
     if (motFixe.ech !== echVu || !motFixe.l) { motFixe.ech = echVu; elFixe.hidden = false; motFixe.l = elFixe.offsetWidth; motFixe.h = elFixe.offsetHeight; }
     const x = cote > 0 ? p.x1 * echVu + 1 : p.x0 * echVu - 1 - motFixe.l;
-    if (x < 8 || x + motFixe.l > vue.clientWidth - 8) return; // (pas la place : la légende le dit)
+    if (x < 8 || x + motFixe.l > cadre.l - 8) return; // (pas la place : la légende le dit)
     const y = ((p.y0 + p.y1) / 2) * echVu - motFixe.h / 2, b = places[nPlaces] || (places[nPlaces] = {});
     b.x0 = x / echVu; b.x1 = (x + motFixe.l) / echVu; b.y0 = y / echVu; b.y1 = (y + motFixe.h) / echVu; b.trait = true;
     nPlaces++;
@@ -804,7 +804,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   function maj(o) {
     if (o.chap === 'ensembles') o.moment += T_RANGS / T_ENSEMBLES; // (compté depuis le début du chapitre, pas depuis la venue de l'overshot)
     for (const c in vus) vus[c] = false;
-    const a = 1 - Math.exp(-o.dtReel * 5), l = vue.clientWidth;
+    const a = 1 - Math.exp(-o.dtReel * 5), l = cadre.l;
     communs.uW.value = o.pr * Math.max(3.2, Math.min(12, l * 0.0048));
     communs.uT.value = (communs.uT.value + o.dtReel) % 1000;
     phase = (phase + Math.min(o.rpm / 60, TOURS_VUS) * o.dt * TAU) % TAU;

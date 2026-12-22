@@ -45,11 +45,35 @@ export function lancerProgrammes(renderer, scene, camera) {
 /** Tous les programmes lancés sont-ils prêts ? (n'attend pas) */
 export const programmesPrets = (renderer) => (renderer.info.programs || []).every((p) => p.isReady());
 
+/**
+ * Programmes de pièces qui vont arriver (places : [[futur parent, pièce ou rien], …]), préparés à côté pendant que l'image
+ * continue : les pièces attendent, cachées, sous leur futur parent. habiller() : ce qui change encore leurs matières ; arrete() :
+ * vrai si l'on n'en a plus besoin. À attendre (await), puis monter les pièces. Le navigateur ne compile pas à côté : rend la
+ * main tout de suite, prechauffer() fera tout. (Au plus 8 s, relu toutes les 40 ms : valeurs non validées.)
+ */
+export async function preparerArrivees(renderer, scene, camera, places, habiller, arrete = () => false) {
+  if (!renderer?.extensions.has('KHR_parallel_shader_compile')) return;
+  const attente = [];
+  for (const [parent, piece] of places) {
+    if (!piece) continue;
+    const g = new THREE.Group();
+    g.visible = false;
+    parent.add(g.add(piece));
+    attente.push(g);
+  }
+  habiller();
+  lancerProgrammes(renderer, scene, camera);
+  const t0 = performance.now();
+  while (!programmesPrets(renderer) && !arrete() && performance.now() - t0 < 8000) await new Promise((ok) => { setTimeout(ok, 40); });
+  for (const g of attente) g.removeFromParent();
+}
+
 /** Rendu de préparation de scene par renderer (caméra camera), sur le pixel du coin : rien ne change à l'écran. */
 export function prechauffer(renderer, scene, camera) {
   lancerProgrammes(renderer, scene, camera);
-  const objets = [], matieres = [];
+  const objets = [], matieres = [], ombres = []; // (ombres : cartes refaites seulement au besoin, coupe-ombre.js : ici oui, et à l'image suivante)
   scene.traverse((o) => {
+    if (o.isLight && o.shadow) { ombres.push(o.shadow); o.shadow.needsUpdate = true; }
     objets.push([o, o.visible, o.frustumCulled]);
     o.visible = true;
     o.frustumCulled = false;
@@ -66,5 +90,6 @@ export function prechauffer(renderer, scene, camera) {
     renderer.setViewport(_vp); renderer.setScissor(_sc); renderer.setScissorTest(test);
     for (const [o, v, f] of objets) { o.visible = v; o.frustumCulled = f; }
     for (const m of matieres) m.visible = false;
+    for (const s of ombres) s.needsUpdate = true;
   }
 }
