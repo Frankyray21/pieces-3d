@@ -280,6 +280,8 @@ body.page-open .workspace .resizer { display: none; }
   .tbtn, .btn { min-height: 40px; }
   .chip { min-height: 40px; }
   .filter, .search input { height: 40px; }
+  /* 16 px : pas de zoom automatique sur iOS à la saisie. */
+  html input:is([type="search"], [type="number"]) { font-size: 16px; }
   .node { min-height: 40px; }
   .rail .legend .lnk { padding: 12px 0; margin-top: 0; }
   .brand { min-height: 44px; min-width: 44px; }
