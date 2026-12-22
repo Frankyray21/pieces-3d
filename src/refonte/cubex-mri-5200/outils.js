@@ -59,6 +59,8 @@ export const M = {
   get tolePercee() { return matiere('tolePercee', { color: 0xa4a8ab, metalness: 0.55, roughness: 0.52 }, 'galva'); },
   // Panneaux du panier de la machine de type : gris clair peint (dessins F03 et F04).
   get grisPanier() { return matiere('grisPanier', { color: 0xc3c6c8, metalness: 0, roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.4 }, 'paint'); },
+  // Intérieur des tubes ouverts : sombre ; l'émission très faible le garde hors de la patine.
+  get fondTube() { return matiere('fond-tube', { color: 0x1d1311, metalness: 0, roughness: 1, emissive: new THREE.Color(0x040202), emissiveIntensity: 1 }, 'cast', { env: 0.3 }); },
   get nylon() { return matiere('nylonGris', { color: 0x4a4d50, metalness: 0, roughness: 0.55 }, 'plastic'); },
 };
 

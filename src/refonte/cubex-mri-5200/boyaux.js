@@ -7,7 +7,7 @@ import { duBanc, orifice, BO, TETES, surTete, Y1 } from './plancher.js';
 import { PORTS } from './moteur.js';
 import { ASPI, pointPan } from './reservoir.js';
 import { FILTRES } from './toit.js';
-import { ACT, EQUI, collier } from './chassis.js';
+import { ACT, EQUI, GL, collier } from './chassis.js';
 import { uv, APPUI } from './mat.js';
 import { PM, AXE } from './tete.js';
 import { TRAJETS } from './trajets.js';
@@ -262,7 +262,18 @@ export function trace(b) {
 export function boyaux({ raccords = false } = {}) {
   const { L, O } = reseau(), g = G(...O.map((o) => o.clone()));
   for (const b of L) { if (b.hors) continue; const e = bouts(b); g.add(e.a.objet, e.b.objet); if (!raccords) g.add(etiqueter(gaine(trace(b), b.r, b.mat || 'hose', { radial: b.r > 0.02 ? 14 : b.r > 0.0125 ? 10 : 7, pas: b.r > 0.02 ? 1.5 : b.r > 0.0125 ? 2.2 : 3.6 }), b.id)); }
-  if (!raccords) g.add(spirale(), gaines());
+  if (!raccords) g.add(spirale(), gaines(), brideRail());
+  return g;
+}
+/** Appui du gros boyau d'air sur le rail arrière de la glissière : bride en deux coquilles sur un talon boulonné (supposée). */
+function brideRail() {
+  const b = liste().find((x) => x.id === 'air-forage-1'), c = new THREE.CatmullRomCurve3(trace(b).map(V), false, 'centripetal'), n = new THREE.Vector3(-Math.sin(GL.a), Math.cos(GL.a), 0), O = new THREE.Vector3(GL.A[0], GL.A[1], 0);
+  let u = 0, d = 1e9; for (let i = 0; i <= 300; i++) { const e = Math.abs(c.getPointAt(i / 300).x - 0.752); if (i < 150 && e < d) { d = e; u = i / 300; } }
+  const p = c.getPointAt(u), x = c.getTangentAt(u), y = n.clone().addScaledVector(x, -n.dot(x)).normalize(), z = new THREE.Vector3().crossVectors(x, y), h = p.clone().sub(O).dot(n) - 0.0897, g = G(), demi = Math.min(0.0475, h - 0.004);
+  const k = G(collier(b.r + 0.0006, demi * 2, 0.042, 'zinc')); k.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); k.position.copy(p); g.add(k);
+  // talon et semelle, d'équerre au rail
+  const q = p.clone().addScaledVector(n, -h), o = G(T(S.box(0.05, Math.max(0.006, h - demi + 0.004), 0.06, 'red', { r: 0.002 }), [0, (h - demi) / 2 + 0.002, 0]), T(S.box(0.056, 0.007, 0.15, 'red', { r: 0.002 }), [0, 0.0035, 0]), ...[-0.055, 0.055].map((w) => T(S.nut(0.019, 0.009, 'zinc'), [0, 0.0115, w])));
+  o.position.copy(q); o.rotation.z = GL.a; g.add(o);
   return g;
 }
 /** Gaine spirale noire autour des quatre boyaux, au-dessus du support 7 (photo de la tête). */

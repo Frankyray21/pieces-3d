@@ -72,12 +72,12 @@ export function grille([cx, cy], R, z, m) {
 }
 
 // ---------------------------------------------------------------- coffret électrique
-/** Sépare un maillage : les triangles dont le centre vérifie test() prennent la matière m2. */
+/** Sépare un maillage : les triangles dont le centre (et la normale) vérifient test() prennent la matière m2. */
 export function partager(m, test, m2) {
-  const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, P = g.attributes.position, N = g.attributes.normal, oui = [[], []], non = [[], []], c = new THREE.Vector3();
+  const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, P = g.attributes.position, N = g.attributes.normal, oui = [[], []], non = [[], []], c = new THREE.Vector3(), n = new THREE.Vector3();
   for (let i = 0; i < P.count; i += 3) {
     c.set(0, 0, 0); for (let k = 0; k < 3; k++) c.add(new THREE.Vector3().fromBufferAttribute(P, i + k)); c.divideScalar(3);
-    const l = test(c) ? oui : non;
+    const l = test(c, n.fromBufferAttribute(N, i)) ? oui : non;
     for (let k = 0; k < 3; k++) { l[0].push(P.getX(i + k), P.getY(i + k), P.getZ(i + k)); l[1].push(N.getX(i + k), N.getY(i + k), N.getZ(i + k)); }
   }
   const geo = ([p, n]) => { const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); return o; };
