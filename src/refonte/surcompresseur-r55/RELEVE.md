@@ -47,3 +47,11 @@ Bloc de distribution : la vue de côté F03 montre six orifices ; bouchons filet
 - Cylindres : fonte un peu plus claire que le carter, ailettes plus espacées, fût sombre, pour lire le V ; teinte supposée.
 - Ouïes du boîtier : lames embouties à rebord, bouts fermés, ouvertes d'un seul côté ; nombre et place d'après F03, profil supposé.
 - Tuyaux galvanisés : coudes filetés à collets et filets apparents (`coude`, `ligneFiletee`) au lieu de tubes cintrés.
+
+## Ronde 2, tour 3 (22 décembre 2026)
+
+- Pneus 5002608 : la fiche, tirée du manuel, dit « pneus pleins » ; la page F04 n'est pas dans le dépôt pour le revérifier. Les
+  crampons agricoles, sans source, sont remplacés par des pavés courts et droits de pneu industriel. Dessin supposé.
+- Garde-courroie : les deux raidisseurs sont des nervures embouties à bouts fondus, non des barrettes ; toujours supposés.
+- Cales : arêtes chanfreinées, encombrement inchangé (chanfrein supposé).
+- Rouges, dépôts, coulée d'huile, cordons des goussets : comme le compresseur. Vérifié en cliché.

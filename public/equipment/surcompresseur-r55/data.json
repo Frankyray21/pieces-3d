@@ -43,7 +43,7 @@
   ],
   [
    "Rendu",
-   "Machine neuve et un peu sale : peinture intacte, boue séchée au bas des roues et du châssis, dépôts au plancher dans l'angle des rives et au pied des pièces, huile sous le bloc"
+   "Machine neuve et un peu sale : peinture intacte, boue séchée au bas des roues, mince bande au bas du châssis, léger voile de poussière sur les dessus, dépôts au plancher dans l'angle des rives et au pied des pièces, coulée d'huile du regard du bloc au plancher"
   ],
   [
    "Simulation (choix à confirmer)",
@@ -206,7 +206,7 @@
      2,
      "ESSIEU, MOYEUX ET PNEUS",
      {
-      "note": "Un seul essieu à 2653 mm du bout du timon et 1275 mm du bout arrière ; voie 1463 mm (F03). Roues sous le plancher, de chaque côté du caisson bas. Diamètre ≈ 600 mm mesuré à l'échelle. Matière : Essieu simple, jantes rouges, pneus pleins. Source : F04 rep. 5, 6 et 7. D'après les plans.",
+      "note": "Un seul essieu à 2653 mm du bout du timon et 1275 mm du bout arrière ; voie 1463 mm (F03). Roues sous le plancher, de chaque côté du caisson bas. Diamètre ≈ 600 mm mesuré à l'échelle. Pneus pleins à pavés courts : dessin de la bande de roulement supposé. Matière : Essieu simple, jantes rouges, pneus pleins. Source : F04 rep. 5, 6 et 7. D'après les plans.",
       "pnText": "5000205 · 35270204-2 · 5002608 (x2)",
       "qty3d": 1
      }

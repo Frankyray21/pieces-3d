@@ -73,12 +73,13 @@ function frame() {
   const bz = rentre(PLAN, 0.02);
   L.depot([...bz, bz[0]], 0.02, 2.1, 1, { plein: 0.55 });
   for (const [p, l] of [[[CX - 8.7, CX + 8.7, CZ - 5.6, CZ + 5.6], 1.3], [[-32.6, 17.6, -22.1, -15.9], 1.5], [[-0.6, 19.6, 2.5, 6.3], 0.9], [[-0.6, 19.6, -9.3, -5.5], 0.9], [[-42.6, -39, -6.4, 6.4], 1], [[-36.8, -33.2, -6.4, 6.4], 1]]) L.pied(p, 0.02, l);
-  for (const [x, z, r] of [[CX + 6.4, CZ + 8.4, 2.6], [CX - 7.8, CZ + 7.4, 1.7]]) L.plaque(x, 0.05, z, r, 'huileSale', 0.72);
+  // Flaque au pied du bloc, où finit la coulée du regard d'huile (support, bloc) : elle part de dessous le support.
+  L.plaque(CX + 5, 0.05, CZ + 6.1, 2.7, 'huileSale', 0.78);
   // Coulures sous les trous et les coins, au dehors des rives.
   for (const s of [-1, 1]) L.coulures([-44, -30, -17, 12, 21, 29].map((x) => [x, -0.1, s * 27.5]), [0, 0, s], 4, 0.8, 'crasse', 0.32);
   // Passage : de l'avant du compartiment vers le bloc, le long du moteur, côté ligne d'air.
   const pas = (x, z) => 1.5 - Math.hypot(Math.max(-30 - x, 0, x - 27), z - (15.5 + 1.6 * Math.sin(x * 0.12))) / 5.5;
-  return L.fin(SOL, { chassis: { bas: -RIVE, x: 0 }, lustre: usurePas(pas), maille: { larmee: 5, rouge: 4 } });
+  return L.fin(SOL, { chassis: { bas: -RIVE, fond: VENTRE, z: 19, x: XF - 0.9 }, lustre: usurePas(pas), maille: { larmee: 5, rouge: 4 } });
 }
 
 function structure() {
@@ -116,15 +117,20 @@ function structure() {
     L.dalle('rouge', [...d, ...d.map(([x, z]) => [x, -z]).reverse()], 0.19, y, [rect(41.2, -12, 44.6, -7.2, 0.8)]);
     for (const s of [-1, 1]) rive(L, [xa + 0.4, s * (bz(xa + 0.4) - 0.1)], [xb, s * (bz(xb) - 0.1)], y - 1.35, y, 0.19);
     rive(L, [xf, -ZF + 3.1], [xf, ZF - 3.1], y - 1.35, y, 0.19);
-    for (const s of [-1, 1]) L.soude([[XC + 1.6, y - 0.25, s * (ZS - 3)], [XC + 0.3, y - 0.25, s * (ZS - 3.02)]], 0.25);
+    // Cordons autour des quatre montants, dessus et dessous, et aux deux coins du rebord.
+    for (const s of [-1, 1]) for (const e of [y + 0.05, y - 0.24]) {
+      L.soude([[XC + 0.3, e, s * (ZS - 3.05)], [XC + 1.55, e, s * (ZS - 3.05)], [XC + 1.55, e, s * (bz(xa + 0.4) - 0.3)]], 0.32);
+      L.soude([[xb + 0.05, e, s * (bz(xb) - 0.3)], [xb + 0.05, e, s * (ZF - 3.05)], [xf, e, s * (ZF - 3.05)]], 0.32);
+    }
   }
   // Goussets ajourés au pied des montants.
   const gus = [[0, 0], [9.5, 0], [9.5, 0.6], [0.8, 18], [0, 18]], jour = arrondi([[1.6, 2.4, 0.5], [6.1, 2.4, 0.5], [1.6, 11.6, 0.5]]);
   for (const s of [-1, 1]) {
     L.tole('rouge', gus, 0.375, XR + 3, 0.05, s * (ZS - 1.5), null, [jour]);
     L.tole('rouge', gus, 0.375, XC - 1.5, 0.05, s * (ZS - 1.5), [0, Math.PI, 0], [jour]);
-    L.soude([[XR + 3.05, 0.2, s * (ZS - 1.27)], [XR + 3.05, 18, s * (ZS - 1.27)]], 0.26);
-    L.soude([[XC - 1.55, 0.2, s * (ZS - 1.27)], [XC - 1.55, 18, s * (ZS - 1.27)]], 0.26);
+    for (const f of [-1.27, -1.73]) for (const [x, d] of [[XR + 3.1, 1], [XC - 1.6, -1]]) L.soude([[x, 0.1, s * (ZS + f)], [x + d * 9.3, 0.1, s * (ZS + f)]], 0.32);   // pied, des deux côtés
+    L.soude([[XR + 3.05, 0.2, s * (ZS - 1.27)], [XR + 3.05, 18, s * (ZS - 1.27)]], 0.34);
+    L.soude([[XC - 1.55, 0.2, s * (ZS - 1.27)], [XC - 1.55, 18, s * (ZS - 1.27)]], 0.34);
   }
   // Plaque signalétique sur le montant avant, côté moteur.
   L.dans([XR + 1.5, 40, ZS + 0.02], null, () => plaqueSignal(L, 2.7, 3.6, ['MRI R-55', 'COMPRESSEUR', '35290000', '7 301,7 lb']));
@@ -149,11 +155,11 @@ function toit() {
   const L = new Lot(), pw = 39.6875, pd = 28.25, y = H + 0.07, vis = [];
   for (const i of [0, 1]) for (const s of [-1, 1]) {
     const x0 = XR - 0.1 + i * (pw + 0.06), z0 = s * (pd / 2 + 0.04);
-    L.dalle('rouge', rect(x0, z0 - pd / 2, x0 + pw, z0 + pd / 2, 0.3), 0.125, y + 0.0625);
+    L.dalle('rougeDessus', rect(x0, z0 - pd / 2, x0 + pw, z0 + pd / 2, 0.3), 0.125, y + 0.0625);
     for (const u of [2, pw - 2]) for (const v of [1.2, pd - 1.2]) vis.push([x0 + u, y + 0.07, s * v]);
   }
   const xs = XR + 2 * pw + 0.05, zx = ZS - ((xs - XC) / (XF - XC)) * (ZS - ZF);
-  L.dalle('rouge', [[xs, -zx], [XF, -ZF], [XF, ZF], [xs, zx]], 0.125, y + 0.0625);
+  L.dalle('rougeDessus', [[xs, -zx], [XF, -ZF], [XF, ZF], [xs, zx]], 0.125, y + 0.0625);
   L.vis(vis, 0.5, 'y');
   // Couvre-joint soudé au droit de la poutre du milieu.
   L.soude([[xs - 0.02, y + 0.07, -zx + 0.4], [xs - 0.02, y + 0.07, zx - 0.4]], 0.22);
@@ -214,6 +220,7 @@ function support() {
     L.c('acier', 0.5, 10.75, 'z', CX + s * 8.3, 1.7, CZ, { seg: 18 });
     L.b('rouge', 0.375, 2.15, 10, CX + s * 6.2, 1.12, CZ, 0.08);
   }
+  L.filet([[CX + 5, 2.72, CZ + 4.6], [CX + 5, 2.72, CZ + 5.4], [CX + 5, 0.06, CZ + 5.41]], 1.9, 0.82);
   return L.fin(SOL);
 }
 
@@ -270,6 +277,8 @@ function bloc() {
   // Huile : suintement sous la bride de palier, les brides de cylindre et la jauge, jusqu'au pied.
   L.coulures([[CX - 3.6, CY - 6.0, CZ + 5.25], [CX - 1.2, CY - 6.9, CZ + 5.25], [CX + 2.7, CY - 6.5, CZ + 5.25], [CX + 5.2, CY - 8.2, CZ + 5.25], [CX + 4.6, CY + 1.6, CZ + 5.25], [CX - 5.0, CY + 1.2, CZ + 5.25], [CX - 1.8, CY + 4.6, CZ + 5.25], [CX + 1.4, CY + 5.0, CZ + 5.25]], [0, 0, 1], 4.4, 0.8, 'huileSale', 0.75);
   L.coulures([[CX + 7.62, CY - 3.6, CZ + 2.6], [CX + 7.62, CY - 3.0, CZ - 1.4]], [1, 0, 0], 5, 0.7, 'huileSale', 0.7);
+  // Coulée principale : du regard d'huile à la semelle du bloc ; elle continue sur le support jusqu'à la flaque du plancher.
+  L.filet([[CX + 4.9, CY - 8.2, CZ + 5.24], [CX + 4.9, CY - 9.28, CZ + 5.26], [CX + 5, CY - 9.27, CZ + 5.72], [CX + 5, CY - 10.3, CZ + 5.73]], 1.6, 0.82);
   // Tubulure d'admission venue de fonderie, bourrelet au bout pour le boyau annelé.
   L._oriente(v3(...TP), v3(...TB), () => L.t('rougeBloc', [[1.15, 0], [1.32, 0.9], [1.28, 2.2], [1.46, 2.9], [1.46, 5.0], [1.4, 5.2], [1.28, 5.2], [1.28, 3]], 'y', 0, 0, 0, 32));
   L.dans([CX, CY, 0], null, () => volant(L, 'fonte', 8.6, 3, ZB));
@@ -429,7 +438,7 @@ function essieu() {
   const L = new Lot(), y = -15;
   // Arbre soudé de 56 1/8 po, sièges soudés sous le ventre, fusées et flasques de moyeu.
   // Hors tout 57 po et arbre de 56 1/8 po d'un bout à l'autre : les roues logent donc sous le plancher, entre le ventre
-  // (38 po) et les rives (55 po). Voie de 46 1/2 po, pneu de 7 po : déduits.
+  // (38 po) et les rives (55 po). Voie de 46 1/2 po, pneu de 6 1/2 po (jeu de 1/2 po à la rive) : déduits.
   const zr = 23.25;
   L.b('rouge', 4, 4, 38.2, 0, y, 0, 0.35);
   for (const s of [-1, 1]) {
@@ -438,7 +447,7 @@ function essieu() {
     L.vis([-1, 1].flatMap((a) => [-1, 1].map((b) => [a * 4.6, VENTRE - 0.35, s * 14 + b * 2.2])), 0.55, '-y');
     L.soude([[-2, y + 2, s * 19.1], [2, y + 2, s * 19.1], [2, y - 2, s * 19.1], [-2, y - 2, s * 19.1], [-2, y + 2, s * 19.1]], 0.3);
     L.c('acier', 1.25, 5, 'z', 0, y, s * 21, { seg: 24 });                    // fusée
-    L.dans([0, y, s * zr], [0, s > 0 ? 0 : Math.PI, 0.31 * s], () => roue(L, 13.5, 7, 8.6, { n: 26, goujons: 6 }));
+    L.dans([0, y, s * zr], [0, s > 0 ? 0 : Math.PI, 0.31 * s], () => roue(L, 13.5, 6.5, 8.6, { n: 26, goujons: 6 }));
     L.t('galvaPeint', [[0, 0], [1.24, 0], [1.24, 1.0], [1.05, 1.28], [0, 1.31]], s > 0 ? 'z' : '-z', 0, y, s * 26.75, 28);   // chapeau, au bout de l'arbre
   }
   return L.fin(SOL);
@@ -446,18 +455,18 @@ function essieu() {
 
 function timon() {
   const L = new Lot(), a = new THREE.Vector3(XF + 0.2, -6, 0), b = new THREE.Vector3(XF + 43, -10, 0), l = a.distanceTo(b);
-  L.b('rouge', 0.5, 8, 9, XF + 0.3, -5, 0, 0.1);
+  L.b('rougeTube', 0.5, 8, 9, XF + 0.3, -5, 0, 0.1);
   L.vis([-1, 1].flatMap((u) => [-1, 1].map((w) => [XF + 0.55, -5 + u * 3.1, w * 3.6])), 0.6, 'x');
   L.dans([a.x, a.y, 0], [0, 0, Math.atan2(b.y - a.y, b.x - a.x)], () => {
-    L.b('rouge', l, 4, 4, l / 2, 0, 0, 0.35);
+    L.b('rougeTube', l, 4, 4, l / 2, 0, 0, 0.35);
     L.soude([[0.4, 2, -2], [0.4, 2, 2], [0.4, -2, 2], [0.4, -2, -2], [0.4, 2, -2]], 0.34);
     // Jambes de force vers les coins du frame (vue isométrique).
     for (const s of [-1, 1]) {
       const p = [0.2, 8.6], q = [17, 2.1], d = Math.hypot(q[0] - p[0], q[1] - p[1]);
-      L.b('rouge', d, 2.5, 1.5, (p[0] + q[0]) / 2, 0, (s * (p[1] + q[1])) / 2, 0.2, [0, -s * Math.atan2(q[1] - p[1], q[0] - p[0]), 0]);
+      L.b('rougeTube', d, 2.5, 1.5, (p[0] + q[0]) / 2, 0, (s * (p[1] + q[1])) / 2, 0.2, [0, -s * Math.atan2(q[1] - p[1], q[0] - p[0]), 0]);
       L.soude([[14.6, 1.3, s * 2.25], [18.2, 1.3, s * 2.05]], 0.3);
     }
-    L.b('rouge', 0.75, 6, 6, l + 0.3, 0, 0, 0.12);
+    L.b('rougeTube', 0.75, 6, 6, l + 0.3, 0, 0, 0.12);
     L.b('acier', 0.75, 6, 6, l + 1.05, 0, 0, 0.12);
     L.vis([-1, 1].flatMap((u) => [-1, 1].map((w) => [l + 1.43, u * 2.25, w * 2.25])), 0.6, 'x');
     L.dans([l + 1.4, 0, 0], null, () => oeil(L, 6, 2.5, 0.85));
