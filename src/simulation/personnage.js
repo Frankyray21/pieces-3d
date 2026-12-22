@@ -121,6 +121,8 @@ const ACC_PIED = 55, ACC_LEVE = 30, ACC_BASSIN = 28, ACC_TRONC = 45, ACC_MAIN = 
 // il claquait vers l'avant ou l'arrière (de 4 à 11 cm). La flexion change de vitesse d'au plus ACC_PLI (rad/s²) ; pendant
 // ces quelques images, le bout du membre est au plus à JEU_PLI (m) de sa place.
 const ACC_PLI = 230, JEU_PLI = 0.009, ACC_GENOU = 170, JEU_GENOU = 0.012; // (jeu : écart du bout du membre toléré quelques images, m)
+const V_EPAULE = 0.6; // m/s : vitesse de l'épaule qui s'avance vers la prise, ou qui en revient (valeur d'aspect, non validée)
+const ROT_MAIN = 9; // rad/s : rotation la plus rapide de la main sur l'avant-bras quand elle change de prise (idem)
 const EPAULE_VERS = 0.05; // m : épaule qui s'avance vers une prise un peu trop loin (valeur d'aspect, non validée)
 const suivi = () => ({ x: new THREE.Vector3(), v: new THREE.Vector3(), c: new THREE.Vector3(), x0: new THREE.Vector3(), v0: new THREE.Vector3(), c0: new THREE.Vector3(), ok: false, ok0: false });
 /** Nouvel instant : l'état d'avant devient la référence (une pose redemandée au même instant redonne le même résultat). */
@@ -828,7 +830,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
   const roule = { lacet: 0, th: [0, 0], ort: [0, 0] }; // pieds qui déroulent en marchant (allure)
   // bassin, tronc (torsion, penché, roulis) et poignets sans à-coup en lecture continue (suivre) ; part de la prise de
   // chaque main (une main qui trouve ou quitte ce qu'elle tient tourne en un cinquième de seconde, pas en une image)
-  const sansSaut = { t: null, dt: -1, bassin: suivi(), tronc: suivi(), mains: [suivi(), suivi()], coudes: [suivi(), suivi()], genoux: [suivi(), suivi()], kp: [0, 0], kp0: [0, 0], vc: [0, 0], vc0: [0, 0], prises: [0, 1].map(() => ({ point: V(), axe: V() })) };
+  const sansSaut = { t: null, dt: -1, bassin: suivi(), tronc: suivi(), mains: [suivi(), suivi()], coudes: [suivi(), suivi()], genoux: [suivi(), suivi()], kp: [0, 0], kp0: [0, 0], vc: [0, 0], vc0: [0, 0], av: [0, 0], av0: [0, 0], qm: [new THREE.Quaternion(), new THREE.Quaternion()], qm0: [new THREE.Quaternion(), new THREE.Quaternion()], qmOk: [false, false], prises: [0, 1].map(() => ({ point: V(), axe: V() })) };
   const hauteurPose = [0, 0], posee = [false, false]; // bassin que permettra chaque jambe levée à sa pose (poser)
   const departDesc = [NaN, NaN]; // bassin au début de la descente d'une marche par chaque jambe (poser, allure : at.s)
   const capPied = [0, 0]; // orientation de chaque pied par rapport au cap (allure : le pied posé ne tourne pas au sol)
@@ -1002,6 +1004,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       for (let i = 0; i < 2; i++) {
         suiviSuivant(sansSaut.mains[i]); suiviSuivant(sansSaut.coudes[i]); suiviSuivant(sansSaut.genoux[i]);
         sansSaut.kp0[i] = sansSaut.kp[i]; sansSaut.vc0[i] = sansSaut.vc[i];
+        sansSaut.av0[i] = sansSaut.av[i]; sansSaut.qm0[i].copy(sansSaut.qm[i]);
       }
     }
     const dts = sansSaut.dt;
@@ -1234,10 +1237,14 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       const Sh = P['upperarm' + c].subVectors(R['upperarm' + c], R[cl]).applyQuaternion(D[cl]).add(P[cl]);
       // (bras tendu, la main n'atteint pas tout à fait sa prise : l'épaule va vers elle, comme l'omoplate qui glisse, d'au
       // plus EPAULE_VERS ; sinon la main s'arrêtait à 3 à 5,5 cm de la pièce)
-      for (let n = 0, reste = EPAULE_VERS * k; n < 2 && reste > 1e-5; n++) {
+      const continu = dts > 0 && dts < 0.25; // (elle avance et revient à V_EPAULE au plus : jamais d'un coup)
+      const avMin = continu ? Math.max(0, sansSaut.av0[i] - V_EPAULE * dts) : 0;
+      sansSaut.av[i] = 0;
+      for (let n = 0, reste = Math.max(avMin, Math.min(EPAULE_VERS * k, continu ? sansSaut.av0[i] + V_EPAULE * dts : 1)); n < 2 && reste > 1e-5; n++) {
         _v.subVectors(cible, Sh);
-        const lv = _v.length(), va = Math.min(reste, lv - 0.998 * Lb);
+        const lv = _v.length(), va = Math.min(reste, Math.max(lv - 0.998 * Lb, n ? 0 : avMin));
         if (va <= 0) break;
+        sansSaut.av[i] += va;
         _e.subVectors(Sh, P[cl]); const le = _e.length();
         _w.copy(_e).addScaledVector(_v, va / lv).setLength(le);
         D[cl].premultiply(_q.setFromUnitVectors(_e.divideScalar(le), _b.copy(_w).divideScalar(le)));
@@ -1394,6 +1401,13 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
         }
         libre.q[i].copy(_q3);
         libre.d[i].copy(_e).applyQuaternion(Dh).add(Wr); versParent(libre.d[i], libre.d[i]);
+      }
+      // La main tourne sur l'avant-bras à ROT_MAIN au plus (changement de prise : elle se retournait en une image)
+      {
+        const qm = sansSaut.qm[i], qa = D['lowerarm' + c];
+        _q.copy(qa).invert().multiply(Dh);
+        if (continu && sansSaut.qmOk[i]) qm.copy(sansSaut.qm0[i]).rotateTowards(_q, ROT_MAIN * dts); else qm.copy(_q);
+        sansSaut.qmOk[i] = true; Dh.copy(qa).multiply(qm);
       }
       qMain[i].copy(Dh);
       if (kp !== kpPrec[i]) { lache[i] = kp < kpPrec[i]; kpPrec[i] = kp; } // (la main lâche-t-elle ?)
