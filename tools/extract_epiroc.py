@@ -1141,6 +1141,13 @@ def build(path):
 # pièces dessinées, la note signale l'écart ; same rattache une ligne en double
 # à la pièce qu'elle désigne.
 DRAWN = {
+    "P013": [("23", 1, {"qty3d": 2})],
+    "P019": [("2", 1, {"qty3d": 1})],
+    "P055": [("1", 1, {"qty3d": 7, "note": "Ensemble dessiné pièce par pièce : deux manchons, l'œil, le collet, "
+                                           "le roulement et deux écrous."})],
+    "P056": [("7", 1, {"qty3d": 3, "note": "Jeu de 3 garnitures, dessinées séparément."})],
+    "P061": [("3", 1, {"qty3d": 3, "note": "Le dessin montre les 3 vis des modèles NW et HW ; "
+                                           "le BW a 2 goupilles (jaw pin)."})],
     "P079": [("17", 2, {"same": "16"}), ("18", 2, {"same": "17"})],
     "P086": [("13", 1, {"qty3d": 1}), ("23", 1, {"qty3d": 1}), ("25", 1, {"qty3d": 2})],
     "P097": [("2", 1, {"qty3d": 1}), ("3", 1, {"qty3d": 2}), ("4", 1, {"qty3d": 3, "note": "Jeu de 3 garnitures, dessinées séparément."}),

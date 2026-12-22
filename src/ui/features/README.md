@@ -156,6 +156,10 @@ du manuel), les méthodes ne font rien et retournent 0.
 Les modules n'utilisent que cette API (pas les membres internes de `Viewer`
 préfixés par `_`, ni `markObjs`, `insets`, `step` ou `userData.baseMaterial`).
 
+Une fonction qui tient une pièce du doigt (elle arrête `pointerdown` avant la visionneuse) doit rendre ce doigt quand un
+deuxième se pose, sinon le zoom à deux doigts ne marche plus sur la pièce : `src/ui/deuxdoigts.js`, contrôlé par
+`node scripts/check-deux-doigts.mjs`.
+
 ### Emplacements d'interface (`ctx.ui`)
 
 | Signature | Rôle |

@@ -528,7 +528,12 @@ export async function creerLavage({ aller = null,
   });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) btnG.addEventListener(ev, (e) => { if (e.pointerType !== 'mouse' && !verrou) gachette(false); });
   btnG.addEventListener('contextmenu', (e) => e.preventDefault());
-  btnG.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) { verrou = !eau; gachette(!eau); } } });
+  // barre d'espace : l'arrêt d'urgence de la console (console.js), sauf sur un bouton atteint avec Tab. Après un clic, la
+  // gâchette garde le focus : sans ce tri, Espace ouvrait ou coupait l'eau en même temps qu'il arrêtait la machine.
+  let parTab = false;
+  window.addEventListener('pointerdown', () => { parTab = false; }, true);
+  window.addEventListener('keydown', (e) => { if (e.key === 'Tab') parTab = true; }, true);
+  btnG.addEventListener('keydown', (e) => { if (e.key === 'Enter' || (e.key === ' ' && parTab)) { e.preventDefault(); if (!e.repeat) { verrou = !eau; gachette(!eau); } } });
   // touche G : prend le pistolet ; en main, un appui bref verrouille l'eau (G de nouveau la coupe), un appui long
   // arrose tant qu'on tient la touche
   const clavierLibre = (e) => !(e.target.matches?.('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey) && !document.querySelector('.fenetre:not([hidden])');

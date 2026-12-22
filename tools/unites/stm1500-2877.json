@@ -256,6 +256,42 @@
             "pseudo": true,
             "no3d": true
           }
+        ],
+        [
+          "22",
+          "UM-064-800AA",
+          null,
+          "DRILL ROTATIVE PLATFORM — OPTION (page 1.14)",
+          {
+            "link": "P027",
+            "pseudo": true,
+            "no3d": true,
+            "note": "Option : la page 1.03 montre la foreuse posée dessus. Sa page donne le dessin du manuel et la liste ; elle n'est pas en 3D."
+          }
+        ],
+        [
+          "23",
+          "UM-024-100A",
+          null,
+          "MUD MIXER",
+          {
+            "link": "P034",
+            "pseudo": true,
+            "no3d": true,
+            "note": "Appareil séparé, sur sa propre base. Sa page donne le dessin du manuel et la liste ; il n'est pas en 3D."
+          }
+        ],
+        [
+          "24",
+          "UM-058-800PP",
+          null,
+          "WATER PUMP (FMC 435) ASSEMBLY FOR STM-1500 (page 1.23)",
+          {
+            "link": "P036",
+            "pseudo": true,
+            "no3d": true,
+            "note": "Appareil séparé, sur ses propres patins. Sa page donne le dessin du manuel et la liste ; elle n'est pas en 3D."
+          }
         ]
       ]
     }

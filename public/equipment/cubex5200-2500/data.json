@@ -610,48 +610,70 @@
   "F07": {
    "title": "Rotation motor assembly — explosion and assembly",
    "titleFr": "Moteur hydraulique de chenille",
+   "note": "Quantités totales pour les deux chenilles ; le dessin et la 3D montrent un seul moteur.",
    "parts": [
     [
      "1",
      "2712114",
      2,
-     "ADAPTER PLATE"
+     "ADAPTER PLATE",
+     {
+      "qty3d": 1
+     }
     ],
     [
      "2",
      "2717074",
      2,
-     "HYDRAULIC MOTOR SAUER DANFOSS OMS 100"
+     "HYDRAULIC MOTOR SAUER DANFOSS OMS 100",
+     {
+      "qty3d": 1
+     }
     ],
     [
      "3",
      "5000604",
      4,
-     "FITTING"
+     "FITTING",
+     {
+      "qty3d": 2
+     }
     ],
     [
      "4",
      "5000606",
      4,
-     "FITTING"
+     "FITTING",
+     {
+      "qty3d": 2
+     }
     ],
     [
      "5",
      "5000404",
      2,
-     "FITTING"
+     "FITTING",
+     {
+      "qty3d": 1
+     }
     ],
     [
      "6",
      "2517024",
      2,
-     "SHUTTLE VALVE"
+     "SHUTTLE VALVE",
+     {
+      "qty3d": 1
+     }
     ],
     [
      "7",
      "5005404",
      2,
-     "FITTING"
+     "FITTING",
+     {
+      "qty3d": 1
+     }
     ]
    ]
   },
@@ -699,7 +721,11 @@
      "7",
      "5000088",
      1,
-     "2\"X24\" BRAIDED HOSE"
+     "2\"X24\" BRAIDED HOSE",
+     {
+      "qty3d": 2,
+      "note": "Le dessin en montre deux, un à chaque bout du réservoir (réf. 12) ; la liste en compte un."
+     }
     ],
     [
      "8",
