@@ -351,6 +351,19 @@ cas.push(
     };
   })() },
   { nom: 'air de forage remis avant le collet', id: 'blocage', propre: true, incident: faire(a(5), (B) => { B.eris.bouton('R', 'drill-air'); if (!B.s.air || B.s.collar) throw new Error('air de forage pas remis'); }) },
+  // collet sauté : foré à la manette, à l'air de forage, jusqu'au bout de la course ; la partie ne reste pas bloquée
+  { nom: 'collet sauté, foré jusqu’au bout de la course', id: 'blocage', propre: true, incident: (() => {
+    let parti = false, loin = false;
+    return (B, { stick }) => {
+      if (!parti && !a(5)(B)) return false;
+      if (!parti) { parti = true; B.eris.bouton('R', 'drill-air'); }
+      loin ||= B.ctx.e.profondeur > B.ctx.e.propre + 0.19;
+      if (a(6)(B) && !loin) throw new Error('collet compté à l’air de forage');
+      if (B.ctx.v('feed') <= B.rig.bodies.get('feed').min + 1e-3) { stick('R', 0, 0); return true; }
+      stick('R', sensDe(B, 'rotation-forward')[1], sensDe(B, 'feed-forward')[2]);
+      return 'main';
+    };
+  })() },
   { nom: 'arrêt d’urgence dans un trou qui se bloque', id: 'blocage', faute: 'estop', incident: estop((B) => B.ctx.vu('blocage')) },
   // l'aide est resté sur le trajet (p. 161, étape 4) : la bulle le fait écarter ; dit libre trop vite, la zone reste à vérifier
   { nom: 'l’aide devant la foreuse', id: 'deplacer', cote: 'devant', propre: true },

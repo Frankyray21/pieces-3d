@@ -399,7 +399,7 @@ export const GUIDES = {
     [G_AIR_REDUIT],
     [G_AIR_REDUIT, A(['rotation-forward', 'feed-reverse'], { lent: true, jusqua: J.decolle })],
     [G_AIR_REDUIT, A('rotation-forward', { jusqua: J.nettoie })],
-    [G_MANUEL, B('collar-air', true, { garde: true }), G_EAU, A(AVANT, { lent: true, jusqua: J.collet })],
+    [G_MANUEL, B('collar-air', true, { garde: true, note: e('Former d’abord un collet, à l’air de collier et à l’eau (p. 241).', 'Form a collar first, with collar air and water (p. 241).') }), G_EAU, A(AVANT, { lent: true, jusqua: J.collet })],
     [TP(AVANT, 'drill-lock', { garde: true }), R('R')],
   ],
   alarme: [
