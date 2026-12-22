@@ -171,7 +171,7 @@ function teinte(nom, color, metalness, roughness, { grain = 0.22, sale = 1, env 
   }
   return cloneM.get(nom);
 }
-const tubeGris = () => teinte('tubeGrisOWL', 0x727c85, 0.8, 0.28); // tubes OWL : gris bleuté, deux reflets nets sur toute la longueur
+const tubeGris = () => teinte('tubeGrisOWL', 0x92979c, 0.72, 0.28); // tubes OWL : gris bleuté, deux reflets nets sur toute la longueur
 const corpsGris = () => teinte('manchonGrisOWL', 0x8f8f8d, 0.6, 0.46); // raccord de verrouillage OWL
 const noirMat = () => teinte('noirMatOWL', 0x2b2c31, 0.55, 0.42), noirOWL = () => teinte('noirOWL', 0x2c2d2f, 0.7, 0.34); // alésoir, raccord ; petites pièces
 const segment = () => (grille ??= (() => { const m = M('matrice').clone(); m.color.set(0x9d988c); m.metalness = 0.75; m.roughness = 0.52; m.name = 'matriceImpregnee'; m.onBeforeCompile = M('matrice').onBeforeCompile; m.customProgramCacheKey = M('matrice').customProgramCacheKey; return m; })());
