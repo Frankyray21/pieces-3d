@@ -84,6 +84,7 @@ import { systemOf } from './ui/systems.js';
 import { icon } from './ui/icons.js';
 import { keyRows } from './ui/rows.js';
 import { horsLigne } from './hors-ligne/enregistrer.js';
+import { filtreLignes } from './ui/features/recherche.js';
 
 // Foreuses rendues « neuves et un peu sales » dans leur vue d'ensemble (vue : assemblage racine posé au sol ;
 // sauf : repères des objets livrés à part et posés au sol à côté, laissés propres — roue de secours, télécommande).
@@ -1160,9 +1161,13 @@ function sevRank(r) {
 
 /** Lignes affichées : l'assemblage courant, et sous chaque groupe éclaté, ses propres pièces. */
 function visibleRows() {
-  const q = S.filter.trim().toUpperCase();
+  // Même lecture que la recherche du site : accents, tirets et espaces indifférents, mots français du lexique.
+  const garde = filtreLignes(S.filter);
   const out = [];
-  const match = (r) => !q || `${refLabel(r)} ${r.pns.join(' ')} ${r.pnText || ''} ${r.desc} ${r.supplier || ''}`.toUpperCase().includes(q);
+  const match = (r) => garde({
+    ref: refLabel(r), pns: [...r.pns, r.pnText, r.supplier].filter(Boolean),
+    textes: [r.desc, r.descFr, r.fr, r.link && (S.eq.assemblies.get(r.link) || S.eq.documents.get(r.link))?.titleFr].filter(Boolean),
+  });
   if (S.view.type === 'document') {
     S.eq.documents.get(S.view.id).parts.forEach((r) => { if (match(r)) out.push({ r, path: [r.ref], depth: 0 }); });
     return out;
