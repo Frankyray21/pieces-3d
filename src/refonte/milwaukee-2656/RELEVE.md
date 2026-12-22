@@ -1,0 +1,13 @@
+# Relevé : visseuse à chocs Milwaukee M18 2656-20
+
+Sources : P01 (vue éclatée et liste 54-26-2503), P02 (câblage), P03 (vue de côté cotée), P04 (photo de trois quarts), P05 (manuel).
+
+- **Écrit** : 5,5 po (139,7 mm) de long, 7,6 po (193 mm) de haut, 2,4 po (61 mm) de large ; billes de 4, 4,7 et 5 mm ; vis
+  M3 × 16, 4-20 × 3/4, M3 × 5, 6-32 × 5/16 ; mandrin hexagonal de 1/4 po.
+- **Échelle** : 0,2834 mm par pixel de P03 (293 à 786 px = 139,7 mm). Hauteur obtenue sans l'agrafe : 191 mm (publié : 193).
+- **Mesuré sur P03** : cône du nez, manchon moleté, contour du boîtier, manche, pied, gâchette, fente de la DEL, bande noire,
+  panneau et grille rouges, zone rouge du manche, stries, jupe rouge du pied, agrafe et ses ajours, inverseur.
+- **Mesuré sur P04** : écart de l'agrafe, dessus rouge, fente de la DEL, arrondis.
+- **Supposé** : cotes des pièces internes (proportions de la vue éclatée), flanc droit symétrique, places des vis 50 et 62,
+  des patins 25, de la plaque 48, du ressort 34 et de l'agrafe retournée en U ; trajet des fils 71 et 72 ; électronique.
+- **Absent** : coffret 47 et étiquette 77 (no3d) ; ni le nom de la marque, ni l'inscription de l'écusson « M18 ».
