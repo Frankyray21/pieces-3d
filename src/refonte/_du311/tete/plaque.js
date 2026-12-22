@@ -21,7 +21,7 @@ const STD = {
   recul: 0.0091, // gorge des coulisseaux à x -0,0779 (coupe B-B de P080)
   chape: { y: 0.031, z: 0.133, L: 0.366, H: 0.1982, t: 0.0316, lum: -0.156, trous: [0.138, 0.1, -0.098, -0.138], oblong: [0.112, 0.07] },
   support: [[0.117, 0.371], [0.117, 0.271], [-0.138, 0.271]], // vis du support de boucle P104-6
-  plus: [[0.17, 0.155], [0.145, 0.155], [-0.13, 0.155], [-0.155, 0.155]],
+  plus: [[0.17, 0.158], [0.145, 0.158], [-0.13, 0.158], [-0.155, 0.158]],
 };
 const sym = (l) => [...l, ...l.slice().reverse().map(([z, y, r]) => [-z, y, r])];
 const cadre = (w, h, cz, cy, r, n = 5) => conge([[cz - w / 2, cy - h / 2], [cz + w / 2, cy - h / 2], [cz + w / 2, cy + h / 2], [cz - w / 2, cy + h / 2]], r, n);

@@ -25,11 +25,11 @@ Tout est en mètres. Repère du mât : axe de forage à x = 0, z = 0 ; dessous d
 | P152 | axe du stinger, entre les colliers | −0,615 ; 0,98 ; 0,4925 |
 | P154 | axe du stinger, collier | −0,615 ; 0,613 ; 0,4925, rot [0, −0,372, 0], `pied: 1.096` : l'équerre tombe sur les deux trous de la tablette de P156 |
 | P156 | axe du stinger droit, vis du chapeau | −0,615 ; 1,6685 ; 0,4925 ; ses vis remplacent celles des chapeaux : `sansVis: true` au P118 du haut et au P122 du milieu, à droite |
-| P046 | milieu des quatre vis de 3/4 po | −0,2177 ; 2,70 ; 0,045, `sansFourche: true` (avance-tvk/montage.js ; monte et descend avec la tête) |
+| P046 | milieu des quatre vis de 3/4 po | −0,2177 ; 2,6556 ; 0,045, `sansFourche: true` (avance-tvk/montage.js ; monte et descend avec la tête) |
 | P040 | repère du mât | 0 ; `yAimant` suit la tête (2,5 en haut de course) |
-| P042 | face arrière du bloc | −0,655 ; 1,07 ; −0,2125, rot [0, 0, π/2] (flanc gauche) |
+| P042 | face arrière du bloc | −0,655 ; 1,07 ; −0,2125, rot [0, 0, −π/2] (flanc gauche, tés en bas) |
 | P048 | face arrière | sur la colonne du bras à tiges (famille bras-tvk) |
-| P160, P162, P096, P390 | sous les deux paires | P162 : −0,98 ; 1,5325 ; −0,54, rot [0, π/2, 0] ; P160 : −0,66 ; 0,71 ; 0,665 (place supposée, non montrés sur P034) |
+| P160, P162, P096, P390 | sous les deux paires | P162 : −0,804 ; 1,1625 ; −0,345 ; P160 : −0,66 ; 0,635 ; 0,665 (place supposée, non montrés sur P034) |
 - Face arrière qui reçoit P026 : plan x = −0,76, barres P124 de y = 0,2725 à 2,9525, trous x = −0,73, pas de 0,2425. Barre à chapes
   du bas : dehors, x = −0,786 à −0,76, axes à y = 0,1, z = ±0,347, bagues de 19 mm.
 - Oreilles des pivots (centreurs) : x = −0,527, z = ±0,265, trous de 53 mm, dessus à y = 0,041 et 0,208.

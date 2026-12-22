@@ -149,7 +149,7 @@ const FA = [['13', 'P156.bas1', 154], ['13', 'P156.bas2', 154], ['14', 'P156.bas
   ['3', 'P130.G3', 122.5], ['3', 'P130.G4', 122.5], ['4', 'P130.G5', 123], ['4', 'P130.G6', 123], ['5', 'P056.valve1', 123.5], ['5', 'P056.valve2', 123.5], ['6', 'P150.2A', 124], ['6', 'P150.2B', 124], ['7', 'P150.3A', 124.5], ['7', 'P150.3B', 124.5], ['8', 'h1', 125], ['8', 'h2', 125], ['9', 'h3', 140], ['9', 'h4', 140], ['10', 'P152.PA', 148], ['10', 'P152.PB', 148], ['11', 'hT', 180]];
 FA.forEach(([ref, b, po], i) => {
   const droite = [2, 3, 4, 5, 6][i] ?? { 13: 8, 14: 9, 23: 0, 24: 1 }[i]; // boyaux qui passent derrière le mât vers la droite, en nappe étagée
-  const g = i < 4 ? 12 : 6, c = CLOISON[i].p, u = i % 6, S0 = (droite === undefined ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5, 6, 7]).map((k) => section(i, k)), v = [g > 6 ? [-1.155, c[1] + 0.13, c[2]] : [-1.20, c[1] + 0.09, c[2]], ...S0];
+  const g = i < 4 ? 12 : 6, c = CLOISON[i].p, u = i % 6, S0 = (droite === undefined ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5, 6, 7]).map((k) => section(i, k)), v = [g > 6 ? [-1.153, c[1] + 0.07, c[2]] : [-1.19, c[1] + 0.055, c[2]], ...S0];
   if (droite !== undefined) {
     const n = droite, r = n >> 1, x = -0.84 - (n % 2) * 0.035, y = [2.270, 2.243, 2.209, 2.182, 2.158][r], z = [0.40, 0.372, 0.338, 0.311, 0.287][r]; v.push([x, y, -0.25], [x, y - 0.01, 0.05], [x, y - 0.13, z - 0.03], [x, 1.70, z]);
     if (i < 5) { const k = [4, 3, 1, 0, 2][i], zb = [0.60, 0.555, 0.485, 0.445, 0.522][i]; v.push([-0.68, 1.345 - k * 0.031, 0.335], [-0.49, 1.365 - k * 0.031, zb - 0.03]); }
@@ -200,7 +200,7 @@ export function ecarter(L) {
   L.forEach((b, i) => { for (let j = 1; j < b.p.length - 1; j++) {
     const q = b.p[j], [x, y, z] = [q.x, q.y, q.z].map((u) => Math.floor(u / T0));
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) for (const [i2, j2] of G6.get(`${x + dx},${y + dy},${z + dz}`) || []) {
-      if (i2 <= i) continue; const c = L[i2]; const h0 = c.p[j2]; let h = h0; const d = (b.r + c.r) * (b.faisceau && c.faisceau ? 1.045 : 1.1); a.copy(q).sub(h0);
+      if (i2 <= i) continue; const c = L[i2]; const h0 = c.p[j2]; let h = h0; const d = (b.r + c.r) * (b.faisceau && c.faisceau ? 1.06 : 1.1); a.copy(q).sub(h0);
       // point le plus proche sur les deux tronçons voisins de l'autre boyau, pas seulement sur ses nœuds
       { const s1 = c.p[a.dot(tg.copy(c.p[Math.min(j2 + 1, c.p.length - 1)]).sub(c.p[Math.max(j2 - 1, 0)])) > 0 ? Math.min(j2 + 1, c.p.length - 1) : Math.max(j2 - 1, 0)]; tg.copy(s1).sub(h0); const k = tg.lengthSq() > 1e-9 ? Math.max(0, Math.min(0.5, a.dot(tg) / tg.lengthSq())) : 0; h = pr.copy(h0).addScaledVector(tg, k); a.copy(q).sub(h); }
       let l = a.length(); if (l >= d) continue; if (l < 1e-5) { a.set(0.001, 0.0007, -0.0008); l = a.length(); }

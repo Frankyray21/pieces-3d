@@ -39,7 +39,7 @@ La famille ne contient aucun boyau : rien à auditer ici, tout se joue au montag
 - P138 : dessin du bas, isométrie vraie vue de l'avant gauche (az 315), 830 px/m ; calque de P138 : écarts de moins de 3 mm sur les
   carters, les vis, l'émerillon et les orifices. Largeurs et hauteurs recoupées de face sur P028 (340 px/m).
 - P134 : petite vue du bas (az 45), 466 px/m, tirée de la longueur 26 1/2 po des coulisseaux ; calque à 5 mm près environ.
-- P062 : calque de face sur P028, 5 mm près ; largeur, fenêtre et chapes tirées de l'isométrie couchée.
+- P062 : calque de face sur P028, 5 mm près ; largeur et fenêtre tirées de l'isométrie couchée ; gorge, chapes et trois trous du support tirés de la coupe B-B de P080.
 
 ## Suppositions
 - Tête, émerillon et moteurs peints en noir : d'après les seules photos où la tête est visible (petites, vues de loin).
