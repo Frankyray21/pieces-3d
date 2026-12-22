@@ -64,7 +64,7 @@ export function creerRegle(vue, { R, L_TUBE, ech, aller = null }) {
   }
   /** o : { l (largeur de la vue, px avant grossissement), g (grossissement), sens (1 : la couronne à droite de l'écran ;
    *  −1 : vue de l'autre côté), xLance, xc et demi (centre et demi-largeur vus, repère du tube), carotte (longueur,
-   *  unités), vide (tube vide), loin (texte : la caméra est loin du tube) } ; null : cachée. */
+   *  unités), sans (carotte cachée, bouton « Carotte »), vide (tube vide), loin (texte : la caméra est loin du tube) } ; null : cachée. */
   function maj(o) {
     if (el.hidden !== !o) el.hidden = !o;
     if (!o) return;
@@ -82,7 +82,8 @@ export function creerRegle(vue, { R, L_TUBE, ech, aller = null }) {
     pose(cadre, 'x', f1(p)); pose(cadre, 'width', f1(q - p)); pose(cadre, 'visibility', dedans ? 'visible' : 'hidden');
     const gauche = px(o.xc) < W / 2, xf = gauche ? 3 : W - 3, d = gauche ? 6 : -6;
     pose(fleche, 'd', dedans ? '' : `M${xf + d} ${Y - 6}L${xf} ${Y}l${d} 6`);
-    ecrire(elG, 'tg', o.vide ? 'Tube vide' : `Carotte ${fm(o.carotte / ech)} m`);
+    pose(carotte, 'opacity', o.sans ? 0.3 : 1);
+    ecrire(elG, 'tg', o.vide ? 'Tube vide' : `Carotte ${fm(o.carotte / ech)} m${o.sans ? ' (cachée)' : ''}`);
     ecrire(elD, 'td', o.loin || `tube de 10 pi (${fm(L_TUBE / ech)} m)`);
   }
   /** Marque « Accéléré » : txt (profondeur et tige) ou null. */
