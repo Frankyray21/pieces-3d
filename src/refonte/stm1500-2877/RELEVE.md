@@ -27,13 +27,25 @@ Tige (repère du mât, axe y 1 235) : rubans bleus à 1 410 et 2 030, tube clair
 - Attelage des jambes (page 1.10) serré sous la poutre, sans repère (la liste de l’unité le donne non monté) ; chapes du bas sur la traverse arrière.
 - Capot avant du treuil : ouverture de 98 × 356 mm du manuel, tôle perforée dessous, lettres UM.
 
+## Boyaux : branchements (schéma hydraulique, page 4.14)
+| Ligne | Trajet | Coupleur de la console |
+|---|---|---|
+| Rotation A et B | console → moteur de la tête | ROTATION A, B |
+| Avance A et B | console → vérin d'avance | AVANCE A, B |
+| Treuil, bascule, relevage | console → sélecteur 26A → treuil, ou robinets 27C et 27D → sélecteur 26B → vérins | WIRE LINE et INCL. A (supposé) |
+| Mandrin | console → mandrin | INCL. B (supposé) |
+| Serre-tiges | console → dessus du corps du serre-tiges | SETUP 1 (supposé) ; orifice et boyau absents du manuel |
+| Groupe | pression 16, pression 12, retour 20, drain → console | comme le modèle de type |
+
+Le schéma donne des couleurs, pas les étiquettes de la console : les coupleurs marqués « supposé » sont un choix. Chemins au sol : supposés.
+Les quatre boyaux de tête suivent la poutre, la boucle et la chute des photos. EAU : capuchon (aucun boyau visible). Autres coupleurs : bouchés.
+Tracés calculés d'avance : `traces.js` ; après un changement, `node src/refonte/stm-1500/refaire-traces.mjs --eq stm1500-2877 --tout`.
+
 ## Supposé
-- Console, groupe et leurs boyaux : place de `stm-place.js`, non visibles sur les photos ; groupe tourné à 90° exactement.
-- Bloc de raccords du longeron (hypothèse de `stm-place.js`) : le boyau du mandrin y prend PRESSION 3, au lieu de finir au sol.
+- Console, groupe et leurs boyaux : place de `stm-place.js`, non visibles sur les photos ; places du modèle de type.
 - Quatre boyaux de tête sur la dizaine visible : ceux dont le raccord est connu. Dessous du capot, chapes du bas : formes estimées.
 - Non posés, comme avant : plate-forme de bois, caisse rouge, toile, boyaux pâles du mur (objets de la place, hors machine).
 
 ## Raccords : exceptions
 - LIBRE (−0,34 ; 0,02 ; −2,17) : fil de l'arrêt d'urgence, autre bout inconnu, bouchon posé au sol. Le drain du moteur finit de
   même par un bouchon.
-- ÉCART 58 mm, pièce 3/16/4 : dans la console du modèle de type (même défaut à l'audit de `stm-1500`).

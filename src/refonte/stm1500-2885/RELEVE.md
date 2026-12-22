@@ -18,15 +18,27 @@ vers `0.755,2.053,0.097`, 98,7° ; écart moyen de 5 à 10 px. Vue arrière et t
 Treuil : moteur, pignons, chaînes, carters, volant, vis-mère et tambour sont retournés par symétrie (triangles réorientés, orifices
 suivis) ; bâti, paliers, capots, sigle UM, bras et guide-câble ne changent pas ; le ressort est déplacé, non retourné.
 
+## Boyaux : branchements (schéma hydraulique, page 4.14)
+| Ligne | Trajet | Coupleur de la console |
+|---|---|---|
+| Rotation A et B | console → moteur de la tête | ROTATION A, B |
+| Avance A et B | console → vérin d'avance | AVANCE A, B |
+| Treuil, bascule, relevage | console → sélecteur 26A → treuil, ou robinets 27C et 27D → sélecteur 26B → vérins | WIRE LINE et INCL. A (supposé) |
+| Mandrin | console → mandrin | INCL. B (supposé) |
+| Serre-tiges | console → dessus du corps du serre-tiges | SETUP 1 (supposé) ; orifice et boyau absents du manuel |
+| Groupe | pression 16, pression 12, retour 20, drain → console | comme le modèle de type |
+
+Le schéma donne des couleurs, pas les étiquettes de la console : les coupleurs marqués « supposé » sont un choix. Chemins au sol : supposés.
+EAU : capuchon (aucun boyau visible). Autres coupleurs : bouchés.
+Tracés calculés d'avance : `traces.js` ; après un changement, `node src/refonte/stm-1500/refaire-traces.mjs --eq stm1500-2885 --tout`.
+
 ## Supposé
-- Console et groupe : places communes du lot 6 (groupe mis d'équerre pour alléger le calcul des boyaux), rien sur les photos. Bloc de raccords du longeron : hypothèse commune.
-- Autre bout du drain du moteur et de l'ouverture du mandrin : inconnu ; bouchés, posés au sol (repère 5).
+- Console et groupe : places du modèle de type, rien sur les photos.
+- Autre bout du drain du moteur : inconnu ; bouché, posé au sol (repère 5).
 - Bout du câble du treuil : arrêté au rouleau du guide de tiges ; la suite n'est pas lisible.
 - Faisceau de la tête : couché sur le longeron −z, tenu par deux points d'appui par boyau (aucune attache lisible sur les photos).
 - Longueur des gaines grises : deux tronçons par boyau de rotation, d'après l'allure des photos.
 - Boyau en U sous le bout arrière du mât (visible sur trois photos) : non modélisé, ses deux branchements sont inconnus.
 
 ## Exceptions de l'audit des raccords
-- 2 LIBRE, repère 5 : les deux bouts bouchés ci-dessus.
-- 1 ÉCART, repère 3 (console, 16/4) : vient de la console du modèle de type.
-- 1 PLI à 3,1 r : boyau du moteur du treuil, au départ du bloc du longeron (courbe serrée au-dessus du bloc).
+- 1 LIBRE, repère 5 : le bout bouché du drain, voulu.

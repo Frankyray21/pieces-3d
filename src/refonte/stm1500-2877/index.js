@@ -5,21 +5,32 @@ import { base, foreusePosee, outilsPose, k } from '../_machines/stm.js';
 import { attelage } from '../stm-1500/foreuse/traineau.js';
 import { bx, souder, tXY, arc, vis } from '../stm-1500/foreuse/outils.js';
 import { plancher } from '../_machines/plancher.js';
-import { placeStm } from '../_machines/stm-place.js';
+import { placeStm, capuchon } from '../_machines/stm-place.js';
 import { cableTreuil, glissieresPolies, sansBoutDeCable, mecaniqueInversee } from '../_machines/stm-mat.js';
 import { repeindre, user } from '../_machines/peinture.js';
+import { ajouterTraces } from '../stm-1500/pose-boyau.js';
+import { RAYON } from '../stm-1500/foreuse/boyaux.js';
+import TRACES from './traces.js';
 import { matieres } from './teintes.js';
 import { tigeEnPlace, tolePerforee, panDuCapot, boisMouille } from './ajouts.js';
 import { faisceau, cableInterrupteur } from './faisceau.js';
 
 // Calage sur trois photos à la fois (19 repères, écart moyen de 0,6 % de la hauteur d'image ; photo-3 entière) : voir RELEVE.md.
+ajouterTraces(TRACES);
 const ZJ = 190, HAUT = [2110, 640];
 export const POSE = { incl: 36, relevage: 660, avance: 40, treuil: 674, rallonge: true, jambes: { bas: [1866, 196, ZJ], haut: [...HAUT, ZJ] } };
 
+/** Boyaux noirs et gras (photos 3 et 4), moins poussiéreux que le plancher. */
+const sale = (o) => user(o, { graisse: 0.9, haut: 0.7 });
+const JAMBES = [-1, 1].map((s) => [1.72, 1.92, 0.15, 0.62, s * ZJ - 0.035, s * ZJ + 0.035]);
 const P010 = (api) => {
   const M = matieres(), O = outilsPose(POSE);
   const vue = foreusePosee(api, POSE, {
     sans: ['20'], peintures: M.peintures, usure: M.usure,
+    // Moteur du treuil du côté −Z (mécanique inversée) : les boyaux traversent devant le treuil, entre les jambes.
+    boyaux: { cle: 'stm1500-2877', inverse: true, finir: sale, plus: JAMBES,
+      viaA: { versB: [-1, 0, 0.6], via: [[-0.2, 0.27, 0.32], [0.05, 0.2, 0.3], [0.5, 0.16, 0.27], [1.0, 0.1, 0.2], [1.45, 0.1, 0.06], [1.72, 0.28, -0.02], [1.86, 0.38, -0.07]] },
+      viaB: { versB: [0, 0, 1], via: [[-0.1, 0.16, 0.31], [0.15, 0.12, 0.25], [0.5, 0.12, 0.2], [1.0, 0.06, 0.12], [1.5, 0.12, 0.14], [1.75, 0.32, 0.12], [1.95, 0.42, 0.06]] } },
     retouche: (r, o) => {
       if (r === '4') {
         // Photos 2 et 4 : volant du côté −Z, donc la version à mécanique inversée de la page 8.0.
@@ -50,17 +61,17 @@ const DX19 = -230;
 const P002 = (api) => {
   const M = matieres(), F = api.sub('P010', { quality: 0.7 });
   api.part('1', F, [0, 0, 0.6]);
-  const place = placeStm(api, POSE, F, { groupe: { p: [3.75, 0, -3.35], ry: Math.PI / 2 }, faisceau: null, sans: ['ROT_A', 'ROT_B', 'T_MANDRIN'], via: { T_TREUIL: [[1.0, 0.37, -0.45], [1.18, 0.33, -0.46], [1.36, 0.22, -0.41], [1.55, 0.2, -0.385], [1.76, 0.32, -0.33], [1.95, 0.52, -0.27]] }, mou: { T_TREUIL: 1.0 }, boites: [[1.5, 1.87, 0.1, 0.9, -0.24, -0.14], [-1, 1.95, 0, 0.03, -0.535, -0.43]] });
+  const place = placeStm(api, POSE, F, { cle: 'stm1500-2877', branches: ['SETUP_1'], treuil: { inverse: true }, boites: JAMBES });
+  place.boyaux.add(capuchon(place.console.an('EAU'), RAYON[16]));   // aucun boyau d'eau : émerillon non monté
   api.part('2', place.groupe.o, [0.9, 0, -0.6]);
   api.part('3', place.console.o, [0, 0, -0.5]);
-  api.part('4', boisMouille(plancher({ x0: -1.34, x1: 4.9, z0: -5.2, z1: 2.1, eau: 1, graine: 7 })), [0, -0.3, 0]);
+  api.part('4', boisMouille(plancher({ x0: -1.34, x1: 5.6, z0: -6.1, z1: 2.1, eau: 1, graine: 7 })), [0, -0.3, 0]);
   api.part('5', tigeEnPlace(POSE, M), [0, 0.5, 0]);
   api.part('6', tolePerforee(POSE, M.tole), [0, 0.4, 0]);
   const f = faisceau(POSE, place);
-  api.add(place.boyaux); api.add(f.rotation); api.add(cableInterrupteur(POSE, DX19, [[-0.72, 1.98, 0, 0.165, -0.54, -0.318], ...place.boites.slice(0, 8)]));
+  api.add(place.boyaux); api.add(f.rotation); api.add(cableInterrupteur(POSE, DX19));
   f.petits.forEach((o, i) => api.part('7', o, [0, 0.2, -0.3], { noLabel: i > 0 }));
-  // Boyaux noirs et gras (photos 3 et 4), moins poussiéreux que le plancher.
-  for (const o of [place.boyaux, f.rotation, ...f.petits]) user(o, { graisse: 0.9, haut: 0.7 });
+  for (const o of [place.boyaux, f.rotation, ...f.petits]) sale(o);
   return { view: { dir: [-0.3, 0.42, 1] } };
 };
 export default { ...base, P002, P010 };

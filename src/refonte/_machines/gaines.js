@@ -11,10 +11,12 @@
 //   api.add(f);                                  f.userData.rayon : rayon de l'enveloppe
 //
 // type : 'ruban' (défaut) ou 'annelee' ; pesant : { mou, boites, courbe } pour laisser le faisceau pendre au lieu de suivre
-// exactement le trajet ; ruban : { largeur, pas, ep, jeu, graine } ; annelee : { pas, creux } ; mat : matière de la gaine.
+// exactement le trajet ; ruban : { largeur, pas, ep, jeu, graine } ; annelee : { pas, creux } ; mat : matière de la gaine ;
+// cle : nom des tracés calculés d'avance (../stm-1500/pose-boyau.js) ; sans elle, tout est calculé à la construction.
 import * as THREE from 'three';
 import { mat as matiere } from '../../viewer/materials.js';
 import { raccord, corde, gaine } from '../_commun/raccords.js';
+import { trace } from '../stm-1500/pose-boyau.js';
 
 const V = (p) => (p.isVector3 ? p.clone() : new THREE.Vector3(...p));
 const alea = (graine) => { let s = (graine * 2654435761) >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; };
@@ -103,7 +105,8 @@ function anneler(voie, R, s0, s1, { pas = 0.009, creux = 0.0028, mat }) {
 }
 
 /** Faisceau de boyaux sous gaine entre leurs orifices (voir l'en-tête). */
-export function gaineFaisceau({ trajet, boyaux, rubans = [[0, 1]], type = 'ruban', ruban = {}, annelee = {}, mat = null, matBoyau = 'hose', boites = [], sol = 0, pesant = null, mouBouts = 1.03, tourner = true }) {
+export function gaineFaisceau({ trajet, boyaux, rubans = [[0, 1]], type = 'ruban', ruban = {}, annelee = {}, mat = null, matBoyau = 'hose', boites = [], sol = 0, pesant = null, mouBouts = 1.03, tourner = true, cle = null }) {
+  const mener = (nom, a, b, r, o) => (cle ? trace(`${cle}/${nom}`, a, b, r, { ...o, souple: 6 }) : corde(a, b, r, o));
   const g = new THREE.Group(), ray = boyaux.map((b) => b.r), places = serrer(ray), env = enveloppe(places, ray), Rmax = Math.max(...Array.from({ length: 48 }, (_, i) => env((i * Math.PI) / 24)));
   let axe = trajet.map(V);
   if (pesant) { const n = axe.length, d = (a, b) => axe[b].clone().sub(axe[a]).normalize(); axe = corde({ p: axe[0], d: d(0, 1) }, { p: axe[n - 1], d: d(n - 1, n - 2) }, Rmax, { via: axe.slice(1, -1), sol, boites, courbe: 4, ...pesant }); }
@@ -118,8 +121,8 @@ export function gaineFaisceau({ trajet, boyaux, rubans = [[0, 1]], type = 'ruban
   const n = Math.max(8, Math.round(L / 0.035));
   boyaux.forEach((b, i) => {
     const [A, B] = bouts[i], q0 = voie.en(0), q1 = voie.en(L), dedans = Array.from({ length: n + 1 }, (_, j) => place((j * L) / n, i, tors((j * L) / n)));
-    const c1 = corde(A, { p: dedans[0], d: q0.t.clone().negate() }, b.r, { via: b.viaA || [], boites, sol, courbe: b.courbe || 15, mou: b.mouA || mouBouts });
-    const c2 = corde({ p: dedans[n], d: q1.t }, B, b.r, { via: b.viaB || [], boites, sol, courbe: b.courbe || 15, mou: b.mouB || mouBouts });
+    const c1 = mener(`${i}-A`, A, { p: dedans[0], d: q0.t.clone().negate() }, b.r, { via: b.viaA || [], boites, sol, courbe: b.courbe || 15, mou: b.mouA || mouBouts });
+    const c2 = mener(`${i}-B`, { p: dedans[n], d: q1.t }, B, b.r, { via: b.viaB || [], boites, sol, courbe: b.courbe || 15, mou: b.mouB || mouBouts });
     const m = gaine([...c1, ...dedans.slice(1), ...c2.slice(1)], b.r, b.mat || matBoyau);
     if (b.circuit) { const [id, nom, de, a2] = b.circuit; Object.assign(m.userData, { circuit: id, circuitLabel: nom, circuitFrom: de, circuitTo: a2 }); }
     g.add(m, A.objet, B.objet);
