@@ -36,7 +36,7 @@ const JOUR = 0.019; // m à l'écran : levée après la casse (valeur non valid�
 
 export function finDePasse(k, gap = 0, course = 0) {
   if (k == null) return { recul: 0, casse: 0, retardTube: 0, glisseCarotte: 0, serre: 0 };
-  const serre = entre(k, 0.005, 0.025), ferme = entre(k, 0.025, 0.065), total = course + gap + JOUR;
+  const serre = entre(k, 0.005, 0.025), ferme = entre(k, 0.018, COUPS.fond), total = course + gap + JOUR;
   const recul = course * serre + gap * ferme + JOUR * jourCasse(k) - total * entre(k, 0.86, 0.96);
   const appui = gap * ferme * (1 - entre(k, 0.42, 0.46));
   return { recul, casse: k >= COUPS.casse ? 1 : 0, retardTube: appui, glisseCarotte: course * serre, serre };

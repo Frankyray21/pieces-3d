@@ -216,8 +216,8 @@ ${voile ? '  ep = 0.25;' : `  float t = 0.0, dt = 0.035 * uRayon;
   float s = clamp((tau - (uCoupure - uTasseL)) / uTasseL, 0.0, 1.0);
   float dense = uTasse * (0.35 + 0.65 * s);
   float phase = uT - tau - uTasse * uTasseL * ${SERRE}.0 * s * s;
-  float vv = ${voile ? 'atan(p.y, abs(p.z)) * 0.62 + 4.0' : 'sign(p.y) * sqrt(max(c.z, 0.0))'}; // place en travers du courant (voile : autour de l'axe)
-  float parS = max(length(vec2(dFdx(tau), dFdy(tau))), 1e-7), parV = max(length(vec2(dFdx(vv), dFdy(vv))), 1e-6); // tau et vv par pixel
+  ${voile ? 'float va = atan(p.y, abs(p.z)) * 0.62 + 4.0, vv = va;' : 'float va = sqrt(max(c.z, 0.0)), vv = p.y < 0.0 ? -va : va;'} // place en travers du courant (voile : autour de l'axe) ; va : sans le saut de signe à l'axe
+  float parS = max(length(vec2(dFdx(tau), dFdy(tau))), 1e-7), parV = max(length(vec2(dFdx(va), dFdy(va))), 1e-6); // tau et vv par pixel
   float net = 1.0 - smoothstep(0.05, 0.16, parS / uPeriode); // vue de très loin : l'eau seule
   // traînées : deux finesses, portées par le courant ; une troisième, plus profonde (elle glisse derrière quand on tourne)
   float large = smoothstep(6.0, 26.0, largPx / uPx);
@@ -232,7 +232,7 @@ ${voile || pas <= 9 ? '  float fond = 0.0;' : `  vec3 q1 = p + dir * 0.3 * uRayo
   // bulles : rondes à l'écran, une case sur trois
   vec2 cb = vec2(vv * 5.0, phase / (0.8 * uPeriode)), ib = floor(cb), nb = vec2(ib.x, mod(ib.y, 2500.0));
   vec2 hb = vec2(hacheE(nb + vec2(5.0, 0.0)), hacheE(nb + vec2(19.0, 7.0)));
-  vec2 eb = (cb - ib - (0.3 + 0.4 * hb)) * vec2(1.0 / (5.0 * parV), 0.8 * uPeriode / parS); // écart, en pixels
+  vec2 eb = (cb - ib - (0.3 + 0.4 * hb)) * vec2(1.0 / (5.0 * parV), 0.8 * uPeriode / (parS * (1.0 + 10.0 * uTasse * s))); // écart, en pixels (l'eau tassée est comprimée : phase y va plus vite que tau)
   float rb = (1.0 + 1.6 * hb.x * hb.y) * uPx;
   float bulle = step(0.62, hacheE(nb + vec2(3.0, 0.5))) * (1.0 - smoothstep(rb - 0.7 * uPx, rb + 0.7 * uPx, length(eb))) * smoothstep(20.0, 50.0, largPx / uPx);
   // front lumineux : fait le trajet, puis recommence

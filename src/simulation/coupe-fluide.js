@@ -147,7 +147,7 @@ const FIN = {
   lente: 40, moyenne: 28, vite: 20, gain: 0.9, vain: 1.3, // (valeurs non validées, essayées hors de la page)
   fenetre: 1500, images: 6, haut: 8000, hautDoux: 60000, attente: 1000, depart: 2500, rechute: 20000, rechutes: 3,
 };
-const CRANS = [1.25, 1, 0.8]; // pixels du rendu par pixel de la page, sous la finesse de départ
+const CRANS = [1.25, 1, 0.9, 0.8, 0.7]; // pixels du rendu par pixel de la page, sous la finesse de départ
 
 /**
  * Finesse automatique, comme adapter() de scene.js : images trop lentes en moyenne pendant 1,5 s : un cran de moins. Trop lentes :
@@ -184,7 +184,7 @@ export function creerFinesse({ depart, auto, poser }) {
           const moy = somme / nb, avant = essai;
           duree = somme = nb = essai = 0;
           if (avant && moy > FIN.gain * avant) { vain = avant; changer(i - 1); return; } // (rien gagné : cran rendu)
-          if (i < crans.length - 1 && moy > (crans[i + 1] >= 1 ? FIN.moyenne : FIN.lente) && moy > FIN.vain * vain) {
+          if (i < crans.length - 1 && moy > (crans[i + 1] >= 0.9 ? FIN.moyenne : FIN.lente) && moy > FIN.vain * vain) {
             doux[i] = moy <= FIN.lente;
             if (depuisHausse < FIN.rechute) rechutes = doux[i] ? FIN.rechutes : rechutes + 1;
             essai = moy; changer(i + 1); return;

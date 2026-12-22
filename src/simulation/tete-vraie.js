@@ -28,7 +28,7 @@ const TA = {
     piston: [111, 13.6], guide: [5, 8], ress: [13.3, 0.95, 7], base: [160, 203, 8], course: 10.5,
     nez: 15, tet: 20, colb: 10, lb: 92, rbas: 20.4, passe: [45, 10.5, 10.5],
     ecrou: [19, 35], ax: { r1: 11.1, L1: 52, col: 23, rc: 21.3, r2: 9.85, r3: 7.85 }, jeu: 5,
-    clap: 9, rond: 2.5, pal: 43, fp: 21, rfp: 18, bh: 13, bhR: 14.8, bb: 12, bbR: 14.8, rs: [54, 11.2, 3.6, 5], eb: [14, 24], cap: 147,
+    clap: 9, rond: 2.5, pal: 43, fp: 21, rfp: 18, bh: 13, bhR: 14.8, bb: 12, bbR: 14.8, rs: [50, 11.2, 3.6, 5], eb: [14, 24], cap: 147,
     Rcap: 21.4, zone: [22, 43, 11.4], tg: [34, 5.2, 0.42], fente: [13, 20, 15],
   },
   N: {
@@ -125,6 +125,7 @@ function fiche(taille) {
       ...[HAUT, BAS].flatMap((a) => [fen(a, wV, X + e0, finV), ...(N ? [fen(a, wV + t.pied / t.Rc, X + e0, X + e0 + 9), fen(a, t.encoche / t.Rc, X - 1, X + t.L * 0.082)] : [fen(a, t.fente[2] / t.Rc, X + t.fente[0], X + t.fente[1])])]),
       ...trou(0, X + t.bas, t.g.bas[0] + 0.25, t.Rc), ...trousZ(X + t.piv, t.py, t.g.cl[0] + 0.5, t.Rc)], 2], [t.Rc, t.Ric, X + mi, X + t.L, [
       ...[0, PI].flatMap((a) => oblong(a, t.gueule[1], X + t.L - t.gueule[0], X + t.L + 1, t.gueule[2], t.Rc, true)),
+      ...[HAUT, BAS].map((a) => fen(a, wV, X + mi - 1, finV)), // (les fenêtres des verrous continuent dans la 2e longueur)
       ...trou(0, X + t.haut, t.g.haut[0] + 0.25, t.Rc), ...trou(0, X + t.mil, t.g.mil[0] + 0.25, t.Rc)], 1]], noir, [[X, t.Ric], [X, t.Rc], [X + t.L, t.Rc], [X + t.L, t.Ric]]));
     pose('7', goup(...t.g.haut, X + t.haut, 0));
     pose('8', goup(...t.g.mil, X + t.mil, 0)); // lie la douille au piston, à travers la lumière du col
@@ -165,7 +166,7 @@ function fiche(taille) {
     // broche, contre-écrou, pile des soupapes, boîtier et ses deux roulements, ressort et écrou du bas
     { const a = t.ax, y = xc + a.col;
       pose(R.ecrou, S.nut(t.ecrou[1] * MM, t.ecrou[0] * MM, 'brass', { axis: 'x', pos: [(xb0 - t.ecrou[0] / 2) * MM, 0, 0] }));
-      pose(R.axe, lat([[xh, 0], [xh, a.r3 - 2.2], ...filet(a.r3 - 0.1, xh + 1.5, x1 - t.bb - 6, 2), [x1 - t.bb - 5, a.r3], [x1, a.r3], [x1, a.r2], [xc, a.r2], [xc, a.rc - 1.5], [xc + 0.8, a.rc - 0.4], [xc + 3.4, a.rc - 0.4], [xc + 4, a.rc - 1.2], [y - 1.4, a.rc - 1.2], [y, a.rc - 2.6],
+      pose(R.axe, lat([[xh, 0], [xh, a.r3 - 2.2], ...filet(a.r3 - 0.1, xh + 1.5, x1 - t.bb - 6, 2), [x1 - t.bb - 5, a.r3], [x1 + 7, a.r3], [x1 + 7, a.r2], [xc, a.r2], [xc, a.rc - 1.5], [xc + 0.8, a.rc - 0.4], [xc + 3.4, a.rc - 0.4], [xc + 4, a.rc - 1.2], [y - 1.4, a.rc - 1.2], [y, a.rc - 2.6],
         [y, a.r1 - 2.4], [y + 4, a.r1 - 2.4], ...filet(a.r1 - 0.1, y + 5, Ls - 1.5, 2.5), [Ls, a.r1 - 2.6], [Ls, 3.2], [Ls - 24, 3.2], [Ls - 25.5, 0]], 'steel')); }
     const ri2 = t.ax.r2 + 0.06, Rv = t.Rcap - 0.2, e = t.clap;
     for (let i = 0; i < 2; i++) {

@@ -865,7 +865,7 @@
 /* l'idée clé : une phrase forte et sa raison, dans la barre du chapitre, à la place de son titre (qui passe avec le minutage de la
    vidéo Fordia derrière « Détails »). Sur la vue, sa carte cachait l'entrée du trou et le départ des flèches. Vue « Bit » hors
    séquence : la même barre, sans les boutons. */
-.sm-coupe.avec-idee .sm-seq { display: flex; }
+.sm-coupe.avec-idee .sm-seq { display: flex !important; } /* (hors séquence, la barre porte l'attribut hidden, qui l'emportait : aucune phrase ne se voyait) */
 .sm-coupe.avec-idee:not(.en-sequence) :is(.sm-seq > .sm-btn, .sm-seq-barre, .sm-seq-info > strong) { display: none; }
 .sm-coupe.avec-idee:not(.en-sequence) .sm-seq { padding-left: 12px; }
 .sm-coupe.avec-idee.en-sequence .sm-seq-info { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: calc(10px * var(--ech, 1)); padding-left: calc(6px * var(--ech, 1)); }

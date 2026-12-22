@@ -125,10 +125,10 @@ const NOMMEE = 0xff8a00;
 // la vue « Tête » laisse la place au bas du carottier dans la coupe (chapitre de l'écart du tube intérieur : la broche
 // dans la tête, puis l'écart au fond, dans la couronne ; voir ecartSequence).
 const CHAPITRES = [
-  { id: 'ensembles', titre: 'Les trois ensembles du core barrel (carottier)', fordia: '0:06', vue: 'pieces', d: 28 }, // (T_SORTIE + T_PIECES + 1)
+  { id: 'ensembles', titre: 'Les trois ensembles du core barrel (carottier)', fordia: '0:06', vue: 'pieces', d: 29.6 }, // (T_SORTIE + T_PIECES + 1)
   { id: 'forage', titre: 'Forage : le core (carotte) entre dans l\'inner tube (tube intérieur)', fordia: '0:23', vue: 'fond', bit: true, d: DUREE_FORAGE, fore: true, passe: [0, PASSE_FORAGE] },
   { id: 'roulements', titre: 'Thrust bearings (roulements) : l\'inner tube (tube intérieur) ne tourne pas', fordia: '0:28', vue: 'tete', lecon: 0, d: 9 },
-  { id: 'eau', titre: 'Le chemin de l\'eau dans la tête', fordia: '0:35', vue: 'tete', lecon: 1, d: 17 },
+  { id: 'eau', titre: 'Le chemin de l\'eau dans la tête', fordia: '0:35', vue: 'tete', lecon: 1, d: 20 },
   {
     id: 'ecart', titre: 'L\'inner tube gap (écart du tube intérieur)', fordia: '0:35 à 0:52', vue: 'tete', lecon: 2, d: 26, bas: ECART_U[1],
     texte: 'Au bas du core barrel (carottier) : le drilling fluid (eau de forage) descend entre l\'inner tube (tube intérieur) et l\'outer tube (tube extérieur), passe par l\'inner tube gap (écart du tube intérieur), entre le bas du core lifter case (boîtier d\'arrache-carotte) et l\'épaulement intérieur de la bit (couronne), longe le core (carotte) et sort à la face de la bit. Roc tendre et friable : on règle, à la surface, un écart plus petit avec le spindle (broche), sinon l\'eau lave le core (vidéo Fordia 0:52).',
@@ -153,7 +153,7 @@ const CHAPITRES = [
     texte: 'Le treuil du wireline (câble) remonte l\'inner tube (tube intérieur) plein et son core (carotte) dans les rods (tiges), jusqu\'à la foreuse.',
   },
   {
-    id: 'surface', titre: 'À la surface : vider l\'inner tube (tube intérieur), en renvoyer un vide', fordia: '2:17 à 2:45', vue: 'collet', d: 20.5, k: [0.66, 0.68],
+    id: 'surface', titre: 'À la surface : vider l\'inner tube (tube intérieur), en renvoyer un vide', fordia: '2:17 à 2:45', vue: 'collet', d: 22, k: [0.66, 0.68],
     texte: 'À la foreuse : l\'inner tube (tube intérieur) plein sort des rods (tiges) et on en retire le core (carotte), parfois au marteau de caoutchouc, qui peut abîmer un core tendre (2:17). Triple tube (carottier triple) : le split tube (tube fendu) s\'ouvre en deux moitiés (2:29). Un 2e inner tube, vide, repart dans les rods pendant qu\'on vide le premier (2:45).',
   },
   {
@@ -634,7 +634,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   matRoc.clippingPlanes = [planCollet];
   matParoi.clippingPlanes = [planCollet];
   const blocs = []; // [mesh, x de départ] : ils suivent la caméra pendant la descente
-  const matFront = new THREE.MeshStandardMaterial({ color: 0x4a4440, roughness: 1, transparent: true });
+  const matFront = new THREE.MeshStandardMaterial({ color: 0x5b5e62, roughness: 1, transparent: true }); // (gris du roc : le brun se lisait comme une planche)
   const front = new THREE.Group(); // face du front de la galerie, au collet
   {
     // blocs hauts : ils remplissent aussi la fenêtre agrandie d'un téléphone en hauteur ; longs : le roc remplit le
@@ -1654,7 +1654,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // tiges, collet) et l'état à montrer, à la place de l'état de la machine. Barre : chapitre précédent, pause, suivant.
   const trajetT = () => dureeTrajet(profVue); // durée d'un trajet dans les tiges (s) : 150 m → 17 s (coupe-trajet.js)
   // (tube plein et tube vide : plus long, la caméra longe aussi les 3 m du tube)
-  const dureeContenu = (c) => (c.d === 'T' ? trajetT() * (c.objet === 'ti' ? 1.5 : c.objet === 'tv' ? 1.4 : 1.2) : c.d);
+  const dureeContenu = (c) => (c.d === 'T' ? trajetT() * (c.objet === 'ti' ? 1.25 : c.objet === 'tv' ? 1.25 : 1.2) : c.d);
   /** Durée réelle d'un chapitre (s), son avance u (0 à 1) au temps t (s), et l'inverse (coupe-coups.js : ralentis compris). */
   const dureeChap = (c) => (c.rythme ? c.d : dureeContenu(c));
   const uDe = (c, t) => avanceA(c, t, dureeContenu(c)), tDe = (c, u) => tempsA(c, u, dureeContenu(c));
@@ -2914,7 +2914,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (sq?.c.vue === 'pres' && seqJoue() && !(k >= 0.0655 && k < 0.0695) && !items.some((it) => /^Rods and bit/.test(it.nom))) items.push(tigesBit()); // (même nom quand elles s'arrêtent ; au coup, l'éclat prend sa place : le nom revenait un instant dans « On revoit »)
       if (sq?.c.vue === 'pres') { // l'arrache-carotte, pièce du chapitre : toujours nommé (ancres le long de sa section, loin des flèches qui le serrent)
         const eA = basCat?.fixes[0].parts[1] && etendueTrou(basCat.fixes[0].parts[1]), xL = TI.g.position.x + xEcart - 0.03 * ALLONGE;
-        items.push({ nom: 'Core lifter (arrache-carotte)', verbe: casse > 0.5 ? 'a serré et cassé le core' : 'serre le core', x: xL, xs: eA ? [0.86, 0.94, 0.78, 0.7, 0.12, 0.2].map((f) => mixage(eA.x0, eA.x1, f)) : null, y: (R.carotte + (eA ? eA.y1 : R.intD)) / 2, info: true, prio: -0.5 });
+        items.push({ nom: 'Core lifter (arrache-carotte)', verbe: casse > 0.5 ? 'retient le core' : 'serre le core', x: xL, xs: eA ? [0.86, 0.94, 0.78, 0.7, 0.12, 0.2].map((f) => mixage(eA.x0, eA.x1, f)) : null, y: R.carotte * 1.03, info: true, prio: -0.5 }); // (rayon : dans l'épaisseur de la bague, B et N ; sa boîte, tournée, est trop haute)
       }
       // de près au fond (chapitre de l'écart, de côté et de tout près ; cassure de la carotte) : les autres pièces du bas
       // du carottier, nommées seulement s'il reste une place libre, sans cacher l'écart ni sa cote
@@ -3365,8 +3365,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       eauFond.liberer(); eauDort.geometry.dispose(); eauDort.material.dispose(); filEau.liberer();
       ro?.disconnect();
       TT?.detruire(renderer);
+      libererScene(scene, renderer); // (d'abord : après, les matières n'ont plus leurs textures partagées, qui gardaient tout l'ancien écran en mémoire)
       for (const m of [roche, fondTrou, carotteM, cassure, couronneM, reperesBit, sortiesBit, prise, regle, aides]) m.liberer(); // [accroche A14]
-      libererScene(scene, renderer);
       renderer?.dispose();
       renderer?.forceContextLoss?.();
       renderer = null; ctx.renderer = null;

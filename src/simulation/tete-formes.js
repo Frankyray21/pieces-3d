@@ -168,7 +168,8 @@ export function revolution(profil, { seg = 72, conge = 0.0004, part = 0.3, nC = 
       const k = a.f ? a.f.k - (a.f.k % 1) + j / seg : 0;
       const r = a.f ? a.f.r0 + (a.r - a.f.r0) * rampe(k, a.f.n - 1) : a.r;
       pos.push(r * s, a.y + (a.f ? a.f.pas * (j / seg) : 0), r * c);
-      nor.push(a.nr * s, a.ny, a.nr * c);
+      const ny = a.f ? a.ny * rampe(k, a.f.n - 1) : a.ny, ln = a.f ? Math.hypot(a.nr, ny) || 1 : 1; // (départ du filet : le flanc s'efface avec sa hauteur)
+      nor.push((a.nr / ln) * s, ny / ln, (a.nr / ln) * c);
       are.push(a.a);
     }
   }
@@ -228,7 +229,7 @@ function fendu(rO, rI, ya, yb, fenetres, { seg = 64, ch = 0.0004, joints = 0 } =
   // sommet (ligne k, colonne i) au bord d'une fenêtre ou d'un bout : rayon rentré de c
   const bord = (k, i) => P(k - 1, i - 1) === 0 || P(k - 1, i) === 0 || P(k, i - 1) === 0 || P(k, i) === 0;
   const B = Array.from({ length: nB + 1 }, (_, k) => Array.from({ length: nT }, (_, i) => bord(k, i)));
-  const pos = [], nor = [], are = [];
+  const pos = [], nor = [], are = [], ind = [];
   const pt = (r, t, y) => [r * Math.sin(t), y, r * Math.cos(t)];
   const quad = (p, n, a, sens) => { // p : 4 points ; n : normales (ou null : à plat) ; sens : direction voulue
     const w = [p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]];
@@ -238,7 +239,9 @@ function fendu(rO, rI, ya, yb, fenetres, { seg = 64, ch = 0.0004, joints = 0 } =
     c3 = c3.map((x) => x / l);
     const inv = c3[0] * sens[0] + c3[1] * sens[1] + c3[2] * sens[2] < 0;
     if (inv) c3 = c3.map((x) => -x);
-    for (const k of inv ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) { pos.push(...p[k]); nor.push(...(n ? n[k] : c3)); are.push(a); }
+    const b0 = are.length;
+    for (let k = 0; k < 4; k++) { pos.push(...p[k]); nor.push(...(n ? n[k] : c3)); are.push(a); }
+    for (const k of inv ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) ind.push(b0 + k);
   };
   const rad = (t, s) => [s * Math.sin(t), 0, s * Math.cos(t)];
   for (let b = 0; b < nB; b++) {
@@ -270,7 +273,7 @@ function fendu(rO, rI, ya, yb, fenetres, { seg = 64, ch = 0.0004, joints = 0 } =
       }
     }
   }
-  return geometrie(pos, nor, are);
+  return geometrie(pos, nor, are, ind);
 }
 
 // ------------------------------------------------------------------ ressort, écrou, vis, roulement

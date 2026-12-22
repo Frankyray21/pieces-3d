@@ -80,6 +80,7 @@ export function creerReel({ basse = false, rayon = 0.045, avant = 0.25, apres = 
         const e = m4.multiplyMatrices(inv, m.matrixWorld).elements;
         rond = Math.abs(e[4]) > 0.9 && Math.hypot(e[13], e[14]) < 0.0005;
         if (rond) ombrage.ajouter(m, [C], { ouverte: ouvrable ? vu : null, plein: m.userData.profilPart ?? 1 });
+        rond &&= (m.userData.profilPart ?? 1) === 1; // (percée ou fendue : sa tranche change avec l'angle)
       }
       if (!ouvrable || !m.userData.baseMaterial?.userData.reel) return;
       const g = trancheDe(m, train);

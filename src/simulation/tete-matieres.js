@@ -47,7 +47,7 @@ const MATIERES = {
   darkSteel: { c: 0x3d4147, m: 0.9, r: 0.38, env: 1.75, tr: 0.05, f: 60, use: 0.5, taches: 0.1 }, // acier traité noir du corps
   blackOxide: { c: 0x2b2e32, m: 0.85, r: 0.37, env: 1.85, tr: 0.045, f: 56, use: 0.5, taches: 0.1 },
   gunmetal: { c: 0x34383d, m: 0.88, r: 0.39, env: 1.85, tr: 0.045, f: 56, use: 0.5, taches: 0.1 },
-  brass: { c: 0xd8ab57, m: 1, r: 0.26, env: 1.6, tr: 0.05, f: 70, use: 0.3, taches: 0.08 },
+  brass: { c: 0xd69a2c, m: 1, r: 0.42, env: 1.0, tr: 0.02, f: 70, use: 0.3, taches: 0.08 },
   rubber: { c: 0x242528, m: 0, r: 0.62, env: 1.1, tr: 0, f: 20, use: 0, taches: 0.12 }, // caoutchouc mat
   chrome: { c: 0xdfe2e5, m: 1, r: 0.07, env: 1.6, tr: 0, f: 20, use: 0, taches: 0 }, // bille inox polie
   green: { c: 0x1f8340, m: 0, r: 0.34, env: 1.1, tr: 0, f: 20, use: 0.12, taches: 0.12, usure: 0x9fb5a4 }, // ressort peint

@@ -38,21 +38,21 @@ const entre = (k, a, b) => lisse((k - a) / (b - a));
 const IDEES = {
   ensembles: [
     ['Au bout, la bit (couronne) coupe le roc', 'Derrière elle, 3 m de core barrel (carottier).'],
-    [4.4 / T_ENSEMBLES, 'Trois ensembles : outer tube, inner tube, overshot', 'L\'inner tube est dans l\'outer tube ; l\'overshot le sort.'],
+    [6 / T_ENSEMBLES, 'Trois ensembles : outer tube, inner tube, overshot', 'L\'inner tube est dans l\'outer tube ; l\'overshot le sort.'],
     [T_RANGS / T_ENSEMBLES, 'L\'inner tube sort, l\'outer tube reste', 'On sort le core (carotte) sans sortir les rods (tiges).'],
     [(T_RANGS + T_SORTIE) / T_ENSEMBLES, 'L\'inner tube (tube intérieur) reçoit 3 m de core', 'Le core (carotte) entre par la bit et reste entier.'],
   ],
   forage: [
     ['La bit (couronne) coupe un anneau de roc', 'On pousse, elle tourne ; l\'eau sort la poudre de roc.'],
-    [PASSE_OUVERTE, 'La bit (couronne) tourne, le core (carotte) ne tourne pas', 'Le centre reste entier ; l\'inner tube (tube intérieur) descend autour.'],
+    [PASSE_OUVERTE, 'La bit (couronne) tourne, le core (carotte) ne tourne pas', 'L\'inner tube (tube intérieur) descend autour.'],
   ],
   roulements: [
     ['Les rods (tiges) tournent, pas l\'inner tube', 'Sinon, il userait le core (carotte).'],
     [0.47, 'Les thrust bearings (roulements) les séparent', 'Les billes roulent, pas le tube.'],
   ],
   eau: [
-    ['L\'eau descend dans les rods (tiges)', 'Suis la goutte : elle doit traverser la tête.'],
-    [0.2, 'Le landing shoulder (épaulement) l\'arrête', 'Posé sur sa bague, il ferme le tour de la tête.'],
+    ['L\'eau descend dans les rods (tiges)', 'Suis la goutte.'],
+    [0.2, 'Le landing shoulder (épaulement) l\'arrête', 'Il ferme le tour.'],
     [GOUTTE.entre, 'Elle traverse la tête, puis descend entre les tubes', 'C\'est son seul chemin vers la bit (couronne).'],
   ],
   ecart: [
@@ -100,7 +100,7 @@ const IDEES = {
     [COUPS.repart, 'L\'autre inner tube (tube intérieur), vide, repart', 'Avec deux tubes, la foreuse attend moins.'],
   ],
   pompe: [
-    ['La pompe s\'ouvre, la ball (bille) bouche la tête', 'L\'eau ne passe plus : elle pousse.'],
+    ['La pompe démarre, la ball (bille) bouche la tête', 'L\'eau ne passe plus : elle pousse.'],
     [COUPS.pousse, 'La pompe pousse le tube vide vers le fond', 'Son poids aide ; à plat ou en montant, la pompe seule.'],
   ],
   arrive: [

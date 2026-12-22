@@ -117,7 +117,7 @@ export function cadreFuyant(x0, x1, tanR) {
  *  reste sur le bout cassé de la carotte, tenu par l'arrache-carotte (le trophée de la passe). À u = pose, il se range à côté,
  *  plus bas ; le tube vide arrive dans l'axe (vu : son bout entre dans l'image) et entre dans les tiges (repart). Il y a donc
  *  toujours un tube dans l'image. Minutage à l'œil, valeurs non validées. */
-export const COLLET = { dehors: 0.34, arret: 0.405, pose: 0.51, vu: 0.59, repart: 0.63 };
+export const COLLET = { dehors: 0.317, arret: 0.377, pose: 0.545, vu: 0.62, repart: 0.655 };
 const ARRET = 2.4, RANGE = 0.52, FIN_VIDE = 0.98; // (unités : de la bouche des tiges au bout cassé, arrêté ; écart du tube rangé ; u : tube vide entré)
 /** u : avance du chapitre ; x : collet ; lg : du bas du tube au bout de sa lance ; bout : ce que les tiges dépassent du collet ;
  *  Rend { ti, tv : bout de la lance du tube plein, puis du tube vide (null : pas là) ; yTi : hauteur du tube plein, rangé
@@ -193,16 +193,16 @@ export const boutDirect = (k) => (k != null && k >= 0.1 ? 1 : 0);
  *  carottier jusqu'à sa tête (tout entier, il n'était qu'un fil au milieu du vide) ; là, les trois ensembles s'écartent sur
  *  trois rangs (outer tube en haut, inner tube au milieu, overshot en bas) et rentrent l'un dans l'autre. Après : on longe la
  *  carotte jusqu'à la bit. Temps (s) à l'œil, non validés. */
-export const T_LONG = 5, T_RANGS = 11, T_ENSEMBLES = T_RANGS + T_SORTIE + 7; // (T_LONG : fin du recul le long des 3 m ; 28 s : la durée du chapitre, CHAPITRES, coupe.js)
+export const T_LONG = 6.6, T_RANGS = 12.6, T_ENSEMBLES = T_RANGS + T_SORTIE + 7; // (T_LONG : fin du recul le long des 3 m ; 28 s : la durée du chapitre, CHAPITRES, coupe.js)
 /** t : s depuis le début du chapitre ; xLance : bout de la lance ; pres : demi-largeur vue de près (unités). Rend { bit (1 :
  *  caméra sur la bit), rang (0 → 1 : trois rangs), tours (1 : la bit tourne), x, large (0 : de près, 1 : tout), passe (comme
  *  arretsPieces, coupe-pieces.js), seuls (noms permis, ou null) }. */
 export function presenterEnsembles(t, xLance, pres) {
   const e = (a, b) => lisse((t - a) / (b - a)), T = T_RANGS, xR = xLance + 0.1, xP = xLance + 0.2 * pres;
   const [x, large] = clesDouces([[0, xR, 0], [T + 0.6, xR, 0], [T + 1.8, xP, 0], [T + 4.2, xP, 0], [T + 6, xLance - 4.1, 0.25],
-    [T + 8.4, xLance - 4.1, 0.25], [T + 10, xLance + 0.4 * pres, 0], [T_ENSEMBLES - 2.2, -0.9, -0.3], [T_ENSEMBLES, -0.9, -0.3]], t);
+    [T + 8.4, xLance - 4.1, 0.25], [T + 10, xLance + 0.4 * pres, 0], [T_ENSEMBLES - 3.8, -0.9, -0.3], [T_ENSEMBLES, -0.9, -0.3]], t);
   return {
-    bit: 1 - e(1.8, 5.5), rang: e(5.1, 6.5) - e(T - 1.2, T), tours: 1 - e(3, 4), x, large, passe: t < 4.6 ? 2 : t < T + 9 ? 0 : 1,
-    seuls: t < 4.6 ? ['couronne'] : t < T + 0.4 ? ['overshot', 'interieur', 'exterieur'] : t < T + 8.8 ? null : ['interieur', 'carotte', 'couronne'], // (à la fin : les mots de la phrase)
+    bit: 1 - e(3.4, 6.9), rang: e(6.7, 8.1) - e(T - 1.2, T), tours: 1 - e(4.6, 5.6), x, large, passe: t < 6.2 ? 2 : t < T + 9 ? 0 : 1,
+    seuls: t < 6.2 ? ['couronne'] : t < T + 8.8 ? ['overshot', 'interieur', 'exterieur'] : ['interieur', 'carotte', 'couronne'], // (à la fin : les mots de la phrase)
   };
 }

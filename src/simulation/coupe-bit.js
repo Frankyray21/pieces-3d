@@ -17,14 +17,14 @@ const borne = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // ---------------------------------------------------------------- chapitre 2
 /** Chapitre 2 (s) : la bit seule jusqu'à SEULE ; elle s'ouvre de OUVRE[0] à OUVRE[1]. */
-const SEULE = 2, OUVRE = [4.2, 6.2];
+const SEULE = 1.2, OUVRE = [6, 7.8];
 // passe : le haut de la carotte est juste sous l'arrache-carotte quand la bit finit de s'ouvrir, puis il monte (part du tube, par s)
 const SOUS_LIFTER = 0.0115, VITESSE = 0.0185;
 /** Durée du chapitre (s) et passe à sa fin (coupe.js : CHAPITRES). */
 export const DUREE_FORAGE = 15, PASSE_FORAGE = +(SOUS_LIFTER + VITESSE * (DUREE_FORAGE - OUVRE[1])).toFixed(3);
 /** Passe où la bit est ouverte : la phrase change (coupe-pedago.js) ; passes où l'effort de poussée se montre puis s'efface (pendant
  *  que la bit s'ouvre : avant, ses noms ; après, la carotte). */
-export const PASSE_OUVERTE = SOUS_LIFTER, PASSE_POUSSE = [0.0062, 0.0078, 0.0102, SOUS_LIFTER];
+export const PASSE_OUVERTE = SOUS_LIFTER, PASSE_POUSSE = [0.0084, 0.0095, 0.0106, SOUS_LIFTER];
 const D = { passe: 0, fore: false, eau: 0, arrive: 0, bit: 1 };
 /** t : s depuis le début du chapitre. Rend (toujours le même objet) { passe, fore (elle coupe), eau (0 à 1), arrive (0 à 1 :
  *  le roc et la carotte arrivent à la face), bit (1 : bit de près, entière ; 0 : ouverte) }. */

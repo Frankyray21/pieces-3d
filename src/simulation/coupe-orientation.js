@@ -517,7 +517,7 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
     const bout = (c, t, sx, sy, sz, r) => {
       c.setAttribute('cx', sx.toFixed(1)); c.setAttribute('cy', sy.toFixed(1)); c.setAttribute('r', (r * (1 + 0.35 * sz)).toFixed(1));
       const dedans = Math.abs(sx) < 14; // dans l'axe : le mot passe au-dessus ou au-dessous
-      t.setAttribute('x', dedans ? '0' : sx < 0 ? '-58' : '58'); t.style.textAnchor = dedans ? 'middle' : sx < 0 ? 'start' : 'end'; t.setAttribute('y', (dedans ? (Math.abs(sy) < 4 ? (c === el.f ? 27 : -16) : sy < 0 ? Math.min(-16, sy - 11) : Math.max(27, sy + 21)) : sy < 0 ? sy - 11 : sy + 21).toFixed(1));
+      t.setAttribute('x', dedans ? '0' : sx < 0 ? '-58' : '58'); t.style.textAnchor = dedans ? 'middle' : sx < 0 ? 'start' : 'end'; t.setAttribute('y', (dedans ? (Math.abs(sy) < 4 ? (c === el.f ? 27 : -16) : sy < 0 ? Math.min(-16, sy - 11) : Math.max(27, sy + 21)) : sy < 0 ? Math.max(-20, sy - 11) : Math.min(30, sy + 21)).toFixed(1)); // (jamais hors de la carte)
     };
     bout(el.c, el.tc, -x, -y, -z, 4.5); bout(el.f, el.tf, x, y, z, 4.5);
     (z > 0 ? el.f : el.c).parentNode.appendChild(z > 0 ? el.f : el.c); // le bout le plus proche par-dessus

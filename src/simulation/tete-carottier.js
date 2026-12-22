@@ -339,6 +339,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
   const departs = new Map([broche, ecrouBas, ecrou].map((o) => [o, { p: o.position.clone(), q: o.quaternion.clone() }]));
   const _qAxe = new THREE.Quaternion(), X_AXE = new THREE.Vector3(1, 0, 0);
   /** Pose o tourné de a (rad) autour de l'axe de la tête et glissé de dx le long de lui (repère de la tête). */
+  const PAS_ECROU = P.taille === 'N' ? 0.00363 : 0.00282; // contre-écrou : m par tour (7/8-9 UNC en B ; 1 1/8-7 UNC supposé en N, valeur non validée)
   const tournerAxe = (o, a, dx = 0) => {
     const d = departs.get(o);
     _qAxe.setFromAxisAngle(X_AXE, a);
@@ -758,7 +759,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         const pl = PLURIEL.has(t.id);
         // s'écarter de l'axe ou s'en rapprocher compte plus que glisser : les soupapes montent un peu et gonflent
         if (RAYON[t.id] && Math.abs(dr) > 0.3 * Math.abs(dx) && Math.abs(dr) / dt > 0.0008) verbe = RAYON[t.id][dr > 0 ? 0 : 1];
-        else { verbe = dx > 0 ? (pl ? 'descendent' : 'descend') : (pl ? 'montent' : 'monte'); axial = true; }
+        else if (Math.abs(dx) > 0.3 * d) { verbe = dx > 0 ? (pl ? 'descendent' : 'descend') : (pl ? 'montent' : 'monte'); axial = true; } // (une pièce qui tourne sur place ne « monte » pas)
       }
       if (verbe) {
         const b = { dx: d ? dx / d : 1, dy: d ? dy / d : 0, verbe, t: vecu, groupe: null, vx: dx / dt };
@@ -861,7 +862,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
       }
     } else if (k < 0.1) {
       // les tiges montent : d'abord de la course des soupapes et du ressort (le tube reste), puis la carotte casse
-      h = (DV + TR) * entre(k, 0.005, 0.065) + (RECUL - DV - TR) * jourCasse(k);
+      h = (DV + TR) * Math.min(1, Math.max(0, (k - 0.005) / (COUPS.fond - 0.005))) ** 1.4 + (RECUL - DV - TR) * jourCasse(k);
       dz = Math.max(-TR, DV - h);
       const casse = k >= 0.066;
       allume('ressort', casse ? 'interieur' : 'soupapes', 'ecrouBas', 'exterieur', 'bouchon'); // bouchon : pièce de la tête nommée dans la vidéo Fordia
@@ -909,7 +910,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
           if (k >= COUPS.libre) contacts.push(['verrous', k < 0.401 ? 'libérés !' : 'libérés', 0, -1, k < 0.401 ? 'choc' : '']);
           else if (Math.abs(aV - A_OUVERT) > 0.02) contacts.push(['verrous', 'se replient', 0, -1]); // (jusqu'au coup, même quand ils ralentissent)
           // (la lance qu'on tire et les verrous dans la même image ; au coup, de plus près, les verrous ; puis la bague d'appui que la tête quitte)
-          const w = entre(k, COUPS.libre - 0.018, COUPS.libre - 0.004);
+          const w = entre(k, 0.361, 0.374);
           centre = mix(tLance - 0.13 * K_D, xPivot + 0.045 * K_D, w); largeur = mix(0.34, 0.3, w); plan = 'verrous';
         } else {
           allume('bague', 'epaulement');
@@ -961,7 +962,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         centre = lr1 + 0.015 * K_D + (e.u != null ? 0 : Math.max(0, monte - 0.06 * K_D));
         largeur = 0.17 + Math.min(0.13, Math.max(0, monte - 0.06 * K_D));
         plan = 'arrive';
-        if (pose) contacts.push(['epaulement', k < 0.856 ? 'toc ! posé' : 'posé', 1, 0, k < 0.856 ? 'choc' : ''], ['bague', 'l\'arrête net', -1, 0]);
+        if (pose) contacts.push(['epaulement', k < 0.8528 ? 'toc ! posé' : 'posé', 1, 0, k < 0.8528 ? 'choc' : ''], ['bague', 'l\'arrête net', -1, 0]);
       } else if (k < 0.9) {
         allume('bille', 'indicatrice', ...(bl.force > 0.25 || bl.passe > 0 ? [] : ['epaulement', 'bague']));
         ouvrir('corpsBas', 'epaulement', 'corpsHaut', 'douille', 'indicatrice'); // (l'eau qui pousse sur la bille se voit)
@@ -998,7 +999,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     gBas.position.x = dz - rg;
     tournerAxe(broche, R_?.tete ? -R_.tours * 2 * Math.PI : 0, -rg);
     tournerAxe(ecrouBas, 0, -rg);
-    tournerAxe(ecrou, R_?.tete ? -R_.ecrou * 2.5 * Math.PI : 0); // 1 tour 1/4 (valeur non validée)
+    tournerAxe(ecrou, R_?.tete ? -R_.ecrou * 2.5 * Math.PI : 0, R_?.tete ? -R_.ecrou * 1.25 * PAS_ECROU : 0); // 1 tour 1/4 (valeur non validée) : il s'éloigne du corps, vers la couronne
     gLance.position.x = glisse;
     for (const v of verrous) v.rotation.z = -v.userData.s * aV;
     // le piston monte avec la douille (gLance) ; son ressort s'écrase contre le guide, vissé au bout du col
@@ -1073,7 +1074,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
       const saut = precReglage.saut || Math.abs(rg - precReglage.rg) > 0.001 || Math.abs(ec - precReglage.ec) > 0.2; // saut : pas un mouvement
       precReglage.rg = rg; precReglage.ec = ec; precReglage.saut = false;
       if (saut) { bouge.delete('ecrou'); bouge.delete('broche'); } else {
-        if (Math.abs(vE) > 0.05) bouge.set('ecrou', { dx: vE > 0 ? -1 : 1, dy: 0, verbe: vE > 0 ? 'se desserre' : 'se resserre', t: vecu, groupe: null, vx: 0 });
+        if (Math.abs(vE) > 0.05) bouge.set('ecrou', { dx: vE > 0 ? 1 : -1, dy: 0, verbe: vE > 0 ? 'se desserre' : 'se resserre', t: vecu, groupe: null, vx: 0 });
         if (Math.abs(vB) > 0.0003) bouge.set('broche', { dx: vB > 0 ? 1 : -1, dy: 0, verbe: vB > 0 ? 'tourne et descend' : 'tourne et monte', t: vecu, groupe: null, vx: 0 });
       }
     }
