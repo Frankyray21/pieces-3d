@@ -3,10 +3,10 @@
  "name": "Pipe tube Sandvik DA201",
  "manufacturer": "Sandvik Mining and Rock Technology",
  "category": "Manipulateur de tiges ITH sur chenilles",
- "serial": "s/n 10577",
+ "serial": "",
  "document": {
-  "title": "Sandvik — Parts Manual DA201, s/n 10577 (137 pages)",
-  "reference": "GEN10577, nomenclature mécanique CX028808",
+  "title": "Sandvik — Parts Manual DA201 (137 pages)",
+  "reference": "Nomenclature mécanique CX028808",
   "preparedBy": "Sandvik Mining and Rock Technology",
   "date": "2018-03-14",
   "sheets": 0,
@@ -15,7 +15,7 @@
  "specs": [
   [
    "Source",
-   "Texte du manuel de pièces Sandvik DA201 s/n 10577 (2018-03-14) : listes de pièces seulement, sans les dessins. Disposition et proportions relevées sur les photos de l'unité MRI 1078."
+   "Texte du manuel de pièces Sandvik DA201 (2018-03-14) : listes de pièces seulement, sans les dessins. Disposition et proportions relevées sur les photos de la machine ; ce qui est caché est supposé."
   ],
   [
    "Usage",
@@ -23,7 +23,7 @@
   ],
   [
    "Porteur",
-   "Chenilles PT50 d'acier : 35 patins et 6 galets par chenille, réducteur et moteur hydraulique au barbotin ; quatre stabilisateurs"
+   "Chenilles PT50 d'acier : 36 patins et 6 galets par chenille, réducteur et moteur hydraulique au barbotin ; quatre stabilisateurs"
   ],
   [
    "Moteur",
@@ -34,12 +34,12 @@
    "Pompe de 74 cm³, réservoir de 8 gal, refroidisseur d'huile, distributeur de translation à 6 sections, distributeur Hiab à 7 leviers"
   ],
   [
-   "Colonne (« boom »)",
-   "Vérin de 2,50 po × tige 1,50 po × course 60 po, patins d'usure"
+   "Flèche (« boom »)",
+   "Poutre télescopique horizontale sous le plateau, qui porte la grue à son bout ; vérin de 2,50 po × tige 1,50 po × course 60 po, patins d’usure"
   ],
   [
    "Grue",
-   "Hiab (bras intérieur, rallonges I et II) sur couronne d'orientation SE9B"
+   "Hiab T-CLX 018 (plaque du bras) : bras intérieur, rallonges I et II, sur couronne d’orientation SE9B"
   ],
   [
    "Pince",
@@ -51,7 +51,7 @@
   ],
   [
    "Dimensions du modèle",
-   "Environ 3,1 m de long, 1,4 m de large, 2,1 m de haut (relevées sur les photos, à l'échelle des chenilles)"
+   "Environ 4,0 m de long avec la grue, 1,8 m de large avec la boucle de boyaux, 2,6 m de haut au phare (relevées sur les photos, à l’échelle des chenilles et des tiges de 5 pi)"
   ]
  ],
  "weights": [],
@@ -63,7 +63,7 @@
    "titleFr": "Pipe tube DA201 complet",
    "pn": "CX028808",
    "sheets": [],
-   "note": "Manipulateur de tiges Sandvik DA201 sur porteur à chenilles PT50 : il transporte une cassette de tiges et les passe une à une au bras de tiges d'une foreuse ITH avec sa grue Hiab et sa pince. En forage, il est alimenté par le groupe hydraulique de la foreuse (boyaux ombilicaux) ; le moteur Deutz ne sert qu'aux déplacements. Liste : nomenclature mécanique CX028808 du manuel s/n 10577 (repères 1 à 35). Les lignes H et E regroupent les composants du schéma hydraulique et les commandes électriques de la vue d'ensemble, pour voir la machine entière. Seul le texte du manuel a été reçu, sans les dessins : la disposition et les proportions sont relevées sur les photos de l'unité MRI 1078 (colonne verticale à l'avant, grue repliée au-dessus de la baie, plateforme de l'opérateur à l'arrière gauche, refroidisseur à l'arrière droit), le reste est estimé. Non modélisés : système d'extinction automatique (schéma CX033280), garnitures de tiges de 3,5 et 5 po et plaques de 53 × 5 po de la vue d'ensemble, faisceaux électriques.",
+   "note": "Manipulateur de tiges Sandvik DA201 sur porteur à chenilles PT50 : il transporte une cassette de tiges et les passe une à une au bras de tiges d'une foreuse ITH avec sa grue Hiab et sa pince. En forage, il est alimenté par le groupe hydraulique de la foreuse (faisceau ombilical enroulé sur le flanc gauche) ; le moteur Deutz ne sert qu'aux déplacements. Liste : nomenclature mécanique CX028808 (repères 1 à 35). Les lignes H et E regroupent les composants du schéma hydraulique et les commandes électriques de la vue d'ensemble. Le manuel reçu ne contient que du texte : la disposition et les proportions viennent des photos de la machine (grue au bout de la flèche, repliée au-dessus de la cassette ; plateforme de l'opérateur à l'arrière gauche ; refroidisseur à l'arrière droit), le reste est supposé. Outil « Circuits » : seuls les boyaux des lots 34 et 36 sont nommés ; les autres tracés sont supposés. Non modélisés : système d'extinction automatique (schéma CX033280), garnitures de tiges de 3,5 et 5 po et plaques de 53 × 5 po de la vue d'ensemble, faisceaux électriques.",
    "parts": [
     [
      "1",
@@ -297,7 +297,7 @@
      1,
      "FRAME, DA201",
      {
-      "note": "Plateau sur les chenilles et baie de la cassette (caisson ouvert à flancs ajourés), d'après les photos."
+      "note": "Châssis noir et plateau sur les chenilles, plateforme de l'opérateur et coffre des batteries, d'après les photos."
      }
     ],
     [
@@ -334,7 +334,7 @@
      "TIGES DE FORAGE 3 1/2 PO × 5 PI (CHARGE DE LA CASSETTE)",
      {
       "pnText": "Train de forage ITH",
-      "note": "Ligne ajoutée : tiges de 5 pi (1,5 m, 1,6 m avec le filet) du train de forage ITH du catalogue, couchées dans la cassette : deux bancs (de part et d'autre de la colonne), deux rangs de quatre chacun, la baie pleine comme sur la photo du client. La cassette est faite à leur longueur ; elles passent par les ouvertures du mur avant, de chaque côté de la colonne."
+      "note": "Ligne ajoutée : tiges de 5 pi (1,5 m, 1,6 m avec le filet) du train de forage ITH du catalogue, couchées dans la cassette : deux bancs de part et d'autre du milieu, deux rangs de quatre chacun, la baie pleine (demande du client)."
      }
     ],
     [
@@ -483,7 +483,7 @@
    "titleFr": "Chenilles",
    "pn": "CP004810",
    "sheets": [],
-   "note": "Deux chenilles d'acier à patins boulonnés, barbotin à l'arrière (réducteur et moteur hydraulique), roue folle à l'avant avec vérin et tendeur, six galets. Les quantités de la liste sont celles d'une chenille (sauf les deux cadres et les guides) : les deux sont en 3D. Proportions relevées sur les photos (cadre moulé portant le numéro d'unité).",
+   "note": "Deux chenilles d'acier à patins boulonnés, barbotin à l'arrière (réducteur et moteur hydraulique), roue folle à l'avant avec vérin et tendeur, six galets. Les quantités de la liste sont celles d'une chenille (sauf les deux cadres et les guides) : les deux sont en 3D. Proportions relevées sur les photos (cadre à lettres « MRI » en relief ; numéro d'unité omis).",
    "parts": [
     [
      "1",
@@ -923,7 +923,7 @@
    "titleFr": "Tour d'éclairage",
    "pn": "CX004690",
    "sheets": [],
-   "note": "Poteau orange au coin arrière droit du module, phare sous capot (photos arrière et de côté).",
+   "note": "Poteau rouge sur le module, phare sous capot (photos arrière et de côté).",
    "parts": [
     [
      "1",
@@ -1241,7 +1241,7 @@
    "titleFr": "Cassette de tiges",
    "pn": "CX026246",
    "sheets": [],
-   "note": "Cassette amovible posée dans la baie : berceau soudé à rangées en V, sangle d'arrimage. Les tiges ne font pas partie de la liste et ne sont pas montrées. Dimensions estimées.",
+   "note": "Cassette amovible posée entre les huit guides du plateau : flancs ajourés, passages de fourches, oreilles de levage boulonnées, râteliers à encoches rondes et sangle d'arrimage de 3 po. Les tiges, hors liste, ne sont montrées que sur la vue d'ensemble. Dimensions relevées sur la photo de côté.",
    "parts": [
     [
      "1",
@@ -1292,7 +1292,7 @@
    "titleFr": "Support de valves (avant)",
    "pn": "CX029044",
    "sheets": [],
-   "note": "À l'avant : plaque en T portant le logo et l'étiquette des leviers de la grue (positionnement, extension, monter/descendre du bras, rotation et pince du poignet), garde à deux phares ; le distributeur de la grue est derrière (photo de face).",
+   "note": "À l'avant : tôle rouge portant l'étiquette des leviers de la grue (positionnement, extension, monter/descendre du bras, rotation et pince du poignet), garde à deux phares ; le distributeur de la grue est derrière (photo de face).",
    "parts": [
     [
      "1",
@@ -1424,10 +1424,10 @@
   },
   "P13": {
    "title": "ASSEMBLY, BOOM, DA201",
-   "titleFr": "Colonne (« boom »)",
+   "titleFr": "Flèche (« boom »)",
    "pn": "CX029315",
    "sheets": [],
-   "note": "Colonne verticale à l'avant de la baie, coulissant dans deux supports garnis de patins d'usure ; le vérin de 2,50 po × tige 1,50 po × course 60 po la lève avec la grue (photos de face et de côté). Le fût du vérin descend sous le plateau.",
+   "note": "Poutre télescopique horizontale sous le plateau, coulissant dans deux supports garnis de patins d'usure ; la grue est posée à son bout, à l'avant de la machine, et le vérin de 2,50 po × tige 1,50 po × course 60 po la sort. Montrée rentrée. Le bout est visible sur les photos ; le reste, sous le plateau, est supposé. L'alimentation du vérin n'est ni au manuel ni visible : aucun boyau n'y est tracé.",
    "parts": [
     [
      "1",
@@ -1532,7 +1532,7 @@
    "titleFr": "Manipulateur de tiges",
    "pn": "CX031808",
    "sheets": [],
-   "note": "Grue montée au sommet de la colonne et pince à tiges.",
+   "note": "Grue montée au bout de la flèche et pince à tiges.",
    "parts": [
     [
      "1",
@@ -1559,7 +1559,7 @@
    "titleFr": "Grue montée",
    "pn": "CX027307",
    "sheets": [],
-   "note": "Grue Hiab (plaque « T-CLX 018 » sur les photos), couronne d'orientation, plaques, porte-boyaux, phare de travail. Bras repliés vers l'arrière au-dessus de la baie, comme sur les photos.",
+   "note": "Grue Hiab T-CLX 018 (plaque du bras), couronne d'orientation, plaques, porte-boyaux et phares de travail. Bras replié vers l'arrière au-dessus de la cassette, tourné de 22° vers la droite, comme sur les photos.",
    "parts": [
     [
      "1",
@@ -1676,7 +1676,7 @@
    "titleFr": "Grue Hiab",
    "pn": "CP000150",
    "sheets": [],
-   "note": "Bras intérieur sur sa colonne (vérin bleu), rallonges I et II emboîtées, axes, attaches, cales et patins de glissement. Bras gris foncé et vérins bleus comme sur les photos ; longueurs estimées.",
+   "note": "Bras intérieur sur sa colonne et son vérin de levage, rallonges I et II emboîtées avec leurs deux vérins, axes, attaches, cales et patins de glissement. Peinture noire et tiges chromées, comme sur les photos ; longueurs relevées sur la photo de côté, pièces internes supposées.",
    "parts": [
     [
      "1",
@@ -1840,7 +1840,7 @@
    "titleFr": "Couronne d'orientation",
    "pn": "CX027308",
    "sheets": [],
-   "note": "Couronne SE9B entre la plaque du haut de la colonne et la plaque d'ancrage de la grue.",
+   "note": "Couronne SE9B entre la plaque du bout de la flèche et la plaque d'ancrage de la grue.",
    "parts": [
     [
      "1",
@@ -2152,7 +2152,7 @@
    "titleFr": "Composants hydrauliques",
    "pn": "CX026268",
    "sheets": [],
-   "note": "Composants de la liste du schéma hydraulique, placés là où ils se trouvent sur la machine : pompe au volant du moteur, distributeur de translation à six leviers à la plateforme, distributeur Hiab derrière la plaque avant, refroidisseur d'huile (grand caisson rouge à ventilateur, à l'arrière droit), raccords rapides des boyaux ombilicaux sur le flanc droit. Places des petits clapets estimées.",
+   "note": "Composants de la liste du schéma hydraulique, placés là où ils se trouvent sur la machine : pompe au volant du moteur, distributeur de translation à six sections à la plateforme, distributeur Hiab derrière la tôle avant, refroidisseur d'huile (caisson rouge à ventilateur, à l'arrière droit), coupleurs rapides du faisceau ombilical sur la cloison du flanc gauche. Outil « Circuits » : les lots nommés par la liste, 34 (boyaux du bras et de la pince, fonctions lues sur la plaque des leviers) et 36 (faisceau ombilical). Ordre des sections et places des petits clapets supposés.",
    "parts": [
     [
      "1",
@@ -2497,7 +2497,7 @@
    "titleFr": "Commandes électriques",
    "pn": "GEN10577",
    "sheets": [],
-   "note": "Repères électriques de la vue d'ensemble GEN10577 : six phares DEL (deux sur la tête de grue, deux sur la garde avant, deux à l'arrière), trois arrêts d'urgence, pupitre de télécommande (deux manettes, arrêt, voyant ambre, sélecteur, comme sur la photo), panneau de commande du moteur, panneau d'alimentation principal en inox (photos : boîte de 20 × 16 × 6 po au coin arrière gauche), boîte de jonction de la grue, poste de translation et couvercles.",
+   "note": "Repères électriques de la vue d'ensemble : six phares DEL (deux sur la tête de grue, deux sur la garde avant, deux à l'arrière), trois arrêts d'urgence, pupitre de télécommande (deux manettes, arrêt, voyant ambre, sélecteur, comme sur la photo), panneau de commande du moteur, panneau d'alimentation principal en inox (photos : boîte de 20 × 16 × 6 po au coin arrière gauche), boîte de jonction de la grue, poste de translation et couvercles.",
    "parts": [
     [
      "10",

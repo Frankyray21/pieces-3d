@@ -6,29 +6,48 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import * as S from '../../viewer/shapes.js';
 import { mat, withFinish } from '../../viewer/materials.js';
 
+import { Sali } from './matieres.js';
+
 export { THREE, S };
 export const PO = 0.0254;
 const V3 = (a) => (a.isVector3 ? a : new THREE.Vector3(...a));
 
 // ------------------------------------------------------------------ matières
 const defMat = {
-  rouge: () => peinture('rouge', 0xb3171a),
+  rouge: () => sali('rouge', 1, 'paint', { color: 0xb3171a, roughness: 0.48, clearcoat: 0.55, clearcoatRoughness: 0.24 }),
+  rougePince: () => sali('rougePince', 10, 'paint', { color: 0xb3171a, roughness: 0.48, clearcoat: 0.55, clearcoatRoughness: 0.24 }),
   noirGrue: () => peinture('noirGrue', 0x2b2c2e, 0.5),
   noirChassis: () => peinture('noirChassis', 0x232427, 0.55),
-  grisChenille: () => withFinish(nom(new THREE.MeshStandardMaterial({ color: 0x7d7b76, metalness: 0.6, roughness: 0.6 }), 'grisChenille'), 'cast', { fine: 0.06, fs: 40 }),
-  tigeA: () => withFinish(nom(new THREE.MeshStandardMaterial({ color: 0x6d6a66, metalness: 0.9, roughness: 0.42 }), 'tigeA'), 'machined'),
-  tigeB: () => withFinish(nom(new THREE.MeshStandardMaterial({ color: 0x5f5a54, metalness: 0.88, roughness: 0.48 }), 'tigeB'), 'machined'),
-  tigeC: () => withFinish(nom(new THREE.MeshStandardMaterial({ color: 0x7a746c, metalness: 0.9, roughness: 0.4 }), 'tigeC'), 'machined'),
-  boyauGris: () => withFinish(nom(new THREE.MeshPhysicalMaterial({ color: 0x3a3936, metalness: 0, roughness: 0.75, specularIntensity: 0.5 }), 'hoseGris'), 'rubber'),
-  boyauClair: () => withFinish(nom(new THREE.MeshPhysicalMaterial({ color: 0x6f6b62, metalness: 0, roughness: 0.8, specularIntensity: 0.4 }), 'hoseClair'), 'rubber'),
-  gaine: () => withFinish(nom(new THREE.MeshPhysicalMaterial({ color: 0x1f2022, metalness: 0, roughness: 0.55, specularIntensity: 0.6, clearcoat: 0.2, clearcoatRoughness: 0.5 }), 'spiralenoire-gaine'), 'plastic'),
+  // chenilles : acier des patins, des maillons, du barbotin, et peinture noire du cadre (IMG 2115 et 2117)
+  patin: () => sali('patinChenille', 3, 'cast', { color: 0x5b5752, metalness: 0.7, roughness: 0.55 }, true),
+  maillon: () => sali('maillonChenille', 4, 'cast', { color: 0x3f3a35, metalness: 0.55, roughness: 0.65 }, true),
+  barbotin: () => sali('barbotin', 5, 'cast', { color: 0x4b4a48, metalness: 0.6, roughness: 0.6 }, true),
+  cadreChenille: () => sali('cadreChenille', 6, 'paintDark', { color: 0x2f3031, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.4 }, true),
+  grisChenille: () => sali('grisChenille', 4, 'cast', { color: 0x7d7b76, metalness: 0.6, roughness: 0.6 }, true),
+  hose: () => sali('hoseNoir', 7, 'rubber', { color: 0x222324, roughness: 0.68, specularIntensity: 0.5 }, true),
+  boyauGris: () => sali('hoseGris', 7, 'rubber', { color: 0x3a3936, roughness: 0.75, specularIntensity: 0.5 }, true, 3),
+  boyauClair: () => sali('hoseClair', 7, 'rubber', { color: 0x6f6b62, roughness: 0.8, specularIntensity: 0.4 }, true, 7),
+  gaine: () => sali('spiralenoire-gaine', 8, 'plastic', { color: 0x2b2c2d, roughness: 0.6, specularIntensity: 0.55 }, true),
+  gaineManchon: () => sali('spiralenoire-gaine-manchon', 8, 'plastic', { color: 0x343331, roughness: 0.75, specularIntensity: 0.45 }, true, 5),
+  zincTerni: () => sali('zincTerni', 9, 'machined', { color: 0x8d8b84, metalness: 0.85, roughness: 0.52 }, true),
+  // intérieur des capots derrière les grilles : noir mat, sans reflet
+  noirFond: () => { const m = nom(new THREE.MeshStandardMaterial({ color: 0x060607, metalness: 0, roughness: 1, envMapIntensity: 0.15 }), 'noirFond'); m.userData.usee = true; return m; },
   courroie: () => withFinish(nom(new THREE.MeshStandardMaterial({ color: 0x1c1c1c, metalness: 0, roughness: 0.8 }), 'rubberCourroie'), 'rubber'),
   sangle: () => withFinish(nom(new THREE.MeshStandardMaterial({ color: 0xb98a1c, metalness: 0, roughness: 0.9 }), 'caoutchoucSangle'), 'rubber'),
 };
+// seize tiges, seize teintes et seize dessins : de l'acier terni au brun, aucune n'est pareille
+const TEINTES = [0x6d6a66, 0x5b534b, 0x7d7870, 0x54504c, 0x6a5a4c, 0x75716c, 0x4f4a47, 0x665f58];
+for (let i = 0; i < 16; i++) defMat[`tige${i}`] = () => sali(`tige${i}`, 2, 'machined', { color: TEINTES[(i * 5) % 8], metalness: 0.88, roughness: 0.38 + ((i * 7) % 5) * 0.035 }, true, i + 1);
+/** Matière à saleté dessinée (matieres.js) ; seule : l'usure générale de la vue d'ensemble ne s'y ajoute pas. */
+function sali(n, dessin, fini, p, seule = false, graine = 0) {
+  const m = nom(new Sali({ metalness: 0, specularIntensity: 1, ...p }), n);
+  m.sali = [dessin, graine]; m.userData.usee = seule;
+  return withFinish(m, fini);
+}
 function nom(m, n) { m.name = n; m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1; return m; }
 function peinture(n, color, roughness = 0.48) {
   const m = nom(new THREE.MeshPhysicalMaterial({ color, metalness: 0, roughness, specularIntensity: 1, clearcoat: 0.55, clearcoatRoughness: 0.24 }), n);
-  return withFinish(m, n === 'rouge' ? 'paint' : 'paintDark');
+  return withFinish(m, 'paintDark');
 }
 const cacheMat = new Map();
 /** Matière du modèle (définie ci-dessus) ou de la palette commune. */
@@ -134,8 +153,33 @@ export function bte(x0, y0, z0, x1, y1, z1, m = 'rouge', r = 0) {
 }
 export const cyl = (r, len, m, axis, pos, o = {}) => S.cyl(r, len, M(m), { axis, pos, ...o });
 export const barre = (a, b, r, m, seg = 14) => S.rod(a, b, r, M(m), seg);
-export const boulon = (d, len, axis, pos, m = 'zinc') => S.bolt(d, len, M(m), { axis, pos, washer: true });
-export const boulons = (pts, d, len, axis, m = 'zinc') => S.boltSet(pts, d, len, M(m), { axis });
+/** Auréole de crasse autour d'une vis posée sur une tôle debout, qui coule un peu vers le bas (quatre dessins). */
+let auMat = null;
+function aureole(d, axis, p, i) {
+  if (typeof document === 'undefined') return null;
+  if (!auMat) {
+    const c = document.createElement('canvas'), N = 128; c.width = 4 * N; c.height = N;
+    const g = c.getContext('2d'); let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 4; k++) for (let j = 0; j < 260; j++) {
+      const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 25, bas = Math.sin(a) > 0.35 ? 1 + rnd() * 1.1 : 1, x = N * (k + 0.5) + Math.cos(a) * r, y = 44 + Math.sin(a) * r * bas, q = 3 + rnd() * 8;
+      const t = g.createRadialGradient(x, y, 0, x, y, q); t.addColorStop(0, `rgba(${34 + rnd() * 20 | 0},${24 + rnd() * 14 | 0},18,0.11)`); t.addColorStop(1, 'rgba(30,22,17,0)'); g.fillStyle = t; g.fillRect(x - q, y - q, 2 * q, 2 * q);
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    auMat = new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.9, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+    auMat.name = 'aureole';
+  }
+  const w = d * 5.2, o = new THREE.PlaneGeometry(w, w), u = o.attributes.uv, k = i & 3;
+  for (let j = 0; j < 4; j++) u.setX(j, (u.getX(j) + k) / 4);
+  const m = new THREE.Mesh(o, auMat), s = axis[0] === '-' ? -1 : 1;
+  m.rotation.y = axis.endsWith('x') ? (s * Math.PI) / 2 : s < 0 ? Math.PI : 0;
+  m.position.set(p[0], p[1] - w * 0.156, p[2]); m.position[axis.at(-1)] += s * 0.0004;
+  return m;
+}
+let nVis = 0;
+const debout = (axis) => /[xz]$/.test(axis || '');
+const aureoles = (pts, d, axis, m) => (debout(axis) && m === 'zinc' && d < 0.013 ? pts.map((p) => aureole(d, axis, p, nVis++)).filter(Boolean) : []);
+export const boulon = (d, len, axis, pos, m = 'zinc') => S.group(S.bolt(d, len, M(m), { axis, pos, washer: true }), ...aureoles([pos], d, axis, m));
+export const boulons = (pts, d, len, axis, m = 'zinc') => S.group(S.boltSet(pts, d, len, M(m), { axis }), ...aureoles(pts, d, axis, m));
 export const soud = (pts, w = 0.007, m = 'rouge', o) => S.weld(pts, w, M(m), o);
 /** Tube cintré (main courante) par ses sommets, rayon de cintrage rc. */
 export function cintre(pts, r, m, rc = 0.06, radial = 14) {
@@ -178,7 +222,7 @@ function balaye(pt, ts, rf, m, radial, bouts = false) {
     }
   }
   const w = radial + 1;
-  for (let i = 0; i < n - 1; i++) for (let j = 0; j < radial; j++) { const a = i * w + j; idx.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); }
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < radial; j++) { const a = i * w + j; idx.push(a, a + 1, a + w, a + 1, a + w + 1, a + w); }
   if (bouts) for (const i of [0, n - 1]) for (let j = 1; j < radial - 1; j++) i ? idx.push(i * w, i * w + j, i * w + j + 1) : idx.push(0, j + 1, j);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -206,10 +250,12 @@ export const boyauSerti = (pts, r) => S.hose(pts, r, { endMaterial: M('zinc') })
 export function gaine(pts, r, pas = 0.062, m = 'gaine') {
   const c = courbe(pts), L = c.getLength(), n = Math.min(420, Math.round(L / (pas / 7)));
   c.arcLengthDivisions = 400;
-  return balaye((t) => c.getPointAt(t), Array.from({ length: n + 1 }, (_, i) => i / n), (t, a) => {
+  const o = balaye((t) => c.getPointAt(t), Array.from({ length: n + 1 }, (_, i) => i / n), (t, a) => {
     const f = (((t * L) / pas + a / (2 * Math.PI)) % 1 + 1) % 1;
-    return r * (f < 0.12 ? 0.87 : 1.0 - 0.05 * f);
+    return r * (f < 0.1 ? 0.86 : 1.02 - 0.07 * f);
   }, m, 14, true);
+  const u = o.geometry.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, (u.getX(i) * L) / pas);   // u : tours de bande
+  return o;
 }
 /** Points d'un boyau qui pend de a à b avec une flèche donnée. */
 export function pend(a, b, fleche, n = 6) {
@@ -223,7 +269,7 @@ export function pend(a, b, fleche, n = 6) {
 
 // ------------------------------------------------------------------ grilles
 /** Tôle perforée de trous ronds en quinconce (plan XY, centrée), chaque trou avec sa paroi. */
-export function perforee(w, h, pas = 0.0125, rt = 0.0045, m = 'rouge') {
+export function perforee(w, h, pas = 0.0125, rt = 0.0051, m = 'rouge') {
   const pos = [], nor = [];
   const dy = pas * Math.sqrt(3) / 2, nx = Math.round(w / pas), ny = Math.round(h / dy), e = 0.003;
   const R = pas / Math.sqrt(3);
@@ -244,7 +290,7 @@ export function perforee(w, h, pas = 0.0125, rt = 0.0045, m = 'rouge') {
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.userData.edgeAngle = 180;
   // fond sombre à 35 mm derrière la grille : l'intérieur du capot reste dans le noir, comme sur les photos
-  return grp(new THREE.Mesh(g, M(m)), S.box(w - 0.004, h - 0.004, 0.001, M('noirChassis')).translateZ(-0.035));
+  return grp(new THREE.Mesh(g, M(m)), S.box(w - 0.004, h - 0.004, 0.001, M('noirFond')).translateZ(-0.035));
 }
 /** Barreaux d'une découpe en fentes horizontales décalées (plan XY) : polys = contours de la découpe. */
 export function fentes(polys, { pasY = 0.0135, plein = 0.0055, pasX = 0.036, ame = 0.007, m = 'rouge', e = 0.003 } = {}) {

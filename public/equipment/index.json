@@ -249,7 +249,7 @@
       "manufacturer": "Sandvik Mining and Rock Technology",
       "category": "Manipulateur de tiges ITH sur chenilles",
       "thumbnail": "equipment/da201/thumbnail.webp",
-      "status": "3D d'après le manuel de pièces s/n 10577 (texte seul : 26 listes, de la nomenclature mécanique CX028808 aux mâchoires de la pince) et les photos de l'unité MRI 1078 : chenilles, module arrière avec plateforme, baie de cassette, colonne télescopique, grue Hiab, pince, composants hydrauliques et commandes ; formes cachées estimées"
+      "status": "3D d'après le manuel de pièces (texte seul : 26 listes, de la nomenclature mécanique CX028808 aux mâchoires de la pince) et les photos de la machine : chenilles, module arrière avec plateforme, cassette pleine de tiges, flèche, grue Hiab T-CLX 018, pince, circuits hydrauliques et commandes ; formes cachées supposées"
     },
     {
       "id": "du311-std",

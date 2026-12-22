@@ -33,6 +33,18 @@ l'entrepreneur ; numéro d'unité omis ; extincteur et bonbonnes des photos omis
 pupitre montré sur P09 seulement ; baie remplie de tiges.
 Les batteries, sans repère à la nomenclature, sont montrées sans étiquette derrière leur porte.
 
+## Ronde 2 (matières et finitions, `matieres.js`)
+
+- **Vérifié sur photo** : creux des patins remplis de boue pâle, arêtes polies, cadre sombre sous un voile de boue, rouille en
+  points ; gros manchon de l'ombilical et trois descentes du bras en gaine spiralée ; douilles serties lisses et zinc terni ;
+  rosace sombre avec ventilateur et trois pastilles ; niche du poste avec jauge et interrupteur à manette rouge.
+- **Supposé** : cotes de la niche et de l'interrupteur (absent de la nomenclature), longueur de la lèvre des patins, pas des
+  gaines (72 et 85 mm), place exacte des dépôts. Saleté volontairement plus légère que sur les photos (machine neuve).
+- **Document contre photo** : le dessus rouge du panneau d'alimentation est le couvercle de la vue d'ensemble (P28, 43,
+  « COVER, MAIN POWER PANEL ») ; un bord orangé se voit au-dessus de l'armoire inox. Il reste rouge.
+- **Outil « Circuits »** : seuls les lots nommés par la liste P25 sont étiquetés, 34 (fonctions lues sur la plaque des leviers,
+  ordre des sections supposé) et 36 (ombilical). Module, chenilles et stabilisateurs : tracés supposés, sans étiquette.
+
 ## Circuit hydraulique (`circuit.js`)
 
 Le manuel ne donne que la nomenclature du schéma (P25), sans plan de tuyauterie. Chaque ligne va d'un orifice à l'autre ;

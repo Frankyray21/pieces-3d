@@ -59,7 +59,10 @@ function bras() {
   l.push(flexible('couronne, 2 → section 1 B', avec(G.couronne[1], vc), avec(HIAB.B(0), BAS), R38, [[1.56, 0.682, 0.196], [1.64, 0.708, 0.158], [1.72, 0.7185, 0.143], [1.79, 0.7235, 0.138], [1.834, 0.7445, 0.128]]));
   const LB = lisse(B), LC = lisse(C), LA = lisse(A);
   const depuis = (L, y0) => L.findIndex((p, i) => i > L.length * 0.3 && p.x > 1.78 && p.y < y0);
-  l.gaines = [gaine(LB.slice(depuis(LB, 1.62), LB.length - 14), 0.028, 0.055), gaine(LC.slice(depuis(LC, 1.6)), 0.028, 0.055), gaine(LA.slice(4), 0.0232, 0.05)];
+  l.gaines = [gaine(LB.slice(depuis(LB, 1.62), LB.length - 14), 0.0325, 0.072), gaine(LC.slice(depuis(LC, 1.6)), 0.0315, 0.07), gaine(LA.slice(4), 0.0245, 0.056)];
+  // la nomenclature nomme le lot (34, « PIPE ARM HOSE KIT ») et la plaque des leviers ses fonctions ; ordre des sections supposé
+  const FN = { pince: 'Pince', 'poignet 2': 'Poignet 2 (rotation X)', rotateur: 'Rotateur de la pince', 'poignet 1': 'Poignet 1 (rotation)', rallonge: 'Rallonges du bras', levage: 'Levage du bras', couronne: 'Couronne d’orientation' };
+  for (const x of l) { const k = Object.keys(FN).find((q) => x.nom.startsWith(q)), [de, a] = x.nom.split(' → '); x.circuit = [`da-${k.replace(' ', '-')}`, FN[k], a.startsWith('section') ? `Distributeur Hiab, ${a} (ordre supposé)` : 'Rallonge II', de]; }
   return l;
 }
 
@@ -78,7 +81,8 @@ const NOR = TOUR.map((p, i) => { const a = TOUR[(i + TOUR.length - 1) % TOUR.len
 const tr = (i, d, z) => { const j = ((i % TOUR.length) + TOUR.length) % TOUR.length; return [TOUR[j][0] - NOR[j][0] * d, TOUR[j][1] - NOR[j][1] * d, z]; };
 const creux = (i) => { const j = i % TOUR.length; return j > 5 && j < 14 ? 1 : j === 5 || j === 14 ? 0.5 : 0; };   // le bas des boucles s'écarte du plateau
 const ZM0 = -0.92; export const RM = 0.0355;
-const dm = (i) => (i > 11 ? 0.002 : i > 10 ? 0.011 : RM - 0.0165);   // l'axe du manchon rentre vers la fin du tour, sous les tours nus
+const PEND = [0, 0, 0, 0, 0, 0.004, 0.018, 0.036, 0.05, 0.05, 0.034, 0.012, 0];   // le gros manchon, plus lourd, pend sous les tours nus (photo du flanc gauche)
+const dm = (i) => (i > 11 ? 0.002 : i > 10 ? 0.011 : RM - 0.0165) + (PEND[i] || 0);   // l'axe du manchon rentre vers la fin du tour, sous les tours nus
 /** Axe du manchon : il commence et finit là où les trois boyaux filent encore droit. */
 export const manchon = () => { const P = []; for (let i = 0; i <= 12; i++) P.push(tr(i, dm(i), ZM0 - 0.035 * creux(i))); return lisse(P).slice(17, -14); };
 /** Milieu du paquet de boyaux nus au point i du tour (t : tours empilés), pour les sangles. */
@@ -108,6 +112,9 @@ function ombilical() {
     l.push(flexible(nom, D, B, r, [...av, ...P], q === 'T' ? 'boyauGris' : 'hose'));
   });
   l.push(flexible('pression : section d’entrée P → traversée de cloison', avec(HIAB.P, BAS), { ...UNION.bas, vers: [0, 0, 1] }, R34, [[1.829, 0.63, 0.203], [1.85, 0.51, 0.2], [1.905, 0.39, 0.158], [1.948, 0.306, 0.075]], 'hose'));
+  // lot 36 de la nomenclature (« DA201 HYD. TETHER HOSE »), coupleurs 3/4 et 3/8 po (16, 18, 21, 26)
+  [['da-pression', 'Pression (ombilical, 3/4 po)', 'Traversée de cloison'], ['da-retour', 'Retour (ombilical, 3/4 po)', 'Distributeur Hiab, section d’entrée'], ['da-pilote', 'Ligne pilote (ombilical, 3/8 po)', 'Distributeur Hiab, couvercle'], ['da-pression', 'Pression (ombilical, 3/4 po)', 'Distributeur Hiab, section d’entrée']]
+    .forEach(([id, nom, de], i) => { l[i].circuit = [id, nom, de, i < 3 ? 'Coupleur rapide de la cloison' : 'Traversée de cloison']; });
   return l;
 }
 
