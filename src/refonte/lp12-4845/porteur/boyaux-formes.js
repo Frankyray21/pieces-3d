@@ -18,7 +18,7 @@ const matGaine = () => (MG ||= (() => {
 const matLien = () => (MB ||= Object.assign(new THREE.MeshStandardMaterial({ color: 0x191919, metalness: 0, roughness: 0.5 }), { name: 'lienPlastique' }));
 
 /** Ajoute un anneau dans les coudes marqués, sur la courbe qui passe par les points voisins. */
-function affiner(P0, r, an = 0.2) {
+function affiner(P0, r, an = 0.24) {
   const P = [P0[0]], n = P0.length, T = P0.map((p, i) => { const a = P0[Math.max(0, i - 1)], b = P0[Math.min(n - 1, i + 1)], u = p.clone().sub(a), v = b.clone().sub(p), lu = u.length() || 1, lv = v.length() || 1; return i && i < n - 1 ? u.multiplyScalar(lv / lu).add(v.multiplyScalar(lu / lv)).normalize() : b.clone().sub(a).normalize(); });
   for (let i = 1; i < n; i++) {
     const l = P0[i].distanceTo(P0[i - 1]), a = T[i].angleTo(T[i - 1]), k = Math.min(5, Math.max(1, Math.ceil(a / an)), Math.max(1, Math.floor(l / (0.5 * r))));
@@ -33,9 +33,15 @@ function maillage(pos, nor, I, uv, mat) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(I); g.userData.edgeAngle = 70;
   const m = new THREE.Mesh(g, mat); m.userData.noEdges = true; return m;
 }
+/** Retire les anneaux inutiles des bouts droits (moins de 5° cumulés, 14 rayons au plus). */
+function degraisser(P, r) {
+  if (P.length < 4) return P; const o = [P[0]], d = (a, b) => b.clone().sub(a).normalize(); let t = d(P[0], P[1]), k = 0;
+  for (let i = 1; i < P.length - 1; i++) { const u = d(P[i], P[i + 1]); if (u.dot(t) < 0.9962 || P[i + 1].distanceTo(P[k]) > 14 * r) { o.push(P[i]); k = i; t = u; } }
+  o.push(P[P.length - 1]); return o;
+}
 /** Boyau ouvert à ses deux bouts (les douilles les ferment). */
 export function tube(P0, r) {
-  const F = reperes(affiner(P0, r)), seg = r > 0.0125 ? 11 : 8, pos = [], nor = [], I = [];
+  const F = reperes(affiner(degraisser(P0, r), r)), seg = r > 0.0125 ? 10 : 7, pos = [], nor = [], I = [];
   F.forEach(({ p, u, w }, i) => { for (let j = 0; j < seg; j++) { const a = (j / seg) * 2 * Math.PI, k = u.clone().multiplyScalar(Math.cos(a)).addScaledVector(w, Math.sin(a)); pos.push(p.x + k.x * r, p.y + k.y * r, p.z + k.z * r); nor.push(k.x, k.y, k.z); }
     if (i) for (let j = 0; j < seg; j++) { const a = (i - 1) * seg + j, b = (i - 1) * seg + ((j + 1) % seg), c = a + seg, d = b + seg; I.push(a, b, c, c, b, d); } });
   return maillage(pos, nor, I, null, matiere('hose'));

@@ -47,7 +47,7 @@ export function collier(p, d, R, { w = 0.013, a = 0, m = 'inox' } = {}) {
 /** Collier à boulon en T (durites d'air) : bande large, deux tourillons, tige filetée et ressort. */
 export function collierT(p, d, R, { w = 0.02, a = 0 } = {}) {
   const g = une(`t${R.toFixed(4)}:${w}`, () => geoDe(
-    S.lathe([[R - 0.001, -w / 2], [R + 0.0012, -w / 2 + 0.0008], [R + 0.0016, 0], [R + 0.0012, w / 2 - 0.0008], [R - 0.001, w / 2]], 'zinc', { seg: 34 }),
+    S.lathe([[R - 0.001, -w / 2], [R + 0.0026, -w / 2 + 0.0008], [R + 0.003, 0], [R + 0.0026, w / 2 - 0.0008], [R - 0.001, w / 2]], 'zinc', { seg: 34 }),
     ...[-1, 1].map((s) => T(S.cyl(0.0065, w * 0.92, 'zinc', { seg: 12 }), [R + 0.007, 0, s * 0.016])),
     cube(R, R + 0.004, -w * 0.35, w * 0.35, -0.025, 0.025, 'zinc'),
     T(S.cyl(0.0032, 0.07, 'zinc', { axis: 'z', seg: 8 }), [R + 0.008, 0, 0.006]),
@@ -71,22 +71,22 @@ export function chemin(pts, rc = 0.06, pas = 0.012) {
 }
 /** Gaine de rayon variable r(s, a) le long d'un chemin : isolant matelassé, soufflets. bouts : faces fermées. */
 export function manchon(pts, r, m, { radial = 18, bouts = true } = {}) {
-  const P = [], N = [], I = [], n = pts.length; let nx = null, L = 0;
+  const P = [], N = [], UV = [], I = [], n = pts.length; let nx = null, L = 0;
   const tan = pts.map((p, i) => pts[Math.min(n - 1, i + 1)].clone().sub(pts[Math.max(0, i - 1)]).normalize());
   pts.forEach((q, i) => {
     if (i) L += q.distanceTo(pts[i - 1]);
     const t = tan[i];
     if (!nx) nx = Math.abs(t.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
     nx = nx.clone().addScaledVector(t, -nx.dot(t)).normalize(); const ny = new THREE.Vector3().crossVectors(t, nx);
-    for (let j = 0; j <= radial; j++) { const a = ((j % radial) / radial) * 2 * PI, k = nx.clone().multiplyScalar(Math.cos(a)).addScaledVector(ny, Math.sin(a)), R = typeof r === 'function' ? r(L, a) : r; P.push(q.x + k.x * R, q.y + k.y * R, q.z + k.z * R); }
+    for (let j = 0; j <= radial; j++) { const a = ((j % radial) / radial) * 2 * PI, k = nx.clone().multiplyScalar(Math.cos(a)).addScaledVector(ny, Math.sin(a)), R = typeof r === 'function' ? r(L, a) : r; P.push(q.x + k.x * R, q.y + k.y * R, q.z + k.z * R); UV.push((j / radial) * 2, L / 0.17); }
     if (i) for (let j = 0; j < radial; j++) { const a = (i - 1) * (radial + 1) + j, b = a + radial + 1; I.push(a, a + 1, b, b, a + 1, b + 1); }
   });
   if (bouts) for (const i of [0, n - 1]) {
-    const k = P.length / 3, q = pts[i]; P.push(q.x, q.y, q.z);
-    for (let j = 0; j <= radial; j++) { const o = (i * (radial + 1) + j) * 3; P.push(P[o], P[o + 1], P[o + 2]); }
+    const k = P.length / 3, q = pts[i]; P.push(q.x, q.y, q.z); UV.push(0, 0);
+    for (let j = 0; j <= radial; j++) { const o = (i * (radial + 1) + j) * 3; P.push(P[o], P[o + 1], P[o + 2]); UV.push(j / radial, 0); }
     for (let j = 1; j <= radial; j++) i ? I.push(k, k + j, k + j + 1) : I.push(k, k + j + 1, k + j);
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(I); g.computeVertexNormals();
   // Couture : mêmes normales au premier et au dernier rang.
   const na = g.attributes.normal; for (let i = 0; i < n; i++) { const a = i * (radial + 1), b = a + radial, w = new THREE.Vector3(na.getX(a) + na.getX(b), na.getY(a) + na.getY(b), na.getZ(a) + na.getZ(b)).normalize(); na.setXYZ(a, w.x, w.y, w.z); na.setXYZ(b, w.x, w.y, w.z); }
   const o = new THREE.Mesh(g, M(m)); o.userData.noEdges = true; void N; return o;
@@ -132,11 +132,22 @@ export function ronde(cle, R, h, arc, dessin, { fond = '#1d1e20', seg = 28, px =
 }
 /** Bruit doux et répétable, entre -1 et 1. */
 export const bruit = (x, a, k = 1) => Math.sin(x * 61 * k + 3 * Math.sin(a * 2 + k)) * 0.5 + Math.sin(a * 3 + x * 23 * k) * 0.3 + Math.sin(a * 5 - x * 97 * k + 1.7) * 0.2;
+/** Froissé d'une toile métallisée : arêtes de pli obliques et bosses tirées au sort, stables d'une vue à l'autre. */
+export const froisse = (s, a, k = 1) => { const h = Math.sin(Math.round(s * 1000) * 12.9898 + Math.round(a * 100) * 78.233 + k * 37.7) * 43758.5453, r = h - Math.floor(h); return 0.3 * (2 * r - 1) + 0.55 * (1 - 2 * Math.abs(Math.sin(s * 34 * k + a * 1.7 + 0.9 * Math.sin(a * 2 + k)))) + 0.35 * bruit(s, a, k); };
 /** Pose plusieurs exemplaires d'une même ligne : seul le premier porte la bulle. */
 export const serie = (api, ref, objets, ecl) => objets.forEach((o, i) => api.part(ref, o, typeof ecl === 'function' ? ecl(i) : ecl, { noLabel: i > 0 }));
 
+/** Relief de feuille d'aluminium froissée : facettes en éventail tirées au sort, raccordables d'un bord à l'autre. */
+function plis() {
+  if (typeof document === 'undefined') return null;
+  const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), d = g.createImageData(N, N); let s = 4845; const h = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const P = Array.from({ length: 46 }, () => [h() * N, h() * N, 60 + 130 * h(), (h() - 0.5) * 2.6, (h() - 0.5) * 2.6]);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let m = 1e9, v = 0; for (const p of P) { let a = x - p[0], b = y - p[1]; a -= N * Math.round(a / N); b -= N * Math.round(b / N); const q = a * a + b * b; if (q < m) { m = q; v = p[2] + a * p[3] + b * p[4]; } } const i = (y * N + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+  g.putImageData(d, 0, 0); g.filter = 'blur(0.8px)'; g.drawImage(c, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+}
 /** Toile métallisée des couvertures Firwin (photo : argent terni, plis marqués). */
-export const toile = () => une('toile', () => { const m = new THREE.MeshStandardMaterial({ color: 0xa9adae, metalness: 0.82, roughness: 0.46, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); m.name = 'isolantFirwin2'; return withFinish(m, 'cast', { fine: 0.3, wave: 0.05, fs: 60 }); });
+export const toile = () => une('toile', () => { const m = new THREE.MeshStandardMaterial({ color: 0xb4b7b7, metalness: 0.78, roughness: 0.42, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); m.name = 'isolantFirwin2'; const f = plis(); if (f) { m.bumpMap = f; m.bumpScale = 3.2; } return withFinish(m, 'cast', { fine: 0.35, wave: 0.09, fs: 45, tint: 0.3, rough: 0.4 }); });
 
 /** Étiquette collée sur un cylindre couché (axe X) : L le long de X, hauteur h sur l'arc ; se lit depuis -Z. */
 export function couchee(cle, R, L, h, dessin, o = {}) {

@@ -1,6 +1,6 @@
 // P006, base pivot GA036 (manuel DR Fab 3/10), et socle avec dalle du bras (P004 ligne 18). Repère de P004.
 import { S, G, T, C, autocollant, ty, conge, arc, bloc, fondre } from '../commun.js';
-import { soud, tz, tx,  fixer, bague, graisseur, pastille, axeGoutte, encoche, losange, vers, visFond } from './pieces.js';
+import { soud, soudRond, tz, tx,  fixer, bague, graisseur, pastille, axeGoutte, encoche, losange, vers, visFond } from './pieces.js';
 
 export const ZB = -0.31, A = [-0.39, 0.91], PC = [-0.215, 0.478];     // axe du bras, axe du fût de levée
 const DALLE = 0.385;
@@ -20,6 +20,10 @@ export function P006(api) {
     // Bague soudée autour de l'axe, cordons au pied et au renfort.
     corps.push(S.ring(0.066, 0.0462, 0.01, C.rouge, { axis: 'z', seg: 40, pos: [A[0], A[1], z(s * 0.189)] }));
     corps.push(soud([[-0.595, DALLE + 0.003, z(s * 0.188)], [0.197, DALLE + 0.003, z(s * 0.188)]], 0.013, C.rouge));
+    // Cordon intérieur du pied, bout avant de la joue, tour de la bague, entretoises contre les joues.
+    corps.push(soud([[-0.555, DALLE + 0.003, z(s * 0.146)], [0.197, DALLE + 0.003, z(s * 0.146)]], 0.012), soud([[0.202, DALLE + 0.003, z(s * 0.15)], [0.202, DALLE + 0.003, z(s * 0.184)]], 0.012));
+    corps.push(soudRond([A[0], A[1], z(s * 0.1865)], 0.067, 0.011), soud([[-0.558, DALLE + 0.01, z(s * 0.146)], [-0.558, 0.698, z(s * 0.146)], [-0.442, 0.698, z(s * 0.146)]], 0.01));
+    corps.push(soud([[-0.6, 0.77, z(s * 0.187)], [-0.6, 0.895, z(s * 0.187)]], 0.01));
   }
   // Entretoise basse entre les joues, derrière le vérin.
   corps.push(bloc(-0.585, -0.56, DALLE, 0.72, z(-0.148), z(0.148), C.rouge, 0.002), bloc(-0.56, -0.44, 0.7, 0.72, z(-0.148), z(0.148), C.rouge, 0.002));
@@ -56,6 +60,9 @@ export function socle() {
     o.push(bloc(-0.6, 0.56, 0, 0.022, s * 0.5, s * 0.33, g, 0.003), bloc(-0.6, 0.56, 0.02, 0.262, s * 0.45, s * 0.43, g, 0.003), bloc(-0.6, 0.56, 0.244, 0.264, s * 0.59, s * 0.33, g, 0.003));
     for (const x of [-0.5, -0.12, 0.26, 0.5]) o.push(tx([[s * 0.45, 0.022], [s * 0.5, 0.022], [s * 0.585, 0.2], [s * 0.585, 0.246], [s * 0.45, 0.246]], 0.012, g, { x }));
     o.push(soud([[-0.59, 0.264, s * 0.59], [0.55, 0.264, s * 0.59]], 0.008, r));
+    // Ceinture de la dalle : cordon sous le débord, cordons des âmes et des goussets du socle gris.
+    o.push(soud([[-0.592, DALLE - 0.026, s * 0.6], [0.568, DALLE - 0.026, s * 0.6]], 0.009, r), soud([[-0.6, 0.024, s * 0.452], [0.56, 0.024, s * 0.452]], 0.008, g));
+    for (const x of [-0.5, -0.12, 0.26, 0.5]) o.push(soud([[x + 0.007, 0.026, s * 0.453], [x + 0.007, 0.24, s * 0.453]], 0.008, g));
   }
   for (const x of [-0.584, 0.562]) o.push(bloc(x - 0.008, x + 0.008, 0.262, DALLE - 0.02, -0.59, 0.59, r, 0.002), bloc(x - 0.008, x + 0.008, 0.02, 0.262, -0.44, 0.44, g, 0.002));
   const f = fondre(...o);

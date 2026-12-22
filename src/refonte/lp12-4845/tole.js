@@ -20,7 +20,9 @@ export function extrude(points, ep, matiere = 'red', { holes = [], bevel = 0, ce
   const nb = lignes.reduce((s, l) => s + l.length, 0), max = 3 * (nb * (c ? 8 : 4) + 4 * lignes.length), P = new Float32Array(3 * max), N = new Float32Array(3 * max), U = new Float32Array(2 * max); let o = 0;
   const s1 = (a, x, y, z) => { P[3 * o] = a[0]; P[3 * o + 1] = a[1]; P[3 * o + 2] = a[2]; N[3 * o] = x; N[3 * o + 1] = y; N[3 * o + 2] = z; U[2 * o] = a[0]; U[2 * o + 1] = a[1]; o++; };
   const t3 = (a, b, d, na, nb1, nd) => { s1(a, na[0], na[1], na[2]); s1(b, nb1[0], nb1[1], nb1[2]); s1(d, nd[0], nd[1], nd[2]); };
-  const faces = lignes.map((l) => {
+  const c0 = c;
+  const faces = lignes.map((l, rang) => {
+    const c = rang && Math.max(...l.map((p) => p[0])) - Math.min(...l.map((p) => p[0])) < 0.03 ? 0 : c0;   // trou de vis : couvert par sa tête
     const n = l.length, e = l.map(([x, y], i) => { const [u, v] = l[(i + 1) % n], L = Math.hypot(u - x, v - y); return [(v - y) / L, (x - u) / L, L]; }); // normales sortantes
     const bord = l.map(([x, y], i) => { // point rentré de c, onglet borné
       const a = e[(i + n - 1) % n], b = e[i], mx = a[0] + b[0], my = a[1] + b[1], k = mx * a[0] + my * a[1], f = Math.min(c / Math.max(k, 0.25), Math.max(c, Math.min(a[2], b[2]) * 0.9 + c * 0.35)); return [x - mx * f, y - my * f];

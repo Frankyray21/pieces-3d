@@ -162,7 +162,7 @@ export const LONGUEURS = () => Object.fromEntries(Object.entries(T0().G1).map(([
 const unir = (gs) => { const P = [], N = [], U = [], I = []; let b = 0; for (const g of gs) { P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); U.push(...g.attributes.uv.array); for (const i of g.index.array) I.push(i + b); b += g.attributes.position.count; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.userData.edgeAngle = 70; return g; };
 let geos = null;
 export function P077(api) {
-  const t = T0(), { part } = api; geos ??= Object.fromEntries(Object.entries(t.G1).map(([k, l]) => [k, unir(l.map((c) => tubeGeo(c, R[k], k > 12 ? 8 : 6, k > 12 ? 0.0042 : 0.0034)))]));
+  const t = T0(), { part } = api; geos ??= Object.fromEntries(Object.entries(t.G1).map(([k, l]) => [k, unir(l.map((c) => tubeGeo(c, R[k], k > 12 ? 10 : 8, k > 12 ? 0.0042 : 0.0034)))]));
   for (const k of [23, 17, 12, 10]) { const m = new THREE.Mesh(geos[k], E.anneaux); m.userData.noEdges = true; const g = G(m); if (k === 10) g.add(fondre(...t.fils.map(([p, r, c]) => tubeE(p, r, E[c], { rc: Math.max(0.012, 5.5 * r), radial: 6 })), ...t.bouts)); if (k === 12) g.add(fondre(t.masse), fondre(...t.passes.map((q) => passe(...q)))); part(REF[k], g, [0, 0, 0]); }
   const vu = {}; for (const [ref, o, e] of t.pieces) { part(ref, G(o), e ?? [0, 0.1, 0], { noLabel: !!vu[ref] }); vu[ref] = 1; }
   // Câble de communication (paire blindée) : visible à la sortie des gaines, au calculateur et au tableau
