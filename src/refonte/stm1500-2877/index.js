@@ -11,8 +11,8 @@ import { repeindre, user } from '../_machines/peinture.js';
 import { ajouterTraces } from '../stm-1500/pose-boyau.js';
 import { RAYON } from '../stm-1500/foreuse/boyaux.js';
 import TRACES from './traces.js';
-import { matieres } from './teintes.js';
-import { tigeEnPlace, tolePerforee, panDuCapot, boisMouille } from './ajouts.js';
+import { matieres, salir } from './teintes.js';
+import { tigeEnPlace, tolePerforee, panDuCapot, sansPans, platsDeLaPoutre, boiteArret, boisMouille } from './ajouts.js';
 import { faisceau, cableInterrupteur } from './faisceau.js';
 
 // Calage sur trois photos à la fois (19 repères, écart moyen de 0,6 % de la hauteur d'image ; photo-3 entière) : voir RELEVE.md.
@@ -21,7 +21,7 @@ const ZJ = 190, HAUT = [2110, 640];
 export const POSE = { incl: 36, relevage: 660, avance: 40, treuil: 674, rallonge: true, jambes: { bas: [1866, 196, ZJ], haut: [...HAUT, ZJ] } };
 
 /** Boyaux noirs et gras (photos 3 et 4), moins poussiéreux que le plancher. */
-const sale = (o) => user(o, { graisse: 0.9, haut: 0.7 });
+const sale = (o) => user(repeindre(o, { zinc: matieres().raccord, brass: matieres().laiton }), { graisse: 0.9, haut: 0.7 });
 const JAMBES = [-1, 1].map((s) => [1.72, 1.92, 0.15, 0.62, s * ZJ - 0.035, s * ZJ + 0.035]);
 const P010 = (api) => {
   const M = matieres(), O = outilsPose(POSE);
@@ -34,17 +34,17 @@ const P010 = (api) => {
     retouche: (r, o) => {
       if (r === '4') {
         // Photos 2 et 4 : volant du côté −Z, donc la version à mécanique inversée de la page 8.0.
-        mecaniqueInversee(sansBoutDeCable(o)); o.add(panDuCapot(POSE, M.peintures[4].black)); return o;
+        mecaniqueInversee(sansPans(sansBoutDeCable(o))); o.add(panDuCapot(POSE, M.peintures[4].black)); return salir(r, o);
       }
       if (r === '1') {
         // Chapes des jambes sur la traverse arrière (photo-3) : deux flasques boulonnés par jambe.
         const g = new THREE.Group(); g.add(o);
         const c = souder([-1, 1].flatMap((s) => [-18, 18].map((d) => tXY([[1812, 140], [1905, 140], ...arc(1866, 196, 30, 10, 170, 10)], s * ZJ + d - 5, s * ZJ + d + 5, 'black', [[1866, 196, 10]]))), [-1, 1].map((s) => vis(0.75, 2.25, s > 0 ? 'z' : '-z', [1866, 196, s * (ZJ + 23)])));
-        g.add(repeindre(c, M.peintures[1])); return g;
+        g.add(repeindre(c, M.peintures[1])); return salir(r, g);
       }
       // Arrêt d'urgence à câble : sur le flanc +Z de cette machine, interrupteur à 1,31 m (photos 1 à 3).
-      if (r === '19') { const g = new THREE.Group(); g.add(o); o.scale.z = -1; o.position.x += DX19 * k; return g; }
-      return o;
+      if (r === '19') { const g = new THREE.Group(); g.add(o); o.scale.z = -1; o.position.x += DX19 * k; g.add(boiteArret()); return g; }
+      return salir(r, o);
     },
   });
   // Attelage des jambes serré sous la poutre (page 1.10).
@@ -54,14 +54,15 @@ const P010 = (api) => {
   api.add(p);
   api.add(cableTreuil(POSE, { fin: [2512, 1235] }));
   api.add(glissieresPolies(POSE, { claire: M.rail, grasse: M.gras, x0: POSE.avance + 500 }));
+  api.add(platsDeLaPoutre(POSE, M));
   return vue;
 };
 const DX19 = -230;
 
 const P002 = (api) => {
-  const M = matieres(), F = api.sub('P010', { quality: 0.7 });
+  const M = matieres(), F = api.sub('P010', { quality: 0.6 });
   api.part('1', F, [0, 0, 0.6]);
-  const place = placeStm(api, POSE, F, { cle: 'stm1500-2877', branches: ['SETUP_1'], treuil: { inverse: true }, boites: JAMBES });
+  const place = placeStm(api, POSE, F, { cle: 'stm1500-2877', branches: ['SETUP_1', 'SETUP_2'], treuil: { inverse: true }, boites: JAMBES });
   place.boyaux.add(capuchon(place.console.an('EAU'), RAYON[16]));   // aucun boyau d'eau : émerillon non monté
   api.part('2', place.groupe.o, [0.9, 0, -0.6]);
   api.part('3', place.console.o, [0, 0, -0.5]);
@@ -69,9 +70,9 @@ const P002 = (api) => {
   api.part('5', tigeEnPlace(POSE, M), [0, 0.5, 0]);
   api.part('6', tolePerforee(POSE, M.tole), [0, 0.4, 0]);
   const f = faisceau(POSE, place);
-  api.add(place.boyaux); api.add(f.rotation); api.add(cableInterrupteur(POSE, DX19));
+  api.add(place.boyaux); api.add(f.rotation); const fil = cableInterrupteur(POSE, DX19, place); api.add(fil);
   f.petits.forEach((o, i) => api.part('7', o, [0, 0.2, -0.3], { noLabel: i > 0 }));
-  for (const o of [place.boyaux, f.rotation, ...f.petits]) sale(o);
+  for (const o of [place.boyaux, f.rotation, fil, ...f.petits]) sale(o);
   return { view: { dir: [-0.3, 0.42, 1] } };
 };
 export default { ...base, P002, P010 };
