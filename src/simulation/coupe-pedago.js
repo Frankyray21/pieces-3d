@@ -526,7 +526,8 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
    *  cachaient la pièce. e : son avance (0 → 1, sinon rien) ; gros : plus petit rayon à l'écran, en demi-largeurs de flèche ;
    *  force : l'image tremble d'autant ; libre : place sans nom autour de chaque contact (demi-côté, en demi-largeurs de
    *  flèche ; 0 : aucune) ; son : son bruit (coupe-sons.js ; sans lui, celui du chapitre). */
-  function choc(x, r, e, { gros = 66, fixe = false, force = 0.7, a = 1, libre = 4.5, son = null } = {}) {
+  function choc(x, r, e, { gros = 66, fixe = false, force = 0.7, a = 1, libre = 4.5, son = null, petit = false } = {}) {
+    if (petit) { etincelle(x, r, e, fixe); return; }
     const ici = e >= 0 && e < 1, uW = communs.uW.value, vy = r * (fixe ? tour.haut * Math.cos(tour.a) : _u.y), vz = r * (fixe ? Math.sin(tour.a) : _u.z);
     if (ici && (coup.e < 0 || e < coup.e)) { coup.e = e; coup.son = son; }
     if (libre) { garder(x, vy, vz, (libre * uW) / prVu); if (r) garder(x, -vy, -vz, (libre * uW) / prVu); }
@@ -536,11 +537,10 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     A.iA.setXYZW(S.nE, x, 0, 0, 0); A.iB.setXYZW(S.nE++, e, a, r1 / 0.72, (0.72 * r0) / r1);
     secousse = Math.max(secousse, force * (1 - e) ** 4);
   }
-  /** Étincelle : un maillon prend le suivant (petit éclat, sans secousse ni bruit ; le coup de l'étape vient après). r : rayon signé ; part quand v
-   *  passe a, finit d plus loin. */
-  function etincelle(x, r, v, a, d, fixe = false) {
-    const { A, max } = S.eclats, e = avanceEclat(v, a, d);
-    if (e < 0 || S.nE >= max) return;
+  /** Étincelle (coup « petit ») : un maillon prend le suivant ; ni secousse ni bruit, le coup de l'étape vient après. r : rayon signé ; e : son avance. */
+  function etincelle(x, r, e, fixe) {
+    const { A, max } = S.eclats;
+    if (!(e >= 0 && e < 1) || S.nE >= max) return;
     A.iA.setXYZW(S.nE, x, r * (fixe ? tour.haut * Math.cos(tour.a) : _u.y), r * (fixe ? Math.sin(tour.a) : _u.z), 0); A.iB.setXYZW(S.nE++, e, 0.95, 26, 0.36);
   }
   /** Distance à l'écran (px du rendu) de l'axe, en x, au point (x, y, z). */
@@ -737,11 +737,11 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       // (l'effort s'arrête à la goupille 7, dans le bas de la lumière de la base : on les voit se toucher)
       if (b && !libre) fleche(b.x1 - 0.001 * K, 0, g ? g.x1 + 0.0035 * K : b.x1 - 0.034 * K, 0, 1, EFFORT, { a: w1, devant: 1.2 * D, gros: 1 + 0.7 * w1 });
       else if (b) fleche(b.x1 - 0.002 * K, 0, b.x1 - 0.036 * K, 0, 1, BOUGE, { a: 1, devant: 1.2 * D, gros: 1.3 });
-      if (g) etincelle((g.x0 + g.x1) / 2, 0, r.tire, 0.004, 0.2);
+      if (g) frappe('goupille', r.tire, 0.004, 0.2, (g.x0 + g.x1) / 2, 0, MAILLON);
       if (d && v) {
         const xf = d.x1 - (K > 1.1 ? 0.0635 : 0.0589), rd = 0.44 * D; // bas des fenêtres de la douille (depuis son bas, tete-vraie.js fiche : e0), milieu de sa paroi
         deux(xf + (0.024 + 0.022 * w3) * K, rd, xf + 0.004 * K, rd, EFFORT, { a: w2 * part, devant: 0.6 * D, gros: 0.7 + 0.5 * w3, fixe: true }); // (la pointe s'arrête avant le bord : on le voit toucher le verrou)
-        for (const s of [1, -1]) etincelle(xf, s * rd, r.replie, 0.004, 0.2, true);
+        for (const s of [1, -1]) frappe(s > 0 ? 'fenetreH' : 'fenetreB', r.replie, 0.004, 0.2, xf, s * rd, MAILLON);
         // les becs rentrent : la flèche part du bec, pas du dehors
         for (const s of [1, -1]) fleche(v.x0 + 0.013 * K, 0.55 * D, v.x0 + 0.013 * K, 0.2 * D, s, BOUGE, { a: w3 * part, devant: D, gros: 1.15, fixe: true });
       }
@@ -765,7 +765,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       auxVerrous('clac', k, COUPS.clac, 0.0026);
     }
   }
-  const BILLE = { gros: 84, force: 0.7, libre: 0 }, CASSE = { gros: 84, force: 1 }, PART = { force: 0.6 }, DEHORS = { force: 0.6, gros: 60 }; // réglages des éclats (la même force partout : la bille a plu à François)
+  const BILLE = { gros: 84, force: 0.7, libre: 0 }, CASSE = { gros: 84, force: 1 }, PART = { force: 0.6 }, DEHORS = { force: 0.6, gros: 60 }, MAILLON = { petit: true, fixe: true }; // réglages des éclats (la même force partout : la bille a plu à François)
   let precRegl = null, sensRegl = 0, precEcrou = null, sensEcrou = 0;
   /** Coupe du trou : o : état du cycle et places des ensembles ; dl : demi-largeur vue (m). */
   function scenesTrou(o, dl) {
