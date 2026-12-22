@@ -38,6 +38,7 @@ import { creerEffets } from './effets.js';
 import { SCENARIOS, IDS, TOUS_POINTS, pointsDe, pointsADefaut, PANNES, creerPartie } from './scenarios.js';
 import { creerDefauts, detacherEcrous, A_VOIR, VERDICT } from './inspection-defauts.js';
 import { creerZone, tirerCote, repondreZone, COTES, FICHES_ZONE, REPONSES_ZONE, PLACES_ZONE, MESSAGES_ZONE } from './inspection-zone.js';
+import { nouvellePanne, intervenir, tenirVerrou, BOUTONS, MESSAGES } from './intervention.js';
 import * as progres from './progres.js';
 import { htmlBilan, htmlHistorique, listeFautes, mmss, texteDebut } from './bilan.js';
 import { repeindre } from './peinture.js';
@@ -433,7 +434,7 @@ async function demarrer() {
     zoneLibre: 0,
     def: null,
     insp: { faits: 0, rendu: false, decisions: {}, defauts: new Set() },
-    panne: { declenchee: false, corrigee: false, def: null, t: 0 },
+    panne: nouvellePanne(),
     intrusion: { declenchee: false, presente: false, arret: false, degagee: false, t0: 0, t: 0 },
     surEtape: () => { sons.evt('reussi'); majMission(true); },
     surFaute: (f) => { sons.evt('faute'); toast(`⚠ ${t(f.t)}`, 'danger'); majMission(true); },
@@ -472,7 +473,7 @@ async function demarrer() {
     ctx.zoneLibre = 0;
     ctx.zone = PLACES_ZONE[id] ? creerZone(T2 ? (cote === undefined ? tirerCote() : cote) : null) : null;
     ctx.insp = { faits: 0, rendu: false, decisions: {}, defauts: new Set() };
-    ctx.panne = { declenchee: false, corrigee: false, def: null, t: 6 + Math.random() * 8, impose: panne, erreurs: 0, faux: new Set() };
+    ctx.panne = { ...nouvellePanne(), t: 6 + Math.random() * 8, impose: panne };
     compMain = eris.s.compresseur;
     ctx.intrusion = { declenchee: false, presente: false, arret: false, degagee: false, t0: 0, t: 6 + Math.random() * 8, fin: 0 };
     if (def?.preset) eris.s.preset = def.preset;
@@ -572,6 +573,8 @@ async function demarrer() {
         partie.evenement({ type: 'reset-tot' });
         eris.alarme(P.def.n);
       }
+      // foreuse cadenassée (intervention.js) : un démarrage est annulé, avec son message sur la console
+      if (tenirVerrou(ctx)) { eris.s.message = null; toast(t(MESSAGES.verrou[0]), MESSAGES.verrou[1]); }
     }
     if (def.intrusion) {
       // T2 arrive de l'arrière de la foreuse et marche vers le mât. Il est dans la zone de danger à moins de 2,6 m
@@ -1357,7 +1360,7 @@ async function demarrer() {
       extra = `<div class="insp-liste">${pointsDe(def).map((p) => { const d = ctx.insp.decisions[p.id]; return `<button class="insp-l ${d || ''}" data-pt="${p.id}">${d === 'ok' ? '✔' : d === 'ko' ? '✖' : '○'} ${esc(t(p.t))}${attendu(p)}</button>`; }).join('')}</div>
         ${ctx.insp.faits >= pointsDe(def).length && !ctx.insp.rendu ? `<button class="btn" id="insp-rendre">${en() ? 'Hand in the checklist' : 'Rendre la liste'}</button>` : ''}`;
     }
-    if (def.panne && ctx.panne.declenchee && !ctx.panne.corrigee && eris.s.mode === 'system' && eris.couche() === 'error') {
+    if (def.panne && ctx.panne.declenchee && !ctx.panne.trouvee && eris.s.mode === 'system' && eris.couche() === 'error') {
       const P = ctx.panne.def;
       const choix = [{ x: P.cause, bon: true }, ...P.faux.map((x) => ({ x, bon: false }))];
       if (!ctx.panne.ordre) ctx.panne.ordre = choix.map((_, i) => i).sort(() => Math.random() - 0.5);
@@ -1374,7 +1377,12 @@ async function demarrer() {
       extra = COTES.map((c) => `<button class="btn" id="m-zone${c === suivant ? '' : `-${c}`}" data-cote="${c}">${ctx.zone.vus.has(c) ? '✔ ' : ''}${esc(t(FICHES_ZONE[c].bouton))}</button>`).join(' ');
     }
     if (def.vanneEau) extra = `<button class="btn petit" id="m-vanne">${ctx.eauMine ? '✔ ' : ''}${esc(t(VANNE.t))}</button>`;
-    if (def.panne && ctx.panne.corrigee) extra = `<p class="ok-txt">✔ ${esc(t(ctx.panne.def.correctif))}</p>`;
+    // cause trouvée : les gestes avant le travail (p. 47 à 50), puis le verrou à retirer (intervention.js)
+    if (def.panne && ctx.panne.trouvee) {
+      const P = ctx.panne, bouton = (id, fait) => `<button class="btn" id="m-${id}" data-travail="${id}">${fait ? '✔ ' : ''}${esc(t(BOUTONS[id]))}</button>`;
+      extra = P.corrigee ? `${P.cadenas ? bouton('retirer') : ''}<p class="ok-txt">✔ ${esc(t(P.def.correctif))}</p>`
+        : P.gestes.map((id) => bouton(id, id === 'cadenas' ? P.cadenas : id === 'purger' && P.purge)).join('');
+    }
     // rien n'annonce le travailleur avant l'arrêt d'urgence (c'est la réaction qui est évaluée) ; après, une ligne neutre
     if (def.intrusion && ctx.intrusion.arret && !ctx.intrusion.degagee) extra = `<p class="note">${esc(t('arret_attente'))}</p>`;
     // arrêt d'urgence enfoncé sans danger (faute « estop ») : remettre la machine en marche pour reprendre le travail
@@ -1391,16 +1399,22 @@ async function demarrer() {
     $('#m-extra').innerHTML = extra;
     // bouton d'action de l'étape (vanne, zone vérifiée, signalement) : en tête du panneau sur toutes les tailles (sim.css),
     // sous le titre, pour que l'apprenant le voie sans faire défiler la liste des étapes
-    $('#m-extra').classList.toggle('tete', /\bid="m-(zone|vanne|signaler)"/.test(extra));
+    $('#m-extra').classList.toggle('tete', /\bid="m-(zone|vanne|signaler|cadenas|retirer)"/.test(extra));
     $('#m-fautes').innerHTML = fautes ? `<ul>${fautes}</ul>` : '';
     $('#m-extra').querySelectorAll('[data-pt]').forEach((b) => b.addEventListener('click', () => ouvrirPoint(TOUS_POINTS.find((p) => p.id === b.dataset.pt))));
     $('#insp-rendre')?.addEventListener('click', () => { rendreListe(); partie.pas(0); });
     $('#m-extra').querySelectorAll('[data-cause]').forEach((b) => b.addEventListener('click', () => {
-      if (b.dataset.cause === '0') { ctx.panne.corrigee = true; toast(t(ctx.panne.def.correctif), 'ok'); } else {
+      if (b.dataset.cause === '0') { ctx.panne.trouvee = true; partie.pas(0); } else {
         ctx.panne.faux.add(Number(b.dataset.cause));
         ctx.panne.erreurs += 1;
         partie.evenement({ type: 'mauvaise-cause', n: ctx.panne.erreurs });
       }
+      majMission(true);
+    }));
+    $('#m-extra').querySelectorAll('[data-travail]').forEach((b) => b.addEventListener('click', () => {
+      const r = intervenir(ctx, partie, b.dataset.travail), [x, ton] = MESSAGES[r] ?? [ctx.panne.def.correctif, 'ok'];
+      toast(t(x), ton);
+      partie.pas(0);
       majMission(true);
     }));
     $('#m-vanne')?.addEventListener('click', () => ouvrirPoint(VANNE));

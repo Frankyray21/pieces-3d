@@ -9,6 +9,7 @@
 //
 // Les pages citées sont celles du manuel de l'utilisateur.
 import { CHARGE_CONSEILLEE, EAU_LPM_MAX, EAU_LPM_MIN } from './train.js';
+import { toutArrete, isolee } from './intervention.js';
 
 const DEG = Math.PI / 180;
 const PI_M = 0.3048;
@@ -111,22 +112,23 @@ export const pointsADefaut = (def) => { const l = pointsDe(def), vus = l.filter(
 // s'arrête et qu'il faut redémarrer). Les leurres sont, si possible, des causes d'alarmes du manuel qui ont le même
 // effet sur la machine (p. 132 à 134) : l'effet seul ne désigne pas la cause, il faut lire l'alarme. Correctifs tirés
 // du manuel ; chacun finit par le signalement à la maintenance (p. 250 : l'opérateur signale tout problème apparent).
+// circuit : celui où quelqu'un intervient (intervention.js : air et huile se purgent avant d'ouvrir un raccord, p. 48).
 export const PANNES = [
   // alarme 3 : la pompe à eau s'arrête, puis le surpresseur à piston après un délai de 30 s environ (p. 132)
-  { n: 3, cause: { fr: 'Pression d’eau de la mine à 25 psi ou moins', en: 'Mine water pressure at 25 psi or less' }, faux: [{ fr: 'Filtre d’admission d’air colmaté', en: 'Clogged air intake filter' }, { fr: 'Câble électrique à son dernier enroulement', en: 'Electric cable at its last wraps' }],
+  { n: 3, circuit: 'eau', cause: { fr: 'Pression d’eau de la mine à 25 psi ou moins', en: 'Mine water pressure at 25 psi or less' }, faux: [{ fr: 'Filtre d’admission d’air colmaté', en: 'Clogged air intake filter' }, { fr: 'Câble électrique à son dernier enroulement', en: 'Electric cable at its last wraps' }],
     correctif: { fr: 'Faire rétablir l’eau de la mine : vanne d’alimentation ouverte, crépine en Y rincée (p. 156, 169) ; signaler à la maintenance (p. 250)', en: 'Have mine water restored: supply valve open, Y strainer flushed (p. 156, 169); report to maintenance (p. 250)' }, redemarrer: ['eau', 'compresseur', 'air'] },
   // alarme 4 : le compresseur s'éteint, comme aux alarmes 5 et 23 (p. 132, 134)
-  { n: 4, cause: { fr: 'Pression d’entrée d’air à 60 psi ou moins', en: 'Air inlet pressure at 60 psi or less' }, faux: [{ fr: 'Pression différentielle du filtre d’admission à 10 psi', en: 'Intake filter differential pressure at 10 psi' }, { fr: 'Compresseur à 375 °F', en: 'Compressor at 375 °F' }],
+  { n: 4, circuit: 'air', cause: { fr: 'Pression d’entrée d’air à 60 psi ou moins', en: 'Air inlet pressure at 60 psi or less' }, faux: [{ fr: 'Pression différentielle du filtre d’admission à 10 psi', en: 'Intake filter differential pressure at 10 psi' }, { fr: 'Compresseur à 375 °F', en: 'Compressor at 375 °F' }],
     correctif: { fr: 'Vérifier la vanne et le flexible d’air de la mine : le surpresseur ne doit pas fonctionner avec une faible pression d’alimentation (p. 256) ; signaler à la maintenance (p. 250)', en: 'Check the mine air valve and hose: the booster must not run on a low supply pressure (p. 256); report to maintenance (p. 250)' }, redemarrer: ['compresseur', 'air'] },
   // alarmes 15 et 16 : la pompe hydraulique s'arrête (p. 133) ; l'une sert de leurre à l'autre
-  { n: 15, cause: { fr: 'Huile hydraulique à 200 °F', en: 'Hydraulic oil at 200 °F' }, faux: [{ fr: 'Niveau d’huile hydraulique sous le niveau acceptable', en: 'Hydraulic oil below the acceptable level' }, { fr: 'Pompe hydraulique surchargée', en: 'Hydraulic pump overloaded' }],
+  { n: 15, circuit: 'huile', cause: { fr: 'Huile hydraulique à 200 °F', en: 'Hydraulic oil at 200 °F' }, faux: [{ fr: 'Niveau d’huile hydraulique sous le niveau acceptable', en: 'Hydraulic oil below the acceptable level' }, { fr: 'Pompe hydraulique surchargée', en: 'Hydraulic pump overloaded' }],
     correctif: { fr: 'Refroidisseur hydraulique propre et bien alimenté (p. 252) ; huile au-dessus de 150 °F (65 °C) : faire inspecter l’unité (p. 244) ; signaler à la maintenance (p. 250)', en: 'Hydraulic cooler clean and well supplied (p. 252); oil above 150 °F (65 °C): have the unit inspected (p. 244); report to maintenance (p. 250)' }, redemarrer: ['pompe'] },
-  { n: 16, cause: { fr: 'Niveau d’huile hydraulique sous le niveau acceptable', en: 'Hydraulic oil below the acceptable level' }, faux: [{ fr: 'Huile hydraulique à 200 °F', en: 'Hydraulic oil at 200 °F' }, { fr: 'Pas de retour du contacteur de la pompe hydraulique', en: 'No feedback from the hydraulic pump contactor' }],
+  { n: 16, circuit: 'huile', cause: { fr: 'Niveau d’huile hydraulique sous le niveau acceptable', en: 'Hydraulic oil below the acceptable level' }, faux: [{ fr: 'Huile hydraulique à 200 °F', en: 'Hydraulic oil at 200 °F' }, { fr: 'Pas de retour du contacteur de la pompe hydraulique', en: 'No feedback from the hydraulic pump contactor' }],
     correctif: { fr: 'Chercher la fuite hydraulique et faire l’appoint d’huile (p. 244, points 4 et 7) ; signaler à la maintenance (p. 250)', en: 'Find the hydraulic leak and top up the oil (p. 244, items 4 and 7); report to maintenance (p. 250)' }, redemarrer: ['pompe'] },
   // alarmes 17, 18, 19, 20, 21 et 23 : le compresseur s'éteint (p. 133-134)
-  { n: 17, cause: { fr: 'Moteur du compresseur surchargé', en: 'Compressor motor overloaded' }, faux: [{ fr: 'Pas de retour du contacteur du compresseur', en: 'No feedback from the compressor contactor' }, { fr: 'Ventilateur de refroidissement surchargé', en: 'Cooling fan overloaded' }],
-    correctif: { fr: 'Faire vérifier par l’électricien de la mine la tension d’alimentation à pleine charge et les réglages de surcharge (p. 258) ; signaler à la maintenance (p. 250)', en: 'Have the mine electrician check the supply voltage at full load and the overload settings (p. 258); report to maintenance (p. 250)' }, redemarrer: ['compresseur', 'air'] },
-  { n: 23, cause: { fr: 'Compresseur à 375 °F', en: 'Compressor at 375 °F' }, faux: [{ fr: 'Pression d’huile du compresseur à 10 psi ou moins', en: 'Compressor oil pressure at 10 psi or less' }, { fr: 'Pas de retour du contacteur du ventilateur de refroidissement', en: 'No feedback from the cooling fan contactor' }],
+  { n: 17, circuit: 'electrique', cause: { fr: 'Moteur du compresseur surchargé', en: 'Compressor motor overloaded' }, faux: [{ fr: 'Pas de retour du contacteur du compresseur', en: 'No feedback from the compressor contactor' }, { fr: 'Ventilateur de refroidissement surchargé', en: 'Cooling fan overloaded' }],
+    correctif: { fr: 'Faire vérifier par l’électricien de la mine les réglages de surcharge puis, une fois la foreuse remise en marche, la tension d’alimentation à pleine charge (p. 258) ; signaler à la maintenance (p. 250)', en: 'Have the mine electrician check the overload settings, then, once the rig is running again, the supply voltage at full load (p. 258); report to maintenance (p. 250)' }, redemarrer: ['compresseur', 'air'] },
+  { n: 23, circuit: 'air', cause: { fr: 'Compresseur à 375 °F', en: 'Compressor at 375 °F' }, faux: [{ fr: 'Pression d’huile du compresseur à 10 psi ou moins', en: 'Compressor oil pressure at 10 psi or less' }, { fr: 'Pas de retour du contacteur du ventilateur de refroidissement', en: 'No feedback from the cooling fan contactor' }],
     correctif: { fr: 'Faire vérifier le surpresseur avant de le redémarrer (dépannage du surpresseur à piston, p. 256) ; signaler à la maintenance (p. 250)', en: 'Have the booster checked before restarting it (piston booster troubleshooting, p. 256); report to maintenance (p. 250)' }, redemarrer: ['compresseur', 'air'] },
 ];
 
@@ -553,15 +555,21 @@ export const SCENARIOS = [
   {
     id: 'alarme', page: 130, icone: '⚠',
     titre: e('Réagir à une alarme', 'Respond to an alarm'),
-    desc: e('Forage en cours. Une alarme va se déclencher : la lire dans la couche Error, faire taire le signal, trouver la cause, la faire corriger, réinitialiser et redémarrer ce qui s’est arrêté.',
-      'Drilling in progress. An alarm will go off: read it in the Error layer, silence it, find the cause, have it corrected, reset, and restart what stopped.'),
+    desc: e('Forage en cours. Une alarme va se déclencher : la lire dans la couche Error, faire taire le signal, trouver la cause. Avant que quelqu’un touche à la foreuse : tout arrêter avec les boutons, faire cadenasser, faire purger l’air ou l’huile (p. 47 à 50). Faire corriger, retirer le verrou, réinitialiser, puis redémarrer.',
+      'Drilling in progress. An alarm will go off: read it in the Error layer, silence it, find the cause. Before anyone touches the rig: stop everything with the buttons, have it locked out, have the air or oil bled off (p. 47 to 50). Have it corrected, the lock removed, reset, then restart.'),
     depart: 'forage-en-cours', console: 'pret', panne: true,
     etapes: [
       { t: e('Attendre et surveiller le forage (p. 137)', 'Wait and watch the drilling (p. 137)'), ok: (c) => c.panne.declenchee, page: 137 },
       { t: e('Mode SYSTEM, couche Error : lire l’alarme', 'SYSTEM mode, Error layer: read the alarm'), ok: (c) => c.s.mode === 'system' && c.eris.couche() === 'error', page: 130 },
       // la p. 130 donne la fonction Silence sans l'imposer : étape facultative (le Reset la valide aussi), sans faute
       { t: e('Faire taire l’alarme (Silence) — facultatif', 'Silence the alarm (Silence) — optional'), ok: (c) => c.s.silence || !c.s.alarmes.length, page: 130 },
-      { t: e('Trouver la cause et la faire corriger', 'Find the cause and have it corrected'), ok: (c) => c.panne.corrigee, page: 131 },
+      { t: e('Trouver la cause de l’alarme (panneau de la mission)', 'Find the cause of the alarm (mission panel)'), ok: (c) => c.panne.trouvee, page: 131 },
+      // p. 47 : la machine doit être isolée avant tout travail d'entretien ; p. 48 à 50 : panneaux haute tension et batteries
+      // verrouillés, interrupteur à l'arrêt, air et huile purgés avant d'ouvrir un raccord (intervention.js)
+      { t: e('Avant tout travail sur la foreuse (p. 47) : couper l’eau, puis l’air ; arrêter le compresseur et la pompe hydraulique avec leur bouton (SYSTEM, couche Start)', 'Before any work on the rig (p. 47): turn off the water, then the air; stop the compressor and the hydraulic pump with their own buttons (SYSTEM, Start layer)'), ok: (c) => c.panne.trouvee && toutArrete(c.s), page: 171 },
+      { t: e('Faire cadenasser les panneaux haute tension et les batteries (p. 48 à 50) ; circuit d’air ou d’huile : faire aussi purger la pression (p. 48)', 'Have the high-voltage panels and the batteries locked out (p. 48 to 50); air or oil circuit: also have the pressure bled off (p. 48)'), ok: (c) => c.panne.corrigee || isolee(c.panne), page: 49 },
+      { t: e('Faire corriger la cause par des personnes formées (p. 48)', 'Have trained people correct the cause (p. 48)'), ok: (c) => c.panne.corrigee, page: 250 },
+      { t: e('Travail de tous terminé : faire retirer le verrou (p. 49, étape 4)', 'Everyone’s work done: have the lock removed (p. 49, step 4)'), ok: (c) => c.panne.corrigee && !c.panne.cadenas, page: 49 },
       { t: e('Réinitialiser l’alarme (Reset)', 'Reset the alarm (Reset)'), ok: (c) => c.panne.corrigee && !c.s.alarmes.length, page: 130 },
       { t: e('Redémarrer ce qui s’est arrêté et reprendre le forage (Drill Lock)', 'Restart what stopped and resume drilling (Drill Lock)'), ok: (c) => c.panne.corrigee && !c.s.alarmes.length && c.s.pompe && c.s.compresseur && c.s.air && c.s.eau && c.s.lock, page: 145 },
     ],
@@ -574,6 +582,14 @@ export const SCENARIOS = [
         geste: e('Lire le numéro et le nom de l’alarme dans la couche Error avant de choisir.', 'Read the alarm number and name in the Error layer before choosing.') },
       { id: 'cause-devinee', pts: 15, critique: true, page: 130, evt: 'mauvaise-cause', si: (c, ev) => ev.n > 1,
         t: e('Cause devinée : lire l’alarme dans la couche Error (p. 130-134)', 'Cause guessed: read the alarm in the Error layer (p. 130-134)') },
+      // travail demandé sur une foreuse pas cadenassée, ou sur un circuit encore sous pression (intervention.js) : personne
+      // ne commence. 35 points, comme l'arrêt de fin de quart (« Replier ») : sans cadenas, le scénario est à reprendre
+      { id: 'sans-cadenas', pts: 35, evt: 'sans-cadenas', page: 48,
+        t: e('Travail demandé sur la foreuse sans la faire cadenasser : elle peut démarrer pendant qu’on y travaille (p. 48 à 50)', 'Work requested on the rig without having it locked out: it can start while someone is working on it (p. 48 to 50)'),
+        geste: e('Arrêter le compresseur et la pompe avec leur bouton, faire cadenasser les panneaux haute tension et les batteries, puis faire corriger.', 'Stop the compressor and the pump with their own buttons, have the high-voltage panels and the batteries locked out, then have it corrected.') },
+      { id: 'sans-purge', pts: 25, evt: 'sans-purge', page: 48,
+        t: e('Travail demandé sur un circuit d’air ou d’huile encore sous pression (p. 48)', 'Work requested on an air or oil circuit still under pressure (p. 48)'),
+        geste: e('Foreuse cadenassée, faire purger la pression avant qu’on ouvre un raccord.', 'With the rig locked out, have the pressure bled off before anyone opens a fitting.') },
       // reprise : air avant l'eau (p. 217) ; à l'arrêt, eau coupée avant l'air (p. 204)
       F.eauAvantAir, F.eauAir,
       F.matTrain,

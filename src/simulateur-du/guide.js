@@ -18,6 +18,7 @@ import { BOUTON, T, MODES } from '../ui/features/prise-en-main/eris.js';
 import { TIGE, MARTEAU } from './train.js';
 import { PIED_LEVE, STABS, stabHaut, trouDegage, REGLAGES, chargeBonne, rotationBonne, quartFait } from './scenarios.js';
 import { FICHES_ZONE } from './inspection-zone.js';
+import { BOUTONS } from './intervention.js';
 import { t, en } from './i18n.js';
 import './guide.css';
 
@@ -63,6 +64,8 @@ const ZONE = (note) => UI('#m-zone', (c) => {
   return e(`Panneau de la mission, bouton « ${F.bouton.fr} » : bien regarder, puis répondre. Quelqu’un dans le passage : le faire écarter (p. 161, étape 4). ${note.fr}`,
     `Mission panel, “${F.bouton.en}” button: look carefully, then answer. Someone in the way: have them move (p. 161, step 4). ${note.en}`);
 });
+/** Bouton du panneau de la mission avant, pendant et après un travail sur la foreuse (intervention.js). */
+const TRAVAIL = (id, fr, an, o = {}) => UI(`#m-${id}`, e(`${fr} Bouton « ${BOUTONS[id].fr} » du panneau de la mission.`, `${an} “${BOUTONS[id].en}” button in the mission panel.`), o);
 /** Avertisseur avant une reprise du déplacement : porteur arrêté depuis ARRET_DEPART s ou plus (pilote.js) sans
  *  klaxon depuis son dernier départ, hors du marquage (sur le marquage, l'étape se termine). But de garde : revérifié
  *  à chaque calcul, même après que la séquence l'a dépassé. */
@@ -366,6 +369,12 @@ export const GUIDES = {
     [C('error')],
     [B('silence', undefined, { fait: (c) => c.s.silence || !c.s.alarmes.length })],
     [C('error'), UI('#m-extra .diag', e('Lire l’alarme à l’écran, puis choisir sa cause dans le panneau de la mission.', 'Read the alarm on the screen, then choose its cause in the mission panel.'))],
+    // avant qu'on touche à la foreuse (p. 47 à 50) : l'eau avant l'air (p. 204, étape 3), puis les deux moteurs, le verrou, la purge
+    [B('water', false), B('drill-air', false), B('collar-air', false), B('compressor', false), B('hydraulic-pump', false)],
+    [TRAVAIL('cadenas', 'Tout est arrêté : faire verrouiller les panneaux haute tension et les batteries, pour que rien ne démarre pendant le travail (p. 48 à 50).', 'Everything is stopped: have the high-voltage panels and the batteries locked, so that nothing starts during the work (p. 48 to 50).', { fait: (c) => c.panne.cadenas }),
+      TRAVAIL('purger', 'Circuit d’air ou d’huile : faire relâcher la pression avant qu’on ouvre un raccord (p. 48).', 'Air or oil circuit: have the pressure released before anyone opens a fitting (p. 48).', { fait: (c) => c.panne.purge })],
+    [TRAVAIL('corriger', 'La foreuse est isolée : le travail peut commencer.', 'The rig is isolated: the work can start.')],
+    [TRAVAIL('retirer', 'Le verrou se retire quand le travail de tous est terminé (p. 49, étape 4).', 'The lock comes off when everyone’s work is done (p. 49, step 4).')],
     [B('reset', undefined, { fait: (c) => !c.s.alarmes.length })],
     [B('hydraulic-pump', true), B('compressor', true), B('manual-drilling', true), B('drill-air', true), B('water', true), TP(AVANT, 'drill-lock'), R('R')],
   ],

@@ -32,9 +32,10 @@ const { creerTrain, TIGE, MARTEAU } = await import('../src/simulateur-du/train.j
 const { creerPilote } = await import('../src/simulateur-du/pilote.js');
 const { creerGuide } = await import('../src/simulateur-du/guide.js');
 const { construitGalerie } = await import('../src/simulateur-du/decor/galerie.js');
-const { SCENARIOS, creerPartie, pointsADefaut } = await import('../src/simulateur-du/scenarios.js');
+const { SCENARIOS, PANNES, creerPartie, pointsADefaut } = await import('../src/simulateur-du/scenarios.js');
 const { creerDefauts, detacherEcrous, A_VOIR, SANS_ECROU } = await import('../src/simulateur-du/inspection-defauts.js');
 const { creerZone, repondreZone } = await import('../src/simulateur-du/inspection-zone.js');
+const { nouvellePanne, intervenir, tenirVerrou } = await import('../src/simulateur-du/intervention.js');
 
 // après les imports : sans fenêtre, qualite.js garde ses réglages par défaut (comme check-train.mjs)
 globalThis.window = { addEventListener() {}, matchMedia: () => ({ matches: false }) };
@@ -72,7 +73,7 @@ const postes = ({ x, z }) => ({
 });
 
 /** Machine, console et partie neuves pour un scénario ; mêmes départs que la page (main.js, lancer). */
-function lancer(id, { cote = null } = {}) {
+function lancer(id, { cote = null, alarme = 17 } = {}) {
   const { model, rig, plant, scene, CIBLE, hauteurToit } = machine311();
   const def = SCENARIOS.find((x) => x.id === id);
   const eris = createSim(), s = eris.s;
@@ -126,7 +127,7 @@ function lancer(id, { cote = null } = {}) {
     ecartLateral: () => { if (cibleZ.v === null) cibleZ.v = axe().z + 0.15; return cibleZ.v - axe().z; },
     sol: () => groundClearance(rig, 'ext'),
     contact: (a) => pilote.etat.contact.get(a) === 1 && (!a.startsWith('sting') || pilote.jeuElinde(a) <= pilote.JEU_APPUI),
-    klaxon: false, klaxonDepuisArret: false, eauMine: true, zoneLibre: 0, zone: creerZone(cote), insp: {}, panne: {}, intrusion: {},
+    klaxon: false, klaxonDepuisArret: false, eauMine: true, zoneLibre: 0, zone: creerZone(cote), insp: {}, panne: nouvellePanne(), intrusion: {},
   };
   if (def.depart === 'forage-en-cours') Object.assign(s, { mode: 'drill', manual: true, air: true, eau: true, lock: true });
   const partie = creerPartie(def, ctx);
@@ -136,7 +137,8 @@ function lancer(id, { cote = null } = {}) {
     const P = ctx.panne, I = ctx.intrusion;
     // l'aide qu'on fait écarter met quelques secondes à sortir du trajet
     if (ctx.zone.part && (tAide += dt) > 6) ctx.zone.sorti();
-    if (def.panne && !P.declenchee && (tMonde -= dt) <= 0) { P.declenchee = true; eris.alarme(def.essai ?? 17); s.lock = false; }
+    if (def.panne && !P.declenchee && (tMonde -= dt) <= 0) { P.declenchee = true; P.def = PANNES.find((x) => x.n === alarme); eris.alarme(alarme); s.lock = false; }
+    tenirVerrou(ctx);
     if (def.intrusion) {
       if (!I.declenchee && s.estop) I.tot = true;
       if (!I.declenchee && s.pompe && !s.estop && !s.alarmes.length && (tMonde -= dt) <= 0) I.declenchee = true;
@@ -193,7 +195,7 @@ function suivre(B, { max = 1500, incident = null } = {}) {
           case 'relacher': stick(g.side, 0, 0); break;
           case 'axe': { const on = !g.bref || tG % 0.85 < 0.3; stick(g.side, on ? g.x : 0, on ? g.y : 0, g.lent); break; }
           case 'tp': stick('R', g.x, g.y); if (tG > 0.9 && coup) eris.bouton('R', g.id); break;
-          case 'ui': if (g.sel.includes('diag')) ctx.panne.corrigee = true; else if (g.sel === '#m-signaler') ctx.signale = true; else if (g.sel === '#m-zone') { const Z = ctx.zone, k = Z.suivant(); if (k && !Z.part) repondreZone(ctx, partie, k, Z.occupe(k) ? 'ecarter' : 'libre'); } else return `étape ${etape + 1} : ${g.sel}`; break;
+          case 'ui': if (g.sel.includes('diag')) ctx.panne.trouvee = true; else if (/^#m-(cadenas|purger|corriger|retirer)$/.test(g.sel)) intervenir(ctx, partie, g.sel.slice(3)); else if (g.sel === '#m-signaler') ctx.signale = true; else if (g.sel === '#m-zone') { const Z = ctx.zone, k = Z.suivant(); if (k && !Z.part) repondreZone(ctx, partie, k, Z.occupe(k) ? 'ecarter' : 'libre'); } else return `étape ${etape + 1} : ${g.sel}`; break;
           default: return `étape ${etape + 1} : geste hors console ${g.k}`;
         }
       }
@@ -272,7 +274,26 @@ cas.push(
   { nom: 'débit d’eau à 0 % : forage à sec', id: 'forer', incident: faire(a(8), (B) => { B.s.debitEau = 0; }), faute: 'a-sec' },
   { nom: 'Reset Hole Depth avant de toucher le roc : à refaire', id: 'forer', incident: faire(a(5), (B) => { B.s.resetProfondeur = (B.s.resetProfondeur || 0) + 1; }) },
   { nom: 'arrêt d’urgence avant que personne ne vienne', id: 'urgence', incident: estop((B) => B.partie.temps > 2) },
-  { nom: 'arrêt d’urgence à la reprise du forage', id: 'alarme', incident: estop(et(a(6), (B) => B.s.air && B.s.eau)) },
+  { nom: 'arrêt d’urgence à la reprise du forage', id: 'alarme', incident: estop(et(a(10), (B) => B.s.air && B.s.eau)) },
+  // travail sur la foreuse après une alarme (p. 47 à 50) : chaque alarme jusqu'au bout sans faute ; sans cadenas ou sans
+  // purge, personne ne commence et le bilan le dit ; cadenassée, la foreuse ne démarre pas
+  ...PANNES.filter((p) => p.n !== 17).map((p) => ({ nom: `alarme ${p.n}`, id: 'alarme', alarme: p.n, propre: true })),
+  { nom: 'faire corriger sans cadenasser', id: 'alarme', alarme: 16, faute: 'sans-cadenas', echec: true, incident: faire(et(a(5), (B) => B.s.compresseur), (B) => {
+    if (intervenir(B.ctx, B.partie, 'cadenas') !== 'marche') throw new Error('verrou posé compresseur en marche');
+    if (intervenir(B.ctx, B.partie, 'corriger') !== 'sans-cadenas' || B.ctx.panne.corrigee) throw new Error('travail fait sur une foreuse pas cadenassée');
+  }) },
+  { nom: 'faire corriger sans purger l’huile', id: 'alarme', alarme: 16, faute: 'sans-purge', incident: faire((B) => B.ctx.panne.cadenas, (B) => {
+    if (intervenir(B.ctx, B.partie, 'corriger') !== 'sans-purge' || B.ctx.panne.corrigee) throw new Error('travail fait sur un circuit sous pression');
+  }) },
+  { nom: 'pompe et compresseur demandés sous cadenas', id: 'alarme', alarme: 23, propre: true, incident: (() => {
+    let n = 0;
+    return (B) => {
+      if (!B.ctx.panne.cadenas && !n) return false;
+      if (!n++) { for (const x of ['hydraulic-pump', 'compressor']) B.eris.bouton('R', x); if (!B.s.pompe || !B.s.compresseur) throw new Error('rien demandé'); return 'main'; }
+      if (B.s.pompe || B.s.compresseur) throw new Error('la foreuse a démarré sous cadenas');
+      return true;
+    };
+  })() },
   // l'aide est resté sur le trajet (p. 161, étape 4) : la bulle le fait écarter ; dit libre trop vite, la zone reste à vérifier
   { nom: 'l’aide devant la foreuse', id: 'deplacer', cote: 'devant', propre: true },
   { nom: 'l’aide derrière la foreuse, voie dite libre', id: 'deplacer', cote: 'derriere', faute: 'zone-manque', incident: (B) => {
