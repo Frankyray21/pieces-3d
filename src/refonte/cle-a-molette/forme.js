@@ -31,11 +31,11 @@ const t = (p, q, r) => [...versUV(p, q), r];
 export const CORPS = contour([
   t(0, 0, 1.6),                                       // fond de la bouche
   t(39.6, 0, 1.6), t(40.7, -8.5, 6),                  // bec de la mâchoire fixe
-  t(29, -23.2, 36), t(-5, -33.95, 44),                 // dos, d'une seule courbe jusqu'au col
-  [205, -13, 60], [176, -11.9, 200],
+  t(29, -23.2, 36), t(-5, -34.35, 44),                 // dos, d'une seule courbe jusqu'au col
+  [213, -13.2, 60], [176, -11.9, 200],
   [0, -15.9, 15.7], [0, 15.9, 15.7],                  // bout du manche
-  [176, 11.9, 200], [203, 13.2, 50],
-  t(-24.6, 39.5, 9), t(-14, 44.1, 6), t(0, 42.4, 2.2),  // épaule, où sort la crémaillère
+  [176, 11.9, 200], [209, 12.8, 45],
+  t(-18.5, 38.6, 10), t(-14, 44.1, 6), t(0, 42.4, 2.2),  // épaule, où sort la crémaillère
 ]);
 const NERF = 4.6;                                     // largeur de la nervure autour de la cuvette
 const large = (u) => 15.9 - (4 * min(u, 176)) / 176;
@@ -75,7 +75,7 @@ export function corps() {
   ];
   // Fond de la cuvette brut de forge, plus terne que les faces polies.
   const teinte = (x, y, z) => 1 - 0.34 * lisse(-0.2, -1.4, dr(L / 2 - z, -x)) * (abs(y) < AME + 0.6 ? 1 : 0);
-  const X = axe([[-42, 0.95], [40, 1]]), Y = axe([[-9.1, 0.93], [9.1, 1]]);
+  const X = axe([[-42, 0.95], [40, 1]]), Y = axe([[-10, 0.94], [10, 1]]);
   const Z = axe([[-L / 2 - 1.5, 0.9], [-70, 1], [-50, 1.6], [-30, 5], [104, 2], [111, 0.95], [L / 2 + 1.5, 1]]);
   return mailler(f, X, Y, Z, { aretes, teinte });
 }
@@ -97,7 +97,7 @@ export function machoire() {
     return unir(unir(c, col, 0.6), corps, 0.8);
   };
   const aretes = [{ d: (q, p) => dm(p, q), h: (q, p) => EPAIS / 2 - 1.9 * lisse(6, 42, p), r: 1 }];
-  const geo = mailler(f, axe([[-21, 0.62], [29.5, 1]]), axe([[-9.1, 0.85], [9.1, 1]]), axe([[-15.2, 0.6], [1, 0.95], [40.6, 1]]), { aretes });
+  const geo = mailler(f, axe([[-21, 0.62], [29.5, 1]]), axe([[-10, 0.87], [10, 1]]), axe([[-15.2, 0.6], [1, 0.95], [40.6, 1]]), { aretes });
   // (q, y, p) → repère 3D de la clé, tête en place, mâchoires fermées.
   const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(-ct, 0, st), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-st, 0, -ct));
   const [u, v] = versUV(0, 0);

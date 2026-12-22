@@ -11,5 +11,5 @@
 | Mécanisme : tige Ø 10,8, col de 6,2, pas de 5,2 mm, molette de 16,4 mm de long | | supposé |
 
 - Axe de la molette et ressort : absents, comme le dit la fiche.
-- Masse calculée : 0,79 kg, contre 0,65 kg à la fiche (qui est la masse de l'ancien maillage, pas une donnée de catalogue).
+- Masse calculée : 0,80 kg, contre 0,65 kg à la fiche (qui est la masse de l'ancien maillage, pas une donnée de catalogue).
 - La fiche (`data.json`) décrit encore l'ancien modèle d'OpenGameArt : 1 240 triangles, textures, provenance.
