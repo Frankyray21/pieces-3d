@@ -159,6 +159,17 @@ for (const eq of avec('donnees')) {
     'LP12, P183 : 428 lbf·pi va aux vis M20 du moteur de roue (réf. 3, 4, 5) ; la valeur imprimée près des vis de 3/8 po est dite douteuse');
 }
 
+// ---------------------------------------------------------------- couples du module du moteur (DU311 s/n 10703, page P254)
+{
+  // Le dessin écrit le couple au-dessus des bulles : la consigne, ses repères à toucher et le tableau des couples disent quelles pièces.
+  const c = lire('du311-std', 'consignes').consignes, couples = tableaux('du311-std').flatMap((t) => t.lignes).filter((l) => l.p === 'P254' && /lbf·ft/.test(l.i || ''));
+  const pieces = [['320', 'boulon 3/4 po', ['85', '89', '96', '98']], ['200', 'vis m16', ['1', '95']]];
+  verifie(couples.length === 2 && pieces.every(([v, nom, refs]) => {
+    const note = c.find((x) => x.sheet === 'P254' && x.en.includes(`${v} LB*FT`)), ligne = couples.find((l) => l.i.startsWith(v)), dit = (t) => t.toLowerCase().includes(nom) && refs.every((r) => t.includes(`(${r})`));
+    return dit(note.fr) && dit(ligne.l) && note.items?.join() === refs.join();
+  }) && !avec('donnees').some((eq) => /Non précisé dans la note/.test(JSON.stringify(lire(eq, 'donnees')))), 'DU311-std, P254 : 320 lbf·ft va au boulon 3/4 po (réf. 85, 89, 96, 98), 200 lbf·ft à la vis M16 (réf. 1, 95) ; aucun couple sans pièce');
+}
+
 // ---------------------------------------------------------------- coupleur 600 V : douilles du côté alimentation
 {
   const t = JSON.stringify(lire('coupleur-quik-loc', 'data'));

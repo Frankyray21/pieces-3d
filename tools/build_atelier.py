@@ -792,6 +792,8 @@ def apply_review(eid, data, notes, settings, schem, tech):
             for ref in re.findall(r'\d{1,3}[A-Z]?', m[1]):
                 if ref in refs and ref not in items:
                     items.append(ref)
+        # Bulles dessinées contre la note, que son texte ne nomme pas (« TORQUE: 320 LB*FT », planche P254) : relues sur l'image.
+        items += [ref for ref in (r or {}).get('items', []) if ref in refs and ref not in items]
         if items:
             n['items'] = items
         out.append(n)
