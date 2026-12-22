@@ -310,6 +310,13 @@ cas.push(
     if (repondreZone(B.ctx, B.partie, 'derriere', 'libre') !== 'manque' || B.ctx.zoneLibre) throw new Error('zone validée avec l’aide derrière la foreuse');
     return true;
   } },
+  // mât dérangé une fois réglé (p. 171, étapes 1 et 3 ; p. 242, étape 4) : la bulle le ramène avant les élindes ; laissé de
+  // travers à la fin, la faute donne l'écart
+  { nom: 'mât balancé avant de poser le pied', id: 'mise-en-place', propre: true, incident: tenir(a(7), 'swing-clockwise', 1.2) },
+  { nom: 'mât glissé avant de poser le pied', id: 'mise-en-place', propre: true, incident: tenir(a(7), 'mast-slide-left', 1.2) },
+  ...[['balancé', 'swing-counterclockwise', 'swing-fin', /[1-9],\d° d’écart/], ['glissé', 'mast-slide-left', 'axe-cote', / : ([6-9]|\d\d) cm/]].map(([mot, id, faute, re]) => ({
+    nom: `mât ${mot} pendant la pose des élindes`, id: 'mise-en-place', faute, incident: tenir((B) => { if (!a(8)(B)) return false; B.eris.bouton('L', 'feed'); return true; }, id, 1.2),
+    fin: (B) => re.test(B.partie.fautes.find((f) => f.id === faute)?.t.fr) })),
   // rouler avant d'avoir vérifié la zone (p. 161, étape 4) : la vérification faite après coup ne l'efface pas
   { nom: 'trajet fait avant de vérifier la zone', id: 'deplacer', faute: 'sans-zone', incident: (() => {
     let n = 0;
@@ -506,7 +513,7 @@ for (const [i, c] of cas.entries()) {
   // faute : celle que la fausse manœuvre doit faire compter ; echec : elle ne doit pas laisser réussir
   // bulle suivie à la lettre : elle fait aussi reprendre les réglages de forage après un arrêt
   const oubli = c.faute !== 'reglages-oublies' && B.partie.fautes.some((f) => f.id === 'reglages-oublies');
-  const bon = r === 'fini' && !oubli && (!c.propre || (B.partie.reussi && !B.partie.fautes.length)) && (!c.faute || B.partie.fautes.some((f) => f.id === c.faute)) && !(c.echec && B.partie.reussi);
+  const bon = r === 'fini' && !oubli && (!c.fin || c.fin(B)) && (!c.propre || (B.partie.reussi && !B.partie.fautes.length)) && (!c.faute || B.partie.fautes.some((f) => f.id === c.faute)) && !(c.echec && B.partie.reussi);
   if (!bon) echecs++;
   console.log(`${bon ? '✓' : '✕'} ${c.id} — ${c.nom} : ${r}, note ${B.partie.note ?? '-'}, ${B.partie.temps.toFixed(0)} s${B.partie.fautes.length ? `, fautes ${B.partie.fautes.map((f) => f.id).join(' ')}` : ''}`);
 }
