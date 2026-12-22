@@ -93,6 +93,7 @@ attribute float aDans;
 attribute float aLoin;
 attribute float aPente;
 attribute vec3 aAutre;
+attribute float aAxe;
 uniform float uLoin;
 uniform vec2 uEcran;
 uniform float uMinPx;
@@ -101,7 +102,9 @@ varying float vTau;
 varying float vBoue;
 varying float vDans;
 varying float vX;
+varying float vAxe;
 void main() {
+  vAxe = aAxe;
   vec3 p = position, o = aAutre;
   // bout « loin » du chemin (collet, bout des tiges) : posé à chaque image ; temps de parcours prolongé en ligne droite
   float x = mix(p.x, uLoin, aLoin);
@@ -149,6 +152,8 @@ varying float vTau;
 varying float vBoue;
 varying float vDans;
 varying float vX;
+varying float vAxe;
+uniform vec2 uEcran;
 uniform float uFront;
 uniform vec3 uBleuClair;
 uniform vec3 uBleuProfond;
@@ -161,7 +166,7 @@ void main() {
     // ---- eau bleue (chapitres de l'eau de la coupe du trou), même aspect que la vue « Tête » (eau-tete.js) : claire contre
     // les parois, profonde au milieu ; fines traînées ; une flèche douce par période, pointe vers l'aval ; front lumineux
     float dv = max(fwidth(vV), 1e-5); // largeur d'un pixel, en part du passage
-    float bord = smoothstep(0.0, dv, vV) * (1.0 - smoothstep(1.0 - dv, 1.0, vV));
+    float bord = max(smoothstep(0.0, dv, vV), step(0.5, vAxe)) * (1.0 - smoothstep(1.0 - dv, 1.0, vV)); // (sur l'axe : pas de bord)
     // tassement : en amont de la coupure, sur uTasseL secondes de parcours, les flèches se serrent (jusqu'à 5 fois)
     float s = clamp((vTau - (uCoupure - uTasseL)) / uTasseL, 0.0, 1.0);
     float tauE = vTau + uTasse * uTasseL * 2.0 * s * s;
@@ -172,10 +177,12 @@ void main() {
     float f1 = bruitE(vec2(vV * 6.0 + 3.0, phase * 0.8), 1600.0), f2 = bruitE(vec2(vV * 15.0 + 41.0, phase * 2.0), 4000.0);
     float fil = smoothstep(0.52, 0.98, 0.62 * f1 + 0.48 * f2) * (1.0 - smoothstep(0.25, 0.6, 15.0 * dv)) * (1.0 - smoothstep(0.1, 0.3, 2.0 * dq));
     // flèche : pointe pleine et arrondie (en pixels : demi-largeur demi), traîne qui s'efface vers l'amont
-    float demi = clamp(0.36 * large, 3.0 * uPx, 17.0 * uPx), g = fract(phase); // g : 0 à la pointe, croît vers l'amont
+    // (passage qui part de l'axe, vAxe 1 : une seule flèche, au milieu des tiges, chaque côté en dessine la moitié)
+    float grand = clamp(uEcran.x / uPx / 1200.0, 0.85, 1.9); // grand écran : flèches plus grandes
+    float demi = clamp(0.36 * large * (1.0 + vAxe), 3.0 * uPx, 17.0 * grand * uPx), g = fract(phase); // g : 0 à la pointe, croît vers l'amont
     float pas = 1.0 / dq; // pixels entre deux flèches
     demi = min(demi, 0.30 * pas);
-    vec2 q = vec2(1.40 - g * pas / demi, abs(vV - 0.5) / dv / demi);
+    vec2 q = vec2(1.40 - g * pas / demi, abs(vV - 0.5 * (1.0 - vAxe)) / dv / demi);
     vec2 A = vec2(1.30, 0.0), B = vec2(0.12, 0.74), C = vec2(0.46, 0.0);
     vec2 e1 = B - A, w1 = q - A, e2 = C - B, w2 = q - B;
     float sd = min(length(w1 - e1 * clamp(dot(w1, e1) / dot(e1, e1), 0.0, 1.0)), length(w2 - e2 * clamp(dot(w2, e2) / dot(e2, e2), 0.0, 1.0)));
@@ -191,11 +198,11 @@ void main() {
     float front = uFront * exp(-10.0 * gF) * smoothstep(0.0, 0.022, gF) * uTrainees * (1.0 - vBoue) * net;
     float coupe = vTau > uCoupure ? uCoupureA : 1.0;
     float dense = uTasse * (0.55 + 0.45 * s);
-    float t = 2.0 * vV - 1.0, prof = 0.75 * (1.0 - t * t); // épaisseur : au milieu du passage
+    float t = mix(2.0 * vV - 1.0, vV, vAxe), prof = 0.75 * (1.0 - t * t); // épaisseur : au milieu du passage
     vec3 base = mix(uBleuClair, uBleuProfond, prof);
     // relief doux : clair du côté de la lampe (haut de l'écran), sombre en dessous
     float haut = dFdy(vV) / max(length(vec2(dFdx(vV), dFdy(vV))), 1e-6); // sens de vV à l'écran
-    float bombe = (1.0 - smoothstep(0.0, 0.34, vV)) * -haut + (1.0 - smoothstep(0.0, 0.34, 1.0 - vV)) * haut;
+    float bombe = (1.0 - smoothstep(0.0, 0.34, vV)) * -haut * (1.0 - vAxe) + (1.0 - smoothstep(0.0, 0.34, 1.0 - vV)) * haut;
     base *= 1.0 + 0.22 * bombe;
     base = mix(base, uBleuDense, 0.85 * dense);
     // boue de forage (coupe du trou : l'eau qui remonte le long de la paroi, chargée de poudre de roc) : bleu gris terne
@@ -205,7 +212,7 @@ void main() {
     col = mix(col, uBleuBord, 0.45 * halo);
     col = mix(col, vif, clamp(tete + traine, 0.0, 1.0));
     // liseré sombre d'un pixel au bord du passage (le détache de l'acier clair)
-    float liser = (1.0 - smoothstep(0.6 * dv, 1.3 * dv, min(vV, 1.0 - vV))) * bord;
+    float liser = (1.0 - smoothstep(0.6 * dv, 1.3 * dv, min(max(vV, step(0.5, vAxe)), 1.0 - vV))) * bord;
     col = mix(col, uBleuBord, 0.55 * liser * (1.0 - tete));
     // front de l'eau arrêtée : un trait clair contre la coupure (l'eau bute ici)
     float dt = fwidth(vTau);
@@ -305,7 +312,7 @@ export function bandeEau(sections, { cotes = [1, -1], z = 0, vRef = 1, aRef = 1,
     const dx = ctr[j][0] - ctr[i][0];
     return Math.abs(dx) > 1e-9 ? (tau[j] - tau[i]) / dx : 0;
   });
-  const P = [], A = [], V = [], T = [], B = [], Dn = [], L = [], Pe = [], idx = [];
+  const P = [], A = [], V = [], T = [], B = [], Dn = [], L = [], Pe = [], Ax = [], idx = [];
   for (const cote of cotes) {
     const base = P.length / 3;
     sections.forEach((s, i) => {
@@ -313,6 +320,7 @@ export function bandeEau(sections, { cotes = [1, -1], z = 0, vRef = 1, aRef = 1,
         P.push(bout[0], cote * bout[1], z);
         A.push(autre[0], cote * autre[1], z);
         V.push(v); T.push(tau[i]); B.push(s.boue || 0); Dn.push(s.dans || 0); L.push(s.loin ? 1 : 0); Pe.push(pente[i]);
+        Ax.push(Math.max(0, 1 - Math.abs(s.a[1]) / Math.max(1e-9, 0.15 * Math.abs(s.b[1])))); // passage qui part de l'axe (alésage des tiges) : 1
       }
     });
     for (let i = 0; i < n - 1; i++) {
@@ -328,6 +336,7 @@ export function bandeEau(sections, { cotes = [1, -1], z = 0, vRef = 1, aRef = 1,
   g.setAttribute('aBoue', new THREE.Float32BufferAttribute(B, 1));
   g.setAttribute('aDans', new THREE.Float32BufferAttribute(Dn, 1));
   g.setAttribute('aLoin', new THREE.Float32BufferAttribute(L, 1));
+  g.setAttribute('aAxe', new THREE.Float32BufferAttribute(Ax, 1));
   g.setAttribute('aPente', new THREE.Float32BufferAttribute(Pe, 1));
   g.setIndex(idx);
   return { geometrie: g, tau };
