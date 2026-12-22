@@ -900,6 +900,9 @@ def split_value(value, printed=False):
     return out
 
 
+# Page du manuel qui donne les masses de la fiche (« weights » de data.json).
+PAGE_MASSES = {'cubex-mri-5200': 'F03', 'du311': 'P010', 'du311-std': 'P010'}
+
 DN_GROUPS = [  # (id, titre, icône, [(groupe d'origine, titre du tableau)])
     ('identification', 'Identification', 'page', [('Identification', 'Fiche de la machine'), ('Masses', 'Masses')]),
     ('capacites', 'Capacités et liquides', 'goutte', [('Capacités', 'Réservoirs et capacités'), ('_fills', 'Repères de remplissage')]),
@@ -918,9 +921,12 @@ DN_GROUPS = [  # (id, titre, icône, [(groupe d'origine, titre du tableau)])
 def donnees_json(eid, data, tech, maint):
     catalogue = data['document'].get('kind') == 'catalogue'
 
+    def page_de(t):
+        return PAGE_MASSES.get(eid) if t['group'] == 'Masses' else page_of(data, t['src'])
+
     def line(t):
         ln = {'l': t['label'], **split_value(t['value'], t.get('printed'))}
-        pg = page_of(data, t['src'])
+        pg = page_de(t)
         if pg:
             ln['p'] = pg
         n = []
@@ -963,35 +969,36 @@ def donnees_json(eid, data, tech, maint):
 
     def key(lbl, t):
         sv = split_value(t['value'], t.get('printed'))
+        pg = page_de(t)
         val = re.sub(r'\s*\((?:C[XPM]|[A-Z]{2})\w*[-\w]*\)', '', t['value'])  # sans le n° de pièce entre parenthèses
         mh = re.search(r'(\d+(?:[.,]\d+)?)\s*HP\b', val)
         ml = re.fullmatch(r'([\d ]+)\s*lb', val.strip())
         if mh:  # « Mercedes 904, 174 HP » → 174 HP, Mercedes 904 (tuile courte)
             rest = ' · '.join(x.strip() for x in re.split(r',', val.replace(mh[0], '')) if x.strip())
-            cles.append({'l': lbl, 'v': f'{mh[1]} HP', **({'s': rest} if rest else {}), **({'p': page_of(data, t['src'])} if page_of(data, t['src']) else {})})
+            cles.append({'l': lbl, 'v': f'{mh[1]} HP', **({'s': rest} if rest else {}), **({'p': pg} if pg else {})})
             return
         if ml:
             lb = float(ml[1].replace(' ', ''))
-            cles.append({'l': lbl, 'v': val.strip(), 's': f'{fr(lb * 0.45359237, 0)} kg', 'conv': 's'})
+            cles.append({'l': lbl, 'v': val.strip(), 's': f'{fr(lb * 0.45359237, 0)} kg', 'conv': 's', **({'p': pg} if pg else {})})
             return
         k = {'l': lbl, 'v': sv.get('i') or sv.get('m') or sv.get('v')}
         if 'i' in sv and 'm' in sv:
             k['s'] = sv['m'] if k['v'] == sv['i'] else sv['i']
             if sv.get('conv'):
                 k['conv'] = 's' if sv['conv'] == ('m' if k['v'] == sv['i'] else 'i') else 'v'
-        pg = page_of(data, t['src'])
         if pg:
             k['p'] = pg
         cles.append(k)
 
     if not catalogue:
         pick = lambda grp, pat: next((t for t in tech if t['group'] == grp and re.search(pat, t['label'].upper())), None)
-        for lbl, grp, pat in (('Poids total', 'Masses', r'.'), ('Moteur diesel', 'Identification', r'DIESEL'),
+        # Le total de la machine, jamais la première masse de la fiche (celle d'une pièce).
+        for lbl, grp, pat in (('Poids total', 'Masses', r'POIDS TOTAL'), ('Moteur diesel', 'Identification', r'DIESEL'),
                               ('Groupe de pompage électrique', 'Identification', r'POMPAGE'), ('Réservoir hydraulique', 'Capacités', r'HYD.*TANK|TANK.*HYD|HYDTANK'),
                               ('Réservoir de carburant', 'Capacités', r'FUEL'), ('Réservoir d\'air', 'Capacités', r'RECEIVER')):
             t = pick(grp, pat)
             if t:
-                key(lbl, t)
+                key('Poids total à vide' if grp == 'Masses' and 'À VIDE' in t['label'].upper() else lbl, t)
     title = data['document'].get('title') or eid
     return {
         'equipement': eid,
