@@ -14,9 +14,12 @@ const SE = [1.99, 2.39];                   // préhenseurs
 
 // ------------------------------------------------------------------ prises des flexibles (repère du bras fermé)
 const RF = 0.007, SP = 2.14;               // flexibles de 1/4 po ; platine de raccordement du fourreau
-/** Bloc de valves (repère local) : huit sorties sur le dessus du coffret, pression et retour à l'avant, entrée du câble. */
+/** Bloc de valves (repère local) : huit sorties sur le dessus du coffret ; pression, retour et câble à l'avant ; pivot dessous. */
 const SORTIES = Array.from({ length: 8 }, (_, i) => prise([-0.105 + i * 0.03, 0.11, 0.02], [0, 1, 0]));
-const ENTREES = [-0.03, 0.03].map((y) => prise([-0.2, y, 0.022], [-1, 0, 0])), ENTREE_FIL = prise([-0.2, -0.09, 0.022], [-1, 0, 0]);
+const avantG = (y) => prise([-0.2, y, 0.022], [-1, 0, 0]), ENTREES = [avantG(-0.045), avantG(0)], ENTREE_FIL = avantG(-0.088);
+const SORTIES_PIVOT = [-0.178, -0.108].map((x) => prise([x, -0.11, 0.018], [0, -1, 0]));
+/** Actionneur de pivotement : ses deux orifices, en haut du flasque arrière du commutateur (P03). */
+const PIVOT = [[-0.262, 0.83], [-0.25, 0.79]].map(([y, z]) => prise([2.087, y, z], [1, 0, 0]));
 /** Platine du fourreau : six passe-cloisons (P03) ; pince à cordon : deux orifices sur son bloc. */
 const PLATINE = [0.03, 0.068].flatMap((y) => [0.635, 0.595, 0.555].map((z) => [y, z]));
 const CORDON = [0.022, -0.045].map((y) => prise([1.3, y, 0.345], [0, 0, 1]));
@@ -272,15 +275,19 @@ export default function P03(api, opts = {}) {
   // support des raccordements sous le chariot : pression et retour ressortent vers l'extérieur
   const sup = new THREE.Group();
   hf.add(sup);
-  // dessous du support : raccords mâles des flexibles de la foreuse, presse-étoupes de son câble et de la commande à deux mains (P17)
+  // dessous du support : raccords mâles des flexibles de la foreuse, presse-étoupes de son câble et de la commande à deux mains
   const bas = [0, 1].map((i) => male(prise([1.93 + i * 0.05, YB - 0.34, ZB - 0.005], [0, -1, 0]), 0.0125)), pf = presseEtoupe(prise([1.885, YB - 0.34, ZB + 0.03], [0, -1, 0]), 0.0075);
   const pm = presseEtoupe(prise([1.835, YB - 0.315, ZB + 0.02], [0, -1, 0]), 0.0055);
   sup.add(...bas.map((m) => m.objet), pf.objet, pm.objet);
   const arrivee = bas.map((m) => m.q), entreeFil = { p: pf.p, d: pf.d };
   // pression et retour : du support au coffret, en boucle derrière le commutateur (laisse pivoter le bras)
-  const eg = (q) => prisePosee(prisePosee(q, mG), T), mi = (x, y, z, f) => { const c = Math.cos(a * f), q = Math.sin(a * f), u = y - PIV[0], w = z - PIV[1]; return V3([x, PIV[0] + u * c - w * q, PIV[1] + u * q + w * c]); };
-  const dp = [0, 1].map((i) => monter(prise([1.945 + i * 0.045, YB - 0.245, ZB + 0.075], [0, 0, 1]), 0.0105)), fp = ENTREES.map((q) => monter(eg(q), 0.0105));
-  nappe(dp.map((e, i) => ({ a: e, b: fp[i], r: 0.0105 })), { libre: { par: [[2.0, -0.757, 0.72], [2.06, -0.76, 0.797], [2.118, -0.72, 0.85], [2.146, -0.64, 0.88], [2.148, -0.54, mi(0, -0.54, 0.885, 0.1).z], mi(2.141, -0.42, 0.862, 0.3), mi(2.136, -0.32, 0.83, 0.6), mi(2.141, -0.25, 0.795, 0.85), mi(2.166, -0.206, 0.762, 1)] } }).forEach((l, i) => hf.add(gaine(l, 0.0105), dp[i].objet, fp[i].objet));
+  const eg = (q) => prisePosee(prisePosee(q, mG), T), ed = (d) => V3(d).transformDirection(T);
+  const dp = [0, 1].map((i) => monter(prise([1.945 + i * 0.045, YB - 0.245, ZB + 0.075], [0, 0, 1]), 0.0105)), fp = ENTREES.map((q) => monter(eg(q), 0.0105, { vers: ed([0, -0.2, 0.98]) }));
+  const boucle = a > 0.5 ? [[1.992, -0.757, 0.7], [2.035, -0.762, 0.757], [2.095, -0.742, 0.82], [2.16, -0.693, 0.87], [2.205, -0.625, 0.9], [2.232, -0.54, 0.91], [2.243, -0.47, 0.908]]
+    : [[2.0, -0.758, 0.712], [2.045, -0.762, 0.76], [2.1, -0.755, 0.81], [2.15, -0.73, 0.853], [2.185, -0.685, 0.885], [2.208, -0.62, 0.902], [2.225, -0.53, 0.91], [2.238, -0.42, 0.912], [2.246, -0.345, 0.911], [2.248, -0.2925, 0.903], [2.248, -0.256, 0.884]];
+  nappe(dp.map((e, i) => ({ a: e, b: fp[i], r: 0.0105 })), { libre: { par: boucle } }).forEach((l, i) => hf.add(gaine(l, 0.0105), dp[i].objet, fp[i].objet));
+  // actionneur de pivotement : deux flexibles courts, en boucle pendante du dessous du coffret à l'actionneur
+  PIVOT.forEach((q, i) => hf.add(S.ring(0.013, 0.006, 0.006, J, { axis: 'x', seg: 18, pos: [q.p.x - 0.001, q.p.y, q.p.z] }), flexible(q, eg(SORTIES_PIVOT[i]), RF, { versA: [0, -1, 0], libres: [{ k: 0.62 + i * 0.14 }] })));
   // câbles : du commutateur à la boîte grise du support, et aux bobines du bloc de valves
   const boite = [-0.685, -0.725].map((y) => presseEtoupe(prise([1.835, y, ZB + 0.07], [0, 0, 1]), 0.0055));
   co.userData.ge.slice(0, 2).forEach((q, i) => hf.add(filer(q, boite[i], 0.0055, { libres: [{ par: (i ? [[2.135, -0.577, 0.772], [2.15, -0.607, 0.765], [2.14, -0.647, 0.755], [2.1, -0.673, 0.738], [2.01, -0.684, 0.705], [1.91, -0.7, 0.66], [1.857, -0.718, 0.622]] : [[2.137, -0.541, 0.797], [2.156, -0.57, 0.79], [2.148, -0.61, 0.78], [2.105, -0.638, 0.76], [2.0, -0.652, 0.715], [1.9, -0.67, 0.665], [1.855, -0.681, 0.625]]) }] })));
@@ -289,6 +296,6 @@ export default function P03(api, opts = {}) {
   api.part('J', group(hg, fondre(hf)), [0.05, 0.25, 0.3]);
   if (!opts.sansTige) api.part('T', fondre(tigeN(1.255)), [0.2, 0.1, -0.5]);
 
-  // arrivée des flexibles de la foreuse au support (P17)
+  // anchors : arrivée des flexibles et des câbles de la foreuse au support
   return { view: { dir: [0.75, 0.75, 1.15], anchors: { arrivee, cable: entreeFil, commande: { p: pm.p, d: pm.d } } } };
 }

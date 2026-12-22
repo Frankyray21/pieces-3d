@@ -1,4 +1,4 @@
-// Outils propres à la Diamec U6 : matières, tôles découpées, tubes rectangulaires, boyaux qui tombent sous leur poids,
+// Outils propres à la Diamec U6 : matières, tôles découpées, tubes rectangulaires,
 // chaîne porte-câbles, marquages. Unités : mètres.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';

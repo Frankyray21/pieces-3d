@@ -70,10 +70,10 @@ function carrosserie() {
   p.add(S.lathe([[0, 0.27], [0.062, 0.27], [0.066, 0.29], [0.066, 0.37], [0.05, 0.4], [0, 0.4]], P, { axis: '-x', seg: 36 }), box(0.05, 0.04, 0.04, P, { r: 0.005, pos: [-0.33, 0.08, 0] }));
   p.add(S.tube([[-0.235, -0.05, 0.07], [-0.235, -0.05, 0.15], [-0.235, -0.03, 0.185], [-0.235, 0.03, 0.2], [-0.235, 0.22, 0.2]], 0.032, P, { ends: 'none' }), S.ring(0.046, 0.033, 0.03, 'zinc', { pos: [-0.235, 0.19, 0.2] }), box(0.03, 0.07, 0.07, P, { r: 0.006, pos: [-0.33, 0, -0.075] }), S.boltCircle(4, 0.075, 0.016, 0, 'darkSteel', { axis: '-x', pos: [-0.115, 0, 0], phase: Math.PI / 4 }));
   g.add(at(p, [-0.36, 0.36, -0.08]));
-  // flexibles du groupe, derrière la cloison : pompe principale → P1, T → bloc du filtre de retour, pompe de service → refroidisseur
+  // flexibles du groupe, derrière la cloison : pompe principale → P1 ; T et pompe de service → bloc du filtre de retour
   g.add(flexible(prise([-0.53, 0.495, -0.035], [0, 0, 1]), prise([-0.855, 0.53, 0.235], [1, 0, 0]), 0.015, { libres: [{ k: 0.45 }] }));
   g.add(flexible(prise([-0.855, 0.45, 0.235], [1, 0, 0]), prise([-0.81, 0.915, 0.12], [0, -1, 0]), 0.0125, { versA: [0, 0.45, -0.9], libres: [{ k: 0.45 }] }));
-  g.add(flexible(prise([-0.69, 0.46, -0.08], [0, 1, 0]), prise([-0.855, 0.37, 0.232], [1, 0, 0]), 0.009, { versA: [0, 0, 1], libres: [{ k: 0.45 }] }));
+  g.add(flexible(prise([-0.69, 0.46, -0.08], [0, 1, 0]), prise([-0.81, 0.96, 0.045], [0, 0, -1]), 0.009, { versA: [-0.94, 0, 0.34], versB: [0, -1, 0], libres: [{ k: 0.34 }] }));
   return fondre(g);
 }
 function porte(g, y0, y1) { // porte à charnières, poignée à gauche (vue de face)
