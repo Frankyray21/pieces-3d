@@ -229,7 +229,7 @@ const ORANGE = 0xff8a00;
 export function creerReperes(ctx) {
   const { R } = ctx, groupe = new THREE.Group(), seg = ctx.basse ? 64 : 128;
   // bout de la carotte : encore attachée au roc (qui est transparent) ; granite scié, comme la face du roc
-  const matBout = new THREE.MeshStandardMaterial({ color: 0xe9e4de, roughness: 0.62, metalness: 0, transparent: true });
+  const matBout = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, metalness: 0, transparent: true });
   const plan = (g, tuile) => { // coordonnées de texture du granite, à l'échelle du roc
     const p = g.attributes.position, uv = g.attributes.uv;
     for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / tuile, p.getY(i) / tuile);
@@ -241,11 +241,11 @@ export function creerReperes(ctx) {
   // roc autour du trou, en coupe au fond : fondu vers le bord (vue de face seulement)
   const RE = R.trou * 3.4, gRoc = new THREE.RingGeometry(R.trou, RE, seg, 8), teintes = [], pr = gRoc.attributes.position;
   for (let i = 0; i < pr.count; i++) {
-    const r = Math.hypot(pr.getX(i), pr.getY(i)), u = (r - R.trou) / (RE - R.trou), v = 0.42 + 0.58 * Math.min(1, u * 5); // (plus sombre au bord du trou)
-    teintes.push(v, v, v, Math.pow(1 - u, 1.4));
+    const r = Math.hypot(pr.getX(i), pr.getY(i)), u = (r - R.trou) / (RE - R.trou), v = 0.5 + 0.5 * Math.min(1, u * 9); // (plus sombre au bord du trou)
+    teintes.push(v, v, v, Math.min(1, 1.6 * Math.pow(1 - u, 1.3)));
   }
   gRoc.setAttribute('color', new THREE.Float32BufferAttribute(teintes, 4));
-  const matRoc = new THREE.MeshStandardMaterial({ color: 0xb9b2aa, roughness: 0.8, metalness: 0, transparent: true, vertexColors: true, depthWrite: false });
+  const matRoc = new THREE.MeshStandardMaterial({ color: 0xf4f0ea, roughness: 0.75, metalness: 0, transparent: true, vertexColors: true, depthWrite: false });
   const roc = new THREE.Mesh(plan(gRoc, T), matRoc);
   // cercles de la saignée : deux traits orange de largeur constante à l'écran, et la bande coupée, à peine teintée
   const uEp = { value: 0.002 }, uOp = { value: 0 }, uTourne = { value: 0 };

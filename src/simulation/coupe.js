@@ -781,7 +781,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // leur plan de coupe (planBit) avance jusqu'à l'axe quand on les ouvre. Sans la carotte (« vue intérieure sans la
   // carotte ») : l'arrache-carotte et l'arrêtoir sont ouverts aussi (planPrise), on voit leur dedans.
   const planBit = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0), planVerreBit = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
-  const planPrise = new THREE.Plane(new THREE.Vector3(0, 0, -1), 100);
+  const planPrise = new THREE.Plane(new THREE.Vector3(0, 0, -1), 100), planBoitier = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0); // (boîtier : coupé, sauf dans la couronne entière)
   let couronneOn = false, bitOuverte = false, bitFace = false, sansCarotte = false, bitPleine = 0, bitVue = 0, kBit = 0, kFace = 0;
   const verre = creerVerre();
   let transparence = true;
@@ -820,7 +820,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
           const coupee = (o, sens, part = null, coque = false) => {
             const cle = `${o.material.uuid}:${sens}:${part}:${coque}`;
             if (!faites.has(cle)) {
-              const mc = matCatalogue(o.material, role === 'couronne' || role === 'alesoir' ? planBit : entoure(role, part, coque) ? planCoupe : role === 'fixe' ? planPrise : planDedans, sens, tout.rotation.z, role, part); // (part : teinte, sens et pas des hachures de la tranche)
+              const mc = matCatalogue(o.material, role === 'couronne' || role === 'alesoir' ? planBit : role === 'fixe' && !(part > 0) ? planBoitier : entoure(role, part, coque) ? planCoupe : role === 'fixe' ? planPrise : planDedans, sens, tout.rotation.z, role, part); // (part : teinte, sens et pas des hachures de la tranche)
               couronneM.detail(mc, role, o.material, part); // [accroche A5] (avant le relief et le trait orange)
               if (creux && mc.isMeshStandardMaterial) relief.preparer(mc, creux);
               const m = lisereBouge(mc, 0, { trait: true }); // trait orange quand elle bouge
@@ -896,7 +896,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         if (basEch) { 
           const ouverte = () => bitPleine < 0.999;
           vitrer(basEch.couronne, 2, 0.17, planBit, planVerreBit, ouverte); vitrer(basEch.alesoir, 2, undefined, planBit, planVerreBit, ouverte);
-          for (const g of basEch.fixes) { vitrer(g, 1); vitrer(g, 0, undefined, planPrise, planVerre, () => sansCarotte); }
+          for (const g of basEch.fixes) { vitrer(g, 1, undefined, planBoitier); vitrer(g, 0, undefined, planPrise, planVerre, () => sansCarotte); }
         }
         construireEau(C.tetes[0].chemin, B?.monte ?? null, B?.ecart); // l'eau suit le chemin de la vraie tête (et du vrai bas)
         cheminEau = C.tetes[0].chemin; monteEau = B?.monte ?? null; ecartEau = B?.ecart ?? 0.003; fermeEau = 0;
@@ -1876,7 +1876,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       // (nom facultatif : plusieurs ancres possibles le long de sa pièce, xs ; la première vue d'abord)
       const pts = [];
       for (const x of it.xs || [it.x]) {
-        _f1.set(x, it.y || 0, 0).applyMatrix4(tout.matrixWorld).project(camera);
+        _f1.set(x, it.y || 0, it.z || 0).applyMatrix4(tout.matrixWorld).project(camera);
         if (_f1.z > 1 || Math.abs(_f1.x) > 1.02 || Math.abs(_f1.y) > 1.02) continue;
         _f3.set(x, R.trou, 0).applyMatrix4(tout.matrixWorld).project(camera); // paroi du trou au-dessus de l'ancre
         pts.push({ x: ((_f1.x + 1) / 2) * l, y: ((1 - _f1.y) / 2) * h, yBord: ((1 - _f3.y) / 2) * h });
@@ -1958,6 +1958,30 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     return x1 > x0 ? { x0, x1, y1 } : null;
   }
   const _rv = new THREE.Raycaster(), _pv = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), _nv = new THREE.Vector2(), _xv = new THREE.Vector3();
+  /** Vue « Couronne » : quatre noms au plus, selon le cadrage ; ancres dans le repère du trou (x, y, z), de droite à gauche
+   *  (prio : le nom le plus à droite d'abord, son trait ne croise pas les suivants). */
+  function nommerCouronne(items, tourne, fore) {
+    const xB = carottier.position.x, A = ALLONGE, fx = basCat?.fixes[0].parts || [];
+    const nom = (n, verbe, x, y, z = 0) => items.push({ nom: n, verbe, x, xs: [x], y, z, info: true, ici: 16, prio: items.length + 1 });
+    const milieu = (o, repli) => { const e = o && etendueTrou(o); return e ? (e.x0 + e.x1) / 2 : repli; };
+    if (kFace > 0.5) { // de face : z < 0 à droite de l'écran (z > 0 si le côté ouvert a changé)
+      const d = -coteOuvert * R.trou;
+      nom('Passages d\'eau (waterways)', fore ? 'l\'eau sort' : '', xB, R.trou * 0.1, d * 0.92);
+      nom('Diamants dans la matrice (impregnated matrix)', '', xB, R.trou * 0.52, d * 0.62);
+      if (!sansCarotte) nom('Carotte (core)', 'reste au centre', xB, R.carotte * 0.1, -d * 0.42);
+      nom('Saignée (kerf)', 'le roc coupé', xB, R.trou * 0.86, -d * 0.36);
+    } else if (couronneOn && bitPleine < 0.5) { // ouverte : l'intérieur
+      nom('Épaulement intérieur (inner shoulder)', '', xB - 0.0355 * A, (R.carotte + R.extI) / 2 + 0.004);
+      nom('Arrache-carotte (core lifter)', '', milieu(fx[1], xB - 0.075 * A), R.carotte * 1.06);
+      nom('Arrêtoir (stop ring)', '', milieu(fx[2], xB - 0.092 * A), R.carotte * 1.08);
+      nom('Boîtier d\'arrache-carotte (core lifter case)', '', milieu(fx[0], xB - 0.08 * A) - 0.028 * A, (R.carotte * 1.1 + R.intD) / 2);
+    } else {
+      nom('Passages d\'eau (waterways)', fore ? 'l\'eau sort' : '', xB - 0.004 * A, R.trou * 0.97);
+      nom('Diamants dans la matrice (impregnated matrix)', '', xB - 0.016 * A, R.trou * 0.98);
+      nom('Couronne (bit)', tourne ? 'tourne' : '', xB - 0.045 * A, R.trou * 0.96);
+      nom('Alésoir (reaming shell)', '', xB - 0.125 * A, R.trou * 0.97);
+    }
+  }
   /** Bout du trou vu à l'écran (repère du trou) : x du plan de coupe au bord gauche et au bord droit de la vue, à mi-hauteur. */
   function bornesVue() {
     const xs = [];
@@ -2255,7 +2279,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     matRoc.depthWrite = matParoi.depthWrite = !transparence; // (un voile ne cache rien)
     // moitiés avant : jamais (on garde la coupe pour voir dedans), sauf le tube extérieur derrière la couronne entière
     const bitEntiere = bitVue > 0.5 && bitPleine > 0.98 && !eclatee, bitNette = bitEntiere || (couronneOn && !sq); // (nette : sans moitié avant en verre)
-    for (const [o, c] of avant) c.visible = bitEntiere && o === ext;
+    for (const [o, c] of avant) c.visible = bitEntiere && (o === ext || o === TI.tube);
     tiges.visible = e < 0.5;
     if (eclatee || e > 0.001) {
       overshot.visible = true;
@@ -2500,8 +2524,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (bitVue > 0 && !vueT) { // couronne de près : de trois quarts devant la face de coupe ; ouverte : plus de côté ; de face : dans l'axe
       const etroit = Math.max(1, Math.pow(Math.tan(0.52) / tanH, 0.8)), o = couronneOn ? 1 - bitPleine : 0, a = lisse(kFace), xB = carottier.position.x;
       const v3 = (e, ou, fa) => mixage(mixage(e, ou, o), fa, a); // entière, ouverte, de face (cadrages à l'œil)
-      _q.set(xB - v3(0.17, 0.44, 0), 0, 0).applyMatrix4(tout.matrixWorld);
-      _p.copy(_q).add(_n.set(v3(0.7, 0.36, 1), v3(0.2, 0.16, 0), v3(0.68, 0.92, 0.001)).normalize().applyQuaternion(tout.quaternion).multiplyScalar(K_TROU * v3(2.75 * etroit, 2.5 * etroit, 2.35 * Math.max(1, 0.8 * etroit))));
+      _q.set(xB - v3(0.17, 0.42, 0), 0, 0).applyMatrix4(tout.matrixWorld);
+      _p.copy(_q).add(_n.set(v3(0.7, 0.36, 1), v3(0.2, 0.16, 0), v3(0.68, 0.92, 0.001)).normalize().applyQuaternion(tout.quaternion).multiplyScalar(v3(2.75 * K_TROU * etroit, 2.4 * K_TROU * etroit, (R.trou * 1.5) / (0.8 * Math.min(tanH, tanV)))));
       _c.lerp(_p, bitVue); _v.lerp(_q, bitVue); zoomVoulu = mixage(zoomVoulu, 1.5, bitVue);
     }
     if (vueT) { // cadrage de la tête : largeur voulue, glissé le long de son axe vers le centre voulu
@@ -2541,12 +2565,14 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     LARGEUR_TRAIT.value = TRAIT_PX * pr;
     VERRE.value = transparence ? 1 : 0;
     planDedans.constant = transparence ? 100 : 0;
-    planPrise.constant = transparence && !sansCarotte ? 100 : 0;
+    planPrise.constant = (transparence && !sansCarotte) || bitEntiere ? 100 : 0;
+    planBoitier.constant = bitEntiere ? 100 : 0; planBoitier.normal.copy(planCoupe.normal);
     lampeFace.intensity = 2.4 * bitVue;
     reperesBit.maj({ pres: vueT ? 0 : bitVue, face: lisse(kFace), pleine: bitPleine, carotte: !sansCarotte && k == null, coupe: fore && (f.rpm || 0) > 30, x: carottier.position.x });
     FORCE_HACHURES.value = transparence ? 0 : 1;
     if (vueT) { TT.transparence(transparence); TT.sansCarotte(sansCarotte); } else verre.maj(transparence && !bitNette);
     if (!vueT) contours.maj(renderer); // contours des sections du bas (recalculés si la pièce a tourné)
+    if (couronneOn && bitPleine < 0.01) contours.objets[0].visible = contours.objets[1].visible; // couronne ouverte : tranches bordées d'un trait fin
     if (vueT) TT.rendre(() => renderer.render(TT.scene, camera)); else renderer.render(scene, camera);
 
     // noms des pièces qui bougent (coupe du trou), et la rotation des tiges pendant le forage
@@ -2557,10 +2583,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const yMob = (ids) => (ids.includes('tiges') ? (R.extI + R.extD) / 2 : ids.includes('carotte') || ids.includes('overshot') ? 0 : (R.intI + R.intD) / 2);
       const items = [...bougeMob.values()].map((b) => ({ nom: b.nom, verbe: b.verbe, x: borne(xVueC, b.a, b.b), y: yMob(b.ids), sens: b.sens }));
       if (bitVue > 0.6) {
-        const xB = carottier.position.x;
-        items.push({ nom: 'Couronne (bit)', verbe: (f.rpm || 0) > 30 && k == null ? 'tourne' : '', x: xB - 0.46, y: R.trou * 0.95, info: true, ici: 16 });
-        items.push({ nom: 'Diamants dans la matrice (impregnated matrix)', verbe: '', x: xB - 0.12, y: R.trou * 0.97, info: true, ici: 16 });
-        items.push({ nom: 'Passages d\'eau (waterways)', verbe: fore ? 'l\'eau sort' : '', x: xB - 0.02, y: R.trou * 0.97, info: true, ici: 16 });
+        nommerCouronne(items, (f.rpm || 0) > 30 && k == null, fore);
       } else if ((f.rpm || 0) > 30 && k == null && !basEcart) items.push({ nom: 'Tiges et couronne (rods, bit)', verbe: 'tournent', x: borne(xVueC - (sq?.cam?.noms ? 0.35 : 0), xCollet, -0.1), y: (R.extI + R.extD) / 2, rot: true }); // (sur la paroi du tube extérieur : la carotte, elle, ne tourne pas)
       // séquence, vue de près du fond : la pièce dont on parle (sans mouvement propre)
       // chapitre de l'écart, bas du carottier : les pièces dont on parle et le chemin de l'eau (de loin, puis de près sur
@@ -2588,7 +2611,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       // de près au fond (chapitre de l'écart, de côté et de tout près ; cassure de la carotte) : les autres pièces du bas
       // du carottier, nommées seulement s'il reste une place libre, sans cacher l'écart ni sa cote
       const libres = [];
-      if ((basEcart && basEcart.pres >= 0.5) || sq?.cam?.noms || (couronneOn && bitPleine < 0.5) || (!sq && !descente && basVuDePres())) {
+      if ((basEcart && basEcart.pres >= 0.5) || sq?.cam?.noms || (!sq && !descente && !bitVue && basVuDePres())) {
         nommerBas(items);
         const rc = rectCoteEcart(basEcart && basEcart.pres > 0.6);
         if (rc) libres.push(rc);

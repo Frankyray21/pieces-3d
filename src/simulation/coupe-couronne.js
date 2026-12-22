@@ -24,8 +24,9 @@ import { PASSAGES } from './couronne-detail.js';
 const ROLES = { couronne: 1, alesoir: 0, fixe: 2 };
 const MATRICE = 'charcoal';
 const PAS_GRAIN = 0.0002, N_BRUIT = 64; // m (vraie grandeur) : grain de la poudre frittée
-// diamants : une case de 2,0 × 1,05 mm (le long de la rotation, en travers), remplie à 86 % ; rayon 0,22 à 0,38 mm
-const CASE = [0.0020, 0.00105], REMPLI = 0.86, R_DIA = [0.00022, 0.00038];
+// diamants : une case de 1,35 × 1,15 mm (le long de la rotation, en travers), remplie à 66 % ; rayon 0,14 à 0,37 mm,
+// les gros plus rares
+const CASE = [0.00135, 0.00115], REMPLI = 0.66, R_DIA = [0.00014, 0.00037];
 const PAS_TRACES = 0.00042; // m : traces concentriques de la face
 const SENS = -1; // sens où avance la matière autour de l'axe y de la pièce (rotation à droite, coupe.js : angle décroissant)
 
@@ -60,8 +61,9 @@ vec4 courHasard( vec2 p ) {
 // une case à diamant : q (m) depuis le milieu de la case, x dans le sens où avance la matière ; px : m par pixel.
 // d : x couverture du diamant, y queue de matrice, z creux devant ; pente : inclinaison de la surface (x, y)
 vec3 courDiamant( vec2 q, vec4 h, float px, float queue, out vec2 pente, out float teinte ) {
-  float R = mix( ${f(R_DIA[0])}, ${f(R_DIA[1])}, h.z );
-  vec2 d = q - vec2( mix( 0.0002, 0.00052, h.x ) * queue + ( 1.0 - queue ) * ( h.x - 0.5 ) * 0.0009, ( h.y - 0.5 ) * 0.00028 );
+  float R = mix( ${f(R_DIA[0])}, ${f(R_DIA[1])}, h.z * h.z * 0.7 + 0.3 * h.z );
+  vec2 place = vec2( ${f(CASE[0] / 2)}, ${f(CASE[1] / 2)} ) - R; // (jamais à cheval sur deux cases)
+  vec2 d = q - vec2( mix( h.x * 2.0 - 1.0, 0.25 + 0.75 * h.x, queue ), h.y * 2.0 - 1.0 ) * max( place, 0.0 );
   float la = step( h.w, ${f(REMPLI, 2)} );
   float cotes = h.x > 0.62 ? 4.0 : 6.0, sec = 6.28318 / cotes, tour = h.y * 6.28318;
   float a = atan( d.y, d.x ) + tour, m = mod( a, sec ) - 0.5 * sec, l = length( d ), D = l * cos( m );
@@ -70,10 +72,10 @@ vec3 courDiamant( vec2 q, vec4 h, float px, float queue, out vec2 pente, out flo
   float af = a - m - tour; // milieu du côté : direction de sa facette
   vec2 pf = mix( vec2( cos( af ), sin( af ) ) * ( 0.62 + 0.5 * h.z ), ( h.zw - 0.5 ) * 0.7, table );
   float derr = max( -d.x, 0.0 ), lq = 3.4 * R, larg = R * mix( 0.95, 0.35, min( derr / lq, 1.0 ) );
-  float bosse = la * queue * step( 0.0, -d.x ) * ( 1.0 - smoothstep( 0.55, 1.0, derr / lq ) ) * exp( -d.y * d.y / ( larg * larg ) );
+  float bosse = la * queue * step( 0.0, -d.x ) * smoothstep( 0.0, 0.00012, q.x + ${f(CASE[0] / 2)} ) * ( 1.0 - smoothstep( 0.55, 1.0, derr / lq ) ) * exp( -d.y * d.y / ( larg * larg ) );
   float creux = la * queue * smoothstep( 2.1 * R, 1.1 * R, l ) * smoothstep( 0.0, 0.8 * R, d.x );
   pente = mix( vec2( 0.0, bosse * d.y / larg * 1.5 ), pf, couv );
-  teinte = h.x;
+  teinte = fract( h.x * 7.13 + h.w * 3.7 );
   return vec3( couv, bosse * ( 1.0 - couv ), creux * ( 1.0 - couv ) );
 }
 // lueur d'une facette (n) vue de v : trois lampes, étroites : la facette s'allume d'un coup quand elle est bien tournée
@@ -81,7 +83,7 @@ float courEclat( vec3 n, vec3 v ) {
   vec3 e = vec3( max( dot( n, normalize( v + vec3( -0.42, 0.78, 0.46 ) ) ), 0.0 ), max( dot( n, normalize( v + vec3( 0.66, 0.3, 0.69 ) ) ), 0.0 ), max( dot( n, normalize( v + vec3( 0.1, -0.62, 0.78 ) ) ), 0.0 ) );
   return dot( pow( e, vec3( 260.0 ) ), vec3( 1.0, 0.9, 0.7 ) );
 }
-vec3 courCristal( float t ) { return mix( vec3( 0.62, 0.54, 0.24 ), vec3( 0.86, 0.83, 0.62 ), t ); } // synthèse : jaune pâle à presque blanc`;
+vec3 courCristal( float t ) { return mix( vec3( 0.23, 0.215, 0.15 ), vec3( 0.80, 0.76, 0.56 ), t * t * t ); } // synthèse : translucides, gris jaune ; quelques-uns clairs`;
   const CORPS_V = /* glsl */`
   vCourP = position;
   vCourN = normal;
@@ -145,8 +147,8 @@ vec3 courCristal( float t ) { return mix( vec3( 0.62, 0.54, 0.24 ), vec3( 0.86, 
       cS = cP.y; cRg = cRE;
     }
     // grain de la poudre frittée, et larges nuages
-    vec3 cMat = mix( vec3( 0.150, 0.142, 0.132 ), vec3( 0.105, 0.100, 0.096 ), cPasse );
-    if ( uCourRole < 0.5 ) cMat = vec3( 0.105, 0.102, 0.100 );
+    vec3 cMat = mix( vec3( 0.112, 0.108, 0.104 ), vec3( 0.090, 0.087, 0.084 ), cPasse );
+    if ( uCourRole < 0.5 ) cMat = vec3( 0.070, 0.070, 0.071 );
     cMat *= 1.0 + 0.55 * ( cB.r - 0.5 ) * ( 1.0 - smoothstep( 0.00012, 0.0004, cPx ) ) + 0.30 * ( cG.r - 0.5 );
     float cRug = 0.56 + 0.3 * ( cB.g - 0.5 ) + 0.1 * cPasse;
     float cMet = 0.55;
@@ -174,7 +176,7 @@ vec3 courCristal( float t ) { return mix( vec3( 0.62, 0.54, 0.24 ), vec3( 0.86, 
     vec3 cNd = normalize( nB + ( tA * cPe.x + cTb * cPe.y ) * cLoin );
     cMat *= 1.0 + cLoin * ( 0.30 * cD.y - 0.45 * cD.z );
     cRug = mix( cRug, cRug - 0.08, cD.y );
-    cMat = mix( cMat, courCristal( cTe ), cD.x * mix( 0.12, 0.92, cLoin ) * ( 1.0 - 0.45 * cPasse ) );
+    cMat = mix( cMat, courCristal( cTe ), cD.x * mix( 0.10, 0.90, cLoin ) * ( 1.0 - 0.45 * cPasse ) * ( uCourRole < 0.5 ? 0.6 : 1.0 ) );
     cRug = mix( cRug, 0.09, cD.x * cLoin );
     cMet = mix( cMet, 0.12, cD.x * cLoin );
     nB = cNd;
@@ -187,24 +189,24 @@ vec3 courCristal( float t ) { return mix( vec3( 0.62, 0.54, 0.24 ), vec3( 0.86, 
     metalnessFactor = cMet;
     normal = normalize( vCourM * nB ) * faceDirection;
     vec3 cV = normalize( vViewPosition );
-    courLueur = courCristal( 0.8 ) * courEclat( normal, cV ) * cD.x * cLoin * ( 1.0 - 0.7 * cPasse ) * ( 0.5 + 1.6 * uCourVue ) + cMat * 0.10 * uCourVue;
+    courLueur = vec3( 1.0, 0.95, 0.78 ) * courEclat( normal, cV ) * cD.x * cLoin * ( 1.0 - 0.7 * cPasse ) * ( 0.5 + 1.6 * uCourVue ) + cMat * 0.10 * uCourVue;
   }`;
   // tranche de la matrice : des diamants dans toute l'épaisseur (diamant neuf sous la surface usée)
   const MATRICE_T = /* glsl */`
   if ( !gl_FrontFacing && uVerre > 0.5 ) {${TRANCHE_P}
     float tR = length( tP.xz ) * sign( tP.x + 1e-6 ), px = max( length( fwidth( vec2( tR, tP.y ) ) ) * 0.6, 1e-7 );
-    vec2 g = vec2( tP.y, tR ) / vec2( 0.00135, 0.00115 ), cel = floor( g );
+    vec2 g = vec2( tP.y, tR + 0.0004 * floor( mod( tP.y / ${f(CASE[0])}, 3.0 ) ) ) / vec2( ${f(CASE[0])}, ${f(CASE[1])} ), cel = floor( g );
     vec4 h = courHasard( cel + vec2( 41.0, 300.0 ) );
     vec2 pe; float te;
-    vec3 d = courDiamant( ( g - cel - 0.5 ) * vec2( 0.00135, 0.00115 ), h, px, 0.0, pe, te );
+    vec3 d = courDiamant( ( g - cel - 0.5 ) * vec2( ${f(CASE[0])}, ${f(CASE[1])} ), h, px, 0.0, pe, te );
     float loin = 1.0 - smoothstep( 0.00028, 0.0008, px );
     float gr = texture2D( uCourBruit, vec2( tP.y, tR ) * ${f(1 / (PAS_GRAIN * N_BRUIT), 2)} ).r - 0.5;
-    diffuseColor.rgb = vec3( 0.25, 0.232, 0.212 ) * ( 1.0 + 0.5 * gr * loin );
+    diffuseColor.rgb = vec3( 0.185, 0.178, 0.170 ) * ( 1.0 + 0.5 * gr * loin );
     roughnessFactor = 0.5; metalnessFactor = 0.45;
-    diffuseColor.rgb = mix( diffuseColor.rgb, courCristal( te ) * 1.1, d.x * mix( 0.2, 0.95, loin ) );
+    diffuseColor.rgb = mix( diffuseColor.rgb, courCristal( te ) * 1.15, d.x * mix( 0.15, 0.95, loin ) );
     roughnessFactor = mix( roughnessFactor, 0.12, d.x * loin ); metalnessFactor = mix( metalnessFactor, 0.1, d.x );
     vec3 nT = normalize( normal + ( vCourM * vec3( 0.0, pe.x, 0.0 ) * 0.14 + vec3( pe.y, 0.0, 0.0 ) ) * d.x * loin * 0.8 );
-    courLueur = courCristal( 0.8 ) * courEclat( nT, normalize( vViewPosition ) ) * d.x * loin * 1.4;
+    courLueur = vec3( 1.0, 0.95, 0.78 ) * courEclat( nT, normalize( vViewPosition ) ) * d.x * loin * 1.4;
     normal = mix( normal, nT, 0.6 );
   }`;
 
@@ -221,9 +223,9 @@ vec3 courCristal( float t ) { return mix( vec3( 0.62, 0.54, 0.24 ), vec3( 0.86, 
       float use = smoothstep( 0.0, 0.0016, cP.y - ${f(HM)} ) * smoothstep( 0.0, 0.0022, uCourCotes.z - 0.0042 - cP.y );
       float eraf = texture2D( uCourBruit, vec2( cAng * 0.159155, cP.y * 58.0 ) ).r; // rayures le long de la rotation
       float eclat = smoothstep( 0.30, 0.42, use * ( 0.62 + 0.9 * ( cG.r - 0.25 ) ) + 0.10 * ( cB.r - 0.5 ) );
-      float ray = smoothstep( 0.80, 0.88, eraf ) * smoothstep( 0.50, 0.66, cG.b );
+      float ray = smoothstep( 0.70, 0.80, eraf ) * smoothstep( 0.42, 0.62, cG.b );
       float peint = ( 1.0 - smoothstep( -0.05, 0.25, -dot( cN, cEr ) ) ) * step( 0.5, dot( cN, cEr ) + 0.35 ) * eclat * ( 1.0 - 0.85 * ray );
-      diffuseColor.rgb = mix( acier * ( 1.0 + 0.45 * tour ), diffuseColor.rgb * ( 0.92 + 0.22 * ( cG.g - 0.5 ) ), peint );
+      diffuseColor.rgb = mix( acier * ( 1.0 + 0.45 * tour ), diffuseColor.rgb * ( 0.80 + 0.34 * ( cG.g - 0.5 ) ), peint );
       metalnessFactor = mix( 0.92, metalnessFactor, peint );
       roughnessFactor = mix( 0.36 + 0.2 * tour, roughnessFactor + 0.08, peint );
       #ifdef USE_CLEARCOAT
