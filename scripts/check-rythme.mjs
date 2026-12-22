@@ -2,8 +2,8 @@
 // (coupe-pedago.js) et CHAPITRES (coupe.js), sans navigateur, et refuse :
 //   1. une phrase affichée moins longtemps qu'il ne faut pour la lire (signes / 15 + 1 s) ;
 //   2. un coup (éclat) qui tombe avant que la phrase qui l'annonce soit lue ;
-//   3. un « Ralenti » (r) hors de ×0,2 à ×0,45 de la vitesse du dernier morceau sans ralenti, ou un « On revoit » (v) qui n'est pas
-//      plus lent que lui ;
+//   3. un « Ralenti ×0,3 » (r) hors de ×0,2 à ×0,45 de la vitesse du dernier morceau sans ralenti, ou un « On revoit ×0,1 » (v)
+//      hors de ×0,05 à ×0,2 ;
 //   4. un rythme qui ne part pas du début du chapitre ou ne finit pas à sa fin ;
 //   5. un film de plus de 350 s (trou de 150 m) ;
 //   6. un moment cité (COUPS.x, POSE.x) qui n'existe pas : comparé à rien, il efface une flèche ou un son sans erreur.
@@ -19,7 +19,7 @@ const { COUPS, ECART_U, SERRE, BUTE_U } = C;
 const BIT = await import('../src/simulation/coupe-bit.js').catch(() => ({})); // (mise en scène de la bit, si elle est là : à l'étape 2, la passe n'avance pas à vitesse égale)
 const lire = (f) => fs.readFileSync(new URL(`../src/simulation/${f}`, import.meta.url), 'utf8');
 const args = process.argv.slice(2), TOUT = args.includes('--tout'), PROF = Number(args.find((a) => a.startsWith('--prof='))?.slice(7)) || 150;
-const JEU = 0.05, MAX_FILM = 350, R_MIN = 0.2, R_MAX = 0.45;
+const JEU = 0.05, MAX_FILM = 350, R_MIN = 0.2, R_MAX = 0.45, V_MIN = 0.05, V_MAX = 0.2;
 /** Table écrite en clair dans un module, de debut à fin (ces modules demandent une page : on ne lit que leur texte). Les noms qu'elle
  *  cite viennent des imports du module. */
 async function table(f, debut, fin) {
@@ -78,13 +78,14 @@ CHAPITRES.forEach((c, i) => {
   }
   if (!c.rythme) return;
   if (Math.abs(c.rythme[0].u0) > 1e-6 || Math.abs(c.rythme.at(-1).u1 - 1) > 1e-6) refus.push(`étape ${n} : le rythme va de ${c.rythme[0].u0.toFixed(3)} à ${c.rythme.at(-1).u1.toFixed(3)} du chapitre, pas de 0 à 1`);
-  let vrai = 0, r = 0; // vitesses (u par seconde) : dernier morceau sans ralenti, dernier ralenti
+  let vrai = 0; // vitesse (u par seconde) du dernier morceau sans ralenti
   for (const q of c.rythme) {
     const v = (q.u1 - q.u0) / (q.t1 - q.t0), x = v / vrai;
     if (q.marque === 'r') {
       if (!(x >= R_MIN && x <= R_MAX)) refus.push(`étape ${n} : « Ralenti ×0,3 » de ${f1(q.t0)} à ${f1(q.t1)} s va en fait à ×${x.toFixed(2)}`);
-      r = v;
-    } else if (q.marque === 'v') { if (!(v < r)) refus.push(`étape ${n} : « On revoit » de ${f1(q.t0)} à ${f1(q.t1)} s n'est pas plus lent que le ralenti`); } else { vrai = v; continue; }
+    } else if (q.marque === 'v') {
+      if (!(x >= V_MIN && x <= V_MAX)) refus.push(`étape ${n} : « On revoit ×0,1 » de ${f1(q.t0)} à ${f1(q.t1)} s va en fait à ×${x.toFixed(2)}`);
+    } else { vrai = v; continue; }
     if (TOUT) console.log(`   ${q.marque === 'r' ? 'Ralenti' : 'On revoit'} ${f1(q.t0)} → ${f1(q.t1)} s : ×${x.toFixed(2)}`);
   }
 });
