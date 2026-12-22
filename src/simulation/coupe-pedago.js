@@ -123,8 +123,9 @@ const IDEES = {
 /** Endroits où une phrase ne se coupe pas : devant « : », « ; », « ! » et « ? » ; dans un terme et son français (« outer tube », « bit (couronne) »,
  *  « arrache-carotte ») ; après un petit mot (« le », « un », « pas »…), qui reste avec le suivant. */
 const TERMES = /\b(?:(?:outer|inner|core|lifting|thrust|shut-off|lock|compression|clean|standing|return) [a-z]+|landing [a-z]+|latch(?: retracting)? [a-z]+|tubes? (?:intérieur|extérieur|vide|plein)|locking coupling)/gi;
+const PETITS = /(^|[\s'(])(le|la|les|un|une|de|du|des|et|à|au|on|en|sa|son|ses|ne|pas|plus) (?=\S)/gi;
 const insecable = (t) => t.replace(/ (?=[:;!?»(])/g, '\u00a0').replace(/\([^()]*\)/g, (m) => m.replace(/ /g, '\u00a0')).replace(TERMES, (m) => m.replace(/ /g, '\u00a0'))
-  .replace(/(?<=[a-zé])-(?=[a-zé])/g, '-\u2060').replace(/(?<=^|[\s'(])(le|la|les|un|une|de|du|des|et|à|au|on|en|sa|son|ses|ne|pas|plus) (?=\S)/gi, '$1\u00a0');
+  .replace(/([a-zé])-(?=[a-zé])/g, '$1-\u2060').replace(PETITS, '$1$2\u00a0').replace(PETITS, '$1$2\u00a0'); // (deux fois : « et la tige »)
 
 /** Idée à montrer au moment v : l'entrée elle-même, ou, si elle a plusieurs temps, celle du moment. */
 function ideeA(e, v) {
