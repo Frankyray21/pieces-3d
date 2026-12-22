@@ -41,7 +41,7 @@ async function router() {
   } catch (err) {
     console.error(err);
     if (await secourir()) return; // page d'une version dépassée : elle se recharge
-    if (moi === tour) app.innerHTML = '<div class="sm-panne"><p>La simulation n\'a pas pu se charger. Vérifiez le réseau.</p><p><button type="button" onclick="location.reload()">Recharger la page</button> <a href="#">Retour aux simulations</a></p></div>';
+    if (moi === tour) app.innerHTML = '<div class="sm-panne"><p>La simulation n\'a pas pu se charger. Vérifie le réseau.</p><p><button type="button" onclick="location.reload()">Recharger la page</button> <a href="#">Retour aux simulations</a></p></div>';
     return;
   }
   if (moi !== tour) return;

@@ -258,7 +258,7 @@ function monter(app, id, options, relancer) {
         <p id="chTexte" aria-live="polite">Chargement…</p>
         <a class="sm-chargement-retour" href="#">Retour aux simulations</a>
         <div class="sm-erreur" id="chErreur" hidden>
-          <p><strong>La simulation n'a pas pu se charger.</strong> Vérifiez la connexion, puis réessayez.</p>
+          <p><strong>La simulation n'a pas pu se charger.</strong> Vérifie le réseau, puis réessaie.</p>
           <p class="sm-erreur-detail" id="chDetail"></p>
           <div class="sm-erreur-actions">
             <button type="button" class="sm-btn primaire" id="reessayer">Réessayer</button>
@@ -954,7 +954,7 @@ function monter(app, id, options, relancer) {
     try { await navigator.clipboard.writeText(url.href); ok = true; } catch { /* presse-papiers refusé */ }
     const n = $('#lienNote');
     n.hidden = false;
-    n.innerHTML = ok ? `Lien copié : il ouvre l'étape ${m.etape + 1} (${esc(m.etapes[m.etape].titre)}).` : `Copiez ce lien : <input readonly value="${esc(url.href)}">`;
+    n.innerHTML = ok ? `Lien copié : il ouvre l'étape ${m.etape + 1} (${esc(m.etapes[m.etape].titre)}).` : `Copie ce lien : <input readonly value="${esc(url.href)}">`;
     n.querySelector('input')?.select();
   });
 
