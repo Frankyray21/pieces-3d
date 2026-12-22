@@ -14,7 +14,7 @@
   ],
   "racine": {
     "titleFr": "STM-1500, unité MRI 2877 : la machine telle que photographiée",
-    "note": "Unité réelle du registre. D'après ses photos : foreuse en place de travail, mât basculé d'environ 37° (pied vers le bas) et relevé en bout de course, tête en bout de course côté pied, rallonge du kit de poulie sortie, câble du treuil sur les deux réas, jambes UM-064-400D posées entre le traîneau et le mât, émerillon retiré et tige de forage en place, faisceau de boyaux de la tête (rotation, drain du moteur, ouverture du mandrin) couché sur le dessus du mât puis pendu en vrac jusqu'au plancher, tôle perforée sur l'ouverture du capot du treuil ; machine très usée : peinture rouge ternie et écaillée, rouille et graisse sur le mât et la table, traîneau et treuil noirs rouillés, jambes brun rouille. Le tout sur un plancher de planches étendu sous toute la place, dont le pied du mât dépasse. Les glissières de la poutre sont polies à nu par le passage de la table. La console, le groupe hydraulique et le tracé des boyaux au sol restent ceux du modèle de type (non visibles ou non mesurables sur les photos).",
+    "note": "Unité réelle du registre. D'après ses photos : foreuse en place de travail, mât basculé de 36° (pied vers le bas) et relevé de 660 mm, table à 40 mm du bout de course côté pied, treuil reculé de 674 mm sur le traîneau, sa mécanique inversée, rallonge du kit de poulie sortie, câble du treuil sur les deux réas, jambes UM-064-400D posées entre la traverse arrière du traîneau et le mât, émerillon retiré et tige de forage en place, faisceau de boyaux de la tête (rotation, drain du moteur, ouverture du mandrin) sanglé en paquet sur le dessus du mât, côté hydraulique, puis pendu jusqu'au plancher, tôle perforée sous l'ouverture et les lettres du capot du treuil ; machine très usée : peinture rouge ternie et écaillée, rouille et graisse sur le mât et la table, traîneau et treuil noirs rouillés, jambes brun rouille. Le tout sur un plancher de planches étendu sous toute la place, dont le pied du mât dépasse. Les glissières de la poutre sont polies à nu par le passage de la table ; deux plats longs couvrent ses traverses (pages 1.3 et 1.13, photo-5). La console, le groupe hydraulique et le tracé des boyaux au sol restent ceux du modèle de type (non visibles ou non mesurables sur les photos).",
     "lignes": [
       [
         "4",
@@ -40,7 +40,7 @@
         1,
         "TÔLE PERFORÉE SUR L'OUVERTURE DU CAPOT AVANT DU TREUIL",
         {
-          "note": "Hors manuel, d'après la photo-3 et la photo-4 : le manuel (pages 8.0 à 8.3) laisse à jour l'ouverture de contrôle du câble du capot avant UM-032-108A ; sur l'unité, une tôle perforée rouillée la couvre. Dimensions de l'ouverture du manuel, débord de 10 mm estimé."
+          "note": "Hors manuel, d'après la photo-3 et la photo-4 : le manuel (pages 8.0 à 8.3) laisse à jour l'ouverture de contrôle du câble du capot avant UM-032-108A ; sur l'unité, une tôle perforée rouillée la ferme par-dessous, et se voit aussi dans les lettres UM. Ouverture de 98 × 356 mm du manuel ; débord de la tôle estimé."
         }
       ],
       [
@@ -49,7 +49,7 @@
         2,
         "BOYAUX DE LA TÊTE : DRAIN DU MOTEUR ET OUVERTURE DU MANDRIN",
         {
-          "note": "Hors manuel, d'après les photos photo-1, photo-3, photo-4 et photo-5 : le faisceau de la tête compte six à huit boyaux couchés sur le dessus de la poutre, du côté droit, qui les porte ; vers le bout arrière de la poutre, ils passent par-dessus son bord droit (sur photo-1, ils passent en boucle au-dessus de la poutre avant de retomber) et pendent en vrac jusqu'au plancher, en courbes inégales, avant de filer au sol. En plus des deux boyaux de rotation du manuel, deux boyaux dont le raccord de la tête est connu sont montrés : le drain du moteur de rotation et la commande du mandrin. Le boyau du mandrin va à la console, d'après le schéma hydraulique (page 4.14). L'autre bout du drain n'est visible sur aucune photo : il s'arrête au sol, bouché. Les autres boyaux du faisceau ne sont pas montrés, faute de savoir où ils se branchent."
+          "note": "Hors manuel, d'après les photos photo-1, photo-3, photo-4 et photo-5 : le faisceau de la tête compte huit à dix boyaux couchés sur le dessus de la poutre, côté hydraulique, serrés en paquet par des sangles ; vers le bout arrière, ils font une boucle au-dessus de la poutre, puis pendent jusqu'au plancher, où ils forment un tas avant de filer vers la console. En plus des deux boyaux de rotation du manuel, deux boyaux dont le raccord de la tête est connu sont montrés : le drain du moteur de rotation et la commande du mandrin. Le boyau du mandrin va à la console, d'après le schéma hydraulique (page 4.14). L'autre bout du drain n'est visible sur aucune photo : il est branché au coupleur libre SETUP 2 de la console, par supposition. Les autres boyaux du faisceau ne sont pas montrés, faute de savoir où ils se branchent."
         }
       ]
     ]
@@ -57,7 +57,7 @@
   "solY": 0,
   "assemblages": {
     "P010": {
-      "note": "Foreuse de l'unité MRI 2877, posée comme sur ses photos : mât basculé d'environ 37° (pied vers le bas) et relevé en bout de course, rallonge du kit de poulie sortie, câble du treuil sur les deux réas, jambes UM-064-400D posées entre le traîneau et le mât, émerillon d'eau retiré (une tige est dans le mandrin) ; peinture ternie, rouille et graisse relevées sur les photos. Glissières de la poutre polies à nu par le passage de la table (acier brillant à droite, gras à gauche). Comme au modèle de type : garde-corps grillagé (page 1.13) et vérin d'avance supérieur (pages 1.12 et 1.15) non montés ; de la page 1.13, seul l'arrêt d'urgence à câble (page 1.13.2) est posé, sur le flanc −Z du mât ; le vérin d'avance UM-064-100Z (page 1.11) est dans la poutre ; attelage non posé. Les sous-ensembles qui ont leur liste ouvrent leur page (dessins du manuel), où ils sont montrés comme au manuel.",
+      "note": "Foreuse de l'unité MRI 2877, posée comme sur ses photos : mât basculé de 36° (pied vers le bas) et relevé de 660 mm, rallonge du kit de poulie sortie, câble du treuil sur les deux réas, jambes UM-064-400D posées entre le traîneau et le mât, émerillon d'eau retiré (une tige est dans le mandrin) ; peinture ternie, rouille et graisse relevées sur les photos. Treuil reculé de 674 mm sur le traîneau, mécanique inversée. Glissières de la poutre polies à nu par le passage de la table (acier brillant à droite, gras à gauche). Comme au modèle de type : garde-corps grillagé (page 1.13) et vérin d'avance supérieur (pages 1.12 et 1.15) non montés ; de la page 1.13, seul l'arrêt d'urgence à câble (page 1.13.2) est posé, sur le flanc +Z du mât, avec sa boîte de jonction UM-064-1310S (page 1.13.1), reliée à la console ; le vérin d'avance UM-064-100Z (page 1.11) est dans la poutre ; l'attelage de la page 1.10 est serré sous la poutre et tient le haut des jambes. Les sous-ensembles qui ont leur liste ouvrent leur page (dessins du manuel), où ils sont montrés comme au manuel.",
       "parts": [
         [
           "1",
@@ -176,7 +176,7 @@
           "REMOVABLE HITCH",
           {
             "link": "P020",
-            "note": "Non monté en 3D : la page 1.01 ne le montre posé dans aucune vue (voir 1.10).",
+            "note": "Sans repère en 3D : sur l'unité, il est serré sous la poutre et tient le haut des jambes (voir 1.10).",
             "no3d": true
           }
         ],
@@ -187,7 +187,7 @@
           "LEGS",
           {
             "link": "P020",
-            "note": "Posées sur l'unité 2877 (photo-1 à photo-4) : du traîneau, devant le treuil, au flanc de la poutre près de son bout arrière. Ancrages relevés sur les photos, approximatifs."
+            "note": "Posées sur l'unité 2877 (photo-1 à photo-4) : de la traverse arrière du traîneau à l'attelage serré sous la poutre, près de son bout arrière. Ancrages calés sur les photos ; chapes du bas estimées."
           }
         ],
         [
@@ -231,7 +231,7 @@
           {
             "link": "P023",
             "pseudo": true,
-            "note": "En 3D : l'arrêt d'urgence à câble seulement (interrupteur Telemecanique XY2-CH sur son support, câble tendu le long du flanc du mât jusqu'à la plaque d'attache avant). Le garde-corps grillagé n'est pas monté (retiré du modèle à la demande de l'utilisateur)."
+            "note": "En 3D : l'arrêt d'urgence à câble seulement (interrupteur Telemecanique XY2-CH sur son support, câble tendu le long du flanc du mât jusqu'à la plaque d'attache avant) et sa boîte de jonction UM-064-1310S, dont les entrées GUARD et SPEED 1 sont bouchées. Le garde-corps grillagé n'est pas monté (retiré du modèle à la demande de l'utilisateur)."
           }
         ],
         [
