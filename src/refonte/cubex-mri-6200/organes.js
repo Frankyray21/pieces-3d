@@ -101,8 +101,8 @@ export function moteur6200(api) {
   for (const r of [1, 2, 3, 4]) for (const c of chercher(g, r)) g.remove(c);   // pas de compresseur : pas de poulie
   g.userData.parts = g.userData.parts.filter((c) => c.parent === g);
   repeindre(g, { blue: C.moteur, fonteBleue: C.moteurF });
-  // plaque signalétique rivée au flanc de la boîte à bornes, tournée vers le haut ; vis de terre
-  g.add(T(G(S.box(0.15, 0.003, 0.098, 'castAlu', { r: 0.001 }), T(plaqueMoteur(0.142), [0, 0.0019, 0], [-PI / 2, 0, 0]), ...[1, -1].flatMap((a) => [1, -1].map((c) => T(S.cyl(0.003, 0.003, 'zinc', { seg: 10 }), [a * 0.07, 0.002, c * 0.044])))), [0.112 + 0.253, 1.112 + 0.098, -0.17], [PI / 2, 0, -PI / 2]));
+  // plaque signalétique rivée sur le couvercle de la boîte à bornes (place supposée)
+  g.add(T(G(S.box(0.15, 0.003, 0.098, 'castAlu', { r: 0.001 }), T(plaqueMoteur(0.142), [0, 0.0019, 0], [-PI / 2, 0, 0]), ...[1, -1].flatMap((a) => [1, -1].map((c) => T(S.cyl(0.003, 0.003, 'zinc', { seg: 10 }), [a * 0.07, 0.002, c * 0.044])))), [0.5165, 1.102, -0.17], [PI / 2, 0, -PI / 2]));
   POSE_MOTEUR.decompose(g.position, g.quaternion, g.scale);
   return g;
 }
