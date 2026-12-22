@@ -438,20 +438,26 @@ function monter(app, id, options, relancer) {
   // (elle cache la foreuse), les flèches passent aussi d'un chapitre à l'autre
   const coupeJoue = () => !!coupe?.ouvert && coupe.joue;
   const coupeSeule = () => coupeJoue() && coupe.grande && coupe.enSequence;
+  // l'étape i qui finit pose-t-elle sa question ? (jamais en démo, en répétition, ni par-dessus le film de la coupe)
+  const questionDue = (i) => quizOn && !demo && !coupeJoue() && !!QUIZ[id]?.[i] && repete === null;
   function precedente() { if (coupeSeule()) coupe.voisin(-1); else aller(Math.max(0, m.etape - 1)); }
   function suivante() {
     if (coupeSeule()) { coupe.voisin(1); return; }
     if (!reprise) return;
     if (enAttente) { pause = false; enAttente = false; majLecture(); return; } // pas à pas : Suivant continue
-    if (m.etape < N - 1) return aller(m.etape + 1);
-    // dernière étape : on termine la manœuvre d'un coup pour passer à la tige suivante
-    const avant = m.etape, rapide = Math.max(...INFO.accel);
-    // (la plus longue dernière étape, STM-1500, dure 215 s : 20 000 pas de 1/30 s la couvrent largement)
-    for (let k = 0; k < 20000 && m.etape === avant; k++) m.avancer(1 / 30, rapide);
-    m.allerEtape(m.etape); // comme un saut d'étape : sons et boyaux recalés, rien n'est joué en rafale
-    if (repete !== null) repete = m.etape;
-    enAttente = false;
-    majLecture();
+    const avant = m.etape, question = questionDue(avant);
+    if (avant < N - 1) aller(avant + 1);
+    else {
+      // dernière étape : on termine la manœuvre d'un coup pour passer à la tige suivante
+      const rapide = Math.max(...INFO.accel);
+      // (la plus longue dernière étape, STM-1500, dure 215 s : 20 000 pas de 1/30 s la couvrent largement)
+      for (let k = 0; k < 20000 && m.etape === avant; k++) m.avancer(1 / 30, rapide);
+      aller(m.etape); // comme un saut d'étape : sons et boyaux recalés, rien n'est joué en rafale
+    }
+    // l'étape quittée ainsi pose quand même sa question, et la fin de la tige donne le bilan (saut : l'étape n'a pas été
+    // regardée jusqu'au bout, jeu.js ne la compte pas)
+    if (question) poserQuestion(avant);
+    emettre('etape', { avant, apres: m.etape, demo, repete: repete !== null, saut: true });
   }
   boutonsEtape.forEach((b) => b.addEventListener('click', () => aller(Number(b.dataset.i))));
   $$('[data-nav]').forEach((b) => b.addEventListener('click', () => (b.dataset.nav === 'prec' ? precedente() : suivante())));
@@ -898,7 +904,7 @@ function monter(app, id, options, relancer) {
       // fin d'étape : répétition (l'étape rejoue), puis pas à pas (pause au début de l'étape qui vient)
       if (repete !== null && m.etape !== repete && reprise) m.allerEtape(repete);
       if (pasAPas) { pause = true; enAttente = true; $('#attenteNum').textContent = avant + 1; majLecture(); }
-      if (quizOn && !demo && !coupeJoue() && QUIZ[id]?.[avant] && repete === null) poserQuestion(avant);
+      if (questionDue(avant)) poserQuestion(avant);
       if (demo) etapeDemo();
       emettre('etape', { avant, apres: m.etape, demo, repete: repete !== null });
     }
@@ -963,7 +969,7 @@ function monter(app, id, options, relancer) {
   function poserQuestion(i, k) {
     const Q = (Qc = questionDe(i, k));
     etQ = i;
-    quizPause = !pause;
+    if (carteQuiz.hidden) quizPause = !pause; // (Suivant touché sous une question ouverte : la première a déjà mis en pause)
     pause = true; majLecture();
     $('#quizEtape').textContent = `fin de l'étape ${i + 1} : ${m.etapes[i].titre}`;
     $('#quizQ').textContent = Q.q;
