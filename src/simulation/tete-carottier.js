@@ -34,7 +34,7 @@ import { creerVerre } from './coupe-verre.js';
 import { applyState, sectionPlane, PAS_HACHURES } from '../viewer/materials.js';
 import * as S from '../viewer/shapes.js';
 import { lisereBouge, geometrieAretes, REMPLI_BOUGE_TETE, LISERE_TRAIT, LARGEUR_TRAIT, TRAIT_PX } from './lisere.js';
-import { matiereEau, bandeEau, debitVu } from './eau-forage.js';
+import { creerEauTete } from './eau-tete.js';
 import { SIZES } from '../models/epiroc-ith/common.js';
 import { P009, P021 } from '../models/epiroc-ith/barrels.js';
 import { P010, P022 } from '../models/epiroc-ith/heads.js';
@@ -139,7 +139,7 @@ function texRoc() {
  * Construit la vue. serie : 'BQ' ou 'NQ'. Renvoie { scene, groupe, cadre, etiquettes, sousTitre, environnement(renderer),
  * maj(e, dt, dtReel) → { texte, allume, bouge, centre, largeur, plan }, oublier(eauAussi), entiere(on), lecon(n), detruire() }.
  */
-export function creerTete({ serie = 'BQ' } = {}) {
+export function creerTete({ serie = 'BQ', basse = false } = {}) {
   const P = PAGES[serie] || PAGES.BQ;
   const Z = SIZES[P.taille];
   const D = Z.D;
@@ -269,6 +269,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
   const raccordA = lat([[rodI, lr1], ...th(pinO, lr1, ot1), [otO, ot1], [otO, lc0 - 0.003], [otO * 0.97, lc0], ...boxTh(pinR, lcBas, lc0), [pinR, lcBas], [pinR, recess0], [rodI, recess0 - 0.003]], 'gunmetal');
   const raccordVN = S.group(lat([[rLc, lcBas], ...th(pinR, lcBas, lc0), [rodO * 1.02, lc0], [rodO * 1.02, lc1 - 0.003], [rodO, lc1], ...boxTh(pinR, lc1 - PIN, lc1), [rLc, lc1 - PIN]], 'blackOxide'));
   raccordVN.add(S.slotted(rodO * 1.03, rodO * 1.0, lc0 + 0.03, lc1 - 0.06, [0, 1, 2, 3].map((k) => ({ a: (k * Math.PI) / 2 + Math.PI / 4, w: 0.35, y0: lc0 + 0.06, y1: lc1 - 0.09 })), 'steel', { axis: 'x', seg: 48 }));
+  raccordVN.userData.haut = lc1 - PIN; // (eau-tete.js : l'alésage des tiges commence ici)
   const tige = lat([[rodI, lc1 - PIN], ...th(pinR, lc1 - PIN, lc1), [rodO, lc1], [rodO, lc1 + 3.05], [rodI, lc1 + 3.05]], 'blackOxide');
   gTrain.add(bagueN, exterieur, raccordA, raccordVN, tige);
 
@@ -440,43 +441,19 @@ export function creerTete({ serie = 'BQ' } = {}) {
 
   // ------------------------------------------------------------------ eau : par la tête, puis entre les tubes
   const vBas = pile[0].a0, vHaut = pile[pile.length - 1].a1;
-  // chemin de l'eau (cheminTete, le même que la coupe du trou), puis 0,7 m entre les tubes
-  const CHEMIN = [...cheminTete(T, Z, boite, h0), [h0 - 0.7, itO + 0.0003, otI - 0.0003, 0]];
-  // Nappe et traînées (eau-forage.js) dans le plan de coupe, de chaque côté de l'axe, repère de la tête (loc). Vitesses
-  // réelles de la vue (échelle 1) : 0,14 m/s entre les tubes, débit plein (valeur non validée, réglée à l'œil, comme les
-  // 0,12 m/s des anciennes gouttes) ; période des traînées 0,45 s (valeur non validée).
-  const { geometrie: geoEau, tau: tauEau } = bandeEau(
-    CHEMIN.map(([x, r0, r1, dans]) => ({ a: [loc(x), r0], b: [loc(x), r1], dans })),
-    { z: 0.0004, vRef: 0.14, aRef: (otI + itO) * (otI - itO), origine: 1 },
-  );
-  // Eau bleue et flèches en chevrons (demande de François, 2026-12-20 : le visuel de la vidéo Fordia, adapté au jeu) ;
-  // période 0,3 s (valeur non validée, à l'œil : un chevron tous les 4 cm environ entre les tubes, débit plein) ; nappe
-  // 0,5 (valeur non validée, à l'œil).
-  const eau = new THREE.Mesh(geoEau, matiereEau({ periode: 0.3, nappe: 0.5, pale: 0, fleches: true }));
-  eau.frustumCulled = false;
-  eau.renderOrder = 5; // après les pièces (transparentes ou non)
-  // l'eau suit les passages du plan de coupe, entre les pièces ; celles qui ne sont pas coupées (lance, piston, ressort,
-  // bille…) dépassent devant ce plan et la cacheraient : dessinée par-dessus (la caméra reste devant le plan de coupe).
-  // Tête entière (rien d'ouvert) : le passage dans la tête, plus pâle (il est dans l'acier).
-  eau.material.depthTest = false;
-  eau.visible = false;
-  tete.add(eau);
-  // soupapes fermées : l'eau bute sur le haut de la pile des soupapes (elles gonflent contre le tube extérieur)
-  const uEau = eau.material.uniforms, TAU_SOUPAPE = tauEau[I_SOUPAPE - 1];
-  // temps de parcours au point x du chemin (repère du carottier, interpolé entre les points)
-  const tauAuX = (x) => {
-    for (let i = 1; i < CHEMIN.length; i++) {
-      const x0 = CHEMIN[i - 1][0], x1 = CHEMIN[i][0];
-      if ((x - x0) * (x - x1) <= 0 && x0 !== x1) return mix(tauEau[i - 1], tauEau[i], (x - x0) / (x1 - x0));
-    }
-    return x > CHEMIN[0][0] ? tauEau[0] : tauEau[tauEau.length - 1];
-  };
-  // tube vide : l'eau s'arrête sur la bille posée sur la bague indicatrice (rien ne traverse la tête) ; le chemin, tracé
-  // à grands traits, ne longe la bille qu'à partir de son milieu : l'eau va jusqu'à 0,4 rayon au-dessus de son centre
-  // (à l'œil)
-  const TAU_BILLE = tauAuX(xBilleHaut + 0.4 * rBille), TAU_FIN = tauEau[tauEau.length - 1];
-  const pompeVu = debitVu(), coulantVu = debitVu(); // pompe (eau montrée) ; débit après les soupapes (traînées)
-  let sautEau = true; // saut (chapitre, étape) : l'eau prend d'un coup son débit
+  // l'eau remplit le vide entre les pièces (eau-tete.js) ; cotes du vide, repère de la tête (loc)
+  const bout = (o, r) => { const b = boite(o); return [loc(b.min.x), loc(b.max.x), r ?? b.max.y]; };
+  const eauT = creerEauTete({
+    basse,
+    cotes: {
+      D, rodI, otI, itO, lance: loc(tLance), corpsBas: loc(lb0), rRaccord: rLc, rLogement: pinR, epaule: Z.shoulder / 2,
+      bague0: loc(lr0), bague1: loc(lr1), logement0: loc(xPivot + 0.85 * D), logement1: loc(hautBec + 0.0005), raccord1: loc(raccordVN.userData.haut),
+      rBille, bille: loc(xBille0), billeHaut: loc(xBilleHaut), pileBas: loc(vBas), pileHaut: loc(vHaut),
+      pile: [...pile.map((q) => bout(q.o)), ...T('butees').map((o) => bout(o)), bout(T('ecrou')[0], 0.29 * D), [loc(vBas) - 0.02 * D, loc(lb0), 0.17 * D]],
+      boitier: loc(boite(T('boitier')[0]).max.x), bouchon: loc(boite(T('bouchon')[0]).max.x), rBouchon: Math.max(...T('bouchon').map((o) => boite(o).max.y)),
+    },
+  });
+  tete.add(eauT.groupe);
   let rendu = null; // moteur de rendu (posé par environnement) : taille du dessin à l'écran
 
   // ------------------------------------------------------------------ noms des pièces
@@ -800,7 +777,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
     for (const [id, b] of bouge) if (horloge - b.t > 0.4) bouge.delete(id);
   }
   /** Oublie les positions précédentes (saut d'un chapitre à l'autre : ce n'est pas un mouvement). */
-  function oublier(eauAussi = true) { precPos.clear(); precRessort.clear(); bouge.clear(); precReglage.saut = true; if (eauAussi) sautEau = true; }
+  function oublier(eauAussi = true) { precPos.clear(); precRessort.clear(); bouge.clear(); precReglage.saut = true; if (eauAussi) eauT.sauter(); }
 
   // ------------------------------------------------------------------ mise à jour
   let tLecon = 0, leconPrec = -1;
@@ -927,7 +904,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
         centre = lr1 + 0.07 * K_D; largeur = 0.3; plan = 'surface';
       } else if (k < 0.76) {
         allume('bille', 'indicatrice');
-        ouvrir('corpsBas', 'epaulement');
+        ouvrir('corpsBas', 'epaulement', 'corpsHaut', 'douille'); // (l'eau qui pousse sur la bille se voit)
         texte = 'Tube vide en route (pumping in) : la pompe le pousse dans les tiges. La bille (ball) est posée sur la bague indicatrice (landing indicator bushing) : l\'eau ne traverse pas la tête, elle la pousse comme un piston.';
         centre = xBilleHaut + monte; largeur = 0.3; plan = 'pompage';
       } else if (k < 0.86) {
@@ -944,7 +921,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
         if (pose) contacts.push(['epaulement', 'se pose', 1, 0], ['bague', 'l\'arrête', -1, 0]);
       } else if (k < 0.9) {
         allume('bille', 'indicatrice', 'epaulement', 'bague');
-        ouvrir('corpsBas', 'epaulement');
+        ouvrir('corpsBas', 'epaulement', 'corpsHaut', 'douille'); // (l'eau qui pousse sur la bille se voit)
         texte = 'Posé : l\'épaulement (landing shoulder) sur la bague d\'appui (landing ring) ferme le passage autour de la tête. La pression monte jusqu\'à ce que la bille (ball) force la bague indicatrice de 600 psi (landing indicator bushing) et passe dessous : la pression retombe. Ce coup de pression dit au foreur que le tube est posé.';
         centre = lr1 + 0.03 * K_D; largeur = 0.2; plan = 'pose';
         if (passeBille > 0.02 && passeBille < 0.98) contacts.push(['bille', 'passe', 1, 0], ['indicatrice', 'cède', 0, -1]);
@@ -1020,43 +997,16 @@ export function creerTete({ serie = 'BQ' } = {}) {
       for (const c of cliquets) c.rotation.z = -c.userData.s * aC;
     }
 
-    // ---------------- eau (chevrons bleus) : par la tête quand le tube est posé et que la pompe tourne
-    // - tube plein : les soupapes ferment ; l'eau ralentit, s'arrête et se tasse en amont (bleu foncé, chevrons serrés),
-    //   plus rien en aval ;
-    // - tube vide pompé, puis posé : la bille ferme la tête ; l'eau pousse derrière la tête comme un piston et se tasse sur
-    //   la bille ; quand la bille passe la bague indicatrice, l'eau repart et traverse la tête (front qui avance).
-    const soupape = Math.min(1, Math.max(0, dz) / DV);
-    const pose = k == null || k > 0.9 || k < 0.36; // tube en place (jusqu'à ce que les verrous se replient)
-    const vide = !plein && k <= 0.9; // tube vide en route ou qui se pose : la bille ferme la tête jusqu'à ce qu'elle passe
-    const ouvreBille = vide ? entre(passeBille, 0.55, 1) : 1; // la bille sort de la bague indicatrice : l'eau repart
-    const posee = vide && monte <= 0.004; // arrivée : plus de pompage du tube, la pression monte sur la bille
-    // débit dans la tête : arrêté par les soupapes ; tube vide : l'eau suit la tête (lente reptation des chevrons,
-    // 0,25 du débit, valeur non validée, à l'œil), s'arrête quand le tube est posé, repart quand la bille passe
-    const dTete = vide ? (posee ? 0 : 0.25) * (1 - ouvreBille) + ouvreBille : 1 - soupape;
-    const pompe = pompeVu.maj(pose || vide ? (e.debit ?? 0) : 0, dt, sautEau);
-    const coulant = coulantVu.maj((e.debit ?? 0) * dTete, dt, sautEau);
-    sautEau = false;
-    eau.visible = (pose || vide) && visibleTete && pompeVu.opacite > 0.004;
-    if (eau.visible) {
-      uEau.uT.value = (uEau.uT.value + dt * coulant) % (2000 * uEau.uPeriode.value);
-      uEau.uOpacite.value = pompeVu.opacite;
-      uEau.uPale.value = entier ? 0.6 : 0;
-      uEau.uTrainees.value = pompe > 0 ? 1 : 0; // arrêtés, les chevrons restent : ils montrent où l'eau pousse
-      if (vide) {
-        // front de l'eau : sur la bille, puis il descend jusqu'au bout du chemin quand la bille est passée
-        uEau.uCoupure.value = mix(TAU_BILLE, TAU_FIN + 0.01, ouvreBille);
-        uEau.uCoupureA.value = 0;
-        uEau.uTasse.value = (1 - entre(passeBille, 0.4, 0.8)) * (posee ? 1 : 0.6);
-        uEau.uTasseL.value = 0.25; // (valeur non validée, à l'œil)
-      } else {
-        uEau.uCoupure.value = TAU_SOUPAPE;
-        uEau.uCoupureA.value = 1 - entre(soupape, 0.3, 0.8);
-        uEau.uTasse.value = entre(soupape, 0.2, 0.9);
-        uEau.uTasseL.value = 0.35; // (valeur non validée, à l'œil)
-      }
-      // passages minces à l'écran (entre les tubes) : au moins 6 px de large (valeur non validée, à l'œil)
-      if (rendu) { rendu.getDrawingBufferSize(uEau.uEcran.value); uEau.uPx.value = rendu.getPixelRatio(); uEau.uMinPx.value = 6 * uEau.uPx.value; }
-    }
+    // ---------------- eau (eau-tete.js) : par la tête quand le tube est en place et que la pompe tourne
+    // - tube plein : les soupapes ferment ; l'eau ralentit, s'arrête et se tasse en amont, plus rien en aval ;
+    // - tube vide pompé, puis posé : la bille ferme la tête ; l'eau pousse derrière elle comme un piston et se tasse sur
+    //   la bille ; quand la bille passe la bague indicatrice, l'eau repart et traverse la tête.
+    const vide = !plein && k <= 0.9;
+    eauT.maj({
+      debit: e.debit ?? 0, dt, dtReel, visible: visibleTete, soupape: Math.min(1, Math.max(0, dz) / DV), vide, passe: passeBille, monte,
+      place: vide || k == null || k > 0.9 || k < 0.36, // tube en place (jusqu'à ce que les verrous se replient), ou qui arrive
+      posee: vide && monte <= 0.004, entiere: entier, voile: enVerre && !entier && plan === 'lecon1', corpsFerme: !estOuverte('corpsBas'), cote: coteOuvert, rendu,
+    });
 
     // ---------------- cliquets coupés à l'alésage (plans dans le repère du monde)
     groupe.updateMatrixWorld(true);
@@ -1103,6 +1053,10 @@ export function creerTete({ serie = 'BQ' } = {}) {
     environnement,
     preparer,
     maj,
+    /** Trajet de l'eau (eau-tete.js) : etapes [{ id, nom, en, x, r, tau }] (x, r : repère de la tête, objet eau.repere),
+     *  front() → { tau, part (0 → 1), id (étape où passe le front lumineux) }. */
+    eau: { etapes: eauT.etapes, front: () => eauT.front(), repere: tete },
+    essaiEau: eauT, // (essais)
     /** Saut (nouveau chapitre, retour dans la vue) : les pièces déplacées d'un coup ne comptent pas comme « en mouvement ». */
     oublier,
     /** Pièces soulignées d'un trait orange (ids des noms ; une ou deux au plus), posées à la prochaine image. */
@@ -1145,6 +1099,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
     /** Pendant le forage : passe tout de suite à l'explication n (essais, vidéo explicative). */
     lecon(n) { tLecon = (((n % LECONS.length) + LECONS.length) % LECONS.length) * 7 + 0.01; },
     detruire(renderer) {
+      eauT.liberer();
       libererScene(scene, renderer, posees);
     },
   };
@@ -1191,7 +1146,6 @@ function cheminTete(T, Z, boite, h0) {
     [bBouchon.max.x, 0.53 * D, otI - 0.0004, 0], [h0, itO + 0.0003, otI - 0.0003, 0],
   ];
 }
-const I_SOUPAPE = 16; // point du chemin juste après les soupapes
 
 /** Pièces de premier niveau d'un assemblage du catalogue, par repère de la liste. */
 /**
