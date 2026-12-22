@@ -5,7 +5,7 @@ import { avecVrai, vrai } from '../_serrage/vrai.js';
 import { grille, piece, placer, sixPans, tour } from '../_serrage/formes.js';
 
 const MM = 0.001, L = 1524;
-const NEZ = { r: 32.5, l: 39 }, FILET = { r: 33.6, l: 133, spires: 18, h: 1.7 }, CORPS = 69.85 / 2;
+const NEZ = { r: 32.5, l: 39 }, FILET = { r: 34, l: 133, spires: 18, h: 1.7 }, CORPS = 69.85 / 2;
 const PORTEE = { r: 17.5, l: 71 }, BOUT = { r: 13, l: 98 };
 const X1 = NEZ.l + FILET.l, X2 = L - PORTEE.l - BOUT.l, X3 = L - BOUT.l;
 
