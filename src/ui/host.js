@@ -48,7 +48,7 @@ const PANE_BACK = { panel: 'Liste des pièces', rail: 'Assemblages' };
  * Crée le contexte des fonctions. app : accès à l'état de main.js
  * ({ state(), viewer(), is3d(), has3d(), go(), navigate(), follow(), hashFor(),
  *   path3d(), rowAt(), select(), openRow(), assemble(), groups, section,
- *   openPage(), setPane(), pane(), narrow(), toast(), viewToken(),
+ *   openPage(), missingPage(), setPane(), pane(), narrow(), toast(), viewToken(),
  *   leaveRoute(), exitFullscreen() }).
  */
 export function createHost(app) {
@@ -657,6 +657,8 @@ export function createHost(app) {
     openRow: (key) => app.openRow(String(key)),
     /** Image d'une page du manuel, ou null si la page n'est pas publiée avec cette version du site. */
     pageUrl: (sheet) => app.state().eq?.pageUrl(sheet) ?? null,
+    /** Message (HTML) à la place d'une page du manuel absente de l'appareil ou de cette publication ; quoi : « La page 9 ». */
+    missingPage: (quoi) => app.missingPage(String(quoi)),
     openPage: (sheet) => app.openPage(String(sheet)),
     sheetTitle: (sheet) => app.state().eq?.sheetTitles[sheet] ?? '',
     sheetOwner: (sheet) => app.state().eq?.sheetOwner.get(sheet) ?? null,

@@ -85,6 +85,7 @@ import { systemOf } from './ui/systems.js';
 import { icon } from './ui/icons.js';
 import { keyRows } from './ui/rows.js';
 import { horsLigne } from './hors-ligne/enregistrer.js';
+import { secourir } from './hors-ligne/manuels.js';
 import { filtreLignes } from './ui/features/recherche.js';
 
 // Foreuses rendues « neuves et un peu sales » dans leur vue d'ensemble (vue : assemblage racine posé au sol ;
@@ -109,6 +110,7 @@ const NEUVES = {
   }
   // hors ligne : service worker de la version publiée (src/hors-ligne/)
   horsLigne({ toast: (m) => toast(m, 5000) });
+  secourir(); // applis : images qui n'y sont pas, prises dans les manuels gardés ou sur le site
 }
 
 // Fonctions de l'interface : chaque fichier src/ui/features/<nom>.js est chargé
@@ -251,6 +253,7 @@ async function init() {
     // Vue sous une page plein écran (retour à la fermeture).
     viewToken: () => S.view?.id || S.eq?.root || '',
     leaveRoute,
+    missingPage,
     exitFullscreen: () => { if (fullscreenEl() || document.body.classList.contains('stage-full')) toggleFullscreen(); },
   });
   host.ctx.registerRoute('apercu', (ctx) => showEquipmentHome(ctx));
@@ -289,8 +292,8 @@ function loadError(err, nom, recommence) {
 // Adresse : « #F05 » pour le premier équipement du catalogue (liens existants),
 // « #du311.P024 » pour les autres (un lien d'Artifact claude.ai ne transmet que
 // lettres, chiffres et « . _ ~ - » ; « / » reste accepté en lecture).
-function hashFor(token, id = S.eq.id) {
-  return id === S.index[0].id ? token : `${id}.${token}`;
+function hashFor(token, id = S.eq?.id ?? S.index[0]?.id) {
+  return id === S.index[0]?.id ? token : `${id}.${token}`;
 }
 
 // Rang de l'entrée d'historique dans la session du site (history.state.idx) :
@@ -1067,20 +1070,23 @@ function showSheets(sheets) {
     <figure>
       <img src="${esc(eq.pageUrl(s))}" alt="Page ${s} du ${eq.docWord} : ${esc(eq.sheetTitles[s] || '')}" data-sheet="${s}" loading="lazy">
       <figcaption><span class="mono">${eq.docWord === 'catalogue' ? sheetLabel(eq, s) : `${eq.document.reference.split(',')[0]}-${s}`}</span> · ${esc(eq.sheetTitles[s] || '')} — cliquez pour agrandir</figcaption>
-    </figure>` : `<figure>${missingPage(s, ` ${esc(eq.sheetTitles[s] || '')} : sa liste de pièces est dans le panneau « Pièces ».`)}</figure>`)).join('') || `<p class="sub">Aucun dessin pour cette liste au ${eq.docWord}.</p>`;
+    </figure>` : `<figure>${missingPage(`La page ${s}`, ` ${esc(eq.sheetTitles[s] || '')} : sa liste de pièces est dans le panneau « Pièces ».`)}</figure>`)).join('') || `<p class="sub">Aucun dessin pour cette liste au ${eq.docWord}.</p>`;
   dv.querySelectorAll('img').forEach((img) => {
     img.addEventListener('click', () => openPage(img.dataset.sheet));
     img.addEventListener('load', () => img.closest('figure').classList.toggle('portrait', img.naturalHeight > img.naturalWidth));
-    img.addEventListener('error', () => { img.closest('figure').innerHTML = missingPage(img.dataset.sheet); });
+    img.addEventListener('error', () => { img.closest('figure').innerHTML = missingPage(`La page ${img.dataset.sheet}`); });
   });
   dv.scrollTop = 0;
 }
 
-/** Message à la place d'une page absente de cette publication (version allégée). */
-function missingPage(s, extra = '') {
-  if (navigator.onLine === false && location.href.startsWith(SITE)) return `<p class="missing">La page ${s} n'est pas gardée sur cet appareil. Une page ouverte une fois avec du réseau reste ensuite consultable hors ligne.${extra}</p>`;
-  const full = location.href.startsWith(SITE) ? '' : ` <a href="${SITE}${esc(location.hash)}" target="_blank" rel="noopener">Voir la version complète du site</a>.`;
-  return `<p class="missing">La page ${s} n'est pas incluse dans cette version du site.${extra}${full}</p>`;
+/**
+ * Message à la place d'une page du manuel (« quoi » : « La page P012 ») : elle ne fait pas partie de la publication
+ * allégée, ou elle n'est pas sur l'appareil et le réseau ne l'a pas donnée. Aussi pour les fonctions (ctx.missingPage).
+ */
+function missingPage(quoi, extra = '') {
+  const site = location.href.startsWith(SITE) ? '' : ` <a href="${SITE}${esc(location.hash)}" target="_blank" rel="noopener">Voir la version complète du site</a>.`;
+  if (PUBLICATION.pagesAbsentes) return `<p class="missing">${esc(quoi)} n'est pas incluse dans cette version du site.${extra}${site}</p>`;
+  return `<p class="missing">${esc(quoi)} n'est pas sur cet appareil, et le réseau ne l'a pas donnée.${extra} Avec du réseau, vous pouvez <a href="#${esc(hashFor('sans-reseau'))}">garder tout le manuel</a> avant de descendre.${site}</p>`;
 }
 
 async function openIssues() {
@@ -1454,7 +1460,7 @@ function openPage(sheet) {
   $('#p-open')?.addEventListener('click', () => { closePage(); go(owner); });
   const img = $('#p-img');
   // Page absente (publication allégée : pages de liste laissées de côté) : un message à la place.
-  const missing = () => { m.querySelector('.canvas').innerHTML = missingPage(s, owner ? ' Sa liste de pièces est reprise dans « Ouvrir la liste ».' : ''); };
+  const missing = () => { m.querySelector('.canvas').innerHTML = missingPage(`La page ${s}`, owner ? ' Sa liste de pièces est reprise dans « Ouvrir la liste ».' : ''); };
   if (!img) { missing(); return; }
   img.addEventListener('error', missing);
   const fit = () => {
@@ -1509,6 +1515,7 @@ function renderCatalogue() {
   const reelles = unites(S.index);
   c.innerHTML = `<div class="cat-inner">
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1>Équipements</h1>${S.view ? `<button type="button" class="btn" data-go="${S.eq.root}" style="margin-left:auto">Retour à ${esc(S.eq.name)}</button>` : ''}</div>
+    <div class="cat-etat"></div>
     ${DANS_APK ? '' : `<section class="applis" aria-label="Application Catalogue équipement 3D">
       <div class="applis-texte"><strong>Catalogue équipement 3D</strong><span>L'app du catalogue des équipements, utilisable sans réseau : Android, ou ordinateur (Windows, Mac, Linux).</span></div>
       <div class="applis-liens"><a class="btn primary" href="${APP_APK}" download>Télécharger l'APK Android</a><a class="btn primary" href="${APP_PC}" download>Télécharger pour Windows</a><a class="btn" href="${APP_PC_TOUS}" target="_blank" rel="noopener">Mac et Linux</a></div>
@@ -1524,6 +1531,7 @@ function renderCatalogue() {
       <div class="secteur-tete"><h2>Registre : machines réelles</h2><a class="btn" href="#registre">Voir le registre</a></div>
       <div class="cards">${reelles.map(carteMachine).join('')}</div></section>` : ''}
   </div>`;
+  host.bus.emit('accueil', { element: c.querySelector('.cat-etat') }); // état « sans réseau » (src/ui/features/sans-reseau.js)
 }
 
 // ------------------------------------------------------------------ chrome

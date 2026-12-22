@@ -6,12 +6,12 @@
 // - Installation : la page, le code, les styles, la liste des équipements et, pour chaque équipement de la vitrine
 //   (src/data/vitrine.js : foreuses DD et ITH, compresseurs), son image, ses données et son modèle 3D. Un fichier dont
 //   l'empreinte n'a pas changé est repris de la version déjà installée, sans nouveau téléchargement. Le service worker
-//   ne devient actif qu'avec un cache complet.
+//   ne devient actif qu'avec un cache complet ; il dit son avancement aux pages ouvertes (« catalogue-progres »).
 // - Requêtes : le cache d'abord. Ce qui n'est pas dans la liste (pages du manuel, autres équipements, polices) est
 //   gardé au passage quand on le consulte avec du réseau, et resservi ensuite sans réseau. Les listes de pièces et les
 //   modèles des équipements hors liste (.json, .glb, .bin) sont redemandés au réseau à chaque ouverture : une liste
 //   corrigée (numéro de pièce) doit remplacer la copie gardée.
-// - Autres pages du site (page Simulation bêta beta-k7r2q9/, anciens visualiseurs des compresseurs) : chacune a son propre fichier. Elles
+// - Autres pages du site (page Simulation bêta, anciens visualiseurs des compresseurs) : chacune a son propre fichier. Elles
 //   sont demandées au réseau, pour avoir la version publiée ; sans réseau, la copie gardée à la dernière visite.
 // - Mise à jour : le navigateur relit sw.js à chaque ouverture avec du réseau ; une nouvelle version s'installe en
 //   arrière-plan et sert la page au chargement suivant. Le simulateur DU (simulateur-du/) a son propre service worker.
@@ -81,8 +81,12 @@ self.addEventListener('install', (ev) => {
     const cache = await caches.open(CACHE);
     const surs = await reprenables();
     const urls = [...LISTE.keys()];
-    let i = 0;
-    const ouvrier = async () => { while (i < urls.length) await garder(cache, urls[i++], surs); };
+    let i = 0, faits = 0;
+    const dire = async () => {
+      for (const c of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) c.postMessage({ type: 'catalogue-progres', version: VERSION, faits, total: urls.length });
+    };
+    dire();
+    const ouvrier = async () => { while (i < urls.length) { await garder(cache, urls[i++], surs); faits++; dire(); } };
     await Promise.all(Array.from({ length: SIMULTANES }, ouvrier));
     await cache.put(INVENTAIRE, new Response(JSON.stringify(Object.fromEntries(LISTE)), { headers: { 'Content-Type': 'application/json' } }));
     await self.skipWaiting();
@@ -160,6 +164,8 @@ self.addEventListener('fetch', (ev) => {
   if (url.startsWith(SIMULATEUR)) return;
   // liste des fichiers de la page Simulation (src/simulation/hors-ligne.js) : toujours le réseau, jamais gardée
   if (url.split(/[?#]/)[0].endsWith('/hors-ligne.json')) return;
+  // page de manuel téléchargée pour être gardée (src/hors-ligne/manuels.js, qui la range elle-même)
+  if (/[?&]garde=/.test(url)) return;
   if (req.mode === 'navigate' && url.startsWith(PORTEE)) {
     // Page du catalogue : la copie gardée, sans attendre le réseau. Les autres pages du site ont leur propre fichier.
     if (estCatalogue(url)) ev.respondWith(caches.open(CACHE).then((c) => c.match(PAGE)).then((r) => r || fetch(req)));

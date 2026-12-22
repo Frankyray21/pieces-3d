@@ -29,9 +29,14 @@ const simulateur = liste('simulateur-du/sw.js', 10);
 const catalogue = liste('sw.js', 20);
 
 rmSync(WWW, { recursive: true, force: true });
+// Maillages du modèle CAO : gardés sur demande sur le site (dist/manuels.json), toujours dans l'app. Les pages des
+// manuels (165 Mo) n'y sont pas : l'app les garde une machine à la fois, avec du réseau (src/hors-ligne/manuels.js).
+const { machines } = JSON.parse(readFileSync(resolve(DIST, 'manuels.json'), 'utf8'));
+const cao = Object.entries(machines).flatMap(([id, m]) => (m.dossiers.cao || '').split(' ').filter(Boolean).map((f) => `equipment/${id}/cao/${f.split(':')[0]}`));
 const fichiers = new Set([
   ...[...simulateur, 'index.html', 'sw.js'].map((p) => posix.normalize(posix.join('simulateur-du', p))),
   ...catalogue.map((p) => posix.normalize(p)),
+  ...cao,
 ]);
 if (!fichiers.has('index.html')) throw new Error('sw.js : index.html du catalogue absent de la liste');
 for (const p of fichiers) {
