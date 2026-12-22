@@ -59,7 +59,8 @@ function crampon(R, W, cote, larg, haut, biais) {
     sec.push([pt(r - 0.5, a - l / 2 - 0.02), pt(r + h, a - l * 0.4), pt(r + h, a + l * 0.4), pt(r - 0.5, a + l / 2 + 0.02)]);
   }
   const pos = [];
-  const quad = (a, b, c, d) => { const T = cote > 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c]; T.forEach((p) => pos.push(...p)); };
+  // Faces vers le dehors : la bande file vers +Z d'un côté du pneu et vers -Z de l'autre, l'ordre des sommets suit.
+  const quad = (a, b, c, d) => { const T = cote > 0 ? [a, c, b, a, d, c] : [a, b, c, a, c, d]; T.forEach((p) => pos.push(...p)); };
   for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) quad(sec[i][k], sec[i][k + 1], sec[i + 1][k + 1], sec[i + 1][k]);
   quad(sec[0][3], sec[0][2], sec[0][1], sec[0][0]);
   quad(sec[n][0], sec[n][1], sec[n][2], sec[n][3]);
