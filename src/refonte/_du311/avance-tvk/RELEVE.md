@@ -25,4 +25,6 @@ Calques : P032 à l'azimut 135, 434,8 px/m ; P034 à 315, 307 px/m. P010 n'a pas
 ## Exceptions de l'audit
 - P032 : le bout du boyau 46 est libre (arrivée d'air du châssis). Seules, P064 (3), P084 (4) et P088 (5) ont des bouts sur une union dont la
   suite appartient à une autre trousse ; tous sont branchés dans P032.
-- P088 : ses boyaux voyagent en faisceau serré, ils peuvent se toucher.
+- P088 : ses boyaux voyagent en faisceau serré et s’interpénètrent encore par endroits (`faisceau`, non écartés). Hors P088, 14 contacts entre
+  boyaux restent marqués ; le pire : P058 repères 8 et 10, au ras de P046.
+- P064 repères 9 et 10 : bouts coudés au vérin de cales avant, dont les deux orifices se font face à 8 cm (coudes supposés).

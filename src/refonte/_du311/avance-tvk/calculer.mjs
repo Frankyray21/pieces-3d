@@ -15,7 +15,7 @@ Object.keys(R.PRISES).forEach((k) => delete R.PRISES[k]); Object.assign(R.PRISES
 const points = { ...DATA.points }, ids = new Set(R.LIENS.map((l) => l.id)), t0 = Date.now();
 for (const k of Object.keys(points)) if (!ids.has(k)) delete points[k];
 const lot = R.LIENS.map((l) => R.boyau(l, R.toutes(), { calculer: true }));
-for (let it = 0; it < 440; it++) { for (const b of lot) b.pas(it); if (it > 60 && it < 370) R.ecarter(lot); }
+for (let it = 0; it < 440; it++) { for (const b of lot) b.pas(it); if (it > 60 && it < 425) R.ecarter(lot); }
 R.LIENS.forEach((l, i) => {
   points[l.id] = lot[i].p.flatMap((p) => p.toArray().map(f));
   const L = lot[i].p.reduce((s, p, k, t) => (k ? s + p.distanceTo(t[k - 1]) : 0), 0), vise = l.po * 0.0254 - 7 * lot[i].r;
