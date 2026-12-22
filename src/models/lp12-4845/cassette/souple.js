@@ -114,11 +114,11 @@ export function sortie(e, P, r) {
  * Tube d'un boyau sur ses points : anneaux serrés dans les courbes (au plus 9 degrés d'un anneau à l'autre), écartés dans les
  * parties droites ; ni pli visible ni triangles perdus. Coordonnée de texture u proportionnelle à la longueur.
  */
-export function tubeSouple(pts, r, { radial = r > 0.0125 ? 12 : 9, angle = 0.16, pas = 0.16 } = {}) {
+export function tubeSouple(pts, r, { radial = r > 0.0125 ? 12 : 9, angle = 0.16, pas = 0.16, motif = 0 } = {}) {
   const c = new THREE.CatmullRomCurve3(pts.map(v3), false, 'centripetal');
   c.arcLengthDivisions = Math.max(200, pts.length * 12);
   const L = c.getLength(), M = Math.max(24, Math.min(1600, Math.round(L / Math.max(0.35 * r, 0.002))));
-  const pos = [], tan = [], u = []; let dt = null, long = 0, avant = null;
+  const pos = [], tan = [], u = [], tours = motif ? Math.max(1, Math.round(L / motif)) : 1; let dt = null, long = 0, avant = null;
   for (let i = 0; i <= M; i++) {
     const p = c.getPointAt(i / M), t = c.getTangentAt(i / M);
     if (avant) long += avant.distanceTo(p); avant = p;
@@ -133,7 +133,7 @@ export function tubeSouple(pts, r, { radial = r > 0.0125 ? 12 : 9, angle = 0.16,
       const a = (j / radial) * Math.PI * 2, k = i * (radial + 1) + j;
       d.copy(nor).multiplyScalar(Math.cos(a)).addScaledVector(bi, Math.sin(a));
       V[3 * k] = pos[i].x + d.x * r; V[3 * k + 1] = pos[i].y + d.y * r; V[3 * k + 2] = pos[i].z + d.z * r;
-      Nn[3 * k] = d.x; Nn[3 * k + 1] = d.y; Nn[3 * k + 2] = d.z; UV[2 * k] = u[i]; UV[2 * k + 1] = j / radial;
+      Nn[3 * k] = d.x; Nn[3 * k + 1] = d.y; Nn[3 * k + 2] = d.z; UV[2 * k] = u[i] * tours; UV[2 * k + 1] = 1 - j / radial; // (sens de TubeGeometry : le marquage se lit à l'endroit)
       if (i && j) I.push(k - 1, k - radial - 2, k, k - radial - 2, k - radial - 1, k);
     }
   }

@@ -109,18 +109,19 @@ function matProtec(len) {
 }
 
 /** Boyau nu marqué (ligne blanche « MSHA … » des boyaux 2 tresses, ph16, ph17). */
+const MOTIF_NU = 0.48;
 let MNU = null;
 function matNu() {
   if (typeof document === 'undefined') return 'hose';
   if (MNU) return MNU;
-  const base = toile('nu', 512, 64, (c, W, H) => {
+  // (lettres d'un centimètre, un marquage tous les MOTIF_NU mètres : tubeSouple répète le motif selon la longueur)
+  const base = toile('nu', 1024, 128, (c, W, H) => {
     c.fillStyle = '#1d1e20'; c.fillRect(0, 0, W, H);
-    c.fillStyle = '#9a9b9d'; c.font = '600 22px Arial, Helvetica, sans-serif'; c.textBaseline = 'middle';
+    c.fillStyle = '#9a9b9d'; c.font = '600 21px Arial, Helvetica, sans-serif'; c.textBaseline = 'middle';
     c.fillText('MSHA IC-293/1   SAE 100R2AT', 12, H * 0.5);
   });
   const t = base.clone();
   t.wrapS = THREE.RepeatWrapping;
-  t.repeat.set(4, 1);
   t.needsUpdate = true;
   MNU = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, metalness: 0 });
   MNU.name = 'lp12-boyau-nu';
@@ -171,7 +172,7 @@ function boyau(api, nom, pts0, r, { gaine = 'nu', raccords = [true, true], radia
   const L = longueur(pts);
   const rad = radial ?? (r < 0.011 ? 8 : r < 0.02 ? 10 : 12);
   const mat = gaine === 'protec' ? matProtec(L) : fourreau ? 'plastic' : gaine === 'spirale' ? 'hose' : r >= 0.01 ? matNu() : 'hose';
-  const t = tubeSouple(pts, r, { radial: rad });
+  const t = tubeSouple(pts, r, { radial: rad, motif: mat === MNU ? MOTIF_NU : 0 });
   const m = S.tube([pts[0], pts.at(-1)], r, typeof mat === 'string' ? mat : 'hose', { seg: 1, radial: 3, ends: 'none' });
   m.geometry.dispose();
   m.geometry = t.geo;
