@@ -2982,7 +2982,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       else if (sq?.c.id === 'pompe' && k < COUPS.pousse) items.push({ nom: MOB.tv[0], verbe: '', x: TV.g.position.x + X_LANCE + 4.4, xs: [4.4, 4.9, 2.2, 1.6].map((d) => TV.g.position.x + X_LANCE + d), y: R.intD * 0.5, info: true });
       if (!sq && !descente && k >= 0.36 && k < 0.42 && TI.cat && TI.teteCat) { // (en direct : ce qui se passe à la tête est nommé aussi)
         const xL = TI.g.position.x + X_LANCE, xV = xL + 0.65 * (TI.g.position.x + TI.teteCat.position.x - TI.cat.xBille * ALLONGE - xL);
-        items.push({ nom: 'Latches (verrous)', verbe: k < 0.4 ? 'se replient' : 'repliés', x: xV, xs: [0, -0.15, 0.15, -0.3].map((d) => xV + d), y: R.intD * 0.8, info: k >= 0.4, creux: true, prio: 0.1 });
+        items.push({ nom: 'Latches (verrous)', verbe: k < COUPS.libre ? 'se replient' : 'repliés', x: xV, xs: [0, -0.15, 0.15, -0.3].map((d) => xV + d), y: R.intD * 0.8, info: k >= COUPS.libre, creux: true, prio: 0.1 });
       }
       if (sq ? sq.c.objet === 'ov' && k > COUPS.voit : !descente && k > 0.29 && k < 0.36) items.push({ nom: 'Spearhead (lance)', verbe: 'haut du tube plein', x: X_LANCE + 0.12, xs: [0.12, 0.05, 0.25].map((d) => X_LANCE + d), y: 0, info: true });
       if (sq?.c.objet === 'ti' && sq.cam.reel < 0.2 && Math.abs(TI.g.position.x + xEcart - xVueC) < 2.5) items.push({ nom: 'Core lifter (arrache-carotte)', verbe: 'retient le core', x: TI.g.position.x + xEcart - 0.03 * ALLONGE, y: (R.carotte + R.intD) / 2, info: true });
