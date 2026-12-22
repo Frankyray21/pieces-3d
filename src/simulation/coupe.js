@@ -872,6 +872,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
             const cle = `${o.material.uuid}:${sens}:${part}:${coque}`;
             if (!faites.has(cle)) {
               const mc = matCatalogue(o.material, role === 'couronne' || role === 'alesoir' ? planBit : role === 'fixe' && !(part > 0) ? planBoitier : entoure(role, part, coque) ? planCoupe : role === 'fixe' ? planPrise : planDedans, sens, tout.rotation.z, role, part); // (part : teinte, sens et pas des hachures de la tranche)
+              if (role === 'overshot' && o.material.color?.getHex() === 0xcfd2d5) Object.assign(mc, { metalness: 0.95, roughness: 0.38, clearcoat: 0 }).color.setHex(0xb2b6ba); // cliquets : acier usiné comme dans la vue « Tête » (acierClair, tete-matieres.js), pas la peinture gris clair du catalogue
               couronneM.detail(mc, role, o.material, part); // [accroche A5] (avant le relief et le trait orange)
               if (creux && mc.isMeshStandardMaterial) relief.preparer(mc, creux);
               const m = lisereBouge(mc, 0, { trait: true }); // trait orange quand elle bouge
@@ -3038,7 +3039,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   let rAides = null; // (résultat de TT.maj, à cette image)
   /** Aides visuelles à cette image : le chapitre (ou l'étape en direct), l'état du cycle, la place des ensembles (m, repère du trou). */
   function majAides(sq, f, { cle, direct, x, prof, pr, tP, uD, ...o }) {
-    const c = sq?.c, vue = o.eclatee || o.vueT ? null : c ? (c.vue === 'tete' ? 'ecart' : c.vue === 'suivi' ? c.objet : c.vue) : descente ? null : 'fond';
+    const c = sq?.c, vue = o.eclatee || o.vueT ? null : c ? (c.vue === 'tete' ? 'ecart' : c.vue === 'suivi' ? c.objet : c.vue) : descente ? null : o.k == null || couronneOn ? 'fond' : o.k < 0.1 ? 'pres' : o.k < 0.36 ? 'ov' : o.k < 0.66 ? 'ti' : o.k < 0.68 ? null : o.k < 0.86 ? 'tv' : 'fond'; // (en direct : les mêmes flèches et éclats qu'aux mêmes moments des chapitres)
     const i = sq ? seq.i : cle == null ? direct?.i : null, u = sq?.u ?? 0, C = i == null ? null : CHAPITRES[i];
     // moment dans l'unité du chapitre (COUPS, coupe-coups.js) ; en direct : la leçon de la tête, ou la reprise du forage
     const moment = !C ? null : C.k ? o.k : C.id === 'ensembles' ? tP / (T_SORTIE + T_PIECES + 1) : C.id === 'reprise' ? (sq ? u : o.fore ? 1 : 0) : C.passe ? o.passe : sq ? u : C.id === 'ecart' ? 0 : rAides?.u ?? 0;
@@ -3046,7 +3047,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     aides.maj({
       ...o, vue, pr, tour: vueLibre.tour, ech: echTexte, enSeq: !!sq, chap: couronneOn ? `bit-${bitFace ? 'face' : !bitOuverte ? (f.rpm || 0) > 30 ? 'entiere' : 'arret' : tubeAuFond() ? 'ouverte' : 'vide'}` : !sq && eclatee && cadreP.arret ? `pieces-${cadreP.arret}` : !sq && !descente && tubeParti(o.k) ? 'direct-parti' : C ? C.id : cle ? `${o.vueT ? 'tete' : 'direct'}-${cle}` : null, moment: cle ? uD : moment, xCassure: XB_CASSURE, rpm: f.rpm || 0, ecran: ecranAides,
       r: o.vueT ? rAides : null, reglage: sq?.ecart?.reglage ?? null, tours: sq?.ecart?.tours ?? 0,
-      bit: bitVue, xVue: x, large: sq?.cam?.large || 0, xCar: carottier.position.x, xTI: TI.g.position.x, xTV: TV.g.position.x, xOv: overshot.visible ? overshot.position.x : null,
+      bit: bitVue, ouverte: couronneOn && bitPleine < 0.5, xVue: x, large: sq?.cam?.large || 0, xCar: carottier.position.x, xTI: TI.g.position.x, xTV: TV.g.position.x, xOv: overshot.visible ? overshot.position.x : null,
       xBague: bague.geometry.boundingBox?.min.x ?? (bague.geometry.computeBoundingBox(), bague.geometry.boundingBox.min.x), xBille: TV.cat ? TV.g.position.x + TV.teteCat.position.x - TV.cat.xBille * ALLONGE : null,
       ovBouche, xLance: X_LANCE, xEcart, xCollet: trou.collet, xBasCar: TI.g.position.x + TI.carotte.position.x + TI.carotte.scale.x, lgCar: TI.carotte.scale.x,
       carotte: TI.carotte.visible, boue: o.fore && (f.eau || 0) > 0 && !o.vueT, sort: c?.vue === 'collet' ? entre(u, 0.05, 0.4) : 0, rentre: c?.vue === 'collet' ? entre(u, 0.62, 0.97) : 0,

@@ -65,7 +65,7 @@ void main() {
   float eclat = pow(max(dot(n, normalize(v + normalize(vec3(-0.15, 0.95, 0.45)))), 0.0), 220.0);
   vec3 c = mix(uTeinte, vec3(1.0), clamp(0.3 * bord + 0.35 * arete + 0.7 * min(eclat, 1.0), 0.0, 1.0));
   c = mix(c, uBougeC, min(uBouge, 1.0) * smoothstep(0.35, 0.8, bord));
-  float a = uFace + uForce * (${BORD.toFixed(3)} * bord + ${ARETE.toFixed(3)} * arete + 0.2 * eclat);
+  float a = uFace + uForce * (${BORD.toFixed(3)} * bord + ${ARETE.toFixed(3)} * arete * mix(0.2, 1.0, smoothstep(0.15, 0.6, 1.0 - d)) + 0.2 * eclat); // (arêtes effacées là où le verre fait face : devant la pièce qu'on regarde, elles la rayaient)
   gl_FragColor = vec4(c, uOpacite * min(a, 1.0));
   #include <colorspace_fragment>
 }`,
