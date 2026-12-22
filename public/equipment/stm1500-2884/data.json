@@ -47,7 +47,7 @@
   ],
   [
    "Réservoir",
-   "110 gal US"
+   "110 gal US (page 3.6) ; 150 gallons au schéma hydraulique (page 4.14) : à vérifier"
   ],
   [
    "Foreuse à 0°",
@@ -5092,7 +5092,10 @@
      1,
      "TANK (110 GAL U.S)",
      {
-      "note": "Repère 1 du schéma hydraulique."
+      "note": "Repère 1 du schéma hydraulique. Le schéma hydraulique (page 4.14) écrit 150 gallons : vérifier sur le réservoir avant de commander l'huile.",
+      "see": [
+       "P096"
+      ]
      }
     ],
     [

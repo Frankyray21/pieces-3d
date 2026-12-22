@@ -164,9 +164,11 @@ DOC_NOTES = {
 # Notes propres à une ligne, à la suite de son repère hydraulique s'il y en a un, et pages à ouvrir (boutons « Voir Pxxx »).
 ROW_NOTES = {
     'P041': {pn: "Réglage des bras selon l'angle de forage : pages P043 et P044." for pn in ('UM-032-115F', 'UM-032-116F')},
+    'P072': {'UM-064-301TD': "Le schéma hydraulique (page 4.14) écrit 150 gallons : vérifier sur le réservoir avant de commander l'huile."},
 }
 SEE = {
     'P041': {pn: ['P043', 'P044'] for pn in ('UM-032-115F', 'UM-032-116F')},
+    'P072': {'UM-064-301TD': ['P096']},
 }
 
 # Treuil UM-032-100A (pages 8.1 à 8.4) : les listes valent pour les versions gauche et droite
@@ -513,7 +515,7 @@ data = {
               ['Mandrin', 'Boyles H, passage Ø 3 7/8 po'],
               ['Serre-tiges de pied', 'Boyles 12HH'],
               ['Treuil de câble', '10 000 pi (UM-032-100A), moteur White RE12, chaîne 80'],
-              ['Réservoir', '110 gal US'],
+              ['Réservoir', '110 gal US (page 3.6) ; 150 gallons au schéma hydraulique (page 4.14) : à vérifier'],
               ['Foreuse à 0°', '4 202 × 864 × 1 731 mm, axe à 1 235 mm'],
               ['Groupe hydraulique', '2 460 × 1 225 × 1 548 mm'],
               ['Console', '791 × 778 × 1 496 mm']],
