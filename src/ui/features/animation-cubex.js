@@ -89,12 +89,13 @@ export default {
       });
       A.charger().then((m) => {
         if (fini) return;
-        el.querySelector('.anc-charge').remove();
         anim = m.monter(el.querySelector('.anc-vue'));
+        el.querySelector('.anc-charge').remove(); // après : si la 3D manque sur l'appareil, le message d'échec s'écrit là
         const $ = (s) => el.querySelector(s);
         const liste = $('.anc-etapes');
         liste.innerHTML = m.ETAPES.map((e, i) => `<li><button type="button" data-i="${i}"><b>${i + 1}</b><span><strong>${esc(e.titre)}</strong>${esc(e.texte)}</span></button></li>`).join('');
-        let t = 0, joue = true, vitesse = 1, avant = performance.now(), etape = -1;
+        // Animations réduites sur l'appareil : la lecture attend le bouton, comme les autres vues animées du site.
+        let t = 0, joue = !matchMedia('(prefers-reduced-motion: reduce)').matches, vitesse = 1, avant = performance.now(), etape = -1;
         const afficher = () => {
           anim.poser(t);
           $('.anc-temps').value = String(Math.round((t / m.DUREE) * 1000));
@@ -142,6 +143,7 @@ export default {
           const b = ev.target.closest('[data-vue]');
           if (b) anim.vue(b.dataset.vue);
         });
+        lire(joue);
         afficher();
         raf = requestAnimationFrame(boucle);
       }).catch((err) => {

@@ -26,6 +26,7 @@
 // (src/models/niveau-a-degres/index.js) ; ce module ne fait que l'interface.
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
+import { deuxiemeDoigt, estRendu, rendreDoigt } from '../deuxdoigts.js';
 import './niveau-degres.css';
 import { L, T, CADRAN, MOLETTE, FIOLE, RAPPORT, RACK, lecture, bulle, placerBulle, regler, mobiles, verdictRack } from '../../models/niveau-a-degres/index.js';
 import { T2 } from '../../models/rack-tiges-dd/support.js';
@@ -423,7 +424,15 @@ export default {
     };
 
     ctx.ui.stage.addEventListener('pointerdown', (e) => {
-      if (!actif() || e.target !== ctx.viewer.canvas || e.button !== 0 || !e.isPrimary || eclate > 0.02) return;
+      if (!actif() || e.target !== ctx.viewer.canvas || estRendu(e)) return;
+      if (prise && deuxiemeDoigt(e, prise.id)) {
+        // Deuxième doigt pendant qu'on tient la molette ou la fiole : on lâche, la visionneuse zoome avec les deux.
+        const p = prise;
+        prise = null;
+        rendreDoigt(ctx.viewer.canvas, p);
+        return;
+      }
+      if (e.button !== 0 || !e.isPrimary || eclate > 0.02) return;
       const t = sous(e);
       if (!t) return;
       const centre = t.quoi === 'molette' ? [MOLETTE.x, MOLETTE.y] : [CADRAN.x, CADRAN.y];
@@ -442,6 +451,8 @@ export default {
       prise.bouge = true;
       const a = angleAutour(e, prise.centre);
       if (a == null) return;
+      prise.x = e.clientX;
+      prise.y = e.clientY;
       const d = tour(a - prise.a0);
       // Suivi de proche en proche : plusieurs tours de molette s'enchaînent sans saut.
       prise.a0 = a;

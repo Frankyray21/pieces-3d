@@ -85,6 +85,7 @@ import { systemOf } from './ui/systems.js';
 import { icon } from './ui/icons.js';
 import { keyRows } from './ui/rows.js';
 import { horsLigne } from './hors-ligne/enregistrer.js';
+import { filtreLignes } from './ui/features/recherche.js';
 
 // Foreuses rendues « neuves et un peu sales » dans leur vue d'ensemble (vue : assemblage racine posé au sol ;
 // sauf : repères des objets livrés à part et posés au sol à côté, laissés propres — roue de secours, télécommande).
@@ -1046,8 +1047,17 @@ function renderRail() {
       <span class="sheet ${partial && models[id] ? 'm3d' : ''}">${badge(a.sheet)}</span><span class="t">${a.children.length && !open ? '▸ ' : ''}${esc(a.titleFr)}</span>
       <span class="n">${err ? `<span class="alert" title="Numéros à vérifier">!</span> ` : ''}${a.parts.length}</span></button>${kids}</li>`;
   };
+  // Vues qu'aucune liste n'appelle (coffre ouvert, verso d'une fiche, autre montage, porteur…) : à la suite de
+  // l'arborescence, sinon elles ne s'ouvriraient que par la recherche.
+  const vues = new Set();
+  const marque = (id) => { if (!vues.has(id)) { vues.add(id); eq.assemblies.get(id).children.forEach(marque); } };
+  marque(eq.root);
+  const autres = [];
+  for (const boucle of [false, true]) {
+    for (const a of eq.assemblies.values()) if (!vues.has(a.id) && (boucle || !a.parent)) { autres.push(a.id); marque(a.id); }
+  }
   const docs = [...eq.documents.values()].map((d) => `<li><button type="button" class="node ${d.id === cur ? 'cur' : ''}" data-go="${d.id}">
-    <span class="sheet">${badge(d.sheets[d.sheets.length - 1])}</span><span class="t">${esc(d.titleFr)}</span><span class="n">${d.parts.length}</span></button></li>`).join('');
+    <span class="sheet">${badge(d.sheets[d.sheets.length - 1])}</span><span class="t">${esc(d.titleFr)}</span><span class="n">${d.parts.length || ''}</span></button></li>`).join('');
   const errors = eq.issues.filter((r) => r.flags.some((f) => f.level === 'error')).length;
   // Légende des assemblages en 3D : liens directs s'ils sont peu nombreux.
   const tops = [...eq.assemblies.values()].filter((a) => models[a.id] && !models[a.parent]);
@@ -1058,6 +1068,7 @@ function renderRail() {
     <div class="equip"><strong>${esc(eq.name)}</strong><span>${esc(eq.category)} · ${eq.serial ? esc(identifiant(eq)) : esc(eq.document.title)}</span>
       <button type="button" class="btn eq-over" data-go="apercu">${icon('accueil', { size: 16 })}Vue d'ensemble et systèmes</button></div>
     <div><h2>Assemblages${n3d && !partial ? ' 3D' : ''}</h2>${partial ? `<p class="legend"><span class="sheet m3d">3D</span><span>${n3d} assemblages en 3D, les autres avec les dessins du ${eq.docWord}.${open3d}</span></p>` : ''}<ul class="tree">${node(eq.root)}</ul></div>
+    ${autres.length ? `<div><h2>Autres vues</h2><ul class="tree">${autres.map(node).join('')}</ul></div>` : ''}
     <div><h2>${esc(eq.labels?.documents || 'Schémas et listes')}</h2><ul class="tree">${docs}</ul></div>
     <div><h2>${eq.docWord === 'catalogue' ? 'Catalogue' : 'Manuel'}</h2><ul class="tree">
       <li><button type="button" class="node ${cur === 'controle' ? 'cur' : ''}" data-go="controle"><span class="sheet">QC</span><span class="t">Contrôle des listes</span><span class="n">${errors ? `<span class="alert">${errors}</span> / ` : ''}${eq.issues.length}</span></button></li>
@@ -1097,6 +1108,7 @@ function renderTitleblock(asm) {
 function renderPanel() {
   const eq = S.eq;
   const panel = $('#panel');
+  panel.classList.remove('note-ouverte');
   if (S.view.type === 'issues') {
     const groups = eq.issues.slice().sort((a, b) => sevRank(b) - sevRank(a));
     panel.innerHTML = `
@@ -1122,6 +1134,17 @@ function renderPanel() {
   const sys = isAsm ? systemOf(eq, src.id) : null;
   // Une longueur ou un volume (« 315 IN » de câble) ne compte pas comme 315 pièces
   const qtyTotal = src.parts.reduce((n, r) => n + (typeof r.qty === 'number' && !r.uom ? r.qty : 0), 0);
+  // Schéma ou notice sans liste de pièces : ses pages à ouvrir, pas un tableau vide sous un filtre.
+  if (!isAsm && !src.parts.length) {
+    panel.innerHTML = `
+      <div class="phead">
+        <h1>${esc(src.titleFr)}</h1>
+        <span class="sub">${sub.map(esc).join(' · ')}</span>
+        <p class="sub">Pas de liste de pièces ici : ${list.length > 1 ? `${list.length} pages à lire. Touchez une page` : 'une page à lire. Touchez-la'} pour l'agrandir.</p>
+      </div>
+      <div class="tablewrap"><ul class="tree docpages">${list.map((s) => `<li><button type="button" class="node" data-page="${esc(s)}"><span class="sheet">${badge(s)}</span><span class="t">${esc(eq.sheetTitles[s] || `Page ${badge(s)}`)}</span></button></li>`).join('')}</ul></div>`;
+    return;
+  }
   const toCheck = src.parts.filter((r) => r.flags.some((f) => f.level === 'error')).length;
   panel.innerHTML = `
     <div class="phead">
@@ -1129,7 +1152,7 @@ function renderPanel() {
       <h1>${esc(src.titleFr)}</h1>
       <span class="sub">${sub.map(esc).join(' · ')}</span>
       <div class="pstats"><span><b>${src.parts.length}</b>ligne${src.parts.length > 1 ? 's' : ''}</span>${qtyTotal ? `<span><b>${qtyTotal}</b>pièce${qtyTotal > 1 ? 's' : ''}</span>` : ''}${toCheck ? `<span class="warn"><b>${toCheck}</b>à vérifier</span>` : ''}</div>
-      ${src.note ? `<div class="note">${esc(src.note)}</div>` : ''}
+      ${src.note ? noteHtml(src.note) : ''}
       <label class="sr" for="filter">Filtrer la liste</label>
       <input class="filter" id="filter" type="search" placeholder="Filtrer cette liste…" value="${esc(S.filter)}">
     </div>
@@ -1137,7 +1160,21 @@ function renderPanel() {
       <thead><tr><th class="c-ref">Réf.</th><th>N° pièce</th><th class="c-qty">Qté</th><th>Description</th></tr></thead>
       <tbody id="rows"></tbody></table></div>`;
   $('#filter').addEventListener('input', (e) => { S.filter = e.target.value; renderRows(); });
+  panel.querySelector('.note-suite')?.addEventListener('click', (e) => {
+    const ouverte = panel.classList.toggle('note-ouverte');
+    e.currentTarget.setAttribute('aria-expanded', String(ouverte));
+    e.currentTarget.textContent = ouverte ? 'Réduire' : 'Lire la suite';
+  });
   renderRows();
+}
+
+/**
+ * Note d'un assemblage, au-dessus de sa liste. Longue, elle poussait le filtre et la liste sous le bas du panneau, hors
+ * d'atteinte : ses premières lignes, puis « Lire la suite » (le panneau entier défile alors, liste comprise).
+ */
+function noteHtml(texte) {
+  if (texte.length < 300) return `<div class="note">${esc(texte)}</div>`;
+  return `<div class="note longue"><div class="note-txt">${esc(texte)}</div><button type="button" class="note-suite" aria-expanded="false">Lire la suite</button></div>`;
 }
 
 function sevRank(r) {
@@ -1146,9 +1183,13 @@ function sevRank(r) {
 
 /** Lignes affichées : l'assemblage courant, et sous chaque groupe éclaté, ses propres pièces. */
 function visibleRows() {
-  const q = S.filter.trim().toUpperCase();
+  // Même lecture que la recherche du site : accents, tirets et espaces indifférents, mots français du lexique.
+  const garde = filtreLignes(S.filter);
   const out = [];
-  const match = (r) => !q || `${refLabel(r)} ${r.pns.join(' ')} ${r.pnText || ''} ${r.desc} ${r.supplier || ''}`.toUpperCase().includes(q);
+  const match = (r) => garde({
+    ref: refLabel(r), pns: [...r.pns, r.pnText, r.supplier].filter(Boolean),
+    textes: [r.desc, r.descFr, r.fr, r.link && (S.eq.assemblies.get(r.link) || S.eq.documents.get(r.link))?.titleFr].filter(Boolean),
+  });
   if (S.view.type === 'document') {
     S.eq.documents.get(S.view.id).parts.forEach((r) => { if (match(r)) out.push({ r, path: [r.ref], depth: 0 }); });
     return out;
@@ -1332,7 +1373,20 @@ function openPage(sheet) {
     <div class="canvas">${eq.pageUrl(s) ? `<img src="${esc(eq.pageUrl(s))}" alt="Page ${s} du ${eq.docWord}" id="p-img">` : ''}</div>`;
   $('#p-prev').addEventListener('click', () => openPage(eq.sheetId(num - 1)));
   $('#p-next').addEventListener('click', () => openPage(eq.sheetId(num + 1)));
-  $('#p-zoom').addEventListener('click', () => { zoom = zoom === 'fit' ? 'full' : 'fit'; openPage(s); });
+  // Bouton : le milieu de la page à l'écran reste au milieu. Page touchée : elle grandit (ou revient) autour du doigt.
+  const zoomer = (x, y) => {
+    const c = m.querySelector('.canvas'), im = $('#p-img');
+    zoom = zoom === 'fit' ? 'full' : 'fit';
+    $('#p-zoom').textContent = zoom === 'fit' ? 'Taille réelle' : 'Ajuster';
+    if (!im) return;
+    const r = im.getBoundingClientRect(), part = (v, d, t) => Math.min(1, Math.max(0, (v - d) / (t || 1)));
+    const fx = part(x, r.left, r.width), fy = part(y, r.top, r.height);
+    fit();
+    const q = im.getBoundingClientRect();
+    c.scrollBy(q.left + fx * q.width - x, q.top + fy * q.height - y);
+  };
+  $('#p-zoom').addEventListener('click', () => { const r = m.querySelector('.canvas').getBoundingClientRect(); zoomer(r.left + r.width / 2, r.top + r.height / 2); });
+  m.querySelector('.canvas').addEventListener('click', (e) => { if (e.target.id === 'p-img') zoomer(e.clientX, e.clientY); });
   $('#p-close').addEventListener('click', () => closePage());
   const keep = focused ? document.getElementById(focused) : null;
   (keep && !keep.disabled ? keep : $('#p-close')).focus({ preventScroll: true });
@@ -1350,6 +1404,7 @@ function openPage(sheet) {
       const w = Math.min(c.clientWidth - 32, (c.clientHeight - 16) * ratio);
       img.style.width = `${Math.max(200, w)}px`;
     } else img.style.width = `${img.naturalWidth || 2200}px`;
+    img.classList.toggle('grande', zoom !== 'fit');
   };
   img.addEventListener('load', fit);
   fit();

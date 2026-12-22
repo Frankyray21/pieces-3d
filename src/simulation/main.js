@@ -31,7 +31,7 @@ async function router() {
   id = id.toLowerCase();
   // ancienne simulation des compresseurs : maintenant une option de la Cubex
   if (id === 'compresseurs') { id = 'cubex-mri-5200'; options = ['compresseurs']; }
-  if (!MACHINES[id]) { accueil(app); return; }
+  if (!Object.keys(MACHINES).includes(id)) { accueil(app); return; } // (« constructor », « __proto__ » : pas une machine)
   // L'écran de simulation (three.js, scène, effets) n'est chargé qu'au lancement d'une simulation : l'accueil reste léger.
   let ecran;
   try {

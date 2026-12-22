@@ -397,6 +397,16 @@ export function creerScene(conteneur, qualite) {
     renderer.setRenderTarget(cible1 ||= new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }));
     try { return f(); } finally { renderer.setRenderTarget(avant); }
   }
+  /** Compile d'avance les programmes d'un objet (cible : la scène qui l'éclairera) sans bloquer l'image, comme compileAsync
+   *  de three, mais s'arrête quand la simulation se ferme : three continuait d'interroger des matières déjà libérées
+   *  (erreur « isReady » dans la console en passant d'une foreuse à l'autre) et l'attente ne finissait jamais. */
+  async function compiler(objet, cible = null) {
+    const reste = surCible(() => renderer.compile(objet, camera, cible));
+    while (enCours && reste.size) {
+      for (const m of reste) { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) reste.delete(m); }
+      if (reste.size) await new Promise((r) => { setTimeout(r, 10); });
+    }
+  }
   /** Programmes qu'un objet o pas encore dans la scène demandera et que compile() ne couvre pas : profondeur des ombres
    *  (peau animée des personnages : variante propre) et passe des normales de l'occlusion ambiante (GTAO). Rendu de
    *  préparation sur une cible d'un pixel, o seul dessiné (les autres maillages mis hors calque le temps du rendu ; les
@@ -750,9 +760,10 @@ export function creerScene(conteneur, qualite) {
         let compile = null;
         try {
           prechaufferObjet(o);
-          compile = surCible(() => renderer.compileAsync(o, camera, scene));
+          compile = compiler(o, scene);
         } catch { /* compilé au premier rendu */ }
         try { await compile; } catch { /* compilé au premier rendu */ }
+        if (!enCours) return;
         // ses textures (parties visibles) envoyées à la carte graphique avant son arrivée, par petits paquets (tâches
         // de 8 ms au plus, valeur non validée) : l'image où il apparaît n'a plus à les envoyer toutes d'un coup
         const tex = new Set();
@@ -769,7 +780,7 @@ export function creerScene(conteneur, qualite) {
         return;
       }
       prepare = true;
-      try { await surCible(() => renderer.compileAsync(scene, camera)); } catch { /* compilé au premier rendu */ }
+      try { await compiler(scene); } catch { /* compilé au premier rendu */ }
       if (!enCours) return;
       try { rendre(0); } catch { /* l'image suivante réessaie */ }
       prepare = false;

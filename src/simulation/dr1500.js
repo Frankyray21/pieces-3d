@@ -593,7 +593,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   progres(1, 'Prête');
 
   const ETAPES = [
-    { titre: 'Mise en marche', texte: 'Groupe hydraulique en marche : la tête XBH monte à 900 tr/min, l\'eau de forage passe par la tige jusqu\'à la couronne diamantée.' },
+    { titre: 'Mise en marche', texte: 'L\'aide-foreur (helper) sort de l\'enceinte, ferme la porte et pousse le verrou. Voyant vert : le foreur démarre à la télécommande. La tête XBH monte à 900 tr/min ; l\'eau de forage passe par les tiges jusqu\'à la couronne diamantée.' },
     { titre: 'Forage : 1re course', texte: 'Le mandrin Boyles 12HH serre la tige ; le vérin d\'avance pousse la table et la tête le long du mât (course de 60 po, 1 524 mm). L\'eau ressort au collet, chargée de boue de roc.' },
     { titre: 'Reprise de course', texte: 'Rotation arrêtée. Le serre-tiges se ferme sur la tige, le mandrin s\'ouvre et la tête recule le long de la tige.' },
     { titre: 'Forage : 2e course', texte: 'Mandrin refermé, serre-tiges ouvert : la tête avance encore de 1 524 mm, jusqu\'au bout de la tige de 10 pi.' },
@@ -925,7 +925,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     mesures() {
       const fore = e.etape === 1 || e.etape === 3;
       return [
-        ['Profondeur', `${e.profondeur.toFixed(2)} m`],
+        ['Profondeur', `${e.profondeur.toFixed(2).replace('.', ',')} m`],
         ['Tiges', `${e.tiges}`],
         ['Rotation', `${Math.round(e.rpm)} tr/min`, e.visse > 0 && e.rpm > 0],
         ['Pénétration', fore ? `${Math.round(PENETRATION * 100)} cm/min` : '—', fore],

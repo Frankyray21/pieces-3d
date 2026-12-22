@@ -8,7 +8,7 @@
 // userData.step : étape d'une pièce ; stepOnly : montré à cette étape seulement ; stepTag : thème (« + » : à la demande).
 import { IN, T2, T15, T25, NQ, SIDE, CLEAR, SPLIT, XP, H_TOP, H_LOW, WALL, FRONT, ANGLE, TILT, SIN, COS, LIFT, W, HOOK, LUG, CHAIN } from '../../models/rack-tiges-dd/support.js';
 import { STEPS, RETENUE } from '../../models/rack-tiges-dd/installation.js';
-import { WALL_Z, FT5, rockAt, solAt, X_FACE, fromDeck, decor, place, DECK, SEC, DRILL } from './chantier.js';
+import { WALL_Z, FT5, rockAt, solAt, fromDeck, decor, place, DECK, SEC, DRILL } from './chantier.js';
 import { HOLE, BOLT, LEVER, TENDEUR, eyeBolt, hole, binder, hammerDrill, tournevis } from './outils.js';
 import { cote, pointille, arc, rayon, secteur, fleche, bande, polar } from './reperes.js';
 import { OEILLET } from './support.js';
@@ -83,7 +83,7 @@ export function P02(api) {
   };
 
   // ------------------------------------------------------------------ décor
-  const { rock, deck, cibles, front } = decor(api);
+  const { rock, deck, cibles } = decor(api);
   put('M', rock, [0, 0, 0], -1, { noLabel: true });
   put('S', deck, [0, 0, 0], -1, { noLabel: true });
 
@@ -205,12 +205,7 @@ export function P02(api) {
     .premultiply(new api.THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -TILT));
   lev.position.set(...W(-XP, HOOK - NIVEAU_SOUS_CROCHET, T2 / 2 + 0.0005));
   guide(lev, [5]);
-  // À cette étape, la caméra regarde le support de profil, depuis l'intérieur du front de taille : le massif s'efface alors.
-  const oeil = V(0, 0, 0);
-  for (const m of front) m.onBeforeRender = (_r, _s, cam) => { // repère du chantier : X au front de taille
-    m.worldToLocal(oeil.setFromMatrixPosition(cam.matrixWorld));
-    m.geometry.setDrawRange(0, lev.visible && oeil.x < X_FACE + 0.25 ? 0 : Infinity);
-  };
+  // À cette étape, la caméra regarde le support de profil, depuis l'intérieur du front de taille : le massif s'efface (ecorche).
   NIVEAU.lu = niveler(lev);
   const xg = -XP - 0.1; // repères d'angle du côté du niveau (à gauche du support, face au mur)
   guide(S.group(
@@ -462,7 +457,8 @@ export function P02(api) {
   for (const o of [drillPart, boltPart, rack, anchor, b, retenue]) anims.push(o.userData.stepAnim);
   anims.sort((x, y) => x.step - y.step).forEach((a) => a.update(1));
 
-  return { view: { dir: [0.95, 0.6, 1.2], steps: STEPS, stepsAuto: true, stepFlash: true, notes: NOTES, video: 'equipment/rack-tiges-dd/video/' } };
+  // La page s'ouvre sur l'installation finie, cadrée sur le support ; le montage par étapes se lance par son bouton.
+  return { view: { dir: [1.05, 0.42, 1], cadre: { min: [-1.75, -0.25, -0.75], max: [1.45, 3.05, 1.15] }, steps: STEPS, stepFlash: true, notes: NOTES, video: 'equipment/rack-tiges-dd/video/' } };
 }
 
 // Étiquettes posées dans la scène, à leur étape. kind : 'ok' (permis, vert), 'no' (limite ou interdit, rouge) ; tag : thème.

@@ -26,7 +26,8 @@ export const POINTS_INSPECTION = [
     t: { fr: 'Moteur diesel : huile, liquide de refroidissement, courroies', en: 'Diesel engine: oil, coolant, belts' },
     ok: { fr: 'Jauge d’huile au bon niveau, liquide de refroidissement visible au hublot, courroies sans effilochage.', en: 'Oil dipstick at the right level, coolant visible in the sight glass, belts not frayed.' },
     ko: { fr: 'Courroie du moteur effilochée et entaillée ; traces de liquide de refroidissement sous le radiateur.', en: 'Engine belt frayed and cut; coolant traces under the radiator.' } },
-  { id: 'cable', ou: [-3.9, 1.5, 0], vue: [-6.0, 2.2, 1.6], page: 156,
+  // critique : conducteur de 600 V à nu
+  { id: 'cable', ou: [-3.9, 1.5, 0], vue: [-6.0, 2.2, 1.6], page: 156, critique: true,
     t: { fr: 'Enrouleur et câble traînant 600 V', en: 'Cable reel and 600 V trailing cable' },
     ok: { fr: 'Gaine du câble intacte, fiche propre et fermée, enrouleur sans jeu.', en: 'Cable jacket intact, plug clean and closed, reel without play.' },
     ko: { fr: 'Gaine du câble écrasée et entaillée jusqu’au conducteur près de la fiche.', en: 'Cable jacket crushed and cut down to the conductor near the plug.' } },
@@ -41,11 +42,13 @@ export const POINTS_INSPECTION = [
     t: { fr: 'Arrêts d’urgence et mise à la terre 600 V', en: 'Emergency stops and 600 V ground check' },
     ok: { fr: 'Chaque arrêt d’urgence coupe la machine au test ; le contrôle de mise à la terre passe.', en: 'Each emergency stop shuts the rig down when tested; the ground check passes.' },
     ko: { fr: 'L’arrêt d’urgence avant gauche ne coupe pas la pompe au test.', en: 'The front left emergency stop does not stop the pump when tested.' } },
-  { id: 'avance', part: ['8'], vue: [6.4, 2.4, 2.2], page: 156,
+  // critique : garde-fou manquant (p. 39, § 2.5.1 : utilisation sans garde-fou dangereuse, à vérifier avant chaque utilisation)
+  { id: 'avance', part: ['8'], vue: [6.4, 2.4, 2.2], page: 156, critique: true,
     t: { fr: 'Avance, carrousel et tête de rotation', en: 'Feed, carousel and rotation head' },
     ok: { fr: 'Aucune fixation desserrée, mâchoires du guide-mèche peu usées, pas de fuite à la tête, caches en place.', en: 'No loose fasteners, centralizer jaws lightly worn, no leak at the head, guards in place.' },
     ko: { fr: 'Fuite d’huile à l’entraînement supérieur ; un cache de protection du joint manque.', en: 'Oil leak at the top drive; a joint guard is missing.' } },
-  { id: 'air-eau', ou: [-0.2, 0.9, -1.0], vue: [-0.5, 1.4, -2.4], page: 170,
+  // critique : l'anti-fouettement est un des dispositifs de protection de la p. 40
+  { id: 'air-eau', ou: [-0.2, 0.9, -1.0], vue: [-0.5, 1.4, -2.4], page: 170, critique: true,
     t: { fr: 'Raccords d’air et d’eau, anti-fouettement', en: 'Air and water connections, whip checks' },
     ok: { fr: 'Raccords serrés, dispositifs anti-fouettement en place sur le flexible d’air.', en: 'Fittings tight, whip checks in place on the air hose.' },
     ko: { fr: 'Le dispositif anti-fouettement manque sur le flexible d’air de la mine.', en: 'The whip check is missing on the mine air hose.' } },
@@ -112,37 +115,56 @@ const TEXTE_SWING = {
 const MANOEUVRES = new Set(['stage2', 'axe-encombre', 'bras-ouvrir', 'bras-guide', 'bras-lie', 'bras-td', 'td-bras', 'stage1',
   'alveole', 'fourche', 'car-bras', 'car-pinces', 'plaque-rot', 'vis-libre', 'pinces-chute']);
 
+// Champs d'une faute pour le bilan (bilan.js) : page, celle du manuel de l'utilisateur ; geste, ce qu'il fallait faire,
+// quand le texte de la faute ne le dit pas déjà (repris des étapes et des messages du pilote et du train de tiges). Un
+// refus porte le sien : le message affiché au moment de la commande (événement « verrou », ev.refus).
+
 // Fautes communes aux scénarios de forage.
 const F = {
   // le pilote refuse le mouvement (rien ne bouge) : c'est la commande qui est fautive
-  matTrain: { id: 'mat-train', pts: 30, critique: true, evt: 'mat-train',
+  matTrain: { id: 'mat-train', pts: 30, critique: true, evt: 'mat-train', page: 171,
+    geste: e('Remonter d’abord le train de tiges ; ensuite seulement, bouger le mât, le porteur ou les stabilisateurs.', 'Pull the drill string first; only then move the mast, the carrier or the outriggers.'),
     t: e('Commande du mât, du porteur ou des stabilisateurs avec le train dans le trou : le mât reste en place pendant le forage (p. 171, Remarque de 4.4.8)', 'Mast, carrier or outrigger command with the string in the hole: the mast stays set while drilling (p. 171, note to 4.4.8)') },
-  estop: { id: 'estop', pts: 10, evt: 'estop', t: e('Arrêt d’urgence sans danger : il sert en cas d’urgence (p. 44, 2.6.1)', 'Emergency stop with no danger: it is for emergencies (p. 44, 2.6.1)') },
+  estop: { id: 'estop', pts: 10, evt: 'estop', page: 44, t: e('Arrêt d’urgence sans danger : il sert en cas d’urgence (p. 44, 2.6.1)', 'Emergency stop with no danger: it is for emergencies (p. 44, 2.6.1)'),
+    geste: e('Sans danger, relâcher les manettes et désactiver Drill Lock.', 'With no danger, release the joysticks and turn Drill Lock off.') },
   // eau ouverte sans air vers le marteau (p. 217 : toujours activer l'air avant de mettre la pompe à eau en marche)
-  eauAvantAir: { id: 'eau-avant-air', pts: 10, evt: 'eau-avant-air',
+  eauAvantAir: { id: 'eau-avant-air', pts: 10, evt: 'eau-avant-air', page: 217,
     t: e('Eau ouverte avant l’air : toujours activer l’air d’abord (p. 217)', 'Water turned on before the air: always turn the air on first (p. 217)') },
-  eauAir: { id: 'eau-air', pts: 10, evt: 'eau-air',
+  eauAir: { id: 'eau-air', pts: 10, evt: 'eau-air', page: 204,
     t: e('Air coupé avant l’eau : toujours couper l’eau d’abord (p. 204, étape 3)', 'Air cut before the water: always cut the water first (p. 204, step 3)') },
-  airTot: { id: 'air-tot', pts: 10, evt: 'air-tot',
+  aSec: { id: 'a-sec', pts: 15, evt: 'a-sec', page: 217,
+    t: e('Foré à sec, sans eau : la poussière de silice est dangereuse à respirer (p. 77-78)', 'Drilled dry, without water: silica dust is dangerous to breathe (p. 77-78)'),
+    geste: e('Ouvrir l’eau (Water) après l’air et régler son débit (Water Flow Increase) avant de forer.', 'Turn on the water (Water) after the air and set its flow (Water Flow Increase) before drilling.') },
+  tropPoids: { id: 'trop-poids', pts: 10, evt: 'trop-poids', page: 233,
+    t: e('Foré avec plus du double de la charge conseillée sur le taillant (p. 184 ; p. 233, étape 10)', 'Drilled with more than twice the recommended load on the bit (p. 184; p. 233, step 10)'),
+    geste: e('Forage manuel, couche Pulldown/Holdback : baisser l’abaissement (Pulldown Decrease) ; plus de poids n’avance presque pas plus vite.', 'Manual Drilling, Pulldown/Holdback layer: lower the pulldown (Pulldown Decrease); more weight hardly drills faster.') },
+  airTot: { id: 'air-tot', pts: 10, evt: 'air-tot', page: 233,
     t: e('Air de forage avant le collier de roche : amorcer à l’air de collier (p. 233, étapes 5 et 11)', 'Drill air before the rock collar: collar with collar air (p. 233, steps 5 and 11)') },
-  guideOuvert: { id: 'guide-ouvert', pts: 15, evt: 'guide-ouvert',
+  guideOuvert: { id: 'guide-ouvert', pts: 15, evt: 'guide-ouvert', page: 232,
+    geste: e('Couche Glissement/Guide-mèche : fermer les mâchoires sur le marteau (Centralizer In) avant d’avancer.', 'Slip/Centralizer layer: close the jaws on the hammer (Centralizer In) before feeding.'),
     t: e('Amorçage sans les mâchoires du guide-mèche fermées sur le marteau (p. 232, étape 3)', 'Collaring without the centralizer jaws closed on the hammer (p. 232, step 3)') },
-  jointLache: { id: 'joint-lache', pts: 15, evt: 'joint-lache',
+  jointLache: { id: 'joint-lache', pts: 15, evt: 'joint-lache', page: 203,
+    geste: e('Serrer le joint avec Makeup avant de reprendre le forage.', 'Tighten the joint with Makeup before drilling again.'),
     t: e('Forage avec un joint fileté pas serré (p. 203)', 'Drilling with a threaded joint not made up (p. 203)') },
-  chargee: { id: 'plaque-chargee', pts: 5, repete: true, max: 3, evt: 'plaque-chargee',
+  chargee: { id: 'plaque-chargee', pts: 5, repete: true, max: 3, evt: 'plaque-chargee', page: 202,
+    geste: e('Avance en marche arrière, un peu, puis Slip Out.', 'Feed reverse a little, then Slip Out.'),
     t: e('Plaque dégagée sous le poids du train : la soulager d’abord (p. 202, étape 14)', 'Slip plate released under the string weight: lift it off first (p. 202, step 14)') },
-  chute: { id: 'chute', pts: 20, repete: true, max: 2, evt: 'chute',
+  chute: { id: 'chute', pts: 20, repete: true, max: 2, evt: 'chute', page: 207,
+    geste: e('Visser d’abord la tête sur le train (Makeup), puis dégager la plaque.', 'Make up the head on the string first (Makeup), then release the plate.'),
     t: e('Plaque ouverte sans tête vissée : le train serait tombé dans le trou (p. 207, étapes 16 et 17)', 'Slip plate opened with the head not made up: the string would have dropped into the hole (p. 207, steps 16-17)') },
-  quartTour: { id: 'quart-tour', pts: 10, repete: true, max: 2, evt: 'quart-tour',
+  quartTour: { id: 'quart-tour', pts: 10, repete: true, max: 2, evt: 'quart-tour', page: 205,
+    geste: e('Tourner de 60 à 90° seulement, puis relâcher la manette.', 'Turn only 60 to 90°, then release the joystick.'),
     t: e('Rotation inverse de plus d’un quart de tour au cassage du joint (p. 205, étape 5)', 'More than a quarter turn of reverse rotation when breaking the joint (p. 205, step 5)') },
-  cannelure: { id: 'cannelure-avant', pts: 15, repete: true, max: 2, evt: 'cannelure-avant',
+  cannelure: { id: 'cannelure-avant', pts: 15, repete: true, max: 2, evt: 'cannelure-avant', page: 203,
+    geste: e('Désengager d’abord le piston cannelé (Spline Piston).', 'Disengage the spline piston first (Spline Piston).'),
     t: e('Rotation vers l’avant avec le piston cannelé engagé (p. 203)', 'Forward rotation with the spline piston engaged (p. 203)') },
   manoeuvre: { id: 'manoeuvre', pts: 3, repete: true, max: 5, evt: 'verrou', si: (c, ev) => MANOEUVRES.has(ev.cle),
     t: e('Manœuvre refusée : bras, pinces, carrousel ou plaque hors séquence', 'Refused move: arm, clamp, carousel or slip plate out of sequence') },
   // mât, haut de l'avance (tête de rotation, boucle de flexibles) ou porteur contre le toit (p. 155 : mât assez bas
   // pour dégager les obstacles aériens) ; une élinde supérieure calée au toit y appuie sans faute
   toit: { id: 'toit', pts: 20, repete: true, evt: 'collision', si: (c, ev) => ev.quoi === 'toit', page: 155,
-    t: e('Le mât a touché le toit', 'The mast hit the back (roof)') },
+    t: e('Le mât a touché le toit', 'The mast hit the back (roof)'),
+    geste: e('Arrêter, puis sortir l’avance (Feed Extend) pour abaisser le haut du mât. Pour le déplacement, le mât est couché sur son support (p. 161).', 'Stop, then extend the feed (Feed Extend) to lower the top of the mast. For tramming, the mast lies on its support (p. 161).') },
 };
 
 export const SCENARIOS = [
@@ -157,11 +179,12 @@ export const SCENARIOS = [
       { t: e('Rendre la liste de contrôle', 'Hand in the checklist'), ok: (c) => c.insp.rendu, page: 156 },
     ],
     fautes: [
-      // dispositif de sécurité défectueux non signalé : la machine ne doit pas être utilisée (p. 39, § 2.5.2)
-      { id: 'insp-manque-securite', pts: 25, repete: true, critique: true, evt: 'insp-manque', si: (c, ev) => !!ev.critique,
-        t: e('Dispositif de sécurité défectueux non signalé : ne pas utiliser la machine (p. 39, § 2.5.2)', 'Faulty safety device not reported: do not use the rig (p. 39, § 2.5.2)') },
-      { id: 'insp-manque', pts: 25, repete: true, evt: 'insp-manque', si: (c, ev) => !ev.critique,
-        t: e('Défaut non signalé : la machine ne doit pas être utilisée avec un défaut (p. 35) ; signaler à la maintenance (p. 250)', 'Defect not reported: the rig must not be used with a defect (p. 35); report to maintenance (p. 250)') },
+      // dispositif de sécurité ou garde-fou défectueux, câble de 600 V à nu : la machine ne doit pas être utilisée (p. 39,
+      // § 2.5.1 et 2.5.2 ; p. 155 : tous les éléments de la liste corrects avant de démarrer)
+      { id: 'insp-manque-securite', pts: 25, repete: true, critique: true, evt: 'insp-manque', page: 39, si: (c, ev) => !!ev.critique,
+        t: e('Défaut dangereux non signalé (dispositif de sécurité, garde-fou ou câble de 600 V) : ne pas démarrer la machine (p. 39 et 155)', 'Dangerous defect not reported (safety device, guard or 600 V cable): do not start the rig (p. 39 and 155)') },
+      { id: 'insp-manque', pts: 25, repete: true, evt: 'insp-manque', page: 35, si: (c, ev) => !ev.critique,
+        t: e('Défaut non signalé : ne pas démarrer la machine avec un défaut (p. 35 et 155) ; signaler à la maintenance (p. 250)', 'Defect not reported: do not start the rig with a defect (p. 35 and 155); report to maintenance (p. 250)') },
       { id: 'insp-faux', pts: 10, repete: true, page: 155, t: e('Point conforme signalé en défaut', 'OK point reported as defective'), evt: 'insp-faux' },
     ],
   },
@@ -189,9 +212,10 @@ export const SCENARIOS = [
       // p. 171 : ne pas arrêter le compresseur tous les jours par l'arrêt d'urgence (il l'abîme). Le test demandé
       // (p. 156) n'est pas fautif : la faute ne compte qu'une fois le test fait (réinitialisation déjà vue).
       { id: 'estop', pts: 10, evt: 'estop', si: (c, ev) => ev.compresseur && c.s.visite.has('reset-estop'), page: 171,
-        t: e('Arrêt d’urgence utilisé pour arrêter le compresseur sans danger (il l’abîme, p. 171)', 'Emergency stop used to stop the running compressor with no danger (it damages it, p. 171)') },
+        t: e('Arrêt d’urgence utilisé pour arrêter le compresseur sans danger (il l’abîme, p. 171)', 'Emergency stop used to stop the running compressor with no danger (it damages it, p. 171)'),
+        geste: e('Arrêter le compresseur avec son bouton : SYSTEM, couche Start, Compressor.', 'Stop the compressor with its own button: SYSTEM, Start layer, Compressor.') },
       // AVIS p. 152 (main.js : événement au démarrage du compresseur, vanne d'eau fermée)
-      { id: 'comp-sans-eau', pts: 10, evt: 'comp-sans-eau',
+      { id: 'comp-sans-eau', pts: 10, evt: 'comp-sans-eau', page: 152,
         t: e('Compresseur démarré sans l’eau de la mine : ouvrir l’alimentation en eau avant (AVIS p. 152)', 'Compressor started without mine water: open the water supply first (NOTICE p. 152)') },
     ],
   },
@@ -206,7 +230,7 @@ export const SCENARIOS = [
     // événements, ctx.quand) ; l'avertissement compte s'il suit la vérification (p. 161, étapes 4 puis 7)
     depart: 'transport', console: 'pret', zone: true,
     etapes: [
-      { t: e('Vérifier que la zone est exempte de personnes et d’obstacles (p. 161, étape 4 ; p. 39)', 'Check that the area is clear of people and obstacles (p. 161, step 4; p. 39)'), ok: (c) => !!c.zoneLibre, page: 161 },
+      { t: e('Vérifier que la zone est exempte de personnes et d’obstacles (p. 161, étape 4 ; p. 39), et le câble de 600 V déroulé, hors du passage des roues (p. 169, 228)', 'Check that the area is clear of people and obstacles (p. 161, step 4; p. 39), and that the 600 V cable is unwound and out of the way of the wheels (p. 169, 228)'), ok: (c) => !!c.zoneLibre, page: 161 },
       { t: e('Avertir avant de bouger : SYSTEM, couche Start, Horn (p. 125 ; p. 161, étape 7)', 'Warn before moving: SYSTEM, Start layer, Horn (p. 125; p. 161, step 7)'), ok: (c) => c.klaxon && (c.quand?.get('klaxon') ?? 0) > (c.zoneLibre || 0), page: 161 },
       { t: e('Passer en mode TRAM (touche Mode + manette gauche)', 'Select TRAM mode (Mode key + left joystick)'), ok: (c) => c.s.mode === 'tram', page: 124 },
       { t: e('Maintenir Tram Enable (bouton du bas de la manette gauche ou touche 5)', 'Hold Tram Enable (bottom button of the left joystick or key 5)'), ok: (c) => c.s.tramEnable, page: 138 },
@@ -216,8 +240,12 @@ export const SCENARIOS = [
     fautes: [
       // chaque départ (premier mouvement, ou reprise après au moins 3 s d'arrêt : pilote.js, événement 'depart') doit
       // être précédé d'un avertissement (p. 161, étapes 7-8) ; le manuel ne donne pas de délai depuis le klaxon
-      { id: 'sans-klaxon', pts: 25, repete: true, max: 2, page: 161, t: e('Départ sans avertir (Horn, p. 161, étape 7)', 'Moving off without warning (Horn, p. 161, step 7)'), evt: 'depart', si: (c) => !c.klaxonDepuisArret },
-      { id: 'paroi', pts: 20, page: 161, t: e('Contact avec la paroi de la galerie', 'Contact with the gallery wall'), evt: 'collision', si: (c, ev) => ev.quoi === 'paroi', repete: true },
+      { id: 'sans-klaxon', pts: 25, repete: true, max: 2, page: 161, t: e('Départ sans avertir (Horn, p. 161, étape 7)', 'Moving off without warning (Horn, p. 161, step 7)'), evt: 'depart', si: (c) => !c.klaxonDepuisArret,
+        geste: e('Avant chaque départ : SYSTEM, couche Start, Horn.', 'Before each start: SYSTEM, Start layer, Horn.') },
+      { id: 'paroi', pts: 20, page: 161, t: e('Contact avec la paroi de la galerie', 'Contact with the gallery wall'), evt: 'collision', si: (c, ev) => ev.quoi === 'paroi', repete: true,
+        geste: e('S’arrêter avant la paroi, s’en éloigner dans l’autre sens, braquer, puis repartir.', 'Stop before the wall, move away from it, steer, then go on.') },
+      { id: 'mat-dresse', pts: 40, page: 161, t: e('Déplacement avec le mât dressé (p. 161)', 'Tramming with the mast raised (p. 161)'), evt: 'mat-dresse',
+        geste: e('Coucher le mât sur son support avant de rouler : SETUP, couche Feed, Dump Down.', 'Lay the mast on its support before tramming: SETUP, Feed layer, Dump Down.') },
       F.toit,
       { id: 'verrou', pts: 5, t: e('Commande refusée par un verrouillage', 'Command refused by an interlock'), evt: 'verrou', repete: true, max: 3 },
     ],
@@ -255,32 +283,35 @@ export const SCENARIOS = [
         ok: (c) => ['stingUpL', 'stingUpR', 'stingDnL', 'stingDnR'].every((a) => c.contact(a)) && c.sol() < 0.03, page: 171 },
     ],
     fautes: [
-      { id: 'mat-avant-stab', pts: 20, t: e('Mât relevé avant d’abaisser les stabilisateurs', 'Mast raised before lowering the outriggers'), veille: (c) => c.v('tilt') < 70 * DEG && ['outL', 'outR', 'jackL', 'jackR'].some((b) => c.v(b) > 0.05) },
+      { id: 'mat-avant-stab', pts: 20, page: 140, t: e('Mât relevé avant d’abaisser les stabilisateurs', 'Mast raised before lowering the outriggers'),
+        geste: e('Couche Outrigger d’abord : stabilisateurs avant et arrière au sol, puis Dump Up.', 'Outrigger layer first: front and rear outriggers on the ground, then Dump Up.'), veille: (c) => c.v('tilt') < 70 * DEG && ['outL', 'outR', 'jackL', 'jackR'].some((b) => c.v(b) > 0.05) },
       F.toit,
-      { id: 'axe', pts: 15, page: 171, t: e('Axe de forage à plus de 30 cm du marquage (Mast Slide, p. 171, étape 1)', 'Drill axis more than 30 cm from the marking (Mast Slide, p. 171, step 1)'), fin: (c) => !c.surCible(0.3) },
-      { id: 'hors-verticale', pts: 15, page: 139, t: e('Mât hors de la verticale à la fin (Dump pas à 90° à 1,5° près)', 'Mast off vertical at the end (Dump not within 1.5° of 90°)'), fin: (c) => !matVertical(c) },
+      { id: 'axe', pts: 15, page: 171, t: e('Axe de forage à plus de 30 cm du marquage (Mast Slide, p. 171, étape 1)', 'Drill axis more than 30 cm from the marking (Mast Slide, p. 171, step 1)'), fin: (c) => !c.surCible(0.3),
+        geste: e('Ramener l’axe sur le marquage avec Mast Slide avant de poser le pied du mât.', 'Bring the axis back over the marking with Mast Slide before setting the mast foot down.') },
+      { id: 'hors-verticale', pts: 15, page: 139, t: e('Mât hors de la verticale à la fin (Dump pas à 90° à 1,5° près)', 'Mast off vertical at the end (Dump not within 1.5° of 90°)'), fin: (c) => !matVertical(c),
+        geste: e('Couche Feed : Dump Up ou Dump Down jusqu’à 90° à l’écran, puis relâcher.', 'Feed layer: Dump Up or Dump Down to 90° on the screen, then release.') },
       { id: 'verrou', pts: 5, t: e('Commande refusée par un verrouillage', 'Command refused by an interlock'), evt: 'verrou', repete: true, max: 3 },
     ],
   },
   {
     id: 'forer', page: 232, icone: '⛏',
     titre: e('Amorcer le trou et forer le marteau', 'Collar the hole and drill the hammer down'),
-    desc: e('Mât en place sur le trou, marteau rangé dans le centreur. Configurer le trou (profondeur prédéfinie, remise à zéro de la profondeur), puis procédure de forage manuel : guide-mèche fermé sur le marteau, air de collier et eau, avance lente jusqu’au roc, rotation lente jusqu’au collier de roche, puis air de forage et Drill Lock jusqu’en fin de course de l’avance.',
-      'Mast set over the hole, hammer stored in the centralizer. Configure the hole (preset depth, hole depth reset), then the manual drilling procedure: centralizer closed on the hammer, collar air and water, slow feed to the rock, slow rotation until a rock collar forms, then drill air and Drill Lock to the end of the feed stroke.'),
+    desc: e('Mât en place sur le trou, marteau rangé dans le centreur. Régler la profondeur prédéfinie, puis suivre la procédure de forage manuel : guide-mèche fermé sur le marteau, air de collier et eau, avance lente jusqu’au roc, remise à zéro de la profondeur du trou, rotation lente jusqu’au collier de roche, puis air de forage et Drill Lock jusqu’en fin de course de l’avance.',
+      'Mast set over the hole, hammer stored in the centralizer. Set the preset depth, then follow the manual drilling procedure: centralizer closed on the hammer, collar air and water, slow feed to the rock, hole depth reset, slow rotation until a rock collar forms, then drill air and Drill Lock to the end of the feed stroke.'),
     // presetCible : profondeur du trou à forer (pi), réglée dans Hole Configuration (p. 137 ; départ de la console à 40)
     depart: 'forage', console: 'pret', presetCible: 36,
     etapes: [
       // p. 137 : nommer le trou, définir la profondeur à forer (manette gauche : champ, puis valeur)
       { t: e('SYSTEM, couche Hole Configuration : régler Preset Depth à 36 pi (manette gauche)', 'SYSTEM, Hole Configuration layer: set Preset Depth to 36 ft (left joystick)'), ok: (c) => c.s.preset === c.def?.presetCible, page: 137 },
-      // p. 137 : avancer le foret au contact de la surface, puis Reset Hole Depth ; la profondeur affichée et la profondeur
-      // prédéfinie partent de là (train.js, origine)
-      { t: e('Reset Hole Depth : remettre la profondeur du trou à zéro (p. 137)', 'Reset Hole Depth: set the hole depth back to zero (p. 137)'), ok: (c) => c.s.visite.has('reset-hole-depth'), page: 137 },
       { t: e('Passer en mode DRILL', 'Select DRILL mode'), ok: (c) => c.s.mode === 'drill', page: 232 },
       { t: e('Couche Glissement/Guide-mèche : fermer les mâchoires sur le marteau (Centralizer In)', 'Slip/Centralizer layer: close the jaws on the hammer (Centralizer In)'), ok: (c) => c.e.guide < 0.008, page: 232 },
       { t: e('Activer le forage manuel (Manual Drilling)', 'Turn on Manual Drilling'), ok: (c) => c.s.manual, page: 233 },
       { t: e('Activer l’air de collier (Collar Air)', 'Turn on Collar Air'), ok: (c) => c.s.collar, page: 233 },
       { t: e('Ouvrir l’eau (Water)', 'Turn on the water (Water)'), ok: (c) => c.s.eau, page: 233 },
       { t: e('Avancer lentement jusqu’au roc : la percussion commence', 'Feed forward slowly to the rock: percussion starts'), ok: (c) => c.e.percussion || c.e.trou, page: 233 },
+      // p. 137 : avancer le foret au contact de la surface, puis Reset Hole Depth ; la profondeur affichée et la profondeur
+      // prédéfinie partent de là (train.js, origine). Remise à zéro faite avant le contact : elle est à refaire (resetAuRoc)
+      { t: e('Taillant au contact du roc : SYSTEM, couche Hole Configuration, Reset Hole Depth (p. 137)', 'Bit touching the rock: SYSTEM, Hole Configuration layer, Reset Hole Depth (p. 137)'), ok: (c) => c.e.resetAuRoc, page: 137 },
       { t: e('Tourner lentement en avançant jusqu’au collier de roche (25 cm)', 'Rotate slowly while feeding until a rock collar forms (25 cm)'), ok: (c) => c.e.collet, page: 233 },
       { t: e('Activer l’air de forage (Drill Air)', 'Turn on Drill Air'), ok: (c) => c.s.air, page: 233 },
       { t: e('Rotation et avance vers l’avant maintenues, puis Drill Lock', 'Hold rotation and feed forward, then Drill Lock'), ok: (c) => c.s.lock || c.vu('fin-course'), page: 233 },
@@ -293,7 +324,7 @@ export const SCENARIOS = [
       { t: e('Arrêter la rotation et rincer le trou : air maintenu, taillant décollé du fond', 'Stop rotation and flush the hole: air kept on, bit off bottom'), ok: (c) => c.e.trou && !c.e.surFond && Math.abs(c.e.rpm) < 1 && (c.s.air || c.s.collar), page: 200 },
       { t: e('Couper l’eau, puis l’air', 'Turn off the water, then the air'), ok: (c) => !c.s.eau && !c.s.air && !c.s.collar, page: 204 },
     ],
-    fautes: [F.guideOuvert, F.airTot, F.jointLache, F.eauAir, F.eauAvantAir, F.manoeuvre, F.matTrain, F.toit, F.estop],
+    fautes: [F.guideOuvert, F.airTot, F.aSec, F.tropPoids, F.jointLache, F.eauAir, F.eauAvantAir, F.manoeuvre, F.matTrain, F.toit, F.estop],
   },
   {
     id: 'ajouter', page: 200, icone: '🔩',
@@ -320,11 +351,12 @@ export const SCENARIOS = [
       { t: e('Drill Lock, puis forer jusqu’en fin de course', 'Drill Lock, then drill to the end of the stroke'), ok: (c) => c.vu('fin-course'), page: 234 },
       { t: e('Désactiver Drill Lock : l’avance recule pendant deux secondes', 'Turn Drill Lock off: the feed backs off for two seconds'), ok: (c) => !c.s.lock && c.apres('recul', 'fin-course') && c.train.E.recul === 0, page: 233 },
     ],
-    fautes: [F.chargee, F.chute, F.jointLache, F.cannelure, F.eauAir, F.eauAvantAir, F.manoeuvre, F.matTrain, F.toit, F.estop,
+    fautes: [F.chargee, F.chute, F.aSec, F.tropPoids, F.jointLache, F.cannelure, F.eauAir, F.eauAvantAir, F.manoeuvre, F.matTrain, F.toit, F.estop,
       // guidage jugé au début du vissage du raccordement final (tige 1 sur le marteau), pas après coup : les pinces,
       // bras sur l'axe, guident la tige pendant la descente et le vissage (p. 202, étapes 10 à 12) et ne s'ouvrent
       // complètement qu'à l'étape 13. État relu à l'événement (c.e date du pas précédent).
-      { id: 'sans-guidage', pts: 10, evt: 'engage',
+      { id: 'sans-guidage', pts: 10, evt: 'engage', page: 202,
+        geste: e('Bras sur l’axe, desserrer légèrement les pinces : elles guident la tige pendant la descente et le vissage.', 'Arm on the axis, loosen the clamp slightly: it guides the rod while lowering and making up.'),
         si: (c, ev) => { const x = c.train.etat(); return ev.item === 0 && ev.dessus === 1 && !(x.bras < 0.01 && x.pinceSur === 1 && x.pince === 'guide'); },
         t: e('Raccordement final vissé sans que les pinces guident la tige (p. 202, étapes 10 à 12)', 'Final connection made up without the clamp guiding the rod (p. 202, steps 10 to 12)') }],
   },
@@ -374,10 +406,12 @@ export const SCENARIOS = [
       { t: e('Redémarrer ce qui s’est arrêté et reprendre le forage (Drill Lock)', 'Restart what stopped and resume drilling (Drill Lock)'), ok: (c) => c.panne.corrigee && !c.s.alarmes.length && c.s.pompe && c.s.compresseur && c.s.air && c.s.eau && c.s.lock, page: 145 },
     ],
     fautes: [
-      { id: 'reset-avant', pts: 15, page: 130, t: e('Réinitialisation avant d’avoir corrigé la cause', 'Reset before the cause was corrected'), evt: 'reset-tot' },
+      { id: 'reset-avant', pts: 15, page: 130, t: e('Réinitialisation avant d’avoir corrigé la cause', 'Reset before the cause was corrected'), evt: 'reset-tot',
+        geste: e('Lire l’alarme (SYSTEM, couche Error), faire corriger la cause, puis Reset.', 'Read the alarm (SYSTEM, Error layer), have the cause corrected, then Reset.') },
       // un mauvais choix : 15 points ; le second (main.js : ev.n, nombre de mauvais choix) montre une cause devinée au
       // lieu d'être lue à l'écran : critique
-      { id: 'mauvaise-cause', pts: 15, page: 131, t: e('Mauvaise cause choisie', 'Wrong cause chosen'), evt: 'mauvaise-cause', si: (c, ev) => !(ev.n > 1) },
+      { id: 'mauvaise-cause', pts: 15, page: 131, t: e('Mauvaise cause choisie', 'Wrong cause chosen'), evt: 'mauvaise-cause', si: (c, ev) => !(ev.n > 1),
+        geste: e('Lire le numéro et le nom de l’alarme dans la couche Error avant de choisir.', 'Read the alarm number and name in the Error layer before choosing.') },
       { id: 'cause-devinee', pts: 15, critique: true, page: 130, evt: 'mauvaise-cause', si: (c, ev) => ev.n > 1,
         t: e('Cause devinée : lire l’alarme dans la couche Error (p. 130-134)', 'Cause guessed: read the alarm in the Error layer (p. 130-134)') },
       // reprise : air avant l'eau (p. 217) ; à l'arrêt, eau coupée avant l'air (p. 204)
@@ -403,8 +437,10 @@ export const SCENARIOS = [
     ],
     fautes: [
       // 4 s : délai du simulateur (le manuel n'en donne pas) ; arrêt immédiat en cas d'urgence (p. 44, 2.6.1)
-      { id: 'lent', pts: 40, critique: true, page: 39, t: e('Arrêt d’urgence trop tard (plus de 4 s) : personne ne doit être dans la zone de danger (p. 39, 44)', 'Emergency stop too late (more than 4 s): nobody may be in the danger zone (p. 39, 44)'), evt: 'intrusion-lente' },
-      { id: 'relache-tot', pts: 25, page: 46, t: e('Bouton relâché avant que la zone soit dégagée', 'Button released before the zone was clear'), evt: 'relache-tot' },
+      { id: 'lent', pts: 40, critique: true, page: 39, t: e('Arrêt d’urgence trop tard (plus de 4 s) : personne ne doit être dans la zone de danger (p. 39, 44)', 'Emergency stop too late (more than 4 s): nobody may be in the danger zone (p. 39, 44)'), evt: 'intrusion-lente',
+        geste: e('Bouton rouge (ou barre d’espace) dès qu’une personne entre dans la zone.', 'Red button (or space bar) as soon as a person enters the zone.') },
+      { id: 'relache-tot', pts: 25, page: 46, t: e('Bouton relâché avant que la zone soit dégagée', 'Button released before the zone was clear'), evt: 'relache-tot',
+        geste: e('Attendre que la personne soit sortie de la zone, puis relâcher le bouton.', 'Wait until the person has left the zone, then release the button.') },
       // arrêt d'urgence sans danger, avant que personne ne s'approche (p. 44, 46 : il sert en cas de danger)
       { ...F.estop, si: (c) => !c.intrusion.declenchee },
       F.matTrain,
@@ -418,7 +454,8 @@ export const IDS = SCENARIOS.map((x) => x.id);
 // danger de la foreuse pendant qu'elle fonctionne (manuel p. 39 et 159). Critique, comme « Machine commandée avec une
 // personne dans la zone » du simulateur RodBot.
 const COMMUNES = [
-  { id: 'operateur-zone', pts: 30, critique: true, evt: 'operateur-zone',
+  { id: 'operateur-zone', pts: 30, critique: true, evt: 'operateur-zone', page: 39,
+    geste: e('Rester à la télécommande, hors de la zone, tant que la foreuse fonctionne.', 'Stay at the remote, outside the zone, while the rig is running.'),
     t: e('Opérateur dans la zone de danger de la foreuse en marche (p. 39)', 'Operator in the danger zone of the running rig (p. 39)') },
 ];
 
@@ -428,15 +465,18 @@ export function creerPartie(def, ctx) {
   const p = {
     def, etape: 0, temps: 0, fautes: [], fini: false, reussi: false, abandon: false, note: 100, comptes: {}, arretCritique: null,
   };
-  // detail : id de l'objet en cause (point d'inspection, ev.id) ; page : page du manuel de la faute ; arretCritique :
-  // id de la faute critique qui clôt la partie (bilan, main.js)
+  // detail : id de l'objet en cause (point d'inspection, ev.id) ; page : page du manuel de la faute, sinon celle que
+  // cite le message du refus ; geste : ce qu'il fallait faire (message du refus, ou champ geste de la faute) ; etape :
+  // numéro de l'étape en cours, comme à l'écran ; arretCritique : id de la faute critique qui clôt la partie (bilan.js)
   const compter = (f, ev = {}) => {
     const n = (p.comptes[f.id] || 0) + 1;
     if (!f.repete && n > 1) return;
     if (f.max && n > f.max) return;
     p.comptes[f.id] = n;
     const critique = !!(f.critique || ev.critique);
-    p.fautes.push({ id: f.id, t: f.t, pts: f.pts, critique, temps: p.temps, page: f.page ?? null, detail: ev.id ?? null });
+    const geste = ev.refus ?? f.geste ?? null;
+    const cite = Number(/\bp\. ?(\d+)/.exec(ev.refus?.fr ?? '')?.[1]) || null;
+    p.fautes.push({ id: f.id, t: f.t, pts: f.pts, critique, temps: p.temps, etape: p.etape + 1, page: f.page ?? cite, geste, detail: ev.id ?? null });
     if (critique && !p.arretCritique) p.arretCritique = f.id;
     ctx.surFaute?.(f);
   };

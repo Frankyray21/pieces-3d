@@ -1,5 +1,5 @@
 // Page 13 : capot du châssis FA020 (repères 1 à 5 et 11) et capot de la table coulissante FA021 (6 à 10), dans le repère de la machine.
-import { S, THREE, PI, JAUNE, NOIR, fus, miroir, arrondi, rect, cercle, tole, boite, piano, pose, poignee, boulons } from './outils.js';
+import { JAUNE_CAPOTS, teinte, S, THREE, PI, JAUNE, NOIR, fus, miroir, arrondi, rect, cercle, tole, boite, piano, pose, poignee, boulons } from './outils.js';
 
 const E = 0.004;
 /** Bande de tôle pliée suivant un profil ouvert [z, y] (arrondi), extrudée de x0 à x1 ; trous exclus. */
@@ -24,21 +24,22 @@ function pan(pts, e = E, m = JAUNE) {
 const tubeC = (pts, c = 0.025, o = {}) => S.tube(pts, c / 2, NOIR, { seg: 60, radial: 12, tension: 0.12, ...o });
 
 export function P013(api) {
+  teinte(JAUNE_CAPOTS);
   const { part } = api;
   // ------------------------------------------------ capot du châssis FA020
   const XR = -0.8, XM = -0.285, XV = 0.52, YB = 0.845, YH = 1.262, ZL = 0.585, R = 0.16;
   // demi-section, du bord bas extérieur vers la charnière
   const sec = (z0, yb = YB) => [[ZL, yb], ...conge(ZL - R, YH - R, R, 0, PI / 2, 11), [z0, YH]];
-  const patte = (x) => tole('z', arrondi([[x - 0.045, YB + 0.03], [x + 0.045, YB + 0.03], [x + 0.024, YB - 0.055, 0.022], [x - 0.024, YB - 0.055, 0.022]], 0, 6), ZL + 0.0, 0.005, JAUNE, [[x, YB - 0.032, 0.009]]);
+  const patte = (x) => tole('z', arrondi([[x - 0.034, YB + 0.02], [x + 0.034, YB + 0.02], [x + 0.024, YB - 0.055, 0.022], [x - 0.024, YB - 0.055, 0.022]], 0, 6), ZL - 0.0023, 0.0038, JAUNE, [[x, YB - 0.032, 0.009]]);
   const avant = () => {
-    const o = [pli(sec(0.066), XM + 0.003, XV), patte(XM + 0.16)];
+    const o = [pli(sec(0.066), XM + 0.0015, XV), patte(XM + 0.16)];
     o.push(piano('x', XM + 0.03, XV - 0.03, YH + 0.006, 0.058, 0.006, 'darkSteel'), boite(XM + 0.02, XV - 0.02, YH + 0.0045, YH + 0.0065, 0.064, 0.09, 'darkSteel'), boite(XM + 0.02, XV - 0.02, YH + 0.0045, YH + 0.0065, 0.03, 0.052, 'darkSteel'));
     o.push(S.boltSet(Array.from({ length: 9 }, (_, i) => [XM + 0.06 + i * 0.085, YH + 0.0065, 0.078]), 0.005, 0.002, 'zinc', { head: 'button', washer: false }));
     o.push(pose(S.group(...poignee(0.15, 0.035, 0.0075)), [0.33, 1.01, ZL + 0.002]));
     return o;
   };
   const arriere = (echancre) => {
-    const o = [pli(sec(echancre ? 0.24 : 0.03), XR, XR + 0.2), pli(sec(0.03), XR + 0.2, XM - 0.003), patte(XR + 0.16)];
+    const o = [pli(sec(echancre ? 0.24 : 0.03), XR, XR + 0.2), pli(sec(0.03), XR + 0.2, XM - 0.0015), patte(XR + 0.16), pli(sec(0.03).map(([z, y]) => [z - 0.0045, y - 0.0045]), XM - 0.02, XM + 0.02, 0.003, 'rubber')];
     o.push(S.boltSet([[XR + 0.05, YH + 0.004, 0.3], [XM - 0.05, YH + 0.004, 0.06], [XR + 0.25, YH + 0.004, 0.06]], 0.008, 0.002, 'zinc', { head: 'button' }));
     return o;
   };
@@ -57,19 +58,22 @@ export function P013(api) {
   part('8', fus(tole('y', dessus, YL, 0.005), tole('y', dessus.map(([x, z]) => [x, z]), YL - 0.012, 0.02), boite(X0 + 0.02, X1, YL, YT - 0.02, ZM - 0.002, ZM + 0.002),
     pan([[X0 + 0.02, YL, ZM], [X0 + 0.02, YT - 0.02, ZM], [X0 - 0.16, YL, ZM]]), S.boltSet([[1.2, YL + 0.0025, Z1 - 0.03], [1.8, YL + 0.0025, Z1 - 0.03]], 0.008, 0.002, 'zinc', { head: 'button' })), [0, 0.35, 0.18]);
   // 7 : jupe arrière inclinée, angle à facettes, flanc à échancrure avant
-  const xb = 0.7, yb = 1.213, o7 = [];
-  o7.push(pan([[X0, YL - 0.004, ZM], [xb, yb, ZM], [xb, yb, 0.2], [X0, YL - 0.004, Z1 - 0.11]]));
-  const H7 = (k) => { const a = PI + (k / 6) * (-PI / 2); return [X0 + 0.125 + Math.cos(a) * 0.125, YL - 0.004, Z1 - 0.125 + Math.sin(-a) * 0.0 + Math.sin(PI - a) * 0.125]; };
-  const B7 = (k) => { const t = k / 6; return [xb + (1.17 - xb) * t, yb + (YS - yb) * t, 0.2 + (Z1 - 0.2) * Math.min(1, t * 1.02)]; };
-  for (let k = 0; k < 6; k++) o7.push(pan([H7(k), B7(k), B7(k + 1), H7(k + 1)]));
-  o7.push(tole('z', [[1.095, YL - 0.004], [1.17, YS], [1.64, YS], [1.64, YL - 0.05], [X1, YL - 0.05], [X1, YL - 0.004]], Z1, E), boulons([[1.22, YL - 0.05], [1.6, 1.22], [1.9, YL - 0.03]].map(([x, y]) => [x, y, Z1 + 0.002]), 0.007, 'z'));
+  // (page 13 : les plis de l'angle partent de l'arc du dessus et se rejoignent au coin bas arrière ; le flanc suit d'une pièce)
+  const xb = 0.7, yb = 1.213, o7 = [], A7 = [xb, yb, Z1 - 0.012], NP = 7;
+  const H7 = (k) => { const a = PI - (k / NP) * (PI / 2); return [X0 + 0.125 + Math.cos(a) * 0.125, YL - 0.004, Z1 - 0.125 + Math.sin(a) * 0.125]; };
+  o7.push(pan([[X0, YL - 0.004, ZM], [xb, yb, ZM], A7, H7(0)]));
+  for (let k = 0; k < NP; k++) o7.push(pan([H7(k), A7, H7(k + 1)]));
+  o7.push(pan([H7(NP), A7, [1.02, YS, Z1], [1.075, YS, Z1]]));
+  o7.push(tole('z', [[1.095, YL - 0.004], [1.075, YS], [1.64, YS], [1.64, YL - 0.05], [X1, YL - 0.05], [X1, YL - 0.004]], Z1 - E / 2, E), boulons([[1.15, YL - 0.05], [1.6, 1.22], [1.9, YL - 0.03]].map(([x, y]) => [x, y, Z1 + 0.0005]), 0.007, 'z'));
+  // bord bas tombé (pli de raidissement) le long de la jupe et du flanc
+  o7.push(boite(xb, xb + 0.004, yb - 0.018, yb, ZM, Z1 - 0.014), boite(1.075, 1.64, YS, YS + 0.004, Z1 - 0.022, Z1 - 0.001), S.weld([[X0 + 0.004, YL - 0.008, ZM + 0.02], [X0 + 0.004, YL - 0.008, Z1 - 0.13]], 0.004, JAUNE));
   part('7', fus(o7), [-0.15, 0, 0.55]);
   // 6 : haut capot, arête arrondie, retour arrière incliné
   const s6 = [[ZM, YT], ...conge(Z0 + r2, YT - r2, r2, PI / 2, PI, 10), [Z0, YS + 0.02]].reverse().map(([z, y]) => [z, y]);
-  const o6 = [pli(s6.slice().reverse().map(([z, y]) => [z, y]), 1.0, X1), pan([[1.0, YT, ZM], [0.665, 1.215, ZM], [0.665, 1.215, Z0 + 0.04], [1.0, YT, Z0 + r2]])];
-  { // raccord des facettes entre la pente et le flanc
-    const c = conge(Z0 + r2, YT - r2, r2, PI / 2, PI, 6); for (let k = 0; k < 5; k++) o6.push(pan([[1.0, c[k][1], c[k][0]], [0.665 + 0.035 * k / 5, 1.215, Z0 + 0.04 - 0.008 * k], [0.665 + 0.035 * (k + 1) / 5, 1.215, Z0 + 0.04 - 0.008 * (k + 1)], [1.0, c[k + 1][1], c[k + 1][0]]]));
-    o6.push(pan([[1.0, YT - r2, Z0], [0.7, 1.215, Z0], [0.78, YS + 0.02, Z0], [1.0, YS + 0.02, Z0]]));
+  const A6 = [0.665, 1.215, Z0 + 0.008], o6 = [pli(s6.slice().reverse().map(([z, y]) => [z, y]), 1.0, X1), pan([[1.0, YT, ZM], [0.665, 1.215, ZM], A6, [1.0, YT, Z0 + r2]])];
+  { // plis de l'angle : de l'arête arrondie du dessus au coin bas arrière (page 13)
+    const c = conge(Z0 + r2, YT - r2, r2, PI / 2, PI, 8); for (let k = 0; k < 7; k++) o6.push(pan([[1.0, c[k][1], c[k][0]], A6, [1.0, c[k + 1][1], c[k + 1][0]]]));
+    o6.push(pan([[1.0, YT - r2, Z0], A6, [0.78, YS + 0.02, Z0], [1.0, YS + 0.02, Z0]]));
     o6.push(boite(1.12, 1.18, YT + 0.002, YT + 0.008, ZM - 0.03, ZM + 0.012, JAUNE, 0.002), S.boltSet([[1.05, YT + 0.003, Z0 + 0.13], [1.85, YT + 0.003, Z0 + 0.13]], 0.008, 0.002, 'zinc', { head: 'button' }));
   }
   part('6', fus(o6), [0, 0.35, -0.55]);
@@ -83,5 +87,6 @@ export function P013(api) {
   part('9', fus(o9), [0, 0, 0]);
   // 10 : plaque de fermeture avant de la table
   part('10', fus(tole('x', [[Z0 + 0.003, YS - 0.03], [Z1 - 0.003, YS - 0.03], [Z1 - 0.003, YL - 0.005], [ZM, YL - 0.005], [ZM, YT - 0.004], ...conge(Z0 + r2, YT - r2, r2 - 0.004, PI / 2, PI, 10)], X1 + 0.003, 0.004, JAUNE), boite(X1 - 0.02, X1 + 0.004, YS - 0.03, YL - 0.02, Z1 - 0.004, Z1), boite(X1 - 0.02, X1 + 0.004, YS - 0.03, YT - r2, Z0, Z0 + 0.004), boulons([[X1 + 0.005, 1.2, Z1 - 0.02], [X1 + 0.005, 1.3, Z0 + 0.02], [X1 + 0.005, 1.15, Z0 + 0.02]], 0.007, 'x')), [0.4, 0, 0]);
+  teinte(null);
   return { view: { dir: [-0.6, 0.65, 1] } };
 }

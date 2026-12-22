@@ -2,8 +2,8 @@
 // Chaque pièce porte son étape (userData.step) et son rang de pose (userData.seq) : le bouton « Montage » s'en sert.
 // opts.inPlace : le sous-assemblage est posé dans la vue d'ensemble, donc sans son morceau de sol.
 import { IN, FT, B66, P3, P8, S24, R24, L, W, SEC, DECK, Z0, Z1, MADRIERS, SOUTIENS, MARCHE, PLANCHES, SERREE, SECOND, planche, pose1, pose2, sol, appuis1, appuis2, appuisJonction } from './plan.js';
-import { bois, madrier, planche38, tringle, coins, tireFonds } from './bois.js';
-import { galerie, morceauSol, peinture, niche } from './roc.js';
+import { bois, madrier, planche38, tringle, coins, tireFonds, visBois } from './bois.js';
+import { galerie, morceauSol, peinture, niche, ecorcheMur } from './roc.js';
 import { barricade, armoire, extincteur, outils, pan, carte, supportTiges, grillage } from './materiel.js';
 import { ETAPES, NOTES } from './etapes.js';
 import { cotes } from './cotes.js';
@@ -94,19 +94,22 @@ function P12(api) {
 function P14(api, opts = {}) {
   const S = api.S, put = poseur(api), { z0, w, haut } = MARCHE, zc = z0 + w / 2, x4 = L + 4 * P8;
   terrain(api, opts, L - 0.3, L + 1.6, z0 - 0.4, z0 + w + 0.4);
-  const y1 = DECK - 2 * haut, dessus = (i, y, seq, ex) => put('1', bois(w - 0.002 * i, P8 - 0.004, P3, 2, [L + (i + 0.5) * P8, y - P3 / 2, zc], { arete: 0.005 }), ex, 14, { seq });
+  const y1 = DECK - 2 * haut, dessus = (i, y, seq, ex, l) => put('1', S.group(vis(i, y, l), bois(w - 0.002 * i, P8 - 0.004, P3, 2, [L + (i + 0.5) * P8, y - P3 / 2, zc], { pal: 'marche', arete: 0.005, lieu: [L + (i + 0.5) * P8, y, zc] })), ex, 14, { seq });
   // Module du bas : trois 3 × 8 à plat dans le gravier, quatre planches ; module du haut : trois 6 × 6, deux planches (p. 15).
   const appuisZ = (l) => [z0 + l / 2, zc, z0 + w - l / 2];
-  for (const z of appuisZ(P8)) put('2', bois(4 * P8 - 0.004, P8 - 0.003, P3, 0, [(L + x4) / 2, y1 - P3 * 1.5, z], { pal: 'bloc', arete: 0.004, sale: 0.9 }), [0.5, 0, 0], 14, { seq: 1 });
-  for (let i = 0; i < 4; i++) dessus(i, y1, 15 + i, [0.5, 0.35, 0]);
-  for (const z of appuisZ(B66)) put('6', bois(2 * P8 - 0.004, B66 - 0.003, B66, 0, [L + P8, y1 + B66 / 2, z], { pal: 'madrier', arete: 0.004 }), [0.25, 0.12, 0], 14, { seq: 31 });
-  for (let i = 0; i < 2; i++) dessus(i, y1 + haut, 45 + i, [0.25, 0.35, 0]);
+  // Deux vis par appui dans chaque planche de giron (p. 14), portées par la planche.
+  const vis = (i, y, l) => visBois(appuisZ(l).flatMap((z) => [-0.27, 0.27].map((d) => [L + (i + 0.5 + d + 0.05 * Math.sin(i * 7 + z * 9 + d)) * P8, y, z + 0.018 * Math.sin(z * 31 + i * 5 + d * 9), [0, 1, 0]])));
+  for (const z of appuisZ(P8)) put('2', bois(4 * P8 - 0.004, P8 - 0.003, P3, 0, [(L + x4) / 2, y1 - P3 * 1.5, z], { pal: 'marche', arete: 0.004, sale: 1.4 }), [0.5, 0, 0], 14, { seq: 1 });
+  for (let i = 0; i < 4; i++) dessus(i, y1, 15 + i, [0.5, 0.35, 0], P8);
+  for (const z of appuisZ(B66)) put('6', bois(2 * P8 - 0.004, B66 - 0.003, B66, 0, [L + P8, y1 + B66 / 2, z], { pal: 'marche', arete: 0.004, sale: 1.1 }), [0.25, 0.12, 0], 14, { seq: 31 });
+  for (let i = 0; i < 2; i++) dessus(i, y1 + haut, 45 + i, [0.25, 0.35, 0], B66);
   // Main courante parallèle à la pente, de chaque côté : contre le poteau du garde-corps en haut, sur son poteau en bas.
   const m = haut / (2 * P8), xp = L + 0.62, bout = L + 0.72, yh = (x) => DECK + 1.05 - m * (x - L);
   for (const s of [-1, 1]) {
     const z = s < 0 ? z0 - S24.t / 2 - 0.001 : z0 + w + S24.t / 2 + 0.001, ex = [0.5, 0, s * 0.3], pied = sol(xp, z) - 0.03;
-    put('4', tringle([xp, pied, z], [xp, yh(xp) - S24.w / Math.cos(Math.atan(m)) / 2 - 0.018, z], [0, 0, 1]), ex, 16, { seq: 0 });
-    put('5', tringle([L - 0.0, yh(L), z], [bout, yh(bout), z], [0, 0, 1]), [0.5, 0.25, s * 0.3], 16, { seq: 1 });
+    const face = z + (s * S24.t) / 2, n = [0, 0, s]; // vis du poteau dans le flanc du module, de la lisse dans les poteaux
+    put('4', S.group(tringle([xp, pied, z], [xp, yh(xp) - S24.w / Math.cos(Math.atan(m)) / 2 - 0.018, z], [0, 0, 1]), visBois([[-0.022, y1 - 0.03], [0.02, y1 - 0.055], [0.016, y1 - 0.115]].map(([d, y]) => [xp + d, y, face, n]))), ex, 16, { seq: 0 });
+    put('5', S.group(tringle([L - 0.0, yh(L), z], [bout, yh(bout), z], [0, 0, 1]), visBois([[0.018, 0.018], [0.03, -0.02]].map(([d, y]) => [L + d, yh(L + d) + y, face, n]))), [0.5, 0.25, s * 0.3], 16, { seq: 1 });
   }
   return { view: { dir: [1.3, 0.6, 0.9] } };
 }
@@ -117,12 +120,14 @@ function P16(api, opts = {}) {
   const xp = L + S24.t / 2, xl = L - S24.t / 2, h = 1.07, { z0, w } = MARCHE, za = z0 - S24.t - 0.004, zb = z0 + w + S24.t + 0.004, d = S24.w / 2;
   const pans = [[Z0, za, [Z0 + d, (Z0 + za) / 2, za - d]], [zb, Z1, [zb + d, Z1 - d]]];
   for (const [a, b, poteaux] of pans) {
-    for (const z of poteaux) put('1', tringle([xp, 0, z], [xp, DECK + h + 0.028, z], [1, 0, 0]), [0.35, 0.15, 0], 15, { seq: 0 });
-    put('2', tringle([xl, DECK + h - d, a], [xl, DECK + h - d, b], [1, 0, 0]), [0.7, 0.3, 0], 15, { seq: 2 });
-    put('3', tringle([xl, DECK + h / 2, a], [xl, DECK + h / 2, b], [1, 0, 0]), [0.56, 0.24, 0], 15, { seq: 3 });
-    put('4', tringle([L - R24.t / 2, DECK + R24.w / 2 + 0.001, a], [L - R24.t / 2, DECK + R24.w / 2 + 0.001, b], [1, 0, 0], { t: R24.t, w: R24.w, brut: true, pal: 'bloc' }), [0.42, 0.18, 0], 15, { seq: 4 });
+    // Trois vis au pied de chaque poteau, deux par croisement de lisse (p. 16).
+    const croix = (x, y, e) => visBois(poteaux.flatMap((z, i) => [[-0.02, e], [0.021, -e]].map(([u, v]) => [x, y + v + 0.004 * Math.sin(i * 5 + u * 90), z + u, [-1, 0, 0]])));
+    for (const z of poteaux) put('1', S.group(tringle([xp, 0, z], [xp, DECK + h + 0.028, z], [1, 0, 0]), visBois([[-0.02, 0.045], [0.02, 0.1], [-0.012, B66 + P3 / 2]].map(([u, y]) => [L + S24.t, y, z + u, [1, 0, 0]]))), [0.35, 0.15, 0], 15, { seq: 0 });
+    put('2', S.group(croix(L - S24.t, DECK + h - d, 0.022), tringle([xl, DECK + h - d, a], [xl, DECK + h - d, b], [1, 0, 0])), [0.7, 0.3, 0], 15, { seq: 2 });
+    put('3', S.group(croix(L - S24.t, DECK + h / 2, 0.022), tringle([xl, DECK + h / 2, a], [xl, DECK + h / 2, b], [1, 0, 0])), [0.56, 0.24, 0], 15, { seq: 3 });
+    put('4', S.group(croix(L - R24.t, DECK + R24.w / 2, 0.025), tringle([L - R24.t / 2, DECK + R24.w / 2 + 0.001, a], [L - R24.t / 2, DECK + R24.w / 2 + 0.001, b], [1, 0, 0], { t: R24.t, w: R24.w, brut: true, pal: 'marche' })), [0.42, 0.18, 0], 15, { seq: 4 });
   }
-  for (const s of [-1, 1]) put('6', grillage(S, s), [0, 0, 0.5 * s], 17, { noDrop: true });
+  for (const s of [-1, 1]) put('6', opts.inPlace ? ecorcheMur(grillage(S, s), s) : grillage(S, s), [0, 0, 0.5 * s], 17, { noDrop: true });
   return { view: { dir: [1.2, 0.8, 1] } };
 }
 function P17(api) {
@@ -182,7 +187,8 @@ function P02(api) {
   put('11', auSol(armoire(S), L + 3, 2.25, 0.05), [0.6, 0, 0], 0, { seq: 1 });
   put('12', auSol(extincteur(S), L + 3.65, 2.35, 0.5), [0.6, 0, 0], 0, { seq: 2 });
   for (const o of [...outils(S), ...cotes()]) api.add(o);
-  return { view: { dir: [1.05, 0.85, 1.2], steps: ETAPES, notes: NOTES } };
+  // Cadrage d'ouverture sur le plancher et ses marches : la galerie, la barricade et le matériel se voient en reculant.
+  return { view: { dir: [1.05, 0.85, 1.2], cadre: { min: [0.1, -0.35, Z0], max: [L + 0.9, 0.95, Z1] }, steps: ETAPES, notes: NOTES } };
 }
 
 export const refonte = { date: '2026-12-22', sources: 'procédure PRO-DD-ST-003 (19 pages, photos et textes), révision juillet 2026' };

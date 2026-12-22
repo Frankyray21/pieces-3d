@@ -126,6 +126,11 @@ export const P_ANTIBLOCAGE = (1200 * PSI) / BAR;
 // déblais et les chasse du trou (p. 186). Correspondance estimée (p. 254 : environ 12 l/min à 225 tr/min de la pompe ;
 // vitesse maximale non donnée).
 export const EAU_LPM_MAX = 20, EAU_LPM_MIN = 8;
+/** Longueur forée sans eau (m) avant de compter la faute « forage à sec » (choix du simulateur, pas du manuel). */
+const A_SEC = 0.05;
+/** Charge sur le taillant (N) comptée comme une faute : plus du double de celle conseillée à 24 bar (p. 184), gardée sur
+ *  A_SEC m forés. Choix du simulateur : le manuel dit « excessif », sans donner de seuil. */
+const TROP_DE_POIDS = 2 * CHARGE_CONSEILLEE.forage;
 // Eau injectée qui rend les déblais tout à fait foncés (l), et eau injectée par mètre foré au réglage par défaut
 // (44 %, environ 9 l/min pour environ 1 m/min) : estimées.
 const EAU_MOUILLE = 30, EAU_PAR_M = 9;
@@ -249,7 +254,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     cale: 0, cycleAntiblocage: false, appui: false, pAvance: 0,
     // Reset Hole Depth (p. 137) : profondeur réelle (m) prise pour zéro de la profondeur affichée, et dernier compte
     // de remises à zéro vu (s.resetProfondeur, eris.js ; null : pas encore lu)
-    origine: 0, resetVu: null,
+    origine: 0, resetVu: null, resetAuRoc: false, aSec: 0, tropPoids: 0,
   };
 
   const haut = (it) => it.y + it.L;
@@ -422,11 +427,12 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
   let uDecor = null;
   const profondeur = () => (E.trou ? Math.max(0, E.trou.sol - E.trou.fond) : 0);
   /** Reset Hole Depth (p. 137 : amener le foret au contact de la surface, puis remettre la profondeur du trou à zéro) :
-   * la profondeur affichée et la profondeur prédéfinie partent de la position du taillant à la remise à zéro. */
+   * la profondeur affichée et la profondeur prédéfinie partent de la position du taillant à la remise à zéro.
+   * resetAuRoc : la dernière remise à zéro a été faite taillant au roc (étape du scénario « Forer »). */
   function suivreReset(s) {
     const n = s.resetProfondeur || 0;
     if (E.resetVu === null) { E.resetVu = n; return; }
-    if (n !== E.resetVu) { E.resetVu = n; E.origine = profondeur(); }
+    if (n !== E.resetVu) { E.resetVu = n; E.origine = profondeur(); E.resetAuRoc = !!E.trou || E.surFond; }
   }
   const profondeurAffichee = () => Math.max(0, profondeur() - E.origine);
 
@@ -438,7 +444,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     const msg = t2(fr, en);
     E.refus.set(cle, msg);
     dire(msg);
-    emit({ type: 'verrou', msg, cle });
+    emit({ type: 'verrou', msg, cle, refus: { fr, en } });
     if (evt) emit({ type: evt });
   }
 
@@ -1046,6 +1052,20 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     E.trou.fond -= taux * (E.vitesse || 1) * dt;
     const p1 = profondeur();
     s.profondeurTotale = (s.profondeurTotale || 0) + (p1 - p0) / PI_M;
+    // trop de poids sur le taillant : couple de rotation en hausse, trou dévié (p. 184), foret usé (p. 233, étape 10)
+    if (E.charge > TROP_DE_POIDS) {
+      E.tropPoids += p1 - p0;
+      if (E.tropPoids > A_SEC) {
+        if (!E.fautes.has('trop-poids')) { E.fautes.add('trop-poids'); emit({ type: 'trop-poids' }); }
+        dire(t2('Beaucoup trop de poids sur le taillant : baisser l’abaissement (Pulldown Decrease). Charge conseillée : 10 500 N pour un marteau de 4 po à 24 bar (p. 184) ; plus de poids n’avance presque pas plus vite et use le foret (p. 233).', 'Far too much weight on the bit: lower the pulldown (Pulldown Decrease). Recommended load: 10,500 N for a 4 in hammer at 24 bar (p. 184); more weight hardly drills faster and wears the bit (p. 233).'));
+      }
+    }
+    // forage à sec (eau coupée ou débit à 0 %) : une quantité suffisante d'eau réduit la poussière (p. 217), dangereuse à
+    // respirer (p. 77 et 78, silice). Compté une fois, après A_SEC m forés sans eau : ouvrir l'eau en retard d'un
+    // instant n'est pas une faute.
+    if (qEau <= 0) E.aSec += p1 - p0;
+    if (E.aSec > A_SEC && !E.fautes.has('a-sec')) { E.fautes.add('a-sec'); emit({ type: 'a-sec' }); }
+    if (qEau <= 0 && E.aSec > A_SEC) dire(t2('Forage à sec : arrêter, ouvrir l’eau (Water) et régler son débit (p. 217). La poussière de silice est dangereuse à respirer (p. 77-78).', 'Dry drilling: stop, turn on the water (Water) and set its flow (p. 217). Silica dust is dangerous to breathe (p. 77-78).'));
     if (!E.trou.collet && p1 >= COLLET) { E.trou.collet = true; emit({ type: 'collet' }); }
     deblais(E.trou, p1 - p0, qEau, dt);
     // profondeur prédéfinie (p. 137) : le forage s'arrête et l'avance recule pendant deux secondes
@@ -1145,7 +1165,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       cale: 0, cycleAntiblocage: false, appui: false, pAvance: 0,
     // Reset Hole Depth (p. 137) : profondeur réelle (m) prise pour zéro de la profondeur affichée, et dernier compte
     // de remises à zéro vu (s.resetProfondeur, eris.js ; null : pas encore lu)
-    origine: 0, resetVu: null,
+    origine: 0, resetVu: null, resetAuRoc: false, aSec: 0, tropPoids: 0,
     });
     E.refus.clear();
     for (const it of items) { it.ang = 0; it.bas = null; if (it.kind === 'tige') { it.lieu = 'poche'; it.k = it.id - 1; it.y = RAMPE; } }
@@ -1201,7 +1221,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       plaqueSur: E.plaqueSur?.id ?? null, aligne: meplatsAlignes(aLaPlaque()), chargee: !!E.plaqueSur && haut(E.plaqueSur) < JOINT + LEVE,
       pince: E.o < SERRE ? 'serree' : E.o < OUVERT ? 'guide' : 'ouverte', pinceSur: E.pince?.id ?? null, o: E.o,
       bras: v('clamp') / CLAMP_STROKE, guide: E.c, spline: E.spline, stage: stage(), percussion: E.percussion,
-      profondeur: profondeur(), collet: !!E.trou?.collet, trou: !!E.trou, surFond: E.surFond,
+      profondeur: profondeur(), collet: !!E.trou?.collet, trou: !!E.trou, surFond: E.surFond, resetAuRoc: E.resetAuRoc,
       tigesTrou: dansLeTrou(), carrousel: items.filter((it) => it.lieu === 'poche').length, transfert: transfert(),
       alveolePleine: pleine(transfert()), marteauRange: chaine().includes(marteau) && marteau.y >= HAMMER_STOW - 0.01,
       rpm: E.rpm, taux: E.taux, recul: E.recul, ajuste: !!E.ajuste,

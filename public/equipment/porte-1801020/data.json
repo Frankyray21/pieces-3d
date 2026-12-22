@@ -72,7 +72,7 @@
   ],
   [
    "Estimation en acier (modèle)",
-   "environ 155 lb (70 kg), dont 43 lb pour le trépied"
+   "environ 155 lb (70 kg), dont 42 lb pour le trépied"
   ]
  ],
  "sheetTitles": {
@@ -88,7 +88,7 @@
    "sheets": [
     "P01"
    ],
-   "note": "Modèle 3D construit d'après le plan 1801020 (échelle 1:16) et le plan 15250402 du trépied. Cotes inscrites aux plans reprises telles quelles : 42 po de large, 88 3/8 po de haut, pieds de 36 po, joints des pentures à 13 1/8, 48 3/8 et 81 po du dessus des pieds, plaques de butée à 1/4 po de la face arrière du cadre. Tout le reste est relevé à l'échelle sur les tracés vectoriels du plan : tubes du cadre (1 1/2 po) et du battant (1 po), jeu de 1/2 po, grillage, anneaux, poignée, patte et formes de la barrure. Épaisseurs que le plan ne montre pas (plaque du loquet, patte : 1/4 po) estimées. Contrôle (node scripts/check-porte.mjs, 51 mesures) : le volume de matière du modèle est à 2 % de celui du plan. Les masses des cartouches (19,74 lb et 5,42 lb) correspondent à la densité par défaut de SolidWorks (1 g/cm³) : en acier, la porte pèserait environ 155 lb. La porte s'ouvre vers l'avant, du côté des pentures et du loquet : les plaques de butée sont derrière le battant. Peinte en noir (cadre, battant, grillage, trépied, butées et pentures), visserie zinguée et barrure à leur fini : couleur choisie pour le modèle, les plans n'en précisent pas. Les titres en majuscules sont ceux de la nomenclature ; les descriptions entre parenthèses décrivent la pièce d'après sa forme. Fichiers pour Unreal Engine : voir « Fonctionnement » et docs/porte-unreal.md.",
+   "note": "Modèle 3D construit d'après le plan 1801020 (échelle 1:16) et le plan 15250402 du trépied. Cotes inscrites aux plans reprises telles quelles : 42 po de large, 88 3/8 po de haut, pieds de 36 po, joints des pentures à 13 1/8, 48 3/8 et 81 po du dessus des pieds, plaques de butée à 1/4 po de la face arrière du cadre. Tout le reste est relevé à l'échelle sur les tracés vectoriels du plan : tubes du cadre (1 1/2 po) et du battant (1 po), jeu de 1/2 po, grillage, anneaux, poignée, patte et formes de la barrure. Épaisseurs que le plan ne montre pas (plaque du loquet, patte : 1/4 po) estimées. Contrôle (node scripts/check-porte.mjs, 51 mesures) : le volume de matière du modèle est à 1 % de celui du plan. Les masses des cartouches (19,74 lb et 5,42 lb) correspondent à la densité par défaut de SolidWorks (1 g/cm³) : en acier, la porte pèserait environ 155 lb. La porte s'ouvre vers l'avant, du côté des pentures et du loquet : les plaques de butée sont derrière le battant. Peinte en noir (cadre, battant, grillage, trépied, butées et pentures), visserie zinguée, barrure à son fini avec boîtier rouge (photo de la cage) : couleur choisie pour le modèle, les plans n'en précisent pas. Les titres en majuscules sont ceux de la nomenclature ; les descriptions entre parenthèses décrivent la pièce d'après sa forme. Fichiers pour Unreal Engine : voir « Fonctionnement » et docs/porte-unreal.md.",
    "parts": [
     [
      "1",
@@ -133,7 +133,7 @@
      1,
      "BARRURE PORTE STM-1500 (verrou à coulisse et tête d'interverrouillage)",
      {
-      "note": "Le dessin porte le marquage « www.fortressinterlocks.com ». Coulisse, bouton et languette sur le battant ; tête et boîtier sur la patte du cadre. Formes simplifiées relevées sur le plan ; course de 1 po estimée d'après la lumière oblongue de la barre."
+      "note": "Le dessin porte le marquage « www.fortressinterlocks.com ». Coulisse, bouton et languette sur le battant ; tête et boîtier sur la patte du cadre. Contours relevés sur le plan, relief en profondeur supposé ; boîtier rouge terni d'après la photo de la cage ; course de 1 po estimée d'après la lumière oblongue de la barre."
      }
     ],
     [
@@ -190,7 +190,7 @@
    "sheets": [
     "P02"
    ],
-   "note": "Assemblage soudé d'après le plan 15250402 (échelle 1:10), cotes du plan : 42 po de large, douilles hautes de 7 3/8 po, à 17 1/4 po du bout des pieds, 1 1/2 po entre les deux plaques d'une douille, goussets à 9/16 po du bord du pied. Plaques de 3/8 po, pieds de 36 × 3 po et goussets en plat de 2 po à 45° relevés à l'échelle. Soudures d'angle de 1/8 po (symboles du plan), non montrées. Contrôle : le volume du modèle donne 5,43 lb à la densité du plan, pour 5,42 lb au cartouche ; en acier, environ 43 lb.",
+   "note": "Assemblage soudé d'après le plan 15250402 (échelle 1:10), cotes du plan : 42 po de large, douilles hautes de 7 3/8 po, à 17 1/4 po du bout des pieds, 1 1/2 po entre les deux plaques d'une douille, goussets à 9/16 po du bord du pied. Plaques de 3/8 po, pieds de 36 × 3 po et goussets en plat de 2 po à 45° relevés à l'échelle. Soudures d'angle de 1/8 po (symboles du plan), montrées des deux côtés. Contrôle : le volume du modèle donne 5,41 lb à la densité du plan, pour 5,42 lb au cartouche ; en acier, environ 42 lb.",
    "parts": [
     [
      "1",
@@ -207,7 +207,7 @@
      4,
      "PLAQUE (plaque de douille de 7 × 1 1/2 × 3/8 po, debout)",
      {
-      "note": "Deux par montant, à 1 1/2 po l'une de l'autre ; percées pour le boulon de 1/2 po (trou non modélisé)."
+      "note": "Deux par montant, à 1 1/2 po l'une de l'autre ; percées pour le boulon de 1/2 po."
      }
     ],
     [
@@ -272,7 +272,7 @@
      1,
      "BARRURE PORTE STM-1500 (verrou à coulisse et tête d'interverrouillage)",
      {
-      "note": "Le dessin porte le marquage « www.fortressinterlocks.com ». Coulisse, bouton et languette sur le battant ; tête et boîtier sur la patte du cadre. Formes simplifiées relevées sur le plan ; course de 1 po estimée d'après la lumière oblongue de la barre."
+      "note": "Le dessin porte le marquage « www.fortressinterlocks.com ». Coulisse, bouton et languette sur le battant ; tête et boîtier sur la patte du cadre. Contours relevés sur le plan, relief en profondeur supposé ; boîtier rouge terni d'après la photo de la cage ; course de 1 po estimée d'après la lumière oblongue de la barre."
      }
     ],
     [

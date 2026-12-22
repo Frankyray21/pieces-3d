@@ -10,7 +10,7 @@
 //   tige-axe, tige-prise, tige-rangee, cannelure, cannelure-avant, chute, plaque-chargee, air-tot, guide-ouvert,
 //   joint-lache, eau-air.
 import * as THREE from 'three';
-import { INTERLOCKS, driveStep, steerStep, groundClearance, appuiSupport, decalageAppui, CENTRE_APPUI, WHEEL_R, REEL_DRUM, RATIO, SPEEDS } from '../sim/du311-std.js';
+import { INTERLOCKS, driveStep, steerStep, groundClearance, matCouche, appuiSupport, decalageAppui, CENTRE_APPUI, WHEEL_R, REEL_DRUM, RATIO, SPEEDS } from '../sim/du311-std.js';
 import { FEED } from '../models/du311-std/feed.js';
 import { feedToMachine as fm } from '../models/du311-std/machine.js';
 import { GALERIE } from './scene.js';
@@ -366,7 +366,7 @@ export function creerPilote({ rig, plant, train, eris, model }) {
 
   function bloque(cmd, dir) {
     const r = INTERLOCKS.find((x) => x.cmd === cmd && (!x.dir || x.dir === dir) && x.when(v));
-    return r ? t2(r.msg, r.msgEn || r.msg) : '';
+    return r ? { fr: r.msg, en: r.msgEn || r.msg } : null;
   }
 
   let klaxonPrec = 0;
@@ -381,14 +381,18 @@ export function creerPilote({ rig, plant, train, eris, model }) {
   // temps depuis le dernier pas de translation (départ : premier mouvement, ou reprise après 3 s d'arrêt, p. 161)
   const ARRET_DEPART = 3;
   let arretTram = Infinity;
+  let roulaitDresse = false; // un événement « mat-dresse » par mât dressé, pas un par image
   // refus signalés : un événement « verrou » par appui (front montant), pas un par image
   let refusPrec = new Set(), refusCour = new Set();
   // message de l'arrêt d'une articulation en appui (sol, support du mât, toit), redit tant que la commande pousse :
   // [français, anglais], traduit à chaque affichage (la langue peut changer pendant l'appui)
   const msgContact = new Map();
-  function refuser(cle, msg) {
+  /** m : { fr, en } ; l'événement garde les deux langues (bilan de la partie, bilan.js). */
+  function refuser(cle, m) {
     refusCour.add(cle);
-    if (!refusPrec.has(cle)) { emit({ type: 'verrou', msg, cle }); dire(msg); }
+    if (refusPrec.has(cle)) return;
+    const msg = t2(m.fr, m.en);
+    emit({ type: 'verrou', msg, cle, refus: m }); dire(msg);
   }
   /** Message de l'appui d'une élinde : patin supérieur au toit, patin inférieur au sol. */
   const msgAppui = (a) => (a.startsWith('stingUp')
@@ -502,7 +506,7 @@ export function creerPilote({ rig, plant, train, eris, model }) {
       const cle = a === 'outL' || a === 'outR' ? 'outriggers' : a === 'jacks' ? 'jacks' : corps[0];
       if (!ok) continue;
       if (dansTrou && MAT.includes(a)) {
-        refuser('mat-train', t2('Train de tiges dans le trou : ne pas déplacer le mât, le porteur ni les stabilisateurs (remonter le train d’abord).', 'Drill string in the hole: do not move the mast, the carrier or the outriggers (pull the string first).'));
+        refuser('mat-train', { fr: 'Train de tiges dans le trou : ne pas déplacer le mât, le porteur ni les stabilisateurs (remonter le train d’abord).', en: 'Drill string in the hole: do not move the mast, the carrier or the outriggers (pull the string first).' });
         if (!refusPrec.has('mat-train')) emit({ type: 'mat-train', art: a });
         continue;
       }
@@ -532,9 +536,23 @@ export function creerPilote({ rig, plant, train, eris, model }) {
       const why = bloque('drive');
       if (why) refuser('il-drive', why);
       else if (dansTrou) {
-        refuser('mat-train', t2('Train de tiges dans le trou : déplacement interdit.', 'Drill string in the hole: tramming not allowed.'));
+        refuser('mat-train', { fr: 'Train de tiges dans le trou : déplacement interdit.', en: 'Drill string in the hole: tramming not allowed.' });
         if (!refusPrec.has('mat-train')) emit({ type: 'mat-train', art: 'drive' });
-      } else demandes.push({ fn: 'drive', s: drive * 0.3 });
+      } else if (!matCouche(v) && (ELINDES.some((a) => etat.contact.get(a) === 1) || groundClearance(rig, 'ext') < 0.003)) {
+        // élindes contre le toit ou le sol, ou pied du mât au sol : la foreuse est tenue en place
+        refuser('il-drive', { fr: 'Élindes ou pied du mât en appui : rentrer les élindes (SETUP, couche Stinger), relever le pied (Feed Retract) et coucher le mât sur son support avant de déplacer la foreuse (p. 161).',
+          en: 'Stingers or mast foot bearing: retract the stingers (SETUP, Stinger layer), raise the foot (Feed Retract) and lay the mast on its support before tramming (p. 161).' });
+      } else {
+        // p. 161 : pendant le déplacement, mât à l'horizontale, reposant sur son support. Le manuel ne décrit pas de
+        // verrouillage : la foreuse roule, avec un avertissement (et une faute dans le scénario « Déplacer »)
+        const dresse = !matCouche(v);
+        if (dresse) {
+          msg = t2('Mât dressé : pour se déplacer, le mât doit être à l’horizontale et reposer sur son support (p. 161).', 'Mast raised: to tram, the mast must be horizontal and rest on its support (p. 161).');
+          if (!roulaitDresse) emit({ type: 'mat-dresse' });
+        }
+        roulaitDresse = dresse;
+        demandes.push({ fn: 'drive', s: drive * 0.3 });
+      }
     }
 
     // train de tiges : avance, rotation, plaque coulissante, guide-mèche, bras, pinces, carrousel
@@ -748,14 +766,14 @@ export function creerPilote({ rig, plant, train, eris, model }) {
     return bouge;
   }
 
-  /** Conditions de la machine avant d'enfoncer le marteau (manuel 4.4.8) ; message si non prête. */
+  /** Conditions de la machine avant d'enfoncer le marteau (manuel 4.4.8) ; message { fr, en } si non prête, sinon null. */
   function pretAForer() {
-    if (['outL', 'outR', 'jackL', 'jackR'].some((b) => v(b) > 0.03)) return t2('Abaisser d’abord les stabilisateurs avant et arrière (mode SETUP, couche Outrigger).', 'Lower the front and rear outriggers first (SETUP mode, Outrigger layer).');
-    if (v('tilt') > 3 * DEG) return t2('Mât pas encore dressé : mode SETUP, couche Feed, Dump Up jusqu’à 90°.', 'Mast not upright: SETUP mode, Feed layer, Dump Up to 90°.');
+    if (['outL', 'outR', 'jackL', 'jackR'].some((b) => v(b) > 0.03)) return { fr: 'Abaisser d’abord les stabilisateurs avant et arrière (mode SETUP, couche Outrigger).', en: 'Lower the front and rear outriggers first (SETUP mode, Outrigger layer).' };
+    if (v('tilt') > 3 * DEG) return { fr: 'Mât pas encore dressé : mode SETUP, couche Feed, Dump Up jusqu’à 90°.', en: 'Mast not upright: SETUP mode, Feed layer, Dump Up to 90°.' };
     // le mât peut aller jusqu'à 15° au-delà de la verticale (p. 173), mais on ne fore qu'à 90° (± 3°)
-    if (v('tilt') < -3 * DEG) return t2('Mât au-delà de 90° : Dump Down jusqu’à 90°.', 'Mast past 90°: Dump Down to 90°.');
-    if (groundClearance(rig, 'ext') > 0.08) return t2('Pied du mât au-dessus du sol : Feed Extend jusqu’au contact du sol (manuel 4.4.8, étape 4).', 'Mast foot above the ground: Feed Extend until it touches the ground (manual 4.4.8, step 4).');
-    return '';
+    if (v('tilt') < -3 * DEG) return { fr: 'Mât au-delà de 90° : Dump Down jusqu’à 90°.', en: 'Mast past 90°: Dump Down to 90°.' };
+    if (groundClearance(rig, 'ext') > 0.08) return { fr: 'Pied du mât au-dessus du sol : Feed Extend jusqu’au contact du sol (manuel 4.4.8, étape 4).', en: 'Mast foot above the ground: Feed Extend until it touches the ground (manual 4.4.8, step 4).' };
+    return null;
   }
 
   // ---------------------------------------------------------------- pose
@@ -779,8 +797,10 @@ export function creerPilote({ rig, plant, train, eris, model }) {
   }
 
   return {
-    etat, pas, axeForage, emprise, poser, fonctionsAxe, pretAForer, hautMachine, hautElinde, patinHaut, jeuElinde, gardeToit,
+    etat, pas, axeForage, emprise, poser, fonctionsAxe, hautMachine, hautElinde, patinHaut, jeuElinde, gardeToit,
     poserAppui, oublierContacts, JEU_APPUI, ARRET_DEPART,
+    /** Message de pretAForer dans la langue de la page, '' si la machine est prête. */
+    pretAForer: () => { const m = pretAForer(); return m ? t2(m.fr, m.en) : ''; },
     /** Toit de la galerie maillée : hauteur (m) sous un point (x, z) du monde (decor.hauteurToit). */
     setToit: (f) => { hauteurToit = f; },
     on: (f) => ecouteurs.push(f),

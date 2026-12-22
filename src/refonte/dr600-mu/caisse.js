@@ -1,5 +1,5 @@
 // Pages 3 et 4 : compartiment moteur PA076 et pompe à eau KF40 (repère de la machine : -X arrière, +Z côté des portes).
-import { S, THREE, PI, V, JAUNE, NOIR, COFFRET, MOTEUR, NERVURE, FIL, fus, pose, miroir, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC,
+import { JAUNE_CAISSE, teinte, pastilles, S, THREE, PI, V, JAUNE, NOIR, COFFRET, MOTEUR, NERVURE, FIL, fus, pose, miroir, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC,
   boulon, boulons, axeY, cannele, embouti, grillage, piano, poignee, copie, ovale, chaine, visCreuse } from './outils.js';
 
 // Contour du flanc, relevé sur la couverture (voir RELEVE.md)
@@ -165,14 +165,25 @@ function phare() {
   for (const s of [-1, 1]) o.push(boite(s * 0.06 - 0.011, s * 0.06 + 0.011, -0.04, -0.02, -0.015, 0.003, 'darkSteel'), S.cyl(0.005, 0.008, 'zinc', { seg: 6, pos: [s * 0.06, -0.043, -0.006] }));
   return fus(o);
 }
-/** Coffret électrique : cuve, porte bordée, crémones et boutons (couverture), porte vers -X. */
+/** Coffret électrique (couverture) : cuve à rebord, joint de caoutchouc, porte pliée aux arêtes rondes, charnières du côté
+ *  donné (-1 : -Z), deux serrures quart de tour du côté opposé ; porte vers -X, face à XC. */
+const XC = -0.013;
 function coffret(l, h, p, cote) {
-  const o = [boite(0.012, p, 0, h, -l / 2, l / 2, COFFRET, 0.004), boite(-0.006, 0.01, 0.004, h - 0.004, -l / 2 + 0.003, l / 2 - 0.003, COFFRET, 0.004), boite(0.009, 0.0125, 0.008, h - 0.008, -l / 2 + 0.007, l / 2 - 0.007, 'rubber')];
+  const b = l / 2, o = [boite(0.022, p, 0.004, h - 0.004, -b + 0.004, b - 0.004, COFFRET, 0.004), boite(0.012, 0.024, 0, h, -b, b, COFFRET, 0.002)];
+  o.push(boite(0.0065, 0.0125, 0.003, h - 0.003, -b + 0.003, b - 0.003, 'rubber'), boite(XC, 0.007, 0.003, h - 0.003, -b + 0.003, b - 0.003, COFFRET, 0.0055), boite(-0.016, 0.03, h + 0.0005, h + 0.003, -b, b, COFFRET, 0.001));
+  for (const y of [0.09, h - 0.09]) o.push(cylE('y', y - 0.032, y + 0.032, 0.0075, -0.008, cote * (b + 0.002), NOIR, 14), boite(-0.0165, XC + 0.001, y - 0.024, y + 0.024, Math.min(cote * b, cote * (b - 0.026)), Math.max(cote * b, cote * (b - 0.026)), NOIR, 0.002));
+  for (const y of [0.121, 0.516]) o.push(serrure(y, -cote * (b - 0.034)));
   return o;
 }
-const bouton = (y, z, r = 0.012, m = 'black') => axeY([S.cyl(r * 1.25, 0.004, 'steel', { pos: [0, 0.002, 0] }), S.cyl(r, 0.014, m, { pos: [0, 0.01, 0] })], '-x', [-0.006, y, z]);
-const cremone = (y, z) => axeY([S.cyl(0.017, 0.006, NOIR, { pos: [0, 0.003, 0] }), S.at(S.box(0.022, 0.014, 0.05, NOIR, { r: 0.004 }), [0, 0.016, 0.012], [0.25, 0, 0])], '-x', [-0.006, y, z]);
-const paumelle = (y, z) => S.group(S.box(0.014, 0.045, 0.03, NOIR, { r: 0.003, pos: [-0.01, y, z] }), S.cyl(0.007, 0.06, 'darkSteel', { seg: 12, pos: [-0.018, y, z] }));
+/** Serrure quart de tour : écusson ovale noir, barillet, empreinte. */
+const serrure = (y, z) => S.group(tole('x', arrondi([[z - 0.015, y - 0.032], [z + 0.015, y - 0.032], [z + 0.015, y + 0.032], [z - 0.015, y + 0.032]], 0.0148, 8), XC - 0.0025, 0.005, NOIR), axeY([tour([[0, 0], [0.0125, 0], [0.0125, 0.009], [0.0108, 0.0115], [0.0075, 0.0115], [0.0075, 0.006], [0, 0.006]], NOIR, 'y', [0, 0, 0], 28), S.box(0.0035, 0.004, 0.011, 'steel', { pos: [0, 0.0075, 0] })], '-x', [XC - 0.005, y, z]));
+/** Porte-étiquette sous une commande : plaque noire rivée, deux traits d'inscription (texte absent du manuel). */
+const etiquette = (y, z) => S.group(boite(XC - 0.0016, XC, y - 0.044, y - 0.0215, z - 0.018, z + 0.018, 'black', 0.0006), ...[[-0.029, 0.022], [-0.0355, 0.014]].map(([d, w]) => boite(XC - 0.0019, XC - 0.0015, y + d - 0.0011, y + d + 0.0011, z - w / 2, z + w / 2, 'lightGrey')));
+const collerette = (c = 'zinc') => tour([[0.0095, 0], [0.0155, 0], [0.0158, 0.0012], [0.0145, 0.0052], [0.0125, 0.0062], [0.0095, 0.0062], [0.0095, 0]], c, 'y', [0, 0, 0], 32);
+/** Commandes de 22 mm : bouton affleurant, voyant à calotte, sélecteur à manette. */
+const bouton = (y, z, m = 'black') => S.group(etiquette(y, z), axeY([collerette(), tour([[0, 0.003], [0.0098, 0.003], [0.0098, 0.0086], [0.009, 0.0096], [0, 0.0088]], m, 'y', [0, 0, 0], 28)], '-x', [XC, y, z]));
+const voyant = (y, z, m = 'white') => S.group(etiquette(y, z), axeY([collerette('black'), tour([[0, 0.003], [0.0102, 0.003], [0.0102, 0.009], [0.0088, 0.0125], [0.005, 0.0148], [0, 0.0155]], m, 'y', [0, 0, 0], 28)], '-x', [XC, y, z]));
+const selecteur = (y, z, a = 0.6) => S.group(etiquette(y, z), axeY([collerette(), tour([[0, 0.003], [0.0105, 0.003], [0.0112, 0.006], [0.0104, 0.013], [0, 0.0135]], 'black', 'y', [0, 0, 0], 28), S.at(S.group(tole('x', [[-0.013, 0.012], [0.024, 0.012], [0.024, 0.02], [0.0205, 0.026], [-0.0095, 0.026], [-0.013, 0.021]], 0, 0.0095, 'black'), S.box(0.0022, 0.0006, 0.013, 'white', { pos: [0, 0.0262, 0.012] })), [0, 0, 0], [0, a, 0])], '-x', [XC, y, z]));
 
 /** Bras pivotant de l'écran, dessiné sur la couverture (page 1), sans repère dans la liste. */
 export function brasEcran() {
@@ -192,6 +203,7 @@ export function brasEcran() {
 let _e = null; const ECR = () => (_e ||= new THREE.MeshPhysicalMaterial({ name: 'verreEcran', color: 0x0b1218, roughness: 0.12, metalness: 0, clearcoat: 1 }));
 
 export function P003(api) {
+  teinte(JAUNE_CAISSE);
   const { part, sub } = api, J = JAUNE;
   // ------------------------------------------------ 1 caisse
   const c = [];
@@ -207,8 +219,11 @@ export function P003(api) {
   for (const s of [-1, 1]) c.push(S.weld([[XA, YP + 0.003, s * L2], [XP, YT + 0.004, s * L2], [XF, YT + 0.004, s * L2], [XT, 2.123, s * L2]], 0.007, J));
   // Cadre arrière : montants pliés (profil à gradins), linteau, seuil et traverse à mi-hauteur.
   for (const s of [-1, 1]) { const z = (a, b) => [Math.min(s * a, s * b), Math.max(s * a, s * b)]; c.push(boite(XA, XA + 0.04, 0.668, YP, ...z(L2 - 0.085, L2 - 0.003), J, 0.004), boite(XA - 0.012, XA, 0.74, 2.02, ...z(L2 - 0.1, L2 - 0.018), J, 0.004), boite(XA, XA + 0.06, 0.74, 2.0, ...z(L2 - 0.1, L2 - 0.085), J)); }
-  c.push(boite(XA, XA + 0.007, 2.0, YP, -L2 + 0.004, L2 - 0.004), boite(XA - 0.012, XA, 1.965, 2.02, -L2 + 0.1, L2 - 0.1, J, 0.004), boite(XA, XA + 0.06, 1.275, 1.31, -L2 + 0.09, L2 - 0.09, J, 0.003));
+  c.push(tole('x', rect(-L2 + 0.004, 2.0, L2 - 0.004, YP), XA + 0.0035, 0.007, J, [[0, 2.058, 0.031]]), bague(0.036, 0.031, XA - 0.003, XA + 0.001, J, 'x', [0, 2.058, 0]), boite(XA - 0.012, XA, 1.965, 2.02, -L2 + 0.1, L2 - 0.1, J, 0.004), boite(XA, XA + 0.06, 1.275, 1.31, -L2 + 0.09, L2 - 0.09, J, 0.003));
   c.push(tole('x', arrondi([[-L2 + 0.02, 0.668], [L2 - 0.02, 0.668], [L2 - 0.02, 0.76], [-L2 + 0.02, 0.76]], 0.004), XA + 0.004, 0.012, J, [[0, 0.715, 0.018], [-0.22, 0.73, 0.006], [0.22, 0.73, 0.006]]));
+  c.push(tole('x', arrondi([[-0.055, 0.66], [0.055, 0.66], [0.042, 0.742, 0.036], [-0.042, 0.742, 0.036]], 0, 8), XA - 0.002, 0.012, J, [[0, 0.704, 0.021]]));
+  for (const s of [-1, 1]) c.push(boite(XA + 0.012, XA + 0.018, 1.312, 1.964, Math.min(s * 0.655, s * 0.634), Math.max(s * 0.655, s * 0.634), J, 0.001), boite(XA - 0.0135, XA + 0.058, 0.742, 1.998, Math.min(s * 0.655, s * 0.6515), Math.max(s * 0.655, s * 0.6515), 'rubber'));
+  c.push(boite(XA + 0.012, XA + 0.018, 1.944, 1.966, -0.655, 0.655, J, 0.001));
   // Poutre d'attelage au bas arrière, plaques des crochets, fond et pentes
   c.push(boite(XA - 0.006, XA + 0.08, 0.57, 0.668, -0.68, 0.68, J, 0.006), pan(XA + 0.03, 0.655, -1.56, 0.354), boite(-1.56, -0.713, 0.35, 0.358, -L2 + 0.004, L2 - 0.004));
   // Paroi avant basse à découpes (page 3), pliée aux flancs
@@ -218,10 +233,17 @@ export function P003(api) {
   // Longerons intérieurs, plancher d'équipement haut, montants
   for (const s of [-1, 1]) c.push(boite(-1.55, -0.72, 0.355, 0.375, s * 0.3 - 0.03, s * 0.3 + 0.03, J, 0.003), boite(-0.8, -0.76, 0.355, 2.19, s * 0.7 - 0.02, s * 0.7 + 0.02, J, 0.002));
   c.push(boite(-0.76, -0.33, 1.29, 1.3, -L2 + 0.01, L2 - 0.01), boite(XA + 0.05, -1.86, 1.29, 1.3, -L2 + 0.03, L2 - 0.03));
-  // Vis de toit (perçages visibles) et platines de flanc
-  const vt = []; for (const x of [-1.85, -1.4, -0.55]) for (const z of [-0.62, 0.62]) vt.push([x, YT + 0.005, z], [x + 0.08, YT + 0.005, z * 0.95]);
-  c.push(S.boltSet(vt, 0.006, 0.004, 'darkSteel', { head: 'button', washer: false }));
-  c.push(boulons([[-0.45, 1.62], [-0.45, 1.85]].map(([x, y]) => [x, y, L2]), 0.006, 'z', 'darkSteel', 0.004));
+  // Toit : vis et perçages relevés sur la page 3 ; languettes des joints toit-flanc et arrière-flanc (page 2, vue A, et couverture).
+  const vt = [[-1.93, 0.696], [-1.809, 0.675], [-1.88, 0.48], [-1.809, 0.351], [-1.882, 0.059], [-1.807, 0.037], [-1.912, -0.71], [-0.777, -0.643], [-0.67, -0.735], [-0.605, -0.706], [-0.958, 0.037], [-0.962, 0.355], [-0.965, 0.676], [-0.783, 0.634], [-0.694, 0.733], [-0.618, 0.698]];
+  c.push(S.boltSet(vt.filter((_, i) => i % 3).map(([x, z]) => [x, YT + 0.005, z]), 0.0075, 0.003, 'zinc', { head: 'button', washer: true }), pastilles(vt.filter((_, i) => !(i % 3)).map(([x, z]) => [x, YT + 0.0052, z]), 0.0075));
+  { const k = Math.hypot(XT - XF, 2.118 - YT), e = Math.atan2(2.118 - YT, XT - XF), g = S.group(...[[0.29, 0.297], [0.68, 0.297], [0.64, 0.542], [0.66, 0.651], [0.65, -0.644], [0.65, -0.538]].map(([t, z]) => S.cyl(0.006, 0.0016, 'black', { seg: 12, pos: [t * k, 0.0042, z] }))); c.push(S.at(g, [XF, YT + 0.0015, 0], [0, 0, e])); }
+  for (const s of [-1, 1]) {
+    for (const x of [-1.7, -1.064, -0.436]) c.push(boite(x - 0.038, x + 0.038, YT - 0.006, YT + 0.0068, Math.min(s * (L2 - 0.012), s * (L2 + 0.0016)), Math.max(s * (L2 - 0.012), s * (L2 + 0.0016)), J, 0.001), ...[-1, 1].map((k) => S.weld([[x + k * 0.04, YT + 0.005, s * (L2 - 0.012)], [x + k * 0.04, YT + 0.005, s * L2]], 0.006, J)));
+    for (const y of [1.87, 0.79]) c.push(boite(XA - 0.0018, XA + 0.012, y - 0.04, y + 0.04, Math.min(s * (L2 - 0.012), s * (L2 + 0.0016)), Math.max(s * (L2 - 0.012), s * (L2 + 0.0016)), J, 0.001));
+    c.push(S.weld([[XA + 0.001, 0.74, s * (L2 - 0.001)], [XA + 0.001, YP - 0.01, s * (L2 - 0.001)]], 0.006, J));
+  }
+  // Flanc gauche : perçages du bras de l'écran et petits trous (page 2, vue A)
+  c.push(pastilles([[-0.497, 2.003], [-0.409, 2.003], [-0.489, 1.604], [-0.397, 1.604], [-0.497, 1.49], [-0.41, 1.49]].map(([x, y]) => [x, y, L2 + 0.0004]), 0.0068, 'z'), pastilles([[-0.733, 1.878], [-0.397, 1.878], [-0.733, 1.744], [-0.397, 1.744]].map(([x, y]) => [x, y, L2 + 0.0004]), 0.0034, 'z'));
   part('1', fus(c), [0, 0, 0]);
 
   // ------------------------------------------------ portes et panneaux
@@ -229,17 +251,18 @@ export function P003(api) {
   const porte = (x0, x1, charniere) => {
     const pts = [[x0, 1.142], [x1, 1.142], [x1, 2.05], [x0, 2.05]], g = charniere === 'g';
     const w = rect(x0 + (g ? 0.115 : 0.045), 1.2, x1 - (g ? 0.045 : 0.115), 1.985, 0.004);
-    const o = [embouti(pts, [0, g ? 0 : 0.045, 0, g ? 0.045 : 0], [0, g ? 0 : 0.032, 0.042, g ? 0.032 : 0], zp, H, J, [w]), grillage(rect(x0 + (g ? 0.105 : 0.035), 1.19, x1 - (g ? 0.035 : 0.105), 1.995), zp + H - 0.008, 0.0254, 0.0032)];
+    const o = [embouti(pts, [0, g ? 0 : 0.045, 0, g ? 0.045 : 0], [0, g ? 0 : 0.032, 0.042, g ? 0.032 : 0], zp, H, J, [w]), grillage(rect(x0 + (g ? 0.105 : 0.035), 1.19, x1 - (g ? 0.035 : 0.105), 1.995), zp + H - 0.009, 0.0254, 0.0038),
+      tole('z', rect(x0 + (g ? 0.1 : 0.03), 1.185, x1 - (g ? 0.03 : 0.1), 2.0, 0.004), zp + H - 0.0062, 0.0022, FIL, [rect(x0 + (g ? 0.1245 : 0.0545), 1.2095, x1 - (g ? 0.0545 : 0.1245), 1.9755, 0.008)])];
     const xc = g ? x0 + 0.03 : x1 - 0.03;
     o.push(piano('y', 1.16, 2.03, xc, zp + 0.007), boulons([1.2, 1.6, 2.0].map((y) => [g ? x0 + 0.012 : x1 - 0.012, y, zp + 0.004]), 0.008, 'z', 'darkSteel', 0.004));
     return o;
   };
   part('13', fus(porte(-2.055, -1.436, 'g'), S.box(0.012, 0.06, 0.02, NOIR, { r: 0.002, pos: [-1.442, 2.03, zp + 0.05] })), [0, 0.06, 0.5]);
-  part('14', fus(porte(-1.43, -0.862, 'd'), boite(-1.48, -1.4, 1.128, 1.2, zp + H + 0.001, zp + H + 0.007, NOIR, 0.002), S.cyl(0.012, 0.03, 'steel', { pos: [-1.44, 1.12, zp + 0.035], seg: 20 }), boite(-1.462, -1.418, 1.128, 1.133, zp + 0.01, zp + H + 0.007, NOIR)), [0, 0.06, 0.62]);
+  part('14', fus(porte(-1.43, -0.862, 'd'), tole('z', arrondi([[-1.48, 1.128], [-1.4, 1.128], [-1.4, 1.2, 0.014], [-1.48, 1.2, 0.014]], 0.002, 6), zp + H + 0.0035, 0.005, NOIR), boulons([[-1.463, 1.182, zp + H + 0.006], [-1.417, 1.182, zp + H + 0.006]], 0.006, 'z'), S.cyl(0.012, 0.03, 'steel', { pos: [-1.44, 1.12, zp + 0.035], seg: 20 }), boite(-1.462, -1.418, 1.128, 1.133, zp + 0.01, zp + H + 0.007, NOIR)), [0, 0.06, 0.62]);
   const bas = [[-2.085, 0.7], [-1.598, 0.425], [-0.855, 0.425], [-0.855, 1.138], [-2.085, 1.138]];
   const trouBas = [[-1.905, 0.78], [-1.52, 0.56], [-0.97, 0.56], [-0.97, 1.03], [-1.905, 1.03]];
   const gr = [[-1.86, 0.752], [-1.52, 0.552], [-0.962, 0.552], [-0.962, 1.038], [-1.86, 1.038]];
-  part('15', fus(embouti(bas, [0.045, 0.045, 0.045, 0, 0.045], [0.045, 0.045, 0.032, 0, 0.032], zp, H, J, [trouBas]), grillage(gr, zp + H - 0.008, 0.0254, 0.0032), boulons([[-2.066, 1.05], [-1.84, 0.585], [-1.2, 0.445], [-0.874, 0.52], [-0.874, 1.06]].map(([x, y]) => [x, y, zp + 0.004]), 0.009, 'z')), [0, -0.12, 0.5]);
+  part('15', fus(embouti(bas, [0.045, 0.045, 0.045, 0, 0.045], [0.045, 0.045, 0.032, 0, 0.032], zp, H, J, [trouBas]), grillage(gr, zp + H - 0.009, 0.0254, 0.0038), tole('z', [[-1.92, 0.768], [-1.527, 0.545], [-0.955, 0.545], [-0.955, 1.045], [-1.92, 1.045]], zp + H - 0.0062, 0.0022, FIL, [[[-1.8955, 0.786], [-1.518, 0.5695], [-0.9795, 0.5695], [-0.9795, 1.0205], [-1.8955, 1.0205]]]), boulons([[-2.066, 1.05], [-1.84, 0.585], [-1.2, 0.445], [-0.874, 0.52], [-0.874, 1.06]].map(([x, y]) => [x, y, zp + 0.004]), 0.009, 'z')), [0, -0.12, 0.5]);
   // Côté droit : trois panneaux pleins empilés ; articulation en tête des panneaux 10 et 12.
   const droit = (pts, br, ins, extra = []) => miroir(S.group(...[embouti(pts, br, ins, zp, H, J), extra].flat(3)));
   const vis = (l) => boulons(l.map(([x, y]) => [x, y, zp + 0.004]), 0.009, 'z');
@@ -282,12 +305,18 @@ export function P003(api) {
   part('38', S.at(fus(axeY([disque(0.04, 0, 0.012, 'steel'), tole('y', arrondi([[-0.075, -0.03], [0, -0.055], [0.075, -0.03], [0.075, 0.03], [0, 0.055], [-0.075, 0.03]], 0.016), 0.02, 0.016, NOIR), tour([[0, 0.026], [0.05, 0.028], [0.055, 0.05], [0.055, 0.11], [0, 0.11]], NOIR), boite(-0.056, 0.056, 0.108, 0.15, -0.056, 0.056, NOIR, 0.008), boite(-0.022, 0.022, 0.1, 0.15, -0.11, -0.05, NOIR, 0.004), S.cyl(0.012, 0.04, 'steel', { seg: 6, pos: [0, 0.165, -0.08] })], '-z')), [-1.365, 1.532, -0.155]), [0.35, 0.3, 0.6]);
 
   // ------------------------------------------------ coffrets électriques : façade arrière
-  const c8 = [coffret(0.665, 0.66, 0.29), bouton(0.5, -0.12, 0.013), cremone(0.44, -0.1), cremone(0.2, -0.1), bouton(0.32, -0.1, 0.008), bouton(0.1, -0.11, 0.012), boite(-0.009, -0.004, 0.44, 0.6, -0.29, -0.21, NOIR, 0.002), boite(-0.0105, -0.008, 0.455, 0.585, -0.276, -0.224, 'glass'), paumelle(0.12, 0.318), paumelle(0.56, 0.318), S.at(S.nameplate(0.09, 0.05), [-0.0062, 0.56, 0.08], [0, -PI / 2, 0])];
-  part('8', S.at(fus(c8), [XA + 0.05, 1.305, -0.336]), [-0.55, 0.45, -0.2]);
-  const c7 = [coffret(0.665, 0.66, 0.29), bouton(0.42, -0.22, 0.013), bouton(0.42, -0.14, 0.013), bouton(0.29, -0.22, 0.013), bouton(0.29, -0.12, 0.013, 'red'), cremone(0.2, -0.1), bouton(0.2, -0.22, 0.013, 'green'), bouton(0.1, -0.22, 0.013), bouton(0.1, -0.12, 0.013), S.at(S.nameplate(0.09, 0.05), [-0.0062, 0.56, 0.05], [0, -PI / 2, 0])];
-  part('7', S.at(fus(c7), [XA + 0.05, 1.305, 0.336]), [-0.55, 0.45, 0.2]);
+  // Commandes relevées sur la couverture, porte vue par transparence : 600 V, fenêtre de coupure et quatre commandes ; 24 V, huit.
+  const h8 = 0.636, fen = [boite(XC - 0.006, XC, 0.42, 0.588, -0.296, -0.208, NOIR, 0.003), boite(XC - 0.0075, XC - 0.0045, 0.438, 0.57, -0.28, -0.224, ECR(), 0.001), ...[[0.429, -0.288], [0.429, -0.216], [0.579, -0.288], [0.579, -0.216]].map(([y, z]) => S.cyl(0.0032, 0.0016, 'zinc', { axis: 'x', seg: 12, pos: [XC - 0.0066, y, z] }))];
+  const c8 = [coffret(0.64, h8, 0.29, -1), fen, selecteur(0.384, 0.0, 0.7), voyant(0.288, -0.03, 'white'), selecteur(0.196, 0.0, -0.6), bouton(0.092, -0.02), S.at(S.nameplate(0.07, 0.038), [XC - 0.0002, 0.575, 0.12], [0, -PI / 2, 0])];
+  part('8', S.at(fus(c8), [XA + 0.05, 1.305, -0.3255]), [-0.55, 0.45, -0.2]);
+  const c7 = [coffret(0.64, h8, 0.29, 1), voyant(0.4, -0.262), voyant(0.4, -0.196), bouton(0.29, -0.222, 'green'), bouton(0.29, -0.075, 'red'), voyant(0.18, -0.222, 'green'), selecteur(0.18, -0.07, 0.7), bouton(0.072, -0.222), bouton(0.072, -0.075), S.at(S.nameplate(0.07, 0.038), [XC - 0.0002, 0.575, 0.1], [0, -PI / 2, 0])];
+  part('7', S.at(fus(c7), [XA + 0.05, 1.305, 0.3255]), [-0.55, 0.45, 0.2]);
   // 30 prise 600 V : boîtier et embase ronde à broches qui dépasse par la découpe du panneau 44
-  const pr = [boite(0.03, 0.17, 0, 0.42, -0.1, 0.1, COFFRET, 0.004), axeY([bague(0.062, 0.05, -0.02, 0.07, COFFRET), bague(0.066, 0.05, 0.062, 0.076, COFFRET), disque(0.05, 0.0, 0.03, 'plastic'), ...rosace(3, 0.026, ([x, z]) => S.cyl(0.0065, 0.045, 'brass', { seg: 12, pos: [x, 0.045, z] })), S.box(0.02, 0.05, 0.008, 'brass', { pos: [0, 0.045, 0] })], '-x', [0.03, 0.2, 0])];
+  const pr = [boite(0.03, 0.17, 0, 0.42, -0.1, 0.1, COFFRET, 0.004), axeY([
+    tole('y', arrondi([[-0.078, -0.078], [0.078, -0.078], [0.078, 0.078], [-0.078, 0.078]], 0.014, 5), 0.005, 0.01, 'castAlu', [[0, 0, 0.05]]), ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => S.bolt(0.008, 0, 'zinc', { pos: [a * 0.064, 0.01, b * 0.064] })),
+    tour([[0.0535, 0], [0.066, 0], [0.066, 0.016], [0.0605, 0.023], [0.0605, 0.062], [0.0645, 0.065], [0.0645, 0.075], [0.0605, 0.078], [0.0605, 0.104], [0.066, 0.108], [0.066, 0.12], [0.063, 0.124], [0.0565, 0.124], [0.0535, 0.12], [0.0535, 0]], 'castAlu', 'y', [0, 0, 0], 56), bague(0.0565, 0.0515, 0.112, 0.1225, 'rubber', 'y', [0, 0, 0], 48),
+    ...rosace(2, 0.0625, ([x, z], a) => S.at(S.box(0.012, 0.02, 0.026, 'castAlu', { r: 0.003 }), [x * 1.03, 0.091, z * 1.03], [0, -a, 0.12]), 0.5), ...rosace(4, 0.0612, ([x, z], a) => S.at(S.box(0.004, 0.036, 0.007, 'castAlu', { r: 0.001 }), [x, 0.042, z], [0, -a, 0]), 0.2),
+    tour([[0, 0.05], [0.0533, 0.05], [0.0533, 0.046], [0, 0.046]], 'plastic', 'y', [0, 0, 0], 40), ...rosace(3, 0.028, ([x, z]) => [bague(0.0125, 0.0075, 0.048, 0.056, 'plastic', 'y', [x, 0, z], 20), tour([[0, 0.05], [0.0068, 0.05], [0.0068, 0.094], [0.005, 0.098], [0, 0.098]], 'brass', 'y', [x, 0, z], 18)], 0.52), bague(0.0125, 0.0075, 0.048, 0.056, 'plastic', 'y', [0, 0, 0], 20), tour([[0, 0.05], [0.006, 0.05], [0.006, 0.1], [0.0045, 0.104], [0, 0.104]], 'brass', 'y', [0, 0, 0], 18)].flat(2), '-x', [0.03, 0.2, 0])];
   part('30', S.at(fus(pr), [XA + 0.03, 0.82, 0.41]), [-0.6, -0.1, 0.15]);
   // 17 crochets, 16 anneaux
   part('17', S.at(pintle(), [XA - 0.014, 0.615, 0.37]), [-0.35, -0.05, 0]); part('17', S.at(pintle(), [XA - 0.014, 0.615, -0.37]), [-0.35, -0.05, 0], { noLabel: true });
@@ -352,5 +381,6 @@ export function P003(api) {
   part('35', bras(1), [0.45, -0.1, 0.55]); part('34', bras(-1), [0.45, -0.1, -0.55]);
   part('43', fus(tole('x', arrondi([[-0.36, 0.535], [-0.26, 0.535], [-0.24, 0.56], [-0.24, 0.665], [-0.36, 0.665]], 0.004), -0.642, 0.01, J, [[-0.27, 0.63, 0.007], [-0.33, 0.63, 0.007], [-0.27, 0.57, 0.007], [-0.33, 0.57, 0.007]])), [0.65, -0.1, -0.4]);
   part('42', S.at(fus([tole('y', rect(-0.045, -0.035, 0.045, 0.035, 0.004), 0.004, 0.008, NOIR, [[-0.034, 0, 0.005], [0.034, 0, 0.005]]), tole('y', rect(-0.016, -0.016, 0.016, 0.016, 0.003), 0.055, 0.1, NOIR, [rect(-0.0125, -0.0125, 0.0125, 0.0125)]), S.weld([[-0.016, 0.009, -0.016], [0.016, 0.009, -0.016], [0.016, 0.009, 0.016], [-0.016, 0.009, 0.016]], 0.005, NOIR, { closed: true })]), [-0.48, 1.6, 0.1]), [0.35, 0.45, 0.1]);
+  teinte(null);
   return { view: { dir: [-0.75, 0.42, 1] } };
 }

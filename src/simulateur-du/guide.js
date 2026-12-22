@@ -196,7 +196,7 @@ export const GUIDES = {
     // Reprise après un arrêt (ARRET_DEPART s ou plus, pilote.js) : avertir de nouveau avant de bouger (p. 161,
     // étape 7 ; faute « sans-klaxon ») ; Horn est dans SYSTEM, couche Start, puis retour en mode TRAM (but de garde)
     // p. 161, étape 4 : vérifier que la zone est exempte de personnes et d'obstacles (bouton du panneau de la mission)
-    [UI('#m-zone', e('Regarder autour de la foreuse et sur le trajet : personne ni obstacle. Puis bouton « Zone vérifiée » du panneau de la mission (p. 161, étape 4).', 'Look around the rig and along the way: no people or obstacles. Then the “Area checked” button in the mission panel (p. 161, step 4).'))],
+    [UI('#m-zone', e('Regarder autour de la foreuse et sur le trajet : personne ni obstacle (p. 161, étape 4). Câble de 600 V : déroulé avant de partir (p. 228) ; ne jamais rouler dessus (p. 169). Puis bouton « Zone vérifiée » du panneau de la mission.', 'Look around the rig and along the way: no people or obstacles (p. 161, step 4). 600 V cable: unwound before moving off (p. 228); never drive over it (p. 169). Then the “Area checked” button in the mission panel.'))],
     [B('horn', undefined, { fait: (c) => c.klaxon && (c.quand?.get('klaxon') ?? 0) > (c.zoneLibre || 0) })],
     [M('tram')],
     [B('tram-enable', true)],
@@ -223,13 +223,13 @@ export const GUIDES = {
     // Hole Configuration (p. 137) : champ Preset Depth (n° 1), puis la valeur, un pied par poussée
     [C('hole'), A((c) => (c.s.champ < 1 ? 'scroll-right' : 'scroll-left'), { bref: true, fait: (c) => c.s.champ === 1 }),
       A((c) => (c.s.preset > (c.def?.presetCible ?? 0) ? 'decrease' : 'increase'), { bref: true, fait: (c) => c.s.preset === c.def?.presetCible, jusqua: J.preset })],
-    [B('reset-hole-depth', undefined, { fait: (c) => c.s.visite.has('reset-hole-depth') })],
     [M('drill')],
     [A('centralizer-in')],
     [B('manual-drilling', true)],
     [B('collar-air', true)],
     [B('water', true)],
     [G_MANUEL, G_COLLIER, G_EAU, A('feed-forward', { lent: true, jusqua: J.roc })],
+    [B('reset-hole-depth', undefined, { fait: (c) => c.e.resetAuRoc })],
     [G_MANUEL, G_COLLIER, G_EAU, A(AVANT, { lent: true, jusqua: J.collier })],
     [B('drill-air', true)],
     [TP(AVANT, 'drill-lock'), R('R')],
@@ -370,6 +370,9 @@ function resoudre(G, c, prof = 0) {
     const mk = ids.some((i) => i === 'makeup' || i === 'breakout');
     const av = ids.some((i) => R_AVANT.has(i));
     if (av && s.lock && G.k === 'axe') return resoudre(B('drill-lock', false), c, prof + 1);
+    // Makeup et Breakout ne prennent la manette que Drill Lock, Accrafeed et Manual Drilling coupés (eris.js, axes)
+    const tient = mk && (s.lock ? 'drill-lock' : s.accrafeed ? 'accrafeed' : s.manual ? 'manual-drilling' : null);
+    if (tient) return resoudre(B(tient, false), c, prof + 1);
     if (mk && !s.makeup) return resoudre(B('makeup-breakout', true), c, prof + 1);
     if (av && s.makeup && !s.manual && !s.accrafeed) return resoudre(B('makeup-breakout', false), c, prof + 1);
   }
@@ -880,6 +883,7 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     if (cs.pad && visible(pad(cs.pad.side))) placerPoint(cs.pad); else point.hidden = true;
     if (!montrerBulle) { bulle.hidden = true; return; }
     remplir(gg, P, D);
+    if (P) P.aide = true; // bilan et « Derniers essais » : essai fait avec l'aide
     bulle.hidden = false;
     placerBulle(cs.els);
   }
