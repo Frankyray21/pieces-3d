@@ -38,7 +38,7 @@ export function coffretAvant() {
 }
 /** Roue de secours, debout à côté de la machine comme sur la planche. */
 export const roueSecours = () => { const o = roue(true); o.position.set(0.78, 0.546, 2.88); return G(o); };
-/** Télécommande ERIS (orange, coins noirs, écran, deux manettes, arrêt d'urgence) sur un pied à quatre pattes ; écran vers +Z. */
+/** Télécommande ERIS (orange, coins noirs, écran, deux manettes, arrêt d'urgence) sur un tréteau à trois pattes ; écran vers +X. */
 export function eris() {
   const or = 'orange', n = 'black', o = [];
   o.push(tole('z', conge([[-0.19, 0.16], [0.19, 0.16], [0.20, 0.52], [-0.20, 0.52]], 0.03, 4), 0, 0.09, or, [rect(-0.135, 0.265, 0.135, 0.46, 0.012)]), bloc(-0.14, 0.14, 0.255, 0.47, -0.04, 0.02, n, 0.004));
@@ -48,23 +48,24 @@ export function eris() {
     o.push(bloc(s * 0.155, s * 0.215, 0.115, 0.122, 0.03, 0.115, 'steel', 0.004), S.lathe([[0.03, 0.122], [0.025, 0.135], [0.012, 0.15], [0.011, 0.17]], n, { seg: 14, pos: [s * 0.185, 0, 0.075] }));
     o.push(T(G(S.box(0.036, 0.125, 0.042, n, { r: 0.012 })), [s * 0.185, 0.225, 0.072], [-0.12, 0, s * 0.1]), T(G(S.box(0.044, 0.04, 0.05, n, { r: 0.01 })), [s * 0.193, 0.292, 0.066], [-0.12, 0, s * 0.1]));
     [['red', -0.009], ['green', 0.009]].forEach(([m, d]) => o.push(cylE('z', 0.088, 0.096, 0.006, s * 0.193 + d, 0.297, m, 10)));
-    o.push(tuyau([[s * 0.215, 0.03, -0.045], [s * 0.215, 0.03, -0.10], [s * 0.215, 0.50, -0.10], [s * 0.19, 0.50, -0.03]], 0.0095, n, { rc: 0.04, radial: 10 }));
+    o.push(tuyau([[s * 0.225, 0.05, -0.04], [s * 0.30, 0.07, -0.06], [s * 0.31, 0.26, -0.02], [s * 0.27, 0.46, -0.05], [s * 0.19, 0.495, -0.03]], 0.0095, n, { rc: 0.04, radial: 10 }));
   }
   const au = S.lathe([[0.010, 0], [0.010, 0.012], [0.019, 0.016], [0.019, 0.026], [0, 0.03]], 'red', { seg: 18 }); o.push(T(G(au), [-0.03, 0.125, 0.112], [0.82, 0, 0]));
   const ecr = T(G(imprime('eris-ecran', 0.255, 0.185, (g, W, H) => { const d = g.createLinearGradient(0, 0, 0, H); d.addColorStop(0, '#d8ebee'); d.addColorStop(1, '#b4d2d8'); g.fillStyle = d; g.fillRect(0, 0, W, H); })), [0, 0.3625, 0.0215]);
   const bande = T(G(imprime('eris-bande', 0.12, 0.024, (g, W, H) => { g.fillStyle = '#f0cf1d'; g.fillRect(0, 0, W, H); g.fillStyle = '#1b1b1b'; g.beginPath(); g.arc(W * 0.2, H / 2, H * 0.3, 0, 7); g.fill(); g.fillRect(W * 0.8, H * 0.2, W * 0.08, H * 0.6); })), [0.02, 0.222, 0.0465]);
-  const tete = T(G(fondre(...o), ecr, bande), [0, 1.02, 0], [-0.28, 0, 0]);
-  const pied = [cylE('y', 0.10, 0.62, 0.024, 0, 0, n, 18), cylE('y', 0.55, 1.0, 0.019, 0, 0, 'steel', 16), bague(0.031, 0.018, 0.585, 0.635, n, 'y', [0, 0, 0], 18), bloc(-0.10, 0.10, 0.995, 1.008, -0.07, 0.09, n, 0.004), cylE('x', 0.02, 0.075, 0.006, 0.61, 0, n, 10)];
-  for (let i = 0; i < 4; i++) { const a = PI / 4 + (i * PI) / 2, c = Math.cos(a), s = Math.sin(a); pied.push(tuyau([[c * 0.02, 0.17, s * 0.02], [c * 0.13, 0.13, s * 0.13], [c * 0.40, 0.032, s * 0.40]], 0.0125, n, { rc: 0.06, radial: 10 }), cylE('y', 0, 0.035, 0.022, c * 0.40, s * 0.40, 'rubber', 14)); }
-  return T(G(tete, fondre(...pied)), [2.06, 0, 2.69], [0, 0.35, 0]);
+  const H = 0.80, tete = T(G(fondre(...o), ecr, bande), [0, H + 0.02, -0.02], [-0.42, 0, 0]);
+  const pied = [bloc(-0.24, 0.24, H - 0.022, H - 0.004, -0.10, 0.17, 'steel', 0.004)]; // plateau, trois pattes écartées, traverse et jambe de force (planche P010)
+  for (const s of [-1, 1]) pied.push(S.rod([s * 0.20, H - 0.015, 0.14], [s * 0.29, 0.012, 0.36], 0.0155, 'steel', 12), S.rod([s * 0.292, 0.03, 0.364], [s * 0.296, 0, 0.373], 0.021, 'rubber', 12));
+  pied.push(S.rod([0, H - 0.015, -0.08], [0, 0.012, -0.36], 0.0155, 'steel', 12), S.rod([0, 0.03, -0.354], [0, 0, -0.364], 0.021, 'rubber', 12), S.rod([-0.25, 0.36, 0.262], [0.25, 0.36, 0.262], 0.009, 'steel', 10), S.rod([0, H - 0.06, -0.09], [0, 0.36, 0.262], 0.011, 'steel', 10), S.nut(0.022, 0.014, 'steel', { pos: [0, 0.372, 0.262] }));
+  return T(G(tete, fondre(...pied)), [2.06, 0, 2.69], [0, PI / 2, 0]);
 }
 /** Câble CAN de 50 pi (15,2 m) : Ø 14 mm, sept tours lovés au sol, un bout au pupitre, connecteur rond à l'autre. */
 export function cableCan() {
   const r = 0.007, c = [3.1, 2.64], R0 = 0.34, pts = [], n = 6.6 * 24;
   for (let i = 0; i <= n; i++) { const a = PI + (i / 24) * 2 * PI, k = Math.floor(i / 24) % 2, q = R0 - 0.022 * ((i / 24) % 3) + 0.006 * Math.sin(a * 3.1), y = r + 0.0008 + 0.0135 * Math.min(4, i / 34) + 0.002 * k; pts.push([c[0] + q * Math.cos(a), y, c[1] + q * Math.sin(a)]); }
-  const debut = [[2.09, 1.03, 2.56], [2.09, 0.86, 2.47], [2.16, 0.42, 2.42], [2.27, 0.10, 2.44], [2.42, 0.009, 2.52], [2.62, 0.009, 2.56]], f = pts.at(-1);
+  const debut = [[1.985, 0.85, 2.60], [1.95, 0.74, 2.57], [2.02, 0.42, 2.50], [2.22, 0.08, 2.46], [2.42, 0.009, 2.52], [2.62, 0.009, 2.56]], f = pts.at(-1);
   const q = [...debut, ...pts, [f[0] - 0.12, 0.03, f[2] - 0.10], [f[0] - 0.24, 0.0135, f[2] - 0.12]];
   const b = q.at(-1), a = q.at(-2), d = V(b).sub(V(a)).normalize(), fin = V(b).addScaledVector(d, 0.05).toArray();
-  return G(S.tube(q, r, 'black', { seg: 330, radial: 6 }), S.rod(b, fin, 0.0125, 'steel', 14), S.rod(debut[0], [2.09, 1.075, 2.575], 0.012, 'steel', 14));
+  return G(S.tube(q, r, 'black', { seg: 330, radial: 6 }), S.rod(b, fin, 0.0125, 'steel', 14), S.rod(debut[0], [2.0, 0.90, 2.61], 0.012, 'steel', 14));
 }
 

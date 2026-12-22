@@ -7,7 +7,7 @@ import { panneauArriere, coffretAvant, roueSecours, eris, cableCan } from './acc
 
 /** Lettrage et étiquettes (P020 vers P022) : places lues sur U046, U099, U105 ; [numéro, place, tour, repère]. */
 const deux = (n, x, y, z, r) => [[n, [x, y, z], [0, 0, 0], r], [n, [x, y, -z], [0, PI, 0], r]];
-const COLLES = [...deux('CX033296', -3.46, 1.785, 0.9015, '36'), ...deux('CX034020', -3.50, 1.635, 0.9015, '37')];
+const COLLES = [...deux('CX033296', -3.49, 1.79, 0.9015, '36'), ['CX034020', [-3.50, 1.635, 0.9015], [0, 0, 0], '37'], ['CX034020', [-3.655, 1.655, -0.9015], [0, PI, 0], '37']];
 const SOUS_CAPOT = new Set(['P246', 'P286', 'P284', 'P276', 'P432', 'P462', 'P466', 'P482', 'P240', 'P234', 'P016', 'P224']);
 const MAT_FIN = new Set(['P108', 'P050', 'P140', 'P032', 'P062', 'P104', 'P178', 'P192', 'P356', 'P398', 'P402', 'P228', 'P488', 'P422']);
 /** Mât équipé devant la plaque d'extension. */
