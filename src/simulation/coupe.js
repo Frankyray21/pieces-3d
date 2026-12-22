@@ -1214,7 +1214,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const INFO_ROULEMENTS = {
     // (prio : si la place manque, au téléphone, on garde d'abord ce qui tourne et ce qui ne tourne pas)
     corpsBas: { nom: 'Rods, outer tube (tiges, tube extérieur, haut de la tête)', verbe: 'tournent', rot: true, prio: -0.5 },
-    boitier: { verbe: 'ne tourne pas', prio: 3 },
+    broche: { verbe: 'tourne', rot: true, prio: 1 }, // (de près : elle tourne dans le boîtier, les billes entre les deux)
+    boitier: { verbe: 'ne tourne pas', prio: 1.5 },
     bouchon: { nom: 'Inner tube and its cap (tube intérieur et son bouchon)', verbe: 'ne tournent pas', prio: -0.4 },
   };
   const INFO_RETENU = { bouchon: { nom: 'Inner tube (tube intérieur)', verbe: 'ne bouge pas', prio: 0.4 } }; // tiges levées : la carotte retient le tube

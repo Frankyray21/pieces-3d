@@ -866,8 +866,8 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
       dz = -TR * (1 - entre(k, 0.42, 0.46));
       const xArrive = tLance + 0.012 - X_POINTE + 0.004; // bouche de l'overshot quand ses crochets touchent la lance
       if (k < 0.34) {
-        allume('overshot');
-        if (enVerre) { ouvrir('overshot'); allume('axeCliquets', 'ressortCliquets', 'cliquets'); } // (ses cliquets se voient dès la descente)
+        allume('overshot', 'lance');
+        if (enVerre) { ouvrir('overshot'); allume('cliquets', 'ressortCliquets', 'axeCliquets'); } // (ses cliquets se voient dès la descente)
         texte = 'L\'overshot de surface (Excore II) descend dans les rods (tiges) au bout du wireline (câble), par son poids, dans un trou descendant. Trou à plat ou montant : on prend un overshot souterrain, poussé par l\'eau de la pompe.';
         // vite dans les tiges, puis plus lentement à l'approche de la tête ; la caméra l'attend, puis le suit
         xBouche = xArrive + 2.6 * (1 - entre(k, 0.12, 0.34)) ** 2;
