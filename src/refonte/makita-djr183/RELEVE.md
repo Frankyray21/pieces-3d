@@ -1,0 +1,19 @@
+# Relevé : scie alternative Makita DJR183Z
+
+Sources : P01 (photo de trois quarts, sans batterie) et P02 (vue de côté, avec batterie, coupée en bas). Aucun plan coté.
+
+- **Écrit (données publiées)** : 398 mm hors tout, course de 13 mm, 0 à 3 000 courses/min, 50 mm de capacité.
+- **Échelle** : 0,522 mm par pixel de P02 (patin à 163 px, bout de la batterie à 925 px = 398 mm ; hypothèse : la longueur
+  publiée comprend la batterie). Axe du coulisseau à 126 px.
+- **Mesuré sur P02** : profils haut et bas du corps, bouche du nez en creux, limites nez/carter/arrière, cadre et panneau du
+  flanc, ouïes, patte du levier, bouton, poignée (axe à 44°, 44 mm de haut), bande, dessus de l'embase, manchon, patin
+  (88 mm de haut).
+- **Mesuré sur P01** : ergot bleu, jupe turquoise en équerre, médaillon du dessus de l'embase, inclinaison de l'embase :
+  **32° environ, arrière relevé** (P01 et P02 concordent ; la fiche dit 15°, à corriger dans data.json).
+- **Supposé** : largeurs (carter 64 mm, nez 57 mm, poignée 35 mm, embase 76 mm), lame de 6 po, boulon du patin, lampe,
+  levier de sécurité, forme de la gâchette, dessous de l'embase (glissières, bornier), flanc opposé symétrique.
+- **Absent** : l'intérieur, la batterie, la clé ; la marque n'est pas écrite (demande de François). Le marquage de la lame,
+  illisible, est suggéré par des traits.
+
+Scènes P02 et P03 : bois, avance, cadence ralentie, sciure et chutes sont des mises en scène. L'interface lue par
+`src/ui/features/decoupe.js` est `view.decoupe` = { surface, rayon, apercu, couper, exemple, neuve, avancer, occupe, message }.
