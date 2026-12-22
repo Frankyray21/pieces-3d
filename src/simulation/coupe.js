@@ -3076,8 +3076,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const ecranAides = new THREE.Vector2();
   let rAides = null; // (résultat de TT.maj, à cette image)
   /** Aides visuelles à cette image : le chapitre (ou l'étape en direct), l'état du cycle, la place des ensembles (m, repère du trou). */
-  function majAides(sq, f, { cle, direct, x, prof, pr, tP: tVue, uD, ...o }) {
-    const tP = sq?.E ? sq.u * T_ENSEMBLES : tVue; // (chapitre 1 : depuis son début)
+  function majAides(sq, f, { cle, direct, x, prof, pr, tP, uD, ...o }) {
     const c = sq?.c, vue = o.eclatee || o.vueT ? null : c ? (c.vue === 'tete' ? 'ecart' : c.vue === 'suivi' ? c.objet : c.vue) : descente ? null : 'fond';
     const i = sq ? seq.i : cle == null ? direct?.i : null, u = sq?.u ?? 0, C = i == null ? null : CHAPITRES[i];
     // moment dans l'unité du chapitre (COUPS, coupe-coups.js) ; en direct : la leçon de la tête, ou la reprise du forage
