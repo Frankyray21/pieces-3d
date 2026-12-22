@@ -1,7 +1,8 @@
 // P04 groupe de puissance PU6E, P05 tableau de bord RCS, P06 commande à deux mains et pédale. Posés à y = 0, centrés.
 import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
-import { M, V3, fondre, arrondi, toleXY, toleZY, oblong, rect, vis, tubeRectX, boyau, fil, raccord, traits, arretUrgence } from './base.js';
+import { M, V3, fondre, arrondi, toleXY, toleZY, oblong, rect, vis, tubeRectX, traits, arretUrgence } from './base.js';
+import { prise, male, presseEtoupe, flexible, filer, gaine } from './boyaux.js';
 
 const { at, group, box, cyl } = S;
 const J = M.jaune, G = M.gris, P = M.grisPale;
@@ -67,9 +68,12 @@ function carrosserie() {
   p.add(S.lathe([[0, 0], [0.16, 0], [0.165, 0.01], [0.165, 0.03], [0.12, 0.05], [0.12, 0.09], [0, 0.09]], P, { axis: '-x', seg: 48 }), box(0.03, 0.2, 0.2, P, { r: 0.02, pos: [-0.1, 0, 0] }));
   p.add(S.lathe([[0, 0.1], [0.082, 0.1], [0.094, 0.13], [0.094, 0.23], [0.075, 0.25], [0.075, 0.27], [0, 0.27]], P, { axis: '-x', seg: 40 }), box(0.07, 0.05, 0.05, P, { r: 0.006, pos: [-0.18, 0.11, 0] }), cyl(0.018, 0.09, 'zinc', { axis: 'z', pos: [-0.17, 0.135, 0], seg: 18 }));
   p.add(S.lathe([[0, 0.27], [0.062, 0.27], [0.066, 0.29], [0.066, 0.37], [0.05, 0.4], [0, 0.4]], P, { axis: '-x', seg: 36 }), box(0.05, 0.04, 0.04, P, { r: 0.005, pos: [-0.33, 0.08, 0] }));
-  p.add(S.tube([[-0.2, -0.05, 0.1], [-0.2, -0.05, 0.16], [-0.2, 0.03, 0.2], [-0.2, 0.22, 0.2]], 0.032, P, { ends: 'none' }), S.ring(0.046, 0.033, 0.03, 'zinc', { pos: [-0.2, 0.2, 0.2] }), box(0.03, 0.07, 0.07, P, { r: 0.006, pos: [-0.33, 0, -0.075] }), S.boltCircle(4, 0.075, 0.016, 0, 'darkSteel', { axis: '-x', pos: [-0.115, 0, 0], phase: Math.PI / 4 }));
+  p.add(S.tube([[-0.235, -0.05, 0.07], [-0.235, -0.05, 0.15], [-0.235, -0.03, 0.185], [-0.235, 0.03, 0.2], [-0.235, 0.22, 0.2]], 0.032, P, { ends: 'none' }), S.ring(0.046, 0.033, 0.03, 'zinc', { pos: [-0.235, 0.19, 0.2] }), box(0.03, 0.07, 0.07, P, { r: 0.006, pos: [-0.33, 0, -0.075] }), S.boltCircle(4, 0.075, 0.016, 0, 'darkSteel', { axis: '-x', pos: [-0.115, 0, 0], phase: Math.PI / 4 }));
   g.add(at(p, [-0.36, 0.36, -0.08]));
-  g.add(boyau([-0.52, 0.52, -0.08], [0, 1, -0.3], [-0.7, 0.4, 0.27], [1, 0, 0], 0.016, { mou: 0.15 }), boyau([-0.69, 0.47, -0.08], [0, 1, 0.3], [-0.7, 0.32, 0.27], [1, 0, 0], 0.012, { mou: 0.15 }), boyau([-0.7, 0.48, 0.27], [1, 0, 0], [-0.6, 0.56, 0.1], [0, -1, 0], 0.016, { mou: 0.2 }));
+  // flexibles du groupe, derrière la cloison : pompe principale → P1 ; T et pompe de service → bloc du filtre de retour
+  g.add(flexible(prise([-0.53, 0.495, -0.035], [0, 0, 1]), prise([-0.855, 0.53, 0.235], [1, 0, 0]), 0.015, { libres: [{ k: 0.45 }] }));
+  g.add(flexible(prise([-0.855, 0.45, 0.235], [1, 0, 0]), prise([-0.81, 0.915, 0.12], [0, -1, 0]), 0.0125, { versA: [0, 0.45, -0.9], libres: [{ k: 0.45 }] }));
+  g.add(flexible(prise([-0.69, 0.46, -0.08], [0, 1, 0]), prise([-0.81, 0.96, 0.045], [0, 0, -1]), 0.009, { versA: [-0.94, 0, 0.34], versB: [0, -1, 0], libres: [{ k: 0.34 }] }));
   return fondre(g);
 }
 function porte(g, y0, y1) { // porte à charnières, poignée à gauche (vue de face)
@@ -124,17 +128,16 @@ function moteurE() {
   g.add(vis([[-0.24, -0.17], [0.24, -0.17], [-0.24, 0.22], [0.24, 0.22]].map(([z, d]) => [0.751, y + d, z]), 0.012, 'x'), box(0.05, 0.13, 0.03, G, { r: 0.003, pos: [0.76, 0.5, -0.32] }));
   return fondre(g);
 }
-/** Raccordement de cloison ; renvoie les bouts des coupleurs (userData.ports) : P1, T, LS, WD, CI, CO, eau. */
-export const PORTS_PU = [];
+/** Raccordement de cloison : raccords mâles (userData.ports[k] : prise à visser avec adapt : false) et presse-étoupe du câble. */
 function cloison() {
-  const g = new THREE.Group(), x = -0.86, z = 0.27, ports = [];
+  const g = new THREE.Group(), x = -0.86, z = 0.27, ports = {};
   g.add(toleZY(rect(-0.075, -0.2, 0.075, 0.2).map(([a, b]) => [z + a, 0.4 + b, 0.006]), 0.01, 'galva', { x, trous: [[z - 0.06, 0.585, 0.006], [z + 0.06, 0.585, 0.006]] }), box(0.09, 0.03, 0.03, G, { pos: [x + 0.045, 0.59, z] }), box(0.09, 0.03, 0.03, G, { pos: [x + 0.045, 0.21, z] }), vis([[x - 0.005, 0.585, z - 0.06], [x - 0.005, 0.585, z + 0.06], [x - 0.005, 0.215, z - 0.06], [x - 0.005, 0.215, z + 0.06]], 0.012, '-x'));
-  for (const [y, dz, d, k] of [[0.53, -0.035, 0.05, 'P1'], [0.45, -0.035, 0.05, 'T'], [0.53, 0.035, 0.026, 'LS'], [0.47, 0.035, 0.026, 'WD'], [0.37, -0.038, 0.036, 'CI'], [0.37, 0.03, 0.036, 'CO'], [0.29, -0.035, 0.036, 'eau1'], [0.29, 0.03, 0.036, 'eau2']]) {
-    const p = raccord(g, [x - 0.005, y, z + dz], [-1, 0, 0], d);
-    ports.push({ k, p, d });
-    g.add(box(0.001, 0.008, 0.022, M.encre, { pos: [x - 0.0056, y + d * 0.62 + 0.006, z + dz] }));
-    if (k === 'CI' || k === 'CO' || k === 'eau2' || k === 'WD') g.add(cyl(d * 0.6, d * 0.5, 'plastic', { axis: 'x', pos: [p.x + d * 0.05, p.y, p.z], seg: 20 }));
+  // WD, CI, CO et la seconde prise d'eau ne servent pas ici : bouchonnés
+  for (const [y, dz, r, k, libre] of [[0.53, -0.035, 0.019, 'P1'], [0.45, -0.035, 0.019, 'T'], [0.53, 0.035, 0.007, 'LS'], [0.47, 0.035, 0.009, 'WD', 1], [0.37, -0.038, 0.0125, 'CI', 1], [0.37, 0.03, 0.0125, 'CO', 1], [0.29, -0.035, 0.0125, 'eau1'], [0.29, 0.03, 0.0125, 'eau2', 1]]) {
+    const m = male(prise([x - 0.005, y, z + dz], [-1, 0, 0]), r, { bouchon: !!libre });
+    g.add(m.objet, box(0.001, 0.008, 0.022, M.encre, { pos: [x - 0.0056, y + r * 1.4 + 0.009, z + dz] })); ports[k] = m.q;
   }
+  const pe = presseEtoupe(prise([x - 0.005, 0.237, z], [-1, 0, 0]), 0.01); g.add(pe.objet); ports.cable = { p: pe.p, d: pe.d };
   const f = fondre(g); f.userData.ports = ports; return f;
 }
 export function P04(api) {
@@ -178,7 +181,8 @@ export function P05(api) {
   const poseE = (o) => { const q = group(o); q.position.set(0, YP + 0.12, -0.0); q.rotation.x = -inc; return q; };
   g.add(poseE(ec));
   // presse-étoupes et prise sous le caisson
-  for (const x of [-0.12, 0.12]) g.add(S.nut(0.03, 0.014, 'plastic', { pos: [x, YP - 0.008, -0.12] }), cyl(0.012, 0.03, 'plastic', { pos: [x, YP - 0.025, -0.12], seg: 16 }));
+  const pe = presseEtoupe(prise([-0.12, YP, -0.12], [0, -1, 0]), 0.008); g.add(pe.objet);
+  g.add(S.nut(0.03, 0.014, 'plastic', { pos: [0.12, YP - 0.006, -0.12] }), cyl(0.012, 0.022, 'plastic', { pos: [0.12, YP - 0.02, -0.12], seg: 16 }));
   api.part('G', fondre(g), [0, 0.12, -0.35]);
 
   // A écran tactile : cadre noir et dalle, tuiles suggérées
@@ -203,14 +207,15 @@ export function P05(api) {
   const f = new THREE.Group();
   f.add(S.lathe([[0, 0.5], [0.058, 0.5], [0.063, 0.508], [0.063, 0.79], [0.056, 0.822], [0.038, 0.842], [0.022, 0.85], [0.022, 0.862], [0, 0.862]], M.rouge, { seg: 52 }), S.ring(0.0634, 0.062, 0.1, M.blanc, { seg: 52, pos: [0, 0.67, 0] }));
   f.add(cyl(0.017, 0.034, 'brass', { pos: [0, 0.876, 0], seg: 24 }), box(0.022, 0.012, 0.075, 'black', { r: 0.003, pos: [0, 0.905, 0.024] }), at(box(0.022, 0.008, 0.08, M.rouge, { r: 0.003 }), [0, 0.928, 0.028], [-0.18, 0, 0]), at(S.gauge(0.014, { axis: 'x' }), [0.02, 0.878, 0.0]));
-  f.add(S.tube([[-0.018, 0.882, 0], [-0.05, 0.89, 0.0], [-0.074, 0.84, 0.0], [-0.074, 0.7, 0.005], [-0.072, 0.58, 0.006]], 0.0078, 'rubber', { ends: 'none', seg: 50 }), cyl(0.009, 0.06, 'plastic', { r2: 0.011, pos: [-0.072, 0.555, 0.006], seg: 18 }));
+  f.add(gaine([[-0.018, 0.881, 0], [-0.034, 0.881, 0], [-0.062, 0.874, 0], [-0.085, 0.856, 0], [-0.097, 0.83, 0.001], [-0.1, 0.8, 0.002], [-0.097, 0.72, 0.004], [-0.088, 0.66, 0.006], [-0.081, 0.615, 0.006], [-0.08, 0.592, 0.006]], 0.0078, 'rubber'), S.ring(0.0112, 0.0074, 0.012, 'zinc', { axis: 'x', pos: [-0.024, 0.8812, 0], seg: 20 }), cyl(0.009, 0.06, 'plastic', { r2: 0.011, pos: [-0.08, 0.572, 0.006], seg: 18 }), S.ring(0.013, 0.0095, 0.012, 'zinc', { pos: [-0.08, 0.6, 0.006], seg: 18 }), box(0.012, 0.012, 0.01, 'zinc', { pos: [-0.0695, 0.6, 0.006] }));
   f.add(S.ring(0.0665, 0.0632, 0.022, 'zinc', { pos: [0, 0.6, 0], seg: 48 }), S.ring(0.0665, 0.0632, 0.022, 'zinc', { pos: [0, 0.76, 0], seg: 48 }), box(0.03, 0.2, 0.006, 'zinc', { pos: [0, 0.68, -0.068] }));
   api.part('F', fondre(group(at(f, [0.012, 0, 0.0]))), [0.35, 0, 0.15]);
-  return { view: { dir: [-0.55, 0.55, 1.2], anchors: { cable: [-0.12, YP - 0.04, -0.12] } } };
+  return { view: { dir: [-0.55, 0.55, 1.2], anchors: { cable: { p: pe.p, d: pe.d } } } };
 }
 
 // ------------------------------------------------------------------ P06 (l'opérateur est du côté +Z)
-export function P06(api) {
+/** opts.suite : le câble principal continue jusqu'au manipulateur (P01) et se trace là-bas ; sinon il finit au sol par sa fiche. */
+export function P06(api, opts = {}) {
   const YB = 0.97, N = M.noir, W = 0.5;
   const c = new THREE.Group();
   // bac long, pupitre central à pans, étiquette
@@ -229,8 +234,16 @@ export function P06(api) {
   c.add(at(S.extrude(arrondi([[-0.03, -0.02, 0.006], [0.03, -0.02, 0.006], [0.03, 0.02, 0.006], [-0.03, 0.02, 0.006]]), YB - 0.01, N, { holes: [arrondi(rect(-0.026, -0.016, 0.026, 0.016), 0.004)] }), [0, YB / 2 + 0.005, 0], [-Math.PI / 2, 0, 0]));
   c.add(box(0.09, 0.006, 0.08, N, { pos: [0, YB + 0.002, 0], r: 0.001 }), at(S.plate(0.4, 0.36, 0.008, N, { r: 0.02, holes: [[-0.17, -0.15, 0.008], [0.17, -0.15, 0.008], [-0.17, 0.15, 0.008], [0.17, 0.15, 0.008]] }), [0, 0.004, 0]));
   for (const s of [1, -1]) c.add(at(S.extrude([[0.03, 0], [0.1, 0], [0.03, 0.09]].map(([a, b]) => [a * s, b])[s > 0 ? 'slice' : 'reverse'](), 0.006, N), [0, 0.008, 0]), S.weld([[-0.03, 0.01, s * 0.022], [0.03, 0.01, s * 0.022]], 0.006, N));
-  c.add(S.nut(0.022, 0.01, 'plastic', { pos: [-0.07, YB - 0.004, 0] }), S.tube([[-0.07, YB, 0], [-0.07, YB - 0.05, -0.005], [-0.043, YB - 0.14, -0.024], [-0.012, YB - 0.24, -0.026], [-0.01, 0.5, -0.026], [-0.012, 0.1, -0.026], [-0.03, 0.03, -0.05], [-0.05, 0.014, -0.16]], 0.0055, 'rubber', { ends: 'none', seg: 90 }));
-  for (const y of [0.62, 0.35, 0.12]) c.add(box(0.066, 0.007, 0.0135, 'plastic', { pos: [0, y, -0.0255], r: 0.002 }));
+  // deux câbles descendent du bac au pied, agrafés au profilé : vers le manipulateur (gauche) et de la pédale (droite)
+  const pc = [-0.07, 0.07].map((x) => presseEtoupe(prise([x, YB + 0.0025, 0], [0, -1, 0]), 0.0055));
+  c.add(pc[0].objet, pc[1].objet);
+  const pied = [[-0.05, YB - 0.13, -0.018], [-0.024, YB - 0.2, -0.0252], [-0.012, YB - 0.28, -0.0258], [-0.011, 0.5, -0.0258], [-0.011, 0.14, -0.0258], [-0.013, 0.08, -0.03], [-0.022, 0.034, -0.052], [-0.036, 0.0155, -0.095], [-0.046, 0.0136, -0.15], [-0.052, 0.0128, -0.18], [-0.058, 0.0075, -0.225], [-0.064, 0.0056, -0.28]];
+  if (!opts.suite) { // fiche au bout du câble, posée au sol
+    const f = { p: V3([-0.075, 0.0095, -0.352]), d: V3([0.15, -0.03, 1]).normalize() }, q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), f.d), fiche = group(S.lathe([[0.0056, 0.006], [0.0075, 0.0], [0.0095, -0.006], [0.0095, -0.03], [0.0105, -0.031], [0.0105, -0.05], [0.0085, -0.051], [0.0085, -0.058], [0, -0.058]], 'plastic', { axis: 'z', seg: 18 }));
+    fiche.position.copy(f.p); fiche.quaternion.copy(q);
+    c.add(filer(pc[0], f, 0.0055, { via: [pied], libres: [{ k: 0.35 }, { k: 0.35 }] }), fiche);
+  }
+  for (const y of [0.62, 0.35, 0.16]) c.add(box(0.062, 0.007, 0.002, 'plastic', { pos: [0, y, -0.0325] }), box(0.002, 0.007, 0.018, 'plastic', { pos: [-0.031, y, -0.0245] }), box(0.002, 0.007, 0.018, 'plastic', { pos: [0.031, y, -0.0245] }));
   api.part('C', fondre(c), [0, -0.12, 0]);
   api.part('A', fondre(at(group(arretUrgence(0.95)), [0, YB + 0.12, -0.005])), [0, 0.18, 0]);
   for (const s of [1, -1]) api.part('B', fondre(at(group(S.lathe([[0, 0], [0.032, 0], [0.032, 0.01], [0, 0.01]], 'plastic', { seg: 36 }), S.lathe([[0, 0.01], [0.027, 0.01], [0.029, 0.013], [0.029, 0.02], [0.026, 0.024], [0, 0.0255]], P, { seg: 40 })), [s * 0.182, YB + 0.064, 0])), [s * 0.25, 0.03, 0]);
@@ -239,9 +252,12 @@ export function P06(api) {
   p.add(at(S.plate(0.15, 0.25, 0.012, 'blackCast', { r: 0.02 }), [0, 0.006, 0]), box(0.1, 0.045, 0.09, 'blackCast', { r: 0.008, pos: [0, 0.034, -0.065] }), at(box(0.09, 0.014, 0.17, M.rouge, { r: 0.005 }), [0, 0.052, 0.025], [0.16, 0, 0]), cyl(0.006, 0.115, 'zinc', { axis: 'x', pos: [0, 0.058, -0.045], seg: 14 }));
   for (let i = 0; i < 7; i++) p.add(at(box(0.078, 0.004, 0.006, 'rubber', { r: 0.001 }), [0, 0.0615 - (i * 0.02 - 0.03) * 0.16, 0.003 + i * 0.02 - 0.0], [0.16, 0, 0]));
   for (const s of [1, -1]) p.add(at(toleZY([[-0.11, 0.012], [0.1, 0.012, 0.005], [0.1, 0.04, 0.02], [-0.02, 0.095, 0.03], [-0.11, 0.095, 0.02]], 0.004, 'blackCast'), [s * 0.066, 0, 0]));
-  p.add(box(0.136, 0.004, 0.09, 'blackCast', { r: 0.001, pos: [0, 0.095, -0.065] }), S.nut(0.02, 0.012, 'plastic', { axis: 'z', pos: [0, 0.035, -0.116] }));
+  p.add(box(0.136, 0.004, 0.09, 'blackCast', { r: 0.001, pos: [0, 0.095, -0.065] }), presseEtoupe(prise([0, 0.035, -0.11], [0, 0, -1]), 0.0045).objet);
   const loc = [-0.42, 0, 0.12];
   const pg = at(group(p), loc, [0, 0.25, 0]);
-  api.part('P', fondre(group(pg, fil([loc[0] - 0.029, 0.035, loc[2] - 0.118], [-0.25, 0, -1], [-0.13, 0.016, -0.17], [-1, 0, -0.2], 0.0045, { mou: 0.25, sol: 0.0 }))), [-0.25, 0, 0.1]);
-  return { view: { dir: [-0.5, 0.6, 1.1], anchors: { cable: [-0.05, 0.014, -0.16] } } };
+  // câble de la pédale : au sol, par-dessus le bord de la platine, puis le long du profilé jusque sous le bac
+  const mp = new THREE.Matrix4().makeRotationY(0.25).setPosition(...loc), qp = { p: V3([0, 0.035, -0.1244]).applyMatrix4(mp), d: V3([0, 0, -1]).transformDirection(mp) };
+  const cp = [[-0.43, 0.0048, -0.16], [-0.38, 0.0045, -0.19], [-0.32, 0.0045, -0.185], [-0.26, 0.0045, -0.155], [-0.22, 0.0075, -0.13], [-0.19, 0.0125, -0.115], [-0.12, 0.0125, -0.085], [-0.055, 0.0135, -0.062], [-0.012, 0.022, -0.05], [0.007, 0.055, -0.034], [0.011, 0.1, -0.026], [0.011, 0.5, -0.0248], [0.012, YB - 0.28, -0.0248], [0.024, YB - 0.2, -0.0242], [0.05, YB - 0.13, -0.017]];
+  api.part('P', fondre(group(pg, filer(qp, { p: pc[1].p, d: pc[1].d }, 0.0045, { via: [cp], libres: [{ k: 0.35 }, { k: 0.35 }] }))), [-0.25, 0, 0.1]);
+  return { view: { dir: [-0.5, 0.6, 1.1], anchors: { cable: { p: pc[0].p, d: pc[0].d, via: pied } } } };
 }
