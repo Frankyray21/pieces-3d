@@ -176,6 +176,7 @@ const LENT = { '': [1, 1], r: [0.91, 1.2], v: [0.8, 1.5] };
 // La séquence n'est pas la machine : part laissée aux sons de la foreuse pendant qu'elle joue, coupe agrandie (la machine est
 // cachée) ou petite (on la voit à côté) ; séquence arrêtée : plus rien derrière la grande coupe.
 const MACHINE_CACHEE = 0.15, MACHINE_VUE = 0.5;
+const RIEN = [], NEUTRE = [0, 'coup'];
 
 /** sons : creerSons() (sons.js), ou rien (essais sans son). */
 export function creerSonsCoupe(sons) {
@@ -191,9 +192,10 @@ export function creerSonsCoupe(sons) {
     (SONS[nom] || SONS.coup)(etabli(S, { a: FORCE * a * alea(0.07), h: h * hm * alea(0.02), d: d * dm * alea(0.05) }, () => { vivants--; }));
     return S.t;
   }
+  /** Son d'un éclat vu au moment v du chapitre : sa ligne de COUPS_SONORES, au moment le plus proche. */
   function sonDe(chap, v) {
-    let r = null;
-    for (const x of COUPS_SONORES[chap] || []) if (!r || Math.abs(v - x[0]) < Math.abs(v - r[0])) r = x;
+    let r = NEUTRE;
+    for (const x of COUPS_SONORES[chap] || RIEN) if (r === NEUTRE || Math.abs(v - x[0]) < Math.abs(v - r[0])) r = x;
     return r;
   }
   const api = {
@@ -207,17 +209,23 @@ export function creerSonsCoupe(sons) {
      * (moment, dans l'unité du chapitre) }. dt : 0 en pause ; t : s dans le chapitre (null : pas de séquence) ; marque :
      * ralenti ; grande : la coupe couvre la machine ; arret : séquence en pause, finie ou en attente.
      */
-    maj({ e, son, chap, v }, { dt, t = null, marque = '', grande = false, arret = false }) {
+    maj(coup, dt, t, marque, grande, arret) {
+      const { e, chap, v } = coup;
       if (t != null) sons?.devant?.(!grande ? MACHINE_VUE : arret ? 0 : MACHINE_CACHEE);
       // en marche et sans saut : le même chapitre, juste un peu plus loin que l'image d'avant
-      const suit = dt > 0 && chap === avant.chap && (t == null) === (avant.t == null) && (t != null ? t > avant.t && t - avant.t < 0.15 : Math.abs(v - avant.v) < 0.01);
-      if (suit) {
-        const noter = (nom, r) => { const signal = jouer(nom, r, marque); if (signal != null) api.journal?.push({ nom, chap, v, t, marque, signal }); };
-        if (e >= 0 && (avant.e < 0 || e < avant.e)) { const [, nom, r] = sonDe(chap, v) || [0, 'coup']; noter(son || nom, son ? undefined : r); } // un éclat part
-        for (const [m, nom, r] of SANS_ECLAT[chap] || []) if (avant.v < m && v >= m) noter(nom, r);
+      if (dt > 0 && chap === avant.chap && (t == null) === (avant.t == null) && (t != null ? t > avant.t && t - avant.t < 0.15 : Math.abs(v - avant.v) < 0.01)) {
+        if (e >= 0 && (avant.e < 0 || e < avant.e)) { // un éclat part
+          const x = sonDe(chap, v);
+          noter(coup.son || x[1], coup.son ? undefined : x[2], chap, v, t, marque);
+        }
+        for (const x of SANS_ECLAT[chap] || RIEN) if (avant.v < x[0] && v >= x[0]) noter(x[1], x[2], chap, v, t, marque);
       }
       avant.chap = chap; avant.v = v; avant.t = t; avant.e = e;
     },
   };
+  function noter(nom, r, chap, v, t, marque) {
+    const signal = jouer(nom, r, marque);
+    if (signal != null) api.journal?.push({ nom, chap, v, t, marque: marque || '', signal });
+  }
   return api;
 }

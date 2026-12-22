@@ -651,7 +651,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     tourneTete = false;
     if (o.vueT) envelopper();
     const idee = actif && o.chap ? ideeA(IDEES[o.chap], o.moment) : null;
-    if (actif || o.sonne) { // (aides masquées et son allumé : les coups sont cherchés, rien n'est montré)
+    if (actif) {
       communs.uEcran.value.copy(o.ecran);
       repereVu = o.vueT ? TT.groupe : tout; tour = o.tour;
       orienter(repereVu);
@@ -663,7 +663,10 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
         scenesTrou(o, (d * Math.tan((camera.fov * Math.PI) / 360) * Math.min(camera.aspect, 2.7)) / camera.zoom);
       }
     }
-    if (!actif) { S.nF = S.nA = S.nE = nPlaces = secousse = 0; tourneTete = false; }
+    if (!actif && o.sonne) { // aides masquées, son allumé : on cherche quand même les éclats (coup, plus haut), rien n'est montré
+      if (o.vueT) scenesTete(o.r, o); else if (o.eclatee) choc(o.xLance, 0, 1, o.clac); else scenesTrou(o, 1);
+      S.nF = S.nA = S.nE = nPlaces = secousse = 0; tourneTete = false;
+    }
     // projecteur : vue « Tête », les pièces dont on parle ; coupe, celles du chapitre ; « Pièces », celle qu'on nomme
     let poids = null;
     if (actif && o.vueT) {
