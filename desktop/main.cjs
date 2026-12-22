@@ -1,6 +1,6 @@
 // App pour ordinateur « Catalogue équipement 3D » (Windows, Mac, Linux), construite par .github/workflows/desktop.yml.
-// Elle sert le contenu de www/ (scripts/desktop-www.mjs : catalogue des équipements de la vitrine, Simulateur DU et
-// page Simulation) par l'adresse app://catalogue/, sans réseau. Un fichier absent de l'app (équipement hors vitrine)
+// Elle sert le contenu de www/ (scripts/desktop-www.mjs : catalogue des équipements de la vitrine et Simulateur DU)
+// par l'adresse app://catalogue/, sans réseau. Un fichier absent de l'app (équipement hors vitrine)
 // est demandé au site en ligne quand il y a du réseau. Les liens vers d'autres sites s'ouvrent dans le navigateur.
 const { app, BrowserWindow, protocol, net, shell } = require('electron');
 const path = require('node:path');
