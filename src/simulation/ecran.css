@@ -258,7 +258,7 @@
 
 /* ------------------------------------------------------------ aide */
 .sm-aide { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; padding: calc(16px + var(--sh)) calc(16px + var(--sd)) calc(16px + var(--sb)) calc(16px + var(--sg)); background: rgba(5, 7, 10, .62); overflow: auto; }
-.sm-aide-carte { width: min(560px, 100%); padding: 22px 24px; border-radius: 16px; border: 1px solid #3a4757; background: rgba(16, 21, 27, .97); box-shadow: 0 24px 60px rgba(0, 0, 0, .55); }
+.sm-aide-carte { --mx: 24px; --my: 22px; width: min(560px, 100%); padding: var(--my) var(--mx); border-radius: 16px; border: 1px solid #3a4757; background: rgba(16, 21, 27, .97); box-shadow: 0 24px 60px rgba(0, 0, 0, .55); }
 .sm-aide h2 { margin: 0 0 14px; font: 700 26px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; }
 .sm-aide h3 { margin: 18px 0 8px; font: 700 17px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; color: var(--muted); letter-spacing: .03em; }
 .sm-gestes { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
@@ -271,7 +271,11 @@
 .sm-touches kbd { display: inline-block; min-width: 28px; padding: 3px 7px; border-radius: 6px; border: 1px solid #4a5b6d; border-bottom-width: 2px; background: #1b2430; font: 500 12.5px/1.2 'IBM Plex Mono', ui-monospace, monospace; text-align: center; }
 .sm-aide-objectif { margin: 0 0 16px; font-size: 15px; line-height: 1.4; }
 .sm-aide-quiz { margin: 18px 0 0; font-size: 15px; line-height: 1.4; }
-.sm-aide-choix { display: flex; gap: 8px; margin-top: 14px; }
+/* carte plus haute que l'écran (ordinateur portable) : elle s'ouvre sur son début, ses boutons restent en vue en bas */
+.sm-aide-choix {
+  position: sticky; bottom: calc(-16px - var(--sb)); display: flex; gap: 8px;
+  margin: 2px calc(-1 * var(--mx)) calc(-1 * var(--my)); padding: 12px var(--mx) var(--my); border-radius: 0 0 16px 16px; background: #10151b;
+}
 .sm-aide-choix .sm-btn { flex: 1; justify-content: center; min-height: var(--pouce); font-size: 15px; }
 
 /* ------------------------------------------------------------ chargement */
@@ -365,7 +369,7 @@
   .sm-panneau-actions { grid-template-columns: 1fr 1fr; }
   .sm-panneau-actions .sm-btn { justify-content: center; padding: 0 8px; }
   .sm-touches { grid-template-columns: 1fr; }
-  .sm-aide-carte { padding: 18px; }
+  .sm-aide-carte { --mx: 18px; --my: 18px; }
   .sm-chargement-titre { font-size: 28px; }
 }
 /* téléphone sans clavier : les raccourcis n'ont pas lieu d'être */

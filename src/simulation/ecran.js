@@ -241,7 +241,7 @@ function monter(app, id, options, relancer) {
           <li><b>${tactile ? 'Tourner' : 'Regarder'}</b><span>${tactile ? 'Glisser un doigt' : 'Glisser avec le clic gauche : on tourne sur place. Molette enfoncée : tourner autour d\'un point'}</span></li>
           <li><b>Zoomer</b><span>${tactile ? 'Pincer avec deux doigts' : 'Molette de la souris, vers l\'endroit pointé ; elle continue d\'avancer tout près'}</span></li>
           <li><b>Déplacer</b><span>${tactile ? 'Glisser avec deux doigts' : 'Glisser avec le clic droit, ou W A S D au clavier'}</span></li>
-          <li><b>Étapes</b><span>${tactile ? 'Toucher' : 'Cliquer'} une étape pour y revenir ; Pas à pas s'arrête à la fin de chaque étape</span></li>
+          <li><b>Étapes</b><span>${tactile ? 'Toucher' : 'Cliquer sur'} une étape pour y revenir ; Pas à pas s'arrête à la fin de chaque étape</span></li>
         </ul>
         <h3>Raccourcis clavier</h3>
         <dl class="sm-touches">${RACCOURCIS.map(([k, t]) => `<div><dt><kbd>${esc(k)}</kbd></dt><dd>${esc(t)}</dd></div>`).join('')}</dl>
@@ -521,7 +521,8 @@ function monter(app, id, options, relancer) {
     pause = on || pauseAvantAide;
     majLecture();
     isoler(on);
-    if (on) aide.querySelector('[data-fermer]').focus(); else { ecrire(CLE_AIDE, '1'); retourFocus?.focus?.(); }
+    // (preventScroll : la carte s'ouvre sur son début, même quand elle est plus haute que l'écran)
+    if (on) aide.querySelector('[data-fermer]').focus({ preventScroll: true }); else { ecrire(CLE_AIDE, '1'); retourFocus?.focus?.(); }
   }
   $('#reglages').addEventListener('click', () => ouvrirReglages());
   panneau.querySelector('[data-fermer]').addEventListener('click', () => ouvrirReglages(false));
