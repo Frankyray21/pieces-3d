@@ -99,6 +99,112 @@ export function creaseNormals(geometry, crease = 0.5) {
   return geo;
 }
 
+/** Aire à l'endroit et aire repliée (qui regarde dedans) du dessus d'une extrusion : n coins, trois par triangle, donnés par coin(i). */
+function aires(P, n, coin) {
+  let bon = 0, repli = 0;
+  for (let i = 0; i < n; i += 3) {
+    const a = coin(i), b = coin(i + 1), c = coin(i + 2), x = P.getX(a), y = P.getY(a);
+    const q = (P.getX(b) - x) * (P.getY(c) - y) - (P.getX(c) - x) * (P.getY(b) - y);
+    if (q > 0) bon += q; else repli -= q;
+  }
+  return { bon, repli: repli > 1e-7 * bon ? repli : 0 };
+}
+/**
+ * Dessus replié d'une extrusion (n coins à partir de haut), déplié : rangs des coins d'origine, trois par triangle ; null s'il
+ * n'y a rien à gagner. On bascule une à une les diagonales des triangles repliés, sans toucher aux autres. S'il en reste, le
+ * contour dessiné (arêtes d'un seul triangle) est découpé à neuf, sauf quand le chanfrein l'a fait se croiser (côté plus
+ * court que lui, col étroit) : ce découpage déborderait ou laisserait un trou. Bord, points et aire signée ne changent jamais.
+ */
+function deplier(P, haut, n) {
+  const rang = [], X = [], Y = [], vus = new Map(), T = [];       // points distincts, triangles
+  for (let i = 0; i < n; i++) {
+    const x = P.getX(haut + i), y = P.getY(haut + i), k = `${x} ${y}`;
+    if (!vus.has(k)) { vus.set(k, X.length); rang.push(i); X.push(x); Y.push(y); }
+    T.push(vus.get(k));
+  }
+  const N = X.length, S = (a, b, c) => (X[b] - X[a]) * (Y[c] - Y[a]) - (X[c] - X[a]) * (Y[b] - Y[a]);
+  const bilan = (L) => { let net = 0, repli = 0; for (let t = 0; t < L.length; t += 3) { const s = S(L[t], L[t + 1], L[t + 2]); net += s; if (s < 0) repli -= s; } return { net, repli }; };
+  const { net, repli } = bilan(T), cotes = new Map();             // côté a → b : triangle qui le porte
+  const pose = (t) => { for (let q = 0; q < 3; q++) cotes.set(T[t + q] * N + T[t + ((q + 1) % 3)], t); };
+  for (let t = 0; t < n; t += 3) pose(t);
+
+  const file = []; for (let t = 0; t < n; t += 3) if (S(T[t], T[t + 1], T[t + 2]) < 0) file.push(t);
+  while (file.length) {
+    const t = file.pop(), s = S(T[t], T[t + 1], T[t + 2]);
+    let mieux = 1e-9 * net, choix = null;
+    if (s < 0) for (let q = 0; q < 3; q++) { // triangle a b c, voisin b a d : la diagonale a b devient c d
+      const a = T[t + q], b = T[t + ((q + 1) % 3)], c = T[t + ((q + 2) % 3)], u = cotes.get(b * N + a); if (u === undefined) continue;
+      const r = [0, 1, 2].find((k) => T[u + k] === b && T[u + ((k + 1) % 3)] === a), d = T[u + (((r ?? 0) + 2) % 3)];
+      if (r === undefined || c === d || cotes.has(c * N + d) || cotes.has(d * N + c)) continue;
+      const gain = Math.min(0, S(c, a, d)) + Math.min(0, S(d, b, c)) - s - Math.min(0, S(b, a, d));
+      if (gain > mieux) { mieux = gain; choix = [u, a, b, c, d]; }
+    }
+    if (!choix) continue;
+    const [u, a, b, c, d] = choix;
+    cotes.delete(a * N + b); cotes.delete(b * N + a);
+    [T[t], T[t + 1], T[t + 2], T[u], T[u + 1], T[u + 2]] = [c, a, d, d, b, c]; pose(t); pose(u);
+    file.push(t, u); for (const [x, y] of [[a, c], [d, a], [b, d], [c, b]]) { const v = cotes.get(x * N + y); if (v !== undefined) file.push(v); }
+  }
+  const reste = bilan(T).repli;
+  if (reste > 1e-7 * net) {
+    const suite = new Map(), tours = [];
+    for (const k of cotes.keys()) { const a = Math.floor(k / N), b = k % N; if (!cotes.has(b * N + a)) suite.set(a, b); }
+    for (const a0 of suite.keys()) { const l = []; for (let a = a0; suite.has(a);) { l.push(a); const b = suite.get(a); suite.delete(a); a = b; } tours.push(l); }
+    const plan = new Map(tours.map((l) => [l, l.map((i) => new THREE.Vector2(X[i], Y[i]))])), aire = (l) => THREE.ShapeUtils.area(plan.get(l));
+    tours.sort((a, b) => aire(b) - aire(a));                      // le tour de la pièce, puis ses trous (à rebours)
+    const pts = tours.flat(), D = THREE.ShapeUtils.triangulateShape(plan.get(tours[0]), tours.slice(1).map((l) => plan.get(l))).flat().map((i) => pts[i]), b = bilan(D);
+    if (D.length === n && Math.abs(b.net - net) < 1e-6 * net && b.repli < reste) return D.map((i) => rang[i]);
+  }
+  return reste < repli ? T.map((i) => rang[i]) : null;
+}
+/**
+ * Faces planes d'une extrusion chanfreinée, dépliées. three.js les découpe en triangles sur le contour plein, puis pose ce
+ * découpage sur le contour rentré du chanfrein : entre des points presque alignés, de longs triangles très fins se replient
+ * sur leurs voisins et regardent dedans (vus de dos ; traits en travers de la face, arêtes affichées). Ici le découpage suit
+ * le contour vraiment dessiné : aucun point ne bouge, et une extrusion sans repli n'est pas touchée. À appeler juste après
+ * new THREE.ExtrudeGeometry(…), avant tout déplacement.
+ */
+export function facesPlanes(geo) {
+  const P = geo.attributes.position;
+  // Une forme : ses deux faces (dessous, puis dessus), puis ses côtés.
+  const lots = [geo.parameters.shapes].flat().map((_, k) => {
+    const { start, count } = geo.groups[2 * k], haut = start + count / 2;
+    return { start, count, haut, cotes: geo.groups[2 * k + 1], T: aires(P, count / 2, (i) => haut + i).repli ? deplier(P, haut, count / 2) : null };
+  });
+  if (lots.every((l) => !l.T)) return geo;
+  const total = lots.reduce((s, l) => s + (l.T ? 2 * l.T.length : l.count) + l.cotes.count, 0);
+  for (const [nom, { array: a, itemSize: n }] of Object.entries(geo.attributes)) {
+    const t = new Float32Array(total * n);
+    let o = 0;
+    const copie = (d, m) => { t.set(a.subarray(d * n, (d + m) * n), o); o += m * n; }, un = (d) => { for (let c = 0; c < n; c++) t[o++] = a[d * n + c]; };
+    for (const { T, start, count, haut, cotes } of lots) {
+      if (T) {
+        for (let i = 0; i < T.length; i++) { const j = T[i - (i % 3) + 2 - (i % 3)]; un(start + j - (j % 3) + 2 - (j % 3)); } // dessous : les mêmes, coins à rebours
+        for (const i of T) un(haut + i);
+      } else copie(start, count);
+      copie(cotes.start, cotes.count);
+    }
+    geo.setAttribute(nom, new THREE.BufferAttribute(t, n));
+  }
+  geo.clearGroups();
+  geo.computeVertexNormals();
+  return geo;
+}
+/**
+ * Extrusion aux arêtes cassées (≈ 1 mm) sans changer l'encombrement : un filet de lumière le long des bords, comme une tôle
+ * découpée et ébavurée. Une pièce plus mince que ses deux chanfreins (bout d'une tôle pliée) aurait sa face retournée : le
+ * chanfrein y est réduit. z de 0 à depth, ou centré.
+ */
+function aretesCassees(shape, depth, curveSegments, center) {
+  for (let b = microBevel(depth); b > 0.0002; b /= 2) {
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: depth - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 1, curveSegments });
+    const m = geo.groups[0].count / 2, { bon, repli } = aires(geo.attributes.position, m, (i) => m + i);
+    if (bon > repli) return facesPlanes(geo).translate(0, 0, center ? -(depth - 2 * b) / 2 : b);
+  }
+  const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments });
+  return center ? geo.translate(0, 0, -depth / 2) : geo;
+}
+
 function mesh(geometry, material) {
   // Extrusions : three.js calcule des normales par face (parois courbes facettées).
   if (geometry.type === 'ExtrudeGeometry') geometry = creaseNormals(geometry);
@@ -588,21 +694,9 @@ export function extrude(points, depth, material = 'red', { holes = [], bevel = 0
     p.absarc(x, y, r, 0, Math.PI * 2, true);
     shape.holes.push(p);
   });
-  let geo;
-  const mb = microBevel(depth);
-  if (bevel > 0 || !mb) {
-    geo = new THREE.ExtrudeGeometry(shape, {
-      depth, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2, curveSegments: ql(20, 6),
-    });
-    if (center) geo.translate(0, 0, -depth / 2);
-  } else {
-    // Arêtes cassées (≈1 mm) sans changer l'encombrement : un filet de lumière
-    // le long des bords, comme une tôle découpée et ébavurée.
-    geo = new THREE.ExtrudeGeometry(shape, {
-      depth: depth - 2 * mb, bevelEnabled: true, bevelSize: mb, bevelThickness: mb, bevelOffset: -mb, bevelSegments: 1, curveSegments: ql(20, 6),
-    });
-    geo.translate(0, 0, center ? -(depth - 2 * mb) / 2 : mb);
-  }
+  if (!(bevel > 0)) return mesh(aretesCassees(shape, depth, ql(20, 6), center), material);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2, curveSegments: ql(20, 6) });
+  if (center) geo.translate(0, 0, -depth / 2);
   return mesh(geo, material);
 }
 
@@ -629,11 +723,7 @@ export function plate(w, d, t, material = 'red', { holes = [], cutouts = [], r =
     p.closePath();
     shape.holes.push(p);
   });
-  const mb = microBevel(t);
-  const geo = mb
-    ? new THREE.ExtrudeGeometry(shape, { depth: t - 2 * mb, bevelEnabled: true, bevelSize: mb, bevelThickness: mb, bevelOffset: -mb, bevelSegments: 1, curveSegments: ql(16, 6) })
-    : new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false, curveSegments: ql(16, 6) });
-  geo.translate(0, 0, -(t - 2 * mb) / 2);
+  const geo = aretesCassees(shape, t, ql(16, 6), true);
   geo.rotateX(-Math.PI / 2);
   return mesh(geo, material);
 }

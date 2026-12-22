@@ -3,6 +3,7 @@
 // une fonte lisse avec peu de triangles. Chaque sommet porte aEtat = [creux, exposé, graine] : la matière (_cles/matiere.js)
 // met la crasse dans les creux et l'usure sur les arrondis exposés.
 import * as THREE from 'three';
+import { facesPlanes } from '../../viewer/shapes.js';
 import GLYPHES from '../_cles/glyphes.js';
 
 export const borne = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -125,9 +126,24 @@ export function forger(contour, h, r, seg = 3) {
   let c = contour.filter((p, i) => { const q = contour[(i + 1) % contour.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-6; });
   if (THREE.ShapeUtils.area(c.map(([x, y]) => new THREE.Vector2(x, y))) < 0) c = [...c].reverse();
   const n = c.length, P = [], N = [], E = [], I = [], nor = c.map((a, i) => { const b = c[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, (a[0] - b[0]) / l]; });
+  // Côtés qui restent une fois rentrés de r : un pan plus court que l'arrondi disparaît, et ses deux coins se rejoignent où
+  // se croisent ses voisins (rentrés chacun de leur côté, ils se croisaient et la face se repliait).
+  const reste = c.map((_, i) => i);
+  const coin = (i, j) => { // croisement des côtés i et j, rentrés de r
+    const u = nor[i], v = nor[j], p = c[j], k = 1 + u[0] * v[0] + u[1] * v[1];
+    if (j === (i + 1) % n) return [p[0] - r * (u[0] + v[0]) / k, p[1] - r * (u[1] + v[1]) / k];
+    const e = (u[0] * (c[i][0] - p[0]) + u[1] * (c[i][1] - p[1]) - r * (1 - (u[0] * v[0] + u[1] * v[1]))) / (u[1] * v[0] - u[0] * v[1]);
+    return [p[0] - r * v[0] - e * v[1], p[1] - r * v[1] + e * v[0]];
+  };
+  for (let k = 0; k >= 0;) {
+    const X = reste.map((e, i) => coin(reste.at(i - 1), e)), long = reste.map((e, i) => { const a = X[i], b = X[(i + 1) % X.length]; return (b[1] - a[1]) * nor[e][0] - (b[0] - a[0]) * nor[e][1]; });
+    k = long.reduce((q, l, i) => (l < (q < 0 ? 0 : long[q]) ? i : q), -1);
+    if (k >= 0) reste.splice(k, 1);
+  }
   const som = c.map((p, i) => {
-    const u = nor[(i + n - 1) % n], v = nor[i], q = u[0] * v[0] + u[1] * v[1], m = [(u[0] + v[0]) / (1 + q), (u[1] + v[1]) / (1 + q)], l = Math.hypot(...m), d = [m[0] / l, m[1] / l];
-    return { p, m, u: q > 0.82 ? d : u, v: q > 0.82 ? d : v };
+    const u = nor[(i + n - 1) % n], v = nor[i], q = u[0] * v[0] + u[1] * v[1], l = Math.hypot(u[0] + v[0], u[1] + v[1]), d = [(u[0] + v[0]) / l, (u[1] + v[1]) / l];
+    const e = coin(reste.findLast((k) => k < i) ?? reste.at(-1), reste.find((k) => k >= i) ?? reste[0]);
+    return { p, m: [(p[0] - e[0]) / r, (p[1] - e[1]) / r], u: q > 0.82 ? d : u, v: q > 0.82 ? d : v };
   });
   const tours = [];
   for (let j = 0; j <= seg; j++) tours.push(-Math.PI / 2 + (j / seg) * (Math.PI / 2));
@@ -171,7 +187,7 @@ export function marque(texte, h, s) {
       if (q === 'm') p.moveTo(n(), n()); else if (q === 'l') p.lineTo(n(), n());
       else { const u = n(), v = n(), a = n(), d = n(); p.quadraticCurveTo(a, d, u, v); }
     }
-    const g = new THREE.ExtrudeGeometry(p.toShapes(), { depth: (1.3 * s - b) / k, bevelEnabled: true, bevelThickness: b / k, bevelSize: b / k, bevelOffset: -b / k / 2, bevelSegments: 1, curveSegments: h < 0.02 ? 2 : 3 });
+    const g = facesPlanes(new THREE.ExtrudeGeometry(p.toShapes(), { depth: (1.3 * s - b) / k, bevelEnabled: true, bevelThickness: b / k, bevelSize: b / k, bevelOffset: -b / k / 2, bevelSegments: 1, curveSegments: h < 0.02 ? 2 : 3 }));
     const a = (g.index ? g.toNonIndexed() : g).attributes.position.array;
     for (let j = 0; j < a.length; j += 9) {
       if (Math.max(a[j + 2], a[j + 5], a[j + 8]) < 1e-3) continue;   // dessous noyé

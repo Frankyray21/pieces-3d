@@ -152,7 +152,9 @@ function enroule({ tours, a0, l, y, r, ep = 0.32, penche = 0, az = 0, lache = ()
       rangs.push(lib.map((q, j) => { const v = j <= m ? j / m : 1 - (j - m - 1) / m; return q.map((c, d) => p0[j][d] * (1 - k) + D.getComponent(d) * (1 - k) + c * k + T.getComponent(d) * biais * (v - 0.5 + 0.12 * ondul(v * 9, g + 31))); }));
     }
   }
-  if (sens < 0) rangs.forEach((s) => s.reverse()); // faces toujours vers l'extérieur
+  // Section décrite dehors puis dedans, de bas en haut : c'est quand le ruban tourne dans le sens direct (sens = 1) qu'il
+  // faut la retourner pour que les faces regardent dehors.
+  if (sens > 0) rangs.forEach((s) => s.reverse());
   return grille(rangs, { bouts: [1, 1], crease: 1.25 });
 }
 /** Ruban de la bague : quatre tours en biais, le bout tiré vers la gauche jusqu'à l'écrou de la tige (photo). */
