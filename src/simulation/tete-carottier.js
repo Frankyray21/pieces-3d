@@ -33,7 +33,7 @@ import { buildProcedural } from '../viewer/assembly.js';
 import { creerVerre } from './coupe-verre.js';
 import { creerReel, modelesFins } from './tete-reel.js';
 import { asseoirBille, placeAssise, cheminBille, cotesIndicateur, creerBagueSouple } from './tete-bille.js';
-import { COUPS, jourCasse, pousseVerrous, avanceReglage, SERRE } from './coupe-coups.js';
+import { COUPS, jourCasse, pousseVerrous, eclatVerrous, avanceReglage, SERRE } from './coupe-coups.js';
 import { sectionPlane, PAS_HACHURES } from '../viewer/materials.js';
 import * as S from '../viewer/shapes.js';
 import { lisereBouge, geometrieAretes, REMPLI_BOUGE_TETE, LISERE_TRAIT, LARGEUR_TRAIT, TRAIT_PX } from './lisere.js';
@@ -849,7 +849,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         } else if (n === 3) { // la carotte pousse le tube vers le haut : les verrous butent, 0,5 mm plus haut (jeu de lcBas)
           pousse = pousseVerrous(u);
           monte = (lcBas - hautBec) * Math.min(1, pousse / 0.6); cale = pousse > 0;
-          if (pousse > 0.6) contacts.push(['verrous', 'bloqués !', -1, 0, 'choc'], ['raccordV', 'retient', 1, 0]);
+          if (pousse > 0.6) { const coup = eclatVerrous(u) >= 0; contacts.push(['verrous', coup ? 'bloqués !' : 'bloqués', -1, 0, coup ? 'choc' : ''], ['raccordV', '', 1, 0]); } // (raccord : son bout en orange, sans mot, il n'avait que 0,3 s pour être lu)
         } else if (n === 4 && u > 0.3) contacts.push(['epaulement', 'appuie', 1, 0], ['bague', 'porte le tube', -1, 0]);
       } else if ((e.debit ?? 0) > 0.3) {
         const L = LECONS[1];
@@ -886,18 +886,20 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         // (séquence : la caméra reste sur la lance, qui ne bouge pas ; c'est l'overshot qui arrive)
         centre = e.u != null ? tLance + 0.06 * K_D : Math.min(xArrive + 2.2, Math.max(tLance + 0.06 * K_D, xBouche + 0.02 * K_D)); largeur = 0.34; plan = 'overshot';
       } else if (k < 0.36) {
-        allume('cliquets', 'lance', 'ressortCliquets', 'axeCliquets');
+        allume('cliquets', 'lance');
+        if (k >= 0.3565) allume('ressortCliquets', 'axeCliquets'); // (l'axe et le ressort : une fois accroché, plus rien ne bouge)
         ouvrir('overshot'); // les cliquets sont dans la tête de l'overshot
         texte = 'Les lifting dogs (cliquets de levage) de l\'overshot, des crochets qui pivotent sur leur pivot pin (axe), glissent sur le cône de la spearhead (lance), s\'écartent, puis leur dog spring (ressort) les referme sous sa tête : l\'overshot tient la tête de l\'inner tube (tube intérieur).';
         xBouche = mix(xArrive, xBoucheTient, entre(k, 0.34, COUPS.passeLance));
-        if (k > 0.346 && k < COUPS.passeLance) contacts.push(['cliquets', 's\'écartent', 0, 1]);
+        if (k > 0.346 && k < COUPS.accroche) contacts.push(['cliquets', 's\'écartent', 0, 1]); // (jusqu'au « clac ! » : pas d'étiquette vide entre les deux)
         cale = k >= COUPS.passeLance;
         if (k >= COUPS.accroche) contacts.push(['cliquets', k < 0.3585 ? 'clac ! accroché' : 'tiennent la lance', 0, 1, k < 0.3585 ? 'choc' : '']);
         centre = tLance + 0.046 * K_D; largeur = 0.26; plan = 'cliquets'; // (le contact à droite du milieu : la phrase est en haut à gauche)
       } else {
         glisse = V.course * entre(k, 0.36, 0.395);
-        // la tête et le tube plein remontent ; ils passent devant la bague d'appui et sortent du cadre
-        monte = 0.06 * entre(k, 0.395, 0.42) + 3.6 * entre(k, 0.42, 0.6);
+        // la tête et le tube plein remontent ; ils passent devant la bague d'appui et sortent du cadre (séquence : libérée, la
+        // tête attend sur sa bague ; c'est l'étape suivante qui la fait décoller)
+        monte = (e.u != null ? 0 : 0.06) * entre(k, 0.395, 0.42) + 3.6 * entre(k, 0.42, 0.6);
         xBouche = xBoucheTient + glisse;
         aV = V.angle(glisse); // le bas des fenêtres de la douille referme les verrous
         if (k < 0.42) {
@@ -905,6 +907,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
           ouvrir('douille', 'corpsHaut', 'overshot');
           texte = 'Le câble tire la spearhead (lance) : la base de lance et la latch retracting case (douille de rétraction) montent et replient les latches (verrous). Libérée du locking coupling (raccord de verrouillage), la tête quitte la landing ring (bague d\'appui).';
           if (k >= COUPS.libre) contacts.push(['verrous', k < 0.401 ? 'libérés !' : 'libérés', 0, -1, k < 0.401 ? 'choc' : '']);
+          else if (Math.abs(aV - A_OUVERT) > 0.02) contacts.push(['verrous', 'se replient', 0, -1]); // (jusqu'au coup, même quand ils ralentissent)
           // (la lance qu'on tire et les verrous dans la même image ; au coup, de plus près, les verrous ; puis la bague d'appui que la tête quitte)
           const w = entre(k, COUPS.libre - 0.018, COUPS.libre - 0.004);
           centre = mix(tLance - 0.13 * K_D, xPivot + 0.045 * K_D, w); largeur = mix(0.34, 0.3, w); plan = 'verrous';
