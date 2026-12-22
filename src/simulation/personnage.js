@@ -103,6 +103,19 @@ const COL = [[0, 1.484], [30, 1.504], [60, 1.538], [90, 1.56], [120, 1.568], [15
 // Hauteur du dessus de l'épaule (couvre-tout, à 0,15 m du milieu du corps) au-dessus de l'articulation de l'épaule (m)
 const DESSUS_EPAULE = 0.086 * TAILLE;
 
+// Bras naturel (poser, option brasNaturel) : tronc du couvre-tout vu en coupe, [hauteur, demi-largeur, milieu avant-
+// arrière, demi-profondeur] (repère du modèle au repos, m ; relevé sur le maillage, essais v7-bras/maillage.cjs), haut de
+// la part portée par chaque vertèbre ; rayons du bras, de l'avant-bras et de la main (tissu qui s'écrase compris), de la
+// cuisse et de la tête. Valeurs mesurées puis arrondies, tolérances non validées.
+const COUPES = [[0.86, 0.165, 0.02, 0.14], [0.96, 0.186, 0.03, 0.155], [1.04, 0.188, 0.033, 0.158], [1.12, 0.18, 0.028, 0.158], [1.2, 0.178, 0.02, 0.158], [1.28, 0.172, 0.015, 0.155], [1.36, 0.15, 0.012, 0.148], [1.44, 0.09, -0.005, 0.11]];
+const BANDES = [['pelvis', 0.963], ['spine_01', 1.029], ['spine_02', 1.1], ['spine_03', 1.19], ['spine_04', 1.323], ['spine_05', 1.44]];
+const R_BRAS = 0.045, R_AVANT = 0.042, R_MAINS = 0.03, R_CUISSE = 0.105, R_TETE = 0.125, R_TUBE_N = 0.026;
+// coûts du choix du coude (par rad² ou par m d'interpénétration) : valeurs non validées, réglées à l'œil
+const N_COUDE = 24, C_BAS = 0.25, C_ECART = 6, C_SERRE = 5, C_ARRIERE = 2.5, C_POIGNET = 1.6, C_GENE = 60, C_SUITE = 0.015;
+const ECART_LIBRE = 0.3, ARRIERE_LIBRE = 0.5, PLI_POIGNET = 0.3; // sans coût jusque-là (rad)
+const V_COUDE = 5; // rotation la plus rapide du coude autour de l'axe épaule → poignet (rad/s)
+const AVANCE_NAT = 0.15; // clavicule qui avance quand la main va loin (rad), avec brasNaturel
+
 const _d = new THREE.Vector3(), _n = new THREE.Vector3(), _t = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _e = new THREE.Vector3(), _h = new THREE.Vector3();
 const _ra = new THREE.Vector3(), _rh = new THREE.Vector3(), _rc = new THREE.Vector3(), _rm = new THREE.Matrix4();
@@ -126,6 +139,20 @@ function ik2(a, c, l1, l2, pole, m, b) {
   if (_n.lengthSq() < 1e-8) _n.set(0, 0, 1).addScaledVector(_d, -_d.z);
   _n.normalize();
   m.copy(a).addScaledVector(_d, l1 * cosA).addScaledVector(_n, l1 * sinA);
+}
+
+/** Prise d'une main « dessous » ou « dessus » (poser, prises[i].doigts) : la main traverse le tube (prise.point,
+ *  prise.axe) vers doigts (direction des doigts, à peu près perpendiculaire à l'axe), la paume du côté de paume (vecteur ;
+ *  vers le haut : main dessous ; vers le bas : main dessus) ; biais : doigts inclinés vers prise.axe (rad, − : à
+ *  l'opposé), pour garder le poignet droit quand l'avant-bras n'est pas perpendiculaire au tube ; part (0 → 1) : part de
+ *  cette prise dans l'orientation de la main (le reste : prise choisie toute seule). Écrit la prise et renvoie dans out
+ *  le poignet à viser (mains[i]). */
+export function prendrePar(prise, doigts, paume, biais, out, recul = 0.075, part = 1) {
+  const ax = _rc.copy(prise.axe).normalize(), a = _ra.copy(doigts).addScaledVector(ax, -doigts.dot(ax)).normalize();
+  const p = _rh.copy(paume).addScaledVector(ax, -paume.dot(ax)).addScaledVector(a, -paume.dot(a)).normalize();
+  (prise.doigts || (prise.doigts = new THREE.Vector3())).copy(a); prise.biais = biais; prise.part = part;
+  return out.copy(prise.point).addScaledVector(p, -recul * Math.sin(PHI))
+    .addScaledVector(a, -recul * Math.cos(PHI) * Math.cos(biais)).addScaledVector(ax, -recul * Math.cos(PHI) * Math.sin(biais));
 }
 
 /** Orientation du repère (a, h, a × h) : a direction de l'os, h vecteur de référence (rendu perpendiculaire à a). */
@@ -710,6 +737,10 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     epaule: [V(), V()], coude: [V(), V()], poignet: [V(), V()], doigts: [V(), V()],
     vise: [V(), V()], // point visé par chaque poignet (main posée en partie : entre le bras au repos et la cible)
     descente: 0, // (m) bassin plus bas qu'avec les jambes tendues
+    // par bras (°) : angle intérieur du coude (180 : tendu), élévation du bras par rapport au tronc (0 : le long du
+    // corps), écart sur le côté (+ : vers l'extérieur), extension vers l'arrière (+), pli du poignet ; gene : profondeur
+    // (m) dont le bras ou la main entre dans le tronc, la cuisse ou la tête
+    bras: [0, 1].map(() => ({ coude: 0, elevation: 0, ecart: 0, arriere: 0, poignet: 0, gene: 0 })),
   };
   objet.userData.articulations = J;
   const f = V(), g = V(), uT = V(), avT = V(), gT = V(), fH = V(), gH = V(), milieu = V(), pole = V(), ep0 = V(), cible = V();
@@ -738,6 +769,110 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
   // repère du modèle)
   const coudeTourne = (a, ax, rel, Sh, ref) =>
     versParent(a2.copy(rel).applyQuaternion(_q4.setFromAxisAngle(ax, a)).add(Sh), a2).distanceTo(ref);
+  // --- bras naturel : coude choisi autour de l'axe épaule → poignet (poser, brasNaturel)
+  const nat = { phi: [NaN, NaN], phi0: [NaN, NaN] }; // angle du coude à cette image, à la précédente
+  const natR = V(), natS = V(), natE = V(), natP = V(), natL = V(), natF = V(), natH = V(), genouN = [V(), V()], hancheN = [V(), V()];
+  const natQ = Q();
+  /** Profondeur (m) dont une boule (centre X, rayon r, repère du modèle) entre dans le tronc. */
+  function dansTronc(X, r) {
+    let prof = 0;
+    for (let b = 0; b < BANDES.length; b++) {
+      const n = BANDES[b][0], y0 = b ? BANDES[b - 1][1] : 0.86, y1 = BANDES[b][1];
+      natL.subVectors(X, b ? P[n] : R.pelvis).applyQuaternion(natQ.copy(b ? D[n] : qBassin).invert()).add(R[n]);
+      if (natL.y < y0 - 0.005 || natL.y > y1 + 0.005) continue;
+      let k = 0;
+      while (k < COUPES.length - 2 && natL.y > COUPES[k + 1][0]) k++;
+      const A = COUPES[k], Z = COUPES[k + 1], w = borne((natL.y - A[0]) / (Z[0] - A[0]));
+      const hx = A[1] + (Z[1] - A[1]) * w + r, zc = A[2] + (Z[2] - A[2]) * w, hz = A[3] + (Z[3] - A[3]) * w + r;
+      const q = Math.hypot(natL.x / hx, (natL.z - zc) / hz);
+      if (q < 1) prof = Math.max(prof, q < 0.05 ? hz : (1 / q - 1) * Math.hypot(natL.x, natL.z - zc));
+    }
+    return prof;
+  }
+  /** Même chose, avec la tête et la cuisse du côté i. */
+  function dansCorps(X, r, i) {
+    let prof = dansTronc(X, r);
+    natP.copy(P.neck_01).addScaledVector(uT, 0.2).addScaledVector(avT, 0.03);
+    prof = Math.max(prof, r + R_TETE - natP.distanceTo(X));
+    natL.subVectors(genouN[i], hancheN[i]); const L2 = natL.lengthSq(), t = borne(natP.subVectors(X, hancheN[i]).dot(natL) / L2, 0.15, 1);
+    return Math.max(prof, r + R_CUISSE - natP.addScaledVector(natL, -t).length());
+  }
+  /** Profondeur dont le bras entre dans ce que la main tient (tube : ligne par gp, direction ga, repère du modèle). */
+  function dansTube(S0, E, W) {
+    let prof = 0;
+    for (let j = 2; j <= 14; j++) {
+      const r = (j <= 8 ? R_BRAS : R_AVANT) + R_TUBE_N;
+      natF.lerpVectors(j <= 8 ? S0 : E, j <= 8 ? E : W, j <= 8 ? j / 8 : (j - 8) / 7).sub(gp);
+      prof = Math.max(prof, r - natF.addScaledVector(ga, -natF.dot(ga)).length());
+    }
+    return prof;
+  }
+  /** Profondeur dont le bras (épaule S, coude E, poignet W, repère du modèle ; à partir du tiers du bras) entre dans le corps. */
+  function geneBras(S0, E, W, i) {
+    let prof = 0;
+    for (let j = 3; j <= 7; j++) prof = Math.max(prof, dansCorps(natF.lerpVectors(S0, E, j / 8), R_BRAS, i));
+    for (let j = 0; j <= 6; j++) prof = Math.max(prof, dansCorps(natF.lerpVectors(E, W, j / 6), R_AVANT, i));
+    return prof;
+  }
+  /** Cuisses de cette image (les jambes ne sont posées qu'après les bras). */
+  function cuissesN(e, capM, capPieds) {
+    for (let i = 0; i < 2; i++) {
+      const c = C[i], s = i === 0 ? 1 : -1, ap = capPieds ? 0.65 * borne(angleRamene(capPieds[i] - capM), -1.2, 1.2) : 0, ca = Math.cos(ap), sa = Math.sin(ap);
+      hancheN[i].subVectors(R['thigh' + c], R.pelvis).applyQuaternion(qBassin).add(R.pelvis);
+      ik2(hancheN[i], versModele(e.pieds[i], natE), L.cuisse[i], L.jambe[i], natS.set(s * 0.12 * ca + sa, 0, -s * 0.12 * sa + ca), genouN[i], natP);
+    }
+  }
+  /** Axe de la main (poignet → doigts, dans a) et paume (dans p) d'une prise donnée par prendrePar, poignet en W (repère du
+   *  modèle). Faux si la prise n'en donne pas. */
+  function mainPar(pr, W, a, p) {
+    if (!pr || !pr.doigts || !(pr.part > 0)) return false;
+    const bi = pr.biais || 0, ph = Math.atan2(Math.sin(PHI), Math.cos(PHI) * Math.cos(bi));
+    ga.copy(pr.axe).applyQuaternion(qCapI).multiply(SI).normalize();
+    a.subVectors(versModele(pr.point, natL), W); a.addScaledVector(ga, -a.dot(ga));
+    if (a.lengthSq() < 1e-8) return false;
+    a.normalize(); p.crossVectors(ga, a);
+    natL.copy(pr.doigts).applyQuaternion(qCapI).multiply(SI);
+    const sg = p.dot(natL) >= 0 ? 1 : -1, cs = Math.cos(ph), sn = Math.sin(ph);
+    natP.copy(a);
+    a.multiplyScalar(cs).addScaledVector(p, sg * sn); // perpendiculaire au tube
+    p.multiplyScalar(-sg * cs).addScaledVector(natP, sn);
+    a.multiplyScalar(Math.cos(bi)).addScaledVector(ga, Math.sin(bi));
+    return true;
+  }
+  /** Coude naturel du bras i : après ik2 (axe _d, côté du pli _n, coude El), tourne le coude autour de l'axe épaule →
+   *  poignet vers le moindre coût (part w ; le reste : côté du pli habituel). Renvoie la rotation faite. */
+  function coudeNaturel(i, s, Sh, El, Wr, pr, w, suivi) {
+    // direction de référence (angle 0) : vers le bas et l'arrière, perpendiculaire à l'axe
+    natR.copy(uT).negate().sub(avT); natR.addScaledVector(_d, -natR.dot(_d)).normalize();
+    natS.crossVectors(_d, natR); // (angle π/2)
+    const h = _e.subVectors(El, Sh).dot(_d), ry = Math.sqrt(Math.max(0, _e.lengthSq() - h * h));
+    const phi1 = Math.atan2(_n.dot(natS), _n.dot(natR)); // côté du pli habituel
+    const prec = suivi ? nat.phi0[i] : NaN;
+    const main = mainPar(pr, Wr, hA, hP);
+    if (main) versModele(pr.point, gp); // (axe : ga, écrit par mainPar)
+    const place = (phi, out) => out.copy(Sh).addScaledVector(_d, h).addScaledVector(natR, ry * Math.cos(phi)).addScaledVector(natS, ry * Math.sin(phi));
+    const cout = (phi) => {
+      place(phi, natE);
+      _c.subVectors(natE, Sh).normalize();
+      const bas = -_c.dot(uT), dehors = s * _c.dot(gT), devantB = _c.dot(avT);
+      const ec = Math.asin(borne(dehors, -1, 1)), arr = Math.atan2(-devantB, Math.max(0.05, bas));
+      let v = C_BAS * (1 - bas) + C_ECART * Math.max(0, ec - ECART_LIBRE) ** 2 + 0.3 * Math.max(0, ec) ** 2 + C_SERRE * Math.max(0, -ec) ** 2 + C_ARRIERE * Math.max(0, arr - ARRIERE_LIBRE) ** 2 + 0.15 * Math.max(0, arr) ** 2;
+      if (main) v += pr.part * C_POIGNET * Math.max(0, Math.acos(borne(_c.subVectors(Wr, natE).normalize().dot(hA), -1, 1)) - PLI_POIGNET) ** 2;
+      if (!Number.isNaN(prec)) v += C_SUITE * angleRamene(phi - prec) ** 2;
+      return v + C_GENE * (geneBras(Sh, natE, Wr, i) + (main ? pr.part * dansTube(Sh, natE, Wr) : 0));
+    };
+    let best = phi1, cb = Infinity;
+    for (let j = 0; j < N_COUDE; j++) { const a = (2 * Math.PI * j) / N_COUDE, v = cout(a); if (v < cb) { cb = v; best = a; } }
+    for (let pas = Math.PI / N_COUDE; pas > 0.004; pas /= 2) { // affinage
+      const va = cout(best - pas), vb = cout(best + pas);
+      if (va < cb && va <= vb) { cb = va; best -= pas; } else if (vb < cb) { cb = vb; best += pas; }
+    }
+    let phi = phi1 + w * angleRamene(best - phi1);
+    if (!Number.isNaN(prec)) { const m = V_COUDE * libre.dt; phi = prec + borne(angleRamene(phi - prec), -m, m); }
+    nat.phi[i] = phi;
+    place(phi, El);
+    _n.copy(natR).multiplyScalar(Math.cos(phi)).addScaledVector(natS, Math.sin(phi));
+  }
   const roule = { lacet: 0, th: [0, 0], ort: [0, 0] }; // pieds qui déroulent en marchant (allure)
   const hauteurPose = [0, 0], posee = [false, false]; // bassin que permettra chaque jambe levée à sa pose (poser)
   const departDesc = [NaN, NaN]; // bassin au début de la descente d'une marche par chaque jambe (poser, allure : at.s)
@@ -898,6 +1033,10 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
    *   à la hanche : épaules d'équerre avec le bassin),
    *   tournePlus: rad (facultatif, + vers la gauche : ajouté à la torsion du tronc vers les mains),
    *   inclineLat: rad (facultatif, + vers la gauche : tronc incliné de côté, contrepoids d'une charge portée d'un côté),
+   *   brasNaturel: 0 → 1, ou [g, d] (facultatif : coude choisi autour de l'axe épaule → poignet, bas, près du flanc, hors
+   *   du tronc, de la cuisse, de la tête (et du tube tenu par prendrePar) ; la main reste sur sa prise ; poser écrit alors gene: [g, d], profondeur en
+   *   m dont le bras entre encore dans le corps, et tendu: [g, d], 1 si la cible est hors de portée ou le bras presque
+   *   tendu) ; prises données par prendrePar : main dessous ou dessus,
    *   centre: Vector3 (facultatif : bassin au-dessus de ce point au lieu du milieu des chevilles ; allure l'écrit),
    *   assis: Vector3 (facultatif : bassin posé à ce point, sur une chaise ; les jambes vont de là aux pieds) }.
    */
@@ -1073,8 +1212,12 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       for (let i = 0; i < 2; i++) {
         libre.p0[i].copy(libre.p[i]); libre.q0[i].copy(libre.q[i]); libre.d0[i].copy(libre.d[i]); libre.ok0[i] = libre.ok[i];
         libre.c0[i].copy(libre.c[i]); libre.kc0[i] = libre.kc[i];
+        nat.phi0[i] = nat.phi[i]; nat.phi[i] = NaN;
       }
     }
+    const natu = e.brasNaturel || 0;
+    cuissesN(e, capM, bal?.capPieds);
+    if (natu && !e.gene) { e.gene = [0, 0]; e.tendu = [0, 0]; }
     for (let i = 0; i < 2; i++) {
       const c = C[i], s = i === 0 ? 1 : -1, cl = 'clavicle' + c;
       P[cl].subVectors(R[cl], R.spine_05).applyQuaternion(D5).add(P.spine_05);
@@ -1126,11 +1269,14 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       // (charge portée d'un côté : la clavicule avance encore quand la main n'atteint pas tout à fait sa prise, celle
       // qui tient le tube en travers du ventre ; valeur non validée)
       const avance = 0.2 * borne((_v.dot(avT) / Lb - 0.45) / 0.45) + CH_AVANCE * borne(4 * Math.abs(chP)) * k * borne((_v.length() - 0.97 * Lb) / 0.08);
+      const wn = natu ? (typeof natu === 'number' ? natu : natu[i]) * lisse01(k) : 0; // (bras naturel : 0, comme avant)
+      const avanceN = wn > 0 ? wn * AVANCE_NAT * lisse01((_v.length() / Lb - 0.72) / 0.26) * borne(_v.dot(avT) / Lb / 0.3) : 0; // (l'épaule avance vers une main loin devant)
       const baisseCh = CH_EPAULE * Math.max(0, s * chP) * (1 - borne(bal?.chargeEpaule || 0)); // épaule tirée par la charge
-      D[cl].copy(D5).multiply(_q.setFromAxisAngle(AXE_Z, s * (monte - baisseCh))).multiply(_q2.setFromAxisAngle(HAUT, -s * avance));
+      D[cl].copy(D5).multiply(_q.setFromAxisAngle(AXE_Z, s * (monte - baisseCh))).multiply(_q2.setFromAxisAngle(HAUT, -s * (avance + avanceN)));
       const Sh = P['upperarm' + c].subVectors(R['upperarm' + c], R[cl]).applyQuaternion(D[cl]).add(P[cl]);
       const El = P['lowerarm' + c], Wr = P['hand' + c];
       ik2(Sh, cible, L.bras[i], L.avantBras[i], pole, El, Wr);
+      if (wn > 0) coudeNaturel(i, s, Sh, El, Wr, e.mains[i] && e.prises?.[i], wn, libre.dt > 0 && libre.dt < 0.25);
       // Coude : en lecture continue, il ne va pas plus vite que V_POIGNET ; sinon il tourne moins vite autour de l'axe
       // épaule → poignet (le poignet ne bouge pas : une main qui tient reste sur sa prise). Main tout près de l'épaule
       // (tube sur l'épaule), l'axe passe presque à l'opposé du côté visé pour le pli : le coude tournait de 9 cm d'une
@@ -1220,6 +1366,10 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
           cote[i] = sg;
           p1.copy(_v).multiplyScalar(sn).addScaledVector(w2, -sg * cs);
           repere(sg > 0 ? a1 : a2, p1, qg).multiply(F0['hand' + c]);
+          if (mainPar(pr, Wr, hA, hP)) { // prise donnée (prendrePar) : main dessous ou dessus, poignet droit
+            repere(hA, hP, _q3).multiply(F0['hand' + c]);
+            if (pr.part >= 1) qg.copy(_q3); else qg.slerp(_q3, pr.part);
+          }
           if (kp >= 1) Dh.copy(qg);
           else {
             // de la main dans le prolongement de l'avant-bras à la prise : rotation par le plus court chemin, ou par
@@ -1275,6 +1425,18 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       if (kp !== kpPrec[i]) { lache[i] = kp < kpPrec[i]; kpPrec[i] = kp; } // (la main lâche-t-elle ?)
       J.doigts[i].subVectors(R['middle_01' + c], R['hand' + c]).applyQuaternion(Dh).add(Wr);
       versParent(J.doigts[i], J.doigts[i]);
+      { // mesures du bras (sondes) ; ne changent rien à la pose
+        const m = J.bras[i], deg = 180 / Math.PI;
+        const u = _a.subVectors(El, Sh).normalize(), w = _b.subVectors(Wr, El).normalize();
+        m.coude = 180 - Math.acos(borne(u.dot(w), -1, 1)) * deg;
+        m.elevation = Math.acos(borne(-u.dot(uT), -1, 1)) * deg;
+        m.ecart = Math.asin(borne(s * u.dot(gT), -1, 1)) * deg;
+        m.arriere = Math.atan2(-u.dot(avT), Math.max(0.05, -u.dot(uT))) * deg;
+        if (av) { _c.set(1, 0, 0).applyQuaternion(_q.copy(F0['hand' + c]).invert()).applyQuaternion(Dh); m.poignet = Math.acos(borne(_c.dot(w), -1, 1)) * deg; }
+        _e.subVectors(R['middle_01' + c], R['hand' + c]).applyQuaternion(Dh).add(Wr);
+        m.gene = Math.max(geneBras(Sh, El, Wr, i), dansCorps(_e, R_MAINS, i), 0);
+        if (natu) { e.gene[i] = m.gene; e.tendu[i] = k > 0 && (Sh.distanceTo(cible) > L.bras[i] + L.avantBras[i] - 1e-3 || m.coude > 165) ? 1 : 0; }
+      }
       versParent(Sh, J.epaule[i]); versParent(El, J.coude[i]); versParent(Wr, J.poignet[i]); versParent(cible, J.vise[i]);
     }
 
@@ -1369,6 +1531,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     vue.t = null; vue.brut = null;
     attente.t = null;
     cote[0] = cote[1] = 0;
+    nat.phi[0] = nat.phi[1] = nat.phi0[0] = nat.phi0[1] = NaN;
     kpPrec[0] = kpPrec[1] = 0; lache[0] = lache[1] = false;
   }
 

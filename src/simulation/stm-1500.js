@@ -42,6 +42,7 @@ import { porteCloture } from './porte-cloture.js';
 import { creerEnceinte } from './enceinte.js';
 import { creerRetourEau } from './retour-eau.js';
 import { creerVidage, C_HANCHE_TABLE } from './vidage-carotte.js';
+import { Y_HANCHE, PORT, BIAIS, TORSION, mainPortage, autourDuTube } from './portage-hanche.js';
 import { creerChaise } from './chaise-foreur.js';
 
 const S = MECA.feed.stroke; // 1,808 m
@@ -647,7 +648,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // coffre, son bout avant avant le coffre). Le tube plein est posé dans la bracket du coffre (vidé pendant le forage
   // suivant) ; le tube vide attend couché au bord avant de la caisse (vidage-carotte.js, poseTable). Au mât, le bas
   // du tube est posé au plancher avant qu'il le prenne à la hanche (sortieMat) : le portage part de C_HANCHE.
-  const HANCHE = 1.15; // centre du tube porté à la hanche (valeur d'aspect, non validée)
+  // centre du tube porté à la hanche (portage-hanche.js) ; HANCHE0 : hauteur d'avant la 7e vague, gardée pour la place de
+  // C_HANCHE au sol (mêmes longueurs de chemin, mêmes durées)
+  const HANCHE = Y_HANCHE, HANCHE0 = 1.15;
   // Au mât (méthode du formateur, 20 déc. : « il sort le tube tout seul et le dépose une extrémité au sol avant de le
   // prendre hauteur hanche ») : le portage part de C_HANCHE, défini (v3) par un tube couché de F_SOL (sur la
   // plateforme, dessus à 0,459 m) vers la porte, son milieu à la hanche ; le chemin du tube au mât est dans sortieMat
@@ -656,7 +659,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // le tube pris à la hanche passe par la porte de la clôture (ouverte de z −0,87 à 0,13, milieu −0,37) : tube et corps
   // (côté +z du tube) à 10 cm au moins du cadre (essai corps-decor.cjs) ; valeur non validée
   const Z_HANCHE = -0.35;
-  const C_HANCHE = new THREE.Vector3(F_SOL.x - Math.sqrt((TUBE_L / 2) ** 2 - (HANCHE - F_SOL.y) ** 2 - (Z_HANCHE - F_SOL.z) ** 2), HANCHE, Z_HANCHE);
+  const C_HANCHE = new THREE.Vector3(F_SOL.x - Math.sqrt((TUBE_L / 2) ** 2 - (HANCHE0 - F_SOL.y) ** 2 - (Z_HANCHE - F_SOL.z) ** 2), HANCHE, Z_HANCHE);
   const PASSAGE = [[-3.25, HANCHE, -0.55], [-5.0, HANCHE, -0.55], [-6.4, HANCHE, -0.85]]
     .map(([x, y, z]) => new THREE.Vector3(x, y, z));
   // à la table : il s'arrête devant le coffre, le tube à la hanche, pour le faire basculer dans la bracket
@@ -1716,31 +1719,24 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     return out;
   }
 
-  // prises du portage à la hanche (mainsHanche) : [avance le long du tube devant le bassin (m), poignet tourné vers le
-  // corps (rad)] de la main côté tube (près du centre de gravité), puis de l'autre (devant) ; valeurs non validées
-  // (vague 6b : épaules d'équerre ; la main côté tube 6 cm derrière le bassin, son bras hors du tube ; la main avant
-  // 6 cm devant, poignet plus tourné vers le corps : elle l'atteint sans tendre le bras ; avant : [0,02 ; 0,35],
-  // [0,17 ; 0,9])
-  const PRISE_H = [[-0.06, 0.35], [0.06, 1.3]];
+  // prises du portage à la hanche : portage-hanche.js (PORT ; mainsHanche)
   // corps pendant le portage : tronc penché au plus (rad), torsion de plus vers le tube (rad ; la main avant passe devant
   // le ventre), tronc incliné du côté opposé au tube plein (rad), genoux un peu fléchis sous la charge (m), tronc incliné
   // vers le tube dans la porte de la clôture (rad) (personnage.js pencheMax, tournePlus, inclineLat, plie) ; valeurs
   // d'aspect, non validées
-  // (vague 6b : torsion de plus 0,22 → 0,03 ; genoux en marchant : PORT_PLIE)
-  const PORT_DOS = [0.07, 0.03, 0.06, 0.035, 0.04];
-  // genoux fléchis en portant (m, remplace PORT_DOS[3] de la prise au mât jusqu'à la table) : la main avant atteint sa
-  // prise sans tendre le bras ; valeur d'aspect, non validée
-  const PORT_PLIE = 0.07;
+  // (7e vague : dos droit, contrepoids de 5° au plus avec celui de la marche, genoux de la marche normale)
+  const PORT_DOS = [0.05, 0, 0.02, 0.02, 0.03];
+  // genoux fléchis en portant (m, remplace PORT_DOS[3] de la prise au mât jusqu'à la table)
+  const PORT_PLIE = 0.02;
   // plafond de la torsion que le tronc prend de lui-même vers les mains pendant le portage (rad ; personnage.js
-  // tourneMax) : sans lui, les deux mains du même côté tournaient les épaules de 40 à 45° sur le bassin ; valeur
-  // d'aspect, non validée
-  const PORT_TOR = 0.12;
+  // tourneMax)
+  const PORT_TOR = TORSION;
   // sortie au mât : mains sous le tube, à D_SOUS m de son bas (gauche, droite), tant que le bas est encore haut (au-dessus
   // du mât) ; R_MAIN : portée épaule → poignet (bras de 0,52 à 0,54 m) ; valeurs non validées
   const D_SOUS = [0.06, 0.22], R_MAIN = 0.46;
   // prises au mât, 6e vague (m du bas du tube ; [gauche, droite]) : au début de S (DM_S0 ; la gauche monte à DM_S2), au
   // coin de la plateforme quand le bas touche le plancher (DM_S), au plancher quand il le reprend (DM_0), à la hanche
-  // (DM_H : tube vide, tube plein ; comme PRISE_H) ; valeurs d'aspect, non validées
+  // (DM_H : tube vide, tube plein) ; valeurs d'aspect, non validées
   const DM_S0 = [0.06, 0.08], DM_S2 = 0.45, DM_S = [1.85, 1.47], DM_0 = [1.6, 1.2], DM_H = [[1.76, 1.61], [1.95, 1.8]];
   const _mo = new THREE.Vector3(), _mp = new THREE.Vector3(), _mq = new THREE.Vector3(), _mt = new THREE.Vector3();
   const _hW = [new THREE.Vector3(), new THREE.Vector3()], _hP = [new THREE.Vector3(), new THREE.Vector3()], _hG = new THREE.Vector3();
@@ -1901,6 +1897,23 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     }
   }
 
+  // part du portage sous le bras (w : 0 → 1 ; il commence pendant H au mât et finit dans la bascule à la table) et biais du
+  // bassin vers le tube (rad ; + : vers la gauche)
+  const _kN = { w: 0, biais: 0 };
+  function portNaturel(t) {
+    let w = 0, cote = -1;
+    if (e.etape === 4 && _ta.b.dedans) {
+      if (t >= RC.dresse && t < RC.bas) w = lisse((sMat(t) - 2.75) / 0.6);
+      else if (t >= RC.bas && t < RC.arr) w = 1;
+      else if (t >= RC.arr && t < RC.bascule) w = 1 - lisse((t - RC.arr) / 1.3);
+      else if (t >= RC.prise && t < RC.dep) { w = lisse((sVide(t) + 0.95) / 0.35); cote = 1; }
+      else if (t >= RC.dep && t < RC.vide) { w = 1; cote = 1; }
+      else if (t >= RC.vide && t < RC.vDresse) { w = lisse((sMat(t) - 2.75) / 0.6); cote = 1; }
+    } else if (!_ta.b.dedans && vidEnCours() && e.tv >= vidage.V.retour0) w = vidage.kHanche(vidage.sFin(Math.min(e.tv, vidage.V.pose2)));
+    _kN.w = w; _kN.biais = cote * BIAIS * w;
+    return _kN;
+  }
+
   /** Cibles des mains (poignets) et du regard de l'aide-foreur. */
   function cibles(t, r) {
     const bout = ROD.x0 + e.tige;
@@ -1914,6 +1927,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     poids[0] = poids[1] = 1; // < 1 : la main arrive ou lâche (mélange avec le bras au repos)
     prises[0] = prises[1] = null;
     serre[0] = serre[1] = 1;
+    prisesA[0].part = prisesA[1].part = 0; // (prise choisie par personnage.js ; > 0 : prise du portage, portage-hanche.js)
     // main i refermée sur l'axe de direction dir au point pt (axe d'un tube, des tiges) : renvoie le poignet
     const serrer = (i, pt, dir, recul = 0.075) => {
       prisesA[i].point.copy(pt); prisesA[i].axe.copy(dir); prises[i] = prisesA[i];
@@ -2006,7 +2020,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       if (wH > 0) {
         for (let i = 0; i < 2; i++) { _hW[i].copy(mains[i]); _hP[i].copy(prisesA[i].point); }
         mainsHanche(tube, bas);
-        for (let i = 0; wH < 1 && i < 2; i++) { mains[i].lerp(_hW[i], 1 - wH); prisesA[i].point.lerp(_hP[i], 1 - wH); }
+        for (let i = 0; wH < 1 && i < 2; i++) { autourDuTube(_hW[i], _hP[i], mains[i], prisesA[i].point, _ah2, _hG, wH); prisesA[i].point.lerp(_hP[i], 1 - wH); prisesA[i].part = wH; }
       }
     };
     const tete = (out) => bTete.getCenter(out).applyMatrix4(groupes.get('Tete').matrix).applyMatrix4(machine.matrix);
@@ -2023,19 +2037,17 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       regard.lerp(_aR, Math.min(lisse((s - 1.9) / 0.2), 1 - lisse((s - 2.45) / 0.3)));
       return regard.lerp(devant(_aR), lisse((s - 2.55) / 0.4));
     };
-    // Portage contre la hanche (iH : côté du tube, 1 droite pour le tube plein, 0 gauche pour le tube vide) : la main de
-    // ce côté tient le tube à côté de la hanche, près du centre de gravité ; l'autre passe devant le ventre et le tient
-    // un peu plus loin devant, coude fléchi ; paumes sur le dessus, doigts refermés autour (PRISE_H). Les gestes voisins
-    // (sortie au mât : mainsMat ; table : pose par bascule) arrivent sur ces prises et en partent.
+    // Portage sous le bras, contre la hanche (iH : côté du tube, 1 droite pour le tube plein, 0 gauche pour le tube vide ;
+    // portage-hanche.js) : la main de ce côté le tient par-dessous, à côté de la hanche ; l'autre passe devant le ventre
+    // et le tient 0,4 m plus loin devant, paume dessus. Les gestes voisins (sortie au mât : mainsMat ; table : pose par
+    // bascule) arrivent sur ces prises et en partent.
     const mainsHanche = (tube, iH) => {
       const gH = _hG.set(f.z, 0, -f.x).multiplyScalar(iH ? -1 : 1); // vers le tube
       axeTube(tube, _ah2);
       for (let i = 0; i < 2; i++) {
-        const [av, inc] = PRISE_H[i === iH ? 0 : 1];
-        const pt = pres(tube, _aq.copy(_ta.p).addScaledVector(f, av), mainsA[i]);
-        prisesA[i].point.copy(pt); prisesA[i].axe.copy(_ah2); prises[i] = prisesA[i];
-        // poignet au-dessus du point tenu, un peu vers le corps (le gant entoure le tube)
-        mains[i] = pt.addScaledVector(_ad.set(0, Math.cos(inc), 0).addScaledVector(gH, -Math.sin(inc)), 0.075);
+        pres(tube, _aq.copy(_ta.p).addScaledVector(f, (i === iH ? PORT.cote : PORT.devant).av), prisesA[i].point);
+        prisesA[i].axe.copy(_ah2); prises[i] = prisesA[i];
+        mains[i] = mainPortage(i === iH, prisesA[i], gH, f, mainsA[i]);
       }
     };
     // Regard pendant le portage : la porte de la clôture tant qu'il en est près et qu'il va vers elle, sinon son chemin
@@ -2110,7 +2122,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       for (let i = 0; i < 2; i++) {
         const m = vidMains.mains[i];
         if (m.poids <= 0.001) continue;
-        if (m.poignet) { mains[i] = mainsA[i].copy(m.poignet); prisesA[i].point.copy(m.p); prisesA[i].axe.copy(m.axe); prises[i] = prisesA[i]; } // poignet donné par le vidage
+        if (m.poignet) { mains[i] = mainsA[i].copy(m.poignet); prisesA[i].point.copy(m.p); prisesA[i].axe.copy(m.axe); prises[i] = prisesA[i]; if (m.part > 0) { (prisesA[i].doigts || (prisesA[i].doigts = new THREE.Vector3())).copy(m.doigts); prisesA[i].biais = m.biais; prisesA[i].part = m.part; } } // poignet donné par le vidage
         else mains[i] = serrer(i, mainsA[i].copy(m.p), m.axe, m.recul);
         poids[i] = m.poids; serre[i] = m.serre;
       }
@@ -2219,7 +2231,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
         const p = surLance(tube, mix(d, dLe(_tP[i], tube), k), _ac);
         prisesA[i].point.copy(p); prisesA[i].axe.copy(axeTube(tube, _ah2)); prises[i] = prisesA[i];
         if (parDessus) dessus(p, recul, out); else out.copy(prise(p, recul));
-        return out.lerp(_tW[i], k);
+        if (k <= 0) { prisesA[i].part = 0; return out; }
+        prisesA[i].part = k; // (la prise du portage, posée par hanche)
+        _aT.copy(out); return autourDuTube(_aT, p, out.subVectors(_tW[i], _tP[i]).add(p), p, _ah2, _hG, k);
       };
       if (t < RC.pose + 0.3) { // tube plein
         const sp = Math.min(4, sPlein(t)), milieu = t < RC.dansY + 0.9; // tenu par le milieu, puis par la lance
@@ -2447,8 +2461,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       poseAide.inclineLat += PORT_DOS[2] * kT; poseAide.plie += PORT_DOS[3] * Math.min(1, 2 * Math.abs(kT));
       if (kT !== 0) poseAide.pencheMax = mix(0.6, PORT_DOS[0], Math.min(1, 2 * Math.abs(kT))); // (dos droit, comme au portage)
       // (épaules d'équerre aussi pendant la bascule contre la hanche, jusqu'à ce que le haut du tube monte vers le Y)
-      // (tube vide, pris sur la caisse : la torsion n'est bornée qu'au départ, la main droite doit l'atteindre)
-      const wB = t < RC.prise ? 1 - lisse((t - RC.bascule) / 0.6) : lisse((t - RC.dep + 0.8) / 0.8);
+      // (tube vide, pris sur la caisse : la torsion est bornée à mesure que les mains vont aux prises du portage)
+      const wB = t < RC.prise ? 1 - lisse((t - RC.bascule) / 0.6) : portNaturel(t).w;
       // (en se tournant vers le coffre, la main avant part vers la bascule et l'épaule avance : le tronc se tord moins,
       // les épaules ne tournent pas plus vite que le bassin)
       if (wB > 0) poseAide.tourneMax = mix(0.45, t < RC.prise ? mix(PORT_TOR, 0, lisse((t - RC.arr - 0.25) / 0.6)) : PORT_TOR, wB);
@@ -2468,6 +2482,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       } else regard.lerp(rSol, wSol);
     }
     poseAide.cap = _ta.cap;
+    // portage sous le bras (7e vague) : coude naturel, bassin un peu tourné vers le tube (pieds dans le sens du chemin)
+    const kN = portNaturel(t);
+    poseAide.brasNaturel = kN.w; poseAide.cap += kN.biais;
     poseAide.bob = pasAide.bob;
     poseAide.regard = regard;
   }
@@ -3534,14 +3551,14 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     [RC.dresse, 'Le tube appuyé au plancher et sur le diabolo, il le lâche et descend de la plateforme à côté du tube.'],
     [RC.couche, 'Il le reprend à deux mains, le sort du diabolo et le tourne vers la porte en marchant à côté, le bas du tube toujours au plancher.'],
     [RC.bas, 'Genoux pliés, dos droit, il le prend à la hanche et se relève : jamais au-dessus de la tête.'],
-    [T_PORTE[0], 'Il porte le tube plein contre la hanche droite et passe la porte de la clôture.'],
+    [T_PORTE[0], 'Il porte le tube plein sous le bras droit, contre la hanche, et passe la porte de la clôture.'],
     [RC.arr, 'Il continue jusqu\'à la table à carottes (core table), le tube toujours à la hanche.'],
     [RC.bascule, 'Devant le coffre, genoux pliés, il descend le tube contre sa hanche jusqu\'à poser la lance (spearhead) au plancher, puis monte le haut devant la bracket.'],
     [RC.dansY + 0.8, 'Il enfile le haut du tube dans le creux du Y : le tube repose sur le plancher et sur la bracket.'],
     [RC.caisse, 'Une main sur le tube, il va à la lance ; genoux pliés, dos droit, il la lève à hauteur de hanche sur la caisse (le Y porte une bonne part du poids).'],
     [RC.prise - 0.5, 'Il avance contre la table et glisse la lance sur la caisse : le tube plein est posé dans la bracket, tête (backend) sur la caisse.'],
     [RC.dep, 'Il prend le tube vide, couché sur la caisse le long du coffre, et le ramène à la hanche.'],
-    [T_PORTE[1], 'Il rapporte le tube vide contre la hanche gauche.'],
+    [T_PORTE[1], 'Il rapporte le tube vide sous le bras gauche, contre la hanche.'],
     [RC.vide, 'Il repasse la porte de la clôture et revient au mât.'],
     [RC.vDresse, 'Au mât, il pose le bas du tube vide au plancher et, à deux mains, monte la lance sur le diabolo (roller).'],
     [RC.axe, 'Le tube appuyé, il le lâche et remonte sur la plateforme, puis monte le bas du tube dans l\'axe.'],
@@ -3630,8 +3647,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     rodPort: 'Rod swivel : genoux pliés pour la soulever, portée devant soi, jamais au-dessus de la tête.',
     rodRack: 'Rod du rack : tirée vers soi, basculée bout mâle au plancher, portée à plat à hauteur des hanches, jamais au-dessus de la tête.',
     rod: 'Mains sur la rod : jamais les doigts entre la rod et le diabolo (roller), ni dans l\'arrière de la tête (mandrin, chuck).',
-    port: 'Tube plein : plus de 45 kg (100 lb). Porté contre la hanche, dos droit, jamais au-dessus de la tête.',
-    portVide: 'Tube vide contre la hanche, dos droit : regarde ton chemin et le cadre de la porte.',
+    port: 'Tube plein : plus de 45 kg (100 lb). Sous le bras, contre la hanche : une main dessous, l\'autre devant ; dos droit, coudes près du corps.',
+    portVide: 'Tube vide sous le bras, une main dessous, l\'autre devant : regarde ton chemin et le cadre de la porte.',
     bascule: 'La lance au plancher, le tube bascule contre la hanche : les mains restent sous les épaules.',
   };
   function consigneEnCours() {
