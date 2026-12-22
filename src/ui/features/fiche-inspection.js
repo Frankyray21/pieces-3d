@@ -2,10 +2,12 @@
 // manipule comme à la main.
 //  - Saisir la feuille et glisser : elle tourne (de côté) et s'incline (de haut
 //    en bas) autour de son centre ; glisser hors de la feuille fait tourner la
-//    vue, comme d'habitude. Un toucher sans glisser sélectionne la pièce.
+//    vue, comme d'habitude. Un toucher sans glisser sélectionne la pièce ; deux
+//    doigts, même posés sur la feuille, la rapprochent pour la lire.
 //  - Boutons du dock : Retourner (demi-tour pour lire l'autre face) et
 //    Redresser (feuille remise droite, face à soi).
 import * as THREE from 'three';
+import { deuxiemeDoigt, estRendu, rendreDoigt } from '../deuxdoigts.js';
 
 const EQ = 'fiche-inspection-dd';
 const DUREE_RETOURNER = 1100, DUREE_REDRESSER = 650; // ms
@@ -101,7 +103,12 @@ export default {
     }
 
     document.addEventListener('pointerdown', (e) => {
-      if (!fiche || e.target !== ctx.viewer.canvas || (e.pointerType === 'mouse' && e.button !== 0) || geste) return;
+      if (!fiche || e.target !== ctx.viewer.canvas || estRendu(e) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (geste) {
+        // Deuxième doigt sur la feuille tenue : on la lâche, la visionneuse zoome avec les deux.
+        if (deuxiemeDoigt(e, geste.id)) { const g = geste; geste = null; rendreDoigt(ctx.viewer.canvas, g); }
+        return;
+      }
       if (!touche(e)) return;
       e.stopPropagation();
       e.preventDefault();
@@ -127,7 +134,7 @@ export default {
       e.stopPropagation();
       const g = geste;
       geste = null;
-      if (!g.bouge) ctx.viewer.select('1');
+      if (!g.bouge && e.type === 'pointerup') ctx.viewer.select('1');
     };
     document.addEventListener('pointerup', relache, true);
     document.addEventListener('pointercancel', relache, true);
