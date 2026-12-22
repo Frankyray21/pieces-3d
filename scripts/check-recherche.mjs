@@ -70,6 +70,9 @@ try {
     verifie(r.length > 0 && !absentes.length && !fausses.length, `« ${q} » : ${r.length} pièces${absentes.length ? ` ; absentes : ${absentes.slice(0, 4).map((e) => e.desc).join(' | ')}` : ''}${fausses.length ? ` ; de trop : ${fausses.slice(0, 4).map((x) => x.e.desc).join(' | ')}` : ''}`);
   }
 
+  // Lignes sans numéro (« Nom CAO », « non publié ») : chacune garde son nom, au lieu d'une seule pièce au nom de la première.
+  verifie(pieces('pédale').some((x) => /^PÉDALE/.test(x.e.desc)) && new Set(indexes.get('cubex-5200-cao').parts.map((e) => e.desc)).size > 200, `« pédale » : la pédale de l'Epiroc U6 porte son nom ; ${indexes.get('cubex-5200-cao').parts.length} pièces de la Cubex CAO`);
+
   // Les premières lignes de la liste, comme on les lit au téléphone : la pièce demandée, pas une voisine.
   for (const [q, cur, voulu] of [['filtre à huile', 'lp12-4845', / oil filter /], ['filtre à air', 'cubex-mri-5200', / air filter /]]) {
     const r = chercher(q, { indexes, index: equipment, cur }).out.part.slice(0, 5).map((x) => x.e);

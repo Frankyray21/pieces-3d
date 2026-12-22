@@ -312,8 +312,10 @@ export function buildIndex(eq) {
   const addRows = (list) => {
     for (const r of list) {
       if (!r.desc && !r.pns.length) continue;
-      const main = r.pns[0] || r.supplier || r.pnText || '';
-      const k = main ? `pn:${normPn(main)}` : `row:${r.key}`;
+      // Sans numéro, le manuel (ou la fiche) met un mot à la place : « Nom CAO », « non publié », « Tire-fond 6 po ». Il ne
+      // réunit que les lignes de même nom : 226 pièces de la Cubex CAO n'en faisaient qu'une, sous le nom de la première.
+      const main = r.pns[0] || r.supplier || '';
+      const k = main ? `pn:${normPn(main)}` : r.pnText ? `mot:${normPn(r.pnText)}:${fold(r.desc)}` : `row:${r.key}`;
       let e = parts.get(k);
       if (!e) {
         e = { kind: 'part', eq, pn: r.pns.join(' / ') || r.supplier || r.pnText || '', desc: r.desc, uses: [], keys: new Set(), descs: new Set(), ctx: new Set() };
