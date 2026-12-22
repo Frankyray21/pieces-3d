@@ -18,8 +18,8 @@ export function creerCerne({ etendueTrou, ALLONGE, AGRANDI }) {
         de = B; mats = []; allume = null;
         B?.fixes[0].parts[1]?.traverse((o) => { if (o.isMesh && o.material.userData.lisere && !mats.includes(o.material)) mats.push(o.material); });
       }
-      if (allume === on) return;
-      allume = on;
+      if (allume === !!on) return;
+      allume = !!on;
       for (const m of mats) m.userData.lisere.value = on ? LISERE_TRAIT : 0;
       B?.fixes[0].parts[1]?.traverse((o) => { if (o.isMesh) contours.teinter(o, on ? ORANGE : null); });
     },
