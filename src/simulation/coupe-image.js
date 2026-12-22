@@ -43,7 +43,7 @@ export async function imageDeCoupe(panneau, toile) {
     let copie = panneau.cloneNode(true);
     copie.querySelectorAll('canvas').forEach((x) => x.remove());
     copie.inert = false;
-    for (let a = panneau.parentElement; a && a !== document.body; a = a.parentElement) { const p = a.cloneNode(false); p.append(copie); copie = p; }
+    for (let a = panneau.parentElement; a && a !== document.body; a = a.parentElement) { const p = a.cloneNode(false); p.style.setProperty('background', 'none', 'important'); p.append(copie); copie = p; }
     const styles = [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules].filter((r) => r.type !== 5).map((r) => r.cssText); } catch { return []; } }).join('\n');
     const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), l = innerWidth, h = innerHeight;
     svg.setAttribute('width', l); svg.setAttribute('height', h); svg.setAttribute('viewBox', `0 0 ${l} ${h}`);
