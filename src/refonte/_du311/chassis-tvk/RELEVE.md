@@ -33,7 +33,7 @@ vont à leurs vrais orifices.
 ## Audit des raccords (P010) : ce qui reste
 - LIBRE : bouts vissés que la fusion des détails ou une chaîne de petits raccords cache à l'outil (P214 vers le dévidoir P198, P350 entrée 1,
   P376 T1, P222 eauEntree, P238), évents ouverts de P250 et P320.
-- TRAVERSE : boyaux qui frôlent une pièce (1 à 7 mm) ; les plus gênants sont P366.versPompe (15 mm) et 14.b (11 mm).
+- TRAVERSE : boyaux qui frôlent une pièce (1 à 7 mm) ; les plus gênants sont P366.versPompe et 14.b (12 mm chacun).
 
 ## Orifices du schéma sans boyau
 P214 A7/B7 (enrouleur : aucune prise sur P198), P204 selecteur_LS, navette, verrou_retenue_1, retenue_te2/te3, P226 v2_P, P218 sortieStd,

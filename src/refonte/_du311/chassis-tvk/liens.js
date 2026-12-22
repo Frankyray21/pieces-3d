@@ -49,7 +49,7 @@ l = L('mat', 'P088'); MAT.forEach(([b, t], i) => l(`c${i + 1}`, b, t));
 l = L('mat', 'P090'); for (let i = 1; i <= 12; i++) l(`m${i + 14}`, `k${i}`, 6);
 // --- pilotage, drains
 l = L('ls', 'c'); l('P194.LS', 'P358.entree3', 6); l('P192.LS', 'P358.entree1', 6); l('P196.LS', 'P358.entree2', 6); l('P388.LS', 'P358.entree4', 6); l('P358.sortie1', 'P386.LS_forage', 6); l('P214.LS', 'P386.LS_translation', 6); l('P386.sortie', 'P252.2a', 6); l('P252.1', 'P208.LS1', 6); l('P252.3', 'P204.selecteur_pompe_1', 6); l('P190.LS', 'P204.selecteur_pompe_2', 6); l('P204.selecteur_pompe_3', 'P208.LS2', 6);
-l = L('dr', 'c'); l('P208.T1', 'P380.retour1_d', 16); l('P208.T2', 'P380.retour2_d', 16, { va: [0, 1, 0] }); l('P344.drain_g', 'P380.retour1_g', 8); l('P344.drain_d', 'P380.retour2_g', 8); l('P326.drain', 'P376.T7', 6); l = L('dr', 'm'); l('m5', 'P204.selecteur_1/1', 6); l('j12', 'P204.selecteur_1/2', 6);
+l = L('dr', 'c'); l('P208.T1', 'P380.retour1_d', 16); l('P208.T2', 'P380.retour2_d', 16, { va: [0, 1, 0], vb: [0, -1, 0] }); l('P344.drain_g', 'P380.retour1_g', 8); l('P344.drain_d', 'P380.retour2_g', 8); l('P326.drain', 'P376.T7', 6); l = L('dr', 'm'); l('m5', 'P204.selecteur_1/1', 6); l('j12', 'P204.selecteur_1/2', 6);
 l = L('rem', 'c'); l('P350.remplissage', 'P378.remplissage', 8);
 // --- eau
 l = L('eau', 'c'); l('P366.versPompe', 'P224.eauEntree', 16, { via: [[-2.4, 0.86, -0.32]] }); l('P224.eauSortie', 'P222.eauEntree', 16); l('P222.eauSortie', 'P326.entreeEau', 12); l('P326.vers3voies', 'P324.pompe', 8); l('P324.forage', 'P322.entreeEau1', 8); l('P324.lavage', 'P238.alimentation', 8); l('P326.retourMine', 'P366.derivation', 8);
