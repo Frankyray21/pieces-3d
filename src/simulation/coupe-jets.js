@@ -204,7 +204,7 @@ void main() {
     const k = THREE.MathUtils.clamp(e.large / LARGE, 0.1, 1.1), tourne = e.pas > 1e-5;
     uT.value = (uT.value + e.dt * Math.min(1, k)) % 1088; // (64 × 17 : les bruits recommencent sans saut)
     if (!pret || e.saut) { q = e.phase; pret = true; } else if (tourne) { q += e.pas; let d = e.phase - q; d -= Math.round(d); q += d * (1 - Math.exp(-e.dtReel * 4)); } else q += e.dt * SANS_ROTATION;
-    uPhase.value = q - Math.floor(q); uPas.value = k * PAS_REMONTE; uPuffs.value += ((tourne ? 1 : 0) - uPuffs.value) * (1 - Math.exp(-e.dtReel * 3));
+    uPhase.value = q - Math.floor(q); uPas.value = k * PAS_REMONTE; if (e.dt > 0) uPuffs.value += ((tourne ? 1 : 0) - uPuffs.value) * (1 - Math.exp(-e.dtReel * 3));
     uPlan.value = e.plan;
     creux.visible = paroi.visible = e.bleue && e.plan > 0.01;
     creux.material.depthTest = paroi.material.depthTest = !e.deFace;
