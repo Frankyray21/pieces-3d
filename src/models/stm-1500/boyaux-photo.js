@@ -226,6 +226,7 @@ export function boyauxDeLaTete(reglages) {
       }
       const t = suivre(pts.map(V), R_EAU, { libre: true, soi: true, mou: 0.6 });
       Object.assign(t.userData, { teinte: JAUNE_LIN, saleteTeinte: 1.7, sansHabillage: true, circuit: 'eau', circuitLabel: `Eau : refroidisseur de la tête, embout du ${i ? 'bas' : 'haut'} (hors manuel, autre bout non visible sur les photos)` });
+      // Exception de l'audit des raccords (« libre ») : bout bouché, posé au sol ; aucune photo ne montre où il se branche.
       objets.push(bouchon(t, R_EAU, 1));
       return t;
     });

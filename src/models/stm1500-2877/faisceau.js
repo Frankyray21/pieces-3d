@@ -130,6 +130,7 @@ export function boyauxHorsManuel(ligne, reglages, { gaines = false } = {}) {
 /**
  * Gaines de protection annelées sur les deux boyaux de rotation, du coude du moteur au début du flanc de la poutre
  * (unité 2885 : tete-glissiere, vue-ensemble). Rangées avec les lignes hors manuel du faisceau.
+ * Exception de l'audit des raccords : « traverse » sur ces deux boyaux, c'est le boyau logé dans sa gaine.
  */
 export function gainesRotation(api, J, reglages) {
   const { tube, group, at, torus } = api.S;
