@@ -81,3 +81,16 @@ lisent pas le glTF. Il n'a été relu que dans Blender.
   (os `Rallonge`, `Cable` et `Treuil_Boyaux` réduits à une échelle de 0,001).
 - Le boîtier du serre-tiges (FTD-148-300TF) n'est pas monté : sur la machine, le serre-tiges est nu sur sa base.
 - Le vérin supérieur « bazooka » et le garde-corps ne sont pas montés, comme dans le modèle du site.
+
+## Page « Simulation » : contrôle des gestes
+
+```
+node scripts/check-gestes.mjs                                  # les trois machines, 3 cycles chacune
+node scripts/check-gestes.mjs dr1500-u --cycles=1 --sans-objets  # une machine, un cycle, travailleurs seulement
+```
+
+Joue des cycles complets, sans navigateur, à 60 images par seconde, et signale : un à-coup de plus de 2 cm d'une image à
+l'autre (travailleurs, pièces, boyaux, câbles), une main à plus de 3 cm de sa prise, un pied à plus de 8 cm sous le sol,
+et, sur les deux carottiers, une porte de clôture, un panneau et des textes qui se contredisent. À lancer après tout
+changement d'un geste, d'une durée ou d'un trajet. Les réglages des gestes (accélérations, avance de l'épaule) sont en
+tête de `src/simulation/personnage.js` : valeurs d'aspect, non validées.
