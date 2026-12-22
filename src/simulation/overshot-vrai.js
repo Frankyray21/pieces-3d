@@ -13,11 +13,12 @@
 //   - B : alésage du nez à 13,9 mm de rayon au lieu de 12,4 (cote déjà supposée au relevé) : le corps de la lance (13,5) y entre ;
 //   - vis de blocage (set screw) arrêtée au filet de la tige de coulisse ;
 //   - filets : pas élargi, comme partout dans cette vue (le vrai est plus fin) ; ils s'emboîtent ;
-//   - manchons du câble tournés d'un quart de tour : leurs deux passages sont dans le plan de la boucle, qui passe dans l'œil.
+//   - manchons du câble tournés d'un quart de tour (leurs deux passages dans le plan de la boucle, qui passe dans l'œil) et 7 mm
+//     plus haut que l'œil : la boucle fait le tour de son dôme.
 // Pas montrés (N) : la safety pin (goupille de sûreté, repère 18) et le latch release tool (outil de libération, repère 20). Ce
 // sont des outils de surface : l'anneau de la goupille dépasse les tiges de 30 mm, et elle traverserait la lance.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { revolution } from './tete-formes.js';
 
 const MM = 0.001, PI = Math.PI, TAU = 2 * PI, HAUT = 1.5 * PI; // (angles de paroi, comme shapes.slotted axe X : 0 vers l'œil, 3π/2 en haut)
@@ -127,21 +128,24 @@ function corps(pleins, vides, { k: ech = 1, joints = [] } = {}) {
   g.setIndex(Array.from({ length: are.length }, (_, i) => i));
   return g;
 }
-/** Solide tourné convexe autour de X : profil [[x, r, arête ?], …] (arête : la face qui part de ce point est un chanfrein). */
-function rev(pr, n) {
+/** Solide tourné convexe autour de X : profil [[x, r, arête ?], …] (arête : la face qui part de ce point est un chanfrein) ; rond :
+ *  profil courbe (dôme), aux normales continues ; dec : décalage des facettes, en pas. */
+function rev(pr, n, rond = false, dec = 0) {
   const f = [], pl = [], at = ([x, r], a) => [x, r * Math.cos(a), r * Math.sin(a)];
+  const S = pr.slice(1).map((q, i) => { const p = pr[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(p[1] - q[1]) / l, (q[0] - p[0]) / l]; });
+  const joint = (i, s) => { const v = S[i - 1], w = S[i]; if (!rond || !v || !w || v[0] * w[0] + v[1] * w[1] < 0.9) return S[s]; const l = Math.hypot(v[0] + w[0], v[1] + w[1]); return [(v[0] + w[0]) / l, (v[1] + w[1]) / l]; }; // normale au point i, vue du segment s
   for (let i = 0; i + 1 < pr.length; i++) {
     const [p, q] = [pr[i], pr[i + 1]], l = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = -(q[1] - p[1]) / l, nr = (q[0] - p[0]) / l;
     for (let k = 0; k < n; k++) {
-      const a = (k * TAU) / n, b = ((k + 1) * TAU) / n, c = (a + b) / 2, N = (t) => [nx, nr * Math.cos(t), nr * Math.sin(t)];
-      f.push(face([at(p, a), at(q, a), at(q, b), at(p, b)].filter((_, j) => (j === 0 || j === 3 ? p[1] > 0 || j === 0 : q[1] > 0 || j === 1)), [N(a), N(a), N(b), N(b)].slice(0, p[1] > 0 && q[1] > 0 ? 4 : 3), p[2] || 0));
+      const a = ((k + dec) * TAU) / n, b = ((k + 1 + dec) * TAU) / n, c = (a + b) / 2, M = [joint(i, i), joint(i + 1, i)], N = (t, j) => [M[j][0], M[j][1] * Math.cos(t), M[j][1] * Math.sin(t)];
+      f.push(face([at(p, a), at(q, a), at(q, b), at(p, b)].filter((_, j) => (j === 0 || j === 3 ? p[1] > 0 || j === 0 : q[1] > 0 || j === 1)), q[1] > 0 ? [N(a, 0), N(a, 1), N(b, 1), N(b, 0)] : [N(a, 0), N(a, 1), N(b, 0)], p[2] || 0)); // (le profil ne part jamais de l'axe)
       const h = Math.cos((b - a) / 2), v = [nx * h, nr * Math.cos(c), nr * Math.sin(c)], w = at(p, a), e = Math.hypot(...v);
       pl.push([...v.map((t) => t / e), (v[0] * w[0] + v[1] * w[1] + v[2] * w[2]) / e]);
     }
   }
   for (const [p, s] of [[pr[0], -1], [pr[pr.length - 1], 1]]) {
     pl.push([s, 0, 0, s * p[0]]);
-    if (p[1] > 0) f.push(face(Array.from({ length: n }, (_, k) => at(p, (k * TAU) / n)), Array(n).fill([s, 0, 0])));
+    if (p[1] > 0) f.push(face(Array.from({ length: n }, (_, k) => at(p, ((k + dec) * TAU) / n)), Array(n).fill([s, 0, 0])));
   }
   return solide(f, pl);
 }
@@ -172,7 +176,7 @@ function bouger(s, L, t = [0, 0, 0]) {
 }
 const zVersY = (s) => bouger(s, ([x, y, z]) => [x, z, -y]); // prisme selon Z → selon Y
 const autour = (s, a) => bouger(s, ([x, y, z]) => [x, y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)]); // vers l'angle de paroi a
-const trouZ = (x, r, z0, z1, n) => bouger(rev([[z0, r], [z1, r]], n), ([a, b, c]) => [b, c, a], [x, 0, 0]);
+const trouZ = (x, r, z0, z1, n) => bouger(rev([[z0, r], [z1, r]], n, false, 0.5), ([a, b, c]) => [b, c, a], [x, 0, 0]); // (facettes à cheval sur les plans de l'axe : tranche nette)
 /** Garde la part du solide sous chaque plan [nx, ny, nz, d] (méplats). */
 function meplat(s, plans) {
   for (const p of plans) {
@@ -244,7 +248,7 @@ function construire(api, taille) {
     pose(r.tete, piece([
       corps(pleins, v, { k, joints: [xa] }),
       tournee(h([[xa, c], [xb, c]])), tournee([[xb * k, d.tar], ...femelle(d.tar, (xa + 1) * k, bout(xb - 0.5) * k, pas * k), [xa * k, d.tar]]),
-      corps([rev([[xb, c], [xc, c]], n)], [rev([[xb - 1, ta], [xc + 1, ta]], n), autour(prisme(oblong(212 - 4.85 / k, 212 + 4.85 / k, 9.7 / k, 4.85 / k, nt / 4), 0, 40), HAUT)], { k, joints: [xb, xc] }),
+      corps([rev([[xb, c], [xc, c]], n)], [rev([[xb - 1, ta], [xc + 1, ta]], n), zVersY(trouZ(212, 4.85 / k, 0, 40, nt))], { k, joints: [xb, xc] }),
       tournee([[xc * k, d.cou], [L - 1.4, d.cou], [L, d.cou - 1.4], [L, d.tar + 1.4], [L - 1.4, d.tar], ...femelle(d.tar, (xc + 0.5) * k, bout(T.L - 1.5) * k, pas * k), [xc * k, d.tar]]),
     ], bruni, h(contour), 0.75));
   }
@@ -330,10 +334,10 @@ function construire(api, taille) {
     g.rotation.x = HAUT + 0.75; g.position.x = xg * MM; // (raccord graisseur, au fond de son logement)
     pose(r.graisseur, S.group(g));
   }
-  { // boulon à œil (eye bolt) : trou du câble selon Z, avec ses deux gorges ; dôme ; tige filetée dans la barre
+  { // boulon à œil (eye bolt) : trou du câble selon Z, avec ses deux gorges qui montent (contour lu p. 17 : jusqu'à 31 mm) ; dôme ; tige filetée dans la barre
     const q = haute ? 8 : 5, dome = Array.from({ length: q + 1 }, (_, i) => { const a = (i * PI) / (2 * q); return [24.2 + 14.3 * Math.sin(a), i < q ? 14.3 * Math.cos(a) : 0]; });
-    const gorge = (w) => { const c = Math.cos(0.6), e = Math.sin(0.6) * w; return bouger(rev([[0, 5.2], [60, 5.2]], nt), ([x, y, z]) => [x * c - z * e, y, x * e + z * c], [s + 19, 0, 0]); };
-    pose(r.oeil, S.group(piece([corps([bouger(rev([[0, 13.6, 1], [0.7, 14.3], ...dome], haute ? 48 : 32), (v) => v, [s, 0, 0])], [trouZ(s + 19, 5.2, -30, 30, nt), gorge(1), gorge(-1)])], fonce),
+    const gorge = (w) => { const c = Math.cos(1.15), e = Math.sin(1.15) * w; return bouger(rev([[0, 5.6], [40, 5.6]], nt), ([x, y, z]) => [x * c - z * e, y, x * e + z * c], [s + 19, 0, 0]); };
+    pose(r.oeil, S.group(piece([corps([bouger(rev([[0, 13.6, 1], [0.7, 14.3], ...dome], haute ? 48 : 32, true), (v) => v, [s, 0, 0])], [trouZ(s + 19, 5.2, -30, 30, nt), gorge(1), gorge(-1)])], fonce),
       lat([[s - 70, 0], [s - 70, 5.2], [s - 69, 6], ...(fin >= 0.5 ? filet(6.25, s - 69, s - 37, 4) : [[s - 69, 6.25]]), [s - 35, 6.25], [s + 0.5, 6.25], [s + 0.5, 0]], fonce)));
     pose(r.collier, lat([[x0 - 18.6, ri], [x0 - 18.6, 10.8], [x0 - 17.8, 11.5], [x0 - 2.6, 11.5], [x0 - 2.6, 11], [x0, 11], [x0, 14.7], [x0 + 3, 14.7], [x0 + 3, 13.5], [x0 + 17.2, 13.5], [x0 + 17.9, 12.8], [x0 + 17.9, ri]], bruni));
     { // roulement de butée : deux rondelles, quatorze billes, cage
@@ -343,9 +347,9 @@ function construire(api, taille) {
       pose(r.roulement, S.group(rondelle(x0 - 27.6, x0 - 25), g, lat([[x0 - 23.9, rm - 1.7], [x0 - 23.9, rm + 1.7], [x0 - 22.5, rm + 1.7], [x0 - 22.5, rm - 1.7]], 'brass'), rondelle(x0 - 21.4, x0 - 18.8)));
     }
     for (const i of [0, 1]) pose(r.ecrous, S.nut(19.05 * MM, 11.1 * MM, jaune, { axis: 'x', pos: [(x0 - 33.35 - i * 11.3) * MM, 0, 0] }));
-    for (const x of [s + 39, s + 63.4]) pose(r.manchons, manchonCable(S, x, haute ? 12 : fin >= 0.5 ? 9 : 6, B));
+    for (const x of [s + 46, s + 70.4]) pose(r.manchons, manchonCable(S, x, haute ? 12 : fin >= 0.5 ? 9 : 6, B));
   }
-  return { view: { anchors: { mouth: 0, top: (s + 86) * MM } } };
+  return { view: { anchors: { mouth: 0, top: (s + 93) * MM } } };
 }
 
 /** Manchon serti du câble (3/16 po, ovale) : deux passages, dans le plan de la boucle (XZ) ; évasé aux bouts en B (p. 17). */
@@ -357,11 +361,11 @@ function manchonCable(S, x, m, evase) {
   }
   const forme = new THREE.Shape(contour.map((p) => new THREE.Vector2(...p)));
   for (const s of [1, -1]) { const h = new THREE.Path(); h.absarc(0, s * 3.3, 2.55, 0, TAU, true); forme.holes.push(h); }
-  const geo = new THREE.ExtrudeGeometry(forme, { depth: L, bevelEnabled: false, steps: evase ? 6 : 1, curveSegments: m }), p = geo.attributes.position;
+  let geo = new THREE.ExtrudeGeometry(forme, { depth: L, bevelEnabled: false, steps: evase ? 6 : 1, curveSegments: m }), p = geo.attributes.position;
   const serre = evase ? 0.86 : 1; // milieu serti, bouts évasés
   for (let i = 0; i < p.count; i++) { const z = (2 * p.getZ(i)) / L - 1, q = serre + (1 - serre) * z * z; p.setXY(i, p.getX(i) * (Math.hypot(p.getX(i), Math.abs(p.getY(i)) - 3.3) < 2.6 ? 1 : q), p.getY(i) * (Math.hypot(p.getX(i), Math.abs(p.getY(i)) - 3.3) < 2.6 ? 1 : q)); }
-  geo.computeVertexNormals();
   geo.deleteAttribute('uv');
+  geo = toCreasedNormals(geo, 0.7);
   geo.setAttribute('aArete', new THREE.BufferAttribute(new Float32Array(p.count), 1));
   geo.scale(MM, MM, MM); // forme dans le plan (épaisseur x, passages y), tirée selon z → maille : axe Y, passages selon Z
   geo.applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 1, 0)));
@@ -370,10 +374,10 @@ function manchonCable(S, x, m, evase) {
   return g;
 }
 
-// Chemin du câble (rayon 2,38 mm : 3/16 po, celui des manchons Nicopress de la liste), en mm sous le haut de l'overshot : [x, z]
-// d'un brin, du manchon du haut au fond du trou de l'œil, contre le coin entre ses deux gorges ; l'autre brin est en face.
-const CABLE = { rayon: 2.38, brin: [[-8, 3.3], [0, 3.3], [22, 3.3], [44, 3.3], [47.2, 5.2], [49, 8], [51, 8], [54, 6], [58, 3.2], [61, 1.2], [61.8, 0]].map((p) => p.map((w) => w * MM)) };
-CABLE.rayon *= MM;
+// Chemin du câble de 3/16 po (celui des manchons Nicopress de la liste), en mm sous le haut de l'overshot : [x, z] d'un brin, du
+// manchon du haut au fond du trou de l'œil : il fait le tour du dôme, puis passe sous le pont entre les deux gorges. L'autre brin
+// est en face.
+const CABLE = { brin: [[-8, 3.3], [0, 3.3], [23.5, 3.3], [44, 3.3], [47.5, 4], [52, 7.5], [56.9, 11.9], [61.4, 15.1], [63.4, 15.3], [64.8, 14], [67.7, 7.4], [69.9, 2.2], [70.7, 0]].map((p) => p.map((w) => w * MM)) };
 
 const faites = {};
 /**
