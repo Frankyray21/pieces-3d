@@ -815,16 +815,17 @@ function monter(app, id, options, relancer) {
   const oreille = { position: sc.camera.position, machine: null };
   // Coupe agrandie : la foreuse, cachée derrière, n'est plus posée (boyaux compris). Elle l'est encore si on l'entend (la
   // vitesse du treuil se mesure en la posant) ou si la caméra la suit. Au retour, l'image suivante la repose ; si elle a avancé
-  // entre-temps, d'abord 1,2 s par pas de 0,1 s : boyaux et foreur arrivent au repos, sans coup de fouet.
-  let tCache = null, lieuCache = 0;
+  // entre-temps (pas en Séquence, où elle attend), d'abord 1,2 s par pas de 0,1 s : boyaux et foreur arrivent presque au repos,
+  // sans coup de fouet.
+  let tCache = null, lieuCache = 0, lieuVu = 0; // (heure et place de la foreuse à sa dernière pose, place à la dernière image cachée)
   const lieu = () => m.etape + (m.progression?.() || 0);
   function poserVisible(t) {
     const cachee = !!coupe?.ouvert && coupe.grande && (coupe.enSequence || (!sons.actif && !suivi));
-    if (cachee && tCache !== null) return;
-    if (tCache !== null && lieu() !== lieuCache) for (let u = Math.max(tCache, t - 1.2) + 0.1; u < t - 1e-3; u += 0.1) m.poser(u);
+    if (cachee && tCache !== null) { lieuVu = lieu(); return; }
+    if (tCache !== null && lieuVu !== lieuCache) for (let u = Math.max(tCache, t - 1.2) + 0.1; u < t - 1e-3; u += 0.1) m.poser(u);
     m.poser(t);
     tCache = cachee ? t : null;
-    if (cachee) lieuCache = lieu();
+    if (cachee) lieuCache = lieuVu = lieu();
   }
   sc.surImage((dt, t) => {
     const avant = m.etape;
