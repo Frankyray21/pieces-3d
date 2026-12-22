@@ -88,6 +88,19 @@ function horsLigne(numero) {
   };
 }
 
+// Fichiers lus sur le disque par les modèles dans Node seulement (scripts de contrôle) : « new URL(`…/public/${url}`,
+// import.meta.url) ». Vite y voyait des ressources de la page et copiait tout public/ une seconde fois dans
+// dist/assets : 460 Mo publiés pour rien (un site GitHub Pages est limité à 1 Go). Leur adresse lui est masquée.
+export const sansCopieDePublic = {
+  name: 'sans-copie-de-public',
+  apply: 'build',
+  enforce: 'pre', // avant le greffon de Vite qui cherche ces adresses
+  transform(code, id) {
+    if (!/\/src\/models\/.*\.m?js$/.test(id) || !code.includes('/public/')) return null;
+    return { code: code.replace(/(new URL\(`[^`]*\/public\/[^`]*`,\s*)import\.meta\.url\)/g, '$1String(import.meta.url))'), map: null };
+  },
+};
+
 export default defineConfig({
   base: './',
   define: {
@@ -95,7 +108,7 @@ export default defineConfig({
     __VERSION_DATE__: JSON.stringify(dateVersion()),
   },
   server: { host: true, port: 5173 },
-  plugins: [horsLigne(version())],
+  plugins: [sansCopieDePublic, horsLigne(version())],
   build: {
     chunkSizeWarningLimit: 1500,
     modulePreload: false,
