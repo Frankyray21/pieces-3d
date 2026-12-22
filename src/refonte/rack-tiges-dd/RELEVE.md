@@ -9,7 +9,7 @@ Sources : certification Forcetech P19113 (figure 1, figures 5 et 6), procédure 
 | Montant | section forte jusqu'à 0,36 m du bas, puis section plus fine | figure 1 |
 | Œillet d'ancrage | trou Ø 43 mm, à 48 mm derrière le montant | figures 5 et 6 |
 | Angle posé | 78°, lu sur le niveau refait (`niveau-a-degres`) à l'étape 5 | PRO-DD-ST-008 |
-| Tiges | tubes d'acier gras, gris surtout, une part de bruns et de roux, filets clairs ; la photo de l'étape 13 en montre davantage de brunes : gris renforcé pour qu'elles se lisent en acier | photos des étapes 13 et 14 |
+| Tiges | tubes d'acier gras, surtout bruns, quelques corps gris-bleu, filets clairs | photos des étapes 13 et 14 |
 | Vêtement et gants | rouge orangé, bandes argent lisérées de jaune, gants bleus à poignet clair | photo de l'étape 14 |
 
 Repris de l'ancien modèle, sans changement de fond : étapes, notes, animations, chaînage des étapes, repères d'angles,

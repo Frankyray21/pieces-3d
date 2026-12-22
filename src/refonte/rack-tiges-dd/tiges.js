@@ -58,9 +58,8 @@ function trainees() {
   carte.colorSpace = THREE.SRGBColorSpace; carte.wrapS = carte.wrapT = THREE.RepeatWrapping; carte.anisotropy = 8;
   return carte;
 }
-// Acier gris huilé pour la plupart, quelques corps brunis ou roussis : c'est le mélange de la photo de l'étape 13, où les
-// tiges sont surtout brunes sous la lampe ; le gris a été renforcé (demande de la revue) pour qu'elles se lisent en acier.
-const TONS = [0x6d7073, 0x7b7975, 0x5f6468, 0x83796d, 0x735f50, 0x777a7c, 0x55595d, 0x86705c];
+// Acier gras, surtout brun, avec quelques corps gris-bleu : le mélange des photos des étapes 13 et 14.
+const TONS = [0x7a5f4b, 0x6b5142, 0x86684f, 0x5f6468, 0x735646, 0x8a7059, 0x6d7073, 0x644b3d];
 const mats = [];
 function matiere(t) {
   return (mats[t] ??= (() => {
