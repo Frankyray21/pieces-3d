@@ -1357,7 +1357,20 @@ function openPage(sheet) {
     <div class="canvas">${eq.pageUrl(s) ? `<img src="${esc(eq.pageUrl(s))}" alt="Page ${s} du ${eq.docWord}" id="p-img">` : ''}</div>`;
   $('#p-prev').addEventListener('click', () => openPage(eq.sheetId(num - 1)));
   $('#p-next').addEventListener('click', () => openPage(eq.sheetId(num + 1)));
-  $('#p-zoom').addEventListener('click', () => { zoom = zoom === 'fit' ? 'full' : 'fit'; openPage(s); });
+  // Bouton : le milieu de la page à l'écran reste au milieu. Page touchée : elle grandit (ou revient) autour du doigt.
+  const zoomer = (x, y) => {
+    const c = m.querySelector('.canvas'), im = $('#p-img');
+    zoom = zoom === 'fit' ? 'full' : 'fit';
+    $('#p-zoom').textContent = zoom === 'fit' ? 'Taille réelle' : 'Ajuster';
+    if (!im) return;
+    const r = im.getBoundingClientRect(), part = (v, d, t) => Math.min(1, Math.max(0, (v - d) / (t || 1)));
+    const fx = part(x, r.left, r.width), fy = part(y, r.top, r.height);
+    fit();
+    const q = im.getBoundingClientRect();
+    c.scrollBy(q.left + fx * q.width - x, q.top + fy * q.height - y);
+  };
+  $('#p-zoom').addEventListener('click', () => { const r = m.querySelector('.canvas').getBoundingClientRect(); zoomer(r.left + r.width / 2, r.top + r.height / 2); });
+  m.querySelector('.canvas').addEventListener('click', (e) => { if (e.target.id === 'p-img') zoomer(e.clientX, e.clientY); });
   $('#p-close').addEventListener('click', () => closePage());
   const keep = focused ? document.getElementById(focused) : null;
   (keep && !keep.disabled ? keep : $('#p-close')).focus({ preventScroll: true });
@@ -1375,6 +1388,7 @@ function openPage(sheet) {
       const w = Math.min(c.clientWidth - 32, (c.clientHeight - 16) * ratio);
       img.style.width = `${Math.max(200, w)}px`;
     } else img.style.width = `${img.naturalWidth || 2200}px`;
+    img.classList.toggle('grande', zoom !== 'fit');
   };
   img.addEventListener('load', fit);
   fit();
