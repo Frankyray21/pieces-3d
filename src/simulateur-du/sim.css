@@ -420,13 +420,13 @@ body.eris-entre.eris-grand .ce-msg {
   #btn-menu .b-libre { display: none; }
   /* bouton de la vue réduit à l'œil : le nom « DU311 » garde sa place à côté de la version */
   #btn-vue .b-txt { display: none; }
-  #mission { max-height: 40%; font-size: 13px; }
-  /* l'écran ERIS laisse la place, à sa gauche, au bouton de la console */
-  .ce-ecran { width: min(62vw, calc(100vw - 170px), var(--l-ecran-max, 62vw)); }
+  #btn-vue { min-width: 40px; } #btn-menu { padding-inline: 5px; }
+  :is(#btn-vue, #btn-marche) { position: relative; }
+  :is(#btn-vue, #btn-marche)::after { content: ''; position: absolute; inset: 0 -2px; } /* 44 px à toucher, écart compris */
 }
 /* ---------------------------------------------------------------- écran tactile : cibles d'au moins 44 px */
 @media (pointer: coarse) {
-  .btn, .btn-console { min-height: 44px; }
+  .btn, .btn-console { min-height: 44px; min-width: 44px; }
   .btn.petit, .fermer { min-height: 44px; min-width: 44px; }
   #barre .lien { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
   .m-plier { min-height: 44px; }
@@ -434,6 +434,7 @@ body.eris-entre.eris-grand .ce-msg {
   .insp-l { min-height: 44px; }
   .insp-m { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
   .insp-m::before { inset: 11px; }
+  .choix-alarme select { min-height: 44px; }
   .ce-taille { min-width: 44px; min-height: 44px; }
   .ce-trad { min-height: 44px; }
   .ce-trad input { width: 24px; height: 24px; }
@@ -492,6 +493,18 @@ body.eris-entre.eris-grand .ce-msg {
   .ce-msg { height: auto; min-height: 0; }
   .ce-manette { grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
   .ce-pad { min-height: 48px; }
+}
+/* téléphone, au doigt : la zone de toucher de chaque bouton déborde de sa case (la moitié de l'écart entre deux boutons ;
+   couché, la rangée du haut s'étend de 11 px vers le haut, celle du bas de 9 px vers la manette). Les boutons et les
+   libellés gardent leur taille ; .mesure : console.js, ajusterLibelles */
+@media (pointer: coarse) and (max-width: 560px) and (orientation: portrait), (pointer: coarse) and (max-width: 900px) and (orientation: landscape) {
+  .ce-b { position: relative; }
+  .ce-b::after { content: ''; position: absolute; inset: -3px -2px; }
+  .ce.mesure .ce-b::after { display: none; }
+}
+@media (pointer: coarse) and (max-width: 900px) and (orientation: landscape) {
+  .ce-b::after { inset: -11px -2px 0; }
+  .ce-b:nth-child(n + 4)::after { inset: -4px -2px -9px; }
 }
 @media (max-width: 560px) and (orientation: portrait) {
   .ce-tete { grid-template-columns: repeat(2, minmax(0, 1fr)); }
