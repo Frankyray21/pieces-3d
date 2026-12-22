@@ -67,18 +67,23 @@ export function conges(pts, pas = 5) {
 export const courbe = (pts, n = 24) => new THREE.SplineCurve(pts.map((p) => new THREE.Vector2(...p))).getSpacedPoints(n).map((p) => [p.x, p.y]);
 /** Repère le long d'une ligne brisée : (x, y) → [abscisse s, écart à gauche, distance]. Hors des bouts, s déborde. */
 export function long(pts) {
-  const L = [0];
-  for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const L = [0], m = pts.length - 1, X = new Float64Array(m), Y = new Float64Array(m), EX = new Float64Array(m), EY = new Float64Array(m), S = new Float64Array(m);
+  for (let i = 0; i < m; i++) {
+    const dx = pts[i + 1][0] - pts[i][0], dy = pts[i + 1][1] - pts[i][1], l = Math.hypot(dx, dy);
+    X[i] = pts[i][0]; Y[i] = pts[i][1]; EX[i] = dx / l; EY[i] = dy / l; S[i] = l; L.push(L[i] + l);
+  }
   const f = (x, y) => {
-    let best = Infinity, r = null;
-    for (let i = 1; i < pts.length; i++) {
-      const [ax, ay] = pts[i - 1], l = L[i] - L[i - 1], ex = (pts[i][0] - ax) / l, ey = (pts[i][1] - ay) / l, wx = x - ax, wy = y - ay;
-      let t = wx * ex + wy * ey; const nn = ex * wy - ey * wx;
-      const c = borne(t, 0, l), d = Math.hypot(t - c, nn);
-      if ((i > 1 || t > 0) && (i < pts.length - 1 || t < l)) t = c;
-      if (d < best) { best = d; r = [L[i - 1] + t, nn, d]; }
+    let best = Infinity, rs = 0, rn = 0;
+    for (let i = 0; i < m; i++) {
+      const wx = x - X[i], wy = y - Y[i], l = S[i], n = EX[i] * wy - EY[i] * wx;
+      if (n * n >= best) continue;
+      let t = wx * EX[i] + wy * EY[i];
+      const c = t < 0 ? 0 : t > l ? l : t, d = (t - c) * (t - c) + n * n;
+      if (d >= best) continue;
+      if ((i > 0 || t > 0) && (i < m - 1 || t < l)) t = c;
+      best = d; rs = L[i] + t; rn = n;
     }
-    return r;
+    return [rs, rn, Math.sqrt(best)];
   };
   f.L = L[L.length - 1];
   /** Point réel de l'abscisse s, à l'écart n. */
@@ -157,7 +162,7 @@ export function mailler(vrai, min, max, pas, teinte = null, carte = null) {
   const arete = (fn) => { for (let q = 0; q < quads.length; q += 4) for (let m = 0; m < 4; m++) fn(quads[q + m], quads[q + ((m + 1) & 3)]); };
   arete((a, b) => { voisins[a]++; voisins[b]++; });
   for (let i = 0; i < n; i++) ramener(i);
-  for (let t = 0; t < 3; t++) {
+  for (let t = 0; t < 2; t++) {
     somme.fill(0);
     arete((a, b) => { for (let m = 0; m < 3; m++) { somme[a * 3 + m] += P[b * 3 + m]; somme[b * 3 + m] += P[a * 3 + m]; } });
     for (let i = 0; i < n; i++) if (voisins[i]) for (let m = 0; m < 3; m++) P[i * 3 + m] += 0.55 * (somme[i * 3 + m] / voisins[i] - P[i * 3 + m]);

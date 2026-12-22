@@ -5,7 +5,7 @@
 // Repère de l'outil, en mm : x le long de la pince, des becs vers la vis ; y vers la mâchoire mobile ; z le long du
 // tube. Pince couchée sur le bout de ses coquilles. Modèle en mètres.
 import * as THREE from 'three';
-import { MM, RAD, borne, doux, unir, couper, epaissir, disque, fuseau, conges, courbe, long, bruit, mailler, piece, filet, molete } from '../_tubes/champ.js';
+import { MM, RAD, borne, doux, unir, couper, epaissir, disque, fuseau, conges, courbe, long, bruit, mailler, piece, filet, molete, martelee } from '../_tubes/champ.js';
 import { acierNu, forgeGris, visserie, matiere } from '../_tubes/matieres.js';
 
 export const refonte = {
@@ -66,6 +66,9 @@ export function fCorps(x, y, z) {
   return v;
 }
 
+/** Chants forgés : à peine ondulés, marqués de quelques coups. */
+const coups = (x, y, z) => 0.7 * (bruit(x, y, 2, 24) - 0.5) + 1.1 * Math.max(0, bruit(x + 40, y, z, 6.5) - 0.74);
+
 /** Bras en C : bande de 17 mm le long d'une ligne coudée, plat de 8 mm à arêtes forgées. */
 const bras = (pts) => long(conges(pts, 7));
 const lFixe = bras([[25, T[1] - RE + 1], [25, -47, 13], [100, -47, 13], [100, -8]]);
@@ -75,7 +78,7 @@ export function fFixe(x, y, z) {
   let v = d - 8.5 + 1.6 * doux(18, 3, s); // bec un peu aminci
   v = unir(v, fuseau(x, y, [100, -20], 8.5, [100.5, -3], 9.3), 2);
   if (x < 60) v = Math.max(v, y - T[1] + RE - 1.3);
-  v = epaissir(v, z, 4, 2.4);
+  v = epaissir(v + coups(x, y, z), z, 4, 2.4);
   for (const f of FIXES) v = trou(v, x, y, f);
   return v;
 }
@@ -87,7 +90,7 @@ export function fMobile(x, y, z) {
   v = unir(v, fuseau(x, y, B0, 8.5, [118, 14], 9), 4);
   v = unir(v, fuseau(x, y, [122, 12], 7, ACCROCHE[0], 3.4), 4); // patte du ressort
   v = Math.max(v, T[1] + RE - 1.3 - y > 0 && x < 60 ? T[1] + RE - 1.3 - y : -99);
-  v = epaissir(v, z, 4, 2.4);
+  v = epaissir(v + coups(x, y, z), z, 4, 2.4);
   v = trou(trou(v, x, y, A), x, y, B0);
   return trou(v, x, y, ACCROCHE[0], 1.4);
 }
@@ -130,62 +133,79 @@ export function fCoquille(x, y, z) {
   const r = Math.hypot(x, y), a = Math.abs(Math.atan2(x, y)) * RE;
   const u = a - 60 * RAD * RE + 7, w = Math.abs(z) - LONG / 2 + 7;
   const bord = Math.min(Math.max(u, w), 0) + Math.hypot(Math.max(u, 0), Math.max(w, 0)) - 7;
-  return epaissir(bord, r - (RI + RE) / 2, (RE - RI) / 2, 0.9);
+  // Chants usés : la tôle s'amincit et se mâche un peu aux bouts et le long des bords (photo d'atelier).
+  const pres = doux(-9, 0, bord), use = pres * (0.25 + 0.6 * bruit(a * Math.sign(x), 4, z, 12));
+  return epaissir(bord + 0.45 * pres * (bruit(x, 60, z, 5) - 0.2), r - (RI + RE) / 2 + use * 0.5, (RE - RI) / 2 - use * 0.5, 0.9);
 }
 
-/** Cordon de soudure autour du bec : gouttes qui se recouvrent, sur la coquille. */
-const GOUTTES = (() => {
-  const c = conges([[-8, -5, 3], [8, -5, 3], [8, 5, 3], [-8, 5, 3]], 4), l = long([...c, c[0]]), n = 32;
-  return Array.from({ length: n }, (_, i) => { const [x, z] = l.point((i / n) * l.L, 0); return [x, Math.sqrt(RE * RE - x * x) + 0.4, z, 2.55 + 0.5 * bruit(i * 1.7, 3, 8)]; });
+/** Cordon de soudure autour du bec : large, à vagues inégales qui se recouvrent (photo d'atelier), couché sur la coquille. */
+const VAGUES = (() => {
+  const c = conges([[-9, -5.6, 4], [9, -5.6, 4], [9, 5.6, 4], [-9, 5.6, 4]], 4), l = long([...c, c[0]]), n = 27, out = [];
+  for (let i = 0, t = 0; i < n; i++) {
+    t += (l.L / n) * (0.75 + 0.5 * bruit(i * 1.7, 3, 8));
+    const ec = 0.9 * (bruit(i * 0.9, 20, 5) - 0.5), [x, z] = l.point(t % l.L, ec), [x1, z1] = l.point((t + 0.5) % l.L, ec), d = Math.hypot(x1 - x, z1 - z) || 1;
+    out.push([x, Math.sqrt(RE * RE - x * x) + 0.2, z, (x1 - x) / d, (z1 - z) / d, 3.7 + 1.1 * bruit(i * 2.3, 9, 1)]);
+  }
+  return out;
 })();
-const cordon = (x, y, z) => { let d = 99; for (const [a, b, c, r] of GOUTTES) d = unir(d, Math.hypot(x - a, (y - b) * 1.1, z - c) - r, 0.5); return d; };
+const cordon = (x, y, z) => {
+  let d = 99;
+  // Une vague : lentille large en travers du cordon, courte dans le sens de l'avance, bord arrière plus haut.
+  for (const [a, b, c, tx, tz, r] of VAGUES) {
+    const e = Math.hypot(x - a, y - b, z - c) - r; if (e > 3) { d = Math.min(d, e * 0.72); continue; }
+    const u = (x - a) * tx + (z - c) * tz, w = (z - c) * tx - (x - a) * tz, v = y - b + 0.16 * u; d = unir(d, (Math.hypot(u * 1.3, w, v * 1.5) - r) * 0.72, 0.4);
+  }
+  return d;
+};
 
-// ------------------------------------------------------------------ teintes
-const nu = (g0) => ({ p, vif, creux }) => {
-  const g = bruit(p[0], p[1], p[2], 14), h = bruit(p[0] + 90, p[1], p[2], 4), q = bruit(p[0], p[1] + 50, p[2], 45);
-  const arete = doux(0.2, 0.8, vif * (0.45 + 0.9 * h)) * 0.6, sale = borne(creux * 0.8), roux = doux(0.55, 0.85, g * 0.55 + q * 0.45);
-  const v = (g0 + 0.3 * g * h + 0.26 * (q - 0.5) + arete) * (1 - 0.6 * sale);
-  return [v * (1 + 0.05 * roux), v * (1 - 0.05 * roux), v * (1 - 0.17 * roux - 0.08 * sale)];
+// ------------------------------------------------------------------ teintes (le grain, la crasse et l'usure des arêtes : grain.js)
+const nu = (g0, poli = () => 0) => ({ p }) => { const v = g0 + 0.16 * (bruit(p[0], p[1] + 50, p[2], 55) - 0.5); return [v, v, v, poli(p)]; };
+/** Coquille : calamine bleutée, bleuie puis brunie autour de la soudure du bec ; dedans, frottée par les tubes. */
+const calamine = ({ p }) => {
+  const onde = 3 * bruit(p[0], p[1], p[2], 5), d = Math.hypot(p[0] * 0.85, p[2]) + onde, r = Math.hypot(p[0], p[1]);
+  const chaud = doux(24, 13, d), paille = doux(20, 25, d) * doux(34, 27, d), dehors = doux(RI + 0.8, RI + 2, r), v = 0.94 + 0.12 * bruit(p[0], p[1], p[2], 40);
+  return [0, 1, 2].map((i) => v * (1 - dehors * (chaud * [0.42, 0.36, 0.24][i] + paille * [0.04, 0.12, 0.3][i]))).concat(0.62 * (1 - dehors) * (0.7 + 0.6 * bruit(p[0], p[1], p[2] / 6, 4)));
 };
-/** Coquille : calamine bleutée, bleuie puis brunie autour de la soudure du bec, frottée dedans et sur les chants. */
-const calamine = ({ p, vif, creux }) => {
-  const c = nu(0.8)({ p, vif: vif * 1.2, creux: creux * 0.3 }), d = Math.hypot(p[0] * 0.8, p[2]);
-  const chaud = doux(26, 13, d), paille = doux(18, 24, d) * doux(33, 25, d), dedans = doux(RI + 1, RI + 0.2, Math.hypot(p[0], p[1]));
-  const m = (v, i) => (v * (1 - 0.42 * chaud) + paille * [0.06, 0.0, -0.1][i]) * (1 - dedans) + dedans * (0.85 + 0.45 * bruit(p[0], p[1], p[2] / 5, 3));
-  return c.map(m);
-};
-const tolebleue = () => matiere('tubes-calamine', 0xa5a8aa, 0.9, 0.38, 'machined', { fine: 0.022, wave: 0.01, fs: 26, cs: 12, stretch: 1, rough: 0.3, tint: 0.14, env: 1.7, tache: 0.9 }, { vertexColors: true });
-const soudure = () => matiere('tubes-soudure', 0x6f6a63, 0.9, 0.42, 'cast', { fine: 0.06, fs: 60, cs: 20, env: 1.9, tint: 0.2 });
+const ondes = { fine: 0.004, wave: 0.008, fs: 26, cs: 12, stretch: 1, rough: 0.05, tint: 0.03, env: 1.75, tache: 0.5 };
+const tolebleue = () => matiere('tubes-calamine', 0x8f9396, 0.9, 0.4, 'machined', ondes, { vertexColors: true }, { grain: 0.5, relief: 0.05, crasse: 0.9, arete: 1, raies: 0.95, piq: 0.7, tache: 0.5, nu: 0xb2b2b1, rouille: 0xb59a7e });
+const soudure = () => matiere('tubes-soudure', 0x6b6863, 0.88, 0.46, 'cast', ondes, { vertexColors: true }, { grain: 0.55, relief: 0.1, crasse: 1, arete: 0.85, raies: 0.1, piq: 0.9, tache: 0.8, nu: 0x9a968f, rouille: 0xa88a6c });
 
 // ------------------------------------------------------------------ pièces
-const corps = () => piece('pti-corps', () => mailler(fCorps, [85, -14, -8.3], [253, 13, 8.3], [1.1, 1, 0.95], nu(0.86), (x, n, z) => [x, n + Yc(x), z]), acierNu());
+const corps = () => piece('pti-corps', () => mailler(fCorps, [85, -14, -8.3], [253, 13, 8.3], [1.1, 1, 0.95], nu(1, (p) => 0.4 * doux(150, 215, p[0])), (x, n, z) => [x, n + Yc(x), z]), acierNu());
 const machoire = (k) => (k < 0
-  ? piece('pti-fixe', () => mailler(fFixe, [15, -57, -4], [113, 9, 4], [1.15, 1.15, 1], nu(0.82)), forgeGris())
-  : piece('pti-mobile', () => mailler(fMobile, [15, -10, -4], [141, 98, 4], [1.25, 1.25, 1.1], nu(0.82)), forgeGris()));
+  ? piece('pti-fixe', () => mailler(fFixe, [15, -57, -4], [113, 9, 4], [1.15, 1.15, 1], nu(1)), forgeGris())
+  : piece('pti-mobile', () => mailler(fMobile, [15, -10, -4], [141, 98, 4], [1.25, 1.25, 1.1], nu(1)), forgeGris()));
 /** Demi-coquille et son cordon autour du bec (k = 1 : mâchoire mobile). */
 function coquille(S, k) {
   const g = new THREE.Group(), c = piece('pti-coquille', () => mailler(fCoquille, [-60 * RAD * RE, RI, -35], [60 * RAD * RE, RE, 35], [2, 0.95, 2.4], calamine, (u, r, z) => [r * Math.sin(u / RE), r * Math.cos(u / RE), z]), tolebleue());
-  g.add(c, piece('pti-cordon', () => mailler(cordon, [-13, RE - 5, -9.5], [13, RE + 5, 9.5], 0.72, ({ vif, creux, p }) => { const v = 0.8 + 0.5 * vif - 0.5 * creux + 0.3 * bruit(...p, 3); return [v, v * 0.98, v * 0.95]; }), soudure()));
+  g.add(c, piece('pti-cordon', () => mailler(cordon, [-14.5, RE - 6, -11], [14.5, RE + 4, 11], 0.85, nu(1)), soudure()));
   g.position.set(T[0] * MM, T[1] * MM, 0);
   if (k < 0) g.rotation.z = Math.PI;
   return g;
 }
-const poignee = () => piece('pti-poignee', () => mailler(fPoignee, [-8.5, -8.5, -10], [lPoignee.L, 8.5, 10], [1.4, 0.95, 1], nu(0.88), (s, n, z) => [...lPoignee.point(s, n), z]), acierNu());
-const levier = () => piece('pti-levier', () => mailler(fLevier, [-2, -5.2, -8.5], [lLevier.L, 5.2, 8.5], [1.3, 0.9, 1.1], nu(0.8), (s, n, z) => [...lLevier.point(s, n), z]), acierNu());
-const biellette = () => piece('pti-biellette', () => mailler(fBiellette, [142, -6, -2], [208, 23, 2], [1.1, 1.1, 0.8], nu(0.8)), acierNu());
-/** Repère 7 : vis à filet en hélice, bouton moleté en losanges et sa collerette. */
+const poignee = () => piece('pti-poignee', () => mailler(fPoignee, [-8.5, -8.5, -10], [lPoignee.L, 8.5, 10], [1.4, 0.95, 1], nu(1, (p) => 0.45 * doux(170, 250, p[0])), (s, n, z) => [...lPoignee.point(s, n), z]), acierNu());
+const levier = () => piece('pti-levier', () => mailler(fLevier, [-2, -5.2, -8.5], [lLevier.L, 5.2, 8.5], [1.3, 0.9, 1.1], nu(0.95), (s, n, z) => [...lLevier.point(s, n), z]), acierNu());
+const biellette = () => piece('pti-biellette', () => mailler(fBiellette, [142, -6, -2], [208, 23, 2], [1.1, 1.1, 0.8], nu(0.95)), acierNu());
+/** Repère 7 : vis à filet en hélice, bouton moleté en losanges et sa collerette. Acier zingué clair (photo d'atelier). */
 function vis() {
-  const g = new THREE.Group(), m = visserie();
-  const f = piece('pti-filet', () => filet(4.75, 25.4 / 16, D[0], 268), m);
-  const b = piece('pti-bouton', () => molete(8, 267, 280), matiere('tubes-molette', 0xb4b3ae, 0.95, 0.36, 'machined', { stretch: 1, fs: 40, rough: 0.3, tint: 0.18, env: 1.9 }));
+  const g = new THREE.Group(), zinc = (n, c) => matiere(n, c, 0.95, 0.34, 'machined', ondes, {}, { grain: 0.24, relief: 0.012, crasse: 0.8, arete: 0.9, raies: 0.4, piq: 0.4, tache: 0.25, nu: 0xcbc9c4, rouille: 0xb59c80 });
+  const f = piece('pti-filet', () => filet(4.75, 25.4 / 16, D[0], 268, 22), zinc('tubes-vis', 0xa9a69f));
+  const b = piece('pti-bouton', () => molete(8, 267, 280), zinc('tubes-molette', 0xb4b3ae));
   for (const o of [f, b]) { o.rotation.y = Math.PI / 2; o.position.y = VY * MM; g.add(o); }
   return g;
 }
-/** Repère 9 : rivet bouterollé, têtes basses et larges. */
-function rivet(S, [x, y], e = LARGE) {
-  const demi = [[5.3, e - 0.1], [5.3, e + 0.5], [4.9, e + 1.2], [3.9, e + 1.75], [2.4, e + 2.05], [0, e + 2.1]];
-  const pr = [...demi.map(([r, z]) => [r, -z]).reverse(), [3, -e + 0.1], [3, e - 0.1], ...demi];
-  return S.lathe(pr.map((p) => p.map((v) => v * MM)), visserie(), { axis: 'z', seg: 36, pos: [x * MM, y * MM, 0] });
+/** Repère 9 : rivet à têtes bombées, matées : bord posé sur la tôle, dessus un peu écrasé, aucune pareille. */
+function rivet([x, y], e = LARGE) {
+  const m = piece(`pti-rivet-${x}-${y}`, () => {
+    const g = (k) => bruit(x, y, k * 7.3, 1), tete = (k) => {
+      const R0 = 5 + 0.7 * g(k), H0 = 1.9 + 0.7 * g(k + 1), p = 2.1 + 0.9 * g(k + 2);
+      return [[R0 - 0.25, e - 0.15, 0, 0.9], [R0, e + 0.1, 0, 0.8], ...Array.from({ length: 9 }, (_, i) => { const t = 1 - i / 8, q = R0 * t * (1 - 0.02 * i); return [q, e + 0.25 + H0 * (1 - Math.max(0, q / R0) ** p) ** 0.62, i ? 0.42 * Math.exp(-((t - 0.55) ** 2) * 9) + 0.2 : 0, i ? 0 : 0.5]; })];
+    };
+    const haut = tete(1), bas = tete(5).map(([r, z, ...q]) => [r, -z, ...q]).reverse();
+    return martelee([...bas, [3, -e + 0.15, 0, 0.9], [3, e - 0.15, 0, 0.9], ...haut], 30, (a, r) => (r > 3.1 ? r * (0.035 * Math.sin(a + 6 * g(9)) + 0.022 * Math.sin(3 * a + 9 * g(4))) : 0));
+  }, visserie());
+  const g = new THREE.Group(); m.position.set(x * MM, y * MM, 0); g.add(m);
+  return g;
 }
 
 // ------------------------------------------------------------------ montage
@@ -214,10 +234,10 @@ function monter(api) {
   put('7', vis(), [0.1, 0, 0.05]);
   put('8', S.group(S.spring(2.3 * MM, 0.55 * MM, (RES - 4) * MM, 19, visserie(), { axis: 'x', perTurn: 14, radial: 6, pos: [(RES / 2) * MM, 0, 0] }),
     ...[0, RES].map((x) => S.torus(1.7 * MM, 0.5 * MM, visserie(), { axis: 'z', pos: [x * MM, 0, 0] }))), [0, 0.085, 0.01], 'ressort');
-  for (const c of [...FIXES, A]) put('9', rivet(S, c), [0.03, 0.12, 0.05]);
-  put('9', rivet(S, B0), [0.05, 0.12, -0.1], 'B');
-  put('9', rivet(S, C0), [0.05, 0.12, -0.1], 'C');
-  put('9', rivet(S, LEV, 7.6), [0.05, 0.12, -0.1], 'poignee');
+  for (const c of [...FIXES, A]) put('9', rivet(c), [0.03, 0.12, 0.05]);
+  put('9', rivet(B0), [0.05, 0.12, -0.1], 'B');
+  put('9', rivet(C0), [0.05, 0.12, -0.1], 'C');
+  put('9', rivet(LEV, 7.6), [0.05, 0.12, -0.1], 'poignee');
 
   /** Le point p de la pièce va en q, la pièce tourne de a. */
   const placer = (o, p, q, a) => { const r = tourner(p, a); o.rotation.z = a; o.position.set((q[0] - r[0]) * MM, (q[1] - r[1]) * MM, 0); };

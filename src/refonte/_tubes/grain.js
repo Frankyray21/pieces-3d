@@ -48,8 +48,9 @@ vec2 tQ = tX ? tP.zy : ( tY ? tP.xz : tP.xy );
 float tPx = max( length( fwidth( tP ) ) * 0.7, 1e-4 );
 if ( gl_FrontFacing ) {
   vec4 n1 = tbN( TBA * tP / 13.0, 1u ), n2 = tbT( tP / 3.6 + n1.x, 2u ), n3 = tbT( tP / 1.0, 3u ), n4 = tbN( TBA * tP / 0.32, 4u );
+  float g5 = tPx < 0.11 ? ( tbN( TBA * tP / 0.1, 6u ).x - 0.5 ) * ( 1.0 - smoothstep( 0.03, 0.11, tPx ) ) : 0.0;
   float v3 = 1.0 - smoothstep( 0.35, 0.95, tPx ), v4 = 1.0 - smoothstep( 0.1, 0.32, tPx ), v2 = 1.0 - smoothstep( 1.2, 3.2, tPx );
-  float g2 = ( n2.x - 0.5 ) * v2, g3 = ( n3.x - 0.5 ) * v3, g4 = ( n4.x - 0.5 ) * v4;
+  float g2 = ( n2.x - 0.5 ) * v2, g3 = ( n3.x - 0.5 ) * v3, g4 = ( n4.x - 0.5 ) * v4 + 0.6 * g5;
   vec3 pente = ( n3.yzw * 0.55 * v3 + ( n4.yzw * TBA ) * 0.45 * v4 ) * uTb2.x;
   float raie = ( tbR( tQ, 11.0, 20u, tPx, 0.7, uTb2.w ) + tbR( mat2( 0.8, 0.6, -0.6, 0.8 ) * tQ, 6.0, 40u, tPx, 0.6, 0.0 ) + 0.7 * tbR( mat2( 0.35, -0.94, 0.94, 0.35 ) * tQ, 3.4, 60u, tPx, 0.45, uTb2.w ) ) * uTb.w;`;
 
@@ -58,25 +59,26 @@ const METAL = /* glsl */`
   // Traits d'outil (meule, laminage) : très fins, en travers ou en long.
   float trait = 0.0;
   if ( uTb2.w > 0.0 ) { vec3 tT = tP * vec3( 0.09, 3.6, 3.6 ); trait = ( tbN( tT, 5u ).x - 0.5 ) * ( 1.0 - smoothstep( 0.12, 0.4, tPx ) ); }
-  diffuseColor.rgb *= 1.0 + uTb.x * ( 0.45 * ( n1.x - 0.5 ) + 0.55 * g2 + 1.1 * g3 + 0.9 * g4 + 0.8 * trait );
-  roughnessFactor *= 1.0 + 0.5 * ( n1.x - 0.5 ) + 0.5 * g2 + 0.7 * g3 + 0.4 * trait;
-  // Taches grasses : film brun à bord net, déchiré par le grain.
-  float tache = smoothstep( 0.0, 0.05, n1.x * 0.55 + n2.x * 0.4 + 0.35 * g3 + 0.2 * g4 - 0.53 ) * uTb2.z;
+  float fin = 0.7 * g3 + 0.9 * g4;
+  diffuseColor.rgb *= 1.0 + uTb.x * ( 0.35 * ( n1.x - 0.5 ) + 0.22 * g2 + fin + 0.8 * trait );
+  roughnessFactor *= 1.0 + 0.4 * ( n1.x - 0.5 ) + 0.2 * g2 + 0.35 * g3 + 0.35 * g4 + 0.4 * trait;
+  // Taches grasses : film brun, mangé par le grain fin.
+  float tache = smoothstep( -0.1, 0.22, n1.x * 0.62 + n2.x * 0.22 + 0.4 * g3 + 0.4 * g4 - 0.45 ) * uTb2.z;
   diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * uTbRouille, tache );
-  roughnessFactor += 0.13 * tache;
-  // Piqûres : petits creux sombres, serrés par plages.
-  float piq = smoothstep( 0.71, 0.79, n3.x * 0.8 + n4.x * 0.2 + 0.16 * ( n1.x - 0.5 ) ) * v3 * uTb2.y;
-  diffuseColor.rgb *= 1.0 - 0.6 * piq; roughnessFactor += 0.25 * piq;
-  // Arêtes et zones frottées : métal clair, bord mordu par le grain, traits fins.
-  float vif = smoothstep( 0.4, 0.62, vMat.x * 1.15 + 0.75 * g2 + 0.55 * g3 + 0.25 * g4 ) * uTb.z;
-  float poli = clamp( vMat.z * ( 0.85 + 1.1 * g2 + 0.9 * g3 ), 0.0, 1.0 );
+  roughnessFactor += 0.1 * tache;
+  // Piqûres : points sombres, serrés par plages.
+  float piq = smoothstep( 0.74, 0.86, n4.x * 0.62 + n3.x * 0.38 + 0.3 * ( n1.x - 0.5 ) + 0.1 * g2 ) * v4 * uTb2.y;
+  diffuseColor.rgb *= 1.0 - 0.5 * piq; roughnessFactor += 0.2 * piq;
+  // Arêtes et zones frottées : métal clair, fondu dans le grain fin, traits fins.
+  float vif = smoothstep( 0.22, 0.85, vMat.x * ( 0.75 + 0.5 * n1.x ) + 0.3 * g2 + 0.35 * g3 + 0.3 * g4 ) * uTb.z;
+  float poli = clamp( vMat.z * ( 0.9 + 0.5 * g2 + 0.6 * g3 + 0.6 * g4 ), 0.0, 1.0 );
   float clair = max( vif, poli );
-  diffuseColor.rgb = mix( diffuseColor.rgb, uTbNu * ( 1.0 + 0.5 * g3 + 0.35 * g4 ), clair * 0.9 );
-  roughnessFactor = mix( roughnessFactor, 0.3 + 0.25 * g3, clair * 0.8 );
-  diffuseColor.rgb = mix( diffuseColor.rgb, uTbNu * 1.05, min( raie, 1.0 ) * 0.62 );
+  diffuseColor.rgb = mix( diffuseColor.rgb, uTbNu * ( 1.0 + 0.6 * uTb.x * fin ), clair * 0.85 );
+  roughnessFactor = mix( roughnessFactor, 0.3 + 0.12 * g3 + 0.12 * g4, clair * 0.75 );
+  diffuseColor.rgb = mix( diffuseColor.rgb, uTbNu * 1.05, min( raie, 1.0 ) * 0.55 );
   pente *= 1.0 - 0.6 * clair;
   // Crasse tassée dans les creux et contre les joints : mate, sans éclat de métal.
-  float sale = smoothstep( 0.42, 0.66, vMat.y * 1.1 + 0.35 * ( n1.x - 0.5 ) + 0.55 * g2 + 0.5 * g3 + 0.2 * g4 ) * uTb.y * ( 1.0 - 0.8 * vif );
+  float sale = smoothstep( 0.52, 0.74, vMat.y * 1.25 + 0.35 * ( n1.x - 0.5 ) + 0.35 * g2 + 0.45 * g3 + 0.35 * g4 ) * uTb.y * ( 1.0 - 0.8 * vif );
   diffuseColor.rgb = mix( diffuseColor.rgb, uTbSale * ( 1.0 + 1.1 * g3 + 0.9 * g4 ), 0.88 * sale );
   metalnessFactor *= 1.0 - 0.85 * sale;
   roughnessFactor = clamp( mix( roughnessFactor, 0.86, sale ), 0.12, 1.0 );`;
