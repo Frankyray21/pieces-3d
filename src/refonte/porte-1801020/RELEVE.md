@@ -22,3 +22,7 @@ moitiés de penture.
 
 Masse calculée sur le maillage, sans les cordons, à la densité des cartouches (1 g/cm³) : porte 19,88 lb pour 19,74 ;
 trépied 5,37 lb pour 5,42. En acier : 156 lb dont 42 pour le trépied.
+
+Mouvement contrôlé maillage contre maillage, de 0 à 107,2° et sur la course du verrou : le battant ne touche que ses plaques de
+butée, à plat, porte fermée (coupe A-A) ; le verrou ne traverse ni le cadre ni le battant. Supposé pour cela : onglets du dos du
+battant arasés côté loquet, et glissières de la barrure un peu sous le dessus de la barre (le bouton passe au-dessus).
