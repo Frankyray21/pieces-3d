@@ -11,8 +11,8 @@ const c = (n, x, y, z, rot, ref) => [CATALOGUE[ISO(n)] ? ISO(n) : n, [x, y, z], 
 export const AUTOCOLLANTS = [
   // articulation : zone d'écrasement et pincement, l'un au-dessus de l'autre (U099)
   ...[[-1, G1], [1, D1]].flatMap(([s, r]) => [c('CX021470', 0.315, 0.80, s * 0.5118, r, '25'), c('CX000586', 0.315, 0.715, s * 0.5118, r, '21')]),
-  // ronds bleus : petit réservoir avant gauche, caisson du marchepied, montant du tableau de manomètres (U011, U099)
-  c('CP13046', 0.60, 0.775, -0.9138, G1, '9'), c('CP13002', -0.42, 0.60, -0.6808, G1, '3'), c('CP13046', 0.325, 1.625, -0.5328, G1, '9'),
+  // ronds bleus : petit réservoir avant gauche et caisson du marchepied (U011, U099)
+  c('CP13046', 0.60, 0.775, -0.9138, G1, '9'), c('CP13002', -0.42, 0.60, -0.6808, G1, '3'),
   // coffrets électriques : haute tension, pas de lavage sous pression (U046, U099)
   c('CX001888', 0.425, 1.60, 0.8508, D1, '23'), c('CX001888', -4.0950, 1.840, 0.262, AR, '23'), c('CX000560', -4.0950, 1.752, 0.262, AR, '10'),
   // flanc de la cabine au-dessus du marchepied (U011)
@@ -77,19 +77,19 @@ export function arretsEtFeux() {
 }
 
 // ---------------------------------------------------------------- inox brossé
-let brosse = null;
-/** Inox brossé : clair, trait vertical, reflets larges et doux (U099). */
-export function inoxBrosse() {
-  if (brosse) return brosse;
+const brosse = new Map();
+/** Inox brossé (porte : avec le trait et les reflets) : clair, trait vertical, reflets larges et doux (U099). */
+export function inoxBrosse(porte = false) {
+  if (brosse.has(porte)) return brosse.get(porte);
   let t = null;
-  if (typeof document !== 'undefined') {
-    const W = 512, H = 512, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.fillStyle = '#d9d8d3'; g.fillRect(0, 0, W, H);
+  if (porte && typeof document !== 'undefined') {
+    const W = 512, H = 512, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.fillStyle = '#d3d4d3'; g.fillRect(0, 0, W, H);
     const large = g.createLinearGradient(0, 0, W, 0); [[0, 0.02], [0.18, 0.16], [0.33, 0], [0.5, 0.05], [0.62, 0], [0.8, 0.18], [1, 0.04]].forEach(([q, a], i) => large.addColorStop(q, i % 2 ? `rgba(120,122,125,${a})` : `rgba(255,255,255,${a + 0.06})`)); g.fillStyle = large; g.fillRect(0, 0, W, H);
     let h = 7; const al = () => { h = (h * 16807) % 2147483647; return h / 2147483647; };
     for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${al() > 0.5 ? '255,255,255' : '70,72,75'},${0.015 + al() * 0.03})`; g.fillRect(al() * W, al() * H - 60, 1, 60 + al() * 260); }
     t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   }
-  brosse = new THREE.MeshStandardMaterial({ color: t ? 0xffffff : 0xd6d5d0, map: t, metalness: 0.45, roughness: 0.33 }); brosse.name = 'inoxBrosse';
-  return brosse;
+  const m = new THREE.MeshStandardMaterial({ color: t ? 0xffffff : 0xc9cac9, map: t, metalness: 0.45, roughness: 0.33 }); m.name = 'inoxBrosse'; brosse.set(porte, m);
+  return m;
 }
 export { etiquette };

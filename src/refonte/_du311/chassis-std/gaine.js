@@ -4,7 +4,7 @@ import { matBoyau, mat } from '../../../viewer/materials.js';
 
 /** Un anneau dès que le tube a tourné de o.angle (radians) ou que la corde s'écarte de l'axe de plus de o.fleche (part du rayon). Défaut : petits boyaux plus légers que les gros. */
 export function gaine(points, r, radial, o = {}) {
-  const { angle = r > 0.02 ? 0.24 : r > 0.0125 ? 0.29 : 0.34, fleche = r > 0.02 ? 0.09 : r > 0.0125 ? 0.13 : 0.17, matiere = null } = o;
+  const { angle = r > 0.02 ? 0.26 : r > 0.0125 ? 0.32 : 0.38, fleche = r > 0.02 ? 0.10 : r > 0.0125 ? 0.15 : 0.20, matiere = null } = o;
   const c = new THREE.CatmullRomCurve3(points, false, 'centripetal'), n = Math.max(24, Math.round((c.getLength() / r) * 0.9)), q = [], t = new THREE.Vector3(), u = new THREE.Vector3(), t2 = new THREE.Vector3(), w3 = new THREE.Vector3();
   for (let i = 0; i <= n; i++) q.push(c.getPoint(i / n));
   const ids = [0]; let an = 0, l = 0; t.copy(q[1]).sub(q[0]).normalize();

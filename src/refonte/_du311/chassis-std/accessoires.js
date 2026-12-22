@@ -1,6 +1,6 @@
 // P010, hors des feuilles : coffrets électriques (ligne 1, contenu en P542), roue de secours (3), télécommande ERIS sur son pied (5),
 // câble CAN de 50 pi lové (4). Places : planche P010 ; formes et couleurs : photos U046, U099, U112.
-import { S, T, G, M, PI, fondre, tole, conge, bloc, cylE, bague, tuyau, rect, imprime, V } from '../outils.js';
+import { THREE, S, T, G, M, PI, fondre, tole, conge, bloc, cylE, bague, tuyau, rect, imprime, V } from '../outils.js';
 import { roue } from '../porteur-std/roues.js';
 import { inoxBrosse } from './habillage.js';
 
@@ -30,7 +30,7 @@ export function panneauArriere() {
 /** Coffret inox avant droit : porte vers +Z, charnières à gauche, deux loquets, étiquette ; équerres au support. */
 export function coffretAvant() {
   const [x0, x1, y0, y1, z0, z1] = [0.356, 0.975, 1.08, 1.67, 0.60, 0.85], IX = inoxBrosse(), o = [];
-  o.push(bloc(x0, x1, y0, y1, z0, z1 - 0.03, IX, 0.004), bloc(x0 - 0.004, x1 + 0.004, y0 - 0.004, y1 + 0.004, z1 - 0.026, z1, IX, 0.005), bloc(x0 - 0.02, x1 + 0.02, y1 + 0.004, y1 + 0.008, z0 - 0.005, z1 + 0.025, IX, 0.0015));
+  o.push(bloc(x0, x1, y0, y1, z0, z1 - 0.03, IX, 0.004), bloc(x0 - 0.004, x1 + 0.004, y0 - 0.004, y1 + 0.004, z1 - 0.026, z1, IX, 0.005), T(new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0 - 0.004, y1 - y0 - 0.004), inoxBrosse(true)), [(x0 + x1) / 2, (y0 + y1) / 2, z1 + 0.0003]), bloc(x0 - 0.02, x1 + 0.02, y1 + 0.004, y1 + 0.008, z0 - 0.005, z1 + 0.025, IX, 0.0015));
   for (const y of [1.20, 1.55]) o.push(cylE('y', y - 0.03, y + 0.03, 0.007, x0 - 0.006, z1 - 0.024, IX, 12), cylE('z', z1 - 0.002, z1 + 0.012, 0.014, x1 - 0.05, y, IX, 18), bloc(x1 - 0.062, x1 - 0.038, y - 0.004, y + 0.004, z1 + 0.010, z1 + 0.017, 'steel', 0.001));
   for (const x of [x0 + 0.12, x0 + 0.22, x0 + 0.32, x0 + 0.42]) o.push(cylE('y', y0 - 0.03, y0 + 0.002, 0.014, x, 0.70, 'black', 12));
   o.push(bloc(x0 + 0.05, x1 - 0.05, y0 + 0.05, y0 + 0.09, z0 - 0.02, z0, M.rouge), bloc(x0 + 0.05, x1 - 0.05, y1 - 0.12, y1 - 0.08, z0 - 0.02, z0, M.rouge));
@@ -64,7 +64,7 @@ export function eris() {
 /** Câbles du boîtier P374 : du connecteur, le long du flanc de la cabine, puis par-dessous son arête vers l'intérieur (trajet supposé). */
 export function cablesP374() {
   const o = [], tube = (p, r, seg) => S.tube(p, r, 'black', { seg, radial: 6 });
-  o.push(tube([[-0.29, 1.42, -0.62], [-0.289, 1.39, -0.626], [-0.286, 1.34, -0.629], [-0.285, 1.22, -0.629], [-0.285, 1.155, -0.627], [-0.286, 1.128, -0.612], [-0.288, 1.140, -0.592], [-0.29, 1.20, -0.585], [-0.33, 1.28, -0.575]], 0.0045, 44));
+  o.push(tube([[-0.29, 1.42, -0.62], [-0.289, 1.39, -0.626], [-0.286, 1.34, -0.629], [-0.285, 1.22, -0.629], [-0.285, 1.13, -0.628], [-0.286, 1.095, -0.612], [-0.288, 1.105, -0.588], [-0.29, 1.18, -0.58], [-0.33, 1.28, -0.575]], 0.0045, 44));
   o.push(tube([[-0.41, 1.42, -0.62], [-0.408, 1.385, -0.624], [-0.40, 1.32, -0.62], [-0.385, 1.27, -0.605], [-0.36, 1.26, -0.585], [-0.33, 1.28, -0.575]], 0.0045, 30));
   for (const y of [1.32, 1.19]) o.push(S.box(0.026, 0.012, 0.012, 'black', { r: 0.002, pos: [-0.281, y, -0.628] }), S.bolt(0.0048, 0.01, 'zinc', { axis: '-z', pos: [-0.273, y, -0.634] }));
   return fondre(...o);
