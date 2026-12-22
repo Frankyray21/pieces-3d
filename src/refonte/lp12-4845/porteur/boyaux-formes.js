@@ -33,15 +33,15 @@ export const tube = (P0, r) => gaine(P0, r, 'hose', { radial: r > 0.0125 ? 10 : 
 export function gaineTressee(A, r, ep) {
   const c = new THREE.CatmullRomCurve3(A, false, 'centripetal'), L = c.getLength(), n = Math.round(L / 0.0125), F = reperes(c.getSpacedPoints(n)), seg = 36, M = seg + 1, pos = [], uv = [], I = [];
   let g0 = 4845; const hasard = () => { g0 = (g0 * 16807) % 2147483647; return g0 / 2147483647; };
-  // Départ de chaque tour (pas de 40 à 52 mm), hauteur de sa lèvre, relâchement.
-  const tours = []; for (let x = -0.06; x < L + 0.12; x += 0.04 + 0.012 * hasard()) tours.push({ x, h: 0.0042 + 0.0022 * hasard(), o: 6.28 * hasard(), k: hasard() < 0.22 ? 0.0055 : 0.0016 });
+  // Départ de chaque tour (pas de 30 à 62 mm), hauteur de sa lèvre, relâchement : un tour sur trois bâille.
+  const tours = []; for (let x = -0.06; x < L + 0.12; x += 0.03 + 0.032 * hasard()) tours.push({ x, h: 0.0022 + 0.0052 * hasard(), o: 6.28 * hasard(), k: hasard() < 0.35 ? 0.0085 : 0.003 });
   const place = (s) => { const f = Math.max(0, Math.min(1, s / L)) * n, i = Math.min(n - 1, Math.floor(f)), t = f - i, a = F[i], b = F[i + 1]; return { p: a.p.clone().lerp(b.p, t), u: a.u.clone().lerp(b.u, t), w: a.w.clone().lerp(b.w, t) }; };
   // Rangs d'un tour : sous la lèvre du précédent, lèvre arrondie, plat de la bande.
-  const RANGS = [[0, 0], [0.035, 0.62], [0.1, 1], [0.32, 0.86], [0.66, 0.42]];
+  const RANGS = [[0, 0], [0.05, 0.5], [0.15, 0.95], [0.36, 0.9], [0.68, 0.4]];
   const rang = (f) => {
     for (let j = 0; j < M; j++) {
       const tour = (j % seg) / seg, a = tour * 2 * Math.PI + (j === seg ? 2 * Math.PI : 0), q = f(j / seg), T = place(q.s), C = Math.cos(a), S1 = Math.sin(a), bout = Math.min(q.s, L - q.s);
-      const y = q.lisse ? q.y : Math.min(ep, -0.0052 + q.y + 0.0011 * Math.sin(2 * a + q.s * 9) + 0.0007 * Math.sin(5 * a - q.s * 31)), R = r + (bout < 0.03 ? Math.min(y, -0.004 + 0.12 * Math.max(0, bout)) : y);
+      const y = q.lisse ? q.y : Math.min(ep, -0.0052 + q.y + 0.0017 * Math.sin(2 * a + q.s * 9) + 0.0012 * Math.sin(3 * a - q.s * 23) + 0.0007 * Math.sin(5 * a - q.s * 31)), R = r + (bout < 0.03 ? Math.min(y, -0.004 + 0.12 * Math.max(0, bout)) : y);
       pos.push(T.p.x + (T.u.x * C + T.w.x * S1) * R, T.p.y + (T.u.y * C + T.w.y * S1) * R, T.p.z + (T.u.z * C + T.w.z * S1) * R); uv.push((j / seg) * 9.37, q.s / 0.0467 + (j / seg) * 0.31);
     }
   };

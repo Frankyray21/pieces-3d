@@ -205,7 +205,12 @@ export function visDir(pts, dir, d = 0.0127, m = 'zinc', len) {
   const g = geoDe(S.boltSet([[0, 0, 0]], d, len ?? d * 1.4, m));
   return G(pts.map((p) => { const o = new THREE.Mesh(g, mat(m)); versAxe(p, dir).decompose(o.position, o.quaternion, o.scale); return o; }));
 }
-export const tourne = (profil, m, axis = 'y', pos, seg = 32) => S.lathe(profil, m, { axis, seg, pos });
+/** Profil fermé (ou fermé par l'axe) parcouru dans le sens qui met la peau dehors ; un profil ouvert garde le sien. */
+const versDehors = (p) => {
+  const [a, z] = [p[0], p.at(-1)], ferme = Math.hypot(a[0] - z[0], a[1] - z[1]) < 1e-6 || (a[0] < 1e-6 && z[0] < 1e-6);
+  return ferme && p.reduce((s, [r, y], i) => { const [r2, y2] = p[(i + 1) % p.length]; return s + r * y2 - r2 * y; }, 0) < 0 ? [...p].reverse() : p;
+};
+export const tourne = (profil, m, axis = 'y', pos, seg = 32) => S.lathe(versDehors(profil), m, { axis, seg, pos });
 
 // ---------------------------------------------------------------- boyaux
 /** Embout serti (écrou six-pans, collet, douille) le long de +Y, vers le boyau. */

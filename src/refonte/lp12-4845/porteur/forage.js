@@ -8,8 +8,8 @@ export function tige() {
   return deplacer(G(o), chaine().mat.clone().multiply(POSE_MAT));
 }
 
-/** Boyaux et raccords : la poussière du porteur les couvrait d'un même beige ; la gomme reste noire et le zinc clair (photos). */
-const GOMMES = Object.fromEntries([...[0, 1, 2, 3].map((i) => [`hose4845-${i}`, { poussiere: 0.3, voile: 0.03 }]), ['hose', { couleur: 0x1b1c1d, poussiere: 0.3, voile: 0.03 }], ['gaineTextile', { poussiere: 0.38, voile: 0.03 }], ['raccordZingue', { poussiere: 0.22, voile: 0.02, huile: 0.35 }]]);
+/** Boyaux, gaine et raccords (photos) : gomme gris-noir ternie de poussière, zinc mat sali autour des sertissages. */
+const GOMMES = Object.fromEntries([...[[0, 0.42], [1, 0.52], [2, 0.36], [3, 0.6]].map(([i, p]) => [`hose4845-${i}`, { poussiere: p, voile: 0.07, lustre: 0.75 }]), ['hose', { couleur: 0x242526, poussiere: 0.45, voile: 0.07, lustre: 0.75 }], ['gaineTextile', { poussiere: 0.5, voile: 0.07 }], ['raccordZingue', { couleur: 0x9b9c98, poussiere: 0.45, voile: 0.1, huile: 0.75, lustre: 0.7 }]]);
 /**
  * Saleté des vues de la machine, d'après les photos : elle est neuve, peinture intacte. Transport : pneus en service, bas
  * et dessus poussiéreux. Forage : boue grise jusqu'aux stabilisateurs, poussière de roc, mât gras et noirci.
