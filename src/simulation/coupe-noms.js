@@ -44,7 +44,7 @@ function deuxLignes(t, max) {
   if (t.length <= max) return t;
   let mieux = t, cout = Infinity;
   for (let i = t.indexOf(' '); i > 0; i = t.indexOf(' ', i + 1)) {
-    const c = Math.max(i, t.length - i - 1) + (/(^|\s)(et|de|du|des|la|le|les|ses|son|à|au|sur|un|une|and|the|its|:)$/.test(t.slice(0, i)) ? 4 : 0);
+    const c = Math.max(i, t.length - i - 1) + (/(^|\s)(et|de|du|des|la|le|les|ses|son|à|au|sur|un|une|and|the|its)$/.test(t.slice(0, i)) ? 4 : 0) + (/^[:;!?»]/.test(t.slice(i + 1)) ? 99 : 0); // (« : » et « ! » restent avec le mot d'avant)
     if (c < cout) { cout = c; mieux = `${t.slice(0, i)}\n${t.slice(i + 1)}`; }
   }
   return mieux;
