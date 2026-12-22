@@ -77,7 +77,7 @@ button:focus-visible, a:focus-visible, .fenetre:focus-visible, [role=application
 #m-etapes li.cours { color: var(--texte); font-weight: 600; }
 #m-etapes li.cours::marker { color: var(--orange); }
 #m-fautes ul { margin: 8px 0 0; padding-left: 18px; color: #ff8d7a; font-size: 12.5px; }
-#m-stop { margin-top: 10px; align-self: flex-start; }
+#m-stop, #m-bilan { margin-top: 10px; align-self: flex-start; }
 /* bouton d'action de l'étape en cours (zone vérifiée, vanne, signalement) : en tête du panneau, sur toutes les tailles
    (main.js, classe tete) ; le panneau défile, un bouton sous la liste des étapes resterait caché */
 .m-corps { display: flex; flex-direction: column; }

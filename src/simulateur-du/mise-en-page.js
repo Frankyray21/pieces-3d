@@ -111,6 +111,13 @@ export function creerMiseEnPage() {
     });
   }
 
+  // Un message de la vue 3D (blocage, contact, faute) s'efface au bout de quelques secondes, même si la machine reste
+  // bloquée : la console en garde le texte, à relire jusqu'au message suivant.
+  new MutationObserver((l) => {
+    const d = l.flatMap((x) => [...x.addedNodes]).find((n) => n.classList?.contains('toast'));
+    if (d && msg) { msg.textContent = d.textContent; msg.className = d.className.replace('toast', 'ce-msg'); }
+  }).observe($('#toasts'), { childList: true });
+
   // ---------------------------------------------------------------- bandeau d'état et tiroir des réglages
   const etat = $('#etat'), centre = $('.ce-centre'), toasts = $('#toasts');
   const tiroir = $('#tiroir'), corps = $('#tiroir-corps'), btnTiroir = $('#btn-tiroir');
@@ -154,6 +161,16 @@ export function creerMiseEnPage() {
   }).observe(panneau, { attributes: true, attributeFilter: ['class'] });
   $('#console').addEventListener('pointerdown', (e) => { if (TELEPHONE.matches && e.target.closest?.('.ce-pad')) plier(true); }, true);
   TELEPHONE.addEventListener('change', () => { if (TELEPHONE.matches) plier(true); });
+  // Bilan fermé (✕, Échap, autre fenêtre) : « Revoir le bilan » le rouvre tel quel, à la place de « Arrêter le scénario »
+  // qui ne sert plus (le contenu de la fenêtre reste dans la page jusqu'au bilan suivant).
+  const stop = $('#m-stop'), revoir = document.createElement('button');
+  Object.assign(revoir, { type: 'button', id: 'm-bilan', className: 'btn petit', hidden: true });
+  stop.before(revoir);
+  revoir.addEventListener('click', () => {
+    const f = $('#resultat');
+    document.querySelectorAll('.fenetre').forEach((x) => { x.hidden = x !== f; });
+    f.tabIndex = -1; f.focus({ preventScroll: true });
+  });
   // Téléphone couché : l'étape « zone à vérifier » et ses boutons ne tiennent pas au-dessus de la console ; le panneau
   // descend alors sur la manette gauche (sim.css), qui ne sert pas à cette étape. 20 px : ligne que le « ? » peut ajouter.
   function descendre() {
@@ -180,6 +197,9 @@ export function creerMiseEnPage() {
     if (TELEPHONE.matches && (partie !== partieVue || partie.etape !== etapeVue)) plier(true);
     if (partie !== partieVue) { partieVue = partie; etapeVue = partie.etape; extraVu = ''; m.scrollTop = 0; }
     // numéro de l'étape en cours : les étapes cachées d'un panneau replié ne comptent pas dans la numérotation
+    stop.hidden = !!partie.fini; revoir.hidden = !partie.fini;
+    const texteRevoir = t('revoir_bilan');
+    if (revoir.textContent !== texteRevoir) revoir.textContent = texteRevoir;
     const enCours = $('#m-etapes li.cours');
     if (enCours && enCours.value !== partie.etape + 1) enCours.value = partie.etape + 1;
     m.classList.toggle('avance', partie.etape > 0);

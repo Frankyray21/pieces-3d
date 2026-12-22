@@ -829,7 +829,8 @@ async function demarrer() {
     d.textContent = texte;
     toasts.prepend(d);
     while (toasts.children.length > 3) toasts.lastChild.remove();
-    setTimeout(() => d.remove(), 5000);
+    // le temps de le lire : une demi-seconde par mot, 5 s au moins (un message de 20 mots reste 10 s)
+    setTimeout(() => d.remove(), Math.max(5000, 500 * texte.split(/\s+/).length));
   }
 
   // Bulle d'aide de l'étape en cours (guide.js) : commande en surbrillance et schéma du geste
@@ -1119,7 +1120,7 @@ async function demarrer() {
     // fenêtres ouvertes réécrites dans la nouvelle langue (sans déplacer la caméra ni enregistrer la partie de nouveau)
     if (!$('#aide').hidden) remplirAide();
     if (!$('#point').hidden && pointOuvert) remplirPoint(pointOuvert);
-    if (!$('#resultat').hidden && dernierePartie) afficherResultat(dernierePartie);
+    if (dernierePartie && (!$('#resultat').hidden || dernierePartie === partie)) afficherResultat(dernierePartie); // ouvert, ou fermé mais à revoir
   });
   $('#btn-console').addEventListener('click', () => {
     const on = document.body.classList.toggle('console-pliee');
