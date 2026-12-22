@@ -40,7 +40,7 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const len = (a) => Math.hypot(a[0], a[1], a[2]);
+const len = (a) => Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
 const unit = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const mm = (v) => Math.round(v * 1000);
 
@@ -122,30 +122,37 @@ const touche = (m, c, R) => { let d = 0; for (let k = 0; k < 3; k++) { const x =
 const diag = (m) => len(sub(m.max, m.min));
 
 /** Échantillonne les triangles d'un morceau dans la boule (c, R) : une case de grille par point. */
+const TAS = new Float64Array(9 * 4096);
 function semer(m, c, R, pas, cases) {
-  const pile = [];
-  for (let i = 0; i < m.tri.length; i += 3) pile.push([V(m.S, m.tri[i]), V(m.S, m.tri[i + 1]), V(m.S, m.tri[i + 2])]);
-  while (pile.length) {
-    const [a, b, d] = pile.pop();
-    const g = [(a[0] + b[0] + d[0]) / 3, (a[1] + b[1] + d[1]) / 3, (a[2] + b[2] + d[2]) / 3];
-    const e = Math.max(len(sub(a, g)), len(sub(b, g)), len(sub(d, g)));
-    const q = sub(g, c);
-    if (len(q) > R + e) continue;
-    if (e <= pas) {
-      const k = Math.floor(q[0] / pas) * 1048576 + Math.floor(q[1] / pas) * 1024 + Math.floor(q[2] / pas);
-      let s = cases.get(k); if (!s) cases.set(k, (s = new Map())); if (!s.has(m)) s.set(m, g);
-      continue;
+  const [cx, cy, cz] = c, S = m.S, inv = 1 / pas;
+  for (let i = 0; i < m.tri.length; i += 3) {
+    let h = 0; // le triangle, repère centré sur le bout
+    for (let k = 0; k < 3; k++) { const w = 3 * m.tri[i + k]; TAS[h++] = S[w] - cx; TAS[h++] = S[w + 1] - cy; TAS[h++] = S[w + 2] - cz; }
+    while (h) {
+      h -= 9;
+      const ax = TAS[h], ay = TAS[h + 1], az = TAS[h + 2], bx = TAS[h + 3], by = TAS[h + 4], bz = TAS[h + 5], dx = TAS[h + 6], dy = TAS[h + 7], dz = TAS[h + 8];
+      const gx = (ax + bx + dx) / 3, gy = (ay + by + dy) / 3, gz = (az + bz + dz) / 3;
+      const e = Math.sqrt(Math.max((ax - gx) ** 2 + (ay - gy) ** 2 + (az - gz) ** 2, (bx - gx) ** 2 + (by - gy) ** 2 + (bz - gz) ** 2, (dx - gx) ** 2 + (dy - gy) ** 2 + (dz - gz) ** 2));
+      const l = R + e;
+      if (gx * gx + gy * gy + gz * gz > l * l) continue;
+      if (e <= pas) {
+        const k = Math.floor(gx * inv) * 1048576 + Math.floor(gy * inv) * 1024 + Math.floor(gz * inv);
+        let q = cases.get(k); if (!q) cases.set(k, (q = new Map())); if (!q.has(m)) q.set(m, [gx + cx, gy + cy, gz + cz]);
+        continue;
+      }
+      // On coupe le plus long côté.
+      const ab = (ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2, bd = (bx - dx) ** 2 + (by - dy) ** 2 + (bz - dz) ** 2, da = (dx - ax) ** 2 + (dy - ay) ** 2 + (dz - az) ** 2;
+      const met = (o, x1, y1, z1, x2, y2, z2, x3, y3, z3) => { TAS[o] = x1; TAS[o + 1] = y1; TAS[o + 2] = z1; TAS[o + 3] = x2; TAS[o + 4] = y2; TAS[o + 5] = z2; TAS[o + 6] = x3; TAS[o + 7] = y3; TAS[o + 8] = z3; };
+      if (ab >= bd && ab >= da) { const x = (ax + bx) / 2, y = (ay + by) / 2, z = (az + bz) / 2; met(h, ax, ay, az, x, y, z, dx, dy, dz); met(h + 9, x, y, z, bx, by, bz, dx, dy, dz); }
+      else if (bd >= da) { const x = (bx + dx) / 2, y = (by + dy) / 2, z = (bz + dz) / 2; met(h, ax, ay, az, bx, by, bz, x, y, z); met(h + 9, ax, ay, az, x, y, z, dx, dy, dz); }
+      else { const x = (ax + dx) / 2, y = (ay + dy) / 2, z = (az + dz) / 2; met(h, ax, ay, az, bx, by, bz, x, y, z); met(h + 9, x, y, z, bx, by, bz, dx, dy, dz); }
+      h += 18;
     }
-    // On coupe le plus long côté.
-    const ab = len(sub(a, b)), bd = len(sub(b, d)), da = len(sub(d, a));
-    if (ab >= bd && ab >= da) { const h = add(add([0, 0, 0], a, 0.5), b, 0.5); pile.push([a, h, d], [h, b, d]); }
-    else if (bd >= da) { const h = add(add([0, 0, 0], b, 0.5), d, 0.5); pile.push([a, b, h], [a, h, d]); }
-    else { const h = add(add([0, 0, 0], d, 0.5), a, 0.5); pile.push([a, b, h], [h, b, d]); }
   }
 }
 
 function bout(tousM, H, b, autresB) {
-  const { r } = H, { c, d } = b, R = Math.min(0.24, Math.max(0.1, 8 * r)), pas = Math.min(0.0035, Math.max(0.0016, r * 0.22));
+  const { r } = H, { c, d } = b, R = Math.min(0.24, Math.max(0.1, 8 * r)), pas = Math.min(0.0038, Math.max(0.002, r * 0.25));
   const pres = tousM.filter((m) => m !== H.m && touche(m, c, R));
   const cases = new Map();
   for (const m of pres) semer(m, c, R, pas, cases);
@@ -214,6 +221,9 @@ function cache(tousM, m0, p, u, D) {
   for (const m of tousM) {
     if (m === m0 || [0, 1, 2].some((k) => m.max[k] < lo[k] || m.min[k] > hi[k])) continue;
     for (let i = 0; i < m.tri.length; i += 3) {
+      const A = 3 * m.tri[i], C = 3 * m.tri[i + 1], E = 3 * m.tri[i + 2], T = m.S; let loin = false;
+      for (let k = 0; k < 3 && !loin; k++) loin = Math.max(T[A + k], T[C + k], T[E + k]) < lo[k] || Math.min(T[A + k], T[C + k], T[E + k]) > hi[k];
+      if (loin) continue;
       const a = V(m.S, m.tri[i]), e1 = sub(V(m.S, m.tri[i + 1]), a), e2 = sub(V(m.S, m.tri[i + 2]), a), h = cross(u, e2), det = dot(e1, h);
       if (Math.abs(det) < 1e-16) continue;
       const s = sub(p, a), x = dot(s, h) / det; if (x < 0 || x > 1) continue;
