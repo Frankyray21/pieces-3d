@@ -81,7 +81,7 @@ button:focus-visible, a:focus-visible, .fenetre:focus-visible, [role=application
 /* bouton d'action de l'étape en cours (zone vérifiée, vanne, signalement) : en tête du panneau, sur toutes les tailles
    (main.js, classe tete) ; le panneau défile, un bouton sous la liste des étapes resterait caché */
 .m-corps { display: flex; flex-direction: column; }
-#m-extra.tete { order: -1; margin: 8px 0 2px; }
+#m-extra.tete { order: -1; display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 2px; } /* écart entre deux boutons d'action */
 #m-extra.tete > .btn { max-width: 100%; white-space: normal; text-align: left; }
 .insp-liste { display: grid; gap: 4px; margin-top: 8px; }
 .insp-l { text-align: left; background: var(--panneau-2); border: 1px solid var(--ligne); border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 12.5px; }
@@ -397,6 +397,7 @@ body.eris-entre.eris-grand .ce-msg {
      (zone à vérifier : classe descend) */
   #mission:is(.action, .descend) { position: fixed; z-index: 7; left: calc(max(12px, env(safe-area-inset-left)) + 76px); max-height: calc(100dvh - var(--h-barre, 50px) - 14px); }
   #mission.plie:is(.action, .descend) { width: 208px; }
+  #mission.plie.descend { top: calc(var(--h-barre, 50px) + 2px); max-height: calc(100dvh - var(--h-barre, 50px) - 6px); }
   #mission.plie.descend #m-extra.tete { margin-left: -32px; }
   #mission.action .diag b { font: 600 14px/1.15 var(--f-display); }
   #mission.action .diag .btn { font: 600 13.5px/1.12 var(--f-display); letter-spacing: 0.01em; }
@@ -467,6 +468,22 @@ body.eris-entre.eris-grand .ce-msg {
   #mission.action .diag b { grid-column: 1 / -1; font: 600 14.5px/1.15 var(--f-display); }
   #mission.action .diag .btn { padding: 4px 8px; font: 600 14px/1.12 var(--f-display); letter-spacing: 0.01em; }
   body:has(#mission.action:not([hidden])) :is(.btn-console, .ce-ecran:not(.grand)) { visibility: hidden; } /* sinon leurs bords dépassent sous la question */
+}
+/* Fiche d'un point (translucide : la machine se voit au travers). Au téléphone, elle est par-dessus la barre et le
+   panneau, dont le texte se mêlait au sien : ils s'effacent tant qu'elle est ouverte. Tablette debout : elle se place
+   à droite du panneau, sur la vue seule. */
+@media (max-width: 600px), (max-width: 900px) and (orientation: landscape) {
+  body:has(#point:not([hidden])) :is(#barre, #mission) { visibility: hidden; }
+}
+@media (max-width: 900px) and (orientation: landscape) {
+  body:has(#point:not([hidden])) :is(.btn-console, .ce-ecran:not(.grand)) { visibility: hidden; }
+  /* tout tient sans défiler : la page du manuel se met à droite des boutons */
+  #point:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; padding-block: 8px; } #point .f-tete { margin-bottom: 2px; }
+  #point > * { grid-column: 1 / -1; } #point > .btns { grid-column: 1; order: 1; } #point > .note { grid-column: 2; order: 2; align-self: center; margin: 6px 0 0; }
+  #point .obs { margin: 2px 0 6px; }
+}
+@media (min-width: 601px) and (max-width: 900px) and (orientation: portrait) {
+  #point { left: auto; right: 10px; top: calc(var(--h-barre, 50px) + 8px); width: calc(100vw - 400px); transform: none; }
 }
 /* Menu, aide et bilan : la liste des scénarios et les boutons d'abord. Écran bas d'ordinateur : la fenêtre prend la
    hauteur de la page (l'arrêt d'urgence, à gauche, reste libre) et les scénarios se rangent sur deux colonnes ; de même
