@@ -10,3 +10,4 @@
 - **Supposé** : ouverture 940 × 535, épaulement à 108 mm, cuve 910 × 505 en dépouille, fond de 14 mm, caillebotis de 30 mm
   d'épaisseur, parois pleines à la coupe (la vraie pièce rotomoulée est creuse).
 - **Demande du client** : affiche « MAX 100 LITRES », 300 × 38 mm, au milieu du bandeau avant.
+- **Fentes** : environ 12 × 28 mm, barreaux de 6 et 9,6 mm ; joint des panneaux plein, à une seule ligne fine brisée (photo agrandie).
