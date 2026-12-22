@@ -27,10 +27,11 @@ export function creerEchelle(vue) {
       const q = legende && !legende.hidden ? legende.getBoundingClientRect() : null;
       gene = !!q && q.width > 0 && q.left < b.right + 6 && q.right > b.left - 6 && q.top < b.bottom + 4 && q.bottom > b.top - 4;
     },
-    /** o : { on (la place est libre), camera, pivot (point visé), objet (son axe x : l'axe du trou), r (rayon des pièces, unités de la scène),
+    /** o : null (la place est prise), ou { camera, pivot (point visé), objet (son axe x : l'axe du trou), r (rayon des pièces, unités de la scène),
      *  bout (x où les pièces finissent, null : elles traversent la vue), parMetre (unités par mètre), l, h (vue, px), g (grossissement), dt (s ; 0 : image arrêtée), droite (au coin droit) }. */
-    maj({ on, camera, pivot, objet, r, bout, parMetre, l, h, g, dt, droite: d }) {
-      if (!on) { montrer(false); calme = 0; return; }
+    maj(o) {
+      if (!o) { montrer(false); calme = 0; return; }
+      const { camera, pivot, objet, r, bout, parMetre, l, h, g, dt, droite: d } = o;
       if (droite !== d) { droite = d; el.classList.toggle('droite', d); }
       _a.copy(pivot).project(camera);
       _b.copy(pivot).addScaledVector(_d.setFromMatrixColumn(camera.matrixWorld, 0), 0.01).project(camera);

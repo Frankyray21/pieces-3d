@@ -2817,7 +2817,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (ombres && !vueT) suivreOmbre(e);
     vueLibre.ici(e > 0.5 ? null : sq?.ecart?.tete ? 0 : borne(trou.sous(vueT ? X_LANCE : xVueC) / prof, 0, 1)); // (repère : « ici » ; le réglage de l'écart se fait à la surface)
     majRegle(vueT, (e > 0.5 ? 1 : passe) * L_TUBE, xIci, nTiges, couronneOn || sq?.c.vue === 'pres' || (!!sq?.ecart && !sq.ecart.tete)); // (de tout près sur le bas : pas de règle, elle couvrirait les pièces)
-    echelle.maj({ on: (regle.el.hidden || regle.el.classList.contains('efface')) && !descente && enFuite < 0.02 && sq?.c.vue !== 'suivi', camera, pivot, objet: vueT ? groupeTete : tout, r: vueT ? TT.cadre.demi : R.trou + rang, bout: couronneOn && !sq ? 0 : null, parMetre: vueT ? 1 : ALLONGE, l: vueL, h: vueH, g: echTexte, dt: nomsVite ? 0 : dtReel, droite: couronneOn && !sq });
+    echelle.maj((regle.el.hidden || regle.el.classList.contains('efface')) && !descente && enFuite < 0.02 && sq?.c.vue !== 'suivi' && { camera, pivot, objet: vueT ? groupeTete : tout, r: vueT ? TT.cadre.demi : R.trou + rang, bout: couronneOn && !sq ? 0 : null, parMetre: vueT ? 1 : ALLONGE, l: vueL, h: vueH, g: echTexte, dt: nomsVite ? 0 : dtReel, droite: couronneOn && !sq });
     if (descente && uD >= 1 && !descente.arrive) {
       const sens = descente.sens;
       prochainSens = -sens;
