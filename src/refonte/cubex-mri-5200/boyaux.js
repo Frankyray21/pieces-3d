@@ -84,7 +84,7 @@ export function reseau() {
   b('hb-retour', bloc13(1, 0), col(3), R8);
   b('pd-retour', bloc13(0, 0), col(2), R8);
   // valve de séquence 8 sur l'avance lente, bloc 13 de retenue à sa suite ; bloc 13 de poussée sur la commande de charge (F19, 44, 45 et 29)
-  const sq = (x, z, d) => prise(duBanc(1, [x, 0.866, z]), dirBanc(1, d)), sqA = sq(0.032, 0.075, [0, 0, -1]), [sB0, sB1] = T1(Or(1, 'B', 0), R8, ar16, bas);
+  const sq = (x, z, d) => prise(duBanc(1, [x, 0.866, z]), dirBanc(1, d)), sqA = sq(0.032, 0.075, [0, 0, -1]), [sB0, sB1] = T1(Or(1, 'B', 0), R8, ar16, dirBanc(1, [1, 0, 0]));
   b('hb-seq', sq(0.0125, 0.1, [-1, 0, 0]), bloc13(1, 1), R6);
   b('pd-ls', Or(1, 'LS'), bloc13(0, 1), R4);
   // faisceau des bancs vers l'avant : sous les pompes, le long du moteur, par-dessus le tuyau de la vanne 4 (portes de passage)
@@ -109,7 +109,7 @@ export function reseau() {
   const tb = (s, j) => { const k = [0.2, 0.6][j]; return surMat([-0.157 + 0.173 * k, 0.274, s * (0.14 + 0.255 * k)], haut); };
   ligne('table', 0, 4, 2, (q, c, j) => { // vérins de table 20 en parallèle : A par l'intérieur du pied de mât, B par-derrière
     if (!j) { const [a, d] = T1(rallonge(O, tb(-1, 0), 0.06, R6), R6, dirMat(ar), [0, 0, 1]); b('table-m-A', q, a, R6); b('table2-m-A', d, rallonge(O, tb(1, 0), 0.06, R6), R6, { versB: [0, 0, -1], arche: 0.36 }); return; }
-    const [a, d] = T1(tb(-1, 1), R6, [0, 0, -1], dirMat(haut)); b('table-m-B', q, a, R6); b('table2-m-B', d, tb(1, 1), R6, { via: [[1.59, 0.8, -0.35], [1.58, 0.83, 0], [1.59, 0.8, 0.35], [1.74, 0.63, 0.365]] }); });
+    const [a, d] = T1(tb(-1, 1), R6, [0, 0, -1], dirMat(haut)); b('table-m-B', q, a, R6); b('table2-m-B', d, tb(1, 1), R6, { versB: [0, 0, 1], via: [[1.59, 0.8, -0.35], [1.58, 0.83, 0], [1.59, 0.8, 0.35], [1.74, 0.62, 0.42]] }); });
   ligne('ext', 0, 3, 3, (q, c, j) => b(`ext-m-${c}`, q, surMat([-0.2345, [1.05, 1.83][j] - MONTE, 0.528], [0, 0, 1]), R6));
   ligne('appui-bas', 0, 5, 4, (q, c, j) => b(`appui-bas-m-${c}`, q, surMat([0.008, APPUI[j], 0.51], av), R6, { versB: dirMat(j ? bas : haut) }));
   ligne('appui-haut', 0, 6, 5, (q, c, j) => b(`appui-haut-m-${c}`, q, surMat([0.008, APPUI[2 + j], 0.51], av), R6, { versB: dirMat(bas) }));
@@ -117,7 +117,7 @@ export function reseau() {
   const con = (x, z, r) => { const p = mm([x, 1.985, z]); return cloison(O, p, dirMat(haut), r, 0.0127); }, sup = (x, z, r) => cloison(O, mm([x, 1.803, z]), dirMat(haut), r, 0.0095);
   AB.forEach((c, j) => {
     const [dev, der] = h20(j, R10), [a, d] = T1(der, R10, der.d.toArray(), [0, 0, 1]);
-    if (j) b('avance-s', sB1, sqA, R8); b(`avance-l-${c}`, j ? sB0 : Or(1, c, 0), d, R8, { versB: der.d.toArray(), portes: place(16 + j) }); b(`avance-r-${c}`, Or(1, c, 5), a, R8, { portes: place(18 + j) });
+    if (j) b('avance-s', sB0, sqA, R8); b(`avance-l-${c}`, j ? sB1 : Or(1, c, 0), d, R8, { versB: der.d.toArray(), portes: place(16 + j) }); b(`avance-r-${c}`, Or(1, c, 5), a, R8, { portes: place(18 + j) });
     const [h, l] = con(-0.04, j ? -0.47 : -0.4, R10), [h7, l7] = sup(0.18, j ? -0.48 : -0.4, R10);
     b(`avance-c-${c}`, dev, l, R10); b(`avance-b-${c}`, h, h7, R10, { points: BOUCLE(0, j) });
     b(`avance-v-${c}`, l7, surMat([0.098, j ? 2.16 : 1.06, -0.035], av, true), R10);

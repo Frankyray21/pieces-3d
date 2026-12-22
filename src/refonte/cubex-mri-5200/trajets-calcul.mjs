@@ -106,7 +106,7 @@ const libre = new Float32Array(NG); for (let k = 0; k < NA[2]; k++) for (let j =
 const occ = new Float32Array(NG).fill(9);   // distance au boyau posé le plus proche, moins son rayon
 const VO = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) if (a || b || c) VO.push([a, b, c, Math.hypot(a, b, c) * G2]);
 const interdit = [ // zones où un boyau ne passe pas : chenilles, volant et courroies, au-dessus du toit
-  [-2.0, 1.9, 0, 0.66, 0.3, 1.05], [-2.0, 1.9, 0, 0.66, -1.05, -0.62], [-0.98, 0.34, 0.85, 1.62, -0.87, -0.69], [-1.75, 0.55, 1.6, 3.2, -0.6, 0.6], [-0.24, 0.42, 1.2, 1.6, -0.46, 0.33, 2], [-1.33, -0.39, 0.7, 0.856, -0.2, 0.32, 3]];
+  [-2.0, 1.35, 0, 0.66, 0.3, 1.05], [-2.0, 1.35, 0, 0.66, -1.05, -0.62], [-0.98, 0.34, 0.85, 1.62, -0.87, -0.69], [-1.75, 0.55, 1.6, 3.2, -0.6, 0.6], [-0.24, 0.42, 1.2, 1.6, -0.46, 0.33, 2], [-1.33, -0.39, 0.7, 0.856, -0.2, 0.32, 3]];
 const gC = new Float32Array(NG), de = new Int32Array(NG), vu = new Uint8Array(NG), barre0 = new Uint8Array(NG);
 for (let k = 0; k < NA[2]; k++) for (let j = 0; j < NA[1]; j++) for (let i = 0; i < NA[0]; i++) { const X = centre(i, 0), Y = centre(j, 1), Z = centre(k, 2); for (const e of interdit) if (X > e[0] && X < e[1] && Y > e[2] && Y < e[3] && Z > e[4] && Z < e[5]) { barre0[ia(i, j, k)] = e[6] || 1; break; } }
 /** Case de départ : la plus dégagée autour du point (un raccord occupe parfois le centre de la case). */
