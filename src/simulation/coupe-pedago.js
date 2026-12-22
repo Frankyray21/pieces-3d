@@ -544,7 +544,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   elFixe.hidden = true; elFixe.textContent = 'ne tourne pas';
   elFixe.style.cssText = 'position:absolute;left:0;top:0;padding:calc(2px * var(--ech, 1)) calc(7px * var(--ech, 1));border-radius:calc(8px * var(--ech, 1));background:rgba(13,17,22,.78);color:#f2f5f8;font:600 calc(13px * var(--ech, 1))/1.25 "IBM Plex Sans",system-ui,sans-serif;white-space:nowrap;will-change:transform';
   bloc.appendChild(elFixe);
-  const motFixe = { vu: false, ech: 0, l: 0, h: 0, x: NaN, y: NaN };
+  const motFixe = { vu: false, ech: 0, l: 0, h: 0, x: -999, y: -999 };
   function dire(p, cote) {
     if (vue.clientWidth < 520) return;
     if (elFixe.hidden) { elFixe.hidden = false; motFixe.ech = 0; }
@@ -697,7 +697,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       const p = !o.enSeq || vue !== 'fond' ? 0 : o.chap === 'forage' ? entre(o.passe, 0.31, 0.33) * (1 - entre(o.passe, 0.415, 0.43)) : o.chap === 'reprise' ? entre(o.moment, COUPS.avance - 0.03, COUPS.avance + 0.03) * (1 - entre(o.moment, 0.8, 0.86)) : 0;
       // (dans l'épaisseur du tube, qui la porte : ni dans l'eau propre au-dedans, ni dans l'eau de retour au-dehors)
       const yp = (R.extI + R.extD) / 2;
-      deux(o.xCar - 1.05, yp, o.xCar - 0.62 + 0.2 * p, yp, EFFORT, { a: p, devant: R.trou, gros: 0.8 + 0.25 * p });
+      deux(o.xCar - 1.05, yp, o.xCar - 0.62 + 0.2 * p, yp, EFFORT, { a: p, devant: R.trou, gros: 0.7 + 0.2 * p });
       // ne tourne pas : signe sur la carotte, ou sur le tube intérieur tant qu'elle n'est pas là ; entre l'anneau orange et
       // l'arrêtoir, qui en cachait la moitié
       const xc = Math.min(x - 0.2 * dl, o.xTI + o.xEcart - 0.5), c0 = o.xBasCar - o.lgCar;
