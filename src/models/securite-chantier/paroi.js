@@ -1,4 +1,4 @@
-// Paroi de la place de travail (page P01 seulement) : panneau de grillage soudé et plaques de boulons d'ancrage, comme
+// Paroi de la place de travail (page P01, et vue d'ensemble de air-eau-electricite) : panneau de grillage soudé et plaques de boulons d'ancrage, comme
 // sur les six photos du client. Il porte ce qui s'y accroche : ruban, boîte de cadenassage, harnais, bloc rétractable.
 // Le roc derrière n'est pas montré. Mailles, plaques et boulons : grandeurs courantes, relevées à l'œil sur les photos.
 import * as THREE from 'three';
@@ -20,10 +20,10 @@ function bosse(x, y, accroches) {
 
 /**
  * Panneau de grillage soudé (fils de FIL.d, maille de 100 mm) et plaques de boulons.
- * accroches : endroits où le grillage reste à plat ; plaques : [x, y, sortie du boulon].
+ * accroches : endroits où le grillage reste à plat ; plaques : [x, y, sortie du boulon] ; z, x, y : place et étendue.
  */
-export function paroi({ accroches = [], plaques = [] } = {}) {
-  const { z, x: [x0, x1], y: [y0, y1], maille } = PAROI, r = FIL.d / 2 - 0.0002, n = 5;
+export function paroi({ accroches = [], plaques = [], z = PAROI.z, x: [x0, x1] = PAROI.x, y: [y0, y1] = PAROI.y } = {}) {
+  const { maille } = PAROI, r = FIL.d / 2 - 0.0002, n = 5;
   const P = [], N = [], I = [];
   /** Fil de a à b (droite), pas de 0,24 m, décalé en z par les bosses ; dz : fil de trame derrière le fil de chaîne. */
   const fil = (a, b, dz) => {

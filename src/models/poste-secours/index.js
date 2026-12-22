@@ -285,10 +285,10 @@ function salissures(x, w, h, { graine = 3, bas = 0, fond = '#e9ebe6' } = {}) {
   for (let i = 0; i < 34; i++) halo(r() * w, r() * h, w * (0.03 + 0.09 * r()), '118,112,100', 0.03 + 0.05 * r());
   if (bas) {
     const d = x.createLinearGradient(0, h * (1 - bas), 0, h);
-    d.addColorStop(0, 'rgba(122,114,98,0)'); d.addColorStop(0.75, 'rgba(122,114,98,0.2)'); d.addColorStop(1, 'rgba(106,97,80,0.5)');
+    d.addColorStop(0, 'rgba(118,113,103,0)'); d.addColorStop(0.75, 'rgba(118,113,103,0.18)'); d.addColorStop(1, 'rgba(100,95,85,0.42)');
     x.fillStyle = d; x.fillRect(0, h * (1 - bas), w, h * bas);
-    for (let i = 0; i < 70; i++) halo(r() * w, h * (1 - bas * 0.5 * r() ** 2), w * (0.008 + 0.03 * r()), '104,95,78', 0.1 + 0.16 * r());
-    for (let i = 0; i < 26; i++) { const cx = r() * w, l = h * bas * (0.4 + 0.7 * r()), g = x.createLinearGradient(0, h - l, 0, h); g.addColorStop(0, 'rgba(110,101,84,0)'); g.addColorStop(1, `rgba(110,101,84,${0.12 + 0.2 * r()})`); x.fillStyle = g; x.fillRect(cx, h - l, 2 + 5 * r(), l); }
+    for (let i = 0; i < 70; i++) halo(r() * w, h * (1 - bas * 0.5 * r() ** 2), w * (0.008 + 0.03 * r()), '100,95,85', 0.07 + 0.12 * r());
+    for (let i = 0; i < 26; i++) { const cx = r() * w, l = h * bas * (0.4 + 0.7 * r()), g = x.createLinearGradient(0, h - l, 0, h); g.addColorStop(0, 'rgba(108,103,93,0)'); g.addColorStop(1, `rgba(108,103,93,${0.06 + 0.12 * r()})`); x.fillStyle = g; x.fillRect(cx, h - l, 2 + 5 * r(), l); }
   }
   for (let i = 0; i < 900; i++) { const k = r(); x.fillStyle = `rgba(${k < 0.12 ? '120,60,44' : '84,80,72'},${0.1 + 0.35 * r()})`; const d = 0.6 + 2.2 * r() ** 5; x.fillRect(r() * w, r() * h, d, d); }
   for (let i = 0; i < 42; i++) {
@@ -301,10 +301,10 @@ function salissures(x, w, h, { graine = 3, bas = 0, fond = '#e9ebe6' } = {}) {
 function blanc() {
   const map = image('blanc-sali', 1024, 1024, (x, w, h) => salissures(x, w, h));
   if (map) map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  return teinte('blanc-sali', { map, color: map ? 0xf4f5f2 : 0xe4e6e2, roughness: 0.46 });
+  return teinte('blanc-sali', { map, color: map ? 0xd3d8db : 0xd3d5d2, roughness: 0.46 });
 }
 /** Chant de coupe d'une feuille de plastique : il laisse passer la lumière, jamais gris foncé (photo). */
-const chant = () => teinte('blanc-chant', { color: 0xe6e7e1, roughness: 0.6, emissive: 0x6c6d67, emissiveIntensity: 0.55 });
+const chant = () => teinte('blanc-chant', { color: 0xd4d8d8, roughness: 0.6, emissive: 0x66686a, emissiveIntensity: 0.5 });
 /** Façade : plastique translucide laiteux, pas du verre (photo). */
 const plexi = () => teinte('facade-laiteuse', { color: 0xe9eceb, roughness: 0.32, transparent: true, opacity: 0.4, depthWrite: false });
 
@@ -335,7 +335,7 @@ function toit(S) {
   // Dessous du toit posé sur le haut des côtés ; arête arrière basse contre la tôle.
   const y = (t / 2) * c - (long / 2) * s, z = (t / 2) * s + (long / 2) * c;
   const map = image('toit-sali', 1024, 640, (x, iw, ih) => salissures(x, iw, ih, { graine: 11, bas: 0.3, fond: '#eceee8' }));
-  const dessus = teinte('toit-sali', { map, color: map ? 0xf7f8f4 : 0xe4e6e2, roughness: 0.42 });
+  const dessus = teinte('toit-sali', { map, color: map ? 0xd2d8dc : 0xd3d5d2, roughness: 0.42 });
   // Feuille mince un peu creusée entre ses appuis ; dessus sali (v = 0 sur la rive basse), chants clairs.
   const geo = new THREE.BoxGeometry(w * IN, t * IN, long * IN, 8, 1, 5), q = geo.attributes.position;
   for (let i = 0; i < q.count; i++) {
@@ -374,7 +374,7 @@ export function trousse(S) {
   const g = S.group();
   const map = image('trousse-coque', 1024, 1024, (x, cw, ch) => salissures(x, cw, ch, { graine: 23, fond: '#e4e6e3' }));
   if (map) map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  const coque = teinte('trousse-coque', { map, color: map ? 0xf3f4f1 : 0xdfe1de, roughness: 0.5 });
+  const coque = teinte('trousse-coque', { map, color: map ? 0xdce0e2 : 0xd6d8d5, roughness: 0.5 });
   /** Tranche moulée à coins arrondis (contour rentré de e), de z0 à z1 (po), arêtes adoucies. */
   const tranche = (e, z0, z1, b = 0.12, ray = 0.95) => {
     const m = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(arrondi(rect(-w / 2 + e + b, -h / 2 + e + b, w / 2 - e - b, h / 2 - e - b), ray - e * 0.5, 3).map(([a, c]) => new THREE.Vector2(a * IN, c * IN))),
