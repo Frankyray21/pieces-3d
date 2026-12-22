@@ -142,6 +142,12 @@ for (const eq of avec('donnees')) {
   verifie(joue('mettre-en-place', [...avant, ...mat]) === `2/${n}`, 'mission du mât : arrêtée tant que les stabilisateurs arrière sont relevés');
   verifie(joue('mettre-en-place', [...avant, ...arriere, 'couche:feed', 'L:left', 'L:up', 'R:up']) === `4/${n}`, 'mission du mât : Swing fait avant Dump est à refaire (page 171, points 2 et 3)');
   verifie(joue('mettre-en-place', [...avant, ...arriere, 'couche:feed', 'L:up', 'L:left', 'couche:outrigger', 'R:right', 'couche:feed', 'R:up']) === `5/${n}`, 'mission du mât : pas réussie si on relève les stabilisateurs en cours de route');
+
+  // Quiz : la longueur d'un choix ne doit pas trahir la bonne réponse (toujours la plus longue, la 2e, la 3e ou la plus courte).
+  const seuil = Math.ceil(d.quiz.length * 0.8), rangs = [0, 0, 0, 0];
+  for (const q of d.quiz) rangs[q.r.filter((r) => r.length > q.r[q.ok].length).length] += 1;
+  verifie(d.quiz.every((q) => q.r.length === 4 && new Set(q.r).size === 4) && Math.max(...rangs) <= seuil / 2,
+    `quiz : choisir selon la longueur donne au mieux ${Math.max(...rangs)} bonnes réponses sur ${d.quiz.length} (il en faut ${seuil})`);
 }
 
 process.exit(failed ? 1 : 0);
