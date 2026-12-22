@@ -29,8 +29,8 @@ export function creerFront() {
      * bille arrête l'eau (rien ne remonte).
      */
     maj({ depuis, part = null, debit, opacite, dt, saut, de, a, ferme }) {
-      const coule = debit > 0.02;
-      if (depuis != null) t = depuis;
+      const coule = debit > 0.02, court = part != null && part < 2.2 * VA; // (départ rapproché : un seul front, il arrive quand le tube part)
+      if (depuis != null) t = court ? depuis - Math.max(0, part - VA) : depuis;
       else if (saut || !coule) t = 1e3;
       else if (!coulait) t = 0;
       else t += dt;
@@ -41,7 +41,7 @@ export function creerFront() {
       q.y = ferme || t >= VA + REVIENT ? -LOIN : t < VA ? LOIN : a + (g - a) * ((t - VA) / REVIENT);
       q.eclat = t < 0 ? 0 : t < VA ? 1 : Math.max(0, 1 - (t - VA) / 0.5);
       q.xEclat = t < VA ? q.x : a;
-      if (part != null && part > 2.2 * VA && t > part - VA) { // la seconde poussée : elle arrive quand le tube part
+      if (part != null && !court && t > part - VA) { // la seconde poussée : elle arrive quand le tube part
         const s = (t - part + VA) / VA;
         q.xEclat = g + (a - g) * doux(s); q.eclat = s < 1 ? Math.min(1, 5 * s) : Math.max(0, 1 - (s - 1) * 1.6);
       }
