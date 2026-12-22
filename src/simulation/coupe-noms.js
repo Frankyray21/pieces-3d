@@ -1,0 +1,264 @@
+// Noms des pièces sur la coupe du trou : une seule façon de les écrire et une seule façon de les poser, pour la coupe
+// (pièces qui bougent, pièces du bas), la vue « Tête » et la vue « Pièces » (François, 2026-12-21 : « texte trop petit »).
+//
+// Écriture : le français en gras, l'anglais dessous, plus léger ; l'état à part, dans une pastille (« tourne »,
+// « ne tourne pas », « descend »). Couleurs : orange = ce qui bouge ou tourne ; bleu = l'eau ; blanc = nom de pièce.
+// Pose : un trait vertical fin part du nom et finit par un point sur la pièce. Le nom se met au-dessus ou au-dessous du
+// carottier, hors du dessin s'il y a la place. Un nom ne touche ni un autre nom, ni le trait d'un autre, ni un bouton, et
+// reste dans le cadre ; s'il manque de place, les moins importants ne sont pas montrés.
+// Stable : la disposition trouvée est gardée d'une image à l'autre, les noms suivent leurs pièces ; un nom ne change de
+// place que s'il en touche un autre, et il y glisse. Toutes les mesures sont dans le repère du calque (vue ÷ --ech).
+import * as THREE from 'three';
+
+const SVG = (d, e = 2.2) => `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="${e}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const ICONES = {
+  fl: SVG('M1.5 8h10M7.5 3.5L12.5 8l-5 4.5'), // sens du mouvement (tournée)
+  rot: SVG('M13 8a5 5 0 1 1-1.6-3.7M13 2.5v3.5H9.5'), // tourne
+  fixe: SVG('M8 2.2a5.8 5.8 0 1 0 0 11.6a5.8 5.8 0 0 0 0-11.6M4 12L12 4', 2), // ne tourne pas
+};
+// marges (px du calque ; valeurs non validées, à l'œil) : bord du cadre, entre deux noms (à la pose, puis tolérées avant de
+// changer de place), trait le plus court
+const MARGE = 6, ENTRE = 7, TOLERE = 1.5, TRAIT_MIN = 14;
+const PARTS = [0.5, 0.1, 0.9, 0.3, 0.7]; // place du trait dans la largeur du nom
+const borne = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/** « Tube intérieur (inner tube) » → ['Tube intérieur', 'inner tube']. */
+export function deuxLangues(nom) {
+  const m = /^(.+?)\s*\(([^()]+)\)\s*$/.exec(nom);
+  return m ? [m[1], m[2]] : [nom, ''];
+}
+
+const _a = new THREE.Vector3(), _d = new THREE.Vector3(), _n = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Vector3();
+/** Bords du dessin à l'écran (repère du calque l × h) : les deux droites qui bordent le cylindre de rayon r et d'axe x dans
+ *  obj, vu par la caméra ; x : place sur l'axe près de laquelle on les cherche. Rend { haut: (px) → y, bas: (px) → y }, ou
+ *  null si on regarde dans l'axe. */
+export function bordsCylindre(camera, obj, x, r, l, h) {
+  _c.setFromMatrixPosition(camera.matrixWorld);
+  _a.set(x, 0, 0).applyMatrix4(obj.matrixWorld);
+  _d.set(1, 0, 0).transformDirection(obj.matrixWorld);
+  const pas = _a.distanceTo(_c) * 0.04;
+  _n.copy(_a).sub(_c).cross(_d);
+  if (_n.lengthSq() < 1e-9) return null;
+  _n.normalize();
+  if (_n.dot(_p.setFromMatrixColumn(camera.matrixWorld, 1)) < 0) _n.negate(); // vers le haut de l'écran
+  const droite = (s) => {
+    _p.copy(_a).addScaledVector(_n, s * r).project(camera);
+    const x0 = ((_p.x + 1) / 2) * l, y0 = ((1 - _p.y) / 2) * h;
+    _p.copy(_a).addScaledVector(_n, s * r).addScaledVector(_d, pas).project(camera);
+    const dx = ((_p.x + 1) / 2) * l - x0, dy = ((1 - _p.y) / 2) * h - y0;
+    return Math.abs(dx) < 0.5 || !Number.isFinite(dy) ? null : (px) => y0 + ((px - x0) * dy) / dx;
+  };
+  const haut = droite(1), bas = droite(-1);
+  return haut && bas ? { haut, bas } : null;
+}
+
+/** Noms d'un calque. poser(items, o) les écrit et les pose à cette image ; rects : boîtes et traits des noms montrés.
+ *  items : [{ nom, cle (nom par défaut), etat (mot), genre ('bouge', 'eau', 'rot' ou ''), icone ('fl', 'rot', 'fixe'), ang
+ *  (degrés, icône 'fl'), prio (0 : le plus important), cote (1 : plutôt au-dessus, −1 : au-dessous), pts : ancres possibles
+ *  [{ x, y, m }] (px du calque ; m : place le long de la pièce, pour garder la même d'une image à l'autre) }].
+ *  o : { l, h (calque), zones (rectangles interdits), max (noms à la fois), bords (bordsCylindre), ecart (au bord du dessin,
+ *  px), dt (s) }. */
+export function creerNoms(calque) {
+  const noms = new Map(); // clé → nom écrit, sa taille et sa place
+  const rects = [];
+  let L = 0, H = 0, bords = null, ecart = 9, horloge = 0, repos = 0, revu = 0;
+
+  // ------------------------------------------------------------------ écriture
+  function ecrire(it) {
+    const cle = it.cle || it.nom;
+    let n = noms.get(cle);
+    if (!n) {
+      const el = document.createElement('span');
+      el.innerHTML = '<b></b><small></small><em><i></i><u></u></em>';
+      calque.appendChild(el);
+      n = { cle, el, b: el.children[0], en: el.children[1], em: el.children[2], w: 0, h: 0, vu: false, place: null, x: 0, y: 0, rx: 0, ry: 0, a: null, refus: -9, txt: '', etat: null, icone: '', cls: '', sens: null, tr: '', dx: '', lg: '' };
+      n.ic = n.em.firstChild; n.mot = n.em.lastChild;
+      noms.set(cle, n);
+    }
+    n.it = it;
+    if (n.txt !== it.nom) {
+      n.txt = it.nom;
+      const [fr, en] = deuxLangues(it.nom);
+      n.b.textContent = fr; n.en.textContent = en; n.en.hidden = !en; n.w = 0;
+    }
+    const etat = it.etat || '';
+    if (n.etat !== etat) { n.etat = etat; n.mot.textContent = etat; n.em.hidden = !etat; n.w = 0; }
+    const icone = etat ? it.icone || '' : '';
+    if (n.icone !== icone) { n.icone = icone; n.ic.innerHTML = ICONES[icone] || ''; n.ic.hidden = !icone; n.sens = null; n.w = 0; }
+    const sens = icone === 'fl' ? Math.round(it.ang || 0) : 0;
+    if (n.sens === null || Math.abs(sens - n.sens) > 1) { n.sens = sens; n.ic.style.transform = sens ? `rotate(${sens}deg)` : ''; }
+    const cls = it.genre || '';
+    if (n.cls !== cls) { for (const c of ['bouge', 'eau', 'info']) n.el.classList.toggle(c, c === (cls || 'info')); n.cls = cls; if (!cls) n.el.classList.add('info'); }
+    if (!n.w) { n.w = n.el.offsetWidth; n.h = n.el.offsetHeight; }
+    return n;
+  }
+
+  // ------------------------------------------------------------------ pose
+  const touche = (r, q, m) => r.x0 < q.x1 + m && q.x0 < r.x1 + m && r.y0 < q.y1 + m && q.y0 < r.y1 + m;
+  const trait = (a, b, cote) => ({ x0: a.x - 1, x1: a.x + 1, y0: cote > 0 ? b.y1 : a.y - 4, y1: cote > 0 ? a.y + 4 : b.y0 });
+  /** La boîte b (et son trait jusqu'à l'ancre a) tient-elle avec les noms posés et les places interdites ? m : marge. */
+  function tient(b, a, cote, poses, zones, m, court) {
+    if (b.x0 < MARGE - 1 || b.x1 > L - MARGE + 1 || b.y0 < MARGE - 1 || b.y1 > H - MARGE + 1) return false;
+    if (a.x < b.x0 + 5 || a.x > b.x1 - 5 || (cote > 0 ? a.y - b.y1 : b.y0 - a.y) < court) return false;
+    const t = trait(a, b, cote);
+    for (const z of zones) if (touche(b, z, m) || touche(t, z, m * 0.5)) return false;
+    for (const q of poses) if (touche(b, q.b, m) || touche(t, q.b, m) || touche(b, q.t, m) || (m > TOLERE && touche(t, q.t, 5))) return false;
+    return true;
+  }
+  /** Part de la boîte posée sur le dessin (0 à 1). */
+  function couvre(b) {
+    if (!bords) return 1;
+    let s = 0;
+    for (const x of [b.x0, (b.x0 + b.x1) / 2, b.x1]) s += borne((Math.min(b.y1, bords.bas(x)) - Math.max(b.y0, bords.haut(x))) / (b.y1 - b.y0), 0, 1);
+    return s / 3;
+  }
+  // bord du dessin au droit d'une boîte (au-dessus : son plus haut point ; au-dessous : son plus bas), jamais au-delà de l'ancre
+  function bord(x0, x1, a, cote) {
+    if (cote > 0) return Math.min(a.y - TRAIT_MIN + ecart, bords ? Math.min(bords.haut(x0), bords.haut(x1)) : 1e9);
+    return Math.max(a.y + TRAIT_MIN - ecart, bords ? Math.max(bords.bas(x0), bords.bas(x1)) : -1e9);
+  }
+  /** Boîte d'un nom à sa place gardée : au même écart du bord du dessin, ou à la même hauteur du cadre s'il est dessus. */
+  function boite(n, p, a) {
+    const x0 = borne(a.x - p.f * n.w, MARGE, Math.max(MARGE, L - n.w - MARGE)), x1 = x0 + n.w;
+    const y = p.e == null ? p.y : p.cote > 0 ? bord(x0, x1, a, 1) - p.e - n.h : bord(x0, x1, a, -1) + p.e;
+    const y0 = borne(y, MARGE, Math.max(MARGE, H - n.h - MARGE));
+    return { x0, x1, y0, y1: y0 + n.h };
+  }
+  /** Meilleure place d'un nom parmi les noms posés, ou null. Coût : longueur du trait, dessin couvert (le plus près possible
+   *  du bord du cadre), côté préféré, et changement par rapport à l'image d'avant. */
+  function meilleure(n, poses, zones) {
+    let mieux = null;
+    const pts = n.it.pts;
+    for (let k = 0; k < pts.length && k < 6; k++) {
+      const a = pts[k];
+      for (const f of PARTS) {
+        const x0 = borne(a.x - borne(f * n.w, 10, n.w - 10), MARGE, L - n.w - MARGE), x1 = x0 + n.w;
+        if (a.x < x0 + 8 || a.x > x1 - 8) continue;
+        for (const cote of [1, -1]) {
+          const y = cote > 0 ? bord(x0, x1, a, 1) - ecart - n.h : bord(x0, x1, a, -1) + ecart;
+          const ys = [y, y - cote * n.h * 0.5, y - cote * n.h, y - cote * n.h * 1.6, y - cote * n.h * 2.2, cote > 0 ? MARGE : H - MARGE - n.h];
+          for (const q of poses) if (q.b.x0 < x1 + ENTRE && q.b.x1 > x0 - ENTRE) ys.push(q.b.y0 - ENTRE - n.h - 0.5, q.b.y1 + ENTRE + 0.5);
+          for (const q of zones) if (q.x0 < x1 + ENTRE && q.x1 > x0 - ENTRE) ys.push(q.y0 - ENTRE - n.h - 0.5, q.y1 + ENTRE + 0.5);
+          for (const y0 of ys) {
+            if (y0 < MARGE || y0 + n.h > H - MARGE) continue;
+            const b = { x0, x1, y0, y1: y0 + n.h };
+            const lg = cote > 0 ? a.y - b.y1 : y0 - a.y;
+            if (lg < TRAIT_MIN) continue;
+            const cv = couvre(b);
+            let c = lg * 0.045 + Math.abs(f - 0.5) * 1.5 + (cote === (n.it.cote || 1) ? 0 : 1.5) + k * 0.6
+              + cv * (7 + (9 * (cote > 0 ? y0 : H - b.y1)) / H);
+            if (n.vu) c += Math.min(5, (Math.abs(b.x0 - n.x) + Math.abs(b.y0 - n.y)) * 0.02) + (n.place.cote !== cote ? 3 : 0);
+            if (mieux && c >= mieux.c) continue;
+            if (!tient(b, a, cote, poses, zones, ENTRE, TRAIT_MIN)) continue;
+            mieux = { n, a, b, c, t: trait(a, b, cote), place: { f: (a.x - x0) / n.w, cote, e: cv > 0.03 ? null : cote > 0 ? bord(x0, x1, a, 1) - b.y1 : y0 - bord(x0, x1, a, -1), y: y0, m: a.m } };
+          }
+        }
+      }
+    }
+    return mieux;
+  }
+  /** Disposition complète : plusieurs ordres de pose, chacun repris une fois, on garde la moins chère ; un nom sans place
+   *  coûte d'autant plus qu'il est important. */
+  function disposer(liste, zones) {
+    const parX = [...liste].sort((p, q) => p.it.pts[0].x - q.it.pts[0].x);
+    let mieux = null;
+    for (const ordre of [liste, parX, [...parX].reverse()]) {
+      let poses = [];
+      for (let passe = 0; passe < 3; passe++) for (const n of ordre) {
+        const autres = passe ? poses.filter((q) => q.n !== n) : poses;
+        const r = meilleure(n, autres, zones);
+        poses = r ? [...autres, r] : autres;
+      }
+      let c = 0;
+      for (const q of poses) c += q.c;
+      for (const n of liste) if (!poses.some((q) => q.n === n)) c += 90 - 6 * Math.min(10, n.it.prio || 0);
+      if (!mieux || c < mieux.c - 0.01) mieux = { c, poses };
+    }
+    return mieux;
+  }
+  const coutGarde = (q) => (q.place.cote > 0 ? q.a.y - q.b.y1 : q.b.y0 - q.a.y) * 0.045 + couvre(q.b) * (7 + (9 * (q.place.cote > 0 ? q.b.y0 : H - q.b.y1)) / H);
+
+  function poser(items, { l, h, zones = [], max = 6, bords: b = null, ecart: e = 9, dt = 0.016 } = {}) {
+    horloge += dt; ecart = e;
+    if (l !== L || h !== H) { L = l; H = h; for (const n of noms.values()) n.w = 0; } // vue ou échelle changée : à remesurer
+    bords = b;
+    const liste = [], deja = new Set();
+    for (const it of items) {
+      if (!it.pts.length || deja.has(it.cle || it.nom)) continue;
+      const n = ecrire(it);
+      deja.add(n.cle); liste.push(n);
+      // ancre : la plus près de celle d'avant, le long de la pièce
+      let k = 0;
+      if (n.vu && n.place) for (let j = 1; j < it.pts.length; j++) if (Math.abs(it.pts[j].m - n.place.m) < Math.abs(it.pts[k].m - n.place.m)) k = j;
+      const a = it.pts[k];
+      n.saut = !n.vu || !n.a || Math.hypot(a.x - n.a.x, a.y - n.a.y) > 0.22 * L; // (saut de chapitre : pas un mouvement)
+      if (n.vu && n.a && Math.hypot(a.x - n.a.x, a.y - n.a.y) > 0.6) repos = horloge;
+      n.a = a;
+    }
+    liste.sort((p, q) => (p.it.prio || 0) - (p.vu ? 0.6 : 0) - (q.it.prio || 0) + (q.vu ? 0.6 : 0));
+    // 1. garder les places d'avant qui tiennent encore ; 2. replacer les autres ; 3. sinon (vue neuve, ou un nom important
+    // sans place) tout reposer
+    let poses = [];
+    const reste = [];
+    for (const n of liste) {
+      if (n.vu && n.place && !n.saut && poses.length < max) {
+        const bn = boite(n, n.place, n.a);
+        if (tient(bn, n.a, n.place.cote, poses, zones, TOLERE, 5)) { n.place.m = n.a.m; poses.push({ n, a: n.a, b: bn, t: trait(n.a, bn, n.place.cote), place: n.place }); continue; }
+      }
+      reste.push(n);
+    }
+    let tout = !poses.length || reste.filter((n) => n.saut).length > poses.length;
+    if (!tout) for (const n of reste) {
+      if (poses.length >= max) break;
+      if (!n.vu && horloge - n.refus < 0.5) continue;
+      const r = meilleure(n, poses, zones);
+      if (r) poses.push(r); else { n.refus = horloge; if (poses.some((q) => (q.n.it.prio || 0) > (n.it.prio || 0) || !(n.it.prio > 0))) tout = true; }
+    }
+    // au repos (rien ne bouge depuis un moment) : une disposition nettement meilleure est adoptée, une fois
+    const calme = !tout && horloge - repos > 0.5 && horloge - revu > 1.5 && revu < repos + 0.6;
+    if (tout || calme) {
+      const D = disposer(liste.slice(0, max), zones);
+      if (tout) poses = D.poses;
+      else {
+        revu = horloge;
+        const cA = D.poses.reduce((s, q) => s + coutGarde(q), 0), cB = poses.reduce((s, q) => s + coutGarde(q), 0);
+        if (D.poses.length > poses.length || (D.poses.length === poses.length && cA < cB - 4)) poses = D.poses;
+      }
+      for (const n of liste) { // place restante : les noms suivants
+        if (poses.length >= max || poses.some((q) => q.n === n)) continue;
+        const r = meilleure(n, poses, zones);
+        if (r) poses.push(r); else n.refus = horloge;
+      }
+    }
+    // ----- à l'écran
+    rects.length = 0;
+    const montres = new Set(), k = Math.exp(-dt * 9);
+    for (const q of poses) {
+      const { n, a, b: bn, place } = q;
+      montres.add(n);
+      if (!n.vu) { n.vu = true; n.rx = n.ry = 0; n.el.classList.add('allume'); } else if (n.place !== place) {
+        // changement de place : le nom y glisse ; de l'autre côté du dessin, ou saut de vue : il y réapparaît
+        if (n.saut || n.place.cote !== place.cote) { n.rx = n.ry = 0; n.el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 260 }); } else { n.rx = n.x - bn.x0; n.ry = n.y - bn.y0; }
+      }
+      n.place = place; n.a = a;
+      n.rx = Math.abs(n.rx) < 0.4 ? 0 : n.rx * k; n.ry = Math.abs(n.ry) < 0.4 ? 0 : n.ry * k;
+      n.x = bn.x0 + n.rx; n.y = bn.y0 + n.ry;
+      const haut = place.cote > 0;
+      if (n.haut !== haut) { n.haut = haut; n.el.classList.toggle('bas', !haut); }
+      const tr = `translate(${n.x.toFixed(1)}px, ${n.y.toFixed(1)}px)`, dx = `${borne(a.x - n.x, 3, n.w - 3).toFixed(1)}px`, lg = `${Math.max(0, haut ? a.y - n.y - n.h : n.y - a.y).toFixed(1)}px`;
+      if (tr !== n.tr) n.el.style.transform = n.tr = tr;
+      if (dx !== n.dx) n.el.style.setProperty('--dx', n.dx = dx);
+      if (lg !== n.lg) n.el.style.setProperty('--l', n.lg = lg);
+      rects.push(bn, q.t);
+    }
+    for (const n of noms.values()) if (n.vu && !montres.has(n)) { n.vu = false; n.el.classList.remove('allume'); }
+    return poses;
+  }
+  return {
+    poser,
+    rects,
+    /** Noms montrés (essais) : [{ cle, nom, bouge, place, trait }]. */
+    get montres() { return [...noms.values()].filter((n) => n.vu).map((n) => ({ id: n.cle, nom: n.txt, bouge: n.cls === 'bouge', place: n.tr, trait: n.lg })); },
+    vider() { for (const n of noms.values()) n.el.remove(); noms.clear(); rects.length = 0; },
+  };
+}

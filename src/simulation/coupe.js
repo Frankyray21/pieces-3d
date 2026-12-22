@@ -39,6 +39,7 @@ import { creerVerre } from './coupe-verre.js';
 import { PX_CSS, VERRE, faceCoupee, matCatalogue, creerContours, GABARIT_BAS } from './coupe-tranches.js';
 import { creerCouronne } from './coupe-couronne.js';
 import { finDePasse, creerPrise } from './coupe-prise.js';
+import { creerNoms, bordsCylindre } from './coupe-noms.js';
 import { PSI_EAU, debitDe, pressionDe } from './pression-eau.js';
 
 // Dimensions en mm (série Q à câble) : trou, tube extérieur, tube intérieur, carotte.
@@ -78,6 +79,8 @@ const PIECES = [
   { id: 'carotte', nom: 'Carotte (core)', court: 'Carotte (core)' },
 ];
 
+// vue « Pièces » : noms gardés quand il n'y a pas la place de tous, par ordre d'importance
+const PRIO_PIECES = ['couronne', 'interieur', 'exterieur', 'tete', 'overshot', 'arrache', 'carotte', 'raccords'];
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const entre = (k, a, b) => lisse((k - a) / (b - a));
 // coupe du trou et vue « Tête » : pièces (ou ensembles) soulignées d'un trait orange à la fois, au plus (règle de
@@ -237,10 +240,6 @@ function trapeze(u, a = 0.2) {
   if (u > 1 - a) return 1 - (v * (1 - u) * (1 - u)) / (2 * a);
   return v * (u - a / 2);
 }
-/** Flèche des pièces qui bougent (pointe à droite ; tournée selon le mouvement vu à l'écran) et rotation. */
-const FLECHE = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M1.5 8h10M7.5 3.5L12.5 8l-5 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const TOURNE = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.5v3.5H9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
 // Pression d'eau (psi) : règle commune au cadran de la coupe et au manomètre WATER PUMP de la console de la STM
 // (pression-eau.js : pompage, tube plein, coup de pression de la pose). Le cadran de la coupe n'a pas de chiffres, son
 // aiguille montre seulement quand la pression monte (demande de François, 2026-12-16).
@@ -381,12 +380,14 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   panneau.innerHTML = `
     <div class="sm-coupe-tete">
       <strong>Coupe du trou</strong><span>Carottier ${esc(serie)} · agrandi ×${AGRANDI} · tubes montrés plus courts</span>
-      <div class="sm-coupe-modes">
+      <div class="sm-coupe-modes" role="group" aria-label="Vues">
         <button type="button" class="sm-btn sm-coupe-btn" data-sequence aria-pressed="false" title="Tout le cycle du carottier, chapitre par chapitre, dans l'ordre de la vidéo Fordia : forage, tube plein, overshot, remontée, tube vide pompé jusqu'au fond, pose et verrouillage">Séquence</button>
         <button type="button" class="sm-btn sm-coupe-btn" data-descente aria-pressed="false" title="Descendre la caméra du collet jusqu'au fond du trou, à la profondeur forée">Descendre</button>
         <button type="button" class="sm-btn sm-coupe-btn" data-tete aria-pressed="false" title="Voir de près la tête du tube intérieur (backend) : verrous, soupape, ressort, roulements, overshot">Tête</button>
         <button type="button" class="sm-btn sm-coupe-btn" data-couronne aria-pressed="false" title="Voir de près la couronne (bit) : face de coupe, diamants, passages d'eau, intérieur">Couronne</button>
         <button type="button" class="sm-btn sm-coupe-btn" data-eclatee aria-pressed="false" title="Nommer les pièces du carottier assemblé">Pièces</button>
+      </div>
+      <div class="sm-coupe-montrer" role="group" aria-label="Montrer ou cacher">
         <button type="button" class="sm-btn sm-coupe-btn" data-verre aria-pressed="true" title="Voir à travers les tubes et le roc, pièces dans leurs vraies matières ; sinon, coupe comme un dessin technique">Transparent</button>
         <button type="button" class="sm-btn sm-coupe-btn" data-carotte aria-pressed="true" title="Montrer la carotte (core), ou l'enlever pour voir l'intérieur de la couronne et du tube">Carotte</button>
       </div>
@@ -489,6 +490,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const calqueBouge = panneau.querySelector('.sm-coupe-bouge');
   const cote = panneau.querySelector('.sm-coupe-cote'); // cote orange de l'écart du tube intérieur (deux traits et un mot)
   const calqueProf = panneau.querySelector('.sm-coupe-prof');
+  // noms des pièces (coupe-noms.js) : un calque par vue, une seule façon de les écrire et de les poser
+  const nomsCoupe = creerNoms(calqueBouge), nomsPieces = creerNoms(noms), nomsDeTete = creerNoms(nomsTete);
   // fondu enchaîné entre la coupe et la vue « Tête » : calque où l'on copie l'image d'avant, posé sur le rendu
   const voile = document.createElement('canvas');
   voile.className = 'sm-coupe-voile';
@@ -499,8 +502,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const aideGeste = panneau.querySelector('.sm-coupe-geste');
   const tactile = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   aideGeste.textContent = tactile
-    ? 'Un doigt : tourner · Deux doigts : zoom et déplacer'
-    : 'Glisser : tourner · Molette : zoom · Clic droit : déplacer · Double-clic : vue de départ (vue Tête : ouvrir une pièce)';
+    ? 'Un doigt : tourner · Deux doigts : zoom'
+    : 'Glisser : tourner · Molette : zoom · Clic droit : déplacer';
 
   // ---------------------------------------------------------------- scène
   let renderer = null;
@@ -1114,8 +1117,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   construireEau(null);
 
   // ---------------------------------------------------------------- noms des pièces (vue éclatée)
-  noms.innerHTML = PIECES.map((p) => `<span data-p="${p.id}" style="--c:#${NOMMEE.toString(16).padStart(6, '0')}"><b class="long">${esc(p.nom)}</b><b class="court">${esc(p.court)}</b></span>`).join('');
-  const etiquettes = Object.fromEntries([...noms.children].map((s) => [s.dataset.p, s]));
+  const NOM_PIECE = Object.fromEntries(PIECES.map((p) => [p.id, p.nom]));
   /** Charge la vue de la tête (une fois) : pièces du catalogue, noms, cadrage. */
   function chargerTete() {
     if (!chargementTete) {
@@ -1124,12 +1126,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         TT = mod.creerTete({ serie });
         groupeTete.add(TT.groupe);
         TT.scene.add(groupeTete);
-        // nom, puis (pièce qui bouge) une flèche et un mot : « monte », « s'ouvrent »…
-        nomsTete.innerHTML = TT.etiquettes.map((t) => `<span data-p="${t.id}"${t.bas ? ' class="bas"' : ''} style="--c:#${t.couleur.toString(16).padStart(6, '0')}"><b>${esc(t.nom)}</b><i class="fl">${FLECHE}</i><em></em></span>`).join('');
-        etTete = TT.etiquettes.map((t, i) => {
-          const el = nomsTete.children[i];
-          return { ...t, el, elNom: el.querySelector('b'), elFl: el.querySelector('i'), elVerbe: el.querySelector('em'), nomVu: t.nom, verbeVu: '', angle: NaN };
-        });
+        etTete = TT.etiquettes;
         TT.entiere(entiere);
         if (renderer) {
           TT.environnement(renderer);
@@ -1172,6 +1169,27 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const lVue = () => vue.clientWidth / echTexte, hVue = () => vue.clientHeight / echTexte;
   /** Boîte d'un bouton ou d'une marque de la vue, dans le repère des calques (aucun nom dessus). */
   const rectDans = (el) => ({ x0: el.offsetLeft / echTexte - 4, x1: (el.offsetLeft + el.offsetWidth) / echTexte + 4, y0: el.offsetTop / echTexte - 4, y1: (el.offsetTop + el.offsetHeight) / echTexte + 4 });
+  /** Places de la vue où aucun nom ne va (boutons, marques, cartes posés dessus), dans le repère des calques ; relues quatre
+   *  fois par seconde. Une carte rangée dans un calque plein cadre porte l'attribut data-evite. */
+  const zones = [];
+  let zonesT = -1;
+  function zonesVue() {
+    if (Math.abs(tReel - zonesT) < 0.25) return zones;
+    zonesT = tReel; zones.length = 0;
+    const V = vue.getBoundingClientRect();
+    for (const el of vue.querySelectorAll(':scope > :not(canvas, .sm-coupe-noms, .sm-coupe-prof, .sm-coupe-cote), [data-evite]')) {
+      if (el.checkVisibility && !el.checkVisibility({ checkOpacity: true, opacityProperty: true })) continue; // (effacé)
+      const b = el.getBoundingClientRect();
+      if (!b.width || !b.height || b.width * b.height > 0.6 * V.width * V.height) continue;
+      if (el === aideGeste && panneau.classList.contains('explore')) continue;
+      zones.push({ x0: (b.left - V.left) / echTexte, x1: (b.right - V.left) / echTexte, y0: (b.top - V.top) / echTexte, y1: (b.bottom - V.top) / echTexte });
+    }
+    return zones;
+  }
+  /** Bords à l'écran du cylindre de rayon r autour de l'axe x de obj, au droit du point visé : les noms se posent dehors. */
+  const bordsDe = (obj, r) => bordsCylindre(camera, obj, obj.worldToLocal(_p.copy(pivot)).x, r, lVue(), hVue());
+  /** Noms à la fois, au plus : 6 sur ordinateur, 4 sur téléphone ou dans une petite fenêtre. */
+  const maxNoms = () => (lVue() < 800 ? 4 : 6);
   function taille() {
     const l = vue.clientWidth, h = vue.clientHeight;
     if (!renderer || !l || !h) return;
@@ -1853,78 +1871,34 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     }
     for (const [c, b] of bougeMob) if (horlogeMob - b.t > 0.4) bougeMob.delete(c);
   }
-  const nomBouge = () => {
-    const s = document.createElement('span');
-    s.className = 'allume bouge';
-    s.innerHTML = `<b></b><i class="fl">${FLECHE}</i><em></em>`;
-    return s;
-  };
-  /** Noms des pièces qui bougent dans la coupe, au-dessus du trou (plus haut pendant un trajet : les numéros des tiges
-   *  sont juste au-dessus du trou), avec un trait jusqu'à la pièce et une flèche dans le sens du mouvement vu à
-   *  l'écran. items : [{ nom, verbe, x (ancre, repère du trou), y (hauteur de l'ancre, 0 : axe), sens (±1), rot (rotation :
-   *  pas de flèche), info (pièce dont on parle, sans mouvement : bleu-vert), prio (nom facultatif : posé après les
-   *  autres, par priorité croissante, seulement s'il a une place libre) }] ; enPlus : rectangles à laisser libres. */
+  /** Noms des pièces de la coupe du trou : celles qui bougent (flèche dans le sens du mouvement vu à l'écran), celles dont on
+   *  parle, puis les noms facultatifs s'il reste de la place. items : [{ nom, verbe, x (ancre, repère du trou), xs (autres
+   *  ancres possibles), y (hauteur de l'ancre, 0 : axe), sens (±1), rot (rotation), info (sans mouvement), prio (nom
+   *  facultatif, par priorité croissante) }] ; haut : écart au trou (plus grand pendant un trajet : les numéros des tiges
+   *  passent dessous) ; enPlus : rectangles à laisser libres. Pose : coupe-noms.js. */
   function nommerBouge(items, haut, enPlus = []) {
-    const l = lVue(), h = hVue(), vus = [];
-    rectsNoms.length = 0;
+    const l = lVue(), h = hVue(), liste = [];
     for (const it of items) {
-      // (nom facultatif : plusieurs ancres possibles le long de sa pièce, xs ; la première vue d'abord)
       const pts = [];
       for (const x of it.xs || [it.x]) {
         _f1.set(x, it.y || 0, 0).applyMatrix4(tout.matrixWorld).project(camera);
-        if (_f1.z > 1 || Math.abs(_f1.x) > 1.02 || Math.abs(_f1.y) > 1.02) continue;
-        _f3.set(x, R.trou, 0).applyMatrix4(tout.matrixWorld).project(camera); // paroi du trou au-dessus de l'ancre
-        pts.push({ x: ((_f1.x + 1) / 2) * l, y: ((1 - _f1.y) / 2) * h, yBord: ((1 - _f3.y) / 2) * h });
+        if (_f1.z > 1 || Math.abs(_f1.x) > 0.985 || Math.abs(_f1.y) > 0.97) continue;
+        pts.push({ x: ((_f1.x + 1) / 2) * l, y: ((1 - _f1.y) / 2) * h, m: x });
       }
       if (!pts.length) continue;
-      const x0 = it.xs ? it.xs[0] : it.x;
+      const x0 = it.xs ? it.xs[0] : it.x, verbe = it.verbe || '';
       _f1.set(x0, it.y || 0, 0).applyMatrix4(tout.matrixWorld).project(camera);
       _f2.set(x0 + (it.sens || 1) * 0.05, it.y || 0, 0).applyMatrix4(tout.matrixWorld).project(camera);
-      _f3.set(x0, R.trou, 0).applyMatrix4(tout.matrixWorld).project(camera);
-      vus.push({ it, pts, x: pts[0].x, y: pts[0].y, yBord: ((1 - _f3.y) / 2) * h, ang: (Math.atan2(-(_f2.y - _f1.y) * h, (_f2.x - _f1.x) * l) * 180) / Math.PI });
+      const rot = it.rot || /^tourne/.test(verbe), eauQui = /^eau\b|\beau\b.*(sort|descend|passe)/i.test(`${it.nom} ${verbe}`);
+      liste.push({
+        nom: it.nom, etat: verbe, pts, prio: it.prio || (it.info ? 0.5 : 0),
+        genre: eauQui ? 'eau' : rot || !it.info ? 'bouge' : '', icone: rot ? 'rot' : /^ne tourne/.test(verbe) ? 'fixe' : it.info ? '' : 'fl',
+        ang: (Math.atan2(-(_f2.y - _f1.y) * h, (_f2.x - _f1.x) * l) * 180) / Math.PI,
+      });
     }
-    // (noms facultatifs, prio > 0 : posés après les autres, dans l'ordre de leur priorité, seulement s'il reste une place
-    // libre ; les autres, de gauche à droite comme avant)
-    vus.sort((a, b) => (a.it.prio || 0) - (b.it.prio || 0) || a.x - b.x);
-    const rects = [...enPlus], traits = []; // (enPlus : places à laisser libres, la cote de l'écart par exemple)
-    if (ralentiVu) rects.push(rectRalenti()); // pas de nom sur la marque « Ralenti »
-    if (gesteVu()) rects.push(rectGeste()); // ni sur l'aide des gestes
-    let n = 0;
-    for (const v of vus) {
-      const s = calqueBouge.children[n] || calqueBouge.appendChild(nomBouge());
-      n++;
-      if (s.dataset.nom !== v.it.nom) { s.dataset.nom = v.it.nom; s.firstChild.textContent = v.it.nom; }
-      if (s.dataset.verbe !== v.it.verbe) { s.dataset.verbe = v.it.verbe; s.lastChild.textContent = v.it.verbe; }
-      s.classList.toggle('bouge', !v.it.info);
-      s.classList.toggle('info', !!v.it.info);
-      const fl = s.children[1], icone = v.it.rot ? 'rot' : 'fl';
-      if (fl.dataset.i !== icone) { fl.dataset.i = icone; fl.innerHTML = v.it.rot ? TOURNE : FLECHE; }
-      const rot = v.it.rot ? '' : `rotate(${Math.round(v.ang)}deg)`;
-      if (fl.style.transform !== rot) fl.style.transform = rot;
-      const w = s.offsetWidth;
-      let px = Math.max(10, Math.min(l - w + 2, v.x)), ay = null;
-      // (ici : nom posé juste au-dessus de son repère, trait court, au lieu d'au-dessus de la paroi du trou ; nom
-      // facultatif : sa boîte peut aussi glisser à gauche de son trait, pour trouver une place libre)
-      // nom facultatif : d'abord sur le roc, au-dessus de la paroi du trou (il ne cache aucune pièce), sinon près de sa pièce
-      chercher: for (const roc of v.it.prio ? [true, false] : [false]) for (const pt of v.it.prio ? v.pts : [v]) {
-        v.x = pt.x; v.y = pt.y;
-        if (roc && Math.min(pt.y, pt.yBord) - 10 < 28) continue;
-        const y0 = roc ? Math.min(pt.y, pt.yBord) - 10 : Math.max(28, v.it.ici ? v.y - v.it.ici : Math.min(v.y, v.yBord) - haut);
-        for (const glisse of v.it.prio ? [0, 0.35, 0.7, 0.95] : [0]) {
-          px = Math.max(10, Math.min(l - w + 2, v.x - glisse * (w - 16)));
-          ay = placerNom(rects, px, w, y0, false, h, v.it.prio ? { traits, ax: v.x, ay: v.y } : null);
-          if (ay != null) break chercher;
-        }
-      }
-      if (ay == null) { n--; continue; } // nom facultatif sans place libre : pas montré (son étiquette sert au suivant)
-      traits.push({ x0: v.x - 4, x1: v.x, y0: ay - 6, y1: v.y }); // (son trait : les noms facultatifs ne le couvrent pas)
-      s.style.setProperty('--l', `${Math.max(4, v.y - ay + 7)}px`);
-      s.style.setProperty('--dx', `${Math.round(v.x - px)}px`);
-      s.style.transform = `translate(${px}px, ${ay}px)`;
-      rectsNoms.push({ x0: v.x - 5, x1: v.x - 1, y0: ay - 6, y1: v.y + 1 }); // son trait jusqu'à la pièce
-    }
-    while (calqueBouge.children.length > n) calqueBouge.lastChild.remove();
-    rectsNoms.push(...rects);
+    nomsCoupe.poser(liste, { l, h, zones: [...zonesVue(), ...enPlus], max: maxNoms(), bords: bordsDe(tout, R.trou), ecart: haut > 20 ? 46 : 9, dt: dtNoms });
+    rectsNoms.length = 0;
+    rectsNoms.push(...nomsCoupe.rects, ...zonesVue());
   }
   // Noms des pièces du bas du carottier, de près au fond (chapitre de l'écart dans la coupe, cassure de la carotte) :
   // courts, en français avec le terme anglais ; version courte en vue étroite (téléphone debout). Priorité (si la place
@@ -1934,8 +1908,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     ['arrache', 'Arrache-carotte (core lifter)', 'Arrache-carotte (core lifter)'],
     ['couronne', 'Couronne (bit)', 'Couronne (bit)'],
     ['carotte', 'Carotte (core)', 'Carotte (core)'],
-    ['interieur', 'Tube intérieur (inner tube)', 'Tube int. (inner tube)'],
-    ['exterieur', 'Tube extérieur (outer tube)', 'Tube ext. (outer tube)'],
+    ['interieur', 'Tube intérieur (inner tube)', 'Tube intérieur (inner tube)'],
+    ['exterieur', 'Tube extérieur (outer tube)', 'Tube extérieur (outer tube)'],
     ['alesoir', 'Alésoir (reaming shell)', 'Alésoir (reaming shell)'],
     ['arretoir', 'Arrêtoir (stop ring)', 'Arrêtoir (stop ring)'],
   ];
@@ -2050,36 +2024,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (t.textContent !== mot) t.textContent = mot;
     t.setAttribute('x', M[0].toFixed(1)); t.setAttribute('y', M[1].toFixed(1));
   }
+  let dtNoms = 0.016; // temps réel de l'image (glissé des noms)
   const rectsNoms = []; // boîtes des noms des pièces qui bougent et leurs traits (les repères de profondeur s'en écartent)
-
-  /** Pose un nom (px : bord gauche du trait, w : largeur) sans chevaucher les noms déjà posés (rects) : d'abord à y, puis
-   *  plus loin de la pièce (plus haut, ou plus bas pour un nom posé dessous) par pas de 25 px, puis de l'autre côté.
-   *  Nom au-dessus : il va de y − 26 à y − 6 ; nom dessous (bas) : de y + 8 à y + 28. Rend le y retenu. facultatif
-   *  ({ traits, ax, ay } : traits des noms déjà posés, ancre du nom) : sans chevaucher ces traits ni faire passer le sien
-   *  sur une boîte ; null s'il n'y a pas de place libre (sinon il est posé à y, par-dessus). */
-  function placerNom(rects, px, w, y, bas, h, facultatif = null) {
-    const x0 = px - 10, x1 = px - 10 + w;
-    const boite = (yy) => (bas ? [yy + 8, yy + 28] : [yy - 26, yy - 6]);
-    const hors = (r, q, m = 4) => r.x1 + m <= q.x0 || r.x0 >= q.x1 + m || r.y0 >= q.y1 + m || r.y1 + m <= q.y0;
-    // nom facultatif : sa boîte ne couvre pas le trait d'un nom déjà posé, et son propre trait ne passe sur aucune boîte
-    const libre = (yy) => {
-      const [a, b] = boite(yy);
-      if (!rects.every((r) => x1 + 6 <= r.x0 || x0 >= r.x1 + 6 || a >= r.y1 + 4 || b + 4 <= r.y0)) return false;
-      if (!facultatif) return true;
-      const sa = { x0, x1, y0: a, y1: b }, trait = { x0: facultatif.ax - 4, x1: facultatif.ax, y0: b, y1: facultatif.ay };
-      return facultatif.traits.every((t) => hors(sa, t, 2)) && rects.every((r) => hors(trait, r, 2));
-    };
-    const dans = (yy) => { const [a, b] = boite(yy); return a >= 2 && b <= h - 2; };
-    const pas = bas ? 25 : -25;
-    let pris = y, trouve = false;
-    chercher: for (const sens of facultatif ? [1] : [1, -1]) { // (facultatif : seulement du côté de la pièce, le trait l'atteint)
-      for (let i = sens > 0 ? 0 : 1; i < 9; i++) { const yy = y + sens * i * pas; if (dans(yy) && libre(yy)) { pris = yy; trouve = true; break chercher; } }
-    }
-    if (!trouve && facultatif) return null; // (nom facultatif : jamais par-dessus un autre)
-    const [a, b] = boite(pris);
-    rects.push({ x0, x1, y0: a, y1: b });
-    return pris;
-  }
 
   const fmt = (v, n = 2) => v.toFixed(n).replace('.', ',');
   const _p = new THREE.Vector3(), _q = new THREE.Vector3(), _n = new THREE.Vector3();
@@ -2091,7 +2037,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   function maj(dt, f) {
     if (!ouvert || !renderer) return;
     const now = performance.now() / 1000, dtReel = tReel ? Math.min(0.1, now - tReel) : 0;
-    tReel = now;
+    tReel = now; dtNoms = dtReel;
     const prof = Math.max(0, f.profondeur || 0);
     profVue = prof;
     // séquence : son horloge (temps réel) et ses chapitres remplacent l'état de la machine (profondeur et tiges gardées)
@@ -2534,7 +2480,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
 
     // noms des pièces qui bougent (coupe du trou), et la rotation des tiges pendant le forage
     calqueBouge.hidden = !mob;
-    if (!mob && calqueBouge.childElementCount) calqueBouge.replaceChildren();
+    if (!mob && calqueBouge.childElementCount) nomsCoupe.vider();
     if (mob) {
       // trait jusqu'à la paroi du tube extérieur (tiges), du tube intérieur, ou jusqu'à l'axe (carotte, overshot)
       const yMob = (ids) => (ids.includes('tiges') ? (R.extI + R.extD) / 2 : ids.includes('carotte') || ids.includes('overshot') ? 0 : (R.intI + R.intD) / 2);
@@ -2585,7 +2531,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     else coterEcart(null);
     // repères de profondeur et numéros des tiges pendant les trajets (descente, remontée, séquence), posés après les noms
     // des pièces qui bougent pour s'en écarter
-    if (trajet) reperesProf(prof, nTiges, xD, mob ? rectsNoms : []);
+    if (trajet) reperesProf(prof, nTiges, xD, mob ? rectsNoms : zonesVue());
     else if (calqueProf.childElementCount) calqueProf.replaceChildren();
 
     // noms des pièces de la tête dont on parle ; s'ils se chevauchent, on les étage (trait jusqu'à la pièce)
@@ -2595,61 +2541,30 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // noms des pièces (vue éclatée)
     noms.classList.toggle('visibles', eclatee && e > 0.6);
     if (eclatee && e > 0.6) {
-      // pièces assemblées sur un même axe : noms au-dessus (haut) ou au-dessous du carottier, avec un trait jusqu'à la
-      // pièce (r : rayon de la pièce, où le trait la touche) ; un nom qui chevaucherait un autre du même côté monte (ou
-      // descend) d'un rang. Vue étroite (téléphone) : noms plus petits.
-      const l = lVue(), h = hVue(), petit = l < 760;
-      const liste = [];
+      // pièces assemblées sur un même axe, nommées une à une (nomme) : la pièce qu'on nomme en ce moment d'abord, puis les
+      // plus importantes ; nom plutôt au-dessus (haut) ou au-dessous du carottier (r : rayon où le trait touche la pièce)
+      const l = lVue(), h = hVue(), liste = [];
       const place = (id, obj, x, r, haut) => {
-        const s = etiquettes[id], sg = haut ? 1 : -1;
-        obj.localToWorld(_q.set(x, sg * r, 0)).project(camera); // bord de la pièce
-        obj.localToWorld(_p.set(x, sg * R.trou * 1.15, 0)).project(camera); // un peu plus loin que le bord du trou
-        s.classList.toggle('serre', petit);
-        s.classList.toggle('bas', !haut);
-        s.classList.toggle('allume', nomme(id));
-        const xa = ((_q.x + 1) / 2) * l, w = s.offsetWidth;
-        liste.push({ s, haut, xa, ya: ((1 - _q.y) / 2) * h, yb: ((1 - _p.y) / 2) * h, w, px: Math.max(4, Math.min(l - w - 2, xa - 6)) });
+        if (!nomme(id)) return;
+        obj.localToWorld(_q.set(x, (haut ? 1 : -1) * r, 0)).project(camera); // bord de la pièce
+        if (_q.z > 1 || Math.abs(_q.x) > 0.985 || Math.abs(_q.y) > 0.97) return;
+        liste.push({ cle: id, nom: NOM_PIECE[id], cote: haut ? 1 : -1, prio: ordre.indexOf(id) === nAllume - 1 ? 0 : 1 + PRIO_PIECES.indexOf(id), pts: [{ x: ((_q.x + 1) / 2) * l, y: ((1 - _q.y) / 2) * h, m: 0 }] });
       };
       tout.updateMatrixWorld(true);
       place('overshot', overshot, -Math.min(ovHaut, OV_VU) * 0.5, R.intD * 0.6, false);
       place('tete', TI.g, (X_LANCE - L_TUBE) / 2, R.intD * 0.6, false);
-      if (hautCat) place('raccords', carottier, xRaccords, R.extD, true); else etiquettes.raccords.classList.remove('allume');
+      if (hautCat) place('raccords', carottier, xRaccords, R.extD, true);
       place('exterieur', carottier, -L_TUBE * 0.8, R.extD, true);
       place('interieur', TI.g, -L_TUBE * 0.8, R.intD, false);
       place('carotte', TI.carotte, 0.4, R.carotte * 0.6, true);
       place('arrache', TI.g, -0.07 * ALLONGE, R.intD, false); // (bas allongé, ALLONGE)
       place('couronne', couronne, -0.02 * ALLONGE, R.trou, true);
-      // (boîtes comparées à leur vraie place : le trou penche, deux noms du même rang n'ont pas la même hauteur ; un nom ne
-      // couvre pas non plus le trait d'un autre)
-      const RANG = petit ? 20 : 26, H_NOM = petit ? 18 : 22, faits = [];
-      // de droite à gauche : un nom part de son trait vers la droite, le trait du suivant, plus à gauche, ne le traverse pas
-      for (const n of liste.sort((a, b) => b.xa - a.xa)) {
-        const sg = n.haut ? -1 : 1;
-        const touche = (p, q) => p.x0 < q.x1 + 4 && q.x0 < p.x1 + 4 && p.y0 < q.y1 + 2 && q.y0 < p.y1 + 2;
-        let py = 0, boite = null, trait = null, repli = null; // repli : place libre, mais un trait croise un nom
-        for (let rang = 0; rang < 7; rang++) {
-          py = Math.max(28, Math.min(h - 30, n.yb + sg * (8 + rang * RANG)));
-          boite = n.haut ? { x0: n.px, x1: n.px + n.w, y0: py - H_NOM, y1: py } : { x0: n.px, x1: n.px + n.w, y0: py + 8, y1: py + 8 + H_NOM };
-          trait = n.haut ? { x0: n.xa - 1, x1: n.xa + 1, y0: py, y1: n.ya } : { x0: n.xa - 1, x1: n.xa + 1, y0: n.ya, y1: py + 8 };
-          if (!faits.some((f) => touche(boite, f.boite))) {
-            if (!faits.some((f) => touche(boite, f.trait) || touche(trait, f.boite))) { repli = null; break; }
-            repli ||= { py, boite, trait };
-          }
-        }
-        if (repli) ({ py, boite, trait } = repli);
-        faits.push({ boite, trait });
-        n.s.style.setProperty('--l', `${Math.max(4, Math.round(Math.abs(n.ya - py) - (n.haut ? 0 : 8)))}px`);
-        n.s.style.setProperty('--dx', `${Math.round(n.xa - n.px - 6)}px`);
-        n.s.style.transform = `translate(${Math.round(n.px)}px, ${Math.round(py)}px)`;
-      }
+      nomsPieces.poser(liste, { l, h, zones: zonesVue(), max: maxNoms(), bords: bordsDe(tout, R.trou), dt: dtReel });
     }
   }
   function mixage(a, b, k) { return a + (b - a) * k; }
   /** Marque « Ralenti » (séquence, moment clé), en haut à gauche de la vue ; on ne touche au document que si ça change. */
   let ralentiVu = false;
-  const rectRalenti = () => rectDans(marqueRalenti);
-  const gesteVu = () => !panneau.classList.contains('explore');
-  const rectGeste = () => rectDans(aideGeste);
   function montrerRalenti(on) { if (on !== ralentiVu) { ralentiVu = on; marqueRalenti.classList.toggle('visible', on); } }
   /** Fondu enchaîné (T_FONDU) quand la scène rendue change (coupe ↔ vue « Tête », séquence ou bouton « Tête ») : le
    *  canevas garde sa dernière image (preserveDrawingBuffer) ; on la copie dans le voile posé dessus, en pixels CSS
@@ -2675,45 +2590,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     voile.style.opacity = (1 - lisse(p)).toFixed(3);
   }
   const visibleDans = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
-  let sensNomsTete = 1; // ordre de pose des noms de la vue « Tête » gardé d'une image à l'autre (1 : de gauche à droite)
-  /** Vue « Tête » : place un nom comme placerNom (y : ancre voulue, bas : sous le dessin), sans chevaucher les noms
-   *  posés (rects) ; de plus, si possible, sa boîte ne couvre aucun trait posé (traits : { x, y0, y1 }) et son trait
-   *  (de x = xT jusqu'à la pièce, en yP) ne traverse aucun nom posé (sur téléphone, les noms longs prennent presque toute
-   *  la largeur et s'étagent). On cherche d'abord en s'écartant du dessin (un nom posé sur le dessin cache les pièces).
-   *  Coût d'une place : sur le dessin, 10 + 6 par cran de plus ; trait qui traverse un nom ou boîte sur un trait : 4 ;
-   *  loin du dessin : 0,2 par cran. Rend { ay : ancre de la place la moins chère, cout } ; ajoute la boîte et le trait
-   *  aux listes. */
-  function placerNomTete(rects, traits, px, w, y, bas, h, xT, yP) {
-    const x0 = px - 10, x1 = px - 10 + w;
-    const boite = (yy) => (bas ? [yy + 8, yy + 28] : [yy - 26, yy - 6]);
-    const trait = (yy) => (bas ? [yP, yy + 8] : [yy - 6, yP]);
-    const dans = (yy) => { const [a, b] = boite(yy); return a >= 2 && b <= h - 2; };
-    const libre = (yy) => { const [a, b] = boite(yy); return rects.every((r) => x1 + 6 <= r.x0 || x0 >= r.x1 + 6 || a >= r.y1 + 4 || b + 4 <= r.y0); };
-    const net = (yy) => {
-      const [a, b] = boite(yy), [t0, t1] = trait(yy);
-      return traits.every((t) => t.x < x0 - 3 || t.x > x1 + 3 || t.y1 <= a || t.y0 >= b)
-        && rects.every((r) => xT < r.x0 - 3 || xT > r.x1 + 3 || r.y1 <= t0 || r.y0 >= t1);
-    };
-    const pas = bas ? 25 : -25;
-    // places : crans de 25 px de part et d'autre de l'ancre, et tout contre chaque nom posé (dessus, dessous : les noms
-    // s'empilent serrés même si leurs ancres diffèrent de quelques pixels)
-    const places = [...Array.from({ length: 9 }, (_, i) => y + i * pas), ...Array.from({ length: 8 }, (_, i) => y - (i + 1) * pas)];
-    for (const r of rects) places.push(bas ? r.y1 - 4 : r.y0 + 2, bas ? r.y0 - 32 : r.y1 + 30);
-    let pris = y, cout = 60;
-    for (const yy of places) {
-      const d = (yy - y) * Math.sign(pas); // > 0 : en s'écartant du dessin
-      const c = d >= 0 ? 0.2 * (d / 25) : 4 + 6 * (-d / 25);
-      if (c >= cout || !dans(yy) || !libre(yy)) continue;
-      const t = c + (net(yy) ? 0 : 4);
-      if (t < cout) { pris = yy; cout = t; }
-    }
-    const [a, b] = boite(pris), [t0, t1] = trait(pris);
-    rects.push({ x0, x1, y0: a, y1: b });
-    traits.push({ x: xT, y0: Math.min(t0, t1), y1: Math.max(t0, t1) });
-    return { ay: pris, cout };
-  }
-  /** Noms des pièces dont on parle, posés au bord du dessin (au-dessus des tiges ou au-dessous), avec un trait jusqu'à
-   *  la pièce ; s'ils se chevauchent, ils s'étagent. */
+  /** Vue « Tête » : noms des pièces dont on parle ou qui bougent (pose : coupe-noms.js). */
   function nommerTete() {
     const l = lVue(), h = hVue();
     groupeTete.updateMatrixWorld(true);
@@ -2723,13 +2600,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (!(b || allumesTete.has(t.id) || infoTete?.[t.id]) || !visibleDans(t.obj)) continue;
       t.obj.localToWorld(_v.copy(t.p));
       if (b) TT.groupe.localToWorld(TT.groupe.worldToLocal(_f1.copy(_v)).add(_f2.set(b.dx, b.dy, 0).multiplyScalar(0.004))).project(camera);
-      TT.groupe.worldToLocal(_q.copy(_v)); // même x, au bord du dessin
-      _q.set(_q.x, (t.bas ? -1 : 1) * TT.cadre.demi * 1.08, 0);
-      TT.groupe.localToWorld(_q).project(camera);
       _v.project(camera);
-      if (_v.z > 1 || _v.x < -1.1 || _v.x > 1.1) continue;
+      if (_v.z > 1 || Math.abs(_v.x) > 0.985 || Math.abs(_v.y) > 0.97) continue;
       const v = {
-        t, b, x: ((_v.x + 1) / 2) * l, y: ((1 - _v.y) / 2) * h, yBord: ((1 - _q.y) / 2) * h, w: 0,
+        t, b, x: ((_v.x + 1) / 2) * l, y: ((1 - _v.y) / 2) * h,
         ang: b ? (Math.atan2(-(_f1.y - _v.y) * h, (_f1.x - _v.x) * l) * 180) / Math.PI : 0,
       };
       if (b?.groupe) { // ensemble : un seul nom, sur une de ses pièces (choisie plus bas)
@@ -2747,24 +2621,15 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       cands.sort((a, b) => priorite(a.v.t.id) - priorite(b.v.t.id) || a.d - b.d);
       vus.push((cands.find((c) => seuls.every((x) => Math.abs(x - c.v.x) > 80)) || cands[0]).v);
     }
-    const montres = new Set(vus.map((v) => v.t));
-    for (const t of etTete) if (!montres.has(t)) t.el.classList.remove('allume', 'bouge');
-    for (const v of vus) {
-      const { t, b } = v, info = b ? null : infoTete?.[t.id];
-      t.el.classList.add('allume');
-      t.el.classList.toggle('bouge', !!b || !!info?.rot);
-      t.el.classList.toggle('info', !!info && !info.rot);
-      const nom = b?.groupe || info?.nom || t.nom, verbe = b ? b.verbe : info ? info.verbe : '';
-      if (nom !== t.nomVu) { t.nomVu = nom; t.elNom.textContent = nom; }
-      if (verbe !== t.verbeVu) { t.verbeVu = verbe; t.elVerbe.textContent = verbe; }
-      const icone = info?.rot ? 'rot' : 'fl';
-      if (t.icone !== icone) { t.icone = icone; t.elFl.innerHTML = info?.rot ? TOURNE : FLECHE; t.angle = NaN; t.elFl.style.transform = ''; }
-      if (b && !(Math.abs(v.ang - t.angle) <= 1)) { t.angle = v.ang; t.elFl.style.transform = `rotate(${Math.round(v.ang)}deg)`; }
-      v.w = t.el.offsetWidth;
-      // nom plus large que la vue (téléphone debout) : en plus petit, sinon il sort du cadre
-      const serre = v.w > l - 14 || (t.el.classList.contains('serre') && v.w > l * 0.8);
-      if (serre !== t.el.classList.contains('serre')) { t.el.classList.toggle('serre', serre); v.w = t.el.offsetWidth; }
-    }
+    const items = vus.map(({ t, b, x, y, ang }) => {
+      const info = b ? null : infoTete?.[t.id], etat = b ? b.verbe : info?.verbe || '';
+      const p = priorite(t.id); // d'abord ce qui bouge seul et ce dont parle l'explication, dans son ordre
+      return {
+        cle: t.id, nom: b?.groupe || info?.nom || t.nom, etat, ang, cote: t.bas ? -1 : 1, pts: [{ x, y, m: 0 }],
+        genre: b || info?.rot ? 'bouge' : '', icone: b ? 'fl' : info?.rot ? 'rot' : /^ne tourne/.test(etat) ? 'fixe' : '',
+        prio: Math.min(p < 99 ? p : 9, b ? (b.groupe ? 2.5 : 0.5) : info ? 1.5 : 9),
+      };
+    });
     // pièces soulignées d'un trait orange : une ou deux au plus, parmi celles qui bougent et dont le nom est montré ;
     // d'abord celles dont parle l'explication, puis celles qui bougent seules (pas d'un bloc), puis les plus près du
     // milieu. Un bloc qui bouge (tiges, tête et tube) : seulement la pièce qui porte son nom, si l'explication en parle.
@@ -2773,41 +2638,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     TT.souligner(vus.filter((v) => v.b && TT.soulignable(v.t.id) && (!v.b.groupe || allumesTete.has(v.t.id)))
       .sort((a, b) => rang(b) - rang(a) || priorite(a.t.id) - priorite(b.t.id) || Math.abs(a.x - l / 2) - Math.abs(b.x - l / 2))
       .slice(0, MAX_SOULIGNES).map((v) => v.t.id));
-    const fixes = []; // le bouton « Tête entière » s'il est là, la marque « Ralenti » : aucun nom dessus
-    if (!bEntiere.hidden) {
-      fixes.push(rectDans(bEntiere));
-    }
-    if (ralentiVu) fixes.push(rectRalenti());
-    if (gesteVu()) fixes.push(rectGeste());
-    // Noms posés un à un, dans deux ordres : de gauche à droite (comme avant), et de droite à gauche (le nom posé plus
-    // loin du dessin a son trait à gauche des noms posés plus près, puisqu'un nom part de son trait vers la droite : son
-    // trait ne les traverse pas). On garde l'ordre qui pose le moins de noms sur le dessin, puis le moins de traits qui
-    // traversent un nom (coût de placerNomTete) ; l'ordre d'avant reste tant que l'autre n'est pas nettement meilleur
-    // (les noms ne sautent pas d'une image à l'autre).
-    const essais = [];
-    for (const sens of [sensNomsTete, -sensNomsTete]) {
-      const rects = [...fixes], traits = [], places = [];
-      let cout = 0;
-      for (const v of [...vus].sort((a, b) => sens * (a.x - b.x))) {
-        const px = Math.max(10, Math.min(l - v.w + 2, v.x));
-        // ancre du nom : au-dessus du bord haut (le nom finit 7 px au-dessus) ou au-dessous du bord bas (8 px dessous)
-        const r = v.t.bas ? placerNomTete(rects, traits, px, v.w, Math.min(h - 30, Math.max(v.y, v.yBord)), true, h, v.x, v.y)
-          : placerNomTete(rects, traits, px, v.w, Math.max(28, Math.min(v.y, v.yBord)), false, h, v.x, v.y);
-        cout += r.cout;
-        places.push({ v, px, ay: r.ay });
-      }
-      essais.push({ sens, cout, places });
-    }
-    const mieux = essais[1].cout < essais[0].cout - 1 ? essais[1] : essais[0];
-    sensNomsTete = mieux.sens;
-    for (const { v, px, ay } of mieux.places) {
-      const long = Math.max(4, v.t.bas ? ay + 8 - v.y : v.y - ay + 7);
-      v.t.el.style.setProperty('--l', `${long}px`);
-      // s'il faut quand même croiser : le trait le plus long passe sous les noms plus près du dessin
-      v.t.el.style.zIndex = String(Math.max(1, 999 - Math.round(long)));
-      v.t.el.style.setProperty('--dx', `${Math.round(v.x - px)}px`);
-      v.t.el.style.transform = `translate(${px}px, ${ay}px)`;
-    }
+    nomsDeTete.poser(items, { l, h, zones: zonesVue(), max: maxNoms(), bords: bordsDe(TT.groupe, TT.cadre.demi * 1.04), dt: dtNoms });
   }
   /** Repères pendant la descente et la remontée, sur la paroi coupée : collet, profondeur (chaque mètre, ou tous les
    *  10 m dans un trou de plus de 30 m), fond du trou ; au-dessus du trou, numéro de chaque tige près de la caméra (1 : la
@@ -2906,7 +2737,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     get teteNoms() {
       return {
         soulignes: TT ? TT.soulignes : [],
-        noms: etTete.filter((t) => t.el.classList.contains('allume')).map((t) => ({ id: t.id, nom: t.elNom.textContent, bouge: t.el.classList.contains('bouge'), place: t.el.style.transform, trait: t.el.style.getPropertyValue('--l') })),
+        noms: nomsDeTete.montres,
       };
     },
     /** Coupe du trou : ensembles soulignés d'un trait orange à cette image (essais). */
