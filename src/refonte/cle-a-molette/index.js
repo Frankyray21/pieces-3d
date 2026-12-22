@@ -16,7 +16,7 @@ const matieres = new Map(); let cartes = null;
 /** Acier forgé chromé, un peu rayé et piqué (P001) ; la rouille se loge dans les creux, avec la crasse. */
 export function chrome(nom = 'chrome_outil', params = {}) {
   if (!matieres.has(nom)) {
-    cartes ??= acier({ graine: 11, rayures: 170, piqures: 300, voile: 0.35, relief: 0.35 });
+    if (!params.map) cartes ??= acier({ graine: 11, rayures: 170, piqures: 300, voile: 0.35, relief: 0.35 });
     const m = new THREE.MeshStandardMaterial({ color: 0xe6e7e7, metalness: 1, roughness: 0.24, envMap: atelier(), vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...cartes, ...params });
     m.name = nom;
     matieres.set(nom, rouiller(withFinish(m, 'chrome', { env: 1, fine: 0, wave: 0.0015, rough: 0.05, tint: 0.02, fs: 60, cs: 9, tache: 0.3 })));
@@ -32,11 +32,12 @@ const geometries = () => (GEO ??= Object.fromEntries(Object.entries({ corps: cor
 
 /**
  * Les trois pièces de la clé, dans le repère du corps : à plat, manche le long de Z, tête vers −Z, épaisseur le long de
- * Y, milieu à l'origine, mètres. ouverture : écart des mâchoires en mètres. Géométries partagées entre les appels.
+ * Y, milieu à l'origine, mètres. ouverture : écart des mâchoires en mètres. Géométries partagées entre les appels ; matiere :
+ * autre fabrique de chrome (la clé rangée dans son étui a la sienne).
  */
-export function pieces(ouverture = OUVERTURE / 1000) {
+export function pieces(ouverture = OUVERTURE / 1000, matiere = chrome) {
   const G = geometries(), g = ouverture * 1000;
-  const piece = (nom, geo, m = chrome()) => { const o = new THREE.Mesh(geo, m); o.name = `cle_a_molette_${nom}`; return o; };
+  const piece = (nom, geo, m = matiere()) => { const o = new THREE.Mesh(geo, m); o.name = `cle_a_molette_${nom}`; return o; };
   const c = new THREE.Group(); c.name = 'cle_a_molette_corps';
   c.add(piece('forge', G.corps));
   // Marquage en relief dans la cuvette, sur les deux faces, lu le long du manche.
@@ -47,7 +48,7 @@ export function pieces(ouverture = OUVERTURE / 1000) {
     c.add(h);
   }
   const mo = piece('machoire', G.machoire); mo.position.copy(OUVRE).multiplyScalar(ouverture);
-  const vis = piece('molette', G.molette, chrome('chrome_molette', { roughness: 0.32 })), [u, v] = versUV(VIS.p, VIS.q), ax = OUVRE;
+  const vis = piece('molette', G.molette, matiere('chrome_molette', { roughness: 0.32 })), [u, v] = versUV(VIS.p, VIS.q), ax = OUVRE;
   // Axe de la vis sur le sens de l'ouverture ; X local vers la crémaillère, pour que le filet tombe dans les dents.
   const y = new THREE.Vector3(0, 1, 0), x = new THREE.Vector3().crossVectors(y, ax);
   vis.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, ax));
