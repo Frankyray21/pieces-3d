@@ -19,7 +19,7 @@
 //  - rects() : places à laisser libres (repère des calques) ; montrer(on) ; liberer().
 import * as THREE from 'three';
 import { ECART_U, avanceReglage, SERRE } from './coupe-coups.js'; // (écart)
-import { FREIN, T_ENSEMBLES, T_RANGS, T_SORTIE } from './coupe-trajet.js';
+import { T_ENSEMBLES, T_RANGS, T_SORTIE } from './coupe-trajet.js';
 import { esc } from './outils.js';
 import { POSE } from './pression-eau.js';
 import { COUPS, avanceEclat, creerEclats, eclatVerrous } from './coupe-coups.js';
@@ -652,9 +652,9 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       choc(o.xCassure, 0, 1, avanceEclat(k, COUPS.casse, 0.0022), { gros: 50, force: 1 }); // la carotte casse au fond
     }
     const loin = 0.34 * dl;
-    if (vue === 'ov' && o.xOv != null) { // (il freine à l'approche de la lance : la flèche raccourcit)
-      const f = entre((k - 0.12) / 0.1, FREIN.u - FREIN.d, FREIN.u);
-      fleche(o.xOv + o.ovBouche + 0.04 * dl, 0, o.xOv + o.ovBouche + 0.04 * dl + loin * (1 - 0.6 * f), 0, 1, BOUGE, { devant: R.extI, gros: 1.4 - 0.4 * f });
+    if (vue === 'ov' && o.xOv != null) { // l'overshot descend ; la flèche raccourcit à l'approche de la lance, sans la couvrir
+      const x0 = o.xOv + o.ovBouche + 0.04 * dl, j = o.xTI + o.xLance - 0.04 * dl - x0;
+      if (j > 0) fleche(x0, 0, x0 + Math.min(loin, j), 0, 1, BOUGE, { a: entre(j / dl, 0.06, 0.16), devant: R.extI, gros: 1.4 });
     }
     // tube plein, tube vide : l'effort grandit (le câble se tend, l'eau pousse), puis le tube part d'un coup
     if (vue === 'ti' && o.xOv != null) {
