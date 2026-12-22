@@ -14,7 +14,9 @@ panneau « Mesurer un angle ».
 | Trou de main | finit en rond de 17,5 mm qui mord vers la règle de base | mesuré sur P03 redressée, à 3 mm près |
 | Bout du boîtier | coin de 23 mm de rayon | mesuré sur P03 redressée, à 3 mm près |
 | Pente chiffrée 5 | présente entre 4 et 6 | lue sur P01 |
-| Logo | « Ta », « SLA », suite illisible laissée en traces usées | P01, P03 |
+| Logo | « TaJ », « SLA » lus sur P01 (petites lettres droites, puis grandes italiques, cadre à coins coupés) ; « ANT » en bout de ligne sur P03 ; « ima » complété d'après la marque | P01, P03 |
+| Molette | crans profonds à la jupe, traits fins sur le dessus, 24 estimés ; centre empli de poussière, fente noire | P01 |
+| Poussière collée | grains autour du cerclage, de la molette, dans l'angle de la règle, sur le dessus des embouts ; bien moins que sur la photo | P01 |
 
 Écarts avec P02, où la photo est suivie : trou de main (P02 le finit à 10 mm de large), bout moins arrondi, tambour à fond
 plein, règle de base sur toute la longueur.

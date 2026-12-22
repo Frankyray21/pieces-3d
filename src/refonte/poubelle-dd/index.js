@@ -6,28 +6,26 @@ import * as K from '../_racks/acier.js';
 import { noir } from './tole.js';
 
 const { IN, cordon, maille, depuis } = K;
-const VIROLE = { r: 7.125, t: 1 / 8, h: 27, joint: 1 / 32 };
+const VIROLE = { r: 7.125, t: 1 / 8, h: 27, joint: 1 / 32, casse: 0.028 }; // casse : arête meulée des bords du joint
 const FOND = { r: 7, y: 3 / 16, t: 1 / 8, tenon: 3 / 16, bout: 7.125 + 1 / 16 };
 const ENCOCHE = { l: 5 / 16, h: 5 / 16 };
 const COUV = { t: 1 / 16, anneau: [7.3125, 6.9375], jupe: 4, jeu: 1 / 8, dessus: 7.5, poignee: { x: -4.5, l: 1, long: 6, h: 2 } };
 
 const soudure = () => noir('soudure');
 
-/** Tôle roulée : léger faux-rond de fabrication (± 0,012 po), qui casse le reflet parfaitement droit. */
-const fauxRond = (a, y) => 0.006 * Math.sin(3 * a + 0.12 * y) + 0.004 * Math.sin(7 * a - 0.21 * y + 1) + 0.002 * Math.sin(17 * a + 0.3 * y);
-
 /** Virole : plaque de 1/8 po roulée, ouverte au joint, deux encoches au bord du bas. a = 0 vers +X, joint à −Z. */
 function virole() {
   const { r, t, h, joint } = VIROLE, ri = r - t, c = 0.018, tri = [];
   const dj = joint / 2 / (r - t / 2), de = ENCOCHE.l / 2 / (r - t / 2), a0 = -Math.PI / 2 + dj, a1 = 1.5 * Math.PI - dj;
-  const nets = [-de, de, Math.PI - de, Math.PI + de], angles = [a0, ...nets, a1];
-  for (let i = 1; i < 144; i++) { const a = a0 + (i / 144) * (a1 - a0); if (nets.every((n) => Math.abs(a - n) > 0.012)) angles.push(a); }
+  const nets = [-de, de, Math.PI - de, Math.PI + de], dc = VIROLE.casse / r, angles = [a0, a0 + dc, ...nets, a1 - dc, a1];
+  for (let i = 1; i < 144; i++) { const a = a0 + (i / 144) * (a1 - a0); if ([...nets, a0, a1].every((n) => Math.abs(a - n) > 0.014)) angles.push(a); }
   angles.sort((a, b) => a - b);
-  const p = (R, a, y) => { const k = (R + fauxRond(a, y)) * IN; return new THREE.Vector3(k * Math.cos(a), y * IN, -k * Math.sin(a)); };
+  const p = (R, a, y) => { const k = R * IN; return new THREE.Vector3(k * Math.cos(a), y * IN, -k * Math.sin(a)); };
   // (−sin : a croissant tourne vers −Z ; le joint à −π/2 serait à +Z, d'où le signe retourné ci-dessous.)
   const q = (R, a, y) => { const v = p(R, a, y); v.z = -v.z; return v; };
-  const nY = 10, ys = (bas) => [bas, ...Array.from({ length: nY - 1 }, (_, i) => 1 + (i / (nY - 1)) * (h - 2)), h - c];
-  const colonne = (a, bas) => [...ys(bas).map((y) => q(r, a, y)), q(r - c, a, h), q(ri + c, a, h), ...ys(bas).reverse().map((y) => q(ri, a, y))];
+  const nY = 10, ys = (bas) => [bas, ENCOCHE.h, ...Array.from({ length: nY - 1 }, (_, i) => 1 + (i / (nY - 1)) * (h - 2)), h - c];
+  // Bords du joint : l'arête meulée rentre un peu des deux côtés de la tôle, les deux lèvres prennent la lumière.
+  const colonne = (a, bas) => { const m = a === a0 || a === a1 ? VIROLE.casse : 0; return [...ys(bas).map((y) => q(r - m, a, y)), q(r - Math.max(c, m), a, h), q(ri + Math.max(c, m), a, h), ...ys(bas).reverse().map((y) => q(ri + m, a, y))]; };
   const bande = (A, B) => { const n = A.length; for (let j = 0; j < n; j++) { const k = (j + 1) % n; tri.push(A[j], B[j], B[k], A[j], B[k], A[k]); } };
   const bout = (A, s) => { const n = A.length; for (let j = 0; j < n / 2 - 1; j++) { const [a, b, d, e] = [A[j], A[j + 1], A[n - 2 - j], A[n - 1 - j]]; if (s) tri.push(a, b, d, a, d, e); else tri.push(a, d, b, a, e, d); } };
   const creux = (a) => Math.abs(a) < de || Math.abs(a - Math.PI) < de;
@@ -74,9 +72,9 @@ const Y1 = COUV.t + COUV.jeu, Y2 = Y1 + COUV.t; // dessous et dessus du disque
 const LOIN = -0.6;
 
 function dessus() {
-  // Disque de 1/16 po : tôle mince, à peine voilée (± 0,01 po), bord cassé.
+  // Disque de 1/16 po : tôle mince, plane comme au plan, bord cassé.
   const n = 128, rs = [0, 1.5, 3, 4.5, 6, 6.9, COUV.dessus - 0.012, COUV.dessus], tri = [];
-  const y = (r, a) => Y2 + (0.007 * Math.sin(2 * a + 0.6) * (r / 7) ** 2 + 0.004 * Math.min(1, (r / 4) ** 2) * Math.sin(3 * a + r * 0.7)) * (r > 6.95 ? 0.6 : 1);
+  const y = () => Y2;
   const P = (i, k, f) => { const a = ((k % n) / n) * 2 * Math.PI, r = rs[i], b = i === rs.length - 1 ? 0.012 : 0; return new THREE.Vector3(r * Math.cos(a), y(Math.min(r, 7.4), a) - (f ? COUV.t - b : b), r * Math.sin(a)).multiplyScalar(IN); };
   for (let k = 0; k < n; k++) {
     for (let i = 0; i < rs.length - 1; i++) {
@@ -93,7 +91,9 @@ function poignee() {
   const trace = K.conger([[x, Y2, -z], [x, h, -z], [x, h, z], [x, Y2, z]], t * 1.5, 6);
   const o = maille(K.balayage(trace, K.rectRond(t, p.l, 0.014, 2), [1, 0, 0]), noir('poignee'), { angle: 0.5 });
   const j = [];
-  for (const s of [1, -1]) for (const [zz, d] of [[s * p.long / 2, s], [s * (p.long / 2 - t), -s]]) j.push(cordon([[x - l + 0.02, Y2, zz], [x + l - 0.02, Y2, zz]], [0, 0, d], [0, 1, 0], 0.09, soudure()));
+  for (const s of [1, -1]) for (const [zz, d] of [[s * p.long / 2, s], [s * (p.long / 2 - t), -s]]) j.push(cordon([[x - l + 0.02, Y2, zz], [x + l - 0.02, Y2, zz]], [0, 0, d], [0, 1, 0], 1 / 16 * 1.25, soudure(), { pas: 1.3, bombe: 0.3 }));
+  // Cercle du symbole : le cordon tourne aussi aux deux chants de chaque pied.
+  for (const s of [1, -1]) for (const d of [1, -1]) j.push(cordon([[x + d * l, Y2, s * (p.long / 2 - t)], [x + d * l, Y2, s * p.long / 2]], [d, 0, 0], [0, 1, 0], 1 / 16 * 1.25, soudure()));
   return new THREE.Group().add(o, K.cordons(j, soudure()));
 }
 

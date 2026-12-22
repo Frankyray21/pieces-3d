@@ -90,7 +90,7 @@ async function open() {
   ctx.load = async (first) => {
     if (first) await page.goto(`${base}/#rack-tiges-dd.P02`, { waitUntil: 'networkidle' });
     else { await page.clock.resume(); await page.reload({ waitUntil: 'networkidle' }); }
-    await page.waitForFunction(() => window.viewer?.model && document.querySelector('#stepsbar') && !document.querySelector('#stepsbar').hidden, null, { timeout: 180000, polling: 200 });
+    await page.waitForFunction(() => window.viewer?.model && document.querySelector('#btn-steps') && !document.querySelector('#btn-steps').hidden, null, { timeout: 180000, polling: 200 });
     await page.addStyleTag({ content: CSS });
     await page.evaluate(() => {
       const add = (id, html) => { const e = document.createElement('div'); e.id = id; e.innerHTML = html; document.body.append(e); return e; };
@@ -146,7 +146,7 @@ async function open() {
     // Horloge arrêtée : le temps n'avance plus que par runFor.
     await page.clock.pauseAt(new Date(Date.now() + 3000));
     await page.clock.runFor(500);
-    Object.assign(ctx, { inSteps: true, at: 0, tags: 'null', hide: '[]', over: '', busy: false, camKey: '', last: null }); // la page s'ouvre en montage par étapes, à l'étape 0
+    Object.assign(ctx, { inSteps: false, at: -1, tags: 'null', hide: '[]', over: '', busy: false, camKey: '', last: null }); // la page s'ouvre sur l'installation finie : le montage se lance par son bouton
   };
   await ctx.load(true);
   return ctx;

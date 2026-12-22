@@ -26,8 +26,8 @@ export function P002(api) {
   poser('G', 'P013', [0, 0.95, 0.9], { quality: 0.8 });
   // Mât couché : l'axe y du mât devient -X, x devient Y.
   poser('F', 'P016', [0.7, 1.75, 0], { ensemble: true, quality: 0.6 }, [3.15, 1.89, -0.25], [0, 0, PI / 2]);
-  poser('I', 'P027', [0.3, 0, 0.8], { quality: 0.8 }, [2.95, 0, 1.5], [0, 0.25, 0]);
+  poser('I', 'P027', [0.3, 0, 0.8], { quality: 0.8 }, [2.5, 0, 1.32], [0, 0.25, 0]);
   part('T', timon(), [-1.3, 0, 0]);
   api.add(brasEcran(), [-1.1, 0.35, 0.4]);
-  return { view: { dir: [-0.42, 0.26, 0.9], cadre: { min: [-4.2, 0, -0.9], max: [3.25, 2.5, 1.2] } } };
+  return { view: { dir: [-0.42, 0.26, 0.9], cadre: { min: [-4.0, 0.1, -0.7], max: [3.1, 2.4, 0.8] } } };
 }

@@ -13,4 +13,4 @@ Contrôle : distance entre chaque pièce refaite et la CAO, dans les deux sens :
 seulement aux coins où trois plis se rencontrent (raccord de coin simplifié).
 
 Supposé : cordons de soudure (aucun boulon dans la liste, donc table soudée, mais ni le plan ni la CAO ne montrent les
-cordons) ; sens du laminage ; saleté. Le fini n'est pas précisé au plan : aluminium nu.
+cordons ; ici, cordon continu dans la gorge entre le dessus et la jupe) ; sens du laminage ; saleté. Le fini n'est pas précisé au plan : aluminium nu.

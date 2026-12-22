@@ -52,14 +52,14 @@ function trainees() {
     g.save(); g.translate(x + dx, y + dy); g.scale(1, K * l); const r = rmm / 0.86, d = g.createRadialGradient(0, 0, 0, 0, 0, r);
     d.addColorStop(0, `rgba(${coul},${a})`); d.addColorStop(0.55, `rgba(${coul},${a * 0.75})`); d.addColorStop(1, `rgba(${coul},0)`); g.fillStyle = d; g.fillRect(-r, -r, 2 * r, 2 * r); g.restore(); } };
   for (let i = 0; i < 240; i++) { const t = hz(i, 5); tache(hz(i, 1) * W, hz(i, 2) * H, 10 + hz(i, 3) ** 2 * 60, t < 0.4 ? '58,50,45' : t < 0.7 ? '150,96,62' : t < 0.88 ? '250,246,238' : '36,38,41', 0.08 + hz(i, 6) * 0.2, 1 + hz(i, 4) * 2.5); }
-  for (let i = 0; i < 1500; i++) { const t = hz(i, 15); tache(hz(i, 11) * W, hz(i, 12) * H, 1.5 + hz(i, 13) ** 3 * 9, t < 0.5 ? '44,38,34' : t < 0.8 ? '128,78,48' : '255,252,246', 0.16 + hz(i, 16) * 0.3); }
+  for (let i = 0; i < 1500; i++) { const t = hz(i, 15); tache(hz(i, 11) * W, hz(i, 12) * H, 0.8 + hz(i, 13) ** 4 * 5, t < 0.5 ? '44,38,34' : t < 0.8 ? '128,78,48' : '255,252,246', 0.08 + hz(i, 16) * 0.2, 0.6 + hz(i, 17) * 3); }
   for (const [y0, n, e] of [[0.03, 18, 0.06], [0.93, 18, 0.06], [0.5, 18, 0.45]]) for (let i = 0; i < n; i++) { const y = (y0 + (hz(i, 20 + y0) - 0.5) * e) * H, l = (0.15 + 0.6 * hz(i, 21)) * W, x = hz(i, 22) * W; g.strokeStyle = hz(i, 23) < 0.6 ? 'rgba(48,44,42,0.2)' : 'rgba(252,250,246,0.35)'; g.lineWidth = 0.6 + hz(i, 24); for (const dx of [0, -W]) { g.beginPath(); g.moveTo(x + dx, y); g.lineTo(x + dx + l, y + (hz(i, 25) - 0.5) * 5); g.stroke(); } }
   carte = new THREE.CanvasTexture(c);
   carte.colorSpace = THREE.SRGBColorSpace; carte.wrapS = carte.wrapT = THREE.RepeatWrapping; carte.anisotropy = 8;
   return carte;
 }
 // Acier gras, surtout brun, avec quelques corps gris-bleu : le mélange des photos des étapes 13 et 14.
-const TONS = [0x7a5f4b, 0x6b5142, 0x86684f, 0x5f6468, 0x735646, 0x8a7059, 0x6d7073, 0x644b3d];
+const TONS = [0x8a6a50, 0x5d4a40, 0x9a7452, 0x56616a, 0x7d5a45, 0xa08766, 0x6f7376, 0x54433a, 0x8d5f41, 0x7b6a5a];
 const mats = [];
 function matiere(t) {
   return (mats[t] ??= (() => {
