@@ -52,13 +52,13 @@ export const P246 = (api, opts = {}) => {
   fit(57, coudeP([-1.60, 1.637, -0.82], UP, [-0.3, 0, -1], 16), 'pompe60_drain', [0, 0.14, -0.62]); fit(57, coudeP([PG.hS[0], PG.hS[1], PG.hS[2]], BAS, [0.4, 0, 1], 16), 'pompeEng_S', [0.2, -0.1, 0], { noLabel: true });
   fit(56, coudeP([-1.60, 1.413, -0.585], BAS, [0.3, 0, -1], 12), 'pompe90_drainBas', [0, -0.12, -0.3]);
   fit(58, coudeP([X + 0.103, 1.505, -0.45], [1, 0, 0], BAS, 20), 'pompe90_gavage', [0.14, 0, -0.3]);
-  fit(67, droit([-1.517, 1.604, -0.485], UP, 16), 'pompe90_drain', [0, 0.14, -0.3]); pt(71, plein6([X + 0.045, 1.598, -0.40], UP, 0.027, 0.011, 'zinc'), [0.04, 0.14, -0.3]);
+  fit(67, droit([-1.517, 1.609, -0.485], UP, 16), 'pompe90_drain', [0, 0.14, -0.3]); pt(71, plein6([X + 0.045, 1.598, -0.40], UP, 0.027, 0.011, 'zinc'), [0.04, 0.14, -0.3]);
   // petits orifices de commande : pompe de 90 cm3 et pompe de 60 cm3
-  [[[-1.546, 1.62, -0.596], UP], [[-1.654, 1.62, -0.596], UP]].forEach(([p, d], i) => fit(60, droit(p, d, 6), `pompe90_X${i + 1}`, [0, 0.12, -0.3], { noLabel: i > 0 }));
+  [[[-1.546, 1.624, -0.596], UP], [[-1.654, 1.632, -0.596], UP]].forEach(([p, d], i) => fit(60, droit(p, d, 6), `pompe90_X${i + 1}`, [0, 0.12, -0.3], { noLabel: i > 0 }));
   fit(60, droit([-1.511, 1.622, -0.83], [1, 0, 0], 6), 'pompe60_LS', [0.12, 0.04, -0.62], { noLabel: true });
   [[[-1.466, 1.575, -0.60], [1, 0, 0]], [[-1.69, 1.606, -0.484], UP], [[-1.777, 1.419, -0.455], [-1, 0, 0]], [[-1.777, 1.591, -0.455], [-1, 0, 0]], [[-1.60, 1.434, -0.71], BAS]].forEach(([p, d], i) => fit(62, droit(p, d, 6), `pompe_M${i + 1}`, [d[0] * 0.12, d[1] * 0.12, -0.45], { noLabel: i > 0 }));
-  { const g = [-1.531, 1.62, -0.552], u = UP, d = [-1, 0, 0]; pt(26, rond(g, u, [[0, 0], [0.0045, 0], [0.0045, 0.005], [0, 0.005]], 'brass', 12), [-0.2, 0, -0.3], { cache: true }); fit(64, droit(plus(g, u, 0.001), u, 6), 'pompe90_pilote', [0, 0.14, -0.3]);
-    const a = droit([-1.705, 1.588, -0.556], d, 4), r1 = droit(plus(a.q.p.toArray(), d, -0.001), d, 6), c = coudeP(plus(r1.q.p.toArray(), d, -0.001), d, UP, 6); pt(17, a.o, [-0.14, 0, -0.3]); pt(45, r1.o, [-0.18, 0, -0.3]); fit(43, c, 'pompe90_commande', [-0.22, 0, -0.3]); }
+  { const g = [-1.531, 1.624, -0.552], u = UP, d = [-1, 0, 0]; pt(26, rond(g, u, [[0, 0], [0.0045, 0], [0.0045, 0.005], [0, 0.005]], 'brass', 12), [-0.2, 0, -0.3], { cache: true }); fit(64, droit(plus(g, u, 0.001), u, 6), 'pompe90_pilote', [0, 0.14, -0.3]);
+    const a = droit([-1.709, 1.588, -0.556], d, 4), r1 = droit(plus(a.q.p.toArray(), d, -0.001), d, 6), c = coudeP(plus(r1.q.p.toArray(), d, -0.001), d, UP, 6); pt(17, a.o, [-0.14, 0, -0.3]); pt(45, r1.o, [-0.18, 0, -0.3]); fit(43, c, 'pompe90_commande', [-0.22, 0, -0.3]); }
   // noms des orifices de la pompe de 90 cm3 d'après P506 ; les anciens noms restent
   Object.assign(q, { pompe90_MA: q.pompe90_X1, pompe90_MB: q.pompe90_X2, pompe90_G: q.pompe90_pilote, pompe90_T2: q.pompe90_drain, pompe90_Fe: q.pompe90_drainBas, pompe90_Fa: prise([-1.655, 1.413, -0.585], BAS), pompe90_S: q.pompe90_gavage, pompe90_PS: q.pompe_M2, pompe90_piloteX1: q.pompe_M3, pompe90_piloteX2: q.pompe_M4, pompe90_Z: q.pompe90_commande });
   // pompe à engrenages du ventilateur

@@ -81,7 +81,7 @@ l = L('dr', 'P366, P326', D, 'aucun schéma lisible ; orifice n° 6 libre le plu
 
 // ================================================================ avant : bancs vers la machine, la glissière et le mât (P168 : passe-cloisons pcG, pcD)
 /** Du châssis au mât par un passe-cloison de P168 : côté arrière puis côté avant. t2 : grosseur côté mât si le 8 est réduit à 6. */
-const pc = (c, src, raison) => (a, n, b, t, t2 = t) => { L(c, src, D, raison)(a, `P168.pc${n}ar`, t, '', t2 !== t ? { nez: 8 } : {}); L(c, src, D, raison)(`P168.pc${n}av`, b, t2, '', { ou: 'm' }); };
+const pc = (c, src, raison) => (a, n, b, t, t2 = t) => { L(c, src, D, raison)(a, `P168.pc${n}ar`, t); L(c, src, D, raison)(`P168.pc${n}av`, b, t2, '', { ou: 'm' }); };
 const RP = 'section et rôle lus ; passe-cloison choisi par grosseur, le manuel ne le dit pas';
 l = L('rot', 'P406, P204'); l('P402.A1', 'P202.A', 12); l('P402.B1', 'P202.B', 12);
 let m = pc('rot', 'P204', RP); m('P202.MA', 'D3', 'P028.rotation_A', 12); m('P202.MB', 'D4', 'P028.rotation_B', 12);
