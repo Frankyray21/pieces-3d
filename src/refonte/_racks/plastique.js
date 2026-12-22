@@ -287,6 +287,26 @@ export function frottis(g, L, H, n, d, couleur, { graine = 1, zone = () => 1, fo
   }
 }
 
+/** Griffes isolées : traits courbes, effilés aux deux bouts, de longueurs et de sens tous différents ; jamais en paquet. lmax en px. */
+export function griffes(g, L, H, n, lmax, couleur, { graine = 1, zone = () => 1, force = 0.45, e = 1.6 } = {}) {
+  const h = hasard(graine);
+  for (let i = 0; i < n; i++) {
+    let u = h(), v = h(); for (let k = 0; k < 16 && h() > zone(u, v); k++) { u = h(); v = h(); }
+    const l = lmax * (0.12 + 0.88 * h() ** 2.5), a = (h() < 0.65 ? 0.25 : 1.35) * (h() < 0.5 ? -1 : 1) * (0.2 + 1.2 * h()), b = (h() - 0.5) * 1.1, w = e * (0.5 + h()), m = 14, A = [], B = [];
+    let x = u * L, y = (1 - v) * H;
+    for (let k = 0; k <= m; k++) { const t = k / m, q = a + b * t, d = w * Math.sin(Math.PI * t) ** 0.7 * (0.7 + 0.5 * h()) / 2; A.push([x - d * Math.sin(q), y + d * Math.cos(q)]); B.unshift([x + d * Math.sin(q), y - d * Math.cos(q)]); x += (l / m) * Math.cos(q); y += (l / m) * Math.sin(q); }
+    g.fillStyle = `rgba(${couleur},${force * (0.4 + 0.6 * h())})`; g.beginPath(); for (const p of [...A, ...B]) g.lineTo(...p); g.fill();
+  }
+}
+/**
+ * Taches franches : plaques à bord net et découpé, plus denses sur leur pourtour, tirées d'un seuil sur un bruit rond (px, py
+ * cases en u et v). quantite(u, v) : 0 rien, 1 presque tout couvert ; bord : douceur du contour.
+ */
+export function taches(g, L, H, rvb, quantite, { graine = 1, p = 9, q = 4, o = 6, force = 0.6, bord = 0.03, l = 2048, h = 1024 } = {}) {
+  const fond = bruit(graine + 1, p * 3, q * 3, 3);
+  voile(g, L, H, rvb, (u, v, n) => { const c = quantite(u, v), s = 0.78 - 0.45 * c, t = lisse(0, 0.08, c) * lisse(s, s + bord, n); return t && force * t * (0.35 + 0.65 * lisse(0.25, 0.75, fond(u, v)) + 0.3 * lisse(s + 2.5 * bord, s, n)); }, { graine, p, q, o, l, h });
+}
+
 /** Police des étiquettes. */
 export const POLICE = '"Arial Black", "Helvetica Neue", Helvetica, Arial, sans-serif';
 /** Texte centré qui tient dans la largeur `max` (px). */

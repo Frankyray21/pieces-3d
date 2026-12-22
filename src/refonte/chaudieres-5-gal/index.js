@@ -2,7 +2,7 @@
 // refaites à neuf d'après la photo du client (P01). Relevé des cotes : RELEVE.md.
 // Repère : y = 0 au sol, x vers la droite de la photo, z vers l'observateur. Cotes en mm, maillages en mètres.
 import * as THREE from 'three';
-import { MM, tour, conges, peau, maille, moule, toile, voile, grains, eraflures, ruissellement, frottis, texte, imprime, lisse, hasard, bruit } from '../_racks/plastique.js';
+import { MM, tour, conges, peau, maille, moule, toile, voile, grains, eraflures, ruissellement, griffes, taches, texte, imprime, lisse, hasard, bruit } from '../_racks/plastique.js';
 import { bac, caillebotis, affiche, dessusCaillebotis, HORS_TOUT, CAILLEBOTIS } from '../bac-retention-100l/index.js';
 
 const IN = 25.4;
@@ -38,57 +38,67 @@ const paroi = (nom, graine, fort, rvb) => toile(`seau-${nom}`, 2048, 1024, (g, L
   g.fillStyle = '#edeeea'; g.fillRect(0, 0, L, H);
   // Jaunissement large et crasse fine : elle ne tient que par plaques, où le plastique est rayé.
   voile(g, L, H, [206, 194, 164], (u, v, n) => 0.42 * fort * lisse(0.35, 0.75, n) * (0.5 + 0.5 * bas(v)), { graine, p: 4, q: 3, o: 3 });
-  voile(g, L, H, CRASSE, (u, v, n) => fort * (0.05 + 0.3 * lisse(0.45, 0.75, gros(u, v)) + 0.2 * bas(v) * lisse(0.3, 0.65, gros(u + 0.37, v))) * lisse(0.36, 0.88, n), { graine: graine + 1, p: 110, q: 50, o: 4, l: 2048, h: 1024 });
+  voile(g, L, H, CRASSE, (u, v, n) => 0.22 * fort * lisse(0.45, 0.8, n) * (0.4 + 0.6 * bas(v)), { graine: graine + 1, p: 9, q: 4, o: 5, l: 1024, h: 512 });
+  // Taches franches et découpées (photo) : quelques plaques au ventre, plus serrées au pied ; brun olive puis brun.
+  taches(g, L, H, [126, 108, 74], (u, v) => fort * (v > V(255) ? 0.1 : 0.24 + 0.4 * bas(v)) * (0.35 + 0.95 * gros(u, v)), { graine: graine + 21, p: 17, q: 8, o: 5, force: 0.4, bord: 0.07 });
+  taches(g, L, H, [92, 70, 42], (u, v) => fort * (v > V(255) ? 0 : 0.18 + 0.4 * bas(v)) * (0.3 + gros(u + 0.37, v)), { graine: graine + 25, p: 30, q: 13, o: 5, force: 0.48, bord: 0.05 });
   voile(g, L, H, POUSSIERE, (u, v, n) => (0.2 + 0.5 * fort) * lisse(V(10 + 80 * n), 0, v), { graine: graine + 7, p: 18, q: 3, o: 5, l: 1536, h: 768 });
   // Crasse prise dans l'angle : sur et sous les colliers, sous la jupe (large sur la photo pour le savon).
   voile(g, L, H, CRASSE, (u, v, n) => 0.75 * fort * lisse(0.4, 0.72, n) * [...COLLIERS.map((y) => y + 4.6), ...COLLIERS.map((y) => y - 1.5)].reduce((t, y) => Math.max(t, Math.exp(-(((v - V(y)) / 0.0045) ** 2))), 0), { graine: graine + 2, p: 30, q: 3, l: 1536, h: 768 });
   voile(g, L, H, rvb, (u, v, n) => 0.8 * fort * lisse(0.44, 0.62, n) * lisse(V(SOUS_JUPE - 24 * n), V(SOUS_JUPE), v), { graine: graine + 3, p: 14, q: 9, o: 5, l: 1536, h: 768 });
   ruissellement(g, L, H, rvb, V(SOUS_JUPE), { graine: graine + 8, long: 0.12, force: 0.5 * fort, seuil: 0.56 });
-  ruissellement(g, L, H, CRASSE, V(COLLIERS[0]), { graine: graine + 9, long: 0.5, force: 0.5 * fort, seuil: 0.57, paquets: 5 });
+  ruissellement(g, L, H, CRASSE, V(COLLIERS[0]), { graine: graine + 9, long: 0.5, force: 0.26 * fort, seuil: 0.6, paquets: 5 });
   // Prises : doigts gras autour des pivots et sous la poignée rabattue.
   for (const u of [0.25, 0.75]) for (let i = 0; i < 6; i++) trace(g, L * u + (h() - 0.5) * 210, Y(ANSE.y - 6 - 46 * h()), 24 + 40 * h(), 6 + 9 * h(), (h() - 0.5) * 1.3, GRAISSE, 0.3 * fort * (0.4 + 0.6 * h()));
   for (const o of [0, L]) { const r = hasard(graine + 3); for (let i = 0; i < 7; i++) trace(g, o + (r() - 0.5) * 330, Y(200 - 70 * r()), 24 + 50 * r(), 6 + 9 * r(), (r() - 0.5) * 0.9, GRAISSE, 0.22 * fort * (0.4 + 0.6 * r())); }
-  // Raclures de manutention, groupées : ventre et pied surtout ; puis quelques éclats de boue sèche.
+  // Griffes de manutention, isolées : ventre et pied surtout ; puis quelques éclats de boue sèche.
   const ventre = (u, v) => (v > V(262) ? 0.05 : 0.3 + 0.7 * bas(v)) * (0.3 + gros(u + 0.4, v));
-  frottis(g, L, H, 78 * fort + 6, 120, '104,84,58', { graine: graine + 5, zone: ventre, force: 0.55, e: 2.2 });
-  frottis(g, L, H, 40 * fort + 8, 130, '92,92,92', { graine: graine + 6, zone: ventre, force: 0.42, e: 1.7 });
-  frottis(g, L, H, 26, 150, '255,255,255', { graine: graine + 11, force: 0.8, e: 1.8 });
+  griffes(g, L, H, 26 * fort + 4, 130, '104,84,58', { graine: graine + 5, zone: ventre, force: 0.6, e: 2.6 });
+  griffes(g, L, H, 14 * fort + 4, 160, '92,92,92', { graine: graine + 6, zone: ventre, force: 0.4, e: 2 });
   for (let i = 0; i < 9 * fort; i++) { // boue sèche : petits éclats anguleux
     const x = h() * L, y = Y(6 + 150 * h() ** 1.6), t = 3 + 9 * h() ** 2, a = h() * 3; g.fillStyle = `rgba(112,86,48,${0.35 + 0.4 * h()})`; g.beginPath();
     for (let k = 0; k < 7; k++) { const r = t * (0.35 + 0.8 * h()), q = a + (k / 7) * 6.28; g.lineTo(x + r * 1.7 * Math.cos(q) * Math.cos(a) - r * Math.sin(q) * Math.sin(a), y + r * 1.7 * Math.cos(q) * Math.sin(a) + r * Math.sin(q) * Math.cos(a)); } g.fill();
   }
 }, { repete: true });
 /** Couvercle : bande du haut = jupe (u autour) ; carré du bas = dessus à plat. */
-const dessusSale = (nom, graine, fort) => toile(`couvercle-${nom}`, 1024, 1312, (g, L, H) => {
+const dessusSale = (nom, graine, fort) => toile(`couvercle-${nom}`, nom.startsWith('huile') ? 1024 : 2048, nom.startsWith('huile') ? 1312 : 2624, (g, L, H) => {
   const h = hasard(graine), C = H - L / 2, q = L * (COUVERCLE.d / 2 / 320); // centre et rayon du dessus (320 mm sur L)
   g.fillStyle = '#eff0ed'; g.fillRect(0, 0, L, H);
   const rayon = (u, v) => Math.hypot(u - 0.5, (v * H) / L - 0.5) * 320;
   // Dessus : crasse dans la gorge du bord et contre les anneaux, voile léger au milieu.
   voile(g, L, H, CRASSE, (u, v, n) => { if (v > 0.78) return 0; const r = rayon(u, v), gorge = Math.exp(-(((r - 137) / 4) ** 2)) + 0.5 * Math.exp(-(((r - 104) / 2.5) ** 2)) + 0.4 * Math.exp(-(((r - 45) / 2) ** 2)); return (0.12 + 0.6 * fort) * gorge * lisse(0.3, 0.65, n) + 0.26 * fort * lisse(0.4, 0.85, n) * lisse(150, 60, r); }, { graine, p: 12, q: 15, o: 6, l: 768, h: 984 });
   for (let i = 0; i < 6 * fort; i++) { const a = h() * 7, r = q * (0.55 + 0.4 * h()); trace(g, L / 2 + r * Math.cos(a), C + r * Math.sin(a), 20 + 30 * h(), 6 + 8 * h(), a + 0.4 * h(), GRAISSE, 0.2 * (0.4 + 0.6 * h())); }
-  frottis(g, L, H, 40 * fort + 3, 90, '110,92,68', { graine: graine + 5, force: 0.5, e: 1.6, penche: 1.6, zone: (u, v) => (v < 0.74 ? 1 : 0) });
+  taches(g, L, H, [124, 104, 72], (u, v) => (v > 0.77 ? 0 : 0.42 * fort), { graine: graine + 21, p: 17, q: 22, force: 0.36, bord: 0.08, l: 1024, h: 1312 });
+  griffes(g, L, H, 20 * fort + 3, 0.12 * L, '110,92,68', { graine: graine + 5, force: 0.5, e: 1.8 * L / 1024, zone: (u, v) => (v < 0.74 ? 1 : 0) });
   // Jupe : crasse au bord du bas et dans la gorge du bourrelet, doigts, raclures.
   voile(g, L, H, SAVONNEUX, (u, v, n) => (v < 0.79 ? 0 : fort * (0.75 * lisse(0.45, 0.65, n) * lisse(0.845, 0.806, v) + 0.6 * lisse(0.42, 0.66, n) * Math.exp(-(((v - 0.866) / 0.006) ** 2)) + 0.08 * lisse(0.5, 0.75, n))), { graine: graine + 2, p: 70, q: 90, o: 4, l: 1024, h: 1312 });
   for (let i = 0; i < 8 * fort; i++) trace(g, h() * L, H * (0.05 + 0.1 * h()), 14 + 22 * h(), 7 + 8 * h(), 0, GRAISSE, 0.2 * (0.3 + 0.7 * h()));
-  frottis(g, L, H, 16 * fort + 2, 60, '100,82,58', { graine: graine + 6, force: 0.6, e: 1.8, zone: (u, v) => (v > 0.81 ? 1 : 0) });
+  // Coupures de la jupe (photo) : deux entailles de couteau à travers celle de gauche, une simple fissure en crochet à droite.
+  const X = (u) => u * L, Yj = (t) => H * (1 - 0.805 - 0.19 * t), mm = L / (Math.PI * COUVERCLE.d); // t : 0 au bord du bas, 1 en haut de la jupe
+  const forme = (u, pts) => { g.beginPath(); for (const [x, t] of pts) g.lineTo(X(u) + x * mm, Yj(t)); };
+  if (nom === 'savon') for (const [u, pts] of [[0.807, [[-7, -0.03], [-4.5, 0.3], [-4, 0.55], [-1.6, 0.8], [-1, 0.82], [-1.4, 0.5], [0.4, 0.3], [5.5, 0.16], [8, -0.03]]], [0.022, [[-2.2, -0.03], [-1.6, 0.3], [-0.9, 0.52], [0.4, 0.55], [1.1, 0.3], [2.2, -0.03]]]]) {
+    forme(u, pts); g.lineJoin = 'round'; g.strokeStyle = 'rgba(104,78,48,.55)'; g.lineWidth = 2.4 * mm; g.stroke(); // lèvre salie
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fill(); g.globalCompositeOperation = 'source-over';
+  }
+  if (nom === 'degraisseur') { forme(0.925, [[-7, 0.22], [-6, 0.62], [0, 0.72], [6, 0.5]]); g.strokeStyle = 'rgba(96,74,50,.75)'; g.lineWidth = 0.9 * mm; g.stroke(); }
 }, { repete: true });
 /** Bas de seau scié (photo) : le même plastique blanc, terni par les mains et le savon : crasse beige fine, plaques encore blanches ; dedans plus propre. */
 const brunie = () => toile('seau-coupee', 2048, 1024, (g, L, H) => {
   const gros = bruit(730, 5, 3, 3), dehors = (v) => 1 - 0.75 * lisse(0.42, 0.48, v), pied = (v) => 1 - lisse(0.06, 0.3, v);
   g.fillStyle = '#eae9e2'; g.fillRect(0, 0, L, H);
   voile(g, L, H, [196, 178, 140], (u, v, n) => dehors(v) * (0.16 + 0.42 * lisse(0.35, 0.72, n)), { graine: 701, p: 7, q: 5, o: 5, l: 1024, h: 512 });
-  voile(g, L, H, [132, 104, 64], (u, v, n) => dehors(v) * (0.12 + 0.24 * lisse(0.3, 0.8, gros(u, v)) + 0.14 * pied(v)) * lisse(0.34, 0.86, n), { graine: 702, p: 150, q: 54, o: 3, l: 2048, h: 1024 });
+  voile(g, L, H, [132, 104, 64], (u, v, n) => 0.26 * dehors(v) * lisse(0.4, 0.8, n) * (0.5 + 0.5 * pied(v)), { graine: 702, p: 60, q: 9, o: 4, l: 2048, h: 1024 }); // filets fins et verticaux (photo)
+  taches(g, L, H, [128, 100, 60], (u, v) => dehors(v) * (0.34 + 0.35 * gros(u, v) + 0.2 * pied(v)), { graine: 703, p: 74, q: 32, o: 5, force: 0.36, bord: 0.12 });
   ruissellement(g, L, H, [140, 108, 60], 0.425, { graine: 707, long: 0.3, force: 0.4, seuil: 0.55 });
-  frottis(g, L, H, 70, 120, '98,74,44', { graine: 705, zone: (u, v) => (v < 0.42 ? 0.5 + 0.5 * pied(v) : 0.08), force: 0.55, e: 2 });
-  frottis(g, L, H, 50, 130, '252,250,242', { graine: 706, force: 0.7, e: 2 });
+  griffes(g, L, H, 34, 130, '98,74,44', { graine: 705, zone: (u, v) => (v < 0.42 ? 0.5 + 0.5 * pied(v) : 0.08), force: 0.55, e: 2.6 });
 }, { repete: true });
 // Paroi mince un peu translucide : lueur propre chaude et faible, plus vive au bord (couleurs de sommet).
-const pehd = (nom, map) => moule(`chaudiere-pehd-${nom}`, { color: 0xf6f9ff, map, emissive: 0x24262a, emissiveIntensity: 0.35, roughness: 0.42 }, { tint: 0.015 });
+const pehd = (nom, map, plus = {}) => moule(`chaudiere-pehd-${nom}`, { ...plus, color: 0xf6f9ff, map, emissive: 0x24262a, emissiveIntensity: 0.35, roughness: 0.42 }, { tint: 0.015 });
 const PAROIS = { savon: [101, 1, SAVONNEUX], degraisseur: [118, 0.72, CRASSE], 'huile-a': [410, 0.45, [140, 106, 46]], 'huile-b': [433, 0.35, [140, 106, 46]] };
 const blanc = (nom) => pehd(nom, paroi(nom, ...PAROIS[nom]));
 const COUVERCLES = { savon: [811, 1], degraisseur: [822, 0.45], 'huile-a': [833, 0.55], 'huile-b': [844, 0.45] };
-const blancCouvercle = (nom) => pehd(`couvercle-${nom}`, dessusSale(nom, ...COUVERCLES[nom]));
-const plastiqueAnse = () => moule('chaudiere-anse', { color: 0xe3e4e0, roughness: 0.5, emissive: 0x25262a, emissiveIntensity: 0.3 });
+const blancCouvercle = (nom) => pehd(`couvercle-${nom}`, dessusSale(nom, ...COUVERCLES[nom]), nom === 'savon' ? { alphaTest: 0.5 } : {}); // les entailles traversent la jupe
+const plastiqueAnse = () => moule('chaudiere-anse', { color: 0xd6dbe2, roughness: 0.5, emissive: 0x25262a, emissiveIntensity: 0.3 });
 
 /** Étiquettes redessinées sans marque ; la photo ne se lit pas en entier. */
 const dessins = {
@@ -222,8 +232,9 @@ function anse(leger = false) {
   // Inclinaison : la poignée s'appuie sur la paroi.
   let inc = 0.9;
   for (let k = 0; k < 12; k++) inc = Math.asin(Math.min(1, (R(A.y - A.fleche * Math.cos(inc)) + 10) / A.fleche));
+  const X1 = 160.6; // plat de l'anse au ras des colliers
   const point = (t) => { // demi-ovale : t de −1 à 1
-    const a = t * demiAngle, e = 0.8, x = Math.sign(a) * Math.abs(Math.sin(a)) ** e * (A.demi + 8), f = Math.abs(Math.cos(a)) ** 0.86 * A.fleche;
+    const a = t * demiAngle, e = 0.8, x = Math.sign(a) * Math.abs(Math.sin(a)) ** e * X1, f = Math.abs(Math.cos(a)) ** 0.86 * A.fleche;
     return new THREE.Vector3(x, A.y - f * Math.cos(inc), f * Math.sin(inc));
   };
   const lignes = [];
@@ -231,15 +242,16 @@ function anse(leger = false) {
     const t = -1 + (2 * i) / m, p = point(t), d = point(Math.min(1, t + 0.01)).sub(point(Math.max(-1, t - 0.01))).normalize();
     const large = new THREE.Vector3(0, Math.sin(inc), Math.cos(inc)).cross(d).normalize(); // à plat contre le seau
     const ep = new THREE.Vector3().crossVectors(d, large).normalize(), bout = Math.abs(t);
-    const w = 4 + 5 * lisse(0.72, 0.97, bout) + 2.4 * (1 - lisse(0.26, 0.31, bout)), e = 2.3 + 0.8 * lisse(0.8, 1, bout) + 5.2 * (1 - lisse(0.26, 0.3, bout));
+    // Vers le pivot, la bande tourne à plat contre la paroi : mince en travers, large de 20 mm à l'attache (photo).
+    const w = 4 - 2 * lisse(0.6, 0.86, bout) + 2.4 * (1 - lisse(0.26, 0.31, bout)), e = 2.3 + 2.2 * lisse(0.5, 0.7, bout) + 5.5 * lisse(0.66, 0.97, bout) + 5.2 * (1 - lisse(0.26, 0.3, bout));
     const N = leger ? 12 : 14; // section : rectangle à coins ronds
     lignes.push({ v: 0.6, pts: Array.from({ length: N }, (_, k) => { const a = (k / N) * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), l = (Math.abs(c) ** 4 + Math.abs(s) ** 4) ** -0.25; const rainure = bout < 0.25 ? 1 - 0.05 * (1 + Math.cos(t * 260)) : 1; return p.clone().addScaledVector(large, l * c * w * rainure).addScaledVector(ep, l * s * e * rainure).toArray(); }) });
   }
   const g = new THREE.Group().add(maille(peau(lignes, { inverse: true, pli: 0.8, ton: (p, i, j) => 0.94 + 0.06 * Math.sin(j) }), plastiqueAnse()));
-  // Œil et bouton de pivot à chaque bout.
+  // Œil plat dans le prolongement de la bande, sur son axe court ; petite tête à fleur.
   for (const s of [-1, 1]) {
-    const b = maille(tour(conges([[0, 0], [11, 0, 1], [11, 5, 1.4], [5.5, 6, 1], [5, 9, 1.6], [0, 9]], 3), { seg: 28 }), plastiqueAnse());
-    b.rotation.z = -s * Math.PI / 2; b.position.set(s * (A.demi - 0.5) * MM, A.y * MM, 0); g.add(b);
+    const b = maille(tour(conges([[0, 0], [5.5, 0], [5.5, 4.2, 0.4], [11, 4.2, 0.8], [11, 8.3, 1], [4.4, 8.3, 0.2], [3.9, 9.3, 0.8], [0, 9.3]], 3), { seg: 36 }), plastiqueAnse());
+    b.rotation.z = -s * Math.PI / 2; b.position.set(s * (X1 - 6.2) * MM, A.y * MM, 0); g.add(b);
   }
   const c = point(0); g.userData.poignee = [0, c.y * MM, c.z * MM];
   return g;
