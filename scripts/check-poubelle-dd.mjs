@@ -7,8 +7,10 @@
 // Usage : node scripts/check-poubelle-dd.mjs
 import * as THREE from 'three';
 import { buildProcedural } from '../src/viewer/assembly.js';
-import builders, { VIROLE, FOND, ENCOCHE, COUVERCLE } from '../src/models/poubelle-dd/index.js';
+import builders from '../src/refonte/poubelle-dd/index.js';
 
+// Cotes des plans (po), reprises ici sans passer par le modèle : c'est lui qu'on contrôle.
+const VIROLE = { r: 7.125, t: 1 / 8 }, FOND = { tenon: { w: 3 / 16 } }, ENCOCHE = { w: 5 / 16 }, COUVERCLE = { dessus: { d: 15 }, poignee: { len: 6 } };
 const IN = 0.0254;
 const ACIER = 0.2836; // lb/po³
 const model = buildProcedural(builders, 'P01');
@@ -155,8 +157,8 @@ releve('Poignée, largeur', px1 - px0, 1);
 releve('Poignée, hauteur', py1 - py0, 2);
 releve('Poignée, pieds sur le dessus', py0 - dy1, 0, 0.001);
 releve('Poignée, centrée sur la longueur', (pz0 + pz1) / 2, 0, 0.001);
-// Dessous de la bande : sommets du dessus de la poignée, entre les deux plis.
-const epPoignee = py1 - Math.max(...sp.filter(([, , z]) => Math.abs(z) < COUVERCLE.poignee.len / 2 - 0.1).map((p) => p[1]).filter((y) => y < py1 - 0.03));
+// Dessous de la bande : sommets de sa face plane entre les deux plis (sans les arêtes adoucies, à 0,012 po des chants).
+const epPoignee = py1 - Math.max(...sp.filter(([x, , z]) => Math.abs(z) < COUVERCLE.poignee.len / 2 - 0.1 && Math.abs(x - (px0 + px1) / 2) < (px1 - px0) / 2 - 0.012).map((p) => p[1]).filter((y) => y < py1 - 0.03));
 releve('Poignée, épaisseur de la bande', epPoignee, f(0, 1), 0.002);
 
 // Couvercle sur la poubelle.
