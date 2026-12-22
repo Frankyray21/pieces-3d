@@ -91,26 +91,3 @@ export function toucheCoupe(coupe, ev) {
   if (/^Key[WASDRV]$/.test(ev.code)) return coupe.touche(ev.code);
   return /^([-+=_0]|Home)$/.test(ev.key) && coupe.touche(ev.key);
 }
-
-/** Ligne des étapes : l'étape la plus proche du doigt (ou de la souris) montre son nom, et s'ouvre quand on lâche ; on peut
- *  glisser de l'une à l'autre (au téléphone, une étape fait 12 px de large). */
-export function viserEtapes(ligne) {
-  const pts = [...ligne.querySelectorAll('[data-chap]')];
-  let id = null, vise = null;
-  const ecart = (b, x) => { const r = b.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - x); };
-  const viser = (x) => {
-    const b = x == null ? null : pts.reduce((a, c) => (ecart(c, x) < ecart(a, x) ? c : a));
-    if (b !== vise) { vise?.classList.remove('vise'); b?.classList.add('vise'); vise = b; }
-  };
-  ligne.addEventListener('pointerdown', (ev) => { if (ev.button || !ev.isPrimary) return; id = ev.pointerId; try { ligne.setPointerCapture(id); } catch { /* pointeur parti */ } viser(ev.clientX); });
-  ligne.addEventListener('pointermove', (ev) => { if (ev.pointerId === id) viser(ev.clientX); });
-  const fin = (ev) => {
-    if (ev.pointerId !== id) return;
-    const b = vise;
-    id = null; viser(null);
-    if (ev.type === 'pointerup') b?.click();
-  };
-  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) ligne.addEventListener(t, fin);
-  // (le vrai clic qui suit l'appui a déjà été fait ci-dessus ; au clavier, detail vaut 0)
-  ligne.addEventListener('click', (ev) => { if (ev.isTrusted && ev.detail) ev.stopImmediatePropagation(); }, true);
-}

@@ -330,7 +330,10 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   bloc.className = 'sm-aides';
   bloc.innerHTML = `<p class="sm-aides-idee" hidden><strong></strong><em></em></p><ul class="sm-aides-legende" aria-label="Couleurs de l'image" hidden>${LEGENDE.map(([c, t]) => `<li class="${c}" hidden>${esc(t)}</li>`).join('')}</ul>`;
   vue.appendChild(bloc);
-  const elIdee = bloc.firstChild, elPhrase = elIdee.firstChild, elPourquoi = elIdee.lastChild, elLegende = bloc.lastChild;
+  const elIdee = panneau.querySelector('.sm-seq-info').appendChild(bloc.firstChild), elPhrase = elIdee.firstChild, elPourquoi = elIdee.lastChild, elLegende = bloc.lastChild;
+  // mot de la barre (attente, chargement) : il prend la place de la raison ; le minutage de la vidéo Fordia, lui, reste derrière « Détails »
+  const elMot = elIdee.parentNode.querySelector('small');
+  new MutationObserver(() => elMot.parentNode.classList.toggle('dit', !!elMot.textContent && !/^Vidéo/.test(elMot.textContent))).observe(elMot, { childList: true });
   const lignes = Object.fromEntries([...elLegende.children].map((li) => [li.className, li]));
   const bouton = document.createElement('button');
   bouton.type = 'button';
@@ -725,15 +728,13 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
         if (n) for (const t of Object.values(T.A)) t.needsUpdate = true;
       }
     }
-    // écran : idée clé (à la place de la ligne du pied) et légende
+    // écran : idée clé (dans la barre sous le dessin, à la place du titre du chapitre : ecran.css) et légende
     if (idee !== vu.idee) {
       vu.idee = idee;
       elIdee.hidden = !idee;
       panneau.classList.toggle('avec-idee', !!idee);
       if (idee) { elPhrase.textContent = insecable(idee[0]); elPourquoi.textContent = insecable(idee[1]); }
-      vu.l = 0;
     }
-    if (vu.l !== l) { vu.l = l; panneau.style.setProperty('--idee', `${idee ? elIdee.offsetTop + elIdee.offsetHeight : 0}px`); } // (marques posées dessous, sur téléphone)
     vus.eau = !o.eclatee && o.debit > 0.05; vus.dort = o.vueT ? !!o.r.dort : !!o.dort; lignes.eau.classList.toggle('grise', !o.vueT && !o.bleue); vus.boue = !!o.boue && !o.eclatee;
     let n = 0;
     for (const [c] of LEGENDE) { const on = actif && !!vus[c]; if (on) n++; if (lignes[c].hidden === on) lignes[c].hidden = !on; }
@@ -742,8 +743,8 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   }
   /** Juste après le rendu : les pièces de la tête reprennent leur place (noms et mouvements sont calculés sans rotation). */
   function apres() { if (tourneTete) { TT.pedago.tourner(0); tourneTete = false; } }
-  /** Places à laisser libres : idée clé, légende, flèches et signes de l'image (repère des calques des noms). */
-  const rects = () => [elIdee, elLegende].filter((e) => !e.hidden && e.offsetWidth > 0).map((e) => rectDans(e)).concat(places.slice(0, nPlaces).map((b) => ({ ...b })));
+  /** Places à laisser libres : légende, flèches et signes de l'image (repère des calques des noms). */
+  const rects = () => [elLegende].filter((e) => !e.hidden && e.offsetWidth > 0).map((e) => rectDans(e)).concat(places.slice(0, nPlaces).map((b) => ({ ...b })));
   function liberer() {
     for (const v of variantes.values()) v.dispose();
     for (const Sc of [TROU, TETE]) if (Sc) for (const T of [Sc.fleches, Sc.anneaux, Sc.eclats]) { T.objet.geometry.dispose(); T.objet.material.dispose(); }

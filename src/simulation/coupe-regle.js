@@ -13,7 +13,7 @@
 import './coupe-regle.css';
 
 const NS = 'http://www.w3.org/2000/svg';
-const H = 34, Y = 11; // hauteur du schéma et de son axe (px, avant grossissement)
+const H = 37, Y = 11; // hauteur du schéma et de son axe (px, avant grossissement)
 const f1 = (v) => v.toFixed(1);
 const fm = (v) => v.toFixed(2).replace('.', ',');
 
@@ -54,7 +54,7 @@ export function creerRegle(vue, { R, L_TUBE, ech, aller = null }) {
       + bloc(-0.34, 0.02, hE + 1.4, '#e2b431', 'rx="1"'); // couronne
     for (let m = 0; m <= 3; m++) {
       const x = px(-m * ech), bord = m === 0 ? (sens > 0 ? -3 : 3) : m === 3 ? 4 : 0;
-      t += `<path d="M${f1(x)} ${f1(Y + hE / 2 + 2)}v4" stroke="#dfe6ee" stroke-width="1.2"/><text x="${f1(x + bord)}" y="${H - 5}">${m === 3 ? '3 m' : m}</text>`;
+      t += `<path d="M${f1(x)} ${f1(Y + hE / 2 + 2)}v4" stroke="#dfe6ee" stroke-width="1.2"/><text x="${f1(x + bord)}" y="${H - 4}">${m === 3 ? '3 m' : m}</text>`;
     }
     t += '<rect data-k="f" class="cadre" y="1.5" height="19" rx="3"/><path data-k="a" class="fleche" d=""/>';
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -68,8 +68,8 @@ export function creerRegle(vue, { R, L_TUBE, ech, aller = null }) {
   function maj(o) {
     if (el.hidden !== !o) el.hidden = !o;
     if (!o) return;
-    const larg = Math.round(Math.max(236, Math.min(420, o.l * 0.3))), c = `${larg}|${o.sens}|${o.xLance.toFixed(2)}`;
-    if (c !== cle) { cle = c; dessiner(larg, o.sens, o.xLance); el.classList.toggle('droite', o.sens < 0); el.classList.toggle('etroite', o.l < larg + 230); }
+    const larg = Math.round(Math.max(252, Math.min(420, o.l * 0.3))), c = `${larg}|${o.sens}|${o.xLance.toFixed(2)}`;
+    if (c !== cle) { cle = c; dessiner(larg, o.sens, o.xLance); el.classList.toggle('droite', o.sens < 0); el.classList.toggle('etroite', o.l < larg + 250); }
     const w = `${Math.round(larg * o.g)}px`;
     if (vu.w !== w) { vu.w = w; svg.style.width = w; svg.style.height = `${Math.round(H * o.g)}px`; }
     const a = px(-Math.max(0.001, o.carotte)), b = px(0);
@@ -84,7 +84,7 @@ export function creerRegle(vue, { R, L_TUBE, ech, aller = null }) {
     pose(fleche, 'd', dedans ? '' : `M${xf + d} ${Y - 6}L${xf} ${Y}l${d} 6`);
     pose(carotte, 'opacity', o.sans ? 0.3 : 1);
     ecrire(elG, 'tg', o.vide ? 'Inner tube vide' : `Core (carotte) ${fm(o.carotte / ech)} m${o.sans ? ', caché' : ''}`);
-    ecrire(elD, 'td', o.loin || `tube de 10 pi, ${fm(L_TUBE / ech)} m`);
+    ecrire(elD, 'td', o.loin || 'tube de 10 pi');
   }
   /** Marque « Accéléré » : txt (profondeur et tige) ou null. */
   function acceler(txt) {

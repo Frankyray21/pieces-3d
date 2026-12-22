@@ -53,9 +53,9 @@ import { PSI_EAU, POSE, debitDe, pressionDe } from './pression-eau.js';
 import { PROF_SEQUENCE, T_SORTIE, avanceTrajet, boutDirect, cadreFuyant, creerTrou, dureeTrajet, longer, longerPieces, passageCollet, retardCamera, sortirInterieur } from './coupe-trajet.js';
 import './coupe-trajet.css';
 import { creerRegle } from './coupe-regle.js';
+import { ligneAuDoigt } from './coupe-ligne.js';
 import { creerOrientation } from './coupe-orientation.js';
 import { creerFinesse, creerRepos, refaireReflets, surContexte } from './coupe-fluide.js';
-import { viserEtapes } from './coupe-commandes.js';
 
 // Dimensions en mm (série Q à câble) : trou, tube extérieur, tube intérieur, carotte.
 const SERIES = {
@@ -1296,9 +1296,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   }
   /** Bords à l'écran du cylindre de rayon r autour de l'axe x de obj, au droit du point visé : les noms se posent dehors. */
   const bordsDe = (obj, r) => bordsCylindre(camera, obj, obj.worldToLocal(_p.copy(pivot)).x, r, lVue(), hVue());
-  /** Noms à la fois, au plus : 6 sur un grand écran, 5 sur ordinateur, 4 sur téléphone ou dans une petite fenêtre (moins si
+  /** Noms à la fois, au plus : 5 sur ordinateur et au projecteur, 4 sur téléphone ou dans une petite fenêtre (moins si
    *  la vue est très basse). */
-  const maxNoms = () => borne(Math.floor(hVue() / 62), 2, lVue() < 800 ? 4 : lVue() < 1100 ? 5 : 6);
+  const maxNoms = () => borne(Math.floor(hVue() / 62), 2, lVue() < 800 ? 4 : 5);
   // Taille relue au début de l'image suivante, juste avant son rendu : setSize efface le canevas, et entre deux images la vue
   // restait vide. Les textes grossissent avec la vue, et la hauteur de la vue change avec eux (barres du haut et du bas) :
   // seuil, sinon à certaines tailles de fenêtre l'un et l'autre changeaient sans fin.
@@ -1468,6 +1468,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     ouvert = on;
     panneau.hidden = !on;
     fondu.de = null; voile.hidden = true; // pas de fondu depuis une image d'avant la fermeture
+    if (on && !grande && matchMedia('(max-width: 720px), (max-height: 500px)').matches) agrandir(true); // téléphone : la petite fenêtre ne montrait qu'un dessin de 170 px
     if (!on && descente) descendre(false);
     if (!on && seq) { seq.pause = true; majBarre(); } // rouverte, la coupe reprend au même chapitre
     let premiere = false;
@@ -1653,6 +1654,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (seqNum.textContent !== n || seqTitre.textContent !== c.titre) {
       seqNum.textContent = n;
       seqTitre.textContent = c.titre;
+      texte.dataset.titre = `${c.titre} · vidéo Fordia ${c.fordia}`; // (affiché par « Détails » : la barre montre l'idée clé)
     }
     const suite = seq.attend && pasSeq && seq.t >= dureeChap(c) - 1e-3; // (pas à pas : fin de l'étape)
     const ref = suite ? `Fin de l'étape : › ${tactile ? '' : 'ou Espace '}pour continuer`
@@ -1696,8 +1698,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
 
   // ---------------------------------------------------------------- ligne de la séquence complète et texte court
   // Les 20 étapes (CHAPITRES) en points regroupés par phases : l'étape en cours en orange, les étapes passées marquées.
-  // Clic sur une étape : en séquence, aller à ce chapitre ; sinon, lancer la séquence à ce chapitre.
-  viserEtapes(ligne); // (coupe-commandes.js : au doigt, l'étape la plus proche)
+  // Clic sur une étape : en séquence, aller à ce chapitre ; sinon, lancer la séquence à ce chapitre. Au doigt : coupe-ligne.js.
+  ligneAuDoigt(ligne);
   ligne.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-chap]');
     if (!b) return;
