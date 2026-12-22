@@ -1514,7 +1514,7 @@ async function demarrer() {
     guide.maj();
   }
 
-  // bandeau d'état : profondeur, tiges, état du train (percussion, STAGE, plaque, pinces)
+  // bandeau d'état : profondeur et tiges (angles du mât en mode SETUP), état du train (percussion, STAGE, plaque, pinces)
   let dernierEtat = '';
   function majEtat() {
     const e = ctx.e, d = e.profondeur;
@@ -1528,8 +1528,14 @@ async function demarrer() {
     if (!e.td) train_.push(t('tete_libre'));
     else if (e.td.casse) train_.push(t('joint_casse'));
     if (eris.s.spline) train_.push(t('cannelure'));
-    const html = `<span><i>${esc(t('profondeur'))}</i><b>${(d / PI_M).toFixed(1)} ${en() ? 'ft' : 'pi'}</b><small>${d.toFixed(2)} m</small></span>
-      <span><i>${esc(t('tiges'))}</i><b>${e.tigesTrou}</b><small>${e.carrousel}/17</small></span>
+    // mode SETUP : angles du mât, mêmes valeurs que les cadrans de l'écran ERIS (leurs chiffres font 6 à 7 px sur un
+    // portable ou un téléphone, et les étapes demandent 90° et −90°) ; ailleurs, profondeur et tiges
+    const deg = (x) => `${(Math.abs(x) < 0.05 ? 0 : x).toFixed(1).replace('-', '−').replace('.', en() ? '.' : ',')}°`;
+    const S = eris.s;
+    const html = `${S.power && S.mode === 'setup'
+      ? `<span><i>Dump</i><b>${deg(S.dump <= 90 ? S.dump : S.dump - 180)}</b></span><span><i>Swing</i><b>${deg(S.swing)}</b></span>`
+      : `<span><i>${esc(t('profondeur'))}</i><b>${(d / PI_M).toFixed(1)} ${en() ? 'ft' : 'pi'}</b><small>${d.toFixed(2)} m</small></span>
+      <span><i>${esc(t('tiges'))}</i><b>${e.tigesTrou}</b><small>${e.carrousel}/17</small></span>`}
       <span class="cyc" title="${esc(train_.join(' · '))}"><i>${esc(t('train'))}</i><b>${esc(train_.slice(0, 3).join(' · ') || '—')}</b></span>`;
     if (html !== dernierEtat) { dernierEtat = html; $('#etat').innerHTML = html; }
   }
