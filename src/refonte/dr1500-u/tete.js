@@ -158,8 +158,12 @@ export function P012(api) {
   return { view: { dir: [0.8, 0.6, -1] } };
 }
 // ================================================================== p. 11 : adaptateur, transmission, moteur
-/** Orifices du moteur, repère de la machine, pour les boyaux (brides SAE et drain). */
-export const MOTEUR = { A: [-1.515, AXE + Y2 + 0.128, Z2], B: [-1.515, AXE + Y2, Z2 + 0.128], D: [-1.36, AXE + Y2 + 0.095, Z2 + 0.03] };
+/**
+ * Orifices du moteur, repère de la machine : face de la bride et direction de sortie. A6VM160, code d'orifices 52 : A et B
+ * à bride SAE sur deux côtés opposés (celui du dessus se voit p. 11, l'autre est donc dessous) ; D : drain du carter,
+ * en face du bouchon dessiné du côté −Z.
+ */
+export const MOTEUR = { A: { p: [-1.515, AXE + Y2 + 0.126, Z2], d: [0, 1, 0] }, B: { p: [-1.515, AXE + Y2 - 0.126, Z2], d: [0, -1, 0] }, D: { p: [-1.3105, AXE + Y2 + 0.02, Z2 + 0.096], d: [0, 0, 1] } };
 export function P011(api) {
   const g4 = [], N = 'black', y = Y2, z = Z2, pl = (q, r = 0.02) => rect(z - q, y - q, z + q, y + q, r, 5);
   // 90-148 : bride à quatre trous et corps à dessus décalé.
@@ -189,16 +193,18 @@ export function P011(api) {
   g1.push(loft([sect(xm - 0.018, 0.08, 0.08, 0), sect(xm - 0.07, 0.084, 0.082, 0.002), sect(xm - 0.17, 0.088, 0.084, 0.01), sect(xm - 0.225, 0.092, 0.088, 0.012)], B, { lisse: 0.7 }));
   g1.push(loft([sect(xm - 0.222, 0.1, 0.095, 0.01), sect(xm - 0.236, 0.104, 0.099, 0.01), sect(xm - 0.29, 0.104, 0.099, 0.01), sect(xm - 0.33, 0.086, 0.085, 0.008), sect(xm - 0.345, 0.06, 0.062, 0.006)], B, { lisse: 0.7 }));
   for (const [dy, dz] of [[0.092, -0.075], [0.092, 0.075], [-0.072, 0.075], [-0.072, -0.075]]) g1.push(vers(visCreuse(0.0127, 0.03), 1, [xm - 0.213, y + dy, z + dz]));
-  // Plages des orifices A (dessus) et B (côté +Z), brides SAE à quatre vis.
-  const xo = MOTEUR.A[0];
-  g1.push(S.box(0.092, 0.04, 0.084, B, { r: 0.005, pos: [xo, y + 0.106, z] }), S.box(0.092, 0.084, 0.04, B, { r: 0.005, pos: [xo, y, z + 0.106] }));
-  for (const a of [-1, 1]) for (const b of [-1, 1]) g1.push(at(S.cyl(0.0055, 0.002, 'black', { seg: 12 }), [xo + a * 0.034, y + 0.1265, z + b * 0.03]), at(S.cyl(0.0055, 0.002, 'black', { axis: 'z', seg: 12 }), [xo + a * 0.034, y + b * 0.03, z + 0.1265]));
-  g1.push(at(S.cyl(0.0165, 0.002, 'black', { seg: 28 }), [xo, y + 0.1265, z]), at(S.cyl(0.0165, 0.002, 'black', { axis: 'z', seg: 28 }), [xo, y, z + 0.1265]));
+  // Plages des orifices A (dessus) et B (dessous), brides SAE à quatre vis.
+  const xo = MOTEUR.A.p[0];
+  for (const q of [-1, 1]) {
+    g1.push(S.box(0.092, 0.04, 0.084, B, { r: 0.005, pos: [xo, y + q * 0.106, z] }), at(S.cyl(0.0165, 0.002, 'black', { seg: 28 }), [xo, y + q * 0.1265, z]));
+    for (const a of [-1, 1]) for (const b of [-1, 1]) g1.push(at(S.cyl(0.0055, 0.002, 'black', { seg: 12 }), [xo + a * 0.034, y + q * 0.1265, z + b * 0.03]));
+  }
   // Boîtiers du distributeur à l'arrière, purge et bouchon latéral.
   g1.push(S.box(0.075, 0.095, 0.062, B, { r: 0.006, pos: [xm - 0.335, y - 0.02, z - 0.062] }), S.box(0.05, 0.05, 0.07, B, { r: 0.005, pos: [xm - 0.345, y + 0.05, z + 0.03] }), at(S.cyl(0.014, 0.014, 'zinc', { seg: 6 }), [xm - 0.335, y + 0.034, z - 0.062]), at(S.cyl(0.009, 0.014, 'zinc', { axis: 'z', seg: 6 }), [xm - 0.335, y - 0.03, z - 0.099]), at(S.cyl(0.011, 0.02, 'black', { axis: 'z', seg: 16 }), [xm - 0.29, y - 0.035, z - 0.105]));
   for (const dy of [-0.055, 0.015]) for (const dx of [-0.028, 0.028]) g1.push(at(group(visCreuse(0.0063, 0.02)), [xm - 0.335 + dx, y + dy, z - 0.093], [-Math.PI / 2, 0, 0]));
   g1.push(at(S.cyl(0.016, 0.012, B, { axis: 'z', seg: 24 }), [xm - 0.12, y - 0.01, z - 0.088]), at(S.cyl(0.011, 0.008, 'zinc', { axis: 'z', seg: 6 }), [xm - 0.12, y - 0.01, z - 0.096]));
-  const D = MOTEUR.D; g1.push(at(S.cyl(0.016, 0.014, B, { seg: 24 }), [D[0], y + 0.09, D[2]]));
+  // Bossage du drain, du côté +Z, percé et fileté.
+  const D = MOTEUR.D.p, yD = D[1] - AXE; g1.push(at(S.cyl(0.0195, 0.018, B, { axis: 'z', seg: 26 }), [D[0], yD, D[2] - 0.009]), at(S.cyl(0.0125, 0.002, 'black', { axis: 'z', seg: 20 }), [D[0], yD, D[2] + 0.0002]));
   g1.push(at(S.nameplate(0.06, 0.03, { material: 'zinc' }), [xm - 0.12, y + 0.03, z - 0.0815], [0, Math.PI, 0]));
   api.part(1, fusion(...g1), [-0.36, 0.02, 0], { labelAt: [xm - 0.12, y + 0.09, z - 0.03] });
   return { view: { dir: [0.75, 0.55, -1] } };

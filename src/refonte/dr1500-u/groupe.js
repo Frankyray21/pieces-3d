@@ -1,7 +1,8 @@
 // Groupe hydraulique (p. 7) et ses panneaux (p. 8). Repère local : origine au sol, au centre ; +X = bout de la prise et du
 // moteur (« côté plug »), −X = bout des passe-cloisons (« côté bulkhead »), +Z = refroidisseurs, −Z = boîte électrique.
 // Encombrement calé sur les deux dessins : 2,10 × 1,14 × 1,17 m (le châssis d'un moteur 444TC de 125 HP).
-import { S, THREE, MAT, arrondi, rect, cercle, oblong, tole, pave, tubeCarre, pliage, fusion, visCreuse, copie, cylE, coude, instances, pose, loft, boulon } from './_outils.js';
+import { S, THREE, MAT, arrondi, rect, cercle, oblong, tole, pave, tubeCarre, pliage, fusion, visCreuse, copie, cylE, coude, instances, pose, loft, boulon, jonc, traversee } from './_outils.js';
+import { R12, R34, R1, embout, prise } from './boyaux.js';
 
 const { at, group } = S;
 const R = 'red', T = 0.04;
@@ -17,13 +18,15 @@ export function perfore(u0, u1, v0, v1, pas, r, M, e = 0.0034, garde = () => tru
   return instances(new THREE.CylinderGeometry(r, r, e, 8).rotateX(Math.PI / 2), MAT.noirMat, mx);
 }
 
-/** Prises où arrivent les boyaux (repère du groupe) : six sorties de la valve, puis pression, retour et drain. */
+/**
+ * Prises où arrivent les boyaux (repère du groupe) : centre de la face extérieure de la plaque des passe-cloisons, six
+ * sorties de la valve en haut, deux conduites de la pompe hydrostatique et retour de drain en bas ; `plug` = fiche.
+ */
+const EP_HAUT = 0.0065, EP_BAS = 0.0095, XP = X0 + 0.012, XH = XP - EP_HAUT / 2, XB = XP - EP_BAS / 2;
 export const PRISES = {
-  valve: [0.86, 0.76].flatMap((y) => [0.455, 0.375, 0.295].map((z) => [-1.0, y, z])),
-  A: [-1.0, 0.475, 0.415], B: [-1.0, 0.375, 0.415], drain: [-1.0, 0.285, 0.415], plug: [1.075, 0.9, -0.385], eau: [-1.0, 0.285, 0.36],
+  valve: [0.86, 0.76].flatMap((y) => [0.455, 0.375, 0.295].map((z) => [XH, y, z])),
+  A: [XB, 0.475, 0.415], B: [XB, 0.375, 0.415], drain: [XB, 0.285, 0.415], plug: [1.075, 0.9, -0.385],
 };
-
-const adaptateur = (d) => fusion(S.cyl(d * 0.85, d * 0.5, 'zinc', { axis: 'x', seg: 6 }), at(S.lathe([[0, -d * 1.3], ...S.thread(d * 0.62, -d * 1.3, -d * 0.2, { maxTurns: 5 }), [0, -d * 0.2]], 'zinc', { axis: 'x', seg: 16 }), [0, 0, 0]), S.cyl(d * 0.75, d * 0.35, 'zinc', { axis: 'x', seg: 6, pos: [d * 0.55, 0, 0] }));
 
 function chassis() {
   const g = [], Y = HT - T / 2, t = (a, b, w = T, h = T) => g.push(tubeCarre(a, b, w, h, R));
@@ -43,9 +46,11 @@ function chassis() {
   for (const x of [X1, X0]) t([x, Y, -W], [x, Y, W]);
   t([X0, 0.6, -W], [X0, 0.6, W]);
   for (const x of [X1 - 0.02, 0.45, -0.2, -0.62, X0 + 0.02]) g.push(pave(x - 0.02, x + 0.02, 0.055, 0.095, -0.34, 0.34, R));
-  // Arceaux en jonc de caoutchouc noir sur les trois cadres, joints de rive de part et d'autre.
-  const rk = 0.07;
-  for (const x of [X1, XM, X0]) g.push(S.tube([[x, HT - 0.055, -W - 0.018], [x, HT - 0.012, -W - 0.014], [x, HT + 0.018, -W + 0.016], [x, HT + 0.026, -W + rk], [x, HT + 0.026, W - rk], [x, HT + 0.018, W - 0.016], [x, HT - 0.012, W + 0.014], [x, HT - 0.055, W + 0.018]], 0.0125, 'rubber', { seg: 50, radial: 10, ends: 'none' }));
+  // Joints de rive en caoutchouc noir sur les trois cadres (p. 7) : posés sur la traverse, sous la tôle des capots, ils
+  // suivent l'arrondi et finissent noyés dans les lisses. Ce ne sont pas des boyaux.
+  t([XM, Y, -W], [XM, Y, W]);
+  const yj = 1.1395, zj = 0.5005, Rj = 0.0545, arc = (x, s) => [0, 14, 28, 42, 56, 68].map((d) => { const a = (d * Math.PI) / 180; return [x, yj - Rj + Math.cos(a) * Rj, s * (zj + Math.sin(a) * Rj)]; });
+  for (const x of [X1, XM, X0]) g.push(jonc([...arc(x, -1).reverse(), [x, yj, -0.25], [x, yj, 0], [x, yj, 0.25], ...arc(x, 1)], 0.018, 'rubber', { radial: 12 }));
   // Dessous du moteur et des pompes ; cadre de la boîte électrique ; rails du réservoir.
   g.push(tole(rect(0.24, -0.27, 0.86, 0.36, 0.01), 0.0127, R, { plan: 'xz', c: 0.1165, holes: [[0.34, -0.17, 0.011], [0.34, 0.26, 0.011], [0.72, -0.17, 0.011], [0.72, 0.26, 0.011]] }));
   t([X1 - 0.02, 0.56, -0.265], [XM, 0.56, -0.265]); t([X1, 0.56, -W], [X1, 0.56, -0.245]); t([XM, 0.56, -W], [XM, 0.56, 0.0]);
@@ -55,9 +60,8 @@ function chassis() {
   t([XM, Y, 0.2], [X0, Y, 0.2], T, 0.03);
   // Plaque des passe-cloisons, à trous, et plaque basse à quatre bossages.
   const P = PRISES;
-  g.push(tole(rect(0.235, 0.64, 0.53, 1.04, 0.01), 0.0065, R, { plan: 'zy', c: X0 + 0.012, holes: [...P.valve.map(([, y, z]) => [z, y, 0.0125]), ...[0.455, 0.375, 0.295].map((z) => [z, 0.96, 0.0125]), [0.255, 0.7, 0.006], [0.505, 0.7, 0.006]] }));
-  g.push(tole(rect(0.33, 0.2, 0.53, 0.55, 0.01), 0.0095, R, { plan: 'zy', c: X0 + 0.012, holes: [[P.A[2], P.A[1], 0.021], [P.B[2], P.B[1], 0.021], [P.drain[2], P.drain[1], 0.014]] }));
-  for (const q of [P.A, P.B]) g.push(at(S.ring(0.03, 0.021, 0.014, R, { axis: 'x', seg: 28 }), [X0 + 0.004, q[1], q[2]]));
+  g.push(tole(rect(0.235, 0.64, 0.53, 1.04, 0.01), EP_HAUT, R, { plan: 'zy', c: XP, holes: [...P.valve.map(([, y, z]) => [z, y, 0.0125]), ...[0.455, 0.375, 0.295].map((z) => [z, 0.96, 0.0125]), [0.255, 0.7, 0.006], [0.505, 0.7, 0.006]] }));
+  g.push(tole(rect(0.33, 0.2, 0.53, 0.55, 0.01), EP_BAS, R, { plan: 'zy', c: XP, holes: [[P.A[2], P.A[1], 0.021], [P.B[2], P.B[1], 0.021], [P.drain[2], P.drain[1], 0.014]] }));
   // Tôle support du petit refroidisseur et fenêtre du dessous.
   g.push(tole(rect(X1 - 0.32, 0.16, X1 - 0.02, 0.5, 0.01), 0.004, R, { c: W - 0.03, holes: [rect(X1 - 0.29, 0.2, X1 - 0.06, 0.45, 0.01)] }));
   for (const s of [-1, 1]) g.push(S.weld([[X1 - 0.02, 0.112, s * W - s * 0.022], [X1 + 0.02, 0.112, s * W - s * 0.022]], 0.006, R));
@@ -93,7 +97,8 @@ function pompePistons(L, r, variante) {
   return fusion(...g);
 }
 
-export function P007(api) {
+/** branche : vrai dans la place de travail (P001), où un boyau se visse sur chaque traversée. */
+export function P007(api, { branche = false } = {}) {
   api.part(1, chassis(), [0, 0, 0], { labelAt: [0.4, HT, 0.55] });
   // Réservoir à huile : cuve, couvercle rond boulonné, reniflard, deux retours à robinet, jauges à niveau.
   const rx0 = -0.94, rx1 = -0.21, rz0 = -0.51, rz1 = 0.15, ry0 = 0.645, ry1 = 1.03, cx = (rx0 + rx1) / 2 - 0.03, cz = -0.23, g = [];
@@ -135,11 +140,11 @@ export function P007(api) {
   for (let i = 1; i < 4; i++) for (const s of [-1, 1]) V.push(at(S.cyl(0.019, 0.06, 'black', { axis: 'z', seg: 24 }), [xv - 0.096 + i * 0.048, yv + 0.02, zv + s * 0.082]), at(S.cyl(0.0085, 0.012, 'zinc', { axis: 'z', seg: 14 }), [xv - 0.096 + i * 0.048, yv + 0.02, zv + s * 0.116]), at(S.fitting(0.018, 0.03, 'zinc'), [xv - 0.096 + i * 0.048, yv + 0.066, zv + s * 0.026]));
   V.push(pave(xv - 0.11, xv + 0.11, yv - 0.07, yv - 0.053, zv - 0.05, zv + 0.05, R));
   api.part(5, fusion(...V), [-0.5, 0.35, 0.6]);
-  // Tuyaux courts de la valve aux passe-cloisons : raccords seulement (le manuel ne montre pas le boyautage).
-  const ad = adaptateur(0.0205), big = adaptateur(0.035);
-  for (const p of PRISES.valve) api.add(copie(ad, [p[0] + 0.004, p[1], p[2]]));
-  for (const p of [PRISES.A, PRISES.B]) api.add(copie(big, [p[0], p[1], p[2]]));
-  api.add(copie(adaptateur(0.024), PRISES.drain));
+  // Traversées de cloison : contre-écrou et bout mâle du côté intérieur (le manuel ne montre pas le boyautage du groupe) ;
+  // du côté extérieur, le six-pans et le mâle où se visse l'écrou du boyau de la place de travail.
+  const trav = (q, r, ep) => { api.add(at(traversee(r, ep, [-1, 0, 0]), q)); if (!branche) api.add(embout(prise(q, [-1, 0, 0]), r)); };
+  for (const q of PRISES.valve) trav(q, R12, EP_HAUT);
+  trav(PRISES.A, R1, EP_BAS); trav(PRISES.B, R1, EP_BAS); trav(PRISES.drain, R34, EP_BAS);
   api.part(6, at(fusion(S.lathe([[0, 0], [0.055, 0], [0.055, 0.008], [0.05, 0.012], [0.05, 0.055], [0.054, 0.06], [0.054, 0.07], [0.02, 0.075], [0.02, 0.095], [0, 0.095]], 'castAlu', { seg: 36 }), at(S.cyl(0.016, 0.04, 'castAlu', { axis: 'x', seg: 20 }), [0.065, 0.03, 0]), at(S.cyl(0.016, 0.04, 'castAlu', { axis: 'x', seg: 20 }), [-0.065, 0.03, 0]), S.box(0.26, 0.009, 0.022, 'zinc', { r: 0.003, pos: [0.12, 0.088, 0] }), at(S.cyl(0.013, 0.07, 'black', { axis: 'z', seg: 18 }), [0.25, 0.092, 0])), [-0.87, ry1, -0.06], [0, 1.2, 0]), [-0.5, 0.95, 0]);
   api.part(7, at(fusion(S.box(0.1, 0.06, 0.085, 'gunmetal', { r: 0.012, pos: [0, 0.03, 0] }), S.lathe([[0, -0.2], [0.03, -0.2], [0.043, -0.19], [0.045, -0.18], [0.045, -0.005], [0.049, 0], [0, 0]], 'black', { seg: 40 }), at(S.cyl(0.022, 0.014, 'zinc', { axis: 'x', seg: 6 }), [0.055, 0.032, 0]), at(S.cyl(0.022, 0.014, 'zinc', { axis: 'x', seg: 6 }), [-0.055, 0.032, 0]), at(S.cyl(0.013, 0.03, 'black', { seg: 20 }), [0, 0.07, 0]), at(S.cyl(0.018, 0.02, 'black', { seg: 6 }), [0, -0.21, 0])), [-0.05, 0.9, 0.33]), [0.1, 0.7, 0.5]);
   api.part(8, at(group(refroidisseur(0.5, 0.96, 2), fusion(...[-1, 1].flatMap((s) => [at(S.cyl(0.032, 0.99, 'black', { seg: 28 }), [s * 0.265, 0, 0]), at(S.ring(0.03, 0.021, 0.03, 'black', { seg: 24 }), [s * 0.265, 0.505, 0]), at(S.cyl(0.012, 0.03, 'zinc', { seg: 6 }), [s * 0.265, -0.505, 0])]))), [0.14, 0.6, 0.485]), [0.2, 0, 1.0]);

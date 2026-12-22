@@ -17,7 +17,7 @@ presque aucune cote : l'échelle vient des pièces de cotes connues (roulements,
 | Groupe hydraulique | 2,10 × 1,14 × 1,17 m | S : échelle prise sur le moteur 444TC (p. 7 et 8) |
 | Waterpack | 1,00 × 0,72 × 0,99 m | S : échelle prise sur la pompe KF40 (p. 9 et 10) |
 | Console | 0,46 m de large, 1,0 m de haut | S : une photo du client |
-| Boyaux | 1/2 po (six), 1 po (rotation), 3/4 po (drain), eau 1 po | S, hors manuel |
+| Boyaux | 1/2 po (six), 1 po (rotation), 3/4 po (drain et eau), câble Ø 27 mm | S, hors manuel ; prises : voir plus bas |
 
 ## Ce que le manuel corrige
 
@@ -26,9 +26,37 @@ presque aucune cote : l'échelle vient des pièces de cotes connues (roulements,
 - Pattes d'extension rangées sur les axes de l'assise, passages de fourches dans les patins, bouchons du mandrin vers
   l'arrière, disque à 12 encoches pour compter les tours (repère 24 de la tête).
 
+- Plaque perforée de la goulotte : partie haute du côté extérieur, marche basse et axe rond du côté de l'assise ; quatre
+  grands trous, quatre moyens et six petits (p. 3).
+- Moteur A6VM160, code d'orifices 52 : brides A et B sur deux côtés opposés, dessus et dessous. Drain du carter du côté +Z,
+  en face du bouchon dessiné du côté −Z (p. 11).
+- Débitmètre du waterpack : son boyau en C à bout coupé plonge dans le réservoir, il est donc à l'aspiration (p. 9).
+
+## Prises des boyaux de la place de travail
+
+| Boyau | Départ | Arrivée |
+|---|---|---|
+| Six 1/2 po | Plaque haute du groupe, « côté bulkhead » (p. 8), sorties de la valve M4-12-3 | Six petits trous de la plaque de la goulotte (p. 3) ; ordre supposé |
+| Rotation A et B, 1 po | Plaque basse du groupe, pompe hydrostatique | Brides A (dessus) et B (dessous) du moteur de la tête (p. 11) |
+| Drain, 3/4 po | Carter du moteur de la tête | Plaque basse du groupe, vers le refroidisseur de drain |
+| Eau, 3/4 po | Refoulement de la KF40, petit orifice du haut de la culasse (p. 10) | Au sol, bouchonné : l'émerillon n'est pas au manuel |
+| Aspiration, 3/4 po | Coude du débitmètre (p. 9) | Gros orifice du bas de la culasse (p. 10) ; liaison supposée |
+| Câble de commande | Presse-étoupe au dos de la console (photo) | Prise du coffret électrique du groupe (p. 7) |
+
+Tracés au sol : cordes lourdes lâchées sur les pièces par `_tomber-boyaux.mjs`, points dans `_boyaux-poses.js`. À relancer
+si une prise, une pièce ou une place bouge.
+
+## Exceptions de l'audit des raccords
+
+- Pièces 2/1 : joints de rive en caoutchouc des trois cadres du groupe, sous les capots (p. 7). Pas des boyaux : bouts fermés.
+- Pièces 3/1 : joncs de caoutchouc sur le bord roulé des flancs du waterpack (p. 9). Pas des boyaux : bouts fermés.
+- Boyau en C du débitmètre : bout coupé nu, immergé dans le réservoir, comme au dessin.
+- Bouts intérieurs des traversées de cloison (groupe et goulotte) laissés nus : aucun document ne montre le boyautage interne.
+
 ## Reste supposé
 
-- Perçages du bout du groupe, prise du coffret, tracé et affectation des boyaux.
+- Perçages du bout du groupe, prise du coffret, tracé et affectation des boyaux, passage du boyau d'aspiration dans le couvercle
+  du réservoir, entrée des petits câbles sous le boîtier de la console.
 - Dos et dessous de la console, tablette de la télécommande.
 - Position de la valve de dérivation 49 (tête), passage sous le carter de tête pour les oreilles de table.
 - Teintes du coffret électrique (gris clair) et du moteur électrique (gris).
