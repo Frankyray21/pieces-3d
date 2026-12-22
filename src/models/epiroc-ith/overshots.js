@@ -278,7 +278,8 @@ export const P051 = O('N', 'arrow', A3S);
 export const P017 = O('B', 'excore', { sleeves: '1', eyeBolt: '2', bearing: '3', collar: '4', nuts: '5', grease: '6', sinkingBar: '7', jarTube: '8', releaseSleeve: '9', jarStaff: '10', jamNut: '11', dogSpring: '12', protectionSleeve: '13', setScrew: '14', head: '15', pivotPin: '16', springPin: '17', releaseBars: '18', dogs: '19' }, { long: 0.9 });
 const EX2 = { sleeves: '1', eyeBolt: '2', collar: '3', bearing: '4', nuts: '5', grease: '6', sinkingBar: '7', jarTube: '8', releaseSleeve: '9', jarStaff: '10', dogSpring: '11', springPin: '12', head: '13', pivotRetainer: '14', retainingRing: '15', pivotPin: '16', dogs: '17', safetyPin: '18', setScrew: '19', releaseTool: '20', jamNut: '21' };
 export const P032 = O('N', 'excore', EX2);
-export const P048 = O('H', 'excore', { ...EX2, adapterSleeve: '22', rollPins: '23' });
+// P048 : quatre goupilles 23 à 90° autour du manchon adaptateur 22.
+export const P048 = O('H', 'excore', { ...EX2, adapterSleeve: '22', rollPins: '23' }, { rollPins: 4 });
 
 // Souterrains.
 export const P069 = O('B', 'excore', { sleeves: '1', eyeBolt: '2', collar: '3', bearing: '4', nuts: '5', grease: '6', swivelBody: '7', shearPin: '8', valveCap: '9', lockNut: '10', lipSeals: '11', sealSeat: '12', ball: '13', bushing: '14', lowerBody: '15', threadedAdapter: '16', retainingRing: '17', pivotRetainer: '18', dogSpring: '19', springPin: '20', pivotPin: '21', dogs: '22', head: '23' }, { ug: true });
