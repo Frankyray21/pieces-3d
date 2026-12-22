@@ -25,7 +25,7 @@ const HAUT_BANDE = 1.0; // unités : hauteur de la bande brune de ce module ; pl
 export const RELAIS = [-HAUT_BANDE + 0.02, -HAUT_BANDE + 0.14]; // x : l'une s'efface dans l'autre
 const lisse = (a, b, v) => THREE.MathUtils.smoothstep(v, a, b);
 
-export function creerJets({ R, communs }) {
+export function creerJets({ R, ALLONGE, communs }) {
   const C = R.carotte, T = R.trou, W = R.trou - R.extD;
   const uT = { value: 0 }, uPhase = { value: 0 }, uPas = { value: PAS_REMONTE }, uPuffs = { value: 0 }, uPlan = { value: 1 };
   const uEcran = { value: new THREE.Vector2(1, 1) }, uGrand = { value: 1 };
@@ -159,7 +159,7 @@ void main() {
   float d = min((0.95 - p.x) * 0.45 - p.y * 0.9, p.x + 0.85 - 0.42 * (1.0 - p.y)), px = fwidth(vQ.x) * 1.25;
   float a = smoothstep(-0.18 - px, -0.18, d) * vB.y * uOpacite, plein = smoothstep(-0.02 - px, 0.02, d);
   if (a < 0.01) discard;
-  vec3 clair = mix(mix(uVif, vec3(1.0), 0.45), vec3(0.93, 0.62, 0.31), vB.x), sombre = mix(uPropre * 0.13, vec3(0.040, 0.021, 0.009), vB.x);
+  vec3 clair = mix(mix(uVif, vec3(1.0), 0.32), vec3(0.93, 0.62, 0.31), vB.x), sombre = mix(uPropre * 0.13, vec3(0.040, 0.021, 0.009), vB.x);
   gl_FragColor = vec4(mix(sombre, clair, plein), a * mix(0.85, 1.0, plein));
   #include <colorspace_fragment>
 }`,
@@ -179,7 +179,7 @@ void main() {
     const m = (C + T) / 2;
     for (let i = 1; i < P.length; i++) if (P[i - 1][1] <= m && P[i][1] > m && P[i][0] > -0.1) { s0 = P[i - 1][3] + ((P[i][3] - P[i - 1][3]) * (m - P[i - 1][1])) / (P[i][1] - P[i - 1][1]); break; }
     for (const p of P) p[3] -= s0;
-    const g = creux.geometry, h = paroi.geometry, hp = PASSAGES.haut * 7;
+    const g = creux.geometry, h = paroi.geometry, hp = PASSAGES.haut * ALLONGE;
     creux.geometry = rectangles([[xB - 0.002, -hp - 0.003, C, R.extI, 0], [-hp - 0.003, 0.0002, C, T, 1]]);
     paroi.geometry = rectangles([[0, 0.0085, C, T, 2], [-HAUT_BANDE, 0.004, T - W, T + 0.0006, 3]]);
     g.dispose(); h.dispose();

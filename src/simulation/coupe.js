@@ -2107,7 +2107,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     bitVue = sq ? sq.cam?.bit || 0 : lisse(kBit);
     // (coupe ouverte vue de près : 5 tours par minute, un passage d'eau toutes les 1,4 s : on voit l'eau le traverser)
     const tours = Math.min((f.rpm || 0) / 60, mixage(eauFond.toursMax, mixage(0.09, 0.22, bitPleine), bitVue));
-    if (sautEau && sq && !f.rpm) angle = (vueLibre.tour.a / Math.PI) / 2 + Math.round(8 * (angle - (vueLibre.tour.a / Math.PI) / 2)) / 8; // (bit arrêtée : un passage d'eau dans le plan de coupe)
+    if (sautEau && sq?.c.vue === 'fond' && !f.rpm) angle = (vueLibre.tour.a / Math.PI) / 2 + Math.round(8 * (angle - (vueLibre.tour.a / Math.PI) / 2)) / 8; // (dernier chapitre, bit encore arrêtée : un passage d'eau dans le plan de coupe)
     // couronne et alésoir entiers, ou ouverts : le plan de coupe glisse de l'avant jusqu'à l'axe
     bitPleine += ((couronneOn ? (bitOuverte ? 0 : 1) : sq ? bitVue : 0) - bitPleine) * (seq?.pause || !dtReel ? 1 : 1 - Math.exp(-dtReel * 4));
     if (bitPleine < 0.002) bitPleine = 0; else if (bitPleine > 0.998) bitPleine = 1;

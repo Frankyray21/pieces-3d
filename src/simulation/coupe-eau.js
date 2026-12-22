@@ -31,7 +31,7 @@ export const EAU_PROPRE = COULEURS_EAU.bleu, EAU_CLAIRE = new THREE.Color(0x9fb0
 export const EAU_SALE = new THREE.Color(0x8c7458), EAU_SALE_VIVE = new THREE.Color(0xbba27f);
 // entre les deux : gris-vert (le mélange direct du bleu et du brun tirait sur le mauve)
 export const EAU_TROUBLE = new THREE.Color(0x6f8a88);
-const VIF_PROPRE = new THREE.Color(0x63bcff), VIF_CLAIR = new THREE.Color(0xf2f7fa);
+const VIF_PROPRE = new THREE.Color(0x63bcff), VIF_CLAIR = new THREE.Color(0xb4c6d2); // (pas blanc : dans la légende, blanc veut dire « ne bouge pas »)
 
 // Vitesses à l'écran (unités de scène par seconde, débit plein ; valeurs non validées, à l'œil) : même temps entre deux
 // traînées partout, donc plus serrées là où l'eau va moins vite ; les débris montent moins vite que l'eau.
@@ -142,7 +142,7 @@ export function creerEauFond({ R, ALLONGE, L_TUBE, basse = false }) {
     uCollet: { value: -1e9 }, uLoin: { value: -8 }, uCharge: PARTAGE.uCharge, uMonte: PARTAGE.uMonte, uEntiere: { value: 0 }, uPx: { value: 1 }, uFlou: { value: 0 },
     uPropre: { value: EAU_PROPRE.clone() }, uVif: { value: VIF_PROPRE.clone() }, uSale: { value: EAU_SALE }, uSaleVif: { value: EAU_SALE_VIVE }, uTrouble: { value: EAU_TROUBLE },
   };
-  const jets = creerJets({ R, communs }); // plan de coupe, au bas du carottier : vides, bande brune, flèches
+  const jets = creerJets({ R, ALLONGE, communs }); // plan de coupe, au bas du carottier : vides, bande brune, flèches
   temoin.add(...jets.objets);
   // une seule source de programme pour les deux enveloppes (uRetour : 0 descente, 1 sortie et remontée)
   const matiere = (retour) => new THREE.ShaderMaterial({
@@ -258,7 +258,7 @@ void main() {
     if (vFilm > 0.5) {
       // film sur la face de coupe : très mince entre la couronne et le roc, l'eau y file des passages vers la paroi
       float spir = 0.5 + 0.5 * sin(ang * 6.2832 * 3.0 + vTau * 9.0 - uT * 5.0);
-      a = mix(0.12 + 0.34 * spir * spir * (0.4 + 0.6 * nuage), 0.5, pan);
+      a = mix(0.05 + 0.24 * spir * spir * (0.4 + 0.6 * nuage), 0.6, pan); // (léger : on voit les diamants dessous)
       sale = clamp(mix(0.75, 0.12, pan) + 0.25 * smoothstep(0.02, 0.08, s), 0.0, 1.0) * uCharge;
     }
     vec3 propre = mix(uPropre, uVif, 0.18 + 0.5 * traine), brun = mix(uSale * (0.62 + 0.55 * nuage), uSaleVif, 0.7 * traine), trouble = uTrouble * (0.8 + 0.4 * nuage);
