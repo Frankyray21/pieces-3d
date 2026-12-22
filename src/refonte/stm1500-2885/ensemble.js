@@ -33,7 +33,7 @@ export function ensemble(api, pose) {
   api.part('1', machine, [0, 0, 0.6], { labelAt: [0.4, 2.2, 0] });
   const L = placeStm(api, pose, F, {
     faisceau: null, sans: ['ROT_A', 'ROT_B', 'T_MANDRIN', 'T_PRESSION_3'], bloc: 0.76,
-    via: { T_TREUIL: () => [[0.76, 0.5, -0.24], [1.1, 0.56, -0.2]] },
+    via: { T_TREUIL: () => [[0.7, 0.62, -0.26], [1.0, 0.82, -0.2], [1.3, 0.72, -0.157]] },
   });
   api.part('2', L.groupe.o, [0.9, 0, -0.6]);
   api.part('3', L.console.o, [0, 0, -0.5]);
@@ -47,20 +47,20 @@ export function ensemble(api, pose) {
     const C = L.console.orif(n);
     P.mener(A, C, C.r, {
       via: [T(1010, 1490 + i * 60, i ? -300 : -500), T(1330, 1440 + i * 40, i ? -560 : -700), T(1560, 1190 + i * 20, i ? -800 : -930), T(1500, 800, i ? -790 : -900), T(1180, 330, i ? -650 : -760), sol(0.5 + i * 0.1, -0.72 - i * 0.12), sol(0.86 + i * 0.12, -1.0), sol(1.28 + i * 0.12, -1.5), sol(1.2 + i * 0.1, -2.05), sol(C.p.x + 0.03, -2.45)],
-      colliers: [T(1330, 1440 + i * 40, i ? -560 : -700)], mou: 1.02, courbe: 8, circuit: ['rotation', `Rotation ${i ? 'B' : 'A'}`, 'Console', 'Moteur de rotation'],
+      mou: 1.0, courbe: 8, circuit: ['rotation', `Rotation ${i ? 'B' : 'A'}`, 'Console', 'Moteur de rotation'],
     });
     const l = P.poses.at(-1).l;
     L.boyaux.add(annelee(l, C.r + 0.014, 0.055, 0.15), annelee(l, C.r + 0.014, 0.185, 0.29));
   });
-  const divers = new THREE.Group();
-  [[dr, 0.0125, 'Drain du moteur', [T(800, 1560, -400), T(1200, 1440, -430), T(1480, 1230, -600), T(1420, 800, -640), T(1100, 330, -560), sol(0.62, -0.6), sol(1.05, -0.78)], [1.55, -1.25]],
-    [man, 0.011, 'Ouverture du mandrin', [T(420, 1470, -60), T(700, 1520, -150), T(1050, 1420, -330), T(1400, 1200, -520), T(1330, 800, -560), T(1000, 330, -520), sol(0.72, -0.56), sol(1.1, -0.68)], [1.75, -0.95]]].forEach(([A, r, nom, via, [x, z]]) => {
+  [[dr, 0.0125, 'Drain du moteur', [T(800, 1560, -400), T(1200, 1440, -430), T(1480, 1230, -600), T(1420, 800, -640), T(1100, 330, -560), sol(0.62, -0.6), sol(1.05, -0.78)], [1.55, -1.25], [1, 0.1, -0.15]],
+    [man, 0.011, 'Ouverture du mandrin', [T(420, 1470, -60), T(700, 1520, -150), T(1050, 1420, -330), T(1400, 1200, -520), T(1330, 800, -560), T(1000, 330, -520), sol(0.72, -0.56), sol(1.1, -0.68)], [1.75, -0.95], [0.55, 0.75, -0.3]]].forEach(([A, r, nom, via, [x, z], v], i) => {
+    const divers = new THREE.Group();
     const B = prise([x, r * 2.4, z], [-0.85, 0, 0.5]);
-    P.mener(A, B, r, { via, mou: 1.02, courbe: 9, circuit: ['tete', nom, 'Tête', 'Au sol'], vers: divers, raccordB: { adapt: false } });
+    P.mener(A, B, r, { via, mou: 1.02, courbe: 9, circuit: ['tete', nom, 'Tête', 'Au sol'], vers: divers, versA: O.dir(v), raccordB: { adapt: false } });
     divers.add(capuchon(prise(B.p, B.d.clone().negate()), r, 'zinc'));
+    api.part('5', divers, [0, 0.3, -0.4 - i * 0.1], { noLabel: i > 0 });
   });
-  api.part('5', divers, [0, 0.3, -0.4]);
   api.add(L.boyaux);
   api.part('4', blond(plancher({ x0: -1.0, x1: 5.2, z0: -4.6, z1: 2.3, eau: 0.12, graine: 5 })));
-  return { view: { dir: [-0.3, 0.42, 1] } };
+  return { view: { dir: [-0.3, 0.36, 1], cadre: { min: [-1.35, 0, -1.0], max: [2.7, 3.9, 0.6] } } };
 }

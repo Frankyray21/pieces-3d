@@ -35,7 +35,7 @@ export const USURE = { 1: { graisse: 0.35, haut: 0.42 }, 2: { graisse: 0.55 }, 4
 export function peindreFaces(o, nom, matiere, test) {
   const l = [];
   o.updateMatrixWorld(true);
-  o.traverse((q) => { if (q.isMesh && q.material.name === nom) l.push(q); });
+  o.traverse((q) => { if (q.isMesh && q.visible && q.material.name === nom) l.push(q); });
   const inv = o.matrixWorld.clone().invert(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), g = new THREE.Vector3();
   for (const q of l) {
     const M = inv.clone().multiply(q.matrixWorld), geo = q.geometry, P = geo.attributes.position, I = geo.index, N = I ? I.count : P.count, oui = [], non = [];
@@ -49,7 +49,8 @@ export function peindreFaces(o, nom, matiere, test) {
     const part = (idx) => { const h = new THREE.BufferGeometry(); for (const [k, v] of Object.entries(geo.attributes)) h.setAttribute(k, v); h.setIndex(idx); h.userData = { ...geo.userData }; return h; };
     const r = new THREE.Mesh(part(oui), matiere);
     r.position.copy(q.position); r.quaternion.copy(q.quaternion); r.scale.copy(q.scale); r.userData = { ...q.userData };
-    q.geometry = part(non); q.parent.add(r);
+    if (non.length) q.geometry = part(non); else q.visible = false;
+    q.parent.add(r);
   }
   return o;
 }
@@ -59,7 +60,12 @@ export function retouche(ref, o) {
   if (ref === '2') peindreFaces(o, 'rouge-2885-bord', m.flanc(), (n, p) => Math.abs(n.z) > 0.85 && p.y > 0.735 && p.y < 0.945 && n.z * p.z > 0);
   // Dessus des longerons poli du côté +Z, brun de graisse du côté −Z ; dedans de la poutre, terre et rouille.
   if (ref === '2') { peindreFaces(o, 'rouge-2885-bord', m.polie(), (n, p) => n.y > 0.9 && p.y > 0.962 && p.y < 0.967 && p.z > 0.15); peindreFaces(o, 'rouge-2885-bord', m.boue(), (n, p) => (Math.abs(n.z) > 0.85 && n.z * p.z < 0 && Math.abs(p.z) > 0.2) || (n.y > 0.9 && p.z < -0.15)); }
-  if (ref === '4') return sansBoutDeCable(o);
+  if (ref === '4') {
+    // Le brin libre du tambour est retiré ; une géométrie vidée de tous ses triangles fausserait le cadrage.
+    sansBoutDeCable(o);
+    const vides = []; o.traverse((q) => { if (q.isMesh && !q.geometry.attributes.position.count) vides.push(q); }); for (const q of vides) q.removeFromParent();
+    return o;
+  }
   if (ref === '17') repeindre(o, { steel: mat('chrome') });
   if (ref === '11') peindreFaces(o, 'rouge-2885-table', m.plateau(), (n, p) => n.y > 0.9 && p.y > 0.985 && p.y < 1.002);
   if (ref === '14') {
