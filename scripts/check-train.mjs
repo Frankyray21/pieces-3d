@@ -746,11 +746,17 @@ sequence = 'trou qui se bloque (p. 240, 241)';
   s.lock = true;
   for (let k = 0; k < 2 / DT && !vu(B.t0, 'force'); k++) pas({});
   verifier(vu(B.t0, 'force'), 'percussion remise avant le nettoyage : signalée');
-  // sans air de rinçage : plus long, mais possible (p. 241)
-  s.lock = false; s.air = false; s.eau = false;
-  const t2 = t;
-  for (let k = 0; k < 30 / DT && !vu(t2, 'trou-propre'); k++) pas({ rotation: 1, avance: rig.get('feed') < -0.4 ? -0.3 : 0 });
-  verifier(vu(t2, 'trou-propre'), 'sans air de rinçage, la rotation nettoie aussi');
+  // air de rinçage réduit ou coupé, comme le manuel le recommande (p. 241) : pas plus lent qu'avec l'air à fond
+  const nettoie = (air) => {
+    bloque(4);
+    Object.assign(s, { lock: false, air: false, collar: false, eau: air !== null });
+    if (air) s[air] = true;
+    const t2 = t;
+    for (let k = 0; k < 30 / DT && !vu(t2, 'trou-propre'); k++) pas({ rotation: 1, avance: rig.get('feed') < -0.4 ? -0.3 : 0 });
+    return vu(t2, 'trou-propre') ? t - t2 : Infinity;
+  };
+  const [plein, reduit, coupe] = ['air', 'collar', null].map(nettoie);
+  verifier(coupe < 30 && reduit <= plein + DT && coupe <= plein + DT, `nettoyage : ${plein.toFixed(1)} s à l'air de forage, ${reduit.toFixed(1)} s à l'air de collier, ${coupe.toFixed(1)} s air coupé`);
   if (echecs === e0) console.log(`✓ trou qui se bloque : ${signes}, train coincé si rien n'est fait, nettoyé en ${net.toFixed(0)} s taillant décollé et tête en rotation seulement`);
 }
 

@@ -612,18 +612,23 @@ export const SCENARIOS = [
     // en tournant, trou nettoyé, reprise
     id: 'blocage', page: 241, icone: '🕳️',
     titre: e('Dégager un trou qui se bloque', 'Clear a hole that is blocking up'),
-    desc: e('Forage en cours. Un peu plus bas, la roche est fracturée : le trou va se bloquer. Surveiller les débris qui sortent du trou et la pression de rotation. Au premier signe : couper la percussion, reculer doucement l’avance en gardant la rotation, nettoyer le trou, puis reprendre (p. 239 à 241).',
-      'Drilling in progress. A little deeper, the rock is fractured: the hole is going to block up. Watch the cuttings coming out of the hole and the rotation pressure. At the first sign: stop the percussion, reverse the feed gently while keeping the rotation on, clean the hole, then resume (p. 239 to 241).'),
+    desc: e('Forage en cours. Un peu plus bas, la roche est fracturée : le trou va se bloquer. Surveiller les débris qui sortent du trou et la pression de rotation. Au premier signe : couper la percussion, réduire l’air, reculer doucement l’avance en gardant la rotation, nettoyer le trou, former un collet, puis reprendre (p. 239 à 241).',
+      'Drilling in progress. A little deeper, the rock is fractured: the hole is going to block up. Watch the cuttings coming out of the hole and the rotation pressure. At the first sign: stop the percussion, reduce the air, reverse the feed gently while keeping the rotation on, clean the hole, form a collar, then resume (p. 239 to 241).'),
     depart: 'forage-en-cours', console: 'pret', fracture: true,
     etapes: [
       // p. 240 : une hausse de la pression de rotation indique un blocage ; p. 241 : débris qui diminuent, inverser l'avance
       // et désactiver l'impact immédiatement (Drill Lock coupé, la percussion s'arrête : p. 233, étape 15)
       { t: e('Surveiller les débris et la pression de rotation. Débris qui diminuent, pression qui monte : désactiver Drill Lock tout de suite, la percussion s’arrête (p. 240, 241)', 'Watch the cuttings and the rotation pressure. Fewer cuttings, rising pressure: turn Drill Lock off at once, the percussion stops (p. 240, 241)'), ok: (c) => c.vu('blocage') && !c.s.lock, page: 241 },
+      // p. 241 : air de rinçage réduit quand le foret recule dans une roche fracturée, ou coupé. À pleine capacité, il détache la
+      // roche, forme une cavité et tasse le bouchon. Réduit : air de collier (p. 237) ; coupé : l'eau d'abord (p. 204, étape 3)
+      { t: e('Réduire l’air avant de reculer : Collar Air à la place de Drill Air, ou couper l’eau, puis l’air. À fond, l’air creuse la roche fracturée et tasse le bouchon (p. 241)', 'Reduce the air before reversing: Collar Air instead of Drill Air, or turn off the water, then the air. At full capacity, the air hollows out the fractured rock and packs the blockage (p. 241)'), ok: (c) => c.vu('blocage') && !c.s.air, page: 241 },
       // 15 cm : valeur du simulateur (le manuel n'en donne pas), au-delà du recul automatique de deux secondes
       { t: e('Reculer doucement l’avance en gardant la rotation : taillant décollé du fond de 15 cm ou plus (distance du simulateur, le manuel n’en donne pas)', 'Reverse the feed gently while keeping the rotation on: bit 15 cm or more off bottom (simulator distance, the manual gives none)'), ok: (c) => c.vu('trou-propre') || (c.e.hFond >= 0.15 && c.e.rpm > 5), page: 241 },
-      { t: e('Garder la rotation jusqu’à ce que les débris ressortent et que la pression de rotation retombe', 'Keep the rotation on until the cuttings come out again and the rotation pressure drops'), ok: (c) => c.vu('trou-propre'), page: 241 },
-      { t: e('Trou propre : redescendre lentement en tournant, jusqu’au contact ; la percussion reprend', 'Clean hole: feed back down slowly while rotating, until contact; the percussion starts again'), ok: (c) => c.vu('trou-propre') && c.e.percussion, page: 233 },
-      { t: e('Drill Lock, puis forer 20 cm (distance du simulateur) : les débris sortent, la pression de rotation reste basse', 'Drill Lock, then drill 20 cm (simulator distance): the cuttings come out, the rotation pressure stays low'), ok: (c) => c.vu('trou-propre') && c.s.lock && c.e.profondeur >= c.e.propre + 0.2, page: 145 },
+      { t: e('Garder la rotation jusqu’à ce que la pression de rotation retombe ; avec de l’air, les débris ressortent', 'Keep the rotation on until the rotation pressure drops; with air on, the cuttings come out again'), ok: (c) => c.vu('trou-propre'), page: 241 },
+      // p. 241 : former un collet au niveau de la roche fracturée, à l'air et à l'eau ; circuit de collier (faible impact) engagé
+      // (p. 237, 238). 5 cm et 20 cm : valeurs du simulateur
+      { t: e('Trou propre : former un collet dans la roche fracturée, à l’air de collier et à l’eau. Redescendre lentement en tournant et forer 5 cm (distance du simulateur ; p. 241)', 'Clean hole: form a collar in the fractured rock, with collar air and water. Feed back down slowly while rotating and drill 5 cm (simulator distance; p. 241)'), ok: (c) => c.vu('trou-propre') && c.s.collar && c.s.eau && c.e.percussion && c.e.profondeur >= c.e.propre + 0.05, page: 241 },
+      { t: e('Collet formé : air de forage (Drill Air) et Drill Lock, puis forer jusqu’à 20 cm sous le blocage (distance du simulateur) : les débris sortent, la pression de rotation reste basse', 'Collar formed: drill air (Drill Air) and Drill Lock, then drill to 20 cm below the blockage (simulator distance): the cuttings come out, the rotation pressure stays low'), ok: (c) => c.vu('trou-propre') && c.s.lock && c.e.profondeur >= c.e.propre + 0.2, page: 145 },
     ],
     fautes: [
       // 35 points, comme l'arrêt de fin de quart (« Replier ») : le train coincé, le scénario est à reprendre

@@ -159,6 +159,7 @@ const J = {
   tours: e('jusqu’à une rotation de 45 à 52 tr/min dans le bandeau', 'until the status bar reads 45 to 52 rpm'),
   decolle: e('taillant décollé du fond, sans arrêter la rotation', 'bit off bottom, without stopping the rotation'),
   nettoie: e('jusqu’à ce que les débris ressortent et que la pression de rotation retombe', 'until the cuttings come out again and the rotation pressure drops'),
+  collet: e('jusqu’au contact, puis 5 cm de roche : le collet se forme', 'until contact, then 5 cm of rock: the collar forms'),
   retenue: e('un petit coup : la charge du bandeau reste près de 10 500 N', 'one short push: the load in the status bar stays near 10,500 N'),
   range: e('jusqu’à ce que le marteau soit rangé dans le centreur', 'until the hammer is stored in the centralizer'),
   rentree: e('jusqu’en butée (élinde rentrée)', 'to the stop (stinger retracted)'),
@@ -234,6 +235,9 @@ const G_MANUEL = B('manual-drilling', true, { garde: true });
 const G_COLLIER = B('collar-air', true, { garde: true, fait: (c) => c.s.collar || c.s.air });
 const G_AIR = B('drill-air', true, { garde: true });
 const G_EAU = B('water', true, { garde: true });
+/** Roche fracturée (p. 241) : pas d'air de forage à fond pendant que le foret recule et que le trou se nettoie. */
+const G_AIR_REDUIT = B('collar-air', true, { garde: true, fait: (c) => !c.s.air,
+  note: e('Réduire l’air : à fond, il creuse la roche fracturée et tasse le bouchon (p. 241).', 'Reduce the air: at full capacity, it hollows out the fractured rock and packs the blockage (p. 241).') });
 const fore = (c) => c.vu('fin-course');
 /** Drill Lock tenu jusqu'en fin de course : coupé avant, il se remet. */
 const G_LOCK = TP(AVANT, 'drill-lock', { garde: true, fait: (c) => c.s.lock || fore(c) });
@@ -379,14 +383,15 @@ export const GUIDES = {
     [P(false)],
   ],
   // trou qui se bloque (p. 241). La bulle laisse d'abord l'apprenant voir les signes : elle ne montre Drill Lock qu'au bout
-  // de quelques secondes (bouchon à 30 %, train.js). Reculer et nettoyer avec ou sans air : rien d'imposé.
+  // de quelques secondes (bouchon à 30 %, train.js). Reculer et nettoyer à l'air de collier ; air déjà coupé : c'est permis.
   blocage: [
     [TP(AVANT, 'drill-lock', { garde: true, fait: (c) => c.s.lock || c.vu('blocage') }),
       B('drill-lock', false, { garde: true, fait: (c) => !c.s.lock || !(c.e.bouchon > 0.3),
         note: e('Les débris diminuent et la pression de rotation monte : le trou se bloque (p. 240, 241).', 'The cuttings decrease and the rotation pressure rises: the hole is blocking up (p. 240, 241).') })],
-    [A(['rotation-forward', 'feed-reverse'], { lent: true, jusqua: J.decolle })],
-    [A('rotation-forward', { jusqua: J.nettoie })],
-    [G_MANUEL, G_AIR, G_EAU, A(AVANT, { lent: true, jusqua: J.contact })],
+    [G_AIR_REDUIT],
+    [G_AIR_REDUIT, A(['rotation-forward', 'feed-reverse'], { lent: true, jusqua: J.decolle })],
+    [G_AIR_REDUIT, A('rotation-forward', { jusqua: J.nettoie })],
+    [G_MANUEL, B('collar-air', true, { garde: true }), G_EAU, A(AVANT, { lent: true, jusqua: J.collet })],
     [TP(AVANT, 'drill-lock', { garde: true }), R('R')],
   ],
   alarme: [
