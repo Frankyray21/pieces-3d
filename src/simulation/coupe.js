@@ -1878,7 +1878,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (Math.abs(p - (seq.p ?? -1)) > 0.0005) { seq.p = p; seqAvance.style.transform = `scaleX(${p.toFixed(4)})`; }
     const s = { dt: dtS, u, c, marque, gros: seq.gros, k: null, passe: 0.5, fore: false, rpm: 0, eau: 0, lecon: c.lecon ?? null, cam: null, pos: null, objX: null, eauTiges: null };
     if (c.vue === 'pieces') { // chapitre 1 : la bit de près, trois rangs, puis l'overshot sort l'inner tube
-      s.E = presenterEnsembles(u * T_ENSEMBLES, X_LANCE, (1.05 * base.hv * tanR) / tanV / 2);
+      s.E = presenterEnsembles(u * T_ENSEMBLES, X_LANCE, (1.05 * base.hv * tanR) / tanV / 2); if (seq.plat) s.E.loin = 0;
       s.bit = s.E.bit; s.rpm = 25 * s.E.tours;
       if (seq.bitVue && !s.bit) commencerFondu(); // (de la bit aux trois rangs, à l'autre bout du carottier : un fondu, pas un vol)
       seq.bitVue = s.bit;
@@ -1938,7 +1938,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const P = -trou.collet, w = avanceTrajet(c.objet, u, P + X_LANCE); // (trou montré, départs et arrivées : coupe-trajet.js)
       // caméra le long du tube : rel sous le bout de la lance ; large : tout le tube dans le cadre, objectif long (à plat)
       const lgT = -X_LANCE, etroit = 1 - Math.min(1, tanH / Math.tan(0.52)), suit = (x) => {
-        const q = cadrerSuivi(c.objet, u, { lg: lgT, lgTete: lgT - L_TUBE, ovHaut, ovBouche, cible: c.objet === 'ti' ? xBagueHaut() - X_LANCE : c.objet === 'tv' && TV.cat ? xBilleTV() - X_LANCE : null, tanR, tanV, tanH, etroit, l: vueL });
+        const q = cadrerSuivi(c.objet, u, { lg: lgT, lgTete: lgT - L_TUBE, ovHaut, ovBouche, cible: c.objet === 'ti' ? xBagueHaut() - X_LANCE : c.objet === 'tv' && TV.cat ? xBilleTV() - X_LANCE : null, tanR, tanV, tanH, etroit, l: vueL, plat: seq.plat });
         q.x = x + q.rel; return q;
       };
       s.pos = {};

@@ -191,19 +191,21 @@ const ETROIT = { ov: 0.6, ti: 0.4, tv: 0.4 };
 /** Caméra d'un trajet (coupe.js : sq.cam), selon l'écran : longer(), ses distances et sa perspective. ovHaut, ovBouche : du bout de
  *  la lance tenue au haut de l'overshot, et à sa bouche (unités) ; cible : du bout de la lance à ce qu'on regarde au départ, un peu à droite du
  *  milieu (la bague d'appui, la bille) ; tanR, tanV, tanH : demi-champs de l'objectif ; etroit : 0 à 1 ;
- *  l : largeur de la vue (px). Rend { rel (place visée sous le bout de la lance), d, reel, bas, face, zoom, fuite, juste }. */
-export function cadrerSuivi(objet, u, { lg, lgTete, ovHaut, ovBouche, cible, tanR, tanV, tanH, etroit, l }) {
+ *  l : largeur de la vue (px) ; plat : angle choisi à la main, gardé (la perspective ne vaut que pour l'angle prévu : la pièce entière
+ *  se montre à plat). Rend { rel (place visée sous le bout de la lance), d, reel, bas, face, zoom, fuite, juste }. */
+export function cadrerSuivi(objet, u, { lg, lgTete, ovHaut, ovBouche, cible, tanR, tanV, tanH, etroit, l, plat = false }) {
   let F = null;
-  if (objet === 'ti') F = cadreFuyant(-2.1, lg + 0.5, tanR, 1.475 + 0.1 * Math.max(0, 1 - tanR / 0.45)); // (le tube plein entier, plus couché que d'habitude : sa tête plus grande ; la flèche du câble reste dans le cadre)
-  else if (objet === 'ov') { // l'overshot entier, du bout de sa flèche au câble : il vient vers nous, le câble fuit vers le collet
+  if (!plat && objet === 'ti') F = cadreFuyant(-2.1, lg + 0.5, tanR, 1.475 + 0.1 * Math.max(0, 1 - tanR / 0.45)); // (le tube plein entier, plus couché que d'habitude : sa tête plus grande ; la flèche du câble reste dans le cadre)
+  else if (!plat && objet === 'ov') { // l'overshot entier, du bout de sa flèche au câble : il vient vers nous, le câble fuit vers le collet
     F = cadreFuyant(-ovBouche - 1.1, ovHaut + 0.8, tanR, 1.26 + 0.2 * etroit, 0.86);
     F.vise *= -1; F.dx *= -1;
   }
   const proche = (objet === 'ov' ? 0.8 : 1.25) * Math.max(0.72, Math.min(1, (1.8 * tanV) / tanR)); // (fenêtre très large : plus près, la tête y tient encore)
-  const dn = proche * Math.max(1, Math.tan(0.52) / tanH) ** ETROIT[objet], q = longer(objet, u, lg, lgTete, F?.vise, cible == null ? undefined : cible - Math.min(objet === 'tv' ? 0.95 : 0.8, (0.7 - 0.15 * etroit) * 2.8 * dn * tanR)), dG = Math.min(lg + 4, 0.034 * l) / 2 / tanR / 2.8;
+  const dn = proche * Math.max(1, Math.tan(0.52) / tanH) ** ETROIT[objet], q = longer(objet, u, lg, lgTete, plat && objet === 'ov' ? (ovBouche - ovHaut) / 2 : F?.vise, cible == null ? undefined : cible - Math.min(objet === 'tv' ? 0.95 : 0.8, (0.7 - 0.15 * etroit) * 2.8 * dn * tanR)), dG = Math.min(lg + 4, 0.034 * l) / 2 / tanR / 2.8;
+  const recul = plat && objet === 'ov' ? Math.max(1, (ovHaut + ovBouche + 1) / 2 / tanR / 2.8 / dn) ** q.fuite : 1; // (l'overshot entier, à plat)
   return {
-    rel: q.rel - (q.cable || 0) * (ovHaut + 0.35), d: Math.exp(mixage(Math.log(dn), Math.log(dG), q.large)), bas: q.bas, reel: F ? q.fuite : q.large, face: 0.3 * q.large,
-    zoom: objet === 'ti' ? 1 : mixage(1 + 2 * q.large, 1, F ? q.fuite : 0), fuite: F, juste: true, // (juste : la distance compte déjà la largeur de l'écran)
+    rel: q.rel - (q.cable || 0) * (ovHaut + 0.35), d: recul * Math.exp(mixage(Math.log(dn), Math.log(dG), q.large)), bas: q.bas, reel: F ? q.fuite : q.large, face: 0.3 * q.large,
+    zoom: objet === 'ti' && !plat ? 1 : mixage(1 + 2 * q.large, 1, F ? q.fuite : 0), fuite: F, juste: true, // (juste : la distance compte déjà la largeur de l'écran)
   };
 }
 
