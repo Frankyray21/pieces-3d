@@ -313,7 +313,7 @@ export function group(...children) {
 }
 
 export function box(w, h, d, material = 'red', { r = 0, pos, rot } = {}) {
-  const m = mesh(boxGeo(w, h, d, r), material);
+  const m = mesh(boxGeo(Math.abs(w), Math.abs(h), Math.abs(d), r), material);
   if (pos) at(m, pos, rot);
   return m;
 }
@@ -538,7 +538,11 @@ export function rod(a, b, r, material = 'steel', seg = 16) {
  * holes : trous ronds [x, y, r] ou découpes en polygone [[x, y], ...] (fente de tenon).
  */
 export function extrude(points, depth, material = 'red', { holes = [], bevel = 0, center = true } = {}) {
-  const shape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
+  const contour = points.map(([x, y]) => new THREE.Vector2(x, y));
+  // Contour donné dans le sens horaire : three.js ne remet alors pas les trous dans le bon sens, et leurs parois
+  // se verraient de l'envers.
+  if (THREE.ShapeUtils.isClockWise(contour)) contour.reverse();
+  const shape = new THREE.Shape(contour);
   holes.forEach((h) => {
     if (Array.isArray(h[0])) {
       shape.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
@@ -978,6 +982,7 @@ function axisWrapY(g, axis, pos) {
   outer.add(g);
   if (axis === 'x') g.rotation.z = -Math.PI / 2;
   else if (axis === 'z') g.rotation.x = Math.PI / 2;
+  else if (axis === '-z') g.rotation.x = -Math.PI / 2;
   else if (axis === '-y') g.rotation.x = Math.PI;
   else if (axis === '-x') g.rotation.z = Math.PI / 2;
   if (pos) outer.position.copy(V(pos));

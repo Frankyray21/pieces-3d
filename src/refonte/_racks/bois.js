@@ -79,7 +79,11 @@ function solution(a, b, da, db, det) {
  * Unité de longueur : u (mètres par unité, 1 po par défaut).
  */
 export class Tole {
-  constructor({ u = PO, px = 14, casse = 0.035, largeur = 1024 } = {}) { Object.assign(this, { u, px, casse, largeur, panneaux: [], tris: [] }); }
+  constructor({ u = PO, px = 14, casse = 0.035, largeur = 1024, tranche = null } = {}) {
+    Object.assign(this, { u, px, casse, largeur, panneaux: [], tris: [], tranche: null });
+    // tranche : longueur (unités) de la bande où se peignent les chants découpés, propre à la pièce (stries du laser).
+    if (tranche) this.panneaux.push(this.tranche = { x0: 0, x1: tranche, y0: 0, y1: 1, py: 24, trous: [], contour: rect(0, 0, tranche, 1), chant: true });
+  }
 
   /**
    * Panneau plan : contour et trous dans le plan (U, V), origine O ; la tôle va de 0 à ep le long de U × V.
@@ -99,10 +103,19 @@ export class Tole {
     for (const [a, b, c] of faces) {
       this.tris.push([pt(plat[a], ep), pt(plat[b], ep), pt(plat[c], ep)], [pt(plat[a], 0), pt(plat[c], 0), pt(plat[b], 0)]);
     }
-    const quad = (a, b, c, d) => this.tris.push([a, b, c], [a, c, d]);
+    const quad = (a, b, c, d) => this.tris.push([a, b, c], [a, c, d]), ch = this.tranche;
     boucles.forEach((p, k) => p.forEach((a, i) => {
       if (plis[k][i]) return;
       const j = (i + 1) % p.length, b = p[j], A = dedans[k][i], B = dedans[k][j];
+      if (ch) {
+        // Chant : place au hasard dans la bande, chanfreins sur ses deux rives.
+        const l = Math.min(ch.x1, Math.hypot(b[0] - a[0], b[1] - a[1])), s0 = (ch.x1 - l) * alea(this.tris.length, 8);
+        const q = (m, w, t, s) => ({ ...pt(m, w), pan: ch, t: [s0 + s, t] });
+        quad(q(A, 0, 0, 0), q(B, 0, 0, l), q(b, casse, 0.2, l), q(a, casse, 0.2, 0));
+        quad(q(a, casse, 0.2, 0), q(b, casse, 0.2, l), q(b, ep - casse, 0.8, l), q(a, ep - casse, 0.8, 0));
+        quad(q(a, ep - casse, 0.8, 0), q(b, ep - casse, 0.8, l), q(B, ep, 1, l), q(A, ep, 1, 0));
+        return;
+      }
       quad(pt(A, 0), pt(B, 0), pt(b, casse), pt(a, casse));
       quad(pt(a, casse), pt(b, casse), pt(b, ep - casse), pt(a, ep - casse));
       quad(pt(a, ep - casse), pt(b, ep - casse), pt(B, ep), pt(A, ep));
@@ -133,7 +146,7 @@ export class Tole {
     const marge = 6, W = this.largeur;
     let x = 0, y = 0, h = 0;
     for (const p of [...this.panneaux].sort((a, b) => (b.y1 - b.y0) - (a.y1 - a.y0))) {
-      const l = Math.ceil((p.x1 - p.x0) * this.px), k = Math.ceil((p.y1 - p.y0) * this.px);
+      const l = Math.ceil((p.x1 - p.x0) * this.px), k = Math.ceil((p.y1 - p.y0) * (p.py || this.px));
       p.w = l; p.h = k;
       if (x + l + 2 * marge > W) { x = 0; y += h; h = 0; }
       p.ax = x + marge; p.ay = y + marge; x += l + 2 * marge; h = Math.max(h, k + 2 * marge);
@@ -144,7 +157,7 @@ export class Tole {
     for (const t of this.tris) for (const s of t) {
       P.set([s.p.x * this.u, s.p.y * this.u, s.p.z * this.u], i * 3);
       const q = s.pan;
-      T.set([(q.ax + (s.t[0] - q.x0) * this.px) / W, 1 - (q.ay + (q.y1 - s.t[1]) * this.px) / this.H], i * 2);
+      T.set([(q.ax + (s.t[0] - q.x0) * this.px) / W, 1 - (q.ay + (q.y1 - s.t[1]) * (q.py || this.px)) / this.H], i * 2);
       i++;
     }
     const g = new THREE.BufferGeometry();
@@ -159,7 +172,7 @@ export class Tole {
   cartes(fond) {
     const c = toile(this.largeur, this.H), m = toile(this.largeur, this.H), x = c.getContext('2d'), y = m.getContext('2d');
     this.panneaux.forEach((p, k) => {
-      for (const t of [x, y]) { t.save(); t.beginPath(); t.rect(p.ax - 6, p.ay - 6, p.w + 12, p.h + 12); t.clip(); t.translate(p.ax, p.ay + p.h); t.scale(this.px, -this.px); t.translate(-p.x0, -p.y0); }
+      for (const t of [x, y]) { t.save(); t.beginPath(); t.rect(p.ax - 6, p.ay - 6, p.w + 12, p.h + 12); t.clip(); t.translate(p.ax, p.ay + p.h); t.scale(this.px, -(p.py || this.px)); t.translate(-p.x0, -p.y0); }
       const pin = new Pinceau(x, y, p, k * 13.7 + this.H);
       fond(pin, p);
       p.peint?.(pin, p);
@@ -171,40 +184,37 @@ export class Tole {
 }
 
 // ------------------------------------------------------------------ saleté au pinceau
-let TACHES = null;
-/** Taches de boue séchée et de poussière : petites images à bords déchiquetés, dessinées une fois. */
-function taches() {
-  return (TACHES ??= [0, 1, 2, 3, 4, 5].map((g) => [[104, 96, 85], [0, 240, 20]].map((col) => {
-    const n = 96, c = toile(n, n), t = c.getContext('2d'), im = t.createImageData(n, n);
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      const x = i / n * 2 - 1, y = j / n * 2 - 1, r = Math.hypot(x, y), b = nuage(i / 13 + g * 31, j / 13 + g * 7, 4), f = bruit(i / 1.7 + g * 9, j / 1.7);
-      const a = rampe(0, 0.55, 1 - r - 0.9 * (1 - b) + 0.12) * (0.55 + 0.45 * f), k = (j * n + i) * 4;
-      im.data[k] = col[0]; im.data[k + 1] = col[1]; im.data[k + 2] = col[2]; im.data[k + 3] = 255 * a;
-    }
-    t.putImageData(im, 0, 0);
-    return c;
-  })));
-}
 /** Pinceau d'un panneau : dessine en même temps la couleur et la carte rugosité / métal (unités du panneau). */
 export class Pinceau {
   constructor(x, y, pan, graine) { Object.assign(this, { x, y, pan, r: suite(graine) }); }
 
-  tache(cx, cy, d, a, d2 = d) {
-    const [c, m] = taches()[Math.floor(this.r() * 6)], t = this.r() * 6.28;
-    for (const [q, im] of [[this.x, c], [this.y, m]]) { q.save(); q.globalAlpha = a; q.translate(cx, cy); if (d === d2) q.rotate(t); q.drawImage(im, -d / 2, -d2 / 2, d, d2); q.restore(); }
-  }
-  /** Saleté retenue le long d'une ligne (pli, soudure, bas de tôle) : dense contre elle, rare à la distance l. */
-  bord([x0, y0], [x1, y1], l = 1.5, force = 0.4, cote = 1) {
-    const L = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(L / (l * 0.08)), nx = (-(y1 - y0) / L) * cote, ny = ((x1 - x0) / L) * cote;
-    for (let i = 0; i < n; i++) {
-      const s = this.r(), e = l * this.r() ** 2.6, f = 0.35 + 0.65 * bruit(s * L * 0.22 + this.pan.x0 + 31, y0 + x0);
-      this.tache(x0 + (x1 - x0) * s + nx * e, y0 + (y1 - y0) * s + ny * e, l * this.r(0.25, 1.05), force * f * this.r(0.4, 1));
+  /** Pose un voile calculé pixel par pixel : f(s, d) → opacité (s le long de U, d le long de V, unités du panneau). */
+  voile(O, U, V, L, l, f, coul = [139, 131, 119], res = 11) {
+    const w = Math.max(2, Math.min(1400, Math.round(L * res))), h = Math.max(2, Math.round(l * res));
+    for (const [q, c] of [[this.x, coul], [this.y, [0, 235, 70]]]) {
+      const t = toile(w, h), k = t.getContext('2d'), im = k.createImageData(w, h);
+      for (let j = 0, n = 0; j < h; j++) for (let i = 0; i < w; i++, n += 4) { im.data[n] = c[0]; im.data[n + 1] = c[1]; im.data[n + 2] = c[2]; im.data[n + 3] = 255 * Math.min(0.9, Math.max(0, f(((i + 0.5) / w) * L, ((j + 0.5) / h) * l))); }
+      k.putImageData(im, 0, 0);
+      q.save(); q.transform(U[0], U[1], V[0], V[1], O[0], O[1]); q.drawImage(t, 0, 0, L, l); q.restore();
     }
   }
-  /** Voile et taches éparses sur tout le panneau. */
-  semis(n, d0, d1, a) { const p = this.pan; for (let i = 0; i < n; i++) this.tache(this.r(p.x0, p.x1), this.r(p.y0, p.y1), this.r(d0, d1), a * this.r(0.3, 1)); }
-  /** Coulures d'eau sale, vers le bas (−y). */
-  coulures(n, y, l, a, x0 = this.pan.x0, x1 = this.pan.x1) { for (let i = 0; i < n; i++) { const h = l * this.r(0.4, 1.2); this.tache(this.r(x0, x1), y - h / 2, this.r(0.25, 0.8), a * this.r(0.4, 1), h); } }
+  /** Poussière retenue le long d'une ligne (pli, soudure, bas de tôle) : filet serré contre elle, puis voile qui s'éteint en l. */
+  bord([x0, y0], [x1, y1], l = 1.5, force = 0.4, cote = 1) {
+    const L = Math.hypot(x1 - x0, y1 - y0), U = [(x1 - x0) / L, (y1 - y0) / L], V = [-U[1] * cote, U[0] * cote], g = this.r(0, 200);
+    this.voile([x0, y0], U, V, L, l * 1.6, (s, d) => {
+      const n = nuage(s * 0.11 + g, d * 0.16 + g, 5), haut = l * (0.2 + 0.75 * n), gr = 0.72 + 0.56 * bruit(s * 4.7 + g, d * 4.3);
+      return 1.6 * force * gr * (0.8 * Math.exp(-((d / haut) ** 1.5)) + 0.55 * Math.exp(-d / 0.14) * (0.4 + n)) * rampe(0, 0.6, Math.min(s, L - s) + 0.25);
+    });
+  }
+  /** Poussière d'un dessus : voile mince, chassé par plages dans le sens où l'on essuie (u). */
+  poussiere(force) {
+    const p = this.pan, g = this.r(0, 200);
+    this.voile([p.x0, p.y0], [1, 0], [0, 1], p.x1 - p.x0, p.y1 - p.y0, (s, d) => force * rampe(0.3, 0.8, nuage(s * 0.03 + g, d * 0.3, 5)) * (0.65 + 0.7 * bruit(s * 3.1, d * 3.7 + g)), [150, 143, 132], 7);
+  }
+  /** Coulures d'eau sale sous un bord y : filets minces qui s'éteignent vers le bas (−y). */
+  coulures(n, y, l, a, x0 = this.pan.x0, x1 = this.pan.x1) {
+    for (let i = 0; i < n; i++) { const h = l * this.r(0.3, 1.2), e = this.r(0.12, 0.45), g = this.r(0, 99), f = a * this.r(0.35, 1); this.voile([this.r(x0, x1), y], [1, 0], [0, -1], e, h, (s, d) => f * Math.sin((Math.PI * s) / e) * (1 - d / h) * (0.5 + bruit(d * 0.6, g)), [120, 113, 102], 14); }
+  }
   /** Éraflures fines, claires ou sombres. */
   eraflures(n, lmax, couleurs, ang = null) {
     const p = this.pan, t = this.x;
@@ -224,17 +234,23 @@ function lamine() {
   const faire = (fn) => { const c = toile(1024, 512); peindre(c.getContext('2d'), 0, 0, 1024, 512, fn); return c; };
   const f = (u, v) => 0.4 * bruit(u * 3, v * 256) + 0.3 * bruit(u * 5 + 40, v * 170 + 3) + 0.3 * bruit(u * 9, v * 256 + 77);
   return (LAMINE = [
-    faire((u, v) => { const l = 238 + 7 * (f(u, v) - 0.5) + 12 * (nuage(u * 5, v * 3 + 50, 4) - 0.5) + 5 * (alea(u * 999, v * 777) - 0.5); return [l, l + 1, l + 2.5]; }),
-    faire((u, v) => { const n = nuage(u * 6 + 90, v * 4, 4); return [0, 118 + 22 * (f(u, v) - 0.5) + 46 * (n - 0.5), 200]; }),
+    faire((u, v) => { const l = 209 + 15 * (f(u, v) - 0.5) + 5 * (alea(u * 999, v * 777) - 0.5); return [l, l + 1, l + 2]; }),
+    faire((u, v) => [0, 108 + 26 * (f(u, v) - 0.5), 240]),
   ]);
 }
 /** Fond d'une tôle d'aluminium nu : laminage, éraflures de service, traces de mains à peine visibles. */
 export function fondAlu(pin, pan) {
+  if (pan.chant) {
+    // Chant coupé au laser : stries serrées dans l'épaisseur, plus mat que la face ; rives ébavurées, brillantes.
+    for (let i = 0, n = (pan.x1 - pan.x0) * 16; i < n; i++) { const g = Math.round(150 + 52 * alea(i, 3)), x = pan.x0 + i / 16; pin.x.fillStyle = `rgb(${g},${g},${g + 2})`; pin.x.fillRect(x, 0, 1 / 15, 1); pin.y.fillStyle = `rgb(0,${150 + 40 * alea(i, 4)},215)`; pin.y.fillRect(x, 0, 1 / 15, 1); }
+    pin.x.fillStyle = '#eceeef'; pin.y.fillStyle = 'rgb(0,70,250)';
+    for (const y of [-0.3, 0.84]) for (const t of [pin.x, pin.y]) t.fillRect(pan.x0 - 1, y, pan.x1 - pan.x0 + 2, 0.46);
+    return;
+  }
   const l = lamine(), e = 1 / 14, ox = pin.r() * 200, oy = pin.r() * 200;
   [pin.x, pin.y].forEach((t, k) => { const m = t.createPattern(l[k], 'repeat'); m.setTransform(new DOMMatrix([e, 0, 0, e, ox, oy])); t.fillStyle = m; t.fillRect(pan.x0 - 1, pan.y0 - 1, pan.x1 - pan.x0 + 2, pan.y1 - pan.y0 + 2); });
   const A = (pan.x1 - pan.x0) * (pan.y1 - pan.y0);
   pin.eraflures(A * 0.12, 5, ['#fff', '#f4f6f8', '#8d9092']);
-  pin.semis(A * 0.03, 0.4, 1.6, 0.16);
 }
 
 // ------------------------------------------------------------------ bois débité
@@ -242,18 +258,20 @@ export function fondAlu(pin, pan) {
  * Bois d'une pièce prise dans un tronc : fn(x, y, z) → [r, g, b], z le long du fil (cotes en mm). Cernes : cylindres
  * autour d'un cœur à la distance donnée, qui ondulent un peu ; bois de printemps pâle, trait de bois d'été.
  */
-export function essence(g, { cerne = 2.4, coeur = 60, pale = [231, 204, 160], ete = [188, 134, 78], angle = alea(g, 1) * 6.28, noeud = null, bleui = 0, printemps = 0.35 } = {}) {
+export function essence(g, { cerne = 2.4, coeur = 60, pale = [231, 204, 160], ete = [188, 134, 78], angle = alea(g, 1) * 6.28, noeud = null, bleui = 0, printemps = 0.35, onde = 1.1, pas = 0.03 } = {}) {
   const cx = Math.cos(angle) * coeur, cy = Math.sin(angle) * coeur, o = g * 13.7;
   const { z: nz = 0, a: na = 0, r: nr = 2.5, de = 0 } = noeud || {}; // nœud : cote le long du fil, direction depuis le cœur, rayon, départ (mm)
   return (x, y, z, bout = false) => {
     let dx = x - cx + 1.6 * (bruit(z * 0.012 + o, 3) - 0.5) * coeur * 0.05, dy = y - cy + 1.6 * (bruit(z * 0.012 + o, 9) - 0.5) * coeur * 0.05;
-    let r = Math.hypot(dx, dy) + 1.1 * (bruit(z * 0.03 + o, (x + y) * 0.1 + 5) - 0.5), n = 0;
+    let r = Math.hypot(dx, dy) + onde * (bruit(z * pas + o, (x + y) * 0.1 + 5) - 0.5), n = 0;
     if (noeud) {
       const t = dx * -Math.sin(na) + dy * Math.cos(na), q = Math.hypot(t, z - nz), s = dx * Math.cos(na) + dy * Math.sin(na);
       if (s > 0) { r += cerne * 1.7 * Math.exp(-((q / (nr * 2.1)) ** 2)); n = (1 - rampe(nr * 0.75, nr, q)) * (de ? rampe(de, de + 5, s) : 1); if (n > 0) r = r * (1 - n) + q * 1.3 * n; }
     }
     const t = r / cerne + 0.5 * bruit(r / cerne * 0.7, o), f = t - Math.floor(t), force = 0.55 + 0.6 * alea(Math.floor(t), g);
-    let e = rampe(printemps, 0.86, f) * (1 - rampe(0.93, 1, f)) * force;
+    // Bois d'été : trait mince fondu des deux côtés (un dégradé d'un seul côté se lisait comme une cannelure).
+    const ce = Math.floor(t), lt = (1 - printemps) * (0.16 + 0.16 * alea(ce, g + 3));
+    let e = Math.exp(-(((f - 0.5) / lt) ** 2)) * force;
     const a = Math.atan2(dy, dx) * coeur;
     // Fibres : décalées d'une veine à l'autre, pour qu'aucune ligne ne se voie en travers du fil.
     const k1 = (x + y * 1.3) * 6 + o, k2 = (x - y) * 2.3 + o, d1 = 40 * bruit(k1 * 0.37, o), d2 = 40 * bruit(k2 * 0.41, o + 9);

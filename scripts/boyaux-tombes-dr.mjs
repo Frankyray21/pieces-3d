@@ -91,7 +91,7 @@ function obstacles(objets) {
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), centre = new THREE.Vector3();
   const demi = (C / 2) * Math.sqrt(3) + MARGE;
   for (const obj of objets) obj.traverse((o) => {
-    if (!o.isMesh) return;
+    if (!o.isMesh || o.userData.grosCable) return;
     const p = o.geometry.attributes.position, ix = o.geometry.index, N = (ix ? ix.count : p.count) / 3;
     for (let t = 0; t < N; t++) {
       [a, b, c].forEach((v, k) => v.fromBufferAttribute(p, ix ? ix.getX(3 * t + k) : 3 * t + k).applyMatrix4(o.matrixWorld));

@@ -5,15 +5,20 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mat } from '../../viewer/materials.js';
-import { salir } from '../../models/plancher-dd/matieres.js';
-import { Tole, PO, arc, rect, rectRond, rond, fente } from '../_racks/bois.js';
+import { cordon, matiere as peinture, appreter } from '../_racks/acier.js';
+import { Tole, NAVIGATEUR, bruit, rampe, toile, texture, PO, arc, rect, rectRond, rond, fente } from '../_racks/bois.js';
 import { bille, rayon, DIAM } from './billes.js';
 
 const L = 56.5, H = 54.5, CX = L / 2, CZ = H / 2, Y_TRAV = 24, Y_POCH = 28, Y_HAUT = 32, Y_PLAQUE = 24.875;
-const PILE = Y_PLAQUE - 3 * DIAM; // dessous de la pile : elle dépasse sous le bout des pattes
+// Le rack repose sur la pile par le bas de ses deux tôles d'appui (23,02 po) et, à un cheveu près, par ses tubes de travers
+// (24 po) : aucun rondin n'entre dans l'acier. Le dessin du plan fait monter les rondins jusqu'à la plaque perforée, à
+// travers le plancher des tubes de travers ; un tube fermé ne le permet pas.
+const PILE = -5.8; // dessous de la pile, réglé sur le rondin le plus haut : elle dépasse sous le bout des pattes
 const FIL = 0.17, SOL = PILE - 5.6 * FIL; // la chaîne passe sous la pile
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], mZ = [0, 0, -1];
-const ROUGE = 'red', JAUNE = 'yellow';
+const PATINE = { arete: 0.001, eclats: 0.2, eraflures: 0.6, poussiere: 0.3, crasse: 0.26, f: 3, fond: 0x7a736d, fondMetal: 0.45, fondRugosite: 0.5, terre: 0x8d867b };
+const ROUGE = peinture('rouge-rack-bois', 'red', { color: 0xa3191c, roughness: 0.6, clearcoat: 0.2 }, 'paint', { fine: 0.02 }, PATINE);
+const JAUNE = peinture('jaune-tendeur', 'yellow', { color: 0xcfa41a, roughness: 0.52, clearcoat: 0.25 }, 'paint', null, { ...PATINE, arete: 0.0004, f: 7, eclats: 0.1, poussiere: 0.16 });
 const pos = (x, y, z) => [(x - CX) * PO, (y - SOL) * PO, (z - CZ) * PO];
 
 /** Tôle ou tube : profil dans un plan, extrudé d'une longueur ; plan 'x' = (−z, y), 'z' = (x, y), 'y' = (x, −z). */
@@ -28,9 +33,34 @@ function piece(S, faire, soudures = []) {
   const g = t.geometrie(0.6), o = new THREE.Mesh(g, mat(ROUGE));
   g.translate(-CX * PO, -SOL * PO, -CZ * PO);
   if (!soudures.length) return S.group(o);
-  const c = S.merged(soudures.map(([ligne, e = 0.25]) => S.weld(ligne.map((p) => pos(...p)), e * PO, ROUGE)), ROUGE);
-  c.geometry.userData.edgeAngle = 85;
+  // Cordons à la main : [ligne, jambe, u, v] ; u, v : directions des deux faces ; sinon, filet posé sur l'arête.
+  const c = S.merged(soudures.flatMap(([ligne, e = 0.25, u = null, v = null]) => {
+    const P = ligne.map(([x, y, z]) => [x - CX, y - SOL, z - CZ]);
+    return u ? [cordon(P, u, v, e, ROUGE, { pas: 0.45, bombe: 0.16 })] : [S.weld(P.map((p) => p.map((q) => q * PO)), e * PO, ROUGE)];
+  }), ROUGE);
+  c.geometry.userData.edgeAngle = 180; c.userData.noEdges = true; c.name = 'cordons';
   return S.group(o, c);
+}
+/** Peinture partie sous les fourches : traînées d'acier frotté, denses à la bouche du tube, posées sur son plancher. */
+const FROTTE = new Map();
+function frottement(S, k, l, L, y, x, z, long) {
+  if (!FROTTE.has(k)) {
+    let map = null;
+    if (NAVIGATEUR) {
+      const w = 160, h = 1100, c = toile(w, h), t = c.getContext('2d'), im = t.createImageData(w, h);
+      for (let j = 0, n = 0; j < h; j++) for (let i = 0; i < w; i++, n += 4) {
+        const u = i / w * 7, v = j / h * L, b = Math.min(v, L - v), f = 0.5 * bruit(u * 5 + k * 9, v * 0.09 + k) + 0.3 * bruit(u * 13, v * 0.2 + 7) + 0.2 * bruit(u * 2 + 30, v * 0.5), g = 0.75 + 0.5 * bruit(u * 17, v * 0.4);
+        im.data[n] = 128 * g; im.data[n + 1] = 122 * g; im.data[n + 2] = 116 * g; im.data[n + 3] = 235 * rampe(0.6 - 0.2 * Math.exp(-b / 9), 0.72 - 0.16 * Math.exp(-b / 9), f) * rampe(0, 0.8, Math.min(u, 7 - u));
+      }
+      t.putImageData(im, 0, 0); map = texture(c);
+    }
+    const m = new THREE.MeshStandardMaterial({ map, transparent: true, metalness: 0.55, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false });
+    m.name = `frottement-${k}`; FROTTE.set(k, m);
+  }
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(l * PO, L * PO), FROTTE.get(k));
+  o.rotation.set(-Math.PI / 2, 0, long ? 0 : Math.PI / 2);
+  o.position.set(...pos(x, y, z)); o.userData.noEdges = true; o.name = 'frottement';
+  return o;
 }
 const tubeRect = (a, b, c, d, r = 0.5, ep = 0.25) => [rectRond(a, b, c, d, r, 4), [rectRond(a + ep, b + ep, c - ep, d - ep, Math.max(0.08, r - ep), 4)]];
 /** Côté droit (c > 0) : miroir en x ; bout arrière (b > 0) : miroir en z. */
@@ -42,12 +72,14 @@ function pochette(S, c) {
   // Tôle d'appui : 38 1/2 × 6 1/2 po, entaillée au droit des deux tubes de travers (coupe A-A).
   const appui = [[11, 24.02], [8.9, 24.02], ...arc(8.9, 23.92, 0.9, 180, 270, 4).map(([z, y]) => [z, y]), [45.6, 23.02], ...arc(45.6, 23.92, 0.9, 270, 360, 4), [43.5, 24.02], [43.5, 28.02], [46.5, 28.02], ...arc(45.6, 28.6, 0.9, 0, 90, 4), ...arc(8.9, 28.6, 0.9, 90, 180, 4), [8, 28.02], [11, 28.02]];
   const s = [];
-  for (const z0 of [3, 43.5]) for (const x of [xs[0], xs[1]]) s.push([[[x, 28.03, z0 + 0.2], [x, 28.03, z0 + 7.8]]]);
-  for (const z of [12, 25.2, 38.5]) s.push([[[xe, 29.45, z], [xe, 29.45, z + 4]], 0.2]);
-  return piece(S, (t) => {
+  for (const z0 of [3, 43.5]) for (const [x, q] of [[xs[0], -1], [xs[1], 1]]) s.push([[[x, 28, z0 + 0.2], [x, 28, z0 + 7.8]], 0.3, [q, 0, 0], Y]);
+  for (const z of [12, 25.2, 38.5]) s.push([[[xi, 29.5, z], [xi, 29.5, z + 4]], 0.22, [Math.sign(xe - xi), 0, 0], Y]);
+  const g = piece(S, (t) => {
     corps(t, 'z', ...((p) => [p[0], 0, H, p[1]])(tubeRect(xs[0], Y_POCH, xs[1], Y_HAUT)));
     corps(t, 'x', appui, Math.min(xi, xe), Math.max(xi, xe));
   }, s);
+  g.add(frottement(S, c < 0 ? 0 : 1, 6.9, H, Y_POCH + 0.262, m(6.8125), CZ, true));
+  return g;
 }
 
 // ------------------------------------------------------------------ 2 : PATTE ASS
@@ -78,11 +110,13 @@ function patte(S, c, b) {
 function travers(S, b) {
   const [z0, z1] = b < 0 ? [3, 11] : [43.5, 51.5], s = [];
   for (const x of [0.22, 0.78, L - 0.78, L - 0.22]) s.push([[[x, 24.3, z0], [x, 27.7, z0], [x, 28, z0 + 0.3], [x, 28, z1 - 0.3], [x, 27.7, z1], [x, 24.3, z1], [x, 24, z1 - 0.3], [x, 24, z0 + 0.3], [x, 24.3, z0]], 0.2]);
-  return piece(S, (t) => {
+  const g = piece(S, (t) => {
     corps(t, 'x', ...((p) => [p[0], 0, L, p[1]])(tubeRect(z0, Y_TRAV, z1, Y_POCH)));
     const trou = [rectRond(z0 - 0.01, 23.99, z1 + 0.01, 28.01, 0.5, 4)];
     for (const [a, d] of [[0.25, 0.75], [L - 0.75, L - 0.25]]) corps(t, 'x', rectRond(z0 - 1, 23, z1 + 1, 29, 0.9, 5), a, d, trou);
   }, s);
+  g.add(frottement(S, b < 0 ? 2 : 3, 6.9, L, Y_TRAV + 0.262, CX, (z0 + z1) / 2, false));
+  return g;
 }
 
 // ------------------------------------------------------------------ 4 et 5 : croisillons à 70°, arrêtés à 4 po du bout des pattes
@@ -111,11 +145,12 @@ function perforee(S) {
   const f = [];
   for (let i = 0; i < 17; i++) { const n = i % 2 ? 8 : 7; for (let j = 0; j < n; j++) f.push(fente(CX + (i - 8) * 1.945, CZ + (j - (n - 1) / 2) * 3.89, 2.25, 0.8, true, 6)); }
   const s = [];
-  for (const z of [11, 43.5]) for (const x of [13, 24, 35, 41]) s.push([[[x, 25.28, z], [x + 2.5, 25.28, z]], 0.2]);
+  for (const z of [11, 43.5]) for (const x of [13, 24, 35, 41]) s.push([[[x, 25.25, z], [x + 2.5, 25.25, z]], 0.2, [0, 0, z < CZ ? 1 : -1], Y]);
   return piece(S, (t) => corps(t, 'y', rect(11.07, 11, L - 11.07, 43.5), Y_PLAQUE, Y_PLAQUE + 0.375, f), s);
 }
 
 // ------------------------------------------------------------------ 7 : bois
+// Hauteur de la pile : le rondin le plus haut touche l'acier, les autres restent un peu dessous.
 const PILES = new Map();
 function placer(i) {
   const col = i % 5, rang = Math.floor(i / 5), r = (n) => 5 - 0.5 * (4.99 - rayon(n, 0, 0));
@@ -181,7 +216,7 @@ function trajet() {
   for (let k = 0; k <= 9; k++) { const t = -Math.PI / 2 + ((b + Math.PI / 2) * k) / 9; pts.push([d[0] + R * Math.cos(t), d[1] + R * Math.sin(t)]); }
   return [...pts, DROITE];
 }
-/** 13 : tendeur à cliquet : œil, deux vis, corps, roue à cliquet et levier rabattu ; puis sa chaîne. */
+/** 13 : tendeur à cliquet : œil, deux vis, corps, roue à cliquet et levier sorti ; puis sa chaîne. */
 function tendeur(S, b) {
   const oeil = (y) => { const t = new THREE.TorusGeometry(0.6, 0.24, 10, 22); t.rotateY(Math.PI / 2); t.translate(0, y, 0); return t; };
   const vis = (y0, y1) => { const t = [], n = Math.round((y1 - y0) / 0.2), p = [new THREE.Vector2(0.01, y0)]; for (let k = 0; k <= n; k++) { const y = y0 + ((y1 - y0) * k) / n; p.push(new THREE.Vector2(k % 2 ? 0.44 : 0.36, y)); } p.push(new THREE.Vector2(0.01, y1)); t.push(new THREE.LatheGeometry(p, 18)); return t; };
@@ -190,19 +225,18 @@ function tendeur(S, b) {
   // Roue à rochet entre les deux flasques du levier.
   const dents = []; for (let k = 0; k < 14; k++) { const a = (k / 14) * 2 * Math.PI; dents.push([1.22 * Math.cos(a), 1.22 * Math.sin(a)], [1.0 * Math.cos(a + 0.12), 1.0 * Math.sin(a + 0.12)]); }
   const extr = (p, h, r = 0.03) => new THREE.ExtrudeGeometry(new THREE.Shape(p.map((v) => new THREE.Vector2(...v))), { depth: h - 2 * r, bevelEnabled: true, bevelSize: r, bevelThickness: r, bevelOffset: -r, bevelSegments: 1 }).translate(0, 0, -h / 2 + r);
-  const roue = extr(dents, 0.5).rotateX(Math.PI / 2).translate(0, y(21.3), 0);
-  const flasque = [21.68, 20.92].map((v) => extr([...arc(0, 0, 1.36, -120, 120, 14), [-1.9, 0.62], [-1.9, -0.62]], 0.2).rotateX(Math.PI / 2).translate(0, y(v), 0));
-  // Levier rabattu le long du corps, vers le bas, embout élargi.
-  const levier = extr([[-0.62, 0.35], [-0.42, -6], [-0.36, -11.6], [-0.42, -13.4], ...arc(0, -13.6, 0.44, 180, 360, 8), [0.42, -13.4], [0.36, -11.6], [0.42, -6], [0.62, 0.35]], 0.42, 0.09).translate(0, y(21.3), -1.95);
-  const chape = extr([[-1.62, 0.5], [-2.16, 0.5], [-2.16, -0.6], [-1.62, -0.6]], 1.1, 0.06).rotateY(-Math.PI / 2).translate(0, y(21.3), 0).rotateY(0);
-  const cliquet = extr([[0.9, 0.3], [1.5, 0.42], [1.75, 0.1], [1.5, -0.25], [1.15, -0.2]], 0.42).rotateX(Math.PI / 2).translate(-0.1, y(21.3), 0);
-  const axeL = new THREE.CylinderGeometry(0.17, 0.17, 1.3, 14).translate(1.42, y(21.3), 0);
+  const roue = extr(dents, 0.86).rotateX(Math.PI / 2).translate(0, y(21.3), 0);
+  // Levier du plan (page 2, vue de face), sorti à l'équerre vers l'extérieur : large au cliquet, il s'effile jusqu'à 12 1/2 po
+  // de l'axe ; 1 3/8 po de haut ; ses deux flasques prennent la roue.
+  const fuseau = (e) => [[-1.5, 1.24 - e], [-2.6, 1.08 - e], [-5, 0.86 - e], [-12.35, 0.5 - e], [-12.5, 0.36 - e], [-12.5, -0.36 + e], [-12.35, -0.5 + e], [-5, -0.86 + e], [-2.6, -1.08 + e], [-1.5, -1.24 + e]];
+  const levier = extr(fuseau(0.09), 0.96, 0.05).rotateX(Math.PI / 2).translate(0, y(21.3), 0);
+  const peau = [21.9, 20.7].map((v) => extr([...arc(0, 0, 1.36, -114, 114, 16), ...fuseau(0)], 0.2, 0.05).rotateX(Math.PI / 2).translate(0, y(v), 0));
+  const cliquet = extr([[0.9, 0.3], [1.5, 0.42], [1.75, 0.1], [1.5, -0.25], [1.15, -0.2]], 0.7).rotateX(Math.PI / 2).translate(-0.1, y(21.3), 0);
   const mail = [maillon(1.35, 0.23, 1.5, 24, 8).translate(0, y(10.65), 0)];
   const g = S.group(
-    ferronnerie([corpsT, roue, ...[...flasque, levier, chape].map((q) => q), cliquet, oeil(y(30.95)), oeil(y(11.85)), ...mail, ...crochet().map((q) => q.rotateY(Math.PI).translate(0.12, y(8.95), 0))], JAUNE),
-    ferronnerie([...vis(y(26.1), y(30.35)), ...vis(y(12.4), y(16.5)), axeL], 'zinc'),
+    ferronnerie([corpsT, roue, levier, ...peau, cliquet, oeil(y(30.95)), oeil(y(11.85)), ...mail, ...crochet().map((q) => q.rotateY(Math.PI).translate(0.12, y(8.95), 0))], JAUNE),
+    ferronnerie([...vis(y(26.1), y(30.35)), ...vis(y(12.4), y(16.5))], 'zinc'),
   );
-  g.children.forEach((m) => { m.rotation.y = b > 0 ? Math.PI : 0; }); // levier vers l'extérieur des bouts
   // Suspendu à la manille, à peine tiré vers la chaîne.
   g.position.set(...pos(LUG.x - 0.05, LUG.y, mz(b)(0.5)));
   return S.group(g, chaine(trajet(), mz(b)(0.5)));
@@ -217,7 +251,7 @@ function crochetChaine(S, b) {
 export function P01(api) {
   const S = api.S, vus = new Set(), D = [-1, 1];
   const put = (ref, o, e) => {
-    if (ref !== '7') salir(o, { poussiere: 0.5, solY: -0.35, teintes: { red: 0xa81a1c, yellow: 0xd8ab12 } });
+    if (ref !== '7') appreter(o, 0);
     api.part(ref, o, e, { noLabel: vus.has(ref) });
     vus.add(ref);
   };

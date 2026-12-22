@@ -9,7 +9,7 @@
 // Usage : node scripts/check-porte.mjs
 import * as THREE from 'three';
 import { buildProcedural } from '../src/viewer/assembly.js';
-import builders from '../src/models/porte-1801020/index.js';
+import builders from '../src/refonte/porte-1801020/index.js';
 import { IN, L, FACE, BARRURE, PENTURE, DENSITE_DEFAUT, ACIER, MASSE_PLAN } from '../src/models/porte-1801020/plan.js';
 import { poser, contact, OUVERTURE, AXE } from '../src/models/porte-1801020/cinematique.js';
 

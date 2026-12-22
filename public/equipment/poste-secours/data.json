@@ -66,7 +66,7 @@
    "sheets": [
     "P01"
    ],
-   "note": "Reconstitution 3D d'après une seule photo du poste installé sur le grillage de la cage : il n'y a ni plan ni cote. L'échelle vient de deux objets de taille connue, le ruban réfléchissant de 2 po de large et l'extincteur à poudre de 5 lb (cylindre de 4 1/4 po) ; toutes les dimensions sont donc estimées, à environ 1 po près, et sont à mesurer sur place avant toute fabrication. Visible sur la photo : le pourtour et son ruban rouge et blanc (haut, droite, coin du bas), la ferme ajourée du haut à droite (poinçon, deux contrefiches, quatre découpes en triangle), les deux diagonales en croix sous la ferme, le crochet de l'extincteur et son boulon du haut, l'armoire blanche à toit incliné, sa façade transparente à croix rouge, la trousse, deux bouteilles de rince-œil, l'extincteur avec son boyau, sa sangle, ses étiquettes et ses deux étiquettes d'inspection, deux étiquettes à code QR. Supposé, parce que caché : la tôle pleine derrière l'armoire, la suite du ruban du bas et de gauche, le dos et le fond de l'armoire. Non modélisé, parce qu'invisible : les fixations du cadre au grillage, celles de l'armoire à la tôle et le mode d'ouverture de la façade. Les numéros des étiquettes et la marque de l'extincteur sont illisibles sur la photo : aucun numéro de pièce n'est donc inscrit.",
+   "note": "Reconstitution 3D d'après une seule photo du poste installé sur le grillage de la cage : il n'y a ni plan ni cote. L'échelle vient de deux objets de taille connue, le ruban réfléchissant de 2 po de large et l'extincteur à poudre de 5 lb (cylindre de 4 1/4 po) ; toutes les dimensions sont donc estimées, à environ 1 po près, et sont à mesurer sur place avant toute fabrication. Visible sur la photo : le pourtour et son ruban rouge et blanc (haut, droite, coin du bas), la ferme ajourée du haut à droite (poinçon, deux contrefiches, quatre découpes en triangle), les deux diagonales en croix sous la ferme, le crochet de l'extincteur et son boulon du haut, l'armoire blanche à toit incliné, sa façade transparente à croix rouge, la trousse, deux bouteilles de rince-œil, l'extincteur avec son boyau, sa sangle, ses étiquettes et ses deux étiquettes d'inspection, deux étiquettes à code QR, trois languettes repliées au bord du haut du cadre, passées sur un fil du grillage. Supposé, parce que caché : la tôle pleine derrière l'armoire, la suite du ruban du bas et de gauche, le dos et le fond de l'armoire, le pli des languettes derrière le fil. Non modélisé, parce qu'invisible : d'autres fixations du cadre au grillage s'il y en a, celles de l'armoire à la tôle et le mode d'ouverture de la façade. Les numéros des étiquettes et la marque de l'extincteur sont illisibles sur la photo : aucun numéro de pièce n'est donc inscrit.",
    "parts": [
     [
      "1",
@@ -183,7 +183,7 @@
      1,
      "GRILLAGE de la cage (support du poste, hors poste)",
      {
-      "note": "Tronçon de 40 × 30 po montré pour situer le poste ; maille d'environ 2 po et fil estimés. Les fixations du cadre au grillage ne sont pas visibles.",
+      "note": "Tronçon de 40 × 30 po montré pour situer le poste ; maille d'environ 2 po et fil estimés. Le cadre y est retenu par trois languettes repliées sur un fil, visibles au bord du haut.",
       "pseudo": true
      }
     ]

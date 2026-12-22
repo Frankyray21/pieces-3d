@@ -1,6 +1,6 @@
 // Barricade (ruban, nœuds, carte d'identification) et affiches.
 import * as THREE from 'three';
-import { Lot, M, RAD, V, arc, arrondi, bande, crasse, face, fbm, hasard, imprime, lignes, lisse, matiere, plast, rect, rectR, rond, texte, tole, tour, tuyau, boite } from '../_racks/securite.js';
+import { Lot, M, RAD, V, arc, arrondi, bande, bruit, crasse, face, fbm, hasard, imprime, lignes, lisse, matiere, plast, rampe, rect, rectR, rond, surface, texte, tole, tour, tuyau, boite } from '../_racks/securite.js';
 
 export const RUBAN = { demi: 78.74, haut: 47.24, fleche: 5.51, large: 3 };      // 4,0 m, 1,2 m, 140 mm
 export const AFF = { w: 12, h: 18, e: 0.04 };
@@ -99,20 +99,33 @@ function dessin(id, seed) {
     crasse(x, W, H, { seed, voile: 0.1, bas: 0.42, points: 150, traits: 26, coul: 5 });
   };
 }
+/** Dos d'affiche : aluminium brut laminé en long, voile terne, traces de doigts au bord, eau sale descendue des trous, boue au bas. */
+const RAIES = [0, 1, 2].map((i) => { const n = hasard(i * 23 + 3); return Array.from({ length: 9 }, () => { const a = -0.5 + n() + (n() < 0.3 ? 1.4 : 0); return [12 * n(), 18 * n(), Math.cos(a), Math.sin(a), 0.8 + 3 * n()]; }); });
+const dosAffiche = (i) => surface(`affiche-dos-${i}`, 0xb4b7b8, 640, (u, v) => {
+  const x = (i % 2 ? 1 - u : u) * 12, y = v * 18, D = i * 23, lam = fbm(x * 9 + D, y * 0.25, 3), f = fbm(x * 0.45 + D, y * 0.45, 5), g = bruit(x * 26, y * 26), bord = Math.min(x, 12 - x, y, 18 - y);
+  let l = 206 + 16 * (lam - 0.5) + 15 * (f - 0.5) + 5 * (g - 0.5), s = 0;
+  for (const X of [0.5, 11.5]) { const d = 17.5 - y, w = 0.1 + 0.02 * d + 0.12 * fbm(y * 0.6, X + D, 2); if (d > 0) s = Math.max(s, 0.62 * rampe(w, w * 0.3, Math.abs(x - X - 0.25 * (fbm(y * 0.35 + X, D, 3) - 0.5) * d * 0.4)) * rampe(6 + 3 * (i + X) % 7, 0, d)); s = Math.max(s, 0.55 * rampe(0.36, 0.16, Math.hypot(x - X, d))); }
+  s = Math.max(s, 0.62 * rampe(4, 0, y + 3 * (f - 0.5) + 1.2 * (g - 0.5)) * (0.5 + 0.7 * g), 0.75 * rampe(0.9, 0.96, bruit(x * 7 + D, y * 7)) * rampe(9, 0, y), 0.3 * rampe(1.1, 0, bord) * rampe(0.4, 0.6, f));
+  // Éraflures : longues et rares, orientées par la pile d'affiches.
+  let ray = 0; for (const [X0, Y0, co, si, L] of RAIES[i]) { const X = x - X0, Y = y - Y0, p = X * co + Y * si, q = Math.abs(-X * si + Y * co + 0.02 * p * p); if (q < 0.035) ray = Math.max(ray, rampe(0.035, 0.008, q) * rampe(L, L * 0.5, Math.abs(p))); }
+  l += 34 * ray; return [l + (104 - l) * s, l + 1 + (99 - l) * s, l + 2 + (90 - l) * s, 0.5 + 0.1 * (lam - 0.5) - 0.1 * ray, 0.42 + 0.14 * f + 0.4 * s];
+}, { metalness: 0.15, bumpScale: 0.5 }, null);
 /** Affiche d'aluminium de 12 × 18 po ; bas à y = 0. Un coin du bas est plié (coin : +1 droite, −1 gauche). */
 export function affiche(i, o = new Lot()) {
   const id = AFFICHES[i], { w, h, e } = AFF, coin = i === 1 ? -1 : 1, c = [1.9, 1.3, 2.3][i];
-  const m = imprime(`affiche-${id}`, i === 1 ? 0xe9bd18 : 0xe9e8e3, [1024, 1536], dessin(id, 81 + i * 7), { roughness: 0.42, polygonOffsetFactor: -1, polygonOffsetUnits: -8 }), dos = M.alu;
+  const m = imprime(`affiche-${id}`, i === 1 ? 0xe9bd18 : 0xe9e8e3, [1024, 1536], dessin(id, 81 + i * 7), { roughness: 0.42, polygonOffsetFactor: -1, polygonOffsetUnits: -8 }), dos = M.alu, env = dosAffiche(i);
+  /** Même contour vu de derrière : image à l'endroit pour qui passe derrière l'affiche. */
+  const envers = (pts, tr) => face(pts.map(([a, b]) => [-a, b]).reverse(), tr.map(([a, b, r]) => [-a, b, r]), cadre).rotateY(Math.PI).translate(0, 0, -e / 2 - 0.008);
   const trous = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([a, b]) => [a * (w / 2 - 0.5), b * (h / 2 - 0.5), 0.1]);
   const A = [coin * w / 2, -h / 2 + c], B = [coin * (w / 2 - c), -h / 2], tri = coin > 0 ? [B, [w / 2, -h / 2], A] : [A, [-w / 2, -h / 2], B];
   const base = coin > 0 ? [[-w / 2, -h / 2], B, A, [w / 2, h / 2], [-w / 2, h / 2]] : [B, [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2], A];
   const rg = coin > 0 ? [0.5, 0, 0, 0.5, 0.5] : [0, 0.5, 0.5, 0.5, 0], cadre = [-w / 2, -h / 2, w, h], garde = trous.filter(([a, b]) => !(b < 0 && a * coin > 0));
   o.dans([0, h / 2, 0], null, () => {
-    o.a(dos, tole(arrondi(base, rg, 5), e, garde, 0.004)).a(m, face(arrondi(base, rg, 5), garde, cadre).translate(0, 0, e / 2 + 0.012));
+    o.a(dos, tole(arrondi(base, rg, 5), e, garde, 0.004)).a(m, face(arrondi(base, rg, 5), garde, cadre).translate(0, 0, e / 2 + 0.012)).a(env, envers(arrondi(base, rg, 5), garde));
     const u = V(A[0] - B[0], A[1] - B[1], 0).normalize(), mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, 0], q = new THREE.Matrix4().makeTranslation(...mid).multiply(new THREE.Matrix4().makeRotationAxis(u, coin * (24 + 9 * i) * RAD)).multiply(new THREE.Matrix4().makeTranslation(-mid[0], -mid[1], 0));
     const pt = arrondi(tri, [0, 0.5, 0], 5);
     const T = [trous.find(([a, b]) => b < 0 && a * coin > 0)];
-    o.a(dos, tole(pt, e, T, 0.004).applyMatrix4(q)).a(m, face(pt, T, cadre).translate(0, 0, e / 2 + 0.012).applyMatrix4(q));
+    o.a(dos, tole(pt, e, T, 0.004).applyMatrix4(q)).a(m, face(pt, T, cadre).translate(0, 0, e / 2 + 0.012).applyMatrix4(q)).a(env, envers(pt, T).applyMatrix4(q));
   });
   return o;
 }

@@ -4,6 +4,11 @@ Plateforme qui transforme les manuels de pièces (PDF) en modèles 3D
 interactifs avec vue éclatée, pour visualiser l'équipement et identifier les
 pièces (numéro, quantité, page du manuel).
 
+**Modèles refaits à neuf (décembre 2026).** Presque tous les modèles du catalogue ont été refaits à partir des documents de
+référence, dans `src/refonte/<id>/` (voir `src/refonte/README.md`) ; ils portent la mention « Modèle 3D fait par Opus 5.6 ».
+Leurs cotes, leurs sources et ce qui reste supposé sont dans `src/refonte/<id>/RELEVE.md`. Les descriptions ci-dessous
+parlent souvent de l'ancien modèle (`src/models/<id>/`), que les simulateurs utilisent encore.
+
 Équipements :
 
 - **Air, eau et électricité de la place de travail ITH Cubex**
@@ -374,7 +379,7 @@ pièces (numéro, quantité, page du manuel).
   - `support.js` (P01) : le support pièce par pièce, peint en rouge, avec les
     rallonges du haut et du bas qui dépassent les 8 rangées de tiges ;
   - `installation.js` (P02) : l'installation selon la procédure, en 15 étapes
-    (la page s'ouvre en montage par étapes, `view.stepsAuto`) : trou de 18 po
+    (la page s'ouvre sur l'installation finie ; bouton « Montage ») : trou de 18 po
     au centre du support à ± 5 pi du plancher, boulon à œil pas enfoncé
     jusqu'au fond, support levé à deux et incliné à 78° (75° à 80° exigé),
     chaîne d'ancrage passée dans le boulon puis dans les œillets et serrée au

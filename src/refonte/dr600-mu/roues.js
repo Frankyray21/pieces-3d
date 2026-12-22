@@ -1,5 +1,5 @@
 // Pages 5, 6 à 12 : châssis « buggy », réducteur de roue Brevini, roue jumelée, patte de coin.
-import { S, THREE, PI, PO, V, JAUNE, NOIR, fus, pose, miroir, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, visCreuse, boulons,
+import { JAUNE_CHASSIS, JAUNE_AILES, teinte, S, THREE, PI, PO, V, JAUNE, NOIR, GOMME, fus, pose, miroir, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, visCreuse, boulons,
   roulement, axeY, torique, circlip, cannele, pignon, couronneInt, gerotor, poignee, copie } from './outils.js';
 
 // Cotes relevées (RELEVE.md) : pneu 7.00-15 de 740 mm, empattement 1,377 m, face extérieure des pneus à 0,78 m.
@@ -110,10 +110,10 @@ function pneu() {
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2));
   g = S.creaseNormals(g, 0.55);
-  const m = new THREE.Mesh(g, S.box(1, 1, 1, 'pneu').material);
+  const m = new THREE.Mesh(g, GOMME);
   m.userData.usureProfil = { pneu: true, neuve: true };
   // Filets moulés des flancs.
-  const f = fus([-1, 1].map((s) => [bague(0.2405, 0.2385, s > 0 ? h * 0.95 : -h * 0.985, s > 0 ? h * 0.985 : -h * 0.95, 'pneu', 'z'), bague(0.327, 0.325, s > 0 ? h * 0.98 : -h * 1.005, s > 0 ? h * 1.005 : -h * 0.98, 'pneu', 'z')]));
+  const f = fus([-1, 1].map((s) => [bague(0.2405, 0.2385, s > 0 ? h * 0.95 : -h * 0.985, s > 0 ? h * 0.985 : -h * 0.95, GOMME, 'z'), bague(0.327, 0.325, s > 0 ? h * 0.98 : -h * 1.005, s > 0 ? h * 1.005 : -h * 0.98, GOMME, 'z')]));
   PNEU = S.group(m, f);
   return PNEU;
 }
@@ -176,6 +176,7 @@ export function P012(api, { sortie = 0.055 } = {}) {
 // ---------------------------------------------------------------- P005 buggy (repère de la machine : +X vers la tête)
 export const Yh = 0.835; // dessus des longerons
 export function P005(api) {
+  teinte(JAUNE_CHASSIS);
   const { part, sub } = api;
   const T = 0.016, X0 = -0.62, X1 = 1.93;
   // Longerons découpés : passages des moteurs de roue, bas relevé aux bouts, oreilles rondes à l'avant (couverture).
@@ -226,6 +227,7 @@ export function P005(api) {
   sl.push(pose(S.group(tour([[0, -0.15], [0.055, -0.15], [0.07, -0.14], [0.07, -0.1], [0.064, -0.095], [0.064, -0.07], [0.074, -0.06], [0.074, -0.0], [0.06, 0.006], [0, 0.006]], NOIR), ...rosace(8, 0.062, ([x, z]) => S.cyl(0.005, 0.01, 'zinc', { seg: 6, pos: [x, -0.153, z] }))), [XT + 0.27, Y2, 0.2]));
   part('2', fus(sl), [0, 0.65, 0]);
   part('15', S.at(fus(pose(gerotor(0.15, 0.045, NOIR, 0.03), [0, 0, 0])), [XT + 0.27, Y2 - 0.152, 0.2]), [0.1, 0.32, 0.55]);
+  teinte(null); // les pièces suivantes ont leur propre repère
   // Réducteurs, moteurs, roues
   const rot = (s) => [s * PI / 2, 0, 0];
   let k = 0;
@@ -238,6 +240,7 @@ export function P005(api) {
     part('12-B', S.at(S.group(copie(pneu()), copie(jante(false))), [x, RP, s * (ZR - LP * 1.5 - 0.012)], [s < 0 ? PI : 0, 0, a + 0.4]), [0, 0, s * 0.75], o);
   }
   // Ailes : flasque en arc boulonné au longeron, tôle roulée au-dessus du pneu, plus longue vers le bas d'un côté.
+  teinte(JAUNE_AILES);
   const aile = (sens) => {
     const R = 0.425, a0 = sens > 0 ? 0.12 : 0.42, a1 = sens > 0 ? PI - 0.42 : PI - 0.12, n = 30, o = [], z0 = ZC + 0.002, z1 = ZR + 0.012;
     o.push(tole('z', [...cercle(0, 0, R, n, a0 + 0.12, a1 - 0.12), ...cercle(0, 0, R - 0.052, n, a0 + 0.25, a1 - 0.25).reverse()], z0 + 0.003, 0.006));
@@ -247,6 +250,7 @@ export function P005(api) {
     return fus(o);
   };
   const A5 = aile(1), A6 = aile(-1), A5m = miroir(copie(A6)), A6m = miroir(copie(A5));
+  teinte(null);
   part('5', S.at(A5, [EMP, RP, 0]), [0, 0.12, 1.5]); part('6', S.at(A6, [0, RP, 0]), [0, 0.12, 1.5]);
   part('5', S.at(A5m, [0, RP, 0]), [0, 0.12, -1.5], { noLabel: true }); part('6', S.at(A6m, [EMP, RP, 0]), [0, 0.12, -1.5], { noLabel: true });
   // Supports de pattes : platine boulonnée au longeron, deux goussets percés, plancher en équerre.
@@ -265,6 +269,7 @@ export function P005(api) {
     part(ref, S.at(copie(s > 0 ? SA : SB), [x, 0, 0]), [x < 0 ? -0.35 : 0.35, 0.05, s * 0.45], { noLabel: s < 0 });
     part('7', S.at(sub('P012', { quality: 0.8 }), [x, 0.309, s * ZJ]), [x < 0 ? -0.4 : 0.4, 0.3, s * 0.85], { noLabel: k++ > 0 });
   }
+  teinte(null);
   return { view: { dir: [-0.62, 0.62, 1] } };
 }
 let MO = null;

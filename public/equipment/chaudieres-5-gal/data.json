@@ -31,19 +31,19 @@
   ],
   [
    "Couvercle",
-   "À jupe, Ø 312 mm (supposé), jupe de 22 mm, dessus en creux"
+   "À jupe lisse et bourrelet au bas (photo), Ø 312 mm (supposé), 315 mm au bourrelet, jupe de 32 mm, dessus en creux à deux anneaux (supposés)"
   ],
   [
    "Anse",
-   "Fil d'acier de Ø 4 mm et poignée de plastique blanc de Ø 24 mm × 110 mm (supposés), pivots entre les deux colliers de renfort, à 319 mm du sol ; rabattue vers l'avant, contre la paroi, comme sur la photo"
+   "Moulée en plastique blanc, d'une seule pièce (photo) : bande élargie aux pivots, poignée renflée au milieu ; section supposée. Pattes carrées des pivots entre les deux colliers de renfort, à 290 mm du sol. Rabattue contre la paroi : devant pour le savon, vers la droite pour le dégraisseur, dont un pivot fait face à l'observateur, comme sur la photo"
   ],
   [
    "Colliers de renfort",
-   "Deux, à 303 mm et 332 mm du sol, saillie de 9 mm (supposés)"
+   "Deux, à 266 mm et 308 mm du sol, saillies de 11 mm et 9 mm (relevés sur la photo par proportion avec la hauteur du seau, à 10 % près)"
   ],
   [
    "Chaudière coupée",
-   "Bas d'une chaudière de 5 gallons coupée à environ 115 mm du sol (4 1/2 po), hauteur relevée sur la photo par proportion avec la chaudière, à 15 % près ; Ø 275 mm à la coupe ; coupe irrégulière, faite à la main (ondulation de 3 mm). Posée sur le couvercle de la chaudière de dégraisseur, comme sur la photo"
+   "Bas d'une chaudière de 5 gallons coupée à environ 115 mm du sol (4 1/2 po), hauteur relevée sur la photo par proportion avec la chaudière, à 15 % près ; Ø 274 mm à la coupe ; coupe irrégulière, faite à la main (ondulation de 3 mm). Posée sur le couvercle de la chaudière de dégraisseur, comme sur la photo"
   ],
   [
    "Savon de lin",
@@ -55,19 +55,19 @@
   ],
   [
    "Étiquettes",
-   "Environ 190 mm × 125 mm, à 55 mm du sol (taille relevée sur la photo, à 20 % près ; placées plus bas que sur la photo, sous la poignée de l'anse, pour rester lisibles). Sur la photo, on lit seulement « …D SOAP » et « Lin… » sur la chaudière de gauche ; les étiquettes sont redessinées en français, sans marque : « SAVON DE LIN » et « DÉGRAISSEUR »"
+   "Environ 190 mm × 125 mm, à 48 mm du sol (taille relevée sur la photo, à 20 % près ; placées plus bas que sur la photo, sous la poignée de l'anse, pour rester lisibles). Sur la photo, on lit seulement « …D SOAP » et « Lin… » sur la chaudière de gauche ; les étiquettes sont redessinées en français, sans marque : « SAVON DE LIN » avec « LINSEED SOAP » dessous, et « DÉGRAISSEUR » sur papier vert pâle à bandeau et fruit orange, comme sur la photo"
   ],
   [
    "Encombrement",
-   "645 mm de large × 491 mm de haut × 312 mm de profond ; 20 mm entre les deux couvercles"
+   "673 mm de large × 490 mm de haut × 335 mm de profond, anses comprises ; entraxe de 344 mm, 30 mm entre les deux couvercles"
   ],
   [
    "Chaudières d'huile (P02)",
-   "Demande du client : un bac de rétention avec au plus 5 chaudières d'huile de 5 gallons. Même seau que P01, fermé, étiquette « HUILE HYDRAULIQUE » redessinée (aucune photo : marque, couleur et contenu exact supposés). Posées sur le bac de rétention 100 L (modèle bac-retention-100l) : 3 au fond, 2 devant, en quinconce, couvercles à 3 mm l'un de l'autre ; 5 × 18,9 L = 94,6 L, sous les 100 L publiés du bac (affiche « MAX 100 LITRES ») ; environ 95 kg pleines, sous la charge publiée de 150 kg. Encombrement : 990 mm × 645 mm (le bac), 509 mm de haut ; les couvercles débordent du caillebotis, pas du bac (586 mm de profond)"
+   "Demande du client : un bac de rétention avec au plus 5 chaudières d'huile de 5 gallons. Même seau que P01, fermé, étiquette « HUILE HYDRAULIQUE » redessinée (aucune photo : marque, couleur et contenu exact supposés). Posées sur le bac de rétention 100 L (modèle bac-retention-100l) : 3 au fond, 2 devant, en quinconce, entraxe de 326 mm, aucune anse ne touche une chaudière voisine ; 5 × 18,9 L = 94,6 L, sous les 100 L publiés du bac (affiche « MAX 100 LITRES ») ; environ 95 kg pleines, sous la charge publiée de 150 kg. Encombrement : 1 008 mm × 645 mm × 512 mm de haut : une anse dépasse le bac (990 mm) d'environ 1 cm de chaque côté au plus"
   ],
   [
    "Non modélisé",
-   "Le contenu des deux chaudières pleines (niveau inconnu), la saleté des chaudières, la marque et le texte des étiquettes d'origine, la tablette de bois où elles sont posées"
+   "Le contenu des deux chaudières pleines (niveau inconnu), la marque et le texte des étiquettes d'origine, la tablette de bois où elles sont posées"
   ]
  ],
  "weights": [],
@@ -83,7 +83,7 @@
    "sheets": [
     "P01"
    ],
-   "note": "Reconstitution 3D d'après la photo du client (P01) et sa description. Cotes usuelles d'un seau de 5 gallons US en polyéthylène, supposées (ni la marque ni le modèle ne se lisent sur la photo) : 14 1/2 po de haut (368 mm), Ø 303 mm en haut, Ø 262 mm en bas, paroi de 2,3 mm. Relevé sur la photo : la hauteur de la chaudière coupée (environ 115 mm), sa coupe irrégulière, l'anse rabattue vers l'avant, la place des étiquettes. La chaudière coupée repose sur le couvercle de la chaudière de dégraisseur ; on y verse le savon de lin et l'on y met la guenille qui sert à nettoyer les outils. En vue éclatée, les couvercles, la chaudière coupée, le savon et la guenille montent ; la coupe proposée passe par l'axe des deux chaudières.",
+   "note": "Reconstitution 3D d'après la photo du client (P01) et sa description. Cotes usuelles d'un seau de 5 gallons US en polyéthylène, supposées (ni la marque ni le modèle ne se lisent sur la photo) : 14 1/2 po de haut (368 mm), Ø 303 mm en haut, Ø 262 mm en bas, paroi de 2,3 mm. Relevé sur la photo : la hauteur de la chaudière coupée (environ 115 mm), sa coupe irrégulière, les colliers, les pattes des pivots, les anses moulées en plastique et leur orientation, la jupe lisse des couvercles, la crasse du plastique blanc. La chaudière coupée repose sur le couvercle de la chaudière de dégraisseur ; on y verse le savon de lin et l'on y met la guenille qui sert à nettoyer les outils. En vue éclatée, les couvercles, la chaudière coupée, le savon et la guenille montent ; la coupe proposée passe par l'axe des deux chaudières.",
    "parts": [
     [
      "1",
@@ -109,16 +109,16 @@
      2,
      "COUVERCLE de chaudière, Ø 312 mm",
      {
-      "note": "À jupe, enfoncé sur le bord du seau."
+      "note": "À jupe lisse de 32 mm et bourrelet au bas, enfoncé sur le bord du seau."
      }
     ],
     [
      "4",
      "",
      2,
-     "ANSE de fil d'acier, poignée de plastique",
+     "ANSE moulée en plastique blanc, avec poignée",
      {
-      "note": "Fil de Ø 4 mm, rabattue vers l'avant."
+      "note": "D'une seule pièce (photo), plus large aux pivots ; rabattue contre la paroi."
      }
     ],
     [
@@ -127,7 +127,7 @@
      1,
      "CHAUDIÈRE COUPÉE (bac à savon), 115 mm de haut",
      {
-      "note": "Bas d'une chaudière de 5 gallons dont on a coupé le dessus ; Ø 275 mm à la coupe. Reçoit le savon et la guenille."
+      "note": "Bas d'une chaudière de 5 gallons dont on a coupé le dessus ; Ø 274 mm à la coupe. Reçoit le savon et la guenille."
      }
     ],
     [
@@ -157,7 +157,7 @@
    "sheets": [
     "P01"
    ],
-   "note": "Demande du client : « bac de rétention avec max 5 chaudières d'huile 5 gallons ». Seau de P01 (cotes usuelles supposées), fermé, étiquette « HUILE HYDRAULIQUE » redessinée, sans marque ; aucune photo des chaudières d'huile. Bac : le mini bac de rétention 100 L avec caillebotis (fiche bac-retention-100l). 5 chaudières × 18,9 L = 94,6 L, sous les 100 L de l'affiche ; d'où le maximum de 5. Rangées en quinconce (3 au fond, 2 devant) ; anses rabattues vers l'extérieur, étiquettes vers l'avant. En vue éclatée, les chaudières, les couvercles et les anses montent.",
+   "note": "Demande du client : « bac de rétention avec max 5 chaudières d'huile 5 gallons ». Seau de P01 (cotes usuelles supposées), fermé, étiquette « HUILE HYDRAULIQUE » redessinée, sans marque ; aucune photo des chaudières d'huile. Bac : le mini bac de rétention 100 L avec caillebotis (fiche bac-retention-100l). 5 chaudières × 18,9 L = 94,6 L, sous les 100 L de l'affiche ; d'où le maximum de 5. Rangées en quinconce (3 au fond, 2 devant) ; anses rabattues dans les creux entre voisines, étiquettes vers l'avant. En vue éclatée, les chaudières, les couvercles et les anses montent.",
    "parts": [
     [
      "8",
@@ -203,16 +203,16 @@
      5,
      "COUVERCLE de chaudière, Ø 312 mm",
      {
-      "note": "À jupe, enfoncé sur le bord du seau."
+      "note": "À jupe lisse de 32 mm et bourrelet au bas, enfoncé sur le bord du seau."
      }
     ],
     [
      "4",
      "",
      5,
-     "ANSE de fil d'acier, poignée de plastique",
+     "ANSE moulée en plastique blanc, avec poignée",
      {
-      "note": "Rabattue vers l'extérieur du bac."
+      "note": "Même anse que P01 ; rabattue dans un creux entre les chaudières voisines."
      }
     ]
    ]
