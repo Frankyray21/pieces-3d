@@ -5,7 +5,7 @@
 // Barre forgée d'une seule pièce ; les repères 1 à 4 sont ses zones. s (mm) va du bout de la poignée au tranchant, u et
 // v en travers ; la face v = +h file à plat jusqu'au tranchant. Barre couchée, pointe vers −X, face plate en haut.
 import * as THREE from 'three';
-import { MM, borne, doux, couper, bruit } from '../_tubes/champ.js';
+import { MM, hyp, borne, doux, couper, bruit } from '../_tubes/champ.js';
 import { matiere } from '../_tubes/matieres.js';
 
 export const refonte = { date: '2026-12-22', sources: 'photo du produit (P01) et relevé des cotes (P02)' };
@@ -16,7 +16,7 @@ const RP = (0.875 * PO) / 2, S1 = 22.75 * PO, S2 = S1 + 23.375 * PO, S3 = L - 2.
 const TR = 2; // tranchant émoussé
 
 // ------------------------------------------------------------------ forme : distance signée de la section à l'abscisse s
-const carre = (u, v, h, r) => { const a = Math.abs(u) - h + r, b = Math.abs(v) - h + r; return Math.min(Math.max(a, b), 0) + Math.hypot(Math.max(a, 0), Math.max(b, 0)) - r; };
+const carre = (u, v, h, r) => { const a = Math.abs(u) - h + r, b = Math.abs(v) - h + r; return Math.min(Math.max(a, b), 0) + hyp(Math.max(a, 0), Math.max(b, 0)) - r; };
 const K = Math.SQRT1_2;
 /** Forge : la section vrille un peu, chaque pan ondule, le rayon des arêtes et la place des épaulements varient. */
 function forme(s, u0, v0) {
@@ -24,14 +24,14 @@ function forme(s, u0, v0) {
   // Le fût grossit un peu vers le pied (10,4 à 11,7 pixels sur la photo) ; relief : grandes ondes et coups de marteau.
   const fh = H - 0.7 * doux(S2, S1 + 60, s), tour = Math.atan2(v, u) * 9;
   const relief = 0.75 * (bruit(s, u, v, 62) - 0.5) + 0.42 * (bruit(s + 300, u, v, 21) - 0.5) + 0.14 * (bruit(s, u + 90, v, 7) - 0.5);
-  const rond = Math.hypot(u, v) - RP;
+  const rond = hyp(u, v) - RP;
   const oct = Math.max(carre(u, v, fh, 1.2 + 1.5 * bruit(s, u > 0 ? 9 : 60, v > 0 ? 9 : 60, 33)), carre((u + v) * K, (u - v) * K, fh, 1.5));
   const pied = carre(u, v, H, 1.5 + 1.5 * bruit(s, u > 0 ? 5 : 50, v > 0 ? 5 : 50, 27));
   const j = 5 * (bruit(tour, 3, 8, 11) - 0.5), a = doux(S1 - 10 + j, S1 + 2 + j, s), b = doux(S2 - 8 + j, S2 + 2 + j, s);
   let d = b > 0 ? oct + (pied - oct) * b : rond + (oct - rond) * a;
   d += relief * (0.35 + 0.65 * doux(S1 - 60, S1 + 20, s)) * nu;
   if (s > S3 - 4) { // biseau meulé, tranchant et arêtes à peine cassés
-    const p = ((s - S3) * (2 * H - TR)) / (L - S3) - H, n = (L - S3) / Math.hypot(L - S3, 2 * H - TR);
+    const p = ((s - S3) * (2 * H - TR)) / (L - S3) - H, n = (L - S3) / hyp(L - S3, 2 * H - TR);
     d = couper(d, (p - v) * n, 0.7);
   }
   return d;
@@ -47,7 +47,7 @@ function troncon(rangs, teinte, [debut, fin]) {
   const sections = rangs.map((s) => {
     const c = milieu(s), e = 0.15, casse = s < 1.6 ? 1.6 - s : 0, h = s > S3 ? (H - c) / H : 1;
     return Array.from({ length: N }, (_, j) => {
-      const a = (j / N) * 2 * Math.PI + 1e-3, m = Math.hypot(Math.cos(a), h * Math.sin(a)), du = Math.cos(a) / m, dv = (h * Math.sin(a)) / m;
+      const a = (j / N) * 2 * Math.PI + 1e-3, m = hyp(Math.cos(a), h * Math.sin(a)), du = Math.cos(a) / m, dv = (h * Math.sin(a)) / m;
       let lo = 0, hi = 26;
       for (let k = 0; k < 15; k++) { const r = (lo + hi) / 2; if (forme(s + casse, du * r, c + dv * r) + casse < 0) lo = r; else hi = r; }
       const u = du * lo, v = c + dv * lo, q = s + casse;

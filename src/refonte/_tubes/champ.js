@@ -5,6 +5,8 @@
 import * as THREE from 'three';
 
 export const MM = 0.001;
+/** Longueur d'un vecteur ; bien plus rapide que Math.hypot, appelé ici des millions de fois. */
+export const hyp = (a, b, c = 0) => Math.sqrt(a * a + b * b + c * c);
 export const RAD = Math.PI / 180;
 export const borne = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 export const doux = (a, b, v) => { const u = borne((v - a) / (b - a)); return u * u * (3 - 2 * u); };
@@ -15,39 +17,40 @@ export const pol = (r, deg) => [r * Math.cos(deg * RAD), r * Math.sin(deg * RAD)
 export const unir = (a, b, k = 0) => { if (!k) return Math.min(a, b); const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 export const couper = (a, b, k = 0) => -unir(-a, -b, k);
 /** Contour plan d (distance signée) épaissi : tranche |z| ≤ h, arêtes arrondies au rayon r. */
-export const epaissir = (d, z, h, r = 0) => { const a = d + r, b = Math.abs(z) - h + r; return Math.min(Math.max(a, b), 0) + Math.hypot(Math.max(a, 0), Math.max(b, 0)) - r; };
-export const disque = (x, y, c, r) => Math.hypot(x - c[0], y - c[1]) - r;
+export const epaissir = (d, z, h, r = 0) => { const a = d + r, b = Math.abs(z) - h + r; return Math.min(Math.max(a, b), 0) + hyp(Math.max(a, 0), Math.max(b, 0)) - r; };
+export const disque = (x, y, c, r) => hyp(x - c[0], y - c[1]) - r;
 /** Fuseau : enveloppe des cercles (a, ra) et (b, rb). */
 export function fuseau(x, y, a, ra, b, rb) {
-  const dx = b[0] - a[0], dy = b[1] - a[1], h = Math.hypot(dx, dy), k = (ra - rb) / h, c = Math.sqrt(1 - k * k);
+  const dx = b[0] - a[0], dy = b[1] - a[1], h = hyp(dx, dy), k = (ra - rb) / h, c = Math.sqrt(1 - k * k);
   const u = ((x - a[0]) * dx + (y - a[1]) * dy) / h, v = Math.abs(((y - a[1]) * dx - (x - a[0]) * dy) / h);
   const t = u * c - v * k; // le long du flanc
-  if (t < 0) return Math.hypot(u, v) - ra;
-  if (t > c * h) return Math.hypot(u - h, v) - rb;
+  if (t < 0) return hyp(u, v) - ra;
+  if (t > c * h) return hyp(u - h, v) - rb;
   return v * c + u * k - ra;
 }
 /** Demi-plan à gauche de a → b : positif à droite (hors matière). */
-export const demiPlan = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); return -((y - a[1]) * dx - (x - a[0]) * dy) / l; };
+export const demiPlan = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = hyp(dx, dy); return -((y - a[1]) * dx - (x - a[0]) * dy) / l; };
 /** Secteur d'anneau de centre 0 : rayons r0 à r1, de a0 à a1 degrés (moins de 180° de part et d'autre du milieu). */
 export function secteur(x, y, r0, r1, a0, a1) {
-  const m = ((a0 + a1) / 2) * RAD, w = ((a1 - a0) / 2) * RAD, r = Math.hypot(x, y);
+  const m = ((a0 + a1) / 2) * RAD, w = ((a1 - a0) / 2) * RAD, r = hyp(x, y);
   let a = Math.atan2(y, x) - m; a -= 2 * Math.PI * Math.round(a / (2 * Math.PI)); a = Math.abs(a);
   const bord = a - w > Math.PI / 2 ? r : r * Math.sin(Math.min(Math.max(a - w, -Math.PI / 2), Math.PI / 2));
   return Math.max(Math.abs(r - (r0 + r1) / 2) - (r1 - r0) / 2, bord);
 }
 /** Distance signée à un polygone fermé. */
 export function polygone(pts) {
-  const n = pts.length;
+  const n = pts.length, X = new Float64Array(n), Y = new Float64Array(n), EX = new Float64Array(n), EY = new Float64Array(n), I = new Float64Array(n), Y2 = new Float64Array(n);
+  pts.forEach(([x, y], i) => { const q = pts[(i + 1) % n], ex = q[0] - x, ey = q[1] - y; X[i] = x; Y[i] = y; EX[i] = ex; EY[i] = ey; I[i] = 1 / (ex * ex + ey * ey || 1); Y2[i] = q[1]; });
   return (x, y) => {
-    let d = Infinity, s = 1;
-    for (let i = 0, j = n - 1; i < n; j = i++) {
-      const [ax, ay] = pts[i], [bx, by] = pts[j], ex = bx - ax, ey = by - ay, wx = x - ax, wy = y - ay;
-      const t = borne((wx * ex + wy * ey) / (ex * ex + ey * ey)), qx = wx - ex * t, qy = wy - ey * t;
-      d = Math.min(d, qx * qx + qy * qy);
-      const c1 = y >= ay, c2 = y < by, c3 = ex * wy > ey * wx;
-      if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) s = -s;
+    let d = Infinity, dedans = false;
+    for (let i = 0; i < n; i++) {
+      const wx = x - X[i], wy = y - Y[i], ex = EX[i], ey = EY[i];
+      let t = (wx * ex + wy * ey) * I[i]; t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const qx = wx - ex * t, qy = wy - ey * t, c = qx * qx + qy * qy;
+      if (c < d) d = c;
+      if (wy >= 0 !== y - Y2[i] >= 0 && ex * wy > ey * wx === ey > 0) dedans = !dedans;
     }
-    return s * Math.sqrt(d);
+    return dedans ? -Math.sqrt(d) : Math.sqrt(d);
   };
 }
 /** Contour [x, y, rayon] aux coins arrondis (arcs de cercle tangents). */
@@ -69,7 +72,7 @@ export const courbe = (pts, n = 24) => new THREE.SplineCurve(pts.map((p) => new 
 export function long(pts) {
   const L = [0], m = pts.length - 1, X = new Float64Array(m), Y = new Float64Array(m), EX = new Float64Array(m), EY = new Float64Array(m), S = new Float64Array(m);
   for (let i = 0; i < m; i++) {
-    const dx = pts[i + 1][0] - pts[i][0], dy = pts[i + 1][1] - pts[i][1], l = Math.hypot(dx, dy);
+    const dx = pts[i + 1][0] - pts[i][0], dy = pts[i + 1][1] - pts[i][1], l = hyp(dx, dy);
     X[i] = pts[i][0]; Y[i] = pts[i][1]; EX[i] = dx / l; EY[i] = dy / l; S[i] = l; L.push(L[i] + l);
   }
   const f = (x, y) => {
@@ -127,7 +130,7 @@ export function mailler(vrai, min, max, pas, teinte = null, carte = null) {
   // Pente par quatre lectures (tétraèdre) : [gx, gy, gz, norme, valeur moyenne].
   const e = 0.07, pente = (x, y, z) => {
     const a = vrai(x + e, y - e, z - e), b = vrai(x - e, y - e, z + e), c = vrai(x - e, y + e, z - e), d = vrai(x + e, y + e, z + e);
-    const gx = a - b - c + d, gy = c - a - b + d, gz = b - a - c + d, l = Math.hypot(gx, gy, gz) || 1;
+    const gx = a - b - c + d, gy = c - a - b + d, gz = b - a - c + d, l = hyp(gx, gy, gz) || 1;
     return [gx / l, gy / l, gz / l, l / (4 * e), (a + b + c + d) / 4];
   };
   const hm = Math.min(...h);
@@ -194,7 +197,7 @@ export function mailler(vrai, min, max, pas, teinte = null, carte = null) {
     for (let i = 0; i < n; i++) {
       const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], m = [nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]];
       const vide = vrai(p[0] + m[0] * 4, p[1] + m[1] * 4, p[2] + m[2] * 4) / 4;
-      const vif = borne(k1[i] * 1.5), creux = Math.max(borne(-k1[i] * 1.6), borne(1 - vide)), t = teinte({ p, n: m, vif, creux });
+      const vif = borne(k1[i] * 1.5), creux = Math.max(borne(-k1[i] * 2.6), borne(1 - vide)), t = teinte({ p, n: m, vif, creux });
       col.set(t.slice(0, 3), i * 3); mat.set([vif, creux, borne(t[3] || 0)], i * 3);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));

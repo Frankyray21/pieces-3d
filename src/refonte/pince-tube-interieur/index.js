@@ -5,7 +5,7 @@
 // Repère de l'outil, en mm : x le long de la pince, des becs vers la vis ; y vers la mâchoire mobile ; z le long du
 // tube. Pince couchée sur le bout de ses coquilles. Modèle en mètres.
 import * as THREE from 'three';
-import { MM, RAD, borne, doux, unir, couper, epaissir, disque, fuseau, conges, courbe, long, bruit, mailler, piece, filet, molete, martelee } from '../_tubes/champ.js';
+import { MM, hyp, RAD, borne, doux, unir, couper, epaissir, disque, fuseau, conges, courbe, long, bruit, mailler, piece, filet, molete, martelee } from '../_tubes/champ.js';
 import { acierNu, forgeGris, visserie, matiere } from '../_tubes/matieres.js';
 
 export const refonte = {
@@ -20,17 +20,17 @@ const BC = 29.5, SUR = 1.5, HAUT = LONG / 2;
 const VY = D[1], TOLE = 2.5, LARGE = 7; // demi-largeur du profilé
 /** Articulation poignée-biellette, pince verrouillée : 1,5 mm au-delà de la droite B–D. */
 const C0 = (() => {
-  const l = Math.hypot(D[0] - B0[0], D[1] - B0[1]), u = [(D[0] - B0[0]) / l, (D[1] - B0[1]) / l], a = Math.sqrt(BC * BC - SUR * SUR);
+  const l = hyp(D[0] - B0[0], D[1] - B0[1]), u = [(D[0] - B0[0]) / l, (D[1] - B0[1]) / l], a = Math.sqrt(BC * BC - SUR * SUR);
   return [B0[0] + a * u[0] + SUR * u[1], B0[1] + a * u[1] - SUR * u[0]];
 })();
-const CD = Math.hypot(D[0] - C0[0], D[1] - C0[1]), AB = Math.hypot(B0[0] - A[0], B0[1] - A[1]);
+const CD = hyp(D[0] - C0[0], D[1] - C0[1]), AB = hyp(B0[0] - A[0], B0[1] - A[1]);
 
 // ------------------------------------------------------------------ mécanisme : quatre barres A–B–C–D
 const cap = (p, q) => Math.atan2(q[1] - p[1], q[0] - p[0]);
 /** Biellette tournée de t (rad) autour du bout de la vis → place de B et de C, angles de la mâchoire et de la poignée. */
 export function etat(t) {
   const g = cap(D, C0) - t, C = [D[0] + CD * Math.cos(g), D[1] + CD * Math.sin(g)];
-  const l = Math.hypot(C[0] - A[0], C[1] - A[1]), c = (AB * AB + l * l - BC * BC) / (2 * AB * l);
+  const l = hyp(C[0] - A[0], C[1] - A[1]), c = (AB * AB + l * l - BC * BC) / (2 * AB * l);
   if (Math.abs(c) > 1) return null;
   const b = cap(A, C) + Math.acos(c), B = [A[0] + AB * Math.cos(b), A[1] + AB * Math.sin(b)];
   return { B, C, theta: cap(A, B0) - b, psi: cap(B, C) - cap(B0, C0) };
@@ -40,7 +40,7 @@ const OUVERTE = (() => { let a = 3 * RAD, b = 80 * RAD; for (let i = 0; i < 40; 
 
 // ------------------------------------------------------------------ champs
 const table = (pts) => (x) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (x < pts[i][0]) { const [a, b] = [pts[i - 1], pts[i]]; return a[1] + (b[1] - a[1]) * doux(a[0], b[0], x); } return pts[pts.length - 1][1]; };
-const profil = (n, z, h, w, r) => { const a = Math.abs(n) - h + r, b = Math.abs(z) - w + r; return Math.min(Math.max(a, b), 0) + Math.hypot(Math.max(a, 0), Math.max(b, 0)) - r; };
+const profil = (n, z, h, w, r) => { const a = Math.abs(n) - h + r, b = Math.abs(z) - w + r; return Math.min(Math.max(a, b), 0) + hyp(Math.max(a, 0), Math.max(b, 0)) - r; };
 const trou = (v, x, y, c, r = 3.2) => couper(v, -disque(x, y, c, r), 0.4);
 
 /** Repère 1 : corps. Tôle pliée en U à dos rond, joues plates devant, refermée en tube derrière, bague au bout. */
@@ -54,13 +54,13 @@ export function fCorps(x, y, z) {
   const levre = 5 + 4.5 * (1 - doux(126, 152, x));
   v = couper(v, Math.min(n - levre - 3, 226 - x), 0.9);
   // Devant, les joues finissent en arrondi.
-  if (x < 110) v = couper(v, Math.hypot(Math.min(0, x - 97), Math.max(0, Math.abs(n) - 3)) - 10.5, 1.2);
+  if (x < 110) v = couper(v, hyp(Math.min(0, x - 97), Math.max(0, Math.abs(n) - 3)) - 10.5, 1.2);
   if (x > 215) {
     // Fond refermé, col et bague taraudée.
     v = couper(v, x - 243, 3);
-    v = unir(v, Math.max(Math.hypot(y - VY, z) - 6.9, 238 - x), 1.5);
+    v = unir(v, Math.max(hyp(y - VY, z) - 6.9, 238 - x), 1.5);
     v = couper(v, x - 252, 1.2);
-    v = couper(v, 5.05 - Math.hypot(y - VY, z), 0.4);
+    v = couper(v, 5.05 - hyp(y - VY, z), 0.4);
   }
   if (x < 140) { v = trou(v, x, y, A); for (const f of FIXES) v = trou(v, x, y, f); }
   return v;
@@ -100,13 +100,13 @@ const lPoignee = long(courbe([B0, [134, 22.8], [148, 19.6], [181, 17.6], [215, 1
 const Hp = table([[0, 8.3], [26, 6.6], [60, 5.4], [110, 5.4], [150, 3.6]]), Wp = table([[24, LARGE], [70, 7.6], [112, 7.8], [146, 10]]), Rp = table([[18, 2.2], [45, 5.2], [120, 5], [146, 3.4]]);
 export function fPoignee(x, y, z) {
   const [s, n0] = lPoignee(x, y), L = lPoignee.L;
-  const n = s < 0 ? Math.hypot(s, n0) : n0, h = Hp(s), w = Wp(s), r = Math.min(Rp(s), h - 0.05);
+  const n = s < 0 ? hyp(s, n0) : n0, h = Hp(s), w = Wp(s), r = Math.min(Rp(s), h - 0.05);
   let v = profil(n, z, h, w, r);
   const plein = doux(8, 20, s); // dos plein après la chape
   const creux = Math.min(profil(n, z, h - 2.3, w - 2.3, Math.max(0.5, r - 2.3)), Math.max(Math.abs(z) - w + 2.3, n0 - (1 - plein) * 30));
   v = couper(v, -creux, 0.9);
   // Bout rond de la cuiller, lèvre retournée.
-  const f = 11, q = Math.hypot(Math.max(0, s - (L - f)) * (Wp(L) / f), z) - Wp(L);
+  const f = 11, q = hyp(Math.max(0, s - (L - f)) * (Wp(L) / f), z) - Wp(L);
   if (s > L - f - 6) v = couper(v, q * 0.8, 1.2);
   if (s < 40) { v = trou(v, x, y, B0); v = trou(v, x, y, C0); }
   if (s > 60 && s < 110) v = trou(v, x, y, LEV);
@@ -119,7 +119,7 @@ const Wl = table([[50, 4], [74, 8.4]]), Hl = table([[0, 1.6], [22, 4], [50, 2.6]
 export function fLevier(x, y, z) {
   const [s, n] = lLevier(x, y), L = lLevier.L, w = Wl(s), h = Hl(s);
   let v = profil(n, z, h, w, Math.min(1.5, h - 0.1));
-  v = couper(v, Math.hypot(Math.max(0, s - L + 8.4), z) - 8.4, 0.8);
+  v = couper(v, hyp(Math.max(0, s - L + 8.4), z) - 8.4, 0.8);
   v = couper(v, -s - 1.5, 1);
   v = unir(v, Math.max(disque(x, y, LEV, 5), Math.abs(z) - 4), 1);
   return trou(v, x, y, LEV);
@@ -130,9 +130,9 @@ const fBiellette = (x, y, z) => trou(epaissir(unir(fuseau(x, y, C0, 5.2, BOUT, 3
 
 /** Repère 10 : demi-coquille (120° de tuyau), coins arrondis. */
 export function fCoquille(x, y, z) {
-  const r = Math.hypot(x, y), a = Math.abs(Math.atan2(x, y)) * RE;
+  const r = hyp(x, y), a = Math.abs(Math.atan2(x, y)) * RE;
   const u = a - 60 * RAD * RE + 7, w = Math.abs(z) - LONG / 2 + 7;
-  const bord = Math.min(Math.max(u, w), 0) + Math.hypot(Math.max(u, 0), Math.max(w, 0)) - 7;
+  const bord = Math.min(Math.max(u, w), 0) + hyp(Math.max(u, 0), Math.max(w, 0)) - 7;
   // Chants usés : la tôle s'amincit et se mâche un peu aux bouts et le long des bords (photo d'atelier).
   const pres = doux(-9, 0, bord), use = pres * (0.25 + 0.6 * bruit(a * Math.sign(x), 4, z, 12));
   return epaissir(bord + 0.45 * pres * (bruit(x, 60, z, 5) - 0.2), r - (RI + RE) / 2 + use * 0.5, (RE - RI) / 2 - use * 0.5, 0.9);
@@ -143,7 +143,7 @@ const VAGUES = (() => {
   const c = conges([[-9, -5.6, 4], [9, -5.6, 4], [9, 5.6, 4], [-9, 5.6, 4]], 4), l = long([...c, c[0]]), n = 27, out = [];
   for (let i = 0, t = 0; i < n; i++) {
     t += (l.L / n) * (0.75 + 0.5 * bruit(i * 1.7, 3, 8));
-    const ec = 0.9 * (bruit(i * 0.9, 20, 5) - 0.5), [x, z] = l.point(t % l.L, ec), [x1, z1] = l.point((t + 0.5) % l.L, ec), d = Math.hypot(x1 - x, z1 - z) || 1;
+    const ec = 0.9 * (bruit(i * 0.9, 20, 5) - 0.5), [x, z] = l.point(t % l.L, ec), [x1, z1] = l.point((t + 0.5) % l.L, ec), d = hyp(x1 - x, z1 - z) || 1;
     out.push([x, Math.sqrt(RE * RE - x * x) + 0.2, z, (x1 - x) / d, (z1 - z) / d, 3.7 + 1.1 * bruit(i * 2.3, 9, 1)]);
   }
   return out;
@@ -152,8 +152,8 @@ const cordon = (x, y, z) => {
   let d = 99;
   // Une vague : lentille large en travers du cordon, courte dans le sens de l'avance, bord arrière plus haut.
   for (const [a, b, c, tx, tz, r] of VAGUES) {
-    const e = Math.hypot(x - a, y - b, z - c) - r; if (e > 3) { d = Math.min(d, e * 0.72); continue; }
-    const u = (x - a) * tx + (z - c) * tz, w = (z - c) * tx - (x - a) * tz, v = y - b + 0.16 * u; d = unir(d, (Math.hypot(u * 1.3, w, v * 1.5) - r) * 0.72, 0.4);
+    const e = hyp(x - a, y - b, z - c) - r; if (e > 3) { d = Math.min(d, e * 0.72); continue; }
+    const u = (x - a) * tx + (z - c) * tz, w = (z - c) * tx - (x - a) * tz, v = y - b + 0.16 * u; d = unir(d, (hyp(u * 1.3, w, v * 1.5) - r) * 0.72, 0.4);
   }
   return d;
 };
@@ -162,7 +162,7 @@ const cordon = (x, y, z) => {
 const nu = (g0, poli = () => 0) => ({ p }) => { const v = g0 + 0.16 * (bruit(p[0], p[1] + 50, p[2], 55) - 0.5); return [v, v, v, poli(p)]; };
 /** Coquille : calamine bleutée, bleuie puis brunie autour de la soudure du bec ; dedans, frottée par les tubes. */
 const calamine = ({ p }) => {
-  const onde = 3 * bruit(p[0], p[1], p[2], 5), d = Math.hypot(p[0] * 0.85, p[2]) + onde, r = Math.hypot(p[0], p[1]);
+  const onde = 3 * bruit(p[0], p[1], p[2], 5), d = hyp(p[0] * 0.85, p[2]) + onde, r = hyp(p[0], p[1]);
   const chaud = doux(24, 13, d), paille = doux(20, 25, d) * doux(34, 27, d), dehors = doux(RI + 0.8, RI + 2, r), v = 0.94 + 0.12 * bruit(p[0], p[1], p[2], 40);
   return [0, 1, 2].map((i) => v * (1 - dehors * (chaud * [0.42, 0.36, 0.24][i] + paille * [0.04, 0.12, 0.3][i]))).concat(0.62 * (1 - dehors) * (0.7 + 0.6 * bruit(p[0], p[1], p[2] / 6, 4)));
 };
@@ -211,7 +211,7 @@ function rivet([x, y], e = LARGE) {
 // ------------------------------------------------------------------ montage
 const COUCHE = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 1, 0)));
 const tourner = ([x, y], a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
-const RES = Math.hypot(ACCROCHE[0][0] - ACCROCHE[1][0], ACCROCHE[0][1] - ACCROCHE[1][1]);
+const RES = hyp(ACCROCHE[0][0] - ACCROCHE[1][0], ACCROCHE[0][1] - ACCROCHE[1][1]);
 
 /** Pose les pièces ; rend poser(t), t : rotation de la biellette (rad), 0 = pince verrouillée. */
 function monter(api) {
@@ -255,7 +255,7 @@ function monter(api) {
         const v = tourner([ACCROCHE[0][0] - A[0], ACCROCHE[0][1] - A[1]], -e.theta), h = [A[0] + v[0], A[1] + v[1]], b = ACCROCHE[1];
         pose.position.set(b[0] * MM, b[1] * MM, 0);
         pose.rotation.z = cap(b, h);
-        pose.scale.x = Math.hypot(h[0] - b[0], h[1] - b[1]) / RES;
+        pose.scale.x = hyp(h[0] - b[0], h[1] - b[1]) / RES;
         for (const c of pose.children) if (c.isCSS2DObject) c.position.set((RES / 2) * MM, 0, 0);
       }
     }

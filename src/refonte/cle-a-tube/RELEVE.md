@@ -8,5 +8,9 @@
   l'écrou. Le pion fait partie du repère 1 ; son rôle est inconnu.
 - Supposé : longueur du manche (450 mm de l'axe au bout), dos de la clé, bout maté de l'axe, forme de la coche, nombre et place
   des dents de carbure, congés et dépouilles, 13 filets au pouce. Marque et trace de peinture bleue : non faites.
-- Mécanisme : aucun recouvrement de plus de 0,15 mm entre manche, mâchoires et tube pendant l'animation (champs des pièces
-  échantillonnés à 0,9 mm). `scripts/check-cle-a-tube.mjs` contrôle l'ancien modèle, pas celui-ci.
+- Creux du manche : bout oblique côté tête (P02), arêtes franches ; tête de l'axe basse et ronde (Ø 22 mm) ; dents en saillie de
+  0,9 mm dans une brasure débordante. Surface (grain, crasse, arêtes frottées) : `_tubes/grain.js`, placée à l'œil.
+- Mécanisme : `scripts/check-cle-a-tube.mjs` contrôle ce modèle ; les contours sont lus dans les champs des pièces
+  (`mesures.js`). Il a fait corriger le fond de la coche (jeu de 0,15 mm, maintenant en contact), le haut du nez du manche (passait à
+  0,7 mm du tube) et le début de l'arc du crochet (16° au lieu de 14).
+- Masse du modèle : 2,8 kg (la page P02, une image, dit encore 2,7 kg).
