@@ -8,7 +8,7 @@
 // userData.step : étape d'une pièce ; stepOnly : montré à cette étape seulement ; stepTag : thème (« + » : à la demande).
 import { IN, T2, T15, T25, NQ, SIDE, CLEAR, SPLIT, XP, H_TOP, H_LOW, WALL, FRONT, ANGLE, TILT, SIN, COS, LIFT, W, HOOK, LUG, CHAIN } from '../../models/rack-tiges-dd/support.js';
 import { STEPS, RETENUE } from '../../models/rack-tiges-dd/installation.js';
-import { WALL_Z, FT5, rockAt, solAt, fromDeck, decor, place, DECK, SEC, DRILL } from './chantier.js';
+import { WALL_Z, FT5, rockAt, solAt, X_FACE, fromDeck, decor, place, DECK, SEC, DRILL } from './chantier.js';
 import { HOLE, BOLT, LEVER, TENDEUR, eyeBolt, hole, binder, hammerDrill, tournevis } from './outils.js';
 import { cote, pointille, arc, rayon, secteur, fleche, bande, polar } from './reperes.js';
 import { OEILLET } from './support.js';
@@ -83,7 +83,7 @@ export function P02(api) {
   };
 
   // ------------------------------------------------------------------ décor
-  const { rock, deck, cibles } = decor(api);
+  const { rock, deck, cibles, front } = decor(api);
   put('M', rock, [0, 0, 0], -1, { noLabel: true });
   put('S', deck, [0, 0, 0], -1, { noLabel: true });
 
@@ -126,6 +126,7 @@ export function P02(api) {
       bassin: [0, -0.095, -0.26 * k], penche: 0.05 + 0.15 * k, tourne: -0.5, regard: 0.4,
       pieds: [[-0.11, -0.38], [0.12, 0.1]],
       mains: [prise(drill.userData.prises.cote, dz), prise(drill.userData.prises.arriere, dz)],
+      prises: [[1, 0, 0], [0, 1, 0.15]],
     });
     collar.scale.setScalar(k > 0 ? 1 : 0.001);
     groove.scale.z = Math.max(0.001, k);
@@ -184,6 +185,7 @@ export function P02(api) {
         // Le pied du côté du support reste en arrière : il ne chevauche pas la rallonge de la patte du bas.
         pieds: s > 0 ? [[-0.1, 0.1], [0.1, -0.14]] : [[-0.1, -0.14], [0.1, 0.1]],
         mains: s > 0 ? [devant, dehors] : [dehors, devant],
+        prises: [0, 1].map(() => [0, Math.cos(tilt), -Math.sin(tilt)]), // les gants se ferment le long du poteau
       });
     });
     contacts.scale.setScalar(k >= 0.97 ? 1 : 0.001);
@@ -203,6 +205,12 @@ export function P02(api) {
     .premultiply(new api.THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -TILT));
   lev.position.set(...W(-XP, HOOK - NIVEAU_SOUS_CROCHET, T2 / 2 + 0.0005));
   guide(lev, [5]);
+  // À cette étape, la caméra regarde le support de profil, depuis l'intérieur du front de taille : le massif s'efface alors.
+  const oeil = V(0, 0, 0);
+  for (const m of front) m.onBeforeRender = (_r, _s, cam) => { // repère du chantier : X au front de taille
+    m.worldToLocal(oeil.setFromMatrixPosition(cam.matrixWorld));
+    m.geometry.setDrawRange(0, lev.visible && oeil.x < X_FACE + 0.25 ? 0 : Infinity);
+  };
   NIVEAU.lu = niveler(lev);
   const xg = -XP - 0.1; // repères d'angle du côté du niveau (à gauche du support, face au mur)
   guide(S.group(
@@ -446,7 +454,8 @@ export function P02(api) {
   const manche = new api.THREE.Vector3(0, 0, 0.2).applyMatrix4(driver.matrix).toArray();
   const preneur = guide(S.at(travailleur(S), [manche[0] - 0.14, 0, manche[2] + 0.47]), [14]);
   preneur.userData.role = 'preneur';
-  preneur.userData.pose({ bassin: [0, -0.02, -0.04], penche: 0.12, pieds: [[-0.1, 0.06], [0.1, -0.1]], mains: [frontAt(manche[0] - 0.18, 1.25, 0.022), manche] });
+  preneur.userData.pose({ bassin: [0, -0.02, -0.04], penche: 0.12, pieds: [[-0.1, 0.06], [0.1, -0.1]], mains: [frontAt(manche[0] - 0.18, 1.25, 0.022), manche],
+    prises: [[0, COS, -SIN], new api.THREE.Vector3(0, 0, 1).transformDirection(driver.matrix).toArray()] });
 
   // Hors du montage par étapes, le modèle est dans son état final : chaque animation à son terme, dans l'ordre des étapes.
   const anims = [];
