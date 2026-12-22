@@ -2,6 +2,7 @@
 import { G, S, T, V, fondre, versAxe, THREE } from '../outils.js';
 import { gaine } from '../../_commun/raccords.js';
 import { bout, te } from '../chassis-tvk/reseau.js';
+import { POINTS } from './reglages.js';
 import { DATA } from './boyaux.data.js';
 
 const pr = (a) => ({ p: a.slice(0, 3), d: a.slice(3, 6) });
@@ -28,3 +29,8 @@ export function reseau(ou) {
   if (zinc.length) o.push(fondre(...zinc));
   return G(...o);
 }
+/** Lignes de graisse de P410 et P196 : bouts sur les vraies pièces, boyaux tracés avec les autres. pose : place de la rampe. */
+export const graisse = (f, pose, sans) => ({
+  bouts: Object.fromEntries(Object.entries(POINTS[f]).map(([n, q]) => [n, { ...q, p: q.p.map((v, i) => v - pose[i]) }])),
+  trace: (n) => { const id = `${f}.${n}_a>${f}.${n}_b`; if (sans || !DATA.boyaux[id]) return null; const h = boyau(id); return T(G(h.gaine, fondre(...h.bouts)), pose.map((v) => -v)); },
+});

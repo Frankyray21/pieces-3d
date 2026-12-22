@@ -64,7 +64,7 @@ export function toutesPrises(racine) {
   const q = {}, n = {}, l = [];
   racine.traverse((o) => { if (o.userData.isAssembly && o.userData.view?.prises) { l.push(o); n[o.userData.assemblyId] = (n[o.userData.assemblyId] || 0) + 1; } });
   for (const o of l) {
-    const id = o.userData.assemblyId, c = o.matrixWorld.elements, nom = n[id] > 1 ? id + (c[14] > 0 ? 'D' : 'G') : id;
+    const id = o.userData.assemblyId, c = o.matrixWorld.elements, nom = id === 'P178' ? id + (c[13] > 1.3 ? 'H' : 'B') : n[id] > 1 ? id + (c[14] > 0 ? 'D' : 'G') : id;
     for (const [k, v] of Object.entries(o.userData.view.prises)) if (v?.p && v.d && !q[`${nom}.${k}`]) q[`${nom}.${k}`] = { ...v, p: V(v.p).applyMatrix4(o.matrixWorld), d: V(v.d).transformDirection(o.matrixWorld) };
   }
   return q;

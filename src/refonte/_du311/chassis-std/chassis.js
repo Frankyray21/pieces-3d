@@ -1,8 +1,9 @@
 // P208 / P210 / P212 : châssis équipé de la DU311 sur roues. Repère de la machine : sol y = 0, x = 0 au milieu des essieux.
 import { S, T, G, M, V, THREE, fondre, tole, conge, bloc, cylE, bague, vis, tuyau, versAxe, rr } from '../outils.js';
+import { retracer } from './retraces.js';
 import { monter, P208L, COUDE35 } from './montage.js';
 import { gaine } from '../../_commun/raccords.js';
-import { reseau } from './reseau.js';
+import { reseau, graisse } from './reseau.js';
 
 const R = M.rouge;
 const suivant = (o, p, d) => { const g = G(o); versAxe(p, d).decompose(g.position, g.quaternion, g.scale); return G(g); };
@@ -41,10 +42,10 @@ function boyau37() {
 }
 
 export function P208(api, opts = {}) {
-  monter(api, P208L, { ensemble: true }, { P220: { sansTuyauAv: true, dessous: opts.dessous } });
+  const o = monter(api, P208L, { ensemble: true }, { P220: { sansTuyauAv: true, dessous: opts.dessous }, P410: graisse('P410', [-0.28, 0.98, 0.75], opts.sansBoyaux) });
   api.part('2', support2(), [0, -0.35, -0.7]); api.part('6', support6(), [0, 0.7, -0.4]); api.part('10', bouton10(), [0, 0.5, -0.7]); api.part('19', support19(), [0, 0.6, 0]);
   api.part('25', couvercle(1.16, 1.80, -1), [0.2, 0.45, -0.7]); api.part('26', couvercle(1.10, 1.76, 1), [0.2, 0.45, 0.7]); coudeAir(api);
   api.part('37', boyau37(), [0, 0.7, 0]);
-  if (!opts.sansBoyaux) api.add(reseau('c'));
+  if (!opts.sansBoyaux) { api.add(reseau('c')); retracer(o.P220); }
   return { view: { dir: [0.8, 0.5, 0.8] } };
 }

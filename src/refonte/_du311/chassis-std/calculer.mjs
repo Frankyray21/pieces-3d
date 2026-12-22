@@ -7,16 +7,19 @@ import { buildProcedural } from '../../../viewer/assembly.js';
 import B from '../../du311-std/index.js';
 import { surfaces } from '../chassis-tvk/voxels.mjs';
 import { toutesPrises } from './montage.js';
-import { LIENS as TOUS, TES, NOEUDS, RB, CIRCUITS } from './liens.js';
+import { LIENS as TOUS, TES, NOEUDS, RB as RBL, CIRCUITS } from './liens.js';
 import { GRAISSE, REGLES } from './reglages.js';
+import { RETRACES, prisesRetraces, retracer } from './retraces.js';
 import { bout, te } from '../chassis-tvk/reseau.js';
 import { noeud } from './reseau.js';
 
-const t0 = Date.now(), dire = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(5), ...a), V3 = THREE.Vector3;
+const RB = { 2: 0.0045, ...RBL }, t0 = Date.now(), dire = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(5), ...a), V3 = THREE.Vector3;
 const V = (a) => (a.isVector3 ? a.clone() : new V3(...a)), f4 = (v) => Math.round(v * 1e4) / 1e4;
-const LIENS = [...TOUS.filter((l) => !l.deja && l.id !== 'P292.tuyau_ar_avant>P292.tuyau_av_arriere'), ...GRAISSE].map((l) => ({ ...l, ...(REGLES[l.id] || {}) })).filter((l) => !l.omis);
-const m = buildProcedural(B, 'P010', { ensemble: true, sansBoyaux: true, brut: true }); m.root.updateMatrixWorld(true);
-const P = toutesPrises(m.root); for (const [k, n] of Object.entries(NOEUDS)) noeud(n, RB[n.t]).q.forEach((q, i) => { P[`${k}/${i + 1}`] = q; });
+// feuille qui porte le boyau : P164 si les deux bouts y sont, P208 si aucun n'est ailleurs, sinon la machine P010
+const DE164 = /^P(164|168|178|182|186|188|194|196|200|202)[BH]?\./, DE010 = /^P(028|156|416)\./, groupe = ({ a, b }) => { const g = [a, b].map((k) => (DE164.test(k) ? 'g' : DE010.test(k) ? 'm' : 'c')); return g[0] === g[1] ? g[0] : 'm'; };
+const LIENS = [...TOUS.filter((l) => !l.deja && l.id !== 'P292.tuyau_ar_avant>P292.tuyau_av_arriere'), ...GRAISSE, ...RETRACES].map((l) => ({ ...l, ou: l.t === 2 || l.ou === 'r' ? l.ou : groupe(l), ...(REGLES[l.id] || {}) })).filter((l) => !l.omis);
+const m = buildProcedural(B, 'P010', { ensemble: true, sansBoyaux: true, brut: true }); retracer(m.root, true); m.root.updateMatrixWorld(true);
+const P = toutesPrises(m.root); prisesRetraces(P); for (const [k, n] of Object.entries(NOEUDS)) noeud(n, RB[n.t]).q.forEach((q, i) => { P[`${k}/${i + 1}`] = q; });
 const absents = new Set(); for (const l of LIENS) for (const k of [l.a, l.b]) { const te0 = TES.find(([x]) => k.startsWith(`${x}/`)); if (!P[te0 ? te0[0] : k]) absents.add(`${k}   (${l.a} > ${l.b})`); }
 if (absents.size) { console.log([...absents].join('\n')); if (process.argv[2] === 'prises') process.exit(1); }
 if (process.argv[2] === 'prises') { console.log(`${LIENS.length} boyaux, toutes les prises existent`); process.exit(0); }
@@ -64,7 +67,7 @@ function chemin(DA, DB, r) {
   G.fill(1e9); FAIT.fill(0); const hk = [], hv = []; let nb = 0;
   const pousser = (c, k) => { let i = nb++; while (i) { const p = (i - 1) >> 1; if (hk[p] <= k) break; hk[i] = hk[p]; hv[i] = hv[p]; i = p; } hk[i] = k; hv[i] = c; };
   const tirer = () => { const v = hv[0], k = hk[--nb], c = hv[nb]; let i = 0; for (;;) { let s = 2 * i + 1; if (s >= nb) break; if (s + 1 < nb && hk[s + 1] < hk[s]) s++; if (hk[s] >= k) break; hk[i] = hk[s]; hv[i] = hv[s]; i = s; } hk[i] = k; hv[i] = c; return v; };
-  const but = DB[0].a, heur = (c) => Math.max(0, Math.hypot(cx(c) - but.x, cy(c) - but.y, cz(c) - but.z) - 0.15) * 0.95, fins = new Map(); let best = 1e9, bf = null;
+  const but = DB[0].a, heur = (c) => Math.max(0, Math.hypot(cx(c) - but.x, cy(c) - but.y, cz(c) - but.z) - 0.15) * 1.7, fins = new Map(); let best = 1e9, bf = null;
   DA.forEach((d) => { if (d.w < G[d.c]) { G[d.c] = d.w; DE[d.c] = -1; d.src = true; pousser(d.c, d.w + heur(d.c)); } }); DB.forEach((d) => { const e = fins.get(d.c); if (!e || d.w < e.w) fins.set(d.c, d); });
   while (nb) {
     const k0 = hk[0], c = tirer(); if (FAIT[c]) continue; if (k0 >= best) break; FAIT[c] = 1; const e = fins.get(c); if (e && G[c] + e.w < best) { best = G[c] + e.w; bf = e; }
@@ -92,6 +95,7 @@ for (const { l } of ordre) {
   const r = RB[l.t]; let DA = departs(P[l.a], r, l.va, V(l.via?.[0] || P[l.b].p)), DB = departs(P[l.b], r, l.vb, V(l.via?.at(-1) || P[l.a].p)), pts = [], c = 0, da, db;
   const passages = (l.via || []).map((p) => [{ a: V(p), c: idx(...p), w: 0 }]); let de = DA;
   for (const s of [...passages, DB]) { const x = chemin(de, s, r); da ??= x.da; db = x.db; pts.push(...x.p); c += x.cout; de = [{ ...s[0], a: x.p.at(-1), c: x.db.c, w: 0 }]; }
+  if (lot.length % 25 === 0) dire(`${lot.length} / ${ordre.length}`);
   marquer(pts, r); lot.push({ l, r, a: da.b, b: db.b, va: da.v, vb: db.v, na: da.nue, nb: db.nue, pts, c });
 }
 dire(`${lot.length} chemins`);
@@ -147,7 +151,7 @@ for (const { l } of LIENS.map((l) => ({ l }))) {
   let pire = 9, ou = null, pli = 1e9; b.p.forEach((q, i) => { if (b.fixe.has(i)) return; const s = exact(q, b.r + 0.004); if (s >= 0) { const d = Math.hypot(q.x - S[s], q.y - S[s + 1], q.z - S[s + 2]) - b.r; if (d < pire) { pire = d; ou = q; } } if (i > 1 && i < b.n - 1) { const an = v.copy(q).sub(b.p[i - 2]).angleTo(mm.copy(b.p[i + 2]).sub(q)); pli = Math.min(pli, (2 * b.seg) / Math.max(an, 1e-4) / b.r); } });
   const long = b.p.reduce((s, q, i) => (i ? s + q.distanceTo(b.p[i - 1]) : 0), 0); bilan.push({ id: l.id, pire, ou, pli, long, c: b.c, droit: V(P[l.a].p).distanceTo(V(P[l.b].p)) });
 }
-const ouTe = (k) => (LIENS.find((l) => l.a.startsWith(`${k}/`) || l.b.startsWith(`${k}/`))?.ou === 'm' ? 'm' : 'c');
+const ouTe = (k) => { const l = LIENS.filter((x) => x.a.startsWith(`${k}/`) || x.b.startsWith(`${k}/`)).map((x) => x.ou); return DE164.test(k) ? 'g' : l.includes('c') ? 'c' : l[0]; };
 writeFileSync(new URL('./boyaux.data.js', import.meta.url), `// Écrit par calculer.mjs : bouts et points des boyaux, repère de la machine (m).\nexport const DATA = {\nrayons: ${JSON.stringify(RB)},\ncircuits: ${JSON.stringify({ ...CIRCUITS, gr: 'Graisse' })},\nnoeuds: ${JSON.stringify(NOEUDS)},\ntes: ${JSON.stringify(tes.map((x) => ({ ...x, ou: ouTe(x.k) })))},\nboyaux: {\n${Object.entries(boyaux).map(([k, x]) => `${JSON.stringify(k)}: ${JSON.stringify(x)}`).join(',\n')}\n} };\n`);
 dire(`écrit ; ${bilan.reduce((s, b) => s + b.long, 0).toFixed(0)} m de boyau`);
 const mauvais = bilan.filter((b) => b.pire < -0.003 || b.pli < 4 || b.long > 2.4 * b.droit + 0.5); console.log(`${mauvais.length} à revoir`);

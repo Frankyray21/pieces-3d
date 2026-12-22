@@ -8,6 +8,7 @@ import { panneauArriere, coffretAvant, roueSecours, eris, cableCan } from './acc
 /** Lettrage et étiquettes (P020 vers P022) : places lues sur U046, U099, U105 ; [numéro, place, tour, repère]. */
 const deux = (n, x, y, z, r) => [[n, [x, y, z], [0, 0, 0], r], [n, [x, y, -z], [0, PI, 0], r]];
 const COLLES = [...deux('CX033296', -3.46, 1.785, 0.9015, '36'), ...deux('CX034020', -3.50, 1.635, 0.9015, '37')];
+const SOUS_CAPOT = new Set(['P246', 'P286', 'P284', 'P276', 'P432', 'P462', 'P466', 'P482', 'P240', 'P234', 'P016', 'P224']);
 /** Mât équipé devant la plaque d'extension. */
 export const monterMat = (api, o = {}) => poser(api, 'P028', MAT, null, { ensemble: true, ...o });
 
@@ -22,6 +23,10 @@ export function P010(api, opts = {}) {
   part('3', roueSecours(), [0, 0, 0.6]); part('5', eris(), [0, 0, 0.6]); part('4', cableCan(), [0, 0, 0.6]);
   part('7', poser(api, 'P012', [0, 0, 0], null, e), [0, 0.8, 0]); part('12', poser(api, 'P020', [0, 0, 0], null, { ...e, poses: COLLES }), [0, 0, 0]);
   if (!opts.sansBoyaux) api.add(reseau('m'));
-  if (!opts.brut) for (const x of tout) simplifier(x, 0.0042, (k) => k.userData.circuit || /hose|boyau/i.test(k.material.name || ''));
+  if (!opts.brut) {
+    const garde = (k) => k.userData.circuit || /hose|boyau/i.test(k.material.name || '');
+    // sous les capots fermés, vus seulement à travers les grilles : détails plus grossiers
+    for (const x of tout) { x.traverse((o) => { if (SOUS_CAPOT.has(o.userData.assemblyId)) simplifier(o, 0.0085, garde); }); simplifier(x, 0.0042, garde); }
+  }
   return { view: { dir: [0.75, 0.5, 0.75] } };
 }

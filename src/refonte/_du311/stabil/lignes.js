@@ -33,7 +33,8 @@ const vis14 = (L) => geoDe(S.nut(0.0111, 0.0048, 'zinc', { pos: [0, 0.004, 0] })
  * Lignes : def = { L1: { p, d, v, via, coude45 } }. Les bouts peuvent être donnés par l'assemblage du dessus : opts.bouts =
  * { L1: { p, d, v } }, dans le repère de la rampe, sur les orifices réels des autres familles.
  */
-function lignes(api, def, depart, refs, { ens, bouts = {}, pris }) {
+/** trace(n) : rend le boyau déjà tracé par le montage (ou null) ; les prises L1_a (rampe) et L1_b (pièce) sont alors données. */
+function lignes(api, def, depart, refs, { ens, bouts = {}, pris, trace }) {
   Object.entries(def).forEach(([n, f0], i) => {
     const f = { ...f0, ...(bouts[n] || {}) }, no = { noLabel: i > 0 }, a = depart(n);
     api.part(refs.droit, poseGeo(gDroit(ens), a.p, a.d), a.d.clone().multiplyScalar(0.05).toArray(), no);
@@ -43,7 +44,8 @@ function lignes(api, def, depart, refs, { ens, bouts = {}, pris }) {
     if (f.biais) { const e = coude(B.p, B.d, f.v, 0.009, ens); api.part(refs.c45, e.o, ex, { noLabel: !!pris.c45 }); pris.c45 = 1; B = e.q; }
     const o = { via: f.via, sol: false, mou: 1 }, circ = [`graisse-${n}`, `Graissage, ligne ${n.slice(1)}`, 'Rampe', f.nom];
     let b;
-    if (ens) { // vue de la machine : même tracé, gaine à cinq pans et anneaux espacés
+    if (trace) { b = trace(n) || G(); pris[`${n}_a`] = { ...A, male: true }; pris[`${n}_b`] = { ...B, male: true }; }
+    else if (ens) { // vue de la machine : même tracé, gaine à cinq pans et anneaux espacés
       const r1 = raccord(A, RL, { adapt: false }), r2 = raccord(B, RL, { adapt: false }), m = gaine(corde(r1, r2, RL, { ...o, tours: 0, pas: 0.045 }), RL, 'hose', { radial: 5, pas: 8 });
       Object.assign(m.userData, { circuit: circ[0], circuitLabel: circ[1], circuitFrom: circ[2], circuitTo: circ[3] });
       b = G(m, r1.objet, r2.objet);
@@ -59,7 +61,7 @@ function lignes(api, def, depart, refs, { ens, bouts = {}, pris }) {
 // graissage placés d'après P164, P196 et P198 (vue isométrique, 307 px/m), longueurs de boyau de la liste (po) respectées.
 const Y196 = [0, 1.68, 2.68, 3.68, 4.68, 5.68, 6.68, 7.68, 8.68, 10.36].map((k) => (k - 5.18) * 0.01905);
 export const LONG = { L1: 120, L2: 147, L3: 82, L4: 95, L5: 50, L6: 71, L7: 71, L8: 98, L9: 81, L10: 82 };
-export function P196(api, { ensemble: ens = false, bouts } = {}) {
+export function P196(api, { ensemble: ens = false, bouts, trace } = {}) {
   const { part } = api, H = 0.225, zb = 0.0155;
   part('2', fondre(tz([[-0.0254, -H / 2], [0, -H / 2], [0, H / 2], [-0.0254, H / 2]], 2 * zb, 'zinc', { bevel: 0.0008 })), [0, 0, 0]);
   for (let i = 0; i < 10; i++) {
@@ -87,7 +89,7 @@ export function P196(api, { ensemble: ens = false, bouts } = {}) {
     L10: { nom: 'Roulement, haut', p: [0.4, 0.08, -0.85], d: [0, 1, 0], v: [-0.35, 0, 1], via: [pq(1, 3, -0.02), [0.05, -0.2, -0.2], [0.2, -0.1, -0.42], [0.34, 0.09, -0.66]] },
   };
   const depart = (n) => prise([-0.0127, Y196[+n.slice(1) - 1], -zb], [0, 0, -1]);
-  lignes(api, def, depart, { droit: '6', coude: '5', c45: '4' }, { ens, bouts, pris });
+  lignes(api, def, depart, { droit: '6', coude: '5', c45: '4' }, { ens, bouts, pris, trace });
   delete pris.c45;
   return { view: { dir: [-0.65, 0.35, 0.65], prises: { ...pris, fixation: prise([0, 0, 0], [1, 0, 0]) } } };
 }
@@ -97,7 +99,7 @@ export function P196(api, { ensemble: ens = false, bouts } = {}) {
 // placés d'après P410 et P412 (223 et 237 px/m, empattement 3,02 m) : rampe à x = −0,28, y = 0,98 (z = 0,75 supposé) ;
 // hauteurs des axes de direction et de l'essieu supposées.
 export const POSE410 = [-0.28, 0.98, 0.75];
-export function P410(api, { ensemble: ens = false, bouts } = {}) {
+export function P410(api, { ensemble: ens = false, bouts, trace } = {}) {
   const { part } = api, H = 0.208, e = 0.0064, z1 = e + 0.0254, xb = 0.0155, Y = (i) => (3.5 - i) * 0.0196, pris = {};
   part('3', fondre(tz([[-xb, -H / 2 - 0.004], [xb, -H / 2 - 0.004], [xb, H / 2 + 0.004], [-xb, H / 2 + 0.004]], e, M.rouge, { z: e / 2 })), [0, 0, -0.06]);
   part('2', fondre(tz([[-xb, -H / 2], [xb, -H / 2], [xb, H / 2], [-xb, H / 2]], 0.0254, 'zinc', { z: e + 0.0127, bevel: 0.0008 })), [0, 0, 0]);
@@ -120,6 +122,6 @@ export function P410(api, { ensemble: ens = false, bouts } = {}) {
     L7: { nom: 'Articulation, axe supérieur', p: R(-0.07, 1.04, 0.08), d: [0, 0, 1], v: [-1, 0, 0.25], via: [q(0, 2, 0.85), R(-0.36, 0.76, 0.6), R(-0.28, 0.9, 0.35), R(-0.2, 1.03, 0.17)] },
     L8: { nom: 'Articulation, axe inférieur', p: R(-0.04, 0.63, 0.08), d: [0, 0, 1], v: [-1, 0, 0.25], via: [q(1, 2, 0.82), q(1, 2, 0.62), R(-0.34, 0.55, 0.45), R(-0.18, 0.61, 0.18)] },
   };
-  lignes(api, def, (n) => prise([-xb, Y(+n.slice(1) - 1), e + 0.0127], [-1, 0, 0]), { droit: '6', coude: '5' }, { ens, bouts, pris });
+  lignes(api, def, (n) => prise([-xb, Y(+n.slice(1) - 1), e + 0.0127], [-1, 0, 0]), { droit: '6', coude: '5' }, { ens, bouts, pris, trace });
   return { view: { dir: [-0.35, 0.35, 0.85], prises: { ...pris, fixation: prise([0, 0, 0], [0, 0, -1]) } } };
 }
