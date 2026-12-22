@@ -40,7 +40,7 @@ function caisse() {
   for (const s of [-1, 1]) {
     g.push(tole(fl, 0.003, R, { plan: 'zy', c: s * (BX + 0.0005), holes: [goutte] }));
     // Jonc fendu à cheval sur la rive : il suit l'arrondi de rayon 85 mm du flanc, bouts fermés (ce n'est pas un boyau).
-    g.push(jonc([[s * BX, 0.82, BZ + 0.002], ...[0, 15, 30, 45, 60, 75, 90].map((d) => { const a = (d * Math.PI) / 180, q = 0.087; return [s * BX, HT - 0.085 + Math.sin(a) * q, BZ - 0.085 + Math.cos(a) * q]; }), [s * BX, HT + 0.002, 0.1], [s * BX, HT + 0.002, -0.1], [s * BX, HT + 0.002, -BZ + 0.012]], 0.007, 'rubber', { radial: 10, pas: 2.6 }));
+    g.push(jonc([[s * BX, 0.62, BZ - 0.0008], [s * BX, 0.76, BZ - 0.0008], ...[0, 15, 30, 45, 60, 75, 90].map((d) => { const a = (d * Math.PI) / 180, q = 0.0842; return [s * BX, HT - 0.085 + Math.sin(a) * q, BZ - 0.085 + Math.cos(a) * q]; }), [s * BX, HT - 0.0008, 0.1], [s * BX, HT - 0.0008, -0.1], [s * BX, HT - 0.0008, -BZ + 0.012]], 0.0052, 'rubber', { radial: 10, pas: 3.2 }));
     // Barres de levage plates, bout rond percé, trois boulons.
     for (const z of [-0.315, 0.3]) {
       g.push(tole(arrondi([[z - 0.024, 0.7], [z + 0.024, 0.7], [z + 0.024, 1.085, 0.0235], [z - 0.024, 1.085, 0.0235]], 0.004, 8), 0.0127, R, { plan: 'zy', c: s * (BX + 0.0085), holes: [[z, 1.058, 0.0115]] }));

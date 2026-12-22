@@ -8,7 +8,7 @@ const SORTIE = new URL('./_boyaux-poses.js', import.meta.url);
 if (!existsSync(SORTIE)) writeFileSync(SORTIE, 'export const POSES = {};\n');
 const { buildProcedural } = await import('../../viewer/assembly.js');
 const { default: type } = await import('./index.js');
-const { conduites, bouts } = await import('./ensemble.js');
+const { conduites, bouts, tenu } = await import('./ensemble.js');
 
 const SOL = 0.002, JEU = 0.002, PAS = Number(process.env.PAS || 1500);
 const s = (x, z) => [x, null, z];
@@ -33,14 +33,14 @@ const tete = (p, x, z, zh) => [[x + 0.02, 0.1, z + 0.02], [x + 0.04, 0.45, z], [
 const depart = (q) => {
   const { a, b } = q.bouts, A = a.p, B = b.p, k = Number(q.nom[2]);
   if (q.nom.startsWith('io')) {
-    const e = [-0.045, 0.02, 0.085, -0.1, -0.01, 0.05][k - 1], f = [0.045, 0.05, 0.04, 0.03, 0.06, 0.045][k - 1], dz = [-0.02, 0.05, 0.1, -0.09, -0.05, 0.02][k - 1];
-    return { couche: 0.03 * k, pts: [[A.x + 0.12, A.y - 0.01, A.z], [A.x + 0.3, A.y - 0.16, A.z + 0.01], [A.x + 0.42, 0.35, A.z + 0.02], ...nappe(e, f, k * 1.7), ...goulotte(B, dz)] };
+    const e = [-0.045, 0.02, 0.085, -0.1, -0.01, 0.05][k - 1], f = [0.045, 0.05, 0.04, 0.03, 0.06, 0.045][k - 1], dz = [-0.02, 0.05, 0.1, -0.09, -0.05, 0.02][k - 1], c = [0.04, 0.05, 0.06, -0.03, -0.02, -0.005][k - 1];
+    return { couche: 0.03 * k, pts: [[A.x + 0.12, A.y - 0.01, A.z], [A.x + 0.3, A.y - 0.16, A.z + c * 0.6], [A.x + 0.42, 0.35, A.z + c], ...nappe(e, f, k * 1.7), ...goulotte(B, dz)] };
   }
   if (q.nom === 'A') return { couche: 0.0, pts: [[A.x + 0.14, A.y - 0.02, A.z], [A.x + 0.32, 0.2, A.z + 0.0], ...nappe(0.19, 0.05, 0.4), ...tete(B, -2.12, 0.82, 0.7)] };
   if (q.nom === 'B') return { couche: 0.05, pts: [[A.x + 0.14, A.y - 0.02, A.z], [A.x + 0.32, 0.16, A.z + 0.0], ...nappe(0.13, 0.05, 2.0), ...tete(B, -1.98, 0.8, 0.72)] };
   if (q.nom === 'drain') return { couche: 0.1, pts: [[A.x + 0.14, A.y - 0.02, A.z], [A.x + 0.3, 0.13, A.z + 0.0], ...nappe(0.25, 0.04, 3.4), ...tete(B, -1.86, 0.84, 0.76)] };
   if (q.nom === 'eau') return { couche: 0.0, pts: [[A.x, A.y - 0.06, A.z + 0.09], [A.x + 0.005, 0.69, A.z + 0.2], [A.x + 0.02, 0.5, A.z + 0.32], [A.x + 0.05, 0.22, A.z + 0.38], [A.x + 0.1, 0.06, A.z + 0.48], s(-6.3, -0.95), s(-5.8, -0.72), s(-5.2, -0.6), s(-4.7, -0.25), s(-4.45, 0.3), ...boucle(-3.98, 1.12, 0.47, 0.33, 205, -400, 26), s(-3.72, 0.94)] };
-  return { couche: 0.0, pts: [[A.x + 0.03, A.y - 0.01, A.z - 0.06], [A.x + 0.06, A.y - 0.09, A.z - 0.12], [A.x + 0.08, 0.5, A.z - 0.15], [A.x + 0.07, 0.15, A.z - 0.18], [A.x + 0.02, 0.05, A.z - 0.26], s(-2.36, 1.5), ...boucle(-2.95, 1.62, 0.33, 0.24, -20, 520, 24), s(-3.42, 1.3), s(-3.6, 0.8), s(-3.58, 0.2), s(-3.55, -0.4), s(-3.85, -0.92), s(-4.5, -1.08), s(-5.15, -1.05), s(-5.55, -1.15), [B.x - 0.13, 0.07, B.z + 0.17], [B.x - 0.17, 0.3, B.z + 0.06], [B.x - 0.17, 0.6, B.z + 0.01], [B.x - 0.14, 0.82, B.z], [B.x - 0.07, B.y - 0.005, B.z]] };
+  return { couche: 0.0, pts: [[A.x + 0.036, A.y - 0.006, A.z - 0.08], [A.x + 0.066, A.y - 0.06, A.z - 0.145], [A.x + 0.08, A.y - 0.17, A.z - 0.176], [A.x + 0.08, 0.45, A.z - 0.18], [A.x + 0.07, 0.17, A.z - 0.2], [A.x + 0.02, 0.05, A.z - 0.28], s(-2.36, 1.5), ...boucle(-2.95, 1.62, 0.33, 0.24, -20, 520, 24), s(-3.42, 1.3), s(-3.6, 0.8), s(-3.58, 0.2), s(-3.55, -0.4), s(-3.85, -0.92), s(-4.5, -1.08), s(-5.15, -1.05), s(-5.55, -1.15), [B.x - 0.13, 0.07, B.z + 0.17], [B.x - 0.19, 0.3, B.z + 0.06], [B.x - 0.195, 0.6, B.z + 0.01], [B.x - 0.17, 0.79, B.z], [B.x - 0.09, B.y - 0.012, B.z]] };
 };
 
 // ---------------------------------------------------------------- triangles des pièces, rangés par cases de 5 cm
@@ -123,7 +123,7 @@ function lacher(cordes, proche, pas) {
   const LARGE = 13, pres = (c, i) => i <= LARGE || i >= c.P.length - 1 - LARGE;
   const poutre = (c, k) => { const P = c.P, fin = P.length - 1; for (let e = 0; e < k; e++) for (let j = 2; j <= LARGE; j++) for (const i of [e % 2 ? j : LARGE + 2 - j, fin - (e % 2 ? j : LARGE + 2 - j)]) P[i].lerp(v.copy(P[i - 1]).add(P[i + 1]).multiplyScalar(4).sub(P[i - 2]).sub(P[i + 2]).multiplyScalar(1 / 6), 0.9); };
   for (let t = 0; t < 18; t++) {
-    for (const c of cordes) { if (t < 13) { const Q = c.P.map((p) => p.clone()); c.P.forEach((p, i) => { if (!pres(c, i)) p.lerp(Q[i - 1].clone().add(Q[i + 1]).multiplyScalar(0.5), 0.3); }); } poutre(c, 24); }
+    for (const c of cordes) { if (t < 13) { const Q = c.P.map((p) => p.clone()); c.P.forEach((p, i) => { if (!pres(c, i)) p.lerp(Q[i - 1].clone().add(Q[i + 1]).multiplyScalar(0.5), 0.3); }); } poutre(c, 24); for (let e = 0; e < 6; e++) for (const k of [4, 2]) for (let i = 0; i + k < c.N.length; i++) { const L = c.s[i + k] - c.s[i], u = Math.min(1.5, L / 2 / c.Rmin), mini = (L * Math.sin(u)) / u; if (c.N[i].p.distanceTo(c.N[i + k].p) < mini) lie(c.N[i], c.N[i + k], mini, 0.6); } }
     voisins();
     for (let k = 0; k < 6; k++) { for (const [a, b] of paires) contact(a, b, a.r + b.r + 0.0005); for (const n of N) if (n.w) { n.p.y = Math.max(n.p.y, SOL + n.r); pousser(n); } }
   }
@@ -134,8 +134,8 @@ m.root.updateMatrixWorld(true);
 const proche = obstacles([m.root]);
 const cordes = conduites().map((q) => {
   q.bouts = bouts(q);
-  const { a, b } = q.bouts, r = q.r, pas = r > 0.0125 ? 0.045 : 0.036, g0 = depart(q), Rmin = q.nom === 'cable' ? 9 * r : 10.5 * r, tenu = q.nu ? 0.03 : 3.6 * r;
-  const g = [a.p.clone().addScaledVector(a.d, tenu), ...g0.pts.map(([x, y, z]) => new THREE.Vector3(x, y ?? SOL + r + 0.015 + g0.couche, z)), b.p.clone().addScaledVector(b.d, tenu)];
+  const { a, b } = q.bouts, r = q.r, pas = r > 0.0125 ? 0.045 : 0.036, g0 = depart(q), Rmin = 10.5 * r, tn = tenu(q);
+  const g = [a.p.clone().addScaledVector(a.d, tn), ...g0.pts.map(([x, y, z]) => new THREE.Vector3(x, y ?? SOL + r + 0.015 + g0.couche, z)), b.p.clone().addScaledVector(b.d, tn)];
   const k = new THREE.CatmullRomCurve3(g, false, 'centripetal'); k.arcLengthDivisions = 2000;
   const P = [a.p.clone(), ...k.getSpacedPoints(Math.round(k.getLength() / pas)), b.p.clone()], l = P.slice(1).map((p, i) => p.distanceTo(P[i])), cum = [0]; l.forEach((x) => cum.push(cum.at(-1) + x));
   return { nom: q.nom, r, Rmin, P, l, s: cum, L: cum.at(-1), fer: q.nu ? 0.02 : 3.7 * r };

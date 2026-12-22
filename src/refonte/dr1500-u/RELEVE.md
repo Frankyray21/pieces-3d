@@ -50,6 +50,7 @@ si une prise, une pièce ou une place bouge.
 
 - Pièces 2/1 : joints de rive en caoutchouc des trois cadres du groupe, sous les capots (p. 7). Pas des boyaux : bouts fermés.
 - Pièces 3/1 : joncs de caoutchouc sur le bord roulé des flancs du waterpack (p. 9). Pas des boyaux : bouts fermés.
+- Boyau d'eau : bout libre couché au sol, fermé par un bouchon six-pans ; seul bout « LIBRE » de l'audit.
 - Boyau en C du débitmètre : bout coupé nu, immergé dans le réservoir, comme au dessin.
 - Bouts intérieurs des traversées de cloison (groupe et goulotte) laissés nus : aucun document ne montre le boyautage interne.
 

@@ -45,6 +45,8 @@ export function conduites() {
   L.push({ nom: 'cable', r: CABLE.r, mat: 'rubber', nu: true, A: prisePosee(prise(CABLE.p, CABLE.d), M.console), B: loin(f, FICHE), pieces: () => [fiche(f)], circuit: ['dr-commande', 'Câble de commande', 'Console : presse-étoupe au dos du boîtier', 'Groupe : prise du coffret électrique'] });
   return L;
 }
+/** Longueur tenue droite dans la douille ou le presse-étoupe. */
+export const tenu = (q) => (q.nu ? 0.04 : 3.6 * q.r);
 /** Raccords d'une conduite : départs { p, d } de la gaine et objets à poser. */
 export function bouts({ A, B, r, versA = null, versB = null, nu }) {
   if (nu) return { a: A, b: B, objets: [] };
@@ -56,8 +58,9 @@ function boyaux() {
   for (const q of conduites()) {
     const { a, b, objets } = bouts(q), l = POSES[q.nom], pts = [];
     for (let i = 0; i < l.length; i += 3) pts.push(new THREE.Vector3(l[i], l[i + 1], l[i + 2]).multiplyScalar(1e-4));
-    // Les bouts viennent des raccords eux-mêmes : la gaine reste dans sa douille même si une pièce bouge de peu.
-    pts[0].copy(a.p); pts[pts.length - 1].copy(b.p);
+    // Les bouts viennent des raccords eux-mêmes : la gaine reste droite et centrée dans sa douille.
+    const t = tenu(q), n = pts.length, le = (o, e) => o.p.clone().addScaledVector(o.d, e);
+    pts.splice(n - 2, 2, le(b, t), le(b, t * 0.5), b.p.clone()); pts.splice(0, 2, a.p.clone(), le(a, t * 0.5), le(a, t));
     out.push(poser(pts, q.r, q.mat ?? 'hose', q.circuit, { pas: 1.9 }), ...objets, ...(q.pieces ? q.pieces() : []));
   }
   return out;
