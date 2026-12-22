@@ -1122,6 +1122,24 @@ export function creerRecupDR(ctx) {
   // (bords du dessus vers le tube et vers le front : z 0,52 et x 0,97 relevés au rayon ; solA les adoucit dès z 0,5 et
   // x 0,9, et le pied posé au bord faisait descendre le bassin de 10 à 20 cm)
   const solBout = (x, z) => Math.max(solA(x, z), solA(Math.min(x, 0.9), Math.min(z, POSTE_T.z + 0.08)));
+  // Attente dehors pendant l'ajout de tige (R2 → D_AJOUT), porte fermée et verrouillée : debout, mains le long du corps, il
+  // suit des yeux ce qui bouge (la tête qui recule, la tige neuve, l'arrière de la tête où elle se visse) et change
+  // parfois de pied d'appui, pieds en place (valeurs non validées)
+  const attend = (t) => (e.etape === 4 && !_ta.b.dedans && t > R2 - 0.6 && t < D_AJOUT ? Math.min(lisse((t - R2 + 0.6) / 0.8), 1 - lisse((t - D_AJOUT + 1.4) / 1.1)) : 0);
+  const APPUIS = [[R2 + 2.2, 0.03], [R2 + 9, -0.03], [R2 + 16.5, 0.025]]; // (instant, bassin de côté ; + : vers sa gauche, m)
+  function piedAppui(t) {
+    let x = 0;
+    for (const [t0, c] of APPUIS) x = mix(x, c, lisse((t - t0) / 1.6));
+    return x * attend(t);
+  }
+  /** Point qu'il regarde en attendant. */
+  function regardAttente(t, out) {
+    axe(X_GUET - e.p, out); // arrière de la tête de forage
+    if (e.neuve) out.lerp(axe(e.neuve.x + 0.5 * ROD_L, _aR), Math.min(lisse((t - R2 - 5) / 0.8), 1 - lisse((t - R2 - 10.8) / 1)));
+    out.y -= 0.55 * Math.max(0, out.y - 1.75); // (la tête se lève à demi, les yeux font le reste : pas de cou renversé)
+    return out;
+  }
+  const X_GUET = -0.57; // (le long de l'axe, tête avancée ; relevé)
   /** Pose de l'aide-foreur (après poserRecup). */
   function poserAide(temps) {
     const t = e.t, tm = vidEnCours() ? t - 0.12 : Math.max(0, t - 0.12); // (vidage : à cheval sur deux étapes)
@@ -1168,6 +1186,7 @@ export function creerRecupDR(ctx) {
     else allure(_ta.p, _ta.cap, _ta.d, vPas, auBout ? solBout : solA, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
     matPrec = mt; tMatPrec = t;
     vidPrec = vid; dPrec = _ta.d; hPrec = pasAide.t; tpPrec = temps;
+    if (attend(t) > 0) pasAide.centre.addScaledVector(_ag.set(Math.cos(_ta.cap), 0, -Math.sin(_ta.cap)), piedAppui(t));
     regardSol(t, _ta.p, _aDir, dep / (t + 0.12 - tm), _af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap)));
     // tirage et tube vide guidé dans les tiges : le bassin s'avance vers le tube au-dessus de l'avant des pieds (pieds
     // posés, ils ne bougent pas), coudes fléchis au lieu de bras tendus, comme à la STM-1500 (AVANCE_T)
@@ -1374,6 +1393,8 @@ export function creerRecupDR(ctx) {
       else if (b.bloc && (b.phase === 'sort' || b.phase === 'entre')) devant(regard);
       else if (e.etape === 4 && t >= RC.ov0 && t < PO.e2) axe(bout - 0.6, regard); // le treuil : bout des tiges, overshot
       else ctx.teteMonde(regard);
+      const wA = e.etape === 4 ? lisse((t - R2 + 0.6) / 0.8) : 0;
+      if (wA > 0) regard.lerp(regardAttente(t, _aq), wA); // (sinon il fixait le voyant de la porte, tête basse)
     } else if (t < RC.decr) { // décroche l'overshot
       poids[0] = poids[1] = lisse((t - PO.tube) / 0.9);
       const kf = lisse((t - RC.saisit + 0.55) / 0.55);
@@ -1526,7 +1547,7 @@ export function creerRecupDR(ctx) {
     // (tube vide, bout posé : la main gauche passe du dessous du bras à la poitrine ; coude simplement bas et en arrière,
     // le coude naturel sautait par-dessus le tube)
     const kG = e.etape === 4 && _ta.b.dedans ? Math.min(lisse((t - TM.pose + 0.35) / 0.3), 1 - lisse((t - TM.pose - 0.75) / 0.4)) : 0;
-    poseAide.brasNaturel = kG > 0 ? [nat * (1 - kG), nat] : nat; poseAide.cap = _ta.cap + kN.biais;
+    poseAide.brasNaturel = kG > 0 ? [nat * (1 - kG), nat] : nat; poseAide.cap = _ta.cap + kN.biais - 0.12 * attend(t); // (en attendant : un peu tourné vers la foreuse)
     poseAide.bob = pasAide.bob;
   }
 
@@ -1566,7 +1587,7 @@ export function creerRecupDR(ctx) {
     [PO.s2, 'Tube vide dans les tiges : il attend le signe du foreur.'],
   ];
   const AJOUT = [
-    [R2 + 5.1, 'Porte fermée et verrouillée : la tête recule au bout de sa course (stroke), le long de la tige.'],
+    [R2 + 5.1, 'Porte fermée et verrouillée, l\'aide-foreur attend dehors et regarde : la tête recule au bout de sa course (stroke).'],
     [R2 + 8.1, 'La nouvelle tige (rod) est amenée derrière la tête.'],
     [R2 + 13.1, 'Elle est enfilée par l\'arrière du mandrin et de la broche creuse (hollow spindle).'],
     [R2 + 17.6, 'Le mandrin se ferme et la rotation, lente, la visse sur le train de tiges (rod string), que le serre-tiges retient.'],

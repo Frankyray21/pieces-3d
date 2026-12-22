@@ -1042,6 +1042,9 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
    *   du tronc, de la cuisse, de la tête (et du tube tenu par prendrePar) ; la main reste sur sa prise ; poser écrit alors gene: [g, d], profondeur en
    *   m dont le bras entre encore dans le corps, et tendu: [g, d], 1 si la cible est hors de portée ou le bras presque
    *   tendu) ; prises données par prendrePar : main dessous ou dessus,
+   *   coudes: [Vector3|null, Vector3|null] (facultatif : côté du pli du coude imposé, repère du parent ; longueur de 0 à 1 :
+   *   sa part, le reste étant le côté habituel ; bras qui passe au-dessus d'une poutre ; avec brasNaturel, le coude naturel cède
+   *   cette part),
    *   centre: Vector3 (facultatif : bassin au-dessus de ce point au lieu du milieu des chevilles ; allure l'écrit),
    *   assis: Vector3 (facultatif : bassin posé à ce point, sur une chaise ; les jambes vont de là aux pieds) }.
    */
@@ -1282,8 +1285,11 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       D[cl].copy(D5).multiply(_q.setFromAxisAngle(AXE_Z, s * (monte - baisseCh))).multiply(_q2.setFromAxisAngle(HAUT, -s * (avance + avanceN)));
       const Sh = P['upperarm' + c].subVectors(R['upperarm' + c], R[cl]).applyQuaternion(D[cl]).add(P[cl]);
       const El = P['lowerarm' + c], Wr = P['hand' + c];
+      const pc = e.coudes ? e.coudes[i] : null; // (côté du pli imposé)
+      if (pc) { _v.copy(pc).applyQuaternion(qCapI); pole.normalize().multiplyScalar(1 - Math.min(1, pc.length())).add(_v); }
       ik2(Sh, cible, L.bras[i], L.avantBras[i], pole, El, Wr);
-      if (wn > 0) coudeNaturel(i, s, Sh, El, Wr, e.mains[i] && e.prises?.[i], wn, libre.dt > 0 && libre.dt < 0.25);
+      const wc = pc ? wn * (1 - Math.min(1, pc.length())) : wn;
+      if (wc > 0) coudeNaturel(i, s, Sh, El, Wr, e.mains[i] && e.prises?.[i], wc, libre.dt > 0 && libre.dt < 0.25);
       // Coude : en lecture continue, il ne va pas plus vite que V_POIGNET ; sinon il tourne moins vite autour de l'axe
       // épaule → poignet (le poignet ne bouge pas : une main qui tient reste sur sa prise). Main tout près de l'épaule
       // (tube sur l'épaule), l'axe passe presque à l'opposé du côté visé pour le pli : le coude tournait de 9 cm d'une
