@@ -417,6 +417,13 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
   .ce-b { min-height: 32px; }
 }
 @media (pointer: coarse) and (min-width: 901px) and (min-height: 800px) { :root { --console-h: clamp(190px, 30vh, 260px); } }
+/* console de hauteur fixe (plus de 900 px de large) : quand des boutons passent sur trois lignes (SYSTEM, Hole
+   Configuration, en français), la manette rapetisse au lieu de pousser ses libellés du bas hors de l'écran */
+@media (min-width: 901px) {
+  .ce { grid-template-rows: minmax(0, 1fr); }
+  .ce-manette { grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+  .ce-pad { min-height: 48px; }
+}
 /* Écrans étroits : « Configuration » ou « Compressor » ne tenaient dans leur bouton qu'à 7 px (console.js, ajusterLibelles).
    Police étroite, plus grande à largeur égale ; en portrait, les six boutons passent sur trois rangées de deux, dans
    l'ordre de la tête de la manette (rangée du haut, rangée du milieu, puis bouton du bas et bouton du côté) ; en
@@ -437,7 +444,7 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
   .ce-centre { grid-template-rows: minmax(0, 1fr) auto auto; align-content: stretch; gap: 4px; min-height: 0; }
   .ce-msg { height: auto; min-height: 0; }
   .ce-manette { grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
-  .ce-pad { min-height: 64px; }
+  .ce-pad { min-height: 48px; }
 }
 @media (max-width: 560px) and (orientation: portrait) {
   .ce-tete { grid-template-columns: repeat(2, minmax(0, 1fr)); }
