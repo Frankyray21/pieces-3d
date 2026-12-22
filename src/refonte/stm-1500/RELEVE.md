@@ -45,6 +45,9 @@ Branchements d'après le schéma hydraulique de la page 4.14 (`pages/P096.webp`)
 - Tracés calculés une fois et rangés dans `traces.js` (boyau lourd entre deux raccords, obstacles et sol). Après un changement de bout, d'angle
   ou de chemin : `node src/refonte/stm-1500/refaire-traces.mjs P068` (ou P078, P010, P002). Un tracé dont un bout a bougé de plus de 1,2 mm est
   recalculé à l'ouverture de la vue : lent, mais juste.
+- Les quatre machines réelles (`stm1500-2873`, `-2877`, `-2884`, `-2885`) reprennent ces branchements : `boyauxForeuse` et `liaisonsGroupe`, posés par
+  `../_machines/stm.js` et `stm-place.js` ; tracés de chacune dans son `traces.js`, refaits par `refaire-traces.mjs --eq <id>` (`--tout` si seul un
+  obstacle a changé).
 - Bouchés, faute de boyau au manuel ou de coupleur connu : refoulement de la pompe N (bleu 12, bloc 66 de la pompe à eau et du malaxeur), LS de
   la pompe A11 (vert), sorties WATER PUMP, MUD MIX, SETUP 1 et 2 de la console, sortie d'eau du bas, coude 2501-06-04 du mandrin, bouts des
   tiges du vérin d'avance, raccord 2404-12-12 du support de l'interrupteur.
