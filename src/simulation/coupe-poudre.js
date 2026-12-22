@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { PASSAGES } from './couronne-detail.js';
 
 const TOUR = 2 * Math.PI, V = 0.42; // u par seconde : l'eau remonte (comme coupe-eau.js, un peu moins vite : on suit une flèche des yeux)
-const COURSE = 1.3; // u : longueur montrée, de la face vers le collet
+const COURSE = 1.1; // u : longueur montrée, de la face vers le collet
 
 export function creerPoudre({ R, basse }) {
   const u = { uT: { value: 0 }, uPhi: { value: 0 }, uTors: { value: 0 }, uOp: { value: 0 }, uAides: { value: 1 } }, o = new THREE.Group();
@@ -32,10 +32,10 @@ ${fragmentShader}` }));
   for (let i = 0; i < nS; i++) for (let j = 0; j < nW; j++) { const a = i * (nW + 1) + j, b = a + nW + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
   const gB = new THREE.InstancedBufferGeometry(); gB.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); gB.setIndex(idx);
   nuanceur(`void main() {
-  float s = position.x * C, a = aP * PAS + uPhi + uTors * s, w = mix(0.16, 0.34, smoothstep(0.0, 0.5, s)) * position.y;
+  float s = position.x * C, a = aP * PAS + uPhi + uTors * s, w = mix(0.12, 0.3, smoothstep(0.0, 0.45, s)) * position.y;
   vP = vec2(s, position.y); vN = aP;
   vQ = vec2((s - uT) * 9.0, (a + w) * RT * 26.0); // (grains : ils remontent droit, avec l'eau)
-  vA = uOp * smoothstep(0.0, 0.03, s) * (1.0 - smoothstep(0.35 * C, C, s));
+  vA = uOp * smoothstep(0.0, 0.03, s) * (1.0 - smoothstep(0.3 * C, C, s));
   vec4 mv = modelViewMatrix * vec4(0.01 - s, RT * 1.012 * cos(a + w), RT * 1.012 * sin(a + w), 1.0);
   mv.z += 0.04; // (devant la bit, dont elle suit la rondeur)
   gl_Position = projectionMatrix * mv;
@@ -43,9 +43,9 @@ ${fragmentShader}` }));
 float bruit(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
 void main() {
   float n = bruit(vQ * vec2(0.55, 1.0) + 40.0) * 0.6 + bruit(vQ * vec2(1.6, 2.6) + 90.0) * 0.4, bord = abs(vP.y) + 0.7 * (n - 0.5) * smoothstep(0.0, 0.25, vP.x);
-  float a = vA * (1.0 - smoothstep(0.45, 0.95, bord)) * (0.72 + 0.5 * n), grain = smoothstep(0.80, 0.9, bruit(vQ * vec2(5.5, 7.5) + 11.0));
+  float a = vA * (1.0 - smoothstep(0.45, 0.95, bord)) * (0.62 + 0.42 * n), grain = smoothstep(0.80, 0.9, bruit(vQ * vec2(5.5, 7.5) + 11.0));
   if (a < 0.01) discard;
-  gl_FragColor = vec4(mix(mix(vec3(0.105, 0.06, 0.03), vec3(0.36, 0.235, 0.125), n), vec3(0.72, 0.6, 0.44), 0.8 * grain), min(0.94, a));
+  gl_FragColor = vec4(mix(mix(vec3(0.105, 0.06, 0.03), vec3(0.36, 0.235, 0.125), n), vec3(0.62, 0.5, 0.35), 0.6 * grain), min(0.9, a));
   #include <colorspace_fragment>
 }`, 5.3, gB);
   // la flèche : bord sombre, une tige et une pointe
