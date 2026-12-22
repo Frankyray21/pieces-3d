@@ -5,24 +5,50 @@
 // x vers le flanc de l'étiquette. Modèle : couchée sur la table, tête vers −X, étiquette vers le haut, câble lové
 // côté paume comme sur P02.
 import * as THREE from 'three';
-import { mat } from '../../viewer/materials.js';
-import { MM, palier, droite, courbe, peau, balayage, rond, matiere, image } from '../_niveaux/forme.js';
+import { MM, palier, droite, courbe, peau, balayage, rond, image } from '../_niveaux/forme.js';
+import { sale } from '../_niveaux/surface.js';
 
 const COUCHE = 20;                                // demi-largeur de la tête et de la base : hauteur de l'axe, couchée
 const AXE_Z = -11;                                // axe du presse-étoupe
 const PE = 27, SPIRALE = 53, FIL = 5.5, LONGUEUR = 4000, M12 = 44;
 
 // ------------------------------------------------------------------ matières
-const jaune = () => matiere('dead-man-jaune', { color: 0xe2c423, roughness: 0.5, specularIntensity: 0.7 }, 'plastic', { fine: 0.05, fs: 55, tint: 0.13, rough: 0.2, cs: 7, env: 0.9 });
-const noir = () => matiere('dead-man-noir', { color: 0x37383c, roughness: 0.52, specularIntensity: 0.8 }, 'plastic', { fine: 0.05, fs: 55, tint: 0.1, rough: 0.12, cs: 7, wave: 0.003, env: 1.2 });
-const gomme = () => matiere('dead-man-gomme', { color: 0x242528, roughness: 0.74, specularIntensity: 0.55 }, 'rubber', { fine: 0.05, fs: 60, tint: 0.14, cs: 8, env: 1.2 });
-const nylon = () => matiere('dead-man-nylon', { color: 0x202124, roughness: 0.4 }, 'plastic', { fine: 0.02, tint: 0.08, env: 1.5 });
-const gaine = () => matiere('dead-man-gaine', { color: 0x1d1e20, roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.4 }, 'plastic', { fine: 0.02, tint: 0.12, cs: 5, env: 1.4 });
+// Repère des champs : celui de la poignée (M.x en travers, M.y du bas vers la tête, M.z vers les doigts), en mm.
+const JOINT = 'exp( - abs( M.z ) / 0.45 )';
+const jaune = () => sale('dead-man-jaune', { color: 0xe6c224, roughness: 0.5, specularIntensity: 0.75 }, {
+  champ: `float nX = abs( M.x );
+  creux = 0.9 * ${JOINT} + 0.7 * exp( - max( M.y, 0.0 ) / 0.7 ) * step( - 0.4, sN.y );
+  ${[[138.5, 2.7, 15, 23.5], [58, 2.3, 14.6, 21.5], [10.2, 2.1, 6.4, 20.6]].map(([y, h, a, b]) => `if ( nX > 8.0 ) { float k = ( - M.z - ${a.toFixed(1)} ) / ${(b - a).toFixed(1)}; if ( k > - 0.05 && k < 1.0 ) creux = max( creux, ( 1.0 - 0.8 * k ) * ( 1.0 - smoothstep( ${(h * 0.8).toFixed(2)}, ${(h * 1.2).toFixed(2)}, abs( M.y - ${y.toFixed(1)} ) + ${(h * 0.5).toFixed(2)} * k * k ) ) ); }`).join('\n  ')}
+  if ( nX > 7.0 && M.x > 0.0 ) creux = max( creux, 0.5 * exp( - abs( max( abs( M.y - 27.0 ) - 13.0, abs( - M.z - 20.0 ) - 11.2 ) ) / 0.35 ) );
+  poli = smoothstep( 50.0, 66.0, M.y ) * ( 1.0 - smoothstep( 108.0, 120.0, M.y ) ) * smoothstep( - 14.0, - 21.0, M.z );
+  raie = 1.0 + 0.8 * smoothstep( - 20.0, - 27.0, M.z );`,
+  dessus: 0.16, creux: 0.95, relief: 0.10, grains: 2.0, teinte: 0.07, rugosite: 0.35, rayures: 1.4 }, 1);
+const NOIR = { color: 0x36373b, roughness: 0.56, specularIntensity: 0.85 };
+const MOULE = { dessus: 0.14, creux: 0.85, relief: 0.12, grains: 1.9, teinte: 0.12, rugosite: 0.3, rayures: 1.1 };
+const noir = () => sale('dead-man-noir', NOIR, { ...MOULE, champ: `float nX = abs( M.x );
+  creux = 0.9 * ${JOINT};
+  if ( M.y > 48.0 && M.y < 121.0 && M.z > 3.0 ) creux = max( creux, 0.8 * exp( - abs( max( nX - 9.4, 0.0 ) ) / 0.6 ) );
+  if ( nX > 12.0 && M.z > 0.5 && M.z < 7.5 ) { float a = mod( M.y - 57.5 + 6.0, 12.0 ) - 6.0; if ( M.y > 52.0 && M.y < 111.0 ) creux = max( creux, 0.55 * exp( - abs( a + 1.1 ) / 0.4 ) ); }
+  poli = max( smoothstep( 17.0, 23.0, M.z ), 0.6 * smoothstep( 50.0, 60.0, M.y ) * ( 1.0 - smoothstep( 108.0, 118.0, M.y ) ) );` }, 1.25);
+const moule = () => sale('dead-man-moule', NOIR, { ...MOULE, champ: '' }, 1.25);
+const gomme = () => sale('dead-man-gomme', { color: 0x29292c, roughness: 0.76, specularIntensity: 0.6 }, { dessus: 0.18, creux: 0.8, relief: 0.14, grains: 1.8, teinte: 0.18, rayures: 0.4 }, 1.3);
+const barre = () => sale('dead-man-barre', { color: 0x2c2d30, roughness: 0.7, specularIntensity: 0.7 }, { dessus: 0.14, creux: 0.9, relief: 0.13, grains: 1.9, teinte: 0.14, rayures: 0.8,
+  champ: 'creux = 1.0 - smoothstep( 8.8, 11.2, M.z ); poli = 0.9 * smoothstep( 19.0, 21.0, M.z );' }, 1.3);
+const nylon = () => sale('dead-man-nylon', { color: 0x232427, roughness: 0.45 }, { dessus: 0.2, creux: 0.9, relief: 0.05, grains: 2.4, teinte: 0.12, rayures: 0.8,
+  champ: 'creux = exp( - abs( M.y + 8.3 ) / 0.35 ) + exp( - max( - M.y, 0.0 ) / 0.4 );' }, 1.4);
+const nickel = () => sale('dead-man-nickel', { color: 0xc9c5ba, metalness: 1, roughness: 0.3 }, { dessus: 0.14, creux: 0.8, relief: 0.012, grains: 3, teinte: 0.05, rugosite: 0.5, rayures: 1 }, 1.7);
+/** Gaine : mate, poussiéreuse, impression pâle illisible par endroits (vue sur P02, texte non lu). vFil = longueur, tour (mm). */
+const gaine = () => sale('dead-man-gaine', { color: 0x1e1f21, roughness: 0.58, specularIntensity: 0.8 }, { fil: true, dessus: 0.13, creux: 0, relief: 0.05, grains: 2.6, teinte: 0.16, rugosite: 0.35, rayures: 0.9,
+  apres: `{ float s = mod( vFil.x, 210.0 ), t = vFil.y / 0.55 + 1.0; vec2 c = vec2( s / 0.8, t ); vec2 f = fract( c * vec2( 1.0, 0.5 ) );
+    float h = nH( vec3( floor( c.x ), floor( vFil.x / 210.0 ), 3.0 ) ), v = nVu( 1.25, px );
+    float encre = step( 0.12, h ) * step( f.x, 0.72 ) * max( step( abs( f.x - 0.36 - 0.26 * ( h * 2.0 - 1.0 ) ), 0.12 ), step( abs( f.y - fract( h * 7.0 ) ), 0.13 ) );
+    float zone = step( 0.0, t ) * step( t, 2.0 ) * step( 20.0, s ) * step( s, 92.0 );
+    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.26 ), zone * mix( 0.34, encre, v ) * ( 0.35 + 0.4 * nB( MT * 1.7 ) ) * ( 1.0 - p ) ); }` }, 1.35);
 
 // ------------------------------------------------------------------ profils relevés sur P02
 const LARGE = courbe([[0, 20], [36, 20], [48, 16.6], [58, 16], [106, 16], [122, 18.7], [132, 20], [150, 20]]);
 const DOS = courbe([[0, 29.6], [36, 29.2], [40, 28.8], [47.5, 25.2], [54, 24.4], [110, 23.6], [118, 23.9], [122, 27], [126, 28], [150, 28]]);
-const NEZ = courbe([[0, 24], [5, 27.4], [11, 28.2], [27, 26.8], [36.4, 22.6], [43, 15.6], [49, 11.7], [54, 11], [116, 11], [119, 12.6], [122.5, 18.6], [127, 22.7], [132, 23.6], [150, 23.6]]);
+const NEZ = courbe([[0, 24], [5, 27.4], [11, 28.2], [27, 26.8], [36.4, 22.6], [43, 14.8], [49, 10.4], [54, 9.5], [116, 9.5], [119, 11.6], [122.5, 18.6], [127, 22.7], [132, 23.6], [150, 23.6]]);
 const ROND = courbe([[0, 2.4], [40, 2.4], [50, 2], [116, 2], [126, 7], [150, 7]]);      // arrondi des arêtes : doux à la tête
 const FACE = [[0, 11.5], [32, 11.5], [44, 12.2], [118, 12.2], [124, 12], [150, 12]];        // demi-largeur du devant
 const PAN = [[0, 7], [30, 7], [44, 5], [54, 7.6], [116, 7.6], [124, 6], [150, 6]];          // fin du flanc droit, début du pan
@@ -110,25 +136,25 @@ function coqueNoire(S) {
     return [X, penche(y, Z), Z];
   }));
   const g = S.group(new THREE.Mesh(peau(an, { angle: 0.7, inverse: true }), noir()));
-  // Pied sous la garde : cadre ouvert vers le bas, où brillent les deux pièces métalliques.
-  const mur = (l, p, x, z) => S.box(l * MM, 6.4 * MM, p * MM, noir(), { r: 0.6 * MM, pos: [x * MM, -1.8 * MM, z * MM] });
-  g.add(mur(25, 1.8, 0, 20.6), mur(25, 1.8, 0, 6.4), mur(1.8, 15.5, 11.6, 13.5), mur(1.8, 15.5, -11.6, 13.5));
+  // Pied sous la garde : cadre mince ouvert vers le bas, flancs échancrés, où brillent les deux pièces métalliques.
+  const mur = (l, p, x, z, h = 6.4) => S.box(l * MM, h * MM, p * MM, moule(), { r: 0.45 * MM, pos: [x * MM, (1.4 - h / 2) * MM, z * MM] });
+  g.add(mur(25, 1.2, 0, 21), mur(25, 1.2, 0, 6.4), mur(1.2, 15.4, 11.9, 13.7, 2.6), mur(1.2, 15.4, -11.9, 13.7, 2.6), mur(1.2, 15.4, 0, 13.7, 5.6));
   // Petit trou noir au bas du flanc, vu sur les deux photos.
   const t = S.cyl(1 * MM, 0.5 * MM, gomme(), { axis: 'x', seg: 16, pos: [14.5 * MM, 9 * MM, 20 * MM] });
   t.rotation.y = -0.37; g.add(t);
   return g;
 }
 
-/** Bouton : barre à bouts en biseau, coins arrondis, montrée relâchée. */
+/** Bouton : barre à bouts en biseau, arêtes vives à peine cassées, montrée relâchée. */
 function bouton() {
   const PROFIL = [[51, 13], [53.5, 15.6], [57.6, 19.6], [61, 20.6], [67, 21.3], [95, 21], [106, 20.2], [108.5, 19], [118.2, 12.6]];
-  const an = tranches(51, 118.2, 1.4, 0.8).map(([y, e]) => {
+  const an = tranches(51, 118.2, 1.4, 0.5, [53.5, 57.45, 57.75, 60.9, 61.2, 105.85, 106.15, 108.35, 108.65]).map(([y, e]) => {
     const n = droite(PROFIL, y) - e, w = 9 - e;
-    const A = [w, 4.4], C = [w - 0.4, n], D = [0, n + 0.7];
-    const c = conge(A, C, D, 4.2, 8);
-    return entiere([A, ...entre(A, c[0], 3).slice(1), ...c, [2.5, n + 0.62], D]).map(([x, z]) => [x, y, z]);
+    const A = [w, 4.4], C = [w - 0.5, n], D = [0, n + 0.35];
+    const c = conge(A, C, D, 1.7, 7);
+    return entiere([A, ...entre(A, c[0], 3).slice(1), ...c, [2.5, n + 0.31], D]).map(([x, z]) => [x, y, z]);
   });
-  return new THREE.Mesh(peau(an, { angle: 0.7, inverse: true }), gomme());
+  return new THREE.Mesh(peau(an, { angle: 0.3, inverse: true }), barre());
 }
 
 /** Étiquette noire : dessin générique (marque et type illisibles sur les photos). */
@@ -165,17 +191,17 @@ function etiquette() {
   for (let j = 0; j < ny; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; I.push(a, b, d, a, d, c); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
-  const m = new THREE.MeshPhysicalMaterial({ color: carte ? 0xffffff : 0x1b1c1e, map: carte, roughness: 0.38, side: THREE.DoubleSide });
+  const m = new THREE.MeshPhysicalMaterial({ color: carte ? 0xffffff : 0x1b1c1e, map: carte, roughness: 0.52, side: THREE.DoubleSide });
   m.name = 'dead-man-etiquette';
   return new THREE.Mesh(g, m);
 }
 
-/** Pièce métallique sous la garde, vue comme une vis à tête cylindrique. */
+/** Pièce métallique sous la garde, vue comme une vis à tête cylindrique qui affleure le bord du cadre. */
 function vis(S, x) {
-  const g = S.group(), o = [x * MM, 0, 13.5 * MM];
-  g.add(S.lathe([[0, -4.4], [1.05, -4.4], [1.05, -3], [0, -3]].map(([r, y]) => [r * MM, y * MM]), 'darkSteel', { seg: 6 }));
-  g.add(S.lathe([[1.05, -4.4], [2.1, -4.4], [2.4, -4.1], [2.4, -1.4], [1.3, -1.4], [1.3, 2], [0, 2]].map(([r, y]) => [r * MM, y * MM]), 'chrome', { seg: 28 }));
-  g.position.set(...o);
+  const g = S.group(), P = (l) => l.map(([r, y]) => [r * MM, y * MM]);
+  g.add(S.lathe(P([[0, -4.7], [1.25, -4.7], [1.25, -3], [0, -3]]), 'darkSteel', { seg: 6 }));
+  g.add(S.lathe(P([[1.25, -4.7], [2.7, -4.7], [3.05, -4.35], [3.05, -1.2], [1.6, -1.2], [1.6, 2], [0, 2]]), nickel(), { seg: 32 }));
+  g.position.set(x * MM, 0, 15.2 * MM);
   return g;
 }
 
@@ -223,7 +249,7 @@ function trajet() {
   for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (plan(m).getLength() < LONGUEUR + M12) a = m; else b = m; }
   const n = 2000, pts = plan(a).getSpacedPoints(n), pas = (LONGUEUR + M12) / n;
   // Hauteurs : le câble tombe de 20 mm sur la table, chaque brin passe par-dessus ceux déjà posés, pente limitée.
-  const ray = pts.map((_, i) => (i * pas > LONGUEUR ? 7.6 : FIL / 2)), pente = 0.13, D = 0.15;
+  const ray = pts.map((_, i) => (i * pas > LONGUEUR ? 7.6 : FIL / 2)), pente = 0.17, D = 0.05;
   const h = pts.map((_, i) => { const s = i * pas; return s < PE + 26 ? COUCHE : Math.max(ray[i], palier([[PE + 26, COUCHE], [190, FIL / 2]], s)); });
   const case_ = (p) => `${Math.floor(p.x / 16)},${Math.floor(p.z / 16)}`, bac = new Map();
   pts.forEach((p, i) => { const k = case_(p); if (!bac.has(k)) bac.set(k, []); bac.get(k).push(i); });
@@ -241,7 +267,7 @@ function trajet() {
     for (let i = 1; i <= n; i++) h[i] = Math.max(h[i], h[i - 1] - pente * pas);
     for (let i = n - 1; i >= 100; i--) h[i] = Math.max(h[i], h[i + 1] - pente * pas);
   }
-  const g = h.slice(); for (let k = 0; k < 60; k++) { const q = g.slice(); for (let i = 1; i < n; i++) g[i] = (q[i - 1] + 2 * q[i] + q[i + 1]) / 4; }
+  const g = h.slice(); for (let k = 0; k < 36; k++) { const q = g.slice(); for (let i = 1; i < n; i++) g[i] = (q[i - 1] + 2 * q[i] + q[i + 1]) / 4; }
   const V = pts.map((p, i) => new THREE.Vector3(p.x, g[i], p.z).multiplyScalar(MM));
   return (TRAJET = { pts: V, pas });
 }
@@ -260,40 +286,52 @@ function spirale(S) {
     const r = u.multiplyScalar(Math.cos(a)).addScaledVector(v, Math.sin(a));
     hauts.push(r.clone()); pts.push(c.addScaledVector(r, (R(k) + 3.1) / 2 * MM));
   }
-  // Section du ruban : rectangle arrondi, de la gaine jusqu'au rayon extérieur, un peu plus mince vers le bord.
+  // Section du ruban : spire plate, aussi mince que le vide qui la sépare de la suivante (P02) ; rectangle arrondi, de la gaine jusqu'au rayon extérieur, un peu plus mince vers le bord.
   const section = (i) => {
-    const k = i / n, e = (R(k) - 3.1) / 2, h = 2.5 - 0.35 * k, q = 0.9;
-    return [[-e, -h], [e - q, -h * 0.86], [e - 0.25, -h * 0.68], [e, -h * 0.3], [e, h * 0.3], [e - 0.25, h * 0.68], [e - q, h * 0.86], [-e, h]];
+    const k = i / n, e = (R(k) - 3.1) / 2, h = 1.75 - 0.3 * k, q = 0.7;
+    return [[-e, -h * 1.1], [e - q, -h * 0.95], [e - 0.2, -h * 0.75], [e, -h * 0.35], [e, h * 0.35], [e - 0.2, h * 0.75], [e - q, h * 0.95], [-e, h * 1.1]];
   };
   g.add(new THREE.Mesh(balayage(pts, section, { haut: (i) => hauts[i], angle: 0.75 }), m));
   const bague = (s0, s1, r0, r1) => {
     const p = Array.from({ length: 7 }, (_, i) => surTrajet(s0 + (s1 - s0) * i / 6));
     g.add(new THREE.Mesh(balayage(p, (i) => rond((r0 + (r1 - r0) * i / 6) - (i === 0 || i === 6 ? 0.6 : 0), 32)), m));
   };
+  bague(y0, y0 + SPIRALE - 6, 6.7, 4.4);                            // âme pleine, sombre entre les spires (P02)
   bague(y0 - 0.5, y0 + 4.6, 9.4, 8.6);
   bague(y0 + SPIRALE - 8.2, y0 + SPIRALE, 6.4, 6);
   return g;
 }
 
 function cable() {
-  const { pts, pas } = trajet(), b = Math.round((LONGUEUR + 2) / pas), l = pts.slice(2, b);
-  const r = rond(FIL / 2, 12);
-  // Un point sur deux suffit dans les boucles (rayon de 90 mm).
-  return new THREE.Mesh(balayage(l.filter((_, i) => i % 2 === 0 || i === l.length - 1), () => r, { angle: 0.8 }), gaine());
+  const { pts, pas } = trajet(), b = Math.round((LONGUEUR + 2) / pas), l = [];
+  for (let i = 2; i < b; i += 2) l.push(i); l.push(b);
+  // Tube lisse, repère transporté sans torsion ; aFil = longueur et position autour de la gaine (mm), pour l'impression.
+  const n = 16, r = FIL / 2, P = [], N = [], F = [], I = [], T = new THREE.Vector3(), U = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), Q = new THREE.Vector3();
+  l.forEach((i, k) => {
+    T.subVectors(pts[Math.min(i + 2, pts.length - 1)], pts[i - 2]).normalize(); U.addScaledVector(T, -U.dot(T)).normalize(); V.crossVectors(T, U);
+    for (let j = 0; j <= n; j++) {
+      const a = (j / n * 2 - 1) * Math.PI; Q.copy(U).multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a));
+      P.push(pts[i].x + Q.x * r * MM, pts[i].y + Q.y * r * MM, pts[i].z + Q.z * r * MM); N.push(Q.x, Q.y, Q.z); F.push(i * pas, a * r - 0.7);
+      if (k && j < n) { const d = k * (n + 1) + j, c = d - n - 1; I.push(c, c + 1, d, c + 1, d + 1, d); }
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aFil', new THREE.Float32BufferAttribute(F, 2)); g.setIndex(I);
+  return new THREE.Mesh(g, gaine());
 }
 
 /** Connecteur M12 : corps surmoulé qui s'évase, collerette moletée et fût fileté d'une seule pièce nickelée. */
 function connecteur(S) {
   const g = S.group(), P = (l) => l.map(([r, y]) => [r * MM, y * MM]);
-  g.add(S.lathe(P([[0, 0], [3.6, 0], [4, 0.4], [4.4, 5], [5.1, 9], [6.1, 14], [6.8, 18], [6.9, 27.2], [6.5, 27.8], [0, 27.8]]), noir(), { seg: 40 }));
+  g.add(S.lathe(P([[0, 0], [3.6, 0], [4, 0.4], [4.4, 5], [5.1, 9], [6.1, 14], [6.8, 18], [6.9, 27.2], [6.5, 27.8], [0, 27.8]]), moule(), { seg: 40 }));
   for (let k = 0; k < 4; k++) { // crans de prise moulés
-    const a = k / 4 * 2 * Math.PI + 0.4, b = S.box(2.6 * MM, 8 * MM, 0.9 * MM, noir(), { r: 0.35 * MM, pos: [Math.sin(a) * 6.8 * MM, 22 * MM, Math.cos(a) * 6.8 * MM] });
+    const a = k / 4 * 2 * Math.PI + 0.4, b = S.box(2.6 * MM, 8 * MM, 0.9 * MM, moule(), { r: 0.35 * MM, pos: [Math.sin(a) * 6.8 * MM, 22 * MM, Math.cos(a) * 6.8 * MM] });
     b.rotation.y = a; g.add(b);
   }
-  g.add(S.gear(7.15 * MM, 7.5 * MM, 36, 5.4 * MM, 'zinc', { axis: 'y', pos: [0, 31 * MM, 0] }));
-  g.add(S.lathe(P([[0, 28], [7.2, 28], [7.2, 34], [6.2, 34.3], [5.3, 34.6], [5.3, 35.4]]), 'zinc', { seg: 40 }));
+  g.add(S.gear(7.15 * MM, 7.5 * MM, 36, 5.4 * MM, nickel(), { axis: 'y', pos: [0, 31 * MM, 0] }));
+  g.add(S.lathe(P([[0, 28], [7.2, 28], [7.2, 34], [6.2, 34.3], [5.3, 34.6], [5.3, 35.4]]), nickel(), { seg: 40 }));
   const filet = [[5.3, 35.2]]; for (let y = 35.6; y < 42.8; y += 1) filet.push([5.95, y + 0.35], [5.95, y + 0.5], [5.4, y + 0.95]);
-  g.add(S.lathe(P([...filet, [5.4, M12], [4.6, M12], [4.6, 40], [0, 40]]), 'zinc', { seg: 40 }));
+  g.add(S.lathe(P([...filet, [5.4, M12], [4.6, M12], [4.6, 40], [0, 40]]), nickel(), { seg: 40 }));
   g.add(S.cyl(4.55 * MM, 1.4 * MM, nylon(), { pos: [0, 41 * MM, 0], seg: 28 }));
   const a = surTrajet(LONGUEUR), b = surTrajet(LONGUEUR + 40);
   g.position.copy(a); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.sub(a).normalize());

@@ -17,7 +17,16 @@ Le presse-étoupe et le bas de la photo paraissent plus longs (perspective) : la
 un fil fin) ; connecteur à collerette et fût fileté dégagé ; câble qui revient côté paume, connecteur posé sur les boucles.
 
 **Supposé** : flanc opposé (symétrique, avec empreintes), devant du bouton, dessous de la garde (les deux pièces brillantes
-sont lues comme deux vis logées sous le pied), nombre de broches (non dessinées), face de contact, dessin exact des
+sont lues comme deux vis de Ø 6 mm qui affleurent un cadre mince aux flancs échancrés), nombre de broches (non dessinées), face de contact, dessin exact des
 boucles. Étiquette générique : marque et type illisibles. L'intérieur n'est pas modélisé.
 Un catalogue public d'une poignée semblable (Omron A4EG) a été cherché ; ses cotes n'ont pas pu être attribuées avec
 certitude, elles ne sont pas utilisées et la marque n'est pas affirmée.
+
+**Ronde 2 (juges, 22 décembre)** : bouton à arêtes vives et bouts en biseau francs, prise abaissée à 9,5 mm du joint (mesuré
+sur P02 redressée, 11 avant) ; spires plates, vide égal à leur épaisseur, sur une âme pleine ; pied ouvert où les deux
+pièces brillent ; gaine mate, impression pâle volontairement illisible (vue sur P02, texte non lu) ; brins du câble posés
+les uns sur les autres (jeu de 0,05 mm, pente de 17 % au plus) ; grain moulé, crasse au joint, aux empreintes, aux nervures
+et autour du bouton, poli de la main sur la prise.
+
+**Audit des raccords** : deux alertes sans défaut réel. « LIBRE » : le bout du câble entre dans le corps surmoulé du
+connecteur M12, que l'outil ne compte pas comme un raccord. « TRAVERSE » : le protecteur de courbure entoure le câble.
