@@ -36,6 +36,7 @@ const { SCENARIOS, PANNES, creerPartie, pointsADefaut } = await import('../src/s
 const { creerDefauts, detacherEcrous, A_VOIR, SANS_ECROU } = await import('../src/simulateur-du/inspection-defauts.js');
 const { creerZone, repondreZone } = await import('../src/simulateur-du/inspection-zone.js');
 const { nouvellePanne, intervenir, tenirVerrou } = await import('../src/simulateur-du/intervention.js');
+const { nouveauFeu, pasFeu, repondreFeu, gesteActionneur, demandeFeu, TENIR, LIMITES } = await import('../src/simulateur-du/feu.js');
 
 // après les imports : sans fenêtre, qualite.js garde ses réglages par défaut (comme check-train.mjs)
 globalThis.window = { addEventListener() {}, matchMedia: () => ({ matches: false }) };
@@ -129,6 +130,7 @@ function lancer(id, { cote = null, alarme = 17 } = {}) {
     sol: () => groundClearance(rig, 'ext'),
     contact: (a) => pilote.etat.contact.get(a) === 1 && (!a.startsWith('sting') || pilote.jeuElinde(a) <= pilote.JEU_APPUI),
     klaxon: false, klaxonDepuisArret: false, eauMine: true, zoneLibre: 0, zone: creerZone(cote), insp: {}, panne: nouvellePanne(), intrusion: {},
+    feu: def.feu ? nouveauFeu(5, 4) : null,
   };
   if (def.depart === 'forage-en-cours') Object.assign(s, { mode: 'drill', manual: true, air: true, eau: true, lock: true });
   const partie = creerPartie(def, ctx);
@@ -140,6 +142,7 @@ function lancer(id, { cote = null, alarme = 17 } = {}) {
     if (ctx.zone.part && (tAide += dt) > 6) ctx.zone.sorti();
     if (def.panne && !P.declenchee && (tMonde -= dt) <= 0) { P.declenchee = true; P.def = PANNES.find((x) => x.n === alarme); eris.alarme(alarme); s.lock = false; }
     tenirVerrou(ctx);
+    if (def.feu) pasFeu(ctx, partie, dt);
     if (def.intrusion) {
       if (!I.declenchee && s.estop) I.tot = true;
       if (!I.declenchee && s.pompe && !s.estop && !s.alarmes.length && (tMonde -= dt) <= 0) I.declenchee = true;
@@ -190,14 +193,16 @@ function suivre(B, { max = 1500, incident = null } = {}) {
         const coup = Math.abs(tG % 0.85) < DT / 2; // un appui, redonné s'il est resté sans effet
         switch (g.k) {
           case 'power': if (coup) eris.power(); break;
-          case 'estop': if (coup && !g.attendre && (!g.on || ctx.intrusion.declenchee)) eris.estop(g.on); break;
+          case 'estop': if (coup && !g.attendre && (!g.on || ctx.intrusion.declenchee || ctx.feu?.parti)) eris.estop(g.on); break;
+          // actionneur du système extincteur : couvercle, puis interrupteur tenu 5 s
+          case 'ext': if (!g.tenir) { if (coup) gesteActionneur(ctx, partie, 'couvercle'); } else if (tG >= TENIR) gesteActionneur(ctx, partie, 'actionner'); break;
           case 'mode': if (coup) { if (!s.modeKey) eris.modeKey(true); eris.stick('L', g.dir, 0); eris.stick('L', 0, 0); } break;
           case 'modeOff': eris.modeKey(false); break;
           case 'btn': if (coup) { if (g.id === 'tram-enable') eris.tramEnable(g.on !== false); else eris.bouton(g.side, g.id); } break;
           case 'relacher': stick(g.side, 0, 0); break;
           case 'axe': { const on = !g.bref || tG % 0.85 < 0.3; stick(g.side, on ? g.x : 0, on ? g.y : 0, g.lent); break; }
           case 'tp': stick('R', g.x, g.y); if (tG > 0.9 && coup) eris.bouton('R', g.id); break;
-          case 'ui': if (g.sel.includes('diag')) ctx.panne.trouvee = true; else if (/^#m-(cadenas|purger|corriger|retirer)$/.test(g.sel)) intervenir(ctx, partie, g.sel.slice(3)); else if (g.sel === '#m-signaler') ctx.signale = true; else if (g.sel === '#m-zone') { const Z = ctx.zone, k = Z.suivant(); if (k && !Z.part) repondreZone(ctx, partie, k, Z.occupe(k) ? 'ecarter' : 'libre'); } else return `étape ${etape + 1} : ${g.sel}`; break;
+          case 'ui': if (g.sel.startsWith('#m-feu-')) { if (coup && (g.sel !== '#m-feu-viser' || ctx.feu.foyer)) repondreFeu(ctx, partie, g.sel.slice(7)); } else if (g.sel.includes('diag')) ctx.panne.trouvee = true; else if (/^#m-(cadenas|purger|corriger|retirer)$/.test(g.sel)) intervenir(ctx, partie, g.sel.slice(3)); else if (g.sel === '#m-signaler') ctx.signale = true; else if (g.sel === '#m-zone') { const Z = ctx.zone, k = Z.suivant(); if (k && !Z.part) repondreZone(ctx, partie, k, Z.occupe(k) ? 'ecarter' : 'libre'); } else return `étape ${etape + 1} : ${g.sel}`; break;
           default: return `étape ${etape + 1} : geste hors console ${g.k}`;
         }
       }
@@ -217,7 +222,7 @@ function suivre(B, { max = 1500, incident = null } = {}) {
 
 const a = (k) => (B) => B.partie.etape === k - 1; // à l'étape k (numérotée comme à l'écran)
 const cas = [
-  ...['deplacer', 'mise-en-place', 'forer', 'ajouter', 'remonter', 'replier', 'blocage', 'alarme', 'urgence'].map((id) => ({ nom: id, id, propre: true })),
+  ...['deplacer', 'mise-en-place', 'forer', 'ajouter', 'remonter', 'replier', 'blocage', 'alarme', 'urgence', 'feu'].map((id) => ({ nom: id, id, propre: true })),
 ];
 
 // ---------------------------------------------------------------- fausses manœuvres
@@ -390,6 +395,42 @@ cas.push(
     };
   })() },
   { nom: 'arrêt d’urgence en relevant le train', id: 'remonter', incident: estop(et((B) => B.ctx.e.plaque === 'ouverte', relevant)) },
+);
+// ---------------------------------------------------------------- la foreuse prend feu (p. 51 à 55, 76) : feu.js
+/** L'apprenant ne fait plus rien tant que quand(B). */
+const tarder = (debut, quand) => { let n = 0; return (B) => { if (!n && !debut(B)) return false; n = 1; return quand(B) ? 'main' : true; }; };
+/** Réponse id au panneau, à l'étape k : elle doit donner le message attendu. */
+const repond = (k, id, attendu) => faire(a(k), (B) => { const r = repondreFeu(B.ctx, B.partie, id); if (r !== attendu) throw new Error(`« ${id} » : ${r}, ${attendu} attendu`); });
+const enFeu = (sec) => (B) => B.ctx.feu.parti && B.ctx.feu.age > sec;
+cas.push(
+  // l'ordre du manuel, gestes à côté sans conséquence : couvercle ouvert avant le feu, interrupteur lâché trop tôt, système
+  // activé sans avoir répondu sur l'extincteur, Drill Lock coupé avant le bouton rouge
+  { nom: 'interrupteur du système extincteur essayé avant le feu', id: 'feu', propre: true, incident: faire((B) => B.partie.temps > 1, (B) => {
+    for (const [g, m] of [['actionner', null], ['couvercle', 'couvercle'], ['bref', 'bref'], ['actionner', 'sans-feu']]) if (gesteActionneur(B.ctx, B.partie, g) !== m) throw new Error(`${g} : ${m} attendu`);
+    if (B.ctx.feu.actif || B.s.alarmes.length) throw new Error('système déclenché sans feu');
+  }) },
+  { nom: 'système activé sans répondre sur l’extincteur', id: 'feu', propre: true, incident: faire(a(3), (B) => { gesteActionneur(B.ctx, B.partie, 'couvercle'); gesteActionneur(B.ctx, B.partie, 'actionner'); if (!B.ctx.feu.actif || !B.s.alarmes.some((x) => x.n === 2)) throw new Error('alarme 2 attendue (p. 131)'); }) },
+  { nom: 'Drill Lock coupé, puis arrêt d’urgence', id: 'feu', propre: true, incident: faire(enFeu(1), (B) => { B.eris.bouton('R', 'drill-lock'); }) },
+  // mauvais ordre, ou trop tard : la faute, sa page, et le scénario se termine quand même
+  { nom: 'foreuse en feu laissée en marche', id: 'feu', faute: 'arret-tard', incident: tarder(enFeu(0), (B) => B.ctx.feu.age < LIMITES.arret + 1) },
+  { nom: 'système extincteur activé foreuse en marche', id: 'feu', faute: 'systeme-en-marche', incident: faire(enFeu(1), (B) => { gesteActionneur(B.ctx, B.partie, 'couvercle'); gesteActionneur(B.ctx, B.partie, 'actionner'); }) },
+  { nom: 'extincteur portatif à côté des flammes', id: 'feu', faute: 'risque', echec: true, incident: repond(3, 'prendre', 'risque') },
+  { nom: 'eau sur le feu', id: 'feu', faute: 'eau', incident: faire(a(4), (B) => B.partie.evenement({ type: 'feu-eau' })) },
+  { nom: 'système extincteur activé trop tard', id: 'feu', faute: 'feu-perdu', echec: true, incident: tarder(a(4), (B) => B.ctx.feu.age < LIMITES.systeme - 2) },
+  { nom: 'resté près de la foreuse à la décharge', id: 'feu', faute: 'reste-pres', incident: tarder(a(5), (B) => !B.ctx.feu.decharge) },
+  { nom: 'sortie choisie le long de la foreuse', id: 'feu', faute: 'sans-issue', echec: true, incident: repond(5, 'foreuse', 'sans-issue') },
+  { nom: 'nouveau foyer laissé brûler', id: 'feu', faute: 'reprise-tard', incident: tarder((B) => B.ctx.feu.foyer, (B) => B.ctx.feu.ageFoyer < LIMITES.reprise + 1) },
+  { nom: 'extincteur jamais pris : le feu reprend quand même', id: 'feu', faute: 'reprise-tard', incident: tarder(a(6), (B) => !B.ctx.feu.foyer || B.ctx.feu.ageFoyer < LIMITES.reprise + 1) },
+  // arrêt d'urgence relâché après le feu : la bulle le fait enfoncer de nouveau, à toutes les étapes
+  ...[4, 7, 8].map((k) => ({ nom: `arrêt d’urgence relâché après le feu, étape ${k}`, id: 'feu', faute: 'relache', incident: faire(a(k), (B) => B.eris.estop(false)) })),
+  // avant le feu : arrêt sans danger, console éteinte, forage arrêté ; le feu part une fois la foreuse remise en marche
+  { nom: 'arrêt d’urgence avant le feu', id: 'feu', faute: 'estop', incident: estop((B) => B.partie.temps > 2 && !B.ctx.feu.parti) },
+  { nom: 'console éteinte avant le feu', id: 'feu', propre: true, incident: faire((B) => B.partie.temps > 2, (B) => B.eris.power()) },
+  { nom: 'Drill Lock coupé avant le feu', id: 'feu', propre: true, incident: faire((B) => B.partie.temps > 2, (B) => { if (B.ctx.feu.parti) throw new Error('feu déjà parti'); B.eris.bouton('R', 'drill-lock'); }) },
+  { nom: 'console éteinte au lieu de l’arrêt d’urgence', id: 'feu', propre: true, incident: faire(enFeu(1), (B) => { B.eris.power(); if (demandeFeu(B.ctx)) throw new Error('le panneau pose une question avant l’arrêt d’urgence'); }) },
+  // mauvaises réponses sans faute : extincteur laissé flammes éteintes, jet sans flammes
+  { nom: 'extincteur laissé une fois les flammes éteintes', id: 'feu', propre: true, incident: faire((B) => B.ctx.feu.eteint, (B) => { if (repondreFeu(B.ctx, B.partie, 'distance') !== 'a-prendre' || B.ctx.feu.extincteur) throw new Error('réponse acceptée'); }) },
+  { nom: 'jet avant que le feu reprenne', id: 'feu', propre: true, incident: faire((B) => B.ctx.feu.extincteur && !B.ctx.feu.foyer, (B) => { if (repondreFeu(B.ctx, B.partie, 'viser') !== 'rien' || B.ctx.feu.jet) throw new Error('jet parti sans flammes'); }) },
 );
 // ---------------------------------------------------------------- déplacement de la DU311 : mât et élindes (p. 161)
 /** Tram Forward tenu 3 s depuis le départ du scénario id et la pose P : distance (m), événements et message. */
