@@ -526,8 +526,9 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     A.iA.setXYZW(S.nA, x, r, phase * tour.haut, n); A.iB.setXYZW(S.nA++, 0, sens * tour.haut, a, gros); // (image en miroir haut-bas : le sens aussi)
     vus.bouge = true;
   }
-  /** Signe fixe « ne tourne pas » (rotation barrée), répété autour de la pièce ; mot : avec ses mots, à côté (grand écran). */
-  function immobile(x, r, { a = 1, n = 4, gros = 4.4, mot = false } = {}) {
+  /** Signe fixe « ne tourne pas » (rotation barrée), répété autour de la pièce ; mot : avec ses mots, à droite (1) ou à gauche (−1)
+   *  du signe (grand écran). */
+  function immobile(x, r, { a = 1, n = 4, gros = 4.4, mot = 0 } = {}) {
     const { A, max } = S.anneaux;
     if (a < 0.02 || S.nA >= max) return;
     // 4 signes autour de la pièce : il y en a toujours un presque face à la caméra (45° au plus), et ils ne bougent pas
@@ -536,20 +537,20 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     const cy = r * Math.cos(cran), cz = r * Math.sin(cran), e = 0.45 * r;
     placer(x - e, cy + e * Math.sin(cran), cz - e * Math.cos(cran), x + e, cy - e * Math.sin(cran), cz + e * Math.cos(cran));
     vus.fixe = true;
-    if (mot && a > 0.6) dire(places[nPlaces - 1]);
+    if (mot && a > 0.6) dire(places[nPlaces - 1], mot);
   }
-  // « ne tourne pas », à droite du signe (ou à gauche, au bord de la vue) ; les noms l'évitent. Pas sur téléphone : la place va aux noms.
+  // « ne tourne pas », à côté du signe ; les noms l'évitent. Pas sur téléphone : la place va aux noms.
   const elFixe = document.createElement('span');
   elFixe.hidden = true; elFixe.textContent = 'ne tourne pas';
   elFixe.style.cssText = 'position:absolute;left:0;top:0;padding:calc(2px * var(--ech, 1)) calc(7px * var(--ech, 1));border-radius:calc(8px * var(--ech, 1));background:rgba(13,17,22,.78);color:#f2f5f8;font:600 calc(13px * var(--ech, 1))/1.25 "IBM Plex Sans",system-ui,sans-serif;white-space:nowrap;will-change:transform';
   bloc.appendChild(elFixe);
   const motFixe = { vu: false, ech: 0, l: 0, h: 0, x: NaN, y: NaN };
-  function dire(p) {
+  function dire(p, cote) {
     if (vue.clientWidth < 520) return;
     if (elFixe.hidden) { elFixe.hidden = false; motFixe.ech = 0; }
     if (motFixe.ech !== echVu) { motFixe.ech = echVu; motFixe.l = elFixe.offsetWidth; motFixe.h = elFixe.offsetHeight; }
-    let x = p.x1 * echVu + 1;
-    if (x + motFixe.l > vue.clientWidth - 8) x = p.x0 * echVu - 1 - motFixe.l;
+    let x = cote > 0 ? p.x1 * echVu + 1 : p.x0 * echVu - 1 - motFixe.l;
+    if (x < 8) x = p.x1 * echVu + 1; else if (x + motFixe.l > vue.clientWidth - 8) x = p.x0 * echVu - 1 - motFixe.l; // (au bord de la vue : de l'autre côté)
     const y = ((p.y0 + p.y1) / 2) * echVu - motFixe.h / 2, b = places[nPlaces] || (places[nPlaces] = {});
     b.x0 = x / echVu; b.x1 = (x + motFixe.l) / echVu; b.y0 = y / echVu; b.y1 = (y + motFixe.h) / echVu; b.trait = true;
     nPlaces++;
@@ -700,8 +701,8 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       // ne tourne pas : signe sur la carotte, ou sur le tube intérieur tant qu'elle n'est pas là ; entre l'anneau orange et
       // l'arrêtoir, qui en cachait la moitié
       const xc = Math.min(x - 0.2 * dl, o.xTI + o.xEcart - 0.5), c0 = o.xBasCar - o.lgCar;
-      if (!pres && vue === 'fond') immobile(xc, o.carotte && xc > c0 + 0.1 ? R.carotte * 1.012 : R.intI, { a: 1 - (o.large || 0), mot: true });
-      else if (pres && o.ouverte) immobile(xa + 0.24, o.carotte ? R.carotte * 1.012 : R.intI, { mot: true });
+      if (!pres && vue === 'fond') immobile(xc, o.carotte && xc > c0 + 0.1 ? R.carotte * 1.012 : R.intI, { a: 1 - (o.large || 0), mot: 1 });
+      else if (pres && o.ouverte) immobile(xa - 0.25, o.carotte ? R.carotte * 1.012 : R.intI, { mot: -1 }); // (à gauche de l'anneau : à droite, l'arrache-carotte)
     }
     if (vue === 'pres' && k != null) {
       const xL = o.xTI + o.xEcart - 0.03 * ALLONGE; // l'arrache-carotte
