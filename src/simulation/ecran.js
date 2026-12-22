@@ -623,7 +623,8 @@ function monter(app, id, options, relancer) {
   // ---------------------------------------------------------------- affichage de l'étape
 
   let etapeAff = -1;
-  // Question du quiz, défi ou bilan à l'écran : la voix se tait, et l'étape qui vient est lue une fois la carte fermée.
+  // Question du quiz, défi ou bilan à l'écran : la voix laisse l'étape (elle lit la question ou la situation), et l'étape
+  // qui vient est lue une fois la carte fermée.
   let carteOuverte = false, etapeADire = false;
   function direEtape() {
     etapeADire = carteOuverte;
@@ -633,8 +634,9 @@ function monter(app, id, options, relancer) {
   }
   function carte(on) {
     carteOuverte = on || !carteQuiz.hidden;
-    if (on) { etapeADire ||= voix.parle; voix.taire(); } // (lecture coupée : reprise du début de l'étape)
-    else if (etapeADire) direEtape();
+    if (on) etapeADire ||= voix.parle; // (lecture coupée : reprise du début de l'étape)
+    voix.taire(); // l'étape à l'ouverture ; la question ou la situation du défi à la fermeture
+    if (!on && etapeADire) direEtape();
   }
   function majEtape() {
     etapeAff = m.etape;
@@ -663,9 +665,11 @@ function monter(app, id, options, relancer) {
   }
 
   // Consigne de sécurité en cours (machine.consigne(), facultatif) : bandeau dans l'étape.
-  let consigneAff = null;
+  let consigneAff = null, consigneLue = null; // affichée ; dernière lue à voix haute
   function majConsigne() {
     const c = (typeof m.consigne === 'function' && m.consigne()) || null;
+    if (!c) consigneLue = null;
+    else if (c !== consigneLue && voix.actif && !pause && !carteOuverte) { consigneLue = c; voix.consigne(`Consigne de sécurité : ${c}`); }
     if (c === consigneAff) return;
     consigneAff = c;
     $('#etConsigne').hidden = !c;
@@ -825,6 +829,7 @@ function monter(app, id, options, relancer) {
     $('#quizPasser').hidden = false;
     carteQuiz.hidden = false;
     carte(true);
+    voix.dire(`${Q.q} ${[...$$('#quizChoix button')].map((b, j) => `Choix ${j + 1} : ${b.textContent}.`).join(' ')}`);
     $('#quizChoix button').focus();
   }
   $('#quizChoix').addEventListener('click', (ev) => {
@@ -838,6 +843,7 @@ function monter(app, id, options, relancer) {
     p.innerHTML = `<strong>${verdict}</strong> ${esc(Q.pourquoi)}`
       + (Q.source ? `<small class="sm-quiz-source">Source : ${esc(Q.source)}</small>` : '')
       + (Q.aValider ? '<small class="sm-quiz-avalider">Question ajoutée, à valider par le formateur.</small>' : '');
+    voix.dire(`${verdict} ${k === Q.bonne ? '' : `La bonne réponse : ${Q.choix[Q.bonne]}.`} ${Q.pourquoi}`);
     emettre('quiz', { bonne: k === Q.bonne, question: Q.q, reponse: Q.choix[Q.bonne], etape: etQ });
     p.hidden = false;
     $('#quizSuite').hidden = false;
@@ -978,7 +984,8 @@ function monter(app, id, options, relancer) {
     enPause: () => pause,
     // (une pause de plus, bilan ou défi, garde l'attente du pas à pas : « Continuer » reprend l'étape au lieu de la sauter)
     mettrePause(on) { pause = !!on; if (!pause) enAttente = false; majLecture(); },
-    carte, // une carte s'ouvre par-dessus l'écran ou se referme : la voix se tait pendant ce temps
+    carte, // une carte s'ouvre par-dessus l'écran ou se referme : la voix laisse l'étape pendant ce temps
+    lire: (texte) => voix.dire(texte), // lu à voix haute si la voix est active (situation du défi) ; vide : silence
     aller, vue, allerVue,
     get demo() { return demo; },
     get coupe() { return coupe; },

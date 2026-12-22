@@ -14,10 +14,12 @@ const UNITES = [
 const SIGLES = [[/\bSTM-1500\b/g, 'S T M 1500'], [/\bDR1500-U\b/g, 'D R 1500 U'], [/\bXBH\b/g, 'X B H'], [/\b12HH\b/g, '12 H H'],
   [/\bNQ\b/g, 'N Q'], [/\bITH\b/g, 'I T H'], [/\bMRI\b/g, 'M R I']];
 
+const NON_LU = /\s*\((?:wireline|inner tube(?: gap)?|helper|core table|pumping in|winch|slip plates|saver sub|spindle|latches|latch retracting case|locking coupling|landing ring|lock nut|lifting dogs|spearhead|core|core lifter(?: case)?|bit|ball|reaming shell|shut-off valves|water swivel|tab cylinders|PRO-OP-[^)]+)\)/g;
+
 /** Texte écrit → texte à dire : « 1 808 mm » → « 1808 millimètres », « 1re » → « première » ; les mots anglais entre
- *  parenthèses, qui répètent le terme français, ne sont pas lus. */
+ *  parenthèses, qui répètent le terme français, et le numéro des procédures, ne sont pas lus. */
 export function prononcer(texte) {
-  let s = texte.replace(/[\u00a0\u202f]/g, ' ').replace(/\s*\((?:wireline|inner tube|helper|core table|pumping in|winch|slip plates|saver sub|spindle)\)/g, '')
+  let s = texte.replace(/[\u00a0\u202f]/g, ' ').replace(NON_LU, '')
     .replace(/[«»]/g, '').replace(/(\d) (?=\d{3}\b)/g, '$1')
     .replace(/\b1re\b/g, 'première').replace(/\b(\d+)e\b/g, (_, n) => (n === '2' ? 'deuxième' : `${n}ième`)).replace(/−(?=\d)/g, 'moins ')
     .replace(/(\d)°/g, '$1 degrés');
@@ -72,8 +74,16 @@ export function creerVoix() {
     /** Lit le texte (coupe la lecture précédente). */
     dire(texte) {
       if (!actif || !voix) return;
+      const consignes = file.filter((p) => p.consigne); // pas encore dites : elles passent après le titre de l'étape qui vient
       taire();
       file = phrases(texte).map((t) => ({ texte: t, rythme: 1 }));
+      file.splice(1, 0, ...consignes);
+      suite();
+    },
+    /** Lit une consigne de sécurité dès la fin de la phrase en cours ; elle remplace celle qui attendait encore. */
+    consigne(texte) {
+      if (!actif || !voix) return;
+      file = [...phrases(texte).map((t) => ({ texte: t, rythme: 1, consigne: true })), ...file.filter((p) => !p.consigne)];
       suite();
     },
     /** Dit une courte phrase d'un personnage, après la phrase en cours ; seulement si l'appareil a une voix française. */

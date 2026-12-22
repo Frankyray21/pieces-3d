@@ -320,6 +320,7 @@ export function installerDefi(racine) {
   function ecran(html, cls, surClavier) {
     couche.className = `df ${cls}${calme.matches ? ' calme' : ''}${partie?.clavier ? ' clavier' : ''}`;
     couche.innerHTML = html;
+    D.lire?.(''); // la voix ne finit pas l'écran d'avant
     touches = surClavier || null;
     const f = couche.querySelector('[data-focus]') || couche.querySelector('button');
     f?.focus({ preventScroll: true });
@@ -420,6 +421,7 @@ export function installerDefi(racine) {
     const zone = couche.querySelector('.df-zone-retour') || couche;
     zone.insertAdjacentHTML('beforeend', html);
     couche.classList.add('repondu');
+    D.lire?.(`${bonne ? 'Bonne réponse' : 'Pas tout à fait'}. ${explication}`);
     couche.querySelectorAll('.df-hud').forEach((h) => h.outerHTML = barreHaut());
     brancherQuitter();
     // un toucher qui vient de répondre ne doit pas « cliquer » aussi le bouton apparu sous le doigt
@@ -465,6 +467,7 @@ export function installerDefi(racine) {
     brancherQuitter();
     const t0 = performance.now() + (calme.matches ? 0 : 900); // la caméra se déplace pendant ~1 s
     const marques = couche.querySelector('[data-marques]');
+    D.lire?.(`${T.titre}. ${T.aide}`);
     // repères numérotés (clavier) : la bonne cible et deux leurres visibles, dans un ordre mélangé
     let choixClavier = [];
     const placer = () => {
@@ -543,6 +546,7 @@ export function installerDefi(racine) {
       return false;
     });
     brancherQuitter();
+    D.lire?.(`${Q.situation} ${Q.question} ${ordre.map((c, i) => `Choix ${i + 1} : ${c.t}`).join('. ')}`);
     const t0 = performance.now();
     let fini = false;
     function choisirRep(i) {
@@ -577,6 +581,7 @@ export function installerDefi(racine) {
       return false;
     });
     brancherQuitter();
+    D.lire?.(R.situation);
     // le temps de lire la situation, puis le signal « ARRÊTE ! » : le chrono part avec lui (la lecture mangeait les 3 s,
     // et un double toucher sur « Manche suivante » gagnait la manche)
     const attente = 1500 + Math.random() * 1000;
