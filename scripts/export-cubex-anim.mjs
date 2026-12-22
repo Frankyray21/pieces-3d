@@ -1,6 +1,6 @@
 // Exporte la Cubex MRI 5200 entière (vue générale F04) animée en glTF binaire (.glb) pour Unreal Engine :
 // un maillage à squelette (un os par corps mobile du mât) et une séquence « Devisser_Tige » qui joue
-// l'animation du site (src/anim/cubex-mat.js) : remontée du train, fermeture des tables, rotation
+// l'animation du site (src/anim/cubex-mat.js) : joint du saver sub cassé, remontée du train d'une tige, rotation
 // inverse de la tête et de la tige du haut, joint libéré. Même repère que l'export statique de F04
 // (mètres, Y vers le haut, X vers l'avant) : le modèle animé se pose à la place de cubex_F04.
 //
@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { buildProcedural } from '../src/viewer/assembly.js';
 import builders from '../src/models/cubex-mri-5200/index.js';
-import { animerMat, DUREE, ETAPES } from '../src/anim/cubex-mat.js';
+import { ajusterMat, animerMat, DUREE, ETAPES } from '../src/anim/cubex-mat.js';
 import { usureCubex } from '../src/viewer/usure.js';
 
 globalThis.FileReader = class {
@@ -43,6 +43,7 @@ const mat14 = root.userData.parts.find((p) => p.userData.partRef === 'F14');
 if (!mat14) throw new Error('mât F14 introuvable dans F04');
 const anim = animerMat(mat14);
 const C = anim.corps;
+ajusterMat(mat14, C, anim.extra);
 anim.poser(0);
 root.updateMatrixWorld(true);
 if (usure) usureCubex(root);

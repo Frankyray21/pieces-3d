@@ -63,6 +63,17 @@ for (const eq of avec('donnees')) {
   verifie(!/douilles[^.]*hors tension/.test(t) && /douilles restent sous 600 V[^.]*tant que le câble n'est pas coupé en amont/.test(t), 'coupleur Quik-Loc : la fiche dit que les douilles restent sous 600 V tant que le câble n\'est pas coupé en amont');
 }
 
+// ---------------------------------------------------------------- animation « Dévisser une tige » (Cubex 5200)
+{
+  const { DUREE, ETAPES, etat, etapeA } = await import('../src/anim/cubex-mat.js');
+  const images = Array.from({ length: Math.round(DUREE * 20) + 1 }, (_, i) => ({ t: i / 20, ...etat(i / 20) }));
+  const casse = images.find((e) => e.angSaver > e.angHaut + 0.01), devisse = images.find((e) => e.angHaut > 0.01);
+  const tournent = images.filter((e, i) => i && e.angSaver > images[i - 1].angSaver + 1e-6), coup = Math.max(...images.map((e) => e.angSaver - e.angHaut)) / (2 * Math.PI);
+  verifie(casse?.t < devisse?.t && coup > 0 && coup < 1, `animation : la machine casse le joint du saver sub (étape ${etapeA(casse.t) + 1}, ${coup.toFixed(1)} tour) avant de dévisser le joint des tiges (étape ${etapeA(devisse.t) + 1})`);
+  verifie(tournent.every((e) => e.ouverture < 0.001), 'animation : la tête ne tourne que tables fermées sur les méplats');
+  verifie(/à la main, sans clé à tige/.test(ETAPES.at(-1).texte), 'animation : l\'aide finit à la main, sans clé à tige');
+}
+
 // ---------------------------------------------------------------- plancher de foreuse : cotes de la 3D (PRO-DD-ST-003)
 {
   const { cotes } = await import('../src/refonte/plancher-dd/cotes.js');

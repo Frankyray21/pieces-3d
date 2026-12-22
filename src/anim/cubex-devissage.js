@@ -5,14 +5,14 @@ import { Viewer } from '../viewer/Viewer.js';
 import { buildProcedural } from '../viewer/assembly.js';
 import builders from '../models/cubex-mri-5200/index.js';
 import { MAST } from '../models/cubex-mri-5200/mast.js';
-import { animerMat } from './cubex-mat.js';
+import { ajusterMat, animerMat, hauteurTete } from './cubex-mat.js';
 import { usureCubex } from '../viewer/usure.js';
 
 export { ETAPES, DUREE, etapeA } from './cubex-mat.js';
 
-/** Vue conseillée au début d'une étape (lecture automatique) : les tables et le joint de près. */
+/** Vue conseillée au début d'une étape (lecture automatique) : le joint de près, tout le mât quand le train monte. */
 export function vueEtape(i) {
-  return { 1: 'tables', 4: 'ensemble' }[i] || null;
+  return { 1: 'tables', 3: 'ensemble', 5: 'tables', 7: 'ensemble' }[i] || null;
 }
 
 /**
@@ -23,6 +23,7 @@ export function monter(container) {
   const root = model.root;
   const { rodY } = MAST;
   const anim = animerMat(root);
+  ajusterMat(root, anim.corps, anim.extra);
   const { bascule } = anim.corps;
   // Ici le pied du mât (bas des tables ouvertes) : le sol de la galerie.
   const boite = new THREE.Box3();
@@ -87,11 +88,12 @@ export function monter(container) {
 
   const VUES = {
     ensemble: { pos: [3.6, 2.2, 4.6], cible: [0, 1.35, 0] },
-    tables: { pos: [0.85, 0.75, 1.15], cible: [0, 0.32, 0.05] },
-    tete: { pos: [1.1, 2.3, 1.5], cible: [0, 1.85, 0.1] },
+    tables: { pos: [0.85, 0.85, 1.15], cible: [0, 0.42, 0.05] },
   };
+  // Tête : à sa hauteur du moment (basse en fin de forage, remontée d'une tige ensuite).
+  const tete = () => { const y = hauteurTete(courant) - xSol; return { pos: [1.1, y + 0.45, 1.5], cible: [0, y, 0.1] }; };
   const vue = (nom, instant = false) => {
-    const v = VUES[nom] || VUES.ensemble;
+    const v = nom === 'tete' ? tete() : VUES[nom] || VUES.ensemble;
     viewer.lookAt(v.pos, v.cible, { instant });
   };
 

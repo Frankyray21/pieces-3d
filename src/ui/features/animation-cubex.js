@@ -13,11 +13,11 @@ const ANIMS = [
   {
     route: 'devissage',
     titre: 'Dévisser une tige',
-    resume: 'La machine en action : remontée du train, fermeture des tables, rotation inverse, joint libéré.',
+    resume: 'La machine casse d\'abord le joint du saver sub, remonte le train d\'une tige, dévisse le joint au-dessus des tables ; l\'aide-foreur finit à la main.',
     titrePage: 'Cubex — dévisser une tige',
     outil: { label: 'Animer', title: 'Animation : dévisser une tige', rank: 95 },
     vues: [['ensemble', 'Ensemble'], ['tables', 'Tables'], ['tete', 'Tête']],
-    note: 'Pièces et mouvements d\'après le manuel de la Cubex (tables F15, chariot F14 / F16, tête F18) et les vidéos de chantier. Durées raccourcies ; ordre des opérations à valider.',
+    note: 'Pièces et mouvements d\'après le manuel de la Cubex (tables F15, chariot F14 / F16, tête F18) et les vidéos de chantier. Ordre du travail : la machine casse le joint, l\'aide finit à la main, sans clé à tige. Durées raccourcies.',
     charger: () => import('../../anim/cubex-devissage.js'),
   },
   {
