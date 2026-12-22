@@ -13,6 +13,7 @@ import './prise-en-main.css';
 import { createSim, T, BOUTON, POSITION } from './prise-en-main/eris.js';
 import { ecran, court } from './prise-en-main/ecran.js';
 import { creerConsole3D } from './prise-en-main/console3d.js';
+import { etapeFaite } from './prise-en-main/missions.js';
 
 const ID = 'prise-en-main';
 const RM = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
@@ -431,20 +432,12 @@ export default {
         let dernierMsg = 0;
 
         const missionCourante = () => d.missions.find((m) => m.id === u.mission);
-        const cond = (si) => {
-          const et = sim.etat();
-          return Object.entries(si).every(([k, v]) => {
-            if (k === 'visite' || k === 'action') return sim.s.visite.has(v);
-            if (k === 'actionDebut') return [...sim.s.visite].some((x) => x.startsWith(v));
-            return et[k] === v;
-          });
-        };
         const verifier = () => {
           const m = missionCourante();
           if (!m) return;
           u.etapesM = u.etapesM || {};
           let k = u.etapesM[m.id] ?? 0;
-          while (k < m.etapes.length && cond(m.etapes[k].si)) k += 1;
+          while (k < m.etapes.length && etapeFaite(sim, m.etapes[k].si)) k += 1;
           if (k !== (u.etapesM[m.id] ?? 0)) {
             u.etapesM[m.id] = k;
             dessinerMissions();

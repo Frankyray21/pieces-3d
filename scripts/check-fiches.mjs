@@ -115,4 +115,33 @@ for (const eq of avec('donnees')) {
   verifie(!perdus.length, `${machines.length} machines : tous les assemblages sont dans l'arbre, sauf ${connus['du311-std']} du DU311${perdus.map((m) => ` ; ${m.eq} : ${m.reste || 'rien'}`).join('')}`);
 }
 
+// ---------------------------------------------------------------- prise en main du DU311 (console ERIS) : missions rejouées
+{
+  const d = lire('du311-std', 'prise-en-main');
+  const { createSim } = await import('../src/ui/features/prise-en-main/eris.js');
+  const { etapeFaite } = await import('../src/ui/features/prise-en-main/missions.js');
+  /** Rejoue des gestes (« L:up », « R:left », « couche:outrigger ») depuis la console prête ; nombre d'étapes faites de la mission. */
+  const joue = (id, gestes) => {
+    const { etapes } = d.missions.find((m) => m.id === id), sim = createSim();
+    let k = 0;
+    const avance = () => { while (k < etapes.length && etapeFaite(sim, etapes[k].si)) k += 1; };
+    sim.preparer('pret');
+    sim.modeKey(true); while (sim.s.mode !== 'setup') { sim.stick('L', 1, 0); sim.stick('L', 0, 0); } sim.modeKey(false);
+    avance();
+    for (const g of gestes) {
+      const [a, b] = g.split(':'), [x, y] = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] }[b] || [];
+      if (a === 'couche') sim.bouton('L', b); else { sim.stick(a, x, y); avance(); sim.stick(a, 0, 0); }
+      avance();
+    }
+    return `${k}/${etapes.length}`;
+  };
+  // SETUP, couche Outrigger : Front Outrigger Down (manette poussée), Rear Outrigger Down (manette droite à gauche) ;
+  // couche Feed : Dump (manette gauche, haut/bas), Swing (gauche/droite), Feed Extend (manette droite poussée).
+  const avant = ['couche:outrigger', 'L:up'], arriere = ['R:left'], mat = ['couche:feed', 'L:up', 'L:left', 'R:up'], n = d.missions.find((m) => m.id === 'mettre-en-place').etapes.length;
+  verifie(joue('mettre-en-place', [...avant, ...arriere, ...mat]) === `${n}/${n}`, 'mission du mât : réussie avec les stabilisateurs avant et arrière, Dump, Swing, puis Feed Extend (pages 140 et 171)');
+  verifie(joue('mettre-en-place', [...avant, ...mat]) === `2/${n}`, 'mission du mât : arrêtée tant que les stabilisateurs arrière sont relevés');
+  verifie(joue('mettre-en-place', [...avant, ...arriere, 'couche:feed', 'L:left', 'L:up', 'R:up']) === `4/${n}`, 'mission du mât : Swing fait avant Dump est à refaire (page 171, points 2 et 3)');
+  verifie(joue('mettre-en-place', [...avant, ...arriere, 'couche:feed', 'L:up', 'L:left', 'couche:outrigger', 'R:right', 'couche:feed', 'R:up']) === `5/${n}`, 'mission du mât : pas réussie si on relève les stabilisateurs en cours de route');
+}
+
 process.exit(failed ? 1 : 0);

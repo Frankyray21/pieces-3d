@@ -323,7 +323,7 @@
    "id": "mettre-en-place",
    "titre": "Mettre le mât en place",
    "page": 139,
-   "but": "En mode SETUP, abaisser les stabilisateurs, orienter le mât et l'appuyer sur la surface de forage.",
+   "but": "En mode SETUP, abaisser les stabilisateurs avant et arrière, orienter le mât (Dump, puis Swing) et l'appuyer sur la surface de forage.",
    "etapes": [
     {
      "t": "Passer en mode SETUP.",
@@ -333,30 +333,40 @@
      "page": 139
     },
     {
-     "t": "Choisir la couche Outrigger (stabilisateur) et abaisser le stabilisateur avant (Front Outrigger Down).",
+     "t": "Choisir la couche Outrigger (stabilisateur) et abaisser les stabilisateurs avant (Front Outrigger Down).",
      "si": {
-      "action": "front-outrigger-down"
+      "stabAvant": true
      },
      "page": 140
     },
     {
-     "t": "Choisir la couche Feed (avance) et régler le balancement (Swing) : les angles s'affichent en temps réel.",
+     "t": "Dans la même couche, abaisser les stabilisateurs arrière (Rear Outrigger Down, manette droite).",
      "si": {
-      "actionDebut": "swing"
+      "stabAvant": true,
+      "stabArriere": true
      },
-     "page": 139
+     "page": 140
     },
     {
-     "t": "Régler le déchargement (Dump Up ou Dump Down).",
+     "t": "Choisir la couche Feed (avance) et régler le déchargement (Dump Up ou Dump Down) : les angles s'affichent en temps réel.",
      "si": {
       "actionDebut": "dump"
      },
      "page": 139
     },
     {
-     "t": "Sortir l'extension d'avance (Feed Extend) pour mettre le mât en contact avec la surface de forage.",
+     "t": "Ensuite seulement, régler le balancement (Swing Clockwise ou Swing Counterclockwise).",
      "si": {
-      "action": "feed-extend"
+      "actionDebut": "swing"
+     },
+     "page": 171
+    },
+    {
+     "t": "Stabilisateurs avant et arrière abaissés, sortir l'extension d'avance (Feed Extend) pour mettre le mât en contact avec la surface de forage.",
+     "si": {
+      "actionDebut": "feed-extend",
+      "stabAvant": true,
+      "stabArriere": true
      },
      "page": 171
     }
