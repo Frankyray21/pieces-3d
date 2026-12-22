@@ -624,7 +624,8 @@ body.eris-entre.eris-grand .ce-msg {
   .ce-msg:empty { display: none; }
   /* panneau de 290 px de haut : une seule rangée de boutons ; la démonstration se lance aussi de la bulle (« Montre-moi ») */
   .m-pied:has(#m-reprise:not([hidden])) #m-demo { display: none; }
-  #app:has(#mission:not([hidden])) .ce-cles, .ce-msg:not(:empty) ~ .ce-cles { display: none; }
+  .ce-msg:not(:empty) ~ .ce-cles { display: none; }
+  #app:has(#mission:not([hidden])) .ce-cles { display: none; }
 }
 /* Écrans étroits : « Configuration » ou « Compressor » ne tenaient dans leur bouton qu'à 7 px (console.js, ajusterLibelles).
    Police étroite, plus grande à largeur égale ; en portrait, les six boutons passent sur trois rangées de deux, dans
@@ -639,7 +640,7 @@ body.eris-entre.eris-grand .ce-msg {
      (228 px) ; l'état en toutes lettres, qui sortait de l'écran avec elles, s'efface */
   .ce-centre #etat span { padding: 2px 5px; }
   .ce-centre #etat small { font: 600 10.5px var(--f-display); }
-  .ce-centre #etat:has(> span:nth-child(4)) .cyc { display: none; }
+  .ce-centre #etat .cyc:nth-child(n + 4) { display: none; }
 }
 @media (max-width: 900px) and (orientation: landscape) {
   .ce { grid-template-columns: auto minmax(0, 1fr) minmax(228px, 1.1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: max(44vh, 160px); }
@@ -724,4 +725,35 @@ body.en-marche #mission { max-height: max(96px, calc(100% - 330px)); }
   body.en-marche #mission.plie:not(.action) { left: 140px; right: max(10px, env(safe-area-inset-right)); width: auto; max-height: calc(100% - var(--h-barre, 50px) - 74px); }
   body.en-marche #mission.plie #m-stop { display: none; }
   body.lv-en-main :is(.mr-sortir, #mission.plie:not(.action)) { display: none; }
+}
+
+/* ---------------------------------------------------------------- navigateurs plus anciens
+   Sans « :has() » (iPadOS avant 15.4, Chrome avant 105), les règles qui l'emploient sont ignorées : la fiche d'un point se
+   mêlait au texte de la console, la pastille « Hors ligne » poussait ☰ hors de la barre. Leurs doubles : les classes
+   ouvert-… de body, posées par mise-en-page.js pour ces navigateurs seulement. */
+body.ouvert-reprise #mission.plie #m-demo { display: none; }
+@media (min-width: 901px) and (max-height: 760px) { body.ouvert-reprise #m-demo, body.ouvert-mission .ce-cles { display: none; } }
+@media (max-width: 900px) { body.ouvert-hors-ligne #barre .t-marque { display: none; } }
+@media (max-width: 600px) { body.ouvert-hors-ligne #barre .titre { display: none; } }
+@media (max-width: 600px) and (orientation: portrait) {
+  body.ouvert-action :is(.btn-console, .ce-ecran:not(.grand)) { visibility: hidden; }
+  body.ouvert-fenetre .ce-manette { display: none; }
+}
+@media (max-width: 600px), (max-width: 900px) and (orientation: landscape) {
+  body.ouvert-point :is(#mission, .ce-centre, .ce-tete, .ce-manette) { visibility: hidden; }
+}
+/* sans « dvh » (iPadOS avant 15.4, Chrome avant 108), une hauteur calculée avec lui et une variable n'a plus de limite : le
+   bas du panneau ou de la fiche sortait de l'écran, sans défiler */
+@supports not (height: 1dvh) {
+  @media (max-width: 900px) and (orientation: landscape) {
+    #mission:is(.action, .descend) { max-height: calc(100vh - var(--h-barre, 50px) - 14px); }
+    #mission.plie.descend { max-height: calc(100vh - var(--h-barre, 50px) - 6px); }
+    .fenetre, .fenetre.large { max-height: calc(100vh - 16px); }
+    #point { max-height: calc(100vh - var(--h-barre, 50px) - 14px); }
+  }
+  @media (max-width: 600px) and (orientation: portrait) {
+    #point { max-height: calc(100vh - var(--h-vue, 60vh) - 12px); }
+    body.console-pliee #point { bottom: calc(100vh - var(--h-vue, 60vh) + 8px); max-height: calc(var(--h-vue, 60vh) - 80px); }
+  }
+  @media (min-width: 901px) and (max-height: 820px) { .fenetre:not(#point) { max-height: calc(100vh - 24px); } }
 }

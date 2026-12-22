@@ -240,6 +240,18 @@ export function creerMiseEnPage() {
     rappeler();
   }
 
+  // ---------------------------------------------------------------- navigateurs sans « :has() » (iPadOS avant 15.4, Chrome avant 105)
+  // ils ignorent les règles de sim.css qui l'emploient ; pour eux seulement, ces classes de body donnent les mêmes états
+  if (!window.CSS?.supports?.('selector(:has(*))')) {
+    const ouvert = (sel) => [...document.querySelectorAll(sel)].some((x) => !x.hidden);
+    const poser = () => {
+      for (const [nom, sel] of [['mission', '#mission'], ['action', '#mission.action'], ['point', '#point'], ['fenetre', '#menu, #aide, #resultat'], ['hors-ligne', '#hors-ligne'], ['reprise', '#m-reprise']]) document.body.classList.toggle(`ouvert-${nom}`, ouvert(sel));
+    };
+    new MutationObserver(poser).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    new MutationObserver(poser).observe(panneau, { attributes: true, attributeFilter: ['class'] });
+    poser();
+  }
+
   // ---------------------------------------------------------------- textes (changement de langue)
   function majTextes() {
     btnTiroir.setAttribute('aria-label', t('reglages'));
