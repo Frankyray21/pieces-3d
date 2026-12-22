@@ -19,7 +19,7 @@ Treuil : moteur, pignons, chaînes, carters, volant, vis-mère et tambour sont r
 suivis) ; bâti, paliers, capots, sigle UM, bras et guide-câble ne changent pas ; le ressort est déplacé, non retourné.
 
 ## Supposé
-- Console, groupe et boyaux au sol : place du modèle de type, rien sur les photos. Bloc de raccords du longeron : hypothèse commune.
+- Console et groupe : places communes du lot 6 (groupe mis d'équerre pour alléger le calcul des boyaux), rien sur les photos. Bloc de raccords du longeron : hypothèse commune.
 - Autre bout du drain du moteur et de l'ouverture du mandrin : inconnu ; bouchés, posés au sol (repère 5).
 - Bout du câble du treuil : arrêté au rouleau du guide de tiges ; la suite n'est pas lisible.
 - Longueur des gaines grises : deux tronçons par boyau de rotation, d'après l'allure des photos.

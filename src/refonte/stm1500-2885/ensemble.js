@@ -32,6 +32,7 @@ export function ensemble(api, pose) {
   const machine = new THREE.Group(); machine.add(F, cableTreuil(pose, { rouleau: true, fin: [2432, 1158] }), glissieresPolies(pose, { claire: 'steel', grasse: 'darkSteel' }));
   api.part('1', machine, [0, 0, 0.6], { labelAt: [0.4, 2.2, 0] });
   const L = placeStm(api, pose, F, {
+    groupe: { p: [3.75, 0, -3.35], ry: Math.PI / 2 },   // d'équerre : une seule boîte à contourner, calcul des boyaux bien plus court
     faisceau: null, sans: ['ROT_A', 'ROT_B', 'T_MANDRIN', 'T_PRESSION_3', 'T_AVANCE_A'], bloc: 0.76,
     via: { T_TREUIL: () => [[0.69, 0.5, -0.24], [0.95, 0.6, -0.12], [1.3, 0.62, -0.157]] },
     mou: { T_TREUIL: 1.0 }, boites: [[0.8, 0.94, 0.26, 0.37, -0.42, -0.35], [-1.0, 1.885, 0, 0.018, -0.54, -0.35], [0.88, 1.05, 0, 0.15, -0.55, -0.35]],
@@ -52,7 +53,7 @@ export function ensemble(api, pose) {
     const C = L.console.orif(n);
     P.mener(A, C, C.r, {
       via: [T(980, 1440, i ? -210 : -490), T(1180, 1340, i ? -215 : -440), T(1400, 1120, i ? -220 : -320), T(1640, 1050, i ? -330 : -430), T(1740, 900, i ? -520 : -610), T(1690, 500, i ? -600 : -700), T(1450, 0, i ? -640 : -750), sol(0.93 + i * 0.1, -0.8 - i * 0.1), sol(1.22 + i * 0.12, -1.3), sol(1.3 + i * 0.1, -1.95), sol(C.p.x + 0.03, -2.45)],
-      mou: 1.015, courbe: 11, versA: O.dir([1, -0.35, i ? -0.1 : 0.25]), boites: cotes, circuit: ['rotation', `Rotation ${i ? 'B' : 'A'}`, 'Console', 'Moteur de rotation'],
+      tours: 200, mou: 1.015, courbe: 11, versA: O.dir([1, -0.35, i ? -0.1 : 0.25]), boites: cotes, circuit: ['rotation', `Rotation ${i ? 'B' : 'A'}`, 'Console', 'Moteur de rotation'],
     });
     const l = P.poses.at(-1).l;
     L.boyaux.add(annelee(l, 0.047, 0.24 + i * 0.08, 0.7 + i * 0.08), annelee(l, 0.047, 0.86 + i * 0.05, 1.42 + i * 0.05));
@@ -61,7 +62,7 @@ export function ensemble(api, pose) {
     [man, 0.011, 'Ouverture du mandrin', [T(330, 1480, 40), T(560, 1490, 30), T(800, 1330, -60), T(1100, 1090, -150), T(1500, 1060, -180), T(1720, 1040, -300), T(1800, 800, -470), T(1760, 400, -520), T(1550, -100, -530), sol(1.2, -0.7)], [1.75, -0.85], [0.3, 0.9, 0.3]]].forEach(([A, r, nom, via, [x, z], v], i) => {
     const divers = new THREE.Group();
     const B = prise([x, r * 2.4, z], [-0.85, 0, 0.5]);
-    P.mener(A, B, r, { via, mou: 1.015, courbe: 13, boites: cotes, circuit: ['tete', nom, 'Tête', 'Au sol'], vers: divers, versA: O.dir(v), raccordB: { adapt: false } });
+    P.mener(A, B, r, { via, tours: 200, mou: 1.015, courbe: 13, boites: cotes, circuit: ['tete', nom, 'Tête', 'Au sol'], vers: divers, versA: O.dir(v), raccordB: { adapt: false } });
     divers.add(capuchon(prise(B.p, B.d.clone().negate()), r, 'zinc'));
     api.part('5', divers, [0, 0.3, -0.4 - i * 0.1], { noLabel: i > 0 });
   });
