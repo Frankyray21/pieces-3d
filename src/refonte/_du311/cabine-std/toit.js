@@ -27,20 +27,26 @@ function coque(pts, haut, bas, ro, n) {
     const mi = (p, q, t, f) => { const x = p[0] + (q[0] - p[0]) * t; return [x, f(x), p[2] + (q[2] - p[2]) * t]; };
     for (let s = 0; s < m; s++) { const p1 = mi(a, b, s / m, anneaux[k][1]), p2 = mi(a, b, (s + 1) / m, anneaux[k][1]), p3 = mi(d, c, (s + 1) / m, anneaux[k + 1][1]), p4 = mi(d, c, s / m, anneaux[k + 1][1]); tri(p1, p3, p2); tri(p1, p4, p3); }
   }
+  const nDessus = pos.length / 3;
   // dessus par bandes en x
   const T0 = retrait(ro - 0.0015), coupe = (x) => { const v = []; T0.forEach((p, i) => { const q = T0[(i + 1) % T0.length]; if ((p[0] - x) * (q[0] - x) <= 0 && p[0] !== q[0]) v.push(p[1] + ((q[1] - p[1]) * (x - p[0])) / (q[0] - p[0])); }); return [Math.min(...v), Math.max(...v)]; };
   const xmin = Math.min(...T0.map((p) => p[0])) + 1e-5, xmax = Math.max(...T0.map((p) => p[0])) - 1e-5;
   const st = [xmin, xmin + 0.012, xmin + 0.03, ...xs.filter((x) => x > xmin + 0.04 && x < xmax - 0.04), xmax - 0.03, xmax - 0.012, xmax];
   for (const p of T0) if (!st.some((x) => Math.abs(x - p[0]) < 0.004)) st.push(p[0]); st.sort((a, b) => a - b);
   for (let i = 0; i + 1 < st.length; i++) { const [a, b] = [st[i], st[i + 1]], [z0, z1] = coupe(a), [w0, w1] = coupe(b), ya = haut(a), yb = haut(b); tri([a, ya, z0], [a, ya, z1], [b, yb, w1]); tri([a, ya, z0], [b, yb, w1], [b, yb, w0]); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.userData.dessus = [nDessus, haut];
   return g;
 }
 /** Épaisseur : la même peau, rentrée et retournée. */
-function peau(g, m) { const h = S.creaseNormals ? S.creaseNormals(g, 0.6) : (g.computeVertexNormals(), g); return new THREE.Mesh(h || g, mat(m)); }
+// Le dessus garde sa propre normale (celle de la courbe) : lissée avec les bords roulés, la tôle paraissait gonflée comme un coussin.
+function peau(g, m) {
+  const [n0, haut] = g.userData.dessus || [], h = S.creaseNormals(g, 0.6);
+  if (n0) { const P = h.attributes.position, N = h.attributes.normal; for (let i = n0; i < P.count; i++) { const x = P.getX(i), d = (haut(x + 0.002) - haut(x - 0.002)) / 0.004, l = Math.hypot(d, 1), s = N.getY(i) < 0 ? -1 : 1; N.setXYZ(i, (-d / l) * s, s / l, 0); } }
+  return new THREE.Mesh(h, mat(m));
+}
 function interieur(g, m) {
   const p = g.attributes.position.array.slice(); for (let i = 0; i < p.length; i += 9) for (let k = 0; k < 3; k++) { const t = p[i + 3 + k]; p[i + 3 + k] = p[i + 6 + k]; p[i + 6 + k] = t; }
-  const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(p, 3)); return peau(q, m);
+  const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(p, 3)); q.userData.dessus = g.userData.dessus; return peau(q, m);
 }
 
 export function P288(api, { ensemble: e = false } = {}) {
@@ -78,9 +84,9 @@ export function P288(api, { ensemble: e = false } = {}) {
   // 4 : toit cintré (contour P288, pan coupé côté avant droit)
   const H = 1.272 - d, haut = (x) => H - 0.112 * Math.pow(Math.max(0, (x + 0.16) / 0.81), 1.75), bas = (x) => H - 0.169 - 0.045 * Math.pow(Math.max(0, (x - 0.05) / 0.6), 1.1);
   const cont = [[-0.362, -1.175], [0.65, -1.175], [0.65, -0.132], [0.366, 0.125], [-0.362, 0.125]];
-  const geo = coque(cont, haut, bas, 0.032, { bandes: e ? 8 : 16, coin: e ? 3 : 6, arc: e ? 3 : 6 });
+  const geo = coque(cont, haut, bas, 0.02, { bandes: e ? 8 : 16, coin: e ? 3 : 6, arc: e ? 3 : 6 });
   const rentre = (k) => cont.map(([x, z]) => [0.144 + (x - 0.144) * k, -0.525 + (z + 0.525) * k]);
-  const geo2 = coque(rentre(0.984), (x) => haut(x) - 0.0095, bas, 0.026, { bandes: e ? 6 : 14, coin: e ? 2 : 5, arc: e ? 2 : 5 });
+  const geo2 = coque(rentre(0.984), (x) => haut(x) - 0.0095, bas, 0.016, { bandes: e ? 6 : 14, coin: e ? 2 : 5, arc: e ? 2 : 5 });
   const toit = G(peau(geo, R), interieur(geo2, R));
   // semelle qui reçoit les montants, échancrée sur le toit, et longerons du dessous
   toit.add(tole('y', conge([[-0.35, 0.115], [0.37, 0.115], [0.42, 0.06], [0.42, -0.14, 0.09], [-0.35, -0.14, 0.09]], 0), yp + 0.0055, 0.011, R, [[0, 0, 0.06]]));

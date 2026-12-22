@@ -40,6 +40,11 @@ function pneu(e) {
 /** Jante à base conique en trois pièces : base, rebords, jonc ; voile déporté percé de dix trous (cercle Ø 0,338). zv : voile. */
 function jante(e, zv) {
   const c = `j${e}`; if (mem.has(c)) return mem.get(c);
+  if (e) { // machine complète : une seule peau, du rebord avant au rebord arrière, mais assez de côtés pour rester ronde de près
+    const q = S.setQuality(1), n = 60, p = [[0.333, H * 0.93], [0.332, H * 0.98], [0.327, H * 1.0], [0.312, H * 0.945], [0.276, H * 0.9], [0.274, H * 0.955], [0.259, H * 0.955], [0.257, H * 0.88], [0.246, H * 0.86], [0.246, -H * 0.86], [0.262, -H * 0.9], [0.312, -H * 0.945], [0.327, -H], [0.333, -H * 0.93]];
+    const f = fondre(S.lathe(p, 'rougeMRI', { axis: 'z', seg: n }), S.lathe([[0.139, zv - 0.0071], [0.139, zv + 0.0071], [0.247, zv + 0.0071]].reverse(), 'rougeMRI', { axis: 'z', seg: n }), S.lathe([[0.139, zv - 0.0071], [0.247, zv - 0.0071]], 'rougeMRI', { axis: 'z', seg: 24 }), T(S.cyl(0.0045, 0.055, 'brass', { seg: 6 }), [0.232, 0, zv + 0.03], [PI / 2 - 0.5, 0, 0]));
+    S.setQuality(q); mem.set(c, f); return f;
+  }
   const sg = e ? 36 : 72, b = [[0.246, -H * 0.86], [0.262, -H * 0.86], [0.262, -H * 0.6], [0.2545, -H * 0.5], [0.2545, H * 0.55], [0.262, H * 0.62], [0.262, H * 0.9], [0.246, H * 0.9], [0.246, -H * 0.86]];
   const reb = [[0.256, H * 0.8], [0.262, H * 0.77], [0.306, H * 0.79], [0.326, H * 0.86], [0.333, H * 0.95], [0.327, H * 1.0], [0.312, H * 0.94], [0.262, H * 0.89], [0.256, H * 0.89]];
   const o = [S.lathe(b, 'rougeMRI', { axis: 'z', seg: sg }), S.lathe(reb, 'rougeMRI', { axis: 'z', seg: sg }), S.lathe(reb.map(([r, z]) => [r, -z]).reverse(), 'rougeMRI', { axis: 'z', seg: sg }),
@@ -55,7 +60,7 @@ export const roue = (e) => G(pneu(e).clone(), jante(e, ZV).clone());
 export function moyeu(e) {
   const c = `m${e}`; if (mem.has(c)) return mem.get(c).clone();
   const N = 'blackCast', z0 = ZV - 0.0075, z1 = 0.085, o = [];
-  o.push(S.lathe([[0.1, z0 - 0.022], [0.186, z0 - 0.022], [0.188, z0 - 0.018], [0.188, z0 - 0.003], [0.186, z0], [0.137, z0], [0.137, z1 - 0.014], [0.133, z1 - 0.004], [0.124, z1], [0, z1]], N, { axis: 'z', seg: e ? 32 : 64 }));
+  o.push(S.lathe([[0.1, z0 - 0.022], [0.186, z0 - 0.022], ...(e ? [] : [[0.188, z0 - 0.018], [0.188, z0 - 0.003]]), [0.186, z0], [0.137, z0], [0.137, z1 - 0.014], [0.133, z1 - 0.004], [0.124, z1], [0, z1]], N, { axis: 'z', seg: e ? 100 : 64 }));
   // trois ailettes courbes venues de fonte sur la face
   for (let k = 0; k < 3; k++) {
     const A = [], n = e ? 5 : 12; for (let i = 0; i <= n; i++) { const t = i / n, a = (k * 2 * PI) / 3 + t * 1.25, r = 0.02 + t * 0.104; A.push([Math.cos(a) * r, Math.sin(a) * r, z1 + 0.0015]); }

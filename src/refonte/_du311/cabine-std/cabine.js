@@ -2,6 +2,7 @@
 // Conducteur assis en travers : il regarde la gauche (-Z), mur des manomètres dans son dos gauche (-X), tableau de bord à droite.
 import { S, G, T, P, V, PI, THREE, fondre, tole, conge, rect, bloc, cylE, bague, pan, larmee, cadran, imprime, collecte, monte, mem, poser, prisesDe, prise, cond, pose, repere, droit, boutDroit, coudeJ, boutCoude, te, boutTe, bouchonNoye, J, X, Z, Z2, X2, plus } from './base.js';
 import { M, verin, texte } from '../outils.js';
+import { mat } from '../../../viewer/materials.js';
 import { XG, XA, H, AXES, VBAS, OUV21, OUV27, MANOS, TABLEAU } from './caisse.js';
 import { TOIT, VERIN, epingle } from './toit.js';
 const R = 'rougeMRI';
@@ -33,19 +34,24 @@ function pupitre(e) {
 }
 const BOUTONS = [...[1445, 1483].flatMap((y) => [55, 83, 110, 138].map((x) => [x, y, 's'])), [47, 1526, 'u'], [83, 1524, 's'], [110, 1524, 'v'], [138, 1524, 'r'], [170, 1444, 'r'], [197, 1444, 'r'], [225, 1444, 'r'], [169, 1484, 'j'], [197, 1484, 'r'], [225, 1484, 'r'], [169, 1524, 'v'], [197, 1524, 'v'], [225, 1524, 'v'], [258, 1443, 'r'], [285, 1443, 'r'], [311, 1443, 'j'], [337, 1443, 'v'], [337, 1473, 's'], [337, 1503, 's'], [258, 1540, 'r'], [284, 1543, 'v'], [311, 1538, 's'], [337, 1538, 's'], [369, 1445, 'r'], [396, 1445, 'r'], [369, 1485, 's'], [396, 1485, 'j'], [369, 1524, 's'], [396, 1524, 's']];
 
+/** Jaune vif du marchepied (U011, U099 rép. 12). Barreaux : ton un peu terni par la boue, sans l'usure des arêtes du site (sur des fers de 3 mm, elle couvrait tout de brun). */
+const jaunes = {};
+const JAUNE = (barreau = false) => (jaunes[barreau] ||= (() => { const m = mat('safety').clone(); m.name = barreau ? 'jauneBarreau' : 'jauneMarchepied'; m.color.set(barreau ? 0xe9c00c : 0xffd808); if (barreau) m.userData.usee = true; return m; })());
 /** 23 : marchepied soudé jaune : dos à fenêtres, joues pliées, quatre marches en caillebotis. */
 function marchepied(e) {
-  const x0 = -0.949, x1 = -0.4746, za = -0.6985, zf = -0.899, y0 = 0.346, y1 = 0.979, m = 'safety', g = [], t = 0.005, w = 0.024;
+  const x0 = -0.949, x1 = -0.4746, za = -0.6985, zf = -0.899, y0 = 0.346, y1 = 0.979, m = JAUNE(), g = [], gr = [], t = 0.005, w = 0.024;
   for (const [x, s] of [[x0, 1], [x1, -1]]) g.push(tole('z', conge([[0, za], [0, zf]], 0).length ? [[x, y0], [x + s * w, y0], [x + s * w, y1], [x, y1]].sort(() => 0) : [], zf + t / 2, t, m), tole('x', rect(zf + 0.002, y0, za, y1), x + s * t / 2, t, m), tole('z', [[x, y0], [x + s * w, y0], [x + s * w, y1], [x, y1]], za - t / 2, t, m));
   const M4 = [0.962, 0.765, 0.568, 0.371];
   M4.forEach((y, i) => {
     g.push(bloc(x0 + t, x1 - t, y - 0.016, y + 0.016, zf + 0.001, zf + 0.006, m, 0.001), bloc(x0 + t, x1 - t, y - 0.016, y + 0.016, za - 0.012, za - 0.007, m, 0.001));
-    const n = e ? 7 : 11; for (let k = 1; k < n; k++) { const z = zf + ((za - zf) * k) / n; g.push(bloc(x0 + t, x1 - t, y - 0.011, y + 0.0135, z - 0.0016, z + 0.0016, m, 0)); }
-    for (let k = 1; k < 5; k++) { const x = x0 + ((x1 - x0) * k) / 5; g.push(bloc(x - 0.003, x + 0.003, y + 0.006, y + 0.0145, zf + 0.004, za - 0.01, m, 0)); }
+    const n = e ? 7 : 11; for (let k = 1; k < n; k++) { const z = zf + ((za - zf) * k) / n; gr.push(bloc(x0 + t, x1 - t, y - 0.011, y + 0.0135, z - 0.0016, z + 0.0016, JAUNE(true), 0)); }
+    for (let k = 1; k < 5; k++) { const x = x0 + ((x1 - x0) * k) / 5; gr.push(bloc(x - 0.003, x + 0.003, y + 0.006, y + 0.0145, zf + 0.004, za - 0.01, JAUNE(true), 0)); }
     if (i < 3) g.push(bloc(x0 + 0.03, x1 - 0.03, y - 0.05, y - 0.016, za - 0.006, za - 0.002, m, 0.001));
   });
   if (!e) for (const s of [0.42, 0.90]) for (const x of [x0 + 0.05, x1 - 0.05]) g.push(S.bolt(0.0127, 0.02, 'zinc', { axis: '-z', pos: [x, s, za - 0.008] }));
-  return fondre(g);
+  // barreaux du caillebotis à part, sans traits d'arête : de loin, ces traits serrés faisaient de grosses taches brunes sur le jaune
+  const q = fondre(gr); q.traverse((o) => { if (o.isMesh) { o.userData.noEdges = true; o.geometry.userData.replie = true; } });
+  return G(fondre(g), q);
 }
 /** 18 : extincteur à poudre de 20 lb, axe vertical, pied à l'origine ; 17 : son support à sangle, dos vers -Z. */
 function extincteur(e) {
