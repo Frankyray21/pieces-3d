@@ -2529,7 +2529,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       exterieur: [bout + 0.5, -1.4, 0.35], interieur: [bout + dxSortie, -1.1 + dxSortie, -0.45], carotte: [bout + 0.1, -0.75, -0.05], arrache: [-0.6, -0.3, 0], couronne: [-0.3, 0, 0.3],
       ...(cadreP.arret === 3 ? etendueBit() : null),
     };
-    if (sq?.E && sortie.jour < 1) { etendue.exterieur = [X_LANCE + 0.3, -1.4, 0.72]; etendue.interieur = [X_LANCE + 0.8 + dxSortie, -1.1 + dxSortie, 0]; } // (« sort » sur le tube qui sort, « reste » sur l'autre)
+    if (sq?.E && sortie.jour < 1) { etendue.exterieur = [X_LANCE + 0.3, -1.4, 0.72]; etendue.interieur = [X_LANCE + 0.8, -1.1 + dxSortie, 0]; } // (« sort » sur le tube qui sort, « reste » sur l'autre ; points immobiles à l'écran : un nom qui file s'efface)
     if (sq?.E?.seuls) for (const id in etendue) if (rang || !sq.E.seuls.includes(id)) etendue[id] = null; // (chapitre 1 : la bit seule, puis les trois ensembles ; écartés, voir plus bas)
     const xNom = (id) => { // place du nom : la pièce, là où la caméra la voit (null : pas dans la vue)
       if (!etendue[id]) return null; // (pièces du catalogue pas encore reçues)
