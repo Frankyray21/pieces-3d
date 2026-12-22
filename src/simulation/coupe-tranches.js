@@ -451,5 +451,11 @@ export function creerContours() {
     envoyer(gTrait.attributes.position, n, 12); envoyer(gTrait.attributes.aAutre, n, 12); envoyer(gTrait.attributes.aCouleur, n, 16);
     gTrait.setDrawRange(0, n * 6);
   }
-  return { ajouter, maj, dedans, objets: [trait, place], get nombre() { return suivis.length; } };
+  /** Contour de la section d'une pièce dans une autre couleur (THREE.Color ; null : la sienne). Étape 10 : la bague qui serre (coupe-cerne.js). */
+  function teinter(mesh, c) {
+    const s = parMesh.get(mesh);
+    if (!s) return;
+    s.sienne ||= s.couleur; s.couleur = c ? [c.r, c.g, c.b] : s.sienne; s.opacite = NaN; // (NaN : les tampons se refont à la prochaine image)
+  }
+  return { ajouter, maj, dedans, teinter, objets: [trait, place], get nombre() { return suivis.length; } };
 }

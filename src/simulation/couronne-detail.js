@@ -10,6 +10,7 @@
 //  - creerReperes(ctx) : { groupe, maj(etat), dessiner(tex), liberer() } : bout de la carotte dans la couronne, cercles de
 //    la saignée au fond du trou, roc autour (vue de face).
 import * as THREE from 'three';
+import { geometrieAretes } from './lisere.js';
 
 const TOUR = 2 * Math.PI;
 // Couronne du catalogue (barrels.js:114) : passages tous les π/4, 0,18 rad de large, 9 mm de haut ; matrice de 22 mm.
@@ -247,7 +248,8 @@ export function affinerBas(B, { basse = false } = {}) {
       x.parts[1]?.traverse((o) => { if (o.isMesh) ms.push(o); });
       if (ms.length !== 3) continue;
       ms[0].geometry.dispose(); ms[1].geometry.dispose(); ms[2].geometry.dispose();
-      ms[0].geometry = souple(geoArrache({ rIn: P.rIn, rOut: P.rOut, y0: P.bas, y1: P.bas + P.long, basse })); ms[0].rotateY(BIAIS);
+      ms[0].geometry = souple(geometrieAretes(geoArrache({ rIn: P.rIn, rOut: P.rOut, y0: P.bas, y1: P.bas + P.long, basse }))); // (ses arêtes : trait orange de l'étape 10, lisere.js)
+      ms[0].rotateY(BIAIS);
       ms[1].geometry = ms[2].geometry = vide;
       fentes.push(ms[0]);
     }

@@ -1113,7 +1113,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     surbrillance();
     // trait orange et hachures des coupes : même largeur et même pas à l'écran, quelle que soit la finesse du rendu
     if (rendu) { const pr = rendu.getPixelRatio(); LARGEUR_TRAIT.value = TRAIT_PX * pr; PAS_HACHURES.value = pr; }
-    return { texte, allume: allumes, bouge, centre: xVu(centre + h), largeur: largeur * K_D, plan, pres, bille: bl, u, pousse, dort: !aSec && eauT.dormante };
+    return { texte, allume: allumes, bouge, centre: xVu(centre + h), largeur: largeur * K_D, plan, pres, bille: bl, u, pousse, tire: glisse / V.course, replie: Math.max(0, (aV - A_OUVERT) / (A_REPLIE - A_OUVERT)), dort: !aSec && eauT.dormante, sec: aSec }; // (tire, replie : étape 13 ; sec : la tête est à la surface ; coupe-pedago.js)
   }
 
   // reflets : le studio sombre du catalogue (pas une pièce claire) : les pièces de la tête gardent leurs vraies couleurs,

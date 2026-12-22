@@ -65,7 +65,7 @@ export function geometrieAretes(g) {
     let v = L.length === 1;
     for (let i = 0; i < L.length && !v; i++) for (let k = i + 1; k < L.length && !v; k++) {
       const n1 = normales[L[i][0]], n2 = normales[L[k][0]];
-      if (n1 && n2 && n1.dot(n2) < COS) v = true;
+      if (n1 && n2 && Math.abs(n1.dot(n2)) < COS) v = true; // (abs : deux triangles du même plan, l'un tourné à l'envers, ne font pas une arête : ils couvraient les cliquets d'un éventail de traits)
     }
     if (v) for (const [t, j] of L) vive[3 * t + j] = 1;
   }
