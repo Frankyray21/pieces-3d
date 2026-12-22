@@ -27,3 +27,7 @@ chanfreins de 2,2 mm au joint 7/8 (supposés) ; teintes propres à la P016.
 
 Ronde 2, tour 2 : points blancs de la tête : triangles sans aire et normales nulles, ôtés (`sain`) sur tous les corps Arrow. Manchons refaits,
 deux lobes et deux conduits francs (P016, P030 et suivantes), brun-rouge à la P016. Outil 21 laissé en biais au contact du crochet : c'est sa place au dessin.
+
+Ronde 2, tour 3 (remplace les notes sur l'outil de libération) : la planche est éclatée et ne donne pas de position montée ; outil couché à côté de
+la tête, parallèle, à 45 mm du corps (place de présentation) sur les quatre vues de surface. P016 : tubes 7 et 8 d'acier clair satiné et crochets 19
+gris clair (vérifié sur la planche) ; joint 7/8 : gorge de 1 mm, chanfreins de 0,7 mm (supposés).

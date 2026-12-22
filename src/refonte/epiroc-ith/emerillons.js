@@ -12,6 +12,7 @@ const graphite = locale('garnitureGraphite', () => withFinish(new THREE.MeshStan
 const garnitureJaune = locale('garnitureJaune', () => withFinish(new THREE.MeshPhysicalMaterial({ color: 0xd8cb2e, roughness: 0.5, clearcoat: 0.2 }), 'plastic')); // coupe p. 101
 const garnitureBeige = locale('garnitureBeige', () => withFinish(new THREE.MeshPhysicalMaterial({ color: 0xdcc391, roughness: 0.6, clearcoat: 0.1 }), 'plastic')); // p. 102
 const raccordJaune = locale('raccordZingueJaune', () => withFinish(new THREE.MeshStandardMaterial({ color: 0xb3914c, metalness: 0.95, roughness: 0.33 }), 'chrome'));
+const laitonSombre = locale('laitonSombre', () => withFinish(new THREE.MeshStandardMaterial({ color: 0x5c4722, metalness: 0.8, roughness: 0.55 }), 'machined', { tint: 0.1, rough: 0.2, wave: 0.001 })); // fond du coude, dans l'ombre de l'alésage
 const peintNoir = locale('peintureNoire', () => withFinish(new THREE.MeshPhysicalMaterial({ color: 0x20262e, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.35 }), 'paint')); // réduction du RPT, photo p. 103
 
 const jauneFonte = locale('jauneFonte', () => withFinish(new THREE.MeshPhysicalMaterial({ color: 0xdca915, roughness: 0.6, clearcoat: 0.14, clearcoatRoughness: 0.5 }), 'paint', { fine: 0.03, wave: 0.0015, tint: 0.15, rough: 0.28, large: 0.3, craie: 0.1 })); // peinture sur acier forgé, satinée
@@ -59,9 +60,9 @@ class Faces { // triangles à normales données
 const pt = (x, r, a) => [x, r * Math.cos(a), r * Math.sin(a)];
 
 /** Filet mâle à crêtes arrondies (grand pas des tiges) : sinusoïde aplatie, noyau à R - prof. Mêmes réglages que fil(). */
-function filRond(x0, x1, R, pas, prof, { entrees = 1, cone = 0, m, seg = 72, n = 14 } = {}) {
+function filRond(x0, x1, R, pas, prof, { entrees = 1, cone = 0, m, seg = 72, n = 14, raide = 1.5 } = {}) {
   const av = pas * entrees, fin = pas * 0.7, s = new Faces(), N = Math.ceil(((x1 - x0) / pas) * n);
-  const h = (x, a) => { const u = Math.cos(((x - x0) / pas) * TAU - a * entrees), b = Math.min(1, Math.max(0, Math.min(x - x0, x1 - x) / fin)); return R + (x - x0) * cone - prof * (1 - (b * (0.04 + 0.96 * (0.5 + 0.5 * Math.tanh(1.5 * u + 0.35) / Math.tanh(1.5))))); };
+  const h = (x, a) => { const u = Math.cos(((x - x0) / pas) * TAU - a * entrees), b = Math.min(1, Math.max(0, Math.min(x - x0, x1 - x) / fin)); return R + (x - x0) * cone - prof * (1 - (b * (0.04 + 0.96 * (0.5 + 0.5 * Math.min(1, Math.tanh(raide * u + 0.35) / Math.tanh(raide)))))); };
   const no = (x, a) => { const e = 0.02, dx = (h(x + e, a) - h(x - e, a)) / (2 * e), da = (h(x, a + 0.002) - h(x, a - 0.002)) / 0.004 / R, l = Math.hypot(1, dx, da), c = Math.cos(a), q = Math.sin(a); return [-dx / l, (c + da * q) / l, (q - da * c) / l]; };
   for (let k = 0; k < seg; k++) for (let i = 0; i < N; i++) { const a = (k * TAU) / seg, b = ((k + 1) * TAU) / seg, u = x0 + ((x1 - x0) * i) / N, v = x0 + ((x1 - x0) * (i + 1)) / N; s.quad(pt(u, h(u, a), a), pt(v, h(v, a), a), pt(v, h(v, b), b), pt(u, h(u, b), b), no(u, a), no(v, a), no(v, b), no(u, b)); }
   const o = s.fin(m); o.children[0].geometry.userData.sansAretes = true; return o; // pas d'arête à polir sur une crête ronde
@@ -260,7 +261,7 @@ function coude45({ ln, Rn, sp, a, b, Lj, Rj, al, m }) {
   const f1 = [c, -c, 0], o1 = [a + b * c, -b * c, 0], u = [c, c, 0], N = 48; // face de sortie, ouverte sur l'alésage
   for (let q = 0; q < N; q++) { const h = [q, q + 1].map((e) => { const t = (e * TAU) / N, R = ray(t); return [al, R].map((r) => [o1[0] + u[0] * r * Math.cos(t), o1[1] + u[1] * r * Math.cos(t), r * Math.sin(t)]); }); s.quad(h[0][0], h[0][1], h[1][1], h[1][0], f1); }
   const g = new THREE.Group(), out = new THREE.Group();
-  out.add(...jic(0, Lj, Rj, al, m), tour(k([[0, al], [-b + 0.1, al]]), m, { seg: 32 }), corps([[-1, sp * 0.47], [1.4, sp * 0.47]], [[-1, al], [1.4, al]], m), corps([[-b - 1, al + 0.3], [-b, al + 0.3]], [[-b - 1, 0.05], [-b, 0.05]], 'noir')); // le fond du coude ferme la vue
+  out.add(...jic(0, Lj, Rj, al, m), tour(k([[0, al], [-b + 0.1, al]]), m, { seg: 32 }), corps([[-1, sp * 0.47], [1.4, sp * 0.47]], [[-1, al], [1.4, al]], m), corps([[-b - 1, al + 0.3], [-b, al + 0.3]], [[-b - 1, 0.05], [-b, 0.05]], laitonSombre())); // le fond du coude ferme la vue
   out.rotation.z = -PI / 4; out.position.set(o1[0] * MM, o1[1] * MM, 0);
   g.add(s.fin(m), ...npt(-ln, 0, Rn, al, m), corps([[0, Rn - 0.6], [0.4, Rn + 0.3], [1.7, Rn + 0.3]], [[0, al], [1.7, al]], m), out);
   g.userData.hasInterior = true;
@@ -426,10 +427,10 @@ function P100(api) {
   E.part('8', pose(tourner(nip, 'y'), [xp * MM, 0, 0]), { suit: '7', dec: [0, 0.075, 0] });
   E.part('9', pose(tourner(fondre(bague(19.4, 21.9, 17.4, 14.8, A, 0.3), corps([[19.7, 14.9], [21.6, 14.9]], [[19.7, 13.3], [21.6, 13.3]], 'joint')), 'y'), [xp * MM, 0, 0]), { suit: '7', dec: [0, 0.04, 0] });
   E.part('10', zerk(55, 34.9, PI / 2, 'usine', 0.8), { suit: '11', dec: [0, 0, 0.035] });
-  E.part('11', fondre(corps([[0, 30.6], [1, 31.7], [4.6, 31.7], [5.6, 31.6], [42, 32], [43.5, 32], [43.5, 34.7], [44.5, 35.7], [65, 35.7], [66, 34.7]], [[0, 15], [0.9, 14.1], [65, 14.1], [66, 15.1]], A, { seg: 84 }), filRond(5, 43.2, 33.4, 7.7, 1.75, { entrees: 3, cone: 0.2 / 38, m: grisFilet(), seg: 84 })));
+  E.part('11', fondre(corps([[0, 30.6], [1, 31.7], [4.6, 31.7], [5.6, 31.6], [42, 32], [43.5, 32], [43.5, 34.7], [44.5, 35.7], [65, 35.7], [66, 34.7]], [[0, 15], [0.9, 14.1], [65, 14.1], [66, 15.1]], A, { seg: 84 }), filRond(5, 43.2, 33.4, 7.7, 1.75, { entrees: 3, cone: 0.2 / 38, m: grisFilet(), seg: 84, n: 22, raide: 3.6 })));
   E.part('12', torique(3.2, 12.95, 1.15, 'jauneJoint'), { ordre: 0.0 });
   E.part('13', bague(-1.55, -0.05, 17, 14.1, A, 0.2), { ordre: -0.02 });
-  E.part('14', circlip(-3.4, -1.7, 13.1, 3.9, { ouv: 0.16, a: 0 }), { ordre: -0.03 });
+  E.part('14', circlip(-3.4, -1.7, 13.1, 3.9, { ouv: 0.16, a: 0, m: grisFilet() }), { ordre: -0.03 });
   E.poser(['A']);
   return cadre(43.5, 214, 33.6);
 }

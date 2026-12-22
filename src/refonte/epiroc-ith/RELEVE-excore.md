@@ -45,3 +45,6 @@ par manchon, mais pas de câble : aucune boucle ajoutée.
 ## Ronde 2, tour 3 (22 décembre 2026)
 - P077 : tête roulée de 35° sur son axe, pour montrer à la fois la fenêtre de l'étui et ses trous, comme sur la planche ; fenêtre à
   angles vifs (vérifié), petit pied élargi gardé (dessiné). Arêtes des trous cassées à 0,6 mm (supposé).
+
+Ronde 2, tour 3 (overshots Excore II) : gorge de 1 mm entre l'adaptateur fileté, le corps de loquet et le siège des joints (repères 16, 15 et 12 de la
+P069 ; largeur supposée) ; ressaut des joints 11 fondu en pente douce, flancs lisses comme au dessin ; linguets 22 un ton plus clairs que la tête.

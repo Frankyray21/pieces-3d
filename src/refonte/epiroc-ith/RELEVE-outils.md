@@ -47,3 +47,10 @@
   saignée de 2 × 9 mm un trait sur six (compte supposé). Dents du trépan laissées jaunes : le dessin les montre jaunes, bouts compris.
 - **P094** : flasque avant relue : cône plein de 9 mm puis jante de 8 mm ; bec des loquets en flèche, avec cran et petit gradin ; goupilles
   dépassant d'environ 1 mm (supposé) pour se lire une fois montées.
+
+## Ronde 2, tour 3 (P060, P094 ; remplace les notes contraires du tour 2)
+- **P060** : 1B, variante de 1A jamais montée avec elle : couché à côté du tube, parallèle, axe à 170 mm sous le sien (place de présentation).
+  Joints 20/21 et 20/22 : gorges d'environ 2 mm et chanfreins de 1,8 mm (supposés). Couronne : 60 crans de 1,9 × 6,8 mm, un sur six plus haut
+  (les traits sombres montent aux deux tiers de la bande au dessin ; compte supposé). Trépan d'un jaune plus sombre.
+- **P094, outil B** : flasque avant mince (cône de 5 mm, jante de 5 mm) ; le cône épais n'appartient qu'à l'outil NH. Loquets B et NH : pointe
+  arrière en surplomb et encoche en V, lues sur la planche. Corps et goupilles satinés, sans stries.

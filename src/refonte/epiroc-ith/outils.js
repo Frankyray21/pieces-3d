@@ -36,9 +36,10 @@ const matiere = (color, metalness, roughness, fin, o) => { const m = withFinish(
 const LOC = {}, loc = (n, f) => () => (LOC[n] ??= f());
 /** Teintes propres à ces planches. */
 export const T = {
-  jaune: loc('jaune', () => { const m = withFinish(new THREE.MeshPhysicalMaterial({ color: 0xd4bb0c, roughness: 0.6, clearcoat: 0.12, clearcoatRoughness: 0.5 }), 'paint', { fine: 0.035, tint: 0.2, rough: 0.3, large: 0.34, craie: 0.2 }); m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1; return m; }), // peinture mate du tricône
+  jaune: loc('jaune', () => { const m = withFinish(new THREE.MeshPhysicalMaterial({ color: 0xb8a206, roughness: 0.6, clearcoat: 0.12, clearcoatRoughness: 0.5 }), 'paint', { fine: 0.035, tint: 0.2, rough: 0.3, large: 0.34, craie: 0.2 }); m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1; return m; }), // peinture mate du tricône
   couronne: loc('couronne', () => matiere(0x9a9b99, 0.6, 0.56, 'cast', { fine: 0.05, tint: 0.16 })), // matrice claire de la couronne du sabot
-  outil: loc('outil', () => matiere(0xaeb0af, 0.86, 0.43, 'machined', { tint: 0.13, rough: 0.26, wave: 0.001, large: 0.2, tache: 0.4 })), // corps P094, satiné
+  outil: loc('outil', () => matiere(0xb4b6b5, 0.84, 0.42, 'machined', { fine: 0.007, tint: 0.07, rough: 0.12, wave: 0.0006, large: 0.16, tache: 0.4 })), // corps P094, satiné, sans stries sur les faces
+  goupille: loc('goupille', () => matiere(0xc6c8c8, 0.72, 0.5, 'machined', { fine: 0.004, tint: 0.04, rough: 0.08, wave: 0.0004 })), // goupilles P094, satinées : pas d'éclats dans le tube roulé
   raccord: loc('raccord', () => matiere(0xc6c7c6, 0.92, 0.36, 'machined', { tint: 0.07, rough: 0.2, wave: 0.001 })), // corps clairs P054
   bande: loc('bande', () => matiere(0x77797a, 0.8, 0.5, 'cast', { fine: 0.05 })), // bande de matrice grise
   vernis: loc('vernis', () => matiere(0x2c2d2f, 0.55, 0.36, 'oxide', { tint: 0.1, rough: 0.22, wave: 0.001, fine: 0.012, env: 2.4 })), // corps noirs brillants
@@ -242,9 +243,9 @@ function tricone() { // bout coupant en x = 0, corps 98,4 mm (3 7/8 po), filet c
   return fondre(g);
 }
 function sabot() { // sabot de tubage diamanté : vis femelle sur le raccord d'entraînement, couronne en x = 184
-  const x0 = 184, x1 = 329, seg = [], n = 72, R = 59.2; // dessin : bande claire presque lisse, traits fins et courts, une saignée d'eau étroite de loin en loin
-  for (let k = 0; k < n; k++) { const e = k % 6 ? 0.42 : 1, h = k % 6 ? 3.6 : 9; seg.push(decoupe(mm([[x0 - 2, -e], [x0 + h, -e], [x0 + h + e, 0], [x0 + h, e], [x0 - 2, e]]), ((k + 0.5) * TAU) / n, R * MM)); }
-  const corps = tour(mm([[x0 + 13, R - 0.7], [x1 - 0.8, 58.4], [x1, 57.6], [x1, 54.6], [x1 - 1.5, 53.6], [x1 - 78, 53.6], [x1 - 80, 51], [x0 + 13, 51]]), T.vernis(), { creux: true, seg: 96 });
+  const x0 = 184, x1 = 329, seg = [], n = 60, R = 59.2; // dessin : bande claire crénelée de traits sombres jusqu'aux deux tiers de sa hauteur, une saignée d'eau plus haute de loin en loin
+  for (let k = 0; k < n; k++) { const e = k % 6 ? 0.95 : 1.5, h = k % 6 ? 6.8 : 10; seg.push(decoupe(mm([[x0 - 2, -e], [x0 + h, -e], [x0 + h + e, 0], [x0 + h, e], [x0 - 2, e]]), ((k + 0.5) * TAU) / n, R * MM)); }
+  const corps = tour(mm([[x0 + 13, R - 0.7], [x1 - 1.8, 58.4], [x1, 56.6], [x1, 54.6], [x1 - 1.5, 53.6], [x1 - 78, 53.6], [x1 - 80, 51], [x0 + 13, 51]]), T.vernis(), { creux: true, seg: 96 });
   const cour = perce(mm([[x0, R - 1.4], [x0 + 1.4, R], [x0 + 13, R], [x0 + 13.01, R - 0.5]]), mm([[x0, 51.6], [x0 + 1, 50.6], [x0 + 13.01, 50.6]]), seg, T.couronne(), { seg: 108 });
   return fondre(corps, cour, filet(0.251, 0.328, 0.0525, { pas: 0.00635, prof: 0.0011, interne: true, m: 'noir', seg: 44 }));
 }
@@ -315,17 +316,17 @@ function P060(api) {
     const i = p.findIndex(([x, r]) => x >= 0.8959 && r < 0.0288);
     E.part('1A', fondre(c, tour([[0.8955, 0], [0.8955, 0.0282], ...p.slice(i)], N, { seg: 64 })), { rang: 'A' });
   }
-  { // adaptateur DiscovOre (repère 1B), variante de la lance 1A : montré à part, dans l'axe, au-delà de la pointe de la lance
+  { // adaptateur DiscovOre (repère 1B), variante de la lance 1A : jamais montée avec elle : couchée à côté du tube, parallèle, comme pièce au choix
     const a = perce(mm(adoucir([[0, 25.4], [1, 26.4], [84, 26.4], [84, 33], [85, 33.4], [127, 33.4], [128, 32.4]], 0)), mm([[0, 20], [84, 20], [86, 27], [128, 27.4]]), [trou(0.029, H, 0.0065, 0.0264), trou(0.029, -H, 0.0065, 0.0264), trou(0.0815, H + 0.55, 0.0032, 0.0264, 18), trou(0.0815, H + 0.55 + PI, 0.0032, 0.0264, 18)], N, { seg: 72 });
-    E.part('1B', pose(fondre(a), [1.035, 0, 0]), { rang: 'A', ordre: 90 });
+    E.part('1B', pose(fondre(a), [0.846, -0.17, 0]), { rang: 'A', ordre: 90 });
   }
   { // raccord d'entraînement : tubage et manchon intérieur à deux fentes où logent les lames
-    const c = mm([[249, 53.2], [250, 54], [327, 54], [329, 57.15], [825.4, 57.15], [826, 56.55], [826, 55.4], [824, 54.6], [747, 54.6], [745, 53.6], [640, 53.6], [637, 50.8], [502, 50.8], [500, 54], [380, 54], [378, 50.8], [249, 50.8]]);
+    const c = mm([[249, 53.2], [250, 54], [331.4, 54], [331.4, 55.4], [333.2, 57.15], [824.2, 57.15], [826, 55.4], [826, 55], [824, 54.6], [747, 54.6], [745, 53.6], [640, 53.6], [637, 50.8], [502, 50.8], [500, 54], [380, 54], [378, 50.8], [249, 50.8]]);
     const man = perce(mm([[380, 54.05], [500, 54.05]]), mm([[380, 50.85], [500, 50.85]]), [0, PI].map((a) => lumiere(0.392, 0.47, a, 0.0135, 0.054, 0.003)), T.tube(), { seg: 96 });
     E.part('20', fondre(tour(c, T.tube(), { creux: true, seg: 120 }), man, filet(0.251, 0.325, 0.0549, { pas: 0.00635, prof: 0.0011, m: 'noir', seg: 52 }), filet(0.748, 0.824, 0.0535, { pas: 0.00635, prof: 0.0011, interne: true, m: 'noir', seg: 44 })), { rang: 'T' });
   }
   // entonnoir de chargement : s'emboîte dans le haut du raccord, bouche évasée
-  E.part('21', fondre(tour(mm([[747, 51.5], [748, 53.4], [826, 53.4], [826, 56.55], [826.6, 57.15], [983, 57.15], [984, 56.2], [984, 54.5], [955, 50.8], [752, 50.8], [747, 51.4]]), T.tube(), { creux: true, seg: 120 })), { rang: 'T' });
+  E.part('21', fondre(tour(mm([[747, 51.5], [748, 53.4], [828.2, 53.4], [828.2, 55.4], [830, 57.15], [983, 57.15], [984, 56.2], [984, 54.5], [955, 50.8], [752, 50.8], [747, 51.4]]), T.tube(), { creux: true, seg: 120 })), { rang: 'T' });
   E.part('22', sabot(), { rang: 'T' });
   E.poser(['T', 'H2', 'H', 'A', 'B', 'B2'], { ecart: 0.022 });
   return { view: { ...VUE, section: { axis: 'z', pos: 0.5 } } };
@@ -393,24 +394,24 @@ function chargement(api, c) {
   E.part('2', cl(), { rang: 'H' });
   E.part('2', symetrique(cl()), { rang: 'B', ordre: 1 });
   E.part('3', pose(tourner(ressort(-0.012, 0.012, 0.0022, 0.00035, 10, 'inox'), 'y'), [(c.xp + c.xr) * MM, 0, 0]), { rang: 'B', ordre: 2 });
-  E.part('4', gz(c.xa, 0, c.d, 2 * c.ra + 0.8, 'poli'), { rang: 'G', ordre: 0 });
-  for (const s of [1, -1]) E.part('4', gz(c.xp, c.yp * s, c.d, 2 * Math.sqrt(c.rp ** 2 - c.yp ** 2) + 2.4, 'poli'), { rang: 'G', ordre: 1 - s * 0.1 });
+  E.part('4', gz(c.xa, 0, c.d, 2 * c.ra + 0.8, T.goupille()), { rang: 'G', ordre: 0 });
+  for (const s of [1, -1]) E.part('4', gz(c.xp, c.yp * s, c.d, 2 * Math.sqrt(c.rp ** 2 - c.yp ** 2) + 2.4, T.goupille()), { rang: 'G', ordre: 1 - s * 0.1 });
   E.poser(['G', 'H', 'A', 'B'], { ecart: 0.014 });
   return { view: { dir: [-0.42, 0.42, 1] } };
 }
 const demiRond = (x, r, y) => suite(0, PI, 8).map((t) => [x + r * Math.cos(t), y + r * Math.sin(t)]); // encoche de la goupille avant, de +x vers -x
 const P094 = (api) => chargement(api, {
   ep: 8, d: 5, fente: [62, 157], Rf: 15.6, xa: 94, ra: 13, xp: 146, yp: 9, rp: 15.6, xr: -35, bord: 1,
-  ext: adoucir([[0, 11.8], [1.2, 13], [98.5, 13], [107.6, 22.8], [108, 23], [108.6, 25.8], [109.6, 26.8], [116.6, 26.8], [117.6, 25.8], [117.6, 23.6], [121, 15.6], [149.4, 15.6], [156, 24.5], [156.4, 27], [157.2, 27.6], [161, 27.6], [161.8, 26.8]], 0),
+  ext: adoucir([[0, 11.8], [1.2, 13], [104, 13], [109, 23.5], [109.6, 26], [110.4, 26.6], [114, 26.6], [114.8, 26], [114.8, 24], [118, 15.6], [149.4, 15.6], [156, 24.5], [156.4, 27], [157.2, 27.6], [161, 27.6], [161.8, 26.8]], 0),
   int: [[0, 9.4], [1.2, 8.2], [160.6, 8.2], [161.8, 9.4]],
-  cliquet: [[8, 1], [8, 18], [5, 20.8], [-23, 20.8], [-42, 11.4], [-57, 9.2], [-59.6, 9.2], [-60, 11.6], [-63.6, 11.8], [-64.6, 17.6], [-66, 17.8], [-82, 8.4], [-82, 5.6], [-74.5, 1], [-55, 1], ...demiRond(-52, 2.9, 0).reverse().filter((p) => p[1] > 0.9), [-49, 1]].reverse(),
+  cliquet: [[8, 1], [8, 18], [5, 20.8], [-23, 20.8], [-42, 11.4], [-57, 9.2], [-61, 9.6], [-65.4, 12.6], [-62, 18.2], [-63, 19.4], [-65.6, 19.2], [-82, 9.4], [-82, 5.6], [-74.5, 1], [-55, 1], ...demiRond(-52, 2.9, 0).reverse().filter((p) => p[1] > 0.9), [-49, 1]].reverse(),
   jours: [],
 });
 const P094NH = (api) => chargement(api, {
   ep: 9.5, d: 6, fente: [82, 187], Rf: 22, xa: 111, ra: 19, xp: 170, yp: 11, rp: 21.5, xr: -52, bord: 1,
   ext: adoucir([[0, 11.4], [1.6, 13], [92, 13], [104, 19], [118, 19], [136, 27], [137, 28.4], [144, 28.4], [146, 28.4], [150, 33], [151, 33.6], [157, 33.6], [158, 33], [159, 29], [161, 21.5], [181, 21.5], [193, 34.4], [194, 35.2], [197, 35.2], [198, 34.2]], 0),
   int: [[0, 9.6], [1.6, 8], [196.4, 8], [198, 9.6]],
-  cliquet: [[9, 1], [9, 24], [-1, 32.5], [-9, 30], [-10, 27.4], [-19, 28.4], [-23, 26.4], [-50, 15.5], [-69, 10.4], [-69.4, 12.2], [-73, 12.4], [-74, 17.8], [-75.4, 18], [-88, 9.6], [-88, 6], [-81, 1], [-63, 1], ...demiRond(-59, 3.4, 0).reverse().filter((p) => p[1] > 0.9), [-55.5, 1]].reverse(),
+  cliquet: [[9, 1], [9, 24], [-1, 32.5], [-9, 30], [-10, 27.4], [-19, 28.4], [-23, 26.4], [-50, 15.5], [-68, 10.2], [-70, 10.8], [-74, 13], [-70.8, 18.6], [-71.8, 19.8], [-74, 19.6], [-88, 10.4], [-88, 6], [-81, 1], [-63, 1], ...demiRond(-59, 3.4, 0).reverse().filter((p) => p[1] > 0.9), [-55.5, 1]].reverse(),
   jours: [adoucir([[-6, 15], [-6, 24], [-20, 22], [-22, 11], [-7, 11], [-6, 13]], 1.6, 3).map(([x, y]) => [x, y]), adoucir([[-29, 10], [-29, 17.5], [-46, 11.2], [-46, 8], [-31, 8], [-29, 9]], 1.4, 3)],
 });
 

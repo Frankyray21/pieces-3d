@@ -27,3 +27,7 @@ Ronde 2, tour 2.
 - P056 : anse, bossage et collerette d'un seul volume fermé (congés de 3 mm, collerette comprise) ; peinture sans relief ondulé ; coude 2 :
   hexagone de 35,4, longueurs 20 et 16,5 mm, filet NPT de 22 mm dont 6,5 mm visibles (serrage supposé).
 - P100 : mamelon 8 du même gris que le reste ; peau continue sous le corps 7 (points clairs aux bandes du perçage).
+
+Ronde 2, tour 3.
+- P100 : filet 11 à crêtes plates et flancs francs (profil supposé, trois entrées inchangées) ; circlip 14 gris comme au dessin.
+- P056 : seul le fond du coude 2 change, en laiton sombre.
