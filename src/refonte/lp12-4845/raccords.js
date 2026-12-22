@@ -8,6 +8,13 @@ import { withFinish, mat as matiereVue } from '../../viewer/materials.js';
 import { CORDES } from './cordes.js';
 export { prise, prisePosee };
 
+let HV = null;
+/** Quatre gommes au lieu d'une : neuve, courante, blanchie, à tresse de textile. Même place, même gomme d'une vue à l'autre. */
+const gommes = () => (HV ||= [[0x1b1c1d, 0.5, 0.35], [0x27282a, 0.66, 0.2], [0x343432, 0.86, 0], [0x3b3833, 0.94, 0]].map(([color, roughness, clearcoat], i) => {
+  const m = new THREE.MeshPhysicalMaterial({ color, metalness: 0, roughness, specularIntensity: 0.6, clearcoat, clearcoatRoughness: 0.5 }); m.name = `hose4845-${i}`; return withFinish(m, 'rubber', { tint: 0.2, fine: i > 1 ? 0.16 : 0.05 });
+}));
+const gomme = (p, r) => gommes()[Math.floor(1e3 * Math.abs(Math.sin(Math.round(p.x * 50) * 1.7 + Math.round(p.y * 50) * 2.9 + Math.round(p.z * 50) * 4.3 + r * 900))) % 4];
+
 /**
  * Boyau rond le long de points : comme gaine() des raccords communs, mais les anneaux suivent la courbure (un tous les 9° de
  * coude, 14 rayons au plus en ligne droite) : les boucles sont rondes et les bouts droits ne coûtent rien.
@@ -18,7 +25,24 @@ export function gaine(points, r, mat = 'hose', { radial = r > 0.0125 ? 12 : 9, l
   F.push(c.getPoint(1));
   // Pointes de courbure entre deux points du tracé : adoucies (déplacement de l'ordre du millimètre), bouts intacts.
   for (let k = 0; k < 6; k++) { const Q = F.map((p, i) => (i < 3 || i > F.length - 4 ? p : p.clone().multiplyScalar(0.5).addScaledVector(F[i - 1], 0.25).addScaledVector(F[i + 1], 0.25))); Q.forEach((q, i) => { F[i] = q; }); }
-  const m = F.length, T = F.map((_, i) => F[Math.min(m - 1, i + 1)].clone().sub(F[Math.max(0, i - 1)]).normalize()), seuil = Math.cos(leger ? 0.24 : 0.155), garde = [0];
+  // Coude plus serré que 6,5 rayons : il s'ouvre en déplaçant ses voisins de quelques millimètres (un boyau ne se casse pas).
+  if (F.length > 12 && c.getLength() > 45 * r) {
+    // Tableaux de nombres ; seul le voisinage d'un coude trop serré est repris au tour suivant.
+    const n = F.length, X = new Float64Array(3 * n), f2 = (1 / (6.5 * r)) ** 2; F.forEach((p, i) => p.toArray(X, 3 * i));
+    let marque = new Uint8Array(n).fill(1);
+    for (let k = 0; k < 90; k++) {
+      let vu = false; const lisse = new Uint8Array(n), suite = new Uint8Array(n);
+      for (let i = 4; i < n - 4; i++) {
+        if (!marque[i]) continue; const o = 3 * i, a = o - 6, b = o + 6, ux = X[o] - X[a], uy = X[o + 1] - X[a + 1], uz = X[o + 2] - X[a + 2], vx = X[b] - X[o], vy = X[b + 1] - X[o + 1], vz = X[b + 2] - X[o + 2], lu = Math.hypot(ux, uy, uz), lv = Math.hypot(vx, vy, vz), h = (lu + lv) / 2;
+        if (2 - (2 * (ux * vx + uy * vy + uz * vz)) / (lu * lv) < h * h * f2) continue;
+        vu = true; lisse[i - 1] = lisse[i] = lisse[i + 1] = 1; for (let j = i - 4; j <= i + 4; j++) suite[j] = 1;
+      }
+      if (!vu) break; const Y = X.slice(); marque = suite;
+      for (let j = 3; j < n - 3; j++) if (lisse[j]) for (let q = 3 * j; q < 3 * j + 3; q++) X[q] = 0.5 * Y[q] + 0.25 * (Y[q - 3] + Y[q + 3]);
+    }
+    F.forEach((p, i) => p.fromArray(X, 3 * i));
+  }
+  const m = F.length, T = F.map((_, i) => F[Math.min(m - 1, i + 1)].clone().sub(F[Math.max(0, i - 1)]).normalize()), seuil = Math.cos(leger ? 0.2 : 0.155), garde = [0];
   let dernier = 0, long = 0;
   for (let i = 1; i < m - 1; i++) { long += F[i].distanceTo(F[i - 1]); const w0 = T[i + 1].dot(T[dernier]); if (w0 < seuil || long > 14 * r || Math.sqrt(Math.max(0, 2 - 2 * w0)) * long > 0.55 * r) { garde.push(i); dernier = i; long = 0; } }
   garde.push(m - 1);
@@ -31,7 +55,7 @@ export function gaine(points, r, mat = 'hose', { radial = r > 0.0125 ? 12 : 9, l
     if (k) for (let j = 0; j < radial; j++) { const a = (k - 1) * M + j, b = a + 1, d = a + M, e = d + 1; I.push(a, b, d, d, b, e); }
   });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(I); g.userData.edgeAngle = 70; g.parameters = { path: c, radius: r };
-  const o = new THREE.Mesh(g, typeof mat === 'string' ? matiereVue(mat) : mat); o.userData.noEdges = true; return o;
+  const o = new THREE.Mesh(g, mat === 'hose' ? gomme(c.points[0], r) : typeof mat === 'string' ? matiereVue(mat) : mat); o.userData.noEdges = true; return o;
 }
 
 const mm = (v) => { const p = v.isVector3 ? v.toArray() : v; return p.map((x) => Math.round(x * 1e3)).join(','); };

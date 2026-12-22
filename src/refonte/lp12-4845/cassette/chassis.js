@@ -14,16 +14,18 @@ function bandeX(x0, x1, y, z, s, h = 0.05) {
 function caisson(s) {
   const x0 = 0.6, x1 = 1.95, y0 = 0.33, y1 = 0.9, zi = 0.6, ze = 0.968;
   const z = (a) => s * a, prof = conge([[x0 + 0.04, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0 + 0.04]], 0.008);
-  const face = tz(prof, 0.006, C.rouge, { z: z(ze - 0.003) }), dos = tz(prof, 0.006, C.rouge, { z: z(zi + 0.003) });
-  const bout = [x0 + 0.003, x1 - 0.003].map((x) => bloc(x - 0.003, x + 0.003, y0 + 0.02, y1, z(zi + 0.006), z(ze - 0.006), C.rouge));
-  const fond = bloc(x0 + 0.03, x1, y0, y0 + 0.006, z(zi), z(ze), C.rouge);
+  const face = tz(prof, 0.01, C.rouge, { z: z(ze - 0.005) }), dos = tz(prof, 0.006, C.rouge, { z: z(zi + 0.003) });
+  const bout = [x0 + 0.017, x1 - 0.017].map((x) => bloc(x - 0.003, x + 0.003, y0 + 0.02, y1, z(zi + 0.006), z(ze - 0.008), C.rouge));
+  const fond = bloc(x0 + 0.03, x1 - 0.014, y0 + 0.012, y0 + 0.018, z(zi), z(ze), C.rouge);
   // Joint de la tôle de façade, vis de la trappe, renforts du dos vers le longeron.
-  const joint = tz(conge([[1.0, 0.4], [1.9, 0.4], [1.9, 0.84], [1.0, 0.84]], 0.02), 0.003, C.rouge, { z: z(ze + 0.0015) });
-  const v = vis([[1.03, 0.43], [1.87, 0.43], [1.03, 0.81], [1.87, 0.81], [1.45, 0.43], [1.45, 0.81]].map(([x, y]) => [x, y, z(ze + 0.003)]), 0.008, { axis: s > 0 ? 'z' : '-z' });
-  const roger = T(autocollant(0.5), [1.45, 0.62, z(ze + 0.0038)], [0, s > 0 ? 0 : Math.PI, 0]);
+  const joint = tz(conge([[1.0, 0.4], [1.9, 0.4], [1.9, 0.84], [1.0, 0.84]], 0.02), 0.006, C.rouge, { z: z(ze + 0.003) });
+  const v = vis([[1.03, 0.43], [1.87, 0.43], [1.03, 0.81], [1.87, 0.81], [1.45, 0.43], [1.45, 0.81]].map(([x, y]) => [x, y, z(ze + 0.006)]), 0.0127, { axis: s > 0 ? 'z' : '-z' });
+  const roger = T(autocollant(0.5), [1.45, 0.62, z(ze + 0.0068)], [0, s > 0 ? 0 : Math.PI, 0]);
   // Attaches au longeron, au-dessus du cadre : plats verticaux boulonnés.
   const att = [0.72, 1.62].map((x) => bloc(x - 0.04, x + 0.04, y1 - 0.02, SOL - 0.012, z(zi - 0.012), z(zi), C.grisFonce));
-  return G(fondre(face, dos, ...bout, fond, joint, v, ...att), soud([[x0, y1 + 0.004, z(ze)], [x1, y1 + 0.004, z(ze)]], 0.006, C.grisFonce), roger);
+  return G(fondre(face, dos, ...bout, fond, joint, v, ...att), soud([[x0, y1 + 0.004, z(ze)], [x1, y1 + 0.004, z(ze)]], 0.006, C.grisFonce),
+    // Côtés et fond soudés derrière la façade, qui les déborde de 14 mm ; façade soudée sous le plancher.
+    ...[x0 + 0.0125, x1 - 0.0125].map((x) => soud([[x, y0 + 0.04, z(ze - 0.0125)], [x, y1, z(ze - 0.0125)]], 0.009, C.rouge)), soud([[x0 + 0.05, y0 + 0.0105, z(ze - 0.0125)], [x1 - 0.02, y0 + 0.0105, z(ze - 0.0125)]], 0.009, C.rouge), soud([[x0 + 0.02, y1 - 0.003, z(ze + 0.001)], [x1 - 0.01, y1 - 0.003, z(ze + 0.001)]], 0.009, C.rouge), roger);
 }
 /** Garde-boue gris d'une roue avant : dessus plié, joue avant à bande réfléchissante, tôle intérieure et goussets. */
 function gardeBoue(s) {

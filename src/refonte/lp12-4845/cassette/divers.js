@@ -16,7 +16,7 @@ export function stabilisateursArriere() {
   });
 }
 /** Deux objets : [gauche, droite]. a et b : [x, z] des bouts du flanc droit du cadre, y : bas des lettres. */
-export function numeros({ a = [0.26, 0.209], b = [0.66, 0.439], y = 0.71 } = {}) {
+export function numeros({ a = [0.26, 0.209], b = [0.66, 0.439], y = 0.788 } = {}) {
   const l = Math.min(0.46, Math.hypot(b[0] - a[0], b[1] - a[1])), an = Math.atan2(b[1] - a[1], b[0] - a[0]);
   return [-1, 1].map((s) => {
     const o = texte('MRI4845', l, 0.1, { fond: 'rgba(0,0,0,0)', encre: '#121213', cadre: false, gras: 900 });

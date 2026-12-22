@@ -30,7 +30,7 @@ export const tube = (P0, r) => gaine(P0, r, 'hose', { radial: r > 0.0125 ? 10 : 
  * inégaux, plus serrés au creux des coudes ; un lien de plastique la ferme à chaque bout. Jamais plus grosse que r + ep.
  */
 export function gaineTressee(A, r, ep) {
-  const c = new THREE.CatmullRomCurve3(A, false, 'centripetal'), L = c.getLength(), n = Math.round(L / 0.0112), F = reperes(c.getSpacedPoints(n)), seg = 24, M = seg + 1, pos = [], uv = [], I = [];
+  const c = new THREE.CatmullRomCurve3(A, false, 'centripetal'), L = c.getLength(), n = Math.round(L / 0.0125), F = reperes(c.getSpacedPoints(n)), seg = 30, M = seg + 1, pos = [], uv = [], I = [];
   let g0 = 4845; const hasard = () => { g0 = (g0 * 16807) % 2147483647; return g0 / 2147483647; };
   // Plis : place, penché (amplitude et sens), hauteur, largeur ; certains ne font qu'une partie du tour.
   const plis = []; for (let x = 0.03; x < L - 0.03; x += 0.02 + 0.036 * hasard() ** 1.4) plis.push({ x, k: 0.005 + 0.02 * hasard(), f: 6.28 * hasard(), h: 0.0035 + 0.0055 * hasard(), l: 0.007 + 0.009 * hasard(), part: hasard() < 0.45 ? 0.35 + 0.65 * hasard() : 0, o: 6.28 * hasard() });
@@ -42,7 +42,7 @@ export function gaineTressee(A, r, ep) {
   };
   // Profil : lèvre intérieure, dehors plissé, lèvre intérieure (gaine refermée sur elle-même, paroi intérieure jamais vue).
   const couches = [[2, -1], [0, -1], ...F.map((_, i) => [i, 1]), [n, -1], [n - 2, -1], ...Array.from({ length: Math.floor((n - 4) / 10) }, (_, k) => [n - 2 - 10 * (k + 1), -1]).filter(([i]) => i > 8)];
-  couches.forEach(([i, dehors], k) => { const { p, u, w } = F[i]; for (let j = 0; j < M; j++) { const a = ((j % seg) / seg) * 2 * Math.PI, R = dehors > 0 ? rayon(i, a) : r - 0.0095, C = Math.cos(a) * R, S1 = Math.sin(a) * R; pos.push(p.x + u.x * C + w.x * S1, p.y + u.y * C + w.y * S1, p.z + u.z * C + w.z * S1); uv.push((j / seg) * 7, (i / n) * (L / 0.06)); }
+  couches.forEach(([i, dehors], k) => { const { p, u, w } = F[i]; for (let j = 0; j < M; j++) { const a = ((j % seg) / seg) * 2 * Math.PI, R = dehors > 0 ? rayon(i, a) : r - 0.0095, C = Math.cos(a) * R, S1 = Math.sin(a) * R; pos.push(p.x + u.x * C + w.x * S1, p.y + u.y * C + w.y * S1, p.z + u.z * C + w.z * S1); uv.push((j / seg) * 9.37, (i / n) * (L / 0.0467) + (j / seg) * 0.31); }
     if (k) for (let j = 0; j < seg; j++) { const a = (k - 1) * M + j, b = a + 1, e = a + M, f = b + M; I.push(a, b, e, e, b, f); } });
   const z = couches.length - 1; for (let j = 0; j < seg; j++) { const a = z * M + j, b = a + 1, e = j, f = j + 1; I.push(a, b, e, e, b, f); }
   const m = maillage(pos, new Array(pos.length).fill(0), I, uv, matGaine()); m.geometry.computeVertexNormals();
@@ -54,9 +54,9 @@ export function gaineTressee(A, r, ep) {
 /** Lien de plastique serré autour des boyaux qui passent près de p (plan de normale d). */
 export function lien(p, d, axes, portee, large = 0.007) {
   const u = Math.abs(d.y) > 0.9 ? new V3(1, 0, 0) : Y.clone(); u.addScaledVector(d, -u.dot(d)).normalize(); const w = d.clone().cross(u), C = [];
-  for (const { P, r } of axes) for (let i = 1; i < P.length; i++) { const a = P[i - 1].clone().sub(p), b = P[i].clone().sub(p), x = a.dot(d), y = b.dot(d); if (x * y > 0 || x === y) continue; const c = a.lerp(b, x / (x - y)); if (c.length() < portee) C.push([c.dot(u), c.dot(w), r + 0.0006]); }
+  for (const { P, r } of axes) for (let i = 1; i < P.length; i++) { const a = P[i - 1].clone().sub(p), b = P[i].clone().sub(p), x = a.dot(d), y = b.dot(d); if (x * y > 0 || x === y) continue; const c = a.lerp(b, x / (x - y)); if (c.length() < portee) C.push([c.dot(u), c.dot(w), r + (r > 0.05 ? 0.0022 : 0.0006)]); }
   if (C.length < 2) return null;
-  const pts = C.flatMap(([x, y, r]) => Array.from({ length: 9 }, (_, i) => [x + r * Math.cos((i * Math.PI) / 4.5), y + r * Math.sin((i * Math.PI) / 4.5)])).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const pts = C.flatMap(([x, y, r]) => { const n = r > 0.05 ? 30 : 9; return Array.from({ length: n }, (_, i) => [x + r * Math.cos((i * 2 * Math.PI) / n), y + r * Math.sin((i * 2 * Math.PI) / n)]); }).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), moitie = (l) => { const h = []; for (const q of l) { while (h.length > 1 && cr(h.at(-2), h.at(-1), q) <= 1e-9) h.pop(); h.push(q); } h.pop(); return h; };
   const H = [...moitie(pts), ...moitie([...pts].reverse())], n = H.length, pos = [], nor = [], I = [], cx = H.reduce((s, q) => s + q[0], 0) / n, cy = H.reduce((s, q) => s + q[1], 0) / n;
   H.forEach((q, i) => { const a = H[(i + n - 1) % n], b = H[(i + 1) % n], nx = b[1] - a[1], ny = a[0] - b[0], l = Math.hypot(nx, ny) || 1; const N = u.clone().multiplyScalar(nx / l).addScaledVector(w, ny / l), c = p.clone().addScaledVector(u, q[0]).addScaledVector(w, q[1]);
