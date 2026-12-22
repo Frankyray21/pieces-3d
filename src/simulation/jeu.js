@@ -312,7 +312,7 @@ export function installerJeu(racine) {
   // ---- mes badges (depuis le compteur)
   function ouvrirMesBadges() {
     // la simulation attend derrière la liste (au téléphone, elle couvre l'étape), puis reprend comme elle était
-    if (S) { pauseBadges = S.enPause(); S.mettrePause(true); }
+    if (S) { pauseBadges = S.enPause(); S.mettrePause(true); S.carte?.(true); }
     focusAvant = document.activeElement;
     mesBadges.innerHTML = `
       <span class="jeu-dialogue-tete">${P.points} points · ${Object.keys(P.badges).length} / ${BADGES.length} badges</span>
@@ -326,7 +326,7 @@ export function installerJeu(racine) {
   function fermerMesBadges() {
     if (mesBadges.hidden) return;
     mesBadges.hidden = true;
-    S?.mettrePause(pauseBadges);
+    if (S) { S.mettrePause(pauseBadges); S.carte?.(false); }
     compteur.setAttribute('aria-expanded', 'false');
     compteur.focus();
   }

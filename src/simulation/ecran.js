@@ -571,6 +571,7 @@ function monter(app, id, options, relancer) {
     // comme elle était
     if (on) pauseAvantAide = pause;
     pause = on || pauseAvantAide;
+    tenirFilm(on || carteOuverte);
     majLecture();
     isoler(on);
     // (preventScroll : la carte s'ouvre sur son début, même quand elle est plus haute que l'écran)
@@ -715,8 +716,16 @@ function monter(app, id, options, relancer) {
     const E = m.etapes[m.etape];
     voix.dire(`${E.titre}. ${E.texte}`);
   }
+  // film de la coupe : il s'arrête sous une carte (question, bilan, badges, défi, aide) et reprend au même endroit
+  let filmTenu = false;
+  function tenirFilm(on) {
+    if (on ? filmTenu || !coupe?.ouvert || !coupe.enSequence || coupe.enPause : !filmTenu) return;
+    filmTenu = on;
+    if (coupe.enSequence) coupe.pauserSequence(on);
+  }
   function carte(on) {
     carteOuverte = on || !carteQuiz.hidden;
+    tenirFilm(carteOuverte);
     if (on) etapeADire ||= voix.parle; // (lecture coupée : reprise du début de l'étape)
     voix.taire(); // l'étape à l'ouverture ; la question ou la situation du défi à la fermeture
     if (!on && etapeADire) direEtape();
@@ -1109,6 +1118,7 @@ function monter(app, id, options, relancer) {
     bCoupe.addEventListener('click', () => majCoupe(!coupe.ouvert));
     coupe.panneau.addEventListener('fermee', () => majCoupe(false));
     for (const t of ['lecture', 'sequence', 'descente']) coupe.panneau.addEventListener(t, () => majLecture());
+    coupe.panneau.addEventListener('sequence', () => { filmTenu = false; tenirFilm(carteOuverte); }); // (film ouvert sous une question : il attend)
     // coupe agrandie : elle couvre la carte de l'étape et s'arrête au-dessus des commandes (lecture, vitesse, vues),
     // dont la hauteur est suivie
     const elCmd = $('#cycle .sm-commandes');
