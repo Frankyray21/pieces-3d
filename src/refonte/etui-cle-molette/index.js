@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { withFinish } from '../../viewer/materials.js';
 import { lisse } from '../_molette/solide.js';
-import { cuir as cartes, projeter } from '../_molette/matiere.js';
+import { acier, atelier, cuir as cartes, projeter } from '../_molette/matiere.js';
 import { CORPS, EPAIS } from '../cle-a-molette/forme.js';
 import { COTES, chrome, pieces } from '../cle-a-molette/index.js';
 
@@ -27,21 +27,51 @@ const rivets = [[1, RIVET.bas], [-1, RIVET.bas], [1, RIVET.haut], [-1, RIVET.hau
 // ------------------------------------------------------------------ matières
 let dessin = null;
 const cache = new Map(), CARREAU = 78; // côté du carreau de matière, en mm
+/**
+ * Patine du cuir, attribut aPatine par sommet : de 0 à 1, lustré et foncé par la main et le frottement ; de 0 à −1,
+ * poussière restée dans un creux. Le grain de la matière en découpe le bord.
+ */
+function patiner(m) {
+  let f = m.onBeforeCompile, cle = m.customProgramCacheKey; const copie = m.clone;
+  const poser = (s, r) => {
+    f.call(m, s, r);
+    s.vertexShader = s.vertexShader.replace('void main() {', 'attribute float aPatine;\nvarying float vPatine;\nvoid main() {\n  vPatine = aPatine;');
+    s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying float vPatine;\nvoid main() {').replace('#include <lights_physical_fragment>', `#ifdef USE_ROUGHNESSMAP
+{
+  float g = texelRoughness.g, l = clamp( vPatine * ( 1.75 - g ), 0.0, 1.0 ), p = clamp( -vPatine * ( 0.25 + g ), 0.0, 1.0 );
+  roughnessFactor = mix( roughnessFactor * ( 1.0 - 0.45 * l ), 1.0, p );
+  diffuseColor.rgb = mix( diffuseColor.rgb * ( 1.0 - 0.2 * l ), vec3( 0.2, 0.165, 0.125 ), 0.34 * p );
+}
+#endif
+#include <lights_physical_fragment>`);
+  };
+  Object.defineProperty(m, 'onBeforeCompile', { get: () => poser, set: (v) => { f = v; }, configurable: true });
+  Object.defineProperty(m, 'customProgramCacheKey', { get: () => () => `patine-${cle.call(m)}`, set: (v) => { cle = v; }, configurable: true });
+  m.clone = () => patiner(copie.call(m));                                       // la visionneuse copie la matière (survol, coupe)
+  return m;
+}
 /** Cuir pleine fleur, reflet mat et large, sans vernis ; relief : force du grain. */
 function cuir(nom, color, roughness, fini, relief = 1) {
   if (!cache.has(nom)) {
     dessin ??= cartes({ graine: 5 });
     const m = new THREE.MeshPhysicalMaterial({ color, roughness, metalness: 0, specularIntensity: 0.4, vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...dessin });
     m.name = nom; m.normalScale.setScalar(relief);
-    cache.set(nom, withFinish(m, 'cast', { fine: 0, wave: 0.012, rough: 0.08, tint: 0.09, fs: 42, cs: 11, env: 1, tache: 0.8, ...fini }));
+    cache.set(nom, patiner(withFinish(m, 'cast', { fine: 0, wave: 0.012, rough: 0.08, tint: 0.09, fs: 42, cs: 11, env: 1, tache: 0.8, ...fini })));
   }
   return cache.get(nom);
 }
-const brun = () => cuir('cuir_etui', 0x795c47, 0.84);
-const noir = () => cuir('cuir_ceinture', 0x3a3633, 0.72, { env: 1.3 }, 0.45);
+const brun = () => cuir('cuir_etui', 0x795c47, 0.84, {}, 0.72);
+const noir = () => cuir('cuir_ceinture', 0x4a433d, 0.78, { env: 1.3 }, 0.8);
 /** Tranche coupée : cœur du cuir, mat et plus clair, sans fleur ; celle de la ceinture est teinte. */
 const coupe = () => cuir('tranche_etui', 0xb39a78, 1, { tint: 0.16, env: 0.7 }, 0.8);
 const coupeNoire = () => cuir('tranche_ceinture', 0x4d443c, 0.95, { env: 1 }, 0.6);
+
+let carteAcier = null;
+/** Chrome de la clé rangée et des rivets : clair comme sur la photo, micro-rayé par les passages dans l'étui, marqué par les doigts. */
+function acierUse(nom = 'chrome_outil', params = {}) {
+  carteAcier ??= { envMap: atelier(true), ...acier({ graine: 17, rayures: 900, piqures: 160, voile: 0.4, relief: 0.55, doigts: 6 }) };
+  return chrome(`etui_${nom}`, { ...carteAcier, ...params });
+}
 
 // ------------------------------------------------------------------ nappe de cuir
 /** Suite de stations de 0 à l (mm) : serrées près des deux bords, où la tranche s'arrondit, et autour des points « serre ». */
@@ -56,10 +86,10 @@ const onde = (a, b) => (sin(a * 0.071 + 1.3 * sin(b * 0.043 + 0.6)) + sin(b * 0.
 
 /**
  * Bande de cuir : m(a, b) = point de la ligne moyenne (mm) à a (0 à A) et b (0 à B) ; e : épaisseur ; creux(a, b, face) :
- * enfoncement local ; ton(a, b) : teinte. Retourne la peau et sa tranche, à part : coupée, à peine bombée, bords rabattus.
+ * enfoncement local ; ton(a, b) : teinte ; patine(a, b) : lustré (+) ou poussière (−). Retourne la peau et sa tranche, à part : coupée, à peine bombée, bords rabattus.
  */
-function bande(m, A, B, e, { pa = 1.6, pb = 2.2, creux = null, ton = null, uv0 = [0, 0], serre = [] } = {}) {
-  const sa = stations(A, pa, e / 2), sb = stations(B, pb, e / 2, serre), na = sa.length, nb = sb.length, pos = [], col = [], uv = [], I = [], idx = [new Int32Array(na * nb), new Int32Array(na * nb)], bords = new Map();
+function bande(m, A, B, e, { pa = 1.6, pb = 2.2, creux = null, ton = null, patine = null, uv0 = [0, 0], serre = [] } = {}) {
+  const sa = stations(A, pa, e / 2), sb = stations(B, pb, e / 2, serre), na = sa.length, nb = sb.length, pos = [], col = [], uv = [], pat = [], I = [], idx = [new Int32Array(na * nb), new Int32Array(na * nb)], bords = new Map();
   const demi = (d) => { const t = min(1, d / 0.9); return 0.76 + 0.24 * sqrt(1 - (1 - t) ** 2); };
   const u = new THREE.Vector3(), v = new THREE.Vector3(), n = new THREE.Vector3(), p = new THREE.Vector3(), q = new THREE.Vector3(), h = 0.4;
   for (let j = 0; j < nb; j++) for (let i = 0; i < na; i++) {
@@ -69,7 +99,9 @@ function bande(m, A, B, e, { pa = 1.6, pb = 2.2, creux = null, ton = null, uv0 =
     // Près du bord, un liseré bruni par la main et la crasse, plus ou moins large.
     const bd = min(da, db), t = (1 - 0.16 * exp(-((bd / (1.5 + 0.5 * onde(a * 2, b * 2))) ** 2))) * (1 + 0.07 * onde(a * 1.7, b * 1.3)) * (ton ? ton(a, b) : 1);
     if (bd === 0) bords.set(j * na + i, [u.clone().normalize(), v.clone().normalize()]);
+    const pt = max(-1, min(1, (patine ? patine(a, b) : 0) + 0.3 * exp(-((bd / 2.5) ** 2))));
     for (const f of [0, 1]) {
+      pat.push(f ? 0 : pt);
       const c = creux ? creux(a, b, f) : 0, l = (f ? -1 : 1) * max(0, (e / 2) * k - c);
       idx[f][j * na + i] = pos.length / 3;
       pos.push((p.x + n.x * l) / 1000, (p.y + n.y * l) / 1000, (p.z + n.z * l) / 1000);
@@ -97,13 +129,13 @@ function bande(m, A, B, e, { pa = 1.6, pb = 2.2, creux = null, ton = null, uv0 =
       if (i < n1 - 1) for (let r = 0; r < 4; r++) { const v0 = o + i * 5 + r, w = [v0, v0 + 1, v0 + 6, v0 + 5]; if ((sens > 0) === parA) w.reverse(); ti.push(w[0], w[1], w[2], w[0], w[2], w[3]); }
     }
   }
-  const faire = (P, C, T, J) => {
+  const faire = (P, C, T, J, K = new Array(P.length / 3).fill(0)) => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); geo.setIndex(J); geo.computeVertexNormals(); geo.userData.edgeAngle = 179;
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); geo.setAttribute('aPatine', new THREE.Float32BufferAttribute(K, 1)); geo.setIndex(J); geo.computeVertexNormals(); geo.userData.edgeAngle = 179;
     return geo;
   };
-  return [faire(pos, col, uv, I), faire(tp, tc, tu, ti)];
+  return [faire(pos, col, uv, I, pat), faire(tp, tc, tu, ti)];
 }
 
 /** Ligne [[x, y, rayon], …] à coins arrondis → fonction s (mm) → [x, y], et sa longueur. */
@@ -127,16 +159,22 @@ const coin = (w, d, r) => (d >= r ? w : w - r + sqrt(max(0, r * r - (r - d) ** 2
 /** Repère 1 : dos, une seule bande qui monte contre la clé, passe par-dessus la ceinture et redescend derrière. */
 function dos() {
   const zA = -CUIR / 2, zR = -CUIR - PASSANT - CUIR / 2, zJ = -1.5 * CUIR, yT = H - CUIR / 2;
-  const L = ligne([[zA, 0], [zA, yT, 4.7], [zR, yT, 4.7], [zR, 40, 14], [zJ, 18, 14], [zJ, 1.5]]), W = large(H), avant = H - 4.7;
+  const L = ligne([[zA, 0], [zA, yT, 4.7], [zR, yT, 4.7], [zR, 42, 62], [zJ, 18, 62], [zJ, 1.5]]), W = large(H), avant = H - 4.7;
   return bande((a, b) => {
     const [z, y] = L.f(b), w = coin(large(y) / 2, min(b, L.l - b), 5), x = ((a / W) * 2 - 1) * w;
     // Derrière, le cuir s'arrondit un peu sur la ceinture ; devant, il reste plaqué sur le fourreau.
     const libre = lisse(avant + 12, avant + 40, b) * lisse(L.l - 24, L.l - 52, b);
     return [x, y, z - libre * (0.9 * (1 - (x / w) ** 2) + 0.5 * onde(x * 1.4, b))];
-  }, W, L.l, CUIR, { pa: 3.6, pb: 3.6, serre: [L.l - 9.5, H - RIVET.haut + 9], creux: (a, b, f) => {
+  }, W, L.l, CUIR, { pa: 2.7, pb: 3.2, serre: [L.l - 9.5, H - RIVET.haut + 9], patine: (a, b) => {
+    // Lustré au pli du haut et là où le passant bombe sur la ceinture ; poussière sous le coude et autour des contre-rivures.
+    const [z, y] = L.f(b); if (b < avant - 6) return 0;
+    const x = ((a / W) * 2 - 1) * (large(y) / 2); let p = 0.55 * lisse(H - 14, H - 1, y) + 0.5 * exp(-(((y - 78 - 5 * onde(x * 2, 7)) / 22) ** 2)) * (1 - (x / 40) ** 2) * (0.8 + 0.5 * onde(x * 2.2, y)) - 0.6 * exp(-(((y - 24) / 9) ** 2)) * (0.7 + 0.5 * onde(x * 2, y * 2));
+    if (z < zJ + 1) for (const r of rivets) if (r.bas) p -= 0.7 * exp(-(((hypot(x - r.x, y - r.y) - 5) / 2.2) ** 2));
+    return p;
+  }, creux: (a, b, f) => {
     // Marque des rivets : devant ils sont sous l'aile ; derrière, la contre-rivure serre le cuir.
     const [, y] = L.f(b), x = ((a / W) * 2 - 1) * (large(y) / 2); let c = 0;
-    for (const r of rivets) if (f === 0 ? b > avant && r.bas : b < avant && !r.bas) c = max(c, 0.75 * lisse(7.5, 4.2, hypot(x - r.x, y - r.y)));
+    for (const r of rivets) if (f === 0 ? b > avant && r.bas : b < avant && !r.bas) c = max(c, 1.05 * lisse(9.5, 4, hypot(x - r.x, y - r.y)));
     return f === 0 ? c : 0;
   } });
 }
@@ -147,11 +185,12 @@ const ROND = 13;                                                    // arrondi d
  * et se rapprochent vers le bas (photo) ; ventre mou plus haut. Aucun pli de travers.
  */
 function affaisse(x, y) {
-  let d = 1.3 * lisse(45, 0, y) - 1 * exp(-(((y - 84) / 24) ** 2)) * (1 - (x / 27) ** 2);
+  // Le devant s'est creusé sur toute sa hauteur entre lui et l'aile droite (photo) ; la gueule, tenue par la clé, reste ronde.
+  let d = 1.3 * lisse(45, 0, y) + 3.6 * exp(-(((x - 20.5 + 0.02 * y) / 4.6) ** 2)) * lisse(H - 4, H - 42, y) - 1.7 * exp(-(((y - 84) / 24) ** 2)) * (1 - (x / 27) ** 2);
   // Place au bord du bas, pente, largeur en bas, creux, hauteur où il naît, bord raide (−1 gauche, 1 droite).
   for (const [x0, p, l, f, h, r] of [[-8.5, -0.055, 3.6, 4.6, 104, 1], [3.6, 0.03, 2.6, 2.9, 58, -1], [11.5, 0.05, 4.4, 4.2, 118, 1]]) {
     const u = (x - x0 - p * y - 0.9 * sin(y * 0.047 + x0)) / (l * (1 + y / 70)), a = u * r > 0 ? 2.2 : 0.8;
-    d += f * lisse(h, 0, y) ** 1.25 * (exp(-a * u * u) - 0.22 * exp(-0.9 * (u + 1.9 * r) ** 2));
+    d += f * lisse(h, 0, y) ** 1.25 * (exp(-a * u * u) - 0.42 * exp(-0.9 * (u + 1.9 * r) ** 2));
   }
   return d;
 }
@@ -171,8 +210,14 @@ function fourreau() {
   }, L.l, H, t, { pa: 1.75, pb: 3.1, serre: [RIVET.bas, RIVET.haut], creux: (a, b, f) => {
     if (f === 1) return 0;
     const x = L.f(a)[0], d = (large(H) - large(b)) / 2, z = L.f(a)[1]; if (z > t) return 0; let c = 0;
-    for (const r of rivets) c = max(c, 1.15 * lisse(7.8, 4.2, hypot(x - Math.sign(x) * d - r.x, b - r.y)));
+    for (const r of rivets) c = max(c, 1.3 * lisse(9.8, 4, hypot(x - Math.sign(x) * d - r.x, b - r.y)));
     return c;
+  }, patine: (a, b) => {
+    // Lustré sur les bourrelets et la gueule, où passent la main et la clé ; poussière au fond des plis et contre l'aile.
+    const [x, z] = L.f(a), dessus = lisse(zF * 0.5, zF * 0.85, z), d = affaisse(x, b), o = onde(x * 2.3, b * 1.2);
+    let p = dessus * (0.75 * lisse(1.2, -1.8, d) * (0.75 + 0.5 * o) + 0.55 * lisse(H - 16, H - 2, b) - 0.65 * lisse(2.4, 5.6, d)) - 0.75 * exp(-(((abs(x) - xP) / 2.8) ** 2) - (z / 5) ** 2) * (0.75 + 0.5 * o);
+    const e = (large(H) - large(b)) / 2; if (z < t) for (const r of rivets) p -= 0.7 * exp(-(((hypot(x - Math.sign(x) * e - r.x, b - r.y) - 5.2) / 2) ** 2));
+    return p;
   }, uv0: [0.13, 0.41], ton: (a, b) => { const [x, z] = L.f(a); return (1 - 0.42 * exp(-(((abs(x) - xP) / 2.6) ** 2) - (z / 5) ** 2)) * (z > zF * 0.7 ? 1 - 0.075 * max(0, min(5, affaisse(x, b))) + 0.1 * exp(-(((abs(x) - xP + ROND * 0.35) / 4) ** 2)) : 1); } });
 }
 
@@ -190,7 +235,7 @@ function rivet(S, r, i) {
       const t = 1 - 0.55 * lisse(3.4, 4.4, ro); col.push(t, t * 0.985, t * 0.96); creux.push(0.55 * lisse(3.7, 4.5, ro));
     }
     geo.computeVertexNormals(); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute('aCreux', new THREE.Float32BufferAttribute(creux, 1)); geo.userData.edgeAngle = 179;
-    const o = new THREE.Mesh(projeter(geo, 60, [i * 0.23, i * 0.41]), chrome('metal_rivet', { roughness: 0.42 })); o.rotation.x = PI / 2; o.position.z = z0 / 1000; g.add(o);
+    const o = new THREE.Mesh(projeter(geo, 60, [i * 0.23, i * 0.41]), acierUse('metal_rivet', { roughness: 0.42 })); o.rotation.x = PI / 2; o.position.z = z0 / 1000; g.add(o);
   }
   g.position.set(r.x / 1000, r.y / 1000, 0);
   return g;
@@ -203,7 +248,7 @@ function ceinture() {
     const s = a - l / 2, k = max(0, abs(s) - droit) / R, sg = Math.sign(s) || 1;
     const x = k ? sg * (droit + R * sin(k)) : s, z = z0 - R * (1 - cos(k)), hors = lisse(48, 90, abs(s));
     return [x + 0, y0 + b - hors * 5 * (max(0, abs(s) - 60) / 105) ** 2 + hors * 0.8 * sin(s * 0.03), z + hors * (0.9 * onde(a, b) + 1.3 * (b / CEINTURE.large - 0.5) ** 2 * 4)];
-  }, l, CEINTURE.large, CEINTURE.epais, { pa: 6.2, pb: 6, uv0: [0.3, 0.2] });
+  }, l, CEINTURE.large, CEINTURE.epais, { pa: 5, pb: 4.4, uv0: [0.3, 0.2], patine: (a, b) => { const s = abs(a - l / 2); return 0.6 * lisse(0.2, 0.8, onde(a * 0.8, b * 1.6) + 0.35) + 0.4 * exp(-(((s - 52) / 9) ** 2)) - 0.55 * exp(-(((s - 39) / 3) ** 2)); } });
 }
 
 // ------------------------------------------------------------------ clé rangée
@@ -223,7 +268,7 @@ export function pose() {
 /** Mâchoires entrouvertes, comme sur la photo : jour lu entre 12 et 25 mm, à 8 mm près. La tige passe devant l'aile. */
 const OUVERTURE = 16;
 function cleRangee(S) {
-  const p = pieces(OUVERTURE / 1000), q = pose(), g = S.group(p.corps, p.machoire, p.molette);
+  const p = pieces(OUVERTURE / 1000, acierUse), q = pose(), g = S.group(p.corps, p.machoire, p.molette);
   g.rotation.x = PI / 2;                                              // tête vers le haut, à plat contre le dos
   g.position.set(q.x / 1000, (H + COTES.L / 2 - q.u) / 1000, (EPAIS / 2 + 1.2) / 1000);
   return g;

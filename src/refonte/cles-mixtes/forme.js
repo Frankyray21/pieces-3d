@@ -10,19 +10,20 @@ import { boite, croiser, lisse, oter } from '../_molette/solide.js';
 const { abs, atan2, cos, hypot, max, min, sin, sqrt, PI } = Math;
 export const IN = 25.4, INCLINAISON = (15 * PI) / 180, JEU = 1.004; // jeu des ouvertures : fiche
 export const FOURCHE = (15 * PI) / 180;                            // angle de la fourche : supposé, l'angle usuel
+export const CREUX = 0.11;                                         // gouttière, sur l'épaisseur du manche, par face : supposée
 export const PLAT = 0.42;                                          // épaisseur du manche sur sa largeur : supposé
 
 /** Grandeur → n° de catalogue, longueur L, fourche W × T, œil Wb × Tb (po), poids (lb) : page P001. Dernier nombre :
  * largeur du manche (mm), calculée pour que la masse (7,85 g/cm³) égale le poids publié. */
 export const COTES = {
-  '1/4': ['3108', 5, 0.6, 0.17, 0.42, 0.23, 0.06, 8.267], '5/16': ['3110', 5.5, 0.7, 0.18, 0.54, 0.25, 0.06, 7.142],
-  '3/8': ['3112', 6, 0.79, 0.2, 0.59, 0.3, 0.08, 7.926], '7/16': ['3114', 6.5, 0.92, 0.23, 0.69, 0.33, 0.12, 9.357],
-  '1/2': ['3116', 7, 1.09, 0.25, 0.76, 0.36, 0.16, 10.262], '9/16': ['3118', 7.5, 1.2, 0.28, 0.84, 0.35, 0.21, 11.603],
-  '5/8': ['3120', 8.06, 1.32, 0.29, 0.93, 0.41, 0.25, 11.789], '11/16': ['3122', 8.87, 1.45, 0.31, 1.03, 0.42, 0.33, 13.103],
-  '3/4': ['3124', 9.75, 1.57, 0.33, 1.09, 0.45, 0.41, 14.062], '13/16': ['3126', 10.62, 1.68, 0.35, 1.19, 0.46, 0.56, 16.414],
-  '7/8': ['3128', 11.5, 1.79, 0.38, 1.31, 0.48, 0.67, 16.976], '15/16': ['3130', 12.37, 1.9, 0.41, 1.39, 0.51, 0.75, 16.864],
-  '1 po': ['3132', 13.25, 2.01, 0.44, 1.5, 0.55, 0.92, 18.032], '1 1/16': ['3134', 14.12, 2.14, 0.47, 1.61, 0.58, 1.14, 19.564],
-  '1 1/8': ['3136', 15.37, 2.26, 0.5, 1.69, 0.61, 1.23, 18.762], '1 1/4': ['3140', 16.75, 2.51, 0.48, 1.86, 0.7, 1.7, 21.999],
+  '1/4': ['3108', 5, 0.6, 0.17, 0.42, 0.23, 0.06, 8.286], '5/16': ['3110', 5.5, 0.7, 0.18, 0.54, 0.25, 0.06, 7.158],
+  '3/8': ['3112', 6, 0.79, 0.2, 0.59, 0.3, 0.08, 7.943], '7/16': ['3114', 6.5, 0.92, 0.23, 0.69, 0.33, 0.12, 9.377],
+  '1/2': ['3116', 7, 1.09, 0.25, 0.76, 0.36, 0.16, 10.283], '9/16': ['3118', 7.5, 1.2, 0.28, 0.84, 0.35, 0.21, 11.627],
+  '5/8': ['3120', 8.06, 1.32, 0.29, 0.93, 0.41, 0.25, 11.808], '11/16': ['3122', 8.87, 1.45, 0.31, 1.03, 0.42, 0.33, 13.124],
+  '3/4': ['3124', 9.75, 1.57, 0.33, 1.09, 0.45, 0.41, 14.085], '13/16': ['3126', 10.62, 1.68, 0.35, 1.19, 0.46, 0.56, 16.442],
+  '7/8': ['3128', 11.5, 1.79, 0.38, 1.31, 0.48, 0.67, 17.004], '15/16': ['3130', 12.37, 1.9, 0.41, 1.39, 0.51, 0.75, 16.892],
+  '1 po': ['3132', 13.25, 2.01, 0.44, 1.5, 0.55, 0.92, 18.062], '1 1/16': ['3134', 14.12, 2.14, 0.47, 1.61, 0.58, 1.14, 19.596],
+  '1 1/8': ['3136', 15.37, 2.26, 0.5, 1.69, 0.61, 1.23, 18.793], '1 1/4': ['3140', 16.75, 2.51, 0.48, 1.86, 0.7, 1.7, 22.036],
 };
 export const GRANDEURS = Object.keys(COTES);
 export const nominale = (g) => g.replace(' po', '').split(' ').reduce((a, t) => { const [n, d] = t.split('/'); return a + (d ? n / d : +n); }, 0);
@@ -75,7 +76,7 @@ export function plier(c, y, z) {
 /** Triangulation de Delaunay de points [x, z] (ajout un par un). */
 function delaunay(pts, jeu) {
   const n = pts.length, X = new Float64Array(n + 3), Z = new Float64Array(n + 3);
-  pts.forEach(([x, z], i) => { X[i] = x + jeu * sin(i * 12.9898); Z[i] = z + jeu * sin(i * 78.233); });
+  pts.forEach(([x, z], i) => { X[i] = x + jeu * sin(i * 12.9898); Z[i] = z + jeu * sin(i * 78.233) + 2e-3 * abs(x); }); // cellules en rectangle : même diagonale partout, sinon le reflet se brise
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < n; i++) { x0 = min(x0, X[i]); x1 = max(x1, X[i]); z0 = min(z0, Z[i]); z1 = max(z1, Z[i]); }
   const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, D = max(x1 - x0, z1 - z0) * 60;
   X[n] = mx - D; Z[n] = mz - D; X[n + 1] = mx + D; Z[n + 1] = mz - D; X[n + 2] = mx; Z[n + 2] = mz + D;
@@ -118,7 +119,7 @@ export function forge(c) {
   const lg = (zb - za) / 2 - 0.15 * S, zm = (za + zb) / 2, wg = 0.25 * c.ms;
   const h = (x, z) => {
     const g = boite(x, z - zm, wg, lg, wg), fuite = lisse(lg, lg - 1.7 * c.ms, abs(z - zm)); // elle s'éteint aux deux bouts
-    return c.ts / 2 + (c.T - c.ts) / 2 * lisse(R * 1.5, R * 1.02, hypot(x, z - zf)) + (c.Tb - c.ts) / 2 * lisse(Ro + 0.75 * S, Ro * 1.02, hypot(x, z - zp)) - 0.085 * c.ts * lisse(0.07 * c.ms, -0.12 * c.ms, g) * fuite;
+    return c.ts / 2 + (c.T - c.ts) / 2 * lisse(R * 1.5, R * 1.02, hypot(x, z - zf)) + (c.Tb - c.ts) / 2 * lisse(Ro + 0.75 * S, Ro * 1.02, hypot(x, z - zp)) - CREUX * c.ts * lisse(0.07 * c.ms, -0.2 * c.ms, g) * fuite;
   };
   const face = (x, z) => { const e = 0.01 * S, gx = (h(x + e, z) - h(x - e, z)) / (2 * e), gz = (h(x, z + e) - h(x, z - e)) / (2 * e), l = hypot(gx, 1, gz); return [-gx / l, 1 / l, -gz / l]; };
   const rayon = (z) => c.arr + (0.4 * c.ts - c.arr) * lisse(zf + 0.9 * R, zf + ca.az, z) * lisse(zp - Ro * 0.9, zp - co.az, z);
@@ -163,9 +164,9 @@ export function forge(c) {
   // Faces : le dernier anneau, le trou de l'œil et des points intérieurs, triangulés.
   const pts = C.map(([px, pz, nx, nz]) => { const r = rayon(pz); return [px - nx * r, pz - nz * r]; }), bord = pts.slice(), trou = contourPans(c).filter((o) => o.j < SUB), nt = trou.length, re = ALESAGE * S;
   for (const { a } of trou) pts.push([re * sin(a), zp + re * cos(a)]);
-  const g = 0.125 * S, dedans = (px, pz) => { let o = false; for (let i = 0, j = nc - 1; i < nc; j = i++) { const a = bord[i], b = bord[j]; if (a[1] > pz !== b[1] > pz && px < ((b[0] - a[0]) * (pz - a[1])) / (b[1] - a[1]) + a[0]) o = !o; } return o; };
+  const g = 0.082 * S, dedans = (px, pz) => { let o = false; for (let i = 0, j = nc - 1; i < nc; j = i++) { const a = bord[i], b = bord[j]; if (a[1] > pz !== b[1] > pz && px < ((b[0] - a[0]) * (pz - a[1])) / (b[1] - a[1]) + a[0]) o = !o; } return o; };
   const semer = (px, pz, marge) => { if (plan(px, pz) < -(rayon(pz) + marge) && hypot(px, pz - zp) > re + marge) pts.push([px, pz]); };
-  for (let j = 0, pz = 0; pz < c.zp + Ro; j++, pz = j * g * 0.87) if (pz < za - 0.05 * S || pz > zb + 0.05 * S) for (let i = -30; i <= 30; i++) semer((i + (j % 2) / 2) * g, pz, 0.055 * S);
+  for (let j = 0, pz = 0; pz < c.zp + Ro; j++, pz = j * g * 0.87) if (pz < za - 0.05 * S || pz > zb + 0.05 * S) for (let i = -36; i <= 36; i++) semer((i + (j % 2) / 2) * g, pz, 0.045 * S);
   const centre = lg - wg;                                           // bouts de la gouttière : demi-cercles concentriques
   for (const s of stations) if (abs(s - zm) < centre - 0.03 * S) for (const k of [0, 0.07, 0.13, 0.17, 0.2, 0.23, 0.26, 0.29, 0.32]) for (const q of k ? [1, -1] : [1]) pts.push([q * k * c.ms, s]);
   for (const s of [1, -1]) {
@@ -206,7 +207,7 @@ export function pans(c) {
   const P = contourPans(c);
   for (let i = 0; i < P.length - 1; i++) {
     const p = P[i], q = P[i + 1], n = p.n; if (p.k !== q.k) continue;
-    const y = (o) => H - (re - o.r) * pente, t = (o) => 0.8 - 0.5 * lisse(creux, pointe, o.r);
+    const y = (o) => H - (re - o.r) * pente, t = (o) => 0.78 - 0.6 * lisse(creux, pointe, o.r);
     const m = [p, q].map((o) => s3(o.a, o.r, 0, n, t(o) * 0.72));
     for (const s of [1, -1]) {
       const b = [p, q].map((o) => s3(o.a, o.r, s * y(o), n, t(o)));
