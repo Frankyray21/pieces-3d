@@ -60,6 +60,8 @@
   padding-left: 34px; background: var(--head-field); border-color: var(--head-line); color: var(--head-ink);
 }
 .search input::placeholder { color: var(--head-muted); }
+/* Champ vide : la croix d'effacement n'y sert pas ; sa place revient à l'invite, coupée sinon sur un petit téléphone. */
+.search input:placeholder-shown::-webkit-search-cancel-button { display: none; }
 .search input:focus { background: var(--head-field); border-color: var(--accent); }
 .search-slot { display: flex; align-items: center; gap: 6px; flex: none; }
 .search-slot:empty { display: none; }
