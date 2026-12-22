@@ -34,23 +34,27 @@ const memo = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(
 // Cotes en rayons de boyau, le long de l'axe depuis la face de l'orifice.
 const ADAPT = 1.3, ECROU = 1.5, COL = 0.7, DOUILLE = 4.6, ENTREE = 1.1;
 
+/** Facettes d'une révolution selon la grosseur : un petit raccord n'a pas besoin de plus (téléphones). */
+const fac = (r) => (r > 0.02 ? 20 : r > 0.0125 ? 16 : 12);
+/** Six-pans chanfreiné (surplat s, hauteur h, centré en y) : complet au premier plan, simple pour les petits raccords. */
+const six = (r, s, h, y) => (r > 0.0125 ? a(S.nut(s, h, 'zinc'), y) : S.lathe([[s * 0.5, y - h / 2], [s * 0.577, y - h * 0.38], [s * 0.577, y + h * 0.38], [s * 0.5, y + h / 2], [s * 0.3, y + h / 2]], 'zinc', { seg: 6 }));
 /** Adaptateur : bossage, six-pans, bout fileté qui entre dans l'écrou tournant. */
 const adaptateur = (r) => memo(`a${r}`, () => fondre(
-  S.lathe([[0, -0.06 * r], [1.22 * r, -0.06 * r], [1.22 * r, 0.1 * r], [0, 0.1 * r]], 'zinc', { seg: 20 }),
-  a(S.nut(2.35 * r, 0.8 * r, 'zinc'), 0.5 * r),
-  S.lathe([[0, 0.85 * r], [0.84 * r, 0.85 * r], [0.84 * r, 0.98 * r], [0.76 * r, 1.03 * r], [0.84 * r, 1.08 * r], [0.84 * r, 1.2 * r], [0.76 * r, 1.25 * r], [0.76 * r, 1.6 * r], [0, 1.6 * r]], 'zinc', { seg: 18 }),
+  S.lathe([[1.22 * r, -0.06 * r], [1.22 * r, 0.1 * r], [0.9 * r, 0.1 * r]], 'zinc', { seg: fac(r) }),
+  six(r, 2.35 * r, 0.8 * r, 0.5 * r),
+  S.lathe([[0.84 * r, 0.85 * r], [0.84 * r, 1.02 * r], [0.76 * r, 1.06 * r], [0.76 * r, 1.4 * r]], 'zinc', { seg: fac(r) }),
 ));
 /** Écrou tournant, y = 0 à sa face avant. */
 const ecrou = (r) => memo(`e${r}`, () => fondre(
-  a(S.nut(2.5 * r, 0.95 * r, 'zinc'), 0.48 * r),
-  S.lathe([[0, 0.9 * r], [1.12 * r, 0.9 * r], [1.12 * r, 1.25 * r], [0.95 * r, 1.42 * r], [0.7 * r, 1.5 * r], [0, 1.5 * r]], 'zinc', { seg: 20 }),
+  six(r, 2.5 * r, 0.95 * r, 0.48 * r),
+  S.lathe([[1.12 * r, 0.9 * r], [1.12 * r, 1.25 * r], [0.7 * r, 1.5 * r], [0, 1.5 * r]], 'zinc', { seg: fac(r) }),
 ));
 /** Col et douille sertie, y = 0 au départ du col ; le boyau entre à y = COL + ENTREE. */
 const douille = (r) => memo(`d${r}`, () => {
-  const p = [[0, -0.15 * r], [0.66 * r, -0.15 * r], [0.66 * r, 0.45 * r], [0.9 * r, 0.5 * r], [0.9 * r, 0.68 * r], [1.24 * r, COL * r], [1.34 * r, (COL + 0.12) * r]];
-  for (let i = 0; i < 4; i++) { const y = COL + 0.55 + i * 0.95; p.push([1.34 * r, y * r], [1.23 * r, (y + 0.12) * r], [1.23 * r, (y + 0.3) * r], [1.34 * r, (y + 0.42) * r]); }
-  p.push([1.34 * r, (COL + DOUILLE - 0.1) * r], [1.26 * r, (COL + DOUILLE) * r], [0.98 * r, (COL + DOUILLE) * r], [0.98 * r, (COL + 0.9) * r], [0, (COL + 0.9) * r]);
-  return fondre(S.lathe(p, 'zinc', { seg: 22 }));
+  const p = [[0.66 * r, -0.15 * r], [0.66 * r, 0.45 * r], [0.9 * r, 0.52 * r], [1.24 * r, COL * r], [1.34 * r, (COL + 0.12) * r]], m = r > 0.0125 ? 4 : 3, e = 3.8 / m;
+  for (let i = 0; i < m; i++) { const y = COL + 0.5 + i * e; p.push([1.34 * r, y * r], [1.22 * r, (y + 0.12) * r], [1.22 * r, (y + 0.32) * r], [1.34 * r, (y + 0.44) * r]); }
+  p.push([1.34 * r, (COL + DOUILLE - 0.1) * r], [1.26 * r, (COL + DOUILLE) * r], [0.98 * r, (COL + DOUILLE) * r], [0.98 * r, (COL + 3) * r]);
+  return fondre(S.lathe(p, 'zinc', { seg: fac(r) }));
 });
 
 /**
@@ -77,7 +81,7 @@ export function raccord(q, r, { vers = null, coude = null, adapt = true, mat = '
       d = D.clone().multiplyScalar(Math.cos(A)).addScaledVector(N, Math.sin(A)).normalize();
       pts.unshift(p0); pts.push(pts.at(-1).clone().addScaledVector(d, 0.35 * r));
       const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-      const m = poser(new THREE.TubeGeometry(c, 16, 0.66 * r, 14, false), new THREE.Vector3(), Y); m.userData.coude = true;
+      const m = poser(new THREE.TubeGeometry(c, 12, 0.66 * r, Math.max(8, fac(r) - 4), false), new THREE.Vector3(), Y); m.userData.coude = true;
       p = pts.at(-1).clone();
     }
   }
@@ -150,7 +154,7 @@ export function corde(A, B, r, { via = [], colliers = [], sol = 0, boites = [], 
 }
 
 /** Gaine du boyau sur une suite de points, sans embout. */
-export function gaine(points, r, mat = 'hose', { radial = 12, pas = 1.9 } = {}) {
+export function gaine(points, r, mat = 'hose', { radial = r > 0.0125 ? 12 : 9, pas = 2.1 } = {}) {
   const c = new THREE.CatmullRomCurve3(points.map(V), false, 'centripetal');
   const n = Math.max(12, Math.min(220, Math.round(c.getLength() / (r * pas))));
   const geo = new THREE.TubeGeometry(c, n, r, radial, false);
@@ -167,7 +171,7 @@ export function gaine(points, r, mat = 'hose', { radial = 12, pas = 1.9 } = {}) 
  */
 export function brancher(A, B, r, { versA = null, versB = null, raccordA = {}, raccordB = {}, mat = 'hose', matRaccord = 'zinc', circuit = null, radial, ...o } = {}) {
   const a1 = raccord(A, r, { vers: versA, mat: matRaccord, ...raccordA }), b1 = raccord(B, r, { vers: versB, mat: matRaccord, ...raccordB });
-  const m = gaine(corde(a1, b1, r, o), r, mat, { radial });
+  const m = gaine(corde(a1, b1, r, o), r, mat, radial ? { radial } : {});
   if (circuit) { const [id, nom, de, a2] = circuit; Object.assign(m.userData, { circuit: id, circuitLabel: nom, circuitFrom: de, circuitTo: a2 }); }
   const g = new THREE.Group(); g.add(m, a1.objet, b1.objet);
   return g;
