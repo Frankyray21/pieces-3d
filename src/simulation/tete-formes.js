@@ -145,7 +145,11 @@ export function revolution(profil, { seg = 72, conge = 0.0004, part = 0.3, nC = 
           const u = i / nC, v = 1 - u;
           const r = v * v * ax + 2 * u * v * e.r + u * u * bx, y = v * v * ay + 2 * u * v * e.y + u * u * by;
           const nr = v * n0.nr + u * n1.nr, ny = v * n0.ny + u * n1.ny, l = Math.hypot(nr, ny) || 1;
-          jeter(r, y, { nr: nr / l, ny: ny / l }, nC > 1 && (i === 0 || i === nC) ? 0 : 1, !(debut && i === 0) && !premier);
+          const n = { nr: nr / l, ny: ny / l };
+          // un seul segment : anneaux doublés, l'arête reste sur le chanfrein et ne déborde pas sur les faces voisines
+          if (nC === 1 && i === 1) jeter(r, y, n, 1, true);
+          jeter(r, y, n, i === 0 || i === nC ? 0 : 1, nC === 1 && i === 1 ? false : !(debut && i === 0) && !premier);
+          if (nC === 1 && i === 0) jeter(r, y, n, 1, false);
           premier = false;
         }
         continue;
