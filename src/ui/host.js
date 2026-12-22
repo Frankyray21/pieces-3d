@@ -317,6 +317,9 @@ export function createHost(app) {
   new ResizeObserver(placePanel).observe(tools);
   new ResizeObserver(placePanel).observe($('#stage')); // scène de nouveau affichée (onglet « Vue » du téléphone)
   new MutationObserver(placePanel).observe(tools, { attributes: true, attributeFilter: ['hidden'] });
+  // La barre se déplace sans changer de taille quand le fil d'Ariane paraît (« sysx-has-crumbs », systemes.css) : sans
+  // nouvelle mesure, le dock restait posé sur « Assembler ».
+  new MutationObserver(placePanel).observe($('#stage'), { attributes: true, attributeFilter: ['class'] });
 
   // ---------------------------------------------------------------- marges de cadrage de la vue 3D
   // Parties de la scène couvertes par l'interface des fonctions (barre d'une
