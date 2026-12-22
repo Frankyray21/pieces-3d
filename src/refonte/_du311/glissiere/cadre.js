@@ -272,7 +272,7 @@ export function P170std(api, { ensemble = false, dz = 0 } = {}) {
   poses(api, '28', geoRond(0.019), 'zinc', Rt, 0.32, L); poses(api, '24', geoVis(0.019, e ? 0.005 : 0.038), 'zinc', Rt, 0.38, { ...L, recul: 0.003 });
   for (const [i, s] of [1, -1].entries()) p('19', T(cube(0.0254, 0.0254, 0.115, 'steel', { r: 0.002 }), [0, 0.0445, s * (HW - 0.066)]), [0, 0.14, s * 0.3], { noLabel: i > 0 });
   // Trous des retours : 11 + 2 + 2 passe-cloisons droits et 12 + 4 + 2 unions coudées
-  const tG = grille(16), tD = grille(17);
+  const tG = grille(16, -1), tD = grille(17, 1);
   const { prises, VC } = coulisse(api, c, { act: '9', pG: '3', pD: '4', chap: '5', bague: '12', racl: '13', rP: '27', vP: '25', pion: '11', ver: '20', axP: '1', axT: '2', baP: '14', baT: '15', ent: '7', gou: '16', coudeV: '29' }, { ensemble: e, trous: [tG, tD], dz, idV: 'P178', idA: 'P174' });
   passeCloisons(api, prises, c, ym, dz, e);
   // Axes des vérins de bascule dans le cadre, bagues, vis d'arrêt
@@ -288,14 +288,15 @@ export function P170std(api, { ensemble = false, dz = 0 } = {}) {
   return { view: { dir: [0.75, 0.35, 0.65], prises, pivot: { paliers: [[0, -HP, 0.68], [0, -HP, -0.68]], bascule: [[...c.lug, c.zv], [...c.lug, -c.zv]] } } };
 }
 /** Places des passe-cloisons d'un retour (z, y, rayon) : deux colonnes décalées. */
-function grille(n) { const o = []; for (let i = 0; i < n; i++) { const g = GROS[i] || 6; o.push([i % 2 ? 0.302 : 0.246, 0.166 - Math.floor(i / 2) * 0.0405, g === 12 ? 0.0135 : g === 8 ? 0.0105 : 0.0085]); } return o; }
-const GROS = { 2: 12, 3: 12, 4: 8, 5: 8, 6: 8 };
+function grille(n, s) { const o = []; for (let i = 0; i < n; i++) { const g = gros(i, s); o.push([i % 2 ? 0.302 : 0.246, 0.166 - Math.floor(i / 2) * 0.0405, g === 12 ? 0.0135 : g === 8 ? 0.0105 : 0.0085]); } return o; }
+/** Grosseurs : quatre n° 12 en deuxième ligne, les six n° 8 à droite, en face du banc P402 (compte lu sur P170, places supposées). */
+const gros = (i, s) => (i === 2 || i === 3 ? 12 : s > 0 && i > 3 && i < 10 ? 8 : 6);
 /** Passe-cloisons : corps à contre-écrou à travers le retour, coude 90° de chaque genre (repères 30 à 39). */
 function passeCloisons(api, prises, c, ym, dz, ens) {
   const p = api.part, x = c.a - 0.3105, RG = { 6: 0.0062, 8: 0.0078, 12: 0.0105 };
   // Retour gauche (-Z) : passe-cloisons droits NPT et leur coude ; retour droit (+Z) : unions coudées, puis les droits en reste
   const L = []; const nb = { 6: [11, 12], 8: [2, 4], 12: [2, 2] };
-  const places = [-1, 1].flatMap((s) => grille(s < 0 ? 16 : 17).map(([z, y], i) => ({ s, z: s * z + dz, y: ym + y, g: GROS[i] || 6 })));
+  const places = [-1, 1].flatMap((s) => grille(s < 0 ? 16 : 17, s).map(([z, y], i) => ({ s, z: s * z + dz, y: ym + y, g: gros(i, s) })));
   const cpt = { 6: 0, 8: 0, 12: 0 };
   for (const q of places) { const droite = q.g === 12 ? cpt[12]++ % 2 : q.g === 8 ? cpt[8]++ >= 2 : cpt[6]++ >= 11; L.push({ ...q, union: !!droite }); }
   const N = { 6: ['30', '31', '32'], 8: ['33', '34', '35'], 12: ['37', '38', '39'] }, vus = {};

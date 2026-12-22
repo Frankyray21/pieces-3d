@@ -40,7 +40,9 @@ export const P246 = (api, opts = {}) => {
   { const g = vanne(0.022, { corps: 'brass', levier: 'zinc' }); g.position.set(-1.153, 1.293, 0.414); g.rotation.y = PI / 2; pt(27, g, [0.35, -0.15, 0.2]); }
 
   // ---------------------------------------------------------------- pompes
-  pt(3, pompe90(e), [0, 0, -0.3]); pt(5, pompe60(e), [0, 0, -0.62]); pt(14, rond([X, Y, -0.627], [0, 0, 1], [[0.048, -0.0015], [0.0515, -0.0015], [0.0515, 0.0015], [0.048, 0.0015], [0.048, -0.0015]], 'rubber', 40), [0, 0, -0.46], { cache: true });
+  // bossages usinés de la pompe de 90 cm3 : rejoignent la fonte derrière la face du raccord (distances relevées par outils/preuve-bouts.mjs)
+  const embase = (p, d, r, l) => rond(p, d, [[0, -l], [r, -l], [r, 0.0008], [0, 0.0008]], 'blackCast', r > 0.012 ? 20 : 12);
+  pt(3, G(pompe90(e), embase([X + 0.103, 1.505, -0.45], [1, 0, 0], 0.017, 0.013), embase([-1.777, 1.419, -0.455], [-1, 0, 0], 0.0085, 0.007), embase([-1.777, 1.591, -0.455], [-1, 0, 0], 0.0085, 0.007), embase([-1.655, 1.413, -0.585], BAS, 0.0135, 0.010)), [0, 0, -0.3]); pt(5, pompe60(e), [0, 0, -0.62]); pt(14, rond([X, Y, -0.627], [0, 0, 1], [[0.048, -0.0015], [0.0515, -0.0015], [0.0515, 0.0015], [0.048, 0.0015], [0.048, -0.0015]], 'rubber', 40), [0, 0, -0.46], { cache: true });
   pile(84, [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => [[X + a * 0.081, Y + b * 0.078, -0.349], [0, 0, -1]]), 0.019, 0.05, [89, 93], [0, 0, -0.12]);
   pile(81, [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => [[X + a * 0.093, Y + b * 0.022, -0.643], [0, 0, -1]]), 0.0127, 0.0445, [92], [0, 0, -0.42]);
   // brides de 1 po code 62 : pompe de translation (2), collecteur (4) ; bride de 2 po et de 1 po code 61 de la pompe de service
