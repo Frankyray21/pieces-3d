@@ -53,6 +53,7 @@ import { creerSonsCoupe } from './coupe-sons.js';
 import { finDePasse, creerPrise } from './coupe-prise.js';
 import { creerNoms, bordsCylindre, ancreDouble, dansPhrase, deuxLangues, lierNoms } from './coupe-noms.js';
 import { creerVisee, pieceTrou, piecesDuNom } from './coupe-visee.js'; // (le point d'un nom : sur sa pièce, vue de la caméra)
+import { rangerTout } from './coupe-rayon.js';
 import { PSI_EAU, POSE, debitDe, pressionDe } from './pression-eau.js';
 import { creerCable } from './coupe-cable.js';
 import { COLLET, FREIN, PROF_SEQUENCE, T_ENSEMBLES, T_LONG, T_RANGS, T_SORTIE, avanceTrajet, boutDirect, cadreFuyant, creerTrou, dureeTrajet, longer, passageCollet, presenterEnsembles, retardCamera, sortirInterieur } from './coupe-trajet.js';
@@ -546,7 +547,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const repos = creerRepos((on) => panneau.classList.toggle('au-repos', on)); // (au-repos : la boucle ralentit aussi, scene.js)
   const finesse = creerFinesse({ depart: PR_COUPE, auto: true, poser(pr) { renderer.setPixelRatio(pr); toileVide = true; repos.reveiller(); },
     dernier() { const o = soleil.shadow; if (!o.map) return; o.mapSize.multiplyScalar(0.5); o.map.dispose(); o.map = null; o.needsUpdate = true; repos.reveiller(); } }); // (quatre fois moins de points à calculer ; aucun programme refait)
-  const nettete = creerNettete({ ecran: typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, leger: !!ctx.basse }); // image nette à l'arrêt
+  const nettete = creerNettete({ ecran: typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, leger: qualite?.niveau === 'basse' }); // image nette à l'arrêt
   let trouPause = null; // Séquence en pause : trou de la foreuse (profondeur, tiges) gardé tel quel
   /** Dessine S ; ses places viennent de placer (coupe-places.js) : seulement ce qui a bougé. */
   const rendreScene = (S) => { placer(S); S.matrixWorldAutoUpdate = false; renderer.render(S, camera); S.matrixWorldAutoUpdate = true; };
@@ -992,6 +993,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         if (renderer) prechauffer(renderer, scene, camera);
         vueLibre.monter(tout, coteVu.a, coteVu.haut, true); // (pièces ajoutées)
         piecesPretes = true;
+        travailPieces = etaler(rangerTout(tout)); // (rayons des noms, coupe-rayon.js)
         if (!ctx.basse) chargerTete().catch((err) => console.error(err)); // (au repos, par petits morceaux : prête avant le clic « Séquence » ; téléphone : au clic seulement)
       }).catch((err) => console.error(err));
     }
@@ -1223,8 +1225,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     aides.tete(TT);
     yield* TT.preparerEtale((l) => { aides.envelopper(); lancerProgrammes(renderer, TT.scene, camera, l); });
     yield* envoyerFormes(renderer, TT.scene, camera);
-    while (!programmesPrets(renderer)) if (yield ATTENDRE) break; // (pressé : la vue s'ouvre, on n'attend plus)
+    yield* attendreProgrammes(); // (pressé : la vue s'ouvre, on n'attend plus)
     yield* TT.preparerEtale((l) => { aides.envelopper(); prechaufferObjets(renderer, TT.scene, camera, l); });
+    if (!(yield)) yield* rangerTout(TT.groupe); // (rayons des noms, coupe-rayon.js ; pressé : au premier nom)
     return TT;
   }
   /** Charge la vue de la tête (une fois) : pièces du catalogue, noms, cadrage. */
@@ -1555,6 +1558,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     };
     requestAnimationFrame(() => setTimeout(partir, 0)); setTimeout(partir, 250); // (onglet caché : pas d'image, on part quand même)
   }
+  /** Attend les programmes lancés, sans figer la page ; au plus 8 s (comme preparerArrivees). */
+  function* attendreProgrammes() { const t0 = performance.now(); while (!programmesPrets(renderer) && performance.now() - t0 < 8000) if (yield ATTENDRE) return; }
   function* demarrer() {
     {
       // (stencil : les pièces du bas du carottier y marquent leur place, l'eau bleue y passe plus discrète)
@@ -1588,7 +1593,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     habillerAides(); releverSimples();
     lancerProgrammes(renderer, scene, camera);
     yield* envoyerFormes(renderer, scene, camera);
-    while (!programmesPrets(renderer)) if (yield ATTENDRE) break;
+    yield* attendreProgrammes();
     const objets = [];
     scene.traverse((o) => { if (o.isMesh || o.isLine || o.isPoints) objets.push(o); });
     for (let i = 0; i < objets.length; i += 8) { prechaufferObjets(renderer, scene, camera, objets.slice(i, i + 8)); yield; }
@@ -2367,7 +2372,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const fine = !nettete.on && !enMarche && repos.auRepos && voile.hidden ? nettete.voulue(vueL, vueH, finesse.etat.finesse) : 0;
     if (!fine && repos.dort(enMarche)) return;
     if (fine || (nettete.on && !repos.auRepos)) {
-      voilePret = voile.hidden && copierToile(); // (changer de taille vide la toile : son image, gardée pour un fondu)
+      voilePret = !fine && voile.hidden && copierToile(); // (changer de taille vide la toile : son image, gardée au cas où un fondu commence)
       if (!fine) nettete.lacher(repos.seul);
       nettete.on = !!fine; renderer.setPixelRatio(fine || finesse.etat.finesse); tContours = 0;
     }
