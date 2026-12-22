@@ -1040,8 +1040,17 @@ function renderRail() {
       <span class="sheet ${partial && models[id] ? 'm3d' : ''}">${badge(a.sheet)}</span><span class="t">${a.children.length && !open ? '▸ ' : ''}${esc(a.titleFr)}</span>
       <span class="n">${err ? `<span class="alert" title="Numéros à vérifier">!</span> ` : ''}${a.parts.length}</span></button>${kids}</li>`;
   };
+  // Vues qu'aucune liste n'appelle (coffre ouvert, verso d'une fiche, autre montage, porteur…) : à la suite de
+  // l'arborescence, sinon elles ne s'ouvriraient que par la recherche.
+  const vues = new Set();
+  const marque = (id) => { if (!vues.has(id)) { vues.add(id); eq.assemblies.get(id).children.forEach(marque); } };
+  marque(eq.root);
+  const autres = [];
+  for (const boucle of [false, true]) {
+    for (const a of eq.assemblies.values()) if (!vues.has(a.id) && (boucle || !a.parent)) { autres.push(a.id); marque(a.id); }
+  }
   const docs = [...eq.documents.values()].map((d) => `<li><button type="button" class="node ${d.id === cur ? 'cur' : ''}" data-go="${d.id}">
-    <span class="sheet">${badge(d.sheets[d.sheets.length - 1])}</span><span class="t">${esc(d.titleFr)}</span><span class="n">${d.parts.length}</span></button></li>`).join('');
+    <span class="sheet">${badge(d.sheets[d.sheets.length - 1])}</span><span class="t">${esc(d.titleFr)}</span><span class="n">${d.parts.length || ''}</span></button></li>`).join('');
   const errors = eq.issues.filter((r) => r.flags.some((f) => f.level === 'error')).length;
   // Légende des assemblages en 3D : liens directs s'ils sont peu nombreux.
   const tops = [...eq.assemblies.values()].filter((a) => models[a.id] && !models[a.parent]);
@@ -1052,6 +1061,7 @@ function renderRail() {
     <div class="equip"><strong>${esc(eq.name)}</strong><span>${esc(eq.category)} · ${eq.serial ? esc(identifiant(eq)) : esc(eq.document.title)}</span>
       <button type="button" class="btn eq-over" data-go="apercu">${icon('accueil', { size: 16 })}Vue d'ensemble et systèmes</button></div>
     <div><h2>Assemblages${n3d && !partial ? ' 3D' : ''}</h2>${partial ? `<p class="legend"><span class="sheet m3d">3D</span><span>${n3d} assemblages en 3D, les autres avec les dessins du ${eq.docWord}.${open3d}</span></p>` : ''}<ul class="tree">${node(eq.root)}</ul></div>
+    ${autres.length ? `<div><h2>Autres vues</h2><ul class="tree">${autres.map(node).join('')}</ul></div>` : ''}
     <div><h2>${esc(eq.labels?.documents || 'Schémas et listes')}</h2><ul class="tree">${docs}</ul></div>
     <div><h2>${eq.docWord === 'catalogue' ? 'Catalogue' : 'Manuel'}</h2><ul class="tree">
       <li><button type="button" class="node ${cur === 'controle' ? 'cur' : ''}" data-go="controle"><span class="sheet">QC</span><span class="t">Contrôle des listes</span><span class="n">${errors ? `<span class="alert">${errors}</span> / ` : ''}${eq.issues.length}</span></button></li>
@@ -1115,6 +1125,17 @@ function renderPanel() {
   const sys = isAsm ? systemOf(eq, src.id) : null;
   // Une longueur ou un volume (« 315 IN » de câble) ne compte pas comme 315 pièces
   const qtyTotal = src.parts.reduce((n, r) => n + (typeof r.qty === 'number' && !r.uom ? r.qty : 0), 0);
+  // Schéma ou notice sans liste de pièces : ses pages à ouvrir, pas un tableau vide sous un filtre.
+  if (!isAsm && !src.parts.length) {
+    panel.innerHTML = `
+      <div class="phead">
+        <h1>${esc(src.titleFr)}</h1>
+        <span class="sub">${sub.map(esc).join(' · ')}</span>
+        <p class="sub">Pas de liste de pièces ici : ${list.length > 1 ? `${list.length} pages à lire. Touchez une page` : 'une page à lire. Touchez-la'} pour l'agrandir.</p>
+      </div>
+      <div class="tablewrap"><ul class="tree docpages">${list.map((s) => `<li><button type="button" class="node" data-page="${esc(s)}"><span class="sheet">${badge(s)}</span><span class="t">${esc(eq.sheetTitles[s] || `Page ${badge(s)}`)}</span></button></li>`).join('')}</ul></div>`;
+    return;
+  }
   const toCheck = src.parts.filter((r) => r.flags.some((f) => f.level === 'error')).length;
   panel.innerHTML = `
     <div class="phead">
