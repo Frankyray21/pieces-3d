@@ -526,7 +526,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   scene.add(contre);
   // lampe de la vue « Couronne » (posée dès le départ, éteinte ailleurs : le nombre de lumières ne change jamais) : la
   // face de coupe regarde le fond du trou, le soleil ne l'éclaire pas
-  const lampeFace = new THREE.DirectionalLight(0xfff6ea, 0);
+  const lampeFace = new THREE.DirectionalLight(0xf2f6ff, 0);
   lampeFace.position.set(5, 2.2, 3);
   scene.add(lampeFace);
   // ombres (pas en qualité basse) : la carte suit ce que la caméra regarde (suivreOmbre) ; carte allongée (2 n × n/2, au

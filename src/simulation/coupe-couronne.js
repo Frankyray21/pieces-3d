@@ -147,7 +147,7 @@ vec3 courCristal( float t ) { return mix( vec3( 0.23, 0.215, 0.15 ), vec3( 0.80,
       cS = cP.y; cRg = cRE;
     }
     // grain de la poudre frittée, et larges nuages
-    vec3 cMat = mix( vec3( 0.112, 0.108, 0.104 ), vec3( 0.090, 0.087, 0.084 ), cPasse );
+    vec3 cMat = mix( vec3( 0.106, 0.108, 0.109 ), vec3( 0.085, 0.087, 0.088 ), cPasse );
     if ( uCourRole < 0.5 ) cMat = vec3( 0.070, 0.070, 0.071 );
     cMat *= 1.0 + 0.55 * ( cB.r - 0.5 ) * ( 1.0 - smoothstep( 0.00012, 0.0004, cPx ) ) + 0.30 * ( cG.r - 0.5 );
     float cRug = 0.56 + 0.3 * ( cB.g - 0.5 ) + 0.1 * cPasse;
@@ -225,7 +225,7 @@ vec3 courCristal( float t ) { return mix( vec3( 0.23, 0.215, 0.15 ), vec3( 0.80,
       float eclat = smoothstep( 0.30, 0.42, use * ( 0.62 + 0.9 * ( cG.r - 0.25 ) ) + 0.10 * ( cB.r - 0.5 ) );
       float ray = smoothstep( 0.70, 0.80, eraf ) * smoothstep( 0.42, 0.62, cG.b );
       float peint = ( 1.0 - smoothstep( -0.05, 0.25, -dot( cN, cEr ) ) ) * step( 0.5, dot( cN, cEr ) + 0.35 ) * eclat * ( 1.0 - 0.85 * ray );
-      diffuseColor.rgb = mix( acier * ( 1.0 + 0.45 * tour ), diffuseColor.rgb * ( 0.80 + 0.34 * ( cG.g - 0.5 ) ), peint );
+      diffuseColor.rgb = mix( acier * ( 1.0 + 0.45 * tour ), diffuseColor.rgb * ( 0.82 + 0.14 * ( cG.g - 0.5 ) ), peint );
       metalnessFactor = mix( 0.92, metalnessFactor, peint );
       roughnessFactor = mix( 0.36 + 0.2 * tour, roughnessFactor + 0.08, peint );
       #ifdef USE_CLEARCOAT
@@ -300,7 +300,7 @@ vec3 courCristal( float t ) { return mix( vec3( 0.23, 0.215, 0.15 ), vec3( 0.80,
   }
 
   /** Cotes de la couronne (couronne-detail.js affinerBas : rayons, haut du corps), pour la matière. */
-  let fentes = [];
+  let fentes = [], tourne = false;
   function cotes(c) { if (c) { uCotes.value.set(c.rI, c.rE, c.bit1, 0); fentes = c.fentes; } }
 
   // bruit 64 × 64, raccordé aux bords : r grain doux (somme de deux octaves lissées), g rugosité, b phase des traces,
@@ -350,8 +350,7 @@ vec3 courCristal( float t ) { return mix( vec3( 0.23, 0.215, 0.15 ), vec3( 0.80,
   function maj(etat) {
     uVue.value = etat.bit || 0;
     // fente de l'arrache-carotte tournée vers l'œil : devant quand il est entier, au fond quand il est ouvert
-    const y = etat.fente ? Math.PI : 0;
-    for (const m of fentes) if (m.rotation.y !== y) m.rotation.y = y;
+    if (tourne !== !!etat.fente) { tourne = !!etat.fente; for (const m of fentes) m.rotateY(Math.PI); } // (demi-tour autour de l'axe de la pièce)
   }
 
   function liberer() {
