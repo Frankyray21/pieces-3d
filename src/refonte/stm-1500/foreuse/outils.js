@@ -224,6 +224,14 @@ export function coude(t, axis = 'y', pos = [0, 0, 0], tour = 0, mat = 'zinc') {
 }
 /** Point de départ (mm) d'un boyau sur un coude, repère du coude : [avance, hauteur]. */
 export const boutCoude = (t) => { const D = (t / 16) * po + 7; return [D * 1.0, D * 1.1]; };
+/** Bouchon femelle JIC vissé sur un raccord mâle auquel le manuel ne donne pas de boyau. q : { p (mm), d }, là où prendrait l'écrou. */
+export function capuchon(t, q, mat = 'zinc') {
+  const D = (t / 16) * po + 7, o = memo(`capuchon${t}_${mat}`, () => [S.nut(D * 1.25 * k, D * 0.62 * k, mat, { pos: [0, D * 0.25 * k, 0] }), S.lathe([[0, D * 0.5 * k], [D * 0.56 * k, D * 0.5 * k], [D * 0.52 * k, D * 0.72 * k], [D * 0.42 * k, D * 0.8 * k], [0, D * 0.8 * k]], mat, { seg: 18 })]);
+  const g = new THREE.Group(); g.add(o); g.position.set(...q.p.map((v) => v * k)); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...q.d).normalize());
+  return g;
+}
+/** Prise (mm, repère de l'assemblage) d'un coude posé par coude(). */
+export const priseCoude = (o, t) => { const q = boutCoude(t), a = ((o.userData.tour || 0) * Math.PI) / 180; return prise(o, [q[0] * Math.cos(a), q[1], -q[0] * Math.sin(a)], [Math.cos(a), 0, -Math.sin(a)]); };
 /** Coude dont la sortie regarde vers dir (l'angle autour de l'axe est calculé). */
 export function coudeVers(t, axis, pos, dir, mat = 'zinc') {
   const o = coude(t, axis, pos, 0, mat), a = new THREE.Vector3(0, 1, 0).applyQuaternion(o.quaternion), d0 = new THREE.Vector3(1, 0, 0).applyQuaternion(o.quaternion);

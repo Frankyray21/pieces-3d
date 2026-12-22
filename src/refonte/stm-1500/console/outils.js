@@ -207,6 +207,22 @@ export const nez = (n, bout, d) => ({ p: bout.map((c, i) => c - d[i] * LJic(n) *
 export function queue(r, L, mat = 'zinc') {
   return lathe([[0, -L], ...thread(r * 0.965, -L, -0.001, { r1: r, pitch: 0.0021, maxTurns: 6 }), [0, -0.001]], mat, { seg: 20 });
 }
+/** Bouchon femelle JIC vissé sur un bout mâle auquel le manuel ne donne pas de boyau. q : prise rendue par nez(). */
+export function capuchon(q, mat = 'zinc') {
+  const r = rJic(q.n), L = LJic(q.n);
+  return vers(fondre(six(r * 2.5, 0, L * 0.92, mat), lathe([[0, L * 0.9], [r * 1.02, L * 0.9], [r * 0.94, L * 1.1], [r * 0.8, L * 1.16], [0, L * 1.16]], mat, { seg: 20 })), q.p, q.d);
+}
+/** Réduction femelle JIC → mâle JIC n sur la prise q ; rend l'objet et sa nouvelle prise. */
+export function reduit(q, n, mat = 'zinc') {
+  const r = rJic(q.n), h = LJic(q.n) * 0.95, r2 = rJic(n), H = h + r * 0.55;
+  return { o: vers(fondre(six(r * 2.5, 0, h, mat), lathe([[0, h * 0.98], [r * 1.08, h * 0.98], [r2 * 1.35, H], [0, H]], mat, { seg: 24 }), boutJic(n, H, mat)), q.p, q.d), q: nez(n, q.p.map((c, i) => c + q.d[i] * (H + LJic(n))), q.d) };
+}
+/** Té à écrou tournant vissé sur la prise q : sorties mâles haut (dans l'axe) et cote (vers dir). */
+export function teTournant(q, dir, mat = 'zinc') {
+  const n = q.n, r = rJic(n), h = LJic(n) * 0.95, a = r * 1.22, y = h + a, o = fondre(six(r * 2.5, 0, h, mat), cyl(r * 0.95, a * 0.6, mat, { pos: [0, h + a * 0.2, 0] }), box(a * 1.86, a * 1.9, a * 1.86, mat, { r: a * 0.28, pos: [0, y, 0] }), boutJic(n, y + a * 0.94, mat), pose(boutJic(n, a * 0.92, mat), [0, y, 0], [PI / 2, 0, 0]));
+  const D = new THREE.Vector3(...dir).addScaledVector(new THREE.Vector3(...q.d), -new THREE.Vector3(...dir).dot(new THREE.Vector3(...q.d))).normalize().toArray(), au = (u, v) => q.p.map((c, i) => c + q.d[i] * u + D[i] * v);
+  return { o: base(o, q.p, q.d, D), haut: nez(n, au(y + a * 0.94 + LJic(n), 0), q.d), cote: nez(n, au(y, a * 0.92 + LJic(n)), D) };
+}
 /** Adaptateur droit : queue en −Y dans l'orifice (face à y = 0), six-pans, bout JIC en +Y. */
 export function droit(n, { bas = n, npt = false, mat = 'zinc' } = {}) {
   const rb = npt ? rNpt(bas) : rJic(bas), r = Math.max(rb, rJic(n)), h = r * 0.62 + 0.003;

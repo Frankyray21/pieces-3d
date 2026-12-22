@@ -78,7 +78,8 @@ export function P072(api, opts = {}) {
   for (const [x, z] of TAMPONS) t.push(ring(0.176, RB, 0.012, R, { pos: [x, y1 + 0.006, z], seg: 64 }), S.weldRing(0.1775, 0.005, R, { pos: [x, y1 + 0.001, z] }));
   for (const [x, z] of [...FILTRES, ...PLATINES]) t.push(at(extrude(arrondi(-0.07, -0.07, 0.07, 0.07, 0.008), 0.012, R, { holes: [[0, 0, 0.056]] }), [x, y1 + 0.006, z], [PI / 2, 0, 0]));
   // Bossages de vidange et d'aspiration sous la cuve.
-  const S3 = [0.3425, 0.255], S15 = [[0.3425, 0.03, 0.3], [0.3425, -0.135, PI], [0.2, -0.3, PI / 2]], S1 = [0.44, -0.3];
+  // Places mesurées sur la petite vue du réservoir complet (page 3.6) ; S15 : aspirations 34A et 34B, puis la vanne bouchée.
+  const G = -PI / 2, S3 = [0.385, 0.22], S15 = [[0.429, -0.19, G], [0.293, -0.294, G], [0.293, -0.178, G]], S1 = [0.402, -0.36];
   for (const [x, z, r] of [[...S3, 0.056], ...S15.map(([x, z]) => [x, z, 0.033]), [...S1, 0.025]]) t.push(ring(r, r * 0.7, 0.01, R, { pos: [x, Y0 - 0.005, z] }), S.weldRing(r, 0.004, R, { pos: [x, Y0 - 0.001, z] }));
   api.part('10', fondre(t), [0, 0, 0]);
 
@@ -128,7 +129,7 @@ export function P072(api, opts = {}) {
     api.part('14', at(vanne(24, 0.1, a, i === 2), [x, b - 0.026, z]), [0, -0.17, 0]);
     if (i < 2) api.part('19', at(cannele(24, 0.095), [x, b - 0.11, z]), [0, -0.26, 0]);
   });
-  api.part('15', at(fondre(at(mamelon(16, 0.036, true), [0, 0.004, 0]), at(vanne(16, 0.078, 0, true), [0, -0.022, 0])), [S1[0], b, S1[1]]), [0, -0.17, 0]);
+  api.part('15', at(fondre(at(mamelon(16, 0.036, true), [0, 0.004, 0]), at(vanne(16, 0.078, G, true), [0, -0.022, 0])), [S1[0], b, S1[1]]), [0, -0.17, 0]);
   // Niveau-thermomètre au bout de la cuve.
   api.part('23', at(fondre(box(0.03, 0.17, 0.009, 'zinc', { pos: [0, 0, 0.0045], r: 0.002 }), [-1, 1].map((s) => box(0.034, 0.03, 0.017, 'plastic', { pos: [0, s * 0.082, 0.0085], r: 0.003 })), [-1, 1].map((s) => at(pose(six(0.014, 0, 0.005), [0, 0, 0], [PI / 2, 0, 0]), [0, s * 0.082, 0.017])),
     at(plaque('thermo', arrondi(-0.0105, -0.064, 0.0105, 0.064, 0.002), 0.003, 0xf0efe8, (x) => { x.strokeStyle = '#c4231f'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(6, 116); x.lineTo(6, 58); x.stroke(); for (let i = 0; i < 12; i++) { x.fillStyle = '#222'; x.fillRect(9, 12 + i * 9, i % 2 ? 3 : 5.5, 0.6); } txt(x, '°C', 16, 7, 5); }, { rivets: [], px: 6, rough: 0.15 }), [0, 0, 0.0095])), [LX, Y0 + 0.24, -0.385], [0, PI / 2, 0]), [0.14, 0, 0]);

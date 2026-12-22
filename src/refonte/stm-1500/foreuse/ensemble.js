@@ -30,7 +30,7 @@ export const foreuse = (api, { incl = 0 } = {}) => {
   t('11', api.sub('P018'), [0, 0.8, 0]);
   t('9', api.sub('P048', { enPlace: true }), [0, 1.25, 0]);
   t('20', api.sub('P029', { enPlace: true }), [0.5, 1.25, 0]);
-  t('17', api.sub('P021'), [0.35, 0.2, 0.55]);
+  t('17', api.sub('P021', { enPlace: true }), [0.35, 0.2, 0.55]);
   garde.push(t('12', api.sub('P019', { qui: 'relevage', A: [-432, 683], B: [1480, 682] }), [0.35, 0.1, 0.75]));
   t('19', api.sub('P023'), [0, 0.6, -0.6]);
   const B = incl ? tourne([-328, 575], incl) : [-328, 575];
@@ -96,7 +96,7 @@ export const ensemble = (api) => {
   });
   { // Troisième pression, au haut de la console : le boyau passe par-dessus les trois autres.
     const A = G.an('PRESSION_3'), B = C.an('PRESSION_3');
-    mene('PRESSION_3', A, B, RAYON[12], { versA: dg(0.1, 0, 1), mou: 1.0, courbe: 14, boites: BATI,
+    mene('PRESSION_3', A, B, RAYON[12], { mou: 1.0, courbe: 14, boites: BATI,
       via: [g(0.75, 0.56, 0.36), g(0.85, 0.4, 0.52), g(0.92, 0.2, 0.64), g(1.14, 0.03, 0.66), g(1.6, 0.03, 0.54), [2.02, 0.03, -4.0], [2.02, 0.03, -3.3], [1.94, 0.12, -2.95], [1.76, 0.42, -2.6], [1.55, 0.82, -2.36], [1.36, 1.0, -2.4]],
       circuit: ['pression', 'Pression 3 : groupe → console', A.organe, cons('coupleur PRESSION 3')] });
   }

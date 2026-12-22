@@ -3,7 +3,7 @@
 // L'arrière de P078 suit les photos de vraies consoles (plaques crème, neuf traversées, boîte de jonction dehors).
 import * as S from '../../../viewer/shapes.js';
 import {
-  PI, nez, fondre, pose, base, vers, six, droit, coude, bouchon, orifice, cartouche, encre, txt, rond, cadre, fleche, sigle, plaque, arrondi, conges, boulon,
+  PI, nez, capuchon, fondre, pose, base, vers, six, droit, coude, bouchon, orifice, cartouche, encre, txt, rond, cadre, fleche, sigle, plaque, arrondi, conges, boulon,
   rondelle, repete, coupleur, vanneBkh, manette, visCreuse, rNpt, ALU, TOLE, BLOC, BLOC_ALU, BLOC_BLEU, POMPE, BOITE, LAITON, CREME, VOYANT,
 } from './outils.js';
 import { uni, blocSecurite, sds150, sd25, blocSynchro, swh, blocEau, blocAvance } from './blocs.js';
@@ -145,6 +145,7 @@ export function P079(api, opts = {}) {
     p('9', at(base(coude(16, { mat: LAITON }), [0, 0, 0], [0, s, 0], [0, 0, -1]), [wx, wy + s * 0.05, wz]), [0.16, s * 0.05, 0]);
     p('2', at(vanneEau(), [wx + 0.002, wy + s * 0.089, wz - 0.108]), [0.16, s * 0.05, -0.12]);
     p('6', at(pose(droit(16), [0, 0, 0], [-PI / 2, 0, 0]), [wx + 0.002, wy + s * 0.089, wz - 0.159]), [0.16, s * 0.05, -0.2]);
+    if (c && s < 0) api.add(capuchon(nez(16, [wx + 0.002, wy - 0.089, wz - 0.159 - droit(16).userData.bout], [0, 0, -1]))); // sortie d'eau du bas : aucun boyau au manuel
     p('3', at(pose(bouchon(12, { mat: 'zinc' }), [0, 0, 0], [PI / 2, 0, 0]), [wx, wy + s * 0.02, wz + 0.0375]), [0.16, 0, 0.07]);
   }
   p('7', at(pose(droit(16, { mat: LAITON }), [0, 0, 0], [-PI / 2, 0, 0]), [wx - 0.002, wy, wz - 0.0375]), [0.16, 0, -0.04]);

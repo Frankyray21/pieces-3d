@@ -1,5 +1,5 @@
 // Tête UM-012-100UG (2.1, 2.2), raccords (2.3), mandrin Boyles H, serre-tiges 12HH, émerillon (1.16).
-import { S, THREE, k, po, tXY, tYZ, tXZ, bx, cy, tu, to, rr, arc, oblong, cord, cordR, ps, gr, souder, memo, vis, visCHC, frein, rond, ecr, beta, zerk, jic, marquer, coude, coudeVers, te, prise, prisesTe, logoUM } from './outils.js';
+import { S, THREE, k, po, tXY, tYZ, tXZ, bx, cy, tu, to, rr, arc, oblong, cord, cordR, ps, gr, souder, memo, vis, visCHC, frein, rond, ecr, beta, zerk, jic, marquer, coude, coudeVers, te, prise, prisesTe, capuchon, logoUM } from './outils.js';
 import { etiquette } from '../pose-boyau.js';
 import { gaine } from '../../_commun/raccords.js';
 import { withFinish } from '../../../viewer/materials.js';
@@ -365,7 +365,8 @@ export const raccords = (api, { seul = false } = {}) => {
   h('27', p14, libre([-86, 1444, -381], [0, 1, 0]), [[X - 14, 1590, -401], [50, 1612, -397], [-30, 1585, -390], [-74, 1530, -384]], [0, E * 1.6, 0]);
   h('25', eReg, pa[0], [[-10, 1502, -310]], [0, E * 1.2, 0]);
   // Vers les paliers.
-  p('3', coudeVers(6, 'x', [80, 1396, -30], [0, 0.9, 0.3]), [0.1, 0, 0]);
+  const e3 = p('3', coudeVers(6, 'x', [80, 1396, -30], [0, 0.9, 0.3]), [0.1, 0, 0]);
+  if (seul) api.add(capuchon(6, e3)); // la page 2.3 ne donne pas de boyau à ce coude
   const e25 = p('4', coudeVers(6, 'y', [38, 1417, -30], [-0.3, 0, -0.95]), [0, 0.06, 0]);
   h('29', pb[0], e25, [[-22, 1482, -166], [12, 1462, -126]], [0, E, 0.04]);
   const j1 = gr([jic(6, 'y')], [-222, Y + 126, -34], [0, 0, 38]); api.part('1', j1, [-0.06, 0.04, 0], { noLabel: true });

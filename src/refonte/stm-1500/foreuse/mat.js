@@ -1,6 +1,6 @@
 // Mât : poutre et accessoires (1.3), base du serre-tiges (1.4), pivot (1.5), guide de tiges (1.6), poulie (1.7), table
 // de la tête (1.8), vérin d'avance (1.11), vérin supérieur (1.12), arrêt à câble (1.13.x), réglage de l'œil (1.15).
-import { S, THREE, k, po, tXY, tYZ, tXZ, bx, cy, tu, to, hX, hZ, rr, arc, oblong, cord, cordR, ps, gr, mz, souder, memo, vis, frein, rond, ecr, ecrFrein, ecrEmbase, beta, oeil, zerk, jic, marquer, coude, boyau } from './outils.js';
+import { S, THREE, k, po, tXY, tYZ, tXZ, bx, cy, tu, to, hX, hZ, rr, arc, oblong, cord, cordR, ps, gr, mz, souder, memo, vis, frein, rond, ecr, ecrFrein, ecrEmbase, beta, oeil, zerk, jic, hJic, marquer, coude, boyau, capuchon, priseCoude } from './outils.js';
 import { etiquette } from '../pose-boyau.js';
 
 const R = 'red';
@@ -301,7 +301,7 @@ export const table = (api) => {
 };
 
 // ------------------------------------------------------------------ vérin d'avance à deux étages (page 1.11)
-export const verinAvance = (api) => {
+export const verinAvance = (api, { enPlace = false } = {}) => {
   const y = YV, C = 80; // milieu du fût principal = bloc de la table
   const T = (prof, mat, seg = 40) => to('x', prof, y, 0, mat, seg);
   // Fût principal : tube, bossages, tourillons à rotule, orifices.
@@ -334,7 +334,8 @@ export const verinAvance = (api) => {
     api.part('4', gr([memo('ecr128', () => S.nut(0.076, 0.038, 'zinc', { axis: 'x' }))], [f0 + s0 * 19, y, 0]), [d < 0 ? -1.0 : 1.9, 0, 0], n);
     api.part('3', gr([memo('ecr127', () => S.nut(0.07, 0.02, 'zinc', { axis: 'x' }))], [f0 + s0 * 49, y, 0]), [d < 0 ? -1.08 : 2.0, 0, 0], n);
     api.part('5', gr([bagueGSM()], [d < 0 ? -648 : 2246, y, 0], [0, 0, d < 0 ? 90 : -90]), [d < 0 ? -0.96 : 1.82, 0, 0], n);
-    api.part('13', coude(12, s0 < 0 ? '-x' : 'x', [d < 0 ? -700 : 2330, y, 0], 180), [d < 0 ? -1.15 : 2.1, 0, 0], n);
+    const bout = api.part('13', coude(12, s0 < 0 ? '-x' : 'x', [d < 0 ? -700 : 2330, y, 0], 180), [d < 0 ? -1.15 : 2.1, 0, 0], n);
+    if (enPlace) api.add(capuchon(12, priseCoude(bout, 12))); // la page 1.11 ne dit pas ce que ces deux orifices reçoivent
     api.part('13', marquer(coude(12, '-z', [C + d * 200, y, -92], 90), d < 0 ? 'AVANCE_A' : 'AVANCE_B', 12), [0, 0.05, -0.25], { noLabel: true });
     // Bouchons, vis de blocage, rotules.
     api.part('6', cy('y', 15, y + 84, y + 92, C + d * 13, 0, 'blackOxide', 6), [d * 0.05, 0.2, 0], n);
@@ -416,6 +417,7 @@ export const arretCable = (api, { sansPlaque = false } = {}) => {
   const yb = YC - 31;
   api.part('7', souder(tXZ([[X + 70, -404], [X + 284, -404], [X + 284, -300], [X + 200, -300], [X + 200, -326], [X + 176, -326], [X + 176, -300], [X + 70, -300]], yb - 6, yb, 'grey', [[X + 90, -390, 5], [X + 264, -390, 5]]), bx(X + 78, X + 98, 752, yb - 6, -404, -396, 'grey', 1), bx(X + 256, X + 276, 752, yb - 6, -404, -396, 'grey', 1), bx(X + 78, X + 276, 744, 752, -404, -238, 'grey', 1.5), tXZ([[X + 78, -245], [X + 276, -245], [X + 276, -234], [X + 78, -234]], 744, 780, 'grey'), [100, 250].map((d) => vis(0.375, 1, '-z', [X + d, 766, -245]))), [0, -0.15, -0.1]);
   api.part('8', jic(12, 'x', [X + 284, yb - 28, -370]), [0.15, -0.1, -0.1]);
+  if (sansPlaque) api.add(capuchon(12, { p: [X + 284 + hJic(12), yb - 28, -370], d: [1, 0, 0] })); // les fils vont à la boîte BJ-08 (page 1.13.1), absente de la liste 1.1
   api.add(souder(bx(X + 276, X + 284, yb - 48, yb - 5, -396, -344, 'grey', 1)));
   if (!sansPlaque) api.part('6', plaqueCable(), [-0.2, 0, -0.1]);
   return { view: { dir: [0.5, 0.45, -1.1] } };

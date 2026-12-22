@@ -3,7 +3,7 @@
 // +Z : côté refroidisseurs ; −Z : porte et coffret électrique.
 import * as THREE from 'three';
 import * as S from '../../../viewer/shapes.js';
-import { PI, fondre, pose, base, vers, six, droit, coude, bouchon, orifice, encre, txt, sigle, plaque, arrondi, conges, boulon, rondelle, ecrou, ecrouFrein, visCreuse, etrier, repete, imprime, bobine, ficheDin, rond, cadre, BLOC_ALU, LAITON, URETHANE, COFFRET, BOITE, POMPE, VOYANT, nez } from './outils.js';
+import { PI, fondre, pose, base, vers, six, droit, coude, bouchon, orifice, encre, txt, sigle, plaque, arrondi, conges, boulon, rondelle, ecrou, ecrouFrein, visCreuse, etrier, repete, imprime, bobine, ficheDin, rond, cadre, BLOC_ALU, LAITON, URETHANE, COFFRET, BOITE, POMPE, VOYANT, nez, capuchon, reduit, teTournant } from './outils.js';
 import { boyauxGroupe } from './boyaux-groupe.js';
 import { Y0 } from './reservoir.js';
 import { AXE } from './moteur.js';
@@ -183,7 +183,7 @@ export function P068(api) {
   const GM = api.sub('P069'), RE = api.sub('P072'), q = {}; // q : prises nommées du groupe
   p('29', at(GM, [0, 0.175, 0]), [-0.6, 0.25, 0.9]);
   p('1', at(RE, [0.4875, 0.83 - Y0, 0]), [0, 1.1, 0]);
-  for (const o of [GM, RE]) for (const [n, a] of Object.entries(o.userData.view.anchors)) if (a.n) q[n] = { p: a.p.map((c, i) => c + o.position.getComponent(i)), d: a.d };
+  for (const o of [GM, RE]) for (const [n, a] of Object.entries(o.userData.view.anchors)) if (a.n) q[n] = { p: a.p.map((c, i) => c + o.position.getComponent(i)), d: a.d, n: a.n };
   p('38', at(api.sub('P071', { enPlace: true }), [0.76, 0.145 + 0.01, 0]), [0.2, 0, 0.8]);
 
   // Panneaux avant, axes et goupilles.
@@ -279,7 +279,7 @@ export function P068(api) {
   p('22', at(fondre(box(0.05, 0.062, 0.05, BLOC_ALU, { r: 0.0015 }), at(encre('gai', 0.03, 0.012, (x) => txt(x, 'GAI', 15, 6.5, 9)), [0, 0.008, 0.0252]),
     pose(fondre(six(0.0222, 0, 0.014), at(bobine(0.0185, 0.05), [0, 0.014, 0], [0, PI, 0]), S.gear(0.0135, 0.015, 8, 0.012, 'plastic', { axis: 'y', pos: [0, 0.071, 0] }), at(pose(ficheDin(), [0, 0, 0], [PI / 2, 0, 0]), [0, 0.034, -0.031].map((v, i) => (i === 2 ? 0.03 : v)))), [0.0, -0.031, 0], [PI, 0, 0])), [vx + 0.075, vy, vz]), [0.12, 0, 0.75]);
   p('23', at(droit(6), [vx + 0.075, vy + 0.031, vz]), [0.12, 0.08, 0.75]);
-  p('23', at(pose(droit(6), [0, 0, 0], [PI / 2, 0, 0]), [vx + 0.075, vy - 0.012, vz + 0.025]), [0.12, 0, 0.85]);
+  p('23', at(pose(droit(6), [0, 0, 0], [0, 0, -PI / 2]), [vx + 0.1, vy - 0.012, vz - 0.004]), [0.2, 0, 0.75]); // le long du réservoir : le montant est devant
   // Coude tournant 6500-06-06 : tourné vers l'intérieur, le boyau du collecteur monte devant.
   p('24', at(coude(6), [vx + 0.075, vy + 0.031 + 0.0215, vz], [0, PI, 0]), [0.12, 0.15, 0.75]);
 
@@ -289,15 +289,22 @@ export function P068(api) {
     C601H: sortieZ(8, 0.207, { bas: 12 }), C601B: sortieZ(8, 0.131, { bas: 12 }), C602: sortieZ(12, 0.055),
     C603: nez(16, [hx, 0.952 + droit(16).userData.bout, hz], [0, 1, 0]), C611: nez(8, [hx, 0.69 - droit(8, { bas: 16 }).userData.bout, hz], [0, -1, 0]),
     V_PILOTE: nez(6, [vx + 0.075, vy + 0.0525 + b6[1], vz - b6[2]], [0, 0, -1]),
+    V_LS: nez(6, [vx + 0.1 + droit(6).userData.bout, vy - 0.012, vz - 0.004], [1, 0, 0]), MAIN: nez(8, [mx, my + 0.21 + droit(8, { npt: true }).userData.bout, mz], [0, 1, 0]),
     REFROID_E: { p: [rx + 0.165, 0.75, rz - 0.01], d: [0, -1, 0] }, REFROID_S: { p: [rx - 0.165, 0.75, rz - 0.01], d: [0, -1, 0] },
   });
+  // Filtre 7A : la réduction reçoit le boyau de la pompe à main. Pompe 3 (K) : le schéma prend la pression de la vanne 36 sur son
+  // refoulement ; té et réduction supposés. Bouchés : refoulement de la pompe N (coupleur bleu 12, vers le bloc 66 de la pompe à eau)
+  // et LS de la pompe A11 (coupleur vert) ; leurs coupleurs ne sont pas repérés au dos de la console.
+  const red = reduit(q.FILTRE_2, 8), te = teTournant(q.K_REFOULEMENT, [0.1, 0, 1]), prise = reduit(te.haut, 6);
+  Object.assign(q, { FILTRE_7A: red.q, K_PRISE: prise.q });
+  for (const o of [red.o, te.o, prise.o, capuchon(q.N_REFOULEMENT), capuchon(q.A11_LS)]) api.add(o);
   for (const o of boyauxGroupe(q)) api.add(o);
 
   // Départs vers la console, aux raccords mêmes (schéma de la page 4.14). male : la pièce porte déjà son raccord (raccord sans
   // adaptateur) ; organe : texte de l'outil « Circuits ».
   const A = {
     PRESSION: { ...q.A11_REFOULEMENT, r: 0.0205, male: true, organe: 'Groupe : refoulement de la pompe A11VO130 (coude à bride 449-74446-20)' },
-    PRESSION_3: { ...q.K_REFOULEMENT, r: 0.0165, male: true, organe: 'Groupe : refoulement de la pompe A10VO45K (coude à bride SF-COD61-16)' },
+    PRESSION_3: { ...te.cote, r: 0.0165, male: true, organe: 'Groupe : refoulement de la pompe A10VO45K (coude à bride SF-COD61-16, té supposé)' },
     RETOUR: { ...q.REFROID_E, r: 0.0285, male: false, organe: 'Groupe : refroidisseurs AB-1202 (repère 8 du schéma)' },
     DRAIN: { ...q.C611, r: 0.0125, male: true, organe: 'Groupe : collecteur de retour UM-064-600PP (611P)' },
   };
