@@ -4,6 +4,7 @@
 //
 //   vrai(nom, base, params, fini, reglages, v) : matière en cache. Réglages v :
 //     f        fréquence des plages (1/m), sens [x, y, z] étirement du brossage (petit = le long de l'axe), brosse force
+//     fil      [x, y, z] étirement des plages (petit = longues dans ce sens) ; [1, 1, 1] : rondes
 //     grain    relief fin (pente), fg sa fréquence (1/m)
 //     marbre   part de la seconde teinte (couleur2), mêlée au grain ; mat : écart de rugosité
 //     arete    largeur de l'arête frottée (m), nu : couleur découverte, nuMetal, nuRug
@@ -49,7 +50,8 @@ if ( gl_FrontFacing ) {
   float vPx = max( length( fwidth( sP ) ), 1e-6 );
   vec3 vQ = sP + vec3( 3.17, 5.31, 1.73 );
   float vVif = ( 1.0 - max( max( vPatVif.x, vPatVif.y ), vPatVif.z ) ) * 0.02, vCre = ( 1.0 - max( max( vPatCreux.x, vPatCreux.y ), vPatCreux.z ) ) * 0.02;
-  float n1 = vF( vQ, uVA.x, vPx ), n2 = vF( vQ + 1.7, uVA.x * 6.3, vPx );
+  vec3 vM = vQ * uVE.xyz; // plages étirées dans le sens du laminage
+  float n1 = vF( vM, uVA.x, vPx ), n2 = vF( vM + 1.7, uVA.x * 6.3, vPx );
   float kG = 1.0 - smoothstep( 0.25, 0.9, uVA.z * vPx );
   vec4 g1 = vNd( vQ * uVA.z ), g2 = vNd( vRot * vQ * uVA.z * 2.3 );
   float n3 = mix( 0.5, 0.6 * g1.w + 0.4 * g2.w, kG );
@@ -128,14 +130,14 @@ if ( gl_FrontFacing ) {
 `;
 
 const DEF = {
-  f: 22, sens: [1, 1, 1], brosse: 0, grain: 0.05, fg: 1500, marbre: 0, couleur2: 0x777777, mat: 0.3, arete: 0.0003, nu: 0x8f8c87, nuMetal: 0.8, nuRug: 0.42,
+  f: 22, sens: [1, 1, 1], fil: [1, 1, 1], brosse: 0, grain: 0.05, fg: 1500, marbre: 0, couleur2: 0x777777, mat: 0.3, arete: 0.0003, nu: 0x8f8c87, nuMetal: 0.8, nuRug: 0.42,
   rouille: 0, eclats: 0, raies: 0.2, salete: 0.5, terre: 0x6d6456, poussiere: 0.1, boue: 0xa98a57, lieux: [],
 };
 function uniformes(p) {
   const v4 = (...a) => ({ value: new THREE.Vector4(...a) }), c = (x) => ({ value: new THREE.Color(x) });
   const L = Array.from({ length: N }, (_, i) => p.lieux[i]);
   return {
-    uVA: v4(p.f, p.grain, p.fg, p.marbre), uVB: v4(p.brosse, p.mat, p.arete, p.nuMetal), uVC: v4(p.rouille, p.eclats, p.raies, p.nuRug), uVD: v4(p.salete, p.poussiere, 0, 0), uVE: v4(0, 0, 0, 0),
+    uVA: v4(p.f, p.grain, p.fg, p.marbre), uVB: v4(p.brosse, p.mat, p.arete, p.nuMetal), uVC: v4(p.rouille, p.eclats, p.raies, p.nuRug), uVD: v4(p.salete, p.poussiere, 0, 0), uVE: v4(...p.fil, 0),
     uVSens: { value: new THREE.Vector3(...p.sens) }, uVCoul2: c(p.couleur2), uVNu: c(p.nu), uVTerre: c(p.terre), uVBoue: c(p.boue),
     uVLc: { value: L.map((l) => (l ? new THREE.Vector4(...l.c, l.r) : new THREE.Vector4(0, 0, 0, 0))) },
     uVLk: { value: L.map((l) => (l ? new THREE.Vector4(...(l.k || [1, 1, 1]), l.t || 0) : new THREE.Vector4(0, 0, 0, 0))) },
