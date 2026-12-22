@@ -9,7 +9,7 @@
 // Retour : fermer.
 import * as THREE from 'three';
 import { buildProcedural } from '../../../viewer/assembly.js';
-import modeles, { poser, ANGLE, VOLET } from '../../../models/carte-forage-dd/index.js';
+import modeles, { poser, ANGLE, VOLET } from '../../../refonte/carte-forage-dd/index.js';
 
 const doux = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));

@@ -172,7 +172,7 @@
   "P093": "Contrôleur SECFOR CAT3 (8)",
   "P094": "Contrôleur SECFOR CAT3 (9)",
   "P095": "Schéma du panneau 600 V 125 HP",
-  "P096": "Contrôleur SECFOR CAT3 — couverture"
+  "P096": "Schéma hydraulique STM-1500-2 (page 4.14)"
  },
  "root": "P002",
  "assemblies": {
@@ -6543,8 +6543,7 @@
     "P091",
     "P092",
     "P093",
-    "P094",
-    "P096"
+    "P094"
    ],
    "columns": [
     "ref",
@@ -6560,6 +6559,21 @@
    "titleFr": "Schéma du panneau de commande 600 V, 125 HP",
    "sheets": [
     "P095"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": []
+  },
+  {
+   "id": "P096",
+   "title": "Hydraulic schematic STM-1500-2",
+   "titleFr": "Schéma hydraulique STM-1500-2 (page 4.14)",
+   "sheets": [
+    "P096"
    ],
    "columns": [
     "ref",

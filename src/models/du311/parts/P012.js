@@ -93,6 +93,7 @@ export default function P012(api) {
     return { p, q, r, d: [d.x, d.y + 0.05, d.z] };
   };
   const place = (ref, key, u, kind, tail, spin) => {
+    if (globalThis.CUISSON_DU311) return; // les tracés se calculent sans leurs sangles
     const { p, q, r, d } = onHose(key, u, spin);
     const s = strap(r, kind, tail);
     s.position.copy(p);

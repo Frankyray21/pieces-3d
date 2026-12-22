@@ -31,7 +31,9 @@ const quality = Number(value('--quality')) || 1;
 // --from P064 : seulement les assemblages à partir de cette page (ordre des numéros).
 const from = value('--from');
 // Repères en double dans une liste : la 3D de la première ligne suffit (voir src/data/equipment.js).
-const { default: builders } = await import(`../src/models/${eq}/index.js`);
+// Modèle refait à neuf (src/refonte/<eq>/) s'il existe ; --ancien : celui de src/models/.
+const refait = !flag('--ancien') && existsSync(new URL(`../src/refonte/${eq}/index.js`, import.meta.url));
+const { default: builders } = await import(`../src/${refait ? 'refonte' : 'models'}/${eq}/index.js`);
 if (builders.preload) await builders.preload();
 const data = JSON.parse(readFileSync(new URL(`../public/equipment/${eq}/data.json`, import.meta.url), 'utf8'));
 const only = args;
@@ -43,7 +45,7 @@ let failed = false;
 // (même pas encore inscrit dans parts/index.js) remplace le builder du même
 // numéro, pour les assemblages contrôlés et tous leurs sous-assemblages.
 const partsDir = new URL(`../src/models/${eq}/parts/`, import.meta.url);
-if (existsSync(partsDir)) {
+if (!refait && existsSync(partsDir)) {
   const want = new Set();
   const walk = (id) => {
     if (want.has(id) || !data.assemblies[id]) return;
@@ -145,14 +147,31 @@ for (const [id, asm] of Object.entries(data.assemblies)) {
     const b = new THREE.Box3().setFromObject(p);
     if (!Number.isFinite(b.min.x) || !Number.isFinite(b.max.y)) nan.push(p.userData.partRef);
   });
+  // Place de repos : le visualiseur remet chaque pièce d'un assemblage à userData.basePos, posée à la fin de sa
+  // construction (Viewer._restPos). Une pièce de sous-assemblage déplacée ensuite sans mettre basePos à jour s'affiche
+  // donc ailleurs que dans ce modèle (boyaux à côté de leurs raccords, par exemple).
+  const ailleurs = new Map();
+  model.root.traverse((node) => {
+    if (!node.userData.isAssembly) return;
+    for (const p of node.userData.parts || []) {
+      const q = p.userData?.basePos;
+      if (!q || !p.parent?.userData.isAssembly) continue;
+      const mm = Math.hypot(q.x - p.position.x, q.y - p.position.y, q.z - p.position.z) * 1000;
+      if (mm < 0.1) continue;
+      const nom = [];
+      for (let o = p; o; o = o.parent) if (o.userData.partRef) nom.unshift(o.userData.partRef);
+      ailleurs.set(nom.join('/'), Math.max(mm, ailleurs.get(nom.join('/')) || 0));
+    }
+  });
   const s = stats(model.root);
   const size = new THREE.Box3().setFromObject(model.root).getSize(new THREE.Vector3());
   const heavy = maxTris < Infinity && stats(model.root, true).tris > maxTris;
-  const ok = !missing.length && !extra.length && !nan.length && !qtyOff.length && !heavy;
+  const ok = !missing.length && !extra.length && !nan.length && !ailleurs.size && !qtyOff.length && !heavy;
   if (!ok) failed = true;
   console.log(`${ok ? '✓' : '✕'} ${id} : ${model.parts.length} objets, ${s.meshes} maillages, ${s.tris.toLocaleString('fr-CA')} triangles, ` +
     `taille ${size.x.toFixed(2)} × ${size.y.toFixed(2)} × ${size.z.toFixed(2)} m` +
     `${missing.length ? ` — SANS 3D : ${missing.join(', ')}` : ''}${extra.length ? ` — repères inconnus : ${extra.join(', ')}` : ''}${nan.length ? ` — boîtes invalides : ${nan.join(', ')}` : ''}` +
+    `${ailleurs.size ? ` — affichées ailleurs (basePos) : ${[...ailleurs].map(([k, mm]) => `${k} (${mm.toFixed(0)} mm)`).join(', ')}` : ''}` +
     `${qtyOff.length ? ` — quantités : ${qtyOff.join(', ')}` : ''}${heavy ? ` — plus de ${maxTris.toLocaleString('fr-CA')} triangles` : ''}`);
 }
 process.exit(failed ? 1 : 0);

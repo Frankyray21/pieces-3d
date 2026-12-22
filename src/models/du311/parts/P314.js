@@ -56,6 +56,9 @@ const RB = I(3.25); // rayon des bols
 
 export const INTAKE314 = { valveFace: LV };
 
+/** Trois départs -24 de la croix (coudes 29, 29, 25), dans le repère de P314 : remplis à chaque construction, lus par P274. */
+export const DEPARTS314 = [];
+
 export default function P314(api) {
   const { S } = api;
   const { box, cyl, lathe, tube, ring, merged, at, group } = S;
@@ -341,7 +344,7 @@ export default function P314(api) {
   hpts.push(add(sB, d, I(1.2)));
   P('15', group(
     tube(hpts, RH, 'hose', { ends: 'none', radial: 24, seg: 70, tension: 0.3 }),
-    merged([O(hoseEnd(), pA, NX, Y), O(hoseEnd(), pB, d.map((x) => -x), Z)], 'zinc'),
+    merged([O(hoseEnd(), pA, X, Y), O(hoseEnd(), pB, d.map((x) => -x), Z)], 'zinc'),
   ), [0.22, 0.12, 0]);
 
   // 42 — mamelon 3 × 7 ; 38 — coude 45° ; 42 — mamelon 3 × 7 ; 37 — croix.
@@ -361,13 +364,18 @@ export default function P314(api) {
   const hh36 = hh8;
   const outs = [
     [X, Y, '29', null],
-    [Z, X, '29', null],
+    [Z, Y, '29', null],
     [NZ, Y, '25', 45],
   ];
+  DEPARTS314.length = 0;
   for (const [dir, br, ref, ang] of outs) {
     const pf = add(c37, dir, A37);
     P('36', O(ACC.hexBushing(S, 48, 24), pf, dir, br), add([0.62, -0.26, 0], dir, 0.06));
-    P(ref, O(ACC.elbow(S, { a: 24, b: 24, angle: ang || 90 }), add(pf, dir, hh36), dir, br), add([0.62, -0.26, 0], dir, 0.12));
+    const el = ACC.elbow(S, { a: 24, b: 24, angle: ang || 90 }), base = add(pf, dir, hh36);
+    P(ref, O(el, base, dir, br), add([0.62, -0.26, 0], dir, 0.12));
+    // Cône JIC de sortie : bout [x, y] du coude (x selon br, y selon dir), direction ; l'écrou se pose à l'épaulement.
+    const [ox, oy] = el.userData.out, [dx, dy] = el.userData.dir, L = 0.036;
+    DEPARTS314.push({ p: add(add(base, br, ox - dx * L), dir, oy - dy * L), d: dir.map((v, i) => v * dy + br[i] * dx) });
   }
 
   return { view: { dir: [0.35, 0.45, 1.2] } };

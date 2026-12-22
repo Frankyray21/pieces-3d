@@ -105,3 +105,9 @@ body.vitrine-seul #stage { --tools-bottom: var(--vitrine-bas, 56px) !important; 
   /* avec un accès du registre en plus, le nom garde toute la première ligne et les boutons passent dessous */
   .vitrine-barre:has(.vitrine-modele, .vitrine-reelles, .vitrine-vue) .vitrine-nom { flex-basis: calc(100% - 52px); }
 }
+/* téléphone : la mention « fait par Opus 5.6 » passe sous le nom, qui garde toute la première ligne */
+@media (max-width: 700px) {
+  .vitrine-barre:has(.mention-opus) { flex-wrap: wrap; }
+  .vitrine-barre .mention-opus { order: 9; margin-right: auto; }
+  .vitrine-barre:has(.mention-opus) .vitrine-nom { flex: 1 1 45%; }
+}

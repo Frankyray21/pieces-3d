@@ -20,6 +20,8 @@ export const RES3848 = {
   plaque: { x0: -0.38, x1: 0.38, y0: -0.065, y1: 0.76, t: 0.012 },
   // Trous des 8 vis 1/2 de fixation au cadre (x, y) dans la plaque en C.
   trous: [[-0.345, 0.65], [-0.345, 0.72], [0.345, 0.65], [0.345, 0.72], [-0.33, -0.03], [-0.25, -0.03], [0.25, -0.03], [0.33, -0.03]],
+  // Bossage de la face extérieure (x, y, zin de sa face) où P079 visse la sonde de température (raccord 2216-8-12, qui coiffe le bouchon).
+  sonde: [-0.155, 0.32, 0.374],
 };
 
 /** Forme de secours du réservoir (pour P155) : caisson à pan coupé, plaque en C, filtre et reniflard. */

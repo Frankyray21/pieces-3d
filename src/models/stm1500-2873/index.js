@@ -2,7 +2,7 @@ import base from '../stm-1500/index.js';
 import { foreusePosee, DEG } from '../stm-1500/pose.js';
 import { UP } from '../stm-1500/rig.js';
 import { vueEnsembleUnite, DISPOSITION_TYPE } from '../stm-1500/ensemble-unite.js';
-import { viaRotationGaine, boyauxDeLaTete } from '../stm-1500/boyaux-photo.js';
+import { viaRotationGaine, tenirPlaque, boyauxDeLaTete } from '../stm-1500/boyaux-photo.js';
 import { consoleSystem2873 } from './console-system.js';
 import { groupe2873 } from './groupe.js';
 import { avecPine } from './pine.js';
@@ -65,7 +65,7 @@ const tigeRouillee = () => { if (!TIGE) { TIGE = mat('rodRust').clone(); TIGE.na
 function P002(api) {
   return vueEnsembleUnite(api, {
     // Faisceau de rotation (photos de l'arrière gauche) : quitte la tête vers l'arrière et pend du côté de la poutre.
-    rotation: { via: viaRotationGaine(TETE) },
+    rotation: { via: viaRotationGaine(TETE), tenir: (i) => tenirPlaque(i) },
     ajouts: boyauxDeLaTete(TETE),
     // Contrôleur de sécurité « CONSOLE SYSTEM » de Machines Roger sur le dessus des commandes (photo 60920).
     console: consoleSystem2873(api),
@@ -73,8 +73,9 @@ function P002(api) {
     groupe: groupe2873(api),
     // Groupe hydraulique tourné bout pour bout à sa place du modèle de type : la porte de la boîte électrique fait
     // face à la console (François, 16 décembre : « le power pack n'est pas du bon bord »).
-    // Les boyaux du groupe longent son flanc +Z (côté opposé à la porte) jusqu'au bout −X, où ils rejoignent leur tracé.
-    groupeTour: (i) => [[1.45, 0.045, 0.85 + 0.07 * i], [-1.5, 0.045, 0.85 + 0.07 * i], [-2.05, 0.045, 0.3 - 0.05 * i]],
+    // Les boyaux du groupe longent son flanc +Z (côté opposé à la porte) depuis le bout le plus proche de la console et
+    // montent droit à leur raccord ; aucun ne fait le tour du groupe.
+    groupeTour: (i, via) => { const [x] = via[5], [, y, z] = via[4]; return [[1.5, y, z + 0.08], [x + 0.62, y, z], [x + 0.14, y, z], ...via.slice(5)]; },
     disposition: { ...DISPOSITION_TYPE, groupe: { ...DISPOSITION_TYPE.groupe, yaw: DISPOSITION_TYPE.groupe.yaw + Math.PI } },
     salete: 0.8, // machine plus propre que les autres
     plancher: [

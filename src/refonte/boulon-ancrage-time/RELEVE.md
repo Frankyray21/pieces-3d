@@ -1,0 +1,8 @@
+# Boulon d'ancrage TIME 83-52, NW/L 5 pi : relevé
+- **Publié** : numéro et désignation « ANCHOR BOLT NW/L 5' ». Aucune cote de détail, aucun plan.
+- **Relevé en proportion sur la photo (P01), chiffres de la page P02** : nez lisse Ø 65 × 39 mm, filet Ø 68 × 133 mm à 18 spires, portée claire de 35 × 71 mm, bout
+  sombre Ø 26 × 98 mm.
+- **Lu sur la photo agrandie** : la portée claire a des faces planes et des arêtes droites. Modélisée à six pans (35 mm sur
+  plats) ; le nombre de pans est **supposé**. Bout du corps arrondi, bout de tige chanfreiné.
+- **Supposé** : 5 pi hors tout ; corps Ø 69,9 mm (tige N câble) ; profondeur du filet (2,1 mm) et son sens (à droite) ; plein à l'intérieur.
+- **Réserve** : une seule photo pour quatorze boulons ; elle montre un boulon plus court que le NW/L 5 pi.

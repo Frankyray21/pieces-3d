@@ -26,6 +26,7 @@
 
 import { body, flex } from '../layout.js';
 import { IN, u, L, AC, G, SLIDE, frame, hexPrism, hhcs, nordLock, nptPlug, grease18, g2m } from './_slide.js';
+import { arrondi, V3 } from './_boyaux.js';
 
 export default function P196(api) {
   const { THREE, S } = api;
@@ -81,39 +82,37 @@ export default function P196(api) {
   // Point : position, normale sortante, corps ; chemin intermédiaire (points, corps).
   const D = SLIDE.dump, PV = SLIDE.pivot;
   const cheekOut = D.z + 1.0 * IN + 0.003 + 1.25 * IN; // face extérieure de la joue extérieure (P180)
-  const back = (y, z) => g2m([G.colRear - 0.05, y, z]); // derrière le cadre
   const lines = [];
-  // Faisceau : les flexibles descendent le long de la face arrière de la colonne +Z, puis
-  // suivent l'arrière des blocs bas jusqu'à leur côté ; ceux du chariot longent la tôle
-  // arrière à mi-hauteur et passent par sa fenêtre.
-  const run = (y, z) => [back(y, z), 'tilt'];
+  // Faisceau : L1 à L6 sortent du bloc vers l'arrière, descendent en nappe derrière la colonne +Z
+  // (deux rangs), puis celles du côté −Z traversent derrière les blocs bas ; L7 à L10 passent par la
+  // fenêtre de la tôle arrière. Bras `a` des coudes dégagés des tôles, courbes de 8 rayons.
+  const Q = Math.SQRT1_2, xd = (i) => xb - 0.085 - 0.01 * Math.floor(i / 2), zd = (i) => zb + (i % 2 ? 0.006 : -0.006);
+  const nappe = (i, y) => [[xd(i), y, zd(i)], 'tilt'];
+  const T3 = (l) => l.map((q) => [q, 'tilt']);
   for (const s of [-1, 1]) {
-    const zs = s > 0 ? [0.72] : [0.72, 0.2, -0.3, -0.62];
-    // L1 / L2 — œils de fond des vérins de basculement (châssis avant)
-    lines.push({ ref: s < 0 ? 'L1' : 'L2', i: s < 0 ? 0 : 1, p: [D.a[0], D.a[1] + 0.055, s * cheekOut], n: [0, 0, s], b: 'front',
-      via: [...zs.map((z) => run(-0.42, z)), run(-0.47, s * 0.55), [[2.72, 1.02, s * 0.52], 'front'], [[2.42, 0.78, s * 0.51], 'front']] });
+    const bas = (y) => (s > 0 ? [] : [[2.69, y, 0.56], [2.69, y, -0.5]]);
+    // L1 / L2 — œils de fond des vérins de basculement (châssis avant) : elles passent du cadre au châssis près
+    // du pivot, entrent dans le longeron par son bout avant et le suivent à l'intérieur jusqu'à l'œil
+    lines.push({ ref: s < 0 ? 'L1' : 'L2', i: s < 0 ? 0 : 1, p: [D.a[0], D.a[1] + 0.055, s * cheekOut], n: [0, 0, s], a: [0.92, 0.39, 0], b: 'front',
+      via: [nappe(s < 0 ? 0 : 1, 1.385), ...T3(s < 0 ? [[2.69, 1.385, 0.56], [2.69, 1.385, -0.46]] : [[2.69, 1.385, 0.46]]), [[2.735, 1.31, s * 0.49], 'tilt'],
+        ...[[2.828, 1.2, 0.505], [2.835, 1.0, 0.512], [2.79, 0.92, 0.515], [2.66, 0.845, 0.515], [2.4, 0.712, 0.503]].map(([x, y, z]) => [[x, y, s * z], 'front'])] });
     // L3 / L5 — paliers de l'arbre (châssis avant)
-    lines.push({ ref: s < 0 ? 'L3' : 'L5', i: s < 0 ? 2 : 4, p: [PV.x, PV.y + 0.07, s * (0.62 - 0.047)], n: [0, 0, -s], b: 'front', e45: s > 0,
-      via: [...zs.map((z) => run(-0.36, z)), run(-0.46, s * 0.52), [[2.84, 1.16, s * 0.5], 'front']] });
+    lines.push({ ref: s < 0 ? 'L3' : 'L5', i: s < 0 ? 2 : 4, p: [PV.x, PV.y + 0.07, s * (0.62 - 0.047)], n: [0, 0, -s], a: [-Q, Q, 0], b: 'front', e45: s > 0,
+      via: [nappe(s < 0 ? 2 : 4, s < 0 ? 1.4 : 1.5), ...T3(bas(1.4)), [s < 0 ? [2.748, 1.48, -0.625] : [2.755, 1.45, 0.65], 'tilt']] });
     // L4 / L6 — œils de tige des vérins de basculement (blocs bas du cadre)
-    lines.push({ ref: s < 0 ? 'L4' : 'L6', i: s < 0 ? 3 : 5, p: [D.b[0] - 0.03, D.b[1] + 0.07, s * 0.552], n: [0, 0, s], b: 'tilt', e45: s > 0,
-      via: [...zs.map((z) => run(-0.28, z)), run(-0.24, s * 0.6)] });
+    lines.push({ ref: s < 0 ? 'L4' : 'L6', i: s < 0 ? 3 : 5, p: [D.b[0] - 0.03, D.b[1] + 0.07, s * 0.552], n: [0, 0, s], a: [-1, 0, 0], b: 'tilt', e45: s > 0,
+      via: [nappe(s < 0 ? 3 : 5, s < 0 ? 1.415 : 1.53), ...T3(bas(1.415)), [[2.725, 1.49, s * 0.59], 'tilt']] });
   }
   // L7 à L10 — dos des bossages des plaques (chariot) : par la fenêtre de la tôle arrière
   for (const [ref, i, sy, s] of [['L7', 6, 1, 1], ['L8', 7, -1, 1], ['L9', 8, -1, -1], ['L10', 9, 1, -1]]) {
-    const yr = 0.05 + (i - 6) * 0.015;
-    const zs = s > 0 ? [0.68, 0.42] : [0.68, 0.0, -0.42];
-    lines.push({ ref, i, p: g2m([G.barX - G.bossR - 0.003, sy * G.barY, s * 0.25]), n: [-1, 0, 0], b: 'shift',
-      via: [...zs.map((z) => run(yr, z)), [g2m([-0.3, 0.12 * sy, s * 0.4]), ['tilt', 'shift', 0.5]], [g2m([-0.05, 0.27 * sy, s * 0.37]), 'shift']] });
+    lines.push({ ref, i, p: g2m([G.barX - G.bossR - 0.003, sy * G.barY, s * 0.25]), n: [-1, 0, 0], a: [0, -sy, 0], b: 'shift',
+      via: [[[2.645, outY(i), 0.725], 'tilt'], [s > 0 ? [2.735, 1.865, 0.4] : sy > 0 ? [2.9, 1.95, -0.29] : [2.795, 1.805, -0.385], 'tilt']] });
   }
   for (const ln of lines) {
     const B = (o) => body(ln.b, o);
-    // coude 45° éventuel puis coude 90° sur le point ; bras vers le chemin du flexible
+    // coude 45° éventuel puis coude 90° sur le point ; bras selon `a`
     let tip = ln.p;
-    const toward = ln.via[ln.via.length - 1][0].map((v, k) => v - ln.p[k]);
-    const d = toward.map((v, k) => v - ln.n[k] * (toward[0] * ln.n[0] + toward[1] * ln.n[1] + toward[2] * ln.n[2]));
-    const dl = Math.hypot(...d) || 1;
-    const a = d.map((v) => v / dl);
+    const { a } = ln;
     if (ln.e45) {
       P('4', B(pose(elbow(45), ln.p, ln.n, a)), ln.n.map((v) => v * 0.1));
       tip = ln.p.map((v, k) => v + ln.n[k] * u(0.6) + a[k] * u(0.25));
@@ -121,9 +120,23 @@ export default function P196(api) {
     P('5', B(pose(elbow(90), tip, ln.n, a)), ln.n.map((v) => v * 0.14));
     const end = tip.map((v, k) => v + ln.n[k] * u(0.42) + a[k] * u(0.75));
     const start = [xb - BW - u(0.62), outY(ln.i), zb + 0.004 * (ln.i % 2 ? 1 : -1)];
-    const pts = [start, [start[0] - 0.03, start[1] - 0.01, start[2]], ...ln.via.map(([q]) => q), end];
-    const bodies = ['tilt', 'tilt', ...ln.via.map(([, b]) => b), ln.b];
-    P(ln.ref, flex(S, pts, bodies, 0.0045, 'hose', { seg: 64, radial: 8 }), [-0.1, 0, 0]);
+    const lead = ln.i < 6 ? [[xd(ln.i), start[1], zd(ln.i)], 'tilt'] : [[2.645, start[1], start[2]], 'tilt'];
+    const sommets = [[start, 'tilt'], lead, ...ln.via, [end.map((v, k) => v + a[k] * 0.045), ln.b], [end, ln.b]];
+    // corps de chaque point : celui du tronçon le plus proche. Entre le cadre et le chariot (glissement), il se
+    // mêle ; entre le cadre et le châssis (basculement), aucun point : la courbe s'y tend librement.
+    const V = sommets.map(([q]) => V3(q)), pts = [], bodies = [];
+    for (const q of arrondi(V, 0.038, 0.028)) {
+      let m = null;
+      for (let k = 0; k < V.length - 1; k++) {
+        const e = V[k + 1].clone().sub(V[k]), f = Math.min(1, Math.max(0, q.clone().sub(V[k]).dot(e) / e.lengthSq())), d = V[k].clone().addScaledVector(e, f).distanceTo(q);
+        if (!m || d < m.d) m = { d, k, f, l: e.length() };
+      }
+      const b0 = sommets[m.k][1], b1 = sommets[m.k + 1][1], f = b0 === b1 || m.f * m.l < 0.045 ? 0 : (1 - m.f) * m.l < 0.045 ? 1 : m.f;
+      if (f > 0 && f < 1 && b1 !== 'shift') continue;
+      pts.push(q.toArray());
+      bodies.push(f === 0 ? b0 : f === 1 ? b1 : [b0, b1, +f.toFixed(2)]);
+    }
+    P(ln.ref, flex(S, pts, bodies, 0.0045, 'hose', { seg: Math.min(130, pts.length * 3), radial: 8 }), [-0.1, 0, 0]);
   }
   return { view: { dir: [-1, 0.6, 0.9] } };
 }

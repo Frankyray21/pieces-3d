@@ -11,6 +11,7 @@
 // (parts/_boyaux.js), branchés sur les orifices de GROUPE_ORIFICES.
 import { GP, slab, arc, rect, faisceau, ventilateur, poignee, charniere } from './_groupes.js';
 import { IN } from '../layout.js';
+import { boyauBranche } from '../../stm-1500/boyaux-machine.js';
 
 const { x1, z1, H, t, tr, rb, base } = GP;
 const XA = GP.xa, ZA = GP.za;
@@ -222,7 +223,13 @@ export default function P007(api) {
   // ------------------------------------------------------------------ 5 — Valve directionnelle M4-12-3
   // Distributeur monobloc à trois sections et leviers, sur le dessus du réservoir côté −Z (page 8) ; les leviers
   // sortent par l'ouverture entre le hood filtreur et le hood diesel (P008).
-  api.part('5', at(S.valveBank(VALVE.n, { sw: VALVE.sw, h: VALVE.h, d: VALVE.d }), VALVE.pos, [0, Math.PI, 0]), [0.6, 0.7, 0]);
+  // Leviers au bout des tiroirs (côté +Z), pas au-dessus des orifices de travail, où sont vissés les boyaux.
+  const leviers = Array.from({ length: VALVE.n }, (_, i) => {
+    const x = (i - (VALVE.n - 1) / 2) * VALVE.sw, z = -VALVE.d / 2;
+    return group(at(box(0.024, 0.05, 0.036, 'darkSteel', { r: 0.003 }), [x, 0.024, z - 0.016]), at(cyl(0.007, 0.03, 'steel', { axis: 'x', seg: 12 }), [x, 0.036, z - 0.026]),
+      S.rod([x, 0.03, z - 0.026], [x, 0.158, z - 0.056], 0.006, 'steel', 12), at(S.ball(0.0145, 'black'), [x, 0.165, z - 0.0575]));
+  });
+  api.part('5', at(group(S.valveBank(VALVE.n, { sw: VALVE.sw, h: VALVE.h, d: VALVE.d, levers: false }), ...leviers), VALVE.pos, [0, Math.PI, 0]), [0.6, 0.7, 0]);
 
   // ------------------------------------------------------------------ 6 — Pompe de transfert FR-152 (Fill-Rite)
   // Pompe 12 V à engrenages : moteur rond, corps de pompe, interrupteur à levier, sortie coudée et pistolet
@@ -234,10 +241,10 @@ export default function P007(api) {
     at(cyl(0.048, 0.004, 'black', { axis: 'x', seg: 28 }), [fp[0] - 0.097, rt + 0.07, fp[2]]),
     at(box(0.07, 0.11, 0.11, 'blackCast', { r: 0.012 }), [fp[0] + 0.09, rt + 0.065, fp[2]]),
     at(box(0.025, 0.04, 0.02, 'black', { r: 0.004 }), [fp[0] - 0.02, rt + 0.135, fp[2]]),
-    at(fitting(0.03, 0.05, 'steel', { elbow: true }), [fp[0] + 0.09, rt + 0.125, fp[2]]),
-    tube([[fp[0] + 0.09, rt + 0.155, fp[2] - 0.03], [fp[0] + 0.105, rt + 0.16, fp[2] - 0.058], [fp[0] + 0.08, rt + 0.125, fp[2] - 0.085], [fp[0] + 0.02, rt + 0.102, fp[2] - 0.125], [fp[0] - 0.06, rt + 0.1, fp[2] - 0.15]], 0.011, 'hose'),
-    at(box(0.14, 0.03, 0.03, 'black', { r: 0.008 }), [fp[0] - 0.12, rt + 0.1, fp[2] - 0.15]),
-    at(cyl(0.008, 0.08, 'steel', { axis: 'x', seg: 12 }), [fp[0] - 0.22, rt + 0.1, fp[2] - 0.15]),
+    // Flexible : coude tournant vissé sur la sortie de la pompe, passage sous le longeron du haut, embout vissé dans le pistolet.
+    boyauBranche({ p: [fp[0] + 0.09, rt + 0.065, fp[2] - 0.055], d: [0, 0, -1], vers: [-1, 0, -1], adapt: true }, { p: [fp[0] - 0.08, rt + 0.1, fp[2] - 0.15], d: [1, 0, 0], adapt: true }, 0.0095),
+    at(box(0.14, 0.03, 0.03, 'black', { r: 0.008 }), [fp[0] - 0.15, rt + 0.1, fp[2] - 0.15]),
+    at(cyl(0.008, 0.08, 'steel', { axis: 'x', seg: 12 }), [fp[0] - 0.25, rt + 0.1, fp[2] - 0.15]),
   ), [0.8, 0.9, -0.2]);
 
   // ------------------------------------------------------------------ 4 — Transformateur DX5000QHU (5 kVA)

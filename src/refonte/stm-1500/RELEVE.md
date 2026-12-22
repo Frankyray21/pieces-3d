@@ -1,0 +1,63 @@
+# STM-1500, foreuse : relevé (équipe stm)
+
+Repère de P010 : mm, x = 0 au milieu des poteaux du traîneau, y = 0 au sol, z = 0 dans le plan médian ; pied vers −x, treuil vers +x,
+côté hydraulique vers −z. Tous les sous-assemblages (sauf treuil, malaxeur, pompe, roue, plateforme) sont construits dans ce repère.
+É = cote écrite au manuel, M = mesurée sur la vue du manuel à l'échelle, S = supposée.
+
+| Objet | Cote | Source |
+|---|---|---|
+| Axe de la broche | y 1 235 (48,6 po) | É, p. 1.01 |
+| Vue de côté à 0° | 3,267 mm par pixel sur la page 1.01 | M, calée sur l'axe de broche et la longueur du traîneau |
+| Pivot avant du support | (−482, 597) ; arrière (482, 597) | M, p. 1.01 / 1.1 |
+| Encombrement à 45° vers le bas | 4 288 × 4 361 | É, p. 1.01 ; le modèle tourne le support autour de (−482, 597) |
+| Vérin de bascule | base (0, 168), œil de tige (−328, 575), z ±465 | M, p. 1.01 |
+| Vérin de relevage HBU 2536 | axe de (−432, 683) à (1 480, 682) ; course 914 (36 po) | course É, axe relevé de ~20 pour dégager le tube de 3 po |
+| Vérin d'avance | axe y 852, deux tiges de 2 po | M, p. 1.11 |
+| Jambes + attelage | attelage serré à x ≈ 1 872 sous la poutre ; ~1 960 entre axes | M, p. 1.01 (45°) ; réglage S |
+| Treuil : bâti | 813 long ; capot relevé 642 haut, 1 055 long capot baissé ; 427 / 530 de part et d'autre de l'axe | É, p. 8.0 |
+| Treuil : tambour, vis-mère | axe (546, 245) ; vis à 400 de l'axe ; flasques Ø 500 | M, p. 8.0 |
+| Treuil dans le traîneau | décalage (1 172, 57) entre les patins | M, p. 1.01 |
+| Malaxeur | 17 × 12 ½ × 13 ⅞ po | É, p. du malaxeur |
+| Pompe à eau 435 | proportions de la vue éclatée | M ; détails de fonderie S |
+| Raccords de la tête | tracé de la page 2.3 ; longueurs de boyau listées | É pour la liste, M pour le tracé |
+
+## Couleurs
+- Traîneau et treuil noirs, poutre / support / tête rouges, boyaux de graissage de la tête blancs : photos de vraies machines.
+- Le manuel montre le treuil en bleu : les photos l'emportent. Plaque d'extrémité de poutre bleue : manuel.
+
+## Boyaux
+Branchements d'après le schéma hydraulique de la page 4.14 (`pages/P096.webp`), le seul du manuel ; les raccords sont ceux des listes.
+
+| Ligne | Trajet | Source |
+|---|---|---|
+| Pression 16 (bleu) | pompe 4 (A11VO130) → console, PRESSION | schéma |
+| Pression 12 (gris) | pompe 3 (A10VO45K) → console, PRESSION 3 | schéma |
+| Vanne de démarrage 36 | entre la pression et le LS de la pompe 3 | schéma ; té, réduction et place de l'orifice LS supposés |
+| Aspirations | vanne 34A → pompe 2 (N), 34B → pompe 3 (K), 35 (3 po) → pompe 4 | schéma ; places des vannes : petite vue de la page 3.6 ; sens des coudes : page 3.2 ; orifices de la pompe N : page 3.3 |
+| Retour et drains | console → refroidisseurs 8 → filtre 7B ; pompes et console → collecteur 43A → réservoir | schéma et liste 3.5 |
+| Pompe à main | pompe 41 → clapet 42 → filtre 7A | schéma ; réduction 24 → 8 supposée |
+| Rotation A et B, avance A et B | console → moteur de la tête ; console → vérin d'avance | schéma |
+| Treuil, bascule, relevage | console → sélecteur 26A → treuil, ou par les deux robinets → sélecteur 26B → vérins de bascule et de relevage | schéma |
+| Mandrin | console → coude 2501-8-6 | schéma (vert 8) ; coupleur choisi supposé |
+| Eau | bloc à trois voies de la console → émerillon | listes 4.3 et 1.16 |
+| Graissage de la tête, de la table | treize boyaux de la page 2.3, deux de la page 1.8 | listes, tracé de la page 2.3 |
+
+- Tracés calculés une fois et rangés dans `traces.js` (boyau lourd entre deux raccords, obstacles et sol). Après un changement de bout, d'angle
+  ou de chemin : `node src/refonte/stm-1500/refaire-traces.mjs P068` (ou P078, P010, P002). Un tracé dont un bout a bougé de plus de 1,2 mm est
+  recalculé à l'ouverture de la vue : lent, mais juste.
+- Bouchés, faute de boyau au manuel ou de coupleur connu : refoulement de la pompe N (bleu 12, bloc 66 de la pompe à eau et du malaxeur), LS de
+  la pompe A11 (vert), sorties WATER PUMP, MUD MIX, SETUP 1 et 2 de la console, sortie d'eau du bas, coude 2501-06-04 du mandrin, bouts des
+  tiges du vérin d'avance, raccord 2404-12-12 du support de l'interrupteur.
+- Audit des raccords, deux faux défauts gardés : ROTATION A sur la tête (LIBRE : l'embout coudé à chaînette et le coude 290T sont plus longs que la
+  fenêtre de l'outil) ; câble coupé du coffret de sécurité dans P079 et P084 seules (la page 4.6 le dessine coupé).
+
+## Supposé
+- Chemin des boyaux, au sol comme sur la machine : aucune page ne le dessine. Écart entre la foreuse, la console et le groupe : non coté.
+- Bascule : les deux vérins en parallèle, tés sur le bloc du vérin droit (le schéma ne montre qu'une paire de lignes). Vannes des sélecteurs
+  à z ±226. INCL. A et WIRE LINE vers le sélecteur 26A, INCL. B vers le mandrin : le schéma donne des couleurs, pas ces étiquettes.
+- Boyaux du vérin d'avance sur les coudes du fût (page 1.11 : quatre coudes 6801-12-12, deux au fût, deux au bout des tiges).
+- Coudes orientables tournés pour laisser passer leur boyau : repère 8 de P072, 24 de P068, second 6400-6-6 de la vanne 36 (vers +X).
+- Drain 6400-12-12 de la pompe A11 sur le dessus ; la page 3.3 le montre plutôt sur le flanc de l'aspiration.
+- Pas faits, faute de document : boyau du serre-tiges, drain et pilotage du moteur de rotation, lignes LS vers la console, boyaux à l'intérieur
+  de la console, boîte BJ-08 de la page 1.13.1 et ses gaines (absente de la liste de la foreuse).
+- Câble enroulé sur le tambour : diamètre ¼ po, un seul rang visible.

@@ -63,6 +63,7 @@ export function P025(api, opts = {}) {
     at(box(0.004, 0.007, 0.002, 'yellow'), [cx - 0.024, Y, front - 0.0055]),
     at(box(0.007, 0.022, 0.002, 'plastic'), [cx + 0.044, Y, front - 0.0045]),
     at(box(0.004, 0.012, 0.002, 'green'), [cx + 0.044, Y, front - 0.0055]),
+    // Exception de l'audit des raccords : ce caoutchouc est le soufflet du levier, pas un bout de boyau.
     at(lathe(bellows, 'rubber', { axis: 'x', seg: 20 }), [SW.x1, Y, Z]),
     at(cyl(0.013, 0.012, 'steel', { axis: 'z', seg: 24 }), [SW.x1 + 0.036, Y, Z]),
     at(nut(0.013, 0.006, 'steel', { axis: 'z' }), [SW.x1 + 0.036, Y, Z - 0.009]),

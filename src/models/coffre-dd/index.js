@@ -10,6 +10,7 @@
 // d'après une photo du coffre (vers le bas du côté, à mi-profondeur), non cotée.
 // Repère : X largeur, Y vers le haut, +Z côté portes.
 
+import { MeshStandardMaterial, Texture, RepeatWrapping, SRGBColorSpace } from 'three';
 import { mat, withFinish } from '../../viewer/materials.js';
 import epiroc from '../epiroc-ith/index.js';
 import { reuse } from '../reuse.js';
@@ -30,7 +31,7 @@ const T = 0.125 * IN; // tôle : épaisseur non indiquée sur le dessin
 const RUN = D / 2 - ZT, RISE = H - YK;
 const TILT = Math.atan2(RUN, RISE); // inclinaison des portes par rapport à la verticale
 const L = Math.hypot(RUN, RISE); // hauteur des portes le long de la pente (38 5/8 po sur le dessin)
-const WI = W - 2 * T - 0.002; // largeur intérieure
+const WI = W - 2 * T - 0.006; // largeur intérieure
 const ZB = -D / 2 + T; // face intérieure du derrière
 const SH_D = 16 * IN, LIP = 4 * IN, DIV_H = 12 * IN; // tablettes : fond, devant, divisions
 const YA = H - DIV_H, YB = H - 2 * DIV_H; // dessus des tablettes du haut et du bas
@@ -47,6 +48,76 @@ ROUGE.roughness = 0.52;
 ROUGE.clearcoat = 0.45;
 ROUGE.clearcoatRoughness = 0.34;
 withFinish(ROUGE, 'paint', { fine: 0.03, wave: 0.035, cs: 1.15, rough: 0.35, tint: 0.16, env: 1.2 });
+
+// Saleté des grandes tôles debout (navigateur seulement) : rouge brossé, un peu inégal, film de poussière de roc et
+// éclaboussures de boue de plus en plus serrées vers le bas, quelques coulures. Le bas de l'image est au sol.
+const TUILE_X = 1.4, TUILE_Y = 1.5;
+let ROUGE_SALI = null;
+function rougeSali() {
+  if (ROUGE_SALI || typeof document === 'undefined') return ROUGE_SALI || ROUGE;
+  const w = 2048, h = 1536, toiles = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; });
+  const [x, q] = toiles.map((c) => c.getContext('2d'));
+  let a = 4243;
+  const r = () => (a = (a * 16807) % 2147483647) / 2147483647, Y = (m) => h * (1 - m / TUILE_Y);
+  x.fillStyle = '#a3231f'; x.fillRect(0, 0, w, h);
+  q.fillStyle = '#808080'; q.fillRect(0, 0, w, h);
+  /** Tache douce, répétée de l'autre côté de l'image pour que la tuile se raccorde. */
+  const tache = (cx, cy, rx, ry, t, al, rug = 0) => {
+    for (const d of cx < rx ? [0, w] : cx > w - rx ? [0, -w] : [0]) for (const [c, k, l] of rug ? [[x, t, al], [q, '232,232,232', al * rug]] : [[x, t, al]]) {
+      c.save(); c.translate(cx + d, cy); c.scale(1, ry / rx);
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(${k},${l})`); g.addColorStop(0.6, `rgba(${k},${l * 0.6})`); g.addColorStop(1, `rgba(${k},0)`);
+      c.fillStyle = g; c.fillRect(-rx, -rx, 2 * rx, 2 * rx); c.restore();
+    }
+  };
+  for (let i = 0; i < 90; i++) tache(r() * w, r() * h, 90 + 260 * r(), 60 + 160 * r(), r() < 0.5 ? '188,66,58' : '112,18,15', 0.05 + 0.09 * r());
+  // Film de poussière : dense au pied, éteint à un demi-mètre.
+  for (const [c, k, al] of [[x, '134,127,116', 0.5], [q, '225,225,225', 0.6]]) {
+    const g = c.createLinearGradient(0, Y(0.62), 0, Y(0.1));
+    g.addColorStop(0, `rgba(${k},0)`); g.addColorStop(0.55, `rgba(${k},${al * 0.16})`); g.addColorStop(0.85, `rgba(${k},${al * 0.5})`); g.addColorStop(1, `rgba(${k},${al})`);
+    c.fillStyle = g; c.fillRect(0, Y(0.62), w, h);
+  }
+  for (let i = 0; i < 110; i++) { const cx = r() * w, y0 = Y(0.25 + 1.2 * r()), l = h * (0.03 + 0.2 * r() ** 2), g = x.createLinearGradient(0, y0, 0, y0 + l); g.addColorStop(0, `rgba(168,150,138,${0.05 + 0.14 * r()})`); g.addColorStop(1, 'rgba(168,150,138,0)'); x.fillStyle = g; x.fillRect(cx, y0, 1.5 + 5 * r(), l); }
+  const BOUES = ['124,117,105', '106,99,88', '142,135,122'];
+  // Tubes de base, au ras du sol : presque tout le rouge est sous la boue séchée.
+  for (const [c, k, al] of [[x, '112,103,91', 0.5], [q, '232,232,232', 0.7]]) {
+    const g = c.createLinearGradient(0, Y(0.105), 0, Y(0.02));
+    g.addColorStop(0, `rgba(${k},0)`); g.addColorStop(0.35, `rgba(${k},${al * 0.6})`); g.addColorStop(1, `rgba(${k},${al})`);
+    c.fillStyle = g; c.fillRect(0, Y(0.105), w, h);
+  }
+  for (let i = 0; i < 260; i++) tache(r() * w, Y(0.09 * r()), 12 + 50 * r(), 6 + 20 * r(), BOUES[i % 3], 0.25 + 0.45 * r(), 1);
+  for (let i = 0; i < 420; i++) tache(r() * w, Y(0.1 + 0.075 * r() ** 1.6), 10 + 46 * r(), 6 + 22 * r(), BOUES[i % 3], 0.2 + 0.4 * r(), 1);
+  for (let i = 0; i < 6500; i++) {
+    const y = 0.1 - 0.13 * Math.log(1 - 0.985 * r()), cx = r() * w, d = 0.7 + 4.2 * r() ** 4 * (y < 0.35 ? 1 : 0.6), al = (0.25 + 0.55 * r()) * Math.min(1, 0.35 / y);
+    for (const [c, k] of [[x, BOUES[i % 3]], [q, '232,232,232']]) { c.fillStyle = `rgba(${k},${al})`; c.beginPath(); c.ellipse(cx, Y(y), d, d * (0.7 + 0.9 * r()), 0, 0, 7); c.fill(); }
+  }
+  for (let i = 0; i < 70; i++) { const cx = r() * w, cy = Y(0.2 + 1.2 * r()), l = 10 + 90 * r() ** 2, t = (r() - 0.5) * 1.6; x.strokeStyle = `rgba(206,120,108,${0.12 + 0.25 * r()})`; x.lineWidth = 0.7 + r(); x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + l * Math.cos(t), cy + l * Math.sin(t)); x.stroke(); }
+  const [map, rugueux] = toiles.map((c) => { const t = new Texture(c); t.wrapS = RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; return t; });
+  map.colorSpace = SRGBColorSpace;
+  ROUGE_SALI = ROUGE.clone();
+  Object.assign(ROUGE_SALI, { name: 'red', map, roughnessMap: rugueux, roughness: 1, clearcoat: 0.18 });
+  ROUGE_SALI.color.set(0xffffff);
+  return withFinish(ROUGE_SALI, 'paint', { fine: 0.03, wave: 0.035, cs: 1.15, rough: 0.2, tint: 0.1, env: 1.2 });
+}
+/** Pose l'image de saleté sur les tôles rouges de l'objet, d'après leur place dans le coffre. */
+function crotter(obj, THREE) {
+  if (typeof document === 'undefined') return obj;
+  obj.updateMatrixWorld(true);
+  const p = new THREE.Vector3(), n = new THREE.Vector3(), nm = new THREE.Matrix3();
+  obj.traverse((o) => {
+    if (!o.isMesh || o.material !== ROUGE) return;
+    const g = (o.geometry = o.geometry.clone()), P = g.attributes.position, N = g.attributes.normal, uv = new Float32Array(P.count * 2);
+    nm.getNormalMatrix(o.matrixWorld);
+    for (let i = 0; i < P.count; i++) {
+      p.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); n.fromBufferAttribute(N, i).applyMatrix3(nm);
+      const devant = Math.abs(n.z) >= Math.abs(n.x);
+      uv[2 * i] = (devant ? p.x : p.z) / TUILE_X + (devant ? (n.z > 0 ? 0 : 0.37) : n.x > 0 ? 0.19 : 0.71);
+      uv[2 * i + 1] = p.y / TUILE_Y;
+    }
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    o.material = rougeSali();
+  });
+  return obj;
+}
 
 /** Tôle à deux couches : rouge du côté de la normale (axe 0-2, signe), blanc de l'autre. */
 function panel(S, size, pos, axis, sign) {
@@ -131,16 +202,36 @@ export function doorFrame(THREE, s, angle) {
 
 const DW = W / 2 - 0.0015; // largeur d'une porte (24 po, jeu au joint)
 
-/** Porte : tôle de 24 × 39 po. */
-function door(S, s) {
-  const x = (-s * DW) / 2;
+const JEU = 0.004; // jeu autour des portes (photo), en haut et en bas ; un peu moins contre les côtés
+// Fond des joints : noir mat ; la trace d'émission le garde hors de l'usure automatique du site, qui le pâlirait.
+const OMBRE = new MeshStandardMaterial({ color: 0x0a0909, roughness: 1, emissive: 0x020101 });
+OMBRE.name = 'black';
+
+/** Porte : tôle de 24 × 39 po ; un liseré noir sous la tôle marque le jeu avec la caisse. */
+function door(S, s, fermee) {
+  const jx = 0.0025, x = (-s * (DW + jx)) / 2, w = DW - jx, h = L - 2 * JEU;
+  // Fond noir des jeux : à l'écran et porte fermée seulement. Ouverte, la porte n'a pas de joint (photo du coffre ouvert).
+  const noir = fermee && typeof document !== 'undefined', r = noir ? 0.03 : 0.004;
   const g = S.group(
-    S.box(DW, L, T / 2, ROUGE, { pos: [x, L / 2, (3 * T) / 4] }),
-    S.box(DW - 0.004, L - 0.004, T / 2, 'white', { pos: [x, L / 2, T / 4] }),
+    S.box(w, h, T / 2, ROUGE, { pos: [x, L / 2, (3 * T) / 4] }),
+    S.box(w - r, h - r, T / 2, 'white', { pos: [x, L / 2, T / 4] }),
   );
+  if (noir) {
+    for (const y of [0.0075, L - 0.0075]) g.add(S.box(DW - 0.002, 0.0145, 0.0011, OMBRE, { pos: [(-s * DW) / 2, y, 0.0009] }));
+    g.add(S.box(0.0145, L - 0.03, 0.0011, OMBRE, { pos: [-s * 0.0078, L / 2, 0.0009] }));
+  }
   // Couvre-joint : plat de 1 1/4 × 1/4 po soudé au bord de la porte droite, sur toute la hauteur, qui recouvre
   // l'autre porte (visible sur la photo du coffre fermé ; épaisseur supposée, sous la barre de verrouillage).
-  if (s > 0) g.add(S.box(1.25 * IN, L - 0.012, 0.24 * IN, ROUGE, { pos: [-W / 2 + 0.125 * IN, L / 2, T + 0.12 * IN], r: 0.002 }));
+  if (s > 0) {
+    const xc = -W / 2 + 0.125 * IN, l = L - 0.012, zc = T + 0.12 * IN;
+    g.add(S.box(1.25 * IN, l, 0.24 * IN, ROUGE, { pos: [xc, L / 2, zc], r: 0.002 }));
+    // Bord libre : ombre du jeu sur la porte gauche ; bord soudé : cordon par bouts de 3 po.
+    if (noir) {
+      g.add(S.box(0.0045, l, 0.0012, OMBRE, { pos: [xc - 0.625 * IN - 0.0012, L / 2, T + 0.0004] }));
+      for (const y of [0.0075, L - 0.0075]) g.add(S.box(0.05, 0.0145, 0.0011, OMBRE, { pos: [-W / 2, y, 0.0007] }));
+    }
+    for (let k = 0; k < 6; k++) { const y0 = 0.05 + (k * (l - 0.17)) / 5; g.add(S.weld([[xc + 0.625 * IN + 0.0012, y0, T + 0.0012], [xc + 0.625 * IN + 0.0012, y0 + 3 * IN, T + 0.0012]], 0.006, ROUGE)); }
+  }
   return g;
 }
 
@@ -412,7 +503,9 @@ function P04(api) {
 export function build(api, open, extras) {
   const S = api.S;
   const seen = new Set();
+  const SALES = new Set(['1', '3', '5', '6', '10']); // grandes tôles : saleté dessinée
   const put = (ref, obj, explode) => {
+    if (SALES.has(ref)) crotter(obj, api.THREE);
     api.part(ref, obj, explode, { noLabel: seen.has(ref) });
     seen.add(ref);
   };
@@ -448,7 +541,7 @@ export function build(api, open, extras) {
   for (const s of [-1, 1]) {
     const a = open[s < 0 ? 0 : 1];
     const dx = s * (0.3 + 0.3 * Math.sin(a));
-    put('6', onDoor(door(S, s), s, a), out(0.7, dx));
+    put('6', onDoor(door(S, s, !a), s, a), out(0.7, dx));
     put('13', onDoor(handle(S, s), s, a), out(1.0, dx));
     for (const y of [5 * IN, L - 5 * IN]) put('11', onDoor(hinge(S, s, y, a), s, 0), [s * 0.8, 0, 0]);
   }

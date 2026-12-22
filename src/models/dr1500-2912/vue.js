@@ -7,9 +7,8 @@
 import { Box3, Vector3 } from 'three';
 import { ROOT, ASSISE } from '../dr1500-u/layout.js';
 import { lettres } from '../dr1500-u/parts/ensemble-pieces.js';
-import { CABLE_PENDU } from '../dr1500-u/parts/P026.js';
 import { matricesPose } from '../dr1500-u/pose.js';
-import { boyaux } from '../dr1500-u/parts/_boyaux.js';
+import { boyaux, cableConsole } from '../dr1500-u/parts/_boyaux.js';
 import { U2912 } from '../dr1500-u/parts/_boyaux-tombes.js';
 import { plancherUnite } from '../unites/plancher.js';
 import { mat, withFinish } from '../../viewer/materials.js';
@@ -177,12 +176,12 @@ export default function P001(api) {
   const place = (id, { pos, yaw }, opts = {}) => at(api.sub(id, { quality: QUALITY, ...opts }), pos, yaw ? [0, yaw, 0] : null);
   const drill = place('P002', ROOT.DRILL, { pose: POSE });
   recolore(drill);
-  const pack = place('P007', PLACE.PACK), water = place('P009', PLACE.WATER), cons = place('P026', PLACE.CONSOLE, { grosCable: CABLE_PENDU });
+  const pack = place('P007', PLACE.PACK), water = place('P009', PLACE.WATER), cons = place('P026', PLACE.CONSOLE, { grosCable: cableConsole(PLACE.CONSOLE, PLACE.PACK, U2912) });
   ternir('foreuse', drill);
   ternir('carter', pack, water);
   salir(drill, [pack, water]);
   const M = matricesPose(POSE);
-  const liens = boyaux(api, { drill, pack, water, cons }, U2912, { tete: M.table, assise: M.bascule });
+  const liens = boyaux(api, { drill, pack, water, cons }, U2912, { tete: M.table, assise: M.bascule }, { faisceau: true });
   // Cadrage par défaut (view.cadre, src/viewer/Viewer.js) : la foreuse posée, telle que photographiée ; le groupe, le
   // waterpack, la console et le reste du plancher se retrouvent en reculant.
   drill.updateMatrixWorld(true);

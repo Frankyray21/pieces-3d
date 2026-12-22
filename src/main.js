@@ -15,6 +15,7 @@ import { buildProcedural } from './viewer/assembly.js';
 import { loadIndex, loadEquipment, sourceLabel, sheetLabel, sizeGroups, isPnText } from './data/equipment.js';
 import { loadExtras } from './data/extras.js';
 import { SECTEURS } from './data/vitrine.js';
+import { buildersRefaits, idsRefaits, mentionRefonte, refonteDe } from './data/refonte.js';
 import { unites, identifiant } from './data/registre.js';
 import cleMoletteModels from './models/cle-a-molette/index.js';
 import cleATubeModels from './models/cle-a-tube/index.js';
@@ -123,6 +124,8 @@ for (const [fichier, module] of Object.entries(import.meta.glob('./models/*/inde
   const id = fichier.split('/')[2];
   if (!MODELS[id] && module.default) MODELS[id] = module.default;
 }
+// Modèles refaits à neuf (src/refonte/<id>/) : ils remplacent l'ancien dans le catalogue.
+for (const id of idsRefaits()) MODELS[id] = buildersRefaits(id);
 // Vue d'ensemble légère : sous-assemblages simplifiés affichés d'abord, remplacés
 // un à un par leur version détaillée (facettes allégées) une fois la vue montrée.
 const OVERVIEW = { 'du311-std': du311StdOverview };
@@ -626,7 +629,8 @@ async function openAssembly(id, { select: selPath = null } = {}) {
   const same = isAsmView() && prev.id === id && !prev.echec;
   if (!same) viewToken++;
   const tour = viewToken;
-  if (import.meta.env.DEV) await loadDrafts(eq, id);
+  const refonte = refonteDe(eq.id);
+  if (import.meta.env.DEV && !refonte) await loadDrafts(eq, id);
   const builders = MODELS[eq.id] || {};
   const builder = builders[id];
   let has3d = !!builder;
@@ -650,7 +654,7 @@ async function openAssembly(id, { select: selPath = null } = {}) {
     S.selected = null;
     S.expanded.clear();
     S.section = { ...S.section, on: false, scope: 'all' };
-    const ov = OVERVIEW[eq.id]?.root === id ? OVERVIEW[eq.id] : null;
+    const ov = !refonte && OVERVIEW[eq.id]?.root === id ? OVERVIEW[eq.id] : null;
     let v = null, model = null;
     $('#loading').hidden = false;
     try {
@@ -675,15 +679,16 @@ async function openAssembly(id, { select: selPath = null } = {}) {
     $('#loading').hidden = true;
     renderTitleblock(asm); // avant le cadrage, qui évite le cartouche
     // Cubex : usure normale d'une foreuse en service sous terre (peinture, éclats, graisse, boue, poussière).
-    if (model && (eq.id === 'cubex-mri-5200' || eq.id === 'cubex-mri-6200')) usureCubex(model.root);
-    if (model && eq.id === 'cubex-5200-cao') usureCubex(model.root, { solY: -0.01, feuilles: USURE_CAO });
+    if (model && refonte?.usure?.vue === id) usureCubex(model.root, refonte.usure.options || { neuve: true });
+    if (model && !refonte && (eq.id === 'cubex-mri-5200' || eq.id === 'cubex-mri-6200')) usureCubex(model.root);
+    if (model && !refonte && eq.id === 'cubex-5200-cao') usureCubex(model.root, { solY: -0.01, feuilles: USURE_CAO });
     // LP12 MRI 4845 : machine neuve et un peu sale, comme sur les photos de livraison (peinture intacte, voile de
     // poussière, un peu de boue en bas, graisse aux pièces mobiles) ; vues de la machine posée au sol seulement.
-    if (model && eq.id === 'lp12-4845' && (id === 'P001' || id === 'P028' || id === 'F001')) usureCubex(model.root, { neuve: true, solY: 0, ...(id === 'F001' ? model.view?.usure : null) });
+    if (model && !refonte && eq.id === 'lp12-4845' && (id === 'P001' || id === 'P028' || id === 'F001')) usureCubex(model.root, { neuve: true, solY: 0, ...(id === 'F001' ? model.view?.usure : null) });
     // Même rendu « neuve et un peu sale » pour la vue d'ensemble des autres foreuses (machine posée au sol).
     // Boyaux et câbles posés au sol (étiquetés userData.circuit) : hauteur d'usure fixe, quelques plaques de boue
     // au lieu d'une gaine uniformément terreuse.
-    const neuve = model && NEUVES[eq.id];
+    const neuve = model && !refonte && NEUVES[eq.id];
     if (neuve?.vue === id) {
       model.root.traverse((o) => {
         if (o.userData.circuit) o.traverse((m) => { if (m.isMesh && m.userData.hautUsure == null) m.userData.hautUsure = 0.16; });
@@ -1089,6 +1094,7 @@ function renderTitleblock(asm) {
     <div class="tb-grid">
     <div><span class="k">Projet</span><span class="v">${esc(eq.name)}</span></div>
     <div><span class="k">${eq.document.client ? 'Client' : 'Fabricant'}</span><span class="v">${esc(eq.document.client || eq.manufacturer)}</span></div>
+    ${refonteDe(eq.id) ? `<div class="wide"><span class="k">Modèle 3D</span><span class="v">Fait par Opus 5.6</span></div>` : ''}
     <div class="wide"><span class="k">Titre</span><span class="v">${esc(asm.title)}</span></div>
     <div${eq.document.date ? '' : ' class="wide"'}><span class="k">${eq.docWord === 'catalogue' ? 'Page' : 'Feuille'}</span><span class="v">${badge(asm.sheet)} · ${asm.parts.length} lignes</span></div>
     ${eq.document.date ? `<div><span class="k">Préparé</span><span class="v">${esc(eq.document.date)}</span></div>` : ''}
@@ -1423,7 +1429,7 @@ const DANS_APK = !!window.Capacitor || !!window.catalogueDesktop;
  * vignette (unité dont vitrine.webp manque), la place de l'image reste vide plutôt qu'une image cassée. */
 const carteMachine = (e) => `<a class="card" href="#${esc(e.id)}.equipement">
         <img src="equipment/${esc(e.id)}/vitrine.webp" alt="" loading="lazy" onerror="if(this.dataset.repli){this.onerror=null;this.style.visibility='hidden'}else{this.dataset.repli=1;this.src='${esc(e.thumbnail)}'}">
-        <span class="cb"><strong>${esc(e.name)}</strong><span>${esc(e.manufacturer)}</span></span></a>`;
+        <span class="cb"><strong>${esc(e.name)}</strong><span>${esc(e.manufacturer)}</span>${mentionRefonte(e.id)}</span></a>`;
 
 function renderCatalogue() {
   const c = $('#catalogue');

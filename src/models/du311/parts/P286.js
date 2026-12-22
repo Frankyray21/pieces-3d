@@ -19,6 +19,7 @@
 // (dessin) : tracé estimé d'après la vue de bout de P282.
 
 import { LR, IN, MM, lrPrism, lrRoundRect, lrCircle } from './_moteur_surpresseur.js';
+import { boyau } from './_boyaux.js';
 
 export default function P286(api) {
   const { S, THREE } = api;
@@ -92,11 +93,13 @@ export default function P286(api) {
   P('6', fitting, [0, 0, 0.1]);
 
   // ---------------------------------------------------------------- 5 — boyau de remplissage 1 po
-  const zH0 = zB + 12 * MM; // bout du boyau sur la douille
+  // Enfilé à fond sur la douille cannelée du raccord 6 et sur celle de la bride 4, sous ses deux colliers 7.
+  const zH0 = zB + 12 * MM;
   const yF = 0.30; // dessous de la bride de remplissage 4
   const zF = 0.42;
-  const hosePts = [[X, Yc, zH0], [X, Yc, zB + 45 * MM], [X, -0.02, 0.215], [X, 0.06, 0.3], [X, 0.13, 0.4], [X, 0.18, zF], [X, yF - 30 * MM, zF]];
-  P('5', tube(hosePts, 17 * MM, 'hose', { seg: 64, radial: 16, tension: 0.4, ends: 'none' }), [0, 0.02, 0.14]);
+  P('5', boyau('P286.5', { p: [X, Yc, zH0], d: [0, 0, 1] }, { p: [X, yF - 1.5 * MM, zF], d: [0, -1, 0] }, 17 * MM, {
+    nuA: true, nuB: true, raideur: 0.5, courbe: 6, via: [[X, -0.03, 0.3], [X, 0.05, 0.39]], mou: 1,
+  }), [0, 0.02, 0.14]);
 
   // ---------------------------------------------------------------- 7 — colliers à vis (2)
   const clamp = () => group(

@@ -7,7 +7,7 @@ import { P164, P156 } from './slide.js';
 import { P028 } from './feed.js';
 import { P010, P020 } from './machine.js';
 import { P022 } from './decals.js';
-import { cheminBoucle, ALVEOLES } from './parts/P104.js';
+import { cheminBoucle, ALVEOLES, BOYAUX_BOUCLE } from './parts/P104.js';
 import { cheminDTH } from './parts/P138.js';
 import parts from './parts/index.js';
 import { peints, HORS_ROUGE_STD } from '../du311/peinture.js';
@@ -71,5 +71,6 @@ export default peints({
 // remplace un à un par leurs versions détaillées (facettes allégées).
 // L'avance simplifiée porte déjà les vrais tracés de boyaux : les sangles et colliers de la finition (P020) ne flottent
 // pas dans le vide en attendant la version détaillée.
-const avanceSimple = (api, opts) => P028(api, { ...opts, boyaux: { boucle: cheminBoucle, alveoles: ALVEOLES, dth: cheminDTH } });
+const garnis = (l) => BOYAUX_BOUCLE.map((i) => l[i]); // les deux alvéoles de 1 1/4 po restent vides (P104)
+const avanceSimple = (api, opts) => P028(api, { ...opts, boyaux: { boucle: cheminBoucle, alveoles: { xs: garnis(ALVEOLES.xs), dia: garnis(ALVEOLES.dia) }, dth: cheminDTH } });
 export const overview = { root: 'P010', quality: 0.5, builders: peints({ P208, P416, P164, P028: avanceSimple }, HORS_ROUGE_STD) };

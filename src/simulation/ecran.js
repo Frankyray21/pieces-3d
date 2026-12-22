@@ -383,8 +383,13 @@ function monter(app, id, options, relancer) {
     enAttente = false;
     majLecture();
   }
-  function precedente() { aller(Math.max(0, m.etape - 1)); }
+  // la coupe du trou joue la séquence, ou la descente le long des tiges : « Pause » et Espace l'arrêtent, elle ; agrandie
+  // (elle cache la foreuse), les flèches passent aussi d'un chapitre à l'autre
+  const coupeJoue = () => !!coupe?.ouvert && coupe.joue;
+  const coupeSeule = () => coupeJoue() && coupe.grande && coupe.enSequence;
+  function precedente() { if (coupeSeule()) coupe.voisin(-1); else aller(Math.max(0, m.etape - 1)); }
   function suivante() {
+    if (coupeSeule()) { coupe.voisin(1); return; }
     if (!reprise) return;
     if (enAttente) { pause = false; enAttente = false; majLecture(); return; } // pas à pas : Suivant continue
     if (m.etape < N - 1) return aller(m.etape + 1);
@@ -429,15 +434,19 @@ function monter(app, id, options, relancer) {
   // ---------------------------------------------------------------- lecture, pas à pas, répétition, vitesse
 
   function majLecture() {
-    $('#lectureIco').innerHTML = pause ? ICONES.lecture : ICONES.pause;
-    $('#lectureTxt').textContent = pause ? (enAttente ? 'Continuer' : 'Lecture') : 'Pause';
-    $('#lecture').setAttribute('aria-label', pause ? (enAttente ? 'Continuer' : 'Lecture') : 'Pause');
+    const p = coupeJoue() ? coupe.enPause : pause, mot = p ? (enAttente ? 'Continuer' : 'Lecture') : 'Pause';
+    $('#lectureIco').innerHTML = p ? ICONES.lecture : ICONES.pause;
+    $('#lectureTxt').textContent = mot;
+    $('#lecture').setAttribute('aria-label', mot);
     $('#attente').hidden = !enAttente;
     $('#etape').classList.toggle('attente', enAttente);
     $('#pasapas').setAttribute('aria-pressed', String(pasAPas));
     $('#repeter').setAttribute('aria-pressed', String(repete !== null));
   }
-  const basculerLecture = () => { pause = !pause; enAttente = false; majLecture(); };
+  const basculerLecture = () => {
+    if (coupeJoue()) { coupe.basculer(); if (!coupe.grande) pause = coupe.enPause; } else pause = !pause; // (petite coupe : la foreuse à côté s'arrête avec elle)
+    enAttente = false; majLecture();
+  };
   $('#lecture').addEventListener('click', basculerLecture);
   $('#pasapas').addEventListener('click', () => { pasAPas = !pasAPas; if (!pasAPas && enAttente) { pause = false; enAttente = false; } majLecture(); });
   $('#repeter').addEventListener('click', () => { repete = repete === null ? m.etape : null; majLecture(); });
@@ -939,7 +948,7 @@ function monter(app, id, options, relancer) {
     // petit écran (téléphone, tablette debout) : dans la petite fenêtre, la barre et le texte cachent le dessin ; elle
     // s'ouvre agrandie (sauf en démo : la scène reste visible)
     const coupeSerree = matchMedia('(max-width: 720px), (max-height: 500px), (max-width: 1024px) and (orientation: portrait)');
-    const majCoupe = (on) => { coupe.ouvrir(on); if (on && !demo && !coupe.grande && coupeSerree.matches) coupe.agrandir(true); bCoupe.setAttribute('aria-pressed', String(on)); sim.classList.toggle('avec-coupe', on); if (on && etroit() && !mes.classList.contains('replie')) deplierEtape(false); emettre('coupe', { ouvert: on }); };
+    const majCoupe = (on) => { coupe.ouvrir(on); if (on && !demo && !coupe.grande && coupeSerree.matches) coupe.agrandir(true); bCoupe.setAttribute('aria-pressed', String(on)); sim.classList.toggle('avec-coupe', on); majLecture(); if (on && etroit() && !mes.classList.contains('replie')) deplierEtape(false); emettre('coupe', { ouvert: on }); };
     // Réglages : profondeur du trou au départ (recharge la simulation)
     $('#profLigne').hidden = false;
     $$('[data-prof]').forEach((b) => {
@@ -956,6 +965,7 @@ function monter(app, id, options, relancer) {
       : 'Tiges de 10 pi (3,048 m) déjà vissées jusqu\'au fond. Changer la profondeur recharge la simulation.';
     bCoupe.addEventListener('click', () => majCoupe(!coupe.ouvert));
     coupe.panneau.addEventListener('fermee', () => majCoupe(false));
+    for (const t of ['lecture', 'sequence', 'descente']) coupe.panneau.addEventListener(t, () => majLecture());
     // coupe agrandie : elle couvre la carte de l'étape et s'arrête au-dessus des commandes (lecture, vitesse, vues),
     // dont la hauteur est suivie
     const elCmd = $('#cycle .sm-commandes');

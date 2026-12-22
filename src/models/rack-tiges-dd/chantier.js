@@ -8,6 +8,7 @@ import { buildProcedural } from '../../viewer/assembly.js';
 import plancher from '../plancher-dd/index.js';
 import { gallery, wallZ as rockZ } from '../plancher-dd/site.js';
 import { DECK, SEC, DRILL, ground } from '../plancher-dd/plan.js';
+import { metalTerni } from '../plancher-dd/matieres.js';
 
 export { DECK, SEC, DRILL };
 import { IN, T2, XP, H_TOP, WALL, W } from './support.js';
@@ -75,7 +76,7 @@ function groundSupport(api, x0, x1) {
   // Fils horizontaux par tronçons de 2 mailles, fils verticaux par-dessus.
   for (let j = 0; j <= ny; j++) for (let i = 0; i < nx; i += 2) wire(at(x0 + i * PITCH, y0 + j * PITCH), at(x0 + Math.min(nx, i + 2) * PITCH, y0 + j * PITCH));
   for (let i = 0; i <= nx; i++) for (let j = 0; j < ny; j += 2) wire(at(x0 + i * PITCH, y0 + j * PITCH, OFF + 0.005), at(x0 + i * PITCH, y0 + Math.min(ny, j + 2) * PITCH, OFF + 0.005));
-  const grille = S.merged(wires, 'zinc');
+  const grille = S.merged(wires, metalTerni('zinc', 0x8c8b86, { image: false, metal: 0.35, rugosite: 0.65 })); // galvanisé terni, pas des fils blancs
   grille.userData.grillage = true; // repéré par le contrôle chiffré (scripts/check-rack.mjs)
   const g = S.group(grille);
   // Boulons : rangées à 0,6, 1,45 et 2,2 m, aux 1,2 m, décalées d'une rangée à l'autre.
@@ -93,6 +94,9 @@ function groundSupport(api, x0, x1) {
         b.add(S.box(0.125, 0.125, 0.008, 'zinc', { pos: [0, 0, 0.004] }), S.nut(0.032, 0.018, 'zinc', { axis: 'z', pos: [0, 0, 0.017] }),
           S.cyl(0.0105, 0.07, 'steel', { axis: 'z', pos: [0, 0, 0.04], seg: 10 }));
       }
+      // Plaques d'acier galvanisé ternies par la poussière de roc, pas noires.
+      const plaque = metalTerni('zinc', n % 2 ? 0x85837c : 0x9a9993, { image: false, metal: 0.35, rugosite: 0.7 });
+      b.traverse((o) => { if (o.isMesh && ['darkSteel', 'zinc'].includes(o.material.name)) o.material = plaque; });
       S.at(b, [x, y, rockAt(x, y) + OFF + 0.006]);
       g.add(b);
     }

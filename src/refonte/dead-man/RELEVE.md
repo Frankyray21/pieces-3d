@@ -1,0 +1,23 @@
+# Poignée d'homme mort Tormach 51213 : relevé
+
+Sources : photos P01 (en main) et P02 (de côté, câble et connecteur) de `public/equipment/dead-man/pages/`, `data.json`.
+Géométrie neuve ; rien ne vient de `src/models/dead-man/`.
+
+**Publié (Tormach)** : câble de 4 m (longueur du trajet du modèle, du bas du boîtier au connecteur), connecteur M12.
+
+**Écrit dans la fiche, mais estimé (environ 15 %)** : boîtier de 150 mm, largeur 40 / 32 mm, bouton 18 mm, six-pans de 24 mm,
+presse-étoupe de 27 mm, spirale de 53 mm et 6 1/2 tours, câble Ø 5,5 mm, connecteur de 44 mm. Il n'y a aucune cote de
+fabricant : l'échelle entière du modèle a cette incertitude.
+
+**Mesuré sur P02** (ligne de joint = 150 mm, soit 9 px/mm sur l'agrandissement) : contour du dos et du nez, dessus en
+pente, garde, biseaux du bouton, cinq nervures, trois empreintes en rampe, étiquette, position du petit trou du flanc.
+Le presse-étoupe et le bas de la photo paraissent plus longs (perspective) : la fiche l'emporte.
+
+**Vu sur les photos, corrigé par rapport à l'ancien modèle** : protecteur en ruban épais et serré, avec bague au bout (pas
+un fil fin) ; connecteur à collerette et fût fileté dégagé ; câble qui revient côté paume, connecteur posé sur les boucles.
+
+**Supposé** : flanc opposé (symétrique, avec empreintes), devant du bouton, dessous de la garde (les deux pièces brillantes
+sont lues comme deux vis logées sous le pied), nombre de broches (non dessinées), face de contact, dessin exact des
+boucles. Étiquette générique : marque et type illisibles. L'intérieur n'est pas modélisé.
+Un catalogue public d'une poignée semblable (Omron A4EG) a été cherché ; ses cotes n'ont pas pu être attribuées avec
+certitude, elles ne sont pas utilisées et la marque n'est pas affirmée.

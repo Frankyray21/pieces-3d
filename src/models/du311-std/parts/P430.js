@@ -41,6 +41,7 @@ import { acPorts } from './P466.js';
 import { w462 } from './P462.js';
 import { WI } from './P474.js';
 import { j518, flangeHead, splitFlange } from '../../du311/parts/_chassis.js';
+import { arrondi, prise, raccord } from './_boyaux.js';
 
 const R24 = I(1.0); // flexible -24 (Ø ext. ≈ 2 po)
 
@@ -79,10 +80,9 @@ export default function P430(api) {
   [[1, 0], [0, 1], [2, 2]].forEach(([k, i]) => {
     const a = cross[k], b = suction[i];
     const cp = [clampX[i], YS, ZS];
-    const pts = [
-      a.tip, add(a.tip, a.dir, 0.07), add(cp, [0, 0, 1], 0.09), cp, add(cp, [0, 0, -1], 0.08),
-      add(b.tip, b.dir, 0.07), add(b.tip, b.dir, 0.015), b.tip,
-    ];
+    // Colliers serrés vers le bas du brin : sortie droite de 7 cm aux deux bouts, angles arrondis à 10 cm (4 rayons, faute
+    // de place entre la croix et le bloc : 27 po en tout).
+    const pts = arrondi([a.tip, add(a.tip, a.dir, 0.1), add(cp, [0, 0, 1], 0.12), add(cp, [0, 0, -1], 0.12), add(b.tip, b.dir, 0.11), b.tip], 0.1, 0.03).map((p) => p.toArray());
     P('22', S.hose(pts, R24), [0, 0.25, 0]);
   });
 
@@ -107,7 +107,7 @@ export default function P430(api) {
   // Culasse −60° → arrivée la plus proche du fond bombé ; centrale → seconde ; +60° → coude 45°.
   [[0, 0, [0.6, 0.8, 0.1]], [1, 1, [0.7, 0.7, 0.3]], [2, 2, [0.5, 0.7, 0.5]]].forEach(([i, k, sag]) => {
     const a = discharge[i], b = inlets[k];
-    P('23', S.hose(hosePath(api, a.tip, a.dir, b.tip, b.dir, 50 * I(1), { sag, lead: 0.1 }), R24), [0, 0.2, 0.25]);
+    P('23', S.hose(arrondi(hosePath(api, a.tip, a.dir, b.tip, b.dir, 50 * I(1), { sag, lead: 0.16 }), 0.16, 0.03).map((p) => p.toArray()), R24), [0, 0.2, 0.25]);
   });
 
   // ---------------------------------------------------------------- 1 — flexible inox 2 po × 10 po à brides code 61
@@ -132,9 +132,15 @@ export default function P430(api) {
   {
     const tc = T('ac'), o9 = acPorts(S).out9;
     const a = tc.pt(o9.pos), da = tc.dir(o9.dir);
-    // Traverse la paroi avant du capot puis longe le flanc droit du pont vers l'avant (au-delà de l'enrouleur).
-    const pts = [a, add(a, da, 0.06), [-3.6, 1.49, 0.3], [-3.42, 1.43, 0.52], [-3.26, 1.37, 0.6]];
-    P('3', S.hose(pts, I(1.3)), [0.15, 0.15, 0]);
+    // Vers la bride arrière de P314 (F1), que l'enrouleur cache dans ce modèle (4 cm de jeu) : à sa longueur de 28 po, le
+    // flexible traverse la paroi avant du capot et pend derrière l'enrouleur, embout bouchonné (bouchon JIC -32).
+    const r3 = I(1.3), e1 = raccord(prise(add(a, da, -0.018), da), r3, { adapt: false }), dir = [0.12, -1, 0.1];
+    const fin = add(add(a, da, 0.36), [0, -0.37, 0.09], 1), e2 = raccord(prise(fin, dir.map((v) => -v)), r3, { adapt: false });
+    const bouchon = S.lathe([[0, -0.012], [r3 * 1.02, -0.012], [r3 * 1.02, 0.004], [r3 * 0.8, 0.012], [r3 * 0.8, 0.03], [0, 0.03]], 'zinc', { seg: 24 });
+    bouchon.position.set(...fin);
+    bouchon.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), e2.d);
+    const pts = arrondi([e1.p, e1.p.clone().addScaledVector(e1.d, 0.13), e2.p.clone().addScaledVector(e2.d, 0.13), e2.p], 0.13, 0.03).map((p) => p.toArray());
+    P('3', group(S.tube(pts, r3, 'hose', { seg: 50, radial: 16, ends: 'none' }), e1.objet, e2.objet, bouchon), [0.15, 0.15, 0]);
   }
 
   // ---------------------------------------------------------------- 12, 2, 4, 5 — collier du mamelon 21 (P462)

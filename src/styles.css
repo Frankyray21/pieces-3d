@@ -427,3 +427,9 @@ body:has(.stage.stepping) #dock { display: none; }
 /* Pastille « Hors ligne » à côté du numéro de version (src/hors-ligne/enregistrer.js) */
 .hors-ligne-pastille { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #b45309; color: #fff; font-size: 11px; font-weight: 600; letter-spacing: .02em; }
 .hors-ligne-pastille[hidden] { display: none; }
+
+/* Mention des modèles refaits à neuf (src/data/refonte.js) */
+.mention-opus {
+  display: inline-flex; align-items: center; justify-self: start; align-self: center; width: fit-content; padding: 3px 9px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--ink); border: 1px solid var(--accent); font: 600 12px/1.3 var(--f-body); white-space: nowrap;
+}

@@ -29,7 +29,7 @@ export default function P272(api) {
     const holes = [[0, 0, f.rb * 0.95, t - 0.0005]];
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) holes.push([sx * f.L / 2, sz * f.W / 2, f.d * 0.42, 0.016]);
     // Lamages des vis CHC aux quatre coins (vrais trous).
-    const cx = w / 2 - 0.009, cz = d / 2 - 0.008;
+    const cx = w / 2 - 0.0115, cz = d / 2 - 0.0115; // lamage et chanfrein dans le bloc
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) holes.push([sx * cx, sz * cz, 0.0068, 0.008]);
     // portedBlock perce sa face +Z : bloc w (X) × d (Y) × t (Z), puis on bascule Z → Y.
     const blk = portedBlock(api, w, d, t, 'steel', holes.map(([x, z, r, p]) => [x, z, r, p]), { spot: 1.3 });

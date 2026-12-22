@@ -578,11 +578,14 @@ export function creerScene(conteneur, qualite) {
     avis = null;
     faireReflets();
     reveiller();
+    aRefaire = 2;
     tDessin = tMesure = 0;
     dernier = performance.now();
   };
   renderer.domElement.addEventListener('webglcontextlost', surPerte);
   renderer.domElement.addEventListener('webglcontextrestored', surRetour);
+
+  let cacheAvant = false, aRefaire = 0; // vue cachée par la coupe agrandie ; images encore à dessiner derrière elle
 
   // Allègement automatique : si les images restent lentes (plus de 40 ms en moyenne sur 1,5 s, moins de 25 images
   // par seconde), on allège par paliers, un à la fois : rapport de pixels 1,25, puis 1, puis sans occlusion ambiante
@@ -705,8 +708,13 @@ export function creerScene(conteneur, qualite) {
     controls.update();
     // La caméra reste dans la galerie (jamais derrière le roc).
     borner(camera.position);
-    // Rien n'a changé depuis la dernière image, ou coupe agrandie devant la vue (10 images/s suffisent dans ses marges).
-    if (vueCachee() ? now - tVu < 100 : !aDessiner(now)) { tDessin = tMesure = 0; return; }
+    // Rien n'a changé depuis la dernière image, ou coupe agrandie devant la vue : il n'en reste que le fond sombre des deux
+    // barres et une marge de 12 px. La dernière image y reste ; elle n'est refaite que si la fenêtre change de taille (elle
+    // l'était 10 fois par seconde, donc à chaque image de la coupe sur un appareil lent : 2,4 fois plus de travail).
+    const cachee = vueCachee();
+    if (cachee && !cacheAvant) aRefaire = 2;
+    cacheAvant = cachee;
+    if (cachee ? aRefaire-- <= 0 : !aDessiner(now)) { tDessin = tMesure = 0; return; }
     tVu = now;
     // Tremblement (marteau, moteur) : petit décalage aléatoire de la caméra, retiré après le rendu.
     if (tremble > 0) {

@@ -33,7 +33,8 @@ function P164(api) {
   laser.updateMatrixWorld(true);
   for (const c of laser.children) {
     const z = new THREE.Box3().setFromObject(c).getCenter(new THREE.Vector3()).z;
-    c.position.z += Math.sign(z) * (COL_Z - TVK_Z);
+    // La place de repos suit : le visualiseur y remet la pièce.
+    for (const q of [c.position, c.userData.basePos]) if (q) q.z += Math.sign(z) * (COL_Z - TVK_Z);
   }
   P('2', body('tilt', at(laser, AC)), [0, 0.3, 0]);
   P('3', api.sub('P186'), [0, 0.3, -0.3]);

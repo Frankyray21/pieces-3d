@@ -13,6 +13,7 @@ import { eris } from './eris.js';
 import { cheminBoucle, ALVEOLES } from './parts/P104.js';
 import { wheel1200 } from './parts/_carrier.js';
 import { cheminDTH } from './parts/P138.js';
+import { flexiblesTranslation } from './parts/P220.js';
 
 // Position de l'avance : barres de guidage du cadre du carrousel dans les
 // patins du MCP, cadre centré sur l'actionneur rotatif, pied du mât à 0,3 m.
@@ -174,18 +175,13 @@ export function P020(api) {
     g.rotation.z = Math.PI / 2; // axe du collier (X) le long du boyau (Y)
     P('7', surBoyau(group(g), c), [0.2, 0, 0.55]);
   });
-  // points et directions relevés sur les flexibles 1 1/4 po du bloc de translation (P220 rep. 8, 9 et 10)
-  for (const [p, d] of [
-    [[-2.232, 1.003, -0.527], [0.73, -0.2, 0.65]], [[-1.928, 0.991, -0.364], [0.97, 0.16, 0.19]], [[-1.586, 1.066, -0.319], [0.97, 0.19, 0.17]],
-    [[-1.254, 1.098, -0.209], [0.92, 0.03, 0.39]], [[-0.932, 1.104, -0.067], [0.91, 0.03, 0.42]],
-    [[-2.191, 0.958, -0.52], [0.64, -0.47, 0.6]], [[-1.911, 0.826, -0.35], [0.93, -0.32, 0.19]], [[-1.566, 0.738, -0.349], [0.98, -0.21, -0.03]],
-    [[-1.225, 0.654, -0.295], [0.92, -0.25, 0.3]], [[-0.912, 0.58, -0.144], [0.8, -0.19, 0.57]],
-    [[-1.359, 1.193, -0.571], [-0.22, -0.91, -0.35]], [[-1.558, 1.037, -0.656], [-0.98, -0.11, -0.19]], [[-1.845, 1.035, -0.699], [-0.99, 0.05, -0.12]],
-    [[-2.134, 1.05, -0.716], [-0.99, 0.11, 0]],
-  ]) {
+  // flexibles du bloc de translation (P220 rep. 8, 9 et 10) : position et direction prises sur leur tracé
+  const TR = flexiblesTranslation();
+  for (const [n, parts] of [[8, [0.12, 0.3, 0.5, 0.68, 0.8]], [9, [0.2, 0.36, 0.52, 0.66, 0.78]], [10, [0.28, 0.42, 0.56, 0.7]]]) for (const t of parts) {
+    const q = TR[n].pts, i = Math.min(q.length - 2, Math.round(t * (q.length - 1)));
     const g = pclip(0.0191);
-    g.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3(...d).normalize());
-    g.position.set(...p);
+    g.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), q[i + 1].clone().sub(q[i - 1]).normalize());
+    g.position.copy(q[i]);
     P('7', g, [0, 0.2, -0.2]);
   }
   // (boyau d'air de forage : points déjà dans le repère machine)

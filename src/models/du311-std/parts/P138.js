@@ -35,11 +35,14 @@ export function cheminDTH() {
   const x4 = PORT[0] + 0.055;
   const top = [x4 + 0.072, PORT[1] + 0.04 + 0.046 + LE, PORT[2]];
   const bot = [AIR.x, AIR.yOut + 0.068 + LE, AIR.z];
+  // départ dans l'axe de l'embout du haut, puis quart de cercle de rayon 0,20 m (7 fois celui du boyau)
+  const arc = [15, 30, 45, 60, 75, 90].map((g) => { const q = (g * Math.PI) / 180; return [top[0] - 0.2 * (1 - Math.cos(q)), top[1] + 0.03 + 0.2 * Math.sin(q), top[2] - 0.0003 * g]; });
   const pts = [
-    top, [top[0] - 0.01, top[1] + 0.08, top[2] - 0.005], [0.0, top[1] + 0.2, 0.48], [-0.35, top[1] + 0.21, 0.47], [-0.62, top[1] + 0.06, 0.40],
-    [-0.66, 3.05, 0.25], [-0.66, 2.6, 0.18], [-0.6, bot[1] + 0.13, AIR.z], [-0.515, bot[1] + 0.05, AIR.z], bot,
+    top, ...arc, [-0.35, top[1] + 0.21, 0.47], [-0.62, top[1] + 0.06, 0.40],
+    // montée dans l'axe de l'embout du bas, puis écart en S vers l'extérieur (rayon ≈ 10 fois celui du boyau)
+    [-0.665, 3.05, 0.25], [-0.662, bot[1] + 0.56, 0.19], [-0.642, bot[1] + 0.42, 0.175], [-0.602, bot[1] + 0.3, AIR.z], [-0.55, bot[1] + 0.2, AIR.z], [-0.512, bot[1] + 0.1, AIR.z], bot,
   ];
-  const bods = ['feed', 'feed', ['ext', 'feed', 0.85], ['ext', 'feed', 0.6], ['ext', 'feed', 0.45], ['ext', 'feed', 0.3], ['ext', 'feed', 0.1], 'ext', 'ext', 'ext'];
+  const bods = ['feed', 'feed', 'feed', ['ext', 'feed', 0.97], ['ext', 'feed', 0.94], ['ext', 'feed', 0.9], ['ext', 'feed', 0.86], ['ext', 'feed', 0.6], ['ext', 'feed', 0.45], ['ext', 'feed', 0.3], ['ext', 'feed', 0.12], ['ext', 'feed', 0.05], 'ext', 'ext', 'ext', 'ext'];
   return { pts, bods, r: RH };
 }
 

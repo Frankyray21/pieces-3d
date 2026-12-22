@@ -6,6 +6,7 @@
 // Pour chaque équipement : capture de la scène (1800 x 1200), boîte écran du modèle lue sur l'alpha du canevas
 // (rendu sans la grille), recul de la caméra si la machine touche un bord, puis recadrage 3:2 avec marge et
 // réduction à 1170 x 780 (scripts/vitrine-recadre.py, Python + Pillow).
+// Vignettes des listes (public/equipment/<id>/thumbnail.webp, 780 x 520), même cadrage : NOM=thumbnail.webp.
 // Playwright n'est pas une dépendance du projet : variable PW = chemin du paquet installé
 // (ex. PW=$(npm root -g)/playwright).
 import { createRequire } from 'node:module';
@@ -20,6 +21,7 @@ const base = process.env.URL || 'http://localhost:5173';
 const ids = process.argv.slice(2);
 if (!ids.length) { console.error('usage : node scripts/vitrine-capture.mjs <id> [<id> ...]'); process.exit(1); }
 const W = 1800, H = 1200;
+const NOM = process.env.NOM || 'vitrine.webp';
 mkdirSync(`${racine}scratch/vitrine`, { recursive: true });
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -94,7 +96,7 @@ for (const id of ids) {
   await nextFrames(); await p.waitForTimeout(1500);
   const cv = await p.$('#viewport canvas');
   await cv.screenshot({ path: out });
-  execFileSync('python3', [`${racine}scripts/vitrine-recadre.py`, out, JSON.stringify(r), `${racine}public/equipment/${id}/vitrine.webp`, ...(cadre ? ['0'] : [])], { stdio: 'inherit' });
+  execFileSync('python3', [`${racine}scripts/vitrine-recadre.py`, out, JSON.stringify(r), `${racine}public/equipment/${id}/${NOM}`, cadre ? '0' : '0.07', NOM === 'thumbnail.webp' ? '780' : '1170'], { stdio: 'inherit' });
   console.log(`${id} : ${JSON.stringify(r)}`);
   await p.close();
 }

@@ -1,0 +1,14 @@
+# Relevé : étui en cuir pour clé à molette
+
+| Cote | Valeur | Source |
+|---|---|---|
+| Hauteur 127 mm, largeur 76,2 mm en haut et 63,5 mm en bas | | relevées sur la photo, arrondies au demi-pouce (P001) |
+| Deux rivets du bas | 55 mm d'entraxe (54 sur le modèle) | relevé sur la photo |
+| Fourreau 50 mm (haut) et 38 mm (bas) à l'intérieur, 21,6 mm de profond, ailes de 9,5 mm | | écrites, fiche |
+| Dos replié en passant, rivets du haut, cuir de 3,5 mm brun, profondeur de 38 mm, ceinture 63,5 × 5 mm noire | | supposés, comme le dit la fiche |
+| Creux des rivets dans le cuir, tranches brunies, devant un peu creusé, ondulations de 1 mm | | supposés (cuir qui a servi) |
+
+- Clé : pièces exportées par `src/refonte/cle-a-molette/`, mâchoires fermées. Place calculée par `pose()` : épaules de la
+  tête sur la gueule. Tête à 71 mm au-dessus et manche à 107 mm au-dessous (photo : 59 et 119, lus à 8 mm près ; fiche,
+  calculée sur l'ancienne clé : 67 et 111).
+- Ni couture, ni marque : la photo n'en montre pas.

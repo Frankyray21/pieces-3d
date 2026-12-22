@@ -95,7 +95,7 @@ const CHOIX = [
   },
   {
     id: 'cable',
-    situation: 'Le treuil va remonter le tube intérieur (inner tube) au câble, avec l\'overshot.',
+    situation: 'Le treuil va remonter l\'inner tube (tube intérieur) au câble, avec l\'overshot.',
     question: 'Que fait l\'aide-foreur ?',
     choix: ['Il sort de l\'enceinte et ferme la porte.', 'Il reste près de la tête pour guider le câble.', 'Il sort mais laisse la porte ouverte pour revenir plus vite.'],
     explication: 'Dehors, porte fermée.',

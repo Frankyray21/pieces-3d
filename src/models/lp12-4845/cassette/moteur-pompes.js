@@ -35,7 +35,8 @@
 import * as THREE from 'three';
 import { withFinish, mat } from '../../../viewer/materials.js';
 import { CASSETTE } from '../dim.js';
-import { M, slab, rrect, rect, arc, gaine } from '../outils.js';
+import { M, slab, rrect, rect, arc } from '../outils.js';
+import { prise } from './souple.js';
 
 const YD = CASSETTE.y;
 
@@ -132,32 +133,6 @@ function repereW71(api, w, h) {
   return p;
 }
 
-/** Matériau de gaine textile noire tissée, marquée « PROTEC » en gris le long du boyau (ph06, ph09, ph24). */
-function matProtec(len) {
-  if (typeof document === 'undefined') return 'hose';
-  const base = toile('protec', 512, 96, (c, W, H) => {
-    c.fillStyle = '#1c1d1f'; c.fillRect(0, 0, W, H);
-    c.fillStyle = 'rgba(255,255,255,0.045)';
-    for (let x = 0; x < W; x += 6) c.fillRect(x, 0, 2, H);
-    for (let y = 0; y < H; y += 6) c.fillRect(0, y, W, 1);
-    c.fillStyle = '#8d8e90'; c.font = '700 34px Arial, Helvetica, sans-serif'; c.textBaseline = 'middle';
-    for (const y of [H * 0.25, H * 0.75]) { c.fillText('PROTEC', 24, y); c.fillText('NHS-207', 290, y); }
-  });
-  const t = base.clone();
-  t.wrapS = THREE.RepeatWrapping;
-  t.repeat.set(Math.max(1, len / 0.42), 1);
-  t.needsUpdate = true;
-  const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.82, metalness: 0 });
-  m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1;
-  return m;
-}
-
-/** Boyau sous gaine textile PROTEC entre ses raccords sertis. */
-function protec(api, pts, r) {
-  const len = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'centripetal').getLength();
-  return api.S.hose(pts, r, { material: matProtec(len) });
-}
-
 /** Collier à vis sans fin autour d'un boyau d'axe donné (rayon r du boyau). */
 function collier(api, r, axis, pos, ang = 0) {
   const { S } = api;
@@ -198,40 +173,31 @@ function brideFendue(api, axis, pos, rt, mat0 = 'zinc') {
 
 // ----------------------------------------------------------------------------------------- orifices
 
-/** Orifices et bouts de boyaux, en coordonnées machine. */
-export const PORTS = {
-  // Pompe de rotation (repère 47, contre la cloche ; aspiration 1-1/2 po).
-  p1_aspiration: [XM, YM - 0.14, 0.58],
-  p1_refoulement: [XM + 0.03, YM + 0.155, 0.595],
-  p1_drain: [XM - 0.13, YM + 0.06, 0.46],
-  p1_pilotage: [XM + 0.13, YM + 0.16, 0.53],
-  // Pompe de forage à détection de charge (repère 44, au bout ; aspiration 2-1/2 po).
-  p2_aspiration: [XM, YM - 0.12, 0.80],
-  p2_refoulement: [XM + 0.075, YM + 0.13, 0.67],
-  p2_drain: [XM - 0.115, YM + 0.06, 0.76],
-  p2_pilotage: [XM + 0.09, YM + 0.215, 0.73],
-  // Bouts des boyaux de la groupe moteur-pompes, au bord de l'encombrement (vers les organes des autres lots).
-  bout_aspiration_p1: [XM + 0.78, YD + 0.2, 0.36],
-  bout_aspiration_p2: [XM + 0.82, YD + 0.07, 0.25],
-  // (six bouts sortis du flanc en V du cadre avant, z de 0,52 à 0,735 ; voir FX de boyaux.js)
-  bout_faisceau: [XM - 0.31, YD - 0.16, 0.565],
-  // Câble d'alimentation W71 du moteur électrique (vers le panneau électrique, sous le plancher).
-  bout_cable_W71: [XM - 0.3, YD - 0.14, 0.14],
-  // Pompe triplex : alimentation en eau (bas à droite de la tête), refoulement (té inox), soupape en laiton.
-  triplex_aspiration: [XT + 0.11, YT - 0.085, ZT - 0.04],
-  triplex_refoulement: [XT + 0.185, YT + 0.06, ZT - 0.04],
-  triplex_soupape: [XT - 0.2, YT + 0.235, ZT - 0.04],
-  bout_eau_aspiration: [XT + 0.44, YD + 0.035, 0.6],
-  // (en deçà des montants de la potence du refroidisseur, x = 1,775 à 1,825)
-  bout_eau_refoulement: [XT + 0.488, YD + 0.06, 0.66],
-  // Moteur hydraulique de la triplex : orifices à brides fendues A (vers la droite) et B (dessus), drain.
-  mh_A: [1.735, YT, ZV + 0.065],
-  mh_B: [1.735, YT + 0.055, ZV],
-  mh_drain: [1.62, YT + 0.07, ZV - 0.03],
-  // (descend entre les deux montants de la potence du refroidisseur, x = 1,80, z = 0,735 et 0,865)
-  bout_mh_A: [1.8, YD + 0.1, 0.8],
-  bout_mh_B: [1.66, YD + 0.62, 0.62],
-  bout_mh_drain: [1.56, YD + 0.62, 0.66],
+/**
+ * Prises du groupe moteur-pompes et de la triplex (repère machine : centre de la face de l'orifice, direction de sortie),
+ * avec le début du chemin de chaque boyau (via). Les boyaux sont tracés d'un seul tenant, de ces prises à l'autre
+ * organe, par boyaux.js.
+ */
+export const PRISES = {
+  // Pompe de rotation (repère 47, contre la cloche ; aspiration 1-1/2 po) : refoulement sur la tête de sa bride fendue.
+  p1_aspiration: prise([XM + 0.05, YM - 0.204, 0.565], [0.96, 0, -0.28]),
+  p1_refoulement: prise([XM - 0.005, YM + 0.152, 0.598], [0, 1, 0]),
+  // (circuit de rotation en boucle fermée, plan P001 : le retour ROTATION M revient à la deuxième bride de la pompe)
+  p1_retour: prise([XM - 0.153, YM + 0.0, 0.597], [-1, 0, 0]),
+  p1_drain: prise([XM - 0.13, YM + 0.045, 0.45], [-1, 0, 0]),
+  p1_pilotage: prise([XM + 0.075, YM + 0.195, 0.5], [0, 1, 0]),
+  // Pompe de forage à détection de charge (repère 44, au bout ; aspiration 2-1/2 po : bout du coude en caoutchouc).
+  p2_aspiration: prise([XM, YD + 0.075, 0.69], [0, 0, -1]),
+  p2_refoulement: prise([XM + 0.105, YM + 0.13, 0.67], [0, 1, 0]),
+  p2_drain: prise([XM - 0.104, YM + 0.045, 0.745], [-1, 0, 0]),
+  p2_pilotage: prise([XM + 0.02, YM + 0.215, 0.76], [0, 1, 0]),
+  // Pompe triplex : alimentation en eau (douille cannelée, bas à droite de la tête), refoulement (té inox).
+  triplex_aspiration: prise([XT + 0.14, YT - 0.085, ZT - 0.04], [1, 0, 0]),
+  triplex_refoulement: prise([XT + 0.212, YT + 0.06, ZT - 0.045], [1, 0, 0]),
+  // Moteur hydraulique de la triplex : bout du tube d'acier de l'orifice A, tête de la bride de l'orifice B, drain.
+  mh_A: prise([1.8, YD + 0.165, 0.8], [0, -1, 0]),
+  mh_B: prise([1.71, YT + 0.083, ZV], [0, 1, 0]),
+  mh_drain: prise([1.62, YT + 0.0497, ZV - 0.03], [0, 0.857, -0.515]),
 };
 
 // ----------------------------------------------------------------------------------------- moteur et pompes
@@ -373,11 +339,11 @@ export function moteurPompes(api) {
     g.add(at(nut(0.022, 0.01, 'zinc', { axis: 'x' }), [X + 0.125, Y + 0.165, 0.53 + dz]));
     g.add(at(S.cyl(0.01, 0.018, 'blackCast', { axis: 'x' }), [X + 0.162, Y + 0.165, 0.53 + dz]));
   }
-  g.add(at(fitting(0.016, 0.04, 'zinc', { axis: 'x', elbow: true }), [X + 0.12, Y + 0.16, 0.5]));
   // Plaque d'orifices : bride de refoulement au-dessus, aspiration dessous, vis d'assemblage.
   g.add(box(0.25, 0.26, 0.05, noir, { r: 0.02, pos: [X, Y - 0.006, 0.595] }));
   g.add(boltSet([[X - 0.1, Y + 0.105, 0.62], [X + 0.1, Y + 0.105, 0.62], [X - 0.1, Y - 0.115, 0.62], [X + 0.1, Y - 0.115, 0.62]], 0.016, 0.05, 'blackOxide', { axis: 'z', washer: false }));
-  g.add(brideFendue(api, 'y', [X + 0.03, Y + 0.124, 0.595], 0.016, noir));
+  g.add(brideFendue(api, 'y', [X - 0.005, Y + 0.124, 0.598], 0.016, noir));   // (à côté du régulateur)
+  g.add(brideFendue(api, '-x', [X - 0.125, Y + 0.0, 0.597], 0.016, noir));  // retour de la rotation (boucle fermée)
   g.add(brideFendue(api, '-y', [X, Y - 0.136, 0.58], 0.026, noir));
   g.add(at(S.nameplate(0.07, 0.04, { material: 'lightGrey' }), [X - 0.131, Y - 0.03, 0.47], [0, -Math.PI / 2, 0]));
 
@@ -394,41 +360,20 @@ export function moteurPompes(api) {
     g.add(at(cyl(0.011, 0.008, 'brass', { axis: ax === 'z' ? 'z' : 'x', seg: 6 }), [X - 0.01 + dx, Y + 0.16 + dy, 0.73 + dz]));
   }
   g.add(at(S.nameplate(0.05, 0.03, { material: 'lightGrey' }), [X - 0.04, Y + 0.17, 0.801]));
-  g.add(at(fitting(0.016, 0.04, 'zinc', { axis: 'y' }), [X + 0.09, Y + 0.205, 0.73]));
   // Orifice de refoulement sur le flanc haut (vers l'avant), drain côté arrière.
-  g.add(box(0.06, 0.05, 0.06, noir, { r: 0.006, pos: [X + 0.075, Y + 0.105, 0.67] }));
-  g.add(at(fitting(0.026, 0.05, 'zinc', { axis: 'y' }), [X + 0.075, Y + 0.13, 0.67]));
-  g.add(at(fitting(0.018, 0.04, 'zinc', { axis: '-x' }), [X - 0.105, Y + 0.06, 0.76]));
-  g.add(at(fitting(0.018, 0.04, 'zinc', { axis: '-x' }), [X - 0.12, Y + 0.06, 0.46]));
+  g.add(box(0.07, 0.05, 0.06, noir, { r: 0.006, pos: [X + 0.105, Y + 0.105, 0.67] }));   // (le raccord monte à côté du bloc de régulation)
 
   // ---- Aspiration 2-1/2 po de la pompe 44 (au bout) : coude en caoutchouc noir, colliers, boyau Continental à liseré
   // rouge vers l'avant (le long du plancher, sous les pompes).
   const ya = YD + 0.075;
   g.add(brideFendue(api, '-y', [X, Y - 0.115, 0.8], 0.03, noir));
+  // (coude d'aspiration moulé, ph06 à ph08 : sa courbe serrée est sa forme)
   g.add(tube([[X, Y - 0.13, 0.8], [X, Y - 0.22, 0.8], [X, ya + 0.02, 0.78], [X, ya, 0.74], [X, ya, 0.69]], 0.044, 'rubber', { ends: 'none', seg: 30, radial: 20, tension: 0.3 }));
   for (const z of [0.7, 0.676]) g.add(collier(api, 0.046, 'z', [X, ya, z], Math.PI * 0.75));
-  const asp2 = [[X, ya, 0.69], [X, ya - 0.002, 0.5], [X + 0.1, ya - 0.004, 0.33], [X + 0.35, ya - 0.006, 0.26], [X + 0.82, ya - 0.005, 0.25]];
-  g.add(tube(asp2, 0.041, 'hose', { ends: 'none', seg: 60, radial: 18, tension: 0.4 }));
-  g.add(tube(asp2.map(([x, y, z]) => [x, y + 0.037, z]), 0.007, 'red', { ends: 'none', seg: 60, radial: 8, tension: 0.4 }));
-  g.add(collier(api, 0.043, 'x', [X + 0.8, ya - 0.005, 0.25], 0));
-  g.add(at(cyl(0.036, 0.05, 'zinc', { axis: 'x' }), [X + 0.84, ya - 0.005, 0.25]));
-
-  // ---- Aspiration 1-1/2 po de la pompe 47 (contre la cloche) : boyau sous gaine spiralée vers l'avant.
-  g.add(at(fitting(0.05, 0.06, 'zinc', { axis: '-y' }), [X, Y - 0.15, 0.58]));
-  g.add(gaine(api, [[X, Y - 0.17, 0.58], [X + 0.03, YD + 0.2, 0.56], [X + 0.3, YD + 0.17, 0.46], [X + 0.6, YD + 0.18, 0.38], [X + 0.78, YD + 0.2, 0.36]], 0.03));
-
-  // ---- Boyaux de refoulement, de drain et de pilotage sous gaine PROTEC : vers l'arrière par-dessus la cloche,
-  // puis descente en faisceau au bord arrière du plancher.
-  g.add(at(fitting(0.03, 0.05, 'zinc', { axis: 'y', elbow: true }), [X + 0.03, Y + 0.148, 0.595], [0, Math.PI / 2, 0]));
-  g.add(protec(api, [[X + 0.03, Y + 0.2, 0.57], [X + 0.0, Y + 0.25, 0.5], [X - 0.15, Y + 0.24, 0.42], [X - 0.29, Y + 0.08, 0.5], [X - 0.31, YD + 0.05, 0.56], [X - 0.31, YD - 0.16, 0.565]], 0.029));
-  g.add(protec(api, [[X + 0.075, Y + 0.17, 0.67], [X + 0.06, Y + 0.28, 0.62], [X - 0.12, Y + 0.28, 0.5], [X - 0.265, Y + 0.1, 0.62], [X - 0.29, YD + 0.05, 0.685], [X - 0.29, YD - 0.16, 0.69]], 0.027));   // (2 cm derrière le chant du plancher)
-  // Drains (boyaux moyens) et lignes de pilotage (petits) vers le même faisceau.
-  g.add(protec(api, [[X - 0.125, Y + 0.06, 0.76], [X - 0.2, Y + 0.05, 0.72], [X - 0.33, Y - 0.05, 0.68], [X - 0.34, YD + 0.04, 0.645], [X - 0.34, YD - 0.16, 0.64]], 0.016));
-  g.add(protec(api, [[X - 0.14, Y + 0.06, 0.46], [X - 0.22, Y + 0.0, 0.46], [X - 0.34, YD + 0.06, 0.51], [X - 0.34, YD - 0.16, 0.52]], 0.016));
-  g.add(S.hose([[X + 0.14, Y + 0.16, 0.5], [X + 0.12, Y + 0.3, 0.45], [X - 0.1, Y + 0.3, 0.38], [X - 0.3, Y + 0.12, 0.56], [X - 0.39, YD - 0.16, 0.605]], 0.008));
-  g.add(S.hose([[X + 0.09, Y + 0.24, 0.73], [X + 0.05, Y + 0.32, 0.68], [X - 0.14, Y + 0.31, 0.55], [X - 0.3, Y + 0.1, 0.72], [X - 0.32, YD - 0.16, 0.735]], 0.008));
-  // Attaches du faisceau (colliers de serrage noirs).
-  for (const [y, z] of [[YD + 0.2, 0.56], [YD + 0.06, 0.64]]) g.add(at(box(0.05, 0.012, 0.16, 'plastic', { r: 0.005 }), [X - 0.29, y, z]));
+  // Aspiration 1-1/2 po de la pompe 47 (contre la cloche) : coude d'acier court sous la bride, vers l'avant.
+  g.add(tube([[X, Y - 0.15, 0.58], [X, Y - 0.17, 0.58], [X + 0.004, Y - 0.187, 0.579], [X + 0.016, Y - 0.2, 0.575], [X + 0.034, Y - 0.204, 0.57], [X + 0.055, Y - 0.204, 0.564]], 0.021, 'zinc', { ends: 'none', seg: 16, radial: 16 }));
+  // Les boyaux d'aspiration, de refoulement, de drain et de pilotage partent des PRISES ci-dessus ; ils sont tracés
+  // d'un seul tenant par boyaux.js.
 
   return g;
 }
@@ -507,12 +452,9 @@ export function triplex(api) {
   // ---- Refoulement : mamelon et té inox à droite de la tête, boyau noir vers l'avant puis vers le plancher.
   g.add(at(cyl(0.012, 0.04, M.inox, { axis: 'x' }), [XT + 0.13, YT + 0.06, ZT - 0.045]));
   g.add(at(fitting(0.026, 0.06, M.inox, { axis: 'x', tee: true }), [XT + 0.165, YT + 0.06, ZT - 0.045]));
-  g.add(S.hose([[XT + 0.2, YT + 0.06, ZT - 0.045], [XT + 0.3, YT + 0.075, ZT - 0.02], [XT + 0.43, YT + 0.0, ZT - 0.01], [XT + 0.488, YD + 0.14, ZT - 0.04], [XT + 0.488, YD + 0.06, 0.66]], 0.015));
   // Alimentation en eau : douille cannelée en bas à droite, boyau à collier vers le plancher.
   g.add(at(cyl(0.016, 0.05, M.inox, { axis: 'x' }), [XT + 0.13, YT - 0.085, ZT - 0.04]));
   g.add(at(nut(0.034, 0.016, M.inox, { axis: 'x' }), [XT + 0.115, YT - 0.085, ZT - 0.04]));
-  const eau = [[XT + 0.14, YT - 0.085, ZT - 0.04], [XT + 0.28, YT - 0.09, ZT - 0.02], [XT + 0.41, YD + 0.12, ZT - 0.01], [XT + 0.44, YD + 0.035, 0.84], [XT + 0.44, YD + 0.035, 0.6]];
-  g.add(tube(eau, 0.021, 'hose', { ends: 'none', seg: 50, radial: 14, tension: 0.4 }));
   g.add(collier(api, 0.022, 'x', [XT + 0.16, YT - 0.085, ZT - 0.04], Math.PI / 2));
 
   // ---- Garde rouge de l'accouplement : capot plié, faces perforées, vis ; accouplement visible derrière.
@@ -548,12 +490,8 @@ export function triplex(api) {
   g.add(brideFendue(api, 'z', [1.71, YT, ZV + 0.065], 0.012));
   g.add(tube([[1.71, YT, ZV + 0.085], [1.71, YT, ZV + 0.11], [1.74, YT - 0.03, ZV + 0.085], [1.785, YT - 0.1, 0.8], [1.8, YD + 0.16, 0.8]], 0.011, 'zinc', { ends: 'none', seg: 30, tension: 0.3 }));
   g.add(at(nut(0.03, 0.025, 'zinc', { axis: 'y' }), [1.8, YD + 0.15, 0.8]));
-  g.add(at(fitting(0.022, 0.05, 'zinc', { axis: '-y' }), [1.8, YD + 0.13, 0.8]));
   // Orifice B (bride fendue sur le dessus) et drain : boyaux vers les distributeurs au-dessus.
   g.add(brideFendue(api, 'y', [1.71, YT + 0.055, ZV], 0.012));
-  g.add(protec(api, [[1.71, YT + 0.1, ZV], [1.71, YT + 0.2, ZV - 0.02], [1.68, YD + 0.5, 0.66], [1.66, YD + 0.62, 0.62]], 0.02));
-  g.add(at(fitting(0.014, 0.03, 'zinc', { axis: 'y' }), [1.62, YT + 0.058, ZV - 0.03]));
-  g.add(S.hose([[1.62, YT + 0.085, ZV - 0.03], [1.6, YT + 0.2, ZV - 0.06], [1.56, YD + 0.62, 0.66]], 0.007));
 
   return g;
 }

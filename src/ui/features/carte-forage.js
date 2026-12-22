@@ -12,7 +12,7 @@
 // glisser hors de la carte fait tourner la vue, comme d'habitude ; deux doigts,
 // même posés sur la carte, la rapprochent.
 import * as THREE from 'three';
-import { poser, ANGLE, VOLET } from '../../models/carte-forage-dd/index.js';
+import { poser, ANGLE, VOLET } from '../../refonte/carte-forage-dd/index.js';
 import { lire } from './carte-forage/lecture.js';
 import { deuxiemeDoigt, estRendu, rendreDoigt } from '../deuxdoigts.js';
 import './carte-forage.css';

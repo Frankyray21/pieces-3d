@@ -18,6 +18,7 @@
 import './vitrine.css';
 import { FICHES as SIMULES } from './simulation.js';
 import { SECTEURS } from '../../data/vitrine.js';
+import { mentionRefonte } from '../../data/refonte.js';
 import { estUnite, unitesDe, numeroDe, typeDe, vuesDe } from '../../data/registre.js';
 
 const ID = 'vitrine';
@@ -52,6 +53,7 @@ export default {
         <div class="vitrine-corps">
           <h3>${esc(e.name)}</h3>
           <p class="vitrine-fab">${esc(e.manufacturer)}</p>
+          ${mentionRefonte(e.id)}
           <div class="vitrine-acces">
             <a class="btn primary" href="${esc(ctx.hashFor(SEUL, e.id))}">${icon('cube', { size: 16 })} Voir l'équipement</a>
             ${sim ? `<a class="btn" href="${esc(ctx.hashFor('simulation', e.id))}">Simulation</a>` : ''}
@@ -136,6 +138,7 @@ export default {
         ${unite
     ? `<span class="vitrine-nom vitrine-nom-unite"><small>Unité réelle${nomVue ? ` · ${esc(nomVue)}` : ''}</small><span>${esc(numeroDe(unite))} <em>${esc(typeDe(unite))}</em></span></span>`
     : `<span class="vitrine-nom">${esc(eq?.name || '')}</span>`}
+        ${eq ? mentionRefonte(eq.id) : ''}
         <span class="vitrine-barre-fin">
           ${versVues}
           ${base ? `<a class="btn vitrine-modele" href="${esc(ctx.hashFor(SEUL, base))}" title="Le modèle du manuel de pièces dont cette unité reprend les listes">${icon('page', { size: 16 })}<span class="vitrine-long"> Modèle du manuel</span><span class="vitrine-court"> Modèle</span></a>` : ''}

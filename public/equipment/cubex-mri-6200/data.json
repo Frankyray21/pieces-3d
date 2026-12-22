@@ -82,14 +82,14 @@
  "assemblies": {
   "P01": {
    "title": "CUBEX 6200 — MODÈLE CUBEX6200 REF",
-   "titleFr": "Cubex 6200 (modèle SolidWorks)",
+   "titleFr": "Cubex 6200 : foreuse complète",
    "pn": "CUBEX6200 REF",
    "sheets": [
     "F01",
     "F07",
     "F10"
    ],
-   "note": "Géométrie exacte du modèle SolidWorks CUBEX6200 REF.SLDASM (G:\\DOCUMENTATION TECHNIQUE\\10 FOREUSES ITH(CUBEX)), converti en STL par le client : 3,67 m de long, 1,71 m de large, 1,72 m de haut. Allégée pour le site (575 101 → environ 111 000 triangles, filets des boulons retirés). Le modèle ne contient ni chenilles, ni mât, ni tête de rotation, ni moteur et pompes, ni console, ni panier, ni boyaux : chenilles, mât avec tête de rotation et moteur sont repris de la 5200 (marqués « repris de la 5200 ») ; console arrière, plateforme, boîte de jonction, valves, vérins stabilisateurs, gyrophare et boyaux du mât sont faits d'après les photos de terrain de la 6200.",
+   "note": "Modèle refait d'après les dessins de fabrication MRI de 2021 (toit, plaque principale, réservoir), le modèle SolidWorks du client (encombrement de 3,67 × 1,71 × 1,72 m sans le mât ; châssis et cadre avant mesurés dessus) et les photos de terrain. Chenilles, mât, tables et tête de rotation : pièces de la 5200, que les photos montrent aussi sur la 6200 (chenilles à l'échelle 0,93). Console arrière, plateforme, boîte de jonction, valves, stabilisateurs, gyrophare et boyaux : d'après les photos. Aucun document ne donne le schéma hydraulique : chaque boyau relie deux vrais orifices, mais la fonction des tranches des deux bancs de valves et le chemin des boyaux sont supposés.",
    "parts": [
     [
      "1",
@@ -409,7 +409,7 @@
     "F08",
     "F09"
    ],
-   "note": "Plaque de 72 3/8 × 66 po, 1234,2 lb avec ses barres rondes soudées (4 1/4 po hors-tout). Épaisseur de 7/8 po déduite du poids de la plaque seule (1166 lb). Découpes et bossages placés à l'échelle du dessin (1:10) ; hauteurs des bossages estimées sur la vue de côté.",
+   "note": "Plaque de 72 3/8 × 66 po, 1234,2 lb avec ses barres rondes soudées (4 1/4 po hors-tout). Tôle de 1 po (dessin 10071401). Découpes et bossages placés à l'échelle du dessin (1:10) ; hauteurs des bossages estimées sur la vue de côté.",
    "parts": [
     [
      "1",

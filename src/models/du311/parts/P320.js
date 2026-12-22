@@ -2,9 +2,15 @@
 // DUTY HOSE REEL W/ 50' HOSE » (page 320), repère 5 de P318. Enrouleur à
 // ressort (3) : semelle à 4 trous oblongs, flasque-support côté -X portant
 // l'axe et le bras du guide-flexible à 4 rouleaux, tambour à deux joues
-// pleines à bord roulé et moyeu ajouré, flexible de 50 pi enroulé (dont un
-// bout sort du guide) ; joint tournant universel 1/4 NPT (1) au moyeu côté
-// +X ; butée à bille réglable (2) serrée sur le flexible à la sortie du guide.
+// pleines à bord roulé et moyeu ajouré, joint tournant coudé au moyeu côté +X
+// (dessiné avec l'enrouleur), flexible de 50 pi enroulé dont le bout passe
+// entre les rouleaux et pend ; butée à bille réglable (2) serrée sur le
+// flexible contre le guide ; raccord universel 1/4 NPT à deux rotules (1),
+// photographié dans son sachet, vissé au bout du flexible, son autre bout
+// fermé par le capuchon noir de la photo (la buse vient avec la pompe de P318
+// et n'est pas dessinée, note 2 de la page 318).
+// opts.debout : enrouleur boulonné sur une âme verticale (P318), guide vers le
+// haut ; le brin libre, court, retombe alors du côté opposé à la semelle.
 // Repère : origine au centre de la face inférieure de la semelle ; Y normal à
 // la semelle (vers le tambour) ; +X le long de l'axe du tambour, du support
 // vers le joint tournant ; -Z côté guide-flexible. Axe du tambour à y = 0.3,
@@ -14,12 +20,13 @@
 // Cotes estimées d'après la vue et les photos de la page 320 (joues Ø 20 po,
 // largeur 8 po) ; flexible 1/4 po.
 import { IN, NPT } from './_chassis.js';
+import { boyau, pointsCuits } from './_boyaux.js';
 
 export const PTS320 = {
   holes: [[-0.15, -0.12], [-0.15, -0.05], [-0.15, 0.05], [-0.15, 0.12]], // [x, z] trous de semelle
 };
 
-export default function P320(api) {
+export default function P320(api, { debout = false } = {}) {
   const { THREE, S } = api;
   const P = (ref, obj, e) => api.part(ref, obj, e);
   const HY = 0.3, XA = -0.11, XB = 0.09, RJ = 0.254;
@@ -82,34 +89,55 @@ export default function P320(api) {
     const R = 0.08 + rh + l * rh * 1.9;
     for (let i = 0; i < 12; i++) hoseM.push(S.torus(R, rh, 'hose', { axis: 'x', pos: [XA + 0.01 + i * 0.0163, HY, 0] }));
   }
-  const Rt = 0.08 + rh + 2 * rh * 1.9;
-  const hosePath = [
-    [0, HY + Rt, 0.0], [0, HY + Rt + 0.005, -0.12], [0, gc[1] - 0.005, -0.22], [0, gc[1], -0.3],
-    [0, gc[1] - 0.04, -0.38], [0, gc[1] - 0.18, -0.42], [0, gc[1] - 0.3, -0.43],
-  ];
-  const hose = S.hose(hosePath, rh);
-  P('3', S.group(S.merged(red, 'red'), S.merged(steel, 'zinc'), S.merged(hoseM, 'hose'), hose), [0, 0, 0]);
-
-  // ---------------------------------------------------------------- 1 — joint tournant universel 1/4 NPT
+  const Rt = 0.08 + rh + 2 * rh * 1.9 + 2.15 * rh; // le brin libre part au-dessus de la troisième couche
+  // Joint tournant du moyeu (dessiné avec l'enrouleur, sans repère) : la sortie 1/2 NPT reçoit le coude 7 de P318.
   const rn = (NPT[4] * IN) / 2;
-  const sw = S.merged([
+  steel.push(S.group(
     S.lathe([[0, 0], [rn, 0], [rn, 0.012], [0, 0.012]], 'zinc', { axis: 'x', seg: 14 }),
     S.nut(0.0175, 0.008, 'zinc', { axis: 'x', pos: [0.016, 0, 0] }),
     S.cyl(0.011, 0.02, 'zinc', { axis: 'x', seg: 18, pos: [0.03, 0, 0] }),
     S.ball(0.012, 'zinc', { pos: [0.042, 0, 0] }),
     S.cyl(0.0095, 0.03, 'zinc', { seg: 18, pos: [0.042, -0.016, 0] }),
     S.nut(0.0175, 0.008, 'zinc', { pos: [0.042, -0.034, 0] }),
-  ], 'zinc');
-  sw.position.set(XB + 0.018, HY, 0);
-  P('1', sw, [0.08, 0, 0]);
+  ).translateX(XB + 0.018).translateY(HY));
+  // Brin libre : de la dernière spire au raccord 1, tenu entre les rouleaux du guide, il pend selon la pesanteur.
+  const cle = debout ? 'P320.3h' : 'P320.3', bout = debout ? [0, gc[1] + 0.155, gc[2] + 0.02] : [0, gc[1] - 0.24, -0.44];
+  const via = debout
+    ? [[0, HY + Rt + 0.01, -0.1], gc, [0, gc[1] + 0.012, gc[2] - 0.09], [0, gc[1] + 0.08, gc[2] - 0.135], [0, gc[1] + 0.145, gc[2] - 0.09]]
+    : [[0, HY + Rt + 0.01, -0.1], gc, [0, gc[1] - 0.02, gc[2] - 0.09], [0, gc[1] - 0.1, gc[2] - 0.155]];
+  const brin = boyau(cle, { p: [0, HY + Rt, 0.02], d: [0, 0, -1] }, { p: bout, d: debout ? [0, 0, -1] : [0, 1, 0] }, rh, {
+    nuA: true, raccordB: { adapt: false }, via, tenus: [gc], raideur: 0.6, bas: debout ? [0, 0, 1] : [0, -1, 0],
+  });
+  P('3', S.group(S.merged(red, 'red'), S.merged(steel, 'zinc'), S.merged(hoseM, 'hose'), brin), [0, 0, 0]);
+
+  // ---------------------------------------------------------------- 1 — raccord universel 1/4 NPT (deux rotules)
+  // Entrée femelle vissée sur le bout du flexible, rotule, manchon en travers, seconde rotule, sortie filetée
+  // sous son capuchon (photo de la page 320). Axe Y : +Y vers le flexible.
+  const u1 = S.group(
+    S.merged([
+      S.nut(0.0175, 0.011, 'zinc', { pos: [0, -0.0055, 0] }),
+      S.cyl(0.0075, 0.018, 'zinc', { seg: 18, pos: [0, -0.019, 0] }),
+      S.cyl(0.0105, 0.018, 'zinc', { axis: 'x', seg: 24, pos: [0, -0.036, 0] }),
+      S.nut(0.0143, 0.013, 'zinc', { axis: 'x', pos: [0.0155, -0.036, 0] }),
+      S.cyl(0.0105, 0.018, 'zinc', { axis: 'x', seg: 24, pos: [0.031, -0.036, 0] }),
+      S.cyl(0.0075, 0.018, 'zinc', { seg: 18, pos: [0.031, -0.053, 0] }),
+      S.nut(0.0175, 0.008, 'zinc', { pos: [0.031, -0.066, 0] }),
+      S.cyl(rn, 0.012, 'zinc', { seg: 14, pos: [0.031, -0.075, 0] }),
+    ], 'zinc'),
+    S.lathe([[0, -0.092], [0.0068, -0.092], [0.0078, -0.09], [0.0082, -0.0705], [0, -0.0705]], 'black', { seg: 18, pos: [0.031, 0, 0] }),
+  );
+  u1.position.set(...bout);
+  if (debout) u1.rotation.x = -Math.PI / 2;
+  P('1', u1, debout ? [0, 0, 0.08] : [0, -0.08, 0]);
 
   // ---------------------------------------------------------------- 2 — butée à bille réglable
-  // Palet de caoutchouc fendu serré sur le flexible par une vis, juste après le guide.
-  const curve = new THREE.CatmullRomCurve3(hosePath.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
-  const t = 0.63;
+  // Palet de caoutchouc fendu serré sur le flexible par une vis, contre les rouleaux du guide.
+  const curve = new THREE.CatmullRomCurve3((pointsCuits(cle) ?? [[0, HY + Rt, 0.02], ...via, bout]).map((q) => new THREE.Vector3(...q)), false, 'centripetal');
+  let t = 0.2;
+  while (t < 0.9 && curve.getPointAt(t).z > gc[2] - 0.036) t += 0.005;
   const p = curve.getPointAt(t), tg = curve.getTangentAt(t);
   const stop = S.group(
-    S.lathe([[rh, -0.012], [0.026, -0.012], [0.03, -0.006], [0.03, 0.006], [0.026, 0.012], [rh, 0.012], [rh, -0.012]], 'rubber', { seg: 32 }),
+    S.lathe([[rh, -0.012], [0.026, -0.012], [0.03, -0.006], [0.03, 0.006], [0.026, 0.012], [rh, 0.012], [rh, -0.012]], 'black', { seg: 32 }),
     S.cyl(0.0025, 0.05, 'zinc', { axis: 'x', seg: 10, pos: [0, 0, 0.018] }),
     S.nut(0.008, 0.004, 'zinc', { axis: 'x', pos: [0.026, 0, 0.018] }),
   );

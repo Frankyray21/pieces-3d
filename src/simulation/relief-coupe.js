@@ -90,7 +90,8 @@ float arretLoge(vec2 P, vec2 d, float sx, vec4 o) {
 }
 float vuDe(vec2 P, vec2 d, float sx) {
   float a = 0.0;
-  for (int i = 0; i < ${N_OCC}; i++) { if (uOcc[i].z > 0.0) a = max(a, arretLoge(P, d, sx, uOcc[i])); }
+  // (ciel, sx = 0 : une pièce logée plus haut ou plus bas dans le trou ne cache rien ici, elle est sautée)
+  for (int i = 0; i < ${N_OCC}; i++) { if (uOcc[i].z > 0.0 && (sx != 0.0 || (vTrouC.x > uOcc[i].x - 0.01 && vTrouC.x < uOcc[i].y + 0.01))) a = max(a, arretLoge(P, d, sx, uOcc[i])); }
   return 1.0 - a;
 }`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>

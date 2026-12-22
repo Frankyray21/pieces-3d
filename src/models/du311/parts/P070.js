@@ -305,7 +305,13 @@ export default function P070(api) {
   };
   const jawPlaces = CLAMPS.flatMap((y) => [[C, y + 3.0, 0, false], [C, y - 3.0, 0, true]]);
   const jaws = linerSet(2.95, 2.55, jawPlaces);
-  P('10', group(merged(jaws.map((g) => g.children[0]), 'steel'), merged(jaws.flatMap((g) => g.children.slice(1)), 'zinc')), [CLE[0], 0.12, 0]);
+  // merged() cuit l'échelle −1 des mâchoires basses sans retourner leurs triangles : on le fait ici, sinon on en voit l'envers.
+  const retourne = (m) => {
+    for (const { array: t, itemSize: n } of Object.values(m.geometry.attributes)) for (let i = 0; i < t.length; i += 3 * n) for (let k = 0; k < n; k++) [t[i + n + k], t[i + 2 * n + k]] = [t[i + 2 * n + k], t[i + n + k]];
+    return m;
+  };
+  const cuites = (f, mat) => merged([...jaws.filter((_, i) => !jawPlaces[i][3]).flatMap(f), retourne(merged(jaws.filter((_, i) => jawPlaces[i][3]).flatMap(f), mat))], mat);
+  P('10', group(cuites((g) => [g.children[0]], 'steel'), cuites((g) => g.children.slice(1), 'zinc')), [CLE[0], 0.12, 0]);
   // A — jeu de remplacement rangé (autre Ø, V plus profond) : quatre mâchoires
   // empilées au sol à côté du châssis.
   const stowX = -16 - PCX, stowZ = 10;
