@@ -367,7 +367,8 @@ body.eris-entre.eris-grand .ce-msg {
   .ce-msg.deborde { cursor: pointer; -webkit-mask-image: linear-gradient(#000 62%, #0000); mask-image: linear-gradient(#000 62%, #0000); }
   /* deux lignes fixes : le nom d'une alarme se lit en entier (ou presque) sans faire bouger la console */
   .ce-etat { font-size: 12px; height: 2.6em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-  #barre { flex-wrap: nowrap; }
+  #barre { flex-wrap: nowrap; } #barre .btn { flex: none; } /* un bouton n'est jamais plus étroit que son nom */
+  #barre:has(#hors-ligne:not([hidden])) .t-marque { display: none; }
   /* seul le nom se raccourcit (…) : la version et la pastille « Hors ligne » restent entières */
   #barre .titre { min-width: 0; display: flex; align-items: baseline; gap: 5px; }
   #barre .titre b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -534,7 +535,10 @@ body.eris-entre.eris-grand .ce-msg {
 /* Téléphone en portrait : barre plus serrée, panneaux plus petits pour garder la vue 3D. */
 @media (max-width: 600px) {
   #barre { gap: 4px; padding: 6px 8px; padding-top: max(6px, env(safe-area-inset-top)); padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
-  #barre .titre { font-size: 16px; }
+  /* version sous le nom : à 360 px de large, les cinq boutons (dont 💧) ne laissent que 43 px au titre */
+  #barre .titre { font-size: 16px; flex-direction: column; align-items: flex-start; gap: 2px; letter-spacing: 0; }
+  #barre .titre .version { padding: 0; border: 0; background: none; font-size: 10.5px; line-height: 1; }
+  #barre .hors-ligne { width: min-content; padding: 2px 4px; font: 600 12px/1.05 var(--f-display); text-align: center; }
   /* nom réduit à « DU311 » : il tient avec la version, sans « … » */
   #barre .t-marque { display: none; }
   /* sans réseau, la pastille « Hors ligne » prend la place du titre (il ne reste pas assez de place pour les deux) */
@@ -544,13 +548,13 @@ body.eris-entre.eris-grand .ce-msg {
   #btn-menu .b-libre { display: none; }
   /* bouton de la vue réduit à l'œil : le nom « DU311 » garde sa place à côté de la version */
   #btn-vue .b-txt { display: none; }
-  #btn-vue { min-width: 40px; } #btn-menu { padding-inline: 5px; }
-  :is(#btn-vue, #btn-marche) { position: relative; }
-  :is(#btn-vue, #btn-marche)::after { content: ''; position: absolute; inset: 0 -2px; } /* 44 px à toucher, écart compris */
+  :is(#btn-vue, #btn-marche, #btn-arroser) { min-width: 40px; position: relative; } #barre #btn-menu { padding-inline: 5px; }
+  :is(#btn-vue, #btn-marche, #btn-arroser)::after { content: ''; position: absolute; inset: 0 -2px; } /* 44 px à toucher, écart compris */
 }
 /* ---------------------------------------------------------------- écran tactile : cibles d'au moins 44 px */
 @media (pointer: coarse) {
-  .btn, .btn-console { min-height: 44px; min-width: 44px; }
+  .btn, .btn-console { min-height: 44px; }
+  .btn-console, #btn-langue { min-width: 44px; } /* pas .btn : dans la barre, il pourrait devenir plus étroit que son texte */
   .btn.petit, .fermer { min-height: 44px; min-width: 44px; }
   #barre .lien { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
   .m-plier { min-height: 44px; }
