@@ -56,7 +56,6 @@ export function P348(api, opts = {}) {
   });
   const xb = 0.0065, b = [1.05, 1.354, 1.66].map((y) => [[xb + 0.0025, y - oy, ZP(557) - oz], [1, 0, 0]]), ar = b.map(([p]) => [[xb - 0.0145, p[1], p[2]], [-1, 0, 0]]);
   lot(api, '4', b, boulon(0.0095, 0.025, e), 0.09, { e }); lot(api, '5', [...long(b, -0.0025), ...ar], rond(0.0095, 0.0024, 0.9), 0.05, { e, fin: true }); lot(api, '6', long(ar, 0.0024), ecrou(0.0095), 0.1, { e, fin: true });
-  pr.capillaires = prise([0.08, 0, 0.12], [1, 0, 0]);
   return { view: { dir: [0.35, 0.3, -1], prises: pr } };
 }
 

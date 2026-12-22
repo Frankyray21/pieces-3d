@@ -5,6 +5,7 @@ import { P326, P328 } from './reservoir.js';
 import { P330, P332, P348, P372 } from './pont.js';
 import { P350, P364, P366, P368, P380, P392 } from './hydro.js';
 import { P356 } from './graisse.js';
+export { PLACES } from './places.js';
 /** Vue d'ensemble : facettes allégées pour toute la famille (rétablies après). */
 const allege = (f) => (api, opts = {}) => { if (!opts.ensemble) return f(api, opts); const q = S.setQuality(0.4), m = mode.leger; mode.leger = true; try { return f(api, opts); } finally { S.setQuality(q); mode.leger = m; } };
 export const tvk = {};

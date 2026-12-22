@@ -1,6 +1,6 @@
 // P328 réservoir hydraulique de 34 gal et P326 réservoir équipé, bâtis dans le repère de la machine (P326 face avant 512 px/m,
 // P328 vue de droite 472,5 px/m, P212 dessus). Pan coupé arrière : normale (-0,894, 0, ±0,447), pointe à x = 0,092.
-import { S, G, T, V, PI, THREE, fondre, tole, conge, rr, soud, poser, pose, axes, prise, nez, repere, J, droit, boutDroit, coudeJ, boutCoude, prisesDe, brancher, bouchonNoye, lot, boulon, rond, ecrou, long, racc, texte, coudeR, droitR } from './base.js';
+import { S, G, T, V, PI, THREE, fondre, tole, conge, rr, soud, poser, pose, axes, prise, nez, repere, J, droit, boutDroit, coudeJ, boutCoude, prisesDe, brancher, bouchonNoye, lot, boulon, rond, ecrou, long, racc, coudeR, droitR } from './base.js';
 import { reniflard, regard } from '../porteur-tvk/graisse.js';
 import { ov } from './appui.js';
 const R = 'rougeMRI', NX = 0.8944, NZ = 0.4472;
@@ -19,7 +19,7 @@ export const TROUS = [
   ['A', 1.537, 4, 'feu_4'], ['B', 1.5155, 12, 'feu_12'], ['A', 1.492, 6, 'ev3_pompe100'], ['B', 1.469, 8, 'feu_8'], ['A', 1.448, 6, 'lx_ls'], ['B', 1.4245, 6, 'air_mine'], ['A', 1.403, 6, 'ev2_ev1'], ['B', 1.3695, 12, 'pression_avance'],
   ['A', 1.338, 6, 'desaeration'], ['B', 1.306, 12, 'pression'], ['A', 1.268, 6, 'frein_service'], ['B', 1.2275, 16, 'eau'], ['A', 1.19, 6, 'frein_stationnement'], ['B', 1.1515, 16, 'retour'], ['A', 1.113, 6, 'frein_transmission'], ['B', 1.073, 16, 'reservoirs'],
 ];
-const S8 = 0.4155, COL = { A: 0.114, B: 0.074 }, T8 = 0.0095, B8 = [0.985, 1.613];
+const S8 = 0.365, COL = { A: 0.0844, B: 0.0542 }, T8 = 0.0095, B8 = [0.985, 1.613];
 const rTrou = (b) => J[b] * 1.12;
 
 export function P328(api, opts = {}) {
@@ -55,11 +55,11 @@ export function P328(api, opts = {}) {
   for (const [z, y, b] of bos) o.push(S.ring(J[b] * 1.62, J[b] * 0.97, hb(b) + 0.003, R, { axis: 'x', seg: e ? 14 : 26, pos: [XF + hb(b) / 2 - 0.0015, y, z] }), S.cyl(J[b], 0.001, 'black', { axis: 'x', seg: 16, pos: [XF + 0.002, y, z] }));
   const sr = -0.336;                                          // regards, sur le pan gauche près de l'angle
   for (const y of [1.645, 1.542, 1.439]) o.push(pose(G(S.ring(0.022, 0.0125, 0.012, R, { axis: 'z', seg: 24, pos: [sr, y, 0.006] })), PAN.g));
-  o.push(pose(G(S.ring(0.03, 0.0168, 0.018, R, { axis: 'z', seg: 26, pos: [0.33, 1.02, 0.009] })), PAN.d));
+  o.push(pose(G(S.ring(0.03, 0.0168, 0.018, R, { axis: 'z', seg: 26, pos: [0.2, 1.3, 0.009] })), PAN.d));
   // deux potelets de brides de boyaux en haut de l'angle arrière droit
-  o.push(pose(G(tole('z', conge([[0.325, 1.6], [0.41, 1.6], [0.41, 1.765, 0.012], [0.325, 1.765, 0.012]], 0), 0.005, 0.0095, R)), PAN.d));
+  o.push(pose(G(tole('z', conge([[0.325, 1.628], [0.41, 1.628], [0.41, 1.765, 0.012], [0.325, 1.765, 0.012]], 0), 0.005, 0.0095, R)), PAN.d));
   if (!e) for (const s of [1, -1]) o.push(soud([[XC, YB, s * ZC], [XC, YH, s * ZC]], 0.007), soud([[XF, YH, s * ZC], [XC, YH, s * ZC], [XA, YH, 0]], 0.007), soud([[XF - 0.004, YB + 0.01, s * ZC], [XC + 0.02, YB + 0.01, s * ZC]], 0.007), soud([[XF, YB, s * zi], [XF, yj, s * zi], [XF, yf, s * zm], [XF, yf, 0]], 0.006));
-  if (!e) o.push(soud([[XA - 0.002, yf, 0], [XA - 0.002, YH, 0]], 0.007), T(texte('HYDRAULIC OIL  HUILE HYDRAULIQUE', 0.2, 0.05), [XF + 0.0008, 1.6, 0], [0, PI / 2, 0]));
+  if (!e) o.push(soud([[XA - 0.002, yf, 0], [XA - 0.002, YH, 0]], 0.007));
   part('4', fondre(o), [0, 0, 0]);
   // ---- couvercle 5, joint 6, reniflard 3, jauge 1, protecteur 9
   const xc = 0.3525, cad = (k = 0) => rr(0.273 - k, 0.47 - k, 0.05, e ? 4 : 8, xc, 0);
@@ -84,17 +84,17 @@ export function P328(api, opts = {}) {
   lot(api, '16', [...long(b11, -0.002), ...long(b12, -0.002), ...pb.filter((p, i) => i < 2).map(([x, z]) => [[x, YH - 0.0102, z], [0, -1, 0]])], rond(0.0095, 0.002), [0, 0.26, 0], { e, fin: true });
   // ---- 2 regards de niveau à bille, 10 bouchon de vidange noyé
   [1.645, 1.542, 1.439].forEach((y, i) => part('2', pose(G(regard()), repere(surPan(PAN.g, sr, y, 0.012), [-NX, 0, -NZ])), [-0.12, 0, -0.06], { noLabel: i > 0 }));
-  part('10', pose(G(bouchonNoye(0.0165, 'black')), repere(surPan(PAN.d, 0.33, 1.02, 0.018), [-NX, 0, NZ])), [-0.12, 0, 0.06]);
+  part('10', pose(G(bouchonNoye(0.0165, 'black')), repere(surPan(PAN.d, 0.2, 1.3, 0.018), [-NX, 0, NZ])), [-0.12, 0, 0.06]);
   // ---- cloison 8 et ses deux équerres 7
   const L = PAN.d, dn = [-NX, 0, NZ], dt = [NZ, 0, NX], dm = [-NZ, 0, -NX], M8 = axes(dn, [0, 1, 0], dm, surPan(L, S8, 0, 0)); // X : sortie du pan ; Z : vers l'arrière
-  part('8', pose(G(tole('z', conge([[0.052, B8[0], 0.012], [0.136, B8[0], 0.012], [0.136, B8[1], 0.012], [0.052, B8[1], 0.012]], 0), 0, T8, R, [...TROUS.map(([c, y, b]) => [COL[c], y, rTrou(b)]), ...[1.003, 1.595].flatMap((y) => [0.072, 0.118].map((x) => [x, y, 0.007]))])), M8), [0, 0, 0.18]);
+  part('8', pose(G(tole('z', conge([[0.026, B8[0], 0.012], [0.11, B8[0], 0.012], [0.11, B8[1], 0.012], [0.026, B8[1], 0.012]], 0), 0, T8, R, [...TROUS.map(([c, y, b]) => [COL[c], y, rTrou(b)]), ...[1.003, 1.595].flatMap((y) => [0.046, 0.09].map((x) => [x, y, 0.007]))])), M8), [0, 0, 0.18]);
   const b13 = [], b14 = [];
   [1.003, 1.595].forEach((y, i) => {
     const ye = [y - 0.022, y + 0.022], s7 = S8 - T8 / 2;
-    part('7', fondre(pose(G(tole('z', conge([[0.31, ye[0], 0.01], [s7, ye[0]], [s7, ye[1]], [0.31, ye[1], 0.01]], 0), 0.0048, 0.0095, R, [[0.33, y, 0.007], [0.372, y, 0.007]])), L),
-      pose(G(tole('z', conge([[0.0, ye[0]], [0.136, ye[0], 0.01], [0.136, ye[1], 0.01], [0.0, ye[1]]], 0), T8 / 2 + 0.0049, 0.0095, R, [[0.072, y, 0.007], [0.118, y, 0.007]])), M8)), [-0.08, 0, 0.1], { noLabel: i > 0 });
-    [0.33, 0.372].forEach((s) => b13.push([surPan(L, s, y, 0.0096 + 0.003), dn]));
-    [0.072, 0.118].forEach((x) => b14.push([V([x, y, -T8 / 2 - 0.0026]).applyMatrix4(M8).toArray(), dt]));
+    part('7', fondre(pose(G(tole('z', conge([[0.255, ye[0], 0.01], [s7, ye[0]], [s7, ye[1]], [0.255, ye[1], 0.01]], 0), 0.0048, 0.0095, R, [[0.277, y, 0.007], [0.322, y, 0.007]])), L),
+      pose(G(tole('z', conge([[0.0, ye[0]], [0.11, ye[0], 0.01], [0.11, ye[1], 0.01], [0.0, ye[1]]], 0), T8 / 2 + 0.0049, 0.0095, R, [[0.046, y, 0.007], [0.09, y, 0.007]])), M8)), [-0.08, 0, 0.1], { noLabel: i > 0 });
+    [0.277, 0.322].forEach((s) => b13.push([surPan(L, s, y, 0.0096 + 0.003), dn]));
+    [0.046, 0.09].forEach((x) => b14.push([V([x, y, -T8 / 2 - 0.0026]).applyMatrix4(M8).toArray(), dt]));
   });
   const arr = b14.map(([p]) => [V(p).addScaledVector(V(dm), T8 + 0.0026 + 0.0098 + 0.0001).toArray(), dm]);
   lot(api, '13', b13, boulon(0.0127, 0.025, e), 0.12, { e }); lot(api, '17', long(b13, -0.003), rond(0.0127, 0.003), 0.09, { e, fin: true });
@@ -119,7 +119,7 @@ function union(api, ref, pr, nom, b, p, dir, ep, angle, sortie, ecl, k, bouts) {
 }
 const RB6 = 0.009, RB16 = 0.019;
 // Équerre de cloison 2, sur le châssis arrière : base et inclinaison lues sur P212 (le faisceau y arrive dans l'axe).
-export const EQ2 = { p: [-0.135, 0.92, -0.42], a: 0.40 };
+export const EQ2 = { p: [-0.09, 0.92, -0.39], a: 0.40 };
 
 export function P326(api, opts = {}) {
   const e = !!opts.ensemble, { part } = api, pr = {}, o1 = poser(api, 'P328', [0, 0, 0], null, opts);
@@ -141,16 +141,16 @@ export function P326(api, opts = {}) {
   const y0 = 0.09, y1 = 0.71, zc = 0.035, xA = -0.022, xB = 0.018, dy = 0.92;
   part('2', pose(G(fondre(
     tole('z', conge([[-0.045, y0, 0.012], [0.045, y0, 0.012], [0.045, y1, 0.02], [-0.045, y1, 0.02]], 0), zc, tE, R, TROUS.map(([c, y, b]) => [c === 'A' ? xA : xB, y - dy, rTrou(b)])),
-    tole('z', conge([[-0.045, 0.03, 0.012], [0.045, 0.03, 0.012], [0.045, y1, 0.02], [-0.045, y1, 0.02]], 0), zc - 0.115, tE, R),
-    // dos reliant les deux voiles, ajouré ; rallonge des brides de boyaux ; semelle et ses joues
-    tole('x', conge([[zc - 0.115, 0.05], [zc, 0.09], [zc, y1 - 0.01], [zc - 0.115, y1 - 0.01]], 0), -0.047, 0.006, R, e ? [] : [rr(0.06, 0.1, 0.012, 3, zc - 0.0575, 0.2), rr(0.06, 0.1, 0.012, 3, zc - 0.0575, 0.42)]),
+    tole('z', conge([[-0.045, 0.03, 0.012], [0.045, 0.03, 0.012], [0.045, y1, 0.02], [-0.045, y1, 0.02]], 0), zc - 0.155, tE, R),
+    // deux voiles reliés en haut par un caisson, ouverts sur les côtés (P326) ; rallonge des brides de boyaux ; semelle et ses joues
+    T(S.box(0.078, 0.045, 0.155 - tE, R, { r: 0.004 }), [0, y1 - 0.045, zc - 0.0775]),
     tole('z', conge([[-0.04, y1 - 0.03], [0.04, y1 - 0.03], [0.04, y1 + 0.115, 0.012], [-0.04, y1 + 0.115, 0.012]], 0), zc - 0.011, 0.008, R),
-    tole('y', conge([[-0.045, -0.105, 0.015], [0.045, -0.105, 0.015], [0.045, 0.06, 0.015], [-0.045, 0.06, 0.015]], 0), 0.005, 0.0098, R, [-0.052, 0.012].map((z) => ov(0, z, 0.052, 0.0145))),
-    [-1, 1].map((s) => tole('x', conge([[-0.1, 0.005], [0.055, 0.005], [0.055, 0.04, 0.02], [zc + 0.003, 0.11], [zc - 0.02, 0.11], [zc - 0.03, 0.05, 0.02], [-0.075, 0.05, 0.02], [-0.08, 0.1], [-0.1, 0.1]], 0), s * 0.0445, 0.008, R)),
+    tole('y', conge([[-0.045, -0.13, 0.015], [0.045, -0.13, 0.015], [0.045, 0.06, 0.015], [-0.045, 0.06, 0.015]], 0), 0.005, 0.0098, R, [-0.052, 0.012].map((z) => ov(0, z, 0.052, 0.0145))),
+    [-1, 1].map((s) => tole('x', conge([[-0.125, 0.005], [0.055, 0.005], [0.055, 0.04, 0.02], [zc + 0.003, 0.11], [zc - 0.02, 0.11], [zc - 0.03, 0.05, 0.02], [-0.075, 0.05, 0.02], [-0.085, 0.11], [-0.125, 0.11]], 0), s * 0.0445, 0.008, R)),
     e ? null : [soud([[-0.04, 0.012, 0.057], [0.04, 0.012, 0.057]], 0.006)])), M2), [-0.25, 0, -0.1]);
   // brides à boyaux doubles dessinées sur l'équerre et sur le réservoir (non numérotées)
   const bride2 = () => fondre(T(S.box(0.07, 0.066, 0.036, 'plastic', { r: 0.004 }), [0, 0, 0.018]), T(S.box(0.022, 0.07, 0.003, 'zinc'), [0, 0, 0.0375]), e ? null : [[-0.0165, 0.0165].map((y) => S.cyl(0.0125, 0.0715, 'black', { axis: 'x', seg: 14, pos: [0, y, 0.018] })), S.boltSet([[0, 0, 0.039]], 0.008, 0.001, 'zinc', { axis: 'z' })]);
-  api.add(pose(G(T(bride2(), [0, y1 + 0.075, zc - 0.007])), M2)); for (const y of [1.645, 1.72]) api.add(pose(G(T(bride2(), [0.367, y, 0.0098])), PAN.d));
+  api.add(pose(G(T(bride2(), [0, y1 + 0.075, zc - 0.007])), M2)); for (const y of [1.662, 1.732]) api.add(pose(G(T(bride2(), [0.367, y, 0.0098])), PAN.d));
   const V2 = (x, y, z) => V([x, y, z]).applyMatrix4(M2).toArray(), dz = V([0, 0, 1]).transformDirection(M2);
   const ref2 = { 4: ['8', 90], 6: ['9', 90], 8: ['11', 0], 12: ['12', 0], 16: ['13', 0] }, vu2 = {};
   TROUS.forEach(([c, y, b, n]) => {
@@ -161,8 +161,8 @@ export function P326(api, opts = {}) {
   const ST = { raccordA: { adapt: false }, raccordB: { adapt: false } }, vis2 = (n) => { const q = pr[n]; return { p: q.p.clone().addScaledVector(q.d, -0.35 * J[q.taille]), d: q.d }; }, // écrou vissé jusque sur le filet
     H = (A, B, r, o) => api.add(brancher(vis2(A), vis2(B), r, { ...ST, sol: 0.5, ...(e ? { radial: 7 } : {}), ...o }));
   const corps = [[XC - 0.03, XF + 0.01, YB, YH, -ZC, ZC]];
-  H('desaeration', 'cloison_av_desaeration', RB6, { via: [[0.64, 1.376, 0.012], [0.665, 1.37, 0.12], [0.63, 1.355, 0.33], [0.5, 1.345, 0.455], [0.33, 1.338, 0.475]], mou: 1.02, boites: corps });
-  H('reservoirs', 'cloison_av_reservoirs', RB16, { via: [[0.6, 1.17, 0.19], [0.6, 1.05, 0.32], [0.52, 1.03, 0.455], [0.36, 1.05, 0.5]], mou: 1.02, boites: corps });
+  H('desaeration', 'cloison_av_desaeration', RB6, { versA: [0, 0.03, 1], via: [[0.585, 1.375, 0.16], [0.59, 1.37, 0.3], [0.52, 1.355, 0.415], [0.38, 1.34, 0.43]], mou: 1.0, boites: [...corps, [XF, XF + 0.03, 1.1, 1.33, 0.22, 0.37]] });
+  H('reservoirs', 'cloison_av_reservoirs', RB16, { via: [[0.575, 1.13, 0.2], [0.58, 1.06, 0.3], [0.53, 1.045, 0.42], [0.4, 1.06, 0.45]], mou: 1.0, boites: corps });
   for (const [n, r] of [['desaeration', RB6], ['reservoirs', RB16]]) H(`cloison_ar_${n}`, `equerre_av_${n}`, r, { mou: 1.012 });
   // ---- visserie : 18, 20, 22 sur la semelle de l'équerre ; 19, 21, 23 sur les semelles du réservoir
   const haut = [0, 1, 0], b18 = [-0.052, 0.012].map((z) => [V2(0.012, 0.0099 + 0.0055, z), haut]), b19 = [1, -1].flatMap((s) => [0.28, 0.44].map((x) => [[x, YB + 0.0099 + 0.0078, s * 0.42], haut]));
