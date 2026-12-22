@@ -18,5 +18,9 @@ entrent dans l'adaptateur P) ; manchon de libération pincé sur le bas du tube 
 (P079 et P089 dessinent l'ordre inverse, repris en vue éclatée) ; longueurs BU, HU et PU (489, 564 et 580 mm), course de la
 coulisse ; joints au diamètre intérieur des tiges ; boucle de câble 3/16 po, visible sur la photo p. 51, rattachée au premier manchon.
 
-P030 et P047 : adaptateur P (repère 23) posé à côté, car il ne sert qu'en série P ; monté sur P051. Outil de libération posé à côté.
+P030 et P047 : adaptateur P (repère 23) posé à côté, car il ne sert qu'en série P ; monté sur P051.
 P030 : manchons de cuivre (pièce identique à P016), dessinés gris sur la planche ; P079 : laiton, comme dessiné.
+
+Ronde 2, tour 1 : câble coupé au ras du second manchon (il n'est pas dans la nomenclature ; la boucle reste, elle porte les manchons) ;
+outil de libération placé comme au dessin de la P016, lame au contact du crochet (de l'aile de l'adaptateur P sur P051), angle de 28° ;
+chanfreins de 2,2 mm au joint 7/8 (supposés) ; teintes propres à la P016.

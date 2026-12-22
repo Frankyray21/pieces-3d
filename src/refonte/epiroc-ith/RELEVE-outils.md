@@ -20,3 +20,14 @@
   seul cylindre ; modélisé en deux moitiés emboîtées qui donnent la silhouette du dessin.
 - **P104** : trou 48 et carotte 35,3 mm (écrit) ; tubes 46,2 × 40,9 et 39 × 35,8 mm calculés d'après les masses au mètre ; filets AWJ
   supposés (5 au pouce, conique). Longueurs rompues comme au dessin. Couronne et aléseur : dessinés sans repère, donc sans bulle.
+
+## Ronde 2, tour 1 (P060, P094)
+- **Trépan (P060)** : vérifié sur le dessin : jupe en cloche d'un seul tenant (Ø 86 en haut, 98 en bas), arche entre les bras de 48 mm de haut
+  et d'environ 45 mm d'ouverture, petit disque clair à mi-hauteur de chaque bras (lu comme bouchon de graisse : supposé), épaulement noir.
+- **Sabot (P060)** : denture fine, un cran tous les 7 mm environ, saignée plus haute tous les trois crans (54 crans : compte supposé) ;
+  bande claire de 13 mm ; aucun diamant visible sur le dessin, donc retirés.
+- **Entonnoir (P060)** : le dessin donne la partie haute au même diamètre que le raccord 20 (80 px chacun) et 1,08 fois la partie
+  emboîtée ; la 3D (114,3 et 106,8 mm) est donc gardée. Adaptateur 1B posé contre l'entonnoir (au choix avec la lance 1A, qui reste
+  dans l'entonnoir une fois montée ; elle se lit en vue éclatée).
+- **P094** : becs des loquets relevés (cran franc de 7 mm). La planche ne montre pas la face arrière du corps : laissée plane. Ressort 3
+  entre les deux loquets, donc caché une fois monté.

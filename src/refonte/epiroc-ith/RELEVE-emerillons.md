@@ -9,9 +9,16 @@ Mesuré : pixels de la planche ramenés à un diamètre connu. x = 0 au bas du f
 | P097 | 190,5 mm, axe 26,9 percé 15,8, prise 3/4 NPT, filet AWJ | Axe pris pour échelle : corps Ø 61, collerette Ø 52 à 2 méplats, écrou Ø 55, roulements Ø 52 | Emboîtement : corps et collerette raccourcis de 7 à 10 % pour tenir 190,5 mm |
 | P098 | 147 mm, passage 18, JIC 12 | Même roulement que P097 (Ø 52) pour échelle : boîtier Ø 62, chapeau Ø 69, col Ø 42 | 147 mm = de la portée du raccord de tige au haut du boîtier (seule lecture qui colle aux proportions) ; raccord de tige dessiné : AWJ |
 | P099 | JIC 16 | Hexagone du raccord et roulement 62 × 35 × 14 pour échelle : bride Ø 114, boîtier Ø 75, tige Ø 54 | Aucune longueur au catalogue ; filet de tige Ø 87 (grand raccord dessiné) |
-| P100 | Rondelle 28 × 34 × 1,5, G 3/4 | Rondelle pour échelle, coupe p. 101 pour tout l'intérieur : longueur totale 221, réduction Ø 71,4 (taille N), chapeau Ø 49 | Petit bossage plat sous la rondelle du mamelon ; garnitures et joints jaunes comme sur les dessins |
+| P100 | Rondelle 28 × 34 × 1,5, G 3/4 | Rondelle pour échelle, coupe p. 101 pour tout l'intérieur : longueur totale 223, réduction Ø 71,4 (taille N), chapeau Ø 49 | Petit bossage plat sous la rondelle du mamelon ; garnitures et joints jaunes comme sur les dessins |
 | P102 | Trou de l'écrou 16 mm | Réduction prise à Ø 69,6 (N) : corps Ø 59,4, fût Ø 38,8, écrou 54 sur plats, prise Ø 25 dans un plat fraisé ; couleurs de la photo p. 103 | Taraudage de la prise ; écrou presque dévissé, comme sur la photo |
 
 Ancres (`view.anchors`, m) : `seat` portée contre la tige, `top` bout haut, `rFilet` rayon au sommet du filet du bas, `femelle` vrai
 pour P056 et P058 (la portée est alors la face du bas, x = 0). Pas dessinés au catalogue, donc absents : adaptateur « not shown » de P097.
 Le joint sans repère de la planche 98 est posé avec la pièce 7.
+
+Ronde 2, tour 1.
+- P056 : bossage prolongé dans la collerette, avec congé, profondeur 55,6 mm au lieu de 61 (supposée : ses coins ne dépassent plus la bride
+  Ø 70, comme au dessin) ; branches évasées vers la base, 68 mm contre 62 en haut (mesuré p. 57), épaisseur 25 contre 21 (supposé) ;
+  coude 2 raccourci, hexagone de 33,6 à arêtes tombées, proportions de la p. 56 ; chanfreins du corps nets.
+- P100 : toutes les pièces d'acier au même gris moyen (p. 100 et 101) ; filets à crêtes rondes, trois entrées sur le filet de tige
+  (inclinaison des bandes du dessin) ; congé supposé au pied du bossage ; cône du guide 1 : Ø 21,4 à 15,4 sur 18 mm (longueur totale 223).

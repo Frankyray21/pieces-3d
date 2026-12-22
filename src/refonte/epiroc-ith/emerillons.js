@@ -14,13 +14,17 @@ const garnitureBeige = locale('garnitureBeige', () => withFinish(new THREE.MeshP
 const raccordJaune = locale('raccordZingueJaune', () => withFinish(new THREE.MeshStandardMaterial({ color: 0xb3914c, metalness: 0.95, roughness: 0.33 }), 'chrome'));
 const peintNoir = locale('peintureNoire', () => withFinish(new THREE.MeshPhysicalMaterial({ color: 0x20262e, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.35 }), 'paint')); // réduction du RPT, photo p. 103
 
+const jauneFonte = locale('jauneFonte', () => withFinish(new THREE.MeshPhysicalMaterial({ color: 0xdca915, roughness: 0.6, clearcoat: 0.14, clearcoatRoughness: 0.5 }), 'paint', { fine: 0.05, wave: 0.008, tint: 0.17, rough: 0.3, large: 0.3, craie: 0.16 })); // peinture sur acier forgé, satinée
+const grisMoyen = locale('acierGrisMoyen', () => withFinish(new THREE.MeshStandardMaterial({ color: 0xcbccd0, metalness: 0.56, roughness: 0.5 }), 'machined', { tint: 0.14, rough: 0.24, wave: 0.001, large: 0.2, tache: 0.4 })); // teinte unie des dessins p. 100 et 101
+const grisFilet = locale('acierGrisFilet', () => withFinish(new THREE.MeshStandardMaterial({ color: 0xa3a5a8, metalness: 0.78, roughness: 0.36 }), 'machined', { tint: 0.12, rough: 0.2, wave: 0.001 }));
+
 // ------------------------------------------------------------------ formes en mm
 const k = (l) => l.map(([x, r]) => [x * MM, r * MM]);
 /** Pièce tournée (contour en mètres) : même usage que tour() d'outils.js, avec des normales exactes. */
-function tour(contour, m, { seg = 56, creux = false } = {}) {
+function tour(contour, m, { seg = 56, creux = false, vif = 0.93 } = {}) { // vif : cosinus au-delà duquel deux pentes sont lissées
   const pr = creux ? [...contour, contour[0]] : contour, s = new Faces(), nn = [];
   for (let i = 0; i + 1 < pr.length; i++) { const dx = pr[i + 1][0] - pr[i][0], dr = pr[i + 1][1] - pr[i][1], l = Math.hypot(dx, dr); nn.push(l < 1e-9 ? null : [-dr / l, dx / l]); }
-  const mix = (a, b) => { if (!a) return b; if (!b || a[0] * b[0] + a[1] * b[1] < 0.93) return a; const n = [a[0] + b[0], a[1] + b[1]], l = Math.hypot(...n); return [n[0] / l, n[1] / l]; };
+  const mix = (a, b) => { if (!a) return b; if (!b || a[0] * b[0] + a[1] * b[1] < vif) return a; const n = [a[0] + b[0], a[1] + b[1]], l = Math.hypot(...n); return [n[0] / l, n[1] / l]; };
   for (let i = 0; i + 1 < pr.length; i++) {
     if (!nn[i]) continue;
     const [xa, ra] = pr[i].map((v) => v / MM), [xb, rb] = pr[i + 1].map((v) => v / MM), na = mix(nn[i], nn[i - 1]), nb = mix(nn[i], nn[i + 1]);
@@ -54,6 +58,26 @@ class Faces { // triangles à normales données
 }
 const pt = (x, r, a) => [x, r * Math.cos(a), r * Math.sin(a)];
 
+/** Filet mâle à crêtes arrondies (grand pas des tiges) : sinusoïde aplatie, noyau à R - prof. Mêmes réglages que fil(). */
+function filRond(x0, x1, R, pas, prof, { entrees = 1, cone = 0, m, seg = 72, n = 14 } = {}) {
+  const av = pas * entrees, fin = pas * 0.7, s = new Faces(), N = Math.ceil(((x1 - x0) / pas) * n);
+  const h = (x, a) => { const u = Math.cos(((x - x0) / pas) * TAU - a * entrees), b = Math.min(1, Math.max(0, Math.min(x - x0, x1 - x) / fin)); return R + (x - x0) * cone - prof * (1 - (b * (0.04 + 0.96 * (0.5 + 0.5 * Math.tanh(1.5 * u + 0.35) / Math.tanh(1.5))))); };
+  const no = (x, a) => { const e = 0.02, dx = (h(x + e, a) - h(x - e, a)) / (2 * e), da = (h(x, a + 0.002) - h(x, a - 0.002)) / 0.004 / R, l = Math.hypot(1, dx, da), c = Math.cos(a), q = Math.sin(a); return [-dx / l, (c + da * q) / l, (q - da * c) / l]; };
+  for (let k = 0; k < seg; k++) for (let i = 0; i < N; i++) { const a = (k * TAU) / seg, b = ((k + 1) * TAU) / seg, u = x0 + ((x1 - x0) * i) / N, v = x0 + ((x1 - x0) * (i + 1)) / N; s.quad(pt(u, h(u, a), a), pt(v, h(v, a), a), pt(v, h(v, b), b), pt(u, h(u, b), b), no(u, a), no(v, a), no(v, b), no(u, b)); }
+  const o = s.fin(m); o.children[0].geometry.userData.sansAretes = true; return o; // pas d'arête à polir sur une crête ronde
+}
+/** Congé entre un bossage de rayon rb (axe Y, en x = xb) et un corps de rayon rc (axe X) : f, longueur du raccord ; haut, dessus du bossage. */
+function conge(xb, rb, rc, f, haut, m) {
+  const s = new Faces(), n = 72, q = 7, P = [];
+  for (let i = 0; i <= n; i++) {
+    const t = (i * TAU) / n, c = Math.cos(t), e = Math.sin(t), al = Math.asin((rb * e) / rc), y = rc * Math.cos(al), g = Math.min(f, (haut - y) * 0.8), be = al + (g * 1.3 * e) / rc;
+    const A = [xb + rb * c, y + g, rb * e], C = [xb + rb * c, y, rb * e], B = [xb + rb * c + g * 1.3 * c, rc * Math.cos(be), rc * Math.sin(be)];
+    P.push(Array.from({ length: q + 1 }, (_, j) => { const u = j / q, w = 1 - u; return [0, 1, 2].map((z) => w * w * A[z] + 2 * w * u * C[z] + u * u * B[z]); }));
+  }
+  const nr = (i, j) => { const a = P[(i + 1) % n][j], b = P[(i - 1 + n) % n][j], c = P[i % n][Math.min(q, j + 1)], d = P[i % n][Math.max(0, j - 1)], u = [0, 1, 2].map((z) => a[z] - b[z]), v = [0, 1, 2].map((z) => c[z] - d[z]); let w = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const p = P[i % n][j], l = Math.hypot(...w) || 1; const sg = w[0] * (p[0] - xb) + w[1] * p[1] + w[2] * p[2] < 0 ? -1 : 1; return w.map((z) => (z * sg) / l); };
+  for (let i = 0; i < n; i++) for (let j = 0; j < q; j++) s.quad(P[i][j], P[i][j + 1], P[i + 1][j + 1], P[i + 1][j], nr(i, j), nr(i, j + 1), nr(i + 1, j + 1), nr(i + 1, j));
+  return s.fin(m);
+}
 /** Corps creux à méplats fraisés : n plats à la distance d de l'axe, de x0 à x1 (le premier face à l'angle a0). */
 function corpsPlats(ext, int, { x0, x1, d, a0 = PI / 2, n = 2 }, m, { seg = 64 } = {}) {
   const ry = (x, cote) => { let r = null; for (let i = 0; i + 1 < ext.length; i++) { const [a, ra] = ext[i], [b, rb] = ext[i + 1]; if (b > a && (cote > 0 ? x >= a && x < b : x > a && x <= b)) r = ra + ((rb - ra) * (x - a)) / (b - a); } return r; };
@@ -219,15 +243,17 @@ const jic = (x0, L, R, b, m) => { const p = 0.95, n = x0 + L, r = R - p - 0.6, h
 const npt = (x0, x1, R, b, m) => { const p = 1.05, c = 1 / 32, r = (x) => R - (x1 - x) * c - p; return [corps([[x0, r(x0) - 0.8], [x0 + 0.8, r(x0)], [x1, r(x1)]], [[x0, b + 0.6], [x0 + 0.6, b], [x1, b]], m), fil(x0 + 0.6, x1 - 0.6, R - (x1 - x0 - 0.6) * c, 2.209, p, { forme: 'v', cone: c, m })]; };
 /** Raccord coudé à 45° à corps six-pans : NPT de -ln à 0 le long de X, sortie JIC tournée vers -Y. */
 function coude45({ ln, Rn, sp, a, b, Lj, Rj, al, m }) {
-  const c = Math.SQRT1_2, s = new Faces(), po = [0, 1, 2, 3, 4, 5].map((i) => [(sp / 2 / Math.cos(PI / 6)) * Math.cos((i + 0.5) * PI / 3), (sp / 2 / Math.cos(PI / 6)) * Math.sin((i + 0.5) * PI / 3)]);
+  const c = Math.SQRT1_2, s = new Faces(), d1 = sp / 2, d2 = d1 * 1.105; // hexagone forgé, arêtes tombées
+  const dp = (q) => (q % 2 ? d2 : d1), po = Array.from({ length: 12 }, (_, i) => { const u = (i * PI) / 6, a1 = dp(i), a2 = dp(i + 1), q = PI / 6, v = (a2 - a1 * Math.cos(q)) / Math.sin(q); return [a1 * Math.cos(u) - v * Math.sin(u), a1 * Math.sin(u) + v * Math.cos(u)]; });
+  const ray = (t) => { let r = 1e9; for (let i = 0; i < 12; i++) { const q = Math.cos(t - (i * PI) / 6); if (q > 0.2) r = Math.min(r, dp(i) / q); } return r; };
   const P0 = po.map(([y, z]) => [1.6, y, z]), Pm = po.map(([y, z]) => [a + (y * c) / (1 + c), y, z]), P1 = po.map(([y, z]) => [a + b * c + y * c, -b * c + y * c, z]);
-  for (let i = 0; i < 6; i++) {
-    const j = (i + 1) % 6, t = ((i + 1) * PI) / 3, n0 = [0, Math.cos(t), Math.sin(t)], n1 = [Math.cos(t) * c, Math.cos(t) * c, Math.sin(t)];
+  for (let i = 0; i < 12; i++) {
+    const j = (i + 1) % 12, t = ((i + 1) * PI) / 6, n0 = [0, Math.cos(t), Math.sin(t)], n1 = [Math.cos(t) * c, Math.cos(t) * c, Math.sin(t)];
     s.quad(P0[i], Pm[i], Pm[j], P0[j], n0); s.quad(Pm[i], P1[i], P1[j], Pm[j], n1);
     s.tri([1.6, 0, 0], P0[i], P0[j], [-1, 0, 0]);
   }
   const f1 = [c, -c, 0], o1 = [a + b * c, -b * c, 0], u = [c, c, 0], N = 48; // face de sortie, ouverte sur l'alésage
-  for (let q = 0; q < N; q++) { const h = [q, q + 1].map((e) => { const t = (e * TAU) / N, am = (Math.round((t * 3) / PI) * PI) / 3, R = sp / 2 / Math.cos(t - am); return [al, R].map((r) => [o1[0] + u[0] * r * Math.cos(t), o1[1] + u[1] * r * Math.cos(t), r * Math.sin(t)]); }); s.quad(h[0][0], h[0][1], h[1][1], h[1][0], f1); }
+  for (let q = 0; q < N; q++) { const h = [q, q + 1].map((e) => { const t = (e * TAU) / N, R = ray(t); return [al, R].map((r) => [o1[0] + u[0] * r * Math.cos(t), o1[1] + u[1] * r * Math.cos(t), r * Math.sin(t)]); }); s.quad(h[0][0], h[0][1], h[1][1], h[1][0], f1); }
   const g = new THREE.Group(), out = new THREE.Group();
   out.add(...jic(0, Lj, Rj, al, m), tour(k([[0, al], [-b + 0.1, al]]), m, { seg: 32 }), corps([[-1, sp * 0.47], [1.4, sp * 0.47]], [[-1, al], [1.4, al]], m)); out.rotation.z = -PI / 4; out.position.set(o1[0] * MM, o1[1] * MM, 0);
   g.add(s.fin(m), ...npt(-ln, 0, Rn, al, m), corps([[0, Rn - 0.6], [0.4, Rn + 0.3], [1.7, Rn + 0.3]], [[0, al], [1.7, al]], m), out);
@@ -239,27 +265,27 @@ const cadre = (seat, top, rFilet, femelle = false) => ({ view: { ...VUE, anchors
 
 // ------------------------------------------------------------------ P056-057, émerillon peu profond (279 × 76 mm, filet AW femelle, prise 1 po NPT)
 function P056(api) {
-  const E = eclate(api), J = M('jaune');
+  const E = eclate(api), J = jauneFonte();
   const anse = forgee('P056', J, (x, y, z) => {
     const Y = Math.abs(y), Z = Math.abs(z), xc = 247.6;
     const W = 34 - ((x - 153) * 3) / 94, bord = x > xc ? Math.hypot(x - xc, y) - 31 : Y - W;
-    let plaque = smax(smax(bord, Z - 11, 2.4), 150 - x, 1);
+    let plaque = smax(bord, Z - (12.6 - (Math.max(0, x - 153) * 3.2) / 125), 2.4); // branches évasées vers la base
     const fx = Math.max(0, x - 246.7), fy = x > 220 ? Math.hypot(fx, y) - 13.4 : 0, fente = x > 220 ? fy : Math.hypot(Math.max(0, 209.6 - x), Math.max(0, Y - 10.4)) - 3;
     plaque = smax(plaque, -fente, 2.4);
-    const q = [Math.abs(x - 178.3) - 28.3 + 8, Y - 26.6 + 8, Z - 30.5 + 8], bloc = Math.hypot(Math.max(q[0], 0), Math.max(q[1], 0), Math.max(q[2], 0)) + Math.min(0, Math.max(...q)) - 8;
-    let d = smin(plaque, bloc, 4);
+    const q = [Math.abs(x - 170.3) - 36.3 + 8, Y - 26.6 + 8, Z - 27.8 + 8], bloc = Math.hypot(Math.max(q[0], 0), Math.max(q[1], 0), Math.max(q[2], 0)) + Math.min(0, Math.max(...q)) - 8;
+    let d = Math.max(smin(smin(plaque, bloc, 4), smax(Math.hypot(y, z) - 35, x - 153.2, 1.6), 3.5), 150 - x, Math.hypot(y, z) - 35); // congé au pied, sur la collerette
     d = Math.max(d, -Math.max(Math.hypot(y, z) - 19.5, x - 172)); // logement du siège de ressort
     d = Math.max(d, -Math.max(Math.hypot(y, z) - 12, x - 193)); // chambre d'eau
     d = Math.max(d, -Math.max(Math.hypot(x - 180, y) - 15.9, 6 - z)); // prise d'eau, 1 po NPT
     return d;
   }, [148, -37, -34], [281, 37, 34], 1.22);
   const bale = fondre(anse,
-    corps([[116.5, 30.2], [117.3, 31], [137.4, 31], [138.4, 29.4], [140.7, 29.4], [140.7, 33.8], [141.9, 35], [151.6, 35], [152.9, 33.7]], [[116.5, 25.2], [117.2, 24.7], [148, 24.7], [148, 19.5], [152.9, 19.5]], J),
+    corps([[116.5, 30.2], [117.3, 31], [137.4, 31], [138.4, 29.4], [140.7, 29.4], [140.7, 33.8], [141.9, 35], [150.3, 35]], [[116.5, 25.2], [117.2, 24.7], [148, 24.7], [148, 19.5], [150.3, 19.5]], J),
     fil(117, 137.6, 32.1, 2.1, 1.1, { forme: 'v' }),
-    pose(tourner(fil(12, 30, 14.7, 2.209, 1.1, { interne: true, forme: 'v' }), 'z'), [180 * MM, 0, 0]));
+    pose(tourner(fil(12, 27.4, 14.7, 2.209, 1.1, { interne: true, forme: 'v' }), 'z'), [180 * MM, 0, 0]));
   E.part('1', bale);
-  const co = coude45({ ln: 15, Rn: 16.5, sp: 35, a: 23, b: 19, Lj: 19, Rj: 16.67, al: 11.2, m: raccordJaune() }), tour1 = new THREE.Group();
-  tour1.add(co); tour1.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0))); tour1.position.set(180 * MM, 0, 30.6 * MM); // sortie vers la tige
+  const co = coude45({ ln: 14, Rn: 16.5, sp: 33.6, a: 14.5, b: 11.5, Lj: 15.5, Rj: 16.67, al: 11.2, m: raccordJaune() }), tour1 = new THREE.Group();
+  tour1.add(co); tour1.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0))); tour1.position.set(180 * MM, 0, 27.9 * MM); // sortie vers la tige
   E.part('2', fondre(tour1), { suit: '1', dec: [0, 0, 0.055] });
   E.part('3', corps([[163, 19], [163.4, 19.3], [167, 19.3], [167, 18], [171.6, 18], [172, 17.6]], [[163, 13.4], [172, 13.4]], rougeCage()));
   E.part('4', ressort(141 * MM, 163 * MM, 15.9 * MM, 1.2 * MM, 3.6, 'inox'));
@@ -273,7 +299,7 @@ function P056(api) {
   E.part('11', torique(77.6, 15.3, 1.3), { rang: 'B' });
   E.part('12', fondre(corps([[0, 19.4], [1.8, 20.4], [79, 20.4], [79.8, 19.6]], [[0, 18.6], [0.8, 17.6], [30, 16.6], [33, 14], [37, 11], [40, 11], [40, 14.2], [75.6, 14.2], [75.6, 16.6], [79.8, 16.6]], 'noir'),
     fil(1.2, 29, 16.4, 8.47, 1.15, { interne: true, cone: -1 / 28 }), fil(43, 74, 13.2, 2.1, 1, { interne: true, forme: 'v' })), { rang: 'B', ordre: 0.05 });
-  E.part('13', fondre(corps([[66.4, 31.8], [73, 38], [127, 38], [138.6, 35]], [[66.4, 24.7], [73.4, 24.7], [73.4, 26], [80, 26], [80, 31.05], [113, 31.05], [114.5, 32.3], [137.4, 32.3], [138.6, 33.2]], 'noir', { seg: 72 }),
+  E.part('13', fondre(corps([[66.4, 31.8], [73, 38], [127, 38], [138.6, 35]], [[66.4, 24.7], [73.4, 24.7], [73.4, 26], [80, 26], [80, 31.05], [113, 31.05], [114.5, 32.3], [137.4, 32.3], [138.6, 33.2]], 'noir', { seg: 96, vif: 0.99 }),
     fil(115.5, 137.6, 31.2, 2.1, 1.05, { interne: true, forme: 'v' })), { rang: 'B', ordre: 0.03 });
   E.part('14', zerk(113, 36.2, PI / 2), { suit: '13', dec: [0, 0, 0.03] });
   E.part('15', corps([[66.6, 24], [67.2, 24.6], [73.2, 24.6]], [[66.6, 21.6], [68, 20.6], [70, 21.6], [73.2, 22.6]], 'joint'), { rang: 'B', ordre: 0.01 });
@@ -283,7 +309,7 @@ function P056(api) {
 
 // ------------------------------------------------------------------ P058-059, émerillon profond (296,8 × 98,5 mm, alésage 30, filet BW femelle, JIC 20)
 function P058(api) {
-  const E = eclate(api), J = M('jaune'), R = 49.25, xp = 202.5;
+  const E = eclate(api), J = jauneFonte(), R = 49.25, xp = 202.5;
   const tete = forgee('P058', J, (x, y, z) => {
     const Y = Math.abs(y), Z = Math.abs(z), xc = 249.3;
     const t = Math.min(1, Math.max(0, (x - 218) / 8)), W = 47.5 + (1 - t * t * (3 - 2 * t)) * 3;
@@ -377,27 +403,27 @@ function P099(api) {
 
 // ------------------------------------------------------------------ P100-101, presse-étoupe standard (coupe p. 101, réduction dessinée en N)
 function P100(api) {
-  const E = eclate(api), A = 'acier', xp = 96.6;
-  E.part('1', corps([[187.5, 16.4], [188.1, 17], [191.6, 17], [192.4, 16.2], [192.4, 13.4], [195.6, 11.2], [211.4, 8.6], [212, 8]], [[187.5, 4], [188.6, 2.9], [210.6, 2.9], [212, 4.2]], A));
-  E.part('2', fondre(corps([[157, 23.4], [158, 24.4], [194.6, 24.4], [195.6, 23.4]], [[157, 19.2], [157.9, 18.4], [184, 18.4], [184, 17.3], [192.6, 17.3], [192.6, 13.8], [195.6, 11.6]], 'acierFonce', { seg: 80 }), fil(158, 178, 17.25, 3, 1.1, { interne: true, m: 'acierFonce' })));
+  const E = eclate(api), A = grisMoyen(), xp = 96.6;
+  E.part('1', corps([[187.5, 16.4], [188.1, 17], [191.6, 17], [192.4, 16.2], [192.4, 12.2], [195.6, 10.7], [213.4, 7.7], [214, 7]], [[187.5, 4], [188.6, 2.9], [212.4, 2.9], [214, 4.2]], A));
+  E.part('2', fondre(corps([[157, 23.4], [158, 24.4], [194.6, 24.4], [195.6, 23.4]], [[157, 19.2], [157.9, 18.4], [184, 18.4], [184, 17.3], [192.6, 17.3], [192.6, 12.6], [195.6, 11.1]], A, { seg: 80 }), fil(158, 178, 17.25, 3, 1.1, { interne: true, m: grisFilet() })));
   E.part('3', corps([[151.5, 12.8], [152, 13.25], [186.8, 13.25], [187.4, 12.7]], [[151.5, 2.8], [161, 2.8], [168, 10], [186.4, 10], [187.4, 10.8]], A));
   for (let i = 0; i < 3; i++) E.part('4', bague(126.3 + i * 8.4 + 0.05, 134.7 + i * 8.4 - 0.05, 13.3, 2.75, garnitureJaune(), 0.4));
   E.part('5', corps([[116.2, 12.8], [116.6, 13.25], [119.1, 13.25], [119.1, 10.9], [122.6, 10.9], [122.6, 13.25], [125.8, 13.25], [126.2, 12.8]], [[116.2, 5.4], [118.6, 2.9], [126.2, 2.9]], A));
   E.part('6', torique(120.85, 12.05, 1.5, 'jauneJoint'));
   const ext = k([[-8.9, 13], [-7.9, 14], [-3.5, 14], [-3.5, 13.1], [-1.6, 13.1], [-1.6, 14], [1.6, 14], [1.6, 12.4], [4.8, 12.4], [4.8, 14.05], [66, 14.05], [66, 24.3], [72.4, 24.3], [77.6, 19.2], [139, 19.2], [144.2, 24.3], [149, 24.3], [149, 17], [175.6, 17], [176.4, 16.9], [185.7, 16.9], [186.5, 16.1]]);
   const int = k([[-8.9, 11.2], [-8, 10.3], [107, 10.3], [110, 7.7], [116, 7.7], [116, 13.4], [185.7, 13.4], [186.5, 14]]);
-  E.part('7', fondre(perce(ext, int, [trou(xp * MM, 0, 13.4 * MM, 19.2 * MM, 40)], A, { seg: 80 }), fil(150.5, 175.8, 18.2, 3, 1.1, { m: 'acierFonce' }),
+  E.part('7', fondre(perce(ext, int, [trou(xp * MM, 0, 13.4 * MM, 19.2 * MM, 40)], A, { seg: 80 }), filRond(150, 175.8, 18.2, 3, 1.15, { m: grisFilet(), n: 10 }), conge(xp, 16.9, 19.2, 3, 19.3, A),
     pose(tourner(corps([[9, 16.9], [18.9, 16.9], [19.4, 16.4]], [[9, 13.2], [19.4, 13.2]], A), 'y'), [xp * MM, 0, 0]), pose(tourner(fil(10, 19.2, 12.2, 1.814, 1, { interne: true, forme: 'v', m: A }), 'y'), [xp * MM, 0, 0])));
   const nip = fondre(corps([[9.6, 11.3], [10.8, 12.4], [19, 12.4], [19.8, 11.6], [22, 11.6], [22, 15], [24, 15]], [[9.6, 9.8], [11, 8.6], [24, 8.6]], 'usine'), six(23, 33, 32, 8.6, 'usine'), corps([[33, 14.8], [34.6, 14.8], [34.6, 11.4], [38, 11.4], [39, 12.4], [50.4, 12.4], [51.7, 11.2]], [[33, 8.6], [47.6, 8.6], [51.7, 11]], 'usine'), fil(10, 19, 13.2, 1.814, 0.85, { forme: 'v', m: 'usine' }), fil(38.6, 51, 13.2, 1.814, 0.85, { forme: 'v', m: 'usine' }));
   E.part('8', pose(tourner(nip, 'y'), [xp * MM, 0, 0]), { suit: '7', dec: [0, 0.075, 0] });
   E.part('9', pose(tourner(fondre(bague(19.4, 21.9, 17.4, 14.8, A, 0.3), corps([[19.7, 14.9], [21.6, 14.9]], [[19.7, 13.3], [21.6, 13.3]], 'joint')), 'y'), [xp * MM, 0, 0]), { suit: '7', dec: [0, 0.04, 0] });
   E.part('10', zerk(55, 34.9, PI / 2, 'usine', 0.8), { suit: '11', dec: [0, 0, 0.035] });
-  E.part('11', fondre(corps([[0, 30.6], [1, 31.7], [4.6, 31.7], [5.6, 31.6], [42, 32], [43.5, 32], [43.5, 34.7], [44.5, 35.7], [65, 35.7], [66, 34.7]], [[0, 15], [0.9, 14.1], [65, 14.1], [66, 15.1]], 'acierFonce', { seg: 84 }), fil(5, 42.6, 33.4, 7.7, 1.8, { entrees: 2, cone: 0.2 / 38, m: 'acierFonce', seg: 72 })));
+  E.part('11', fondre(corps([[0, 30.6], [1, 31.7], [4.6, 31.7], [5.6, 31.6], [42, 32], [43.5, 32], [43.5, 34.7], [44.5, 35.7], [65, 35.7], [66, 34.7]], [[0, 15], [0.9, 14.1], [65, 14.1], [66, 15.1]], A, { seg: 84 }), filRond(5, 43.2, 33.4, 7.7, 1.75, { entrees: 3, cone: 0.2 / 38, m: grisFilet(), seg: 84 })));
   E.part('12', torique(3.2, 12.95, 1.15, 'jauneJoint'), { ordre: 0.0 });
   E.part('13', bague(-1.55, -0.05, 17, 14.1, A, 0.2), { ordre: -0.02 });
   E.part('14', circlip(-3.4, -1.7, 13.1, 3.9, { ouv: 0.16, a: 0 }), { ordre: -0.03 });
   E.poser(['A']);
-  return cadre(43.5, 212, 33.6);
+  return cadre(43.5, 214, 33.6);
 }
 
 // ------------------------------------------------------------------ P102-103, presse-étoupe rotatif RPT (trou de l'écrou 16 mm ; réduction dessinée en N)
