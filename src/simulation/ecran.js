@@ -961,7 +961,13 @@ function monter(app, id, options, relancer) {
     poserVisible(t);
     if (!arret) m.effets(dt, fx);
     if (coupe?.ouvert) coupe.maj(pause ? 0 : dt, m.fond());
-    if (camLien && coupe?.ouvert && coupe.pose.scene === (coupe.vueTete ? 'tete' : 'trou')) { coupe.saisir(camLien.zoom === 1 && !camLien.decal.some(Boolean)); coupe.explorer(camLien); camLien = null; } // (vue prête ; seulement tournée : la séquence la suit)
+    if (camLien && coupe?.ouvert && coupe.pose.scene === (coupe.vueTete ? 'tete' : 'trou')) { // (vue prête)
+      // seulement tournée : la séquence la suit ; approchée ou déplacée : prise une fois le cadrage posé (les premières images de la
+      // coupe agrandie se cadrent encore : prise trop tôt, la vue du lien restait 15 % trop loin)
+      const tournee = camLien.zoom === 1 && !camLien.decal.some(Boolean), r = coupe.pose.dist.toFixed(2);
+      camLien.calme = coupe.pose.pret && r === camLien.r ? camLien.calme + 1 : 0; camLien.r = r; if (coupe.pose.pret) camLien.t = (camLien.t || 0) + dt;
+      if ((tournee && coupe.enSequence) || camLien.calme >= 2 || camLien.t > 1) { coupe.saisir(tournee); coupe.explorer(camLien); camLien = null; }
+    }
     if (demo) { demoT += dt; if (demoT > 9) { demoT = 0; vueDemoSuivante(); } }
     fx.maj(arret ? 0 : dt, 0);
     fx.echelle(sc.renderer.domElement.height / (2 * Math.tan((sc.camera.fov * Math.PI) / 360)));

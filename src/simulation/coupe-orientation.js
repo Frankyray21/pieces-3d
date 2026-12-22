@@ -700,7 +700,7 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
       return {
         voulu: { lacet: voulu.lacet, tangage: voulu.tangage, zoom: voulu.zoom, decal: voulu.decal.toArray() },
         montre: { lacet: montre.lacet, tangage: montre.tangage, zoom: montre.zoom, decal: montre.decal.toArray() },
-        coupe: aCoupe, camera: aCam, haut, dist: rayonVu, pos: pos.toArray(), dir: dir.toArray(), prise: !!prise, tournee: explore(), pres: pres?.nom || null, enRoute: !!trajet || !!elan, scene: trou.scene, base: base.v.toArray(),
+        coupe: aCoupe, camera: aCam, haut, dist: rayonVu, pos: pos.toArray(), dir: dir.toArray(), prise: !!prise, tournee: explore(), pres: pres?.nom || null, enRoute: !!trajet || !!elan, scene: trou.scene, pret: base.pret, base: base.v.toArray(),
       };
     },
   };
