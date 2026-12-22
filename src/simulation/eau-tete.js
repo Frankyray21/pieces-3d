@@ -465,8 +465,25 @@ export function creerEauTete({ cotes, basse = false }) {
     g.arret = Math.min(GOUTTE.arrets - 1, Math.floor(k * GOUTTE.arrets)); g.k = k;
     return g;
   }
+  // de l'entrée au corps, son chemin à elle : devant le bec, elle rentre vers l'axe, longe le dessous du verrou, passe entre les deux (la place
+  // y est mince) et arrive dans le corps ; toujours dans l'eau, on ne la perd pas des yeux. [longueur parcourue, x, r]
+  const T0 = tauDe('fenetres'), T1 = tauDe('corps'), PASSE = [];
+  if (contourV) {
+    const dessous = (x) => contourV.reduce((m, [c, d], i) => { const [a, b] = contourV.at(i - 1); return a > x !== c > x ? Math.min(m, b + ((d - b) * (x - a)) / (c - a)) : m; }, 1);
+    const suite = [F.au(T0)], x0 = bords[1] - 0.0005, x1 = bords[0] + 0.0005;
+    for (let i = 0; i <= 12; i++) { const x = x0 + ((x1 - x0) * i) / 12; suite.push([i ? x : suite[0][0] - 0.0005, Math.max(0, dessous(x) - 0.058 * D)]); }
+    let s = 0;
+    for (const [i, [x, r]] of [...suite, F.au(T1)].entries()) { if (i) s += Math.hypot(x - PASSE[i - 1][1], r - PASSE[i - 1][2]); PASSE.push([s, x, r]); }
+  }
+  function passer(w) { // w : 0 → 1
+    const s = w * PASSE[PASSE.length - 1][0];
+    let i = 1;
+    while (s > PASSE[i][0]) i++;
+    const [a, x, r] = PASSE[i - 1], [b, y, q] = PASSE[i], k = (s - a) / (b - a);
+    return [mix(x, y, k), mix(r, q, k)];
+  }
   /** Où est la goutte g : [x, r]. */
-  const lieuGoutte = (g, tau = g.tau) => { const [x, r] = F.au(tau - TRAINE), d = g.arret < 0 ? 0 : g.detour; return [mix(x, V.bute[0], d), x > cotes.lance + 0.3 * D ? 0.004 : mix(r, V.bute[1], d)]; };
+  const lieuGoutte = (g, tau = g.tau) => { const w = PASSE.length ? (tau - TRAINE - T0) / (T1 - T0) : 0, [x, r] = w > 0 && w < 1 && g.arret >= 0 ? passer(w) : F.au(tau - TRAINE), d = g.arret < 0 ? 0 : g.detour; return [mix(x, V.bute[0], d), x > cotes.lance + 0.3 * D ? 0.004 : mix(r, V.bute[1], d)]; };
   // caméra du chapitre 4 : trois vues de près, tenues pendant que la goutte les traverse (on lit les noms) ; elle glisse de l'une à
   // l'autre avec la goutte. Devant la lance ; de l'entrée à l'épaulement ; de la bague aux soupapes. [part du chapitre, place]
   const xDe = (id) => etapes.find((q) => q.id === id).x, VUE_A = cotes.lance - 0.7 * D, VUE_B = (xDe('fenetres') + V.bute[0]) / 2, VUE_C = (xDe('indicatrice') + xDe('soupapes')) / 2;
@@ -494,8 +511,8 @@ export function creerEauTete({ cotes, basse = false }) {
       const B = BOUCLE_EAU * PERIODE, t0 = etapes[0].tau, t = t0 + (((uniforms.uTG.value - t0) % B) + B) % B;
       let id = null;
       for (const q of etapes) if (q.tau <= t + 0.05) id = q.id;
-      const [x, r] = lieuGoutte(goutte, t);
-      return { tau: t, part: Math.min(1, (t - t0) / (etapes[etapes.length - 1].tau - t0)), id, arret: goutte.arret, x, r, cache: pres(x, r) < 0.0006, fin: goutte.arret < 0 ? 0 : entre(goutte.k, 0.9, 0.93) }; // (cache : elle passe à côté d'un verrou, derrière lui ; fin : tout le trajet est dans la vue)
+      const [x, r] = lieuGoutte(goutte, t), libre = pres(x, r);
+      return { tau: t, part: Math.min(1, (t - t0) / (etapes[etapes.length - 1].tau - t0)), id, arret: goutte.arret, x, r, libre, cache: libre < 0.0006, fin: goutte.arret < 0 ? 0 : entre(goutte.k, 0.9, 0.93) }; // (libre : m jusqu'au verrou ; cache : elle passe à côté de lui, derrière ; fin : tout le trajet est dans la vue)
     },
     /** Chapitre 4 : place (x, repère de la tête) que la caméra regarde à l'avance k (0 → 1). */
     regard(k) {

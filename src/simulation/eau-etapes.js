@@ -79,12 +79,12 @@ export function creerGoutte(vue) {
       if (mode) numeros.forEach((el, i) => { const q = ecran(eau, o.camera, E[i].x, E[i].r, l, h); if (q) el.style.transform = `translate(${borne(q.x, 16, l - 16).toFixed(1)}px, ${q.y.toFixed(1)}px)`; });
       const dans = (q) => q && q.x > -40 && q.x < l + 40; // (l'arrêt, ou la goutte partie plus loin : l'étiquette reste au bord)
       if (!a || !(dans(a) || dans(g))) { montrer(false); return null; }
-      // boîte : sous le dessin, vers le milieu (toujours à peu près au même endroit : on sait où lire) ; elle glisse d'une étape à l'autre, sans toucher les cartes posées en bas
-      const ax = borne(a.x, 0.36 * l, 0.64 * l), bas = (b) => Math.min(h - haut - 8, Math.max(o.bords.bas(b), o.bords.bas(b + w)) + 15); // (de très près : l'étiquette reste dans la vue)
-      let bx = borne(ax - 0.35 * w, 8, l - w - 8), by = bas(bx);
+      // boîte : sous le dessin, toujours au même endroit (on sait où lire, et la goutte passe au-dessus), sans toucher les cartes posées en bas
+      const bas = (b) => Math.min(h - haut - 8, Math.max(o.bords.bas(b), o.bords.bas(b + w)) + 15); // (de très près : l'étiquette reste dans la vue)
+      let bx = borne(0.27 * l, 8, l - w - 8), by = bas(bx);
       for (const z of o.zones) if (z.y0 > h * 0.5 && bx < z.x1 + 6 && bx + w > z.x0 - 6 && by < z.y1 + 6 && by + haut > z.y0 - 6) {
         const dessus = z.y0 - 6 - haut; // (petite fenêtre : juste au-dessus de la légende si le dessin le permet, sinon à côté)
-        if (dessus > bas(bx) - 13) by = dessus; else { bx = z.x0 > l / 2 ? z.x0 - w - 8 : z.x1 + 8; by = bas(bx); }
+        if (dessus > bas(bx) - 15) by = dessus; else { bx = z.x0 > l / 2 ? z.x0 - w - 8 : z.x1 + 8; by = bas(bx); }
       }
       const k = vu && o.dt > 0 ? 1 - Math.exp(-o.dt * 11) : 1;
       x += (bx - x) * k; y += (by - y) * k;
@@ -94,7 +94,11 @@ export function creerGoutte(vue) {
       trait.style.transform = `translate(${x0.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${((Math.atan2(dy, dx) * 180) / Math.PI).toFixed(1)}deg)`;
       trait.style.width = `${Math.hypot(dx, dy).toFixed(1)}px`;
       point.style.opacity = trait.style.opacity = g && !f.cache && g.x > 4 && g.x < l - 4 ? 1 : 0; // (elle passe derrière un verrou, pas dessus)
-      if (g) point.style.transform = `translate(${g.x.toFixed(1)}px, ${g.y.toFixed(1)}px)`;
+      if (g) {
+        let serre = 1; // (entre les deux verrous, la place est mince : la goutte s'y serre, elle ne les touche pas)
+        if (f.libre < 0.004 && !f.cache) { const q = ecran(eau, o.camera, f.x - 0.01, f.r, l, h); if (q) serre = borne(((Math.hypot(q.x - g.x, q.y - g.y) / 0.01) * f.libre - 0.5) / 8.5, 0.5, 1); }
+        point.style.transform = `translate(${g.x.toFixed(1)}px, ${g.y.toFixed(1)}px) scale(${serre.toFixed(2)})`;
+      }
       const y0 = Math.min(o.bords.bas(0), o.bords.bas(l));
       return { x0: 0, x1: l, y0, y1: h, trait: false };
     },
