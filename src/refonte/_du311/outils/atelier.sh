@@ -11,7 +11,7 @@ if [ ! -d "$W" ]; then
 fi
 cd "$W"
 if ! curl -so /dev/null "http://localhost:$2/"; then
-  setsid nohup node --input-type=module -e "import { createServer } from 'vite'; const s = await createServer({ cacheDir: '/tmp/vite-$1', server: { port: $2, strictPort: true } }); await s.listen(); s.printUrls();" > "/tmp/vite-$1.log" 2>&1 &
+  setsid nohup node --input-type=module -e "import { createServer } from 'vite'; const s = await createServer({ cacheDir: '/tmp/vite-$1', server: { host: 'localhost', port: $2, strictPort: true, fs: { strict: false } } }); await s.listen(); s.printUrls();" > "/tmp/vite-$1.log" 2>&1 &
   sleep 4
 fi
 curl -so /dev/null -w "$W port $2 : %{http_code}\n" "http://localhost:$2/"
