@@ -155,6 +155,7 @@ NOTES = {
     'P042': "Treuil en position haute (page 8.0 : 642 mm hors tout), câble enroulé sur le tambour. Les listes des pages 8.1 à 8.4 valent pour les versions gauche et droite (UM-032-100A_L et _R) : une machine porte un tambour, une transmission par chaîne 80 et un moteur White ; côté transmissions comme sur la foreuse (page 1.01). Le cadre « option underground » de la page 8.0 (hors liste) n'est pas monté.",
     'P048': "À respecter (page 2.4) : ne pas souder sur la tête lorsqu'elle est assemblée ; chaîne à maillon riveté ou soudé seulement ; avant de refermer, mettre de la silicone (« silicone haute » au manuel) sans créer de débordement. Pour l'installation du mandrin, appeler Usinage Marcotte inc.",
     'P052': "À respecter (page 2.4) : pour l'installation du mandrin, appeler Usinage Marcotte inc. Ne pas souder sur la tête lorsqu'elle est assemblée.",
+    'P071': "Anciens numéros du collecteur (tableau « OLD NUMBER / NEW NUMBER » de la page 3.5) : UM-064-600PN est devenu H2505H09003SFU, le bloc seul (réf. 8) ; UM-064-600P est devenu UM-064-600PP, le collecteur avec ses raccords (P068, réf. 15).",
 }
 
 # Note d'un document (affichée au-dessus de sa liste). P043 et P044 : textes et tableaux rouges et bleus des deux dessins.
@@ -167,7 +168,9 @@ ROW_NOTES = {
     'P072': {'UM-064-301TD': "Le schéma hydraulique (page 4.14) écrit 150 gallons : vérifier sur le réservoir avant de commander l'huile."},
 }
 SEE = {
+    'P010': {'FBRA-002-515ZZ': ['P019']},  # « SEE PAGE 1.9 »
     'P041': {pn: ['P043', 'P044'] for pn in ('UM-032-115F', 'UM-032-116F')},
+    'P068': {'UM-064-600PP': ['P071']},  # « SEE DETAILS PAGE 3.5 »
     'P072': {'UM-064-301TD': ['P096']},
 }
 
@@ -350,7 +353,8 @@ ITEMFIX = {
     # « UM-079-100A-12 HH » (colonne ITEM), « FOOT CLAMP BOYLES » (colonne NOM/NAME)
     'P010': {'UM-079-100A-12': ('UM-079-100A-12 HH', 'FOOT CLAMP BOYLES')},
     'P013': {'UM-079-100A-12': ('UM-079-100A-12 HH', 'FOOT CLAMP BOYLES')},
-    'P071': {'H2505H09003SF': ('H2505H09003SFU', 'MANIFOLD LYNCH')},  # bulle et tableau OLD/NEW : H2505H09003SFU
+    # Bulle et tableau « OLD NUMBER / NEW NUMBER » : H2505H09003SFU ; l'ancien numéro reste dans le nom, la recherche le trouve.
+    'P071': {'H2505H09003SF': ('H2505H09003SFU', 'MANIFOLD LYNCH (OLD NUMBER: UM-064-600PN)')},
     # Page 2.6 : le numéro est imprimé avec sa lettre (« UM-021-01-01 B ») ; elle reste aussi dans le nom, où on cherche le calibre (« mâchoire N »)
     'P052': {'UM-021-01-01': ('UM-021-01-01 B', 'B JAWS SET BOYLE H'),
              'UM-021-01-02': ('UM-021-01-02 N', 'N JAWS SET BOYLE H'),

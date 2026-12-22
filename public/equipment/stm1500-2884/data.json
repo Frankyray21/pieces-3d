@@ -404,7 +404,12 @@
      "18",
      "FBRA-002-515ZZ",
      2,
-     "TILT CYLINDER"
+     "TILT CYLINDER",
+     {
+      "see": [
+       "P019"
+      ]
+     }
     ],
     [
      "19",
@@ -4466,7 +4471,12 @@
      "15",
      "UM-064-600PP",
      1,
-     "OIL RETURN HEADER"
+     "OIL RETURN HEADER",
+     {
+      "see": [
+       "P071"
+      ]
+     }
     ],
     [
      "16",
@@ -4956,7 +4966,7 @@
      "8",
      "H2505H09003SFU",
      1,
-     "MANIFOLD LYNCH"
+     "MANIFOLD LYNCH (OLD NUMBER: UM-064-600PN)"
     ],
     [
      "9",
@@ -5018,7 +5028,8 @@
      1,
      "FITTING 6400-08-16"
     ]
-   ]
+   ],
+   "note": "Anciens numéros du collecteur (tableau « OLD NUMBER / NEW NUMBER » de la page 3.5) : UM-064-600PN est devenu H2505H09003SFU, le bloc seul (réf. 8) ; UM-064-600P est devenu UM-064-600PP, le collecteur avec ses raccords (P068, réf. 15)."
   },
   "P072": {
    "title": "Hydraulic tank",

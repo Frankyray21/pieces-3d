@@ -89,6 +89,9 @@ for (const eq of STM) {
   verifie(/page 4\.14\) écrit 150 gallons : vérifier sur le réservoir avant de commander/.test(cuve?.note) && /110 gal.*150 gallons/.test(d.specs.find(([l]) => l === 'Réservoir')[1]), `${eq} : réservoir hydraulique, 110 gal à la page 3.6 et 150 au schéma, à vérifier (P072, repère 10, et fiche technique)`);
   const b = ['13', '14', '15', '25'].map((ref) => d.assemblies.P079.parts.find((r) => r[0] === ref));
   verifie(b.every((r) => /page 4\.3.*50 Hz, sous l'accumulateur de 1 gal/.test(r[4]?.note)) && !/Non dessiné/.test(JSON.stringify(d.assemblies.P079)), `${eq} : les raccords du détail B (P079, repères 13, 14, 15 et 25) disent où ils sont dessinés, modèle 50 Hz`);
+  const renvois = [['P010', 'FBRA-002-515ZZ', 'P019'], ['P068', 'UM-064-600PP', 'P071']], collecteur = d.assemblies.P071;
+  verifie(renvois.every(([p, pn, page]) => d.assemblies[p].parts.find((r) => r[1] === pn)?.[4]?.see?.join() === page), `${eq} : le vérin d'inclinaison et le collecteur de retour ouvrent la page qui les détaille (« SEE PAGE 1.9 », « SEE DETAILS PAGE 3.5 »)`);
+  verifie(/UM-064-600PN est devenu H2505H09003SFU.*UM-064-600P est devenu UM-064-600PP/.test(collecteur.note) && /UM-064-600PN/.test(collecteur.parts.find((r) => r[1] === 'H2505H09003SFU')?.[3]), `${eq} : les deux anciens numéros du collecteur (tableau de la page 3.5) mènent aux nouveaux`);
 }
 {
   const d = lire('stm-1500', 'donnees'), cuve = [...d.cles.filter((c) => /^Réservoir/.test(c.l)).map((c) => c.s), ...tableaux('stm-1500').flatMap((t) => t.lignes).filter((l) => /UM-064-301TD/.test(l.l)).map((l) => l.n)];
