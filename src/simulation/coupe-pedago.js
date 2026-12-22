@@ -34,11 +34,11 @@ const entre = (k, a, b) => lisse((k - a) / (b - a));
 // temps : [[idée, pourquoi], [moment, idée, pourquoi], …], moment dans l'unité du chapitre (COUPS, coupe-coups.js). Textes
 // de l'agent « metier » (faits.md, vérifiés : vidéo Fordia « Core barrel », Epiroc, brevet US5020612).
 const IDEES = {
-  ensembles: [ // (moment 0 : l'overshot vient chercher le tube ; avant, la présentation)
+  ensembles: [
     ['Au bout, la bit (couronne) coupe le roc', 'Derrière elle, 3 m de core barrel (carottier).'],
-    [(4.4 - T_RANGS) / T_ENSEMBLES, 'Trois ensembles : outer tube, inner tube, overshot', 'L\'inner tube est dans l\'outer tube ; l\'overshot vient le chercher.'],
-    [0, 'L\'overshot sort l\'inner tube, l\'outer tube reste', 'On sort le core (carotte) sans sortir les rods (tiges).'],
-    [T_SORTIE / T_ENSEMBLES, 'L\'inner tube (tube intérieur) reçoit 3 m de core', 'Le core (carotte) entre par la bit et reste entier.'],
+    [4.4 / T_ENSEMBLES, 'Trois ensembles : outer tube, inner tube, overshot', 'L\'inner tube est dans l\'outer tube ; l\'overshot le sort.'],
+    [T_RANGS / T_ENSEMBLES, 'L\'inner tube sort, l\'outer tube reste', 'On sort le core (carotte) sans sortir les rods (tiges).'],
+    [(T_RANGS + T_SORTIE) / T_ENSEMBLES, 'L\'inner tube (tube intérieur) reçoit 3 m de core', 'Le core (carotte) entre par la bit et reste entier.'],
   ],
   forage: [
     ['La bit (couronne) coupe un anneau de roc', 'On pousse, elle tourne ; l\'eau sort la poudre de roc.'],
@@ -76,7 +76,7 @@ const IDEES = {
   ],
   descend: [
     ['L\'overshot va chercher le tube plein', 'Seul l\'inner tube (tube intérieur) remonte ; les rods (tiges) restent.'],
-    [COUPS.voit, 'La spearhead (lance) est là : il ralentit', 'C\'est le haut du tube plein à remonter.'],
+    [COUPS.voit, 'La spearhead (lance) est là : il ralentit', 'C\'est le haut du tube plein.'],
   ],
   accroche: [
     ['La spearhead (lance) écarte les cliquets', 'Les lifting dogs (cliquets) glissent sur son cône ; leur ressort les referme.'],
@@ -93,7 +93,7 @@ const IDEES = {
   surface: [
     ['L\'inner tube (tube intérieur) plein sort des rods (tiges)', 'Il apporte les 3 m de core (carotte).'],
     [COUPS.trophee, 'Voici le core (carotte), cassé au fond', 'Le core lifter (arrache-carotte) le tient dans le tube.'],
-    [COUPS.vide, 'L\'autre inner tube (tube intérieur), vide, repart', 'Avec deux tubes, la foreuse attend moins.'],
+    [COUPS.repart, 'L\'autre inner tube (tube intérieur), vide, repart', 'Avec deux tubes, la foreuse attend moins.'],
   ],
   pompe: [
     ['La pompe s\'ouvre, la ball (bille) bouche la tête', 'L\'eau ne passe plus : elle pousse.'],
@@ -706,7 +706,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     coup.e = -1; coup.son = null; coup.chap = o.chap; coup.v = o.moment;
     tourneTete = false;
     if (o.vueT) envelopper();
-    const idee = actif && o.chap ? ideeA(IDEES[o.chap], o.chap === 'ecart' && o.vueT ? ECART_U[0] : o.moment) : null; // (écart, en direct : la vue « Tête » montre le réglage)
+    const idee = actif && o.chap ? ideeA(IDEES[o.chap], o.chap === 'ecart' && o.vueT ? ECART_U[0] : o.chap === 'ensembles' ? o.moment + T_RANGS / T_ENSEMBLES : o.moment) : null; // (écart, en direct : la vue « Tête » montre le réglage)
     if (actif) {
       communs.uEcran.value.copy(o.ecran);
       repereVu = o.vueT ? TT.groupe : tout; tour = o.tour;
