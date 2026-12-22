@@ -84,7 +84,7 @@ export function creerGoutte(vue) {
       let bx = borne(0.27 * l, 8, l - w - 8), by = bas(bx);
       for (const z of o.zones) if (z.y0 > h * 0.5 && bx < z.x1 + 6 && bx + w > z.x0 - 6 && by < z.y1 + 6 && by + haut > z.y0 - 6) {
         const dessus = z.y0 - 6 - haut; // (petite fenêtre : juste au-dessus de la légende si le dessin le permet, sinon à côté)
-        if (dessus > bas(bx) - 15) by = dessus; else { bx = z.x0 > l / 2 ? z.x0 - w - 8 : z.x1 + 8; by = bas(bx); }
+        if (dessus > bas(bx) - 24) by = dessus; else { bx = z.x0 > l / 2 ? z.x0 - w - 8 : z.x1 + 8; by = bas(bx); }
       }
       const k = vu && o.dt > 0 ? 1 - Math.exp(-o.dt * 11) : 1;
       x += (bx - x) * k; y += (by - y) * k;
@@ -96,7 +96,7 @@ export function creerGoutte(vue) {
       point.style.opacity = trait.style.opacity = g && !f.cache && g.x > 4 && g.x < l - 4 ? 1 : 0; // (elle passe derrière un verrou, pas dessus)
       if (g) {
         let serre = 1; // (entre les deux verrous, la place est mince : la goutte s'y serre, elle ne les touche pas)
-        if (f.libre < 0.004 && !f.cache) { const q = ecran(eau, o.camera, f.x - 0.01, f.r, l, h); if (q) serre = borne(((Math.hypot(q.x - g.x, q.y - g.y) / 0.01) * f.libre - 0.5) / 8.5, 0.5, 1); }
+        if (f.libre < 0.004 && !f.cache) { const q = ecran(eau, o.camera, f.x - 0.01, f.r, l, h); if (q) serre = borne(((Math.hypot(q.x - g.x, q.y - g.y) / 0.01) * f.libre - 0.5) / 8.5, 0.7, 1); }
         point.style.transform = `translate(${g.x.toFixed(1)}px, ${g.y.toFixed(1)}px) scale(${serre.toFixed(2)})`;
       }
       const y0 = Math.min(o.bords.bas(0), o.bords.bas(l));
