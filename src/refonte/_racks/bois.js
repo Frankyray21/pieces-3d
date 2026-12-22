@@ -242,9 +242,9 @@ export function fondAlu(pin, pan) {
  * Bois d'une pièce prise dans un tronc : fn(x, y, z) → [r, g, b], z le long du fil (cotes en mm). Cernes : cylindres
  * autour d'un cœur à la distance donnée, qui ondulent un peu ; bois de printemps pâle, trait de bois d'été.
  */
-export function essence(g, { cerne = 2.4, coeur = 60, pale = [231, 204, 160], ete = [188, 134, 78], angle = alea(g, 1) * 6.28, noeud = false, bleui = 0 } = {}) {
+export function essence(g, { cerne = 2.4, coeur = 60, pale = [231, 204, 160], ete = [188, 134, 78], angle = alea(g, 1) * 6.28, noeud = null, bleui = 0 } = {}) {
   const cx = Math.cos(angle) * coeur, cy = Math.sin(angle) * coeur, o = g * 13.7;
-  const nz = (alea(g, 2) - 0.5) * 30, na = angle + Math.PI + (alea(g, 3) - 0.5) * 0.5, nr = 2 + 2 * alea(g, 4);
+  const { z: nz = 0, a: na = 0, r: nr = 2.5 } = noeud || {}; // nœud : cote le long du fil, direction depuis le cœur, rayon (mm)
   return (x, y, z, bout = false) => {
     let dx = x - cx + 1.6 * (bruit(z * 0.012 + o, 3) - 0.5) * coeur * 0.05, dy = y - cy + 1.6 * (bruit(z * 0.012 + o, 9) - 0.5) * coeur * 0.05;
     let r = Math.hypot(dx, dy) + 1.1 * (bruit(z * 0.03 + o, (x + y) * 0.1 + 5) - 0.5), n = 0;

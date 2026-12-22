@@ -1,0 +1,14 @@
+# Rack de transport du bois 156072000 : relevé
+
+Écrit au plan : 56 1/2 po hors tout, pattes de 3/4 à 55 3/4, pochettes de 2 13/16 à 53 3/4, 54 1/2 de long, tubes de
+travers de 3 à 51 1/2, 24 po de patte, croisillons à 70° arrêtés à 4 po, plaque à 7/8 po du dessous des tubes, soudures de
+1/4 et 1/8 po, quantités, sens (cadre en haut, page 2).
+
+Mesuré sur les vues (12,5 px/po à 1:12 ; 18,75 px/po à 1:8) : tubes 8 × 4 × 1/4 po, pattes et croisillons 2 × 2 po,
+plaque de bout de 1/2 po et son oreille, équerre derrière l'oreille, collets de 10 × 6 × 1/2 po en retrait de 1/4 po du bout
+du tube, tôle d'appui de 38 1/2 × 6 1/2 × 1/4 po entaillée aux tubes de travers, fentes de 0,8 × 2 1/4 po au pas de 1,945 ×
+3,89 po (17 colonnes de 7 et 8), rondins de 10 po, longueur du tendeur, du crochet et de leurs maillons.
+
+Supposé : longueur des rondins (16 pi), rouge Machines Roger, finitions de la quincaillerie, chaîne attachée sous la pile et
+levier rabattu (la page 2 montre tendeurs et crochets libres, levier sorti ; la fiche du site décrit le rack arrimé),
+épaisseur de paroi des tubes de 2 po (3/16), détail des filets et du cliquet.
