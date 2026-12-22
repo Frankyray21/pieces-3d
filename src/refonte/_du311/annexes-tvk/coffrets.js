@@ -17,7 +17,7 @@ export const P232 = (api, o = {}) => {
   api.part('5', fondre(p5), [-0.55, 0, 0]);
   for (const [i, z] of [-0.295, 0.305].entries()) api.part('1', fondre(G(tz(pliage([[xA + 0.002, 1.622], [xA + 0.002, 1.583], [xA + 0.045, 1.583]], 0.004, 0.006), 0.05, 'zinc', { z }), bloc(xA - 0.006, xA - 0.002, 1.545, 1.6, z - 0.02, z + 0.02, 'zinc', 0.001))), [-0.2, 0.15, 0], { noLabel: i > 0 });
   // 6 et 7 : coffrets de translation et du moteur, sur le réservoir ; U renversés à lèvres d'arrêt
-  const XC = -2.683, petit = (z) => { const g = G(P(capotU(0.262, 0.39, 0.262, t, m, 0.018), [XC, 2.10, z])); for (const s of [-1, 1]) g.add(tz(conge([[-0.112, 0], [0.112, 0], [0.112, -0.016, 0.006], [-0.112, -0.016, 0.006]].map(([x, y, r]) => [x + XC, y + 2.1235, r]), 0).reverse(), t, m, { z: z + s * 0.1295 })); return fondre(g); };
+  const XC = -2.683, petit = (z) => { const g = G(P(capotU(0.262, 0.39, 0.262, t, m, 0.018), [XC, 2.10, z])); for (const s of [-1, 1]) g.add(tz(conge([[-0.112, 0], [0.112, 0], [0.112, -0.016, 0.006], [-0.112, -0.016, 0.006]].map(([x, y, r]) => [x + XC, y + 2.1, r]), 0).reverse(), t, m, { z: z + s * 0.1295 })); return fondre(g); };
   api.part('6', petit(-0.395), [0, 0.35, 0]); api.part('7', petit(0.385), [0, 0.35, 0]);
   // 2 : couvercle du coffre de batterie, bords rabattus et découpés
   const [bx, by, bz] = [-2.70, 1.035, -0.70], L2 = 0.68, D2 = 0.24;
