@@ -940,6 +940,7 @@ function monter(app, id, options, relancer) {
     if (cachee) lieuCache = lieuVu = lieu();
   }
   sc.surImage((dt, t) => {
+    questionRetenue();
     const avant = m.etape;
     // coupe agrandie qui joue la séquence : la foreuse, cachée derrière, attend (ni quiz, ni voix, ni bruit de ses étapes)
     const arret = pause || coupeSeule();
@@ -1001,7 +1002,7 @@ function monter(app, id, options, relancer) {
     $('#quiz').setAttribute('aria-checked', String(quizOn));
     $('#quiz').addEventListener('click', () => { quizOn = !quizOn; ecrire(CLE_QUIZ, quizOn ? '1' : null); $('#quiz').setAttribute('aria-checked', String(quizOn)); });
   }
-  let quizPause = false, Qc = null, etQ = 0; // lecture qui tournait avant la question (elle reprend après), question posée, son étape
+  let quizPause = false, Qc = null, etQ = 0, etRetenue = null; // lecture qui tournait avant la question (elle reprend après), question posée, son étape ; étape dont la question attend que Réglages se ferme
   // Plusieurs questions par étape (quiz.js) : elles viennent dans un ordre mélangé, sans en répéter une avant d'avoir
   // posé toutes celles de l'étape. Les choix sont aussi mélangés à l'affichage (data-k garde leur rang dans quiz.js).
   const melanger = (l) => { for (let a = l.length - 1; a > 0; a--) { const b = Math.floor(Math.random() * (a + 1)); [l[a], l[b]] = [l[b], l[a]]; } return l; };
@@ -1013,10 +1014,13 @@ function monter(app, id, options, relancer) {
     return liste[tirages[i].shift()];
   }
   function poserQuestion(i, k) {
+    if (carteQuiz.hidden && etRetenue === null) quizPause = !pause; // (Suivant touché sous une question ouverte : la première a déjà mis en pause)
+    pause = true; majLecture();
+    // Réglages ouvert : au téléphone il couvrait la question, et ailleurs le doigt en route vers un réglage y répondait. Elle
+    // attend qu'il se ferme (questionRetenue), la simulation aussi ; le bilan de la tige vient après elle (jeu.js).
+    if (!panneau.hidden) { etRetenue = i; carteQuiz.dataset.attend = ''; return; }
     const Q = (Qc = questionDe(i, k));
     etQ = i;
-    if (carteQuiz.hidden) quizPause = !pause; // (Suivant touché sous une question ouverte : la première a déjà mis en pause)
-    pause = true; majLecture();
     $('#quizEtape').textContent = `fin de l'étape ${i + 1} : ${m.etapes[i].titre}`;
     $('#quizQ').textContent = Q.q;
     $('#quizChoix').innerHTML = melanger(Q.choix.map((c, j) => `<button type="button" class="sm-btn" data-k="${j}">${esc(c)}</button>`)).join('');
@@ -1027,6 +1031,14 @@ function monter(app, id, options, relancer) {
     carte(true);
     voix.dire(`${Q.q} ${[...$$('#quizChoix button')].map((b, j) => `Choix ${j + 1} : ${b.textContent}.`).join(' ')}`);
     $('#quizChoix button').focus();
+  }
+  // plus rien devant : la question retenue est posée (quiz coupé ou démo lancée dans Réglages : la lecture reprend sans elle)
+  function questionRetenue() {
+    if (etRetenue === null || !panneau.hidden || !aide.hidden || carteOuverte) return;
+    delete carteQuiz.dataset.attend;
+    if (quizOn && !demo) poserQuestion(etRetenue);
+    else { if (quizPause) { pause = false; majLecture(); } quizPause = false; }
+    etRetenue = null;
   }
   $('#quizChoix').addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-k]');

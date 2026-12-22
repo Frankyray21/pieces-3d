@@ -256,8 +256,9 @@ export function installerJeu(racine) {
     if (!S) return;
     const e = S.m.etape;
     if (e !== dernier) { const a = dernier; dernier = e; if (a >= 0) changementEtape(a, e); }
-    // le bilan attend que la question du quiz soit fermée
-    if (bilanEnAttente && racine.querySelector('#quizCarte')?.hidden !== false) { bilanEnAttente = false; ouvrirBilan(); }
+    // le bilan attend que la question du quiz soit fermée (ou posée, si Réglages la retient : ecran.js)
+    const q = racine.querySelector('#quizCarte');
+    if (bilanEnAttente && q?.hidden !== false && q?.dataset.attend == null) { bilanEnAttente = false; ouvrirBilan(); }
   }
 
   // ---- bilan de fin de cycle
