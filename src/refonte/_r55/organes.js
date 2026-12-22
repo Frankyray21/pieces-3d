@@ -69,11 +69,12 @@ function crampon(R, W, cote, larg, haut, biais) {
   return g;
 }
 /** Roue d'axe Z, face extérieure vers +Z, centrée à l'origine : pneu à crampons, jante peinte, moyeu à goujons. */
-export function roue(L, R, W, rj, { n = 26, goujons = 6 } = {}) {
-  const h = W / 2;
-  L.doux('gomme', profilPneu(R - 0.55, W, rj), 'z', 0, 0, 0, 72);
+export function roue(L, R, W, rj, { n = 26, goujons = 6, plein = false } = {}) {
+  // plein : pneu plein industriel, pavés courts et droits ; sinon crampons en biais.
+  const h = W / 2, [Rb, lg, ht, bi] = plein ? [R - 0.25, ((R * TAU) / n) * 0.76, 0.25, 0.35] : [R - 0.55, 1.65, 0.55, 2.3];
+  L.doux('gomme', profilPneu(Rb, W, rj), 'z', 0, 0, 0, 72);
   for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
-    const g = crampon(R - 0.55, W, s, 1.65, 0.55, 2.3);
+    const g = crampon(Rb, W, s, lg, ht, bi);
     g.rotateZ((i + (s > 0 ? 0.5 : 0)) * (TAU / n));
     L.geo('gomme', g);
   }
@@ -333,7 +334,7 @@ export function filtre(L, { tete = 'jaune', cuve: mc = 'alu', r = 1.85, h = 12, 
 // ------------------------------------------------------------------ charpente
 /** Tube carré debout, soudé au pied et en tête. */
 export function poteau(L, x, z, y0, y1, p = 3, soudures = [y0]) {
-  L.b('rouge', p, y1 - y0, p, x, (y0 + y1) / 2, z, 0.32);
+  L.b('rougeTube', p, y1 - y0, p, x, (y0 + y1) / 2, z, 0.32);
   const e = p / 2 + 0.03;
   for (const y of soudures) L.soude([[x - e, y, z - e], [x + e, y, z - e], [x + e, y, z + e], [x - e, y, z + e], [x - e, y, z - e]], 0.3);
 }

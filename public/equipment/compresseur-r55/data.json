@@ -39,7 +39,7 @@
   ],
   [
    "Rendu",
-   "Machine neuve et un peu sale : peinture intacte, boue séchée au bas des roues et du châssis, dépôts au plancher dans l'angle des rives et au pied des pièces, huile sous le bloc"
+   "Machine neuve et un peu sale : peinture intacte, boue séchée au bas des roues, mince bande au bas du châssis, léger voile de poussière sur les dessus, dépôts au plancher dans l'angle des rives et au pied des pièces, coulée d'huile du regard du bloc au plancher"
   ],
   [
    "Simulation (choix à confirmer)",
@@ -213,7 +213,7 @@
      1,
      "ESSIEU ASSEMBLÉ",
      {
-      "note": "Arbre soudé de 56 1/8 po d'un bout à l'autre. Avec un hors tout de 57 po, les roues logent sous le plancher, entre le ventre et les rives ; voie (46 1/2 po) et largeur des pneus (7 po) déduites. Le diamètre des roues (27 po) est estimé : le plan de la roue 3115010 n'est pas dans le dossier. Matière : Shaft 3110110-10, roues 3115010 (x2), hubs 35270204-2 (x2). Poids : 1155,8 lb. Source : ESSIEUX ASSEMBLER/3110110-ASS.pdf. Sans plan de détail : position et volume relevés, forme supposée.",
+      "note": "Arbre soudé de 56 1/8 po d'un bout à l'autre. Avec un hors tout de 57 po, les roues logent sous le plancher, entre le ventre et les rives ; voie (46 1/2 po) et largeur des pneus (6 1/2 po) déduites. Le diamètre des roues (27 po) est estimé : le plan de la roue 3115010 n'est pas dans le dossier. Matière : Shaft 3110110-10, roues 3115010 (x2), hubs 35270204-2 (x2). Poids : 1155,8 lb. Source : ESSIEUX ASSEMBLER/3110110-ASS.pdf. Sans plan de détail : position et volume relevés, forme supposée.",
       "pnText": "3110110-ASS"
      }
     ],

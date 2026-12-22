@@ -40,8 +40,12 @@ function tresseInox() {
 }
 
 const FABRIQUE = {
-  rouge: () => peinture(0x9f1216),
-  rougeBloc: () => Object.assign(peinture(0x8d120f, { roughness: 0.4, clearcoat: 0.55 }, { fine: 0.2, fs: 34, wave: 0.02, rough: 0.5, tint: 0.3 }), { vertexColors: true }),   // fonte peinte, film d'huile
+  // Quatre rouges : tôle pliée satinée, tube laqué, dessus terni par les bottes et la poussière, pièce achetée (peinture du fabricant).
+  rouge: () => voile(peinture(0x9a1115, { roughness: 0.48, clearcoat: 0.4, clearcoatRoughness: 0.3 })),
+  rougeTube: () => voile(peinture(0x920d12, { roughness: 0.34, clearcoat: 0.75, clearcoatRoughness: 0.14 }, { tint: 0.07, wave: 0.004 })),
+  rougeDessus: () => voile(peinture(0x981316, { roughness: 0.66, clearcoat: 0.1, clearcoatRoughness: 0.5 }, { rough: 0.4, tint: 0.1, large: 0.05, craie: 0.06 })),
+  rougeAchat: () => voile(peinture(0xa51a10, { roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.08 }, { fine: 0.03, tint: 0.05, rough: 0.14 })),
+  rougeBloc: () => Object.assign(peinture(0x8d120f, { roughness: 0.52, clearcoat: 0.3 }, { fine: 0.42, fs: 40, wave: 0.03, rough: 0.55, tint: 0.3 }), { vertexColors: true }),   // fonte peinte, film d'huile
   rougeCreux: () => peinture(0x4e0d0b, { roughness: 0.6, clearcoat: 0.1 }, { fine: 0.16, fs: 34, tint: 0.25 }),     // fond des ailettes, noirci d'huile
   cordon: () => peinture(0x8b1014, { roughness: 0.46, clearcoat: 0.35 }, { fine: 0.05 }),                    // cordon de soudure peint
   jaune: () => peinture(0xe0a90f),
@@ -49,7 +53,7 @@ const FABRIQUE = {
   vertMoteur: () => peinture(0x5c6a60, { roughness: 0.55, clearcoat: 0.25 }, { fine: 0.13, fs: 34, wave: 0.014, rough: 0.4 }),
   bleu: () => peinture(0x1c548c, { clearcoat: 0.45 }, { fine: 0.035 }),
   noir: () => peinture(0x2b2c2f, { roughness: 0.42, clearcoat: 0.55 }, { env: 1.6 }),
-  noirFonte: () => peinture(0x303236, { roughness: 0.55, clearcoat: 0.2 }, { env: 1.7, fine: 0.18, fs: 34, wave: 0.016 }),
+  noirFonte: () => peinture(0x303236, { roughness: 0.55, clearcoat: 0.2 }, { env: 1.7, fine: 0.34, fs: 40, wave: 0.024 }),
   fonteGrise: () => peinture(0x4e5155, { roughness: 0.6, clearcoat: 0.12 }, { env: 1.5, fine: 0.2, fs: 34, wave: 0.016 }),  // cylindres : plus clairs que le carter
   charbon: () => peinture(0x3b3e42, { roughness: 0.55, clearcoat: 0.2 }, { env: 1.5 }),
   acier: () => metal(0x8b8e91, 0.9, 0.42, 'machined'),
@@ -74,11 +78,27 @@ const FABRIQUE = {
   bleuVif: () => peinture(0x1f56b0),
   tresse: tresseInox,
   // Saleté posée en relief (depot, coulure) : opacité portée par chaque sommet, bord net, grain de boue sèche.
-  boue: () => saletePosee(0x5b554d, 0.97, 1), huileSale: () => saletePosee(0x120c08, 0.22, 2), crasse: () => saletePosee(0x2a1712, 0.8, 3), eraflure: () => saletePosee(0x7d3a36, 0.6, 4),
+  boue: () => saletePosee(0x5a4c3f, 0.97, 1), huileSale: () => saletePosee(0x120c08, 0.22, 2), crasse: () => saletePosee(0x2a1712, 0.8, 3), eraflure: () => saletePosee(0x7d3a36, 0.6, 4),
 };
+const voile = (m) => Object.assign(m, { vertexColors: true });                 // léger voile de poussière sur les dessus (Lot.fin)
+let grainSale = null;
+/** Grain de la saleté posée : bruit en trois tailles, raccordé aux bords, qui ronge les bords et laisse voir la peinture. */
+function grain() {
+  if (grainSale) return grainSale;
+  const N = 128, px = new Uint8Array(N * N * 4), h = (i, j, n) => hasard(((i + n) % n) * 1.37 + ((j + n) % n) * 57.31 + n);
+  const b = (x, y, n) => { const i = Math.floor(x * n), j = Math.floor(y * n), s = (t) => t * t * (3 - 2 * t), u = s(x * n - i), w = s(y * n - j); return (h(i, j, n) * (1 - u) + h(i + 1, j, n) * u) * (1 - w) + (h(i, j + 1, n) * (1 - u) + h(i + 1, j + 1, n) * u) * w; };
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = i / N, y = j / N, v = b(x, y, 7) * 0.34 + b(x, y, 23) * 0.36 + b(x, y, 64) * 0.3, c = 255 * THREE.MathUtils.clamp((v - 0.3) * 3.2, 0.1, 1);
+    px.set([c, c, c, 255], (j * N + i) * 4);
+  }
+  grainSale = new THREE.DataTexture(px, N, N, THREE.RGBAFormat);
+  Object.assign(grainSale, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 8, needsUpdate: true });
+  return grainSale;
+}
 function saletePosee(color, roughness, rang) {
   const m = metal(color, 0, roughness, 'cast', { fine: roughness > 0.9 ? 0.3 : 0.04, tint: 0.35, fs: 40, env: 1 });
   Object.assign(m, { transparent: true, depthWrite: false, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -rang, polygonOffsetUnits: -rang, side: THREE.DoubleSide });
+  if (rang === 1) m.alphaMap = grain();                                        // la boue seulement : l'huile et les coulures restent continues
   m.userData.opaciteUV = true;
   return m;
 }
@@ -297,8 +317,9 @@ export class Lot {
       for (let i = 0; i <= n; i++) {
         const s = (i / n) * long, coin = Math.max(0, 1 - Math.min(s, long - s) / 5);          // plus épais dans les coins
         const g = bruit(s * 0.16 + g0) * 0.62 + bruit(s * 0.7 + g0 * 1.7) * 0.38, q = Math.max(0, g + coin * 0.35 - (1 - plein) * 0.62);
-        const L = l * Math.min(1.5, q * 1.9) * (0.86 + 0.28 * hasard(i + g0)) + 0.1, h = Math.min(0.9, L * 0.32) * haut + 0.02;
-        for (const [e, z, o] of [[0, h, 0.95], [0.3 * L, h * 0.42, 0.95], [0.66 * L, 0.035, 0.9], [0.86 * L + 0.05, 0.02, 0.34], [1.5 * L + 0.5, 0.012, 0]]) {
+        const L = l * Math.min(1.5, q * 1.9) * (0.86 + 0.28 * hasard(i + g0)) + 0.08, h = Math.min(0.9, L * 0.32) * haut + 0.02;
+        const f = Math.min(1, 0.12 + 1.35 * Math.max(0, bruit(s * 0.31 + g0 * 2.3) - 0.18) + coin * 0.3);        // la boue s'amincit par endroits
+        for (const [e, z, o] of [[0, h, 0.92 * f], [0.3 * L, h * 0.42, 0.9 * f], [0.62 * L, 0.035, 0.66 * f], [(1.05 + 0.4 * hasard(i * 3 + g0)) * L, 0.02, 0.26 * f], [1.9 * L + 0.5 + 0.7 * hasard(i * 5 + g0), 0.012, 0]]) {
           pos.push(a[0] + t[0] * s + nz[0] * e, y + z, a[1] + t[1] * s + nz[1] * e); uv.push(o, 0);
         }
         if (i) for (let j = 0; j < 4; j++) { const m = base + i * 5 + j; idx.push(m - 5, m - 4, m, m - 4, m + 1, m); }
@@ -321,6 +342,33 @@ export class Lot {
       }
     });
     return this._bande(mt, pos, uv, idx);
+  }
+  /** Filet d'huile qui suit une ligne brisée [[x, y, z], …] (faces tournées vers ±Z ou vers le haut), largeur selon X. */
+  filet(pts, larg = 0.9, force = 0.8, mt = 'huileSale') {
+    const pos = [], uv = [], idx = [], g0 = pts[0][0] * 2.1 + pts[0][2];
+    let s = 0, r = 0;
+    for (let k = 1; k < pts.length; k++) {
+      const a = pts[k - 1], b = pts[k], long = Math.hypot(...b.map((v, i) => v - a[i])), n = Math.max(1, Math.round(long / 0.3));
+      for (let i = k === 1 ? 0 : 1; i <= n; i++, r++) {
+        const t = i / n, S = s + t * long, q = larg * (0.32 + 0.36 * bruit(S * 0.55 + g0)) * Math.min(1, 0.35 + S * 0.4), d = (bruit(S * 0.3 + g0 + 7) - 0.5) * larg * 0.7;
+        for (const [e, o] of [[-q * 1.35, 0], [-q * 0.8, force], [q * 0.8, force], [q * 1.35, 0]]) { pos.push(a[0] + (b[0] - a[0]) * t + d + e, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t); uv.push(o * Math.min(1, 0.3 + S * 0.5), 0); }
+        if (r) for (let j = 0; j < 3; j++) { const m = r * 4 + j; idx.push(m - 4, m, m - 3, m - 3, m, m + 1); }
+      }
+      s += long;
+    }
+    return this._bande(mt, pos, uv, idx);
+  }
+  /** Nervure emboutie sur une tôle (face -Z) : dos bombé, flancs doux, bouts qui meurent dans la tôle. */
+  nervure(mt, x, y, z, long, larg, haut) {
+    const pos = [], idx = [], N = 40, K = 12;
+    for (let i = 0; i <= N; i++) for (let j = 0; j <= K; j++) {
+      const u = (i / N - 0.5) * (long + larg), w = (j / K - 0.5) * larg, d = Math.hypot(Math.max(0, Math.abs(u) - long / 2), w) / (larg / 2), c = Math.max(0, 1 - d), h = c * c * (3 - 2 * c);
+      pos.push(x + u, y + w, z - haut * h);
+      if (i && j) { const m = i * (K + 1) + j; idx.push(m - K - 2, m, m - 1, m - K - 2, m - K - 1, m); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    return this.geo(mt, g);
   }
   /** Flaque ou plaque mince à bord déchiqueté sur un plan horizontal (huile sous un bloc, boue de bottes). */
   plaque(x, y, z, r, mt = 'boue', force = 0.8) {
@@ -435,7 +483,7 @@ export class Lot {
    * Groupe fini, posé pour que le sol soit à y = 0 (sol : hauteur du sol dans le repère du lot, po).
    * La saleté du site (usure.js) monte selon une « hauteur » portée par chaque sommet : ici elle est mesurée pour que la boue
    * se dépose où elle tombe, au bas des roues et du châssis, puis au ras du plancher et contre ce qui y est posé.
-   * chassis : { bas : y du bas des rives (po), x : essieu }, plus éclaboussé près des roues ; graisse : 0 à 1 (bloc huileux) ; lustre(x, z) : clarté du dessus du plancher ; maille : { matière: arête max }.
+   * chassis : { bas : y du bas des rives (po), fond : dessous du caisson, z, x : demi-largeur et demi-longueur du caisson } ; graisse : 0 à 1 (bloc huileux) ; lustre(x, z) : clarté du dessus du plancher ; maille : { matière: arête max }.
    */
   fin(sol, { chassis = null, graisse = null, lustre = null, maille = {} } = {}) {
     const g = new THREE.Group(), v = v3();
@@ -444,7 +492,8 @@ export class Lot {
       let geo = l.length > 1 ? mergeGeometries(l, false) : l[0];
       if (m.userData.opaciteUV) {                                             // saleté posée : opacité lue dans l'UV
         const u = geo.attributes.uv, n = u.count, c = new Float32Array(n * 4).fill(1);
-        for (let i = 0; i < n; i++) c[i * 4 + 3] = u.getX(i);
+        const Q = geo.attributes.position;
+        for (let i = 0; i < n; i++) { c[i * 4 + 3] = u.getX(i); u.setXY(i, (Q.getX(i) + Q.getY(i) * 0.7) / PO / 7, (Q.getZ(i) + Q.getY(i) * 0.7) / PO / 7); }
         geo.setAttribute('color', new THREE.BufferAttribute(c, 4));
         const o = new THREE.Mesh(geo, m); o.userData.noEdges = true; g.add(o); continue;
       }
@@ -461,7 +510,8 @@ export class Lot {
         const dessus = v.y > -0.3 && v.y < 0.2 && N.getY(i) > 0.2;
         const h = dessus ? 0.7 : chassis && v.y < -0.01 ? hauteurChassis(v, chassis) : hauteurSale(v.y, sol);
         u.array[i * 4 + 3] = Math.round(THREE.MathUtils.clamp(h / 8, 0, 1) * 65535);
-        if (teinte) teinte.fill(nom === 'rougeBloc' ? gras(v) : lustre && dessus ? lustre(v.x, v.z) : 0.8, i * 3, i * 3 + 3);
+        if (teinte && ROUGES.test(nom)) poudre(teinte, i, m.color, v, N.getY(i));
+        else if (teinte) teinte.fill(nom === 'rougeBloc' ? gras(v) : lustre && dessus ? lustre(v.x, v.z) : 0.8, i * 3, i * 3 + 3);
       }
       if (teinte) geo.setAttribute('color', new THREE.BufferAttribute(teinte, 3));
       const o = new THREE.Mesh(geo, m);
@@ -476,11 +526,16 @@ export class Lot {
 }
 
 // ------------------------------------------------------------------ dépôts
-const GRANDES = /^(rouge|jaune|gris|noir|larmee)$/;
+const GRANDES = /^(rouge|rougeTube|rougeDessus|rougeAchat|jaune|gris|noir|larmee)$/, ROUGES = /^rouge(Tube|Dessus|Achat)?$/;
+/** Voile de poussière de roche : rien sur les faces debout, léger sur les dessus (part mêlée à la peinture, 7 à 10 %). */
+const poudre = (t, i, c, p, ny) => {
+  const k = THREE.MathUtils.smoothstep(ny, 0.45, 0.95) * (0.075 + 0.025 * bruit(p.x * 0.11 + p.z * 0.07 + 40));
+  t[i * 3] = 1 - k + (k * 0.17) / c.r; t[i * 3 + 1] = 1 - k + (k * 0.14) / c.g; t[i * 3 + 2] = 1 - k + (k * 0.115) / c.b;
+};
 /** Hauteur de saleté (m) : la boue couvre le bas des roues et des vérins ; au-dessus du plancher, juste le pied des pièces. */
 const hauteurSale = (y, sol) => { const t = (y - sol) * PO; return y >= -0.01 ? 0.17 + y * PO * 6 : t < 0.39 ? t * 0.52 : 0.203 + (t - 0.39) * 0.34; };
-/** Bas du châssis : bande de boue franche au bas des rives, qui monte en éventail au droit des roues. */
-const hauteurChassis = (v, { bas, x, k = 3 }) => { const d = (v.x - x) / 15; return Math.max(0.01, 0.07 + (v.y - bas - 2.6 * Math.exp(-d * d)) * PO * k); };
+/** Bas du châssis : bande de boue mince et droite au bas des rives et du caisson, sans vague au-dessus des roues. */
+const hauteurChassis = (v, { bas, fond, z, x, k = 8 }) => Math.max(0.01, 0.03 + (v.y - (Math.abs(v.z) < z + 0.2 && Math.abs(v.x) < x ? fond : bas)) * PO * k);
 /** Bloc huileux : fonte assombrie par l'huile vers le bas, par grandes coulées douces. */
 const gras = (p) => { const k = THREE.MathUtils.clamp((p.y - 2) / 17, 0, 1); return 0.5 + 0.5 * k * (2 - k) * (0.88 + 0.12 * Math.sin(p.x * 0.7 + p.z * 1.1)); };
 /** Dessus de tôle larmée : plus clair et poli sur le passage des bottes, terni ailleurs. */
