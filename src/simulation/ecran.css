@@ -538,7 +538,8 @@
    moitié droite --d) le relie aux voisins ; ::after : nom court au survol */
 .sm-ligne button {
   --g: rgba(255, 255, 255, .2); --d: rgba(255, 255, 255, .2);
-  position: relative; flex: 1 1 0; min-width: 0; height: 20px; padding: 0; border: 0; cursor: pointer;
+  position: relative; flex: 1 1 0; min-width: 0; height: 20px; padding: 0; cursor: pointer;
+  box-sizing: content-box; border: 0 solid transparent; border-width: 6px 0; margin: -6px 0; /* cible de 32 px, même dessin */
   background: linear-gradient(var(--g), var(--g)) left 9px / 50% 2px no-repeat, linear-gradient(var(--d), var(--d)) right 9px / 50% 2px no-repeat;
 }
 .sm-ligne-ph:first-child button:first-child { --g: transparent; }
@@ -713,6 +714,7 @@
 .sm-coupe-btn { min-height: 36px; padding: 0 12px; }
 .sm-coupe-btn.sm-icone { width: 36px; padding: 0; }
 @media (pointer: coarse) { .sm-coupe-btn { min-height: var(--pouce); } .sm-coupe-btn.sm-icone { width: var(--pouce); } }
+@media (pointer: coarse) { .sm-ligne button { border-width: 14px 0 6px; margin: -14px 0 -6px; } } /* étapes au doigt : 40 px de haut */
 /* séquence, moment clé au ralenti : marque « Ralenti » en haut à gauche de la vue (couleurs des noms orange) */
 .sm-coupe-ralenti {
   position: absolute; left: 8px; top: 8px; margin: 0; display: inline-flex; align-items: center; gap: 5px;
