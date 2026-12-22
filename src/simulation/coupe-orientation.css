@@ -20,7 +20,7 @@
 }
 .sm-repere-axe:hover, .sm-repere-axe[aria-expanded="true"] { background: rgba(13, 17, 22, .86); border-color: rgba(255, 179, 102, .6); }
 .sm-repere-axe:focus-visible { outline: 2px solid #ffb366; outline-offset: 2px; }
-.sm-repere-axe svg { display: block; width: 100%; height: auto; margin: calc(-2px * var(--kc)) 0 calc(-4px * var(--kc)); overflow: visible; }
+.sm-repere-axe svg { display: block; width: 100%; height: auto; margin: 0 0 calc(-2px * var(--kc)); overflow: visible; }
 .sm-repere-nom { font: 600 calc(14px * var(--kc))/1.2 'IBM Plex Sans', system-ui, sans-serif; white-space: nowrap; }
 .sm-repere:has(.sm-coupe-depart[hidden]) .sm-repere-axe:not(:hover, :focus-visible, [aria-expanded="true"]) .sm-repere-nom { display: none; } /* vue de départ : « Face » n'apprend rien */
 .sm-rp-tube { fill: none; stroke: #b9c2cb; stroke-width: 2; stroke-linecap: round; }
