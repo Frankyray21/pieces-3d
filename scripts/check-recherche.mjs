@@ -1,5 +1,5 @@
 // Contrôle de la recherche et du filtre des listes (src/ui/features/recherche.js), sans navigateur, sur les vraies
-// listes de pièces : accents, tirets et espaces indifférents, mots français, faute de frappe.
+// listes de pièces : accents, tirets et espaces indifférents, mots français, mots du métier, faute de frappe.
 //
 // Usage : node scripts/check-recherche.mjs
 import { readFileSync } from 'node:fs';
@@ -16,8 +16,9 @@ const vite = await createServer({
 let failed = false;
 const verifie = (ok, msg) => { console.log(`${ok ? '✓' : '✕'} ${msg}`); if (!ok) failed = true; };
 try {
-  const { filtreLignes, motProche } = await vite.ssrLoadModule('/src/ui/features/recherche.js');
-  const { assemblies: A, documents } = JSON.parse(readFileSync(join(RACINE, 'public', 'equipment', 'stm-1500', 'data.json'), 'utf8'));
+  const { filtreLignes, motProche, chercher, buildIndex, prepare } = await vite.ssrLoadModule('/src/ui/features/recherche.js');
+  const lis = (...f) => JSON.parse(readFileSync(join(RACINE, 'public', 'equipment', ...f), 'utf8'));
+  const { assemblies: A, documents } = lis('stm-1500', 'data.json');
   const lignes = (id) => A[id].parts.map(([ref, pn, , desc, x]) => ({ ref: String(ref), pns: [pn].filter(Boolean), textes: [desc, A[x?.link]?.titleFr].filter(Boolean) }));
   const garde = (id, q) => { const f = filtreLignes(q); return lignes(id).filter(f).map((l) => l.ref); };
 
@@ -30,6 +31,44 @@ try {
   for (const q of ['UM-064-800AA', 'um064800aa', 'UM 064 800 AA']) verifie(garde('P010', q).join() === '22', `numéro « ${q} » : ligne 22 seulement`);
   verifie(garde('P027', 'écrou').join() === '5' && garde('P027', 'boulon').includes('1'), 'P027 : « écrou » et « boulon » trouvent NUT et BOLT');
   verifie(garde('P010', 'zzzz').length === 0, 'mot inconnu : aucune ligne');
+  verifie(garde('P022', 'oring').length === 3 && garde('P022', 'oring').join() === garde('P022', 'O-ring').join(), `P022 : « oring » garde les 3 O-RING : ${garde('P022', 'oring').join(', ')}`);
+  verifie(!filtreLignes('oring')({ ref: '1', pns: [], textes: ['Coring bit'] }) && filtreLignes('nut')({ ref: '1', pns: [], textes: ['LOCKNUT'] }), '« oring » ne garde pas CORING BIT ; « nut » garde toujours LOCKNUT');
+
+  // Recherche globale, sur les listes de tous les équipements : les mots du métier, comme on les dit ou les écrit.
+  const { equipment } = lis('index.json');
+  const indexes = new Map(equipment.filter((e) => !e.unite?.base).map((e) => [e.id, buildIndex(prepare(lis(e.id, 'data.json')))]));
+  const pieces = (q) => chercher(q, { indexes, index: equipment, more: { part: 1e6 } }).out.part;
+  const toutes = [...indexes.values()].flatMap((ix) => ix.parts);
+  for (const [q, autant] of [['oring', 'o-ring'], ['O ring', 'o-ring'], ['whipcheck', 'whip check'], ['checkvalve', 'check valve'], ['foret', 'bit'], ['trépan', 'bit'], ['taillant', 'bit'], ['collant', 'decal']]) {
+    const [a, b] = [q, autant].map((x) => new Set(pieces(x).map((r) => r.e)));
+    verifie(a.size > 0 && a.size === b.size && [...a].every((e) => b.has(e)), `« ${q} » : les mêmes pièces que « ${autant} » (${a.size} et ${b.size})`);
+  }
+  // [mot tapé, descriptions qui doivent toutes sortir, descriptions admises] ; une pièce trouvée seulement par le titre de
+  // son ensemble (score sous 300) passe après et n'est pas jugée. Textes repliés : minuscules, sans accent ni tiret.
+  for (const [q, attendues, admises] of [
+    ['vanne à bille', /ball valve|valve ball/, /ball|bille/],
+    ['clapet anti-retour', /check valve|valve check/, /check/],
+    ["joint d'étanchéité", / (seals?|gaskets?|o ring|oring) /, / (seal|gasket|o ring|oring|packing|joint|etancheite)/],
+    ['rondelle de blocage', /lock ?washer/, /(lock.*(washer|wshr))|((washer|wshr).*lock)/],
+    ["plaque d'usure", /wear plate/, /wear.*plate|plate.*wear|plaque.*usure/],
+    ['anneau élastique', / (snap|retaining) ring | circlip /, /(snap|retaining).*ring|ring.*retaining|circlip|anneau/],
+    ["trousse d'étanchéité", /seal kit/, /kit|trousse/],
+    ["séparateur d'eau", /water separator/, /water separat|separateur d eau/],
+    ['goupille fendue', /cotter/, /cotter|split.*pin|pin.*split|fendue/],
+    ['coussinet', / bushings? /, /bushing|coussinet/],
+    ['disjoncteur', / breakers? /, /breaker|disjoncteur/],
+    ['roulement à billes', /ball bearing/, /ball.*bearing|bearing.*ball|roulement/],
+    ['raccord rapide', /quick (coupler|coupling|disconnect)|disconnect quick/, /quick|rapide/],
+    ['cabine', / cab /, / cabs? | cabine/], // jamais CABLE
+    ['goupille', / pin /, / pins? |cotterpin|hairpin|goupille/], // jamais PINION
+    ['clé', / keys? | wrench/, / keys? | wrench| cles? /], // jamais CLEANER ni CLEVIS
+  ]) {
+    const r = pieces(q);
+    const la = new Set(r.map((x) => x.e));
+    const absentes = toutes.filter((e) => attendues.test(e.hay) && !la.has(e));
+    const fausses = r.filter((x) => x.s >= 300 && !admises.test(x.e.hay));
+    verifie(r.length > 0 && !absentes.length && !fausses.length, `« ${q} » : ${r.length} pièces${absentes.length ? ` ; absentes : ${absentes.slice(0, 4).map((e) => e.desc).join(' | ')}` : ''}${fausses.length ? ` ; de trop : ${fausses.slice(0, 4).map((x) => x.e.desc).join(' | ')}` : ''}`);
+  }
 
   // Faute de frappe : le mot connu le plus proche, ou rien.
   const vocab = new Map(['verin', 'filtre', 'roulement', 'hydraulique', 'compresseur', 'pompe', 'treuil', 'foreuse'].map((m) => [m, 10]));
