@@ -86,6 +86,7 @@
   position: relative; flex: none; min-height: 240px; height: calc(100vh - 220px); overflow: auto;
   border: 1px solid var(--line); border-radius: var(--radius, 8px); background: #fff;
 }
+.fiche-dw-view .missing { margin: 0; padding: 16px; line-height: 1.5; }
 .fiche-dw-sheet { position: relative; margin: 0 auto; }
 .fiche-dw-sheet img { display: block; width: 100%; height: auto; }
 .fiche-dw-foot { margin: 0; }

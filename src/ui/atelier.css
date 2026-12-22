@@ -53,11 +53,15 @@
   box-shadow: inset 0 -3px 0 var(--sys, var(--sys-0));
 }
 .brand { color: var(--head-ink); }
+/* Numéro de version : seul repère pour savoir si l'appareil est à jour ; couleurs de l'en-tête sombre (contraste d'au moins 4,5:1). */
+.brand .version { font-size: 12px; color: var(--head-muted); border-color: var(--head-line); }
 .search .search-ico { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--head-muted); pointer-events: none; }
 .search input {
   padding-left: 34px; background: var(--head-field); border-color: var(--head-line); color: var(--head-ink);
 }
 .search input::placeholder { color: var(--head-muted); }
+/* Champ vide : la croix d'effacement n'y sert pas ; sa place revient à l'invite, coupée sinon sur un petit téléphone. */
+.search input:placeholder-shown::-webkit-search-cancel-button { display: none; }
 .search input:focus { background: var(--head-field); border-color: var(--accent); }
 .search-slot { display: flex; align-items: center; gap: 6px; flex: none; }
 .search-slot:empty { display: none; }
@@ -343,6 +347,26 @@ body.page-open .workspace .resizer { display: none; }
   #stage .proc-bar-actions { flex: none; flex-wrap: nowrap; gap: 2px; }
   #stage .proc-bar-actions .tbtn { flex: none; width: 38px; padding: 0; }
   #stage .proc-bar-actions .tbtn span { display: none; }
+}
+
+/* Fenêtre basse de plus de 900 px (grand téléphone couché, petite fenêtre) : entre deux colonnes, la scène est trop étroite
+   pour porter la fiche ; en volet bas, elle ne laissait qu'une bande de la machine sous les outils. Fiche ouverte, la scène
+   prend toute la largeur : la pièce à gauche, sa fiche à droite sur toute la hauteur. Les deux colonnes et les outils
+   reviennent quand on ferme la fiche (×, Retour) ; le curseur de coupe reste. Même condition dans host.js (BASSE).
+   Montage par étapes : pareil, le texte de l'étape à la place de la fiche ; il passe en bas à gauche si elle s'ouvre.
+   Le cartouche s'efface comme au téléphone couché : le panneau des pièces donne les mêmes titres. */
+@media (min-width: 901px) and (max-width: 1400px) and (max-height: 560px) {
+  .workspace:has(> .stage:is(.side-open, .stepping):not(.proc-on)) { grid-template-columns: minmax(0, 1fr); }
+  .workspace:has(> .stage:is(.side-open, .stepping):not(.proc-on)) > :is(.rail, .panel, .resizer) { display: none; }
+  #stage { --volet: min(var(--side-w), 50% - 8px); --bord: max(8px, env(safe-area-inset-right, 0px)); }
+  #stage.side-open:not(.proc-on) .sidepanel { top: 8px; bottom: 8px; left: auto; right: var(--bord); width: var(--volet); height: auto; }
+  .titleblock, #stage.side-open:not(.proc-on) :is(.dock, .tools > :not(.sectionbar)) { display: none; }
+  #stage:is(.side-open, .stepping):not(.proc-on) .tools, #stage.side-open.stepping .stepsbar { right: calc(var(--volet) + var(--bord) + 8px); }
+  #stage:is(.side-open, .stepping):not(.proc-on) .sysx-crumbs { max-width: calc(100% - var(--volet) - 32px); }
+  #stage.side-open:not(.proc-on) .docview { padding-right: calc(var(--volet) + 24px); padding-bottom: 16px; }
+  #stage.stepping:not(.side-open) .stepsbar { top: 8px; bottom: 8px; left: auto; right: var(--bord); width: var(--volet); align-content: start; overflow-y: auto; }
+  #stage.stepping:not(.side-open) .st-head { flex-wrap: wrap; }
+  #stage.stepping:not(.side-open) .st-head input { order: 9; flex-basis: 100%; }
 }
 
 /* ---------------------------------------------------------------- dock « Atelier » (fonctions de la vue 3D)

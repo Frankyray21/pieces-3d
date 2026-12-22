@@ -6,12 +6,14 @@
 // - Installation : la page, le code, les styles, la liste des équipements et, pour chaque équipement de la vitrine
 //   (src/data/vitrine.js : foreuses DD et ITH, compresseurs), son image, ses données et son modèle 3D. Un fichier dont
 //   l'empreinte n'a pas changé est repris de la version déjà installée, sans nouveau téléchargement. Le service worker
-//   ne devient actif qu'avec un cache complet.
-// - Requêtes : le cache d'abord. Ce qui n'est pas dans la liste (pages du manuel, autres équipements, polices) est
+//   ne devient actif qu'avec un cache complet ; il dit son avancement aux pages ouvertes (« catalogue-progres »).
+// - Requêtes : le cache d'abord. Ce qui n'est pas dans la liste (pages du manuel, autres équipements, images) est
 //   gardé au passage quand on le consulte avec du réseau, et resservi ensuite sans réseau. Les listes de pièces et les
-//   modèles des équipements hors liste (.json, .glb, .bin) sont redemandés au réseau à chaque ouverture : une liste
-//   corrigée (numéro de pièce) doit remplacer la copie gardée.
-// - Autres pages du site (page Simulation bêta beta-k7r2q9/, anciens visualiseurs des compresseurs) : chacune a son propre fichier. Elles
+//   modèles des équipements hors liste (.json, .glb) sont redemandés au réseau à chaque ouverture : une liste
+//   corrigée (numéro de pièce) doit remplacer la copie gardée. Une page ou une image corrigée aussi : chaque copie porte
+//   l'empreinte de son contenu et la version du site ; une page de manuel est redemandée quand son empreinte publiée
+//   (manuels.json) a changé, une autre image une fois par version du site.
+// - Autres pages du site (page Simulation bêta, anciens visualiseurs des compresseurs) : chacune a son propre fichier. Elles
 //   sont demandées au réseau, pour avoir la version publiée ; sans réseau, la copie gardée à la dernière visite.
 // - Mise à jour : le navigateur relit sw.js à chaque ouverture avec du réseau ; une nouvelle version s'installe en
 //   arrière-plan et sert la page au chargement suivant. Le simulateur DU (simulateur-du/) a son propre service worker.
@@ -81,8 +83,12 @@ self.addEventListener('install', (ev) => {
     const cache = await caches.open(CACHE);
     const surs = await reprenables();
     const urls = [...LISTE.keys()];
-    let i = 0;
-    const ouvrier = async () => { while (i < urls.length) await garder(cache, urls[i++], surs); };
+    let i = 0, faits = 0;
+    const dire = async () => {
+      for (const c of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) c.postMessage({ type: 'catalogue-progres', version: VERSION, faits, total: urls.length });
+    };
+    dire();
+    const ouvrier = async () => { while (i < urls.length) { await garder(cache, urls[i++], surs); faits++; dire(); } };
     await Promise.all(Array.from({ length: SIMULTANES }, ouvrier));
     await cache.put(INVENTAIRE, new Response(JSON.stringify(Object.fromEntries(LISTE)), { headers: { 'Content-Type': 'application/json' } }));
     await self.skipWaiting();
@@ -112,28 +118,71 @@ self.addEventListener('activate', (ev) => {
   })());
 });
 
+/** Empreintes publiées des pages de manuel et des maillages gardés sur demande (manuels.json, écrit au build) : adresse → empreinte. */
+let publiees = null;
+const empreintesPubliees = () => (publiees ??= (async () => {
+  const table = new Map();
+  try {
+    const { machines } = await (await (await caches.open(CACHE)).match(adresse('manuels.json'))).json();
+    for (const [id, m] of Object.entries(machines)) {
+      for (const [dossier, fichiers] of Object.entries(m.dossiers)) {
+        for (const f of fichiers.split(' ')) { const [nom, e] = f.split(':'); table.set(adresse(`equipment/${id}/${dossier}/${nom}`), e); }
+      }
+    }
+  } catch (e) { /* liste illisible : ces pages suivent la règle des autres images */ }
+  return table;
+})());
+
+/** La copie gardée au passage est-elle encore celle qui est publiée ? Sinon, le réseau est essayé avant elle. */
+async function aJour(copie, url) {
+  // polices d'un autre site, code compilé, fichiers marqués « ?v= » : l'adresse change avec le contenu
+  if (!url.startsWith(PORTEE) || url.startsWith(adresse('assets/')) || /[?&]v=/.test(url)) return true;
+  const publiee = (await empreintesPubliees()).get(url);
+  if (publiee) return copie.headers.get('X-Empreinte') === publiee;
+  if (url.startsWith(`${PORTEE}equipment/`) && /\.(json|glb|bin)$/.test(url.split('?')[0])) return false; // données : toujours redemandées
+  return copie.headers.get('X-Version') === VERSION;
+}
+
+/** Garde au passage une réponse du réseau, marquée de l'empreinte de son contenu et de la version du site. */
+async function garderAuPassage(passage, req, rep) {
+  try {
+    if (rep.type === 'opaque') { await passage.put(req, rep); return; }
+    const h = new Headers(rep.headers);
+    for (const nom of ['vary', 'content-encoding', 'content-length']) h.delete(nom);
+    h.set('X-Version', VERSION);
+    h.set('X-Empreinte', (await empreinteDe(rep)).slice(0, 8));
+    await passage.put(req, new Response(await rep.arrayBuffer(), { status: rep.status, statusText: rep.statusText, headers: h }));
+  } catch (e) { /* stockage plein : la page reste servie par le réseau */ }
+}
+
+let lent = 0; // moment où le réseau a dépassé ATTENTE : pendant une minute, les copies gardées sont rendues sans l'attendre
+
 /** Cache de la version d'abord, puis fichiers gardés au passage, puis le réseau (gardé au passage s'il répond). */
-async function repondre(req) {
+async function repondre(req, ev) {
   const cache = await caches.open(CACHE);
   const url = req.url.split('#')[0];
   const sansRecherche = url.split('?')[0];
   const r = (await cache.match(url)) || (LISTE.has(sansRecherche) ? await cache.match(sansRecherche) : null);
   if (r) return r;
-  const gardee = await (await caches.open(PASSAGE)).match(req);
-  const donnees = url.startsWith(`${PORTEE}equipment/`) && /\.(json|glb|bin)$/.test(sansRecherche);
-  if (gardee && !donnees) return gardee;
-  const reseau = fetch(req).then((rep) => {
+  const passage = await caches.open(PASSAGE);
+  const gardee = await passage.match(req);
+  if (gardee && await aJour(gardee, url)) return gardee;
+  // Copie peut-être dépassée : le serveur est interrogé (« no-cache »), pas la réserve du navigateur.
+  const reseau = fetch(gardee ? new Request(req, { cache: 'no-cache' }) : req).then((rep) => {
     if (rep.ok || rep.type === 'opaque') {
-      const copie = rep.clone();
-      caches.open(PASSAGE).then((c) => c.put(req, copie)).catch(() => {});
+      const rangee = garderAuPassage(passage, req, rep.clone());
+      try { ev.waitUntil(rangee); } catch (e) { /* réponse déjà rendue (réseau lent) : la copie se fait sans garantie */ }
     }
     return rep;
   });
   if (!gardee) return reseau;
-  // Copie gardée d'une version précédente : le réseau d'abord ; coupé, en erreur ou trop lent, la copie.
-  const delai = new Promise((ok) => { setTimeout(ok, ATTENTE); });
-  const fraiche = await Promise.race([reseau.catch(() => null), delai]);
-  return fraiche?.ok ? fraiche : gardee;
+  // Le réseau d'abord ; coupé, en erreur ou trop lent, la copie.
+  const fraiche = reseau.catch(() => null);
+  if (Date.now() - lent < 60000) return gardee;
+  const delai = new Promise((ok) => { setTimeout(() => ok('lent'), ATTENTE); });
+  const reponse = await Promise.race([fraiche, delai]);
+  if (reponse === 'lent') lent = Date.now();
+  return reponse?.ok ? reponse : gardee;
 }
 
 /** Page du site autre que le catalogue (Simulation…) : le réseau d'abord, pour la version publiée ; sans réseau,
@@ -160,6 +209,8 @@ self.addEventListener('fetch', (ev) => {
   if (url.startsWith(SIMULATEUR)) return;
   // liste des fichiers de la page Simulation (src/simulation/hors-ligne.js) : toujours le réseau, jamais gardée
   if (url.split(/[?#]/)[0].endsWith('/hors-ligne.json')) return;
+  // page de manuel téléchargée pour être gardée (src/hors-ligne/manuels.js, qui la range elle-même)
+  if (/[?&]garde=/.test(url)) return;
   if (req.mode === 'navigate' && url.startsWith(PORTEE)) {
     // Page du catalogue : la copie gardée, sans attendre le réseau. Les autres pages du site ont leur propre fichier.
     if (estCatalogue(url)) ev.respondWith(caches.open(CACHE).then((c) => c.match(PAGE)).then((r) => r || fetch(req)));
@@ -169,7 +220,7 @@ self.addEventListener('fetch', (ev) => {
   const memeSite = url.startsWith(PORTEE);
   const polices = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(url);
   if (!memeSite && !polices) return;
-  ev.respondWith(repondre(req));
+  ev.respondWith(repondre(req, ev));
 });
 
 // La page demande où en est l'appareil.
