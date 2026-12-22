@@ -12,3 +12,5 @@
   matières calculées de près (`_serrage/vrai.js`) ; la rouille part des soudures, des chants et des éclats ; tige salie au
   passage de la plaque et marquée. Usure et rouille : aspect supposé, à la demande de François (« un peu de rouille »).
 - **Contrôle** : scripts/check-core-knocker.mjs vise maintenant ce modèle ; ses 33 mesures, inchangées, passent.
+- **Tour t2** : cordons en congés creux, tangents aux deux pièces, vagues de moins d'un dixième de millimètre ; émail uni à reflet net ;
+  usure et rouille seulement au bout ouvert, aux chants de la plaque et au pied des cordons ; tige aux traces d'outil, sans plaques.
