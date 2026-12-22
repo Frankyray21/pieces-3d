@@ -37,7 +37,7 @@ export function latte(a, b, r, o = {}) {
   return mieux;
 }
 
-function equilibre(a, b, r, { via = [], long: L, raideur = 1, courbe = 9, tours = 4000, contact = null, bas = [0, -1, 0], pas = Math.max(0.01, 1.15 * r), tenus = [], jeu = 0.0008 } = {}) {
+function equilibre(a, b, r, { via = [], long: L, raideur = 1, courbe = 9, tours = 3000, contact = null, bas = [0, -1, 0], pas = Math.max(0.01, 1.15 * r), tenus = [], jeu = 0.0008 } = {}) {
   const c = depart(a, b, r, via);
   const n = Math.max(16, Math.min(200, Math.round(L / pas))), h = L / n;
   const P = c.getSpacedPoints(n), X = [0, 1, 2].map((k) => Float64Array.from(P, (q) => q.getComponent(k)));

@@ -16,6 +16,7 @@
 // étiquettes (P014, P020) suivent AVANT.
 import { pourEnsemble, tasser } from './parts/_ensemble.js';
 import { CACHEES } from './parts/_cachees.js';
+import { LR } from './parts/_moteur_surpresseur.js';
 
 const DECK = 0.69;
 
@@ -90,7 +91,8 @@ export function P186(api) {
   }
   // 31 — moteur 75 HP du surpresseur, poulie dans le carter de courroies ; 32 — réservoir d'air en travers dans le
   // ventre de la poutre (vues des pages 186 et 392)
-  P('31', at(detail('P390', 0.5), AVANT.moteur, [0, PI, 0]), UP(0.3, -0.35, 1.0));
+  // (courroies tendues jusqu'à la poulie du surpresseur, dans le carter)
+  P('31', at(detail('P390', 0.5, { poulie: { y: AVANT.surpresseur[1] - AVANT.moteur[1], z: AVANT.moteur[2] - AVANT.surpresseur[2], r: LR.sheaveR - 0.008, dx: 0.036 } }), AVANT.moteur, [0, PI, 0]), UP(0.3, -0.35, 1.0));
   P('32', at(detail('P392', 0.5, {}, ['3', '7', '11']), [AVANT.reservoir[0], AVANT.reservoir[1] - 0.19, 0], [0, R90, 0]), UP(0.6, 0, 0.2));
 
   // 16 refroidisseur d'huile, 15 refroidisseur final, 14 té de distribution, 21 enrouleur de lance de lavage

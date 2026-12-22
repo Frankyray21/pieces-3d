@@ -19,10 +19,12 @@
 // Cotes estimées d'après la photo de la page 306 et les vues de P282.
 
 import { LR, IN, MM, lrPrism, lrCircle } from './_moteur_surpresseur.js';
+import { boyau, embout, prise } from './_boyaux.js';
 
-export default function P306(api) {
+// opts.nu : raccord 11 seul, sans les flexibles (pièce de rechange 37 de P282, déjà dessinée par la trousse).
+export default function P306(api, opts = {}) {
   const { S } = api;
-  const { lathe, box, bolt, hose, torus, cyl, merged, group, at } = S;
+  const { lathe, box, bolt, torus, cyl, merged, group, at } = S;
   const P = (ref, obj, e) => api.part(ref, obj, e);
 
   const bx0 = -0.18, bx1 = -0.10, by0 = 0.19, by1 = 0.255, bz0 = -0.19, bz1 = -0.11;
@@ -67,13 +69,6 @@ export default function P306(api) {
   // Pièces tournées dessinées le long de +Y, orientées vers −X / −Z / +Y.
   const ROT = { '-x': [0, 0, Math.PI / 2], '-z': [-Math.PI / 2, 0, 0], '+y': [0, 0, 0] };
   const on = (obj, pos, d) => at(group(obj), pos, ROT[d]);
-  // Coude 90° : écrou de raccordement, corps, sortie vers +X local (tourné ensuite).
-  const elbow = (mat) => group(
-    lathe([[0, 0], [8 * MM, 0], [8 * MM, 7 * MM], [0, 7 * MM]], mat, { seg: 6 }),
-    lathe([[0, 7 * MM], [6 * MM, 7 * MM], [6 * MM, 22 * MM], [0, 22 * MM]], mat, { seg: 16 }),
-    at(lathe([[0, 0], [5.5 * MM, 0], [5.5 * MM, 14 * MM], [0, 14 * MM]], mat, { seg: 16 }), [0, 17 * MM, 0], [0, 0, -Math.PI / 2]),
-  );
-
   // ---------------------------------------------------------------- 6 — clapet régulateur de pression (face −X)
   P('6', on(group(
     lathe([[0, 0], [9.5 * MM, 0], [9.5 * MM, 12 * MM], [0, 12 * MM]], 'brass', { seg: 6 }),
@@ -113,22 +108,27 @@ export default function P306(api) {
   const plate = lrPrism(api, yz(disc), [], 0, 4 * MM, 'castAlu');
   plate.rotation.z = -Math.PI / 2;
   plate.position.x = xC - 4 * MM;
-  const ports = [[15 * MM, -10 * MM], [15 * MM, 12 * MM]];
+  const ports = [[10 * MM, -17 * MM], [10 * MM, 17 * MM]]; // entraxe 34 mm : place des écrous tournants 3/8
   const bosses = ports.map(([y, z]) => on(lathe([[0, 0], [8 * MM, 0], [8 * MM, 6 * MM], [0, 6 * MM]], 'castAlu', { seg: 20 }), [xC - 4 * MM, y, z], '-x'));
   P('4', merged([plate, ...bosses], 'castAlu'), [-0.1, 0, 0]);
   P('10', torus(29 * MM, 1.3 * MM, 'rubber', { axis: 'x', pos: [xC - 0.3 * MM, 0, 0] }), [-0.06, 0, 0]);
 
-  // ---------------------------------------------------------------- 11 — raccord coudé (dessus) et flexibles
-  // Coude sur le dessus du bloc, sortie vers l'arrière ; deux flexibles 3/8 po
-  // (hors liste) : coude 11 et sortie du clapet 7 → orifices du couvercle 4.
-  const elTop = [-0.125, by1, -0.165];
-  const el = on(elbow('steel'), elTop, '+y');
-  el.rotation.y = Math.PI; // sortie vers −X
-  const pEnd = (y, z) => [xC - 27 * MM, y, z];
-  const portEl = ports.map(([y, z]) => on(elbow('steel'), [xC - 10 * MM, y, z], '-x'));
-  const hA = hose([[elTop[0] - 14 * MM, elTop[1] + 17 * MM, elTop[2]], [-0.2, by1 + 0.03, -0.16], [-0.245, 0.17, -0.09], [-0.245, 0.06, -0.03], pEnd(ports[0][0] + 14 * MM, ports[0][1])], 7.5 * MM);
-  const hB = hose([[cvOut[0], 0.22 + 17 * MM, cvOut[2] + 6 * MM], [cvOut[0] - 0.03, 0.29, cvOut[2] + 0.01], [-0.23, 0.25, -0.17], [-0.26, 0.12, -0.06], [-0.255, 0.05, 0.005], pEnd(ports[1][0] + 14 * MM, ports[1][1])], 7.5 * MM);
-  P('11', group(el, ...portEl, hA, hB), [0, 0.18, 0]);
+  // ---------------------------------------------------------------- 11 — raccords coudés et flexibles
+  // Deux flexibles 3/8 po (hors liste, photo de la page 306) : du dessus du bloc et de la sortie du clapet 7, ils
+  // partent vers l'arrière, descendent devant le couvercle de pompe et remontent par une boucle basse sous les deux
+  // orifices du couvercle 4 ; coude tournant à chaque bout.
+  const RF = 0.009, haut = prise([-0.125, by1, -0.165], [0, 1, 0]), clapet = prise([cvOut[0], 0.2285, cvOut[2] + 6 * MM], [0, 1, 0]);
+  const bas = ports.map(([y, z]) => prise([xC - 10 * MM, y, z], [-1, 0, 0]));
+  P('11', opts.nu ? embout(haut, RF, { vers: [-1, 0, -0.1] }).objet : group(
+    boyau('P306.11a', haut, bas[1], RF, {
+      versA: [-1, 0, -0.1], versB: [0, -1, 0], courbe: 8,
+      via: [[-0.225, 0.27, -0.178], [-0.235, 0.15, -0.178], [-0.24, 0.0, -0.165], [-0.245, -0.11, -0.09]],
+    }),
+    boyau('P306.11b', clapet, bas[0], RF, {
+      raccordA: { adapt: false }, versA: [-1, 0, 0.1], versB: [0, -1, 0], courbe: 8,
+      via: [[-0.215, 0.235, -0.206], [-0.225, 0.12, -0.206], [-0.23, -0.02, -0.19], [-0.24, -0.13, -0.11]],
+    }),
+  ), [0, 0.18, 0]);
 
   return { view: { dir: [-1.1, 0.6, -1.0] } };
 }

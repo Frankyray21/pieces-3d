@@ -85,6 +85,7 @@ export function pourEnsemble(THREE, asm, sans = new Set()) {
       if (groupes.has(g)) groupes.get(g).push(p); else { groupes.set(g, [p]); restent.push(p); }
     }
     for (const l of groupes.values()) {
+      if (globalThis.CUISSON_DU311 || globalThis.CONTROLE_DU311) { restent.push(...l.slice(1)); continue; } // cuisson des tracés : chaque boyau à part
       if (l[0].isMesh && l.length === 1) continue;
       if (l[0].isMesh) { // pièce faite d'un seul maillage : enveloppée pour recevoir ses semblables
         const p = l[0], enveloppe = new THREE.Group();
