@@ -233,6 +233,31 @@ cas.push(
   { nom: 'arrêt d’urgence à la reprise du forage', id: 'alarme', incident: estop(et(a(6), (B) => B.s.air && B.s.eau)) },
   { nom: 'arrêt d’urgence en relevant le train', id: 'remonter', incident: estop(et((B) => B.ctx.e.plaque === 'ouverte', relevant)) },
 );
+// ---------------------------------------------------------------- déplacement de la DU311 : mât et élindes (p. 161)
+/** Tram Forward tenu 3 s depuis le départ du scénario id et la pose P : distance (m), événements et message. */
+function rouler(id, P = {}) {
+  const B = lancer(id), { eris, s, pilote, rig } = B, ev = [];
+  pilote.on((x) => ev.push(x.cle || x.type));
+  for (const [k, v] of Object.entries({ outL: 0.24, outR: 0.24, jackL: 0.18, jackR: 0.18, ...P })) rig.set(k, v);
+  rig.apply();
+  Object.assign(s, { mode: 'tram', modeKey: false }); s.ampli = { L: { x: 1, y: 1 }, R: { x: 1, y: 1 } };
+  const { x, z } = pilote.etat.pose;
+  eris.tramEnable(true);
+  const [side, sx, sy] = sensDe(B, 'tram-forward');
+  for (let t = 0; t < 3; t += DT) { eris.stick(side, sx, sy); eris.tick(DT); pilote.pas(DT); }
+  return { d: Math.hypot(pilote.etat.pose.x - x, pilote.etat.pose.z - z), ev, msg: pilote.etat.msg?.texte ?? '' };
+}
+if (!SEUL || SEUL === 'rouler') {
+  for (const [nom, r, ok] of [
+    ['mât couché', rouler('deplacer'), (q) => q.d > 0.5 && !q.ev.includes('mat-dresse') && !q.ev.includes('il-drive')],
+    ['mât dressé, élindes rentrées', rouler('mise-en-place', { tilt: 20 * DEG }), (q) => q.ev.filter((x) => x === 'mat-dresse').length === 1 && /p\. 161/.test(q.msg)],
+    ['mât dressé, élindes en appui', rouler('forer'), (q) => q.d < 0.001 && q.ev.includes('il-drive') && /rentrer les élindes/.test(q.msg)],
+  ]) {
+    const bon = ok(r);
+    if (!bon) echecs++;
+    console.log(`${bon ? '✓' : '✕'} rouler, ${nom} : ${r.d.toFixed(2)} m, ${[...new Set(r.ev)].join(' ') || 'rien'}, « ${r.msg} »`);
+  }
+}
 
 if (T_SEULE) cas.length = 0;
 // ---------------------------------------------------------------- DU311-T

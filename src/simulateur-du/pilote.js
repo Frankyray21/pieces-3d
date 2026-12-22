@@ -10,7 +10,7 @@
 //   tige-axe, tige-prise, tige-rangee, cannelure, cannelure-avant, chute, plaque-chargee, air-tot, guide-ouvert,
 //   joint-lache, eau-air.
 import * as THREE from 'three';
-import { INTERLOCKS, driveStep, steerStep, groundClearance, appuiSupport, decalageAppui, CENTRE_APPUI, WHEEL_R, REEL_DRUM, RATIO, SPEEDS } from '../sim/du311-std.js';
+import { INTERLOCKS, driveStep, steerStep, groundClearance, matCouche, appuiSupport, decalageAppui, CENTRE_APPUI, WHEEL_R, REEL_DRUM, RATIO, SPEEDS } from '../sim/du311-std.js';
 import { FEED } from '../models/du311-std/feed.js';
 import { feedToMachine as fm } from '../models/du311-std/machine.js';
 import { GALERIE } from './scene.js';
@@ -381,6 +381,7 @@ export function creerPilote({ rig, plant, train, eris, model }) {
   // temps depuis le dernier pas de translation (départ : premier mouvement, ou reprise après 3 s d'arrêt, p. 161)
   const ARRET_DEPART = 3;
   let arretTram = Infinity;
+  let roulaitDresse = false; // un événement « mat-dresse » par mât dressé, pas un par image
   // refus signalés : un événement « verrou » par appui (front montant), pas un par image
   let refusPrec = new Set(), refusCour = new Set();
   // message de l'arrêt d'une articulation en appui (sol, support du mât, toit), redit tant que la commande pousse :
@@ -537,7 +538,21 @@ export function creerPilote({ rig, plant, train, eris, model }) {
       else if (dansTrou) {
         refuser('mat-train', { fr: 'Train de tiges dans le trou : déplacement interdit.', en: 'Drill string in the hole: tramming not allowed.' });
         if (!refusPrec.has('mat-train')) emit({ type: 'mat-train', art: 'drive' });
-      } else demandes.push({ fn: 'drive', s: drive * 0.3 });
+      } else if (!matCouche(v) && (ELINDES.some((a) => etat.contact.get(a) === 1) || groundClearance(rig, 'ext') < 0.003)) {
+        // élindes contre le toit ou le sol, ou pied du mât au sol : la foreuse est tenue en place
+        refuser('il-drive', { fr: 'Élindes ou pied du mât en appui : rentrer les élindes (SETUP, couche Stinger), relever le pied (Feed Retract) et coucher le mât sur son support avant de déplacer la foreuse (p. 161).',
+          en: 'Stingers or mast foot bearing: retract the stingers (SETUP, Stinger layer), raise the foot (Feed Retract) and lay the mast on its support before tramming (p. 161).' });
+      } else {
+        // p. 161 : pendant le déplacement, mât à l'horizontale, reposant sur son support. Le manuel ne décrit pas de
+        // verrouillage : la foreuse roule, avec un avertissement (et une faute dans le scénario « Déplacer »)
+        const dresse = !matCouche(v);
+        if (dresse) {
+          msg = t2('Mât dressé : pour se déplacer, le mât doit être à l’horizontale et reposer sur son support (p. 161).', 'Mast raised: to tram, the mast must be horizontal and rest on its support (p. 161).');
+          if (!roulaitDresse) emit({ type: 'mat-dresse' });
+        }
+        roulaitDresse = dresse;
+        demandes.push({ fn: 'drive', s: drive * 0.3 });
+      }
     }
 
     // train de tiges : avance, rotation, plaque coulissante, guide-mèche, bras, pinces, carrousel
