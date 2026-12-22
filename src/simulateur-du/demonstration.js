@@ -229,14 +229,16 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
   /** Où le doigt se pose sur une commande de la page (bouton du panneau, choix d'une fenêtre) : vers le bout droit
    *  d'un bouton large, pour laisser lire son texte ; au milieu d'un petit repère. */
   const surPage = (el) => { const r = el.getBoundingClientRect(); return r.width > 90 ? [r.right - Math.min(26, r.width * 0.16), r.top + r.height * 0.68] : [r.left + r.width / 2, r.top + r.height / 2]; };
+  /** Hauteur que les boutons collés au bas du panneau de la mission couvrent (0 : autre panneau, ou replié). */
+  const pied = (p) => { const x = p.querySelector('.m-pied'); return x && getComputedStyle(x).position === 'sticky' ? x.offsetHeight : 0; };
   /** Fait défiler le panneau qui contient el (lui seul, pas la page) pour le montrer en entier. */
   function amener(el) {
     for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
       const st = getComputedStyle(p);
       if (!/auto|scroll/.test(st.overflowY)) continue;
-      const f = p.getBoundingClientRect(), r = el.getBoundingClientRect(), tete = p.querySelector(':scope > .m-tete')?.offsetHeight || 0, m = 6;
+      const f = p.getBoundingClientRect(), r = el.getBoundingClientRect(), tete = p.querySelector(':scope > .m-tete')?.offsetHeight || 0, m = 6, bas = f.bottom - pied(p) - m;
       if (r.top < f.top + tete + m) p.scrollTop -= f.top + tete + m - r.top;
-      else if (r.bottom > f.bottom - m) p.scrollTop += Math.min(r.bottom - (f.bottom - m), r.top - (f.top + tete + m));
+      else if (r.bottom > bas) p.scrollTop += Math.min(r.bottom - bas, r.top - (f.top + tete + m));
       return;
     }
   }
@@ -247,7 +249,7 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
     for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
       if (!/auto|scroll/.test(getComputedStyle(p).overflowY)) continue;
       const f = p.getBoundingClientRect();
-      if (Math.min(r.bottom, f.bottom) - Math.max(r.top, f.top) < r.height * 0.6) return false;
+      if (Math.min(r.bottom, f.bottom - pied(p)) - Math.max(r.top, f.top) < r.height * 0.6) return false;
     }
     return true;
   }

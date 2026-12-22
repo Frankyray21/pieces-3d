@@ -39,7 +39,7 @@ const MARGE_PX = 3;
 const DUR = '#console .ce-b, #console .ce-ax, #console .ce-pad, #ce-estop, #ce-power, #ce-taille, #btn-console, #m-etapes li.cours, #m-cours, #m-extra .btn, #marche button';
 // Ce qu'elle évite (poids par pixel couvert) : textes à lire, puis panneaux. L'écran ERIS et le milieu de la vue 3D (le
 // mât) sont pesés à part (zonesMolles).
-const MOU = [['#ce-msg', 2.5], ['.toast', 4], ['.insp-m', 2], ['#m-extra .diag', 1.5], ['#barre', 0.5], ['#mission', 0.35], ['#ce-cles', 0.1]];
+const MOU = [['#ce-msg', 2.5], ['.toast', 4], ['.insp-m', 2], ['#m-extra .diag', 1.5], ['.m-pied', 1.5], ['#barre', 0.5], ['#mission', 0.35], ['#ce-cles', 0.1]];
 
 // ------------------------------------------------------------------ buts
 
@@ -706,16 +706,16 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     }
     return out;
   };
-  /** Partie visible d'un conteneur qui défile : sous l'en-tête collant du panneau de la mission. */
-  const fenetreDe = (p) => {
+  /** Partie visible, pour el, d'un conteneur qui défile : entre l'en-tête et les boutons collants du panneau de la mission. */
+  const fenetreDe = (p, el) => {
     const r = p.getBoundingClientRect();
     // (au téléphone, panneau replié : le titre est une colonne à gauche, il ne cache rien)
-    const t = p.id === 'mission' && p.querySelector('.m-tete'), tete = t && getComputedStyle(t).position === 'sticky' ? t.offsetHeight : 0;
-    return { l: r.left, t: r.top + tete, r: r.right, b: r.bottom };
+    const colle = (sel) => { const x = p.id === 'mission' && p.querySelector(sel); return x && !x.contains(el) && getComputedStyle(x).position === 'sticky' ? x.offsetHeight : 0; };
+    return { l: r.left, t: r.top + colle('.m-tete'), r: r.right, b: r.bottom - colle('.m-pied') };
   };
   /** Élément rogné par un conteneur qui défile (moins de la moitié de sa hauteur ou de sa largeur y est visible). */
   const rogne = (el, r) => defilants(el).some((p) => {
-    const f = fenetreDe(p);
+    const f = fenetreDe(p, el);
     return Math.min(r.bottom, f.b) - Math.max(r.top, f.t) < r.height / 2 || Math.min(r.right, f.r) - Math.max(r.left, f.l) < r.width / 2;
   });
   const visible = (el) => {
@@ -727,7 +727,7 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
   const amener = (el) => {
     const p = defilants(el)[0];
     if (!p) return;
-    const f = fenetreDe(p), r = el.getBoundingClientRect(), m = 6;
+    const f = fenetreDe(p, el), r = el.getBoundingClientRect(), m = 6;
     if (r.top < f.t + m) p.scrollTop -= f.t + m - r.top;
     else if (r.bottom > f.b - m) p.scrollTop += Math.min(r.bottom - (f.b - m), r.top - (f.t + m));
   };
