@@ -972,6 +972,7 @@ function toggleSteps(on = !S.steps.on) {
     stopStepPlay();
     viewer.setStep(null);
     renderSteps();
+    viewer.resize(); // fenêtre basse : la scène reprend sa place entre les deux colonnes (atelier.css)
     viewer.frame();
   }
 }
