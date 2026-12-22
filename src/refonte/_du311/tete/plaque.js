@@ -10,7 +10,8 @@ const TVK = {
   y0: 0.4365, y1: -0.377, tete: 0.252, haut: 0.0525, oreille: 0.243, fente: 0.116, yf: 0.4265 - 0.65, rail: 0.029,
   fen: [0.336, 0.056, 0.087], // fenêtre : y haut, y bas, demi-largeur
   larges: { y: -0.29, z: 0.1815, h: 0.156, w: 0.112 }, etroits: { y: 0.333, z: 0.19, h: 0.165, w: 0.075 },
-  chape: { y: -0.007, z: 0.131, L: 0.366, H: 0.183, t: 0.032, trous: [0.145, 0.104, -0.105, -0.146], oblong: [0.1, 0.058] },
+  chape: { y: -0.007, z: 0.131, L: 0.366, H: 0.223, // lumière dans l'axe du vérin d'avance (0,16 derrière la face avant)
+    t: 0.032, trous: [0.145, 0.104, -0.105, -0.146], oblong: [0.1, 0.058] },
   plus: [[0.408, 0.13], [0.3, 0.13]],
 };
 const STD = {

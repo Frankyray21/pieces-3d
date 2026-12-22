@@ -115,7 +115,7 @@ export function P130(api, { ensemble: e = false, sansTete = false } = {}) {
     if (!e) o.push(soud([[XB + 0.0135, 0.2, s * (HW - EP - 0.001)], [XB + 0.0135, H - 0.06, s * (HW - EP - 0.001)]], 0.009), soud([[XF - 0.02, 0.2, s * (HW - EP - 0.001)], [XF - 0.02, H - 0.06, s * (HW - EP - 0.001)]], 0.008));
   }
   // semelle à oreilles de pivot, ouverte au droit de la bride du vérin
-  const XE = -0.527, ZE = 0.265, RE = 0.054;
+  const XE = -0.541, ZE = 0.292, RE = 0.054; // axes de pivot du centreur P092
   const oreille = (s, x0) => { const a = []; for (let i = 0; i <= 14; i++) { const t = ((-20 + (i * 215) / 14) * PI) / 180; a.push([XE + Math.cos(t) * RE, s * (ZE + Math.sin(t) * RE)]); } return a; };
   const contour = (xav, xar, langue) => [[xar, -HW - 0.005], ...oreille(-1).reverse(), [xav, -HW - 0.004], ...langue, [xav, HW + 0.004], ...oreille(1), [xar, HW + 0.005]];
   const cerc = (r, x = XV, z = 0, k = n) => arc(x, z, r, 0, 360, k).slice(0, -1);
