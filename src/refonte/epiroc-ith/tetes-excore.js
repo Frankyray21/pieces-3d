@@ -36,9 +36,28 @@ function droit(obj) {
 }
 const tour = (pts, m, o) => droit(O.tour(mm(pts), m, { seg: 60, ...o }));
 const anneau = (x0, x1, ro, ri, m, c = 0.6) => droit(O.tube(x0 * MM, x1 * MM, ro * MM, ri * MM, m, { c: c * MM }));
-const perce = (ext, int, trous, m, o) => O.perce(mm(ext), mm(int), trous, m, o);
-const trou = (x, a, r, R, n = r < 5 ? 16 : 22) => O.trou(x * MM, a, r * MM, R * MM, n);
-const lumiere = (x0, x1, a, l, R, c) => O.lumiere(x0 * MM, x1 * MM, a, l * MM, R * MM, c === undefined ? undefined : c * MM);
+/** O.perce, avec les parois des trous ronds (et des bouts ronds des lumières) lissées au lieu de facettes. */
+function perce(ext, int, trous, m, o) {
+  const g = O.perce(mm(ext), mm(int), trous, m, o), ronds = trous.flatMap((t) => t.ronds || []);
+  g.traverse((q) => {
+    if (!q.isMesh) return;
+    const P = q.geometry.attributes.position, N = q.geometry.attributes.normal;
+    for (let i = 0; i < P.count; i += 3) {
+      const ny = N.getY(i), nz = N.getZ(i), y0 = P.getY(i), z0 = P.getZ(i), d0 = Math.hypot(y0, z0);
+      if (Math.abs(ny * y0 + nz * z0) > 0.12 * d0 || Math.abs(N.getX(i)) > 0.9999) continue; // paroi de perçage seulement
+      for (const [x, a, r, R, cote] of ronds) {
+        const v = [i, i + 1, i + 2].map((k) => { const b = Math.atan2(P.getZ(k), P.getY(k)) - a, s = Math.atan2(Math.sin(b), Math.cos(b)); return [P.getX(k) - x, s * R, a + s]; });
+        if (!v.every(([dx, ds]) => Math.abs(Math.hypot(dx, ds) - r) < 0.04 * r && dx * cote > -0.05 * r)) continue;
+        v.forEach(([dx, ds, b], k) => { const l = Math.hypot(dx, ds); N.setXYZ(i + k, -dx / l, (ds / l) * Math.sin(b), (-ds / l) * Math.cos(b)); });
+        break;
+      }
+    }
+  });
+  return g;
+}
+const trou = (x, a, r, R, n = r < 5 ? 16 : 22) => Object.assign(O.trou(x * MM, a, r * MM, R * MM, n), { ronds: [[x * MM, a, r * MM, R * MM, 0]] });
+const lumiere = (x0, x1, a, l, R, c) => Object.assign(O.lumiere(x0 * MM, x1 * MM, a, l * MM, R * MM, c === undefined ? undefined : c * MM),
+  { ronds: c === undefined ? [[(x0 + l / 2) * MM, a, (l / 2) * MM, R * MM, -1], [(x1 - l / 2) * MM, a, (l / 2) * MM, R * MM, 1]] : [] });
 const filet = (x0, x1, R, pas, prof, o = {}) => O.filet(x0 * MM, x1 * MM, R * MM, { pas: pas * MM, prof: prof * MM, seg: 40, ...o });
 const goup = (r, L, x, y, m, axe = 'z', o = {}) => fondre(pose(droit(O.goupille(r * MM, L * MM, m, { axe, ...o })), [x * MM, y * MM, 0]));
 
@@ -140,7 +159,7 @@ const TA = {
     g: { haut: [4.76, 41.3], mil: [3.17, 41.3], bas: [3.17, 41.3], cl: [3.17, 19] },
     corps: { r: 15.6, ri: 11.4, ep: 74.5, col: 11, haut: 134, bride: 8, rb: 22 }, py: 8.6, hw: 7.4, s: 1, tip: 26.8, ecl: 8,
     piston: [87, 111, 12.8], guide: [5, 8], ress: [13.3, 0.95, 7], base: [160, 203, 8],
-    nez: 15, tet: 20, colb: 10, bas: 18, lb: 92, rbas: 20.4, rcol: 22.4, passe: [45, 10.5, 10.5],
+    nez: 15, tet: 20, colb: 10, lb: 92, rbas: 20.4, rcol: 22.4, passe: [45, 10.5, 10.5],
     ecrou: [19, 35], ax: { r1: 11.1, L1: 52, col: 23, rc: 21.3, r2: 9.85, r3: 7.85 }, jeu: 5,
     clap: 9, rond: 2.5, pal: 43, fp: 21, rfp: 18, bh: 13, bhR: 14.8, bb: 12, bbR: 14.8, rs: [54, 11.2, 3.6, 5], eb: [14, 24], cap: 147,
     Rcap: 21.4, Ep: 22.6, bille: 8.5, soup: { r: 14.6, bride: 18.3, b: 14.2, L: [16, 5, 8] }, zone: [22, 43, 11.4], tg: [34, 5.2],
@@ -241,7 +260,7 @@ function corpsHaut(t, X, C, p, m, bas) {
   int.push([x(c.ep) - 4, c.ri], [x(c.ep) - 4, 4.85], [x(c.haut), 4.85]);
   const lb = t.g.bas[0] * 2 + 1.2, lm = t.g.mil[0] * 2 + 1, cr = 14 * t.s, ap = Math.acos(t.py / c.r);
   for (const a of [F, -F]) tr.push(lumiere(x(t.bas) - lb * 0.6, x(t.bas) + cr, a, lb, c.r), lumiere(x(t.mil) - lm * 0.55, x(t.mil) + cr, a, lm, c.col));
-  for (const a of [0, PI]) tr.push(lumiere(x(t.piv) - t.hw - 1.5, x(c.ep) + 1.5, a, t.ecl + 1, c.r, 1.5));
+  for (const a of [0, PI]) tr.push(lumiere(x(t.piv) - t.hw - 1.5, x(c.ep) + (p.t === 'B' ? 6 : 1.5), a, t.ecl + 1, c.r, 1.5));
   for (const a of [ap, -ap, PI - ap, PI + ap]) tr.push(trou(x(t.piv), a, t.g.cl[0] + 0.2, c.r));
   const o = perce(ext, int, tr, m, { seg: 72 }), g = [];
   if (p.sout) {
@@ -287,7 +306,7 @@ function chapeau(t, p, mc, ms) {
   let ext;
   if (special) ext = [[0, R - 3.6], [1.2, R - 2.4], [15, R - 2.4], [15, t.Ep - 0.8], [15.8, t.Ep], [20, t.Ep], [20.8, t.Ep - 0.8], [20.8, special], [L - 1.2, special], [L, special - 1.2]];
   else ext = [[0, R - 0.8], [0.8, R], [L - 0.6, R], [L, R - 0.6]];
-  const yt = L - t.fp - 2, tj = Math.max(yt - 6, 0);
+  const yt = L - t.fp - 2;
   const int = [[0, special ? s.r + 0.15 : rcb + 0.6], ...(special ? [] : [[0.6, rcb], [xb + lb, rcb], [xb + lb, s.r + 0.15]]), [zf, s.r + 0.15], [zf, rz], [z1, rz], [z1 + (ro - rz) * 0.5, ro], [yt, ro], [yt, rf], [L - 0.8, rf], [L, rf + 0.8]].filter((q, i, l) => !i || q[0] >= l[i - 1][0]);
   const an = p.t === 'H' && p.sout ? [0, 1, 2, 3, 4, 5, 6, 7].map((i) => F + (i * PI) / 4) : [0, 1, 2, 3].map((i) => F + p.ag + i * F);
   const Re = special && xg > 21 ? special : R;
@@ -305,7 +324,7 @@ function chapeau(t, p, mc, ms) {
 // ------------------------------------------------------------------ montage
 function tete(nom, p) {
   return (api) => {
-    const t = { ...TA[p.t] }; t.bas = { B: 18, N: 14, H: 16 }[p.t]; t.rtete = t.Rcap - (p.t === 'B' ? 1.6 : 2.2); t.ug = { ...t.ug, fil: 20, nezc: t.corps.r * 0.965 };
+    const t = { ...TA[p.t] }; t.rtete = t.Rcap - (p.t === 'B' ? 1.6 : 2.2); t.ug = { ...t.ug, fil: 20, nezc: t.corps.r * 0.965 };
     const c = p.m, r = p.r, E = O.eclate(api), u = t.ug;
     // positions le long de l'axe, du chapeau (0) à la lance
     const xp = t.cap, H = xp + t.pal, clap = [], ron = [];
@@ -393,5 +412,5 @@ export default {
   P039: tete('P039', { t: 'H', r: R22, jeu: 7, ag: 0.4, encoche: true, m: { ...clair, boitier: 'acier', corps: 'acier', petit: 'grisBleu' } }),
   P068: tete('P068', { t: 'B', r: R68, sout: true, jeu: 0.6, ag: 0, expose: true, m: sout }),
   P077: tete('P077', { t: 'N', r: R77, sout: true, jeu: 0.6, ag: 0, encoche: true, epaule: 29.2, m: { ...sout, chapeau: 'grisBleu' } }),
-  P086: tete('P086', { t: 'H', r: R77, sout: true, jeu: 0.6, ag: 0, plat: true, m: { ...sout, petit: 'noir', ecrou: 'inox', ressort: 'teflon', ecrouBas: 'noir', palier: 'acierFonce', gHaut: 'inox' } }),
+  P086: tete('P086', { t: 'H', r: R77, sout: true, jeu: 0.6, ag: 0, plat: true, m: { ...sout, petit: 'noir', ecrou: 'acier', ressort: 'teflon', ecrouBas: 'noir', palier: 'acierFonce', gHaut: 'inox' } }),
 };
