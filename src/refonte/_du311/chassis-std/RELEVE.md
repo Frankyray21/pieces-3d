@@ -22,9 +22,15 @@ Boyaux : lecture des schémas dans `SCHEMA.md` et `liens.js`, tracé par `calcul
 - Points de graissage posés sur les vraies pièces (relevés au rayon) ; P196 L7 à L10 : choix du point supposé.
 - Té flottants : place proposée par `liens.js`. Chaque choix marqué « déduit » dans `liens.js` reste une supposition.
 
+- **Trois boyaux repris après le calcul** (un nouveau calcul les écrase) : `P350.aspiration_bas>P380.aspiration_100` (tracé du calcul précédent),
+  `P234.ev5_3>P234.clapet_p2` et `P234.navette2_a>P246.distributeur_LS` (points posés à la main derrière le pan coupé de P234).
+- Bilan : 291 boyaux calculés, environ 459 m. Audit de P010 : 380 boyaux, 760 bouts, 747 raccordés, 13 LIBRE, 25 TRAVERSE, 3 PLI.
+  LIBRE : évent de P224 à l'air libre, P274/14, et bouts que l'outil ne suit pas jusqu'à la pièce.
+
 ## Allègement (P010 seulement)
 `simplifier` : 4 mm partout, 8,5 mm sous les capots, 6,5 mm sur le mât et les bancs. Les feuilles gardent leurs facettes.
 
 ## Points faibles
 - Dos de P180 : les trous ne tombent pas en face de ceux de P292 (caché par le contact).
 - Certains boyaux restent serrés dans le compartiment moteur et sous les bancs (voir le bilan écrit par `calculer.mjs`).
+- P234 : le raccord droit du clapet P238 et son boyau dépassent d'environ 1 à 4 cm du pan coupé avant ; il faudrait décaler le clapet dans cabine-std puis recalculer.
