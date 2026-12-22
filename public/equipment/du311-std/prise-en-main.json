@@ -279,7 +279,7 @@
    "id": "deplacer",
    "titre": "Déplacer la foreuse",
    "page": 137,
-   "but": "En mode TRAM, déplacer l'unité en gardant Tram Enable enfoncé.",
+   "but": "En mode TRAM, déplacer l'unité en gardant Tram Enable enfoncé. À la page 138, le texte dit « la manette gauche », mais ses deux écrans montrent le déplacement sur la manette droite : la mission suit l'écran.",
    "etapes": [
     {
      "t": "Passer en mode TRAM.",
@@ -289,21 +289,21 @@
      "page": 137
     },
     {
-     "t": "Maintenir le bouton Tram Enable (activation du déplacement) : les pointeurs apparaissent.",
+     "t": "Maintenir le bouton Tram Enable (activation du déplacement), en bas de la manette gauche : les pointeurs apparaissent sur la manette droite.",
      "si": {
       "tramEnable": true
      },
      "page": 138
     },
     {
-     "t": "Pousser la manette vers l'avant : l'unité s'éloigne de l'opérateur (Tram Reverse à l'écran).",
+     "t": "Pousser la manette droite vers l'avant : l'unité s'éloigne de l'opérateur (Tram Reverse à l'écran).",
      "si": {
       "action": "tram-reverse"
      },
      "page": 138
     },
     {
-     "t": "Tirer la manette vers l'arrière : l'unité vient vers l'opérateur (Tram Forward à l'écran).",
+     "t": "Tirer la manette droite vers l'arrière : l'unité vient vers l'opérateur (Tram Forward à l'écran).",
      "si": {
       "action": "tram-forward"
      },
@@ -866,7 +866,7 @@
    "page": 138
   },
   {
-   "q": "L'opérateur est devant l'unité et lui fait face. Il pousse la manette vers l'avant. L'unité…",
+   "q": "L'opérateur est devant l'unité et lui fait face. Tram Enable tenu, il pousse la manette droite vers l'avant. L'unité…",
    "r": [
     "s'éloigne de l'opérateur",
     "se rapproche de l'opérateur",

@@ -225,6 +225,14 @@ for (const eq of avec('donnees')) {
   verifie(joue('mettre-en-place', [...avant, ...arriere, 'couche:feed', 'L:left', 'L:up', 'R:up']) === `4/${n}`, 'mission du mât : Swing fait avant Dump est à refaire (page 171, points 2 et 3)');
   verifie(joue('mettre-en-place', [...avant, ...arriere, 'couche:feed', 'L:up', 'L:left', 'couche:outrigger', 'R:right', 'couche:feed', 'R:up']) === `5/${n}`, 'mission du mât : pas réussie si on relève les stabilisateurs en cours de route');
 
+  // Une étape dit toujours quelle manette, et la bonne : celle qui porte la fonction à l'écran (déplacement : p. 138).
+  const sim = createSim(), flou = [];
+  sim.preparer('pret');
+  sim.modeKey(true); while (sim.s.mode !== 'tram') { sim.stick('L', 1, 0); sim.stick('L', 0, 0); } sim.modeKey(false);
+  const cote = (f) => (Object.values(sim.axes().R).includes(f) ? 'droite' : 'gauche');
+  for (const m of d.missions) for (const e of m.etapes) if (/manette(?! (?:gauche|droite))/.test(e.t) || (/^tram-/.test(e.si.action || '') && !e.t.includes(`manette ${cote(e.si.action)}`))) flou.push(`${m.id} : « ${e.t} »`);
+  verifie(!flou.length, `missions : chaque étape dit quelle manette${flou.map((x) => ` ; ${x}`).join('')}`);
+
   // Quiz : la longueur d'un choix ne doit pas trahir la bonne réponse (toujours la plus longue, la 2e, la 3e ou la plus courte).
   const seuil = Math.ceil(d.quiz.length * 0.8), rangs = [0, 0, 0, 0];
   for (const q of d.quiz) rangs[q.r.filter((r) => r.length > q.r[q.ok].length).length] += 1;
