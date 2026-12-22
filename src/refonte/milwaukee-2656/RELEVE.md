@@ -11,7 +11,10 @@ Sources : P01 (vue éclatée et liste 54-26-2503), P02 (câblage), P03 (vue de c
 - **Supposé** : cotes des pièces internes (proportions de la vue éclatée), flanc droit symétrique, places des vis 50 et 62,
   des patins 25, de la plaque 48, du ressort 34 et de l'agrafe retournée en U ; trajet des fils 71 et 72 ; électronique.
 - **Redessiné** (`marquages.js`, contours à la main) : nom et éclair de la plaque gauche (P01, P03), écusson « M18 » du carter
-  d'engrenages (encadré de P01). Le flanc droit n'est montré nulle part : sa plaque reste sans inscription.
+  d'engrenages (encadré de P01). Le flanc droit n'est montré nulle part : sa plaque suit le
+  contour découpé du repère 48 (P01, ajusté au panneau) et reste sans inscription.
+- **DEL** : lentille claire de 12 × 4 mm enchâssée dans le nez rouge (hauteur P03, largeur estimée sur P04).
+- **Vis 50 et 62** : têtes T-10 au fond de puits ronds, sur les plages planes du flanc droit (places supposées).
 - **Raccord nez-boîtier** : le menton suit le cône du carter à 0,3 mm ; la tranche avant du boîtier rejoint la fonte.
 - **Matières** : grain du surmoulage au dixième de millimètre, plastique satiné, fonte peinte ; poussière au fond des stries.
 - **Absent** : coffret 47 et étiquette 77 (no3d) ; inscriptions de la plaque de service 48 (illisibles).

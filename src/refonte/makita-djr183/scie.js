@@ -45,7 +45,7 @@ const st = (x, y) => { const a = x - E0[0], b = y - E0[1]; return [a * ce + b * 
 const deST = (s, t) => [E0[0] + s * ce + t * se, E0[1] + s * se - t * ce];
 
 /** Panneau en relief du carter, autour du cadre : bord net (P02). */
-const BOSSE = dans(poly([[600, 88, 2], [470, 82, 10], [420, 88, 14], [385, 104, 16], [368, 128, 12], [364, 158, 12], [370, 180, 10], [390, 191, 10], [600, 193, 2]], 2));
+const BOSSE = dans(poly([[600, 92, 2], [470, 91, 14], [425, 95, 14], [385, 108, 16], [368, 128, 12], [364, 158, 12], [370, 180, 10], [390, 191, 10], [600, 193, 2]], 2));
 const RAINURES = [0, 1, 2].map((i) => ligne([px(716 + i * 14, 222 - i * 10), px(776 + i * 8, 288 - i * 11)]));
 
 function corps(x, y, z) {
@@ -71,8 +71,11 @@ function poignee(x, y, z) {
 }
 function embase(x, y, z) {
   const [s, t] = st(x, y);
-  let c = boite(s - EMB.long / 2, t - EMB.ep / 2 - 6, z, EMB.long / 2, EMB.ep / 2 + 6, EMB.demi, 10);
-  c = croise(c, t - EMB.ep, 5);
+  let c = boite(s - EMB.long / 2, t - EMB.ep / 2 - 6, z, EMB.long / 2, EMB.ep / 2 + 6, EMB.demi, 6);
+  c = croise(c, t - EMB.ep, 2);
+  // Pans coupés nets aux coins avant et sous l'avant (P01).
+  c = croise(c, (Math.abs(z) - EMB.demi + 11 - s) * 0.707, 1.5);
+  c = croise(c, (t - EMB.ep + 6 - s) * 0.707, 1.5);
   // Dessus bombé, plus bas vers l'avant et sur les flancs.
   c = croise(c, 2.2 - t + (s > 50 ? 0 : ((50 - s) / 50) ** 2 * 7) + (z / 38) ** 2 * 6, 8);
   // Logement de la batterie, ouvert vers l'arrière et vers le bas.
@@ -121,17 +124,37 @@ const LUNULE = (x, y, z) => { const [s, t] = st(x, y); return Math.min(9 - Math.
 
 // ------------------------------------------------------------------ patin (tôle emboutie)
 
-const cambre = (y) => (y < -24 ? ((-24 - y) / 21) ** 2 * 13 : 0) + (y > 32 ? ((y - 32) / 12) ** 2 * 1.5 : 0);
-/** Cadre du patin : anneau embouti, bord extérieur et bord de la fenêtre pliés vers l'arrière. */
+const cambre = (y) => (y < -22 ? ((-22 - y) / 22) ** 2 * 15 : 0) + (y > 32 ? ((y - 32) / 12) ** 2 * 1.5 : 0);
+/** Cadre du patin : tôle mince pliée ; ailes repliées le long des flancs, bas recourbé en crochet, sans aile (P01, P02). */
 function cadrePatin() {
-  const N = 120, se = (a, h, l, n) => { const c = Math.cos(a), d = Math.sin(a); return [h * Math.sign(c) * Math.abs(c) ** (2 / n), l * Math.sign(d) * Math.abs(d) ** (2 / n)]; };
-  // Tôle de 2 mm : face plane, bord extérieur plié vers l'arrière (rayon 1), bord de la fenêtre embouti.
-  // [part du bord extérieur (1) à la fenêtre (0), retrait en mm, profondeur x].
-  const sec = [[1, 0, 8.4], [1, 0, 1], [1, 0.3, 0.3], [1, 1, 0], [0, -1, 0], [0, -0.3, 0.3], [0, 0, 1], [0, 0, 4.2], [0, -1.8, 4.2], [0, -1.8, 2], [1, 2, 2], [1, 2, 8.4]];
+  const N = 200, ep = 1.5;
+  /** Contour en étoile autour du centre : rayon par le lancer d'un rayon, normale par la corde. */
+  const etoile = (pts) => (a) => {
+    const c = Math.cos(a), s = Math.sin(a);
+    let m = 1e9;
+    for (let i = 0; i < pts.length; i++) {
+      const [p, q] = [pts[i], pts[(i + 1) % pts.length]], e = [q[0] - p[0], q[1] - p[1]], k = c * e[1] - s * e[0];
+      if (Math.abs(k) < 1e-9) continue;
+      const u = (p[0] * e[1] - p[1] * e[0]) / k, v = (p[0] * s - p[1] * c) / k;
+      if (u > 0 && v >= -1e-6 && v <= 1 + 1e-6) m = Math.min(m, u);
+    }
+    return [m * c, m * s];
+  };
+  const contour = (L, r) => etoile(arrondir([...L, ...L.map(([y, z]) => [y, -z]).reverse()], r, 6));
+  const ext = contour([[43, 11], [36, 20.5], [-30, 21.5], [-39, 17], [-45, 12]], 4), int = contour([[35, 9], [30, 14.6], [-24, 15.2], [-29, 11]], 3);
+  const aile = (y) => ep + 6 * borne((y + 34) / 9) * borne((42 - y) / 5); // hauteur de l'aile, nulle en haut et au crochet
+  // [bord extérieur (1) ou fenêtre (0), retrait vers la tôle, profondeur ; −1 : bout de l'aile].
+  const sec = [[1, 0, -1], [1, 0, 1.2], [1, 0.35, 0.35], [1, 1.2, 0], [0, 0.5, 0], [0, 0, 0.5], [0, 0, ep], [1, ep + 0.8, ep], [1, ep, ep + 0.8], [1, ep, -1]];
   const P = [], T = [], m = sec.length;
-  for (let i = 0; i <= N; i++) for (const [e, r, x] of sec) {
-    const a = (2 * Math.PI * i) / N, [y, z] = e ? se(a, 44 - r, 22 - r, 5) : se(a, 31 - r, 12 - r, 4.5), Y = y + (e ? -1 : 3);
-    P.push((Math.min(x, x > 3 ? 8.4 - 4.6 * borne((Math.abs(Y) - 34) / 8) ** 2 : x) + cambre(Y)) * MM, Y * MM, z * MM);
+  for (let i = 0; i <= N; i++) {
+    const a = (2 * Math.PI * i) / N, C = [ext, int].map((f) => {
+      const p = f(a), q = f(a + 0.004), s = f(a - 0.004), u = [q[0] - s[0], q[1] - s[1]], l = Math.hypot(...u);
+      return { p, n: [u[1] / l, -u[0] / l] };
+    });
+    for (const [e, r, x] of sec) {
+      const { p, n } = C[e ? 0 : 1], k = e ? -r : r, y = p[0] + n[0] * k, z = p[1] + n[1] * k, h = aile(p[0]);
+      P.push(((x < 0 ? h : Math.min(x, Math.max(h, ep))) + cambre(y)) * MM, y * MM, z * MM);
+    }
   }
   for (let i = 0; i < N; i++) for (let k = 0; k < m; k++) {
     const p = i * m + k, q = i * m + ((k + 1) % m);
@@ -140,7 +163,7 @@ function cadrePatin() {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   g.setIndex(T);
-  return creaseNormals(g, 0.75);
+  return creaseNormals(g, 0.6);
 }
 /** Pied : semelle en U qui file sous le nez. */
 const pied = (x, y, z) => croise(boite(x - 32, y + 21.5, z, 30.5, 6.5, 11, 2.5), -boite(x - 36, y + 17, z, 25, 6, 7.6, 1), 1);
@@ -205,11 +228,21 @@ function marques() {
   const blanc = MAT.encre(), g = new THREE.Group(), z = LAME.ep / 2 + 0.18;
   const barre = (x, y, l, h) => fusion([1, -1].map((s) => new THREE.PlaneGeometry(l * MM, h * MM).rotateY(s > 0 ? 0 : Math.PI).translate(x * MM, y * MM, s * z * MM)));
   const L = [];
-  // Marquage illisible sur la photo : suggéré par des traits, sans texte inventé.
-  for (let i = 0; i < 9; i++) L.push(barre(-40 + i * 3.4, 2, 2.2, i % 3 === 1 ? 6 : 5));
-  for (let i = 0; i < 3; i++) L.push(barre(-74 + i * 11, 3.6, 9.4, 2));
-  for (let i = 0; i < 2; i++) L.push(barre(-73 + i * 13, 0, 11, 1));
-  L.push(barre(-88, 1.6, 7, 6.5), barre(-8, 2, 12, 5.5));
+  // Marquage illisible sur la photo : trois traits d'écriture brouillée, sans lettre ni texte inventés.
+  const griffe = (x, y, l, h, e, k0) => {
+    const n = Math.round(l / (h * 0.21));
+    let a = [x, y - h / 2];
+    for (let i = 1; i <= n; i++) {
+      const v = 0.5 + 0.5 * Math.sin(7.3 * i + k0) * Math.sin(2.9 * i + 2 * k0), b = [x + (l * i) / n + (i % 2 ? 0.12 * h : 0), y + (i % 2 ? h * (0.1 + 0.4 * v) : -h * (0.5 - 0.22 * v))];
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1]), t = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      for (const s of [1, -1]) L.push(new THREE.PlaneGeometry((d + 0.6 * e) * MM, (i % 2 ? e : 0.55 * e) * MM).rotateZ(t).translate(((a[0] + b[0]) / 2) * MM, ((a[1] + b[1]) / 2) * MM, z * MM).applyMatrix4(new THREE.Matrix4().makeScale(1, 1, s)));
+      a = b;
+    }
+  };
+  griffe(-42, 1.6, 36, 6, 1.1, 1); // grand marquage, près du patin
+  griffe(-73, 2.4, 25, 3.4, 0.6, 2);
+  griffe(-86, 3, 10, 5, 0.9, 4);
+  L.push(barre(-68, -1.7, 32, 0.4));
   g.add(piece(fusion(L), blanc));
   return g;
 }
