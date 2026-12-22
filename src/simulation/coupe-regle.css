@@ -15,9 +15,9 @@
 .sm-regle text { font: 600 10.5px/1 'IBM Plex Mono', ui-monospace, monospace; fill: #dfe6ee; text-anchor: middle; }
 .sm-regle .cadre { fill: rgba(255, 138, 0, .16); stroke: #ff9a2e; stroke-width: 1.8; }
 .sm-regle .fleche { fill: none; stroke: #ff9a2e; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-/* trajet abrégé : même place et mêmes couleurs que la marque « Ralenti » (jamais les deux à la fois) */
+/* trajet abrégé : en haut à droite, comme la marque « Ralenti » (jamais les deux à la fois) ; l'idée clé est à gauche */
 .sm-accelere {
-  position: absolute; left: 8px; top: 8px; margin: 0; display: inline-flex; align-items: center; gap: .45em; pointer-events: none; opacity: 0; transition: opacity .3s;
+  position: absolute; right: calc(10px * var(--ech, 1)); top: calc(10px * var(--ech, 1)); margin: 0; display: inline-flex; align-items: center; gap: .45em; pointer-events: none; opacity: 0; transition: opacity .3s;
   padding: 2px .7em 2px .55em; border-radius: calc(6px * var(--ech, 1)); border-left: 3px solid #ff8a00; background: rgba(48, 26, 8, .86);
   font: 700 calc(12.5px * var(--ech, 1))/1.5 'IBM Plex Sans', system-ui, sans-serif; color: #ffb366;
 }
@@ -27,3 +27,5 @@
 /* mètres de carotte posés sur la carotte qui remonte (reperesProf de coupe.js) */
 .sm-coupe-prof span.carotte { border-left-color: #e3cdbd; color: #f6e6da; background: rgba(58, 40, 28, .86); font-weight: 700; }
 .sm-coupe-prof span.carotte::after { background: #e3cdbd; }
+/* téléphone : sous l'idée clé, qui prend toute la largeur (--idee : sa hauteur) */
+@container coupe (max-width: 760px) { .sm-accelere { right: auto; left: 6px; top: calc(var(--idee, 0px) + 12px); } }

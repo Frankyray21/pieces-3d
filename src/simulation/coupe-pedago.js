@@ -563,7 +563,9 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       elIdee.hidden = !idee;
       panneau.classList.toggle('avec-idee', !!idee);
       if (idee) { elPhrase.textContent = idee[0]; elPourquoi.textContent = idee[1]; }
+      vu.l = 0;
     }
+    if (vu.l !== l) { vu.l = l; panneau.style.setProperty('--idee', `${idee ? elIdee.offsetTop + elIdee.offsetHeight : 0}px`); } // (marques posées dessous, sur téléphone)
     vus.eau = o.vueT ? o.debit > 0.05 : !!o.bleue; vus.boue = !!o.boue;
     let n = 0;
     for (const [c] of LEGENDE) { const on = actif && !!vus[c]; if (on) n++; if (lignes[c].hidden === on) lignes[c].hidden = !on; }

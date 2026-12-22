@@ -1153,11 +1153,22 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     regle.acceler(xIci != null && trou.abrege(xIci) ? `${fmt(Math.max(0, trou.sous(xIci)), 0)} m · tige ${Math.min(nTiges, trou.tige(xIci))}/${nTiges}` : null);
     // petite fenêtre, vue de près : le carottier passerait sous la règle, elle s'efface (tolérance : un tiers de sa hauteur)
     const b = regle.el.hidden ? null : rectDans(regle.el);
-    if (!b) return;
+    if (!b) { placerLegende(); return; }
     const o = vueT ? groupeTete : tout, xm = vueT ? centreTete : xc + regleX, dm = vueT ? largeurTete / 2 : demi, l = lVue(), h = hVue();
     o.localToWorld(_q.set(xm - dm, 0, 0)).project(camera); o.localToWorld(_p.set(xm + dm, 0, 0)).project(camera);
     const p = (((regleSens > 0 ? b.x1 : b.x0) / l) * 2 - 1 - _q.x) / (_p.x - _q.x || 1); // (axe du trou au bord de la règle)
     regle.effacer(((1 - _q.y - p * (_p.y - _q.y)) / 2) * h + (R.extD * l) / 2 / demi > b.y0 + (b.y1 - b.y0) / 3);
+    placerLegende();
+  }
+  let regleVue = '';
+  /** Légende des couleurs (coupe-pedago.js) : à côté de la règle si elle est à gauche (--regle : sa largeur, --regle-h : sa hauteur). */
+  function placerLegende() {
+    const el = regle.el, k = `${el.hidden}|${el.className}|${echTexte}|${vue.clientWidth}`;
+    if (k === regleVue) return;
+    regleVue = k;
+    const la = !el.hidden && !/droite|efface/.test(el.className);
+    panneau.style.setProperty('--regle', `${la ? el.offsetWidth + 10 : 0}px`);
+    panneau.style.setProperty('--regle-h', `${la ? el.offsetHeight + 8 : 0}px`);
   }
 
   // ---------------------------------------------------------------- état
@@ -1213,16 +1224,23 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   /** Noms à la fois, au plus : 6 sur un grand écran, 5 sur ordinateur, 4 sur téléphone ou dans une petite fenêtre (moins si
    *  la vue est très basse). */
   const maxNoms = () => borne(Math.floor(hVue() / 62), 2, lVue() < 800 ? 4 : lVue() < 1100 ? 5 : 6);
+  // Taille relue au début de l'image suivante, juste avant son rendu : setSize efface le canevas, et entre deux images la vue
+  // restait vide. Les textes grossissent avec la vue, et la hauteur de la vue change avec eux (barres du haut et du bas) :
+  // seuil, sinon à certaines tailles de fenêtre l'un et l'autre changeaient sans fin.
+  let aTailler = false, cadreVu = '', dessin = '';
   function taille() {
     const l = vue.clientWidth, h = vue.clientHeight;
+    aTailler = false;
     if (!renderer || !l || !h) return;
     // (petite fenêtre sur un très grand écran : jamais plus petit que l'écran ne le demande)
     const ecran = typeof innerWidth === 'number' ? innerWidth : 0;
-    echTexte = Math.round(Math.max(1, ecran > 1900 ? Math.min(1.5, ecran / 1700) : 1, Math.min(2, l / 1050, h / 330)) * 50) / 50;
+    const ech = Math.round(Math.max(1, ecran > 1900 ? Math.min(1.5, ecran / 1700) : 1, Math.min(2, l / 1050, h / 330)) * 50) / 50;
+    const cadre = `${ecran}x${typeof innerHeight === 'number' ? innerHeight : 0}:${grande}`;
+    if (cadre !== cadreVu || Math.abs(ech - echTexte) > 0.05) { cadreVu = cadre; echTexte = ech; }
     panneau.classList.toggle('gros', grande || ecran > 1900);
     panneau.style.setProperty('--ech', echTexte);
     panneau.style.setProperty('--geste', `${aideGeste.offsetHeight}px`); // la règle se pose au-dessus de l'aide des gestes (deux lignes sur un téléphone)
-    renderer.setSize(l, h, false);
+    if (dessin !== `${l}x${h}`) { dessin = `${l}x${h}`; renderer.setSize(l, h, false); }
     camera.aspect = l / h;
     // fenêtre très large (agrandie) : champ horizontal limité à ±30°, sinon la perspective déforme le carottier
     const tanHc = Math.min(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect, Math.tan(0.52));
@@ -1258,7 +1276,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const dT = Math.max((largeur / 2) / tanH, (demi * 1.75) / tanV) * 1.04;
     camTete.set(viseTete.x, viseTete.y + dT * 0.06, dT);
   }
-  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(taille) : null;
+  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { aTailler = true; }) : null;
 
   // ---------------------------------------------------------------- exploration 3D (coupe-orientation.js)
   // Glisser : tourner autour de ce qu'on regarde, sans butée ; molette ou pincer : zoom vers le pointeur ; clic droit, bouton
@@ -2001,6 +2019,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
 
   function maj(dt, f) {
     if (!ouvert || !renderer) return;
+    if (aTailler) taille();
     const now = performance.now() / 1000, dtReel = tReel ? Math.min(0.1, now - tReel) : 0;
     tReel = now; dtNoms = dtReel;
     const prof = Math.max(0, f.profondeur || 0); // (m)
