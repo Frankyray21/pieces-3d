@@ -2105,7 +2105,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     kFace += ((couronneOn && bitFace ? 1 : 0) - kFace) * douxBit;
     if (kFace < 0.004) kFace = 0; else if (kFace > 0.996) kFace = 1;
     bitVue = sq ? sq.cam?.bit || 0 : lisse(kBit);
-    const tours = Math.min((f.rpm || 0) / 60, mixage(2.2, 0.22, bitVue));
+    // (coupe ouverte vue de près : 5 tours par minute, un passage d'eau toutes les 1,4 s : on voit l'eau le traverser)
+    const tours = Math.min((f.rpm || 0) / 60, mixage(eauFond.toursMax, mixage(0.09, 0.22, bitPleine), bitVue));
+    if (sautEau && sq && !f.rpm) angle = (vueLibre.tour.a / Math.PI) / 2 + Math.round(8 * (angle - (vueLibre.tour.a / Math.PI) / 2)) / 8; // (bit arrêtée : un passage d'eau dans le plan de coupe)
     // couronne et alésoir entiers, ou ouverts : le plan de coupe glisse de l'avant jusqu'à l'axe
     bitPleine += ((couronneOn ? (bitOuverte ? 0 : 1) : sq ? bitVue : 0) - bitPleine) * (seq?.pause || !dtReel ? 1 : 1 - Math.exp(-dtReel * 4));
     if (bitPleine < 0.002) bitPleine = 0; else if (bitPleine > 0.998) bitPleine = 1;
@@ -2386,7 +2388,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const piston = sq?.eauTiges != null || (k != null && k < 0.86 && TV.g.visible); // tube vide en route : la bille ferme la tête
     const visEau = fluxEau.opacite * (1 - e);
     // eau bleue à flèches : chapitres de la séquence qui expliquent l'eau seulement (voir eauBleue)
-    const bleue = !!sq && (piston ? sq.eauTiges != null : (!!sq.ecart && !sq.ecart.tete) || (transparence && sq.c.vue === 'fond')) || (couronneOn && !piston);
+    const bleue = !!sq && (piston ? sq.eauTiges != null : (!!sq.ecart && !sq.ecart.tete) || sq.c.vue === 'fond') || (couronneOn && !piston);
     const mEau = piston ? (bleue ? eauPistonBleue : eauPiston) : bleue ? eauBleue : eau;
     for (const m of [eau, eauPiston, eauBleue, eauPistonBleue]) m.visible = m === mEau && visEau > 0.004;
     eauBleueSur.visible = eauBleue.visible && bitPleine < 0.5; // (couronne entière : l'eau reste derrière elle)
@@ -2428,7 +2430,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // le même circuit en volume (coupe-eau.js) ; rend : coupe vue de face ? sinon, ou couronne entière, la nappe du plan de
     // coupe passe derrière les pièces qui la cachent
     const deFace = eauFond.maj({
-      visible: piston ? 0 : visEau, debit: dv, dt, dtReel, saut: saut0, angle, tours, fore, bleue, verre: transparence, entiere: bitPleine, camera, renderer,
+      visible: piston ? 0 : visEau, debit: dv, dt, dtReel, saut: saut0, angle, tours, fore, bleue, verre: transparence, entiere: bitPleine, nette: bitNette, camera, renderer,
       loin: 1 - (sq?.ecart?.serre ?? 0), xVue: xVueC - carottier.position.x, collet: mEau.material.uniforms.uCollet.value, bout: mEau.material.uniforms.uLoin.value,
     });
     for (const m of [eau, eauPiston, eauBleue, eauPistonBleue, eauBleueSur]) m.material.depthTest = !deFace;
