@@ -92,9 +92,9 @@ export function creerRepos(surRepos = () => {}) {
     mele(rendu.domElement.width); mele(rendu.domElement.height); mele(scene.environmentRotation.z); mele(scene.environmentIntensity);
     objet(rendu, scene);
   }
-  function pareil() {
+  function pareil(ecart = ECART) {
     if (n !== nR) return false;
-    for (let i = 0; i < n; i++) if (Math.abs(T[i] - R[i]) > ECART) return false;
+    for (let i = 0; i < n; i++) if (Math.abs(T[i] - R[i]) > ecart) return false;
     return true;
   }
   return {
@@ -113,7 +113,7 @@ export function creerRepos(surRepos = () => {}) {
       if (nette === 2 && au) { arreterReels(); relever(rendu, scene, camera); [T, R] = [R, T]; nR = n; tVu = tRelu = tRepere = t; return true; }
       if (joue || force || t - tReveil < REPOS.calme || (!au && nR >= 0 && t - tRepere < REPOS.relire)) { tVu = t; return true; }
       relever(rendu, scene, camera);
-      const meme = pareil();
+      const meme = pareil(nette ? 5 * ECART : ECART); // (image nette à l'écran : la fin d'un amorti, invisible, ne la défait pas)
       if (au && meme && t - tVu < (nette ? REPOS.filetNet : REPOS.filet)) return false;
       if (!meme) { // il bouge encore : ce relevé sert de repère ; au repos, il réveille la coupe
         if (au) { reveiller(); seul = true; }
