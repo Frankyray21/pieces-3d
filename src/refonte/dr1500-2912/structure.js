@@ -86,7 +86,12 @@ export function frame() {
   const cote = fusion(...c);
   g.push(cote, miroirZ(cote.clone()));
   // Traverses : deux poutres basses sous le treuil, une marche à l'arrière, panneau avant ajouré.
-  for (const x of [-0.79, -1.47]) g.push(pave(x - 0.05, x + 0.05, 0.0, 0.0805 + POSE.treuil, -0.37, 0.37, G));
+  // Poutres du treuil : deux rangs superposés à jour, calés aux bouts (dessous-glissiere).
+  for (const x of [-0.79, -1.47]) {
+    const h2 = 0.0805 + POSE.treuil;
+    g.push(pave(x - 0.05, x + 0.05, 0, 0.085, -0.37, 0.37, G), pave(x - 0.05, x + 0.05, h2 - 0.085, h2, -0.37, 0.37, G));
+    for (const z of [-0.32, 0.32]) g.push(pave(x - 0.04, x + 0.04, 0.085, h2 - 0.085, z - 0.03, z + 0.03, G));
+  }
   g.push(pave(-1.76, -1.62, 0.0, 0.085, -0.37, 0.37, G), pave(-1.70, -1.58, 0.085, 0.10, -0.37, 0.37, G));
   g.push(tole(arrondi([[-0.379, h], [-0.26, h], [-0.26, 0.24, 0.03], [0.26, 0.24, 0.03], [0.26, h], [0.379, h], [0.379, 0.50], [0.22, 0.50, 0.02], [0.17, 0.45, 0.03], [-0.17, 0.45, 0.03], [-0.22, 0.50, 0.02], [-0.379, 0.50]], 0), 0.0127, G, { plan: 'zy', c: -0.315 }));
   return fusion(...g);
@@ -160,17 +165,15 @@ export function teteLevage() {
 
 /** Compléments du mât lus sur les photos : fond en tôle brune (dessous-glissiere), lumières du flanc, graisse noire des rainures. */
 export function matUnite({ brun, gras }) {
-  const g = [pave(-3.64, -0.27, 0.7885, 0.7945, -0.132, 0.132, brun)], n = 90, x0 = -3.6, x1 = -0.1;
+  const g = [pave(-3.64, -0.27, 0.7885, 0.7945, -0.132, 0.132, brun)], n = 260, x0 = -3.6, x1 = -0.1;
   for (const s of [-1, 1]) {
     for (const x of [-0.34, -0.82, -1.44, -1.94, -2.55]) { const m = S.extrude(rect(x - 0.032, 0.922, x + 0.032, 0.944, 0.008), 0.0012, MAT.noirMat); m.position.z = s * 0.2076; g.push(m); }
     // Cordon de graisse et de boue dans la rainure du bas et sous la semelle du haut : largeur inégale, interrompu.
-    for (const [y, h, d] of [[0.829, 0.013, 1], [1.016, 0.010, -1]]) {
-      const large = (x) => h * Math.max(0, 0.55 + 0.45 * Math.sin(x * 3.1 + s) + 0.4 * Math.sin(x * 9.7 + d) + 0.22 * Math.sin(x * 31 + 2 * s));
-      for (let i = 0; i < n; i++) {
-        const a = x0 + ((x1 - x0) * i) / n, b = x0 + ((x1 - x0) * (i + 1)) / n, la = large(a), lb = large(b);
-        if (la + lb < 0.004) continue;
-        const m = S.extrude([[a, y], [b, y], [b, y + d * (lb + 0.0005)], [a, y + d * (la + 0.0005)]], 0.0012, gras); m.position.z = s * 0.1988; g.push(m);
-      }
+    for (const [y, h, d] of [[0.829, 0.024, 1], [1.016, 0.016, -1]]) {
+      const large = (x) => h * Math.max(0, 0.34 + 0.22 * Math.sin(x * 2.3 + s) + 0.13 * Math.sin(x * 8.3 + d) + 0.14 * Math.sin(x * 37 + 2 * s) * Math.sin(x * 5.1) + 0.09 * Math.sin(x * 83 + d));
+      let haut = [], bas = [];
+      const finir = () => { if (haut.length > 2) { const m = S.extrude([...bas, ...haut.reverse()], 0.0012, gras); m.position.z = s * 0.1988; g.push(m); } haut = []; bas = []; };
+      for (let i = 0; i <= n; i++) { const x = x0 + ((x1 - x0) * i) / n, l = large(x); if (l < 0.002 || i === n) finir(); else { bas.push([x, y]); haut.push([x, y + d * l]); } }
     }
   }
   return g;

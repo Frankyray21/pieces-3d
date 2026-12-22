@@ -38,7 +38,7 @@ function bruit(graine) {
  */
 export function manchon(voie, R, s0, s1, { graine = 1, plis = 0.05, trous = [], mat, radial = 18, pas = 0.014 } = {}) {
   const n = Math.max(4, Math.round((s1 - s0) / pas)), b = bruit(graine), P = [], F = [], bas = new THREE.Vector3(0, -1, 0), d = new THREE.Vector3(), H = [];
-  const trou = (s, a) => trous.reduce((m, [c, q, l, w]) => { const x = (s - c) / l, y = Math.atan2(Math.sin(a - q), Math.cos(a - q)) / (w * Math.sqrt(Math.max(0.03, 1 - x * x))); return Math.abs(x) >= 1 ? m : Math.min(m, Math.abs(y) + 0.12 * Math.sin(s * 190 + q)); }, 9);
+  const trou = (s, a) => trous.reduce((m, [c, q, l, w]) => { const x = (s - c) / l, y = Math.atan2(Math.sin(a - q), Math.cos(a - q)) / (w * Math.sqrt(Math.max(0.03, 1 - x * x))); return Math.abs(x) >= 1 ? m : Math.min(m, Math.abs(y) + 0.22 * b(s * 9, 0.7) + 0.16 * Math.sin(s * 143 + q) + 0.1 * Math.sin(s * 331 + 2 * q)); }, 9);
   for (let i = 0; i <= n; i++) {
     const s = s0 + ((s1 - s0) * i) / n, q = voie.en(s), q2 = voie.en(Math.min(voie.L, s + 0.05)), k = q2.t.clone().sub(q.t).multiplyScalar(20), courbe = k.length();   // 1/m
     const bout = Math.min(1, Math.min(s - s0, s1 - s) / 0.05);

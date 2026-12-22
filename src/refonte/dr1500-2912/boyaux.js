@@ -12,6 +12,7 @@ import { POULIE, TREUIL } from '../dr1500-u/cotes.js';
 import { prise, corde, gaine, raccord } from '../_commun/raccords.js';
 import { serrer } from '../_machines/gaines.js';
 import { peinture } from '../_machines/peinture.js';
+import { CABLE_BRUN } from './treuil.js';
 import { POSE, M, pt, poser, PX } from './pose.js';
 import { GALET, teteLevage, orificeVerin } from './structure.js';
 import { rail, manchon, collier, tasser, matSouple } from './toile.js';
@@ -27,7 +28,7 @@ const NOIRS = () => [0x464646, 0x343434, 0x565554, 0x3d3d3e].map((c, i) => matSo
 const BLEU = () => matSouple('hose-2912-bleu', 'hose', 0x2f5d86, 0.7), JAUNE = () => matSouple('hose-2912-jaune', 'hose', 0xa58a3c, 0.75);
 const TOILE = () => matSouple('plastique-toile-2912', 'hose', 0x595856, 0.95, true), TOILE2 = () => matSouple('plastique-toile-2912-b', 'hose', 0x6e6c69, 0.95, true);
 const COLLIER = () => peinture('collier-2912', 'black', 0x55392f, { rust: 0.45, rs: 26, rz: 0.2, re: 0.7, rh: 0.8, rc: 0.4 }, { roughness: 0.85, clearcoat: 0, metalness: 0.2 });
-const TERNI = () => peinture('raccord-2912', 'zinc', 0x55504a, null, { roughness: 0.8 });
+const TERNI = () => peinture('raccord-2912', 'zinc', 0x5b5955, null, { roughness: 0.78, metalness: 0.45 });
 
 // Obstacles des cordes, repère de la foreuse : patins, montants, treuil, pattes, mât (boîte inclinée).
 const COINS = [[-1.86, 0.02, 0, 0.1, 0.36, 0.62], [-1.86, 0.02, 0, 0.1, -0.62, -0.36], [-1.95, -1.71, 0, 0.13, 0.6, 0.8], [-1.95, -1.71, 0, 0.13, -0.8, -0.6]];
@@ -139,12 +140,12 @@ export function boyauxFoyer(G, W, tl) {
   });
   // Toile en deux longueurs, déchirée là où elle plie, et colliers.
   const R1F = RF([0, 1, 2, 3, 4, 5]) + 0.008, R2F = RF([0, 1, 2, 5]) + 0.006;
-  out.push(manchon(voie, R1F, 0.05, sortie - 0.05, { graine: 5, plis: 0.085, mat: TOILE(), trous: [[0.36, 1.1, 0.11, 0.55], [0.36, 4.3, 0.09, 0.5], [0.88, 4.2, 0.14, 0.8], [0.9, 0.9, 0.12, 0.7], [1.2, 2.4, 0.09, 0.6], [1.24, 5.3, 0.08, 0.6]] }));
-  out.push(manchon(voie, R2F, sortie + 0.05, LF - 0.12, { graine: 9, mat: TOILE2(), plis: 0.1, trous: [[sortie + 0.28, 3.4, 0.12, 0.8], [sortie + 0.25, 0.4, 0.13, 0.7], [sortie + 0.66, 0.7, 0.16, 0.7], [sortie + 0.7, 3.7, 0.13, 0.7], [LF - 0.3, 4.6, 0.09, 0.6]] }));
+  out.push(manchon(voie, R1F, 0.05, sortie - 0.05, { graine: 5, plis: 0.085, radial: 34, pas: 0.011, mat: TOILE(), trous: [[0.36, 1.1, 0.11, 0.55], [0.36, 4.3, 0.09, 0.5], [0.88, 4.2, 0.14, 0.8], [0.9, 0.9, 0.12, 0.7], [1.2, 2.4, 0.09, 0.6], [1.24, 5.3, 0.08, 0.6]] }));
+  out.push(manchon(voie, R2F, sortie + 0.05, LF - 0.12, { graine: 9, radial: 34, pas: 0.011, mat: TOILE2(), plis: 0.1, trous: [[sortie + 0.28, 3.4, 0.12, 0.8], [sortie + 0.25, 0.4, 0.13, 0.7], [sortie + 0.66, 0.7, 0.16, 0.7], [sortie + 0.7, 3.7, 0.13, 0.7], [LF - 0.3, 4.6, 0.09, 0.6]] }));
   for (const [s, R, l, b] of [[0.2, R1F, 0.055, 0.1], [0.72, R1F, 0.06, -0.12], [1.02, R1F, 0.05, 0.2], [sortie - 0.07, R1F, 0.05, -0.1], [sortie + 0.44, R2F, 0.045, 0.16]]) out.push(collier(voie, s, R * 1.05, { larg: l, biais: b, mat: COLLIER() }));
 
   // ---- Orifices de la goulotte (percée des deux côtés) et plaque du montant arrière.
-  const trous = [...PLAQUE.demiPouce].sort((a, b) => a[0] - b[0]), xp = PLAQUE.x + 0.02, pm = plaqueMontant(peinture('gris-2912-assise', 'black', 0x646d78));
+  const trous = [...PLAQUE.demiPouce].sort((a, b) => a[0] - b[0]), xp = PLAQUE.x + 0.02, pm = plaqueMontant(peinture('noir-2912-frame', 'black', 0x4a4947));
   out.push(pm.objet);
   const Ga = [1, 2, 3, 5].map((k) => { const [z, y] = trous[k]; out.push(poser('assise', at(traversee(R12, PLAQUE.ep, X), [xp, y, z]))); return { A: poseeSur(M.assise, [xp, y, z], X), C: poseeSur(M.assise, [xp + PLAQUE.ep + 0.02, y, z], [1, 0, 0]) }; });
   const valve = PRISES.valve.map((p, i) => ({ p, i })).sort((a, b) => a.p[2] - b.p[2] || a.p[1] - b.p[1]);
@@ -233,9 +234,9 @@ export function cableTreuil() {
   const yt = TREUIL.y + POSE.treuil, f = [TREUIL.x + FENTE.x, yt + FENTE.y, -0.02], y0 = 0.735, hang = [g.x + GALET.r + r + 0.05, y0, GALET.z];
   // Brins détendus, tordus (dessous-glissiere, vue-ensemble) : ondulations inégales entre les poulies.
   const L = (p, q, t, dy = 0, dz = 0) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t + dy, p[2] + (q[2] - p[2]) * t + dz], pb = arc(b, 0.044 + r, -50, -180), ph = arc(h, 0.052 + r, 180, 68), pg = arc(g, GALET.r + r, 100, 8, 6), F0 = [f[0] - 0.06, f[1] + 0.02, f[2]];
-  const pts = [[TREUIL.x - 0.125, yt - 0.015, -0.03], [f[0] + 0.05, f[1] - 0.004, -0.021], f, F0, L(F0, pb[0], 0.10, 0.015, 0.035), L(F0, pb[0], 0.22, -0.055, 0.05), L(F0, pb[0], 0.34, -0.02, 0.01), L(F0, pb[0], 0.5, -0.12, -0.03), L(F0, pb[0], 0.66, -0.10, 0.02), L(F0, pb[0], 0.8, -0.05, -0.012), L(F0, pb[0], 0.92, -0.035, 0), ...pb, ...ph,
+  const pts = [[TREUIL.x - 0.125, yt - 0.015, -0.03], [f[0] + 0.05, f[1] - 0.004, -0.021], f, F0, L(F0, pb[0], 0.12, -0.015, 0.03), L(F0, pb[0], 0.24, -0.045, 0.045), L(F0, pb[0], 0.36, -0.05, 0.01), L(F0, pb[0], 0.5, -0.12, -0.03), L(F0, pb[0], 0.66, -0.10, 0.02), L(F0, pb[0], 0.8, -0.05, -0.012), L(F0, pb[0], 0.92, -0.035, 0), ...pb, ...ph,
     L(ph.at(-1), pg[0], 0.16, -0.004, 0.012), L(ph.at(-1), pg[0], 0.34, -0.035, -0.02), L(ph.at(-1), pg[0], 0.5, -0.02, 0.015), L(ph.at(-1), pg[0], 0.68, -0.045, -0.012), L(ph.at(-1), pg[0], 0.86, -0.018, 0.004), ...pg, [g.x + GALET.r + r + 0.004, g.y - 0.3, GALET.z], [g.x + GALET.r + 0.022, g.y - 0.6, GALET.z + 0.006], [hang[0] - 0.012, y0 + 0.25, GALET.z], hang];
-  const m = S.tube(pts, r, MAT.acierDoux, { seg: 320, ends: 'none', radial: 6, tension: 0.4 });
+  const m = S.tube(pts, r, CABLE_BRUN(), { seg: 320, ends: 'none', radial: 6, tension: 0.4 });
   m.name = 'Câble du treuil';
   // Tête d'eau inclinée, le bout sur les planches ; sa sortie de côté regarde vers l'arrière.
   const t = at(group(teteLevage()), [hang[0] + 0.15, 0.012, GALET.z - 0.12]), d = new THREE.Vector3(...hang).sub(t.position), l = d.length();

@@ -1,10 +1,12 @@
 // Treuil de l'unité 2912, d'après dessous-glissiere et vue-ensemble : carter de flanc arrondi autour du support de moteur
 // rouge (côté −Z), et capot avant propre à l'unité : bande de cinq rangées de trous EN HAUT, fente oblongue dessous, bas en
 // tôle pleine à lèvre rentrée.
-import { S, THREE, MAT, arrondi, rect, cercle, oblong, tole, pave, fusion } from '../dr1500-u/_outils.js';
-import { pieces } from '../_machines/peinture.js';
+import { S, THREE, arrondi, rect, cercle, oblong, tole, pave, fusion } from '../dr1500-u/_outils.js';
+import { pieces, peinture } from '../_machines/peinture.js';
 
 const { at, group } = S, R = 'red';
+/** Câble d'acier bruni par la rouille et la boue. */
+export const CABLE_BRUN = () => peinture('cable-2912', 'steel', 0x7d6a58, null, { roughness: 0.75, metalness: 0.5 });
 export const FENTE = { x: -0.437, y: -0.046, w: 0.215, r: 0.029 };     // au droit des rouleaux du guide de la vis
 export function treuil(api) {
   const t = api.sub('P014'), { x: xa, y: yf, w: wf, r: rf } = FENTE, w = 0.272, yh = 0.135, yb = -0.128, yc = yh - 0.055;
@@ -28,7 +30,7 @@ export function treuil(api) {
   const prof = [[0.085, -0.24]], n = 56, h = 0.48 / n;
   for (let i = 0; i < n; i++) prof.push([0.121, -0.24 + i * h], [0.126, -0.24 + (i + 0.5) * h]);
   prof.push([0.121, 0.24], [0.085, 0.24]);
-  const c = at(S.lathe(prof, MAT.acierDoux, { axis: 'z', seg: 36 }), [0, 0, 0]); c.name = 'Câble enroulé'; t.add(c);
+  const c = at(S.lathe(prof, peinture('cable-2912-enroule', 'steel', 0x453d34, null, { roughness: 0.85, metalness: 0.2 }), { axis: 'z', seg: 36 }), [0, 0, 0]); c.name = 'Câble enroulé'; t.add(c);
   // Carter de flanc côté −Z (hors manuel) : contour rétroprojeté de vue-ensemble, tour en tôle, percé pour le support 20.
   const ct = (e) => arrondi([[0.33 + e, 0.0], [0.30 + e, 0.13 + e], [0.17 + e, 0.23 + e], [-0.16, 0.262 + e], [-0.27 - e, 0.17 + e], [-0.255 - e, -0.06 - e], [-0.10, -0.165 - e], [0.12, -0.185 - e], [0.28 + e, -0.12 - e]], 0.09, 7);
   const cf = fusion(tole(ct(0), 0.003, R, { c: -0.3275, holes: [cercle(0, 0, 0.135, 48)] }), tole(ct(0), 0.024, R, { c: -0.314, holes: [ct(-0.004)] }), at(S.torus(0.136, 0.003, R, { axis: 'z' }), [0, 0, -0.3275]));

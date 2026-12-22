@@ -9,6 +9,7 @@ import { peinture, repeindre, pieces, user } from '../_machines/peinture.js';
 import { POSE, poser, dir } from './pose.js';
 import { assise, frame, verin, axeVerin, patte, gousset, patteGalet, matUnite } from './structure.js';
 import { treuil as treuilUnite } from './treuil.js';
+import { matSouple } from './toile.js';
 import { fusion } from '../dr1500-u/_outils.js';
 import { place } from './place.js';
 
@@ -18,14 +19,14 @@ const ROUGE = () => peinture('rouge-2912', 'red', 0xc41a1f, null);
 const ROSE = () => peinture('rouge-2912-poudre', 'red', 0xad3a40, null);
 const CARTER = () => peinture('rouge-2912-carter', 'red', 0xa92a30, { rust: 0.006, rs: 8, rz: 0.6, re: 0.5, rh: 0.8, rc: 0.5 });
 const BRUN = () => peinture('brun-2912-fond', 'black', 0x4a3a2c, { rust: 0.3, rs: 5, rz: 0.6, re: 0.5, rh: 1, rc: 0 }, { roughness: 0.9, clearcoat: 0, metalness: 0 });
-const GRAS = () => peinture('noir-2912-graisse', 'black', 0x1b1916, null, { roughness: 0.6, clearcoat: 0.15, metalness: 0 });
+const GRAS = () => matSouple('plastique-graisse-2912', 'hose', 0x24211d, 0.6);
 const LAITON = () => peinture('bronze-2912', 'steel', 0x8c7647, null, { roughness: 0.5 });
 const VIS = () => peinture('zinc-2912-vis', 'zinc', 0x6e675c, null, { roughness: 0.68 });
 const GRIS = () => peinture('gris-2912-assise', 'black', 0x646d78, null, { roughness: 0.62, clearcoat: 0.1, metalness: 0 });
 const NOIR = () => peinture('noir-2912-frame', 'black', 0x4a4947, null, { roughness: 0.85, clearcoat: 0, metalness: 0 });
 const TREUILN = () => peinture('noir-2912-treuil', 'black', 0x3a3938, null, { roughness: 0.8, clearcoat: 0, metalness: 0 });
 const ENCRASSE = () => peinture('noir-2912-encrasse', 'black', 0x262625, null, { roughness: 0.7, clearcoat: 0.1, metalness: 0 });
-const USE = () => peinture('gris-2912-moteur', 'black', 0x53524f, null, { roughness: 0.8, clearcoat: 0, metalness: 0 });
+const USE = () => peinture('gris-2912-moteur', 'black', 0x4e4b46, null, { roughness: 0.8, clearcoat: 0, metalness: 0 });
 /** Boulonnerie jaune et bronzes de la machine neuve : ternis par la graisse et la boue. */
 const ternir = (o) => repeindre(o, { 'dr-zinc-jaune': VIS(), 'dr-bronze': LAITON() });
 /** Repeint tout sauf la boulonnerie zinguée. */
@@ -105,7 +106,7 @@ export function P002(brut) {
   const h = api.sub('P012');
   for (const p of h.children) {
     if (p.userData.partRef === 'p18') { p.position.x = -0.556; p.rotation.set(0, 0, -Math.PI / 2); toutEn(p, ENCRASSE()); if (p.userData.basePos) p.userData.basePos.copy(p.position); if (p.userData.explode) p.userData.explode.x *= -1; }
-    else if (['p11', 'p11b'].includes(p.userData.partRef) || p.userData.assemblyId === 'P011') repeindre(p, { black: USE(), red: R });
+    else if (['p11', 'p11b'].includes(p.userData.partRef) || p.userData.assemblyId === 'P011') repeindre(p, { black: USE(), charcoal: USE(), gunmetal: USE(), red: R });
     else repeindre(p, { red: R });
   }
   h.position.set(-POSE.tete, AXE, 0);
