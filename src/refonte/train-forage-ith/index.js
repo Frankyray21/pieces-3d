@@ -62,5 +62,5 @@ export default { P01, P02, P03, P04, P05, P06, P07, P08 };
 export const refonte = {
   date: '2026-12-22',
   sources: 'PRO-OP-ITH-001, 004 et 016 (textes et photos), photo de chantier des tiges, manuel de la Cubex MRI 5200 (F15, F18), cotes de la fiche',
-  usure: { vue: 'P01', options: { solY: 0, graisse: 0.25 } }, // sans effet en double : les pièces arrivent déjà usées
+  usure: { vue: 'P01', options: { solY: 0, neuve: true } }, // sans effet en double : les pièces arrivent déjà usées
 };
