@@ -121,6 +121,7 @@ const ACC_PIED = 55, ACC_LEVE = 30, ACC_BASSIN = 28, ACC_TRONC = 45, ACC_MAIN = 
 // il claquait vers l'avant ou l'arrière (de 4 à 11 cm). La flexion change de vitesse d'au plus ACC_PLI (rad/s²) ; pendant
 // ces quelques images, le bout du membre est au plus à JEU_PLI (m) de sa place.
 const ACC_PLI = 230, JEU_PLI = 0.009;
+const EPAULE_VERS = 0.05; // m : épaule qui s'avance vers une prise un peu trop loin (valeur d'aspect, non validée)
 const suivi = () => ({ x: new THREE.Vector3(), v: new THREE.Vector3(), c: new THREE.Vector3(), x0: new THREE.Vector3(), v0: new THREE.Vector3(), c0: new THREE.Vector3(), ok: false, ok0: false });
 /** Nouvel instant : l'état d'avant devient la référence (une pose redemandée au même instant redonne le même résultat). */
 function suiviSuivant(r) { r.x0.copy(r.x); r.v0.copy(r.v); r.c0.copy(r.c); r.ok0 = r.ok; }
@@ -1230,6 +1231,17 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       const baisseCh = CH_EPAULE * Math.max(0, s * chP) * (1 - borne(bal?.chargeEpaule || 0)); // épaule tirée par la charge
       D[cl].copy(D5).multiply(_q.setFromAxisAngle(AXE_Z, s * (monte - baisseCh))).multiply(_q2.setFromAxisAngle(HAUT, -s * avance));
       const Sh = P['upperarm' + c].subVectors(R['upperarm' + c], R[cl]).applyQuaternion(D[cl]).add(P[cl]);
+      // (bras tendu, la main n'atteint pas tout à fait sa prise : l'épaule va vers elle, comme l'omoplate qui glisse, d'au
+      // plus EPAULE_VERS ; sinon la main s'arrêtait à 3 à 5,5 cm de la pièce)
+      for (let n = 0, reste = EPAULE_VERS * k; n < 2 && reste > 1e-5; n++) {
+        _v.subVectors(cible, Sh);
+        const lv = _v.length(), va = Math.min(reste, lv - 0.998 * Lb);
+        if (va <= 0) break;
+        _e.subVectors(Sh, P[cl]); const le = _e.length();
+        _w.copy(_e).addScaledVector(_v, va / lv).setLength(le);
+        D[cl].premultiply(_q.setFromUnitVectors(_e.divideScalar(le), _b.copy(_w).divideScalar(le)));
+        Sh.copy(P[cl]).add(_w); reste -= va;
+      }
       const El = P['lowerarm' + c], Wr = P['hand' + c];
       plier(sansSaut.coudes[i], Sh, cible, L.bras[i], L.avantBras[i], dts);
       ik2(Sh, cible, L.bras[i], L.avantBras[i], pole, El, Wr);
