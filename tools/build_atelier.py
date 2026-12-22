@@ -1042,8 +1042,11 @@ def donnees_json(eid, data, tech, maint):
 def entretien_json(eid, data, maint, notes):
     """Points d'entretien des listes (graisseurs, éléments filtrants, reniflards, repères de remplissage),
     placés en 3D sur la pièce de leur repère (marqueur sans coordonnées). Une graisse nommée sur le dessin
-    (« FILL WITH … GREASE ») est écrite sur les graisseurs de cet assemblage."""
+    (« FILL WITH … GREASE ») est écrite sur les graisseurs de cet assemblage. La relecture (tools/atelier/<id>.json,
+    « entretien ») ajoute ce qu'une autre fiche dit d'un point (« consignes » : point -> texte) et sa source (« note »)."""
     asms = data['assemblies']
+    relu = load_review(eid).get('entretien', {})
+    consignes = dict(relu.get('consignes', {}))
     points, seen, graisses = [], set(), {}
     for n in notes:
         m = re.search(r'(?:^|\s)\d+\.\s+(Remplir de graisse.+?)(?=\s\d+\.\s|$)', n.get('fr') or '')
@@ -1056,11 +1059,14 @@ def entretien_json(eid, data, maint, notes):
         seen.add((sid, ref))
         a = asms[sid]
         pg = a.get('sheet') or sid
+        consigne = consignes.pop(f'{kind}-{sid}-{ref}', None)
+        if not consigne and typ == 'graisseur' and sid in graisses:
+            consigne = f"{graisses[sid][0].rstrip('.')} (page {graisses[sid][1]})."
         points.append({
             'id': f'{kind}-{sid}-{ref}', 'type': typ, 'titre': titre,
             'lieu': f"{a.get('titleFr') or a.get('title')} : {qty if qty is not None else '?'} × {desc} (réf. {ref}{f', {pn}' if pn else ''})",
             'assemblage': sid, 'pages': [pg], 'source': f'Liste {pg}, réf. {ref}',
-            **({'consigne': f"{graisses[sid][0].rstrip('.')} (page {graisses[sid][1]})."} if typ == 'graisseur' and sid in graisses else {}),
+            **({'consigne': consigne} if consigne else {}),
             'marqueurs': [{'assemblage': sid, 'repere': str(ref)}],
         })
 
@@ -1079,10 +1085,12 @@ def entretien_json(eid, data, maint, notes):
         if d['src']['type'] == 'asm':
             titre = {'remplissage': 'Repère de remplissage ou de niveau', 'vidange': 'Repère de vidange', 'graissage': 'Repère de graissage'}[d['marque']]
             add('R', 'plaque', d['src']['id'], d['src']['ref'], d['pn'], d['desc'], d['qty'], f'{titre} (autocollant)')
+    if consignes:
+        raise SystemExit(f"{eid} : consignes d'entretien sans point : {', '.join(consignes)}")
     central = [c for c in maint['central']]
     return {
         'titre': f"Entretien et graissage — {data.get('name') or eid}",
-        'note': ("Points tirés des listes du manuel de pièces (graisseurs, éléments filtrants, reniflards, autocollants), "
+        'note': relu.get('note') or ("Points tirés des listes du manuel de pièces (graisseurs, éléments filtrants, reniflards, autocollants), "
                  "placés sur la pièce de leur repère. " + (
                      "Le manuel de pièces ne donne pas d'intervalle, et ne nomme la graisse que pour "
                      + ', '.join(f"{asms[k].get('titleFr') or asms[k].get('title')} (page {pg})" for k, (_, pg) in graisses.items() if k in asms)

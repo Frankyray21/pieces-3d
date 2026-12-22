@@ -197,6 +197,16 @@ for (const eq of avec('donnees')) {
   }
 }
 
+// ---------------------------------------------------------------- filtres du Cubex 5200 : quand les changer
+{
+  // Le manuel de pièces ne le dit pas ; la fiche d'entretien mensuel, si (tools/atelier/cubex-mri-5200.json, « entretien »).
+  const d = lire('cubex-mri-5200', 'data'), filtres = lire('cubex-mri-5200', 'entretien').points.filter((p) => p.type === 'filtre');
+  const pns = new Set([...Object.values(d.assemblies), ...d.documents].flatMap((a) => (a.parts || []).map((r) => r[1])));
+  const muets = filtres.filter((p) => !/entretien mensuel/.test(p.consigne || '')).map((p) => p.id);
+  const inconnus = filtres.flatMap((p) => ((p.consigne || '').match(/\b\d{7}\b/g) || []).filter((n) => !pns.has(n)).map((n) => `${p.id} (${n})`));
+  verifie(filtres.length === 12 && !muets.length && !inconnus.length, `cubex-mri-5200 : ${filtres.length} filtres, chacun dit quand le changer ou le vérifier (ou que la fiche ne le dit pas), numéros du manuel${muets.length ? ` ; sans consigne : ${muets.join(', ')}` : ''}${inconnus.length ? ` ; numéro inconnu : ${inconnus.join(', ')}` : ''}`);
+}
+
 // ---------------------------------------------------------------- prise en main du DU311 (console ERIS) : missions rejouées
 {
   const d = lire('du311-std', 'prise-en-main');
