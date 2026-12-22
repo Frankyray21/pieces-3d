@@ -23,6 +23,7 @@ import { esc } from './outils.js';
 import { POSE } from './pression-eau.js';
 import { COUPS, avanceEclat, creerEclats, eclatVerrous } from './coupe-coups.js';
 import { IDEES_VUES } from './coupe-pieces.js';
+import { FREIN } from './coupe-trajet.js';
 
 const PROTO = THREE.Material.prototype;
 const TAU = 2 * Math.PI;
@@ -73,7 +74,7 @@ const IDEES = {
   ],
   descend: [
     ['L\'overshot va chercher le tube plein', 'Seul l\'inner tube (tube intérieur) remonte ; les rods (tiges) restent.'],
-    [COUPS.voit, 'La spearhead (lance) est là : il ralentit', 'C\'est le haut du tube plein : l\'overshot va l\'accrocher.'],
+    [COUPS.voit, 'La spearhead (lance) est là : il ralentit', 'C\'est le haut du tube plein à remonter.'],
   ],
   accroche: [
     ['La spearhead (lance) écarte les cliquets', 'Les lifting dogs (cliquets) glissent sur son cône ; leur ressort les referme.'],
@@ -84,16 +85,17 @@ const IDEES = {
     [COUPS.libre, 'Libéré : le tube peut monter', 'Les latches (verrous) ne touchent plus le locking coupling (raccord).'],
   ],
   remonte: [
-    ['Le wireline (câble) se tend', 'Il porte le tube et ses 3 m de core (carotte).'],
+    ['Le wireline (câble) tire plus fort', 'Il porte le tube et ses 3 m de core (carotte).'],
     [COUPS.decolle, 'Le wireline (câble) remonte le tube, pas les rods (tiges)', 'On évite de dévisser toutes les tiges à chaque run (passe).'],
   ],
   surface: [
-    ['L\'inner tube (tube intérieur) plein sort des rods (tiges)', 'On le vide sur la core table (table à carottes).'],
-    [0.671, 'L\'autre inner tube (tube intérieur), vide, repart', 'Avec deux tubes, la foreuse attend moins.'],
+    ['L\'inner tube (tube intérieur) plein sort des rods (tiges)', 'Il apporte les 3 m de core (carotte).'],
+    [COUPS.dehors, 'Voici le core (carotte), cassé au fond', 'Le core lifter (arrache-carotte) le tient dans le tube.'],
+    [COUPS.vide, 'L\'autre inner tube (tube intérieur), vide, repart', 'Avec deux tubes, la foreuse attend moins.'],
   ],
   pompe: [
     ['La pompe s\'ouvre, la ball (bille) bouche la tête', 'L\'eau ne passe plus : elle pousse.'],
-    [COUPS.pousse, 'L\'eau pousse le tube vide vers le fond', 'À plat ou en montant, son poids ne suffit pas.'],
+    [COUPS.pousse, 'La pompe pousse le tube vide vers le fond', 'Son poids aide ; à plat ou en montant, la pompe seule.'],
   ],
   arrive: [
     ['Le tube vide arrive, poussé par l\'eau', 'La ball (bille) bouche la tête : l\'eau pousse au lieu de passer.'],
@@ -648,11 +650,15 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       choc(o.xCassure, 0, 1, avanceEclat(k, COUPS.casse, 0.0022), { gros: 50, force: 1 }); // la carotte casse au fond
     }
     const loin = 0.34 * dl;
-    if (vue === 'ov' && o.xOv != null) fleche(o.xOv + o.ovBouche + 0.04 * dl, 0, o.xOv + o.ovBouche + 0.04 * dl + loin, 0, 1, BOUGE, { devant: R.extI, gros: 1.4 });
+    if (vue === 'ov' && o.xOv != null) { // (il freine à l'approche de la lance : la flèche raccourcit)
+      const f = entre((k - 0.12) / 0.1, FREIN.u - FREIN.d, FREIN.u);
+      fleche(o.xOv + o.ovBouche + 0.04 * dl, 0, o.xOv + o.ovBouche + 0.04 * dl + loin * (1 - 0.6 * f), 0, 1, BOUGE, { devant: R.extI, gros: 1.4 - 0.4 * f });
+    }
     // tube plein, tube vide : l'effort grandit (le câble se tend, l'eau pousse), puis le tube part d'un coup
     if (vue === 'ti' && o.xOv != null) {
       const w = entre(k, 0.434, COUPS.decolle), bouge = k >= COUPS.decolle;
-      fleche(o.xOv - 0.1 * dl, 0, o.xOv - 0.1 * dl - loin * (0.55 + 0.6 * w), 0, 1, bouge ? BOUGE : EFFORT, { a: bouge ? 1 : entre(w, 0.01, 0.2), devant: R.trou, gros: 1 + 0.8 * w * (bouge ? 0.5 : 1) });
+      if (o.xOv - x > 4) deux(x + 0.2 * dl, 0.085, x + 0.2 * dl - loin * (0.6 + 0.9 * w), 0.085, EFFORT, { a: entre(w, 0.01, 0.12), devant: R.trou, gros: 1 + 1.1 * w }); // la caméra est sur le câble : il se tend
+      else fleche(o.xOv - 0.1 * dl, 0, o.xOv - 0.1 * dl - loin * (0.55 + 0.6 * w), 0, 1, bouge ? BOUGE : EFFORT, { a: bouge ? 1 : entre(w, 0.01, 0.2), devant: R.trou, gros: 1 + 0.8 * w * (bouge ? 0.5 : 1) });
       if (o.xBague != null) chocs(o.xBague, R.extI * 0.9, avanceEclat(k, COUPS.decolle, 0.0075), { force: 0.45, a: 0.9 });
     }
     if (vue === 'tv' && o.xTV != null) {
