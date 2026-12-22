@@ -300,7 +300,8 @@ vec3 courCristal( float t ) { return mix( vec3( 0.23, 0.215, 0.15 ), vec3( 0.80,
   }
 
   /** Cotes de la couronne (couronne-detail.js affinerBas : rayons, haut du corps), pour la matière. */
-  function cotes(c) { if (c) uCotes.value.set(c.rI, c.rE, c.bit1, 0); }
+  let fentes = [];
+  function cotes(c) { if (c) { uCotes.value.set(c.rI, c.rE, c.bit1, 0); fentes = c.fentes; } }
 
   // bruit 64 × 64, raccordé aux bords : r grain doux (somme de deux octaves lissées), g rugosité, b phase des traces,
   // a diamants (bruit blanc) ; rgb sert aussi d'orientation des facettes (valeurs non validées)
@@ -345,8 +346,13 @@ vec3 courCristal( float t ) { return mix( vec3( 0.23, 0.215, 0.15 ), vec3( 0.80,
     uBruit.value = t;
   }
 
-  /** etat.bit : vue de la couronne (0 à 1). */
-  function maj(etat) { uVue.value = etat.bit || 0; }
+  /** etat.bit : vue de la couronne (0 à 1) ; etat.fente : fente de l'arrache-carotte côté gardé. */
+  function maj(etat) {
+    uVue.value = etat.bit || 0;
+    // fente de l'arrache-carotte tournée vers l'œil : devant quand il est entier, au fond quand il est ouvert
+    const y = etat.fente ? Math.PI : 0;
+    for (const m of fentes) if (m.rotation.y !== y) m.rotation.y = y;
+  }
 
   function liberer() {
     uBruit.value?.dispose();

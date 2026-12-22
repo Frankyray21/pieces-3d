@@ -2445,7 +2445,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     }
 
     // [accroche A12] fond du trou, couronne, prise : leur mise à jour à cette image
-    etat.debit = debit; etat.bit = bitVue; fondTrou.maj(etat); couronneM.maj(etat); prise.maj(etat);
+    etat.debit = debit; etat.bit = bitVue; etat.fente = (sansCarotte && bitVue > 0) !== (coteOuvert < 0); fondTrou.maj(etat); couronneM.maj(etat); prise.maj(etat);
 
     // ----- vue « Tête » : la tête suit le même cycle (fin de passe, overshot, tube vide), son texte remplace celui du trou
     const vueT = teteOn && !!TT;

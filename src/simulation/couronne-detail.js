@@ -203,7 +203,7 @@ export function affinerBas(B, { basse = false } = {}) {
     [otO * 0.98 - 0.0005, bit1 + 0.0002], [otO * 0.98, bit1 + 0.0007], [otO * 0.98, rs1], ...haut.reverse(), [otI, rs1 - PIN - 0.012]], seg));
   remplacer(plages, geoPlages({ r0: otO * 0.97, r1: g.r1, y0: g.y0, y1: g.y1, basse }));
   // arrache-carottes (tube plein, tube vide : mêmes géométries) : un seul maillage à la place des trois gradins
-  const P = B.prise?.arrache;
+  const P = B.prise?.arrache, fentes = [];
   if (P && P.rOut?.length === 3) {
     const geo = geoArrache({ rIn: P.rIn, rOut: P.rOut, y0: P.bas, y1: P.bas + P.long, basse }), vide = new THREE.BufferGeometry();
     vide.setAttribute('position', new THREE.Float32BufferAttribute([0, P.bas, 0, 0, P.bas, 0, 0, P.bas, 0], 3));
@@ -215,10 +215,10 @@ export function affinerBas(B, { basse = false } = {}) {
       if (ms.length !== 3) continue;
       ms[0].geometry.dispose(); ms[1].geometry.dispose(); ms[2].geometry.dispose();
       ms[0].geometry = geo; ms[1].geometry = ms[2].geometry = vide;
-      ms[0].userData.fente = true;
+      fentes.push(ms[0]);
     }
   }
-  return { rI, rE, bit1 };
+  return { rI, rE, bit1, fentes };
 }
 
 // ---------------------------------------------------------------- repères : ce que la couronne coupe
