@@ -478,14 +478,14 @@ body.eris-entre.eris-grand .ce-msg {
 @media (max-width: 600px) and (orientation: portrait) {
   .ce-ecran.grand { position: fixed; z-index: 7; top: max(6px, env(safe-area-inset-top)); bottom: auto; width: calc(100vw - 20px); }
   /* « Reprendre à cette étape » et « Arrêter le scénario » : au bas de la vue 3D, entre le bouton de la console et la
-     vignette de l'écran ERIS. Sous l'étape, ils ne laissaient à la bulle d'aide aucune place où ne pas les couvrir. (En
-     marche, cette rangée est à « Revenir à la télécommande » : ils restent sous l'étape.) */
+     vignette de l'écran ERIS (classe pied-bas : mise-en-page.js). Sous l'étape, ils ne laissaient à la bulle d'aide aucune
+     place où ne pas les couvrir. (En marche, cette rangée est à « Revenir à la télécommande » : ils restent sous l'étape.) */
   #mission { backdrop-filter: none; background: rgba(18, 21, 26, 0.97); } /* un flou retiendrait ces boutons dans le panneau */
-  body:not(.en-marche) #mission.plie .m-pied {
+  body:not(.en-marche) #mission.plie.pied-bas .m-pied {
     position: fixed; left: calc(max(10px, env(safe-area-inset-left)) + 98px); right: calc(max(10px, env(safe-area-inset-right)) + var(--l-vignette) + 6px);
     top: calc(var(--haut-demo, 0px) + var(--h-vue, 40vh) - 10px); bottom: auto; transform: translateY(-100%); flex-wrap: nowrap; justify-content: center; margin: 0;
   }
-  body:not(.en-marche) #mission.plie .m-pied .btn { min-height: 44px; padding: 2px 5px; font: 600 13px/1.05 var(--f-display); white-space: normal; }
+  body:not(.en-marche) #mission.plie.pied-bas .m-pied .btn { min-height: 44px; padding: 2px 5px; font: 600 13px/1.05 var(--f-display); white-space: normal; }
   /* question de la cause : réponses sur deux colonnes, par-dessus la vignette et le bouton de la console */
   #mission.action { z-index: 6; max-height: calc(100% - var(--h-barre, 50px) - 14px); }
   #mission.action .diag { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 7px; }

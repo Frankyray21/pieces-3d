@@ -89,8 +89,17 @@ export function creerMiseEnPage() {
     const bas = m && m.height ? m.bottom : barre.getBoundingClientRect().bottom;
     racine.style.setProperty('--toasts-top', `${Math.round(Math.min(bas - v.top + 8, v.height - 60))}px`);
   }
+  // Téléphone debout : « Reprendre à cette étape » et « Arrêter le scénario » vont au bas de la vue 3D (sim.css, pied-bas)
+  // tant que l'étape leur laisse la place ; sinon (petit téléphone, longue étape), ils restent sous elle.
+  function placerPied() {
+    const p = $('#mission .m-pied');
+    // la place choisie est gardée quand ils sont cachés (manette tenue, question de la cause) et entre les deux touchers
+    if (!TELEPHONE.matches || !panneau.classList.contains('plie') || !p?.offsetHeight || p.querySelector('[data-confirmer]')) return;
+    panneau.classList.add('pied-bas');
+    panneau.classList.toggle('pied-bas', getComputedStyle(p).position === 'fixed' && panneau.getBoundingClientRect().bottom + 6 <= p.getBoundingClientRect().top);
+  }
   if (typeof ResizeObserver !== 'undefined' && panneau) {
-    const ro = new ResizeObserver(() => { placerToasts(); placerEtat(); });
+    const ro = new ResizeObserver(() => { placerPied(); placerToasts(); placerEtat(); });
     ro.observe(panneau); ro.observe(vue); ro.observe(barre);
   }
 
@@ -182,7 +191,7 @@ export function creerMiseEnPage() {
     panneau.classList.remove('descend');
     panneau.classList.toggle('descend', TELEPHONE.matches && !!$('#m-extra.tete #m-zone') && panneau.clientHeight > 0 && panneau.scrollHeight > panneau.clientHeight - 20);
   }
-  window.addEventListener('resize', () => { descendre(); rappeler(); });
+  window.addEventListener('resize', () => { placerPied(); descendre(); rappeler(); });
   /** Hauteur que les boutons collés au bas du panneau couvrent (0 : panneau replié). */
   const pied = () => { const p = $('#mission .m-pied'); return p && getComputedStyle(p).position === 'sticky' ? p.offsetHeight : 0; };
   /** Fait défiler le panneau (lui seul, pas la page) pour montrer el sous l'en-tête collant, s'il n'y est pas déjà.
@@ -236,6 +245,7 @@ export function creerMiseEnPage() {
       if (cle) m.scrollTop = 0; else if (enCours) montrer(m, enCours, 30, 30);
     }
     extraVu = cle; etapeVue = partie.etape;
+    placerPied();
     descendre();
     rappeler();
   }
