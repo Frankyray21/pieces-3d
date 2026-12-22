@@ -334,7 +334,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   bouton.addEventListener('click', () => montrer());
 
   // ---------------------------------------------------------------- scènes (coupe du trou, vue « Tête »)
-  const communs = { uW: { value: 5 }, uT: { value: 0 }, uEcran: { value: new THREE.Vector2(1, 1) } };
+  const communs = { uW: { value: 5 }, uT: { value: 0, reel: true }, uEcran: { value: new THREE.Vector2(1, 1) } }; // (reel : avance aussi en pause, coupe-fluide.js)
   const scene = () => ({ force: { value: 0 }, foyers: new Map(), fleches: creerFleches(14, communs), anneaux: creerAnneaux(6, communs), eclats: creerEclats(4, communs), nF: 0, nA: 0, nE: 0 });
   const TROU = scene();
   let TETE = null, TT = null;

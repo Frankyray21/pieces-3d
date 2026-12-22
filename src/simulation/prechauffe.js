@@ -8,8 +8,42 @@ import * as THREE from 'three';
 
 const _vp = new THREE.Vector4(), _sc = new THREE.Vector4();
 
+/**
+ * Lance d'un coup la compilation de tous les programmes de la scène (pièces cachées comprises), sans en attendre aucun : la
+ * carte graphique les prépare en parallèle pendant que l'image continue (KHR_parallel_shader_compile : Chrome, Edge…), au lieu
+ * d'un à la fois, chacun arrêtant l'image. Rend faux si le navigateur ne sait pas faire (rien n'est lancé).
+ * compile() de three ne règle pas les plans de coupe propres à chaque matière : il garde le nombre du dernier dessin. Une
+ * maille d'essai sans surface, avec autant de plans que les matières qui suivent, est donc dessinée avant chaque groupe.
+ */
+export function lancerProgrammes(renderer, scene, camera) {
+  if (!renderer.extensions.has('KHR_parallel_shader_compile')) return false;
+  const groupes = new Map(); // nombre de plans → objets
+  scene.traverse((o) => {
+    if (!(o.isMesh || o.isPoints || o.isLine) || !o.material) return;
+    const n = (renderer.localClippingEnabled && [].concat(o.material)[0].clippingPlanes?.length) || 0;
+    if (!groupes.has(n)) groupes.set(n, []);
+    groupes.get(n).push(o);
+  });
+  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
+  const essai = new THREE.Mesh(g, null), seule = new THREE.Scene(), efface = renderer.autoClear;
+  essai.frustumCulled = false; seule.add(essai);
+  renderer.autoClear = false;
+  try {
+    for (const [n, objets] of groupes) {
+      essai.material = new THREE.MeshBasicMaterial({ clippingPlanes: Array.from({ length: n }, () => new THREE.Plane()) });
+      renderer.render(seule, camera);
+      renderer.compile({ traverse(f) { objets.forEach(f); }, traverseVisible() {} }, camera, scene);
+      essai.material.dispose();
+    }
+  } finally { renderer.autoClear = efface; g.dispose(); }
+  return true;
+}
+/** Tous les programmes lancés sont-ils prêts ? (n'attend pas) */
+export const programmesPrets = (renderer) => (renderer.info.programs || []).every((p) => p.isReady());
+
 /** Rendu de préparation de scene par renderer (caméra camera), sur le pixel du coin : rien ne change à l'écran. */
 export function prechauffer(renderer, scene, camera) {
+  lancerProgrammes(renderer, scene, camera);
   const objets = [], matieres = [];
   scene.traverse((o) => {
     objets.push([o, o.visible, o.frustumCulled]);
