@@ -51,9 +51,9 @@ const IDEES = {
     [0.47, 'Les thrust bearings (roulements) les séparent', 'Les billes roulent, pas le tube.'],
   ],
   eau: [
-    ['L\'eau de la pompe descend dans les rods (tiges)', 'Suis la goutte : elle doit traverser la tête.'],
-    [0.2, 'Le landing shoulder (épaulement) barre la route à l\'eau', 'Posé sur sa bague, il ferme le tour de la tête.'],
-    [GOUTTE.entre, 'L\'eau traverse la tête, puis descend entre les tubes', 'C\'est son seul chemin vers la bit (couronne).'],
+    ['L\'eau descend dans les rods (tiges)', 'Suis la goutte : elle doit traverser la tête.'],
+    [0.2, 'Le landing shoulder (épaulement) l\'arrête', 'Posé sur sa bague, il ferme le tour de la tête.'],
+    [GOUTTE.entre, 'Elle traverse la tête, puis descend entre les tubes', 'C\'est son seul chemin vers la bit (couronne).'],
   ],
   ecart: [
     ['Un petit gap (écart) laisse sortir l\'eau au fond', 'Trop petit, la bit (couronne) chauffe ; trop grand, le core est lavé.'],
@@ -322,7 +322,8 @@ void main() {
   }
   // l'anneau se lit en volume : plus sombre là où il fuit le regard et quand on en voit le dedans
   c *= vF > 0.0 ? mix(0.72, 1.0, smoothstep(0.0, 0.6, vF)) : 0.5;
-  a *= vB.z * mix(0.5 * cerne, 1.0, plein) * smoothstep(0.02, 0.2, abs(vF));
+  // (signe : seul celui qui fait face à la caméra ; vus par la tranche ou de dos, à travers le verre, les autres laissaient des éclats noirs)
+  a *= vB.z * mix(0.5 * cerne, 1.0, plein) * (vB.x > 0.5 ? smoothstep(0.3, 0.55, vF) : smoothstep(0.02, 0.2, abs(vF)));
   if (a < 0.01) discard;
   gl_FragColor = vec4(mix(vec3(0.07, 0.05, 0.04), c, plein), a);
 }`,
