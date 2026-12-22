@@ -34,7 +34,25 @@ export const COULEURS_EAU = {
   bleuDense: new THREE.Color(0x2448e8), // eau arrêtée et tassée contre un passage fermé (soupape, bille) : plus soutenu et
   // plus opaque (un bleu plus foncé disparaîtrait sur l'acier noir)
   bleuBord: new THREE.Color(0x061a3d), // liseré sombre autour des chevrons
+  // eau vue dans son épaisseur (demande de François, 2026-12-21 : « améliore animation de l'eau ») : claire où elle est
+  // mince, profonde où elle est épaisse (valeurs non validées, à l'œil)
+  bleuClair: new THREE.Color(0x2f9be8),
+  bleuProfond: new THREE.Color(0x0b46a8),
 };
+
+/** Front lumineux : il fait tout le trajet en BOUCLE_EAU périodes (20 × 0,3 s = 6 s), puis recommence. */
+export const BOUCLE_EAU = 20;
+/** Bruit doux partagé par les programmes de l'eau (traînées qui ne se répètent pas à vue d'œil) : périodique le long de y
+ *  (py cases), parce que uT revient à 0 tous les 2000 uPeriode. */
+export const GLSL_EAU = `
+float hacheE(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float bruitE(vec2 p, float py) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float y0 = mod(i.y, py), y1 = mod(i.y + 1.0, py);
+  return mix(mix(hacheE(vec2(i.x, y0)), hacheE(vec2(i.x + 1.0, y0)), f.x), mix(hacheE(vec2(i.x, y1)), hacheE(vec2(i.x + 1.0, y1)), f.x), f.y);
+}
+`;
 
 /**
  * Matière de l'eau. Réglages (valeurs non validées, réglées à l'œil) : periode (s entre deux traînées d'une même file),

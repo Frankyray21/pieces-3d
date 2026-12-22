@@ -1121,7 +1121,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (!chargementTete) {
       chargementTete = import('./tete-carottier.js').then(async (mod) => {
         if (detruit) return null;
-        TT = mod.creerTete({ serie });
+        TT = mod.creerTete({ serie, basse: qualite?.niveau === 'basse' });
         groupeTete.add(TT.groupe);
         TT.scene.add(groupeTete);
         // nom, puis (pièce qui bouge) une flèche et un mot : « monte », « s'ouvrent »…
