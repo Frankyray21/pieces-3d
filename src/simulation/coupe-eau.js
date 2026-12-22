@@ -27,7 +27,7 @@ const N_PASSAGES = PASSAGES.n, DEMI_PASSAGE = PASSAGES.demi, H_PASSAGE = PASSAGE
 // pompe qui part (eau-front.js)
 const PARTAGE = { uCharge: { value: 1 }, uMonte: { value: 1e3 }, uOuvert: { value: 1 }, uVient: { value: new THREE.Vector2(1e6, -1e6) } };
 
-// Couleurs (valeurs non validées, à l'œil) : eau propre bleue ; en direct, grise claire (François, 2026-12-17) ; chargée de
+// Couleurs (valeurs non validées, à l'œil) : eau propre bleue, en direct aussi (vague 4 ; avant, grise claire : François, 2026-12-17) ; chargée de
 // boue de roc : gris-brun.
 export const EAU_PROPRE = COULEURS_EAU.bleu, EAU_CLAIRE = new THREE.Color(0x9fb0ba);
 export const EAU_SALE = new THREE.Color(0x8a6a48), EAU_SALE_VIVE = new THREE.Color(0xbf9d70);

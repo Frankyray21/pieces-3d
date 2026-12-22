@@ -2505,7 +2505,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const xTrou = xVueC - carottier.position.x, demiVue = _v.set(xVueC, 0, 0).applyMatrix4(tout.matrixWorld).distanceTo(camera.position) / camera.projectionMatrix.elements[0];
     const vient = frontEau.maj(Object.assign(departPompe(sq), { debit, opacite: fluxEau.opacite, dt: Math.min(dt, 1.5 * dtReel), saut: saut0, de: Math.max(xTrou - demiVue, trou.collet - DEPASSE - carottier.position.x), a: piston ? xBilleVide() : 0, ferme: piston }));
     const visEau = vient.force * (1 - e);
-    const bleue = true; // bleue partout, en direct et le long des tiges aussi (François, 2026-12-20 : comme la vidéo Fordia)
+    const bleue = true; // bleue partout, en direct aussi (vague 4 : une couleur = un sens ; avant, grise en direct : François, 2026-12-17)
     const mEau = piston ? (bleue ? eauPistonBleue : eauPiston) : bleue ? eauBleue : eau;
     for (const m of [eau, eauPiston, eauBleue, eauPistonBleue]) m.visible = m === mEau && visEau > 0.004;
     eauBleueSur.visible = false; // (l'eau ne passe plus par-dessus l'acier ni la matrice : coupe-jets.js)
