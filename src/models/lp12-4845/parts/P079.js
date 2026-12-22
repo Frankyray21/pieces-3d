@@ -38,6 +38,10 @@ import { CAPOT } from './P047.js';
 import { BATT, SORTIES } from './P213.js';
 import { MOT, e2m } from './P031.js';
 import { POSE3848 } from './P155.js';
+import { RES3848 } from './P157.js';
+
+/** Dos de la fiche du transducteur de température du réservoir hydraulique (cotes du corps ; axe +z) : bout de la branche de P077. */
+export const sonde3848 = () => POSE3848.pos.map((v, i) => v + RES3848.sonde[i] + (i === 2 ? 0.113 - RES3848.zMil : 0));
 
 const V = (p) => new THREE.Vector3(...p);
 /** Oriente un objet construit selon +y vers la direction d (vecteur). */
@@ -292,9 +296,8 @@ export default function P079(api) {
 
   // ------------------------------------------------------------ 22 / 21 / 23 — raccord, doigt de gant et transducteur au réservoir hydraulique
   {
-    const [xc, yb] = POSE3848.pos;
-    const zF = 0.862; // face extérieure de la cuve (P157 posé par P155)
-    const x = xc + 0.15, y = yb + 0.22;
+    // (dans un bossage de la face extérieure de la cuve, P157 posé par P155 ; la face avant de la cuve est à pan coupé)
+    const [x, y, zF] = sonde3848().map((v, i) => v - (i === 2 ? 0.113 : 0));
     api.part('22', at(group(
       at(S.nut(I(1.25), 0.012, 'steel', { axis: 'z' }), [0, 0, 0.006]),
       at(cyl(I(0.5), 0.012, 'steel', { axis: 'z', seg: 16 }), [0, 0, -0.006]),
@@ -307,8 +310,7 @@ export default function P079(api) {
     api.part('23', at(group(
       at(S.nut(0.022, 0.01, 'steel', { axis: 'z' }), [0, 0, 0.039]),
       at(lathe([[0, 0], [0.011, 0], [0.011, 0.04], [0.009, 0.045], [0, 0.045]], 'steel', { axis: 'z', seg: 18 }), [0, 0, 0.044]),
-      box(0.018, 0.016, 0.026, 'black', { r: 0.003, pos: [0, 0, 0.1] }),
-      S.cable([[0, 0, 0.113], [0, 0.02, 0.14], [-0.05, 0.08, 0.15]], 0.003),
+      box(0.018, 0.016, 0.026, 'black', { r: 0.003, pos: [0, 0, 0.1] }), // (fiche : le raccord de gaine 19 de P077 s'y visse)
     ), [x, y, zF]), [0, 0, 0.32]);
   }
 

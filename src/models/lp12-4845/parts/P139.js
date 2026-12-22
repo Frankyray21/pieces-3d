@@ -60,7 +60,7 @@ export default function P139(api) {
   // 2 — groupe de filtration portatif 1013413 : moteur, bloc de pompe, cuve de filtre, boyaux, lance.
   {
     const g = group();
-    // Moteur à courant continu : carcasse noire, flasques, borne rouge et capuchon sur le dessus.
+    // Moteur à courant continu : carcasse noire, flasques, borne rouge et capuchon sur le dessus (fils et protège-bornes : P077).
     const L = xm[1] - xm[0];
     g.add(at(lathe([[0, 0], [0.04, 0], [0.045, 0.006], [0.045, L - 0.03], [0.042, L - 0.02], [0.03, L], [0, L]], 'black', { axis: 'x', seg: 24 }), [xm[0], yc, z0]));
     g.add(at(S.ring(0.0465, 0.04, 0.012, 'darkSteel', { axis: 'x', seg: 24 }), [xm[0] + 0.012, yc, z0]));
@@ -69,7 +69,6 @@ export default function P139(api) {
     g.add(box(0.05, 0.022, 0.036, 'black', { r: 0.004, pos: [xm[0] + 0.07, yc + 0.052, z0] }));
     g.add(at(cyl(0.008, 0.018, 'red', { axis: 'y', seg: 14 }), [xm[0] + 0.06, yc + 0.07, z0 + 0.006]));
     g.add(at(cyl(0.005, 0.014, 'zinc', { axis: 'y', seg: 10 }), [xm[0] + 0.085, yc + 0.07, z0 - 0.008]));
-    g.add(S.cable([[xm[0] + 0.06, yc + 0.078, z0 + 0.006], [xm[0] + 0.03, yc + 0.11, z0 + 0.03], [xm[0] + 0.12, yc + 0.03, z0 + 0.06], [xm[0] + 0.2, ys + 0.02, z0 + 0.07]], 0.004, { material: 'red' }));
     // Bloc de pompe (fonte d'alu) à pieds sur la tablette, carter d'engrenages côté moteur.
     const xc = (xb[0] + xb[1]) / 2;
     g.add(box(xb[1] - xb[0], 0.09, 0.09, 'castAlu', { r: 0.008, pos: [xc, yc, z0] }));
