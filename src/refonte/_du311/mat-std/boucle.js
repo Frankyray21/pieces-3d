@@ -48,11 +48,12 @@ export function P106(api, { ensemble: e = false } = {}) {
 }
 
 // ---------------------------------------------------------------- boucle de boyaux (P104)
-const DZ = 0.083, XM104 = 0.3165;
+export const DZ = 0.083, XM104 = 0.3165;
 /** Chemin commun des boyaux et des câbles, plan (Z, Y) du repère de P104 ; dX écarte en montant (la boucle passe devant la tête). */
 export const CHEMIN = [[0.0375, -0.06], [0.0125, 0.5], [0.028, 1.032], [-0.03, 1.375], [-0.16, 1.506], [-0.325, 1.53], [-0.5076, 1.5], [-0.57, 1.45], [-0.643, 1.371], [-0.665, 1.335]];
-const dX = (y) => 0.068 * Math.min(1, Math.max(0, (y - 0.1) / 0.9));
-const TROUS = [[-0.103, 0.007], [-0.078, 0.0095], [-0.052, 0.0075], [-0.019, 0.0135], [0.019, 0.0135], [0.054, 0.0095], [0.083, 0.0095]];
+export const dX = (y) => 0.068 * Math.min(1, Math.max(0, (y - 0.1) / 0.9));
+/** Sept passages : deux boyaux n° 6, trois n° 8, deux n° 12, au rayon extérieur des boyaux posés par avance-std. */
+export const TROUS = [[-0.103, 0.0092], [-0.078, 0.0102], [-0.052, 0.0092], [-0.019, 0.0152], [0.019, 0.0152], [0.054, 0.0102], [0.083, 0.0102]];
 /** Entretoise en deux demi-barres : longueur selon X, boyaux selon Y, joint dans le plan z = 0. */
 function entretoise(e, L = 0.285) {
   const q = [], cb = 0.1285, tr = [[-cb, 0.0066], ...TROUS, [cb, 0.0066]], n = e ? 4 : 10;
