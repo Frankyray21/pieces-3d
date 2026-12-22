@@ -32,6 +32,7 @@
 // en la tournant dans le sens positif autour de l'axe qui sort du tube vers la tête (vu du bout de la lance, dans le
 // sens inverse des aiguilles d'une montre).
 import * as THREE from 'three';
+import { Y_HANCHE, PORT, mainPortage, autourDuTube } from './portage-hanche.js';
 import { creerCles, tourManche, Y_MANCHE, DIR_SABOT } from './cles-tube.js';
 import { R as R_CLE, APPROCHE, LEVE } from '../models/cle-a-tube/index.js';
 
@@ -147,7 +148,7 @@ const K_PLAT = 0.1, K_COULE = 0.6, K_DRESSE = 0.75;
 // à sa place. Avancement s : −1 couché à sa place d'attente, −0,5 à la hanche devant elle, 0 à la hanche devant le
 // coffre (C_HANCHE_TABLE), 1 basculé (lance au plancher, haut devant l'encoche), 2 enfilé, 3 lance sur la caisse,
 // 4 posé dans la bracket. Valeurs non validées (essais : dessin.cjs, contre le décor).
-export const C_HANCHE_TABLE = new THREE.Vector3(-5.95, 1.15, -0.92); // centre du tube à la hanche, avant la bascule
+export const C_HANCHE_TABLE = new THREE.Vector3(-5.95, Y_HANCHE, -0.92); // centre du tube à la hanche, avant la bascule
 const CAP_BASCULE = 40 * Math.PI / 180; // tube basculé, vu de dessus : de +x vers −z (le haut vers le creux)
 const E_AV = 0.08, E_DANS = 0.3; // bout avant devant l'encoche, puis enfilé au-delà
 const S_LEVE = 2.3; // de s = 2 à S_LEVE, le tube repose (plancher et Y) : l'aide-foreur va de son milieu à la lance
@@ -613,9 +614,6 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
     }
     return out;
   }
-  // prises du tube porté à la hanche (comme PRISE_H de stm-1500.js) : [avance devant le bassin (m), poignet tourné vers
-  // le corps (rad)] de la main côté tube, puis de l'autre ; valeurs non validées
-  const PRISE_HV = [[-0.06, 0.35], [0.06, 1.3]]; // (vague 6b : épaules d'équerre ; avant : [0,02 ; 0,35], [0,17 ; 0,9])
   /** Part des prises de la hanche (0 : prises de la bascule ou de la place d'attente, 1 : à la hanche) à l'avancement s. */
   const kHanche = (s) => (s >= 0 ? 1 - lisse(s / 0.6) : s >= -0.5 ? 1 : 1 - lisse((-0.55 - s) / 0.35));
   // fin du vidage par bascule (V.retour0 → V.pose2, même chemin à l'envers) : instants, en parts de cette durée
@@ -1056,7 +1054,7 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
    */
   const _penche = { penche: 0, plie: 0 };
   function poser(tv, pl, run, tube, tete) {
-    for (const m of mains) { m.poids = 0; m.serre = 1; m.recul = 0.075; m.axe.copy(X); }
+    for (const m of mains) { m.poids = 0; m.serre = 1; m.part = 0; m.recul = 0.075; m.axe.copy(X); }
     for (const m of marteau) poserMobile(m, _m.identity());
     morceaux(run); nRunVu = run; ecrireBloc(run);
     const pl0 = pl || _f.set(-5.28, 1.125, -1.86);
@@ -1147,21 +1145,23 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
       const sP = tv < r2 + 0.6 ? Math.max(sb, S_LEVE) : Math.min(sb, 2);
       poseBascule(sP, _o3, _qt2, _hb);
       const ouvre = 0.075 + 0.05 * (tv < r2 + 0.6 ? lisse((tv - r2) / 0.3) : lisse((tv - V.pose2) / 0.4));
-      // tube à la hanche droite (fin de la bascule, marche jusqu'à sa place) : prises du portage (PRISE_HV), la droite
+      // tube à la hanche droite (fin de la bascule, marche jusqu'à sa place) : prises du portage (mainPortage), la droite
       // près du centre de gravité, la gauche devant le ventre ; elles glissent le long du tube depuis celles de la bascule
       const kH = tv < r2 + 0.6 ? 0 : kHanche(sP);
       const leve = 0.1 * lisse((tv - V.lache2) / 0.6); // mains lâchées : elles remontent avant de partir (hors du tube)
       _fw.set(Math.sin(_corps.cap), 0, Math.cos(_corps.cap)); _dr.set(-_fw.z, 0, _fw.x); // devant, à droite (côté tube)
       let serreG = 1;
       for (let i = 0; i < 2; i++) {
-        const [av, inc] = PRISE_HV[i === 1 ? 0 : 1];
+        const av = (i === 1 ? PORT.cote : PORT.devant).av; // (prises du portage, portage-hanche.js)
         const dB = _wq2.subVectors(_hb[i], _Lb).dot(_ub);
         const dH = Math.max(0.1, Math.min(longueur - 0.1, _wq2.copy(_corps.p).addScaledVector(_fw, av).sub(_Lb).dot(_ub)));
         _A1.copy(_Lb).addScaledVector(_ub, dH); // prise à la hanche, poignet au-dessus, un peu vers le corps
-        _A2.copy(_A1).addScaledVector(_wq2.set(0, Math.cos(inc), 0).addScaledVector(_dr, -Math.sin(inc)), ouvre);
+        _pH.point.copy(_A1); _pH.axe.copy(_ub); mainPortage(i === 1, _pH, _dr, _fw, _A2, ouvre);
+        _A4.copy(_A1); // (point tenu à la hanche)
         _A1.copy(_Lb).addScaledVector(_ub, mix(dB, dH, kH));
         _wq.subVectors(_ch, _A1); _wq.addScaledVector(_ub, -_wq.dot(_ub)).normalize(); // (poignet vers la poitrine)
-        _A3.copy(_A1).addScaledVector(_wq, ouvre).lerp(_A2, kH);
+        _wq2.copy(_A1).addScaledVector(_wq, ouvre); _A3.copy(_A2);
+        if (kH > 0) { _A3.sub(_A4).add(_A1); autourDuTube(_wq2, _A1, _A3, _A1, _ub, _dr, kH); } else _A3.copy(_wq2);
         _A1.y += leve; _A3.y += leve;
         if (affine && i === 0 && tv >= r2 && tv < r3) { // (affine) la main gauche reste sur le tube posé et court le long
           // du tube, de la lance vers le milieu, pendant qu'il marche (paume dessus) ; valeur non validée
@@ -1175,6 +1175,7 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
           continue;
         }
         tenir(i, _A1, _ub, ouvre, affine && i === 0 && tv >= r3 && tv < r3 + 0.3 ? 1 : w, _A3);
+        if (kH > 0) { const m = mains[i]; (m.doigts || (m.doigts = new THREE.Vector3())).copy(_pH.doigts); m.biais = _pH.biais; m.part = kH; }
       }
       mains[0].serre = mains[1].serre = 1 - (ouvre - 0.075) / 0.05;
       if (affine && tv >= r2 && tv < r3) mains[0].serre = serreG;
@@ -1371,6 +1372,7 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
     }
     return { mains, regard, penche: _penche.penche, plie: _penche.plie };
   }
+  const _pH = { point: new THREE.Vector3(), axe: new THREE.Vector3() };
   const _qt2 = new THREE.Quaternion(), _hb = [new THREE.Vector3(), new THREE.Vector3()], _hb2 = [new THREE.Vector3(), new THREE.Vector3()], _hb3 = [new THREE.Vector3(), new THREE.Vector3()], _A4 = new THREE.Vector3();
   const _A1 = new THREE.Vector3(), _A2 = new THREE.Vector3(), _A3 = new THREE.Vector3(), _c2 = new THREE.Vector3(), _a2 = new THREE.Vector3(), _ch = new THREE.Vector3(), _wq = new THREE.Vector3(), _wq2 = new THREE.Vector3(), _g2 = new THREE.Vector3();
   let nRunVu = null;
