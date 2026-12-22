@@ -86,7 +86,7 @@ export const SONS = {
   },
   // la carotte casse : quelques éclats secs, très serrés, un coup sourd, puis des grains qui retombent
   craque(E) {
-    for (const [de, f, v] of [[0, 1500, 0.8], [0.009, 2300, 0.55], [0.021, 1150, 1], [0.034, 1900, 0.4]]) {
+    for (const [de, f, v] of [[0, 1350, 1], [0.009, 2300, 0.55], [0.021, 1150, 0.8], [0.034, 1900, 0.4]]) {
       E.souffle(de, 'bandpass', f, 0.8, 1.15 * v, 0.0055, { m: 0.0015 });
       E.note(de, 0.42 * f, 0.17 * v, 0.007, { m: 0.0015 });
     }
@@ -100,7 +100,7 @@ export const SONS = {
     E.note(0, 330, 0.18, 0.032, { f2: 210, m: 0.007 });
     E.souffle(0, 'lowpass', 700, 0.8, 0.24, 0.018, { m: 0.006 });
     E.note(0.015, 470, 0.09, 0.045, { f2: 285, m: 0.018, type: 'triangle' }); // il frotte et s'écrase
-    E.souffle(0, 'bandpass', 2400, 1.2, 0.68, 0.062, { f2: 330, T: 0.24, m: 0.012 });
+    E.souffle(0, 'bandpass', 2400, 1.2, 0.6, 0.085, { f2: 330, T: 0.3, m: 0.012 });
   },
   // la bille force sa bague et passe : « pop », la note monte comme un bouchon qui saute ; un peu d'eau la suit
   pop(E) {
