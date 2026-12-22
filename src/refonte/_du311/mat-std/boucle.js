@@ -118,6 +118,7 @@ export function P104(api, { ensemble: e = false } = {}) {
   // ---- 7 tuyauterie d'air P106, tenue par le collier 2 et la biellette 1
   p2(api, '7', poser(api, 'P106', POS106, null, { ensemble: e }), [0.1, -0.12, 0.08]);
   const v = (q) => q.map((a, i) => a + POS106[i]); prises.airHaut = prise(v([0, HC, 0]), [0, 1, 0]); prises.airBas = prise(v([-0.619, -0.0619, 0]), [0, -1, 0]);
+  { const y2 = 0.0455 + D[8] * 0.6 + 0.049, y9 = 0.0435 + D[6] * 0.6 + 0.042, w4 = [-0.927, 0, 0.375]; prises.eau = prise(v([-0.343 - D[8] * 0.7, y2, 0]), [-1, 0, 0]); prises.graisse = prise(v(avance([-0.13, y9, 0], V(w4).normalize().toArray(), 0.09 + D[6] * 0.7)), w4); } // clapets de P106 : eau 1/2 po, graisse 1/4 po
   const xc = 0.40, aa = 0.33, rc = 0.0306, u = [0, Math.cos(aa), -Math.sin(aa)], ce = avance([xc, POS106[1], POS106[2]], u, rc + 0.0625);
   p('2', ori(collierBoyau(rc, e), [xc, POS106[1], POS106[2]], [1, 0, 0], u), [0, -0.06, 0.08]);
   const ly = 0.012 - ce[1]; p('1', T(G(biellette(ly, 0.03)), [xc, ce[1], zf + 0.0034], [0, 0, PI / 2]), [0, 0, 0.07]);
