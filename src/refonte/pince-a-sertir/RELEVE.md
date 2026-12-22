@@ -9,5 +9,7 @@
   visserie M10 et M8, empreintes de 8, 12 et 16 mm.
 - **Mécanisme** : mâchoires 10°, poignées 55°, 1 040 mm hors tout ouvert (la page P02 écrit 1 057 mm, ancien contour des manchons), jours 27, 26 et 25 mm.
 - **Non modélisé (illisible)** : chiffres frappés, réglage du boulon, trou d'accrochage des manchons.
-- **Ronde 2** : fût du bras et tête d'un seul forgeage, collerette au départ du tube, coins de tête arrondis, petite visserie ;
+- **Ronde 2** : fût du bras et tête d'un seul forgeage, coins de tête arrondis, petite visserie ;
   noir de forge mat, rouge moins vif, crasse aux joints et dans le trou de serrure.
+- **Tour t2** : plus de collerette : le fût forgé a la section du bras, un joint mince les sépare à 236 mm (gros plan) ; bossages des
+  manchons plus creusés ; laque lisse, noir satiné uni. Chiffres des têtes : illisibles, non modélisés.
