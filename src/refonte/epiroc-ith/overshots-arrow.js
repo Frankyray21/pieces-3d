@@ -129,7 +129,7 @@ function cable(xo, x1, x2) {
   return out;
 }
 /** Émerillon : dessus du corps (barre ou corps d'émerillon) à X (mm). Renvoie les pièces à leur place et le bout. */
-function emerillon(X, { oeil = 'olive', collier = oeil, ecrous = 'usine', manchon = 'cuivre' } = {}) {
+function emerillon(X, { oeil = 'olive', collier = oeil, ecrous = 'acier', manchon = 'cuivre' } = {}) {
   const { r } = EM, hx = X + EM.collier + 0.4, sommet = hx + EM.tete, xo = hx + 19, xt = hx - 68;
   const dome = Array.from({ length: 12 }, (_, i) => { const a = (i / 11) * (PI / 2) * 0.985; return [hx + 22 + 16 * Math.sin(a), r * Math.cos(a)]; });
   const bolt = fondre(
@@ -137,7 +137,7 @@ function emerillon(X, { oeil = 'olive', collier = oeil, ecrous = 'usine', mancho
     barre((xt) * MM, (hx + 0.5) * MM, 5.75 * MM, oeil), tour(mm([[hx - 34, 5.7], [hx - 33, 6.3], [hx + 0.4, 6.3], [hx + 0.4, 5.7]]), oeil, { creux: true, seg: 40 }),
     filet((xt + 1) * MM, (hx - 33) * MM, 6.35 * MM, { pas: 1.27 * MM, prof: 0.62 * MM, forme: 'v', m: 'filetHuile', seg: 36 }));
   const bas = X - 20, col = fondre(
-    percePlat(mm([[X, 14.4], [X + 0.9, r], [X + 12.4, r], [X + 14, r - 1.6]]), mm([[X, 6.7], [X + 14, 6.7]]), [], [0, 1, 2, 3, 4, 5].map((i) => ({ a: (i * PI) / 3, d: 14.4 * MM })), collier),
+    percePlat(mm([[X, 14.4], [X + 0.9, r], [X + 12.4, r], [X + 14, r - 1.6]]), mm([[X, 6.7], [X + 14, 6.7]]), [], [0, 1, 2, 3, 4, 5].map((i) => ({ a: (i * PI) / 3, d: 15.9 * Math.cos((5 * PI) / 36) * MM })), collier),
     tour(mm([[bas, 11.4], [bas + 1.2, 12.5], [X - 3.4, 12.5], [X - 2.4, 11.6], [X + 0.1, 11.6], [X + 0.1, 6.7], [bas, 6.7]]), collier, { creux: true }),
     filet((bas + 1) * MM, (X - 3) * MM, 13.3 * MM, { pas: 2 * MM, prof: 0.85 * MM, forme: 'v' }));
   const roul = butee((bas - 9.2) * MM, (bas - 0.2) * MM, 11.4 * MM, 6.6 * MM);
@@ -180,10 +180,11 @@ const NEZ = [[0, 1.6], [1, 2.8], [29.4, 16.4], [31, 17], [35, 17], [36, 15.7], [
 /** Partie commune : nez, col fendu, carré à angles ronds, départ de tige ; de 0 à xf. */
 function basCorps(k, xf, { rp, rb, m }) {
   const q = k * MM, [px, py] = PIVOT;
-  return masse([...NEZ, [xf, TIGE]].map(([x, r]) => [x * q, r * q]), {
+  const ame = tour([[244.3 * q, 6.6 * q], [244.3 * q, 17 * q], [(xf + 4) * q, 17 * q], [(xf + 4) * q, 6.6 * q]], m, { creux: true, seg: 24 }); // âme cachée : pas de jour aux raccords de facettes
+  return fondre(ame, masse([...NEZ, [xf + 0.5, TIGE]].map(([x, r]) => [x * q, r * q]), {
     plats: CARRE.map((p) => ({ ...p, x0: 76.5 * q })), fente: { x0: 47 * q, x1: 244 * q, h: 5.35 * q },
     trous: [{ x: 177 * q, y: 0, rx: 15.5 * q, ry: 12 * q }, { x: px * q, y: py * q, rx: rp * 1.02 }, { x: px * q, y: -py * q, rx: rp * 1.02 }, { x: 209 * q, y: 0, rx: rb * 1.02 }],
-  }, m);
+  }, m));
 }
 /** Corps de surface : tige qui finit en chape autour du corps de pivot (axe de chape selon Y, cran de verrouillage au fond). */
 function corpsSurface(k, { rp, rb, rc, m }) {
@@ -191,7 +192,7 @@ function corpsSurface(k, { rp, rb, rc, m }) {
   const arr = [1, -1].map((s) => ({ contour: [...Array.from({ length: 15 }, (_, i) => { const a = (i / 14) * (PI / 2); return [xc + R * Math.cos(a), s * R * Math.sin(a)]; }), [xc, s * t * 1.0001], [xc + 0.05, s * t * 1.0001], [xc + 0.05, 0]] })); // bouts arrondis des joues
   const haut = masse([[250 * q, t], [320.6 * q, t], [321.4 * q, t - 0.8 * q]], { plats: CARRE, fente: { x0: 279 * q, x1: 330 * q, h: 8.3 * q }, trous: [{ x: xc, y: 0, rx: rc * 1.02 }, ...arr] }, m);
   haut.rotation.x = PI / 2;
-  return fondre(basCorps(k, 250, { rp, rb, m }), haut, tour([[278.6 * q, 7.2 * q], [279.6 * q, 7.2 * q], [279.6 * q, 6.4 * q], [278.6 * q, 6.4 * q]], m, { creux: true, seg: 32 }));
+  return fondre(basCorps(k, 250, { rp, rb, m }), haut, tour([[252 * q, 6.6 * q], [252 * q, 17 * q], [278.8 * q, 17 * q], [278.8 * q, 6.6 * q]], m, { creux: true, seg: 24 }), tour([[278.6 * q, 7.2 * q], [279.6 * q, 7.2 * q], [279.6 * q, 6.4 * q], [278.6 * q, 6.4 * q]], m, { creux: true, seg: 32 }));
 }
 /** Corps souterrain : coupelle taraudée au bout de la tige, quatre lumières d'eau sous la coupelle. */
 function corpsSouterrain(k, { rp, rb, m, siege, filetR }) {
@@ -226,8 +227,8 @@ function centreur(m, { coin = true } = {}) {
 /** Outil de libération : lame plate, butée, tige et poignée moulée en T à quatre creux de doigts. Lame vers -X, centrée en X. */
 function outilT() {
   const m = OMBRE, po = [];
-  const cote = [[-52, 9], [-46, 12], [-40, 11], [-33, 6.5], [-25, 6.5], [-19, 11], [-12, 13], [12, 13], [19, 11], [25, 6.5], [33, 6.5], [40, 11], [46, 12], [52, 9]];
-  const poignee = S.extrude(mm(adoucir([...cote.map(([y, x]) => [-x, y]), [2, 56], [9, 50], [10, 0], [9, -50], [2, -56]], 4)), 11 * MM, M(m), { bevel: 1.6 * MM, holes: [mm(Array.from({ length: 20 }, (_, i) => [-1 + 4.5 * Math.cos((-i * TAU) / 20), 7 * Math.sin((-i * TAU) / 20)]))] });
+  const cote = [[-46, 12.5], [-40, 11.5], [-33, 6.5], [-25, 6.5], [-19, 11], [-12, 13], [12, 13], [19, 11], [25, 6.5], [33, 6.5], [40, 11.5], [46, 12.5]];
+  const poignee = S.extrude(mm(adoucir([...cote.map(([y, x]) => [-x, y]), [-7, 58], [8, 58], [10, 0], [8, -58], [-7, -58]], 7, 8)), 11 * MM, M(m), { bevel: 1.6 * MM, holes: [mm(Array.from({ length: 20 }, (_, i) => [-1 + 4.5 * Math.cos((-i * TAU) / 20), 7 * Math.sin((-i * TAU) / 20)]))] });
   po.push(pose(poignee, [95 * MM, 0, 0]), pose(S.extrude(mm(adoucir([[-122, -7], [-122, 4], [-119, 7], [-78, 7], [-78, -7]], 0.8)), 4.6 * MM, M(m)), [0, 0, 0]));
   po.push(barre(-80 * MM, 84 * MM, 4.6 * MM, m), pose(S.extrude(mm(adoucir([[-5.5, -11], [-5.5, 11], [5.5, 11], [5.5, -11]], 3.4)), 12 * MM, M(m)), [-76 * MM, 0, 0]));
   return fondre(po);
@@ -260,9 +261,9 @@ function surface(api, C) {
   P('vis', radial(vs, xv, t * MM - 0.0066, C.vis), { rang: 'P' });
   // --- coulisse : contre-écrou, tige à tête, tube, barre de charge
   const xe = x1 + 0.0003, He = C.ecrou[1] * MM;
-  P('ecrou', fondre(ecrou(xe, xe + He, C.ecrou[0] * MM, st * 2 * MM, 'usine')), { rang: 'A' });
+  P('ecrou', fondre(ecrou(xe, xe + He, C.ecrou[0] * MM, st * 2 * MM, 'acier')), { rang: 'A' });
   const xs = x1 - 0.031, xh = xs + C.staff * MM, ht = 12 * MM, rh = R * 0.66 * MM;
-  const xfil = xs + 0.075;
+  const xfil = xs + 0.031 + C.ecrou[1] * MM + (0.02 * k);
   P('tige', fondre(tour([[xs, 0], [xs, st * MM - 0.0022], [xs + 0.0014, st * MM - 0.0009], [xfil, st * MM - 0.0009], [xfil + 0.001, st * MM], [xh - ht - 0.002, st * MM], [xh - ht - 0.0004, st * MM + 0.0012], [xh - ht, rh - 0.0008], [xh - ht + 0.0008, rh], [xh - 0.0012, rh], [xh, rh - 0.0012], [xh, 0]], mt.tige),
     filet(xs + 0.0006, xfil, st * MM, { pas: 1.8 * MM, prof: 0.85 * MM, forme: 'v', seg: 48 })), { rang: 'A' });
   const fond = 22 * MM, bT = xh - ht - fond - 0.0004, hT = bT + C.tube * MM, rb = R * MM, ra = rh + 0.0006, rm = R * 0.74 * MM; // coulisse ouverte : tête de tige au fond du tube
@@ -302,21 +303,21 @@ const P016 = (api) => surface(api, {
   k: 0.765, barre: 16.85, rp: PIN.P14, Lp: 28.6 * MM, rb: PIN.P14, Lb: 28.6 * MM, rc: 4.6 * MM, Lc: 30 * MM, pivotL: 48, tige: 7.14, staff: 300, ecrou: [22.2, 12.3], tube: 425, long: 718,
   manchon: [20.9, 17.3, 250, 34], fenteBas: true, trousTube: [[53, 3.5], [71, 3.4, 1], [30, 5, 1]], gr: 56, chanf: [1.5, 1.5], vis: PI * 0.62,
   refs: { ...RS, axePivot: 16, axe: 17, butee: 17, rcliquet: 18, cliquet: 19, corps: 20, outil: 21 },
-  mt: { corps: 'olive', cliquet: 'usine', cran: 'inox', tige: 'acier', barre: 'acier', manchon: NUIT }, em: { oeil: 'olive', collier: 'acier', ecrous: 'zingueJaune' },
+  mt: { corps: 'olive', cliquet: 'usine', cran: 'inox', tige: 'acier', barre: 'acier', manchon: OMBRE }, em: { oeil: 'olive', collier: 'acier', ecrous: 'zingueJaune' },
 });
 // Pièces 1 à 23 identiques sur les planches 30, 47 et 51 (mêmes numéros) ; l'adaptateur P n'est monté que pour la série P.
 const NH = (api, monte) => surface(api, {
-  k: 1, monte, barre: 20.35, rp: PIN.P516, Lp: (monte ? 50.8 : 38.1) * MM, rb: PIN.P14, Lb: 31.75 * MM, rc: PIN.P716, Lc: 38.1 * MM, pivotL: 50, tige: 9.5, staff: 480, ecrou: [28.6, 13], tube: 480, long: 663.8,
+  k: 1, monte, barre: 20.35, rp: PIN.P516, Lp: (monte ? 50.8 : 38.1) * MM, rb: PIN.P14, Lb: 31.75 * MM, rc: PIN.P716, Lc: 38.1 * MM, pivotL: 50, tige: 9.5, staff: 480, ecrou: [28.6, 13], tube: 480, long: 660.6,
   manchon: [25.4, 21, 345, 58], trousTube: [[70, 3.6], [73, 3.6, 1], [38, 5, 1]], gr: 58, chanf: [9, 6.2], vis: PI * 0.62,
   refs: { ...RS, axePivot: 16, butee: 17, axe: 18, rcliquet: 19, cliquet: 20, corps: 21, outil: 22, adapt: 23 },
-  mt: { corps: NUIT, cliquet: NUIT, cran: 'acierFonce', tige: 'grisBleu', barre: 'grisBleu', manchon: OMBRE }, em: { oeil: 'grisBleu', ecrous: 'usine' },
+  mt: { corps: NUIT, cliquet: NUIT, cran: 'acierFonce', tige: 'grisBleu', barre: 'grisBleu', manchon: OMBRE }, em: { oeil: 'grisBleu', ecrous: 'acier' },
 });
 
 // ------------------------------------------------------------------ souterrain
 /** Joint de propulsion supérieur (cylindrique, gorge près du haut, lèvre) ou inférieur (bombé) entre x0 et x1. */
 const joint = (x0, x1, R, r, bombe, m) => {
   const L = x1 - x0, c = bombe
-    ? adoucir([[x0, r], [x0, R - 4.2], [x0 + L * 0.22, R - 0.9], [x0 + L * 0.5, R], [x0 + L * 0.74, R - 0.5], [x0 + L * 0.8, R - 1.5], [x1, R - 4.6], [x1, r], [x1 - 0.8, r]], 1.6, 4)
+    ? [[x0, r + 0.8], ...Array.from({ length: 17 }, (_, i) => { const t = i / 16; return [x0 + L * 0.76 * t, R - 4.4 * Math.pow(Math.abs(t < 0.6 ? (0.6 - t) / 0.6 : (t - 0.6) / 0.8), 2.3)]; }), [x0 + L * 0.79, R - 2], [x0 + L * 0.84, R - 2], [x1 - 1.4, R - 3.4], [x1, R - 4.8], [x1, r + 0.8], [x1 - 0.8, r], [x0 + 0.8, r]]
     : [[x0, r + 0.8], [x0, R - 1.6], [x0 + 1.4, R - 0.2], [x0 + L * 0.6, R], [x0 + L * 0.63, R - 0.7], [x0 + L * 0.67, R - 0.7], [x0 + L * 0.7, R], [x1 - 1.6, R - 0.3], [x1, R - 1.8], [x1, r + 0.8], [x1 - 0.8, r], [x0 + 0.8, r]];
   return fondre(tour(mm(c), m, { creux: true, seg: 96 }));
 };
@@ -344,9 +345,9 @@ function souterrain(api, C) {
     P('milieu', fondre(
       tour(mm([[cup - 15.6, rfi - 1.8], [cup - 14.6, rfi - 0.85], [y0 + 0.1, rfi - 0.85], [y0 + 0.1, alB], [cup - 6, alB], [cup - 6.2, 12.2], [cup - 15.6, 12.2]]), mt.valve, { creux: true }),
       filet((cup - 14.8) * MM, (y0 - 0.6) * MM, (rfi - 0.1) * MM, { pas: 1.6 * MM, prof: 0.72 * MM, forme: 'v' }),
-      percePlat(mm([[y0, 20], [y0 + 1.2, 21.4], [y0 + h6 - 1.2, 21.4], [y0 + h6, 20]]), mm([[y0, alB], [y0 + h6, alB]]), [], [0, 1, 2, 3, 4, 5].map((i) => ({ a: (i * PI) / 3, d: 19.6 * MM })), mt.valve),
+      percePlat(mm([[y0, 20], [y0 + 1.2, 21.4], [y0 + h6 - 1.2, 21.4], [y0 + h6, 20]]), mm([[y0, alB], [y0 + h6, alB]]), [], [0, 1, 2, 3, 4, 5].map((i) => ({ a: (i * PI) / 3, d: 21.4 * Math.cos(PI / 9) * MM })), mt.valve),
       tour(mm([[j0 - 0.1, rs - 0.15], [j0 + La + Lb + 0.8, rs - 0.15], [j0 + La + Lb + 1.4, rs - 1], [j0 + La + Lb + 17, rs - 1], [j0 + La + Lb + 18, rs - 2], [j0 + La + Lb + 18, alB], [j0 - 0.1, alB]]), mt.valve, { creux: true }),
-      filet((j0 + La + Lb + 1.6) * MM, (j0 + La + Lb + 17.4) * MM, (rs - 0.25) * MM, { pas: 1.6 * MM, prof: 0.72 * MM, forme: 'v' })), { rang: 'A' });
+      filet((j0 + La + Lb + 1.6) * MM, (j0 + La + Lb + 17.4) * MM, (rs - 0.25) * MM, { pas: 1.6 * MM, prof: 0.72 * MM, forme: 'v' })), { rang: 'A', ordre: 0.238 });
     P('jointBas', joint(j0 + 0.15, j0 + 0.15 + La, Rj, rs, true, mt.jointBas), { rang: 'A' });
     P('jointHaut', joint(j0 + La + 0.35, j0 + La + 0.35 + Lb, Rj, rs, false, mt.jointHaut), { rang: 'A' });
     const v0 = j0 + La + Lb + 0.75, v1 = v0 + C.haut; C._v1 = v1;
@@ -373,7 +374,7 @@ function souterrain(api, C) {
     if (C.rondelle) {
       const w = C.rondR, a = cup + 0.1, b = cup + C.rondelle;
       const enc = C.rondEnc ? [0, 1, 2].map((i) => lumiere((a - 1) * MM, (a + (b - a) * 0.55) * MM, (i * TAU) / 3 + 0.6, 9 * MM, w[0] * MM, 0.1 * MM)) : [];
-      P('rondelle', fondre(perce(mm([[a, w[0] - 0.4], [a + 0.4, w[0]], [b - 0.4, w[0]], [b, w[0] - 0.4]]), mm([[a, w[1]], [b, w[1]]]), enc, mt.rondelle)), { rang: 'A' });
+      P('rondelle', fondre(perce(mm([[a, w[0] - 0.4], [a + 0.4, w[0]], [b - 0.4, w[0]], [b, w[0] - 0.4]]), mm([[a, w[1]], [b, w[1]]]), enc, mt.rondelle)), { rang: 'A', ordre: C.ordreRondelle ?? null });
     }
   }
   const v = C._v1;
@@ -400,19 +401,19 @@ const P070 = (api) => souterrain(api, {
 });
 const NHU = { k: 1, rp: PIN.P516, Lp: 38.1 * MM, rb: PIN.P14, siege: 16.4, filetR: 20.5, alesage: 12.2 };
 const P079 = (api) => souterrain(api, {
-  ...NHU, Lb: 31.75 * MM, joints: [25, 22], portee: 24, jointR: 30.3, collet: 28.5, hautR: 24.6, haut: 62.1, port: 7.4, platsHaut: [PI / 4, -PI / 4, (3 * PI) / 4, (-3 * PI) / 4], platD: 21.6, platL: 48,
+  ...NHU, Lb: 31.75 * MM, joints: [25, 22], portee: 24, jointR: 30.3, collet: 28.5, hautR: 24.6, haut: 64.7, port: 7.4, platsHaut: [PI / 4, -PI / 4, (3 * PI) / 4, (-3 * PI) / 4], platD: 24.6 * Math.cos(PI / 6), platL: 48,
   refs: { ...RU, cisaille: 8, valve: 9, jointHaut: 10, jointBas: 11, bague: 12, bille: 13, butee: 14, axe: 15, rcliquet: 16, cliquet: 17, corps: 18 },
-  mt: { corps: NUIT, cliquet: 'acier', valve: NUIT, emCorps: 'olive', bague: 'noir', jointHaut: 'bleuJoint', jointBas: 'bleuJoint' }, em: { L: 89, oeil: 'olive', ecrous: 'usine', manchon: 'laiton' }, ordreBague: 0.31, ordreBille: 0.309,
+  mt: { corps: NUIT, cliquet: 'acier', valve: NUIT, emCorps: 'olive', bague: 'noir', jointHaut: 'bleuJoint', jointBas: 'bleuJoint' }, em: { L: 89, oeil: 'olive', ecrous: 'acier', manchon: 'laiton' }, ordreBague: 0.31, ordreBille: 0.309,
 });
 const P089 = (api) => souterrain(api, {
-  ...NHU, Lb: 38.1 * MM, joints: [27, 23], portee: 27, jointR: 39.1, rondelle: 3.2, rondR: [36, 27.2], rondEnc: true, collet: 32.5, hautR: 21.8, haut: 52, port: 6.6, platsHaut: [0, PI], platD: 19.2, platL: 30,
+  ...NHU, Lb: 38.1 * MM, joints: [27, 23], portee: 27, jointR: 39.1, rondelle: 3.2, rondR: [36, 27.2], rondEnc: true, ordreRondelle: 0.3085, collet: 32.5, hautR: 21.8, haut: 52, port: 6.6, platsHaut: [0, PI], platD: 21.8 * Math.cos(PI / 6), platL: 30,
   refs: { ...RU, cisaille: 8, valve: 9, jointHaut: 10, jointBas: 11, rondelle: 12, bague: 13, bille: 14, butee: 15, axe: 16, rcliquet: 17, cliquet: 18, corps: 19 },
-  mt: { corps: 'olive', cliquet: 'acier', valve: NUIT, emCorps: 'olive', bague: 'noir', rondelle: 'usine', jointHaut: 'bleuJoint', jointBas: 'bleuJoint' }, em: { L: 89, oeil: 'bruni', collier: 'acier', ecrous: 'usine' }, ordreBague: 0.31, ordreBille: 0.309,
+  mt: { corps: 'olive', cliquet: 'acier', valve: NUIT, emCorps: 'olive', bague: 'noir', rondelle: 'usine', jointHaut: 'bleuJoint', jointBas: 'bleuJoint' }, em: { L: 89, oeil: 'bruni', collier: 'acier', ecrous: 'acier' }, ordreBague: 0.307, ordreBille: 0.305,
 });
 const P091 = (api) => souterrain(api, {
-  ...NHU, Lp: 50.8 * MM, Lb: 38.1 * MM, joints: [32, 28], portee: 36, jointR: 51.7, rondelle: 6, rondR: [47, 25], collet: 30, hautR: 21.8, haut: 52, port: 6.6, platsHaut: [0, PI], platD: 19.2, platL: 30, douille: { int: 25, col: 42, fond: 4 },
+  ...NHU, Lp: 50.8 * MM, Lb: 38.1 * MM, joints: [32, 28], portee: 36, jointR: 51.7, rondelle: 6, rondR: [47, 25], collet: 30, hautR: 21.8, haut: 52, port: 6.6, platsHaut: [0, PI], platD: 21.8 * Math.cos(PI / 6), platL: 30, douille: { int: 25, col: 42, fond: 4 },
   refs: { corps: 1, cliquet: 2, centreur: 3, axe: 4, butee: 5, rcliquet: 6, bague: 7, bille: 8, rondelle: 9, jointBas: 10, jointHaut: 11, douille: 12, cisaille: 13, valve: 14, graisseur: 15, barreEm: 16, nico: 18, oeil: 19, collier: 20, roulement: 21, ecrouEm: 22 },
-  mt: { corps: 'olive', cliquet: 'acier', valve: NUIT, emCorps: 'olive', bague: 'noir', rondelle: 'acier', douille: 'usine', jointHaut: M('bleuJoint'), jointBas: M('bleuJoint') }, em: { L: 89, oeil: 'acier', ecrous: 'usine' },
+  mt: { corps: 'olive', cliquet: 'acier', valve: NUIT, emCorps: 'olive', bague: 'noir', rondelle: 'acier', douille: 'usine', jointHaut: M('bleuJoint'), jointBas: M('bleuJoint') }, em: { L: 89, oeil: 'acier', ecrous: 'acier' },
 });
 
 export default { P016, P030: (api) => NH(api, false), P047: (api) => NH(api, false), P051: (api) => NH(api, true), P070, P079, P089, P091 };
