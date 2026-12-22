@@ -163,7 +163,7 @@ function couronne(c, { m = 'noir', etiquette = false } = {}) {
 function diamants(c, ro, n) {
   const o = new THREE.OctahedronGeometry(1), P = [], N = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3();
   let s = 7; const al = () => (s = (s * 16807) % 2147483647) / 2147483647, lv = 0.0042 + c.trou * 0.03;
-  for (let i = 0; i < 420; i++) {
+  for (let i = 0; i < 300; i++) {
     const a = al() * TAU, f = (((a - 0.2) / TAU) * n % 1 + 1.5) % 1 - 0.5;
     if (Math.abs(f) * (TAU / n) * ro < lv * 0.7) continue;
     const face = al() < 0.55, r = face ? c.carotte + 0.0015 + al() * (ro - c.carotte - 0.003) : ro, x = face ? 0 : 0.002 + al() * c.trou * 0.36, t = 0.0002 + al() * 0.00025;
@@ -210,7 +210,7 @@ function tubeExterieur(c, F0, F1, { m, genre, xc }) {
 /** Raccord d'adaptation : la chambre des cliquets, entre la bague d'atterrissage et le bout du raccord de verrouillage. */
 function adaptation(c, F0, F1, xch, { m, rLatch = 0 }) { // rLatch : cliquets sortis, la chambre s'élargit au besoin sous le filet
   const [R, Ri] = c.ext, rc = Math.min(R - 0.0012, Math.max(c.JE.R + J, rLatch + 0.0003));
-  return fondre(creuxDe([...maleBas(F0, c.JE), ...bordBas(F0, R), ...bordHaut(F1, R)], [[F0 - c.JE.L, Ri + 0.0008], [F0 - c.JE.L + 0.0008, Ri], [Math.max(xch, F0 + 0.006), Ri], [Math.max(xch, F0 + 0.006) + 0.002, rc], [F1 - c.JE.L - 0.0006, rc], [F1 - c.JE.L, c.JE.R + J], ...boiteHaut(F1, c.JE, Ri).slice(2)], m, { seg: 96 }), filetBas(F0, c.JE), filetFem(F1, c.JE));
+  return fondre(creuxDe([...maleBas(F0, c.JE), ...bordBas(F0, R), ...bordHaut(F1, R)], [[F0 - c.JE.L, Ri + 0.0008], [F0 - c.JE.L + 0.0008, Ri], [Math.max(xch, F0 + 0.006), Ri], [Math.max(xch, F0 + 0.006) + 0.002, rc], [F1 - c.JE.L - 0.0006, rc], [F1 - c.JE.L, c.JE.R + J], ...boiteHaut(F1, c.JE, Ri).slice(2)], m, { seg: 80 }), filetBas(F0, c.JE), filetFem(F1, c.JE));
 }
 /** Raccord de verrouillage : bout mâle où butent les cliquets, languette d'entraînement (tang) en surface, boîte de tige en haut. */
 function verrouillage(c, F0, F1, { m, genre, languette }) {
@@ -253,7 +253,7 @@ function adaptateurTige(c, F0, L, j, { m }) {
 function boitier(c, x0, m) { // boîtier d'extracteur : cône, gorge d'arrêtoir, boîte filetée ; bout bas en x0
   const F = x0 + c.boitier, R = c.int[0], p = c.pos, ri = c.carotte + 0.0009;
   return fondre(creuxDe([[x0, R - 0.0016], [x0 + 0.0016, R], [x0 + 0.004, R], [x0 + 0.0046, R - 0.0005], [x0 + 0.0056, R - 0.0005], [x0 + 0.0062, R], ...bordHaut(F, R, 0.0005)],
-    [[x0, ri + 0.0008], [x0 + 0.0008, ri], [p.cone0, ri], [p.cone0, p.rc0], [p.cone1, p.rc1], [p.g0, p.rc1], [p.g0, p.rg], [p.g1, p.rg], [p.g1, Math.min(p.rc1, c.JI.R)], ...boiteHaut(F, c.JI, Math.min(p.rc1, c.JI.R)).slice(1)], m, { seg: 96 }), filetFem(F, c.JI));
+    [[x0, ri + 0.0008], [x0 + 0.0008, ri], [p.cone0, ri], [p.cone0, p.rc0], [p.cone1, p.rc1], [p.g0, p.rc1], [p.g0, p.rg], [p.g1, p.rg], [p.g1, Math.min(p.rc1, c.JI.R)], ...boiteHaut(F, c.JI, Math.min(p.rc1, c.JI.R)).slice(1)], m, { seg: 80 }), filetFem(F, c.JI));
 }
 /** Extracteur de carotte : bague conique fendue, dents intérieures en long ; 'crans' : créneaux par le haut (type slotted). */
 function extracteur(c, m, crans) {
