@@ -321,7 +321,11 @@ export default {
     if (!input || !box) return; // en-tête absent : rien à faire
 
     // ---------------------------------------------------------------- champ de l'en-tête
-    input.placeholder = 'Équipement, pièce, assemblage…';
+    // Téléphone : l'invite tient en entier dans le champ.
+    const etroit = window.matchMedia('(max-width: 600px)');
+    const invite = () => { input.placeholder = etroit.matches ? 'Pièce, n°…' : 'Équipement, pièce, assemblage…'; };
+    etroit.addEventListener('change', invite);
+    invite();
     input.title = 'Rechercher dans tout le catalogue (raccourci : « / » ou Ctrl+K)';
     input.setAttribute('role', 'combobox');
     input.setAttribute('aria-autocomplete', 'list');
