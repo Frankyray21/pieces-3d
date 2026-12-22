@@ -630,7 +630,8 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       // les tiges et le tube extérieur montent (orange) ; le ressort écrasé, le tube appuyé sur la couronne, ils tirent sur elle (effort)
       const appui = entre(k, COUPS.fond + 0.0022, COUPS.fond + 0.005) * (1 - entre(k, COUPS.casse, 0.068)), x = r.centre, y = (G.otI + G.otO) / 2;
       const a = appui || entre(k, 0.004, 0.012) * (1 - entre(k, COUPS.fond - 0.0015, COUPS.fond)) + entre(k, 0.068, 0.072) * (1 - entre(k, 0.09, 0.097));
-      for (const dx of [-0.085, 0.045]) deux(x + (dx + 0.03) * K, y, x + (dx - 0.03) * K, y, appui ? EFFORT : BOUGE, { a, devant: 0.4 * D, gros: 1.1 });
+      deux(x - 0.055 * K, y, x - 0.115 * K, y, appui ? EFFORT : BOUGE, { a, devant: 0.4 * D, gros: 1.1 }); // (à gauche ; à droite, la carotte retient)
+      if (k > COUPS.fond) deux(x + 0.075 * K, y, x + 0.015 * K, y, appui ? EFFORT : BOUGE, { a, devant: 0.4 * D, gros: 1.1 });
       // elles tirent la broche et son écrou vers le haut ; la carotte, prise dans le roc, RETIENT le tube : entre les deux, le
       // ressort s'écrase, de plus en plus fort (deux flèches qui s'éloignent de lui : personne ne pousse sur la carotte)
       const s = etendue('ressort'), e = etendue('ecrou'), c = etendue('carotte'), w = entre(k, 0.03, COUPS.fond), f = entre(w, 0.03, 0.25) * (1 - entre(k, COUPS.fond, COUPS.fond + 0.0008));
@@ -651,10 +652,10 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
         frappe('accroche', k, COUPS.accroche, 0.0018, c.x1 - 0.004 * K, 0.2 * D, { fixe: true });
       }
     } else if (plan === 'verrous') {
-      const d = etendue('douille'), v = verrous();
+      const b = etendue('baseLance'), v = verrous();
       const w = entre(k, 0.36, 0.378);
-      // le câble tire la lance et sa douille, de plus en plus fort (flèche sur la douille : la lance et ses crochets restent dégagés)
-      if (d) fleche(d.x1 - 0.004 * K, 0, d.x1 - (0.034 + 0.03 * w) * K, 0, 1, k < COUPS.libre ? EFFORT : BOUGE, { a: 1, devant: 1.2 * D, gros: 1.1 + 0.8 * w });
+      // le câble tire la lance et sa douille, de plus en plus fort (flèche sur la base de lance : les crochets restent dégagés)
+      if (b) fleche(b.x1 - 0.002 * K, 0, b.x1 - (0.034 + 0.014 * w) * K, 0, 1, k < COUPS.libre ? EFFORT : BOUGE, { a: 1, devant: 1.2 * D, gros: 1.1 + 0.8 * w });
       if (v) for (const s of [1, -1]) fleche(v.x0 + 0.012 * K, 0.78 * D, v.x0 + 0.012 * K, 0.46 * D, s, BOUGE, { a: entre(k, 0.37, 0.374) * (1 - entre(k, COUPS.libre - 0.002, COUPS.libre)), devant: D, gros: 1.15, fixe: true });
       auxVerrous('libre', k, COUPS.libre, 0.006, { force: 0.35 }); // rentrés : plus rien ne retient la tête
     } else if (plan === 'pompage' || plan === 'arrive') {
