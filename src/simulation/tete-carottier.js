@@ -1114,7 +1114,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     },
     etiquettes,
     sousTitre: `Tête Excore ${P.taille} du catalogue (Epiroc, ${P.pages}) · coupe · proportions réelles · double-clic sur une pièce : voir dedans`,
-    environnement,
+    environnement, studio: reel.studio, // (studio : reflets refaits si la carte graphique est rendue, coupe.js)
     preparer,
     maj(e, dt, dtReel) { cote(0, 1, cle.position.y / Y_CLE); return maj(e, dt, dtReel); }, // (mouvements mesurés sans le tour de la vue)
     /** Trajet de l'eau (eau-tete.js) : etapes [{ id, nom, en, x, r, tau }] (x, r : repère de la tête, objet eau.repere),
