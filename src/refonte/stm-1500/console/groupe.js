@@ -3,7 +3,7 @@
 // +Z : côté refroidisseurs ; −Z : porte et coffret électrique.
 import * as THREE from 'three';
 import * as S from '../../../viewer/shapes.js';
-import { PI, fondre, pose, base, vers, six, droit, coude, bouchon, orifice, encre, txt, sigle, plaque, arrondi, conges, boulon, rondelle, ecrou, ecrouFrein, visCreuse, etrier, repete, imprime, bobine, ficheDin, rond, cadre, BLOC_ALU, LAITON, URETHANE, COFFRET, BOITE, POMPE, VOYANT, coupleur, rJic, LJic } from './outils.js';
+import { PI, fondre, pose, base, vers, six, droit, coude, bouchon, orifice, encre, txt, sigle, plaque, arrondi, conges, boulon, rondelle, ecrou, ecrouFrein, visCreuse, etrier, repete, imprime, bobine, ficheDin, rond, cadre, BLOC_ALU, LAITON, URETHANE, COFFRET, BOITE, POMPE, VOYANT } from './outils.js';
 import { Y0 } from './reservoir.js';
 import { AXE } from './moteur.js';
 const { at, box, cyl, lathe, extrude, group, ring } = S;
@@ -86,16 +86,13 @@ function chassis() {
     g.push(at(extrude([[-L, 0.055], [-L + 0.055, 0], [L - 0.055, 0], [L, 0.055]], 0.05, R), [0, 0, s * 0.53]));
     g.push(S.weld([[-L, 0.055, s * 0.5555], [L, 0.055, s * 0.5555]], 0.005, R));
     // Oreilles de halage relevées aux quatre coins.
-    for (const e of [-1, 1]) { const o = extrude(conges([[0, -0.1], [0.055, -0.1], [0.135, -0.055], [0.15, 0], [0.135, 0.055], [0.055, 0.1], [0, 0.1]], 0.045, 5), 0.016, R, { holes: [[0.095, 0, 0.027]] }); g.push(at(pose(o, [0, 0, 0], [-PI / 2, 0, 0]), [e * (L - 0.01), 0.052, s * 0.4], [0, e > 0 ? 0 : PI, 0.27 * 1])); }
+    for (const e of [-1, 1]) { const o = extrude(conges([[0, -0.1], [0.055, -0.1], [0.135, -0.055], [0.15, 0], [0.135, 0.055], [0.055, 0.1], [0, 0.1]], 0.045, 5), 0.016, R, { holes: [[0.095, 0, 0.027]] }); g.push(at(group(pose(o, [0, 0, 0], [-PI / 2, 0, 0])), [e * (L - 0.01), 0.052, s * 0.4], [0, e > 0 ? 0 : PI, 0.27])); }
     // Montants, lisse du haut, montant du milieu.
     for (const e of [-1, 1]) g.push(tubeY(e * X, 0.145, 1.385, s * Zp));
     g.push(tubeY(-0.085, 0.145, 1.36, s * Zp, 0.05), tubeX(-1.09, 1.09, 1.38, s * Zp, 0.05, 0.054));
     // Goussets de levage : plaque, oreille du dessus (rentrante) et oreille du bout.
     for (const e of [-1, 1]) {
-      const c = [];
-      for (let i = 0; i <= 8; i++) { const t = PI / 2 + (i / 8) * PI / 2; c.push([1.0 - 0.115 + 0.15 * Math.cos(t + PI / 2 * 0) * -1 - 0.0, 1.355 - 0.15 + 0.15 * Math.sin(t)]); }
       const cont = [[0.85, 1.355], [0.89, 1.355], [0.985, 1.335], [1.03, 1.28], [1.036, 1.17], [1.09, 1.17], [1.09, 1.405], [0.85, 1.405]];
-      void c;
       const pl = (o) => at(o, [0, 0, s * (Zp + 0.033)], [0, 0, 0]);
       const mir = (p) => (e > 0 ? p : p.map(([x, y]) => [-x, y]).reverse());
       g.push(pl(extrude(mir(conges(cont, 0.02, 3)), 0.0127, R)));
@@ -117,7 +114,7 @@ function chassis() {
   // Manchons des essieux et du timon.
   for (const x of MANCHONS) for (const s of [-1, 1]) g.push(at(S.shell(0.043, 0.0305, 0.32, R, { axis: 'z' }), [x, 0.193, s * 0.48]), box(0.05, 0.02, 0.22, R, { pos: [x, 0.152, s * 0.455] }));
   // Appui de la lanterne (fonte peinte à arche) et appui du montant de l'arrière.
-  g.push(at(extrude(conges([[-0.105, 0], [-0.052, 0], [-0.052, 0.085], [0.052, 0.085], [0.052, 0], [0.105, 0], [0.088, 0.15], [-0.088, 0.15]], 0.012, 3), 0.17, R), [0.075, 0.145, 0], [0, 0, 0]));
+  g.push(at(extrude(conges([[-0.105, 0], [-0.052, 0], [-0.052, 0.085], [0.052, 0.085], [0.052, 0], [0.105, 0], [0.088, 0.17], [-0.088, 0.17]], 0.012, 3), 0.17, R), [0.075, 0.145, 0], [0, 0, 0]));
   // Toits à charnières (fermés) et poignées.
   const toit = (x0, x1, px) => fondre(box(x1 - x0, 0.0045, 1.09, R, { pos: [(x0 + x1) / 2, 1.4085, 0] }), [-1, 1].map((s) => box(x1 - x0, 0.018, 0.0045, R, { pos: [(x0 + x1) / 2, 1.4, s * 0.5605] })), S.tube([[px, 1.41, -0.075], [px, 1.436, -0.07], [px, 1.44, -0.055], [px, 1.44, 0.055], [px, 1.436, 0.07], [px, 1.41, 0.075]], 0.0055, R, { seg: 24, radial: 10, tension: 0.2 }));
   g.push(toit(-0.108, 1.09, 1.0), toit(-1.09, -0.114, -0.93));
@@ -205,14 +202,14 @@ export function P068(api) {
     [0.3, 0, -0.3].map((y) => box(0.02, 0.05, 0.016, 'zinc', { pos: [0.293, y, -0.15], r: 0.003 })),
     // Poignée du sectionneur sur le flanc de la porte.
     box(0.05, 0.31, 0.02, 'black', { pos: [-0.23, 0.09, -0.17], r: 0.004 }), at(box(0.026, 0.17, 0.02, 'black', { r: 0.006 }), [-0.232, 0.06, -0.192], [0.14, 0, 0]), box(0.028, 0.04, 0.022, 'red', { pos: [-0.232, -0.03, -0.186], r: 0.006 }),
-    at(pose(plaque('danger600', arrondi(-0.05, -0.028, 0.05, 0.028, 0.003), 0.0008, 0xf2f1ec, (x) => { x.fillStyle = '#17181a'; x.fillRect(0, 0, 100, 20); x.fillStyle = '#c8191f'; x.beginPath(); x.ellipse(50, 10, 33, 8, 0, 0, 7); x.fill(); txt(x, 'DANGER', 50, 10.5, 11, { coul: '#fff' }); txt(x, '600 V', 50, 39, 24, { coul: '#c8191f' }); }, { rivets: [], px: 4 }), [0, 0, 0], [0, PI, 0]), [0.02, 0.33, -0.1635])), [cx, cy, cz]), [-0.2, 0.1, -0.75]);
+), [cx, cy, cz]), [-0.2, 0.1, -0.75]);
 
   // Transformateur DX3000 sur sa plaque d'adaptation.
   const tx = 0.065, ty = 0.44, tz = -0.455;
   p('13', at(extrude(conges([[-0.1, -0.23], [-0.07, -0.23], [-0.06, -0.12], [0.06, -0.12], [0.07, -0.23], [0.1, -0.23], [0.1, 0.24], [-0.1, 0.24]], 0.012, 3), 0.005, 'zinc', { holes: [arrondi(-0.04, -0.06, 0.04, 0.12, 0.006), [-0.085, 0.222, 0.005], [0.085, 0.222, 0.005], [-0.085, -0.215, 0.005], [0.085, -0.215, 0.005]] }), [tx, ty, tz + 0.075]), [0.1, 0, -0.35]);
   api.add(fondre(box(0.25, 0.05, 0.12, R, { pos: [tx, 0.685, tz + 0.02] }), box(0.03, 0.09, 0.05, R, { pos: [tx - 0.085, 0.19, tz + 0.045] }), box(0.03, 0.09, 0.05, R, { pos: [tx + 0.085, 0.19, tz + 0.045] })));
   p('18', at(fondre(box(0.228, 0.385, 0.145, 'lightGrey', { r: 0.003 }), box(0.232, 0.008, 0.149, 'lightGrey', { pos: [0, 0.1925, 0] }), box(0.18, 0.02, 0.003, 'lightGrey', { pos: [0, 0.206, 0.072] }), box(0.18, 0.02, 0.003, 'lightGrey', { pos: [0, -0.2, 0.072] }),
-    at(pose(plaque('dx', arrondi(-0.05, -0.03, 0.05, 0.03, 0.002), 0.0006, 0xf0efe9, (x) => { txt(x, 'DX3000', 50, 12, 11); txt(x, 'TRANSFORMATEUR 3 KVA', 50, 27, 6); txt(x, '600 V / 120-240 V', 50, 38, 6, { gras: false }); txt(x, '60 Hz', 50, 48, 6, { gras: false }); }, { rivets: [], px: 4 }), [0, 0, 0], [0, PI, 0]), [0, 0.05, -0.0728])), [tx, 0.445, tz - 0.0]), [0.1, 0, -0.6]);
+    at(pose(plaque('dx', arrondi(-0.05, -0.03, 0.05, 0.03, 0.002), 0.0006, 0xf0efe9, (x) => { txt(x, 'DX3000', 50, 30, 17); }, { rivets: [], px: 4 }), [0, 0, 0], [0, PI, 0]), [0, 0.05, -0.0728])), [tx, 0.445, tz - 0.0]), [0.1, 0, -0.6]);
   const f = (d, L, m) => pose(boulon(d, L, m), [0, 0, 0], [-PI / 2, 0, 0]), w = (d) => pose(rondelle(d), [0, 0, 0], [PI / 2, 0, 0]);
   for (const [x, y] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
     const X = tx + x * 0.085, Y = y > 0 ? ty + 0.222 : ty - 0.215;
@@ -223,6 +220,7 @@ export function P068(api) {
   for (const x of [-1, 1]) {
     const X = tx + x * 0.06, Y = 0.445 + 0.206;
     p('11', at(w(0.0095), [X, Y, tz + 0.0695]), [0.1, 0, -0.7]);
+    p('11', at(w(0.0095), [X, Y, tz + 0.0788]), [0.1, 0, -0.3]);
     p('35', at(f(0.0095, 0.025), [X, Y, tz + 0.0685]), [0.1, 0, -0.74]);
     p('36', at(pose(ecrou(0.0095), [0, 0, 0], [PI / 2, 0, 0]), [X, Y, tz + 0.0825]), [0.1, 0, -0.24]);
   }
@@ -234,14 +232,12 @@ export function P068(api) {
   ry.forEach((y, i) => p('27', at(refroidisseur(), [rx, y, rz - 0.01], [0, 0, 0]), [0, i * 0.12, 0.85]));
   // Raccords entre les deux échangeurs (vue 3.0) : montrés avec le berceau.
   for (const s of [-1, 1]) api.add(at(fondre(pose(six(0.05, 0, 0.022, LAITON), [0, 0.0, 0]), cyl(0.019, 0.17, LAITON, { pos: [0, 0.09, 0] }), pose(six(0.052, 0, 0.026, LAITON), [0, 0.07, 0]), pose(six(0.05, 0, 0.022, LAITON), [0, 0.158, 0]), ring(0.022, 0.015, 0.012, 'steel', { pos: [0, 0.11, 0] })), [rx + s * 0.165, 0.973, rz - 0.01]));
-  let k = 0;
   for (const y of ry) for (const a of [-1, 1]) for (const b of [-1, 1]) {
     const X = rx + a * 0.222, Z = rz - 0.01 + b * 0.062, Y = y - 0.098;
-    p('16', at(rondelle(0.0079), [X, Y + 0.0007, Z]), [0, k * 0, 1.0]);
+    p('16', at(rondelle(0.0079), [X, Y + 0.0007, Z]), [0, 0, 1.0]);
     p('34', at(boulon(0.0079, 0.0318), [X, Y + 0.0014, Z]), [0, 0.05, 1.0]);
     p('16', at(rondelle(0.0079), [X, Y - 0.0225, Z]), [0, -0.04, 1.0]);
     p('17', at(pose(ecrouFrein(0.0079), [0, 0, 0], [PI, 0, 0]), [X, Y - 0.0265, Z]), [0, -0.08, 1.0]);
-    k++;
   }
   // Attache du berceau à la lisse (deux derniers écrous et rondelles de 5/16).
   for (const a of [-1, 1]) {
@@ -263,10 +259,10 @@ export function P068(api) {
   }
 
   // Pompe de remplissage manuelle : console, étrier, corps, clapet.
-  const mx = -0.955, my = 0.835, mz = 0.62;
-  p('39', at(fondre(box(0.19, 0.008, 0.1, R, { pos: [0.03, 0, 0] }), box(0.19, 0.1, 0.008, R, { pos: [0.03, -0.045, -0.05] }), at(S.shell(0.029, 0.0235, 0.04, R), [0, 0.02, 0.02]), at(extrude([[-0.045, 0], [0.045, 0], [-0.045, -0.08]], 0.006, R), [-0.06, 0, 0], [0, PI / 2, 0])), [mx, my - 0.128, mz - 0.02]), [-0.35, 0, 0.35]);
-  p('40', at(pose(etrier(0.075, 0.1, 0.0095), [0, 0, 0], [PI / 2, 0, PI / 2]), [-1.0625, my - 0.175, Zp - 0.036]), [-0.35, 0, 0.1]);
-  for (const s of [-1, 1]) p('41', at(pose(ecrouFrein(0.0095), [0, 0, 0], [PI / 2, 0, 0]), [-1.0625, my - 0.175 + s * 0.0375, Zp + 0.052]), [-0.35, 0, 0.42]);
+  const mx = -0.945, my = 0.835, mz = 0.44, xs = -1.0325;
+  p('39', fondre(box(0.15, 0.008, 0.11, R, { pos: [xs + 0.079, my - 0.128, mz] }), box(0.008, 0.12, 0.2, R, { pos: [xs, my - 0.17, 0.485] }), at(S.shell(0.029, 0.0235, 0.04, R), [mx, my - 0.11, mz]), at(extrude([[0, 0], [0.11, 0], [0, -0.09]], 0.006, R), [xs + 0.004, my - 0.132, mz])), [-0.2, 0, 0.35]);
+  p('40', base(etrier(0.075, 0.095, 0.0095), [-1.0945, my - 0.2, Zp], [1, 0, 0], [0, 1, 0]), [-0.4, 0, 0.1]);
+  for (const s of [-1, 1]) p('41', at(pose(ecrouFrein(0.0095), [0, 0, 0], [0, 0, -PI / 2]), [xs + 0.009, my - 0.2, Zp + s * 0.0375]), [-0.05, 0, 0.35]);
   p('2', at(pompeManuelle(), [mx, my, mz]), [-0.35, 0, 0.6]);
   p('19', at(fondre(pose(six(0.036, 0, 0.016), [0, 0.0, 0]), cyl(0.013, 0.012, 'zinc', { pos: [0, -0.005, 0] }), cyl(0.0105, 0.012, 'zinc', { pos: [0, 0.02, 0] })), [mx, my + 0.114, mz]), [-0.35, 0.14, 0.6]);
   p('20', at(fondre(six(0.032, 0, 0.034), cyl(0.0125, 0.006, 'zinc', { pos: [0, 0.036, 0] }), pose(six(0.032, 0, 0.034), [0, 0.038, 0])), [mx, my + 0.138, mz]), [-0.35, 0.22, 0.6]);
@@ -283,12 +279,7 @@ export function P068(api) {
   p('23', at(pose(droit(6), [0, 0, 0], [PI / 2, 0, 0]), [vx + 0.075, vy - 0.012, vz + 0.025]), [0.12, 0, 0.85]);
   p('24', at(coude(6), [vx + 0.075, vy + 0.031 + 0.0215, vz], [0, -PI / 2, 0]), [0.12, 0.15, 0.75]);
 
-  // Départs vers la console, au bout +X : pression (refoulement de la grosse pompe), retour, drain.
-  const g = [], xb = 1.045, D = [['PRESSION', 0.285, -0.33, 16, 'red', 0.0195], ['RETOUR', 0.285, 0.33, 24, 'safety', 0.0275], ['DRAIN', 0.285, 0.2, 12, 'umBlue', 0.0155]], A = {};
-  for (const [n, y, z, d, c, r] of D) {
-    const q = at(pose(coupleur(d, c), [0, 0, 0], [0, 0, -PI / 2]), [xb, y, z]); const b = q.children[0].userData.bout; g.push(q);
-    A[n] = { p: [xb + b, y, z], d: [1, 0, 0], r };
-  }
-  void g;
+  // Départs vers la console : le manuel ne montre pas de plaque à coupleurs ; les boyaux sortent sous le panneau du bas, bout +X.
+  const A = { PRESSION: { p: [1.05, 0.165, -0.2], d: [1, 0, 0], r: 0.0205 }, RETOUR: { p: [1.05, 0.172, 0.2], d: [1, 0, 0], r: 0.0285 }, DRAIN: { p: [1.05, 0.161, 0.08], d: [1, 0, 0], r: 0.0165 } };
   return { view: { dir: [0.75, 0.5, 1], anchors: A } };
 }

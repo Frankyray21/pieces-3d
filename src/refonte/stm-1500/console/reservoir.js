@@ -15,7 +15,8 @@ const RB = 0.128;
 // ------------------------------------------------------------------ filtre RTF-47 : bride à y = 0, sortie vers +Z
 export function P073(api, opts = {}) {
   const dehors = 'castAlu', y = opts.enPlace ? 0 : 0.3;
-  const p = (r, o, e) => { o.position.y += y; return api.part(r, o, e); };
+  const caches = opts.enPlace ? new Set(['3', '8', '9', '10', '11']) : new Set(); // enfermés dans la tête : dessinés à la page 3.7
+  const p = (r, o, e) => { if (caches.has(r)) return o; o.position.y += y; return api.part(r, o, e); };
   // Tête coulée : bride carrée, fût, dessus carré, bride d'orifice à quatre bossages.
   p('5', fondre(at(extrude(arrondi(-0.07, -0.07, 0.07, 0.07, 0.012), 0.009, dehors, { holes: [[0, 0, 0.0565], ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => [a * 0.059, b * 0.059, 0.0045])] }), [0, 0.0045, 0], [PI / 2, 0, 0]),
     lathe([[0.053, 0.007], [0.0625, 0.007], [0.059, 0.02], [0.059, 0.07], [0.053, 0.07]], dehors, { seg: 40 }),

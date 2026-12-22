@@ -4,4 +4,5 @@ import { P084, P085 } from './securite.js';
 import { P072, P073 } from './reservoir.js';
 import { P069 } from './moteur.js';
 import { P068, P071 } from './groupe.js';
-export default { P068, P069, P071, P072, P073, P080, P081, P084, P085 };
+import { P078, P079 } from './console.js';
+export default { P068, P069, P071, P072, P073, P078, P079, P080, P081, P084, P085 };
