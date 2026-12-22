@@ -19,7 +19,7 @@
 // ajoutée seulement pour montrer le forage, comme pour la STM-1500.
 //
 // Personnes et sécurité (comme pour la STM-1500) : le foreur (avatar détaillé, personnage.js) est assis à la
-// télécommande de la console (chaise de bureau haute), hors de la clôture ; l'aide-foreur (avatar détaillé T2) est dans l'enceinte au départ.
+// télécommande de la console (chaise de bureau basse, pieds au sol), hors de la clôture ; l'aide-foreur (avatar détaillé T2) est dans l'enceinte au départ.
 // Consigne de la place de forage : aucune fonction hydraulique (rotation, avance, mandrin, serre-tiges, tête) quand la
 // porte de la clôture est ouverte ou que quelqu'un est dans l'enceinte. La porte et sa barrure à verrou sont dans le
 // décor commun aux deux foreuses (porte-cloture.js) ; avant la mise en marche, le foreur fait signe à l'aide-foreur de
@@ -408,39 +408,39 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   const COMMANDES = new THREE.Vector3(-4.1, 1.05, 1.61); // pont de la télécommande (voyants, leviers)
   const pasF = { pieds: [new THREE.Vector3(), new THREE.Vector3()], bob: 0, phase: 0, ampleur: 0 };
   allure(POSTE_F, CAP_F, 0, 0, () => SOL_PL, pasF);
-  // Chaise du foreur (demande de François, 2026-12-20 : « chaise pour le foreur style chaise ordi ») : chaise de bureau
-  // haute à repose-pieds (chaise-foreur.js, comme pour la STM-1500), derrière lui, tournée vers la télécommande ; il y
-  // est assis, les bottes sur l'anneau. Hauteur d'assise, place et penché : valeurs non validées, choisies pour que
-  // les mains gardent les palettes sans que les genoux entrent dans la télécommande : l'anneau repose-pieds est fixe
-  // (0,36 m), la télécommande basse (palettes à 0,87 m du plancher) ; chaise reculée pour que les genoux restent
-  // derrière le pare-chocs de la télécommande (≈ 7 cm), dos penché de 0,75 rad pour que les poignets tiennent les
-  // palettes (écart < 2 cm aux essais). Assise : 0,78 m ; centre : x −4,76, z 1,61 (dégagé de l'armoire rouge, x −5,34).
-  const CH_X = -4.76, CH_Z = 1.61, CH_ASSISE = 0.78, CH_AVANT = 0.02; // chaise : centre (x, z), dessus de l'assise, bassin devant son centre
-  const chaise = creerChaise({ hauteurAssise: CH_ASSISE });
+  // Chaise du foreur (demandes de François, 2026-12-20 : « chaise pour le foreur style chaise ordi », puis « pied au sol
+  // et chaise moins haute ») : chaise de bureau ordinaire, basse, sans anneau repose-pieds (chaise-foreur.js), tournée
+  // vers la télécommande ; il y est assis, les bottes à plat sur le plancher. La télécommande est basse (palettes à
+  // 0,87 m du plancher, dessous à 0,69 m) : les genoux, à l'équerre, passent dessous et les mains tiennent les palettes
+  // le dos presque droit. Hauteur d'assise, place et penché : valeurs non validées, choisies aux essais (dégagé de
+  // l'armoire rouge, x −5,29, et des boyaux au sol, z > 1,95).
+  const CH_X = -4.67, CH_Z = 1.61, CH_ASSISE = 0.48, CH_AVANT = -0.03; // chaise : centre (x, z), dessus de l'assise, bassin par rapport à son centre
+  const chaise = creerChaise({ hauteurAssise: CH_ASSISE, reposePieds: false });
   chaise.objet.position.set(CH_X, SOL_PL, CH_Z);
   chaise.objet.rotation.y = CAP_F; // devant de la chaise (+z) vers la télécommande (+x)
   vivant.add(chaise.objet);
-  // bassin : au-dessus de l'assise (dessous des fesses ≈ 0,10 m sous l'articulation de la hanche), un peu devant
-  // le centre du coussin ; bottes posées sur l'anneau, devant, écartées
-  const ASSIS_F = new THREE.Vector3(CH_X + CH_AVANT, SOL_PL + CH_ASSISE + 0.10, CH_Z);
-  const piedY = SOL_PL + chaise.repose.y + 0.115; // cheville : semelle posée sur le tube de l'anneau
-  pasF.pieds[0].set(CH_X + chaise.repose.rayon - 0.07, piedY, CH_Z - 0.13); // gauche (cap +x : gauche vers −z)
-  pasF.pieds[1].set(CH_X + chaise.repose.rayon - 0.07, piedY, CH_Z + 0.13);
+  // bassin : au-dessus de l'assise (hanche 0,12 m au-dessus : fesses et cuisses enfoncées de quelques cm dans le coussin), un peu en arrière
+  // du centre du coussin, le dos près du dossier ; bottes à plat sur le bois, sous les genoux, un peu écartées (valeurs non validées)
+  const ASSIS_F = new THREE.Vector3(CH_X + CH_AVANT, SOL_PL + CH_ASSISE + 0.12, CH_Z);
+  const CHEVILLE = 0.107, PIED_X = ASSIS_F.x + 0.44; // cheville au-dessus de la semelle ; place des chevilles
+  pasF.pieds[0].set(PIED_X, SOL_PL + CHEVILLE, CH_Z - 0.13); // gauche (cap +x : gauche vers −z)
+  pasF.pieds[1].set(PIED_X, SOL_PL + CHEVILLE, CH_Z + 0.13);
   const mainG = POIGNETS[0].clone(), mainD = POIGNETS[1].clone(), regardF = new THREE.Vector3(), visF = new THREE.Vector3();
   const prisesF = LEVIERS.map((l) => ({ point: l.clone(), axe: new THREE.Vector3(0, 1, 0) }));
   const serreF = [1, 1];
   let foreurPose = false;
-  const poseF = { pieds: pasF.pieds, cap: CAP_F, bob: 0, mains: [mainG, mainD], poids: [1, 1], prises: prisesF, serre: serreF, regard: regardF, balance: null, souffle: 0, penche: 0.75, assis: ASSIS_F }; // penché : valeur non validée
+  const PENCHE_F = 0.18, PENCHE_REPOS = 0.06; // dos presque droit, mains sur les palettes ou au repos (rad ; valeurs non validées)
+  const poseF = { pieds: pasF.pieds, cap: CAP_F, bob: 0, mains: [mainG, mainD], poids: [1, 1], prises: prisesF, serre: serreF, regard: regardF, balance: null, souffle: 0, penche: PENCHE_F, assis: ASSIS_F };
   // Signe : épaule gauche du foreur (environ), milieu de l'ouverture de la porte, fin du signe (l'aide-foreur part)
-  const EPAULE_F = new THREE.Vector3(ASSIS_F.x + 0.18, ASSIS_F.y + 0.42, CH_Z - 0.21); // assis, le dos penché
+  const EPAULE_F = new THREE.Vector3(ASSIS_F.x - 0.045, ASSIS_F.y + 0.473, CH_Z - 0.165); // assis bas, tronc tourné vers la porte (relevée aux essais)
   const OUVERTURE = new THREE.Vector3(-3.0, 1.3, -0.36);
   const FIN_SIGNE = S_MARCHE.signe[1];
   const _fA = new THREE.Vector3(), _fB = new THREE.Vector3(), _fd = new THREE.Vector3(), _fp = new THREE.Vector3(), _bF = enc.etat();
   // Mains au repos sur les cuisses (poignets un peu au-dessus du milieu de la cuisse, loin des palettes), doigts vers
   // le genou, détendus. Avance (s) : il lâche les leviers AV_L s avant le verrou tiré ; durées du geste (s) ; dos
   // moins penché au repos (rad). Valeurs non validées (comme pour la STM-1500).
-  const REPOS_F = [new THREE.Vector3(CH_X + 0.17, SOL_PL + CH_ASSISE + 0.15, CH_Z - 0.08), new THREE.Vector3(CH_X + 0.17, SOL_PL + CH_ASSISE + 0.15, CH_Z + 0.08)];
-  const DOIGTS_F = new THREE.Vector3(0.07, -0.06, 0), AV_L = 0.4, D_LACHE = 0.8, D_REPREND = 0.6, PENCHE_F = 0.75, PENCHE_REPOS = 0.3;
+  const REPOS_F = [-1, 1].map((s) => new THREE.Vector3(ASSIS_F.x + 0.20, ASSIS_F.y + 0.065, CH_Z + s * 0.12));
+  const DOIGTS_F = new THREE.Vector3(0.07, -0.06, 0), AV_L = 0.4, D_LACHE = 0.8, D_REPREND = 0.6;
   const BASE_G = new THREE.Vector3(), PALETTE_G = new THREE.Vector3(), _fr = new THREE.Vector3();
   const risqueF = (et, t) => !hydrauliquePermise(et, Math.max(0, t));
   /** Premier instant (s après t, sens +1 ou −1, jusqu'à dmax) où la porte n'est pas verrouillée, ou null. */
@@ -468,18 +468,18 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   /** Main gauche du foreur qui fait signe à l'aide-foreur, u s après le début du signe (geste de la STM-1500) ; elle
    *  part de sa place (palette ou cuisse : BASE_G) et y revient. */
   function geste(u, r = 0) {
-    // (montée en 0,9 s : les leviers de la télécommande sont plus bas que la manette de la STM, la main monte de 1 m ;
+    // (montée en 0,9 s : les leviers de la télécommande sont plus bas que la manette de la STM, la main part de plus bas ;
     // depuis la cuisse : 0,2 s de plus, le retour commence plus tôt et finit au même instant)
     const k = Math.min(lisse(u / (0.9 + 0.2 * r)), 1 - lisse((u - FIN_SIGNE - 0.3 + 0.2 * r) / (1.0 + 0.2 * r)));
     // A : main levée vers l'aide-foreur, au-dessus de la télécommande ; B : bras tendu vers la porte
     _fd.subVectors(aide.articulations.tete, EPAULE_F).setY(0).normalize();
-    _fA.copy(EPAULE_F).addScaledVector(_fd, 0.3).setY(EPAULE_F.y + 0.42);
-    _fA.addScaledVector(_fp.set(-_fd.z, 0, _fd.x), 0.05 * Math.sin(2 * Math.PI * 2.5 * u) * lisse((u - 0.4) / 0.15) * (1 - lisse((u - 0.85) / 0.15))); // petit signe de la main
+    _fA.copy(EPAULE_F).addScaledVector(_fd, 0.3).setY(EPAULE_F.y + 0.36);
+    _fA.addScaledVector(_fp.set(-_fd.z, 0, _fd.x), 0.05 * Math.sin(2 * Math.PI * 2.5 * u) * lisse((u - 0.4) / 0.15) * (1 - lisse((u - 0.78) / 0.15))); // petit signe de la main
     _fd.subVectors(OUVERTURE, EPAULE_F).setY(0).normalize();
     _fB.copy(EPAULE_F).addScaledVector(_fd, 0.51).setY(EPAULE_F.y + 0.02); // (assis : bras tendu, un peu moins loin que debout)
     // vers la porte, un peu en arrière, de nouveau vers la porte (deux fois)
     // (un peu plus posé que pour la STM-1500 : la main vient de plus bas)
-    const w = lisse((u - 0.95) / 0.5) - 0.45 * lisse((u - 1.45) / 0.3) + 0.45 * lisse((u - 1.8) / 0.35);
+    const w = lisse((u - 0.83) / 0.62) - 0.45 * lisse((u - 1.45) / 0.3) + 0.45 * lisse((u - 1.8) / 0.35);
     _fp.lerpVectors(_fA, _fB, w);
     mainG.lerpVectors(BASE_G, _fp, k);
     // main ouverte, à plat, dans le prolongement du bras
@@ -564,9 +564,12 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     mainD.lerpVectors(POIGNETS[1], REPOS_F[1], r);
     prisesF[1].point.lerpVectors(LEVIERS[1], _fr.copy(REPOS_F[1]).add(DOIGTS_F), r);
     serreF[1] = 1 - 0.85 * r;
+    const arc = 0.13 * Math.sin(Math.PI * r ** 1.5); // (les mains se lèvent pour passer le bord de la télécommande)
+    mainD.y += arc; prisesF[1].point.y += arc;
     BASE_G.lerpVectors(POIGNETS[0], REPOS_F[0], r);
     PALETTE_G.lerpVectors(LEVIERS[0], _fr.copy(REPOS_F[0]).add(DOIGTS_F), r);
     serreF[0] = 1 - 0.85 * r;
+    BASE_G.y += arc; PALETTE_G.y += arc;
     poseF.penche = PENCHE_F - (PENCHE_F - PENCHE_REPOS) * r;
     if (u !== null) geste(u, r);
     else { mainG.copy(BASE_G); prisesF[0].point.copy(PALETTE_G); }
