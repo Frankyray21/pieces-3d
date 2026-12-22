@@ -184,6 +184,11 @@ export function forme(pts, trous = []) {
 export function tole(pts, e, trous = [], b = Math.min(0.04, e * 0.2), nb = 1) {
   const g = new THREE.ExtrudeGeometry(forme(pts, trous), { depth: e - 2 * b, bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: nb, curveSegments: 8 });
   g.translate(0, 0, -(e - 2 * b) / 2);
+  // Le chanfrein rentre le contour sans refaire la découpe en triangles : dans un cadre mince, quelques-uns se replient et montrent
+  // leur dos. Leur place est déjà couverte par leurs voisins : ils sont retirés.
+  const p = g.attributes.position.array, n = p.length / 9, plie = (t) => { const o = t * 9, z = p[o + 2]; return p[o + 5] === z && p[o + 8] === z && z * ((p[o + 3] - p[o]) * (p[o + 7] - p[o + 1]) - (p[o + 6] - p[o]) * (p[o + 4] - p[o + 1])) < 0; };
+  const garde = Array.from({ length: n }, (_, t) => t).filter((t) => !plie(t));
+  if (garde.length < n) for (const [k, a] of Object.entries(g.attributes)) { const m = a.itemSize * 3, d = new Float32Array(garde.length * m); garde.forEach((t, i) => d.set(a.array.subarray(t * m, t * m + m), i * m)); g.setAttribute(k, new THREE.BufferAttribute(d, a.itemSize)); }
   return net(g);
 }
 /** Face imprimée : contour plan, coordonnées de texture sur le rectangle englobant [x0, y0, w, h]. */
@@ -192,6 +197,14 @@ export function face(pts, trous = [], cadre = null) {
   g.computeBoundingBox(); const b = g.boundingBox, [x0, y0, w, h] = cadre || [b.min.x, b.min.y, b.max.x - b.min.x, b.max.y - b.min.y];
   for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - x0) / w, (p.getY(i) - y0) / h);
   return g;
+}
+/** Chant d'une feuille : bande le long du contour, de z0 à z1, tournée vers le dehors quel que soit le sens du contour ; sans elle,
+ *  le dos d'une image posée en avant de son support se voit par la tranche. cadre : comme pour `face`. */
+export function chant(pts, z0, z1, [x0, y0, w, h]) {
+  const P = THREE.ShapeUtils.isClockWise(pts.map(([x, y]) => new THREE.Vector2(x, y))) ? [...pts].reverse() : pts, pos = [], uv = [], g = new THREE.BufferGeometry();
+  P.forEach((a, i) => { const b = P[(i + 1) % P.length]; for (const [q, z] of [[a, z0], [b, z0], [b, z1], [a, z0], [b, z1], [a, z1]]) { pos.push(q[0], q[1], z); uv.push((q[0] - x0) / w, (q[1] - y0) / h); } });
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  return net(g);
 }
 /** Révolution autour de Y : profil [[r, y]…], de bas en haut par l'extérieur (arêtes franches gardées). */
 export function tour(prof, seg = 40, a = 0.5) {
