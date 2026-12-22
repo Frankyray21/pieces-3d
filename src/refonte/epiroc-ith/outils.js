@@ -7,7 +7,7 @@ import * as O from '../_ith/outils.js';
 
 const { M, MM, PI, S, TAU, VUE, adoucir, bille, decoupe, eclate, ecrou, filet, fondre, lumiere, maille, perce, pose, radial, ressort, sixpans, tourner, trou } = O;
 
-const mm = (l) => l.map(([x, r, c]) => (c == null ? [x * MM, r * MM] : [x * MM, r * MM, c * MM]));
+export const mm = (l) => l.map(([x, r, c]) => (c == null ? [x * MM, r * MM] : [x * MM, r * MM, c * MM]));
 /**
  * tour() d'outils.js oublie l'angle du sommet dans la normale des segments non lissés (3e valeur prise pour l'angle) : normale
  * remise dans le plan du sommet et sens du triangle refait. Sans effet si la normale est déjà bonne.
@@ -36,6 +36,7 @@ const matiere = (color, metalness, roughness, fin, o) => { const m = withFinish(
 const LOC = {}, loc = (n, f) => () => (LOC[n] ??= f());
 /** Teintes propres à ces planches. */
 export const T = {
+  jaune: loc('jaune', () => { const m = M('jaune').clone(); m.color.set(0xdcc01a); return m; }), // jaune citron du tricône
   raccord: loc('raccord', () => matiere(0xc6c7c6, 0.92, 0.36, 'machined', { tint: 0.07, rough: 0.2, wave: 0.001 })), // corps clairs P054
   bande: loc('bande', () => matiere(0x77797a, 0.8, 0.5, 'cast', { fine: 0.05 })), // bande de matrice grise
   vernis: loc('vernis', () => matiere(0x2c2d2f, 0.55, 0.36, 'oxide', { tint: 0.1, rough: 0.22, wave: 0.001, fine: 0.012, env: 2.4 })), // corps noirs brillants
@@ -62,7 +63,7 @@ export function noeuds(pr, xs) {
   pr.forEach((p, i) => { out.push(p); const q = pr[i + 1]; if (q && q[0] > p[0]) for (const x of [...xs].sort((a, b) => a - b)) if (x > p[0] + 1e-4 && x < q[0] - 1e-4) out.push([x, p[1] + ((q[1] - p[1]) * (x - p[0])) / (q[0] - p[0])]); });
   return out;
 }
-const suite = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
+export const suite = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
 /** Retouche chaque triangle : f(x, r, a, n) → [r, a] ; facettes modifiées ressorties à plat. */
 function retoucher(g, f, tourne = false) {
   const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), N = new THREE.Vector3();
@@ -70,7 +71,7 @@ function retoucher(g, f, tourne = false) {
     if (!o.isMesh) return;
     const p = o.geometry.attributes.position, n = o.geometry.attributes.normal;
     for (let i = 0; i < p.count; i += 3) {
-      let touche = false, tangent = false; const da = [0, 0, 0];
+      let touche = false, tangent = false, plat = false; const da = [0, 0, 0];
       N.set(0, 0, 0);
       for (let k = 0; k < 3; k++) {
         const j = i + k, y = p.getY(j), z = p.getZ(j), r = Math.hypot(y, z), a = Math.atan2(z, y);
@@ -78,10 +79,10 @@ function retoucher(g, f, tourne = false) {
         if (Math.abs(nt) > 0.3) tangent = true;
         N.add(A.set(n.getX(j), n.getY(j), n.getZ(j)));
         const [r1, a1] = f(p.getX(j), r, a);
-        if (Math.abs(r1 - r) + Math.abs(a1 - a) * r > 1e-7) { touche = true; da[k] = a1 - a; p.setY(j, r1 * Math.cos(a1)); p.setZ(j, r1 * Math.sin(a1)); }
+        if (Math.abs(r1 - r) + Math.abs(a1 - a) * r > 1e-7) { touche = true; if (Math.abs(r1 - r) > 1e-7) plat = true; da[k] = a1 - a; p.setY(j, r1 * Math.cos(a1)); p.setZ(j, r1 * Math.sin(a1)); }
       }
       if (!touche) continue;
-      if (tourne && !tangent) { for (let k = 0; k < 3; k++) { const j = i + k, y = n.getY(j), z = n.getZ(j), c = Math.cos(da[k]), s = Math.sin(da[k]); n.setY(j, y * c - z * s); n.setZ(j, y * s + z * c); } continue; }
+      if ((tourne || !plat) && !tangent) { for (let k = 0; k < 3; k++) { const j = i + k, y = n.getY(j), z = n.getZ(j), c = Math.cos(da[k]), s = Math.sin(da[k]); n.setY(j, y * c - z * s); n.setZ(j, y * s + z * c); } continue; }
       A.fromBufferAttribute(p, i); B.fromBufferAttribute(p, i + 1).sub(A); C.fromBufferAttribute(p, i + 2).sub(A);
       B.cross(C); if (B.lengthSq() < 1e-24) continue;
       B.normalize(); if (B.dot(N) < 0) B.negate();
@@ -90,8 +91,26 @@ function retoucher(g, f, tourne = false) {
   });
   return g;
 }
+/** Coupe en deux les triangles à cheval sur l'arête d'une entaille : arête nette, sans dents de scie. */
+function fendre(g, c) {
+  g.traverse((o) => {
+    if (!o.isMesh) return;
+    const P = o.geometry.attributes.position.array, N = o.geometry.attributes.normal.array, p = [], n = [];
+    const val = (v) => { const r = Math.hypot(v[1], v[2]), k = (v[1] * Math.cos(c.a) + v[2] * Math.sin(c.a)); return r < 1e-9 ? -1 : k - c.d(v[0] / MM) * MM; };
+    const met = (...l) => l.forEach(([a, b]) => { p.push(...a); n.push(...b); });
+    for (let i = 0; i < P.length; i += 9) {
+      const v = [0, 3, 6].map((k) => [[P[i + k], P[i + k + 1], P[i + k + 2]], [N[i + k], N[i + k + 1], N[i + k + 2]]]), f = v.map((q) => val(q[0])), s = f.map((q) => q > 1e-8);
+      const nb = s.filter(Boolean).length;
+      if (nb === 0 || nb === 3) { met(...v); continue; }
+      const k = s.findIndex((q) => q === (nb === 1)), A = v[k], B = v[(k + 1) % 3], C = v[(k + 2) % 3];
+      const zero = (U, W) => { let a = 0, b = 1; const su = val(U[0]) > 1e-8, at = (t) => [0, 1].map((j) => U[j].map((q, i) => q + (W[j][i] - q) * t)); for (let j = 0; j < 22; j++) { const m = (a + b) / 2; if ((val(at(m)[0]) > 1e-8) === su) a = m; else b = m; } return at((a + b) / 2); };
+      const D = zero(A, B), E = zero(A, C); met(A, D, E, D, B, C, D, C, E);
+    }
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((p.length / 3) * 2), 2)); q.userData = o.geometry.userData; o.geometry = q;
+  });
+}
 /** Plats et entailles planes : cuts = [{ a, d: (x mm) → distance du plan à l'axe, en mm }]. */
-export const creuser = (g, cuts) => retoucher(g, (x, r, a) => { let m = r; for (const c of cuts) { const k = Math.cos(a - c.a); if (k > 0.05) m = Math.min(m, (c.d(x / MM) * MM) / k); } return [m, a]; });
+export const creuser = (g, cuts) => { cuts.forEach((c) => fendre(g, c)); return retoucher(g, (x, r, a) => { let m = r; for (const c of cuts) { const k = Math.cos(a - c.a); if (k > 0.05) m = Math.min(m, (c.d(x / MM) * MM) / k); } return [m > r - 2e-7 ? r : m, a]; }); };
 /** Fentes à joues parallèles : n fentes de largeur w (mm), centrées sur a0 + k·2π/n, percées dans une paroi de rayon R (mm). */
 export const parallele = (g, n, w, R, a0 = 0) => retoucher(g, (x, r, a) => {
   const p = TAU / n, h = w / 2 / R, h1 = Math.asin(Math.min(0.97, (w / 2) * MM / r)), k = Math.round((a - a0) / p), c = a0 + k * p, d = a - c, s = Math.sign(d) || 1, u = Math.abs(d);
@@ -194,10 +213,10 @@ function molette(m) {
   return fondre(g);
 }
 function tricone() { // bout coupant en x = 0, corps 98,4 mm (3 7/8 po), filet conique 2 3/8 REG vers le haut
-  const m = M('jaune'), g = [];
+  const m = T.jaune(), g = [];
   g.push(tour(mm([[50, 0], [46, 20], [52, 38], [62, 47.4, 2], [114, 45.6, 1], [116, 44], [116, 36], [117, 34.5], [119, 34.5], [208, 26], [211, 24.5], [211, 14], [150, 14], [149, 0]].map((p) => p)), m, { seg: 96 }));
   g.push(tour(mm([[116.4, 34.9], [119, 34.9], [208.4, 26.4], [211.4, 24.8], [211.4, 14.2], [205, 13.7]]), 'noir', { seg: 72 }));
-  g.push(filet(0.121, 0.207, 0.0347, { pas: 0.00508, prof: 0.0014, cone: -0.0952, forme: 'v', m: 'noir', seg: 56 }));
+  g.push(filet(0.121, 0.207, 0.0347, { pas: 0.00508, prof: 0.0014, cone: -0.0952, forme: 'v', m: 'noir', seg: 34 }));
   const j = 33 * PI / 180;
   for (let k = 0; k < 3; k++) {
     const a = PI / 2 + 0.25 + (k * TAU) / 3, b = new THREE.Group();
@@ -208,7 +227,7 @@ function tricone() { // bout coupant en x = 0, corps 98,4 mm (3 7/8 po), filet c
     b.add(perce(noeuds(mm([[8, 45], [20, R], [80, R], [97, 46.4]]), []), mm([[8, 41], [22, 39], [45, 30], [60, 30], [97, 30]]), [decoupe(mm(moitie(1)), a, R * MM), decoupe(mm(moitie(-1)), a, R * MM)], m, { seg: 72 }));
     // tourillon et molette
     const t = new THREE.Group(); t.position.set(22.6 * MM, 0, 0);
-    const pt = new THREE.Group(); pt.add(pose(molette(m), [0, 0, 0]), tour(mm([[-13, 0], [-13, 13], [1, 13], [1, 0]]), 'acier', { seg: 32 }));
+    const pt = new THREE.Group(); pt.add(pose(molette(m), [0, 0, 0]), tour(mm([[-4, 0], [-4, 12], [1, 12], [1, 0]]), 'acier', { seg: 32 }));
     // axe local X → vers le centre et vers le bas (-X)
     pt.rotation.z = PI + (PI / 2 - j); // (-sin j, -cos j)
     pt.position.y = 33.5 * MM; t.add(pt); t.rotation.x = a; b.add(t);
@@ -223,13 +242,13 @@ function sabot() { // sabot de tubage diamanté : vis femelle sur le raccord d'e
   const x0 = 184, x1 = 329, seg = [], n = 18, R = 59.2;
   for (let k = 0; k < n; k++) seg.push(decoupe(mm([[x0 - 2, -1.9], [x0 + 9, -1.9], [x0 + 10.5, 0], [x0 + 9, 1.9], [x0 - 2, 1.9]]), ((k + 0.5) * TAU) / n, R * MM));
   const corps = tour(mm([[x0 + 13, R - 0.7], [x1 - 1, 58.4], [x1, 57.4], [x1, 54.6], [x1 - 1.5, 53.6], [x1 - 78, 53.6], [x1 - 80, 51], [x0 + 13, 51]]), T.vernis(), { creux: true, seg: 96 });
-  const cour = perce(mm([[x0, R - 1.4], [x0 + 1.4, R], [x0 + 13, R], [x0 + 13.01, R - 0.5]]), mm([[x0, 51.6], [x0 + 1, 50.6], [x0 + 13.01, 50.6]]), seg, T.bande(), { seg: 144 });
+  const cour = perce(mm([[x0, R - 1.4], [x0 + 1.4, R], [x0 + 13, R], [x0 + 13.01, R - 0.5]]), mm([[x0, 51.6], [x0 + 1, 50.6], [x0 + 13.01, 50.6]]), seg, T.bande(), { seg: 108 });
   const rnd = alea(3), d = new THREE.OctahedronGeometry(0.55 * MM), o = new THREE.Object3D(), gr = new THREE.Group();
-  for (let i = 0; i < 620; i++) { const face = i % 3 === 0, a = rnd() * TAU, x = face ? x0 : x0 + 1.5 + rnd() * 10.5, r = face ? 52 + rnd() * 5.4 : R; const u = ((a * n) / TAU) % 1; if (Math.abs(u - 0.5) < 0.12 && x < x0 + 11) continue; o.position.set(x * MM, r * Math.cos(a) * MM, r * Math.sin(a) * MM); o.rotation.set(rnd() * 3, rnd() * 3, 0); o.updateMatrix(); gr.add(new THREE.Mesh(d.clone().applyMatrix4(o.matrix), M('poli'))); }
-  return fondre(corps, cour, gr, filet(0.251, 0.328, 0.0525, { pas: 0.00635, prof: 0.0011, interne: true, m: 'noir', seg: 72 }));
+  for (let i = 0; i < 420; i++) { const face = i % 3 === 0, a = rnd() * TAU, x = face ? x0 : x0 + 1.5 + rnd() * 10.5, r = face ? 52 + rnd() * 5.4 : R; const u = ((a * n) / TAU) % 1; if (Math.abs(u - 0.5) < 0.12 && x < x0 + 11) continue; o.position.set(x * MM, r * Math.cos(a) * MM, r * Math.sin(a) * MM); o.rotation.set(rnd() * 3, rnd() * 3, 0); o.updateMatrix(); gr.add(new THREE.Mesh(d.clone().applyMatrix4(o.matrix), M('poli'))); }
+  return fondre(corps, cour, gr, filet(0.251, 0.328, 0.0525, { pas: 0.00635, prof: 0.0011, interne: true, m: 'noir', seg: 44 }));
 }
 /** Goupille selon Z en (x, y) mm, diamètre d, longueur L. */
-const gz = (x, y, d, L, m = 'acierFonce') => pose(goupille((d / 2) * MM, L * MM, m), [x * MM, y * MM, 0]);
+export const gz = (x, y, d, L, m = 'acierFonce') => pose(goupille((d / 2) * MM, L * MM, m), [x * MM, y * MM, 0]);
 
 function P060(api) {
   const N = T.vernis(), E = eclate(api), H = PI / 2;
@@ -239,7 +258,7 @@ function P060(api) {
   // adaptateur de tricône : filet conique femelle, col percé d'un trou d'eau de part en part, tourillon fileté
   {
     const ext = mm([[115, 40], [123, 49], [205, 49], [227, 33], [283, 33], [283, 28], [326, 28], [327, 27]]), int = mm([[115, 37.4], [117, 36.4], [211, 27.4], [214, 16], [327, 16]]);
-    E.part('19', fondre(perce(ext, int, [trou(0.250, H, 0.011, 0.033), trou(0.250, -H, 0.011, 0.033)], N, { seg: 84 }), filet(0.117, 0.208, 0.035, { pas: 0.00508, prof: 0.0014, cone: -0.0957, interne: true, forme: 'v', m: 'noir', seg: 56 }), filet(0.297, 0.326, 0.0291, { pas: 0.004, prof: 0.0011, m: 'noir', seg: 56 })), { rang: 'A' });
+    E.part('19', fondre(perce(ext, int, [trou(0.250, H, 0.011, 0.033), trou(0.250, -H, 0.011, 0.033)], N, { seg: 84 }), filet(0.117, 0.208, 0.035, { pas: 0.00508, prof: 0.0014, cone: -0.0957, interne: true, forme: 'v', m: 'noir', seg: 34 }), filet(0.297, 0.326, 0.0291, { pas: 0.004, prof: 0.0011, m: 'noir', seg: 34 })), { rang: 'A' });
   }
   E.part('18', fondre([0, 1, 2, 3].map((i) => tube((283.05 + i * 2.95) * MM, (285.95 + i * 2.95) * MM, 0.0345, 0.0283, N, { c: 0.0003 }))), { rang: 'A' });
   { // corps d'entraînement : deux fentes de lame, logement en travers du ressort, trous des goupilles 13 et 15
@@ -248,7 +267,7 @@ function P060(api) {
     const tr = [];
     for (const a of [0, PI]) tr.push(lumiere(x(390), x(504), a, 0.013, 0.0497, 0.004), trou(x(427), a, 0.0122, 0.0497));
     for (const f of [H, -H]) for (const s of [1, -1]) { tr.push(trou(x(492), f + s * Math.asin(37 / 49.7), 0.0033, 0.0497, 20), trou(x(399), f + s * Math.asin(35.5 / 49.7), 0.0022, 0.0497, 16)); }
-    E.part('16', fondre(parallele(perce(ext, int, tr, N, { seg: 96 }), 2, 13, 49.7), filet(0.296, 0.327, 0.0281, { pas: 0.004, prof: 0.0011, interne: true, m: 'noir', seg: 56 }), filet(0.537, 0.566, 0.0226, { pas: 0.004, prof: 0.0011, interne: true, m: 'noir', seg: 48 })), { rang: 'A' });
+    E.part('16', fondre(parallele(perce(ext, int, tr, N, { seg: 96 }), 2, 13, 49.7), filet(0.296, 0.327, 0.0281, { pas: 0.004, prof: 0.0011, interne: true, m: 'noir', seg: 34 }), filet(0.537, 0.566, 0.0226, { pas: 0.004, prof: 0.0011, interne: true, m: 'noir', seg: 29 })), { rang: 'A' });
   }
   const lame = [[5, 4], [5.5, -3], [1, -7], [-32, -10.5], [-54, -10.5], [-54, -4], [-77, -4], [-79, -10], [-97, -9.5], [-97, -4.5], [-89, -4], [-85.5, 14.5], [-53, 15], [-24, 9.5], [2, 5.5]];
   const lm = () => plaque(lame, [[0, -0.8, 3.3]], 12, 'acierFonce', 0.6);
@@ -264,7 +283,7 @@ function P060(api) {
     const int = mm([[537, 8], [768, 8], [770, 4.1], [800, 4.1]]), tr = [];
     for (const a of [0, PI]) tr.push(lumiere(0.624, 0.712, a, 0.0102, 0.029, 0.002));
     for (const f of [H, -H]) { tr.push(lumiere(0.590, 0.627, f, 0.0072, 0.029), lumiere(0.737, 0.776, f, 0.0102, 0.0202)); for (const s of [1, -1]) tr.push(trou(0.655, f + s * Math.asin(17 / 29), 0.0049, 0.029)); }
-    E.part('10', fondre(parallele(perce(ext, int, tr, N, { seg: 90 }), 2, 10.2, 29), filet(0.539, 0.562, 0.0249, { pas: 0.004, prof: 0.0011, m: 'noir', seg: 48 })), { rang: 'A' });
+    E.part('10', fondre(parallele(perce(ext, int, tr, N, { seg: 90 }), 2, 10.2, 29), filet(0.539, 0.562, 0.0249, { pas: 0.004, prof: 0.0011, m: 'noir', seg: 29 })), { rang: 'A' });
   }
   const bras = [[-14, 7], [-14, -7], [-5, -12], [18, -10.5], [52, -4], [78, 3], [92, 8.5], [92, 30], [86, 34.5], [73, 34], [58, 24], [30, 12.5], [2, 11.5], [-9, 11]];
   const cl = () => plaque(bras, [[0, 0, 4.9]], 9.5, 'acierFonce', 0.6);
@@ -302,7 +321,7 @@ function P060(api) {
   { // raccord d'entraînement : tubage et manchon intérieur à deux fentes où logent les lames
     const c = mm([[249, 53.2], [250, 54], [327, 54], [329, 57.15], [825, 57.15], [826, 56.2], [826, 55.4], [824, 54.6], [747, 54.6], [745, 53.6], [640, 53.6], [637, 50.8], [502, 50.8], [500, 54], [380, 54], [378, 50.8], [249, 50.8]]);
     const man = perce(mm([[380, 54.05], [500, 54.05]]), mm([[380, 50.85], [500, 50.85]]), [0, PI].map((a) => lumiere(0.392, 0.47, a, 0.0135, 0.054, 0.003)), T.tube(), { seg: 96 });
-    E.part('20', fondre(tour(c, T.tube(), { creux: true, seg: 120 }), man, filet(0.251, 0.325, 0.0549, { pas: 0.00635, prof: 0.0011, m: 'noir', seg: 84 }), filet(0.748, 0.824, 0.0535, { pas: 0.00635, prof: 0.0011, interne: true, m: 'noir', seg: 72 })), { rang: 'T' });
+    E.part('20', fondre(tour(c, T.tube(), { creux: true, seg: 120 }), man, filet(0.251, 0.325, 0.0549, { pas: 0.00635, prof: 0.0011, m: 'noir', seg: 52 }), filet(0.748, 0.824, 0.0535, { pas: 0.00635, prof: 0.0011, interne: true, m: 'noir', seg: 44 })), { rang: 'T' });
   }
   // entonnoir de chargement : s'emboîte dans le haut du raccord, bouche évasée
   E.part('21', fondre(tour(mm([[747, 51.5], [748, 53.4], [826, 53.4], [826, 56.3], [827, 57.15], [983, 57.15], [984, 56.2], [984, 54.5], [955, 50.8], [752, 50.8], [747, 51.4]]), T.tube(), { creux: true, seg: 120 })), { rang: 'T' });
@@ -316,9 +335,9 @@ function P060(api) {
 function P061(api) {
   const N = T.vernis(), G = T.tube(), E = eclate(api), R = 36.9, A = [PI / 2 + 0.42, PI / 2 + 0.42 + TAU / 3, PI / 2 + 0.42 - TAU / 3];
   // tube pilote : lisse, vissé sur le corps
-  E.part('1', fondre(tour(mm([[0, 34.6], [1.5, R], [303.6, R], [304, R - 0.4], [304, 33.6], [302, 33.4], [244, 33.4], [241, 30.5], [2, 30.5], [0, 32]]), G, { creux: true, seg: 96 }), filet(0.246, 0.302, 0.0322, { pas: 0.00635, prof: 0.0012, interne: true, m: 'noir', seg: 64 })), { rang: 'A', ordre: 0 });
+  E.part('1', fondre(tour(mm([[0, 34.6], [1.5, R], [303.6, R], [304, R - 0.4], [304, 33.6], [302, 33.4], [244, 33.4], [241, 30.5], [2, 30.5], [0, 32]]), G, { creux: true, seg: 96 }), filet(0.246, 0.302, 0.0322, { pas: 0.00635, prof: 0.0012, interne: true, m: 'noir', seg: 39 })), { rang: 'A', ordre: 0 });
   { // corps : trois niches à rampe, trois fentes de couteau, logements des vis
-    const xs = [...suite(326, 366, 20), 366.15], fond = (x) => (x < 326 || x > 366.1 ? 99 : Math.max(20.5, R - ((x - 326) / 36) * 16.4));
+    const xs = [...suite(326, 366, 14), 366.15], fond = (x) => (x < 326 || x > 366.1 ? 99 : Math.max(20.5, R - ((x - 326) / 36) * 16.4));
     const ext = noeuds([[243, 30.6], [244.5, 31.9], [299, 31.9], [301, 31], [304, 31], [304, R - 0.4], [304.5, R], [489.5, R], [490, R - 0.4]], xs);
     const int = [[243, 24], [262, 24], [270, 5.2], [328, 5.2], [331, 14], [408, 14], [412, 21], [426, 21], [428, 33.4], [488, 33.4], [490, 34.5]], tr = [];
     for (const a of A) {
@@ -328,8 +347,8 @@ function P061(api) {
       tr.push(trou(0.391, a - Math.atan2(29, l), 0.0044, R * MM, 20)); // débouché de la vis
     }
     tr.push(trou(0.318, A[0] + PI / 3, 0.0076, R * MM));
-    const o = creuser(parallele(perce(mm(ext), mm(int), tr, N, { seg: 144 }), 3, 10.4, R, A[0]), A.map((a) => ({ a, d: fond })));
-    E.part('10', fondre(o, filet(0.246, 0.298, 0.0331, { pas: 0.00635, prof: 0.0012, m: 'noir', seg: 64 }), filet(0.430, 0.487, 0.0322, { pas: 0.00635, prof: 0.0012, interne: true, m: 'noir', seg: 64 })), { rang: 'A', ordre: 2 });
+    const o = creuser(parallele(perce(mm(ext), mm(int), tr, N, { seg: 108 }), 3, 10.4, R, A[0]), A.map((a) => ({ a, d: fond })));
+    E.part('10', fondre(o, filet(0.246, 0.298, 0.0331, { pas: 0.00635, prof: 0.0012, m: 'noir', seg: 39 }), filet(0.430, 0.487, 0.0322, { pas: 0.00635, prof: 0.0012, interne: true, m: 'noir', seg: 39 })), { rang: 'A', ordre: 2 });
   }
   // couteaux : pointe à R 45 (plage 76 à 95 mm), pivot sur les vis 3, talon poussé par le piston
   const couteau = [[-9, -14.6], [3, -13.8], [9.5, -10], [10, 6], [3, 12.5], [-7, 15.6], [-17, 24.6], [-27.5, 23.2], [-26, 17], [-17.5, 8], [-12.5, -1]];
@@ -353,7 +372,7 @@ function P061(api) {
   }
   E.part('9', bille(0.009525, 'inox', [0.5388, 0, 0]), { rang: 'A', ordre: 5 });
   E.part('8', gz(563, 0, 6.35, 47.5, 'usine'), { rang: 'B', ordre: 7 });
-  E.part('11', fondre(tour(mm([[431, 30.6], [432, 31.9], [486, 31.9], [487, 31], [490, 31], [490, R - 0.4], [490.5, R], [648.5, R], [650, R - 1.5], [650, 32], [648, 31], [602, 28.7], [598, 25], [432, 25], [431, 26]]), G, { creux: true, seg: 96 }), filet(0.433, 0.485, 0.0331, { pas: 0.00635, prof: 0.0012, m: 'noir', seg: 64 }), filet(0.604, 0.647, 0.0278, { pas: 0.00847, prof: 0.0013, cone: 0.045, interne: true, m: 'noir', seg: 64 })), { rang: 'A', ordre: 6 });
+  E.part('11', fondre(tour(mm([[431, 30.6], [432, 31.9], [486, 31.9], [487, 31], [490, 31], [490, R - 0.4], [490.5, R], [648.5, R], [650, R - 1.5], [650, 32], [648, 31], [602, 28.7], [598, 25], [432, 25], [431, 26]]), G, { creux: true, seg: 96 }), filet(0.433, 0.485, 0.0331, { pas: 0.00635, prof: 0.0012, m: 'noir', seg: 39 }), filet(0.604, 0.647, 0.0278, { pas: 0.00847, prof: 0.0013, cone: 0.045, interne: true, m: 'noir', seg: 39 })), { rang: 'A', ordre: 6 });
   E.poser(['H', 'A', 'B'], { ecart: 0.022 });
   return { view: { ...VUE, section: { axis: 'z', pos: 0.5 } } };
 }
