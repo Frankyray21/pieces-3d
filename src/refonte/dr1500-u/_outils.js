@@ -168,6 +168,49 @@ function retourner(g) {
     if (at0) for (let i = 0; i < at0.count; i += 3) swap(at0.array, i, i + 2, n);
   }
 }
+/**
+ * Jonc souple plein (joint de rive, bout de câble) : tube aux deux bouts fermés en calotte. Un joint n'est pas un boyau :
+ * il n'a ni raccord ni bout ouvert.
+ */
+export function jonc(points, r, material, { radial = 12, pas = 1.5 } = {}) {
+  const c = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
+  const n = Math.max(6, Math.min(160, Math.round(c.getLength() / (r * pas)))), f = c.computeFrenetFrames(n, false), P = [], N = [], I = [], v = new THREE.Vector3();
+  let k = 0;
+  const anneau = (C, i, q, s) => {
+    const T = f.tangents[i];
+    for (let j = 0; j <= radial; j++) {
+      const a = (j / radial) * 2 * Math.PI;
+      v.copy(f.normals[i]).multiplyScalar(-Math.cos(a) * Math.cos(q)).addScaledVector(f.binormals[i], Math.sin(a) * Math.cos(q)).addScaledVector(T, s * Math.sin(q));
+      N.push(v.x, v.y, v.z); P.push(C.x + v.x * r, C.y + v.y * r, C.z + v.z * r);
+    }
+    k++;
+  };
+  for (const q of [90, 60, 30]) anneau(c.getPointAt(0), 0, (q * Math.PI) / 180, -1);
+  for (let i = 0; i <= n; i++) anneau(c.getPointAt(i / n), i, 0, 1);
+  for (const q of [30, 60, 90]) anneau(c.getPointAt(1), n, (q * Math.PI) / 180, 1);
+  const m = radial + 1;
+  for (let j = 1; j < k; j++) for (let i = 1; i <= radial; i++) { const a = m * (j - 1) + i - 1, b = m * j + i - 1; I.push(a, b, a + 1, b, b + 1, a + 1); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2)); g.setIndex(I);
+  g.userData.edgeAngle = 70;
+  const o = new THREE.Mesh(g, typeof material === 'string' ? mat(material) : material);
+  o.userData.noEdges = true;
+  return o;
+}
+/**
+ * Arrière d'une traversée de cloison : contre-écrou serré sur la face intérieure et bout mâle fileté. Origine au centre
+ * de la face EXTÉRIEURE de la plaque, dont la normale est `d` ; le raccord du boyau (bibliothèque commune) se pose devant.
+ */
+export function traversee(r, ep, d) {
+  const g = fusion(
+    S.cyl(0.84 * r, ep + 0.1 * r, 'zinc', { seg: 16, pos: [0, -ep / 2, 0] }),
+    S.cyl(1.32 * r, 0.62 * r, 'zinc', { seg: 6, pos: [0, -ep - 0.31 * r, 0] }),
+    S.lathe([[0, 0], [0.84 * r, 0], ...S.thread(0.84 * r, 0.06 * r, 1.1 * r, { maxTurns: 4 }), [0.72 * r, 1.12 * r], [0.55 * r, 1.42 * r], [0.42 * r, 1.42 * r], [0.42 * r, 0.7 * r], [0, 0.7 * r]].map(([a, y]) => [a, -ep - 0.55 * r - y]), 'zinc', { seg: 16 }),
+  );
+  g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...d).normalize());
+  return group(g);
+}
 /** Copie symétrique par rapport au plan z = 0 (géométrie retournée proprement). */
 export function miroirZ(obj) {
   const g = new THREE.Group();

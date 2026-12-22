@@ -40,5 +40,6 @@ export default { P001, P002, P003, P004, P005, P006, P007, P008, P009, P010, P01
 export const refonte = {
   date: '2026-12-22',
   sources: 'Manuel de pièces DR1500-U de DR Fabrication (couverture et vues éclatées, pages 2 à 26) ; console : photo du client. Disposition et boyaux au sol : hors manuel, demandés pour le site.',
-  usure: { vue: 'P001', options: { neuve: true, solY: -0.04 } },
+  // solY sous le sol : la boue reste au bas des patins et par plaques sur le dessus, au lieu d'un voile rosé uniforme.
+  usure: { vue: 'P001', options: { neuve: true, solY: -0.1 } },
 };

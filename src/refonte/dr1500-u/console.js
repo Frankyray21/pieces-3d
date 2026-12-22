@@ -1,13 +1,14 @@
 // Console de commande (P026) : hors manuel, d'après une seule photo du client. Cotes et réserves : notes de la liste.
 // Repère local : origine au sol sous le montant, +Z vers l'opérateur (face inclinée et télécommande).
-import { S, MAT, arrondi, rect, tole, pave, tubeCarre, fusion, copie, loft } from './_outils.js';
+import { S, MAT, arrondi, rect, tole, pave, tubeCarre, fusion, copie, loft, jonc } from './_outils.js';
 
 const { at, group } = S;
 const G = MAT.consoleGris, N = MAT.noirMat, P = 'galva';
 const W = 0.46, YC = 0.5, YT = 0.7, INC = 31 * Math.PI / 180;
-/** Départ du gros câble, en haut à l'arrière du boîtier. */
-const CABLE = [-0.17, 0.955, -0.165];
-export function P026(api) {
+/** Départ du gros câble : sortie du presse-étoupe, en haut à l'arrière du boîtier. */
+export const CABLE = { p: [-0.17, 0.895, -0.182], d: [0, 0, -1], r: 0.0135 };
+/** cable : faux dans la place de travail, où un seul câble continu va jusqu'au coffret électrique du groupe. */
+export function P026(api, { cable = true } = {}) {
   // Pied : plaque à bords tombés, montant, deux goussets.
   api.part(1, fusion(tole(rect(-0.31, -0.2, 0.31, 0.22, 0.006), 0.005, P, { plan: 'xz', c: 0.0275, holes: [[-0.2, 0.02, 0.008], [0.2, 0.02, 0.008]] }), pave(-0.31, 0.31, 0, 0.026, 0.215, 0.22, P), pave(-0.31, 0.31, 0, 0.026, -0.2, -0.195, P), pave(-0.31, -0.305, 0, 0.026, -0.2, 0.22, P), pave(0.305, 0.31, 0, 0.026, -0.2, 0.22, P)), [0, -0.12, 0]);
   api.part(2, fusion(tubeCarre([0, 0.03, 0], [0, YC - 0.006, 0], 0.09, 0.09, P), pave(-0.09, 0.09, YC - 0.007, YC - 0.001, -0.08, 0.08, P), S.weld([[-0.045, 0.031, 0.047], [0.045, 0.031, 0.047]], 0.006, P)), [0, 0, 0]);
@@ -41,11 +42,14 @@ export function P026(api) {
   for (let i = 0; i < 7; i++) t26.push(S.box(0.018, 0.015, 0.004, i === 3 ? 'charcoal' : 'gunmetal', { r: 0.0018, pos: [-0.067, 0.08 - i * 0.0265, 0.0185] }));
   t26.push(S.box(0.06, 0.06, 0.012, N, { r: 0.003, pos: [-0.02, -0.02, -0.022] }));
   api.part(26, at(fusion(...t26), Q, rq), [0.32, 0.05, 0]);
-  api.part(28, fusion(mol([[w + 0.1, 0.68, 0.03], [w + 0.1, 0.6, 0.02], [w + 0.07, 0.5, 0.0], [w + 0.01, 0.42, -0.03], [w - 0.09, 0.385, -0.055], [0.05, 0.4, -0.06]], 0.0065), S.box(0.02, 0.02, 0.012, N, { r: 0.003, pos: [w + 0.1, 0.682, 0.032] })), [0.25, -0.08, 0]);
-  api.part(28, fusion(mol([[w + 0.14, 0.68, 0.02], [w + 0.145, 0.59, 0.005], [w + 0.12, 0.47, -0.02], [w + 0.04, 0.37, -0.05], [w - 0.08, 0.345, -0.065], [0.05, 0.36, -0.062]], 0.0045), S.box(0.016, 0.02, 0.012, N, { r: 0.003, pos: [w + 0.14, 0.682, 0.022] })), [0.3, -0.12, 0], { noLabel: true });
-  // Gros câble noir : col de cygne au-dessus du dos du boîtier.
-  const [cx, cy, cz] = CABLE;
-  api.part(14, fusion(at(S.cyl(0.026, 0.014, 'black', { axis: 'z', seg: 6 }), [cx, cy - 0.06, zd - 0.006]), at(S.cyl(0.021, 0.026, 'black', { axis: 'z', seg: 22 }), [cx, cy - 0.06, zd - 0.022]), mol([[cx, cy - 0.06, zd - 0.03], [cx, cy - 0.058, zd - 0.06], [cx - 0.004, cy - 0.075, zd - 0.095], [cx - 0.012, cy - 0.14, zd - 0.12], [cx - 0.02, cy - 0.3, zd - 0.128], [cx - 0.03, 0.4, zd - 0.13]], 0.0135, 'rubber')), [0, 0.1, -0.25]);
+  // Petits câbles : ils passent derrière le montant (photo) et remontent sous le boîtier (entrée supposée).
+  api.part(28, fusion(mol([[w + 0.1, 0.68, 0.03], [w + 0.1, 0.6, 0.02], [w + 0.07, 0.5, 0.0], [w + 0.01, 0.42, -0.03], [w - 0.09, 0.385, -0.052], [0.055, 0.392, -0.0625], [0.005, 0.415, -0.0635], [-0.012, 0.45, -0.0635], [-0.014, 0.489, -0.0635]], 0.0065), at(S.cyl(0.011, 0.012, 'black', { seg: 6 }), [-0.014, 0.487, -0.0635]), S.box(0.02, 0.02, 0.012, N, { r: 0.003, pos: [w + 0.1, 0.682, 0.032] })), [0.25, -0.08, 0]);
+  api.part(28, fusion(mol([[w + 0.14, 0.68, 0.02], [w + 0.145, 0.59, 0.005], [w + 0.12, 0.47, -0.02], [w + 0.04, 0.37, -0.05], [w - 0.08, 0.345, -0.065], [0.05, 0.352, -0.072], [-0.02, 0.385, -0.075], [-0.044, 0.44, -0.068], [-0.046, 0.489, -0.0635]], 0.0045), at(S.cyl(0.009, 0.012, 'black', { seg: 6 }), [-0.046, 0.487, -0.0635]), S.box(0.016, 0.02, 0.012, N, { r: 0.003, pos: [w + 0.14, 0.682, 0.022] })), [0.3, -0.12, 0], { noLabel: true });
+  // Gros câble noir au dos du boîtier : presse-étoupe, puis le câble qui tombe et se couche au sol (seul, il est débranché).
+  const [cx, cy] = CABLE.p, sol = CABLE.r + 0.002;
+  const g14 = [at(S.cyl(0.026, 0.014, 'black', { axis: 'z', seg: 6 }), [cx, cy, zd - 0.006]), at(group(S.lathe([[0, 0], [0.021, 0], [0.021, 0.015], [0.0155, 0.024], [0.0137, 0.024], [0.0137, 0.004], [0, 0.004]], 'black', { axis: 'z', seg: 24 })), [cx, cy, zd - 0.013], [0, Math.PI, 0])];
+  if (cable) g14.push(jonc([[cx, cy, zd - 0.02], [cx, cy, zd - 0.06], [cx, cy - 0.022, zd - 0.115], [cx - 0.002, cy - 0.085, zd - 0.16], [cx - 0.006, cy - 0.2, zd - 0.178], [cx - 0.01, 0.42, zd - 0.18], [cx - 0.01, 0.19, zd - 0.18], [cx, 0.085, zd - 0.19], [cx + 0.04, 0.026, zd - 0.215], [cx + 0.12, sol, zd - 0.245], [cx + 0.24, sol, zd - 0.262], [cx + 0.36, sol, zd - 0.24], [cx + 0.46, sol, zd - 0.19]], CABLE.r, 'rubber', { radial: 14 }));
+  api.part(14, fusion(...g14), [0, 0.1, -0.25]);
   // Tablette supposée.
   const zt = 0.33, yt = 0.535, inc = 0.42;
   const TL = (o) => at(group(o), [0, yt, zt], [inc, 0, 0]);   // repère de la télécommande : penchée vers l'opérateur
