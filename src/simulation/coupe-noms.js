@@ -75,6 +75,8 @@ export function creerNoms(calque) {
   const rects = [];
   let L = 0, H = 0, etroit = false, bords = null, ecart = 9, horloge = 0, repos = 0, revu = 0, refait = -9, ensemble = '';
 
+  if (typeof document !== 'undefined') document.fonts?.ready.then(() => { for (const n of noms.values()) n.w = 0; }); // police arrivée après coup : tailles à relire
+
   // ------------------------------------------------------------------ écriture
   function ecrire(it) {
     const cle = it.cle || it.nom;
@@ -235,7 +237,7 @@ export function creerNoms(calque) {
       }
       reste.push(n);
     }
-    const cles = liste.map((n) => n.cle).join('|'), encore = cles !== ensemble || horloge - refait > 1.5; // (un manque de place ne fait pas tout reposer sans arrêt)
+    const cles = [...deja].sort().join('|'), encore = cles !== ensemble || horloge - refait > 1.5; // (un manque de place ne fait pas tout reposer sans arrêt)
     ensemble = cles;
     let tout = !poses.length || reste.filter((n) => n.saut).length > poses.length;
     if (!tout) for (const n of reste) {
