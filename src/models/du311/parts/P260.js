@@ -230,7 +230,9 @@ export default function P260(api, opts = {}) {
   // cartouches quittent le moteur, seules leurs consoles restent (repères 3 et 9).
   const rf = !!opts.remoteFilters;
   P('3', group(console(0.47), rf ? null : at(spinOn(0.047, 0.15, 'black'), [0.47, -0.106, 0.215])), [0, -0.12, 0.25]);
-  P('9', group(console(0.345), rf ? null : at(spinOn(0.04, 0.14, 'white'), [0.345, -0.106, 0.215])), [0, -0.16, 0.22]);
+  // Deux vis creuses de banjo dans la face +Z de la console de gazole : elles serrent les œils des flexibles P262 rep. 1.
+  const creuses = () => [0.325, 0.365].map((x) => at(S.bolt(0.01, 0.026, 'steel', { axis: 'z' }), [x, -0.083, 0.25 + 0.0032 + 0.0139]));
+  P('9', group(console(0.345), ...(rf ? creuses() : []), rf ? null : at(spinOn(0.04, 0.14, 'white'), [0.345, -0.106, 0.215])), [0, -0.16, 0.22]);
 
   // ---------------------------------------------------------------- 4 — collecteur d'échappement
   // Caisson cylindrique le long des culasses (−Z), quatre pipes à bride ovale,
