@@ -35,6 +35,7 @@ Le schéma donne des couleurs, pas les étiquettes de la console : les coupleurs
 Bloc d'eau à trois voies de la console (UM-020-643P, page 4.3) : sortie du haut → boyau gris derrière la broche ; sortie du bas → embout du haut
 du refroidisseur ; té tournant 6602-16-16-16, tourné vers l'extérieur → embout du bas du refroidisseur. Les trois sont supposés : sur 60915 les
 deux jaunes filent au ras du sol, ensemble, vers l'arrière, et leur bout est hors champ. SETUP 2, WATER PUMP et MUD MIX : bouchés, sans destination.
+Boucle autour du groupe : PRESSION et RETOUR sortent du côté opposé à la console ; ils longent le châssis, serrés, et contournent le bout du moteur.
 Tracés calculés d'avance : `traces.js` ; après un changement, `node src/refonte/stm-1500/refaire-traces.mjs --eq stm1500-2873 --tout`.
 
 **Supposé**

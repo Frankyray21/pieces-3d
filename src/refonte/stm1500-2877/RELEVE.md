@@ -46,6 +46,8 @@ Tige (repère du mât, axe y 1 235) : rubans bleus à 1 410 et 2 030, tube clair
 Le schéma donne des couleurs, pas les étiquettes de la console : les coupleurs marqués « supposé » sont un choix. Chemins au sol : supposés.
 Les quatre boyaux de tête suivent la poutre, la boucle et la chute des photos. EAU : capuchon (aucun boyau visible). Autres coupleurs : bouchés, comme
 les entrées GUARD et SPEED 1 de la boîte d'arrêt.
+La boucle est calculée comme un boyau pesant entre deux sangles, couchée vers le dehors (photos 4 et 5). Rayon mini : 5,1 r (rotation B, dans la
+boucle) ; fil d'arrêt : 3,9 r. Au sol : 6,7 r et plus.
 Tracés calculés d'avance : `traces.js` ; après un changement, `node src/refonte/stm-1500/refaire-traces.mjs --eq stm1500-2877 --tout`.
 
 ## Supposé

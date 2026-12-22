@@ -22,6 +22,7 @@ Repère : pied du mât vers −X, côté hydraulique vers −Z (celui d'où les 
   vers la console est sur les photos, pas le raccord : branchement supposé, et lequel va où aussi.
 - WATER PUMP OUT : 60903 y montre un gros boyau, qui mène à la pompe à eau (repère 18 du schéma). La pompe n'est pas modélisée (demande de François) et aucun
   orifice libre du groupe ne peut le recevoir : le coupleur est bouché à la console, sans boyau.
+- Rayon mini : 4,7 r (rotation A, sous la gaine) et 5,1 r (boyau de recul) ; au sol, 7 r et plus.
 - Inscriptions blanches : 60901 et 60902 ; texte simplifié.
 
 ## Boyaux : branchements (schéma hydraulique, page 4.14)
