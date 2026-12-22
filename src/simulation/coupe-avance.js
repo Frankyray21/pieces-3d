@@ -22,7 +22,7 @@ export function creerAvance(el, { etapes, aller, tenir }) {
     if (k === cle) return;
     cle = k;
     const place = (t) => `left:${((100 * t) / total).toFixed(3)}%`;
-    reperes.innerHTML = l.map((e, i) => (i ? `<i style="${place(e.debut)}"></i>` : '') + e.coups.map((t) => `<b style="${place(e.debut + t)}"></b>`).join('')).join('');
+    reperes.innerHTML = l.map((e, i) => (i ? `<span style="${place(e.debut)}"></span>` : '') + e.coups.map((t) => `<b style="${place(e.debut + t)}"></b>`).join('')).join('');
   }
   /** Étape et moment sous le pointeur ; coup : on y est accroché. */
   function viser(x) {

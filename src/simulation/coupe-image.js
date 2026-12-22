@@ -7,7 +7,7 @@ const enDonnees = (blob) => new Promise((ok, non) => { const l = new FileReader(
 // ni boutons, ni repère, ni consignes : une image à projeter ou à coller dans un document
 const SANS = `*, *::before, *::after { animation: none !important; transition: none !important; }
   .sm-coupe { background: none !important; border-color: transparent !important; box-shadow: none !important; }
-  .sm-coupe :is(.sm-btn, .sm-repere, .sm-coupe-geste, .sm-coupe-avis, .sm-coupe-cadrages, .sm-seq-barre, .sm-seq-info > small) { visibility: hidden !important; }`;
+  .sm-coupe :is(.sm-btn, .sm-repere, .sm-coupe-geste, .sm-coupe-avis, .sm-coupe-cadrages, .sm-seq-barre, .sm-seq-info > small, .sm-coupe-tete) { visibility: hidden !important; }`;
 
 let polices = null; // règles @font-face des polices chargées, fichiers compris
 async function lirePolices() {
@@ -41,7 +41,7 @@ export async function imageDeCoupe(panneau, toile) {
   try {
     // copie de ce qui est écrit, prise tout de suite (la vue continue pendant que l'image se prépare)
     let copie = panneau.cloneNode(true);
-    copie.querySelectorAll('canvas, .sm-coupe-tete > *').forEach((x) => x.remove());
+    copie.querySelectorAll('canvas').forEach((x) => x.remove());
     copie.inert = false;
     for (let a = panneau.parentElement; a && a !== document.body; a = a.parentElement) { const p = a.cloneNode(false); p.append(copie); copie = p; }
     const styles = [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules].filter((r) => r.type !== 5).map((r) => r.cssText); } catch { return []; } }).join('\n');
