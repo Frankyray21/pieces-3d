@@ -281,7 +281,7 @@ export function teteOwl(api, c) {
   const xport = Z0 + mm(c.low) - mm(c.low * 0.24), rport = mm(c.D < 50 ? 6.2 : Math.min(10, c.low * 0.105));
   const corpsBas = meplats(perce(
     [[Z0, d0 - 0.0012], [Z0 + 0.0012, d0], ...pas0(xmp, d0), [xr0 - 0.002, d0], [xr0, d1 - 0.0012], [xr0 + 0.0012, d1], [xr0 + mm(c.ring * 0.5), d1], [xr0 + mm(c.ring * 0.5) + 0.0006, d1 - 0.0012], [xr0 + mm(c.ring * 0.5) + 0.0022, d1 - 0.0012], [xr0 + mm(c.ring * 0.5) + 0.0028, d1], [xr1 - 0.0006, d1], [xr1, d1 - 0.0006], [xr1, d2], [U0 - 0.0008, d2], [U0, d2 - 0.0008]],
-    interieur, [[PI / 2 - 0.55, 1], [PI + 0.35, 1], [1.5 * PI - 0.55, 1], [0.35, 1]].map(([a]) => lumiere(xport - rport * 1.25, xport + rport * 1.25, a, rport * 2, d0)), T.corps, { seg: 72 }), Z0 - 0.001, xmp - 2e-5, d0, [(70 * PI) / 180, (250 * PI) / 180], PI / 6);
+    interieur, [[PI / 2 - 0.55, 1], [PI + 0.35, 1], [1.5 * PI - 0.55, 1], [0.35, 1]].map(([a]) => lumiere(xport - rport * 1.25, xport + rport * 1.25, a, rport * 2, d0)), T.corps, { seg: 72 }), Z0 - 0.001, xmp - 3e-5, d0, [(70 * PI) / 180, (250 * PI) / 180], PI / 6);
   const basObj = [corpsBas, filet(Z0 + 0.001, gouj, re + 0.0002 - mm(1), { pas: 0.0032, prof: mm(0.98), interne: true, forme: 'v', m: T.corps }), filet(U0 - nz[2] + 0.002, U0 - 0.001, nz[0] - mm(1), { pas: 0.003, prof: mm(0.98), interne: true, m: T.corps, seg: 28 })];
   const epO = mm(c.Ds / 2), epaul = tour([[xr1 + 0.0001, d2 + 0.0002], [xr1 + 0.0001, epO - 0.003], [xr1 + 0.0032, epO], [U0 - 0.0014, epO], [U0 - 0.0002, epO - 0.0012], [U0 - 0.0002, d2 + 0.0002]], c.sout || !estP ? 'noir' : 'acierFonce', { creux: true, seg: 80 });
 
@@ -290,6 +290,7 @@ export function teteOwl(api, c) {
   const parts = {};
   const mBag = estP ? 'usine' : 'noirClapet', bagueObj = (x0) => tour([[x0, 0.0098], [x0, bg[0] - 0.001], [x0 + 0.001, bg[0]], [x0 + bg[1] * 0.36, bg[0]], [x0 + bg[1] * 0.42, bg[0] - 0.0007], [x0 + bg[1] * 0.58, bg[0] - 0.0007], [x0 + bg[1] * 0.64, bg[0]], [x0 + bg[1] - 0.001, bg[0]], [x0 + bg[1], bg[0] - 0.001], [x0 + bg[1], 0.0112], [x0 + bg[1] - 0.002, 0.0098]], mBag, { creux: true, seg: 56 });
   const pistonObj = (xc, L, m) => [bille(0.0109, m, [xc, 0, 0]), tour([[xc + 0.009, 0.0052], [xc + 0.012, 0.0047], [xc + L - 0.006, 0.0047], [xc + L - 0.004, 0.0068], [xc + L - 0.001, 0.0068], [xc + L, 0.006], [xc + L, 0]], m, { seg: 36 })];
+  const sousG9 = (xc) => V0 + mm(h.g9 - 1.5) - c.g9[0] / 2 - xc; // la tige s'arrête sous la goupille basse
   const nezFil = (x1, m) => filet(x1 - nz[2] + 0.001, x1 - 0.0012, nz[0] - 0.0001, { pas: 0.003, prof: mm(1), m, seg: 36 });
   if (c.sout) {
     const [cs, sj, La, rtu] = c.etage.map(mm), rj = epO + 0.0006, A0 = U0 + cs + 2 * sj + 0.0004, y1 = A0 + mm(22);
@@ -301,12 +302,12 @@ export function teteOwl(api, c) {
     });
     const A1 = A0 + La, xbg = y1 + 0.0002; V0 = A1;
     const xmA = A0 + La * 0.42;
-    parts.adapt = [meplats(perce([[A0, Rb - 0.0016], [A0 + 0.0012, Rb - 0.0004], ...pas0(xmA, Rb - 0.0004), [A1 - 0.001, Rb - 0.0004], [A1, Rb - 0.0014]], [[A0, rtu + 0.0001], [y1, rtu + 0.0001], [y1, Math.max(bg[0] + 0.0001, rtu - 0.001)], [xbg + bg[1] + 0.0004, bg[0] + 0.0001], [xbg + bg[1] + 0.004, Math.max(rCav, nz[1])], [A1 - nz[2] - 0.0002, Math.max(rCav, nz[1])], [A1 - nz[2] - 0.0002, nz[0]], [A1, nz[0]]], [], T.adapt), A0 - 0.001, xmA - 2e-5, Rb - 0.0004, [PI / 2 + 0.45, 1.5 * PI + 0.45], PI / 6), filet(A1 - nz[2] + 0.002, A1 - 0.001, nz[0] - mm(1), { pas: 0.003, prof: mm(0.98), interne: true, m: T.adapt, seg: 28 })];
+    parts.adapt = [meplats(perce([[A0, Rb - 0.0016], [A0 + 0.0012, Rb - 0.0004], ...pas0(xmA, Rb - 0.0004), [A1 - 0.001, Rb - 0.0004], [A1, Rb - 0.0014]], [[A0, rtu + 0.0001], [y1, rtu + 0.0001], [y1, Math.max(bg[0] + 0.0001, rtu - 0.001)], [xbg + bg[1] + 0.0004, bg[0] + 0.0001], [xbg + bg[1] + 0.004, Math.max(rCav, nz[1])], [A1 - nz[2] - 0.0002, Math.max(rCav, nz[1])], [A1 - nz[2] - 0.0002, nz[0]], [A1, nz[0]]], [], T.adapt), A0 - 0.001, xmA - 3e-5, Rb - 0.0004, [PI / 2 + 0.45, 1.5 * PI + 0.45], PI / 6), filet(A1 - nz[2] + 0.002, A1 - 0.001, nz[0] - mm(1), { pas: 0.003, prof: mm(0.98), interne: true, m: T.adapt, seg: 28 })];
     parts.bague = bagueObj(xbg);
-    parts.piston = pistonObj(xbg + bg[1] + 0.0052, c.D < 50 ? 0.062 : 0.074, 'noir');
+    parts.piston = pistonObj(xbg + bg[1] + 0.0052, sousG9(xbg + bg[1] + 0.0052), 'noir');
   } else {
     parts.bague = bagueObj(bagBas);
-    if (estP) parts.piston = pistonObj(bagHaut + 0.0052, 0.074, 'usine'); else parts.bille = bille(0.011, 'poli', [bagBas - 0.0052, 0, 0]);
+    if (estP) parts.piston = pistonObj(bagHaut + 0.0052, sousG9(bagHaut + 0.0052), 'usine'); else parts.bille = bille(0.011, 'poli', [bagBas - 0.0052, 0, 0]);
     if (estP) parts.rInd = ressort(bagBas - mm(29.8), bagBas - 0.0002, 0.0118, 0.0021, 5, 'vertRessort');
   }
 
@@ -357,7 +358,7 @@ export function teteOwl(api, c) {
       return [corps, lang];
     }
     const e = mm(c.D < 50 ? 7 : 10), xq = xti - mm(c.D < 50 ? 13 : 17), yq = yT - e; // doigt du haut et creux arrondi où pousse la branche du ressort
-    return [plaque([...ram.slice().reverse(), ...dos, [xq - mm(6), Math.max(yq - mm(7), 0.0005)], ...arc(xq + mm(1), yq, mm(5), -PI * 0.62, -0.05, 8), [xq + mm(6.2), yq], [xti, yq + mm(1)]], z0, t, T.cliq, [[xpv, 0, rpv + 0.0002]]), inn && null];
+    return [plaque([...ram.slice().reverse(), ...dos, [xq - mm(6), Math.max(yq - mm(7) - Math.max(0, yT - mm(33)), 0.0005)], ...arc(xq + mm(1), yq, mm(5), -PI * 0.62, -0.05, 8), [xq + mm(6.2), yq], [xti, yq + mm(1)]], z0, t, T.cliq, [[xpv, 0, rpv + 0.0002]]), inn && null];
   };
   const demiTour = (l) => { const g = new THREE.Group(); g.add(...l.flat().filter(Boolean)); g.rotation.x = PI; return g; };
   const bielle = () => [plaque(oeil(x1, 0, rg + mm(c.D < 50 ? 2.6 : 3.4), xk, yk, rk), t / 2 + 0.0001, t, T.biel, [[x1, 0, rg + 0.0001]], 0.0004), av(new THREE.Mesh(new THREE.CylinderGeometry(rk * 0.5, rk * 0.5, t / 2, 24).rotateX(PI / 2), M(T.biel)), xk, yk, t / 4 + 0.0004)];
