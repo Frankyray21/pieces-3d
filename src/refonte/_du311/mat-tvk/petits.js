@@ -231,7 +231,7 @@ export function P046(api, { ensemble: e = false, sansFourche = false } = {}) {
   // côté extérieur à fenêtre, plancher à trous, tablette rainurée et son retour
   o.push(tz(conge([[0, yb], [0.25, yb], [0.25, -0.135], [0.02, -0.043], [0, -0.043]], 0, 3), ep, R, { z: 0.604 - ep / 2, trous: [conge([[0.03, -0.14], [0.17, -0.14], [0.16, -0.12], [0.04, -0.07], [0.03, -0.07]], 0.008, 3)] }));
   const zf = [0.545, 0.4985, 0.458, 0.4155, 0.369];
-  o.push(ty(conge([[0.002, 0.285], [0.19, 0.285], [0.25, 0.4], [0.25, 0.745, 0.01], [0.15, 0.745, 0.01], [0.15, 0.606], [0.002, 0.606]], 0, 3), ep, R, { y: yb - ep / 2, bevel: e ? 0 : 0.0008, trous: [...zf.map((z, i) => [0.117, z, i === 2 ? 0.0075 : 0.0138]), [0.165, 0.4155, 0.01], ...[0.187, 0.225].map((x) => { const c = []; for (const [z0, a] of [[0.7, 0], [0.64, 180]]) for (let i = 0; i <= 6; i++) { const t = rad(a + i * 30); c.push([x + Math.cos(t) * 0.0068, z0 + Math.sin(t) * 0.0068]); } return c; })] }));
+  o.push(ty(conge([[0.002, 0.285], [0.19, 0.285], [0.25, 0.4], [0.25, 0.745, 0.01], [0.15, 0.745, 0.01], [0.15, 0.606], [0.002, 0.606]], 0, 3), ep, R, { y: yb - ep / 2, bevel: e ? 0 : 0.0008, trous: [...zf.map((z, i) => [0.117, z, i === 2 ? 0.0075 : 0.0138]), [0.067, 0.437, 0.01], ...[0.187, 0.225].map((x) => { const c = []; for (const [z0, a] of [[0.7, 0], [0.64, 180]]) for (let i = 0; i <= 6; i++) { const t = rad(a + i * 30); c.push([x + Math.cos(t) * 0.0068, z0 + Math.sin(t) * 0.0068]); } return c; })] }));
   o.push(tx([[0.4, yb], [0.745, yb], [0.745, yb - 0.05], [0.4, yb - 0.035]], ep, R, { x: 0.25 - ep / 2 }));
   // gousset courbe du dessous et nervure
   const gs = [[0, 0]]; for (let i = 0; i <= n; i++) { const t = i / n; gs.push([0.445 * t, 0.012 + 0.125 * t * t + 0.02 * t]); } gs.push([0.445, 0]);
@@ -243,10 +243,10 @@ export function P046(api, { ensemble: e = false, sansFourche = false } = {}) {
   if (!e) o.push(soud([[0.0105, yb + 0.001, 0.34], [0.0105, yb + 0.001, 0.6]], 0.007), soud([[0.0105, yb, 0.594], [0.0105, -0.045, 0.594]], 0.007), soud([[0.02, yb + 0.001, 0.594], [0.14, yb + 0.001, 0.594]], 0.006), soud([[0.0105, -0.1, 0.298], [0.0105, 0.04, 0.298]], 0.006));
   p('4', o.filter(Boolean), [0, 0, 0]);
   // raccords de cloison
-  const pose = (r, x, z, t, k, ecl = [0, -0.16, 0]) => { const c = cloison90([x, yb, z], [0, 1, 0], [1, 0, 0], t, ep, { e }); p(r, c.o, ecl, k); return c; };
+  const pose = (r, x, z, t, k, ecl = [0, -0.16, 0], vers = [1, 0, 0]) => { const c = cloison90([x, yb, z], [0, 1, 0], vers, t, ep, { e }); p(r, c.o, ecl, k); return c; };
   [0, 1, 3, 4].forEach((i, k) => { const c = pose('8', 0.117, zf[i], 12, k); prises[`tete${k + 1}`] = c.devant; prises[`boucle${k + 1}`] = c.derriere; });
   { const c = pose('6', 0.117, zf[2], 6, 0); prises.tete5 = c.devant; prises.boucle5 = c.derriere; }
-  { const c = pose('7', 0.165, 0.4155, 8, 0); prises.boucle6 = c.derriere; p('9', ori(capuchon(D[8]), avance(c.devant.p, [0, 1, 0], -0.001), [0, 1, 0]), [0, 0.1, 0]); }
+  { const c = pose('7', 0.067, 0.437, 8, 0, undefined, [0, 0, -1]); /* derrière la rangée, comme au dessin : sa sortie longe les gros coudes par l'arrière */ prises.boucle6 = c.derriere; p('9', ori(capuchon(D[8]), avance(c.devant.p, [0, 1, 0], -0.001), [0, 1, 0]), [0, 0.1, 0]); }
   // support du raccord tournant : tube, voile plié, nervure, pied
   const xs = 0.206, ya = yb + 0.14, z0 = 0.62, z1 = 0.72, T2 = [];
   T2.push(bague(0.037, 0.0298, z0, z1, R, 'z', [xs, ya, 0], e ? 18 : 36), tz([[xs - 0.034, yb + 0.006], [xs + 0.034, yb + 0.006], [xs + 0.034, ya - 0.012], [xs - 0.034, ya - 0.012]], ep, R, { z: z1 - 0.012 }), ty(rr(0.08, 0.09, 0.01, 4, xs, 0.672), ep, R, { y: yb + ep / 2, trous: [[0.187, 0.66, 0.0068], [0.225, 0.66, 0.0068]] }), tx([[z1 - 0.018, yb + ep], [z1 - 0.018, ya - 0.03], [z0 + 0.01, ya - 0.034], [z0 + 0.02, yb + ep]].map(([z, y]) => [z, y]), ep, R, { x: xs }));

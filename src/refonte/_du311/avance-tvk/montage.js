@@ -37,7 +37,7 @@ export const PLACES = [
   ...[['P118', 0], ['P118', 1], ['P122', 2], ['P122', 3], ['P120', 4]].map(([f, i]) => [{ P118: '23', P120: '24', P122: '25' }[f], f, [XM, YSG[i], -ZS], rot(PI), { sansVis: false }]),
   ...[['P118', 0], ['P122', 1], ['P120', 2]].map(([f, i]) => [{ P118: '23', P120: '24', P122: '25' }[f], f, [XM, YSD[i], ZS], null, { sansVis: i < 2 }]),
 ];
-export const POS160 = [-0.66, 0.71, 0.665]; // raccords rapides de 1/4 po, en ligne sur les deux boyaux du déflecteur (détail A de P060)
+export const POS160 = [-0.66, 0.635, 0.665]; // raccords rapides de 1/4 po, en ligne sur les deux boyaux du déflecteur (détail A de P060)
 export const POS162 = [-0.804, 1.1625, -0.345]; // raccords rapides de 3/8 po, sur les unions PA et PB du centreur, derrière le clapet P042 (P064)
 /** Prises de toutes les feuilles posées : { feuille: { nom: prise } } ; stingers : P164D, P164G. Construites une seule fois (mode ensemble). */
 let memo = null;
