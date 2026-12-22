@@ -350,10 +350,11 @@ export function creerRecupDR(ctx) {
   // (→ prise), le prend à la hanche et part (→ dep). Valeurs non validées.
   const D_ALLER = 6.2, D_RETOUR = 5.6;
   RC.arr = RC.bas + D_ALLER;
-  Object.assign(RC, { bascule: RC.arr + 2.2, dansY: RC.arr + 3.4 });
-  Object.assign(RC, { baisse: RC.dansY + 2.4 });
-  Object.assign(RC, { caisse: RC.baisse + 2.8, pose: RC.baisse + 4.2 });
-  Object.assign(RC, { prise: RC.pose + 2.6, dep: RC.pose + 5.6 });
+  // (7e vague c : 18,6 s au lieu de 15,6 ; dep − arr = P.fin de pose-table.js)
+  Object.assign(RC, { bascule: RC.arr + 2.5, dansY: RC.arr + 5.1 });
+  Object.assign(RC, { baisse: RC.dansY + 1.5 });
+  Object.assign(RC, { caisse: RC.baisse + 4.7, pose: RC.baisse + 7.0 });
+  Object.assign(RC, { prise: RC.pose + 2.0, dep: RC.pose + 5.0 });
   RC.vide = RC.dep + D_RETOUR;
   Object.assign(RC, { vCouche: RC.vide + 1.4 });
   Object.assign(RC, { vDresse: RC.vCouche + 3.4 });
@@ -1572,10 +1573,11 @@ export function creerRecupDR(ctx) {
     [TM.leve, 'Les pieds au plancher, il finit de pivoter le tube vers la porte et l\'abaisse à la hanche, le bout encore au plancher.'],
     [RC.bas, 'Mains déjà placées, genoux pliés, dos droit, il soulève le bout en poussant avec les jambes : tube contre la hanche.'],
     [RC.arr, 'Il porte le tube plein sous le bras droit, contre la hanche, par la porte de la clôture, jusque devant le coffre.'],
-    [RC.arr + TB.f1, 'Il se tourne vers le coffre, descend la lance (spearhead) au plancher, tout doucement, puis monte le haut devant la bracket.'],
+    [RC.arr + TB.touche[1], 'Pieds fixes, le tube pivote sur sa hanche : la lance (spearhead) descend au plancher, tout doucement.'],
+    [RC.arr + TB.f1, 'Main droite dessous, il se tourne avec ses pieds, puis amène le haut du tube devant la bracket.'],
     [RC.arr + TB.va[1], 'Il enfile le haut dans le creux du Y : le tube repose sur le plancher et la bracket, ses mains restent dessus.'],
     [RC.arr + TB.bord[1], 'Pieds écartés, genoux pliés, mains dessous, il lève la lance avec les jambes et la pose sur le bord de la caisse.'],
-    [RC.arr + TB.lache + 0.6, 'Cuisses contre la table, il pousse la lance en appui sur la caisse : le tube plein est posé dans la bracket.'],
+    [RC.arr + TB.lache + 0.6, 'Cuisses contre la table, il pousse la lance en appui sur la caisse, une main sur le bord : le tube plein est posé dans la bracket.'],
     [RC.dep, 'Il va au tube vide, couché sur la caisse le long du coffre, et le prend à la hanche, genoux pliés.'],
     [RC.vide, 'Il rapporte le tube vide sous le bras gauche, contre la hanche, par la porte de la clôture, jusqu\'au mât.'],
     [TM.rb1, 'Au mât, genoux pliés, il pose le bout au plancher et fait pivoter le tube vide vers le mât.'],

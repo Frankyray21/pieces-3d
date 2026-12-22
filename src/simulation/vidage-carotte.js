@@ -147,7 +147,7 @@ function marche(x) {
   V.cles2 = V.vis + 1.2;
   // fin du vidage (tube ressorti de la bracket, retour à la porte) : mêmes écarts qu'avant, après le serrage
   const r0 = V.cles2 + K.fin + 1.1;
-  Object.assign(V, { retour0: r0, retire: r0 + 2.4, glisse2: r0 + 7.8, pose2: r0 + 9.0, lache2: r0 + 9.6, revisse: r0 + 9.8, fin: r0 + 13.8 });
+  Object.assign(V, { retour0: r0, retire: r0 + 2.4, glisse2: r0 + 8.4, pose2: r0 + 9.6, lache2: r0 + 10.2, revisse: r0 + 10.4, fin: r0 + 14.8 }); // (7e vague c : 1 s de plus)
 }
 // parts du chemin place couchée → bracket (k) : soulevé, glissé vers le coffre, dressé, couché dans la bracket
 const K_PLAT = 0.1, K_COULE = 0.6, K_DRESSE = 0.75;
@@ -648,7 +648,7 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
     if (tv >= V.revisse) { // retour à la porte
       const k = lisse((Math.min(tv, V.fin) - V.revisse) / (V.fin - V.revisse));
       retourC.getPointAt(k, out.p);
-      out.cap = angle(angle(bascule ? table.CAP_PLACE : CAP_T, capCourbe(retourC, 0.05), lisse(k / (bascule ? 0.3 : 0.2))), cap0, lisse((k - 0.85) / 0.15)); // (par bascule : il se tourne sans se presser, le bras gauche hors du tube vidé)
+      out.cap = angle(angle(bascule ? table.CAP_PLACE : CAP_T, capCourbe(retourC, 0.05), bascule ? lisse((tv - V.revisse) / 2.1) : lisse(k / 0.2)), cap0, lisse((k - 0.85) / 0.15)); // (par bascule : il se tourne sans se presser, le bras gauche hors du tube vidé)
       out.d = d + L_RETOUR * k;
       return out;
     }
