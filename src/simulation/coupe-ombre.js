@@ -53,8 +53,11 @@ export function creerOmbre(scene, soleil) {
     for (const q of plans) { q.c = q.p.constant; q.n.copy(q.p.normal); }
     for (const q of pieces) { q.vu = visible(q.o); q.forme = forme(q.o.geometry); q.m.set(q.o.matrixWorld.elements); }
   }
+  let tour = 0, nb = 0;
+  const compter = (o) => { if (o.isMesh && o.castShadow) nb++; };
   // (appelée par le rendu, places à jour, juste avant la carte d'ombre)
   scene.onBeforeRender = () => {
+    if (++tour % 30 === 0) { nb = 0; scene.traverse(compter); if (nb !== pieces.length) ombre.needsUpdate = true; } // (pièce ajoutée ou retirée en route)
     if (ombre.needsUpdate) relever(); else if (!change()) return;
     noter();
     ombre.needsUpdate = true;
