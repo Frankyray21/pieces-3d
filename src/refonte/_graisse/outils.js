@@ -12,6 +12,18 @@ export const doux = (a, b, v) => { const t = borne((v - a) / (b - a)); return t 
 export const mel = (a, b, t) => a + (b - a) * t;
 /** Mélange de deux teintes [r, v, b] (0 à 255). */
 export const teinte = (a, b, t) => [mel(a[0], b[0], t), mel(a[1], b[1], t), mel(a[2], b[2], t)];
+/** Même mélange sans allocation, pour les images cuites : le résultat, pris dans un anneau de tampons, se lit tout de suite. */
+const ANNEAU = Array.from({ length: 32 }, () => new Float64Array(3)); let tampon = 0;
+export function fondre(a, b, t) {
+  const o = ANNEAU[tampon = (tampon + 1) & 31];
+  o[0] = a[0] + (b[0] - a[0]) * t; o[1] = a[1] + (b[1] - a[1]) * t; o[2] = a[2] + (b[2] - a[2]) * t;
+  return o;
+}
+const TEXEL = new Float64Array(6);
+/** Texel rendu par une fonction de cuire() : teinte, rugosité, métal, relief (mm). */
+export function texel(c, ro, me, h = 0) { TEXEL[0] = c[0]; TEXEL[1] = c[1]; TEXEL[2] = c[2]; TEXEL[3] = ro; TEXEL[4] = me; TEXEL[5] = h; return TEXEL; }
+/** Teinte constante, lue vite. */
+export const rvb = (r, v, b) => Float64Array.of(r, v, b);
 
 /** Suite pseudo-aléatoire à graine fixe. */
 export function alea(s = 1) {
@@ -96,42 +108,86 @@ export function hexa(s, y0, y1, ri, mat, { cb = 2.4, ch = 2.4, phase = 0, pente 
 }
 
 const cache = new Map();
+/** Grain de détail : bruit de gradient en octaves sur un carreau de 512 × 512 sans raccord, −1 à 1. */
+const NG = 512;
+let carreau = null;
+function grains() {
+  if (carreau) return carreau;
+  const rnd = alea(19), d = new Float32Array(NG * NG); let amp = 1;
+  for (let per = 8; per <= 256; per *= 2, amp *= 0.68) {
+    const gx = new Float32Array(per * per), gy = new Float32Array(per * per), pas = NG / per;
+    for (let i = 0; i < gx.length; i++) { const a = rnd() * TAU; gx[i] = Math.cos(a); gy[i] = Math.sin(a); }
+    for (let j = 0; j < NG; j++) for (let i = 0; i < NG; i++) {
+      const u = (i + 0.37) / pas, v = (j + 0.37) / pas, i0 = Math.floor(u), j0 = Math.floor(v), x = u - i0, y = v - j0, i1 = (i0 + 1) % per, j1 = (j0 + 1) % per;
+      const q = (a, b, X, Y) => { const k = b * per + a; return gx[k] * X + gy[k] * Y; }, sx = x * x * x * (x * (x * 6 - 15) + 10), sy = y * y * y * (y * (y * 6 - 15) + 10);
+      d[j * NG + i] += amp * mel(mel(q(i0, j0, x, y), q(i1, j0, x - 1, y), sx), mel(q(i0, j1, x, y - 1), q(i1, j1, x - 1, y - 1), sx), sy);
+    }
+  }
+  let e = 0; for (const v of d) e += v * v; e = 0.45 / Math.sqrt(e / d.length);
+  for (let i = 0; i < d.length; i++) d[i] = borne(d[i] * e, -1, 1);
+  carreau = d; return d;
+}
+/** Grain au texel (i, j) d'une image dont la largeur est un multiple de 512 : net, sans raccord. */
+export const grain = (i, j) => (carreau || grains())[((j & 511) << 9) + (i & 511)];
+
 /**
- * Matière cuite sur le développé d'une pièce tournée : cuire(nom, fn, options) → à donner à tour(). fn(p) reçoit
- * { x, y, z, a, r } en mm (point du profil, hors moletage) et rend [r, v, b (0-255), rugosité, métal].
+ * Matière cuite sur le développé d'une pièce tournée : cuire(nom, fn, options) → à donner à tour(). fn(p, q) reçoit
+ * { x, y, z, a, r, i, j } en mm (point du profil, hors moletage ; i, j : texel) et rend [r, v, b (0-255), rugosité, métal, relief].
+ * champs(p) : bruits larges, calculés un texel sur `ech` et interpolés (q) ; relief (mm, facultatif) : carte de normales.
  */
-export function cuire(nom, fn, { w = 512, h = 256, fini = 'machined', reglages = null, params = {} } = {}) {
+export function cuire(nom, fn, { w = 512, h = 256, fini = 'machined', reglages = null, params = {}, champs = null, ech = 4 } = {}) {
   return (prof, L, T) => {
     if (cache.has(nom)) return cache.get(nom);
     const c = new Uint8Array(w * h * 4), o = new Uint8Array(w * h * 4);
-    let k = 0;
+    const place = (s, p) => { let k = 0; while (k < L.length - 2 && L[k + 1] < s) k++; const t = borne((s - L[k]) / (L[k + 1] - L[k] || 1)); p.r = mel(prof[k][0], prof[k + 1][0], t); p.y = mel(prof[k][1], prof[k + 1][1], t); };
+    const tourne = (p, a) => { p.a = a; p.x = p.r * Math.sin(a); p.z = p.r * Math.cos(a); }, p = { x: 0, y: 0, z: 0, a: 0, r: 0, i: 0, j: 0 };
+    // Champs larges, sur une grille lâche qui se referme en a.
+    const W = Math.ceil(w / ech), H = Math.ceil(h / ech) + 1; let F = null, nf = 0;
+    if (champs) for (let j = 0; j < H; j++) { place((j / (H - 1)) * T, p); for (let i = 0; i < W; i++) { tourne(p, (i / W) * TAU); const v = champs(p); if (!F) { nf = v.length; F = new Float32Array(W * H * nf); } F.set(v, (j * W + i) * nf); } }
+    const q = new Float32Array(nf), R = [], rl = new Float32Array(w * h), W1 = Float32Array.from({ length: w }, (_, i) => Math.sin(((i + 0.5) / w) * TAU)), W2 = Float32Array.from({ length: w }, (_, i) => Math.cos(((i + 0.5) / w) * TAU)); let relief = false;
     for (let j = 0; j < h; j++) {
-      const s = ((j + 0.5) / h) * T;
-      while (k < L.length - 2 && L[k + 1] < s) k++;
-      const t = borne((s - L[k]) / (L[k + 1] - L[k] || 1)), r = mel(prof[k][0], prof[k + 1][0], t), y = mel(prof[k][1], prof[k + 1][1], t);
+      place(((j + 0.5) / h) * T, p); p.j = j; R.push(p.r);
+      const v = ((j + 0.5) / h) * (H - 1), j0 = Math.min(H - 2, Math.floor(v)), fv = v - j0;
       for (let i = 0; i < w; i++) {
-        const a = ((i + 0.5) / w) * TAU, q = fn({ x: r * Math.sin(a), y, z: r * Math.cos(a), a, r }), e = (j * w + i) * 4;
-        c[e] = borne(q[0], 0, 255); c[e + 1] = borne(q[1], 0, 255); c[e + 2] = borne(q[2], 0, 255); c[e + 3] = 255;
-        o[e] = 255; o[e + 1] = borne(q[3]) * 255; o[e + 2] = borne(q[4]) * 255; o[e + 3] = 255;
+        p.a = ((i + 0.5) / w) * TAU; p.x = p.r * W1[i]; p.z = p.r * W2[i]; p.i = i;
+        if (F) { const u = ((i + 0.5) / w) * W, i0 = Math.floor(u), fu = u - i0, A = (j0 * W + (i0 % W)) * nf, B = (j0 * W + ((i0 + 1) % W)) * nf, D = W * nf; for (let n = 0; n < nf; n++) q[n] = (F[A + n] * (1 - fu) + F[B + n] * fu) * (1 - fv) + (F[A + D + n] * (1 - fu) + F[B + D + n] * fu) * fv; }
+        const t = fn(p, q), e = (j * w + i) * 4;
+        c[e] = borne(t[0], 0, 255); c[e + 1] = borne(t[1], 0, 255); c[e + 2] = borne(t[2], 0, 255); c[e + 3] = 255;
+        o[e] = 255; o[e + 1] = borne(t[3]) * 255; o[e + 2] = borne(t[4]) * 255; o[e + 3] = 255;
+        if (t.length > 5) { relief = true; rl[j * w + i] = t[5]; }
       }
     }
     const m = matiereTextures(nom, c, o, w, h, fini, reglages, params);
+    if (relief) m.normalMap = normales(rl, w, h, (j) => TAU * Math.max(4, R[j]), T, true);
     cache.set(nom, m);
     return m;
   };
 }
+/** Carte de normales d'un relief en mm. larg(j) : largeur de la rangée en mm ; H : hauteur en mm. */
+export function normales(rl, w, h, larg, H, boucle = false) {
+  const d = new Uint8Array(w * h * 4);
+  for (let j = 0; j < h; j++) {
+    const W = larg(j), m = Math.min(W, H), kx = (w / W) * (W / m) / 2, ky = (h / H) * (H / m) / 2, a = Math.max(0, j - 1) * w, b = Math.min(h - 1, j + 1) * w;
+    for (let i = 0; i < w; i++) {
+      const g = boucle ? (i + w - 1) % w : Math.max(0, i - 1), r = boucle ? (i + 1) % w : Math.min(w - 1, i + 1);
+      const x = (rl[j * w + g] - rl[j * w + r]) * kx, y = (rl[a + i] - rl[b + i]) * ky, l = 127.5 / Math.sqrt(x * x + y * y + 1), e = (j * w + i) * 4;
+      d[e] = 127.5 + x * l; d[e + 1] = 127.5 + y * l; d[e + 2] = 127.5 + l; d[e + 3] = 255;
+    }
+  }
+  return texture(d, w, h, false);
+}
 /** Matière à deux textures (teinte ; rugosité et métal). */
 export function matiereTextures(nom, c, o, w, h, fini, reglages, params) {
-  const tex = (d, srgb) => {
-    const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat);
-    t.wrapS = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
-    t.generateMipmaps = true; t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true;
-    return t;
-  };
-  const orm = tex(o, false);
-  const m = withFinish(new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: tex(c, true), roughness: 1, metalness: 1, roughnessMap: orm, metalnessMap: orm, ...params }), fini, reglages);
+  const orm = texture(o, w, h, false);
+  const m = withFinish(new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: texture(c, w, h, true), roughness: 1, metalness: 1, roughnessMap: orm, metalnessMap: orm, ...params }), fini, reglages);
   m.name = nom;
   return m;
+}
+function texture(d, w, h, srgb) {
+  const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat);
+  t.wrapS = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true; t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true;
+  return t;
 }
 /** Matière unie, à finition, en cache. */
 export function unie(nom, color, { metal = 0, rug = 0.5, fini = 'machined', reglages = null, ...params } = {}) {
