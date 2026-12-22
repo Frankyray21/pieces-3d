@@ -97,7 +97,7 @@ uniform float uSurfEnv; // gain des reflets
 uniform sampler2D uMatiere;  // R : matière entière, G : pièce ouverte (moitié du fond seulement)
 uniform vec4 uCadreM;   // x du bord, 1 / longueur, 1 / rayon, force (0 : pas de carte)
 uniform vec3 uLampeM;   // vers la lampe principale (repère du train)
-uniform float uCoteM;   // côté ouvert (±1)
+uniform vec2 uCoteM;    // côté ouvert de la coupe (y, z du repère du train : il tourne avec la vue)
 uniform vec2 uTexelM;
 uniform float uCapuchon; // 1 : pièce coupée sans tranche à part : l'intérieur vu par la coupe est peint comme une tranche
 uniform float uHach;
@@ -108,7 +108,7 @@ float matiereEn(vec3 q, float lod) {
   float r = length(q.yz);
   vec2 uv = vec2((q.x - uCadreM.x) * uCadreM.y, r * uCadreM.z);
   vec2 k = textureLod(uMatiere, uv, lod).rg * step(uv.y, 1.0);
-  return max(k.r, k.g * (1.0 - smoothstep(-0.0015, 0.0015, q.z * uCoteM)));
+  return max(k.r, k.g * (1.0 - smoothstep(-0.0015, 0.0015, dot(q.yz, uCoteM))));
 }`;
 // Traces d'usinage : pente d'une rayure en travers (normale), rugosité et clarté.
 const FRAG_ROUGH = `
@@ -151,7 +151,7 @@ function injecter(sh, u, omb, capuchon) {
     .replace('#include <roughnessmap_fragment>', FRAG_ROUGH)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 normal = normalize(normal + faceDirection * pPente);
-if (capT) normal = normalize((viewMatrix * vec4(0.0, 0.0, uCoteM, 0.0)).xyz);`)
+if (capT) normal = normalize((viewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz);`) // (plan de coupe : z = 0)
     .replace('#include <opaque_fragment>', `if (capT && uHach > 0.5) {
   vec3 capC = mix(diffuseColor.rgb, vec3(1.0), 0.45);
   outgoingLight = mix(capC, capC * 0.4, step(0.72, fract((gl_FragCoord.x + gl_FragCoord.y) * 0.12 / uPasHach)));
@@ -170,7 +170,7 @@ reflectedLight.directSpecular *= gTeteLampe * mix(gTeteCiel, 1.0, 0.45);`);
 const unBlanc = () => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return t; };
 const SANS_OMBRE = {
   uTrainInv: { value: new THREE.Matrix4() }, uMatiere: { value: unBlanc() }, uCadreM: { value: new THREE.Vector4(0, 1, 1, 0) },
-  uLampeM: { value: new THREE.Vector3(0, 0, 1) }, uCoteM: { value: 1 }, uTexelM: { value: new THREE.Vector2(1, 1) },
+  uLampeM: { value: new THREE.Vector3(0, 0, 1) }, uCoteM: { value: new THREE.Vector2(0, 1) }, uTexelM: { value: new THREE.Vector2(1, 1) },
 };
 
 /**
@@ -224,7 +224,8 @@ export function matiereTranche({ couleur, ton = 1, sens = 1, forceHachures, pasH
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', GLSL_TRANCHE)
       .replace('#include <roughnessmap_fragment>', `
-vec4 tA = texture2D(uGrain, vec2(vLongT.x * 1.3, vLongT.y * 24.0)), tB = texture2D(uGrain, vec2(vLongT.x * 0.9 + 0.3, vLongT.y * 2.0));
+float tR = length(vLongT.yz); // (rayon : les raies ne changent pas quand la vue tourne)
+vec4 tA = texture2D(uGrain, vec2(vLongT.x * 1.3, tR * 24.0)), tB = texture2D(uGrain, vec2(vLongT.x * 0.9 + 0.3, tR * 2.0));
 float tRaie = (tA.r - 0.5) + 0.6 * (tA.g - 0.5), tNu = 1.0 - uHach;
 diffuseColor.rgb *= 1.0 + tNu * (0.16 * tRaie + 0.12 * (tB.b - 0.5));
 float tBord = 1.0 - smoothstep(0.2, 0.95, vBordT);
@@ -261,7 +262,7 @@ export function creerOmbrage({ x0, x1, rayon, basse = false }) {
   t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = true;
   const uniformes = {
     uTrainInv: { value: new THREE.Matrix4() }, uMatiere: { value: t }, uCadreM: { value: new THREE.Vector4(x0, 1 / (x1 - x0), 1 / rayon, 1) },
-    uLampeM: { value: new THREE.Vector3(0, 0, 1) }, uCoteM: { value: 1 }, uTexelM: { value: new THREE.Vector2(1 / L, 1 / H) },
+    uLampeM: { value: new THREE.Vector3(0, 0, 1) }, uCoteM: { value: new THREE.Vector2(0, 1) }, uTexelM: { value: new THREE.Vector2(1 / L, 1 / H) },
   };
   const P = [], _m = new THREE.Matrix4(), _i = new THREE.Matrix4();
   let cle = '';

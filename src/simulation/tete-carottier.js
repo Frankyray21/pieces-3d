@@ -500,7 +500,6 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
   const cle = new THREE.DirectionalLight(0xffffff, 1.7);
   cle.position.set(-0.6, 1.2, 1.6);
   scene.add(cle);
-  let coteOuvert = 1;
   const contre = new THREE.DirectionalLight(0xf2efe9, 0.5); // neutre (il était bleuté)
   contre.position.set(0.8, -0.6, -1);
   scene.add(contre);
@@ -662,7 +661,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
       verre.ajouter(m, { plan: planVerre, teinte: m.material.color.clone().lerp(new THREE.Color(0xdfe7ee), 0.55), rang: u.train ? 2 : 1, racine: scene, vu: () => u.train || estOuverte(u.coque) });
     });
   }
-  reel.pieces(unites, { scene, train, tete, cle, contre, ouverte: (u) => estOuverte(u.coque) }); // (règle aussi les lampes)
+  reel.pieces(unites, { scene, train, tete, repere: groupe, cle, contre, ouverte: (u) => estOuverte(u.coque) }); // (règle aussi les lampes)
   function surbrillance() {
     for (const u of unites) {
       const etatV = u.id && soulignes.has(u.id) ? 'select' : 'base'; // (on en parle sans qu'elle bouge : son nom, pas de trait)
@@ -977,7 +976,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     eauT.maj({
       debit: e.debit ?? 0, dt, dtReel, visible: visibleTete, soupape: Math.min(1, Math.max(0, dz) / DV), vide, passe: passeBille, monte,
       place: vide || k == null || k > 0.9 || k < 0.36, // tube en place (jusqu'à ce que les verrous se replient), ou qui arrive
-      posee: vide && monte <= 0.004, entiere: entier, voile: enVerre && !entier && plan === 'lecon1', corpsFerme: !estOuverte('corpsBas'), cote: coteOuvert, rendu,
+      posee: vide && monte <= 0.004, entiere: entier, voile: enVerre && !entier && plan === 'lecon1', corpsFerme: !estOuverte('corpsBas'), rendu,
     });
 
     // ---------------- cliquets coupés à l'alésage (plans dans le repère du monde)
@@ -1015,6 +1014,24 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     scene.environmentIntensity = 0.62; // (valeur non validée, à l'œil)
   }
 
+  // tour de la vue (voir cote plus bas) : pivot autour de l'axe, entre le groupe (repère de la coupe) et les pièces
+  const Y_CLE = cle.position.y, Y_CONTRE = contre.position.y, ciel = scene.children.find((o) => o.isHemisphereLight);
+  const pivotVue = new THREE.Group();
+  groupe.add(pivotVue);
+  pivotVue.add(train);
+  const Y_APPOINT = reel.appoint.position.y;
+  const demis = [];
+  let nCote = 0, angleVue = 0;
+  function cote(a, haut = 1, sigma = haut) {
+    if (nCote++ % 180 === 0) { demis.length = 0; tete.traverse((o) => { if (o.userData.demi) demis.push(o); }); } // (pas à chaque image)
+    angleVue = a;
+    groupe.scale.y = pivotVue.scale.y = haut;
+    pivotVue.rotation.x = haut * a;
+    for (const o of demis) { o.rotation.x = a; o.scale.y = haut; }
+    cle.position.y = Y_CLE * sigma; contre.position.y = Y_CONTRE * sigma; ciel.position.y = sigma; reel.appoint.position.y = Y_APPOINT * sigma;
+    scene.environmentRotation.z = ((1 - sigma) * Math.PI) / 2;
+  }
+
   return {
     scene,
     groupe,
@@ -1024,7 +1041,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     sousTitre: `Tête Excore ${P.taille} du catalogue (Epiroc, ${P.pages}) · coupe · proportions réelles · double-clic sur une pièce : voir dedans`,
     environnement,
     preparer,
-    maj,
+    maj(e, dt, dtReel) { cote(0, 1, cle.position.y / Y_CLE); return maj(e, dt, dtReel); }, // (mouvements mesurés sans le tour de la vue)
     /** Trajet de l'eau (eau-tete.js) : etapes [{ id, nom, en, x, r, tau }] (x, r : repère de la tête, objet eau.repere),
      *  front() → { tau, part (0 → 1), id (étape où passe le front lumineux) }. */
     eau: { etapes: eauT.etapes, front: () => eauT.front(), repere: tete },
@@ -1039,17 +1056,15 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
      *  remplirait tout entières, ils paraîtraient orange) ; leur nom orange, la flèche et le mot suffisent. */
     soulignable: (id) => !FINES.has(id),
     /** Vue « Transparence » : verre des moitiés avant, à cette image (après maj, avant le rendu). */
-    /** Côté ouvert (1 : z > 0 ; −1 : l'autre côté, la caméra a fait le tour) : plan de coupe, verre et lumières. */
-    cote(c) {
-      coteOuvert = c;
-      planVerre.normal.z = c;
-      cle.position.z = c * Math.abs(cle.position.z); contre.position.z = -c * Math.abs(contre.position.z);
-    },
-    /** Rendu : le plan de coupe est celui du catalogue (partagé), retourné seulement le temps de l'image. */
-    rendre(f) { const z = sectionPlane.normal.z; sectionPlane.normal.z = -coteOuvert; try { f(); } finally { sectionPlane.normal.z = z; } },
+    /** Côté montré (coupe-orientation.js) : a, angle de la coupe autour de l'axe ; haut, sens de l'axe y de la coupe à
+     *  l'écran (±1) ; sigma, le même en douceur (la lumière vient toujours d'en haut). Le plan de coupe ne bouge pas : les
+     *  pièces tournent autour de l'axe ; l'eau (userData.demi) reste dans le plan de coupe. */
+    cote,
+    /** Rendu (le plan de coupe partagé du catalogue reste z = 0). */
+    rendre(f) { f(); },
     /** Carotte (core) enlevée (on) : on voit l'intérieur du tube. */
     sansCarotte(on) { carotteOtee = !!on; },
-    transparence(on) { enVerre = on; verre.maj(on); reel.maj(coteOuvert); },
+    transparence(on) { enVerre = on; verre.maj(on); reel.maj(angleVue); },
     /** Bouton « Tête entière » : on = aucune coque ouverte (seul le train autour est coupé). */
     entiere(on = !entier) { entier = !!on; inverses.clear(); return entier; },
     get estEntiere() { return entier; },

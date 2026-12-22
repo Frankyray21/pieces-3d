@@ -407,7 +407,7 @@ export function creerEauTete({ cotes, basse = false }) {
      * e : debit (0 → 1, pompe) ; dt ; dtReel ; visible (tête montrée) ; place (tube en place ou qui arrive) ; soupape (0 → 1 :
      * fermée) ; vide (tube vide, la bille ferme la tête) ; posee (arrivée sur la bague d'appui) ; passe (0 → 1 : la bille
      * traverse la bague indicatrice) ; monte (m : tête au-dessus de sa place) ; entiere (rien d'ouvert) ; voile (l'eau devant les pièces
-     * rondes, derrière le verre) ; corpsFerme (corps inférieur entier) ; cote (1, −1 : côté ouvert) ; rendu (moteur de rendu).
+     * rondes, derrière le verre) ; corpsFerme (corps inférieur entier) ; rendu (moteur de rendu).
      */
     maj(e) {
       const ouvre = e.vide ? entre(e.passe, 0.55, 1) : 1; // la bille sort de la bague indicatrice : l'eau repart
@@ -419,8 +419,6 @@ export function creerEauTete({ cotes, basse = false }) {
       groupe.visible = e.place && e.visible && pompeVu.opacite > 0.004;
       if (!groupe.visible) return;
       const u = uniforms;
-      groupe.scale.z = e.cote; // côté ouvert vers la caméra (posé ici à chaque image, jamais par un miroir de la coupe)
-      plan.scale.z = voile.scale.z = fleches.scale.z = 1;
       u.uT.value = (u.uT.value + e.dt * coulant) % (2000 * PERIODE);
       u.uTemps.value = (u.uTemps.value + (e.dt > 0 ? e.dtReel : 0)) % 1000;
       u.uOpacite.value = pompeVu.opacite;

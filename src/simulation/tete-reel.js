@@ -44,7 +44,7 @@ export function creerReel({ basse = false, rayon = 0.045, avant = 0.25, apres = 
 
   /**
    * Studio (lampes faites une fois, jamais ajoutées en route) : principale haute devant, à gauche ; contre-jour derrière, il
-   * détache les bords ; appoint bas, du côté de l'œil (maj le retourne) ; ciel faible : le reste vient des reflets
+   * détache les bords ; appoint bas, du côté de l'œil ; ciel faible : le reste vient des reflets
    * (tete-matieres.js studioTete). Forces à l'œil, valeurs non validées. Rend l'appoint.
    */
   function eclairer(sc, cle, contre) {
@@ -57,15 +57,16 @@ export function creerReel({ basse = false, rayon = 0.045, avant = 0.25, apres = 
     return a;
   }
 
-  const tranches = []; // { mesh, t (tranche), vu }
-  let scene = null, train = null, tete = null, lampe = null, appoint = null, cote = 1;
+  // { mesh, t (tranche), vu, rond (pièce de révolution : même tranche à tout angle), a0 (tour de la vue où elle a été faite) }
+  const tranches = [];
+  let scene = null, train = null, tete = null, lampe = null, appoint = null, repere = null;
   const posees = new Set();
   /**
    * Pièces de la vue : unites = [{ objs, coque, train }] (tete-carottier.js). Fait la tranche des pièces qui s'ouvrent et
    * les inscrit dans les ombres de contact. ouverte(u) : la pièce est-elle ouverte à cette image.
    */
   function pieces(unites, o) {
-    ({ scene, train, tete, cle: lampe } = o);
+    ({ scene, train, tete, repere, cle: lampe } = o);
     appoint = eclairer(scene, o.cle, o.contre);
     scene.updateMatrixWorld(true);
     const inv = train.matrixWorld.clone().invert(), m4 = new THREE.Matrix4();
@@ -74,9 +75,11 @@ export function creerReel({ basse = false, rayon = 0.045, avant = 0.25, apres = 
       if (!m.isMesh) return;
       const ouvrable = u.train || !!u.coque, vu = () => u.train || (!!u.coque && o.ouverte(u));
       const C = m.userData.profilAxe;
+      let rond = false;
       if (C) { // pièce de révolution sur l'axe du train
         const e = m4.multiplyMatrices(inv, m.matrixWorld).elements;
-        if (Math.abs(e[4]) > 0.9 && Math.hypot(e[13], e[14]) < 0.0005) ombrage.ajouter(m, [C], { ouverte: ouvrable ? vu : null, plein: m.userData.profilPart ?? 1 });
+        rond = Math.abs(e[4]) > 0.9 && Math.hypot(e[13], e[14]) < 0.0005;
+        if (rond) ombrage.ajouter(m, [C], { ouverte: ouvrable ? vu : null, plein: m.userData.profilPart ?? 1 });
       }
       if (!ouvrable || !m.userData.baseMaterial?.userData.reel) return;
       const g = trancheDe(m, train);
@@ -94,35 +97,52 @@ export function creerReel({ basse = false, rayon = 0.045, avant = 0.25, apres = 
       m.userData.aTranche = true;
       scene.add(t);
       posees.add(mt);
-      tranches.push({ mesh: m, t, vu });
+      tranches.push({ mesh: m, t, vu, rond, a0: 0, quand: 0 });
     });
     for (const u of unites) for (const obj of u.objs) if (u.train) etat(obj, 'base', true);
   }
-  const _v = new THREE.Vector3(), _i = new THREE.Matrix4();
-  /** À chaque image, après les mouvements et avant le rendu : tranches, ombres de contact, côté ouvert (±1). */
-  function maj(c = 1) {
+  const _v = new THREE.Vector3(), _i = new THREE.Matrix4(), _A = new THREE.Matrix4(), _T = new THREE.Matrix4(), _r = new THREE.Matrix4();
+  let suivante = 0; // tranche à refaire la prochaine (une par image)
+  /**
+   * À chaque image, après les mouvements et le tour de la vue, avant le rendu : tranches et ombres de contact.
+   * a : tour des pièces autour de l'axe dans le repère de la coupe (coupe-orientation.js ; le plan de coupe reste z = 0).
+   * Une pièce de révolution garde sa tranche, qui reste dans le plan ; les autres (fenêtres des verrous, trous d'eau) sont
+   * tranchées de nouveau, une par image, quand la coupe a tourné d'un degré ou plus.
+   */
+  function maj(a = 0) {
     if (!scene) return;
     scene.updateMatrixWorld();
-    for (const { mesh, t, vu } of tranches) {
-      let v = vu();
+    _A.copy(repere.matrixWorld);
+    if (_A.determinant() < 0) _A.scale(_v.set(1, -1, 1)); // (repère de la coupe, sans son miroir haut-bas)
+    _i.copy(_A).invert();
+    let refaite = false;
+    for (let j = 0; j < tranches.length; j++) {
+      const q = tranches[(suivante + j) % tranches.length], { mesh, t } = q;
+      let v = q.vu();
       for (let o = mesh; v && o; o = o.parent) if (!o.visible) v = false;
       t.visible = v;
-      if (v) { t.matrix.copy(mesh.matrixWorld); t.matrixWorld.copy(mesh.matrixWorld); }
+      if (!v) continue;
+      if (!q.rond && !refaite && Math.abs(a - q.a0) > 0.017) {
+        const g = trancheDe(mesh, { matrixWorld: _A });
+        if (g) { t.geometry.dispose(); t.geometry = g; }
+        q.a0 = a; refaite = true; suivante = (suivante + j + 1) % tranches.length;
+      }
+      t.matrix.copy(mesh.matrixWorld);
+      if (q.a0 !== a) t.matrix.premultiply(_T.copy(_A).multiply(_r.makeRotationX(q.a0 - a)).multiply(_i));
+      t.matrixWorld.copy(t.matrix);
     }
-    if (c !== cote) {
-      cote = c;
-      scene.environmentRotation.y = c < 0 ? Math.PI : 0; // le studio reste du côté de l'œil
-    }
-    if (appoint) appoint.position.z = c * Math.abs(appoint.position.z);
     const U = ombrage.uniformes;
-    U.uCoteM.value = c;
     _i.copy(train.matrixWorld).invert();
+    _v.set(0, 0, 1).transformDirection(_i);
+    U.uCoteM.value.set(_v.y, _v.z).normalize();
     U.uLampeM.value.copy(lampe.position).transformDirection(_i);
     ombrage.maj(train, _v.setFromMatrixPosition(tete.matrixWorld).applyMatrix4(_i).x);
   }
   return {
     S, etat, pieces, maj, modeles: (b) => avecFormes(b, S), studio: studioTete,
     get tranches() { return tranches.length; },
+    /** Appoint (lampe basse) : sa hauteur suit le sens de l'image (tete-carottier.js cote). */
+    get appoint() { return appoint; },
     /** Matières et textures à libérer avec la scène (libererScene en fait autant pour ce qui est encore dedans). */
     liberer() {
       for (const m of [...matieres.toutes, ...[...coupees.values()].flat(), ...posees]) m.dispose();
