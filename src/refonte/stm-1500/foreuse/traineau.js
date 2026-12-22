@@ -1,6 +1,7 @@
 // Traîneau (page 1.1), support d'avance (feuille « parts list » FBRA-002-600BB), vérins (1.9), jambes et attelage (1.10),
 // plateforme rotative (1.14), roue et moyeu (3.2.1). Repère commun de la foreuse : voir RELEVE.md.
 import { S, THREE, k, po, tXY, tYZ, tXZ, bx, cy, tu, hX, hZ, hY, rr, arc, oblong, cord, cordR, ps, gr, mz, souder, memo, vis, frein, rond, ecr, ecrFrein, ecrEmbase, beta, chaine, maillon, zerk, jic, marquer, coude, coudeVers, boutCoude, hJic, to } from './outils.js';
+import { etiquette } from '../pose-boyau.js';
 
 const N = 'black'; // traîneau noir (photos des machines et page couverture)
 export const PIV = [-482, 597]; // pivot avant du support (x, y)
@@ -97,7 +98,7 @@ export const traineau = (api, { cales = false } = {}) => {
       api.part('8', frein(0.75, 'y', [x + e, 662, z]), [0, dx * 1.7, 0], { noLabel: i > 0 });
       api.part('4', vis(0.75, 3, 'y', [x + e, 666, z]), [0, dx * 2.4, 0], { noLabel: i > 0 });
     }
-    api.part('11', zerk('y', [x, 663, z]), [0, dx * 2.9, 0], { noLabel: i > 0 });
+    etiquette(api.part('11', zerk('y', [x, 663, z]), [0, dx * 2.9, 0], { noLabel: i > 0 }), 'graisseur', 'E');
   });
   // Crapauds du treuil.
   let i = 0;
@@ -194,7 +195,7 @@ function verinBascule(api, L, poseG, sortie = -1) {
     cy('x', 19, bati + 30, L - 26, 0, 0, 'chrome', 28), tu('z', 28, 13.2, -29, 29, L, 0, 'black', 28), bx(L - 42, L - 16, -15, 15, -20, 20, 'black', 4),
     tu('x', 23, 19.2, bati + 37, bati + 41, 0, 0, 'rubber', 24));
   // Graisseur de l'œil de tige : fourni avec le vérin (point A de la page 1.04) ; celui de l'œil de base est le repère 17 (point B).
-  const gA = zerk('y', [L, 27.5, 0]); gA.userData.entretien = { type: 'graissage', id: 'A' };
+  const gA = etiquette(zerk('y', [L, 27.5, 0]), 'graisseur', 'A');
   add('18', gr([corps, gA]), [0, 0, 0]);
   // Collier d'échappement : le U passe derrière le fût, la selle devant ; la potence rouge se serre sur la selle.
   const xc = 252;

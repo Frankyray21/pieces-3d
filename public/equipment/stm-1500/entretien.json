@@ -20,31 +20,28 @@
       "assemblage": "P019",
       "pages": ["P008", "P019"],
       "source": "Page 1.04, détail B ; page 1.9 (Z125-S)",
-      "consigne": "Porte de la cage ouverte (rotation coupée). Pomper lentement jusqu'à voir la graisse propre sortir, 1 à 5 coups selon les guides (le manuel n'en donne pas) ; arrêter si ça résiste."
+      "consigne": "Porte de la cage ouverte (rotation coupée). Pomper lentement jusqu'à voir la graisse propre sortir, 1 à 5 coups selon les guides (le manuel n'en donne pas) ; arrêter si ça résiste.",
+      "marqueurs": [{ "assemblage": "P019", "repere": "17" }]
     },
     {
       "id": "C",
       "type": "graisseur",
       "titre": "Table de la tête — graisseur C",
-      "lieu": "Table de la tête UM-064-200DS : graisseur 1/8 NPT Z125 et boyau de graissage UM-064-210DS (non modélisés, position approchée)",
+      "lieu": "Dessus de la table de la tête UM-064-200DS, côté gauche (à l'opposé du moteur) : graisseur 1/8 NPT Z125 ; un boyau UM-064-210DS mène la graisse à la rotule du vérin d'avance",
       "assemblage": "P018",
       "pages": ["P008", "P018"],
       "source": "Page 1.04, détail C ; page 1.8 (Z125 ×2, UM-064-210DS ×2)",
-      "consigne": "Porte de la cage ouverte (rotation coupée). Pomper lentement jusqu'à voir la graisse propre sortir, 1 à 5 coups selon les guides (le manuel n'en donne pas) ; arrêter si ça résiste.",
-      "approx": true,
-      "marqueurs": [{ "assemblage": "P010", "repere": "11", "pos": [0.555, 0.966, 0.345] }]
+      "consigne": "Porte de la cage ouverte (rotation coupée). Pomper lentement jusqu'à voir la graisse propre sortir, 1 à 5 coups selon les guides (le manuel n'en donne pas) ; arrêter si ça résiste."
     },
     {
       "id": "D",
       "type": "graisseur",
       "titre": "Table de la tête — graisseur D",
-      "lieu": "Table de la tête UM-064-200DS, près des plaques de poussée grises : graisseur 1/8 NPT Z125 (non modélisé, position approchée)",
+      "lieu": "Dessus de la table de la tête UM-064-200DS, côté droit (celui du moteur), près des plaques de poussée grises : graisseur 1/8 NPT Z125 et son boyau UM-064-210DS",
       "assemblage": "P018",
       "pages": ["P008", "P018"],
       "source": "Page 1.04, détail D ; page 1.8 (Z125 ×2, UM-064-210DS ×2)",
-      "consigne": "Porte de la cage ouverte (rotation coupée). Pomper lentement jusqu'à voir la graisse propre sortir, 1 à 5 coups selon les guides (le manuel n'en donne pas) ; arrêter si ça résiste.",
-      "approx": true,
-      "marqueurs": [{ "assemblage": "P010", "repere": "11", "pos": [0.555, 0.966, -0.345] }]
+      "consigne": "Porte de la cage ouverte (rotation coupée). Pomper lentement jusqu'à voir la graisse propre sortir, 1 à 5 coups selon les guides (le manuel n'en donne pas) ; arrêter si ça résiste."
     },
     {
       "id": "E",
@@ -64,7 +61,8 @@
       "assemblage": "P032",
       "pages": ["P008", "P031", "P032", "P028"],
       "source": "Page 1.04, détail F ; pages 1.20 à 1.22 (ZNPT250) ; page 1.15, détail A",
-      "consigne": "Porte de la cage ouverte (rotation coupée). Pomper lentement jusqu'à voir la graisse propre sortir, 1 à 5 coups selon les guides (le manuel n'en donne pas) ; arrêter si ça résiste."
+      "consigne": "Porte de la cage ouverte (rotation coupée). Pomper lentement jusqu'à voir la graisse propre sortir, 1 à 5 coups selon les guides (le manuel n'en donne pas) ; arrêter si ça résiste.",
+      "marqueurs": [{ "assemblage": "P032", "repere": "17" }]
     },
     {
       "id": "pivot-poulie",
@@ -74,7 +72,8 @@
       "assemblage": "P015",
       "pages": ["P015"],
       "source": "Page 1.5",
-      "consigne": "Porte de la cage ouverte (rotation coupée). Pomper lentement jusqu'à voir la graisse propre sortir, 1 à 5 coups selon les guides (le manuel n'en donne pas) ; arrêter si ça résiste. Une poulie mal graissée use aussi le câble."
+      "consigne": "Porte de la cage ouverte (rotation coupée). Pomper lentement jusqu'à voir la graisse propre sortir, 1 à 5 coups selon les guides (le manuel n'en donne pas) ; arrêter si ça résiste. Une poulie mal graissée use aussi le câble.",
+      "marqueurs": [{ "assemblage": "P015", "repere": "6" }]
     },
     {
       "id": "guide-tiges",
@@ -84,7 +83,8 @@
       "assemblage": "P016",
       "pages": ["P016"],
       "source": "Page 1.6",
-      "consigne": "Porte de la cage ouverte (rotation coupée). Pomper lentement jusqu'à voir la graisse propre sortir, 1 à 5 coups selon les guides (le manuel n'en donne pas) ; arrêter si ça résiste."
+      "consigne": "Porte de la cage ouverte (rotation coupée). Pomper lentement jusqu'à voir la graisse propre sortir, 1 à 5 coups selon les guides (le manuel n'en donne pas) ; arrêter si ça résiste.",
+      "marqueurs": [{ "assemblage": "P016", "repere": "4" }]
     },
     {
       "id": "treuil-guide",
@@ -94,7 +94,8 @@
       "assemblage": "P041",
       "pages": ["P041"],
       "source": "Page 8.3 (Grease Zerk)",
-      "consigne": "Porte de la cage ouverte (rotation coupée). Pomper lentement jusqu'à voir la graisse propre sortir, 1 à 5 coups selon les guides (le manuel n'en donne pas) ; arrêter si ça résiste."
+      "consigne": "Porte de la cage ouverte (rotation coupée). Pomper lentement jusqu'à voir la graisse propre sortir, 1 à 5 coups selon les guides (le manuel n'en donne pas) ; arrêter si ça résiste.",
+      "marqueurs": [{ "assemblage": "P041", "repere": "21" }]
     },
     {
       "id": "tete-niveau",
@@ -122,7 +123,8 @@
       "lieu": "Tête de filtre UM-012-177 et cartouche UM-012-178, sur la face avant de la boîte (circuit de lubrification de la page 2.3)",
       "assemblage": "P048",
       "pages": ["P048", "P049"],
-      "source": "Pages 2.2 et 2.3"
+      "source": "Pages 2.2 et 2.3",
+      "marqueurs": [{ "assemblage": "P048", "repere": "8" }]
     },
     {
       "id": "tete-reniflard",
@@ -131,7 +133,8 @@
       "lieu": "Reniflard A-1199-R-4048 sur manchon 5000-6-6, au bout de la boîte côté transmission (boyau UM-012-H08C)",
       "assemblage": "P049",
       "pages": ["P049"],
-      "source": "Page 2.3"
+      "source": "Page 2.3",
+      "marqueurs": [{ "assemblage": "P049", "repere": "16" }]
     },
     {
       "id": "reservoir-filtres",
@@ -150,7 +153,8 @@
       "lieu": "Dessus du réservoir : reniflard UMV-10SM-N12 sur bouchon UM-064-304TD (filtre UM-064-312A dessous)",
       "assemblage": "P072",
       "pages": ["P072"],
-      "source": "Page 3.6"
+      "source": "Page 3.6",
+      "marqueurs": [{ "assemblage": "P072", "repere": "25" }]
     },
     {
       "id": "reservoir-thermometre",
@@ -159,7 +163,8 @@
       "lieu": "Face avant du réservoir : thermomètre UM-064-334TD",
       "assemblage": "P072",
       "pages": ["P072"],
-      "source": "Page 3.6"
+      "source": "Page 3.6",
+      "marqueurs": [{ "assemblage": "P072", "repere": "23" }]
     },
     {
       "id": "reservoir-trappes",

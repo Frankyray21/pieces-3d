@@ -1,6 +1,7 @@
 // Mât : poutre et accessoires (1.3), base du serre-tiges (1.4), pivot (1.5), guide de tiges (1.6), poulie (1.7), table
 // de la tête (1.8), vérin d'avance (1.11), vérin supérieur (1.12), arrêt à câble (1.13.x), réglage de l'œil (1.15).
 import { S, THREE, k, po, tXY, tYZ, tXZ, bx, cy, tu, to, hX, hZ, rr, arc, oblong, cord, cordR, ps, gr, mz, souder, memo, vis, frein, rond, ecr, ecrFrein, ecrEmbase, beta, oeil, zerk, jic, marquer, coude, boyau } from './outils.js';
+import { etiquette } from '../pose-boyau.js';
 
 const R = 'red';
 export const AXE = 1235;      // axe de la broche (écrit, page 1.01)
@@ -284,7 +285,7 @@ export const table = (api) => {
     api.part('1', coude(4, 'y', [80, YV + 28, zb], s * -90), [0, -0.05, s * 0.08], { noLabel: true });
     api.part('1', coude(4, '-y', [380, 974, s * 140], 180), [0.06, -0.04, 0], n);
     api.part('18', boyau([[80, YV + 45, zb + s * 14], [92, YV + 44, zb + s * 26], [150, 896, s * 146], [250, 905, s * 152], [335, 938, s * 144], [366, 956, s * 140]], 6.5), [0.06, -0.12, s * 0.08], n);
-    api.part('23', zerk('y', [380, 1000, s * 140], 1), [0.06, 0.12, 0], n);
+    etiquette(api.part('23', zerk('y', [380, 1000, s * 140], 1), [0.06, 0.12, 0], n), 'graisseur', s > 0 ? 'C' : 'D'); // page 1.04 : C côté gauche, D côté droit (moteur)
   }
   for (const [x, i] of [[-106, 0], [-14, 1]]) {
     const n = { noLabel: i > 0 };

@@ -1,5 +1,6 @@
 // Tête UM-012-100UG (2.1, 2.2), raccords (2.3), mandrin Boyles H, serre-tiges 12HH, émerillon (1.16).
 import { S, THREE, k, po, tXY, tYZ, tXZ, bx, cy, tu, to, rr, arc, oblong, cord, cordR, ps, gr, souder, memo, vis, visCHC, frein, rond, ecr, beta, zerk, jic, marquer, coude, coudeVers, te, prise, prisesTe, logoUM } from './outils.js';
+import { etiquette } from '../pose-boyau.js';
 import { gaine } from '../../_commun/raccords.js';
 import { withFinish } from '../../../viewer/materials.js';
 
@@ -154,9 +155,9 @@ export const tete = (api, { enPlace = false, sansRaccords = false } = {}) => {
     [[-24, -172, 112, 72], [-150, -196, 156, 40]].map(([x, z, w, d]) => [bx(x - d / 2, x + d / 2, 1433.5, 1434.3, 0.5 * (z + 172 + 0) - 50, 0.5 * (z + 172) - 50 + w, 'white', 0), bx(x - d / 2 + d * 0.62, x + d / 2 - 2, 1434.2, 1434.8, 0.5 * (z + 172) - 47, 0.5 * (z + 172) - 53 + w, 'safety', 0), [0, 1, 2].map((i) => bx(x - d / 2 + d * (0.1 + i * 0.17), x - d / 2 + d * (0.17 + i * 0.17), 1434.2, 1434.8, 0.5 * (z + 172) - 40, 0.5 * (z + 172) - 66 + w, 'black', 0))])), [0, 0.22, 0]);
   const vCouv = [[-190, -478], [-190, -260], [-190, -45], [-190, 172], [10, -478], [10, -260], [10, -45], [10, 172], [-90, -478], [-90, 172]];
   vCouv.forEach(([x, z], i) => { api.part('26', rond(0.375, 'y', [x, 1433.5, z]), [0, 0.3, 0], n1(i)); api.part('25', vis(0.375, 1, 'y', [x, 1435, z]), [0, 0.36, 0], n1(i)); });
-  api.part('5', memo('bouchon1', () => [cy('y', 17, 0, 12, 0, 0, 'castIron', 28), bx(-11, 11, 12, 30, -11, 11, 'castIron', 2)]).translateX(-0.09).translateY(1.466).translateZ(0.053), [0, 0.3, 0]);
-  api.part('5', gr([memo('bouchon1', () => null)], [-130, 1092, 183], [90, 0, 0]), [0, 0, 0.14], { noLabel: true });
-  for (const x of [-108, -70]) api.part('12', gr([memo('bouchon38', () => [cy('y', 9, 0, 5, 0, 0, 'zinc', 6), cy('y', 6, 5, 6, 0, 0, 'blackOxide', 6)])], [x, 1188, 183], [90, 0, 0]), [0, 0, 0.14], { noLabel: x > -100 });
+  etiquette(api.part('5', memo('bouchon1', () => [cy('y', 17, 0, 12, 0, 0, 'castIron', 28), bx(-11, 11, 12, 30, -11, 11, 'castIron', 2)]).translateX(-0.09).translateY(1.466).translateZ(0.053), [0, 0.3, 0]), 'bouchon', 'tete-bouchons');
+  etiquette(api.part('5', gr([memo('bouchon1', () => null)], [-130, 1092, 183], [90, 0, 0]), [0, 0, 0.14], { noLabel: true }), 'bouchon', 'tete-bouchons');
+  for (const x of [-108, -70]) etiquette(api.part('12', gr([memo('bouchon38', () => [cy('y', 9, 0, 5, 0, 0, 'zinc', 6), cy('y', 6, 5, 6, 0, 0, 'blackOxide', 6)])], [x, 1188, 183], [90, 0, 0]), [0, 0, 0.14], { noLabel: x > -100 }), 'niveau', 'tete-niveau');
 
   // Broche, roulements, joints, couvercles.
   const T = (p, mat, seg = 52) => to('x', p, Y, 0, mat, seg);

@@ -24,3 +24,6 @@ export function poseBoyau(cle, A, B, r, { versA = null, versB = null, raccordA =
 }
 /** Obstacles d'un boyau déjà posé : une boîte par tronçon ; au sol, elle descend jusqu'au sol (l'autre boyau passe par-dessus). */
 export const boitesDe = (g) => { const { points: p, rayon: r } = g.userData, l = []; for (let i = 0; i + 1 < p.length; i++) { const [a, b] = [p[i], p[i + 1]], y = Math.min(a.y, b.y) - r; l.push([Math.min(a.x, b.x) - r * 0.8, Math.max(a.x, b.x) + r * 0.8, y < 0.03 ? -0.01 : y, Math.max(a.y, b.y) + r, Math.min(a.z, b.z) - r * 0.8, Math.max(a.z, b.z) + r * 0.8]); } return l; };
+
+/** Point de l'outil « Entretien » posé sur la pièce même (plusieurs exemplaires : une pastille chacun). id : celui d'entretien.json. */
+export const etiquette = (o, type, id) => { o.userData.entretien = { type, id }; return o; };

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import * as S from '../../../viewer/shapes.js';
 import { PI, fondre, pose, base, six, droit, coude, queue, bouchon, boulon, rondelle, rNpt, arrondi, IVOIRE, imprime, plaque, txt, repete, nez } from './outils.js';
+import { etiquette } from '../pose-boyau.js';
 const { at, box, cyl, lathe, extrude, group, ring } = S;
 
 export const Y0 = 0.36, HT = 0.405, LX = 0.5525, LZ = 0.463;
@@ -85,14 +86,14 @@ export function P072(api, opts = {}) {
     const u = i ? 0 : 0;
     api.part('11', fondre(box(0.3, 0.022, 0.012, 'zinc', { pos: [x, y1 - 0.024, z] }), [-1, 1].map((s) => box(0.012, 0.04, 0.03, 'zinc', { pos: [x + s * 0.15, y1 - 0.022, z] })), S.nut(0.024, 0.02, 'zinc', { pos: [x, y1 - 0.02, z] })), [0, 0.12 + u, 0]);
     // Tampon embouti : bord roulé, gradin, cône bas.
-    api.part('18', lathe([[0, 0.041], [0.02, 0.0405], [0.021, 0.0445], [0.115, 0.026], [0.13, 0.0215], [0.146, 0.021], [0.149, 0.0185], [0.166, 0.018], [0.1715, 0.0135], [0.1715, 0.001], [0.166, 0], [0, 0]].reverse(), R, { seg: 72, pos: [x, y1 + 0.012, z] }), [0, 0.22, 0]);
+    etiquette(api.part('18', lathe([[0, 0.041], [0.02, 0.0405], [0.021, 0.0445], [0.115, 0.026], [0.13, 0.0215], [0.146, 0.021], [0.149, 0.0185], [0.166, 0.018], [0.1715, 0.0135], [0.1715, 0.001], [0.166, 0], [0, 0]].reverse(), R, { seg: 72, pos: [x, y1 + 0.012, z] }), [0, 0.22, 0]), 'inspection', 'reservoir-trappes');
     api.part('24', at(rondelle(0.0127), [x, y1 + 0.0535, z]), [0, 0.27, 0]);
     api.part('16', at(boulon(0.0127, 0.089), [x, y1 + 0.0556, z]), [0, 0.33, 0]);
   }
   const coins = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
   FILTRES.forEach(([x, z, a], i) => {
     const f = api.sub('P073', { enPlace: true, sansRaccord: true });
-    api.part('9', at(f, [x, y1 + 0.015, z], [0, a, 0]), [0, 0.22, 0]);
+    etiquette(api.part('9', at(f, [x, y1 + 0.015, z], [0, a, 0]), [0, 0.22, 0]), 'filtre', 'reservoir-filtres');
     const d = [Math.sin(a), 0, Math.cos(a)];
     api.part('1', base(droit(24, { npt: true }), [x + d[0] * 0.067, y1 + 0.059, z + d[2] * 0.067], d, [0, 1, 0]), [d[0] * 0.12, 0.22, d[2] * 0.12]);
     for (const [p, q] of coins) {
