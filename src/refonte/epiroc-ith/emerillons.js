@@ -67,6 +67,11 @@ function filRond(x0, x1, R, pas, prof, { entrees = 1, cone = 0, m, seg = 72, n =
   const o = s.fin(m); o.children[0].geometry.userData.sansAretes = true; return o; // pas d'arête à polir sur une crête ronde
 }
 /** Congé entre un bossage de rayon rb (axe Y, en x = xb) et un corps de rayon rc (axe X) : f, longueur du raccord ; haut, dessus du bossage. */
+function doublure(x0, x1, r, m) { // peau continue du côté opposé au perçage, 0,03 mm au-dessus de la paroi en bandes : pas de rangée de points clairs
+  const s = new Faces();
+  for (let i = -24; i < 24; i++) { const a = PI + i * 0.0785, b = a + 0.0785; s.quad(pt(x0, r, a), pt(x1, r, a), pt(x1, r, b), pt(x0, r, b), pt(0, 1, a), pt(0, 1, a), pt(0, 1, b), pt(0, 1, b)); }
+  return s.fin(m);
+}
 function conge(xb, rb, rc, f, haut, m) {
   const s = new Faces(), n = 72, q = 7, P = [];
   for (let i = 0; i <= n; i++) {
@@ -293,7 +298,7 @@ function P056(api) {
   E.part('4', ressort(141 * MM, 163 * MM, 15.9 * MM, 1.2 * MM, 3.6, 'inox'));
   E.part('5', torique(147.1, 26 - 2.4, 1.6), { ordre: 0.1405 });
   E.part('6', corps([[137, 18.8], [137.4, 19.2], [139, 19.2], [139, 17], [141, 17]], [[137, 13], [141, 13]], rougeCage()));
-  E.part('7', fondre([0, 1, 2].map((i) => bague(113 + i * 8 + 0.1, 121 + i * 8 - 0.1, 19.2, 12.8, graphite(), 0.7))), { ordre: 0.125 });
+  for (let i = 0; i < 3; i++) E.part('7', bague(113 + i * 8 + 0.1, 121 + i * 8 - 0.1, 19.2, 12.8, graphite(), 0.7), { ordre: 0.125 + i * 0.001 });
   E.part('8', corps([[97, 29.8], [97.6, 30.5], [115.8, 30.5], [116.4, 29.9], [116.4, 24.5], [144.9, 24.5], [144.9, 22], [147.2, 22]], [[97, 21], [107.5, 20.6], [107.5, 13.2], [113, 13.2], [113, 19.3], [145.5, 19.3], [147.2, 20.6]], rougeCage()), { ordre: 0.105 });
   E.part('9', fondre(corps([[42, 12.4], [43, 13.2], [68, 13.2], [69, 14], [70.5, 14.95], [96, 14.95]], [[42, 9.4], [43, 8.6], [96, 8.6]], 'noir'), six(96, 105.5, 33, 8.6, 'noir'),
     corps([[105.5, 12.7], [152, 12.7], [152.4, 11.8], [154.6, 11.8], [155, 12.7], [158.4, 12.7], [159.4, 11.6]], [[105.5, 8.6], [158.4, 8.6], [159.4, 9.6]], 'noir'), fil(43, 68, 14.2, 2.1, 1, { forme: 'v' })), { rang: 'B', ordre: 0.2 });
@@ -414,9 +419,9 @@ function P100(api) {
   E.part('6', torique(120.85, 12.05, 1.5, 'jauneJoint'));
   const ext = k([[-8.9, 13], [-7.9, 14], [-3.5, 14], [-3.5, 13.1], [-1.6, 13.1], [-1.6, 14], [1.6, 14], [1.6, 12.4], [4.8, 12.4], [4.8, 14.05], [66, 14.05], [66, 24.3], [72.4, 24.3], [77.6, 19.2], [139, 19.2], [144.2, 24.3], [149, 24.3], [149, 17], [175.6, 17], [176.4, 16.9], [185.7, 16.9], [186.5, 16.1]]);
   const int = k([[-8.9, 11.2], [-8, 10.3], [107, 10.3], [110, 7.7], [116, 7.7], [116, 13.4], [185.7, 13.4], [186.5, 14]]);
-  E.part('7', fondre(perce(ext, int, [trou(xp * MM, 0, 13.4 * MM, 19.2 * MM, 40)], A, { seg: 80 }), filRond(150, 175.8, 18.2, 3, 1.15, { m: grisFilet(), n: 10 }), conge(xp, 16.9, 19.2, 3, 19.3, A),
+  E.part('7', fondre(perce(ext, int, [trou(xp * MM, 0, 13.4 * MM, 19.2 * MM, 40)], A, { seg: 80 }), doublure(77.6, 139, 19.23, A), filRond(150, 175.8, 18.2, 3, 1.15, { m: grisFilet(), n: 10 }), conge(xp, 16.9, 19.2, 3, 19.3, A),
     pose(tourner(corps([[9, 16.9], [18.9, 16.9], [19.4, 16.4]], [[9, 13.2], [19.4, 13.2]], A), 'y'), [xp * MM, 0, 0]), pose(tourner(fil(10, 19.2, 12.2, 1.814, 1, { interne: true, forme: 'v', m: A }), 'y'), [xp * MM, 0, 0])));
-  const nip = fondre(corps([[9.6, 11.3], [10.8, 12.4], [19, 12.4], [19.8, 11.6], [22, 11.6], [22, 15], [24, 15]], [[9.6, 9.8], [11, 8.6], [24, 8.6]], 'usine'), six(23, 33, 32, 8.6, 'usine'), corps([[33, 14.8], [34.6, 14.8], [34.6, 11.4], [38, 11.4], [39, 12.4], [50.4, 12.4], [51.7, 11.2]], [[33, 8.6], [47.6, 8.6], [51.7, 11]], 'usine'), fil(10, 19, 13.2, 1.814, 0.85, { forme: 'v', m: 'usine' }), fil(38.6, 51, 13.2, 1.814, 0.85, { forme: 'v', m: 'usine' }));
+  const nip = fondre(corps([[9.6, 11.3], [10.8, 12.4], [19, 12.4], [19.8, 11.6], [22, 11.6], [22, 15], [24, 15]], [[9.6, 9.8], [11, 8.6], [24, 8.6]], A), six(23, 33, 32, 8.6, A), corps([[33, 14.8], [34.6, 14.8], [34.6, 11.4], [38, 11.4], [39, 12.4], [50.4, 12.4], [51.7, 11.2]], [[33, 8.6], [47.6, 8.6], [51.7, 11]], A), fil(10, 19, 13.2, 1.814, 0.85, { forme: 'v', m: A }), fil(38.6, 51, 13.2, 1.814, 0.85, { forme: 'v', m: A }));
   E.part('8', pose(tourner(nip, 'y'), [xp * MM, 0, 0]), { suit: '7', dec: [0, 0.075, 0] });
   E.part('9', pose(tourner(fondre(bague(19.4, 21.9, 17.4, 14.8, A, 0.3), corps([[19.7, 14.9], [21.6, 14.9]], [[19.7, 13.3], [21.6, 13.3]], 'joint')), 'y'), [xp * MM, 0, 0]), { suit: '7', dec: [0, 0.04, 0] });
   E.part('10', zerk(55, 34.9, PI / 2, 'usine', 0.8), { suit: '11', dec: [0, 0, 0.035] });

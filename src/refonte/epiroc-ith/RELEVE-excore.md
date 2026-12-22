@@ -34,3 +34,6 @@ vues éclatées, puis recoupé avec la vue assemblée. Même numéro de pièce =
 ## Ronde 2 (22 décembre 2026)
 - Écrou laiton appuyé sur l'hexagone de l'axe (P077 monté, photos p. 5 et 63) : jeu 0,6 mm ; bout fileté N raccourci de 5 mm (supposé).
 - Lèvres jaunes laissées lisses : les traits de P077 sont les facettes du dessin ; la photo p. 63 montre une gomme lisse.
+
+Tour 2 : P069 en noir satiné comme au dessin (il était gris) ; normales nulles des manchons ovales corrigées. La page 69 montre deux trous
+par manchon, mais pas de câble : aucune boucle ajoutée.

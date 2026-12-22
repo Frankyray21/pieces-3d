@@ -186,7 +186,7 @@ let CITRON;
 const citron = () => (CITRON ??= Object.assign(M('jauneJoint').clone(), { name: 'caoutchoucCitron', color: new THREE.Color(0xb3aa10) })); // joints jaune-vert des p. 71, 80, 88
 // Noirs de la p. 69 : trois brunissages voisins (corps, pièces tournées, cliquets) pour que les pièces se séparent à l'œil.
 const NOIRS = {}, noir = (n, color, metalness, roughness, o) => () => (NOIRS[n] ??= withFinish(Object.assign(new THREE.MeshStandardMaterial({ color, metalness, roughness }), { name: n, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }), 'oxide', { tint: 0.18, rough: 0.3, wave: 0.001, fine: 0.015, env: 2.3, large: 0.22, ...o }));
-const noirCorps = noir('noirCorps', 0x656a69, 0.7, 0.46), noirTourne = noir('noirTourne', 0x8a8e8d, 0.78, 0.38), noirCliquet = noir('noirCliquet', 0xa6aaa8, 0.68, 0.44);
+const noirCorps = noir('noirCorps', 0x343736, 0.72, 0.36), noirTourne = noir('noirTourne', 0x444847, 0.8, 0.3), noirCliquet = noir('noirCliquet', 0x565a58, 0.75, 0.34);
 const TEINTES = {
   P017: { evase: true, c: 'bruni', cl: 'noir', e: 'acierFonce', n: 'bruni', col: 'olive', axe: 'noir', g: 'acierFonce' },
   P071: { c: 'bruni', cl: 'noir', e: 'acierFonce', n: 'bruni', col: 'bruni', axe: 'acierFonce', g: 'acierFonce', j: citron, but: 'acierFonce', ec: 'acierFonce' },
@@ -220,7 +220,8 @@ function emerillon(x0, t) {
     const p = geo.attributes.position;
     for (let i = 0; i < p.count; i++) { const z = (p.getZ(i) / L) * 2 - 1, k = taille0 + (1 - taille0) * z * z; p.setXY(i, p.getX(i) * k, p.getY(i) * k); }
     geo.computeVertexNormals(); geo.rotateY(PI / 2); geo.scale(MM, MM, MM); geo.translate(x * MM, 0, 0);
-    g.push(K.maille(K.S.creaseNormals(geo, 0.6), t.n, true));
+    const lisse = K.S.creaseNormals(geo, 0.6), N = lisse.attributes.normal; for (let i = 0; i < N.count; i++) if (Math.hypot(N.getX(i), N.getY(i), N.getZ(i)) < 0.5) N.setXYZ(i, 0, N.getY(i) || 1, 0);
+    g.push(K.maille(lisse, t.n, true));
     return fondre(g);
   };
   return { boulon, collier, roulement: rl, ecrous: ec, manchons: [manchon(s + 39), manchon(s + 63.4)], haut: s + 86, oeil: s };

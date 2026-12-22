@@ -24,3 +24,6 @@ P030 : manchons de cuivre (pièce identique à P016), dessinés gris sur la plan
 Ronde 2, tour 1 : câble coupé au ras du second manchon (il n'est pas dans la nomenclature ; la boucle reste, elle porte les manchons) ;
 outil de libération placé comme au dessin de la P016, lame au contact du crochet (de l'aile de l'adaptateur P sur P051), angle de 28° ;
 chanfreins de 2,2 mm au joint 7/8 (supposés) ; teintes propres à la P016.
+
+Ronde 2, tour 2 : points blancs de la tête : triangles sans aire et normales nulles, ôtés (`sain`) sur tous les corps Arrow. Manchons refaits,
+deux lobes et deux conduits francs (P016, P030 et suivantes), brun-rouge à la P016. Outil 21 laissé en biais au contact du crochet : c'est sa place au dessin.
