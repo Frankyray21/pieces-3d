@@ -738,11 +738,11 @@
    chapitre à l'autre */
 @container coupe (min-width: 900px) {
   .sm-coupe.en-sequence .sm-coupe-pied { gap: 22px; padding: 5px 16px 5px 12px; }
-  .sm-coupe.en-sequence.avec-idee .sm-coupe-lire { grid-template-columns: minmax(0, 1fr) auto; column-gap: 22px; align-items: center; }
-  .sm-coupe.en-sequence.avec-idee .sm-coupe-etape { display: block; }
-  .sm-coupe.en-sequence.avec-idee .sm-coupe-titre { display: grid; justify-items: center; gap: 4px; }
-  .sm-coupe.en-sequence.avec-idee .sm-coupe-suite { margin: 0; padding: 0; }
-  .sm-coupe.en-sequence.avec-idee .sm-coupe-texte { grid-column: 1 / -1; }
+  .sm-coupe.grande.en-sequence.avec-idee .sm-coupe-lire { grid-template-columns: minmax(0, 1fr) auto; column-gap: 22px; align-items: center; }
+  .sm-coupe.grande.en-sequence.avec-idee .sm-coupe-etape { display: block; }
+  .sm-coupe.grande.en-sequence.avec-idee .sm-coupe-titre { display: grid; justify-items: center; gap: 4px; }
+  .sm-coupe.grande.en-sequence.avec-idee .sm-coupe-suite { margin: 0; padding: 0; }
+  .sm-coupe.grande.en-sequence.avec-idee .sm-coupe-texte { grid-column: 1 / -1; }
   .sm-coupe.en-sequence .sm-cadran, .sm-coupe.en-sequence .sm-cadran.focus { grid-template-columns: auto auto auto; grid-template-areas: "trace legende cadran"; gap: 0 12px; align-items: center; }
   .sm-coupe.en-sequence .sm-cadran > svg:first-child, .sm-coupe.en-sequence .sm-cadran.focus > svg:first-child { grid-area: cadran; width: calc(88px * (1 + (var(--ech, 1) - 1) * .3)); height: calc(88px * (1 + (var(--ech, 1) - 1) * .3)); margin: 4px; }
   .sm-coupe.en-sequence .sm-cadran figcaption { grid-area: legende; text-align: right; }
@@ -868,6 +868,10 @@
 .sm-coupe.en-sequence:not(.grande) .sm-cadran.focus .sm-trace, .sm-coupe:not(.grande) .sm-seq .sm-aides-idee > em { display: none; }
 .sm-coupe.en-sequence:not(.grande) .sm-coupe-cadrans { width: calc(205px * var(--t, 1)); }
 .sm-coupe.en-sequence.avec-idee:not(.grande) .sm-seq-info { min-height: calc(50px * var(--ech, 1)); }
+@media (min-width: 721px) and (min-height: 501px) { /* (cadran de même taille à toutes les étapes, trois lignes réservées sous lui) */
+  .sm-coupe.en-sequence:not(.grande) :is(.sm-cadran, .sm-cadran.focus) > svg:first-child { width: calc(84px * (1 + (var(--ech, 1) - 1) * .4)); height: calc(84px * (1 + (var(--ech, 1) - 1) * .4)); }
+  .sm-coupe.en-sequence:not(.grande) .sm-cadran figcaption { min-height: 3.6em; }
+}
 @container coupe (max-width: 899px) {
   .sm-coupe.en-sequence .sm-cadran.focus .sm-trace { display: none; }
   .sm-coupe.en-sequence .sm-coupe-cadrans, .sm-coupe.en-sequence:not(.grande) .sm-coupe-cadrans { width: 112px; }
