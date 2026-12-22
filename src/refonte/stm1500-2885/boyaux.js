@@ -7,7 +7,11 @@ import { boitesDe, toron } from '../stm-1500/pose-boyau.js';
 import { prise } from '../_machines/stm.js';
 import { placeStm, VERS_26A } from '../_machines/stm-place.js';
 import { gaineFaisceau, rubanAutour } from '../_machines/gaines.js';
-import { gaineGrise, gaineNoire } from './peintures.js';
+import { gaineNoire } from './peintures.js';
+import { peinture } from '../_machines/peinture.js';
+
+/** Ruban de plastique gris-beige, mat et sale (tete-glissiere, vue-arriere). */
+const GAINE = () => peinture('spirale-2885-sale', 'plastic', 0xa39b86, null, { roughness: 0.72, clearcoat: 0 });
 
 /** Console derrière la foreuse, son dos (coupleurs) vers elle : photo prise de côté. */
 export const CONSOLE = [[3.35, 0, -1.2], 1.95];
@@ -35,7 +39,7 @@ export function boyaux(api, pose, F, { cle, jambes }) {
   const dessus = (q) => prise(q, O.dir([0, 1, 0]));
   const f = gaineFaisceau({
     cle: `${cle}/TETE`, eviter: true, boites: auSol, sol: 0, mouBouts: 1.055, matBoyau: 'hose',
-    trajet: [M(1110, 1290, -455), M(1200, 1250, -495), M(1300, 1215, -530), M(1450, 1190, -575), M(1580, 1185, -640), M(1705, 1130, -690), M(1775, 1000, -690), M(1740, 875, -630), M(1650, 835, -540), M(1530, 865, -455), M(1420, 925, -400), M(1300, 962, -376), M(1140, 970, -384)],
+    trajet: [M(1110, 1290, -455), M(1200, 1250, -495), M(1300, 1215, -530), M(1450, 1195, -558), M(1590, 1170, -575), M(1700, 1125, -572), M(1760, 1068, -545), M(1765, 1015, -495), M(1715, 985, -435), M(1600, 974, -385), M(1440, 970, -362), M(1290, 970, -362), M(1140, 970, -384)],
     boyaux: [
       { A: ra, B: C.an('ROT_A'), r: RAYON[16], raccordA: { adapt: false }, versA: O.dir([1, -0.3, 0.2]), viaA: [M(945, 1385, -495)], viaB: [...chute(0.1, 40), ...toron(TAS, 3), av('ROT_A', 0.55, 0.05), av('ROT_A', 0.26, 0.25)], circuit: circ('ROT_A') },
       { A: rb, B: C.an('ROT_B'), r: RAYON[16], raccordA: { adapt: false }, versA: O.dir([1, -0.3, -0.2]), viaA: [M(945, 1385, -300)], viaB: [...chute(0.2, 0), ...toron(TAS, 4), av('ROT_B', 0.55, 0.05), av('ROT_B', 0.26, 0.25)], circuit: circ('ROT_B') },
@@ -43,10 +47,10 @@ export function boyaux(api, pose, F, { cle, jambes }) {
       { A: orif('MANDRIN'), B: C.an('INCL_B'), r: RAYON[8], raccordA: { adapt: false }, versA: O.dir([0.8, 0.5, -0.4]), viaA: [M(380, 1500, -70), M(580, 1500, -110), M(820, 1420, -190)], viaB: [...chute(0.28, 60), ...toron(TAS, 6, { ecart: 0.14 }), av('INCL_B', 0.55, 0.04), av('INCL_B', 0.26, 0.17)], circuit: circ('MANDRIN') },
       { A: prise(M(577.5, 1235, 0), O.dir([1, 0, 0])), B: C.an('EAU'), r: RAYON[16], raccordB: { adapt: false }, viaA: [M(720, 1240, -30), M(880, 1235, -190), M(1000, 1240, -330)], viaB: [...chute(0.05, 110), ...toron([[0.4, -1.12], [0.9, -1.3], [1.4, -1.24], [1.9, -1.4], [2.35, -1.6]], 7), av('EAU', 0.28, 0.4)], circuit: ['eau', 'Eau : émerillon → console', "Tête : entrée axiale de l'émerillon d'eau UM-106-10011-UG", "Console : sortie du haut du bloc d'eau 3 voies UM-020-643P (2404-16-16)"] },
     ],
-    rubans: [[0.06, 0.32], [0.6, 0.95]], axe: { boites: () => sous, courbe: 3 }, ruban: { largeur: 0.064, pas: 0.046, ep: 0.0036, biais: 0.012, mou: 0, serre: true, graine: 11 }, mat: gaineGrise(),
+    rubans: [[0.06, 0.32], [0.6, 0.95]], ruban: { largeur: 0.05, pas: 0.047, ep: 0.0048, biais: 0.02, mou: 0.007, sale: 0.75, graine: 11 }, mat: GAINE(),
   });
   api.part('5', f, [0, 0.3, -0.5]);
-  // Ruban lisse et luisant ; boyaux noirs de gras, les plus vieux gris de poussière.
+  // Boyaux noirs de gras, les plus vieux gris de poussière ; la crasse du ruban est déjà peinte tour par tour.
   f.traverse((q) => { if (/^spirale/.test(q.material?.name || '') || /rotation|drain/.test(q.userData.circuit || '')) q.userData.usureProfil = { neuve: true }; });
   // Le boyau d'eau a sa propre gaine, noire et serrée, de l'émerillon au paquet.
   const eau = rubanAutour(f.userData.lignes[4].slice(1, 26), RAYON[16] + 0.0006, { de: 0.03, a: 0.36, largeur: 0.036, pas: 0.034, ep: 0.0028, biais: 0.005, mou: 0.001, graine: 4, mat: gaineNoire() });
@@ -57,9 +61,9 @@ export function boyaux(api, pose, F, { cle, jambes }) {
   [['AVANCE_A', 0], ['AVANCE_B', 1]].forEach(([n, i]) => {
     const e = i * 34, attache = M(1330 + e * 2, 960 + e, -454), haut = M(1690, 950 + e, -512 - e * 0.3);
     L.ligne(n, orif(n), RAYON[12], {
-      boites: tasses, versB: O.dir([1, 0, 0]), raccordB: { adapt: false }, courbe: 9, mou: 0.985, colliers: [attache, M(1820, 791, -100 - i * 36)],
-      via: [av(n, 0.26, 0.2), av(n, 0.55, 0.04), ...toron([...TAS].reverse(), 8 + i), [0.24 + i * 0.05, 0.3, -0.95], [0.16 + i * 0.05, 0.85, -0.82], [0.12, 1.4, -0.7], M(1190, 900, -515), attache, haut,
-        M(1840, 860, -570), M(1930, 680, -580 + e), [1.38 + i * 0.05, 1.2 - i * 0.12, -0.4], [1.2 + i * 0.04, 1.02 - i * 0.12, -0.12], [1.05, 1.25 - i * 0.05, -0.1], M(2000, 600, -112), M(1950, 730, -112), M(1820, 791, -100 - i * 36), ...[1600, 1400, 1200, 1000, 800, 600].map((x) => M(x, 791, -98 - i * 36)), M(430, 791, -125)],
+      boites: tasses, versB: O.dir([1, 0, 0]), raccordB: { adapt: false }, mou: 1.0, colliers: [attache, haut],
+      via: [av(n, 0.26, 0.2), av(n, 0.55, 0.04), ...toron([...TAS].reverse(), 8 + i), [0.24 + i * 0.05, 0.3, -0.95], [0.16 + i * 0.05, 0.85, -0.82], [0.12, 1.4, -0.7], M(1130, 955, -500), attache, haut,
+        M(1900, 880, -560), M(1960, 640, -560 + e), [1.3 + i * 0.05, 1.5 - i * 0.14, -0.4], [1.15 + i * 0.04, 1.36 - i * 0.14, -0.18], M(1960, 600, -112), M(1900, 740, -112), M(1790, 792, -100 - i * 36), ...[1600, 1400, 1200, 1000, 800, 600].map((x) => M(x, 791, -98 - i * 36)), M(430, 791, -125)],
     });
   });
   api.add(L.boyaux);

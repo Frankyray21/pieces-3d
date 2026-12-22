@@ -47,7 +47,8 @@ Tracés calculés d'avance : `traces.js` ; après un changement, `node src/refon
   (bâti de 813 × 700, tambour Ø 496) ne peut pas y être : ses longerons recouperaient les tubes de fourche (x 197 à 413 mm) et les poteaux
   (x 428 à 540). Il est donc posé à la place libre la plus avancée. Une photo du dessous du support, de près, trancherait.
 
-**Raccords, exceptions** : aucune ; aucun bout libre.
+**Raccords, exceptions** : aucune ; aucun bout libre. Raccords ternis (trois gris mats), ceux de la console et du groupe compris : usure de la console
+et du groupe supposée la même. Gaine de la tête : elle retombe sous la glissière et pend en S (60918).
 
 ## Patine
 Couche de `_machines/patine.js` (volume des plis, pieds, coulures et huile de `_patine/volume.js` ; elle remplace l'usure du site sur les peintures) : foreuse presque neuve, rouge vif : crasse aux plis et aux boulons, traces de gants autour du trou et sur les chants de la plaque de pied, éraflures (60909, 60915, 60917) ; traîneau et treuil noirs gras et humides ; la crasse va au groupe (60921, 60923) : film gras le long des bords, poussière sur les plats, éclats ; madriers bruns presque noirs, luisants par plages, à taches d'huile. Réglages : `patine.js`.
