@@ -15,6 +15,7 @@
 import './ecran.css';
 import { MACHINES } from './machines.js';
 import { esc } from './outils.js';
+import { secourir } from './hors-ligne.js';
 import { appareil, creerScene, creerGalerie, qualiteChoisie, CLE_QUALITE } from './scene.js';
 import { creerParticules } from './particules.js';
 import { creerSons } from './sons.js';
@@ -320,7 +321,7 @@ function monter(app, id, options, relancer) {
     }
   } catch (err) {
     console.error(err);
-    if (ferme) return;
+    if (ferme || await secourir() || ferme) return; // (page d'une version dépassée : elle se recharge)
     $('#chargement').classList.add('erreur');
     $('#chTexte').hidden = true;
     $('#chJaugeBarre').hidden = true;

@@ -43,7 +43,10 @@ function listeHorsLigne() {
       const code = Object.keys(bundle).filter((f) => f.startsWith('assets/') && !inutile(f)).map((f) => `../${f}`);
       const autres = ['../equipment/compresseur-r55/modele.glb', '../equipment/surcompresseur-r55/modele.glb', '../equipment/cubex-mri-5200/vitrine.webp',
         '../simulateur-du/modeles/T1_Travailleur.glb']; // aide-foreur et foreur (personnage.js)
-      this.emitFile({ type: 'asset', fileName: 'beta-k7r2q9/hors-ligne.json', source: JSON.stringify({ empreinte: emp, fichiers: ['./', ...code, ...publics, ...autres] }) });
+      // empreinte du contenu de ces derniers : ils gardent leur nom d'une version à l'autre, et un appareil déjà
+      // préparé ne reprend que ceux qui ont changé (hors-ligne.js)
+      const empreintes = Object.fromEntries(autres.map((f) => [f, createHash('sha256').update(readFileSync(resolve(import.meta.dirname, 'public', f.slice(3)))).digest('hex').slice(0, 12)]));
+      this.emitFile({ type: 'asset', fileName: 'beta-k7r2q9/hors-ligne.json', source: JSON.stringify({ empreinte: emp, fichiers: ['./', ...code, ...publics, ...autres], empreintes }) });
     },
   };
 }
