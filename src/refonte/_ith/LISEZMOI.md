@@ -42,3 +42,9 @@ Lire aussi `/mnt/project-files/refonte-opus-56/CONSIGNES.md`. Boîte à outils :
 `fondre()` cherche les arêtes vives convexes de chaque pièce (attribut `aUsure`) et lui donne une variante de sa matière : arêtes
 polies, un peu de graisse, teinte et lustre légèrement différents d'une pièce à l'autre. Rien à régler ; une pièce qui ne passe pas par
 `fondre()` reste neuve. Laiton, cuivre, billes, carbure, gommes et matières à image ne sont pas touchés.
+
+## Ronde 2, tour 2 (22 décembre 2026)
+- `fondre()` : le poli d'arête ne vient que sur les angles saillants de plus de 50°, par touches inégales de 0,1 à 0,4 mm ; filets, gorges,
+  plats et chanfreins n'en reçoivent plus. Phosphates (`olive`, `bruni`, `noir`) plus lisses, reflet net. Faces de bout (normale selon X) :
+  stries concentriques autour de l'axe X de la pièce, donc construire une pièce tournée centrée sur y = z = 0. Brossage deux fois moins étiré.
+- `moletage(x0, x1, R, { n, prof, m })` : bande moletée en croix, pointes en vrai relief, nombre entier de rangs (pas de moiré).
