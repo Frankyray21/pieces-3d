@@ -677,7 +677,7 @@ async function demarrer() {
     // ouvrait le menu, ou ne faisait rien sous le titre) : masqué, pour que chaque repère affiché soit cliquable (la liste
     // du panneau donne accès à tous)
     const cv = renderer.domElement.getBoundingClientRect();
-    const dessus = [...document.querySelectorAll('#mission, #ce-ecran-boite, #btn-console, #barre > *')].map((x) => x.getBoundingClientRect()).filter((r) => r.width);
+    const dessus = [...document.querySelectorAll('#mission, .m-pied .btn, #ce-ecran-boite, #btn-console, #barre > *')].map((x) => x.getBoundingClientRect()).filter((r) => r.width);
     const ecart = matchMedia('(pointer: coarse)').matches ? 46 : 36; // repères de 34 px, 44 px sur écran tactile (sim.css)
     const dansVue = (a, c) => a > 11 && a < w - 11 && c > 11 && c < h - 11; // disque du repère (22 px) entier à l'écran
     for (const m of marques) {

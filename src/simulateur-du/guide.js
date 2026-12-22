@@ -35,9 +35,9 @@ const R_POINT = 9;
 const MARGE_PX = 3;
 // Ce que la bulle ne couvre pas s'il reste une autre place à l'écran : le nom et le bouton de chaque fonction (toujours
 // lisibles en entier), les manettes, l'arrêt d'urgence, la marche/arrêt, « Replier la console », « Agrandir » (au
-// téléphone, toute la vignette de l'écran ERIS), l'étape en cours, les réponses à choisir et les boutons de marche. Un
-// bouton ou un axe sans fonction (texte vide) ne compte pas.
-const DUR = '#console .ce-b, #console .ce-ax, #console .ce-pad, #ce-estop, #ce-power, #ce-taille, #btn-console, #m-etapes li.cours, #m-cours, #m-extra .btn, #marche button';
+// téléphone, toute la vignette de l'écran ERIS), l'étape en cours, les réponses à choisir, « Reprendre à cette étape »,
+// « Arrêter le scénario » et les boutons de marche. Un bouton ou un axe sans fonction (texte vide) ne compte pas.
+const DUR = '#console .ce-b, #console .ce-ax, #console .ce-pad, #ce-estop, #ce-power, #ce-taille, #btn-console, #m-etapes li.cours, #m-cours, #m-extra .btn, .m-pied .btn, #marche button';
 // Ce qu'elle évite (poids par pixel couvert) : textes à lire, puis panneaux. L'écran ERIS et le milieu de la vue 3D (le
 // mât) sont pesés à part (zonesMolles).
 const MOU = [['#ce-msg', 2.5], ['.toast', 4], ['.insp-m', 2], ['#m-extra .diag', 1.5], ['.m-pied', 1.5], ['#barre', 0.5], ['#mission', 0.35], ['#ce-cles', 0.1]];
@@ -735,7 +735,8 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
   /** Conteneurs qui défilent autour de el (overflow auto ou scroll), du plus proche au plus lointain. */
   const defilants = (el) => {
     const out = [];
-    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    for (let p = el.parentElement; p && p !== document.body; el = p, p = p.parentElement) {
+      if (getComputedStyle(el).position === 'fixed') break; // posé sur la page : rien ne le rogne
       const s = getComputedStyle(p);
       if (/auto|scroll/.test(s.overflowY + s.overflowX)) out.push(p);
     }
