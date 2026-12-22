@@ -19,7 +19,7 @@ const FEN = [
 const FENETRES = `float nX = abs( M.x );
   float fen = min( nArr( vec2( nX, M.y ), vec2( 48.0, 17.0 ), 6.0 ), min( nArr( vec2( nX - 300.0, M.y ), vec2( 60.0, 16.0 ), 16.0 ), nArr( vec2( nX - ${APLOMB.toFixed(1)}, M.y ), vec2( 23.0, 20.0 ), 6.0 ) ) );`;
 const JAUNE = { color: 0xf3c00e, roughness: 0.46, clearcoat: 0.35, clearcoatRoughness: 0.3, emissive: 0x3a2500, emissiveIntensity: 0.5 };
-const CUITE = { dessus: 0.2, creux: 0.8, usure: 0.16, rayures: 1.5, relief: 0.05, grains: 1.9, teinte: 0.07, rugosite: 0.3, fond: 0xa9abab, metal: 1 };
+const CUITE = { dessus: 0.12, creux: 0.7, usure: 0, rayures: 0.12, relief: 0.05, grains: 1.9, teinte: 0.07, rugosite: 0.3, fond: 0xa9abab, metal: 1 };
 // Poudre cuite : crasse au pied des cadres et contre les embouts, coups le long des arêtes, rayures près des poignées.
 const poudre = () => sale('niveau-jaune', JAUNE, { ...CUITE, champ: `${FENETRES}
   creux = exp( - max( fen - 2.5, 0.0 ) / 0.45 ) + 0.22 * exp( - max( fen - 2.5, 0.0 ) / 4.0 ) + 0.8 * exp( - ( ${(LP / 2).toFixed(1)} - nX ) / 0.9 );
@@ -27,47 +27,42 @@ const poudre = () => sale('niveau-jaune', JAUNE, { ...CUITE, champ: `${FENETRES}
 const poudreAngle = () => sale('niveau-jaune-angle', JAUNE, { ...CUITE, champ: `bord = min( M.y, ${H.toFixed(1)} - M.y );
   creux = exp( - ( ${(LP / 2).toFixed(1)} - abs( M.x ) ) / 1.1 );` });
 const alu = () => matiere('niveau-alu', { color: 0xc9cbcb, metalness: 0.9, roughness: 0.4 }, 'machined', { fine: 0.02, wave: 0, fs: 14, stretch: 6, tint: 0.03, rough: 0.07, cs: 3, env: 1.3 });
-// Face de mesure : traits en arc laissés par la fraise (rayon de 45 mm, avance de 0,55 mm), usure de pose en long.
-const fraise = () => sale('niveau-fraise', { color: 0xc4c6c6, metalness: 0.92, roughness: 0.4 }, {
-  dessus: 0.06, creux: 0.8, rayures: 1, relief: 0, grains: 3, teinte: 0.03, rugosite: 0.05,
-  champ: `creux = exp( - ( ${(LP / 2).toFixed(1)} - abs( M.x ) ) / 1.1 );
-  { float t = ( M.x + sqrt( 2025.0 - M.z * M.z ) ) / 0.55, v1 = nVu( 1.8, px ), v2 = nVu( 0.28, px );
-    float a = floor( t ), f = fract( t ), h = nH( vec3( a, 2.0, 4.0 ) ) - 0.5, l = nB( vec3( t * 0.17, 3.0, 5.0 ) ) - 0.5;
-    float pente = ( f < 0.8 ? - 0.35 : 1.4 ) * ( 0.7 + h );
-    sDelta += vSurfM * vec3( pente * 0.075 * v1 + l * 0.05 * v2, 0.0, - pente * 0.075 * v1 * M.z / 45.0 );
-    diffuseColor.rgb *= 1.0 + 0.09 * h * v1 + 0.07 * l * v2;
-    roughnessFactor += 0.09 * ( 1.0 - v1 ) + 0.1 * l * v2;
-    // Pose et glissement : traits fins en long, par paquets.
-    float g = nB( vec3( M.x * 0.02, M.z * 7.0, 1.0 ) ), q = nB( vec3( M.x * 0.011, M.z * 0.35, 9.0 ) );
-    float s = smoothstep( 0.74, 0.9, g ) * smoothstep( 0.45, 0.75, q ) * nVu( 3.5, px );
-    diffuseColor.rgb *= 1.0 - 0.2 * s; roughnessFactor -= 0.1 * s; }` }, 1.35);
+// Face de mesure : stries fines et régulières de la fraise (avance de 0,9 mm, arc très ouvert), toutes dans le même sens.
+const fraise = () => sale('niveau-fraise', { color: 0xbfc2c3, metalness: 0.92, roughness: 0.36 }, {
+  dessus: 0.03, creux: 0.6, rayures: 0.12, relief: 0, grains: 3, teinte: 0.015, rugosite: 0.05,
+  champ: `creux = exp( - ( ${(LP / 2).toFixed(1)} - abs( M.x ) ) / 0.9 );
+  { float t = ( M.x + M.z * M.z / 320.0 ) / 0.9, v = nVu( 1.1, px ), f = fract( t ), h = nH( vec3( floor( t ), 2.0, 4.0 ) ) - 0.5;
+    float pente = ( f < 0.75 ? - 0.33 : 1.0 ) * ( 1.0 + 0.35 * h );
+    sDelta += vSurfM * vec3( pente * 0.045 * v, 0.0, pente * 0.045 * v * M.z / 160.0 );
+    diffuseColor.rgb *= 1.0 + ( 0.04 * h - 0.06 * smoothstep( 0.72, 0.82, f ) * smoothstep( 1.0, 0.9, f ) ) * v;
+    roughnessFactor += 0.05 * ( 1.0 - v ); }` }, 1.3);
 const cadre = `creux = exp( - max( abs( M.z ) - 15.0, 0.0 ) / 0.25 ) * step( 14.9, abs( M.z ) ); bord = 0.9 - min( 0.9, abs( abs( M.z ) - 15.0 ) ) + 0.12;`;
-const plastique = () => sale('niveau-plastique', { color: 0x26272a, roughness: 0.52 }, { champ: cadre, dessus: 0.32, creux: 0.8, relief: 0.09, grains: 2.2, teinte: 0.15, rayures: 0.6 });
-const caoutchouc = () => sale('niveau-caoutchouc', { color: 0x222225, roughness: 0.8, specularIntensity: 0.55 }, { champ: `${cadre} poli = smoothstep( 14.0, 10.0, abs( M.z ) ) * 0.4;`, dessus: 0.36, creux: 0.8, relief: 0.16, grains: 1.7, teinte: 0.2, rayures: 0.35 });
+const plastique = () => sale('niveau-plastique', { color: 0x26272a, roughness: 0.52 }, { champ: cadre, dessus: 0.05, creux: 0.5, relief: 0.09, grains: 2.2, teinte: 0.08, rayures: 0.15 });
+const caoutchouc = () => sale('niveau-caoutchouc', { color: 0x222225, roughness: 0.8, specularIntensity: 0.55 }, { champ: `${cadre} poli = smoothstep( 14.0, 10.0, abs( M.z ) ) * 0.4;`, dessus: 0.06, creux: 0.5, relief: 0.16, grains: 1.7, teinte: 0.1, rayures: 0.1 });
 const gommeEmbout = () => sale('niveau-embout', { color: 0x242427, roughness: 0.8, specularIntensity: 0.6 }, {
   champ: `float nE = abs( M.x ) - ${(LP / 2).toFixed(1)};
   creux = exp( - abs( nE - 2.9 ) / 0.35 ) + exp( - max( nE, 0.0 ) / 0.25 ); poli = smoothstep( 20.0, 24.0, nE ) * 0.8; raie = 1.0 + smoothstep( 16.0, 23.0, nE );`,
-  dessus: 0.34, creux: 0.9, relief: 0.17, grains: 1.6, teinte: 0.22, rayures: 0.6 });
+  dessus: 0.08, creux: 0.75, relief: 0.17, grains: 1.6, teinte: 0.12, rayures: 0.25 });
 const simple = (nom, o) => () => (simple.c ||= {})[nom] || (simple.c[nom] = Object.assign(new THREE.MeshPhysicalMaterial(o), { name: nom }));
-const acrylique = simple('niveau-acrylique', { color: 0xeaf4f2, roughness: 0.05, transparent: true, opacity: 0.16, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.03 });
-/** Liquide vu à travers le tube : clair au milieu, vert profond au bord, foyer de lumière en bas ; la bulle est un vide clair
- *  cerné d'un ménisque sombre, plus épais à ses deux bouts. */
-const liquide = (debout) => {
-  const bulle = debout ? 'float k = ( 9.6 - M.x ) / 1.0 + 0.045 * dot( M.yz, M.yz ); k = 1.0 + k * 0.28; float bout = 1.0;'
-    : 'float nPhi = atan( M.z, M.y ), kx = M.x / 7.1, kp = nPhi / 1.02; float k = sqrt( kx * kx + kp * kp ); float bout = abs( kx ) / max( k, 0.01 );';
-  return sale(`niveau-liquide-${debout ? 'debout' : 'long'}`, { color: 0xffffff, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03 }, {
-    dessus: 0, creux: 0, rayures: 0, relief: 0, teinte: 0, rugosite: 0,
-    apres: `vec3 nN = normalize( vSurfM * sN ); float f = abs( dot( nN, normalize( vViewPosition ) ) );
-    vec3 liq = mix( vec3( 0.13, 0.27, 0.004 ), vec3( 0.55, 0.80, 0.03 ), smoothstep( 0.1, 1.0, f ) );
-    liq += vec3( 0.28, 0.24, 0.05 ) * smoothstep( 0.35, 0.9, - haut ) * f;
-    ${bulle}
-    float ep = 0.07 + 0.13 * bout * bout, w = max( fwidth( k ), 0.015 );
-    float dans = 1.0 - smoothstep( 1.0 - w, 1.0 + w, k ), men = dans * smoothstep( 1.0 - ep - w, 1.0 - ep * 0.45, k );
-    vec3 vide = mix( vec3( 0.66, 0.84, 0.30 ), vec3( 0.90, 0.97, 0.72 ), smoothstep( 0.9, 0.2, k ) );
-    vide += 0.12 * ( 1.0 - smoothstep( 0.0, 0.10, abs( k - ( 1.0 - ep - 0.08 ) ) ) );
-    liq = mix( mix( liq, vide, dans ), vec3( 0.05, 0.11, 0.004 ), men * 0.92 );
-    diffuseColor.rgb = liq; totalEmissiveRadiance += liq * 0.4;` });
-};
+const CLAIR = { dessus: 0, creux: 0, rayures: 0, relief: 0, teinte: 0, rugosite: 0 };
+const FACE = 'float f = abs( dot( normalize( vSurfM * sN ), normalize( vViewPosition ) ) );';
+/** Acrylique : presque invisible de face, tranches et bords rasants plus visibles, légèrement verts. */
+const acrylique = () => { const m = sale('niveau-acrylique', { color: 0xf2fbf7, roughness: 0.04, transparent: true, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.02 }, { ...CLAIR,
+  apres: `${FACE} float k = pow( 1.0 - f, 2.5 ); diffuseColor.rgb = mix( vec3( 0.93, 0.98, 0.96 ), vec3( 0.42, 0.60, 0.52 ), k ); diffuseColor.a = 0.07 + 0.6 * k;` }); return m; };
+/** Liquide teinté, transparent : clair au milieu où l'on voit au travers, vert dense au bord où l'épaisseur augmente. */
+const liquide = () => sale('niveau-liquide', { color: 0xffffff, roughness: 0.12, transparent: true, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.02 }, { ...CLAIR,
+  apres: `${FACE} float k = 1.0 - f;
+    diffuseColor.rgb = mix( vec3( 0.42, 0.72, 0.02 ), vec3( 0.09, 0.22, 0.004 ), smoothstep( 0.15, 0.9, k ) );
+    diffuseColor.a = mix( 0.72, 0.97, smoothstep( 0.15, 0.85, k ) );
+    // Foyer : la lumière du dessus se concentre en un filet au bas du tube, et un reflet étroit court sur le haut.
+    float fo = smoothstep( 0.45, 0.8, - haut ) * f, re = smoothstep( 0.05, 0.0, abs( haut - 0.62 ) );
+    totalEmissiveRadiance += diffuseColor.rgb * 0.12 + vec3( 0.32, 0.36, 0.05 ) * fo + vec3( 0.5 ) * re;` });
+/** Bulle d'air : vide clair, cerné du ménisque sombre là où la paroi fuit le regard. */
+const air = () => sale('niveau-bulle', { color: 0xffffff, roughness: 0.05, transparent: true, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.02 }, { ...CLAIR,
+  apres: `${FACE} float bo = 1.0 - smoothstep( 0.42, 0.68, f );
+    diffuseColor.rgb = mix( vec3( 0.86, 0.95, 0.62 ), vec3( 0.03, 0.08, 0.004 ), bo ); diffuseColor.a = mix( 0.72, 0.92, bo );
+    totalEmissiveRadiance += vec3( 0.20, 0.22, 0.13 ) * ( 1.0 - bo );` });
+const menisque = simple('niveau-menisque', { color: 0x1c3a04, roughness: 0.2, transparent: true, opacity: 0.85, depthWrite: false });
 const trait = simple('niveau-trait', { color: 0x141516, roughness: 0.5, metalness: 0.3 });
 
 /** Contour d'un rectangle arrondi, sens direct ; n points par coin. */
@@ -91,7 +86,7 @@ function profile(S) {
   }
   // Arêtes : l'arrondi peint file jusqu'à la face de mesure, que la fraise a mise à nu d'un trait net.
   const e = B / 2, i = e - FLANC, a0 = Math.asin(YA / RA), zf = e - RA + RA * Math.cos(a0);
-  const angle = [...Array.from({ length: 11 }, (_, k) => { const a = a0 * (1 - k / 10); return [e - RA + RA * Math.cos(a), YA - RA * Math.sin(a)]; }), [e, y0], [i, y0], [i, SEMELLE - 0.9]];
+  const angle = [...Array.from({ length: 11 }, (_, k) => { const a = a0 * (1 - k / 10); return [e - RA + RA * Math.cos(a), YA - RA * Math.sin(a)]; }), [e, y0], [e - 0.04, y0 + 0.02], [e - 0.04, y0 + 0.5], [i, y0 + 0.5], [i, SEMELLE - 0.9]];
   const sem = [[-zf, 0], [zf, 0], [i, SEMELLE - 0.9], [i, SEMELLE], [-i, SEMELLE], [-i, SEMELLE - 0.9]];
   for (const haut of [false, true]) {
     const tire = (c, mat, a) => { const an = [-LP / 2, LP / 2].map((x) => c.map(([z, y]) => [x, haut ? H - y : y, z])); g.add(new THREE.Mesh(peau(an, { angle: a, inverse: !haut }), mat)); };
@@ -128,11 +123,34 @@ function fiole(S, long, debout) {
   const tour = (pts, mat) => { const o = S.lathe(pts.map(([r, x]) => [r * MM, x * MM]), mat, { axis: 'x', seg: 40 }); g.add(o); return o; };
   const d = long / 2;
   const profil = [[1, -d + 1.5], [4.6, -d + 1.5], [5, -d + 1.7], ...Array.from({ length: n + 1 }, (_, i) => { const x = -d + 2 + (long - 4) * i / n; return [R(x), x]; }), [5, d - 1.7], [4.6, d - 1.5], [1, d - 1.5]];
-  g.add(new THREE.Mesh(peau(profil.map(([r, x]) => rond(r, 48).map(([y, z]) => [x, y, z])), { angle: 0.6 }), liquide(debout)));
-  for (const s of [-1, 1]) tour([[5.5, s * 8.5 - 0.3], [5.72, s * 8.5 - 0.3], [5.72, s * 8.5 + 0.3], [5.5, s * 8.5 + 0.3]], trait());
+  const liq = new THREE.Mesh(peau(profil.map(([r, x]) => rond(r, 48).map(([y, z]) => [x, y, z])), { angle: 0.6 }), liquide());
+  liq.renderOrder = 1; g.add(liq);
+  // Bulle : lentille allongée contre la paroi du haut (fiole couchée), calotte au bout du haut (fiole d'aplomb).
+  const an = [], N = 22, M = 40;
+  for (let i = 0; i <= N; i++) {
+    const a = -Math.PI / 2 + Math.PI * (0.02 + 0.96 * i / N), c = Math.cos(a), x = 7.1 * Math.sin(a);
+    if (debout) an.push(rond(5.1 * c ** 0.6, M).map(([y, z]) => [d - 5.6 + 3.6 * Math.sin(a), y, z]));
+    else {
+      const e = 3.3 * c ** 0.8, w = 4.55 * c ** 0.65;          // demi-épaisseur, demi-largeur
+      an.push(rond(1, M).map(([u, v]) => { const z = w * v, toit = Math.sqrt(Math.max(0, 5.38 ** 2 - z * z)); return [x, toit - e * (1 - u) * (1 - 0.72 * Math.abs(v)), z]; }));
+    }
+  }
+  const b = new THREE.Mesh(peau(an, { angle: 1.2 }), air()); b.renderOrder = 2; g.add(b);
+  // Ménisque : ourlet sombre du liquide qui remonte au bord de la bulle.
+  const co = [], K = 64;
+  for (let i = 0; i < K; i++) {
+    const a = i / K * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), sc = Math.sign(c) * Math.abs(c) ** 0.8, ss = Math.sign(s) * Math.abs(s) ** 0.8;
+    const p = debout ? [d - 6.2 - 0.5 * c * c, 5.3 * Math.cos(a), 5.3 * s] : [7.15 * sc, 0, 4.62 * ss];
+    if (!debout) p[1] = Math.sqrt(5.5 ** 2 - p[2] ** 2) - 0.12;
+    co.push(new THREE.Vector3(...p).multiplyScalar(MM));
+  }
+  const me = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(co, true), 96, 0.17 * MM, 6, true), menisque());
+  me.renderOrder = 2; g.add(me);
+  // Bagues de lecture : cerclages noirs sur le tube, lisibles aussi au travers du liquide.
+  for (const s of [-1, 1]) tour([[5.55, s * 8.5 - 0.45], [6.62, s * 8.5 - 0.45], [6.62, s * 8.5 + 0.45], [5.55, s * 8.5 + 0.45]], trait());
   // Bouchons collés aux bouts du tube.
   for (const s of [-1, 1]) tour(s < 0 ? [[0, -d], [6.2, -d], [6.2, -d + 1.5], [0, -d + 1.5]] : [[0, d - 1.5], [6.2, d - 1.5], [6.2, d], [0, d]], acrylique());
-  tour([[5.8, -d], [6.5, -d], [6.5, d], [5.8, d]], acrylique());
+  tour([[5.8, -d], [6.5, -d], [6.5, d], [5.8, d]], acrylique()).renderOrder = 3;
   return g;
 }
 
@@ -140,7 +158,7 @@ function fiole(S, long, debout) {
 function bloc(S, f, debout) {
   const g = S.group(manchon({ ...f, x: 0 }, plastique()));
   const pl = S.extrude(m(arrondi(f.l - 4, f.h - 4, f.r - 2, 8)), 6 * MM, acrylique(), { bevel: 0.4 * MM });
-  pl.position.y = H / 2 * MM; g.add(pl);
+  pl.position.y = H / 2 * MM; pl.renderOrder = 4; g.add(pl);
   const v = fiole(S, debout ? 35 : 50, debout);
   v.position.y = H / 2 * MM; if (debout) v.rotation.z = Math.PI / 2;
   g.add(v); g.position.x = f.x * MM;
