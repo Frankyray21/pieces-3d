@@ -139,10 +139,10 @@ export const P25 = (api, { monte } = {}) => {
   const paire = (ab, d, bas, haut, femBas) => { p(bas, q(coupleur(d, femBas), ab, 0), [0, 0.05, -0.3]); p(haut, q(coupleur(d, !femBas), ab, d * 4.05, true), [0.05, 0.2, -0.4]); };
   paire(CLOISON.P, D34, 16, 18, true); paire(CLOISON.T, D34, 18, 16, false); paire(CLOISON.L, D38, 26, 21, false);
   const bou = (d, m) => S.lathe([[0, 0], [d * 0.62, 0], [d * 0.78, d * 0.12], [d * 0.78, d * 0.7], [d * 0.6, d * 0.7], [d * 0.6, d * 0.2], [0, d * 0.2]].reverse().map(([r, z]) => [r, -z]), M(m), { seg: 28 });
-  const pendu = (ref, o, ab, bas) => { const a = surCloison(ab, 0.006), b = new THREE.Vector3(...bas); p(ref, grp(S.ball(0.0045, M('zinc'), { pos: a.toArray() }), S.tube([a.toArray(), [a.x * 0.5 + b.x * 0.5, (a.y + b.y) / 2 - 0.004, a.z * 0.3 + b.z * 0.7 - 0.012], [b.x, b.y + 0.012, b.z], b.toArray()], 0.0016, M('zinc'), { seg: 14, radial: 5 }), at(grp(o), [b.x, b.y, b.z])), [0, -0.1, -0.42]); };
-  pendu(17, bou(D34, 'rubber'), [-0.045, 0.054], [-0.352, 0.806, -0.788]);
-  pendu(19, grp(cyl(D34 * 0.44, 0.03, 'rubber', 'y', [0, -0.02, 0]), cyl(D34 * 0.8, 0.01, 'rubber', 'y', [0, -0.004, 0])), [0.012, 0.056], [-0.296, 0.792, -0.79]);
-  pendu(22, bou(D38, 'rubber'), [0.05, 0.05], [-0.246, 0.8, -0.785]);
+  const pendu = (ref, o, ab, bas) => { const a = surCloison(ab, 0.006), b = new THREE.Vector3(...bas); p(ref, grp(S.ball(0.0085, M('zinc'), { pos: a.toArray() }), S.tube([a.toArray(), surCloison([ab[0], 0.09], 0.017).toArray(), [b.x, b.y + 0.022, b.z], [b.x, b.y - 0.004, b.z]], 0.0036, M('noirFond'), { seg: 16, radial: 8 }), at(grp(o), [b.x, b.y, b.z])), [0, -0.1, -0.42]); };
+  pendu(17, bou(D34, 'rubber'), [-0.045, 0.073], [-0.358, 0.8, -0.848]);
+  pendu(19, grp(cyl(D34 * 0.44, 0.03, 'rubber', 'y', [0, -0.02, 0]), cyl(D34 * 0.8, 0.01, 'rubber', 'y', [0, -0.004, 0])), [0.008, 0.073], [-0.304, 0.784, -0.848]);
+  pendu(22, bou(D38, 'rubber'), [0.054, 0.073], [-0.256, 0.796, -0.848]);
 
   // --- 34 : boyaux du bras et de la pince ; 36 : faisceau ombilical (tracés et prises : circuit.js)
   const lot = circuits(!!monte);

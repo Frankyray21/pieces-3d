@@ -48,7 +48,7 @@ export const P03 = (api) => {
     // chaîne
     const ch = fus(...Array.from({ length: N }, (_, i) => { const [q, r] = pose(i, z0); const g = maillon.clone(); return at(g, q, r); }));
     // boue tassée sur le bord des patins du bas, au pied des maillons
-    const zb = (v) => z0 + s * (0.071 + 0.07 * v), sol = croute((u, v) => ({ p: [XB + 0.02 + u * (LIG - 0.04), YC - RP - 0.034, zb(v)], n: [0, 1, 0] }), 190, 9, (u, v) => { const k = bruit(u * 34 + s * 7, v * 3.1 + 2) + 0.2 * (1 - v) + 0.5 * bruit(u * 9 + s, 3.3) - 0.87; return k > 0 ? 0.004 + Math.min(k * 0.075, 0.02) * (0.6 + 0.6 * bruit(u * 130, v * 9)) : 0; });
+    const zb = (v) => z0 + s * (0.071 + 0.07 * v), sol = croute((u, v) => ({ p: [XB + 0.02 + u * (LIG - 0.04), YC - RP - 0.034, zb(v)], n: [0, 1, 0] }), 190, 9, (u, v) => { const k = bruit(u * 34 + s * 7, v * 3.1 + 2) + 0.2 * (1 - v) + 0.5 * bruit(u * 9 + s, 3.3) - 0.87; return k > 0 ? 0.0008 + Math.min(k * 0.09, 0.021) * (0.6 + 0.6 * bruit(u * 130, v * 9)) : 0; });
     api.part(16, usé(fus(ch, sol)), [0, 0.0, s * 0.35]);
     for (let i = 0; i < N; i++) {
       const [q, r] = pose(i, z0);
@@ -95,7 +95,7 @@ export const P03 = (api) => {
     }
     // boue séchée en épaisseur : dos du capot, dessus du longeron entre le montant et le capot, pied de la fourche
     const dos = []; { const P = capotProf, l = [0]; for (let i = 1; i < P.length; i++) l.push(l[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
-      const a = 0.09, b = 0.31; dos.push(croute((u, v) => { const q = a + (b - a) * v; let i = 1; while (i < P.length - 1 && l[i] < q) i++; const f = (q - l[i - 1]) / (l[i] - l[i - 1] || 1), dz = P[i][0] - P[i - 1][0], dy = P[i][1] - P[i - 1][1], L = Math.hypot(dz, dy) || 1; return { p: [-0.172 + u * 0.604, P[i - 1][1] + dy * f, P[i - 1][0] + dz * f], n: [0, Math.abs(dz) / L, (s * Math.abs(dy)) / L] }; }, 110, 36, (u, v) => { const k = bruit(u * 15 + s * 3, v * 5.2) * 0.75 + bruit(u * 44, v * 14 + s) * 0.25 + 0.2 * Math.min(1, v * 1.5) - 0.735; return k > 0 ? 0.0025 + Math.min(0.011, k * 0.06) * (0.5 + bruit(u * 90, v * 27)) : 0; })); }
+      const a = 0.09, b = 0.31; dos.push(croute((u, v) => { const q = a + (b - a) * v; let i = 1; while (i < P.length - 1 && l[i] < q) i++; const f = (q - l[i - 1]) / (l[i] - l[i - 1] || 1), dz = P[i][0] - P[i - 1][0], dy = P[i][1] - P[i - 1][1], L = Math.hypot(dz, dy) || 1; return { p: [-0.172 + u * 0.604, P[i - 1][1] + dy * f, P[i - 1][0] + dz * f], n: [0, Math.abs(dz) / L, (s * Math.abs(dy)) / L] }; }, 110, 36, (u, v) => { const k = bruit(u * 15 + s * 3, v * 5.2) * 0.75 + bruit(u * 44, v * 14 + s) * 0.25 + 0.2 * Math.min(1, v * 1.5) - 0.735; return k > 0 ? 0.0005 + Math.min(0.0115, k * 0.065) * (0.5 + bruit(u * 90, v * 27)) : 0; })); }
     const tas = (x0, x1, h, g) => croute((u, v) => ({ p: [x0 + (x1 - x0) * u, 0.2555, zi + s * 0.012 + s * 0.176 * v], n: [0, 1, 0] }), Math.round((x1 - x0) / 0.006), 26, (u, v) => { const x = x0 + (x1 - x0) * u, c = 0.55 + 0.45 * Math.max(1 - Math.min(u, 1 - u) * 5, Math.abs(v - 0.5)), k = bruit(x * 21 + g, v * 3.7 + g) * 0.6 + bruit(x * 62, v * 11 + g) * 0.4; return k * c > 0.2 ? h * c * (0.25 + 1.1 * (k - 0.2)) : 0; });
     dos.push(tas(-0.388, -0.182, 0.055, 1.3 + s), tas(-0.5, -0.434, 0.03, 4.1 + s), tas(0.446, 0.7, 0.028, 7.7 + s));
     const cadre = fus(
