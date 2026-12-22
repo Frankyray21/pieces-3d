@@ -197,8 +197,9 @@ void main() {
 
   /**
    * dt : temps de l'eau (débit compris) ; dtReel ; saut ; phase : passages d'eau passés dans le plan de coupe (entier : un
-   * passage y est) ; pas : ce que la bit vient de tourner, en passages (0 : arrêtée, ou trop vite pour l'œil) ; large : largeur vue (unités) ; xVue : milieu de la vue ; pres : 1, vue du
-   * bas du carottier ; plan : 0 à 1, coupe ouverte ; bleue ; serre : très gros plan sur l'écart ; debit ; px.
+   * passage y est) ; pas : ce que la bit vient de tourner, en passages (0 : arrêtée, ou trop vite pour l'œil) ; large :
+   * largeur vue (unités) ; xVue : milieu de la vue ; pres : 1, vue du bas du carottier ; plan : 0 à 1, coupe ouverte ;
+   * bleue ; serre : très gros plan sur l'écart ; debit ; px.
    */
   function maj(e) {
     const k = THREE.MathUtils.clamp(e.large / LARGE, 0.1, 1.1), tourne = e.pas > 1e-5;

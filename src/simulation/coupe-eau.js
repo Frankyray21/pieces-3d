@@ -8,8 +8,9 @@
 // (cuttings, sludge), gris-brun, moins vite.
 //
 // creerEauFond({ R, ALLONGE, L_TUBE, basse }) rend :
-//  - objet : à poser dans le carottier (deux enveloppes de révolution translucides et les débris de roc ; trois appels de
-//    dessin) ;
+//  - objet : à poser dans le carottier (deux enveloppes de révolution translucides et la poudre de roc ; trois appels de
+//    dessin) ; temoin : dans le plan de coupe (flèches de loin ; au bas du carottier, coupe-jets.js : eau des vides, bande
+//    brune, flèches) ;
 //  - bas({ xB, ecart }) : place du bas du boîtier d'arrache-carotte et écart sous lui (m, à l'écran) ;
 //  - etapes : le circuit en cinq étapes (noms, vue « pédago ») ;
 //  - maj(etat) : à chaque image ; liberer().
@@ -79,21 +80,19 @@ export const adoucirSections = (S, n = 4) => adoucirMilieu(S.map((q) => [...q.a,
 
 /** Matière de la nappe (eau-forage.js) : l'eau qui remonte y prend la vraie teinte de la boue (gris-brun), pas un bleu terni, et
  *  se voit autant que l'eau propre. Eau bleue : pas de flèches dans la nappe (elles se brisaient dans les coudes ; celles de
- *  coupe-jets.js suivent le chemin), rien par-dessus l'acier ni la matrice, et près de la bit c'est la bande brune de
- *  coupe-jets.js qui remonte. Eau grise (en direct) : elle ne traverse la bit que quand un passage d'eau est là. */
+ *  coupe-jets.js suivent le chemin), et près de la bit c'est la bande brune de coupe-jets.js qui remonte. Eau grise (en direct) : elle ne traverse la bit que quand un passage d'eau est là. */
 export function salir(m) {
-  const sur = m.stencilWrite && m.stencilFunc === THREE.EqualStencilFunc; // (nappe posée sur la section des pièces)
-  Object.assign(m.uniforms, { uBoue: { value: EAU_SALE }, uBoueVive: { value: EAU_SALE_VIVE }, uSur: { value: sur ? 1 : 0 } }, PARTAGE);
+  Object.assign(m.uniforms, { uBoue: { value: EAU_SALE }, uBoueVive: { value: EAU_SALE_VIVE } }, PARTAGE);
   m.onBeforeCompile = (sh) => {
     const t = EAU_TROUBLE, trouble = `vec3(${t.r.toFixed(4)}, ${t.g.toFixed(4)}, ${t.b.toFixed(4)})`;
     sh.fragmentShader = sh.fragmentShader
-      .replace('uniform float uFront;', 'uniform float uFront;\nuniform float uCharge;\nuniform float uMonte;\nuniform float uOuvert;\nuniform float uSur;')
+      .replace('uniform float uFront;', 'uniform float uFront;\nuniform float uCharge;\nuniform float uMonte;\nuniform float uOuvert;')
       .replace(/float net = [^;]+;/, 'float net = 0.0;')
       .replace('base = mix(base, mix(uBleu, uBoue, 0.7), vBoue);', `float sale = vBoue * uCharge * (1.0 - smoothstep(uMonte - 0.25, uMonte, max(-vX, 0.0)));
     base = mix(mix(base, ${trouble}, sale), mix(${trouble}, uBoue, sale), sale);`)
       .replace('0.6 * vBoue', '0.9 * sale')
       .replace('gl_FragColor = vec4(col, min(a, 1.0));', `float retour = smoothstep(0.35, 0.75, vBoue);
-    a = mix(a, max(a, 0.88 * bord * uOpacite), retour) * (1.0 - uSur) * (1.0 - retour * smoothstep(${RELAIS[0].toFixed(3)}, ${RELAIS[1].toFixed(3)}, vX));
+    a = mix(a, max(a, 0.88 * bord * uOpacite), retour) * (1.0 - retour * smoothstep(${RELAIS[0].toFixed(3)}, ${RELAIS[1].toFixed(3)}, vX));
     if (a < 0.004) discard;
     gl_FragColor = vec4(col, min(a, 1.0));`)
       .replace('gl_FragColor = vec4(col, a);', 'a *= mix(1.0, uOuvert, step(-0.085, vX));\n  gl_FragColor = vec4(col, a);');
