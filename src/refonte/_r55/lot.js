@@ -41,15 +41,16 @@ function tresseInox() {
 
 const FABRIQUE = {
   rouge: () => peinture(0x9f1216),
-  rougeBloc: () => Object.assign(peinture(0x8d120f, { roughness: 0.3, clearcoat: 0.8 }, { fine: 0.06, tint: 0.3 }), { vertexColors: true }),   // fonte peinte, film d'huile
-  rougeCreux: () => peinture(0x4e0d0b, { roughness: 0.6, clearcoat: 0.1 }, { fine: 0.06, tint: 0.25 }),     // fond des ailettes, noirci d'huile
-  cordon: () => peinture(0x860f13, { roughness: 0.5, clearcoat: 0.3 }, { fine: 0.05 }),                    // cordon de soudure peint
+  rougeBloc: () => Object.assign(peinture(0x8d120f, { roughness: 0.4, clearcoat: 0.55 }, { fine: 0.2, fs: 34, wave: 0.02, rough: 0.5, tint: 0.3 }), { vertexColors: true }),   // fonte peinte, film d'huile
+  rougeCreux: () => peinture(0x4e0d0b, { roughness: 0.6, clearcoat: 0.1 }, { fine: 0.16, fs: 34, tint: 0.25 }),     // fond des ailettes, noirci d'huile
+  cordon: () => peinture(0x8b1014, { roughness: 0.46, clearcoat: 0.35 }, { fine: 0.05 }),                    // cordon de soudure peint
   jaune: () => peinture(0xe0a90f),
   gris: () => peinture(0xa7abae, { clearcoat: 0.25 }),
-  vertMoteur: () => peinture(0x5c6a60, { roughness: 0.55, clearcoat: 0.25 }, { fine: 0.04 }),
+  vertMoteur: () => peinture(0x5c6a60, { roughness: 0.55, clearcoat: 0.25 }, { fine: 0.13, fs: 34, wave: 0.014, rough: 0.4 }),
   bleu: () => peinture(0x1c548c, { clearcoat: 0.45 }, { fine: 0.035 }),
   noir: () => peinture(0x2b2c2f, { roughness: 0.42, clearcoat: 0.55 }, { env: 1.6 }),
-  noirFonte: () => peinture(0x303236, { roughness: 0.55, clearcoat: 0.2 }, { env: 1.7, fine: 0.09 }),
+  noirFonte: () => peinture(0x303236, { roughness: 0.55, clearcoat: 0.2 }, { env: 1.7, fine: 0.18, fs: 34, wave: 0.016 }),
+  fonteGrise: () => peinture(0x4e5155, { roughness: 0.6, clearcoat: 0.12 }, { env: 1.5, fine: 0.2, fs: 34, wave: 0.016 }),  // cylindres : plus clairs que le carter
   charbon: () => peinture(0x3b3e42, { roughness: 0.55, clearcoat: 0.2 }, { env: 1.5 }),
   acier: () => metal(0x8b8e91, 0.9, 0.42, 'machined'),
   boulon: () => metal(0x9a9b98, 0.95, 0.4, 'machined'),
@@ -60,6 +61,7 @@ const FABRIQUE = {
   alu: () => metal(0xb4b7b9, 0.8, 0.5, 'cast', { fine: 0.05 }),
   laiton: () => metal(0xc49a48, 1, 0.33, 'machined'),
   chrome: () => metal(0xd5d8da, 1, 0.12, 'chrome'),
+  larme: () => metal(0x7b7e80, 0.8, 0.48, 'machined', { tint: 0.15, rough: 0.3, stretch: 1, env: 1.6 }),        // relief de la tôle larmée, poli par les bottes
   larmee: () => { const m = metal(0x707273, 0.8, 0.56, 'machined', { tint: 0.2, rough: 0.34, stretch: 1, env: 1.5 }); m.vertexColors = true; return m; },
   caoutchouc: () => metal(0x232426, 0, 0.74, 'rubber'),
   gomme: () => metal(0x252423, 0, 0.9, 'rubber'),
@@ -71,7 +73,15 @@ const FABRIQUE = {
   rougeVif: () => peinture(0xc4161a),
   bleuVif: () => peinture(0x1f56b0),
   tresse: tresseInox,
+  // Saleté posée en relief (depot, coulure) : opacité portée par chaque sommet, bord net, grain de boue sèche.
+  boue: () => saletePosee(0x5b554d, 0.97, 1), huileSale: () => saletePosee(0x120c08, 0.22, 2), crasse: () => saletePosee(0x2a1712, 0.8, 3), eraflure: () => saletePosee(0x7d3a36, 0.6, 4),
 };
+function saletePosee(color, roughness, rang) {
+  const m = metal(color, 0, roughness, 'cast', { fine: roughness > 0.9 ? 0.3 : 0.04, tint: 0.35, fs: 40, env: 1 });
+  Object.assign(m, { transparent: true, depthWrite: false, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -rang, polygonOffsetUnits: -rang, side: THREE.DoubleSide });
+  m.userData.opaciteUV = true;
+  return m;
+}
 const faites = new Map();
 /** Matière partagée par les deux machines, faite à la première demande. */
 export function M(nom) {
@@ -168,6 +178,11 @@ export function arrondi(pts, pas = 7) {
 }
 export const rect = (x0, y0, x1, y1, r = 0) => arrondi([[x0, y0, r], [x1, y0, r], [x1, y1, r], [x0, y1, r]]);
 
+// ------------------------------------------------------------------ hasard répétable
+const hasard = (x) => { const v = Math.sin(x * 127.1 + 31.7) * 43758.5453; return v - Math.floor(v); };
+/** Bruit doux à une dimension, 0 à 1. */
+const bruit = (x) => { const i = Math.floor(x), f = x - i, t = f * f * (3 - 2 * f); return hasard(i) * (1 - t) + hasard(i + 1) * t; };
+
 // ------------------------------------------------------------------ lot
 const E = new THREE.Euler(), Q = new THREE.Quaternion();
 const matrice = (p = [0, 0, 0], r = [0, 0, 0]) => new THREE.Matrix4().compose(v3(p[0] * PO, p[1] * PO, p[2] * PO), Q.setFromEuler(E.set(...r)).clone(), v3(1, 1, 1));
@@ -245,8 +260,84 @@ export class Lot {
   vis(pts, d, axis, mt = 'boulon', head = 'hex') { return this.obj(S.boltSet(pts.map((p) => p.map((a) => a * PO)), d * PO, d * 0.6 * PO, M(mt), { axis, head })); }
   six(mt, plats, h, axis, x, y, z) { return this.obj(S.cyl((plats / 2 / Math.cos(Math.PI / 6)) * PO, h * PO, M(mt), { axis, seg: 6 }), [x, y, z]); }
   tore(mt, R, r, axis, x, y, z) { return this.obj(S.torus(R * PO, r * PO, M(mt), { axis }), [x, y, z]); }
-  /** Cordon de soudure. */
-  soude(pts, l = 0.24, mt = 'cordon') { return this.obj(S.weld(pts.map((p) => p.map((a) => a * PO)), l * PO, M(mt))); }
+  /** Cordon de soudure : vagues couchées, largeur et avance un peu inégales, amorce et cratère aux bouts. */
+  soude(pts, l = 0.24, mt = 'cordon') {
+    const P = pts.map((p) => v3(...p)), r = l * 0.68, pas = Math.max(0.14, l * 0.4), pos = [], idx = [], K = 6;
+    const g0 = P[0].x * 3.1 + P[0].y * 1.7 + P[0].z * 2.3, u = v3(), w = v3(), t = v3(), c = v3();
+    for (let k = 1; k < P.length; k++) {
+      t.subVectors(P[k], P[k - 1]); const long = t.length(); if (long < 0.05) continue; t.divideScalar(long);
+      u.set(0, 1, 0); if (Math.abs(t.y) > 0.8) u.set(1, 0, 0); u.addScaledVector(t, -u.dot(t)).normalize(); w.crossVectors(t, u);
+      const n = Math.max(4, Math.round(long / pas) * 2), base = pos.length / 3;
+      for (let i = 0; i <= n; i++) {
+        const s = (i / n) * long, bout = Math.min(1, 0.55 + Math.min(s, long - s) / (l * 1.6));
+        const q = r * bout * ((i % 2 ? 1.16 : 0.84) + 0.16 * (bruit(s * 0.55 + g0) - 0.5) + 0.1 * (bruit(s * 2.7 + g0) - 0.5));
+        c.copy(P[k - 1]).addScaledVector(t, s);
+        for (let j = 0; j < K; j++) {
+          const a = (j / K) * Math.PI * 2, x = Math.cos(a) * q, y = Math.sin(a) * q, d = (Math.cos(a) + Math.sin(a)) * r * 0.42 * Math.min(1, Math.min(s, long - s) / l);
+          pos.push(c.x + u.x * x + w.x * y + t.x * d, c.y + u.y * x + w.y * y + t.y * d, c.z + u.z * x + w.z * y + t.z * d);
+          if (i) { const m = base + i * K + j, o = base + i * K + ((j + 1) % K); idx.push(m - K, o, m, m - K, o - K, o); }
+        }
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    return this.geo(mt, g);
+  }
+
+  // ---- saleté posée : bandes minces à bord irrégulier, opacité par sommet (uv.x)
+  /**
+   * Boue tassée dans l'angle d'un plancher et d'une paroi : ligne [[x, z], …] au pied de la paroi, y = plancher, sens = côté du
+   * dépôt (+1 : à gauche en regardant le long de la ligne, -1 : à droite) ; l = largeur la plus grande (po) ; haut : 1 contre une paroi, près de 0 au bord libre d'une tôle.
+   */
+  depot(ligne, y, l = 1.6, sens = 1, { mt = 'boue', graine = 0, plein = 0.5, haut = 1 } = {}) {
+    const pos = [], uv = [], idx = [];
+    for (let k = 1; k < ligne.length; k++) {
+      const [a, b] = [ligne[k - 1], ligne[k]], long = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / long, (b[1] - a[1]) / long], nz = [-t[1] * sens, t[0] * sens];
+      const n = Math.max(6, Math.round(long / 0.28)), g0 = graine + a[0] * 1.3 + a[1] * 2.9 + 57, base = pos.length / 3;
+      for (let i = 0; i <= n; i++) {
+        const s = (i / n) * long, coin = Math.max(0, 1 - Math.min(s, long - s) / 5);          // plus épais dans les coins
+        const g = bruit(s * 0.16 + g0) * 0.62 + bruit(s * 0.7 + g0 * 1.7) * 0.38, q = Math.max(0, g + coin * 0.35 - (1 - plein) * 0.62);
+        const L = l * Math.min(1.5, q * 1.9) * (0.86 + 0.28 * hasard(i + g0)) + 0.1, h = Math.min(0.9, L * 0.32) * haut + 0.02;
+        for (const [e, z, o] of [[0, h, 0.95], [0.3 * L, h * 0.42, 0.95], [0.66 * L, 0.035, 0.9], [0.86 * L + 0.05, 0.02, 0.34], [1.5 * L + 0.5, 0.012, 0]]) {
+          pos.push(a[0] + t[0] * s + nz[0] * e, y + z, a[1] + t[1] * s + nz[1] * e); uv.push(o, 0);
+        }
+        if (i) for (let j = 0; j < 4; j++) { const m = base + i * 5 + j; idx.push(m - 5, m - 4, m, m - 4, m + 1, m); }
+      }
+    }
+    return this._bande(mt, pos, uv, idx);
+  }
+  /** Dépôt au pied d'une pièce posée : tour du rectangle [x0, x1, z0, z1]. */
+  pied([x0, x1, z0, z1], y, l = 1.2, o = {}) { return this.depot([[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]], y, l, -1, o); }
+
+  /** Coulures sur une face verticale : départs p, face tournée vers n (x ou z), longueur et largeur (po). */
+  coulures(points, n, long = 5, larg = 0.4, mt = 'crasse', force = 0.5) {
+    const pos = [], uv = [], idx = [], N = v3(...n).normalize(), t = v3(0, 1, 0).cross(N).normalize();
+    points.forEach((p, k) => {
+      const g0 = p[0] * 1.7 + p[1] * 3.1 + p[2] * 2.3 + k, l = long * (0.45 + 0.9 * hasard(g0)), w = larg * (0.6 + 0.8 * hasard(g0 + 4)), base = pos.length / 3;
+      for (let i = 0; i <= 12; i++) {
+        const f = i / 12, d = (bruit(f * 2 + g0) - 0.5) * w * 0.6, q = w * (0.5 - 0.34 * f + 0.18 * (bruit(f * 7 + g0) - 0.5)) * (i === 12 ? 0.25 : 1), o = force * (1 - f * f) * (0.7 + 0.6 * bruit(f * 5 + g0 + 9));
+        for (const [e, a] of [[-q, 0], [-q * 0.45, o], [q * 0.45, o], [q, 0]]) { pos.push(p[0] + t.x * (d + e) + N.x * 0.02, p[1] - f * l, p[2] + t.z * (d + e) + N.z * 0.02); uv.push(Math.min(1, a), 0); }
+        if (i) for (let j = 0; j < 3; j++) { const m = base + i * 4 + j; idx.push(m - 4, m, m - 3, m - 3, m, m + 1); }
+      }
+    });
+    return this._bande(mt, pos, uv, idx);
+  }
+  /** Flaque ou plaque mince à bord déchiqueté sur un plan horizontal (huile sous un bloc, boue de bottes). */
+  plaque(x, y, z, r, mt = 'boue', force = 0.8) {
+    const pos = [x, y, z], uv = [force, 0], idx = [], n = 40, g0 = x * 1.9 + z * 2.7;
+    for (let j = 1; j <= 3; j++) for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2, b = r * (0.55 + 0.55 * bruit(2 + Math.cos(a) * 1.6 + g0) * 1.2 * bruit(Math.sin(a) * 1.9 + g0 + 20) + 0.1 * hasard(i + g0)) * [0, 0.55, 0.9, 1.05][j];
+      pos.push(x + Math.cos(a) * b, y, z + Math.sin(a) * b); uv.push(j === 3 ? 0 : force, 0);
+      const m = 1 + (j - 1) * n + i, o = 1 + (j - 1) * n + ((i + 1) % n);
+      if (j === 1) idx.push(0, o, m); else idx.push(m - n, o - n, m, o - n, o, m);
+    }
+    return this._bande(mt, pos, uv, idx);
+  }
+  _bande(mt, pos, uv, idx) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    return this.geo(mt, g);
+  }
   soudeRond(R, l, axis, x, y, z, mt = 'cordon') { return this.obj(S.weldRing(R * PO, l * PO, M(mt), { axis }), [x, y, z]); }
   /** Tuyau rigide cintré. */
   tuyau(mt, pts, r, rb = r * 2.2, radial = 16) { return this.geo(mt, balai(cintre(pts, rb), r, radial)); }
@@ -344,13 +435,19 @@ export class Lot {
    * Groupe fini, posé pour que le sol soit à y = 0 (sol : hauteur du sol dans le repère du lot, po).
    * La saleté du site (usure.js) monte selon une « hauteur » portée par chaque sommet : ici elle est mesurée pour que la boue
    * se dépose où elle tombe, au bas des roues et du châssis, puis au ras du plancher et contre ce qui y est posé.
-   * chassis : bas de caisse, entre les roues, plus éclaboussé ; graisse : 0 à 1 (bloc huileux) ; salete(x, z) : hauteur propre au dessus du plancher (m) ; maille : { matière: arête max }.
+   * chassis : { bas : y du bas des rives (po), x : essieu }, plus éclaboussé près des roues ; graisse : 0 à 1 (bloc huileux) ; lustre(x, z) : clarté du dessus du plancher ; maille : { matière: arête max }.
    */
-  fin(sol, { chassis = false, graisse = null, salete = null, lustre = null, maille = {} } = {}) {
+  fin(sol, { chassis = null, graisse = null, lustre = null, maille = {} } = {}) {
     const g = new THREE.Group(), v = v3();
     for (const [m, l] of this.geos) {
       const nom = m.name.replace('r55-', '');
       let geo = l.length > 1 ? mergeGeometries(l, false) : l[0];
+      if (m.userData.opaciteUV) {                                             // saleté posée : opacité lue dans l'UV
+        const u = geo.attributes.uv, n = u.count, c = new Float32Array(n * 4).fill(1);
+        for (let i = 0; i < n; i++) c[i * 4 + 3] = u.getX(i);
+        geo.setAttribute('color', new THREE.BufferAttribute(c, 4));
+        const o = new THREE.Mesh(geo, m); o.userData.noEdges = true; g.add(o); continue;
+      }
       if (GRANDES.test(nom)) {                                                // grandes tôles : arêtes essuyées, dépôts dans les fonds
         if (geo.index) geo = geo.toNonIndexed();
         if (maille[nom]) geo = new TessellateModifier(maille[nom] * PO, 7).modify(geo);
@@ -361,13 +458,14 @@ export class Lot {
       const teinte = m.vertexColors ? new Float32Array(P.count * 3) : null;
       for (let i = 0; i < P.count; i++) {
         v.fromBufferAttribute(P, i).divideScalar(PO);
-        const dessus = salete && v.y > -0.3 && v.y < 0.2 && N.getY(i) > 0.2;
-        const h = dessus ? salete(v.x, v.z) : chassis && v.y < -0.01 ? 0.12 + (v.y + 13) * PO * 0.52 : hauteurSale(v.y, sol);
+        const dessus = v.y > -0.3 && v.y < 0.2 && N.getY(i) > 0.2;
+        const h = dessus ? 0.7 : chassis && v.y < -0.01 ? hauteurChassis(v, chassis) : hauteurSale(v.y, sol);
         u.array[i * 4 + 3] = Math.round(THREE.MathUtils.clamp(h / 8, 0, 1) * 65535);
-        if (teinte) teinte.fill(nom === 'rougeBloc' ? gras(v) : dessus && lustre ? lustre(v.x, v.z) : 0.8, i * 3, i * 3 + 3);
+        if (teinte) teinte.fill(nom === 'rougeBloc' ? gras(v) : lustre && dessus ? lustre(v.x, v.z) : 0.8, i * 3, i * 3 + 3);
       }
       if (teinte) geo.setAttribute('color', new THREE.BufferAttribute(teinte, 3));
       const o = new THREE.Mesh(geo, m);
+      if (nom === 'cordon') o.userData.noEdges = true;                         // pas de trait de contour sur les vagues
       if (graisse != null) o.userData.usureProfil = { graisse };
       g.add(o);
     }
@@ -379,21 +477,14 @@ export class Lot {
 
 // ------------------------------------------------------------------ dépôts
 const GRANDES = /^(rouge|jaune|gris|noir|larmee)$/;
-/** Hauteur de saleté (m) : la boue des roues couvre le bas du châssis ; au-dessus du plancher (y = 0), elle repart du plancher. */
-const hauteurSale = (y, sol) => { const t = (y - sol) * PO; return y >= -0.01 ? 0.2 + y * PO * 0.9 : t < 0.39 ? t * 0.52 : 0.203 + (t - 0.39) * 0.34; };
+/** Hauteur de saleté (m) : la boue couvre le bas des roues et des vérins ; au-dessus du plancher, juste le pied des pièces. */
+const hauteurSale = (y, sol) => { const t = (y - sol) * PO; return y >= -0.01 ? 0.17 + y * PO * 6 : t < 0.39 ? t * 0.52 : 0.203 + (t - 0.39) * 0.34; };
+/** Bas du châssis : bande de boue franche au bas des rives, qui monte en éventail au droit des roues. */
+const hauteurChassis = (v, { bas, x, k = 3 }) => { const d = (v.x - x) / 15; return Math.max(0.01, 0.07 + (v.y - bas - 2.6 * Math.exp(-d * d)) * PO * k); };
 /** Bloc huileux : fonte assombrie par l'huile vers le bas, par grandes coulées douces. */
 const gras = (p) => { const k = THREE.MathUtils.clamp((p.y - 2) / 17, 0, 1); return 0.5 + 0.5 * k * (2 - k) * (0.88 + 0.12 * Math.sin(p.x * 0.7 + p.z * 1.1)); };
-/** Dessus d'un plancher : dépôt contre les rives (contour rectangulaire ou fonction de distance) et au pied des pièces posées. */
-export function depots(bord, poses, passage = null, propre = 0) {
-  const doux = (t) => { const k = THREE.MathUtils.clamp(t, 0, 1); return k * k * (3 - 2 * k); };
-  const pres = (x, z) => Math.min(bord(x, z), ...poses.map(([x0, x1, z0, z1]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1))));
-  const onde = (x, z) => 0.5 + 0.25 * Math.sin(x * 0.21 + 1.3 * Math.sin(z * 0.13)) + 0.25 * Math.sin(z * 0.29 + x * 0.083 + 2.1);
-  const pas = (x, z) => (passage ? doux(passage(x, z)) : 0);
-  return {
-    salete: (x, z) => 0.13 + propre + 0.17 * doux(pres(x, z) / (4 + 5 * onde(x, z))) + 0.05 * onde(x, z) + 0.14 * pas(x, z),
-    lustre: (x, z) => 0.66 + 0.16 * onde(z, x) + 0.4 * pas(x, z),
-  };
-}
+/** Dessus de tôle larmée : plus clair et poli sur le passage des bottes, terni ailleurs. */
+export const usurePas = (passage) => (x, z) => { const k = THREE.MathUtils.clamp(passage(x, z), 0, 1); return 0.8 + 0.34 * k * k * (3 - 2 * k); };
 
 // ------------------------------------------------------------------ étiquettes imprimées
 /** Plaque imprimée (plan face à +Z) dessinée par fn(ctx, w, h) ; null dans Node (pas d'images hors du navigateur). */
