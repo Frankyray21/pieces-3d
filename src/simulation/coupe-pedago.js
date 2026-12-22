@@ -904,7 +904,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       panneau.classList.toggle('avec-idee', !!idee);
       if (idee) { elPhrase.textContent = insecable(idee[0]); elPourquoi.textContent = insecable(idee[1]); }
     }
-    vus.eau = !o.eclatee && (o.vueT ? o.debit : o.vu) > 0.05; vus.dort = o.vueT ? !!o.r.dort : !!o.dort && !o.eclatee; vus.boue = !!o.boue && !o.eclatee && !(o.deFace > 0.5); // (Pièces : pas une goutte ; de face : l'eau de retour est derrière la couronne)
+    vus.eau = !o.eclatee && (o.vueT ? !o.r.sec && o.debit : o.vu) > 0.05; vus.dort = o.vueT ? !!o.r.dort : !!o.dort && !o.eclatee; vus.boue = !!o.boue && !o.eclatee && !(o.deFace > 0.5); // (Pièces : pas une goutte ; de face : l'eau de retour est derrière la couronne)
     if (motFixe.vu) vus.fixe = false; // (déjà écrit à côté du signe)
     suivreLegende(`${o.chap}|${o.enSeq}|${!!o.vueT}`, o.dtReel, !(o.dt > 0)); // (vueT : à l'étape 5, de la vue du fond à la tête à la surface, à sec)
     let n = 0;

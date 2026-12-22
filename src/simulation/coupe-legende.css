@@ -6,7 +6,7 @@
 .sm-coupe .sm-aides-legende .bouge::before, .sm-coupe .sm-aides-legende .effort::before { width: calc(27px * var(--ech, 1)); height: calc(13px * var(--ech, 1)); vertical-align: -.1em; border-radius: 0; box-shadow: none; }
 .sm-coupe .sm-aides-legende .bouge::before { --c: #ff8a00; clip-path: polygon(0 27%, 10% 27%, 10% 73%, 0 73%, 0 27%, 19% 27%, 34% 27%, 34% 73%, 19% 73%, 19% 27%, 43% 27%, 62% 27%, 62% 0, 100% 50%, 62% 100%, 62% 73%, 43% 73%, 43% 27%); }
 .sm-coupe .sm-aides-legende .effort::before { --c: linear-gradient(90deg, #ffe04d 5%, #ff8a2a 45%, #ee2417 85%); clip-path: polygon(0 40%, 62% 20%, 62% 0, 100% 50%, 62% 100%, 62% 80%, 0 60%); }
-@container coupe (max-width: 520px) { .sm-coupe .sm-aides-legende { padding: 0; gap: 3px 4px; } .sm-coupe .sm-aides-legende li { padding: 4px 9px; } }
+@container coupe (max-width: 520px) { .sm-coupe .sm-aides-legende { padding: 0; gap: 3px 4px; } .sm-coupe .sm-aides-legende li { padding: 4px 9px; } .sm-coupe .sm-aides-legende li.absente { display: none; } }
 /* étape 5 : l'écart d'avant le réglage, en trait pâle à côté du nouveau (coterEcart, coupe.js) */
 .sm-coupe-cote path.avant { stroke: #ffd3a3; stroke-width: 2; stroke-dasharray: 5 5; opacity: .9; }
 .sm-coupe-cote text.avant { fill: #ffd3a3; font-weight: 600; font-size: 14px; }
