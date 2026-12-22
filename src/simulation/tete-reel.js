@@ -11,11 +11,10 @@ import { creerMatieres, creerOmbrage, matiereTranche, studioTete } from './tete-
 export const modelesFins = (builders, qualite) => avecFormes(builders, formesFines({ fin: qualite < 0.8 ? 0.4 : 0.6 }));
 
 /**
- * qualite : 0,55 (téléphone) ou 0,9, comme piecesCoupe. rayon : rayon du dessin (m) ; avant, apres : longueur couverte par
+ * basse : qualité basse (téléphone), pièces et carte des ombres plus légères. rayon : rayon du dessin (m) ; avant, apres : longueur couverte par
  * les ombres de contact, vers la couronne et vers le collet depuis le bas de la tête (m).
  */
-export function creerReel({ qualite = 0.9, rayon = 0.045, avant = 0.25, apres = 1.35 } = {}) {
-  const basse = qualite < 0.8;
+export function creerReel({ basse = false, rayon = 0.045, avant = 0.25, apres = 1.35 } = {}) {
   const ombrage = creerOmbrage({ x0: -avant, x1: apres, rayon, basse });
   const matieres = creerMatieres(ombrage);
   const S = formesFines({ fin: basse ? 0.6 : 1, matiere: matieres.de });
@@ -43,6 +42,21 @@ export function creerReel({ qualite = 0.9, rayon = 0.045, avant = 0.25, apres = 
     });
   }
 
+  /**
+   * Studio (lampes faites une fois, jamais ajoutées en route) : principale haute devant, à gauche ; contre-jour derrière, il
+   * détache les bords ; appoint bas, du côté de l'œil (maj le retourne) ; ciel faible : le reste vient des reflets
+   * (tete-matieres.js studioTete). Forces à l'œil, valeurs non validées. Rend l'appoint.
+   */
+  function eclairer(sc, cle, contre) {
+    for (const l of sc.children) if (l.isHemisphereLight) { l.color.set(0xeef0f2); l.groundColor.set(0x3a3734); l.intensity = 0.35; }
+    cle.color.set(0xfffaf2); cle.intensity = 2.1; cle.position.set(-0.55, 1.35, 1.25);
+    contre.color.set(0xf4f2ee); contre.intensity = 1.1; contre.position.set(0.5, 0.9, -1);
+    const a = new THREE.DirectionalLight(0xe9eef5, 0.35);
+    a.position.set(0.7, -0.5, 1.4);
+    sc.add(a);
+    return a;
+  }
+
   const tranches = []; // { mesh, t (tranche), vu }
   let scene = null, train = null, tete = null, lampe = null, appoint = null, cote = 1;
   const posees = new Set();
@@ -51,7 +65,8 @@ export function creerReel({ qualite = 0.9, rayon = 0.045, avant = 0.25, apres = 
    * les inscrit dans les ombres de contact. ouverte(u) : la pièce est-elle ouverte à cette image.
    */
   function pieces(unites, o) {
-    ({ scene, train, tete, lampe, appoint } = o);
+    ({ scene, train, tete, cle: lampe } = o);
+    appoint = eclairer(scene, o.cle, o.contre);
     scene.updateMatrixWorld(true);
     const inv = train.matrixWorld.clone().invert(), m4 = new THREE.Matrix4();
     let n = 0;
@@ -68,6 +83,8 @@ export function creerReel({ qualite = 0.9, rayon = 0.045, avant = 0.25, apres = 
       if (!g) return;
       const c = m.userData.baseMaterial.color;
       const mt = matiereTranche({ couleur: c, ton: [1, 0.82, 0.92][n % 3], sens: n % 2 ? -1 : 1, forceHachures: FORCE_HACHURES, pasHachures: PAS_HACHURES, train: ombrage.uniformes.uTrainInv });
+      // deux tranches l'une sur l'autre (bague dans un raccord) : toujours la même devant, sans scintiller
+      mt.polygonOffset = true; mt.polygonOffsetUnits = -(n % 8);
       n++;
       const t = new THREE.Mesh(g, mt);
       t.matrixAutoUpdate = false; t.frustumCulled = false; t.raycast = () => {};

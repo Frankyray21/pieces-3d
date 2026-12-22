@@ -139,8 +139,7 @@ function texRoc() {
  * Construit la vue. serie : 'BQ' ou 'NQ'. Renvoie { scene, groupe, cadre, etiquettes, sousTitre, environnement(renderer),
  * maj(e, dt, dtReel) → { texte, allume, bouge, centre, largeur, plan }, oublier(eauAussi), entiere(on), lecon(n), detruire() }.
  */
-export function creerTete({ serie = 'BQ', qualite = 0.9 } = {}) {
-  const reel = creerReel({ qualite }), S = reel.S; // formes fines, vraies matières, tranches et ombres de contact (tete-reel.js)
+export function creerTete({ serie = 'BQ', basse = false } = {}) {
   const P = PAGES[serie] || PAGES.BQ;
   const Z = SIZES[P.taille];
   const D = Z.D;
@@ -155,6 +154,7 @@ export function creerTete({ serie = 'BQ', qualite = 0.9 } = {}) {
   const rLc = rodI * 0.98; // alésage du raccord de verrouillage
 
   // ------------------------------------------------------------------ pièces du catalogue
+  const reel = creerReel({ basse }), S = reel.S; // formes fines, vraies matières, tranches et ombres de contact (tete-reel.js)
   const modele = buildProcedural(reel.modeles({ P009, P021, P010, P022, P017, P032 }), P.carottier);
   const train = modele.root; // repère du carottier : axe X, collet vers +X (comme le catalogue)
   train.updateMatrixWorld(true);
@@ -269,7 +269,7 @@ export function creerTete({ serie = 'BQ', qualite = 0.9 } = {}) {
   const recess0 = xPivot + 0.85 * D; // bas du logement des verrous (valeur non validée)
   const raccordA = lat([[rodI, lr1], ...th(pinO, lr1, ot1), [otO, ot1], [otO, lc0 - 0.003], [otO * 0.97, lc0], ...boxTh(pinR, lcBas, lc0), [pinR, lcBas], [pinR, recess0], [rodI, recess0 - 0.003]], 'gunmetal');
   const raccordVN = S.group(lat([[rLc, lcBas], ...th(pinR, lcBas, lc0), [rodO * 1.02, lc0], [rodO * 1.02, lc1 - 0.003], [rodO, lc1], ...boxTh(pinR, lc1 - PIN, lc1), [rLc, lc1 - PIN]], 'blackOxide'));
-  raccordVN.add(S.slotted(rodO * 1.03, rodO * 1.02, lc0 + 0.03, lc1 - 0.06, [0, 1, 2, 3].map((k) => ({ a: (k * Math.PI) / 2 + Math.PI / 4, w: 0.35, y0: lc0 + 0.06, y1: lc1 - 0.09 })), 'steel', { axis: 'x', seg: 48 }));
+  raccordVN.add(S.slotted(rodO * 1.03, rodO * 1.0, lc0 + 0.03, lc1 - 0.06, [0, 1, 2, 3].map((k) => ({ a: (k * Math.PI) / 2 + Math.PI / 4, w: 0.35, y0: lc0 + 0.06, y1: lc1 - 0.09 })), 'steel', { axis: 'x', seg: 48 }));
   const tige = lat([[rodI, lc1 - PIN], ...th(pinR, lc1 - PIN, lc1), [rodO, lc1], [rodO, lc1 + 3.05], [rodI, lc1 + 3.05]], 'blackOxide');
   gTrain.add(bagueN, exterieur, raccordA, raccordVN, tige);
 
@@ -549,18 +549,13 @@ export function creerTete({ serie = 'BQ', qualite = 0.9 } = {}) {
   train.position.x = X0;
   groupe.add(train);
   const scene = new THREE.Scene();
-  // studio : principale haute devant, à gauche ; contre-jour derrière (il détache les bords) ; appoint bas, du côté de l'œil
-  // (reel.maj le retourne) ; le reste vient des reflets (tete-matieres.js studioTete). Forces à l'œil, non validées.
-  scene.add(new THREE.HemisphereLight(0xeef0f2, 0x3a3734, 0.35));
-  const cle = new THREE.DirectionalLight(0xfffaf2, 2.1);
-  cle.position.set(-0.55, 1.35, 1.25);
+  scene.add(new THREE.HemisphereLight(0xe8e6e2, 0x403a36, 0.7));
+  const cle = new THREE.DirectionalLight(0xffffff, 1.7);
+  cle.position.set(-0.6, 1.2, 1.6);
   scene.add(cle);
-  const appoint = new THREE.DirectionalLight(0xe9eef5, 0.35);
-  appoint.position.set(0.7, -0.5, 1.4);
-  scene.add(appoint);
   let coteOuvert = 1;
-  const contre = new THREE.DirectionalLight(0xf4f2ee, 1.1); // neutre (il était bleuté)
-  contre.position.set(0.5, 0.9, -1);
+  const contre = new THREE.DirectionalLight(0xf2efe9, 0.5); // neutre (il était bleuté)
+  contre.position.set(0.8, -0.6, -1);
   scene.add(contre);
   const xVu = (x) => X0 - x; // repère du carottier → repère du groupe rendu (le long de l'axe)
 
@@ -720,7 +715,7 @@ export function creerTete({ serie = 'BQ', qualite = 0.9 } = {}) {
       verre.ajouter(m, { plan: planVerre, teinte: m.material.color.clone().lerp(new THREE.Color(0xdfe7ee), 0.55), rang: u.train ? 2 : 1, racine: scene, vu: () => u.train || estOuverte(u.coque) });
     });
   }
-  reel.pieces(unites, { scene, train, tete, lampe: cle, appoint, ouverte: (u) => estOuverte(u.coque) });
+  reel.pieces(unites, { scene, train, tete, cle, contre, ouverte: (u) => estOuverte(u.coque) }); // (règle aussi les lampes)
   function surbrillance() {
     for (const u of unites) {
       const etatV = u.id && soulignes.has(u.id) ? 'select' : 'base'; // (on en parle sans qu'elle bouge : son nom, pas de trait)
