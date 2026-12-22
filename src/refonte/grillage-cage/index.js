@@ -10,12 +10,12 @@ const FIL = 0.192, N = 48, PAS = 1 + 31 / 32, MAILLE = 6, PLIS = [0, 5, 10], ANG
 const TUBE = { cote: 1.5, r: 0.17, paroi: 0.12 }, ARRET = 3;
 const LARGE = (N - 1) * PAS, R = FIL / 2, DZ = R * 0.86; // fils soudés croisés, un peu écrasés l'un dans l'autre
 
-// Galvanisé terni : gris moyen, poussière et crasse ; le tube montre son fleurage sur ses quatre faces.
+// Galvanisé terni : gris clair (P01 et P03), poussière et crasse ; le tube montre son fleurage sur ses quatre faces.
 const BAS = { haut: 0.14, force: 0.55 };
 const TERNI = { arete: 0, eclats: 0, eraflures: 0, poussiere: 0.26, crasse: 0.5, f: 5, terre: 0x857b6b };
-const fil = () => K.matiere('grillage-fil', 'galva', { color: 0xacb0b1, roughness: 0.46, metalness: 0.85 }, 'galva', { env: 1.65, fs: 30 }, TERNI, BAS);
-const point = () => K.matiere('grillage-point', 'galva', { color: 0x9ea2a2, roughness: 0.56, metalness: 0.75 }, 'galva', { env: 1.6, fs: 60, fine: 0.05 }, { ...TERNI, poussiere: 0.34 }, BAS);
-const tubeG = () => atelier('grillage-tube', 'galva', { color: 0xb0b4b3, roughness: 0.47, metalness: 0.8 }, 'galva', { env: 1.7, fleur: 0, tache: 0.5, fs: 30 },
+const fil = () => K.matiere('grillage-fil', 'galva', { color: 0xc6cac8, roughness: 0.5, metalness: 0.62 }, 'galva', { env: 1.65, fs: 30 }, TERNI, BAS);
+const point = () => K.matiere('grillage-point', 'galva', { color: 0xb8bcba, roughness: 0.58, metalness: 0.58 }, 'galva', { env: 1.6, fs: 60, fine: 0.05 }, { ...TERNI, poussiere: 0.34 }, BAS);
+const tubeG = () => atelier('grillage-tube', 'galva', { color: 0xc8ccc8, roughness: 0.5, metalness: 0.58 }, 'galva', { env: 1.7, fleur: 0, tache: 0.5, fs: 30 },
   { dessus: 0.25, pied: 0.55, hautPied: 0.16, arete: 0.0003, rayures: 0.7, variation: 0.5, fleur: 0.42, fleurPoli: 0.6, voile: 0.09, coulures: 0.16, echelle: 1.6, terre: 0x857b6b, fond: 0xd0d2d2, fondMetal: 0.9 });
 const jaune = () => atelier('grillage-attache', 'plastic', { color: 0xd8cf3c, roughness: 0.5 }, 'plastic', null, { dessus: 0.2, variation: 0.2, terre: 0x98948b });
 
