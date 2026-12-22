@@ -552,13 +552,14 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     const cy = r * Math.cos(cran), cz = r * Math.sin(cran), e = 0.45 * r;
     placer(x - e, cy + e * Math.sin(cran), cz - e * Math.cos(cran), x + e, cy - e * Math.sin(cran), cz + e * Math.cos(cran));
     vus.fixe = true;
-    if (mot && a > 0.6) dire(places[nPlaces - 1], mot);
+    if (mot && a > 0.6 && !dejaDit) dire(places[nPlaces - 1], mot);
   }
   // « ne tourne pas », à côté du signe ; les noms l'évitent. Pas sur téléphone : la place va aux noms.
   const elFixe = document.createElement('span');
   elFixe.hidden = true; elFixe.textContent = 'ne tourne pas';
   elFixe.style.cssText = 'position:absolute;left:0;top:0;padding:calc(2px * var(--ech, 1)) calc(7px * var(--ech, 1));border-radius:calc(8px * var(--ech, 1));background:rgba(13,17,22,.78);color:#f2f5f8;font:600 calc(13px * var(--ech, 1))/1.25 "IBM Plex Sans",system-ui,sans-serif;white-space:nowrap;will-change:transform';
   bloc.appendChild(elFixe);
+  let dejaDit = false; // un nom de l'image le dit déjà (« Core, ne tourne pas »)
   const motFixe = { vu: false, ech: 0, l: 0, h: 0, x: -999, y: -999 };
   function dire(p, cote) {
     if (cadre.l < 520) return;
@@ -810,7 +811,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     phase = (phase + Math.min(o.rpm / 60, TOURS_VUS) * o.dt * TAU) % TAU;
     S = o.vueT ? TETE : TROU;
     S.nF = S.nA = S.nE = nPlaces = secousse = 0; prVu = o.pr; echVu = o.ech;
-    nImage++; pas = o.dt > 0 ? o.dtReel : 0; motFixe.vu = false;
+    nImage++; pas = o.dt > 0 ? o.dtReel : 0; motFixe.vu = false; dejaDit = !!o.dejaDit;
     coup.e = -1; coup.son = null; coup.chap = o.chap; coup.v = o.moment;
     tourneTete = false;
     if (o.vueT) envelopper();
@@ -867,7 +868,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   /** Juste après le rendu : les pièces de la tête reprennent leur place (noms et mouvements sont calculés sans rotation). */
   function apres() { if (tourneTete) { TT.pedago.tourner(0); tourneTete = false; } }
   /** Places à laisser libres : légende, flèches et signes de l'image (repère des calques des noms). */
-  const rects = () => [elLegende].filter((e) => !e.hidden && e.offsetWidth > 0).map((e) => rectDans(e)).concat(places.slice(0, nPlaces).map((b) => ({ ...b, trait: 2 })));
+  const rects = () => [elLegende].filter((e) => !e.hidden && e.offsetWidth > 0).map((e) => ({ ...rectDans(e), dur: true })).concat(places.slice(0, nPlaces).map((b) => ({ ...b, trait: 2 })));
   function liberer() {
     for (const v of variantes.values()) v.dispose();
     for (const Sc of [TROU, TETE]) if (Sc) for (const T of [Sc.fleches, Sc.anneaux, Sc.eclats]) { T.objet.geometry.dispose(); T.objet.material.dispose(); }

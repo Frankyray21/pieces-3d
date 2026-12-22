@@ -813,7 +813,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
       if (ferme > 0.02) {
         allume('soupapes', 'boitier', 'carotte', 'bouchon');
         if (passe > 0.972) contacts.push(['carotte', 'pousse', -1, 0]);
-        if (passe >= COUPS.ferme) contacts.push(['soupapes', passe < 0.9965 ? 'ferment !' : 'fermées', 0, 1, passe < 0.9965 ? 'choc' : '']);
+        if (passe >= COUPS.ferme) contacts.push(['soupapes', passe < 0.9932 ? 'ferment !' : 'fermées', 0, 1, passe < 0.9932 ? 'choc' : '']);
         texte = 'Tube plein : le core (carotte) pousse l\'inner tube cap (bouchon) et l\'inner tube (tube intérieur) vers le haut. Le spindle bearing housing (boîtier des roulements) remonte et écrase les shut-off valves (soupapes d\'arrêt) contre la collerette du spindle (broche) : elles s\'élargissent et ferment presque tout le passage de l\'eau. La pression monte : signal d\'arrêter la run (passe) et de changer le tube. Même signal en cas de core block (carotte coincée).';
         centre = (vBas + vHaut) / 2 - 0.02 * K_D; largeur = 0.22; plan = 'plein';
         // vue « Transparence » : on voit la carotte pousser le bouchon à travers le tube intérieur (vidéo Fordia, 1:03)
@@ -899,7 +899,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
           allume('douille', 'verrous', 'raccordV', k < 0.395 ? 'corpsHaut' : 'bague'); // (raccord : la phrase « Libéré » en parle) corps des verrous : nommé dans la vidéo Fordia
           ouvrir('douille', 'corpsHaut', 'overshot');
           texte = 'Le câble tire la spearhead (lance) : la base de lance et la latch retracting case (douille de rétraction) montent et replient les latches (verrous). Libérée du locking coupling (raccord de verrouillage), la tête quitte la landing ring (bague d\'appui).';
-          if (k >= COUPS.libre) contacts.push(['verrous', 'libérés !', 0, -1, 'choc']);
+          if (k >= COUPS.libre) contacts.push(['verrous', k < 0.401 ? 'libérés !' : 'libérés', 0, -1, k < 0.401 ? 'choc' : '']);
           centre = (xPivot + tLance) / 2; largeur = 0.3; plan = 'verrous';
         } else {
           allume('bague', 'epaulement');

@@ -143,7 +143,7 @@ export function creerNoms(calque) {
       const el = document.createElement('span');
       el.innerHTML = '<b></b><small></small><em><i></i><u></u></em>';
       calque.appendChild(el);
-      n = { cle, el, b: el.children[0], fr: el.children[1], em: el.children[2], w: 0, h: 0, vu: false, place: null, x: 0, y: 0, rx: 0, ry: 0, a: null, refus: -9, txt: '', etat: null, icone: '', cls: '', sens: null, tr: '', dx: '', lg: '', image: -9, depuis: 0, tEtat: -9, de: -9, parti: -9, tPlace: -9, px: 0, py: 0, vit: 0, vues: [] };
+      n = { cle, el, b: el.children[0], fr: el.children[1], em: el.children[2], w: 0, h: 0, vu: false, place: null, x: 0, y: 0, rx: 0, ry: 0, a: null, refus: -9, txt: '', etat: null, icone: '', cls: '', sens: null, tr: '', dx: '', lg: '', image: -9, depuis: 0, tEtat: -9, de: -9, parti: -9, tPlace: -9, px: 0, py: 0, px0: 0, py0: 0, vit: 0, vues: [] };
       n.ic = n.em.firstChild; n.mot = n.em.lastChild;
       noms.set(cle, n);
     }
@@ -175,7 +175,7 @@ export function creerNoms(calque) {
     if (b.x0 < MARGE - 1 || b.x1 > L - MARGE + 1 || b.y0 < MARGE - 1 || b.y1 > H - MARGE + 1) return false;
     if (a.x < b.x0 + 5 || a.x > b.x1 - 5 || (cote > 0 ? a.y - b.y1 : b.y0 - a.y) < court) return false;
     const t = trait(a, b, cote);
-    for (const z of zones) if (touche(b, z, m) || (!choc && z.trait !== false && z.trait !== 2 && touche(t, z, m * 0.5))) return false;
+    for (const z of zones) if (touche(b, z, z.dur ? Math.max(m, -2) : m) || (!choc && z.trait !== false && z.trait !== 2 && touche(t, z, m * 0.5))) return false;
     for (const q of poses) if (touche(b, q.b, m) || touche(t, q.b, m) || touche(b, q.t, m) || (m > TOLERE && touche(t, q.t, 5))) return false;
     return true;
   }
@@ -197,12 +197,25 @@ export function creerNoms(calque) {
     const h = bords.haut(a.x), b = bords.bas(a.x);
     return (cote > 0 ? a.y - h : b - a.y) > TRAVERSE * (b - h);
   };
-  /** Boîte d'un nom à sa place gardée : au même écart du bord du dessin, ou à la même hauteur du cadre s'il est dessus. */
-  function boite(n, p, a) {
-    const x0 = borne(a.x - p.f * n.w, MARGE, Math.max(MARGE, L - n.w - MARGE)), x1 = x0 + n.w;
-    const y = p.e == null ? p.y : p.cote > 0 ? bord(x0, x1, a, 1) - p.e - n.h : bord(x0, x1, a, -1) + p.e;
-    const y0 = borne(y, MARGE, Math.max(MARGE, H - n.h - MARGE));
-    return { x0, x1, y0, y1: y0 + n.h };
+  /** Boîte d'un nom à sa place gardée : au même écart du bord du dessin, ou à la même hauteur du cadre s'il est dessus. Une marque,
+   *  un bouton ou la règle (z.dur) sur sa route : il glisse le long tant que son trait le tient (px, py : de combien). */
+  function boite(n, p, a, zones) {
+    let x0 = borne(a.x - p.f * n.w, MARGE, Math.max(MARGE, L - n.w - MARGE));
+    const y = p.e == null ? p.y : p.cote > 0 ? bord(x0, x0 + n.w, a, 1) - p.e - n.h : bord(x0, x0 + n.w, a, -1) + p.e;
+    let y0 = borne(y, MARGE, Math.max(MARGE, H - n.h - MARGE));
+    const xn = x0, yn = y0;
+    for (const z of zones) {
+      if (!z.dur || !touche({ x0, x1: x0 + n.w, y0, y1: y0 + n.h }, z, 1)) continue;
+      let mieux = 1e9, xm = x0, ym = y0;
+      for (const [x, y] of [[z.x0 - 2 - n.w, y0], [z.x1 + 2, y0], [x0, p.cote > 0 ? z.y1 + 2 : z.y0 - 2 - n.h]]) { // à gauche, à droite, vers la pièce
+        const c = Math.abs(x - x0) + Math.abs(y - y0);
+        if (c >= mieux || x < MARGE - 1 || x + n.w > L - MARGE + 1 || y < MARGE - 1 || y + n.h > H - MARGE + 1) continue;
+        if (a.x < x + 8 || a.x > x + n.w - 8 || (p.cote > 0 ? a.y - y - n.h : y - a.y) < 6) continue;
+        mieux = c; xm = x; ym = y;
+      }
+      x0 = xm; y0 = ym;
+    }
+    return { x0, x1: x0 + n.w, y0, y1: y0 + n.h, px: x0 - xn, py: y0 - yn };
   }
   /** Meilleure place d'un nom parmi les noms posés, ou null. Coût : longueur du trait, dessin couvert (le plus près possible
    *  du bord du cadre), côté préféré, et changement par rapport à l'image d'avant. */
@@ -296,7 +309,7 @@ export function creerNoms(calque) {
   }
   /** Un nom montré reste où il est, un peu serré (marge négative m), plutôt que de changer de côté ou de prendre la place d'un autre. */
   function serre(n, poses, zones, m) {
-    const b = boite(n, n.place, n.a);
+    const b = boite(n, n.place, n.a, zones);
     return tient(b, n.a, n.place.cote, poses, zones, m, 2, true) ? { n, a: n.a, b, t: trait(n.a, b, n.place.cote), place: n.place } : null;
   }
   /** Un nom important sans place : le moins important des autres la lui laisse (et se replace s'il peut), plutôt que de tout reposer. */
@@ -381,7 +394,7 @@ export function creerNoms(calque) {
     for (const n of liste) {
       if (n.vu && n.place && !n.saut && poses.length < max) {
         // (montré : son trait peut croiser une flèche ou un éclat qui arrive ; il ne s'en va pas pour ça)
-        const bn = boite(n, n.place, n.a), neuf = !vite && horloge - n.tPlace < PLACE;
+        const bn = boite(n, n.place, n.a, zones), neuf = !vite && horloge - n.tPlace < PLACE;
         if (!traverse(n, n.a, n.place.cote) && tient(bn, n.a, n.place.cote, poses, zones, neuf ? -SERRES : TOLERE, neuf ? 2 : 5, true)) { n.place.m = n.a.m; poses.push({ n, a: n.a, b: bn, t: trait(n.a, bn, n.place.cote), place: n.place }); continue; }
       }
       reste.push(n);
@@ -423,7 +436,11 @@ export function creerNoms(calque) {
         // changement de place : le nom y glisse ; de l'autre côté du dessin, ou saut de vue : il y réapparaît
         n.tPlace = horloge;
         if (n.saut || n.place.cote !== place.cote || Math.hypot(n.x - bn.x0, n.y - bn.y0) > LOIN * L) { n.rx = n.ry = 0; n.el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 260 }); } else { n.rx = n.x - bn.x0; n.ry = n.y - bn.y0; }
+      } else { // poussé par une marque qui paraît (ou rendu à sa place) : il y glisse
+        const px = (bn.px || 0) - n.px0, py = (bn.py || 0) - n.py0;
+        if (Math.abs(px) + Math.abs(py) > 4) { n.rx -= px; n.ry -= py; }
       }
+      n.px0 = bn.px || 0; n.py0 = bn.py || 0;
       n.place = place; n.a = a;
       n.rx = Math.abs(n.rx) < 0.4 ? 0 : n.rx * k; n.ry = Math.abs(n.ry) < 0.4 ? 0 : n.ry * k;
       n.x = bn.x0 + n.rx; n.y = bn.y0 + n.ry;
@@ -445,6 +462,8 @@ export function creerNoms(calque) {
     get manques() { return [...noms.values()].filter((n) => !n.vu && n.image === image).map((n) => `${n.txt} (${n.vues.length && n.vues.every((v) => !v?.ok) ? 'caché' : horloge - n.refus < 1 ? 'pas de place' : 'en trop, ou attend'}, prio ${(n.it.prio || 0).toFixed(2)})`); },
     /** Ce nom (sa clé) est-il montré ? Son texte, ou ''. */
     montre: (cle) => { const n = noms.get(cle); return n?.vu ? n.txt : ''; },
+    /** Un nom montré porte-t-il ce mot ? */
+    dit(re) { for (const n of noms.values()) if (n.vu && re.test(n.etat)) return true; return false; },
     /** Noms montrés, avec leur ancre et la pièce attendue (contrôle : coupe-visee.js). */
     get ancres() { return [...noms.values()].filter((n) => n.vu).map((n) => ({ cle: n.cle, nom: n.txt, mot: n.etat, genre: n.cls, x: (n.a.pointe || n.a).x, y: (n.a.pointe || n.a).y, k: n.k, piece: n.it.piece || null, garde: n.image !== image })); },
     /** Noms montrés (essais) : [{ cle, nom, bouge, place, trait }]. */

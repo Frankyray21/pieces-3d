@@ -889,11 +889,10 @@
 .sm-coupe:not(.explore) .sm-aides-legende { bottom: calc(2px + var(--marge) + var(--geste, 20px)); } /* au-dessus de l'aide des gestes, à côté de la règle du tube */
 @container coupe (max-width: 940px) { .sm-aides-legende { max-width: calc(100% - 2 * var(--marge)); left: var(--marge); bottom: calc(var(--marge) + var(--regle-h, 0px)); } .sm-coupe:not(.explore) .sm-aides-legende { bottom: calc(2px + var(--marge) + var(--geste, 20px) + var(--regle-h, 0px)); } }
 .sm-coupe.avec-idee .sm-coupe-cle { display: none; } /* l'idée clé remplace la ligne du pied : pas de doublon */
-.sm-coupe .sm-coupe-ralenti { left: auto; right: calc(var(--marge) + var(--carte)); top: var(--marge); }
-.sm-coupe.vue-tete .sm-coupe-ralenti { right: calc(var(--marge) + var(--carte) + var(--entiere)); } /* (à gauche de « Tête entière ») */
+/* marques du temps (« Ralenti », « On revoit », « Accéléré ») : dans le coin de gauche ; à droite, elles couvraient le mot du coup */
+.sm-coupe .sm-coupe-ralenti { left: var(--marge); top: var(--marge); }
 .sm-coupe.en-sequence .sm-seq { padding-left: calc(5px + 4px * var(--ech, 1)); } /* (même bord gauche que la règle et le titre) */
 @container coupe (max-width: 760px) { /* selon le panneau, pas la fenêtre : petite coupe d'un portable, téléphone */
-  .sm-coupe .sm-coupe-ralenti, .sm-coupe.vue-tete .sm-coupe-ralenti { left: var(--marge); right: auto; top: var(--marge); } /* (en face de « Tête entière ») */
   .sm-coupe .sm-seq .sm-aides-idee > strong { font-size: calc(17px * var(--ech, 1)); }
   .sm-coupe.avec-idee .sm-seq-info > strong b { font-size: calc(13px * var(--ech, 1)); }
   .sm-coupe .sm-seq .sm-aides-idee > em { display: none; }

@@ -1,11 +1,12 @@
 /* Coupe du trou (coupe-orientation.js) : repère d'orientation (axe du trou, sens de la vue), petite carte dans le coin en haut à droite : c'est
-   le seul coin où l'outil ne passe jamais (il descend vers la droite). « Tête entière » et les marques « Ralenti » et « Accéléré » sont à sa gauche, sur la
-   même rangée (--carte : sa place) ; « Vue de départ » et les vues rapides dessous, quand la vue a été changée. */
+   le seul coin où l'outil ne passe jamais (il descend vers la droite). « Tête entière » est à sa gauche, sur la
+   même rangée (--carte : sa place) ; les marques « Ralenti » et « Accéléré », dans l'autre coin ; « Vue de départ » et les vues rapides dessous, quand la vue a été changée. */
 .sm-coupe { --kc: calc(1 + (var(--ech, 1) - 1) * .8); --carte: calc(126px * var(--kc)); }
 /* vue de l'autre côté : l'outil monte vers la droite, la petite carte passe dans le coin de gauche (comme la règle, à droite) */
 @container coupe (min-width: 761px) {
   .sm-coupe-vue:has(> .sm-regle.droite:not([hidden])) { --carte: 0px; }
   .sm-coupe-vue:has(> .sm-regle.droite:not([hidden])) > .sm-repere { right: auto; left: var(--marge); justify-items: start; }
+  .sm-coupe .sm-coupe-vue:has(> .sm-regle.droite:not([hidden])) > :is(.sm-coupe-ralenti, .sm-accelere) { left: calc(var(--marge) + 126px * var(--kc)); }
 }
 .sm-coupe-vue:focus { outline: none; }
 .sm-coupe-vue:focus-visible { outline: 2px solid #ffb366; outline-offset: -2px; }

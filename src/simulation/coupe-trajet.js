@@ -192,7 +192,7 @@ export const boutDirect = (k) => (k != null && k >= 0.1 ? 1 : 0);
  *  carottier jusqu'à sa tête (tout entier, il n'était qu'un fil au milieu du vide) ; là, les trois ensembles s'écartent sur
  *  trois rangs (outer tube en haut, inner tube au milieu, overshot en bas) et rentrent l'un dans l'autre. Après : on longe la
  *  carotte jusqu'à la bit. Temps (s) à l'œil, non validés. */
-export const T_RANGS = 11, T_ENSEMBLES = T_RANGS + T_SORTIE + 7; // (28 s : la durée du chapitre, CHAPITRES, coupe.js)
+export const T_LONG = 5, T_RANGS = 11, T_ENSEMBLES = T_RANGS + T_SORTIE + 7; // (T_LONG : fin du recul le long des 3 m ; 28 s : la durée du chapitre, CHAPITRES, coupe.js)
 /** t : s depuis le début du chapitre ; xLance : bout de la lance ; pres : demi-largeur vue de près (unités). Rend { bit (1 :
  *  caméra sur la bit), rang (0 → 1 : trois rangs), tours (1 : la bit tourne), x, large (0 : de près, 1 : tout), passe (comme
  *  arretsPieces, coupe-pieces.js), seuls (noms permis, ou null) }. */
