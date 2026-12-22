@@ -10,7 +10,7 @@
 .sm-goutte small { grid-column: 2; font-weight: 500; font-size: 13.5px; line-height: 1.25; color: #c9d3dd; }
 .sm-goutte u { position: absolute; left: 0; top: 0; height: 1.6px; margin-top: -.8px; transform-origin: 0 50%; background: #55b6ff; box-shadow: 0 0 0 .7px rgba(8, 11, 15, .6); }
 .sm-goutte i { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 36% 32%, #fff 0 22%, #bfe6ff 45%, #59b7ff 100%); box-shadow: 0 0 0 1.5px rgba(4, 20, 40, .85), 0 0 12px 4px rgba(170, 224, 255, .55); }
-.sm-goutte i { transition: opacity .12s; }
+.sm-goutte :is(i, u) { transition: opacity .12s; }
 /* fin du chapitre : les cinq arrêts sur le trajet */
 .sm-goutte em {
   position: absolute; left: -10px; top: -10px; width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; background: #8fd0ff; color: #04213a; box-shadow: 0 0 0 2px rgba(4, 20, 40, .9);

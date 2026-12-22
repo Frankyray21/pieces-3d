@@ -834,7 +834,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         allume(...(n === 1 && e.u != null ? PIECES_GOUTTE[Math.min(4, Math.floor(e.u * 5))] : L.allume)); ouvrir(...L.ouvre); texte = L.texte; centre = L.centre; largeur = L.largeur; plan = `lecon${n}`;
         u ??= (tLecon % 7) / 7;
         if (n === 1 && e.u != null) { // l'eau pousse sur l'épaulement, qui ferme le tour de la tête : elle n'a qu'un chemin, par le dedans
-          const w = 1 - entre(u, 0.86, 0.95); // la caméra suit la goutte de près, puis recule : tout le trajet
+          const w = 1 - entre(u, 0.85, 0.92); // la caméra suit la goutte de près, puis recule : tout le trajet
           centre = mix(centre, h0 + eauT.regard(u), w); largeur = mix(largeur, 0.29, w);
           if (u >= GOUTTE.bute && u < GOUTTE.entre) contacts.push(['epaulement', u < GOUTTE.ferme ? 'l\'eau bute !' : 'ferme le tour', 1, 0, u < GOUTTE.ferme ? 'choc' : '']);
         }

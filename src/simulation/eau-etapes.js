@@ -12,7 +12,7 @@ const borne = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // La goutte continue au début du chapitre 5, au bas du carottier : [part du chapitre, place le long du chemin de l'eau (coupe-jets.js,
 // unités ; 0 : dans la bit)]. Entre les tubes, l'écart (elle y ralentit), la bit, puis elle remonte, brune (valeurs réglées à l'œil).
-const AU_FOND = [[0.004, -1.35], [0.1, -0.36], [0.155, -0.2], [0.195, -0.03], [0.225, 0.07], [0.3, 1.3]];
+const AU_FOND = [[0.004, -1.35], [0.1, -0.36], [0.155, -0.2], [0.195, -0.03], [0.225, 0.07], [0.275, 0.5], [0.3, 1]];
 
 export function creerGoutte(vue) {
   const calque = document.createElement('div');
@@ -77,7 +77,8 @@ export function creerGoutte(vue) {
       const g = ecran(eau, o.camera, f.x, f.r, l, h), a = ecran(eau, o.camera, E[n].x, E[n].r, l, h);
       passer(f.fin > 0.5 ? 'bilan' : '');
       if (mode) numeros.forEach((el, i) => { const q = ecran(eau, o.camera, E[i].x, E[i].r, l, h); if (q) el.style.transform = `translate(${borne(q.x, 16, l - 16).toFixed(1)}px, ${q.y.toFixed(1)}px)`; });
-      if (!a || a.x < -40 || a.x > l + 40) { montrer(false); return null; }
+      const dans = (q) => q && q.x > -40 && q.x < l + 40; // (l'arrêt, ou la goutte partie plus loin : l'étiquette reste au bord)
+      if (!a || !(dans(a) || dans(g))) { montrer(false); return null; }
       // boîte : sous le dessin, au droit de l'étape ; elle glisse d'une étape à l'autre, sans toucher les cartes posées en bas
       const ax = borne(a.x, 14, l - 14), bas = (b) => Math.min(h - haut - 8, Math.max(o.bords.bas(b), o.bords.bas(b + w)) + 15); // (de très près : l'étiquette reste dans la vue)
       let bx = borne(ax - 0.35 * w, 8, l - w - 8), by = bas(bx);
@@ -89,7 +90,7 @@ export function creerGoutte(vue) {
       const p = g || a, gx = borne(p.x, 4, l - 4), x0 = borne(gx, x + 10, x + w - 10), dx = gx - x0, dy = p.y - y;
       trait.style.transform = `translate(${x0.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${((Math.atan2(dy, dx) * 180) / Math.PI).toFixed(1)}deg)`;
       trait.style.width = `${Math.hypot(dx, dy).toFixed(1)}px`;
-      point.style.opacity = g && !f.cache && g.x > 4 && g.x < l - 4 ? 1 : 0; // (elle passe derrière un verrou, pas dessus)
+      point.style.opacity = trait.style.opacity = g && !f.cache && g.x > 4 && g.x < l - 4 ? 1 : 0; // (elle passe derrière un verrou, pas dessus)
       if (g) point.style.transform = `translate(${g.x.toFixed(1)}px, ${g.y.toFixed(1)}px)`;
       const y0 = Math.min(o.bords.bas(0), o.bords.bas(l));
       return { x0: 0, x1: l, y0, y1: h, trait: false };

@@ -466,9 +466,11 @@ export function creerEauTete({ cotes, basse = false }) {
     return g;
   }
   /** Où est la goutte g : [x, r]. */
-  const lieuGoutte = (g) => { const [x, r] = F.au(g.tau - TRAINE), d = g.arret < 0 ? 0 : g.detour; return [mix(x, V.bute[0], d), x > cotes.lance + 0.3 * D ? 0.004 : mix(r, V.bute[1], d)]; };
-  // caméra du chapitre 4 : la place de la goutte, moyennée sur 2 s autour (elle part un peu avant elle, sans à-coup)
-  const VUES = Array.from({ length: 101 }, (_, i) => { let s = 0, p = 0; for (let d = -10; d <= 10; d++) { const k = Math.max(0, Math.min(1, (i + d) / 100)), w = 11 - Math.abs(d); s += w * lieuGoutte(suivre(k, { arret: 0 }))[0]; p += w; } return s / p; });
+  const lieuGoutte = (g, tau = g.tau) => { const [x, r] = F.au(tau - TRAINE), d = g.arret < 0 ? 0 : g.detour; return [mix(x, V.bute[0], d), x > cotes.lance + 0.3 * D ? 0.004 : mix(r, V.bute[1], d)]; };
+  // caméra du chapitre 4 : trois vues de près, tenues pendant que la goutte les traverse (on lit les noms) ; elle glisse de l'une à
+  // l'autre avec la goutte. Devant la lance ; de l'entrée à l'épaulement ; de la bague aux soupapes. [part du chapitre, place]
+  const xDe = (id) => etapes.find((q) => q.id === id).x, VUE_A = cotes.lance - 0.7 * D, VUE_B = (xDe('fenetres') + V.bute[0]) / 2, VUE_C = (xDe('indicatrice') + xDe('soupapes')) / 2;
+  const VUES = [[0, VUE_A], [0.155, VUE_A], [0.25, VUE_B], [0.56, VUE_B], [0.65, VUE_C], [1, VUE_C]];
   const TAU_SOUPAPE = F.tauA(cotes.pileHaut, 0.51 * D), TAU_FIN = F.tauA(-0.5 * D, rV) + 40;
   // front de l'eau : jusqu'où la bille touche la bague indicatrice (cercle de contact), pas plus loin
   const rFront = Math.min(0.2 * D, 0.8 * cotes.rTrou), dContact = Math.sqrt(Math.max(0, cotes.rBille ** 2 - cotes.rTrou ** 2)), tauBille = (x) => F.tauA(x - dContact + 0.02 * D, rFront);
@@ -492,11 +494,15 @@ export function creerEauTete({ cotes, basse = false }) {
       const B = BOUCLE_EAU * PERIODE, t0 = etapes[0].tau, t = t0 + (((uniforms.uTG.value - t0) % B) + B) % B;
       let id = null;
       for (const q of etapes) if (q.tau <= t + 0.05) id = q.id;
-      const [x, r] = lieuGoutte({ tau: t, detour: goutte.detour, arret: goutte.arret });
-      return { tau: t, part: Math.min(1, (t - t0) / (etapes[etapes.length - 1].tau - t0)), id, arret: goutte.arret, x, r, cache: pres(x, r) < 0.0006, fin: goutte.arret < 0 ? 0 : entre(goutte.k, 0.92, 0.95) }; // (cache : elle passe à côté d'un verrou, derrière lui ; fin : tout le trajet est dans la vue)
+      const [x, r] = lieuGoutte(goutte, t);
+      return { tau: t, part: Math.min(1, (t - t0) / (etapes[etapes.length - 1].tau - t0)), id, arret: goutte.arret, x, r, cache: pres(x, r) < 0.0006, fin: goutte.arret < 0 ? 0 : entre(goutte.k, 0.9, 0.93) }; // (cache : elle passe à côté d'un verrou, derrière lui ; fin : tout le trajet est dans la vue)
     },
     /** Chapitre 4 : place (x, repère de la tête) que la caméra regarde à l'avance k (0 → 1). */
-    regard(k) { const f = Math.max(0, Math.min(1, k)) * 100, i = Math.min(99, Math.floor(f)); return mix(VUES[i], VUES[i + 1], f - i); },
+    regard(k) {
+      let i = 1;
+      while (i < VUES.length - 1 && k > VUES[i][0]) i++;
+      return mix(VUES[i - 1][1], VUES[i][1], entre(k, VUES[i - 1][0], VUES[i][0]));
+    },
     /** Point (x, r) du plan de l'eau, dans le repère du monde (v : THREE.Vector3). */
     lieu: (v, x, r) => plan.localToWorld(v.set(x, r, 0)),
     /**
