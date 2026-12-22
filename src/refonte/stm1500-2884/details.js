@@ -2,6 +2,7 @@
 // la console, inscription blanche des boyaux au sol (60901, 60902).
 import * as THREE from 'three';
 import { mat } from '../../viewer/materials.js';
+import { gaine } from '../_commun/raccords.js';
 
 const V = THREE.Vector3;
 let BLEU = null, TEXTE = null;
@@ -19,6 +20,21 @@ export function bouchonsAttache(api, C) {
     const d = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [R - 0.001, 0], [R, 0.001], [R, 0.004], [R - 0.001, 0.005], [r * 0.95, 0.005], [r * 0.95, 0.013], [r * 0.7, 0.015], [0, 0.015]].map(([x, y]) => new THREE.Vector2(x, y)), 30), bleu());
     d.quaternion.setFromUnitVectors(new V(0, 1, 0), f); d.position.copy(c);
     g.add(col, lan, d); g.traverse((o) => { o.userData.noEdges = true; }); api.add(g);
+  }
+}
+
+let TOILE = null;
+/** Manchons de toile brune, serrés par deux attaches, sur les gros boyaux à leur sortie du dos de la console (60903). */
+export function manchons(api, C, poses) {
+  if (!TOILE) { TOILE = mat('rubber').clone(); TOILE.name = 'toile-brune-2884'; TOILE.color.setHex(0x40362e); TOILE.roughness = 0.95; TOILE.userData = { ...TOILE.userData, usee: true }; }
+  for (const [n, L] of [['ROT_A', 0.42], ['ROT_B', 0.3], ['G_RETOUR', 0.5], ['WATER_PUMP', 0.34]]) {
+    const q = C.orif(n), b = poses.find(({ l }) => Math.min(l[0].distanceTo(q.p), l.at(-1).distanceTo(q.p)) < 0.25 && l.some((v) => v.distanceTo(q.p) < 6 * q.r));
+    if (!b) continue;
+    const l = b.l[0].distanceTo(q.p) < b.l.at(-1).distanceTo(q.p) ? b.l : [...b.l].reverse(), p = [];
+    let s = 0; for (let i = 1; i < l.length && s < L; i++) { s += l[i].distanceTo(l[i - 1]); if (s > 4.2 * b.r) p.push(l[i].clone()); }
+    if (p.length < 4) continue;
+    api.add(gaine(p, b.r * 1.2, TOILE));
+    for (const [a, c] of [[p[0], p[1]], [p.at(-1), p.at(-2)]]) { const t = new THREE.Mesh(new THREE.TorusGeometry(b.r * 1.12, b.r * 0.14, 8, 24), TOILE); t.position.copy(a); t.quaternion.setFromUnitVectors(new V(0, 0, 1), c.clone().sub(a).normalize()); t.userData.noEdges = true; api.add(t); }
   }
 }
 

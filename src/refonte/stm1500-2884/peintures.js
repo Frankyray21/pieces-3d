@@ -1,7 +1,7 @@
 // Peintures de l'unité 2884, relevées sur les photos 60900 à 60903.
 import * as THREE from 'three';
 import { mat } from '../../viewer/materials.js';
-import { peinture, repeindre } from '../_machines/peinture.js';
+import { peinture, repeindre, user } from '../_machines/peinture.js';
 
 const rouge = (nom, c, rust, rs) => peinture(`2884-${nom}`, 'rougeMine', c, { rust, rs, rz: 0.85, re: 0.6, rh: 0.8, rc: 0.4 }, { clearcoat: 0.12, roughness: 0.72 });
 const noir = (nom, c, rust, rs) => peinture(`2884-${nom}`, 'blackCast', c, { rust, rs, rz: 0.8, re: 0.6, rh: 0.5, rc: 0.2 }, { clearcoat: 0, roughness: 0.82 });
@@ -10,8 +10,8 @@ const tous = (m, autres = {}) => ({ red: m, redDark: m, umBlue: m, redRust: m, .
 /** { repère de P010: { matière d'origine: matière } }. */
 export function peintures() {
   const poutre = rouge('poutre', 0x5e1c1e, 0.12, 9), table = rouge('table', 0x8e2125, 0.16, 8), tete = rouge('tete', 0xbd151b, 0.004, 8);
-  const brun = rouge('poulie', 0x86572b, 0.42, 6), pied = rouge('pied', 0x6f5a4c, 0.3, 7), sup = noir('support', 0x3b3128, 0.12, 8);
-  const traineau = noir('traineau', 0x3b3429, 0.12, 8), treuil = noir('treuil', 0x4a4030, 0.2, 7), verin = noir('verin', 0x352a24, 0.22, 9);
+  const brun = rouge('poulie', 0x86572b, 0.42, 6), pied = rouge('pied', 0x6f5a4c, 0.3, 7), sup = noir('support', 0x3a3027, 0.22, 7);
+  const traineau = noir('traineau', 0x3a332a, 0.26, 7), treuil = noir('treuil', 0x3d3324, 0.2, 7), verin = noir('verin', 0x352a24, 0.22, 9);
   const brunN = { blackOxide: brun, zinc: brun, steel: brun, black: brun, gunmetal: brun, orange: brun };
   return {
     1: tous(traineau, { black: traineau, blackCast: traineau }), 4: tous(treuil, { black: treuil, blackCast: treuil }), 5: tous(sup, { black: sup }),
@@ -19,7 +19,8 @@ export function peintures() {
     12: tous(verin, { black: verin }), 15: tous(brun), 16: { black: verin }, 17: tous(verin, { black: verin }), 18: tous(verin, { black: verin }), 19: { red: poutre },
   };
 }
-export const usure = { 1: { graisse: 0.5, haut: 0.3 }, 4: { graisse: 0.6 }, 2: { graisse: 0.7 }, 11: { graisse: 0.55 }, 9: { graisse: 0.25 }, 10: { graisse: 0.35 }, 5: { graisse: 0.6 } };
+// neuve : sans la poussière pâle ni les éclats de l'usure « service » ; la rouille et la boue viennent alors de la peinture.
+export const usure = { 1: { graisse: 0.5, haut: 0.9, neuve: true }, 4: { graisse: 0.6, neuve: true }, 2: { graisse: 0.7 }, 11: { graisse: 0.55 }, 9: { graisse: 0.25, neuve: true }, 10: { graisse: 0.35 }, 5: { graisse: 0.6, neuve: true } };
 
 /** Moteur de rotation beige taché (60901) ; levier rouge du guide de tiges (60901, 60902) ; lettres « STM » du flanc. */
 export function retouche(ref, o) {
@@ -57,13 +58,19 @@ function lettres() {
 let JAUNE = null;
 /** Boyau d'eau jaune, terni de boue. (« caoutchouc » dans le nom : l'audit des raccords le suit.) */
 export function boyauJaune() {
-  if (!JAUNE) { JAUNE = mat('hose').clone(); JAUNE.name = 'caoutchouc-jaune-2884'; JAUNE.color.setHex(0xc99f1e); JAUNE.clearcoat = 0; JAUNE.roughness = 0.75; }
+  if (!JAUNE) { JAUNE = mat('hose').clone(); JAUNE.name = 'caoutchouc-jaune-2884'; JAUNE.color.setHex(0xab9026); JAUNE.userData = { ...JAUNE.userData, usee: true }; JAUNE.clearcoat = 0; JAUNE.roughness = 0.75; }
   return JAUNE;
 }
 
 const PLAQUES = new Map();
 /** Dos de la console (60903) : plaques des raccords jaunes, tachées de rouille et de boue. Les autres plaques restent. */
 export function plaquesJaunes(cons) {
+  // Tôles de la console noircies et rouillées, boîte de jonction salie (60901, 60903).
+  repeindre(cons, {
+    stmToleInox: peinture('2884-tole-console', 'blackCast', 0x4b463d, { rust: 0.1, rs: 13, rz: 0.7, re: 0.7, rh: 0.6, rc: 0.3 }, { clearcoat: 0, roughness: 0.8, metalness: 0.15 }),
+    stmBoiteGrise: peinture('2884-boite', 'grey', 0x8d8a78, { rust: 0.06, rs: 14, rz: 0.7, re: 0.6, rh: 0.8, rc: 0.4 }, { clearcoat: 0, roughness: 0.8 }),
+  });
+  user(cons, { graisse: 0.45, neuve: true });
   cons.traverse((o) => {
     if (!o.isMesh || Array.isArray(o.material) || !/dos(Bas|Haut|Setup)/.test(o.material.name || '')) return;
     const a = o.material;

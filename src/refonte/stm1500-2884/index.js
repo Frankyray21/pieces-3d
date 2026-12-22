@@ -11,13 +11,13 @@ const P010 = (api) => foreusePosee(api, POSE, { sans: ['20', '14'], peintures: p
 /** Planches larges, brunes et mouillées (60900 à 60902). */
 let BOIS = null;
 const sol = () => {
-  const p = plancher({ x0: -2.2, x1: 5.9, z0: -4.5, z1: 1.5, eau: 1, graine: 4, larg: 0.25 });
-  p.traverse((o) => { if (o.material?.name === 'planches-place') { BOIS ??= Object.assign(o.material.clone(), { name: 'planches-2884', color: o.material.color.clone().multiply(new THREE.Color(0xa58468)), roughness: 0.72 }); o.material = BOIS; } });
+  const p = plancher({ x0: -2.2, x1: 5.7, z0: -4.2, z1: 1.2, eau: 1, graine: 4, larg: 0.25 });
+  p.traverse((o) => { if (o.material?.name === 'planches-place') { BOIS ??= Object.assign(o.material.clone(), { name: 'planches-2884', color: o.material.color.clone().multiply(new THREE.Color(0xb0a184)), roughness: 0.72 }); o.material = BOIS; } });
   return p;
 };
 
 const P002 = (api) => {
-  const F = api.sub('P010');
+  const F = api.sub('P010', { quality: 0.7 });
   api.part('1', F);
   const W = place(api, F);
   plaquesJaunes(W.console.o);
