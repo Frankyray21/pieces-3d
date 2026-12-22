@@ -237,7 +237,8 @@ export const P188 = (api, o = {}) => {
   const vh = P.unit([0.93, 0.05, 0.36]), co = plus(te.p, haut, 0.093), fi = plus(co, vh, 0.07);
   const h16 = G(boyau2(plus(a16.p, a16.d, 0.05), a16.d, plus(fi, vh, 0.02), vh, 0.14, 0.13), fondre(tete(a16), vers(te.p, haut, P.teteBride()), P.tuyau([plus(te.p, haut, 0.02), co, plus(fi, vh, 0.004)], 0.0268, 'zinc', { rc: 0.066, radial: l ? 14 : 26 }), vers(fi, vh, T(P.douille(R2), [0, 0, 0]))));
   api.part('16', h16, [0, 0.22, 0]);
-  const dl = P.unit([-0.9, -0.12, 0.05]), f15 = [-0.98, 0.225, -0.09], m15 = dl.map((x) => -x);
+  // o.entree { p, d } : bout du tuyau du porteur, dans ce repère
+  const dl = o.entree ? o.entree.d.map((x) => -x) : P.unit([-0.9, -0.12, 0.05]), f15 = o.entree ? o.entree.p : [-0.98, 0.225, -0.09], m15 = dl.map((x) => -x);
   const h15 = G(boyau2(plus(a15.p, a15.d, 0.05), a15.d, plus(f15, m15, 0.05), m15, 0.2, 0.22), fondre(tete(a15), vers(f15, m15, P.teteBride(), T(P.douille(R2), [0, 0.03, 0]))));
   if (!l) h15.add(P.capuchon(plus(f15, dl, 0.0004), dl, 0.026)); api.part('15', h15, [0, 0.34, 0.1]); pr.entreeAir = prise(f15, dl);
   // 13 : adaptateur code 61 - JIC 1 1/2 po dans la bride de sortie

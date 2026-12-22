@@ -119,6 +119,7 @@ export function P292(api, opts = {}) {
   for (const s of [-1, 1]) { const tr = [[-0.18, 0.05], [-0.18, -0.05], [0, 0.1], [0, -0.1], [0.18, 0.05], [0.18, -0.05]]; un('47', fondre(tole('z', ov(xm, 1.055, 0.205, 0.107, 0.1, e ? 3 : 8), s * 0.6265, 0.0065, R)), [-0.55, 0.2, s * 0.25], { noLabel: s > 0 }); for (const [a, b] of tr) v47.push([[xm + a, 1.055 + b * 0.95, s * 0.63], [0, 0, s]]); }
   // ---------------------------------------------------------- tuyauteries, colliers
   const pav = sousOuBoite(api, 'P312', [0, 0, 0], null, opts, [0.1, 0.1, 0.1]), par = sousOuBoite(api, 'P314', [0, 0, 0], null, opts, [0.1, 0.1, 0.1]);
+  if (opts.sansTuyauAv) prisesDe(pav); // P208 : la tuyauterie P216 tient cette place
   un('67', pav, [0.55, 0.55, 0]); un('68', par, [-0.55, 0.6, 0]);
   const cols = [...COLLIERS.av, ...COLLIERS.ar], v92 = [], ec = (c) => [c[0][0] > 0 ? 0.55 : -0.55, 0.7, 0];
   cols.forEach((c, i) => {
