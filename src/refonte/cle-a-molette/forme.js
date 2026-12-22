@@ -38,9 +38,9 @@ export const CORPS = contour([
   t(-18.5, 38.6, 10), t(-14, 44.1, 6), t(0, 42.4, 2.2),  // épaule, où sort la crémaillère
 ]);
 const NERF = 4.6;                                     // largeur de la nervure autour de la cuvette
-const large = (u) => 15.9 - (4 * min(u, 176)) / 176;
+const flanc = (u) => 15.9 - (4 * u) / 176 - NERF;              // paroi de la cuvette : droite d'un bout à l'autre
 export const CUVETTE = contour([
-  [35, -(large(35) - NERF), 5], [35, large(35) - NERF, 5], [186, large(176) - NERF - 0.4, 3], [196, large(176) - NERF - 1.5, 4], [196, -(large(176) - NERF - 1.5), 4], [186, -(large(176) - NERF - 0.4), 3],
+  [35, -flanc(35), 5], [35, flanc(35), 5], [194, flanc(194), 5.5], [194, -flanc(194), 5.5],
 ]);
 const TROU = contour([0, 1, 2, 3, 4, 5].map((k) => { const a = (k * PI) / 3, r = 8.9 / cos(PI / 6); return [15.9 + r * cos(a), r * sin(a), 2.6]; }));
 export const AME = 2.4;                               // demi-épaisseur au fond de la cuvette
@@ -74,10 +74,21 @@ export function corps() {
     { d: neg(uv(dr)), h, r: 0.8 }, { d: uv(dr), h: () => AME, r: 1.1, creux: true },
   ];
   // Fond de la cuvette brut de forge, plus terne que les faces polies.
-  const teinte = (x, y, z) => 1 - 0.34 * lisse(-0.2, -1.4, dr(L / 2 - z, -x)) * (abs(y) < AME + 0.6 ? 1 : 0);
-  const X = axe([[-42, 0.95], [40, 1]]), Y = axe([[-10, 0.94], [10, 1]]);
+  // La crasse tient au pied de la nervure et dans la fenêtre de la molette.
+  const teinte = (x, y, z) => { const u = L / 2 - z, r = dr(u, -x), a = abs(y); return (1 - (0.2 + 0.3 * lisse(-3.2, -0.9, r)) * lisse(-0.2, -1.2, r) * (a < AME + 0.9 ? 1 : 0)) * (u > 205 && fen(x, z) > 0.2 && a < demi(u, versPQ(u, -x)[0]) - 0.8 ? 0.5 : 1); };
+  // Grille couchée le long du manche : ses lignes suivent la nervure et les flancs, qui se resserrent vers la tête. Une paroi
+  // reste ainsi dans la même rangée de mailles d'un bout à l'autre, et son reflet file droit.
+  const ecart = (z) => flanc(min(max(L / 2 - z, 0), 194)) - flanc(88), pince = (x) => lisse(0, 6.5, abs(x)) * Math.sign(x), couche = (x, z) => x + ecart(z) * pince(x);
+  const X = axe([[-42, 0.95], [-15.2, 0.62], [-7.2, 0.95], [7.2, 0.62], [15.2, 0.95], [40, 1]]), Y = axe([[-10, 0.94], [10, 1]]);
   const Z = axe([[-L / 2 - 1.5, 0.9], [-70, 1], [-50, 1.6], [-30, 5], [104, 2], [111, 0.95], [L / 2 + 1.5, 1]]);
-  return mailler(f, X, Y, Z, { aretes, teinte });
+  const par = (g) => (typeof g === 'function' ? (x, z) => g(couche(x, z), z) : g);
+  const geo = mailler((x, y, z) => f(couche(x, z), y, z), X, Y, Z, { ombre: 0.62, aretes: aretes.map((a) => ({ ...a, d: par(a.d), h: par(a.h), r: par(a.r) })), teinte: (x, y, z) => teinte(couche(x, z), y, z) });
+  const P = geo.attributes.position, N = geo.attributes.normal, n = new THREE.Vector3(), e = 0.01;
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i) * 1000, z = P.getZ(i) * 1000, dx = (couche(x + e, z) - couche(x - e, z)) / (2 * e), dz = (couche(x, z + e) - couche(x, z - e)) / (2 * e), nx = N.getX(i) / dx;
+    n.set(nx, N.getY(i), N.getZ(i) - nx * dz).normalize(); P.setX(i, couche(x, z) / 1000); N.setXYZ(i, n.x, n.y, n.z);
+  }
+  return geo;
 }
 
 // ------------------------------------------------------------------ mâchoire mobile (repère de la tête, face en q = 0)
@@ -119,7 +130,7 @@ export function molette() {
     const ra = (rayon(a + h / R, z) - rayon(a - h / R, z)) / (2 * h), rz = (rayon(a, min(z + h, -z0)) - rayon(a, max(z - h, z0))) / (min(z + h, -z0) - max(z - h, z0));
     const N = new THREE.Vector3(cos(a) + sin(a) * ra, sin(a) - cos(a) * ra, -rz).normalize();
     pos.push(r * cos(a) / 1000, r * sin(a) / 1000, z / 1000); nor.push(N.x, N.y, N.z);
-    const o = 1 - 0.42 * min(1, (R - r) / creux); col.push(o, o, o * 0.98);
+    const o = 1 - 0.62 * min(1, (R - r) / creux); col.push(o, o, o * 0.98);
     if (j < m && i < n) { const q = j * (n + 1) + i; I.push(q, q + 1, q + n + 2, q, q + n + 2, q + n + 1); }
   }
   for (const s of [-1, 1]) {                                                    // faces des bouts

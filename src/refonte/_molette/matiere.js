@@ -50,8 +50,8 @@ export function acier({ graine = 1, rayures = 900, piqures = 0, voile = 0.5, rel
   for (let i = 0; i < rayures; i++) { const v = r() ** 3, l = 25 + 260 * r() * r(); trait(R, r() * N, r() * N, l, r() * PI * 2, (r() - 0.5) * 0.006, 0.25 + 0.75 * v); }
   bruit(Z, 4, 1, r); bruit(Z, 9, 0.7, r); bruit(Z, 23, 0.4, r);
   for (let i = 0; i < piqures; i++) {
-    let x = r() * N, y = r() * N; for (let t = 0; t < 3 && Z[floor(y) * N + floor(x)] < 0.16; t++) { x = r() * N; y = r() * N; }
-    const a = 0.7 + 3.6 * r() ** 5, e = 0.7 + 0.6 * r(), b = floor(a * 2.2 + 2), g0 = r() * 6;
+    let x = r() * N, y = r() * N; for (let t = 0; t < 7 && Z[floor(y) * N + floor(x)] < 0.26; t++) { x = r() * N; y = r() * N; }
+    const a = 0.6 + 3.2 * r() ** 5, e = 0.7 + 0.6 * r(), b = floor(a * 2.2 + 2), g0 = r() * 6;
     for (let j = -b; j <= b; j++) for (let k = -b; k <= b; k++) { const t = Math.atan2(j, k), d = hypot(k * e, j / e) / (a * (1 + 0.22 * sin(3 * t + g0) + 0.15 * sin(5 * t + 2 * g0))), q = ((floor(y) + j) & M) * N + ((floor(x) + k) & M); const v = d < 1 ? 1 : max(0, 1.9 - d) * 0.32; if (v > S[q]) S[q] = v; }
   }
   const D = new Uint8Array(n * 4), O = new Uint8Array(n * 4);
@@ -59,7 +59,7 @@ export function acier({ graine = 1, rayures = 900, piqures = 0, voile = 0.5, rel
     const film = voile * max(0, min(1, 0.42 + F[k] * 1.5 + G[k] * 0.5)), rs = S[k], ry = min(1, R[k]), t = 0.985 - 0.13 * film + 0.03 * G[k] - 0.1 * ry, w = 0.85 + G[k];
     D[k * 4] = oct(t * (1 - rs) + rs * 0.42 * w); D[k * 4 + 1] = oct(t * (1 - 0.012 * film) * (1 - rs) + rs * 0.27 * w); D[k * 4 + 2] = oct(t * (1 - 0.05 * film) * (1 - rs) + rs * 0.18 * w); D[k * 4 + 3] = 255;
     O[k * 4 + 1] = oct(min(1, 0.42 + 0.42 * film + 0.35 * ry + 0.12 * G[k] + 0.6 * rs)); O[k * 4 + 2] = oct(1 - 0.12 * film - 0.85 * rs); O[k * 4 + 3] = 255;
-    H[k] = 0.08 * G[k] - 0.5 * ry - 1.3 * rs + 0.25 * (rs > 0 && rs < 0.5 ? rs : 0);
+    H[k] = 0.08 * G[k] - 0.5 * ry - 0.85 * rs;
   }
   const orm = texture(O);
   return { map: texture(D, true), roughnessMap: orm, metalnessMap: orm, normalMap: normales(H, 0.35 * relief) };

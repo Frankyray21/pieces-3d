@@ -2,7 +2,8 @@
 // dans son étui. Trois pièces, comme la liste : corps, mâchoire mobile, molette. Formes : forme.js ; relevé : RELEVE.md.
 // L'axe de la molette et son ressort restent absents : la fiche dit qu'ils ne sont pas montrés.
 import * as THREE from 'three';
-import { mat, withFinish } from '../../viewer/materials.js';
+import { withFinish } from '../../viewer/materials.js';
+import { acier, projeter } from '../_molette/matiere.js';
 import { AME, D_MOLETTE, EPAIS, L, LARGEUR, OUVERTURE, OUVRE, VIS, corps, machoire, molette, tour, versUV } from './forme.js';
 import { relief } from '../_molette/marque.js';
 
@@ -11,23 +12,23 @@ export const refonte = {
   sources: "Cotes de la page P001 (longueur, tête, épaisseurs, ouverture, angle de 22,5°) et photo de la clé dans son étui ; mécanisme et congés supposés",
 };
 
-const acier = new Map();
-/** Chrome satiné des outils forgés ; la couleur des sommets assombrit les creux, où la crasse reste. */
-export function chrome(nom = 'chrome_outil', params = {}, fini = {}) {
-  if (typeof document === 'undefined') return mat('zinc');
-  if (!acier.has(nom)) {
-    const m = new THREE.MeshStandardMaterial({ color: 0xd2d4d5, metalness: 1, roughness: 0.24, vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...params });
+const matieres = new Map(); let cartes = null;
+/** Acier forgé chromé, rayé et piqué de rouille (P001) ; la couleur des sommets assombrit les creux, où la crasse reste. */
+function chrome(nom = 'chrome_outil', params = {}) {
+  if (!matieres.has(nom)) {
+    cartes ??= acier({ graine: 11, rayures: 800, piqures: 1500, voile: 0.7, relief: 0.8 });
+    const m = new THREE.MeshStandardMaterial({ color: 0xe6e7e7, metalness: 1, roughness: 0.34, vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...cartes, ...params });
     m.name = nom;
-    acier.set(nom, withFinish(m, 'chrome', { env: 2.1, fine: 0.012, wave: 0.004, rough: 0.16, tint: 0.13, fs: 60, cs: 14, tache: 0.8, ...fini }));
+    matieres.set(nom, withFinish(m, 'chrome', { env: 2.25, fine: 0.006, wave: 0.006, rough: 0.1, tint: 0.05, fs: 60, cs: 14, tache: 0.7 }));
   }
-  return acier.get(nom);
+  return matieres.get(nom);
 }
 
 /** Cotes de la clé (mm). */
 export const COTES = { L, LARGEUR, EPAIS, D_MOLETTE, OUVERTURE };
 
 let GEO = null;
-const geometries = () => (GEO ??= { corps: corps(), machoire: machoire(), molette: molette(), grandeur: relief('12"-300mm', 8.6, 0.9), nom: relief('ToolMaster', 8.6, 0.9) });
+const geometries = () => (GEO ??= Object.fromEntries(Object.entries({ corps: corps(), machoire: machoire(), molette: molette(), grandeur: relief('12"-300mm', 8.6, 0.8), nom: relief('ToolMaster', 8.6, 0.8) }).map(([k, g], i) => [k, projeter(g, 102.4, [i * 0.37, i * 0.61])])));
 
 /**
  * Les trois pièces de la clé, dans le repère du corps : à plat, manche le long de Z, tête vers −Z, épaisseur le long de
@@ -46,7 +47,7 @@ export function pieces(ouverture = OUVERTURE / 1000) {
     c.add(h);
   }
   const mo = piece('machoire', G.machoire); mo.position.copy(OUVRE).multiplyScalar(ouverture);
-  const vis = piece('molette', G.molette, chrome('chrome_molette', { roughness: 0.3 })), [u, v] = versUV(VIS.p, VIS.q), ax = OUVRE;
+  const vis = piece('molette', G.molette, chrome('chrome_molette', { roughness: 0.4 })), [u, v] = versUV(VIS.p, VIS.q), ax = OUVRE;
   // Axe de la vis sur le sens de l'ouverture ; X local vers la crémaillère, pour que le filet tombe dans les dents.
   const y = new THREE.Vector3(0, 1, 0), x = new THREE.Vector3().crossVectors(y, ax);
   vis.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, ax));
