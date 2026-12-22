@@ -2,7 +2,8 @@
    liste des badges ; progression sur l'accueil. Même verre sombre et même orange (--accent) que ecran.css. */
 
 /* ------------------------------------------------------------ compteur, à droite du titre (sous le titre sur téléphone) */
-.sm-titre:has(.jeu-compteur) { grid-template-columns: minmax(0, auto) auto; column-gap: 10px; align-items: center; justify-content: start; }
+/* (troisième colonne : la suite du sous-titre, pour qu'il ne prenne pas la place du titre) */
+.sm-titre:has(.jeu-compteur) { grid-template-columns: minmax(0, max-content) auto minmax(0, 1fr); column-gap: 10px; align-items: center; justify-content: start; }
 .sm-titre:has(.jeu-compteur) > span { grid-column: 1 / -1; }
 .jeu-compteur {
   grid-row: 1; grid-column: 2; justify-self: start;
@@ -29,9 +30,10 @@
 .jeu-compteur.gagne { animation: jeu-pouls .5s ease-out; }
 @keyframes jeu-pouls { 0% { box-shadow: 0 0 0 0 rgba(255, 124, 36, .7); border-color: var(--accent); } 100% { box-shadow: 0 0 0 10px rgba(255, 124, 36, 0); } }
 
-/* téléphone : le compteur passe sous le titre (le titre garde toute sa largeur) */
-@media (max-width: 720px), (max-height: 500px) {
+/* téléphone et tablette debout : le compteur passe sous le titre, à la place du sous-titre (le titre garde toute sa largeur) */
+@media (max-width: 900px), (max-height: 500px) {
   .sm-titre:has(.jeu-compteur) { grid-template-columns: minmax(0, 1fr); row-gap: 3px; }
+  .sm-titre:has(.jeu-compteur) > span { display: none; }
   .jeu-compteur { grid-row: 2; grid-column: 1; height: 20px; padding: 0 7px 0 5px; font-size: 12px; }
   .jeu-compteur::after { content: ''; position: absolute; inset: -10px -8px; } /* cible tactile plus grande */
   .jeu-compteur .jeu-val { font-size: 12px; }

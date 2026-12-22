@@ -23,6 +23,7 @@
   .sm-sim.tc { --pouce: 48px; }
   .sm-sim.tc .sm-btn { font-size: 15px; padding: 0 16px; }
   .sm-sim.tc .sm-coupe-modes .sm-btn { padding: 0 4px; font-size: 14px; }
+  .sm-sim.tc .sm-reglage-bloc .sm-btn { padding: 0 4px; font-size: 14px; } /* quatre choix par ligne : le dernier sortait du panneau */
   .sm-sim.tc .sm-vitesse .sm-btn { min-width: 54px; font-size: 15px; }
   .sm-sim.tc .sm-vitesse-nom { font-size: 14px; }
   .sm-sim.tc .sm-commandes { gap: 10px 16px; }

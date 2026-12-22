@@ -25,6 +25,31 @@
 <!-- Page Simulation : séparée du catalogue des équipements (accueil de Catalogue équipement 3D).
      Le catalogue montre et identifie les pièces ; cette page rassemble ce qui se pilote et s'anime.
      Code : src/simulation/ (compilé par vite.simulation.config.js). -->
+<script>
+// Secours : le code ou les styles de la page n'arrivent pas (sans réseau : page d'une nouvelle version gardée sans ses
+// fichiers). La copie préparée pour le hors ligne, complète, reprend sa place et la page se recharge, une fois par
+// minute au plus. Même geste que secourir() de src/simulation/hors-ligne.js (mêmes noms), qui ne peut pas servir ici ;
+// une fois le code arrivé (main.js), ce secours ne sert plus.
+addEventListener('error', function (e) {
+  var t = e.target, page = location.href.split(/[?#]/)[0].replace(/index\.html$/, '');
+  if (!t || (t.tagName !== 'SCRIPT' && t.rel !== 'stylesheet') || window.simSecours) return;
+  window.simSecours = true;
+  function dire() {
+    var app = document.getElementById('app');
+    if (!app) { addEventListener('DOMContentLoaded', dire); return; }
+    app.innerHTML = '<p style="max-width:34em;margin:20vh auto;padding:0 20px;font:18px/1.5 system-ui,sans-serif">La page n\'a pas pu se charger. Vérifie le réseau.<br><br><button type="button" onclick="location.reload()" style="font:inherit;padding:10px 16px">Recharger la page</button></p>';
+  }
+  try {
+    if (Date.now() - Number(sessionStorage.getItem('sim-secours') || 0) < 60000) { dire(); return; }
+    sessionStorage.setItem('sim-secours', String(Date.now()));
+  } catch (x) { dire(); return; }
+  Promise.resolve().then(function () { return caches.open('pieces-3d-catalogue-consultes'); }).then(function (c) {
+    return c.match(page + 'page-preparee.html').then(function (r) {
+      return r && Promise.all([c.put(page, r.clone()), c.put(page + 'index.html', r.clone())]);
+    });
+  }).catch(function () { /* rien de préparé sur cet appareil */ }).then(function () { location.reload(); });
+}, true);
+</script>
 </head>
 <body>
 <div id="app"></div>
