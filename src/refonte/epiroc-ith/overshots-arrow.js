@@ -12,6 +12,15 @@ const PIN = { P14: 0.25 * PO / 2, P516: (5 / 16) * PO / 2, P716: (7 / 16) * PO /
 const NUIT = withFinish(Object.assign(new THREE.MeshStandardMaterial({ color: 0x64666b, metalness: 0.8, roughness: 0.42 }), { name: 'bruniNuit', polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }), 'oxide', { tint: 0.14, rough: 0.28, wave: 0.001, fine: 0.015, env: 2.4 });
 const OMBRE = withFinish(Object.assign(new THREE.MeshStandardMaterial({ color: 0x4b4d50, metalness: 0.75, roughness: 0.42 }), { name: 'noirArrow', polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }), 'oxide', { tint: 0.14, rough: 0.28, wave: 0.001, fine: 0.015, env: 2.3 });
 
+// Planche 16 : corps olive satinés, crochets gris clair, barre, tube et tige d'aciers un peu différents (brut étiré, huilé, rectifié).
+const teinte = (n, color, metalness, roughness, fin, o) => withFinish(Object.assign(new THREE.MeshStandardMaterial({ color, metalness, roughness }), { name: n, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }), fin, o);
+const OLIVE = teinte('oliveSatin', 0x5f5f58, 0.72, 0.5, 'oxide', { tint: 0.2, rough: 0.3, wave: 0.001, fine: 0.015, env: 2.2, large: 0.25 });
+const CROCHET = teinte('crochetClair', 0xe2e2de, 0.35, 0.5, 'machined', { tint: 0.08, rough: 0.2, wave: 0.001 });
+const BARRE = teinte('barreEtiree', 0xe6e7e4, 0.78, 0.36, 'machined', { tint: 0.1, rough: 0.22, wave: 0.0006, fine: 0.012, large: 0.2, tache: 0.5, env: 2.7 });
+const TUBE = teinte('tubeHuile', 0xdcdddb, 0.78, 0.38, 'machined', { tint: 0.13, rough: 0.24, wave: 0.0006, fine: 0.012, large: 0.24, tache: 0.5, env: 2.6 });
+const CUIVRE = teinte('cuivreRouge', 0x642d1c, 0.8, 0.42, 'machined', { tint: 0.14, rough: 0.24, wave: 0.001 }); // manchons brun-rouge de la p. 16
+const TIGEC = teinte('tigeRectifiee', 0xb9bab8, 0.92, 0.3, 'machined', { tint: 0.06, rough: 0.16, wave: 0.001 });
+
 // ------------------------------------------------------------------ pièces tournées
 /** Pièce tournée : contour [[x, r], …] par l'extérieur vers +X ; creux : refermé par l'alésage. Normales tirées des faces. */
 function tour(contour, m = 'acier', { seg = 64, creux = false, arc = TAU, a0 = 0 } = {}) {
@@ -59,11 +68,24 @@ const coupe = (pr, plats) => (x, a) => {
   for (const p of plats) if (x >= (p.x0 ?? -9) - 1e-6 && x <= (p.x1 ?? 9) + 1e-6) { const c = Math.cos(a - p.a); if (c > 0.05) r = Math.min(r, (p.d ?? p.k * R) / c); }
   return r;
 };
+/** Ôte les triangles sans aire et remplace les normales nulles (elles s'allument en points blancs au rendu). */
+function sain(g) {
+  const p = g.attributes.position, n = g.attributes.normal, P2 = [], N2 = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i += 3) {
+    a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1).sub(a); c.fromBufferAttribute(p, i + 2).sub(a); b.cross(c);
+    if (!(b.length() > 1e-13)) continue;
+    b.normalize();
+    for (let k = i; k < i + 3; k++) { v.fromBufferAttribute(n, k); if (!(v.length() > 0.5)) v.copy(b); P2.push(p.getX(k), p.getY(k), p.getZ(k)); N2.push(v.x, v.y, v.z); }
+  }
+  const o = new THREE.BufferGeometry();
+  o.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N2, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((P2.length / 3) * 2), 2));
+  return o;
+}
 const refaire = (g, f) => { // déplace les sommets, puis normales neuves (arêtes vives au-delà de 20°)
   const geo = g.children[0].geometry, p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) p.setXYZ(i, ...f(p.getX(i), p.getY(i), p.getZ(i)));
   geo.computeVertexNormals();
-  const n = S.creaseNormals(geo, 0.36); n.userData.edgeAngle = 40; g.children[0].geometry = n;
+  const n = sain(S.creaseNormals(geo, 0.36)); n.userData.edgeAngle = 40; g.children[0].geometry = n;
   return g;
 };
 /** Corps percé (outil commun) dont l'extérieur est coupé de méplats. */
@@ -109,15 +131,23 @@ const CARRE = [0, PI / 2, PI, -PI / 2].map((a) => ({ a, k: 0.866 })); // carré 
 const EM = { r: 15.9, collier: 14, tete: 38 }; // mm
 /** Manchon Nicopress ovale : deux conduits, flancs creusés. xc : milieu. */
 function nicopress(xc, m = 'cuivre') {
-  const L = 25, e = 2.65, pts = [], R = 4.5;
-  for (let i = 0; i < 48; i++) { const a = (i * TAU) / 48, s = Math.sign(Math.cos(a)) || 1; pts.push([s * e * Math.min(1, Math.abs(Math.cos(a)) * 1.6) + R * Math.cos(a), (R - 0.45 * Math.max(0, 1 - Math.abs(Math.cos(a)) * 2.4)) * Math.sin(a)]); }
-  const cd = (s) => Array.from({ length: 20 }, (_, i) => [s * e + 2.5 * Math.cos((-i * TAU) / 20), 2.5 * Math.sin((-i * TAU) / 20)]);
-  const g = S.extrude(mm(pts), L * MM, M(m), { holes: [mm(cd(1)), mm(cd(-1))], bevel: 0 });
-  g.rotation.y = PI / 2; const o = new THREE.Group(); o.add(g); o.position.x = xc * MM; return o; // conduits de part et d'autre selon Z
+  const L = 25, e = 2.65, R = 4.5, demi = [];
+  for (let i = 0; i <= 20; i++) { const a = -PI / 2 + (i * PI) / 20; demi.push([e + R * Math.cos(a), R * Math.sin(a)]); }
+  const creux = Array.from({ length: 7 }, (_, i) => { const x = e - (2 * e * (i + 1)) / 8; return [x, R - 0.75 * Math.cos((x / e) * (PI / 2)) ** 2]; }); // taille entre les deux conduits
+  const f = new THREE.Shape([...demi, ...creux, ...demi.map(([x, y]) => [-x, -y]), ...creux.map(([x, y]) => [-x, -y])].map(([x, y]) => new THREE.Vector2(x, y)));
+  for (const s of [1, -1]) { const h = new THREE.Path(); h.absarc(s * e, 0, 2.45, 0, TAU, true); f.holes.push(h); }
+  const n = 5, g = new THREE.ExtrudeGeometry(f, { depth: L, bevelEnabled: false, steps: 2 * n, curveSegments: 14 }), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { // arêtes des bouts tombées, sans toucher aux conduits
+    const k = Math.round((p.getZ(i) / L) * 2 * n), b = Math.min(k, 2 * n - k), x = p.getX(i), y = p.getY(i), d = Math.hypot(Math.max(0, Math.abs(x) - e), y);
+    if (b < 2) p.setZ(i, k <= n ? b * 0.6 : L - b * 0.6);
+    if (!b && d > 3.2) p.setXY(i, x * (1 - 0.5 / Math.hypot(x, y)), y * (1 - 0.5 / Math.hypot(x, y)));
+  }
+  g.scale(MM, MM, MM); g.translate(0, 0, (-L / 2) * MM); g.rotateY(PI / 2); g.computeVertexNormals();
+  const o = new THREE.Group(); o.add(maille(sain(S.creaseNormals(g, 0.5)), m, true)); o.position.x = xc * MM; return o; // conduits de part et d'autre selon Z
 }
-/** Câble de 3/16 po : boucle dans l'œil, deux brins dans les manchons, brin tendu vers +X (toronné). */
+/** Câble de 3/16 po : boucle dans l'œil, deux brins dans les manchons, coupés au ras du second (le câble du treuil n'est pas dans la liste). */
 function cable(xo, x1, x2) {
-  const r = 2.38, e = 2.65, X = xo, pts = [[x2 + 12, -e], [x1 + 14, -e], [x1 - 14, -e], [X + 27, -7.5], [X + 12, -15.5], [X + 3, -17.6], [X - 1.2, -14], [X, -9], [X, 0], [X, 9], [X - 1.2, 14], [X + 3, 17.6], [X + 12, 15.5], [X + 27, 7.5], [x1 - 14, e], [x1 + 14, e], [x2 + 14, e * 0.9], [x2 + 30, 1], [x2 + 48, 0], [x2 + 80, 0]];
+  const r = 2.38, e = 2.65, X = xo, pts = [[x2 + 12, -e], [x1 + 14, -e], [x1 - 14, -e], [X + 27, -7.5], [X + 12, -15.5], [X + 3, -17.6], [X - 1.2, -14], [X, -9], [X, 0], [X, 9], [X - 1.2, 14], [X + 3, 17.6], [X + 12, 15.5], [X + 27, 7.5], [x1 - 14, e], [x1 + 14, e], [x2 + 12, e], [x2 + 16, e]];
   const c = new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x * MM, 0, z * MM)), false, 'centripetal');
   const n = 200, f = c.computeFrenetFrames(n, false), l = c.getLength(), out = [];
   for (let s = 0; s < 6; s++) {
@@ -129,7 +159,7 @@ function cable(xo, x1, x2) {
   return out;
 }
 /** Émerillon : dessus du corps (barre ou corps d'émerillon) à X (mm). Renvoie les pièces à leur place et le bout. */
-function emerillon(X, { oeil = 'olive', collier = oeil, ecrous = 'acier', manchon = 'cuivre' } = {}) {
+function emerillon(X, { oeil = 'olive', collier = oeil, ecrous = 'acier', manchon = CUIVRE } = {}) {
   const { r } = EM, hx = X + EM.collier + 0.4, sommet = hx + EM.tete, xo = hx + 19, xt = hx - 68;
   const dome = Array.from({ length: 12 }, (_, i) => { const a = (i / 11) * (PI / 2) * 0.985; return [hx + 22 + 16 * Math.sin(a), r * Math.cos(a)]; });
   const bolt = fondre(
@@ -181,7 +211,7 @@ const NEZ = [[0, 1.6], [1, 2.8], [29.4, 16.4], [31, 17], [35, 17], [36, 15.7], [
 function basCorps(k, xf, { rp, rb, m }) {
   const q = k * MM, [px, py] = PIVOT;
   const ame = tour([[244.3 * q, 6.6 * q], [244.3 * q, 17 * q], [(xf + 4) * q, 17 * q], [(xf + 4) * q, 6.6 * q]], m, { creux: true, seg: 24 }); // âme cachée : pas de jour aux raccords de facettes
-  return fondre(ame, masse([...NEZ, [xf + 0.2, TIGE], [xf + 1.5, TIGE - 0.25]].map(([x, r]) => [x * q, r * q]), {
+  return fondre(ame, masse([...NEZ, [xf - 0.04, TIGE], [xf + 0.02, TIGE - 0.2], [xf + 3, TIGE - 0.2]].map(([x, r]) => [x * q, r * q]), {
     plats: CARRE.map((p) => ({ ...p, x0: 76.5 * q })), fente: { x0: 47 * q, x1: 244 * q, h: 5.35 * q },
     trous: [{ x: 177 * q, y: 0, rx: 15.5 * q, ry: 12 * q }, { x: px * q, y: py * q, rx: rp * 1.02 }, { x: px * q, y: -py * q, rx: rp * 1.02 }, { x: 209 * q, y: 0, rx: rb * 1.02 }],
   }, m));
@@ -267,14 +297,14 @@ function surface(api, C) {
   P('tige', fondre(tour([[xs, 0], [xs, st * MM - 0.0022], [xs + 0.0014, st * MM - 0.0009], [xfil, st * MM - 0.0009], [xfil + 0.001, st * MM], [xh - ht - 0.002, st * MM], [xh - ht - 0.0004, st * MM + 0.0012], [xh - ht, rh - 0.0008], [xh - ht + 0.0008, rh], [xh - 0.0012, rh], [xh, rh - 0.0012], [xh, 0]], mt.tige),
     filet(xs + 0.0006, xfil, st * MM, { pas: 1.8 * MM, prof: 0.85 * MM, forme: 'v', seg: 48 })), { rang: 'A' });
   const fond = 22 * MM, bT = xh - ht - fond - 0.0004, hT = bT + C.tube * MM, rb = R * MM, ra = rh + 0.0006, rm = R * 0.74 * MM; // coulisse ouverte : tête de tige au fond du tube
-  P('tube', fondre(perce([[bT, rb - 0.0016], [bT + 0.0016, rb], [hT - 0.001, rb], [hT, rb - 0.001]],
+  P('tube', fondre(perce([[bT, rb - 0.0016], [bT + 0.0016, rb], [hT - 0.0007, rb], [hT, rb - 0.0007]],
     [[bT, st * MM + 0.0004], [bT + fond, st * MM + 0.0004], [bT + fond + 0.00001, ra], [hT - 0.052, ra], [hT - 0.0519, rm], [hT, rm]],
-    C.trousTube.map(([d, r, bas]) => trou(bas ? bT + d * MM : hT - d * MM, PI * 0.36, r * MM, rb)), mt.barre),
-  filet(hT - 0.048, hT - 0.002, rm - 0.0023, { pas: 9 * MM, prof: 2.3 * MM, interne: true, m: mt.barre })), { rang: 'S' });
+    C.trousTube.map(([d, r, bas]) => trou(bas ? bT + d * MM : hT - d * MM, PI * 0.36, r * MM, rb)), mt.tube ?? mt.barre),
+  filet(hT - 0.048, hT - 0.002, rm - 0.0023, { pas: 9 * MM, prof: 2.3 * MM, interne: true, m: mt.tube ?? mt.barre })), { rang: 'S' });
   const hB = hT + C.long * MM, X = hB / MM, xg = hB - C.gr * MM, L = logement(X);
   const B = hB - 0.069;
   P('barre', fondre(
-    tour([[hT - 0.046, 0], [hT - 0.046, rm - 0.0052], [hT - 0.043, rm - 0.0024], [hT - 0.004, rm - 0.0024], [hT - 0.002, rm - 0.003], [hT + 0.0002, rm - 0.003], [hT + 0.0002, rb - 0.0016], [hT + 0.0018, rb], [B, rb], [B, 0]], mt.barre),
+    tour([[hT - 0.046, 0], [hT - 0.046, rm - 0.0052], [hT - 0.043, rm - 0.0024], [hT - 0.004, rm - 0.0024], [hT - 0.002, rm - 0.003], [hT + 0.0002, rm - 0.003], [hT + 0.0002, rb - 0.0017], [hT + 0.0012, rb - 0.0017], [hT + 0.0012, rb - 0.0007], [hT + 0.0019, rb], [B, rb], [B, 0]], mt.barre),
     filet(hT - 0.0435, hT - 0.004, rm - 0.0001, { pas: 9 * MM, prof: 2.25 * MM, m: mt.barre }),
     perce([[B, rb], [hB - C.chanf[0] * MM, rb], [hB, rb - C.chanf[1] * MM]], mm([[X - 69, 0.5], ...L.slice(1, -1), [X, 13.35]]), [trou(xg, PI * 0.42, 6 * MM, rb)], mt.barre),
     filet(hB - 0.0205, hB - 0.0012, 12.6 * MM, { pas: 2 * MM, prof: 0.75 * MM, interne: true, forme: 'v', m: mt.barre })), { rang: 'S' });
@@ -289,7 +319,8 @@ function surface(api, C) {
   em.manchons.forEach((o) => P('nico', o, { rang: 'S' })); P('oeil', em.bolt, { rang: 'S' }); P('collier', em.col, { rang: 'S' }); P('roulement', em.roul, { rang: 'S' });
   em.ec.forEach((o) => P('ecrouEm', o, { rang: 'S' }));
   // --- posés à côté : outil de libération, adaptateur P
-  const o = outilT(); o.position.set(0.17, -0.085, 0.02); const oo = new THREE.Group(); oo.add(o); P('outil', oo, { rang: 'D', ordre: 80 });
+  // outil sans place montée (la planche est éclatée) : couché à côté de la tête, parallèle, à 45 mm du corps
+  const o = outilT(); o.position.set(0.122 + 40 * q, -((C.monte ? 49 : 28 * k) + 45 + 58) * MM, 0); const oo = new THREE.Group(); oo.add(o); P('outil', oo, { rang: 'D', ordre: 80 });
   if (rf.adapt) {
     const c = centreur('olive', { coin: false });
     if (C.monte) P('adapt', c, { rang: 'D', ordre: -1 }); else { const w = new THREE.Group(); w.add(c); w.position.set(0.32, -0.105, 0.02); P('adapt', w, { rang: 'D', ordre: -1 }); }
@@ -303,7 +334,7 @@ const P016 = (api) => surface(api, {
   k: 0.765, barre: 16.85, rp: PIN.P14, Lp: 28.6 * MM, rb: PIN.P14, Lb: 28.6 * MM, rc: 4.6 * MM, Lc: 30 * MM, pivotL: 48, tige: 7.14, staff: 300, ecrou: [22.2, 12.3], tube: 425, long: 718,
   manchon: [20.9, 17.3, 250, 34], fenteBas: true, trousTube: [[53, 3.5], [71, 3.4, 1], [30, 5, 1]], gr: 56, chanf: [1.5, 1.5], vis: PI * 0.62,
   refs: { ...RS, axePivot: 16, axe: 17, butee: 17, rcliquet: 18, cliquet: 19, corps: 20, outil: 21 },
-  mt: { corps: 'olive', cliquet: 'usine', cran: 'inox', tige: 'acier', barre: 'acier', manchon: OMBRE }, em: { oeil: 'olive', collier: 'acier', ecrous: 'zingueJaune' },
+  mt: { corps: OLIVE, cliquet: CROCHET, cran: 'inox', tige: TIGEC, barre: BARRE, tube: TUBE, manchon: OMBRE }, em: { oeil: OLIVE, collier: BARRE, ecrous: 'zingueJaune' },
 });
 // Pièces 1 à 23 identiques sur les planches 30, 47 et 51 (mêmes numéros) ; l'adaptateur P n'est monté que pour la série P.
 const NH = (api, monte) => surface(api, {

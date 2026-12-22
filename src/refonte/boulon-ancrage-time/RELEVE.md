@@ -4,5 +4,7 @@
   sombre Ø 26 × 98 mm.
 - **Lu sur la photo agrandie** : la portée claire a des faces planes et des arêtes droites. Modélisée à six pans (35 mm sur
   plats) ; le nombre de pans est **supposé**. Bout du corps arrondi, bout de tige chanfreiné.
-- **Supposé** : 5 pi hors tout ; corps Ø 69,9 mm (tige N câble) ; profondeur du filet (2,1 mm) et son sens (à droite) ; plein à l'intérieur.
+- **Supposé** : 5 pi hors tout ; corps Ø 69,9 mm (tige N câble) ; profondeur du filet (1,5 mm) et son sens (à droite) ; plein à l'intérieur.
 - **Réserve** : une seule photo pour quatorze boulons ; elle montre un boulon plus court que le NW/L 5 pi.
+- **Ronde 2** : filet fin à crête plate, presque au ras du nez ; gorge de dégagement et chanfrein avant le corps ; bout de tige
+  chanfreiné ; calamine marbrée au lieu des taches. Gorge et profil exact du filet supposés (photo trop petite).

@@ -3,7 +3,7 @@
 // Bas du chapeau de tube intérieur à x = 0, boîtier de rappel vers +X ; cliquets dessus et dessous (a = 0 et PI).
 import {
   THREE, S, M, MM, PI, TAU, VUE, perce, trou, lumiere, filet, ressort, sixpans, ecrou, bille, radial,
-  tourner, fondre, maille, eclate, decoupe,
+  tourner, fondre, maille, eclate, decoupe, aretesTrous,
 } from '../_ith/outils.js';
 
 /**
@@ -49,14 +49,18 @@ function matDecor(m) { // volutes noires sur acier poli, « DiscovOre » près d
   if (decor) return decor;
   const W = 1536, H = 768, c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+  // Encre marbrée de la photo p. 5 : filets coulés, étirés dans l'axe, d'épaisseur inégale, enroulés autour de tourbillons amples.
+  const { sin, cos, exp, atan2 } = Math, tb = [[1.2, 1, 2.2, 1.1], [2.9, 3.9, -2.6, 0.9], [4.6, 5.6, 1.9, 1], [5.6, 2.1, -2.3, 1.2], [7.6, 4.6, 2.5, 0.9], [8.9, 1.2, -1.9, 1.1], [10.4, 3.2, 2.3, 1], [11.8, 5.4, -2.2, 1]];
   for (let j = 0; j < H; j++) {
     const v = (j / H) * TAU;
     for (let i = 0; i < W; i++) {
-      const u = (i / W) * 17; // plis d'encre marbrée, sans couture autour du tube
-      const p = u + 0.75 * Math.sin(2 * v + 1.3 * u) + 0.42 * Math.sin(3 * v - 2.1 * u + 1), q = 0.9 * Math.sin(v + 0.7 * u) + 0.55 * Math.sin(2 * v - 1.7 * p + 0.6) + 0.3 * Math.sin(5 * v + 2.6 * p);
-      const s = Math.sin(2.9 * p + 5.6 * q + 0.9 * Math.sin(2.7 * q + v)), t = Math.min(1, Math.max(0, (s + 0.12) * 3.2)), o = 0.5 + 0.5 * Math.sin(1.4 * p - 2 * q);
-      const n = (j * W + i) * 4;
-      d[n] = 26 + t * (166 + 14 * o); d[n + 1] = 25 + t * (163 + 10 * o); d[n + 2] = 22 + t * (150 - 16 * o); d[n + 3] = 255;
+      let p = (i / W) * 13, q = v;
+      p += 0.5 * sin(q + 0.7 * p); q += 0.55 * sin(0.55 * p + 1) + 0.35 * sin(0.9 * p - q);
+      for (const [x0, v0, f, l] of tb) { const dx = p - x0, dv = atan2(sin(q - v0), cos(q - v0)), r2 = (dx * dx * 0.55 + dv * dv) / (l * l); if (r2 < 6) { const w = f * exp(-r2 * 1.3), c = cos(w), s = sin(w); p = x0 + dx * c - dv * s; q += dv * c + dx * s - dv; } }
+      p += 0.25 * sin(2 * q + 1.1 * p); q += 0.16 * sin(1.7 * p + 2 * q);
+      const s = sin(14 * q + 1.1 * sin(0.8 * p + q)) + 0.8 * sin(27 * q + 1.3 * p + sin(2 * q)) + 0.3 * sin(4 * q - 0.9 * p);
+      const t = Math.min(1, Math.max(0, (s - 0.12) * 2)), o = 0.5 + 0.5 * sin(1.1 * p - 2 * q), n = (j * W + i) * 4;
+      d[n] = 20 + t * (152 + 34 * o); d[n + 1] = 19 + t * (149 + 30 * o); d[n + 2] = 17 + t * (128 + 22 * o); d[n + 3] = 255;
     }
   }
   g.putImageData(im, 0, 0);
@@ -196,14 +200,14 @@ function chapeau(q) {
     g.push(femelle(1, 32, 33.3, { pas: 4 }), sixpans(24 * MM, 34 * MM, 34 * MM, 9 * MM, m), femelle(c - thc, c - 1, thr));
     return fondre(g);
   }
-  // B et N : cylindre lisse, rainures inclinées fines (planche : 6 en N, 4 en B), trou de rinçage
-  const e = 1.5, n = fam === 'N' ? 6 : 4, xt = fam === 'N' ? 60 : 44, rr = fam === 'N' ? 4.6 : 4.2, g0 = xt + (fam === 'N' ? 13 : 20), g1 = c - (fam === 'N' ? 32 : 28), rb = R - 3.5;
-  const ext = [[0, R - 1], [1, R], [c - 1, R], [c, R - 1]], larg = 3, dev = fam === 'N' ? 17 : 9;
+  // B et N : cylindre lisse, rainures inclinées fines (six ; planche P007 : deux voisines à environ 60°, fond d'acier clair), trou de rinçage
+  const e = 2.6, n = 6, nt = fam === 'N' ? 3 : 4, xt = fam === 'N' ? 60 : 44, rr = fam === 'N' ? 4.6 : 4.2, g0 = xt + (fam === 'N' ? 13 : 20), g1 = c - (fam === 'N' ? 32 : 28), rb = R - 3.5;
+  const ext = [[0, R - 1], [1, R], [c - 1, R], [c, R - 1]], larg = fam === 'N' ? 3.4 : 2.6, dev = fam === 'N' ? 17 : 9;
   const rain = tous(n, (a) => decoupe([[g0, -larg / 2 - dev / 2], [g1, -larg / 2 + dev / 2], [g1 + 2, dev / 2], [g1, larg / 2 + dev / 2], [g0, larg / 2 - dev / 2], [g0 - 2, -dev / 2]].map(([u, s]) => [u * MM, -s * MM]), a, R * MM), PI / 2);
-  const trs = tous(fam === 'N' ? 3 : 4, (a) => tr(xt, a, rr, R), PI / 2);
+  const trs = tous(nt, (a) => tr(xt, a, rr, R), PI / 2);
   g.push(PC(ext, [[0, R - e], [c, R - e]], [...rain, ...trs], m), PC([[0, R - e], [c, R - e]], [[0, rb], [32, rb], [32.01, 9], [xt - rr - 4, 9], [xt - rr - 3.99, thr + 0.1], [c, thr + 0.1]], trs, m));
   g.push(femelle(1, 30, rb - 0.1, { pas: 4 }), femelle(c - thc, c - 1, thr));
-  g.push(tb(g0 - 4, g1 + 4, R - e + 0.06, R - e - 0.4, 'acier', 0.05, 72));
+  g.push(tb(g0 - 4, g1 + 4, R - 1.5, R - e - 0.4, 'usine', 0.05, 72));
   if (fam === 'N') g.push(sixpans(22 * MM, 32 * MM, 28 * MM, 8 * MM, 'acier'), ...tous(3, (a) => bouchonGraisse(xt, R - 4.5, a), PI / 2)); else g.push(tb(24, 32, 15, 9, m, 1));
   return fondre(g);
 }
@@ -235,13 +239,13 @@ function meplats(x0, x1, R, ri, fond, m, f = 0.87) {
   for (let i = 0; i < n; i++) { const a = (i * TAU) / n, r = rr(a) * MM; sh[i ? 'lineTo' : 'moveTo'](r * Math.sin(a) * -1, r * Math.cos(a)); }
   sh.closePath();
   const h = new THREE.Path(); h.absarc(0, 0, ri * MM, 0, TAU, true);
-  const bout = (a, b, trou1) => { const s2 = sh.clone(); s2.holes = trou1 ? [h] : []; const g = new THREE.ExtrudeGeometry(s2, { depth: (b - a) * MM, bevelEnabled: false, curveSegments: 40 }); g.rotateY(PI / 2); g.translate(a * MM, 0, 0); const t = g.index ? g.toNonIndexed() : g; lisser(t); return maille(t, m, true); };
-  return fond > x0 + 0.5 ? S.group(bout(x0, fond, false), bout(fond, x1, true)) : bout(x0, x1, true);
+  const bout = (a, b, trou1) => { const s2 = sh.clone(); s2.holes = trou1 ? [h] : []; const g = new THREE.ExtrudeGeometry(s2, { depth: (b - a) * MM, bevelEnabled: false, curveSegments: 40 }); g.rotateY(PI / 2); g.translate(a * MM, 0, 0); const t = g.index ? g.toNonIndexed() : g; lisser(t, R * MM); return maille(t, m, true); };
+  return fond > x0 + 0.5 ? S.group(bout(x0, x1, true), T([[x0 + 0.02, 0], [x0 + 0.02, ri], [fond, ri], [fond, 0]], m, { seg: 40 })) : bout(x0, x1, true);
 }
 /** Normales radiales sur les facettes cylindriques (méplats et bouts laissés plats). */
-function lisser(g) {
+function lisser(g, R) {
   const p = g.attributes.position, n = g.attributes.normal;
-  for (let i = 0; i < p.count; i++) { const y = p.getY(i), z = p.getZ(i), r = Math.hypot(y, z) || 1, d = (n.getY(i) * y + n.getZ(i) * z) / r; if (Math.abs(n.getX(i)) < 0.5 && Math.abs(d) > 0.996) n.setXYZ(i, 0, (Math.sign(d) * y) / r, (Math.sign(d) * z) / r); }
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i), z = p.getZ(i), r = Math.hypot(y, z) || 1, d = (n.getY(i) * y + n.getZ(i) * z) / r; if (Math.abs(n.getX(i)) < 0.5 && Math.abs(d) > 0.996 && (d < 0 || r > R * 0.999)) n.setXYZ(i, 0, (Math.sign(d) * y) / r, (Math.sign(d) * z) / r); }
 }
 /** Contre-écrou de broche. */
 function contreEcrou(q) {
@@ -344,8 +348,8 @@ function boitier(q) {
     int = [[a, ri], [t - 109, ri], [t - 98, 21], [t - 64, 21], [t - 44, 27], [t - 8, 27], [t, 29.5]];
     trs.push(...tous(6, (u) => tr(t - 104, u, 4.6, R - 2), PI / 6), ...tous(4, (u) => tr(q.xpin, u, 4.3, 26), 0), ...tous(4, (u) => tr(t - 88, u, 3, 26), PI / 4));
   } else if (q.fam === 'N') trs.push(...tous(6, (u) => tr(q.xpin, u, 5.2, R), PI / 2));
-  else trs.push(...tous(4, (u) => tr(q.xpin, u, 4.2, R), 0), ...tous(4, (u) => tr(t - 38, u, 4, R), PI / 4));
-  return fondre(graver(PC(ext, int, trs, m, { seg: 40 }), a, t, ri + 1.5, m));
+  else trs.push(...tous(4, (u) => tr(q.xpin, u, 4.2, R), 0), ...tous(4, (u) => tr(t - 38, u, 4, R)), ...lat.flatMap((u) => [tr(t - 60, u, 4.2, R), tr(t - 76, u, 2.4, R)])); // P007 : trous en file sur la face de la tige et sur celle des cliquets
+  return fondre(graver(PC(ext, int, trs, m, { seg: 40 }), a, t, ri + 1.5, m), q.evase ? null : aretesTrous(trs, R * MM, 'acier', { l: 0.0009, x0: a * MM, x1: t * MM }));
 }
 /** Contours du cliquet : pied dans la collerette, rampe, épaule de verrouillage (face vers le haut), col, bec. */
 function contourCliquet(q) {
@@ -355,7 +359,7 @@ function contourCliquet(q) {
     [bas, pi + 2, 1.5], [bas, re, 2], [bas + 5, re + 2, 1.5], [bas + 11, re + 0.6, 1.5], [bas + 13, re - 4.5, 2], [f + 8, re - 4, 3], // talon
     [X - 14 - d, rl - 1.5, 2.5], [X - 9, rl, 2], [X + 8, rl, 1.2], [X + 9 + d * 0.4, Rs - 7.3, 2.5], // rampe et épaule
     [X + 47, Rs - 7.3, 5], [X + 56, re - 2.5, 3], [X + 60, rn, 1.6], [X + 68, rn, 1.4], [X + 69, pi + 6, 2], [X + 58, pi + 2, 4], // col et bec
-    [X + 36, pi - 0.5, 4], [X + 8, pi - 0.5, 4], [f + 2, pi - 1, 4],
+    [X + 36, pi - 0.5, 4], [X + 13, pi - 0.5, 4], [X + 2, pi + 6.5, 4], [X - 9, pi + 6.5, 4], [X - 19, pi - 0.5, 4], [f + 3, pi - 1, 4], // dos en S qui suit la rampe (P007, repère 7)
   ]);
 }
 
@@ -389,7 +393,7 @@ function etiquette(l, h, ug) {
 
 // ------------------------------------------------------------------ assemblage d'une tête
 function tete(api, q) {
-  const { x, R, o, mats: mm, ug, fam } = q, E = eclate(api);
+  const { x, R, o, mats: mm, ug, fam } = q, E = eclate(api, q.tourne);
   // rangée du haut du dessin (boîtier → corps inférieur) et rangée du bas (contre-écrou → chapeau) ; ordre du dessin
   let nh = 1000, na = 1000;
   const h = (ref, ob, op = {}) => { E.part(ref, ob, { rang: 'H', ordre: nh--, ...op }); return ob; };
@@ -499,8 +503,8 @@ const xB = { c: 168, h: 33, v: 21, s: 55, n: 25, b: 50, r: 18, m: 26, f: 50, t: 
 const Pd = { fam: 'P', evase: true, bille: 15.87, bague: [20.6, 14.6, 15], rep: 51, rl: 52 };
 
 export default {
-  P007: (api) => tete(api, conf(B, { ...surf, clap: '16', rondV: '17', but: '18', log: '19', vert: '20', roul: '21', ecr: '22', chap: '23', surete: '24' }, xB, { mats: { ecrou: 'inox' } })),
-  P019: (api) => tete(api, conf(N, { ...surf, deuxBoulons: true, clap: '16', rondV: '17', but: '18', log: '19', sus: '20', vert: '21', rondR: '22', roul: '23', ecr: '24', chap: '25', surete: '26' }, xN, { vis2: true })),
+  P007: (api) => tete(api, conf(B, { ...surf, clap: '16', rondV: '17', but: '18', log: '19', vert: '20', roul: '21', ecr: '22', chap: '23', surete: '24' }, xB, { tourne: 0.58, mats: { ecrou: 'inox' } })),
+  P019: (api) => tete(api, conf(N, { ...surf, clap: '16', rondV: '17', but: '18', log: '19', sus: '20', vert: '21', rondR: '22', roul: '23', ecr: '24', chap: '25', surete: '26' }, xN, { vis2: true })),
   P035: (api) => tete(api, conf(H, { ...surf, clap: '16', rondV: '17', but: '18', log: '19', sus: '20', vert: '21', rondR: '22', roul: '23', ecr: '24', chap: '25', surete: '26' }, xH, { evase: true, mats: { rondR: 'noir' } })),
   P050: (api) => tete(api, conf(H, { ...commun, med: '9', epaul: '10', bille: '27', bague: '12', inf: '13', nut: '14', broche: '15', clap: '16', con: '17', rondV: '18', but: '19', log: '20', sus: '21', vert: '22', rondR: '23', roul: '24', ecr: '25', chap: '26', adapt: '28' }, xP, { ...Pd, mats: { corps: 'olive', rondR: 'zingueJaune', ecrou: 'acierFonce' } })),
   P065: (api) => tete(api, conf(B, { ...commun, boulon2: '9', j1: '10', j2: '11', med: '12', epaul: '13', bille: '14', bague: '15', inf: '16', nut: '17', broche: '18', clap: '19', rondV: '20', but: '21', log: '22', vert: '23', roul: '24', ecr: '25', chap: '26', surete: '27', protege: '28' },

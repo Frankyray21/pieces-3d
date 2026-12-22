@@ -11,7 +11,7 @@ import { prise } from '../_commun/raccords.js';
 import { POSE, SOL, duMat, duChariot, dirMat, priseMat, priseChariot, priseFixe, mMat, fixe, surTableFermee, dirTableFermee } from './pose.js';
 import { PIED20, tete20, offset20 } from './pied.js';
 import { orifice, pression, retour, versArriere } from './bancs.js';
-import { mener, faisceau, spirale, ruban, te, bouchon, departBoyaux, sangle } from './gaines.js';
+import { mener, faisceau, spirale, ruban, te, bouchon, departBoyaux, sangle, habillage } from './gaines.js';
 
 /** Étiquette d'un boyau, lue par l'outil « Circuits » : circuit commun à l'aller et au retour, nom, départ, arrivée. */
 export const etiquette = (g, id, nom, de, a) => { const m = g.children[0]; Object.assign(m.userData, { circuit: id, circuitLabel: nom, circuitFrom: de, circuitTo: a }); return g; };
@@ -75,11 +75,11 @@ export const DECAL = 0.1;      // coffrets écartés des leviers, comme sur la p
 const R = 0.0095;
 // Gros boyau d'air (photos 3, 10 et 12) : il monte de la vanne le long de la jambe avant du toit, où il est sanglé, passe
 // au-dessus du châssis, se couche contre le faisceau du mât, puis pend en large U jusqu'à la tête, bien au-dessus du sol.
-const AIR = [[0.445, 1.06, -0.8], [0.475, 1.2, -0.72], [0.53, 1.36, -0.585], [0.57, 1.5, -0.515], [0.605, 1.65, -0.505], [0.665, 1.79, -0.54], [0.775, 1.87, -0.61], [0.905, 1.83, -0.7], [1.02, 1.7, -0.78], [1.13, 1.545, -0.84], [1.27, 1.4, -0.875], [1.44, 1.265, -0.89], [1.63, 1.18, -0.87], [1.83, 1.16, -0.8], [2.02, 1.225, -0.69], [2.18, 1.37, -0.53], [2.265, 1.545, -0.36]];
+const AIR = [[0.445, 1.06, -0.8], [0.475, 1.2, -0.72], [0.53, 1.36, -0.585], [0.57, 1.5, -0.515], [0.605, 1.65, -0.505], [0.665, 1.79, -0.54], [0.775, 1.87, -0.61], [0.905, 1.83, -0.7], [1.02, 1.7, -0.78], [1.13, 1.545, -0.84], [1.27, 1.4, -0.875], [1.44, 1.265, -0.89], [1.63, 1.18, -0.87], [1.83, 1.19, -0.8], [2.02, 1.285, -0.69], [2.17, 1.46, -0.53], [2.245, 1.665, -0.36]];
 export function boyauxPhotos() {
   const g = G();
   // --- faisceau A : banc de forage (et tables) → derrière la pompe, par-dessus les rails, → mât
-  const cheminA = [[-0.36, 0.925, 0.165], [-0.2, 0.92, 0.24], [-0.07, 0.91, 0.36], [0.09, 0.908, 0.425], [0.3, 0.908, 0.4], [0.45, 0.908, 0.24], [0.53, 0.93, 0.05], [0.57, 0.985, -0.09], [0.587, 1.075, -0.21], [0.655, 1.2, -0.33], [0.755, 1.255, -0.46], [0.81, 1.275, -0.61], [0.88, 1.31, -0.75], [1.0, 1.36, -0.82], [1.2, 1.4, -0.78], [1.37, 1.44, -0.66]];
+  const cheminA = [[-0.36, 0.925, 0.165], [-0.2, 0.92, 0.24], [-0.07, 0.91, 0.36], [0.09, 0.908, 0.425], [0.3, 0.908, 0.4], [0.45, 0.908, 0.24], [0.53, 0.93, 0.05], [0.57, 0.985, -0.09], [0.587, 1.075, -0.21], [0.655, 1.218, -0.33], [0.755, 1.262, -0.46], [0.81, 1.275, -0.61], [0.88, 1.31, -0.75], [1.0, 1.36, -0.82], [1.2, 1.4, -0.78], [1.37, 1.44, -0.66]];
   const lignes = [];      // [orifice du banc, départ, arrivée, passages près du mât, sorte]
   const con = (x, z, dessus) => priseMat([x, 1.985 + (dessus ? 0.0065 : -0.0065), z], [0, dessus ? 1 : -1, 0]);
   const TROUS = [[-0.045, -0.4], [-0.045, -0.47], [-0.09, -0.4], [-0.09, -0.47]];
@@ -160,7 +160,9 @@ export function boyauxPhotos() {
   // --- gros boyau d'air : clapet de la vanne d'air principale → joint tournant de la tête ; parcours : AIR
   const sw = priseChariot([0.522, 2.035, -0.11], [0, 0, -1]);
   const nip = T(S.cyl(0.021, 0.06, 'zinc', { seg: 18 }), [0, 0.03, 0]), gn = G(nip); gn.position.copy(duChariot([0.522, 2.035, -0.058])); gn.quaternion.setFromUnitVectors(v3([0, 1, 0]), dirMat([0, 0, -1]));
-  g.add(gn, etiquette(mener(priseFixe([0.425, 0.905, -0.716], [0, 0, -1]), sw, 0.027, AIR, { sorte: 'noir', versA: [0.15, 1, 0], droit: 3.4, radial: 18, tenue: 0.12, onde: 0 }), 'air-forage', 'Air de forage', 'Clapet de la vanne d\'air principale', 'Raccord tournant de la tête'));
+  const air = etiquette(mener(priseFixe([0.425, 0.905, -0.716], [0, 0, -1]), sw, 0.027, AIR, { sorte: 'noir', versA: [0.15, 1, 0], droit: 3.4, radial: 18, tenue: 0.12, onde: 0 }), 'air-forage', 'Air de forage', 'Clapet de la vanne d\'air principale', 'Raccord tournant de la tête');
+  // photo 12 : enrubanné là où il frotte (jambe du toit, faisceau, sortie de la tête), colliers à vis derrière les douilles
+  g.add(gn, air, habillage(air, 0.027, { rubans: [[0.4, 0.58], [1.24, 1.5], [-0.42, -0.24]], colliers: [0.135, 1.22, 1.52, -0.135] }));
   g.add(sangle(AIR[3], [0.2, 1, 0.1], 0.027, [0.535, 1.5, -0.462]), sangle(AIR[10], [1, -0.9, -0.15], 0.027, [1.25, 1.43, -0.78]));
   return g;
 }

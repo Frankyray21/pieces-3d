@@ -24,19 +24,19 @@
     ],
     [
       "Ouvertures",
-      "Fourche et 12 pans à la grandeur nominale, avec le jeu de la fourche du modèle d'origine (+0,4 %)"
+      "Fourche et 12 pans à la grandeur nominale, avec un jeu de +0,4 %"
     ],
     [
       "Manche",
-      "Section non publiée : calculée pour que la masse (acier, 7,85 g/cm³) égale le poids publié"
+      "Section non publiée : calculée pour que la masse (acier, 7,85 g/cm³) égale le poids publié, soit 8,3 × 3,5 mm (1/4 po) à 22 × 9,3 mm (1 1/4 po) ; gouttière peu profonde, fondue aux deux bouts, sur les deux faces et rapport épaisseur sur largeur de 0,42 supposés"
     ],
     [
       "Modèle 3D",
-      "Clé mixte de Poly Haven (CC0, auteur BKS), une clé de 1 po déformée par zones pour chaque grandeur"
+      "Refait à neuf par Opus 5.6 d'après le tableau de la page P001 : chaque grandeur a sa propre forme, calculée de ses cotes ; fourche tournée de 15°, cols et congés supposés"
     ],
     [
-      "Textures",
-      "Acier usé et rayé de Poly Haven (CC0) ; aucun marquage : la grandeur n'est pas frappée sur le manche"
+      "Fini",
+      "Chrome miroir (donnée du fabricant), à peine rayé, un peu terni au fond de l'œil et de la fourche ; aucun marquage : la grandeur n'est pas frappée sur le manche, aucune source ne la montre"
     ]
   ],
   "weights": [
@@ -116,7 +116,7 @@
       "sheets": [
         "P001"
       ],
-      "note": "Seize clés mixtes posées à plat, bouts des fourches alignés, de la plus petite à la plus grande. Chaque grandeur est ajustée aux cotes publiées par Gray Tools : longueur hors tout, largeur et épaisseur de la tête à fourche, largeur et épaisseur de l'œil ; la fourche et les 12 pans sont à la grandeur nominale, l'œil est incliné de 15°. La section du manche n'est pas publiée : elle est calculée pour que la masse égale le poids du tableau. C'est la même clé de base (une 1 po de Poly Haven, CC0) déformée par zones : le profil du manche et le marquage propres à chaque grandeur ne sont pas reproduits. Numéros de pièce : numéros de catalogue Gray Tools.",
+      "note": "Seize clés mixtes posées à plat, bouts des fourches alignés, de la plus petite à la plus grande. Chaque grandeur est ajustée aux cotes publiées par Gray Tools : longueur hors tout, largeur et épaisseur de la tête à fourche, largeur et épaisseur de l'œil ; la fourche et les 12 pans sont à la grandeur nominale, l'œil est incliné de 15°. La section du manche n'est pas publiée : elle est calculée pour que la masse égale le poids du tableau. Forme de chaque clé calculée de ses propres cotes ; supposés : l'angle de 15° de la fourche, les cols, les congés et la gouttière du manche. Aucun marquage n'est montré, faute de source. La page P001 décrit encore, dans « Manche (calculé) », « Méthode » et « Limites », le modèle précédent. Numéros de pièce : numéros de catalogue Gray Tools.",
       "parts": [
         [
           "1",
@@ -124,7 +124,7 @@
           1,
           "Clé mixte de 1/4 po — 5 po de long, tête à fourche 0,6 × 0,17 po, œil 0,42 × 0,23 po, 0,06 lb",
           {
-            "note": "Cotes et poids publiés ; manche calculé sur le poids : 7,3 × 3,1 mm."
+            "note": "Cotes et poids publiés ; manche calculé sur le poids : 8,3 × 3,5 mm."
           }
         ],
         [
@@ -133,7 +133,7 @@
           1,
           "Clé mixte de 5/16 po — 5,5 po de long, tête à fourche 0,7 × 0,18 po, œil 0,54 × 0,25 po, 0,06 lb",
           {
-            "note": "Cotes et poids publiés ; manche calculé sur le poids : 6 × 2,6 mm. Poids publié identique à celui de la 1/4 po (0,06 lb, arrondi au centième de livre) : le manche calculé sort plus fin que celui de la 1/4 po."
+            "note": "Cotes et poids publiés ; manche calculé sur le poids : 7,2 × 3 mm. Poids publié identique à celui de la 1/4 po (0,06 lb, arrondi au centième de livre) : le manche calculé sort plus fin que celui de la 1/4 po."
           }
         ],
         [
@@ -142,7 +142,7 @@
           1,
           "Clé mixte de 3/8 po — 6 po de long, tête à fourche 0,79 × 0,2 po, œil 0,59 × 0,3 po, 0,08 lb",
           {
-            "note": "Cotes et poids publiés ; manche calculé sur le poids : 6,5 × 2,8 mm."
+            "note": "Cotes et poids publiés ; manche calculé sur le poids : 7,9 × 3,3 mm."
           }
         ],
         [
@@ -151,7 +151,7 @@
           1,
           "Clé mixte de 7/16 po — 6,5 po de long, tête à fourche 0,92 × 0,23 po, œil 0,69 × 0,33 po, 0,12 lb",
           {
-            "note": "Cotes et poids publiés ; manche calculé sur le poids : 7,7 × 3,3 mm."
+            "note": "Cotes et poids publiés ; manche calculé sur le poids : 9,4 × 3,9 mm."
           }
         ],
         [
@@ -160,7 +160,7 @@
           1,
           "Clé mixte de 1/2 po — 7 po de long, tête à fourche 1,09 × 0,25 po, œil 0,76 × 0,36 po, 0,16 lb",
           {
-            "note": "Cotes et poids publiés ; manche calculé sur le poids : 8,4 × 3,6 mm."
+            "note": "Cotes et poids publiés ; manche calculé sur le poids : 10,3 × 4,3 mm."
           }
         ],
         [
@@ -169,7 +169,7 @@
           1,
           "Clé mixte de 9/16 po — 7,5 po de long, tête à fourche 1,2 × 0,28 po, œil 0,84 × 0,35 po, 0,21 lb",
           {
-            "note": "Cotes et poids publiés ; manche calculé sur le poids : 9,5 × 4 mm. Épaisseur d'œil publiée (0,35 po) inférieure à celle de la 1/2 po (0,36 po) : reprise telle quelle."
+            "note": "Cotes et poids publiés ; manche calculé sur le poids : 11,6 × 4,9 mm. Épaisseur d'œil publiée (0,35 po) inférieure à celle de la 1/2 po (0,36 po) : reprise telle quelle."
           }
         ],
         [
@@ -178,7 +178,7 @@
           1,
           "Clé mixte de 5/8 po — 8,06 po de long, tête à fourche 1,32 × 0,29 po, œil 0,93 × 0,41 po, 0,25 lb",
           {
-            "note": "Cotes et poids publiés ; manche calculé sur le poids : 9,4 × 4 mm."
+            "note": "Cotes et poids publiés ; manche calculé sur le poids : 11,8 × 5 mm."
           }
         ],
         [
@@ -187,7 +187,7 @@
           1,
           "Clé mixte de 11/16 po — 8,87 po de long, tête à fourche 1,45 × 0,31 po, œil 1,03 × 0,42 po, 0,33 lb",
           {
-            "note": "Cotes et poids publiés ; manche calculé sur le poids : 10,5 × 4,5 mm."
+            "note": "Cotes et poids publiés ; manche calculé sur le poids : 13,1 × 5,5 mm."
           }
         ],
         [
@@ -196,7 +196,7 @@
           1,
           "Clé mixte de 3/4 po — 9,75 po de long, tête à fourche 1,57 × 0,33 po, œil 1,09 × 0,45 po, 0,41 lb",
           {
-            "note": "Cotes et poids publiés ; manche calculé sur le poids : 11,3 × 4,8 mm."
+            "note": "Cotes et poids publiés ; manche calculé sur le poids : 14,1 × 5,9 mm."
           }
         ],
         [
@@ -205,7 +205,7 @@
           1,
           "Clé mixte de 13/16 po — 10,62 po de long, tête à fourche 1,68 × 0,35 po, œil 1,19 × 0,46 po, 0,56 lb",
           {
-            "note": "Cotes et poids publiés ; manche calculé sur le poids : 13,4 × 5,7 mm."
+            "note": "Cotes et poids publiés ; manche calculé sur le poids : 16,4 × 6,9 mm."
           }
         ],
         [
@@ -214,7 +214,7 @@
           1,
           "Clé mixte de 7/8 po — 11,5 po de long, tête à fourche 1,79 × 0,38 po, œil 1,31 × 0,48 po, 0,67 lb",
           {
-            "note": "Cotes et poids publiés ; manche calculé sur le poids : 13,7 × 5,8 mm."
+            "note": "Cotes et poids publiés ; manche calculé sur le poids : 17 × 7,1 mm."
           }
         ],
         [
@@ -223,7 +223,7 @@
           1,
           "Clé mixte de 15/16 po — 12,37 po de long, tête à fourche 1,9 × 0,41 po, œil 1,39 × 0,51 po, 0,75 lb",
           {
-            "note": "Cotes et poids publiés ; manche calculé sur le poids : 13,2 × 5,7 mm."
+            "note": "Cotes et poids publiés ; manche calculé sur le poids : 16,9 × 7,1 mm."
           }
         ],
         [
@@ -232,7 +232,7 @@
           1,
           "Clé mixte de 1 po — 13,25 po de long, tête à fourche 2,01 × 0,44 po, œil 1,5 × 0,55 po, 0,92 lb",
           {
-            "note": "Cotes et poids publiés ; manche calculé sur le poids : 14,1 × 6 mm."
+            "note": "Cotes et poids publiés ; manche calculé sur le poids : 18,1 × 7,6 mm."
           }
         ],
         [
@@ -241,7 +241,7 @@
           1,
           "Clé mixte de 1 1/16 po — 14,12 po de long, tête à fourche 2,14 × 0,47 po, œil 1,61 × 0,58 po, 1,14 lb",
           {
-            "note": "Cotes et poids publiés ; manche calculé sur le poids : 15,4 × 6,6 mm."
+            "note": "Cotes et poids publiés ; manche calculé sur le poids : 19,6 × 8,2 mm."
           }
         ],
         [
@@ -250,7 +250,7 @@
           1,
           "Clé mixte de 1 1/8 po — 15,37 po de long, tête à fourche 2,26 × 0,5 po, œil 1,69 × 0,61 po, 1,23 lb",
           {
-            "note": "Cotes et poids publiés ; manche calculé sur le poids : 14,3 × 6,1 mm."
+            "note": "Cotes et poids publiés ; manche calculé sur le poids : 18,8 × 7,9 mm."
           }
         ],
         [
@@ -259,7 +259,7 @@
           1,
           "Clé mixte de 1 1/4 po — 16,75 po de long, tête à fourche 2,51 × 0,48 po, œil 1,86 × 0,7 po, 1,7 lb",
           {
-            "note": "Cotes et poids publiés ; manche calculé sur le poids : 17,5 × 7,5 mm. Épaisseur de tête à fourche publiée (0,48 po) inférieure à celle de la 1 1/8 po (0,50 po) : reprise telle quelle."
+            "note": "Cotes et poids publiés ; manche calculé sur le poids : 22 × 9,3 mm. Épaisseur de tête à fourche publiée (0,48 po) inférieure à celle de la 1 1/8 po (0,50 po) : reprise telle quelle."
           }
         ]
       ]

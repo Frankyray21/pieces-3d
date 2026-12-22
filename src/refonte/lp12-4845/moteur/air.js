@@ -42,9 +42,10 @@ function prefiltre() {
     collierT([-1.95, 1.846, Z], [0, 1, 0], 0.0738, { w: 0.02, a: -1.9 }));
   // Tôle perforée et bande « turbo II » : une seule image enroulée, deux fois le même mot autour du tambour.
   const t = ronde('turbo2', 0.1058, 0.112, 2 * PI, (c, W, H) => {
-    c.fillStyle = '#232427'; c.fillRect(0, 0, W, H);
-    const d = W / 74, hy = H * 0.56; c.fillStyle = '#060607';
-    for (let j = 0; j * d * 0.866 < hy; j++) for (let i = 0; i <= 74; i++) { c.beginPath(); c.arc((i + (j % 2) / 2) * d, d * 0.6 + j * d * 0.866, d * 0.37, 0, 7); c.fill(); }
+    c.fillStyle = '#55585d'; c.fillRect(0, 0, W, H);
+    // Tôle perforée : trous de 9 mm en quinconce, larges assez pour se lire de loin (photo).
+    const d = W / 58, hy = H * 0.56; c.fillStyle = '#040405';
+    for (let j = 0; j * d * 0.866 < hy; j++) for (let i = 0; i <= 58; i++) { c.beginPath(); c.arc((i + (j % 2) / 2) * d, d * 0.6 + j * d * 0.866, d * 0.4, 0, 7); c.fill(); }
     c.fillStyle = '#17181a'; c.fillRect(0, hy, W, H - hy); c.fillStyle = '#ece8dc'; c.textAlign = 'center';
     for (const u of [0.25, 0.75]) { c.save(); c.translate(W * u, H * 0.93); c.rotate(-0.05); c.transform(1, 0, -0.18, 1, 0, 0); c.font = `900 ${H * 0.4}px Arial Black, Arial, sans-serif`; c.fillText('turbo', -H * 0.12, 0); c.font = `900 ${H * 0.4}px Georgia, serif`; c.fillText('II', H * 0.72, 0); c.restore(); c.font = `700 ${H * 0.045}px Arial`; c.fillText('PRECLEANER', W * u - H * 0.35, H * 0.62); c.fillText('MADE IN USA', W * u + H * 0.62, H * 0.62); }
   }, { seg: 56, px: 2400 });
@@ -82,8 +83,9 @@ export function P225(api) {
   et.position.set(xi, Y + 0.128, Z); et.rotation.y = PI + 0.15; ind.add(et);
   part('8', ind, [0.05, 0.26, 0]);
   // Durite à bosse, réduction conique, tuyau en S vers le compresseur, coude de caoutchouc.
-  // Manchette annelée (photo du compartiment) : quatre plis entre deux portées lisses, un collier à chaque bout.
-  part('4', dresse(S.lathe([[0.044, 0], [0.0565, 0], [0.0565, 0.034], ...[0, 1, 2, 3].flatMap((i) => [[0.0572, 0.036 + i * 0.0165], [0.0655, 0.0405 + i * 0.0165], [0.0655, 0.0455 + i * 0.0165], [0.0572, 0.05 + i * 0.0165]]), [0.0565, 0.104], [0.0565, 0.135], [0.044, 0.135]], 'rubber', { seg: 32 }), gommeAir(), [-1.79, Y, Z], [1, 0, 0]), [0.12, 0, 0]);
+  // Manchette à gradins (photo du compartiment) : portée lisse, deux larges bourrelets plats, portée lisse ; un collier à chaque bout.
+  const grad = (y0, y1, R) => [[0.0568, y0], [R - 0.0015, y0 + 0.0035], [R, y0 + 0.006], [R, y1 - 0.006], [R - 0.0015, y1 - 0.0035], [0.0568, y1]];
+  part('4', dresse(S.lathe([[0.044, 0], [0.0565, 0], [0.0565, 0.028], ...grad(0.031, 0.062, 0.0675), ...grad(0.066, 0.1, 0.0635), [0.0565, 0.103], [0.0565, 0.135], [0.044, 0.135]], 'rubber', { seg: 40 }), gommeAir(), [-1.79, Y, Z], [1, 0, 0]), [0.12, 0, 0]);
   serie(api, '6', [collierT([-1.776, Y, Z], [1, 0, 0], 0.0572, { a: 2.6 }), collierT([-1.669, Y, Z], [1, 0, 0], 0.0572, { a: 2.6 })], (i) => [0.08 + i * 0.09, 0.08, -0.05]);
   const axe = chemin([[-1.69, Y, Z], [-1.545, 1.648, Z], [-1.553, 1.645, -0.55], [-1.545, 1.642, -0.485], [-1.5, 1.636, -0.42], [-1.4985, 1.635, -0.345]], 0.075, 0.016);
   part('3', manchon(axe, (s) => (s < 0.045 ? 0.0525 : s < 0.095 ? 0.0525 - ((s - 0.045) / 0.05) * 0.011 : 0.0415), gommeAir(), { radial: 24 }), [0.26, 0, -0.03]);

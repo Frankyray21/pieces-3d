@@ -33,6 +33,37 @@ l'entrepreneur ; numéro d'unité omis ; extincteur et bonbonnes des photos omis
 pupitre montré sur P09 seulement ; baie remplie de tiges.
 Les batteries, sans repère à la nomenclature, sont montrées sans étiquette derrière leur porte.
 
+## Ronde 2 (matières et finitions, `matieres.js`)
+
+- **Vérifié sur photo** : creux des patins remplis de boue pâle, arêtes polies, cadre sombre sous un voile de boue, rouille en
+  points ; gros manchon de l'ombilical et trois descentes du bras en gaine spiralée ; douilles serties lisses et zinc terni ;
+  rosace sombre avec ventilateur et trois pastilles ; niche du poste avec jauge et interrupteur à manette rouge.
+- **Supposé** : cotes de la niche et de l'interrupteur (absent de la nomenclature), longueur de la lèvre des patins, pas moyen des
+  gaines (72 et 85 mm), place exacte des dépôts. Saleté volontairement plus légère que sur les photos (machine neuve).
+- **Document contre photo** : le dessus rouge du panneau d'alimentation est le couvercle de la vue d'ensemble (P28, 43,
+  « COVER, MAIN POWER PANEL ») ; un bord orangé se voit au-dessus de l'armoire inox. Il reste rouge.
+- **Outil « Circuits »** : seuls les lots nommés par la liste P25 sont étiquetés, 34 (fonctions lues sur la plaque des leviers,
+  ordre des sections supposé) et 36 (ombilical). Module, chenilles et stabilisateurs : tracés supposés, sans étiquette.
+
+### Tour 2
+
+- **Vérifié sur photo** : boue séchée en épaisseur sur le dos du capot, le longeron et les patins du bas ; moyeu de réducteur moulé
+  gris clair avec son inscription en cercle ; galets gris sous le longeron ; marchepied en dents de scie ; gaine en bande épaisse à
+  joint creux, bouts coupés net ; pince encrassée de graisse ; grilles perforées bordées de métal plein ; passages de fourches à lèvre.
+- **Supposé** : relief exact de la boue (tiré d'un bruit fixe), pas irrégulier des gaines (± 17 %), épaisseur des flasques de la pince
+  (17,5 mm), diamètre des lèvres roulées (13 à 17 mm), boucle à cliquet de la sangle, balancement de chaque boyau de la boucle du bras.
+
+### Tour 3
+
+- Les plaques à bord franc du tour 2 sont retirées : voiles continus, sans seuil. Dépôt au bas des tôles et dans les angles, filet de
+  crasse et coulures fines sous les rebords, arêtes de la cassette à peine frottées. **Écart voulu** : bien plus propre que les
+  photos (machine presque neuve, demande du client).
+- Gaines noires unies, poussière grise plus claire dessus. Longeron noir, capot voilé, chaîne brunie, patins gris polis aux arêtes,
+  moyeu clair ; la boue en relief garde sa forme, son bord mince prend la teinte du capot.
+- Pince : graisse sombre autour des trois axes de la mâchoire seulement.
+- **Supposé** : ganse, barre et crochet plat au bout de la sangle (la nomenclature ne donne que la sangle) ; cordons des bouchons
+  (noirs, 7 mm ; ce ne sont pas des boyaux, l'audit ne les compte pas) ; intensité de tous les dépôts.
+
 ## Circuit hydraulique (`circuit.js`)
 
 Le manuel ne donne que la nomenclature du schéma (P25), sans plan de tuyauterie. Chaque ligne va d'un orifice à l'autre ;

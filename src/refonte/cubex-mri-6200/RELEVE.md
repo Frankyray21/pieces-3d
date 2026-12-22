@@ -48,6 +48,18 @@ Repère : X vers le mât, Y vers le haut, Z positif à droite (réservoir de lub
 - **Boyaux** : grosseurs de 17 à 48 mm au lieu de 14 et 18 mm presque partout ; ruban spiralé lisse sur le faisceau. Le nombre reste celui des
   orifices connus (48 boyaux) : l'avant droit du pont reste donc plus dégagé que sur la photo 5 de la 2819.
 
+## Tour 3 (22 décembre 2026)
+
+- **Chenilles** : patins, maillons, axes et bagues jaunes, le reste noir, comme sur F03, F04, F05 et F06 du manuel P15125-MRI et sur la 5200 de type
+  (mêmes pièces). Le brun-gris d'avant venait des photos d'une machine usée ; l'unité 2819 le garde.
+- **Panneaux de la nacelle** : tôle perforée gris clair dans un cadre rouge, même décision que pour la 5200 (F03 et F04).
+- **Boyaux de tête** : rotation en 1/2 po (23 mm), avance en 3/8 po (18 mm), air de 48 mm ; une seule courbe chacun, sanglés à la sortie de la platine.
+- **Air** : deux colliers à garniture sur la plaque, puis une chaise soudée sur la traverse haute du cadre avant (forme supposée) ; il passe hors du
+  faisceau jusqu'à l'anneau de la platine 23. Le collier supposé du flanc du mât est retiré.
+- **Bas du mât** : retenue bridée à la poutre gauche ; centrage et bas de l'appui sanglés au fût du vérin d'appui. Colliers et chemins supposés.
+- **Stabilisateurs avant** : le boyau du bas suit celui du haut par-dessus la chenille et tombe derrière le fût, en dehors du plan de la chenille, sur un coude.
+- **Chrome** (`chrome.js`) : les tiges portent leur propre décor de reflets ; le studio presque uni du site les rendait gris mat.
+
 ## Laissé sans boyau
 
 - Vérin de fermeture des tables (orifices 20) et vérin de centrage gauche (8) : raccordement absent du manuel. Orifices libres bouchonnés.

@@ -59,6 +59,8 @@ export const M = {
   get tolePercee() { return matiere('tolePercee', { color: 0xa4a8ab, metalness: 0.55, roughness: 0.52 }, 'galva'); },
   // Panneaux du panier de la machine de type : gris clair peint (dessins F03 et F04).
   get grisPanier() { return matiere('grisPanier', { color: 0xc3c6c8, metalness: 0, roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.4 }, 'paint'); },
+  // Intérieur des tubes ouverts : sombre ; l'émission très faible le garde hors de la patine.
+  get fondTube() { return matiere('fond-tube', { color: 0x1d1311, metalness: 0, roughness: 1, emissive: new THREE.Color(0x040202), emissiveIntensity: 1 }, 'cast', { env: 0.3 }); },
   get nylon() { return matiere('nylonGris', { color: 0x4a4d50, metalness: 0, roughness: 0.55 }, 'plastic'); },
 };
 
@@ -203,7 +205,12 @@ export function visDir(pts, dir, d = 0.0127, m = 'zinc', len) {
   const g = geoDe(S.boltSet([[0, 0, 0]], d, len ?? d * 1.4, m));
   return G(pts.map((p) => { const o = new THREE.Mesh(g, mat(m)); versAxe(p, dir).decompose(o.position, o.quaternion, o.scale); return o; }));
 }
-export const tourne = (profil, m, axis = 'y', pos, seg = 32) => S.lathe(profil, m, { axis, seg, pos });
+/** Profil fermé (ou fermé par l'axe) parcouru dans le sens qui met la peau dehors ; un profil ouvert garde le sien. */
+const versDehors = (p) => {
+  const [a, z] = [p[0], p.at(-1)], ferme = Math.hypot(a[0] - z[0], a[1] - z[1]) < 1e-6 || (a[0] < 1e-6 && z[0] < 1e-6);
+  return ferme && p.reduce((s, [r, y], i) => { const [r2, y2] = p[(i + 1) % p.length]; return s + r * y2 - r2 * y; }, 0) < 0 ? [...p].reverse() : p;
+};
+export const tourne = (profil, m, axis = 'y', pos, seg = 32) => S.lathe(versDehors(profil), m, { axis, seg, pos });
 
 // ---------------------------------------------------------------- boyaux
 /** Embout serti (écrou six-pans, collet, douille) le long de +Y, vers le boyau. */

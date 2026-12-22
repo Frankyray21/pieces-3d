@@ -113,6 +113,8 @@ export function ratelier() {
   const m = C.bati, xa = RES.x0 + 0.03, xb = RES.x0 + 0.36, y0 = RES.y1 + 0.002, y1 = y0 + 0.31, za = -0.4, zb = 0.36, g = G();
   for (const z of [za, zb]) g.add(tz(conge([[xa, y0, 0.004], [xb, y0, 0.004], [xb, y0 + 0.14, 0.03], [xb - 0.09, y1, 0.04], [xa, y1, 0.02]]), 0.012, m, { z, trous: [conge([[xa + 0.045, y0 + 0.05], [xb - 0.045, y0 + 0.05], [xb - 0.045, y0 + 0.135], [xb - 0.11, y1 - 0.045], [xa + 0.045, y1 - 0.045]], 0.03).reverse()], bevel: 0.002 }));
   g.add(bloc(xa, xb - 0.1, y1 - 0.012, y1, za, zb, m, 0.003), bloc(xa, xa + 0.012, y1 - 0.075, y1, za, zb, m, 0.003), bloc(xa, xa + 0.012, y0, y0 + 0.05, za, zb, m, 0.003), vis([za + 0.03, zb - 0.03].flatMap((z) => [[xa + 0.05, y0 + 0.012, z], [xb - 0.05, y0 + 0.012, z]]), 0.0127, { m: C.boulon }));
+  // Cordons d'angle entre les joues et les plats, cordon de pied sur le réservoir
+  for (const [z, s] of [[za, 1], [zb, -1]]) g.add(soud([[xa + 0.012, y1 - 0.014, z + s * 0.0085], [xb - 0.11, y1 - 0.014, z + s * 0.0085]], 0.0095, C.soudure), soud([[xa + 0.004, y1 + 0.001, z - s * 0.004], [xb - 0.1, y1 + 0.001, z - s * 0.004]], 0.0075, C.soudure), soud([[xa - 0.001, y0 + 0.055, z + s * 0.008], [xa - 0.001, y0, z + s * 0.008]], 0.008, C.soudure), soud([[xa + 0.01, y0 + 0.003, z - s * 0.0085], [xb - 0.01, y0 + 0.003, z - s * 0.0085]], 0.0105, C.soudure));
   g.add(bloc(xa + 0.05, xb - 0.05, y0, y0 + 0.035, za + 0.04, zb - 0.04, C.noir, 0.004));
   for (let k = 0; k < 8; k++) {
     const z = za + 0.12 + k * 0.066, a = 0.32 + 0.06 * Math.sin(k * 2.3);
@@ -199,9 +201,13 @@ export const BM = { x: 0.03, z: -0.5, y0: YP + 0.06 };
 export function banqueMiseEnPlace() {
   const x = 0.31, r = C.bati, p = G(), g = G(), { y0 } = BM;
   // Portique : tôle rouge en travers du plateau, bords pliés, pieds boulonnés (photos 6, 9 à 11)
-  p.add(tx(conge([[-0.74, YP], [-0.56, YP], [-0.56, YP + 0.36, 0.05], [0.56, YP + 0.36, 0.05], [0.56, YP], [0.74, YP], [0.74, YP + 0.53, 0.02], [-0.74, YP + 0.53, 0.02]]), 0.012, r, { x }), bloc(x - 0.07, x + 0.006, YP + 0.518, YP + 0.53, -0.74, 0.74, r, 0.004));
+  p.add(tx(conge([[-0.74, YP], [-0.56, YP], [-0.56, YP + 0.36, 0.05], [0.56, YP + 0.36, 0.05], [0.56, YP], [0.74, YP], [0.74, YP + 0.53, 0.02], [-0.74, YP + 0.53, 0.02]]), 0.012, r, { x, bevel: 0.0025 }), bloc(x - 0.07, x + 0.006, YP + 0.518, YP + 0.53, -0.74, 0.74, r, 0.004));
   for (const s of CU) p.add(bloc(x - 0.07, x + 0.006, YP, YP + 0.53, s * 0.728, s * 0.74, r, 0.004), bloc(x - 0.09, x + 0.03, YP, YP + 0.012, s * 0.57, s * 0.74, r, 0.003), vis([[x - 0.06, YP + 0.012, s * 0.6], [x - 0.06, YP + 0.012, s * 0.7]], 0.0143, { m: C.boulon }));
   p.add(T(S.nut(0.06, 0.03, C.boulon, { axis: 'x' }), [x + 0.021, YP + 0.42, -0.42]));
+  // Cordons : pli du dessus, montants, pieds (tôle soudée d'un tenant, photo 5)
+  const cw = C.soudure, xs = x + 0.0065;
+  p.add(soud([[xs, YP + 0.529, -0.725], [xs, YP + 0.529, 0.725]], 0.0095, cw));
+  for (const s of CU) p.add(soud([[xs, YP + 0.02, s * 0.739], [xs, YP + 0.515, s * 0.739]], 0.0095, cw), soud([[xs + 0.003, YP + 0.0145, s * 0.575], [xs + 0.003, YP + 0.0145, s * 0.735]], 0.012, cw), soud([[x - 0.0095, YP + 0.0145, s * 0.575], [x - 0.0095, YP + 0.0145, s * 0.72]], 0.012, cw), soud([[x - 0.064, YP + 0.514, s * 0.725], [x - 0.012, YP + 0.514, s * 0.725]], 0.0095, cw));
   // Banque : huit sections noires, leviers vers l'avant, capot rouge poudreux
   const xb = BM.x + 0.08, zb = BM.z;
   g.add(bloc(xb - 0.09, xb + 0.07, YP, y0, zb - 0.1, zb + 0.1, r, 0.004), bloc(xb - 0.1, xb + 0.08, y0 + 0.42, y0 + 0.5, zb - 0.12, zb + 0.12, r, 0.006));
@@ -292,21 +298,27 @@ function spire(i, haut, long, larg, dx, zz) {
     }
     return p;
 }
-const blanc = (i) => spire(i, yh - 0.045 + (i % 3) * 0.034, 1.06, 0.255, -0.1 + 0.055 * (i % 4), (k, c, a) => zh + 0.17 - (k % 4) * 0.036 - 0.11 * c * (0.4 + 0.2 * (k % 4)) - 0.015 * Math.sin(a) * c);
+const NB = 14, RB = 0.0235;
+/** Boyau lourd : trois rangs serrés et tassés au crochet, spires inégales qui s'ouvrent en bas (photos 2 et 12). */
+const blanc = (i) => spire(i, yh - 0.05 + (i % 3) * 0.04, 1.04 + 0.05 * (i % 3), 0.25 + 0.016 * (i % 5), -0.12 + 0.052 * (i % 5), (k, c, a) => zh + 0.168 - (k % 5) * 0.037 - 0.1 * c * (0.35 + 0.22 * ((k * 3) % 4)) - 0.02 * Math.sin(a) * c);
 /** Bout libre du boyau blanc : raccord union lié à la spire la plus en dehors ; le boyau du té y arrive (photos 10 et 11). */
 const spireBout = blanc(7).map(V), pB = spireBout[10];
 export const PORT_ROULEAU = prise([pB.x + 0.035, pB.y - 0.02, pB.z - 0.03], [0.86, -0.5, -0.05]);
 export function rouleau() {
-  const g = G(), tour = (p, r, ep) => {
-    return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(V), true, 'centripetal'), 84, r, 10, true), matiereDe(ep));
+  // Tour fermé ; écrase : la gaine s'aplatit là où elle porte sur le crochet
+  const g = G(), tour = (p, r, ep, ecrase = 0) => {
+    const K = 84, J = 10, c = new THREE.CatmullRomCurve3(p.map(V), true, 'centripetal'), geo = new THREE.TubeGeometry(c, K, r, J, true), a = geo.attributes.position, o = new THREE.Vector3();
+    if (ecrase) for (let i = 0; i <= K; i++) { const t = (i % K) / K, u = Math.min(t, 1 - t), e = ecrase * Math.exp(-((u / 0.055) ** 2)); if (e < 0.01) continue; c.getPointAt(t, o); for (let j = 0; j <= J; j++) { const q = i * (J + 1) + j; a.setY(q, o.y + (a.getY(q) - o.y) * (1 - e)); a.setZ(q, o.z + (a.getZ(q) - o.z) * (1 + e * 0.45)); } }
+    if (ecrase) geo.computeVertexNormals();
+    return new THREE.Mesh(geo, matiereDe(ep));
   };
   const base = zh + 0.15;
-  // Boyau blanc de 1 1/4 po : douze tours serrés au crochet, étalés en bas ; ruban et taches d'usage
-  for (let i = 0; i < 12; i++) g.add(tour(blanc(i), 0.02, C.boyauB));
+  // Boyau blanc de 1 1/2 po : quatorze tours serrés au crochet, étalés en bas
+  for (let i = 0; i < NB; i++) g.add(tour(blanc(i), RB, C.boyauB, 0.4));
   const u = G(T(S.nut(0.046, 0.03, C.boulon), [0, -0.016, 0]), T(S.cyl(0.021, 0.09, C.acierB, { seg: 20 }), [0, -0.05, 0]), T(S.cyl(0.026, 0.03, C.acierB, { seg: 20 }), [0, -0.075, 0]));
   versAxe(PORT_ROULEAU.p, PORT_ROULEAU.d).decompose(u.position, u.quaternion, u.scale); g.add(u);
-  // Câble gris par-dessus : neuf tours plus courts
-  for (let i = 0; i < 9; i++) g.add(tour(spire(i + 20, yh - 0.03 + (i % 4) * 0.012, 0.6, 0.19, 0.07, (k, c, a) => base - 0.105 - (k % 3) * 0.013 - 0.15 * c - 0.01 * Math.cos(a * 2 + k)), 0.0072, C.cable));
+  // Boyau gris plus fin par-dessus : quatorze tours, moitié moins longs, en paquet lâche au milieu (photos 2 et 12)
+  for (let i = 0; i < 14; i++) g.add(tour(spire(i + 20, yh + 0.052 + (i % 4) * 0.017, 0.62 + 0.035 * (i % 3), 0.17 + 0.012 * (i % 4), 0.04 + 0.022 * (i % 5), (k, c, a) => base - 0.075 - (k % 5) * 0.0165 - 0.17 * c - 0.012 * Math.cos(a * 2 + k)), 0.0088, C.cable, 0.2));
   return [piece('23', fondre(g), [0, 0, -0.7])];
 }
 

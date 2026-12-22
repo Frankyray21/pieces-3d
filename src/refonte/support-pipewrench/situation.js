@@ -2,7 +2,8 @@
 // La clé et la tige ne sont pas au plan 0102806 : la pose est calculée (clé sur le chant, au repos par gravité).
 import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
-import { outil, preparer } from '../../models/patine-outils.js';   // matière et patine seulement
+import { preparer } from '../../models/patine-outils.js';   // distances aux arêtes seulement
+import { metal, etat } from '../_cles/matiere.js';
 import { cle, geometries, masse, IN } from '../cles-a-tuyau/index.js';
 import { dessusTraverse, PLAN } from './support.js';
 
@@ -47,8 +48,9 @@ export function situation(api, taille) {
   g.quaternion.set(Math.cos(h), Math.sin(h), 0, 0);
   g.position.set((p.ox - PLAN.milieu) * IN, p.oy * IN, 0);
   api.part('2', g, [0, 0.25, 0]);
-  const acier = outil('refonte-tige-nq', 'darkSteel', { color: 0x6e6a64, metalness: 0.9, roughness: 0.46 }, 'machined', { env: 1.7, fine: 0.04, tint: 0.12 }, { arete: 0.0005, eclats: 0, eraflures: 0.5, poussiere: 0.15, crasse: 0.3, f: 5, fond: 0xb9b5ad, fondMetal: 1 });
+  const acier = metal('refonte-tige-nq', { color: 0x625e58, metalness: 0.85, roughness: 0.5 }, { usure: 0.1, grain: 0.05, crasse: 0.6, poussiere: 0.15, rayures: 0.9, fond: 0xaaa69e }, 1.25);
   const tige = S.shell(NQ.od / 2, NQ.id / 2, NQ.len, acier, { axis: 'z', seg: 64, pos: [(p.tige[0] - PLAN.milieu) * IN, p.tige[1] * IN, 0] });
+  tige.traverse((m) => { if (m.isMesh) etat(m.geometry, 7.1); });
   api.part('3', preparer(S.group(tige)), [0.1, 0.45, 0]);
   return { view: { dir: [0.75, 0.45, 1.2] } };
 }

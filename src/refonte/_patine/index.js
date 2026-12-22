@@ -13,10 +13,12 @@ import { bruit, Volume } from './volume.js';
 import { cuireAretes } from './aretes.js';
 
 /** États de départ : poussiere, bas (m : hauteur des éclaboussures), coulures, aretes, rouille, lustre, ton des dépôts, voile
- * des faces debout, huile des raccords, charge des dessus, frottements de manutention. */
+ * des faces debout, huile des raccords, charge des dessus, frottements de manutention, blanchi (peinture crayeuse), mouille
+ * (acier rouillé sous l'eau), brillant (inégalité du lustre), frottees (arêtes éclaircies). Réglage d'une vue seulement :
+ * hauts = [y de départ, y plein, force, x de départ], boue séchée des hauteurs ; masquer = noms de matières à ne plus montrer. */
 export const ETATS = {
-  neuve: { poussiere: 0.62, bas: 0.45, coulures: 0.4, aretes: 0, rouille: 0, lustre: 1, ton: 1, pneu: 0.5, voile: 0.14, huile: 0.75, charge: 1, frottements: 0.85, guide: 0.9 },
-  service: { poussiere: 0.85, bas: 0.8, coulures: 0.85, aretes: 0.8, rouille: 0.12, lustre: 0.75, ton: 1, pneu: 1, voile: 0.08, huile: 1.15, charge: 1.25, frottements: 0.8, guide: 0.9 },
+  neuve: { poussiere: 0.62, bas: 0.45, coulures: 0.4, aretes: 0, rouille: 0, lustre: 1, ton: 1, pneu: 0.5, voile: 0.14, huile: 0.75, charge: 1, frottements: 0.85, guide: 0.9, blanchi: 0, mouille: 0, brillant: 0.9, frottees: 1.2 },
+  service: { poussiere: 0.85, bas: 0.8, coulures: 0.85, aretes: 0.8, rouille: 0.12, lustre: 0.75, ton: 1, pneu: 1, voile: 0.08, huile: 1.15, charge: 1.25, frottements: 0.8, guide: 0.9, blanchi: 0, mouille: 0, brillant: 0.7, frottees: 0.6 },
 };
 // Assemblages des Cubex : gras des mâts, tables, chariot, vérins et tête ; boue des chenilles.
 const GRAS = { F14: 0.45, F15: 0.6, F16: 0.6, F17: 0.45, F18: 0.4, F07: 0.3 };
@@ -85,7 +87,7 @@ function variante(vue, base, type, R) {
     v.clearcoat = Math.max(v.clearcoat, noirci ? 0.3 : 0.85); v.clearcoatRoughness = Math.min(v.clearcoatRoughness, noirci ? 0.4 : 0.12);
     v.specularIntensity = 0.45;   // reflet net du vernis, sans le halo blanc de la couche de fond (il rosissait le rouge)
   }
-  const P = R.matieres?.[base.name] || {};   // réglage d'une matière : ceux des ETATS, plus couleur, metal, rugosite
+  const P = R.matieres?.[base.name] || {};   // réglage d'une matière : ceux des ETATS, plus couleur, metal, rugosite, lisse (axe Y)
   if (P.couleur != null) v.color.setHex(P.couleur);
   v.metalness = P.metal ?? v.metalness; v.roughness = P.rugosite ?? v.roughness;
   const r = { ...R, rouille, ...P };
@@ -94,6 +96,7 @@ function variante(vue, base, type, R) {
     ...vue.communs,
     uPatA: { value: new THREE.Vector4(type, type === 3 ? r.pneu : r.poussiere, type === 3 ? r.pneu : r.bas, r.coulures) },
     uPatC: { value: new THREE.Vector4(r.voile, r.huile, r.charge, r.frottements) },
+    uPatD: { value: new THREE.Vector4(r.blanchi, r.mouille, r.brillant, r.frottees) },
     uPatB: { value: new THREE.Vector4(r.aretes, r.rouille, r.lustre * (noirci ? 0.6 : 1), r.ton) },
   });
   vue.matieres.set(cle, v); ORIGINE.set(v, base);
@@ -146,7 +149,7 @@ export function patiner(racine, reglages = {}) {
   visiter(racine, 0, 0);
   const vol = new Volume(boite), min = boite.min.clone(), taille = boite.getSize(new THREE.Vector3());
   let vue = VUES.get(cle);
-  if (!vue) VUES.set(cle, (vue = { matieres: new Map(), communs: { uPatMin: { value: min }, uPatTaille: { value: taille }, uPatVMin: { value: new THREE.Vector3() }, uPatVInv: { value: new THREE.Vector3() }, uPatBruit: { value: bruit() }, uPatVol: { value: null } } }));
+  if (!vue) VUES.set(cle, (vue = { matieres: new Map(), communs: { uPatMin: { value: min }, uPatTaille: { value: taille }, uPatVMin: { value: new THREE.Vector3() }, uPatVInv: { value: new THREE.Vector3() }, uPatBruit: { value: bruit() }, uPatVol: { value: null }, uPatH: { value: new THREE.Vector4(...(R.hauts || [0, 1, 0, 0])) } } }));
   const U = vue.communs;
   U.uPatMin.value.copy(min); U.uPatTaille.value.copy(taille);
   U.uPatVMin.value.copy(vol.min); U.uPatVInv.value.set(1 / (vol.nx * vol.pas), 1 / (vol.ny * vol.pas), 1 / (vol.nz * vol.pas));
@@ -156,10 +159,16 @@ export function patiner(racine, reglages = {}) {
     const mats = [].concat(o.material).map((m) => ORIGINE.get(m) || m), types = mats.map(typeDe), traite = types.some((t) => t >= 0);
     let g = o.geometry;
     const pos = g.attributes.position;
+    if (R.masquer?.includes(mats[0].name)) { o.visible = false; continue; }
     if (!traite && mats.every((m) => m.transparent)) continue;
     // Marques du volume : 2 = boyau ; 4 = petite pièce de métal (boulon, raccord).
     const metal = types.some((t) => t === 1), dia = g.boundingBox.min.distanceTo(g.boundingBox.max);
     vol.marque = mats.some((m) => BOYAU.test(m.name)) ? 2 : metal && dia < 0.16 ? 4 : 0;
+    const P = R.matieres?.[mats[0].name];
+    if (P?.lisse && !g.userData.lisse && g.attributes.normal) {   // fines stries tournées : au loin, elles se rangeaient en anneaux réguliers
+      const N = g.attributes.normal; g.userData.lisse = true;
+      for (let v = 0; v < N.count; v++) { const x = N.getX(v), z = N.getZ(v), l = Math.hypot(x, z); if (l > 0.7) N.setXYZ(v, x / l, 0, z / l); }
+    }
     const e = M.multiplyMatrices(inv, o.matrixWorld).elements;
     const code = Math.round(Math.min(1, mats.some((m) => GUIDE.test(m.name)) ? R.guide : gras) * 15) + 16 * Math.round(Math.min(1, Math.max(boue, types.includes(4) ? 0.8 : 0)) * 15);
     if (o.isInstancedMesh) {
@@ -171,7 +180,7 @@ export function patiner(racine, reglages = {}) {
       if (types.includes(4) && !g.index) cuireAretes(g);
       if (traite) g.setAttribute('aPat', new THREE.BufferAttribute(w, 4, true));
     } else {
-      const aretes = traite && !g.attributes.aPatA && (types.includes(4) || (R.aretes > 0 && types.includes(0) && pos.count < 90000)) && g.boundingBox.min.distanceTo(g.boundingBox.max) > 0.12;
+      const aretes = traite && !g.attributes.aPatA && (types.includes(4) || ((R.aretes > 0 || R.frottees > 0) && types.includes(0) && pos.count < 90000)) && dia > (R.aretes > 0 ? 0.12 : 0.3);
       if (traite && g.attributes.aPat) g = o.geometry = partage(g);
       if (aretes) { if (g.index) g = o.geometry = g.toNonIndexed(); cuireAretes(g); }
       const a = g.attributes.position.array, n = g.attributes.position.count, w = traite ? new Uint16Array(n * 4) : null;

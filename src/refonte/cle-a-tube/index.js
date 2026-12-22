@@ -5,8 +5,8 @@
 // Repère de l'outil, en mm, clé en prise : origine au centre du tube, x vers le boulon des mâchoires (le manche part
 // vers −x), y du côté du dos de la mâchoire de liaison, z le long du tube (tête du boulon côté +z). Modèle en mètres.
 import * as THREE from 'three';
-import { MM, RAD, borne, doux, pol, unir, couper, epaissir, disque, fuseau, demiPlan, secteur, polygone, conges, bruit, mailler, piece, filet } from '../_tubes/champ.js';
-import { forge, visserie, carbure, brasure, matiere } from '../_tubes/matieres.js';
+import { MM, hyp, RAD, borne, doux, pol, unir, couper, epaissir, disque, fuseau, demiPlan, secteur, polygone, conges, bruit, mailler, piece, filet, martelee } from '../_tubes/champ.js';
+import { forge, visserie, boulonUse, carbure, brasure, matiere } from '../_tubes/matieres.js';
 
 export const refonte = {
   date: '2026-12-22',
@@ -14,132 +14,162 @@ export const refonte = {
 };
 
 // ------------------------------------------------------------------ cotes
-const R = 27.8, RT = 25; // tube intérieur N : Ø 55,6 mm, alésage de 50
-const A = [-57.5, -13.5], B = [48.5, 15.8]; // axe du manche, boulon des mâchoires (P02 : à 59,1 et 51,0 mm du centre)
+/** Tube intérieur N : Ø 55,6 mm, alésage de 50. Les cotes exportées servent aussi au contrôle (mesures.js). */
+export const TUBE = { d: 55.6, di: 50 };
+export const R = TUBE.d / 2;
+const RT = TUBE.di / 2, D = 12.7;
+export const AXE_A = { x: -57.5, y: -13.5 }, AXE_B = { x: 48.5, y: 15.8 }; // axe du manche, boulon des mâchoires (P02 : à 59,1 et 51,0 mm du centre)
+const A = [AXE_A.x, AXE_A.y], B = [AXE_B.x, AXE_B.y];
 const EP = { crochet: 11, manche: 9.5, fourche: 11.5, liaison: 19.5 }; // demi-épaisseurs
-const DOS = R + 19, ERGOT = DOS + 8, D = 12.7;
-const DENTS = { liaison: [136, 96, 56], crochet: [-8, -52, -96, -130] };
-const OUVERT = 100, RELACHE = 18, LEVE = 24, JEU_RETOUR = 3, COURSE = 35;
+/** Arcs de prise (degrés autour du tube), épaisseurs, retrait des joues ; ergot du crochet. */
+export const LIAISON = { a: 34, de: 158, ep: 16, retrait: 1 };
+export const CROCHET = { a: -141, de: 16, ep: 19, ergot: { large: 13, haut: 8 } };
+const DOS = R + CROCHET.ep;
+export const R_ERGOT = DOS + CROCHET.ergot.haut, PAS_ERGOT = CROCHET.ergot.large / (DOS + CROCHET.ergot.haut / 2) / RAD;
+export const COCHE = { nez: 2.5, garde: 2.5, apres: 3.5 }; // jeu du nez et du tube (mm), jeux de la coche de part et d'autre de l'ergot (degrés)
+export const CARBURE = { liaison: [136, 96, 56], crochet: [-8, -52, -96, -130], large: 10, long: 4.5, saillie: 0.9 };
+export const MANCHE = { long: 450, trou: { duBout: 30 } };
+export const OUVERT = 100, RELACHE = 18, LEVE = 24, JEU_RETOUR = 3, COURSE = 35;
+/** Direction d'où la clé vient coiffer le tube (degrés). */
+export const APPROCHE = 105;
 const VIS = { long: 57.15, rondelle: 2.5, ecrou: 11.1 };
 
 // ------------------------------------------------------------------ champs (mm)
 const percer = (d, x, y, c, r = D / 2 + 0.3) => couper(d, -disque(x, y, c, r), 0.8);
+/** Forge et service : grandes ondes, coups sur les arêtes. Jamais sur les faces qui portent (prise, coche, ergot). */
+const coups = (x, y, z) => 0.55 * (bruit(x, y, z, 26) - 0.5) + 2.2 * Math.max(0, bruit(x + 70, y, z, 7) - 0.72);
 
 /** Repère 3 : mâchoire crochet fermée. */
 export function fCrochet(x, y, z) {
-  const r = Math.hypot(x, y);
-  let d = unir(secteur(x, y, R - 2, DOS, -141, 14), disque(x, y, B, 13), 7);
-  d = unir(d, secteur(x, y, DOS - 5, ERGOT, -141, -127.4), 2.5);
+  const r = hyp(x, y);
+  let d = unir(secteur(x, y, R - 2, DOS, CROCHET.a, CROCHET.de), disque(x, y, B, 13), 6);
+  d = unir(d, secteur(x, y, DOS - 5, R_ERGOT, CROCHET.a, CROCHET.a + PAS_ERGOT), 2.2);
+  // Dos de forge ; l'ergot et la face de prise restent à la cote.
+  const a = Math.atan2(y, x) / RAD;
+  if (Math.abs(d) < 6) d += coups(x, y, z) * doux(R + 5, R + 13, r) * doux(CROCHET.a + PAS_ERGOT + 3, CROCHET.a + PAS_ERGOT + 12, a > 170 ? a - 360 : a);
   d = couper(d, R - r, 0);
+  // Du côté du boulon, rien ne dépasse la droite boulon–centre : la mâchoire s'écarte du tube dès qu'elle s'ouvre.
+  d = couper(d, Math.min(demiPlan(x, y, B, [0, 0]), R + 5 - r), 0.8);
   // Nez du bout cassé, côté tube.
-  d = couper(d, -disque(x, y, pol(R - 1, -141), 3), 1.5);
-  return percer(epaissir(d, z, EP.crochet, 2.4), x, y, B);
+  d = couper(d, -disque(x, y, pol(R - 1, CROCHET.a), 3), 1);
+  return percer(epaissir(d, z, EP.crochet, 1.9), x, y, B);
 }
 
-/** Repère 2 : mâchoire de liaison ; deux joues, un sabot entre elles. */
+/** Sabot de la mâchoire de liaison, dans son plan : il porte sur le tube. */
+export const fSabot = (x, y) => Math.max(secteur(x, y, R - 2, R + LIAISON.ep, LIAISON.a, LIAISON.de), R - hyp(x, y));
+/** Repère 2 : mâchoire de liaison ; deux joues, le sabot entre elles. */
 const pJ = pol(R + 1, 160), pJ2 = [A[0] + 13 * Math.sin(33 * RAD), A[1] - 13 * Math.cos(33 * RAD)];
 export function fLiaison(x, y, z) {
-  const r = Math.hypot(x, y), a = Math.atan2(y, x) / RAD;
+  const r = hyp(x, y), a = Math.atan2(y, x) / RAD;
   // Joue : enveloppe de l'œil de l'axe et du dos, au-dessus de la droite qui va du sabot à l'œil.
   let bras = Math.max(fuseau(x, y, A, 13, [0, 0], R + 16.4), demiPlan(x, y, pJ2, pJ));
   bras = Math.max(bras, demiPlan(x, y, [0, 0], pol(1, 44)));
   bras = unir(bras, disque(x, y, A, 13), 3);
   let joue = unir(bras, secteur(x, y, R - 2, R + 16.4, 40, 110));
   joue = unir(joue, fuseau(x, y, B, 13, pol(R + 9.5, 45), 7), 4);
-  joue = couper(joue, R + 1 - r, 0);
-  const sabot = Math.max(secteur(x, y, R - 2, R + 16, 34, 158), R - r);
-  let d = epaissir(joue, z, EP.liaison, 2.2);
+  if (Math.abs(joue) < 6) joue += coups(x, y, z) * doux(R + 5, R + 13, r);
+  joue = couper(joue, R + LIAISON.retrait - r, 0);
+  const sabot = fSabot(x, y);
+  let d = epaissir(joue, z, EP.liaison, 1.8);
   // Fourche : le jour entre les joues, partout où le sabot n'est pas.
-  d = couper(d, Math.min(EP.fourche - Math.abs(z), sabot), 2.6);
-  d = unir(d, epaissir(sabot, z, EP.fourche + 1, 1.2), 2.6);
+  d = couper(d, Math.min(EP.fourche - Math.abs(z), sabot), 2.2);
+  d = unir(d, epaissir(sabot, z, EP.fourche + 1, 1.2), 2.2);
   return a > 70 || a < -90 ? percer(d, x, y, A) : percer(d, x, y, B);
 }
 
-/** Repère 1 : manche. Contour de la tête relevé sur P02, coche concentrique au tube (elle coiffe l'ergot). */
+/** Repère 1 : manche. Contour de la tête relevé sur P02 ; la coche, concentrique au tube, coiffe l'ergot sans jeu. */
+const COCHE0 = CROCHET.a - COCHE.garde, COCHE1 = CROCHET.a + PAS_ERGOT + COCHE.apres;
 const fond = (n, a0, a1, r) => Array.from({ length: n + 1 }, (_, i) => pol(r, a0 + ((a1 - a0) * i) / n));
-const X1 = A[0] - 450, TETE = polygone([
-  ...conges([[-130, -5], [-71, -5, 6], [-62, -0.4, 5], [-35.6, 1.4, 3], [-31.4, 0.4, 2.5], [-30.5, -9.5, 5], [-43.2, -31.4, 1.5]]),
-  ...fond(8, -143, -123.8, ERGOT + 0.15),
-  ...conges([[-28, -42.6, 1.8], [-23, -43.6, 2.5], [-20.6, -48.4, 2], [-23.6, -56.4, 2.5], [-28.4, -56.9, 4], [-44, -47.5, 8], [-70, -42.6, 20], [-130, -40.8]]),
+const X1 = A[0] - MANCHE.long, TETE = polygone([
+  ...conges([[-190, -5.2], [-74, -4.8, 9], [-62, -0.4, 9], [-35.4, 1.5, 3], [-32.2, 1.5, 1.5], [-29.6, -1.3, 1.5], [-28, -9.4, 3], [-43.2, -31.4, 1.5]]),
+  ...fond(8, COCHE0, COCHE1, R_ERGOT - 0.6),
+  ...conges([[-27.4, -42.3, 1.8], [-23, -43.6, 2.5], [-20.6, -48.4, 2], [-23.6, -56.4, 2.5], [-28.4, -56.9, 4], [-44, -48.2, 12], [-62, -43.8, 24], [-86, -41.2, 30], [-190, -40.7]]),
 ]);
 const AXE_Y = -22.9;
 const demi = (x) => 15.5 + (2.4 * (x - X1)) / 390;
 export const fManche = (x, y, z) => {
-  const u = x - X1, w = Math.abs(y - AXE_Y);
-  let d;
-  if (x < -100) { // corps, bout rond
-    const r = demi(X1 + 15.5);
-    d = u < 15.5 ? Math.hypot(u - 15.5, w) - r : w - demi(x);
-  } else d = TETE(x, y);
-  // Arêtes rondes du corps (forge), plus vives à la tête, dressée à la fraise.
-  let v = epaissir(d, z, EP.manche, 3.2 - 1.2 * doux(-110, -75, x));
-  // Creux des deux faces : âme de 8 mm, bouts ronds, flancs en dépouille, congés au fond.
-  const c0 = X1 + 52, c1 = A[0] - 44, m = (c0 + c1) / 2, l = (c1 - c0) / 2;
-  if (x < c1 + 8) {
-    const g = 11, qx = Math.abs(x - m) - l + g, qy = w - (demi(x) - 5) + g;
-    const p = Math.min(Math.max(qx, qy), 0) + Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - g;
-    const pente = p + (EP.manche - Math.abs(z)) * 0.32;
-    v = couper(v, -couper(pente * 0.95, 4 - Math.abs(z), 3), 1.6);
+  const u = x - X1, w = Math.abs(y - AXE_Y), q = doux(-122, -88, x);
+  // Corps à bout rond, fondu dans la tête : aucun ressaut à la naissance.
+  let d = 0;
+  if (q < 1) d = (1 - q) * (u < 15.5 ? hyp(u - 15.5, w) - demi(X1 + 15.5) : w - demi(x));
+  if (q > 0) d += q * TETE(x, y);
+  if (x < -66 && Math.abs(d) < 6) d += coups(x, y, z) * doux(-66, -80, x);
+  if (x > -70) d = Math.max(d, R + COCHE.nez - hyp(x, y), y < -20 ? -secteur(x, y, R_ERGOT - 3, R_ERGOT, COCHE0, COCHE1) : -99);
+  // Arêtes franches, à peine cassées (photo du client).
+  let v = epaissir(d, z, EP.manche, 1.7);
+  // Creux des deux faces : âme de 8 mm, bout d'équerre vers le trou, bout oblique vers la tête (P02), flancs en dépouille.
+  const c0 = X1 + 52, c1 = A[0] - 46 - 9 * borne((AXE_Y + 14 - y) / 28);
+  if (x < A[0] - 38 && x > c0 - 8) {
+    const g = 4, qx = Math.max(c0 - x, (x - c1) * 0.95) + g, qy = w - (demi(x) - 4.5) + g;
+    const p = Math.min(Math.max(qx, qy), 0) + hyp(Math.max(qx, 0), Math.max(qy, 0)) - g;
+    const pente = p + (EP.manche - Math.abs(z)) * 0.3;
+    v = couper(v, -couper(pente * 0.95, 4 + 0.35 * (bruit(x, y, 1, 15) - 0.5) - Math.abs(z), 2.2), 0.8);
   }
-  if (u < 70) { const t = borne(u, 21, 39); v = couper(v, -(Math.hypot(u - t, y - AXE_Y) - 5), 1.4); }
+  if (u < 70) { const t = borne(u, 21, 39); v = couper(v, -(hyp(u - t, y - AXE_Y) - 5), 0.9); }
   // Pion rond sur la face du côté de l'écrou, sous l'axe (photo du client).
   if (x > -100) v = unir(v, epaissir(disque(x, y, [A[0] - 25, A[1] - 5], 4), z + EP.manche + 1.2, 2.6, 1.2), 0.6);
   return x > -80 ? percer(v, x, y, A) : v;
 };
 
-// ------------------------------------------------------------------ teintes : bruni gras, arêtes et prises claires
-const brun = (p, vif, creux) => {
-  const g = bruit(p[0], p[1], p[2], 17), h = bruit(p[0] + 90, p[1], p[2], 5), q = bruit(p[0], p[1] + 50, p[2], 60);
-  const l = 0.62 + 0.42 * g * h + 0.2 * (q - 0.5), arete = doux(0.18, 0.75, vif * (0.5 + 0.9 * h)) * 0.95;
-  const sale = borne(creux * 0.75), roux = doux(0.5, 0.8, g * 0.6 + q * 0.4) * (1 - arete);
-  const v = (l + arete) * (1 - 0.55 * sale);
-  return [v * (1 + 0.1 * roux), v * (1 - 0.06 * roux), v * (1 - 0.22 * roux)];
+// ------------------------------------------------------------------ teintes : bruni gras (grain, crasse et arêtes : grain.js)
+const brun = (p) => { const q = bruit(p[0], p[1] + 50, p[2], 60), v = 0.92 + 0.16 * q; return [v, v * (1.02 - 0.05 * q), v * (1.04 - 0.1 * q)]; };
+/** Face de prise frottée par les tubes ; crasse et chauffe de la brasure autour de chaque dent. */
+const prise = (dents) => ({ p, n }) => {
+  const c = brun(p), r = hyp(p[0], p[1]), a = Math.atan2(p[1], p[0]) / RAD;
+  let k = doux(R + 1.6, R + 0.3, r) * doux(0.7, 0.9, -(p[0] * n[0] + p[1] * n[1]) / r) * (0.55 + 0.5 * bruit(p[0], p[1], p[2] / 6, 2.5)), noir = 0;
+  for (const t of dents) { const e = Math.abs(a - t) * RAD * R; if (e < 12) noir = Math.max(noir, doux(7.5, 3.5, e) * doux(10.5, 6.5, Math.abs(p[2])) * doux(R + 2, R + 0.5, r)); }
+  k *= 1 - noir;
+  return [...c.map((v, i) => v * (1 - noir * [0.5, 0.56, 0.62][i])), k];
 };
-const prise = ({ p, n, vif, creux }) => {
-  const c = brun(p, vif, creux), r = Math.hypot(p[0], p[1]);
-  const k = doux(R + 1.6, R + 0.3, r) * doux(0.7, 0.9, -(p[0] * n[0] + p[1] * n[1]) / r) * (0.75 + 0.5 * bruit(p[0], p[1], p[2] / 6, 2));
-  return c.map((v, i) => v + ([1.45, 1.43, 1.4][i] - v) * borne(k));
-};
-const corps = ({ p, vif, creux }) => {
-  const c = brun(p, vif, creux);
+const corps = ({ p }) => {
   // Coche polie par l'ergot ; prise du manche frottée par les mains.
-  const k = Math.max(doux(1.2, 0.2, Math.abs(Math.hypot(p[0], p[1]) - ERGOT)) * (p[0] > -46 ? 0.8 : 0), 0.28 * doux(-300, -460, p[0]) * (Math.abs(p[2]) > 5 ? 1 : 0));
-  return c.map((v) => v + (1.35 - v) * k);
+  const k = Math.max(p[0] > -46 ? 0.8 * doux(1.4, 0.3, Math.abs(hyp(p[0], p[1]) - R_ERGOT)) : 0, 0.32 * doux(-300, -460, p[0]) * (Math.abs(p[2]) > 5 ? 1 : 0.2));
+  return [...brun(p), k];
 };
 
 // ------------------------------------------------------------------ pièces
-const crochet = () => piece('cle-crochet', () => mailler(fCrochet, [-46, -56, -11], [63, 30, 11], 1.45, prise), forge());
-const liaison = () => piece('cle-liaison', () => mailler(fLiaison, [-72, -28, -19.5], [63, 47, 19.5], [1.35, 1.35, 1.2], prise), forge());
-function manche() {
-  const g = new THREE.Group();
-  g.add(piece('cle-manche', () => mailler(fManche, [X1, -58, -13.5], [-18, 3, 9.5], [1.95, 1.4, 1.3], corps), forge()));
-  return g;
-}
+const crochet = () => piece('cle-crochet', () => mailler(fCrochet, [-46, -56, -11], [63, 30, 11], 1.45, prise(CARBURE.crochet)), forge());
+const liaison = () => piece('cle-liaison', () => mailler(fLiaison, [-72, -28, -19.5], [63, 47, 19.5], [1.35, 1.35, 1.2], prise(CARBURE.liaison)), forge());
+const manche = () => piece('cle-manche', () => mailler(fManche, [X1, -58, -13.5], [-18, 4, 9.5], [1.7, 1.15, 1.15], corps), forge());
 
-/** Repère 8 : plaquette de carbure et son bain de brasure, à l'angle a d'une face de prise. */
-const arrondie = (cle, l, h, e, r, m) => piece(cle, () => mailler((x, y, z) => epaissir(Math.max(Math.abs(x) - l / 2, Math.abs(z) - h / 2), y, e, r), [-l / 2, -e, -h / 2], [l / 2, e, h / 2], [0.55, 0.45, 0.8]), m);
-function dent(a) {
-  const g = new THREE.Group(), b = arrondie('cle-brasure', 6.3, 12.2, 0.75, 0.5, brasure()), c = arrondie('cle-carbure', 4.5, 10, 1.6, 0.4, carbure());
-  b.position.y = 0.42 * MM; c.position.y = 0.7 * MM;
-  g.add(b, c);
-  const p = pol(R, a);
+/** Repère 8 : plaquette de carbure, coins ébréchés, dans son bain de brasure débordant (angle a d'une face de prise, n° i). */
+const dedansR = (x, z, l, h, r) => { const a = Math.abs(x) - l / 2 + r, b = Math.abs(z) - h / 2 + r; return Math.min(Math.max(a, b), 0) + hyp(Math.max(a, 0), Math.max(b, 0)) - r; };
+const blanc = () => [1, 1, 1];
+const plaquette = () => piece('cle-carbure', () => mailler((x, y, z) => {
+  const l = CARBURE.long, h = CARBURE.large, t = 0.35 * Math.max(0, bruit(x + 5, y, z, 1.3) - 0.62) * 4;
+  return epaissir(dedansR(x, z, l - 0.35 * doux(0.4, 1.6, -y), h - 0.35 * doux(0.4, 1.6, -y), 0.5) + t, y, 1.6, 0.25);
+}, [-CARBURE.long / 2, -1.6, -CARBURE.large / 2], [CARBURE.long / 2, 1.6, CARBURE.large / 2], [0.5, 0.42, 0.7], blanc), carbure());
+/** Brasure : bourrelet qui remonte contre la plaquette et s'étale sur la mâchoire, au bord irrégulier. */
+const bain = (v) => piece(`cle-brasure-${v}`, () => mailler((x, y, z) => {
+  const d = dedansR(x, z, CARBURE.long, CARBURE.large, 0.6), bord = 1.15 + 1.5 * bruit(x + 31 * v, 2, z, 2.6);
+  return Math.max(-y - 0.62 * borne(1 - d / bord) ** 1.4 + 0.12 * (bruit(x, v * 9, z, 1.1) - 0.5) + 0.02, d - bord, y - 1) * 0.75;
+}, [-5, -1.1, -7.8], [5, 1, 7.8], [0.62, 0.4, 0.75], blanc), brasure());
+function dent(a, i) {
+  const g = new THREE.Group(), c = new THREE.Group(), b = bain(i % 2), k = plaquette(), p = pol(R, a);
+  k.position.y = (1.6 - CARBURE.saillie) * MM;
+  k.rotation.y = i % 3 === 1 ? Math.PI : 0; c.rotation.y = (bruit(i * 3.1, 1, 1) - 0.5) * 0.12; b.rotation.y = i > 3 ? Math.PI : 0;
+  c.add(b, k); g.add(c);
   g.position.set(p[0] * MM, p[1] * MM, 0);
   g.rotation.z = (a - 90) * RAD;
   return g;
 }
 
-/** Repère 4 : axe à tête ronde (côté +z), bout maté sur une collerette. */
-function axe(S) {
-  const h = EP.liaison, m = visserie();
-  const pr = [[0, -h - 4.2], [4.5, -h - 4], [7.2, -h - 2.6], [8.4, -h - 0.9], [8.4, -h - 0.05], [D / 2, -h - 0.05], [D / 2, h + 0.05], [12, h + 0.05], [12, h + 1.6], [11, h + 2.2], [11, h + 5.6], [10.3, h + 7], [8.6, h + 7.9], [5, h + 8.3], [0, h + 8.4]];
-  return S.lathe(pr.map((p) => p.map((v) => v * MM)), m, { axis: 'z', seg: 56, pos: [A[0] * MM, A[1] * MM, 0] });
+/** Repère 4 : axe à petite tête ronde et basse (côté +z, photo du client), bout maté de l'autre côté. */
+function axe() {
+  const h = EP.liaison, dome = (r0, z0, haut, p) => Array.from({ length: 10 }, (_, i) => { const t = 1 - i / 9; return [r0 * t, z0 + haut * (1 - t ** p) ** 0.6, i ? 0.25 + 0.4 * Math.exp(-((t - 0.75) ** 2) * 14) : 0.1, i ? 0 : 0.6]; });
+  const m = piece('cle-axe', () => martelee([
+    ...dome(8.3, h + 0.5, 2.6, 2.2).map(([r, z, ...q]) => [r, -z, ...q]).reverse(), [8.2, -h - 0.05, 0, 0.9], [D / 2, -h + 0.1, 0, 0.9], [D / 2, h - 0.1, 0, 0.9],
+    [10.7, h + 0.02, 0, 0.95], [11, h + 0.35, 0.2, 0.6], [11, h + 1.5, 0.45, 0.1], ...dome(10.9, h + 1.7, 4, 2.6),
+  ], 44, (a, r, z) => (Math.abs(z) > h ? r * (0.012 * Math.sin(2 * a + 1) + 0.01 * Math.sin(5 * a)) * (z < 0 ? 2.4 : 1) : 0)), visserie());
+  m.position.set(A[0] * MM, A[1] * MM, 0);
+  return new THREE.Group().add(m);
 }
 const enB = (z) => [B[0] * MM, B[1] * MM, z * MM];
 /** Repères 5, 6, 7 : boulon de 1/2 po à 13 filets au pouce (tête côté +z), rondelle, écrou. */
 function boulon(S) {
   const g = new THREE.Group(), z = EP.liaison + VIS.rondelle, l = 40;
-  g.add(S.bolt(D * MM, l * MM, visserie(), { axis: 'z', pos: enB(z) }));
-  const f = piece('cle-filet', () => filet(D / 2, 25.4 / 13, z - VIS.long, z - l + 0.5), visserie());
+  g.add(S.bolt(D * MM, l * MM, boulonUse(), { axis: 'z', pos: enB(z) }));
+  const f = piece('cle-filet', () => filet(D / 2, 25.4 / 13, z - VIS.long, z - l + 0.5), boulonUse());
   f.position.set(B[0] * MM, B[1] * MM, 0);
   g.add(f);
   return g;
@@ -176,16 +206,16 @@ function monter(api, haut, eclate) {
   put('1', manche(), [-0.09, 0, 0.012], 'manche');
   put('2', liaison(), [0, 0, 0]);
   put('3', crochet(), EC, 'crochet');
-  put('4', axe(S), [0, 0.085, 0]);
+  put('4', axe(), [0, 0.085, 0]);
   put('5', boulon(S), [0, 0.12, 0]);
-  put('6', S.washer(13.5 * MM, 6.9 * MM, VIS.rondelle * MM, visserie(), { axis: 'z', pos: enB(EP.liaison + VIS.rondelle / 2) }), [0, 0.075, 0]);
-  put('7', S.nut(19.05 * MM, VIS.ecrou * MM, visserie(), { axis: 'z', pos: enB(-EP.liaison - VIS.ecrou / 2) }), [0, -0.035, 0.07]);
+  put('6', S.washer(13.5 * MM, 6.9 * MM, VIS.rondelle * MM, boulonUse(), { axis: 'z', pos: enB(EP.liaison + VIS.rondelle / 2) }), [0, 0.075, 0]);
+  put('7', S.nut(19.05 * MM, VIS.ecrou * MM, boulonUse(), { axis: 'z', pos: enB(-EP.liaison - VIS.ecrou / 2) }), [0, -0.035, 0.07]);
   // En vue éclatée, chaque dent sort de sa cuvette vers le centre de sa mâchoire.
-  DENTS.liaison.forEach((a, i) => { const d = pol(-24, a); put('8', dent(a), [d[0] * MM, 0, -d[1] * MM], '', { noLabel: i > 0 }); });
-  DENTS.crochet.forEach((a) => { const d = pol(-24, a + OUVERT); put('8', dent(a), [EC[0] + d[0] * MM, 0, EC[2] - d[1] * MM], 'crochet', { noLabel: true }); });
+  CARBURE.liaison.forEach((a, i) => { const d = pol(-24, a); put('8', dent(a, i), [d[0] * MM, 0, -d[1] * MM], '', { noLabel: i > 0 }); });
+  CARBURE.crochet.forEach((a, i) => { const d = pol(-24, a + OUVERT); put('8', dent(a, i + 3), [EC[0] + d[0] * MM, 0, EC[2] - d[1] * MM], 'crochet', { noLabel: true }); });
   const autour = (o, c, a) => { const q = tourner(c, a); o.rotation.z = a * RAD; o.position.set((c[0] - q[0]) * MM, (c[1] - q[1]) * MM, 0); };
   return ({ phi = 0, psi = 0, tour = 0, recul = 0 }) => {
-    const d = pol(recul, 105);
+    const d = pol(recul, APPROCHE);
     for (const { g, cle, pose, suit } of mob) {
       // La bulle de repère que la visionneuse a posée sur la pièce suit désormais son mouvement.
       const bulles = g.children.filter((c) => c.isCSS2DObject);
