@@ -634,10 +634,10 @@ async function demarrer() {
     if (!def?.inspection && !def?.vanneEau) return;
     const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
     const places = [];
-    // repère sous le panneau de mission ou sous l'écran ERIS : masqué, pour que chaque repère affiché soit cliquable
-    // (la liste du panneau donne accès à tous les points)
+    // repère sous le panneau de mission, sous l'écran ERIS ou sous un bouton de la page (au téléphone, toucher ce repère
+    // ouvrait le menu) : masqué, pour que chaque repère affiché soit cliquable (la liste du panneau donne accès à tous)
     const cv = renderer.domElement.getBoundingClientRect();
-    const dessus = ['#mission', '#ce-ecran-boite'].map((s) => $(s)?.getBoundingClientRect()).filter((r) => r?.width);
+    const dessus = [...document.querySelectorAll('#mission, #ce-ecran-boite, #btn-console, #barre button, #barre a')].map((x) => x.getBoundingClientRect()).filter((r) => r.width);
     const ecart = matchMedia('(pointer: coarse)').matches ? 46 : 36; // repères de 34 px, 44 px sur écran tactile (sim.css)
     for (const m of marques) {
       if (m.b.hidden) continue;
