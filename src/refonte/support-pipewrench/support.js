@@ -4,15 +4,17 @@
 import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
 import { avecPatine } from '../../models/patine-outils.js';   // distances aux arêtes seulement, aucune géométrie
-import { peinture, etat } from '../_cles/matiere.js';
+import { laque, etat } from '../_cles/matiere.js';
 
 export const IN = 0.0254;
 const RAD = Math.PI / 180, CX = 12.75, CD = 4.5;
 const X = (x) => (x - CX) * IN, Z = (d) => (CD - d) * IN, W = (x, y, d) => [X(x), y * IN, Z(d)];
 
-// Peinture rouge d'atelier (photo du support) : laque sur acier soudé, éclats aux arêtes, crasse au pied des cordons.
-const ROUGE = () => peinture('refonte-support-rouge', { color: 0xa31114, roughness: 0.38, clearcoat: 0.75, clearcoatRoughness: 0.16 }, { usure: 0.3, bord: 0.001, grain: 0.015, gros: 1, crasse: 0.7, poussiere: 0.12, rayures: 0.3 });
-const CORDON = () => peinture('refonte-support-cordon', { color: 0xa31114, roughness: 0.4, clearcoat: 0.7, clearcoatRoughness: 0.18 }, { usure: -0.3, bord: 0.0006, grain: 0.02, gros: 1, crasse: 0.8, poussiere: 0.15, rayures: 0 });
+// Peinture rouge vif (rendus P002 à P004) : laque sur acier soudé, un peu ternie, poussière sur les dessus et dans les angles.
+const PEINT = { color: 0xc01216, roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.2 }, SALE = { usure: 0.3, bord: 0.0011, grain: 0.02, gros: 1, crasse: 0.7, poussiere: 0.24, rayures: 0.8, fond: 0x96847f };
+const ROUGE = () => laque('refonte-support-rouge', PEINT, SALE);
+const ROUGE_SOL = () => laque('refonte-support-rouge-sol', PEINT, { ...SALE, sol: 1 });   // base et plaque de bout, posées au sol
+const CORDON = () => laque('refonte-support-cordon', { ...PEINT, color: 0xb01014, roughness: 0.46, clearcoat: 0.3, clearcoatRoughness: 0.3 }, { ...SALE, usure: -0.6, crasse: 1.1, poussiere: 0.06, rayures: 0 });
 
 const arc = (cx, cy, r, a0, a1, n = 10) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + ((a1 - a0) * i) / n) * RAD; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
 /** Polygone à coins arrondis : sommets [x, y, rayon]. */
@@ -47,20 +49,20 @@ const onde = (x, g) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 
  * la bosse. Filet presque plat, fondu dans les deux tôles ; vagues serrées et basses, en croissant, de pas inégal.
  */
 function vagues(L, patte, coupe, sortie, { ferme = false } = {}) {
-  const P = [], I = [], E = [], m = 8, g0 = 100 * ++NC, rangs = [], pas = Math.min(0.085, 0.05 + 0.07 * patte);
+  const P = [], I = [], E = [], m = 10, g0 = 100 * ++NC, rangs = [], pas = Math.min(0.12, 0.045 + 0.14 * patte);
   let l = 0, k = 0;
-  while (l < L - 0.3 * pas) { const p = pas * (0.75 + 0.75 * alea(g0 + k)), f = 0.5 + 0.7 * alea(g0 + k + 0.5); for (const [t, h] of [[0, 0], [0.3, 0.85], [0.65, 1]]) if (l + t * p < L) rangs.push([l + t * p, h * f]); l += p; k++; }
+  while (l < L - 0.3 * pas) { const p = pas * (0.88 + 0.24 * alea(g0 + k)), f = 0.75 + 0.4 * alea(g0 + k + 0.5); for (const [t, h] of [[0, 0], [0.2, 0.55], [0.45, 1], [0.75, 0.6]]) if (l + t * p < L) rangs.push([l + t * p, h * f]); l += p; k++; }
   rangs.push([L, 0]);
   for (const [l, h] of rangs) {
     const t = ferme ? 1 : Math.min(1, 0.06 + Math.min(l, L - l) / (0.55 * patte)), bout = Math.sqrt(1 - (1 - t) ** 2);
     const w = ferme && l > L - patte ? (L - l) / patte : 1, on = (f, g) => (onde(l / patte * f, g) - 0.5) * w;   // le tour se referme sans marche
-    const larg = bout * (0.98 + 0.13 * on(0.9, g0 + 31) + 0.05 * on(3.1, g0 + 57)), e = patte * bout * (0.09 + 0.05 * on(0.7, g0 + 71)), v = 0.006 + 0.007 * patte;
+    const larg = bout * (1 + 0.09 * on(0.6, g0 + 31) + 0.05 * on(2.3, g0 + 57)), e = patte * bout * (0.055 + 0.04 * on(0.5, g0 + 71)), v = 0.004 + 0.012 * patte;
     for (let j = 0; j < m; j++) {
       const q = j / (m - 1), a = Math.sin(Math.PI * q);
-      let c = l - 0.3 * patte * (a - 0.5);                       // croissant : le milieu de la passe traîne derrière les bords
+      let c = l - 0.42 * patte * (a - 0.5);                       // croissant : le milieu de la passe traîne derrière les bords
       c = ferme ? ((c % L) + L) % L : Math.min(L, Math.max(0, c));
       const o = coupe(c, q, larg), d = sortie(c, q), b = e * a + v * h * bout * Math.sqrt(a);
-      P.push(...W(o[0] + d[0] * b, o[1] + d[1] * b, o[2] + d[2] * b)); E.push(a < 0.1 ? 0.6 : 0.14 * (1 - Math.min(1, h)), 0, 0);
+      P.push(...W(o[0] + d[0] * b, o[1] + d[1] * b, o[2] + d[2] * b)); E.push(a < 0.1 ? 1 : a < 0.5 ? 0.6 : 0.5 * (1 - Math.min(1, h)), 0, 0);
     }
   }
   const n = rangs.length, tri = (a, b, c) => I.push(a, b, c);
@@ -105,33 +107,34 @@ function base() {
   quad(pt(R, H - T, 8), pt(L, H - T, 8), pt(L, H - T, 1), pt(R, H - T, 1));
   quad(pt(L, H - T, 1), pt(L, H - T, 8), pt(L, H, 8), pt(L, H, 1));
   // rabat = (u, y, t) → point ; bords t0(k), t1(k) selon l'avancement du pli
-  const rabat = (f, t0, t1, inv) => {
+  const rabat = (f, T0, T1, inv, nt) => {   // autant de divisions que le dessus : aucune fente entre les deux
+    for (let z = 0; z < nt; z++) { const t0 = (k) => T0(k) + ((T1(k) - T0(k)) * z) / nt, t1 = (k) => T0(k) + ((T1(k) - T0(k)) * (z + 1)) / nt;
     const q = (a, b, c, d) => (inv ? quad(d, c, b, a) : quad(a, b, c, d));
     for (let i = 0; i < lignes.length - 1; i++) {
       const [a, b] = [lignes[i], lignes[i + 1]], A0 = t0(a[2]), A1 = t1(a[2]), B0 = t0(b[2]), B1 = t1(b[2]);
       q(f(...a[0], A0), f(...b[0], B0), f(...b[0], B1), f(...a[0], A1));
       q(f(...a[1], A1), f(...b[1], B1), f(...b[1], B0), f(...a[1], A0));
-      q(f(...a[1], A0), f(...b[1], B0), f(...b[0], B0), f(...a[0], A0));
-      q(f(...a[0], A1), f(...b[0], B1), f(...b[1], B1), f(...a[1], A1));
+      if (!z) q(f(...a[1], A0), f(...b[1], B0), f(...b[0], B0), f(...a[0], A0));
+      if (z === nt - 1) q(f(...a[0], A1), f(...b[0], B1), f(...b[1], B1), f(...a[1], A1));
     }
     const e = lignes.at(-1), E0 = t0(1), E1 = t1(1);
-    q(f(...e[0], E1), f(...e[0], E0), f(...e[1], E0), f(...e[1], E1));
+    q(f(...e[0], E1), f(...e[0], E0), f(...e[1], E0), f(...e[1], E1)); }
   };
-  rabat((u, y, t) => pt(t, y, u), (k) => 1 - 0.5 * k, () => L, false);            // long bord avant
-  rabat((u, y, t) => pt(t, y, 9 - u), (k) => 1 - 0.5 * k, () => L, true);         // long bord arrière
-  rabat((u, y, t) => pt(u, y, t), (k) => 1 - 0.5 * k, (k) => 8 + 0.5 * k, true);  // bout
+  rabat((u, y, t) => pt(t, y, u), (k) => 1 - 0.5 * k, () => L, false, nx);            // long bord avant
+  rabat((u, y, t) => pt(t, y, 9 - u), (k) => 1 - 0.5 * k, () => L, true, nx);         // long bord arrière
+  rabat((u, y, t) => pt(u, y, t), (k) => 1 - 0.5 * k, (k) => 8 + 0.5 * k, true, nd);  // bout
   let g = new THREE.BufferGeometry().setFromPoints(P);
   g.computeVertexNormals();
   g = S.creaseNormals(g, 0.5);
   g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(P.length * 2), 2));
   etat(g, 3.3, (x, y, z) => {
     const px = x / IN + CX, py = y / IN, d = CD - z / IN;
-    if (py < H - 0.01 || px < R - 0.01 || d < 0.99 || d > 8.01) return [0, py < 0.1 ? 0.35 : 0];
+    if (py < H - 0.01 || px < R - 0.01 || d < 0.99 || d > 8.01) return [0, py < 0.1 ? 0.5 : 0];
     const m = Math.hypot(Math.max(2.94 - px, 0, px - 22.56), Math.max(Math.abs(d - CD) - 0.75, 0)), q = Math.hypot(px - 23.5, d - 2) - 0.75, t = Math.hypot(px - 2.5, d - 6.5) - 1.25;
-    return [0.55 * Math.exp(-Math.max(0, Math.min(m, q, t)) / 0.3), 0];
+    return [0.72 * Math.exp(-Math.max(0, Math.min(m - 0.1, q - 0.25, t - 0.25)) / 0.3), 0];
   });
   // Coins en onglet remplis par un cordon : il épouse le pli, puis descend l'angle arrondi.
-  const o = [new THREE.Mesh(g, ROUGE())];
+  const o = [new THREE.Mesh(g, ROUGE_SOL())];
   const lp = (Math.PI / 2) * 0.8, Lc = lp + H - R - 0.03;
   const coin = (l) => { const a = Math.min(l / lp, 1) * (Math.PI / 2), k = a / (Math.PI / 2); return [1 - 0.5 * k, l < lp ? H - R + R * Math.cos(a) : H - R - (l - lp), Math.max(0.01, Math.sin(a) - 0.5 * k)]; };
   for (const [s, d0] of [[1, 0], [-1, 9]]) o.push(vagues(Lc, 0.42, (l, q) => { const [c, y, r] = coin(l), b = (q * Math.PI) / 2; return [c - r * Math.sin(b) * 0.98, y - 0.012, d0 + s * (c - r * Math.cos(b) * 0.98)]; },
@@ -142,7 +145,7 @@ function base() {
 // ------------------------------------------------------------------ 2 : plaque de bout, en retrait de 1/4 po
 function plaqueBout() {
   const p = arrondir([[-4.25, 0], [4.25, 0], [4.25, 3.25, 0.75], [-4.25, 3.25, 0.75]]);
-  const m = S.extrude(p.map(([a, b]) => [a * IN, b * IN]), 0.5 * IN, ROUGE());
+  const m = S.extrude(p.map(([a, b]) => [a * IN, b * IN]), 0.5 * IN, ROUGE_SOL());
   m.rotation.y = Math.PI / 2; m.position.set(X(25.25), 0, 0);
   const c = arrondir([[0.25, 0.02], [0.25, 3.25, 0.75], [8.75, 3.25, 0.75], [8.75, 0.02]], 6);
   return S.group(m, soud(c.map(([d, y]) => [25, y, d]), 0.25, [1, 0, 0], c.map(([d, y]) => { const a = Math.max(Math.abs(d - CD) - 3.5, 0), b = Math.max(y - 2.5, 0), n = Math.hypot(a, b) || 1; return [0, b / n, (Math.sign(d - CD) * a) / n]; })));
@@ -190,7 +193,7 @@ function traverse() {
   etat(t4.geometry, 0, (x, y) => { const px = x / IN + CX, py = y / IN, siege = px > 3 && py > dessusTraverse(Math.min(px, 22.55)) - 0.06; return [0, !siege ? 0 : px < 5.2 || px > 20.4 ? 0.9 : 0]; });
   for (const s of [-1, 1]) o.push(soud([[3.2, SH, CD + s * 0.25], [G0, SH, CD + s * 0.25], [G1, SB, CD + s * 0.25], [22.5, SB, CD + s * 0.25]], 0.25, [0, 0, s], [0, -1, 0]));
   // tenons du montant, soudés au ras des sièges
-  for (const [x, y] of [[4.18, SH], [21.81, SB]]) o.push(tole([[x - 0.25, y + E4 - 0.02], [x + 0.25, y + E4 - 0.02], [x + 0.25, y + E4 + 0.012], [x - 0.25, y + E4 + 0.012]], 0.5, CD));
+  for (const [x, y] of [[4.18, SH], [21.81, SB]]) { const t = tole([[x - 0.25, y + E4 - 0.02], [x + 0.25, y + E4 - 0.02], [x + 0.25, y + E4 + 0.012], [x - 0.25, y + E4 + 0.012]], 0.5, CD); etat(t.geometry, 0, () => [0, 0.9]); o.push(t); }
   return S.group(...o);
 }
 

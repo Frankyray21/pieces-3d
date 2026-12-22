@@ -20,6 +20,8 @@ Source : plan d'assemblage soudé 0102806 (échelle 1:8, 4 vues), nomenclature e
 
   La clé de 36 po basculerait seule : elle est montrée tenue de niveau dans la chape du haut, comme le dit la note.
 - **Cordons** : filets presque plats aux pattes du plan (1/2 po au pied du montant, 1/4 po ailleurs), fondus dans les deux tôles ;
-  vagues de 1/16 à 1/8 po, basses et de pas inégal (supposées).
+  vagues en croissant de 0,08 à 0,12 po, basses, de pas presque régulier (supposées).
   Le coin ouvert du pli est rempli par un cordon qui suit l'angle (supposé : la vue de dessus montre l'onglet, sans symbole).
-- **Matières** : `../_cles/matiere.js` (bruits calculés, sans image) ; laque lisse, usure aux deux sièges de la traverse où la clé porte (P002 à P004).
+- **Matières** : `laque` de `../_cles/matiere.js` (bruits calculés, sans image) : rouge vif des rendus P002 à P004, micro-rayures, voile de
+  poussière sur les dessus, crasse au pied des cordons, trace de sol au bas de la base, arêtes ternies et à nu par bouts, usure aux
+  deux sièges de la traverse où la clé porte (P002 à P004). Le degré de saleté et d'usure est supposé.
