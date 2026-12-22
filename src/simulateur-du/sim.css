@@ -188,6 +188,14 @@ button:focus-visible, a:focus-visible, .fenetre:focus-visible, [role=application
 .res-note { font: 700 44px/1 var(--f-display); } .res-note small { font-size: 18px; color: var(--doux); }
 .res-tete small { font: 500 12px var(--f-mono); color: var(--doux); }
 .res-fautes { padding-left: 18px; color: #ff8d7a; }
+/* bilan (bilan.js) : faute en rouge, ce qu'il fallait faire en clair dessous */
+.res-fautes li + li, .res-reste li + li { margin-top: 6px; }
+.res-fautes small, .res-reste small { color: var(--doux); }
+.res-geste { display: block; margin-top: 1px; color: var(--texte); }
+.res-geste b { color: #9ee3b6; }
+.res-arret { margin: 8px 0; padding: 7px 10px; border-left: 3px solid var(--rouge); background: #2a1210; border-radius: 0 8px 8px 0; }
+.res-raisons { margin: 8px 0; padding-left: 18px; font-weight: 600; }
+.res-reste { padding-left: 24px; }
 
 /* repères d'inspection */
 /* repères d'inspection : un anneau translucide de 20 px au milieu d'une cible cliquable transparente (34 px, 44 px au

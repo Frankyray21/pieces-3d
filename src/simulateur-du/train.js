@@ -438,7 +438,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     const msg = t2(fr, en);
     E.refus.set(cle, msg);
     dire(msg);
-    emit({ type: 'verrou', msg, cle });
+    emit({ type: 'verrou', msg, cle, refus: { fr, en } });
     if (evt) emit({ type: evt });
   }
 

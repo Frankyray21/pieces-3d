@@ -34,6 +34,7 @@ import { creerMarche } from '../marche.js';
 import { creerSons } from '../sons.js';
 import { creerPartie } from '../scenarios.js';
 import * as progres from '../progres.js';
+import { htmlBilan, htmlHistorique, listeFautes, mmss } from '../bilan.js';
 import { t, en, lang, changerLangue, messageEris } from '../i18n.js';
 import { horsLigne } from '../hors-ligne.js';
 import { creerMiseEnPage } from '../mise-en-page.js';
@@ -874,6 +875,7 @@ export async function demarrerT() {
         <span class="res">${r ? `${r.reussi ? '✔ ' : ''}${r.score}/100 · ${esc(t('essais', r.essais))}` : suivant ? esc(t('a_faire')) : ''}</span></button>
         <button type="button" class="scen-demo" data-demo="${x.id}" title="${esc(demoTitre)}" aria-label="${esc(`${L('Démonstration', 'Demonstration')} : ${t(x.titre)}`)}">▶ <span class="dl">${esc(L('Démonstration', 'Demonstration'))}</span><span class="dc">${esc(L('Démo', 'Demo'))}</span></button></li>`;
     }).join('')}<li class="libre"><button data-lancer=""><span class="ic">🎮</span><span class="tx"><b>${esc(t('libre'))}</b><small>${esc(t('libre_desc'))}</small></span></button></li></ol>
+      ${htmlHistorique(progres.historique(IDS_T, STOCK).slice(0, 10), SCENARIOS_T)}
       <button class="btn petit" id="menu-effacer">${esc(t('effacer'))}</button>`;
     $('#menu-liste').querySelectorAll('[data-lancer]').forEach((bt) => bt.addEventListener('click', () => lancer(bt.dataset.lancer || null)));
     $('#menu-liste').querySelectorAll('[data-demo]').forEach((bt) => bt.addEventListener('click', () => demo.demontrer(bt.dataset.demo)));
@@ -928,6 +930,7 @@ export async function demarrerT() {
       ['Se déplacer', '« 🚶 Se déplacer » (ou M) fait quitter la télécommande : vous marchez dans la galerie à hauteur d’yeux, comme le foreur. Glisser pour tourner la tête ; avancer avec les flèches à l’écran, la molette ou les touches I (avancer), K (reculer), J et L (pas de côté), U et O (tourner). Les parois et la foreuse arrêtent le pas. La télécommande ERIS reste sur son trépied, hors de la zone de danger, et la console à l’écran reste utilisable. Personne ne doit se tenir dans la zone de danger de la machine pendant qu’elle fonctionne ; la limite du simulateur est de 1,5 m de la machine (2,6 m de l’axe de forage, mât dressé) : c’est une faute critique dans les scénarios. M, Échap ou « Revenir à la télécommande » pour revenir.'],
       ['Sources', 'Manuel de pièces Sandvik DU311-TVK (s/n 10680) et fiche technique DU311-T. Il n’y a pas de manuel de l’utilisateur de la DU311-T dans ce projet : la télécommande ERIS et les pages citées sont celles du manuel de l’utilisateur de la DU311. Vitesses et pressions tirées du circuit hydraulique ; certaines valeurs sont estimées. Le forage n’est pas encore simulé sur ce modèle.'],
     ];
+    lignes.unshift([t('debut'), t('debut_texte')]);
     $('#aide-corps').innerHTML = `<dl>${lignes.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
       <p class="note"><a href="${BASE}#du311-std.utilisation" target="_blank" rel="noopener">${L('Ouvrir le manuel de l’utilisateur de la DU311', 'Open the DU311 operator’s manual')}</a> · <a href="${BASE}#du311.P010" target="_blank" rel="noopener">${L('Pièces de la DU311-T en 3D', 'DU311-T parts in 3D')}</a><br>${esc(t('aide_reseau'))}</p>`;
   }
@@ -958,7 +961,11 @@ export async function demarrerT() {
     // la démonstration a-t-elle joué dans cette partie ? (demonstration.js)
     const D = demo.finPartie(p);
     // un scénario arrêté par l'apprenant, ou joué par la démonstration, n'est pas enregistré dans sa progression
-    if (def && !p.abandon && !D.joue) progres.garder(def.id, p.note, p.reussi, IDS_T, STOCK);
+    // (l'historique s'écrit après la meilleure note, dans cet ordre)
+    if (def && !p.abandon && !D.joue) {
+      progres.garder(def.id, p.note, p.reussi, IDS_T, STOCK);
+      progres.ajouterHistorique(def.id, p.note, p.reussi, p.temps, STOCK);
+    }
     sons.evt(p.reussi ? 'reussi' : 'faute');
     majMission(true);
     // démonstration complète : le scénario suivant se lance de lui-même (annoncé dans le bandeau), sans fenêtre
@@ -971,26 +978,21 @@ export async function demarrerT() {
    *  démonstration a fait dans la partie (demo.finPartie). */
   function afficherResultat(p, D) {
     const suivant = IDS_T[IDS_T.indexOf(def.id) + 1];
-    const mm = Math.floor(p.temps / 60), ss = String(Math.floor(p.temps % 60)).padStart(2, '0');
-    const fautes = `<h4>${esc(t('fautes'))}</h4>${p.fautes.length ? `<ul class="res-fautes">${p.fautes.map((f) => `<li>−${f.pts} ${esc(t(f.t))}${f.critique ? ' ⛔' : ''}</li>`).join('')}</ul>` : `<p>${esc(t('aucune_faute'))}</p>`}`;
     const tete = (html, titre = t(def.titre)) => `<div class="f-tete"><b id="resultat-t">${esc(titre)}</b><button class="fermer" data-ferme="resultat" aria-label="${esc(t('fermer'))}">✕</button></div>${html}`;
     // boutons : [action, libellé, principal]
     const boutons = (liste) => `<div class="btns">${liste.filter(Boolean).map(([r, lib, prim]) => `<button class="btn${prim ? ' prim' : ''}" data-r="${r}">${esc(lib)}</button>`).join('')}</div>`;
     if (D.demo && p.reussi) {
       // scénario montré jusqu'au bout : à l'apprenant de le faire
-      const detail = D.fin ? `${IDS_T.length} ${L('scénarios montrés', 'scenarios shown')}` : `${t('temps')} ${mm}:${ss} · ${p.etape}/${def.etapes.length}`;
+      const detail = D.fin ? `${IDS_T.length} ${L('scénarios montrés', 'scenarios shown')}` : `${t('temps')} ${mmss(p.temps)} · ${t('etapes')} ${p.etape}/${def.etapes.length}`;
       $('#resultat').innerHTML = tete(`<div class="res-tete demo"><span class="res-note">▶</span><span>${esc(D.fin ? L('Démonstration complète terminée', 'Full demonstration finished') : L('Démonstration terminée', 'Demonstration finished'))}<br><small>${esc(detail)}</small></span></div>
         <p class="demo-note">${esc(D.fin ? L('À vous maintenant : refaites les scénarios dans l’ordre, la bulle « Comment faire » vous guide à chaque étape. Une démonstration ne compte pas dans votre progression.', 'Your turn now: do the scenarios in order, the “How to” bubble guides you at each step. A demonstration does not count in your progress.')
     : L('À vous maintenant : refaites ce scénario, la bulle « Comment faire » vous guide à chaque étape. Une démonstration ne compte pas dans votre progression.', 'Your turn now: do this scenario yourself, the “How to” bubble guides you at each step. A demonstration does not count in your progress.'))}</p>
-        ${p.fautes.length ? fautes : ''}
+        ${p.fautes.length ? `<h4>${esc(t('fautes'))}</h4>${listeFautes(p, def)}` : ''}
         ${boutons(D.fin ? [['premier', L('À vous : commencer le scénario 1', 'Your turn: start scenario 1'), true], ['menu', t('menu')]]
     : [['re', L('À vous : faire ce scénario', 'Your turn: do this scenario'), true], suivant && ['demo-suiv', `▶ ${L('Démonstration suivante', 'Next demonstration')}`], ['menu', t('menu')]])}`, D.fin ? L('Démonstration complète', 'Full demonstration') : undefined);
     } else {
-      $('#resultat').innerHTML = tete(`<div class="res-tete ${p.reussi ? 'ok' : 'ko'}"><span class="res-note">${p.note}<small>/100</small></span><span>${esc(p.reussi ? t('reussi') : t('echoue'))}<br><small>${esc(t('temps'))} ${mm}:${ss} · ${p.etape}/${def.etapes.length}</small></span></div>
-        ${p.abandon ? `<p class="note">${esc(t('abandon'))}</p>` : ''}
-        ${D.joue && !p.abandon ? `<p class="demo-note">${esc(L('La démonstration a joué une partie de ce scénario : ce résultat n’est pas enregistré dans votre progression.', 'The demonstration played part of this scenario: this result is not saved in your progress.'))}</p>` : ''}
-        ${fautes}
-        ${boutons([['re', t('recommencer')], suivant && ['suiv', t('suivant'), true], ['menu', t('menu')]])}`);
+      // même bilan que la DU311 (bilan.js) ; les pages citées sont celles de son manuel
+      $('#resultat').innerHTML = htmlBilan(p, def, { suivant: !!suivant, demoJouee: !!D.joue, source: t('pages_du311') });
     }
     const sur = (r, f) => $('#resultat').querySelector(`[data-r="${r}"]`)?.addEventListener('click', f);
     sur('re', () => lancer(def.id));

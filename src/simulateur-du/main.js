@@ -37,6 +37,7 @@ import { creerSons } from './sons.js';
 import { creerEffets } from './effets.js';
 import { SCENARIOS, IDS, POINTS_INSPECTION, PANNES, creerPartie } from './scenarios.js';
 import * as progres from './progres.js';
+import { htmlBilan, htmlHistorique, listeFautes, mmss } from './bilan.js';
 import { repeindre } from './peinture.js';
 import { poserMarquage } from './marquage.js';
 import { MODELE, menuModeles, effacerProgression } from './modeles.js';
@@ -1156,7 +1157,6 @@ async function demarrer() {
     const m = progres.lire(IDS);
     const b = progres.bilan(m, IDS);
     menuModeles($('#menu-modeles'), t, esc);
-    const histo = progres.historique(IDS).slice(0, 10);   // dix derniers essais, le plus récent en tête
     // démonstration (demonstration.js) : tous les scénarios à la suite, ou un seul (bouton à droite de chacun)
     const L = (fr, an) => (en() ? an : fr);
     const demoTitre = L('Démonstration : le simulateur prend les commandes et montre ce scénario', 'Demonstration: the simulator takes the controls and shows this scenario');
@@ -1172,11 +1172,7 @@ async function demarrer() {
         <span class="res">${r ? `${r.reussi ? '✔ ' : ''}${r.score}/100 · ${esc(t('essais', r.essais))}` : suivant ? esc(t('a_faire')) : ''}</span></button>
         <button type="button" class="scen-demo" data-demo="${x.id}" title="${esc(demoTitre)}" aria-label="${esc(`${L('Démonstration', 'Demonstration')} : ${t(x.titre)}`)}">▶ <span class="dl">${esc(L('Démonstration', 'Demonstration'))}</span><span class="dc">${esc(L('Démo', 'Demo'))}</span></button>${x.panne ? choixAlarme() : ''}</li>`;
     }).join('')}<li class="libre"><button data-lancer=""><span class="ic">🎮</span><span class="tx"><b>${esc(t('libre'))}</b><small>${esc(t('libre_desc'))}</small></span></button></li></ol>
-      ${histo.length ? `<h3>${esc(t('historique'))}</h3><ol class="histo">${histo.map((x) => {
-        const sc = SCENARIOS.find((y) => y.id === x.id), d = new Date(x.date);
-        const quand = Number.isNaN(d.getTime()) ? '' : d.toLocaleString(en() ? 'en-CA' : 'fr-CA', { dateStyle: 'short', timeStyle: 'short' });
-        return `<li><span>${esc(quand)}</span><b>${esc(sc ? t(sc.titre) : x.id)}</b><span>${x.reussi ? '✔ ' : ''}${x.score}/100</span></li>`;
-      }).join('')}</ol>` : ''}
+      ${htmlHistorique(progres.historique(IDS).slice(0, 10), SCENARIOS)}
       <button class="btn petit" id="menu-effacer">${esc(t('effacer'))}</button>`;
     $('#menu-liste').querySelectorAll('[data-lancer]').forEach((b) => b.addEventListener('click', () => {
       const n = b.dataset.lancer === 'alarme' ? Number($('#menu-alarme')?.value) || null : null;
@@ -1326,38 +1322,14 @@ async function demarrer() {
     ouvrirFenetre('resultat');
     majMission(true);
   }
-  // fenêtre du résultat (aussi au changement de langue : la partie n'est pas enregistrée de nouveau)
-  // bilan d'une partie : note, raison d'un échec (dans l'ordre de la règle de réussite, scenarios.js, terminer),
-  // étapes à refaire avec leur page, fautes avec leur page et leur heure, règle de réussite
-  const mmss = (x) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+  // fenêtre du résultat (aussi au changement de langue : la partie n'est pas enregistrée de nouveau) : bilan.js, le même
+  // que celui de la DU311-T
   function afficherResultat(p) {
-    const i = IDS.indexOf(def.id);
-    const suivant = IDS[i + 1];
+    const suivant = IDS[IDS.indexOf(def.id) + 1];
     const D = derniereDemo || {};
     // scénario montré jusqu'au bout par la démonstration : à l'apprenant de le faire
     if (D.demo && p.reussi) { afficherFinDemo(p, D, suivant); return; }
-    const crit = p.fautes.find((f) => f.id === p.arretCritique) || p.fautes.find((f) => f.critique);
-    const raisons = [];
-    if (!p.reussi && !p.abandon) {
-      if (p.etape < def.etapes.length) raisons.push(t('raison_etapes'));
-      if (crit) raisons.push(`${t('raison_critique')} ${t(crit.t)}`);
-      if (p.note < 70) raisons.push(t('raison_note'));
-    }
-    const arret = p.arretCritique && p.etape < def.etapes.length ? `<p class="res-arret">⛔ ${esc(t('arret_critique'))} ${esc(t(crit.t))}</p>` : '';
-    const reste = def.etapes.slice(p.etape);
-    const point = (f) => {
-      const q = f.detail && POINTS_INSPECTION.find((x) => x.id === f.detail);
-      return q ? `<br><small>${esc(t(q.t))}${en() ? ':' : ' :'} ${esc(t(q.ko))} (${esc(t('page'))}\u00a0${q.page})</small>` : '';
-    };
-    $('#resultat').innerHTML = `<div class="f-tete"><b id="resultat-t">${esc(t(def.titre))}</b><button class="fermer" data-ferme="resultat" aria-label="${esc(t('fermer'))}">✕</button></div>
-      <div class="res-tete ${p.reussi ? 'ok' : 'ko'}"><span class="res-note">${p.note}<small>/100</small></span><span>${esc(p.reussi ? t('reussi') : t('echoue'))}<br><small>${esc(t('temps'))} ${mmss(p.temps)} · ${esc(t('etapes'))} ${p.etape}/${def.etapes.length}</small></span></div>
-      ${p.abandon ? `<p class="note">${esc(t('abandon'))}</p>` : ''}
-      ${D.joue && !p.abandon ? `<p class="demo-note">${esc(en() ? 'The demonstration played part of this scenario: this result is not saved in your progress.' : 'La démonstration a joué une partie de ce scénario : ce résultat n’est pas enregistré dans votre progression.')}</p>` : ''}
-      ${arret}${raisons.length ? `<ul class="res-raisons">${raisons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
-      ${reste.length ? `<h4>${esc(t('a_refaire'))}</h4><ol class="res-reste" start="${p.etape + 1}">${reste.map((x) => `<li>${esc(t(x.t))} <small>${esc(t('page'))}\u00a0${x.page}</small></li>`).join('')}</ol>` : ''}
-      <h4>${esc(t('fautes'))}</h4>${p.fautes.length ? `<ul class="res-fautes">${p.fautes.map((f) => `<li>−${f.pts} ${esc(t(f.t))}${f.critique ? ' ⛔' : ''} <small>${f.page ? `${esc(t('page'))}\u00a0${f.page} · ` : ''}${mmss(f.temps)}</small>${point(f)}</li>`).join('')}</ul>` : `<p>${esc(t('aucune_faute'))}</p>`}
-      <p class="note">${esc(t('regle_reussite'))}</p>
-      <div class="btns"><button class="btn${p.reussi ? '' : ' prim'}" data-r="re">${esc(t('recommencer'))}</button>${suivant ? `<button class="btn${p.reussi ? ' prim' : ''}" data-r="suiv">${esc(t('suivant'))}</button>` : ''}<button class="btn" data-r="menu">${esc(t('menu'))}</button></div>`;
+    $('#resultat').innerHTML = htmlBilan(p, def, { suivant: !!suivant, demoJouee: !!D.joue });
     // recommencer garde l'alarme imposée par le formateur
     $('#resultat').querySelector('[data-r="re"]').addEventListener('click', () => lancer(def.id, { panne: ctx.panne.impose }));
     $('#resultat').querySelector('[data-r="suiv"]')?.addEventListener('click', () => lancer(suivant));
@@ -1373,7 +1345,7 @@ async function demarrer() {
       <div class="res-tete demo"><span class="res-note">▶</span><span>${esc(D.fin ? L('Démonstration complète terminée', 'Full demonstration finished') : L('Démonstration terminée', 'Demonstration finished'))}<br><small>${esc(detail)}</small></span></div>
       <p class="demo-note">${esc(D.fin ? L('À vous maintenant : refaites les scénarios dans l’ordre, la bulle « Comment faire » vous guide à chaque étape. Une démonstration ne compte pas dans votre progression.', 'Your turn now: do the scenarios in order, the “How to” bubble guides you at each step. A demonstration does not count in your progress.')
     : L('À vous maintenant : refaites ce scénario, la bulle « Comment faire » vous guide à chaque étape. Une démonstration ne compte pas dans votre progression.', 'Your turn now: do this scenario yourself, the “How to” bubble guides you at each step. A demonstration does not count in your progress.'))}</p>
-      ${p.fautes.length ? `<h4>${esc(t('fautes'))}</h4><ul class="res-fautes">${p.fautes.map((f) => `<li>−${f.pts} ${esc(t(f.t))}${f.critique ? ' ⛔' : ''}</li>`).join('')}</ul>` : ''}
+      ${p.fautes.length ? `<h4>${esc(t('fautes'))}</h4>${listeFautes(p, def)}` : ''}
       <div class="btns">${boutons.map(([r, lib, prim]) => `<button class="btn${prim ? ' prim' : ''}" data-r="${r}">${esc(lib)}</button>`).join('')}</div>`;
     const sur = (r, f) => $('#resultat').querySelector(`[data-r="${r}"]`)?.addEventListener('click', f);
     sur('re', () => lancer(def.id, { panne: ctx.panne.impose }));

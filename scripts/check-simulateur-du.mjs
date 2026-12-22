@@ -3,6 +3,8 @@
 //     vaut 100 et réussit, une partie arrêtée par l'apprenant est un abandon, une faute critique la fait échouer ;
 //   - progression (progres.js) avec un stockage simulé : meilleure note, essais, historique (30 au plus, le plus
 //     récent en tête), reprise depuis l'historique, effacement ;
+//   - bilan (bilan.js), le même pour la DU311 et la DU311-T : raisons d'un échec, étapes à refaire et leur page, geste
+//     juste et page de chaque faute, message d'un refus, bouton principal, français et anglais ;
 //   - textes (i18n.js) : chaque clé a son français et son anglais ; l'accord de « essai(s) » ;
 //   - messages de la console ERIS en anglais (messageEris) : chaque fonction des manettes avec chacun des compléments
 //     de dire() (eris.js), le bouton Deck Slide après une autre fonction, les verrouillages (INTERLOCKS, msgEn) ;
@@ -25,6 +27,8 @@ const { SCENARIOS, IDS, creerPartie, POINTS_INSPECTION, PANNES } = await import(
 const progres = await import(new URL('src/simulateur-du/progres.js', R));
 const I = await import(new URL('src/simulateur-du/i18n.js', R));
 const { T } = await import(new URL('src/ui/features/prise-en-main/eris.js', R));
+const { SCENARIOS_T, IDS_T } = await import(new URL('src/simulateur-du/t/scenarios-t.js', R));
+const Bilan = await import(new URL('src/simulateur-du/bilan.js', R));
 const { INTERLOCKS } = await import(new URL('src/sim/du311-std.js', R));
 
 let echecs = 0;
@@ -85,6 +89,54 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
   const s3 = memoire(); s3.setItem(progres.CLE, '{abîmé'); s3.setItem(progres.HISTO, '"x"');
   verifier(Object.keys(progres.lire(IDS, s3)).length === 0 && progres.historique(IDS, s3).length === 0, 'stockage abîmé : progression vide');
   if (echecs === e0) console.log(`✓ progression : meilleure note, essais, historique (${progres.HISTO_MAX} au plus), reprise, effacement`);
+}
+
+// ---------------------------------------------------------------- bilan
+{
+  const e0 = echecs;
+  const texte = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+  const prim = (h) => /class="btn prim" data-r="([a-z]+)"/.exec(h)?.[1];
+  let nf = 0;
+  for (const def of [...SCENARIOS, ...SCENARIOS_T]) {
+    const ids = IDS_T.includes(def.id) ? IDS_T : IDS, suivant = ids.indexOf(def.id) < ids.length - 1;
+    const jamais = { ...def, etapes: def.etapes.map((x) => ({ ...x, ok: () => false })), fautes: [] };
+    // rien de fait : la raison, chaque étape avec sa page, « Recommencer » en premier
+    const p = creerPartie(jamais, {}); p.pas(1); p.terminer();
+    const h = Bilan.htmlBilan(p, def, { suivant });
+    verifier(texte(h).includes(I.t('raison_etapes')) && texte(h).includes(I.t('raison_note')) && texte(h).includes(I.t('regle_reussite')), `${def.id} : bilan d'un échec sans ses raisons ou sans la règle de réussite`);
+    verifier((h.match(/<li>/g) || []).length >= def.etapes.length && def.etapes.every((x) => texte(h).includes(`p. ${x.page}`)), `${def.id} : étapes à refaire avec leur page`);
+    verifier(prim(h) === 're', `${def.id} : bouton principal d'un échec « ${prim(h)} » (Recommencer attendu)`);
+    // tout réussi : le scénario suivant en premier (le menu après le dernier)
+    const q = creerPartie({ ...def, etapes: def.etapes.map((x) => ({ ...x, ok: () => true })), fautes: [] }, {}); q.pas(1);
+    verifier(prim(Bilan.htmlBilan(q, def, { suivant })) === (suivant ? 'suiv' : 'menu'), `${def.id} : bouton principal d'une réussite`);
+    for (const f of def.fautes || []) {
+      nf++;
+      if (f.geste) verifier(bilingue(f.geste), `${def.id}, faute ${f.id} : geste juste FR/EN`);
+      // un refus porte le message affiché ; sinon, la page (sauf l'ordre propre à la DU311-T, sans manuel)
+      verifier(f.evt === 'verrou' || Number.isFinite(f.page) || f.id === 'stab-avant-mat', `${def.id}, faute ${f.id} : page du manuel`);
+      // le geste juste : dans son champ, dans le texte de la faute (« : … »), ou dans la fiche du point d'inspection
+      verifier(f.evt === 'verrou' || f.geste || /: /.test(f.t.fr) || f.id === 'insp-faux', `${def.id}, faute ${f.id} : rien ne dit quoi faire`);
+    }
+  }
+  // refus : le message du pilote (avec sa page) est au bilan, dans les deux langues ; même refus deux fois : une ligne
+  const forer = SCENARIOS.find((x) => x.id === 'ajouter');
+  const p = creerPartie({ ...forer, etapes: forer.etapes.map((x) => ({ ...x, ok: () => false })) }, {});
+  const refus = { fr: 'Remonter la tête jusqu’à STAGE 2 avant d’amener la tige sur l’axe (p. 201, étape 6).', en: 'Raise the top drive to STAGE 2 before bringing the rod to the axis (p. 201, step 6).' };
+  p.pas(65); p.evenement({ type: 'verrou', cle: 'stage2', refus }); p.pas(10); p.evenement({ type: 'verrou', cle: 'stage2', refus });
+  p.evenement({ type: 'verrou', cle: 'fourche', refus: { fr: 'Ouvrir les pinces.', en: 'Open the clamp.' } });
+  let h = texte(Bilan.htmlBilan(p, forer));
+  verifier(h.includes(refus.fr) && h.includes('étape 1 · 1:05, 1:15') && h.includes('−6 Manœuvre refusée') && h.split('Manœuvre refusée').length === 3, `bilan d'une manœuvre refusée : « ${h.slice(h.indexOf('Fautes'), h.indexOf('Fautes') + 420)} »`);
+  I.changerLangue('en');
+  h = texte(Bilan.htmlBilan(p, forer));
+  verifier(h.includes(refus.en) && !h.includes(refus.fr), 'bilan en anglais après un refus en français');
+  I.changerLangue('fr');
+  // inspection : point conforme signalé en défaut → ce qu'on y voyait (conforme), pas un défaut qui n'y était pas
+  const insp = SCENARIOS.find((x) => x.inspection), pneus = POINTS_INSPECTION.find((x) => x.id === 'pneus');
+  const r = creerPartie(insp, { insp: { faits: 0 } });
+  r.evenement({ type: 'insp-faux', id: 'pneus' });
+  h = texte(Bilan.htmlBilan(r, insp));
+  verifier(h.includes(pneus.ok.fr) && !h.includes(pneus.ko.fr), `point conforme signalé en défaut : le bilan décrit un défaut (« ${h.slice(h.indexOf('Fautes'), h.indexOf('Fautes') + 260)} »)`);
+  if (echecs === e0) console.log(`✓ bilan : ${SCENARIOS.length + SCENARIOS_T.length} scénarios des deux modèles (raisons, étapes à refaire et pages, bouton principal), ${nf} fautes avec leur geste juste et leur page, refus expliqué en français et en anglais`);
 }
 
 // ---------------------------------------------------------------- textes FR/EN

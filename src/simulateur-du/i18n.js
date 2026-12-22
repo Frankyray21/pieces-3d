@@ -104,7 +104,11 @@ const TEXTES = {
   debut_texte: ['Lancer le scénario 1 (menu Scénarios) et suivre la bulle d’aide : allumer la console (p. 121) ; mode SYSTEM, couche Start, Control pour prendre la commande (p. 123 et 125) ; démarrer la pompe hydraulique (p. 125) ; démarrer le compresseur (p. 171).',
     'Start scenario 1 (Scenarios menu) and follow the help bubble: switch the console on (p. 121); SYSTEM mode, Start layer, Control to take control (p. 123 and 125); start the hydraulic pump (p. 125); start the compressor (p. 171).'],
   a_faire: ['À faire ensuite', 'Do next'],
-  // bilan d'une partie (main.js, afficherResultat)
+  // bilan d'une partie (bilan.js)
+  etape_no: [(n) => `étape ${n}`, (n) => `step ${n}`],
+  bon_geste: ['À faire :', 'Do this:'],
+  demo_partie: ['La démonstration a joué une partie de ce scénario : ce résultat n’est pas enregistré dans votre progression.', 'The demonstration played part of this scenario: this result is not saved in your progress.'],
+  pages_du311: ['Pages : manuel de l’utilisateur de la DU311 (même télécommande ERIS).', 'Pages: DU311 operator’s manual (same ERIS remote).'],
   etapes: ['étapes', 'steps'],
   raison_etapes: ['Étapes non terminées.', 'Steps not completed.'],
   raison_critique: ['Faute critique :', 'Critical fault:'],

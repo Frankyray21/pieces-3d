@@ -174,27 +174,25 @@ export function creerPiloteT({ rig, plant, eris, model, env, chenilles, axe }) {
   }
   const fonctionsAxe = (side) => fonctions(side).map(([id]) => id);
 
-  /** Verrouillage d'un mouvement de mise en place (corps a, sens d) : message, ou '' s'il est permis. */
+  /** Verrouillage d'un mouvement de mise en place (corps a, sens d) : message { fr, en }, ou null s'il est permis. */
   function bloque(a, d) {
     const couche_ = v('tilt') > REPLI;
     if (['tilt', 'shift', 'roll', 'ext'].includes(a) && (etat.contact.get('stingUp') === 1 || etat.contact.get('stingDn') === 1)) {
-      return t2('Élindes en appui : les rentrer (couche Stinger) avant de bouger le mât.', 'Stingers bearing: retract them (Stinger layer) before moving the mast.');
+      return { fr: 'Élindes en appui : les rentrer (couche Stinger) avant de bouger le mât.', en: 'Stingers bearing: retract them (Stinger layer) before moving the mast.' };
     }
     if ((a === 'roll' || a === 'shift') && couche_) {
-      return t2('Mât couché à plus de 45° : le redresser (Dump Up, au moins 45° à l’écran) avant de le balancer ou de le glisser.',
-        'Mast laid back more than 45°: raise it (Dump Up, at least 45° on the screen) before swinging or sliding it.');
+      return { fr: 'Mât couché à plus de 45° : le redresser (Dump Up, au moins 45° à l’écran) avant de le balancer ou de le glisser.', en: 'Mast laid back more than 45°: raise it (Dump Up, at least 45° on the screen) before swinging or sliding it.' };
     }
     if ((a === 'stingUp' || a === 'stingDn') && d > 0 && couche_) {
-      return t2('Mât couché : le dresser avant de sortir les élindes.', 'Mast laid back: stand it up before extending the stingers.');
+      return { fr: 'Mât couché : le dresser avant de sortir les élindes.', en: 'Mast laid back: stand it up before extending the stingers.' };
     }
     if (a === 'tilt' && d > 0 && v('tilt') >= REPLI - 0.5 * DEG) {
       if (!centre()) {
-        return t2('Avant de coucher le mât sur le porteur : le recentrer (Swing à −90° à l’écran, glissière au milieu).',
-          'Before laying the mast on the carrier: centre it (Swing at −90° on the screen, slide in the middle).');
+        return { fr: 'Avant de coucher le mât sur le porteur : le recentrer (Swing à −90° à l’écran, glissière au milieu).', en: 'Before laying the mast on the carrier: centre it (Swing at −90° on the screen, slide in the middle).' };
       }
-      if (!elindesRentrees()) return t2('Avant de coucher le mât : rentrer les deux élindes.', 'Before laying the mast down: retract both stingers.');
+      if (!elindesRentrees()) return { fr: 'Avant de coucher le mât : rentrer les deux élindes.', en: 'Before laying the mast down: retract both stingers.' };
     }
-    return '';
+    return null;
   }
 
   let klaxonPrec = 0;
@@ -202,9 +200,12 @@ export function creerPiloteT({ rig, plant, eris, model, env, chenilles, axe }) {
   let compPrec = false; // compresseur en marche au pas précédent (l'arrêt d'urgence l'arrête aussitôt)
   // refus signalés : un événement « verrou » par appui (front montant), pas un par image
   let refusPrec = new Set(), refusCour = new Set();
-  function refuser(cle, msg) {
+  /** m : { fr, en } ; l'événement garde les deux langues (bilan de la partie, bilan.js). */
+  function refuser(cle, m) {
     refusCour.add(cle);
-    if (!refusPrec.has(cle)) { emit({ type: 'verrou', msg, cle }); dire(msg); }
+    if (refusPrec.has(cle)) return;
+    const msg = t2(m.fr, m.en);
+    emit({ type: 'verrou', msg, cle, refus: m }); dire(msg);
   }
 
   /** Un pas de simulation (dt en secondes). Retourne true si la machine a bougé. */
@@ -261,10 +262,10 @@ export function creerPiloteT({ rig, plant, eris, model, env, chenilles, axe }) {
     // translation : Tram Enable maintenu (pointeurs), stabilisateurs relevés, élindes rentrées, pied du mât dégagé
     let vG = 0, vD = 0;
     if (ok && (avance || direction)) {
-      let why = '';
-      if (!releves()) why = t2('Translation bloquée : relever les stabilisateurs avant et arrière.', 'Tramming locked: raise the front and rear outriggers.');
-      else if (!elindesRentrees()) why = t2('Translation bloquée : rentrer les élindes.', 'Tramming locked: retract the stingers.');
-      else if (sol() < 0.05) why = t2('Translation bloquée : pied du mât trop près du sol, rentrer l’avance (Feed Retract).', 'Tramming locked: mast foot too close to the ground, retract the feed (Feed Retract).');
+      let why = null;
+      if (!releves()) why = { fr: 'Translation bloquée : relever les stabilisateurs avant et arrière.', en: 'Tramming locked: raise the front and rear outriggers.' };
+      else if (!elindesRentrees()) why = { fr: 'Translation bloquée : rentrer les élindes.', en: 'Tramming locked: retract the stingers.' };
+      else if (sol() < 0.05) why = { fr: 'Translation bloquée : pied du mât trop près du sol, rentrer l’avance (Feed Retract).', en: 'Tramming locked: mast foot too close to the ground, retract the feed (Feed Retract).' };
       if (why) refuser('il-drive', why);
       else {
         // mélange des deux chenilles : la gauche (+Z) accélère pour tourner à droite

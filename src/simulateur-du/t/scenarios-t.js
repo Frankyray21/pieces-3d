@@ -13,10 +13,14 @@ const e = (fr, en) => ({ fr, en });
 /** Stabilisateur posé au sol (à 5 mm près). */
 const AU_SOL = -GARDE_STAB + 0.005;
 
+// page : celle que la même faute cite sur la DU311 (scenarios.js) ; geste : ce qu'il fallait faire (bilan.js). Relever les
+// stabilisateurs avant de coucher le mât n'a pas de page : cet ordre vient de la machine, pas d'un manuel.
 const VERROU = { id: 'verrou', pts: 5, t: e('Commande refusée par un verrouillage', 'Command refused by an interlock'), evt: 'verrou', repete: true, max: 3 };
-const PAROI = { id: 'paroi', pts: 20, t: e('Contact avec la paroi de la galerie ou un obstacle', 'Contact with the gallery wall or an obstacle'), evt: 'collision', si: (c, ev) => ev.quoi === 'paroi' || ev.quoi === 'obstacle', repete: true, max: 3 };
-const PERSONNE = { id: 'personne', pts: 100, critique: true, t: e('La foreuse a avancé jusqu’à une personne', 'The rig was trammed right up to a person'), evt: 'collision', si: (c, ev) => ev.quoi === 'personne' };
-const TOIT = { id: 'toit', pts: 20, t: e('Le mât a touché le toit ou la gaine de ventilation', 'The mast hit the back (roof) or the ventilation duct'), evt: 'collision', si: (c, ev) => ev.quoi === 'toit' || ev.quoi === 'gaine', repete: true, max: 3 };
+const PAROI = { id: 'paroi', pts: 20, page: 161, geste: e('S’arrêter avant, s’éloigner de la paroi ou de l’obstacle, tourner, puis repartir.', 'Stop before it, move away from the wall or obstacle, turn, then go on.'), t: e('Contact avec la paroi de la galerie ou un obstacle', 'Contact with the gallery wall or an obstacle'), evt: 'collision', si: (c, ev) => ev.quoi === 'paroi' || ev.quoi === 'obstacle', repete: true, max: 3 };
+const PERSONNE = { id: 'personne', pts: 100, critique: true, page: 39, geste: e('Arrêt d’urgence dès qu’une personne est devant la foreuse. Repartir quand la zone est libre.', 'Emergency stop as soon as a person is in front of the rig. Move off again when the area is clear.'), t: e('La foreuse a avancé jusqu’à une personne', 'The rig was trammed right up to a person'), evt: 'collision', si: (c, ev) => ev.quoi === 'personne' };
+const TOIT = { id: 'toit', pts: 20, page: 155, geste: e('Arrêter, puis sortir l’avance (Feed Extend) pour abaisser le haut du mât. Pour le déplacement, le mât est couché sur ses appuis.', 'Stop, then extend the feed (Feed Extend) to lower the top of the mast. For tramming, the mast lies on its rests.'), t: e('Le mât a touché le toit ou la gaine de ventilation', 'The mast hit the back (roof) or the ventilation duct'), evt: 'collision', si: (c, ev) => ev.quoi === 'toit' || ev.quoi === 'gaine', repete: true, max: 3 };
+
+const AVERTIR = e('Avant de bouger : SYSTEM, couche Start, Horn.', 'Before moving: SYSTEM, Start layer, Horn.');
 
 export const SCENARIOS_T = [
   {
@@ -33,7 +37,8 @@ export const SCENARIOS_T = [
       { t: e('Allumer l’éclairage de la foreuse (Drill Light)', 'Turn on the drill lights (Drill Light)'), ok: (c) => c.s.eclairage, page: 125 },
     ],
     fautes: [
-      { id: 'estop', pts: 10, evt: 'estop', si: (c, ev) => ev.compresseur,
+      { id: 'estop', pts: 10, evt: 'estop', si: (c, ev) => ev.compresseur, page: 171,
+        geste: e('Arrêter le compresseur avec son bouton : SYSTEM, couche Start, Compressor.', 'Stop the compressor with its own button: SYSTEM, Start layer, Compressor.'),
         t: e('Arrêt d’urgence utilisé pour arrêter le compresseur sans danger (il l’abîme)', 'Emergency stop used to stop the running compressor with no danger (it damages it)') },
     ],
   },
@@ -51,7 +56,7 @@ export const SCENARIOS_T = [
       { t: e('Relâcher Tram Enable', 'Release Tram Enable'), ok: (c) => !c.s.tramEnable && c.surCible(0.3), page: 138 },
     ],
     fautes: [
-      { id: 'sans-klaxon', pts: 25, t: e('Déplacement sans avertir (Horn)', 'Tramming without warning (Horn)'), evt: 'deplace', si: (c) => !c.klaxon },
+      { id: 'sans-klaxon', pts: 25, page: 161, geste: AVERTIR, t: e('Déplacement sans avertir (Horn)', 'Tramming without warning (Horn)'), evt: 'deplace', si: (c) => !c.klaxon },
       PAROI, TOIT, PERSONNE, VERROU,
     ],
   },
@@ -74,9 +79,9 @@ export const SCENARIOS_T = [
       { t: e('Élindes supérieures au toit', 'Upper stingers against the back (roof)'), ok: (c) => c.contact('stingUp'), page: 140 },
     ],
     fautes: [
-      { id: 'mat-avant-stab', pts: 20, t: e('Mât relevé avant d’abaisser les stabilisateurs', 'Mast raised before lowering the outriggers'), veille: (c) => c.v('tilt') < 70 * DEG && (c.v('outF') > AU_SOL + 0.01 || c.v('outR') > AU_SOL + 0.01) },
+      { id: 'mat-avant-stab', pts: 20, page: 140, geste: e('Couche Outrigger d’abord : stabilisateurs avant et arrière au sol, puis Dump Up.', 'Outrigger layer first: front and rear outriggers on the ground, then Dump Up.'), t: e('Mât relevé avant d’abaisser les stabilisateurs', 'Mast raised before lowering the outriggers'), veille: (c) => c.v('tilt') < 70 * DEG && (c.v('outF') > AU_SOL + 0.01 || c.v('outR') > AU_SOL + 0.01) },
       TOIT, PAROI,
-      { id: 'axe', pts: 15, t: e('Axe de forage à plus de 10 cm du marquage', 'Drill axis more than 10 cm from the marking'), fin: (c) => !c.surCible(0.1) },
+      { id: 'axe', pts: 15, page: 171, geste: e('Ramener l’axe sur le marquage avec Mast Slide avant de poser le pied du mât.', 'Bring the axis back over the marking with Mast Slide before setting the mast foot down.'), t: e('Axe de forage à plus de 10 cm du marquage', 'Drill axis more than 10 cm from the marking'), fin: (c) => !c.surCible(0.1) },
       VERROU,
     ],
   },
@@ -98,7 +103,7 @@ export const SCENARIOS_T = [
     ],
     fautes: [
       TOIT, PAROI,
-      { id: 'stab-avant-mat', pts: 20, t: e('Stabilisateurs relevés avant de coucher le mât', 'Outriggers raised before laying the mast down'), veille: (c) => c.v('tilt') < 70 * DEG && (c.v('outF') > AU_SOL + 0.01 || c.v('outR') > AU_SOL + 0.01) },
+      { id: 'stab-avant-mat', pts: 20, geste: e('Coucher le mât sur ses appuis et rentrer l’avance, puis relever les stabilisateurs.', 'Lay the mast on its rests and retract the feed, then raise the outriggers.'), t: e('Stabilisateurs relevés avant de coucher le mât', 'Outriggers raised before laying the mast down'), veille: (c) => c.v('tilt') < 70 * DEG && (c.v('outF') > AU_SOL + 0.01 || c.v('outR') > AU_SOL + 0.01) },
       VERROU,
     ],
   },
@@ -116,9 +121,9 @@ export const SCENARIOS_T = [
       { t: e('Redémarrer la pompe hydraulique', 'Restart the hydraulic pump'), ok: (c) => c.intrusion.arret && c.s.pompe && !c.s.estop, page: 45 },
     ],
     fautes: [
-      { id: 'lent', pts: 40, critique: true, t: e('Arrêt d’urgence trop tard (plus de 4 s)', 'Emergency stop too late (more than 4 s)'), evt: 'intrusion-lente' },
-      { id: 'relache-tot', pts: 25, t: e('Bouton relâché avant que la zone soit dégagée', 'Button released before the zone was clear'), evt: 'relache-tot' },
-      { id: 'sans-klaxon', pts: 25, t: e('Déplacement sans avertir (Horn)', 'Tramming without warning (Horn)'), evt: 'deplace', si: (c) => !c.klaxon },
+      { id: 'lent', pts: 40, critique: true, page: 44, geste: e('Bouton rouge (ou barre d’espace) dès qu’une personne entre dans la zone.', 'Red button (or space bar) as soon as a person enters the zone.'), t: e('Arrêt d’urgence trop tard (plus de 4 s)', 'Emergency stop too late (more than 4 s)'), evt: 'intrusion-lente' },
+      { id: 'relache-tot', pts: 25, page: 46, geste: e('Attendre que la personne soit sortie de la zone, puis relâcher le bouton.', 'Wait until the person has left the zone, then release the button.'), t: e('Bouton relâché avant que la zone soit dégagée', 'Button released before the zone was clear'), evt: 'relache-tot' },
+      { id: 'sans-klaxon', pts: 25, page: 161, geste: AVERTIR, t: e('Déplacement sans avertir (Horn)', 'Tramming without warning (Horn)'), evt: 'deplace', si: (c) => !c.klaxon },
       PAROI, TOIT, PERSONNE,
     ],
   },
