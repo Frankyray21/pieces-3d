@@ -232,6 +232,12 @@ const rougeCyl = () => surface('peinture-cylindre', 0xb80e17, 1024, (u, v) => {
   return [172 + (150 - 172) * s, 11 + (140 - 11) * s, 22 + (130 - 22) * s, 0.5, 0.2 + 0.6 * s];
 }, { clearcoat: 0.5, clearcoatRoughness: 0.18, bumpScale: 0 });
 
+/** Buse : pied et inclinaison (degrés) ; bornes du boyau : bout de la douille du robinet et haut de la buse, axe sortant. */
+const BUSE = { p: [-2.68, 5.5, 0.35], r: 1, l: 1.7 };
+export function bornesBoyau() {
+  const s = Math.sin(BUSE.r * RAD), c = Math.cos(BUSE.r * RAD);
+  return [{ p: [-1.98, 13.1, 0], d: [-1, 0, 0] }, { p: [BUSE.p[0] - s * BUSE.l, BUSE.p[1] + c * BUSE.l, BUSE.p[2]], d: [-s, c, 0] }];
+}
 /** Repère 8 : extincteur à poudre de 5 lb, debout, bas à y = 0, manomètre vers +Z. Exporté (lot de sécurité). */
 export function extincteur() {
   const o = new Lot(), R = 2.125, n = M.noirAlu, c = tour([[0, 0.34], [1.35, 0.3], [1.75, 0.04], [1.9, 0], [2.02, 0.05], [R, 0.24], [R, 9.7], [2.09, 10.2], [1.97, 10.7], [1.74, 11.15], [1.42, 11.5], [1.04, 11.74], [0.78, 11.84], [0.72, 11.9], [0.72, 12.15], [0, 12.15]], 64, 0.7);
@@ -272,13 +278,15 @@ export function extincteur() {
   // Boyau : embout serti sur la sortie gauche, courbe serrée, descente contre le cylindre, buse dans sa sangle.
   o.a(n, cyl(0.34, 0.5, 20), [-0.78, 13.1, 0], [0, 0, 90]).a(M.alu, hexa(0.66, 0.24), [-1.1, 13.1, 0], [0, 0, 90]).a(M.alu, tour([[0, 0], [0.3, 0], [0.32, 0.04], [0.32, 0.72], [0.27, 0.78], [0, 0.78]], 24), [-1.2, 13.1, 0], [0, 0, 90]);
   for (const k of [0.2, 0.38, 0.56]) o.a(M.alu, tour([[0.26, -0.03], [0.335, -0.02], [0.335, 0.02], [0.26, 0.03]], 24), [-1.2 - k, 13.1, 0], [0, 0, 90]);
-  const bo = [[-1.9, 13.1, 0], [-2.2, 13.08, 0], [-2.62, 12.82, 0.06], [-2.86, 12.3, 0.14], [-2.92, 11.4, 0.22], [-2.84, 9.8, 0.3], [-2.72, 8.2, 0.34], [-2.67, 6.95, 0.35]];
+  // Le boyau entre dans la douille et dans la buse sur leur axe (deux bouts droits), voir bornesBoyau.
+  const [S0, S1] = bornesBoyau(), le = (b, d) => b.p.map((x, i) => x + b.d[i] * d);
+  const bo = [le(S0, -0.3), le(S0, 0), le(S0, 0.16), [-2.62, 12.84, 0.06], [-2.86, 12.3, 0.14], [-2.92, 11.4, 0.22], [-2.86, 9.8, 0.3], [-2.77, 8.4, 0.34], le(S1, 0.3), le(S1, 0), le(S1, -0.3)];
   o.a(M.gomme, tuyau(bo, 0.27, { seg: 70, radial: 20 }));
   const blanc = imprime('boyau-marque', 0x232425, [512, 64], (x, W, Hh) => { x.fillStyle = '#1c1d1e'; x.fillRect(0, 0, W, Hh); lignes(x, 10, 26, W - 20, 1, 1, 12, '#b9b9b2', 6); }, { roughness: 0.65 });
   { const g = tuyau(bo, 0.2715, { seg: 70, radial: 40 }), p = g.attributes.uv, P = g.attributes.position, uv = [], ps = [], ns = [], N = g.attributes.normal;
     for (let i = 0; i < p.count; i += 3) { const v = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, u = p.getX(i); if (v > 0.2 && v < 0.3 && u > 1.6 && u < 4.4) for (let k = i; k < i + 3; k++) { uv.push((p.getX(k) - 1.6) / 2.8, (p.getY(k) - 0.2) * 10); ps.push(P.getX(k), P.getY(k), P.getZ(k)); ns.push(N.getX(k), N.getY(k), N.getZ(k)); } }
     if (ps.length) { const f = new THREE.BufferGeometry(); f.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); f.setAttribute('normal', new THREE.Float32BufferAttribute(ns, 3)); f.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); o.a(blanc, f); } }
-  o.a(n, tour([[0, 0], [0.24, 0], [0.3, 0.05], [0.32, 0.5], [0.4, 0.7], [0.42, 1.2], [0.36, 1.35], [0.33, 1.7], [0, 1.7]], 24), [-2.68, 5.5, 0.35], [0, 0, 1]);
+  o.a(n, tour([[0, 0], [0.24, 0], [0.3, 0.05], [0.32, 0.5], [0.4, 0.7], [0.42, 1.2], [0.36, 1.35], [0.33, 1.7], [0, 1.7]], 24), BUSE.p, [0, 0, BUSE.r]);
   // Sangle de caoutchouc autour du cylindre, pince de la buse.
   const sang = arc(0, 0, R + 0.12, 0, 360, 72).slice(0, -1).map(([a, b]) => [a, 5.93 - 0.02 * Math.sin(a), b]);
   o.a(M.noir, tuyau(sang, 0.19, { ferme: true, brut: true, radial: 12, plat: 0.42 }));
