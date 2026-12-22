@@ -813,6 +813,19 @@ function monter(app, id, options, relancer) {
   const silence = { moteur: 0, rotation: 0, eau: 0, air: 0, frappe: 0, roc: 0, pompe: 0 };
   // volume des sons selon la distance de la caméra à la machine (tête suivie, relue 4 fois par seconde) et à la porte
   const oreille = { position: sc.camera.position, machine: null };
+  // Coupe agrandie : la foreuse, cachée derrière, n'est plus posée (boyaux compris). Elle l'est encore si on l'entend (la
+  // vitesse du treuil se mesure en la posant) ou si la caméra la suit. Au retour, l'image suivante la repose ; si elle a avancé
+  // entre-temps, d'abord 1,2 s par pas de 0,1 s : boyaux et foreur arrivent au repos, sans coup de fouet.
+  let tCache = null, lieuCache = 0;
+  const lieu = () => m.etape + (m.progression?.() || 0);
+  function poserVisible(t) {
+    const cachee = !!coupe?.ouvert && coupe.grande && (coupe.enSequence || (!sons.actif && !suivi));
+    if (cachee && tCache !== null) return;
+    if (tCache !== null && lieu() !== lieuCache) for (let u = Math.max(tCache, t - 1.2) + 0.1; u < t - 1e-3; u += 0.1) m.poser(u);
+    m.poser(t);
+    tCache = cachee ? t : null;
+    if (cachee) lieuCache = lieu();
+  }
   sc.surImage((dt, t) => {
     const avant = m.etape;
     // coupe agrandie qui joue la séquence : la foreuse, cachée derrière, attend (ni quiz, ni voix, ni bruit de ses étapes)
@@ -828,7 +841,7 @@ function monter(app, id, options, relancer) {
     }
     // Séquence de la coupe : le manomètre d'eau de la console suit son cadran (même pression, image précédente)
     m.eauImposee?.(coupe?.ouvert && coupe.enSequence ? coupe.eau : null);
-    m.poser(t);
+    poserVisible(t);
     if (!arret) m.effets(dt, fx);
     if (coupe?.ouvert) coupe.maj(pause ? 0 : dt, m.fond());
     if (camLien && coupe?.ouvert && coupe.pose.scene === (coupe.vueTete ? 'tete' : 'trou')) { coupe.saisir(); coupe.explorer(camLien); camLien = null; } // (vue prête)
