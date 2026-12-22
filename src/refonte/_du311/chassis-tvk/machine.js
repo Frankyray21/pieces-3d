@@ -7,6 +7,7 @@ import { reseau, seul } from './reseau.js';
 import { REMPLACE } from './liens.js';
 import { simplifier } from './simplifier.js';
 import { emboue } from './boue.js';
+import { stabilisateurs } from './habillage.js';
 
 /** Machine levée sur ses stabilisateurs, comme sur la feuille P010. */
 export { LEVEE };
@@ -41,6 +42,7 @@ export function P010(api, opts = {}) {
   }
   api.part('5', poser(api, 'P400', [0, h, 0], null, e), [0, 1.2, 0]);
   api.part('6', poser(api, 'P012', [0, h, 0], null, { ...e, poses: AUTOCOLLANTS }), [0, 0.6, 0]);
+  api.add(stabilisateurs(h)); // P020 rép. 14
   if (!opts.brut) for (const x of tout) simplifier(x, 0.0038, (k) => k.userData.circuit || /hose|boyau/i.test(k.material.name || ''));
   if (!opts.brut) emboue(tout);
   return { view: { dir: [0.75, 0.5, 0.75] } };

@@ -1,26 +1,23 @@
 // Boue de la machine complète P010 : reprise du dépôt « bas de machine » du rendu d'usure (viewer/usure-shader.js), dont la
-// bande brune à bord net se lit comme un pochoir sur les grandes tôles du déflecteur. Ici : dégradé irrégulier, plus dense
-// près du sol et dans les angles du déflecteur, bord émietté ; patins inégaux. Aspect seulement : ni sommet ni triangle.
+// bande brune à bord net se lit comme un pochoir sur les grandes tôles du déflecteur. Ici : voile brun continu,
+// plus dense près du sol ; patins inégaux. Aspect seulement : ni sommet ni triangle.
 // Matières clonées pour P010 : les autres feuilles et la version sur roues ne changent pas.
-const BANDE = /float bas = [^;]*;/, DEPOT = /float boue = clamp\( max\([^;]*;/;
+const DEPOT = /float boue = clamp\( max\([^;]*;/;
 const TERRE = /vec3 bCol = vec3\([^)]*\)/;
 
+// Brun des patins, le même partout.
+const BRUN = 'vec3 bCol = vec3( 0.15, 0.138, 0.12 )', GRAS = /float gr = uUsure\.y/;
 function glsl(genre) {
-  // angle : distance à la jupe et à la lèvre, dans le repère du déflecteur (P036 : jupes à z = ±0,63, arrière à x = -0,55)
-  const angle = genre === 'tablier'
-    ? 'float tbZ = exp( - max( 0.63 - abs( sP.z ), 0.0 ) / ( 0.05 + 0.22 * nL ) ) * step( abs( sP.z ), 0.632 ); float tbR = 1.0 - smoothstep( 0.12, 0.30 + 0.2 * nL, length( sP.xz ) ); float angle = clamp( tbZ + 0.7 * tbR, 0.0, 1.0 ) * ( 0.35 + 0.65 * dessus );'
-    : 'float angle = 0.0;';
-  return genre === 'patin'
-    ? 'float boue = clamp( ( 0.05 + 1.15 * smoothstep( 0.3, 0.7, nL * 0.5 + nM * 0.5 ) ) * ( 0.35 + 0.75 * smoothstep( 0.25, 0.75, nC * 0.6 + nT * 0.4 ) ) * mix( 1.0, 0.55, 1.0 - smoothstep( 0.0, 0.006, dBord ) ), 0.0, 0.9 ) * usFace;'
-    : `${angle}
-float tbB = nL * 0.55 + nM * 0.45;
-float tbH = pow( 1.0 - smoothstep( 0.0, 0.30 + 0.6 * nL, haut${genre === 'train' ? ' - 0.26' : ''} ), 1.5 );                         // dégradé, sans palier
-float tbG = ( nM - 0.5 ) * 0.35 + ( nC - 0.5 ) * 0.45 + ( nF - 0.5 ) * 0.9 + ( nT - 0.5 ) * 1.0;  // émiettement
-float tbC = smoothstep( 0.45, 0.8, texture2D( uSurfTex, vec2( ( sP.x + sP.z ) * 2.6, sP.y * 0.4 ) + 0.31 ).b ) * vert * tbH;
-float boue = clamp( smoothstep( -0.15, 1.15, tbH * 1.1 + 0.25 * tbC + tbG * ( 0.35 + tbH ) - 0.12 ) * smoothstep( 0.0, 0.16, tbH ), 0.0, 0.92 );
-boue = max( boue, ecla * 0.55 );${genre === 'train' ? '\nboue = max( boue, smoothstep( 0.6, 0.95, dessus ) * clamp( 0.45 + tbG * 1.3, 0.0, 0.85 ) );' : ''}
-boue = max( boue, clamp( angle * ( 0.95 + tbG * 1.3 ), 0.0, 0.9 ) );
-boue = max( boue, depot ) * usFace;`;
+  if (genre === 'patin') return 'float boue = clamp( ( 0.05 + 1.15 * smoothstep( 0.3, 0.7, nL * 0.5 + nM * 0.5 ) ) * ( 0.35 + 0.75 * smoothstep( 0.25, 0.75, nC * 0.6 + nT * 0.4 ) ) * mix( 1.0, 0.55, 1.0 - smoothstep( 0.0, 0.006, dBord ) ), 0.0, 0.9 ) * usFace;';
+  // Photos U011 et U046 : tôle presque propre, voile brun diffus dans le bas. Dégradé de la seule hauteur ; ni tache ni bruit moyen (ils se
+  // répétaient et se lisaient comme de la moisissure), seulement le grain fin de la poussière. b : sol du dégradé, h : sa hauteur, f : sa force.
+  const [b, h, f] = { train: ['0.38', '0.50', '0.85'], tablier: ['0.0', '0.60', '0.62'] }[genre] || ['0.0', '0.60', '0.55'];
+  return `float tbH = 1.0 - smoothstep( 0.0, ${h}, haut - ${b} );
+float boue = ${f} * tbH * sqrt( tbH ) * ( 0.88 + 0.24 * nT );
+boue = max( boue, smoothstep( 0.6, 0.95, dessus ) * ( ${genre === 'tablier' ? '0.30' : genre === 'train' ? '0.34' : '0.05'} + 0.12 * ( nT - 0.5 ) ) );
+boue = clamp( boue, 0.0, 0.8 ) * usFace;
+// arête cassée : filet de peinture plus claire, large de 2 à 4 mm, qui détache les grandes tôles
+if ( usPeint > 0.5 ) diffuseColor.rgb *= 1.0 + 0.45 * ( 1.0 - smoothstep( 0.0015, 0.0045, dBord ) );`;
 }
 
 function attacher(m, genre) {
@@ -28,7 +25,8 @@ function attacher(m, genre) {
   const suite = function (shader, renderer) {
     programme.call(m, shader, renderer);
     const f = shader.fragmentShader; if (!DEPOT.test(f)) return;
-    shader.fragmentShader = f.replace(DEPOT, () => glsl(genre)).replace(TERRE, genre === 'patin' ? 'vec3 bCol = vec3( 0.15, 0.138, 0.12 )' : 'vec3 bCol = vec3( 0.115, 0.108, 0.098 )');
+    shader.fragmentShader = f.replace(DEPOT, () => glsl(genre)).replace(TERRE, BRUN);
+    if (genre === 'train' || genre === 'tablier') shader.fragmentShader = shader.fragmentShader.replace(GRAS, 'float gr = 0.0'); // taches de graisse, sans objet sur ces tôles
     // chaque patin lit le bruit ailleurs : aucun n'a la même croûte que son voisin
     if (genre === 'patin') shader.vertexShader = shader.vertexShader.replace('vSurfP = position;', 'vSurfP = position;\n#ifdef USE_INSTANCING\n  vSurfP += fract( instanceMatrix[3].xyz * 7.31 ) * 5.0;\n#endif');
   };

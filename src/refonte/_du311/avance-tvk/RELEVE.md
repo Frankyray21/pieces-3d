@@ -14,6 +14,9 @@ haut du mât environ 5 cm trop haut ; le boyau d'air 46 descend 20 cm plus bas s
 - `alleger.js` : en mode ensemble, replie les détails de moins de 3 mm (P032 : 379 000 triangles au lieu de 480 000).
 - `trousses.js` : une feuille par trousse, avec les organes en contexte. P032 pose les 117 boyaux.
 
+- `calculer.mjs seuls <motif>` : ne refait que ces boyaux. La boucle P058 (motif `boucle`) passe droit dans les brides P156 rép. 7, aux trous du
+  diamètre des boyaux.
+
 ## Prises libres pour la machine (`P032.view.prises`)
 `cloison1` à `cloison26` (face châssis), `air` (boyau 46, 2 po), `P042_MA1`, `P042_MA2`, `P042_VA1`, `P042_VA2` (vérins d'avance P028 : MA au vérin droit,
 au bout des tubes D7 et D8 du mât, car les orifices MA du clapet portent les boyaux 11 et 13 ; VA au vérin gauche),

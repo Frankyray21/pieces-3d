@@ -23,6 +23,8 @@ for (const l of LAV) if (!REMPLACE.has(l.id)) F.push({ id: l.id, r: RAV[l.t], sr
 const H = 0.02, cle = (x, y, z) => ((Math.floor(x / H) + 400) * 1048576) + ((Math.floor(y / H) + 100) * 1024) + Math.floor(z / H) + 200, NU = new Map(), vu = new Set(); let np = 0;
 const met = (x, y, z) => { const k = (Math.round(x * 220) + 2000) * 4194304 + (Math.round(y * 220) + 200) * 2048 + Math.round(z * 220) + 800; if (vu.has(k)) return; vu.add(k); const c = cle(x, y, z); let l = NU.get(c); if (!l) NU.set(c, l = []); l.push(x, y, z); np++; };
 const aOter = []; m.root.traverse((o) => { if (!o.isMesh) return; const u = o.userData, g = o.geometry.userData || {}; if (u.boyau || DATA.boyaux[`${u.circuitFrom}>${u.circuitTo}`] || DATA.boyaux[`${g.circuitFrom}>${g.circuitTo}`]) aOter.push(o); });
+/** Brides de la boucle (P156 rép. 7) : les boyaux passent dans leurs trous, serrés ; elles ne les repoussent pas. */
+m.root.traverse((o) => { if (o.userData.partRef === '7') { let q = o.parent; while (q && !q.userData.assemblyId) q = q.parent; if (q?.userData.assemblyId === 'P156') aOter.push(o); } });
 for (const o of aOter) o.parent.remove(o);
 // aspiration de P212 : la gaine n'a pas de circuit, elle est reconnue à ses bouts
 m.root.traverse((o) => { if (o.isMesh && [].concat(o.material)[0]?.name === 'hose') { const p = o.geometry.attributes.position, a = new V3(), n = p.count; if (n > 60) for (const f of F) if (f.r > 0.03 && f.src === 'c' && !f.ote) { a.set(0, 0, 0); const w = new V3(); for (let i = 0; i < 14; i++) a.add(w.fromBufferAttribute(p, i)); a.divideScalar(14).applyMatrix4(o.matrixWorld); if (a.distanceTo(f.brut[0]) < 0.004) { f.ote = o; } } } });

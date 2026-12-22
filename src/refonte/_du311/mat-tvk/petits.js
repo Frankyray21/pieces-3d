@@ -310,7 +310,7 @@ export function P156(api, { ensemble: e = false } = {}) {
   k = 0; for (const y of [yk, 0]) for (const s of [-1, 1]) { const b1 = boulon([s * 0.0755, y, y ? 0.0871 : 0.0895], [0, 0, -1], 0.0159, 0.1143, { e }); p('18', b1.vis, [0, 0, 0.3], k); p('20', b1.rond, [0, 0, 0.24], k++); }
   // ---- 7 brides de boyaux : deux demi-barres percées, vis
   const bride = (cx, cy, sens) => { // sens 'v' : boyaux verticaux (percés selon Y) ; 'h' : boyaux selon X
-    const L = 0.29, q = [], tr = [[-0.12, 0.0062], [-0.0815, 0.0135], [-0.045, 0.0135], [-0.0145, 0.0085], [0.0145, 0.0085], [0.05, 0.0135], [0.086, 0.0135], [0.12, 0.0062]];
+    const L = 0.29, q = [], tr = [[-0.12, 0.0067], [-0.0815, 0.0156], [-0.045, 0.0156], [-0.0145, 0.0116], [0.0145, 0.0096], [0.05, 0.0156], [0.086, 0.0156], [0.12, 0.0067]]; // trous au diamètre des boyaux de P058 (plus petits, ils les repoussaient hors de la bride)
     for (const s of [-1, 1]) { const c = [[-L / 2, 0.0004], [-L / 2, 0.021], [L / 2, 0.021], [L / 2, 0.0004]]; for (const [z, r] of tr.slice().reverse()) for (let i = 0; i <= (e ? 4 : 10); i++) { const t = (i / (e ? 4 : 10)) * PI; c.push([z + Math.cos(t) * r, 0.0004 + Math.sin(t) * r]); }
       q.push(ty(c.map(([z, x]) => [s * x, z]), 0.032, 'plastic', { y: 0, bevel: e ? 0 : 0.0008 })); }
     for (const z of [-0.138, -0.1, -0.03, 0.03, 0.1, 0.138]) q.push(ori(G(hexa(0.0088, 0.0045), S.cyl(0.0058, 0.0012, 'zinc', { seg: 12 })), [0.021, 0, z], [1, 0, 0]));

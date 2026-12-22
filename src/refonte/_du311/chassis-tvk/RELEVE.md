@@ -47,11 +47,17 @@ vont à leurs vrais orifices.
   tôle : donner alors des passages à `tendre.mjs`. Puis `contacts.mjs P010` et l'audit. `calculer.mjs` réécrit tout et perd ce travail.
 - `gaine()` pose un anneau dès que la corde s'écarte de l'axe de 8 % du rayon : avant, les courbes étaient coupées et les boyaux dessinés se touchaient
   alors que leurs tracés étaient dégagés.
-- Aspiration P212 rép. 6 (pompe 2) : passe par l'ouverture du longeron (x ≈ −1,38, y ≈ 0,75) ; passage supposé, le manuel ne le montre pas.
+- Aspiration P212 rép. 6 (pompe 2) : le coude regarde le châssis, le boyau rentre sous le longeron et monte au réservoir (1,2 m) ; passage supposé, le manuel ne le montre pas.
 - P222 : place relevée sur P186 (x 0,09) ; les boyaux de 28 po du manuel (CP41018-28) ne sont pas tous tenus, P308 vers P392 reste plus long.
 
+- `calculer.mjs refaire '<départ>arrivée>'` retrace les seuls boyaux nommés, par l'intérieur du châssis. `defroisser.mjs` ôte ensuite les ondulations de
+  polir.mjs (poutre souple, tous ensemble ; `MOU=1` : une seule fois, donne leur mou aux boyaux du mât, de la table et des vérins de calage).
+  Ordre : refaire, defroisser, polir 3 5000, contacts, audit.
+- Mou : le manuel (P054 à P084) donne jusqu'à 1,4 m de plus que la corde ; la longueur posée est bornée à 1,13 fois la corde, sans quoi il faut une boucle.
+- `habillage.js` : quatre triangles « vérin stabilisateur » (P020 rép. 14, U099 rép. 14), un par fût.
+
 ## Audit des raccords (P010) : ce qui reste
-- 562 bouts, 552 corrects, 9 LIBRE, 1 DÉSAXÉ, 4 PLI (2,8 à 3,4 rayons : compresseur Le Roi et évent P250), aucune TRAVERSE.
+- 562 bouts, 554 corrects, 7 LIBRE, 1 DÉSAXÉ, 6 PLI (2,8 à 3,6 rayons : Le Roi, évent P250, carburant, P214.B5), aucune TRAVERSE.
 - LIBRE ouverts d'après le manuel : 4/22/7/2 (P250, « VENT HOSE »), 4/26/5/3 (graisse, au bout de son pistolet ; DÉSAXÉ : son autre bout, au tourillon du dévidoir).
 - LIBRE raccordés, pièce hors de la boule de recherche de l'outil (chaîne de contacts relevée morceau par morceau) : P214 A1 à A4 (coude, joint, bloc P214) ;
   P214.LS vers P386 (coude, écrou, té P386) ; P350.sortie1 vers P346.P (coude, raccord 6 du bloc P346) ; 4/22/7/9, remplissage du carburant, serré sur le
