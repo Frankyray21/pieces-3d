@@ -1167,6 +1167,13 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const loin = xc + demi < X_LANCE - 0.35 ? trou.sous(X_LANCE + regleX) - trou.sous(xc + regleX) : 0; // (m)
     regle.maj(T && !cachee && { l: lVue(), g: echTexte, sens: regleSens, xLance: X_LANCE, xc, demi, carotte, vide: T === TV, loin: loin > 1 ? `la caméra est ${fmt(loin, 0)} m plus haut` : '' });
     regle.acceler(xIci != null && trou.abrege(xIci) ? `${fmt(Math.max(0, trou.sous(xIci)), 0)} m · tige ${Math.min(nTiges, trou.tige(xIci))}/${nTiges}` : null);
+    // petite fenêtre, vue de près : le carottier passerait sous la règle, elle s'efface (tolérance : un tiers de sa hauteur)
+    const b = regle.el.hidden ? null : rectDans(regle.el);
+    if (!b) return;
+    const o = vueT ? groupeTete : tout, xm = vueT ? centreTete : xc + regleX, dm = vueT ? largeurTete / 2 : demi, l = lVue(), h = hVue();
+    o.localToWorld(_q.set(xm - dm, 0, 0)).project(camera); o.localToWorld(_p.set(xm + dm, 0, 0)).project(camera);
+    const p = (((regleSens > 0 ? b.x1 : b.x0) / l) * 2 - 1 - _q.x) / (_p.x - _q.x || 1); // (axe du trou au bord de la règle)
+    regle.effacer(((1 - _q.y - p * (_p.y - _q.y)) / 2) * h + (R.extD * l) / 2 / demi > b.y0 + (b.y1 - b.y0) / 3);
   }
 
   // ---------------------------------------------------------------- état

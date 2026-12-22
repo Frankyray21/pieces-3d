@@ -7,7 +7,7 @@
 //
 // Et la marque « Accéléré » des trajets abrégés (coupe-trajet.js), avec la profondeur et la tige qui défilent.
 //
-// creerRegle(vue, { R, L_TUBE, ech, aller }) rend { maj(o), acceler(txt), visibles(), liberer() }. R : rayons (unités), L_TUBE :
+// creerRegle(vue, { R, L_TUBE, ech, aller }) rend { el, maj(o), acceler(txt), effacer(on), visibles(), liberer() }. R : rayons (unités), L_TUBE :
 // longueur du tube (unités), ech : unités par mètre, aller(x) : la caméra va voir x (unités, repère du tube : 0 à la face
 // de la couronne, négatif vers le collet).
 import './coupe-regle.css';
@@ -98,6 +98,8 @@ export function creerRegle(vue, { R, L_TUBE, ech, aller = null }) {
   for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, () => { pris = false; });
   el.addEventListener('dblclick', (ev) => ev.stopPropagation());
   /** Éléments montrés en ce moment (aucun nom de pièce ne se pose dessus). */
-  const visibles = () => [el, acc].filter((x) => (x === el ? !el.hidden : acc.classList.contains('visible')));
-  return { maj, acceler, visibles, liberer() { el.remove(); acc.remove(); } };
+  const visibles = () => [el, acc].filter((x) => (x === el ? !el.hidden && !vu.efface : acc.classList.contains('visible')));
+  /** Règle effacée (on) : les pièces passent dessous (petite fenêtre, vue de près). */
+  function effacer(on) { if (vu.efface !== on) { vu.efface = on; el.classList.toggle('efface', on); } }
+  return { el, maj, acceler, effacer, visibles, liberer() { el.remove(); acc.remove(); } };
 }
