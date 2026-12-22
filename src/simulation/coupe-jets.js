@@ -240,5 +240,5 @@ void main() {
     fleches.visible = n > 0;
     iP.needsUpdate = iB.needsUpdate = true;
   }
-  return { objets, chemin, maj, uEcran, liberer() { for (const o of objets) { o.geometry.dispose(); o.material.dispose(); } } };
+  return { objets, chemin, maj, uEcran, lieu: point, liberer() { for (const o of objets) { o.geometry.dispose(); o.material.dispose(); } } };
 }

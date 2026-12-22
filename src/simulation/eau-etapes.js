@@ -10,6 +10,10 @@ import './eau-etapes.css';
 
 const borne = (v, a, b) => Math.max(a, Math.min(b, v));
 
+// La goutte continue au début du chapitre 5, au bas du carottier : [part du chapitre, place le long du chemin de l'eau (coupe-jets.js,
+// unités ; 0 : dans la bit)]. Entre les tubes, l'écart (elle y ralentit), la bit, puis elle remonte, brune (valeurs réglées à l'œil).
+const AU_FOND = [[0.004, -1.35], [0.1, -0.36], [0.155, -0.2], [0.195, -0.03], [0.225, 0.07], [0.3, 1.3]];
+
 export function creerGoutte(vue) {
   const calque = document.createElement('div');
   calque.className = 'sm-goutte';
@@ -20,7 +24,15 @@ export function creerGoutte(vue) {
   const _v = new THREE.Vector3();
   let n = -1, vu = false, w = 0, haut = 0, lVu = 0, x = 0, y = 0;
   const montrer = (on) => { if (on !== vu) { vu = on; calque.classList.toggle('vu', on); } };
-  let bilan = false; // fin du chapitre : les cinq arrêts numérotés, sur tout le trajet
+  // '' : la goutte et son étiquette ; 'bilan' : fin du chapitre 4, les cinq arrêts numérotés sur tout le trajet ; 'seule' : chapitre 5
+  let mode = '';
+  const passer = (m) => {
+    if (m === mode) return;
+    if (mode) calque.classList.remove(mode);
+    if (m) calque.classList.add(m);
+    if (mode === 'seule') point.classList.remove('brune');
+    mode = m;
+  };
   /** Point (x, r) de l'eau à l'écran, du côté le plus bas (px du calque) ; null : hors de la vue. */
   function ecran(eau, camera, px, pr, l, h) {
     let b = null;
@@ -33,6 +45,23 @@ export function creerGoutte(vue) {
   }
   return {
     cacher() { montrer(false); n = -1; },
+    /** Chapitre 5 : la même goutte, sans étiquette (la phrase se lit). o : { u, eau (eauFond), camera, l, h }, ou null : rien. */
+    fond(o) {
+      const A = AU_FOND, on = !!o && o.u > A[0][0] && o.u < A[A.length - 1][0];
+      if (on) {
+        let i = 1;
+        while (o.u > A[i][0]) i++;
+        const [a, b] = [A[i - 1], A[i]], q = o.eau.lieu(a[1] + ((b[1] - a[1]) * (o.u - a[0])) / (b[0] - a[0])), brune = q[2] > 0.5;
+        o.eau.temoin.localToWorld(_v.set(q[0], q[1], 0.0135)).project(o.camera);
+        const x = ((_v.x + 1) / 2) * o.l, y = ((1 - _v.y) / 2) * o.h;
+        point.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+        point.style.opacity = _v.z < 1 && x > 4 && x < o.l - 4 && y > 4 && y < o.h - 4 ? 1 : 0;
+        if (point.classList.contains('brune') !== brune) point.classList.toggle('brune', brune);
+      }
+      if (on) passer('seule'); // (après, l'étiquette reste cachée tant que le calque s'efface)
+      montrer(on);
+      n = -1;
+    },
     /** o : { on, eau (TT.eau), camera, l, h (calque), bords (bordsCylindre), zones (places prises), dt (s ; 0 : image arrêtée) }.
      *  Rend la place à laisser libre (sous le dessin), ou null. */
     maj(o) {
@@ -46,8 +75,8 @@ export function creerGoutte(vue) {
         w = boite.offsetWidth; haut = boite.offsetHeight;
       }
       const g = ecran(eau, o.camera, f.x, f.r, l, h), a = ecran(eau, o.camera, E[n].x, E[n].r, l, h);
-      if (f.fin > 0.5 !== bilan) { bilan = !bilan; calque.classList.toggle('bilan', bilan); }
-      if (bilan) numeros.forEach((el, i) => { const q = ecran(eau, o.camera, E[i].x, E[i].r, l, h); if (q) el.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px)`; });
+      passer(f.fin > 0.5 ? 'bilan' : '');
+      if (mode) numeros.forEach((el, i) => { const q = ecran(eau, o.camera, E[i].x, E[i].r, l, h); if (q) el.style.transform = `translate(${borne(q.x, 16, l - 16).toFixed(1)}px, ${q.y.toFixed(1)}px)`; });
       if (!a || a.x < -40 || a.x > l + 40) { montrer(false); return null; }
       // boîte : sous le dessin, au droit de l'étape ; elle glisse d'une étape à l'autre, sans toucher les cartes posées en bas
       const ax = borne(a.x, 14, l - 14), bas = (b) => Math.min(h - haut - 8, Math.max(o.bords.bas(b), o.bords.bas(b + w)) + 15); // (de très près : l'étiquette reste dans la vue)

@@ -601,6 +601,8 @@ void main() {
   }
   return {
     objet, temoin, maj,
+    /** Point du chemin de l'eau (temoin) à la place s (0 : au milieu du passage d'eau) : [x, r, part de boue], tableau partagé. */
+    lieu: jets.lieu,
     /** Bas du boîtier d'arrache-carotte (x, à l'écran) et écart sous lui : le chemin de l'eau y passe. */
     bas(o) { if (Math.abs(o.xB - xB) < 1e-5 && Math.abs(o.ecart - ecart) < 1e-5) return; xB = o.xB; ecart = o.ecart; construire(); },
     /** Largeur minimale à l'écran (pixels CSS) d'une nappe du plan de coupe : assez pour la voir, sans toucher sa voisine. */

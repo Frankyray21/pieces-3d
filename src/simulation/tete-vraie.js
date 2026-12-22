@@ -240,7 +240,7 @@ function fiche(taille) {
         // verrou sorti (vu de profil dans la coupe) : l'eau passe sur ses côtés, donc à peine au travers (0,12 : à l'œil), et le contourne
         poreux: [[contour.map(([u, w]) => [(X + t.piv + u * Math.cos(ouvert) + w * Math.sin(ouvert)) * MM, (t.py + w * Math.cos(ouvert) - u * Math.sin(ouvert)) * MM]), 0.12]],
         points: {
-          tiges: [(pointe + 20) * MM, 0.3 * Z.D], lance: [(piv + 50) * MM, 0.42 * Z.D], douille: [(X + 150) * MM, (t.Rc + rodI * 0.98) / 2 * MM], fenetres: [(X + t.piv + 58 * k) * MM, (t.Ric + 3.5) * MM], // (devant le bec du verrou : c'est par là que l'eau entre)
+          tiges: [(pointe + 20) * MM, 0.3 * Z.D], lance: [(piv + 50) * MM, 0.42 * Z.D], douille: [(X + 0.9 * t.L) * MM, (t.Rc + rodI * 0.98) / 2 * MM], fenetres: [(X + t.piv + 58 * k) * MM, (t.Ric + 3.5) * MM], // (devant le bec du verrou : c'est par là que l'eau entre)
          
           corps: [(X + 14) * MM, 0.5 * c.ri * MM], indicatrice: [(q + 6) * MM, 0.07 * Z.D], bille: [Q.bille + 0.8 * Q.rBille, 0.8 * Q.rBille], trous: [xt * MM, (al + t.rbas) / 2 * MM],
           soupapes: [(Q.pileBas + Q.pileHaut) / 2, (Q.rRaccord + t.Rcap * MM) / 2], tubes: [-0.02, (Q.itO + Q.otI) / 2],

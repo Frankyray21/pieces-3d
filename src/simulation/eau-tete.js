@@ -53,7 +53,7 @@ export const ARRETS_EAU = [
   ['tiges', 'Down the rods', 'dans les tiges'],
   ['douille', 'Around the head', 'autour de la tête'],
   ['fenetres', 'In through the upper latch body', 'par les ouvertures du corps supérieur'],
-  ['bille', 'Through the bushing, past the ball', 'par la bague, autour de la bille'],
+  ['indicatrice', 'Through the bushing, past the ball', 'par la bague, autour de la bille'],
   ['soupapes', 'Out, then between the two tubes', 'elle ressort, puis descend entre les deux tubes'],
 ];
 
@@ -239,7 +239,7 @@ ${voile || pas <= 9 ? '  float fond = 0.0;' : `  vec3 q1 = p + dir * 0.3 * uRayo
   // (il traîne un peu contre les parois : sa pointe est ronde)
   float ecart = ${voile ? '0.0' : '1.0 - min(d / (0.62 * tr.z), 1.0)'}, retard = 0.30 * ecart * ecart;
   float g = fract((uTG - tau - retard) / (${BOUCLE_EAU}.0 * uPeriode));
-  float front = uFront * vie * exp(-9.0 * g) * smoothstep(0.0, 0.05, g) * mix(1.15, 0.62, smoothstep(14.0, 70.0, largPx / uPx));
+  float front = uFront * vie * exp(-9.0 * g) * smoothstep(0.0, 0.05, g) * (mix(1.15, 0.62, smoothstep(14.0, 70.0, largPx / uPx)) - 0.16 * smoothstep(80.0, 200.0, largPx / uPx)); // (de tout près : moins fort, l'eau reste bleue)
   // relief doux : l'eau bombe un peu contre les parois ; lampe en haut à gauche
   vec2 q0 = vec2(p.x, r), hx = vec2(uGrille.y, 0.0), hr = hx.yx; // pente lue dans la carte (une maille de part et d'autre), pas d'un bloc de 2 × 2 pixels à l'autre
   vec2 gd = vec2(paroi(q0 + hx) - paroi(q0 - hx), sign(p.y) * (paroi(q0 + hr) - paroi(q0 - hr))) / (2.0 * uGrille.y);
