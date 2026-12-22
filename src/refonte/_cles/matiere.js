@@ -14,7 +14,7 @@ const DEFAUT = {
   grain: 0.1,      // relief du grain de coulée
   gros: 1,         // taille du grain (1 : 1 à 4 mm)
   crasse: 0.5, poussiere: 0.12, rayures: 0.4,
-  fond: 0x565049,  // sous la peinture : fonte ternie ; métal : acier poli
+  fond: 0x5e544d,  // sous la peinture : fonte ternie ; métal : acier poli
   sale: 0x15110d, terre: 0x6d675e,
 };
 const VERT_PARS = /* glsl */`
@@ -86,6 +86,12 @@ const PEINTURE = /* glsl */`
   diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.42, 0.36, 0.34 ), bord * 0.75 );
   diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.2 + vec3( 0.05, 0.035, 0.03 ), raie * 0.6 );
   roughnessFactor = mix( roughnessFactor, 0.7, raie * 0.5 );
+  // Là où une pièce porte et glisse : la laque s'amincit en fondu sur l'acier, plus mate, avant de lâcher.
+  float use = smoothstep( 0.55, 1.0, porte ) * smoothstep( 0.3, 0.75, n1 * 0.45 + n2 * 0.35 + n4 * 0.25 ) * 0.75;
+  diffuseColor.rgb = mix( diffuseColor.rgb, uClFond * vec3( 1.25, 1.0, 0.92 ) * ( 0.8 + 0.5 * n4 ), use );
+  metalnessFactor = mix( metalnessFactor, 0.5, use );
+  roughnessFactor = mix( roughnessFactor, 0.5, use );
+  clCC *= 1.0 - use;
   vec3 fo = uClFond * ( 0.55 + 0.6 * n3 + 0.5 * n4 ) * mix( vec3( 1.0 ), vec3( 1.05, 0.86, 0.72 ), smoothstep( 0.45, 0.7, n2 ) * 0.35 );
   diffuseColor.rgb = mix( diffuseColor.rgb, fo, nu );
   metalnessFactor = mix( metalnessFactor, 0.55, nu );
@@ -97,7 +103,7 @@ const PEINTURE = /* glsl */`
   diffuseColor.rgb = mix( diffuseColor.rgb, uClSale * ( 0.7 + 0.8 * n4 ), cr * 0.8 );
   roughnessFactor = mix( roughnessFactor, 0.72, cr );
   // Poussière de roc : dans le grain et au bord des creux.
-  float po = uClB.y * clamp( 0.25 + creux * 1.5 + 2.0 * ( n4 - 0.5 ) + 0.5 * ( n3 - 0.5 ), 0.0, 1.0 );
+  float po = uClB.y * clamp( 0.25 + creux * 1.5 + 0.5 * ( n4 - 0.5 ) + 0.1 * ( n3 - 0.5 ) + 0.3 * ( n1 - 0.5 ), 0.0, 1.0 );
   diffuseColor.rgb = mix( diffuseColor.rgb, uClTerre, po * 0.7 );
   roughnessFactor = mix( roughnessFactor, 0.9, po );
   clCC *= 1.0 - min( 1.0, cr * 0.9 + po * 0.9 + raie * 0.4 );`;

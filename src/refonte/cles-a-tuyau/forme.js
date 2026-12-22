@@ -15,15 +15,15 @@ const LB = 0.45359237, FONTE = 7100, ACIER = 7850;
 // tuyau (po, dimension normalisée de la capacité), réglages k de la section du manche et e
 // de l'épaisseur de la tête (calculés une fois : voir RELEVE.md).
 export const FICHE = {
-  6: { pn: '31000', L: 5.6, W: 1.89, T: 0.77, lb: 0.5, od: 1.05, k: 0.558, e: 0.72 },
-  8: { pn: '31005', L: 7.4, W: 2.0, T: 0.85, lb: 0.75, od: 1.315, k: 0.74, e: 0.78 },
-  10: { pn: '31010', L: 9.8, W: 2.65, T: 1.2, lb: 1.75, od: 1.9, k: 0.592, e: 0.76 },
-  14: { pn: '31020', L: 13.0, W: 3.37, T: 1.3, lb: 3.5, od: 2.375, k: 0.756, e: 0.86 },
-  18: { pn: '31025', L: 16.0, W: 3.8, T: 1.8, lb: 5.75, od: 2.875, k: 0.662, e: 0.72 },
-  24: { pn: '31030', L: 22.3, W: 4.15, T: 1.95, lb: 9.75, od: 3.5, k: 0.748, e: 0.9 },
-  36: { pn: '31035', L: 31.0, W: 5.92, T: 2.35, lb: 19, od: 5.563, k: 0.537, e: 0.72 },
-  48: { pn: '31040', L: 41.25, W: 6.5, T: 2.5, lb: 34.25, od: 6.625, k: 0.714, e: 0.96 },
-  60: { pn: '31045', L: 51.5, W: 8.0, T: 2.82, lb: 51.25, od: 8.625, k: 0.785, e: 0.72 },
+  6: { pn: '31000', L: 5.6, W: 1.89, T: 0.77, lb: 0.5, od: 1.05, k: 0.619, e: 0.72 },
+  8: { pn: '31005', L: 7.4, W: 2.0, T: 0.85, lb: 0.75, od: 1.315, k: 0.8, e: 0.78 },
+  10: { pn: '31010', L: 9.8, W: 2.65, T: 1.2, lb: 1.75, od: 1.9, k: 0.649, e: 0.76 },
+  14: { pn: '31020', L: 13.0, W: 3.37, T: 1.3, lb: 3.5, od: 2.375, k: 0.812, e: 0.86 },
+  18: { pn: '31025', L: 16.0, W: 3.8, T: 1.8, lb: 5.75, od: 2.875, k: 0.749, e: 0.72 },
+  24: { pn: '31030', L: 22.3, W: 4.15, T: 1.95, lb: 9.75, od: 3.5, k: 0.799, e: 0.9 },
+  36: { pn: '31035', L: 31.0, W: 5.92, T: 2.35, lb: 19, od: 5.563, k: 0.575, e: 0.72 },
+  48: { pn: '31040', L: 41.25, W: 6.5, T: 2.5, lb: 34.25, od: 6.625, k: 0.763, e: 0.96 },
+  60: { pn: '31045', L: 51.5, W: 8.0, T: 2.82, lb: 51.25, od: 8.625, k: 0.861, e: 0.72 },
 };
 /** Finesse du maillage dans la vue d'ensemble : les grandes clés sont vues de près. */
 export const FIN = (t) => (t < 14 ? 0.52 : t < 36 ? 0.6 : 0.78);
@@ -37,7 +37,7 @@ export function cotes(taille, k = FICHE[taille].k, e = FICHE[taille].e) {
   const y1 = y0 - 0.15 * W;                      // dessus de la tête du corps
   const yb = y1 - 0.5 * W, hn = 0.27 * W;       // dessous du boîtier, hauteur de l'écrou
   return { taille, L, W, T, k, e, y0, y1, yb, hn, jeu, crochet, ycr: y0 + jeu,
-    xs0: 0.14 * W, xs1: 0.4 * W, xs: 0.27 * W, zs: 0.18 * T * e, hz: 0.335 * T * e, hc: 0.24 * T * e, hm: Math.min(0.27 * T * Math.sqrt(k), 0.31 * T * e),            // section de la tige du crochet
+    xs0: 0.14 * W, xs1: 0.4 * W, xs: 0.27 * W, zs: 0.18 * T * e, hz: 0.335 * T * e, hc: 0.21 * T * e, hm: Math.min(0.27 * T * Math.sqrt(k), 0.31 * T * e),            // section de la tige du crochet
     ytige: yb - hn - F.od * IN - 0.05 * W,                              // bout fileté, mâchoires entrouvertes
     trou: { x: 0.7 * W, a: 0.2 * W, b: 0.46 * W } };
 }
