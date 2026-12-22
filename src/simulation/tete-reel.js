@@ -1,0 +1,132 @@
+// Vue « Tête » : vraies matières, tranches, lumière de studio et ombres de contact (tete-formes.js, tete-matieres.js),
+// assemblées pour tete-carottier.js, qui n'en garde que des accroches (François, 2026-12-21 : « améliore aussi les
+// graphiques, réalisme et détail », « montrer vue intérieure avec vrais matériaux »).
+import * as THREE from 'three';
+import { applyState, sectionPlane, FORCE_HACHURES, PAS_HACHURES } from '../viewer/materials.js';
+import { formesFines, avecFormes, trancheDe } from './tete-formes.js';
+import { creerMatieres, creerOmbrage, matiereTranche, studioTete } from './tete-matieres.js';
+
+/** Formes fines pour les pièces de la coupe du trou (matières du catalogue gardées : coupe.js leur donne les siennes) :
+ *  plus légères que dans la vue « Tête », on les y voit de plus loin. */
+export const modelesFins = (builders, qualite) => avecFormes(builders, formesFines({ fin: qualite < 0.8 ? 0.4 : 0.6 }));
+
+/**
+ * basse : qualité basse (téléphone), pièces et carte des ombres plus légères. rayon : rayon du dessin (m) ; avant, apres : longueur couverte par
+ * les ombres de contact, vers la couronne et vers le collet depuis le bas de la tête (m).
+ */
+export function creerReel({ basse = false, rayon = 0.045, avant = 0.25, apres = 1.35 } = {}) {
+  const ombrage = creerOmbrage({ x0: -avant, x1: apres, rayon, basse });
+  const matieres = creerMatieres(ombrage);
+  const S = formesFines({ fin: basse ? 0.6 : 1, matiere: matieres.de });
+  const coupees = new Map(); // matière → [sa variante coupée (tranche à part), sa variante coupée au capuchon]
+  const coupee = (b, avecTranche) => {
+    if (!coupees.has(b)) {
+      coupees.set(b, [false, true].map((capuchon) => {
+        const v = b.clone();
+        v.onBeforeCompile = capuchon ? b.userData.capuchon : b.onBeforeCompile;
+        v.customProgramCacheKey = b.customProgramCacheKey;
+        v.clippingPlanes = [sectionPlane];
+        if (capuchon) v.side = THREE.DoubleSide;
+        return v;
+      }));
+    }
+    return coupees.get(b)[avecTranche ? 0 : 1];
+  };
+  /** Comme applyState(objet, etat, coupe) du catalogue, mais les matières d'ici gardent leur programme. */
+  function etat(objet, e, coupe = false) {
+    objet.traverse((o) => {
+      if (!o.isMesh) return;
+      const b = (o.userData.baseMaterial ||= o.material);
+      if (!b.userData.reel) { applyState(o, e, coupe); return; }
+      o.material = coupe ? coupee(b, o.userData.aTranche) : b;
+    });
+  }
+
+  /**
+   * Studio (lampes faites une fois, jamais ajoutées en route) : principale haute devant, à gauche ; contre-jour derrière, il
+   * détache les bords ; appoint bas, du côté de l'œil (maj le retourne) ; ciel faible : le reste vient des reflets
+   * (tete-matieres.js studioTete). Forces à l'œil, valeurs non validées. Rend l'appoint.
+   */
+  function eclairer(sc, cle, contre) {
+    for (const l of sc.children) if (l.isHemisphereLight) { l.color.set(0xeef0f2); l.groundColor.set(0x3a3734); l.intensity = 0.35; }
+    cle.color.set(0xfffaf2); cle.intensity = 2.1; cle.position.set(-0.55, 1.35, 1.25);
+    contre.color.set(0xf4f2ee); contre.intensity = 1.1; contre.position.set(0.5, 0.9, -1);
+    const a = new THREE.DirectionalLight(0xe9eef5, 0.35);
+    a.position.set(0.7, -0.5, 1.4);
+    sc.add(a);
+    return a;
+  }
+
+  const tranches = []; // { mesh, t (tranche), vu }
+  let scene = null, train = null, tete = null, lampe = null, appoint = null, cote = 1;
+  const posees = new Set();
+  /**
+   * Pièces de la vue : unites = [{ objs, coque, train }] (tete-carottier.js). Fait la tranche des pièces qui s'ouvrent et
+   * les inscrit dans les ombres de contact. ouverte(u) : la pièce est-elle ouverte à cette image.
+   */
+  function pieces(unites, o) {
+    ({ scene, train, tete, cle: lampe } = o);
+    appoint = eclairer(scene, o.cle, o.contre);
+    scene.updateMatrixWorld(true);
+    const inv = train.matrixWorld.clone().invert(), m4 = new THREE.Matrix4();
+    let n = 0;
+    for (const u of unites) for (const obj of u.objs) obj.traverse((m) => {
+      if (!m.isMesh) return;
+      const ouvrable = u.train || !!u.coque, vu = () => u.train || (!!u.coque && o.ouverte(u));
+      const C = m.userData.profilAxe;
+      if (C) { // pièce de révolution sur l'axe du train
+        const e = m4.multiplyMatrices(inv, m.matrixWorld).elements;
+        if (Math.abs(e[4]) > 0.9 && Math.hypot(e[13], e[14]) < 0.0005) ombrage.ajouter(m, [C], { ouverte: ouvrable ? vu : null, plein: m.userData.profilPart ?? 1 });
+      }
+      if (!ouvrable || !m.userData.baseMaterial?.userData.reel) return;
+      const g = trancheDe(m, train);
+      if (!g) return;
+      const c = m.userData.baseMaterial.color;
+      const mt = matiereTranche({ couleur: c, ton: [1, 0.82, 0.92][n % 3], sens: n % 2 ? -1 : 1, forceHachures: FORCE_HACHURES, pasHachures: PAS_HACHURES, train: ombrage.uniformes.uTrainInv });
+      // deux tranches l'une sur l'autre (bague dans un raccord) : toujours la même devant, sans scintiller
+      mt.polygonOffset = true; mt.polygonOffsetUnits = -(n % 8);
+      n++;
+      const t = new THREE.Mesh(g, mt);
+      t.matrixAutoUpdate = false; t.frustumCulled = false; t.raycast = () => {};
+      t.visible = u.train; // (train toujours coupé : son programme est prêt dès la compilation d'essai)
+      t.matrix.copy(m.matrixWorld);
+      t.userData.verre = true; // (jamais touchée ni soulignée, comme le verre)
+      m.userData.aTranche = true;
+      scene.add(t);
+      posees.add(mt);
+      tranches.push({ mesh: m, t, vu });
+    });
+    for (const u of unites) for (const obj of u.objs) if (u.train) etat(obj, 'base', true);
+  }
+  const _v = new THREE.Vector3(), _i = new THREE.Matrix4();
+  /** À chaque image, après les mouvements et avant le rendu : tranches, ombres de contact, côté ouvert (±1). */
+  function maj(c = 1) {
+    if (!scene) return;
+    scene.updateMatrixWorld();
+    for (const { mesh, t, vu } of tranches) {
+      let v = vu();
+      for (let o = mesh; v && o; o = o.parent) if (!o.visible) v = false;
+      t.visible = v;
+      if (v) { t.matrix.copy(mesh.matrixWorld); t.matrixWorld.copy(mesh.matrixWorld); }
+    }
+    if (c !== cote) {
+      cote = c;
+      scene.environmentRotation.y = c < 0 ? Math.PI : 0; // le studio reste du côté de l'œil
+    }
+    if (appoint) appoint.position.z = c * Math.abs(appoint.position.z);
+    const U = ombrage.uniformes;
+    U.uCoteM.value = c;
+    _i.copy(train.matrixWorld).invert();
+    U.uLampeM.value.copy(lampe.position).transformDirection(_i);
+    ombrage.maj(train, _v.setFromMatrixPosition(tete.matrixWorld).applyMatrix4(_i).x);
+  }
+  return {
+    S, etat, pieces, maj, modeles: (b) => avecFormes(b, S), studio: studioTete,
+    get tranches() { return tranches.length; },
+    /** Matières et textures à libérer avec la scène (libererScene en fait autant pour ce qui est encore dedans). */
+    liberer() {
+      for (const m of [...matieres.toutes, ...[...coupees.values()].flat(), ...posees]) m.dispose();
+      ombrage.texture.dispose();
+    },
+  };
+}
