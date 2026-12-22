@@ -54,6 +54,17 @@ amène la 6200. Remplacés sur l'unité : réservoir de lubrification et plaque 
 - Tête : aplats beiges remplacés par une usure fondue (image calculée, transparente). Tige : acier brun mouillé, stries annulaires.
 - Moteur : ailettes de 25 mm en relief, fentes percées sur un fond noir (photo 10). Embouts et boulons en acier clair, couronne du pivot en fonte.
 
+## Tour 3 (22 décembre 2026)
+
+- Écheveau du flanc gauche (photos 1 et 8) : cinq boyaux de 25 à 45 mm, chacun dans son plan, deux avec un tour de plus, sanglés puis presque droits
+  jusqu'au bloc du cadre avant. Nombre de tours et place de la sangle : supposés.
+- Nappe du distributeur (photos 4 à 6) : grosseurs de 27 à 43 mm, un boyau en gaine spiralée, un blanchâtre, trois à tresse d'acier. Lequel est lequel : supposé.
+- Rouleau (photos 2 et 12) : quatorze tours de 47 mm aplatis au crochet, quatorze tours de 18 mm de boyau gris par-dessus.
+- Barrette du cadre avant : portée par une platine boulonnée à la joue de la glissière et une équerre soudée (forme supposée). La pointe rouge
+  vue dessous est l'œil de la glissière, avec son axe : elle existe, elle reste.
+- Tige (photo 1) : acier mouillé à rayures longues et inégales ; les stries annulaires régulières sont retirées.
+- Cordons de soudure visibles au mât, au portique et au protège-leviers ; vraies tiges chromées. Chenilles : acier nu et poussière, comme sur les photos.
+
 ## Contrôle des raccords (P01)
 
 - 47 boyaux, 94 bouts : 94 corrects ; aucun pli, aucune traversée. Le 48e (gros flexible gris arrière) a une matière que l'outil ne suit pas.
