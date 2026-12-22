@@ -101,6 +101,22 @@ export const sansCopieDePublic = {
   },
 };
 
+// Machines et outils refaits à neuf (src/refonte/<id>/) : la page n'affiche plus leur ancien modèle (src/data/refonte.js),
+// mais l'embarquait encore, un tiers du code à télécharger. Dans la version construite, la page principale et la
+// recherche reçoivent à sa place un module vide. Le serveur de développement garde les anciens (« ?ancien » compare), et
+// les autres pages qui se servent d'un ancien modèle le gardent aussi.
+export const sansModelesRemplaces = {
+  name: 'sans-modeles-remplaces',
+  apply: 'build',
+  enforce: 'pre',
+  resolveId(source, importeur) {
+    const id = /(?:^|\/)models\/([^/]+)\/index\.js$/.exec(source)?.[1];
+    if (!id || !/\/src\/(main|ui\/features\/recherche)\.js$/.test(importeur || '')) return null;
+    return existsSync(resolve(import.meta.dirname, 'src/refonte', id, 'index.js')) ? '\0modele-remplace' : null;
+  },
+  load: (id) => (id === '\0modele-remplace' ? { code: 'export default {};', syntheticNamedExports: true } : null),
+};
+
 export default defineConfig({
   base: './',
   define: {
@@ -108,7 +124,7 @@ export default defineConfig({
     __VERSION_DATE__: JSON.stringify(dateVersion()),
   },
   server: { host: true, port: 5173 },
-  plugins: [sansCopieDePublic, horsLigne(version())],
+  plugins: [sansModelesRemplaces, sansCopieDePublic, horsLigne(version())],
   build: {
     chunkSizeWarningLimit: 1500,
     modulePreload: false,
