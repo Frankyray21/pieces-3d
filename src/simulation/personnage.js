@@ -888,7 +888,8 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
    *   mains: [gauche|null, droite|null] (poignets visés), poids: [g, d] (0 → 1, facultatif : part de la cible dans la
    *   pose de chaque main, le reste étant le bras au repos ; pour prendre ou lâcher sans saut), prises: [g, d]
    *   (facultatif, { point, axe } : point de l'axe de ce que la main tient et direction de cet axe ; la main s'y
-   *   referme), serre: [g, d] (facultatif, 0 → 1 : main fermée ; 1 par défaut), regard: Vector3|null, balance: { phase, ampleur }|null, souffle: temps (s) pour la respiration,
+   *   referme), serre: [g, d] (facultatif, 0 → 1 : main fermée ; 1 par défaut),
+   *   cotes: [g, d] (facultatif, 1 ou −1 : façon imposée de refermer chaque main ; pouce selon l'axe tenu : 1 à gauche, −1 à droite), regard: Vector3|null, balance: { phase, ampleur }|null, souffle: temps (s) pour la respiration,
    *   penche: rad (facultatif : le tronc penché de cet angle au lieu de se pencher de lui-même vers les mains),
    *   penchePlus: rad (facultatif : ajouté au penché du tronc, pour se baisser sous une charge), plie: m (facultatif :
    *   bassin descendu d'autant, genoux pliés),
@@ -1215,6 +1216,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
           // (une main qui tient, qui lâche, ou qui approche ne tourne pas autour de ce qu'elle tient : elle garde son
           // côté ; elle n'en change qu'au début du geste, quand elle est encore loin)
           if (cote[i] && sg !== cote[i] && (kp > 0.2 || lache[i] || Math.abs(note1 - note2) < 0.35)) sg = cote[i];
+          if (e.cotes) sg = e.cotes[i];
           cote[i] = sg;
           p1.copy(_v).multiplyScalar(sn).addScaledVector(w2, -sg * cs);
           repere(sg > 0 ? a1 : a2, p1, qg).multiply(F0['hand' + c]);

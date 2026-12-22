@@ -2472,92 +2472,65 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   }
 
   // ---------------------------------------------------------------- foreur à la console (personnage.js)
-  // Le foreur (driller ; avatar détaillé T1), se tient devant la console, de l'autre côté de la clôture : main gauche
-  // sur la manette du haut, main droite sur le panneau du bas, qui va au bouton de réglage qu'il tourne. Il regarde
+  // Le foreur (driller ; avatar détaillé T1), se tient devant la console, de l'autre côté de la clôture : chaque main
+  // va à la commande de la fonction qui commence ou qui s'arrête (commandeF), puis revient au repos. Il regarde
   // les manomètres et, de temps en temps, la tête de la foreuse ; pendant la récupération au câble, le mât (overshot,
   // treuil), puis l'aide-foreur qui porte les tubes.
-  // Avant une fonction hydraulique, si l'aide-foreur est encore dans l'enceinte (enceinte.js), le foreur lâche la
-  // manette, lève la main gauche vers lui pour attirer son attention, puis lui montre la porte, deux fois, en disant :
+  // Avant une fonction hydraulique, si l'aide-foreur est encore dans l'enceinte (enceinte.js), le foreur lâche les
+  // commandes, lève la main gauche vers lui pour attirer son attention, puis lui montre la porte, deux fois, en disant :
   // « Sors de l'enceinte et ferme la porte. » Il garde le bras tendu vers la porte jusqu'à ce que l'aide-foreur parte,
   // le suit des yeux, regarde le voyant de la porte passer au vert ; alors seulement il actionne la fonction.
   // Porte non verrouillée ou aide-foreur dans l'enceinte : aucune main sur les commandes (règle de la place de forage ;
   // à valider par François) : il les lâche juste avant que l'aide-foreur tire le verrou, pose les mains sur les cuisses,
-  // se redresse un peu, et ne les reprend qu'au voyant vert (reposA).
+  // et ne les reprend qu'au voyant vert (reposA).
   const foreur = creerPersonnage({ nom: 'foreur', lampe: qualite.niveau === 'haute', mobile: qualite.niveau === 'basse', compiler });
   vivant.add(foreur.objet);
   const POSTE_F = new THREE.Vector3(-4.38, 0, 1.62), CAP_F = Math.PI / 2; // face à la console (vers +x)
-  // chaise : centre (x, z), dessus de l'assise, bassin devant son centre. Les leviers du pupitre du bas dépassent
-  // de 0,26 m vers le foreur à hauteur de genou (bouts vers x = −4,16, y ≈ 1,0) : deux à gauche (z ≈ 1,35 et 1,46),
-  // un groupe à droite (z ≈ 1,65 à 1,81). La chaise est décalée de 0,10 m vers +z pour que ce groupe passe entre
-  // ses genoux (genou gauche vers z ≈ 1,57, droit vers z ≈ 1,89), et avancée juste assez pour que les mains
-  // gardent la manette et les boutons, le tronc franchement penché vers la console.
-  const CH_X = -4.445, CH_Z = 1.72, CH_ASSISE = 0.74, CH_AVANT = 0.02;
-  const MANETTE = new THREE.Vector3(-3.81, 1.66, 1.45); // poignet derrière la boule de la manette du haut de la console
+  // chaise : centre (x, z), dessus de l'assise, bassin devant son centre. Assise basse, bottes à plat sur le plancher
+  // (François, 22 déc. : « pied au sol et chaise moins haute ») : les genoux passent sous les leviers du pupitre du bas
+  // (pommeaux vers y 0,97 à 1,01), entre les deux poignées de verrouillage du devant (z 1,40 à 1,50 et 1,70 à 1,80,
+  // y ≈ 0,6). Valeurs non validées.
+  const CH_X = -4.51, CH_Z = 1.735, CH_ASSISE = 0.50, CH_AVANT = 0.02;
   const MANOS = new THREE.Vector3(-3.78, 1.4, 1.7); // les cinq manomètres
   const DEVANT_BOUTON = new THREE.Vector3(-0.08, 0.03, 0); // poignet devant le bouton (le gant le prend)
   const pasF = { pieds: [new THREE.Vector3(), new THREE.Vector3()], bob: 0, phase: 0, ampleur: 0 };
   allure(POSTE_F, CAP_F, 0, 0, () => SOL_PL, pasF);
   // Chaise du foreur (demande de François, 2026-12-20 : « chaise pour le foreur style chaise ordi ») : chaise de bureau
-  // haute à repose-pieds (chaise-foreur.js), derrière lui, face à la console ; il y est assis, les bottes sur l'anneau.
-  // Hauteur d'assise et place : valeurs non validées, choisies pour que les mains gardent la manette et les boutons.
-  const chaise = creerChaise({ hauteurAssise: CH_ASSISE });
+  // basse, sans repose-pieds (chaise-foreur.js), derrière lui, face à la console ; il y est assis, les pieds au sol.
+  const chaise = creerChaise({ hauteurAssise: CH_ASSISE, reposePieds: false });
   chaise.objet.position.set(CH_X, SOL_PL, CH_Z);
   chaise.objet.rotation.y = CAP_F; // devant de la chaise (+z) vers la console (+x)
   vivant.add(chaise.objet);
   // bassin : au-dessus de l'assise (dessous des fesses ≈ 0,10 m sous l'articulation de la hanche), un peu devant
-  // le centre du coussin ; bottes posées sur l'anneau, devant, écartées
+  // le centre du coussin ; bottes à plat sur le plancher, chevilles un peu en arrière des genoux
   const ASSIS_F = new THREE.Vector3(CH_X + CH_AVANT, SOL_PL + CH_ASSISE + 0.10, CH_Z);
-  const piedY = SOL_PL + chaise.repose.y + 0.115; // cheville : semelle posée sur le tube de l'anneau
-  pasF.pieds[0].set(CH_X + chaise.repose.rayon - 0.07, piedY, CH_Z - 0.15); // gauche (cap +x : gauche vers −z)
-  pasF.pieds[1].set(CH_X + chaise.repose.rayon - 0.07, piedY, CH_Z + 0.15);
-  const mainF = new THREE.Vector3(), _vMF = new THREE.Vector3(), cibleF = new THREE.Vector3(), regardF = new THREE.Vector3(), visF = new THREE.Vector3();
+  const piedY = SOL_PL + 0.107; // cheville : semelle posée sur le bois
+  pasF.pieds[0].set(CH_X + 0.32, piedY, CH_Z - 0.11); // gauche (cap +x : gauche vers −z)
+  pasF.pieds[1].set(CH_X + 0.32, piedY, CH_Z + 0.11);
+  const regardF = new THREE.Vector3(), visF = new THREE.Vector3();
   let foreurPose = false;
-  const BOULE = new THREE.Vector3(-3.70, 1.70, 1.45); // boule de la manette, que la main gauche entoure
-  const prisesF = [{ point: BOULE.clone(), axe: new THREE.Vector3(0, 1, 0) }, { point: new THREE.Vector3(), axe: new THREE.Vector3(0, 1, 0) }];
-  const mainG = MANETTE.clone(), mainFv = new THREE.Vector3(), serreF = [1, 1]; // (mainFv : poignet droit posé)
-  const poseF = { pieds: pasF.pieds, cap: CAP_F, bob: 0, mains: [mainG, mainFv], poids: [1, 1], prises: prisesF, serre: serreF, regard: regardF, balance: null, souffle: 0, penche: 0.43, assis: ASSIS_F };
+  const prisesF = [0, 1].map(() => ({ point: new THREE.Vector3(), axe: new THREE.Vector3(0, 1, 0) })); // ce que chaque main tient
+  const mainG = new THREE.Vector3(), serreF = [1, 1];
+  const poseF = { pieds: pasF.pieds, cap: CAP_F, bob: 0, mains: [mainG, new THREE.Vector3()], poids: [1, 1], prises: prisesF, serre: serreF, cotes: [1, -1], regard: regardF, balance: null, souffle: 0, penche: 0.2, tournePlus: 0, assis: ASSIS_F };
   // Signe : épaule gauche du foreur assis (environ), milieu de l'ouverture de la porte, fin du signe (l'aide-foreur
   // part)
-  const EPAULE_F = new THREE.Vector3(-4.32, 1.53, CH_Z - 0.18);
+  const EPAULE_F = new THREE.Vector3(CH_X + 0.04, SOL_PL + CH_ASSISE + 0.56, CH_Z - 0.18);
   const OUVERTURE = new THREE.Vector3(-3.0, 1.3, -0.36);
   const FIN_SIGNE = S_MARCHE.signe[1];
   const _fA = new THREE.Vector3(), _fB = new THREE.Vector3(), _fd = new THREE.Vector3(), _fp = new THREE.Vector3(), _bF = enc.etat();
-  // Mains au repos sur les cuisses (poignets un peu au-dessus du milieu de la cuisse, loin des leviers du pupitre du
-  // bas) ; doigts vers le genou, détendus. Avance (s) : il lâche les commandes AV_L s avant le verrou tiré ; durées
-  // du geste (s) ; dos moins penché au repos (rad). Valeurs non validées.
-  const REPOS_F = [new THREE.Vector3(CH_X + 0.17, SOL_PL + CH_ASSISE + 0.15, CH_Z - 0.08), new THREE.Vector3(CH_X + 0.17, SOL_PL + CH_ASSISE + 0.15, CH_Z + 0.08)];
-  const DOIGTS_F = new THREE.Vector3(0.07, -0.06, 0), AV_L = 0.4, D_LACHE = 0.8, D_REPREND = 0.6, PENCHE_REPOS = 0.2;
-  const BASE_G = new THREE.Vector3(), BOULE_R = new THREE.Vector3(), _fr = new THREE.Vector3();
+  // Mains au repos sur les cuisses (poignets un peu au-dessus du milieu de la cuisse, sous les leviers) ; doigts vers le
+  // genou, détendus. Avance (s) : il lâche les commandes D_LACHE s avant le verrou tiré. Valeurs non validées.
+  const REPOS_F = [new THREE.Vector3(CH_X + 0.20, SOL_PL + CH_ASSISE + 0.17, CH_Z - 0.11), new THREE.Vector3(CH_X + 0.20, SOL_PL + CH_ASSISE + 0.17, CH_Z + 0.11)];
+  const DOIGTS_F = new THREE.Vector3(0.07, -0.06, 0), D_LACHE = 1.2;
   const risqueF = (et, t) => !hydrauliquePermise(et, Math.max(0, t));
-  /** Premier instant (s après t, sens +1 ou −1, jusqu'à dmax) où la porte n'est pas verrouillée, ou null. */
-  function prochainRisque(et, t, sens, dmax) {
-    let a = 0;
-    for (let s = 0.1; ; s += 0.1) {
-      const b = Math.min(s, dmax);
-      if (risqueF(et, t + sens * b)) { // affinage entre a et b
-        let lo = a, hi = b;
-        for (let n = 0; n < 7; n++) { const m = (lo + hi) / 2; if (risqueF(et, t + sens * m)) hi = m; else lo = m; }
-        return hi;
-      }
-      if (b >= dmax) return null;
-      a = b;
-    }
-  }
-  /** Part du repos des mains (0 : mains aux commandes, 1 : sur les cuisses) à l'instant t de l'étape : 1 tant que la
-   *  porte n'est pas verrouillée (aide-foreur dedans, qui entre ou qui sort) ; les mains partent AV_L + D_LACHE s avant
-   *  le verrou tiré et reviennent en D_REPREND s après le voyant vert (fonction de t seul : pas de saut quand on saute
-   *  dans le cycle). */
-  function reposA(et, t) {
-    if (risqueF(et, t)) return 1;
-    const av = prochainRisque(et, t, 1, AV_L + D_LACHE), ar = prochainRisque(et, t, -1, D_REPREND);
-    return Math.max(av === null ? 0 : 1 - lisse((av - AV_L) / D_LACHE), ar === null ? 0 : 1 - lisse(ar / D_REPREND));
-  }
-  /** Main gauche du foreur qui fait signe à l'aide-foreur, u s après le début du signe : renvoie la part du geste
-   *  (0 : main à sa place, manette ou cuisse : BASE_G, 1 : geste) et écrit le poignet visé dans mainG. */
-  function geste(u, r = 0) {
-    // (la main quitte la manette en 0,7 s et y revient en 0,9 s : un geste franc, sans saut d'une image à l'autre ;
-    // depuis la cuisse, plus bas : 0,3 s de plus à chaque fois, le retour commence plus tôt)
-    const k = Math.min(lisse(u / (0.7 + 0.3 * r)), 1 - lisse((u - FIN_SIGNE + 0.3 * r) / (0.9 + 0.3 * r))); // (fini à FIN_SIGNE + 0,9 s, fin du signe)
+  /** Mains hors des commandes à l'instant t de l'étape : tant que la porte n'est pas verrouillée (aide-foreur dedans,
+   *  qui entre ou qui sort), et dès D_LACHE s avant le verrou tiré (le temps de les lâcher). */
+  const reposA = (et, t) => [0, 0.3, 0.6, 0.9, D_LACHE].some((d) => risqueF(et, t + d));
+  /** Main gauche du foreur qui fait signe à l'aide-foreur, u s après le début du signe : porte le poignet (mainG) et la
+   *  prise de la cuisse au geste. */
+  function geste(u) {
+    // (la main quitte la cuisse en 1,15 s et y revient en 1,2 s : un geste franc, sans saut d'une image à l'autre)
+    const k = Math.min(lisse(u / 1.15), 1 - lisse((u - FIN_SIGNE + 0.3) / 1.2)); // (fini à FIN_SIGNE + 0,9 s, fin du signe)
     // A : main levée vers l'aide-foreur, au-dessus de la console ; B : bras tendu vers la porte
     _fd.subVectors(aide.articulations.tete, EPAULE_F).setY(0).normalize();
     _fA.copy(EPAULE_F).addScaledVector(_fd, 0.28).setY(EPAULE_F.y + 0.40); // (à portée du bras : 0,49 m de l'épaule)
@@ -2567,32 +2540,142 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // vers la porte, un peu en arrière, de nouveau vers la porte (deux fois)
     const w = lisse((u - 0.85) / 0.7) - 0.45 * lisse((u - 1.6) / 0.35) + 0.45 * lisse((u - 2.0) / 0.35);
     _fp.lerpVectors(_fA, _fB, w);
-    mainG.lerpVectors(BASE_G, _fp, k);
+    mainG.lerp(_fp, k);
     // main ouverte, à plat, dans le prolongement du bras (le doigt de la prise suit la main)
     _fd.subVectors(_fp, EPAULE_F).normalize();
-    prisesF[0].point.lerpVectors(BOULE_R, _fp.addScaledVector(_fd, 0.09), k);
+    prisesF[0].point.lerp(_fp.addScaledVector(_fd, 0.09), k);
     serreF[0] *= 1 - 0.85 * k;
-    return k;
   }
-  /** Pose du foreur ; dt : temps depuis l'image précédente (la main et le regard le suivent en douceur). */
+  // ---- Commandes de la console (plaques gravées ; manuel UM-051). Pommeaux au repos relevés sur le maillage de la
+  // console (monde) ; console-stm.js donne leur place vivante quand les leviers bougent (positionLevier).
+  // À CONFIRMER PAR FRANÇOIS : la banque de gauche a 2 leviers visibles pour 3 fonctions gravées (LOW FEED, CHUCK, WIRE
+  // LINE) ; hypothèse : LOW FEED à gauche, CHUCK à sa droite, et la manette du dessus de la console pour le treuil du
+  // câble (WIRE LINE). Le serre-tiges n'a pas de levier à son nom : supposé couplé au mandrin (SYNCHRO, levier CHUCK).
+  const POMMEAU = {
+    avanceLente: new THREE.Vector3(-4.057, 0.967, 1.365), // LOW FEED : DRILL (poussé), RETRACT (tiré)
+    mandrin: new THREE.Vector3(-4.057, 0.967, 1.455), // CHUCK : OPEN (poussé), CLAMP (tiré)
+    rotation: new THREE.Vector3(-4.142, 1.000, 1.662), // ROTATION : DRILL (manette à soufflet)
+    vissage: new THREE.Vector3(-4.141, 1.007, 1.728), // SCREW ROD (poussé), UNSCREW ROD (tiré)
+    avanceRapide: new THREE.Vector3(-4.141, 1.007, 1.794), // FAST FEED : la tête recule (tiré)
+    haut: new THREE.Vector3(-3.685, 1.655, 1.455), // manette du dessus, WIRE LINE (C) : WIND (poussé), UNWIND (tiré)
+  };
+  // poignet par rapport au pommeau, et axe de la prise : leviers du bas pris par-dessus, paume vers le bas ; manette du
+  // dessus à pleine main
+  const PRISE_G = { p: new THREE.Vector3(-0.085, 0.045, 0), axe: new THREE.Vector3(0, 0, 1) };
+  const PRISE_D = { p: new THREE.Vector3(-0.08, 0.05, 0), axe: new THREE.Vector3(0, 0, -1) }; // (pouce vers le milieu)
+  const PRISE_CMD = { avanceLente: PRISE_G, mandrin: PRISE_G, rotation: PRISE_D, vissage: PRISE_D, avanceRapide: PRISE_D,
+    haut: { p: new THREE.Vector3(-0.10, -0.055, 0), axe: new THREE.Vector3(0, 1, 0) } };
+  const POIGNET_R = DOIGTS_F.clone().negate();
+  const MG = 0, MD = 1; // main gauche, main droite
+  /** Table des commandes : [étape, main, commande, de, à, sens du levier (−1 tiré, +1 poussé), levier de, à] ; temps de
+   *  l'étape (s). La main part à « de » (0,5 s de trajet environ) et lâche à « à » ; le levier bouge juste avant l'effet.
+   *  « fin » (étapes 1 et 3, durée variable) : ces lignes comptent le temps qui reste, en négatif. Entre deux lignes, la
+   *  main est au repos, ou au bouton moleté qui tourne (main droite). Durées et avances : valeurs non validées. */
+  let tableF = null;
+  const tableCommandes = () => (tableF ??= [
+    // 0 : l'aide-foreur dehors, voyant vert : la rotation démarre à T_MARCHE ; prêt pour l'avance
+    [0, MD, 'rotation', T_MARCHE - 1.5, T_MARCHE + 0.7, 1, T_MARCHE - 0.1, Infinity],
+    [0, MG, 'avanceLente', D.marche - 0.8, Infinity, 0, 0, 0],
+    // 1 et 3 : début de passe (rotation, avance lente), puis fin de passe
+    ...[1, 3].flatMap((k) => [
+      [k, MD, 'rotation', 0, 0.8, 1, 0, Infinity],
+      [k, MG, 'avanceLente', 0, 1.0, 1, 0, Infinity],
+      [k, MD, 'rotation', -1.2, 0, 1, 0, 0, 'fin'],
+      [k, MG, 'avanceLente', -1.2, 0, 1, 0, 0, 'fin'],
+    ]),
+    // 2 : rotation et avance arrêtées ; serre-tiges fermé et mandrin ouvert ; tête reculée ; mandrin refermé ; rotation
+    [2, MD, 'rotation', 0, 0.4, 0, 0, 0],
+    [2, MG, 'avanceLente', 0, 0.4, 0, 0, 0],
+    [2, MG, 'mandrin', 0.4, 3.1, 1, T_SERRE - 0.1, 3.0],
+    [2, MD, 'avanceRapide', 2.3, 6.1, -1, 2.95, 6.0],
+    [2, MG, 'mandrin', D.reprise - 1.4, D.reprise - 0.45, -1, D.reprise - 0.7, D.reprise - 0.5],
+    [2, MD, 'rotation', 6.1, Infinity, 1, D.reprise - 0.1, Infinity],
+    [2, MG, 'avanceLente', D.reprise - 0.45, Infinity, 1, D.reprise - 0.05, Infinity],
+    // 4 : rotation et avance arrêtées, serre-tiges fermé
+    [4, MD, 'rotation', 0, 0.5, 0, 0, 0],
+    [4, MG, 'avanceLente', 0, 0.4, 0, 0, 0],
+    [4, MG, 'mandrin', 0.4, T_SERRE + 0.15, 1, T_SERRE - 0.1, T_SERRE + 0.1],
+    // … l'aide-foreur dehors : mandrin ouvert, treuil du câble (overshot descendu, puis remonté avec le tube)
+    [4, MG, 'mandrin', RC.mandrin - 1, RC.mandrin + 0.12, 1, RC.mandrin - 0.1, RC.mandrin + 0.1],
+    [4, MG, 'haut', RC.mandrin + 0.12, RC.sort + 0.3, -1, RC.ov0 - 0.05, RC.desc],
+    [4, MG, 'haut', RC.mandrin + 0.12, RC.sort + 0.3, 1, RC.acc - 0.05, RC.sort],
+    // … l'aide-foreur dehors (temps de la chronologie AJ, + DR) : mandrin fermé sur la rod swivel, rod vissée, mandrin
+    // ouvert, tête reculée, mandrin refermé ; puis la passe suivante démarre
+    [4, MG, 'mandrin', 3.3 + DR, AJ.ferme + 0.2 + DR, -1, AJ.ferme - 0.1 + DR, AJ.ferme + 0.1 + DR],
+    [4, MD, 'vissage', AJ.v0 - 0.65 + DR, AJ.v1 + 0.1 + DR, 1, AJ.v0 - 0.1 + DR, AJ.v1 + DR],
+    [4, MG, 'mandrin', AJ.ouvre - 0.9 + DR, AJ.ouvre + 0.2 + DR, 1, AJ.ouvre - 0.1 + DR, AJ.ouvre + 0.1 + DR],
+    [4, MD, 'avanceRapide', AJ.v1 + 0.1 + DR, AJ.r1 + 0.15 + DR, -1, AJ.r0 - 0.05 + DR, AJ.r1 + DR],
+    [4, MG, 'mandrin', AJ.referme - 0.8 + DR, AJ.referme + 0.2 + DR, -1, AJ.referme - 0.1 + DR, AJ.referme + 0.1 + DR],
+    [4, MD, 'rotation', D.ajout - 0.8, Infinity, 1, D.ajout - 0.1, Infinity],
+    [4, MG, 'avanceLente', D.ajout - 0.8, Infinity, 1, D.ajout - 0.05, Infinity],
+  ]);
+  const cmdF = { mains: [null, null], leviers: {} };
+  /** Commande de chaque main (id ou null) et position des leviers à l'instant t de l'étape et ; reste : temps qui reste à
+   *  la passe de forage (s). Fonction de (et, t, reste) seulement : un saut dans le cycle ne la dérègle pas. */
+  function commandeF(et, t, reste) {
+    const repos = reposA(et, t);
+    cmdF.mains[MG] = cmdF.mains[MD] = null;
+    for (const k in POMMEAU) cmdF.leviers[k] = 0;
+    for (const [k, m, c, a, b, sens, la, lb, fin] of tableCommandes()) {
+      if (k !== et) continue;
+      const T = fin ? -reste : t;
+      if (!repos && T >= a && T < b) cmdF.mains[m] = c;
+      if (!fin && t >= la && t < lb && !risqueF(et, t)) cmdF.leviers[c] = sens;
+    }
+    return cmdF;
+  }
+  // Suivi des mains : la cible (pommeau vivant, bouton, cuisse) est suivie sans retard ; au changement de commande,
+  // l'écart qui reste s'amortit (critique : part sans à-coup, arrive sans dépasser), à V_MAIN m/s au plus, le poignet
+  // passant un peu au-dessus de la ligne droite (il contourne les leviers). Valeurs non validées.
+  const W_MAIN = 10, V_MAIN = 1.0, ARC_MAIN = 0.18;
+  const suiviF = [0, 1].map(() => ({ id: null, x: new THREE.Vector3(), v: new THREE.Vector3(), d0: 0, p: new THREE.Vector3(), poignet: new THREE.Vector3(), t: 9, serre: 0 }));
+  foreur.objet.userData.commandes = { suivi: suiviF, leviers: cmdF.leviers }; // (sondes d'essai)
+  const _fr = new THREE.Vector3(), _fo = new THREE.Vector3(), cibleF = new THREE.Vector3();
+  /** Main i menée à la commande id (levier, « bouton:… » ou null : cuisse) ; suite : lecture continue. */
+  function menerMain(i, id, dt, suite) {
+    const B = suiviF[i], bouton = id?.startsWith('bouton:') ? consoleV?.positionBouton(id.slice(7)) : null, levier = POMMEAU[id];
+    cibleF.copy(bouton ?? (levier ? consoleV?.positionLevier?.(id) ?? levier : _fr.copy(REPOS_F[i]).add(DOIGTS_F)));
+    _fo.copy(bouton ? DEVANT_BOUTON : PRISE_CMD[id]?.p ?? POIGNET_R);
+    _fr.copy(cibleF).add(_fo); // poignet visé
+    if (!suite) { B.id = id; B.x.set(0, 0, 0); B.v.set(0, 0, 0); B.d0 = 0; B.t = 9; B.poignet.copy(_fo); B.serre = id ? 1 : 0.15; }
+    else if (B.id !== id) { B.id = id; B.x.subVectors(B.p, _fr); B.d0 = B.x.length(); B.t = 0; }
+    B.t += dt;
+    const ex = Math.exp(-W_MAIN * dt);
+    if (dt > 0) {
+      _fd.copy(B.v).addScaledVector(B.x, W_MAIN).multiplyScalar(dt); // (v + W·x)·dt
+      _fp.copy(B.x).add(_fd).multiplyScalar(ex).sub(B.x); // déplacement
+      B.v.addScaledVector(_fd, -W_MAIN).multiplyScalar(ex);
+      const d = _fp.length();
+      if (d > V_MAIN * dt) { _fp.multiplyScalar((V_MAIN * dt) / d); B.v.copy(_fp).divideScalar(dt); }
+      B.x.add(_fp);
+    }
+    B.p.copy(_fr).add(B.x);
+    const q = B.d0 > 0.12 ? Math.min(1, B.x.length() / B.d0) : 0; // part du chemin qui reste
+    B.p.y += ARC_MAIN * Math.min(B.d0, 0.3) * 16 * q * q * (1 - q) * (1 - q);
+    B.poignet.lerp(_fo, 1 - Math.exp(-9 * dt)); // la main s'oriente en chemin
+    B.serre += ((id ? 1 : 0.15) - B.serre) * (1 - Math.exp(-7 * dt));
+    poseF.mains[i].copy(B.p);
+    prisesF[i].point.copy(B.p).sub(B.poignet);
+    if (levier) _fd.copy(PRISE_CMD[id].axe); else _fd.set(0, 1, 0);
+    prisesF[i].axe.lerp(_fd, suite ? 1 - Math.exp(-9 * dt) : 1).normalize();
+    serreF[i] = B.serre;
+  }
+  /** Pose du foreur ; dt : temps depuis l'image précédente (les mains et le regard le suivent en douceur). */
   function poserForeur(temps, dt) {
-    // main droite : sur le bouton qu'il tourne (jusqu'à 0,8 s après), sinon au repos près du bouton du couple
-    const b = consoleV?.dernierBouton();
-    const pos = b && b.age < 0.8 ? b.position : consoleV?.positionBouton('couple');
-    if (pos) cibleF.copy(pos).add(DEVANT_BOUTON); else cibleF.set(-3.92, 1.25, 1.81);
+    // chaque main sur la commande de l'action en cours ou qui commence ; main droite : aussi le bouton qui tourne ; sinon
+    // au repos sur la cuisse (pendant le forage établi, la droite reste au bouton LOW FEED PRESSURE)
+    const suite = foreurPose && dt < 0.2, cmd = commandeF(e.etape, e.t, resteF), b = consoleV?.dernierBouton();
+    const libreD = !reposA(e.etape, e.t) && cmd.mains[MD] === null;
+    const cD = !libreD ? cmd.mains[MD] : b && b.age < 0.15 ? `bouton:${b.id}` : e.etape === 1 || e.etape === 3 ? 'bouton:avanceLente' : null;
+    menerMain(MG, cmd.mains[MG], dt, suite);
+    menerMain(MD, cD, dt, suite);
     // regard : manomètres, tête de la foreuse un quart du temps ; mât pendant le câble ; aide-foreur ensuite
     const coup = Math.sin(temps * 0.7) > 0.75; // un coup d'œil d'environ 2 s toutes les 9 s
     const tete = (out) => bTete.getCenter(out).applyMatrix4(groupes.get('Tete').matrix).applyMatrix4(machine.matrix);
     // signe à l'aide-foreur, encore dans l'enceinte ; il le suit des yeux quand il sort, entre ou y travaille
     const bF = enceinteA(e.etape, e.t, _bF);
     const u = bF.signe;
-    // mains aux commandes, ou sur les cuisses (r) ; la main gauche part de là pour le signe
-    const r = reposA(e.etape, e.t);
-    BASE_G.lerpVectors(MANETTE, REPOS_F[0], r);
-    BOULE_R.lerpVectors(BOULE, _fr.copy(REPOS_F[0]).add(DOIGTS_F), r);
-    serreF[0] = 1 - 0.85 * r;
-    if (u !== null) geste(u, r);
-    else { mainG.copy(BASE_G); prisesF[0].point.copy(BOULE_R); }
+    if (u !== null) geste(u);
     if (u !== null && u < FIN_SIGNE + 0.3) { if (u > 1.05 && u < 2.0) visF.copy(OUVERTURE); else visF.copy(aide.articulations.tete); }
     else if (bF.bloc) {
       const v = bF.phase === 'verrou' || bF.phase === 'vert' || bF.phase === 'deverrouille' || bF.phase === 'rouge';
@@ -2604,19 +2687,13 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // l'aide-foreur derrière lui (à la table à carottes) : il ne se retourne pas, il regarde ses manomètres (le point
     // regardé, lissé, ne passe pas à travers sa tête d'avant en arrière)
     if (visF.x < POSTE_F.x + 0.3) visF.copy(MANOS);
-    // main droite d'un bouton à l'autre : suivi amorti critique (part sans à-coup, arrive sans dépasser ; le coude,
-    // au bout d'un bras tendu, ne saute pas de plus de 3 cm d'une image à l'autre)
-    if (foreurPose && dt < 0.2) {
-      const W = 8;
-      _vMF.addScaledVector(_fd.subVectors(cibleF, mainF), W * W * dt).multiplyScalar(Math.max(0, 1 - 2 * W * dt));
-      mainF.addScaledVector(_vMF, dt);
-    } else { mainF.copy(cibleF); _vMF.set(0, 0, 0); }
-    prisesF[1].point.subVectors(mainF, DEVANT_BOUTON); // le bouton sous la main
-    // main droite vers la cuisse (le suivi du bouton, mainF, continue dessous : pas de saut au retour)
-    mainFv.lerpVectors(mainF, REPOS_F[1], r);
-    prisesF[1].point.lerp(_fr.copy(REPOS_F[1]).add(DOIGTS_F), r);
-    serreF[1] = 1 - 0.85 * r;
-    poseF.penche = 0.43 - (0.43 - PENCHE_REPOS) * r;
+    // la commande qu'il va prendre, un court instant (pas pendant le signe ni quand il suit l'aide-foreur)
+    if (u === null && !bF.bloc) for (const B of suiviF) if (B.id && B.t < 0.6) visF.copy(B.p).sub(B.poignet);
+    // tronc : penché vers la manette du dessus, un peu vers les leviers et les boutons, presque droit au repos
+    const pencheF = cmd.mains[MG] === 'haut' ? 0.82 : cD?.startsWith('bouton:') ? 0.38 : cmd.mains[MG] || cD ? 0.28 : 0.16, kP = suite ? 1 - Math.exp(-dt * (cmd.mains[MG] === 'haut' ? 4 : 2)) : 1;
+    poseF.penche += (pencheF - poseF.penche) * kP;
+    ASSIS_F.x += (CH_X + CH_AVANT + (cmd.mains[MG] === 'haut' ? 0.055 : 0) - ASSIS_F.x) * kP; // (il s'avance un peu sur l'assise)
+    poseF.tournePlus += ((cmd.mains[MG] === 'haut' ? -0.45 : 0) - poseF.tournePlus) * kP; // (épaule gauche vers la manette)
     regardF.lerp(visF, foreurPose && dt < 0.2 ? 1 - Math.exp(-dt * 3) : 1);
     foreurPose = true;
     poseF.souffle = temps;
@@ -2626,12 +2703,14 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
 
   // Pressions lues aux manomètres (psi) et réglages de la console, selon l'étape : valeurs non validées (ordres de
   // grandeur sans référence) ; les échelles sont celles des cadrans de la console.
-  let tPrec = null, avPrec = S;
+  let tPrec = null, avPrec = S, resteF = Infinity; // (resteF : temps qui reste à la passe de forage, s)
+  const boutonsF = { manometre: 0, couple: 0, avanceLente: 0.8, avanceRapide: 0, vissage: 0 }; // réglages en place
   function etatConsole(temps, dt) {
     const fore = e.etape === 1 || e.etape === 3, k = e.rpm / TR_MIN;
     const bruit = (f, ph) => Math.sin(temps * f + ph) * 0.6 + Math.sin(temps * f * 2.7 + ph * 3) * 0.4;
     const vAv = dt > 0 ? Math.abs(e.avance - avPrec) / dt : 0; // tête qui se déplace en manœuvre (m/s)
     avPrec = e.avance;
+    if (!fore) resteF = Infinity; else if (vAv > 1e-6 && vAv < 2) resteF = e.avance / vAv; // (en pause : inchangé ; saut : ignoré)
     const rapide = !fore && vAv > 0.02;
     const T = e.etape === 4 ? tA(e.t) : e.t, vissage = e.etape === 4 && T > AJ.v0 && T < AJ.v1; // serrage de la rod swivel
     const rot = fore ? 1350 + 160 * k + 70 * bruit(3.1, 0) : e.etape === 0 ? 250 + 1300 * k * (1 - k) * 2 + 500 * k : vissage ? 950 : 120 + 300 * k;
@@ -2643,19 +2722,23 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     const f = fondTrou();
     const psiEau = psiImpose ?? pressionDe(f.retrait, f.passe, debitDe(f.retrait, f.eau)).psi;
     const eau = psiEau + (psiEau > 1 ? 30 * bruit(5.3, 3) : 0); // l'aiguille frémit avec la pompe (valeur non validée)
-    // sélecteur du gros manomètre : rotation en forage, avance pendant les manœuvres de la tête
-    const choix = rapide ? 1 : 0;
+    // Boutons moletés : tournés par la main droite, seulement quand elle est libre (aucun levier, porte verrouillée) ;
+    // sinon le réglage attend. Sélecteur du gros manomètre : rotation en forage, avance pendant les manœuvres de la tête.
+    const { mains, leviers } = commandeF(e.etape, e.t, resteF), t2 = e.etape === 2, Ta = e.t - DR;
+    if (!reposA(e.etape, e.t) && mains[MD] === null) {
+      const recule = t2 || (e.etape === 4 && Ta < AJ.r1);
+      boutonsF.manometre = recule ? Math.PI / 4 : 0;
+      boutonsF.avanceRapide = recule ? 0.7 : 0; // FAST FEED PRESS. : avant que la tête recule
+      boutonsF.couple = e.etape === 0 && T < T_MARCHE ? 0 : 0.6; // TORQUE ROTATION : la rotation partie
+      if (fore) boutonsF.avanceLente = e.etape === 1 ? 0.8 : 0.5; // LOW FEED PRESSURE : réglée au début de chaque passe
+      boutonsF.vissage = e.etape === 4 && Ta > 0 && Ta < AJ.r1 ? 0.9 : 0; // SCREW ROD : avant de visser
+    }
+    const choix = boutonsF.manometre ? 1 : 0;
     const gros = 300 + (choix ? avance * 6 : rot);
     return {
       psi: [gros, retenue, eau, avance, rot],
-      boutons: {
-        manometre: choix ? Math.PI / 4 : 0,
-        couple: e.etape === 0 && T < T_MARCHE - 0.4 ? 0 : 0.6, // tourné quand il démarre la rotation (voyant vert)
-        avanceLente: fore ? 0.8 : 0,
-        // (réglée un peu avant que la tête recule : la main, puis l'effet)
-        avanceRapide: (e.etape === 2 && T > T_SERRE && T < D.reprise - 1) || (e.etape === 4 && T > AJ.r0 - 1 && T < AJ.r1) ? 0.7 : 0,
-        vissage: e.etape === 4 && T > AJ.ferme && T < AJ.train + 0.5 ? 0.9 : 0,
-      },
+      boutons: boutonsF,
+      leviers, // −1 tiré vers le foreur, +1 poussé, 0 neutre
     };
   }
 
@@ -2708,7 +2791,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   PO.em = PO.e1 + E_EM.duree; // devant l'émerillon
   PO.s1 = PO.em + SW.t.fin; // swivel vissée sur la rod neuve, au support : signe du foreur
   const ov0 = PO.s1 + S_EM.duree + 0.9;
-  const RC = { mandrin: ov0 - 0.5, rap0: ov0 - 1.4, ov0, ov1: ov0 + 2, desc: ov0 + 6.5, acc: ov0 + 8, mont: ov0 + 13.5, sort: ov0 + 15.5 };
+  const RC = { mandrin: ov0 - 1.1, rap0: ov0 - 1.4, ov0, ov1: ov0 + 2, desc: ov0 + 6.5, acc: ov0 + 8, mont: ov0 + 13.5, sort: ov0 + 15.5 };
   PO.e2 = RC.sort + 0.5; // treuil arrêté
   PO.tube = PO.e2 + E_TUBE.duree; // derrière la tête
   // décrochage de l'overshot (valeurs non validées) : une main sur la tête du tube, l'autre sur le manchon de
