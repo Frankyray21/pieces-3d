@@ -5,9 +5,34 @@ import * as K from '../_ith/outils.js';
 
 const { THREE, MM, PI, TAU, M, fondre } = K;
 const conv = (l) => l.map(([x, r]) => [x * MM, r * MM]);
-const T = (pts, m, o) => K.tour(conv(pts), m, o);
+/**
+ * Normales des pièces tournées : `tour()` d'outils.js donne aux arêtes vives une normale d'angle constant (longueur du segment prise
+ * pour l'angle), d'où des faces plates ou retournées. On la redresse ici d'après la position ; sans effet si outils.js est corrigé.
+ */
+function droit(o) {
+  o.traverse((me) => {
+    const p = me.geometry?.attributes.position, n = me.geometry?.attributes.normal;
+    if (!me.isMesh || p.count <= 6) return;
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i), z = p.getZ(i), r = Math.hypot(y, z), a = n.getY(i), b = n.getZ(i);
+      if (r < 1e-9 || Math.abs(a * z - b * y) < 1e-6 * r) continue;
+      const nr = Math.sign(a) * Math.hypot(a, b);
+      n.setXYZ(i, n.getX(i), (nr * y) / r, (nr * z) / r);
+    }
+    const v = (at, i) => new THREE.Vector3().fromBufferAttribute(at, i);
+    for (let i = 0; i < p.count; i += 3) {
+      const A = v(p, i), B = v(p, i + 1), C = v(p, i + 2), N = v(n, i).add(v(n, i + 1)).add(v(n, i + 2));
+      if (B.clone().sub(A).cross(C.clone().sub(A)).dot(N) >= 0) continue;
+      const nb = v(n, i + 1), nc = v(n, i + 2);
+      p.setXYZ(i + 1, ...C.toArray()); p.setXYZ(i + 2, ...B.toArray()); n.setXYZ(i + 1, ...nc.toArray()); n.setXYZ(i + 2, ...nb.toArray());
+    }
+  });
+  return o;
+}
+const T = (pts, m, o) => droit(K.tour(conv(pts), m, o));
+const goup = (...a) => droit(K.goupille(...a)), barreR = (...a) => droit(K.barre(...a));
 const TC = (pts, m, o = {}) => T(pts, m, { ...o, creux: true });
-const TB = (x0, x1, ro, ri, m, c = 0.6, seg = 64) => K.tube(x0 * MM, x1 * MM, ro * MM, ri * MM, m, { c: c * MM, seg });
+const TB = (x0, x1, ro, ri, m, c = 0.6, seg = 64) => droit(K.tube(x0 * MM, x1 * MM, ro * MM, ri * MM, m, { c: c * MM, seg }));
 const F = (x0, x1, R, pas, prof, m, o = {}) => K.filet(x0 * MM, x1 * MM, R * MM, { pas: pas * MM, prof: prof * MM, m, seg: 44, ...o });
 const PC = (ext, int, trous, m, o) => K.perce(conv(ext), conv(int), trous, m, o);
 const rond = (x, a, r, R) => K.trou(x * MM, a, r * MM, R * MM);
@@ -154,7 +179,8 @@ function emerillon(x0, t) {
   const boulon = fondre(corps([oeil], [trouZ(s + 19, 0, 5.2, -30, 30, 36), gorge(1), gorge(-1)], t.c),
     T([[s - 70, 0], [s - 70, 5.2], [s - 69, 5.75], [s - 36, 5.75], [s - 35, 6.25], [s + 1, 6.25], [s + 1, 0]], t.c, { seg: 40 }), F(s - 69.3, s - 36, 6.35, 1.27, 0.6, t.c, { forme: 'v', seg: 32 }));
   const ri = 6.7, collier = fondre(TC([[x0 - 18.6, 11], [x0 - 17.8, 11.6], [x0 - 3, 11.6], [x0 - 2.6, 11], [x0, 11], [x0, 14.7], [x0 + 3, 14.7], [x0 + 3, 13.5], [x0 + 17.2, 13.5], [x0 + 17.9, 12.8], [x0 + 17.9, ri], [x0 - 18.6, ri]], t.col), F(x0 - 18, x0 - 3, 12.35, 1.8, 0.75, t.col, { forme: 'v' }));
-  const rl = K.butee((x0 - 27.6) * MM, (x0 - 18.8) * MM, 0.0117, 0.0067, { n: 14 });
+  const rm = 9.2, rl = fondre(TB(x0 - 27.6, x0 - 25, 11.7, ri, 'inox', 0.4, 48), TB(x0 - 21.4, x0 - 18.8, 11.7, ri, 'inox', 0.4, 48), TB(x0 - 23.9, x0 - 22.5, rm + 1.7, rm - 1.7, 'laiton', 0.15, 40),
+    Array.from({ length: 14 }, (_, i) => billette((x0 - 23.2) * MM, rm * MM * Math.cos((i * TAU) / 14), rm * MM * Math.sin((i * TAU) / 14))));
   const ec = [0, 1].map((i) => fondre(K.ecrou((x0 - 38.9 - i * 11.3) * MM, (x0 - 27.8 - i * 11.3) * MM, 0.01905, 0.0127, t.e)));
   const manchon = (x) => { // Nicopress ovale : deux passages de câble de 3/16, évasé aux bouts
     const n = 48, L = 22.6, c = 3.9, r = 4.4, g = [], bout = (e) => (e ? 1 : 0.9);
@@ -173,7 +199,10 @@ function emerillon(x0, t) {
 }
 /** Bout creux qui reçoit l'émerillon (x1 : face) : alésage fileté, chambre des écrous et de graisse. */
 const chambre = (x1, x0) => [[x0, 4.2], [x1 - 60, 4.2], [x1 - 58, 11.5], [x1 - 1, 11.5], [x1, 12.6]];
-const graisseurEn = (x, m, a = 0.95) => fondre(K.graisseur(x * MM, 0.0041, a, m));
+const BILLE = new THREE.SphereGeometry(0.0019, 16, 10);
+const billette = (x, y, z) => { const o = new THREE.Mesh(BILLE, M('poli')); o.position.set(x, y, z); return o; };
+const graisseurEn = (x, m, a = 0.95) => fondre(K.radial(K.S.group(K.sixpans(0, 0.003, 0.0072, 0, m),
+  T([[3, 3], [5.5, 2.1], [7, 2.1], [8.5, 3.1], [9.8, 2.6], [10.8, 1.2], [10.8, 0]], m, { seg: 28 })), x * MM, 0.0041, a));
 
 // ------------------------------------------------------------------ tête à cliquets
 // Cotes en mm de la tête B (3760016295), mesurées p. 71 ; la tête N (3760016244) est à l'échelle 1,27.
@@ -192,7 +221,7 @@ function cliquet(k, m, { levre = false, studs = [0] } = {}) {
   const arc = []; // lobe percé, à mi-épaisseur : les deux cliquets se croisent sur l'axe
   for (let i = 0; i <= 16; i++) { const a = -PI / 2 + 0.06 + (i / 16) * 1.72; arc.push([73 + 48 * Math.cos(a), 382 + 48 * Math.sin(a)]); }
   const lobe = ext([[21, 334], [70, 334], ...arc, [99, 519], [91, 519], [83, 467], [76, 452], [66, 445], [57, 447], [49, 455], [21, 500]], [[73, 382, 6.5 * k]], 0.15 * k, h);
-  const tet = studs.map((z) => en(K.tourner(K.barre(-0.0022 * k, 0.0022 * k, (studs.length > 1 ? 1.75 : 2.5) * k * MM, m, { c: 0.0003, seg: 24 }), 'y'), TETE.res * k, 9.8 * k, z * k));
+  const tet = studs.map((z) => en(K.tourner(barreR(-0.0022 * k, 0.0022 * k, (studs.length > 1 ? 1.75 : 2.5) * k * MM, m, { c: 0.0003, seg: 24 }), 'y'), TETE.res * k, 9.8 * k, z * k));
   return fondre(dos, lobe, tet);
 }
 const NEZ = (x) => [rev([[-1, 16.4], [6, 12.4]], 48), rev([[-1, 12.4], [x, 12.4]], 48)];
@@ -219,7 +248,7 @@ function tete(k, type, cou, taraud, m, { goupilles = false } = {}) {
 }
 /** Pièces du mécanisme communes, à leur place : ressort(s), goupille, axe, rondelles, anneau. */
 const ressortCliquets = (k, z = 0, fin = false) => fondre(en(K.tourner(K.ressort(-0.0119 * k, 0.0119 * k, (fin ? 2.75 : 3.8) * k * MM, (fin ? 0.42 : 0.55) * k * MM, fin ? 9 : 8, 'ressort', { rad: 7, tour: 20 }), 'y'), TETE.res * k, 0, z * k));
-const goupilleTete = (k, L, m) => fondre(en(K.goupille(0.003175, L * MM, m), TETE.gp * k));
+const goupilleTete = (k, L, m) => fondre(en(goup(0.003175, L * MM, m), TETE.gp * k));
 function axePivot(k, m, rondelleTete) { // axe à tête (N, H et p. 69), gorge de l'anneau au bout
   const r = 6.35 * k, t = rondelleTete ? 14.5 : 12.4, z = (v) => v * k;
   return fondre(en(K.tourner(T([[z(-17.6), 0], [z(-17.6), r - 0.8], [z(-17), r], [z(-16.4), r], [z(-16.4), r - 1], [z(-15.2), r - 1], [z(-15.2), r], [z(t), r], [z(t), z(9.6)], [z(17.6), z(9.6)], [z(18.2), z(9)], [z(18.2), 0]], m, { seg: 48 }), '-z').rotateY(PI), TETE.pivot * k));
@@ -272,7 +301,7 @@ const visPression = (k, cou, m) => { // 3/8 x 5/8, six pans creux, dans le cou
   const g = T([[-15.9, 0], [-15.9, 3], [-14.6, 4.1], [-0.6, 4.1], [0, 3.6], [0, 2.4], [-5, 2.4], [-5, 0]], m, { seg: 30 });
   return fondre(K.radial(K.S.group(g, F(-14.8, -0.5, 4.72, 1.5, 0.6, m, { forme: 'v', seg: 30 })), 212 * k * MM, (cou - 0.3) * MM, 0));
 };
-function goupilleSecurite(k, y0, m = 'inox') { // goupille à billes avec bouton et anneau, p. 32 et 48
+function goupilleSecurite(k, y0, m = 'acier') { // goupille à billes avec bouton et anneau, p. 32 et 48
   const g = K.S.group(T([[-58, 0], [-58, 2.2], [-57, 3.1], [0, 3.1], [0, 5.6], [2.2, 5.6], [2.2, 4.3], [14, 4.3], [14, 8.2], [15, 9], [17.6, 9], [18.6, 8.2], [18.6, 3], [22, 2.6], [22, 0]], m, { seg: 40 }));
   for (const z of [1, -1]) g.add(K.bille(0.0013, 'poli', [-0.0545, 0, z * 0.0027]));
   const an = K.maille(new THREE.TorusGeometry(0.0095, 0.00085, 10, 44), m); an.position.set(0.029, 0, 0); g.add(an);
@@ -280,7 +309,7 @@ function goupilleSecurite(k, y0, m = 'inox') { // goupille à billes avec bouton
 }
 function outilLiberation(k, z, m) { // clé en T, lame dans la fenêtre basse (au dos)
   const g = [K.S.group(new THREE.Mesh(new THREE.BoxGeometry(0.0115, 0.0042, 0.034), M(m)))]; g[0].position.z = 0.017;
-  g.push(K.tourner(TB(-3, 3, 11, 1, m, 0.8, 40), 'z').translateZ(-0.003), K.tourner(K.barre(-0.112, 0, 0.0036, m, { seg: 28 }), 'z'));
+  g.push(K.tourner(TB(-3, 3, 11, 1, m, 0.8, 40), 'z').translateZ(-0.003), K.tourner(barreR(-0.112, 0, 0.0036, m, { seg: 28 }), 'z'));
   const s = new THREE.Shape(), D = [[-7, 0], [-9, 8], [-16, 14], [-32, 16], [-36, 13], [-40, 16], [-52, 17], [-58, 21], [-59, 27], [-55, 33], [-46, 34], [0, 33]];
   s.setFromPoints(new THREE.SplineCurve([...D, ...D.slice(0, -1).reverse().map(([a, b]) => [-a, b])].map((p) => new THREE.Vector2(...p))).getPoints(110));
   const h = new THREE.Path(); h.absellipse(0, 24, 9, 4.5, 0, TAU, true); s.holes.push(h);
@@ -293,7 +322,7 @@ function manchonAdaptateur(m) { // H : 3760016269, quatre goupilles 3/16 x 3/4 l
   const R = 36.75, tr = [1, 3, 5, 7].map((a) => rond(28, (a * PI) / 4, 2.45, R)); tr.push(rond(9.4 * 1.27, 0, 3.6, R), rond(9.4 * 1.27, PI, 3.6, R));
   return fondre(PC([[0, R - 2.2], [2.2, R], [79, R], [80, R - 1]], [[0, 29], [1.6, 27.3], [7, 27.3], [8.5, 32.9], [79, 32.9], [80, 33.7]], tr, m));
 }
-const goupillesAdaptateur = (m) => [1, 3, 5, 7].map((a) => fondre(K.radial(K.goupille(0.00238, 0.019, m, { axe: 'x' }), 0.028, 0.0271, (a * PI) / 4)));
+const goupillesAdaptateur = (m) => [1, 3, 5, 7].map((a) => fondre(K.radial(goup(0.00238, 0.019, m, { axe: 'x' }), 0.028, 0.0271, (a * PI) / 4)));
 
 function surface(api, taille, t, R) {
   const B = taille === 'B', d = SURF[B ? 'B' : 'N'], k = d.k, H = taille === 'H', E = K.eclate(api);
@@ -304,7 +333,7 @@ function surface(api, taille, t, R) {
   p('goupille', goupilleTete(k, B ? 34.9 : 44.45, B ? 'acierFonce' : 'acier'), { rang: 'P' });
   p('visP', visPression(k, d.cou, 'bruni'), { rang: 'P' });
   if (B) {
-    p('axe', fondre(en(K.goupille(0.00635, 0.0381, t.axe, { spirale: true }), TETE.pivot)), { rang: 'P' });
+    p('axe', fondre(en(goup(0.00635, 0.0381, t.axe, { spirale: true }), TETE.pivot)), { rang: 'P' });
     p('barres', [barreLib(t.cl), autourX(barreLib(t.cl), PI)].map((o) => fondre(o)), { rang: 'P' });
     p('protection', manchonProtection(t.c), { rang: 'T', ordre: 0.3 });
   } else {
@@ -384,7 +413,7 @@ function souterrain(api, taille, t, R, type) {
   p('ressort', S ? [ressortCliquets(k, -3.6, true), ressortCliquets(k, 3.6, true)] : ressortCliquets(k), { rang: 'P' });
   p('goupille', goupilleTete(k, k === 1 ? 34.9 : 44.45, S ? 'acierFonce' : 'acier'), { rang: 'P' });
   if (S) {
-    p('axe', fondre(en(K.goupille(0.00635, 0.0381, t.axe, { spirale: true }), TETE.pivot)), { rang: 'P' });
+    p('axe', fondre(en(goup(0.00635, 0.0381, t.axe, { spirale: true }), TETE.pivot)), { rang: 'P' });
     p('barres', [barreLib(t.cl), autourX(barreLib(t.cl), PI)].map((o) => fondre(o)), { rang: 'P' });
     p('protection', manchonProtection(t.c), { rang: 'T', ordre: 0.2 });
   } else {
@@ -443,7 +472,7 @@ function p055(api) {
   p('2', fondre(haut.obj, vis34(x - L + 1, L - 3, r, 'bruni')), { rang: 'S' });
   for (const [c, rg] of [[bas, 'Q'], [haut, 'R']]) for (const q of c.pieces) {
     p('5', fondre(en(autourX(K.tourner(rouleau('acierFonce'), 'z'), q.a), q.x)), { rang: rg });
-    p('4', fondre(en(autourX(K.goupille(0.00476, 0.03175, 'olive'), q.a), q.x)), { rang: rg, ordre: (q.x + 20) * MM });
+    p('4', fondre(en(autourX(goup(0.00476, 0.03175, 'olive'), q.a), q.x)), { rang: rg, ordre: (q.x + 20) * MM });
   }
   const e = emerillon(y, { ...t, e: 'acier' });
   p('1', fondre(e.manchons, e.boulon, e.collier, e.roulement, e.ecrous), { rang: 'S' });
