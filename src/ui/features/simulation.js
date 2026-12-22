@@ -36,6 +36,7 @@ const SCENARIOS_DU = [
   'Préparer le poste de forage : protections, terrain, trous ratés',
   'Amorcer le trou et forer, ajouter une tige, remonter le train de tiges',
   'Replier et finir le quart : coucher le mât, dégager le trou, stationner, éteindre la console',
+  'Dégager un trou qui se bloque',
   'Réagir à une alarme, arrêt d\'urgence',
 ];
 
