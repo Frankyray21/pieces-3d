@@ -44,12 +44,12 @@ function P105(api) {
   A('16', tube(0.0711, 0.0719, 0.011, 0.0075, 'inox', { c: 0.0001 }), 5);
   A('15', butee(0.072, 0.084, 0.016, 0.0076, { n: 12 }), 6);
   // boîtier : liste 2, mais la vue montée et l'éclaté ne montrent qu'un cylindre continu à un seul plat de clé par face. Les deux
-  // moitiés s'emboîtent à joint vif au bout du plat (x = 105) et restent ensemble dans l'éclaté.
-  const J = 105, plat = [91, 91.1, 104.9];
+  // moitiés s'emboîtent à joint vif dans le cylindre lisse, au-delà du plat (x = 113) et restent ensemble dans l'éclaté.
+  const J = 113, plat = [91, 91.1, 104.9, 105];
   const bord = (l) => tour(mm(l), GRIS(), { creux: true, seg: 120 });
-  A('14', fondre(creuser(bord([...noeuds([[59, 17.8], [59.7, 18.5], [J, 18.5]], [90.9, ...plat]), [J, 17.2], [J + 5, 17.2], [J + 5, 16.1], [88, 16.1], [88, 9], [84.1, 9], [84.1, 16.1], [59, 16.1]]), [H, -H].map((a) => ({ a, d: (x) => (x > 91.05 && x < J + 0.01 ? 16.2 : 99) })))), 7);
+  A('14', fondre(creuser(bord([...noeuds([[59, 17.8], [59.7, 18.5], [J, 18.5]], [90.9, ...plat]), [J, 17.2], [J + 4, 17.2], [J + 4, 16.1], [88, 16.1], [88, 9], [84.1, 9], [84.1, 16.1], [59, 16.1]]), [H, -H].map((a) => ({ a, d: (x) => (x > 91.05 && x < 104.95 ? 16.2 : 99) })))), 7);
   A('13', roule(88.05), 8);
-  E.part('14', fondre(bord([[J + 0.02, 18.5], [135.8, 18.5], [136.5, 17.8], [136.5, 16.9], [135.5, 16.7], [121, 16.7], [118, 16.1], [J + 5.2, 16.1], [J + 5.2, 17.3], [J + 0.02, 17.3]]), filet(0.1212, 0.1355, 0.0160, { pas: 0.002, prof: 0.0007, interne: true, m: 'acierFonce', seg: 48 })), { suit: '14' });
+  E.part('14', fondre(bord([[J + 0.02, 18.5], [135.8, 18.5], [136.5, 17.8], [136.5, 16.9], [135.5, 16.7], [121, 16.7], [118, 16.1], [J + 4.2, 16.1], [J + 4.2, 17.3], [J + 0.02, 17.3]]), filet(0.1212, 0.1355, 0.0160, { pas: 0.002, prof: 0.0007, interne: true, m: 'acierFonce', seg: 48 })), { suit: '14' });
   A('12', tube(0.0971, 0.1005, 0.01, 0.0061, GRIS(), { c: 0.0004 }), 9);
   A('11', fondre(ecrou(0.1006, 0.108, 0.017, 0.0116, GRIS())), 10);
   { // arbre de guidage : col à deux plats, graisseur noyé, trou de la goupille 7, queue taraudée M8

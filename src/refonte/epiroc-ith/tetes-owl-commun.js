@@ -1,6 +1,6 @@
 // Têtes de carottier OWL (L-Latch et standard) : un seul constructeur, réglé planche par planche (voir RELEVE-owl.md).
 // Axe X, bas du chapeau du tube intérieur à x = 0, lance vers +X. Goupilles du boîtier selon Z, cliquets vers ±Y (photos p. 5 et 63).
-import { THREE, S, M, MM, PO, PI, TAU, adoucir, trou, lumiere, filet, ressort, bille, sixpans, ecrou, radial, tourner, marque, maille, fondre, eclate, VUE, perce as percer } from '../_ith/outils.js';
+import { THREE, S, M, MM, PO, PI, TAU, adoucir, trou, lumiere, filet, ressort, bille, sixpans, ecrou, radial, tourner, marque, maille, fondre, eclate, VUE, aretesTrous, perce as percer } from '../_ith/outils.js';
 
 // ------------------------------------------------------------------ outils propres aux OWL
 /**
@@ -344,6 +344,7 @@ export function teteOwl(api, c) {
   if (c.g9 && !court9) trC.push(...[0, PI].map((a) => trou(X(h.g9), a, (c.g9[0]) / 2, Rc, 24)));
   if (c.trou2) trC.push(...[fz, 3 * fz].map((a) => trou(x2 + mm(c.D < 50 ? 17 : 22), a, rg * 0.9, Rc, 28)));
   const boit = [perce([[cx0, Rc - 0.0012], [cx0 + 0.0012, Rc], [cx1 - 0.0012, Rc], [cx1, Rc - 0.0012]], [[cx0, Ri + 0.0008], [cx0 + 0.0008, Ri], [cx1 - 0.0008, Ri], [cx1, Ri + 0.0008]], trC, T.boit, { seg: 72 })];
+  boit.push(aretesTrous(trC, Rc, T.boit, { l: 0.0008, x0: cx0, x1: cx1 }));
   if (c.sout) boit.push(marque('FORDIA', x2 - mm(c.Dc * 0.8), Rc, fz, mm(c.Dc * 0.36), { couleur: '#d8bf7a', police: '800 {h}px Arial, sans-serif' }));
 
   // cliquet : dans le plan XY, z ≥ 0 ; le second est tourné d'un demi-tour autour de l'axe
