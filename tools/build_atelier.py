@@ -740,7 +740,7 @@ def load_review(eid):
 
 def apply_review(eid, data, notes, settings, schem, tech):
     """Textes relus sur les planches (tools/atelier/<id>.json) : transcription exacte,
-    traduction, couples et valeurs ; les lectures écartées disparaissent."""
+    traduction, cadre, couples et valeurs ; les lectures écartées disparaissent."""
     rv = load_review(eid)
     rn, rs, rt = rv.get('notes', {}), rv.get('settings', {}), rv.get('titles', {})
     flat = lambda t: re.sub(r'[^A-Z0-9]', '', t.upper())
@@ -772,6 +772,7 @@ def apply_review(eid, data, notes, settings, schem, tech):
             n['en'] = r.get('en', n['en'])
             n['fr'] = r.get('fr', '')
             n['kind'] = r.get('kind', n['kind'])
+            n['box'] = r.get('box', n['box'])  # cadre relu : la note ou le tableau entier, quand l'OCR n'en a pris qu'un morceau
             pm = printed_metric(n['en'])
             for t in r.get('torques', []):
                 v = [t['min']] + ([t['max']] if t.get('max') not in (None, t['min']) else [])

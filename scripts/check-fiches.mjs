@@ -95,6 +95,8 @@ for (const eq of avec('donnees')) {
 {
   const liste = avec('consignes').flatMap((eq) => lire(eq, 'consignes').consignes.map((c) => ({ ...c, eq }))), chiffres = (t) => t.replace(/\D/g, '');
   const perdus = liste.filter((c) => { const e = etapes(c.fr); return e && chiffres(e.avant + e.etapes.map((t, i) => (i + 1) + t).join('')) !== chiffres(c.fr); });
+  const coupes = liste.filter((c) => /…/.test(c.fr + c.en));
+  verifie(!coupes.length, `consignes : aucune n'est coupée avant la fin${coupes.map((c) => ` ; ${c.eq} ${c.sheet}`).join('')}`);
   const texte = (eq, page) => etapes(liste.find((c) => c.eq === eq && c.sheet === page).fr);
   verifie(!perdus.length && texte('lp12-4845', 'P115') === null && texte('du311', 'P140').etapes[1].endsWith('18, 25 et 26.'),
     `${liste.length} consignes : aucun chiffre perdu par la mise en étapes (LP12 P115, tolérance entière ; DU311-TVK P140, repère 26)${perdus.map((c) => ` ; ${c.eq} ${c.id}`).join('')}`);
