@@ -3046,7 +3046,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     renderer.getDrawingBufferSize(ecranAides);
     aides.maj({
       ...o, vue, pr, tour: vueLibre.tour, ech: echTexte, enSeq: !!sq, chap: couronneOn ? `bit-${bitFace ? 'face' : !bitOuverte ? (f.rpm || 0) > 30 ? 'entiere' : 'arret' : tubeAuFond() ? 'ouverte' : 'vide'}` : !sq && eclatee && cadreP.arret ? `pieces-${cadreP.arret}` : !sq && !descente && tubeParti(o.k) ? 'direct-parti' : C ? C.id : cle ? `${o.vueT ? 'tete' : 'direct'}-${cle}` : null, moment: cle ? uD : moment, xCassure: XB_CASSURE, rpm: f.rpm || 0, ecran: ecranAides,
-      r: o.vueT ? rAides : null, reglage: sq?.ecart?.reglage ?? null, tours: sq?.ecart?.tours ?? 0,
+      r: o.vueT ? rAides : null, reglage: sq?.ecart?.reglage ?? null, tours: sq?.ecart?.tours ?? 0, ecrou: sq?.ecart?.ecrou ?? 0,
       bit: bitVue, ouverte: couronneOn && bitPleine < 0.5, xVue: x, large: sq?.cam?.large || 0, xCar: carottier.position.x, xTI: TI.g.position.x, xTV: TV.g.position.x, xOv: overshot.visible ? overshot.position.x : null,
       xBague: bague.geometry.boundingBox?.min.x ?? (bague.geometry.computeBoundingBox(), bague.geometry.boundingBox.min.x), xBille: TV.cat ? TV.g.position.x + TV.teteCat.position.x - TV.cat.xBille * ALLONGE : null,
       ovBouche, xLance: X_LANCE, xEcart, xCollet: trou.collet, xBasCar: TI.g.position.x + TI.carotte.position.x + TI.carotte.scale.x, lgCar: TI.carotte.scale.x,

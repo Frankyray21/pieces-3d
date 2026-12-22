@@ -513,9 +513,10 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     q.v = v; q.n = nImage; q.S = S; q.x = x; q.r = r; q.o = o;
     choc(x, r, q.t < 0 ? -1 : q.t / DUREE_ECLAT, o);
   }
-  /** En marche, un éclat parti juste avant un changement de plan finit à sa place (en direct, un plan ne dure qu'un instant). */
-  function finirEclats(chap) {
-    if (pas > 0 && chap === chapVu) for (const nom in partis) { const q = partis[nom]; if (q.n === nImage - 1 && q.S === S && q.t >= 0 && q.t < DUREE_ECLAT) { q.t += pas; q.n = nImage; choc(q.x, q.r, q.t / DUREE_ECLAT, q.o); } }
+  /** En marche, un éclat parti juste avant un changement de plan finit à sa place (en direct, un plan ne dure qu'un instant ;
+   *  dans la séquence, il s'arrête avec le chapitre). */
+  function finirEclats(chap, enSeq) {
+    if (pas > 0 && (!enSeq || chap === chapVu)) for (const nom in partis) { const q = partis[nom]; if (q.n === nImage - 1 && q.S === S && q.t >= 0 && q.t < DUREE_ECLAT) { q.t += pas; q.n = nImage; choc(q.x, q.r, q.t / DUREE_ECLAT, q.o); } }
     chapVu = chap;
   }
   /** Anneau de flèches qui tourne (sens ±1 : + horaire vu du collet) autour de l'axe, en x, au rayon r. */
@@ -611,7 +612,10 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
         tourne(s.x1 + 0.004 * K, 0.36 * D, -o.tours * TAU, { n: 2, sens: -sensRegl });
         deux(s.x1 + (sensRegl > 0 ? 0.006 : 0.05) * K, 0.62 * D, s.x1 + (sensRegl > 0 ? 0.05 : 0.006) * K, 0.62 * D, BOUGE, { devant: D });
       }
-      if (e) choc((e.x0 + e.x1) / 2, 0, avanceEclat(avanceReglage(r.u ?? 0), SERRE, 0.14), { force: 0.5 }); // l'écrou resserré bloque la broche
+      // le contre-écrou : desserré, puis resserré (il tourne sur place) ; serré, il bloque la broche
+      if (o.dt > 0) { sensEcrou = Math.sign(o.ecrou - (precEcrou ?? o.ecrou)); precEcrou = o.ecrou; }
+      if (e && sensEcrou) tourne((e.x0 + e.x1) / 2, G.rCorps * 1.06, -o.ecrou * 1.25 * TAU, { n: 3, sens: -sensEcrou, gros: 1.2 });
+      if (e) choc((e.x0 + e.x1) / 2, 0, avanceEclat(avanceReglage(r.u ?? 0), SERRE, 0.14), { force: 0.5 });
     } else if (plan === 'lecon3') { const v = verrous(); bloque(r.pousse); if (v) choc(v.x0 + 0.0065 * K, 0.5 * D, eclatVerrous(r.u ?? -1), { fixe: true }); }
     else if (plan === 'lecon4') { porte(entre(r.u ?? 1, 0.12, 0.4)); choc(xAppui(), 0.92 * G.sh, avanceEclat(r.u, 0.4, 0.1), { force: 0.3, a: 0.8 }); }
     else if (plan === 'plein' || plan === 'plein-verre') {
@@ -680,7 +684,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     }
   }
   const BILLE = { gros: 84, force: 0.7, libre: 0 }, CASSE = { gros: 64, force: 1 }, PART = { force: 0.45 }, DEHORS = { force: 0.45, gros: 48 }; // réglages des éclats
-  let precRegl = null, sensRegl = 0;
+  let precRegl = null, sensRegl = 0, precEcrou = null, sensEcrou = 0;
   /** Coupe du trou : o : état du cycle et places des ensembles ; dl : demi-largeur vue (m). */
   function scenesTrou(o, dl) {
     const k = o.k, x = o.xVue, vue = o.vue;
@@ -714,13 +718,13 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     // tube plein, tube vide : l'effort grandit (le câble se tend, l'eau pousse), puis le tube part d'un coup
     if (vue === 'ti' && o.xOv != null) {
       const w = entre(k, 0.434, COUPS.decolle), bouge = k >= COUPS.decolle;
-      fleche(o.xOv - 0.1 * dl, 0, o.xOv - 0.1 * dl - loin * (0.55 + 0.6 * w), 0, 1, bouge ? BOUGE : EFFORT, { a: bouge ? 1 : entre(w, 0.01, 0.2), devant: R.trou, gros: 1 + 0.8 * w * (bouge ? 0.5 : 1) });
+      fleche(o.xOv - 0.1 * dl, 0, o.xOv - 0.1 * dl - loin * (0.55 + 0.6 * w), 0, 1, bouge ? BOUGE : EFFORT, { a: bouge ? 1 : entre(w, 0.01, 0.2), devant: R.trou, gros: 1 + 0.8 * w * (bouge ? 0.5 : 1), bord: bouge });
       if (o.xBague != null) frappe('decolle', k, COUPS.decolle, 0.0075, o.xBague, R.extI * 0.9, PART);
     }
     if (vue === 'tv' && o.xTV != null) {
       // l'eau pousse sur la bille (effort, comme au chapitre 18), qui bouche la tête ; puis tout le tube part
       const w = entre(k, 0.684, COUPS.pousse), bouge = entre(k, COUPS.pousse, COUPS.pousse + 0.0012), x1 = o.xTV + o.xLance - 0.03 * dl, xb = o.xBille - 0.055 * dl;
-      if (o.xBille != null) fleche(xb - (0.12 + 0.14 * w) * dl, 0, xb, 0, 1, EFFORT, { a: entre(w, 0.01, 0.2) * (1 - bouge), devant: R.trou, gros: 1 + 0.8 * w });
+      if (o.xBille != null) fleche(xb - (0.12 + 0.14 * w) * dl, 0, xb, 0, 1, EFFORT, { a: entre(w, 0.01, 0.2) * (1 - bouge), devant: R.trou, gros: 1 + 0.8 * w, bord: false });
       fleche(x1 - loin * 1.15, 0, x1, 0, 1, BOUGE, { a: bouge, devant: R.trou, gros: 1.4 });
       if (o.xBille != null) frappe('pousse', k, COUPS.pousse, 0.0045, o.xBille, 0, PART);
     }
@@ -744,7 +748,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   }
   /**
    * o : { dt, dtReel, vueT, r (résultat de TT.maj), chap (id du chapitre ou de l'étape en cours, null : hors du cycle), enSeq, k, passe,
-   * fore, rpm, debit, reglage, tours, nomme (vue « Pièces » : pièce nommée), eclatee, vue ('fond', 'ecart', 'pres', 'ov',
+   * fore, rpm, debit, reglage, tours, ecrou (contre-écrou desserré : 0 à 1), nomme (vue « Pièces » : pièce nommée), eclatee, vue ('fond', 'ecart', 'pres', 'ov',
    * 'ti', 'tv', 'collet', null), moment (dans l'unité du chapitre : k, passe ou u), xCassure (où la carotte casse), bit, xVue, xCar, xTI, xTV, xOv, ovBouche, xLance, xEcart, xCollet, xBasCar, lgCar,
    * carotte, ouverte (vue Bit « Ouverte »), bleue, boue, sort, rentre, large, ecran (Vector2 : taille du dessin), pr }.
    */
@@ -776,7 +780,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     if (!actif && o.sonne) { // aides masquées, son allumé : on cherche quand même les éclats (coup, plus haut), rien n'est montré
       if (o.vueT) scenesTete(o.r, o); else if (o.eclatee) choc(o.xLance, 0, o.clac); else scenesTrou(o, 1);
     }
-    finirEclats(o.chap);
+    finirEclats(o.chap, o.enSeq);
     if (!actif) { S.nF = S.nA = S.nE = nPlaces = secousse = 0; tourneTete = motFixe.vu = false; }
     if (elFixe.hidden === motFixe.vu) elFixe.hidden = !motFixe.vu;
     // projecteur : vue « Tête », les pièces dont on parle ; coupe, celles du chapitre ; « Pièces », celle qu'on nomme
