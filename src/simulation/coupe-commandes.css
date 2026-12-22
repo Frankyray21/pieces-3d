@@ -2,13 +2,13 @@
    Chargé après ecran.css, dont il change au plus quelques règles. */
 
 /* « Séquence 12/20 » : l'étape où le bouton ramène (chiffres de même largeur : la rangée ne tremble pas d'une étape à l'autre) */
-.sm-seq-n { white-space: pre; font-weight: 600; font-variant-numeric: tabular-nums; opacity: .92; }
-.sm-seq-n:empty { display: none; }
+.sm-coupe .sm-coupe-tete .sm-seq-n { display: inline; font-size: inherit; font-weight: 600; font-variant-numeric: tabular-nums; } /* (au téléphone aussi : les autres mots en petit s'y cachent) */
+.sm-coupe .sm-coupe-tete .sm-seq-n:empty { display: none; }
 
 /* bouton « Trou » : agrandie, la rangée tient sans le titre, que le bouton dit déjà ; sous 1300 px, sans le sous-titre non plus
    (coupé au milieu d'un mot). Les boutons sont calés à droite : « Séquence 12/20 » n'en déplace aucun. */
-.sm-coupe.grande .sm-coupe-tete strong { display: none; }
-@container coupe (max-width: 1300px) { .sm-coupe.grande .sm-coupe-tete > span { visibility: hidden; } }
+@container coupe (min-width: 861px) { .sm-coupe.grande .sm-coupe-tete strong { display: none; } }
+@container coupe (min-width: 861px) and (max-width: 1300px) { .sm-coupe.grande .sm-coupe-tete > span { visibility: hidden; } }
 
 /* coupe agrandie : la foreuse est cachée derrière, ses commandes à elle aussi (vues, suivi, étiquettes, pas à pas, répétition) ;
    « Masquer l'interface » n'y laissait qu'une bande noire */

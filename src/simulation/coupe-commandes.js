@@ -100,14 +100,14 @@ const CLE_MEMOIRE = 'pieces3d.simulation.coupe';
  * (elles ont les mêmes étapes), et la vue laissée sur chaque machine. Écrit à chaque étape et en quittant la page : une étape
  * ne se perd ni par F5 (bouton « diaporama » de bien des télécommandes), ni en changeant la qualité ou la profondeur.
  */
-export function creerMemoire(id, coupe) {
+export function creerMemoire(id, coupe, options) {
   const lire = () => { try { return JSON.parse(sessionStorage.getItem(CLE_MEMOIRE)) || {}; } catch { return {}; } };
   const garder = () => {
     try { sessionStorage.setItem(CLE_MEMOIRE, JSON.stringify({ etape: coupe.etapeGardee, pas: coupe.enPasAPas, vues: { ...lire().vues, [id]: optionsVue(coupe) } })); } catch { /* stockage refusé : rien n'est retenu */ }
   };
   const { etape, pas, vues } = lire();
   coupe.garderEtape(etape);
-  if (pas) coupe.pasAPas(true);
+  if (pas && (history.state?.coupe > 0 || !options.some((o) => OPTION_VUE.test(o)))) coupe.pasAPas(true); // (un lien rouvre exactement ce qu'il dit)
   coupe.panneau.addEventListener('etapegardee', garder);
   window.addEventListener('pagehide', garder);
   return {

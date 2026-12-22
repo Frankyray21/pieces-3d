@@ -1031,7 +1031,7 @@ function monter(app, id, options, relancer) {
     hCycle();
     // étape gardée (« Séquence 12/20 ») et vue laissée : coupe-commandes.js. Revenu sur cette page (F5, Précédent, Suivant,
     // qualité ou profondeur changée) : la coupe comme on l'avait laissée ; sinon, celle de l'adresse
-    const memoire = creerMemoire(id, coupe);
+    const memoire = creerMemoire(id, coupe, options);
     defaire.push(() => memoire.detruire());
     camLien = ouvrirVue(coupe, memoire.vue(history.state?.coupe) || options, () => majCoupe(true));
     if (!coupe.ouvert && history.state?.coupe) { majCoupe(true); if (history.state.coupe > 1) coupe.agrandir(true); }
