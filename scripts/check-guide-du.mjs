@@ -227,6 +227,8 @@ cas.push(
   { nom: 'tête relevée au-delà de STAGE 1', id: 'remonter', incident: tenir((B) => { if (!a(10)(B)) return false; if (B.s.makeup) B.eris.bouton('R', 'makeup-breakout'); return true; }, 'feed-reverse', 0.8) },
   { nom: 'marteau relevé trop haut au-dessus des méplats', id: 'forer', incident: tenir(a(14), 'feed-reverse', 1.5) },
   { nom: 'arrêt d’urgence en fin de course', id: 'forer', incident: estop(a(13)) },
+  { nom: 'débit d’eau à 0 % : forage à sec', id: 'forer', incident: faire(a(7), (B) => { B.s.debitEau = 0; }), faute: 'a-sec' },
+  { nom: 'Reset Hole Depth avant de toucher le roc : à refaire', id: 'forer', incident: faire(a(5), (B) => { B.s.resetProfondeur = (B.s.resetProfondeur || 0) + 1; }) },
   { nom: 'arrêt d’urgence avant que personne ne vienne', id: 'urgence', incident: estop((B) => B.partie.temps > 2) },
   { nom: 'arrêt d’urgence à la reprise du forage', id: 'alarme', incident: estop(et(a(6), (B) => B.s.air && B.s.eau)) },
   { nom: 'arrêt d’urgence en relevant le train', id: 'remonter', incident: estop(et((B) => B.ctx.e.plaque === 'ouverte', relevant)) },
@@ -253,7 +255,8 @@ for (const c of cas) {
   }
   const B = c.t ? lancerT(c.id, c) : lancer(c.id);
   const r = suivre(B, { incident: c.incident });
-  const bon = r === 'fini' && (!c.propre || (B.partie.reussi && !B.partie.fautes.length));
+  // faute : celle que la fausse manœuvre doit faire compter
+  const bon = r === 'fini' && (!c.propre || (B.partie.reussi && !B.partie.fautes.length)) && (!c.faute || B.partie.fautes.some((f) => f.id === c.faute));
   if (!bon) echecs++;
   console.log(`${bon ? '✓' : '✕'} ${c.id} — ${c.nom} : ${r}, note ${B.partie.note ?? '-'}, ${B.partie.temps.toFixed(0)} s${B.partie.fautes.length ? `, fautes ${B.partie.fautes.map((f) => f.id).join(' ')}` : ''}`);
 }
