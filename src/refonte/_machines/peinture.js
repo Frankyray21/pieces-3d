@@ -117,9 +117,9 @@ export function voile(objet, { nom, couleurs, rugosite = 0.85, face = () => true
   objet.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh || o.userData.isEdges || Array.isArray(o.material) || o.material.transparent || (matieres && !matieres(o.material.name || ''))) return;
     const P = o.geometry.attributes.position, Q = o.geometry.attributes.normal, I = o.geometry.index, n = I ? I.count : P.count, id = (i) => (I ? I.getX(i) : i);
-    M.multiplyMatrices(inv, o.matrixWorld); N3.getNormalMatrix(M);
+    M.multiplyMatrices(inv, o.matrixWorld); N3.getNormalMatrix(M); const retourne = M.determinant() < 0;
     for (let i = 0; i + 2 < n; i += 3) {
-      const [a, b, c] = [id(i), id(i + 1), id(i + 2)];
+      const [a, b, c] = retourne ? [id(i), id(i + 2), id(i + 1)] : [id(i), id(i + 1), id(i + 2)]; // pièce en miroir : le sens des triangles suit
       A.fromBufferAttribute(P, a).applyMatrix4(M); B.fromBufferAttribute(P, b).applyMatrix4(M); C.fromBufferAttribute(P, c).applyMatrix4(M);
       if (mini && f.subVectors(B, A).cross(e.subVectors(C, A)).length() < mini * Math.max(A.distanceTo(B), B.distanceTo(C), C.distanceTo(A))) continue;
       if (Q) { na.fromBufferAttribute(Q, a).applyMatrix3(N3).normalize(); nb.fromBufferAttribute(Q, b).applyMatrix3(N3).normalize(); nc.fromBufferAttribute(Q, c).applyMatrix3(N3).normalize(); }

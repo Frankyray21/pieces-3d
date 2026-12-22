@@ -1,6 +1,6 @@
 // Têtes de carottier OWL (L-Latch et standard) : un seul constructeur, réglé planche par planche (voir RELEVE-owl.md).
 // Axe X, bas du chapeau du tube intérieur à x = 0, lance vers +X. Goupilles du boîtier selon Z, cliquets vers ±Y (photos p. 5 et 63).
-import { THREE, S, M, MM, PO, PI, TAU, adoucir, trou, lumiere, filet, ressort, bille, sixpans, ecrou, radial, tourner, marque, maille, fondre, eclate, VUE, aretesTrous, perce as percer } from '../_ith/outils.js';
+import { THREE, S, M, MM, PO, PI, TAU, adoucir, trou, lumiere, filet, brin, ressort, bille, sixpans, ecrou, radial, tourner, marque, maille, fondre, eclate, VUE, aretesTrous, bouts, perce as percer } from '../_ith/outils.js';
 
 // ------------------------------------------------------------------ outils propres aux OWL
 /**
@@ -104,7 +104,7 @@ function fourche(x0, x1, R, g, rg, xg, m, c = 0.001) {
 function plaque(pts, z0, z1, m, trous = [], b = 0.0005) {
   const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
   for (const [x, y, r] of trous) { const h = new THREE.Path(); h.absarc(x, y, r, 0, TAU, true); s.holes.push(h); }
-  const g = new THREE.ExtrudeGeometry(s, { depth: z1 - z0 - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 1, curveSegments: 28 });
+  const g = S.facesPlanes(new THREE.ExtrudeGeometry(s, { depth: z1 - z0 - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 1, curveSegments: 28 }));
   g.translate(0, 0, z0 + b);
   return maille(g, m);
 }
@@ -115,7 +115,7 @@ function oeil(x0, y0, r0, x1, y1, r1) {
   return [...arc(x0, y0, r0, a + b, a + TAU - b, 26), ...arc(x1, y1, r1, a - b, a + b, 14)];
 }
 /** Fil rond plié suivant une suite de points. */
-const fil = (pts, r, m) => { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'centripetal'); return maille(new THREE.TubeGeometry(c, pts.length * 5, r, 10, false), m); };
+const fil = (pts, r, m) => { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'centripetal'); return brin(c, pts.length * 5, r, m, 10); };
 /** Marche fictive d'un profil : départ d'un méplat (voir meplats). */
 const pas0 = (x, r) => [[x - 4e-5, r], [x, r]];
 
@@ -188,7 +188,7 @@ export function teteOwl(api, c) {
     tour([[bout, 0], [bout, rb - 0.002], [bout + 0.0015, rb - pf], [rsp0 + 0.004, rb - pf], [rsp0 + 0.004, rb], [xa, rb], ...(ra > rb ? [[xa, ra - 0.0008], [xa + 0.0008, ra]] : []), [col0 + 0.0005, ra]], T.axe, { seg: 48 }),
     filet(bout + 0.001, rsp0 + 0.003, rb, { pas: 0.002, prof: pf, forme: 'v', m: T.axe, seg: 30 }),
     tour([[col1 - 0.0002, re - pf], [gouj - 0.003, re - pf], [gouj, re - 0.0035], [gouj, 0.0016], [gouj - 0.003, 0]], T.axe, { seg: 48 }),
-    filet(col1 + 0.0015, gouj - 0.001, re, { pas: 0.0032, prof: pf, forme: 'v', m: T.axe, seg: 36 }),
+    filet(col1 + 0.0015, gouj - 0.003, re, { pas: 0.0032, prof: pf, forme: 'v', m: T.axe, seg: 36 }),
   ];
 
   // ---- clapets, rondelles, butées
@@ -283,7 +283,7 @@ export function teteOwl(api, c) {
     [[Z0, d0 - 0.0012], [Z0 + 0.0012, d0], ...pas0(xmp, d0), [xr0 - 0.002, d0], [xr0, d1 - 0.0012], [xr0 + 0.0012, d1], [xr0 + mm(c.ring * 0.5), d1], [xr0 + mm(c.ring * 0.5) + 0.0006, d1 - 0.0012], [xr0 + mm(c.ring * 0.5) + 0.0022, d1 - 0.0012], [xr0 + mm(c.ring * 0.5) + 0.0028, d1], [xr1 - 0.0006, d1], [xr1, d1 - 0.0006], [xr1, d2], [U0 - 0.0008, d2], [U0, d2 - 0.0008]],
     interieur, [0, 1, 2, 3].map((i) => 0.42 + (i * PI) / 2).map((a) => lumiere(xport - rport * 1.25, xport + rport * 1.25, a, rport * 2, d0)), T.corps, { seg: 72 }), Z0 - 0.001, xmp - 3e-5, d0, [(70 * PI) / 180, (250 * PI) / 180], PI / 6);
   const basObj = [corpsBas, filet(Z0 + 0.001, gouj, re + 0.0002 - mm(1), { pas: 0.0032, prof: mm(0.98), interne: true, forme: 'v', m: T.corps }), filet(U0 - nz[2] + 0.002, U0 - 0.001, nz[0] - mm(1), { pas: 0.003, prof: mm(0.98), interne: true, m: T.corps, seg: 28 })];
-  const epO = mm(c.Ds / 2), epaul = tour([[xr1 + 0.0001, d2 + 0.0002], [xr1 + 0.0001, epO - 0.003], [xr1 + 0.0032, epO], [U0 - 0.0014, epO], [U0 - 0.0002, epO - 0.0012], [U0 - 0.0002, d2 + 0.0002]], c.sout || !estP ? 'noir' : 'acierFonce', { creux: true, seg: 80 });
+  const epO = mm(c.Ds / 2), [epE, epI] = bouts([[xr1 + 0.0001, epO - 0.003], [xr1 + 0.0032, epO], [U0 - 0.0014, epO], [U0 - 0.0002, epO - 0.0012]], [[xr1 + 0.0001, d2 + 0.0002], [U0 - 0.0002, d2 + 0.0002]]), epaul = tour([...epE, ...epI.reverse()], c.sout || !estP ? 'noir' : 'acierFonce', { creux: true, seg: 80 });
 
   // ================================================================ étage souterrain : siège, joints à lèvre, raccord
   let V0 = U0;

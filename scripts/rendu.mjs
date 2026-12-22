@@ -32,7 +32,11 @@ for (const id of ids) {
         const cad = () => new Promise((s) => requestAnimationFrame(() => requestAnimationFrame(s)));
         await cad(); await new Promise((s) => setTimeout(s, first ? 1400 : 500)); w.invalidate(); await cad(); await new Promise((s) => setTimeout(s, 300));
         const c = document.createElement('canvas'), s = w.renderer.domElement; c.width = s.width; c.height = s.height;
-        const g = c.getContext('2d'); g.fillStyle = '#e9ecef'; g.fillRect(0, 0, c.width, c.height); g.drawImage(s, 0, 0);
+        const g = c.getContext('2d'), css = getComputedStyle(document.querySelector('.stage')), col = (n) => css.getPropertyValue(n).trim();
+        // Fond du site (styles.css, .stage : dégradé radial 120 % × 90 % centré à 50 %, 20 %), que le canevas laisse voir.
+        g.save(); g.translate(c.width * 0.5, c.height * 0.2); g.scale(c.width * 1.2, c.height * 0.9);
+        const f = g.createRadialGradient(0, 0, 0, 0, 0, 1); f.addColorStop(0, col('--stage-a')); f.addColorStop(1, col('--stage-b')); g.fillStyle = f; g.fillRect(-2, -2, 4, 4); g.restore();
+        g.drawImage(s, 0, 0);
         return c.toDataURL('image/jpeg', 0.88);
       }, [q, k === 0]);
       writeFileSync(`${out}/${id}-${k++}.jpg`, Buffer.from(url.split(',')[1], 'base64'));

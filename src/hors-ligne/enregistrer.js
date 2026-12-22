@@ -1,5 +1,5 @@
 // Usage hors ligne du catalogue (sous terre, sans réseau). La version publiée enregistre son service worker (sw.js,
-// écrit au build par vite.config.js) : il garde sur l'appareil la page et les équipements de la vitrine. Ce module
+// écrit au build par vite.config.js) : il garde sur l'appareil la page et tous les équipements. Ce module
 // suit où en est l'appareil et le dit : bloc « Sans réseau » de l'accueil (src/ui/features/sans-reseau.js, par
 // suivre()), message quand l'appareil devient prêt, infobulle du numéro de version, et pastille « Hors ligne » à côté
 // du numéro quand l'appareil n'a aucun réseau.
@@ -45,7 +45,7 @@ export function horsLigne({ toast }) {
 
   const pret = (silencieux) => {
     if (badge) badge.title = `${titre} · prêt hors ligne`;
-    if (!silencieux && etat.phase !== 'pret') toast('Catalogue prêt hors ligne : les équipements s’ouvrent maintenant sans réseau.');
+    if (!silencieux && etat.phase !== 'pret') toast('Catalogue prêt sans réseau : tous les équipements s’ouvrent sous terre.');
     dire({ phase: 'pret' });
     navigator.storage?.persist?.().catch(() => {});
   };

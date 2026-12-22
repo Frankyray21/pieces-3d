@@ -62,7 +62,7 @@ button:focus-visible, a:focus-visible, .fenetre:focus-visible, [role=application
 #mission.plie .m-plier i { transform: rotate(-45deg); }
 .m-plier b { font: 600 18px/1.1 var(--f-display); }
 #m-temps { font: 500 13px var(--f-mono); color: var(--doux); }
-#mission.plie .m-corps { display: none; }
+#mission.plie .m-corps > :not(.m-pied) { display: none; }
 #m-cours { display: none; margin: 5px 0 0 16px; font-size: 12.5px; line-height: 1.3; color: var(--texte); }
 #mission.plie #m-cours:not(:empty) { display: block; }
 /* question de la cause, liste d'inspection : juste sous le titre, avec le rappel de l'étape en cours (mise-en-page.js) ;
@@ -77,7 +77,13 @@ button:focus-visible, a:focus-visible, .fenetre:focus-visible, [role=application
 #m-etapes li.cours { color: var(--texte); font-weight: 600; }
 #m-etapes li.cours::marker { color: var(--orange); }
 #m-fautes ul { margin: 8px 0 0; padding-left: 18px; color: #ff8d7a; font-size: 12.5px; }
-#m-stop, #m-bilan { margin-top: 10px; align-self: flex-start; }
+/* « Démonstration », « Reprendre à cette étape » et « Arrêter le scénario » : collés au bas du panneau, toujours visibles.
+   Au bout de la liste des étapes, sous le bas du panneau, rien n'indiquait qu'ils existent. */
+.m-pied { position: sticky; z-index: 1; bottom: -10px; display: flex; flex-wrap: wrap; gap: 6px; margin: 10px -12px -10px; padding: 7px 12px 8px; border-top: 1px solid var(--ligne); border-radius: 0 0 12px 12px; background: rgba(18, 21, 26, 0.97); }
+.m-pied .btn { margin: 0; padding: 4px 8px; font: 600 14px/1.15 var(--f-display); letter-spacing: 0.01em; }
+/* panneau replié : ils restent sous l'étape en cours, sur une rangée */
+#mission.plie .m-pied { position: static; margin: 8px 0 0; padding: 0; border: 0; background: none; }
+#mission.plie .m-pied:has(#m-reprise:not([hidden])) #m-demo { display: none; }
 /* bouton d'action de l'étape en cours (zone vérifiée, vanne, signalement) : en tête du panneau, sur toutes les tailles
    (main.js, classe tete) ; le panneau défile, un bouton sous la liste des étapes resterait caché */
 .m-corps { display: flex; flex-direction: column; }
@@ -271,7 +277,9 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
   position: relative; justify-self: center; aspect-ratio: 1; height: 100%; max-height: 100%; min-height: 80px; border-radius: 50%; touch-action: none; cursor: grab;
   background: radial-gradient(circle, #2b3037 0 55%, #1d2126 56% 100%); border: 2px solid #3a4049; box-shadow: inset 0 0 18px #000a;
 }
-.ce-pad.on { border-color: var(--orange); }
+/* :active : sans lui, Chrome donne le doigt posé près du haut de la manette au bouton voisin (il corrige les touchers
+   vers ce qui réagit au toucher) ; à 740 × 360, pousser vers l'avant depuis le point orange ne faisait rien */
+.ce-pad.on, .ce-pad:active { border-color: var(--orange); }
 .ce-pad.mode { border-color: var(--jaune); }
 .ce-pouce { position: absolute; left: 30%; top: 30%; width: 40%; height: 40%; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #555c66, #1b1e22); box-shadow: 0 3px 8px #000c; transition: transform .08s; pointer-events: none; }
 .ce-ax { position: absolute; font: 600 12px/1 var(--f-body); color: #ffb46b; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 2px #000; }
@@ -426,10 +434,13 @@ body.eris-entre.eris-grand .ce-msg {
   #mission.plie .m-plier b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   #mission.plie #m-temps { font-size: 11px; }
   #mission.plie .m-corps { display: flex; justify-content: center; min-width: 0; }
-  #mission.plie :is(#m-cours, #m-desc, #m-fautes, #m-stop, .insp-liste), #mission.plie #m-etapes li:not(.cours) { display: none !important; }
-  #mission.plie #m-etapes { padding-left: 20px; line-height: 1.32; }
-  #mission.plie #m-extra { order: 0; }
-  #mission.plie #m-extra.tete { margin: 6px 0 2px; }
+  #mission.plie :is(#m-cours, #m-desc, #m-fautes, .insp-liste), #mission.plie #m-etapes li:not(.cours) { display: none !important; }
+  #mission.plie .m-pied { margin: 4px 0 0; }
+  #mission.plie .m-pied .btn { padding-inline: 6px; }
+  #mission.action .m-pied { display: none; } /* question de la cause : les trois réponses sans défiler */
+  #mission.plie #m-etapes { display: grid; padding-left: 20px; line-height: 1.32; }
+  #mission.plie #m-extra { display: block; order: 0; }
+  #mission.plie #m-extra.tete { display: flex; margin: 6px 0 2px; }
   #mission.plie #m-extra > .note, #mission.plie #m-extra > .ok-txt { margin: 4px 0 0; }
   #mission.plie #insp-rendre { margin-top: 6px; }
   #mission.plie .diag { margin: 6px 0 2px -32px; } /* question de la cause : sur toute la largeur du panneau, sous l'étape */
@@ -456,6 +467,9 @@ body.eris-entre.eris-grand .ce-msg {
   :root { --l-vignette: 124px; }
   #mission { width: min(370px, calc(100vw - 20px)); }
   #mission.plie { width: 280px; }
+  /* vue de 200 px de haut : « Arrêter le scénario » est à un toucher, sous le titre, au bout de la liste */
+  #mission.plie #m-stop { display: none; }
+  .m-pied { position: static; }
   /* bouton de la console au-dessus de la vignette, à droite (80 px de haut) : la colonne de gauche est à l'étape */
   .btn-console { left: auto; right: max(10px, env(safe-area-inset-right)); width: var(--l-vignette); bottom: calc(100% + 94px); }
   body.console-pliee .btn-console { bottom: calc(100% + 10px); }
@@ -599,6 +613,8 @@ body.eris-entre.eris-grand .ce-msg {
   .ce-centre #etat i { font-size: 10.5px; } .ce-centre #etat b { font-size: 16px; }
   .ce-centre #etat .cyc b { font-size: 12.5px; height: 2.3em; -webkit-line-clamp: 2; }
   .ce-msg:empty { display: none; }
+  /* panneau de 290 px de haut : une seule rangée de boutons ; la démonstration se lance aussi de la bulle (« Montre-moi ») */
+  .m-pied:has(#m-reprise:not([hidden])) #m-demo { display: none; }
   #app:has(#mission:not([hidden])) .ce-cles, .ce-msg:not(:empty) ~ .ce-cles { display: none; }
 }
 /* Écrans étroits : « Configuration » ou « Compressor » ne tenaient dans leur bouton qu'à 7 px (console.js, ajusterLibelles).
@@ -651,6 +667,8 @@ body.eris-entre.eris-grand .ce-msg {
 body.en-marche #c3d { cursor: grab; }
 /* le panneau de la mission s'arrête au-dessus des boutons de marche */
 body.en-marche #mission { max-height: max(96px, calc(100% - 330px)); }
+/* écran bas : ce panneau n'a plus que 96 px, tout pour l'étape ; ses boutons reviennent au bout de la liste */
+@media (max-height: 760px) { body.en-marche .m-pied { position: static; } }
 #marche {
   position: absolute; z-index: 5; left: 10px; bottom: 58px; display: grid; gap: 6px; justify-items: start;
   user-select: none; -webkit-user-select: none;
@@ -685,4 +703,16 @@ body.en-marche #mission { max-height: max(96px, calc(100% - 330px)); }
   #btn-marche, #btn-arroser { order: 1; min-width: 40px; }
   #barre > .lien, #barre > .titre, #btn-menu { order: 0; }
   #barre > :not(.lien):not(.titre):not(#btn-menu):not(#btn-marche):not(#btn-arroser) { order: 2; }
+}
+/* téléphone debout, en marche : tout se lit. « Revenir à la télécommande » passe à droite du bouton de la console (au-dessus
+   de lui, il poussait l'état de la zone sous la barre), l'état garde la largeur des flèches, et le panneau de mission replié
+   se range à droite d'eux au lieu de passer dessous. Pistolet de lavage en main, ce panneau s'efface : c'est la place du
+   viseur et des boutons du pistolet (lavage.css) ; il revient dès qu'on le pose. */
+@media (max-width: 600px) and (orientation: portrait) {
+  #marche { bottom: 56px; }
+  .mr-etat { max-width: 122px; padding: 3px 8px; line-height: 1.2; }
+  .mr-sortir { position: absolute; left: 82px; bottom: -46px; min-height: 44px; max-width: none; white-space: nowrap; }
+  body.en-marche #mission.plie:not(.action) { left: 140px; right: max(10px, env(safe-area-inset-right)); width: auto; max-height: calc(100% - var(--h-barre, 50px) - 74px); }
+  body.en-marche #mission.plie #m-stop { display: none; }
+  body.lv-en-main :is(.mr-sortir, #mission.plie:not(.action)) { display: none; }
 }

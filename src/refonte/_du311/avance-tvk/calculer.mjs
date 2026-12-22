@@ -1,6 +1,6 @@
 // Refait boyaux.data.js : prises de toutes les feuilles posées dans l'avance et trajets des boyaux (cordes pesantes).
 //   node src/refonte/_du311/avance-tvk/calculer.mjs [longueurs]     (longueurs : liste les écarts avec le manuel)
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { buildProcedural } from '../../../viewer/assembly.js';
 import B from '../../du311/index.js';
 import { prisesMat } from './montage.js';
@@ -14,6 +14,15 @@ const prises = Object.fromEntries(Object.entries(out).map(([k, q]) => [k, [...q.
 Object.keys(R.PRISES).forEach((k) => delete R.PRISES[k]); Object.assign(R.PRISES, out);
 const points = { ...DATA.points }, ids = new Set(R.LIENS.map((l) => l.id)), t0 = Date.now();
 for (const k of Object.keys(points)) if (!ids.has(k)) delete points[k];
+// seuls : ne refait que les boyaux dont l'identifiant ou une prise contient le motif ; les autres gardent leur tracé
+//   node src/refonte/_du311/avance-tvk/calculer.mjs seuls boucle
+if (choix[0] === 'seuls') {
+  const l2 = R.LIENS.filter((l) => [l.id, l.a, l.b].some((x) => x.includes(choix[1]))), b2 = l2.map((l) => R.boyau(l, R.toutes(), { calculer: true })), t2 = [...b2, ...b2.flatMap((b) => b.embouts)];
+  for (let it = 0; it < 680; it++) { for (const b of b2) b.pas(it); if (it > 40) for (let k = it > 560 ? 4 : 1; k--;) R.ecarter(t2); }
+  const F = new URL('./boyaux.data.js', import.meta.url); let S = readFileSync(F, 'utf8');
+  l2.forEach((l, i) => { const d = `"${l.id}":[`, u = S.indexOf(d), v = S.indexOf(']', u); S = `${S.slice(0, u)}${d}${b2[i].p.flatMap((p) => p.toArray().map(f)).join(',')}${S.slice(v)}`; console.log('refait', l.id); });
+  writeFileSync(F, S); process.exit(0);
+}
 const lot = R.LIENS.map((l) => R.boyau(l, R.toutes(), { calculer: true }));
 const tous = [...lot, ...lot.flatMap((b) => b.embouts)];
 for (let it = 0; it < 680; it++) { for (const b of lot) b.pas(it); if (it > 40) for (let k = it > 560 ? 4 : 1; k--;) R.ecarter(tous); }

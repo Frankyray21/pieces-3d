@@ -110,9 +110,15 @@ float gn3(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f*f*(3.0-2.0*f);
 #define OCT_DECOR 4
 #endif
 float gfbm(vec3 p){ float a=0.5, s=0.0, n=0.0; for(int k=0;k<OCT_DECOR;k++){ s+=a*gn3(p); n+=a; p=p*2.03+17.1; a*=0.5; } return s/n; }
-// même bruit, filtré : chaque octave de fréquence f (cycles/m) tend vers sa moyenne quand le pixel (px, m) en couvre
-// une part notable
-float gfbmF(vec3 p, float f, float px){ float a=0.5, s=0.0, n=0.0; for(int k=0;k<OCT_DECOR;k++){ s+=a*mix(0.5, gn3(p), 1.0 - smoothstep(0.18, 0.5, px*f)); n+=a; p=p*2.03+17.1; f*=2.03; a*=0.5; } return s/n; }
+// même bruit avec sa pente exacte (yzw), sur les mêmes huit tirages
+vec4 gn3p(vec3 x){ vec3 i = floor(x), w = fract(x), u = w*w*(3.0-2.0*w), du = 6.0*w*(1.0-w);
+  float a = gh1(i), b = gh1(i+vec3(1,0,0)), c = gh1(i+vec3(0,1,0)), d = gh1(i+vec3(1,1,0)), e = gh1(i+vec3(0,0,1)), f = gh1(i+vec3(1,0,1)), g = gh1(i+vec3(0,1,1)), h = gh1(i+vec3(1,1,1));
+  float bx = b-a, cy = c-a, ez = e-a, xy = a-b-c+d, yz = a-c-e+g, zx = a-b-e+f, t = -a+b+c-d+e-f-g+h;
+  return vec4(a + bx*u.x + cy*u.y + ez*u.z + xy*u.x*u.y + yz*u.y*u.z + zx*u.z*u.x + t*u.x*u.y*u.z,
+    du*vec3(bx + xy*u.y + zx*u.z + t*u.y*u.z, cy + yz*u.z + xy*u.x + t*u.z*u.x, ez + zx*u.x + yz*u.y + t*u.x*u.y)); }
+// pente (par mètre) du bruit de fréquence f (cycles/m) au point m (m), filtrée : chaque octave s'efface quand le pixel
+// (px, m) en couvre une part notable
+vec3 gpente(vec3 m, float f, float px){ vec3 p = m*f, s = vec3(0.0); float a=0.5, n=0.0; for(int k=0;k<OCT_DECOR;k++){ s+=a*f*gn3p(p).yzw*(1.0 - smoothstep(0.18, 0.5, px*f)); n+=a; p=p*2.03+17.1; f*=2.03; a*=0.5; } return s/n; }
 `;
 // roc : couleur de grande échelle par sommet (cuite), grain fin et relief fin calculés au pixel (bruit 3D monde)
 export function materiauRoc() {
@@ -138,14 +144,10 @@ export function materiauRoc() {
   roughnessFactor = clamp(0.95 - smoothstep(0.55,0.8,gr)*0.25 - (1.0 - smoothstep(0.0, 0.6, vMondeR.y))*0.35, 0.45, 1.0);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   {
-    // relief fin du roc (fissures, petites écailles) : bump calculé par dérivées écran
-    float hb = gfbmF(vMondeR*5.0, 5.0, px)*0.35 + gfbmF(vMondeR*16.0, 16.0, px)*0.08;
-    vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition);
-    float dhx = dFdx(hb), dhy = dFdy(hb);
-    vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
-    float det = dot(dpx, r1);
-    vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
-    normal = normalize(abs(det) * normal - grad * 0.6);
+    // relief fin du roc (fissures, petites écailles) : pente calculée exactement en chaque point. (Prise par dérivées
+    // écran, elle est constante par bloc de 2 × 2 pixels : la paroi se dessinait en carrés et en traînées.)
+    vec3 pente = (viewMatrix * vec4(gpente(vMondeR, 5.0, px)*0.35 + gpente(vMondeR, 16.0, px)*0.08, 0.0)).xyz;
+    normal = normalize(normal - 0.6*(pente - normal*dot(pente, normal)));
     // anticrénelage spéculaire : la rugosité croît avec la variation de la normale d'un pixel à l'autre
     vec3 nx = dFdx(normal), ny = dFdy(normal);
     float a = roughnessFactor*roughnessFactor, a2 = a*a + min(0.5*(dot(nx, nx) + dot(ny, ny)), 0.18);

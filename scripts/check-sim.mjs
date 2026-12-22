@@ -636,6 +636,15 @@ console.log(`✓ pressions du cycle : poussée au plus ${peak.pd.toFixed(0)} bar
     p.pas(0.1);
     if (un !== 'mauvaise-cause' || !p.fini || p.reussi || p.arretCritique !== 'cause-devinee') fail(`Alarme : un mauvais choix → ${un} ; deux → fini ${p.fini}, réussi ${p.reussi}, arrêt ${p.arretCritique}`);
     else console.log('✓ Alarme : un mauvais choix coûte 15 points ; le second (cause devinée) arrête la partie, non réussie');
+    // arrêt d'urgence sans danger (p. 44, 46) : 10 points dans tous les scénarios où l'étape ne le demande pas
+    const muets = ['demarrer', 'deplacer', 'mise-en-place', 'forer', 'ajouter', 'remonter', 'blocage', 'alarme'].filter((id) => {
+      const s = createSim(); s.s.visite.add('reset-estop');   // « Démarrer » : test déjà fait
+      const q = creerPartie(def(id), ctxDe(s, { panne: {}, zone: { qui: null }, ecartCible: () => -5 }));
+      q.evenement({ type: 'estop', compresseur: false });
+      return !(q.fautes.length === 1 && q.fautes[0].pts === 10 && /p\. 44, 46/.test(q.fautes[0].t.fr));
+    });
+    if (muets.length) fail(`Arrêt d'urgence sans danger sans faute : ${muets.join(', ')}`);
+    else console.log('✓ Arrêt d’urgence sans danger : même faute (p. 44, 46) dans huit scénarios');
   }
   // d) Arrêt d'urgence : enfoncé avant que personne n'approche → faute « estop » ; pendant l'intrusion → aucune
   {

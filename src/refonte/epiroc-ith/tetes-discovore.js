@@ -99,10 +99,10 @@ function boulon(x, L, sens, m) {
 const rondelle = (x, m = 'acier') => fondre(tb(x, x + 1.2, 5.6, 3.4, m, 0.2, 36), tb(x + 1.3, x + 2.5, 5.6, 3.4, m, 0.2, 36), ...tous(12, (a) => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.5 * MM, 1.9 * MM, 0.5 * MM), M(m)); b.position.set((x + 1.25) * MM, 4.6 * MM * Math.cos(a), 4.6 * MM * Math.sin(a)); b.rotation.x = a; return b; }));
 /** Tige d'assemblage cannelée, percée au milieu, posée en travers (axe Z) en x. */
 function tige(x, r, L, m) {
-  const h = L / 2, R = r * 0.9, t = (rr) => [0, PI].map((a) => tr(0, a, 3.25, rr));
+  const h = L / 2, R = r * 0.9, p = h - (R - r + 0.8), t = (rr) => [0, PI].map((a) => tr(0, a, 3.25, rr)); // p : où le chanfrein passe de l'âme à la peau cannelée
   const g = S.group(
-    PC([[-h, r - 0.8], [-h + 0.8, r], [h - 0.8, r], [h, r - 0.8]], [[-h, R], [h, R]], [...t(r), ...tous(8, (a) => lu(-h - 2, h + 2, a, 1.3, r, 0.2), PI / 8)], m, { seg: 32 }),
-    PC([[-h, R], [h, R]], [[-h, 0.05], [h, 0.05]], t(R), m, { seg: 32 }));
+    PC([[-p, R], [-h + 0.8, r], [h - 0.8, r], [p, R]], [[-p, R], [p, R]], [...t(r), ...tous(8, (a) => lu(-h - 2, h + 2, a, 1.3, r, 0.2), PI / 8)], m, { seg: 32 }),
+    PC([[-h, r - 0.8], [-p, R], [p, R], [h, r - 0.8]], [[-h, 0.05], [h, 0.05]], t(R), m, { seg: 32 }));
   const o = new THREE.Group(); o.add(tourner(g, 'z')); o.position.x = x * MM; o.userData.hasInterior = true;
   return fondre(o);
 }
@@ -131,7 +131,7 @@ function surete(x, L, ra, m = 'acierFonce') {
 /** Cliquet en tôle épaisse découpée ; contour [[x, y], …] vu de côté, côté sens = +1 (dessus) ou -1 (dessous). */
 function cliquet(pts, ep, sens, m) {
   const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x * MM, y * MM))), b = 0.7 * MM, e = ep * MM - 2 * b;
-  const g = new THREE.ExtrudeGeometry(sh, { depth: e, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 2, curveSegments: 1 });
+  const g = S.facesPlanes(new THREE.ExtrudeGeometry(sh, { depth: e, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 2, curveSegments: 1 }));
   g.translate(0, 0, -e / 2); const o = maille(g, m); if (sens < 0) o.rotation.x = PI;
   return fondre(o);
 }
@@ -218,7 +218,7 @@ function logement(q) {
   const pc = [[h - 1, R], [h, R - 1], [h, but[0] + 0.3], [h - d - 0.5, but[0] + 0.3], [h - d - 0.5, sh[0] + 0.5], [a - thc + 1, sh[0] + 0.5]];
   const base = [[a - thc + 1, thr - 3], [a - thc + 3, thr - PF], [a - 1.5, thr - PF], [a - 1.5, thr - 2], [a, thr - 2]];
   const ext = q.evase ? [...base, [a, 26.5], [a + 1, 27.5], [h - 67, 27.5], [h - 37, R], ...pc] : [...base, [a, R - 1], [a + 1, R], ...pc];
-  return fondre(C(ext, m), male(a - thc + 2, a - 2, thr, { m }));
+  return fondre(C(ext, m), male(a - thc + 3, a - 2, thr, { m }));
 }
 /** Broche : tête taraudée (la tige du corps inférieur s'y visse), fût étagé, bout fileté. */
 function broche(q) {
@@ -375,7 +375,7 @@ function jointBas(a, b, R, r, m) { const l = []; for (let i = 0; i <= 12; i++) {
 function etiquette(l, h, ug) {
   const g = new THREE.Group(), sh = new THREE.Shape(), a = l / 2 * MM, b = h * MM, c = 3 * MM;
   sh.moveTo(-a + c, 0); sh.lineTo(a - c, 0); sh.quadraticCurveTo(a, 0, a, -c); sh.lineTo(a, -b + c); sh.quadraticCurveTo(a, -b, a - c, -b); sh.lineTo(-a + c, -b); sh.quadraticCurveTo(-a, -b, -a, -b + c); sh.lineTo(-a, -c); sh.quadraticCurveTo(-a, 0, -a + c, 0);
-  const t = new THREE.Path(); t.absarc(0, -5 * MM, 2.6 * MM, 0, TAU, true); sh.holes.push(t);
+  const t = new THREE.Path(); t.absarc(0, -5 * MM, 2.6 * MM, 0, TAU, false); sh.holes.push(t); // contour horaire, trou direct : sinon sa paroi est à l'envers
   g.add(new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.6 * MM, bevelEnabled: false, curveSegments: 16 }), M('usine')));
   if (typeof document === 'undefined') return g;
   const c2 = document.createElement('canvas'); c2.width = 1024; c2.height = 640; const k2 = c2.getContext('2d');

@@ -3,13 +3,13 @@
 // version du site, l'empreinte de la liste et la liste des fichiers gardés (chemin relatif à sw.js, empreinte).
 // Seule la version publiée l'enregistre (src/hors-ligne/enregistrer.js).
 //
-// - Installation : la page, le code, les styles, la liste des équipements et, pour chaque équipement de la vitrine
-//   (src/data/vitrine.js : foreuses DD et ITH, compresseurs), son image, ses données et son modèle 3D. Un fichier dont
+// - Installation : la page, le code, les styles, la liste des équipements et, pour chacun d'eux (machines, outils,
+//   formulaires, matériel), son image, ses données et son modèle 3D. Un fichier dont
 //   l'empreinte n'a pas changé est repris de la version déjà installée, sans nouveau téléchargement. Le service worker
 //   ne devient actif qu'avec un cache complet ; il dit son avancement aux pages ouvertes (« catalogue-progres »).
-// - Requêtes : le cache d'abord. Ce qui n'est pas dans la liste (pages du manuel, autres équipements, images) est
-//   gardé au passage quand on le consulte avec du réseau, et resservi ensuite sans réseau. Les listes de pièces et les
-//   modèles des équipements hors liste (.json, .glb) sont redemandés au réseau à chaque ouverture : une liste
+// - Requêtes : le cache d'abord. Ce qui n'est pas dans la liste (pages du manuel, autres images) est
+//   gardé au passage quand on le consulte avec du réseau, et resservi ensuite sans réseau. Les données (.json) et les
+//   modèles (.glb) hors liste sont redemandés au réseau à chaque ouverture : une liste
 //   corrigée (numéro de pièce) doit remplacer la copie gardée. Une page ou une image corrigée aussi : chaque copie porte
 //   l'empreinte de son contenu et la version du site ; une page de manuel est redemandée quand son empreinte publiée
 //   (manuels.json) a changé, une autre image une fois par version du site.
@@ -41,6 +41,10 @@ const estCatalogue = (url) => { const u = url.split(/[?#]/)[0]; return u === POR
 const SIMULTANES = 6;
 const ATTENTE = 4000; // ms laissées au réseau quand une copie est déjà gardée
 
+/** Copie gardée d'une demande ; à défaut, celle de la même adresse que le serveur avait marquée « Vary: Origin » : la page
+ *  demande son code avec cet en-tête, un téléchargement sans, et la copie doit répondre aux deux. */
+const copie = async (cache, demande) => (await cache.match(demande)) || cache.match(demande, { ignoreVary: true });
+
 /** Empreinte d'un contenu, calculée comme au build : 12 premiers chiffres hexadécimaux de son SHA-256. */
 async function empreinteDe(reponse) {
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', await reponse.clone().arrayBuffer()));
@@ -62,8 +66,8 @@ async function reprenables() {
 }
 
 async function garder(cache, url, surs) {
-  if (await cache.match(url)) return; // installation interrompue puis reprise
-  let r = surs.has(url) ? await (await caches.open(surs.get(url))).match(url) : null;
+  if (await copie(cache, url)) return; // installation interrompue puis reprise
+  let r = surs.has(url) ? await copie(await caches.open(surs.get(url)), url) : null;
   if (!r) {
     r = await fetch(new Request(url, { cache: 'no-cache' }));
     if (!r.ok) throw new Error(`${url} : ${r.status}`);
@@ -162,10 +166,10 @@ async function repondre(req, ev) {
   const cache = await caches.open(CACHE);
   const url = req.url.split('#')[0];
   const sansRecherche = url.split('?')[0];
-  const r = (await cache.match(url)) || (LISTE.has(sansRecherche) ? await cache.match(sansRecherche) : null);
+  const r = (await copie(cache, url)) || (LISTE.has(sansRecherche) ? await copie(cache, sansRecherche) : null);
   if (r) return r;
   const passage = await caches.open(PASSAGE);
-  const gardee = await passage.match(req);
+  const gardee = await copie(passage, req);
   if (gardee && await aJour(gardee, url)) return gardee;
   // Copie peut-être dépassée : le serveur est interrogé (« no-cache »), pas la réserve du navigateur.
   const reseau = fetch(gardee ? new Request(req, { cache: 'no-cache' }) : req).then((rep) => {
@@ -195,7 +199,7 @@ async function autrePage(req) {
     if (r.ok) passage.put(cle, r.clone()).catch(() => {});
     return r;
   } catch (err) {
-    const r = await passage.match(cle);
+    const r = await copie(passage, cle);
     if (r) return r;
     throw err;
   }
@@ -213,7 +217,7 @@ self.addEventListener('fetch', (ev) => {
   if (/[?&]garde=/.test(url)) return;
   if (req.mode === 'navigate' && url.startsWith(PORTEE)) {
     // Page du catalogue : la copie gardée, sans attendre le réseau. Les autres pages du site ont leur propre fichier.
-    if (estCatalogue(url)) ev.respondWith(caches.open(CACHE).then((c) => c.match(PAGE)).then((r) => r || fetch(req)));
+    if (estCatalogue(url)) ev.respondWith(caches.open(CACHE).then((c) => copie(c, PAGE)).then((r) => r || fetch(req)));
     else ev.respondWith(autrePage(req));
     return;
   }

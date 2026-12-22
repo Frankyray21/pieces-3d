@@ -18,7 +18,7 @@ P260 956 px/m, P186 204 px/m.
 
 ## Place sur P186 (sol y = 0, axe z = 0, x = 0 au milieu des chenilles)
 - P242 : (−1,04 ; 1,37 ; −0,235), à quelques cm près, lue sur les deux vues.
-- P222 : (0,30 ; 1,25 ; 0,0) et P224 : (−0,56 ; 1,0 ; 0,52), lues sur une seule vue ; hauteurs supposées.
+- P222 : (0,30 ; 1,25 ; 0,0) et P224 : (−0,5565 ; 0,976 ; 0,818), reculé de 45 mm pour que l'entrée d'eau dégage le montant de l'arceau ; lues sur une seule vue ; hauteurs supposées.
 
 ## Bouts LIBRE admis à l'audit
 - P242 : mise à l'air du réservoir (boyau 3/8 po ouvert).

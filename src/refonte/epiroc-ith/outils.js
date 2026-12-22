@@ -5,33 +5,10 @@ import * as THREE from 'three';
 import { withFinish } from '../../viewer/materials.js';
 import * as O from '../_ith/outils.js';
 
-const { M, MM, PI, S, TAU, VUE, adoucir, bille, decoupe, eclate, ecrou, filet, fondre, lumiere, maille, perce, pose, radial, ressort, sixpans, tourner, trou } = O;
+const { M, MM, PI, S, TAU, VUE, adoucir, bille, bouts, decoupe, eclate, ecrou, filet, fondre, lumiere, maille, perce, pose, radial, ressort, sixpans, tourner, trou } = O;
 
 export const mm = (l) => l.map(([x, r, c]) => (c == null ? [x * MM, r * MM] : [x * MM, r * MM, c * MM]));
-/**
- * tour() d'outils.js oublie l'angle du sommet dans la normale des segments non lissés (3e valeur prise pour l'angle) : normale
- * remise dans le plan du sommet et sens du triangle refait. Sans effet si la normale est déjà bonne.
- */
-export function juste(g) {
-  g.traverse((o) => {
-    if (!o.isMesh) return;
-    const p = o.geometry.attributes.position, n = o.geometry.attributes.normal, A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), V = new THREE.Vector3();
-    for (let i = 0; i < p.count; i += 3) {
-      const m = Math.atan2(p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2), p.getY(i) + p.getY(i + 1) + p.getY(i + 2)); V.set(0, 0, 0);
-      let nt = 0; for (let k = i; k < i + 3; k++) nt = Math.max(nt, Math.abs(n.getX(k)) + Math.hypot(n.getY(k), n.getZ(k)));
-      if (!nt) continue;
-      for (let k = i; k < i + 3; k++) {
-        const y = p.getY(k), z = p.getZ(k), a = Math.hypot(y, z) < 1e-9 ? m : Math.atan2(z, y), ny = n.getY(k), nz = n.getZ(k), r = ny * Math.cos(a) + nz * Math.sin(a), h = Math.hypot(ny, nz);
-        if (h - Math.abs(r) > 1e-6) { const s = Math.sign(ny) * h; n.setY(k, s * Math.cos(a)); n.setZ(k, s * Math.sin(a)); }
-        V.x += n.getX(k); V.y += n.getY(k); V.z += n.getZ(k);
-      }
-      A.fromBufferAttribute(p, i); B.fromBufferAttribute(p, i + 1).sub(A); C.fromBufferAttribute(p, i + 2).sub(A);
-      if (B.cross(C).dot(V) < 0) for (const q of [p, n]) for (let k = 0; k < 3; k++) { const v = q.array[(i + 1) * 3 + k]; q.array[(i + 1) * 3 + k] = q.array[(i + 2) * 3 + k]; q.array[(i + 2) * 3 + k] = v; }
-    }
-  });
-  return g;
-}
-export const tour = (...a) => juste(O.tour(...a)), tube = (...a) => juste(O.tube(...a)), goupille = (r, L, m) => tourner(juste(O.goupille(r, L, m, { axe: 'x' })), 'z');
+export const { tour, tube, goupille } = O;
 const matiere = (color, metalness, roughness, fin, o) => { const m = withFinish(new THREE.MeshStandardMaterial({ color, metalness, roughness }), fin, o); m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1; return m; };
 const LOC = {}, loc = (n, f) => () => (LOC[n] ??= f());
 /** Teintes propres à ces planches. */
@@ -54,9 +31,10 @@ export const T = {
 // ------------------------------------------------------------------ formes locales
 /** Plaque découpée dans le plan XY (pts en mm), épaisseur ep selon Z, arêtes cassées ; trous : [x, y, r] ou contours. */
 export function plaque(pts, trous, ep, m, bis = 0.5) {
-  const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
-  for (const t of trous) { const h = new THREE.Path(); if (Array.isArray(t[0])) h.setFromPoints(t.map(([x, y]) => new THREE.Vector2(x, y))); else h.absarc(t[0], t[1], t[2], 0, TAU, true); s.holes.push(h); }
-  const g = new THREE.ExtrudeGeometry(s, { depth: ep - 2 * bis, bevelEnabled: true, bevelThickness: bis, bevelSize: bis, bevelOffset: -bis, bevelSegments: 1, curveSegments: 20 });
+  const v2 = (l) => l.map(([x, y]) => new THREE.Vector2(x, y)), c = v2(pts), s = new THREE.Shape(c), horaire = THREE.ShapeUtils.isClockWise(c);
+  // chaque trou tourne à l'inverse du contour : sinon ExtrudeGeometry laisse sa paroi à l'envers
+  for (const t of trous) { const h = new THREE.Path(); if (Array.isArray(t[0])) { const l = v2(t); h.setFromPoints(THREE.ShapeUtils.isClockWise(l) === horaire ? l.reverse() : l); } else h.absarc(t[0], t[1], t[2], 0, TAU, !horaire); s.holes.push(h); }
+  const g = S.facesPlanes(new THREE.ExtrudeGeometry(s, { depth: ep - 2 * bis, bevelEnabled: true, bevelThickness: bis, bevelSize: bis, bevelOffset: -bis, bevelSegments: 1, curveSegments: 20 }));
   return maille(g.translate(0, 0, -ep / 2 + bis).scale(MM, MM, MM), m);
 }
 const symetrique = (o) => { const g = new THREE.Group(); g.add(o); g.rotation.x = PI; return g; }; // pièce opposée
@@ -67,21 +45,21 @@ export function noeuds(pr, xs) {
   return out;
 }
 export const suite = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
-/** Retouche chaque triangle : f(x, r, a, n) → [r, a] ; facettes modifiées ressorties à plat. */
+/** Retouche chaque triangle : f(x, r, a) → [r, a, sur un plat] ; facettes modifiées ressorties à plat. */
 function retoucher(g, f, tourne = false) {
   const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), N = new THREE.Vector3();
   g.traverse((o) => {
     if (!o.isMesh) return;
     const p = o.geometry.attributes.position, n = o.geometry.attributes.normal;
     for (let i = 0; i < p.count; i += 3) {
-      let touche = false, tangent = false, plat = false; const da = [0, 0, 0];
+      let touche = false, tangent = false, plat = false, nets = 0; const da = [0, 0, 0];
       N.set(0, 0, 0);
       for (let k = 0; k < 3; k++) {
         const j = i + k, y = p.getY(j), z = p.getZ(j), r = Math.hypot(y, z), a = Math.atan2(z, y);
         const nt = -n.getY(j) * Math.sin(a) + n.getZ(j) * Math.cos(a);
         if (Math.abs(nt) > 0.3) tangent = true;
         N.add(A.set(n.getX(j), n.getY(j), n.getZ(j)));
-        const [r1, a1] = f(p.getX(j), r, a);
+        const [r1, a1, net] = f(p.getX(j), r, a); if (net && ++nets === 3) tangent = true; // facette du plat : elle le reste
         if (Math.abs(r1 - r) + Math.abs(a1 - a) * r > 1e-7) { touche = true; if (Math.abs(r1 - r) > 1e-7) plat = true; da[k] = a1 - a; p.setY(j, r1 * Math.cos(a1)); p.setZ(j, r1 * Math.sin(a1)); }
       }
       if (!touche) continue;
@@ -114,10 +92,17 @@ function fendre(g, c) {
 }
 /** Plats et entailles planes : cuts = [{ a, d: (x mm) → distance du plan à l'axe, en mm }]. */
 export const creuser = (g, cuts) => { cuts.forEach((c) => fendre(g, c)); return retoucher(g, (x, r, a) => { let m = r; for (const c of cuts) { const k = Math.cos(a - c.a); if (k > 0.05) m = Math.min(m, (c.d(x / MM) * MM) / k); } return [m > r - 2e-7 ? r : m, a]; }); };
-/** Fentes à joues parallèles : n fentes de largeur w (mm), centrées sur a0 + k·2π/n, percées dans une paroi de rayon R (mm). */
-export const parallele = (g, n, w, R, a0 = 0) => retoucher(g, (x, r, a) => {
+/**
+ * Fentes à joues parallèles : n fentes de largeur w (mm), centrées sur a0 + k·2π/n, percées dans une paroi de rayon R (mm).
+ * plats : entailles déjà creusées (celles de creuser) où débouchent les fentes ; leur fond glisse avec les joues et reste plan.
+ * Creuser après coup rabattrait vers l'axe le haut de joues qui n'y vont plus : le bord du plat et la joue ne se rejoindraient pas.
+ */
+export const parallele = (g, n, w, R, a0 = 0, plats = []) => retoucher(g, (x, r, a) => {
   const p = TAU / n, h = w / 2 / R, h1 = Math.asin(Math.min(0.97, (w / 2) * MM / r)), k = Math.round((a - a0) / p), c = a0 + k * p, d = a - c, s = Math.sign(d) || 1, u = Math.abs(d);
-  return [r, c + s * (u <= h ? (u / h) * h1 : h1 + ((u - h) / (p / 2 - h)) * (p / 2 - h1))];
+  const a1 = c + s * (u <= h ? (u / h) * h1 : h1 + ((u - h) / (p / 2 - h)) * (p / 2 - h1));
+  const f = plats.find((q) => Math.cos(a - q.a) > 0 && Math.abs(r * Math.cos(a - q.a) - q.d(x / MM) * MM) < 2e-7);
+  if (!f) return [r, a1];
+  const l = r * Math.sin(a1 - f.a), v = f.d(x / MM) * MM; return [Math.hypot(l, v), f.a + Math.atan2(l, v), true];
 }, true);
 /** Vis à tête cylindrique à six pans creux : dessous de tête en x = 0, tige vers -X. */
 export function visCHC(d, L, m = 'inox') {
@@ -139,8 +124,8 @@ function raccord(style, { langue = false } = {}) {
   const c = RC, noir = style === 'soude' || style === 'hex', corps = noir ? T.vernis() : T.raccord(), fil = style === 'hex' ? T.vernis() : T.raccord();
   const g = [], ame = c.crete - c.prof, f0 = 32.0, L = 46; // femelle : fond de filet à f0 + prof, sommet à f0
   // paroi intérieure commune : filet femelle dégagé, cône, alésage de passage
-  const dedans = [[c.bout, c.alesage + 0.8], [c.bout - 1, c.alesage], [L + 8, c.alesage], [L + 3, f0 + c.prof], [1.5, f0 + c.prof], [0, f0 + c.prof + 1.2]];
-  const tete = [[c.ep, c.R - 1], [c.ep, ame], [c.bout - 1.2, ame - 0.35], [c.bout, ame - 1.4]];
+  const [tete, fond] = bouts([[c.ep, c.R - 1], [c.ep, ame], [c.bout - 1.2, ame - 0.35], [c.bout, ame - 1.4]],
+    [[0, f0 + c.prof + 1.2], [1.5, f0 + c.prof], [L + 3, f0 + c.prof], [L + 8, c.alesage], [c.bout - 1, c.alesage], [c.bout, c.alesage + 0.8]]), dedans = fond.reverse();
   if (style === 'hex') {
     // six plats longs à raccord fraisé entre le collet et le bas rond (photo : arêtes plus larges que le collet)
     const Rh = 37.7, plat = 34.9, x0 = 52, x1 = 192, xs = [...suite(x0 - 7, x0 + 5, 12), ...suite(x1 - 1.6, x1, 2)];
@@ -349,7 +334,7 @@ function P061(api) {
       tr.push(trou(0.391, a - Math.atan2(29, l), 0.0044, R * MM, 20)); // débouché de la vis
     }
     tr.push(trou(0.318, A[0] + PI / 3, 0.0076, R * MM));
-    const o = creuser(parallele(perce(mm(ext), mm(int), tr, N, { seg: 108 }), 3, 10.4, R, A[0]), A.map((a) => ({ a, d: fond })));
+    const niches = A.map((a) => ({ a, d: fond })), o = parallele(creuser(perce(mm(ext), mm(int), tr, N, { seg: 108 }), niches), 3, 10.4, R, A[0], niches);
     E.part('10', fondre(o, filet(0.246, 0.298, 0.0331, { pas: 0.00635, prof: 0.0012, m: 'noir', seg: 39 }), filet(0.430, 0.487, 0.0322, { pas: 0.00635, prof: 0.0012, interne: true, m: 'noir', seg: 39 })), { rang: 'A', ordre: 2 });
   }
   // couteaux : pointe à R 45 (plage 76 à 95 mm), pivot sur les vis 3, talon poussé par le piston

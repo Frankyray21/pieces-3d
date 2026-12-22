@@ -33,12 +33,12 @@ function carter() {
   // Patte à deux encoches prise par les boulons à œil.
   const pat = arrondi([[x0 + 0.012, z0 + 0.002], [x0 + 0.012, z0 - 0.046, 0.008], [-0.818, z0 - 0.046, 0.004], [-0.8145, z0 - 0.024, 0.008], [-0.7955, z0 - 0.024, 0.008], [-0.792, z0 - 0.046, 0.004], [-0.678, z0 - 0.046, 0.004], [-0.6745, z0 - 0.024, 0.008], [-0.6555, z0 - 0.024, 0.008], [-0.652, z0 - 0.046, 0.004], [x1 - 0.004, z0 - 0.046, 0.006], [x1 - 0.004, z0 + 0.002]], 0, 5);
   g.push(tole(pat, 0.018, R, { plan: 'xz', c: TABLE.y1 + 0.0605 - AXE }));
-  g.push(S.weld([[x0 + 0.02, TABLE.y1 + 0.07 - AXE, z0 - 0.001], [x1 - 0.01, TABLE.y1 + 0.07 - AXE, z0 - 0.001]], 0.006, R));
+  g.push(S.weld([[x0 + 0.02, TABLE.y1 + 0.07 - AXE, z0 - 0.001], [x1 - 0.01, TABLE.y1 + 0.07 - AXE, z0 - 0.001]], 0.006, MAT.cordon));
   // Poignée en fer rond, soudée aux deux montants.
   const yh = 0.108, zh = z0 - 0.006;
   g.push(S.tube([[x1 - 0.013, yh, zh + 0.004], [x1 - 0.013, yh, zh - 0.026], [x1 - 0.03, yh, zh - 0.047], [XC, yh, zh - 0.052], [x0 + 0.03, yh, zh - 0.047], [x0 + 0.013, yh, zh - 0.026], [x0 + 0.013, yh, zh + 0.004]], 0.0095, R, { seg: 36 }));
-  for (const x of [x0 + 0.013, x1 - 0.013]) g.push(S.weldRing(0.0098, 0.0045, R, { axis: 'z', pos: [x, yh, zh - 0.001] }));
-  for (const z of [z0 + 0.001, z1 - 0.001]) g.push(S.weld([[x1 - t, bas + 0.02, z], [x1 - t, haut - 0.02, z]], 0.005, R), S.weld([[x0 + t, bas + 0.02, z], [x0 + t, haut - 0.02, z]], 0.005, R));
+  for (const x of [x0 + 0.013, x1 - 0.013]) g.push(S.weldRing(0.0098, 0.0045, MAT.cordon, { axis: 'z', pos: [x, yh, zh - 0.001] }));
+  for (const z of [z0 + 0.001, z1 - 0.001]) g.push(S.weld([[x1 - t, bas + 0.02, z], [x1 - t, haut - 0.02, z]], 0.005, MAT.cordon), S.weld([[x0 + t, bas + 0.02, z], [x0 + t, haut - 0.02, z]], 0.005, MAT.cordon));
   return fusion(...g);
 }
 const COUV = [[x1 - 0.012, z0 + 0.012], [XC, z0 + 0.012], [x0 + 0.012, z0 + 0.012], [x1 - 0.012, z1 - 0.012], [XC, z1 - 0.012], [x0 + 0.012, z1 - 0.012], ...[-0.03, 0.155, 0.34].flatMap((z) => [[x1 - 0.012, z], [x0 + 0.012, z]])];

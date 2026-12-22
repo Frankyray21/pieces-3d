@@ -18,6 +18,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 const PAS = 1 / 120; // pas de la simulation (s)
 const ITERATIONS = 14; // passes de contraintes par pas
 const G = 9.81;
+const ACC_VUE = 40; // m/s² : accélération des points dessinés (_suivre ; valeur d'aspect)
 
 /** Tient a et b à la distance l (poids inverses wa, wb : 0 = point tenu). min : seulement s'ils sont plus près. */
 function distance(a, b, l, wa, wb, min) {
@@ -137,9 +138,31 @@ export class BoyauSouple {
       this._simuler(0.15, 0.85); // en pause, un bout a bougé (reprise d'étape, réglage) : la corde se replace
     }
     this._A0.copy(this.A); this._B0.copy(this.B);
-    this._tube();
+    this._suivre(saut ? 0 : dt);
+    const corde = this.pts;
+    this.pts = this.vus; this._tube(); this.pts = corde;
     this._traceKCol = this._kCol;
     this.trace = (this.trace || 0) + 1; // change quand la corde a bougé (obstacleBoyau)
+  }
+
+  // Points dessinés : ils suivent ceux de la corde, avec une accélération bornée (ACC_VUE). Une boucle qui passe d'un coup
+  // d'un côté à l'autre d'une pièce (hose d'eau de la STM-1500 au diabolo : 21 à 36 cm d'une image à l'autre) glisse en
+  // un cinquième de seconde ; un boyau qui bouge normalement est dessiné exactement où est sa corde. (valeur d'aspect)
+  _suivre(dt) {
+    const P = this.pts, n = this.n;
+    this.vus ||= P.map((p) => p.clone()); this.vuV ||= P.map(() => new THREE.Vector3()); this.vuP ||= P.map((p) => p.clone());
+    const libre = dt > 0 && dt < 0.1;
+    for (let i = 0; i <= n; i++) {
+      const p = this.vus[i], v = this.vuV[i], c = this.vuP[i];
+      if (!libre || i < 2 || i > n - 2) { if (libre) v.subVectors(P[i], p).divideScalar(dt); else v.set(0, 0, 0); p.copy(P[i]); c.copy(P[i]); continue; }
+      _a.subVectors(P[i], p);
+      const d = _a.length(), vc = c.distanceTo(P[i]) / dt; // (chemin qui reste, vitesse de la corde)
+      if (d > 1e-9) _a.multiplyScalar(Math.min(d / dt, Math.sqrt(ACC_VUE * d) + vc) / d); else _a.set(0, 0, 0);
+      _b.subVectors(_a, v);
+      const dv = _b.length(), max = ACC_VUE * dt;
+      if (dv > max) _a.copy(v).addScaledVector(_b, max / dv);
+      v.copy(_a); p.addScaledVector(v, dt); c.copy(P[i]);
+    }
   }
 
   // courbe de départ : flèche cherchée par dichotomie (la longueur croît avec h)

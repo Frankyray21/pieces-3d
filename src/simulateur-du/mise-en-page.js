@@ -154,11 +154,12 @@ export function creerMiseEnPage() {
     m.classList.toggle('plie', on);
     $('#m-plier')?.setAttribute('aria-expanded', String(!on));
   }
-  // déplié à la main sur un téléphone : l'étape en cours est montrée ; une manette tenue le replie (il couvre la machine)
-  new MutationObserver(() => {
+  // déplié à la main : l'étape en cours est montrée ; au téléphone, une manette tenue le replie (il couvre la machine)
+  new MutationObserver((l) => {
     const li = $('#m-etapes li.cours');
-    if (TELEPHONE.matches && li && !panneau.classList.contains('plie')) montrer(panneau, li, 30);
-  }).observe(panneau, { attributes: true, attributeFilter: ['class'] });
+    if (!li || panneau.classList.contains('plie')) return;
+    if (TELEPHONE.matches || (l.some((x) => /\bplie\b/.test(x.oldValue)) && !$('#m-extra').firstElementChild)) montrer(panneau, li, 30);
+  }).observe(panneau, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
   $('#console').addEventListener('pointerdown', (e) => { if (TELEPHONE.matches && e.target.closest?.('.ce-pad')) plier(true); }, true);
   TELEPHONE.addEventListener('change', () => { if (TELEPHONE.matches) plier(true); });
   // Bilan fermé (✕, Échap, autre fenêtre) : « Revoir le bilan » le rouvre tel quel, à la place de « Arrêter le scénario »
@@ -178,13 +179,15 @@ export function creerMiseEnPage() {
     panneau.classList.toggle('descend', TELEPHONE.matches && !!$('#m-extra.tete #m-zone') && panneau.clientHeight > 0 && panneau.scrollHeight > panneau.clientHeight - 20);
   }
   window.addEventListener('resize', descendre);
+  /** Hauteur que les boutons collés au bas du panneau couvrent (0 : panneau replié). */
+  const pied = () => { const p = $('#mission .m-pied'); return p && getComputedStyle(p).position === 'sticky' ? p.offsetHeight : 0; };
   /** Fait défiler le panneau (lui seul, pas la page) pour montrer el sous l'en-tête collant, s'il n'y est pas déjà.
    *  bas : place gardée dessous (le « ? » de la bulle, posé ensuite, peut ajouter une ligne à l'étape). */
   function montrer(m, el, marge = 8, bas = 4) {
     const mr = m.getBoundingClientRect(), r = el.getBoundingClientRect();
     if (!mr.height || !r.height) return; // panneau caché : rien à mesurer
     const haut = mr.top + ($('#mission .m-tete')?.offsetHeight || 0) + marge;
-    if (r.top >= haut && r.bottom <= mr.bottom - bas) return; // déjà visible
+    if (r.top >= haut && r.bottom <= mr.bottom - pied() - bas) return; // déjà visible
     m.scrollTop = Math.max(0, m.scrollTop + r.top - haut);
   }
   /** À appeler après chaque mise à jour du panneau (main.js, majMission). */
@@ -208,7 +211,7 @@ export function creerMiseEnPage() {
     // zone d'action nouvelle (cause d'alarme, liste d'inspection, alerte, bouton de l'étape : zone vérifiée, vanne,
     // signalement) : panneau déplié, zone montrée
     const extra = $('#m-extra').firstElementChild;
-    const cle = !extra ? '' : /^m-(zone|vanne|signaler)\b/.test(extra.id) ? `#${extra.id}`
+    const cle = !extra ? '' : /^m-(zone|vanne|signaler|corriger|cadenas|purger|retirer)\b/.test(extra.id) ? `#${extra.id}`
       : /\b(diag|insp-liste|alerte)\b/.test(extra.className) ? extra.className : '';
     // question de la cause d'alarme : en paysage sur téléphone, le panneau descend alors sur la console (sim.css)
     m.classList.toggle('action', /\bdiag\b/.test(cle));
@@ -223,7 +226,7 @@ export function creerMiseEnPage() {
     // l'action est en tête du panneau : si l'étape en cours n'y tient plus avec elle, son rappel se met sous le titre
     descendre();
     m.classList.remove('rappel');
-    m.classList.toggle('rappel', !!cle && (/\b(diag|insp-liste|alerte)\b/.test(cle) || (!!enCours && enCours.offsetTop + enCours.offsetHeight > m.clientHeight - 30)));
+    m.classList.toggle('rappel', !!cle && (/\b(diag|insp-liste|alerte)\b/.test(cle) || (!!enCours && enCours.offsetTop + enCours.offsetHeight > m.clientHeight - pied() - 30)));
     extraVu = cle; etapeVue = partie.etape;
   }
 

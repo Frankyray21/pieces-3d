@@ -37,7 +37,7 @@ import { consoleSTM } from './console-stm.js';
 import { BoyauSouple, tubeFixe, retirerDans, obstacleBoite, obstacleCanal, obstacleRelief, obstacleBoyau, obstacleCapsules } from './boyau-souple.js';
 import { gainer, gainerModele } from './gaine.js';
 import { debitDe, pressionDe } from './pression-eau.js';
-import { creerPersonnage, equipeAttendue, allure, premierPas } from './personnage.js';
+import { creerPersonnage, equipeAttendue, allure, angleRamene, premierPas } from './personnage.js';
 import { porteCloture } from './porte-cloture.js';
 import { creerEnceinte } from './enceinte.js';
 import { creerRetourEau } from './retour-eau.js';
@@ -445,7 +445,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     _pe.copy(_q).addScaledVector(_t, 0.07); // bout de l'embout serti : départ du boyau
     _g.copy(GUIDE_EAU).applyMatrix4(mMat).applyMatrix4(machine.matrix);
     _ax.set(1, 0, 0).transformDirection(mMat).transformDirection(machine.matrix); // vers l'avant, le long du mât
-    const derriere = _dr.subVectors(_pe, _g).dot(_ax) < 0 ? 1 : 0; // émerillon derrière le guide : boyau droit
+    // émerillon derrière le guide : boyau droit (en 25 cm de course : d'un coup, toute la hose sautait de 24 cm)
+    const derriere = 1 - lisse(_dr.subVectors(_pe, _g).dot(_ax) / 0.25);
     const w = Math.max(enleve, derriere);
     eauBoyau.droit = w;
     _gi.lerpVectors(_g, _pe, w);
@@ -558,7 +559,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // elles prennent la place des formes simples. Vraies couleurs du catalogue, éclairées par la scène (pas de lumière
   // ajoutée). Cliquets de l'overshot rognés au diamètre de l'alésage des tiges (ils sont dessinés plus larges dans le
   // catalogue, comme le note tete-carottier.js) : ils ne traversent pas la tige quand il y descend.
-  const catalogue = { tetes: null, ov: null, replie: [false, false] };
+  const catalogue = { tetes: null, ov: null, replie: [0, 0] };
   const tache = (f) => new Promise((ok) => {
     const lancer = () => { try { ok(f()); } catch (err) { ok(null); console.warn('Pièces du catalogue (tube intérieur) :', err); } };
     if (typeof requestIdleCallback === 'function') requestIdleCallback(lancer, { timeout: 3000 }); else setTimeout(lancer, 200);
@@ -627,14 +628,16 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     overshot.add(C.overshot.groupe);
     catalogue.tetes = C.tetes;
     catalogue.ov = C.overshot;
-    catalogue.replie = [false, false];
+    catalogue.replie = [0, 0];
   }
   /** Tête du catalogue du tube i : lance tirée et verrous repliés (tenue par l'overshot), ou verrous ouverts. */
   function poserTete(i, replie) {
     if (!catalogue.tetes || catalogue.replie[i] === replie) return;
     catalogue.replie[i] = replie;
-    catalogue.tetes[i].poser(replie ? { replie: 1 } : {});
+    catalogue.tetes[i].poser({ replie });
   }
+  /** Part des verrous repliés (0 → 1) : ils se replient et se rouvrent en un quart de seconde, pas d'un coup (valeur d'aspect). */
+  const verrousReplies = (T) => (e.etape === 4 ? Math.max(0, Math.min(1, (T - RC.acc) / 0.25, (RC.man - T) / 0.25)) : 0);
   // Repères le long de l'axe des tiges (x du repère du mât) : collet, câble posé sur le col du diabolo, overshot pendu
   // au bout du câble devant le diabolo, lance du tube quand l'overshot arrive au diabolo.
   const X_COLLET = ROD.x0 + COLLET.distanceTo(a0);
@@ -974,8 +977,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // attend sur la table (celui qui a été vidé au cycle précédent)
     tubeVide.visible = false;
     // tête du tube plein tenue par l'overshot : lance tirée, verrous repliés ; sinon (et tube vide) verrous ouverts
-    poserTete(0, e.etape === 4 && T >= RC.acc && T < RC.man);
-    poserTete(1, false);
+    poserTete(0, verrousReplies(T));
+    poserTete(1, 0);
     if (e.etape !== 4) {
       tubePlein.visible = true;
       recupVu.tube = tubePlein;
@@ -1622,7 +1625,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     if (t < RC.prise) { // lâche le tube plein, va devant le tube vide couché sur la caisse (le long du coffre)
       k = lisse((t - RC.pose - 0.9) / (RC.prise - RC.pose - 1.2)); // pas chassés, sans se presser
       vidage.placeBascule(4, Z_PRES, 1, _plT); vidage.placeBascule(-1, Z_PRES, 1, _plT2);
-      p.lerpVectors(_plT.p, _plT2.p, k); out.cap = -Math.PI; out.d = d + kPT * pT.w * k;
+      // (il se tourne en même temps vers la place du tube vide : 10° d'un coup à la prise, les pieds et les mains sautaient)
+      p.lerpVectors(_plT.p, _plT2.p, k); out.cap = _plT.cap + angleRamene(_plT2.cap - _plT.cap) * k; out.d = d + kPT * pT.w * k;
       return out;
     }
     d += kPT * pT.w;
@@ -3584,7 +3588,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     [AJ.r1 + DR, 'Mandrin ouvert, serre-tiges fermé : la tête recule de 1 808 mm le long de la rod swivel.'],
     [POMPE[0], 'Mandrin refermé sur la rod swivel : c\'est la tige qui fore les 3 m suivants.'],
     [POMPE[1], 'Eau ouverte : elle pousse le tube vide jusqu\'au fond (pumping in).'],
-    [LEV2[0] - 0.2, 'Le tube se pose : coup de pression d\'eau, puis elle retombe quand la bille passe la bague indicatrice ; les verrous (latches) s\'ouvrent.'],
+    [LEV2[0] - 0.2, 'Le tube se pose : coup de pression d\'eau, puis elle retombe quand la bille passe la bague indicatrice ; les verrous (latches) sortent et tiennent le tube.'],
     [D.ajout + 1, 'Tube verrouillé : serre-tiges ouvert, la tête redescend les tiges (rods) et la couronne (bit) revient au fond.'],
   ];
   // Porte et enceinte (enceinte.js) : phase de l'aide-foreur → ligne « en ce moment »
@@ -3595,9 +3599,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     verrou: 'Il ferme la porte et pousse le verrou dans le boîtier d\'interverrouillage (interlock).',
     vert: 'Voyant vert : porte fermée et verrouillée, personne dans l\'enceinte.',
     dehors: 'Voyant vert : porte fermée et verrouillée, personne dans l\'enceinte.',
-    deverrouille: 'Tout est arrêté : l\'aide-foreur tire le verrou de la porte (voyant rouge) et l\'ouvre.',
-    rouge: 'Tout est arrêté : l\'aide-foreur tire le verrou de la porte (voyant rouge) et l\'ouvre.',
-    ouvre: 'Tout est arrêté : l\'aide-foreur tire le verrou de la porte (voyant rouge) et l\'ouvre.',
+    deverrouille: 'Tout est arrêté : l\'aide-foreur tire le verrou, puis ouvre la porte.',
+    rouge: 'Tout est arrêté : l\'aide-foreur tire le verrou, puis ouvre la porte.',
+    ouvre: 'Tout est arrêté : l\'aide-foreur tire le verrou, puis ouvre la porte.',
   };
   const ENTRE = { e1: 'Il entre dans l\'enceinte pour dévisser la swivel.', e2: 'Il entre dans l\'enceinte pour décrocher l\'overshot et sortir le tube plein.' };
   const PHRASE = 'Sors de l\'enceinte et ferme la porte.';
@@ -3634,11 +3638,14 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   /** Consigne de sécurité en cours (bandeau de l'écran), ou null. */
   const C_VERT = 'Voyant vert : porte fermée et verrouillée, tout le monde est dehors. Le foreur peut actionner la fonction.';
   const C_ROUGE = 'Porte ouverte, voyant rouge : aucune fonction hydraulique ne marche (rotation, avance, treuil, mandrin, tête).';
+  // (porte qui se ferme ou s'ouvre, ou fermée sans son verrou : le bandeau disait encore « Porte ouverte » alors que le
+  // panneau disait « fermée » ; scripts/check-gestes.mjs compare la porte, le panneau et les textes à chaque instant)
+  const C_NON_VERROUILLEE = 'Porte pas verrouillée, voyant rouge : aucune fonction hydraulique ne marche (rotation, avance, treuil, mandrin, tête).';
   const CONSIGNES = {
     signe: 'Personne dans l\'enceinte quand une fonction hydraulique marche, sauf le travailleur qui actionne le dead man. Le foreur fait sortir l\'aide-foreur et attend que la porte soit fermée et verrouillée (voyant vert).',
-    sort: C_ROUGE, ferme: C_ROUGE, verrou: C_ROUGE, vert: C_VERT,
-    deverrouille: 'Avant d\'entrer dans l\'enceinte, tout est arrêté. Verrou tiré, voyant rouge : plus aucune fonction hydraulique ne peut marcher.',
-    rouge: C_ROUGE, ouvre: C_ROUGE, entre: C_ROUGE,
+    sort: C_ROUGE, ferme: C_NON_VERROUILLEE, verrou: C_NON_VERROUILLEE, vert: C_VERT,
+    deverrouille: 'Avant d\'entrer dans l\'enceinte, tout est arrêté. Dès que le verrou est tiré, le voyant passe au rouge : plus aucune fonction hydraulique ne peut marcher.',
+    rouge: C_NON_VERROUILLEE, ouvre: C_NON_VERROUILLEE, entre: C_ROUGE,
     dedans: 'L\'aide-foreur est dans l\'enceinte : porte ouverte, voyant rouge, aucune fonction hydraulique ne marche.',
   };
   // Consignes courtes de la manutention du tube intérieur (poids : « un tube plein pèse plus de 100 lb, surtout avec

@@ -40,7 +40,9 @@ export const P246 = (api, opts = {}) => {
   { const g = vanne(0.022, { corps: 'brass', levier: 'zinc' }); g.position.set(-1.153, 1.293, 0.414); g.rotation.y = PI / 2; pt(27, g, [0.35, -0.15, 0.2]); }
 
   // ---------------------------------------------------------------- pompes
-  pt(3, pompe90(e), [0, 0, -0.3]); pt(5, pompe60(e), [0, 0, -0.62]); pt(14, rond([X, Y, -0.627], [0, 0, 1], [[0.048, -0.0015], [0.0515, -0.0015], [0.0515, 0.0015], [0.048, 0.0015], [0.048, -0.0015]], 'rubber', 40), [0, 0, -0.46], { cache: true });
+  // bossages usinés de la pompe de 90 cm3 : rejoignent la fonte derrière la face du raccord (distances relevées par outils/preuve-bouts.mjs)
+  const embase = (p, d, r, l) => rond(p, d, [[0, -l], [r, -l], [r, 0.0008], [0, 0.0008]], 'blackCast', r > 0.012 ? 20 : 12);
+  pt(3, G(pompe90(e), embase([X + 0.103, 1.505, -0.45], [1, 0, 0], 0.017, 0.013), embase([-1.777, 1.419, -0.455], [-1, 0, 0], 0.0085, 0.007), embase([-1.777, 1.591, -0.455], [-1, 0, 0], 0.0085, 0.007), embase([-1.655, 1.413, -0.585], BAS, 0.0135, 0.010)), [0, 0, -0.3]); pt(5, pompe60(e), [0, 0, -0.62]); pt(14, rond([X, Y, -0.627], [0, 0, 1], [[0.048, -0.0015], [0.0515, -0.0015], [0.0515, 0.0015], [0.048, 0.0015], [0.048, -0.0015]], 'rubber', 40), [0, 0, -0.46], { cache: true });
   pile(84, [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => [[X + a * 0.081, Y + b * 0.078, -0.349], [0, 0, -1]]), 0.019, 0.05, [89, 93], [0, 0, -0.12]);
   pile(81, [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => [[X + a * 0.093, Y + b * 0.022, -0.643], [0, 0, -1]]), 0.0127, 0.0445, [92], [0, 0, -0.42]);
   // brides de 1 po code 62 : pompe de translation (2), collecteur (4) ; bride de 2 po et de 1 po code 61 de la pompe de service
@@ -49,7 +51,7 @@ export const P246 = (api, opts = {}) => {
   br.forEach(([o, u, nom, ecl], i) => { const f = i < 2 ? bride(o.p, o.d, u, 0.019, 0.0111) : bride(o.p, o.d, u, 0.0165, 0.0095, { e1: 0.022, e2: 0.0118 }); pt(74, f.o, ecl, { noLabel: i > 0 }); q[nom] = f.q; });
   pt(15, aspiration(e), [0.3, 0, -0.62]); pt(73, bride(ASP.p, ASP.d, UP, 0.032, 0.0127, { e1: 0.0389, e2: 0.0214, h: 0.024 }).o, [0.2, 0, -0.62]); q.aspiration = prise(FASP.p, FASP.d);
   fit(68, droit(plus(REF.p, REF.d, 0.012), REF.d, 12), 'pompe60_P', [-0.25, 0, -0.62]); pt(72, bride(REF.p, REF.d, UP, 0.0185, 0.0095, { e1: 0.0262, e2: 0.0131, h: 0.016 }).o, [-0.14, 0, -0.62]);
-  fit(57, coudeP([-1.60, 1.637, -0.82], UP, [-0.3, 0, -1], 16), 'pompe60_drain', [0, 0.14, -0.62]); fit(57, coudeP([PG.hS[0], PG.hS[1], PG.hS[2]], BAS, [0.4, 0, 1], 16), 'pompeEng_S', [0.2, -0.1, 0], { noLabel: true });
+  fit(57, coudeP([-1.60, 1.637, -0.82], UP, [-1, 0, 0], 16), 'pompe60_drain', [0, 0.14, -0.62]); fit(57, coudeP([PG.hS[0], PG.hS[1], PG.hS[2]], BAS, [0.4, 0, 1], 16), 'pompeEng_S', [0.2, -0.1, 0], { noLabel: true });
   fit(56, coudeP([-1.60, 1.413, -0.585], BAS, [0.3, 0, -1], 12), 'pompe90_drainBas', [0, -0.12, -0.3]);
   fit(58, coudeP([X + 0.103, 1.505, -0.45], [1, 0, 0], BAS, 20), 'pompe90_gavage', [0.14, 0, -0.3]);
   fit(67, droit([-1.517, 1.609, -0.485], UP, 16), 'pompe90_drain', [0, 0.14, -0.3]); pt(71, plein6([X + 0.045, 1.598, -0.40], UP, 0.027, 0.011, 'zinc'), [0.04, 0.14, -0.3]);

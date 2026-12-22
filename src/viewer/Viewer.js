@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
-import { applyState, CRAIE, PHOTO, STUDIO_PROCHE, surfaceTexture, preparerBois, sectionPlane, edgeMaterial, setEdgeColor } from './materials.js';
+import { applyState, CRAIE, PHOTO, STUDIO_PROCHE, STUDIO_SOL, surfaceTexture, preparerBois, sectionPlane, edgeMaterial, setEdgeColor } from './materials.js';
 import { preparerRouille } from './usure.js';
 import { featureEdges } from './shapes.js';
 import { disposeObject } from './assembly.js';
@@ -48,6 +48,9 @@ vec3 CustomToneMapping( vec3 color ) {
   float x = min( color.r, min( color.g, color.b ) );
   color -= ${PIED.toFixed(2)} * ( x < 0.08 ? x - 6.25 * x * x : 0.04 );
   float peak = max( color.r, max( color.g, color.b ) );
+  // Jaune à l'ombre : ocre, comme sur une photo, et non olive (le vert faiblit un peu plus vite que le rouge).
+  float jaune = smoothstep( 0.45, 0.62, color.g / max( color.r, 1e-4 ) ) * ( 1.0 - smoothstep( 0.9, 1.02, color.g / max( color.r, 1e-4 ) ) ) * smoothstep( 0.35, 0.85, 1.0 - color.b / max( color.g, 1e-4 ) );
+  color.g *= 1.0 - 0.14 * jaune * ( 1.0 - smoothstep( 0.1, 0.55, peak ) );
   if ( peak < 0.6 ) return color;
   float newPeak = 1.0 - 0.16 / ( peak - 0.2 );
   color *= newPeak / peak;
@@ -57,23 +60,29 @@ const TONE = { doux: [THREE.CustomToneMapping, 'CustomToneMapping'], neutral: [T
 
 // Studio : luminance du dôme (zénith, horizon, sol), courbe du dégradé
 // zénith-horizon et boîtes à lumière [largeur, hauteur, intensité, azimut,
-// élévation, teinte]. Murs gris clair, sol sombre et grandes boîtes lumineuses,
-// comme un studio photo : flancs lisibles, métaux clairs, reflets nets. Les faces
-// verticales vues d'en haut reflètent le bas du studio : deux réflecteurs au
-// sol, sur les côtés, y dessinent un reflet (peintures noires lisibles).
+// élévation, teinte, douce]. Murs gris foncé et deux rampes au plafond : une
+// grande boîte blanche se reflétait dans une tôle peinte en un nuage pâle, ou
+// en un aplat saumon ; une rampe y laisse une bande au bord franc et la couleur
+// reste entière tout autour. Deux suffisent : au-delà, les traits se croisent
+// sur un tube et font des coups de pinceau. Tout le reste est doux (la lumière
+// meurt au bord du panneau) : aucun rectangle collé sur un toit, aucun reflet
+// coupé net sous un tube. Les faces debout, vues d'en haut, reflètent le sol :
+// deux réflecteurs sur les côtés, une nappe de lumière devant.
+const CHAUD = [1, 0.97, 0.93], FROID = [0.93, 0.96, 1];
 const STUDIO = {
-  dome: [0.42, 0.26, 0.12],
+  dome: [0.22, 0.14, 0.11],
   curve: 1.6,
   boxes: [
-    [16, 10, 2.0, 0, 88], // zénithale
-    [7, 9, 8, KEY_AZEL[0], 42, [1, 0.97, 0.93]], // clé, haute à gauche de l'œil
-    [6, 6, 0.9, FILL_AZEL[0], 12, [0.93, 0.96, 1]], // débouchage
-    [12, 4, 0.25, 180, 30], // fond haut : léger reflet sur les dessus vernis
+    [14, 2.6, 8.5, KEY_AZEL[0], 44, CHAUD], // rampe principale, côté clé
+    [14, 0.9, 10, KEY_AZEL[0], 64, CHAUD], // seconde rampe, plus fine
+    [16, 5, 3.2, 0, 88, , true], // zénithale
+    [6, 8, 1.3, FILL_AZEL[0], 14, FROID, true], // débouchage
     [2.6, 15, 4.5, 150, 10], // contre-jour gauche
     [2.6, 15, 3.8, -145, 10], // contre-jour droite
-    [10, 4, 1.6, 85, -28], // réflecteur au sol, côté clé
-    [10, 4, 1.0, -85, -28], // réflecteur au sol, côté débouchage
-    [16, 2.2, 0.8, 0, -3], // bande basse frontale (renvoi du sol)
+    [14, 6, 0.6, 180, 28, , true], // mur du fond : reflet sur les dessus vernis
+    [11, 5, 2.2, 85, -28, , true], // réflecteur au sol, côté clé
+    [11, 5, 1.5, -85, -28, , true], // réflecteur au sol, côté débouchage
+    [16, 5, 1.1, 10, -17, , true], // sol éclairé devant la machine
   ],
 };
 
@@ -101,20 +110,19 @@ function studioEnvironment(renderer, cfg = STUDIO) {
   dome.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   scene.add(new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
   // Boîte à lumière : panneau lumineux, bord adouci par un halo (diffuseur).
-  for (const [w, h, k, az, el, tint = [1, 1, 1]] of cfg.boxes) {
+  for (const [w, h, k, az, el, tint = [1, 1, 1], douce] of cfg.boxes) {
     const g = new THREE.Group();
     const col2 = new THREE.Color(k * tint[0], k * tint[1], k * tint[2]);
     // Toile plus claire au centre (l'ampoule est derrière) : dans une tôle plane, le reflet se dégrade au lieu d'un aplat.
     const toile = new THREE.PlaneGeometry(w, h, 12, 12), q = toile.attributes.position, tc = [];
     for (let i = 0; i < q.count; i++) {
-      const u = (2 * q.getX(i)) / w, v = (2 * q.getY(i)) / h, f = 0.5 + 1.12 * (1 - u * u) * (1 - v * v);
+      const u = (2 * q.getX(i)) / w, v = (2 * q.getY(i)) / h, f = douce ? 1.9 * (1 - u * u) * (1 - v * v) : 0.5 + 1.12 * (1 - u * u) * (1 - v * v);
       tc.push(f, f, f);
     }
     toile.setAttribute('color', new THREE.Float32BufferAttribute(tc, 3));
     g.add(new THREE.Mesh(toile, new THREE.MeshBasicMaterial({ color: col2, vertexColors: true, side: THREE.DoubleSide })));
-    const halo = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.2, h * 1.12), new THREE.MeshBasicMaterial({ color: col2.clone().multiplyScalar(0.3), side: THREE.DoubleSide }));
-    halo.position.z = -0.05;
-    g.add(halo);
+    const halo = !douce && new THREE.Mesh(new THREE.PlaneGeometry(w * 1.2, h * 1.12), new THREE.MeshBasicMaterial({ color: col2.clone().multiplyScalar(0.3), side: THREE.DoubleSide }));
+    if (halo) { halo.position.z = -0.05; g.add(halo); }
     g.position.copy(azEl(az, el).multiplyScalar(19));
     g.lookAt(0, 0, 0);
     scene.add(g);
@@ -241,15 +249,15 @@ const COMPOSITE = {
       float ao = depth < 1.0 && c.a > 0.9 ? max(texture2D(tAO, vUv).r, 0.35) : 1.0;
       vec3 rgb = c.a > 0.0001 ? c.rgb / c.a : vec3(0.0);
       float creux = (1.0 - ao) * aoStrength;
-      // Crasse des angles rentrants (pied des soudures, tour des boulons, joints) : poussière et vieille graisse déposées par
-      // plaques, serrées au fond de l'angle, en grains épars plus loin ; jamais un dégradé régulier, qui ferait une ombre.
+      // Crasse des angles rentrants (pied des soudures, tour des boulons, joints) : poussière et vieille graisse, plus ou moins
+      // épaisse d'un endroit à l'autre (plaques de 10 à 40 cm). Rien de plus fin : sur un creux de quelques pixels, un grain se
+      // lisait comme un trait de plume en pointillé.
       vec4 pm = versMonde * vec4(vUv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
       vec3 pos = pm.xyz / pm.w;
       vec3 nf = abs(cross(dFdx(pos), dFdy(pos)));
       vec2 pq = nf.x > nf.y && nf.x > nf.z ? pos.zy : (nf.y > nf.z ? pos.xz : pos.xy);
-      float bl = textureLod(tBruit, pq * 2.3 + 0.17, 0.0).b, bf = texture2D(tBruit, pq * 11.0 + 0.43).a, bg = texture2D(tBruit, pq * 3.7).a;
-      float dep = smoothstep(0.13, 0.44, creux * (0.45 + 1.5 * bl) + (bf * 0.6 + bg * 0.4 - 0.5) * 0.35 * smoothstep(0.02, 0.2, creux)) * crasse;
-      rgb = mix(rgb, vec3(0.062, 0.053, 0.043), 0.8 * dep) * mix(vec3(1.0), vec3(0.42, 0.37, 0.32), creux * (1.0 - 0.6 * crasse));
+      float dep = smoothstep(0.08, 0.5, creux * (0.35 + 1.3 * textureLod(tBruit, pq * 2.3 + 0.17, 0.0).b)) * crasse;
+      rgb = mix(rgb, rgb * 0.3 + vec3(0.03, 0.0255, 0.02), dep) * mix(vec3(1.0), vec3(0.42, 0.37, 0.32), creux * (1.0 - 0.5 * crasse));
       rgb = TONE_FN(rgb);
       if (edgeStrength > 0.0 && depth < 1.0 && c.a > 0.9) {
         rgb = mix(rgb, edgeColor, silhouette(depth) * edgeStrength);
@@ -387,10 +395,35 @@ export class Viewer {
 
     // Contexte WebGL perdu puis rendu par le navigateur (retour d'une autre application sur un téléphone, mémoire
     // graphique reprise). three recharge géométries et textures, mais pas les reflets du studio, dessinés par la carte
-    // graphique : sans eux les métaux restent noirs, et une vue immobile ne serait jamais redessinée.
-    renderer.domElement.addEventListener('webglcontextrestored', () => this.setStudio(this._studio));
+    // graphique : sans eux les métaux restent noirs, et une vue immobile ne serait jamais redessinée. S'il ne revient pas,
+    // un avis le dit : il ne restait que les numéros des repères sur un fond vide.
+    this._perte = null;
+    renderer.domElement.addEventListener('webglcontextlost', () => this._attendreRetour());
+    renderer.domElement.addEventListener('webglcontextrestored', () => { this._finPerte(); this.setStudio(this._studio); });
 
     renderer.setAnimationLoop((time) => this._tick(time));
+  }
+
+  /** Contexte perdu : 4 s pour revenir, page visible ; ensuite, l'avis et son bouton « Recharger ». */
+  _attendreRetour() {
+    this._finPerte();
+    const verifier = () => {
+      if (document.hidden) { this._perte = { minuterie: setTimeout(verifier, 2000) }; return; }
+      const avis = document.createElement('div');
+      avis.className = 'vue-perdue';
+      avis.setAttribute('role', 'alert');
+      avis.innerHTML = '<p>L’image 3D ne revient pas.</p><button type="button" class="btn primary">Recharger</button>';
+      avis.querySelector('button').addEventListener('click', () => location.reload());
+      this.container.append(avis);
+      this._perte = { avis };
+    };
+    this._perte = { minuterie: setTimeout(verifier, 4000) };
+  }
+
+  _finPerte() {
+    clearTimeout(this._perte?.minuterie);
+    this._perte?.avis?.remove();
+    this._perte = null;
   }
 
   // ---------------------------------------------------------------- modèle
@@ -769,6 +802,7 @@ export class Viewer {
     const rad = Math.max(0.3, size.length() / 2);
     this._rig = { c: c.clone(), rad };
     STUDIO_PROCHE.value.set(c.x, c.y, c.z, rad * STUDIO_DIST);
+    STUDIO_SOL.value = Math.max(0.2, size.y / 2 / (rad * STUDIO_DIST)); // (objet plat : le sol n'est pas collé sous lui, son chrome y perdrait tout reflet)
     this.key.intensity = KEY_LUX * Math.pow(rad * KEY_DIST, this.key.decay);
     const vd = this.model.view.dir || [1, 0.65, 1.1];
     this._placeLights(THREE.MathUtils.radToDeg(Math.atan2(vd[2], vd[0])));
@@ -1680,7 +1714,7 @@ export class Viewer {
       const u = p.quad.material.uniforms;
       u.toneMappingExposure.value = r.toneMappingExposure;
       u.aoStrength.value = useAO ? 0.85 : 0;
-      u.crasse.value = useAO ? 1 : 0;
+      u.crasse.value = useAO ? 0.65 * THREE.MathUtils.smoothstep(this._rig?.rad ?? 1, 0.4, 2.5) : 0; // machine : oui ; clé, outil : à peine
       u.versMonde.value.copy(this.camera.matrixWorld).multiply(this.camera.projectionMatrixInverse);
       u.edgeStrength.value = this.edgesVisible ? 0.85 : 0;
       u.cameraNear.value = this.camera.near;
@@ -1852,7 +1886,9 @@ export class Viewer {
     this.overlay.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
     this.scene.environment?.dispose();
     this.renderer.dispose();
+    this._attendreRetour = () => {}; // contexte rendu exprès, juste après : rien à attendre
     this.renderer.forceContextLoss(); // rend le contexte WebGL tout de suite (le navigateur en limite le nombre)
+    this._finPerte();
     this.container.innerHTML = '';
   }
 }

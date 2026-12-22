@@ -12,7 +12,7 @@ import { L, H, T, CADRAN, TAMBOUR, FIOLE, MOLETTE, PENTES, graduation, bulle, pl
 import { outil as matiere, avecPatine, preparer } from '../../models/patine-outils.js';
 import { grain as surface } from '../_racks/grain.js';
 import { withFinish } from '../../viewer/materials.js';
-import { creaseNormals } from '../../viewer/shapes.js';
+import { creaseNormals, facesPlanes } from '../../viewer/shapes.js';
 
 const MM = 0.001, RAD = Math.PI / 180, ZF = T / 2;
 const P = (x, y, z) => [x * MM, y * MM, z * MM];
@@ -226,12 +226,12 @@ function contourTrou() {
   const coins = conges([[xb - 14, TROU.y0], [cx, haut(cx)], [TROU.x0, haut(TROU.x0), TROU.coin[0]], [TROU.x0, TROU.y0, TROU.coin[1]]]).slice(2);
   return [...raccord, ...arc(cx, cy, r, suite - 360, a, 34), ...coins];
 }
-/** Extrusion à arêtes arrondies (b, mm), centrée sur l'épaisseur e. */
-function plein(pts, e, m, { trous = [], b = 0, n = 3 } = {}) {
+/** Extrusion à arêtes arrondies (b, mm), centrée sur l'épaisseur e ; plus : autres contours de la même pièce. */
+function plein(pts, e, m, { trous = [], plus = [], b = 0, n = 3 } = {}) {
   const f = (l) => l.map(([x, y]) => new THREE.Vector2(x * MM, y * MM));
   const s = new THREE.Shape(f(pts));
   for (const t of trous) s.holes.push(new THREE.Path(f(t)));
-  const g = new THREE.ExtrudeGeometry(s, { depth: (e - 2 * b) * MM, bevelEnabled: b > 0, bevelSize: b * MM, bevelThickness: b * MM, bevelOffset: -b * MM, bevelSegments: n, curveSegments: 1 });
+  const g = facesPlanes(new THREE.ExtrudeGeometry([s, ...plus.map((l) => new THREE.Shape(f(l)))], { depth: (e - 2 * b) * MM, bevelEnabled: b > 0, bevelSize: b * MM, bevelThickness: b * MM, bevelOffset: -b * MM, bevelSegments: n, curveSegments: 1 }));
   g.translate(0, 0, (-(e - 2 * b) / 2) * MM);
   return new THREE.Mesh(creaseNormals(g, 0.62), m);
 }
@@ -314,9 +314,12 @@ const GRAINS = (() => {
 /** 1 : boîtier d'ABS, percé de part en part au tambour (P03 : on voit les tiges au travers) et au trou de main ; coins des règles. */
 function boitier(S) {
   const e = REGLE.ep, g = S.group(), m = abs(), j = 0.05, [a0, a1] = REGLE.base, [, b1] = REGLE.bout;
-  // D'une seule pièce avec les coins qui ferment les règles : le logement de chaque règle est creusé dans le contour.
-  const contour = conges([[0, 0, 1.2], [a0 - j, 0], [a0 - j, e], [a1 + j, e], [a1 + j, 0], [L, 0, 2.2], [L, 70.5, 23], [151, 98.2, 7], [139, H, 5], [0, H, 6], [0, b1 + 0.1], [e, b1 + 0.1], [e, a0 - j], [0, a0 - j]]);
-  g.add(plein(contour, T, m, { b: 0.8, trous: [arc(CADRAN.x, CADRAN.y, TAMBOUR.rExt + 0.4, 0, 355, 71).reverse(), contourTrou().reverse()] }));
+  // D'une seule pièce avec les coins qui ferment les règles : le logement de chaque règle est creusé dans le contour. Le coin
+  // du côté du cadran, entre les deux règles, ne touche le corps que par sa pointe : il a son contour (dans un même tracé,
+  // les arêtes arrondies s'y croisaient et la face se repliait).
+  const contour = conges([[e, e], [a1 + j, e], [a1 + j, 0], [L, 0, 2.2], [L, 70.5, 23], [151, 98.2, 7], [139, H, 5], [0, H, 6], [0, b1 + 0.1], [e, b1 + 0.1]]);
+  const coin = conges([[0, 0, 1.2], [a0 - j, 0], [a0 - j, a0 - j], [0, a0 - j]]);
+  g.add(plein(contour, T, m, { b: 0.8, plus: [coin], trous: [arc(CADRAN.x, CADRAN.y, TAMBOUR.rExt + 0.4, 0, 355, 71).reverse(), contourTrou().reverse()] }));
   // Coin du côté du cadran : les trois filets des règles s'y rejoignent d'équerre (P01), à fleur du plastique.
   for (const s of [-1, 1]) for (const v of REGLE.rainures) {
     const z = s * (ZF + 0.005);
@@ -383,8 +386,8 @@ function fiole(S) {
   g.add(tube);
   for (const s of [-1, 1]) {
     for (const x of f.traits) g.add(S.torus(r * MM, 0.2 * MM, trait(), { axis: 'x', pos: P(s * x, 0, 0) }));
-    // Embout : lèvre sur le verre, corps, fond un peu plus étroit vers la bague.
-    const e = S.lathe([[r + 0.05, x0 + 1.5], [r + 0.05, x0], [d - 0.5, x0], [d, x0 + 0.5], [d, x1 - 4.2], [d - 0.35, x1 - 3.9], [d - 0.35, x1], [0, x1]].map(([a, b]) => [a * MM, b * MM]), absLisse(), { axis: s > 0 ? 'x' : '-x', seg: 48 });
+    // Embout : fond du logement (vu à travers le liquide), lèvre sur le verre, corps, fond un peu plus étroit vers la bague.
+    const e = S.lathe([[0, x0 + 1.5], [r + 0.05, x0 + 1.5], [r + 0.05, x0], [d - 0.5, x0], [d, x0 + 0.5], [d, x1 - 4.2], [d - 0.35, x1 - 3.9], [d - 0.35, x1], [0, x1]].map(([a, b]) => [a * MM, b * MM]), absLisse(), { axis: s > 0 ? 'x' : '-x', seg: 48 });
     g.add(e);
   }
   const b = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 18), air());
@@ -395,6 +398,7 @@ function fiole(S) {
   b.add(bord);
   g.add(b, poussiere(GRAINS.fiole));
   g.userData.bulle = b;
+  g.userData.hasInterior = true;
   placerBulle(b, bulle([0, 1, 0], 0));
   return g;
 }

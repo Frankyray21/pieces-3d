@@ -19,7 +19,7 @@ export function courroie(z1, r1, z2, r2, n = 4, seg = 40) {
   for (let i = n - 1; i >= 0; i--) { const c = (i - (n - 1) / 2) * PAS; sec.push([c + 0.0072, -0.0015], [c + 0.0045, -0.0125], [c - 0.0045, -0.0125], [c - 0.0072, -0.0015]); }
   sec.push([-w / 2, -0.0015]);
   const pos = [], q = (p, s) => [s[0], p[1] + p[3] * s[1], p[0] + p[2] * s[1]];
-  for (let i = 0; i < pts.length; i++) { const a = pts[i], c = pts[(i + 1) % pts.length]; for (let j = 0; j < sec.length; j++) { const s = sec[j], t = sec[(j + 1) % sec.length], A = q(a, s), B = q(a, t), C = q(c, t), D = q(c, s); pos.push(...A, ...C, ...B, ...A, ...D, ...C); } }
+  for (let i = 0; i < pts.length; i++) { const a = pts[i], c = pts[(i + 1) % pts.length]; for (let j = 0; j < sec.length; j++) { const s = sec[j], t = sec[(j + 1) % sec.length], A = q(a, s), B = q(a, t), C = q(c, t), D = q(c, s); pos.push(...A, ...B, ...C, ...A, ...C, ...D); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
   // peau extérieure lissée le long du brin
   return new THREE.Mesh(S.creaseNormals(g, 0.35), mat('rubber'));

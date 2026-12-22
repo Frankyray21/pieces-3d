@@ -1427,6 +1427,7 @@ src/data/vitrine.js, src/data/registre.js    secteurs de l'accueil ; unités ré
 src/main.js, src/ui/                        interface
 tools/extract_parts.py                      extraction des listes depuis le PDF
 tools/extract_sandvik.py                    extraction complète d'un manuel Sandvik
+tools/sandvik_titres.py                     noms français des assemblages d'un manuel Sandvik (table : sandvik_titres_fr.json)
 tools/extract_epiroc.py                     extraction du catalogue Epiroc (tableaux, pages)
 tools/extract_stm1500*.py                   listes du manuel STM-1500 (brouillon, nettoyage, liens)
 tools/blender_render.py                     rendu Cycles d'un .glb (scripts/export-glb.mjs)
@@ -1435,6 +1436,7 @@ scripts/export-porte.mjs                    porte 1801020 en maillages statiques
 scripts/export-cles-unreal.mjs              clés à tuyau et support à pipewrench en .glb pour Unreal (voir docs/cles-unreal.md)
 scripts/check-cles-mixtes.mjs               contrôle chiffré des clés mixtes (cotes publiées par grandeur)
 scripts/check-pompe-bean-420.mjs            contrôle chiffré de la pompe Bean 420 (cotes du manuel, fixation sur le tube à l'eau)
+scripts/check-equipements-simules.mjs       outil « Simuler » (R-55, surcompresseur) joué bouton par bouton, à la main et en démonstration
 tools/pompe_bean_420_fiche.mjs              fiche de la pompe Bean 420 (listes, notes) → public/equipment/pompe-bean-420/data.json
 tools/cle_mixte_polyhaven_mesh.mjs          clé mixte de Poly Haven (glTF) → src/models/cles-mixtes/mesh.js
 tools/blender_fbx.py                        conversion du .glb animé en FBX pour Unreal Engine
@@ -1443,7 +1445,7 @@ tools/ocr_pages.py, tools/ocr_bulles.py     OCR des planches (texte, bulles de r
 tools/atelier_review.py                     planches de relecture des textes lus
 tools/build_atelier.py                      bulles, donnees, entretien, consignes, schemas et systemes (.json)
 tools/atelier/ocr/<id>.jsonl.gz             résultats de l'OCR
-tools/atelier/<id>.json                     relecture : texte exact, traduction, couples, valeurs
+tools/atelier/<id>.json                     relecture : texte exact, traduction, cadre, couples, valeurs ; « entretien » : ce qu'une autre fiche dit d'un point
 tools/atelier/bulles_relues.json            relecture des bulles des dessins, là où l'OCR a pris un chiffre pour un autre
 ```
 

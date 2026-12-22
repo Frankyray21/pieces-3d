@@ -3,7 +3,7 @@
 import { PO, torique } from '../outils.js';
 import { F, ecr6, cube, S, G, T, V, bague, disque, tourne, cylE, tuyau, pr, droit, coude90, bouchon, graisseur, cartouche, orifice, arcs, geoVis, poses, M, tz, tole, bloc } from './commun.js';
 
-const R = M.rouge;
+const R = M.fut;
 /** Œil plat : contour arrondi autour de (x, 0), raccordé à une base en x1 de demi-hauteur h1. */
 const oeil = (x, r, x1, h1, z0, z1, al, m = R) => {
   const s = Math.sign(x1 - x), a = arcs(0, 0, r, 90, 270, 20).map(([u, v]) => [x + u * s, v]);

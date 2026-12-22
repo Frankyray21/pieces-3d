@@ -38,6 +38,7 @@ import { creerEffets } from './effets.js';
 import { SCENARIOS, IDS, TOUS_POINTS, pointsDe, pointsADefaut, PANNES, creerPartie } from './scenarios.js';
 import { creerDefauts, detacherEcrous, A_VOIR, VERDICT } from './inspection-defauts.js';
 import { creerZone, tirerCote, repondreZone, COTES, FICHES_ZONE, REPONSES_ZONE, PLACES_ZONE, MESSAGES_ZONE } from './inspection-zone.js';
+import { nouvellePanne, intervenir, tenirVerrou, BOUTONS, MESSAGES } from './intervention.js';
 import * as progres from './progres.js';
 import { htmlBilan, htmlHistorique, listeFautes, mmss, texteDebut } from './bilan.js';
 import { repeindre } from './peinture.js';
@@ -433,7 +434,7 @@ async function demarrer() {
     zoneLibre: 0,
     def: null,
     insp: { faits: 0, rendu: false, decisions: {}, defauts: new Set() },
-    panne: { declenchee: false, corrigee: false, def: null, t: 0 },
+    panne: nouvellePanne(),
     intrusion: { declenchee: false, presente: false, arret: false, degagee: false, t0: 0, t: 0 },
     surEtape: () => { sons.evt('reussi'); majMission(true); },
     surFaute: (f) => { sons.evt('faute'); toast(`⚠ ${t(f.t)}`, 'danger'); majMission(true); },
@@ -453,8 +454,9 @@ async function demarrer() {
   });
 
   /** Lance un scénario. panne : n° d'alarme imposé par le formateur (scénario « alarme » ; sinon tirée au hasard). */
-  /** panne : alarme imposée ; cote : où l'aide est sur le trajet ('devant', 'derriere', null), sinon tiré au hasard. */
-  function lancer(id, { panne = null, cote } = {}) {
+  /** panne : alarme imposée ; meme : alarme à redonner (reprise à une étape) ; cote : où l'aide est sur le trajet
+   *  ('devant', 'derriere', null), sinon tiré au hasard. */
+  function lancer(id, { panne = null, meme = null, cote } = {}) {
     // un scénario repart du poste : l'opérateur qui marchait revient à la télécommande (placerTravailleurs)
     if (versPistolet) { versPistolet = null; t1SuitCamera = false; }   // le foreur qui allait au pistolet revient au poste (placerTravailleurs)
     sortirMarche(vueCourante, true);
@@ -472,9 +474,10 @@ async function demarrer() {
     ctx.zoneLibre = 0;
     ctx.zone = PLACES_ZONE[id] ? creerZone(T2 ? (cote === undefined ? tirerCote() : cote) : null) : null;
     ctx.insp = { faits: 0, rendu: false, decisions: {}, defauts: new Set() };
-    ctx.panne = { declenchee: false, corrigee: false, def: null, t: 6 + Math.random() * 8, impose: panne, erreurs: 0, faux: new Set() };
+    ctx.panne = { ...nouvellePanne(), t: 6 + Math.random() * 8, impose: panne };
     compMain = eris.s.compresseur;
     ctx.intrusion = { declenchee: false, presente: false, arret: false, degagee: false, t0: 0, t: 6 + Math.random() * 8, fin: 0 };
+    ctx.panne.meme = meme;
     if (def?.preset) eris.s.preset = def.preset;
     // eau, abaissement et rotation laissés par le trou précédent (scenarios.js, reglages)
     if (def?.reglages) Object.assign(eris.s, def.reglages);
@@ -497,6 +500,9 @@ async function demarrer() {
       def.swingCible = swingDeg * DEG;
     }
     if (['forage', 'fin-marteau', 'fore', 'forage-en-cours', 'train-range'].includes(depart)) poseForage(depart, def?.tiges ?? 1);
+    // roche fracturée atteinte après quelques secondes de forage, à toute vitesse d'essai (de 4 à 7 s à ×10) ; 70 cm au
+    // plus : il reste de la course pour reprendre après le nettoyage
+    if (def?.fracture) train.fracturer(Math.min(0.7, train.E.vitesse * (0.04 + Math.random() * 0.03)));
     // console : état laissé par l'étape précédente de la procédure
     if (depart === 'fin-marteau') Object.assign(eris.s, { mode: 'drill', manual: true });
     // trou foré : état laissé par la p. 204, étapes 1-2 (méplats alignés, rotation arrêtée, trou rincé à l'air et à
@@ -558,7 +564,7 @@ async function demarrer() {
           let prec = null;
           try { prec = Number(sessionStorage.getItem('du-sim-alarme')) || null; } catch { /* stockage indisponible */ }
           const choix = PANNES.filter((x) => x.n !== prec);
-          P.def = PANNES.find((x) => x.n === P.impose) || choix[Math.floor(Math.random() * choix.length)];
+          P.def = P.meme || PANNES.find((x) => x.n === P.impose) || choix[Math.floor(Math.random() * choix.length)];
           try { sessionStorage.setItem('du-sim-alarme', String(P.def.n)); } catch { /* stockage indisponible */ }
           P.declenchee = true;
           eris.alarme(P.def.n);
@@ -572,6 +578,8 @@ async function demarrer() {
         partie.evenement({ type: 'reset-tot' });
         eris.alarme(P.def.n);
       }
+      // foreuse cadenassée (intervention.js) : un démarrage est annulé, avec son message sur la console
+      if (tenirVerrou(ctx)) { eris.s.message = null; toast(t(MESSAGES.verrou[0]), MESSAGES.verrou[1]); }
     }
     if (def.intrusion) {
       // T2 arrive de l'arrière de la foreuse et marche vers le mât. Il est dans la zone de danger à moins de 2,6 m
@@ -581,12 +589,12 @@ async function demarrer() {
       const dAxe = () => (T2 ? Math.hypot(T2.position.x - axeMonde().x, T2.position.z - axeMonde().z) : 9);
       // le compte à rebours court tant que la machine est en marche (pompe hydraulique, arrêt d'urgence relâché,
       // aucune alarme), percussion ou non : la percussion s'arrête d'elle-même en fin de course (Drill Lock), le
-      // travailleur doit venir quand même. Un arrêt d'urgence fait d'avance (faute « estop ») arrête la pompe : le
-      // travailleur vient une fois la machine remise en marche (Reset, pompe ; ligne neutre du panneau, reprise_attente),
-      // à toute profondeur
+      // travailleur doit venir quand même. Machine arrêtée avant qu'il ne vienne (arrêt d'urgence sans danger, faute
+      // « estop » ; console éteinte ; pompe coupée) : il vient une fois la machine remise en marche (ligne neutre du
+      // panneau, reprise_attente ou reprise_arret), à toute profondeur
       const enMarche = eris.s.pompe && !eris.s.estop && !eris.s.alarmes.length;
-      if (!I.declenchee && eris.s.estop && !I.tot) { I.tot = true; majMission(true); }
-      if (!I.declenchee && train.E.trou && (prof > 1.0 || I.tot) && enMarche) {
+      if (!I.declenchee && !enMarche && !I.coupe) { I.coupe = true; majMission(true); }
+      if (!I.declenchee && train.E.trou && (prof > 1.0 || I.coupe) && enMarche) {
         I.t -= dt;
         if (I.t <= 0) {
           if (!T2) {
@@ -665,19 +673,21 @@ async function demarrer() {
     if (!def?.inspection && !def?.vanneEau) return;
     const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
     const places = [];
-    // repère sous le panneau de mission, sous l'écran ERIS ou sous un bouton de la page (au téléphone, toucher ce repère
-    // ouvrait le menu) : masqué, pour que chaque repère affiché soit cliquable (la liste du panneau donne accès à tous)
+    // repère sous le panneau de mission, sous l'écran ERIS ou sous la barre du haut (au téléphone, toucher ce repère
+    // ouvrait le menu, ou ne faisait rien sous le titre) : masqué, pour que chaque repère affiché soit cliquable (la liste
+    // du panneau donne accès à tous)
     const cv = renderer.domElement.getBoundingClientRect();
-    const dessus = [...document.querySelectorAll('#mission, #ce-ecran-boite, #btn-console, #barre button, #barre a')].map((x) => x.getBoundingClientRect()).filter((r) => r.width);
+    const dessus = [...document.querySelectorAll('#mission, #ce-ecran-boite, #btn-console, #barre > *')].map((x) => x.getBoundingClientRect()).filter((r) => r.width);
     const ecart = matchMedia('(pointer: coarse)').matches ? 46 : 36; // repères de 34 px, 44 px sur écran tactile (sim.css)
+    const dansVue = (a, c) => a > 11 && a < w - 11 && c > 11 && c < h - 11; // disque du repère (22 px) entier à l'écran
     for (const m of marques) {
       if (m.b.hidden) continue;
       if (m.v !== versionPose) { m.pt = posPoint(m.p); m.v = versionPose; }
       const q = _q.copy(m.pt).project(camera);
-      const vis = q.z < 1 && Math.abs(q.x) < 1.05 && Math.abs(q.y) < 1.05;
       let x = (q.x + 1) / 2 * w, y = (1 - q.y) / 2 * h;
+      const vis = q.z < 1 && dansVue(x, y);
       const sousPanneau = (a, c) => dessus.some((r) => cv.left + a > r.left && cv.left + a < r.right && cv.top + c > r.top && cv.top + c < r.bottom);
-      const libre = (a, c) => !sousPanneau(a, c) && places.every(([u, v]) => Math.hypot(a - u, c - v) >= ecart);
+      const libre = (a, c) => dansVue(a, c) && !sousPanneau(a, c) && places.every(([u, v]) => Math.hypot(a - u, c - v) >= ecart);
       // repère qui en touche un autre : il va à la place libre la plus proche, d'abord juste à côté du repère touché,
       // puis sur des cercles de plus en plus grands autour de son point, pour que chacun reste cliquable
       if (vis && !sousPanneau(x, y) && !libre(x, y)) {
@@ -962,6 +972,11 @@ async function demarrer() {
     if (!lavage || !T1 || versPistolet) return;
     if (lavage.etat() === 'tenu') { toast(t('arroser_deja'), 'info'); return; }
     if (lavage.etat() === 'retour') return;
+    // la buse pend à l'arrière de la foreuse : personne n'y va tant qu'elle fonctionne (p. 39, 167)
+    if (foreuseEnMarche()) {
+      toast(`⚠ ${t({ fr: 'Foreuse en marche : arrêter d’abord la rotation et la percussion (Drill Lock désactivé, manettes relâchées), puis aller arroser (p. 39, 167).', en: 'Rig running: stop the rotation and the percussion first (Drill Lock off, joysticks released), then go and hose down (p. 39, 167).' })}`, 'danger');
+      return;
+    }
     const g = lavage.pistolet.position.clone();
     // déjà en marche et à portée : il le prend
     if (marcheur.actif() && Math.hypot(g.x - camera.position.x, g.z - camera.position.z) < 2.5) { lavage.tentePrendre(); return; }
@@ -1045,7 +1060,8 @@ async function demarrer() {
     eris, guide, partie: () => partie, def: () => def,
     scenarios: () => SCENARIOS,
     // scénario des alarmes : l'alarme choisie par le formateur dans le menu, comme pour le scénario joué
-    lancer: (id) => lancer(id, { panne: id === 'alarme' ? Number(alarmeChoisie) || null : null }),
+    // « Reprendre à cette étape » : la même alarme que celle en cours, pas une autre tirée au hasard
+    lancer: (id, { reprise = false } = {}) => lancer(id, { panne: id === 'alarme' ? Number(alarmeChoisie) || null : null, meme: reprise ? ctx.panne.def : null }),
     figer: (on) => { if (on) pauses.add('demo'); else { pauses.delete('demo'); last = performance.now(); } rendu.demander(); },
     // (t1Rentre n'est remis à faux que par vue() ou retourT1() : sans cela, tout geste ultérieur du foreur, comme son
     // signe à l'intrus, passerait pour un retour à pied)
@@ -1121,17 +1137,20 @@ async function demarrer() {
     camera.position.lerp(_oeil, k); controls.target.lerp(_vise, k);
     camera.lookAt(controls.target);
   }
+  /** Déplacement, mouvement commandé, rotation ou percussion en cours. */
+  function foreuseEnMarche() {
+    const s = eris.s, TE = train.E, manettes = !!(s.L.x || s.L.y || s.R.x || s.R.y);
+    return s.power && !s.estop && (Math.abs(pilote.etat.mouvement) > 0.005 || Math.abs(TE.rpm) > 0.5 || !!TE.percussion || (bougeDernier && manettes));
+  }
   /** Zone de danger (manuel p. 39 : personne dans la zone de l'engin en fonctionnement ; le manuel ne donne pas de
    *  distance, limites de formation du simulateur) : à moins de 1,5 m de la machine, ou de 2,6 m de l'axe de forage,
    *  mât dressé (comme le scénario de l'arrêt d'urgence). Le danger est d'y être pendant que la machine fonctionne (déplacement, mouvement commandé, rotation ou percussion). */
   function surveillerMarche() {
-    const q = marcheur.position(), a = axeMonde(), s = eris.s, TE = train.E;
+    const q = marcheur.position(), a = axeMonde();
     const dans = marcheur.distanceMachine(q.x, q.z) < 1.5
       || (Math.abs(rig.get('tilt')) < 20 * DEG && Math.hypot(q.x - a.x, q.z - a.z) < 2.6);
-    const manettes = !!(s.L.x || s.L.y || s.R.x || s.R.y);
     // simulation figée (pause de la démonstration) : rien ne fonctionne
-    const enMarche = !pauses.size && s.power && !s.estop && (Math.abs(pilote.etat.mouvement) > 0.005 || Math.abs(TE.rpm) > 0.5 || !!TE.percussion || (bougeDernier && manettes));
-    const danger = dans && enMarche;
+    const danger = dans && !pauses.size && foreuseEnMarche();
     marcheur.majZone(danger ? 'danger' : dans ? 'zone' : 'sure');
     if (danger && !dangerPrec) {
       toast(`⚠ ${t('marche_alerte')}`, 'danger');
@@ -1357,7 +1376,7 @@ async function demarrer() {
       extra = `<div class="insp-liste">${pointsDe(def).map((p) => { const d = ctx.insp.decisions[p.id]; return `<button class="insp-l ${d || ''}" data-pt="${p.id}">${d === 'ok' ? '✔' : d === 'ko' ? '✖' : '○'} ${esc(t(p.t))}${attendu(p)}</button>`; }).join('')}</div>
         ${ctx.insp.faits >= pointsDe(def).length && !ctx.insp.rendu ? `<button class="btn" id="insp-rendre">${en() ? 'Hand in the checklist' : 'Rendre la liste'}</button>` : ''}`;
     }
-    if (def.panne && ctx.panne.declenchee && !ctx.panne.corrigee && eris.s.mode === 'system' && eris.couche() === 'error') {
+    if (def.panne && ctx.panne.declenchee && !ctx.panne.trouvee && eris.s.mode === 'system' && eris.couche() === 'error') {
       const P = ctx.panne.def;
       const choix = [{ x: P.cause, bon: true }, ...P.faux.map((x) => ({ x, bon: false }))];
       if (!ctx.panne.ordre) ctx.panne.ordre = choix.map((_, i) => i).sort(() => Math.random() - 0.5);
@@ -1374,11 +1393,18 @@ async function demarrer() {
       extra = COTES.map((c) => `<button class="btn" id="m-zone${c === suivant ? '' : `-${c}`}" data-cote="${c}">${ctx.zone.vus.has(c) ? '✔ ' : ''}${esc(t(FICHES_ZONE[c].bouton))}</button>`).join(' ');
     }
     if (def.vanneEau) extra = `<button class="btn petit" id="m-vanne">${ctx.eauMine ? '✔ ' : ''}${esc(t(VANNE.t))}</button>`;
-    if (def.panne && ctx.panne.corrigee) extra = `<p class="ok-txt">✔ ${esc(t(ctx.panne.def.correctif))}</p>`;
+    // cause trouvée : les gestes avant le travail (p. 47 à 50), puis le verrou à retirer (intervention.js)
+    if (def.panne && ctx.panne.trouvee) {
+      const P = ctx.panne, bouton = (id, fait) => `<button class="btn" id="m-${id}" data-travail="${id}">${fait ? '✔ ' : ''}${esc(t(BOUTONS[id]))}</button>`;
+      extra = P.corrigee ? `${P.cadenas ? bouton('retirer') : ''}<p class="ok-txt">✔ ${esc(t(P.def.correctif))}</p>`
+        : P.gestes.map((id) => bouton(id, id === 'cadenas' ? P.cadenas : id === 'purger' && P.purge)).join('');
+    }
     // rien n'annonce le travailleur avant l'arrêt d'urgence (c'est la réaction qui est évaluée) ; après, une ligne neutre
     if (def.intrusion && ctx.intrusion.arret && !ctx.intrusion.degagee) extra = `<p class="note">${esc(t('arret_attente'))}</p>`;
-    // arrêt d'urgence enfoncé sans danger (faute « estop ») : remettre la machine en marche pour reprendre le travail
-    if (def.intrusion && ctx.intrusion.tot && !ctx.intrusion.declenchee && !(eris.s.pompe && !eris.s.estop && !eris.s.alarmes.length)) extra = `<p class="note">${esc(t('reprise_attente'))}</p>`;
+    // machine arrêtée sans danger (arrêt d'urgence, faute « estop » ; console éteinte, pompe coupée) : la remettre en marche
+    // pour reprendre le travail
+    const alerte = eris.s.estop || eris.s.alarmes.length;
+    if (def.intrusion && ctx.intrusion.coupe && !ctx.intrusion.declenchee && !(eris.s.pompe && !alerte)) extra = `<p class="note">${esc(t(alerte ? 'reprise_attente' : 'reprise_arret'))}</p>`;
     // dernière étape : signaler le quasi-accident au superviseur (p. 32)
     if (def.intrusion && ctx.intrusion.arret && partie.etape === def.etapes.length - 1 && !ctx.signale) extra = `<button class="btn" id="m-signaler">${esc(t('signaler'))}</button>`;
     const fautes = partie.fautes.map((f) => `<li>−${f.pts} ${esc(t(f.t))}</li>`).join('');
@@ -1386,21 +1412,27 @@ async function demarrer() {
     if (!force && html === derniereMission) return;
     derniereMission = html;
     $('#m-titre').textContent = t(def.titre);
-    $('#m-desc').textContent = t(def.desc);
+    $('#m-desc').textContent = `${def.avis ? `⚠ ${t(def.avis)} ` : ''}${t(def.desc)}`;
     $('#m-etapes').innerHTML = etapes;
     $('#m-extra').innerHTML = extra;
     // bouton d'action de l'étape (vanne, zone vérifiée, signalement) : en tête du panneau sur toutes les tailles (sim.css),
     // sous le titre, pour que l'apprenant le voie sans faire défiler la liste des étapes
-    $('#m-extra').classList.toggle('tete', /\bid="m-(zone|vanne|signaler)"/.test(extra));
+    $('#m-extra').classList.toggle('tete', /\bid="m-(zone|vanne|signaler|cadenas|retirer)"/.test(extra));
     $('#m-fautes').innerHTML = fautes ? `<ul>${fautes}</ul>` : '';
     $('#m-extra').querySelectorAll('[data-pt]').forEach((b) => b.addEventListener('click', () => ouvrirPoint(TOUS_POINTS.find((p) => p.id === b.dataset.pt))));
     $('#insp-rendre')?.addEventListener('click', () => { rendreListe(); partie.pas(0); });
     $('#m-extra').querySelectorAll('[data-cause]').forEach((b) => b.addEventListener('click', () => {
-      if (b.dataset.cause === '0') { ctx.panne.corrigee = true; toast(t(ctx.panne.def.correctif), 'ok'); } else {
+      if (b.dataset.cause === '0') { ctx.panne.trouvee = true; partie.pas(0); } else {
         ctx.panne.faux.add(Number(b.dataset.cause));
         ctx.panne.erreurs += 1;
         partie.evenement({ type: 'mauvaise-cause', n: ctx.panne.erreurs });
       }
+      majMission(true);
+    }));
+    $('#m-extra').querySelectorAll('[data-travail]').forEach((b) => b.addEventListener('click', () => {
+      const r = intervenir(ctx, partie, b.dataset.travail), [x, ton] = MESSAGES[r] ?? [ctx.panne.def.correctif, 'ok'];
+      toast(t(x), ton);
+      partie.pas(0);
       majMission(true);
     }));
     $('#m-vanne')?.addEventListener('click', () => ouvrirPoint(VANNE));
@@ -1498,7 +1530,7 @@ async function demarrer() {
     // une pause.
     const E = train.E, s = eris.s;
     const air = (s.air || s.collar) && s.compresseur && !s.estop && !!E.trou && (E.percussion || train.dansTrou());
-    if (effets.maj(dt, { air, percussion: E.percussion, kEau: Math.min(1, train.debitEau(s) / EAU_LPM_MIN), trou: E.trou })) rendu.demander();
+    if (effets.maj(dt, { air, percussion: E.percussion, kEau: Math.min(1, train.debitEau(s) / EAU_LPM_MIN), trou: E.trou, debris: E.debris })) rendu.demander();
     lavage?.pas(dt);
     return bouge;
   }
@@ -1646,11 +1678,14 @@ async function demarrer() {
     const nbN = (x) => `${(Math.round(x / 100) * 100).toLocaleString(en() ? 'en-CA' : 'fr-CA')} N`;
     const poids = S.power && S.mode === 'drill' && S.manual && couche === 'pulldown-holdback';
     if (S.lock) train_.unshift(`${Math.round(e.rpmReglee)} ${en() ? 'rpm' : 'tr/min'}`);
+    // trou qui se bloque : la pression de rotation à surveiller (p. 240), en psi comme sa jauge à l'écran ERIS
+    const rot = def?.fracture && S.power;
     const html = `${S.power && S.mode === 'setup' ? cases([['Dump', deg(S.dump <= 90 ? S.dump : S.dump - 180)], ['Swing', deg(S.swing)]])
       : couche === 'hole' ? cases([['Preset Depth', pi(S.preset)], ['Actual Depth', pi(S.profondeur)]])
       : couche === 'carousel-water' ? cases([['Water Flow', `${Math.round(S.debitEau)} %`], [esc(t('profondeur')), pi(d / PI_M)]])
       : `<span><i>${esc(t('profondeur'))}</i><b>${(d / PI_M).toFixed(1)} ${en() ? 'ft' : 'pi'}</b><small>${d.toFixed(2)} m</small></span>
-      ${poids ? `<span><i>${esc(t({ fr: 'Abaissement', en: 'Pulldown' }))}</i><b>${Math.round(S.pulldown)} %</b><small>${nbN(e.chargeReglee)}</small></span>`
+      ${rot ? `<span><i>${esc(t({ fr: 'Pression rotation', en: 'Rotation pressure' }))}</i><b>${Math.round((e.pRot * 14.5038) / 10) * 10} psi</b></span>`
+    : poids ? `<span><i>${esc(t({ fr: 'Abaissement', en: 'Pulldown' }))}</i><b>${Math.round(S.pulldown)} %</b><small>${nbN(e.chargeReglee)}</small></span>`
     : `<span><i>${esc(t('tiges'))}</i><b>${e.tigesTrou}</b><small>${e.carrousel}/17</small></span>`}`}
       <span class="cyc" title="${esc(train_.join(' · '))}"><i>${esc(t('train'))}</i><b>${esc(train_.slice(0, 3).join(' · ') || '—')}</b></span>`;
     if (html !== dernierEtat) { dernierEtat = html; $('#etat').innerHTML = html; }

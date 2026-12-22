@@ -142,8 +142,8 @@ function facade() {
   const { x0, x1, y0, p, dev } = A, t = 0.19, w = x1 - x0, xc = (x0 + x1) / 2;
   const verre = matiere('plexi-facade', { color: 0xeaf0f4, roughness: 0.24, clearcoat: 0.8, clearcoatRoughness: 0.12, transparent: true, opacity: 0.3, depthWrite: false });
   const chant = matiere('plexi-chant', { color: 0xdfe6e4, roughness: 0.25, transparent: true, opacity: 0.7, depthWrite: false });
-  // Voile de saleté : bas de la vitre et frottements (image à transparence).
-  const voile = matiere('plexi-sale', { color: 0x8f8a80, roughness: 0.8, transparent: true, opacity: NAV ? 1 : 0.02, depthWrite: false }, null, null, () => {
+  // Voile de saleté : bas de la vitre et frottements (image à transparence) ; sans épaisseur, il se voit des deux côtés de la vitre.
+  const voile = matiere('plexi-sale', { color: 0x8f8a80, roughness: 0.8, transparent: true, opacity: NAV ? 1 : 0.02, depthWrite: false, side: THREE.DoubleSide }, null, null, () => {
     const c = document.createElement('canvas'); c.width = c.height = 512; crasse(c.getContext('2d'), 512, 512, { seed: 23, voile: 0.12, bas: 0.42, points: 90, traits: 34, coul: 2, teinte: [150, 147, 140] });
     const q = new THREE.CanvasTexture(c); q.colorSpace = THREE.SRGBColorSpace; return { map: q };
   });

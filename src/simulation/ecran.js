@@ -24,7 +24,7 @@ import { installerEtiquettes } from './etiquettes.js';
 import { creerCoupe } from './coupe.js';
 import { creerMemoire, creerRetour, nomVue, OPTION_VUE, optionsVue, ouvrirVue, toucheCoupe } from './coupe-commandes.js';
 import { QUIZ } from './quiz.js';
-import { creerLecture } from './lecture.js';
+import { creerLecture, creerRappel } from './lecture.js';
 import { installerCouches } from './couches.js';
 
 /* global __VERSION__, __VERSION_DATE__ */
@@ -169,13 +169,14 @@ function monter(app, id, options, relancer) {
         <div class="sm-etape-tete">
           <button type="button" class="sm-btn sm-icone sm-compact" data-nav="prec" aria-label="Étape précédente">${ICONES.prec}</button>
           <button type="button" class="sm-etape-titre" id="etDeplier" aria-expanded="false" aria-controls="etTexte">
-            <span class="sm-etape-num" id="etNum"></span><h2 id="etTitre"></h2>${ICONES.deplier}
+            <span class="sm-etape-num" id="etNum"></span><h2 id="etTitre"></h2><span class="sm-etape-lire" id="etLire">Lire</span>${ICONES.deplier}
           </button>
           <button type="button" class="sm-btn sm-icone sm-compact" data-nav="suiv" aria-label="Étape suivante">${ICONES.suiv}</button>
         </div>
         <p id="etTexte"></p>
         <p class="sm-phase" id="etPhase" aria-live="polite" hidden></p>
         <p class="sm-consigne" id="etConsigne" role="status" hidden><strong>Consigne de sécurité</strong><span id="etConsigneTxt"></span></p>
+        <p class="sm-consigne avant" id="etConsigneAvant" hidden><strong>Rappel</strong><span id="etConsigneAvantTxt"></span></p>
         <p class="sm-attente" id="attente" hidden>Étape <span id="attenteNum"></span> finie : <strong>Suivant</strong> pour continuer.</p>
         <i class="sm-etape-jauge" aria-hidden="true"><b id="etJauge"></b></i>
       </div>
@@ -446,20 +447,26 @@ function monter(app, id, options, relancer) {
   const coupeJoue = () => !!coupe?.ouvert && coupe.joue;
   const coupeCache = () => !!coupe?.ouvert && coupe.grande;
   const coupeSeule = () => coupeJoue() && coupe.grande && coupe.enSequence;
+  // l'étape i qui finit pose-t-elle sa question ? (jamais en démo, en répétition, ni par-dessus la coupe qui joue ou cache la foreuse)
+  const questionDue = (i) => quizOn && !demo && !coupeJoue() && !coupeCache() && !!QUIZ[id]?.[i] && repete === null;
   function precedente() { if (coupeCache()) coupe.voisin(-1); else aller(Math.max(0, m.etape - 1)); }
   function suivante() {
     if (coupeCache()) { coupe.voisin(1); return; }
     if (!reprise) return;
     if (enAttente) { pause = false; enAttente = false; majLecture(); return; } // pas à pas : Suivant continue
-    if (m.etape < N - 1) return aller(m.etape + 1);
-    // dernière étape : on termine la manœuvre d'un coup pour passer à la tige suivante
-    const avant = m.etape, rapide = Math.max(...INFO.accel);
-    // (la plus longue dernière étape, STM-1500, dure 215 s : 20 000 pas de 1/30 s la couvrent largement)
-    for (let k = 0; k < 20000 && m.etape === avant; k++) m.avancer(1 / 30, rapide);
-    m.allerEtape(m.etape); // comme un saut d'étape : sons et boyaux recalés, rien n'est joué en rafale
-    if (repete !== null) repete = m.etape;
-    enAttente = false;
-    majLecture();
+    const avant = m.etape, question = questionDue(avant);
+    if (avant < N - 1) aller(avant + 1);
+    else {
+      // dernière étape : on termine la manœuvre d'un coup pour passer à la tige suivante
+      const rapide = Math.max(...INFO.accel);
+      // (la plus longue dernière étape, STM-1500, dure 215 s : 20 000 pas de 1/30 s la couvrent largement)
+      for (let k = 0; k < 20000 && m.etape === avant; k++) m.avancer(1 / 30, rapide);
+      aller(m.etape); // comme un saut d'étape : sons et boyaux recalés, rien n'est joué en rafale
+    }
+    // l'étape quittée ainsi pose quand même sa question, et la fin de la tige donne le bilan (saut : l'étape n'a pas été
+    // regardée jusqu'au bout, jeu.js ne la compte pas)
+    if (question) poserQuestion(avant);
+    emettre('etape', { avant, apres: m.etape, demo, repete: repete !== null, saut: true });
   }
   boutonsEtape.forEach((b) => b.addEventListener('click', () => aller(Number(b.dataset.i))));
   $$('[data-nav]').forEach((b) => b.addEventListener('click', () => (b.dataset.nav === 'prec' ? precedente() : suivante())));
@@ -471,6 +478,7 @@ function monter(app, id, options, relancer) {
   const deplierEtape = (ouvert) => {
     $('#etDeplier').setAttribute('aria-expanded', String(ouvert));
     $('#etDeplier').title = ouvert ? 'Replier le texte de l\'étape' : 'Lire le texte de l\'étape';
+    $('#etLire').textContent = ouvert ? 'Replier' : 'Lire';
     $('#etape').classList.toggle('deplie', ouvert);
     if (ouvert && etroit()) deplierMesures(false);
   };
@@ -549,10 +557,13 @@ function monter(app, id, options, relancer) {
 
   const panneau = $('#panReglages'), aide = $('#aide'), voile = $('#voile');
   let retourFocus = null, pauseAvantAide = false;
-  // « ? » et Réglages couvrent la coupe : la séquence (ou la descente) attend qu'on les ferme, puis repart si elle jouait
-  let coupeAttend = false;
-  function couvrirCoupe(on) {
-    if (on && coupeJoue() && !coupe.enPause) { coupeAttend = true; coupe.pauserSequence(true); } else if (!on && coupeAttend) { coupeAttend = false; coupe.pauserSequence(false); }
+  // Le film de la coupe (ou la descente) attend sous ce qui le couvre (« ? », Réglages, question, bilan, badges, défi) et reprend
+  // au même endroit, s'il jouait
+  let filmTenu = false;
+  function tenirFilm(on) {
+    if (on ? filmTenu || !coupeJoue() || coupe.enPause : !filmTenu) return;
+    filmTenu = on;
+    coupe.pauserSequence(on);
   }
   // sous un panneau ouvert, le reste de l'écran ne prend ni le clavier ni le lecteur d'écran
   const isoler = (on) => ['.sm-barre', '#mesures', '#cycle', '#afficher', '.sm-coupe', '.et-calque', '.sm-demo'].forEach((q) => { const el = $(q); if (el) el.inert = on; });
@@ -561,7 +572,7 @@ function monter(app, id, options, relancer) {
     if (on) retourFocus = document.activeElement;
     panneau.hidden = !on;
     voile.hidden = !on;
-    couvrirCoupe(on);
+    tenirFilm(on || carteOuverte);
     isoler(on);
     $('#reglages').setAttribute('aria-expanded', String(on));
     if (on) panneau.querySelector('[data-fermer]').focus(); else retourFocus?.focus?.();
@@ -578,7 +589,7 @@ function monter(app, id, options, relancer) {
     // comme elle était
     if (on) pauseAvantAide = pause;
     pause = on || pauseAvantAide;
-    couvrirCoupe(on);
+    tenirFilm(on || carteOuverte);
     majLecture();
     isoler(on);
     // (preventScroll : la carte s'ouvre sur son début, même quand elle est plus haute que l'écran)
@@ -731,6 +742,7 @@ function monter(app, id, options, relancer) {
   }
   function carte(on) {
     carteOuverte = on || !carteQuiz.hidden;
+    tenirFilm(carteOuverte);
     if (on) etapeADire ||= voix.parle; // (lecture coupée : reprise du début de l'étape)
     voix.taire(); // l'étape à l'ouverture ; la question ou la situation du défi à la fermeture
     if (!on && etapeADire) direEtape();
@@ -776,9 +788,12 @@ function monter(app, id, options, relancer) {
     }
     return oui;
   }
+  // Texte de l'étape replié (téléphone) et aucune ligne « en ce moment » (forage, Cubex) : la phrase courte de la machine,
+  // sinon le début du texte (phrases entières), dit quand même ce qui se passe.
+  const PHRASE = 140; // caractères : trois lignes au téléphone
+  const phrases = m.etapes.map((E) => E.court || (E.texte.match(/.+?[.!?](?=\s|$)/g) || [E.texte]).reduce((a, x) => (`${a}${x}`.length > PHRASE ? a : a + x)).trim());
   function majPhase(dt, p, bruit) {
-    // machine sans phase() (Cubex) : texte de l'étape replié (téléphone), sa phrase courte reste lisible
-    let ph = fil ? m.phase() || null : (!$('#etape').classList.contains('deplie') && m.etapes[m.etape].court) || null;
+    let ph = fil ? m.phase() || null : null;
     if (fil) {
       // rien à attendre quand la ligne n'est pas à l'écran : interface masquée, démo, coupe agrandie ou (téléphone) ouverte
       const montree = !masquee && !demo && !(coupe?.ouvert && (coupe.grande || compact.matches)), enMarche = marche(dt);
@@ -789,7 +804,6 @@ function monter(app, id, options, relancer) {
           libre: !m.estForage?.() && !(bruit.rotation > 0.15) && !(bruit.treuil > 0.05) && !enMarche,
         });
       }
-      saut = false;
       ph = fil.ligne;
       if (fil.arret !== attendAff) {
         attendAff = fil.arret;
@@ -798,6 +812,7 @@ function monter(app, id, options, relancer) {
       }
       if (attendAff) elPhase.style.setProperty('--lu', fil.part.toFixed(3));
     }
+    if (!ph && !$('#etape').classList.contains('deplie')) ph = phrases[m.etape];
     if (ph === phaseAff) return;
     phaseAff = ph;
     elPhase.hidden = !ph;
@@ -815,16 +830,17 @@ function monter(app, id, options, relancer) {
     });
   }
 
-  // Consigne de sécurité en cours (machine.consigne(), facultatif) : bandeau dans l'étape.
-  let consigneAff = null, consigneLue = null; // affichée ; dernière lue à voix haute
-  function majConsigne() {
+  // Consigne de sécurité en cours (machine.consigne(), facultatif) : bandeau dans l'étape. Celle qu'elle remplace avant la fin
+  // de sa lecture reste dessous, « Rappel », le temps qui lui manque (lecture.js).
+  const consignes = creerRappel();
+  let consigneLue = null, hautAff = null, basAff = null; // dernière lue à voix haute ; textes à l'écran
+  function majConsigne(dt, saute) {
     const c = (typeof m.consigne === 'function' && m.consigne()) || null;
     if (!c) consigneLue = null;
     else if (c !== consigneLue && voix.actif && !pause && !carteOuverte) { consigneLue = c; voix.consigne(`Consigne de sécurité : ${c}`); }
-    if (c === consigneAff) return;
-    consigneAff = c;
-    $('#etConsigne').hidden = !c;
-    $('#etConsigneTxt').textContent = c || '';
+    const { haut, bas } = consignes.maj(dt, c, { saute, montree: !masquee && !(coupe?.ouvert && coupe.grande), yeux: aide.hidden && panneau.hidden && !carteOuverte });
+    if (haut !== hautAff) { hautAff = haut; $('#etConsigne').hidden = !haut; $('#etConsigneTxt').textContent = haut || ''; }
+    if (bas !== basAff) { basAff = bas; $('#etConsigneAvant').hidden = !bas; $('#etConsigneAvantTxt').textContent = bas || ''; }
   }
   // Ce que dit un personnage (machine.parole(), facultatif) : bulle au-dessus de sa tête, et dite à voix haute quand le
   // son ou la lecture des étapes est en marche.
@@ -936,7 +952,7 @@ function monter(app, id, options, relancer) {
       // fin d'étape : répétition (l'étape rejoue), puis pas à pas (pause au début de l'étape qui vient)
       if (repete !== null && m.etape !== repete && reprise) m.allerEtape(repete);
       if (pasAPas) { pause = true; enAttente = true; $('#attenteNum').textContent = avant + 1; majLecture(); }
-      if (quizOn && !demo && !coupeJoue() && !coupeCache() && QUIZ[id]?.[avant] && repete === null) poserQuestion(avant);
+      if (questionDue(avant)) poserQuestion(avant);
       if (demo) etapeDemo();
       emettre('etape', { avant, apres: m.etape, demo, repete: repete !== null });
     }
@@ -953,10 +969,11 @@ function monter(app, id, options, relancer) {
     sons.maj(arret ? silence : bruit, dt, oreille);
     sc.trembler(arret ? 0 : m.tremblement());
     if (m.etape !== etapeAff) majEtape();
-    const p = reprise && m.progression ? m.progression() : 0;
+    const p = reprise && m.progression ? m.progression() : 0, saute = saut;
     majPhase(dt, p, bruit);
+    saut = false;
     if (vueAuto && (m.etape !== 0 || bruit.rotation > 0.15)) { vueAuto = false; allerVue(m.vues[m.vueDepart]); emettre('vue', { cle: m.vueDepart, auto: true }); }
-    majConsigne();
+    majConsigne(dt, saute);
     majParole();
     direIdee();
     if (p.toFixed(3) !== jaugeAff.p || etapeAff !== jaugeAff.etape) { // (écrite seulement quand elle change)
@@ -1004,7 +1021,7 @@ function monter(app, id, options, relancer) {
   function poserQuestion(i, k) {
     const Q = (Qc = questionDe(i, k));
     etQ = i;
-    quizPause = !pause;
+    if (carteQuiz.hidden) quizPause = !pause; // (Suivant touché sous une question ouverte : la première a déjà mis en pause)
     pause = true; majLecture();
     $('#quizEtape').textContent = `fin de l'étape ${i + 1} : ${m.etapes[i].titre}`;
     $('#quizQ').textContent = Q.q;
@@ -1148,6 +1165,7 @@ function monter(app, id, options, relancer) {
     bCoupe.addEventListener('click', () => majCoupe(!coupe.ouvert));
     coupe.panneau.addEventListener('fermee', () => majCoupe(false));
     for (const t of ['lecture', 'sequence', 'descente']) coupe.panneau.addEventListener(t, () => majLecture());
+    coupe.panneau.addEventListener('sequence', () => { filmTenu = false; tenirFilm(carteOuverte); }); // (film ouvert sous une question : il attend)
     // coupe agrandie : elle couvre la carte de l'étape et s'arrête au-dessus des commandes (lecture, vitesse, vues),
     // dont la hauteur est suivie
     const elCmd = $('#cycle .sm-commandes');

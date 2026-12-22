@@ -4,8 +4,9 @@
 //   QUIZ[id][i] = question ou liste de questions pour la fin de l'étape i ; ecran.js en pose une à la fois, dans un
 //   ordre mélangé, sans en répéter une avant d'avoir posé toutes celles de l'étape.
 //   question = { q, choix: [3 réponses], bonne: indice, pourquoi, source?, danger?, aValider? }
-//   source : d'où vient la réponse, écrite sous l'explication (seulement quand elle est connue) ; danger : une mauvaise
-//   réponse mettrait quelqu'un en danger, la carte le dit (gravité 3 du jeu Chantier Cubex : « pièce en mouvement »).
+//   source : d'où vient la réponse, écrite sous l'explication (seulement quand elle est connue ; pages des manuels : celles des
+//   repères de chaque machine) ; danger : une mauvaise réponse mettrait quelqu'un en danger, la carte le dit (gravité 3 du
+//   jeu Chantier Cubex : « pièce en mouvement »).
 // Objectif de la Simulation : la formation axée santé-sécurité. Chaque question ajoutée donne sa source en commentaire
 // (consigne écrite de François, texte déjà dans l'app, vidéo Fordia reprise dans la coupe). Une question dont la bonne
 // réponse ne vient pas d'une de ces sources porte « aValider: true » (« à valider » par le formateur) : la carte le
@@ -21,7 +22,6 @@ const DD_COMMUN = {
     choix: ['Le mandrin', 'Le serre-tiges', 'La swivel'],
     bonne: 1,
     pourquoi: 'Le serre-tiges se ferme sur la tige avant que le mandrin s\'ouvre.',
-    source: 'texte de l\'étape 3',
   },
   course2: {
     q: 'Dans la coupe du trou, pourquoi le tube intérieur ne tourne-t-il pas avec les tiges\u00a0?',
@@ -35,6 +35,7 @@ const DD_COMMUN = {
     choix: ['Environ 95 %', 'Environ 105 %', 'Environ 85 %'],
     bonne: 0,
     pourquoi: 'Carotte récupérée ÷ longueur forée × 100 : 2,90 ÷ 3,05 × 100 ≈ 95 %.',
+    source: 'simple calcul, pour une passe de 10 pi (3,05 m)',
   },
 };
 
@@ -94,6 +95,7 @@ const SECU = {
     choix: ['Pour garder celui qui le tient loin de ce qui bouge', 'Pour que le foreur le voie mieux de sa console', 'Pour le garder au sec, loin du retour d\'eau'],
     bonne: 0,
     pourquoi: 'Celui qui tient le dead man ne peut pas être près de la tige ni de la tête.',
+    source: 'consigne du formateur pour la distance (plus de 1,5 m) ; la raison est déduite',
     aValider: true,
   },
   // source : consigne de François (2026-12-16) : pendant la remontée au câble, l'aide-foreur sort et ferme la porte
@@ -108,7 +110,7 @@ const SECU = {
   // source : bandeaux de l'app (STM, étape 5) : « attendre que tout soit arrêté (rotation, treuil) » ; verrou tiré,
   // voyant rouge ; enceinte.js
   entrer: {
-    q: 'Le treuil est arrêté, le tube plein est sorti. Comment l\'aide-foreur entre-t-il dans l\'enceinte\u00a0?',
+    q: 'Le treuil est arrêté : il reste à sortir le tube plein des tiges. Comment l\'aide-foreur entre-t-il dans l\'enceinte\u00a0?',
     choix: ['Tout est arrêté : il tire le verrou, puis ouvre la porte', 'Il ouvre la porte pendant que le treuil finit de tourner', 'Il ouvre la porte et laisse le foreur continuer'],
     bonne: 0,
     pourquoi: 'Verrou tiré, voyant rouge : plus rien d\'hydraulique ne peut marcher.',
@@ -167,7 +169,7 @@ const CAROTTIER = {
     choix: ['Plus petit, sinon l\'eau lave la carotte', 'Plus grand, pour laisser passer plus d\'eau', 'Comme dans le roc dur : ça ne change rien'],
     bonne: 0,
     pourquoi: 'Avec un petit écart, l\'eau lave moins la carotte avant qu\'elle entre dans le tube.',
-    source: 'coupe du trou, vue « Tête »',
+    source: FORDIA('0:52'),
   },
   // source : vue « Tête », tube plein ; Séquence, chapitre « Tube plein : les soupapes ferment, la pression monte » (Fordia 1:03)
   plein: {
@@ -177,17 +179,17 @@ const CAROTTIER = {
     pourquoi: 'Tube plein, les shut-off valves (soupapes d\'arrêt) bouchent le passage de l\'eau.',
     source: FORDIA('1:03'),
   },
-  // source : Boart Longyear, « Bits Catalog » (2009), p. 14 ; Epiroc, « Extending core bit life », p. 13 : l'alésoir garde le
-  // trou au bon diamètre quand la couronne s'use
+  // l'alésoir garde le trou au bon diamètre quand la couronne s'use
   alesoir: {
     q: 'Dans la coupe du trou, à quoi sert le reaming shell (alésoir), entre la couronne et le tube extérieur\u00a0?',
     choix: ['Il garde le trou à son diamètre', 'Il casse la carotte en fin de passe', 'Il retient le tube intérieur au fond'],
     bonne: 0,
     pourquoi: 'Ses bandes diamantées frottent la paroi pendant que la couronne s\'use.',
+    source: 'Boart Longyear, « Bits Catalog » (2009), p. 14 ; Epiroc, « Extending core bit life », p. 13',
   },
   // source : Séquence, chapitre « L'arrache-carotte casse la carotte » (Fordia 1:16 et 1:23)
   arrache: {
-    q: 'Fin de passe : on lève les tiges. Quelle pièce serre le core (carotte) et le casse au fond\u00a0?',
+    q: 'Fin de passe : on lève les tiges. Quelle pièce serre et casse le core (carotte) au fond\u00a0?',
     choix: ['Le core lifter (arrache-carotte)', 'La landing ring (bague d\'appui)', 'Les latches (verrous) de la tête'],
     bonne: 0,
     pourquoi: 'Cette bague fendue serre la carotte quand les tiges montent.',
@@ -269,16 +271,16 @@ export const QUIZ = {
       choix: ['Par la swivel et l\'intérieur des tiges', 'Par l\'extérieur des tiges, le long du roc', 'Par le serre-tiges, puis le collet du trou'],
       bonne: 0,
       pourquoi: 'L\'eau descend dans les tiges, puis remonte au collet chargée de boue.',
-      source: 'texte des étapes 1 et 2',
+      source: 'texte des étapes 1 et 2 ; swivel d\'eau : livre de pièces, p. 1.16',
     }, SECU.quiSort, SECU.voyant, SECU.quandDemarrer, SECU.deadMan],
     [{
       q: 'Pendant la 1re course, quelle pièce serre la tige et la fait tourner\u00a0?',
       choix: ['Le serre-tiges', 'Le mandrin Boyles', 'La plaque de pied'],
       bonne: 1,
       pourquoi: 'Le mandrin serre la tige ; le serre-tiges reste ouvert pendant le forage.',
-      source: 'texte de l\'étape 2',
+      source: 'texte de l\'étape 2 ; mandrin : livre de pièces, p. 2.5 à 2.7',
     }, CAROTTIER.verrous, CAROTTIER.bague, CAROTTIER.eau],
-    [DD_COMMUN.reprise, SECU.porteOuverte, SECU.pourquoiLoin],
+    [{ ...DD_COMMUN.reprise, source: 'texte de l\'étape 3 ; serre-tiges : livre de pièces, p. 1.20 à 1.22' }, SECU.porteOuverte, SECU.pourquoiLoin],
     [DD_COMMUN.course2, CAROTTIER.ecart, CAROTTIER.ecartTendre, CAROTTIER.plein, CAROTTIER.alesoir],
     [DD_COMMUN.ajout, SECU.cable, SECU.entrer, CAROTTIER.arrache, CAROTTIER.overshot, CAROTTIER.replient, CAROTTIER.raccord,
       CAROTTIER.pompe, CAROTTIER.pose],
@@ -289,16 +291,16 @@ export const QUIZ = {
       choix: ['40 tr/min', '900 tr/min', '3 000 tr/min'],
       bonne: 1,
       pourquoi: 'La tête monte à 900 tr/min à la mise en marche.',
-      source: 'texte de l\'étape 1',
+      source: 'texte de l\'étape 1 ; guide Epiroc, taille NQ : 500 à 1 250 tr/min',
     }, SECU.quiSort, SECU.voyant, SECU.quandDemarrer, SECU.deadMan],
     [{
       q: 'Quelle est la course de l\'avance de la DR1500-U\u00a0?',
       choix: ['60 po (1 524 mm)', '10 pi (3 048 mm)', '30 po (762 mm)'],
       bonne: 0,
       pourquoi: 'Il faut deux courses de 60 po pour forer une tige de 10 pi.',
-      source: 'texte de l\'étape 2',
+      source: 'texte de l\'étape 2 ; vérin d\'avance : manuel, p. 4 (réf. 8)',
     }, CAROTTIER.verrous, CAROTTIER.bague, CAROTTIER.eau],
-    [DD_COMMUN.reprise, SECU.porteOuverte, SECU.pourquoiLoin],
+    [{ ...DD_COMMUN.reprise, source: 'texte de l\'étape 3 ; serre-tiges : manuel, p. 21 à 24' }, SECU.porteOuverte, SECU.pourquoiLoin],
     [DD_COMMUN.course2, CAROTTIER.ecart, CAROTTIER.ecartTendre, CAROTTIER.plein, CAROTTIER.alesoir],
     // la coupe de la DR montre aussi la fin de passe et la remontée au câble pendant l'ajout de tige (fond().retrait)
     [DD_COMMUN.ajout, SECU.cable, SECU.entrer, CAROTTIER.arrache, CAROTTIER.overshot, CAROTTIER.replient, CAROTTIER.raccord, CAROTTIER.pose],
@@ -331,6 +333,7 @@ export const QUIZ = {
       choix: ['Pour refroidir le moteur électrique', 'Pour abattre la poussière au collet', 'Pour faire tourner le marteau'],
       bonne: 1,
       pourquoi: 'L\'eau mouille les déblais : moins de poussière de roc dans la galerie.',
+      source: 'texte de l\'étape 2 ; la raison n\'est pas écrite au manuel',
       aValider: true,
     }],
     {
@@ -345,7 +348,7 @@ export const QUIZ = {
       choix: ['Le saver sub (raccord de tête)', 'Les méplats de la tige sous le joint', 'Le corps du marteau fond-de-trou'],
       bonne: 1,
       pourquoi: 'Elles retiennent la tige pendant le dévissage.',
-      source: 'texte de l\'étape 4',
+      source: 'texte de l\'étape 4 ; manuel de la Cubex, F15 (réf. 1 et 26)',
     }, {
       // source : étiquette « Vérins des tables » (manuel F15 réf. 20, CYL-0019)
       q: 'Qu\'est-ce qui ouvre et referme les tables de la Cubex\u00a0?',
@@ -366,7 +369,7 @@ export const QUIZ = {
       choix: ['5 pi', '10 pi', '20 pi'],
       bonne: 0,
       pourquoi: 'La Cubex MRI 5200 fore ici avec des tiges de 5 pi.',
-      source: 'texte de l\'étape 6',
+      source: 'texte de l\'étape 6 ; PRO-OP-ITH-004 et PRO-OP-ITH-016',
     }, SECU_ITH.neutre],
     [{
       q: 'Au vissage de la nouvelle tige, qu\'est-ce qui se visse en premier\u00a0?',

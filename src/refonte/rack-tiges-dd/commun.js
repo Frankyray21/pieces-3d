@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mat, withFinish } from '../../viewer/materials.js';
-import { creaseNormals } from '../../viewer/shapes.js';
+import { creaseNormals, facesPlanes } from '../../viewer/shapes.js';
 import { outil } from '../../models/patine-outils.js';
 
 // ------------------------------------------------------------------ matières
@@ -68,10 +68,11 @@ export function hss(a, long, m, { trous = [], axe = 'y', t = 0.0048 } = {}) {
 }
 /** Contour [u, v] tiré en épaisseur e (centrée), arêtes arrondies b ; plan 'xy' (défaut) ou 'zy' (u le long de Z). */
 export function tire(pts, e, m, { trous = [], b = 0.001, plan = 'xy', n = 2 } = {}) {
-  const V = (l) => l.map((p) => new THREE.Vector2(p[0], p[1]));
-  const s = new THREE.Shape(V(pts));
+  const V = (l) => l.map((p) => new THREE.Vector2(p[0], p[1])), c0 = V(pts);
+  if (THREE.ShapeUtils.isClockWise(c0)) c0.reverse(); // contour horaire : ExtrudeGeometry laisserait la paroi des trous à l'envers
+  const s = new THREE.Shape(c0);
   for (const t of trous) { if (Array.isArray(t[0])) s.holes.push(new THREE.Path(V(t))); else { const c = new THREE.Path(); c.absarc(t[0], t[1], t[2], 0, Math.PI * 2, true); s.holes.push(c); } }
-  const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(1e-5, e - 2 * b), bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: n, curveSegments: 10 }).translate(0, 0, -(e - 2 * b) / 2);
+  const g = facesPlanes(new THREE.ExtrudeGeometry(s, { depth: Math.max(1e-5, e - 2 * b), bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: n, curveSegments: 10 })).translate(0, 0, -(e - 2 * b) / 2);
   if (plan === 'zy') g.rotateY(-Math.PI / 2);
   return new THREE.Mesh(creaseNormals(g, 0.6), mat(m));
 }
@@ -103,7 +104,7 @@ function maillon(p, f) {
     const t = pts[(i + 1) % TOUR].clone().sub(pts[(i + TOUR - 1) % TOUR]).normalize(), n = new THREE.Vector3(t.y, -t.x, 0);
     for (let j = 0; j < FIL; j++) { const a = (j / FIL) * 2 * Math.PI; pos.push(q.x + n.x * Math.cos(a) * f, q.y + n.y * Math.cos(a) * f, Math.sin(a) * f); }
   });
-  for (let i = 0; i < TOUR; i++) for (let j = 0; j < FIL; j++) { const a = i * FIL + j, b = i * FIL + ((j + 1) % FIL), c = ((i + 1) % TOUR) * FIL + j, d = ((i + 1) % TOUR) * FIL + ((j + 1) % FIL); idx.push(a, b, c, b, d, c); }
+  for (let i = 0; i < TOUR; i++) for (let j = 0; j < FIL; j++) { const a = i * FIL + j, b = i * FIL + ((j + 1) % FIL), c = ((i + 1) % TOUR) * FIL + j, d = ((i + 1) % TOUR) * FIL + ((j + 1) % FIL); idx.push(a, c, b, b, c, d); } // section de dehors vers +z, tour direct : cet ordre regarde dehors
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(TOUR * FIL * 2), 2));

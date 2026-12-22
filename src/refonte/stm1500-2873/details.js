@@ -114,57 +114,17 @@ export function poserPorte(groupeO, ROUGE) {
 // ------------------------------------------------------------------ plaque de pied à fentes et pine d'ancrage
 const AXE = 1235;
 const alea = (g) => { let s = (g * 2654435761) >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; };
-const [ZP, YB, YH] = [235, 645, 1485];
-/** Peinture de la plaque de pied : éraflée, écaillée aux chants, noircie au bas, comme sur 60909 et 60918. */
-function tolePied(rouge) {
-  let map = null;
-  if (typeof document !== 'undefined') {
-    const W = 940, H = 1680, cv = document.createElement('canvas'), c = cv.getContext('2d'), r = alea(41); cv.width = 2 * W; cv.height = H;
-    const X = (z) => ((z + ZP) / (2 * ZP)) * W, Y = (y) => ((YH - y) / (YH - YB)) * H;
-    for (const f of [0, 1]) {
-      c.save(); c.beginPath(); c.rect(f * W, 0, W, H); c.clip(); c.translate(f * W, 0);
-      c.fillStyle = '#bd0f1b'; c.fillRect(0, 0, W, H);
-      const trait = (x, y, a, L, e, st) => { c.strokeStyle = st; c.lineWidth = e; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(a) * L * 0.5 + (r() - 0.5) * L * 0.12, y + Math.sin(a) * L * 0.5, x + Math.cos(a) * L, y + Math.sin(a) * L); c.stroke(); };
-      // Voile de poussière et coulures grasses, plus denses vers le bas.
-      for (let i = 0; i < 1400; i++) { const y = H * (1 - r() ** 1.7), b = y / H; c.fillStyle = r() < 0.3 ? `rgba(150,128,112,${0.015 + 0.05 * r()})` : `rgba(26,12,10,${0.01 + 0.075 * b * b})`; c.beginPath(); c.ellipse(r() * W, y, 4 + r() * 40, 20 + r() * 120, 0, 0, 7); c.fill(); }
-      for (let i = 0; i < 90; i++) trait(r() * W, H * (0.45 + 0.4 * r()), PI / 2 + (r() - 0.5) * 0.08, 60 + r() * 330, 1 + r() * 6, `rgba(24,12,10,${0.05 + 0.16 * r()})`);
-      // Bas de la plaque : boue grise et graisse contre le roc.
-      for (let i = 0; i < 1500; i++) { const y = H * (1 - 0.24 * r() ** 2.1), gris = r() < 0.4; c.fillStyle = gris ? `rgba(120,106,94,${0.03 + 0.09 * r()})` : `rgba(34,18,15,${0.03 + 0.1 * r()})`; c.beginPath(); c.ellipse(r() * W, y, 2 + r() * 16, 3 + r() * 26, (r() - 0.5) * 0.6, 0, 7); c.fill(); }
-      // Éraflures : faisceaux de traits, presque tous dans le sens où la plaque frotte le roc.
-      for (let i = 0; i < 30; i++) { const x = r() * W, y = r() * H, a = (r() < 0.7 ? PI / 2 : 0) + (r() - 0.5) * 0.9, L = 50 + r() * 330, n = 1 + (r() * 6 | 0); for (let q = 0; q < n; q++) trait(x + (r() - 0.5) * 26, y + (r() - 0.5) * 26, a + (r() - 0.5) * 0.07, L * (0.4 + 0.6 * r()), 0.7 + r() * 2.2, r() < 0.55 ? `rgba(226,150,140,${0.15 + 0.35 * r()})` : `rgba(58,30,26,${0.3 + 0.4 * r()})`); }
-      // Chants, lumière et fentes : peinture partie, acier bruni.
-      const bord = (P, n, e) => P.forEach(([z0, y0], i) => { const [z1, y1] = P[(i + 1) % P.length], L = Math.hypot(z1 - z0, y1 - y0); for (let q = 0; q < L * n; q++) { const u = r(), t = r() ** 2 * e; c.fillStyle = r() < 0.75 ? `rgba(52,30,22,${0.25 + 0.55 * r()})` : `rgba(140,112,96,${0.2 + 0.4 * r()})`; c.beginPath(); c.ellipse(X(z0 + (z1 - z0) * u + (r() - 0.5) * t), Y(y0 + (y1 - y0) * u + (r() - 0.5) * t), 1.5 + r() * 7, 1 + r() * 4, Math.atan2(y0 - y1, z1 - z0) + (r() - 0.5) * 0.5, 0, 7); c.fill(); } });
-      bord(FACE, 0.42, 16); bord(TROU, 0.9, 12); for (const y of [745, 945]) bord(oblong(0, y, y < 800 ? 136 : 100, 46, 90), 1.3, 18);
-      c.restore();
-    }
-    map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
-  }
-  return peinture('rougePied2873', 'red', map ? 0xffffff : 0xbd0f1b, { ...rouge, rust: 0 }, { map, roughness: 0.5 });
-}
-/** Coordonnées de dessin de la plaque : face avant à gauche de l'image, face arrière à droite. */
-function etaler(o, m) {
-  o.updateMatrixWorld(true);
-  const v = new THREE.Vector3();
-  o.traverse((q) => {
-    if (!q.isMesh || q.material !== m) return;
-    q.geometry = q.geometry.clone();
-    const P = q.geometry.attributes.position, U = new Float32Array(P.count * 2);
-    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(q.matrixWorld); U[2 * i] = Math.min(0.998, Math.max(0.002, (v.z / k + ZP) / (2 * ZP))) / 2 + (v.x / k > -987 ? 0.5 : 0); U[2 * i + 1] = (v.y / k - YB) / (YH - YB); }
-    q.geometry.setAttribute('uv', new THREE.BufferAttribute(U, 2));
-  });
-  return o;
-}
 const FACE = [[-230, 760], [-172, 652], [172, 652], [230, 760], [230, 1300], [214, 1345], [230, 1385], [230, 1440], [190, 1480], [90, 1480], [42, 1432], [32, 1396], [-32, 1396], [-42, 1432], [-90, 1480], [-190, 1480], [-230, 1440], [-230, 1385], [-214, 1345], [-230, 1300]];
 const TROU = Array.from({ length: 40 }, (_, i) => { const t = ((-90 + 9 * i) * PI) / 180; return [112 * Math.cos(t), AXE + 112 * Math.sin(t)]; });
 /**
  * Pied FBRA-002-305BB : tôle refaite avec les deux oreilles du haut (60909 et 60918) et la fente du bas élargie à 46 × 136 mm ; anneau
  * soudé sur le chant du côté hydraulique (60918), patte percée en triangle sur l'autre chant (60909), cordons de soudure.
  */
-export function piedAFentes(objet, mat, reglages) {
+export function piedAFentes(objet, mat) {
   // Les deux tirants du manuel (pied → plateforme) ne sont pas montés sur cette machine (photos 60909, 60917, 60918).
   const A = [-0.895, 1.393], D = [0.43, -0.343], L2 = D[0] ** 2 + D[1] ** 2;
   rogner(objet, (x, y, z) => { if (x < -0.9748) return true; const t = Math.min(1, Math.max(0, ((x - A[0]) * D[0] + (y - A[1]) * D[1]) / L2)); return Math.abs(z) > 0.222 && Math.hypot(x - A[0] - D[0] * t, y - A[1] - D[1] * t) < 0.034; });
-  const T = tolePied(reglages), o = etaler(souder(tYZ(FACE, -1000, -975, T, [TROU, oblong(0, 745, 136, 46, 90), oblong(0, 945, 100, 46, 90)])), T);
+  const o = souder(tYZ(FACE, -1000, -975, mat, [TROU, oblong(0, 745, 136, 46, 90), oblong(0, 945, 100, 46, 90)]));
   const g = new THREE.Group(); g.add(objet, o);
   // Anneau de fer rond Ø 16, ouvert contre le chant, et ses deux cordons.
   const y0 = 1218, R = 30, anneau = Array.from({ length: 25 }, (_, i) => { const t = ((38 + (284 * i) / 24) * PI) / 180; return [-987 * k, (y0 + R * Math.sin(t)) * k, (-230 - 25 + R * Math.cos(t)) * k]; });

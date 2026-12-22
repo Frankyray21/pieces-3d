@@ -5,10 +5,12 @@
 //    l'ordre, sans en sauter, même celles d'une demi-seconde ;
 //  - les gestes gardent leur durée : la scène n'attend qu'entre deux lignes, ou à la fin de l'étape ;
 //  - quelque chose tourne ou tire : la scène ne s'arrête pas ; la ligne est gardée, puis on passe à la plus récente ;
-//  - ligne cachée sous un panneau : son temps ne compte pas ; étape choisie ou ligne passée d'un clic : tout de suite.
+//  - ligne cachée sous un panneau : son temps ne compte pas ; étape choisie ou ligne passée d'un clic : tout de suite ;
+//  - consigne de sécurité : la nouvelle tout de suite, la règle remplacée trop tôt dessous le temps de finir de la lire (aussi
+//    après « Suivant ») ; un état dépassé (« voyant vert », « porte ouverte ») jamais.
 //
 // Usage : node scripts/check-lecture.mjs
-import { creerLecture, tempsLecture } from '../src/simulation/lecture.js';
+import { creerLecture, creerRappel, tempsLecture } from '../src/simulation/lecture.js';
 
 let failed = false;
 const verifie = (ok, msg, detail = '') => { console.log(`${ok ? '✓' : '✕'} ${msg}${ok || !detail ? '' : ` : ${detail}`}`); if (!ok) failed = true; };
@@ -66,6 +68,21 @@ for (const dt of [1 / 60, 1 / 30, 0.1]) {
   verifie(!L.arret && L.ligne === 'Deuxième ligne.', 'clic sur la ligne : on continue tout de suite');
   L.sauter('Autre étape.');
   verifie(L.ligne === 'Autre étape.', 'étape choisie : sa ligne tout de suite');
+}
+{
+  const REGLE = 'Personne dans l\'enceinte quand une fonction hydraulique marche, sauf le travailleur qui actionne le dead man.';
+  const ROUGE = 'Porte ouverte, voyant rouge : aucune fonction hydraulique ne marche.', VERT = 'Voyant vert : porte fermée et verrouillée, tout le monde est dehors.';
+  /** Joue [[durée (s), consigne, options], …] ; rend, pour chaque texte, le temps à sa place (haut) et en rappel (bas). */
+  const suite = (l) => { const R = creerRappel(), t = {}; for (const [d, c, o] of l) for (let k = 0; k < d * 30; k++) { const v = R.maj(1 / 30, c, { ...o, saute: o?.saute && k === 0 }); for (const [ou, x] of [['haut', v.haut], ['bas', v.bas]]) if (x) ((t[x] ||= { haut: 0, bas: 0 })[ou] += 1 / 30); if (c && v.haut !== c) t.retard = true; } return t; };
+  const a = suite([[3, REGLE], [16, ROUGE], [8, VERT], [30, null]]);
+  verifie(!a.retard && Math.abs(a[REGLE].haut + a[REGLE].bas - tempsLecture(REGLE)) < 0.1 && a[REGLE].bas > 3, 'consigne remplacée trop tôt : elle reste dessous, juste le temps de finir de la lire', JSON.stringify(a));
+  verifie(!a.retard && !a[ROUGE].bas && !a[VERT].bas, 'la consigne du moment est toujours en premier ; un état dépassé ne reste jamais', JSON.stringify(a));
+  const b = suite([[2, REGLE], [30, null, { saute: true }]]);
+  verifie(Math.abs(b[REGLE].haut - tempsLecture(REGLE)) < 0.1, '« Suivant » après 2 s : la règle se lit jusqu\'au bout', JSON.stringify(b));
+  const c = suite([[2, VERT], [30, null, { saute: true }]]), d = suite([[2, VERT], [30, null]]);
+  verifie(Math.abs(c[VERT].haut - 2) < 0.1 && Math.abs(d[VERT].haut - tempsLecture(VERT)) < 0.1, 'voyant vert : retiré dès qu\'on change d\'étape, lu jusqu\'au bout sinon', JSON.stringify([c, d]));
+  const e = suite([[2, REGLE], [2, ROUGE, { montree: false }], [30, ROUGE]]);
+  verifie(!e[REGLE].bas, 'carte cachée : aucun rappel qui traîne', JSON.stringify(e));
 }
 console.log(failed ? '\nÉCHEC' : '\nTout est bon.');
 process.exit(failed ? 1 : 0);

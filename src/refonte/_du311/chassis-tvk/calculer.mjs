@@ -1,4 +1,5 @@
 // Écrit boyaux.data.js : tracé de chaque boyau de liens.js, d'une vraie prise à l'autre, sur la machine montée.
+//   node src/refonte/_du311/chassis-tvk/calculer.mjs refaire '<départ>arrivée>[|x,y,z;x,y,z…]' …   ne retrace que les boyaux nommés, par l'intérieur du châssis ; puis defroisser.mjs
 //   node src/refonte/_du311/chassis-tvk/calculer.mjs [bilan]        (environ cinq minutes ; TOURS=n : reprises, 5 par défaut ; CACHE=fichier garde les points de surface, tant qu'aucune pièce ne bouge)
 // 1. la machine est découpée en cellules de 2 cm, avec la distance à la surface la plus proche ; 2. chaque boyau, du plus gros au plus
 // petit, cherche le chemin le moins coûteux : hors des pièces et des chenilles, près des tôles, contre les boyaux déjà posés
@@ -17,6 +18,7 @@ import { bout, te } from './reseau.js';
 import { toutes, NUS } from '../avance-tvk/reseau.js';
 import { monterAvant, passages } from './machine.js';
 
+const REFAIRE = process.argv[2] === 'refaire' ? new Map(process.argv.slice(3).map((a) => { const [id, via] = a.split('|'); return [id, via ? via.split(';').map((q) => q.split(',').map(Number)) : null]; })) : null, AVANT = REFAIRE && (await import('./boyaux.data.js')).DATA;
 const t0 = Date.now(), dire = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(5), ...a), V3 = THREE.Vector3;
 const V = (a) => (a.isVector3 ? a.clone() : new V3(...a)), f4 = (v) => Math.round(v * 1e4) / 1e4;
 const m = buildProcedural(B, 'P010', { ensemble: true, sansBoyaux: true, cloisons: true, lev: 0, brut: true }); m.root.updateMatrixWorld(true);
@@ -54,9 +56,10 @@ const H = new Float32Array(N).fill(9); // distance au boyau déjà posé le plus
 const HIST = new Float32Array(N);
 const cout = (c, r) => {
   const d = (DEDANS[c] ? -D[c] : D[c]) - r, h = H[c] - r, x = cx(c), y = cy(c), z = cz(c); let w = 1 + HIST[c];
-  if (d < 0.003) w += d < -0.6 * r ? 160 : 45; else if (d < 0.009) w += 9; else if (d < 0.018) w += 1.5; else if (D[c] > 0.035 + r) w += Math.min(3.2, 0.4 + (D[c] - 0.035 - r) * 32);
+  if (d < 0.003) w += d < -0.6 * r ? 160 : 45; else if (d < 0.009) w += 9; else if (d < 0.018) w += 1.5; else if (D[c] > 0.035 + r) w += Math.min(9, 0.4 + (D[c] - 0.035 - r) * 60); // un boyau va couché sur la tôle, pas en l'air
   if (h < 0.001) w += h < -0.5 * r ? 70 : 22; else if (h < 0.03) w = Math.max(0.6, w * 0.6);
-  if (Math.abs(z) > 0.9) w += 4; if (y < 0.22) w += 6; if (y > 1.95) w += 2; if (dans(x, y, z, CHENILLES[0]) || dans(x, y, z, CHENILLES[1])) w += 90;
+  if (REFAIRE && y < 0.93 && Math.abs(z) > 0.5 && x < 1.3) w += 7; // hors du flanc : le boyau rentre dans le châssis
+  if (Math.abs(z) > 0.88) w += 14; if (y < 0.22) w += 6; if (y > 1.55) w += Math.min(8, (y - 1.55) * 16); if (dans(x, y, z, CHENILLES[0]) || dans(x, y, z, CHENILLES[1])) w += 90;
   return w;
 };
 // --------------------------------------------------------------- départs : droit, ou coude vers un axe
@@ -78,7 +81,7 @@ function chemin(DA, DB, r) {
   G.fill(1e9); FAIT.fill(0); const hk = [], hv = []; let nb = 0;
   const pousser = (c, k) => { let i = nb++; while (i) { const p = (i - 1) >> 1; if (hk[p] <= k) break; hk[i] = hk[p]; hv[i] = hv[p]; i = p; } hk[i] = k; hv[i] = c; };
   const tirer = () => { const v = hv[0], k = hk[--nb], c = hv[nb]; let i = 0; for (;;) { let s = 2 * i + 1; if (s >= nb) break; if (s + 1 < nb && hk[s + 1] < hk[s]) s++; if (hk[s] >= k) break; hk[i] = hk[s]; hv[i] = hv[s]; i = s; } hk[i] = k; hv[i] = c; return v; };
-  const but = DB[0].a, heur = (c) => Math.max(0, Math.hypot(cx(c) - but.x, cy(c) - but.y, cz(c) - but.z) - 0.15) * 2.2, fins = new Map(); let best = 1e9, bf = null;
+  const but = DB[0].a, heur = (c) => Math.max(0, Math.hypot(cx(c) - but.x, cy(c) - but.y, cz(c) - but.z) - 0.15) * 1.3, fins = new Map(); let best = 1e9, bf = null;
   DA.forEach((d) => { if (d.w < G[d.c]) { G[d.c] = d.w; DE[d.c] = -1; d.src = true; pousser(d.c, d.w + heur(d.c)); } }); DB.forEach((d) => { const e = fins.get(d.c); if (!e || d.w < e.w) fins.set(d.c, d); });
   while (nb) {
     const k0 = hk[0], c = tirer(); if (FAIT[c]) continue; if (k0 >= best) break; FAIT[c] = 1; const e = fins.get(c); if (e && G[c] + e.w < best) { best = G[c] + e.w; bf = e; }
@@ -91,7 +94,7 @@ function chemin(DA, DB, r) {
 const marquer = (pts, r) => { for (const p of pts) for (let a = -5; a <= 5; a++) for (let b = -5; b <= 5; b++) for (let e = -5; e <= 5; e++) { const c = idx(p.x + a * PAS, p.y + b * PAS, p.z + e * PAS); if (c < 0) continue; const d = Math.hypot(cx(c) - p.x, cy(c) - p.y, cz(c) - p.z) - r; if (d < H[c]) H[c] = d; } };
 // --------------------------------------------------------------- tés : le plan le mieux dégagé
 for (const [k, t, dirs] of TES) {
-  const q = P[k]; if (!q) throw new Error(`Prise de té inconnue : ${k}`); let l = dirs;
+  const q = P[k]; if (!q) throw new Error(`Prise de té inconnue : ${k}`); let l = AVANT?.tes.find((x) => x.k === k)?.dirs || dirs;
   if (!l) { let bw = 1e9; for (const a of AXES) if (Math.abs(V(a).dot(q.d)) < 0.5) for (const b of AXES) if (Math.abs(V(b).dot(q.d)) < 0.5 && String(a) < String(b)) { const w = te(q, t, [a, b], !q.male).q.reduce((s, x) => s + [0.02, 0.05, 0.08].reduce((u, e) => { const p = x.p.clone().addScaledVector(x.d, e), c = idx(p.x, p.y, p.z); return u + (c < 0 ? 1 : Math.max(0, 0.03 - D[c])); }, 0), a.some((v, i) => v && b[i]) ? 0.004 : 0); if (w < bw) { bw = w; l = [a, b]; } } }
   const x = te(q, t, l, !q.male); surfaces(new THREE.Group().add(...x.objet), 0.0065, fin); x.q.forEach((z, i) => { P[`${k}/${i + 1}`] = z; });
   tes.push({ k, q: [...V(q.p).toArray().map(f4), ...V(q.d).toArray().map(f4)], t, dirs: l, nue: !q.male });
@@ -122,6 +125,16 @@ function decouper(b, pas) {
   b.dur = new Float32Array(b.n + 1); b.sur = b.p.map((p) => p.clone()); b.ss = new Int32Array(b.n + 1).fill(-1); b.nn = b.p.map(() => new V3());
 }
 const lot = ordre.map(({ l }) => ({ l, r: RB[l.t] }));
+if (REFAIRE) {
+  const F = new URL('./boyaux.data.js', import.meta.url), T = readFileSync(F, 'utf8').split('\n'), r6 = (q) => [...V(q.p).toArray(), ...V(q.d).toArray()].map(f4);
+  for (const b of lot) if (!REFAIRE.has(b.l.id)) { const q = []; for (let i = 0, p = AVANT.boyaux[b.l.id].p; i < p.length; i += 3) q.push(new V3(p[i], p[i + 1], p[i + 2])); marquer(new THREE.CatmullRomCurve3(q, false, 'centripetal').getSpacedPoints(Math.max(4, Math.ceil(q.length))), b.r); }
+  for (const b of lot) if (REFAIRE.has(b.l.id)) {
+    const via = REFAIRE.get(b.l.id); b.l = { ...b.l, ...(via ? { via } : {}) }; tracer(b); marquer(b.pts, b.r); marquer(b.emb, 1.35 * b.r); decouper(b, 0.02);
+    const y = { ...AVANT.boyaux[b.l.id], a: r6(P[b.l.a]), b: r6(P[b.l.b]), va: b.va, vb: b.vb, na: b.na, nb: b.nb, p: b.p.flatMap((q) => q.toArray().map(f4)) }, d = `${JSON.stringify(b.l.id)}: `, i = T.findIndex((q) => q.startsWith(d)); T[i] = d + JSON.stringify(y) + (T[i].endsWith(',') ? ',' : '');
+    dire(b.l.id, `coût ${b.coutC.toFixed(1)}, ${b.c.getLength().toFixed(2)} m`);
+  }
+  writeFileSync(F, T.join('\n')); process.exit(0);
+}
 for (const b of lot) { if (!departs(P[b.l.a], b.r, b.l.va, V(P[b.l.b].p)).length || !departs(P[b.l.b], b.r, b.l.vb, V(P[b.l.a].p)).length) throw new Error(`Prise hors de la grille : ${b.l.id}`); tracer(b); marquer(b.pts, b.r); marquer(b.emb, 1.35 * b.r); const i = lot.indexOf(b); if (i % 40 === 0) dire('chemin', i); }
 dire(`${lot.length} chemins`);
 // du plus lâche au plus serré : les grandes courbes d'abord, puis l'écart exact aux pièces

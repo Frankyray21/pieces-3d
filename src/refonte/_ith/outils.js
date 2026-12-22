@@ -109,6 +109,21 @@ export const tube = (x0, x1, ro, ri, m, { c = 0.0006, seg = 64 } = {}) => tour([
 /** Barre ronde pleine chanfreinée. */
 export const barre = (x0, x1, r, m, { c = 0.0006, seg = 48 } = {}) => tour([[x0, 0], [x0, r - c], [x0 + c, r], [x1 - c, r], [x1, r - c], [x1, 0]], m, { seg });
 
+/**
+ * Bouts d'une paroi mince : quand le chanfrein du dehors et celui de l'alésage se croisent avant le bout, la face du bout regarde vers
+ * l'intérieur. Les deux sont alors réduits ensemble, à la même pente, et laissent un méplat d'un cinquième de la paroi ; la longueur ne
+ * change pas. ext et int : profils [x, r] à x croissant, mêmes extrémités ; rendus tels quels s'ils ne se croisent pas.
+ */
+export function bouts(ext, int) {
+  const E = ext.map((p) => [...p]), I = int.map((p) => [...p]);
+  for (const [[a, b], [c, d]] of [[E, I], [E.slice(-2).reverse(), I.slice(-2).reverse()]]) { // a, c : le bout ; b, d : pied du chanfrein
+    const paroi = b[1] - d[1], prof = b[1] - a[1] + c[1] - d[1];
+    if (a[1] >= c[1] || paroi <= 0) continue;
+    const q = (0.8 * paroi) / prof;
+    for (const [u, v] of [[a, b], [c, d]]) if (u[1] !== v[1]) { v[0] = u[0] + (v[0] - u[0]) * q; u[1] = v[1] + (u[1] - v[1]) * q; }
+  }
+  return [E, I];
+}
 /** Profil ou contour à angles arrondis : [x, r, congé]. */
 export function adoucir(pts, rd = 0, n = 5) {
   const out = [];
@@ -160,6 +175,7 @@ const rayon = (pr, x, cote) => { // rayon du profil en x ; cote -1 / +1 : de que
  * Les contours peuvent se chevaucher. bouts: false laisse les extrémités ouvertes.
  */
 export function perce(ext, int, trous, m = 'acier', { seg = 72 } = {}) {
+  [ext, int] = bouts(ext, int);
   const X0 = ext[0][0], X1 = ext[ext.length - 1][0], s = new Sac(), E = 1e-7;
   const cont = [];
   for (const t of trous) for (const d of [-TAU, 0, TAU]) { const c = t.map(([x, a]) => [x, a + d]); if (c.some((p) => p[1] > 0) && c.some((p) => p[1] < TAU)) cont.push(c); }
@@ -175,8 +191,9 @@ export function perce(ext, int, trous, m = 'acier', { seg = 72 } = {}) {
       s.quad(P(xa, rayon(int, xa, c), aa), P(xa, rayon(ext, xa, c), aa), P(xb, rayon(ext, xb, -c), ab), P(xb, rayon(int, xb, -c), ab), n);
     }
   };
-  for (let k = 0; k + 1 < bords.length; k++) {
-    const a0 = bords[k], a1 = bords[k + 1], am = (a0 + a1) / 2, tr = [];
+  const mi = (e) => e[0] + e[1], borne = (e) => e.map((x) => Math.min(X1, Math.max(X0, x)));
+  const cols = bords.slice(1).map((a1, k) => { // colonnes de matière : bandes pleines [bas, haut], chacune par ses x aux deux bords a0 et a1
+    const a0 = bords[k], am = (a0 + a1) / 2, tr = [];
     for (const c of cont) {
       const xs = [];
       for (let i = 0; i < c.length; i++) {
@@ -190,16 +207,20 @@ export function perce(ext, int, trous, m = 'acier', { seg = 72 } = {}) {
       for (let i = 0; i + 1 < xs.length; i += 2) tr.push([xs[i], xs[i + 1]]);
     }
     tr.sort((u, v) => u[0][0] + u[0][1] - v[0][0] - v[0][1]);
-    const mi = (e) => e[0] + e[1], plein = [];
+    const plein = [];
     let bas = [X0, X0];
     for (const [l, h] of tr) {
       if (mi(l) > mi(bas) + E) plein.push([bas, l]);
       if (mi(h) > mi(bas)) bas = h;
     }
     if (mi(bas) < 2 * X1 - E) plein.push([bas, [X1, X1]]);
-    for (let [b, h] of plein) {
-      b = b.map((x) => Math.min(X1, Math.max(X0, x))); h = h.map((x) => Math.min(X1, Math.max(X0, x)));
-      if (mi(h) - mi(b) < E) continue;
+    return { a0, a1, am, plein: plein.map(([b, h]) => [borne(b), borne(h)]).filter(([b, h]) => mi(h) - mi(b) >= E) };
+  });
+  cols.forEach(({ a0, a1, am, plein }, k) => {
+    // sommets des deux colonnes voisines sur les bords communs : quand l'un tombe au milieu d'un côté, ce côté déborde un peu, sans quoi
+    // une fente claire paraît entre les deux ; partout ailleurs les colonnes ont les mêmes sommets
+    const vg = cols.at(k - 1).plein.flatMap((e) => e.map((x) => x[1])), vd = cols[(k + 1) % cols.length].plein.flatMap((e) => e.map((x) => x[0]));
+    for (const [b, h] of plein) {
       const bm = mi(b) / 2, hm = mi(h) / 2;
       for (const [pr, nn, sg] of [[ext, Ne, 1], [int, Ni, -1]]) {
         for (let i = 0; i + 1 < pr.length; i++) {
@@ -211,12 +232,12 @@ export function perce(ext, int, trous, m = 'acier', { seg = 72 } = {}) {
           let poly = [[b[0], a0], [h[0], a0], [h[1], a1], [b[1], a1]];
           for (const [lim, cs] of [[xa, 1], [xb, -1]]) {
             const o = [];
-            poly.forEach((p, j) => { const q = poly[(j + 1) % poly.length], dp = (p[0] - lim) * cs, dq = (q[0] - lim) * cs; if (dp >= 0) o.push(p); if ((dp > 0 && dq < 0) || (dp < 0 && dq > 0)) { const t = dp / (dp - dq); o.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } });
+            poly.forEach((p, j) => { const q = poly[(j + 1) % poly.length], dp = (p[0] - lim) * cs, dq = (q[0] - lim) * cs; if (dp >= 0) o.push(p); if ((dp > 0 && dq < 0) || (dp < 0 && dq > 0)) { const t = dp / (dp - dq); o.push([lim, p[1] + (q[1] - p[1]) * t]); } });
             poly = o;
           }
           if (poly.length < 3) continue;
-          // colonnes un peu recouvrantes : pas de fente claire entre deux bandes
-          const v = poly.map(([x, a]) => { const t = (x - xa) / (xb - xa); return [P(x, ra + (rb - ra) * t, a + (a < am ? -2e-4 : 2e-4)), Nr(na[0] + (nb[0] - na[0]) * t, na[1] + (nb[1] - na[1]) * t, a)]; });
+          const [ga, dr] = [[a0, vg, -2e-4], [a1, vd, 2e-4]].map(([c, l, e]) => { const q = poly.filter((p) => p[1] === c).map((p) => p[0]), lo = Math.min(...q) + E, hi = Math.max(...q) - E; return l.some((x) => x > lo && x < hi) ? e : 0; });
+          const v = poly.map(([x, a]) => { const t = (x - xa) / (xb - xa); return [P(x, ra + (rb - ra) * t, a + (a === a0 ? ga : a === a1 ? dr : 0)), Nr(na[0] + (nb[0] - na[0]) * t, na[1] + (nb[1] - na[1]) * t, a)]; });
           for (let j = 1; j + 1 < v.length; j++) s.tri(v[0][0], v[j][0], v[j + 1][0], v[0][1], v[j][1], v[j + 1][1]);
         }
       }
@@ -230,7 +251,7 @@ export function perce(ext, int, trous, m = 'acier', { seg = 72 } = {}) {
         }
       }
     }
-  }
+  });
   // chants le long de l'axe (côtés des lumières) : la matière est d'un côté, le vide de l'autre
   const dans = (c, x, a) => { let r = false; for (let i = 0, j = c.length - 1; i < c.length; j = i++) if ((c[i][1] > a) !== (c[j][1] > a) && x < ((c[j][0] - c[i][0]) * (a - c[i][1])) / (c[j][1] - c[i][1]) + c[i][0]) r = !r; return r; };
   const vide = (x, a) => cont.some((c) => dans(c, x, a));
@@ -297,7 +318,23 @@ export function filet(x0, x1, R, { pas = 0.008, prof = 0.0012, cone = 0, interne
     }
   }
   const g = s.geo(); g.userData.sansAretes = true;
-  return maille(g, m);
+  // le filet est posé un rien au-dessus de l'âme : une couronne ferme chacun de ses bouts jusque dans la matière, sinon on le voit par-dessous
+  const f = new Sac(), o = maille(g, m);
+  for (const [x, n] of [[x0 + prof * 0.05, -1], [x1 - prof * 0.05, 1]]) {
+    const r = R + (x - x0) * cone - sg * prof * (1 - jeu), q = R + (x - x0) * cone - sg * prof * 1.4;
+    for (let k = 0; k < seg; k++) { const a = (k * TAU) / seg, b = ((k + 1) * TAU) / seg; f.quad(P(x, r, a), P(x, q, a), P(x, q, b), P(x, r, b), [n, 0, 0]); }
+  }
+  const c = maille(f.geo(), m).children[0]; Object.assign(c.geometry.userData, { sansAretes: true, bout: true });
+  o.add(c); return o;
+}
+/** Fil ou toron de rayon r le long de la courbe c, en n tronçons, coupé net : un disque ferme chacun de ses bouts. */
+export function brin(c, n, r, m, rad = 6) {
+  const g = new THREE.TubeGeometry(c, n, r, rad, false), o = maille(g, m);
+  for (const [i, s] of [[0, -1], [n, 1]]) {
+    const d = new THREE.CircleGeometry(r, rad, PI).toNonIndexed().applyMatrix4(new THREE.Matrix4().makeBasis(g.normals[i], g.binormals[i].clone().multiplyScalar(s), g.tangents[i].clone().multiplyScalar(s)).setPosition(c.getPointAt(i / n)));
+    Object.assign(d.userData, { sansAretes: true, bout: true }); o.add(new THREE.Mesh(d, M(m)));
+  }
+  return o;
 }
 /** Ressort de compression à spires d'extrémité jointives et meulées, de x0 à x1. R : rayon moyen, f : rayon du fil. */
 export function ressort(x0, x1, R, f, spires, m = 'ressort', { rad = 10, tour: pt = 28 } = {}) {
@@ -317,7 +354,12 @@ export function ressort(x0, x1, R, f, spires, m = 'ressort', { rad = 10, tour: p
 export function goupille(r, L, m = 'usine', { axe = 'z', spirale = false } = {}) {
   const e = r * 0.24, c = r * 0.22;
   const g = tour([[-L / 2, r - c], [-L / 2 + c, r], [L / 2 - c, r], [L / 2, r - c], [L / 2, r - e], [-L / 2, r - e]], m, { creux: true, seg: 26, arc: TAU * 0.93, a0: 0.22 });
-  g.add(...[0.22, 0.22 + TAU * 0.93].map((a) => { const s = new Sac(); s.quad(P(-L / 2, r - e, a), P(-L / 2, r - c, a), P(L / 2, r - c, a), P(L / 2, r - e, a), Nr2(0, a < 1 ? -1 : 1, a)); return new THREE.Mesh(s.geo(), M(m)); }));
+  // lèvres de la fente ; le haut du chanfrein, ajouté après coup, ne compte pas dans la teinte
+  g.add(...[0.22, 0.22 + TAU * 0.93].flatMap((a) => [0, 1].map((haut) => {
+    const s = new Sac(), n = Nr2(0, a < 1 ? -1 : 1, a), [q, w, d] = haut ? [r - c, r, c] : [r - e, r - c, 0];
+    s.quad(P(-L / 2, q, a), P(-L / 2 + d, w, a), P(L / 2 - d, w, a), P(L / 2, q, a), n);
+    const f = s.geo(); if (haut) Object.assign(f.userData, { sansAretes: true, bout: true }); return new THREE.Mesh(f, M(m));
+  })));
   if (spirale) for (const k of [0.68, 0.42]) g.add(tour([[-L / 2 + c * 0.4, r * k], [L / 2 - c * 0.4, r * k], [L / 2 - c * 0.4, r * (k - 0.2)], [-L / 2 + c * 0.4, r * (k - 0.2)]], m, { creux: true, seg: 18 }));
   return tourner(g, axe);
 }
@@ -525,10 +567,13 @@ export function fondre(...objs) {
     par.get(o.material).push(g);
   });
   for (const [m, tout] of par) {
-    const nus = tout.filter((g) => !g.attributes.aUsure), l = tout.filter((g) => g.attributes.aUsure);
+    const nus = tout.filter((g) => !g.attributes.aUsure), l = tout.filter((g) => g.attributes.aUsure && !g.userData.bout), bts = tout.filter((g) => g.userData.bout);
     if (nus.length) { const g = nus.length === 1 ? nus[0] : mergeGeometries(nus, false); aretes(g); l.push(g); }
-    const g = l.length === 1 ? l[0] : mergeGeometries(l, false), p = g.attributes.position; g.userData = { edgeAngle: 40 };
-    out.add(new THREE.Mesh(g, patine(m, Math.round((p.getX(0) + p.getX(p.count >> 1)) * 3e3) + p.count / 3)));
+    let g = l.length === 1 ? l[0] : mergeGeometries(l, false);
+    const p = g.attributes.position, graine = Math.round((p.getX(0) + p.getX(p.count >> 1)) * 3e3) + p.count / 3; // sans les bouts de filet et de fil : ils ne changent pas la teinte
+    if (bts.length) g = mergeGeometries([g, ...bts], false);
+    g.userData = { edgeAngle: 40 };
+    out.add(new THREE.Mesh(g, patine(m, graine)));
   }
   return out;
 }

@@ -156,6 +156,7 @@ const BON_SENS = [
     question: 'Quels équipements de protection portes-tu ?',
     choix: ['Tous : casque, lunettes, protecteurs auditifs, bottes…', 'Seulement le casque et les bottes : le reste est au choix.', 'Seulement le casque, si je reste derrière la console.'],
     explication: 'Tous les EPI, en tout temps.',
+    source: 'question validée par le formateur',
   },
 ];
 
@@ -409,7 +410,7 @@ export function installerDefi(racine) {
   const bonus = (t, t0, t1) => Math.round(BONUS * Math.max(0, Math.min(1, 1 - (t - t0) / (t1 - t0))));
 
   /** revoir : [question, bonne réponse], rappelés au bilan quand la manche est manquée. */
-  function repondre(bonne, { bonusPts = 0, explication, consigne, aValider, detail = '', revoir, danger = false }) {
+  function repondre(bonne, { bonusPts = 0, explication, consigne, source, aValider, detail = '', revoir, danger = false }) {
     finManche();
     const pts = bonne ? POINTS + bonusPts : 0;
     if (bonne) { partie.score += pts; partie.bonnes++; vibrer(15); } else { partie.vies--; partie.revoir.push(revoir); vibrer([70, 50, 70]); }
@@ -422,6 +423,7 @@ export function installerDefi(racine) {
         ${detail ? `<p class="df-detail">${detail}</p>` : ''}
         <p class="df-explication">${esc(explication)}</p>
         ${consigne ? `<blockquote class="df-consigne"><span>Consigne</span>${esc(CONSIGNES[consigne])}</blockquote>` : ''}
+        ${source ? `<p class="df-source">Source : ${esc(source)}</p>` : ''}
         ${aValider ? '<p class="df-avalider">Question de bon sens ajoutée, à valider par le formateur.</p>' : ''}
         <button type="button" class="sm-btn primaire df-gros" data-suite data-focus>${fin || partie.i + 1 >= partie.manches.length ? 'Voir le bilan' : 'Manche suivante'}</button>
       </div>`;
@@ -564,7 +566,7 @@ export function installerDefi(racine) {
       bouts.forEach((b, j) => { b.disabled = true; if (ordre[j].bonne) b.classList.add('bonne'); else if (j === i) b.classList.add('mauvaise'); });
       repondre(ordre[i].bonne, {
         bonusPts: ordre[i].bonne ? bonus(performance.now() - t0, 3000, 12000) : 0,
-        explication: Q.explication, consigne: Q.consigne, aValider: Q.aValider, danger: Q.danger && !ordre[i].bonne,
+        explication: Q.explication, consigne: Q.consigne, source: Q.source, aValider: Q.aValider, danger: Q.danger && !ordre[i].bonne,
         revoir: [`${Q.situation} ${Q.question}`, Q.choix[0]],
       });
     }

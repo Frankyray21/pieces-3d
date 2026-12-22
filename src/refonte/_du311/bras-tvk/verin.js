@@ -7,14 +7,14 @@ export const VERIN = { L0: 0.3134, course: 0.0738, xFond: 0.0618, xTige: 0.170, 
 const oeil = (R, r, ep, m, x, seg) => bague(R, r, -ep / 2, ep / 2, m, 'y', [x, 0, 0], seg);
 
 export function P078(api, { ensemble: e = false, sortie = 0.045, oeilCroise = !e, bouchons = true } = {}) {
-  const n = e ? 24 : 56, d = sortie, prises = {}, X = (p, m = M.rouge, x = 0) => tourne(p, m, 'x', [x, 0, 0], n), p = (r, o, ecl, k) => api.part(r, fondre(o), ecl, k ? { noLabel: true } : {});
+  const n = e ? 24 : 56, d = sortie, prises = {}, X = (p, m = M.fut, x = 0) => tourne(p, m, 'x', [x, 0, 0], n), p = (r, o, ecl, k) => api.part(r, fondre(o), ecl, k ? { noLabel: true } : {});
   const xe = VERIN.L0 + d;
   // corps soudé : œil de fond, plaque de fond et sa gorge de soudure, tube, deux bossages
-  const c = [oeil(0.0286, 0.0197, 0.0316, M.rouge, 0, n), tole('y', [[0.02, -0.0286], [0.036, -0.0286], [0.036, 0.0286], [0.02, 0.0286], ...arc(0, 0, 0.0284, 45, -45, 8)], 0, 0.0316, M.rouge)];
+  const c = [oeil(0.0286, 0.0197, 0.0316, M.fut, 0, n), tole('y', [[0.02, -0.0286], [0.036, -0.0286], [0.036, 0.0286], [0.02, 0.0286], ...arc(0, 0, 0.0284, 45, -45, 8)], 0, 0.0316, M.fut)];
   c.push(X([[0, 0.035], [0.0508, 0.035], [0.0508, 0.0385], [0.0462, 0.0422], [0.0508, 0.047], [0.0508, 0.2015], [0.0445, 0.2015], ...(e ? [[0, 0.2015]] : [[0.0445, 0.047], [0, 0.047]])]));
   for (const [nom, x] of [['fond', VERIN.xFond], ['tige', VERIN.xTige]]) {
-    c.push(tourne([[0.0121, 0.045], [0.0121, 0.066], [0.0112, 0.0673], [0.0076, 0.0673], [0.0072, 0.0655], [0.0068, 0.0655], [0.0068, 0.052], [0, 0.052]], M.rouge, 'y', [x, 0, 0], e ? 14 : 28), S.cyl(0.0067, 0.0008, 'black', { seg: 14, pos: [x, 0.056, 0] }));
-    if (!e) c.push(S.weldRing(0.0135, 0.005, M.rouge, { pos: [x, 0.0502, 0] }));
+    c.push(tourne([[0.0121, 0.045], [0.0121, 0.066], [0.0112, 0.0673], [0.0076, 0.0673], [0.0072, 0.0655], [0.0068, 0.0655], [0.0068, 0.052], [0, 0.052]], M.fut, 'y', [x, 0, 0], e ? 14 : 28), S.cyl(0.0067, 0.0008, 'black', { seg: 14, pos: [x, 0.056, 0] }));
+    if (!e) c.push(S.weldRing(0.0135, 0.005, M.fut, { pos: [x, 0.0502, 0] }));
     prises[nom] = prise([x, 0.0673, 0], [0, 1, 0]);
   }
   p('5', c, [0, 0, 0]);

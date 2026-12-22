@@ -6,34 +6,10 @@ import { withFinish } from '../../viewer/materials.js';
 
 const { THREE, MM, PI, TAU, M, fondre } = K;
 const conv = (l) => l.map(([x, r]) => [x * MM, r * MM]);
-/**
- * Normales des pièces tournées : `tour()` d'outils.js donne aux arêtes vives une normale d'angle constant (longueur du segment prise
- * pour l'angle), d'où des faces plates ou retournées. On la redresse ici d'après la position ; sans effet si outils.js est corrigé.
- */
-function droit(o) {
-  o.traverse((me) => {
-    const p = me.geometry?.attributes.position, n = me.geometry?.attributes.normal;
-    if (!me.isMesh || p.count <= 6) return;
-    for (let i = 0; i < p.count; i++) {
-      const y = p.getY(i), z = p.getZ(i), r = Math.hypot(y, z), a = n.getY(i), b = n.getZ(i);
-      if (r < 1e-9 || Math.abs(a * z - b * y) < 1e-6 * r) continue;
-      const nr = Math.sign(a) * Math.hypot(a, b);
-      n.setXYZ(i, n.getX(i), (nr * y) / r, (nr * z) / r);
-    }
-    const v = (at, i) => new THREE.Vector3().fromBufferAttribute(at, i);
-    for (let i = 0; i < p.count; i += 3) {
-      const A = v(p, i), B = v(p, i + 1), C = v(p, i + 2), N = v(n, i).add(v(n, i + 1)).add(v(n, i + 2));
-      if (B.clone().sub(A).cross(C.clone().sub(A)).dot(N) >= 0) continue;
-      const nb = v(n, i + 1), nc = v(n, i + 2);
-      p.setXYZ(i + 1, ...C.toArray()); p.setXYZ(i + 2, ...B.toArray()); n.setXYZ(i + 1, ...nc.toArray()); n.setXYZ(i + 2, ...nb.toArray());
-    }
-  });
-  return o;
-}
-const T = (pts, m, o) => droit(K.tour(conv(pts), m, o));
-const goup = (...a) => droit(K.goupille(...a)), barreR = (...a) => droit(K.barre(...a));
+const T = (pts, m, o) => K.tour(conv(pts), m, o);
+const goup = K.goupille, barreR = K.barre;
 const TC = (pts, m, o = {}) => T(pts, m, { ...o, creux: true });
-const TB = (x0, x1, ro, ri, m, c = 0.6, seg = 64) => droit(K.tube(x0 * MM, x1 * MM, ro * MM, ri * MM, m, { c: c * MM, seg }));
+const TB = (x0, x1, ro, ri, m, c = 0.6, seg = 64) => K.tube(x0 * MM, x1 * MM, ro * MM, ri * MM, m, { c: c * MM, seg });
 const F = (x0, x1, R, pas, prof, m, o = {}) => K.filet(x0 * MM, x1 * MM, R * MM, { pas: pas * MM, prof: prof * MM, m, seg: 44, ...o });
 const PC = (ext, int, trous, m, o) => K.perce(conv(ext), conv(int), trous, m, o);
 const rond = (x, a, r, R) => K.trou(x * MM, a, r * MM, R * MM);
@@ -64,10 +40,12 @@ function couper(f, pl) { // [dehors, dedans]
   return [0, 1].map((k) => (o[k].length > 2 ? face(o[k], n[k]) : null));
 }
 const loin = (a, b) => [0, 1, 2].some((i) => a[i] > b[i + 3] + EPS || a[i + 3] < b[i] - EPS);
-function trier(l, s, garde) { // garde 0 : ce qui est dehors ; 1 : ce qui est dedans
+const posee = (f, s) => s.pl.some((pl) => f.v.every((p) => Math.abs(cote(pl, p)) <= EPS) && f.n[0][0] * pl[0] + f.n[0][1] * pl[1] + f.n[0][2] * pl[2] > 0);
+function trier(l, s, garde, premier = false) { // garde 0 : ce qui est dehors ; 1 : ce qui est dedans. premier : une face commune aux deux solides est à lui
   const out = [];
   for (const f of l) {
     if (loin(f.b, s.b)) { if (!garde) out.push(f); continue; }
+    if (premier && posee(f, s)) { out.push(f); continue; }
     let c = f; const dehors = [];
     for (const pl of s.pl) { const [o, i] = couper(c, pl); if (o) dehors.push(o); c = i; if (!c) break; }
     if (garde) { if (c) out.push(c); } else out.push(...(c ? dehors : [f]));
@@ -77,11 +55,11 @@ function trier(l, s, garde) { // garde 0 : ce qui est dehors ; 1 : ce qui est de
 function corps(pleins, vides, m) {
   const pos = [], nor = [], faces = [];
   const sortir = (f, s) => faces.push([f, s]);
-  pleins.forEach((s, i) => { let l = s.f; pleins.forEach((q, j) => { if (j !== i) l = trier(l, q, 0); }); vides.forEach((q) => { l = trier(l, q, 0); }); l.forEach((f) => sortir(f, 1)); });
+  pleins.forEach((s, i) => { let l = s.f; pleins.forEach((q, j) => { if (j !== i) l = trier(l, q, 0, i < j); }); vides.forEach((q) => { l = trier(l, q, 0); }); l.forEach((f) => sortir(f, 1)); });
   vides.forEach((s, i) => pleins.forEach((p, j) => {
     let l = trier(s.f, p, 1);
     for (let q = 0; q < j; q++) l = trier(l, pleins[q], 0);
-    vides.forEach((q, r) => { if (r !== i) l = trier(l, q, 0); });
+    vides.forEach((q, r) => { if (r !== i) l = trier(l, q, 0, i < r); });
     l.forEach((f) => sortir(f, -1));
   }));
   // sommets posés au milieu de l'arête d'une voisine : on les y ajoute, sinon des points de lumière percent les joints
@@ -341,7 +319,7 @@ function outilLiberation(k, z, m) { // clé en T, lame dans la fenêtre basse (a
   g.push(K.tourner(TB(-3, 3, 11, 1, m, 0.8, 40), 'z').translateZ(-0.003), K.tourner(barreR(-0.112, 0, 0.0036, m, { seg: 28 }), 'z'));
   const s = new THREE.Shape(), D = [[-7, 0], [-9, 8], [-16, 14], [-32, 16], [-36, 13], [-40, 16], [-52, 17], [-58, 21], [-59, 27], [-55, 33], [-46, 34], [0, 33]];
   s.setFromPoints(new THREE.SplineCurve([...D, ...D.slice(0, -1).reverse().map(([a, b]) => [-a, b])].map((p) => new THREE.Vector2(...p))).getPoints(110));
-  const h = new THREE.Path(); h.absellipse(0, 24, 9, 4.5, 0, TAU, true); s.holes.push(h);
+  const h = new THREE.Path(); h.absellipse(0, 24, 9, 4.5, 0, TAU, false); s.holes.push(h); // contour horaire, trou direct : sinon sa paroi est à l'envers
   const geo = new THREE.ExtrudeGeometry(s, { depth: 6, bevelEnabled: true, bevelSize: 1.4, bevelThickness: 1.4, bevelSegments: 4, curveSegments: 24 });
   geo.translate(0, 0, -3); geo.rotateX(-PI / 2); geo.scale(MM, MM, MM); // plat dans le plan XZ, manche vers -Z
   g.push(K.maille(geo, m).translateZ(-0.106));

@@ -298,6 +298,7 @@ export class Lot {
           if (i) { const m = base + i * K + j, o = base + i * K + ((j + 1) % K); idx.push(m - K, o, m, m - K, o - K, o); }
         }
       }
+      for (let j = 1, f = base + n * K; j < K - 1; j++) idx.push(base, base + j + 1, base + j, f, f + j, f + j + 1);   // bouts fermés
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();

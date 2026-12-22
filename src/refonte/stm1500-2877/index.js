@@ -4,15 +4,16 @@ import * as THREE from 'three';
 import { base, foreusePosee, outilsPose } from '../_machines/stm.js';
 import { attelage } from '../stm-1500/foreuse/traineau.js';
 import { bx, souder, tXY, arc, vis } from '../stm-1500/foreuse/outils.js';
-import { plancher } from '../_machines/plancher.js';
+import { plancher, teindre } from '../_machines/plancher.js';
+import { avecPatine } from '../_machines/patine.js';
 import { placeStm, capuchon } from '../_machines/stm-place.js';
 import { cableTreuil, glissieresPolies, sansBoutDeCable, mecaniqueInversee } from '../_machines/stm-mat.js';
 import { repeindre, user } from '../_machines/peinture.js';
 import { ajouterTraces } from '../stm-1500/pose-boyau.js';
 import { RAYON } from '../stm-1500/foreuse/boyaux.js';
 import TRACES from './traces.js';
-import { matieres, salir } from './teintes.js';
-import { tigeEnPlace, tolePerforee, panDuCapot, sansPans, platsDeLaPoutre, boiteArret, boisMouille } from './ajouts.js';
+import { matieres, salir, PATINE, PATINE_PLACE, BOIS } from './teintes.js';
+import { tigeEnPlace, tolePerforee, panDuCapot, sansPans, platsDeLaPoutre, boiteArret } from './ajouts.js';
 import { faisceau, cableInterrupteur } from './faisceau.js';
 
 // Calage sur trois photos à la fois (19 repères, écart moyen de 0,6 % de la hauteur d'image ; photo-3 entière) : voir RELEVE.md.
@@ -29,8 +30,8 @@ const P010 = (api) => {
     sans: ['20'], peintures: M.peintures, usure: M.usure,
     // Moteur du treuil du côté −Z (mécanique inversée) : les boyaux traversent devant le treuil, entre les jambes.
     boyaux: { cle: 'stm1500-2877', inverse: true, finir: sale, plus: JAMBES,
-      viaA: { versB: [-1, 0, 0.6], via: [[-0.2, 0.27, 0.32], [0.05, 0.2, 0.3], [0.5, 0.16, 0.27], [1.0, 0.1, 0.2], [1.45, 0.1, 0.06], [1.72, 0.28, -0.02], [1.86, 0.38, -0.07]] },
-      viaB: { versB: [0, 0, 1], via: [[-0.1, 0.16, 0.31], [0.15, 0.12, 0.25], [0.5, 0.12, 0.2], [1.0, 0.06, 0.12], [1.5, 0.12, 0.14], [1.75, 0.32, 0.12], [1.95, 0.42, 0.06]] } },
+      viaA: { versB: [-1, 0, 0.6], via: [[-0.2, 0.27, 0.32], [0.05, 0.22, 0.3], [0.3, 0.2, 0.28], [0.55, 0.14, 0.26], [1.0, 0.1, 0.2], [1.45, 0.1, 0.06], [1.72, 0.28, -0.02], [1.86, 0.38, -0.07]] },
+      viaB: { versB: [-0.7, 0, 0.7], via: [[-0.1, 0.16, 0.31], [0.15, 0.19, 0.27], [0.32, 0.19, 0.24], [0.6, 0.12, 0.2], [1.0, 0.06, 0.12], [1.45, 0.12, 0.1], [1.7, 0.28, 0.08], [1.84, 0.4, 0.04]] } },
     retouche: (r, o) => {
       if (r === '4') {
         // Photos 2 et 4 : volant du côté −Z, donc la version à mécanique inversée de la page 8.0.
@@ -65,7 +66,7 @@ const P002 = (api) => {
   place.boyaux.add(capuchon(place.console.an('EAU'), RAYON[16]));   // aucun boyau d'eau : émerillon non monté
   api.part('2', place.groupe.o, [0.9, 0, -0.6]);
   api.part('3', place.console.o, [0, 0, -0.5]);
-  api.part('4', boisMouille(plancher({ x0: -1.34, x1: 5.6, z0: -6.1, z1: 2.1, eau: 1, graine: 7 })), [0, -0.3, 0]);
+  api.part('4', teindre(plancher({ x0: -2.6, x1: 5.6, z0: -6.1, z1: 2.1, eau: 1, graine: 7 }), BOIS), [0, -0.3, 0]);
   api.part('5', tigeEnPlace(POSE, M), [0, 0.5, 0]);
   api.part('6', tolePerforee(POSE, M.tole), [0, 0.4, 0]);
   const f = faisceau(POSE, place);
@@ -74,5 +75,5 @@ const P002 = (api) => {
   for (const o of [place.boyaux, f.rotation, fil, ...f.petits]) sale(o);
   return { view: { dir: [-0.3, 0.42, 1] } };
 };
-export default { ...base, P002, P010 };
+export default { ...base, P002: avecPatine(P002, PATINE_PLACE, ['2', '3']), P010: avecPatine(P010, PATINE(POSE)) };
 export const refonte = { date: '2026-12-22', sources: 'Photos de la machine et manuel de la STM-1500' };

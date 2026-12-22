@@ -30,7 +30,7 @@ export function P028(api, { machine = true, seul = true } = {}) {
   api.part('9', deplacer(G(fin(sous(api, 'P155', undefined, null, { machine }))), poseFlanc(1)), [0, 0.1, 1]);
   p('10', 'P161', undefined, null, q(0.5), [-0.4, 0.5, -0.7]);
   p('11', 'P175', DX, null, q(0.5), [-0.3, 0.6, 0.9]);
-  p('15', 'P185', undefined, null, {}, [0, 0.5, 0]);
+  p('15', 'P185', undefined, null, { machine }, [0, 0.5, 0]);
   p('17', 'P187', undefined, null, { ref: false }, [0.2, -0.3, 0]);
   p('18', 'P197', undefined, null, q(0.7), [0.35, 0, 0]);
   p('19', 'P199', DX, null, q(0.7), [0.2, 0.3, 0.6]);

@@ -2,7 +2,7 @@
 import { filet } from '../soudure.js';
 import * as THREE from 'three';
 import { withFinish } from '../../../viewer/materials.js';
-import { S, G, T, C, PI, tuyau, versAxe, barre, prise, fondre, tx as tx0, ty as ty0, tz as tz0 } from '../commun.js';
+import { S, G, T, C, PI, tuyau, versAxe, barre, prise, fondre, lunules, tx as tx0, ty as ty0, tz as tz0 } from '../commun.js';
 
 const cache = new Map();
 const matiere = (nom, p, fin, reg) => {
@@ -56,7 +56,7 @@ export function boulon(p, axis, d, len, { m = N.jaune, tete = 'hex', rondelle = 
 /** Vis à tête cylindrique six pans creux, face d'appui au point p. */
 function chc(p, axis, d, len, m) {
   const r = d / 2, R = d * 0.75, a = d * 0.46;
-  const o = G(S.lathe([[0, -len], [r * 0.8, -len], [r, -len + r * 0.4], [r, 0], [R, 0], [R, d * 0.92], [R * 0.93, d], [a, d], [a, d * 0.45]], m, { seg: leger ? 10 : 14 }), S.lathe([[0, d * 0.42], [a, d * 0.42], [a, d * 1.001]].map(([x, y], i) => [x, i === 2 ? d * 0.5 : y]), 'black', { seg: 6 }));
+  const o = G(S.lathe([[0, -len], [r * 0.8, -len], [r, -len + r * 0.4], [r, 0], [R, 0], [R, d * 0.92], [R * 0.93, d], [a, d], [a, d * 0.45]], m, { seg: leger ? 10 : 14 }), S.lathe([[a, d * 0.5], [a, d * 0.42], [0, d * 0.42]], 'black', { seg: 6 }), leger ? null : lunules(a, d * 0.49, m));
   versAxe(p, { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], '-x': [-1, 0, 0], '-y': [0, -1, 0], '-z': [0, 0, -1] }[axis]).decompose(o.position, o.quaternion, o.scale);
   return o;
 }
@@ -78,7 +78,7 @@ export function graisseur(p, d, k = 1) {
 }
 /** Bossage taraudé : couronne usinée et trou noir, face au point p, direction d, rayon r. */
 export function bossage(p, d, r, h, m) {
-  const o = G(S.lathe([[r * 0.62, -h], [r * 1.5, -h], [r * 1.5, -h * 0.12], [r * 1.4, 0], [r * 0.62, 0], [r * 0.62, -h]], m, { seg: 20 }), S.lathe([[0, -h * 0.6], [r * 0.62, -h * 0.6]], 'black', { seg: 14 }));
+  const o = G(S.lathe([[r * 0.62, -h], [r * 1.5, -h], [r * 1.5, -h * 0.12], [r * 1.4, 0], [r * 0.62, 0], [r * 0.62, -h]], m, { seg: 20 }), S.lathe([[r * 0.62, -h * 0.6], [0, -h * 0.6]], 'black', { seg: 14 }));
   versAxe(p, d).decompose(o.position, o.quaternion, o.scale); return o;
 }
 /** Coude mâle 90° posé au point p : sort selon d, tourne vers w. Rend l'objet et la prise au bout du mâle (JIC). */

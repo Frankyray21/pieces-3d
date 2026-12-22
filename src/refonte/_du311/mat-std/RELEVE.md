@@ -52,3 +52,4 @@ Les écarts relevés sur la coupe B-B de P080 sont corrigés dans P062 : gorge d
 - Lignes « kit » (P064-13, P070-22) : point repère seulement ; leurs joints sont modélisés un à un.
 - Deux vis de chapeau du support simple du haut (P068-3) ne figurent dans aucune liste de la famille : absentes.
 - `leger.js` : en mode ensemble, pas d'arêtes cassées ni de cordons de soudure.
+P138 : boucle élargie vers l'extérieur du mât (sommet à 3,32 m), longueur gardée proche des 82 po de la liste.

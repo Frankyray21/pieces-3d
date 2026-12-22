@@ -2,11 +2,12 @@
 // vue éclatée de la p. 2 et la couverture : traîneau, plaque d'ancrage, vérins d'inclinaison, pattes, axes, bloc I/O.
 // Tout est tracé dans le repère de la foreuse (cotes.js) : les sous-assemblages se posent sans déplacement.
 import { S, THREE, PO, MAT, arrondi, rect, cercle, oblong, tole, pave, tubeCarre, pliage, fusion, miroirZ, visCreuse, visPression, ecrou, boulon, lettres, loft, cylE, copie } from './_outils.js';
+import { GLISSIERE } from './matieres.js';
 import { AXE, MAT_, ASSISE, PIVOT, TABLE, SKID, FEED, SELLE, POULIE } from './cotes.js';
 
 const { at, group } = S;
 const R = 'red';
-const soude = (pts, e = 0.007, m = R) => S.weld(pts, e, m);
+const soude = (pts, e = 0.007, m = MAT.cordon) => S.weld(pts, e, m);
 
 // ================================================================== p. 3 : assise GA601
 const OREILLE = { x: -0.945, y: 0.625, z: 0.54 };      // tête du vérin d'inclinaison
@@ -48,7 +49,7 @@ function assiseSoudee() {
     for (const s of [-1, 1]) {
       const fl = arrondi([[px - 0.085, y - ep], [px - 0.055, yb - 0.02], [px - 0.03, yb - 0.052], [px + 0.03, yb - 0.052], [px + 0.055, yb - 0.02], [px + 0.075, y - ep]], 0.028, 6);
       g.push(tole(fl, 0.022, R, { c: s * 0.385 }));
-      g.push(at(S.cyl(0.056, 0.03, R, { axis: 'z', seg: 36 }), [px, yb, s * 0.41]), S.weldRing(0.057, 0.007, R, { axis: 'z', pos: [px, yb, s * 0.397] }));
+      g.push(at(S.cyl(0.056, 0.03, R, { axis: 'z', seg: 36 }), [px, yb, s * 0.41]), S.weldRing(0.057, 0.007, MAT.cordon, { axis: 'z', pos: [px, yb, s * 0.397] }));
       g.push(at(S.cyl(1 * PO, 0.155, 'steel', { axis: 'z', seg: 36 }), [px, yb, s * 0.50]));
       g.push(tole(arrondi([[px - 0.055, y - ep], [px - 0.045, yb + 0.01], [px - 0.02, yb - 0.04], [px + 0.03, yb - 0.04], [px + 0.055, y - ep]], 0.02), 0.012, R, { c: s * 0.14 }));
     }
@@ -168,7 +169,7 @@ export function P004(api) {
   const trous = VIS_X.map((x) => x);
   const H = MAT_.y1;
   for (const s of [-1, 1]) {
-    const b = fusion(tole(rect(BANDE.x0, s > 0 ? 0.166 : -0.236, BANDE.x1, s > 0 ? 0.236 : -0.166, 0.002), 0.0155, 'steel', { plan: 'xz', c: H + 0.008, holes: trous.map((x) => [x, s * 0.196, 0.0105]) }), pave(BANDE.x0, BANDE.x1, H - 0.012, H + 0.0158, s * 0.2295, s * 0.236, 'steel'));
+    const b = fusion(tole(rect(BANDE.x0, s > 0 ? 0.166 : -0.236, BANDE.x1, s > 0 ? 0.236 : -0.166, 0.002), 0.0155, GLISSIERE, { plan: 'xz', c: H + 0.008, holes: trous.map((x) => [x, s * 0.196, 0.0105]) }), pave(BANDE.x0, BANDE.x1, H - 0.012, H + 0.0158, s * 0.2295, s * 0.236, GLISSIERE));
     api.part(2, b, [0, s > 0 ? 0.42 : 0.3, 0], { noLabel: s > 0, labelAt: [-2.4, H, -0.2] });
   }
   const v = fusion(S.lathe([[0, -0.019], [0.0063, -0.019], [0.0063, -0.007], [0.0103, 0], [0.0045, 0], [0.0045, -0.005], [0, -0.005]], 'blackOxide', { seg: 16 }));

@@ -579,7 +579,7 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
   const Z_P = new THREE.Vector3(0, 0, 1), Z_POSE = affine ? C_PLACE.z + 0.3 : -1.22, CAP_PLACE = affine ? Math.atan2(U_PLACE.z, -U_PLACE.x) : -Math.PI;
   // pas faits le long du chemin (avec les tours sur place, TOUR m par radian) : table cumulée, par zMin
   const N_PAS = 500, TOUR_B = 0.7, tablesPas = new Map();
-  const _pl = { p: new THREE.Vector3(), cap: 0 };
+  const _pl = { p: new THREE.Vector3(), cap: 0 }, _plRetour = { p: new THREE.Vector3(), cap: 0 };
   /** Pas faits de s0 à s1 (sens, zMin) le long du chemin par bascule. */
   function pasBascule(s0, s1, zMin, sens) {
     const cle = zMin + ':' + sens;
@@ -822,7 +822,9 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
     if (tv >= V.revisse) { // retour à la porte
       const k = lisse((Math.min(tv, V.fin) - V.revisse) / (V.fin - V.revisse));
       retourC.getPointAt(k, out.p);
-      out.cap = angle(angle(CAP_T, capCourbe(retourC, 0.05), lisse(k / (bascule ? 0.3 : 0.2))), cap0, lisse((k - 0.85) / 0.15)); // (par bascule : il se tourne sans se presser, le bras gauche hors du tube vidé)
+      // (il part du cap où la bascule l'a laissé : il tournait de 10° en une image)
+      const capDepart = bascule ? placeBascule(sFin(V.pose2), Z_VIDAGE, -1, _plRetour).cap : CAP_T;
+      out.cap = angle(angle(capDepart, capCourbe(retourC, 0.05), lisse(k / (bascule ? 0.3 : 0.2))), cap0, lisse((k - 0.85) / 0.15)); // (par bascule : il se tourne sans se presser, le bras gauche hors du tube vidé)
       out.d = d + L_RETOUR * k;
       return out;
     }

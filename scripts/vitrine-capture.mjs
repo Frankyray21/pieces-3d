@@ -31,6 +31,7 @@ for (const id of ids) {
   const out = `${racine}scratch/vitrine/${id}.png`;
   const p = await b.newPage({ viewport: { width: W, height: H } });
   p.on('pageerror', (e) => console.log('ERR', e.message));
+  p.on('console', (m) => { if (m.type() === 'error' && /shader|program|THREE/i.test(m.text())) console.log('ERR', m.text().slice(0, 600)); });
   await p.goto(`${base}/#${id}.${VUE}`, { waitUntil: 'networkidle' });
   await p.waitForFunction((seul) => (!seul || document.body.classList.contains('vitrine-seul')) && window.viewer?.model, VUE === 'equipement', { timeout: 120000 });
   await p.waitForTimeout(6000);

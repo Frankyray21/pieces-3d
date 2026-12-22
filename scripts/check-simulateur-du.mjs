@@ -27,6 +27,7 @@ globalThis.document = { documentElement: {} };
 const R = new URL('../', import.meta.url);
 const { SCENARIOS, IDS, creerPartie, POINTS_INSPECTION, TOUS_POINTS, pointsADefaut, PANNES } = await import(new URL('src/simulateur-du/scenarios.js', R));
 const { A_VOIR } = await import(new URL('src/simulateur-du/inspection-defauts.js', R));
+const Travail = await import(new URL('src/simulateur-du/intervention.js', R));
 const progres = await import(new URL('src/simulateur-du/progres.js', R));
 const I = await import(new URL('src/simulateur-du/i18n.js', R));
 const { T, createSim } = await import(new URL('src/ui/features/prise-en-main/eris.js', R));
@@ -70,7 +71,16 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
     verifier(A_VOIR[p.id]?.length, `point ${p.id} : endroit à voir (inspection-defauts.js)`);
   }
   verifier(pointsADefaut(SCENARIOS.find((x) => x.id === 'preparer')).length === 5, 'préparer le poste : les cinq points peuvent être à corriger');
+  // avertissements en tête des procédures (p. 155, 167, 200, 232) : dits au début, FR/EN, page citée, une phrase ou deux
+  for (const [id, p] of [['mise-en-place', 155], ['forer', 232], ['ajouter', 200], ['remonter', 200], ['replier', 155]]) {
+    const { avis } = SCENARIOS.find((x) => x.id === id);
+    verifier(bilingue(avis ?? {}) && ['fr', 'en'].every((l) => new RegExp(`\\b${p}\\)`).test(avis[l]) && avis[l].length < 150), `${id} : avertissement FR/EN avec la page ${p}`);
+  }
   for (const p of PANNES) verifier(bilingue(p.cause) && bilingue(p.correctif) && p.faux.every(bilingue), `alarme ${p.n} : cause, fausses causes et correctif FR/EN`);
+  // travail après une alarme (p. 47 à 50) : circuit connu, boutons et messages FR/EN ; l'air et l'huile se purgent (p. 48)
+  for (const p of PANNES) verifier(['eau', 'air', 'huile', 'electrique'].includes(p.circuit), `alarme ${p.n} : circuit « ${p.circuit} »`);
+  verifier(PANNES.filter(Travail.aPurger).map((p) => p.n).join() === '4,15,16,23', `alarmes à purger : ${PANNES.filter(Travail.aPurger).map((p) => p.n).join(', ')}`);
+  verifier(Object.values(Travail.BOUTONS).every(bilingue) && Object.values(Travail.MESSAGES).every(([x, ton]) => bilingue(x) && ton), 'travail après une alarme : boutons et messages FR/EN');
   if (echecs === e0) console.log(`✓ scénarios : ${SCENARIOS.length} scénarios FR/EN, 100 et réussi étapes faites, abandon et faute critique ; ${TOUS_POINTS.length} points de contrôle, ${PANNES.length} alarmes`);
 }
 

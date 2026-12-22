@@ -278,7 +278,7 @@ export function P025(api) {
     const bos = Array.from({ length: 13 }, (_, k) => { const a = 2.6 - (k / 12) * 2.7; return [PIV.z + Math.cos(a) * 1.02, yp + Math.sin(a) * 1.02]; });
     const c = [[7.3, ep], [2.6, ep], [2.4, ep + 0.35], [-2.4, ep + 0.35], [-2.6, ep], [-7.35, ep], [-7.35, 3.6], [-6.6, 4.35], [-5.7, 4.6], ...arc.filter(([z, v]) => v < 4.75 && z < 5.0), ...bos];
     g.push(tole(c.map(([z, v]) => [z * i, v * i]), 0.95 * i, M, { plan: 'zy', c: s * 3.55 * i, holes: [[PIV.z * i, yp * i, 0.01746]] }));
-    g.push(S.weld([[(s * 3.55 + 0.5) * i, ep * i, -7.1 * i], [(s * 3.55 + 0.5) * i, ep * i, -2.7 * i]], 0.006, M), S.weld([[(s * 3.55 + 0.5) * i, ep * i, 2.7 * i], [(s * 3.55 + 0.5) * i, ep * i, 7.1 * i]], 0.006, M));
+    g.push(S.weld([[(s * 3.55 + 0.5) * i, ep * i, -7.1 * i], [(s * 3.55 + 0.5) * i, ep * i, -2.7 * i]], 0.006, MAT.cordon), S.weld([[(s * 3.55 + 0.5) * i, ep * i, 2.7 * i], [(s * 3.55 + 0.5) * i, ep * i, 7.1 * i]], 0.006, MAT.cordon));
   }
   // Bloc central du pivot, dessus en toit, dégagement au pied.
   g.push(tole([[5.35, ep], [5.35, yp + 0.6], [5.85, yp + 1.15], [6.75, yp + 1.15], [7.25, yp + 0.6], [7.25, ep], [6.7, ep], [6.4, ep + 0.7], [6.0, ep + 0.7], [5.7, ep]].map(([z, v]) => [z * i, v * i]), 2.35 * i, M, { plan: 'zy', holes: [[PIV.z * i, yp * i, 0.01746]] }));

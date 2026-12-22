@@ -1,6 +1,6 @@
 // Barricade (ruban, nœuds, carte d'identification) et affiches.
 import * as THREE from 'three';
-import { Lot, M, RAD, V, arc, arrondi, bande, bruit, crasse, face, fbm, grossier, hasard, imprime, lignes, lisse, matiere, plast, rampe, rect, rectR, rond, surface, texte, tole, tour, tuyau, boite } from '../_racks/securite.js';
+import { Lot, M, RAD, V, arc, arrondi, bande, bruit, chant, crasse, face, fbm, grossier, hasard, imprime, lignes, lisse, matiere, plast, rampe, rect, rectR, rond, surface, texte, tole, tour, tuyau, boite } from '../_racks/securite.js';
 
 export const RUBAN = { demi: 78.74, haut: 47.24, fleche: 5.51, large: 3 };      // 4,0 m, 1,2 m, 140 mm
 export const AFF = { w: 12, h: 18, e: 0.04 };
@@ -120,12 +120,14 @@ export function affiche(i, o = new Lot()) {
   const A = [coin * w / 2, -h / 2 + c], B = [coin * (w / 2 - c), -h / 2], tri = coin > 0 ? [B, [w / 2, -h / 2], A] : [A, [-w / 2, -h / 2], B];
   const base = coin > 0 ? [[-w / 2, -h / 2], B, A, [w / 2, h / 2], [-w / 2, h / 2]] : [B, [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2], A];
   const rg = coin > 0 ? [0.5, 0, 0, 0.5, 0.5] : [0, 0.5, 0.5, 0.5, 0], cadre = [-w / 2, -h / 2, w, h], garde = trous.filter(([a, b]) => !(b < 0 && a * coin > 0));
+  // Bord des deux images, entre elles et l'aluminium.
+  const bords = (pts, M4 = new THREE.Matrix4()) => o.a(m, chant(pts, e / 2, e / 2 + 0.012, cadre).applyMatrix4(M4)).a(env, chant(pts, -e / 2 - 0.008, -e / 2, [w / 2, -h / 2, -w, h]).applyMatrix4(M4));
   o.dans([0, h / 2, 0], null, () => {
-    o.a(dos, tole(arrondi(base, rg, 5), e, garde, 0.004)).a(m, face(arrondi(base, rg, 5), garde, cadre).translate(0, 0, e / 2 + 0.012)).a(env, envers(arrondi(base, rg, 5), garde));
+    o.a(dos, tole(arrondi(base, rg, 5), e, garde, 0.004)).a(m, face(arrondi(base, rg, 5), garde, cadre).translate(0, 0, e / 2 + 0.012)).a(env, envers(arrondi(base, rg, 5), garde)); bords(arrondi(base, rg, 5));
     const u = V(A[0] - B[0], A[1] - B[1], 0).normalize(), mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, 0], q = new THREE.Matrix4().makeTranslation(...mid).multiply(new THREE.Matrix4().makeRotationAxis(u, coin * (24 + 9 * i) * RAD)).multiply(new THREE.Matrix4().makeTranslation(-mid[0], -mid[1], 0));
     const pt = arrondi(tri, [0, 0.5, 0], 5);
     const T = [trous.find(([a, b]) => b < 0 && a * coin > 0)];
-    o.a(dos, tole(pt, e, T, 0.004).applyMatrix4(q)).a(m, face(pt, T, cadre).translate(0, 0, e / 2 + 0.012).applyMatrix4(q)).a(env, envers(pt, T).applyMatrix4(q));
+    o.a(dos, tole(pt, e, T, 0.004).applyMatrix4(q)).a(m, face(pt, T, cadre).translate(0, 0, e / 2 + 0.012).applyMatrix4(q)).a(env, envers(pt, T).applyMatrix4(q)); bords(pt, q);
   });
   return o;
 }

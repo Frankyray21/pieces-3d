@@ -1,6 +1,6 @@
 // Prépare le contenu de l'app pour ordinateur « Catalogue équipement 3D » (workflow .github/workflows/desktop.yml) :
 // le même contenu hors ligne que l'APK Android (apk/www, écrit par scripts/apk-www.mjs : catalogue des équipements
-// de la vitrine et Simulateur DU). Écrit desktop/www/.
+// et Simulateur DU). Écrit desktop/www/.
 //
 // Usage : npm run build && node scripts/apk-www.mjs && node scripts/desktop-www.mjs
 import { readdirSync, rmSync, existsSync, cpSync } from 'node:fs';

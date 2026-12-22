@@ -5,7 +5,7 @@ import { PO } from '../outils.js';
 import { F, ecr6, cube, S, G, T, V, PI, bague, disque, tourne, cylE, pr, coude90, orifice, geoVis, geoRond, geoEcrou, poses, graisseur, cartouche, M, tz, tx, tole, bloc } from './commun.js';
 
 export const XC = -0.357;             // centre du carter par rapport à la face d'appui
-const R = M.rouge, K = 0.0254 / 16.3;
+const R = M.fonteR, K = 0.0254 / 16.3;
 const RC = 0.177, YT = 0.0907;        // rayon des brides ; axe des tubes (±Z)
 const carre = (w, h, r = 0.004) => { const o = []; for (const [sx, sy, a0] of [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]]) for (let i = 0; i <= 3; i++) { const a = ((a0 + 30 * i) * PI) / 180; o.push([sx * (w / 2 - r) + r * Math.cos(a), sy * (h / 2 - r) + r * Math.sin(a)]); } return o; };
 const cercleX = (n, r, x, a0 = 0) => Array.from({ length: n }, (_, i) => { const a = a0 + (i / n) * 2 * PI; return [x, Math.cos(a) * r, Math.sin(a) * r]; });

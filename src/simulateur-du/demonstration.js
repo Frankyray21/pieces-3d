@@ -59,7 +59,8 @@ const ICONE = {
  *   eris, guide           console ERIS et bulle d'aide de la page ;
  *   partie(), def()       partie et scénario en cours ;
  *   scenarios()           scénarios du modèle, dans l'ordre : [{ id, titre }] ;
- *   lancer(id, { suite }) lance un scénario ; suite : la machine reste où elle est si son état convient au départ ;
+ *   lancer(id, { suite, reprise }) lance un scénario ; suite : la machine reste où elle est si son état convient au
+ *                         départ ; reprise : le même qu'en cours, avec ce qu'il a tiré au hasard (alarme) ;
  *   figer(on)             suspend ou reprend la simulation (pause de la démonstration) ;
  *   pret()                vrai quand l'opérateur est à la télécommande ; sinon 'marche' (l'apprenant marche dans la
  *                         galerie) ou 'retour' (il y revient à pied) : la démonstration attend, manettes relâchées ;
@@ -161,6 +162,7 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
   }
   function majBarre(force = false) {
     const P = partie(), D = def();
+    if (force) majVeille(); // la démonstration commence, s'arrête, se met en pause ou en repart
     majVisibleMission();
     if (etat === 'arret') { barre.hidden = true; return; }
     const ids = suite?.ids || [];
@@ -227,14 +229,16 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
   /** Où le doigt se pose sur une commande de la page (bouton du panneau, choix d'une fenêtre) : vers le bout droit
    *  d'un bouton large, pour laisser lire son texte ; au milieu d'un petit repère. */
   const surPage = (el) => { const r = el.getBoundingClientRect(); return r.width > 90 ? [r.right - Math.min(26, r.width * 0.16), r.top + r.height * 0.68] : [r.left + r.width / 2, r.top + r.height / 2]; };
+  /** Hauteur que les boutons collés au bas du panneau de la mission couvrent (0 : autre panneau, ou replié). */
+  const pied = (p) => { const x = p.querySelector('.m-pied'); return x && getComputedStyle(x).position === 'sticky' ? x.offsetHeight : 0; };
   /** Fait défiler le panneau qui contient el (lui seul, pas la page) pour le montrer en entier. */
   function amener(el) {
     for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
       const st = getComputedStyle(p);
       if (!/auto|scroll/.test(st.overflowY)) continue;
-      const f = p.getBoundingClientRect(), r = el.getBoundingClientRect(), tete = p.querySelector(':scope > .m-tete')?.offsetHeight || 0, m = 6;
+      const f = p.getBoundingClientRect(), r = el.getBoundingClientRect(), tete = p.querySelector(':scope > .m-tete')?.offsetHeight || 0, m = 6, bas = f.bottom - pied(p) - m;
       if (r.top < f.top + tete + m) p.scrollTop -= f.top + tete + m - r.top;
-      else if (r.bottom > f.bottom - m) p.scrollTop += Math.min(r.bottom - (f.bottom - m), r.top - (f.top + tete + m));
+      else if (r.bottom > bas) p.scrollTop += Math.min(r.bottom - bas, r.top - (f.top + tete + m));
       return;
     }
   }
@@ -245,7 +249,7 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
     for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
       if (!/auto|scroll/.test(getComputedStyle(p).overflowY)) continue;
       const f = p.getBoundingClientRect();
-      if (Math.min(r.bottom, f.bottom) - Math.max(r.top, f.top) < r.height * 0.6) return false;
+      if (Math.min(r.bottom, f.bottom - pied(p)) - Math.max(r.top, f.top) < r.height * 0.6) return false;
     }
     return true;
   }
@@ -591,6 +595,21 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
     gele = g;
     figer(g);
   }
+  // Écran gardé allumé pendant que la démonstration joue : personne ne touche l'appareil, qui se mettait en veille, et la
+  // page cachée met la partie en pause. En pause ou à l'arrêt, la veille normale revient. Le navigateur retire ce verrou de
+  // lui-même quand la page passe à l'arrière-plan : il est redemandé à son retour. Refusé (batterie faible) ou absent :
+  // l'écran s'éteint comme d'habitude.
+  let veille = null; // verrou demandé (promesse)
+  function majVeille() {
+    const oui = etat !== 'arret' && !pauseU && document.visibilityState !== 'hidden' && !!navigator.wakeLock;
+    if (oui === !!veille) return;
+    const v = oui ? navigator.wakeLock.request('screen') : veille;
+    veille = oui ? v : null;
+    if (!oui) { v.then((x) => x.release()).catch(() => {}); return; }
+    const perdu = () => { if (veille === v) veille = null; };
+    v.then((x) => x.addEventListener('release', perdu), perdu);
+  }
+  document.addEventListener('visibilitychange', majVeille);
   /** Scénario suivant d'une démonstration complète. */
   function suivant() {
     const id = transition.id;
@@ -673,7 +692,7 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
     enReprise = true; majVisibleMission();
     toast(t(e(`Reprise à l’étape ${n + 1} : la machine est remise en place…`, `Restarting from step ${n + 1}: the rig is being set up…`)), 'info');
     arreter('autre');
-    lancer(id);
+    lancer(id, { reprise: true });
     if (document.body.classList.contains('console-pliee')) q('#btn-console')?.click();   // la démonstration commande à la console
     let ok = demarrer();
     figer(true); // la boucle de la page ne fait plus de pas : seuls ceux de reprendre (sons coupés pendant la pause)

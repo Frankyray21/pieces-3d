@@ -12,6 +12,27 @@ export function matSouple(nom, base, couleur, rough = 0.86, deux = false) {
   return (FAITES[nom] ??= (() => { const m = matiere(base).clone(); m.name = nom; m.color.setHex(couleur); m.roughness = rough; if ('clearcoat' in m) m.clearcoat = 0; if (deux) m.side = THREE.DoubleSide; return m; })());
 }
 
+/** Bruit doux dans l'espace, 0 à 1 (moyenne 0,5). */
+const hacher = (x, y, z) => { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1440662683)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+function nuage(x, y, z) {
+  const i = Math.floor(x), j = Math.floor(y), l = Math.floor(z), d = (t) => t * t * (3 - 2 * t), u = d(x - i), v = d(y - j), w = d(z - l), m = (a, b, t) => a + (b - a) * t, q = (b, c) => m(hacher(i, j + b, l + c), hacher(i + 1, j + b, l + c), u);
+  return m(m(q(0, 0), q(1, 0), v), m(q(0, 1), q(1, 1), v), w);
+}
+const TEINTES = new WeakMap();
+/** Boue claire séchée sur un boyau ou une toile, par sommet : plaques inégales, plus fortes près du plancher et sur le dessus. */
+export function boueux(m, graine = 1, force = 1) {
+  const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, C = new Float32Array(P.count * 3), base = m.material.color, dep = g.attributes.color;
+  const lim = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, B = [0.42, 0.40, 0.365], K = [base.r, base.g, base.b];
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i), bas = 1 - lim(0.05, 0.75, y), n = nuage(x * 5 + graine * 3.7, y * 5, z * 5) * 0.55 + nuage(x * 17, y * 17 + graine, z * 17) * 0.3 + nuage(x * 45, y * 45, z * 45 + graine) * 0.15;
+    const b = force * (0.95 * lim(0.51, 0.68, n + 0.09 * bas + 0.05 * Math.max(0, N.getY(i)) - 0.085) + 0.05), gras = 0.65 + 0.6 * nuage(x * 9 + 40, y * 9, z * 9 + graine);
+    for (let k = 0; k < 3; k++) C[i * 3 + k] = (gras * (1 - b) + (B[k] / Math.max(0.01, K[k])) * b) * (dep ? dep.getX(i) : 1);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+  if (!TEINTES.has(m.material)) TEINTES.set(m.material, Object.assign(m.material.clone(), { name: m.material.name, vertexColors: true }));
+  m.material = TEINTES.get(m.material); return m;
+}
+
 /** Repères transportés le long d'une courbe : en(s) rend { p, t, u, v } à l'abscisse s (m). */
 export function rail(points, pas = 0.012) {
   const c = new THREE.CatmullRomCurve3(points.map(V), false, 'centripetal'); c.arcLengthDivisions = Math.max(300, points.length * 6);
@@ -34,28 +55,36 @@ function bruit(graine) {
 
 /**
  * Toile enfilée sur un trajet, de s0 à s1 (m), rayon R. plis : relief ; trous : [[s, angle, demi-longueur, demi-largeur]]
+ * section(s, a) : rayon propre au paquet enveloppé (m), au lieu de R ; plat : écrasement au sol (0 à 1).
  * déchirures en amande aux bords relevés. Les plis se forment dans le creux des courbes, le dessous s'affaisse.
  */
-export function manchon(voie, R, s0, s1, { graine = 1, plis = 0.05, trous = [], mat, radial = 18, pas = 0.014 } = {}) {
-  const n = Math.max(4, Math.round((s1 - s0) / pas)), b = bruit(graine), P = [], F = [], bas = new THREE.Vector3(0, -1, 0), d = new THREE.Vector3(), H = [];
-  const trou = (s, a) => trous.reduce((m, [c, q, l, w]) => { const x = (s - c) / l, y = Math.atan2(Math.sin(a - q), Math.cos(a - q)) / (w * Math.sqrt(Math.max(0.03, 1 - x * x))); return Math.abs(x) >= 1 ? m : Math.min(m, Math.abs(y) + 0.22 * b(s * 9, 0.7) + 0.16 * Math.sin(s * 143 + q) + 0.1 * Math.sin(s * 331 + 2 * q)); }, 9);
+export function manchon(voie, R, s0, s1, { graine = 1, plis = 0.05, trous = [], mat, radial = 18, pas = 0.014, section = null, plat = 0, boue = 0.8 } = {}) {
+  const n = Math.max(4, Math.round((s1 - s0) / pas)), b = bruit(graine), P = [], F = [], K = [], bas = new THREE.Vector3(0, -1, 0), d = new THREE.Vector3(), H = [];
+  const trou = (s, a) => trous.reduce((m, [c, q, l, w]) => { const x = (s - c) / l, y = Math.atan2(Math.sin(a - q), Math.cos(a - q)) / (w * Math.sqrt(Math.max(0.03, 1 - x * x))); return Math.abs(x) >= 1 ? m : Math.min(m, Math.abs(y) + 0.16 * b(s * 6, 0.7) + 0.05 * Math.sin(s * 74 + q)); }, 9);
   for (let i = 0; i <= n; i++) {
     const s = s0 + ((s1 - s0) * i) / n, q = voie.en(s), q2 = voie.en(Math.min(voie.L, s + 0.05)), k = q2.t.clone().sub(q.t).multiplyScalar(20), courbe = k.length();   // 1/m
     const bout = Math.min(1, Math.min(s - s0, s1 - s) / 0.05);
     for (let j = 0; j < radial; j++) {
       const a = (j / radial) * 2 * Math.PI; d.copy(q.u).multiplyScalar(Math.cos(a)).addScaledVector(q.v, Math.sin(a));
-      const creux = courbe > 0.05 ? Math.max(0, d.dot(k) / courbe) : 0, e = trou(s, a), rel = e < 1.7 ? (1.7 - Math.max(1, e)) * 0.16 : 0;
-      const r = R * (1 + plis * b(s, a) + 0.05 * Math.max(0, d.dot(bas)) + creux * Math.min(0.12, courbe * 0.03) * Math.sin(s * 210 + 1.4 * b(s * 2, a) * 3) - 0.05 * (1 - bout) + rel);
-      H.push(e < 1); P.push(q.p.x + d.x * r, q.p.y + d.y * r, q.p.z + d.z * r);
+      const creux = courbe > 0.05 ? Math.max(0, d.dot(k) / courbe) : 0, e = trou(s, a), rel = e < 1.7 ? (1.7 - Math.max(1, e)) * 0.10 : 0;
+      const pli = plis * b(s, a), ride = creux * Math.min(0.075, courbe * 0.022) * Math.sin(s * 150 + 1.4 * b(s * 2, a) * 3); K.push(...Array(3).fill(Math.max(0.35, 0.95 + pli * 5 + ride * 4)));
+      const aplat = 1 - plat * d.y * d.y + plat * 0.7 * (1 - d.y * d.y);
+      const r = (section ? section(s, a, q) : R) * aplat * (1 + pli + 0.05 * Math.max(0, d.dot(bas)) + ride - 0.05 * (1 - bout) + rel);
+      H.push(e); P.push(q.p.x + d.x * r, q.p.y + d.y * r, q.p.z + d.z * r);
     }
   }
   for (let i = 0; i < n; i++) for (let j = 0; j < radial; j++) {
     const A = i * radial + j, B = i * radial + ((j + 1) % radial), C = A + radial, D = B + radial;
-    if (H[A] && H[B] && H[C] && H[D]) continue;
-    F.push(A, B, C, B, D, C);
+    // Bord de déchirure net : les triangles sont coupés sur la ligne du trou, pas en marches d'escalier.
+    for (const T of [[A, B, C], [B, D, C]]) {
+      if (T.every((k) => H[k] >= 1)) { F.push(...T); continue; }
+      const l = [];
+      T.forEach((k, i) => { const m = T[(i + 1) % 3]; if (H[k] >= 1) l.push(k); if ((H[k] >= 1) !== (H[m] >= 1)) { const f = Math.min(0.98, Math.max(0.02, (1 - H[k]) / (H[m] - H[k]))); for (const t of [P, K]) for (let c = 0; c < 3; c++) t.push(t[k * 3 + c] * (1 - f) + t[m * 3 + c] * f); l.push(P.length / 3 - 1); } });
+      for (let i = 1; i + 1 < l.length; i++) F.push(l[0], l[i], l[i + 1]);
+    }
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(F); g.computeVertexNormals();
-  const o = new THREE.Mesh(g, mat); o.userData.noEdges = true; return o;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(F); g.computeVertexNormals();
+  const o = boueux(new THREE.Mesh(g, mat), graine, boue); o.userData.noEdges = true; return o;
 }
 
 /** Large collier d'acier fermé autour du faisceau, lâche : il pend un peu et se met de travers. */

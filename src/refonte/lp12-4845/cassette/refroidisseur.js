@@ -31,7 +31,7 @@ export function refroidisseur() {
   // Deux ventilateurs : tôle, virole, pales, moteur, grille à cercles.
   for (const s of [-1, 1]) {
     const x = X + s * 0.205, R = 0.172;
-    g.add(tz(rr(0.395, 0.54, 0.004, 1, x, Y), 0.003, C.noir, { z: zi + 0.012, trous: [[x, Y, R]] }), tourne([[R + 0.012, -0.012], [R + 0.012, 0], [R, 0.004], [R, 0.045], [R + 0.003, 0.045], [R + 0.003, 0]], C.noir, 'z', [x, Y, zi], 36));
+    g.add(tz(rr(0.395, 0.54, 0.004, 1, x, Y), 0.003, C.noir, { z: zi + 0.012, trous: [[x, Y, R]] }), tourne([[R + 0.012, -0.012], [R + 0.012, 0.003], [R + 0.003, 0.007], [R + 0.003, 0.045], [R, 0.045], [R, 0.004], [R + 0.009, 0], [R + 0.009, -0.012], [R + 0.012, -0.012]], C.noir, 'z', [x, Y, zi], 36));
     const pales = Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * 2 * Math.PI, o = tz(conge([[0.045, -0.018], [0.155, -0.045], [0.166, 0.02], [0.05, 0.02]], 0.01, 3), 0.003, 'plastic'); return T(G(T(o, null, [0.42, 0, 0])), [x, Y, zi + 0.024], [0, 0, a]); });
     g.add(fondre(...pales, T(S.cyl(0.052, 0.035, 'plastic', { axis: 'z', seg: 24 }), [x, Y, zi + 0.02])), T(S.cyl(0.046, 0.02, 'zinc', { axis: 'z', seg: 24 }), [x, Y, zi - 0.006]));
     const cerc = [0.075, 0.108, 0.141, 0.174].map((r) => { const t = S.box(0.001, 0.001, 0.001, 'zinc'); t.geometry = new THREE.TorusGeometry(r, 0.0016, 4, 32); return T(t, [x, Y, zi - 0.014]); });

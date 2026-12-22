@@ -55,7 +55,8 @@ export function gaineTressee(A, r, ep) {
     rang((v) => ({ s: Math.max(0, Math.min(L, s(v))), y: h * (A1.h * (1 - v) + B1.h * v) })); relie();
   }
   rang(() => ({ s: L, y: creux - r, lisse: true })); relie();
-  for (let s = L - 0.024; s > 0.03; s -= 0.12) { rang(() => ({ s, y: creux - r, lisse: true })); relie(); }
+  // Doublure : pas de 30 mm, sans quoi ses cordes traversent la bande au creux des coudes.
+  for (let s = L - 0.024; s > 0.03; s -= 0.03) { rang(() => ({ s, y: creux - r, lisse: true })); relie(); }
   rang(() => ({ s: 0.024, y: creux - r, lisse: true })); relie();
   const m = maillage(pos, new Array(pos.length).fill(0), I, uv, matGaine()); m.geometry.computeVertexNormals();
   // Couture du maillage : la fin d'un rang est le début du rang d'un tour plus loin sur la bande, même normale.
