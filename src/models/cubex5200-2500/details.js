@@ -93,7 +93,8 @@ export function cageArriere() {
     for (let k = 0; k < 4; k++) B.add(led(), xf(cyl(0.008, 0.012, { seg: 12 }), [cx - 0.09 + k * 0.05, y0 + 0.5, s * (cd / 2 + 0.004)], [Math.PI / 2, 0, 0]));
     B.add('black', xf(box(0.16, 0.1, 0.004), [cx, y0 + 0.62, s * (cd / 2 + 0.002)]));
   }
-  // Boyau bleu enroulé à droite (photo de l'arrière droit), boyau crème à gauche (photo de l'arrière gauche).
+  // Boyau bleu enroulé à droite (photo de l'arrière droit), boyau crème à gauche (photo de l'arrière gauche). Rouleaux de
+  // réserve, branchés à rien : l'audit des raccords donne leurs deux bouts « libres », c'est voulu.
   rouleau(B, [(x0 + x1) / 2 + 0.02, y1 - 0.06, bz + 0.03], 1, { m: hoseBleu(), r: 0.021, rx: 0.23, ry: 0.36, tours: 4, ep: 0.12 });
   rouleau(B, [(x0 + x1) / 2 + 0.05, y1 - 0.08, -bz - 0.03], -1, { m: 'cream', r: 0.027, rx: 0.24, ry: 0.36, tours: 2, ep: 0.06 });
   return B.group();
@@ -146,28 +147,13 @@ export function bancLeviers(p = [-0.2, 1.0, 0.43]) {
 export const NOMS_LEVIERS = LEVIERS;
 
 /**
- * Bloc de distribution (photo du banc de distributeurs) : barre d'acier rouillée posée en travers derrière le banc 20,
- * six boyaux qui descendent de sa face du dessous en faisceau serré, ceinturés d'un ruban noir, jusqu'au plancher ;
- * un gros boyau à côté.
+ * Bloc de distribution (photo du banc de distributeurs) : barre d'acier rouillée posée en travers derrière le banc 20 et
+ * ruban noir qui serre ses six boyaux (boyaux-liste.js, BLOC).
  */
-export function blocDistribution(p = [-1.24, 1.36, 0.36], flex) {
+export function blocDistribution({ x, y, z, L, h }) {
   const B = bag();
-  const [x, y, z] = p;
-  const L = 0.25, h = 0.075, e = 0.08;
-  B.add('darkSteel', xf(box(L, h, e, 0.004), [x, y, z]));
+  B.add('darkSteel', xf(box(L, h, 0.08, 0.004), [x, y, z]));
   for (const dx of [-L / 2 + 0.03, L / 2 - 0.03]) B.add('steel', xf(hex(0.02, 0.01), [x + dx, y + h / 2 + 0.005, z]));
-  const sol = 0.985;
-  for (let i = 0; i < 6; i++) {
-    const xa = x - 0.09 + i * 0.034;
-    const a = [xa, y - h / 2, z + (i % 2 ? 0.012 : -0.012)];
-    // Faisceau : les boyaux se resserrent vers le ruban (y ≈ 1,13) puis s'écartent un peu au plancher.
-    const xr = x + 0.005 + (i - 2.5) * 0.011;
-    const b = [xr + (i - 2.5) * 0.01, sol, z + 0.03];
-    flex(B, a, [0, -1, 0], b, [0, 1, 0], [[xa, y - 0.1, a[2]], [xr, 1.13, z + 0.02 + (i % 2 ? 0.008 : -0.008)]], 0.0095, { k: 0.8, ends: [true, false] });
-  }
-  // Ruban noir autour du faisceau.
-  B.add('black', xf(cyl(0.036, 0.04, { seg: 16 }), [x + 0.005, 1.13, z + 0.02]));
-  // Gros boyau voisin (Ø 1 po) qui descend du dessous du bloc, côté arrière.
-  flex(B, [x - L / 2 + 0.02, y - h / 2, z], [0, -1, 0], [x - L / 2 + 0.05, sol, z + 0.07], [0, 1, 0], [[x - L / 2 + 0.02, 1.15, z + 0.05]], 0.019, { k: 0.8, ends: [true, false] });
+  B.add('black', xf(revolve([[0.0335, -0.02], [0.036, -0.02], [0.036, 0.02], [0.0335, 0.02], [0.0335, -0.02]], 20), [x + 0.005, 1.13, z + 0.02]));
   return B.group();
 }
