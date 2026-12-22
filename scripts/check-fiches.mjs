@@ -24,6 +24,12 @@ const tableaux = (eq) => lire(eq, 'donnees').groupes.flatMap((g) => g.tableaux |
   verifie(e.points.some((p) => (p.marqueurs || []).some((m) => m.assemblage === 'P052')), 'STM-1500 : le graisseur du mandrin (P052, repère 1) a son point');
 }
 
+// ---------------------------------------------------------------- serre-tiges de pied (STM-1500, page 1.0) et ses 4 unités
+for (const eq of ['stm-1500', 'stm1500-2873', 'stm1500-2877', 'stm1500-2884', 'stm1500-2885']) {
+  const A = lire(eq, 'data').assemblies, l = ['P010', 'P013'].map((p) => A[p].parts.find((r) => /FOOT CLAMP BOYLES/.test(r[3])));
+  verifie(l.every((r) => r?.[1] === 'UM-079-100A-12 HH' && r[3] === 'FOOT CLAMP BOYLES'), `${eq} : le serre-tiges de pied porte le numéro de la page 1.0, UM-079-100A-12 HH`);
+}
+
 // ---------------------------------------------------------------- chiffre clé du poids (Cubex 5200, planche F03)
 {
   const c = lire('cubex-mri-5200', 'donnees').cles.find((x) => /poids|masse/i.test(JSON.stringify(x)));
