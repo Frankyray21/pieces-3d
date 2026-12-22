@@ -1,5 +1,6 @@
 // F09 : plancher (plaque principale), compresseur d'appoint 99AX et sa transmission, distributeurs et coffrets de jonction.
 import { S, THREE, M, G, T, P, PI, rad, V, fondre, rr, arc, conge, tz, tx, ty, bloc, hss, pliage, vis, visDir, tourne, soud, tuyau, boyauPts, raccord, vanne, coude, texte, autocollant, versAxe, geoDe, barre } from './outils.js';
+import { refoulement } from './boyaux.js';
 
 export const BO = { x: -0.572, y: 1.172 };                  // axe du vilebrequin
 export const BANC = [[-0.95, 0.56], [-0.435, 0.572]];       // pied (x, z) des bancs : mise en place, forage
@@ -65,7 +66,7 @@ function courroies(P1, R1) {
 /** Rangs d'un banc et ses orifices (repère local, vers l'arrière) : colonnes A et B de sept rangs, P et T au pied, P2 en tête. */
 export const rang = (i) => 0.985 + 0.0545 * (i + 0.5);
 const XB = 0.045, ZB = -0.168;   // milieu du corps (les leviers sortent des modules de gauche), face arrière
-export const orifice = (c, i = 0) => ({ A: [XB - 0.026, rang(i), ZB], B: [XB + 0.026, rang(i), ZB], P: [XB - 0.029, 0.96, ZB], T: [XB + 0.029, 0.96, ZB], P2: [XB, 1.391, ZB] })[c];
+export const orifice = (c, i = 0) => ({ A: [XB - 0.026, rang(i), ZB], B: [XB + 0.026, rang(i), ZB], P: [XB - 0.029, 0.96, ZB], T: [XB + 0.029, 0.96, ZB], P2: [XB, 1.391, ZB], LS: [XB, 0.96, ZB] })[c];
 /**
  * Banc de distribution vertical : n tranches PVG. Photo de l'arrière : les orifices A et B sont sur la face opposée aux
  * leviers, les modules à levier (deux bouchons) sur le flanc gauche, les modules électriques en pointe sur le flanc droit.
@@ -128,10 +129,10 @@ function plaque() {
   return g;
 }
 
-export const F09 = (api, { aspiration = true } = {}) => {
+export const F09 = (api, { aspiration = true, boyaux = true } = {}) => {
   const pt = (ref, o, e, opt) => api.part(ref, fondre(o), e, opt);
   pt(1, plaque(), [0, 0, 0], { labelAt: [-1.2, 0.85, -0.7] });
-  api.part('F10', api.sub('F10'), [0.35, 0.3, 0.1]);
+  api.part('F10', api.sub('F10'), [0.35, 0.3, 0.1]);   // avant les boyaux : F10 fixe les orifices des pompes
   // Compresseur
   pt(22, ty(rr(0.44, 0.42, 0.006, 2, -0.567, -0.477), 0.03, 'red', { y: 0.915 }), [0, 0.3, 0]);
   pt(21, compresseur(), [0, 0.62, 0], { labelAt: [BO.x, 1.55, -0.33] });
@@ -158,11 +159,8 @@ export const F09 = (api, { aspiration = true } = {}) => {
   const pl = Array.from({ length: 144 }, (_, i) => { const a = (i / 144) * 2 * PI, r = i % 2 ? 0.104 : 0.115; return [r * Math.cos(a), r * Math.sin(a)]; });
   pt(27, T(G(ty(pl, 0.115, 'lightGrey', { trous: [[0, 0, 0.068]] }), T(S.ring(0.117, 0.066, 0.005, 'plastic'), [0, 0.058, 0]), T(S.ring(0.117, 0.066, 0.005, 'plastic'), [0, -0.058, 0])), [xv, yf + 0.068, zv]), [-0.45, 1.6, -0.55]);
   pt(23, boyauPts([[xv, 1.465, zv], [xv, 1.36, zv], [xv - 0.02, 1.23, zv + 0.006], [xv - 0.11, 1.125, zv + 0.025], [xv - 0.25, 1.098, zv + 0.05], [xv - 0.4, 1.165, zv + 0.075], [xv - 0.5, 1.3, zv + 0.09], [-1.668, 1.413, -0.688]], 0.031, { m: M.tresse, radial: 16 }), [-0.75, 0.3, -0.35]);
-  // 17 boyau tressé 1 1/2 po : refoulement des trois culasses vers le collecteur sous le plancher
-  const f = TETES.map((t) => surTete(t, [0, 0.03, 0.1])), bas = [-0.6, 0.838, 0.042];
-  pt(17, G(boyauPts([f[0], [f[0][0], f[0][1], f[0][2] + 0.1], [f[0][0] + 0.02, f[0][1] - 0.12, -0.23], [-0.83, 1.0, -0.1], [-0.72, 0.89, 0.0], [bas[0] - 0.066, 0.862, 0.042]], 0.0215, { m: M.tresse }),
-    boyauPts([f[1], [f[1][0] - 0.002, f[1][1] + 0.005, f[1][2] + 0.11], [f[1][0] - 0.01, f[1][1] - 0.1, -0.13], [f[1][0] - 0.02, 1.2, 0.0], [-0.6, 1.0, 0.04], [bas[0], 0.925, 0.042]], 0.0215, { m: M.tresse }),
-    boyauPts([f[2], [f[2][0], f[2][1], f[2][2] + 0.1], [f[2][0] - 0.02, f[2][1] - 0.12, -0.2], [-0.33, 1.0, -0.08], [-0.46, 0.89, 0.01], [bas[0] + 0.066, 0.862, 0.042]], 0.0215, { m: M.tresse })), [0.1, 1.15, 0.35]);
+  // 17 boyau tressé 1 1/2 po : refoulement des trois culasses vers le collecteur 8 du châssis, sous le plancher
+  pt(17, refoulement({ raccords: boyaux === 'raccords' }), [0.1, 1.15, 0.35]);
   // Bancs : mise en place (19, 20, 10, 18) et forage (14, 16, 9, 11 à 13)
   const SETUP = ['TRACK', 'SLIDE', 'DUMP', 'SWING', 'STINGER', 'FEED EXT.', ''].map(() => ''), FORAGE = ['FEED', 'SLIP PLATE', 'AIR', 'CENTRALIZER', 'WATER PUMP', 'FAST FEED', 'ROTATION'];
   pt(19, poseBanc(0, support(SETUP)), [-0.35, 0.35, 0.35]);
@@ -182,14 +180,14 @@ export const F09 = (api, { aspiration = true } = {}) => {
   pt(8, poseBanc(1, T(G(S.box(0.095, 0.046, 0.05, 'zinc', { r: 0.003 }), T(S.cyl(0.011, 0.002, 'rubber', { axis: 'z', seg: 16 }), [0.02, 0, 0.025])), [0.06, 0.866, 0.1])), [0.05, 0.1, 0.75]);
   pt(7, poseBanc(1, T(G(T(S.nut(0.028, 0.016, 'zinc', { axis: 'x' }), [0.056, 0, 0]), T(S.nut(0.018, 0.02, 'zinc', { axis: 'x' }), [0.072, 0, 0]), T(S.cyl(0.0095, 0.07, 'zinc', { axis: 'x', seg: 14 }), [0.02, 0, 0])), [0.06, 0.866, 0.1])), [0.2, 0.1, 0.8]);
   // 15 graisseur pneumatique (rock drill oil)
-  pt(15, T(G(S.cyl(0.028, 0.065, 'castAlu', { axis: 'x', seg: 28 }), T(S.nut(0.045, 0.014, 'zinc', { axis: 'x' }), [0.043, 0, 0]), T(S.nut(0.045, 0.014, 'zinc', { axis: 'x' }), [-0.043, 0, 0]), T(S.cyl(0.013, 0.03, 'zinc', { axis: 'x', seg: 14 }), [-0.062, 0, 0]), T(S.cyl(0.016, 0.03, 'castAlu', { seg: 16 }), [0, 0.035, 0]), T(S.nut(0.022, 0.012, 'brass'), [0, 0.055, 0]), T(S.cyl(0.013, 0.03, 'zinc', { axis: 'x', seg: 14 }), [0.062, 0, 0]), ...[-0.02, 0.02].map((x) => T(S.ring(0.031, 0.027, 0.004, 'castAlu', { axis: 'x' }), [x, 0, 0]))), [-1.225, 0.873, 0.705], [0, 0.55, 0]), [-0.7, 0.15, 0.55]);
+  pt(15, T(G(S.cyl(0.028, 0.065, 'castAlu', { axis: 'x', seg: 28 }), T(S.nut(0.045, 0.014, 'zinc', { axis: 'x' }), [0.043, 0, 0]), T(S.nut(0.045, 0.014, 'zinc', { axis: 'x' }), [-0.043, 0, 0]), T(S.cyl(0.0078, 0.03, 'zinc', { axis: 'x', seg: 12 }), [-0.062, 0, 0]), T(S.cyl(0.016, 0.03, 'castAlu', { seg: 16 }), [0, 0.035, 0]), T(S.nut(0.022, 0.012, 'brass'), [0, 0.055, 0]), T(S.cyl(0.0078, 0.03, 'zinc', { axis: 'x', seg: 12 }), [0.062, 0, 0]), ...[-0.02, 0.02].map((x) => T(S.ring(0.031, 0.027, 0.004, 'castAlu', { axis: 'x' }), [x, 0, 0]))), [-1.225, 0.873, 0.705], [0, 0.55, 0]), [-0.7, 0.15, 0.55]);
   // 4-5-6-3-2 : vanne d'air principale motorisée et clapet, devant à gauche
   const xa = 0.425, ya = 0.905, za = -0.42;
   pt(4, T(G(S.box(0.075, 0.075, 0.09, 'brass', { r: 0.004 }), ...[-1, 1].flatMap((s) => [T(S.nut(0.078, 0.03, 'brass', { axis: 'z' }), [0, 0, s * 0.062]), T(S.ring(0.03, 0.022, 0.008, 'brass', { axis: 'z' }), [0, 0, s * 0.08])]), ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => T(S.cyl(0.005, 0.125, 'zinc', { axis: 'z', seg: 10 }), [a * 0.041, b * 0.041, 0]))), [xa, ya, za]), [0.6, 0.0, -0.2]);
   pt(6, T(S.shell(0.016, 0.009, 0.05, 'zinc'), [xa, ya + 0.065, za]), [0.6, 0.25, -0.2], { noLabel: true });
   pt(5, T(cale(), [xa, ya + 0.066, za], [PI / 2, 0, 0]), [0.6, 0.38, -0.2], { noLabel: true });
   pt(3, T(actionneur(), [xa, ya + 0.135, za]), [0.6, 0.52, -0.2], { noLabel: true });
-  pt(2, G(T(tourne([[0, -0.075], [0.03, -0.075], [0.03, -0.05], [0.041, -0.05], [0.041, -0.03], [0.047, -0.02], [0.047, 0.02], [0.041, 0.03], [0.041, 0.05], [0.03, 0.05], [0.03, 0.075], [0, 0.075]], 'zinc', 'z', undefined, 32), [xa, ya, za - 0.22]), T(S.nut(0.084, 0.02, 'zinc', { axis: 'z' }), [xa, ya, za - 0.262]), T(S.nut(0.084, 0.02, 'zinc', { axis: 'z' }), [xa, ya, za - 0.178]), T(S.cyl(0.026, 0.09, 'black', { axis: 'z', seg: 20 }), [xa, ya, za - 0.115]),
+  pt(2, G(T(tourne([[0, -0.075], [0.03, -0.075], [0.03, -0.05], [0.041, -0.05], [0.041, -0.03], [0.047, -0.02], [0.047, 0.02], [0.041, 0.03], [0.041, 0.05], [0.03, 0.05], [0.03, 0.075], [0, 0.075]], 'zinc', 'z', undefined, 32), [xa, ya, za - 0.22]), T(S.nut(0.084, 0.02, 'zinc', { axis: 'z' }), [xa, ya, za - 0.262]), T(S.nut(0.084, 0.02, 'zinc', { axis: 'z' }), [xa, ya, za - 0.178]), T(S.cyl(0.026, 0.09, 'black', { axis: 'z', seg: 20 }), [xa, ya, za - 0.115]), T(S.cyl(0.01, 0.024, 'zinc', { seg: 14 }), [xa, ya + 0.043, za - 0.262]),
     tuyau([[xa, ya, za + 0.075], [xa, ya, za + 0.19], [xa + 0.187, ya, za + 0.19], [xa + 0.187, 0.818, za + 0.19]], 0.028, 'black', { rc: 0.06 }), T(S.nut(0.074, 0.02, 'zinc'), [xa + 0.187, 0.832, za + 0.19])), [0.6, -0.1, -0.45]);
   return { view: { dir: [0.9, 0.75, 1.1] } };
 };
@@ -207,7 +205,7 @@ const rexroth = () => G(T(S.box(0.055, 0.012, 0.085, 'castAlu', { r: 0.002 }), [
 export function ballon() {
   const y = 1.558, z = -0.782, R = 0.0815, x0 = -1.0, x1 = -0.145, m = 'black';
   const dome = (s, xc) => Array.from({ length: 9 }, (_, i) => { const t = ((s > 0 ? i : 8 - i) / 8) * (PI / 2); return [R * Math.cos(t), xc + s * R * 0.95 * Math.sin(t)]; });
-  const g = G(T(tourne([...dome(-1, x0), ...dome(1, x1)], m, 'x', undefined, 44), [0, y, z]), ...[x0, x1].map((x) => T(S.weldRing(R, 0.006, m, { axis: 'x' }), [x, y, z])), T(S.cyl(0.033, 0.04, m, { axis: 'x', seg: 28 }), [-1.055, y, z]));
+  const g = G(T(tourne([...dome(-1, x0), ...dome(1, x1)], m, 'x', undefined, 44), [0, y, z]), ...[x0, x1].map((x) => T(S.weldRing(R, 0.006, m, { axis: 'x' }), [x, y, z])), T(S.cyl(0.033, 0.04, m, { axis: 'x', seg: 28 }), [-1.055, y, z]), T(S.nut(0.022, 0.012, 'zinc', { axis: 'x' }), [-0.0655, y, z]));
   TETES.forEach((t) => { const b = surTete(t, [0, 0.03, -0.104]), n = [b[0], b[1], b[2] - 0.02]; g.add(T(S.box(0.085, 0.07, 0.016, m, { r: 0.003 }), [b[0], b[1], b[2] - 0.004], [0, 0, t.a]), tuyau(Math.abs(t.a) < 0.1 ? [n, [n[0], y, z + 0.05]] : [n, [n[0], n[1], z], [n[0], y - 0.05, z]], 0.034, m, { rc: 0.07, radial: 18 })); });
   return g;
 }

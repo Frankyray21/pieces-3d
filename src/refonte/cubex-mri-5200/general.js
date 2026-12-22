@@ -109,9 +109,9 @@ function pupitre() {
 
 /** Câble de la console : prise arrière du pupitre, boucle au sol, par-dessus la chenille, coffret 10. */
 function cable() {
-  const [x, , z] = CONS, y = HT + 0.05, fin = duBanc(0, [COFFRET[0] - 0.168, COFFRET[1] - 0.12, COFFRET[2] + 0.05]), av = duBanc(0, [COFFRET[0] - 0.24, COFFRET[1] - 0.14, COFFRET[2] + 0.05]);
+  const [x, , z] = CONS, y = HT + 0.056 - SOL, fin = duBanc(0, [COFFRET[0] - 0.166, COFFRET[1] - 0.12, COFFRET[2] + 0.05]), av = duBanc(0, [COFFRET[0] - 0.24, COFFRET[1] - 0.14, COFFRET[2] + 0.05]);
   const s = -SOL + 0.0075;
-  const o = boyauPts([[x, y, z - 0.215], [x, y - 0.02, z - 0.27], [x - 0.02, y - 0.35, z - 0.31], [x - 0.04, 0.17, z - 0.32], [x - 0.055, 0.045, z - 0.335], [x - 0.085, s + 0.006, z - 0.355], [x - 0.15, s, z - 0.375], [x - 0.3, s, z - 0.33], [x - 0.48, s, z - 0.16], [x - 0.72, s, z - 0.12], [x - 0.86, s, z - 0.3], [x - 0.74, s, z - 0.5], [x - 0.6, s + 0.012, z - 0.36], [x - 0.68, s, z - 0.14], [x - 0.95, s, z - 0.14], [x - 1.07, s, z - 0.4], [x - 1.05, s + 0.004, z - 0.55], [x - 1.0, 0.04, 1.03], [x - 0.985, 0.13, 0.965], [-1.33, 0.36, 0.925], [-1.33, 0.74, 0.895], [-1.31, 0.835, 0.868], [-1.27, 0.868, 0.81], [-1.22, 0.96, 0.76], av, fin], 0.0075, { m: 'rubber', bouts: false, radial: 8, pas: 4 });
+  const o = boyauPts([[x, y, z - 0.212], [x, y, z - 0.235], [x, y - 0.03, z - 0.275], [x - 0.02, y - 0.35, z - 0.31], [x - 0.04, 0.17, z - 0.32], [x - 0.055, 0.045, z - 0.335], [x - 0.085, s + 0.006, z - 0.355], [x - 0.15, s, z - 0.375], [x - 0.3, s, z - 0.33], [x - 0.48, s, z - 0.16], [x - 0.72, s, z - 0.12], [x - 0.86, s, z - 0.3], [x - 0.74, s, z - 0.5], [x - 0.6, s + 0.012, z - 0.36], [x - 0.68, s, z - 0.14], [x - 0.95, s, z - 0.14], [x - 1.07, s, z - 0.4], [x - 1.05, s + 0.004, z - 0.55], [x - 1.0, 0.04, 1.03], [x - 0.985, 0.13, 0.965], [-1.33, 0.36, 0.925], [-1.33, 0.74, 0.895], [-1.31, 0.835, 0.868], [-1.27, 0.868, 0.81], [-1.22, 0.96, 0.76], av, fin], 0.0075, { m: 'rubber', bouts: false, radial: 8, pas: 4 });
   return o;
 }
 
@@ -122,7 +122,7 @@ export const F04 = (api, { boyaux: mode = true } = {}) => {
   sub('F05', 'F05', [0, -0.55, 0.75], { cote: 1 }, { labelAt: [-0.3, 0.3, 0.87] });
   sub('F05', 'F05', [0, -0.55, -0.75], { cote: -1 }, { noLabel: true });
   sub(5, 'F08', [0, 0, 0], {}, { labelAt: [0.55, 0.45, 0.52] });
-  sub(4, 'F09', [0, 0.75, 0], { aspiration: false }, { labelAt: [0.3, 0.86, 0.7] });
+  sub(4, 'F09', [0, 0.75, 0], { aspiration: false, boyaux: mode }, { labelAt: [0.3, 0.86, 0.7] });
   sub('F13', 'F13', [0, 1.6, 0], {}, { labelAt: [-0.6, 1.7, 0.3] });
   sub(3, 'F11', [-1.0, 0.45, 0], {}, { labelAt: [-1.75, 1.3, 0.5] });
   api.part('F14', T(G(api.sub('F14', { monte: MONTE })), [PIED[0], SOL, 0], [0, 0, INCL]), [1.3, 0, 0], { labelAt: [1.75, 2.9, 0.2] });
