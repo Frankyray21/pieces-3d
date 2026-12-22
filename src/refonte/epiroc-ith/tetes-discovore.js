@@ -32,14 +32,14 @@ const k = (l) => l.map(([x, r]) => [x * MM, r * MM]);
 const T = (l, m, o) => tour(k(l), m, o); // pièce tournée, cotes en mm
 const C = (l, m, o) => tour(k(l), m, { creux: true, ...o });
 const PC = (ext, int, trous, m, o) => perce(k(ext), k(int), trous, m, { seg: 48, ...o });
-const tr = (x, a, r, R) => trou(x * MM, a, r * MM, R * MM, r < 4 ? 14 : 18);
+const tr = (x, a, r, R) => trou(x * MM, a, r * MM, R * MM, r < 4 ? 10 : 18);
 const lu = (x0, x1, a, l, R, c) => lumiere(x0 * MM, x1 * MM, a, l * MM, R * MM, c === undefined ? undefined : c * MM);
 const tb = (x0, x1, ro, ri, m, c = 0.6, seg = 64) => tube(x0 * MM, x1 * MM, ro * MM, ri * MM, m, { c: c * MM, seg });
 const fl = (x0, x1, R, { pas = 3, prof = 0.9, ...o } = {}) => filet(x0 * MM, x1 * MM, R * MM, { pas: pas * MM, prof: prof * MM, seg: 40, ...o });
 const PF = 0.9; // profondeur de filet
 // Filets mâle et femelle de rayon commun R : l'âme mâle est à R - PF, l'alésage femelle à R + 0,1.
 const male = (x0, x1, R, o) => fl(x0, x1, R, { prof: PF, ...o });
-const femelle = (x0, x1, R, o) => fl(x0, x1, R + 0.1 - PF * 0.8, { seg: 32, prof: PF * 0.8, interne: true, m: 'acierFonce', ...o });
+const femelle = (x0, x1, R, o) => fl(x0, x1, R + 0.1 - PF * 0.8, { seg: 26, prof: PF * 0.8, interne: true, m: 'acierFonce', ...o });
 const tous = (n, f, a0 = 0) => Array.from({ length: n }, (_, i) => f(a0 + (i * TAU) / n));
 
 // ------------------------------------------------------------------ décor gravé du boîtier (photos p. 5 et 63)
@@ -61,8 +61,9 @@ function matDecor(m) { // volutes noires sur acier poli, « DiscovOre » près d
   }
   g.putImageData(im, 0, 0);
   g.font = '700 74px Georgia, serif'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  for (const y of [H * 0.25, H * 0.75]) { // devant et derrière
-    let x = W * 0.12;
+  for (const ar of [0, 1]) { // devant, puis derrière (retourné, pour se lire à l'endroit)
+    let x = W * 0.12; const y = H * 0.25;
+    g.setTransform(ar ? -1 : 1, 0, 0, ar ? -1 : 1, ar ? W * 0.5 : 0, ar ? H : 0);
     [...'DiscovOre'].forEach((l) => { const G = /[DO]/.test(l); g.font = `700 ${G ? 92 : 68}px Georgia, serif`; g.lineWidth = 16; g.strokeStyle = '#1b1a16'; g.strokeText(l, x, y); g.fillStyle = '#d9d2b4'; g.fillText(l, x, y); x += g.measureText(l).width + 3; });
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapT = THREE.RepeatWrapping;
@@ -143,7 +144,7 @@ function arrondi(pts) {
 /** Roulement étroit à billes apparentes. */
 function roulement(x0, x1, ro, ri, m = 'inox') {
   const e = (ro - ri) * 0.27, rm = (ro + ri) / 2, g = [tb(x0, x1, ro, ro - e, m, 0.5, 48), tb(x0, x1, ri + e, ri, m, 0.5, 48), tb(x0 + 1.6, x1 - 1.6, ro - e, ri + e, 'noir', 0.1, 40)];
-  for (const a of tous(11, (q) => q)) { const b = new THREE.Mesh(new THREE.SphereGeometry((ro - ri) * 0.23 * MM, 12, 8), M('poli')); b.position.set((x0 + 2.2) * MM, rm * MM * Math.cos(a), rm * MM * Math.sin(a)); g.push(b); const c = b.clone(); c.position.x = (x1 - 2.2) * MM; g.push(c); }
+  for (const a of tous(11, (q) => q)) { const b = new THREE.Mesh(new THREE.SphereGeometry((ro - ri) * 0.23 * MM, 10, 6), M('poli')); b.position.set((x0 + 2.2) * MM, rm * MM * Math.cos(a), rm * MM * Math.sin(a)); g.push(b); const c = b.clone(); c.position.x = (x1 - 2.2) * MM; g.push(c); }
   return fondre(g);
 }
 /** Butée à billes à bague extérieure pleine. */
@@ -151,7 +152,7 @@ function buteeB(x0, x1, ro, ri, m = 'inox') {
   const L = x1 - x0, e = L * 0.3, rm = (ro - 1.7 + ri) / 2, c = (x0 + x1) / 2, rb = L * 0.2, n = 14;
   return fondre(tb(x0, x0 + e, ro - 2, ri, m, 0.4, 48), tb(x1 - e, x1, ro - 2, ri, m, 0.4, 48), tb(x0 + 0.4, x1 - 0.4, ro, ro - 1.7, m, 0.6, 56), ...tous(n, (a) => { const b = new THREE.Mesh(BILLE, M('poli')); b.scale.setScalar(rb * MM); b.position.set(c * MM, rm * MM * Math.cos(a), rm * MM * Math.sin(a)); return b; }));
 }
-const BILLE = new THREE.SphereGeometry(1, 12, 8);
+const BILLE = new THREE.SphereGeometry(1, 10, 7);
 /** Graisseur 1/4-28 en laiton, pied en r (mm), sortant de la paroi à l'angle a. */
 const graisseur = (x, r, a, m = 'laiton', e = 1) => radial(S.group(sixpans(0, 3 * e * MM, 7.2 * e * MM, 0, m), T([[3, 3], [5.5, 2.1], [7, 2.1], [8.5, 3.1], [9.8, 2.6], [10.8, 1.2], [10.8, 0]].map(([u, v]) => [u * e, v * e]), m, { seg: 24 })), x * MM, r * MM, a);
 
@@ -169,7 +170,7 @@ const N = {
 };
 const H = {
   fam: 'H', R: 36.75, Rcase: 32, icase: 26.6, Rs: 25.4, ep: 13, rl: 41, rn: 36.5, stem: 21, Lstem: 92, rt: 22, sh: [16, 9.5], thr: 23.4, thc: 25,
-  bille: 11, bague: [15, 12.4, 14], rep: 38.4, rod: [6.6, 60], bolt: 74, mats: { corps: 'bruni', case: 'olive', cliquet: 'acier', boulon: 'zingueJaune', rond: 'acier', log: 'usine' },
+  bille: 11, bague: [15, 12.4, 14], rep: 38.4, rod: [6.6, 60], bolt: 74, mats: { corps: 'olive', case: 'olive', cliquet: 'acier', boulon: 'zingueJaune', rond: 'acier', log: 'usine' },
 };
 const conf = (b, o, x, d = {}) => ({ ...b, ...d, x: haut(x), o, mats: { ...b.mats, ...d.mats } });
 
@@ -190,15 +191,15 @@ function chapeau(q) {
     const bas = 66, rj = 27.5, e = 1.8, ext = [[0, R - 1], [1, R], [bas, R], [bas + 15, rj], [c - 1, rj], [c, rj - 1]];
     const int = [[0, 33.4], [34, 33.4], [34.01, 9], [47, 9], [47.01, thr + 0.1], [c, thr + 0.1]];
     const pet = tous(10, (a) => tr(55, a, 3.6, R), PI / 10);
-    g.push(PC(ext, ext.map(([u, r]) => [u, r - e]), [...pet, ...tous(10, (a) => lu(74, c - 28, a, 5, rj, 2))], m));
-    g.push(PC(ext.map(([u, r]) => [u, r - e]), int, pet.map((p) => p), m));
+    g.push(PC(ext, ext.map(([u, r]) => [u, r - e]), [...pet, ...tous(10, (a) => lu(74, c - 28, a, 5, rj, 2))], m, { seg: 40 }));
+    g.push(PC(ext.map(([u, r]) => [u, r - e]), int, pet, m, { seg: 40 }));
     g.push(femelle(1, 32, 33.3, { pas: 4 }), sixpans(24 * MM, 34 * MM, 34 * MM, 9 * MM, m), femelle(c - thc, c - 1, thr));
     return fondre(g);
   }
   // B et N : cylindre lisse, rainures inclinées fines (planche : 6 en N, 4 en B), trou de rinçage
   const e = 1.5, n = fam === 'N' ? 6 : 4, xt = fam === 'N' ? 60 : 44, rr = fam === 'N' ? 4.6 : 4.2, g0 = xt + (fam === 'N' ? 13 : 20), g1 = c - (fam === 'N' ? 32 : 28), rb = R - 3.5;
   const ext = [[0, R - 1], [1, R], [c - 1, R], [c, R - 1]], larg = 3, dev = fam === 'N' ? 17 : 9;
-  const rain = tous(n, (a) => decoupe([[g0, -larg / 2 - dev / 2], [g1, -larg / 2 + dev / 2], [g1 + 2, dev / 2], [g1, larg / 2 + dev / 2], [g0, larg / 2 - dev / 2], [g0 - 2, -dev / 2]].map(([u, s]) => [u * MM, s * MM]), a, R * MM), PI / 2);
+  const rain = tous(n, (a) => decoupe([[g0, -larg / 2 - dev / 2], [g1, -larg / 2 + dev / 2], [g1 + 2, dev / 2], [g1, larg / 2 + dev / 2], [g0, larg / 2 - dev / 2], [g0 - 2, -dev / 2]].map(([u, s]) => [u * MM, -s * MM]), a, R * MM), PI / 2);
   const trs = tous(fam === 'N' ? 3 : 4, (a) => tr(xt, a, rr, R), PI / 2);
   g.push(PC(ext, [[0, R - e], [c, R - e]], [...rain, ...trs], m), PC([[0, R - e], [c, R - e]], [[0, rb], [32, rb], [32.01, 9], [xt - rr - 4, 9], [xt - rr - 3.99, thr + 0.1], [c, thr + 0.1]], trs, m));
   g.push(femelle(1, 30, rb - 0.1, { pas: 4 }), femelle(c - thc, c - 1, thr));
@@ -225,7 +226,7 @@ function broche(q) {
     g.push(T([[b, 0], ...fut, [a, r1], [a, R - 1], [a + 1, R], [a + 12, R], [a + 12, 0]], m));
     g.push(meplats(a + 12, s, R, stem + 0.1, fond, m));
   } else g.push(T([[b, 0], ...fut, [a, r1], [a, R - 1], [a + 1, R], [s - 1, R], [s, R - 1], ...al], m));
-  g.push(male(b + 1.6, b + 25, r2, { pas: 2 }), femelle(fond + 1, s - 1.5, stem));
+  g.push(male(b + 1.6, b + 25, r2, { pas: 2 }), femelle(fond + 1, s - 1.5, stem, { pas: q.evase ? 4 : 3 }));
   return fondre(g);
 }
 /** Cylindre à deux méplats (dessus-devant et dessous), foré de ri jusqu'à fond. */
@@ -245,7 +246,7 @@ function lisser(g) {
 /** Contre-écrou de broche. */
 function contreEcrou(q) {
   const { x, R, stem, fam } = q, m = q.mats.corps, re = q.evase ? 28 : R, a = x.s, b = x.n;
-  return fondre(fam === 'B' ? meplats(a, b, re, stem + 0.1, 0, m) : tb(a, b, re, stem + 0.1, m, 1), femelle(a + 1, b - 1, stem));
+  return fondre(fam === 'B' ? meplats(a, b, re, stem + 0.1, 0, m) : tb(a, b, re, stem + 0.1, m, 1), femelle(a + 1, b - 1, stem, { pas: q.evase ? 4 : 3 }));
 }
 /** Corps inférieur : tige filetée creuse, lumières de passage d'eau, portée de l'épaulement, siège de la bague. */
 function corpsInferieur(q) {
@@ -265,7 +266,7 @@ function corpsInferieur(q) {
     trs = tous(4, (a) => lu(n + l[0], n + l[1], a, l[2], sl), PI / 2);
   }
   const int = [[y, bi], [xb - 4, bi], [xb, bo - 2.5], [xb + 0.01, bo + 0.15], [r - 20, bo + 0.15], [r - 19.99, rt + 0.1], [r, rt + 0.1]];
-  return fondre(PC(ext, int, trs, m), male(y + 2, n - 6, stem), femelle(r - 18, r - 1, rt));
+  return fondre(PC(ext, int, trs, m), male(y + 2, n - 6, stem, { pas: q.evase ? 4 : 3 }), femelle(r - 18, r - 1, rt));
 }
 /** Bague indicatrice de portée (la bille y passe en force) et bague d'atterrissage. */
 const bagueInd = (q) => { const [o, i, h] = q.bague, a = q.x.r - 21 - h; return fondre(C([[a, o - 0.8], [a + 0.8, o], [a + h * 0.6, o], [a + h * 0.62, o - 0.7], [a + h * 0.72, o - 0.7], [a + h * 0.74, o], [a + h - 0.8, o], [a + h, o - 0.8], [a + h, i + 1.2], [a + h - 2.5, i], [a + 2, i], [a, i + 0.8]], 'usine')); };
@@ -473,14 +474,14 @@ function tete(api, q) {
   if (o.protege) a(o.protege, fondre(C([[-14, R - 1.6], [-13, R - 0.6], [-1.6, R - 0.6], [-0.6, R - 1.6], [-0.6, R - 4.4], [15, R - 4.4], [16, R - 5.2], [16, R - 6.6], [-14, R - 6.6]], mm.corps), male(0.6, 15, R - 3.5, { pas: 4, m: 'acierFonce' })));
   // --- goupille de sûreté et étiquettes
   const Rp = q.evase ? 26 : q.Rcase, La = Rp * 2 + 22;
-  if (o.surete) E.part(o.surete, surete(q.xpin, La, fam === 'N' ? 15 : 12), { suit: o.boitier, dec: [0, 0, 0.09] });
+  if (o.surete) E.part(o.surete, surete(q.xpin, La, fam === 'N' ? 15 : 12), { suit: o.boitier, dec: [0, 0.095, 0] });
   if (o.anneau) {
     const zc = La / 2 - 4 + (12 - 1.6) * 0.7, yc = -(12 - 1.6) * 0.7, y0 = yc - 12 - 8.5, X = q.xpin; // l'anneau porte-étiquettes pend de celui de la goupille
     const an = new THREE.Group(); for (const d of [-0.8, 0.8]) { const t = new THREE.Mesh(new THREE.TorusGeometry(9.5 * MM, 0.8 * MM, 10, 56), M('acier')); t.position.set(X * MM, y0 * MM, (zc + d) * MM); an.add(t); }
-    E.part(o.anneau, fondre(an), { suit: o.boitier, dec: [0, 0, 0.09] });
+    E.part(o.anneau, fondre(an), { suit: o.boitier, dec: [0.03, 0.085, 0] });
     const et = (l, hh, u, dz, inc) => { const g = etiquette(l, hh, u); g.position.set(X * MM, (y0 - 9.5 + 5) * MM, (zc + dz) * MM); g.rotation.z = inc; g.updateMatrixWorld(true); const w = new THREE.Group(); w.add(g); return w; };
-    E.part(o.et1, et(72, 48, false, 1.4, 0.05), { suit: o.boitier, dec: [0.05, -0.02, 0.1] });
-    E.part(o.et2, et(72, 48, true, -2.6, -0.28), { suit: o.boitier, dec: [-0.05, -0.02, 0.08] });
+    E.part(o.et1, et(72, 48, false, 1.4, 0.05), { suit: o.boitier, dec: [-0.07, 0.2, 0] });
+    E.part(o.et2, et(72, 48, true, -2.6, -0.28), { suit: o.boitier, dec: [0.03, 0.2, 0] });
   }
   E.poser(['H', 'A'], { ecart: q.ecart ?? 0.014 });
   return { view: { ...VUE, anchors: { shoulder: x.b * MM, latch: q.cliq * MM, top: x.t * MM } } };
