@@ -13,7 +13,7 @@ Supposé : longueur des rondins (16 pi), rouge Machines Roger, finitions de la q
 (la page 2 montre tendeurs et crochets libres ; la fiche du site décrit le rack arrimé),
 épaisseur de paroi des tubes de 2 po (3/16), détail des filets et du cliquet.
 
-Levier du tendeur : sorti à l'équerre, large au cliquet et effilé jusqu'à 12 1/2 po de l'axe, 1 3/8 po de haut (pages 1 et 2).
+Levier du tendeur : sorti à l'équerre, large au cliquet et effilé jusqu'à 13 3/4 po de l'axe (232 px de large à 16,9 px/po sur la page 2), 1 3/8 po de haut (pages 1 et 2).
 
 Écart voulu avec le plan : la coupe A-A fait monter les rondins jusqu'à la plaque perforée (7/8 po au-dessus du dessous des
 tubes de travers), donc à travers le plancher de tubes fermés. Ici le rack repose sur la pile par le bas de ses tôles d'appui.
