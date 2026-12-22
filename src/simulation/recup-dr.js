@@ -20,7 +20,7 @@
 import * as THREE from 'three';
 import { fondreAutour } from './fusion.js';
 import { creerVidage, C_HANCHE_TABLE } from './vidage-carotte.js';
-import { allure, premierPas, CHEVILLE } from './personnage.js';
+import { allure, angleRamene, premierPas, CHEVILLE } from './personnage.js';
 import { POULIE, MAST, HOIST } from '../models/dr1500-u/layout.js';
 import { PF, END_TOP } from '../models/dr1500-u/parts/_structure.js';
 import { CABLE_R } from '../models/dr1500-u/pose.js';
@@ -1194,7 +1194,7 @@ export function creerRecupDR(ctx) {
   const prisesA = [0, 1].map(() => ({ point: new THREE.Vector3(), axe: new THREE.Vector3() }));
   const poseAide = { pieds: pasAide.pieds, centre: pasAide.centre, cap: 0, bob: 0, mains: [null, null], poids: [1, 1], prises: [null, null], serre: [1, 1], regard: regardA, balance: pasAide, souffle: 0, plie: 0, penchePlus: 0 };
 
-  // Passage de l'étape 5 au vidage (comme la STM-1500, e.dVid et PIED_VID) : pas faits (dVid) et horloge des pas (hVid)
+  // Passage de l'étape 5 au vidage (comme la STM-1500, e.dVid et PIED_VID) : pas faits (dVid)
   // continués, pied qui part le premier fixé (premierPas) ; sans cela les pieds sautaient au départ (12 à 13 cm)
   const PIED_VID = 1, PIED_DEP = 0, PIED_R2 = 0;
   // début des paliers au mât (aller : descente sur la marche, puis au plancher, pied gauche d'abord, le second 0,1 s
@@ -1202,7 +1202,7 @@ export function creerRecupDR(ctx) {
   // la montée sur la marche tombe d'elle-même dans son palier, un premierPas y faisait sauter le pied). Valeurs d'aspect.
   const PIEDS_PALIER = [[RC.main + tempsS(S_A0, DUR_A), 0], [RC.main + tempsS(S_B0, DUR_A) - 0.1, 0], [RC.axe - tempsS(S_A1, DUR_R) - 0.04, 1],
     [RT.couche, 0], [RT.axe - tempsS(S_A1, DUR_R) - 0.04, 1]]; // (nouvelle tige : comme le tube vide)
-  let dVid = 0, hVid = 0, vidPrec = false, dPrec = null, hPrec = 0, tpPrec = 0, tDepPrec = null, tvPrec = null;
+  let dVid = 0, vidPrec = false, dPrec = null, tDepPrec = null, tvPrec = null;
   // Regard au sol avant l'ouverture de la porte de la clôture (comme pour la STM-1500 ; le plancher est plat ici) : quand
   // son trajet y passe dans les 2,7 s qui viennent, il baisse la tête vers le sol, 1 à 1,5 m devant ses pieds, environ une
   // seconde (de 1,9 s à 0,6 s avant d'y arriver), puis la relève ; seulement en avançant ; la tête n'y va qu'aux 6/10
@@ -1276,7 +1276,7 @@ export function creerRecupDR(ctx) {
       k = lisse((t - RC.pose - 0.9) / (RC.prise - RC.pose - 1.2)); // pas chassés, sans se presser
       vidage.placeBascule(4, Z_PRES, 1, _plT); vidage.placeBascule(-1, Z_PRES, 1, _plT2);
       const d4 = decalPres(4); _plT.p.add(plusPres(4, _dP)); // (il part de sa place près de la table)
-      p.lerpVectors(_plT.p, _plT2.p, k); out.cap = -Math.PI; out.d = d + d4 + (pT.w - d4) * k;
+      p.lerpVectors(_plT.p, _plT2.p, k); out.cap = _plT.cap + angleRamene(_plT2.cap - _plT.cap) * k; out.d = d + d4 + (pT.w - d4) * k;
       return out;
     }
     d += pT.w;
@@ -1428,7 +1428,6 @@ export function creerRecupDR(ctx) {
     const vid = vidEnCours();
     if (vid && !vidPrec && dPrec !== null && e.tv < 0.5) { // départ du vidage : il continue les pas de l'étape 5
       dVid = 0; dVid = dPrec - trajetAide(t, _tb).d;
-      hVid = hPrec + Math.max(0, Math.min(0.1, temps - tpPrec)) - (1e4 + e.tv);
       premierPas(pasAide, PIED_VID);
     }
     // départ du retour (RC.dep) : pied qui part fixé, comme au départ du vidage ; la marche au mât ne dépend plus des
@@ -1453,16 +1452,16 @@ export function creerRecupDR(ctx) {
     const vPas = Math.min(v, dep / (t + 0.12 - tm) + 0.3);
     const rho = dPlus - _tb.d > 1e-4 ? Math.min(1, dep / (dPlus - _tb.d)) : 0;
     _aDir.multiplyScalar(dep > 1e-9 ? kd / dep : 0).addScaledVector(_af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap)), 1 - kd);
-    pasAide.t = t; // (pied posé qui garde sa place et son orientation d'une image à l'autre : allure)
-    // vidage : horloge du vidage, continue quand la course change d'étape (e.t remis à 0 : les pieds sautaient)
-    if (!_ta.b.dedans && vidEnCours()) pasAide.t = 1e4 + e.tv + hVid;
+    // (pied posé qui garde sa place et son orientation d'une image à l'autre, même quand l'étape change et que e.t revient
+    // à 0 : horloge continue, comme à la STM-1500 ; les pieds sautaient de 4 à 5 cm au début de l'étape 3)
+    pasAide.t = e.hPas;
     // au bout des tiges (décrochage, tirage ; tube vide remis dans l'axe) : ses pas restent sur le plancher secondaire ;
     // le pied prévu au bord du dessus ne compte pas sa pente adoucie (sinon le bassin descendait de 30 cm pour un pas
     // de 10 cm, comme pour descendre une marche, et les mains passaient au-dessus des épaules)
     // (tout le temps passé au mât : la remise dans l'axe passe aussi au bord du dessus ; plus bas, solBout = solA)
     const auBout = e.etape === 4 && _ta.b.dedans && t > PO.tube && (t < RC.bas || (t > RC.vide && t < RT.dep + 1.5) || (t > RT.couche && t < PO.s2));
     allure(_ta.p, _ta.cap, _ta.d, vPas, auBout ? solBout : solA, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
-    vidPrec = vid; dPrec = _ta.d; hPrec = pasAide.t; tpPrec = temps;
+    vidPrec = vid; dPrec = _ta.d;
     regardSol(t, _ta.p, _aDir, dep / (t + 0.12 - tm), _af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap)));
     // tirage et tube vide guidé dans les tiges : le bassin s'avance vers le tube au-dessus de l'avant des pieds (pieds
     // posés, ils ne bougent pas), coudes fléchis au lieu de bras tendus, comme à la STM-1500 (AVANCE_T)

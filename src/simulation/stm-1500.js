@@ -37,7 +37,7 @@ import { consoleSTM } from './console-stm.js';
 import { BoyauSouple, tubeFixe, retirerDans, obstacleBoite, obstacleCanal, obstacleRelief, obstacleBoyau, obstacleCapsules } from './boyau-souple.js';
 import { gainer, gainerModele } from './gaine.js';
 import { debitDe, pressionDe } from './pression-eau.js';
-import { creerPersonnage, equipeAttendue, allure, premierPas } from './personnage.js';
+import { creerPersonnage, equipeAttendue, allure, angleRamene, premierPas } from './personnage.js';
 import { porteCloture } from './porte-cloture.js';
 import { creerEnceinte } from './enceinte.js';
 import { creerRetourEau } from './retour-eau.js';
@@ -1622,7 +1622,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     if (t < RC.prise) { // lâche le tube plein, va devant le tube vide couché sur la caisse (le long du coffre)
       k = lisse((t - RC.pose - 0.9) / (RC.prise - RC.pose - 1.2)); // pas chassés, sans se presser
       vidage.placeBascule(4, Z_PRES, 1, _plT); vidage.placeBascule(-1, Z_PRES, 1, _plT2);
-      p.lerpVectors(_plT.p, _plT2.p, k); out.cap = -Math.PI; out.d = d + kPT * pT.w * k;
+      // (il se tourne en même temps vers la place du tube vide : 10° d'un coup à la prise, les pieds et les mains sautaient)
+      p.lerpVectors(_plT.p, _plT2.p, k); out.cap = _plT.cap + angleRamene(_plT2.cap - _plT.cap) * k; out.d = d + kPT * pT.w * k;
       return out;
     }
     d += kPT * pT.w;

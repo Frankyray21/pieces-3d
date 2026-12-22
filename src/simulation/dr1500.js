@@ -605,7 +605,8 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   // (avant : X_ARRIERE − C ; le bout du train finissait devant la tête, le mandrin et le serre-tiges ne tenaient rien)
   const TIGE0 = X_ARRIERE - ROD_L;
   const e = { etape: 0, t: 0, p: C, tige: TIGE0, rotation: 0, angleTige: 0, rpm: 0, visse: 0, leve: 0, eau: 0, mandrin: true, serre: false, tiges: 1, profondeur: 0, flaque: 0.01, humid: 0, brume: 0,
-    vid: false, tv: 0, kv: 1, vRun: 0 }; // vidage de la carotte à la table (recup-dr.js) : en cours, temps, vitesse, tige
+    vid: false, tv: 0, kv: 1, vRun: 0, // vidage de la carotte à la table (recup-dr.js) : en cours, temps, vitesse, tige
+    hPas: 0 }; // horloge des pas de l'aide-foreur, continue d'une étape à l'autre (comme à la STM-1500)
   // Trou déjà foré au départ (Réglages, « Profondeur du trou au départ », ou adresse +prof150) : une tige de 10 pi
   // de plus par 3,048 m forés ; la passe commence au fond, la tige du haut vient d'être vissée (150 m : 50 tiges,
   // fond à 149,35 m).
@@ -629,7 +630,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   const D = { marche: T_MARCHE + 3, reprise: 8, ajout: recup.D_AJOUT };
 
   function avancerCycle(dt, accel) {
-    e.t += dt;
+    e.t += dt; e.hPas += dt;
     const v = (PENETRATION / 60) * accel;
     let rpmCible = 0, eauCible = 0, vissage = 0; // (vissage : rad/s)
     // interverrouillage : porte ouverte (verrou tiré) ou quelqu'un dans l'enceinte, aucune fonction hydraulique ne marche
