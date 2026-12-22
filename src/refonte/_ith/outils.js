@@ -83,7 +83,7 @@ function normales(pr, s) {
     seg.push([(-dr / l) * s, (dx / l) * s, l]);
   }
   const mix = (a, b) => { if (!a || !b || a[2] < 1e-9 || b[2] < 1e-9 || a[0] * b[0] + a[1] * b[1] < 0.913) return null; const n = [a[0] + b[0], a[1] + b[1]], l = Math.hypot(...n); return [n[0] / l, n[1] / l]; };
-  return seg.map((n, i) => [mix(seg[i - 1], n) || n, mix(n, seg[i + 1]) || n]);
+  return seg.map((n, i) => [mix(seg[i - 1], n) || n.slice(0, 2), mix(n, seg[i + 1]) || n.slice(0, 2)]);
 }
 
 /**
@@ -211,7 +211,8 @@ export function perce(ext, int, trous, m = 'acier', { seg = 72 } = {}) {
             poly = o;
           }
           if (poly.length < 3) continue;
-          const v = poly.map(([x, a]) => { const t = (x - xa) / (xb - xa); return [P(x, ra + (rb - ra) * t, a), Nr(na[0] + (nb[0] - na[0]) * t, na[1] + (nb[1] - na[1]) * t, a)]; });
+          // colonnes un peu recouvrantes : pas de fente claire entre deux bandes
+          const v = poly.map(([x, a]) => { const t = (x - xa) / (xb - xa); return [P(x, ra + (rb - ra) * t, a + (a < am ? -2e-4 : 2e-4)), Nr(na[0] + (nb[0] - na[0]) * t, na[1] + (nb[1] - na[1]) * t, a)]; });
           for (let j = 1; j + 1 < v.length; j++) s.tri(v[0][0], v[j][0], v[j + 1][0], v[0][1], v[j][1], v[j + 1][1]);
         }
       }
@@ -447,7 +448,7 @@ export const TAILLES = {
   NTW: { trou: 75.7, carotte: 56.1, tige: [73.0, 64.3], ext: [73.0, 64.3], int: [61.9, 58.0] },
   H: { trou: 96.0, carotte: 63.5, tige: [88.9, 77.8], ext: [92.1, 77.8], int: [73.0, 66.7] },
   HTW: { trou: 96.0, carotte: 70.9, tige: [90.5, 80.9], ext: [92.1, 80.9], int: [77.0, 73.0] },
-  P: { trou: 122.6, carotte: 85.0, tige: [117.5, 103.2], ext: [117.5, 103.2], int: [88.9, 82.6] },
+  P: { trou: 122.6, carotte: 85.0, tige: [114.3, 101.6], ext: [117.5, 103.2], int: [95.3, 88.9] },
 };
 /** Diamètre (m) du corps des têtes et overshots, qui passe dans la tige avec 1,5 à 2,5 mm de jeu, et de l'épaulement. */
 export const CORPS = { B: 0.0425, BTW: 0.0425, N: 0.0560, N2: 0.0560, NTW: 0.0605, H: 0.0735, HTW: 0.0770, P: 0.0980 };
