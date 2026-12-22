@@ -47,3 +47,12 @@ s'appuie dessous (sauf quand la planche montre un bout mâle).
 - L'adaptateur dessiné entre l'émerillon Pro 18+ et la tige (DiscovOre souterrain seulement ; absent des planches Excore) n'a pas de ligne au catalogue : il porte le repère de l'émerillon.
 - Goupille de sûreté DiscovOre : sortie de la tête, à gauche de son trou, comme au dessin (elle s'enlève avant la descente).
 - Presse-étoupe : la trousse du sous-assemblage P100 (N) est remplacée par celle à la taille de la tige (DK, 5).
+
+## Ronde 2, tour 3 (22 décembre 2026)
+- P018 et planches DiscovOre de surface : repêcheur d'un seul tenant, raccourci au milieu de ses fûts sans cassure (vérifié : aucune sur ces
+  planches) ; les cassures restent sur la P009 et les Excore, où elles sont dessinées.
+- Bouchon de levage : patte épaisse (30 mm) fondue dans le corps, présentée de trois quarts ; forme vérifiée sur la P018, cotes supposées.
+- Manchon 1 « Full Hole » : rainures à flancs vifs, profondes de 3 mm (supposé).
+- P043 : bague 10 en laiton clair, cannelures plus creuses ; corps du manchon 6 dégagé de 1,1 mm entre ses collets pour que les patins
+  ressortent de 3 mm (rapport mesuré sur la silhouette, dégagement supposé) ; filets en gris satiné.
+- P105 (48TT) : joint des deux moitiés du boîtier 14 à x = 113, dans le cylindre lisse (place supposée : la planche n'en montre pas).

@@ -17,9 +17,9 @@ function nom(m, n) { m.name = n; m.polygonOffset = true; m.polygonOffsetFactor =
 // caoutchouc moulé : teinte et lustre un peu inégaux à l'échelle de la pièce, grain de moule
 const GOMME = { tint: 0.16, rough: 0.34, fine: 0.03, fs: 34, cs: 17, wave: 0.002 };
 const DEF = {
-  olive: metal('olive', 0x4a4a42, 0.88, 0.3, 'oxide', { tint: 0.2, rough: 0.28, wave: 0.0004, fine: 0.009, fs: 24, stretch: 2.5, cs: 6.3, env: 2.2 }), // bruni huilé (DiscovOre, Arrow 3S)
-  bruni: metal('bruni', 0x3f4043, 0.86, 0.3, 'oxide', { tint: 0.2, rough: 0.28, wave: 0.0004, fine: 0.009, fs: 24, stretch: 2.5, cs: 6.3, env: 2.3 }), // bruni noir (Excore, OWL)
-  noir: metal('noir', 0x313235, 0.78, 0.33, 'oxide', { tint: 0.2, rough: 0.28, wave: 0.0004, fine: 0.009, fs: 24, stretch: 2.5, cs: 6.3, env: 2.2 }),
+  olive: metal('olive', 0x57574d, 0.9, 0.2, 'oxide', { tint: 0.14, rough: 0.2, wave: 0.0004, fine: 0.009, fs: 24, stretch: 2.5, cs: 6.3, env: 2.2 }), // bruni huilé (DiscovOre, Arrow 3S)
+  bruni: metal('bruni', 0x4b4c50, 0.9, 0.19, 'oxide', { tint: 0.14, rough: 0.2, wave: 0.0004, fine: 0.009, fs: 24, stretch: 2.5, cs: 6.3, env: 2.3 }), // bruni noir (Excore, OWL)
+  noir: metal('noir', 0x3f4045, 0.88, 0.2, 'oxide', { tint: 0.14, rough: 0.2, wave: 0.0004, fine: 0.009, fs: 24, stretch: 2.5, cs: 6.3, env: 2.2 }),
   grisBleu: metal('grisBleu', 0x7c8790, 0.85, 0.4, 'machined', { tint: 0.22, rough: 0.42, wave: 0.0005, fine: 0.011, fs: 16, stretch: 4.5, cs: 5.7, tache: 0.8 }), // corps Excore (dessins)
   usine: metal('usine', 0xb4b4b0, 0.95, 0.32, 'machined', { tint: 0.22, rough: 0.42, wave: 0.0005, fine: 0.011, fs: 16, stretch: 4.5, cs: 5.7, tache: 0.8 }), // acier usiné clair
   acier: metal('acier', 0x8d8e90, 0.92, 0.37, 'machined', { tint: 0.22, rough: 0.42, wave: 0.0005, fine: 0.011, fs: 16, stretch: 4.5, cs: 5.7, tache: 0.8 }),
@@ -252,6 +252,27 @@ export function perce(ext, int, trous, m = 'acier', { seg = 72 } = {}) {
 }
 const Nr2 = (nx, nt, a) => [nx, -nt * Math.sin(a), nt * Math.cos(a)]; // axiale + tangentielle
 
+/**
+ * Arête cassée autour des trous d'une paroi lisse de rayon R : fine couronne de largeur l posée au bord de chaque contour, dont la
+ * normale penche vers le vide. C'est elle qui rend un trou lisible sur une pièce noire. x0, x1 : bouts de la paroi.
+ */
+export function aretesTrous(trous, R, m, { l = 0.0006, x0 = -1e9, x1 = 1e9 } = {}) {
+  const s = new Sac(), r = R + 0.00007; // au-dessus de la flèche des facettes de la paroi
+  for (const c of trous) {
+    const aire = c.reduce((t, p, i) => { const q = c[(i + 1) % c.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0), sg = Math.sign(aire), n = c.length;
+    const nor = (i) => { const p = c[(i + n) % n], q = c[(i + 1 + n) % n], dx = q[0] - p[0], ds = (q[1] - p[1]) * R, d = Math.hypot(dx, ds) || 1; return [(sg * ds) / d, (-sg * dx) / d]; };
+    const pts = c.map((p, i) => { const a = nor(i - 1), b = nor(i), v = [a[0] + b[0], a[1] + b[1]], k = Math.max(0.5, (v[0] * v[0] + v[1] * v[1]) / 2); return { p, v: [v[0] / k, v[1] / k] }; });
+    for (let i = 0; i < n; i++) {
+      const A = pts[i], B = pts[(i + 1) % n];
+      if (Math.min(A.p[0], B.p[0]) < x0 + l || Math.max(A.p[0], B.p[0]) > x1 - l) continue;
+      const q = (o, k) => P(o.p[0] + o.v[0] * l * k, r, o.p[1] + (o.v[1] * l * k) / R), N = (o) => { const a = o.p[1], d = Math.hypot(...o.v) || 1, e = [o.v[0] / d, o.v[1] / d]; return [-e[0] * 0.7, 0.71 * Math.cos(a) + e[1] * 0.7 * Math.sin(a), 0.71 * Math.sin(a) - e[1] * 0.7 * Math.cos(a)]; };
+      s.quad(q(A, 0), q(A, 1), q(B, 1), q(B, 0), N(A), N(A), N(B), N(B));
+    }
+  }
+  const g = s.geo(); g.userData.sansAretes = true;
+  return maille(g, m);
+}
+
 // ------------------------------------------------------------------ filets, ressorts, goupilles
 /**
  * Vrai filet en hélice (à droite), posé sur une âme : de x0 à x1, rayon au sommet R en x0 (R + (x1-x0)*cone en x1),
@@ -449,7 +470,10 @@ const RETOUCHES = [
   // ni rouille ni coulées ;
   ['float tache = ', 'float tache = 0.0 * '], ['float coulee = ', 'float coulee = 0.0 * '],
   // phosphate et acier restent satinés : le reflet garde un bord net ;
-  ['usRug = mix( usRug, 0.55, 0.6 * usV );', 'usRug = mix( usRug, 0.45, 0.2 );'],
+  ['usRug = mix( usRug, 0.55, 0.6 * usV );', `usRug = mix( usRug, 0.36, 0.15 );
+  // paroi tournée vers l'axe de la pièce (alésage, fond de trou) : elle ne voit presque pas le ciel, elle reste sombre ;
+  float usCreux = smoothstep( 0.25, 0.8, - dot( normalize( sN.yz + 1e-5 ), normalize( sP.yz + 1e-5 ) ) ) * ( 1.0 - smoothstep( 0.6, 0.9, abs( sN.x ) ) );
+  diffuseColor.rgb *= 1.0 - 0.72 * usCreux; usRug = mix( usRug, 0.7, usCreux );`],
   // poli d'arête : quelques touches de largeur inégale (0,1 à 0,4 mm), jamais un trait continu ;
   ['float poli = ( 1.0 - smoothstep( 0.0, 0.006 + 0.012 * nM, dBord ) ) * usFace * usV;', `float usTou = usB( sP, sW, 37.0, 0.21 ) * 0.6 + usB( sP, sW, 121.0, 0.67 ) * 0.4;
   float poli = smoothstep( 0.5, 0.72, usTou ) * ( 1.0 - smoothstep( 0.0, 0.0015 + 0.006 * usTou, dBord ) ) * usFace * usV;`],
@@ -476,7 +500,7 @@ function patine(m, graine) {
       for (const [a, b] of RETOUCHES) { if (!f.includes(a)) console.warn('usure ITH : ligne introuvable', a); f = f.replace(a, b); }
       sh.fragmentShader = f;
     };
-    v.customProgramCacheKey = () => `${cle}-ith2`;
+    v.customProgramCacheKey = () => `${cle}-ith3`;
     v.userData.usee = true;
     usees.set(c, v);
   }
@@ -516,10 +540,11 @@ export function fondre(...objs) {
  * de l'axe (ou de ordre), la rangée axe ('A') restant sur y = 0, les autres empilées au-dessus ou au-dessous selon la liste
  * (du haut vers le bas). suit : repère d'une pièce déjà ajoutée qu'on accompagne, avec dec: [dx, dy, dz] depuis elle.
  */
-export function eclate(api) {
+export function eclate(api, tourne = 0) { // tourne : l'outil entier roulé sur son axe (rad), pour montrer la même face que la planche
   const l = [];
   return {
     part(ref, obj, { rang = 'A', ordre = null, suit = null, dec = [0, 0, 0], ...opts } = {}) {
+      if (tourne) { const g = new THREE.Group(); g.add(obj); g.rotation.x = tourne; if (obj.userData.hasInterior) g.userData.hasInterior = true; obj = g; }
       obj.updateMatrixWorld(true);
       const e = { ref: String(ref), obj, rang, ordre, suit, dec, opts, b: new THREE.Box3().setFromObject(obj) };
       l.push(e);

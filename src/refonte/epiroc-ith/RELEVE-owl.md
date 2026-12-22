@@ -39,3 +39,7 @@ Sources : planches éclatées, photos des têtes assemblées p. 5 (OWL L-Latch e
 - « FORDIA » (souterraines) agrandi à l'échelle de la photo p. 63 (capitales d'environ 0,2 diamètre), doré pâle. La seconde ligne et le petit
   signe au-dessus sont illisibles sur la photo : non reproduits.
 - Épaule de la base 5 arrondie et en retrait dans l'échancrure du boîtier (têtes B et N), d'après la photo p. 63 ; retrait de 5 mm mesuré à l'œil.
+
+## Ronde 2, tour 3 (22 décembre 2026)
+- Noirs satinés plus lustrés (reflet long des photos p. 5 et 63), alésages et fonds de trou sombres ; trous et échancrure de l'étui à arête
+  cassée de 0,8 mm (supposé ; bord arrondi vérifié sur la P081 et la photo p. 63).

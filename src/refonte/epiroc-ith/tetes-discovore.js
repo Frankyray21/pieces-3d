@@ -3,7 +3,7 @@
 // Bas du chapeau de tube intérieur à x = 0, boîtier de rappel vers +X ; cliquets dessus et dessous (a = 0 et PI).
 import {
   THREE, S, M, MM, PI, TAU, VUE, perce, trou, lumiere, filet, ressort, sixpans, ecrou, bille, radial,
-  tourner, fondre, maille, eclate, decoupe,
+  tourner, fondre, maille, eclate, decoupe, aretesTrous,
 } from '../_ith/outils.js';
 
 /**
@@ -239,13 +239,13 @@ function meplats(x0, x1, R, ri, fond, m, f = 0.87) {
   for (let i = 0; i < n; i++) { const a = (i * TAU) / n, r = rr(a) * MM; sh[i ? 'lineTo' : 'moveTo'](r * Math.sin(a) * -1, r * Math.cos(a)); }
   sh.closePath();
   const h = new THREE.Path(); h.absarc(0, 0, ri * MM, 0, TAU, true);
-  const bout = (a, b, trou1) => { const s2 = sh.clone(); s2.holes = trou1 ? [h] : []; const g = new THREE.ExtrudeGeometry(s2, { depth: (b - a) * MM, bevelEnabled: false, curveSegments: 40 }); g.rotateY(PI / 2); g.translate(a * MM, 0, 0); const t = g.index ? g.toNonIndexed() : g; lisser(t); return maille(t, m, true); };
+  const bout = (a, b, trou1) => { const s2 = sh.clone(); s2.holes = trou1 ? [h] : []; const g = new THREE.ExtrudeGeometry(s2, { depth: (b - a) * MM, bevelEnabled: false, curveSegments: 40 }); g.rotateY(PI / 2); g.translate(a * MM, 0, 0); const t = g.index ? g.toNonIndexed() : g; lisser(t, R * MM); return maille(t, m, true); };
   return fond > x0 + 0.5 ? S.group(bout(x0, x1, true), T([[x0 + 0.02, 0], [x0 + 0.02, ri], [fond, ri], [fond, 0]], m, { seg: 40 })) : bout(x0, x1, true);
 }
 /** Normales radiales sur les facettes cylindriques (méplats et bouts laissés plats). */
-function lisser(g) {
+function lisser(g, R) {
   const p = g.attributes.position, n = g.attributes.normal;
-  for (let i = 0; i < p.count; i++) { const y = p.getY(i), z = p.getZ(i), r = Math.hypot(y, z) || 1, d = (n.getY(i) * y + n.getZ(i) * z) / r; if (Math.abs(n.getX(i)) < 0.5 && Math.abs(d) > 0.996) n.setXYZ(i, 0, (Math.sign(d) * y) / r, (Math.sign(d) * z) / r); }
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i), z = p.getZ(i), r = Math.hypot(y, z) || 1, d = (n.getY(i) * y + n.getZ(i) * z) / r; if (Math.abs(n.getX(i)) < 0.5 && Math.abs(d) > 0.996 && (d < 0 || r > R * 0.999)) n.setXYZ(i, 0, (Math.sign(d) * y) / r, (Math.sign(d) * z) / r); }
 }
 /** Contre-écrou de broche. */
 function contreEcrou(q) {
@@ -348,8 +348,8 @@ function boitier(q) {
     int = [[a, ri], [t - 109, ri], [t - 98, 21], [t - 64, 21], [t - 44, 27], [t - 8, 27], [t, 29.5]];
     trs.push(...tous(6, (u) => tr(t - 104, u, 4.6, R - 2), PI / 6), ...tous(4, (u) => tr(q.xpin, u, 4.3, 26), 0), ...tous(4, (u) => tr(t - 88, u, 3, 26), PI / 4));
   } else if (q.fam === 'N') trs.push(...tous(6, (u) => tr(q.xpin, u, 5.2, R), PI / 2));
-  else trs.push(...tous(4, (u) => tr(q.xpin, u, 4.2, R), 0), ...tous(4, (u) => tr(t - 38, u, 4, R), PI / 4));
-  return fondre(graver(PC(ext, int, trs, m, { seg: 40 }), a, t, ri + 1.5, m));
+  else trs.push(...tous(4, (u) => tr(q.xpin, u, 4.2, R), 0), ...tous(4, (u) => tr(t - 38, u, 4, R)), ...lat.flatMap((u) => [tr(t - 60, u, 4.2, R), tr(t - 76, u, 2.4, R)])); // P007 : trous en file sur la face de la tige et sur celle des cliquets
+  return fondre(graver(PC(ext, int, trs, m, { seg: 40 }), a, t, ri + 1.5, m), q.evase ? null : aretesTrous(trs, R * MM, 'acier', { l: 0.0009, x0: a * MM, x1: t * MM }));
 }
 /** Contours du cliquet : pied dans la collerette, rampe, épaule de verrouillage (face vers le haut), col, bec. */
 function contourCliquet(q) {
@@ -393,7 +393,7 @@ function etiquette(l, h, ug) {
 
 // ------------------------------------------------------------------ assemblage d'une tête
 function tete(api, q) {
-  const { x, R, o, mats: mm, ug, fam } = q, E = eclate(api);
+  const { x, R, o, mats: mm, ug, fam } = q, E = eclate(api, q.tourne);
   // rangée du haut du dessin (boîtier → corps inférieur) et rangée du bas (contre-écrou → chapeau) ; ordre du dessin
   let nh = 1000, na = 1000;
   const h = (ref, ob, op = {}) => { E.part(ref, ob, { rang: 'H', ordre: nh--, ...op }); return ob; };
@@ -503,7 +503,7 @@ const xB = { c: 168, h: 33, v: 21, s: 55, n: 25, b: 50, r: 18, m: 26, f: 50, t: 
 const Pd = { fam: 'P', evase: true, bille: 15.87, bague: [20.6, 14.6, 15], rep: 51, rl: 52 };
 
 export default {
-  P007: (api) => tete(api, conf(B, { ...surf, clap: '16', rondV: '17', but: '18', log: '19', vert: '20', roul: '21', ecr: '22', chap: '23', surete: '24' }, xB, { mats: { ecrou: 'inox' } })),
+  P007: (api) => tete(api, conf(B, { ...surf, clap: '16', rondV: '17', but: '18', log: '19', vert: '20', roul: '21', ecr: '22', chap: '23', surete: '24' }, xB, { tourne: 0.58, mats: { ecrou: 'inox' } })),
   P019: (api) => tete(api, conf(N, { ...surf, clap: '16', rondV: '17', but: '18', log: '19', sus: '20', vert: '21', rondR: '22', roul: '23', ecr: '24', chap: '25', surete: '26' }, xN, { vis2: true })),
   P035: (api) => tete(api, conf(H, { ...surf, clap: '16', rondV: '17', but: '18', log: '19', sus: '20', vert: '21', rondR: '22', roul: '23', ecr: '24', chap: '25', surete: '26' }, xH, { evase: true, mats: { rondR: 'noir' } })),
   P050: (api) => tete(api, conf(H, { ...commun, med: '9', epaul: '10', bille: '27', bague: '12', inf: '13', nut: '14', broche: '15', clap: '16', con: '17', rondV: '18', but: '19', log: '20', sus: '21', vert: '22', rondR: '23', roul: '24', ecr: '25', chap: '26', adapt: '28' }, xP, { ...Pd, mats: { corps: 'olive', rondR: 'zingueJaune', ecrou: 'acierFonce' } })),
