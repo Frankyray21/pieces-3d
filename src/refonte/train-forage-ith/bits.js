@@ -115,25 +115,26 @@ function bouton(d, p, x, r, a, inc) {
   return k;
 }
 // Collet du haut de la queue et hauteur des anneaux (F08) : les anneaux se logent juste sous le collet, bien au-dessus du chuck.
-const COLLET = { 3: 8, 4: 9, 6: 17 }, HA = { 3: 13, 4: 15, 6: 22 };
+// Mesuré sur F08 : col d'acier dégagé entre le chuck et l'anneau, 0,28 à 0,35 fois le Ø du chuck ; collet à peine visible.
+const COLLET = { 3: 3.5, 4: 4, 6: 7 }, HA = { 3: 11.5, 4: 14, 6: 19 }, COU = 0.88;
 function queue(b) {
   const q = MARTEAUX[b.m], X = b.p + b.H, { rq, Lq, n, Lt } = q, hb = { 3: 18, 4: 22, 6: 31 }[b.m]; // hb : saillie du tube de pied (fiche)
-  const cou = rq * 0.79, col = rq * 0.885, xc = X + Lq - COLLET[b.m], x0 = X + Lq * 0.06, x1 = X + Lq * 0.55, rt = rq * 0.5, fin = X + Lq;
+  const cou = rq * COU, col = rq * 0.945, xc = X + Lq - COLLET[b.m], x0 = X + Lq * 0.06, x1 = X + Lq * 0.55, rt = rq * 0.5, fin = X + Lq;
   const dent = (t) => cannelure(n, rq, rq - rq * 0.1 * t);
   return [
-    relief([[X, rq + 4], [X + 1.2, rq + 1.4], [X + 3.5, rq], [x0, rq], [x0 + Lq * 0.02, dent(0.45)], [x0 + Lq * 0.045, dent(0.8)], [x0 + Lq * 0.08, dent(1)], [x1 - 1, dent(1)], [x1, (a) => Math.min(rq - 1.2, dent(1)(a))], [x1 + 1.5, rq * 0.89]], angles(8, anglesCannelure(n)), 'queue'),
-    relief([[x1, rq * 0.9], [x1 + 1.5, rq * 0.89], [x1 + rq * 0.13, cou + 0.6], [x1 + rq * 0.2, cou], [xc - 2, cou], [xc, cou + 1.5], [xc, col - 1.5], [xc + 1.5, col], [fin - 3, col], [fin, col - 3], [fin, rt + 1.5], [fin - 1.5, rt + 0.2], [fin - 14, rt + 0.2]], angles(56), 'queue'),
+    relief([[X, rq + 4], [X + 1.2, rq + 1.4], [X + 3.5, rq], [x0, rq], [x0 + Lq * 0.02, dent(0.45)], [x0 + Lq * 0.045, dent(0.8)], [x0 + Lq * 0.08, dent(1)], [x1 - 1, dent(1)], [x1, (a) => Math.min(rq - 1.2, dent(1)(a))], [x1 + 1.5, rq * 0.925]], angles(8, anglesCannelure(n)), 'queue'),
+    relief([[x1, rq * 0.93], [x1 + 1.5, rq * 0.925], [x1 + rq * 0.13, cou + 0.3], [x1 + rq * 0.2, cou], [xc - 1, cou], [xc, cou + 0.5], [xc, col - 0.8], [xc + 0.8, col], [fin - 1.5, col], [fin, col - 1.5], [fin, rt + 1.5], [fin - 1.5, rt + 0.2], [fin - 14, rt + 0.2]], angles(56), 'queue'),
     relief([[fin - 14, rt], [fin + hb - 1, rt], [fin + hb, rt - 1], [fin + hb, rt - 4], [fin + hb - 1, rt - 5]], angles(40), 'plastique'),
     relief([[fin + hb - 1, rt - 5], [fin - 60, rt - 5], [fin - 60, 0]], angles(32), 'plastique'),
   ];
 }
-// bruns et gras en service (F08), rouillés après un séjour dehors (F04, marteau de 6 po)
-const ROUILLE = [0.25, 0.4, 0.3, 0.85, 0.5, 0.7, 0.6];
+// acier gris satiné en service (F08) ; un seul rouillé, après un séjour dehors (F04, marteau de 6 po)
+const ROUILLE = [0.03, 0.06, 0.04, 0.8, 0.08, 0.12, 0.08];
 export const bit = (i) => piece(`bit|${i}`, () => [tete(BITS[i]), queue(BITS[i])], { rouille: ROUILLE[i] });
 
 /** Demi-anneau de retenue crénelé (F08) : cote = -1 | 1. */
 export function demiAnneau(t, cote) {
-  const q = MARTEAUX[t], R = { 3: 31.5, 4: 37.5, 6: 52 }[t], r = q.rq * 0.79 + 0.5, h = HA[t], N = t === 6 ? 9 : 7;
+  const q = MARTEAUX[t], R = { 3: 31.5, 4: 37.5, 6: 52 }[t], r = q.rq * COU + 0.4, h = HA[t], N = t === 6 ? 6 : 5;
   return piece(`anneau|${t}|${cote}`, () => {
     const jeu = 0.35, tranche = (x0, x1, ro, m) => { // demi-couronne ; ro(f) : rayon extérieur le long du demi-tour
       const s = [], n = 8 * N, B = (f, k) => { const a = (cote > 0 ? 0 : -PI) + f * PI, d = Math.asin(jeu / k); return [k * Math.cos(a), k * Math.sin(a), d]; };
@@ -149,14 +150,28 @@ export function demiAnneau(t, cote) {
       s.push(sa.mesh(m), plan(c, [], x0, -1, m), plan(c, [], x1, 1, m)); s.forEach((o) => { o.geometry.userData.lisse = true; });
       return s;
     };
-    const cr = (f) => { const p = (f * N) % 1, haut = p > 0.28 && p < 0.72, bordure = [0.25, 0.75].some((v) => Math.abs(p - v) < 1e-6); return bordure ? (p < 0.5 ? [R, R * 0.93] : [R * 0.93, R]) : [haut ? R * 0.93 : R]; };
-    return [tranche(0, h * 0.5, cr, 'anneau'), tranche(h * 0.5, h * 0.56, () => [R - 1.2], 'chuck'), tranche(h * 0.56, h - 1, () => [R], 'anneau'), tranche(h - 1, h, () => [R - 1], 'chuck')];
+    // F08 : créneaux d'acier nu en saillie, peinture jaune dans les creux et sur le dessus
+    const Rj = R * 0.925, dents = [], M1 = Math.round(8 * 0.5);
+    for (let k = 0; k < N; k++) {
+      const s = new Sac(), P = (x, i, q) => { const a = (cote > 0 ? 0 : -PI) + ((k + 0.23 + (0.54 * i) / M1) / N) * PI; return [x, q * Math.cos(a), q * Math.sin(a) + (cote > 0 ? jeu : -jeu)]; };
+      const quad = (a, b, c, d, n) => { const u = new THREE.Vector3(...b).sub(new THREE.Vector3(...a)).cross(new THREE.Vector3(...c).sub(new THREE.Vector3(...a))); if (u.dot(new THREE.Vector3(...n)) > 0) { s.tri(a, b, c, n); s.tri(a, c, d, n); } else { s.tri(a, c, b, n); s.tri(a, d, c, n); } };
+      const x0 = 0.4, x1 = h * 0.66, x2 = h * 0.74, Ri = Rj - 0.6;
+      for (let i = 0; i < M1; i++) {
+        const m = P(0, i + 0.5, 1), n = [0, m[1], m[2] - (cote > 0 ? jeu : -jeu)];
+        quad(P(x0, i, R), P(x0, i + 1, R), P(x1, i + 1, R), P(x1, i, R), n); // face
+        quad(P(x1, i, R), P(x1, i + 1, R), P(x2, i + 1, Ri), P(x2, i, Ri), [0.8, n[1] * 0.6, n[2] * 0.6]); // biseau du dessus
+        quad(P(x0, i, Ri), P(x0, i + 1, Ri), P(x0, i + 1, R), P(x0, i, R), [-1, 0, 0]);
+      }
+      for (const [i, sg] of [[0, -1], [M1, 1]]) { const p = P(0, i, 1), y = p[1], z = p[2] - (cote > 0 ? jeu : -jeu), n = [0, -z * sg, y * sg]; quad(P(x0, i, Ri), P(x0, i, R), P(x1, i, R), P(x2, i, Ri), n); }
+      const o = s.mesh('chuck'); o.geometry.userData.lisse = true; dents.push(o);
+    }
+    return [tranche(0, h - 1, () => [Rj], 'anneau'), tranche(h - 1, h, () => [Rj - 1], 'anneau'), dents];
   });
 }
 /** Bit, chuck et anneaux tels qu'on les manipule : le chuck s'appuie sur la tête, les anneaux tiennent plus haut, sous le collet. */
 export function bitAvecChuck(i) {
   const b = BITS[i], q = MARTEAUX[b.m], g = new THREE.Group(), X = (b.p + b.H) / 1000;
-  const c = driver(b.m, true); c.position.y = X + 0.0004; g.add(bit(i), c);
+  const c = driver(b.m, true, i); c.position.y = X + 0.0004; g.add(bit(i), c);
   for (const s of [-1, 1]) { const o = demiAnneau(b.m, s); o.position.y = X + (q.Lq - COLLET[b.m] - HA[b.m] - 0.4) / 1000; g.add(o); }
   return g;
 }

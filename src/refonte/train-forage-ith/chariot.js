@@ -17,11 +17,20 @@ function tuyau(pts, r, rc, m, { rad = 16, bouts = true } = {}) {
   if (bouts) for (const [p, q] of [[d[0], d[1]], [d[n], d[n - 1]]]) { const f = new THREE.Mesh(new THREE.CircleGeometry(r, rad), M(m)); f.position.copy(p); f.lookAt(p.clone().multiplyScalar(2).sub(q)); g.add(f); }
   return g;
 }
-const cintre = (y, x, z, f, r = 0.0095) => { const p = []; for (let i = 0; i <= 16; i++) { const t = i / 8 - 1; p.push([t * x, y, z - f * (1 - t * t)]); } return tuyau(p, r, 0.004, 'rouge', { rad: 14 }); };
+/** Fer plat posé de chant, h de haut et e d'épais, qui suit la ligne [[x, z], …] à la hauteur y. */
+function plat(ligne, y, h, e = 0.005) {
+  const ext = ligne.map((p, i) => { const q = ligne[Math.max(0, i - 1)], r = ligne[Math.min(ligne.length - 1, i + 1)], dx = r[0] - q[0], dz = r[1] - q[1], l = Math.hypot(dx, dz); return [p[0] - (dz / l) * e, p[1] + (dx / l) * e]; });
+  const f = new THREE.Shape([...ligne, ...ext.reverse()].map(([x, z]) => new THREE.Vector2(x, z)));
+  const b = new THREE.Mesh(new THREE.ExtrudeGeometry(f, { depth: h, bevelEnabled: true, bevelSize: 0.0007, bevelThickness: 0.0007, bevelSegments: 1 }), M('rouge'));
+  b.rotation.x = PI / 2; b.position.y = y + h / 2; b.geometry.userData.lisse = true;
+  return b;
+}
+/** Traverse cintrée vers l'arrière (F02) : f est la flèche. */
+const cintre = (y, x, z, f, h) => plat(Array.from({ length: 21 }, (_, i) => { const t = i / 10 - 1; return [t * x, z - f * (1 - t * t)]; }), y, h);
 /** Cordon de soudure autour d'un tube arrivant sur un autre. */
-const cordon = (p, axe, r) => { const t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.0028, 7, 22), M('rouge')); t.position.set(...p); if (axe === 'x') t.rotation.y = PI / 2; else if (axe === 'y') t.rotation.x = PI / 2; return t; };
+const cordon = (p, axe, r, ky = 1) => { const t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.0028, 7, 22), M('rouge')); t.position.set(...p); if (axe === 'x') t.rotation.y = PI / 2; else if (axe === 'y') t.rotation.x = PI / 2; t.scale.y = ky; return t; };
 
-const ZD = -0.108, XM = 0.165, YE = 0.127, ZE = -0.195, YC = 0.735, POINTE = [XM + 0.012, 1.15, -0.188];
+const ZD = -0.108, XM = 0.165, YE = 0.127, ZE = -0.195, YC = 0.735, RB = 0.094, ZB = 0.04, POINTE = [XM + 0.012, 1.15, -0.188];
 const COURBE = [[XM, 0.16, ZD], [XM, 1.0, ZD], POINTE];
 export const cadre = () => piece('cadre', () => {
   const o = [];
@@ -35,21 +44,18 @@ export const cadre = () => piece('cadre', () => {
     // joues du pied
     const j = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape([[0, 0], [0.11, 0], [0.095, 0.012], [0.02, 0.055], [0, 0.06]].map((p) => new THREE.Vector2(...p))), { depth: 0.005, bevelEnabled: false }), M('rouge'));
     j.rotation.y = -PI / 2; j.position.set(s * 0.1475 + 0.0025, 0.006, ZD + 0.004); o.push(j);
-    for (const [y, x] of [[0.905, XM], [YC, XM], [0.545, XM], [0.33, XM]]) o.push(cordon([s * (x - 0.0125), y, ZD], 'x', 0.0102));
+    o.push(cordon([s * (XM - 0.0125), YC, ZD], 'x', 0.0102));
+    for (const [y, k] of [[0.905, 2.2], [0.545, 1.5], [0.33, 1.5]]) o.push(cordon([s * (XM - 0.0115), y, ZD], 'x', 0.0055, k));
     o.push(cordon([s * 0.135, 0.009, ZD], 'y', 0.0135));
   }
   o.push(S.box(0.3, 0.006, 0.21, M('rouge'), { r: 0.002, pos: [0, 0.003, -0.003] }));
-  o.push(cintre(0.905, XM, ZD, 0.03), cintre(0.545, XM, ZD, 0.022), cintre(0.33, XM, ZD, 0));
+  o.push(plat([[-XM, ZD - 0.0025], [XM, ZD - 0.0025]], 0.905, 0.026), cintre(0.914, XM, ZD - 0.004, 0.05, 0.008), cintre(0.545, XM, ZD, 0.05, 0.016), cintre(0.33, XM, ZD, 0.05, 0.016));
   o.push(tuyau([[-XM, YC, ZD], [XM, YC, ZD]], 0.0095, 0.01, 'rouge'));
-  // berceau : fer plat cintré derrière le marteau, une patte percée de chaque côté pour la chaîne
-  const e = 0.006, h = 0.045, bas = [], R = 0.0755;
-  for (let i = 0; i <= 28; i++) { const a = PI + (i * PI) / 28; bas.push([R * 1.04 * Math.cos(a), R * Math.sin(a) - 0.012]); }
-  const ligne = [[-0.118, 0.03], [-0.0795, 0.02], ...bas, [0.0795, 0.02], [0.118, 0.03]];
-  const ext = ligne.map((p, i) => { const q = ligne[Math.max(0, i - 1)], r = ligne[Math.min(ligne.length - 1, i + 1)], dx = r[0] - q[0], dz = r[1] - q[1], l = Math.hypot(dx, dz); return [p[0] + (dz / l) * e * -1, p[1] + (dx / l) * e * -1 * -1]; });
-  const forme = new THREE.Shape([...ligne, ...ext.reverse()].map(([x, z]) => new THREE.Vector2(x, z)));
-  const b = new THREE.Mesh(new THREE.ExtrudeGeometry(forme, { depth: h, bevelEnabled: true, bevelSize: 0.0007, bevelThickness: 0.0007, bevelSegments: 1 }), M('rouge'));
-  b.rotation.x = PI / 2; b.position.y = YC + h / 2; b.geometry.userData.lisse = true; o.push(b);
-  o.push(S.box(0.03, 0.03, 0.022, M('rouge'), { r: 0.002, pos: [0, YC, ZD + 0.012] }));
+  // berceau : fer plat cintré qui entoure le marteau par-derrière ; la chaîne va d'un bras à l'autre
+  // (F02 : un U large d'environ 200 mm, le marteau appuyé au fond, bras droits vers l'avant)
+  const u = [[-RB, ZB]]; for (let i = 0; i <= 28; i++) { const a = PI + (i * PI) / 28; u.push([RB * Math.cos(a), 0.022 + RB * Math.sin(a)]); }
+  u.push([RB, ZB]); o.push(plat(u, YC, 0.05, 0.006));
+  o.push(S.box(0.03, 0.03, 0.022, M('rouge'), { r: 0.002, pos: [0, YC, ZD + 0.016] }));
   o.push(S.cyl(0.0085, 0.555, M('essieu'), { axis: 'x', pos: [0, YE, ZE], seg: 24 }));
   return o;
 }, { debout: false, echelle: 1, graisse: 0.15 });
@@ -67,7 +73,7 @@ export const roue = (s) => {
 };
 export const poignee = (s) => piece(`poignee|${s}`, () => {
   const a = V([XM, 1.0, ZD]), b = V(POINTE), u = b.clone().sub(a).normalize(), L = 0.115, pr = [[0, 0.0129], [0, 0.0155], [0.002, 0.0172], [0.006, 0.0172], [0.008, 0.0158]];
-  for (let x = 0.014; x < L - 0.012; x += 0.0095) pr.push([x, 0.0158], [x + 0.0015, 0.0168], [x + 0.0055, 0.0168], [x + 0.007, 0.0158]);
+  pr.push([L * 0.5, 0.0163]); // F02 : gaine lisse
   pr.push([L - 0.004, 0.016], [L, 0.013], [L + 0.002, 0.007], [L + 0.0025, 0]);
   const g = new THREE.Group(); g.add(tour(pr, M('gaine'), { seg: 32 }));
   g.quaternion.setFromUnitVectors(V([1, 0, 0]), V([s * u.x, u.y, u.z])); g.position.copy(b).addScaledVector(u, 0.003 - L); g.position.x *= s;
@@ -76,7 +82,7 @@ export const poignee = (s) => piece(`poignee|${s}`, () => {
 
 /** Vraie chaîne : maillons de fil de 6 mm, chacun tourné d'un quart de tour, enfilés les uns dans les autres. */
 export const chaine = () => piece('chaine', () => {
-  const f = 0.003, P = 0.0185, lg = P / 2 - 0.0035 + f, ra = 0.0068, d = [], c = new THREE.Curve();
+  const f = 0.003, P = 0.031, lg = P / 2 - 0.0062 + f, ra = 0.0092, d = [], c = new THREE.Curve();
   for (let i = 0; i < 10; i++) d.push([lg + ra * Math.sin((i * PI) / 9) - 0.0008, ra * Math.cos((i * PI) / 9)]);
   for (let i = 0; i < 10; i++) d.push([-lg - ra * Math.sin((i * PI) / 9) + 0.0008, -ra * Math.cos((i * PI) / 9)]);
   const n = d.length; c.getPoint = (t, o = new THREE.Vector3()) => { const u = (t % 1) * n, i = Math.floor(u) % n, k = u - Math.floor(u), p = d[i], q = d[(i + 1) % n]; return o.set(p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, 0); }; c.getPointAt = c.getPoint;
@@ -91,14 +97,14 @@ export const chaine = () => piece('chaine', () => {
     }
   };
   // d'une patte à l'autre, devant le marteau, puis le bout qui pend à droite
-  const arc = (t) => { const a = PI * (1 - t); return V([0.112 * Math.cos(a), YC - 0.012 - 0.062 * Math.sin(a) ** 1.4, 0.04 + 0.062 * Math.sin(a)]); };
+  const arc = (t) => { const a = PI * (1 - t); return V([0.101 * Math.cos(a), YC - 0.012 - 0.055 * Math.sin(a) ** 1.4, 0.034 + 0.058 * Math.sin(a)]); };
   let L = 0; for (let i = 0; i < 200; i++) L += arc(i / 200).distanceTo(arc((i + 1) / 200));
   // points également espacés
   const T = [0]; for (let i = 1; i <= 400; i++) T.push(T[i - 1] + arc((i - 1) / 400).distanceTo(arc(i / 400)));
   const egal = (t) => { const s = t * T[400]; let i = 1; while (i < 400 && T[i] < s) i++; return arc((i - 1 + (s - T[i - 1]) / (T[i] - T[i - 1])) / 400); };
   pose(egal, L);
-  pose((t) => V([0.116 + 0.006 * Math.sin(t * 3), YC - 0.006 - t * 0.185, 0.046 + 0.003 * Math.sin(t * 5)]), 0.185, 1);
+  pose((t) => V([0.112 + 0.006 * Math.sin(t * 3), YC - 0.016 - t * 0.186, 0.038 + 0.003 * Math.sin(t * 5)]), 0.186, 1);
   // crochets passés dans les pattes
-  for (const s of [-1, 1]) { const o = new THREE.Mesh(new THREE.TorusGeometry(0.0105, 0.0032, 10, 28), M('rouge')); o.position.set(s * 0.1135, YC - 0.004, 0.034); o.rotation.set(0.2, s * 0.5 + PI / 2, 0); out.push(o); }
+  for (const s of [-1, 1]) { const o = new THREE.Mesh(new THREE.TorusGeometry(0.0105, 0.0032, 10, 28), M('rouge')); o.position.set(s * 0.1005, YC - 0.008, 0.034); o.rotation.set(0.2, s * 0.15, 0); out.push(o); }
   return out;
 }, { debout: false, echelle: 1 });

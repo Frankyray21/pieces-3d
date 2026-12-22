@@ -19,26 +19,28 @@ const sali = (m, o) => (o ? salir(m, o) : m);
 const BOUE = 0x857b6b, GRAISSE = 0x33271f;
 const DEF = {
   // F11 : ocre plus ou moins grisée d'une tige à l'autre, crasse en long sur toute la longueur ; noir luisant à peine sali
-  jaune: phy(0xc58c2c, 0.5, 0.35, 'paint', { tint: 0.1, rough: 0.4, cs: 2.6 }, { teinte: 0.24, crasse: 0.2, rayures: 0.6, aretes: 0.2, bas: 0.25, ecart: 0.42, terre: 0x5f4f39, nu: 0x40362a }),
-  noir: phy(0x1d1e20, 0.42, 0.55, 'paintDark', { tint: 0.1, rough: 0.4, cs: 2.6 }, { teinte: 0.3, crasse: 0.06, rayures: 0.3, aretes: 0.2, bas: 0.18, terre: 0x6f675b, nu: 0x67635c }),
-  bout: std(0xa9a69e, 0.85, 0.4, 'machined', { rough: 0.32, tint: 0.1, tache: 0.5 }, { teinte: 0.4, crasse: 0.17, rouille: 0.12, rayures: 0.35, aretes: 0.6, bas: 0.25, terre: 0x6e6455, nu: 0xc9c5bc }), // bouts nus des tiges
+  jaune: phy(0xc58c2c, 0.5, 0.35, 'paint', { tint: 0.02, rough: 0.2, cs: 2.6 }, { teinte: 0.34, crasse: 0.15, rayures: 0.45, aretes: 0.2, bas: 0.25, ecart: 0.42, nuage: 0.05, grain: 0.1, long: 2.6, terre: 0x5f4f39, nu: 0x8a7f6c }),
+  noir: phy(0x1d1e20, 0.42, 0.55, 'paintDark', { tint: 0.1, rough: 0.4, cs: 2.6 }, { teinte: 0.3, crasse: 0.05, rayures: 0.5, aretes: 0.2, bas: 0.18, nuage: 0.1, grain: 0.3, long: 1.2, terre: 0x6f675b, nu: 0x67635c }),
+  bout: std(0xa9a69e, 0.85, 0.4, 'machined', { rough: 0.32, tint: 0.05, tache: 0.2 }, { teinte: 0.3, crasse: 0.12, rouille: 0.08, rayures: 0.6, aretes: 0.6, bas: 0.25, nuage: 0.1, grain: 0.4, long: 1.5, terre: 0x6e6455, nu: 0xc9c5bc }), // bouts nus des tiges
   filet: std(0x5a5148, 0.8, 0.34, 'machined', { rough: 0.3, tint: 0.1, tache: 0.5 }, { teinte: 0.45, crasse: 0.28, rouille: 0.08, rayures: 0.15, aretes: 0, bas: 0, terre: GRAISSE, nu: 0x9a948a }), // filets graissés, brunis
+  // F08, étape 7 : filet du driver sub en acier propre, fond des gorges noir
+  filetSec: std(0x8f8c86, 0.9, 0.34, 'machined', { rough: 0.25, tint: 0.06, tache: 0.3 }, { teinte: 0.25, crasse: 0.1, rayures: 0.2, aretes: 0, bas: 0, nuage: 0.15, terre: GRAISSE, nu: 0xbab7b0 }),
   filetGras: std(0x4c4138, 0.72, 0.3, 'machined', { rough: 0.4, tint: 0.12, tache: 0.5 }, { teinte: 0.5, crasse: 0.45, rayures: 0.1, aretes: 0, bas: 0, terre: GRAISSE, nu: 0x9a948a }),
-  graisse: phy(0x35261e, 0.3, 0.6, 'plastic', { fine: 0.05, wave: 0.05, rough: 0.5, tint: 0.3 }), // F08, étape 8
+  graisse: phy(0x3b2925, 0.24, 0.9, 'plastic', { fine: 0.03, wave: 0.04, rough: 0.3, tint: 0.15 }), // F08, étape 8
   alesage: std(0x2b2826, 0.25, 0.95, 'cast', { fine: 0.05 }),
   // F02 : acier noir gras, boue séchée beige et éraflures réparties partout
-  fourreau: phy(0x211f1e, 0.36, 0.5, 'paintDark', { tint: 0.12, rough: 0.45, cs: 3 }, { teinte: 0.55, crasse: 0.2, rouille: 0.04, rayures: 0.75, aretes: 0.55, bas: 0.2, terre: BOUE, nu: 0x8d867b }),
-  tete: std(0x8a857c, 0.72, 0.42, 'cast', { fine: 0.06, tint: 0.12, tache: 0.7 }, { teinte: 0.5, crasse: 0.3, rouille: 0.62, rayures: 0.3, aretes: 0.75, bas: 0.35, terre: 0x5d5143, nu: 0xb6b0a4 }), // F08 brun gris, F04 rouillé
-  queue: std(0x9c9993, 0.88, 0.34, 'machined', { rough: 0.32, tint: 0.1, tache: 0.6 }, { teinte: 0.45, crasse: 0.16, rouille: 0.6, rayures: 0.35, aretes: 0.6, bas: 0, terre: 0x54483b, nu: 0xcfcbc3 }),
+  fourreau: phy(0x211f1e, 0.36, 0.5, 'paintDark', { tint: 0.12, rough: 0.45, cs: 3 }, { teinte: 0.3, crasse: 0.05, rouille: 0, rayures: 0.55, aretes: 0.6, bas: 0.12, nuage: 0.1, grain: 0.6, long: 1, plaques: 0.42, terre: BOUE, nu: 0x8d867b }),
+  tete: std(0xa19d95, 0.85, 0.38, 'cast', { fine: 0.03, tint: 0.08, tache: 0.4 }, { teinte: 0.25, crasse: 0.08, rouille: 0.9, rayures: 0.45, aretes: 0.75, bas: 0.3, nuage: 0.15, plaques: 0.12, terre: 0x776d60, nu: 0xc4c0b7 }), // F08 brun gris, F04 rouillé
+  queue: std(0x9c9993, 0.88, 0.34, 'machined', { rough: 0.32, tint: 0.1, tache: 0.6 }, { teinte: 0.25, crasse: 0.07, rouille: 0.9, rayures: 0.5, aretes: 0.6, bas: 0, nuage: 0.15, terre: 0x54483b, nu: 0xcfcbc3 }),
   carbure: std(0xc4c6c6, 0.75, 0.36, 'chrome', { tint: 0.05 }),
   sertissage: std(0x2a2623, 0.5, 0.75, 'cast', { fine: 0.05 }),
   plastique: std(0xe4e1d6, 0, 0.5, 'plastic'),
-  chuck: std(0x8f8a82, 0.88, 0.36, 'machined', { rough: 0.32, tint: 0.1, tache: 0.6 }, { teinte: 0.42, crasse: 0.17, rouille: 0.07, rayures: 0.35, aretes: 0.7, bas: 0.12, terre: 0x5d5143, nu: 0xcfcbc3 }),
-  anneau: phy(0xe0bb10, 0.5, 0.3, 'paint', { tint: 0.12 }, { teinte: 0.25, crasse: 0.14, rayures: 0.4, aretes: 1, bas: 0, reste: 0.7, terre: 0x4a4238, nu: 0x8a867e, peinture: 0x6d675e }), // F08 : peinture jaune sur acier
-  saver: std(0x3f4043, 0.8, 0.4, 'machined', { rough: 0.36, tint: 0.1, tache: 0.6 }, { teinte: 0.4, crasse: 0.15, rouille: 0.05, rayures: 0.3, aretes: 0.8, bas: 0.15, terre: 0x6a6052, nu: 0xa9a59d }), // F18 : noir
+  chuck: std(0xaaa7a1, 0.9, 0.36, 'machined', { rough: 0.25, tint: 0.06, tache: 0.3 }, { teinte: 0.22, crasse: 0.05, rouille: 0, rayures: 0.6, aretes: 0.7, bas: 0.12, nuage: 0.12, terre: 0x6a6052, nu: 0xcfcbc3 }),
+  anneau: phy(0xe0bb10, 0.5, 0.3, 'paint', { tint: 0.12 }, { teinte: 0.25, crasse: 0.14, rayures: 0.4, aretes: 1, bas: 0, reste: 0.55, terre: 0x4a4238, nu: 0x8a867e, peinture: 0x6d675e }), // F08 : peinture jaune sur acier
+  saver: std(0x3f4043, 0.8, 0.4, 'machined', { rough: 0.36, tint: 0.1, tache: 0.6 }, { teinte: 0.25, crasse: 0.06, rouille: 0, rayures: 0.55, aretes: 0.7, bas: 0.15, nuage: 0.1, plaques: 0.12, terre: 0x6a6052, nu: 0xa9a59d }), // F18 : noir
   // F03 : fonte brune, boue, restes de peinture jaune dans la cuvette et dessus ; F04 : fût rouillé
-  casse: std(0x70604f, 0.3, 0.8, 'cast', { fine: 0.2, wave: 0.04, tint: 0.2, cs: 3 }, { teinte: 0.55, crasse: 0.3, rouille: 0.55, rayures: 0.12, aretes: 0.25, bas: 0, reste: 0.6, terre: 0x8d8372, nu: 0xa39b8d, peinture: 0x9c7c33 }),
-  fut: std(0x5a4537, 0.3, 0.82, 'cast', { fine: 0.18, wave: 0.03, tint: 0.2, cs: 3 }, { teinte: 0.5, crasse: 0.18, rouille: 0.72, rayures: 0.2, aretes: 0.3, bas: 0.5, terre: 0x7d7362, nu: 0x8f8578 }),
+  casse: std(0x70604f, 0.3, 0.8, 'cast', { fine: 0.2, wave: 0.04, tint: 0.2, cs: 3 }, { teinte: 0.4, crasse: 0.12, rouille: 0.55, rayures: 0.35, aretes: 0.5, bas: 0, reste: 0.6, nuage: 0.2, grain: 1, long: 0.25, plaques: 0.4, terre: 0x968c7c, nu: 0xa39b8d, peinture: 0x9c7c33 }),
+  fut: std(0x5a4537, 0.3, 0.82, 'cast', { fine: 0.18, wave: 0.03, tint: 0.2, cs: 3 }, { teinte: 0.4, crasse: 0.1, rouille: 0.72, rayures: 0.35, aretes: 0.4, bas: 0.35, nuage: 0.2, grain: 1, long: 0.4, plaques: 0.15, terre: 0x7d7362, nu: 0x8f8578 }),
   rouge: phy(0xa8191d, 0.45, 0.5, 'paint', { tint: 0.1, rough: 0.35 }, { teinte: 0.16, crasse: 0.05, rayures: 0.16, aretes: 0.12, bas: 0.3, terre: 0x7a6d5e, nu: 0x8c6660 }),
   essieu: std(0x9a9893, 0.88, 0.42, 'machined'),
   gaine: std(0xa3a3a0, 0, 0.72, 'rubber'),
@@ -153,15 +155,33 @@ export const anglesMeplat = (R, h, a0, c = 0) => [0, PI].flatMap((q) => [0, c * 
 
 // ------------------------------------------------------------------ filets API REG
 export const API = {
-  '2-3-8': { r0: 34.15, L: 76.2, pas: 5.08, prof: 2.9, ame: 14 }, // Ø 68,3 à l'épaulement, 5 filets au pouce, cône 1/6
-  '3-1-2': { r0: 47.65, L: 95.3, pas: 6.35, prof: 3.6, ame: 22 }, // Ø 95,3, 4 filets au pouce
+  // Ø et longueurs de la norme. Pas : six gros filets ronds sur la hauteur, comptés sur la photo F02 du marteau de 6 po
+  // (95,3 mm de long mesurés aussi) ; la norme REG en ferait 15. Le 2 3/8 reprend la même proportion.
+  '2-3-8': { r0: 34.15, L: 76.2, pas: 12.2, prof: 2.6, ame: 14 }, // Ø 68,3 à l'épaulement, cône 1/6
+  '3-1-2': { r0: 47.65, L: 95.3, pas: 15.2, prof: 3.4, ame: 22 }, // Ø 95,3
 };
+/**
+ * Gros filet rond en hélice à droite : crête large et émoussée, gorge étroite. R : rayon des crêtes en x0. Au bout libre
+ * (bout) les gorges se referment sur une lèvre pleine ; ailleurs elles s'éteignent sur l'âme.
+ */
+export function filetRond(x0, x1, R, { pas, prof, cone, interne = false, bout = false, m = 'filet', seg = 40, n = 10, p = 3.2 }) {
+  const N = Math.ceil(((x1 - x0) / pas) * n), l = [];
+  for (let i = 0; i <= N; i++) {
+    const x = x0 + ((x1 - x0) * i) / N, f0 = Math.min(1, (x - x0) / (pas * 0.35)), f1 = Math.min(1, (x1 - x) / (pas * 0.6));
+    l.push([x, (a) => {
+      const t = (((x - x0) / pas - a / TAU) % 1 + 1) % 1, g = Math.abs(2 * t - 1) ** p; // g = 1 au fond de la gorge
+      if (interne) return R + (x - x0) * cone - prof * g * Math.min(f0, f1);
+      return R + (x - x0) * cone - prof * (1 - (1 - g) * f0) * (bout ? f1 : 1);
+    }]);
+  }
+  return lisse(relief(interne ? l.reverse() : l, angles(seg), m, { vif: 0.2, creux: interne }));
+}
 /** Bout mâle conique dont l'épaulement est à x = E : contour de l'âme (à la suite de l'extérieur) et filet en hélice. */
 export function male(t) {
   const p = API[t], r = (x) => p.r0 - p.prof - 0.25 - x / 12;
   return {
-    contour: (E) => [[E, r(0) + 0.6], [E + 4, r(4)], [E + p.L - 4, r(p.L - 4)], [E + p.L, r(p.L) - 2.2], [E + p.L, p.ame + 2], [E + p.L - 2, p.ame]],
-    filet: (E) => filet(E + 3.5, E + p.L - 2.5, p.r0 - 3.5 / 12, { pas: p.pas, prof: p.prof, cone: -1 / 12, forme: 'v', m: M('filet'), seg: 44 }),
+    contour: (E) => [[E, r(0) + 0.6], [E + 4, r(4)], [E + p.L - 7, r(p.L - 7)], [E + p.L - 7, p.r0 - (p.L - 7) / 12 - 0.05], [E + p.L - 2.5, p.r0 - p.L / 12 - 0.1], [E + p.L - 0.7, p.r0 - p.L / 12 - 1], [E + p.L, p.r0 - p.L / 12 - 2.8], [E + p.L, p.ame + 2], [E + p.L - 2, p.ame]],
+    filet: (E) => filetRond(E + 3.5, E + p.L - 7, p.r0 - 3.5 / 12, { pas: p.pas, prof: p.prof, cone: -1 / 12, bout: true }),
   };
 }
 /** Bout femelle conique ouvert vers le bas en x = 0 : contour de l'alésage (de l'âme vers le bas) et filet intérieur. */
@@ -169,7 +189,7 @@ export function femelle(t, m = 'filet') {
   const p = API[t], r = (x) => p.r0 + 0.65 - x / 12, L = p.L + 6;
   return {
     contour: [[L + 14, p.ame], [L, r(L) - 1], [L - 1, r(L)], [6, r(6)], [5, p.r0 + 1.6], [1.6, p.r0 + 1.9], [0, p.r0 + 3.2]],
-    filet: () => filet(6, L - 2, r(6) - 0.25 - p.prof, { pas: p.pas, prof: p.prof, cone: -1 / 12, interne: true, forme: 'v', m: M(m), seg: 40 }),
+    filet: () => filetRond(6, L - 2, r(6) - 0.2, { pas: p.pas, prof: p.prof, cone: -1 / 12, interne: true, m }),
   };
 }
 
@@ -201,7 +221,7 @@ function fondre(racine) {
 // ------------------------------------------------------------------ pièces finies, en cache
 const pieces = new Map();
 /** Pièce construite une seule fois (géométrie partagée), usée, puis clonée à chaque emploi. debout : X du dessin → Y. */
-export function piece(cle, fabrique, { debout = true, graisse = 0.05, echelle = 0.001, rouille = 0.35 } = {}) {
+export function piece(cle, fabrique, { debout = true, graisse = 0.05, echelle = 0.001, rouille = 0.35, frotte = null } = {}) {
   if (!pieces.has(cle)) {
     let o = new THREE.Group(); o.add(...[fabrique()].flat(5).filter(Boolean));
     if (debout) o = tourner(o, 'y');
@@ -209,9 +229,9 @@ export function piece(cle, fabrique, { debout = true, graisse = 0.05, echelle = 
     const g = fondre(e), graine = [...cle].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7) / 9973;
     g.traverse((q) => { // graine, hauteur et rouille de la pièce, lues par salete.js
       if (!q.isMesh) return;
-      const P = q.geometry.attributes.position, a = new Float32Array(P.count * 3);
-      for (let i = 0; i < P.count; i++) { a[i * 3] = graine; a[i * 3 + 1] = Math.max(0, P.getY(i)); a[i * 3 + 2] = rouille; }
-      q.geometry.setAttribute('aSale', new THREE.BufferAttribute(a, 3));
+      const P = q.geometry.attributes.position, a = new Float32Array(P.count * 4);
+      for (let i = 0; i < P.count; i++) { a[i * 4] = graine; a[i * 4 + 1] = Math.max(0, P.getY(i)); a[i * 4 + 2] = rouille; a[i * 4 + 3] = frotte ? frotte(P.getY(i) / echelle) : 0; }
+      q.geometry.setAttribute('aSale', new THREE.BufferAttribute(a, 4));
     });
     usureCubex(g, { solY: 0, graisse, neuve: true }); // ni pastilles de rouille ni éclats : la saleté vient de salete.js
     pieces.set(cle, g);
