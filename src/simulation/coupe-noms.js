@@ -136,6 +136,13 @@ export function dansPhrase(nom, phrase) {
   return p < 1e9 ? p : -1;
 }
 
+/** Le mot de la phrase qui nomme la pièce : [place, longueur], ou null (noms-phrase.js : la marque commune). */
+export function motDans(nom, phrase) {
+  let m = null;
+  for (const t of termes(nom)) { const q = t.exec(phrase); if (q && (!m || q.index < m[0] || (q.index === m[0] && q[0].length > m[1]))) m = [q.index, q[0].length]; }
+  return m;
+}
+
 export function creerNoms(calque) {
   const noms = new Map(); // clé → nom écrit, sa taille et sa place
   const rects = [];
@@ -143,6 +150,7 @@ export function creerNoms(calque) {
   let image = 0, vite = true, sujetVu;
   let L = 0, H = 0, etroit = false, bords = null, ecart = 9, horloge = 0, repos = 0, revu = 0, vol = -9, nVol = 0;
   const vites = [], rangs = new Map(); // rangs : place de chaque nom dans la phrase
+  let version = 0; // change quand les noms montrés, leur couleur ou la phrase changent
   let phraseVue = null, rayons = 0, tCoup = -9, tNeuf = -9; // (tNeuf : dernier nom neuf)
   const deLaPhrase = (n) => (rangs.get(n.txt) ?? -1) >= 0;
 
@@ -175,7 +183,7 @@ export function creerNoms(calque) {
     const sens = icone === 'fl' ? Math.round(it.ang || 0) : 0;
     if (n.sens === null || Math.abs(sens - n.sens) > 1) { n.sens = sens; n.ic.style.transform = sens ? `rotate(${sens}deg)` : ''; }
     const cls = it.genre || '';
-    if (n.cls !== cls) { for (const c of ['bouge', 'choc', 'eau', 'info']) n.el.classList.toggle(c, c === (cls || 'info')); n.cls = cls; if (!cls) n.el.classList.add('info'); }
+    if (n.cls !== cls) { for (const c of ['bouge', 'choc', 'eau', 'info']) n.el.classList.toggle(c, c === (cls || 'info')); n.cls = cls; if (!cls) n.el.classList.add('info'); version++; }
     if (!n.w) { n.w = n.el.offsetWidth; n.h = n.el.offsetHeight; }
     return n;
   }
@@ -353,7 +361,7 @@ export function creerNoms(calque) {
     horloge += dt; ecart = e; vite = v; image++; rayons = 0;
     const garde = !vite && sujet === sujetVu;
     if (sujet !== sujetVu) { sujetVu = sujet; tNeuf = -9; for (const n of noms.values()) n.parti = -9; }
-    if (phrase !== phraseVue) { phraseVue = phrase; rangs.clear(); }
+    if (phrase !== phraseVue) { phraseVue = phrase; rangs.clear(); version++; }
     if (l !== L || h !== H) { // vue ou échelle changée : noms à remesurer ; téléphone : l'état passe sous le nom
       L = l; H = h; etroit = l < 520;
       calque.classList.toggle('etroit', etroit);
@@ -459,7 +467,9 @@ export function creerNoms(calque) {
     for (const q of poses) {
       const { n, a, b: bn, place } = q;
       montres.add(n);
-      if (!n.vu) { n.vu = true; n.de = n.tPlace = horloge; if (n.it.genre !== 'choc') tNeuf = horloge; n.rx = n.ry = 0; n.el.classList.add('allume'); } else if (n.place !== place) {
+      const dit = deLaPhrase(n);
+      if (n.dit !== dit) { n.dit = dit; n.el.classList.toggle('dit', dit); version++; } // (même trait sous le nom et sous son mot dans la phrase)
+      if (!n.vu) { version++; n.vu = true; n.de = n.tPlace = horloge; if (n.it.genre !== 'choc') tNeuf = horloge; n.rx = n.ry = 0; n.el.classList.add('allume'); } else if (n.place !== place) {
         // changement de place : le nom y glisse ; de l'autre côté du dessin, ou saut de vue : il y réapparaît
         n.tPlace = horloge;
         if (n.saut || n.place.cote !== place.cote || Math.hypot(n.x - bn.x0, n.y - bn.y0) > LOIN * L) { n.rx = n.ry = 0; n.el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 260 }); } else { n.rx = n.x - bn.x0; n.ry = n.y - bn.y0; }
@@ -479,12 +489,15 @@ export function creerNoms(calque) {
       if (lg !== n.lg) n.el.style.setProperty('--l', n.lg = lg);
       rects.push(bn, q.t);
     }
-    for (const n of noms.values()) if (n.vu && !montres.has(n)) { n.vu = false; n.parti = horloge; n.el.classList.remove('allume'); }
+    for (const n of noms.values()) if (n.vu && !montres.has(n)) { version++; n.vu = false; n.parti = horloge; n.el.classList.remove('allume'); }
     return poses;
   }
   return {
     poser,
     rects,
+    get version() { return version; },
+    /** Noms montrés que la phrase dit : [{ nom, genre }]. */
+    get dits() { return [...noms.values()].filter((n) => n.vu && n.dit).map((n) => ({ nom: n.txt, genre: n.cls || 'info' })); },
     /** Noms demandés mais pas montrés, et pourquoi (essais). */
     get manques() { return [...noms.values()].filter((n) => !n.vu && n.image === image).map((n) => `${n.txt} (${n.vues.length && n.vues.every((v) => !v?.ok) ? 'caché' : horloge - n.refus < 1 ? 'pas de place' : 'en trop, ou attend'}, prio ${(n.it.prio || 0).toFixed(2)})`); },
     /** Ce nom (sa clé) est-il montré ? Son texte, ou ''. */
@@ -495,6 +508,6 @@ export function creerNoms(calque) {
     get ancres() { return [...noms.values()].filter((n) => n.vu).map((n) => ({ cle: n.cle, nom: n.txt, mot: n.etat, genre: n.cls, x: (n.a.pointe || n.a).x, y: (n.a.pointe || n.a).y, k: n.k, piece: n.it.piece || null, garde: n.image !== image })); },
     /** Noms montrés (essais) : [{ cle, nom, bouge, place, trait }]. */
     get montres() { return [...noms.values()].filter((n) => n.vu).map((n) => ({ id: n.cle, nom: n.txt, bouge: n.cls === 'bouge', place: n.tr, trait: n.lg })); },
-    vider() { for (const n of noms.values()) n.el.remove(); noms.clear(); rects.length = 0; },
+    vider() { for (const n of noms.values()) n.el.remove(); noms.clear(); rects.length = 0; version++; },
   };
 }

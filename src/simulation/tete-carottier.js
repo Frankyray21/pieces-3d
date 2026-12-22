@@ -735,6 +735,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
   ];
   const precPos = new Map(), precRessort = new Map();
   const bouge = new Map(); // id → { dx, dy (sens, repère du groupe rendu), verbe, t, groupe (nom de l'ensemble ou null) }
+  let planVu = ''; // plan de l'image d'avant
   let horloge = 0, vecu = 0; // (vecu : temps réel, même au ralenti ; durée des mots)
   const _m1 = new THREE.Vector3();
   const visibleDans = (o) => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
@@ -1067,7 +1068,8 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     groupe.updateMatrixWorld(true);
     for (const [, { local, monde }] of planesCliquet) monde.copy(local).applyMatrix4(ov.matrixWorld);
 
-    if (dt > 0) vecu += Math.min(0.1, dtReel ?? dt);
+    if (dt > 0) vecu += Math.min(0.1, dtReel ?? dt); else if (plan !== planVu) bouge.clear(); // (en pause, une autre explication : les mots de celle d'avant s'en vont)
+    planVu = plan;
     mouvements(dt);
     if (cale) for (const [id, b] of bouge) if (id !== 'bille' && /^(monte|descend|se referment)/.test(b.verbe)) bouge.delete(id); // (arrêtée par un contact : jamais deux verbes contraires)
     // pièces qui se touchent ou qu'on pousse sans qu'elles se déplacent assez pour compter « en mouvement » (bague

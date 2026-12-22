@@ -1,0 +1,6 @@
+/* La même marque sous le mot de la phrase et sous le nom de la pièce sur l'image (noms-phrase.js : creerMarque) */
+::highlight(sm-nom-info) { text-decoration: underline 2px #f4f1ea; text-underline-offset: 4px; }
+::highlight(sm-nom-bouge) { text-decoration: underline 2px #ff8a00; text-underline-offset: 4px; }
+::highlight(sm-nom-choc) { text-decoration: underline 2px #ffd166; text-underline-offset: 4px; }
+::highlight(sm-nom-eau) { text-decoration: underline 2px #55b6ff; text-underline-offset: 4px; }
+.sm-coupe-noms > span.dit > b { text-decoration: underline 2px var(--c); text-underline-offset: 4px; }

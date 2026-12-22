@@ -75,7 +75,8 @@ export function pieceTrou(o) {
 // nom écrit → pièces où son point peut tomber (termes anglais ; un nom sans pièce, comme « Kerf » ou l'eau, n'est pas contrôlé)
 const PIECES_DE = [
   [/\bcase\b/, 'boitier'], [/core lifter(?! case)/, 'arrache'], [/stop ring/, 'arretoir'], [/reaming shell/, 'alesoir'],
-  [/\bbit\b|waterways|matrix|inner shoulder/, 'couronne'], [/full inner tube|empty inner tube|tubes/, 'boitier arrache arretoir tete carotte'], [/inner tube|tubes/, 'interieur'], [/outer tube|tubes/, 'exterieur'],
+  [/\bbit\b|waterways|matrix|inner shoulder/, 'couronne'], [/full inner tube|empty inner tube|tubes/, 'boitier arrache arretoir carotte'], [/overshot and .*inner tube|rods and tubes/, 'tete'], // (« Full inner tube » seul : jamais sur la tête)
+  [/inner tube|tubes/, 'interieur'], [/outer tube|tubes/, 'exterieur'],
   [/\brods?\b/, 'tiges raccords exterieur'], [/couplings?/, 'raccords'], [/landing ring/, 'bague'], [/overshot/, 'overshot'], [/head|spearhead|\bball\b|latches/, 'tete'],
   [/\bcore\b(?! (?:lifter|barrel))/, 'carotte'],
 ], _pieces = new Map();
