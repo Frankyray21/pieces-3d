@@ -10,13 +10,24 @@ import * as THREE from 'three';
 import { KIT } from '../cubex-mri-5200/tank.js';
 import { prechargerStl, stlGeo } from './stl.js';
 import cubex5200 from '../cubex-mri-5200/index.js';
-import { flex } from '../cubex-mri-5200/raccords.js';
-import { TRAJETS } from '../cubex-mri-5200/raccords-trajets.js';
-import { boyau, coude, chenilleEnService, moteurSansPoulie } from './boyaux.js';
-import { TRAJETS as TRAJETS_MAT } from './boyaux-trajets.js';
+import { attache, boyau, chenilleEnService, collier, coudeLisse, gaineSpirale, moteurSansPoulie, oter } from './boyaux.js';
+import { TRAJETS } from './boyaux-trajets.js';
+import { ASPIRATIONS, ATTACHES, CLOISON, CONDUITE_AIR, GROUPE, POSES, VERINS, orificesVerin, traversee } from './implantation.js';
 import { withFinish } from '../../viewer/materials.js';
 
-const { V3, toAxis, xf, aim, box, cyl, ring, revolve, hex, shapeGeo, extY, roundPoly, pipe, weld, bag, bolt, nameplate, hose, cable, gland } = KIT;
+const { V3, toAxis, xf, aim, box, cyl, ring, revolve, hex, shapeGeo, extY, roundPoly, pipe, weld, bag, bolt, nameplate } = KIT;
+
+/** Boyaux et câbles calculés (boyaux-trajets.js) dont le nom commence par n. */
+const tires = (n) => TRAJETS.filter((t) => !t.axe && t.nom.startsWith(n));
+/** Ajoute à la pièce c, déjà posée, des boyaux ou câbles donnés en repère machine. */
+function relier(c, noms, o) {
+  const B = bag();
+  for (const n of noms) for (const t of tires(n)) boyau(B, t, o);
+  const g = B.group();
+  c.updateMatrix();
+  g.applyMatrix4(c.matrix.clone().invert());
+  c.add(g);
+}
 
 const IN = 0.0254;
 const po = (v) => v * IN;
@@ -66,11 +77,13 @@ export function P01(api) {
   const rh = api.sub('F05');
   rh.position.set(CX, 0, CZ);
   chenilleEnService(rh, mats().chenille, 0, mats().bati);
+  ligneDeFrein(rh);
   api.part('F05', rh, [0, 0, 1.0]);
   const lh = api.sub('F05');
   lh.position.set(CX, 0, -CZ);
   lh.scale.z = -1;
   chenilleEnService(lh, mats().chenille, 57, mats().bati);
+  ligneDeFrein(lh);
   api.part('F05', lh, [0, 0, -1.0]);
 
   // Mât F14 avec tête de rotation, devant le cadre avant incliné (même orientation que la 5200).
@@ -80,6 +93,9 @@ export function P01(api) {
   ));
   // Dos du mât à 7 cm de la face avant du cadre (x = 3,331 sondé) pour loger la glissière ; pied au sol.
   mast.position.set(MX, MY, 0);
+  // Boyaux des moteurs de rotation : retirés de la feuille de la 5200 (ils s'arrêtaient en l'air) et refaits d'une pièce
+  // jusqu'à la platine du mât (repère 12).
+  for (const t of mast.children) if (t.userData.partRef === '1') for (const c of t.children) if (c.userData.partRef === '4' && c.children.length > 1) c.remove(c.children[1]);
   api.part('F14', mast, [1.4, 0.3, 0]);
 
   // Équipement de la plaque principale F09 de la 5200 (sans sa plaque), réduit aux pièces
@@ -95,6 +111,9 @@ export function P01(api) {
     if (!F09_VUS.has(ref)) continue;
     if (ref === 'F10') moteurSansPoulie(c, mats().moteur);
     c.position.add(O9);
+    c.applyMatrix4(POSES[GROUPE[ref]]);
+    // Câbles du moteur et des boîtes de jonction : refaits de presse-étoupe à presse-étoupe.
+    if (['F10', '9', '10'].includes(ref)) { oter(c, /^rubber$/, (b) => ref !== 'F10' || b.max.y - b.min.y > 0.3); relier(c, [{ F10: 'moteur', 9: 'boîte 9', 10: 'boîte 10' }[ref]], { cover: 'rubber' }); }
     api.part(ref === 'F10' ? 'F10' : `F09.${ref}`, c, ref === 'F10' ? [0, 1.3, 0] : [0, 0.9, c.position.z > 0 ? 0.4 : -0.4]);
   }
 
@@ -105,6 +124,8 @@ export function P01(api) {
     // Socles sur le dessus du réservoir (y = 1,53 sondé ; dessous des phares à y local 0,90).
     const zc = new THREE.Box3().setFromObject(c).getCenter(new THREE.Vector3()).z;
     c.position.add(new THREE.Vector3(0.15, RES_Y - 0.90, zc > 0 ? -0.1 : 0));
+    oter(c, /^rubber$/);
+    relier(c, [zc > 0 ? 'phare droit' : 'phare gauche'], { cover: 'rubber' });
     api.part('F11.15', c, [0, 0.5, 0]);
   }
 
@@ -132,9 +153,9 @@ export function P01(api) {
   // ---- D'après les photos de terrain de la 6200 ----
   api.part('6', consoleArriere(), [-0.9, 0.2, 0]);
   api.part('7', plateformeArriere(), [-1.3, 0, 0]);
-  for (const [x, z, zA, yBr] of VERINS) api.part('10', verinStab(x, z, zA, yBr), [0, -0.25, Math.sign(z) * 0.5]);
+  VERINS.forEach((v, i) => api.part('10', verinStab(v, i), [0, -0.25, Math.sign(v[1]) * 0.5]));
   api.part('15', glissiere(), [0.8, 0, 0]);
-  api.part('16', raccords5200(), [0, 0.35, 0.3]);
+  api.part('16', raccordsPlaque(), [0, 0.35, 0.3]);
   api.part('11', gyrophare(), [0, 0.6, 0]);
   api.part('12', boyauxMat(), [0.9, 0.6, 0]);
 
@@ -227,14 +248,8 @@ function consoleArriere() {
   // Charnières et loquets de l'armoire
   for (const y of [y0 + 0.12, y0 + H - 0.12]) B.add('steel', aim(cyl(0.009, 0.06), [x0 - 0.008, y, zc - W / 2 + 0.03], [0, 1, 0]));
   B.add('black', xf(box(0.03, 0.08, 0.025, 0.004), [x0 - 0.02, y0 + H / 2, zc + W / 2 - 0.05]));
-  // Presse-étoupe et câbles sous l'armoire
-  for (let i = 0; i < 4; i++) {
-    const z = zc - 0.18 + i * 0.11;
-    B.add('black', gland([ARR - 0.12, y0, z], [0, -1, 0], 0.03));
-    // Vers la traverse arrière du châssis (passe-câble dans sa face arrière)
-    cable(B, [[ARR - 0.12, y0 - 0.02, z], [ARR - 0.11, y0 - 0.07, z], [TRAV.x - 0.04, TRAV.y + 0.03, z * 0.9], [TRAV.x + 0.02, TRAV.y + 0.03, z * 0.9]], 0.009);
-    B.add('black', gland([TRAV.x, TRAV.y + 0.03, z * 0.9], [-1, 0, 0], 0.026));
-  }
+  // Câbles sous l'armoire : de presse-étoupe en presse-étoupe jusqu'à la traverse arrière du châssis.
+  for (const t of tires('console')) boyau(B, t, { cover: 'rubber' });
   return B.group();
 }
 
@@ -315,12 +330,9 @@ function glissiere() {
   return B.group();
 }
 
-// [x, z du vérin, z d'appui, y de la ferrure] : arrière sur les flancs du châssis (z = ±0,50),
-// avant sur le cadre avant incliné (z = ±0,85), à l'extérieur des chenilles (z = ±0,94).
-const VERINS = [[0.42, 0.66, 0.5, 0.68], [0.42, -0.66, -0.5, 0.68], [3.0, 1.03, 0.85, 0.8], [3.0, -1.03, -0.85, 0.8]];
-
 /** 10 — Vérin stabilisateur vertical : corps orange, tige chromée, patin au sol, ferrure au châssis. */
-function verinStab(x, z, zA, yBr) {
+function verinStab(v, i) {
+  const [x, z, zA, yBr] = v;
   const B = bag();
   const yTop = yBr + 0.09, yFoot = 0.025, s = Math.sign(z);
   B.add('orange', xf(cyl(0.055, yTop - 0.32), [x, (yTop + 0.32) / 2, z]));
@@ -334,12 +346,14 @@ function verinStab(x, z, zA, yBr) {
   B.add('red', xf(box(0.1, 0.1, Math.abs(z - zA) - 0.05), [x, yBr, (z + zA) / 2 - s * 0.01]));
   B.add('red', xf(box(0.2, 0.16, 0.016, 0.003), [x, yBr, zA + s * 0.008]));
   for (const [dx, dy] of [[-0.075, -0.055], [0.075, -0.055], [-0.075, 0.055], [0.075, 0.055]]) B.add('steel', bolt([x + dx, yBr + dy, zA + s * 0.016], [0, 0, s], 0.014));
-  // Boyaux : des orifices haut et bas du corps jusqu'aux raccords de cloison sur le flanc
-  for (const [yp, yc] of [[yTop - 0.05, yBr + 0.12], [0.4, yBr - 0.12]]) {
-    const zf = zA + s * 0.03;
-    B.add('steel', aim(hex(0.03, 0.03), [x - 0.12, yc, zA + s * 0.015], [0, 0, s]));
-    hose(B, [x - 0.06, yp, z], [-1, 0, 0], [x - 0.12, yc, zf], [0, 0, s], [[x - 0.16, (yp + yc) / 2, (z + zf) / 2]], 0.009);
-  }
+  // Bloc de clapets boulonné sur le corps (photo de la 2819, vérin arrière droit) : deux boyaux jumelés, pendus en
+  // boucle jusqu'aux traversées du flanc.
+  const y = yBr + 0.035;
+  B.add('darkSteel', xf(box(0.062, 0.062, 0.088, 0.004), [x - 0.084, y, z]));
+  for (const [dy, dz] of [[0.021, 0.034], [-0.021, 0.034], [0.021, -0.034], [-0.021, -0.034]]) B.add('steel', aim(hex(0.011, 0.007), [x - 0.1185, y + dy, z + dz], [-1, 0, 0]));
+  for (const k of [0, 1]) { const { flanc } = orificesVerin(v, k); B.add('steel', aim(hex(0.027, 0.006), V3(flanc.p).addScaledVector(V3(flanc.d), 0.001), flanc.d)); }
+  const L = tires(`vérin ${i + 1}`);
+  for (const t of L) boyau(B, t);
   return B.group();
 }
 
@@ -350,108 +364,75 @@ function gyrophare() {
   B.add('black', xf(cyl(0.06, 0.04), [p[0], p[1] + 0.02, p[2]]));
   B.add('safety', xf(revolve([[0, 0], [0.055, 0], [0.055, 0.1], [0.04, 0.14, true], [0, 0.15]], 24), [p[0], p[1] + 0.04, p[2]]));
   for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; B.add('black', xf(box(0.006, 0.13, 0.006), [p[0] + Math.cos(a) * 0.058, p[1] + 0.1, p[2] + Math.sin(a) * 0.058])); }
-  // Câble posé sur le dessus du réservoir jusqu'au presse-étoupe du dessus de la console
-  cable(B, [[p[0] - 0.06, p[1] + 0.01, p[2]], [p[0] - 0.15, p[1] + 0.007, p[2]], [ARR - 0.05, p[1] + 0.03, p[2]], [ARR - 0.12, 1.6, p[2]], [ARR - 0.12, 1.555, p[2]]], 0.006);
-  B.add('black', gland([ARR - 0.12, 1.54, p[2]], [0, 1, 0], 0.022));
+  // Câble posé sur le dessus du réservoir, du socle au presse-étoupe du dessus de la console.
+  for (const t of tires('gyrophare')) boyau(B, t, { cover: 'rubber' });
   return B.group();
 }
 
-/** 12 — Boyaux du mât : boyau d'eau gris du joint tournant, faisceau noir en gaine spirale jusqu'au sol.
- *  Tracés de cordes lourdes (boyaux-trajets.js) : ils pendent entre leurs appuis, sans arche libre. */
+/** 12 — Boyaux du mât. Fiche 6200, page 1 : les boyaux des banques passent par une cloison à rangée de raccords debout sur
+ *  le cadre avant, entrent dans une grosse gaine spirale noire qui pend en U près du sol et remonte le long du mât jusqu'à
+ *  la platine ; ceux de la tête redescendent de la tête à la même platine ; le gros boyau d'eau et d'air va du joint
+ *  tournant à la bride du cadre avant. Cordes lourdes (boyaux-trajets.js) : aucune arche libre. */
 function boyauxMat() {
   const B = bag(), T = mats();
-  const du = (n) => TRAJETS_MAT.filter((t) => t.nom === n);
-  for (const t of du('gris')) {
-    const c = boyau(B, t, { cover: T.boyauGris });
+  for (const t of tires('eau ')) {
+    boyau(B, t, { cover: T.boyauGris });
     // Boyau d'eau à carcasse : spires d'armature qui marquent la gaine, deux colliers à vis à chaque bout.
-    const L = c.getLength(), n = Math.floor(L / 0.026), Y = [];
-    for (let i = 3; i < n - 3; i++) Y.push(i / n);
-    for (const u of Y) B.soft(T.boyauGris, aim(revolve([[t.r * 0.985, -0.006], [t.r * 1.045, -0.002], [t.r * 1.045, 0.002], [t.r * 0.985, 0.006]], 16, true), c.getPointAt(u), c.getTangentAt(u)));
-    for (const d of [0.13, 0.16, L - 0.16, L - 0.13]) B.add('steel', aim(ring(t.r * 1.12, t.r, 0.013, 24), c.getPointAt(d / L), c.getTangentAt(d / L)));
+    const c = new THREE.CatmullRomCurve3(t.p.map(V3), false, 'centripetal'), L = c.getLength(), n = Math.floor(L / 0.026);
+    for (let i = 4; i < n - 3; i++) B.soft(T.boyauGris, aim(revolve([[t.r * 0.985, -0.006], [t.r * 1.045, -0.002], [t.r * 1.045, 0.002], [t.r * 0.985, 0.006]], 14, true), c.getPointAt(i / n), c.getTangentAt(i / n)));
   }
-  coude(B, [4.15, 2.378, 0], [-0.3, 0, 1], 0.03);
-  coude(B, [2.76, 1.066, 0.5], [1, 0, 0], 0.03);
-  for (const t of du('noir')) boyau(B, t, { cover: 'hose', spirale: T.spirale });
-  coude(B, [2.76, 1.066, -0.72], [1, 0, 0], 0.042);
+  for (const n of ['platine ', 'tête ']) for (const t of tires(n)) boyau(B, t);
+  // Gaine spirale du faisceau de la platine ; bandes d'acier de celui de la tête (fiche 6200).
+  for (const t of TRAJETS) if (t.axe && t.nom === 'gaine') gaineSpirale(B, t.p, t.r + 0.001, T.spirale, { s0: 0.12, s1: null });
+  for (const t of TRAJETS) if (t.axe && t.nom === 'tête') { const c = new THREE.CatmullRomCurve3(t.p.map(V3), false, 'centripetal'); for (const u of [0.12, 0.5, 0.9]) collier(B, c.getPointAt(u), c.getTangentAt(u), t.r + 0.0005); }
+  // Cloison des boyaux (à gauche) et bride d'air (à droite), soudées sur la poutre du cadre avant.
+  const { x, e, y0, y1, yR } = CLOISON;
+  for (const [za, zb] of CLOISON.plats) {
+    B.add('red', xf(box(e, y1 - y0, zb - za, 0.003), [x, (y0 + y1) / 2, (za + zb) / 2]));
+    for (const z of [za + 0.012, zb - 0.012]) B.add('red', xf(shapeGeo([[0, 0], [-0.05, 0], [0, 0.09]], 0.008), [x - e / 2, y0 - 0.01, z]));
+  }
+  for (const z of CLOISON.z) for (const q of Object.values(traversee(z))) B.add('zinc', aim(hex(0.032, 0.006), V3(q.p).addScaledVector(V3(q.d), 0.001), q.d));
+  // Conduite d'air : bride boulonnée à la cloison, coude, descente jusqu'à la traverse avant du châssis.
+  const c = CONDUITE_AIR, W = [x - e / 2, yR, c.z];
+  for (const s of [1, -1]) B.add('steel', aim(cyl(0.062, 0.014, { seg: 28 }), [x + s * (e / 2 + 0.007), yR, c.z], [1, 0, 0]));
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; for (const s of [1, -1]) B.add('steel', aim(hex(0.014, 0.009), [x + s * (e / 2 + 0.0185), yR + Math.cos(a) * 0.047, c.z + Math.sin(a) * 0.047], [1, 0, 0])); }
+  B.add('red', pipe([[W[0] - 0.005, yR, c.z], [c.x, yR, c.z], [c.x, c.y, c.z]], c.r, 0.05, 14));
+  B.add('steel', xf(cyl(0.045, 0.012, { seg: 24 }), [c.x, c.y + 0.006, c.z]));
   return B.group();
 }
 
-// ================================================================== 16 — boyaux de la 5200
-
-// Décalages F04 (5200) → P01 (6200) des sous-assemblages qui portent les orifices.
-const D_F09 = [1.66 - -0.21, PLAQUE_Y - 0.975, 0]; // plaque F09 (pompes F10, banques de valves, boîtes)
-const D_MAT = [MX - 2.05, MY - 0.42, 0]; // mât F14
-
-/** Point du trajet 5200 décalé : un bout suit sa pièce, les points intermédiaires passent de l'un à l'autre. */
-function decale(p, dA, dB, t) {
-  return p.map((v, i) => v + dA[i] + (dB[i] - dA[i]) * t);
-}
+// ================================================================== 16 — boyaux et câbles de la plaque
 
 /**
- * Boyaux de raccordement de la 5200 (raccords-trajets.js) dont les deux bouts existent sur la 6200 :
- * refoulements des pompes F10 vers les banques de valves, banque 16 → mât, tête → platine du mât.
- * Les aspirations partent du réservoir de la 5200 (absent ici) : amorcées seulement, des pompes à
- * l'ouverture de la plaque (piquages du réservoir 6200 inconnus, photo demandée). Câble de console refait vers
- * la même prise de la boîte de jonction F09.10.
+ * Raccordement de la plaque. Aspirations : bagues de 2 po et de 1 1/2 po du flanc droit du réservoir (dessin 10102610,
+ * repères 7 et 6), coudes d'acier et boyaux enfilés jusqu'aux pompes (photos de la 2819). Refoulements : pompe 71 à la
+ * banque de forage, pompe 28 à la banque de réglage (schéma hydraulique de la 5200, F19). Retours : banque de réglage,
+ * banque de forage, bague de 1 1/4 po du réservoir (repère 4). Banque de forage : quatre boyaux à la cloison du mât.
  */
-function raccords5200() {
-  const B = bag();
-  const quoi = (t) => (t.nom.startsWith('refoulement') ? [D_F09, D_F09] : t.nom.startsWith('banc') ? [D_F09, D_MAT] : t.nom.startsWith('tête') ? [D_MAT, D_MAT] : null);
-  for (const t of TRAJETS) {
-    const d = quoi(t);
-    // Refoulements des pompes et banque 16 → mât : cordes pendantes (boyaux-trajets.js), sans pli.
-    const pendant = TRAJETS_MAT.find((q) => q.nom === t.nom);
-    if (pendant) { boyau(B, pendant); continue; }
-    if (!d) continue;
-    const n = t.mid.length + 1;
-    const mid = t.mid.map((p, i) => decale(p, d[0], d[1], (i + 1) / n));
-    flex(B, decale(t.a, d[0], d[0], 0), t.da, decale(t.b, d[1], d[1], 0), t.db, mid, t.r, { ends: t.ends || [true, true], k: t.k });
-  }
-  // Aspirations des pompes : des coudes des pompes jusque dans l'ouverture de la plaque juste dessous (x 2,36 à
-  // 2,43 ; z 0,23 à 0,41), vers le réservoir par-dessous. Les piquages du réservoir ne sont pas connus : le boyau
-  // s'arrête sous la plaque, hors de vue.
-  aspiration(B, [2.37, 0.93, 0.39], [2.396, 0.35], 0.03);
-  aspiration(B, [2.30, 0.94, 0.563], [2.396, 0.275], 0.025);
-  // Traversée de plaque 2 po sous le boyau tressé F09.17 (son bout bas est à 4 cm au-dessus de la plaque) :
-  // sur la 5200 il rejoint les vannes sous la plaque, non visibles sur les photos de la 6200.
-  const T17 = [0.92, PLAQUE_Y, -0.081];
-  B.add('steel', aim(hex(0.075, 0.022), [T17[0], T17[1] + 0.011, T17[2]], [0, 1, 0]));
-  B.add('steel', xf(cyl(0.034, 0.045, { seg: 20 }), [T17[0], T17[1] + 0.022 + 0.0105, T17[2]]));
-  B.add('steel', aim(ring(0.05, 0.034, 0.006, 24), [T17[0], T17[1] + 0.003, T17[2]], [0, 1, 0]));
-  // Câble de la console arrière : du côté +Z de l'armoire, dehors le long du réservoir, puis
-  // au-dessus de la plaque jusqu'à la prise de la boîte de jonction (orifice 5200 décalé).
-  const cab = TRAJETS.find((t) => t.cable);
-  const b = decale(cab.b, D_F09, D_F09, 0);
-  const a = [ARR - 0.12, 0.95, 0.05 + 0.3];
-  B.add('black', gland(a, [0, 0, 1], 0.026));
-  flex(B, [a[0], a[1], a[2] + 0.02], [0, 0, 1], b, cab.db, [[ARR - 0.12, 0.93, 0.74], [0.3, 0.9, 0.76], [0.62, 0.92, 0.72]], cab.r, { cover: 'rubber', fit: 'darkSteel' });
-  prise(B, b, cab.db);
+function raccordsPlaque() {
+  const B = bag(), T = mats();
+  for (const [q, vers, rt, o] of Object.values(ASPIRATIONS)) B.add(null, coudeLisse(q, vers, rt, o).objet);
+  for (const n of ['aspiration', 'refoulement', 'retour', 'banc 16']) for (const t of tires(n)) boyau(B, t);
+  // Câble de la console arrière à la boîte de jonction de gauche, le long du réservoir puis sur la plaque.
+  for (const t of tires('câble J')) boyau(B, t, { cover: 'rubber' });
+  for (const q of ATTACHES) attache(B, q, 0.011);
   return B.group();
 }
 
-/** Boyau d'aspiration : enfilé sur le coude de la pompe (sortie à 45° vers le bas), deux colliers à vis, puis dans
- *  l'ouverture de la plaque. */
-function aspiration(B, a, [x, z], r) {
-  const A = V3(a), D = new THREE.Vector3(1, -1, 0).normalize();
-  const c = new THREE.CatmullRomCurve3([A.clone().addScaledVector(D, -0.05), A.clone(), new THREE.Vector3(x, PLAQUE_Y - 0.02, z), new THREE.Vector3(x - 0.02, PLAQUE_Y - 0.2, z)], false, 'centripetal');
-  B.soft('hose', new THREE.TubeGeometry(c, 30, r, 18, false));
-  for (const s of [-0.036, -0.016]) {
-    const P = A.clone().addScaledVector(D, s);
-    B.add('steel', aim(ring(r + 0.0025, r - 0.001, 0.011, 28), P, D));
-    B.add('steel', aim(box(0.022, 0.014, 0.016, 0.002), P.clone().add(new THREE.Vector3(0, 0, r + 0.007)), D));
-  }
-}
-
-/** Prise de câble à bride carrée (4 vis) sur une face de normale n (comme sur la 5200). */
-function prise(B, p, n) {
-  const N = V3(n).normalize(), P = V3(p);
-  const U = Math.abs(N.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
-  const R = new THREE.Vector3().crossVectors(U, N).normalize(), W = new THREE.Vector3().crossVectors(N, R);
-  B.add('darkSteel', aim(box(0.05, 0.004, 0.05, 0.002), P.clone().addScaledVector(N, 0.002), N));
-  B.add('darkSteel', aim(cyl(0.016, 0.012, { seg: 18 }), P.clone().addScaledVector(N, 0.01), N));
-  for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-    B.add('steel', aim(cyl(0.003, 0.003, { seg: 8 }), P.clone().addScaledVector(R, i * 0.019).addScaledVector(W, j * 0.019).addScaledVector(N, 0.0055), N));
-  }
+/** Ligne de desserrage du frein de chenille (F05, repère 28). Le flexible de la 5200 traverserait le flanc du châssis de la
+ *  6200, à 2 cm : remplacé par un tube d'acier cintré entre les deux mêmes raccords. */
+function ligneDeFrein(f05) {
+  f05.updateMatrixWorld(true);
+  const p = f05.children.find((c) => c.userData.partRef === '28');
+  if (!p) return;
+  const m = p.children.find((c) => c.isMesh && c.material.name === 'hose');
+  if (!m) return;
+  const b = new THREE.Box3().setFromBufferAttribute(m.geometry.attributes.position);
+  // Bouts du flexible dans le repère de la pièce : raccord du clapet navette (vers le moyeu) et orifice du frein (vers le haut).
+  const y = b.min.y, x0 = b.min.x + 0.0055, x1 = b.max.x - 0.0055, z0 = b.min.z + 0.004, B = bag();
+  p.remove(m);
+  B.add('steel', pipe([[x0, y + 0.004, z0], [x0, y + 0.004, z0 + 0.012], [x0, y + 0.034, z0 + 0.012], [x1, y + 0.034, z0 + 0.008], [x1, y + 0.002, z0 + 0.008]], 0.0032, 0.008, 8));
+  p.add(B.group());
 }
 
 // ================================================================== P02 — toit 10071900

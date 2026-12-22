@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import base from '../cubex-mri-6200/index.js';
 import { KIT } from '../cubex-mri-5200/tank.js';
-import { boyau, coude } from '../cubex-mri-6200/boyaux.js';
+import { boyau, coude } from './anciens.js';
 import { TRAJETS } from './boyaux-trajets.js';
 import { etiquetteExtincteur } from '../da201/marquage.js';
 import { withFinish } from '../../viewer/materials.js';

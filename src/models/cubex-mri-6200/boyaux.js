@@ -1,65 +1,113 @@
-// Boyaux pendants des Cubex 6200 : le tracé vient de boyaux-trajets.js (calculé par scripts/cordes-cubex6200.mjs,
-// corde lourde tenue à ses deux bouts et laissée tomber sur les pièces) ; ici, la gaine, les embouts et les
-// protections. Un boyau pend entre ses appuis : aucune arche libre (demande de François).
+// Boyaux et câbles des Cubex 6200. Un trajet (boyaux-trajets.js, calculé par scripts/cordes-cubex6200.mjs) donne les
+// deux orifices et la corde lourde tendue entre eux ; ici, la gaine, les raccords communs aux deux bouts (adaptateur,
+// écrou, coude au besoin, douille sertie) et les protections. Un boyau pend entre ses appuis : aucune arche libre
+// (demande de François).
 import * as THREE from 'three';
 import { KIT } from '../cubex-mri-5200/tank.js';
+import { prise, raccord, gaine } from '../../refonte/_commun/raccords.js';
 
-const { V3, aim, cyl, revolve, hex } = KIT;
+const { V3, aim, cyl, ring, revolve, hex, box } = KIT;
 
-/** Longueurs du six-pans et de la douille d'un embout serti. */
-const embout = (r) => ({ Ln: Math.min(0.03, r * 1.3), Lf: Math.min(0.075, r * 3.2) });
+/** Presse-étoupe d'un câble de rayon r posé sur la prise q : base six-pans, chapeau, joint. Le câble part de p selon d. */
+export function presseEtoupe(q, r) {
+  const B = KIT.bag(), P = V3(q.p), D = V3(q.d).normalize(), at = (s) => P.clone().addScaledVector(D, s * r);
+  B.add('black', aim(hex(3.5 * r, 0.9 * r), at(0.45), D));
+  B.add('black', aim(revolve([[0, 0], [1.6 * r, 0], [1.6 * r, 1.4 * r], [1.45 * r, 2 * r, true], [1.12 * r, 2.4 * r], [0, 2.4 * r]], 14), at(0.9), D));
+  B.add('black', aim(hex(3.3 * r, 0.8 * r), at(1.7), D));
+  return { objet: B.group(), p: at(2.6), d: D };
+}
 
-/** Embout serti à l'orifice P, sortie d (vers le boyau). */
-function sertir(B, P, d, r, fit) {
-  const { Ln, Lf } = embout(r), rf = r * 1.28;
-  const at = (s) => P.clone().addScaledVector(d, s);
-  B.add(fit, aim(hex(r * 2.6, Ln), at(Ln / 2), d));
-  B.add(fit, aim(revolve([[r * 0.8, 0], [rf * 0.94, 0], [rf, Lf * 0.08], [rf, Lf * 0.34], [rf * 0.95, Lf * 0.4], [rf, Lf * 0.46],
-    [rf, Lf * 0.64], [rf * 0.95, Lf * 0.7], [rf, Lf * 0.76], [rf, Lf * 0.95], [r * 1.02, Lf]], 16), at(Ln), d));
+/** Tube lisse d'aspiration : boyau enfilé sur le bout d'un coude d'acier (recouvrement de 1,7 r) et serré par deux
+ *  colliers à vis (photos de la 2819). q.p = bout du tube. */
+function enfile(q, r) {
+  const B = KIT.bag(), P = V3(q.p), D = V3(q.d).normalize(), at = (s) => P.clone().addScaledVector(D, s * r);
+  const cote = Math.abs(D.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3().crossVectors(D, new THREE.Vector3(0, 1, 0)).normalize();
+  for (const s of [-1.35, -0.55]) {
+    B.add('steel', aim(ring(r + 0.0028, r - 0.001, 0.012, 28), at(s), D));
+    B.add('steel', aim(box(0.022, 0.014, 0.018, 0.002), at(s).addScaledVector(cote, r + 0.008), D));
+    B.add('steel', aim(hex(0.009, 0.03), at(s).addScaledVector(cote, r + 0.012), new THREE.Vector3().crossVectors(D, cote)));
+  }
+  return { objet: B.group(), p: at(-1.7), d: D };
+}
+
+/** Coude lisse d'acier vissé dans une bague du réservoir : q la bague, vers la sortie, nez = longueur droite avant le cintre.
+ *  Rend { objet, p, d } : p est le bout du tube. */
+export function coudeLisse(q, vers, rt, { nez = 0.02, R = 1.6 * rt, bout = 2.6 * rt } = {}) {
+  const B = KIT.bag(), P = V3(q.p), D = V3(q.d).normalize(), W = V3(vers).normalize(), pts = [P.clone().addScaledVector(D, -0.004)];
+  const c = P.clone().addScaledVector(D, nez);
+  for (let i = 0; i <= 10; i++) { const a = (i / 10) * Math.PI / 2; pts.push(c.clone().addScaledVector(D, Math.sin(a) * R).addScaledVector(W, (1 - Math.cos(a)) * R)); }
+  const p = pts.at(-1).clone().addScaledVector(W, bout); pts.push(p.clone());
+  B.add('steel', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 26, rt, 20, false));
+  B.add('steel', aim(hex(2.7 * rt, 0.5 * rt), P.clone().addScaledVector(D, 0.25 * rt), D));
+  return { objet: B.group(), p, d: W };
+}
+
+/** Bout d'un trajet : { p, d, vers, coude, adapt, genre } → pièce de raccord et départ du boyau. */
+export function bout(q, r, mat = 'zinc') {
+  if (q.genre === 'cable') return presseEtoupe(q, r);
+  if (q.genre === 'enfile') return enfile(q, r);
+  return raccord(prise(q.p, q.d), r, { vers: q.vers || null, coude: q.coude ?? null, adapt: q.adapt !== false, mat });
 }
 
 /**
- * Pose un boyau de trajet connu. t : { r, p: [points], da, db, ends: [bool, bool] }.
- * o : { cover, fit, spirale: matière de la gaine en queue de cochon, s0, s1 : portion gainée, tours }.
+ * Pose un boyau ou un câble de trajet connu. t : { nom, r, a, b, p: [points] } ; cover : matière de la gaine ;
+ * fit : matière des raccords.
  */
-export function boyau(B, t, { cover = '~hose', fit = 'steel', spirale = null, s0 = 0.04, s1 = 0.96 } = {}) {
-  const { r } = t, pts = t.p.map(V3);
-  const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-  const L = curve.getLength();
-  const n = Math.max(16, Math.min(150, Math.round(L / Math.max(0.018, r * 0.9))));
-  B.soft(cover, new THREE.TubeGeometry(curve, n, r, r < 0.02 ? 10 : 16, false));
-  const [ea, eb] = t.ends || [true, true];
-  if (ea) sertir(B, pts[0], V3(t.da).normalize(), r, fit);
-  if (eb) sertir(B, pts[pts.length - 1], V3(t.db).normalize(), r, fit);
-  if (spirale) queueDeCochon(B, curve, s0, s1, r, spirale);
-  return curve;
+export function boyau(B, t, { cover = 'hose', fit = 'zinc' } = {}) {
+  for (const q of [t.a, t.b]) if (q && q.genre !== 'libre') B.add(null, bout(q, t.r, fit).objet);
+  const m = gaine(t.p, t.r, 'hose');
+  B.soft(cover, m.geometry);
 }
 
-/** Gaine spirale plate en plastique (« queue de cochon ») autour d'un boyau. */
-function queueDeCochon(B, curve, s0, s1, r, m) {
-  const L = curve.getLength() * (s1 - s0), pas = Math.max(0.028, r * 0.85), tours = L / pas, n = Math.round(tours * 11);
-  const fr = curve.computeFrenetFrames(200, false), pts = [];
+/** Collier de faisceau : bande d'acier serrée autour de n boyaux (centre c, axe d, rayon R), vis sur le côté. */
+export function collier(B, c, d, R, { large = 0.02, mat = 'steel' } = {}) {
+  const D = V3(d).normalize(), P = V3(c), cote = new THREE.Vector3().crossVectors(D, Math.abs(D.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0)).normalize();
+  B.add(mat, aim(ring(R + 0.002, R, large, 24), P, D));
+  B.add(mat, aim(box(0.012, large, 0.014, 0.001), P.clone().addScaledVector(cote, R + 0.007), D));
+}
+
+/** Attache en P d'un câble ou d'un boyau contre une face : centre p, sens d, normale n de la face, rayon r. */
+export function attache(B, { p, d, n }, r) {
+  const P = V3(p), D = V3(d).normalize(), N = V3(n).normalize(), W = new THREE.Vector3().crossVectors(N, D).normalize(), l = 0.016;
+  B.add('steel', aim(ring(r + 0.0018, r, l, 18), P, D));
+  const m = new THREE.Matrix4().makeBasis(D, W, N), q = P.clone().addScaledVector(N, -r - 0.0009).addScaledVector(W, r + 0.012);
+  B.add('steel', box(l, 2 * r + 0.026, 0.0018, 0.0005).applyMatrix4(m.clone().setPosition(q.clone().addScaledVector(W, -r * 0.4))));
+  B.add('steel', aim(hex(0.013, 0.007), q.clone().addScaledVector(W, 0.004).addScaledVector(N, 0.004), N));
+}
+
+/** Gaine spirale plate (« queue de cochon ») : bande de largeur large, au pas pas, enroulée sur le rayon R le long des points. */
+export function gaineSpirale(B, points, R, m, { pas = 0.04, large = 0.033, e = 0.0025, s0 = 0, s1 = null } = {}) {
+  const c = new THREE.CatmullRomCurve3(points.map(V3), false, 'centripetal'); c.arcLengthDivisions = 400;
+  const L = c.getLength(), a0 = s0, a1 = s1 ?? L, tours = (a1 - a0) / pas, n = Math.max(24, Math.round(tours * 12));
+  const N = 240, fr = [], t0 = c.getTangentAt(0), ref = Math.abs(t0.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+  let u = new THREE.Vector3().crossVectors(t0, ref).normalize();
+  for (let i = 0; i <= N; i++) { const t = c.getTangentAt(i / N); u = u.clone().addScaledVector(t, -u.dot(t)).normalize(); fr.push([t, u, new THREE.Vector3().crossVectors(t, u)]); }
+  const pos = [], idx = [], X = new THREE.Vector3(), d = new THREE.Vector3();
   for (let i = 0; i <= n; i++) {
-    const u = s0 + ((s1 - s0) * i) / n, j = Math.round(u * 200), a = (i / n) * tours * Math.PI * 2;
-    pts.push(curve.getPointAt(u).addScaledVector(fr.normals[j], Math.cos(a) * r * 1.1).addScaledVector(fr.binormals[j], Math.sin(a) * r * 1.1));
+    const s = a0 + ((a1 - a0) * i) / n, f = fr[Math.round((s / L) * N)], a = (i / n) * tours * Math.PI * 2;
+    d.copy(f[1]).multiplyScalar(Math.cos(a)).addScaledVector(f[2], Math.sin(a));
+    c.getPointAt(Math.min(1, s / L), X);
+    for (const [l, h] of [[-large / 2, 0], [-large / 2, e], [large / 2, e], [large / 2, 0]]) {
+      // Le plat suit la gaine : un bord de bande reste dans l'axe du boyau, même dans un coude.
+      const sl = Math.min(L, Math.max(0, s + l)), Y = c.getPointAt(sl / L), g = fr[Math.round((sl / L) * N)];
+      const q = g[1].clone().multiplyScalar(Math.cos(a)).addScaledVector(g[2], Math.sin(a));
+      pos.push(...Y.addScaledVector(q, R + h).toArray());
+    }
   }
-  B.soft(m, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, Math.max(0.004, r * 0.16), 5, false));
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { const A = i * 4 + k, C = A + 4; idx.push(A, C, A + 1, A + 1, C, C + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  const h = g.toNonIndexed(); h.computeVertexNormals();
+  B.soft(m, h);
 }
 
-/** Coude d'acier à 90° : pied en p (sortie du bloc vers +Y), puis sortie selon d (horizontale). */
-export function coude(B, p, d, r, fit = 'steel') {
-  const P = V3(p), D = V3(d).normalize(), R = r * 1.5, h = r * 1.6, up = new THREE.Vector3(0, 1, 0);
-  B.add(fit, aim(hex(r * 2.7, r * 1.1), P.clone().addScaledVector(up, r * 0.55), up));
-  B.add(fit, aim(cyl(r, h, { seg: 16 }), P.clone().addScaledVector(up, h / 2), up));
-  const arc = [];
-  for (let i = 0; i <= 8; i++) {
-    const a = (i / 8) * Math.PI / 2;
-    arc.push(P.clone().addScaledVector(up, h + Math.sin(a) * R).addScaledVector(D, (1 - Math.cos(a)) * R));
-  }
-  B.add(fit, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arc), 10, r, 16, false));
+/** Retire d'une pièce reprise les maillages (matière reconnue par re) dont la boîte passe test(boîte), pour les refaire ici. */
+export function oter(obj, re, test = () => true) {
+  const morts = [];
+  obj.updateMatrixWorld(true);
+  obj.traverse((o) => { if (o.isMesh && re.test(o.material.name || '') && test(new THREE.Box3().setFromObject(o), o)) morts.push(o); });
+  for (const o of morts) o.parent.remove(o);
+  return obj;
 }
-/** Sortie du coude (là où se visse le boyau). */
-export const sortieCoude = (p, d, r) => [p[0] + d[0] * r * 1.5, p[1] + r * 3.1, p[2] + d[2] * r * 1.5];
 
 // ================================================================== chenilles et moteur repris de la 5200
 
