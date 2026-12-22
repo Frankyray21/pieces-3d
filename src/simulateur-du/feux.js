@@ -11,7 +11,9 @@
 // pendant la session (un feu éteint garde sa lumière, à intensité nulle) : aucun programme n'est recompilé.
 import * as THREE from 'three';
 
-const PROJECTEUR = { couleur: 0xfff4e0, intensite: 60, portee: 22, angle: 0.75, penombre: 0.55, decroissance: 1.4 };
+// (à 1,8 m du collet, 60 à 1,4 brûlaient le sol de blanc : ni gravier ni boue. Moins fort, et moins vite éteint : de
+// près le sol garde ses gris, au loin l'éclairage change peu.)
+const PROJECTEUR = { couleur: 0xfff4e0, intensite: 8, portee: 22, angle: 0.75, penombre: 0.55, decroissance: 0.75 };
 
 /** Corps du rig d'un objet (étiquette body du plus proche parent qui en a une), ou null. */
 function corpsDe(o, racine) {
