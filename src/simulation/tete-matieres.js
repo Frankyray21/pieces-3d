@@ -43,18 +43,18 @@ function texGrain() {
 // c : couleur ; m : métal ; r : rugosité ; env : gain des reflets ; tr : force des traces ; f : traces par mètre ;
 // long : traces en long (tube étiré) ; use : arêtes usées ; taches : variation large de la rugosité
 const MATIERES = {
-  steel: { c: 0xc3c5c6, m: 1, r: 0.3, env: 1.5, tr: 0.16, f: 34, use: 0.25, taches: 0.2 }, // acier usiné
-  darkSteel: { c: 0x3b3f45, m: 0.9, r: 0.4, env: 1.7, tr: 0.1, f: 30, use: 0.5, taches: 0.3 }, // acier traité noir du corps
-  blackOxide: { c: 0x2a2d31, m: 0.85, r: 0.38, env: 1.8, tr: 0.08, f: 26, use: 0.5, taches: 0.3 },
-  gunmetal: { c: 0x33373c, m: 0.88, r: 0.4, env: 1.8, tr: 0.08, f: 26, use: 0.5, taches: 0.3 },
-  brass: { c: 0xd2a552, m: 1, r: 0.27, env: 1.5, tr: 0.12, f: 40, use: 0.3, taches: 0.25 },
+  steel: { c: 0xc6c8c9, m: 1, r: 0.27, env: 1.5, tr: 0.07, f: 70, use: 0.25, taches: 0.07 }, // acier usiné
+  darkSteel: { c: 0x3d4147, m: 0.9, r: 0.38, env: 1.75, tr: 0.05, f: 60, use: 0.5, taches: 0.1 }, // acier traité noir du corps
+  blackOxide: { c: 0x2b2e32, m: 0.85, r: 0.37, env: 1.85, tr: 0.045, f: 56, use: 0.5, taches: 0.1 },
+  gunmetal: { c: 0x34383d, m: 0.88, r: 0.39, env: 1.85, tr: 0.045, f: 56, use: 0.5, taches: 0.1 },
+  brass: { c: 0xd8ab57, m: 1, r: 0.26, env: 1.6, tr: 0.05, f: 70, use: 0.3, taches: 0.08 },
   rubber: { c: 0x1d1e20, m: 0, r: 0.72, env: 0.8, tr: 0, f: 20, use: 0, taches: 0.15 }, // caoutchouc mat
   chrome: { c: 0xdfe2e5, m: 1, r: 0.07, env: 1.6, tr: 0, f: 20, use: 0, taches: 0 }, // bille inox polie
   green: { c: 0x1f8340, m: 0, r: 0.34, env: 1.1, tr: 0, f: 20, use: 0.12, taches: 0.12, usure: 0x9fb5a4 }, // ressort peint
-  lightGrey: { c: 0xc4c7ca, m: 0.15, r: 0.46, env: 1, tr: 0.06, f: 30, use: 0.1, taches: 0.2 }, // bague indicatrice
-  acierClair: { c: 0xaeb2b6, m: 0.95, r: 0.4, env: 1.5, tr: 0.08, f: 30, use: 0.3, taches: 0.3 }, // cliquets de l'overshot
-  tubeClair: { c: 0xb4b8bc, m: 0.92, r: 0.36, env: 1.45, tr: 0.09, f: 0.8, long: 1, use: 0.2, taches: 0.3 }, // tube intérieur
-  tubeNoir: { c: 0x34383d, m: 0.88, r: 0.4, env: 1.8, tr: 0.09, f: 0.8, long: 1, use: 0.45, taches: 0.3 }, // tiges, tube extérieur
+  lightGrey: { c: 0xc4c7ca, m: 0.15, r: 0.44, env: 1, tr: 0.03, f: 60, use: 0.1, taches: 0.08 }, // bague indicatrice
+  acierClair: { c: 0xb2b6ba, m: 0.95, r: 0.38, env: 1.5, tr: 0.04, f: 60, use: 0.35, taches: 0.1 }, // cliquets de l'overshot
+  tubeClair: { c: 0xb4b8bc, m: 0.92, r: 0.34, env: 1.4, tr: 0.06, f: 0.8, long: 1, use: 0.2, taches: 0.1 }, // tube intérieur
+  tubeNoir: { c: 0x34383d, m: 0.88, r: 0.4, env: 1.85, tr: 0.06, f: 0.8, long: 1, use: 0.45, taches: 0.1 }, // tiges, tube extérieur
   yellow: { c: 0xd3b01c, m: 0, r: 0.42, env: 1, tr: 0, f: 20, use: 0.2, taches: 0.2 },
   black: { c: 0x232427, m: 0.2, r: 0.5, env: 1.2, tr: 0, f: 20, use: 0.2, taches: 0.2 },
 };
@@ -121,12 +121,12 @@ vec4 gB = texture2D(uGrain, vec2(vPiece.y * 3.1 + 0.21 * pT.x, 0.33 * pT.y + 0.7
 float pTrace = (gA.r - 0.5) * 1.4 + (gA.g - 0.5) * 0.8;
 vec3 pDir = mix(mix(normalize(vAxeV), normalize(cross(vAxeV, vRadV) + vec3(1e-6)), uTraces.z), normalize(vRadV + vec3(1e-6)), pFace);
 vec3 pPente = pDir * pTrace * uTraces.x;
-float pArete = smoothstep(0.15, 0.9, vArete) * (0.75 + 0.5 * gB.g);
+float pArete = smoothstep(0.15, 0.9, vArete) * (0.75 + 0.5 * gB.g) * (1.0 - 0.6 * smoothstep(0.7, 1.8, fwidth(vArete))); // (de loin, plus fine qu'un pixel : elle s'efface au lieu de scintiller)
 diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 + 0.5 * uTraces.x * pTrace + 0.10 * uTraces.w * (gB.b - 0.5)), uUsure.rgb, clamp(uUsure.a * pArete, 0.0, 1.0));
 #include <roughnessmap_fragment>
 roughnessFactor = clamp(roughnessFactor * (1.0 + 1.1 * uTraces.x * pTrace + uTraces.w * (gB.b - 0.5) * 1.2) * mix(1.0, 0.85, uUsure.a * pArete), 0.03, 1.0);
 bool capT = uCapuchon > 0.5 && !gl_FrontFacing;
-if (capT) { diffuseColor.rgb = mix(vec3(0.42, 0.43, 0.44), diffuseColor.rgb, uHach); roughnessFactor = 0.42; pPente = vec3(0.0); }
+if (capT) { diffuseColor.rgb = mix(vec3(0.52, 0.53, 0.54), diffuseColor.rgb, uHach); roughnessFactor = 0.42; pPente = vec3(0.0); }
 if (uCadreM.w > 0.0 && !capT) {
   vec3 tN = normalize(vTrainN);
   // ciel : la matière devant la surface, de tout près à 14 mm (échelle de la carte : 1 texel ≈ 0,8 mm)
@@ -215,7 +215,7 @@ uniform float uSensT;`;
  * du catalogue (forceHachures, pasHachures : ses uniformes). couleur : celle de la surface ; ton : clarté propre à la pièce.
  */
 export function matiereTranche({ couleur, ton = 1, sens = 1, forceHachures, pasHachures, train }) {
-  const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.42 * ton, 0.43 * ton, 0.44 * ton), metalness: 0.72, roughness: 0.42, side: THREE.DoubleSide });
+  const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.56 * ton, 0.57 * ton, 0.58 * ton), metalness: 0.7, roughness: 0.4, side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uGrain: { value: texGrain() }, uHach: forceHachures, uPasHach: pasHachures, uSurfEnv: { value: 1 }, uTeinteT: { value: couleur.clone().lerp(new THREE.Color(1, 1, 1), 0.45) }, uSensT: { value: sens }, uTrainInv: train });
     sh.vertexShader = sh.vertexShader
@@ -228,7 +228,7 @@ vec4 tA = texture2D(uGrain, vec2(vLongT.x * 1.3, vLongT.y * 24.0)), tB = texture
 float tRaie = (tA.r - 0.5) + 0.6 * (tA.g - 0.5), tNu = 1.0 - uHach;
 diffuseColor.rgb *= 1.0 + tNu * (0.16 * tRaie + 0.12 * (tB.b - 0.5));
 float tBord = 1.0 - smoothstep(0.2, 0.95, vBordT);
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.81, 0.82), 0.75 * tBord * tNu);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.81, 0.82), 0.75 * tBord * tNu * (1.0 - 0.5 * smoothstep(0.6, 1.6, fwidth(vBordT))));
 #include <roughnessmap_fragment>
 roughnessFactor = clamp(roughnessFactor * (1.0 + 0.45 * tRaie + 0.5 * (tB.b - 0.5)), 0.1, 1.0);`)
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>

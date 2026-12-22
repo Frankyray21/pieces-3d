@@ -6,8 +6,9 @@ import { applyState, sectionPlane, FORCE_HACHURES, PAS_HACHURES } from '../viewe
 import { formesFines, avecFormes, trancheDe } from './tete-formes.js';
 import { creerMatieres, creerOmbrage, matiereTranche, studioTete } from './tete-matieres.js';
 
-/** Formes fines pour les pièces de la coupe du trou (matières du catalogue gardées : coupe.js leur donne les siennes). */
-export const modelesFins = (builders, qualite) => avecFormes(builders, formesFines({ fin: qualite < 0.8 ? 0.6 : 1 }));
+/** Formes fines pour les pièces de la coupe du trou (matières du catalogue gardées : coupe.js leur donne les siennes) :
+ *  plus légères que dans la vue « Tête », on les y voit de plus loin. */
+export const modelesFins = (builders, qualite) => avecFormes(builders, formesFines({ fin: qualite < 0.8 ? 0.4 : 0.6 }));
 
 /**
  * qualite : 0,55 (téléphone) ou 0,9, comme piecesCoupe. rayon : rayon du dessin (m) ; avant, apres : longueur couverte par

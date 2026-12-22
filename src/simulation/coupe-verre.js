@@ -58,8 +58,9 @@ void main() {
   vec3 n = normalize(vN), v = normalize(vV);
   float d = clamp(abs(dot(n, v)), 0.0, 1.0);
   float bord = pow(1.0 - d, ${FINESSE.toFixed(2)});
-  // arête (congé ou chanfrein) : un trait net, moins fort là où le bord apparent se voit déjà
-  float arete = smoothstep(0.35, 0.9, vArete) * (1.0 - 0.6 * bord);
+  // arête (congé ou chanfrein) : un trait net, moins fort là où le bord apparent se voit déjà ; plus fin qu'un pixel, il
+  // s'efface (sinon il se casserait en pointillés)
+  float arete = smoothstep(0.25, 0.85, vArete) * (1.0 - 0.6 * bord) * (1.0 - 0.7 * smoothstep(0.7, 1.8, fwidth(vArete)));
   // reflet étroit d'une longue lampe, en haut devant : il suit le tube d'un bout à l'autre
   float eclat = pow(max(dot(n, normalize(v + normalize(vec3(-0.15, 0.95, 0.45)))), 0.0), 220.0);
   vec3 c = mix(uTeinte, vec3(1.0), clamp(0.3 * bord + 0.35 * arete + 0.7 * min(eclat, 1.0), 0.0, 1.0));
