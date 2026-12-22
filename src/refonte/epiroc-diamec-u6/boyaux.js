@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
 import { mat as matiere } from '../../viewer/materials.js';
-import { prise, prisePosee, raccord as monter, corde, gaine } from '../_commun/raccords.js';
+import { prise, prisePosee, raccord as monter, corde } from '../_commun/raccords.js';
 
 export { prise, prisePosee, monter };
 const V = (p) => (p.isVector3 ? p.clone() : new THREE.Vector3(...p));
@@ -58,6 +58,23 @@ export function trace(a1, b1, r, { via = [], libres = [] } = {}) {
   ajouter(portee(X, b1, r, libres[via.length] || {}));
   return out;
 }
+/** Courbe lue à des abscisses choisies (parts de la longueur) : TubeGeometry y pose ses anneaux. */
+class Reperee extends THREE.Curve {
+  constructor(c, u) { super(); this.c = c; this.u = u; }
+  getPointAt(t, o) { return this.c.getPointAt(this.u[Math.round(t * (this.u.length - 1))], o); }
+  getTangentAt(t, o) { return this.c.getTangentAt(this.u[Math.round(t * (this.u.length - 1))], o); }
+}
+/** Gaine du boyau : anneaux serrés dans les courbes (7 degrés), espacés dans les parties droites (long boyau sans facettes). */
+export function gaine(points, r, mat = 'hose', { radial = r > 0.0125 ? 12 : r > 0.0065 ? 10 : 8 } = {}) {
+  const c = new THREE.CatmullRomCurve3(points.map(V), false, 'centripetal'), L = c.getLength(), n = Math.max(24, Math.round(L / Math.max(0.004, r * 0.7)));
+  c.arcLengthDivisions = Math.min(6000, n * 3); c.updateArcLengths();
+  const u = [0], a = new THREE.Vector3(), b = new THREE.Vector3(); c.getTangentAt(0, a);
+  for (let i = 1; i < n; i++) { c.getTangentAt(i / n, b); if (a.dot(b) < 0.9926 || ((i + 1) / n - u.at(-1)) * L > 9 * r) { u.push(i / n); a.copy(b); } }
+  u.push(1);
+  const geo = new THREE.TubeGeometry(new Reperee(c, u), u.length - 1, r, radial, false), m = new THREE.Mesh(geo, typeof mat === 'string' ? matiere(mat) : mat);
+  geo.userData.edgeAngle = 70; m.userData.noEdges = true;
+  return m;
+}
 const nommer = (m, c) => { if (c) Object.assign(m.userData, { circuit: c[0], circuitLabel: c[1], circuitFrom: c[2], circuitTo: c[3] }); return m; };
 /** Boyau complet : raccords aux deux prises, portées libres et tronçons tenus entre les deux. */
 export function flexible(A, B, r, { versA = null, versB = null, raccordA = {}, raccordB = {}, circuit = null, radial, mat = 'hose', ...o } = {}) {
@@ -107,10 +124,7 @@ export function presseEtoupe(q, r, mat = 'plastic') {
 }
 /** Câble électrique entre deux presse-étoupes, ou deux bouts { p, d } déjà montés (A.objet absent). */
 export function filer(A, B, r, { mat = 'rubber', circuit = null, radial = 8, ...o } = {}) {
-  const g = new THREE.Group(), c = new THREE.CatmullRomCurve3(trace(A, B, r, o), false, 'centripetal');
-  const geo = new THREE.TubeGeometry(c, Math.max(12, Math.min(480, Math.round(c.getLength() / Math.max(0.011, r * 2)))), r, radial, false), m = new THREE.Mesh(geo, matiere(mat));
-  geo.userData.edgeAngle = 70; m.userData.noEdges = true;
-  g.add(nommer(m, circuit));
+  const g = new THREE.Group(); g.add(nommer(gaine(trace(A, B, r, o), r, mat, { radial }), circuit));
   for (const e of [A, B]) if (e.objet) g.add(e.objet);
   return g;
 }
@@ -133,7 +147,7 @@ function ecarter(q, R, jeu, tours, tirer = 0) {
 /**
  * axe : ligne centrale { p[] } dense, du plan de départ au plan d'arrivée ; brins : [{ a, b, r }] où a, b sont les bouts
  * { p, d } de chaque boyau (déjà dans la douille ou sur leur guide) ; t0, t1 : part de la longueur où la gaine commence et
- * finit. Rend { lignes : points de chaque brin, R : rayon de la gaine, coeur : axe de la partie gainée }.
+ * finit. Rend { lignes : points de chaque brin, R : rayon de la gaine, coeur : axe de la partie gainée, fin : rang du point où elle finit }.
  */
 export function toron(axe, brins, { t0 = 0.22, t1 = 0.8, jeu = 0.0012 } = {}) {
   const P = axe.map(V), n = P.length - 1, T = P.map((p, i) => P[Math.min(n, i + 1)].clone().sub(P[Math.max(0, i - 1)]).normalize());
@@ -159,14 +173,14 @@ export function toron(axe, brins, { t0 = 0.22, t1 = 0.8, jeu = 0.0012 } = {}) {
     Q.push(M.map((p, k) => { const m = { x: p.x * c - p.y * s, y: p.x * s + p.y * c }; return { x: m.x + (A[k].x - m.x) * wa + (B[k].x - m.x) * wb, y: m.y + (A[k].y - m.y) * wa + (B[k].y - m.y) * wb }; }));
   }
   // éventails des deux bouts : tour à tour on écarte ce qui se touche et on adoucit le long du boyau
-  for (let j = 0; j < 40; j++) {
+  for (let j = 0; j < 36; j++) {
     for (let i = 1; i < n; i++) ecarter(Q[i], R, jeu, 3);
-    if (j < 39) for (let k = 0; k < brins.length; k++) for (let i = 1; i < n; i++) for (const e of ['x', 'y']) Q[i][k][e] += ((Q[i - 1][k][e] + Q[i + 1][k][e]) / 2 - Q[i][k][e]) * 0.5;
+    for (let e = j < 35 ? 5 : 2; e > 0; e--) for (let k = 0; k < brins.length; k++) for (let i = 1; i < n; i++) for (const x of ['x', 'y']) Q[i][k][x] += ((Q[i - 1][k][x] + Q[i + 1][k][x]) / 2 - Q[i][k][x]) * 0.6;
   }
   const lignes = brins.map((b, k) => Q.map((o, i) => P[i].clone().addScaledVector(U[i], o[k].x).addScaledVector(W[i], o[k].y)));
   lignes.forEach((l, k) => { l[0].copy(V(brins[k].a.p)); l[n].copy(V(brins[k].b.p)); });
   const i0 = cum.findIndex((c) => c / cum[n] >= t0), i1 = cum.findIndex((c) => c / cum[n] >= t1);
-  return { lignes, R: Math.max(...M.map((p, i) => Math.hypot(p.x, p.y) + R[i])) + 0.0015, coeur: P.slice(i0 + 2, i1 - 3) };
+  return { lignes, R: Math.max(...M.map((p, i) => Math.hypot(p.x, p.y) + R[i])) + 0.0015, coeur: P.slice(i0 + 2, i1 - 3), fin: i1 };
 }
 /**
  * Boyaux de même parcours, côte à côte sans se croiser : une portée commune au centre (libre : réglages de portee), chacun à

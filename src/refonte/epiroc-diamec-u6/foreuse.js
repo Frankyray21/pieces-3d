@@ -3,8 +3,7 @@
 import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
 import { M, V3, fondre, arrondi, toleXY, toleZY, oblong, rect, vis, tubeRectX, tubeRectZ, verin, chaine, texte } from './base.js';
-import { prise, prisePosee, monter, flexible, presseEtoupe, filer, portee, toron, nappe, gaineSpiralee, semis } from './boyaux.js';
-import { gaine } from '../_commun/raccords.js';
+import { prise, prisePosee, monter, flexible, presseEtoupe, filer, portee, toron, nappe, gaineSpiralee, semis, gaine } from './boyaux.js';
 
 const { at, group, box, cyl } = S;
 const J = M.jaune, G = M.gris;
@@ -457,7 +456,7 @@ function circuits(pose, R, src) {
   // brides du boyau du porte-tige dans les goussets du bac
   for (const x of [0.5, 1.02, 1.55]) bac.add(S.ring(0.0125, 0.0092, 0.016, 'plastic', { axis: 'x', seg: 18, pos: [x, -0.4, -0.2195] }));
   // brides du vérin d'avance sous la poutre
-  for (const x of [2.47, 2.66]) bac.add(box(0.028, 0.007, 0.085, 'plastic', { r: 0.002, pos: [x, -0.4885, -0.089] }), vis([[x, -0.492, -0.089]], 0.009, '-y'));
+  for (const x of [2.51, 2.67]) bac.add(box(0.028, 0.007, 0.085, 'plastic', { r: 0.002, pos: [x, -0.4885, -0.089] }), vis([[x, -0.492, -0.089]], 0.009, '-y'));
   bac.applyMatrix4(R.glissiere); g.add(fondre(bac));
 
   // voies tenues de chaque boyau, du bord roulé du guide au bout mobile de la chaîne
@@ -498,9 +497,9 @@ function circuits(pose, R, src) {
     l.forEach((pts, i) => g.add(gaine(prolonge ? [...pts, ...prolonge(i)] : pts, ra), dep[i].objet));
   };
   const fonds = AVANCE.map((q) => monter(prisePosee(q, R.glissiere), ra, { vers: vd([0, -0.72, -0.69]) })); fonds.forEach((f) => g.add(f.objet));
-  const sous = [-0.103, -0.075].map((zz) => [[2.42, -0.472], [2.5, -0.472], [2.6, -0.473], [2.7, -0.4775], [2.78, -0.486], [2.845, -0.4905]].map(([x, y]) => gl([x, y, zz])));
+  const sous = [-0.103, -0.075].map((zz) => [[2.47, -0.472], [2.53, -0.472], [2.62, -0.473], [2.7, -0.4775], [2.78, -0.486], [2.845, -0.4905]].map(([x, y]) => gl([x, y, zz])));
   deuxBoyaux(CAPOT.avance.map((q) => monter(q, ra)), sous.map((l) => ({ p: l[0], d: vd([-1, 0, 0]) })), (i) => [...sous[i].slice(1), ...portee({ p: sous[i][5], d: vd([1, 0, 0]) }, fonds[i], ra, { k: i ? 0.42 : 0.56 }).slice(1)],
-    { par: plat ? [[0.12, 0.588, -0.395], [0.22, 0.555, -0.394], [0.32, 0.51, -0.385], [0.41, 0.49, -0.36], [0.465, 0.52, -0.32], [0.48, 0.59, -0.27], [0.47, 0.68, -0.215], [0.452, 0.77, -0.165], [0.45, 0.85, -0.125], [0.464, 0.912, -0.101]]
+    { par: plat ? [[0.12, 0.588, -0.395], [0.22, 0.555, -0.394], [0.32, 0.51, -0.385], [0.41, 0.49, -0.36], [0.465, 0.52, -0.32], [0.48, 0.59, -0.27], [0.47, 0.68, -0.215], [0.458, 0.77, -0.165], [0.456, 0.845, -0.128], [0.474, 0.908, -0.102]]
       : [[0.12, 0.598, -0.394], [0.2, 0.625, -0.388], [0.262, 0.69, -0.372], [0.285, 0.79, -0.35], [0.27, 0.95, -0.32], [0.215, 1.15, -0.285], [0.13, 1.36, -0.24], [0.02, 1.57, -0.195], [-0.09, 1.75, -0.155], [-0.17, 1.9, -0.12], [-0.19, 2.0, -0.1], [-0.173, 2.075, -0.091]] });
   // palan : pression et retour, derrière le tambour
   const mp = PALAN.map((q) => monter(prisePosee(q, R.bras), ra, { vers: V3([1, 0, 0]).transformDirection(R.bras) })); mp.forEach((f) => g.add(f.objet));
@@ -559,7 +558,7 @@ export function liaisonRHS(R, anc) {
   const g = new THREE.Group(), tenu = [[0.4512, 0.2215], [0.4375, 0.207], [0.465, 0.207]].map(([x, y]) => [-0.2, -0.05, 0.1, 0.24].map((z) => V3([x, y, z]))), rs = [0.0075, 0.0125, 0.0125];
   const dep = [presseEtoupe(CAPOT.cableRHS, rs[0]), monter(CAPOT.RHP1, rs[1]), monter(CAPOT.RHT1, rs[2])], arr = [prisePosee(anc.cable, R.glissiere), ...anc.arrivee.map((q, i) => monter(prisePosee(q, R.glissiere), rs[1 + i], { adapt: false }))];
   const l1 = nappe(dep.map((a, i) => ({ a, b: { p: tenu[i][0], d: V3([0, 0, -1]) }, r: rs[i] })), { libre: { k: 0.42 }, jeu: 0.001 });
-  const l2 = nappe(arr.map((b, i) => ({ a: { p: tenu[i][3], d: V3([0, 0, 1]) }, b, r: rs[i] })), { jeu: 0.001, libre: { mou: R.plat ? 1.03 : 1.04, courbe: 7, sol: 0.205, via: R.plat ? [] : [[0.45, 0.5, 0.45], [0.36, 0.95, 0.5], [0.12, 1.32, 0.5]] } });
+  const l2 = nappe(arr.map((b, i) => ({ a: { p: tenu[i][3], d: V3([0, 0, 1]) }, b, r: rs[i] })), { jeu: 0.001, libre: { mou: R.plat ? 1.03 : 1.04, courbe: 7, sol: 0.213, via: R.plat ? [] : [[0.45, 0.5, 0.45], [0.36, 0.95, 0.5], [0.12, 1.32, 0.5]] } });
   l1.forEach((l, i) => { g.add(gaine([...l, ...tenu[i].slice(1, 3), ...l2[i]], rs[i], i ? 'hose' : 'rubber'), dep[i].objet); if (arr[i].objet) g.add(arr[i].objet); });
   for (const z of [-0.17, 0.21]) g.add(box(0.1, 0.008, 0.028, 'zinc', { r: 0.002, pos: [0.437, 0.2335, z] }), box(0.008, 0.042, 0.028, 'zinc', { r: 0.002, pos: [0.391, 0.2165, z] }), vis([[0.375, 0.199, z]], 0.012, 'y'), box(0.036, 0.005, 0.028, 'zinc', { r: 0.001, pos: [0.373, 0.1965, z] }));
   return fondre(g);

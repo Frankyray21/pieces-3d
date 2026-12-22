@@ -4,8 +4,7 @@ import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
 import { M, V3, fondre } from './base.js';
 import { liaisonRHS, CAPOT } from './foreuse.js';
-import { monter, presseEtoupe, filer, portee, pont, toron, gaineSpiralee, semis } from './boyaux.js';
-import { gaine } from '../_commun/raccords.js';
+import { monter, presseEtoupe, filer, portee, pont, toron, gaineSpiralee, semis, gaine } from './boyaux.js';
 
 const PU = [1.72, 0, -1.72], TB = [1.55, 0, 1.75], BM = [-1.6, 0, 1.45];
 
@@ -29,11 +28,14 @@ export default function P01(api) {
   const dC = V3([0, -0.6, -0.8]), brins = [['LS', 0.007, 'LS'], ['P1', 0.019, 'P1'], ['T', 0.019, 'T'], ['eau', 0.0125, 'eau1']].map(([c, r, k]) => ({ r, a: monter(CAPOT[c], r, { vers: dC }), b: monter(P[k], r, { adapt: false }) }));
   const pe = presseEtoupe(CAPOT.cablePU, 0.01), ca = { p: V3([0.104, 0.342, -0.64]), d: dC };
   brins.push({ r: 0.01, a: ca, b: P.cable });
-  const axe = portee({ p: [0.075, 0.4164, -0.6948], d: dC }, { p: [0.77, 0.4, -1.46], d: [-1, 0, 0] }, 0.024, { courbe: 9, mou: 1.02, sol: 0.024, via: [[0.13, 0.16, -0.88], [0.18, 0.055, -1.06], [0.3, 0.05, -1.27], [0.46, 0.1, -1.4], [0.62, 0.3, -1.455]] });
-  const T = toron(semis(axe, 0.024), brins, { t0: 0.2, t1: 0.72 });
+  const axe = portee({ p: [0.075, 0.4164, -0.6948], d: dC }, { p: [0.77, 0.385, -1.46], d: [-1, 0, 0] }, 0.024, { courbe: 9, mou: 1.02, sol: 0.024, via: [[0.13, 0.16, -0.88], [0.18, 0.055, -1.06], [0.3, 0.05, -1.27], [0.46, 0.105, -1.4], [0.61, 0.27, -1.455]] });
+  const T = toron(semis(axe, 0.024), brins, { t0: 0.2, t1: 0.66 });
   g.add(gaineSpiralee(T.coeur, T.R, M.gaine, { pas: 0.04 }));
+  // le câble quitte le paquet au bout de la gaine et file droit à son presse-étoupe
+  const lc = T.lignes[4], k = T.fin, sortie = { p: lc[k], d: lc[k].clone().sub(lc[k - 2]).normalize() };
+  T.lignes[4] = [...pont(pe, { p: ca.p, d: dC.clone().negate() }, 0.02, 0.45), ...lc.slice(1, k), ...pont(sortie, P.cable, 0.02, 0.42)];
   brins.forEach((q, i) => {
-    g.add(gaine(i < 4 ? T.lignes[i] : [...pont(pe, { p: ca.p, d: dC.clone().negate() }, 0.02, 0.45), ...T.lignes[i].slice(1)], q.r, i < 4 ? 'hose' : 'rubber'));
+    g.add(gaine(T.lignes[i], q.r, i < 4 ? 'hose' : 'rubber'));
     if (q.a.objet) g.add(q.a.objet); if (q.b.objet) g.add(q.b.objet);
   });
   g.add(pe.objet);

@@ -1,8 +1,7 @@
 // P03 : manipulateur de tiges RHS, dans le repère de la glissière (s = X depuis le flasque avant, axe du forage à Y = Z = 0).
 import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
-import { prise, prisePosee, monter, male, presseEtoupe, flexible, filer, nappe, tubeRigide } from './boyaux.js';
-import { gaine } from '../_commun/raccords.js';
+import { prise, prisePosee, monter, male, presseEtoupe, flexible, filer, nappe, tubeRigide, gaine } from './boyaux.js';
 import { M, V3, fondre, arrondi, toleXY, toleZY, oblong, rect, vis, tubeRectX, plaqueMain, plaqueLevage, traits, texte } from './base.js';
 
 const { at, group, box, cyl } = S;
