@@ -847,9 +847,10 @@ function monter(app, id, options, relancer) {
     if (coupe?.ouvert && coupe.grande && !opts.includes('grande')) opts.push('grande');
     if (coupe?.ouvert && coupe.vueTete && !coupe.enSequence && !opts.includes('tete')) opts.push('tete');
     // vue « Couronne » : l'état du moment remplace celui du lien d'origine
-    for (const o of ['couronne', 'ouverte', 'face', 'sanscarotte']) { const i = opts.indexOf(o); if (i >= 0) opts.splice(i, 1); }
+    for (const o of ['couronne', 'ouverte', 'face', 'sanscarotte', 'aveccarotte']) { const i = opts.indexOf(o); if (i >= 0) opts.splice(i, 1); }
     if (coupe?.ouvert && coupe.vueCouronne) opts.push('couronne', ...(coupe.couronneOuverte ? ['ouverte'] : coupe.couronneDeFace ? ['face'] : []));
-    if (coupe?.ouvert && !coupe.avecCarotte) opts.push('sanscarotte');
+    if (coupe?.ouvert && !coupe.avecCarotte && !coupe.vueCouronne) opts.push('sanscarotte'); // (la vue « Couronne » l'enlève d'elle-même)
+    if (coupe?.ouvert && coupe.avecCarotte && coupe.vueCouronne) opts.push('aveccarotte');
     if (coupe?.ouvert && coupe.enSequence) opts.push(coupe.chapitreEnCours > 1 ? `chap${coupe.chapitreEnCours}` : 'sequence');
     if (m.fond && profDepart !== PROF_DEFAUT && !opts.some((o) => /^prof\d+$/.test(o))) opts.push(`prof${profDepart}`);
     const url = new URL(location.href);
@@ -940,7 +941,7 @@ function monter(app, id, options, relancer) {
     if (options.includes('tete') && !oSeq) coupe.tete(true);
     if (oSeq) coupe.sequence(true, oChap ? Number(oChap[1]) - 1 : 0);
     if (options.includes('couronne') && !oSeq) { coupe.couronne(true); if (options.includes('ouverte') || options.includes('face')) coupe.cadrerCouronne(options.includes('face') ? 'face' : 'ouverte'); }
-    if (options.includes('sanscarotte')) coupe.carotte(false);
+    if (options.includes('sanscarotte') || options.includes('aveccarotte')) coupe.carotte(options.includes('aveccarotte'));
     majDefile();
   }
   // adresse …#stm-1500+etape3 : ouvre directement l'étape 3 ; …+demo : lance le mode démo

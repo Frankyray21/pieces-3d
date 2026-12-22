@@ -564,16 +564,16 @@ const capShader = (dir) => `#include <dithering_fragment>
     float hatch = step(0.72, fract((gl_FragCoord.x ${dir > 0 ? '+' : '-'} gl_FragCoord.y) * 0.12 / uPasHachures)) * uForceHachures;
     vec3 cap = mix(diffuseColor.rgb, vec3(1.0), mix(0.22, 0.45, uForceHachures));
     vec4 capColor = vec4(mix(cap, cap * 0.4, hatch), 1.0);
-    if (uForceHachures < 0.5) {
-      // acier : la peinture et l'oxyde noir ne sont qu'en surface, la tranche est à nu ; laiton, caoutchouc : leur couleur
-      vec3 rCap = transpose(mat3(viewMatrix)) * -vViewPosition;
-      vec2 qCap = cameraPosition.xy + rCap.xy * (-cameraPosition.z / (abs(rCap.z) > 1e-6 ? rCap.z : -1e-6)) - vOrigCap;
-      #ifdef STANDARD
+    #ifdef STANDARD // (vViewPosition n'existe pas dans une matière simple, MeshBasicMaterial)
+      if (uForceHachures < 0.5) {
+        // acier : la peinture et l'oxyde noir ne sont qu'en surface, la tranche est à nu ; laiton, caoutchouc : leur couleur
+        vec3 rCap = transpose(mat3(viewMatrix)) * -vViewPosition;
+        vec2 qCap = cameraPosition.xy + rCap.xy * (-cameraPosition.z / (abs(rCap.z) > 1e-6 ? rCap.z : -1e-6)) - vOrigCap;
         float hautC = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), basC = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
         capColor.rgb = mix(capColor.rgb, vec3(0.40, 0.41, 0.42), step(0.25, metalnessFactor) * step(hautC - basC, 0.25 * hautC + 0.01));
-      #endif
-      capColor.rgb *= usineAcier(qCap, 0.00035);
-    }
+        capColor.rgb *= usineAcier(qCap, 0.00035);
+      }
+    #endif
     #if defined( TONE_MAPPING )
       capColor.rgb = toneMapping(capColor.rgb);
     #endif

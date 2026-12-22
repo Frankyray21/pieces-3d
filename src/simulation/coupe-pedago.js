@@ -34,7 +34,7 @@ const IDEES = {
   'L\'écart du tube intérieur (inner tube gap)': ['Un petit écart laisse sortir l\'eau au fond', 'Trop petit : la couronne chauffe. Trop grand : la carotte est lavée.'],
   'Les verrous tiennent le tube en place': ['Verrous ouverts : le tube ne peut pas remonter', 'Sinon la carotte repousserait le tube dans les tiges.'],
   'L\'épaulement porte sur la bague d\'appui': ['L\'épaulement repose sur la bague d\'appui', 'La bague arrête le tube à la bonne hauteur.'],
-  'Tube plein : la soupape ferme, la pression monte': ['Tube plein : la pression monte, on arrête', 'La carotte pousse ; les soupapes gonflent et freinent l\'eau.'],
+  'Tube plein : les soupapes ferment, la pression monte': ['Tube plein : la pression monte, on arrête', 'La carotte pousse ; les soupapes gonflent et freinent l\'eau.'],
   'Fin de passe : on lève les tiges': ['Rotation arrêtée, on lève un peu les tiges', 'La carotte retient le tube ; l\'écart se ferme.'],
   'L\'arrache-carotte casse la carotte': ['L\'arrache-carotte serre, les tiges tirent, ça casse', 'La force passe par la couronne, pas par la tête.'],
   'L\'overshot descend dans les tiges': ['L\'overshot va chercher le tube plein', 'Seul le tube intérieur remonte ; les tiges restent.'],
@@ -377,10 +377,13 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     const { A, max } = S.fleches;
     if (a < 0.02 || S.nF >= max) return;
     if (r0 === r1) { // le long de l'axe : entière dans la vue, la pointe à sa place si possible
-      const s = Math.sign(x1 - x0), lg = Math.abs(x1 - x0);
+      const s = Math.sign(x1 - x0), lg = Math.abs(x1 - x0), aGauche = Math.min(x0, x1) < xMin;
       x1 = Math.max(xMin, Math.min(xMax, x1));
       x0 = Math.max(xMin, Math.min(xMax, x0));
-      if ((x1 - x0) * s < 0.6 * lg) { x0 = s > 0 ? xMin : xMax; x1 = x0 + 0.6 * lg * s; }
+      if ((x1 - x0) * s < 0.6 * lg) { // coupée : elle se colle au bord le plus proche de sa vraie place
+        const a = aGauche ? xMin : xMax - 0.6 * lg, b = a + 0.6 * lg;
+        x0 = s > 0 ? a : b; x1 = s > 0 ? b : a;
+      }
     }
     const uy = fixe ? tour.haut * Math.cos(tour.a) : _u.y, uz = fixe ? Math.sin(tour.a) : _u.z, i = S.nF++;
     if (a > 0.5 && libre) placer(x0, cote * r0 * uy, cote * r0 * uz, x1, cote * r1 * uy, cote * r1 * uz);

@@ -211,7 +211,7 @@ function fendu(rO, rI, ya, yb, fenetres, { seg = 64, ch = 0.0004 } = {}) {
   const pos = [], nor = [], are = [];
   const pt = (r, t, y) => [r * Math.sin(t), y, r * Math.cos(t)];
   const quad = (p, n, a, sens) => { // p : 4 points ; n : normales (ou null : à plat) ; sens : direction voulue
-    const u = [p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]], v = [p[3][0] - p[0][0], p[3][1] - p[0][1], p[3][2] - p[0][2]], w = [p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]];
+    const w = [p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]];
     const dg = [w[0] - 0, w[1], w[2]], e = [p[3][0] - p[1][0], p[3][1] - p[1][1], p[3][2] - p[1][2]];
     let c3 = [dg[1] * e[2] - dg[2] * e[1], dg[2] * e[0] - dg[0] * e[2], dg[0] * e[1] - dg[1] * e[0]];
     const l = Math.hypot(...c3) || 1;

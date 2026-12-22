@@ -29,4 +29,7 @@
 .sm-coupe-prof span.carotte::after { background: #e3cdbd; }
 .sm-coupe.vue-tete .sm-accelere { top: calc(48px * var(--ech, 1)); } /* sous le bouton « Tête entière » */
 /* téléphone : sous l'idée clé, qui prend toute la largeur (--idee : sa hauteur) */
-@container coupe (max-width: 760px) { .sm-accelere { right: auto; left: 6px; top: calc(var(--idee, 0px) + 12px); } }
+@container coupe (max-width: 760px) {
+  .sm-coupe .sm-accelere, .sm-coupe.avec-idee .sm-coupe-ralenti { right: auto; left: 6px; top: calc(var(--idee, 0px) + 12px); }
+  .sm-coupe.avec-idee .sm-coupe-entiere { top: calc(var(--idee, 0px) + 8px); } /* (il passait sous l'idée clé) */
+}

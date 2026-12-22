@@ -145,7 +145,7 @@ const CAROTTIER = {
     bonne: 0,
     pourquoi: 'Avec un petit écart, l\'eau ne lave pas la carotte avant qu\'elle entre dans le tube.',
   },
-  // source : vue « Tête », tube plein ; Séquence, chapitre « Tube plein : la soupape ferme, la pression monte » (Fordia 1:03)
+  // source : vue « Tête », tube plein ; Séquence, chapitre « Tube plein : les soupapes ferment, la pression monte » (Fordia 1:03)
   plein: {
     q: 'En fin de passe, la pression d\'eau monte au manomètre. Que veut dire ce signal\u00a0?',
     choix: ['Le tube est plein : on arrête la passe', 'L\'eau est coupée : on ouvre la vanne', 'La couronne glisse : on tourne plus vite'],
