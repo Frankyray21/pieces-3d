@@ -1132,11 +1132,10 @@ async function demarrer() {
     camera.position.lerp(_oeil, k); controls.target.lerp(_vise, k);
     camera.lookAt(controls.target);
   }
-  /** Déplacement, mouvement commandé, rotation ou percussion en cours. Simulation figée (pause de la démonstration) : rien ne
-   *  fonctionne. */
+  /** Déplacement, mouvement commandé, rotation ou percussion en cours. */
   function foreuseEnMarche() {
     const s = eris.s, TE = train.E, manettes = !!(s.L.x || s.L.y || s.R.x || s.R.y);
-    return !pauses.size && s.power && !s.estop && (Math.abs(pilote.etat.mouvement) > 0.005 || Math.abs(TE.rpm) > 0.5 || !!TE.percussion || (bougeDernier && manettes));
+    return s.power && !s.estop && (Math.abs(pilote.etat.mouvement) > 0.005 || Math.abs(TE.rpm) > 0.5 || !!TE.percussion || (bougeDernier && manettes));
   }
   /** Zone de danger (manuel p. 39 : personne dans la zone de l'engin en fonctionnement ; le manuel ne donne pas de
    *  distance, limites de formation du simulateur) : à moins de 1,5 m de la machine, ou de 2,6 m de l'axe de forage,
@@ -1145,7 +1144,8 @@ async function demarrer() {
     const q = marcheur.position(), a = axeMonde();
     const dans = marcheur.distanceMachine(q.x, q.z) < 1.5
       || (Math.abs(rig.get('tilt')) < 20 * DEG && Math.hypot(q.x - a.x, q.z - a.z) < 2.6);
-    const danger = dans && foreuseEnMarche();
+    // simulation figée (pause de la démonstration) : rien ne fonctionne
+    const danger = dans && !pauses.size && foreuseEnMarche();
     marcheur.majZone(danger ? 'danger' : dans ? 'zone' : 'sure');
     if (danger && !dangerPrec) {
       toast(`⚠ ${t('marche_alerte')}`, 'danger');
