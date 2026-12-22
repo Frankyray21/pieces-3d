@@ -1,7 +1,7 @@
 // Cubex MRI 5200, unité MRI 2500 : pose des boyaux de boyaux-liste.js sur les points de boyaux-cordes.js. Raccords de la
 // bibliothèque commune ; gaine légère (9 à 12 facettes, un anneau tous les deux rayons) et bande verte du fabricant sur les
 // boyaux noirs, comme sur les photos (boyau-reel.js) ; spirale de protection en plastique noir près d'un bout d'un long boyau sur
-// trois, demandée par François. Trois autres bouts, pour ce qui n'est pas un boyau haute pression :
+// trois (docs/unites/cubex5200-2500.md). Trois autres bouts, pour ce qui n'est pas un boyau haute pression :
 //   cable    presse-étoupe (corps six-pans, chapeau bombé, manchon de caoutchouc) ;
 //   colliers boyau d'aspiration enfilé sur le tube de l'adaptateur et serré par deux colliers à boulon (photo des pompes).
 import * as THREE from 'three';
