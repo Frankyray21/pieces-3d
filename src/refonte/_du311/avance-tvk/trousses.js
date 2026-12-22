@@ -34,7 +34,7 @@ const trousse = (kit) => (api, { ensemble: e = false, seul = false, cloison = tr
     }
     if (kit === 'P060') api.add(poser(api, 'P160', POS160, null, { ensemble: true, accouple: true }));
   }
-  if (!seul && kit === 'P088') api.add(poser(api, 'P162', POS162, [0, Math.PI / 2, 0], { ensemble: true, accouple: true }));
+  if (!seul && kit === 'P088') api.add(poser(api, 'P162', POS162, null, { ensemble: true, accouple: true }));
   if (cloison && kit === 'P088') api.add(cloisonContexte(e));
   if (cloison && kit === 'P090') { api.add(jointsContexte(e)); if (!seul) api.add(cloisonContexte(e)); }
   const d = ECART[kit];

@@ -28,7 +28,7 @@ export function P032(api, opts = {}) {
     if (Object.keys(PRISES).length) api.part(ref, poser(api, k, [0, 0, 0], null, { ensemble: e, seul: true, cloison: cl }), d);
   if (Object.keys(PRISES).length) poserTrousse('P032', (ref, ob) => api.part(ref, ob, { 45: [1.2, 1.2, 0.5], 46: [-0.6, -0.4, 1], 47: [0.6, 0.6, 1.2] }[ref]), e);
   api.part('40', poser(api, 'P160', POS160, null, { ...o, accouple: true }), [-0.3, 0, 1]);
-  api.part('41', poser(api, 'P162', POS162, [0, Math.PI / 2, 0], { ...o, accouple: true }), [-0.9, 0.2, -0.3]);
+  api.part('41', poser(api, 'P162', POS162, null, { ...o, accouple: true }), [-0.9, 0.2, -0.3]);
   // câbles de sécurité entre les plaques anti-fouet des boyaux d'air
   if (c1.every((q) => q[0])) c1.forEach(([a, b, k], i) => api.part('1', cableSurete(a, b, e, k), [0.4, 0.8, 0.8], { noLabel: i > 0 }));
   const pr = Object.fromEntries(['P042.MA1', 'P042.MA2', 'P042.VA1', 'P042.VA2', 'P154.cable', 'P040.capteur', 'P092.sortieDebris', 'P138.CAPTEUR_D', 'P138.CAPTEUR_G'].filter((k) => PRISES[k]).map((k) => [k.replace('.', '_'), PRISES[k]]));

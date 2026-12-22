@@ -17,7 +17,7 @@ export const PLACES = [
   ['7', 'P044', [0, 0.062, 0]],
   ['2', 'P036', [0, 0.062, 0]],
   ['3', 'P040', [0, 0, 0], null, { yAimant: 2.5 }],
-  ['5', 'P042', [-0.655, 1.07, -0.2126], [0, 0, PI / 2]],
+  ['5', 'P042', [-0.655, 1.07, -0.2126], [0, 0, -PI / 2]],
   ['9', 'P046', [-0.2177, 2.70, 0.045], null, { sansFourche: true }],
   ['10', 'P048', bloc48, rot(-gA)],
   ['11', 'P050', [-0.51, 0.062 - 0.309, -0.545]],
@@ -38,7 +38,7 @@ export const PLACES = [
   ...[['P118', 0], ['P122', 1], ['P120', 2]].map(([f, i]) => [{ P118: '23', P120: '24', P122: '25' }[f], f, [XM, YSD[i], ZS], null, { sansVis: i < 2 }]),
 ];
 export const POS160 = [-0.66, 0.71, 0.665]; // raccords rapides de 1/4 po, en ligne sur les deux boyaux du déflecteur (détail A de P060)
-export const POS162 = [-0.98, 1.5325, -0.54]; // raccords rapides de 3/8 po, sur les deux conduites de pression du centreur, vissés sur les unions de P064
+export const POS162 = [-0.804, 1.1625, -0.345]; // raccords rapides de 3/8 po, sur les unions PA et PB du centreur, derrière le clapet P042 (P064)
 /** Prises de toutes les feuilles posées : { feuille: { nom: prise } } ; stingers : P164D, P164G. Construites une seule fois (mode ensemble). */
 let memo = null;
 export function prisesMat(api, bati = null) {
@@ -53,6 +53,6 @@ export function prisesMat(api, bati = null) {
   }
   out.P138.haut = { p: out.P138.AIR.p.clone().set(0, TETE.y + 0.435, 0), d: out.P138.AIR.d.clone().set(0, 1, 0) }; // bout du petit tube de l'émerillon
   out.P160 = prisesDe(poser(api, 'P160', POS160, null, { ensemble: true, accouple: true }));
-  out.P162 = prisesDe(poser(api, 'P162', POS162, rot(PI / 2), { ensemble: true, accouple: true }));
+  out.P162 = prisesDe(poser(api, 'P162', POS162, null, { ensemble: true, accouple: true }));
   return (memo = out);
 }

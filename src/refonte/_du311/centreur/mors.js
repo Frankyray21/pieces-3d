@@ -142,7 +142,7 @@ export function raccordsMors(p, ref, vm, vc, ecl = 0.06) {
     const a = jic(v.fond, [0, -1, 0], { sort: [0, 0, s] }), b = jic(v.tige, [0, -1, 0]); coudes.push(a.o); droits.push(b.o); q[`mors${n}fond`] = a.q; q[`mors${n}tige`] = b.q;
   }
   for (const [n, v, s] of [['Av', vc[1], 1], ['Ar', vc[0], -1]]) {
-    const a = jic(v.fond, [-s, 0, 0], { sort: s > 0 ? [0, 0, -1] : [0, 1, 0] }), b = jic(v.tige, [-s, 0, 0], { sort: s > 0 ? [0, 0, 1] : [0, 1, 0] });
+    const a = jic(v.fond, [-s, 0, 0], { sort: [0, 1, 0] }), b = jic(v.tige, [-s, 0, 0], { sort: [0, 1, 0] });
     coudes.push(a.o, b.o); q[`cales${n}fond`] = a.q; q[`cales${n}tige`] = b.q;
   }
   p.n(ref.coude, coudes, (i) => (i < 2 ? [0, -ecl, 0] : [0, ecl, 0])); p.n(ref.droit, droits, [0, -ecl, 0]);
