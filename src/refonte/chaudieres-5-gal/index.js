@@ -19,23 +19,84 @@ const DEMI = (COUVERCLE.d + 32) / 2;     // les anses ne touchent pas le seau vo
 
 // ------------------------------------------------------------------ matières
 
-/** Blanc jauni et sali par le service (photo) : plus dense au pied et sous les colliers. fort : chaudière coupée, brunie partout. */
-const salete = (nom, graine, fort = 0) => toile(`seau-${nom}`, 2048, 1024, (g, L, H) => {
-  g.fillStyle = '#f7f5ee'; g.fillRect(0, 0, L, H);
-  const pied = (v) => 1 - lisse(0.02, 0.34, v);
-  voile(g, L, H, [218, 206, 174], (u, v, n) => (0.4 + 0.35 * fort) * lisse(0.3, 0.75, n), { graine, p: 5, q: 3 });
-  voile(g, L, H, [158, 134, 100], (u, v, n) => Math.max(0, 0.34 + 0.42 * fort) * lisse(0.38, 0.95, n + 0.3 * pied(v) + 0.12 * fort), { graine: graine + 1, p: 34, q: 12, l: 768, h: 384 });
-  voile(g, L, H, [116, 90, 60], (u, v, n) => Math.max(0, 0.3 + 0.4 * fort) * lisse(0.5, 0.85, n + 0.24 * pied(v) ** 2 + 0.06 * fort), { graine: graine + 2, p: 90, q: 44, o: 4, l: 1024, h: 512 });
-  voile(g, L, H, [128, 100, 66], (u, v, n) => Math.max(0, 0.4 + 0.3 * fort) * lisse(0.45, 0.8, n) * (Math.exp(-(((v - 0.655) / 0.008) ** 2)) + Math.exp(-(((v - 0.76) / 0.008) ** 2)) + Math.exp(-(((v - 0.03) / 0.02) ** 2))), { graine: graine + 7, p: 20, q: 3, l: 512, h: 512 });
-  const h = hasard(graine + 3);
-  for (let i = 0; i < 40; i++) { const x = h() * L, y = h() * H * 0.8, l = H * (0.04 + 0.2 * h()), d = g.createLinearGradient(0, y, 0, y + l), a = 0.08 + 0.2 * h(); d.addColorStop(0, `rgba(126,98,62,${a})`); d.addColorStop(1, 'rgba(126,98,62,0)'); g.fillStyle = d; g.fillRect(x, y, 1.5 + 5 * h(), l); }
-  grains(g, L, H, 2200 + 3000 * fort, 3.4, '98,74,48', (u, v) => 0.18 + 0.6 * pied(v) + 0.4 * fort, graine + 4);
-  eraflures(g, L, H, 240, 70, '122,104,80', { jeu: 0.5, graine: graine + 5, e: 1.4 });
-  eraflures(g, L, H, 130, 60, '255,255,250', { jeu: 0.9, graine: graine + 6, e: 1.5 });
+/** Coulure : filet qui part d'un bord, s'amincit et finit par une goutte. x, y (px, haut), l longueur, e largeur. */
+function coulure(g, h, x, y, l, e, rvb, a) {
+  const d = g.createLinearGradient(0, y, 0, y + l);
+  d.addColorStop(0, `rgba(${rvb},${a})`); d.addColorStop(0.75, `rgba(${rvb},${a * 0.45})`); d.addColorStop(1, `rgba(${rvb},${a * 0.9})`);
+  g.fillStyle = d; g.beginPath(); g.moveTo(x - e * 1.5, y); g.quadraticCurveTo(x - e * 0.5, y + l * 0.12, x - e * 0.4 + e * (h() - 0.5) * 0.5, y + l - e);
+  g.arc(x, y + l - e * 0.7, e * 0.62, Math.PI, 0, true); g.quadraticCurveTo(x + e * 0.5, y + l * 0.12, x + e * 1.5, y); g.fill();
+}
+/** Traînée floue de doigts ou de graisse, sans contour net. */
+function trace(g, x, y, l, e, angle, rvb, a) {
+  g.save(); g.translate(x, y); g.rotate(angle); g.scale(l, e);
+  const d = g.createRadialGradient(0, 0, 0, 0, 0, 1); d.addColorStop(0, `rgba(${rvb},${a})`); d.addColorStop(0.5, `rgba(${rvb},${a * 0.55})`); d.addColorStop(1, `rgba(${rvb},0)`);
+  g.fillStyle = d; g.fillRect(-1, -1, 2, 2); g.restore();
+}
+const V = (y) => y / 400;             // hauteur du seau dans la texture
+const SAVONNEUX = '176,138,74', GRAISSE = '74,66,56', POUSSIERE = [168, 154, 130];
+const SOUS_JUPE = SEAU.haut - COUVERCLE.jupe;
+/**
+ * Paroi d'un seau neuf qui a un peu servi : blanc cassé uni ; la saleté n'est que là où elle naît : coulures sous le couvercle et
+ * les colliers, graisse aux pivots (u = 0,25 et 0,75) et sous la poignée (u = 0), poussière au pied. fort : 0 à 1. rvb : couleur des coulures.
+ */
+const paroi = (nom, graine, fort, rvb) => toile(`seau-${nom}`, 2048, 1024, (g, L, H) => {
+  const h = hasard(graine), Y = (y) => H * (1 - V(y));
+  g.fillStyle = '#f6f4ec'; g.fillRect(0, 0, L, H);
+  voile(g, L, H, [226, 214, 184], (u, v, n) => 0.22 * fort * lisse(0.35, 0.75, n), { graine, p: 3, q: 2, o: 2 }); // plastique à peine jauni
+  // Poussière : dense au ras du sol, bord haut inégal ; un reste sur le dessus des colliers.
+  voile(g, L, H, POUSSIERE, (u, v, n) => (0.24 + 0.56 * fort) * lisse(V(24 + 95 * n), 0, v) + 0.4 * fort * lisse(0.3, 0.7, n) * Math.exp(-(((v - V(3)) / 0.012) ** 2)), { graine: graine + 1, p: 14, q: 3, o: 4, l: 1024, h: 512 });
+  voile(g, L, H, [120, 104, 80], (u, v, n) => 0.55 * fort * lisse(0.42, 0.75, n) * [...COLLIERS.map((y) => y + 4.6), ...COLLIERS.map((y) => y - 1.5), SOUS_JUPE - 1].reduce((t, y) => Math.max(t, Math.exp(-(((v - V(y)) / 0.0045) ** 2))), 0), { graine: graine + 2, p: 18, q: 2, l: 1024, h: 512 });
+  // Coulures, par petits groupes : sous la jupe du couvercle, quelques-unes reprises sous le collier du bas.
+  const groupes = Math.round(3 + 5 * fort);
+  for (let k = 0; k < groupes; k++) {
+    const x0 = L * ((k + 0.2 + 0.6 * h()) / groupes), n = 1 + Math.floor(h() * 3 * (0.4 + fort));
+    for (let i = 0; i < n; i++) {
+      const x = x0 + (h() - 0.5) * 90, bas = h() < 0.4, y = Y(bas ? COLLIERS[0] : SOUS_JUPE + 2), l = H * (bas ? 0.05 + 0.26 * h() ** 2 : 0.05 + 0.1 * h());
+      coulure(g, h, x, y, l, 3 + 5 * h(), rvb, (0.24 + 0.34 * h()) * (0.35 + 0.65 * fort));
+    }
+  }
+  // Prises : doigts gras autour des pivots et sous la poignée rabattue.
+  for (const u of [0.25, 0.75]) for (let i = 0; i < 5; i++) trace(g, L * u + (h() - 0.5) * 210, Y(ANSE.y - 6 - 46 * h()), 34 + 40 * h(), 9 + 10 * h(), (h() - 0.5) * 1.1, GRAISSE, 0.3 * fort * (0.4 + 0.6 * h()));
+  for (const o of [0, L]) { const r = hasard(graine + 3); for (let i = 0; i < 7; i++) trace(g, o + (r() - 0.5) * 330, Y(200 - 50 * r()), 30 + 60 * r(), 8 + 9 * r(), (r() - 0.5) * 0.7, GRAISSE, 0.24 * fort * (0.4 + 0.6 * r())); }
+  // Marques de manutention : rares, regroupées au pied et à mi-hauteur.
+  eraflures(g, L, H, Math.round(26 * fort) + 4, 60, '128,116,98', { jeu: 0.35, graine: graine + 5, e: 1.5, zone: (u, v) => (v < 0.3 ? 0.9 : v < 0.62 ? 0.3 : 0) });
+  eraflures(g, L, H, 60, 70, '255,255,252', { jeu: 0.9, graine: graine + 6, e: 1.4 });
+  grains(g, L, H, 420 * fort, 3, '104,88,66', (u, v) => lisse(0.3, 0, v) ** 2, graine + 4);
+}, { repete: true });
+/** Couvercle : bande du haut = jupe (u autour, fentes d'arrachage à u = k/16) ; carré du bas = dessus à plat. */
+const dessusSale = (nom, graine, fort) => toile(`couvercle-${nom}`, 1024, 1312, (g, L, H) => {
+  const h = hasard(graine), C = H - L / 2, q = L * (COUVERCLE.d / 2 / 320); // centre et rayon du dessus (320 mm sur L)
+  g.fillStyle = '#f6f4ec'; g.fillRect(0, 0, L, H);
+  const rayon = (u, v) => Math.hypot(u - 0.5, (v * H) / L - 0.5) * 320;
+  // Dessus : poussière dans la gorge du bord et contre les anneaux, voile léger au milieu.
+  voile(g, L, H, POUSSIERE, (u, v, n) => { if (v > 0.78) return 0; const r = rayon(u, v), gorge = Math.exp(-(((r - 137) / 4) ** 2)) + 0.5 * Math.exp(-(((r - 104) / 2.5) ** 2)) + 0.4 * Math.exp(-(((r - 45) / 2) ** 2)); return (0.12 + 0.55 * fort) * gorge * lisse(0.25, 0.65, n) + 0.3 * fort * lisse(0.45, 0.8, n) * lisse(150, 60, r); }, { graine, p: 5, q: 6, o: 4, l: 768, h: 984 });
+  for (let i = 0; i < 7 * fort; i++) { const a = h() * 7, r = q * (0.55 + 0.4 * h()); trace(g, L / 2 + r * Math.cos(a), C + r * Math.sin(a), 26 + 40 * h(), 9 + 9 * h(), a + 0.4 * h(), GRAISSE, 0.2 * (0.4 + 0.6 * h())); }
+  if (fort > 0.6) { g.strokeStyle = 'rgba(150,116,62,.22)'; g.lineWidth = 7; g.beginPath(); g.arc(L * 0.4, C + L * 0.09, L * 0.13, 0.4, 5.3); g.stroke(); } // rond de savon laissé par un contenant
+  eraflures(g, L, H, 24 * fort + 4, 90, '128,116,98', { jeu: 1.6, graine: graine + 5, e: 1.3, zone: (u, v) => (v < 0.76 ? 0.8 : 0) });
+  // Jupe : graisse aux doigts au bord du bas, quelques coulures courtes, fentes.
+  for (let i = 0; i < 9 * fort; i++) trace(g, h() * L, H * (0.09 + 0.09 * h()), 18 + 34 * h(), 9 + 10 * h(), 0, GRAISSE, 0.2 * (0.3 + 0.7 * h()));
+  for (let i = 0; i < 7 * fort; i++) coulure(g, h, h() * L, H * 0.02, H * (0.05 + 0.1 * h()), 2 + 2.5 * h(), SAVONNEUX, 0.2 + 0.2 * h());
+  g.fillStyle = 'rgba(84,74,58,.5)'; for (let k = 0; k <= 16; k++) g.fillRect((k / 16) * L - 1.3, H * 0.09, 2.6, H * 0.11);
+}, { repete: true });
+/** Bas de seau scié, bruni par le service (photo) : jaune-brun inégal, plus dense au pied ; le dedans reste plus blanc. */
+const brunie = () => toile('seau-coupee', 2048, 1024, (g, L, H) => {
+  g.fillStyle = '#efe8d4'; g.fillRect(0, 0, L, H);
+  const dehors = (v) => 1 - 0.7 * lisse(0.42, 0.48, v), pied = (v) => 1 - lisse(0.06, 0.4, v);
+  voile(g, L, H, [196, 168, 116], (u, v, n) => dehors(v) * (0.28 + 0.45 * lisse(0.3, 0.7, n + 0.15 * pied(v))), { graine: 701, p: 6, q: 5, o: 4 });
+  voile(g, L, H, [142, 110, 66], (u, v, n) => dehors(v) * 0.42 * lisse(0.38, 0.95, n + 0.2 * pied(v)), { graine: 702, p: 100, q: 40, o: 5, l: 1024, h: 512 });
+  const h = hasard(703);
+  for (let i = 0; i < 46; i++) coulure(g, h, h() * L, H * (0.565 + 0.2 * h()), H * (0.05 + 0.2 * h()), 2 + 5 * h(), '122,90,48', 0.08 + 0.2 * h());
+  grains(g, L, H, 2400, 3, '92,68,40', (u, v) => dehors(v) * (0.2 + 0.6 * pied(v)), 704);
+  eraflures(g, L, H, 160, 70, '110,88,58', { jeu: 0.5, graine: 705, e: 1.5 });
+  eraflures(g, L, H, 120, 60, '255,252,240', { jeu: 0.9, graine: 706, e: 1.5 });
 }, { repete: true });
 // Paroi mince un peu translucide : lueur propre chaude et faible, plus vive au bord (couleurs de sommet).
-const blanc = (nom, graine, fort = 0) => moule(`chaudiere-pehd-${nom}`, { color: fort < -0.2 ? 0xfaf8f1 : 0xf0eee6, map: salete(nom, graine, fort), emissive: 0x2a271f, emissiveIntensity: 0.35, roughness: 0.48 });
-const plastiqueAnse = () => moule('chaudiere-anse', { color: 0xd3cdbc, roughness: 0.5, emissive: 0x2a271f, emissiveIntensity: 0.3 });
+const pehd = (nom, map) => moule(`chaudiere-pehd-${nom}`, { color: 0xfffdf7, map, emissive: 0x2a2822, emissiveIntensity: 0.35, roughness: 0.42 }, { tint: 0.015 });
+const PAROIS = { savon: [101, 1, SAVONNEUX], degraisseur: [118, 0.85, '150,120,60'], 'huile-a': [410, 0.5, '150,112,40'], 'huile-b': [433, 0.4, '150,112,40'] };
+const blanc = (nom) => pehd(nom, paroi(nom, ...PAROIS[nom]));
+const COUVERCLES = { savon: [811, 1], degraisseur: [822, 0.8], 'huile-a': [833, 0.55], 'huile-b': [844, 0.45] };
+const blancCouvercle = (nom) => pehd(`couvercle-${nom}`, dessusSale(nom, ...COUVERCLES[nom]));
+const plastiqueAnse = () => moule('chaudiere-anse', { color: 0xdedacd, roughness: 0.5, emissive: 0x2a271f, emissiveIntensity: 0.3 });
 
 /** Étiquettes redessinées sans marque ; la photo ne se lit pas en entier. */
 const dessins = {
@@ -103,29 +164,29 @@ function etiquette(cle, usee) {
 }
 
 /** Profil extérieur puis intérieur d'un seau coupé à la hauteur h ; colliers et bord si entier. */
-function profil(h, entier) {
+function profil(h, entier, n = 4) {
   const t = SEAU.paroi, T = SEAU.talon, p = [[0, T], [R(0) - 11, T, 2], [R(0) - 9, 0, 1.5], [R(0) - 3, 0, 2.5], [R(6), 6, 3]];
   if (entier) {
     for (const [i, y] of COLLIERS.entries()) { const s = i ? 9 : 11; p.push([R(y), y, 2], [R(y) + s, y - 0.6, 1.1], [R(y) + s, y + 2.2, 1.1], [R(y) + 0.4, y + 3.4, 2.5]); }
     p.push([R(h - 34), h - 34, 1], [R(h) + 3, h - 30, 2], [R(h) + 3, h, 2], [R(h) - t, h, 1]);
   } else p.push([R(h), h, 0.5], [R(h) - t, h, 0.5]);
   p.push([R(T + t) - t, T + t, 5], [0, T + t]);
-  return conges(p, 4);
+  return conges(p, n);
 }
 
 /** Repères 1, 2 et 11 : seau entier, renfort et bossage des pivots, étiquette. */
-function seau(cle, { usee = true, graine = 1, phase = 0, angle = 0 } = {}) {
-  const P = profil(SEAU.haut, true), M = blanc(usee ? (graine % 2 ? 'a' : 'b') : 'huile', usee ? 100 + graine * 10 : 400, usee ? -0.05 : -0.45);
+function seau(cle, { usee = true, peau: robe = cle, phase = 0, angle = 0, leger = false } = {}) {
+  const P = profil(SEAU.haut, true, leger ? 3 : 4), M = blanc(robe);
   const h = P.map(([r, y]) => [r, y, Math.min(0.999, y / 400 + (r < 1 ? 0.03 : 0))]);
   const interieur = P.findIndex(([r, y], i) => i > 30 && y >= SEAU.haut - 0.01 && r < R(SEAU.haut)); // passage au dedans
   const g = new THREE.Group();
   g.add(maille(tour(h, {
-    seg: 128, pli: 0.7, u0: phase,
+    seg: leger ? 96 : 128, pli: 0.7, u0: phase,
     ton: (p, a, j) => {
       if (j >= interieur && interieur > 0) return 0.72;
       let k = 1; // creux sous les colliers et sous le couvercle
-      for (const y of [...COLLIERS, SEAU.haut - COUVERCLE.jupe]) k -= 0.24 * Math.exp(-(((p[1] - y + 3) / 7) ** 2)) * (Math.hypot(p[0], p[2]) < R(p[1]) + 4 ? 1 : 0);
-      return k * (0.86 + 0.14 * lisse(0, 30, p[1]));
+      for (const y of [...COLLIERS, SEAU.haut - COUVERCLE.jupe]) k -= 0.15 * Math.exp(-(((p[1] - y + 3) / 7) ** 2)) * (Math.hypot(p[0], p[2]) < R(p[1]) + 4 ? 1 : 0);
+      return k * (0.9 + 0.1 * lisse(0, 20, p[1]));
     },
   }), M));
   // Pattes des pivots : bloc carré entre les deux colliers (photo), avec le bouton de l'anse.
@@ -143,28 +204,31 @@ function seau(cle, { usee = true, graine = 1, phase = 0, angle = 0 } = {}) {
 }
 
 /** Repère 3 : couvercle à jupe, gorge, languettes d'arrachage, dessus en creux avec anneaux de renfort. */
-function couvercle({ usee = true, graine = 1 } = {}) {
+function couvercle(robe, { cran = 0, leger = false } = {}) {
   const C = COUVERCLE, q = C.d / 2, h = SEAU.haut, y0 = h - C.jupe, y1 = h + C.dessus, yc = y1 - 4;
   const P = conges([
     [0, yc - 2.6], [122, yc - 2.6, 1], [130, h + 0.4, 1], [q - 3, h + 0.4, 1], [q - 3, y0 + 1], [q - 2.4, y0, 0.8], [q + 0.6, y0, 1], [q + 0.6, y0 + 7, 1.5], [q - 1, y0 + 9.5, 2], [q - 1, y0 + 17, 2], [q, y0 + 20, 2],
     [q, y1 - 0.4, 3.2], [q - 14, y1, 2], [q - 18, yc, 2], [112, yc, 0.6], [111, yc + 1.3, 0.6], [107, yc + 1.3, 0.6], [106, yc, 0.6], [52, yc, 0.6], [51, yc + 1, 0.6], [48, yc + 1, 0.6], [47, yc, 0.6], [0, yc],
-  ], 3);
-  const M = usee ? blanc(graine % 2 ? 'b' : 'a', 100 + (graine % 2 ? 2 : 1) * 10, -0.05) : blanc('huile', 400, -0.45);
-  const geo = tour(P.map(([r, y]) => [r, y, y > yc - 1 && r < q - 10 ? 0.5 + r / 420 : 0.55 + (y - y0) / 300]), {
-    seg: 192, pli: 0.7, u0: graine * 0.31,
+  ], leger ? 2 : 3);
+  const M = blancCouvercle(robe);
+  const geo = tour(P.map(([r, y]) => [r, y, 0.805 + 0.19 * Math.max(0, y - y0) / (y1 - y0)]), {
+    seg: leger ? 96 : 192, pli: 0.7, u0: cran / 16,
     // Fentes d'arrachage : seize petites entailles dans la jupe.
-    dr: (a, k, r, y) => { const t = Math.abs((((a / (2 * Math.PI)) * 16 + 100.5) % 1) - 0.5) / 16 * 2 * Math.PI * q; return [r > q - 2.2 && y < y0 + 19 ? -1.5 * (1 - lisse(1.5, 3, t)) : 0, 0]; },
-    ton: (p, a) => { const r = Math.hypot(p[0], p[2]); if (p[1] < h + 0.5 && r < q - 2.6) return 0.6; const t = Math.abs((((a / (2 * Math.PI)) * 16 + 100.5) % 1) - 0.5) / 16 * 2 * Math.PI * q; return (1 - 0.16 * Math.exp(-(((r - (q - 19)) / 4) ** 2)) * (p[1] < y1 - 1 ? 1 : 0)) * (r > q - 3 && p[1] < y0 + 18 && t < 2 ? 0.7 : 1); },
+    dr: (a, k, r, y) => { const t = Math.abs((((a / (2 * Math.PI)) * 16 + 100.5) % 1) - 0.5) / 16 * 2 * Math.PI * q; return [!leger && r > q - 2.2 && y < y0 + 19 ? -1.5 * (1 - lisse(1.5, 3, t)) : 0, 0]; },
+    ton: (p, a) => { const r = Math.hypot(p[0], p[2]); if (p[1] < h + 0.5 && r < q - 2.6) return 0.6; const t = Math.abs((((a / (2 * Math.PI)) * 16 + 100.5) % 1) - 0.5) / 16 * 2 * Math.PI * q; return (1 - 0.16 * Math.exp(-(((r - (q - 19)) / 4) ** 2)) * (p[1] < y1 - 1 ? 1 : 0)) * (r > q - 3 && p[1] < y0 + 18 && !leger && t < 2 ? 0.75 : 1); },
   });
-  // Dessus : coordonnées à plat, pour que la saleté n'y rayonne pas.
-  const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv;
-  for (let i = 0; i < p.count; i += 3) if (p.getY(i) > (yc - 1) * MM && Math.hypot(p.getX(i), p.getZ(i)) < (q - 5) * MM && n.getY(i) > 0.1) for (let k = i; k < i + 3; k++) uv.setXY(k, graine * 0.31 + p.getX(k) / 0.85, 0.55 + p.getZ(k) / 0.42);
+  // Dessus : coordonnées à plat (320 mm sur la largeur de la texture), tournées d'un cran à l'autre.
+  const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv, ca = Math.cos(cran * 1.7), sa = Math.sin(cran * 1.7), K = 1 / 0.32;
+  for (let i = 0; i < p.count; i += 3) {
+    let r = 0; for (let k = i; k < i + 3; k++) r = Math.max(r, Math.hypot(p.getX(k), p.getZ(k)));
+    if (p.getY(i) > (yc - 1) * MM && r < (q - 1.5) * MM && n.getY(i) > 0.1) for (let k = i; k < i + 3; k++) uv.setXY(k, 0.5 + (p.getX(k) * ca - p.getZ(k) * sa) * K, (0.5 + (p.getX(k) * sa + p.getZ(k) * ca) * K) * 1024 / 1312);
+  }
   return maille(geo, M);
 }
 
 /** Repère 4 : anse rabattue vers l'avant. Bande moulée large au pivot, plus mince ensuite, poignée renflée (photo). */
-function anse() {
-  const A = ANSE, m = 90, demiAngle = Math.PI / 2;
+function anse(leger = false) {
+  const A = ANSE, m = leger ? 64 : 90, demiAngle = Math.PI / 2;
   // Inclinaison : la poignée s'appuie sur la paroi.
   let inc = 0.9;
   for (let k = 0; k < 12; k++) inc = Math.asin(Math.min(1, (R(A.y - A.fleche * Math.cos(inc)) + 10) / A.fleche));
@@ -178,7 +242,7 @@ function anse() {
     const large = new THREE.Vector3(0, Math.sin(inc), Math.cos(inc)).cross(d).normalize(); // à plat contre le seau
     const ep = new THREE.Vector3().crossVectors(d, large).normalize(), bout = Math.abs(t);
     const w = 4 + 5 * lisse(0.72, 0.97, bout) + 2.4 * (1 - lisse(0.26, 0.31, bout)), e = 2.3 + 0.8 * lisse(0.8, 1, bout) + 5.2 * (1 - lisse(0.26, 0.3, bout));
-    const N = 14; // section : rectangle à coins ronds
+    const N = leger ? 12 : 14; // section : rectangle à coins ronds
     lignes.push({ v: 0.6, pts: Array.from({ length: N }, (_, k) => { const a = (k / N) * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), l = (Math.abs(c) ** 4 + Math.abs(s) ** 4) ** -0.25; const rainure = bout < 0.25 ? 1 - 0.05 * (1 + Math.cos(t * 260)) : 1; return p.clone().addScaledVector(large, l * c * w * rainure).addScaledVector(ep, l * s * e * rainure).toArray(); }) });
   }
   const g = new THREE.Group().add(maille(peau(lignes, { inverse: true, pli: 0.8, ton: (p, i, j) => 0.94 + 0.06 * Math.sin(j) }), plastiqueAnse()));
@@ -194,7 +258,7 @@ function anse() {
 /** Repère 5 : le bas d'un seau, scié à la main : coupe ondulée, bavures, plastique bruni. */
 function coupee() {
   const P = profil(COUPE, false), br = bruit(77, 60, 2, 3), haut = COUPE - 0.6;
-  const M = blanc('coupee', 700, 0.75);
+  const M = pehd('coupee', brunie());
   const geo = tour(P.map(([r, y], i) => [r, y, 0.08 + (y / COUPE) * 0.35 + (i > P.length - 8 ? 0.4 : 0)]), {
     seg: 160, pli: 0.7, u0: 0.2,
     dr: (a, k, r, y) => { const t = lisse(60, haut, y); return [t * (1.6 * Math.sin(2 * a + 0.5)), t * (3.4 * Math.sin(2 * a + 1) + 1.5 * Math.sin(5 * a + 2.2) + (y > haut - 1 ? 1.6 * (br(a / (2 * Math.PI) + 1, 0.5) - 0.5) : 0))]; },
@@ -266,10 +330,10 @@ function guenille() {
 const pose = (o, x, y = 0, z = 0) => { o.position.set(x * MM, y * MM, z * MM); return o; };
 export function P01(api) {
   const tourne = (o, a) => { o.rotation.y = a; return o; };
-  api.part('1', tourne(pose(seau('savon', { graine: 1 }), -DEMI), 0.28), [0, 0, 0], { labelAt: [-R(150) * MM, 0.15, 0] });
-  api.part('2', tourne(pose(seau('degraisseur', { graine: 2, phase: 0.4 }), DEMI), 0.26), [0, 0, 0], { labelAt: [R(150) * MM, 0.15, 0] });
+  api.part('1', tourne(pose(seau('savon'), -DEMI), 0.28), [0, 0, 0], { labelAt: [-R(150) * MM, 0.15, 0] });
+  api.part('2', tourne(pose(seau('degraisseur'), DEMI), 0.26), [0, 0, 0], { labelAt: [R(150) * MM, 0.15, 0] });
   for (const s of [-1, 1]) {
-    api.part('3', pose(couvercle({ graine: s + 3 }), s * DEMI), [0, 0.14, 0], { labelAt: [0, (DESSUS + 2) * MM, s < 0 ? 0 : (COUVERCLE.d / 2 - 12) * MM] });
+    api.part('3', pose(couvercle(s < 0 ? 'savon' : 'degraisseur', { cran: 1 + s }), s * DEMI), [0, 0.14, 0], { labelAt: [0, (DESSUS + 2) * MM, s < 0 ? 0 : (COUVERCLE.d / 2 - 12) * MM] });
     const a = anse(), p = a.userData.poignee;
     // Anses rabattues vers l'avant, chacune tournée un peu, comme on les laisse.
     api.part('4', tourne(pose(a, s * DEMI), s < 0 ? 0.28 : 0.26), [0, 0, 0.14], { labelAt: [0.12, p[1] + 0.05, p[2] * 0.75] });
@@ -292,12 +356,12 @@ export function P02(api) {
   api.part('10', affiche(), [0, 0, 0.1], { labelAt: [0.15, 0.122, HORS_TOUT.P / 2 * MM] });
   places().forEach(([x, z], i) => {
     // Étiquette vers l'observateur ; anse rabattue dans un creux entre les voisines (jeu contrôlé : 4 mm au moins).
-    const vers = 0.36 + [0.06, -0.04, -0.12, 0.05, -0.09][i], tour = [215, 290, 145, 330, 30][i] * Math.PI / 180;
-    const s = pose(seau('huile', { usee: false, phase: i * 0.21, angle: vers - tour }), x, y0, z);
+    const vers = 0.36 + [0.06, -0.04, -0.12, 0.05, -0.09][i], tour = [215, 290, 145, 330, 30][i] * Math.PI / 180, robe = i % 2 ? 'huile-b' : 'huile-a';
+    const s = pose(seau('huile', { usee: false, peau: robe, phase: i > 1 && i < 4 ? 0.5 : 0, angle: vers - tour, leger: true }), x, y0, z);
     s.rotation.y = tour;
     api.part('11', s, [0, 0.25, 0], { labelAt: [Math.sin(vers - tour) * R(150) * MM, 0.15, Math.cos(vers - tour) * R(150) * MM] });
-    api.part('3', pose(couvercle({ usee: false, graine: i }), x, y0, z), [0, 0.4, 0], { labelAt: [0, DESSUS * MM, 0] });
-    const a = pose(anse(), x, y0, z), p = a.userData.poignee;
+    api.part('3', pose(couvercle(robe, { cran: i * 3, leger: true }), x, y0, z), [0, 0.4, 0], { labelAt: [0, DESSUS * MM, 0] });
+    const a = pose(anse(true), x, y0, z), p = a.userData.poignee;
     a.rotation.y = tour;
     api.part('4', a, [0, 0.25, z < 0 ? -0.1 : 0.1], { labelAt: p });
   });
