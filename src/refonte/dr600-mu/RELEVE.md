@@ -30,12 +30,19 @@ Repère : X vers la tête, Y vers le haut, Z vers le côté des portes ; origine
 
 Cotes du mât (assise, treuil, vérin) : repère du mât debout, y = 0 au pied.
 
-Peinture : rouge Machines Roger, donné par le client (25 décembre 2026) ; teinte des Cubex du catalogue (0xb5141a).
+Peinture, panneau et marques : photo de la machine réelle fournie par le client (26 décembre 2026, vue de l'arrière gauche ; non versée
+au dépôt). Gris ardoise : caisse, tables, tôles du mât. Rouge des Cubex (0xb5141a) : portes, panneau bas 44, pare-chocs, ailes, treuil,
+bras de l'écran, pied et tête du mât, timon. Portes des coffrets 7 et 8 en inox brossé ; commandes, plaque « UD », « CAUTION »,
+« DANGER », « EMERGENCY STOP », variateur, autocollant ROGER INTERNATIONAL, bandes réfléchissantes, crochet à câble, sortie coudée du
+linteau et extincteur (`etiquettes.js`, `ensemble.js`) placés d'après cette photo. Mots lus à moitié : « UNI-DRILL » sous le logo UD.
+Plaque « DR600 MU » : 25 cm plus bas qu'en réalité, le bras de l'écran replié (couverture du manuel) cacherait sa vraie place.
+Pas repris : cadenas, câbles, chaîne et cordes, qui sont du chantier. Supposé : côté droit et avant (hors de la photo), gris du mât et
+des tables (loin et mal éclairés), jantes pâles sous la boue.
 
-Supposé : autres couleurs (manuel en noir et blanc), y compris celles des boutons et voyants ; matières des plaquettes, profondeur
+Supposé : autres couleurs (manuel en noir et blanc) ; matières des plaquettes, profondeur
 des pièces vues d'un seul côté, moteur diesel et moteur électrique (formes générales), nombre de dents non écrit, place du
 support d'écran 42 et du collier 18, timon FA006 (sans page de pièces), place du pied d'écran au sol (rapproché du mât, côté
-portes). Porte-étiquettes et plaques signalétiques des coffrets : laissés sans texte, le manuel n'en donne aucun.
+portes). Porte-étiquettes : laissés sans texte, illisibles.
 
 Saleté (vue d'ensemble seulement) : `patine.js` règle la patine commune (`../_patine/`) : rouge à lustre égal, poussière grise sur
 les dessus et dans les plis, bas voilé de boue, entailles des bandages bourrées ; aucun dépôt placé à la main, une pièce se
@@ -45,8 +52,8 @@ Soudures à vaguelettes (`outils.js`) : le manuel ne les dessine pas ; posées a
 Panneaux droits 10, 11 et 12 : rebords pliés et charnières en tête des panneaux 10 et 12 comme à la page 3 ; jeux de 12 et 8 mm supposés.
 Reporté du flanc gauche par symétrie : l'étrier de fermeture noir et sa tige (couverture, bas des portes 13 et 14), posé deux fois au bas du
 panneau 10. Supposé : joint de caoutchouc noir sous les rebords et bourrelet entre les panneaux, vis des ailes de charnière, deux à quatre vis par
-rebord (la page 3 en dessine une ou deux). Aucune étiquette de danger ni marque « DR600 » : le manuel n'en dessine pas sur la
-machine (le logo n'est qu'en tête de page).
+rebord (la page 3 en dessine une ou deux). Le manuel ne dessine ni étiquette de danger ni marque
+sur la machine : celles du modèle viennent de la photo.
 
 Boyaux : le manuel n'en montre que sur deux pièces ; le reste du faisceau est supposé, voir plus bas (audit de P002 : 19 boyaux, 38 bouts, 0 fautif).
 

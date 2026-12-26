@@ -1,5 +1,5 @@
 // Pages 5, 6 à 12 : châssis « buggy », réducteur de roue Brevini, roue jumelée, patte de coin.
-import { ROUGE_CHASSIS, ROUGE_AILES, teinte, S, THREE, PI, PO, V, ROUGE, NOIR, GOMME, BANDAGE, fus, pose, miroir, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, visCreuse, boulons,
+import { ROUGE_CHASSIS, JANTE, ROUGE_AILES, teinte, S, THREE, PI, PO, V, ROUGE, NOIR, GOMME, BANDAGE, fus, pose, miroir, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, visCreuse, boulons,
   roulement, axeY, torique, circlip, cannele, pignon, couronneInt, gerotor, poignee, copie } from './outils.js';
 
 // Cotes relevées (RELEVE.md) : pneu 7.00-15 de 740 mm, empattement 1,377 m, face extérieure des pneus à 0,78 m.
@@ -116,12 +116,12 @@ function pneu() {
   PNEU = S.group(m, f);
   return PNEU;
 }
-const VOILE = NOIR;
+const VOILE = JANTE;
 let JX = null, JI = null;
 /** Jante : base à gorge, rebord soudé d'un côté, anneau et jonc de verrouillage de l'autre ; voile en couronne. */
 function jante(exterieure) {
   if (exterieure ? JX : JI) return exterieure ? JX : JI;
-  const s = exterieure ? 1 : -1, z = (v) => v * s, M = ROUGE;
+  const s = exterieure ? 1 : -1, z = (v) => v * s, M = JANTE;
   const pr = [[0.186, -0.082], [0.198, -0.084], [0.212, -0.083], [0.214, -0.079], [0.205, -0.0745], [0.1945, -0.072], [0.1915, -0.05], [0.188, 0.02], [0.1915, 0.062], [0.1965, 0.066], [0.2, 0.071], [0.213, 0.074], [0.2145, 0.079], [0.209, 0.084], [0.194, 0.084], [0.186, 0.08], [0.1815, 0.05], [0.18, -0.03], [0.1815, -0.06], [0.186, -0.082]];
   const o = [tour(s > 0 ? pr : pr.map(([r, y]) => [r, -y]).reverse(), M, 'z', [0, 0, 0], 72)];
   o.push(bague(0.2, 0.1945, s > 0 ? 0.0765 : -0.0835, s > 0 ? 0.0835 : -0.0765, 'darkSteel', 'z', [0, 0, 0], 64)); // jonc

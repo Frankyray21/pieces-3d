@@ -7,6 +7,8 @@ import { patiner } from '../_patine/index.js';
 const MATIERES = {
   'rougeDR caisse': { poussiere: 0.95, charge: 1.45, rives: 0.45, voile: 0.07, bas: 0.95, coulures: 0.42 }, 'rougeDR capots': { poussiere: 0.95, charge: 1.42, rives: 0.35 }, 'rougeDR mât': { poussiere: 0.95, charge: 1.35 },
   zinc: { couleur: 0x85867f, rugosite: 0.5, metal: 0.8 }, steel: { couleur: 0x74767a, rugosite: 0.4 }, acierGuide: { couleur: 0xa4a6a8, rugosite: 0.24 },
+  'grisDR caisse': { poussiere: 0.95, charge: 1.35, rives: 0.4, voile: 0.08, bas: 0.9, coulures: 0.35 }, 'grisDR mât': { poussiere: 0.95, charge: 1.3 }, 'grisDR tables': { poussiere: 0.95 }, 'cordonDR gris': { voile: 0.12, frottees: 0.4, aretes: 0 },
+  inoxDR: { couleur: 0xc6c3ba, rugosite: 0.36, voile: 0 }, janteDR: { poussiere: 0.9, voile: 0.2, bas: 0.9 }, maillePorte: { voile: 0.12 },
   'rougeDR châssis': { poussiere: 0.95, bas: 0.9 }, 'rougeDR ailes': { poussiere: 0.95, bas: 0.95 }, 'rougeDR tables': { poussiere: 0.95 }, cordonDR: { voile: 0.12, frottees: 0.4, aretes: 0 },
   noirDR: { voile: 0.12 }, castIron: { couleur: 0x55575a, rugosite: 0.62, voile: 0.14 }, gommeDR: { poussiere: 0.8, voile: 0.16 }, teflon: { poussiere: 0.9, voile: 0.2 }, grilleNoire: { voile: 0.14 },
 };

@@ -1,6 +1,7 @@
 // Pages 3 et 4 : compartiment moteur PA076 et pompe à eau KF40 (repère de la machine : -X arrière, +Z côté des portes).
-import { ROUGE_CAISSE, teinte, pastilles, S, THREE, PI, V, ROUGE, NOIR, COFFRET, MOTEUR, NERVURE, FIL, fus, pose, miroir, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC,
+import { ROUGE_CAISSE, GRIS_CAISSE, INOX, MAILLE, teinte, pastilles, S, THREE, PI, V, ROUGE, NOIR, COFFRET, MOTEUR, NERVURE, FIL, fus, pose, miroir, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC,
   boulon, boulons, axeY, cannele, embouti, grillage, piano, poignee, copie, ovale, chaine, visCreuse } from './outils.js';
+import { roger, caution, arretUrgence, cadenasser, hauteTension, avertissement, reflechissante, plaqueUD, plaqueDR600, clavier, coupDePoing } from './etiquettes.js';
 
 // Contour du flanc, relevé sur la couverture (voir RELEVE.md)
 export const L2 = 0.755;
@@ -169,14 +170,14 @@ function phare() {
  *  donné (-1 : -Z), deux serrures quart de tour du côté opposé ; porte vers -X, face à XC. */
 const XC = -0.013;
 function coffret(l, h, p, cote) {
-  const b = l / 2, o = [boite(0.022, p, 0.004, h - 0.004, -b + 0.004, b - 0.004, COFFRET, 0.004), boite(0.012, 0.024, 0, h, -b, b, COFFRET, 0.002)];
-  o.push(boite(0.0065, 0.0125, 0.003, h - 0.003, -b + 0.003, b - 0.003, 'rubber'), boite(XC, 0.007, 0.003, h - 0.003, -b + 0.003, b - 0.003, COFFRET, 0.0055), boite(-0.016, 0.03, h + 0.0005, h + 0.003, -b, b, COFFRET, 0.001));
+  const b = l / 2, o = [boite(0.022, p, 0.004, h - 0.004, -b + 0.004, b - 0.004, INOX, 0.004), boite(0.012, 0.024, 0, h, -b, b, INOX, 0.002)];
+  o.push(boite(0.0065, 0.0125, 0.003, h - 0.003, -b + 0.003, b - 0.003, 'rubber'), boite(XC, 0.007, 0.003, h - 0.003, -b + 0.003, b - 0.003, INOX, 0.0055), boite(-0.016, 0.03, h + 0.0005, h + 0.003, -b, b, INOX, 0.001));
   for (const y of [0.09, h - 0.09]) o.push(cylE('y', y - 0.032, y + 0.032, 0.0075, -0.008, cote * (b + 0.002), NOIR, 14), boite(-0.0165, XC + 0.001, y - 0.024, y + 0.024, Math.min(cote * b, cote * (b - 0.026)), Math.max(cote * b, cote * (b - 0.026)), NOIR, 0.002));
   for (const y of [0.121, 0.516]) o.push(serrure(y, -cote * (b - 0.034)));
   return o;
 }
-/** Serrure quart de tour : écusson ovale noir, barillet, empreinte. */
-const serrure = (y, z) => S.group(tole('x', arrondi([[z - 0.015, y - 0.032], [z + 0.015, y - 0.032], [z + 0.015, y + 0.032], [z - 0.015, y + 0.032]], 0.0148, 8), XC - 0.0025, 0.005, NOIR), axeY([tour([[0, 0], [0.0125, 0], [0.0125, 0.009], [0.0108, 0.0115], [0.0075, 0.0115], [0.0075, 0.006], [0, 0.006]], NOIR, 'y', [0, 0, 0], 28), S.box(0.0035, 0.004, 0.011, 'steel', { pos: [0, 0.0075, 0] })], '-x', [XC - 0.005, y, z]));
+/** Serrure quart de tour : rosace ronde noire (photo), barillet, empreinte. */
+const serrure = (y, z) => S.group(tole('x', cercle(z, y, 0.0155, 28), XC - 0.0025, 0.005, NOIR), axeY([tour([[0, 0], [0.0125, 0], [0.0125, 0.009], [0.0108, 0.0115], [0.0075, 0.0115], [0.0075, 0.006], [0, 0.006]], NOIR, 'y', [0, 0, 0], 28), S.box(0.0035, 0.004, 0.011, 'steel', { pos: [0, 0.0075, 0] })], '-x', [XC - 0.005, y, z]));
 /** Porte-étiquette sous une commande : plaque noire rivée, deux traits d'inscription (texte absent du manuel). */
 const etiquette = (y, z) => S.group(boite(XC - 0.0016, XC, y - 0.044, y - 0.0215, z - 0.018, z + 0.018, 'black', 0.0006), ...[[-0.029, 0.022], [-0.0355, 0.014]].map(([d, w]) => boite(XC - 0.0019, XC - 0.0015, y + d - 0.0011, y + d + 0.0011, z - w / 2, z + w / 2, 'lightGrey')));
 const collerette = (c = 'zinc') => tour([[0.0095, 0], [0.0155, 0], [0.0158, 0.0012], [0.0145, 0.0052], [0.0125, 0.0062], [0.0095, 0.0062], [0.0095, 0]], c, 'y', [0, 0, 0], 32);
@@ -202,10 +203,14 @@ export function brasEcran() {
 }
 let _e = null; const ECR = () => (_e ||= new THREE.MeshPhysicalMaterial({ name: 'verreEcran', color: 0x0b1218, roughness: 0.12, metalness: 0, clearcoat: 1 }));
 
+/** Pose un objet de face +Z sur l'arrière de la machine (face -X). */
+const surArriere = (o, x, y, z) => S.at(o, [x, y, z], [0, -PI / 2, 0]);
+
 export function P003(api) {
   teinte(ROUGE_CAISSE);
   const { part, sub } = api, J = ROUGE;
-  // ------------------------------------------------ 1 caisse
+  // ------------------------------------------------ 1 caisse, gris ardoise (photo) ; seuil arrière et équerre du montant gauche rouges
+  teinte(GRIS_CAISSE); const Q = ROUGE_CAISSE;
   const c = [];
   // Flancs : grande baie octogonale derrière les portes, perçages.
   const baie = [[-2.03, 0.72], [-1.575, 0.462], [-0.885, 0.462], [-0.885, 2.0], [-2.03, 2.0]];
@@ -220,7 +225,7 @@ export function P003(api) {
   // Cadre arrière : montants pliés (profil à gradins), linteau, seuil et traverse à mi-hauteur.
   for (const s of [-1, 1]) { const z = (a, b) => [Math.min(s * a, s * b), Math.max(s * a, s * b)]; c.push(boite(XA, XA + 0.04, 0.668, YP, ...z(L2 - 0.085, L2 - 0.003), J, 0.004), boite(XA - 0.012, XA, 0.74, 2.02, ...z(L2 - 0.1, L2 - 0.018), J, 0.004), boite(XA, XA + 0.06, 0.74, 2.0, ...z(L2 - 0.1, L2 - 0.085), J)); }
   c.push(tole('x', rect(-L2 + 0.004, 2.0, L2 - 0.004, YP), XA + 0.0035, 0.007, J, [[0, 2.058, 0.031]]), bague(0.036, 0.031, XA - 0.003, XA + 0.001, J, 'x', [0, 2.058, 0]), boite(XA - 0.012, XA, 1.965, 2.02, -L2 + 0.1, L2 - 0.1, J, 0.004), boite(XA, XA + 0.06, 1.275, 1.31, -L2 + 0.09, L2 - 0.09, J, 0.003));
-  c.push(tole('x', arrondi([[-L2 + 0.02, 0.668], [L2 - 0.02, 0.668], [L2 - 0.02, 0.76], [-L2 + 0.02, 0.76]], 0.004), XA + 0.004, 0.012, J, [[0, 0.715, 0.018], [-0.22, 0.73, 0.006], [0.22, 0.73, 0.006]]));
+  c.push(tole('x', arrondi([[-L2 + 0.02, 0.668], [L2 - 0.02, 0.668], [L2 - 0.02, 0.76], [-L2 + 0.02, 0.76]], 0.004), XA + 0.004, 0.012, Q, [[0, 0.715, 0.018], [-0.22, 0.73, 0.006], [0.22, 0.73, 0.006]]));
   c.push(tole('x', arrondi([[-0.055, 0.66], [0.055, 0.66], [0.042, 0.742, 0.036], [-0.042, 0.742, 0.036]], 0, 8), XA - 0.002, 0.012, J, [[0, 0.704, 0.021]]));
   for (const s of [-1, 1]) c.push(boite(XA + 0.012, XA + 0.018, 1.312, 1.964, Math.min(s * 0.655, s * 0.634), Math.max(s * 0.655, s * 0.634), J, 0.001), boite(XA - 0.0135, XA + 0.058, 0.742, 1.998, Math.min(s * 0.655, s * 0.6515), Math.max(s * 0.655, s * 0.6515), 'rubber'));
   c.push(boite(XA + 0.012, XA + 0.018, 1.944, 1.966, -0.655, 0.655, J, 0.001));
@@ -244,14 +249,20 @@ export function P003(api) {
   }
   // Flanc gauche : perçages du bras de l'écran et petits trous (page 2, vue A)
   c.push(pastilles([[-0.497, 2.003], [-0.409, 2.003], [-0.489, 1.604], [-0.397, 1.604], [-0.497, 1.49], [-0.41, 1.49]].map(([x, y]) => [x, y, L2 + 0.0004]), 0.0068, 'z'), pastilles([[-0.733, 1.878], [-0.397, 1.878], [-0.733, 1.744], [-0.397, 1.744]].map(([x, y]) => [x, y, L2 + 0.0004]), 0.0034, 'z'));
+  // Photo : équerre rouge au montant arrière gauche ; sortie de tuyau coudée au trou du linteau ; plaque « DR600 MU » devant les portes
+  // (posée 25 cm sous sa place réelle, que le bras de l'écran replié du manuel cache).
+  c.push(boite(XA - 0.018, XA - 0.012, 0.82, 1.12, L2 - 0.078, L2 - 0.022, Q, 0.001), boulons([[XA - 0.018, 0.85, L2 - 0.05], [XA - 0.018, 1.09, L2 - 0.05]], 0.009, '-x'));
+  c.push(S.tube(cintrer([[XA + 0.03, 2.058, 0], [XA - 0.06, 2.058, 0], [XA - 0.06, 2.052, -0.15]], 0.045), 0.027, 'black', { ends: 'none', seg: 40, radial: 20 }), bague(0.0275, 0.022, -0.151, -0.142, 'black', 'z', [XA - 0.06, 2.052, 0], 28), disque(0.022, -0.12, -0.116, 'black', 'z', [XA - 0.06, 2.053, 0], 24));
+  c.push(surArriere(avertissement(0.045, 0.066), XA - 0.0004, 2.05, 0.075), S.at(plaqueDR600(0.19, 0.15, Q), [-0.665, 1.47, L2 + 0.0005]));
   part('1', fus(c), [0, 0, 0]);
+  teinte(ROUGE_CAISSE);
 
   // ------------------------------------------------ portes et panneaux
   const zp = L2 + 0.001, H = 0.045;
   const porte = (x0, x1, charniere) => {
     const pts = [[x0, 1.142], [x1, 1.142], [x1, 2.05], [x0, 2.05]], g = charniere === 'g';
     const w = rect(x0 + (g ? 0.115 : 0.045), 1.2, x1 - (g ? 0.045 : 0.115), 1.985, 0.004);
-    const o = [embouti(pts, [0, g ? 0 : 0.045, 0, g ? 0.045 : 0], [0, g ? 0 : 0.032, 0.042, g ? 0.032 : 0], zp, H, J, [w]), grillage(rect(x0 + (g ? 0.105 : 0.035), 1.19, x1 - (g ? 0.035 : 0.105), 1.995), zp + H - 0.009, 0.0254, 0.0038),
+    const o = [embouti(pts, [0, g ? 0 : 0.045, 0, g ? 0.045 : 0], [0, g ? 0 : 0.032, 0.042, g ? 0.032 : 0], zp, H, J, [w]), grillage(rect(x0 + (g ? 0.105 : 0.035), 1.19, x1 - (g ? 0.035 : 0.105), 1.995), zp + H - 0.009, 0.0254, 0.0038, MAILLE),
       tole('z', rect(x0 + (g ? 0.1 : 0.03), 1.185, x1 - (g ? 0.03 : 0.1), 2.0, 0.004), zp + H - 0.0062, 0.0022, FIL, [rect(x0 + (g ? 0.1245 : 0.0545), 1.2095, x1 - (g ? 0.0545 : 0.1245), 1.9755, 0.008)])];
     const xc = g ? x0 + 0.03 : x1 - 0.03;
     o.push(piano('y', 1.16, 2.03, xc, zp + 0.007), boulons([1.2, 1.6, 2.0].map((y) => [g ? x0 + 0.012 : x1 - 0.012, y, zp + 0.004]), 0.008, 'z', 'darkSteel', 0.004));
@@ -262,7 +273,9 @@ export function P003(api) {
   const bas = [[-2.085, 0.7], [-1.598, 0.425], [-0.855, 0.425], [-0.855, 1.138], [-2.085, 1.138]];
   const trouBas = [[-1.905, 0.78], [-1.52, 0.56], [-0.97, 0.56], [-0.97, 1.03], [-1.905, 1.03]];
   const gr = [[-1.86, 0.752], [-1.52, 0.552], [-0.962, 0.552], [-0.962, 1.038], [-1.86, 1.038]];
-  part('15', fus(embouti(bas, [0.045, 0.045, 0.045, 0, 0.045], [0.045, 0.045, 0.032, 0, 0.032], zp, H, J, [trouBas]), grillage(gr, zp + H - 0.009, 0.0254, 0.0038), tole('z', [[-1.92, 0.768], [-1.527, 0.545], [-0.955, 0.545], [-0.955, 1.045], [-1.92, 1.045]], zp + H - 0.0062, 0.0022, FIL, [[[-1.8955, 0.786], [-1.518, 0.5695], [-0.9795, 0.5695], [-0.9795, 1.0205], [-1.8955, 1.0205]]]), boulons([[-2.066, 1.05], [-1.84, 0.585], [-1.2, 0.445], [-0.874, 0.52], [-0.874, 1.06]].map(([x, y]) => [x, y, zp + 0.004]), 0.009, 'z')), [0, -0.12, 0.5]);
+  part('15', fus(embouti(bas, [0.045, 0.045, 0.045, 0, 0.045], [0.045, 0.045, 0.032, 0, 0.032], zp, H, J, [trouBas]), grillage(gr, zp + H - 0.009, 0.0254, 0.0038, MAILLE), tole('z', [[-1.92, 0.768], [-1.527, 0.545], [-0.955, 0.545], [-0.955, 1.045], [-1.92, 1.045]], zp + H - 0.0062, 0.0022, FIL, [[[-1.8955, 0.786], [-1.518, 0.5695], [-0.9795, 0.5695], [-0.9795, 1.0205], [-1.8955, 1.0205]]]), boulons([[-2.066, 1.05], [-1.84, 0.585], [-1.2, 0.445], [-0.874, 0.52], [-0.874, 1.06]].map(([x, y]) => [x, y, zp + 0.004]), 0.009, 'z'),
+    // Trois pastilles réfléchissantes au bas du cadre (photo)
+    [[-1.77, 0.634, -0.512, 0.07], [-1.24, 0.512, 0, 0.07], [-0.932, 0.64, 0, 0.042]].map(([x, y, a, l]) => S.at(reflechissante([[l, 'b']], 0.036), [x, y, zp + H + 0.0004], [0, 0, a]))), [0, -0.12, 0.5]);
   // Côté droit : trois panneaux pleins empilés, à douze et huit millimètres l'un de l'autre ; articulation en tête des panneaux 10 et 12.
   // Chaque panneau porte sur un joint noir ; la charnière de tête a ses deux ailes vissées et trois charnons (page 3). Les fermetures
   // reprennent, par symétrie, l'étrier noir et sa tige du bas des portes gauches.
@@ -281,9 +294,14 @@ export function P003(api) {
   part('10', droit(p10, [0, 0.04, 0.052, 0.04], [0, 0.03, 0.03, 0.03], [joint(large(p10, 0.004)), charniere(2.03), visser([[-2.035, 1.75], [-0.882, 1.75], [-2.035, 1.93], [-0.882, 1.93]]), loquet(-1.78, 1.642), loquet(-1.14, 1.642), fente(1.618)]), [0, 0.12, -0.5]);
   part('11', droit(p11, [0, 0.04, 0, 0.04], [0, 0.03, 0, 0.03], [joint(large(p11, 0.004)), visser([[-2.035, 1.25], [-0.882, 1.25], [-2.035, 1.52], [-0.882, 1.52]]), fente(1.138)]), [0, 0, -0.65]);
   part('12', droit(bas, [0.045, 0.045, 0.045, 0.052, 0.045], [0.045, 0.045, 0.032, 0.02, 0.032], [joint(large(bas, 0.004)), charniere(1.108), visser([[-2.063, 1.0], [-2.063, 0.79], [-1.84, 0.585], [-1.45, 0.4475], [-1.0, 0.4475], [-0.877, 0.52], [-0.877, 1.0]])]), [0, -0.12, -0.5]);
-  // Panneau arrière 44 : lumière du disjoncteur à gauche, découpe à droite pour la prise 600 V, bas incliné.
-  part('44', fus([tole('x', rect(-0.645, 0.8, 0.645, 1.272, 0.01), XA + 0.022, 0.006, J, [arrondi([[0.3, 0.8 + 0.02], [0.52, 0.82], [0.52, 1.23], [0.3, 1.23]], 0.03)]),
-    tole('x', rect(-0.62, 0.84, -0.33, 1.25, 0.02), XA + 0.017, 0.006, J), S.cyl(0.008, 0.01, 'steel', { axis: 'x', pos: [XA + 0.012, 1.04, -0.35] }),
+  // Panneau arrière 44 : lumière du disjoncteur à gauche, sombre sur la photo, découpe à droite pour la prise 600 V, bas incliné.
+  part('44', fus([tole('x', rect(-0.645, 0.8, 0.645, 1.272, 0.01), XA + 0.022, 0.006, J, [arrondi([[0.3, 0.8 + 0.02], [0.52, 0.82], [0.52, 1.23], [0.3, 1.23]], 0.03), rect(-0.545, 0.86, -0.335, 1.225, 0.01)]),
+    tole('x', rect(-0.57, 0.84, -0.32, 1.245, 0.006), XA + 0.034, 0.005, NOIR),
+    // Photo : autocollant du constructeur, bandes réfléchissantes, crochet plat qui porte le câble d'alimentation
+    surArriere(roger(0.235), XA + 0.0186, 1.045, -0.03), surArriere(reflechissante([[0.17, 'b'], [0.24, 'r'], [0.17, 'b']], 0.052), XA + 0.0186, 0.905, -0.03),
+    surArriere(reflechissante([[0.075, 'r']], 0.042), XA + 0.0186, 0.92, -0.593), surArriere(reflechissante([[0.075, 'r']], 0.042), XA + 0.0186, 1.04, 0.583),
+    S.at(tole('x', arrondi([[-0.022, 0], [0.022, 0], [0.022, 0.07], [-0.022, 0.07]], 0.004), 0, 0.008, J), [XA + 0.015, 1.19, 0.262]), S.at(tole('z', arrondi([[0, 0.012], [0, 0], [-0.105, 0], [-0.117, 0.012], [-0.117, 0.1], [-0.105, 0.1], [-0.105, 0.012]], 0.004, 4), 0, 0.034, J), [XA + 0.019, 1.2, 0.262]),
+    S.weld([[XA + 0.017, 1.2, 0.243], [XA + 0.017, 1.2, 0.281]], 0.006, J), boulons([[XA + 0.011, 1.245, 0.262]], 0.009, '-x'), S.cyl(0.008, 0.01, 'steel', { axis: 'x', pos: [XA + 0.016, 1.04, -0.31] }),
     S.at(S.box(0.006, 0.085, 1.29, J), [XA + 0.045, 0.765, 0], [0, 0, 0.5]), boite(XA + 0.02, XA + 0.05, 1.262, 1.274, -0.645, 0.645), boulons([[-0.62, 0.815], [0.62, 0.815], [0.2, 1.255], [-0.2, 1.255]].map(([z, y]) => [XA + 0.018, y, z]), 0.008, '-x')]), [-0.45, -0.05, 0]);
   // 33 pare-chocs : tubes pliés au bas des flancs
   const pc = fus([tole('z', [[XA, 0.655], [-1.565, 0.344], [-0.715, 0.344], [-0.715, 0.41], [-1.545, 0.41], [XA, 0.733]], L2 + 0.02, 0.036, J), S.weld([[XA, 0.735, L2 + 0.006], [-1.545, 0.412, L2 + 0.006], [-0.72, 0.412, L2 + 0.006]], 0.007, J), boulons([[-2.09, 0.65], [-1.66, 0.435], [-1.4, 0.378], [-0.95, 0.378]].map(([x, y]) => [x, y, L2 + 0.038]), 0.01, 'z')]);
@@ -317,11 +335,15 @@ export function P003(api) {
   part('38', S.at(fus(axeY([disque(0.04, 0, 0.012, 'steel'), tole('y', arrondi([[-0.075, -0.03], [0, -0.055], [0.075, -0.03], [0.075, 0.03], [0, 0.055], [-0.075, 0.03]], 0.016), 0.02, 0.016, NOIR), tour([[0, 0.026], [0.05, 0.028], [0.055, 0.05], [0.055, 0.11], [0, 0.11]], NOIR), boite(-0.056, 0.056, 0.108, 0.15, -0.056, 0.056, NOIR, 0.008), boite(-0.022, 0.022, 0.1, 0.15, -0.11, -0.05, NOIR, 0.004), S.cyl(0.012, 0.04, 'steel', { seg: 6, pos: [0, 0.165, -0.08] })], '-z')), [-1.365, 1.532, -0.155]), [0.35, 0.3, 0.6]);
 
   // ------------------------------------------------ coffrets électriques : façade arrière
-  // Commandes relevées sur la couverture, porte vue par transparence : 600 V, fenêtre de coupure et quatre commandes ; 24 V, huit.
-  const h8 = 0.636, fen = [boite(XC - 0.006, XC, 0.42, 0.588, -0.296, -0.208, NOIR, 0.003), boite(XC - 0.0075, XC - 0.0045, 0.438, 0.57, -0.28, -0.224, ECR(), 0.001), ...[[0.429, -0.288], [0.429, -0.216], [0.579, -0.288], [0.579, -0.216]].map(([y, z]) => S.cyl(0.0032, 0.0016, 'zinc', { axis: 'x', seg: 12, pos: [XC - 0.0066, y, z] }))];
-  const c8 = [coffret(0.64, h8, 0.29, -1), fen, selecteur(0.384, 0.0, 0.7), voyant(0.288, -0.03, 'white'), selecteur(0.196, 0.0, -0.6), bouton(0.092, -0.02), S.at(S.nameplate(0.07, 0.038), [XC - 0.0002, 0.575, 0.12], [0, -PI / 2, 0])];
+  // Portes en inox, commandes, plaque et autocollants à leur place de la photo (le dessin de la couverture en montre une autre version).
+  const X0 = XC - 0.0004, d = (o, y, z) => surArriere(o, X0, y, z), h8 = 0.636;
+  const fen = [boite(XC - 0.008, XC, 0.355, 0.57, -0.287, -0.157, 'lightGrey', 0.005), boite(XC - 0.0095, XC - 0.0075, 0.385, 0.54, -0.265, -0.179, NOIR, 0.001), boite(XC - 0.0105, XC - 0.009, 0.393, 0.532, -0.257, -0.187, ECR(), 0.001)];
+  const c8 = [coffret(0.64, h8, 0.29, -1), fen, selecteur(0.475, -0.03, 0.5), selecteur(0.375, -0.03, 0.5), selecteur(0.275, -0.03, 0.5), d(plaqueUD(0.185), 0.505, 0.147), d(caution(0.235, 0.375), 0.2, 0.147)];
   part('8', S.at(fus(c8), [XA + 0.05, 1.305, -0.3255]), [-0.55, 0.45, -0.2]);
-  const c7 = [coffret(0.64, h8, 0.29, 1), voyant(0.4, -0.262), voyant(0.4, -0.196), bouton(0.29, -0.222, 'green'), bouton(0.29, -0.075, 'red'), voyant(0.18, -0.222, 'green'), selecteur(0.18, -0.07, 0.7), bouton(0.072, -0.222), bouton(0.072, -0.075), S.at(S.nameplate(0.07, 0.038), [XC - 0.0002, 0.575, 0.1], [0, -PI / 2, 0])];
+  // Interrupteur général à manette, arrêt d'urgence, marche, variateur
+  const general = axeY([tole('y', rect(-0.048, -0.048, 0.048, 0.048, 0.006), 0.004, 0.008, 'black'), tour([[0, 0.008], [0.037, 0.008], [0.036, 0.02], [0.031, 0.024], [0, 0.024]], 'black', 'y', [0, 0, 0], 40), S.box(0.024, 0.024, 0.105, 'black', { r: 0.006, pos: [0, 0.034, 0.014] }), S.box(0.003, 0.0008, 0.03, 'white', { pos: [0, 0.0465, 0.045] })], '-x', [XC, 0.43, -0.195]);
+  const c7 = [coffret(0.64, h8, 0.29, 1), general, d(arretUrgence(0.122, 0.092), 0.318, -0.172), d(cadenasser(0.086, 0.13), 0.337, -0.06), d(hauteTension(0.122, 0.092), 0.318, 0.052), d(coupDePoing(), 0.23, -0.196), voyant(0.232, -0.128, 'green'),
+    bouton(0.155, -0.19, 'green'), selecteur(0.155, -0.128, 0.6), bouton(0.072, -0.19, 'red'), bouton(0.072, -0.128, 'red'), d(clavier(0.06, 0.108), 0.108, 0.002), bouton(0.072, 0.13, 'red'), bouton(0.072, 0.196, 'green')];
   part('7', S.at(fus(c7), [XA + 0.05, 1.305, 0.3255]), [-0.55, 0.45, 0.2]);
   // 30 prise 600 V : boîtier et embase ronde à broches qui dépasse par la découpe du panneau 44
   const pr = [boite(0.03, 0.17, 0, 0.42, -0.1, 0.1, COFFRET, 0.004), axeY([
