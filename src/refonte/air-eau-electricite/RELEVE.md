@@ -22,8 +22,7 @@ couleur du boyau haute pression (noir à bande rouge) ; bouchons et capuchons ro
 Le conduit gris de la photo est arraché de son écrou ; il est montré posé.
 
 Couleurs relevées sur P01 : boyau d'air jaune et boyau d'eau bleu, teints sur tout le tour, sous une boue de forage grise plus
-épaisse où ils traînent. La fiche (`data.json`) dit encore « caoutchouc noir à bande bleue » pour l'eau : libellé à corriger en
-« caoutchouc bleu » hors de ce dossier.
+épaisse où ils traînent. La fiche dit la même chose depuis le 26 décembre.
 
 Vue d'ensemble (`pose.js`) : comme sur P01, à droite, les boyaux pendent à des crochets de tige ronde pris au treillis, tombent
 au pied de la paroi et se suivent au sol jusque devant la console. Longueurs des tronçons gardées (4 m, 1,5 m). Place des deux

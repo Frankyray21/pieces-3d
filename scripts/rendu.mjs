@@ -24,13 +24,16 @@ for (const id of ids) {
       const q = v.split(',').map(Number);
       const url = await p.evaluate(async ([[az, el, d, x, y, z], first]) => {
         const w = window.viewer;
-        if (first) { w.insets = null; w.frame({ instant: true }); w.labelsVisible = false; w.__p = w.camera.position.clone(); w.__t = w.controls.target.clone(); }
+        if (first) { w.insets = null; w.frame({ instant: true }); w.labelsVisible = false; w.__p = w.camera.position.clone(); w.__t = w.controls.target.clone();
+          // Le site recadre encore la vue une ou deux fois après l'ouverture : la première image sortait sous un autre angle.
+          w.frame = w.lookAt = () => {}; w.tweens = w.tweens.filter((q) => q.kind !== 'camera'); }
         const t = Number.isFinite(z) ? w.model.root.localToWorld(w.__t.clone().set(x, y, z)) : w.__t;
         const o = w.__p.clone().sub(w.__t), r = o.length() * (d || 1), a = Math.atan2(o.z, o.x) + (az * Math.PI) / 180, e = (el * Math.PI) / 180;
         w.controls.minDistance = 0; w.camera.near = Math.min(w.camera.near, r * 0.05); w.camera.updateProjectionMatrix();
-        w.camera.position.set(t.x + r * Math.cos(e) * Math.cos(a), t.y + r * Math.sin(e), t.z + r * Math.cos(e) * Math.sin(a)); w.controls.target.copy(t); w.controls.update(); w.invalidate();
+        const viser = () => { w.camera.position.set(t.x + r * Math.cos(e) * Math.cos(a), t.y + r * Math.sin(e), t.z + r * Math.cos(e) * Math.sin(a)); w.controls.target.copy(t); w.controls.update(); w.invalidate(); };
+        viser();
         const cad = () => new Promise((s) => requestAnimationFrame(() => requestAnimationFrame(s)));
-        await cad(); await new Promise((s) => setTimeout(s, first ? 1400 : 500)); w.invalidate(); await cad(); await new Promise((s) => setTimeout(s, 300));
+        await cad(); await new Promise((s) => setTimeout(s, first ? 1400 : 500)); viser(); await cad(); await new Promise((s) => setTimeout(s, 300));
         const c = document.createElement('canvas'), s = w.renderer.domElement; c.width = s.width; c.height = s.height;
         const g = c.getContext('2d'), css = getComputedStyle(document.querySelector('.stage')), col = (n) => css.getPropertyValue(n).trim();
         // Fond du site (styles.css, .stage : dégradé radial 120 % × 90 % centré à 50 %, 20 %), que le canevas laisse voir.
