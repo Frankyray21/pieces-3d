@@ -1,5 +1,5 @@
 // Pages 16 et 17 : mât de forage et kit de poulies. Mât debout : pied à y = 0, tête de rotation vers +Z, treuil vers -Z.
-import { JAUNE_MAT, teinte, S, THREE, PI, JAUNE, NOIR, TEFLON, fus, copie, miroir, pose, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, boulon, boulons, axeY, roulement, lettres } from './outils.js';
+import { JAUNE_MAT, teinte, S, THREE, PI, JAUNE, NOIR, TEFLON, GLISSIERE, fus, copie, miroir, pose, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, boulon, boulons, axeY, roulement, lettres } from './outils.js';
 
 export const YTETE = 0.91, ZTROU = 0.45, HM = 2.545, YTR = 1.03, ZTR = -0.401;
 
@@ -65,7 +65,7 @@ export function P016(api, { ensemble = false } = {}) {
     // (couverture : bande de glissement de 5 cm, puis retrait vers le creux du mât)
     m.push(boite(...X(0.16, 0.212), -0.03, yh, 0.088, 0.102, J, 0.0015), boite(...X(0.13, 0.1605), -0.03, yh, 0.086, 0.0935, J, 0.001), boite(...X(0.128, 0.142), -0.03, yh, 0.045, 0.09, J, 0.0015), boite(...X(0.178, 0.216), -0.03, yh, -0.105, -0.091, J, 0.0015));
     // face de glissement mise à nu par les plaquettes de la table de forage, sur ses 40 po de course
-    m.push(boite(...X(0.1625, 0.2105), 0.565, 2.16, 0.1015, 0.1024, U, 0));
+    m.push(boite(...X(0.1625, 0.2105), 0.565, 2.16, 0.1015, 0.1024, GLISSIERE, 0));
     // Pattes boulonnées aux rives du creux (couverture)
     m.push(boite(...X(0.106, 0.129), 2.1, 2.18, 0.062, 0.074, J, 0.002), S.bolt(0.01, 0, 'zinc', { axis: 'z', pos: [s * 0.117, 2.117, 0.074] }));
     m.push(boulons([0.12, 0.7, 0.8, 0.9, 1.85, 1.95, 2.3].map((y) => [s * 0.197, y, -0.091]), 0.007, 'z', 'darkSteel', 0.004));
@@ -75,6 +75,7 @@ export function P016(api, { ensemble = false } = {}) {
     m.push(boulons([0.1, 0.2, 0.3, 0.4].map((y) => [s * 0.2, y, -0.105]), 0.0127, '-z'));
     // Nervures du pied
     m.push(tole('z', [[s * XM, -0.03], [s * 0.29, -0.03], [s * 0.285, -0.015], [s * XM, 0.17]], -0.02, 0.012, J), tole('x', [[0.115, -0.03], [0.4, -0.03], [0.4, -0.015], [0.115, 0.15]], s * 0.19, 0.012, J));
+    for (const d of [-0.0065, 0.0065]) m.push(S.weld([[s * 0.187, 0.15, -0.02 + d], [s * 0.187, -0.028, -0.02 + d], [s * 0.284, -0.028, -0.02 + d]], 0.007, J), S.weld([[s * 0.19 + d, 0.135, 0.118], [s * 0.19 + d, -0.028, 0.118], [s * 0.19 + d, -0.028, 0.394]], 0.007, J));
   }
   m.push([2.21, 2.33, 2.44].map((y) => S.cyl(0.007, 0.0012, 'black', { axis: 'z', seg: 18, pos: [0.186, y, 0.1022] }))); // perçages de la bande, en haut (couverture)
   // Pied : plaque à deux lobes, échancrure en U autour du trou, perçages
@@ -135,7 +136,7 @@ export function P016(api, { ensemble = false } = {}) {
   // 13 à 16 : butées en U, plaque de retenue, plaquettes et supports de glissement
   [-1, 1].forEach((s, i) => {
     const X = (q, w) => [Math.min(s * q, s * w), Math.max(s * q, s * w)];
-    p('13', [boite(...X(0.2275, 0.236), YA + 0.02, YB - 0.02, 0.066, 0.127, TEFLON, 0.001), boite(...X(0.186, 0.2275), YA + 0.02, YB - 0.02, 0.066, 0.075, TEFLON, 0.001)], [s * 0.2, 0, 0.78], i);
+    p('13', [boite(...X(0.2275, 0.236), YA + 0.02, YB - 0.02, 0.066, 0.127, TEFLON, 0.001), boite(...X(0.186, 0.2275), YA + 0.02, YB - 0.02, 0.066, 0.075, TEFLON, 0.001), ...[0.1, 0.5, 0.9].map((k) => tour([[0, -0.003], [0.0085, -0.003], [0.0085, 0.0004], [0.0035, 0.0004], [0.0035, -0.0015], [0, -0.0015]], 'darkSteel', s > 0 ? 'x' : '-x', [s * 0.236, YA + 0.02 + k * (YB - YA - 0.04), 0.097], 16))], [s * 0.2, 0, 0.78], i);
     p('16', [boite(...X(0.145, 0.212), YA + 0.03, YB - 0.03, 0.1115, 0.127, TEFLON, 0.001), boite(...X(0.145, 0.1585), YA + 0.03, YB - 0.03, 0.0945, 0.112, TEFLON)], [s * 0.05, 0, 0.98], i);
     p('15', boite(...X(0.163, 0.211), YA + 0.05, YB - 0.05, 0.1025, 0.111, TEFLON, 0.001), [s * 0.1, 0, 0.88], i);
   });

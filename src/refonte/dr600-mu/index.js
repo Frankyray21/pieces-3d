@@ -13,5 +13,4 @@ export default { P002, P003, P004, P005, P006, P011, P012, P013, P014, P015, P01
 export const refonte = {
   date: '2026-12-22',
   sources: 'Manuel de pièces DR600-MU : couverture, vues éclatées des pages 2 à 27, coupe Fairfield T2A5C43S',
-  usure: { vue: 'P002', options: { neuve: true } },
 };

@@ -1,5 +1,5 @@
 // Pages 5, 6 à 12 : châssis « buggy », réducteur de roue Brevini, roue jumelée, patte de coin.
-import { JAUNE_CHASSIS, JAUNE_AILES, teinte, S, THREE, PI, PO, V, JAUNE, NOIR, GOMME, fus, pose, miroir, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, visCreuse, boulons,
+import { JAUNE_CHASSIS, JAUNE_AILES, teinte, S, THREE, PI, PO, V, JAUNE, NOIR, GOMME, BANDAGE, fus, pose, miroir, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, visCreuse, boulons,
   roulement, axeY, torique, circlip, cannele, pignon, couronneInt, gerotor, poignee, copie } from './outils.js';
 
 // Cotes relevées (RELEVE.md) : pneu 7.00-15 de 740 mm, empattement 1,377 m, face extérieure des pneus à 0,78 m.
@@ -110,8 +110,7 @@ function pneu() {
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2));
   g = S.creaseNormals(g, 0.55);
-  const m = new THREE.Mesh(g, GOMME);
-  m.userData.usureProfil = { pneu: true, neuve: true };
+  const m = new THREE.Mesh(g, BANDAGE);
   // Filets moulés des flancs.
   const f = fus([-1, 1].map((s) => [bague(0.2405, 0.2385, s > 0 ? h * 0.95 : -h * 0.985, s > 0 ? h * 0.985 : -h * 0.95, GOMME, 'z'), bague(0.327, 0.325, s > 0 ? h * 0.98 : -h * 1.005, s > 0 ? h * 1.005 : -h * 0.98, GOMME, 'z')]));
   PNEU = S.group(m, f);
