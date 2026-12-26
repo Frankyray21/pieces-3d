@@ -14,10 +14,11 @@ uniform vec4 uKb; // acier nu : part métallique, rugosité ; rouille ; éraflur
 uniform vec4 uKc; // gain des reflets de l'acier nu, brossage, reflet rasant, crasse des angles rentrants
 uniform vec3 uKs; // brossage : étirement
 uniform float uKf; // 0 : peinture qui s'écaille ; 1 : acier qui se polit peu à peu (aucun bord)
+uniform float uKl; // part du reflet direct des lampes
 uniform vec3 uKn; // acier nu
 uniform vec3 uKt; // crasse
 uniform vec3 uKp; // poussière
-float kNu = 0.0;
+float kNu = 0.0, kBas = 0.0;
 float kH( vec3 p ) { p = fract( p * vec3( 0.1031, 0.1137, 0.0973 ) ); p += dot( p, p.yzx + 33.33 ); return fract( ( p.x + p.y ) * p.z ); }
 // Bruit de valeur : pente en xyz, valeur en w.
 vec4 kNd( vec3 p ) {
@@ -59,6 +60,7 @@ if ( gl_FrontFacing ) {
   vec3 kQ = sP + vec3( 3.17, 5.31, 1.73 );
   float kVif = ( 1.0 - max( max( vPatVif.x, vPatVif.y ), vPatVif.z ) ) * 0.02, kCre = ( 1.0 - max( max( vPatCreux.x, vPatCreux.y ), vPatCreux.z ) ) * 0.02;
   float kHaut = dot( normalize( vSurfM * sN ), normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) );
+  kBas = 1.0 - smoothstep( -0.45, 0.0, kHaut );
   float n1 = kF( kQ, uKa.y, kPx ), n2 = kF( kQ + 1.7, uKa.y * 5.3, kPx ), n3 = kF( kQ + 5.1, uKa.y * 29.0, kPx );
   // Peinture : teinte presque égale, grain très fin.
   diffuseColor.rgb *= 1.0 + 0.05 * ( n1 - 0.5 ) + 0.05 * ( n2 - 0.5 ) + 0.05 * ( n3 - 0.5 );
@@ -83,7 +85,7 @@ if ( gl_FrontFacing ) {
   // Usure : champ du modèle, déchiré par le bruit ; arêtes vives en plus, par morceaux.
   float cU = vEtat.x * 1.02 + 0.95 * ( n1 - 0.5 ) + 0.38 * ( n2 - 0.5 ) + 0.2 * ( n3 - 0.5 ), kD = smoothstep( 0.02, 0.2, vEtat.x );
   if ( vEtat.x > 0.02 && uKf < 0.5 ) { vec2 uE = kUV + 0.0011 * vec2( n3 - 0.5, n2 - 0.5 ); cU += 0.24 * kCel( uE * 260.0 ) * ( 1.0 - smoothstep( 0.25, 0.8, 260.0 * kPx ) ) + 0.15 * kCel( uE.yx * 640.0 ) * ( 1.0 - smoothstep( 0.25, 0.8, 640.0 * kPx ) ); }
-  float nu = mix( smoothstep( 0.6, 0.63, cU ) * kD, smoothstep( 0.05, 1.1, vEtat.x + 0.35 * ( n1 - 0.5 ) + 0.3 * ( n2 - 0.5 ) + 0.2 * ( n3 - 0.5 ) ), uKf );
+  float nu = mix( smoothstep( 0.6, 0.63, cU ) * kD, smoothstep( 0.05, 1.1, vEtat.x + ( 0.35 * ( n1 - 0.5 ) + 0.3 * ( n2 - 0.5 ) + 0.2 * ( n3 - 0.5 ) ) * ( 0.25 + 0.75 * smoothstep( 0.0, 0.35, vEtat.x ) ) ), uKf );
   float lA = uKa.x * ( 0.05 + 2.6 * smoothstep( 0.42, 0.68, n1 * 0.7 + n2 * 0.3 ) );
   nu = max( nu, ( 1.0 - smoothstep( lA * 0.75, lA + kPx, kVif + ( n2 - 0.5 ) * lA * 1.3 + ( n3 - 0.5 ) * lA * 0.7 ) ) * step( 1e-6, uKa.x ) * min( 1.0, 1.5 * lA / kPx ) );
   float mince = smoothstep( 0.3, 0.6, cU ) * kD * ( 1.0 - nu ) * ( 1.0 - uKf ), bord = smoothstep( 0.53, 0.6, cU ) * kD * ( 1.0 - nu ) * ( 1.0 - uKf );
@@ -120,7 +122,7 @@ if ( gl_FrontFacing ) {
 `;
 
 const DEF = {
-  arete: 0.0003, f: 34, poussiere: 0.3, grain: 0.012, nuMetal: 0.85, nuRug: 0.42, rouille: 0.12, raies: 0.12, gain: 2, brosse: 0, sens: [1, 1, 1], rasant: 1, creux: 0, fondu: 0,
+  arete: 0.0003, f: 34, poussiere: 0.3, grain: 0.012, nuMetal: 0.85, nuRug: 0.42, rouille: 0.12, raies: 0.12, gain: 2, brosse: 0, sens: [1, 1, 1], rasant: 1, creux: 0, fondu: 0, lampes: 1,
   nu: 0x8b8b8a, terre: 0x2c2520, poudre: 0x7b6e60, loin: false,
 };
 
@@ -132,7 +134,7 @@ function attacher(m, p) {
     if (!sh.fragmentShader.includes('vPatVif')) return; // fantôme : ni relief ni patine
     Object.assign(sh.uniforms, {
       uKa: v4(p.arete, p.f, p.poussiere, p.grain), uKb: v4(p.nuMetal, p.nuRug, p.rouille, p.raies), uKc: v4(p.gain, p.brosse, p.rasant, p.creux),
-      uKs: { value: new THREE.Vector3(...p.sens) }, uKf: { value: p.fondu }, uKn: c(p.nu), uKt: c(p.terre), uKp: c(p.poudre),
+      uKs: { value: new THREE.Vector3(...p.sens) }, uKf: { value: p.fondu }, uKl: { value: p.lampes }, uKn: c(p.nu), uKt: c(p.terre), uKp: c(p.poudre),
     });
     // Tube ou rond : studio à l'infini. À distance finie, une rampe se reflète en fuseau oblique qui meurt en pleine paroi ;
     // à l'infini, son reflet court d'un bout à l'autre, parallèle à l'axe, comme sur une photo de tube.
@@ -141,10 +143,12 @@ function attacher(m, p) {
     sh.fragmentShader = sh.fragmentShader.replace('// Pente 3D (repère pièce)', `${PARS}\n// Pente 3D (repère pièce)`)
       .replace('#include <normal_fragment_begin>', `${FRAG}\n#include <normal_fragment_begin>`)
       .replace('radiance *= uSurfEnv;', 'radiance *= uSurfEnv * mix( 1.0, uKc.x, kNu );')
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90 *= uKc.z;');
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90 *= uKc.z;\n#ifdef USE_CLEARCOAT\n  material.clearcoatF90 *= uKc.z;\n#endif')
+      // Dessous d'un tube : le reflet des lampes du sol s'y réduit à un filet blanc, lu comme un trait de contour ; il s'efface.
+      .replace('#include <lights_fragment_end>', () => { const k = `uKl${p.loin ? ' * ( 1.0 - 0.9 * kBas )' : ''}`; return `#include <lights_fragment_end>\nreflectedLight.directSpecular *= ${k};\n#ifdef USE_CLEARCOAT\n  clearcoatSpecularDirect *= ${k};\n#endif`; });
   };
   Object.defineProperty(m, 'onBeforeCompile', { configurable: true, get: () => suite, set: (f) => prog.set.call(m, f) });
-  const k = () => `${cle.get.call(m).call(m)}-atelier2`;
+  const k = () => `${cle.get.call(m).call(m)}-atelier4${p.loin ? 't' : ''}`;
   Object.defineProperty(m, 'customProgramCacheKey', { configurable: true, get: () => k, set: (f) => cle.set.call(m, f) });
   m.clone = () => attacher(copie.call(m), p);
   return m;
@@ -177,4 +181,34 @@ export function etat(g, f, ech = 1) {
 export function finir(o) {
   o.traverse((m) => { if (m.isMesh && !m.geometry.attributes.aEtat) m.geometry.setAttribute('aEtat', new THREE.BufferAttribute(new Float32Array(m.geometry.attributes.position.count * 4), 4)); });
   return o;
+}
+/** Coupe les triangles jusqu'à ce qu'aucun côté ne dépasse max (m) : une grande face plane peut alors porter un état local.
+ *  max peut dépendre du lieu : fonction (x, y, z) du milieu du côté, en mètres.
+ *  Un côté est coupé en son milieu selon sa seule longueur, donc pareil des deux côtés : aucun trou. */
+export function affiner(g, max) {
+  let A = g.index ? g.toNonIndexed() : g; const noms = Object.keys(A.attributes).filter((k) => k !== 'uv'), T = noms.map((k) => A.attributes[k].itemSize), u = A.userData;
+  let L = noms.map((k) => A.attributes[k].array), n = A.attributes.position.count, ip = noms.indexOf('position');
+  const lim = typeof max === 'function' ? max : () => max;
+  for (let tour = 0; tour < 9; tour++) {
+    const out = noms.map(() => []), P = L[ip]; let coupe = false;
+    const lon = (a, b) => Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]);
+    const met = (a, b) => L.forEach((l, k) => { for (let c = 0; c < T[k]; c++) out[k].push(a === b ? l[a * T[k] + c] : (l[a * T[k] + c] + l[b * T[k] + c]) / 2); });
+    const tri = (...v) => { for (const [a, b] of v) met(a, b); };
+    for (let i = 0; i < n; i += 3) {
+      const v = [i, i + 1, i + 2], l = [lon(v[0], v[1]), lon(v[1], v[2]), lon(v[2], v[0])], c = l.map((x, k) => { const a = v[k] * 3, b = v[(k + 1) % 3] * 3; return x > lim((P[a] + P[b]) / 2, (P[a + 1] + P[b + 1]) / 2, (P[a + 2] + P[b + 2]) / 2); }), nb = c.filter(Boolean).length;
+      if (!nb) { tri([v[0], v[0]], [v[1], v[1]], [v[2], v[2]]); continue; }
+      coupe = true;
+      const d = nb === 1 ? c.indexOf(true) : nb === 2 ? (c.indexOf(false) + 1) % 3 : 0, a = v[d], b = v[(d + 1) % 3], e = v[(d + 2) % 3]; // côté a-b toujours coupé
+      if (nb === 1) { tri([a, a], [a, b], [e, e]); tri([a, b], [b, b], [e, e]); }
+      else if (nb === 2) { tri([a, b], [b, b], [b, e]); tri([a, a], [a, b], [b, e]); tri([a, a], [b, e], [e, e]); }
+      else { tri([a, a], [a, b], [e, a]); tri([a, b], [b, b], [b, e]); tri([e, a], [b, e], [e, e]); tri([a, b], [b, e], [e, a]); }
+    }
+    L = out.map((l) => Float32Array.from(l)); n = L[ip].length / 3;
+    if (!coupe) break;
+  }
+  const q = new THREE.BufferGeometry(); noms.forEach((k, i) => q.setAttribute(k, new THREE.BufferAttribute(L[i], T[i])));
+  q.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+  const N = q.attributes.normal; if (N) for (let i = 0; i < n; i++) { const x = N.getX(i), y = N.getY(i), z = N.getZ(i), l = Math.hypot(x, y, z) || 1; N.setXYZ(i, x / l, y / l, z / l); }
+  q.userData = u;
+  return q;
 }
