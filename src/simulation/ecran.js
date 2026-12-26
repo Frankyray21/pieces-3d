@@ -772,7 +772,7 @@ function monter(app, id, options, relancer) {
     carteOuverte = on || !carteQuiz.hidden || !carteFin.hidden;
     tenirFilm(carteOuverte);
     if (on) etapeADire ||= voix.parle; // (lecture coupée : reprise du début de l'étape)
-    voix.taire(); // l'étape à l'ouverture ; la question ou la situation du défi à la fermeture
+    if (voix.laisser()) consigneLue = null; // l'étape à l'ouverture (sa consigne pas finie : redite après) ; la question ou la situation du défi à la fermeture
     if (!on && etapeADire) direEtape();
   }
   function majEtape() {
@@ -790,10 +790,17 @@ function monter(app, id, options, relancer) {
     direEtape(saut);
     if (fil && tetes.length < 2) chercherTetes(); // (les personnages arrivent après la scène)
   }
-  // Séquence de la coupe, voix en marche : elle lit la phrase affichée sur la vue.
-  let ideeDite = '';
+  // Séquence de la coupe, voix en marche : elle lit la phrase affichée sur la vue. La foreuse lui laisse la voix : mêlées, une consigne de
+  // sécurité était hachée et des phrases du film manquaient. Celle qui n'était pas finie est redite en entier au retour à la foreuse.
+  let ideeDite = '', voixAuFilm = false;
+  function suivreFilm() {
+    const film = voix.actif && coupeJoue() && coupe.enSequence;
+    if (film === voixAuFilm) return;
+    voixAuFilm = film;
+    if (voix.laisser()) consigneLue = null;
+  }
   function direIdee() {
-    const e = voix.actif && coupeJoue() && coupe.avecAides ? coupe.panneau.querySelector('.sm-aides-idee') : null;
+    const e = voix.actif && !carteOuverte && coupeJoue() && coupe.avecAides ? coupe.panneau.querySelector('.sm-aides-idee') : null;
     const t = e && !e.hidden ? [...e.children].map((x) => x.textContent).filter(Boolean).join('. ') : '';
     if (t === ideeDite) return;
     ideeDite = t;
@@ -866,7 +873,7 @@ function monter(app, id, options, relancer) {
   let consigneLue = null, hautAff = null, basAff = null; // dernière lue à voix haute ; textes à l'écran
   function majConsigne(dt, saute) {
     const c = (typeof m.consigne === 'function' && m.consigne()) || null;
-    if (!c) consigneLue = null;
+    if (!c || (voixAuFilm && c !== consigneLue)) consigneLue = null; // (changée pendant le film : dite au retour)
     else if (c !== consigneLue && voix.actif && !pause && !carteOuverte) { consigneLue = c; voix.consigne(`Consigne de sécurité : ${c}`); }
     const { haut, bas } = consignes.maj(dt, c, { saute, montree: !masquee && !(coupe?.ouvert && coupe.grande), yeux: aide.hidden && panneau.hidden && !carteOuverte });
     if (haut !== hautAff) { hautAff = haut; $('#etConsigne').hidden = !haut; $('#etConsigneTxt').textContent = haut || ''; }
@@ -886,7 +893,7 @@ function monter(app, id, options, relancer) {
         $('#paroleQui').textContent = pa.qui || '';
         $('#paroleTxt').textContent = `« ${txt} »`;
         paroleL = -1;
-        if (!pause && (voix.actif || sons.actif)) voix.parler(txt);
+        if (!pause && !voixAuFilm && (voix.actif || sons.actif)) voix.parler(txt);
       }
     }
     if (!txt) return;
@@ -1015,6 +1022,7 @@ function monter(app, id, options, relancer) {
     majPhase(dt, p, bruit);
     saut = false;
     if (vueAuto && (m.etape !== 0 || bruit.rotation > 0.15)) { vueAuto = false; allerVue(m.vues[m.vueDepart]); emettre('vue', { cle: m.vueDepart, auto: true }); }
+    suivreFilm();
     majConsigne(dt, saute);
     direLigne();
     majParole();

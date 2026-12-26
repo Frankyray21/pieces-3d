@@ -124,12 +124,18 @@ export function creerVoix() {
     },
     /** Où en est cette ligne : 2 en train d'être dite, 1 son tour vient, 0 dite (ou voix coupée), null la voix ne répond plus. */
     get ligneEn() { return muette ? null : enCours?.quoi.ligne ? 2 : file.some((p) => p.ligne) ? 1 : 0; },
-    /** Lit une consigne de sécurité dès la fin de la phrase en cours ; elle remplace celle qui attendait encore. */
+    /** Lit une consigne de sécurité dès la fin de la phrase en cours ; elle remplace celle qui attendait encore (dont on dit déjà
+     *  « Consigne de sécurité : » : l'annonce n'est pas redite). */
     consigne(texte) {
       if (!actif || !voix) return;
-      file = [...phrases(texte).map((t) => ({ texte: t, rythme: 1, consigne: true })), ...file.filter((p) => !p.consigne)];
+      const l = phrases(texte).map((t) => ({ texte: t, rythme: 1, consigne: true }));
+      if (enCours?.quoi.consigne && enCours.quoi.texte === l[0]?.texte) l.shift();
+      file = [...l, ...file.filter((p) => !p.consigne)];
       suite();
     },
+    /** La voix passe à autre chose (film de la coupe, carte) : tout ce qui restait à dire est laissé. Rend vrai si une consigne n'était
+     *  pas finie : l'écran la redit en entier au retour. */
+    laisser() { const reste = [enCours?.quoi, ...file].some((p) => p?.consigne); taire(); return reste; },
     /** Dit une courte phrase d'un personnage, après la phrase en cours ; seulement si l'appareil a une voix française. */
     parler(texte) {
       if (!SY || !(voix || choisir())) return;
