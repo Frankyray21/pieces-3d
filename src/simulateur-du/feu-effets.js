@@ -13,7 +13,7 @@ export const FOYER = new THREE.Vector3(-2.1, 1.94, 0.74);
 // Buses du système extincteur (P016) : place et sens du jet, repère machine
 const BUSES = [[-2.3, 1.85, 0.1, 0, -1, 0], [-2.36, 1.84, 0.5, 0, 0, -1], [-3.06, 1.86, 0.4, -1, 0, 0], [-1.2, 1.0, -0.1, 0, -1, 0], [0.82, 1.13, -0.42, 0, -1, 0], [1.0, 1.13, -0.37, 0, 0, 1]];
 // Langues de feu : écart au foyer (x, z), largeur et hauteur à pleine force (m)
-const LANGUES = [[0, 0, 0.95, 1.35], [-0.42, -0.1, 0.8, 1.0], [0.4, -0.08, 0.75, 0.95], [-0.15, 0.17, 0.6, 0.7], [0.2, 0.15, 0.55, 0.62]];
+const LANGUES = [[0, 0, 1.25, 1.75], [-0.38, -0.12, 1, 1.25], [0.38, -0.1, 0.95, 1.15], [-0.18, 0.16, 0.8, 0.85], [0.2, 0.14, 0.75, 0.75], [0.02, -0.2, 1.1, 1.45]];
 const FUMEE = { vie: [4.5, 7], taille: [0.28, 1.5], alpha: 0.3 }, POUDRE = { vie: [3.5, 7], taille: [0.12, 1.35], alpha: 0.34 }, JET = { vie: [0.9, 1.7], taille: [0.05, 0.75], alpha: 0.42 };
 const NOIRE = [0.045, 0.04, 0.037], GRISE = [0.17, 0.16, 0.15], BLANCHE = [0.62, 0.59, 0.5];
 
@@ -37,10 +37,10 @@ function bouffee() {
   return new THREE.CanvasTexture(c);
 }
 
-/** Panneaux tournés vers la caméra : un par foyer de places [x, y, z, largeur, hauteur, phase]. */
-function panneaux(places, y0) {
+/** Panneaux tournés vers la caméra : places [x, y, z, largeur, hauteur, phase, bas (0 : posé sur sa place ; -1 : centré)]. */
+function panneaux(places) {
   const geo = new THREE.BufferGeometry(), P = [], F = [], C = [], I = [];
-  places.forEach(([x, y, z, l, h, ph], i) => {
+  places.forEach(([x, y, z, l, h, ph, y0], i) => {
     for (const [cx, cy] of [[-1, y0], [1, y0], [1, 1], [-1, 1]]) { P.push(x, y, z); F.push(l, h, ph); C.push(cx, cy); }
     I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
   });
@@ -56,16 +56,18 @@ function panneaux(places, y0) {
  */
 export function creerFlammes({ scene, machine, hToit = () => 4, leger = false }) {
   // ---------------------------------------------------------------- flammes et lueur
-  const U = { temps: { value: 0 }, force: { value: 0 }, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) };
-  const flammes = new THREE.Mesh(panneaux(LANGUES.map(([x, z, l, h], i) => [FOYER.x + x, FOYER.y, FOYER.z + z, l, h, i * 3.7]), 0), new THREE.ShaderMaterial({
+  const U = { temps: { value: 0 }, force: { value: 0 }, foyer: { value: FOYER }, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) };
+  const autour = [FOYER.x, FOYER.y + 0.45, FOYER.z];
+  // les langues de feu, et un voile chaud autour (phase négative)
+  const flammes = new THREE.Mesh(panneaux([[...autour, 6.2, 2.6, -1, -1], ...LANGUES.map(([x, z, l, h], i) => [FOYER.x + x, FOYER.y, FOYER.z + z, l, h, i * 3.7, 0])]), new THREE.ShaderMaterial({
     uniforms: U,
     vertexShader: `
       attribute vec3 forme; attribute vec2 coin; varying vec2 vC; varying float vPh;
-      uniform float force;
+      uniform float force; uniform vec3 foyer;
       #include <fog_pars_vertex>
       void main() {
         vC = coin; vPh = forme.z;
-        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        vec4 mvPosition = modelViewMatrix * vec4(foyer + (position - foyer) * (0.5 + 0.5 * force), 1.0);
         vec3 haut = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), droite = normalize(cross(haut, normalize(-mvPosition.xyz)));
         mvPosition.xyz += droite * coin.x * forme.x * 0.5 * (0.45 + 0.55 * force) + haut * coin.y * forme.y * force;
         gl_Position = projectionMatrix * mvPosition;
@@ -76,16 +78,19 @@ export function creerFlammes({ scene, machine, hToit = () => 4, leger = false })
       #include <fog_pars_fragment>
       ${BRUIT}
       void main() {
-        float t = temps * 1.35;
-        // la flamme ondule de plus en plus vers le haut, et se déchire
-        float n = nuage(vec2(vC.x * 1.3 + vPh, vC.y * 1.9 - t * 1.5)), f = nuage(vec2(vC.x * 3.2 - vPh * 2.0, vC.y * 3.0 - t * 2.3 + vPh));
-        float x = vC.x + (n - 0.5) * 1.5 * vC.y;
-        float large = mix(0.78, 0.1, pow(vC.y, 0.75));
-        float d = (1.0 - smoothstep(large * 0.15, large, abs(x))) * (1.0 - smoothstep(0.3, 1.0, vC.y + (f - 0.5) * 0.9)) * smoothstep(0.0, 0.06, vC.y);
-        d = clamp(d * (0.55 + 0.95 * f), 0.0, 1.0);
-        vec3 c = mix(vec3(0.75, 0.09, 0.01), vec3(1.0, 0.34, 0.04), smoothstep(0.08, 0.45, d));
-        c = mix(c, vec3(1.0, 0.72, 0.28), smoothstep(0.45, 0.85, d));
-        float a = smoothstep(0.02, 0.4, d) * min(1.0, force * 5.0);
+        float t = temps * 1.25, x = vC.x, y = vC.y, a;
+        vec3 c;
+        if (vPh < 0.0) { a = max(0.0, 1.0 - length(vC)); c = vec3(0.0105, 0.003, 0.0006); a *= a; }
+        else {
+          // la flamme ondule de plus en plus vers le haut, s'y déchire et s'y éteint
+          float n = nuage(vec2(x * 1.2 + vPh, y * 1.7 - t * 1.4)), f = nuage(vec2(x * 2.7 - vPh * 2.0, y * 2.5 - t * 2.2 + vPh));
+          float coeur = clamp(1.0 - abs(x + ((n - 0.5) * 1.6 + (f - 0.5) * 0.6) * y) / mix(0.92, 0.16, pow(y, 0.7)), 0.0, 1.0);
+          float d = coeur * (1.3 - 1.05 * y) + (f - 0.52) * (0.25 + 1.3 * y) * min(1.0, coeur * 4.0);
+          d = clamp(d * (1.0 - smoothstep(0.62, 1.0, y) * (0.55 + 0.45 * f)) - smoothstep(0.86, 1.0, y), 0.0, 1.0) * smoothstep(-0.02, 0.14, y);
+          c = mix(mix(vec3(0.5, 0.035, 0.002), vec3(1.0, 0.17, 0.012), smoothstep(0.12, 0.42, d)), vec3(1.0, 0.42, 0.06), smoothstep(0.45, 1.0, d));
+          a = 0.68 * smoothstep(0.12, 0.5, d);
+        }
+        a *= min(1.0, force * 5.0);
         #if defined(USE_FOG) && defined(FOG_EXP2)
           a *= exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
         #endif
@@ -96,7 +101,7 @@ export function creerFlammes({ scene, machine, hToit = () => 4, leger = false })
     transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcColorFactor, fog: true,
   }));
   // Lueur : multiplie ce qui est déjà à l'image autour du foyer (tôle, paroi, toit), comme le ferait une lumière chaude
-  const lueur = new THREE.Mesh(panneaux([[FOYER.x, FOYER.y + 0.45, FOYER.z, 3.1, 2.6, 0]], -1), new THREE.ShaderMaterial({
+  const lueur = new THREE.Mesh(panneaux([[...autour, 3.1, 2.6, 0, -1]]), new THREE.ShaderMaterial({
     uniforms: U,
     vertexShader: `
       attribute vec3 forme; attribute vec2 coin; varying vec2 vC; uniform float force;
@@ -113,7 +118,7 @@ export function creerFlammes({ scene, machine, hToit = () => 4, leger = false })
       ${BRUIT}
       void main() {
         float a = max(0.0, 1.0 - length(vC));
-        a *= a * min(1.0, force * 2.2) * (0.78 + 0.44 * bruit(vec2(temps * 5.0, 3.0)));
+        a *= a * min(1.0, force * 2.6) * (0.78 + 0.44 * bruit(vec2(temps * 5.0, 3.0)));
         gl_FragColor = vec4(vec3(1.0, 0.5, 0.17) * a, 0.0);
       }`,
     transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor,
