@@ -1336,6 +1336,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const INFO_RETENU = { bouchon: { nom: 'Inner tube and its cap (tube intérieur et son bouchon)', verbe: 'ne bougent pas', prio: 0.4 }, exterieur: { nom: 'Rods and outer tube (tiges et tube extérieur)', verbe: '', prio: -0.5 } };
   // de près sur la tête, le tube dont parle la phrase est hors de la vue : le nom de l'ensemble, sur le corps de la tête (citee : seulement si la phrase le dit)
   const TETE_ET_TUBE = 'Head and inner tube (tête et tube intérieur)', INFO_TUBE = (id) => ({ [id]: { nom: TETE_ET_TUBE, verbe: '', prio: 0, citee: true } }), DE_PRES = { lecon3: INFO_TUBE('corpsHaut'), lecon4: INFO_TUBE('corpsBas'), verrous: INFO_TUBE('corpsHaut'), pose: INFO_TUBE('corpsHaut'), verrouille: INFO_TUBE('corpsHaut') };
+  // téléphone debout : la phrase et les noms sont au-dessus et au-dessous, le coup va plus près du milieu ; toute la tête : la lance dans le cadre, le bas du bouchon peut en sortir (part de la largeur du plan, vers la bit ; à l'œil)
+  const DEBOUT = { repos: -0.05, plein: 0.1, retrait: 0.13, cliquets: 0.12, pose: 0.03 };
   let centreTete = NaN, planTete = null, cibleTete = NaN; // vue « Tête » : centre visé (le long de la tête, m), plan et cible précédents
   let entiere = false; // bouton « Tête entière » : tête du tube intérieur sans coupe (seuls les tiges et le tube extérieur sont ouverts)
   let pasSeq = false; // « Pas à pas » : la séquence s'arrête à la fin de chaque étape (gardé d'une étape à l'autre, et coupe fermée)
@@ -1367,10 +1369,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if ((el === aideGeste && panneau.classList.contains('explore')) || (seq && el === regle.el)) continue; // (séquence : la règle, plus bas, dès qu'elle est là, même encore transparente)
       zones.push({ x0: (b.left - V.left) / echTexte, x1: (b.right - V.left) / echTexte, y0: (b.top - V.top) / echTexte, y1: (b.bottom - V.top) / echTexte });
     }
-    if (seq && !regle.el.hidden && (lVue() >= 760 || !regle.el.classList.contains('efface'))) zones.push(rectDans(regle.el));
-    if (seq && lVue() >= 760) { // séquence : la marque du temps et la règle gardent leur place même quand elles sont effacées (elles venaient couvrir un nom déjà lu)
+    if (seq && !regle.el.hidden && (lVue() >= 760 || lVue() < hVue() || !regle.el.classList.contains('efface'))) zones.push(rectDans(regle.el)); // (petite fenêtre couchée : sa place sert aux noms quand elle est effacée)
+    if (seq && lVue() >= 760) { // séquence : la marque du temps (« Accéléré », en entier sur un grand écran : coupe-trajet.css) et la règle gardent leur place même quand elles sont effacées (elles venaient couvrir un nom déjà lu)
       const m = marqueRalenti.offsetLeft / echTexte, y = marqueRalenti.offsetTop / echTexte;
-      zones.push({ x0: m - 4, x1: m + (CHAPITRES[seq.i].vue === 'suivi' ? 236 : 176), y0: y - 4, y1: y + marqueRalenti.offsetHeight / echTexte + 4 });
+      zones.push({ x0: m - 4, x1: m + (CHAPITRES[seq.i].vue !== 'suivi' ? 176 : innerWidth > 1500 ? 425 : 236), y0: y - 4, y1: y + marqueRalenti.offsetHeight / echTexte + 4 });
     }
     for (const z of zones) z.dur = true; // (posés par-dessus le dessin : un nom n'y passe jamais dessous, il glisse le long)
     zones.push(...aides.rects()); // (légende, flèches et signes des aides visuelles)
@@ -1380,7 +1382,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // à refaire la mise en page au milieu de l'image) ; tout de suite seulement si la règle vient de changer de côté ou d'état.
   let boite = null, boiteCl = '';
   const boiteRegle = () => { if (!boite || boiteCl !== regle.el.className) { boite = rectDans(regle.el); boiteCl = regle.el.className; } return boite; };
-  function relireTailles() { if (Math.abs(tReel - zonesT) < 0.25) return; zonesVue(); boite = null; if (!regle.el.hidden) boiteRegle(); echelle.relire(); }
+  function relireTailles() { if (Math.abs(tReel - zonesT) < 0.25) return; zonesVue(); boite = null; if (!regle.el.hidden) boiteRegle(); echelle.relire((teteOn && TT ? nomsDeTete : nomsCoupe).rects, echTexte); }
   /** Bords à l'écran du cylindre de rayon r autour de l'axe x de obj, au droit du point visé : les noms se posent dehors. */
   const bordsDe = (obj, r) => bordsCylindre(camera, obj, obj.worldToLocal(_p.copy(pivot)).x, r, lVue(), hVue());
   /** Noms à la fois, au plus : 3 quand la séquence joue (plus le mot du coup) ; arrêtée, ou hors séquence, 5 sur ordinateur et
@@ -1965,16 +1967,17 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   /** Ligne et texte court : étape i (chapitre, compté de 0), cle (moment hors des chapitres) et étiquette du moment
    *  (profondeur, numéro de tige, mètres forés). On ne touche au document que si ça change. */
   const ligneVue = { i: -1, p: -1, cle: undefined, etq: null }, cadenceEtq = creerCadence(), cadenceTexte = creerCadence();
-  function majEtape(i, cle, etq, p = i) { // (p : point allumé ; dans une vue qui ne suit pas le cycle, l'étape où « Séquence » ramène)
-    if (p !== ligneVue.p) {
-      ligneVue.p = p;
+  function majEtape(i, cle, etq, p = i) { // (p : point allumé ; dans une vue qui ne suit pas le cycle, l'étape où « Séquence » ramène : un anneau vide)
+    if (p !== ligneVue.p || (p !== i) !== ligneVue.garde) {
+      ligneVue.p = p; ligneVue.garde = p !== i;
+      ligne.classList.toggle('garde', ligneVue.garde);
       ptsLigne.forEach((b, j) => {
         b.classList.toggle('passee', j < p);
         if (j === p) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
       });
       phLigne.forEach((li, j) => {
         const pts = PHASES[j].etapes;
-        li.classList.toggle('ici', pts.some((e) => e.i === p));
+        li.classList.toggle('ici', !ligneVue.garde && pts.some((e) => e.i === p));
         li.classList.toggle('passee', pts.at(-1).i < p);
       });
     }
@@ -2493,7 +2496,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     }
     const t = cote.lastChild, M = [(A[0] + B[0]) / 2 + (L + 15) * u[0], (A[1] + B[1]) / 2 + (L + 15) * u[1]];
     if (t.textContent !== mot) t.textContent = mot;
-    t.setAttribute('x', M[0].toFixed(1)); t.setAttribute('y', M[1].toFixed(1));
+    const demi = Math.min(l / 2, 4 + 4 * mot.length); // (demi-largeur du mot, à peu près : de très près, au téléphone, le bord de la vue le coupait)
+    t.setAttribute('x', borne(M[0], demi, l - demi).toFixed(1)); t.setAttribute('y', M[1].toFixed(1));
   }
   let dessinNu = false, dtNoms = 0.016, nomsVite = true; // temps réel de l'image (glissé des noms) ; image arrêtée : noms tout de suite
   const rectsNoms = []; // boîtes des noms des pièces qui bougent et leurs traits (les repères de profondeur s'en écartent)
@@ -2910,8 +2914,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       // leçon des roulements : ce qui tourne avec les tiges, et ce qui ne tourne pas (la vue ne montre pas la rotation)
       infoTete = r.plan === 'lecon0' ? ((f.rpm || 0) > 30 ? INFO_ROULEMENTS : INFO_PRETS) : r.plan === 'retrait' && k < COUPS.fond ? INFO_RETENU : (seq && DE_PRES[r.plan]) || null;
       const doux = 1 - Math.exp(-dtReel * 1.6);
-      const debout = camera.aspect < 1, rL = r.largeur * (debout ? (r.plan === 'repos' ? 0.93 : r.largeur > 0.45 ? 0.85 : 0.65) : 1); // (téléphone debout : plus près, la bille, les valves et les verrous sont grands ; valeurs à l'œil)
-      if (debout && r.plan === 'repos') r.centre -= 0.05 * r.largeur; // (toute la tête : la lance dans le cadre, le bas du bouchon peut en sortir)
+      const debout = camera.aspect < 1, rL = r.largeur * (debout ? (r.plan === 'repos' ? 0.93 : r.plan === 'cliquets' ? 0.8 : r.largeur > 0.45 ? 0.85 : 0.65) : 1); // (téléphone debout : plus près, la bille, les valves et les verrous sont grands ; valeurs à l'œil)
+      if (debout) r.centre += (DEBOUT[r.plan] || 0) * r.largeur;
       // même plan : la caméra suit exactement ce qui bouge (overshot qui descend, tube vide pompé) ; nouveau plan : elle glisse
       if (!Number.isNaN(centreTete) && r.plan === planTete && Number.isFinite(cibleTete)) centreTete += r.centre - cibleTete;
       planTete = r.plan; cibleTete = r.centre;
@@ -3035,6 +3039,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     }
     zoomVoulu = tenirVue(_c, _v, zoomVoulu, dtReel, vueT, descente || sq?.c.vue === 'suivi' ? xD : null); // (point de vue pris par l'utilisateur)
     camPrec.c.copy(_c); camPrec.v.copy(_v); camPrec.tete = vueT; camPrec.zoom = zoomVoulu;
+    zoomVoulu *= 1 + 0.3 * vueLibre.diagonale * (1 - bitVue); // (téléphone debout, trou en diagonale : la même longueur tient, en plus gros)
     if (Math.abs(camera.zoom - zoomVoulu) > 1e-4) { camera.zoom = zoomVoulu; camera.updateProjectionMatrix(); }
     poserCamera(_c, _v, dtReel);
     if (ombres && !vueT) suivreOmbre(e);
@@ -3173,7 +3178,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (sq?.c.id === 'reprise' && sq.u < COUPS.touche + 0.08) {
         const b = [...bougeMob.values()].find((m) => m.ids.includes('tiges'));
         for (let i = items.length; i--;) if (items[i].nom === b?.nom || /^Bit \(/.test(items[i].nom)) items.splice(i, 1);
-        items.unshift(sq.u < COUPS.touche ? tigesBit(b) : { ...tigesBit(), nom: 'Bit (couronne)', verbe: 'touche le roc', info: false, choc: true, prio: 0 });
+        items.unshift(sq.u >= COUPS.touche ? { ...tigesBit(), nom: 'Bit (couronne)', verbe: 'touche le roc', info: false, choc: true, prio: 0 } : b || sq.u < COUPS.tourne ? tigesBit(b) : { ...tigesBit(), verbe: 'tournent', rot: true, info: false, prio: 0 });
       }
       if (!sq && !descente && !bitVue && tubeParti(k)) nommerReste(items);
       if (sq?.pos) nommerTrajet(items, sq, k, xVueC);

@@ -38,6 +38,7 @@ const RECUL_MAX = 5; // recul le plus loin (× la distance du cadrage de base)
 const SEUIL = { mouse: 3, touch: 6, pen: 5 }; // px avant qu'un appui devienne un geste
 const PAS_CLAVIER = 12 * RAD;
 const AXE_MAX = Math.sin(55 * RAD); // séquence : d'une étape à l'autre, l'angle gardé reste à 35° au moins de l'axe des tiges (sinon elles cachent l'action)
+const DIAGONALE = 0.6; // rad : dessin plus haut que large (téléphone debout) : la caméra se penche, le trou passe en diagonale et ses pièces sont plus grosses
 const BIAIS_MAX = 0.9; // rad : part du biais d'une étape reportée de l'autre côté du trou (recaler ; sous 1, sinon deux angles pour un)
 
 const borne = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -45,7 +46,7 @@ const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const entre = (k, a, b) => lisse((k - a) / (b - a));
 const mix = (a, b, k) => a + (b - a) * k;
 const tour = (a) => a - 2 * PI * Math.round(a / (2 * PI)); // angle ramené dans [−π, π]
-const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 
 /**
  * vue : zone des gestes ; panneau : fenêtre de la coupe ; camera ; bDepart : bouton « vue de départ » ; ouvrirSous(x, y) :
@@ -82,6 +83,13 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
   function orienter(e, sortie) {
     _q2.setFromAxisAngle(Y, base.theta + e.lacet);
     return sortie.copy(_q2).multiply(_q.setFromAxisAngle(X, base.phi - e.tangage - PI / 2));
+  }
+  const roulis = new THREE.Quaternion();
+  let penche = 0; // rad : de combien la caméra se penche
+  /** Dessin debout : la caméra (q) se penche du côté où le trou descend à l'écran ; vu de dos, de l'autre côté ; dans l'axe du trou, pas du tout. */
+  function pencher() {
+    penche = camera.aspect < 1 ? DIAGONALE * _p.copy(trou.axe).applyQuaternion(_q2.copy(q).conjugate()).x : 0;
+    if (penche) q.multiply(roulis.setFromAxisAngle(Z, penche));
   }
   const direction = (e, sortie) => { orienter(e, _qd); return sortie.set(0, 0, 1).applyQuaternion(_qd); };
   const _qd = new THREE.Quaternion();
@@ -331,7 +339,7 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
       entrainer(direction(montre, _w));
       aCoupe += borne((aVoulu - aCoupe) * (1 - Math.exp(-dt * 10)), -6 * dt, 6 * dt);
     }
-    orienter(montre, q);
+    orienter(montre, q); pencher();
     dir.set(0, 0, 1).applyQuaternion(q);
     _n.copy(base.v).add(montre.decal);
     rayonVu = base.r * montre.zoom;
@@ -453,9 +461,9 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
   let envers = 1; // image à l'envers (passé par-dessus) : le glissé de côté garde son sens à l'écran
   function tourner(dx, dy) {
     // tour complet en une vue de haut environ, quelle que soit la fenêtre (avant : d'après la largeur, trop lent sur grand écran)
-    const k = parPixel();
-    voulu.lacet -= dx * k * envers;
-    voulu.tangage += dy * k;
+    const k = parPixel(), c = Math.cos(penche), s = Math.sin(penche); // (caméra penchée : le geste se compte dans l'image, pas à l'écran)
+    voulu.lacet -= (dx * c + dy * s) * k * envers;
+    voulu.tangage += (dy * c - dx * s) * k;
   }
   const sensLacet = () => { envers = Math.sin(base.phi - montre.tangage) < 0 ? -1 : 1; };
 
@@ -613,7 +621,7 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
   const repere = document.createElement('div');
   repere.className = 'sm-repere';
   repere.innerHTML = `<div class="sm-repere-vues" role="group" aria-label="Vues rapides" hidden>${Object.entries(VUES).map(([id, nom]) => `<button type="button" class="sm-btn sm-coupe-btn" data-vue="${id}"${id === 'bout' ? ' title="Dans l\'axe du trou, face à la bit (couronne)"' : ''}>${nom}</button>`).join('')}</div>
-    <button type="button" class="sm-repere-axe" aria-expanded="false" title="Sens de la vue ; vues rapides"><svg viewBox="-60 -34 120 68" aria-hidden="true"><path class="sm-rp-tube"/><circle class="sm-rp-collet" r="5"/><circle class="sm-rp-fond" r="5" style="fill:#56636f;stroke:#dfe6ee;stroke-width:2"/><text class="sm-rp-tc">collar<tspan dx="4" style="font-size:12.5px;font-weight:600;fill:#c9d3dc">(collet)</tspan></text><text class="sm-rp-tf" style="fill:#eef2f6">bottom<tspan dx="4" style="font-size:12.5px;font-weight:600;fill:#c9d3dc">(fond)</tspan></text><g class="sm-rp-ici"><rect x="-14" y="-8.5" width="28" height="17" rx="8.5" style="fill:#ff8a00;stroke:#2a1604;stroke-width:1.5"/><text y="5" style="font:800 14.5px/1 'IBM Plex Sans',system-ui,sans-serif;text-anchor:middle;fill:#1b0f02">ici</text></g></svg><span class="sm-repere-nom" data-repos="Vues">Face</span></button>`;
+    <button type="button" class="sm-repere-axe" aria-expanded="false" title="Sens de la vue ; vues rapides"><svg viewBox="-60 -34 120 68" aria-hidden="true"><path class="sm-rp-tube"/><circle class="sm-rp-collet" r="5"/><circle class="sm-rp-fond" r="5" style="fill:#56636f;stroke:#dfe6ee;stroke-width:2"/><text class="sm-rp-tc">collar<tspan dx="4" style="font-size:14.5px;font-weight:600;fill:#c9d3dc">(collet)</tspan></text><text class="sm-rp-tf" style="fill:#eef2f6">bottom<tspan dx="4" style="font-size:14.5px;font-weight:600;fill:#c9d3dc">(fond)</tspan></text><g class="sm-rp-ici"><rect x="-14" y="-8.5" width="28" height="17" rx="8.5" style="fill:#ff8a00;stroke:#2a1604;stroke-width:1.5"/><text y="5" style="font:800 14.5px/1 'IBM Plex Sans',system-ui,sans-serif;text-anchor:middle;fill:#1b0f02">ici</text></g></svg><span class="sm-repere-nom" data-repos="Vues">Face</span></button>`;
   repere.insertBefore(bDepart, repere.querySelector('.sm-repere-axe')); // « Vue de départ » : au-dessus du repère (à côté sur un petit écran)
   vue.appendChild(repere);
   const bAxe = repere.querySelector('.sm-repere-axe'), vues = repere.querySelector('.sm-repere-vues'), nomVue = repere.querySelector('.sm-repere-nom');
@@ -678,6 +686,8 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
   return {
     pivot, tenir, poser, monter, vueDepart, garderAngle, saisir, explore, vueRapide, deplier, glisser, touche,
     get rayon() { return rayonVu; },
+    /** Trou en diagonale (dessin debout) : 0 (couché, ou vu dans son axe) à 1. */
+    get diagonale() { return Math.abs(penche) / DIAGONALE; },
     /** Repère : où l'on regarde le long du trou (0 : au collet, 1 : au fond ; null : le carottier hors du trou). */
     ici(f) { ici = f; },
     get vuesOuvertes() { return !vues.hidden; },

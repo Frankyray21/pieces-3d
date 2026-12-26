@@ -19,13 +19,15 @@ export function creerEchelle(vue) {
   const montrer = (on) => { if (vu !== on) { vu = on; el.classList.toggle('vu', on); } };
   return {
     el,
-    /** Places de la barre et de la légende, relues avec celles de la vue (au début d'une image, avant toute écriture). */
-    relire() {
+    /** Places de la barre et de la légende, relues avec celles de la vue (au début d'une image, avant toute écriture) ; noms : ceux qui sont
+     *  montrés (px de leur calque ; g : son grossissement). Un nom déjà écrit là y reste, la barre attend. */
+    relire(noms, g) {
       const V = vue.getBoundingClientRect(), b = el.getBoundingClientRect();
       x0 = b.left - V.left; x1 = b.right - V.left; haut = b.top - V.top;
       legende ||= vue.querySelector('.sm-aides-legende');
       const q = legende && !legende.hidden ? legende.getBoundingClientRect() : null;
-      gene = !!q && q.width > 0 && q.left < b.right + 6 && q.right > b.left - 6 && q.top < b.bottom + 4 && q.bottom > b.top - 4;
+      gene = (!!q && q.width > 0 && q.left < b.right + 6 && q.right > b.left - 6 && q.top < b.bottom + 4 && q.bottom > b.top - 4)
+        || (!vu && noms.some((n) => n.x0 * g < x1 + 6 && n.x1 * g > x0 - 6 && n.y0 * g < b.bottom - V.top + 4 && n.y1 * g > haut - 4));
     },
     /** À chaque image (rien d'alloué). on : la place est libre ; pivot : point visé ; objet : son axe x est l'axe du trou ; r : rayon des pièces (unités
      *  de la scène) ; bout : x où les pièces finissent (null : elles traversent la vue) ; parMetre : unités par mètre ; l, h : vue (px) ; g : grossissement ;

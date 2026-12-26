@@ -146,7 +146,7 @@ export function lienCatalogue(panneau, serie) {
   if (!P || !b) return;
   const el = document.createElement('span'), a = (p, nom) => `<a href="../#epiroc-ith.${p}" target="_blank" rel="noopener" title="Page du catalogue 3D : ${nom} (nouvel onglet)">${nom}</a>`;
   el.className = 'sm-coupe-cat';
-  el.innerHTML = `Page du catalogue :${a(P.tete, 'head (tête)')}${a(P.overshot, 'overshot')}`;
+  el.innerHTML = `<span class="sm-cat-mot">Page du catalogue :</span>${a(P.tete, 'head (tête)')}${a(P.overshot, 'overshot')}`;
   b.before(el);
 }
 

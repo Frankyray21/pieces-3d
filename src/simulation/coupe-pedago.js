@@ -786,8 +786,8 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   /** Coupe du trou : o : état du cycle et places des ensembles ; dl : demi-largeur vue (m). */
   function scenesTrou(o, dl) {
     const k = o.k, x = o.xVue, vue = o.vue;
-    if (k == null && o.fore && o.rpm > 30) {
-      // forage : tiges, tube extérieur et couronne tournent ; la carotte, elle, non
+    if (k == null && (o.fore || (o.enSeq && o.chap === 'reprise')) && o.rpm > 30) {
+      // forage : tiges, tube extérieur et couronne tournent ; la carotte, elle, non (étape 20 : la bit tourne avant de toucher le roc)
       const pres = o.bit > 0.5, xa = pres ? o.xCar - 0.98 : Math.min(x - 0.5 * dl, o.xCar - 0.12 * ALLONGE);
       tourne(xa, R.trou * (pres ? 1.12 : 1.04), phase, { gros: 1.25, a: vue === 'ecart' ? 0 : 1, ouvert: o.carotte && (pres ? o.ouverte : xa > o.xBasCar - o.lgCar) });
       // on pousse sur la couronne (l'effort passe par le tube extérieur) : au début du forage, puis quand la passe reprend

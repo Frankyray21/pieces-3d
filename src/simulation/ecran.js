@@ -1284,7 +1284,12 @@ function monter(app, id, options, relancer) {
     });
     const bCoupe = $('#coupe');
     bCoupe.hidden = false;
-    // agrandie, elle prend la place de la barre du haut (fenêtre de moins de 1100 px) : « Plein écran » passe dans son en-tête
+    // agrandie, elle prend la place de la barre du haut : « ? » et « Plein écran » passent dans son en-tête
+    const bAide = document.createElement('button');
+    Object.assign(bAide, { type: 'button', className: 'sm-btn sm-icone sm-coupe-btn sm-coupe-aide', title: 'Aide : gestes et touches (?)', innerHTML: ICONES.aide });
+    bAide.setAttribute('aria-label', 'Aide : gestes et touches');
+    bAide.addEventListener('click', () => ouvrirAide(true));
+    coupe.panneau.querySelector('[data-agrandir]').before(bAide);
     if (pleinEcranPossible()) {
       const b = bPlein.cloneNode(true);
       b.removeAttribute('id'); b.classList.add('sm-coupe-btn', 'sm-coupe-plein');
@@ -1295,7 +1300,7 @@ function monter(app, id, options, relancer) {
     // petit écran (téléphone, tablette debout) : dans la petite fenêtre, la barre et le texte cachent le dessin ; elle
     // s'ouvre agrandie (sauf en démo : la scène reste visible)
     const coupeSerree = matchMedia('(max-width: 720px), (max-height: 500px), (max-width: 1024px) and (orientation: portrait)');
-    const majCoupe = (on) => { coupe.ouvrir(on); if (on && !demo && !coupe.grande && coupeSerree.matches) coupe.agrandir(true); bCoupe.setAttribute('aria-pressed', String(on)); sim.classList.toggle('avec-coupe', on); majLecture(); if (on && etroit() && !mes.classList.contains('replie')) deplierEtape(false); emettre('coupe', { ouvert: on }); retour?.suivre(); };
+    const majCoupe = (on) => { coupe.ouvrir(on); if (on && !demo && !coupe.grande && coupeSerree.matches) coupe.agrandir(true); placerCommandes(); bCoupe.setAttribute('aria-pressed', String(on)); sim.classList.toggle('avec-coupe', on); majLecture(); if (on && etroit() && !mes.classList.contains('replie')) deplierEtape(false); emettre('coupe', { ouvert: on }); retour?.suivre(); };
     // Réglages : profondeur du trou au départ (recharge la simulation)
     $('#profLigne').hidden = false;
     $$('[data-prof]').forEach((b) => {
@@ -1313,10 +1318,20 @@ function monter(app, id, options, relancer) {
     bCoupe.addEventListener('click', () => majCoupe(!coupe.ouvert));
     coupe.panneau.addEventListener('fermee', () => majCoupe(false));
     for (const t of ['lecture', 'sequence', 'descente']) coupe.panneau.addEventListener(t, () => majLecture());
+    // ordinateur, coupe agrandie hors de la séquence : pause et vitesse de la foreuse passent au bout de la barre brune
+    // (.avec-cmd, ecran.css). Le dessin a ainsi la même place à toutes les vues, et l'en-tête ne bouge pas.
+    const elCmd = $('#cycle .sm-commandes'), barreCoupe = coupe.panneau.querySelector('.sm-seq'), ordi = matchMedia('(min-width: 930px) and (min-height: 501px)');
+    const placerCommandes = () => {
+      const on = coupe.ouvert && coupe.grande && !coupe.enSequence && ordi.matches;
+      if (on === coupe.panneau.classList.contains('avec-cmd')) return;
+      coupe.panneau.classList.toggle('avec-cmd', on);
+      (on ? barreCoupe : $('#cycle')).append(elCmd);
+    };
+    for (const t of ['agrandie', 'sequence']) coupe.panneau.addEventListener(t, placerCommandes);
+    ecouter(ordi, 'change', placerCommandes);
     coupe.panneau.addEventListener('sequence', () => { filmTenu = false; tenirFilm(carteOuverte); }); // (film ouvert sous une question : il attend)
     // coupe agrandie : elle couvre la carte de l'étape et s'arrête au-dessus des commandes (lecture, vitesse, vues),
     // dont la hauteur est suivie
-    const elCmd = $('#cycle .sm-commandes');
     const hCycle = () => sim.style.setProperty('--h-cycle', `${elCmd.offsetHeight}px`);
     if (typeof ResizeObserver !== 'undefined') { const roCycle = new ResizeObserver(hCycle); roCycle.observe(elCmd); defaire.push(() => roCycle.disconnect()); }
     hCycle();

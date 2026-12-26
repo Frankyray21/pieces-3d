@@ -92,9 +92,13 @@ export function creerGoutte(vue) {
       // boîte : sous le dessin, toujours au même endroit (on sait où lire, et la goutte passe au-dessus), sans toucher les cartes posées en bas
       const bas = (b) => Math.min(h - haut - 8, Math.max(o.bords.bas(b), o.bords.bas(b + w)) + 15); // (de très près : l'étiquette reste dans la vue)
       let bx = borne(0.27 * l, 8, l - w - 8), by = bas(bx);
-      for (const z of o.zones) if (z.y0 > h * 0.5 && bx < z.x1 + 6 && bx + w > z.x0 - 6 && by < z.y1 + 6 && by + haut > z.y0 - 6) {
-        const dessus = z.y0 - 6 - haut; // (petite fenêtre : juste au-dessus de la légende si le dessin le permet, sinon à côté)
-        if (dessus > bas(bx) - 24) by = dessus; else { bx = z.x0 > l / 2 ? z.x0 - w - 8 : z.x1 + 8; by = bas(bx); }
+      const dessous = (bx, by) => o.zones.find((z) => z.y0 > h * 0.5 && bx < z.x1 + 6 && bx + w > z.x0 - 6 && by < z.y1 + 6 && by + haut > z.y0 - 6);
+      let z = dessous(bx, by);
+      if (z) {
+        const dessus = z.y0 - 6 - haut, cote = z.x0 > l / 2 ? z.x0 - w - 8 : z.x1 + 8; // (petite fenêtre : juste au-dessus de la légende si le dessin le permet, sinon à côté)
+        if (dessus > bas(bx) - 24) by = dessus;
+        else if (cote >= 8 && cote + w <= l - 8 && !dessous(cote, bas(cote))) { bx = cote; by = bas(bx); }
+        else { if (l < h) bx = 8; while ((z = dessous(bx, by))) by = z.y0 - 6 - haut; } // (téléphone debout : à gauche, au-dessus de la règle et de la légende ; l'étiquette reste entière)
       }
       const k = vu && o.dt > 0 ? 1 - Math.exp(-o.dt * 11) : 1;
       x += (bx - x) * k; y += (by - y) * k;

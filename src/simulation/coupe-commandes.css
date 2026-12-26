@@ -13,16 +13,19 @@
 
 /* coupe agrandie : la foreuse est cachée derrière, ses commandes à elle aussi (vues, suivi, étiquettes, pas à pas, répétition) ;
    « Masquer l'interface » n'y laissait qu'une bande noire */
-.sm-sim:has(.sm-coupe.grande:not([hidden])) :is(#vues, .tc-menu, .tc-menu-btn, #suivre, #etiquettes, #pasapas, #repeter, #masquer, .tc-vues, .tc-rubrique:has(+ .tc-vues), .sm-lecture [data-nav]) { display: none; }
+.sm-sim:has(.sm-coupe.grande:not([hidden])) :is(#vues, .tc-menu, .tc-menu-btn, #suivre, #etiquettes, #coupe, #pasapas, #repeter, #masquer, .tc-vues, .tc-rubrique:has(+ .tc-vues), .sm-lecture [data-nav]) { display: none; } /* (« Coupe du trou » y fermait toute la vue : le × et la touche C le font) */
 
-/* « Plein écran » dans l'en-tête de la coupe : seulement quand la barre du haut, où il est, a laissé sa place (ecran.css) */
-.sm-coupe .sm-coupe-plein { display: none; }
-@media (max-height: 1100px) { @container coupe (min-width: 661px) { .sm-coupe.grande .sm-coupe-plein { display: inline-flex; } } }
+/* « ? » et « Plein écran » dans l'en-tête de la coupe : agrandie seulement, quand la barre du haut, où ils sont, a laissé sa place (ecran.css) */
+.sm-coupe:not(.grande) .sm-coupe-aide, .sm-coupe .sm-coupe-plein { display: none; }
+@container coupe (min-width: 661px) { .sm-coupe.grande .sm-coupe-plein { display: inline-flex; } }
+@container coupe (min-width: 861px) and (max-width: 1100px) { .sm-coupe.grande .sm-coupe-plein { display: none; } .sm-coupe.grande .sm-coupe-modes .sm-btn { padding: 0 9px; } } /* (la rangée est pleine : touche F) */
+@container coupe (min-width: 861px) and (max-width: 985px) { .sm-coupe.grande .sm-coupe-tete .sm-fr { display: none; } } /* (fenêtre d'un demi-écran : le × sortait de la vue) */
 
-/* séquence : « Glisser : tourner », dans l'en-tête s'il est assez large ; sinon en bas du dessin, jusqu'au premier geste */
+/* séquence : « Glisser : tourner », dans l'en-tête s'il est assez large ; sinon en bas du dessin, huit secondes ou jusqu'au premier geste */
+@keyframes sm-geste { 85% { opacity: 1; } to { opacity: 0; } }
 @container coupe (max-width: 1300px) {
   .sm-coupe.en-sequence .sm-coupe-tete > span { visibility: hidden; }
-  .sm-coupe.en-sequence:not(.explore) .sm-coupe-geste { opacity: 1; }
+  .sm-coupe.en-sequence:not(.explore) .sm-coupe-geste { opacity: 1; animation: sm-geste 8s forwards; }
   .sm-coupe.en-sequence:not(.explore) .sm-coupe-vue { --geste: inherit; }
 }
 /* › à la fin de la séquence : il n'y a plus rien après */

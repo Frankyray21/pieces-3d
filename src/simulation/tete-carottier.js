@@ -482,7 +482,7 @@ export function* construireTete({ serie = 'BQ', basse = false } = {}) {
   const verrouHaut = T('verrous').find((v) => boite(v).max.y < 0.0001) || T('verrous')[0];
   const cliquetHaut = PIECES.cliquets.find((c) => { const b = boite(c); return b.min.y + b.max.y < 0; }) || PIECES.cliquets[0]; // (son bec dépasse l'axe de 1,6 mm)
   const ATTACHES = {
-    lance: [T('lance')[0], b1 + 0.6 * D, -0.7 * rLance(b1 + 0.6 * D), false], // (sur son cône)
+    lance: [T('lance')[0], b1 + 0.25 * D, -0.7 * rLance(b1 + 0.25 * D), false], // (sous sa tête, à l'écart des cliquets et de leur nom)
     baseLance: [T('baseLance')[0], b1 - 0.2 * D, 0.3 * D, true],
     // douille : en N, aux 3/4 de sa longueur, son point tombait à moins de 80 px de celui des verrous (chapitre 13) : le
     // nom du bloc « Overshot, lance et douille » allait sur la base de lance, et la douille n'était pas soulignée (comme
@@ -958,7 +958,7 @@ export function* construireTete({ serie = 'BQ', basse = false } = {}) {
         if (k > 0.346 && k < COUPS.passeLance - 0.0006) contacts.push(['cliquets', 's\'écartent', 0, 1]); else if (k >= COUPS.passeLance - 0.0006 && k < COUPS.accroche) contacts.push(['cliquets', '', 0, -1]);
         cale = k >= COUPS.passeLance;
         if (k >= COUPS.accroche) contacts.push(['cliquets', k < 0.3585 ? 'clac ! accroché' : 'tiennent la lance', 0, 1, k < 0.3585 ? 'choc' : '']);
-        centre = tLance + 0.046 * K_D; largeur = 0.26; plan = 'cliquets'; // (le contact à droite du milieu : la phrase est en haut à gauche)
+        centre = tLance + 0.018 * K_D; largeur = 0.26; plan = 'cliquets'; // (le contact un peu à droite du milieu : l'éclat entier dans la vue, le ressort des cliquets aussi)
       } else {
         seule = V.jeuLance * entre(k, 0.36, 0.3645); glisse = V.course * tireDouille(k);
         // la tête et le tube plein remontent ; ils passent devant la bague d'appui et sortent du cadre (séquence : libérée, la
