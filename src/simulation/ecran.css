@@ -926,6 +926,10 @@
 .sm-demo .sm-btn { border-radius: 999px; }
 .sm-demo-pastille { padding: 2px 8px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); font: 700 12px/1.4 'IBM Plex Sans', sans-serif; text-transform: uppercase; }
 .sm-sim.en-demo .sm-cycle, .sm-sim.en-demo .sm-mesures { display: none; }
+/* grand écran, projecteur en classe : le quiz et la démo restaient en 13 à 18 px (cartes d'aide et de réglages : plus haut ; bilan et
+   badges : jeu.css ; défi : defi.css). --u et --pouce : à leur taille de base, le zoom fait le reste */
+@media (min-width: 1901px) { .sm-quiz, .sm-demo { --u: 1px; --pouce: 44px; zoom: 1.2; } .sm-quiz { max-height: calc((100dvh - 24px) / 1.2); } }
+@media (min-width: 2200px) and (min-height: 1050px) { .sm-quiz, .sm-demo { zoom: 1.45; } .sm-quiz { max-height: calc((100dvh - 24px) / 1.45); } }
 
 /* ---------- coupe du trou : aides visuelles (coupe-pedago.js) — idée clé dans la barre sous le dessin, légende des couleurs en
    bas à gauche. Tailles grossies avec la vue (--ech), comme les noms ; couleurs : les mêmes que dans l'image. */

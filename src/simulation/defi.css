@@ -236,3 +236,7 @@
   .df-anneau::before, .df-ordre { animation: none; }
 }
 .df.calme .df-anneau::before, .df.calme .df-ordre { animation: none; }
+
+/* grand écran, projecteur en classe : 12 à 17 px ne se lisaient pas du fond (comme les cartes d'aide, ecran.css) */
+@media (min-width: 1901px) { .df { --u: 1px; --pouce: 44px; } .df-carte, .df-hud, .df-consigne-haut, .df-reflexe, .df-toucher .df-zone-retour { zoom: 1.2; } .df-anneau b { font-size: 20px; } }
+@media (min-width: 2200px) and (min-height: 1050px) { .df-carte, .df-hud, .df-consigne-haut, .df-reflexe, .df-toucher .df-zone-retour { zoom: 1.45; } .df-anneau b { font-size: 24px; } }
