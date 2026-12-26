@@ -233,6 +233,16 @@ export function enveloppe(m, cleProg, ajout) {
 
 // ------------------------------------------------------------------ pose
 const FAITES = new Map(), SERIES = new Map(), C = (h) => new THREE.Color(h);
+// SERIES et FAITES durent autant que la page. Ce qu'ils gardent ne doit pas tenir une pièce, donc la machine entière une fois
+// quittée (100 Mo) : la pièce est une référence faible, et ces deux fonctions sont créées ici, hors de la boucle qui la connaît.
+/** Série d'uniformes d'une pièce ; uPtM va du monde au repère de la machine au repos : il suit la pièce que la vue éclatée déplace. */
+function serie(noms) {
+  const M = new THREE.Matrix4(), e = { piece: null, repos: null, uniforms: Object.fromEntries(noms.map((n) => [n, { value: null }])) };
+  e.uniforms.uPtM = { get value() { const p = e.piece?.deref(); return p ? M.copy(p.matrixWorld).invert().premultiply(e.repos) : M; } };
+  return e;
+}
+/** Matière patinée d'après la série e. */
+const habiller = (n, e) => enveloppe(n, 'patine', (s) => injecter(s, e, n.userData.ptFin));
 /**
  * Patine les pièces déjà posées dans un même parent. reglages : { cle, defaut, pieces: { repère: réglages }, foyers: [[x, y, z, rayon], …]
  * (six au plus, m, repère du parent), axe: [x, y, z] des éraflures, matieres: { nom de matière: { fine, encrasse } }, sauf: test sur le nom des matières laissées telles quelles }.
@@ -243,29 +253,29 @@ export function patiner(objets, { cle, defaut = {}, pieces = {}, foyers = [], ax
   haut.updateMatrixWorld(true);
   const vol = volume(objets, ref); if (!vol) return;
   const inv = new THREE.Matrix4().copy(ref.matrixWorld).invert(), F = Array.from({ length: 6 }, (_, i) => new THREE.Vector4(...(foyers[i] || [0, -99, 0, 0.001]))), A = new THREE.Vector3(...axe).normalize();
+  // Machine quittée (disposeObject, src/viewer/assembly.js) : son volume (8 Mo) est rendu, sauf si une autre copie a pris la suite.
+  const prises = [];
+  ref.addEventListener('quittee', () => { vol.tex.dispose(); for (const u of prises) if (u.value === vol.tex) u.value = null; });
   objets.forEach((p, rang) => {
-    const g = { ...NEUTRE, ...defaut, ...pieces[p.userData.partRef] }, repos = inv.clone().multiply(p.matrixWorld), M = new THREE.Matrix4();
+    const g = { ...NEUTRE, ...defaut, ...pieces[p.userData.partRef] }, repos = inv.clone().multiply(p.matrixWorld);
     const valeurs = {
       uPtFin: null, uPtVol: vol.tex, uPtBruit: bruit(), uPtMin: vol.min, uPtInv: vol.inv, uPtAxe: A, uPtF: F, uPtA: new THREE.Vector4(g.creux, g.dessus, g.aretes, g.eraflures), uPtB: new THREE.Vector4(g.boue, g.hautBoue, g.graisse, g.ecailles),
       uPtC: new THREE.Vector4(g.coulures, g.lustre, g.terni, g.mains), uPtCP: C(g.poussiere), uPtCB: C(g.teinteBoue), uPtCS: C(g.sousPeinture),
     };
     // Une série d'uniformes par pièce, reprise d'une ouverture à l'autre (les programmes déjà compilés la gardent).
     const k0 = `${cle}|${rang}`; let e = SERIES.get(k0);
-    if (!e) {
-      e = { M, uniforms: Object.fromEntries(Object.keys(valeurs).map((n) => [n, { value: null }])) }; SERIES.set(k0, e);
-      // Du monde au repère de la machine au repos : suit la pièce quand la vue éclatée la déplace.
-      e.uniforms.uPtM = { get value() { return e.M.copy(e.piece.matrixWorld).invert().premultiply(e.repos); } };
-    }
-    e.piece = p; e.repos = repos;
+    if (!e) SERIES.set(k0, e = serie(Object.keys(valeurs)));
+    e.piece = new WeakRef(p); e.repos = repos;
     if (rang === 0 && e.uniforms.uPtVol.value) e.uniforms.uPtVol.value.dispose();
     for (const n in valeurs) if (n !== 'uPtFin') e.uniforms[n].value = valeurs[n];
+    prises.push(e.uniforms.uPtVol);
     p.traverse((o) => {
       const m = o.material;
       // Objets hors liste (boyaux et leurs attaches) : seules leurs tôles peintes sont patinées.
       if (p.userData.partRef == null && !/^(red|black|umBlue|grey|rouge|noir)/i.test(m?.name || '')) return;
       if (!o.isMesh || Array.isArray(m) || !m.isMeshStandardMaterial || !m.userData.fin || m.map || m.transparent || SOUPLE.test(m.name) || sauf?.test(m.name)) return;
       const k = `${k0}|${m.uuid}`, q = { ...g, ...matieres[m.name] }; let n = FAITES.get(k);
-      if (!n) { n = m.clone(); withFinish(n, typeof m.userData.fin === 'string' ? m.userData.fin : 'paint', typeof m.userData.fin === 'string' ? null : m.userData.fin); enveloppe(n, 'patine', (s) => injecter(s, e, n.userData.ptFin)); FAITES.set(k, n); }
+      if (!n) { n = m.clone(); withFinish(n, typeof m.userData.fin === 'string' ? m.userData.fin : 'paint', typeof m.userData.fin === 'string' ? null : m.userData.fin); habiller(n, e); FAITES.set(k, n); }
       (n.userData.ptFin ??= { value: new THREE.Vector3() })
         .value.set(q.fine, NON_PEINT.test(m.name) || /^(rubber|plastic|chrome)$/.test(m.userData.fin) || m.metalness >= 0.5 ? 0 : 1, q.encrasse);
       o.material = n;
