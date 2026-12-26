@@ -24,7 +24,7 @@ le chantier et parfois des personnes) : les photos servent à modéliser, elles 
 | `public/equipment/index.json` | une entrée avec le champ `unite` (`numero`, `base`, `type`, `photos`), écrite par le même script : c'est elle qui inscrit la machine au registre (voir « Où le registre paraît dans le site ») |
 
 Identifiant : `<modèle>-<numéro d'unité>` (`stm1500-2877`, `dr1500-2912`, `lp12-4845`). Le dossier
-`src/models/<id>/` s'inscrit de lui-même (`src/main.js`), sans autre ligne à ajouter.
+`src/models/<id>/` s'inscrit de lui-même (`src/data/modeles.js`), sans autre ligne à ajouter.
 
 La BTI LP12 MRI 4845 (`lp12-4845`) est à la fois le modèle et l'unité : sa 3D a été faite d'emblée d'après les
 manuels et les photos de la machine. Elle porte le champ `unite` dans l'index, sans modèle de base. Elle a deux

@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build && vite build -c vite.simulateur-du.config.js && vite build -c vite.simulation.config.js",
     "preview": "vite preview",
-    "build:artifact": "vite build && node scripts/build-artifact.mjs",
+    "build:artifact": "UNE_PAGE=1 vite build && node scripts/build-artifact.mjs",
     "check:visserie": "node scripts/check-visserie.mjs",
     "check:3d": "node scripts/check-models.mjs --eq epiroc-ith && node scripts/check-models.mjs --eq epiroc-ith --from P064 --qty --max-tris 180000",
     "shots": "node scripts/shots.mjs",
