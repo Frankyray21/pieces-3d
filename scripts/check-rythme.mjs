@@ -14,6 +14,7 @@
 //   node scripts/check-rythme.mjs [--tout] [--prof=150]      (--tout : le détail de chaque étape)
 import fs from 'node:fs';
 import * as C from '../src/simulation/coupe-coups.js';
+import { GOUTTE } from '../src/simulation/eau-front.js';
 import { POSE } from '../src/simulation/pression-eau.js';
 import { dureeTrajet } from '../src/simulation/coupe-trajet.js';
 import { teteVraie } from '../src/simulation/tete-vraie.js';
@@ -46,7 +47,7 @@ const duree = (c) => (c.d === 'T' ? dureeTrajet(PROF) * (c.objet === 'ti' ? part
 const COUPS_DE = {
   ecart: [ECART_U[0] + SERRE * (ECART_U[1] - ECART_U[0])], verrous: BUTE_U, plein: [COUPS.ferme], leve: [COUPS.fond], casse: [COUPS.casse],
   accroche: [COUPS.accroche], replie: [COUPS.libre], remonte: [COUPS.decolle], surface: [COUPS.dehors, COUPS.repart], pompe: [COUPS.pousse], arrive: [COUPS.toc],
-  pression: [POSE.cede], verrouille: [COUPS.clac], reprise: [COUPS.touche, COUPS.tourne, COUPS.avance],
+  pression: [POSE.cede], verrouille: [COUPS.clac], reprise: [COUPS.tourne, COUPS.touche, COUPS.avance], eau: [GOUTTE.bute],
 };
 // Geste de la pièce du coup : [sa loi, où il commence, où il finit], dans l'unité du chapitre. Les lois sont celles de l'image.
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k)), entre = (k, a, b) => lisse((k - a) / (b - a));

@@ -49,7 +49,7 @@ export function optionsVue(coupe) {
   else if (coupe.vuePieces) o.push('pieces');
   else if (coupe.vueTete) o.push('tete');
   if (coupe.vueTete && coupe.teteEntiere) o.push('entiere');
-  if (coupe.avecCarotte === coupe.vueCouronne) o.push(coupe.avecCarotte ? 'aveccarotte' : 'sanscarotte'); // (la vue « Bit » l'enlève d'elle-même)
+  if (coupe.avecCarotte !== coupe.carotteDeDepart) o.push(coupe.avecCarotte ? 'aveccarotte' : 'sanscarotte'); // (la vue « Bit » l'enlève d'elle-même, sauf de face)
   if (!coupe.enTransparence) o.push('hachure');
   if (!coupe.avecAides) o.push('sansaides');
   // vue tournée à la main : angles (degrés), zoom (%), déplacement (millièmes)

@@ -13,14 +13,16 @@ const borne = (v, a, b) => Math.max(a, Math.min(b, v));
 // La goutte continue au début du chapitre 5, au bas du carottier : [part du chapitre, place le long du chemin de l'eau (coupe-jets.js,
 // unités ; 0 : dans la bit)]. Entre les tubes, l'écart (elle y ralentit), la bit, puis elle remonte, brune (valeurs réglées à l'œil).
 const AU_FOND = [[0.004, -1.35], [0.1, -0.36], [0.155, -0.2], [0.195, -0.03], [0.225, 0.07], [0.275, 0.5], [0.3, 1]];
+// … et la suite des numéros du chapitre 4, qui restent où la goutte est passée : 6, dans la bit ; 7, l'eau brune qui remonte. [part du chapitre, place]
+const SUITE = [[0.2, 0], [0.262, 0.4]];
 
 export function creerGoutte(vue) {
   const calque = document.createElement('div');
   calque.className = 'sm-goutte';
   calque.setAttribute('aria-hidden', 'true');
-  calque.innerHTML = `<u></u><i></i><p><span></span><b></b><small></small></p>${[1, 2, 3, 4, 5].map((n) => `<em>${n}</em>`).join('')}`;
+  calque.innerHTML = `<u></u><i></i><p><span></span><b></b><small></small></p>${[1, 2, 3, 4, 5, 6, 7].map((n) => `<em>${n}</em>`).join('')}`;
   vue.appendChild(calque);
-  const [trait, point, boite, ...numeros] = calque.children, [num, en, fr] = boite.children;
+  const [trait, point, boite, ...tous] = calque.children, [num, en, fr] = boite.children, numeros = tous.slice(0, 5), suite = tous.slice(5);
   const _v = new THREE.Vector3();
   let n = -1, vu = false, w = 0, haut = 0, lVu = 0, x = 0, y = 0;
   const montrer = (on) => { if (on !== vu) { vu = on; calque.classList.toggle('vu', on); } };
@@ -57,6 +59,14 @@ export function creerGoutte(vue) {
         point.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
         point.style.opacity = _v.z < 1 && x > 4 && x < o.l - 4 && y > 4 && y < o.h - 4 ? 1 : 0;
         if (point.classList.contains('brune') !== brune) point.classList.toggle('brune', brune);
+        suite.forEach((el, j) => {
+          const la = o.u >= SUITE[j][0];
+          if (el.classList.contains('la') !== la) el.classList.toggle('la', la);
+          if (!la) return;
+          const p = o.eau.lieu(SUITE[j][1]);
+          o.eau.temoin.localToWorld(_v.set(p[0], p[1], 0.0135)).project(o.camera);
+          el.style.transform = `translate(${(((_v.x + 1) / 2) * o.l).toFixed(1)}px, ${(((1 - _v.y) / 2) * o.h).toFixed(1)}px)`;
+        });
       }
       if (on) passer('seule'); // (après, l'étiquette reste cachée tant que le calque s'efface)
       montrer(on);

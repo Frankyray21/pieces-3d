@@ -512,7 +512,7 @@ export function* construireEauTete({ cotes, basse = false }) { // (générateur 
       let id = null;
       for (const q of etapes) if (q.tau <= t + 0.05) id = q.id;
       const [x, r] = lieuGoutte(goutte, t), libre = pres(x, r);
-      return { tau: t, part: Math.min(1, (t - t0) / (etapes[etapes.length - 1].tau - t0)), id, arret: goutte.arret, x, r, libre, cache: libre < 0.0006, fin: goutte.arret < 0 ? 0 : entre(goutte.k, 0.9, 0.93) }; // (libre : m jusqu'au verrou ; cache : elle passe à côté de lui, derrière ; fin : tout le trajet est dans la vue)
+      return { tau: t, part: Math.min(1, (t - t0) / (etapes[etapes.length - 1].tau - t0)), id, arret: goutte.arret, x, r, libre, cache: libre < 0.0006 || (goutte.arret >= 0 && goutte.k > GOUTTE.ferme && goutte.k < GOUTTE.entre), fin: goutte.arret < 0 ? 0 : entre(goutte.k, 0.9, 0.93) }; // (libre : m jusqu'au verrou ; cache : elle passe à côté de lui, derrière, ou elle a buté : elle ne recule pas contre le courant ; fin : tout le trajet est dans la vue)
     },
     /** Chapitre 4 : place (x, repère de la tête) que la caméra regarde à l'avance k (0 → 1). */
     regard(k) {

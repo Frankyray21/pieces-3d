@@ -18,8 +18,10 @@
 }
 .sm-goutte.bilan em { opacity: 1; }
 .sm-goutte.bilan :is(i, u) { opacity: 0 !important; }
-/* chapitre 5 : la goutte seule, au bas du carottier ; brune quand elle remonte */
-.sm-goutte.seule :is(p, u, em) { display: none; }
+/* chapitre 5 : la goutte seule, au bas du carottier ; brune quand elle remonte ; les numéros 6 et 7 paraissent où elle passe */
+.sm-goutte:not(.seule) em:nth-last-child(-n + 2), .sm-goutte.seule :is(p, u, em:not(:nth-last-child(-n + 2))) { display: none; }
+.sm-goutte.seule em.la { opacity: 1; }
+.sm-goutte.seule em:last-child { background: #e3c08d; color: #33200a; box-shadow: 0 0 0 2px rgba(40, 22, 6, .9); }
 .sm-goutte.seule i { left: -8px; top: -8px; width: 16px; height: 16px; }
 .sm-goutte i.brune { background: radial-gradient(circle at 36% 32%, #fff 0 18%, #ecd3ab 45%, #a87a48 100%); box-shadow: 0 0 0 1.5px rgba(40, 22, 6, .85), 0 0 12px 4px rgba(236, 211, 171, .5); }
 @media (max-width: 520px) { .sm-goutte p { font-size: 14px; padding: 3px 8px 3px 5px; column-gap: 7px; } .sm-goutte small { font-size: 13px; } }

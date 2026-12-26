@@ -909,6 +909,7 @@
 .sm-aides-legende .bouge { --c: #ff8f1f; }
 .sm-aides-legende .fixe { --c: #f2f5f8; }
 .sm-aides-legende .eau { --c: #2f9be8; }
+.sm-aides-legende .bloquee { --c: #2448e8; } /* (bleuDense, eau-forage.js) */
 .sm-aides-legende .boue { --c: #a07c50; }
 .sm-aides-legende .effort { --c: linear-gradient(90deg, #ffd64d, #f23d21); }
 .sm-aides-legende .dort { --bord: #a9c9df; } /* (bleu foncé sur fond noir : un bord clair ; sa couleur : eau-etapes.css) */

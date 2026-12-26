@@ -13,9 +13,9 @@ const VA = 0.8, REVIENT = 1.3; // s : jusqu'à la bille ou la bit, puis jusqu'au
 const LOIN = 1e6;
 const doux = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 
-/** Chapitre 4, « suis la goutte » (part du chapitre) : elle longe la tête jusqu'à l'épaulement, y bute (il ferme le tour), revient aux
- *  ouvertures du corps supérieur et entre. Cinq arrêts de même durée (ARRETS_EAU, eau-tete.js). */
-export const GOUTTE = { bute: 0.3, ferme: 0.36, entre: 0.42, arrets: 5 };
+/** Chapitre 4, « suis la goutte » (part du chapitre) : elle longe la tête jusqu'à l'épaulement, y bute (il ferme le passage) et s'efface ;
+ *  elle reparaît aux ouvertures du corps supérieur et entre. Cinq arrêts de même durée (ARRETS_EAU, eau-tete.js). */
+export const GOUTTE = { bute: 0.33, ferme: 0.38, entre: 0.42, arrets: 5 };
 
 /** Chapitre 9 (part du chapitre) : la pompe s'arrête la première, avant que les tiges montent (elles partent à k 0,005 : u 0,076). Débit, 1 → 0.
  *  Valeurs non validées, réglées à l'œil. */

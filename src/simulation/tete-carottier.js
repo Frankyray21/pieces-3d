@@ -895,7 +895,7 @@ export function* construireTete({ serie = 'BQ', basse = false } = {}) {
         if (n === 1 && e.u != null) { // l'eau pousse sur l'épaulement, qui ferme le tour de la tête : elle n'a qu'un chemin, par le dedans
           const w = 1 - entre(u, 0.85, 0.92); // la caméra suit la goutte de près, puis recule : tout le trajet
           centre = mix(centre, h0 + eauT.regard(u), w); largeur = mix(largeur, 0.29, w);
-          if (u >= GOUTTE.bute && u < GOUTTE.entre) contacts.push(['epaulement', u < GOUTTE.ferme ? 'l\'eau bute !' : 'ferme le tour', 1, 0, u < GOUTTE.ferme ? 'choc' : '']);
+          if (u >= GOUTTE.bute && u < GOUTTE.entre) contacts.push(['epaulement', u < GOUTTE.ferme ? 'l\'eau bute !' : 'ferme le passage', 1, 0, u < GOUTTE.ferme ? 'choc' : '']);
         }
         if (n === 2 && e.reglage?.tete) { // à la surface : le contre-écrou resserré bloque la broche, l'écart est réglé
           const v = avanceReglage(u), w = Math.max(1 - entre(v, 0.27, 0.36), entre(v, 0.7, 0.78)); // (de près quand on desserre l'écrou, et quand on le resserre)

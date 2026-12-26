@@ -449,7 +449,7 @@ export function creerNoms(calque) {
     vites.sort((p, q) => p - q);
     nVol = vites.length > 1 && vites[(vites.length - 1) >> 1] > VOL * L ? nVol + 1 : 0;
     if (nVol > 1) vol = horloge;
-    if (garde && !enVol) for (const n of noms.values()) if (n.vu && !deja.has(n.cle) && (n.cls === 'choc' ? horloge - n.tEtat < TENIR_COUP : (horloge - n.de < lire(n) || (deLaPhrase(n) && horloge - n.tDem < 1.5)) && n.vit < GLISSE * L)) { // (à sa dernière place ; son mot, lui, s'en va : le mouvement est fini)
+    if (garde && !enVol) for (const n of noms.values()) if (n.vu && !deja.has(n.cle) && (n.cls === 'choc' ? horloge - n.tEtat < TENIR_COUP : (horloge - n.de < lire(n) || (deLaPhrase(n) && !coup && horloge - n.tDem < 1.5)) && n.vit < GLISSE * L)) { // (à sa dernière place ; son mot, lui, s'en va : le mouvement est fini)
       if (n.cls === 'bouge' && n.etat && (coup || horloge - n.tEtat > TENIR)) ecrire({ ...n.it, etat: '', genre: '', icone: '' }, true);
       deja.add(n.cle); n.saut = false; liste.push(n);
     }

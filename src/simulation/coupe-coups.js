@@ -33,7 +33,7 @@ export const COUPS = {
   pousse: 0.68 + 0.12 * DEPART.tv, // la pompe est ouverte, l'eau pousse sur la bille : le tube vide part
   sort: 0.9055, // k : les verrous partent…
   clac: 0.9073, // … et sont sortis sous le raccord
-  touche: 4.6 / 18, tourne: 9.7 / 18, avance: 13.9 / 18, // u du dernier chapitre (18 s) : la bit touche le roc, puis la rotation, puis l'avance, chacune seule un moment (l'eau, elle, coule depuis l'étape 16)
+  tourne: 3 / 18, touche: 9.6 / 18, avance: 13 / 18, // u du dernier chapitre (18 s) : on tourne à quelques pouces du fond, la bit descend en tournant et touche le roc, puis on avance (l'eau, elle, coule depuis l'étape 16)
 };
 /** Jour de la casse (0 → 1) : ce que les tiges montent une fois le core cassé. La fissure s'ouvre AU coup, d'un trait (0,65 en
  *  moins d'une demi-seconde, sous l'éclat), le reste ensuite, avec la levée. Même loi au fond (coupe-prise.js) et dans la tête
@@ -43,8 +43,8 @@ export const jourCasse = (k) => 0.65 * entre(k, COUPS.casse, COUPS.casse + 0.001
 const redescend = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.3 ? (x * x) / 0.51 : (2 * x - 0.3) / 1.7);
 /** … en direct : une fois le tube verrouillé (k 0,955 à 0,995 ; coupe-prise.js au fond, tete-carottier.js dans la tête). */
 export const redescente = (k) => redescend((k - 0.955) / 0.04);
-/** … dans la séquence : au début du dernier chapitre (u), de 1,5 s jusqu'au contact (COUPS.touche). */
-export const reposeBit = (u) => redescend((u - 1.5 / 18) / (COUPS.touche - 1.5 / 18));
+/** … dans la séquence : au début du dernier chapitre (u), de 6,2 s (la bit tourne déjà) jusqu'au contact (COUPS.touche). */
+export const reposeBit = (u) => redescend((u - 6.2 / 18) / (COUPS.touche - 6.2 / 18));
 /** Étape 8 (passe) : le core pousse le tube, qui écrase les soupapes (0 → 1) ; elles touchent la paroi en route (COUPS.ferme). */
 export const ecraseSoupapes = (passe) => entre(passe, 0.96, 1);
 /** Étape 9 : les tiges montent et le ressort de la tête s'écrase (0 → 1), jusqu'à l'arrêt net (COUPS.fond). */
@@ -58,7 +58,7 @@ export const ECART_U = [0.4, 0.74];
 export const avanceReglage = (u) => (u - ECART_U[0]) / (ECART_U[1] - ECART_U[0]);
 export const SERRE = 0.88;
 /** Contre-écrou (0 : serré, 1 : desserré) pendant le réglage : v, son avance (0 → 1). Il s'arrête de tourner au coup (SERRE). */
-export const ecrouDesserre = (v) => entre(v, 0.12, 0.26) - entre(v, 0.76, SERRE);
+export const ecrouDesserre = (v) => entre(v, 0.24, 0.36) - entre(v, 0.76, SERRE);
 /** Leçon des roulements (u) : les tiges partent. */
 export const DEPART_U = 0.13;
 /** Leçon des verrous (u) : la carotte pousse le tube vers le haut deux fois, la deuxième au ralenti (0 → 1 ; à 0,6, ils butent). La
