@@ -12,8 +12,11 @@ Source unique : photo du client (P01), de face, un peu plongeante. Échelle : 12
 | Poignée | axe à 41,5 mm au-dessus du couvercle, main de 56 mm, jambes à 52° | mesurée |
 | Pattes | coquilles de 20 mm de long, 11 mm de haut | mesurées |
 
-Supposé : dessus plat de 50 mm, tôle de 0,6 mm, largeur de la poignée dans la main, rivets des pattes, profondeur des
-pièces du fermoir, charnière du dos, feuillure intérieure du caisson.
-Non modélisé : le marquage estampé à gauche du couvercle (deux lignes, illisibles sur la photo).
-Ronde 2 : flancs logés dans l'enveloppe (liseré de 0,6 mm), joint fermé, tôle sans taches, ferrures nickel clair.
-Ronde 3 : reflets de tôle bombée, mouchetures, petits coups, deux plis (bas à droite et bout du couvercle, vus sur P01) ; ferrures nickel chaud, plus foncées que la tôle. Répartition des petites marques supposée.
+Vu sur la photo et repris : tôle à brossage fin horizontal, façade plus claire que le pan incliné ; caisson un peu plus court
+que le couvercle (2,6 mm par bout) ; bord des bouts replié et écrasé ; deux plis (bas à droite, bout du couvercle) ; marque
+estampée sur deux lignes au-dessus du fermoir de gauche (30 × 10 mm) ; ferrures nickel chaud, plus foncées que la tôle.
+
+Supposé : dessus plat de 50 mm, tôle de 0,6 mm, largeur du bord replié (5 mm) et retrait du panneau de bout (0,7 mm), largeur de la
+poignée dans la main, rivets des pattes, profondeur des pièces du fermoir, charnière du dos (le dos n'est pas photographié),
+feuillure intérieure du caisson, place des petites éraflures.
+Texte estampé « L. MAY MFG. / SUDBURY, ONT. » : lecture probable d'une marque floue sur la photo, à confirmer sur une vraie boîte.
