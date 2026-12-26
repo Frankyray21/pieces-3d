@@ -171,6 +171,26 @@ for (const eq of ['cubex-mri-6200', 'cubex6200-2819']) {
   verifie(!manque.length && ['T238', 'T255', 'T240', 'T256'].every((id) => /P240|P256/.test(D.find((d) => d.id === id)?.note)), `LP12 : fusibles et disjoncteurs des deux plans du panneau, avec leur repère, et où lire la liste entière${manque.map((x) => ` ; ${x.join(' ')}`).join('')}`);
 }
 
+// ---------------------------------------------------------------- listes imprimées sur les dessins de la Cubex 6200 (F02, F11) et planches P07, P09, P12 de la pompe Bean
+{
+  const liste = (eq, id) => lire(eq, 'data').documents.find((d) => d.id === id)?.parts.map((r) => `${r[0]} ${r[1]} ${r[2]}`).join(', ');
+  const f02 = '1 10062101 5, 2 10062102 2, 3 10062105 2, 4 10062109 2, 5 10062111 1, 6 10062112 1, 7 10062113 1, 8 10062115 1, 9 10062116 3, 10 10071902 1, 11 10071903 1, 12 10062110 2';
+  const f11 = '1 10061628 1, 2 10061632 2, 3 10061634 1, 4 12642 1, 5 12639 3, 6 12643 1, 7 12644 1, 8 10061608 1, 9 10061609 4, 10 10061610 2, 11 10061612 1, 12 10061613 2, 13 10061614 2, 14 10061624 2, 15 10280402 1, 16 MR000030-03 2, 17 0700050 1, 18 10111801 1';
+  for (const eq of ['cubex-mri-6200', 'cubex6200-2819']) {
+    const A = lire(eq, 'data').assemblies, mene = (k, pn, id) => A[k].parts.some((r) => r[1] === pn && r[4]?.link === id);
+    verifie(liste(eq, 'F02') === f02 && liste(eq, 'F11') === f11 && mene('P02', '10071901', 'F02') && mene('P04', '10102610', 'F11'), `${eq} : le frame de toit (12 lignes, F02) et le réservoir (18 lignes, F11) mènent à la liste de leur dessin`);
+  }
+  // Catalogue TIME (P07) : repères 1 à 59 et A à D tous présents ; une ligne sur le même numéro que le manuel dit son repère.
+  const d = lire('pompe-bean-420', 'data'), time = d.documents.find((x) => x.id === 'P07')?.parts || [], man = [...d.assemblies.P02.parts, ...d.assemblies.P03.parts];
+  const reperes = [...Array.from({ length: 59 }, (_, i) => String(i + 1)), 'A', 'B', 'C', 'D'].filter((r) => !time.some((l) => l[0] === r)), n = (l) => l[1].replace('39-', '');
+  const muets = time.filter((l) => { const m = man.filter((r) => r[1] === `PPFMC ${n(l)}`).map((r) => r[0]); return m.length && !(l[4]?.note || '').startsWith(`Au manuel : PPFMC ${n(l)}, repère ${m.join(' et ')}.`); }).map((l) => l[1]);
+  const seuls = ['1101418', '5260052', 'A5034M', '1280024F', '1280025F', '1280026F', 'P510831', '1252594', '1100243', 'A5046', '18743', '1105077', '1245786', '1250400', '5260958', '1251822', '1256641'];
+  verifie(time.length === 70 && !reperes.length && !muets.length && seuls.every((x) => time.some((l) => n(l) === x)), `pompe Bean : la liste TIME a ses 70 lignes, avec le repère du manuel et les pièces que seul TIME donne${[...reperes, ...muets].map((x) => ` ; ${x}`).join('')}`);
+  verifie(/9 y est le joint à lèvre/.test(d.documents.find((x) => x.id === 'P09')?.note) && ['3269351 1', '3269370 1', '3269398 2', '3269369 2', '3268086 4'].every((x) => liste('pompe-bean-420', 'P09').includes(`PPFMC ${x}`))
+    && ['PPAM A000350000', 'PPAM A000380000', 'PPAM A000355000', 'PPFMC 3546492', 'PPFMC P513766', 'PPFMC 5260052'].every((x) => liste('pompe-bean-420', 'P12').includes(x))
+    && [['P01', 'P07'], ['P01', 'P12'], ['P02', 'P09']].every(([k, id]) => d.assemblies[k].parts.some((r) => r[4]?.link === id)), 'pompe Bean : option à arbre cannelé (P09), accessoires et coupelles de rechange (P12) en listes, ouvertes depuis la pompe');
+}
+
 // ---------------------------------------------------------------- systèmes (Cubex 5200, planches F05 à F07)
 {
   const s = lire('cubex-mri-5200', 'systemes').assemblages;

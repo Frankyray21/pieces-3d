@@ -1248,7 +1248,10 @@ parlent souvent de l'ancien modèle (`src/models/<id>/`), que les simulateurs ut
   de vue éclatée : il donne trois coupes repérées (figures 2A, 2B et 3), une
   liste de 62 repères (tableau 4) et un plan coté (figure 7). La vue éclatée
   de la page P01 vient du catalogue TIME Ltd (FMC L09-420) ; chaque ligne des
-  listes donne la correspondance entre les deux numérotations. Treize pages
+  listes donne la correspondance entre les deux numérotations. Trois autres
+  listes sont reprises des pages : le catalogue TIME (P07, 70 lignes, numéros
+  « 39- » et repère du manuel), l'option à arbre cannelé (P09) et les
+  accessoires et coupelles de rechange (P12). Treize pages
   sont publiées (les deux PDF ne sont pas dans le dépôt). Trois assemblages
   en 3D, 199 pièces pour 59 repères : la pompe complète (P01), l'extrémité
   mécanique (P02 : bâti, vilebrequin à trois manetons calés à 120° et roue
@@ -1441,6 +1444,7 @@ scripts/check-cles-mixtes.mjs               contrôle chiffré des clés mixtes 
 scripts/check-pompe-bean-420.mjs            contrôle chiffré de la pompe Bean 420 (cotes du manuel, fixation sur le tube à l'eau)
 scripts/check-equipements-simules.mjs       outil « Simuler » (R-55, surcompresseur) joué bouton par bouton, à la main et en démonstration
 tools/pompe_bean_420_fiche.mjs              fiche de la pompe Bean 420 (listes, notes) → public/equipment/pompe-bean-420/data.json
+tools/pompe_bean_420_listes.mjs             listes TIME, arbre cannelé et accessoires de la pompe (planches P07, P09, P12), lues par la fiche
 tools/cle_mixte_polyhaven_mesh.mjs          clé mixte de Poly Haven (glTF) → src/models/cles-mixtes/mesh.js
 tools/blender_fbx.py                        conversion du .glb animé en FBX pour Unreal Engine
 tools/blender_porte_fbx.py                  conversion des maillages de la porte 1801020 en FBX

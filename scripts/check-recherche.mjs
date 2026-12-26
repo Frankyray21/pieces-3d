@@ -103,6 +103,10 @@ try {
     ['30-16-02', 'lp12-4845', 'T022', '30-16-02'], ['30-200', 'lp12-4845', 'T022', '30-200'], ['55-0052', 'lp12-4845', 'T022', '55-0052'], ['55-0059', 'lp12-4845', 'T022', '55-0059'],
     ['2920392', 'lp12-4845', 'T022', '30-16-01'], ['3506867', 'lp12-4845', 'T022', '55-0048'], ['18100145', 'lp12-4845', 'T022', '30-16-03'],
     ['ATDR25', 'lp12-4845', 'T240', 'ATDR25'], ['GGM10', 'lp12-4845', 'T256', 'GGM10'], ['GGM8', 'lp12-4845', 'T256', 'GGM8'], ['SSW070200T5SZ', 'lp12-4845', 'T240', 'SSW070200T5SZ'], ['M9F22116', 'lp12-4845', 'T256', 'M9F22116'],
+    // Listes imprimées sur les dessins de la Cubex 6200 (toit F02, réservoir F11) et planches P07, P09 et P12 de la pompe Bean : « 39- » de TIME compris.
+    ['10062102', 'cubex-mri-6200', 'F02', '10062102'], ['10071903', 'cubex-mri-6200', 'F02', '10071903'], ['12642', 'cubex-mri-6200', 'F11', '12642'], ['0700050', 'cubex-mri-6200', 'F11', '0700050'],
+    ['39-1255266', 'pompe-bean-420', 'P07', '39-1255266'], ['1255266', 'pompe-bean-420', 'P03', 'PPFMC 1255266'], ['1256641', 'pompe-bean-420', 'P07', '1256641'], ['A5034M', 'pompe-bean-420', 'P07', '39-A5034M'], ['1101418', 'pompe-bean-420', 'P07', '39-1101418'],
+    ['1280024F', 'pompe-bean-420', 'P07', '39-1280024F'], ['18743', 'pompe-bean-420', 'P07', '39-18743'], ['3269370', 'pompe-bean-420', 'P09', 'PPFMC 3269370'], ['3546492', 'pompe-bean-420', 'P12', 'PPFMC 3546492'],
   ]) {
     const r = chercher(q, { indexes, index: equipment, cur }).out.part.slice(0, pns.length).map((x) => x.e);
     verifie(r.map((e) => e.pn).sort().join() === pns.sort().join() && r.every((e) => e.eq.id === cur && e.uses.some((u) => u.id === id)), `« ${q} » : ${r.map((e) => `${e.pn} ${e.desc}`).join(' ; ') || 'rien'} (${cur}, ${id})`);
@@ -112,6 +116,12 @@ try {
     const r = chercher(q, { indexes, index: equipment, cur: 'lp12-4845', more: { part: 1e6 } }).out.part.map((x) => x.e), lp = r.filter((e) => e.eq.id === 'lp12-4845').map((e) => e.pn);
     verifie(r[0]?.eq.id === 'lp12-4845' && pns.every((pn) => lp.includes(pn)), `« ${q} » sur la LP12 : ${lp.length} pièces, dont ${pns.join(', ')}`);
   }
+
+  // « PLAQUE » seul ne dit pas que deux numéros voisins sont la même pièce : pas d'alerte « erreur de saisie » entre 10071903 et 10071904.
+  const { loadEquipment } = await vite.ssrLoadModule('/src/data/equipment.js');
+  globalThis.fetch = async (u) => ({ ok: true, json: async () => lis(...String(u).split('equipment/')[1].split('/')) });
+  const plaques = (await loadEquipment('cubex-mri-6200')).rows.filter((r) => r.desc === 'PLAQUE'), alertes = plaques.filter((r) => r.flags.some((f) => /très proche/.test(f.text)));
+  verifie(plaques.some((r) => r.pn === '10071903') && plaques.some((r) => r.pn === '10071904') && !alertes.length, `Cubex 6200 : ${plaques.length} lignes « PLAQUE », aucune prise pour une faute de frappe d'une autre${alertes.map((r) => ` ; ${r.pn}`).join('')}`);
 
   // Pièces qu'aucune liste ne porte : rien, et le mot est connu (pas pris pour une faute de frappe de « tiroir »).
   for (const q of ['miroir', 'rétroviseur', 'essuie-glace']) verifie(!pieces(q).length && connu(q.normalize('NFD').replace(/[^a-z]/g, '')), `« ${q} » : aucune pièce, et le mot n'est pas corrigé`);
