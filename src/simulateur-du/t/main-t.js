@@ -551,7 +551,8 @@ export async function demarrerT() {
       gT1.faire([{ de: 'commande', vers: 'signal', duree: 0.4 }, { attente: 2.2 }, { de: 'signal', vers: 'commande', duree: 0.5 }]);
     }
     if (quoi === 'degagee') toast(L('Zone de danger dégagée.', 'Danger zone clear.'), 'ok');
-    if (quoi) majMission(true);
+    // panneau réécrit seulement s'il change : rien n'y bouge (le « ? » de l'étape) quand l'aide se met en marche ou approche
+    if (quoi) majMission();
   }
 
   // ---------------------------------------------------------------- caméra
