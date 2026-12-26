@@ -12,8 +12,9 @@
 //   - le mât se couche vers l'arrière sur ses appuis du porteur (Dump Down jusqu'à 0° à l'écran) ;
 //   - les fonctions de forage ne sont pas encore simulées (mode DRILL : la console répond, la machine non).
 //
-// Événements (pilote.on) : deplace (ds), collision (quoi : paroi, toit, gaine, personne, obstacle), verrou (msg,
-// cle), contact (quoi), toit (élinde supérieure en appui), klaxon, estop.
+// Événements (pilote.on) : deplace (ds), depart (premier mouvement, ou reprise après un arrêt), mat-dresse (translation
+// mât pas couché), collision (quoi : paroi, toit, gaine, personne, obstacle), verrou (msg, cle), contact (quoi), toit
+// (élinde supérieure en appui), klaxon, estop.
 import * as THREE from 'three';
 import { GALERIE } from '../scene.js';
 import { RIPAGE, trackStep, angleBarbotin } from '../../sim/du311-t.js';
@@ -55,6 +56,10 @@ const MAT = ['roll', 'ext', 'stingUp', 'stingDn'];
 export const CENTRE = { roll: 1 * DEG, shift: 0.01, elinde: 0.01 };
 /** Stabilisateur relevé : à moins de 5 mm de sa butée haute. */
 const RELEVE = -0.005;
+/** Mât couché sur ses appuis (90°), à 5° près : la même marge que la DU311 (du311-std.js, matCouche). */
+const MAT_COUCHE = 85 * DEG;
+/** Reprise après au moins 3 s d'arrêt : un nouveau départ, à annoncer (p. 161, étape 7), comme sur la DU311 (pilote.js). */
+const ARRET_DEPART = 3;
 
 export function creerPiloteT({ rig, plant, eris, model, env, chenilles, axe }) {
   const hyd = plant.hyd;
@@ -70,6 +75,7 @@ export function creerPiloteT({ rig, plant, eris, model, env, chenilles, axe }) {
     debit: 0,                 // débit total demandé (sons)
     mouvement: 0,             // vitesse de translation (m/s), nulle pendant un pivot sur place
     chenilles: 0,             // vitesse de la chenille la plus rapide (m/s) : non nulle dès que la machine bouge
+    arretTram: Infinity,      // temps d'arrêt (s) depuis le dernier mouvement des chenilles (départ : ARRET_DEPART s ou plus)
     collision: false,
   };
   let enLangue = () => false;
@@ -198,6 +204,7 @@ export function creerPiloteT({ rig, plant, eris, model, env, chenilles, axe }) {
   let klaxonPrec = 0;
   let estopPrec = false;
   let compPrec = false; // compresseur en marche au pas précédent (l'arrêt d'urgence l'arrête aussitôt)
+  let roulaitDresse = false; // un événement « mat-dresse » par mât dressé, pas un par image
   // refus signalés : un événement « verrou » par appui (front montant), pas un par image
   let refusPrec = new Set(), refusCour = new Set();
   // message de l'arrêt d'un mouvement en appui, redit tant que la commande pousse : [français, anglais] (comme pilote.js)
@@ -387,8 +394,18 @@ export function creerPiloteT({ rig, plant, eris, model, env, chenilles, axe }) {
         if (dt > 0) { etat.mouvement = ds / dt; etat.chenilles = Math.max(Math.abs(dG), Math.abs(dD)) / dt; }
         emit({ type: 'deplace', ds, pivot: dG - dD });
         bouge = true;
+        // p. 161 : en déplacement, mât couché sur ses appuis. Rien ne verrouille : la foreuse roule, avec un avertissement
+        // (et une faute, mêmes règles que la DU311, pilote.js)
+        const dresse = v('tilt') < MAT_COUCHE;
+        if (dresse) {
+          msg = t2('Mât dressé : pour se déplacer, le mât doit être à l’horizontale et reposer sur son support (p. 161).', 'Mast raised: to tram, the mast must be horizontal and rest on its support (p. 161).');
+          if (!roulaitDresse) emit({ type: 'mat-dresse' });
+        }
+        roulaitDresse = dresse;
       }
     }
+    // départ : premier mouvement des chenilles (pivot sur place compris), ou reprise après au moins ARRET_DEPART s d'arrêt
+    if (etat.chenilles) { if (etat.arretTram >= ARRET_DEPART) emit({ type: 'depart' }); etat.arretTram = 0; } else etat.arretTram += dt;
 
     // État affiché par la console ERIS (mât dressé : Swing −90°, Dump 90° ; mât couché : Dump 0°), mêmes conventions
     // que la DU311 (pilote.js) : la valeur de Swing remonte de −90 quel que soit le côté du balancement, l'aiguille
@@ -419,7 +436,11 @@ export function creerPiloteT({ rig, plant, eris, model, env, chenilles, axe }) {
     rig.set('barbD', angleBarbotin(etat.chemin.D));
   }
 
+  /** Nouveau scénario : le premier mouvement est un départ. */
+  function oublierArret() { etat.arretTram = Infinity; roulaitDresse = false; }
+
   return {
+    ARRET_DEPART, oublierArret,
     etat, pas, axeForage, poser, fonctionsAxe, sol, hautMachine, margeToit, boite, sousPlafond, horsParois, releves, elindesRentrees, centre,
     on: (f) => ecouteurs.push(f),
     off: (f) => { const i = ecouteurs.indexOf(f); if (i >= 0) ecouteurs.splice(i, 1); },

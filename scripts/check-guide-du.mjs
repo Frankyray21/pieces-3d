@@ -7,8 +7,9 @@
 //
 // Usage : node scripts/check-guide-du.mjs [-v] [-t] [--part=1/4] [nom du cas]
 //   -t : DU311-T seulement ; --part=1/4 : le premier quart des parcours (plusieurs parts lancées ensemble vont plus vite) ;
-//   nom du cas : lui seul, ou tous ceux qui contiennent « texte » avec ~texte
+//   nom du cas : lui seul, tous ceux qui contiennent « texte » avec ~texte, tous ceux d'un scénario avec @scénario
 import { registerHooks } from 'node:module';
+import { readFileSync } from 'node:fs';
 // feuilles de style importées par les modules (vite) : vides ici
 registerHooks({ load: (url, ctx, suite) => (url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : suite(url, ctx)) });
 // bouchons du navigateur : la bulle crée ses éléments, rien n'est affiché
@@ -31,11 +32,13 @@ const { createSim } = await import('../src/ui/features/prise-en-main/eris.js');
 const { creerTrain, TIGE, MARTEAU } = await import('../src/simulateur-du/train.js');
 const { creerPilote } = await import('../src/simulateur-du/pilote.js');
 const { creerGuide } = await import('../src/simulateur-du/guide.js');
+const { delaiGeste } = await import('../src/simulateur-du/demonstration.js');
 const { construitGalerie } = await import('../src/simulateur-du/decor/galerie.js');
-const { SCENARIOS, PANNES, creerPartie, pointsADefaut } = await import('../src/simulateur-du/scenarios.js');
+const { SCENARIOS, PANNES, creerPartie, pointsDe, pointsADefaut, tirerDefauts } = await import('../src/simulateur-du/scenarios.js');
 const { creerDefauts, detacherEcrous, A_VOIR, SANS_ECROU } = await import('../src/simulateur-du/inspection-defauts.js');
 const { creerZone, repondreZone } = await import('../src/simulateur-du/inspection-zone.js');
 const { nouvellePanne, intervenir, tenirVerrou } = await import('../src/simulateur-du/intervention.js');
+const { nouveauFeu, pasFeu, repondreFeu, gesteActionneur, demandeFeu, TENIR, LIMITES } = await import('../src/simulateur-du/feu.js');
 
 // après les imports : sans fenêtre, qualite.js garde ses réglages par défaut (comme check-train.mjs)
 globalThis.window = { addEventListener() {}, matchMedia: () => ({ matches: false }) };
@@ -45,6 +48,9 @@ const T_SEULE = process.argv.includes('-t');
 const SEUL = process.argv.slice(2).find((a) => !a.startsWith('-'));
 const [PART, PARTS] = (process.argv.find((a) => a.startsWith('--part='))?.slice(7) || '1/1').split('/').map(Number);
 const DEG = Math.PI / 180, DT = 0.05;
+// vitesse de pénétration de la page à l'ouverture (main.js) : le banc joue à la même
+const VITESSE = Number(/train\.E\.vitesse = (\d+)/.exec(readFileSync(new URL('../src/simulateur-du/main.js', import.meta.url), 'utf8'))?.[1]);
+if (!VITESSE) throw new Error('vitesse de la page introuvable (main.js, train.E.vitesse)');
 let echecs = 0;
 
 /** Machine et galerie de la DU311 sur roues, construites une fois, au premier parcours qui en a besoin. */
@@ -79,7 +85,7 @@ function lancer(id, { cote = null, alarme = 17 } = {}) {
   const eris = createSim(), s = eris.s;
   let pilote = null;
   const train = creerTrain({ rig, root: model.root, scene, S: shapes, plant, hSol: () => 0, emit: (e) => pilote?.emit(e), dire: (m) => pilote?.dire(m), t2: (fr) => fr });
-  train.E.vitesse = 2; // plus lent que la page (10) : le temps d'une fausse manœuvre pendant le forage
+  train.E.vitesse = VITESSE;
   pilote = creerPilote({ rig, plant, train, eris, model });
   pilote.setToit(hauteurToit);
   // axe de forage, mât dressé, sur le marquage
@@ -102,7 +108,7 @@ function lancer(id, { cote = null, alarme = 17 } = {}) {
     bissecte('ext', rig.bodies.get('ext').max, rig.bodies.get('ext').min, () => groundClearance(rig, 'ext') < 0.01);
     for (const c of ['L', 'R']) for (const a of [`stingDn${c}`, `stingUp${c}`]) { bissecte(a, 0, rig.bodies.get(a).max, () => pilote.jeuElinde(a) <= 0); pilote.poserAppui(a); }
     train.depart(def.depart, def.tiges ?? 1);
-    if (def.fracture) train.fracturer(0.1);
+    if (def.fracture) train.fracturer(Math.min(0.7, VITESSE * 0.055)); // milieu de la plage de la page (main.js)
   }
   eris.preparer(def.console === 'eteint' ? 'eteint' : 'pret');
   if (def.reglages) Object.assign(s, def.reglages); // laissés par le trou précédent (main.js)
@@ -128,7 +134,8 @@ function lancer(id, { cote = null, alarme = 17 } = {}) {
     ecartLateral: () => { if (cibleZ.v === null) cibleZ.v = axe().z + 0.15; return cibleZ.v - axe().z; },
     sol: () => groundClearance(rig, 'ext'),
     contact: (a) => pilote.etat.contact.get(a) === 1 && (!a.startsWith('sting') || pilote.jeuElinde(a) <= pilote.JEU_APPUI),
-    klaxon: false, klaxonDepuisArret: false, eauMine: true, zoneLibre: 0, zone: creerZone(cote), insp: {}, panne: nouvellePanne(), intrusion: {},
+    klaxon: false, klaxonDepuisArret: false, eauMine: def.console !== 'eteint', zoneLibre: 0, zone: creerZone(cote), insp: { faits: 0, rendu: false, decisions: {}, defauts: def.inspection ? tirerDefauts(def) : new Set() }, panne: nouvellePanne(), intrusion: {},
+    feu: def.feu ? nouveauFeu(5, 4) : null,
   };
   if (def.depart === 'forage-en-cours') Object.assign(s, { mode: 'drill', manual: true, air: true, eau: true, lock: true });
   const partie = creerPartie(def, ctx);
@@ -140,6 +147,7 @@ function lancer(id, { cote = null, alarme = 17 } = {}) {
     if (ctx.zone.part && (tAide += dt) > 6) ctx.zone.sorti();
     if (def.panne && !P.declenchee && (tMonde -= dt) <= 0) { P.declenchee = true; P.def = PANNES.find((x) => x.n === alarme); eris.alarme(alarme); s.lock = false; }
     tenirVerrou(ctx);
+    if (def.feu) pasFeu(ctx, partie, dt);
     if (def.intrusion) {
       if (!I.declenchee && s.estop) I.tot = true;
       if (!I.declenchee && s.pompe && !s.estop && !s.alarmes.length && (tMonde -= dt) <= 0) I.declenchee = true;
@@ -161,13 +169,29 @@ function lancer(id, { cote = null, alarme = 17 } = {}) {
   return { def, eris, s, train, pilote, ctx, partie, guide, monde, rig };
 }
 
+/** Gestes hors de la console, à la place de la page (main.js) : fiches des listes de contrôle, liste rendue, vanne d'eau. */
+function fiche({ def, ctx, partie }, g) {
+  const I = ctx.insp, dire = (id) => { I.decisions[id] = I.defauts.has(id) ? 'ko' : 'ok'; I.faits = Object.keys(I.decisions).length; };
+  if (g.k === 'insp') dire(pointsDe(def).find((p) => !I.decisions[p.id]).id);
+  else if (g.sel === '#m-vanne') ctx.eauMine = true;
+  else if (g.sel === '#insp-rendre') {
+    for (const p of pointsDe(def)) if (I.defauts.has(p.id) !== (I.decisions[p.id] === 'ko')) partie.evenement({ type: I.defauts.has(p.id) ? 'insp-manque' : 'insp-faux', id: p.id, critique: I.defauts.has(p.id) && !!p.critique });
+    I.rendu = true;
+  } else return false;
+  return true;
+}
+
 /**
  * Suit la bulle jusqu'à la fin. incident(B) : appelé à chaque pas ; rend true quand sa fausse manœuvre est faite.
+ * reaction : s entre un nouveau geste demandé et le moment où l'opérateur le commence (manettes relâchées) ;
+ * 'demo' : le délai de la démonstration (demonstration.js), selon les mots de la bulle.
  * Résultat : 'fini', ou la raison du blocage (aucun geste demandé, ou le même geste sans effet).
  */
-function suivre(B, { max = 1500, incident = null } = {}) {
+function suivre(B, { max = 1500, incident = null, reaction = 0 } = {}) {
   const { eris, s, guide, partie, pilote, ctx, train, rig } = B;
-  let cle = '', tG = 0, rien = 0, etape = -1, tE = 0, fait = !incident;
+  let cle = '', tG = 0, rien = 0, etape = -1, tE = 0, fait = !incident, encours = false, dernier = null;
+  const demo = reaction === 'demo';
+  if (demo) reaction = 0;
   const stick = (side, x, y, lent) => {
     if (s[side].x !== x || s[side].y !== y) eris.stick(side, x, y);
     if (s.ampli?.[side]) s.ampli[side] = { x: lent ? 0.3 : 0.9, y: lent ? 0.3 : 0.9 };
@@ -175,7 +199,7 @@ function suivre(B, { max = 1500, incident = null } = {}) {
   s.ampli = { L: { x: 1, y: 1 }, R: { x: 1, y: 1 } };
   for (let t = 0; t < max && !partie.fini; t += DT) {
     let main = false;
-    if (!fait) { const r = incident(B, { stick }); if (r === true) fait = true; else if (r === 'main') main = true; }
+    if (!fait) { const r = incident(B, { stick }); if (r === true) fait = true; else if (r === 'main') main = encours = true; }
     const vu = guide.evaluer(), g = main ? null : vu; // la bulle suit aussi la fausse manœuvre
     if (partie.etape === 0 && vu?.avant && vu.avant === B.def.avis) B.averti = true; // avertissement du manuel, première étape
     if (partie.etape !== etape) { etape = partie.etape; tE = 0; if (VERBEUX) console.log(`    étape ${etape + 1} (${t.toFixed(0)} s) ${B.def.etapes[etape]?.t.fr.slice(0, 80)}`); }
@@ -183,21 +207,34 @@ function suivre(B, { max = 1500, incident = null } = {}) {
     if (tE > 260) return `étape ${etape + 1} : toujours pas faite après 260 s, geste ${JSON.stringify(g && { k: g.k, id: g.id, ids: g.ids, m: g.m, side: g.side })}, ${pilote.etat.msg?.texte || ''}`;
     if (!main) {
       const c = g ? JSON.stringify([g.k, g.side, g.id, g.ids, g.m, g.on, g.x, g.y, g.dir]) : '';
-      if (c !== cle) { if (VERBEUX) console.log(`      · ${c}`); cle = c; tG = 0; if (!g || !['axe', 'tp'].includes(g.k)) { stick('L', 0, 0); stick('R', 0, 0); } else stick(g.side === 'L' ? 'R' : 'L', 0, 0); } else tG += DT;
+      if (c !== cle) {
+        if (VERBEUX) console.log(`      · ${c}`);
+        cle = c; tG = 0;
+        if (demo && g) {
+          // même manette, même fonction : le geste se prolonge sans nouvelle lecture (demonstration.js, prolonge)
+          const suite = g.k === 'axe' && dernier?.k === 'axe' && dernier.side === g.side && g.ids.some((i) => dernier.ids.includes(i));
+          reaction = suite ? 0 : delaiGeste(g, guide.mots(g));
+          dernier = g;
+        }
+        if (!g || !['axe', 'tp'].includes(g.k)) { stick('L', 0, 0); stick('R', 0, 0); } else stick(g.side === 'L' ? 'R' : 'L', 0, 0);
+      } else tG += DT;
       if (g) rien = 0;
       if (rien > 20) return `étape ${etape + 1} : la bulle ne demande plus rien`;
-      if (g) {
-        const coup = Math.abs(tG % 0.85) < DT / 2; // un appui, redonné s'il est resté sans effet
-        switch (g.k) {
+      if (g && tG < reaction) { stick('L', 0, 0); stick('R', 0, 0); }
+      if (g && tG >= reaction) {
+        const coup = Math.abs((tG - reaction) % 0.85) < DT / 2; // un appui, redonné s'il est resté sans effet
+        if (!fiche(B, g)) switch (g.k) {
           case 'power': if (coup) eris.power(); break;
-          case 'estop': if (coup && !g.attendre && (!g.on || ctx.intrusion.declenchee)) eris.estop(g.on); break;
+          case 'estop': if (coup && !g.attendre && (!g.on || !(B.def.intrusion || B.def.feu) || ctx.intrusion.declenchee || ctx.feu?.parti)) eris.estop(g.on); break;
+          // actionneur du système extincteur : couvercle, puis interrupteur tenu 5 s
+          case 'ext': if (!g.tenir) { if (coup) gesteActionneur(ctx, partie, 'couvercle'); } else if (tG - reaction >= TENIR) gesteActionneur(ctx, partie, 'actionner'); break;
           case 'mode': if (coup) { if (!s.modeKey) eris.modeKey(true); eris.stick('L', g.dir, 0); eris.stick('L', 0, 0); } break;
           case 'modeOff': eris.modeKey(false); break;
           case 'btn': if (coup) { if (g.id === 'tram-enable') eris.tramEnable(g.on !== false); else eris.bouton(g.side, g.id); } break;
           case 'relacher': stick(g.side, 0, 0); break;
-          case 'axe': { const on = !g.bref || tG % 0.85 < 0.3; stick(g.side, on ? g.x : 0, on ? g.y : 0, g.lent); break; }
-          case 'tp': stick('R', g.x, g.y); if (tG > 0.9 && coup) eris.bouton('R', g.id); break;
-          case 'ui': if (g.sel.includes('diag')) ctx.panne.trouvee = true; else if (/^#m-(cadenas|purger|corriger|retirer)$/.test(g.sel)) intervenir(ctx, partie, g.sel.slice(3)); else if (g.sel === '#m-signaler') ctx.signale = true; else if (g.sel === '#m-zone') { const Z = ctx.zone, k = Z.suivant(); if (k && !Z.part) repondreZone(ctx, partie, k, Z.occupe(k) ? 'ecarter' : 'libre'); } else return `étape ${etape + 1} : ${g.sel}`; break;
+          case 'axe': { const on = !g.bref || (tG - reaction) % 0.85 < 0.3; stick(g.side, on ? g.x : 0, on ? g.y : 0, g.lent); break; }
+          case 'tp': stick('R', g.x, g.y); if (tG - reaction > 0.9 && coup) eris.bouton('R', g.id); break;
+          case 'ui': if (g.sel.startsWith('#m-feu-')) { if (coup && (g.sel !== '#m-feu-viser' || ctx.feu.foyer)) repondreFeu(ctx, partie, g.sel.slice(7)); } else if (g.sel.includes('diag')) ctx.panne.trouvee = true; else if (/^#m-(cadenas|purger|corriger|retirer)$/.test(g.sel)) intervenir(ctx, partie, g.sel.slice(3)); else if (g.sel === '#m-signaler') ctx.signale = true; else if (g.sel === '#m-zone') { const Z = ctx.zone, k = Z.suivant(); if (k && !Z.part) repondreZone(ctx, partie, k, Z.occupe(k) ? 'ecarter' : 'libre'); } else return `étape ${etape + 1} : ${g.sel}`; break;
           default: return `étape ${etape + 1} : geste hors console ${g.k}`;
         }
       }
@@ -211,13 +248,14 @@ function suivre(B, { max = 1500, incident = null } = {}) {
     if (bouge || rig.dirty) rig.apply();
   }
   if (!partie.fini) return `étape ${partie.etape + 1} : temps dépassé`;
-  if (!fait) return 'fausse manœuvre jamais faite (le cas ne contrôle rien)';
+  // (faute critique : elle clôt la partie pendant la fausse manœuvre, manette encore poussée)
+  if (!fait && !(encours && partie.arretCritique)) return 'fausse manœuvre jamais faite (le cas ne contrôle rien)';
   return partie.reussi || partie.fautes.some((f) => f.id) ? 'fini' : `fini, note ${partie.note}`;
 }
 
 const a = (k) => (B) => B.partie.etape === k - 1; // à l'étape k (numérotée comme à l'écran)
 const cas = [
-  ...['deplacer', 'mise-en-place', 'forer', 'ajouter', 'remonter', 'replier', 'blocage', 'alarme', 'urgence'].map((id) => ({ nom: id, id, propre: true })),
+  ...['inspection', 'demarrer', 'deplacer', 'preparer', 'mise-en-place', 'forer', 'ajouter', 'remonter', 'replier', 'blocage', 'alarme', 'urgence', 'feu'].map((id) => ({ nom: id, id, propre: true })),
 ];
 
 // ---------------------------------------------------------------- fausses manœuvres
@@ -258,6 +296,10 @@ const relevant = (B) => !!B.guide.geste()?.ids?.includes('feed-reverse');
 const auxMeplats = (id) => (B) => { const x = B.ctx.e.axe.find((k) => k.id === id); return relevant(B) && B.ctx.e.plaqueSur === null && !!x && x.y + (id ? TIGE.L : MARTEAU.L) > B.train.geometrie.JOINT; };
 
 cas.push(
+  // réglages sous Drill Lock (p. 233, étape 13) à la vitesse de la page : le temps de lire et de faire, geste par geste
+  ...[2, 4, 8].map((s) => ({ nom: `forer, ${s} s de réaction par geste`, id: 'forer', propre: true, reaction: s })),
+  // au rythme de la démonstration (le temps de lire chaque bulle) : ni faute ni blocage
+  ...['deplacer', 'mise-en-place', 'forer', 'ajouter', 'remonter', 'replier', 'blocage', 'alarme', 'urgence'].map((id) => ({ nom: `${id}, au rythme de la démonstration`, id, propre: true, reaction: 'demo' })),
   { nom: 'mât poussé au-delà de 90° après l’avoir atteint', id: 'mise-en-place', incident: tenir(et(a(4), (B) => Math.abs(B.ctx.v('tilt')) < 1 * DEG), 'dump-up', 2.5) },
   { nom: 'arrêt d’urgence en dressant le mât', id: 'mise-en-place', faute: 'estop', incident: estop(et(a(4), (B) => B.ctx.v('tilt') < 0.6)) },
   { nom: 'Drill Lock coupé pendant le forage du marteau', id: 'forer', incident: faire(et(a(15), (B) => B.s.lock && B.ctx.e.profondeur > 0.35), (B) => B.eris.bouton('R', 'drill-lock')) },
@@ -286,14 +328,25 @@ cas.push(
   { nom: 'arrêt d’urgence pendant le réglage de la rotation', id: 'forer', incident: estop(a(14)) },
   { nom: 'fin de course sans régler le poids ni la rotation', id: 'forer', incident: (B) => (B.ctx.vu('fin-course') ? true : a(13)(B) && B.s.lock ? 'main' : false), faute: 'reglages-oublies' },
   { nom: 'retenue poussée trop loin', id: 'ajouter', incident: faire(a(11), (B) => { B.s.holdback = 12; }) },
+  // retenue tenue trop longtemps : elle compense l'abaissement, l'avance ne descend plus (p. 253) ; la bulle en fait rendre
+  { nom: 'retenue tenue 1,5 s', id: 'ajouter', propre: true, incident: tenir((B) => { if (!a(11)(B)) return false; B.s.couche.drill = 'pulldown-holdback'; return true; }, 'holdback-increase', 1.5) },
+  { nom: 'retenue tenue 1,5 s', id: 'blocage', propre: true, incident: tenir((B) => { if (!a(4)(B)) return false; B.s.couche.drill = 'pulldown-holdback'; return true; }, 'holdback-increase', 1.5) },
+  { nom: 'retenue tenue 1,3 s dès le départ', id: 'blocage', propre: true, incident: tenir((B) => { if (!a(1)(B)) return false; B.s.couche.drill = 'pulldown-holdback'; return true; }, 'holdback-increase', 1.3) },
   // console éteinte en route : la bulle fait remettre la machine en marche, puis l'air avant de rincer (étape 18)
   { nom: 'console éteinte avant que personne ne vienne', id: 'urgence', incident: faire((B) => B.partie.temps > 2, (B) => B.eris.power()) },
+  // arrêt d'urgence, puis console éteinte : à toute étape la bulle remet la machine en marche, même où il ne reste qu'à attendre
+  ...[3, 8, 11, 13, 16, 18].map((k) => ({ nom: `arrêt d’urgence puis console éteinte, étape ${k}`, id: 'forer', incident: (() => {
+    let n = 0;
+    return (B) => { if (!n && !a(k)(B)) return false; if (!n++) B.eris.estop(true); if (n < 0.5 / DT) return 'main'; B.eris.power(); return true; };
+  })() })),
   { nom: 'console éteinte avant de rincer le trou', id: 'forer', incident: faire(a(17), (B) => B.eris.power()) },
   // stabilisateurs posés avant de rouler : la foreuse refuse ; la bulle les fait relever
   { nom: 'stabilisateurs abaissés avant de partir', id: 'deplacer', incident: tenir((B) => { if (!a(5)(B)) return false; Object.assign(B.s, { mode: 'setup', modeKey: false }); B.s.couche.setup = 'outrigger'; return true; }, 'front-outrigger-down', 2) },
   // bouton de forage appuyé par erreur pendant un vissage ou un dévissage : la bulle le fait relâcher
   ...[['ajouter', 6], ['ajouter', 8], ['remonter', 9], ['remonter', 14]].flatMap(([id, k]) => ['accrafeed', 'manual-drilling']
     .map((b) => ({ nom: `${b} par erreur, étape ${k}`, id, incident: faire(a(k), (B) => B.eris.bouton('R', b)) }))),
+  // angles relus après la première tige (p. 242, étape 5) : le mât, lui, ne bouge pas avec le train dans le trou (p. 171)
+  { nom: 'mât pivoté en relisant les angles', id: 'ajouter', faute: 'mat-train', echec: true, incident: pousser(a(16), (B) => { if (B.s.modeKey) B.eris.modeKey(false); return [sensDe(B, 'swing-clockwise')]; }, 0.5) },
   { nom: 'manual-drilling par erreur, étape 3', id: 'ajouter', incident: faire(a(3), (B) => B.eris.bouton('R', 'manual-drilling')) },
   { nom: 'débit d’eau à 0 % : forage à sec', id: 'forer', incident: faire(a(8), (B) => { B.s.debitEau = 0; }), faute: 'a-sec' },
   { nom: 'Reset Hole Depth avant de toucher le roc : à refaire', id: 'forer', incident: faire(a(5), (B) => { B.s.resetProfondeur = (B.s.resetProfondeur || 0) + 1; }) },
@@ -306,6 +359,8 @@ cas.push(
     if (intervenir(B.ctx, B.partie, 'cadenas') !== 'marche') throw new Error('verrou posé compresseur en marche');
     if (intervenir(B.ctx, B.partie, 'corriger') !== 'sans-cadenas' || B.ctx.panne.corrigee) throw new Error('travail fait sur une foreuse pas cadenassée');
   }) },
+  // console éteinte, compresseur et pompe en marche (p. 171, étape 6) : tout s'arrête, mais le bilan le dit
+  { nom: 'console éteinte au lieu des boutons', id: 'alarme', alarme: 23, faute: 'console-avant', incident: faire(et(a(5), (B) => B.s.pompe), (B) => { B.eris.power(); if (B.s.power) throw new Error('console encore allumée'); }) },
   { nom: 'faire corriger sans purger l’huile', id: 'alarme', alarme: 16, faute: 'sans-purge', incident: faire((B) => B.ctx.panne.cadenas, (B) => {
     if (intervenir(B.ctx, B.partie, 'corriger') !== 'sans-purge' || B.ctx.panne.corrigee) throw new Error('travail fait sur un circuit sous pression');
   }) },
@@ -319,12 +374,35 @@ cas.push(
     };
   })() },
   // trou qui se bloque (p. 241) : réagir tard, pousser avant d'avoir nettoyé ou reculer sans tourner coûte des points ;
-  // l'air de rinçage n'est pas indispensable pour dégager le train
+  // l'air de rinçage n'est pas indispensable pour dégager le train ; gardé à fond, la bulle le fait réduire quand même
   { nom: 'percussion gardée jusqu’au train coincé', id: 'blocage', faute: 'coince', echec: true, incident: (B) => (B.ctx.vu('coince') ? true : B.ctx.vu('blocage') ? 'main' : false) },
   { nom: 'avance poussée avant d’avoir nettoyé', id: 'blocage', faute: 'force', incident: pousser(a(2), (B) => [['R', sensDe(B, 'rotation-forward')[1], sensDe(B, 'feed-forward')[2]]], 4) },
   { nom: 'avance reculée sans rotation', id: 'blocage', faute: 'sans-rotation', incident: tenir(a(2), 'feed-reverse', 3) },
   { nom: 'Drill Lock coupé avant le blocage', id: 'blocage', propre: true, incident: faire((B) => B.partie.temps > 2, (B) => { if (B.ctx.vu('blocage')) throw new Error('trou déjà bloqué'); B.eris.bouton('R', 'drill-lock'); }) },
   { nom: 'trou nettoyé sans air', id: 'blocage', propre: true, incident: faire(a(2), (B) => { for (const x of ['water', 'drill-air']) B.eris.bouton('R', x); if (B.s.air || B.s.eau) throw new Error('air ou eau encore ouverts'); }) },
+  { nom: 'trou nettoyé à l’air de forage', id: 'blocage', propre: true, incident: (() => {
+    let t = 0;
+    return (B, { stick }) => {
+      if (!t && !a(2)(B)) return false;
+      if (B.ctx.vu('trou-propre')) { stick('R', 0, 0); if (!a(2)(B) || !B.s.air) throw new Error('air de forage déjà réduit, ou étape passée sans le réduire'); return true; }
+      stick('R', sensDe(B, 'rotation-forward')[1], (t += DT) < 1 ? sensDe(B, 'feed-reverse')[2] : 0);
+      return 'main';
+    };
+  })() },
+  { nom: 'air de forage remis avant le collet', id: 'blocage', propre: true, incident: faire(a(5), (B) => { B.eris.bouton('R', 'drill-air'); if (!B.s.air || B.s.collar) throw new Error('air de forage pas remis'); }) },
+  // collet sauté : foré à la manette, à l'air de forage, jusqu'au bout de la course ; la partie ne reste pas bloquée
+  { nom: 'collet sauté, foré jusqu’au bout de la course', id: 'blocage', propre: true, incident: (() => {
+    let parti = false, loin = false;
+    return (B, { stick }) => {
+      if (!parti && !a(5)(B)) return false;
+      if (!parti) { parti = true; B.eris.bouton('R', 'drill-air'); }
+      loin ||= B.ctx.e.profondeur > B.ctx.e.propre + 0.19;
+      if (a(6)(B) && !loin) throw new Error('collet compté à l’air de forage');
+      if (B.ctx.v('feed') <= B.rig.bodies.get('feed').min + 1e-3) { stick('R', 0, 0); return true; }
+      stick('R', sensDe(B, 'rotation-forward')[1], sensDe(B, 'feed-forward')[2]);
+      return 'main';
+    };
+  })() },
   { nom: 'arrêt d’urgence dans un trou qui se bloque', id: 'blocage', faute: 'estop', incident: estop((B) => B.ctx.vu('blocage')) },
   // l'aide est resté sur le trajet (p. 161, étape 4) : la bulle le fait écarter ; dit libre trop vite, la zone reste à vérifier
   { nom: 'l’aide devant la foreuse', id: 'deplacer', cote: 'devant', propre: true },
@@ -337,6 +415,13 @@ cas.push(
   // travers à la fin, la faute donne l'écart
   { nom: 'mât balancé avant de poser le pied', id: 'mise-en-place', propre: true, incident: tenir(a(7), 'swing-clockwise', 1.2) },
   { nom: 'mât glissé avant de poser le pied', id: 'mise-en-place', propre: true, incident: tenir(a(7), 'mast-slide-left', 1.2) },
+  { nom: 'Dump Down par erreur en centrant le mât', id: 'mise-en-place', propre: true, incident: tenir(a(6), 'dump-down', 1) },
+  { nom: 'Dump Down par erreur en posant le pied', id: 'mise-en-place', propre: true, incident: tenir(a(7), 'dump-down', 1) },
+  { nom: 'avance rentrée en dressant le mât', id: 'mise-en-place', incident: tenir(et(a(4), (B) => B.ctx.v('tilt') < 1.2), 'feed-retract', 2.6) },
+  // stabilisateur relevé mât dressé (étape 6) : la faute compte (p. 37), et la bulle le fait remettre au sol
+  ...[['lower-stinger-out', 'stinger', 3], ['upper-stinger-out', 'stinger', 5], ['front-outrigger-up', 'outrigger', 4], ['rear-outrigger-up', 'outrigger', 6, 'mat-avant-stab']]
+    .map(([f, couche, k, faute]) => ({ nom: `${f} par erreur, étape ${k}`, id: 'mise-en-place', propre: !faute, faute, incident: tenir((B) => { if (!a(k)(B)) return false; B.s.couche.setup = couche; return true; }, f, 2),
+      fin: (B) => ['outL', 'outR', 'jackL', 'jackR'].every((b) => B.ctx.v(b) < 0.03) })),
   { nom: 'mât glissé pendant la pose des élindes', id: 'mise-en-place', faute: 'axe-cote', incident: tenir((B) => { if (!a(8)(B)) return false; B.eris.bouton('L', 'feed'); return true; }, 'mast-slide-right', 1.2),
     fin: (B) => / : ([6-9]|\d\d) cm/.test(B.partie.fautes.find((f) => f.id === 'axe-cote')?.t.fr) },
   { nom: 'mât balancé, puis pied posé sans relire Swing', id: 'mise-en-place', faute: 'swing-fin', echec: true, incident: (() => {
@@ -389,7 +474,62 @@ cas.push(
       return true;
     };
   })() },
+  // piston cannelé (p. 203 à 207) appuyé par erreur, ou coupé avec la console : la bulle le remet d'abord dans le bon état ;
+  // jamais de rotation vers l'avant avec lui, et la tête revissée si elle s'est détachée
+  ...[['ajouter', 3], ['ajouter', 6], ['ajouter', 8], ['remonter', 6], ['remonter', 7], ['remonter', 9], ['remonter', 13]]
+    .map(([id, k]) => ({ nom: `Spline Piston par erreur, étape ${k}`, id, propre: true, incident: faire(a(k), (B) => B.eris.bouton('R', 'spline-piston')) })),
+  { nom: 'rotation inverse trop longue', id: 'remonter', faute: 'quart-tour', incident: tenir(a(4), 'rotation-reverse', 1.2) },
+  { nom: 'console éteinte, bras sur la tige', id: 'remonter', propre: true, incident: faire(et(a(8), (B) => B.ctx.e.bras < 0.01), (B) => B.eris.power()) },
+  // carrousel arrêté entre deux alvéoles : il refuserait le bras et la tige, la bulle finit d'abord de le tourner
+  ...['ajouter', 'remonter'].map((id) => ({ nom: 'console éteinte, carrousel en rotation', id, propre: true, incident: faire((B) => Math.abs(B.ctx.v('carousel') - B.ctx.train.E.carCible) > 0.05, (B) => B.eris.power()) })),
+  // fausses manœuvres trouvées en jouant au hasard : l'avance touchée avant Slip In, les pinces refermées trop longtemps,
+  // un stabilisateur relevé ou l'avance rentrée avant de passer en DRILL
+  ...[['ajouter', 1, 'feed-forward'], ['remonter', 3, 'feed-reverse']].map(([id, k, f]) => ({ nom: 'avance touchée avant Slip In', id, propre: true, incident: tenir(a(k), f, 1.3) })),
+  { nom: 'pinces refermées trop longtemps', id: 'remonter', propre: true, incident: tenir(a(9), 'clamp-close', 1.5) },
+  ...[['front-outrigger-up', 'outrigger'], ['rear-outrigger-up', 'outrigger'], ['feed-retract', 'feed']]
+    .map(([f, couche]) => ({ nom: `${f} par erreur avant de passer en DRILL`, id: 'forer', propre: true, incident: tenir((B) => { if (!a(2)(B)) return false; Object.assign(B.s, { mode: 'setup', modeKey: false }); B.s.couche.setup = couche; return true; }, f, 2) })),
+  { nom: 'autre champ choisi avant la profondeur', id: 'forer', propre: true, incident: tenir(et(a(1), (B) => B.s.champ === 1 && B.eris.couche() === 'hole'), 'scroll-right', 0.4) },
+  ...[['forer', 13], ['forer', 17], ['ajouter', 12]].map(([id, k]) => ({ nom: `Reverse Drilling par erreur, étape ${k}`, id, incident: faire(a(k), (B) => { B.eris.bouton('R', 'reverse-drilling'); if (!B.s.reverse) throw new Error('forage inversé pas enclenché'); }) })),
+  ...[['ajouter', 11], ['blocage', 1], ['blocage', 4]].map(([id, k]) => ({ nom: `abaissement coupé, étape ${k}`, id, propre: true, incident: tenir((B) => { if (!a(k)(B)) return false; B.s.couche.drill = 'pulldown-holdback'; return true; }, 'pulldown-decrease', 1.5) })),
   { nom: 'arrêt d’urgence en relevant le train', id: 'remonter', incident: estop(et((B) => B.ctx.e.plaque === 'ouverte', relevant)) },
+);
+// ---------------------------------------------------------------- la foreuse prend feu (p. 51 à 55, 76) : feu.js
+/** L'apprenant ne fait plus rien tant que quand(B). */
+const tarder = (debut, quand) => { let n = 0; return (B) => { if (!n && !debut(B)) return false; n = 1; return quand(B) ? 'main' : true; }; };
+/** Arrêt d'urgence relâché, gardé ainsi une demi-seconde (l'opérateur du banc le remettrait au même pas). */
+const relacher = (quand) => { let n = 0; return (B) => { if (!n && !quand(B)) return false; B.eris.estop(false); return ++n > 0.5 / DT ? true : 'main'; }; };
+/** Réponse id au panneau, à l'étape k : elle doit donner le message attendu. */
+const repond = (k, id, attendu) => faire(a(k), (B) => { const r = repondreFeu(B.ctx, B.partie, id); if (r !== attendu) throw new Error(`« ${id} » : ${r}, ${attendu} attendu`); });
+const enFeu = (sec) => (B) => B.ctx.feu.parti && B.ctx.feu.age > sec;
+cas.push(
+  // l'ordre du manuel, gestes à côté sans conséquence : couvercle ouvert avant le feu, interrupteur lâché trop tôt, système
+  // activé sans avoir répondu sur l'extincteur, Drill Lock coupé avant le bouton rouge
+  { nom: 'interrupteur du système extincteur essayé avant le feu', id: 'feu', propre: true, incident: faire((B) => B.partie.temps > 1, (B) => {
+    for (const [g, m] of [['actionner', null], ['couvercle', 'couvercle'], ['bref', 'bref'], ['actionner', 'sans-feu']]) if (gesteActionneur(B.ctx, B.partie, g) !== m) throw new Error(`${g} : ${m} attendu`);
+    if (B.ctx.feu.actif || B.s.alarmes.length) throw new Error('système déclenché sans feu');
+  }) },
+  { nom: 'système activé sans répondre sur l’extincteur', id: 'feu', propre: true, incident: faire(a(3), (B) => { gesteActionneur(B.ctx, B.partie, 'couvercle'); gesteActionneur(B.ctx, B.partie, 'actionner'); if (!B.ctx.feu.actif || !B.s.alarmes.some((x) => x.n === 2)) throw new Error('alarme 2 attendue (p. 131)'); }) },
+  { nom: 'Drill Lock coupé, puis arrêt d’urgence', id: 'feu', propre: true, incident: faire(enFeu(1), (B) => { B.eris.bouton('R', 'drill-lock'); }) },
+  // mauvais ordre, ou trop tard : la faute, sa page, et le scénario se termine quand même
+  { nom: 'foreuse en feu laissée en marche', id: 'feu', faute: 'arret-tard', incident: tarder(enFeu(0), (B) => B.ctx.feu.age < LIMITES.arret + 1) },
+  { nom: 'système extincteur activé foreuse en marche', id: 'feu', faute: 'systeme-en-marche', incident: faire(enFeu(1), (B) => { gesteActionneur(B.ctx, B.partie, 'couvercle'); gesteActionneur(B.ctx, B.partie, 'actionner'); }) },
+  { nom: 'extincteur portatif à côté des flammes', id: 'feu', faute: 'risque', echec: true, incident: repond(3, 'prendre', 'risque') },
+  { nom: 'eau sur le feu', id: 'feu', faute: 'eau', incident: faire(a(4), (B) => B.partie.evenement({ type: 'feu-eau' })) },
+  { nom: 'système extincteur activé trop tard', id: 'feu', faute: 'feu-perdu', echec: true, incident: tarder(a(4), (B) => B.ctx.feu.age < LIMITES.systeme - 2) },
+  { nom: 'resté près de la foreuse à la décharge', id: 'feu', faute: 'reste-pres', incident: tarder(a(5), (B) => !B.ctx.feu.decharge) },
+  { nom: 'sortie choisie le long de la foreuse', id: 'feu', faute: 'sans-issue', echec: true, incident: repond(5, 'foreuse', 'sans-issue') },
+  { nom: 'nouveau foyer laissé brûler', id: 'feu', faute: 'reprise-tard', incident: tarder((B) => B.ctx.feu.foyer, (B) => B.ctx.feu.ageFoyer < LIMITES.reprise + 1) },
+  { nom: 'extincteur jamais pris : le feu reprend quand même', id: 'feu', faute: 'reprise-tard', incident: tarder(a(6), (B) => !B.ctx.feu.foyer || B.ctx.feu.ageFoyer < LIMITES.reprise + 1) },
+  // arrêt d'urgence relâché après le feu, une demi-seconde : la bulle le fait enfoncer de nouveau, à toutes les étapes
+  ...[3, 4, 5, 6, 7, 8].map((k) => ({ nom: `arrêt d’urgence relâché après le feu, étape ${k}`, id: 'feu', faute: 'relache', incident: relacher(a(k)) })),
+  // avant le feu : arrêt sans danger, console éteinte, forage arrêté ; le feu part une fois la foreuse remise en marche
+  { nom: 'arrêt d’urgence avant le feu', id: 'feu', faute: 'estop', incident: estop((B) => B.partie.temps > 2 && !B.ctx.feu.parti) },
+  { nom: 'console éteinte avant le feu', id: 'feu', propre: true, incident: faire((B) => B.partie.temps > 2, (B) => B.eris.power()) },
+  { nom: 'Drill Lock coupé avant le feu', id: 'feu', propre: true, incident: faire((B) => B.partie.temps > 2, (B) => { if (B.ctx.feu.parti) throw new Error('feu déjà parti'); B.eris.bouton('R', 'drill-lock'); }) },
+  { nom: 'console éteinte au lieu de l’arrêt d’urgence', id: 'feu', propre: true, incident: faire(enFeu(1), (B) => { B.eris.power(); if (demandeFeu(B.ctx)) throw new Error('le panneau pose une question avant l’arrêt d’urgence'); }) },
+  // mauvaises réponses sans faute : extincteur laissé flammes éteintes, jet sans flammes
+  { nom: 'extincteur laissé une fois les flammes éteintes', id: 'feu', propre: true, incident: faire((B) => B.ctx.feu.eteint, (B) => { if (repondreFeu(B.ctx, B.partie, 'distance') !== 'a-prendre' || B.ctx.feu.extincteur) throw new Error('réponse acceptée'); }) },
+  { nom: 'jet avant que le feu reprenne', id: 'feu', propre: true, incident: faire((B) => B.ctx.feu.extincteur && !B.ctx.feu.foyer, (B) => { if (repondreFeu(B.ctx, B.partie, 'viser') !== 'rien' || B.ctx.feu.jet) throw new Error('jet parti sans flammes'); }) },
 );
 // ---------------------------------------------------------------- déplacement de la DU311 : mât et élindes (p. 161)
 /** Tram Forward tenu 3 s depuis le départ du scénario id et la pose P : distance (m), événements et message. */
@@ -473,8 +613,8 @@ if (SEUL ? SEUL === 'personne' : PART === 2 && !T_SEULE) {
 }
 
 // ---------------------------------------------------------------- défauts de l'inspection (p. 155 à 158)
-// De la vue de chaque point qui peut être en défaut, l'endroit à regarder se voit : rien de la machine ne le cache. Ce
-// qui montre le défaut touche la machine (ou le sol) : rien ne flotte devant elle.
+// Tous les points peuvent être en défaut. De la vue de chaque point dont le défaut se voit (voir), l'endroit à regarder se
+// voit : rien de la machine ne le cache. Ce qui montre le défaut touche la machine (ou le sol) : rien ne flotte devant elle.
 if (SEUL ? SEUL === 'defauts' : PART === 3 && !T_SEULE) {
   const { model, rig, scene } = machine311();
   lancer('inspection');
@@ -487,7 +627,9 @@ if (SEUL ? SEUL === 'defauts' : PART === 3 && !T_SEULE) {
   for (const o of model.root.userData.parts) if (['3', '4', '5'].includes(o.userData.partRef)) o.traverse((x) => siens.add(x));
   model.root.updateMatrixWorld(true);
   model.root.traverse((o) => { if (o.isMesh && o.visible && !siens.has(o)) pieces.push(o); });
-  for (const p of pointsADefaut(SCENARIOS.find((x) => x.id === 'inspection'))) {
+  const tous = pointsADefaut(SCENARIOS.find((x) => x.id === 'inspection'));
+  if (tous.length !== 11) { echecs++; console.log(`✕ inspection : ${tous.length} points peuvent être en défaut, 11 attendus`); }
+  for (const p of tous.filter((x) => x.voir)) {
     const cam = model.root.localToWorld(new THREE.Vector3(...p.vue)), caches = [];
     for (const v of A_VOIR[p.id]) {
       const d = model.root.localToWorld(v.clone()).sub(cam), L = d.length();
@@ -531,7 +673,7 @@ let lancerT = null;
 let joues = 0;
 for (const [i, c] of cas.entries()) {
   if (i % PARTS !== PART - 1) continue;
-  if (SEUL && c.nom !== SEUL && !(SEUL.startsWith('~') && c.nom.includes(SEUL.slice(1)))) continue;
+  if (SEUL && c.nom !== SEUL && !(SEUL.startsWith('~') && c.nom.includes(SEUL.slice(1))) && SEUL !== `@${c.id}`) continue;
   if (c.t && !lancerT) {
     lancerT = await preparerT();
     const msg = messageAuSol(lancerT), utile = /rentrer un peu l’avance/.test(msg);
@@ -544,7 +686,7 @@ for (const [i, c] of cas.entries()) {
   }
   joues++;
   const B = c.t ? lancerT(c.id, c) : lancer(c.id, c);
-  const r = suivre(B, { incident: c.incident });
+  const r = suivre(B, { incident: c.incident, reaction: c.reaction });
   // faute : celle que la fausse manœuvre doit faire compter ; echec : elle ne doit pas laisser réussir
   // bulle suivie à la lettre : elle fait aussi reprendre les réglages de forage après un arrêt
   const oubli = c.faute !== 'reglages-oublies' && B.partie.fautes.some((f) => f.id === 'reglages-oublies');

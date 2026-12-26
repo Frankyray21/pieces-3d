@@ -14,6 +14,9 @@ const mm = (v) => `${Math.round(v * 25.4)} mm`;
 const pomm = (v, n = 3) => `${po(v, n)} (${mm(v)})`;
 const entraxe = DENTURE.pignon + DENTURE.roue;
 
+// Repères 27 et 28 du tableau 7 (page 36) : pas ceux du tableau 4 (page 20). La taille des vis tranche.
+const REPERE_FAUX = 'Le tableau 7 du manuel se trompe de repère pour cette vis (il écrit 28 pour les vis 3/8 po des boîtiers, 27 pour la vis de pression 5/16 po) : se fier à la taille.';
+
 /** Ligne de liste : [repère, numéro, quantité, désignation (traduction), { note, … }]. fmc : repère de la vue éclatée FMC. */
 const L = (ref, pn, qty, en, frTxt, note = '', fmc = '', extra = {}) => {
   const n = [note, fmc ? `Vue éclatée FMC (page P01) : repère ${fmc}.` : ''].filter(Boolean).join(' ');
@@ -39,26 +42,26 @@ const MECANIQUE = [
   L(16, '1279065', 1, 'Gasket, Back Cover', 'joint du couvercle arrière', '', '29'),
   L(17, 'A5005', 1, 'Pinion Housing, Drive', 'boîtier de l\'arbre d\'entrée, côté entraînement', 'Bride en triangle à trois vis ; l\'arbre en sort de 2,536 po. Ce côté reçoit en option le support de moteur hydraulique SAE C (fiche technique, page P13).', '18 (BEARING CAP)'),
   L(18, '1225769', 1, 'Pinion Housing, Blind', 'boîtier borgne de l\'arbre d\'entrée', '', '39 (BEARING CAP)'),
-  L(19, '1187039', 1, 'Petcock', 'robinet de niveau d\'huile, 1/8 po NPT', 'Au bas du couvercle arrière (« PETCOCK OIL LEVEL », figure 7). Hors de la cote de longueur de 23,219 po.', '58'),
+  L(19, '1187039', 1, 'Petcock', 'robinet de niveau d\'huile, 1/8 po NPT', 'Au bas du couvercle arrière, à 2,6 po de l\'axe du côté borgne (« PETCOCK OIL LEVEL », figure 7). Hors de la cote de longueur de 23,219 po.', '58'),
   L(20, 'A5026', 2, 'Gasket, Pinion', 'joint de boîtier de l\'arbre d\'entrée', '', '24'),
-  L(21, '5277981', 1, 'Nameplate', 'plaque signalétique', 'Sur le dessus du carter (figure 2B) ; position et taille approximatives, texte non reproduit.'),
-  L(22, '1100759', 3, 'Lube Fitting', 'graisseur', 'Un par tige, sur le porte-joint, sous la plaque de visite (figure 2B).', '41'),
+  L(21, '5277981', 1, 'Nameplate', 'plaque signalétique', 'Sur la paroi avant du carter, au-dessus du berceau, face aux culasses (flèche 21 de la figure 2B, photo de la page P08), tenue par les deux vis 28. Taille mesurée sur la photo. Le texte gravé y est illisible : le modèle ne reprend que le nom, la ville du fabricant et le modèle, écrits au manuel.'),
+  L(22, '1100759', 3, 'Lube Fitting', 'graisseur', 'Un par tige, au-dessus du porte-joint, juste derrière la plaque de visite (figures 2A et 2B) : on les atteint sans la retirer.', '41'),
   L(23, '1101242', 2, 'Bearing Cone, Crank', 'cône de roulement conique du vilebrequin', '', '52'),
   L(24, '1177287', 2, 'Bearing Cup, Crank', 'cuvette de roulement conique du vilebrequin', '', '53'),
   L(25, '1104444', 2, 'Bearing, Pinion', 'roulement à billes de l\'arbre d\'entrée', '', '43'),
   L(26, '1187577', 1, 'Key', 'clavette de l\'arbre d\'entrée', `Carrée de ${po(COTE.arbre.clavette.w, 2)}, dans la rainure de ${po(COTE.arbre.clavette.len)}.`, '59'),
-  L(27, '1100068', 12, 'Cap screw, Pinion Bearing', 'vis à tête hexagonale 3/8-16 × 3/4 po', 'Trois par boîtier : deux boîtiers de palier et deux boîtiers d\'arbre d\'entrée. Serrage : 25 lb·pi (tableau 7).', '46'),
-  L(28, '1187413', 2, 'Screw', 'vis de la plaque de visite', 'Taille non indiquée ; montrées en nº 10.'),
+  L(27, '1100068', 12, 'Cap screw, Pinion Bearing', 'vis à tête hexagonale 3/8-16 × 3/4 po', `Trois par boîtier : deux boîtiers de palier et deux boîtiers d'arbre d'entrée. Serrage : 25 lb·pi (tableau 7). ${REPERE_FAUX}`, '46'),
+  L(28, '1187413', 2, 'Screw', 'vis de la plaque signalétique', 'Sur la paroi avant du carter, une à chaque bout de la plaque signalétique 21 (flèche 28 de la figure 2B). Taille non indiquée.'),
   L(29, '1106910', 14, 'Cap Screw, Back Cover', 'vis à tête hexagonale 3/8-16 × 1/2 po', 'Serrage : 20 lb·pi (tableau 7). Répartition relevée sur la vue éclatée : quatre en haut, quatre en bas, trois de chaque côté.', '45'),
-  L(30, '1103470', 3, 'Set Screw', 'vis de pression 5/16-18 × 1/2 po de l\'axe de pied de bielle', 'Serrage : 10 lb·pi (tableau 7).', '42'),
-  L(31, '1214260', 1, 'Plate, Inspection', 'plaque de visite du berceau des garnitures', 'Sur le dessus, à l\'avant du bâti.', '40 (COVER PLATE ASM)'),
+  L(30, '1103470', 3, 'Set Screw', 'vis de pression 5/16-18 × 1/2 po de l\'axe de pied de bielle', `Serrage : 10 lb·pi (tableau 7). ${REPERE_FAUX}`, '42'),
+  L(31, '1214260', 1, 'Plate, Inspection', 'plaque de visite du berceau des garnitures', 'Sur le dessus, à l\'avant du bâti, devant les graisseurs. Aucune vis dessinée aux figures 2A et 2B.', '40 (COVER PLATE ASM)'),
   L(32, '1187048', 2, 'Pipe Plug, Power End', 'bouchon de vidange 1/2 po NPT', 'Au bas du carter ; un de chaque côté, position relevée sur la figure 2B.', '48'),
   L(33, 'A5054', 1, 'Filler Cap or Vent', 'bouchon de remplissage à évent', 'Au-dessus du vilebrequin. Carter : 2,25 pintes US d\'huile SAE 30 (fiche technique).', '26 (OIL CAP)'),
   L(34, '1106980', 2, 'Screw', 'vis à tête hexagonale 1/2-13 × 3/4 po, au centre de chaque boîtier de palier', '', '47'),
 ];
 
 const HYDRAULIQUE = [
-  L(38, '1255266', 1, 'Fluid Chamber', 'boîte à clapets en fonte', `Bloc des trois cylindres au pas de ${po(RELEVE.pas, 0)}, colonnes de clapets et collecteur de refoulement de ${po(2 * RELEVE.collecteur.z, 1)} de large. Aspiration : trois orifices de 1 1/2 po NPT en dessous ; refoulement : 1 po NPT à chaque bout du collecteur, à ${po(COTE.refoulement)} de la base (figure 7). Formes de fonderie simplifiées ; l'inscription moulée n'est pas reproduite.`, '1 (VALVE CHAMBER)'),
+  L(38, '1255266', 1, 'Fluid Chamber', 'boîte à clapets en fonte', `Bloc des trois cylindres au pas de ${po(RELEVE.pas, 0)}, colonnes de clapets et collecteur de refoulement de ${po(2 * RELEVE.collecteur.z, 1)} de large. Aspiration : trois orifices de 1 1/2 po NPT en dessous ; refoulement : 1 po NPT à chaque bout du collecteur, à ${po(COTE.refoulement)} de la base (figure 7). Formes de fonderie simplifiées ; marquage blanc du collecteur repris de la photo (page P08).`, '1 (VALVE CHAMBER)'),
   L(39, '1225327', 6, 'Valve Seat', 'siège de clapet à cage', 'Un à l\'aspiration et un au refoulement par cylindre ; emmanchés sur un cône, sans huile (section 9.2). Cage à quatre doigts relevée sur la figure 3.', '3'),
   L(40, 'A3434N', 3, 'Piston Cup', 'coupelle de piston de 2 1/4 po, néoprène', 'Autres caoutchoucs (page P12) : HSN, PPFMC P513766 ; nitrile carboxylé XNBR, PPFMC 5260052.', '8 (PACKING)'),
   L(41, '8495', 3, 'Piston Holder', 'porte-piston', '', '5 (PACKING CUP)'),
@@ -77,7 +80,7 @@ const HYDRAULIQUE = [
   L(54, 'A5002', 3, 'Cylinder Cover', 'culasse de cylindre', 'Son corps entre dans la boîte jusqu\'entre les deux clapets.', '11 (CYLINDER HEAD)'),
   L(55, '1280025', 3, 'Gasket, Cylinder Cover', 'joint de culasse', '', '13'),
   L(56, '1272060', 3, 'Cylinder', 'chemise en céramique, alésage de 2 1/4 po', `Serrée entre la boîte à clapets et le bâti. Longueur et diamètre extérieur relevés sur la figure 3.`, '10'),
-  L(57, '1271415', 3, 'Clamp, Cylinder', 'bride de culasse', 'Barre en diagonale entre deux goujons voisins (photo du manuel, page P08, et vue de dessous de la figure 7).', '16 (CLAMP CYLINDER HEAD)'),
+  L(57, '1271415', 3, 'Clamp, Cylinder', 'bride de culasse', 'Barre en diagonale entre deux goujons voisins, du goujon bas vers le goujon haut du côté borgne (photo du manuel, page P08, et vue éclatée, page P01 ; la figure 6 les dessine penchées dans l\'autre sens).', '16 (CLAMP CYLINDER HEAD)'),
   L(58, 'A5011', 6, 'Stud, Cylinder Cover', 'goujon 1/2-13 de culasse', `Vissés dans le bâti, ils traversent la boîte à clapets ; grille de ${po(RELEVE.pas, 0)} × ${po(2 * RELEVE.goujon.y, 0)} relevée. Leur bout donne l'avant de la cote de ${po(COTE.long)}.`, '21'),
   L(59, 'A5009', 2, 'Stud', 'goujon d\'angle', 'Aux deux coins opposés : leurs écrous tiennent la boîte à clapets et les chemises sur le bâti quand on retire les brides de culasse (section 9.0, étape 4). Le manuel ne dit pas quels coins : en haut du côté de l\'arbre et en bas de l\'autre côté, ici.', '20 (STUD CYLINDER)'),
   L(60, '1281655', 3, 'Seal Holder', 'bague porte-joint de tige', 'Derrière le porte-piston, avec le joint torique 45.', '44 (non illustré)'),
@@ -135,7 +138,7 @@ const data = {
     P07: 'Liste des pièces de la FMC L0918BCD (catalogue TIME Ltd, page PU5)',
     P08: 'Figure 1 : photo de la pompe et sens de rotation (manuel, page 7)',
     P09: 'Figure 4 et tableau 5 : option à arbre cannelé (manuel, page 21)',
-    P10: 'Tableau 7 : couples de serrage (manuel, page 36)',
+    P10: 'Tableau 7 : couples de serrage (manuel, page 36). Repères 27 et 28 faux : se fier à la taille de la vis',
     P11: 'Tableau 8 : jeux critiques (manuel, page 37)',
     P12: 'Figure 6 et tableau 9 : accessoires de montage et coupelles de rechange (manuel, page 43)',
     P13: 'Fiche technique AL0918 : caractéristiques et tableau de débit',

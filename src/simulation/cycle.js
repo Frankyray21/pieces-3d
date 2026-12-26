@@ -7,6 +7,11 @@
 // très accéléré, sans rendu) : les compteurs (profondeur, tiges) avancent comme si le forage avait eu lieu.
 // Au rebouclage (nouvelle tige), les notes de la tige finie sont gardées un moment : « Répéter » sur la dernière
 // étape revient ainsi à la tige finie au lieu de sauter une tige entière.
+//
+// Fin de la séquence (François, 25 déc. 2026 : « quand le rack est vide, la séquence se termine au lieu d'un rack qui
+// se remplit d'un coup ») : à la fin de la dernière étape, si le rack de la machine est vide, elle met e.fini et reste
+// sur cette étape au lieu de reboucler. e.fini fait partie de l'état noté : revenir à une étape passée le remet à faux.
+// recommencer() remet le chantier comme au départ (l'écran le fait derrière un fondu, ecran.js).
 
 /**
  * @param {object} o
@@ -23,6 +28,7 @@
 export function repriseCycle({ e, avancer, copier, remettre, brute, nombre, rapide, synthese = {} }) {
   let debuts = new Map(), finie = null;
   let suivi = -1, plus = 0; // progression : étape suivie et plus grande valeur rendue (jamais décroissante)
+  const depart = copier(e); // état de départ (recommencer)
   const noter = () => debuts.set(e.etape, copier(e));
   noter();
 
@@ -55,8 +61,8 @@ export function repriseCycle({ e, avancer, copier, remettre, brute, nombre, rapi
       debuts = finie; finie = null;
       return remettreNote(i, debuts.get(i));
     }
-    // plus loin dans le cycle : on le fait tourner jusqu'au début de l'étape i
-    for (let k = 0; k < 40000 && e.etape !== i; k++) avancerNote(1 / 30, rapide);
+    // plus loin dans le cycle : on le fait tourner jusqu'au début de l'étape i (jamais au-delà de la fin de la séquence)
+    for (let k = 0; k < 40000 && e.etape !== i && !e.fini; k++) avancerNote(1 / 30, rapide);
     if (debuts.has(i) && e.etape === i) remettreNote(i, debuts.get(i));
   }
 
@@ -67,5 +73,14 @@ export function repriseCycle({ e, avancer, copier, remettre, brute, nombre, rapi
     return plus;
   }
 
-  return { avancer: avancerNote, allerEtape, progression };
+  /** Remet le chantier comme au départ : tiges au rack, profondeur, compteurs, aucune étape notée. */
+  function recommencer() {
+    for (const c of Object.keys(e)) if (!(c in depart)) delete e[c]; // (réglages ajoutés en route)
+    remettre(e, copier(depart));
+    debuts = new Map(); finie = null; suivi = -1;
+    noter();
+  }
+
+  // premiere : première étape de chaque tige (la mise en marche ne revient pas dans le cycle d'une foreuse au diamant)
+  return { avancer: avancerNote, allerEtape, progression, recommencer, premiere: synthese[0] ? 1 : 0 };
 }

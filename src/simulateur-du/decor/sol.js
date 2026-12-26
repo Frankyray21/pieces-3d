@@ -86,7 +86,10 @@ const RELIEF_PEINT = /* glsl */`
   #define FILTB(per) (1.0 - smoothstep(0.06, 0.15, px / (per)))
   #define ARETE(w, f) max(w, 3.0*px*(f))
   vec4 carte = texture2D(uEau, clamp((p - uZone.xy) / (uZone.zw - uZone.xy), 0.0, 1.0));
-  float wet = clamp(vDonnees.x,0.0,1.0), cut = clamp(max(vDonnees.y, carte.b*uDeblaisActif),0.0,1.0), sl = clamp(max(vDonnees.z, carte.b*uDeblaisActif*0.6),0.0,1.0);
+  // ornières de la chargeuse : leur eau et leur boue sont calculées ici, au pixel. Données aux sommets (cases de 8 cm, à
+  // peine plus fines que l'ornière), elles y battaient le long de la trace et découpaient le bord des flaques en dents.
+  float ypn = abs(abs(p.y + 0.25*sin(p.x*0.13 + 0.7)) - 1.05), lhd = exp(-ypn*ypn/0.03);
+  float wet = clamp(vDonnees.x + lhd*0.3,0.0,1.0), cut = clamp(max(vDonnees.y, carte.b*uDeblaisActif),0.0,1.0), sl = clamp(max(vDonnees.z + lhd*0.45, carte.b*uDeblaisActif*0.6),0.0,1.0);
   // part des cuttings texturés (plus bas) : les éclats polygonaux générés s'y effacent (relief et couleur)
   float wc = uCutAmt * clamp(0.45 + cut*0.6 - sl*0.5 - wet*0.25, 0.0, 1.0);
   float v = fbm(vec3(p*2.2, 1.0));
@@ -98,7 +101,6 @@ const RELIEF_PEINT = /* glsl */`
   float ydu = abs(abs(p.y) - ${Z_ROUE_DU.toFixed(2)});
   float bandeD = smoothstep(0.17, 0.12, ydu) * smoothstep(0.25, 0.45, fbm(vec3(p*0.5, 31.0)));
   float sculpt = mix(0.5, 0.5 + 0.5*cos(6.2831853*(p.x + ydu*1.6)/0.12), FILTB(0.12));
-  float ypn = abs(abs(p.y + 0.25*sin(p.x*0.13 + 0.7)) - 1.05);
   float bandeP = smoothstep(0.29, 0.22, ypn) * smoothstep(0.3, 0.5, fbm(vec3(p*0.4, 37.0)));
   float chevron = mix(0.5, 0.5 + 0.5*cos(6.2831853*(p.x + ypn*1.2)/0.16), FILTB(0.16));
   // là où l'eau de forage stagne, la boue noyée a refermé les crampons : sinon, au bord de la flaque, les chevrons
@@ -168,7 +170,7 @@ uniform float uCutAmt;
 uniform sampler2D uLavEtat;
 uniform vec4 uLavZone;
 uniform vec2 uLavTexel;
-float solH = 0.0, solSec = 1.0;
+float solH = 0.0, solSec = 1.0, solEau = 0.0;
 ${BRUIT}
 // lecture lissée (B-spline cubique, 4 lectures bilinéaires) de l'état du lavage : le bord du sol mouillé ne suit pas
 // les cases du calcul
@@ -222,7 +224,7 @@ vec4 lavLisse(vec2 uv) {
     p0 -= tx; p1 -= tx;
     carteL = g0.y*(g0.x*texture2D(uEau, p0) + g1.x*texture2D(uEau, vec2(p1.x, p0.y))) + g1.y*(g0.x*texture2D(uEau, vec2(p0.x, p1.y)) + g1.x*texture2D(uEau, p1)); }
   float eau = max(carteL.r, carteL.g*uEauActif);
-  eau = clamp(eau + (fbm(vec3(p*7.0, 61.0)) - 0.5)*0.3*smoothstep(0.05, 0.35, eau)*(1.0 - smoothstep(0.75, 1.0, eau)), 0.0, 1.0);
+  eau = clamp(eau + (fbm(vec3(p*4.0, 61.0)) - 0.5)*0.16*smoothstep(0.05, 0.35, eau)*(1.0 - smoothstep(0.75, 1.0, eau)), 0.0, 1.0);
   // pied des roches enfoncées : boue et fines remontées autour, plus foncées et mouillées
   float contact = 1.0 - carte.a;
   col = mix(col, boue*0.85, contact*0.6);
@@ -243,10 +245,9 @@ vec4 lavLisse(vec2 uv) {
   // flaques, un peigne de marches d'escalier.
   // (les crampons sont pris à leur valeur moyenne : sinon le bord de l'eau suit chaque crampon en dents de scie)
   float HsF = Hs + 0.03*bandeD*0.5*(sculpt - 0.5) + 0.025*bandeP*0.5*(chevron - 0.5);
-  // vRelief et les données du sol sont interpolés par triangle : un seuil franc sur eux dessinait le maillage (bord
-  // de flaque en dents de scie, une dent par triangle). Le bruit de 4 à 15 cm, plus fort que la pente d'un triangle,
-  // donne au bord le tracé irrégulier d'une vraie flaque.
-  float fBr = (fbm(vec3(p*8.0, 93.0)) - 0.5)*0.34 + (n3(vec3(p*23.0, 95.0)) - 0.5)*0.12*FILT(1.0/23.0);
+  // Bruit de 15 à 40 cm, faible : le tracé irrégulier d'une vraie flaque. Plus fin et plus fort (4 à 15 cm), il
+  // hérissait le bord : vu rasant, au poste de l'opérateur, c'était une rangée de dents.
+  float fBr = (fbm(vec3(p*3.0, 93.0)) - 0.5)*0.14;
   float fArg = w*0.8 + (0.02 - HsF)*9.0 + trace*0.15 - vRelief*6.0 + fBr, fw = 1.5*fwidth(fArg) + 0.03, hw = 1.5*fwidth(H);
   float mouille = clamp(sl + wet + trace*0.8, 0.0, 1.0);
   float flaque = smoothstep(0.80 - fw, 0.86 + fw, fArg) * mouille;
@@ -271,7 +272,11 @@ vec4 lavLisse(vec2 uv) {
   // Sous l'eau, le relief s'efface : on atténue sa pente (solSec) au lieu d'aplatir la hauteur (H × (1 − flaqueH)),
   // dont la dérivée ajoutait au bord de l'eau un faux talus aussi raide que la transition, que les pixels par blocs de
   // 2 × 2 changeaient en reflets crénelés tout autour de la flaque.
-  solH = H; solSec = 1.0 - flaqueH;
+  // Sur la rive aussi, la boue a refermé les crampons (Hm) : leurs flancs, éclairés de face par les projecteurs bas du
+  // mât, faisaient le long de l'eau une rangée de traits blancs. L'eau elle-même est plane (solEau) : elle ne suit ni
+  // les creux ni les bosses du maillage.
+  float rive = max(smoothstep(0.3, 0.7, fArg)*mouille, smoothstep(0.02, 0.4, eau));
+  solH = mix(H, Hm, rive); solSec = 1.0 - flaqueH; solEau = flaque;
   diffuseColor.rgb = col * ${k.toFixed(2)};
   roughnessFactor = rug;`)
       // relief fin par dérivées écran (bump), estompé au loin ; solH est filtré plus haut (FILT), sinon sa pente,
@@ -284,10 +289,16 @@ vec4 lavLisse(vec2 uv) {
     vec2 dH = vec2(dFdx(solH), dFdy(solH)) * solSec * (1.0 - smoothstep(6.0, 14.0, length(vViewPosition)));
     vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
     normal = normalize(abs(det)*normal - sign(det)*(dH.x*r1 + dH.y*r2));
+    normal = normalize(mix(normal, (viewMatrix*vec4(0.0, 1.0, 0.0, 0.0)).xyz, solEau));
     vec3 nx = dFdx(normal), ny = dFdy(normal);
     float a = roughnessFactor*roughnessFactor, a2 = a*a + min(2.0*0.5*(dot(nx, nx) + dot(ny, ny)), 0.18);
     roughnessFactor = sqrt(sqrt(a2));
-  }`);
+  }`)
+      // reflet direct d'un projecteur dans l'eau ou la boue : au-delà de 0,5, il est adouci (1,3 au plus) au lieu de brûler
+      // l'image en une tache blanche
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+  { float s = max(reflectedLight.directSpecular.r, max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b)), d = max(s - 0.5, 0.0);
+    reflectedLight.directSpecular *= (s - d + d/(1.0 + d/0.8))/max(s, 0.0001); }`);
   };
   m.customProgramCacheKey = () => 'sol_du';
   return m;
@@ -509,14 +520,14 @@ export function construitSol({ x0, x1, W = 2.8, collets = [], actif, bottes = [[
   // état du sol en (x, z) : [mouillé, fines, boue] (attributs uv1.xy et uv2.x du shader)
   const etatSol = (x, z, h) => {
     const az = Math.abs(z), col = proche(x, z, 0.9), pied = ss(W - 0.7, W - 0.1, az);
-    const voieDU = Math.exp(-((az - Z_ROUE_DU) ** 2) / 0.02), lhd = Math.exp(-(ypnLHD(x, z) ** 2) / 0.03);
+    const voieDU = Math.exp(-((az - Z_ROUE_DU) ** 2) / 0.02); // (ornières de la chargeuse : RELIEF_PEINT)
     return [
-      // mouillé : autour des collets, au pied des parois (suintement), dans les ornières, quelques plaques
-      Math.min(1, col * 0.7 + pied * 0.35 + lhd * 0.3 + Math.max(0, rfbm(x * 0.6 + 50, z * 0.6) - 0.62) * 2.5),
+      // mouillé : autour des collets, au pied des parois (suintement), quelques plaques
+      Math.min(1, col * 0.7 + pied * 0.35 + Math.max(0, rfbm(x * 0.6 + 50, z * 0.6) - 0.62) * 2.5),
       // fines : sable de forage autour des collets, poussière dans la voie du DU
       Math.min(1, col * 0.95 + voieDU * 0.2 + Math.max(0, rfbm(x * 0.4 + 60, z * 0.9) - 0.55) * 1.6),
-      // boue : ornières de la chargeuse, autour des collets, creux
-      Math.min(1, lhd * 0.45 + col * 0.55 + Math.max(0, -h) * 6 + Math.max(0, rfbm(x * 0.5 + 70, z * 0.5) - 0.6) * 2),
+      // boue : autour des collets, creux
+      Math.min(1, col * 0.55 + Math.max(0, -h) * 6 + Math.max(0, rfbm(x * 0.5 + 70, z * 0.5) - 0.6) * 2),
     ];
   };
   const sommet = (x, z) => {

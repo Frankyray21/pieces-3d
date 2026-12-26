@@ -8,8 +8,9 @@
 //      qui revient à moins de 1,2 s de son coup (l'œil n'a pas le temps de se replacer) ;
 //   4. un rythme qui ne part pas du début du chapitre ou ne finit pas à sa fin ;
 //   5. un film de plus de 352 s (trou de 150 m) ;
-//   6. un moment cité (COUPS.x, POSE.x) qui n'existe pas : comparé à rien, il efface une flèche ou un son sans erreur.
-// Avertit seulement : explication (ligne du dessous) partie avant la fin de sa lecture, idée de plus de 9 mots, explication de
+//   6. un moment cité (COUPS.x, POSE.x) qui n'existe pas : comparé à rien, il efface une flèche ou un son sans erreur ;
+//   7. une explication (ligne du dessous) partie plus de 1 s avant la fin de sa lecture.
+// Avertit seulement : explication partie moins de 1 s trop tôt, idée de plus de 9 mots, explication de
 // plus de 12 mots (sans compter la traduction entre parenthèses).
 //   node scripts/check-rythme.mjs [--tout] [--prof=150]      (--tout : le détail de chaque étape)
 import fs from 'node:fs';
@@ -23,7 +24,7 @@ const { COUPS, ECART_U, SERRE, BUTE_U } = C;
 const BIT = await import('../src/simulation/coupe-bit.js').catch(() => ({})); // (mise en scène de la bit, si elle est là : à l'étape 2, la passe n'avance pas à vitesse égale)
 const lire = (f) => fs.readFileSync(new URL(`../src/simulation/${f}`, import.meta.url), 'utf8');
 const args = process.argv.slice(2), TOUT = args.includes('--tout'), PROF = Number(args.find((a) => a.startsWith('--prof='))?.slice(7)) || 150;
-const JEU = 0.05, MAX_FILM = 352, R_MIN = 0.2, R_MAX = 0.45, V_MIN = 0.05, V_MAX = 0.2, GESTE_MIN = 0.3, AMORCE_MIN = 1.2;
+const JEU = 0.05, MAX_FILM = 352, TOT = 1, R_MIN = 0.2, R_MAX = 0.45, V_MIN = 0.05, V_MAX = 0.2, GESTE_MIN = 0.3, AMORCE_MIN = 1.2;
 /** Table écrite en clair dans un module, de debut à fin (ces modules demandent une page : on ne lit que leur texte). Les noms qu'elle
  *  cite viennent des imports du module. */
 async function table(f, debut, fin) {
@@ -86,7 +87,7 @@ CHAPITRES.forEach((c, i) => {
     const t = p.a - p.de, l1 = temps(p.idee), l2 = temps(p.idee + p.suite);
     if (TOUT) console.log(`   ${f1(p.de)} → ${f1(p.a)} s (${f1(t)} s, à lire en ${f1(l1)}, tout en ${f1(l2)}) ${p.idee} / ${p.suite}`);
     if (t < l1 - JEU) refus.push(`étape ${n} : « ${p.idee} » reste ${f1(t)} s, il en faut ${f1(l1)}`);
-    else if (t < l2 - JEU) avis.push(`étape ${n} : « ${p.suite} » part ${f1(l2 - t)} s trop tôt`);
+    else if (t < l2 - JEU) (l2 - t > TOT ? refus : avis).push(`étape ${n} : « ${p.suite} » part ${f1(l2 - t)} s trop tôt`);
     if (mots(p.idee) > 9) avis.push(`étape ${n} : « ${p.idee} » a ${mots(p.idee)} mots (9 au plus)`);
     if (mots(p.suite) > 12) avis.push(`étape ${n} : « ${p.suite} » a ${mots(p.suite)} mots (12 au plus)`);
   }

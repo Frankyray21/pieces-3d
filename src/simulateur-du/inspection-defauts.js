@@ -1,7 +1,8 @@
 // Défauts montrés sur la machine à l'inspection avant démarrage (p. 155-158) : la fiche d'un point dit quoi regarder,
 // la machine montre ce qu'il y a, et la fiche ne nomme le défaut qu'une fois la réponse donnée (main.js, remplirPoint).
 // Montrés : flaque d'huile sous le réservoir, écrous de roue manquants, gaine du câble de 600 V ouverte, aiguille de
-// l'extincteur au rouge. Seuls ces points (champ « voir », scenarios.js) sont tirés en défaut.
+// l'extincteur au rouge (champ « voir », scenarios.js). Les autres points en défaut se lisent sur leur fiche : résultat d'un
+// essai, que rien à l'écran ne contredit.
 // Tout est posé au lancement d'un scénario et ne change plus pendant la partie : rien n'apparaît ni ne disparaît.
 // Les écrous sont ceux du modèle ; le cadran est sur la machine dans tous les scénarios.
 import * as THREE from 'three';

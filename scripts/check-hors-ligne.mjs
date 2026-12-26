@@ -8,8 +8,10 @@ import { createHash, webcrypto } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import vm from 'node:vm';
+import { gzipSync } from 'node:zlib';
 
 const RACINE = resolve(import.meta.dirname, '..');
+const MAX_DEPART = 2.5e6; // code chargé à l'ouverture de la page, compressé (octets)
 const APPLI = process.argv.includes('--appli'); // relancé par lui-même : mêmes manuels, dans l'application Android
 const DIST = resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) || join(RACINE, 'dist'));
 const SITE = 'https://frankyray21.github.io/pieces-3d/';
@@ -209,6 +211,25 @@ if (APPLI) {
     const noms = new Set(liste.map(([p]) => p));
     const mauvais = liste.filter(([p, emp]) => !existsSync(join(DIST, p)) || empreinte(readFileSync(join(DIST, p))) !== emp).map(([p]) => p);
     verifie(liste.length > 50 && !mauvais.length, `liste gardée d'office : ${liste.length} fichiers, tous présents et à la bonne empreinte${mauvais.length ? ` ; en faute : ${mauvais.slice(0, 5).join(', ')}` : ''}`);
+    // Code de la page, d'un morceau à l'autre : celui du départ reste léger (les modèles 3D viennent à l'ouverture de leur
+    // machine), et chaque morceau que la page peut demander est gardé.
+    const entree = readFileSync(join(DIST, 'index.html'), 'utf8').match(/src="\.\/(assets\/index-[\w-]+\.js)"/)?.[1];
+    const depart = new Set(), code = new Set();
+    const suivre = (nom, tout) => {
+      const vus = tout ? code : depart;
+      if (vus.has(nom)) return;
+      vus.add(nom);
+      const js = existsSync(join(DIST, nom)) ? readFileSync(join(DIST, nom), 'utf8') : '';
+      for (const [, f] of js.matchAll(/(?:\bfrom|\bimport)\s*["']\.\/([\w.~-]+\.js)["']/g)) suivre(`assets/${f}`, tout);
+      if (tout) for (const [, f] of js.matchAll(/\bimport\(\s*["'`]\.\/([\w.~-]+\.js)["'`]\s*\)/g)) suivre(`assets/${f}`, tout);
+    };
+    suivre(entree, false);
+    suivre(entree, true);
+    const compresse = [...depart].reduce((s, p) => s + gzipSync(readFileSync(join(DIST, p))).length, 0);
+    verifie(compresse < MAX_DEPART, `code du départ : ${(compresse / 1e6).toFixed(2)} Mo compressés en ${depart.size} fichier${depart.size > 1 ? 's' : ''} (${MAX_DEPART / 1e6} Mo au plus)`);
+    const nonGardes = [...code].filter((p) => !noms.has(p));
+    const demandes = code.size - depart.size;
+    verifie(demandes > 60 && !nonGardes.length, `code des modèles : ${demandes} fichiers demandés à l'ouverture d'une machine ou d'un outil, tous gardés d'office${nonGardes.length ? ` ; sauf ${nonGardes.slice(0, 5).join(', ')}` : ''}`);
     const { machines } = JSON.parse(readFileSync(join(DIST, 'manuels.json'), 'utf8'));
     let absents = 0, total = 0;
     for (const [id, m] of Object.entries(machines)) {

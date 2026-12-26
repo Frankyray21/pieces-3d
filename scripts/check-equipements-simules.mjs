@@ -68,13 +68,21 @@ try {
     };
     return P;
   }
-  const PARFAIT = /: 100 \/ 100 \| Aucune faute : séquence complète et sécuritaire\./;
+  const PARFAIT = /: 100 \/ 100 \| Aucune faute : séquence complète et sécuritaire\.(?! \| Attention)/;
+  // Vanne fermée et machine purgée : le boyau d'après est encore plein. Le bilan le dit, au lieu de « sécuritaire ».
+  const RESTE = { 'compresseur-r55': 'le boyau après la vanne de sortie est encore plein', 'surcompresseur-r55': 'le boyau vers la foreuse et le boyau qui vient du R-55 sont encore pleins' };
+  const avecReste = (id) => new RegExp(`: 100 / 100 \\| Aucune faute : séquence complète\\. \\| Attention : ${RESTE[id]} d'air sous pression\\. [^|]*N'y touchez pas avant 0 psi\\.`);
+  /** Le bilan attendu d'un scénario joué sans faute. */
+  const parfait = (id, titre) => (/^Démarrer/.test(titre) ? PARFAIT : avecReste(id));
+  /** Les fautes écrites au bilan. */
+  const fautes = (bilan) => bilan.split(' | ').slice(1).filter((t) => t && !/^(À retenir :|Aucune faute|Attention :|Démonstration)/.test(t));
 
   // ---------------------------------------------------------------- démarrer, arrêter, redémarrer, en démonstration
   for (const [id, demarrer] of [['compresseur-r55', 'Démarrer et mettre en pression'], ['surcompresseur-r55', 'Démarrer et alimenter la foreuse']]) {
     const P = panneau(id), bilans = [];
-    for (const titre of [demarrer, 'Arrêter et cadenasser', demarrer]) { P.lance(titre, '▶ Démonstration'); bilans.push(P.fini()); if (P.bilan()) P.suivant(); else break; }
-    verifie(bilans.length === 3 && bilans.every((b) => PARFAIT.test(b)), `${id}, démonstration : démarrer, arrêter et cadenasser, redémarrer, sans blocage ni faute${bilans.every((b) => PARFAIT.test(b)) ? '' : ` (${bilans.join(' ; ')})`}`);
+    const titres = [demarrer, 'Arrêter et cadenasser', demarrer], bons = () => bilans.every((b, i) => parfait(id, titres[i]).test(b));
+    for (const titre of titres) { P.lance(titre, '▶ Démonstration'); bilans.push(P.fini()); if (P.bilan()) P.suivant(); else break; }
+    verifie(bilans.length === 3 && bons(), `${id}, démonstration : démarrer, arrêter et cadenasser (le bilan dit quel boyau reste plein), redémarrer, sans blocage ni faute${bons() ? '' : ` (${bilans.join(' ; ')})`}`);
   }
 
   // ---------------------------------------------------------------- à la main : la commande de chaque étape, rien d'autre
@@ -85,12 +93,13 @@ try {
       for (let n = 0; n < 900 && !P.bilan(); n++) { const e = S.etapes.find((x) => P.etape().startsWith(x.titre)); if (e?.cmd) P.appuie(e.cmd); P.attend(e?.cmd === 'sortie' ? 4 : 1); }
       return P.bilan() || `BLOQUÉ : ${P.etape()}`;
     };
-    const [R, B] = MACHINES, bilans = [], P = panneau('surcompresseur-r55');
-    const joue = (M, titre) => { bilans.push(main(P, M, titre)); if (P.bilan()) P.suivant(); };
+    const [R, B] = MACHINES, bilans = [], attendus = [], P = panneau('surcompresseur-r55');
+    const joue = (M, titre) => { attendus.push(parfait(M === R ? 'compresseur-r55' : 'surcompresseur-r55', titre)); bilans.push(main(P, M, titre)); if (P.bilan()) P.suivant(); };
+    const bons = () => bilans.every((b, i) => attendus[i].test(b));
     P.machine(R.nom); joue(R, 'Démarrer et mettre en pression'); P.machine('Surcompresseur');
     for (const t of ['Démarrer et alimenter la foreuse', 'Arrêter et cadenasser', 'Démarrer et alimenter la foreuse', 'Arrêter et cadenasser']) joue(B, t);
     P.machine(R.nom); for (const t of ['Arrêter et cadenasser', 'Démarrer et mettre en pression', 'Panne : haute température', 'Démarrer et mettre en pression']) joue(R, t);
-    verifie(bilans.length === 9 && bilans.every((b) => PARFAIT.test(b)), `à la main : neuf scénarios de suite sur les deux machines, chacun à 100 / 100${bilans.every((b) => PARFAIT.test(b)) ? '' : ` (${bilans.join(' ; ')})`}`);
+    verifie(bilans.length === 9 && bons(), `à la main : neuf scénarios de suite sur les deux machines, chacun à 100 / 100${bons() ? '' : ` (${bilans.join(' ; ')})`}`);
   }
 
   // ---------------------------------------------------------------- panne : essai de démarrage, cadenas, message vrai
@@ -107,7 +116,7 @@ try {
     verifie(/: 94 \/ 100 \| À retenir :.*Retirer mon cadenas.*Mettre le sectionneur à ON/.test(P.bilan() || ''), `panne : elle se finit cadenassée et essayée ; retirer le cadenas et remettre le courant sont comptés (${(P.bilan() || `BLOQUÉ : ${P.etape()}`).split(' | ')[0]})`);
     P.suivant(); P.lance('Démarrer et mettre en pression', '▶ Démonstration'); P.fini(); P.suivant(); P.lance('Panne : haute température', 'Jouer');
     let dit = ''; for (let n = 0; n < 900 && !P.bilan(); n++) { const c = { Arrêter: 'arret', Fermer: 'sortie', Mettre: 'sect', Poser: 'cadenas', Ouvrir: 'purge', Essayer: 'demarrer', Signaler: 'signaler' }[P.etape().split(' ')[0]]; if (c) dit = P.appuie(c); P.attend(c === 'sortie' ? 4 : 1); }
-    verifie(P.dits.some((d) => /machine cadenassée en attendant le mécanicien/.test(d)) && PARFAIT.test(P.bilan() || ''), `panne jouée dans l'ordre : « machine cadenassée » est dit une fois que c'est vrai (${dit})`);
+    verifie(P.dits.some((d) => /machine cadenassée en attendant le mécanicien/.test(d)) && avecReste('compresseur-r55').test(P.bilan() || ''), `panne jouée dans l'ordre : « machine cadenassée » est dit une fois que c'est vrai (${dit})`);
   }
 
   // ---------------------------------------------------------------- panne : réarmer est une faute, à chaud comme à froid ; obéir à un message n'en est pas une
@@ -126,16 +135,16 @@ try {
       vide(P); P.appuie('demarrer'); P.appuie('signaler');
       return { T, dit, bilan: P.bilan() || `BLOQUÉ : ${P.etape()}` };
     };
-    const temoin = panne(0, []).bilan; verifie(PARFAIT.test(temoin), `panne : compresseur arrêté par l'alarme, cadenassé, vidé, essayé et signalé, sans faute${PARFAIT.test(temoin) ? '' : ` (${temoin})`}`);
+    const temoin = panne(0, []).bilan, bon = avecReste('compresseur-r55').test(temoin); verifie(bon, `panne : compresseur arrêté par l'alarme, cadenassé, vidé, essayé et signalé, sans faute${bon ? '' : ` (${temoin})`}`);
     for (const [attente, gestes] of [[0, ['rearmer', 'demarrer']], [0, ['demarrer']], [20, ['rearmer']]]) {
       const { T, dit, bilan } = panne(attente, gestes);
-      verifie(/: 75 \/ 100 \| À retenir : \| Réarmer ou redémarrer sans connaître la cause[^|]*$/.test(bilan) && dit.every((d) => /^⚠ Réarmer ou redémarrer.*Cadenassez, puis avisez le superviseur/.test(d)), `panne, ${T} °C, ${gestes.join(' puis ')} : une faute grave, une seule, et le message dit quoi faire (${bilan.split(' | ')[0]} ; « ${dit.at(-1)} »)`);
+      verifie(/: 75 \/ 100 \| À retenir : \| Réarmer ou redémarrer sans connaître la cause/.test(bilan) && fautes(bilan).length === 1 && dit.every((d) => /^⚠ Réarmer ou redémarrer.*Cadenassez, puis avisez le superviseur/.test(d)), `panne, ${T} °C, ${gestes.join(' puis ')} : une faute grave, une seule, et le message dit quoi faire (${bilan.split(' | ')[0]} ; « ${dit.at(-1)} »)`);
     }
     const P = enMarche('Arrêter et cadenasser');
     verifie(/^Moteur en marche : arrêtez d'abord avec le bouton Arrêt/.test(P.appuie('cadenas')), `cadenas demandé moteur en marche : le message dit l'Arrêt d'abord (« ${P.dits.at(-1)} »)`);
     P.appuie('sortie'); P.attend(4); for (const c of ['urgence', 'sect', 'cadenas', 'purge']) P.appuie(c);
     vide(P); const dit = P.appuie('demarrer'); P.appuie('urgence'); P.appuie('demarrer');
-    verifie(/^Arrêt d'urgence enfoncé : tirez-le d'abord/.test(dit) && /\| À retenir : \| Hors de l'ordre : « Arrêt d'urgence » avant « Arrêter avec le bouton Arrêt »\.$/.test(P.bilan() || ''), `tirer l'arrêt d'urgence quand le message le demande n'est pas compté (${P.bilan() || `BLOQUÉ : ${P.etape()}`})`);
+    verifie(/^Arrêt d'urgence enfoncé : tirez-le d'abord/.test(dit) && /\| À retenir : \| Hors de l'ordre : « Arrêt d'urgence » avant « Arrêter avec le bouton Arrêt »\./.test(P.bilan() || '') && fautes(P.bilan()).length === 1, `tirer l'arrêt d'urgence quand le message le demande n'est pas compté (${P.bilan() || `BLOQUÉ : ${P.etape()}`})`);
     const V = panneau('compresseur-r55'); V.lance('Démarrer et mettre en pression', 'Jouer');
     for (const c of ['v_huile', 'v_courroie', 'v_boyaux', 'purge', 'purge', 'cadenas', 'sect', 'demarrer']) V.appuie(c);
     V.attend(4); V.appuie('sortie'); const ouvre = etat.sortie; V.appuie('sortie'); V.attend(4);
@@ -167,7 +176,7 @@ try {
       if (!S.id.endsWith('-demarrer')) { P.lance(M.scenarios[0].titre, '▶ Démonstration'); P.fini(); P.suivant(); }
       else if (M.id !== 'r55') { P.machine(MACHINES[0].nom); P.lance(MACHINES[0].scenarios[0].titre, '▶ Démonstration'); P.fini(); P.suivant(); P.machine('Surcompresseur'); }
       P.lance(S.titre, 'Jouer'); parcours += 1; const ou = `${S.id}, étape ${k + 1}, ${faux}`, r = suit(P, S, k, faux);
-      if (r) pris.push(`${ou} : ${r}`); else if (P.bilan().split(' | ').length - 3 > (faux ? 1 : 0)) cher.push(`${ou} : ${P.bilan()}`);
+      if (r) pris.push(`${ou} : ${r}`); else if (fautes(P.bilan()).length > (faux ? 1 : 0)) cher.push(`${ou} : ${P.bilan()}`);
     }
     verifie(!pris.length, `${parcours} parcours avec une fausse manœuvre : le bouton entouré ramène toujours au bout${pris.length ? ` ; ${pris.length} pris : ${pris.slice(0, 5).join(' ; ')}` : ''}`);
     verifie(!cher.length, `un seul geste de travers ne coûte qu'une faute${cher.length ? ` ; ${cher.length} : ${cher.slice(0, 4).join(' ; ')}` : ''}`);

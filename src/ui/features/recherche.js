@@ -17,7 +17,7 @@
 // listes : ses pièces, assemblages et pages ne sont donc pas indexés (ils doubleraient ceux du modèle), sauf quand
 // l'unité est l'équipement affiché, et alors c'est son modèle de base qui cède la place.
 
-import { buildersRefaits, idsRefaits } from '../../data/refonte.js';
+import { a3d } from '../../data/modeles.js';
 import './recherche.css';
 import { systemOf } from '../systems.js';
 import { SECTEURS } from '../../data/vitrine.js';
@@ -31,28 +31,25 @@ const baseDe = (e) => (estUnite(e) && e.unite.base) || null;
 /** Mots qui trouvent une unité du registre comme machine : « MRI 2877 », son type, « registre », « unité réelle ». */
 const motsUnite = (e) => (estUnite(e) ? [numeroDe(e), typeDe(e), 'registre unite reelle machine reelle'] : []);
 
-// Modèles 3D par équipement (mêmes modules que main.js : rien de plus au paquet).
-const MODS = import.meta.glob('../../models/*/index.js', { eager: true });
-const MODELS = {};
-for (const [file, m] of Object.entries(MODS)) MODELS[file.split('/')[3]] = m.default || {};
-for (const id of idsRefaits()) MODELS[id] = buildersRefaits(id);
-
 // ------------------------------------------------------------------ texte
 
 /** Minuscules sans accents (« œ » et « æ » écrits « oe », « ae »). */
 const fold = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae');
 /** Numéro de pièce comparable : lettres et chiffres seulement (« hcpe-211 » = « HCPE 211 »). */
 const normPn = (s) => fold(s).replace(/^\*/, '').replace(/[^a-z0-9]/g, '');
+/** Mots composés français écrits collés, dans la requête comme dans les listes : « tire-fond » n'est pas un pneu (TIRE), ni
+ * « main courante » une pièce principale (MAIN). */
+const colle = (t) => t.replace(/\btire[\s-]?fonds?\b/g, 'tirefond').replace(/\bmains?[\s-]courantes?\b/g, 'maincourante');
 /** Suite de mots repliés, encadrée d'espaces (recherche de préfixes par « includes(' mot') »). */
-const hayOf = (...parts) => ` ${parts.filter(Boolean).map((p) => fold(p).replace(/[^a-z0-9]+/g, ' ').trim()).join(' ')} `;
+const hayOf = (...parts) => ` ${parts.filter(Boolean).map((p) => colle(fold(p)).replace(/[^a-z0-9]+/g, ' ').trim()).join(' ')} `;
 const isPnText = (v) => /^\d[\d -]{5,12}\d$/.test(String(v || ''));
 
 // Mots français → débuts de mots anglais des listes de pièces (aide à la saisie
 // en français ; les descriptions restent celles du manuel). « a+b » : les deux mots, dans n'importe quel ordre
 // (« VALVE, CHECK »). Un mot anglais de 4 lettres ou moins doit être entier : « cab » n'est pas CABLE, ni « pin » PINION,
-// ni « coil » COILED.
+// ni « coil » COILED. Un mot français du lexique, de 4 lettres ou moins, aussi : « bras » n'est pas BRASS.
 const LEX = {
-  verin: ['cylinder', 'cyl', 'ram'], pompe: ['pump'], moteur: ['motor', 'engine'],
+  verin: ['cylinder', 'cyl', 'ram', 'jack'], pompe: ['pump'], moteur: ['motor', 'engine'],
   flexible: ['hose'], boyau: ['hose'], tuyau: ['hose', 'pipe', 'tube'], conduite: ['line', 'pipe', 'tube'],
   filtre: ['filter', 'strainer', 'element'], valve: ['valve'], soupape: ['valve', 'pressure+relief', 'relief+cartridge'], clapet: ['check', 'valve'],
   distributeur: ['valve', 'directional', 'manifold'], electrovanne: ['solenoid', 'valve'], bobine: ['coil', 'solenoid'],
@@ -60,14 +57,14 @@ const LEX = {
   ecrou: ['nut', 'locknut', 'hnut'], boulon: ['bolt', 'hhcs', 'capscrew', 'screw'], vis: ['screw', 'bolt', 'capscrew', 'shcs', 'hhcs'],
   rondelle: ['washer', 'lockwasher', 'wshr'],
   raccord: ['fitting', 'adapter', 'adaptor', 'connector', 'union', 'elbow', 'tee', 'nipple', 'coupling', 'quick+disconnect', 'quick+coupler'],
-  coude: ['elbow'], bouchon: ['plug', 'cap'], couvercle: ['cover', 'cap', 'lid'], reservoir: ['tank', 'reservoir'],
+  coude: ['elbow'], bouchon: ['plug', 'cap'], couvercle: ['cover', 'cap', 'lid'], reservoir: ['tank', 'reservoir', 'air+receiver'],
   treuil: ['winch', 'hoist'], cable: ['cable', 'wire'], fil: ['wire'], chenille: ['track', 'crawler'], mat: ['mast'],
   tete: ['head'], accouplement: ['coupling'], ressort: ['spring'], plaque: ['plate'], support: ['bracket', 'support', 'mount'],
   goupille: ['pin', 'cotterpin', 'hairpin'], axe: ['pin', 'shaft', 'axle'], arbre: ['shaft'], engrenage: ['gear', 'gearbox', 'gearcase'], pignon: ['pinion', 'sprocket', 'gear'],
   manometre: ['gauge', 'gage'], interrupteur: ['switch'], capteur: ['sensor', 'transducer', 'transmitter'], relais: ['relay'],
   fusible: ['fuse'], faisceau: ['harness'], collier: ['clamp', 'collar'], autocollant: ['decal', 'label', 'sticker', 'decl'],
   etiquette: ['decal', 'label', 'tag', 'decl'], bague: ['bushing', 'ring', 'sleeve'], douille: ['bushing', 'sleeve', 'socket'],
-  accumulateur: ['accumulator'], refroidisseur: ['cooler'], radiateur: ['radiator'], batterie: ['battery'],
+  accumulateur: ['accumulator'], refroidisseur: ['cooler', 'aftercooler'], radiateur: ['radiator'], batterie: ['battery'],
   phare: ['light', 'lamp'], lampe: ['lamp', 'light'], lumiere: ['light', 'lamp'], eclairage: ['light', 'lamp'],
   ventilateur: ['fan'], courroie: ['belt'], poulie: ['pulley', 'sheave'], chaine: ['chain'], roue: ['wheel'], pneu: ['tire', 'tyre'],
   siege: ['seat'], frein: ['brake'], machoire: ['jaw'], mandrin: ['chuck'], serre: ['clamp', 'holder', 'chuck'], tige: ['rod'],
@@ -83,15 +80,15 @@ const LEX = {
   fenetre: ['window'], klaxon: ['horn'], alarme: ['alarm'], avertisseur: ['horn', 'alarm', 'beacon'], tableau: ['panel', 'board'],
   hydraulique: ['hydraulic', 'hyd'], electrique: ['electric', 'elec'], pneumatique: ['pneumatic', 'air'],
   avant: ['front', 'fwd'], arriere: ['rear', 'back'], gauche: ['left', 'lh'], droit: ['right', 'rh', 'straight', 'str'], droite: ['right', 'rh'],
-  superieur: ['upper', 'top'], inferieur: ['lower', 'bottom'], haut: ['upper', 'top'], bas: ['lower', 'bottom'],
+  superieur: ['upper', 'top'], inferieur: ['lower', 'bottom'], haut: ['upper', 'top', 'haute'], bas: ['lower', 'bottom', 'basse'], haute: ['high', 'upper', 'top'], basse: ['low', 'lower', 'bottom'],
   interieur: ['inner', 'inside'], exterieur: ['outer', 'outside'], principal: ['main'], securite: ['safety'], urgence: ['emergency'],
-  arret: ['stop'], pression: ['pressure'], retour: ['return'], aspiration: ['suction'], vidange: ['drain'], niveau: ['level'],
+  arret: ['stop', 'estop', 'shut+off'], pression: ['pressure'], retour: ['return'], aspiration: ['suction'], vidange: ['drain'], niveau: ['level'],
   avance: ['feed'], foreuse: ['drill'], forage: ['drill'], boue: ['mud'], carburant: ['fuel'], echappement: ['exhaust'],
   silencieux: ['muffler', 'silencer'], vitesse: ['speed'], debit: ['flow'],
   lubrificateur: ['lubricator'], graisse: ['grease'], air: ['air'], tube: ['tube'], piston: ['piston'], console: ['console'],
   vanne: ['valve'], robinet: ['valve', 'ball valve', 'cock'], reniflard: ['breather'], thermometre: ['thermometer'],
   transformateur: ['transformator', 'transformer'], broche: ['spindle'], capot: ['shield', 'cover', 'guard'], mamelon: ['nipple'],
-  manchon: ['sleeve', 'coupling'], bati: ['frame', 'base frame'], detendeur: ['reducer', 'reducing'], chape: ['clevis'],
+  manchon: ['sleeve', 'coupling'], bati: ['frame', 'base frame'], detendeur: ['reducer', 'reducing', 'regulator'], chape: ['clevis'],
   embrayage: ['clutch'], trappe: ['inspection', 'cover', 'hatch'], inspection: ['inspection'], cartouche: ['cartridge', 'element'],
   oeil: ['eye', 'rod end'], rouleau: ['roller'], poteau: ['post', 'column'], chapeau: ['cap'], poussee: ['thrust'], helice: ['propeller', 'impeller', 'helix'],
   guide: ['guide'], palan: ['hoist'], soufflet: ['bellows', 'boot'], jauge: ['gauge', 'gage', 'dipstick'],
@@ -99,7 +96,7 @@ const LEX = {
   oring: ['oring', 'o-ring'], etancheite: ['seal', 'sealing', 'gasket', 'o-ring', 'oring', 'packing'], levre: ['lip'], racleur: ['wiper', 'scraper'],
   presseetoupe: ['presse etoupe', 'packing', 'gland'], appui: ['backup', 'back up'], circlip: ['snap+ring', 'retaining+ring'],
   elastique: ['snap+ring', 'retaining+ring', 'circlip', 'roll+pin', 'spring+pin', 'spring+washer'],
-  fendue: ['cotter', 'cotterpin', 'split'], fendu: ['split'], epingle: ['hair+pin', 'hairpin'],
+  fendue: ['cotter', 'cotterpin', 'split'], fendu: ['cotter', 'cotterpin', 'split'], epingle: ['hair+pin', 'hairpin'],
   foret: ['bit'], trepan: ['bit'], taillant: ['bit'], meche: ['bit'], couronne: ['bit', 'ring+gear'], carotte: ['core'], marteau: ['hammer'],
   bille: ['ball'], antiretour: ['anti retour', 'check+valve', 'load+check'], antifouet: ['anti fouet', 'whip'], papillon: ['butterfly', 'wing', 'wingnut'],
   decharge: ['relief+valve', 'relief+cartridge', 'pressure+relief', 'unloader', 'discharge'], surete: ['safety', 'relief+valve', 'pressure+relief'],
@@ -118,6 +115,37 @@ const LEX = {
   refroidissement: ['coolant', 'cooling'], crochet: ['hook'], manille: ['shackle'], sangle: ['strap'], attache: ['clamp', 'strap', 'tie'],
   cle: ['wrench', 'key'], cadenas: ['padlock', 'lockout'], cadenassage: ['lockout'], aimant: ['magnet'], ceinture: ['belt'],
   inox: ['stainless'], inoxydable: ['stainless'], acier: ['steel'], laiton: ['brass'], cuivre: ['copper'], caoutchouc: ['rubber'],
+  collierserrage: ['collier+serrage', 'hose+clamp', 't bolt+clamp', 'u bolt+clamp', 'band clamp', 'cac+clamp', 'coolant+clamp', 'muffler+clamp'],
+  serrage: ['clamp', 'torque'], collet: ['collar', 'clamp'], pince: ['clamp', 'clip'], mors: ['jaw', 'slips', 'machoire'], retenue: ['retainer', 'retaining'],
+  gasoil: ['fuel', 'carburant'], gazole: ['fuel', 'carburant'], mazout: ['fuel', 'carburant'], essence: ['fuel', 'gas cap'], filtrant: ['filter'],
+  centreur: ['centralizer', 'centraliser'], centralizer: ['centraliser'], centraliser: ['centralizer'], ampoule: ['bulb', 'lamp', 'light', 'lampe'], del: ['led'],
+  levage: ['lift', 'lifting', 'hoist', 'jack', 'relevage'], cric: ['jack'], bequille: ['jack', 'leg'], stabilisateur: ['outrigger', 'stabilizer'],
+  grue: ['crane', 'hiab'], tour: ['tower'], bascule: ['tilt', 'dump'], inclinaison: ['tilt', 'dump'], pivotement: ['swing', 'pivot'], articulation: ['pivot'],
+  translation: ['tram', 'tramming', 'travelling'], propulsion: ['tram', 'tramming'], deplacement: ['tram', 'tramming', 'travelling'], entrainement: ['drive'],
+  carrousel: ['carousel'], tubage: ['casing'], aleseur: ['reaming'], extracteur: ['lifter', 'puller'], grappin: ['grapple'], poussiere: ['dust'],
+  soude: ['weld', 'weldment', 'weldt', 'welded'], soudee: ['weld', 'weldment', 'weldt', 'welded'], soudure: ['weld', 'weldment', 'weldt', 'welded'],
+  filet: ['thread'], filetage: ['thread'], cannelure: ['spline'], cannele: ['spline'], rainure: ['groove'], gorge: ['groove'],
+  bloc: ['block', 'blk'], barre: ['bar'], coin: ['corner', 'wedge'], outil: ['tool'], outillage: ['tool'], maillon: ['link'], goujon: ['stud', 'dowel'],
+  charniere: ['hinge'], penture: ['hinge'], serrure: ['latch'], tendeur: ['tensioner', 'tension', 'binder', 'turn+buckle'],
+  devidoir: ['reel'], enrouleur: ['reel'], derouleur: ['reel'], rallonge: ['extension'], cordon: ['cord'], gaine: ['sleeve', 'loom', 'heatshrink', 'heat+shrink', 'wrap'],
+  cloison: ['bulkhead'], passecloison: ['passe cloison', 'bulkhead'], passefil: ['passe fil', 'grommet'], oeillet: ['grommet'], tuyauterie: ['piping', 'plumbing', 'hose', 'pipe', 'tube'],
+  adaptateur: ['adapter', 'adaptor'], tournant: ['swivel'], pointeau: ['needle'], aiguille: ['needle'], navette: ['shuttle'], tiroir: ['spool'], plongeur: ['plunger'],
+  regulateur: ['regulator'], reglage: ['adjust'], ajustement: ['adjust'], event: ['vent', 'breather'], remplissage: ['fill', 'filler'], gaz: ['gas'],
+  actionneur: ['actuator'], pedale: ['pedal'], accelerateur: ['throttle'], volant: ['flywheel', 'handwheel'], couple: ['torque'], dynamometrique: ['torque'],
+  sonde: ['sender', 'sensor', 'probe', 'transducer'], detecteur: ['detector', 'detection', 'sensor', 'proximity'], proximite: ['proximity'],
+  tension: ['voltage', 'tensioner'], puissance: ['power'], resistance: ['resistor'], jonction: ['junction'], connexion: ['connection', 'connector'], raccordement: ['connection'],
+  branchement: ['connection'], terre: ['ground', 'grounding'], surcharge: ['overload'], antenne: ['antenna'], moniteur: ['monitor'], clavier: ['keyboard'],
+  boitier: ['enclosure', 'housing', 'box', 'case'], coffret: ['enclosure', 'box'], coffre: ['tool box'], conduit: ['duct'], chicane: ['baffle'], deflecteur: ['deflector', 'divertor', 'diverter'],
+  gardeboue: ['garde boue', 'fender', 'mud flap'], aile: ['fender'], bavette: ['mud flap'], garde: ['guard'], parechocs: ['pare chocs', 'bumper'], marchepied: ['step'],
+  maincourante: ['main courante', 'hand rail'], tirefond: ['tire fond'], attelage: ['hitch'], remorquage: ['tow', 'towing'], essieu: ['axle'], cardan: ['driveshaft', 'universal'], jante: ['rim'],
+  barbotin: ['sprocket'], galet: ['roller'], vilebrequin: ['crankshaft'], bielle: ['connecting+rod'], culasse: ['cylinder+head'], came: ['cam'], palette: ['vane', 'paddle'],
+  chauffage: ['heater'], chauffant: ['heater'], mousse: ['foam'], insonorisant: ['acoustical'], isolant: ['acoustical'], disque: ['disc'], plaquette: ['pad'],
+  lavage: ['wash'], reparation: ['repair', 'service+kit'], rechange: ['spare', 'replacement'], avertissement: ['warning', 'danger'], fixation: ['mount', 'mounting'],
+  direction: ['steer', 'steering'], echangeur: ['exchanger', 'cooler'], differentiel: ['differential'], injecteur: ['injector', 'injection'],
+  priseelectrique: ['prise electrique', 'receptacle', 'connector+socket'],
+  // Pièces qu'aucune liste ne porte : la réponse est « rien trouvé », pas une voisine (« miroir » n'est pas une faute de
+  // frappe pour « tiroir », ni « essuie-glace » un racleur de tige).
+  miroir: ['mirror'], retroviseur: ['mirror'], essuieglace: ['windshield+wiper'],
 };
 /** Écritures d'un même mot ramenées à une seule, avant la découpe : « O-ring », « o ring » et « orings » ; « anti-retour ». */
 const ECRITURES = [
@@ -125,14 +153,25 @@ const ECRITURES = [
   [/\bcontre[\s-]?ecrous?\b/g, 'contreecrou'], [/\bpresse[\s-]?etoupes?\b/g, 'presseetoupe'], [/\bauto[\s-]?bloquant(?:e?s?)\b/g, 'autobloquant'],
   [/\brondelles?[\s-]+(?:frein|grower)s?\b/g, 'rondelle blocage'], [/\brondelles?\s+plates?\b/g, 'rondelle aplat'],
   [/\bvis\s+(?:de\s+)?(?:pression|blocage|sans\s+tete)\b/g, 'vis arretoir'],
+  [/\bcolliers?\s+(?:de\s+)?serrages?\b/g, 'collierserrage'], [/\bcles?\s+(?:anglaises?|ajustables?|reglables?)\b/g, 'cle molette'],
+  // « filtre à diesel », « pompe à diesel » : le carburant ; « moteur diesel » reste tel quel.
+  [/\b(filtres?|pompes?|reservoirs?|boyaux?|tuyaux?|conduites?|bouchons?|jauges?|separateurs?)\s+(?:(?:a|au|de|du|d)\s+)?diesel\b/g, '$1 carburant'],
+  [/\bgarde[\s-]?boues?\b/g, 'gardeboue'], [/\bpare[\s-]?chocs?\b/g, 'parechocs'], [/\bpasse[\s-]?cloisons?\b/g, 'passecloison'], [/\bpasse[\s-]?fils?\b/g, 'passefil'],
+  [/\bmises?\s+a\s+la\s+terre\b/g, 'terre'], [/\bessuies?[\s-]?glaces?\b/g, 'essuieglace'], [/\bprises?\s+(?:electriques?|de\s+courant)\b/g, 'priseelectrique'],
 ];
 const STOP = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'l', 'd', 'a', 'au', 'aux', 'et', 'en', 'pour', 'sur', 'un', 'une', 'avec', 'page', 'pages', 'p']);
 /** Numéro de page du manuel tel qu'il est imprimé (« 2.4 », « 1.04 », « 4.4.2 »). */
 const PAGE_NUM = /^\d{1,2}(?:\.\d{1,2}){1,2}$/;
 
 const LEX_KEYS = Object.keys(LEX);
-/** Formes du mot tel qu'il est saisi : le mot et son singulier (« pompes » → pompe). */
-const literal = (w) => (w.length > 4 && w.endsWith('s') ? [w, w.slice(0, -1)] : [w]);
+/** Formes du mot tel qu'il est saisi : le mot et son singulier (« pompes » → pompe, « clés » → cle, « boyaux » → boyau,
+ * « signaux » → signal). */
+const literal = (w) => {
+  if (w.length > 4 && /[aeo]ux$/.test(w)) return [w, w.slice(0, -1), ...(w.endsWith('aux') ? [`${w.slice(0, -3)}al`] : [])];
+  return w.length > 3 && w.endsWith('s') ? [w, w.slice(0, -1)] : [w];
+};
+/** Mot du lexique, au singulier ou au pluriel. */
+export const connu = (w) => literal(w).some((m) => Object.hasOwn(LEX, m));
 /** Traduction du lexique → texte cherché dans les descriptions (repliées, encadrées d'espaces) ; « a+b » : liste, tous présents. */
 const versTexte = (t) => {
   if (t.includes('+')) return [t.split('+').map((x) => ` ${x}`)];
@@ -150,17 +189,21 @@ function coupures(w) {
   }
   return out;
 }
-/** Traductions d'un mot de la requête et de son singulier ; typing : mot en cours de frappe (« filt » → filtre). */
+/** Traductions d'un mot de la requête et de son singulier ; typing : mot en cours de frappe (« filt » → filtre). Un mot du
+ * lexique est déjà entier : « pneu » n'est pas « pneumatique », ni « porte » « porteur ». */
 function traductions(w, typing = false) {
   const keys = literal(w);
-  if (typing && w.length >= 4) keys.push(...LEX_KEYS.filter((k) => k !== w && k.startsWith(w)));
+  if (typing && w.length >= 4 && !connu(w)) keys.push(...LEX_KEYS.filter((k) => k.startsWith(w)));
   return [...new Set(keys)].flatMap((k) => (Object.hasOwn(LEX, k) ? LEX[k] : [])).flatMap(versTexte);
 }
 
 /** Requête analysée : mots, numéro normalisé, repère demandé. */
 function parse(q) {
-  const raw = fold(q).trim();
-  const propre = ECRITURES.reduce((t, [de, vers]) => t.replace(de, vers), raw);
+  // « n° 55-0200 », « P/N 55-0200 », « réf 55-0200 » : le numéro seul (cinq chiffres et plus ; « réf 12 » reste un repère).
+  const tel = fold(q).trim();
+  const numero = /^(?:p\s*\/\s*n|n\s*[°º]|no\.?|numero|piece|ref(?:erence)?\.?|#)\s*:?\s*([a-z]{0,5}[\d\s.-].*)$/.exec(tel)?.[1];
+  const raw = numero && numero.replace(/\D/g, '').length >= 5 ? numero : tel;
+  const propre = ECRITURES.reduce((t, [de, vers]) => t.replace(de, vers), colle(raw));
   let words = propre.split(/[^a-z0-9#]+/).filter(Boolean);
   let ref = null;
   // « réf 12 », « repère 12 », « #12 » : repère d'un schéma ou d'une liste.
@@ -174,15 +217,15 @@ function parse(q) {
   const last = words.length - 1;
   return {
     raw,
-    qn: normPn(q),
+    qn: normPn(raw),
     pageNum,
     ref,
-    // Les mots courts doivent être complets : 2 lettres ou moins (sauf le dernier, en cours de frappe), et 3 lettres au
-    // lexique (« clé » n'est pas CLEANER, « vis » pas VISCOSITY).
+    // Les mots courts doivent être complets : 2 lettres ou moins (sauf le dernier, en cours de frappe), 4 lettres ou moins au
+    // lexique (« clé » n'est pas CLEANER, « vis » pas VISCOSITY, « came » pas CAMERA) et singulier de 3 lettres (« clés »).
     // lit : le mot tel qu'il est saisi (et son singulier), sans les traductions du lexique. Deux mots voisins sont aussi
     // cherchés collés (« lock washer » → LOCKWASHER), et un mot collé en deux mots (« whipcheck » → WHIP CHECK).
     words: words.map((w, i) => {
-      const lit = w.length <= 3 && Object.hasOwn(LEX, w) ? [` ${w} `, ` ${w}s `] : literal(w).map((a) => ` ${a}${w.length <= 2 && i !== last ? ' ' : ''}`);
+      const lit = literal(w).flatMap((a) => ((a.length <= 4 && Object.hasOwn(LEX, a)) || (a !== w && a.length <= 3) ? [` ${a} `, ...(a.endsWith('s') ? [] : [` ${a}s `])] : [` ${a}${w.length <= 2 && i !== last ? ' ' : ''}`]));
       if (w === 'oring') lit.push(' o ring');
       for (const [a, b] of [[words[i - 1], w], [w, words[i + 1]]]) if (/^[a-z]{3,}$/.test(a || '') && /^[a-z]{3,}$/.test(b || '')) lit.push(` ${a}${b}`);
       const coupes = coupures(w);
@@ -206,7 +249,7 @@ export function filtreLignes(saisie) {
   const P = parse(saisie);
   if (!P.raw) return () => true;
   // Mot court du lexique : au début d'un mot seulement (« oring » n'est pas CORING, ni « air » REPAIR).
-  const court = P.raw.length < 6 && Object.hasOwn(LEX, P.raw);
+  const court = P.raw.length < 6 && connu(P.raw);
   return ({ ref, pns, textes }) => {
     if (P.ref && ref.toUpperCase() === P.ref && (!P.words.length || matchAll(hayOf(...textes), P.words))) return true;
     return (!court && fold([ref, ...pns, ...textes].join(' ')).includes(P.raw))
@@ -299,7 +342,6 @@ const sheetLabel = (eq, s) => (eq.docWord === 'catalogue' ? `p. ${parseInt(Strin
 
 /** Index de recherche d'un équipement (normalisé par main.js ou par prepare). */
 export function buildIndex(eq) {
-  const models = MODELS[eq.id] || {};
   const parts = new Map();
   const asms = [];
   const pages = [];
@@ -312,15 +354,17 @@ export function buildIndex(eq) {
   const addRows = (list) => {
     for (const r of list) {
       if (!r.desc && !r.pns.length) continue;
-      const main = r.pns[0] || r.supplier || r.pnText || '';
-      const k = main ? `pn:${normPn(main)}` : `row:${r.key}`;
+      // Sans numéro, le manuel (ou la fiche) met un mot à la place : « Nom CAO », « non publié », « Tire-fond 6 po ». Il ne
+      // réunit que les lignes de même nom : 226 pièces de la Cubex CAO n'en faisaient qu'une, sous le nom de la première.
+      const main = r.pns[0] || r.supplier || '';
+      const k = main ? `pn:${normPn(main)}` : r.pnText ? `mot:${normPn(r.pnText)}:${fold(r.desc)}` : `row:${r.key}`;
       let e = parts.get(k);
       if (!e) {
         e = { kind: 'part', eq, pn: r.pns.join(' / ') || r.supplier || r.pnText || '', desc: r.desc, uses: [], keys: new Set(), descs: new Set(), ctx: new Set() };
         parts.set(k, e);
       }
       const src = titleOf(r.source);
-      const use = { type: r.source.type, id: r.source.id, sheet: r.source.sheet, ref: r.ref, label: r.label || r.ref, qty: r.qty != null && r.uom ? `${r.qty} ${r.uom}` : r.qty, title: src?.titleFr || src?.title || r.source.id, has3d: r.source.type === 'assembly' && !!models[r.source.id] && !r.no3d, sys: r.source.type === 'assembly' ? sysOf(r.source.id) : null };
+      const use = { type: r.source.type, id: r.source.id, sheet: r.source.sheet, ref: r.ref, label: r.label || r.ref, qty: r.qty != null && r.uom ? `${r.qty} ${r.uom}` : r.qty, title: src?.titleFr || src?.title || r.source.id, has3d: r.source.type === 'assembly' && a3d(eq.id, r.source.id) && !r.no3d, sys: r.source.type === 'assembly' ? sysOf(r.source.id) : null };
       e.uses.push(use);
       for (const p of [...r.pns, r.supplier, r.pnText, r.sandvik]) if (p && p !== 'N/A') e.keys.add(normPn(p));
       e.descs.add(r.desc);
@@ -331,7 +375,7 @@ export function buildIndex(eq) {
     addRows(a.parts);
     asms.push({
       kind: 'asm', eq, id: a.id, sheet: a.sheet, title: a.titleFr || a.title, sub: a.title !== a.titleFr ? a.title : '', pn: a.pn || '',
-      n: a.parts.length, has3d: !!models[a.id], sys: sysOf(a.id), doc: false,
+      n: a.parts.length, has3d: a3d(eq.id, a.id), sys: sysOf(a.id), doc: false,
       hay: hayOf(a.titleFr, a.title, a.id, a.pn), key: normPn(a.pn), idn: normPn(a.id),
     });
   }
@@ -616,7 +660,7 @@ export default {
       const connus = [...vocabulaire().keys()];
       let change = false;
       const mots = P.words.map(({ w }) => {
-        if (w.length < 4 || /[0-9#]/.test(w) || connus.some((m) => m.startsWith(w)) || LEX[literal(w)[1]]) return w;
+        if (w.length < 4 || /[0-9#]/.test(w) || connus.some((m) => m.startsWith(w)) || connu(w)) return w;
         const m = motProche(w, vocab);
         if (m) change = true;
         return m || w;

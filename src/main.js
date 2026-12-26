@@ -15,68 +15,10 @@ import { buildProcedural } from './viewer/assembly.js';
 import { loadIndex, loadEquipment, sourceLabel, sheetLabel, sizeGroups, isPnText } from './data/equipment.js';
 import { loadExtras } from './data/extras.js';
 import { SECTEURS } from './data/vitrine.js';
-import { buildersRefaits, idsRefaits, mentionRefonte, refonteDe } from './data/refonte.js';
+import { a3d, chargerModele, modele } from './data/modeles.js';
+import { mentionRefonte, refonteDe } from './data/refonte.js';
 import { unites, identifiant } from './data/registre.js';
-import cleMoletteModels from './models/cle-a-molette/index.js';
-import cleATubeModels from './models/cle-a-tube/index.js';
-import clesModels from './models/cles-a-tuyau/index.js';
-import clesMixtesModels from './models/cles-mixtes/index.js';
-import cubexModels from './models/cubex-mri-5200/index.js';
-import cubex6200Models from './models/cubex-mri-6200/index.js';
-import cubex5200CaoModels, { USURE_CAO } from './models/cubex-5200-cao/index.js';
 import { usureCubex } from './viewer/usure.js';
-import airEauElecModels from './models/air-eau-electricite/index.js';
-import bacRetentionModels from './models/bac-retention-100l/index.js';
-import blocsDeBoisModels from './models/blocs-de-bois/index.js';
-import boiteLunchModels from './models/boite-lunch-mineur/index.js';
-import boschGll5020Models from './models/bosch-gll50-20/index.js';
-import boulonAncrageModels from './models/boulon-ancrage-time/index.js';
-import carteForageModels from './models/carte-forage-dd/index.js';
-import ficheInspectionModels from './models/fiche-inspection-dd/index.js';
-import chaudieresModels from './models/chaudieres-5-gal/index.js';
-import deadManModels from './models/dead-man/index.js';
-import dr1500uModels from './models/dr1500-u/index.js';
-import dr600muModels from './models/dr600-mu/index.js';
-import lp12Models from './models/lp12-4845/index.js';
-import du311Models from './models/du311/index.js';
-import du311StdModels, { overview as du311StdOverview } from './models/du311-std/index.js';
-import epirocModels from './models/epiroc-ith/index.js';
-import diamecU6Models from './models/epiroc-diamec-u6/index.js';
-import etuiCleMoletteModels from './models/etui-cle-molette/index.js';
-import graisseFiletsModels from './models/graisse-a-filets/index.js';
-import grillageModels from './models/grillage-cage/index.js';
-import makitaDjr183Models from './models/makita-djr183/index.js';
-import milwaukee2656Models from './models/milwaukee-2656/index.js';
-import pinceSertirModels from './models/pince-a-sertir/index.js';
-import niveau4PiModels from './models/niveau-4-pi/index.js';
-import niveauADegresModels from './models/niveau-a-degres/index.js';
-import pinceMonseigneurModels from './models/pince-monseigneur/index.js';
-import trainForageIthModels from './models/train-forage-ith/index.js';
-import pinceTubeInterieurModels from './models/pince-tube-interieur/index.js';
-import pistoletGraisseModels from './models/pistolet-graisse-1142/index.js';
-import plancherModels from './models/plancher-dd/index.js';
-import coffreModels from './models/coffre-dd/index.js';
-import coreKnockerModels from './models/core-knocker/index.js';
-import boutBoyauEauModels from './models/bout-boyau-eau/index.js';
-import coupleurQuikLocModels from './models/coupleur-quik-loc/index.js';
-import pompeBeanModels from './models/pompe-bean-420/index.js';
-import da201Models from './models/da201/index.js';
-import porteModels from './models/porte-1801020/index.js';
-import posteSecoursModels from './models/poste-secours/index.js';
-import securiteChantierModels from './models/securite-chantier/index.js';
-import poubelleModels from './models/poubelle-dd/index.js';
-import rackCoreBoxModels from './models/rack-core-box/index.js';
-import rackOutilModels from './models/rack-outil/index.js';
-import rackTransportBoisModels from './models/rack-transport-bois/index.js';
-import rackModels from './models/rack-tiges-dd/index.js';
-import rubanCerclageModels from './models/ruban-cerclage-s5736/index.js';
-import stmModels from './models/stm-1500/index.js';
-import supportPipewrenchModels from './models/support-pipewrench/index.js';
-import trousseDeversementModels from './models/trousse-deversement-zenith/index.js';
-import tubeEauModels from './models/tube-eau/index.js';
-import tableCoreModels from './models/table-a-core/index.js';
-import compresseurR55Models from './models/compresseur-r55/index.js';
-import surcompresseurR55Models from './models/surcompresseur-r55/index.js';
 import './ui/resize.js';
 import './ui/atelier.css';
 import { createHost } from './ui/host.js';
@@ -118,19 +60,6 @@ const NEUVES = {
 // commence par « _ » (exemples, brouillons) sont ignorés. Voir src/ui/features/README.md.
 const FEATURES = import.meta.glob(['./ui/features/*.js', '!./ui/features/_*.js'], { eager: true });
 
-// Modèles 3D disponibles par équipement (builders procéduraux).
-const MODELS = { 'air-eau-electricite': airEauElecModels, 'bac-retention-100l': bacRetentionModels, 'blocs-de-bois': blocsDeBoisModels, 'boite-lunch-mineur': boiteLunchModels, 'bosch-gll50-20': boschGll5020Models, 'boulon-ancrage-time': boulonAncrageModels, 'bout-boyau-eau': boutBoyauEauModels, 'carte-forage-dd': carteForageModels, 'chaudieres-5-gal': chaudieresModels, 'cle-a-molette': cleMoletteModels, 'cle-a-tube': cleATubeModels, 'cles-a-tuyau': clesModels, 'cles-mixtes': clesMixtesModels, 'coffre-dd': coffreModels, 'compresseur-r55': compresseurR55Models, 'core-knocker': coreKnockerModels, 'coupleur-quik-loc': coupleurQuikLocModels, 'cubex-mri-5200': cubexModels, 'cubex-mri-6200': cubex6200Models, 'cubex-5200-cao': cubex5200CaoModels, da201: da201Models, 'dead-man': deadManModels, 'dr1500-u': dr1500uModels, 'dr600-mu': dr600muModels, du311: du311Models, 'du311-std': du311StdModels, 'epiroc-diamec-u6': diamecU6Models, 'epiroc-ith': epirocModels, 'etui-cle-molette': etuiCleMoletteModels, 'fiche-inspection-dd': ficheInspectionModels, 'graisse-a-filets': graisseFiletsModels, 'grillage-cage': grillageModels, 'lp12-4845': lp12Models, 'makita-djr183': makitaDjr183Models, 'milwaukee-2656': milwaukee2656Models, 'niveau-4-pi': niveau4PiModels, 'niveau-a-degres': niveauADegresModels,'pince-a-sertir': pinceSertirModels, 'pince-monseigneur': pinceMonseigneurModels, 'pince-tube-interieur': pinceTubeInterieurModels, 'pistolet-graisse-1142': pistoletGraisseModels, 'pompe-bean-420': pompeBeanModels, 'plancher-dd': plancherModels, 'porte-1801020': porteModels, 'poste-secours': posteSecoursModels, 'poubelle-dd': poubelleModels, 'rack-core-box': rackCoreBoxModels, 'rack-outil': rackOutilModels, 'rack-transport-bois': rackTransportBoisModels, 'rack-tiges-dd': rackModels, 'securite-chantier': securiteChantierModels, 'ruban-cerclage-s5736': rubanCerclageModels, 'stm-1500': stmModels, 'support-pipewrench': supportPipewrenchModels, 'surcompresseur-r55': surcompresseurR55Models, 'table-a-core': tableCoreModels, 'train-forage-ith': trainForageIthModels, 'trousse-deversement-zenith': trousseDeversementModels, 'tube-eau': tubeEauModels };
-// Unités réelles du registre (machines modélisées d'après leurs photos ; fiche tools/unites/<id>.json, champ « unite »
-// de leur data.json) : leur dossier src/models/<id>/ s'inscrit de lui-même, sans ligne à ajouter plus haut.
-for (const [fichier, module] of Object.entries(import.meta.glob('./models/*/index.js', { eager: true }))) {
-  const id = fichier.split('/')[2];
-  if (!MODELS[id] && module.default) MODELS[id] = module.default;
-}
-// Modèles refaits à neuf (src/refonte/<id>/) : ils remplacent l'ancien dans le catalogue.
-for (const id of idsRefaits()) MODELS[id] = buildersRefaits(id);
-// Vue d'ensemble légère : sous-assemblages simplifiés affichés d'abord, remplacés
-// un à un par leur version détaillée (facettes allégées) une fois la vue montrée.
-const OVERVIEW = { 'du311-std': du311StdOverview };
 // Appareils modestes (téléphone, peu de mémoire) : la vue d'ensemble reste simplifiée.
 const LIGHT = (navigator.deviceMemory && navigator.deviceMemory < 4) || matchMedia('(pointer: coarse) and (max-width: 900px)').matches;
 let detailToken = 0;
@@ -151,7 +80,8 @@ async function loadDrafts(eq, id) {
     eq.assemblies.get(k).parts.forEach((r) => r.link && walk(r.link));
   };
   walk(id);
-  const models = (MODELS[eq.id] = { ...(MODELS[eq.id] || {}) });
+  const models = (await chargerModele(eq.id).catch(() => null))?.builders;
+  if (!models) return;
   await Promise.all([...ids].map(async (k) => {
     const load = DRAFTS[`./models/${eq.id}/parts/${k}.js`];
     if (load) models[k] = (await load()).default;
@@ -219,7 +149,7 @@ async function init() {
     state: () => S,
     viewer: () => viewer,
     is3d,
-    has3d: (id) => !!(S.eq && (MODELS[S.eq.id] || {})[id]),
+    has3d: (id) => !!S.eq && a3d(S.eq.id, id),
     go,
     navigate,
     follow,
@@ -327,6 +257,8 @@ function showCatalogue(on) {
 /** Accueil : la liste des équipements. Il ne dépend des données d'aucune machine. */
 function showHome() {
   host.hidePage();
+  // Machine quittée avant l'arrivée de son code : elle ne se construit pas derrière l'accueil.
+  if (!$('#loading').hidden) { viewToken++; S.view = null; $('#loading').hidden = true; }
   showCatalogue(true);
   document.title = 'Catalogue équipement 3D';
   renderCatalogue();
@@ -339,6 +271,14 @@ function unknownAddress(raw) {
   const [, id = raw, reste = ''] = /^([^./]+)(?:[./](.*))?$/.exec(raw) || [];
   const net = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
   const proche = net(id) && S.index.find((e) => net(e.id) === net(id));
+  // Ancien lien court (« #F05 »), du temps où une machine s'ouvrait sans être nommée : celles qui ont cette planche.
+  if (!proche && /^[a-z]{1,2}\d{2,3}$/i.test(raw)) {
+    const planche = raw.toUpperCase(), machines = S.index.filter((e) => !e.unite && a3d(e.id, planche));
+    const peu = machines.length > 0 && machines.length <= 3;
+    showNotice(`Ce lien ne dit pas de quelle machine il s’agit : « ${raw} ». ${peu ? `La planche ${planche} existe pour :` : `Ouvrez votre machine dans la liste, puis cherchez ${planche}.`}`,
+      peu ? machines.map((e) => ({ texte: e.name, fait: () => navigate(`#${e.id}.${planche}`), principal: true })) : []);
+    return;
+  }
   showNotice(`Adresse introuvable : « ${raw.slice(0, 60)} ». ${proche ? 'Voici peut-être la bonne :' : 'Choisissez un équipement dans la liste.'}`,
     proche ? [{ texte: proche.name, fait: () => navigate(`#${proche.id}.${reste || 'equipement'}`), principal: true }] : []);
 }
@@ -366,6 +306,8 @@ async function route() {
   if (m && !known) { unknownAddress(raw); return; }
   // Adresse sans machine (« #F05 », liens d'avant ; « #registre ») : celle du premier équipement de la liste.
   const id = known ? m[1] : S.index[0].id;
+  // Code du modèle, en même temps que les données. S'il ne vient pas, la vue 3D le dira ; chaque adresse demandée réessaie.
+  chargerModele(id, { encore: true }).catch(() => {});
   let charge = S.eq;
   if (charge?.id !== id) {
     const nom = S.index.find((e) => e.id === id)?.name || id;
@@ -386,6 +328,7 @@ async function route() {
   const vue = charge.assemblies.has(token) || charge.documents.has(token);
   if (!vue && !known && token !== 'controle' && !host.routes.has(token)) { unknownAddress(raw); return; }
   if (S.eq !== charge) {
+    if (S.eq) modele(S.eq.id).builders.liberer?.(); // géométrie gardée d'une vue à l'autre (modèle CAO, 130 Mo)
     S.eq = charge;
     // Pages non publiées (version allégée) : pas d'adresse d'image.
     const url = S.eq.pageUrl;
@@ -650,7 +593,7 @@ function fitHome() {
     const portrait = portraitStage(S.view.portrait);
     if (portrait !== S.view.portrait) {
       S.view.portrait = portrait;
-      const model = buildProcedural(MODELS[S.eq.id] || {}, S.view.id, { portrait });
+      const model = buildProcedural(modele(S.eq.id).builders, S.view.id, { portrait });
       if (model) {
         viewer.setModel(model);
         if (S.selected) viewer.setSelected(path3d(S.selected));
@@ -696,20 +639,20 @@ function homeInsets() {
   return withFeatureInsets({ top: Math.max(0, tools.bottom - st.top) + 6, bottom: 34, side: S.view?.portrait ? 40 : 0 });
 }
 
-async function openAssembly(id, { select: selPath = null } = {}) {
+async function openAssembly(id, { select: selPath = null, bouton = false } = {}) {
   const eq = S.eq;
   const asm = eq.assemblies.get(id);
   const prev = S.view;
   const same = isAsmView() && prev.id === id && !prev.echec;
   if (!same) viewToken++;
   const tour = viewToken;
-  const refonte = refonteDe(eq.id);
+  let refonte = refonteDe(eq.id);
   if (import.meta.env.DEV && !refonte) await loadDrafts(eq, id);
-  const builders = MODELS[eq.id] || {};
-  const builder = builders[id];
-  let has3d = !!builder;
+  let { builders, overview, usure } = modele(eq.id);
+  const debout = () => (builders[id]?.responsive ? portraitStage() : null);
+  let has3d = a3d(eq.id, id);
   // home : connu une fois le modèle construit (view.home) ; portrait : null si le builder ne s'adapte pas.
-  S.view = { type: 'assembly', id, is3d: has3d, home: same && !!prev.home, portrait: same ? prev.portrait : (builder?.responsive ? portraitStage() : null) };
+  S.view = { type: 'assembly', id, is3d: has3d, home: same && !!prev.home, portrait: same ? prev.portrait : debout() };
   S.filter = '';
   $('#docview').hidden = has3d;
   $('#viewport').hidden = !has3d;
@@ -728,14 +671,22 @@ async function openAssembly(id, { select: selPath = null } = {}) {
     S.selected = null;
     S.expanded.clear();
     S.section = { ...S.section, on: false, scope: 'all' };
-    const ov = !refonte && OVERVIEW[eq.id]?.root === id ? OVERVIEW[eq.id] : null;
-    let v = null, model = null;
+    let v = null, model = null, ov = null;
     $('#loading').hidden = false;
     try {
       v = ensureViewer();
       await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+      if (tour === viewToken && !builders[id]) {
+        ({ builders, overview, usure } = await chargerModele(eq.id, { bouton }));
+        if (tour !== viewToken) return false;
+        refonte = refonteDe(eq.id);
+        S.view.portrait = debout();
+      }
       if (tour === viewToken && builders.preload) await builders.preload();
       if (tour !== viewToken) return false; // autre vue demandée pendant le chargement
+      // Vue d'ensemble légère : sous-assemblages simplifiés affichés d'abord, remplacés un à un par leur version détaillée
+      // (facettes allégées) une fois la vue montrée.
+      ov = !refonte && overview?.root === id ? overview : null;
       detailToken++;
       model = buildProcedural(ov ? { ...builders, ...ov.builders } : builders, id, S.view.portrait != null ? { portrait: S.view.portrait } : {});
     } catch (err) {
@@ -751,14 +702,14 @@ async function openAssembly(id, { select: selPath = null } = {}) {
       showNotice(`${navigator.onLine === false
         ? 'Vue 3D non gardée sur cet appareil. À ouvrir une fois avec du réseau, avant de descendre.'
         : 'Vue 3D non chargée. Vérifiez le réseau, puis réessayez.'} La liste des pièces reste consultable.`,
-      [{ texte: 'Réessayer', fait: () => openAssembly(id), principal: true }], { reseau: true });
+      [{ texte: 'Réessayer', fait: () => openAssembly(id, { bouton: true }), principal: true }], { reseau: true });
     }
     $('#loading').hidden = true;
     renderTitleblock(asm); // avant le cadrage, qui évite le cartouche
     // Cubex : usure normale d'une foreuse en service sous terre (peinture, éclats, graisse, boue, poussière).
     if (model && refonte?.usure?.vue === id) usureCubex(model.root, refonte.usure.options || { neuve: true });
     if (model && !refonte && (eq.id === 'cubex-mri-5200' || eq.id === 'cubex-mri-6200')) usureCubex(model.root);
-    if (model && !refonte && eq.id === 'cubex-5200-cao') usureCubex(model.root, { solY: -0.01, feuilles: USURE_CAO });
+    if (model && !refonte && eq.id === 'cubex-5200-cao') usureCubex(model.root, { solY: -0.01, feuilles: usure });
     // LP12 MRI 4845 : machine neuve et un peu sale, comme sur les photos de livraison (peinture intacte, voile de
     // poussière, un peu de boue en bas, graisse aux pièces mobiles) ; vues de la machine posée au sol seulement.
     if (model && !refonte && eq.id === 'lp12-4845' && (id === 'P001' || id === 'P028' || id === 'F001')) usureCubex(model.root, { neuve: true, solY: 0, ...(id === 'F001' ? model.view?.usure : null) });
@@ -1113,8 +1064,7 @@ function renderRail() {
   const issueCount = (id) => eq.assemblies.get(id).parts.filter((p) => p.flags.some((f) => f.level === 'error')).length;
   // Grande arborescence : seule la branche de l'assemblage courant est dépliée.
   const big = eq.assemblies.size > 40;
-  const models = MODELS[eq.id] || {};
-  const n3d = [...eq.assemblies.keys()].filter((id) => models[id]).length;
+  const n3d = [...eq.assemblies.keys()].filter((id) => a3d(eq.id, id)).length;
   const partial = n3d > 0 && n3d < eq.assemblies.size;
   const path = new Set();
   for (let a = eq.assemblies.get(cur); a; a = eq.assemblies.get(a.parent)) path.add(a.id);
@@ -1125,7 +1075,7 @@ function renderRail() {
     const kids = a.children.length && open ? `<ul class="tree">${a.children.map(node).join('')}</ul>` : '';
     const sys = a.parent === eq.root ? systemOf(eq, id) : null; // bandeau de couleur des systèmes
     return `<li><button type="button" class="node ${id === cur ? 'cur' : ''}${sys ? ' sysnode' : ''}" data-go="${id}"${sys ? ` style="--sys:${sys.color}"` : ''}>
-      <span class="sheet ${partial && models[id] ? 'm3d' : ''}">${badge(a.sheet)}</span><span class="t">${a.children.length && !open ? '▸ ' : ''}${esc(a.titleFr)}</span>
+      <span class="sheet ${partial && a3d(eq.id, id) ? 'm3d' : ''}">${badge(a.sheet)}</span><span class="t">${a.children.length && !open ? '▸ ' : ''}${esc(a.titleFr)}</span>
       <span class="n">${err ? `<span class="alert" title="Numéros à vérifier">!</span> ` : ''}${a.parts.length}</span></button>${kids}</li>`;
   };
   // Vues qu'aucune liste n'appelle (coffre ouvert, verso d'une fiche, autre montage, porteur…) : à la suite de
@@ -1141,7 +1091,7 @@ function renderRail() {
     <span class="sheet">${badge(d.sheets[d.sheets.length - 1])}</span><span class="t">${esc(d.titleFr)}</span><span class="n">${d.parts.length || ''}</span></button></li>`).join('');
   const errors = eq.issues.filter((r) => r.flags.some((f) => f.level === 'error')).length;
   // Légende des assemblages en 3D : liens directs s'ils sont peu nombreux.
-  const tops = [...eq.assemblies.values()].filter((a) => models[a.id] && !models[a.parent]);
+  const tops = [...eq.assemblies.values()].filter((a) => a3d(eq.id, a.id) && !a3d(eq.id, a.parent));
   const open3d = tops.length <= 8
     ? ` Ouvrir : ${tops.map((a) => `<button type="button" class="lnk" data-go="${a.id}">${badge(a.sheet)} ${esc(a.titleFr)}</button>`).join('')}`
     : ' Leur numéro de page est encadré dans la liste.';
@@ -1436,7 +1386,7 @@ function openPage(sheet) {
   const num = Math.min(n, Math.max(1, parseInt(sheet.replace(/^\D+/, ''), 10) || 1));
   const s = eq.sheetId(num);
   const owner = eq.sheetOwner.get(s);
-  const owner3d = eq.assemblies.has(owner) && !!(MODELS[eq.id] || {})[owner];
+  const owner3d = eq.assemblies.has(owner) && a3d(eq.id, owner);
   const m = $('#modal');
   // Page suivante ou précédente : le focus reste sur le même bouton de la barre.
   const focused = m.contains(document.activeElement) ? document.activeElement.id : '';

@@ -332,11 +332,17 @@
   },
   "P254-124-127": {
    "en": "TORQUE: 320 LB*FT",
-   "fr": "Couple de serrage : 320 LB*FT.",
+   "fr": "Couple de serrage du boulon 3/4 po, repères (85), (89), (96) et (98) : 320 LB*FT.",
    "kind": "couple",
+   "items": [
+    "85",
+    "89",
+    "96",
+    "98"
+   ],
    "torques": [
     {
-     "item": "Non précisé dans la note (voir le dessin)",
+     "item": "Boulon 3/4 po, repères (85), (89), (96) et (98)",
      "min": 320,
      "unit": "lbf·ft"
     }
@@ -345,11 +351,15 @@
   },
   "P254-447-156": {
    "en": "TORQUE: 200 LB*FT",
-   "fr": "Couple de serrage : 200 LB*FT.",
+   "fr": "Couple de serrage de la vis M16, repères (1) et (95) : 200 LB*FT.",
    "kind": "couple",
+   "items": [
+    "1",
+    "95"
+   ],
    "torques": [
     {
-     "item": "Non précisé dans la note (voir le dessin)",
+     "item": "Vis M16, repères (1) et (95)",
      "min": 200,
      "unit": "lbf·ft"
     }

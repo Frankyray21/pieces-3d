@@ -35,18 +35,19 @@ const R_POINT = 9;
 const MARGE_PX = 3;
 // Ce que la bulle ne couvre pas s'il reste une autre place à l'écran : le nom et le bouton de chaque fonction (toujours
 // lisibles en entier), les manettes, l'arrêt d'urgence, la marche/arrêt, « Replier la console », « Agrandir » (au
-// téléphone, toute la vignette de l'écran ERIS), l'étape en cours, les réponses à choisir et les boutons de marche. Un
-// bouton ou un axe sans fonction (texte vide) ne compte pas.
-const DUR = '#console .ce-b, #console .ce-ax, #console .ce-pad, #ce-estop, #ce-power, #ce-taille, #btn-console, #m-etapes li.cours, #m-cours, #m-extra .btn, #marche button';
+// téléphone, toute la vignette de l'écran ERIS), l'étape en cours, les réponses à choisir, « Reprendre à cette étape »,
+// « Arrêter le scénario » et les boutons de marche. Un bouton ou un axe sans fonction (texte vide) ne compte pas.
+const DUR = '#console .ce-b, #console .ce-ax, #console .ce-pad, #ce-estop, #ce-feu, #ce-power, #ce-taille, #btn-console, #m-etapes li.cours, #m-cours, #m-extra .btn, .m-pied .btn, #marche button';
 // Ce qu'elle évite (poids par pixel couvert) : textes à lire, puis panneaux. L'écran ERIS et le milieu de la vue 3D (le
 // mât) sont pesés à part (zonesMolles).
-const MOU = [['#ce-msg', 2.5], ['.toast', 4], ['.insp-m', 2], ['#m-extra .diag', 1.5], ['.m-pied', 1.5], ['#barre', 0.5], ['#mission', 0.35], ['#ce-cles', 0.1]];
+const MOU = [['#ce-msg', 2.5], ['.toast', 4], ['.insp-m', 2], ['#m-extra .insp-l', 2], ['#m-extra .diag', 1.5], ['.m-pied', 1.5], ['#barre', 0.5], ['#mission', 0.35], ['#ce-cles', 0.1]];
 
 // ------------------------------------------------------------------ buts
 
 /** Bouton d'une manette (fonction de la manette droite, couche ou Tram Enable à gauche). on : état voulu. */
 const B = (id, on, o = {}) => ({ k: 'btn', id, on, ...o });
-/** Manette(s) : ids des fonctions (ou fonction du contexte), lent : petite course, bref : petit coup. */
+/** Manette(s) : ids des fonctions (ou fonction du contexte), lent : petite course, bref : petit coup, piston : état
+ *  voulu du piston cannelé pendant le geste (resoudre). */
 const A = (ids, o = {}) => ({ k: 'axe', ids, ...o });
 /** Manette droite tenue, puis bouton (Drill Lock). */
 const TP = (ids, id, o = {}) => ({ k: 'tp', ids, id, ...o });
@@ -56,16 +57,25 @@ const R = (side) => ({ k: 'relacher', side });
 const P = (on = true) => ({ k: 'power', on });
 const ES = (on, o = {}) => ({ k: 'estop', on, ...o });
 const UI = (sel, texte, o = {}) => ({ k: 'ui', sel, texte, ...o });
+/** Actionneur du système extincteur (feu-actionneur.js) : le soulever de son couvercle, puis le tenir (tenir) 5 s. */
+const EXT = (tenir, o = {}) => ({ k: 'ext', tenir, ...o });
+/** Foreuse qui vient de brûler : l'arrêt d'urgence reste enfoncé (p. 51, étape 2 ; p. 76). */
+const FEU_ARRET = ES(true, { direct: true, garde: true, note: e('La foreuse a brûlé : garder l’arrêt d’urgence enfoncé (p. 76).', 'The rig has burned: keep the emergency stop pressed (p. 76).') });
 /** Zone à vérifier avant de rouler (p. 161, étape 4) : le côté à regarder, ou l'aide à attendre pendant qu'il s'écarte
- *  (inspection-zone.js). note : ce que l'étape ajoute. */
-const ZONE = (note) => UI('#m-zone', (c) => {
+ *  (inspection-zone.js). note : ce que l'étape ajoute (rien sur la DU311-T, sans câble de 600 V à surveiller). */
+const ZONE = (note = null) => UI('#m-zone', (c) => {
   if (c.zone?.part) return e('L’aide s’écarte du trajet : attendre qu’il soit sorti, puis regarder de nouveau de ce côté.', 'The helper is moving out of the way: wait until the way is clear, then look again on this side.');
   const F = FICHES_ZONE[c.zone?.suivant() || 'devant'];
-  return e(`Panneau de la mission, bouton « ${F.bouton.fr} » : bien regarder, puis répondre. Quelqu’un dans le passage : le faire écarter (p. 161, étape 4). ${note.fr}`,
-    `Mission panel, “${F.bouton.en}” button: look carefully, then answer. Someone in the way: have them move (p. 161, step 4). ${note.en}`);
+  return e(`Panneau de la mission, bouton « ${F.bouton.fr} » : bien regarder, puis répondre. Quelqu’un dans le passage : le faire écarter (p. 161, étape 4).${note ? ` ${note.fr}` : ''}`,
+    `Mission panel, “${F.bouton.en}” button: look carefully, then answer. Someone in the way: have them move (p. 161, step 4).${note ? ` ${note.en}` : ''}`);
 });
 /** Bouton du panneau de la mission avant, pendant et après un travail sur la foreuse (intervention.js). */
 const TRAVAIL = (id, fr, an, o = {}) => UI(`#m-${id}`, e(`${fr} Bouton « ${BOUTONS[id].fr} » du panneau de la mission.`, `${an} “${BOUTONS[id].en}” button in the mission panel.`), o);
+/** Purge avant d'ouvrir un raccord (p. 48) : l'air, alimentation débranchée d'abord ; l'huile, ensembles abaissés ou tenus. */
+const PURGER = {
+  air: TRAVAIL('purger', 'Circuit d’air : faire débrancher l’alimentation en air de la foreuse et du compresseur, puis relâcher la pression, avant qu’on ouvre un raccord (p. 48).', 'Air circuit: have the air supply to the rig and the compressor disconnected, then the pressure released, before anyone opens a fitting (p. 48).'),
+  huile: TRAVAIL('purger', 'Circuit d’huile : faire abaisser ou tenir les ensembles de la foreuse et relâcher la pression, avant qu’on ouvre un raccord (p. 48).', 'Oil circuit: have the rig assemblies lowered or held and the pressure released, before anyone opens a fitting (p. 48).'),
+};
 /** Avertisseur avant une reprise du déplacement : porteur arrêté depuis ARRET_DEPART s ou plus (pilote.js) sans
  *  klaxon depuis son dernier départ, hors du marquage (sur le marquage, l'étape se termine). But de garde : revérifié
  *  à chaque calcul, même après que la séquence l'a dépassé. */
@@ -104,13 +114,19 @@ const haut = (c, id) => { const a = c.e.axe.find((x) => x.id === id); return a ?
 // au-delà de la fenêtre, la plaque bute (refus « plaque-bute ») : redescendre, pas insister sur Slip In.
 const ecartMeplats = (c, id) => { const { JOINT, FENETRE } = c.train.geometrie, y = haut(c, id); return y > JOINT + FENETRE ? 1 : y < JOINT ? -1 : 0; };
 const versMeplats = (id, si0) => (c) => ({ 1: 'feed-forward', '-1': 'feed-reverse', 0: si0 }[ecartMeplats(c, id)]);
+/** Plaque sur les méplats de la tige id : l'avance d'abord, si elle a bougé (la plaque buterait sur la tige, p. 200, étape 1). */
+const SLIP_IN = (id) => A(versMeplats(id, 'slip-in'), { lent: (c) => ecartMeplats(c, id) !== 0, fait: (c) => c.e.plaqueSur === id, jusqua: (c) => (ecartMeplats(c, id) ? J.meplats : undefined) });
 // Hauteur de la tige h, encore vissée à la tête, par rapport au niveau du carrousel (STAGE 1 : bande de 6 cm, train.js)
 const versStage1 = (h, si0) => (c) => (c.e.stage === 1 ? si0 : (c.e.axe.find((x) => x.id === h)?.y ?? -9) > c.train.geometrie.RAMPE ? 'feed-forward' : 'feed-reverse');
 const contact = (c) => !!c.train.E.refus?.has?.('contact');
 const carrouselTourne = (c) => Math.abs(c.v('carousel') - c.train.E.carCible) > 1e-4;
+/** Alvéole vide au transfert avant d'y ranger la tige : un carrousel arrêté entre deux alvéoles (pompe ou console coupée
+ *  pendant qu'il tournait) refuserait le bras. */
+const ALVEOLE_VIDE = (h) => A('carousel-rotate-out', { bref: true, enCours: carrouselTourne, fait: (c) => c.rangees.includes(h) || (c.e.carIndexe && !c.e.alveolePleine) });
 const AVANT = ['rotation-forward', 'feed-forward'];
 const DEG = Math.PI / 180;
 const VISE_DUMP = 1 * DEG, VISE_SWING = 0.7 * DEG; // un peu dans les tolérances des étapes (1,5° et 1°)
+const JEU_DUMP = 1.3 * DEG; // aplomb à reprendre au-delà
 const swingCible = (c) => c.def?.swingCible ?? 0;
 
 // Swing vers l'angle demandé et glissement du mât vers le marquage (« Mettre le mât en place »). Buts de garde : tolérances
@@ -159,6 +175,7 @@ const J = {
   tours: e('jusqu’à une rotation de 45 à 52 tr/min dans le bandeau', 'until the status bar reads 45 to 52 rpm'),
   decolle: e('taillant décollé du fond, sans arrêter la rotation', 'bit off bottom, without stopping the rotation'),
   nettoie: e('jusqu’à ce que les débris ressortent et que la pression de rotation retombe', 'until the cuttings come out again and the rotation pressure drops'),
+  collet: e('jusqu’au contact, puis 5 cm de roche : le collet se forme', 'until contact, then 5 cm of rock: the collar forms'),
   retenue: e('un petit coup : la charge du bandeau reste près de 10 500 N', 'one short push: the load in the status bar stays near 10,500 N'),
   range: e('jusqu’à ce que le marteau soit rangé dans le centreur', 'until the hammer is stored in the centralizer'),
   rentree: e('jusqu’en butée (élinde rentrée)', 'to the stop (stinger retracted)'),
@@ -177,11 +194,12 @@ const SOUTENUE = [
   ...parCote('front-outrigger-down', 'out', (c, b) => c.v('tilt') > 70 * DEG || enBas(c, b), { garde: true, jusqua: J.sol }),
   A('rear-outrigger-down', { garde: true, fait: (c) => c.v('tilt') > 70 * DEG || (enBas(c, 'jackL') && enBas(c, 'jackR')), jusqua: J.sol }),
 ];
+// avance trop rentrée : le haut du mât toucherait le toit en se couchant ou en se dressant (9 cm de garde à 30 cm, mesuré)
+const G_TOIT = A('feed-extend', { garde: true, fait: (c) => pose(c) || c.v('ext') <= 0.31, jusqua: J.toitLibre });
 const COUCHER = [
   ...RENTREES, ...SOUTENUE,
   A('feed-retract', { garde: true, fait: (c) => c.v('ext') >= PIED_LEVE, jusqua: J.pied }),
-  // avance trop rentrée : le haut du mât toucherait le toit en se couchant (9 cm de garde à 30 cm, mesuré)
-  A('feed-extend', { garde: true, fait: (c) => pose(c) || c.v('ext') <= 0.31, jusqua: J.toitLibre }),
+  G_TOIT,
   A((c) => (c.v('roll') > 0 ? 'swing-clockwise' : 'swing-counterclockwise'), { garde: true, lent: true, bref: true, fait: (c) => pose(c) || Math.abs(c.v('roll')) < 0.3 * DEG, jusqua: J.centre }),
   A((c) => (c.v('shift') > 0 ? 'mast-slide-right' : 'mast-slide-left'), { garde: true, lent: true, bref: true, fait: (c) => pose(c) || Math.abs(c.v('shift')) < 0.005, jusqua: J.glissiere }),
   A('dump-down', { garde: true, fait: pose, jusqua: J.support }),
@@ -193,34 +211,57 @@ const DEPLACEMENT = [
   A('rear-outrigger-up', { garde: true, fait: (c) => stabHaut(c, 'jackL') && stabHaut(c, 'jackR'), jusqua: J.releve }),
 ];
 
+// Désaccouplement dérangé en route (piston cannelé relâché, console éteinte, rotation inverse trop longue) : buts de
+// garde, bornés par l'état du train, tant que la tige h tient encore à celle du dessous.
+const tient = (c, h) => !!c.e.axe.find((x) => x.id === h)?.bas;
+const poseeSur = (c, h) => c.v('feed') <= haut(c, h) + c.train.geometrie.PIN - c.train.geometrie.SAVER + 0.003;
+/** Joint de la tête détaché, ou trop dévissé pour que le piston cannelé s'engage (80 % des filets, train.js) : revisser la
+ *  tête. Plaque sur h (quart de tour à refaire) : jusqu'au serrage. */
+const G_TETE = (h) => A((c) => (c.e.td || poseeSur(c, h) ? 'makeup' : 'feed-forward'), {
+  garde: true, lent: (c) => !c.e.td && !poseeSur(c, h),
+  fait: (c) => !tient(c, h) || (c.e.td?.id === h && c.e.td.eng > 0.8 && !(c.e.plaqueSur === h && c.s.makeup && c.e.td.eng < 1)),
+  jusqua: (c) => (c.e.td || poseeSur(c, h) ? J.visse : J.contact),
+  note: e('Tête trop dévissée : la revisser d’abord sur la tige (Makeup), piston cannelé désengagé (p. 203).', 'Head unscrewed too far: first make it up on the rod again (Makeup), spline piston disengaged (p. 203).') });
+/** Quart de tour perdu avec le joint resserré : le refaire avant le piston cannelé (p. 205, étapes 5 et 6). */
+const G_QUART = (h) => A('rotation-reverse', { garde: true, lent: true, bref: true, piston: false, jusqua: J.quart,
+  fait: (c) => quartFait(c) || c.e.spline || !tient(c, h) || c.e.plaqueSur !== h });
+/** Quart de tour fait : le piston cannelé reste engagé jusqu'à ce que le joint du bas soit séparé (p. 205 à 207) ; sans lui,
+ *  c'est la tête qui se dévisserait. */
+const G_PISTON = (h) => B('spline-piston', true, { garde: true, fait: (c) => c.s.spline || !tient(c, h) || c.e.td?.id !== h || (c.e.plaqueSur === h && !quartFait(c)) });
+
+/** Pinces refermées un peu trop longtemps (l'étape se valide au passage) : serrées, elles tiennent la tige et calent la
+ *  rotation. Un petit coup pour les desserrer (p. 206). */
+const G_PINCES = (h) => A('clamp-open', { garde: true, bref: true, fait: (c) => !tient(c, h) || c.e.pince !== 'serree' });
+
 /** Désaccouplement d'une tige (manuel p. 204 à 207) : h, tige du haut (tenue par la plaque) ; b, celle du dessous. */
 function cycle(h, b) {
+  const TENIR = [G_TETE(h), G_PISTON(h)];
   return [
-    [A('slip-in', { fait: (c) => c.e.plaqueSur === h })],
+    [SLIP_IN(h)],
     // piston cannelé engagé trop tôt : il bloque le joint de la tête, le désengager pour finir la rotation
-    [B('spline-piston', false, { fait: (c) => !c.s.spline || quartFait(c) }), A('rotation-reverse', { lent: true, bref: true, fait: quartFait, jusqua: J.quart })],
-    [B('spline-piston', true), A('rotation-reverse', { lent: true, bref: true, fait: (c) => c.e.spline, jusqua: J.declic })],
-    [A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.chargee || c.e.plaqueSur !== h, jusqua: J.soulager }),
+    [G_TETE(h), B('spline-piston', false, { fait: (c) => !c.s.spline || quartFait(c) }), A('rotation-reverse', { lent: true, bref: true, fait: quartFait, jusqua: J.quart })],
+    [G_TETE(h), G_QUART(h), B('spline-piston', true), A('rotation-reverse', { lent: true, bref: true, fait: (c) => c.e.spline, jusqua: J.declic })],
+    [...TENIR, A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.chargee || c.e.plaqueSur !== h, jusqua: J.soulager }),
       A('slip-out', { fait: (c) => c.e.plaqueSur !== h }),
       A('feed-reverse', { fait: (c) => haut(c, b) > c.train.geometrie.JOINT + 0.02, jusqua: J.meplats }),
-      A(versMeplats(b, 'slip-in'), { lent: (c) => ecartMeplats(c, b) !== 0, fait: (c) => c.e.plaqueSur === b, jusqua: (c) => (ecartMeplats(c, b) ? J.meplats : undefined) })],
-    [A('clamp-open', { fait: (c) => c.e.o >= 1 && c.e.pinceSur === null }),
+      SLIP_IN(b)],
+    [...TENIR, A('clamp-open', { fait: (c) => c.e.o >= 1 && c.e.pinceSur === null }),
       A('carousel-rotate-out', { bref: true, enCours: carrouselTourne, fait: (c) => !c.e.alveolePleine })],
     // bras sur l'axe de forage, à 2 mrad près comme le train (train.js, brasAxe) : arrêté plus tôt, la fourche se fermerait à vide
-    [A('arm-in', { fait: (c) => Math.abs(c.v('clamp')) < 2e-3 }),
+    [...TENIR, A('arm-in', { fait: (c) => Math.abs(c.v('clamp')) < 2e-3 }),
       A('clamp-close', { fait: (c) => (c.e.pinceSur === h && c.e.pince === 'serree') || c.e.pince === 'guide' }),
       A('clamp-open', { bref: true, fait: (c) => c.e.pinceSur === h && c.e.pince === 'guide' })],
-    [B('makeup-breakout', true, { fait: (c) => c.s.makeup || !c.e.chaine.includes(b) }),
+    [...TENIR, G_PINCES(h), B('makeup-breakout', true, { fait: (c) => c.s.makeup || !c.e.chaine.includes(b) }),
       A('breakout', { fait: (c) => !c.e.chaine.includes(b), jusqua: J.devisse })],
     [B('makeup-breakout', false, { fait: (c) => !c.s.makeup || c.e.stage === 1 }),
       A(versStage1(h, 'feed-reverse'), { lent: true, fait: (c) => c.e.stage === 1, jusqua: J.stage1 }),
       B('spline-piston', false),
       A(versStage1(h, 'clamp-close'), { lent: (c) => c.e.stage !== 1, fait: (c) => c.e.pince === 'serree', jusqua: (c) => (c.e.stage === 1 ? undefined : J.stage1) })],
     [B('makeup-breakout', true, { fait: (c) => c.s.makeup || !c.e.td }),
-      A('breakout', { fait: (c) => !c.e.td, jusqua: J.devisse }),
+      A('breakout', { piston: false, fait: (c) => !c.e.td, jusqua: J.devisse }),
       B('makeup-breakout', false),
       A('feed-reverse', { fait: (c) => c.e.stage === 2, jusqua: J.stage2 })],
-    [A('arm-out', { fait: (c) => c.e.bras > 0.999, jusqua: J.sorti }), A('clamp-open', { fait: (c) => c.rangees.includes(h) })],
+    [ALVEOLE_VIDE(h), A('arm-out', { fait: (c) => c.e.bras > 0.999, jusqua: J.sorti }), A('clamp-open', { fait: (c) => c.rangees.includes(h) })],
     [A('feed-forward', { fait: (c) => contact(c) || c.s.makeup, jusqua: J.contact }), B('makeup-breakout', true),
       A('makeup', { fait: (c) => c.e.td?.id === b && c.e.td.eng >= 1, jusqua: J.visse })],
   ];
@@ -234,6 +275,13 @@ const G_MANUEL = B('manual-drilling', true, { garde: true });
 const G_COLLIER = B('collar-air', true, { garde: true, fait: (c) => c.s.collar || c.s.air });
 const G_AIR = B('drill-air', true, { garde: true });
 const G_EAU = B('water', true, { garde: true });
+/** Roche fracturée (p. 241) : pas d'air de forage à fond pendant que le foret recule et que le trou se nettoie. */
+const G_AIR_REDUIT = B('collar-air', true, { garde: true, fait: (c) => !c.s.air,
+  note: e('Réduire l’air : à fond, il creuse la roche fracturée et tasse le bouchon (p. 241).', 'Reduce the air: at full capacity, it hollows out the fractured rock and packs the blockage (p. 241).') });
+/** Forage inversé enclenché par erreur (p. 148) : l'abaissement ne règle plus l'avance, mais le palan. */
+const G_INVERSE = B('reverse-drilling', false, { garde: true });
+/** Là où il ne reste qu'à attendre, aucun geste ne ramène à la pompe hydraulique arrêtée (resoudre). */
+const G_POMPE = B('hydraulic-pump', true, { garde: true });
 const fore = (c) => c.vu('fin-course');
 /** Drill Lock tenu jusqu'en fin de course : coupé avant, il se remet. */
 const G_LOCK = TP(AVANT, 'drill-lock', { garde: true, fait: (c) => c.s.lock || fore(c) });
@@ -246,12 +294,40 @@ const KLAXON_RECUL = { ...KLAXON_REPRISE, fait: (c) => c.klaxonDepuisArret || !(
 /** Après un arrêt d'urgence : bouton relâché et alarme réinitialisée avant d'arrêter la foreuse par ses boutons. */
 const SANS_ALARME = B('reset', undefined, { garde: true, fait: (c) => !c.s.estop && !c.s.alarmes.length });
 
-/** Charge sur le taillant et rotation sous Drill Lock (p. 233, étape 13 ; p. 183 et 184). */
-const REGLER_CHARGE = A((c) => (c.e.chargeReglee > REGLAGES.charge ? 'pulldown-decrease' : 'pulldown-increase'), { lent: true, bref: true, fait: chargeBonne, jusqua: J.charge });
+// Charge sur le taillant et rotation sous Drill Lock (p. 233, étape 13 ; p. 183 et 184).
+/** Vers la charge conseillée : rendre la retenue de trop, puis régler l'abaissement. */
+const versCharge = (c) => (c.e.chargeReglee > REGLAGES.charge ? 'pulldown-decrease' : c.s.holdback > 1 ? 'holdback-decrease' : 'pulldown-increase');
+const REGLER_CHARGE = A(versCharge, { lent: true, bref: true, fait: chargeBonne, jusqua: J.charge });
+/** Un peu de retenue (p. 234) une fois la charge atteinte : ajoutée à une charge déjà basse, elle en ferait trop perdre. */
+const versRetenue = (c) => (c.e.chargeReglee >= 0.97 * REGLAGES.charge && chargeBonne(c) ? 'holdback-increase' : versCharge(c));
+/** Charge déréglée en route : sans elle, l'avance ne descend plus ou le taillant ne mord pas (p. 233, étape 13). */
+const G_CHARGE = { ...REGLER_CHARGE, garde: true };
+/** Retenue poussée trop loin : elle compense l'abaissement et l'avance ne descend plus (p. 253). En rendre. */
+const G_RETENUE = A('holdback-decrease', { garde: true, lent: true, bref: true, jusqua: J.charge,
+  fait: (c) => !(c.s.holdback > 0) || c.e.chargeReglee >= REGLAGES.charge * (1 - REGLAGES.pres) });
 const REGLER_TOURS = A((c) => (c.e.rpmReglee > REGLAGES.rpm[1] ? 'rotation-decrease' : 'rotation-increase'), { lent: true, bref: true, fait: rotationBonne, jusqua: J.tours });
 
+// Mât sorti de l'aplomb (Dump) pendant qu'on le centre ou qu'on pose son pied : 90° d'abord
+const versAplomb = (c) => (c.v('tilt') > 0 ? 'dump-up' : 'dump-down');
+const G_DUMP = A(versAplomb, { garde: true, fait: (c) => Math.abs(c.v('tilt')) < JEU_DUMP, jusqua: J.dump });
 const G_SWING = A(versSwing, { garde: true, lent: true, fait: (c) => Math.abs(c.v('roll') - swingCible(c)) < JEU_FIN.swing, jusqua: J.swing });
 const G_GLISSE = A(versMarquage, { garde: true, lent: true, fait: (c) => Math.abs(c.ecartLateral?.() ?? 1) <= JEU_FIN.axe, jusqua: J.glisse });
+
+// stabilisateur relevé par erreur : le remettre au sol (à 3 cm près, comme pilote.js, pretAForer)
+const assezBas = (c, b) => c.v(b) <= 0.03;
+const STABS_SOL = [
+  ...parCote('front-outrigger-down', 'out', assezBas, { garde: true, jusqua: J.sol }),
+  A('rear-outrigger-down', { garde: true, fait: (c) => assezBas(c, 'jackL') && assezBas(c, 'jackR'), jusqua: J.sol }),
+];
+/** Mât qu'on dresse ou qu'on place : stabilisateurs au sol (p. 37), élindes rentrées (sorties, elles arrêtent sa descente). */
+const DRESSER = [...STABS_SOL, ...RENTREES];
+/** Machine calée pour forer (pilote.js, pretAForer) : un stabilisateur relevé, le mât penché ou son pied levé par erreur
+ *  avant de passer en DRILL, l'avance refuserait de descendre. */
+const CALEE = [
+  ...STABS_SOL,
+  A(versAplomb, { garde: true, fait: (c) => Math.abs(c.v('tilt')) <= 3 * DEG, jusqua: J.dump }),
+  A('feed-extend', { garde: true, fait: (c) => c.sol() <= 0.08, jusqua: J.sol }),
+];
 
 /** Pour chaque scénario, chaque étape : la suite de ses buts (vide : rien à commander, on attend). */
 export const GUIDES = {
@@ -286,53 +362,53 @@ export const GUIDES = {
     parCote('front-outrigger-down', 'out', enBas, { jusqua: J.sol }),
     [A('rear-outrigger-down', { jusqua: J.sol })],
     // le mât arrêté dans la fenêtre de 1,5° (scenarios.js, matVertical), puis la manette relâchée ; dépassé, on revient
-    [A((c) => (c.v('tilt') > 0 ? 'dump-up' : 'dump-down'), { fait: (c) => Math.abs(c.v('tilt')) < VISE_DUMP, jusqua: J.dump }), R('L'), R('R')],
+    [...DRESSER, G_TOIT, A(versAplomb, { fait: (c) => Math.abs(c.v('tilt')) < VISE_DUMP, jusqua: J.dump }), R('L'), R('R')],
     // sens qui mène roll vers l'angle demandé (def.swingCible ; pilote.js, AXE : Swing Clockwise fait baisser roll,
     // Counterclockwise le fait monter)
-    [A(versSwing, { lent: true, fait: (c) => Math.abs(c.v('roll') - swingCible(c)) < VISE_SWING, jusqua: J.swing }), R('L'), R('R')],
+    [...DRESSER, A(versSwing, { lent: true, fait: (c) => Math.abs(c.v('roll') - swingCible(c)) < VISE_SWING, jusqua: J.swing }), R('L'), R('R')],
     // glissement du mât vers le marquage (pilote.js, AXE : Mast Slide Left fait monter shift, qui déplace l'axe vers
     // +z dans le repère de la machine) ; ecartLateral : marquage − axe, en z (main.js)
-    // Swing ou centrage dérangé avant que les élindes soient calées : la bulle le fait reprendre (but de garde)
-    [G_SWING, A(versMarquage, { lent: true, fait: (c) => Math.abs(c.ecartLateral?.() ?? 1) <= 0.04, jusqua: J.glisse }), R('R')],
-    [G_SWING, G_GLISSE, A('feed-extend', { jusqua: J.sol })],
+    // aplomb, Swing ou centrage dérangé avant que les élindes soient calées : la bulle le fait reprendre (but de garde)
+    [...DRESSER, G_DUMP, G_SWING, A(versMarquage, { lent: true, fait: (c) => Math.abs(c.ecartLateral?.() ?? 1) <= 0.04, jusqua: J.glisse }), R('R')],
+    [...DRESSER, G_DUMP, G_SWING, G_GLISSE, A('feed-extend', { jusqua: J.sol })],
     parCote('lower-stinger-out', 'stingDn', appuye, { jusqua: J.sol }),
     parCote('upper-stinger-out', 'stingUp', appuye, { jusqua: J.toit }),
   ],
   preparer: [
-    [{ k: 'insp', texte: e('Ouvrir chaque point : repère orange « ? » ou ligne de la liste. Lire la fiche, puis choisir « En ordre » ou « À corriger avant de forer ».', 'Open each point: orange “?” marker or line of the list. Read the card, then choose “In order” or “Fix before drilling”.') }],
+    [{ k: 'insp', texte: e('Ouvrir chaque point : repère orange « ? » ou ligne de la liste. Lire la fiche, puis choisir « En ordre » ou « À corriger d’abord ».', 'Open each point: orange “?” marker or line of the list. Read the card, then choose “In order” or “Fix first”.') }],
     [UI('#insp-rendre', e('Rendre la liste : bouton « Rendre la liste » du panneau de la mission.', 'Hand in the list: “Hand in the checklist” button in the mission panel.'))],
   ],
   forer: [
     // Hole Configuration (p. 137) : champ Preset Depth (n° 1), puis la valeur, un pied par poussée
-    [C('hole'), A((c) => (c.s.champ < 1 ? 'scroll-right' : 'scroll-left'), { bref: true, fait: (c) => c.s.champ === 1 }),
+    [C('hole'), A((c) => (c.s.champ < 1 ? 'scroll-right' : 'scroll-left'), { garde: true, bref: true, fait: (c) => c.s.champ === 1 }),
       A((c) => (c.s.preset > (c.def?.presetCible ?? 0) ? 'decrease' : 'increase'), { bref: true, fait: (c) => c.s.preset === c.def?.presetCible, jusqua: J.preset })],
-    [M('drill')],
+    [...CALEE, M('drill')],
     [A('centralizer-in')],
     [B('manual-drilling', true)],
     [B('collar-air', true)],
     [G_MANUEL, G_COLLIER, B('water', true), A('water-flow-increase', { fait: (c) => c.s.debitEau >= REGLAGES.eau, jusqua: J.debit })],
     [G_MANUEL, A('pulldown-decrease', { fait: (c) => c.s.pulldown <= REGLAGES.faible, jusqua: J.faible }), R('L')],
-    [G_MANUEL, G_COLLIER, G_EAU, A('feed-forward', { lent: true, jusqua: J.roc })],
+    [...CALEE, G_MANUEL, G_COLLIER, G_EAU, G_RETENUE, A('feed-forward', { lent: true, jusqua: J.roc })],
     [B('reset-hole-depth', undefined, { fait: (c) => c.e.resetAuRoc })],
-    [G_MANUEL, G_COLLIER, G_EAU, A(AVANT, { lent: true, jusqua: J.collier })],
+    [G_MANUEL, G_COLLIER, G_EAU, G_RETENUE, A(AVANT, { lent: true, jusqua: J.collier })],
     [B('drill-air', true)],
     [TP(AVANT, 'drill-lock'), R('R')],
     // réglages sous Drill Lock (p. 233, étape 13) : la manette droite relâchée d'abord, elle y règle la rotation
-    [G_LOCK, R('R'), REGLER_CHARGE, R('L')],
-    [G_LOCK, R('L'), REGLER_TOURS, R('R')],
+    [G_INVERSE, G_LOCK, R('R'), REGLER_CHARGE, R('L')],
+    [G_INVERSE, G_LOCK, R('L'), REGLER_TOURS, R('R')],
     // Drill Lock relancé après un arrêt : la manette poussée pour l'activer a changé la rotation, elle est à régler de nouveau
-    [G_LOCK, R('R'), REGLER_CHARGE, R('L'), REGLER_TOURS, R('R')],
+    [G_INVERSE, G_LOCK, R('R'), REGLER_CHARGE, R('L'), REGLER_TOURS, R('R')],
     [G_RECUL, R('R'), B('drill-lock', false)],
     [A('feed-reverse', { lent: true, bref: true, jusqua: J.meplats })],
     // p. 200 : rotation arrêtée, air encore ouvert, taillant décollé du fond (le trou se rince) ; air coupé en route
     // (console éteinte, arrêt d'urgence) : la bulle le fait remettre
-    [{ ...G_AIR, fait: (c) => c.s.air || c.s.collar }, R('R'), A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.surFond, jusqua: J.rincer })],
+    [G_POMPE, { ...G_AIR, fait: (c) => c.s.air || c.s.collar }, R('R'), A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.surFond, jusqua: J.rincer })],
     [B('water', false), B('drill-air', false), B('collar-air', false)],
   ],
   ajouter: [
-    [A('slip-in')],
+    [SLIP_IN(0)],
     [B('manual-drilling', false), B('makeup-breakout', true)],
-    [A('breakout', { jusqua: J.devisse })],
+    [A('breakout', { piston: false, jusqua: J.devisse })],
     [B('makeup-breakout', false), A('feed-reverse', { jusqua: J.stage2 })],
     [A('clamp-close', { fait: (c) => c.e.pince === 'serree' }), A('arm-in', { jusqua: J.axe })],
     [B('makeup-breakout', false), A('feed-forward', { fait: (c) => contact(c) || c.s.makeup, jusqua: J.contact }),
@@ -343,13 +419,16 @@ export const GUIDES = {
     // pinces refermées à vide au carrousel (alvéole vide) : les rouvrir avant de tourner le carrousel ; une tige déjà
     // prise (n'importe laquelle) termine l'étape
     [B('makeup-breakout', false), A('clamp-open', { fait: (c) => c.e.o >= 1 || (c.e.bras > 0.99 && (c.e.pinceSur > 1 || c.e.o >= 0.45)) }), A('arm-out', { fait: (c) => c.e.bras > 0.999, jusqua: J.sorti }),
-      A('carousel-rotate-in', { bref: true, enCours: carrouselTourne, fait: (c) => c.e.pinceSur > 1 || c.e.alveolePleine }), A('clamp-close')],
+      A('carousel-rotate-in', { bref: true, enCours: carrouselTourne, fait: (c) => c.e.pinceSur > 1 || (c.e.carIndexe && c.e.alveolePleine) }), A('clamp-close')],
     [B('manual-drilling', true), A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.chargee, jusqua: J.soulager }), A('slip-out')],
-    // retenue poussée trop loin, la charge descend sous celle conseillée : on en rend un peu
-    [G_MANUEL, A((c) => (c.s.holdback > 0 && c.e.chargeReglee < REGLAGES.charge ? 'holdback-decrease' : 'holdback-increase'), { lent: true, bref: true, fait: (c) => c.s.holdback > 0 && chargeBonne(c), jusqua: J.retenue }), R('L')],
-    [G_MANUEL, G_AIR, G_EAU, A(AVANT, { lent: true, jusqua: J.contact })],
-    [G_LOCK, R('R')],
+    // charge sortie de celle conseillée (retenue poussée trop loin, abaissement touché) : on la reprend d'abord
+    [G_MANUEL, A(versRetenue, { lent: true, bref: true, fait: (c) => c.s.holdback > 0 && chargeBonne(c), jusqua: (c) => (versRetenue(c) === 'holdback-increase' ? J.retenue : J.charge) }), R('L')],
+    [G_MANUEL, G_AIR, G_EAU, G_CHARGE, A(AVANT, { lent: true, jusqua: J.contact })],
+    [G_INVERSE, G_LOCK, G_CHARGE, R('R')],
     [G_RECUL, R('R'), B('drill-lock', false)],
+    // angles relus après la première tige (p. 242, étape 5) : la touche Mode seulement, le mât ne bouge pas
+    [{ ...M('setup'), garde: true, note: e('Première tige forée : relire les angles du mât, qui s’affichent en mode SETUP (p. 242).', 'First rod drilled: read the mast angles again; they show in SETUP mode (p. 242).') }],
+    [{ ...M('drill'), garde: true, note: e('Lire Dump et Swing à l’écran. S’ils avaient changé : remonter le train et relever l’avance, puis réaligner (p. 238). Inchangés : continuer.', 'Read Dump and Swing on the screen. Had they changed: pull the string and lift the feed, then realign (p. 238). Unchanged: carry on.') }],
   ],
   remonter: [
     [M('drill'), B('water', false), B('drill-air', false), B('collar-air', false)],
@@ -372,21 +451,23 @@ export const GUIDES = {
     [B('horn', undefined, { fait: (c) => c.klaxon && (c.quand?.get('klaxon') ?? 0) > (c.zoneLibre || 0) })],
     [...DEPLACEMENT, KLAXON_RECUL, B('tram-enable', true), A('tram-reverse', { garde: true, fait: trouDegage, jusqua: J.degage }), R('R')],
     [R('R'), B('tram-enable', false)],
-    [...parCote('front-outrigger-down', 'out', enBas, { jusqua: J.sol }), A('rear-outrigger-down', { fait: (c) => STABS.every((b) => enBas(c, b)), jusqua: J.sol })],
+    // frein de stationnement (p. 177, étape 3) : un bouton de la cabine, rappelé avant les stabilisateurs (étape 4)
+    [...parCote('front-outrigger-down', 'out', enBas, { garde: true, jusqua: J.sol, note: e('Sur la machine, le frein de stationnement se serre d’abord (p. 177, étape 3).', 'On the rig, the parking brake is applied first (p. 177, step 3).') }), A('rear-outrigger-down', { fait: (c) => STABS.every((b) => enBas(c, b)), jusqua: J.sol })],
     [SANS_ALARME, B('compressor', false)],
     [SANS_ALARME, B('compressor', false), B('hydraulic-pump', false)],
     [P(false)],
   ],
   // trou qui se bloque (p. 241). La bulle laisse d'abord l'apprenant voir les signes : elle ne montre Drill Lock qu'au bout
-  // de quelques secondes (bouchon à 30 %, train.js). Reculer et nettoyer avec ou sans air : rien d'imposé.
+  // de quelques secondes (bouchon à 30 %, train.js). Reculer et nettoyer à l'air de collier ; air déjà coupé : c'est permis.
   blocage: [
-    [TP(AVANT, 'drill-lock', { garde: true, fait: (c) => c.s.lock || c.vu('blocage') }),
+    [G_INVERSE, TP(AVANT, 'drill-lock', { garde: true, fait: (c) => c.s.lock || c.vu('blocage') }),
       B('drill-lock', false, { garde: true, fait: (c) => !c.s.lock || !(c.e.bouchon > 0.3),
-        note: e('Les débris diminuent et la pression de rotation monte : le trou se bloque (p. 240, 241).', 'The cuttings decrease and the rotation pressure rises: the hole is blocking up (p. 240, 241).') })],
-    [A(['rotation-forward', 'feed-reverse'], { lent: true, jusqua: J.decolle })],
-    [A('rotation-forward', { jusqua: J.nettoie })],
-    [G_MANUEL, G_AIR, G_EAU, A(AVANT, { lent: true, jusqua: J.contact })],
-    [TP(AVANT, 'drill-lock', { garde: true }), R('R')],
+        note: e('Les débris diminuent et la pression de rotation monte : le trou se bloque (p. 240, 241).', 'The cuttings decrease and the rotation pressure rises: the hole is blocking up (p. 240, 241).') }), G_CHARGE],
+    [G_AIR_REDUIT],
+    [G_AIR_REDUIT, A(['rotation-forward', 'feed-reverse'], { lent: true, jusqua: J.decolle })],
+    [G_AIR_REDUIT, A('rotation-forward', { jusqua: J.nettoie })],
+    [G_MANUEL, B('collar-air', true, { garde: true, note: e('Former d’abord un collet, à l’air de collier et à l’eau (p. 241).', 'Form a collar first, with collar air and water (p. 241).') }), G_EAU, G_CHARGE, A(AVANT, { lent: true, jusqua: J.collet })],
+    [G_INVERSE, TP(AVANT, 'drill-lock', { garde: true }), G_CHARGE, R('R')],
   ],
   alarme: [
     [],
@@ -396,7 +477,7 @@ export const GUIDES = {
     // avant qu'on touche à la foreuse (p. 47 à 50) : l'eau avant l'air (p. 204, étape 3), puis les deux moteurs, le verrou, la purge
     [B('water', false), B('drill-air', false), B('collar-air', false), B('compressor', false), B('hydraulic-pump', false)],
     [TRAVAIL('cadenas', 'Tout est arrêté : faire verrouiller les panneaux haute tension et les batteries, pour que rien ne démarre pendant le travail (p. 48 à 50).', 'Everything is stopped: have the high-voltage panels and the batteries locked, so that nothing starts during the work (p. 48 to 50).', { fait: (c) => c.panne.cadenas }),
-      TRAVAIL('purger', 'Circuit d’air ou d’huile : faire relâcher la pression avant qu’on ouvre un raccord (p. 48).', 'Air or oil circuit: have the pressure released before anyone opens a fitting (p. 48).', { fait: (c) => c.panne.purge })],
+      UI('#m-purger', (c) => PURGER[c.panne.def?.circuit === 'air' ? 'air' : 'huile'].texte, { fait: (c) => c.panne.purge })],
     [TRAVAIL('corriger', 'La foreuse est isolée : le travail peut commencer.', 'The rig is isolated: the work can start.')],
     [TRAVAIL('retirer', 'Le verrou se retire quand le travail de tous est terminé (p. 49, étape 4).', 'The lock comes off when everyone’s work is done (p. 49, step 4).')],
     [B('reset', undefined, { fait: (c) => !c.s.alarmes.length })],
@@ -413,10 +494,24 @@ export const GUIDES = {
     [B('hydraulic-pump', true), B('compressor', true)],
     [UI('#m-signaler', e('Signaler le quasi-accident au superviseur : bouton « Signaler le quasi-accident » du panneau de la mission (p. 32).', 'Report the near miss to the supervisor: “Report the near miss” button in the mission panel (p. 32).'))],
   ],
+  // Incendie (feu.js). Le départ du feu et sa reprise sont à voir sur la foreuse : ces deux gestes ne sont montrés que sur
+  // demande (« ? »). Aucun but n'y fait relâcher l'arrêt d'urgence ni rallumer la console, avant (direct) ou après ;
+  // relâché, la bulle le fait enfoncer de nouveau (FEU_ARRET, but de garde).
+  feu: [
+    [B('hydraulic-pump', true, { garde: true, fait: (c) => c.feu.parti || c.s.pompe }),
+      ES(true, { direct: true, discret: true, note: e('Dès qu’un feu se voit sur la foreuse (p. 51, étapes 1 et 2).', 'As soon as a fire can be seen on the rig (p. 51, steps 1 and 2).') })],
+    [ES(true, { direct: true, note: e('La foreuse en marche peut alimenter le feu (p. 51, étape 2).', 'A running rig can feed the fire (p. 51, step 2).') })],
+    [FEU_ARRET, UI('#m-feu-distance', e('L’extincteur est sur la foreuse, à côté des flammes : y monter est trop risqué (p. 51, étape 6). Panneau de la mission : « Rester à distance ».', 'The extinguisher is on the rig, next to the flames: climbing up there is too risky (p. 51, step 6). Mission panel: “Stay at a distance”.'))],
+    [FEU_ARRET, EXT(false, { fait: (c) => !!c.s.ext?.ouvert }), EXT(true, { fait: (c) => c.feu.actif })],
+    [FEU_ARRET, UI('#m-feu-galerie', e('La décharge vient dans 10 secondes : s’éloigner tout de suite, l’issue derrière soi (p. 54). Panneau de la mission : « Par la galerie libre ».', 'The discharge comes in 10 seconds: move away at once, with the way out behind you (p. 54). Mission panel: “Through the clear drift”.'))],
+    [FEU_ARRET, UI('#m-feu-prendre', e('Les flammes sont éteintes : prendre l’extincteur portatif, le feu peut reprendre (p. 51, étape 5). Panneau de la mission : « Aller le prendre ».', 'The flames are out: take the portable extinguisher, the fire can start again (p. 51, step 5). Mission panel: “Go and get it”.'), { enCours: (c) => !c.feu.eteint })],
+    [FEU_ARRET, UI('#m-feu-viser', e('Dès que le feu reprend : « Viser la base des flammes », dans le panneau de la mission. On vise à 4 m (p. 53).', 'As soon as the fire starts again: “Aim at the base of the flames”, in the mission panel. Aim from 4 m (p. 53).'), { discret: true, enCours: (c) => !!c.feu.jet })],
+    [FEU_ARRET, UI('#m-feu-signaler', e('Arrêt d’urgence toujours enfoncé, signaler l’incendie : « Signaler l’incendie au superviseur », dans le panneau de la mission (p. 76).', 'With the emergency stop still pressed, report the fire: “Report the fire to the supervisor”, in the mission panel (p. 76).'))],
+  ],
 };
 
 /** Constructeurs de buts et textes « jusqu'à… », pour la table d'un autre modèle (DU311-T : t/guides-t.js). */
-export const BUTS = { B, A, TP, M, C, R, P, ES, UI, J };
+export const BUTS = { B, A, TP, M, C, R, P, ES, UI, EXT, J, ZONE, KLAXON_REPRISE };
 
 // ------------------------------------------------------------------ résolution du geste
 
@@ -449,6 +544,8 @@ function resoudre(G, c, prof = 0) {
   const s = c.s, eris = c.eris;
   if (prof > 6) return null;
   if (G.k === 'insp' || G.k === 'ui') return { ...G, texte: selon(G.texte, c) };
+  if (G.k === 'ext') return { k: 'ext', tenir: G.tenir };
+  if (G.k === 'estop' && G.direct) return s.estop === G.on ? null : { k: 'estop', on: G.on, note: G.garde ? null : G.note, attendre: false, discret: !!G.discret }; // (but de garde : sa note passe devant)
   if (G.k === 'power' && G.on === false) return s.power ? { k: 'power', on: false } : null;
   if (G.k === 'power') return s.power ? null : { k: 'power' };
   if (!s.power) return { k: 'power' };
@@ -470,6 +567,12 @@ function resoudre(G, c, prof = 0) {
   if (G.k === 'tp' && G.id === 'drill-lock' && !s.lock) {
     const manque = !s.manual && !s.accrafeed ? 'manual-drilling' : !s.air ? 'drill-air' : !s.eau ? 'water' : null;
     if (manque) return resoudre(B(manque, true), c, prof + 1);
+  }
+  // piston cannelé : son bouton n'est plus à l'écran en forage manuel ni en Accrafeed (eris.js, fonctions) ; les couper pour
+  // l'atteindre, et le désengager avant de passer en forage manuel (jamais de rotation vers l'avant avec lui, p. 203)
+  if (G.k === 'btn' && G.on !== undefined && !!eris.actif(G.id) !== G.on) {
+    if (G.id === 'spline-piston' && (s.manual || s.accrafeed)) return resoudre(B(s.accrafeed ? 'accrafeed' : 'manual-drilling', false), c, prof + 1);
+    if (G.id === 'manual-drilling' && G.on && s.spline) return resoudre(B('spline-piston', false), c, prof + 1);
   }
   const cle = G.k === 'mode' ? G.m : G.k === 'couche' ? G.c : G.k === 'btn' ? G.id : ids[0];
   const ou = G.k === 'mode' ? { m: G.m } : OU[cle] || {};
@@ -496,6 +599,12 @@ function resoudre(G, c, prof = 0) {
     const mk = ids.some((i) => i === 'makeup' || i === 'breakout');
     const av = ids.some((i) => R_AVANT.has(i));
     if (av && s.lock && G.k === 'axe') return resoudre(B('drill-lock', false), c, prof + 1);
+    // forage inversé enclenché par erreur : la tête peut ne plus monter, et l'avance n'est plus réglée (p. 148, 254) ; la
+    // charge reste au maximum quoi qu'on fasse de l'abaissement : le couper aussi avant de la régler
+    if ((av || ids.some((i) => /^(pulldown|holdback)-/.test(i))) && s.reverse && s.manual) return resoudre(B('reverse-drilling', false), c, prof + 1);
+    // piston cannelé : désengagé pour tourner vers l'avant (p. 203), sinon l'état que demande le but
+    const piston = ids.some((i) => i === 'makeup' || i === 'rotation-forward') ? false : G.piston;
+    if (piston !== undefined && !!s.spline !== piston) return resoudre(B('spline-piston', piston), c, prof + 1);
     // Makeup et Breakout ne prennent la manette que Drill Lock, Accrafeed et Manual Drilling coupés (eris.js, axes)
     const tient = mk && (s.lock ? 'drill-lock' : s.accrafeed ? 'accrafeed' : s.manual ? 'manual-drilling' : null);
     if (tient) return resoudre(B(tient, false), c, prof + 1);
@@ -540,7 +649,8 @@ function sens(x, y) {
   return v || h;
 }
 
-/** Texte de la bulle : { html, cle (touches du clavier) }. tactile : au doigt. */
+/** Texte de la bulle : { html, cle (touches du clavier), lire (la part qui dit le geste, sans la façon de poser le doigt) }.
+ *  tactile : au doigt. */
 function texte(g, tactile) {
   const F = !en();
   const clic = tactile ? e('toucher', 'tap') : e('cliquer', 'click');
@@ -554,6 +664,9 @@ function texte(g, tactile) {
       if (g.attendre) return { html: F ? 'Garder l’<b>arrêt d’urgence</b> enfoncé tant que la personne est dans la zone. Zone dégagée : le relâcher.' : 'Keep the <b>emergency stop</b> pressed while the person is in the zone. Zone clear: release it.', cle: '' };
       // relâcher : geste tenu 1 s (console.js), comme on tourne ou tire le bouton sur la machine (p. 46)
       return { html: F ? `Relâcher l’<b>arrêt d’urgence</b> : ${tactile ? 'tenir' : 'tenir enfoncé'} le bouton rouge 1 s (sur la machine, on le tourne ou on le tire).` : `Release the <b>emergency stop</b>: ${tactile ? 'hold' : 'hold down'} the red button 1 s (on the rig, it is turned or pulled).`, cle: F ? 'Espace 1 s' : 'Space 1 s' };
+    case 'ext':
+      return g.tenir ? { html: F ? 'Couvercle ouvert : tenir l’<b>interrupteur du système extincteur</b> enfoncé <b>5 secondes</b>, jusqu’à ce que sa barre soit pleine.' : 'Cover open: hold the <b>fire suppression switch</b> down for <b>5 seconds</b>, until its bar is full.', cle: F ? 'F, tenue 5 s' : 'F, held 5 s' }
+        : { html: F ? `Système extincteur : ${L(clic)} son <b>couvercle rouge</b>, sous l’arrêt d’urgence, pour le soulever.` : `Fire suppression system: ${L(clic)} its <b>red cover</b>, under the emergency stop, to lift it.`, cle: 'F' };
     case 'mode': {
       const vers = g.dir > 0 ? e('droite', 'right') : e('gauche', 'left');
       const fois = g.n > 1 ? (F ? ` ${g.n} fois (revenir au centre entre deux)` : ` ${g.n} times (back to the centre in between)`) : '';
@@ -588,8 +701,9 @@ function texte(g, tactile) {
       const ou = tactile ? (g.tram ? (F ? 'Garder un doigt sur Tram Enable et poser l’autre sur le point orange.' : 'Keep one finger on Tram Enable and put the other on the orange dot.')
         : (F ? 'Poser le doigt sur le point orange et le garder.' : 'Put your finger on the orange dot and keep it there.'))
         : (F ? 'Appuyer sur le point orange et tenir le bouton de la souris.' : 'Press on the orange dot and hold the mouse button.');
-      return { html: F ? `Manette ${L(cote(g.side))}${mach} ${L(sens(g.x, g.y))}${course} : ${noms}${bref}${jq}. ${ou}`
-        : `${L(cote(g.side)).replace(/^./, (x) => x.toUpperCase())} joystick${mach} ${L(sens(g.x, g.y))}${course}: ${noms}${bref}${jq}. ${ou}`, cle: touchesManette(g.side, g.x, g.y) };
+      const lire = F ? `Manette ${L(cote(g.side))}${mach} ${L(sens(g.x, g.y))}${course} : ${noms}${bref}${jq}.`
+        : `${L(cote(g.side)).replace(/^./, (x) => x.toUpperCase())} joystick${mach} ${L(sens(g.x, g.y))}${course}: ${noms}${bref}${jq}.`;
+      return { html: `${lire} ${ou}`, lire, cle: touchesManette(g.side, g.x, g.y) };
     }
     case 'tp':
       return { html: F ? `Tenir la manette droite ${L(sens(g.x, g.y))} pour ${g.ids.map(nom).join(' + ')} et, pendant ce temps, appuyer sur ${nom(g.id)}. ${tactile ? 'Un doigt sur la manette, un autre sur le bouton.' : 'À la souris : tenir les flèches du clavier et cliquer le bouton.'} Puis relâcher la manette : l’avance devient automatique.`
@@ -610,6 +724,9 @@ function texte(g, tactile) {
     default: return { html: '', cle: '' };
   }
 }
+
+/** Mots à lire d'un texte (balises et signes seuls ôtés). */
+const compterMots = (html) => html.replace(/<[^>]*>/g, ' ').split(/\s+/).filter((x) => /[\p{L}\p{N}]/u.test(x)).length;
 
 // ------------------------------------------------------------------ schémas (SVG de la bulle)
 
@@ -638,6 +755,10 @@ function schema(g, tactile) {
       return '<svg viewBox="0 0 120 84" aria-hidden="true"><rect class="gd-s-b on gd-s-tape" x="26" y="30" width="68" height="26" rx="6"/><circle cx="42" cy="43" r="6" class="gd-s-vert"/><text x="70" y="47" class="gd-s-t">ON/OFF</text></svg>';
     case 'estop':
       return `<svg viewBox="0 0 120 84" aria-hidden="true"><circle cx="60" cy="44" r="32" fill="#e6b800"/><circle cx="60" cy="44" r="24" class="gd-s-rouge${g.attendre ? '' : ' gd-s-tape'}"/>${g.on ? '<path class="gd-s-fl" d="M60 2 L60 14" marker-end="url(#gd-p2)"/>' : '<path class="gd-s-fl" d="M86 30 A30 30 0 0 1 86 58" marker-end="url(#gd-p2)"/>'}<defs><marker id="gd-p2" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffb46b"/></marker></defs></svg>`;
+    case 'ext':
+      return `<svg viewBox="0 0 120 84" aria-hidden="true"><rect x="22" y="${g.tenir ? 34 : 24}" width="76" height="40" rx="7" fill="#23282e" stroke="#e6b800" stroke-width="3"/>${g.tenir
+        ? `<path d="M30 34 L36 12 L84 12 L90 34 z" fill="#a3160c" stroke="#7d0f07"/><rect class="gd-s-rouge gd-s-tape" x="46" y="42" width="28" height="24" rx="5"/><text x="110" y="58" class="gd-s-t">5 s</text>`
+        : '<rect class="gd-s-rouge gd-s-tape" x="30" y="31" width="60" height="26" rx="5"/><path class="gd-s-fl" d="M60 40 L60 10" marker-end="url(#gd-p4)"/>'}<defs><marker id="gd-p4" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffb46b"/></marker></defs></svg>`;
     case 'mode': {
       // touche Mode (verrouillée à la souris) + manette gauche vers le côté du mode voulu
       const k = `<rect class="gd-s-b on${g.tenue ? '' : ' gd-s-tape'}" x="2" y="30" width="34" height="22" rx="4"/><text x="19" y="44.5" class="gd-s-t">MODE${tactile ? '' : ' 🔒'}</text>`;
@@ -670,6 +791,7 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
   let actif = true;
   // la démonstration (demonstration.js) joue : bulle toujours affichée, sans « Montre-moi » ni « ✕ »
   let demoActif = false;
+  let aJouer = false;   // geste calculé pour être exécuté (evaluer : démonstration, bancs), pas pour être montré
   try { actif = localStorage.getItem(CLE) !== 'off'; } catch (err) { /* stockage refusé : bulles affichées */ }
   let tactile = !!window.matchMedia?.('(pointer: coarse)').matches;
   // téléphone, debout ou couché : mêmes seuils que sim.css et mise-en-page.js
@@ -703,6 +825,8 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     const g = prochain(), avis = partie()?.etape === 0 && def()?.avis;
     return g && avis && !g.avant ? { ...g, avant: avis } : g;
   }
+  /** But atteint ; un but { demo: true } n'existe que pour la démonstration, jamais dans la bulle de l'apprenant. */
+  const atteint = (G) => (!!G.demo && !aJouer && !demoActif) || fait(G, ctx);
   function prochain() {
     const P = partie(), D = def();
     if (!P || !D || P.fini) return null;
@@ -712,14 +836,14 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     if (cle !== cleEtape) { cleEtape = cle; ptr = 0; force = false; }
     const buts = etapes[P.etape] || [];
     // but de garde non atteint (klaxon avant une reprise) : il passe avant la suite de la séquence
-    const garde = buts.find((G) => G.garde && !fait(G, ctx));
+    const garde = buts.find((G) => G.garde && !atteint(G));
     if (garde) { const g = resoudre(garde, ctx); return g && garde.note ? { ...g, avant: garde.note } : g; }
     for (let relu = false; ;) {
-      while (ptr < buts.length && fait(buts[ptr], ctx)) ptr++;
+      while (ptr < buts.length && atteint(buts[ptr])) ptr++;
       if (ptr >= buts.length) {
         // suite épuisée sans que l'étape soit faite : un but atteint ne l'est plus (mât poussé trop loin, commande
         // coupée) ; on y revient une fois, sinon il n'y a qu'à attendre la machine
-        ptr = relu ? -1 : buts.findIndex((G) => !fait(G, ctx));
+        ptr = relu ? -1 : buts.findIndex((G) => !atteint(G));
         relu = true;
         if (ptr < 0) { ptr = buts.length; return null; }
       }
@@ -735,7 +859,8 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
   /** Conteneurs qui défilent autour de el (overflow auto ou scroll), du plus proche au plus lointain. */
   const defilants = (el) => {
     const out = [];
-    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    for (let p = el.parentElement; p && p !== document.body; el = p, p = p.parentElement) {
+      if (getComputedStyle(el).position === 'fixed') break; // posé sur la page : rien ne le rogne
       const s = getComputedStyle(p);
       if (/auto|scroll/.test(s.overflowY + s.overflowX)) out.push(p);
     }
@@ -785,6 +910,7 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     switch (g.k) {
       case 'power': out.els = [q('#ce-power')]; break;
       case 'estop': out.els = [q('#ce-estop')]; break;
+      case 'ext': out.els = [q('#ce-feu')]; break;
       case 'mode': out.els = g.tenue ? [pad('L'), bouton('L', 'C')] : [bouton('L', 'C'), pad('L')]; if (g.tenue) out.pad = { side: 'L', x: g.dir, y: 0 }; break;
       case 'modeOff': out.els = [bouton('L', 'C')]; break;
       case 'btn': out.els = [bouton(g.side, g.pos), liste(g.side, g.id)]; break;
@@ -826,7 +952,7 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     return { cx, cy, rp, px: cx + Math.sign(x) * k * rr, py: cy - Math.sign(y) * k * rr };
   };
   function placerPoint(p) {
-    const { cx, cy, px, py, rp } = centrePad(p.side, p.x, p.y, p.lent);
+    const c0 = centrePad(p.side, p.x, p.y, p.lent), { cx, cy, px, py, rp } = c0;
     const x0 = Math.min(cx, px) - 12, y0 = Math.min(cy, py) - 12, w = Math.abs(px - cx) + 24, h = Math.abs(py - cy) + 24;
     Object.assign(point.style, { left: `${x0}px`, top: `${y0}px`, width: `${w}px`, height: `${h}px` });
     const svg = point.firstChild;
@@ -835,6 +961,60 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     l.setAttribute('x1', cx - x0); l.setAttribute('y1', cy - y0); l.setAttribute('x2', px - x0); l.setAttribute('y2', py - y0);
     c.setAttribute('cx', px - x0); c.setAttribute('cy', py - y0); c.setAttribute('r', rp.toFixed(1));
     point.hidden = false;
+    rangerNoms(c0);
+  }
+  // Le nom de chaque sens est écrit sur la manette, là où le point se pose. Le point donne la course à faire : ramené vers
+  // le centre, il ferait aller la machine moins vite. C'est donc le nom qui se range à côté de lui, au plus court, tant
+  // que le point est affiché, sans toucher un autre nom, un bouton, le message ni le bord de l'écran.
+  const decales = new Map(); // nom de fonction (.ce-ax) → [dx, dy, lignes d'origine s'il est passé sur deux lignes]
+  let cleNoms = '';
+  function decaler(n, dx, dy, L0) {
+    if (dx || dy || L0) decales.set(n, [dx, dy, L0]); else decales.delete(n);
+    if (!L0) n.style.whiteSpace = n.style.width = n.style.textAlign = '';
+    // même centrage que la feuille de style (.ce-u et .ce-d en largeur, .ce-l et .ce-r en hauteur)
+    n.style.transform = !dx && !dy ? '' : n.matches('.ce-u, .ce-d') ? `translate(calc(-50% + ${dx}px), ${dy}px)` : `translate(${dx}px, calc(-50% + ${dy}px))`;
+  }
+  function remettreNoms() { for (const n of [...decales.keys()]) decaler(n, 0, 0); cleNoms = ''; }
+  function rangerNoms({ cx, cy, px, py, rp }) {
+    const W = window.innerWidth, H = window.innerHeight, boite = (r, k, dx = 0, dy = 0) => ({ l: r.left - k - dx, t: r.top - k - dy, r: r.right + k - dx, b: r.bottom + k - dy });
+    const autour = (x, y, k) => ({ l: x - k, t: y - k, r: x + k, b: y + k });
+    const aire = (A, Z) => Math.max(0, Math.min(A.r, Z.r) - Math.max(A.l, Z.l)) * Math.max(0, Math.min(A.b, Z.b) - Math.max(A.t, Z.t));
+    // lignes de texte de chaque nom, à sa place d'origine
+    const lignes = (n) => { const g = document.createRange(), [dx = 0, dy = 0] = decales.get(n) || []; g.selectNodeContents(n); return [...g.getClientRects()].map((r) => boite(r, 0, dx, dy)); };
+    const noms = [...document.querySelectorAll('#console .ce-ax')].filter((n) => n.textContent.trim() && n.getClientRects().length).map((n) => ({ n, L: decales.get(n)?.[2] || lignes(n) }));
+    const fixes = [...document.querySelectorAll('#console .ce-b, #ce-msg, #ce-etat, #etat > span, #ce-estop, #ce-feu, #ce-power, #ce-ecran-boite')].filter((el) => el.getClientRects().length).map((el) => boite(el.getBoundingClientRect(), 1));
+    const plat = (A) => `${Math.round(A.l)},${Math.round(A.t)},${Math.round(A.r)},${Math.round(A.b)}`;
+    const cle = [W, H, cx, cy, px, py, ...noms.flatMap((x) => [x.n.textContent, ...x.L.map(plat)]), '|', ...fixes.map(plat)].join(';');
+    if (cle === cleNoms) return;
+    const replies = [...decales.values()].some((x) => x[2]);
+    remettreNoms(); cleNoms = cle;
+    if (replies) for (const x of noms) x.L = lignes(x.n);
+    // le rond (trait compris) et 2 px d'air ; les tirets, du centre au rond ; les bords de l'écran
+    const rond = autour(px, py, rp + 3), tirets = Array.from({ length: 9 }, (_, i) => autour(cx + (px - cx) * i / 9, cy + (py - cy) * i / 9, 3));
+    fixes.push({ l: -1e4, t: -1e4, r: 2, b: 1e4 }, { l: W - 2, t: -1e4, r: 1e4, b: 1e4 }, { l: -1e4, t: H - 2, r: 1e4, b: 1e4 });
+    for (const x of noms.filter(({ L }) => L.some((A) => aire(A, rond) > 0))) {
+      const gene = [[rond, 1e3], ...tirets.map((A) => [A, 20]), ...fixes.map((A) => [A, 300]), ...noms.filter((y) => y !== x).flatMap((y) => { const [dx, dy] = decales.get(y.n) || [0, 0]; return y.L.map((A) => [{ l: A.l + dx - 2, t: A.t + dy, r: A.r + dx + 2, b: A.b + dy }, 300]); })];
+      const chercher = (L) => {
+        const DX = Math.ceil(Math.max(...L.map((A) => A.r - A.l)) + 2 * rp + 8), DY = Math.ceil(L.reduce((h, A) => h + A.b - A.t, 0) + 2 * rp + 8);
+        let mieux = { c: Infinity, dx: 0, dy: 0 };
+        for (let dy = -DY; dy <= DY; dy++) for (let dx = -DX; dx <= DX; dx += 2) {
+          let c = Math.abs(dx) + 1.5 * Math.abs(dy);
+          for (const A of L) for (const [Z, w] of gene) { if (c >= mieux.c) break; c += w * aire({ l: A.l + dx, t: A.t + dy, r: A.r + dx, b: A.b + dy }, Z); }
+          if (c < mieux.c) mieux = { c, dx, dy };
+        }
+        return mieux;
+      };
+      const m = chercher(x.L);
+      decaler(x.n, m.dx, m.dy);
+      // nom long écrit d'un trait au-dessus ou au-dessous, sans place libre (français, téléphone couché) : sur deux lignes
+      if (m.c > Math.abs(m.dx) + 1.5 * Math.abs(m.dy) + 1 && x.L.length === 1 && x.n.matches('.ce-u, .ce-d')) {
+        const L0 = x.L;
+        decaler(x.n, 0, 0);
+        Object.assign(x.n.style, { whiteSpace: 'normal', width: `${Math.ceil((L0[0].r - L0[0].l) / 2 + 12)}px`, textAlign: 'center' });
+        const L = lignes(x.n), m2 = chercher(L);
+        if (m2.c < m.c) { x.L = L; decaler(x.n, m2.dx, m2.dy, L0); } else decaler(x.n, m.dx, m.dy);
+      }
+    }
   }
   /** Zones que la bulle évite pour le geste g : [boîte, poids par pixel]. Les valeurs à surveiller (bandeau d'état, mât) pèsent
    *  plus lourd pendant un geste de manette. */
@@ -954,7 +1134,7 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
 
   function cacher() {
     anneaux.forEach((a) => { a.hidden = true; });
-    point.hidden = true; bulle.hidden = true;
+    point.hidden = true; bulle.hidden = true; remettreNoms();
   }
 
   // ---------------------------------------------------------------- contenu de la bulle
@@ -1103,7 +1283,7 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
       a.classList.toggle('second', i > 0);
       a.classList.toggle('calme', !!gg.attendre);
     });
-    if (cs.pad && visible(pad(cs.pad.side))) placerPoint(cs.pad); else point.hidden = true;
+    if (cs.pad && visible(pad(cs.pad.side))) placerPoint(cs.pad); else { point.hidden = true; remettreNoms(); }
     if (!montrerBulle) { bulle.hidden = true; return; }
     remplir(gg, P, D);
     if (P) P.aide = true; // bilan et « Derniers essais » : essai fait avec l'aide
@@ -1127,8 +1307,13 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     // Pour la démonstration (demonstration.js) :
     /** Elle prend (on) ou rend les commandes : pendant qu'elle joue, la bulle de chaque geste reste affichée. */
     demo: (on) => { demoActif = !!on; dernierHtml = ''; },
+    /** Mots à lire dans la bulle du geste g (démonstration). L'avertissement du scénario n'y compte pas : il reste
+     *  affiché pendant toute la première étape. */
+    mots: (g) => { const x = texte(g, tactile); return compterMots(`${g.avant && g.avant !== def()?.avis ? t(g.avant) : ''} ${x.lire ?? x.html}`); },
     /** Recalcule le geste en cours sans rien redessiner (entre deux images). */
-    evaluer: () => { geste = calculer(); return geste; },
+    evaluer: () => { aJouer = true; geste = calculer(); aJouer = false; return geste; },
+    /** Geste que la bulle montre à l'apprenant (pour les bancs, sans page). */
+    aMontrer: () => calculer(),
     /** Centre de la manette et point orange où appuyer pour le sens (x, y) : { cx, cy, px, py, rp }. */
     pointManette: centrePad,
   };

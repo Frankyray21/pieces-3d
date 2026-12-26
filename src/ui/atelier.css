@@ -235,7 +235,7 @@ body.page-open .workspace .resizer { display: none; }
 .doccard:hover { border-color: var(--accent); }
 .doccard .ico-svg { color: var(--muted); }
 .doccard .mono { font-size: 12px; color: var(--muted); flex: none; }
-.doccard .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doccard .t { min-width: 0; overflow-wrap: anywhere; } /* titre entier, sur deux ou trois lignes au téléphone */
 .specs-card { margin: 0; padding: 4px 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); column-gap: 24px; }
 .specs-card > div { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr); gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
 .specs-card dt { color: var(--muted); }
@@ -367,6 +367,27 @@ body.page-open .workspace .resizer { display: none; }
   #stage.stepping:not(.side-open) .stepsbar { top: 8px; bottom: 8px; left: auto; right: var(--bord); width: var(--volet); align-content: start; overflow-y: auto; }
   #stage.stepping:not(.side-open) .st-head { flex-wrap: wrap; }
   #stage.stepping:not(.side-open) .st-head input { order: 9; flex-basis: 100%; }
+}
+
+/* Pièce choisie : elle doit se voir en entier à côté de sa fiche (classes posées par host.js, « ranger »).
+   Scène étroite entre ses deux colonnes (tablette couchée, portable) : la fiche prend la place de la liste des assemblages.
+   La scène garde sa taille, ses outils et sa vue ; la liste revient quand on ferme la fiche (×, Retour). */
+#workspace.fiche-cote > .rail { visibility: hidden; }
+#workspace.fiche-cote > .stage { overflow: visible; }
+#workspace.fiche-cote #sidepanel {
+  top: 0; bottom: 0; left: calc(-1 * var(--rail-w)); right: auto; width: max(var(--rail-w), 230px); height: auto;
+  border-width: 4px 1px 0 0; border-radius: 0; box-shadow: none;
+}
+#workspace.fiche-cote .docview { padding-bottom: 16px; }
+/* Téléphone, petite tablette : les deux rangées d'outils et l'atelier ne laissaient à la pièce qu'une bande de 80 px entre
+   eux et la fiche. Ils s'effacent devant elle et reviennent quand on la ferme ; le curseur de coupe reste. Les panneaux
+   des modes (circuits, entretien…) gardent les outils. Téléphone couché : le fil d'Ariane s'efface aussi. */
+@media (max-width: 719px), (max-width: 900px) and (max-height: 1100px) {
+  #stage.fiche-open:not(.proc-on) :is(.dock, .tools > :not(.sectionbar)) { display: none; }
+}
+@media (max-height: 500px) and (max-width: 900px) {
+  #stage.fiche-open:not(.proc-on) .sysx-crumbs { display: none; }
+  #stage.fiche-open:not(.proc-on) :is(.tools, .sidepanel) { top: 8px; }
 }
 
 /* ---------------------------------------------------------------- dock « Atelier » (fonctions de la vue 3D)

@@ -6,6 +6,7 @@
 //  - les gestes gardent leur durée : la scène n'attend qu'entre deux lignes, ou à la fin de l'étape ;
 //  - quelque chose tourne ou tire : la scène ne s'arrête pas ; la ligne est gardée, puis on passe à la plus récente ;
 //  - ligne cachée sous un panneau : son temps ne compte pas ; étape choisie ou ligne passée d'un clic : tout de suite ;
+//  - voix en marche : la ligne reste jusqu'à la fin de la phrase, sans silence avant la suivante ; la scène l'attend ;
 //  - consigne de sécurité : la nouvelle tout de suite, la règle remplacée trop tôt dessous le temps de finir de la lire (aussi
 //    après « Suivant ») ; un état dépassé (« voyant vert », « porte ouverte ») jamais.
 //
@@ -58,6 +59,33 @@ for (const dt of [1 / 60, 1 / 30, 0.1]) {
   verifie(!courtes(r).length, 'dernière ligne : lue avant que l\'étape finisse', courtes(r).join());
   const cache = jouer([[1, G[4][1]]], { yeux: (s) => s > 10 });
   verifie(cache.reel > 10 + tempsLecture(G[4][1]) - 0.8, 'ligne cachée sous un panneau : son temps ne compte pas', `${cache.reel.toFixed(1)} s`);
+}
+{
+  // voix en marche : elle dit chaque ligne après 4 s d'autre chose (consigne), à sa vitesse à elle
+  for (const [nom, vite] of [['lente', 9], ['rapide', 20]]) {
+    const L = creerLecture(), fin = G.reduce((s, [d]) => s + d, 0), vues = [], dites = [];
+    let t = 0, reel = 0, muet = 0, dite = null, reste = 0;
+    while (t < fin && reel < 300) {
+      if (!L.arret) t += 1 / 30;
+      reel += 1 / 30;
+      let s = 0;
+      const ligne = G.find(([d]) => t < (s += d))?.[1] ?? G.at(-1)[1], etat = reste <= 0 ? 0 : reste > dite.length / vite ? 1 : 2;
+      L.maj(1 / 30, ligne, { p: Math.min(1, t / fin), voix: etat, yeux: false });
+      if (L.arret && !etat) muet += 1 / 30;
+      if (L.ligne !== vues.at(-1)) { if (vues.length && reste > 0) dites.push(`coupée : ${dite}`); vues.push(L.ligne); dite = L.ligne; reste = 4 + dite.length / vite; } else reste -= 1 / 30;
+    }
+    verifie(vues.join('|') === G.map((g) => g[1]).join('|') && !dites.length && muet < 0.5, `voix ${nom} : chaque ligne reste jusqu'à la fin de sa phrase, la scène n'attend jamais en silence`, `${dites.join(', ')} ; ${muet.toFixed(1)} s de silence`);
+  }
+  // voix en ligne, sans réseau : elle refuse à la première image, la ligne garde son temps de lecture
+  const R = creerLecture(), long = 'Le treuil remonte le tube plein ; l\'aide-foreur attend dehors, porte fermée et verrouillée.';
+  let duree = 0;
+  R.maj(1 / 30, long); R.maj(1 / 30, long, { voix: 1 }); R.maj(1 / 30, long, { voix: 2 });
+  while (R.ligne !== 'Suite.' && duree < 60) { R.maj(1 / 30, R.ligne && duree > 1 ? 'Suite.' : long, { voix: null }); duree += 1 / 30; }
+  verifie(Math.abs(duree - tempsLecture(long)) < 0.5, 'voix refusée (hors ligne) : la ligne garde son temps de lecture', `${duree.toFixed(1)} s, il en faut ${tempsLecture(long).toFixed(1)}`);
+  const L = creerLecture();
+  L.maj(1 / 30, 'Première ligne.');
+  for (let k = 0; k < 900; k++) L.maj(1 / 30, k < 300 ? 'Deuxième ligne.' : 'Troisième ligne.', { voix: 2, libre: false });
+  verifie(!L.arret && L.ligne === 'Première ligne.', 'voix, treuil en marche : la scène ne s\'arrête pas');
 }
 {
   const L = creerLecture();

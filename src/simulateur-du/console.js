@@ -4,7 +4,7 @@
 // Clavier : manette gauche W A S D ; manette droite flèches ; touche Mode : Q (maintenue, ou appui bref = verrouillée) ;
 // boutons de la manette gauche 1 à 5 (HG, HD, MG, MD, B) ; manette droite 6 à 0 (HG, HD, MG, MD, B), E (côté) ;
 // Tram Enable (bouton du bas de la manette gauche en mode TRAM) : 5 maintenue, ou appui bref = verrouillé ;
-// arrêt d'urgence : barre d'espace ; marche/arrêt : P.
+// arrêt d'urgence : barre d'espace ; actionneur du système extincteur : F (feu-actionneur.js) ; marche/arrêt : P.
 //
 // Tram Enable est une commande de maintien en marche (p. 40) : il n'agit que tant qu'il est tenu (p. 138), comme la
 // touche Mode. Au doigt : appui sur le bouton, relâché au lever (ou si le navigateur annule l'appui) ;
@@ -19,11 +19,13 @@ import { T, BOUTON } from '../ui/features/prise-en-main/eris.js';
 import { ecran, court } from '../ui/features/prise-en-main/ecran.js';
 import { morph } from './morph.js';
 import { t, en } from './i18n.js';
+import { creerActionneur } from './feu-actionneur.js';
 
 const POS = ['HG', 'HD', 'MG', 'MD', 'B'];
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, son = () => {} }) {
+/** extincteur(geste) : geste sur l'actionneur du système extincteur (feu.js, gesteActionneur). */
+export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, son = () => {}, extincteur = () => {} }) {
   const s = eris.s;
   let ecranFr = false;
 
@@ -304,6 +306,7 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
     if (s.tramEnable && !verrouTram) agir(() => eris.tramEnable(false));
   });
   let actif = () => true;
+  const actionneur = creerActionneur({ apres: btnEstop, s, geste: (g) => agir(() => { son('clic'); extincteur(g); }), permis: (e) => actif() && !saisieTexte(e.target) });
 
   // ------------------------------------------------------------------ affichage
   let dernier = '', dernierEtat = '';
@@ -361,8 +364,12 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
       d.style.maxWidth = `${milieu?.L && side === 'L' ? milieu.L : Math.max(cote, cote + C.right - P.right - 2)}px`;
       for (const sp of [g, d]) reduire(sp, (n) => n.scrollWidth > n.clientWidth + 1 || n.offsetHeight > P.height * 0.42);
       for (const sp of pad.querySelectorAll('.ce-u, .ce-d')) {
+        // nom que la bulle a rangé sur deux lignes (guide.js, rangerNoms) : mesuré d'un trait, comme il s'écrira sans elle
+        const { whiteSpace, width } = sp.style;
+        sp.style.whiteSpace = sp.style.width = '';
         sp.style.maxWidth = `${C.width - 4}px`;
         reduire(sp, (n) => n.scrollWidth > n.clientWidth + 1);
+        Object.assign(sp.style, { whiteSpace, width });
       }
     }
   }
@@ -397,13 +404,14 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
     attr(taille, 'aria-expanded', String(grand));
     attr($('#ce-estop'), 'aria-pressed', String(s.estop));
     ecrire($('#ce-estop span'), 'textContent', s.estop ? t('estop_rel') : t('estop'));
+    actionneur.maj();
     attr($('#ce-power'), 'aria-pressed', String(s.power));
     ecrire($('#ce-power span'), 'textContent', t('marche').replace('/', '/\u200b')); // « Marche/arrêt » sur deux lignes si la colonne est étroite
     ecrire(trad.querySelector('span'), 'textContent', en() ? 'Translated labels' : 'Libellés en français');
     ecrire(trad, 'hidden', en());
     ecrire($('#ce-cles'), 'textContent', en()
-      ? 'Keyboard: left joystick W A S D · right joystick arrows · Mode key Q (hold, or tap to lock) · buttons 1–5 / 6–0, E · Tram Enable: hold 5, or tap to lock · emergency stop Space (hold 1 s to release) · on/off P · walk M (then W A S D or arrows)'
-      : 'Clavier : manette gauche W A S D · manette droite flèches · touche Mode Q (tenir, ou appui bref pour verrouiller) · boutons 1–5 / 6–0, E · Tram Enable : 5 maintenue, ou appui bref pour verrouiller · arrêt d’urgence Espace (tenir 1 s pour relâcher) · marche/arrêt P · se déplacer M (puis W A S D ou flèches)');
+      ? 'Keyboard: left joystick W A S D · right joystick arrows · Mode key Q (hold, or tap to lock) · buttons 1–5 / 6–0, E · Tram Enable: hold 5, or tap to lock · emergency stop Space (hold 1 s to release) · fire system F (cover, then hold 5 s) · on/off P · walk M (then W A S D or arrows)'
+      : 'Clavier : manette gauche W A S D · manette droite flèches · touche Mode Q (tenir, ou appui bref pour verrouiller) · boutons 1–5 / 6–0, E · Tram Enable : 5 maintenue, ou appui bref pour verrouiller · arrêt d’urgence Espace (tenir 1 s pour relâcher) · système extincteur F (couvercle, puis tenir 5 s) · marche/arrêt P · se déplacer M (puis W A S D ou flèches)');
     el.querySelectorAll('.ce-b').forEach((b) => {
       const side = b.dataset.side, pos = b.dataset.pos;
       if (side === 'L' && pos === 'C') {

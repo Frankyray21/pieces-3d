@@ -606,7 +606,8 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   const TIGE0 = X_ARRIERE - ROD_L;
   const e = { etape: 0, t: 0, p: C, tige: TIGE0, rotation: 0, angleTige: 0, rpm: 0, visse: 0, leve: 0, eau: 0, mandrin: true, serre: false, tiges: 1, profondeur: 0, flaque: 0.01, humid: 0, brume: 0,
     vid: false, tv: 0, kv: 1, vRun: 0, // vidage de la carotte à la table (recup-dr.js) : en cours, temps, vitesse, tige
-    hPas: 0 }; // horloge des pas de l'aide-foreur, continue d'une étape à l'autre (comme à la STM-1500)
+    hPas: 0, // horloge des pas de l'aide-foreur, continue d'une étape à l'autre (comme à la STM-1500)
+    fini: false }; // rack vide : fin de la séquence (cycle.js)
   // Trou déjà foré au départ (Réglages, « Profondeur du trou au départ », ou adresse +prof150) : une tige de 10 pi
   // de plus par 3,048 m forés ; la passe commence au fond, la tige du haut vient d'être vissée (150 m : 50 tiges,
   // fond à 149,35 m).
@@ -662,7 +663,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     } else if (e.etape === 4) {
       // récupération au câble, tubes et tige vissée à la main (recup-dr.js), puis la tête la serre, en temps T = tA(e.t)
       const T = tA(e.t);
-      eauCible = e.t < 1.5 || e.t > POMPE[0] ? 1 : 0; // eau coupée ; rouverte pour pousser le tube vide au fond
+      eauCible = !e.fini && (e.t < 1.5 || e.t > POMPE[0]) ? 1 : 0; // eau coupée ; rouverte pour pousser le tube vide au fond
       e.serre = e.t > T_SERRE && e.t < LEV2[0] - 0.2; // (rouvert pour redescendre les tiges)
       e.mandrin = !(e.t > RC.mandrin && T < T_MANDRIN);
       // tiges levées à la fin de passe, redescendues avant de forer : mandrin fermé, elles suivent la tête
@@ -675,7 +676,8 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
         e.visse = visse;
       } else e.visse = 0;
       if (T >= T_TRAIN && e.tiges === Math.round(e.profondeur / ROD_L)) { e.tiges++; e.tige -= ROD_L; }
-      if (e.t > D.ajout) { e.etape = 1; e.t = 0; e.serre = false; e.mandrin = true; e.vid = true; e.tv = 0; e.vRun = e.tiges; }
+      if (e.t > D.ajout && recup.rackVide()) { e.t = D.ajout; e.fini = true; } // dernière tige du rack vissée : fin de la séquence
+      else if (e.t > D.ajout) { e.etape = 1; e.t = 0; e.serre = false; e.mandrin = true; e.vid = true; e.tv = 0; e.vRun = e.tiges; }
     }
     // vidage de la carotte à la table pendant les étapes 1 à 3, toujours en temps réel (kv = 1 : jamais comprimé)
     if (e.vid && e.etape >= 1 && e.etape <= 3 && e.tv < recup.vidage.DUREE) {
@@ -902,6 +904,12 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     // saut d'étape : les personnages ne se calent plus sur leur pose d'avant le saut (personnage.js oublier)
     allerEtape(i) { cycle.allerEtape(i); aide.oublier(); foreur.oublier(); },
     progression: cycle.progression,
+    // rack vide : la séquence est finie (cycle.js) ; recommencer() remet le chantier comme au départ
+    get fini() { return e.fini; },
+    finTexte: `Les ${recup.N_RACK} tiges prêtes au rack sont toutes vissées au train.`,
+    recommencer() { cycle.recommencer(); aide.oublier(); foreur.oublier(); },
+    oublier() { aide.oublier(); foreur.oublier(); },
+    premiere: cycle.premiere,
     poser,
     effets(dt, fx) {
       const k = e.eau * (e.etape === 1 || e.etape === 3 ? 1 : 0.4);

@@ -29,7 +29,7 @@ export const isolee = (P) => P.cadenas && (P.purge || !aPurger(P.def));
 
 /**
  * Geste demandé par l'apprenant. Rend ce qui s'est passé (clé de MESSAGES) : 'marche' (le verrou ne se pose pas sur une
- * foreuse en marche), 'cadenas', 'avant-purge', 'purge', 'sans-cadenas' et 'sans-purge' (fautes au bilan : personne ne
+ * foreuse en marche), 'cadenas', 'avant-purge', 'purge' (huile) ou 'purge-air', 'sans-cadenas' et 'sans-purge' (fautes au bilan : personne ne
  * commence le travail), 'corrige' ou 'retire'.
  */
 export function intervenir(ctx, partie, geste) {
@@ -43,7 +43,7 @@ export function intervenir(ctx, partie, geste) {
     case 'purger':
       if (!P.cadenas) return 'avant-purge';
       P.purge = true;
-      return 'purge';
+      return P.def?.circuit === 'air' ? 'purge-air' : 'purge';
     case 'corriger':
       if (!P.cadenas) { partie.evenement({ type: 'sans-cadenas' }); return 'sans-cadenas'; }
       if (!isolee(P)) { partie.evenement({ type: 'sans-purge' }); return 'sans-purge'; }
@@ -70,6 +70,7 @@ export const MESSAGES = {
   cadenas: [e('Verrou posé sur les panneaux haute tension et les batteries : rien ne peut démarrer (p. 48 à 50).', 'Lock on the high-voltage panels and the batteries: nothing can start (p. 48 to 50).'), 'ok'],
   'avant-purge': [e('Faire cadenasser d’abord : rien ne doit démarrer pendant le travail (p. 48).', 'Have the rig locked out first: nothing may start during the work (p. 48).'), 'warn'],
   purge: [e('Pression relâchée, ensembles de la foreuse abaissés ou tenus. Prudence : il peut en rester, même à 0 bar (p. 48).', 'Pressure released, rig assemblies lowered or held. Be careful: some may remain, even at 0 bar (p. 48).'), 'ok'],
+  'purge-air': [e('Alimentation en air de la foreuse et du compresseur débranchée, puis pression relâchée dans le circuit d’air (p. 48).', 'Air supply to the rig and the compressor disconnected, then pressure released from the air circuit (p. 48).'), 'ok'],
   'sans-cadenas': [e('Personne ne touche à la foreuse : elle n’est pas cadenassée, elle peut démarrer pendant le travail (p. 48).', 'Nobody touches the rig: it is not locked out, it can start during the work (p. 48).'), 'danger'],
   'sans-purge': [e('Personne n’ouvre un raccord : la pression n’est pas purgée (p. 48).', 'Nobody opens a fitting: the pressure has not been bled off (p. 48).'), 'danger'],
   retire: [e('Travail de tous terminé, verrou retiré. Réinitialiser l’alarme, puis redémarrer.', 'Everyone’s work is done, lock removed. Reset the alarm, then restart.'), 'ok'],

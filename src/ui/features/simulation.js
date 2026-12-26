@@ -29,15 +29,24 @@ const PIECES_BOOSTER = { v_huile: ['8'], v_boyaux: ['11'], cadenas: ['5'], sect:
 
 const ACCES_CUBEX = 'Dans le jeu : bouton « Simuler les équipements » de l\'accueil, bouton « Simuler » de la visite libre, ou toucher un compresseur dans la scène.';
 
+const INCENDIE = 'Réagir quand la foreuse prend feu';   // DU311 sur roues seulement
 /** Ce que jouent les scénarios du simulateur DU, dans son ordre (titres : src/simulateur-du/scenarios.js). */
 const SCENARIOS_DU = [
   'Inspection avant démarrage et démarrage de la console ERIS',
-  'Déplacer la foreuse jusqu\'au trou, mettre le mât en place',
-  'Préparer le poste de forage : protections, terrain, trous ratés',
+  'Déplacer la foreuse jusqu\'au trou, préparer le poste de forage : protections, terrain, trous ratés',
+  'Mettre le mât en place sur le trou',
   'Amorcer le trou et forer, ajouter une tige, remonter le train de tiges',
   'Replier et finir le quart : coucher le mât, dégager le trou, stationner, éteindre la console',
   'Dégager un trou qui se bloque',
   'Réagir à une alarme, arrêt d\'urgence',
+  INCENDIE,
+];
+// Ceux de la DU311-T (src/simulateur-du/t/scenarios-t.js) : le forage n'y est pas simulé.
+const SCENARIOS_DU_T = [
+  'Démarrer la console ERIS : essai de l\'arrêt d\'urgence, eau de la mine ouverte avant le compresseur',
+  'Déplacer la foreuse sur ses chenilles jusqu\'au trou : zone vérifiée, avertisseur à chaque départ',
+  'Mettre le mât en place sur le trou, puis le replier pour le transport',
+  'Arrêt d\'urgence pendant le déplacement, quasi-accident signalé',
 ];
 
 // Fiches « Simulation interactive » : une par équipement simulé.
@@ -92,8 +101,8 @@ export const FICHES = {
   },
   du311: {
     jeu: `${SIM_DU}?modele=du311t`, nomJeu: 'Simulateur opérateur des foreuses Sandvik DU', version: 'DU311-T sur chenilles',
-    resume: 'Simulateur d\'opérateur de la Sandvik DU311-T sur chenilles : console ERIS, déplacement, mise en place du mât et forage, avec scénarios guidés et démonstration.',
-    points: SCENARIOS_DU,
+    resume: 'Simulateur d\'opérateur de la Sandvik DU311-T sur chenilles : console ERIS, déplacement, mise en place et repli du mât, avec scénarios guidés et démonstration. Le forage n\'est pas simulé sur ce modèle.',
+    points: SCENARIOS_DU_T,
     acces: 'Le simulateur s\'ouvre dans le navigateur (ordinateur, tablette, téléphone) et fonctionne aussi hors ligne.',
   },
 };
@@ -381,8 +390,9 @@ export default {
       if (scen && scen.fini) {
         const r = scen.resultat, d = el('div', 'simulation-bilan');
         d.appendChild(el('b', '', `${scen.def.titre} : ${r.score} / 100`));
-        d.appendChild(el('p', '', r.fautes.length ? 'À retenir :' : 'Aucune faute : séquence complète et sécuritaire.'));
+        d.appendChild(el('p', '', r.fautes.length ? 'À retenir :' : `Aucune faute : séquence complète${scen.reste ? '' : ' et sécuritaire'}.`));
         if (r.fautes.length) { const ul = el('ul'); for (const f of r.fautes) ul.appendChild(el('li', `g${f.g || 0}`, f.texte)); d.appendChild(ul); }
+        if (scen.reste) d.appendChild(el('p', '', scen.reste)); // boyau encore plein : dit, sans changer la note
         if (r.demo) d.appendChild(el('p', 'simulation-aide', 'Démonstration : la partie ne compte pas.'));
         const pied = el('div', 'simulation-btns'); const ok = el('button', 'btn', 'Continuer'); ok.type = 'button';
         ok.onclick = () => { scen = null; majScen(); majUI(true); }; pied.appendChild(ok);
@@ -451,7 +461,7 @@ export default {
       if (scen.i >= scen.def.etapes.length) {
         const g2 = scen.fautes.filter((f) => f.g === 2).length, g1 = scen.fautes.filter((f) => f.g === 1).length, g0 = scen.fautes.filter((f) => !f.g).length;
         const score = Math.max(0, 100 - 25 * g2 - 10 * g1 - 3 * g0);
-        scen.fini = true; scen.resultat = { score, fautes: scen.fautes, demo: scen.demo };
+        scen.fini = true; scen.reste = scen.def.reste?.(s, env); scen.resultat = { score, fautes: scen.fautes, demo: scen.demo };
         if (!scen.demo) { scores[scen.def.id] = Math.max(score, scores[scen.def.id] ?? 0); try { localStorage.setItem(CLE_SCORES, JSON.stringify(scores)); } catch { /* stockage refusé */ } }
         scen.def.fin?.(s); arreteDemo(); cacheDoigt();
         ctx.toast(`Scénario terminé : ${score} / 100`, 3000);

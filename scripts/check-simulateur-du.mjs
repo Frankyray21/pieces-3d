@@ -4,6 +4,8 @@
 //     inspection : la fiche d'un point dit quoi regarder sans nommer le défaut ;
 //   - progression (progres.js) avec un stockage simulé : meilleure note, essais, historique (30 au plus, le plus
 //     récent en tête), reprise depuis l'historique, effacement ;
+//   - incendie (feu.js) : durées et consignes retrouvées dans le texte du manuel, page par page ; questions, boutons et
+//     messages FR et EN ; le panneau n'annonce ni le feu ni sa reprise ;
 //   - bilan (bilan.js), le même pour la DU311 et la DU311-T : raisons d'un échec, étapes à refaire et leur page, geste
 //     juste et page de chaque faute, message d'un refus, bouton principal, français et anglais ;
 //   - console ERIS éteinte puis rallumée : aucune fonction ne revient d'elle-même ;
@@ -25,9 +27,10 @@ globalThis.localStorage = memoire();
 globalThis.document = { documentElement: {} };
 
 const R = new URL('../', import.meta.url);
-const { SCENARIOS, IDS, creerPartie, POINTS_INSPECTION, TOUS_POINTS, pointsADefaut, PANNES } = await import(new URL('src/simulateur-du/scenarios.js', R));
+const { SCENARIOS, IDS, creerPartie, POINTS_INSPECTION, POINTS_PREPARATION, TOUS_POINTS, pointsADefaut, tirerDefauts, PANNES } = await import(new URL('src/simulateur-du/scenarios.js', R));
 const { A_VOIR } = await import(new URL('src/simulateur-du/inspection-defauts.js', R));
 const Travail = await import(new URL('src/simulateur-du/intervention.js', R));
+const Feu = await import(new URL('src/simulateur-du/feu.js', R));
 const progres = await import(new URL('src/simulateur-du/progres.js', R));
 const I = await import(new URL('src/simulateur-du/i18n.js', R));
 const { T, createSim } = await import(new URL('src/ui/features/prise-en-main/eris.js', R));
@@ -62,26 +65,81 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
   }
   verifier(new Set(TOUS_POINTS.map((p) => p.id)).size === TOUS_POINTS.length, 'points des listes de contrôle : un nom par point (bilan.js les cherche par nom)');
   for (const p of TOUS_POINTS) verifier(bilingue(p.t) && bilingue(p.ok) && bilingue(p.ko) && (p.ou || p.part || p.asm) && p.vue && Number.isFinite(p.page), `point de contrôle ${p.id} : textes FR/EN, position, vue et page`);
-  // inspection avant démarrage : un défaut tiré se voit sur la machine ; la fiche dit quoi regarder, sans le nommer, et
-  // les cinq autres points ne sont jamais tirés en défaut
-  const insp = SCENARIOS.find((x) => x.id === 'inspection'), aDefaut = pointsADefaut(insp);
-  verifier(aDefaut.length >= 3 && aDefaut.every((p) => p.voir) && aDefaut.some((p) => p.critique), `inspection : au moins trois défauts visibles sur la machine, dont un critique (${aDefaut.map((p) => p.id).join(', ')})`);
-  for (const p of aDefaut) {
+  // inspection avant démarrage : tous les points peuvent être en défaut. Un défaut visible sur la machine (voir) : la fiche
+  // dit quoi regarder, sans le nommer ; les autres rapportent un essai, sans le juger et sans dire absent ce qu'on voit
+  const insp = SCENARIOS.find((x) => x.id === 'inspection'), aDefaut = pointsADefaut(insp), vus = aDefaut.filter((p) => p.voir), essais = aDefaut.filter((p) => !p.voir);
+  verifier(aDefaut.length === POINTS_INSPECTION.length && aDefaut.length === 11 && vus.length >= 3 && vus.some((p) => p.critique), `inspection : les onze points peuvent être en défaut, dont au moins trois visibles sur la machine (${aDefaut.length} ; visibles : ${vus.map((p) => p.id).join(', ')})`);
+  for (const p of essais) verifier(!A_VOIR[p.id] && ['fr', 'en'].every((l) => p.ok[l] !== p.ko[l] && !/défaut|défectu|conforme|dangereu|manqu|absent|fuite d|flaque|trace|defect|danger|missing|absent|puddle|trace|faulty|unsafe/i.test(p.ko[l])), `point ${p.id} : résultat d'un essai, pas jugé, que la machine à l'écran ne contredit pas (« ${p.ko.fr} »)`);
+  // tirage : de 2 à 3 défauts (1 à 2 au poste), un visible au moins, et chaque point finit par sortir
+  for (const [id, n0, n1] of [['inspection', 2, 3], ['preparer', 1, 2]]) {
+    const def = SCENARIOS.find((x) => x.id === id), sortis = new Set(), n = new Set();
+    let sansVoir = 0;
+    for (let k = 0; k < 3000; k++) { const D = tirerDefauts(def); n.add(D.size); D.forEach((x) => sortis.add(x)); if (id === 'inspection' && !vus.some((p) => D.has(p.id))) sansVoir++; }
+    verifier([...n].sort().join() === `${n0},${n1}` && !sansVoir && sortis.size === pointsADefaut(def).length, `${id} : tirage des défauts (nombre ${[...n].join(' ou ')}, ${sortis.size} points sortis sur ${pointsADefaut(def).length}, ${sansVoir} sans défaut visible)`);
+  }
+  for (const p of vus) {
     verifier(bilingue(p.voir) && ['fr', 'en'].every((l) => p.voir[l] !== p.ok[l] && p.voir[l] !== p.ko[l]) && !/défaut|fuite|flaque|manqu|ouvert|cuivre|rouge|vert\b/i.test(p.voir.fr) && !/defect|leak|puddle|missing|open|copper|\bred\b|green/i.test(p.voir.en), `point ${p.id} : la fiche dit quoi regarder, sans nommer ce qu'on y voit`);
     verifier(A_VOIR[p.id]?.length, `point ${p.id} : endroit à voir (inspection-defauts.js)`);
   }
-  verifier(pointsADefaut(SCENARIOS.find((x) => x.id === 'preparer')).length === 5, 'préparer le poste : les cinq points peuvent être à corriger');
+  // freins, direction, alarme de recul (p. 156, 164, 165) : essais rapportés, dispositif critique, règle de la p. 165 ;
+  // frein de stationnement nommé à « Replier », avant les stabilisateurs (p. 177, étapes 3 et 4)
+  const freins = POINTS_INSPECTION.find((p) => p.id === 'freins');
+  verifier(freins?.critique && freins.page === 165 && bilingue(freins.regle ?? {}) && /ne pas rouler.*maintenance/.test(freins.regle.fr) && /do not tram.*maintenance/.test(freins.regle.en), 'inspection : freins, direction et alarme de recul, avec la règle de la p. 165');
+  const replier = SCENARIOS.find((x) => x.id === 'replier'), stationner = replier.etapes.find((x) => /^Stationner/.test(x.t.fr));
+  for (const x of [replier.desc, stationner?.t ?? {}]) verifier(/frein de stationnement[^.]*p\. 177, étape 3/.test(x.fr) && /parking brake[^.]*p\. 177, step 3/.test(x.en), `replier : frein de stationnement nommé avec sa page (« ${x.fr} »)`);
+  verifier(stationner?.t.fr.indexOf('frein') < stationner?.t.fr.indexOf('stabilisateurs'), 'replier : le frein vient avant les stabilisateurs (p. 177, étapes 3 et 4)');
+  verifier(pointsADefaut(SCENARIOS.find((x) => x.id === 'preparer')).length === 6, 'préparer le poste : les six points peuvent être à corriger');
+  // l'arrêt de sécurité de l'avance s'essaie avant chaque opération de forage (p. 41) : fiche critique, nommée à l'étape
+  const cable = POINTS_PREPARATION.find((p) => p.id === 'essai-cable');
+  verifier(cable?.critique && cable.page === 41 && /câble de sécurité.*p\. 41/.test(SCENARIOS.find((x) => x.id === 'preparer').etapes[0].t.fr) && /safety cable.*p\. 41/.test(SCENARIOS.find((x) => x.id === 'preparer').etapes[0].t.en), 'préparer le poste : essai du câble de sécurité (p. 41), FR et EN');
+  // sol et toit vérifiés avant de caler et de dresser le mât (p. 168, 35) : au menu comme au catalogue (simulation.js)
+  const poste = SCENARIOS.find((x) => x.id === 'preparer'), cat = fs.readFileSync(new URL('src/ui/features/simulation.js', R), 'utf8').match(/const SCENARIOS_DU = \[[^;]*\];/)[0];
+  verifier(IDS.indexOf('deplacer') < IDS.indexOf('preparer') && IDS.indexOf('preparer') < IDS.indexOf('mise-en-place') && poste.depart === 'au-trou' && /mât couché, stabilisateurs relevés/.test(poste.desc.fr) && /mast down, outriggers up/.test(poste.desc.en), 'préparer le poste : entre « Déplacer » et « Mettre le mât en place », foreuse au trou, mât couché');
+  verifier(cat.indexOf('Déplacer') < cat.indexOf('préparer le poste') && cat.indexOf('préparer le poste') < cat.indexOf('Mettre le mât en place') && cat.indexOf('Mettre le mât en place') < cat.indexOf('Amorcer'), 'catalogue : les scénarios du simulateur DU dans l’ordre du menu');
   // avertissements en tête des procédures (p. 155, 167, 200, 232) : dits au début, FR/EN, page citée, une phrase ou deux
   for (const [id, p] of [['mise-en-place', 155], ['forer', 232], ['ajouter', 200], ['remonter', 200], ['replier', 155]]) {
     const { avis } = SCENARIOS.find((x) => x.id === id);
     verifier(bilingue(avis ?? {}) && ['fr', 'en'].every((l) => new RegExp(`\\b${p}\\)`).test(avis[l]) && avis[l].length < 150), `${id} : avertissement FR/EN avec la page ${p}`);
   }
   for (const p of PANNES) verifier(bilingue(p.cause) && bilingue(p.correctif) && p.faux.every(bilingue), `alarme ${p.n} : cause, fausses causes et correctif FR/EN`);
+  // lavage (p. 27) : l'autocollant « Ne pas nettoyer au jet sous pression » est dit en prenant la buse et dans l'aide, FR/EN
+  const lavage = fs.readFileSync(new URL('src/simulateur-du/lavage/textes.js', R), 'utf8');
+  for (const k of ['pourquoi', 'aideTexte']) verifier(new RegExp(`^  ${k}: \\['[^']*Ne pas nettoyer au jet sous pression[^']*p\\. 27[^']*',\\s*'[^']*pressurized jet[^']*p\\. 27`, 'm').test(lavage), `lavage, ${k} : endroits à ne pas nettoyer au jet (p. 27), FR/EN`);
   // travail après une alarme (p. 47 à 50) : circuit connu, boutons et messages FR/EN ; l'air et l'huile se purgent (p. 48)
   for (const p of PANNES) verifier(['eau', 'air', 'huile', 'electrique'].includes(p.circuit), `alarme ${p.n} : circuit « ${p.circuit} »`);
   verifier(PANNES.filter(Travail.aPurger).map((p) => p.n).join() === '4,15,16,23', `alarmes à purger : ${PANNES.filter(Travail.aPurger).map((p) => p.n).join(', ')}`);
+  // purge (p. 48) : l'air, alimentation débranchée d'abord ; l'huile, ensembles abaissés ou tenus
+  for (const p of PANNES.filter(Travail.aPurger)) {
+    const [x] = Travail.MESSAGES[Travail.intervenir({ panne: { cadenas: true, def: p }, s: {} }, null, 'purger')];
+    verifier(p.circuit === 'air' ? /alimentation en air.*débranchée.*p\. 48/i.test(x.fr) && /air supply.*disconnected.*p\. 48/i.test(x.en) && !/ensembles/.test(x.fr)
+      : /ensembles.*abaissés.*p\. 48/.test(x.fr) && /assemblies lowered.*p\. 48/.test(x.en), `alarme ${p.n} : le message de la purge dit quoi faire pour ce circuit`);
+  }
   verifier(Object.values(Travail.BOUTONS).every(bilingue) && Object.values(Travail.MESSAGES).every(([x, ton]) => bilingue(x) && ton), 'travail après une alarme : boutons et messages FR/EN');
   if (echecs === e0) console.log(`✓ scénarios : ${SCENARIOS.length} scénarios FR/EN, 100 et réussi étapes faites, abandon et faute critique ; ${TOUS_POINTS.length} points de contrôle, ${PANNES.length} alarmes`);
+}
+
+// ---------------------------------------------------------------- incendie (feu.js)
+{
+  const e0 = echecs, pages = JSON.parse(fs.readFileSync(new URL('public/equipment/du311-std/utilisation-texte.json', R), 'utf8'));
+  const dit = (p) => String((pages.pages ?? pages)[p - 1]?.texte ?? (pages.pages ?? pages)[p - 1]).replace(/[’]/g, "'").replace(/\s+/g, ' ');
+  // ce que le scénario affirme, là où il le dit
+  const CHIFFRES = { 5: 'cinq', 10: '10' };
+  for (const [p, x] of [[51, "Enfoncer le bouton d'arrêt d'urgence le plus proche"], [51, "Utilisez si possible un extincteur d'incendie portatif"], [51, "Préparez-vous à lutter contre les nouveaux foyers d'incendie"],
+    [51, 'risque excessif pour soi-même'], [53, 'à sa base, à une distance de 4 m'], [53, "S'assurer que l'équipement est bien à l'arrêt avant d'activer manuellement le système"],
+    [54, `Maintenir enfoncé l'interrupteur ainsi exposé pendant ${CHIFFRES[Feu.TENIR]} secondes`], [54, `est retardée de ${CHIFFRES[Feu.RETARD]} secondes pour laisser le temps à l'opérateur de quitter la zone`],
+    [55, 'intensification de l\'incendie'], [76, 'Signaler tous les incendies au superviseur'], [76, "tant que la cause de l'incendie n'a pas été déterminée"], [121, 'Actionneur du système extincteur automatique']]) verifier(dit(p).includes(x), `incendie : « ${x} » introuvable p. ${p} du manuel`);
+  for (const [k, M] of Object.entries(Feu.MESSAGES)) verifier(M === null || (bilingue(M[0]) && M[1]), `incendie : message « ${k} » en FR et en EN`);
+  // panneau : rien avant l'arrêt d'urgence, même en feu ; ensuite une question ou un bouton par décision, dans les deux langues
+  const c = { feu: Feu.nouveauFeu(), s: { estop: false, alarmes: [] }, signale: false }, vus = [];
+  const vu = (etat, attendu) => {
+    Object.assign(c.feu, etat);
+    const [fr, en] = ['fr', 'en'].map((l) => Feu.panneauFeu(c, (x) => x[l], (x) => x)), id = Feu.demandeFeu(c);
+    vus.push(id);
+    verifier(id === attendu && (attendu ? fr && en && fr !== en : !fr && !en), `incendie : panneau « ${id} », « ${attendu} » attendu (${JSON.stringify(etat)})`);
+  };
+  vu({}, null); vu({ parti: true, force: 0.5 }, null); vu({ arret: true }, null); vu({ bouton: true }, 'extincteur'); vu({ choix: 'distance' }, null);
+  vu({ actif: true }, 'issue'); vu({ issue: true }, null); vu({ eteint: true, force: 0 }, 'extincteur'); vu({ extincteur: true }, 'viser'); vu({ foyer: true, force: 0.2 }, 'viser'); vu({ foyer: false, maitrise: true }, 'signaler');
+  if (echecs === e0) console.log(`✓ incendie : consignes et durées retrouvées dans le manuel (p. 51 à 55, 76, 121), ${Object.keys(Feu.MESSAGES).length} messages et ${new Set(vus.filter(Boolean)).size} questions FR/EN, feu jamais annoncé`);
 }
 
 // ---------------------------------------------------------------- progression et historique
