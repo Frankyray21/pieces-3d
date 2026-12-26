@@ -29,7 +29,7 @@ const H = V3(0, 1, 0), RAD = Math.PI / 180;
 // instants (s)
 const P = { approche: [0, 0.9], touche: [0.9, 2.4], tourne: [2.55, 3.9], haut: [3.2, 4.4], f1: 4.4, f2: 5.15, va: [5.15, 5.85], leve: [6.65, 9.2], bord: [9.25, 11.3],
   glisse: [11.4, 13.6], lache: 13.6, vers: [13.9, 15.15], prend: [14.95, 15.5], recule: [15.45, 17.1], porte: [16.3, 18.3], fin: 18.6 };
-const F = { prend: [-0.7, 0], glisse: [0.05, 1.5], bord: [1.5, 3.7], baisse: [3.7, 5.0], va: [5.05, 5.65], sort: [5.65, 6.35], recule: 6.95, plat: 8.0, pose: [7.9, 9.7], lache: [9.75, 10.4] };
+const F = { prend: [-0.7, 0], glisse: [0.05, 1.5], bord: [1.5, 3.7], baisse: [3.7, 5.0], va: [5.05, 5.65], sort: [5.65, 6.35], recule: 6.95, plat: 7.9, pose: [7.9, 9.7], lache: [9.75, 10.4] };
 // prises (m du bout de la lance ; m : du milieu du tube) et bassin → axe du tube (m)
 const PR = { hanche: { av: [PORT.devant.av, PORT.cote.av] }, tou: [-0.1, 0.32], sol: [1.2, 1.6], bord: [0.33, 0.78], caisse: [0.14, 0.56], videM: [-0.13, 0.31], finM: [-0.08, 0.33] };
 const R_HANCHE = 0.225, R_DEVANT = 0.3, D_DEVANT = 0.13, R_SOL = 0.34;

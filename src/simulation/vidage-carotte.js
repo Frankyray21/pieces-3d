@@ -113,7 +113,7 @@ const X_SORT = -6.39, Z_SORT = -1.8;
 // monte → bas : clés posées sur le tube, mâchoires refermées, main glissée au bout du manche, tirée vers le bas, clés
 // ouvertes, ôtées et redescendues ; avance : il revient devant le panneau ; rp[i] : remise au panneau (ordre inverse).
 const K = { pr: [[0.65, 1.4, 1.65, 2.35, 2.85, 3.6], [3.4, 4.1, 4.35, 5.3, 5.8, 6.6]], recule: [6.4, 7.8], monte: 7.6,
-  approche: 8.6, contact: 8.95, ferme: 9.2, bout: 9.6, force: 10.9, ouvre: 11.2, recul: 11.45, col: 11.75, bas: 12.4,
+  approche: 8.6, contact: 8.95, ferme: 9.2, bout: 9.6, force: 10.9, ouvre: 11.2, recul: 11.45, col: 11.75, bas: 12.85,
   avance: [12.2, 13.4], rp: [[16.1, 16.95, 17.3, 17.88, 18.05, 18.6], [13.3, 14.15, 14.6, 15.5, 15.75, 16.3]], fin: 18.6 };
 // Chronologie (s, temps du vidage) ; voir l'en-tête. table : devant le panneau ; cles : décollage aux clés ;
 // dev0 → devisse : tête dévissée à la main, par quarts de tour (option recul) ; tire : tête sortie du filet (la carotte vient au bout du
@@ -731,17 +731,38 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
   const tourForce = (kf) => COURSE * lisse((kf - 0.3) / 0.7);
   const _jA = new THREE.Vector3(), _jB = new THREE.Vector3(), _qJ = new THREE.Quaternion();
   const _cote = new THREE.Vector3(), _M1 = new THREE.Matrix4(), _M2 = new THREE.Matrix4(), _p1 = new THREE.Vector3(), _p2 = new THREE.Vector3(), _q1 = new THREE.Quaternion();
+  const N_TR = 16, _xA = new THREE.Vector3(), _xB = new THREE.Vector3(), _ex = new THREE.Vector3(1, 0, 0), _qT = new THREE.Quaternion();
+  const _QT = Array.from({ length: N_TR + 1 }, () => new THREE.Quaternion()), _sT = new Float32Array(N_TR + 1);
+  /** Axe du manche (out) à la fraction x du chemin entre les clés A et B (_xA, _xB) : par le bas et du côté `cote`. */
+  const axeManche = (x, cote, out) => out.copy(_xA).multiplyScalar((1 - x) * (1 - x)).addScaledVector(_ey, -3 * x * (1 - x))
+    .addScaledVector(_xB, x * x).addScaledVector(cote, 4 * x * (1 - x)).normalize();
+  /**
+   * Orientation (out) de la clé à la fraction f (0 → 1) de son tour entre A (_qa) et B (_qb). L'axe du manche suit son
+   * chemin par le bas ; la clé le suit sans vriller (transport le long du chemin), le reste du tour autour du manche est
+   * réparti sur tout le trajet, et f compte l'angle parcouru : elle tourne à vitesse régulière. (Avant : rattrapage d'un
+   * slerp, la clé faisait presque un tour sur elle-même en un quart de seconde.)
+   */
+  function tourCle(f, cote, out) {
+    _xA.set(1, 0, 0).applyQuaternion(_qa); _xB.set(1, 0, 0).applyQuaternion(_qb);
+    _QT[0].copy(_qa); _jB.copy(_xA);
+    for (let m = 1; m <= N_TR; m++) { axeManche(m / N_TR, cote, _jA); _QT[m].copy(_QT[m - 1]).premultiply(_qJ.setFromUnitVectors(_jB, _jA)); _jB.copy(_jA); }
+    _qT.copy(_QT[N_TR]).invert().multiply(_qb);
+    let tour = 2 * Math.atan2(_qT.x, _qT.w);
+    if (tour > Math.PI) tour -= 2 * Math.PI; else if (tour < -Math.PI) tour += 2 * Math.PI;
+    _sT[0] = 0;
+    for (let m = 1; m <= N_TR; m++) { _QT[m].multiply(_qJ.setFromAxisAngle(_ex, tour * m / N_TR)).normalize(); _sT[m] = _sT[m - 1] + _QT[m - 1].angleTo(_QT[m]); }
+    const a = f * _sT[N_TR]; let m = 1;
+    while (m < N_TR && _sT[m] < a) m++;
+    const d = _sT[m] - _sT[m - 1];
+    return out.copy(_QT[m - 1]).slerp(_QT[m], d > 1e-9 ? (a - _sT[m - 1]) / d : 0);
+  }
   /** Entre deux repères de clé A → B (k), la prise de la main passant de gA à gB ; arc par le devant du joint et du côté
    * d'où la clé vient coiffer le tube (av, _ap). */
   function entreCles(A, gA, B, gB, k, av, out, vite = 1, cote = null) {
     A.decompose(_p1, _qa, _sj); B.decompose(_p2, _qb, _sj);
     const kq = lisse(Math.min(1, k * vite));
-    _q1.copy(_qa).slerp(_qb, kq);
-    if (cote) { // (7e vague c) la mâchoire passe par le bas, d'arrière en avant : jamais à travers lui ni devant son visage
-      _jA.set(1, 0, 0).applyQuaternion(_qa).multiplyScalar((1 - kq) * (1 - kq)).addScaledVector(_ey, -3 * kq * (1 - kq))
-        .addScaledVector(_jB.set(1, 0, 0).applyQuaternion(_qb), kq * kq).addScaledVector(cote, 4 * kq * (1 - kq)).normalize();
-      _q1.premultiply(_qJ.setFromUnitVectors(_jB.set(1, 0, 0).applyQuaternion(_q1), _jA));
-    }
+    // (7e vague c) la mâchoire passe par le bas, d'arrière en avant : jamais à travers lui ni devant son visage
+    if (cote) tourCle(kq, cote, _q1); else _q1.copy(_qa).slerp(_qb, kq);
     // prises de la main en monde, interpolées ; la clé suit la main
     _o.set(gA, Y_MANCHE, 0).applyMatrix4(A); _o2.set(gB, Y_MANCHE, 0).applyMatrix4(B);
     const kk = lisse(k);
