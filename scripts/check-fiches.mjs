@@ -147,6 +147,10 @@ for (const eq of ['cubex-mri-6200', 'cubex6200-2819']) {
 {
   const f = lire('train-forage-ith', 'data').specs.find((s) => s[0] === 'Filets')[1].split('Le modèle 3D')[0];
   verifie(/2 3\/8 API REG : Ø 66,7 mm.*3 1\/2 API REG : Ø 88,9 mm.*tous deux 5 filets au pouce, conicité 1\/4/.test(f) && /Sources : /.test(f), 'train de forage : les deux filets API REG ont 5 filets au pouce et une conicité de 1/4, sources écrites');
+  // Encadrés rouges de PRO-OP-ITH-016 (pages 3 et 5) et étape 11 de PRO-OP-ITH-001 (page 4).
+  const A = lire('train-forage-ith', 'data').assemblies, mains = /^Avant de mettre les mains sous le marteau, valider qu'il est bien vissé au gear box \(PRO-OP-ITH-016\)/;
+  verifie(mains.test(A.P06.note) && mains.test(A.P05.parts.find((r) => r[0] === '6')[4].note), 'train de forage : casse-bits et anneaux du marteau de 6 po, marteau bien vissé avant de mettre les mains dessous');
+  verifie(['P04', 'P08'].every((p) => /visser la bit d'au moins 2 tours \(PRO-OP-ITH-001, étape 11\)/.test(A[p].note)), 'train de forage : la bit se visse d\'au moins 2 tours, dit avec les bits (P04) et les bits montées (P08)');
 }
 
 // ---------------------------------------------------------------- systèmes (Cubex 5200, planches F05 à F07)
