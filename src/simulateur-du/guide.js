@@ -35,9 +35,9 @@ const R_POINT = 9;
 const MARGE_PX = 3;
 // Ce que la bulle ne couvre pas s'il reste une autre place à l'écran : le nom et le bouton de chaque fonction (toujours
 // lisibles en entier), les manettes, l'arrêt d'urgence, la marche/arrêt, « Replier la console », « Agrandir » (au
-// téléphone, toute la vignette de l'écran ERIS), l'étape en cours, les réponses à choisir et les boutons de marche. Un
-// bouton ou un axe sans fonction (texte vide) ne compte pas.
-const DUR = '#console .ce-b, #console .ce-ax, #console .ce-pad, #ce-estop, #ce-feu, #ce-power, #ce-taille, #btn-console, #m-etapes li.cours, #m-cours, #m-extra .btn, #marche button';
+// téléphone, toute la vignette de l'écran ERIS), l'étape en cours, les réponses à choisir, « Reprendre à cette étape »,
+// « Arrêter le scénario » et les boutons de marche. Un bouton ou un axe sans fonction (texte vide) ne compte pas.
+const DUR = '#console .ce-b, #console .ce-ax, #console .ce-pad, #ce-estop, #ce-feu, #ce-power, #ce-taille, #btn-console, #m-etapes li.cours, #m-cours, #m-extra .btn, .m-pied .btn, #marche button';
 // Ce qu'elle évite (poids par pixel couvert) : textes à lire, puis panneaux. L'écran ERIS et le milieu de la vue 3D (le
 // mât) sont pesés à part (zonesMolles).
 const MOU = [['#ce-msg', 2.5], ['.toast', 4], ['.insp-m', 2], ['#m-extra .diag', 1.5], ['.m-pied', 1.5], ['#barre', 0.5], ['#mission', 0.35], ['#ce-cles', 0.1]];
@@ -823,7 +823,8 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
   /** Conteneurs qui défilent autour de el (overflow auto ou scroll), du plus proche au plus lointain. */
   const defilants = (el) => {
     const out = [];
-    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    for (let p = el.parentElement; p && p !== document.body; el = p, p = p.parentElement) {
+      if (getComputedStyle(el).position === 'fixed') break; // posé sur la page : rien ne le rogne
       const s = getComputedStyle(p);
       if (/auto|scroll/.test(s.overflowY + s.overflowX)) out.push(p);
     }
@@ -915,7 +916,7 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     return { cx, cy, rp, px: cx + Math.sign(x) * k * rr, py: cy - Math.sign(y) * k * rr };
   };
   function placerPoint(p) {
-    const { cx, cy, px, py, rp } = centrePad(p.side, p.x, p.y, p.lent);
+    const c0 = centrePad(p.side, p.x, p.y, p.lent), { cx, cy, px, py, rp } = c0;
     const x0 = Math.min(cx, px) - 12, y0 = Math.min(cy, py) - 12, w = Math.abs(px - cx) + 24, h = Math.abs(py - cy) + 24;
     Object.assign(point.style, { left: `${x0}px`, top: `${y0}px`, width: `${w}px`, height: `${h}px` });
     const svg = point.firstChild;
@@ -924,6 +925,47 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     l.setAttribute('x1', cx - x0); l.setAttribute('y1', cy - y0); l.setAttribute('x2', px - x0); l.setAttribute('y2', py - y0);
     c.setAttribute('cx', px - x0); c.setAttribute('cy', py - y0); c.setAttribute('r', rp.toFixed(1));
     point.hidden = false;
+    rangerNoms(c0);
+  }
+  // Le nom de chaque sens est écrit sur la manette, là où le point se pose. Le point donne la course à faire : ramené vers
+  // le centre, il ferait aller la machine moins vite. C'est donc le nom qui se range à côté de lui, au plus court, tant
+  // que le point est affiché, sans toucher un autre nom, un bouton, le message ni le bord de l'écran.
+  const decales = new Map(); // nom de fonction (.ce-ax) → [dx, dy]
+  let cleNoms = '';
+  function decaler(n, dx, dy) {
+    if (dx || dy) decales.set(n, [dx, dy]); else decales.delete(n);
+    // même centrage que la feuille de style (.ce-u et .ce-d en largeur, .ce-l et .ce-r en hauteur)
+    n.style.transform = !dx && !dy ? '' : n.matches('.ce-u, .ce-d') ? `translate(calc(-50% + ${dx}px), ${dy}px)` : `translate(${dx}px, calc(-50% + ${dy}px))`;
+  }
+  function remettreNoms() { for (const n of [...decales.keys()]) decaler(n, 0, 0); cleNoms = ''; }
+  function rangerNoms({ cx, cy, px, py, rp }) {
+    const W = window.innerWidth, H = window.innerHeight, boite = (r, k, dx = 0, dy = 0) => ({ l: r.left - k - dx, t: r.top - k - dy, r: r.right + k - dx, b: r.bottom + k - dy });
+    const autour = (x, y, k) => ({ l: x - k, t: y - k, r: x + k, b: y + k });
+    const aire = (A, Z) => Math.max(0, Math.min(A.r, Z.r) - Math.max(A.l, Z.l)) * Math.max(0, Math.min(A.b, Z.b) - Math.max(A.t, Z.t));
+    // lignes de texte de chaque nom, à sa place d'origine
+    const noms = [...document.querySelectorAll('#console .ce-ax')].filter((n) => n.textContent.trim() && n.getClientRects().length).map((n) => {
+      const g = document.createRange(); g.selectNodeContents(n);
+      return { n, L: [...g.getClientRects()].map((r) => boite(r, 0, ...(decales.get(n) || []))) };
+    });
+    const fixes = [...document.querySelectorAll('#console .ce-b, #ce-msg, #ce-etat, #etat > span, #ce-estop, #ce-power, #ce-ecran-boite')].filter((el) => el.getClientRects().length).map((el) => boite(el.getBoundingClientRect(), 1));
+    const plat = (A) => `${Math.round(A.l)},${Math.round(A.t)},${Math.round(A.r)},${Math.round(A.b)}`;
+    const cle = [W, H, cx, cy, px, py, ...noms.flatMap((x) => [x.n.textContent, ...x.L.map(plat)]), '|', ...fixes.map(plat)].join(';');
+    if (cle === cleNoms) return;
+    remettreNoms(); cleNoms = cle;
+    // le rond (trait compris) et 2 px d'air ; les tirets, du centre au rond ; les bords de l'écran
+    const rond = autour(px, py, rp + 3), tirets = Array.from({ length: 9 }, (_, i) => autour(cx + (px - cx) * i / 9, cy + (py - cy) * i / 9, 3));
+    fixes.push({ l: -1e4, t: -1e4, r: 2, b: 1e4 }, { l: W - 2, t: -1e4, r: 1e4, b: 1e4 }, { l: -1e4, t: H - 2, r: 1e4, b: 1e4 });
+    for (const x of noms.filter(({ L }) => L.some((A) => aire(A, rond) > 0))) {
+      const gene = [[rond, 1e3], ...tirets.map((A) => [A, 20]), ...fixes.map((A) => [A, 300]), ...noms.filter((y) => y !== x).flatMap((y) => { const [dx, dy] = decales.get(y.n) || [0, 0]; return y.L.map((A) => [{ l: A.l + dx - 2, t: A.t + dy, r: A.r + dx + 2, b: A.b + dy }, 300]); })];
+      const DX = Math.ceil(Math.max(...x.L.map((A) => A.r - A.l)) + 2 * rp + 8), DY = Math.ceil(x.L.reduce((h, A) => h + A.b - A.t, 0) + 2 * rp + 8);
+      let mieux = { c: Infinity, dx: 0, dy: 0 };
+      for (let dy = -DY; dy <= DY; dy++) for (let dx = -DX; dx <= DX; dx += 2) {
+        let c = Math.abs(dx) + 1.5 * Math.abs(dy);
+        for (const A of x.L) for (const [Z, w] of gene) { if (c >= mieux.c) break; c += w * aire({ l: A.l + dx, t: A.t + dy, r: A.r + dx, b: A.b + dy }, Z); }
+        if (c < mieux.c) mieux = { c, dx, dy };
+      }
+      decaler(x.n, mieux.dx, mieux.dy);
+    }
   }
   /** Zones que la bulle évite pour le geste g : [boîte, poids par pixel]. Les valeurs à surveiller (bandeau d'état, mât) pèsent
    *  plus lourd pendant un geste de manette. */
@@ -1043,7 +1085,7 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
 
   function cacher() {
     anneaux.forEach((a) => { a.hidden = true; });
-    point.hidden = true; bulle.hidden = true;
+    point.hidden = true; bulle.hidden = true; remettreNoms();
   }
 
   // ---------------------------------------------------------------- contenu de la bulle
@@ -1192,7 +1234,7 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
       a.classList.toggle('second', i > 0);
       a.classList.toggle('calme', !!gg.attendre);
     });
-    if (cs.pad && visible(pad(cs.pad.side))) placerPoint(cs.pad); else point.hidden = true;
+    if (cs.pad && visible(pad(cs.pad.side))) placerPoint(cs.pad); else { point.hidden = true; remettreNoms(); }
     if (!montrerBulle) { bulle.hidden = true; return; }
     remplir(gg, P, D);
     if (P) P.aide = true; // bilan et « Derniers essais » : essai fait avec l'aide

@@ -89,8 +89,17 @@ export function creerMiseEnPage() {
     const bas = m && m.height ? m.bottom : barre.getBoundingClientRect().bottom;
     racine.style.setProperty('--toasts-top', `${Math.round(Math.min(bas - v.top + 8, v.height - 60))}px`);
   }
+  // Téléphone debout : « Reprendre à cette étape » et « Arrêter le scénario » vont au bas de la vue 3D (sim.css, pied-bas)
+  // tant que l'étape leur laisse la place ; sinon (petit téléphone, longue étape), ils restent sous elle.
+  function placerPied() {
+    const p = $('#mission .m-pied');
+    // la place choisie est gardée quand ils sont cachés (manette tenue, question de la cause) et entre les deux touchers
+    if (!TELEPHONE.matches || !panneau.classList.contains('plie') || !p?.offsetHeight || p.querySelector('[data-confirmer]')) return;
+    panneau.classList.add('pied-bas');
+    panneau.classList.toggle('pied-bas', getComputedStyle(p).position === 'fixed' && panneau.getBoundingClientRect().bottom + 6 <= p.getBoundingClientRect().top);
+  }
   if (typeof ResizeObserver !== 'undefined' && panneau) {
-    const ro = new ResizeObserver(() => { placerToasts(); placerEtat(); });
+    const ro = new ResizeObserver(() => { placerPied(); placerToasts(); placerEtat(); });
     ro.observe(panneau); ro.observe(vue); ro.observe(barre);
   }
 
@@ -161,6 +170,10 @@ export function creerMiseEnPage() {
     if (TELEPHONE.matches || (l.some((x) => /\bplie\b/.test(x.oldValue)) && !$('#m-extra').firstElementChild)) montrer(panneau, li, 30);
   }).observe(panneau, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
   $('#console').addEventListener('pointerdown', (e) => { if (TELEPHONE.matches && e.target.closest?.('.ce-pad')) plier(true); }, true);
+  // manette tenue : le panneau ne garde que l'étape (sim.css, tenue) ; ses boutons reviennent quand on la lâche
+  const manettes = [...document.querySelectorAll('#console .ce-pad')];
+  const tenue = new MutationObserver(() => panneau.classList.toggle('tenue', manettes.some((m) => m.classList.contains('on'))));
+  for (const m of manettes) tenue.observe(m, { attributes: true, attributeFilter: ['class'] });
   TELEPHONE.addEventListener('change', () => { if (TELEPHONE.matches) plier(true); });
   // Bilan fermé (✕, Échap, autre fenêtre) : « Revoir le bilan » le rouvre tel quel, à la place de « Arrêter le scénario »
   // qui ne sert plus (le contenu de la fenêtre reste dans la page jusqu'au bilan suivant).
@@ -178,7 +191,7 @@ export function creerMiseEnPage() {
     panneau.classList.remove('descend');
     panneau.classList.toggle('descend', TELEPHONE.matches && !!$('#m-extra.tete #m-zone') && panneau.clientHeight > 0 && panneau.scrollHeight > panneau.clientHeight - 20);
   }
-  window.addEventListener('resize', descendre);
+  window.addEventListener('resize', () => { placerPied(); descendre(); rappeler(); });
   /** Hauteur que les boutons collés au bas du panneau couvrent (0 : panneau replié). */
   const pied = () => { const p = $('#mission .m-pied'); return p && getComputedStyle(p).position === 'sticky' ? p.offsetHeight : 0; };
   /** Fait défiler le panneau (lui seul, pas la page) pour montrer el sous l'en-tête collant, s'il n'y est pas déjà.
@@ -189,6 +202,14 @@ export function creerMiseEnPage() {
     const haut = mr.top + ($('#mission .m-tete')?.offsetHeight || 0) + marge;
     if (r.top >= haut && r.bottom <= mr.bottom - pied() - bas) return; // déjà visible
     m.scrollTop = Math.max(0, m.scrollTop + r.top - haut);
+  }
+  /** Rappel de l'étape en cours juste sous le titre (sim.css, rappel) quand elle ne tient plus au-dessus des boutons du
+   *  bas : la zone d'action, en tête du panneau, la pousse ; au lancement, c'est une longue description (écran bas). */
+  function rappeler() {
+    const li = $('#m-etapes li.cours'), lancement = etapeVue === 0 && !TELEPHONE.matches;
+    panneau.classList.remove('rappel');
+    const cachee = !!li && li.offsetTop + li.offsetHeight > panneau.clientHeight - pied() - 30;
+    panneau.classList.toggle('rappel', /\b(diag|insp-liste|alerte)\b/.test(extraVu) || (cachee && (!!extraVu || lancement)));
   }
   /** À appeler après chaque mise à jour du panneau (main.js, majMission). */
   function mission(partie, def) {
@@ -223,11 +244,22 @@ export function creerMiseEnPage() {
       // étape suivante : le panneau ne défile que si elle sort de sa zone visible
       if (cle) m.scrollTop = 0; else if (enCours) montrer(m, enCours, 30, 30);
     }
-    // l'action est en tête du panneau : si l'étape en cours n'y tient plus avec elle, son rappel se met sous le titre
-    descendre();
-    m.classList.remove('rappel');
-    m.classList.toggle('rappel', !!cle && (/\b(diag|insp-liste|alerte)\b/.test(cle) || (!!enCours && enCours.offsetTop + enCours.offsetHeight > m.clientHeight - pied() - 30)));
     extraVu = cle; etapeVue = partie.etape;
+    placerPied();
+    descendre();
+    rappeler();
+  }
+
+  // ---------------------------------------------------------------- navigateurs sans « :has() » (iPadOS avant 15.4, Chrome avant 105)
+  // ils ignorent les règles de sim.css qui l'emploient ; pour eux seulement, ces classes de body donnent les mêmes états
+  if (!window.CSS?.supports?.('selector(:has(*))')) {
+    const ouvert = (sel) => [...document.querySelectorAll(sel)].some((x) => !x.hidden);
+    const poser = () => {
+      for (const [nom, sel] of [['mission', '#mission'], ['action', '#mission.action'], ['point', '#point'], ['fenetre', '#menu, #aide, #resultat'], ['hors-ligne', '#hors-ligne'], ['reprise', '#m-reprise']]) document.body.classList.toggle(`ouvert-${nom}`, ouvert(sel));
+    };
+    new MutationObserver(poser).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    new MutationObserver(poser).observe(panneau, { attributes: true, attributeFilter: ['class'] });
+    poser();
   }
 
   // ---------------------------------------------------------------- textes (changement de langue)
