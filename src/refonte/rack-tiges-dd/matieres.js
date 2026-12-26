@@ -1,73 +1,9 @@
-// Matières du décor propres à ce modèle : roc sauté gris bleuté à éclats anguleux (photos des étapes 3, 8 et 13) et bois de
-// plancher gris-brun, sali de boue (photo de l'étape 13). Dessinées une fois ; couleurs unies dans Node (contrôles).
+// Bois de plancher gris-brun, sali de boue (photo de l'étape 13). Dessiné une fois ; couleurs unies dans Node (contrôles).
 import * as THREE from 'three';
 import { withFinish } from '../../viewer/materials.js';
-import { eclats } from '../_racks/eclats.js';
 
 const NAVIGATEUR = typeof document !== 'undefined', cache = new Map();
 const h = (a, b, c) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); };
-const mod = (a, n) => ((a % n) + n) % n;
-const doux = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-function table(n, g) { const T = new Float32Array(n * n); for (let i = 0; i < n * n; i++) T[i] = h(i % n, Math.floor(i / n), g); return T; }
-const T = new Map(), tab = (n, g) => T.get(n * 100 + g) || T.set(n * 100 + g, table(n, g)).get(n * 100 + g);
-/** Bruit de valeur périodique, n cases sur la tuile. */
-function bruit(u, v, n, g) {
-  const t = tab(n, g), x = u * n, y = v * n, i = Math.floor(x), j = Math.floor(y), a = doux(0, 1, x - i), b = doux(0, 1, y - j), at = (p, q) => t[mod(q, n) * n + mod(p, n)];
-  return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
-}
-const somme = (u, v, n, g, o = 4) => { let s = 0, a = 0.5, t = 0; for (let i = 0; i < o; i++) { s += a * bruit(u, v, n << i, g + i); t += a; a *= 0.5; } return s / t; };
-/** Case la plus proche d'un semis irrégulier (n × n, périodique) : numéro, vecteur vers son centre, écart à la voisine. */
-function cassure(u, v, n, g, o) {
-  const x = u * n, y = v * n, i = Math.floor(x), j = Math.floor(y), A = tab(n, g), B = tab(n, g + 1);
-  let d1 = 9, d2 = 9;
-  for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
-    const k = mod(j + b, n) * n + mod(i + a, n), dx = x - (i + a + 0.1 + 0.8 * A[k]), dy = y - (j + b + 0.1 + 0.8 * B[k]), d = dx * dx + dy * dy;
-    if (d < d1) { d2 = d1; d1 = d; o.k = k; o.dx = dx; o.dy = dy; } else if (d < d2) d2 = d;
-  }
-  o.bord = Math.sqrt(d2) - Math.sqrt(d1);
-  o.t = tab(n, g + 2)[o.k]; o.h = (tab(n, g + 3)[o.k] - 0.5) * o.dx + (tab(n, g + 4)[o.k] - 0.5) * o.dy;
-  return o;
-}
-export const TUILE_ROC = 2.6;
-/**
- * Roc sauté gris bleuté : grands pans de 30 à 60 cm, éclats de 10 à 20 cm surtout là où il est cassé menu, surface de
- * cassure grenue entre les deux, joints fins et interrompus, poussière pâle retenue par les ressauts. Des facettes toutes de
- * la même taille faisaient « papier chiffonné ». Les grandes différences de teinte (poussière, bas mouillé, creux) viennent
- * des couleurs par sommet du décor : la tuile reste discrète.
- */
-export function rocBleu() {
-  if (cache.has('roc')) return cache.get('roc');
-  const plus = {};
-  if (NAVIGATEUR) {
-    const n = 1024, H = new Float32Array(n * n), toile = () => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
-    const cc = toile(), xc = cc.getContext('2d'), ic = xc.createImageData(n, n), a = {}, b = {}, e0 = {}, e1 = {}, e2 = {};
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      const u = i / n, v = j / n, w = somme(u, v, 9, 3, 4) - 0.5, z = somme(u, v, 9, 8, 4) - 0.5;
-      // Semis cisaillé (reste périodique) et bords tordus : ni damier, ni alvéoles.
-      cassure(u + 0.14 * w, v + u + 0.14 * z, 7, 10, a); cassure(u - v + 0.1 * z, u + v + 0.1 * w, 12, 20, b);
-      const fin = somme(u, v, 70, 40, 3), grain = h(i, j, 7), moyen = somme(u, v, 20, 45, 3), k = j * n + i, menu = doux(0.46, 0.64, somme(u, v, 4, 90, 3));
-      const j1 = (1 - doux(0, 0.04, a.bord)) * doux(0.52, 0.68, somme(u, v, 6, 80, 3)), j2 = (1 - doux(0, 0.06, b.bord)) * doux(0.56, 0.7, somme(u, v, 11, 84, 3));
-      // Bancs cisaillés : les pans s'allongent en travers, comme sur les photos.
-      const p0 = eclats(u + 0.04 * w, v + u + 0.04 * z, 5, 3, 0.36, e0), p1 = eclats(u + v + 0.02 * w, v - u + 0.02 * z, 9, 1, 0.42, e1), p2 = eclats(u + 0.01 * z, v + 0.01 * w, 36, 2, 0.4, e2);
-      H[k] = 0.15 * p0 + 0.075 * p1 * (0.45 + 0.55 * menu) + 0.0085 * p2 * menu + 0.013 * (moyen - 0.5) + 0.0052 * (fin - 0.5) + 0.0011 * (grain - 0.5) - 0.005 * j1 - 0.0016 * j2;
-      let l = 184 + 34 * (e0.ton - 0.5) + 34 * (e1.ton - 0.5) + 22 * menu * (e2.ton - 0.5) + 70 * (fin - 0.5) + 24 * (moyen - 0.5) + 30 * (grain - 0.5) + 24 * e0.arete + 18 * e1.arete * (0.4 + 0.6 * menu) + 9 * e2.arete * menu; // arêtes cassées, plus pâles
-      l *= 1 - 0.34 * j1 - 0.14 * j2;
-      const poudre = 0.24 * doux(0.5, 0.75, somme(u, v, 13, 60, 4)) * doux(-0.25, 0.3, b.h * 1.4 + a.h);
-      l += (228 - l) * poudre;
-      const rouille = 0.5 * j1 * doux(0.55, 0.7, somme(u, v, 5, 70, 2)); // les joints seuls laissent couler un peu de rouille
-      ic.data.set([l * (1 + 0.22 * rouille), l, l * (1 - 0.3 * rouille), 255], k * 4);
-    }
-    xc.putImageData(ic, 0, 0);
-    const cn = toile(), xn = cn.getContext('2d'), im = xn.createImageData(n, n), f = n / (2 * TUILE_ROC), at = (i, j) => H[mod(j, n) * n + mod(i, n)];
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const dx = (at(i + 1, j) - at(i - 1, j)) * f, dy = (at(i, j + 1) - at(i, j - 1)) * f, l = Math.hypot(dx, dy, 1); im.data.set([(-dx / l * 0.5 + 0.5) * 255, (dy / l * 0.5 + 0.5) * 255, (0.5 / l + 0.5) * 255, 255], (j * n + i) * 4); }
-    xn.putImageData(im, 0, 0);
-    const tex = (c2, s) => { const t = new THREE.CanvasTexture(c2); if (s) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
-    plus.map = tex(cc, true); plus.normalMap = tex(cn, false);
-  }
-  const m = withFinish(new THREE.MeshStandardMaterial({ color: NAVIGATEUR ? 0xffffff : 0xb0b0b0, vertexColors: true, roughness: 0.94, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...plus }), 'rock', { fine: 0.08, wave: 0.01, tint: 0.05, tache: 0, roche: 0, env: 0.35 });
-  m.name = 'rackn-roc'; cache.set('roc', m);
-  return m;
-}
 // Planches foulées par les bottes : brun gris, chaque pièce un peu différente, sa saleté à elle (photo de l'étape 13).
 const TONS = [0x8f7f69, 0x7f705c, 0x9c8a70, 0x74675a, 0x887762, 0xa39278, 0x7b6e60];
 const BANDES = 8;

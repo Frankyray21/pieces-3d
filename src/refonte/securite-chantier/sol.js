@@ -1,6 +1,7 @@
 // Ce qui se pose au sol : cône rouge, casings de collet, couvercle de trou, couvercle de monterie.
 import * as THREE from 'three';
-import { Lot, M, PO, RAD, V, arc, arrondi, boite, bruit, ecailles, fbm, grossier, hasard, matiere, metal, pan, plast, rampe, rect, rond, surface, tole, tour, tuyau } from '../_racks/securite.js';
+import { Lot, M, PO, RAD, V, arc, arrondi, boite, bruit, fbm, grossier, hasard, matiere, rampe, rect, surface, tole, tour, tuyau } from '../_racks/securite.js';
+import { solBoue } from '../_racks/roc-saute.js';
 
 const mel = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const BOUE = [103, 100, 95];
@@ -36,7 +37,7 @@ const peintDehors = (k, h) => surface(`casing-dehors-${k}`, 0x5f5b57, 352, boucl
   // PH1 : la boue séchée monte du sol en gris presque uni ; le rouge ne reste qu'en haut, à l'abri sous la collerette. Chaque
   // casing a sa ligne de boue. u = tour (27 po), v = hauteur (h po).
   const X = u * 27 + k * 37, Y = v * h, fin = fbm(X * 3.2, Y * 3.2, 4), g = bruit(X * 14, Y * 14), g2 = bruit(X * 7 + 3, Y * 7), cou = fbm(X * 1.1, Y * 0.1 + 7 * k, 3);
-  const abri = [0.9, 1.3, 2.6][k], ligne = h - abri - 1.6 * (fbm(X * 0.45, 3 + k, 4) - 0.5) - 1.5 * rampe(0.55, 0.8, cou);
+  const abri = [0.7, 1.5, 2.9][k], ligne = h - abri + [0.3, 0.9, 1.4][k] * Math.sin(u * 6.283 + 1.7 * k) - [1.2, 3.4, 4][k] * (fbm(X * 0.42, 3 + k, 4) - 0.5) - 1.7 * rampe(0.5, 0.8, cou);
   const s = rampe(-0.35, 0.35, ligne - Y + 0.9 * (fin - 0.5) + 0.7 * (g2 - 0.5)), er = rampe(0.64, 0.7, fbm(X * 1.3 + 9, Y * 2.2, 5));
   let c = [150 + 14 * fin, 26, 26]; c = mel(c, [88, 56, 42], er * 0.85); c = mel(c, BOUE, 0.25 * rampe(0.4, 0.7, fin) + 0.25 * rampe(0.8, 0.95, g));
   // Boue : plus humide et foncée au pied, coulures fines, grains.
@@ -60,22 +61,20 @@ function nappe(r0, r1, h, na = 72, nr = 10) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
 /**
- * Sol de galerie d'un seul tenant (PH1, PH3), en décor : boue tassée, creux humides plus sombres, graviers ; il remonte un peu au
- * pied des casings. tubes : [x, z, k] en mètres. Il reste sous y = 0 ailleurs : tout ce qui est posé dessus garde son appui.
+ * Sol de galerie d'un seul tenant (PH1, PH3), en décor : boue de forage sombre et luisante, plus pâle où elle sèche, ornières,
+ * flaques, gravier ; elle remonte au pied des casings et contre ce qui est posé. tubes : [x, z, k] en mètres ; o : voir solBoue.
  */
-export function solGalerie([x0, x1], [z0, z1], tubes, graine = 5) {
-  const R = 4.3125 * PO, H = [0.55, 0.7, 0.85], pied = (x, y) => { let h = 0; for (const [a, b, k] of tubes) { const d = Math.hypot(x - a, -y - b) - R, w = Math.atan2(-y - b, x - a); if (d < 0.2) h = Math.max(h, H[k] * PO * Math.exp(-Math.max(0, d) / (0.03 + 0.03 * fbm(9 + 1.3 * Math.cos(w) + k * 5, 9 + 1.3 * Math.sin(w), 3))) * (0.7 + 0.6 * fbm(x * 30, y * 30 + 40, 3))); } return h; };
-  const creux = (x, y) => 0.016 * rampe(0.35, 0.7, fbm(x * 1.7 + graine, y * 1.7 + 30, 4)) + 0.09 * ecailles(x * 1.6 + 7, y * 1.6 + 20);
-  const m = pan({ x: [x0, x1], y: [-z1, -z0], pas: 0.027, relief: (x, y) => pied(x, y) - creux(x, y), bords: Array(4).fill(Math.min(0.26, 0.1 * (z1 - z0))), ep: 0.05, graine,
-    teinte: (x, y) => { const c = creux(x, y) / 0.02, f = fbm(x * 5 + 3, y * 5 + 50, 4), t = 0.62 - 0.17 * rampe(0.3, 1.1, c) + 0.2 * (f - 0.5) + 5 * pied(x, y); return [t, t * 0.985, t * 0.95]; } });
-  m.rotation.x = -Math.PI / 2; m.name = 'decor-sol'; return m;
+export function solGalerie(x, z, tubes, o = {}) {
+  const H = [0.55, 0.9, 1.1];
+  return solBoue({ x, z, tubes: tubes.map(([a, b, k]) => [a, b, 4.3125 * PO, H[k] * PO]), bords: Math.min(0.2, 0.09 * (z[1] - z[0])), ...o });
 }
 /** Hauteurs hors sol (po) : presque au ras du sol comme la plupart sur PH1 et PH3, puis dégagés comme les deux de PH1 et PH6. */
 export const SORTIES = [2.4, 4.4, 7.9];
 /** Remplissage de déblais, en pouces sous le bord (PH1 : plusieurs sont pleins de boue) ; 0 = tube ouvert, eau au fond. */
 const PLEIN = [1.1, 0, 3.4];
-/** Bout de tube de 8 5/8 po à collerette soudée, sorti du sol de `sortie` po ; le sol est dessiné à part (solGalerie). k : exemplaire. */
-export function casing(k, sortie = SORTIES[k]) {
+/** Bout de tube de 8 5/8 po à collerette soudée, sorti du sol de `sortie` po ; le sol est dessiné à part (solGalerie). k : exemplaire ;
+ *  couche : tube sorti de terre, ouvert aux deux bouts, à coucher sur le flanc (PH1). */
+export function casing(k, { sortie = SORTIES[k], couche = false } = {}) {
   const o = new Lot(), R = 4.3125, r = R - 0.375, C = 5.75, t = 0.42, y = sortie, h = hasard(90 + k);
   const cogne = (g) => { // bord cogné : quelques creux au pourtour de la collerette, faux rond
     const p = g.attributes.position, b = Array.from({ length: 7 }, () => [h() * 6.283, 0.14 + 0.25 * h(), 0.03 + 0.09 * h()]);
@@ -88,7 +87,8 @@ export function casing(k, sortie = SORTIES[k]) {
   // Cordon de soudure sous la collerette.
   const c = arc(0, 0, R + 0.06, 0, 360, 140).slice(0, -1).map(([a, b]) => [a, y - t - 0.06, b]); o.a(dehors, tuyau(c, (q) => 0.14 + 0.03 * Math.sin(q * 6.283 * 46 + Math.sin(q * 40)), { ferme: true, brut: true, radial: 8 }));
   // Déblais dans le tube, ou eau boueuse au fond.
-  if (PLEIN[k]) o.a(boueSol, nappe(0.01, r + 0.01, (q, a) => fond + 0.9 * (fbm(q * Math.cos(a) * 0.5 + 9 * k + 20, q * Math.sin(a) * 0.5 + 20, 4) - 0.5) + 0.25 * (q / r) ** 3, 48, 12));
+  if (couche) o.a(dedans, tour([[r, 0.02], [r + 0.02, 0], [R - 0.02, 0], [R, 0.02]], 72));
+  else if (PLEIN[k]) o.a(boueSol, nappe(0.01, r + 0.01, (q, a) => fond + 0.9 * (fbm(q * Math.cos(a) * 0.5 + 9 * k + 20, q * Math.sin(a) * 0.5 + 20, 4) - 0.5) + 0.25 * (q / r) ** 3, 48, 12));
   else o.a(matiere('eau-boueuse', { color: 0x4b4843, roughness: 0.12, clearcoat: 0.9, clearcoatRoughness: 0.05 }), new THREE.CircleGeometry(r + 0.01, 48), [0, fond, 0], [-90, 0, 0]);
   return o.fin();
 }
@@ -99,22 +99,20 @@ const TROUS = [[11.4, 20, 0.75], [11.4, 200, 0.75], [6.3, 95, 0.5], [4.7, 300, 0
 export function couvercle() {
   const o = new Lot(), R = 15, e = 0.5, h = hasard(3);
   const X = (u) => (u - 0.5) * 30.6, f2g = grossier((u, v) => fbm(X(u) * 0.7 + 4, X(v) * 0.7, 5), 256), trag = grossier((u, v) => { const x = X(u), y = X(v); return fbm((0.88 * x + 0.47 * y) * 0.1 + 3, (0.88 * y - 0.47 * x) * 0.62 + 11, 4); }, 224), brg = grossier((u, v) => fbm(X(u) * 1.7, X(v) * 1.7, 4), 320);
-  const m = surface('couvercle-trou', 0x7b5a52, 768, (u, v) => {
-    // PH1 : boue grise granuleuse restée au milieu, rouge frotté en longues traînées, surtout vers le bord, liseré brun de rouille.
-    // La limite entre les deux est faite de grains, pas d'un fondu.
+  const m = surface('couvercle-trou', 0x8a3a32, 768, (u, v) => {
+    // PH1 : rouge gardé en larges plages, boue grise mouillée étalée en longues traînées quand on glisse le disque, plus épaisse d'un
+    // côté ; liseré usé jusqu'à l'acier rouillé. Les bords des traînées sont fondus : un film qui s'amincit, pas des taches.
     const x = (u - 0.5) * 30.6, y = (v - 0.5) * 30.6, q = Math.hypot(x, y), a = 0.88 * x + 0.47 * y, b = -0.47 * x + 0.88 * y;
     const g = bruit(x * 9, y * 9), g2 = bruit(x * 4.3 + 5, y * 4.3), g3 = bruit(x * 19, y * 19), f2 = f2g(u, v), grain = 0.4 * g + 0.35 * g2 + 0.25 * g3;
-    const tra = trag(u, v), fil = fbm(a * 0.28 + 7, b * 4.2, 4);
-    let trou = 0, coule = 0; for (const [c0, d0, d] of TROUS) { const l = Math.hypot(x - c0, y - d0) - d; trou = Math.max(trou, rampe(0.75, 0.05, l + (f2 - 0.5) * 1.2)); coule = Math.max(coule, rampe(2.6, 0.3, l + (f2 - 0.5) * 2)); }
-    const chant = rampe(1.1, 0.05, 15 - q + (f2 - 0.5) * 2.2);
-    // Usure : le pourtour frotte quand on glisse le disque ; les traînées suivent ce sens ; un bord a gardé plus de boue.
-    const us = 0.38 * rampe(6, 14, q) + 1.15 * (tra - 0.5) + 0.35 * (fil - 0.5) + 0.02 * b - 0.012 * a + 0.12 * coule;
-    const net = rampe(-0.07, 0.07, us - 0.2 + 0.95 * (grain - 0.5) + 0.5 * (f2 - 0.5)), mince = rampe(-0.32, 0, us - 0.2 + 0.2 * (g2 - 0.5));   // boue levée ; boue mince autour
-    let c = [172 + 22 * g - 26 * f2, 36 + 12 * g, 32 + 8 * g]; c = mel(c, [96, 40, 32], rampe(0.55, 0.75, brg(u, v)) * 0.6);
-    c = mel(c, BOUE, 0.55 * rampe(0.62, 0.8, 0.5 * g + 0.5 * g3) + 0.12);                                            // grains restés sur le rouge
-    const boue = mel([74, 70, 63], [146, 140, 129], rampe(0.2, 0.8, 0.45 * g2 + 0.3 * g + 0.25 * g3)).map((k, i) => k * (0.9 + 0.2 * f2) + (i ? 0 : 10 * mince)); c = mel(boue, c, net);
-    c = mel(c, [84 + 30 * g, 60 + 18 * g, 38], Math.max(chant * 0.8, trou * 0.85, 0.5 * rampe(0.6, 0.72, 0.6 * fil + 0.4 * g2) * net));
-    return [...c, net ? 0.36 + 0.08 * g + (1 - net) * 0.3 * grain : 0.45 + 0.4 * grain, 0.5 + 0.42 * (1 - net)];
+    const tra = trag(u, v), fil = fbm(a * 0.16 + 7, b * 2.6, 4);
+    let trou = 0, coule = 0; for (const [c0, d0, d] of TROUS) { const l = Math.hypot(x - c0, y - d0) - d; trou = Math.max(trou, rampe(0.6, 0.04, l + (f2 - 0.5) * 0.8)); coule = Math.max(coule, rampe(2.6, 0.3, l + (f2 - 0.5) * 2)); }
+    const chant = rampe(0.75, 0.05, 15 - q + (f2 - 0.5) * 1.3);
+    const ep = 1.5 * (tra - 0.5) + 0.5 * (fil - 0.5) + 0.25 * (f2 - 0.5) + 0.022 * b + 0.3 * coule - 0.02, film = rampe(-0.2, 0.12, ep), boue = rampe(0.02, 0.34, ep + 0.3 * (grain - 0.5));
+    let c = [166 + 14 * g - 24 * f2, 32 + 8 * g, 29 + 6 * g]; c = mel(c, [104, 42, 34], rampe(0.55, 0.78, brg(u, v)) * 0.5);
+    c = mel(c, [128, 118, 106], 0.34 * film + 0.16 * rampe(0.4, 0.7, f2)); // voile séché
+    c = mel(c, mel([92, 90, 84], [132, 129, 120], rampe(0.25, 0.75, 0.5 * g2 + 0.3 * g + 0.2 * g3)).map((k) => k * (0.92 + 0.16 * f2)), 0.93 * boue);
+    c = mel(c, [96 + 34 * g, 70 + 22 * g, 52 + 14 * g], Math.max(chant * 0.85, trou * 0.8) * (1 - 0.5 * boue));
+    return [...c, 0.4 + 0.1 * g + 0.34 * boue * (0.5 + grain), 0.42 + 0.2 * film - 0.08 * boue + 0.14 * grain * boue];
   }, { bumpScale: 2 });
   m.userData.tuile = 30.6;
   // Coupe au chalumeau : bord ondulé, stries ; disque un peu voilé.
@@ -140,17 +138,18 @@ export function monterie() {
   const X = (u) => (u - 0.5) * W, B = (dx, dy) => grossier((u, v) => fbm(X(u) * 0.07 + dx, X(v) * 0.07 + dy, 4)), wa = B(0, 3), wb = B(8, 0), f2g = grossier((u, v) => fbm(X(u) * 0.45, X(v) * 0.45, 4), 256);
   const onde = (u, v) => [X(u) + 9 * (wa(u, v) - 0.5), X(v) + 9 * (wb(u, v) - 0.5)], grosg = grossier((u, v) => { const [p, q] = onde(u, v); return fbm(p * 0.06 + 4, q * 0.06 + 1, 3); }), trag = grossier((u, v) => { const [p, q] = onde(u, v); return fbm((0.96 * p - 0.28 * q) * 0.05, (0.28 * p + 0.96 * q) * 0.42 + 3, 4); }, 320), rou = grossier((u, v) => fbm(X(u) * 0.8 + 3, X(v) * 0.8, 3), 256);
   const m = surface('monterie-jaune', 0xcaa224, 960, (u, v) => {
-    // Tôle marchée : jaune frotté au passage, larmes à nu où l'on marche, boue restée entre les larmes, le long des bords et au pied
-    // des oreilles, sans amas aux coins.
+    // Tôle marchée : jaune gardé en grand, larmes à nu où l'on passe, boue grise en voile dégradé le long des rives et au pied des
+    // oreilles, essuyée en longues traînées dans le sens du passage.
     const x = X(u), y = X(v), f2 = f2g(u, v), g = bruit(x * 7, y * 7), g3 = bruit(x * 15, y * 15), L = larme(x, y), gros = grosg(u, v), tra = trag(u, v), b = 0.28 * x + 0.96 * y + 5 * (gros - 0.5);
-    const dB = W / 2 - Math.max(Math.abs(x), Math.abs(y)), pas2 = rampe(17, 3, Math.abs(b - 3)) * rampe(0.3, 0.6, tra * 0.5 + f2 * 0.5), creux = 1 - rampe(0, 0.5, L);   // passage, en travers de la plaque
-    let pied = 0; if (Math.abs(Math.abs(x) - 18) < 4 && Math.abs(Math.abs(y) - 18) < 4) pied = rampe(2.6, 0.9, Math.hypot(Math.abs(x) - 18, Math.abs(y) - 18) + (f2 - 0.5) * 3);
-    let c = [208 + 12 * f2, 160 + 10 * f2, 32]; const nu = Math.min(1, (L > 0.3 ? 0.3 + 0.7 * pas2 : 0.5 * pas2 * rampe(0.55, 0.66, f2)) + rampe(0.6, 0.1, dB + (f2 - 0.5) * 1.2) * 0.9);
-    c = mel(c, mel([158, 154, 148], [112, 74, 46], rampe(0.5, 0.64, rou(u, v))), nu * 0.85);
-    // Boue : mince partout au pied des larmes, plus épaisse par places et en bordure ; le passage la chasse ; limite en grains.
-    const anneau = L > 0.02 ? 0 : rampe(0, 0.3, larme(x + 0.1, y - 0.1) + larme(x - 0.1, y + 0.1)), e = creux * (0.1 + 0.3 * anneau + 0.5 * rampe(0.3, 0.7, f2) + 0.8 * rampe(0.47, 0.62, tra * 0.55 + gros * 0.2 + f2 * 0.25) + 0.35 * rampe(4.5, 0.3, dB + (f2 - 0.5) * 8)) * (1 - 0.6 * pas2) + 0.6 * pied * creux;
-    const s = Math.min(1, e * (0.55 + 0.9 * (0.6 * g + 0.4 * g3)));
-    c = mel(c, mel([96, 93, 88], [138, 133, 123], 0.5 * f2 + 0.5 * g), s * 0.82); return [...c, 0.4 + 0.25 * s, 0.46 + 0.45 * s - 0.1 * nu];
+    const dB = W / 2 - Math.max(Math.abs(x), Math.abs(y)), passe = rampe(15, 2, Math.abs(b - 3)) * rampe(0.2, 0.75, tra * 0.5 + f2 * 0.5), creux = 1 - rampe(0, 0.5, L);
+    let pied = 0; if (Math.abs(Math.abs(x) - 18) < 4 && Math.abs(Math.abs(y) - 18) < 4) pied = rampe(3, 0.8, Math.hypot(Math.abs(x) - 18, Math.abs(y) - 18) + (f2 - 0.5) * 2);
+    let c = [204 + 14 * f2, 155 + 12 * f2, 30 + 8 * gros]; c = mel(c, [150, 126, 66], 0.55 * rampe(0.38, 0.72, 0.6 * gros + 0.4 * tra));   // jaune terni par la poussière
+    const nu = Math.min(1, (L > 0.3 ? 0.18 + 0.75 * passe : 0) + rampe(0.5, 0.08, dB + (f2 - 0.5) * 0.9) * 0.9);
+    c = mel(c, mel([150, 146, 140], [116, 80, 52], rampe(0.45, 0.68, rou(u, v))), nu * 0.85);
+    // Épaisseur de boue : champ lent, sans seuil ; elle reste entre les larmes, elles percent là où elle est mince.
+    const cote = rampe(-6, 24, 0.75 * x - 0.65 * y + 26 * (gros - 0.5)), rive = rampe(9, 0.2, dB + (gros - 0.5) * 22) * (0.15 + 0.85 * cote), ep = Math.min(1, 0.2 + 0.55 * rive + 0.95 * rampe(0.47, 0.78, tra + 0.16 * (cote - 0.5)) * (0.3 + 0.7 * cote) * (1 - 0.5 * passe) + 0.4 * pied);
+    const s = Math.min(1, ep * (0.42 + 0.58 * creux) * (0.78 + 0.44 * (0.6 * g + 0.4 * g3)));
+    c = mel(c, mel([92, 89, 82], [126, 122, 112], 0.5 * f2 + 0.5 * g), s * 0.86); return [...c, 0.4 + 0.2 * s, 0.46 + 0.22 * s - 0.1 * nu + 0.12 * (g - 0.5)];
   }, { bumpScale: 0.7 });
   const uvPlan = (g) => { const p = g.attributes.position, q = g.attributes.uv; for (let i = 0; i < p.count; i++) q.setXY(i, p.getX(i) / W + 0.5, 0.5 - p.getZ(i) / W); return g; };
   const y = haut + e / 2;
