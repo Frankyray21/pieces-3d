@@ -822,7 +822,7 @@ function monter(app, id, options, relancer) {
   // rien à attendre (ni à lire) quand la ligne n'est pas à l'écran : interface masquée, démo, coupe agrandie ou (téléphone) ouverte
   const ligneMontree = () => !!fil && !masquee && !demo && !(coupe?.ouvert && (coupe.grande || compact.matches));
   function majPhase(dt, p, bruit) {
-    let ph = fil ? m.phase() || null : null;
+    let ph = fil && !m.fini ? m.phase() || null : null; // (séquence finie : plus de geste à annoncer)
     if (fil) {
       const enMarche = marche(dt);
       if (saut || !attendreLecture || !ligneMontree()) fil.sauter(ph);
@@ -840,6 +840,7 @@ function monter(app, id, options, relancer) {
       }
       if (attendAff) elPhase.style.setProperty('--lu', fil.part.toFixed(3));
     }
+    if (m.fini) ph = m.finTexte; // (carte de fin fermée : la ligne le redit)
     if (!ph && !$('#etape').classList.contains('deplie')) ph = phrases[m.etape];
     if (ph === phaseAff) return;
     phaseAff = ph;

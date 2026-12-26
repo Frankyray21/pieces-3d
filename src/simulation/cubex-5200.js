@@ -313,7 +313,7 @@ export async function charger({ qualite, pause, progres, compiler = null }) {
       court: 'Foreuse au neutre : l\'aide-foreur pose la tige et l\'engage à la main.' },
     { titre: 'Visser', texte: 'L\'aide-foreur s\'est éloigné. Rotation à droite : le raccord de tête (saver sub) se visse sur la nouvelle tige, puis la tige sur le train.',
       court: 'L\'aide-foreur s\'est éloigné : rotation à droite, la tige se visse.' },
-    { titre: 'Ouvrir les tables', texte: 'Les tables s\'ouvrent : le train de tiges est libre. L\'air et l\'eau reviennent : la foreuse est prête à forer.',
+    { titre: 'Ouvrir les tables', texte: 'Les tables s\'ouvrent : le train de tiges est libre. L\'air et l\'eau reviennent quand le forage reprend.',
       court: 'Les tables s\'ouvrent : le train de tiges est libre.' },
   ];
 
