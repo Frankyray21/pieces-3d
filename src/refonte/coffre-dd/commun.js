@@ -2,6 +2,9 @@
 import { THREE, PI, matiere } from '../_racks/coffre.js';
 import { patine } from '../../models/patine-outils.js';
 import { peindre } from './peinture.js';
+import { affiner, etat, peinture } from '../core-knocker/atelier.js';
+import { cordonAngle, enCordon } from '../core-knocker/cordon.js';
+import { fus } from '../_racks/coffre.js';
 
 export const IN = 0.0254;
 // --- dessin 087 (M.R.I. inc., juin 2011) ---
@@ -22,6 +25,37 @@ const ROUGE_PHOTO = 0x9e2623;
 export const ROUGE = peindre(matiere('red', { color: ROUGE_PHOTO, ...LAQUE }, 'paint', { fine: 0.004, wave: 0.002, rough: 0.06, tint: 0.015, craie: 0, large: 0 }), { voile: 0.008, grain: 1, bas: 0.75 });
 // Cordons : même peinture, un peu plus chargée et plus sombre dans les écailles, pour qu'ils se lisent.
 export const SOUDURE = peindre(matiere('red', { color: 0x8a201d, ...LAQUE, roughness: 0.4 }, 'paint', { fine: 0.01, wave: 0.003, rough: 0.1, tint: 0.04, craie: 0, large: 0 }), { voile: 0, grain: 0.6, bas: 0.8, arete: 0 });
+// Pièces rapportées (plat du joint, pentures, poignées, barre, patins) : même peinture, avec l'état d'usure de chaque sommet
+// (core-knocker/atelier.js) : acier nu aux contacts, crasse au pied des cordons.
+const USE = { f: 24, arete: 0.0005, poussiere: 0.26, grain: 0.01, raies: 0.14, rouille: 0.12, nu: 0xa09e9b, nuMetal: 0.8, nuRug: 0.38 };
+export const PIECE = () => peinture('coffre-piece', ROUGE_PHOTO, USE, LAQUE);
+export const PLATINE = () => peinture('coffre-plat', 0x92211f, { ...USE, arete: 0.0008 }, { ...LAQUE, roughness: 0.46, clearcoat: 0.36 }); // plat laminé : à peine plus sombre, plus lisse que la tôle
+export const PATIN = () => peinture('coffre-patin', 0x741b19, { ...USE, poussiere: 0.2 }, { ...LAQUE, clearcoat: 0.15 }); // sous la caisse : terni, encrassé
+export const CORDON = () => peinture('coffre-cordon', 0x8f2320, { ...USE, arete: 0, raies: 0 }, { ...LAQUE, roughness: 0.55 });
+/** Fond les maillages de o et pose l'état des pièces rapportées : pas(x, y, z, l) la finesse, f(p, n) l'état ; tout en pouces, repère de o. */
+export function user(o, pas, f) {
+  const g = fus(o), M = [PIECE(), PLATINE(), PATIN()];
+  for (const m of g.children) if (M.includes(m.material)) m.geometry = etat(affiner(m.geometry, (x, y, z, l) => pas(x / IN, y / IN, z / IN, l / IN) * IN), f, IN);
+  return g;
+}
+/** Fige la place des maillages de o dans leur géométrie : l'usure vient d'un bruit calculé au lieu du point, deux pièces pareilles ne doivent pas porter les mêmes éclats. */
+export function cuire(o) {
+  const r = new THREE.Group(), g = new THREE.Group();
+  r.add(o); r.updateMatrixWorld(true);
+  o.traverse((m) => { if (!m.isMesh) return; const n = new THREE.Mesh(m.geometry.clone().applyMatrix4(m.matrixWorld), m.material); n.name = m.name; Object.assign(n.userData, m.userData); g.add(n); });
+  return g;
+}
+export const pres = (d, l) => Math.exp(-Math.max(0, d) / l);
+/** Cordon droit de p0 à p1 (pouces) dans l'angle de deux faces : u et v sortent du coin le long de l'une et de l'autre. */
+export function filet(p0, p1, u, v, jambe, o = {}) {
+  const q = (t, a, b) => p0.map((c, i) => c + (p1[i] - c) * t + u[i] * a + v[i] * b), long = Math.hypot(...p0.map((c, i) => p1[i] - c));
+  return enCordon(cordonAngle((t, k) => ({ c: q(t, 0, 0), a: q(t, jambe * k, 0), b: q(t, 0, jambe * k) }), { long, jambe, ferme: false, pas: 0.8, creux: 0.05, bombe: 0.12, sale: 0.25, dos: 0.34, leger: true, graine: p0[0] * 1.3 + p0[1] * 0.7 + p0[2], ...o }), CORDON());
+}
+/** Cordon d'arête de p0 à p1 (pouces) : il coiffe le coin de deux tôles de normales n1 et n2, d'une face à l'autre. */
+export function arete(p0, p1, n1, n2, jambe, o = {}) {
+  const q = (t, a, b) => p0.map((c, i) => c + (p1[i] - c) * t - n1[i] * a - n2[i] * b), long = Math.hypot(...p0.map((c, i) => p1[i] - c));
+  return enCordon(cordonAngle((t, k) => ({ c: q(t, jambe, jambe), a: q(t, 0, jambe * k), b: q(t, jambe * k, 0) }), { long, jambe, ferme: false, pas: 0.9, creux: 0.055, bombe: 0.83, sale: 0.2, pied: 0.7, dos: 0.36, leger: true, graine: p0[0] + p0[1] * 0.37 + p0[2] * 0.11, ...o }), CORDON());
+}
 export const JOUR = matiere('jour', { color: 0x2a1210, roughness: 0.9 }, 'paint', { fine: 0.004, tint: 0.02, craie: 0, large: 0 }); // fente dans l'ombre
 // Petites pièces soudées montrées seules : même rouge, patine à l'échelle de la main.
 export const ROUGE_P = patine(matiere('red', { color: ROUGE_PHOTO, ...LAQUE }, 'paint', { fine: 0.024, tint: 0.07, craie: 0.12 }),
