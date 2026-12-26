@@ -7,6 +7,32 @@
    "torques": [],
    "values": []
   },
+  "P032-070-153": {
+   "en": "NOTE: - MOUNT CYLINDER (ITEM 2) FIRST BEFORE ADDING HYDRAULIC ADAPTERS (ITEMS 11 & 10)",
+   "fr": "Note : monter d'abord le vérin (repère (2)) avant d'ajouter les adaptateurs hydrauliques (repères (11) et (10)).",
+   "kind": "note",
+   "torques": [],
+   "values": [],
+   "box": [
+    0.0701,
+    0.1415,
+    0.6112,
+    0.0265
+   ]
+  },
+  "P032-112-833": {
+   "en": "OPTIONS - CENTRALISER JAW KITS - PART NUMBER CORRESPONDING TO SANDVIK DTH DRILL PIPE SIZE*: ITEM A SLIP PLATE: Ø3-1/8\" (79mm) CX031065, Ø3-1/2\" (89mm) CX031066, Ø4\" (102mm) CX031066, Ø4-1/2\" (114mm) CX031068, Ø5\" (127mm) CX031068, REQUIRED QTY PER ASSY 1; ITEM B CENTRALISER JAW KIT: Ø3-1/8\" (79mm) CX034952-313, Ø3-1/2\" (89mm) CX034952-350, Ø4\" (102mm) CX034952-400, Ø4-1/2\" (114mm) CX034952-450, Ø5\" (127mm) CX034952-500, REQUIRED QTY PER ASSY 1. - THIS CHART CORRESPONDS TO THE DRILL PIPE AND FLAT SIZES AS PER SANDVIK ROCK TOOLS CATALOGUE - SPECIAL APPLICATION DRILL PIPE MAY HAVE ALTERNATE FLAT SIZES - DRILL PIPE FROM OTHER SUPPLIERS MAY HAVE ALTERNATE FLAT SIZES - CONTACT SANDVIK FOR ADDITIONAL OPTIONS NOT SHOWN HERE",
+   "fr": "Options – trousses de mâchoires de centreur (n° de pièce selon le diamètre de la tige DTH Sandvik*) : repère A, plaque de glissement : Ø3-1/8\" (79mm) CX031065, Ø3-1/2\" (89mm) CX031066, Ø4\" (102mm) CX031066, Ø4-1/2\" (114mm) CX031068, Ø5\" (127mm) CX031068, 1 par ensemble ; repère B, trousse de mâchoires de centreur : Ø3-1/8\" (79mm) CX034952-313, Ø3-1/2\" (89mm) CX034952-350, Ø4\" (102mm) CX034952-400, Ø4-1/2\" (114mm) CX034952-450, Ø5\" (127mm) CX034952-500, 1 par ensemble. * Ce tableau correspond aux dimensions de tiges et de méplats du catalogue d'outils de forage Sandvik (Rock Tools) – les tiges pour applications spéciales peuvent avoir d'autres dimensions de méplats – les tiges d'autres fournisseurs peuvent avoir d'autres dimensions de méplats – contacter Sandvik pour d'autres options non présentées ici.",
+   "kind": "trousse",
+   "torques": [],
+   "values": [],
+   "box": [
+    0.079,
+    0.736,
+    0.783,
+    0.138
+   ]
+  },
   "P050-120-230": {
    "en": "NOTE: USE LOCTITE FLANGE SEALANT 518 GASKET ELIMINATOR - TYP BOTH MOTORS",
    "fr": "Note : utiliser le produit d'étanchéité pour brides LOCTITE 518 Gasket Eliminator — typique pour les deux moteurs.",
@@ -27,6 +53,16 @@
    "kind": "note",
    "torques": [],
    "values": []
+  },
+  "P058-384-252": {
+   "en": "LAY STRAIGHT EDGE OVER BOTH SURFACES TO LOCATE GUIDE BARS",
+   "fr": "Poser une règle droite sur les deux surfaces pour placer les barres de guidage (repère (5)).",
+   "kind": "reglage",
+   "torques": [],
+   "values": [],
+   "items": [
+    "5"
+   ]
   },
   "P064-509-265": {
    "en": "NOTES: 1. MAXIMUM OPERATING PRESSURE 5000 PSI. 2. TORQUE ITEM (1) (LOCK NUTS) TO 529 FT-LBS, TYP 2 3. USE 14 DROPS BLUE LOCTITE 243 ON THE FIRST 3 TO 5 THREADS WHEN INSTALLING ITEMS (11) 4. ITEMS (13.1) TO (13.8) ARE PART OF SEAL KIT.",
@@ -301,6 +337,13 @@
    "torques": [],
    "values": []
   },
+  "P224-116-819": {
+   "en": "NOTE: 1) ITEMS CP001131, CP41010-104, CP41010-107 ARE NOT SHOWN. 2) ORIENT FUEL SENSOR AS INDICATED IN DETAIL \"A\"",
+   "fr": "Notes : 1) Les articles CP001131, CP41010-104 et CP41010-107 ne sont pas représentés. 2) Orienter le capteur de carburant comme au détail « A ».",
+   "kind": "reglage",
+   "torques": [],
+   "values": []
+  },
   "P224-668-480": {
    "drop": true
   },
@@ -548,6 +591,13 @@
    "torques": [],
    "values": []
   },
+  "P404-287-149": {
+   "en": "SEALS ARE NOT SHOWN",
+   "fr": "Les joints d'étanchéité ne sont pas représentés.",
+   "kind": "note",
+   "torques": [],
+   "values": []
+  },
   "P422-370-577": {
    "en": "ALIGN W/ PRE-EXISTING 3/8-16 UNC TAPPED HOLES",
    "fr": "Aligner avec les trous taraudés 3/8-16 UNC existants.",
@@ -561,6 +611,23 @@
    "kind": "reglage",
    "torques": [],
    "values": []
+  },
+  "P422-604-814": {
+   "en": "(A) Compressor hose support is required when unit has reciprocating compressor. (B) Coalescing filter mount is required when unit has reciprocating compressor.",
+   "fr": "Avec un compresseur à pistons, deux pièces sont requises : le support des boyaux du compresseur (repère (A)) et le support du filtre coalescent (repère (B)).",
+   "kind": "note",
+   "torques": [],
+   "values": [],
+   "box": [
+    0.566,
+    0.8075,
+    0.272,
+    0.0635
+   ],
+   "items": [
+    "A",
+    "B"
+   ]
   },
   "P424-164-457": {
    "en": "NOTES: 1) SURFACES REQUIRING INSTALLATION OF THE ACOUSTICAL FOAM PANELS ARE TO BE CLEANED WITH ISOPROPYL ALCOHOL PRIOR TO ADHERING THE ACOUSTICAL FOAM. FLASH OFF TIME 15 MINUTES. 2) CLEAN ALL PERIMETER SURFACES AND EDGES WITH ISOPROPYL ALCOHOL PRIOR TO ADHERING THE ACOUSTICAL TAPE. FLASH OFF TIME 15 MINUTES. 3) ADHERE THE ACOUSTICAL FOAM PANELS AS SHOWN, SILVER MYLAR SIDE FACING OUT. 4) USING 2\" WIDE SILVER MYLAR TAPE, TAPE ALL EDGES OF THE ACOUSTICAL FOAM, CLOSING OFF THE EXPOSED ACOUSTICAL FOAM TO THE PANEL. 5) CHECK TO ENSURE THAT ALL FOAM PANELS EXPOSED FOAM IS COVERED WITH THE MYLAR TAPE LEAVING NO EXPOSED FOAM.",
@@ -576,6 +643,9 @@
    ]
   },
   "P424-164-464": {
+   "drop": true
+  },
+  "P424-164-509": {
    "drop": true
   },
   "P426-217-666": {

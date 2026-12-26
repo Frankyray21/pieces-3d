@@ -12777,6 +12777,18 @@
       "supplier": "5173024",
       "mirow": "NUTHH12013"
      }
+    ],
+    [
+     "***",
+     "",
+     null,
+     "JAW SET AND CHUCK BUSHING, BY ROD SIZE (TABLE)",
+     {
+      "link": "T022",
+      "pseudo": true,
+      "no3d": true,
+      "note": "Mâchoires et bagues à commander selon la taille des tiges : le tableau de la page. 9 mâchoires appariées : remplacées seulement par jeu de 9."
+     }
     ]
    ],
    "note": "Numéros Atlas Copco (fournisseur) et MIROW en colonnes supplémentaires du manuel."
@@ -13129,6 +13141,18 @@
      "1/2 Zinc Finish Medium Split Lock Washer",
      {
       "mirow": "WASHERLKHC12B"
+     }
+    ],
+    [
+     "B",
+     "",
+     null,
+     "JAW SET, RETAINING RING AND BUSHINGS, BY ROD SIZE (TABLE)",
+     {
+      "link": "T022",
+      "pseudo": true,
+      "no3d": true,
+      "note": "Mâchoires et bagues à commander selon la taille des tiges : le tableau de la page. 9 mâchoires appariées : remplacées seulement par jeu de 9."
      }
     ]
    ],
@@ -13513,6 +13537,226 @@
  },
  "documents": [
   {
+   "id": "T022",
+   "title": "Jaw sets and bushings 12HH",
+   "titleFr": "Mâchoires et bagues 12HH (mandrin et serre-tiges)",
+   "sheets": [
+    "P022",
+    "P023"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "JKT/AW/AQ ROD — EW CSG",
+     "30-16-00",
+     null,
+     "JAW SET — COPCO 2920391",
+     {
+      "supplier": "2920391",
+      "note": "9 mâchoires appariées : remplacées seulement par jeu de 9.",
+      "see": [
+       "P022",
+       "P023"
+      ]
+     }
+    ],
+    [
+     "JKT/AW/AQ ROD — EW CSG",
+     "55-0046",
+     null,
+     "CHUCK BUSHING (DRILLHEAD & CLAMP) (A) — COPCO 2920401",
+     {
+      "supplier": "2920401",
+      "see": [
+       "P022",
+       "P023"
+      ]
+     }
+    ],
+    [
+     "JKT/AW/AQ ROD — EW CSG",
+     "55-0050",
+     null,
+     "CLAMP BUSHING (CLAMP ONLY) (B)",
+     {
+      "see": [
+       "P023"
+      ]
+     }
+    ],
+    [
+     "BW/BWL/BQ ROD — AW CSG",
+     "30-16-01",
+     null,
+     "JAW SET — COPCO 2920392, MIROW 18100012",
+     {
+      "supplier": "2920392",
+      "note": "9 mâchoires appariées : remplacées seulement par jeu de 9.",
+      "see": [
+       "P022",
+       "P023"
+      ]
+     }
+    ],
+    [
+     "BW/BWL/BQ ROD — AW CSG",
+     "55-0047",
+     null,
+     "CHUCK BUSHING (DRILLHEAD & CLAMP) (A) — COPCO 2920402 / 3506864, MIROW 18100068",
+     {
+      "supplier": "2920402",
+      "see": [
+       "P022",
+       "P023"
+      ]
+     }
+    ],
+    [
+     "BW/BWL/BQ ROD — AW CSG",
+     "55-0051",
+     null,
+     "CLAMP BUSHING (CLAMP ONLY) (B)",
+     {
+      "see": [
+       "P023"
+      ]
+     }
+    ],
+    [
+     "NWL/NQ ROD",
+     "30-16-02",
+     null,
+     "JAW SET — COPCO 2920394, MIROW 18100135",
+     {
+      "supplier": "2920394",
+      "note": "9 mâchoires appariées : remplacées seulement par jeu de 9.",
+      "see": [
+       "P022",
+       "P023"
+      ]
+     }
+    ],
+    [
+     "NWL/NQ ROD",
+     "55-0048",
+     null,
+     "CHUCK BUSHING (DRILLHEAD & CLAMP) (A) — COPCO 2920404 / 3506867, MIROW 18100153",
+     {
+      "supplier": "2920404",
+      "see": [
+       "P022",
+       "P023"
+      ]
+     }
+    ],
+    [
+     "NWL/NQ ROD",
+     "55-0052",
+     null,
+     "CLAMP BUSHING (CLAMP ONLY) (B)",
+     {
+      "see": [
+       "P023"
+      ]
+     }
+    ],
+    [
+     "BW CSG",
+     "30-16-06",
+     null,
+     "JAW SET — COPCO 2920395, MIROW 18100134",
+     {
+      "supplier": "2920395",
+      "note": "9 mâchoires appariées : remplacées seulement par jeu de 9.",
+      "see": [
+       "P022",
+       "P023"
+      ]
+     }
+    ],
+    [
+     "BW CSG",
+     "55-0049",
+     null,
+     "CHUCK BUSHING (DRILLHEAD & CLAMP) (A) — COPCO 2920405 / 3506868, MIROW 18100206",
+     {
+      "supplier": "2920405",
+      "see": [
+       "P022",
+       "P023"
+      ]
+     }
+    ],
+    [
+     "BW CSG",
+     "55-0053",
+     null,
+     "CLAMP BUSHING (CLAMP ONLY) (B)",
+     {
+      "see": [
+       "P023"
+      ]
+     }
+    ],
+    [
+     "HW/HWL/HQ ROD / NW CSG",
+     "30-16-03",
+     null,
+     "JAW SET — COPCO 2920396, MIROW 18100145",
+     {
+      "supplier": "2920396",
+      "note": "9 mâchoires appariées : remplacées seulement par jeu de 9.",
+      "see": [
+       "P022",
+       "P023"
+      ]
+     }
+    ],
+    [
+     "HW/HWL/HQ ROD / NW CSG",
+     "55-0059",
+     null,
+     "CHUCK BUSHING (DRILLHEAD & CLAMP) (A)",
+     {
+      "note": "La page 9 (P022) écrit « N/A » pour cette taille ; la page 10 (P023) donne 55-0059.",
+      "see": [
+       "P022",
+       "P023"
+      ]
+     }
+    ],
+    [
+     "HW/HWL/HQ ROD / NW CSG",
+     "55-0054",
+     null,
+     "CLAMP BUSHING (CLAMP ONLY) (B)",
+     {
+      "see": [
+       "P023"
+      ]
+     }
+    ],
+    [
+     "ALL SIZES",
+     "30-200",
+     2,
+     "JAW RETAINING RING (2 RQ'D)",
+     {
+      "note": "Le même anneau pour les cinq tailles, 2 requis.",
+      "see": [
+       "P023"
+      ]
+     }
+    ]
+   ],
+   "note": "Tableaux des pages 9 (mandrin, P022) et 10 (serre-tiges, P023) : les pièces à prendre selon la taille des tiges (ROD) ou du tubage (CSG). Les 9 mâchoires d'un jeu sont appariées : les remplacer seulement par jeu de 9. Numéros Copco et Mirow : page 9."
+  },
+  {
    "id": "T231",
    "title": "SCHEMATIC-HYDRAULIC 628-2440",
    "titleFr": "Schéma hydraulique du porteur 628-2440",
@@ -13594,7 +13838,541 @@
     "desc"
    ],
    "parts": [],
-   "note": "17 feuilles : disposition des panneaux, liste du matériel, puissance, commande, borniers, câbles."
+   "note": "17 feuilles : disposition des panneaux, liste du matériel, puissance, commande, borniers, câbles. Liste du matériel : page P240. Fusibles, disjoncteurs et relais, avec leurs numéros : liste T240."
+  },
+  {
+   "id": "T240",
+   "title": "Fuses, breakers, power supplies and relays (PA-UNI)",
+   "titleFr": "Fusibles, disjoncteurs et relais du panneau UNI-DRILL (PA-UNI)",
+   "sheets": [
+    "P240"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "DISJ1",
+     "UTS250H-FTU-250",
+     1,
+     "MAGNETIC STARTER 250AMP (SUSOL)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "DISJ1",
+     "EHX2-16",
+     1,
+     "ROTATIVE BLACK HANDLE (SUSOL)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "SS1",
+     "SSW070200T5SZ",
+     1,
+     "SOFTSTART 150HP 600V 200AMP (WEG)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "SS1",
+     "HMI-SSW07-REM+485",
+     1,
+     "HMI REMOTE FOR SSW07/08 (WEG)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "SS1",
+     "CAB-RS-1",
+     1,
+     "1 METER CABLE FOR KEYBORD (WEG)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "CT1",
+     "W1-S35",
+     1,
+     "CURRENT TRANSFORMER (BENDER)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "CT2",
+     "ACT200-42L-F",
+     1,
+     "C.T 4-20MA (AUTOMATION DIRECT)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "FP, FVT",
+     "E92/30CC",
+     2,
+     "FUSE HOLDER, 2 POLE CC TYPE, 0-30A (ABB)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "FP",
+     "ATDR25",
+     2,
+     "FUSE 25A, TIME DELAYS (MERSEN)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "FVT",
+     "ATDR1/2",
+     2,
+     "FUSE 1/2A, TIME DELAYS (MERSEN)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "CB1",
+     "M9F22116",
+     1,
+     "CIRCUIT BREAKER 16A, 1 POLE (SCHNEIDER)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "CB2",
+     "M9F22106",
+     1,
+     "CIRCUIT BREAKER 6A, 1 POLE (SCHNEIDER)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "CB3, CB4",
+     "M9F22110",
+     2,
+     "CIRCUIT BREAKER 10A, 1 POLE (SCHNEIDER)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "CB5",
+     "M9F22170",
+     1,
+     "CIRCUIT BREAKER 0.5A, 1 POLE (SCHNEIDER)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "PS1",
+     "SP-480-24",
+     1,
+     "POWER SUPPLY 24VDC, 480W, 20A (MEAN WELL)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "PS2",
+     "SP-750-24",
+     1,
+     "POWER SUPPLY 24VDC, 750W, 31,5A (MEAN WELL)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "PS1, PS2",
+     "MHS012",
+     8,
+     "BRACKETS (MEAN WELL)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "RDFT",
+     "RCM420-D-2",
+     1,
+     "GROUND FAULT DETECTION MODULE (BENDER)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "ZENER",
+     "SE-TA6",
+     1,
+     "50W 5.6V GROUND-CHECK TERMINATION (LITTELFUSE)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "VT1",
+     "AVT-600E",
+     1,
+     "VOLTAGE TRANSDUCER 600VAC A 4-20MA (FLEX-CORE)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "PD1, PD2",
+     "BC2020",
+     2,
+     "SOCKET CASE (IBERVILLE)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "PD1, PD2",
+     "S3966",
+     2,
+     "NON-METALLIC WEATHERPROOF RECEPTACLE COVERS (COOPER)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "PD1, PD2",
+     "GFRST15W",
+     2,
+     "SOCKET 120VAC 15A, GFCI (HUBBEL)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "R2, R3",
+     "G2RVSL700ACDC24",
+     2,
+     "RELAY 24VAC/DC, 1 CONTACT (OMRON)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "R1",
+     "G2RVSL700AC110",
+     1,
+     "RELAY 120VAC, 1 CONTACT (OMRON)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "RBO",
+     "700HLT1Z24",
+     1,
+     "RELAY 24VDC SPDT, RELAY W/HOLDER (ALLEN BRADLEY)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "DI01",
+     "1N4007",
+     1,
+     "RECTIFIER 1A, 1000Vrrm (PHILIPS)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "MCR1, R11",
+     "CAD50BD",
+     2,
+     "CONTROL RELAY 5NO 10A COIL 24VDC (TELEMECANIQUE)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "R12, R13",
+     "G7L2ATUBJCBDC24",
+     2,
+     "CONTROL RELAY 2NO 25A COIL 24VDC (OMRON)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "FU24VA, FF2, FF3",
+     "E91/30CC",
+     3,
+     "FUSE HOLDER, 1 POLE CC TYPE, 0-30A (ABB)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "FU24VA, FF2, FF3",
+     "ATDR20",
+     3,
+     "FUSE 20A, TIME DELAYS (MERSEN)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "FU1",
+     "11566121",
+     1,
+     "M 4/8.SFL TERMINAL BLOCK FUSE HOLDER 110-230VAC, FUSION INDICATOR (ENTRELEC)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "FU+U, FU4, FU5, FU6, FU7, FU8, FU9, FU10, FU12, FU13, FU15",
+     "11566323",
+     11,
+     "TERMINAL BLOCK FUSE HOLDER 24V FUSION INDICATOR (ENTRELEC)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "FU",
+     "11695115",
+     2,
+     "TERMINAL FUSE HOLDER END PLATE (ENTRELEC)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "FU1",
+     "GGM1/4",
+     1,
+     "FUSE 1/4A, 5mm x 20mm, FAST ACTING 250VAC (MERSEN)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "FU6, FU7, FU13",
+     "GGM1",
+     3,
+     "FUSE 1A, 5mm x 20mm, FAST ACTING 250VAC (MERSEN)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "FU12, FU9, FU10, FU+U",
+     "GGM2",
+     4,
+     "FUSE 2A, 5mm x 20mm, FAST ACTING 250VAC (MERSEN)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "FU15",
+     "GGM6",
+     1,
+     "FUSE 6A, 5mm x 20mm, FAST ACTING 250VAC (MERSEN)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "FU4, FU5, FU8",
+     "GGM10",
+     3,
+     "FUSE 10A, 5mm x 20mm, FAST ACTING 250VAC (MERSEN)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "SEC PANEL : FU+RIO1, FU14, FU+RPM",
+     "11566323",
+     3,
+     "TERMINAL BLOCK FUSE HOLDER 24V FUSION INDICATOR (ENTRELEC)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "SEC PANEL : FU",
+     "11695115",
+     1,
+     "TERMINAL FUSE HOLDER END PLATE (ENTRELEC)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "SEC PANEL : FU14",
+     "GGM1",
+     1,
+     "FUSE 1A, 5mm x 20mm, FAST ACTING 250VAC (MERSEN)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "SEC PANEL : FU+RPM",
+     "GGM2",
+     1,
+     "FUSE 2A, 5mm x 20mm, FAST ACTING 250VAC (MERSEN)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "SEC PANEL : FU+RIO1",
+     "GGM6",
+     1,
+     "FUSE 6A, 5mm x 20mm, FAST ACTING 250VAC (MERSEN)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "WATER PACK : FUWP",
+     "11566323",
+     1,
+     "TERMINAL BLOCK FUSE HOLDER 24V FUSION INDICATOR (ENTRELEC)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "WATER PACK : FUWP",
+     "11695115",
+     1,
+     "TERMINAL FUSE HOLDER END PLATE (ENTRELEC)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ],
+    [
+     "WATER PACK : FUWP",
+     "GGM2",
+     1,
+     "FUSE 2A, 5mm x 20mm, FAST ACTING 250VAC (MERSEN)",
+     {
+      "see": [
+       "P240"
+      ]
+     }
+    ]
+   ],
+   "note": "Fusibles, disjoncteurs, alimentations et relais seulement : la liste entière (boutons, bornes, câbles) est à lire à la page P240. Le manuel a un autre plan de panneau, PA6371A (page P256) ; les repères des fusibles n'y sont pas tous les mêmes."
   },
   {
    "id": "T255",
@@ -13626,7 +14404,497 @@
     "desc"
    ],
    "parts": [],
-   "note": "17 feuilles (Pro-Automation, projet DRILL DR600MU)."
+   "note": "17 feuilles (Pro-Automation, projet DRILL DR600MU). Liste du matériel : pages P256 et P257. Fusibles, disjoncteurs et relais, avec leurs numéros : liste T256."
+  },
+  {
+   "id": "T256",
+   "title": "Fuses, breakers, power supplies and relays (PA6371A)",
+   "titleFr": "Fusibles, disjoncteurs et relais de la foreuse DR600MU (PA6371A)",
+   "sheets": [
+    "P256"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "DISJ1",
+     "UTS250H-FTU-250",
+     1,
+     "MAGNETIC STARTER 250AMP (SUSOL)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "DISJ1",
+     "EHX2-16",
+     1,
+     "ROTATIVE BLACK HANDLE (SUSOL)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "SS1",
+     "SSW070200T5SZ",
+     1,
+     "SOFTSTART 150HP 600V 200AMP (WEG)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "SS1",
+     "HMI-SSW07-REM+485",
+     1,
+     "HMI REMOTE FOR SSW07/08 (WEG)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "SS1",
+     "CAB-RS-1",
+     1,
+     "1 METER CABLE FOR KEYBORD (WEG)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "CT1",
+     "W1-S35",
+     1,
+     "CURRENT TRANSFORMER (BENDER)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "CT2",
+     "ACT200-42L-F",
+     1,
+     "C.T 4-20MA (AUTOMATION DIRECT)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "DB1",
+     "MPDB63133",
+     1,
+     "POWER DISTRIBUTION BLOCKS (MERSEN)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "DB1",
+     "MPDBC6263",
+     3,
+     "SECURITY COVER FOR MPDB62 AND 63 (MERSEN)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "FP, FVT",
+     "E92/30CC",
+     2,
+     "FUSE HOLDER, 2 POLE CC TYPE, 0-30A (ABB)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "FP",
+     "ATDR25",
+     2,
+     "FUSE 25A, TIME DELAYS (MERSEN)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "FVT",
+     "ATDR1/2",
+     2,
+     "FUSE 1/2A, TIME DELAYS (MERSEN)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "CB1",
+     "M9F22116",
+     1,
+     "CIRCUIT BREAKER 16A, 1 POLE (SCHNEIDER)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "CB2",
+     "M9F22106",
+     1,
+     "CIRCUIT BREAKER 6A, 1 POLE (SCHNEIDER)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "CB3, CB4",
+     "M9F22110",
+     2,
+     "CIRCUIT BREAKER 10A, 1 POLE (SCHNEIDER)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "CB5",
+     "M9F22170",
+     1,
+     "CIRCUIT BREAKER 0.5A, 1 POLE (SCHNEIDER)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "PS1",
+     "SP-480-24",
+     1,
+     "POWER SUPPLY 24VDC, 480W, 20A (MEAN WELL)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "PS2",
+     "SP-750-24",
+     1,
+     "POWER SUPPLY 24VDC, 750W, 31,5A (MEAN WELL)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "PS1, PS2",
+     "MHS012",
+     8,
+     "BRACKETS (MEAN WELL)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "RDFT",
+     "RCM420-D-2",
+     1,
+     "GROUND FAULT DETECTION MODULE (BENDER)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "ZENER",
+     "SE-TA6",
+     1,
+     "50W 5.6V GROUND-CHECK TERMINATION (LITTELFUSE)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "VT1",
+     "AVT-600E",
+     1,
+     "VOLTAGE TRANSDUCER 600VAC A 4-20MA (FLEX-CORE)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "PD1, PD2",
+     "BC2020",
+     2,
+     "SOCKET CASE (IBERVILLE)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "PD1, PD2",
+     "S3966",
+     2,
+     "NON-METALLIC WEATHERPROOF RECEPTACLE COVERS (COOPER)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "PD1, PD2",
+     "GFRST15W",
+     2,
+     "SOCKET 120VAC 15A, GFCI (HUBBEL)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "R2, R3",
+     "G2RVSL700ACDC24",
+     2,
+     "RELAY 24VAC/DC, 1 CONTACT (OMRON)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "R1, R4",
+     "G2RVSL700AC110",
+     2,
+     "RELAY 120VAC, 1 CONTACT (OMRON)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "RBO",
+     "700HLT1Z24",
+     1,
+     "RELAY 24VDC SPDT, RELAY W/HOLDER (ALLEN BRADLEY)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "DI01",
+     "1N4007",
+     1,
+     "RECTIFIER 1A, 1000Vrrm (PHILIPS)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "MCR1, R11",
+     "CAD50BD",
+     2,
+     "CONTROL RELAY 5NO 10A COIL 24VDC (TELEMECANIQUE)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "R12, R13",
+     "G7L2ATUBJCBDC24",
+     2,
+     "CONTROL RELAY 2NO 25A COIL 24VDC (OMRON)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "FU24VA, FU2, FU3, FU+CONV",
+     "E91/30CC",
+     4,
+     "FUSE HOLDER, 1 POLE CC TYPE, 0-30A (ABB)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "FU24VA, FU2, FU3",
+     "ATDR20",
+     3,
+     "FUSE 20A, TIME DELAYS (MERSEN)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "FU+CONV",
+     "ATDR30",
+     1,
+     "FUSE 30A, TIME DELAYS (MERSEN)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "FU1",
+     "11566121",
+     1,
+     "M 4/8.SFL TERMINAL BLOCK FUSE HOLDER 110-230VAC, FUSION INDICATOR (ENTRELEC)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "FU7, FU6, FU15, FU12, FU13, FU5, FU10, FU4, FU9, FU8, FU16",
+     "11566323",
+     11,
+     "TERMINAL BLOCK FUSE HOLDER 24V FUSION INDICATOR (ENTRELEC)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "FU",
+     "11695115",
+     2,
+     "TERMINAL FUSE HOLDER END PLATE (ENTRELEC)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "FU1",
+     "GGM1/4",
+     1,
+     "FUSE 1/4A, 5mm x 20mm, FAST ACTING 250VAC (MERSEN)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "FU6, FU7, FU13",
+     "GGM1",
+     3,
+     "FUSE 1A, 5mm x 20mm, FAST ACTING 250VAC (MERSEN)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "FU12, FU10, FU9",
+     "GGM2",
+     3,
+     "FUSE 2A, 5mm x 20mm, FAST ACTING 250VAC (MERSEN)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "FU16",
+     "GGM8",
+     1,
+     "FUSE 8A, 5mm x 20mm, FAST ACTING 250VAC (MERSEN)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "FU15",
+     "GGM6",
+     1,
+     "FUSE 6A, 5mm x 20mm, FAST ACTING 250VAC (MERSEN)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ],
+    [
+     "FU4, FU5, FU8",
+     "GGM10",
+     3,
+     "FUSE 10A, 5mm x 20mm, FAST ACTING 250VAC (MERSEN)",
+     {
+      "see": [
+       "P256"
+      ]
+     }
+    ]
+   ],
+   "note": "Fusibles, disjoncteurs, alimentations et relais seulement : la liste entière (boutons, bornes, câbles, connecteurs) est à lire aux pages P256 et P257. Le manuel a un autre plan de panneau, PA-UNI (page P240) ; les repères des fusibles n'y sont pas tous les mêmes."
   }
  ]
 }

@@ -164,6 +164,29 @@
       "pnText": "Figure 3",
       "note": "Repères 38 à 62 du tableau 4. Les goujons de culasse, vissés dans le bâti, tiennent les deux extrémités ensemble."
      }
+    ],
+    [
+     "P07",
+     "",
+     null,
+     "TIME LTD PARTS LIST, 39-… (liste des pièces du catalogue TIME)",
+     {
+      "link": "P07",
+      "pseudo": true,
+      "no3d": true,
+      "note": "Billes de 7/8 po, chemises en porcelaine, joints en fibre, clapets à disque."
+     }
+    ],
+    [
+     "P12",
+     "",
+     null,
+     "ADDITIONAL PRODUCTS (accessoires de montage et coupelles de rechange)",
+     {
+      "link": "P12",
+      "pseudo": true,
+      "no3d": true
+     }
     ]
    ]
   },
@@ -486,6 +509,17 @@
      {
       "note": "Vue éclatée FMC (page P01) : repère 47."
      }
+    ],
+    [
+     "P09",
+     "",
+     null,
+     "SPLINE SHAFT OPTION (option à arbre d'entrée cannelé)",
+     {
+      "link": "P09",
+      "pseudo": true,
+      "no3d": true
+     }
     ]
    ]
   },
@@ -730,5 +764,777 @@
    ]
   }
  },
- "documents": []
+ "documents": [
+  {
+   "id": "P07",
+   "title": "FMC L0918BCD parts list (TIME Ltd, page PU5)",
+   "titleFr": "Liste des pièces du catalogue TIME (FMC L09-420)",
+   "sheets": [
+    "P01",
+    "P07"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "39-1255266",
+     1,
+     "Valve Chamber (boîte à clapets)",
+     {
+      "note": "Au manuel : PPFMC 1255266, repère 38."
+     }
+    ],
+    [
+     "2",
+     "39-A5003",
+     3,
+     "Valve Cover (couvercle de clapet)",
+     {
+      "note": "Au manuel : PPFMC A5003, repère 49."
+     }
+    ],
+    [
+     "3",
+     "39-1225327",
+     6,
+     "Valve Seat (siège de clapet)",
+     {
+      "note": "Au manuel : PPFMC 1225327, repère 39."
+     }
+    ],
+    [
+     "4",
+     "39-1187738",
+     6,
+     "15/16\" SS Ball (bille de clapet en inox de 15/16 po)",
+     {
+      "note": "Au manuel : PPFMC 1187738, repère 62."
+     }
+    ],
+    [
+     "4",
+     "39-1101418",
+     6,
+     "7/8\" SS Ball (bille de clapet en inox de 7/8 po)",
+     {
+      "note": "Le manuel AL0918B ne donne que la bille de 15/16 po (repère 62)."
+     }
+    ],
+    [
+     "5",
+     "39-8495",
+     3,
+     "Packing Cup (porte-piston)",
+     {
+      "note": "Au manuel : PPFMC 8495, repère 41."
+     }
+    ],
+    [
+     "6",
+     "39-1207289",
+     3,
+     "Packing Washer (rondelle de retenue de la coupelle)",
+     {
+      "note": "Au manuel : PPFMC 1207289, repère 44."
+     }
+    ],
+    [
+     "7",
+     "39-A5016",
+     3,
+     "Plunger Nut (écrou de retenue à fentes)",
+     {
+      "note": "Au manuel : PPFMC A5016, repère 43."
+     }
+    ],
+    [
+     "8",
+     "39-A3434N",
+     3,
+     "Packing - Standard (coupelle de piston standard)",
+     {
+      "note": "Au manuel : PPFMC A3434N, repère 40."
+     }
+    ],
+    [
+     "8",
+     "39-5260052",
+     3,
+     "Packing - Abrasive (coupelle de piston pour fluide abrasif)",
+     {
+      "note": "Au manuel : coupelle en nitrile carboxylé XNBR, PPFMC 5260052 (liste P12)."
+     }
+    ],
+    [
+     "9",
+     "39-8309",
+     3,
+     "Hex Nut 1/2-13 SS (écrou six pans en inox)",
+     {
+      "note": "Au manuel : PPFMC 8309, repère 42."
+     }
+    ],
+    [
+     "10",
+     "39-A5034M",
+     3,
+     "Porcelain Cylinder (chemise en porcelaine)",
+     {
+      "note": "Le manuel AL0918B ne donne que la chemise en céramique (repère 56)."
+     }
+    ],
+    [
+     "10",
+     "39-1272060",
+     3,
+     "FMC Ceramic Porcelain Cyl. (chemise en céramique FMC)",
+     {
+      "note": "Au manuel : PPFMC 1272060, repère 56."
+     }
+    ],
+    [
+     "11",
+     "39-A5002",
+     3,
+     "Cylinder Head (culasse de cylindre)",
+     {
+      "note": "Au manuel : PPFMC A5002, repère 54."
+     }
+    ],
+    [
+     "12",
+     "39-1280024",
+     3,
+     "Gasket Cylinder (Copper) (joint de chemise en cuivre)",
+     {
+      "note": "Au manuel : PPFMC 1280024, repère 46. TIME en compte 3 par pompe, le manuel 6 : un à chaque bout de chaque chemise."
+     }
+    ],
+    [
+     "12",
+     "39-1280024F",
+     3,
+     "Gasket Cylinder (Fibre) (joint de chemise en fibre)",
+     {
+      "note": "Le même joint en cuivre : 39-1280024 (repère 46 du manuel)."
+     }
+    ],
+    [
+     "13",
+     "39-1280025",
+     3,
+     "Gasket Cyl. Head (Copper) (joint de culasse en cuivre)",
+     {
+      "note": "Au manuel : PPFMC 1280025, repère 55."
+     }
+    ],
+    [
+     "13",
+     "39-1280025F",
+     3,
+     "Gasket Cyl. Head (Fibre) (joint de culasse en fibre)",
+     {
+      "note": "Le même joint en cuivre : 39-1280025 (repère 55 du manuel)."
+     }
+    ],
+    [
+     "14",
+     "39-1280026",
+     3,
+     "Gasket Valve Cover (Copper) (joint de couvercle de clapet en cuivre)",
+     {
+      "note": "Au manuel : PPFMC 1280026, repère 50."
+     }
+    ],
+    [
+     "14",
+     "39-1280026F",
+     3,
+     "Gasket Valve Cover (Fibre) (joint de couvercle de clapet en fibre)",
+     {
+      "note": "Le même joint en cuivre : 39-1280026 (repère 50 du manuel)."
+     }
+    ],
+    [
+     "15",
+     "39-1250876",
+     3,
+     "Crosshead & Rod (crosse et tige de piston)",
+     {
+      "note": "Au manuel : PPFMC 1250876, repère 7."
+     }
+    ],
+    [
+     "16",
+     "39-1271415",
+     3,
+     "Clamp Cylinder Head (bride de culasse)",
+     {
+      "note": "Au manuel : PPFMC 1271415, repère 57."
+     }
+    ],
+    [
+     "17",
+     "39-1271716",
+     3,
+     "Clamp Valve Cover (bride de couvercle de clapet)",
+     {
+      "note": "Au manuel : PPFMC 1271716, repère 51."
+     }
+    ],
+    [
+     "18",
+     "39-A5005",
+     1,
+     "Bearing Cap (boîtier de l'arbre d'entrée, côté entraînement)",
+     {
+      "note": "Au manuel : PPFMC A5005, repère 17."
+     }
+    ],
+    [
+     "19",
+     "39-A5006",
+     3,
+     "Pin (axe de pied de bielle)",
+     {
+      "note": "Au manuel : PPFMC A5006, repère 6."
+     }
+    ],
+    [
+     "20",
+     "39-A5009",
+     2,
+     "Stud Cylinder (goujon d'angle)",
+     {
+      "note": "Au manuel : PPFMC A5009, repère 59."
+     }
+    ],
+    [
+     "21",
+     "39-A5011",
+     6,
+     "Cylinder Cover Stud (goujon de culasse)",
+     {
+      "note": "Au manuel : PPFMC A5011, repère 58."
+     }
+    ],
+    [
+     "22",
+     "39-A5012",
+     6,
+     "Valve Clamp Stud (goujon de couvercle de clapet)",
+     {
+      "note": "Au manuel : PPFMC A5012, repère 52."
+     }
+    ],
+    [
+     "23",
+     "39-1279064",
+     2,
+     "Bearing Housing (boîtier de palier)",
+     {
+      "note": "Au manuel : PPFMC 1279064, repère 12."
+     }
+    ],
+    [
+     "24",
+     "39-A5026",
+     2,
+     "Gasket (joint de boîtier de l'arbre d'entrée)",
+     {
+      "note": "Au manuel : PPFMC A5026, repère 20."
+     }
+    ],
+    [
+     "25",
+     "39-A5025",
+     2,
+     "Gasket (joint de boîtier de palier)",
+     {
+      "note": "Au manuel : PPFMC A5025, repère 14."
+     }
+    ],
+    [
+     "26",
+     "39-A5054",
+     1,
+     "Oil Cap (bouchon de remplissage d'huile)",
+     {
+      "note": "Au manuel : PPFMC A5054, repère 33."
+     }
+    ],
+    [
+     "27",
+     "39-1283602",
+     3,
+     "Packing Washer L09 (joint plat du porte-joint)",
+     {
+      "note": "Au manuel : PPFMC 1283602, repère 11."
+     }
+    ],
+    [
+     "28",
+     "39-5260537",
+     1,
+     "Pump Case (bâti)",
+     {
+      "note": "Au manuel : PPFMC 5260537, repère 1."
+     }
+    ],
+    [
+     "29",
+     "39-1279065",
+     1,
+     "Gasket - Cover (joint du couvercle arrière)",
+     {
+      "note": "Au manuel : PPFMC 1279065, repère 16."
+     }
+    ],
+    [
+     "30",
+     "39-1279063",
+     1,
+     "Cover ASM (couvercle arrière)",
+     {
+      "note": "Au manuel : PPFMC 1279063, repère 15."
+     }
+    ],
+    [
+     "31",
+     "39-1283600",
+     3,
+     "Packing Nut (écrou de retenue des joints)",
+     {
+      "note": "Au manuel : PPFMC 1283600, repère 10."
+     }
+    ],
+    [
+     "32",
+     "39-1283601",
+     3,
+     "Sleeve (porte-joint de tige)",
+     {
+      "note": "Au manuel : PPFMC 1283601, repère 8."
+     }
+    ],
+    [
+     "33",
+     "39-18710",
+     3,
+     "Connecting Rod (bielle)",
+     {
+      "note": "Au manuel : PPFMC 18710, repère 4."
+     }
+    ],
+    [
+     "34",
+     "39-P510831",
+     6,
+     "Bearing Eccentric (demi-coussinet de tête de bielle)",
+     {
+      "note": "Le manuel donne à cet endroit un autre numéro, PPFMC P506697, 3 par pompe (repère 5)."
+     }
+    ],
+    [
+     "35",
+     "39-1279071",
+     1,
+     "Eccentric Gear ASM (vilebrequin et sa roue dentée)",
+     {
+      "note": "Au manuel : PPFMC 1279071, repère 2."
+     }
+    ],
+    [
+     "36",
+     "39-1265098",
+     1,
+     "Pinion Shaft (arbre d'entrée à pignon)",
+     {
+      "note": "Au manuel : PPFMC 1265098, repère 3."
+     }
+    ],
+    [
+     "37",
+     "39-1283603",
+     6,
+     "Plunger Rod Seal (joint à lèvre de tige)",
+     {
+      "note": "Au manuel : PPFMC 1283603, repère 9."
+     }
+    ],
+    [
+     "38",
+     "39-1252594",
+     5,
+     "Shim (cale de réglage des roulements)",
+     {
+      "note": "Le manuel imprime un autre numéro, PPFMC 1257594 (repère 13)."
+     }
+    ],
+    [
+     "39",
+     "39-1225769",
+     1,
+     "Bearing Cap (boîtier borgne de l'arbre d'entrée)",
+     {
+      "note": "Au manuel : PPFMC 1225769, repère 18."
+     }
+    ],
+    [
+     "40",
+     "39-1214260",
+     1,
+     "Cover Plate ASM (plaque de visite)",
+     {
+      "note": "Au manuel : PPFMC 1214260, repère 31."
+     }
+    ],
+    [
+     "41",
+     "39-1100759",
+     3,
+     "Lube Fitting (graisseur)",
+     {
+      "note": "Au manuel : PPFMC 1100759, repère 22."
+     }
+    ],
+    [
+     "42",
+     "39-1103470",
+     3,
+     "Set Screw 5/16-18 x 1/2 (vis de pression)",
+     {
+      "note": "Au manuel : PPFMC 1103470, repère 30."
+     }
+    ],
+    [
+     "43",
+     "39-1104444",
+     2,
+     "Ball Bearing (roulement à billes de l'arbre d'entrée)",
+     {
+      "note": "Au manuel : PPFMC 1104444, repère 25."
+     }
+    ],
+    [
+     "44",
+     "39-1281655",
+     3,
+     "Seal Holder (bague porte-joint de tige)",
+     {
+      "note": "Au manuel : PPFMC 1281655, repère 60. Non illustrée sur la vue éclatée."
+     }
+    ],
+    [
+     "45",
+     "39-1106910",
+     14,
+     "HHCS 3/8-16 x 1/2 (vis à tête hexagonale)",
+     {
+      "note": "Au manuel : PPFMC 1106910, repère 29."
+     }
+    ],
+    [
+     "46",
+     "39-1100068",
+     12,
+     "HHCS 3/8-16 x 3/4 (vis à tête hexagonale)",
+     {
+      "note": "Au manuel : PPFMC 1100068, repère 27."
+     }
+    ],
+    [
+     "47",
+     "39-1106980",
+     2,
+     "HHCS 1/2-13 x 3/4 (vis à tête hexagonale)",
+     {
+      "note": "Au manuel : PPFMC 1106980, repère 34."
+     }
+    ],
+    [
+     "48",
+     "39-1187048",
+     2,
+     "Plug, 1/2 (bouchon de vidange)",
+     {
+      "note": "Au manuel : PPFMC 1187048, repère 32."
+     }
+    ],
+    [
+     "49",
+     "39-1121511",
+     14,
+     "Hex Nut 1/2-13 (écrou six pans)",
+     {
+      "note": "Au manuel : PPFMC 1121511, repère 53 et 61."
+     }
+    ],
+    [
+     "50",
+     "39-1100243",
+     3,
+     "Lock Washer (rondelle de blocage)"
+    ],
+    [
+     "51",
+     "39-1101176",
+     3,
+     "O-ring 5/8 O.D. x 1/16 (joint torique de tige)",
+     {
+      "note": "Au manuel : PPFMC 1101176, repère 45."
+     }
+    ],
+    [
+     "52",
+     "39-1101242",
+     2,
+     "Cone Bearing (cône de roulement du vilebrequin)",
+     {
+      "note": "Au manuel : PPFMC 1101242, repère 23."
+     }
+    ],
+    [
+     "53",
+     "39-1177287",
+     2,
+     "Cup Bearing (cuvette de roulement du vilebrequin)",
+     {
+      "note": "Au manuel : PPFMC 1177287, repère 24."
+     }
+    ],
+    [
+     "54",
+     "39-A5046",
+     3,
+     "Bushing, Connecting Rod (bague de bielle)",
+     {
+      "note": "Non illustrée sur la vue éclatée."
+     }
+    ],
+    [
+     "55",
+     "39-18743",
+     6,
+     "Bolt, Connecting Rod (boulon de bielle)",
+     {
+      "note": "Non illustré sur la vue éclatée."
+     }
+    ],
+    [
+     "56",
+     "39-1105077",
+     1,
+     "Plug 1\" Pipe (bouchon de tuyau de 1 po)"
+    ],
+    [
+     "57",
+     "39-1105105",
+     2,
+     "Plug 1-1/2 Pipe (bouchon d'aspiration de 1 1/2 po)",
+     {
+      "note": "Au manuel : PPFMC 1105105, repère 48."
+     }
+    ],
+    [
+     "58",
+     "39-1187039",
+     1,
+     "Petcock 1/8 NPT (robinet de niveau d'huile)",
+     {
+      "note": "Au manuel : PPFMC 1187039, repère 19."
+     }
+    ],
+    [
+     "59",
+     "39-1187577",
+     1,
+     "Key (clavette)",
+     {
+      "note": "Au manuel : PPFMC 1187577, repère 26."
+     }
+    ],
+    [
+     "A",
+     "39-1245786",
+     1,
+     "Seat Valve (siège)",
+     {
+      "note": "Pièce du clapet à disque complet 1256641."
+     }
+    ],
+    [
+     "B",
+     "39-1250400",
+     1,
+     "Disc & Spring ASM (disque et ressort)",
+     {
+      "note": "Pièce du clapet à disque complet 1256641."
+     }
+    ],
+    [
+     "C",
+     "39-5260958",
+     1,
+     "Valve Seat (siège de clapet)",
+     {
+      "note": "Pièce du clapet à disque complet 1256641."
+     }
+    ],
+    [
+     "D",
+     "39-1251822",
+     1,
+     "Snap Ring (anneau élastique)",
+     {
+      "note": "Pièce du clapet à disque complet 1256641."
+     }
+    ],
+    [
+     "A à D",
+     "1256641",
+     null,
+     "Disc Valve Parts ASM (clapet à disque complet : pièces A, B, C et D)",
+     {
+      "note": "Écrit ainsi au bas de la liste, sans le préfixe 39-."
+     }
+    ]
+   ],
+   "note": "Repères de la vue éclatée (page P01), pas ceux du manuel. TIME met « 39- » devant le numéro FMC ; le manuel met « PPFMC ». Les pièces 44, 54 et 55 ne sont pas illustrées."
+  },
+  {
+   "id": "P09",
+   "title": "Spline Shaft Components (figure 4, table 5)",
+   "titleFr": "Option à arbre d'entrée cannelé",
+   "sheets": [
+    "P09"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "",
+     1,
+     "Power Frame (bâti)",
+     {
+      "pnText": "PPFMC (sans numéro)",
+      "note": "Le tableau 5 n'imprime que « PPFMC », sans numéro."
+     }
+    ],
+    [
+     "3",
+     "",
+     1,
+     "Pinion Shaft Splined (arbre d'entrée cannelé)",
+     {
+      "pnText": "PPFMC (sans numéro)",
+      "note": "Le tableau 5 n'imprime que « PPFMC », sans numéro."
+     }
+    ],
+    [
+     "17",
+     "PPFMC 3269351",
+     1,
+     "Motor Mounting Plate (plaque de montage du moteur)"
+    ],
+    [
+     "19",
+     "PPFMC 3269370",
+     1,
+     "Oil Seal (joint à lèvre)"
+    ],
+    [
+     "20",
+     "PPFMC 3269398",
+     2,
+     "Gasket (joint)"
+    ],
+    [
+     "25",
+     "PPFMC 3269369",
+     2,
+     "Bearing (roulement)"
+    ],
+    [
+     "27",
+     "PPFMC 3268086",
+     4,
+     "Screw (vis)"
+    ]
+   ],
+   "note": "Repères de la figure 4 : le 19 y est le joint à lèvre, alors qu'au tableau 4 c'est le robinet de niveau d'huile. L'option n'est pas montrée en 3D."
+  },
+  {
+   "id": "P12",
+   "title": "Additional Pump Assembly Products (figure 6, table 9)",
+   "titleFr": "Accessoires de montage et coupelles de rechange",
+   "sheets": [
+    "P12"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "Fig. 6",
+     "PPAM A000350000",
+     null,
+     "Discharge Surge Chamber (chambre d'amortissement, refoulement)"
+    ],
+    [
+     "Fig. 6",
+     "PPAM A000380000",
+     null,
+     "Pressure Gauge (manomètre)"
+    ],
+    [
+     "Fig. 6",
+     "PPFMC 3546492",
+     null,
+     "Pressure Relief Valve (soupape de sûreté)"
+    ],
+    [
+     "Fig. 6",
+     "PPAM A000355000",
+     null,
+     "Intake Surge Chamber (chambre d'amortissement, aspiration)"
+    ],
+    [
+     "Tab. 9",
+     "PPFMC A3434N",
+     null,
+     "Piston Rubber 2-1/4, Neoprene (coupelle de piston en néoprène)",
+     {
+      "note": "Pièce de série (repère 40 du manuel)."
+     }
+    ],
+    [
+     "Tab. 9",
+     "PPFMC P513766",
+     null,
+     "Piston Rubber 2-1/4, HSN (coupelle de piston en HSN)"
+    ],
+    [
+     "Tab. 9",
+     "PPFMC 5260052",
+     null,
+     "Piston Rubber 2-1/4, Carbox Nitrile XNBR (coupelle de piston en nitrile carboxylé)"
+    ]
+   ],
+   "note": "Refoulement : 1 po NPT. Aspiration : 1 1/2 po NPT."
+  }
+ ]
 }

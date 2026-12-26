@@ -10,20 +10,154 @@
    "fr": "* D'autres configurations sont offertes; communiquez avec votre représentant. Note : les ensembles carottiers ne comprennent pas le raccord de verrouillage, qui doit être commandé séparément.",
    "kind": "note"
   },
+  "P012-471-536": {
+   "en": "** Also available in full hole. Please contact your Epiroc's representative for more information.",
+   "fr": "** Aussi offert en version « full hole »; communiquez avec votre représentant Epiroc pour plus d'information.",
+   "kind": "note"
+  },
+  "P014-471-477": {
+   "en": "** Also available in full hole. Please contact your Epiroc representative for more information.",
+   "fr": "** Aussi offert en version « full hole »; communiquez avec votre représentant Epiroc pour plus d'information.",
+   "kind": "note",
+   "box": [
+    0.4712,
+    0.5345,
+    0.41,
+    0.0255
+   ]
+  },
+  "P016-548-870": {
+   "en": "This kit can convert both Arrow 3S and Excore II overshots.",
+   "fr": "Trousse de conversion à rouleaux pour overshot B : elle peut convertir les overshots Arrow 3S et Excore II.",
+   "kind": "trousse"
+  },
   "P018-308-889": {
    "en": "Note: Core barrel assemblies do not include locking coupling which needs to be ordered separately. *Other options are available. Please contact your sales representative.",
    "fr": "Note : les ensembles carottiers ne comprennent pas le raccord de verrouillage, qui doit être commandé séparément. *D'autres options sont offertes; communiquez avec votre représentant commercial.",
    "kind": "note"
+  },
+  "P021-386-908": {
+   "en": "* Other configurations are available. Please contact your representative.",
+   "fr": "* D'autres configurations sont offertes; communiquez avec votre représentant.",
+   "kind": "note"
+  },
+  "P026-360-648": {
+   "en": "** Also available in full hole. Please contact your Epiroc representative for more information. *Includes pump-out adaptor and piston plug.",
+   "fr": "** Aussi offert en version « full hole »; communiquez avec votre représentant Epiroc pour plus d'information. * Comprend l'adaptateur de pompage vers l'extérieur (pump-out) et le bouchon de piston.",
+   "kind": "note"
+  },
+  "P028-060-509": {
+   "en": "Conversion kits includes all parts needed to convert N inner tube assembly to N3 inner tube assembly",
+   "fr": "Les trousses de conversion comprennent toutes les pièces nécessaires pour convertir un tube intérieur N en tube intérieur N3.",
+   "kind": "trousse",
+   "box": [
+    0.06,
+    0.5276,
+    0.312,
+    0.026
+   ]
+  },
+  "P030-492-870": {
+   "en": "NHP Arrow 3S Short total lenght 1190 mm / 47\" Use Short overshot for down holes with limited space. (Underground or Surface). The extra weight of the sinking bar and no drag from the propulsion seals will result in faster round trips. The release sleeve will give you the ability to release the overshot in the event of a jammed inner tube.",
+   "fr": "NHP Arrow 3S court : longueur totale 1 190 mm (47 po). Prendre l'overshot court dans les trous descendants où l'espace est limité, sous terre ou en surface. Le poids de la barre de charge (sinking bar) et l'absence de joints de propulsion, qui freinent, donnent des allers-retours plus rapides. Le manchon de libération (release sleeve) permet de relâcher l'overshot si le tube intérieur est coincé.",
+   "kind": "note"
+  },
+  "P031-546-308": {
+   "en": "Inner tube overshot receiver allows to connect Arrow 3S overshot directly to inner tube without head assembly in between. This is beneficial when drilling with 6m or longer core barrel and there is not enough space on drill rig mast to accommodate inner tube, head assembly and overshot at once. Vice grip is very handy device to hold inner tube in place when removing head assembly to add overshot receiver.",
+   "fr": "Le récepteur d'overshot (inner tube overshot receiver) relie l'overshot Arrow 3S directement au tube intérieur, sans la tête entre les deux. C'est utile avec un carottier de 6 m ou plus, quand le mât de la foreuse n'a pas assez de place pour le tube intérieur, la tête et l'overshot à la fois. Une pince-étau (vice grip) est très pratique pour tenir le tube intérieur en place pendant qu'on enlève la tête pour poser le récepteur.",
+   "kind": "note"
+  },
+  "P032-442-712": {
+   "en": "*Dry hole overshot adapter not sold separately",
+   "fr": "* L'adaptateur d'overshot pour trou sec (dry hole) n'est pas vendu séparément.",
+   "kind": "note"
+  },
+  "P034-058-937": {
+   "en": "Note: Core barrel assemblies does not include locking coupling which needs to be ordered separately. *Other options are available. Please contact your sales representative.",
+   "fr": "Note : les ensembles carottiers ne comprennent pas le raccord de verrouillage, qui doit être commandé séparément. *D'autres options sont offertes; communiquez avec votre représentant commercial.",
+   "kind": "note",
+   "box": [
+    0.0582,
+    0.9225,
+    0.531,
+    0.0255
+   ]
   },
   "P038-358-587": {
    "en": "* Other configurations are available. Please contact your representative. ** Also available in full hole. Please contact your Epiroc representative for more information. Note: Core barrel assemblies does not include locking coupling which needs to be ordered separately.",
    "fr": "* D'autres configurations sont offertes; communiquez avec votre représentant. ** Aussi offert en version « full hole »; communiquez avec votre représentant Epiroc pour plus d'information. Note : les ensembles carottiers ne comprennent pas le raccord de verrouillage, qui doit être commandé séparément.",
    "kind": "note"
   },
+  "P043-470-624": {
+   "en": "** Also available in full hole. Please contact your Epiroc representative for more information. *Includes pump-out adaptor and piston plug.",
+   "fr": "** Aussi offert en version « full hole »; communiquez avec votre représentant Epiroc pour plus d'information. * Comprend l'adaptateur de pompage vers l'extérieur (pump-out) et le bouchon de piston.",
+   "kind": "note"
+  },
+  "P047-388-634": {
+   "en": "This kit converts both Arrow 3S and Excore overshots.",
+   "fr": "Trousse de conversion à rouleaux pour overshot H : elle convertit les overshots Arrow 3S et Excore.",
+   "kind": "trousse",
+   "box": [
+    0.404,
+    0.7035,
+    0.303,
+    0.0135
+   ]
+  },
+  "P047-404-871": {
+   "en": "Inner tube overshot receiver allows to connect Arrow 3S overshot directly to inner tube without head assembly in between. This is beneficial when drilling with 6m or longer core barrel and there is not enough space on drill rig mast to accommodate inner tube, head assembly and overshot at once. Vice grip is very handy device to hold inner tube in place when removing head assembly to add overshot receiver.",
+   "fr": "Le récepteur d'overshot (inner tube overshot receiver) relie l'overshot Arrow 3S directement au tube intérieur, sans la tête entre les deux. C'est utile avec un carottier de 6 m ou plus, quand le mât de la foreuse n'a pas assez de place pour le tube intérieur, la tête et l'overshot à la fois. Une pince-étau (vice grip) est très pratique pour tenir le tube intérieur en place pendant qu'on enlève la tête pour poser le récepteur.",
+   "kind": "note"
+  },
+  "P047-781-608": {
+   "en": "NHP Arrow 3S Short total lenght 1190 mm / 47\" Use Short overshot for down holes with limited space. (Underground or Surface). The extra weight of the sinking bar and no drag from the propulsion seals will result in faster round trips. The release sleeve will give you the ability to release the overshot in the event of a jammed inner tube.",
+   "fr": "NHP Arrow 3S court : longueur totale 1 190 mm (47 po). Prendre l'overshot court dans les trous descendants où l'espace est limité, sous terre ou en surface. Le poids de la barre de charge (sinking bar) et l'absence de joints de propulsion, qui freinent, donnent des allers-retours plus rapides. Le manchon de libération (release sleeve) permet de relâcher l'overshot si le tube intérieur est coincé.",
+   "kind": "note"
+  },
+  "P048-059-316": {
+   "en": "*Dry hole overshot adapter not sold separately",
+   "fr": "* L'adaptateur d'overshot pour trou sec (dry hole) n'est pas vendu séparément.",
+   "kind": "note",
+   "box": [
+    0.0588,
+    0.606,
+    0.242,
+    0.0145
+   ]
+  },
+  "P049-058-779": {
+   "en": "Note: P/P3 DiscovOre core barrel assemblies does not include locking coupling which needs to be ordered separately. Core barrel assembly and head assembly are compatible with Boart Longyear PHD outer tube (HWT taper box thread) and adapter coupling (HWT taper pin thread). Head assembly can be used with standard streight thread outer tube (3m - 3760006063 & 1.5m - 3760006062) by replacing adapter coupling 3760017524 (with HWT pin thread) with 3760017522 (streight pin thread).",
+   "fr": "Note : les ensembles carottiers P et P3 DiscovOre ne comprennent pas le raccord de verrouillage, qui doit être commandé séparément. Le carottier et la tête vont avec le tube extérieur PHD de Boart Longyear (filet femelle conique HWT) et son raccord adaptateur (filet mâle conique HWT). La tête va aussi avec le tube extérieur standard à filet droit (3 m : 3760006063; 1,5 m : 3760006062) : remplacer alors le raccord adaptateur 3760017524 (filet mâle HWT) par le 3760017522 (filet mâle droit).",
+   "kind": "note"
+  },
+  "P051-617-750": {
+   "en": "NHP Arrow 3S Short total lenght 1190 mm / 47\" Use Short overshot for down holes with limited space. (Underground or Surface). The extra weight of the sinking bar and no drag from the propulsion seals will result in faster round trips. The release sleeve will give you the ability to release the overshot in the event of a jammed inner tube.",
+   "fr": "NHP Arrow 3S court : longueur totale 1 190 mm (47 po). Prendre l'overshot court dans les trous descendants où l'espace est limité, sous terre ou en surface. Le poids de la barre de charge (sinking bar) et l'absence de joints de propulsion, qui freinent, donnent des allers-retours plus rapides. Le manchon de libération (release sleeve) permet de relâcher l'overshot si le tube intérieur est coincé.",
+   "kind": "note"
+  },
+  "P052-058-839": {
+   "en": "For damaged Inner Tube thread on head assembly replace Inner Tube thread adapter 3760017518.",
+   "fr": "Filet du tube intérieur abîmé sur la tête : remplacer l'adaptateur de filet du tube intérieur, 3760017518.",
+   "kind": "note"
+  },
+  "P052-558-442": {
+   "en": "Conversion kits includes all parts needed to convert P inner tube assembly to P3 inner tube assembly",
+   "fr": "Les trousses de conversion comprennent toutes les pièces nécessaires pour convertir un tube intérieur P en tube intérieur P3.",
+   "kind": "trousse",
+   "box": [
+    0.5576,
+    0.4615,
+    0.31,
+    0.0255
+   ]
+  },
   "P060-321-856": {
    "en": "* Note: Sleeves for N size Excore overshot. The overshot is used to remove inner assembly of Casing Advancer after casing is installed in a hole.",
    "fr": "* Note : manchons pour overshot Excore de calibre N. L'overshot sert à retirer l'ensemble intérieur du Casing Advancer une fois le tubage installé dans le trou.",
    "kind": "note"
+  },
+  "P060-333-443": {
+   "drop": true
   },
   "P061-651-606": {
    "en": "Operational recommendations: 1. Put tension on casing/rod string that is to be cut. 2. Determine depth location you want to cut off. 3. Lower the Casing/Rod Cutter to that depth on well sealed drill string and set for cutting. 4. Began rotation slowly (50 rpm) before increasing water pressure in the drill string. 5. As water pressure is applied increase rotation (to approximately 100 rpm for NWH/HW-P casings-rods & 140 rpm for BW-N casings-rods) for standard casing/rod material. 6. Maintain water pressure during rotation until the cutting process is complete. 7. When cutters have reached their maximum diameter, the internal flow system is mechanically opened which drops the water pressure and signals the cut is complete. NOTE: Cutter assembly must be lubricated before use and is cleaned and lubricated after each use to prevent corrosion from causing the internal components to malfunction (submersing entire unit into a rust prevention media or lubricating oil before storing is a good idea).",
@@ -57,6 +191,11 @@
    "fr": "Note : un outil de chargement est requis pour insérer la tête dans le train de tiges. Voir les autres accessoires DiscovOre et les trousses de conversion de tête aux pages 95-96.",
    "kind": "note"
   },
+  "P066-058-863": {
+   "en": "See DiscovOre other accessories and head assembly conversion kits on pages 95-96",
+   "fr": "Voir les autres accessoires DiscovOre et les trousses de conversion de tête aux pages 95-96.",
+   "kind": "note"
+  },
   "P067-451-827": {
    "en": "Note: Core barrel assemblies does not include locking coupling which needs to be ordered separately.",
    "fr": "Note : les ensembles carottiers ne comprennent pas le raccord de verrouillage, qui doit être commandé séparément.",
@@ -72,10 +211,33 @@
    "fr": "Note : un outil de chargement est requis pour insérer la tête dans le train de tiges. Voir les autres accessoires DiscovOre et les trousses de conversion de tête aux pages 95-96.",
    "kind": "note"
   },
+  "P075-058-816": {
+   "en": "See DiscovOre other accessories and head assembly conversion kits on pages 95-96",
+   "fr": "Voir les autres accessoires DiscovOre et les trousses de conversion de tête aux pages 95-96.",
+   "kind": "note"
+  },
   "P076-426-825": {
    "en": "Note: Core barrel assemblies does not include locking coupling which needs to be ordered separately.",
    "fr": "Note : les ensembles carottiers ne comprennent pas le raccord de verrouillage, qui doit être commandé séparément.",
    "kind": "note"
+  },
+  "P080-058-347": {
+   "en": "* The lifting capacity rating has a safety factor of 5:1 engraved on the overshot head which was independently tested on the the surface version only. The actual lift capacity on the underground assemblies is 450 kg with a safety factor of 4:1.",
+   "fr": "* La capacité de levage gravée sur la tête de l'overshot (facteur de sécurité de 5:1) n'a été testée de façon indépendante que sur la version de surface. Sous terre, la capacité de levage réelle des ensembles est de 450 kg, avec un facteur de sécurité de 4:1.",
+   "kind": "note",
+   "box": [
+    0.0576,
+    0.5775,
+    0.3895,
+    0.051
+   ],
+   "values": [
+    {
+     "min": 450,
+     "unit": "kg",
+     "what": "Capacité de levage réelle sous terre, overshot NU Excore II (facteur de sécurité 4:1). La capacité gravée sur la tête vaut pour la version de surface"
+    }
+   ]
   },
   "P082-352-818": {
    "en": "Note: Core barrel assemblies does not include locking coupling which needs to be ordered separately.",
@@ -87,10 +249,30 @@
    "fr": "Note : un outil de chargement est requis pour insérer la tête dans le train de tiges.",
    "kind": "note"
   },
+  "P084-058-809": {
+   "en": "See DiscovOre other accessories and head assembly conversion kits on pages 95-96.",
+   "fr": "Voir les autres accessoires DiscovOre et les trousses de conversion de tête aux pages 95-96.",
+   "kind": "note"
+  },
   "P085-471-814": {
    "en": "Note: Core barrel assemblies does not include locking coupling which needs to be ordered separately.",
    "fr": "Note : les ensembles carottiers ne comprennent pas le raccord de verrouillage, qui doit être commandé séparément.",
    "kind": "note"
+  },
+  "P088-060-874": {
+   "en": "* The lifting capacity rating has a safety factor of 5:1 engraved on the overshot head which was independently tested on the the surface version only. The actual lift capacity on the underground assemblies is 450 kg with a safety factor of 4:1.",
+   "fr": "* La capacité de levage gravée sur la tête de l'overshot (facteur de sécurité de 5:1) n'a été testée de façon indépendante que sur la version de surface. Sous terre, la capacité de levage réelle des ensembles est de 450 kg, avec un facteur de sécurité de 4:1.",
+   "kind": "note",
+   "values": [
+    {
+     "min": 450,
+     "unit": "kg",
+     "what": "Capacité de levage réelle sous terre, overshot HU Excore II (facteur de sécurité 4:1). La capacité gravée sur la tête vaut pour la version de surface"
+    }
+   ]
+  },
+  "P088-602-167": {
+   "drop": true
   },
   "P092-109-838": {
    "en": "Product not intended for above zero degree or up hole drilling. Utilize product on down holes only. Failure to do so could result in serious injury or death. Read the entire safety warning prior to use.",
@@ -99,6 +281,65 @@
   },
   "P092-111-211": {
    "drop": true
+  },
+  "P094-057-767": {
+   "en": "To use Arrow 3S overshot with existing borehole survey instruments, use above Arrow 3S adapter assembly.",
+   "fr": "Pour utiliser l'overshot Arrow 3S avec des instruments de mesure de trou existants, prendre l'ensemble adaptateur Arrow 3S du tableau : lance B, N ou H/P.",
+   "kind": "note",
+   "box": [
+    0.0571,
+    0.7668,
+    0.3793,
+    0.1235
+   ]
+  },
+  "P094-058-711": {
+   "en": "To easy replace landing indicator bushing in head assembly use above removal tool.",
+   "fr": "Pour remplacer facilement la bague indicatrice d'arrivée (landing indicator bushing) dans la tête, utiliser l'outil d'extraction 3760017157 du tableau.",
+   "kind": "note"
+  },
+  "P095-058-837": {
+   "en": "To convert underground head assembly (NU, N2U or HU) to down hole version, replace the mid body on the head assembly (and landing shoulder on N and N2) to eliminate the drag from the propulsion seals for faster round trips.",
+   "fr": "Pour convertir une tête souterraine (NU, N2U ou HU) en version pour trou descendant, remplacer le corps central (mid body) de la tête, et aussi l'épaulement d'appui (landing shoulder) sur N et N2. Les joints de propulsion ne freinent plus : les allers-retours sont plus rapides.",
+   "kind": "trousse"
+  },
+  "P096-058-750": {
+   "en": "Other options may be available. If the part number does not appear on this chart, please contact your sales representative. All models are manufactured with no tang.",
+   "fr": "D'autres options peuvent exister : si le numéro n'est pas dans le tableau, communiquez avec votre représentant commercial. Tous les modèles sont fabriqués sans tenon (« no tang »).",
+   "kind": "note",
+   "box": [
+    0.0576,
+    0.7235,
+    0.634,
+    0.0385
+   ]
+  },
+  "P097-063-416": {
+   "en": "Adjustable packing: turn top brass nut counter clockwise. No greasing required: 2 sealed bearings.",
+   "fr": "Garniture réglable : tourner l'écrou de laiton du haut dans le sens antihoraire. Aucun graissage requis : 2 roulements scellés.",
+   "kind": "reglage",
+   "box": [
+    0.058,
+    0.5375,
+    0.274,
+    0.0305
+   ]
+  },
+  "P098-062-800": {
+   "en": "No greasing required: 2 sealed bearings.",
+   "fr": "Aucun graissage requis : 2 roulements scellés.",
+   "kind": "graissage",
+   "box": [
+    0.058,
+    0.907,
+    0.258,
+    0.0155
+   ]
+  },
+  "P100-346-158": {
+   "en": "The Standard Stuffing Box is used in most situations when pumping-in overshot with attached wireline to retrieve inner tube. If wireline has been spliced after breakage much more efficient solution is to use Rotating Pump Trough stuffing box presented on following pages. When ordering a stuffing box assembly, you must select (1) dimension kit with the appropriate drill rod thread, (1) seal kit to suit your application. Dimenson kits are interchangeable to suit your changing drill rod requirements. We recommend that you also purchase additional seals (item 4) and guides (items 1 and 3) as these are high wear items.",
+   "fr": "Le presse-étoupe standard sert dans la plupart des cas, quand on pompe l'overshot avec son câble pour récupérer le tube intérieur. Si le câble a été épissé après une rupture, le presse-étoupe rotatif (RPT) des pages suivantes est une solution bien plus efficace. À la commande, il faut choisir (1) trousse de dimension au filet de la tige et (1) trousse de joints selon l'usage. Les trousses de dimension sont interchangeables quand les tiges changent. Il est recommandé d'acheter aussi des joints (rep. 4) et des guides (rep. 1 et 3) de rechange : ce sont des pièces de forte usure.",
+   "kind": "note"
   },
   "P103-057-219": {
    "en": "Note: the cable packing nut (1) hole has 16mm/0.625\" diameter. Use as small size splices as possible to extend life of packings.",
@@ -115,6 +356,51 @@
      "unit": "in",
      "what": "Diamètre du trou de l'écrou de presse-étoupe du câble (1)"
     }
+   ]
+  },
+  "P103-059-180": {
+   "en": "The Rotating Pump Through (RPT) stuffing box allows to use spliced wireline cable. The splices (nico press) can pass through cable packing nut (1) and packings (2). That solution saves significant amount of time when working with spliced wireline cable.",
+   "fr": "Le presse-étoupe rotatif (RPT) permet d'utiliser un câble épissé. Les épissures (nico press) peuvent passer par l'écrou de presse-étoupe du câble (1) et les garnitures (2). On gagne beaucoup de temps avec un câble épissé.",
+   "kind": "note",
+   "box": [
+    0.0582,
+    0.1795,
+    0.4355,
+    0.0515
+   ],
+   "items": [
+    "1",
+    "2"
+   ]
+  },
+  "P104-515-323": {
+   "drop": true
+  },
+  "P105-056-653": {
+   "en": "Consumable kit (500 m) - 8393081200. Core barrel consumable kit covers wearing parts based on experience is estimated to cover 500 m of drilling. Minimum one set is recommended to be ordered with one core barrel system but will depend on the drilling program and location of the drill.",
+   "fr": "Trousse de consommables (500 m), 8393081200 : pièces d'usure du carottier, pour environ 500 m de forage d'après l'expérience. Il est recommandé d'en commander au moins une avec chaque carottier; la quantité dépend du programme de forage et de l'endroit où est la foreuse.",
+   "kind": "trousse",
+   "box": [
+    0.0565,
+    0.6105,
+    0.4665,
+    0.0915
+   ]
+  },
+  "P105-057-762": {
+   "en": "Spare parts kit (500 m) - 3760015999. Core barrel spare parts kit covers more parts than the consumable kit. The consumable parts kit are estimated to cover 500 meters of drilling. So additional consumable parts need to be ordered e.g. core lifter, core lifter case ect. Minimum one set of spare parts kit is recommended to be ordered with one core barrel but will depend on the drilling program and location of the drill site.",
+   "fr": "Trousse de pièces de rechange (500 m), 3760015999 : elle contient plus de pièces que la trousse de consommables. Les consommables durent environ 500 m de forage : il faut donc en commander d'autres, comme l'extracteur de carotte (core lifter) et son boîtier (core lifter case). Il est recommandé de commander au moins une trousse de rechange avec chaque carottier; la quantité dépend du programme de forage et de l'endroit du chantier.",
+   "kind": "trousse"
+  },
+  "P106-172-816": {
+   "en": "Do not mix drill rods from different manufacturers. This may lead to failure or loss of drill string down the hole. The use of high quality drill rod thread compound is essential to drill rod thread performance and to maintain your warranty. Failure to use it will cause premature wear and galling. For best results we recommend the use of thread compound containing metal particulate, ideally zinc, copper or graphite compositions. The use of NTW, HTW rods is not recommended with top-drive drills.",
+   "fr": "Ne pas mélanger des tiges de forage de fabricants différents : le train de tiges peut se briser ou être perdu dans le trou. Une graisse à filets de haute qualité est essentielle à la tenue des filets et au maintien de la garantie; sans elle, les filets s'usent trop vite et grippent. Pour de meilleurs résultats, prendre une graisse à filets avec des particules de métal, idéalement à base de zinc, de cuivre ou de graphite. Les tiges NTW et HTW ne sont pas recommandées avec une foreuse à entraînement par le haut (top-drive).",
+   "kind": "note",
+   "box": [
+    0.105,
+    0.814,
+    0.797,
+    0.075
    ]
   }
  },
@@ -408,5 +694,22 @@
    ]
   }
  },
- "titles": {}
+ "titles": {},
+ "ajouts": {
+  "P050-058-688": {
+   "sheet": "P050",
+   "box": [
+    0.0576,
+    0.6875,
+    0.406,
+    0.0245
+   ],
+   "en": "For damaged Inner Tube thread on head assembly replace Inner Tube thread adapter 3760017518.",
+   "fr": "Filet du tube intérieur abîmé sur la tête : remplacer l'adaptateur de filet du tube intérieur, 3760017518 (rep. 28).",
+   "kind": "note",
+   "items": [
+    "28"
+   ]
+  }
+ }
 }

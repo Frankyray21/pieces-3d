@@ -81,8 +81,8 @@ const LEX = {
   hydraulique: ['hydraulic', 'hyd'], electrique: ['electric', 'elec'], pneumatique: ['pneumatic', 'air'],
   avant: ['front', 'fwd'], arriere: ['rear', 'back'], gauche: ['left', 'lh'], droit: ['right', 'rh', 'straight', 'str'], droite: ['right', 'rh'],
   superieur: ['upper', 'top'], inferieur: ['lower', 'bottom'], haut: ['upper', 'top', 'haute'], bas: ['lower', 'bottom', 'basse'], haute: ['high', 'upper', 'top'], basse: ['low', 'lower', 'bottom'],
-  interieur: ['inner', 'inside'], exterieur: ['outer', 'outside'], principal: ['main'], securite: ['safety'], urgence: ['emergency'],
-  arret: ['stop', 'estop', 'shut+off'], pression: ['pressure'], retour: ['return'], aspiration: ['suction'], vidange: ['drain'], niveau: ['level'],
+  interieur: ['inner', 'inside'], exterieur: ['outer', 'outside'], principal: ['main'], securite: ['safety'], urgence: ['emergency', 'e-stop', 'estop'],
+  arret: ['stop', 'estop', 'shut+off'], estop: ['estop', 'e-stop', 'emergency+stop', 'arret+urgence'], pression: ['pressure'], retour: ['return'], aspiration: ['suction'], vidange: ['drain'], niveau: ['level'],
   avance: ['feed'], foreuse: ['drill'], forage: ['drill'], boue: ['mud'], carburant: ['fuel'], echappement: ['exhaust'],
   silencieux: ['muffler', 'silencer'], vitesse: ['speed'], debit: ['flow'],
   lubrificateur: ['lubricator'], graisse: ['grease'], air: ['air'], tube: ['tube'], piston: ['piston'], console: ['console'],
@@ -147,9 +147,9 @@ const LEX = {
   // frappe pour « tiroir », ni « essuie-glace » un racleur de tige).
   miroir: ['mirror'], retroviseur: ['mirror'], essuieglace: ['windshield+wiper'],
 };
-/** Écritures d'un même mot ramenées à une seule, avant la découpe : « O-ring », « o ring » et « orings » ; « anti-retour ». */
+/** Écritures d'un même mot ramenées à une seule, avant la découpe : « O-ring », « o ring » et « orings » ; « e-stop » ; « anti-retour ». */
 const ECRITURES = [
-  [/\bo[\s-]?rings?\b/g, 'oring'], [/\b(?:anti|non)[\s-]?retours?\b/g, 'antiretour'], [/\banti[\s-]?fouets?\b/g, 'antifouet'],
+  [/\bo[\s-]?rings?\b/g, 'oring'], [/\be[\s-]?stops?\b/g, 'estop'], [/\b(?:anti|non)[\s-]?retours?\b/g, 'antiretour'], [/\banti[\s-]?fouets?\b/g, 'antifouet'],
   [/\bcontre[\s-]?ecrous?\b/g, 'contreecrou'], [/\bpresse[\s-]?etoupes?\b/g, 'presseetoupe'], [/\bauto[\s-]?bloquant(?:e?s?)\b/g, 'autobloquant'],
   [/\brondelles?[\s-]+(?:frein|grower)s?\b/g, 'rondelle blocage'], [/\brondelles?\s+plates?\b/g, 'rondelle aplat'],
   [/\bvis\s+(?:de\s+)?(?:pression|blocage|sans\s+tete)\b/g, 'vis arretoir'],
@@ -227,6 +227,7 @@ function parse(q) {
     words: words.map((w, i) => {
       const lit = literal(w).flatMap((a) => ((a.length <= 4 && Object.hasOwn(LEX, a)) || (a !== w && a.length <= 3) ? [` ${a} `, ...(a.endsWith('s') ? [] : [` ${a}s `])] : [` ${a}${w.length <= 2 && i !== last ? ' ' : ''}`]));
       if (w === 'oring') lit.push(' o ring');
+      if (w === 'estop') lit.push(' e stop');
       for (const [a, b] of [[words[i - 1], w], [w, words[i + 1]]]) if (/^[a-z]{3,}$/.test(a || '') && /^[a-z]{3,}$/.test(b || '')) lit.push(` ${a}${b}`);
       const coupes = coupures(w);
       return { w, alts: [...new Set([...lit, ...traductions(w, i === last)]), ...coupes], lit, coupes };
@@ -366,7 +367,9 @@ export function buildIndex(eq) {
       const src = titleOf(r.source);
       const use = { type: r.source.type, id: r.source.id, sheet: r.source.sheet, ref: r.ref, label: r.label || r.ref, qty: r.qty != null && r.uom ? `${r.qty} ${r.uom}` : r.qty, title: src?.titleFr || src?.title || r.source.id, has3d: r.source.type === 'assembly' && a3d(eq.id, r.source.id) && !r.no3d, sys: r.source.type === 'assembly' ? sysOf(r.source.id) : null };
       e.uses.push(use);
-      for (const p of [...r.pns, r.supplier, r.pnText, r.sandvik]) if (p && p !== 'N/A') e.keys.add(normPn(p));
+      // Ancien numéro écrit dans le nom (« BASE FRAME (OLD NUMBER: 131F) ») : il ouvre cette pièce, pas UM-032-131FB qui le contient.
+      const anciens = [...String(r.desc || '').matchAll(/OLD NUMBER: ([^)]+)/g)].map((m) => m[1]);
+      for (const p of [...r.pns, r.supplier, r.pnText, r.sandvik, ...anciens]) if (p && p !== 'N/A') e.keys.add(normPn(p));
       e.descs.add(r.desc);
       e.ctx.add(src?.titleFr); e.ctx.add(src?.title);
     }

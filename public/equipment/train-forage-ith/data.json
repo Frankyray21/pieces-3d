@@ -327,7 +327,7 @@
     "F09",
     "F04"
    ],
-   "note": "Bits posés sur leur face de coupe, queue vers le haut (comme sur le casse-bit), du plus petit au plus grand. Serrage dans les jaws ou les tables : 1000 psi minimum, 2000 psi maximum (PRO-OP-ITH-001).",
+   "note": "Bits posés sur leur face de coupe, queue vers le haut (comme sur le casse-bit), du plus petit au plus grand. Serrage dans les jaws ou les tables : 1000 psi minimum, 2000 psi maximum (PRO-OP-ITH-001). Au montage, visser la bit d'au moins 2 tours (PRO-OP-ITH-001, étape 11).",
    "parts": [
     [
      "1",
@@ -456,7 +456,7 @@
      2,
      "ANNEAU DE RETENUE (demi-anneau) du marteau de 6 po",
      {
-      "note": "Deux demi-anneaux jaunes (photo de PRO-OP-ITH-001) posés dans le cou de la queue du bit, au-dessus du driver sub : ils retiennent le bit quand le marteau est relevé. Export Unreal : SM_Anneaux_6po.glb (les deux moitiés, chacune son maillage)."
+      "note": "Avant de mettre les mains sous le marteau, valider qu'il est bien vissé au gear box (PRO-OP-ITH-016). Deux demi-anneaux jaunes (photo de PRO-OP-ITH-001) posés dans le cou de la queue du bit, au-dessus du driver sub : ils retiennent le bit quand le marteau est relevé. Export Unreal : SM_Anneaux_6po.glb (les deux moitiés, chacune son maillage)."
      }
     ],
     [
@@ -487,7 +487,7 @@
     "F03",
     "F05"
    ],
-   "note": "Casse-bits pour les bits de 6, 6 1/2, 8 et 10 po du marteau de 6 po : on l'installe dans la slip plate et on ferme les jaws avant d'y déposer la bit (PRO-OP-ITH-016, étapes 11 et 18).",
+   "note": "Avant de mettre les mains sous le marteau, valider qu'il est bien vissé au gear box (PRO-OP-ITH-016). Casse-bits pour les bits de 6, 6 1/2, 8 et 10 po du marteau de 6 po : on l'installe dans la slip plate et on ferme les jaws avant d'y déposer la bit (PRO-OP-ITH-016, étapes 11 et 18).",
    "parts": [
     [
      "1",
@@ -536,7 +536,7 @@
     "F09",
     "F04"
    ],
-   "note": "Assemblages pour l'animation du changement de bit : bit, chuck (driver sub) et anneaux, face de coupe en bas. Le chuck se visse et se dévisse dans le fourreau avec le bit (vidéos de chantier).",
+   "note": "Au montage, enfoncer la queue au maximum, visser la bit d'au moins 2 tours (PRO-OP-ITH-001, étape 11). Assemblages pour l'animation du changement de bit : bit, chuck (driver sub) et anneaux, face de coupe en bas. Le chuck se visse et se dévisse dans le fourreau avec le bit (vidéos de chantier).",
    "parts": [
     [
      "1",
