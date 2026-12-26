@@ -135,13 +135,14 @@ const FAITS = new Map();
  * Donne à un plancher() le bois d'une machine, d'après ses photos. nom : matière ; teinte : couleur moyenne ; uni : part de cette teinte
  * dans chaque madrier (le reste garde le bois du canevas) ; clarte ; contraste : écart de clarté gardé d'un madrier à l'autre ; passage :
  * saleté tassée par les bottes, d'un madrier à l'autre ; crasse : sa couleur ; eau : bois mouillé, foncé et luisant par plages qui suivent
- * chaque madrier ; taches : huile et eau noire, à bord net ; boue : miettes de boue ocre écrasées ; ocre : couleur de ces miettes ; rugosite, relief.
+ * chaque madrier ; taches : huile et eau noire, à bord net ; boue : miettes de boue ocre écrasées ; ocre : couleur de ces miettes ; rugosite, relief ;
+ * fil : sens des madriers, celui de plancher() (les plages mouillées s'étirent dans ce sens).
  */
-export function teindre(groupe, { nom, teinte = 0x8d7350, uni = 0.7, clarte = 1, contraste = 0.8, passage = 0.4, crasse = 0x4a3c2a, eau = 0, taches = 0.5, boue = 0.4, ocre = 0x80592c, rugosite = 0.86, relief = 1.1 }) {
+export function teindre(groupe, { nom, teinte = 0x8d7350, uni = 0.7, clarte = 1, contraste = 0.8, passage = 0.4, crasse = 0x4a3c2a, eau = 0, taches = 0.5, boue = 0.4, ocre = 0x80592c, rugosite = 0.86, relief = 1.1, fil = 'z' }) {
   groupe.traverse((o) => {
     if (!o.isMesh || o.material.name !== 'planches-place') return;
     if (!FAITS.has(nom)) {
-      const u = { uBoisT: { value: new THREE.Color(teinte) }, uBoisS: { value: new THREE.Color(crasse) }, uBoisO: { value: new THREE.Color(ocre) }, uBoisA: { value: new THREE.Vector4(uni, clarte, passage, eau) }, uBoisC: { value: new THREE.Vector3(contraste, taches, boue) }, uBoisB: { value: bruit() } };
+      const u = { uBoisT: { value: new THREE.Color(teinte) }, uBoisS: { value: new THREE.Color(crasse) }, uBoisO: { value: new THREE.Color(ocre) }, uBoisA: { value: new THREE.Vector4(uni, clarte, passage, eau) }, uBoisC: { value: new THREE.Vector3(contraste, taches, boue) }, uBoisB: { value: bruit() }, uBoisF: { value: fil === 'x' ? 1 : 0 } };
       const m = Object.assign(o.material.clone(), { name: nom, roughness: rugosite, bumpScale: relief });
       FAITS.set(nom, enveloppe(m, 'bois', (s) => {
         Object.assign(s.uniforms, u);
@@ -160,6 +161,7 @@ varying vec3 vBois;
 varying float vMad;
 uniform vec3 uBoisT, uBoisS, uBoisO, uBoisC;
 uniform vec4 uBoisA;
+uniform float uBoisF;
 uniform highp sampler3D uBoisB;
 float boisSale = 0.0, boisEau = 0.0, boisG = 0.5;
 float boisS( float seuil, float flou, float v ) { return smoothstep( seuil - flou, seuil + flou, v ); }`;
@@ -173,7 +175,8 @@ float boisV = dot( vColor.rgb, vec3( 0.3, 0.55, 0.15 ) ), boisL = dot( diffuseCo
   vec2 q = mat2( 0.83, 0.557, -0.557, 0.83 ) * vBois.xz;
   float px = length( fwidth( vBois.xz ) ), fl = clamp( 0.04 + px * 14.0, 0.04, 0.3 );
   vec4 b0 = texture( uBoisB, vec3( q * 0.31, 0.2 ) ), b1 = texture( uBoisB, vec3( q.yx * 0.97, 0.45 ) ), b2 = texture( uBoisB, vec3( q * 3.3, 0.7 ) ), b3 = texture( uBoisB, vec3( q.yx * 11.7, 0.1 ) ), b4 = texture( uBoisB, vec3( q * 31.0, 0.6 ) );
-  vec4 l0 = texture( uBoisB, vec3( vBois.x * 2.1, vBois.z * 0.43, vMad ) ), l1 = texture( uBoisB, vec3( vBois.x * 9.0, vBois.z * 1.1, vMad * 3.7 ) );   // étiré dans le fil
+  vec2 bF = uBoisF > 0.5 ? vBois.zx : vBois.xz;   // travers, puis fil du bois
+  vec4 l0 = texture( uBoisB, vec3( bF.x * 2.1, bF.y * 0.43, vMad ) ), l1 = texture( uBoisB, vec3( bF.x * 9.0, bF.y * 1.1, vMad * 3.7 ) );   // étiré dans le fil
   float fin = b3.a * 0.5 + b4.a * 0.5; boisG = fin;
   // Passage des bottes : brun tassé, arrêté par le grain.
   boisSale = uBoisA.z * boisS( 0.53, 0.09 + fl * 0.5, b0.g * 0.35 + b1.r * 0.3 + b2.b * 0.15 + fin * 0.2 );

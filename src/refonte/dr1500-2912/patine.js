@@ -1,5 +1,5 @@
 // Patine de l'unité 2912 : une peau très mince posée sur les tôles, où un programme dessine l'usure lue sur les photos.
-// vue-ensemble : rouge franc, plaque de poulie éraflée et pâlie, arêtes usées, gras près de la tête. dessous-glissiere : acier
+// vue-ensemble : rouge couvrant, terni de poussière beige, plaque de poulie pâlie, arêtes et trous usés, gras près de la tête. dessous-glissiere : acier
 // foncé et gras, vérin rouge écaillé jusqu'au métal, poussière sur les dessus. La pièce dessous garde sa peinture et sa géométrie.
 import * as THREE from 'three';
 import { cuireUsure } from '../../viewer/usure.js';
@@ -10,6 +10,9 @@ float hP(vec3 p) { p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.
 float bP(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(hP(i), hP(i + vec3(1, 0, 0)), f.x), mix(hP(i + vec3(0, 1, 0)), hP(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hP(i + vec3(0, 0, 1)), hP(i + vec3(1, 0, 1)), f.x), mix(hP(i + vec3(0, 1, 1)), hP(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
 float fP(vec3 p) { return bP(p) * 0.5 + bP(p * 2.17 + 3.1) * 0.28 + bP(p * 4.7 + 7.7) * 0.15 + bP(p * 10.3 + 1.9) * 0.07; }
+float griffe(vec2 x, float c, float part, float g) {   // un trait bref par case, sens et longueur au hasard
+  vec2 i = floor(x / c), f = x / c - i - 0.5; float a = 6.283 * hP(vec3(i, g)), u = dot(f, vec2(cos(a), sin(a))), v = dot(f, vec2(-sin(a), cos(a))) + 0.05 * sin(u * 7.0 + a), L = 0.08 + 0.26 * hP(vec3(i, g + 3.0));
+  return step(hP(vec3(i, g + 7.0)), part) * (1.0 - smoothstep(L * 0.6, L, abs(u))) * (1.0 - smoothstep(0.008, 0.026, abs(v))); }
 void couche(inout vec4 o, vec3 c, float a) { a = clamp(a, 0.0, 1.0); float t = a + o.a * (1.0 - a); o = vec4(mix(o.rgb, c, a / max(1e-4, t)), t); }
 `;
 
@@ -34,31 +37,42 @@ couche(o, vec3(0.016, 0.013, 0.011), 0.60 * droit * cz * smoothstep(0.45, 0.75, 
 float bas = 1.0 - smoothstep(0.015, 0.16, haut), bo = fP(q * vec3(5.0, 6.0, 5.0) + 53.0) * 0.85 + 0.15 * bP(q * 60.0);
 couche(o, vec3(0.120, 0.108, 0.092) * (0.85 + 0.3 * gFin), ${dessus.toFixed(2)} * smoothstep(0.70, 0.95, nm.y) * smoothstep(0.34, 0.62, bo));
 couche(o, vec3(0.095, 0.083, 0.069), 0.50 * droit * bas * smoothstep(0.36, 0.60, bo));`;
-// Rouge franc, presque uni. raye : force des éraflures larges et pâles (surtout la plaque de poulie, vue-ensemble).
-const ROUGE = (raye) => /* glsl */`
-bool bout = abs(nm.x) > 0.75;
-float l = bout ? p.z : p.x, h = bout ? p.y : (abs(nm.z) > 0.6 ? p.y : p.z);
-couche(o, vec3(0.200, 0.018, 0.017), 0.34 * smoothstep(0.42, 0.70, grand * 0.6 + moyen * 0.4));                 // rouge bruni, gras
-// Éraflures : larges, pâles, au bord fondu, la plupart couchées ; quelques passes de frottement seulement.
-float zr = smoothstep(0.50, 0.72, fP(p * vec3(2.4, 3.6, 3.6) + 71.0)), er = fP(vec3(l * 3.6 + h * 1.5, h * 30.0 - l * 5.0, bout ? 1.0 : 5.0) + 3.0);
-couche(o, vec3(0.50, 0.185, 0.165), ${raye.toFixed(2)} * smoothstep(0.49, 0.60, er) * (0.30 + 0.70 * zr));
-couche(o, vec3(0.42, 0.24, 0.215), ${(raye * 0.7).toFixed(2)} * smoothstep(0.59, 0.65, er + 0.06 * (gFin - 0.5)));
-couche(o, vec3(0.115, 0.035, 0.030), ${(raye * 0.75).toFixed(2)} * smoothstep(0.60, 0.72, fP(vec3(l * 5.0 - h * 3.0, h * 24.0 + l * 3.0, 9.0) + 40.0)));
-// Usure aux arêtes : peinture amincie, puis acier brun par bouts ; petits éclats au ras du bord seulement.
-float ua = smoothstep(0.44, 0.72, fP(p * vec3(5.0, 7.0, 7.0) + 47.0)), le = 0.0008 + 0.011 * ua + 0.003 * (gFin - 0.5);
-couche(o, vec3(0.30, 0.10, 0.085), 0.40 * ua * (1.0 - smoothstep(0.002, 0.022, bord)));
-couche(o, mix(vec3(0.15, 0.125, 0.110), vec3(0.080, 0.038, 0.024), smoothstep(0.45, 0.6, grand)), 0.80 * (1.0 - smoothstep(le, le + 0.003, bord)));
-float ec = fP(p * vec3(26.0, 32.0, 32.0) + 83.0) - 0.30 * smoothstep(0.004, 0.030, bord);
-couche(o, vec3(0.090, 0.050, 0.038), 0.65 * smoothstep(0.62, 0.68, ec));
+// Rouge couvrant, un peu terni (vue-ensemble) : poudré de beige sur les dessus, usé aux arêtes, au tour des trous et des axes (les
+// arêtes percées comptent comme bords), éclats courts jusqu'à l'acier, griffes brèves de tous sens. passe : peinture pâlie, 0 à 1.
+// Aucune strie étirée le long de la pièce : l'usure suit la forme, pas un sens de brosse.
+const ROUGE = (passe) => /* glsl */`
+couche(o, vec3(0.200, 0.018, 0.017), 0.30 * smoothstep(0.42, 0.70, grand * 0.6 + moyen * 0.4));                 // rouge bruni, gras
+float pale = fP(p * vec3(2.3, 2.9, 2.6) + 71.0) * 0.6 + moyen * 0.4;
+couche(o, vec3(0.330, 0.120, 0.105), ${(0.08 + 0.34 * passe).toFixed(2)} * smoothstep(0.40, 0.68, pale));       // peinture passée, par larges plages fondues
+// Usure aux arêtes : peinture amincie sur un à trois centimètres, puis acier brun par bouts ; rien ailleurs.
+float ua = smoothstep(0.46, 0.70, fP(p * vec3(5.0, 7.0, 7.0) + 47.0)), le = -0.0008 + 0.012 * ua * ua + 0.004 * (gFin - 0.5) * ua;
+couche(o, vec3(0.34, 0.135, 0.115), ${(0.34 + 0.2 * passe).toFixed(2)} * ua * (1.0 - smoothstep(0.002, 0.030, bord)));
+couche(o, mix(vec3(0.165, 0.145, 0.130), vec3(0.085, 0.042, 0.027), smoothstep(0.45, 0.6, grand)), 0.82 * (1.0 - smoothstep(le, le + 0.003, bord)));
+float ec = fP(p * vec3(31.0, 34.0, 32.0) + 83.0) + ${(0.02 + 0.03 * passe).toFixed(3)} - 0.24 * smoothstep(0.004, 0.045, bord);
+couche(o, vec3(0.40, 0.20, 0.175), 0.55 * smoothstep(0.565, 0.60, ec));                                        // lèvre pâle de l'éclat
+couche(o, mix(vec3(0.150, 0.130, 0.115), vec3(0.075, 0.040, 0.028), gFin), 0.85 * smoothstep(0.60, 0.625, ec));
+// Griffes : une case de 7 cm sur quatre, un trait d'un à quatre centimètres, orienté au hasard ; fondues de loin.
+vec2 gq = abs(nm.x) > 0.75 ? p.zy : abs(nm.z) > 0.6 ? p.xy : p.xz;
+float gv = (griffe(gq, 0.07, 0.24, 1.0) + griffe(gq.yx + 0.031, 0.045, 0.16, 5.0)) * (1.0 - smoothstep(0.0015, 0.006, length(fwidth(p))));
+couche(o, vec3(0.36, 0.20, 0.18), 0.55 * gv);
 // Gras : près de la tête et de la table (repère de la foreuse), et tassé dans le bas des faces du mât.
-float tete = smoothstep(-2.15, -1.75, q.x) * (1.0 - smoothstep(-0.95, -0.45, q.x)), zg = 0.36 + 0.64 * tete;
-float cz = smoothstep(0.50, 0.70, bP(vec3(t * 5.0, q.y * 3.0, 9.0) + p.z)), co = bP(vec3(t * 62.0 + 0.7 * sin(q.y * 17.0 + t * 3.0), q.y * 6.0, 4.0 + sign(p.z))) * 0.65 + 0.35 * fP(q * vec3(24.0, 9.0, 24.0));
-couche(o, vec3(0.036, 0.014, 0.012), 0.50 * zg * droit * cz * smoothstep(0.46, 0.78, co));
-couche(o, vec3(0.030, 0.016, 0.013), 0.72 * zg * smoothstep(0.50, 0.72, fP(vec3(p.x * 3.0, h * 9.0, p.z * 6.0) + 17.0)));
-couche(o, vec3(0.17, 0.125, 0.11), 0.26 * smoothstep(0.7, 0.95, nm.y) * smoothstep(0.44, 0.70, fP(p * vec3(4.0, 8.0, 8.0) + 61.0)));`;
+float tete = smoothstep(-2.15, -1.75, q.x) * (1.0 - smoothstep(-0.95, -0.45, q.x)), zg = 0.30 + 0.70 * tete;
+float cz = smoothstep(0.52, 0.72, bP(vec3(t * 5.0, q.y * 3.0, 9.0) + p.z)), co = bP(vec3(t * 47.0 + 1.3 * sin(q.y * 11.0 + t * 3.0), q.y * 5.0, 4.0 + sign(p.z))) * 0.55 + 0.45 * fP(q * vec3(21.0, 9.0, 21.0));
+couche(o, vec3(0.036, 0.014, 0.012), 0.34 * zg * droit * cz * smoothstep(0.50, 0.80, co));
+couche(o, vec3(0.034, 0.018, 0.014), 0.58 * zg * smoothstep(0.52, 0.74, fP(p * vec3(6.3, 7.1, 6.7) + 17.0)));
+// Poussière beige : voile continu sur les dessus, plus dense par plages et le long des arêtes montantes ; soupçon sur les flancs.
+float po = fP(p * vec3(3.1, 4.3, 4.0) + 61.0) * 0.7 + 0.3 * bP(p * 41.0);
+couche(o, vec3(0.205, 0.172, 0.138) * (0.86 + 0.28 * gFin), smoothstep(0.55, 0.97, nm.y) * (0.20 + 0.36 * smoothstep(0.36, 0.68, po)) + 0.07 * droit * smoothstep(0.42, 0.66, po));`;
+// Coffres posés au plancher (groupe, waterpack) : même rouge, moins usé ; éclaboussures et boue sèche au ras des planches.
+const COFFRE = /* glsl */`${ROUGE(0.1)}
+float sale = fP(q * vec3(5.0, 6.0, 5.0) + 53.0) * 0.8 + 0.2 * bP(q * 60.0), basC = 1.0 - smoothstep(0.03, 0.26 + 0.40 * bP(q * vec3(1.7, 0.0, 1.7) + 3.0), haut);
+couche(o, vec3(0.150, 0.131, 0.108) * (0.85 + 0.3 * gFin), 0.74 * basC * smoothstep(0.34, 0.58, sale));
+couche(o, vec3(0.140, 0.120, 0.098), 0.60 * smoothstep(0.665, 0.69, fP(q * vec3(27.0, 21.0, 27.0) + 9.0) + 0.10 * basC));   // gouttes de boue
+float fc = bP(vec3(t * 33.0 + 0.8 * sin(q.y * 9.0), q.y * 1.7, 2.0)) * smoothstep(0.5, 0.7, bP(vec3(t * 3.7, 1.0, 7.0)));
+couche(o, vec3(0.120, 0.075, 0.062), 0.26 * droit * smoothstep(0.38, 0.70, fc));`;
 const FIN = {
-  // Rouge de la glissière, de la table et de la tête ; rouge passé et éraflé du kit de poulie et de l'ancrage.
-  rouge: ROUGE(0.20), rougePasse: ROUGE(0.50),
+  // Rouge de la glissière, de la table et de la tête ; rouge passé du kit de poulie et de l'ancrage ; coffres du groupe et du waterpack.
+  rouge: ROUGE(0.12), rougePasse: ROUGE(0.62), coffre: COFFRE,
   // Frame et treuil : acier gras presque noir ; l'assise reste gris-bleu par places.
   acier: ACIER(0.72, 0.50), gris: ACIER(0.45, 0.38),
   // Tubes rouges des pattes : peinture partie par plaques, jusqu'au métal gris-brun.

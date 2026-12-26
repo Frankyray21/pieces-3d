@@ -27,6 +27,7 @@ const GRIS = () => peinture('gris-2912-assise', 'black', 0x555a5f, null, { rough
 const NOIR = () => peinture('noir-2912-frame', 'black', 0x353535, null, { roughness: 0.85, clearcoat: 0, metalness: 0 });
 const TREUILN = () => peinture('noir-2912-treuil', 'black', 0x303030, null, { roughness: 0.8, clearcoat: 0, metalness: 0 });
 const ENCRASSE = () => peinture('noir-2912-encrasse', 'black', 0x262625, null, { roughness: 0.7, clearcoat: 0.1, metalness: 0 });
+const RAIL = () => peinture('acier-2912-glissiere', 'steel', 0x87827a, null, { roughness: 0.56, metalness: 0.78 });   // bandes d'usure : acier gras et poussiéreux, plus de blanc poli
 const USE = () => peinture('gris-2912-moteur', 'black', 0x4e4b46, null, { roughness: 0.8, clearcoat: 0, metalness: 0 });
 /** Boulonnerie jaune et bronzes de la machine neuve : ternis par la graisse et la boue. */
 const ternir = (o) => repeindre(o, { 'dr-zinc-jaune': VIS(), 'dr-bronze': LAITON() });
@@ -82,10 +83,12 @@ export function P002(brut) {
   tr.position.set(TREUIL.x, TREUIL.y + POSE.treuil, 0);
   api.part(14, patiner(tr, FER, { mini: 0.05 }), [-0.5, 0, 0]);
   // Mât, plaque d'ancrage, serre-tiges et kit de poulie : glissés avec le mât.
-  const m4 = mat(api.sub('P004'));
+  const m4 = repeindre(api.sub('P004'), { red: R, steel: RAIL() });
   for (const p of pieces(m4, 8)) etirer(p, -0.17, -POSE.recul);
   m4.add(fusion(...matUnite({ brun: BRUN(), gras: GRAS() })));
-  api.part(5, patiner(poser('mat', user(m4, { graisse: 0.15, frotte: 1 })), ROUGES), dir([0, 0.5, 0]));
+  user(m4, { graisse: 0.15, frotte: 1 });
+  m4.traverse((o) => { if (o.isMesh && o.material.name === 'acier-2912-glissiere') o.userData.usureProfil = { graisse: 0.45, neuve: true }; });   // rives de la bande : un fil blanc y clignotait
+  api.part(5, patiner(poser('mat', m4), ROUGES), dir([0, 0.5, 0]));
   api.part(9, patiner(poser('mat', user(repeindre(ancrage(), { red: ROSE() }), { graisse: 0.1, frotte: 0.6 })), ROUGES), dir([0.5, 0.5, 0]));
   const sel = api.sub('P025'); sel.position.set(SELLE.x, SELLE.y, 0);
   api.part(16, poser('mat', mat(sel)), dir([0.2, 0.8, 0]));
@@ -113,7 +116,10 @@ export function P002(brut) {
     else repeindre(p, { red: R });
   }
   h.position.set(-POSE.tete, AXE, 0);
-  api.part(2, patiner(poser('table', user(h, { graisse: 0.3, frotte: 0.6 })), ROUGES), dir([0, 1.1, 0]));
+  // Mandrin et moteur : gras et encrassés, sans éclats (l'usure du site dessinait un pointillé clair sur leurs brides rondes).
+  user(h, { graisse: 0.3, frotte: 0.6 });
+  for (const p of h.children) if (['p18', 'p11', 'p11b'].includes(p.userData.partRef) || p.userData.assemblyId === 'P011') user(p, { graisse: 0.6, neuve: true });
+  api.part(2, patiner(poser('table', h), ROUGES), dir([0, 1.1, 0]));
   const io = mat(blocIO()); io.position.x -= POSE.tete;
   api.part(1, patiner(poser('table', io), ROUGES), dir([0, 1.45, 0]));
   return { view: { dir: [-0.35, 0.3, -1] } };

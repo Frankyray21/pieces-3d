@@ -133,7 +133,7 @@ export function boyauxFoyer(G, W, tl) {
   // ---- Faisceau : arrière du moteur, derrière le mât, boucle sous lui, puis le plancher (rétroprojection de vue-ensemble).
   // Un seul paquet rond et lourd : il plie derrière le mât, pend en boucle ouverte, remonte à hauteur de la goulotte (à l'œil), puis
   // descend se coucher au plancher. La boucle s'écarte de côté : ses deux brins ne se touchent pas.
-  const trajet = assouplir([[-1.86, 1.89, 0.46], [-2.03, 1.83, 0.47], [-2.25, 1.69, 0.46], [-2.42, 1.47, 0.43], [-2.46, 1.24, 0.41], [-2.40, 1.04, 0.42], [-2.26, 0.90, 0.48], [-2.07, 0.86, 0.58], [-1.89, 0.90, 0.69], [-1.77, 0.99, 0.79], [-1.72, 1.04, 0.90], [-1.75, 1.01, 1.02], [-1.84, 0.87, 1.11], [-1.94, 0.68, 1.15], [-2.05, 0.46, 1.16], [-2.17, 0.22, 1.12], [-2.34, 0.09, 1.04], [-2.55, 0.065, 0.92]], 18);
+  const trajet = assouplir([[-1.86, 1.89, 0.46], [-2.03, 1.83, 0.47], [-2.25, 1.69, 0.46], [-2.42, 1.47, 0.43], [-2.46, 1.24, 0.41], [-2.40, 1.04, 0.42], [-2.26, 0.90, 0.48], [-2.07, 0.86, 0.58], [-1.89, 0.90, 0.69], [-1.77, 0.99, 0.79], [-1.72, 1.04, 0.90], [-1.75, 1.01, 1.02], [-1.84, 0.87, 1.11], [-1.94, 0.68, 1.15], [-2.05, 0.46, 1.16], [-2.17, 0.23, 1.15], [-2.33, 0.095, 1.07], [-2.45, 0.066, 0.93]], 18);   // le bout file dans l'axe du tas : les boyaux s'étalent sans coude
   const voie = rail(trajet), LF = voie.L, pres = (q) => { let m = 9, r = 0; for (let s = 0; s < LF; s += 0.01) { const d = voie.en(s).p.distanceTo(new THREE.Vector3(...q)); if (d < m) { m = d; r = s; } } return r; }, sortie = pres([-1.86, 0.94, 0.72]);
   const F = [
     { r: R1, A: sur(o.A, BRIDE), versA: arr, mat: N[0] }, { r: R1, A: sur(o.B, BRIDE), versA: arr, mat: N[1] }, { r: R34, A: o.D, versA: arr, mat: N[2] },
@@ -173,7 +173,7 @@ export function boyauxFoyer(G, W, tl) {
   // Toile d'un seul tenant, de la tête au plancher, déchirée là où elle plie : les boyaux s'y voient. Deux boyaux en sortent par une fente.
   const vu = (s, d) => { const q = voie.en(s), w = new THREE.Vector3(...d); return Math.atan2(q.v.dot(w), q.u.dot(w)); }, as = vu(sortie, VERS.toArray());
   out.push(manchon(voie, 0.05, 0.05, LF - 0.02, { section: coupe, graine: 5, plis: 0.075, radial: 48, pas: 0.0105, mat: TOILE(), boue: 0.55, trous: [[0.45, vu(0.45, [-0.5, 0.1, 0.9]), 0.15, 0.72], [1.08, vu(1.08, [-0.9, 0.1, 0.5]), 0.17, 0.80], [sortie, as, 0.12, 0.9], [sortie + 0.86, vu(sortie + 0.86, [-0.6, 0.2, 0.8]), 0.18, 0.75]] }));
-  SERRE.slice(0, 4).forEach((s, i) => { const q = voie.en(s), R = Math.max(...Array.from({ length: 40 }, (_, k) => coupe(s, (k * Math.PI) / 20, q))); out.push(collier(voie, s, R + 0.001, { larg: [0.075, 0.09, 0.08, 0.085][i], ep: 0.005, biais: [0.08, -0.1, 0.12, -0.08][i], mat: COLLIER() })); });
+  SERRE.forEach((s, i) => { const q = voie.en(s), R = Math.max(...Array.from({ length: 40 }, (_, k) => coupe(s, (k * Math.PI) / 20, q))); out.push(collier(voie, s, R + 0.001, { larg: [0.075, 0.09, 0.08, 0.085, 0.07][i], ep: 0.005, biais: [0.08, -0.1, 0.12, -0.08, 0.1][i], mat: COLLIER() })); });
 
   // ---- Orifices de la goulotte (percée des deux côtés) et plaque du montant arrière.
   const trous = [...PLAQUE.demiPouce].sort((a, b) => a[0] - b[0]), xp = PLAQUE.x + 0.02, pm = plaqueMontant(peinture('noir-2912-frame', 'black', 0x4a4947));
