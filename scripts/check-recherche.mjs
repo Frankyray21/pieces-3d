@@ -88,6 +88,22 @@ try {
     verifie(r.length > 0 && !absentes.length && !fausses.length, `« ${q} » : ${r.length} pièces${absentes.length ? ` ; absentes : ${absentes.slice(0, 4).map((e) => e.desc).join(' | ')}` : ''}${fausses.length ? ` ; de trop : ${fausses.slice(0, 4).map((x) => x.e.desc).join(' | ')}` : ''}`);
   }
 
+  // Arrêt d'urgence, comme il est écrit partout ou comme on le dit.
+  const urgence = ['estop', 'e-stop', 'E Stop'].map((q) => pieces(q).map((r) => r.e)), dit = pieces("arrêt d'urgence").map((r) => r.e);
+  verifie(urgence.every((l) => l.length === urgence[0].length && l.every((e) => urgence[0].includes(e))) && [urgence[0], dit].every((l) => ['CP005966', 'CX028952', '2700202', 'XY2-CH'].every((pn) => l.some((e) => e.pn === pn))),
+    `« estop », « e-stop » et « e stop » : les mêmes ${urgence[0].length} pièces (E-STOP, ESTOP, EMERGENCY STOP) ; « arrêt d'urgence » les trouve aussi`);
+
+  // [numéro tapé, équipement affiché, page ou liste qui s'ouvre, numéro de la pièce] : la première pièce trouvée est la bonne.
+  // Anciens numéros du treuil STM (pages 8.1, 8.3 et 8.4) : « 131F » est le bâti, pas UM-032-131FB. Transmission Funk (P054 à P056).
+  for (const [q, cur, id, ...pns] of [
+    ['101F', 'stm-1500', 'P039', 'SP250-1250'], ['168F', 'stm-1500', 'P039', 'SP375-3000'], ['143F', 'stm-1500', 'P041', 'UM-032-105A'], ['151F', 'stm-1500', 'P041', 'UM-041-014F', 'UM-041-020F'],
+    ['131F', 'stm-1500', 'P042', 'UM-032-101A'], ['133F', 'stm-1500', 'P042', 'UM-032-131FB'], ['198F', 'stm-1500', 'P042', 'UM-041-208F'],
+    ['F65024', 'stm-1500', 'P053', 'F65024'], ['F65022', 'stm-1500', 'P053', 'F65022'], ['4023372', 'stm-1500', 'P053', '4023372'], ['34H282', 'stm-1500', 'P053', 'F2518716'],
+  ]) {
+    const r = chercher(q, { indexes, index: equipment, cur }).out.part.slice(0, pns.length).map((x) => x.e);
+    verifie(r.map((e) => e.pn).sort().join() === pns.sort().join() && r.every((e) => e.eq.id === cur && e.uses.some((u) => u.id === id)), `« ${q} » : ${r.map((e) => `${e.pn} ${e.desc}`).join(' ; ') || 'rien'} (${cur}, ${id})`);
+  }
+
   // Pièces qu'aucune liste ne porte : rien, et le mot est connu (pas pris pour une faute de frappe de « tiroir »).
   for (const q of ['miroir', 'rétroviseur', 'essuie-glace']) verifie(!pieces(q).length && connu(q.normalize('NFD').replace(/[^a-z]/g, '')), `« ${q} » : aucune pièce, et le mot n'est pas corrigé`);
   // Lignes sans numéro (« Nom CAO », « non publié ») : chacune garde son nom, au lieu d'une seule pièce au nom de la première.
