@@ -64,9 +64,11 @@ float hRampe( vec3 n, vec3 v, vec3 a, vec3 d, float larg, float flou ) {
 /**
  * Pose `corps` (GLSL) sur une matière déjà passée par withFinish, et sur ses clones. Il lit P (mm, repère de la pièce), px (mm
  * par pixel), Q (mm, plan dominant), sN, vHaut (−1 à 1, vers le ciel), les attributs demandés (v + nom sans le « a »), et
- * retouche diffuseColor, roughnessFactor, metalnessFactor, hPente (pente du relief), hCC (part du vernis), hGain (gain de tous
- * les reflets du studio), hEclat (gain des seuls reflets vifs) et hDirect (gain du reflet des lampes). `lumiere` s'ajoute après l'éclairage : hN0 (normale), hV (œil), hSpec
- * (couleur du reflet), hLustre (0 à 1, posé par `corps`).
+ * retouche diffuseColor, roughnessFactor, metalnessFactor, hPente (pente du relief), hNorm (normale de base recalculée au
+ * pixel, repère de la pièce ; nulle : celle du maillage), hCC (part du vernis), hGain (gain de tous les reflets du studio),
+ * hEclat (gain des seuls reflets vifs), hVernis (gain des reflets du studio dans le vernis) et hDirect (gain du reflet des
+ * lampes). `lumiere` s'ajoute après l'éclairage : hN0 (normale), hV (œil), hSpec (couleur du reflet), hLustre (0 à 1, posé
+ * par `corps`).
  */
 export function habiller(m, o) {
   const { cle, attributs = { aMat: 'vec3' }, pars = '', corps, lumiere = '' } = o;
@@ -82,7 +84,7 @@ export function habiller(m, o) {
       .replace('vSurfP = position;', `vSurfP = position;\n${at.map(([n]) => `${v(n)} = ${n};`).join('\n')}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_pars_fragment>', 'centroid varying vec3 vNormal;').replace('varying vec3 vSurfN;', 'centroid varying vec3 vSurfN;')
       .replace('// Pente 3D (repère pièce)', `${at.map(([n, t]) => `centroid varying ${t} ${v(n)};`).join('\n')}\n${BRUIT}\n${pars}\n// Pente 3D (repère pièce)`)
-      .replace('#include <normal_fragment_begin>', `float hCC = 1.0, hEclat = 1.0, hGain = 1.0, hDirect = 1.0, hLustre = 0.0;
+      .replace('#include <normal_fragment_begin>', `float hCC = 1.0, hEclat = 1.0, hGain = 1.0, hDirect = 1.0, hLustre = 0.0, hVernis = 1.0; vec3 hNorm = vec3( 0.0 );
 if ( gl_FrontFacing ) {
   vec3 P = sP * 1000.0, hPente = vec3( 0.0 );
   float px = max( length( fwidth( P ) ) * 0.7, 1e-4 ), vHaut = dot( normalize( vSurfM * sN ), normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) );
@@ -92,13 +94,20 @@ if ( gl_FrontFacing ) {
   sDelta -= vSurfM * hPente;
   roughnessFactor = clamp( roughnessFactor, 0.06, 1.0 );
 }
-#include <normal_fragment_begin>`)
+#include <normal_fragment_begin>
+if ( dot( hNorm, hNorm ) > 0.1 ) { normal = normalize( vSurfM * hNorm ); nonPerturbedNormal = normal; }`)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\n  material.clearcoat *= hCC;\n#endif')
       // La visionneuse écrête les reflets vifs (tôles nues) : sur un acier presque noir, ils s'éteignaient. hEclat les rend.
       .replace('#include <lights_fragment_end>', `{ float hPic = max( radiance.r, max( radiance.g, radiance.b ) ); radiance *= hGain * mix( 1.0, hEclat, smoothstep( 0.35, 1.6, hPic ) ); }
+#ifdef USE_CLEARCOAT
+  clearcoatRadiance *= hVernis;
+#endif
 #include <lights_fragment_end>
 { vec3 hN0 = normal, hV = geometryViewDir, hSpec = material.specularColor;
   reflectedLight.directSpecular *= hDirect;
+#ifdef USE_CLEARCOAT
+  clearcoatSpecularDirect *= hDirect;
+#endif
   ${lumiere} }`);
   };
   Object.defineProperty(m, 'onBeforeCompile', { configurable: true, get: () => suite, set: (f) => { programme = f; } });
