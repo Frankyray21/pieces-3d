@@ -522,6 +522,20 @@ body.eris-entre.eris-grand .ce-msg {
 @media (min-width: 601px) and (max-width: 900px) and (orientation: portrait) {
   #point { left: auto; right: 10px; top: calc(var(--h-barre, 50px) + 8px); width: calc(100vw - 400px); transform: none; }
 }
+/* De 901 à 1 240 px de large (tablette couchée, petit portable), la fiche centrée au bas de la vue mordait sur le panneau de la
+   mission et les deux textes se mêlaient : elle se range à sa droite, sous la barre, et la place libre est dessous (main.js y
+   cadre le point). Le bandeau d'état et, vue basse, l'écran ERIS se liraient au travers : ils s'effacent le temps de répondre. */
+@media (min-width: 901px) and (max-width: 1240px) {
+  #point { left: auto; right: max(10px, env(safe-area-inset-right)); top: calc(var(--h-barre, 50px) + 8px); bottom: auto; width: min(560px, calc(100vw - 400px)); transform: none; max-height: calc(100% - var(--h-barre, 50px) - 20px); }
+  body:has(#point:not([hidden])) #vue > #etat { visibility: hidden; }
+}
+@media (min-width: 901px) and (max-width: 1240px) and (max-height: 880px) { body:has(#point:not([hidden])) #ce-ecran-boite { visibility: hidden; } }
+@media (min-width: 901px) and (max-width: 1240px) and (max-height: 760px) {
+  /* vue basse : marges serrées et page du manuel à droite des boutons, pour laisser voir la machine sous la fiche */
+  #point { padding-block: 8px; } #point .f-tete { margin-bottom: 2px; } #point .obs { margin: 2px 0 6px; }
+  #point:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; }
+  #point > * { grid-column: 1 / -1; } #point > .btns { grid-column: 1; order: 1; margin-top: 4px; } #point > .note { grid-column: 2; order: 2; align-self: center; margin: 4px 0 0; }
+}
 /* Menu, aide et bilan : la liste des scénarios et les boutons d'abord. Écran bas d'ordinateur : la fenêtre prend la
    hauteur de la page (l'arrêt d'urgence, à gauche, reste libre) et les scénarios se rangent sur deux colonnes ; de même
    sur un téléphone couché. Téléphone debout : les manettes s'effacent tant que la fenêtre est ouverte (la partie est en
@@ -790,6 +804,8 @@ body.ouvert-reprise #mission.plie #m-demo { display: none; }
 @media (max-width: 600px), (max-width: 900px) and (orientation: landscape) {
   body.ouvert-point :is(#mission, .ce-centre, .ce-tete, .ce-manette) { visibility: hidden; }
 }
+@media (min-width: 901px) and (max-width: 1240px) { body.ouvert-point #vue > #etat { visibility: hidden; } }
+@media (min-width: 901px) and (max-width: 1240px) and (max-height: 880px) { body.ouvert-point #ce-ecran-boite { visibility: hidden; } }
 /* sans « dvh » (iPadOS avant 15.4, Chrome avant 108), une hauteur calculée avec lui et une variable n'a plus de limite : le
    bas du panneau ou de la fiche sortait de l'écran, sans défiler */
 @supports not (height: 1dvh) {
