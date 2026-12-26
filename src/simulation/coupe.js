@@ -53,7 +53,7 @@ import { creerAides } from './coupe-pedago.js';
 import { creerSonsCoupe } from './coupe-sons.js';
 import { finDePasse, creerPrise } from './coupe-prise.js';
 import { creerCerne } from './coupe-cerne.js';
-import { creerNoms, bordsCylindre, ancreDouble, dansPhrase, deuxLangues, lierNoms } from './coupe-noms.js';
+import { creerNoms, bordsCylindre, ancreDouble, dansPhrase, deuxLangues, ditAussi, lierNoms } from './coupe-noms.js';
 import { citer, creerMarque, ROLES_TETE } from './noms-phrase.js';
 import { creerVisee, pieceTrou, piecesDuNom } from './coupe-visee.js'; // (le point d'un nom : sur sa pièce, vue de la caméra)
 import { rangerTout } from './coupe-rayon.js';
@@ -886,12 +886,15 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   for (const o of [ext, tiges, train, alesoir, couronne, ...joints]) verre.ajouter(o, { miroir: true, rang: 2 }); // (pas la bague d'appui : pleine, on voit ce qui porte le tube)
   for (const T of [TI, TV]) for (const o of [T.tube, T.arrache]) verre.ajouter(o, { miroir: true, rang: 1 });
   let chargementPieces = null, travailPieces = null, piecesPretes = false, detruit = false, basCat = null;
+  const partPieces = () => (dessinable ? 10 : 40); // (ms de travail à la fois : rien ne bouge encore dans la coupe, on va plus vite)
   function chargerPieces() {
     if (!chargementPieces) {
       chargementPieces = import('./tete-carottier.js').then(async (mod) => {
         if (detruit) return;
-        travailPieces = etaler(mod.construirePieces({ serie, qualite: qualite?.niveau === 'basse' ? 0.55 : 0.79 }), { attente: 60 }); // (par petits morceaux : elle figeait l'image une seconde)
+        travailPieces = etaler(mod.construirePieces({ serie, qualite: qualite?.niveau === 'basse' ? 0.55 : 0.79 }), { ms: partPieces, attente: 60 }); // (par petits morceaux : elle figeait l'image une seconde)
         const C = await travailPieces.promesse;
+        await ouverture; // (leurs matières ont besoin de la carte graphique ; leurs formes se font pendant qu'elle se prépare)
+        if (tetePremiere) { await chargementTete?.catch(() => {}); await montree; } // (la tête, puis sa première image)
         if (detruit || !C) return;
         // une pièce : agrandie (diamètres), matières propres (sens des hachures alterné d'une pièce à l'autre), coupée ;
         // creux : relief du creux (relief-coupe.js) des pièces creuses autour de l'axe du trou (raccords, couronne,
@@ -956,7 +959,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         await preparerArrivees(renderer, scene, camera, [[TI.g, tetes[0]], [TV.g, tetes[1]], [overshot, echOv], [carottier, hautEch], [couronne, basEch?.couronne], [alesoir, basEch?.alesoir], [TI.arrache, basEch?.fixes[0]], [TV.arrache, basEch?.fixes[1]]], () => habillerAides(B), () => detruit);
         if (detruit) return;
         // leurs formes, envoyées à la carte graphique par petits paquets (17 Mo partaient d'un coup)
-        travailPieces = etaler((function* () { for (const g of [...tetes, echOv, hautEch, ...(basEch ? [basEch.couronne, basEch.alesoir, ...basEch.fixes] : [])]) if (g) yield* envoyerFormes(renderer, g, camera); })(), { attente: 60 });
+        travailPieces = etaler((function* () { for (const g of [...tetes, echOv, hautEch, ...(basEch ? [basEch.couronne, basEch.alesoir, ...basEch.fixes] : [])]) if (g) yield* envoyerFormes(renderer, g, camera); })(), { ms: partPieces, attente: 60 });
         await travailPieces.promesse;
         if (detruit) return;
         [TI, TV].forEach((T, i) => {
@@ -1257,6 +1260,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (!chargementTete) {
       chargementTete = import('./tete-carottier.js').then(async (mod) => {
         await ouverture; // (la carte graphique d'abord)
+        if (!tetePremiere) await chargementPieces; // (puis les vraies pièces de la coupe)
         if (detruit) return null;
         travailTete = etaler(monterTete(mod));
         return travailTete.promesse;
@@ -1592,21 +1596,24 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   }
   // Première ouverture : le panneau se peint dès le clic, avec ses boutons ; la carte graphique, les reflets, le granite et les programmes viennent
   // après, par morceaux (avant : tout dans le clic, l'écran restait figé sans rien montrer). La coupe se dessine quand tout est prêt.
-  let travailOuverture = null, ouverture = null, dessinable = false; // ouverture : promesse, la carte graphique est prête
+  let travailOuverture = null, ouverture = null, prete = null, tetePremiere = false, dessinable = false, voir = null; // ouverture : promesse, la carte graphique est prête (prete() la tient) ; tetePremiere : ouverte sur la vue « Tête », elle passe avant les pièces de la coupe
+  const montree = new Promise((ok) => { voir = ok; }); // (la première image est à l'écran)
+  const ATTENTE_VRAIES = ctx.basse ? 5000 : 8000; // ms, au plus, avant la première image (valeurs non validées)
   function preparerOuverture() {
     const avis = document.createElement('p');
     avis.className = 'sm-prepare'; // (la mini-carte, pas encore calculée, reste cachée dessous : coupe-orientation.css)
     avis.setAttribute('role', 'status');
-    avis.textContent = 'Préparation de la coupe…';
+    avis.innerHTML = 'Préparation de la coupe…<i></i>'; // (i : la barre qui avance)
     vue.append(avis);
     travailOuverture = { arreter() { this.fin = true; } };
-    let parti = false, prete = null;
-    ouverture = new Promise((ok) => { prete = ok; });
+    let parti = false;
+    ouverture ||= new Promise((ok) => { prete = ok; }); // (la même si la première ouverture a raté : ce qui l'attend repart)
     const partir = () => {
       if (parti || travailOuverture.fin) return;
       parti = true;
       travailOuverture = etaler(demarrer(), { ms: 12, attente: 30 });
-      travailOuverture.promesse.then(prete, (err) => { console.error(err); if (!renderer) travailOuverture = null; }).finally(() => requestAnimationFrame(() => requestAnimationFrame(() => avis.remove()))); // (raté : le prochain clic réessaie ; enlevé une fois la première image faite)
+      chargerPieces(); // (tête du tube intérieur, overshot et bit du catalogue : reçus et construits pendant que la carte graphique se prépare)
+      travailOuverture.promesse.then(prete, (err) => { console.error(err); if (!renderer) travailOuverture = null; }).finally(() => requestAnimationFrame(() => requestAnimationFrame(() => { avis.remove(); if (renderer) voir(); }))); // (raté : le prochain clic réessaie ; enlevé une fois la première image faite)
     };
     requestAnimationFrame(() => setTimeout(partir, 0)); setTimeout(partir, 250); // (onglet caché : pas d'image, on part quand même)
   }
@@ -1650,9 +1657,15 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     scene.traverse((o) => { if (o.isMesh || o.isLine || o.isPoints) objets.push(o); });
     for (let i = 0; i < objets.length; i += 8) { prechaufferObjets(renderer, scene, camera, objets.slice(i, i + 8)); yield; }
     prechauffer(renderer, scene, camera);
+    tetePremiere = teteOn;
+    prete();
+    // les vraies pièces dès la première image : avant, une bit et un overshot simplifiés se montraient quelques secondes, puis changeaient
+    // d'un coup. (Trop long, ou pas reçues : la coupe commence avec les formes simples. Vue « Tête » : la première image la finit, maj)
+    let finies = false;
+    chargementPieces.then(() => { finies = true; });
+    for (const t0 = performance.now(); performance.now() - t0 < ATTENTE_VRAIES && !(teteOn ? teteRatee || travailTete : finies);) if (yield ATTENDRE) break;
     dessinable = true;
     repos.reveiller();
-    chargerPieces(); // tête du tube intérieur et overshot du catalogue
   }
   panneau.querySelector('[data-fermer]').addEventListener('click', () => { ouvrir(false); panneau.dispatchEvent(new CustomEvent('fermee', { bubbles: true })); });
   /** Carte graphique rendue après une veille : reflets refaits (sinon bille noire, aciers presque noirs), programmes aussi. */
@@ -1908,7 +1921,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       entiere = false; TT?.entiere(false); bEntiere.setAttribute('aria-pressed', 'false'); // (sinon la tête reste fermée sur ce que l'étape montre)
       tete(c.bas != null ? ecartSequence(c, u).tete : c.vue === 'tete'); // en arrivant dans la vue « Tête », son cadrage est posé d'un coup
       // fondu de caméra depuis le cadrage précédent (même scène et pas trop loin, sinon coupe franche)
-      seq.tr = { c: camPrec.c.clone(), v: camPrec.v.clone(), tete: camPrec.tete, zoom: camPrec.zoom || 1, t: 0 };
+      seq.tr = camPrec.ok ? { c: camPrec.c.clone(), v: camPrec.v.clone(), tete: camPrec.tete, zoom: camPrec.zoom || 1, t: 0 } : null; // (première image de la coupe : posée d'un coup ; la caméra partait du milieu du core)
       vueSuite();
       seq.plat = vueLibre.explore(); // (angle gardé : le tube entier se montre à plat, pas en perspective)
     }
@@ -2841,7 +2854,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       ...(cadreP.arret === 3 ? etendueBit() : null),
     };
     if ((sq?.E || (eclatee && !cadreP.passe && visite.choisi !== 0)) && sortie.jour < 1) { etendue.exterieur = [X_LANCE + 0.3, -1.4, 0.72]; etendue.interieur = [X_LANCE + 0.8, -1.1 + dxSortie, 0]; } // (« sort » sur le tube qui sort, « reste » sur l'autre ; points immobiles à l'écran : un nom qui file s'efface)
-    if (sq?.E?.seuls) for (const id in etendue) if (rang || !sq.E.seuls.includes(id)) etendue[id] = null; // (chapitre 1 : la bit seule, puis les trois ensembles ; écartés, voir plus bas)
+    const pasLus = sq?.E?.passe === 1 && seqJoue() ? nomsPieces.enLecture([]).map((it) => it.cle) : []; // (après le fondu de l'étape 1 : un nom qu'on n'a pas eu le temps de lire reste sur sa pièce ; son point flottait au-dessus)
+    if (pasLus.includes('exterieur')) etendue.exterieur = [X_LANCE + 0.3, -1.4, 0.72]; // (à la même place à l'écran)
+    if (sq?.E?.seuls) for (const id in etendue) if (rang || !(sq.E.seuls.includes(id) || pasLus.includes(id))) etendue[id] = null; // (chapitre 1 : la bit seule, puis les trois ensembles ; écartés, voir plus bas)
     const xNom = (id) => { // place du nom : la pièce, là où la caméra la voit (null : pas dans la vue)
       if (!etendue[id]) return null; // (pièces du catalogue pas encore reçues)
       const [a, b, f] = etendue[id], lo = Math.max(a, cadreP.x - 0.97 * cadreP.demi), hi = Math.min(b, cadreP.x + 0.97 * cadreP.demi);
@@ -2925,9 +2940,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       for (const [c, b] of bougeMob) if (b.ids.includes('tiges')) bougeMob.delete(c); /* (les rods ne montent pas) */ else if (b.ids.includes('overshot') || b.ids.includes('ti')) { if (fige) bougeMob.delete(c); else if (freine) b.verbe = 'ralentit'; }
     }
     // chapitre de l'écart : le tube intérieur qui descend de 2 mm va trop lentement pour être vu « en mouvement » : il est
-    // nommé et souligné en orange tant que l'écart se referme
+    // nommé et souligné en orange tant que l'écart se referme (dès le retour au fond, w > 0,64 : sinon le nom du boîtier prenait parfois sa place)
     const basEcart = mob && sq?.ecart && !sq.ecart.tete ? sq.ecart : null;
-    if (basEcart && basEcart.w > 0.66 && basEcart.w < 0.92) {
+    if (basEcart && basEcart.w > 0.64 && basEcart.w < 0.92) {
       for (const [c, b] of bougeMob) if (c !== 'ti' && b.ids.includes('ti')) bougeMob.delete(c);
       bougeMob.set('ti', { ids: ['ti'], appui: true, nom: 'Inner tube and case (tube intérieur et boîtier)', verbe: 'réglés plus bas : écart plus petit', sens: 1, a: xEcart - 0.06, b: xEcart - 0.06, t: horlogeMob });
     } else if (bougeMob.get('ti')?.verbe === 'réglés plus bas : écart plus petit') bougeMob.delete('ti'); // (saut en pause hors du chapitre)
@@ -3132,7 +3147,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (tr.ok && w < 1) { _c.lerpVectors(tr.c, _c, w); _v.lerpVectors(tr.v, _v, w); zoomVoulu = Math.exp(mixage(Math.log(tr.zoom || 1), Math.log(zoomVoulu), w)); } else seq.tr = null;
     }
     zoomVoulu = tenirVue(_c, _v, zoomVoulu, dtReel, vueT, descente || sq?.c.vue === 'suivi' ? xD : null); // (point de vue pris par l'utilisateur)
-    camPrec.c.copy(_c); camPrec.v.copy(_v); camPrec.tete = vueT; camPrec.zoom = zoomVoulu;
+    camPrec.c.copy(_c); camPrec.v.copy(_v); camPrec.tete = vueT; camPrec.zoom = zoomVoulu; camPrec.ok = true;
     zoomVoulu *= 1 + 0.3 * vueLibre.diagonale * (1 - bitVue); // (téléphone debout, trou en diagonale : la même longueur tient, en plus gros)
     if (Math.abs(camera.zoom - zoomVoulu) > 1e-4) { camera.zoom = zoomVoulu; camera.updateProjectionMatrix(); }
     poserCamera(_c, _v, dtReel);
@@ -3303,7 +3318,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       // nom plutôt au-dessus (haut) ou au-dessous du carottier (r : rayon où le trait touche la pièce)
       const l = lVue(), h = hVue(), liste = [];
       const mots = {}; // (pendant que l'overshot sort l'inner tube : ce que fait chaque ensemble)
-      if (sortie.sort > 0.05 || (sq && tP > 0 && tP < T_SORTIE)) mots.exterieur = [sq && l < 520 ? 'reste' : 'reste dans le trou', '']; // (séquence : tant que la phrase le dit)
+      if (sortie.sort > 0.05 || (sq && tP > 0 && tP < T_SORTIE) || pasLus.includes('exterieur')) mots.exterieur = [sq && l < 520 ? 'reste' : 'reste dans le trou', '']; // (séquence : tant que la phrase le dit)
       if (sortie.tient) {
         mots.overshot = sortie.sens ? ['tire', 'bouge'] : sortie.sort > 0.5 ? ['tient le tube', ''] : ['clac ! accroché', 'choc'];
         if (sortie.sort > 0) mots.interieur = ['sort', sortie.sens ? 'bouge' : ''];
@@ -3314,9 +3329,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         if (p) liste.push({ cle: id, nom: NOM_PIECE[id], cote: haut ? 1 : -1, etat: mots[id] ? mots[id][0] : l < 520 ? '' : ROLES[id], genre: mots[id]?.[1], icone: { choc: 'choc', bouge: 'fl' }[mots[id]?.[1]], ang: sortie.sens ? 180 : 0, piece: sq?.E && ENSEMBLE_DE[id] || piecesDuNom(NOM_PIECE[id]), prio: mots[id] ? 0 : 1 + (cadreP.arret ? PRIO_ARRETS[cadreP.arret] : PRIO_PIECES).indexOf(id), pts: [ancreDouble({ ...p, m: 0 }, bord(haut ? -1 : 1))] });
       };
       placer(tout);
-      if (rang) for (const [id, y, r, f, cote] of [['exterieur', rang, R.extD, 0.3, 1], ['interieur', 0, R.intD, 0.84, -1], ['overshot', -rang, R.intD * 0.7, -0.7, 1]]) { // trois rangs : un nom par ensemble, côté libre
-        const p = aLEcran(cadreP.x + f * cadreP.demi, y + r, 0, l, h);
-        if (p) liste.push({ cle: id, nom: NOM_PIECE[id], cote, etat: l < 520 ? '' : ROLES[id], prio: 1, pts: [ancreDouble({ ...p, m: 0 }, aLEcran(cadreP.x + f * cadreP.demi, y - r, 0, l, h))] });
+      // trois rangs : un nom par ensemble, côté libre. Téléphone debout, trou en diagonale : les rangs d'à côté sortent par les coins, et deux noms
+      // sur trois manquaient : au premier point vu (fs), et entre deux ensembles s'il le faut (bandes : les bords de chacun)
+      const bandes = rang && l < 520 ? [[carottier, R.extD], [TI.g, R.intD], [overshot, R.intD * 0.7]].map(([o, r]) => bordsDe(o, r)) : null;
+      if (rang) for (const [i, [id, y, r, fs, cote]] of [['exterieur', rang, R.extD, [0.3, 0.1, -0.1], 1], ['interieur', 0, R.intD, [0.84, 0.6], -1], ['overshot', -rang, R.intD * 0.7, [-0.7, 0, 0.2], 1]].entries()) {
+        const f = fs.find((f) => { const q = aLEcran(cadreP.x + f * cadreP.demi, y + r, 0, l, h); return q && q.x > 0.06 * l && q.x < 0.94 * l && q.y > 0.06 * h && q.y < 0.94 * h; }) ?? fs[0], p = aLEcran(cadreP.x + f * cadreP.demi, y + r, 0, l, h);
+        if (p) liste.push({ cle: id, nom: NOM_PIECE[id], cote, etat: l < 520 ? '' : ROLES[id], prio: 1, bandes: bandes?.every(Boolean) ? [bandes[i], ...bandes.filter((_, j) => j !== i)] : null, pts: [ancreDouble({ ...p, m: f }, aLEcran(cadreP.x + f * cadreP.demi, y - r, 0, l, h))] });
       }
       place('overshot', R.intD * 0.6, false);
       place('tete', R.intD * 0.6, false);
@@ -3497,6 +3515,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         prio: b?.genre === 'choc' ? -1 : b?.genre === 'agent' ? -0.5 : info?.prio ?? Math.min(p < 99 ? p : 9, b ? (b.groupe ? 2.5 : 0.5) : 9), // (le mot du coup d'abord)
       };
     });
+    for (let i = items.length; i--;) if (items[i].enPlus && !items[i].etat && items.some((o) => o !== items[i] && ditAussi(o.nom, items[i].nom))) items.splice(i, 1); // (écran très large : « Inner tube » à côté de « Inner tube and its cap » ; une fois suffit, comme dans la coupe, noms-phrase.js)
     // pièces soulignées d'un trait orange : une ou deux au plus, parmi celles qui bougent et dont le nom est montré ;
     // d'abord celles dont parle l'explication, puis celles qui bougent seules (pas d'un bloc), puis les plus près du
     // milieu. Un bloc qui bouge (tiges, tête et tube) : seulement la pièce qui porte son nom, si l'explication en parle.

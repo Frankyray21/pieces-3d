@@ -33,6 +33,9 @@ export function deuxLangues(nom) {
   const m = /^(.+?)\s*\(([^()]+)\)\s*$/.exec(nom);
   return m ? [m[1], m[2]] : [nom, ''];
 }
+/** Un nom en dit-il déjà un autre ? « Inner tube and its cap » dit « Inner tube » (le terme anglais entier : « Inner tube cap » est
+ *  une autre pièce). */
+export const ditAussi = (nom, autre) => deuxLangues(nom)[0].toLowerCase().split(/, | and /).includes(deuxLangues(autre)[0].toLowerCase());
 /** Plusieurs pièces sous un seul nom : ['Overshot (au bout du câble)', 'Core (carotte)'] → « Overshot and core (…) ». */
 export function lierNoms(noms) {
   const l = noms.map(deuxLangues), en = l.map(([a], i) => (i ? a[0].toLowerCase() + a.slice(1) : a));
@@ -204,29 +207,33 @@ export function creerNoms(calque) {
     for (const q of poses) if (touche(b, q.b, m) || touche(t, q.b, m) || touche(b, q.t, m) || (m > TOLERE && touche(t, q.t, 5))) return false;
     return true;
   }
-  /** Part de la boîte posée sur le dessin (0 à 1). */
-  function couvre(b) {
-    if (!bords) return 1;
+  /** Part de la boîte posée sur le dessin (0 à 1) ; it.bandes : plusieurs pièces côte à côte, les bords de la sienne d'abord. */
+  function couvre(b, n) {
+    const l = n.it.bandes || (bords && [bords]);
+    if (!l) return 1;
     let s = 0;
-    for (const x of [b.x0, (b.x0 + b.x1) / 2, b.x1]) s += borne((Math.min(b.y1, bords.bas(x)) - Math.max(b.y0, bords.haut(x))) / (b.y1 - b.y0), 0, 1);
-    return s / 3;
+    for (const B of l) for (const x of [b.x0, (b.x0 + b.x1) / 2, b.x1]) s += borne((Math.min(b.y1, B.bas(x)) - Math.max(b.y0, B.haut(x))) / (b.y1 - b.y0), 0, 1);
+    return Math.min(1, s / 3);
   }
+  const bande = (n) => n.it.bandes?.[0] || bords;
   // bord du dessin au droit d'une boîte (au-dessus : son plus haut point ; au-dessous : son plus bas), jamais au-delà de l'ancre
-  function bord(x0, x1, a, cote) {
-    if (cote > 0) return Math.min(a.y - TRAIT_MIN + ecart, bords ? Math.min(bords.haut(x0), bords.haut(x1)) : 1e9);
-    return Math.max(a.y + TRAIT_MIN - ecart, bords ? Math.max(bords.bas(x0), bords.bas(x1)) : -1e9);
+  function bord(x0, x1, a, cote, n) {
+    const B = bande(n);
+    if (cote > 0) return Math.min(a.y - TRAIT_MIN + ecart, B ? Math.min(B.haut(x0), B.haut(x1)) : 1e9);
+    return Math.max(a.y + TRAIT_MIN - ecart, B ? Math.max(B.bas(x0), B.bas(x1)) : -1e9);
   }
   /** Le trait traverserait-il presque tout le carottier (pièce du bord d'en face) ? Un mot du coup, lui, le peut. */
   const traverse = (n, a, cote) => {
-    if (!bords || n.it.genre === 'choc') return false;
-    const h = bords.haut(a.x), b = bords.bas(a.x);
+    const B = bande(n);
+    if (!B || n.it.genre === 'choc') return false;
+    const h = B.haut(a.x), b = B.bas(a.x);
     return (cote > 0 ? a.y - h : b - a.y) > TRAVERSE * (b - h);
   };
   /** Boîte d'un nom à sa place gardée : au même écart du bord du dessin, ou à la même hauteur du cadre s'il est dessus. Une marque,
    *  un bouton ou la règle (z.dur) sur sa route : il glisse le long tant que son trait le tient (px, py : de combien). */
   function boite(n, p, a, zones) {
     let x0 = borne(a.x - p.f * n.w, MARGE, Math.max(MARGE, L - n.w - MARGE));
-    const y = p.e == null ? p.y : p.cote > 0 ? bord(x0, x0 + n.w, a, 1) - p.e - n.h : bord(x0, x0 + n.w, a, -1) + p.e;
+    const y = p.e == null ? p.y : p.cote > 0 ? bord(x0, x0 + n.w, a, 1, n) - p.e - n.h : bord(x0, x0 + n.w, a, -1, n) + p.e;
     let y0 = borne(y, MARGE, Math.max(MARGE, H - n.h - MARGE));
     const xn = x0, yn = y0;
     for (const z of zones) {
@@ -258,7 +265,7 @@ export function creerNoms(calque) {
       for (const f of n.it.bouts ? PARTS_BOUTS : PARTS) {
         const x0 = borne(a.x - borne(f * n.w, 10, n.w - 10), MARGE, L - n.w - MARGE), x1 = x0 + n.w;
         if (a.x < x0 + 8 || a.x > x1 - 8) continue;
-        const y = cote > 0 ? bord(x0, x1, a, 1) - ecart - n.h : bord(x0, x1, a, -1) + ecart;
+        const y = cote > 0 ? bord(x0, x1, a, 1, n) - ecart - n.h : bord(x0, x1, a, -1, n) + ecart;
         const ys = [y, y - cote * n.h * 0.5, y - cote * n.h, y - cote * n.h * 1.6, y - cote * n.h * 2.2, cote > 0 ? MARGE : H - MARGE - n.h];
         for (const q of poses) if (q.b.x0 < x1 + ENTRE && q.b.x1 > x0 - ENTRE) ys.push(q.b.y0 - ENTRE - n.h - 0.5, q.b.y1 + ENTRE + 0.5);
         for (const q of zones) if (q.x0 < x1 + ENTRE && q.x1 > x0 - ENTRE) ys.push(q.y0 - ENTRE - n.h - 0.5, q.y1 + ENTRE + 0.5);
@@ -267,14 +274,14 @@ export function creerNoms(calque) {
           const b = { x0, x1, y0, y1: y0 + n.h };
           const lg = cote > 0 ? a.y - b.y1 : y0 - a.y;
           if (lg < TRAIT_MIN) continue;
-          const cv = couvre(b);
+          const cv = couvre(b, n);
           let c = lg * 0.045 + Math.abs(f - 0.5) * 1.5 + (cote === (n.it.cote || 1) ? 0 : 1.5) + k * 0.6
             + cv * (9 + (9 * (cote > 0 ? y0 : H - b.y1)) / H) + 1.1 * gene(x0, x1, b.y0, b.y1, cote);
           if (n.vu) c += Math.min(5, (Math.abs(b.x0 - n.x) + Math.abs(b.y0 - n.y)) * 0.02) + (n.place.cote !== cote ? COTE : 0);
           if (mieux && c >= mieux.c) continue;
           if (!tient(b, a, cote, poses, zones, ENTRE, TRAIT_MIN, n.it.genre === 'choc' ? 2 : !!n.it.vise)) continue;
           if (n.it.genre !== 'choc') { const t = trait(a, b, cote); for (const z of zones) if ((z.trait === 2 && touche(t, z, 0)) || (z.peut && touche(b, z, 0))) c += CROISE; if (mieux && c >= mieux.c) continue; }
-          mieux = { n, a, b, c, t: trait(a, b, cote), place: { f: (a.x - x0) / n.w, cote, e: cv > 0.03 ? null : cote > 0 ? bord(x0, x1, a, 1) - b.y1 : y0 - bord(x0, x1, a, -1), y: y0, m: a.m } };
+          mieux = { n, a, b, c, t: trait(a, b, cote), place: { f: (a.x - x0) / n.w, cote, e: cv > 0.03 ? null : cote > 0 ? bord(x0, x1, a, 1, n) - b.y1 : y0 - bord(x0, x1, a, -1, n), y: y0, m: a.m } };
         }
       }
     }
@@ -311,7 +318,7 @@ export function creerNoms(calque) {
     }
     return mieux || { c: 0, poses: [] };
   }
-  const coutGarde = (q) => (q.place.cote > 0 ? q.a.y - q.b.y1 : q.b.y0 - q.a.y) * 0.045 + couvre(q.b) * (9 + (9 * (q.place.cote > 0 ? q.b.y0 : H - q.b.y1)) / H);
+  const coutGarde = (q) => (q.place.cote > 0 ? q.a.y - q.b.y1 : q.b.y0 - q.a.y) * 0.045 + couvre(q.b, q.n) * (9 + (9 * (q.place.cote > 0 ? q.b.y0 : H - q.b.y1)) / H);
 
   /** Ancres de l'item où la caméra voit bien sa pièce (it.pts : [{ x, y, m, k }] ; k : numéro de l'ancre). Un rayon par image en
    *  marche, gardé REVOIR s ; pas encore vérifiée : pas montrée ; une seule bonne ancre suffit tant qu'elle a de la place. */

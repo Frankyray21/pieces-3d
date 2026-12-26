@@ -39,12 +39,12 @@ export const ATTENDRE = Symbol('attendre'); // (« yield ATTENDRE » : rien à f
 /**
  * Fait avancer le générateur gen par tranches d'environ ms millisecondes, quand le navigateur est libre (au plus tard toutes les attente
  * ms ; ordinateur trop chargé pour être jamais libre : une part PART du temps, sinon la tête n'arrivait pas). libre() : faux, on attend encore (autre travail en cours). Rend { promesse (la valeur rendue par gen), finir() (tout de suite, d'un coup),
- * fini, arreter() }. (Durées : valeurs non validées, réglées à l'essai.)
+ * fini, arreter() }. ms peut être une fonction (la part change en route). (Durées : valeurs non validées, réglées à l'essai.)
  */
 const PART = 0.2;
 export function etaler(gen, { ms = 10, attente = 120, libre = () => true } = {}) {
   let fini = false, id = 0, ok, non, dernier = performance.now();
-  const promesse = new Promise((o, n) => { ok = o; non = n; }), repos = typeof requestIdleCallback === 'function';
+  const promesse = new Promise((o, n) => { ok = o; non = n; }), repos = typeof requestIdleCallback === 'function', part = typeof ms === 'function' ? ms : () => ms;
   function tour(limite) {
     try {
       do {
@@ -58,8 +58,8 @@ export function etaler(gen, { ms = 10, attente = 120, libre = () => true } = {})
     if (fini) return;
     const faire = (d) => {
       if (fini) return;
-      const t = performance.now(), reste = d?.timeRemaining?.() ?? ms;
-      if (libre()) tour(t + (d?.didTimeout ? Math.max(ms, PART * (t - dernier)) : Math.min(ms, Math.max(2, reste))));
+      const t = performance.now(), m = part(), reste = d?.timeRemaining?.() ?? m;
+      if (libre()) tour(t + (d?.didTimeout ? Math.max(m, PART * (t - dernier)) : Math.min(m, Math.max(2, reste))));
       dernier = performance.now();
       planifier();
     };

@@ -18,7 +18,15 @@
 .sm-repere-axe { order: -1; }
 /* première ouverture : le message au milieu ; la mini-carte, pas encore calculée, attend la première image */
 .sm-prepare { position: absolute; inset: 0; margin: 0; display: grid; place-content: center; text-align: center; color: #e9eef4; font: 600 calc(17px * var(--kc, 1))/1.3 'IBM Plex Sans', system-ui, sans-serif; pointer-events: none; }
-.sm-coupe-vue:has(> .sm-prepare) > .sm-repere { visibility: hidden; }
+/* la barre glisse toute seule (transform : même quand la page prépare les pièces) */
+.sm-prepare > i { position: relative; justify-self: center; overflow: hidden; width: calc(170px * var(--kc, 1)); height: calc(3px * var(--kc, 1)); margin-top: calc(14px * var(--kc, 1)); border-radius: 99px; background: rgba(255, 255, 255, .16); }
+.sm-prepare > i::after { content: ''; position: absolute; inset: 0 60% 0 0; border-radius: inherit; background: #ff8a2b; animation: sm-prepare 1.4s ease-in-out infinite alternate; }
+@keyframes sm-prepare { to { transform: translateX(150%); } }
+@media (prefers-reduced-motion: reduce) { .sm-prepare > i { display: none; } }
+.sm-coupe-vue:has(> .sm-prepare) > :is(.sm-repere, .sm-regle) { visibility: hidden; }
+/* la première image paraît en fondu (pas le voile des fondus : son opacité change à chaque image) */
+.sm-coupe-vue > canvas:not(.sm-coupe-voile) { transition: opacity .45s; }
+.sm-coupe-vue:has(> .sm-prepare) > canvas { opacity: 0; }
 .sm-coupe-depart { width: auto; padding: 0 12px 0 9px; gap: .45em; background: rgba(13, 17, 22, .8); border-color: rgba(255, 179, 102, .6); font-size: calc(13.5px * (1 + (var(--ech, 1) - 1) * .6)); }
 .sm-coupe .sm-coupe-vue .sm-repere .sm-coupe-btn.sm-coupe-depart { width: auto; padding: 0 12px 0 9px; } /* (« Vue de départ » en mots : les autres boutons à icône sont carrés et muets) */
 .sm-coupe .sm-repere .sm-coupe-depart > span { display: inline; white-space: nowrap; }
