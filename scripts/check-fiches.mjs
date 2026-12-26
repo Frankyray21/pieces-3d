@@ -94,6 +94,30 @@ for (const eq of STM) {
   verifie(renvois.every(([p, pn, page]) => d.assemblies[p].parts.find((r) => r[1] === pn)?.[4]?.see?.join() === page), `${eq} : le vérin d'inclinaison et le collecteur de retour ouvrent la page qui les détaille (« SEE PAGE 1.9 », « SEE DETAILS PAGE 3.5 »)`);
   verifie(/UM-064-600PN est devenu H2505H09003SFU.*UM-064-600P est devenu UM-064-600PP/.test(collecteur.note) && /UM-064-600PN/.test(collecteur.parts.find((r) => r[1] === 'H2505H09003SFU')?.[3]), `${eq} : les deux anciens numéros du collecteur (tableau de la page 3.5) mènent aux nouveaux`);
 }
+
+// ---------------------------------------------------------------- STM-1500 : consignes des pages 2.3, 3.3, 4.3 et 4.14, transmission Funk (P054 à P056), anciens numéros du treuil
+for (const eq of STM) {
+  const { assemblies: A, documents } = lire(eq, 'data'), doc = (id) => documents.find((x) => x.id === id), ligne = (p, pn) => A[p].parts.find((r) => r[1] === pn), sd25 = /AA11VO130 doit être réglée 500 psi plus haut que la soupape de décharge du distributeur SD25/;
+  verifie(/aspiration de la pompe toujours au port « B ».*forer vers le haut, basculer la poignée de la valve 3 voies UM-10B-TR#6 \(réf\. 31\)/.test(A.P049.note) && ligne('P049', 'UM-10B-TR#6')[0] === '31', `${eq} : tête, aspiration au port B et valve 3 voies à basculer pour forer vers le haut (page 2.3)`);
+  verifie([A.P069.note, ligne('P069', 'CT125504NPBBW22')[4]?.note].every((t) => /arbre doit être coupé, à 6 1\/8 po de la face de la bride/.test(t)) && /cartouche seule ou l'ensemble complet avec le bloc/.test(A.P079.note), `${eq} : arbre d'un moteur neuf à couper (page 3.3), cartouche seule ou bloc complet à préciser (page 4.3)`);
+  verifie(sd25.test(doc('P096').note) && [ligne('P069', 'A11VO130'), ligne('P079', 'SD25')].every((r) => sd25.test(r[4]?.note) && r[4].see?.join() === 'P096'), `${eq} : la pompe AA11VO130 se règle 500 psi au-dessus du SD25 (page 4.14), dit au schéma, à la pompe et au distributeur`);
+
+  // Liste Funk : 83 lignes sur trois pages (36, 33 et 14), chacune avec son numéro et sa quantité, sa page et l'éclaté de son groupe.
+  const F = doc('P053').parts, par = ['P054', 'P055', 'P056'].map((p) => F.filter((r) => r[4]?.see?.[0] === p).length), vue = { 1: 'P057', 2: 'P058', 3: 'P059', 4: 'P060' };
+  const mal = F.filter(([ref, pn, qty, desc, x]) => !pn || !(qty > 0) || !desc || (x?.see?.[1] || '') !== (vue[ref.split('-')[0]] || ''));
+  const lu = Object.entries({ '1-17': 'F65024', '1-18': '4023372', '1-12': 'F56720', '2-2': 'F65022', '2-23': 'F16202', '3-9': '4HPD7107', '4-1': '4017097', 201: 'F23309' }).every(([ref, pn]) => F.find((r) => r[0] === ref)?.[1] === pn);
+  verifie(par.join() === '36,33,14' && new Set(F.map((r) => r[0])).size === 83 && !mal.length && lu, `${eq} : transmission Funk, les ${F.length} lignes des pages P054 à P056, chacune avec sa page et son éclaté${mal.map((r) => ` ; ${r[0]}`).join('')}`);
+  verifie(ligne('P048', 'UM-012-143')[4]?.see?.join() === 'P054,P055,P056', `${eq} : la transmission de la tête (P048, repère 2) ouvre sa liste détaillée`);
+
+  const anciens = { P039: { '101F': ['SP250-1250'], '168F': ['SP375-3000'] }, P041: { '143F': ['UM-032-105A'], '151F': ['UM-041-014F', 'UM-041-020F'] }, P042: { '131F': ['UM-032-101A'], '133F': ['UM-032-131FB'], '198F': ['UM-041-208F'] } };
+  const manque = Object.entries(anciens).flatMap(([p, l]) => Object.entries(l).filter(([vieux, pns]) => A[p].parts.filter((r) => r[3].includes(`(OLD NUMBER: ${vieux})`)).map((r) => r[1]).join() !== pns.join()).map(([vieux]) => `${p} ${vieux}`));
+  verifie(!manque.length, `${eq} : treuil, les sept anciens numéros des pages 8.1, 8.3 et 8.4 sont dans le nom de leur pièce${manque.map((x) => ` ; ${x}`).join('')}`);
+}
+{
+  const etape = lire('stm-1500', 'procedures').procedures.find((x) => x.id === 'tete').steps.find((x) => x.sheet === 'P049').text, l = tableaux('stm-1500').flatMap((t) => t.lignes);
+  verifie(/port « B ».*valve 3 voies UM-10B-TR#6 \(repère 31\)/.test(etape), 'STM-1500 : la procédure de la tête dit le port B et la valve 3 voies à l\'étape « Raccords et boyaux »');
+  verifie(l.some((x) => x.p === 'P096' && /AA11VO130/.test(x.l) && /500 psi de plus.*SD25/.test(x.v)) && l.some((x) => x.p === 'P069' && /moteur neuf/.test(x.l) && x.i === '6 1/8 po'), 'STM-1500, données techniques : pompe AA11VO130 à 500 psi de plus que le SD25, arbre d\'un moteur neuf à 6 1/8 po');
+}
 {
   const d = lire('stm-1500', 'donnees'), cuve = [...d.cles.filter((c) => /^Réservoir/.test(c.l)).map((c) => c.s), ...tableaux('stm-1500').flatMap((t) => t.lignes).filter((l) => /UM-064-301TD/.test(l.l)).map((l) => l.n)];
   verifie(cuve.length === 2 && cuve.every((t) => /150 gallons.*vérifier sur le réservoir/.test(t)), 'STM-1500 : le chiffre clé du réservoir et sa ligne préviennent que le schéma écrit 150 gallons');

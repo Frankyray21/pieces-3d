@@ -1172,6 +1172,7 @@ function renderPanel() {
         <h1>${esc(src.titleFr)}</h1>
         <span class="sub">${sub.map(esc).join(' · ')}</span>
         <p class="sub">Pas de liste de pièces ici : ${list.length > 1 ? `${list.length} pages à lire. Touchez une page` : 'une page à lire. Touchez-la'} pour l'agrandir.</p>
+        ${src.note ? noteHtml(src.note) : ''}
       </div>
       <div class="tablewrap"><ul class="tree docpages">${list.map((s) => `<li><button type="button" class="node" data-page="${esc(s)}"><span class="sheet">${badge(s)}</span><span class="t">${esc(eq.sheetTitles[s] || `Page ${badge(s)}`)}</span></button></li>`).join('')}</ul></div>`;
     return;

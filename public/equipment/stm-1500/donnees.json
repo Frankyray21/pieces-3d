@@ -1,6 +1,6 @@
 {
   "equipement": "stm-1500",
-  "note": "Valeurs relevées dans le livre de pièces STM-1500 (Usinage Marcotte, FBRA-002). Chaque ligne cite sa page. Quand le manuel ne donne qu'une unité, l'autre est convertie (marquée « conv. »). Les données absentes du manuel (couples, débits, pressions de service…) ne figurent pas ici.",
+  "note": "Valeurs relevées dans le livre de pièces STM-1500 (Usinage Marcotte, FBRA-002). Chaque ligne cite sa page. Quand le manuel ne donne qu'une unité, l'autre est convertie (marquée « conv. »). Les données absentes du manuel (couples…) ne figurent pas ici ; les autres pressions et débits du schéma hydraulique se lisent à la page 4.14.",
   "cles": [
     { "l": "Poids de la foreuse (sans câble)", "v": "6 000 lb", "s": "2 722 kg", "p": "P005", "conv": "s" },
     { "l": "Course d'avance", "v": "1 808 mm", "s": "71 3/16 po", "p": "P005" },
@@ -214,6 +214,7 @@
             { "l": "Tension", "v": "575 V, triphasé", "p": "P070" },
             { "l": "Intensité", "v": "184 A", "p": "P070" },
             { "l": "Carcasse", "v": "444/5TC", "p": "P070" },
+            { "l": "Arbre d'un moteur neuf, à couper : de la face de la bride au bout de l'arbre", "m": "155,6 mm", "i": "6 1/8 po", "conv": "m", "p": "P069" },
             { "l": "Alimentation du groupe (titre)", "v": "600 V, 60 Hz", "p": "P068" }
           ]
         },
@@ -223,7 +224,9 @@
             { "l": "Pompe A11VO130 (réf. 3)", "v": "AA11VO130DRS10LNSD62K02", "p": "P070", "n": "La liste 3.3 (P069) inscrit A11VO130DSF10LNSD62K04." },
             { "l": "Pompe A10VO45K (réf. 2)", "v": "A10VO45DFR52LPUC62K68", "p": "P070" },
             { "l": "Pompe A10VO45N (réf. 4)", "v": "A10VO45DFR/52LPSC62N00", "p": "P070", "n": "La liste 3.3 (P069) inscrit A10VO45DFR52LPUC64N00." },
-            { "l": "Cloche moteur-pompe", "v": "BH447-SAED", "p": "P069" }
+            { "l": "Cloche moteur-pompe", "v": "BH447-SAED", "p": "P069" },
+            { "l": "Réglage de la pompe AA11VO130", "v": "500 psi de plus que la soupape de décharge du distributeur SD25", "p": "P096" },
+            { "l": "Réglage du limiteur 23A, sur la ligne de la rotation", "v": "500 psi de plus que la pression de forage", "p": "P096" }
           ]
         },
         {

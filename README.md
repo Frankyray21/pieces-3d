@@ -550,7 +550,7 @@ parlent souvent de l'ancien modèle (`src/models/<id>/`), que les simulateurs ut
 
 - **Usinage Marcotte STM-1500** (`stm-1500`, foreuse souterraine
   s/n STM-1500-128, manuel de pièces de Machines Roger, 96 pages) : 42
-  assemblages et 7 documents (transmission Funk, refroidisseur, accumulateur,
+  assemblages et 8 documents (transmission Funk et ses 83 lignes, refroidisseur, accumulateur,
   contrôleur de sécurité, schéma électrique). En 3D : l'ensemble prêt à forer
   (P002, disposé d'après le plan de l'atelier : console à plus de 3 m de la
   foreuse, commandes tournées vers l'opérateur qui regarde la foreuse par-dessus

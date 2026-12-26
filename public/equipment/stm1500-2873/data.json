@@ -2970,7 +2970,7 @@
      "8",
      "UM-032-101A",
      1,
-     "BASE FRAME"
+     "BASE FRAME (OLD NUMBER: 131F)"
     ],
     [
      "9",
@@ -3016,7 +3016,7 @@
      "13",
      "UM-032-131FB",
      2,
-     "TOP BACK SHIELD FRAME SWIVEL"
+     "TOP BACK SHIELD FRAME SWIVEL (OLD NUMBER: 133F)"
     ],
     [
      "14",
@@ -3052,7 +3052,7 @@
      "17",
      "UM-041-208F",
      2,
-     "HYDRAULIC MOTOR BRACKET",
+     "HYDRAULIC MOTOR BRACKET (OLD NUMBER: 198F)",
      {
       "qty3d": 1,
       "note": "La liste vaut pour les versions gauche et droite (UM-032-100A_L et _R) : elle indique 2, une machine en porte 1 (en 3D)."
@@ -3173,7 +3173,7 @@
      "3",
      "SP250-1250",
      4,
-     "SPRING PIN 1/2'' x 1 1/4''",
+     "SPRING PIN 1/2'' x 1 1/4'' (OLD NUMBER: 101F)",
      {
       "qty3d": 2,
       "note": "La liste vaut pour les versions gauche et droite (UM-032-100A_L et _R) : elle indique 4, une machine en porte 2 (en 3D)."
@@ -3183,7 +3183,7 @@
      "4",
      "SP375-3000",
      2,
-     "SPRING PIN 3/8'' x 3''",
+     "SPRING PIN 3/8'' x 3'' (OLD NUMBER: 168F)",
      {
       "qty3d": 1,
       "note": "La liste vaut pour les versions gauche et droite (UM-032-100A_L et _R) : elle indique 2, une machine en porte 1 (en 3D)."
@@ -3335,7 +3335,7 @@
      "1",
      "UM-032-105A",
      1,
-     "TOP BACK SHIELD"
+     "TOP BACK SHIELD (OLD NUMBER: 143F)"
     ],
     [
      "2",
@@ -3383,7 +3383,7 @@
      "6",
      "UM-041-014F",
      1,
-     "WIRE GUIDE ASSEMBLY",
+     "WIRE GUIDE ASSEMBLY (OLD NUMBER: 151F)",
      {
       "group": [
        "16",
@@ -3480,7 +3480,7 @@
      "20",
      "UM-041-020F",
      1,
-     "ROLLER FRAME ASSEMBLY"
+     "ROLLER FRAME ASSEMBLY (OLD NUMBER: 151F)"
     ],
     [
      "21",
@@ -3529,7 +3529,15 @@
      "2",
      "UM-012-143",
      1,
-     "4 SPEED TRANSMISSION FUNK"
+     "4 SPEED TRANSMISSION FUNK",
+     {
+      "note": "Joints, roulements, engrenages : liste détaillée aux pages P054 à P056 (« Transmission Funk HMD-2355 » dans les documents).",
+      "see": [
+       "P054",
+       "P055",
+       "P056"
+      ]
+     }
     ],
     [
      "3",
@@ -4101,7 +4109,8 @@
      1,
      "BKH - 3/8 NPT"
     ]
-   ]
+   ],
+   "note": "À respecter (page 2.3) : l'aspiration de la pompe toujours au port « B ». Pour forer vers le haut, basculer la poignée de la valve 3 voies UM-10B-TR#6 (réf. 31) pour changer le côté de l'aspiration sur la tête."
   },
   "P052": {
    "title": "Chuck Boyle H",
@@ -4775,7 +4784,10 @@
      "17",
      "CT125504NPBBW22",
      1,
-     "WEG MOTOR 125 HP (444/5TC, 1780 RPM, 575 V, 184 A)"
+     "WEG MOTOR 125 HP (444/5TC, 1780 RPM, 575 V, 184 A)",
+     {
+      "note": "Moteur neuf : l'arbre doit être coupé, à 6 1/8 po de la face de la bride du moteur au bout de l'arbre (page 3.3)."
+     }
     ],
     [
      "18",
@@ -4799,7 +4811,13 @@
      "21",
      "A11VO130",
      1,
-     "PUMP A11VO130DSF10LNSD62K04"
+     "PUMP A11VO130DSF10LNSD62K04",
+     {
+      "note": "Réglage écrit au schéma hydraulique (page 4.14) : la pompe AA11VO130 doit être réglée 500 psi plus haut que la soupape de décharge du distributeur SD25.",
+      "see": [
+       "P096"
+      ]
+     }
     ],
     [
      "22",
@@ -4921,7 +4939,8 @@
      1,
      "COUPLING FOR A10VO45 (K68)"
     ]
-   ]
+   ],
+   "note": "Moteur neuf (page 3.3) : l'arbre doit être coupé, à 6 1/8 po de la face de la bride du moteur au bout de l'arbre."
   },
   "P071": {
    "title": "Pump support & manifold",
@@ -5588,7 +5607,10 @@
      2,
      "PILOT OPERATED, BALANCED PISTON RELIEF VALVE",
      {
-      "note": "Repère 23 du schéma hydraulique."
+      "note": "Repère 23 du schéma hydraulique. Celui de la rotation (23A au schéma, page 4.14) : régler 500 psi au-dessus de la pression de forage.",
+      "see": [
+       "P096"
+      ]
      }
     ],
     [
@@ -5597,7 +5619,10 @@
      1,
      "VALVE (ROTATION, SCREW-UNSCREW, FAST FEED)",
      {
-      "note": "Repère 12 du schéma hydraulique."
+      "note": "Repère 12 du schéma hydraulique. Réglage écrit au schéma hydraulique (page 4.14) : la pompe AA11VO130 doit être réglée 500 psi plus haut que la soupape de décharge du distributeur SD25.",
+      "see": [
+       "P096"
+      ]
      }
     ],
     [
@@ -5716,7 +5741,8 @@
       "no3d": true
      }
     ]
-   ]
+   ],
+   "note": "Important (page 4.3) : pour remplacer une cartouche, dire à Usinage Marcotte si on veut la cartouche seule ou l'ensemble complet avec le bloc."
   },
   "P080": {
    "title": "Hydraulic components details",
@@ -6225,36 +6251,1008 @@
    ],
    "parts": [
     [
+     "0000",
+     "YZ4023870",
+     1,
+     "TAG GROUP — WARNING TAG GROUP",
+     {
+      "see": [
+       "P054"
+      ]
+     }
+    ],
+    [
+     "0000-1",
+     "4028947",
+     1,
+     "TAG, WARNING",
+     {
+      "see": [
+       "P054"
+      ]
+     }
+    ],
+    [
+     "0000-3",
+     "YZ4023869",
+     1,
+     "TAG WARNING",
+     {
+      "see": [
+       "P054"
+      ]
+     }
+    ],
+    [
      "1",
      "YZ4023882",
      1,
-     "ASM CASE & GEAR — TRANS 4 SPD W/4023381 FLG"
+     "ASM CASE & GEAR — TRANS 4 SPD W/4023381 FLG",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-1",
+     "4HMD143",
+     1,
+     "ASM CASE (SERVICE W/YZ4023918)",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-1-1",
+     "4023301B",
+     1,
+     "HSG TRANS (TRANSMISSION HOUSING)",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-1-2",
+     "F202002",
+     1,
+     "MAG PLUG-REC HEAD (MAGNETIC PLUG)",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-1-3",
+     "F190036",
+     1,
+     "PLUG, 3/8 PIPE",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-1-4",
+     "F22010A",
+     2,
+     "PLUG, EXPANSION",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-2",
+     "F40207R",
+     1,
+     "BEARING",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-3",
+     "4023543",
+     1,
+     "CNTR.-SHF. 14T (COUNTERSHAFT)",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-4",
+     "F41211R",
+     1,
+     "BEARING",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-5",
+     "4023314",
+     1,
+     "GEAR CNTRSHF (COUNTERSHAFT GEAR)",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-6",
+     "4023308",
+     1,
+     "GEAR CNTRSHF 3RD (COUNTERSHAFT GEAR)",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-7",
+     "F39010162",
+     1,
+     "SNAP RING",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-8",
+     "4023307",
+     1,
+     "GEAR, CNTR SHF DR (COUNTERSHAFT GEAR)",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-9",
+     "YZ4023878",
+     1,
+     "SHAFT, MAIN",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-10",
+     "YZ4023879",
+     1,
+     "GEAR, MAIN SHAFT",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-11",
+     "YZ4023880",
+     1,
+     "GEAR, MAIN SHAFT",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-12",
+     "F56720",
+     39,
+     "ROLLER",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-13",
+     "4023355",
+     1,
+     "GR OUT (OUTPUT GEAR)",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-14",
+     "4023834",
+     1,
+     "WA LOW GR (LOW GEAR WASHER, REPL 4023356)",
+     {
+      "note": "Remplace 4023356.",
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-15",
+     "F40308R",
+     1,
+     "BEARING",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-16",
+     "4023371",
+     1,
+     "CVR REAR (REAR COVER)",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-17",
+     "F65024",
+     1,
+     "OIL SEAL",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-18",
+     "4023372",
+     1,
+     "GSKT REAR CVR (REAR COVER GASKET)",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-19",
+     "F18003",
+     6,
+     "WASHER",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-20",
+     "19H218",
+     6,
+     "SCREW, JDS 19 HEX HD CAP",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-21",
+     "4023381",
+     1,
+     "FLG BRK 1350/1410 (FLANGE)",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-22",
+     "4023488",
+     1,
+     "GASKET FLG (FLANGE GASKET)",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-23",
+     "4000326",
+     1,
+     "FLAT WASHER",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-24",
+     "F37020118",
+     1,
+     "O RING ARP118",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-25",
+     "F7532014",
+     1,
+     "NUT",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-26",
+     "F2600724",
+     1,
+     "PIN, COTTER",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
+    ],
+    [
+     "1-28",
+     "4023481",
+     1,
+     "GSKT (GASKET)",
+     {
+      "see": [
+       "P054",
+       "P057"
+      ]
+     }
     ],
     [
      "2",
      "4023824",
      1,
-     "SHIFT CAP ASM"
+     "SHIFT CAP ASM (REPL 4023402A & 4023402B)",
+     {
+      "note": "Remplace 4023402A et 4023402B.",
+      "see": [
+       "P054",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-1",
+     "4023406",
+     1,
+     "CAP",
+     {
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-2",
+     "F65022",
+     1,
+     "OIL SEAL",
+     {
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-3",
+     "4023456",
+     1,
+     "LVR., INSIDE (LEVER)",
+     {
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-4",
+     "4023461",
+     2,
+     "PIN LVR (LEVER PIN)",
+     {
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-5",
+     "F2518716",
+     2,
+     "PIN, ROLL (SERVICE SUBSTITUTE: 34H282)",
+     {
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-6",
+     "4023463",
+     1,
+     "ASM SHF LVR (LEVER ASSEMBLY)",
+     {
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-7",
+     "YZ4023875",
+     1,
+     "PIN, CLEVIS",
+     {
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-7-1",
+     "F2400345",
+     1,
+     "PIN, CLEVIS (REPLACED BY YZ4023875)",
+     {
+      "note": "Remplacé par YZ4023875 (réf. 2-7).",
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-8",
+     "4023424",
+     2,
+     "ASM FORK",
+     {
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-8-1",
+     "4023434",
+     1,
+     "FORK SHFTER (SERVICE SUBSTITUTE: 4023424)",
+     {
+      "note": "Se remplace avec l'ensemble 4023424 (réf. 2-8).",
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-8-2",
+     "4023441",
+     1,
+     "PLATE FORK",
+     {
+      "note": "Se remplace avec l'ensemble (« Service at assembly »).",
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-8-4",
+     "4023575",
+     1,
+     "PLT INHIBITOR 4SPD (PLATE, SERVICE SUBSTITUTE: 4023424)",
+     {
+      "note": "Se remplace avec l'ensemble 4023424 (réf. 2-8).",
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-9",
+     "YZ4023877",
+     2,
+     "SPR, SHIFT DETENT (SPRING)",
+     {
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-10",
+     "F7400012D",
+     2,
+     "BALL, STEEL",
+     {
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-11",
+     "4023413",
+     1,
+     "RAIL SHIFT 4 SPD",
+     {
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-12",
+     "4023451",
+     1,
+     "PIN, INHIBITOR",
+     {
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-13",
+     "F3901337",
+     2,
+     "SNAP RING (SERVICE SUBSTITUTE: H80661)",
+     {
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-14",
+     "F2525022",
+     2,
+     "PIN, ROLL (SERVICE SUBSTITUTE: 34H315)",
+     {
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-15",
+     "F22010A",
+     3,
+     "PLUG, EXPANSION",
+     {
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-16",
+     "YZ4023886",
+     1,
+     "ASM LEVER",
+     {
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-16-2",
+     "40234722",
+     1,
+     "BASE",
+     {
+      "note": "Soudée, se remplace avec l'ensemble (« Service at assemble (weldment) »).",
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-16-3",
+     "4023637",
+     1,
+     "PLATE GUIDE",
+     {
+      "note": "Soudée, se remplace avec l'ensemble (« Service at assembly (weldment) »).",
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-16-4",
+     "F83000",
+     1,
+     "KNOB",
+     {
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-17",
+     "F260058",
+     1,
+     "PIN, COTTER (SERVICE SUBSTITUTE: 11M7079)",
+     {
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-18",
+     "F1003540",
+     1,
+     "CAPSCREW",
+     {
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-19",
+     "F827616FA",
+     1,
+     "TOP LOCK NUT",
+     {
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-20",
+     "F321004",
+     1,
+     "BUSHING, REDUCER",
+     {
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-21",
+     "F68203",
+     1,
+     "BREATHER, 7/16 PSI",
+     {
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-22",
+     "19H218",
+     4,
+     "SCREW, JDS 19 HEX HD CAP",
+     {
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
+    ],
+    [
+     "2-23",
+     "F16202",
+     4,
+     "LOCKWASHER (SERVICE SUBSTITUTE: 12H304)",
+     {
+      "see": [
+       "P055",
+       "P058"
+      ]
+     }
     ],
     [
      "3",
      "4023208",
      1,
-     "ADAPTER GROUP (HYD MOTOR SAE D)"
+     "ADAPTER GROUP (HYD MOTOR SAE D, SERV W/YZ4023928)",
+     {
+      "see": [
+       "P055",
+       "P059"
+      ]
+     }
+    ],
+    [
+     "3-0",
+     "4023743",
+     1,
+     "DRAWING, INSTL.",
+     {
+      "see": [
+       "P055",
+       "P059"
+      ]
+     }
+    ],
+    [
+     "3-1",
+     "4HPD7105",
+     1,
+     "ADAP HYD MOTOR (HYDRAULIC MOTOR ADAPTER)",
+     {
+      "see": [
+       "P055",
+       "P059"
+      ]
+     }
+    ],
+    [
+     "3-2",
+     "4023709",
+     1,
+     "GEARSHAFT INP 21T (INPUT)",
+     {
+      "see": [
+       "P056",
+       "P059"
+      ]
+     }
+    ],
+    [
+     "3-3",
+     "F41210RH",
+     1,
+     "BEARING",
+     {
+      "see": [
+       "P056",
+       "P059"
+      ]
+     }
+    ],
+    [
+     "3-4",
+     "F39010196",
+     1,
+     "SNAP RING (SERVICE SUBSTITUTE: N71922)",
+     {
+      "see": [
+       "P056",
+       "P059"
+      ]
+     }
+    ],
+    [
+     "3-5",
+     "F5102220",
+     1,
+     "BEARING",
+     {
+      "see": [
+       "P056",
+       "P059"
+      ]
+     }
+    ],
+    [
+     "3-7",
+     "F1006024",
+     5,
+     "CAPSCREW (SERVICE SUBSTITUTE: 19H2355)",
+     {
+      "see": [
+       "P056",
+       "P059"
+      ]
+     }
+    ],
+    [
+     "3-8",
+     "F16205",
+     5,
+     "LOCKWASHER",
+     {
+      "see": [
+       "P056",
+       "P059"
+      ]
+     }
+    ],
+    [
+     "3-9",
+     "4HPD7107",
+     1,
+     "GASKET, FRONT SAE \"D\"",
+     {
+      "see": [
+       "P056",
+       "P059"
+      ]
+     }
+    ],
+    [
+     "3-10",
+     "40281007",
+     1,
+     "PLATE, I.D. GROUP",
+     {
+      "see": [
+       "P056",
+       "P059"
+      ]
+     }
+    ],
+    [
+     "3-10-1",
+     "YZ250375",
+     1,
+     "PLATE IDENTIFICATION (REPLACES YZ250086)",
+     {
+      "note": "Remplace YZ250086.",
+      "see": [
+       "P056",
+       "P059"
+      ]
+     }
+    ],
+    [
+     "3-10-2",
+     "F310063",
+     2,
+     "SCREW, DRIVE",
+     {
+      "see": [
+       "P056",
+       "P059"
+      ]
+     }
     ],
     [
      "4",
      "4HMD147",
      1,
-     "ASM COUPLING 13T 8/16P SPLINE"
+     "ASM COUPLING 13T 8/16P SPLINE",
+     {
+      "see": [
+       "P056",
+       "P060"
+      ]
+     }
+    ],
+    [
+     "4-1",
+     "4017097",
+     1,
+     "SLEEVE, ADAPTER",
+     {
+      "see": [
+       "P056",
+       "P060"
+      ]
+     }
+    ],
+    [
+     "4-2",
+     "F39000150",
+     1,
+     "SNAP RING",
+     {
+      "see": [
+       "P056",
+       "P060"
+      ]
+     }
     ],
     [
      "201",
      "F23309",
      1,
-     "PLUG, SHIPPING SAE 'D', 6\" DIA PLASTIC COVER"
+     "PLUG, SHIPPING SAE 'D', 6\" DIA PLASTIC COVER",
+     {
+      "see": [
+       "P056"
+      ]
+     }
     ]
-   ]
+   ],
+   "note": "Liste des pages P054 à P056 ; éclatés aux pages P057 à P060, un par groupe. « SERVICE SUBSTITUTE » : le numéro de remplacement que donne le manuel. Le repère 3-6, dessiné à la page P059, n'a pas de ligne dans la liste."
   },
   {
    "id": "P074",
@@ -6595,7 +7593,8 @@
     "qty",
     "desc"
    ],
-   "parts": []
+   "parts": [],
+   "note": "Réglage écrit au schéma hydraulique (page 4.14) : la pompe AA11VO130 doit être réglée 500 psi plus haut que la soupape de décharge du distributeur SD25."
   }
  ],
  "unite": {
