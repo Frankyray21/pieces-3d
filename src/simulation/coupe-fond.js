@@ -124,6 +124,7 @@ vec2 dHdxy_fwd`));
   // concentriques ; visible quand les tiges montent et qu'on tourne la vue.
   const groupe = new THREE.Group();
   const fondSaignee = creerFondSaignee();
+  fondSaignee.userData.pasVise = true; // (vu de dos, il ne se dessine pas : dans la bit vue de face, il cachait la moitié droite aux noms)
   groupe.add(fondSaignee);
 
   // ----- dépôt de boue de roc (option DEPOT_BOUE) : couche mince couchée sur la paroi, du côté bas (y < 0 : le trou

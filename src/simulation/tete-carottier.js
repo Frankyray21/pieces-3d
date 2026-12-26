@@ -878,7 +878,7 @@ export function* construireTete({ serie = 'BQ', basse = false } = {}) {
       if (ferme > 0.02) {
         allume('soupapes', 'boitier', 'carotte', 'bouchon');
         if (passe > 0.972) contacts.push(['carotte', 'pousse', -1, 0]);
-        if (passe >= COUPS.ferme) contacts.push(['soupapes', passe < 0.9932 ? 'ferment !' : 'fermées', 0, 1, passe < 0.9932 ? 'choc' : '']);
+        if (passe >= COUPS.ferme) contacts.push(['soupapes', passe < 0.9932 ? 'ferment !' : 'fermées', 0, 1, passe < 0.9932 ? 'choc' : '']); else if (ferme > 0.08) contacts.push(['soupapes', 's\'élargissent', 0, 1]); // (le mot de la phrase ; la pile monte aussi, de quelques millimètres)
         texte = 'Tube plein : le core (carotte) pousse l\'inner tube cap (bouchon) et l\'inner tube (tube intérieur) vers le haut. Le spindle bearing housing (boîtier des roulements) remonte et écrase les shut-off valves (soupapes d\'arrêt) contre la collerette du spindle (broche) : elles s\'élargissent et ferment presque tout le passage de l\'eau. La pression monte : signal d\'arrêter la run (passe) et de changer le tube. Même signal en cas de core block (carotte coincée).';
         centre = (vBas + vHaut) / 2 - 0.02 * K_D; largeur = 0.22; plan = 'plein';
         // vue « Transparence » : on voit la carotte pousser le bouchon à travers le tube intérieur (vidéo Fordia, 1:03)

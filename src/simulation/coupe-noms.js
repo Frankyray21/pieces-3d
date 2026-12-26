@@ -20,7 +20,7 @@ const ICONES = {
 // marges (px du calque ; valeurs non validées, à l'œil) : bord du cadre, entre deux noms (à la pose, puis tolérées avant de
 // changer de place), trait le plus court
 const MARGE = 6, ENTRE = 7, TOLERE = 1.5, TRAIT_MIN = 14;
-const PARTS = [0.5, 0.1, 0.9, 0.3, 0.7]; // place du trait dans la largeur du nom
+const PARTS = [0.5, 0.1, 0.9, 0.3, 0.7], PARTS_BOUTS = [...PARTS, 0, 1]; // place du trait dans la largeur du nom (bouts : noms autour d'un rond, le trait peut tomber tout au bout)
 const borne = (v, a, b) => Math.max(a, Math.min(b, v));
 /** Ancre d'un nom selon le côté où il se pose : le bord du haut de la pièce ou, pour un nom dessous, son bord du bas s'il est
  *  donné (sinon le trait traverserait toute la pièce). */
@@ -117,6 +117,7 @@ const COURTS = [
   [/locking coupling/i, 'raccord'], [/lifting dogs/i, 'cliquets'], [/shut-off valves/i, 'valves|soupapes'], [/spring/i, '(?<=(?:un|le|ce|son) )ressort'], [/landing ring/i, 'bague(?! indicatrice)'],
   [/indicator bushing/i, 'bushing|bague indicatrice'], [/latch retracting case/i, 'douille'], [/landing shoulder/i, 'épaulement'], [/^head|top of head/i, 'head|tête'], [/thrust bearings/i, 'roulements'],
   [/inner tube(?! cap)/i, '(?<!(?:outer|split|triple) )tube(?! (?:extérieur|fendu))'], [/^rods/i, 'tiges|rods'],
+  [/impregnated matrix/i, 'matrice|diamants'], [/^kerf/i, 'anneau'],
 ];
 const TERME = (t) => new RegExp(`(?<![\\p{L}-])${t}(?![\\p{L}-])${SUITES[t.replace(/s\?$/, '')] ? `(?! (?:${SUITES[t.replace(/s\?$/, '')]}))` : ''}`, 'iu');
 /** « Rods and outer tube (tiges et tube extérieur) » → les mots à chercher dans la phrase : rods, outer tube, tiges, tube extérieur. */
@@ -253,7 +254,7 @@ export function creerNoms(calque) {
     for (let k = 0; k < pts.length && k < 6; k++) for (const cote of [1, -1]) {
       const a = ancre(pts[k], cote);
       if (traverse(n, a, cote)) continue;
-      for (const f of PARTS) {
+      for (const f of n.it.bouts ? PARTS_BOUTS : PARTS) {
         const x0 = borne(a.x - borne(f * n.w, 10, n.w - 10), MARGE, L - n.w - MARGE), x1 = x0 + n.w;
         if (a.x < x0 + 8 || a.x > x1 - 8) continue;
         const y = cote > 0 ? bord(x0, x1, a, 1) - ecart - n.h : bord(x0, x1, a, -1) + ecart;
@@ -270,7 +271,7 @@ export function creerNoms(calque) {
             + cv * (9 + (9 * (cote > 0 ? y0 : H - b.y1)) / H) + 1.1 * gene(x0, x1, b.y0, b.y1, cote);
           if (n.vu) c += Math.min(5, (Math.abs(b.x0 - n.x) + Math.abs(b.y0 - n.y)) * 0.02) + (n.place.cote !== cote ? COTE : 0);
           if (mieux && c >= mieux.c) continue;
-          if (!tient(b, a, cote, poses, zones, ENTRE, TRAIT_MIN, n.it.genre === 'choc' ? 2 : false)) continue;
+          if (!tient(b, a, cote, poses, zones, ENTRE, TRAIT_MIN, n.it.genre === 'choc' ? 2 : !!n.it.vise)) continue;
           if (n.it.genre !== 'choc') { const t = trait(a, b, cote); for (const z of zones) if ((z.trait === 2 && touche(t, z, 0)) || (z.peut && touche(b, z, 0))) c += CROISE; if (mieux && c >= mieux.c) continue; }
           mieux = { n, a, b, c, t: trait(a, b, cote), place: { f: (a.x - x0) / n.w, cote, e: cv > 0.03 ? null : cote > 0 ? bord(x0, x1, a, 1) - b.y1 : y0 - bord(x0, x1, a, -1), y: y0, m: a.m } };
         }
@@ -385,7 +386,7 @@ export function creerNoms(calque) {
     return null;
   }
 
-  function poser(items, { l, h, zones = [], max = 6, bords: b = null, ecart: e = 9, dt = 0.016, vite: v = false, sujet, reste: finDans = 1e9, phrase = '', voir = null, file = false, cadence = NEUF } = {}) {
+  function poser(items, { l, h, zones = [], max = 6, bords: b = null, ecart: e = 9, dt = 0.016, vite: v = false, sujet, reste: finDans = 1e9, phrase = '', voir = null, file = false, cadence = NEUF, vise = null } = {}) {
     horloge += dt; ecart = e; vite = v; image++; rayons = 0;
     const garde = !vite && sujet === sujetVu;
     if (sujet !== sujetVu) { sujetVu = sujet; tNeuf = -9; for (const n of noms.values()) n.parti = -9; }
@@ -407,6 +408,7 @@ export function creerNoms(calque) {
       const r = rangs.get(it.nom);
       if (it.etape) it.prio = -2; else if (r >= 0) it.prio = -1 + 0.001 * Math.min(r, 400) + 0.01 * Math.min(it.prio || 0, 20); // (etape : la pièce de l'étape, toujours la première)
     }
+    if (vise) for (const it of items) if (it.genre !== 'choc' && deuxLangues(it.nom)[0] === vise) { it.vise = true; it.prio = -5; } // (nom cliqué, vu de près : sa pièce garde son nom, même si son trait croise une flèche)
     items.sort((p, q) => (p.prio || 0) - (q.prio || 0)); // (les pièces de la phrase d'abord, dans l'ordre où elle les dit)
     let neuf = vite ? -1 : 0; // noms neufs à cette image : un seul en marche
     for (const it of items) {

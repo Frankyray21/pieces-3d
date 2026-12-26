@@ -2,7 +2,7 @@
 // tout de suite, et une bulle dit l'étape. Un repère clair marque chaque coup (« clac ! », « casse ! ») ; tout près de lui,
 // la barre s'y accroche, un peu avant le ralenti. La séquence attend pendant qu'on glisse, puis reprend comme elle était.
 import './coupe-avance.css';
-import { AVANT_COUP } from './coupe-commandes.js';
+import { AVANT_COUP } from './coupe-coups.js';
 
 const AIMANT = 7; // px : on s'accroche au coup d'aussi près (valeur à l'œil)
 
@@ -58,5 +58,6 @@ export function creerAvance(el, { etapes, aller, tenir }) {
   };
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, finir);
   el.addEventListener('pointerleave', () => { if (doigt === null) dire(null); });
-  return { placer };
+  /** Lâche la barre tenue (aide ou Réglages ouverts au clavier : le film reprenait dessous). */
+  return { placer, lacher() { if (doigt !== null) finir({ pointerId: doigt }); } };
 }
