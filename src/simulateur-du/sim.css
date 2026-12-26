@@ -302,7 +302,12 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
 .ce-ecran.grand .er-box, .ce-ecran.grand .er-horn { font-size: 1.8cqw; }
 .ce-ecran.grand .er-note { font-size: 1.75cqw; }
 .ce-ecran.grand .er-pwd p, .ce-ecran.grand .er-pwd span { font-size: 1.6cqw; }
-.ce-ecran.grand .er-ticker { font-size: 1.5cqw; }
+.ce-ecran.grand .er-ticker { font-size: 1.45cqw; }
+/* texte des alarmes : au ras du bas de l'écran, sous la liste et sous les noms des axes ; il passait sur « Pulldown
+   Decrease » et « Feed Reverse », et deux alarmes ne tenaient pas en anglais */
+.ce-ecran .er-ticker { left: 9%; right: 9%; bottom: 0; line-height: 1.2; }
+.ce-ecran .er-list { bottom: 3.6%; }
+.ce-ecran [data-mode='drill'] .er-l-down { bottom: -4.5%; }
 .ce-ecran.grand .er-carrier { font-size: 1.3cqw; }
 .ce-ecran.grand .er-vmm { font-size: 1.05cqw; }
 .ce-ecran.grand .er-date, .ce-ecran.grand .er-fields { font-size: 1.5cqw; }
@@ -437,8 +442,10 @@ body.eris-entre.eris-grand .ce-msg {
   #mission.plie :is(#m-cours, #m-desc, #m-fautes, .insp-liste), #mission.plie #m-etapes li:not(.cours) { display: none !important; }
   #mission.plie .m-pied { margin: 4px 0 0; }
   #mission.plie .m-pied .btn { padding-inline: 6px; }
-  #mission:is(.action, .tenue) .m-pied { display: none; } /* question de la cause : les trois réponses sans défiler ; manette tenue : la machine */
+  /* question : les réponses sans défiler, et ces boutons s'il reste de la place (pied-bas : mise-en-page.js) ; manette tenue : la machine */
+  #mission.action:not(.pied-bas) .m-pied, #mission.tenue .m-pied { display: none; }
   #mission.plie #m-etapes { display: grid; padding-left: 20px; line-height: 1.32; }
+  #mission.plie.tenue #m-etapes { font-size: 12.5px; line-height: 1.2; } /* étape de cinq lignes : la moitié de la vue reste libre */
   #mission.plie #m-extra { display: block; order: 0; }
   #mission.plie #m-extra.tete { display: flex; margin: 6px 0 2px; }
   #mission.plie #m-extra > .note, #mission.plie #m-extra > .ok-txt { margin: 4px 0 0; }

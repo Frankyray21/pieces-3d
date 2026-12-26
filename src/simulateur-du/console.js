@@ -364,8 +364,12 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
       d.style.maxWidth = `${milieu?.L && side === 'L' ? milieu.L : Math.max(cote, cote + C.right - P.right - 2)}px`;
       for (const sp of [g, d]) reduire(sp, (n) => n.scrollWidth > n.clientWidth + 1 || n.offsetHeight > P.height * 0.42);
       for (const sp of pad.querySelectorAll('.ce-u, .ce-d')) {
+        // nom que la bulle a rangé sur deux lignes (guide.js, rangerNoms) : mesuré d'un trait, comme il s'écrira sans elle
+        const { whiteSpace, width } = sp.style;
+        sp.style.whiteSpace = sp.style.width = '';
         sp.style.maxWidth = `${C.width - 4}px`;
         reduire(sp, (n) => n.scrollWidth > n.clientWidth + 1);
+        Object.assign(sp.style, { whiteSpace, width });
       }
     }
   }

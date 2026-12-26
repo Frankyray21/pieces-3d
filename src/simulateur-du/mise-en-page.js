@@ -93,8 +93,9 @@ export function creerMiseEnPage() {
   // tant que l'étape leur laisse la place ; sinon (petit téléphone, longue étape), ils restent sous elle.
   function placerPied() {
     const p = $('#mission .m-pied');
-    // la place choisie est gardée quand ils sont cachés (manette tenue, question de la cause) et entre les deux touchers
-    if (!TELEPHONE.matches || !panneau.classList.contains('plie') || !p?.offsetHeight || p.querySelector('[data-confirmer]')) return;
+    // la place choisie est gardée quand ils sont cachés (manette tenue) et entre les deux touchers ; sous une question, ils
+    // ne se montrent que s'ils tiennent là
+    if (!TELEPHONE.matches || !panneau.classList.contains('plie') || !(p?.offsetHeight || panneau.classList.contains('action')) || p.querySelector('[data-confirmer]')) return;
     panneau.classList.add('pied-bas');
     panneau.classList.toggle('pied-bas', getComputedStyle(p).position === 'fixed' && panneau.getBoundingClientRect().bottom + 6 <= p.getBoundingClientRect().top);
   }

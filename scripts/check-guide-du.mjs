@@ -496,6 +496,8 @@ cas.push(
 // ---------------------------------------------------------------- la foreuse prend feu (p. 51 à 55, 76) : feu.js
 /** L'apprenant ne fait plus rien tant que quand(B). */
 const tarder = (debut, quand) => { let n = 0; return (B) => { if (!n && !debut(B)) return false; n = 1; return quand(B) ? 'main' : true; }; };
+/** Arrêt d'urgence relâché, gardé ainsi une demi-seconde (l'opérateur du banc le remettrait au même pas). */
+const relacher = (quand) => { let n = 0; return (B) => { if (!n && !quand(B)) return false; B.eris.estop(false); return ++n > 0.5 / DT ? true : 'main'; }; };
 /** Réponse id au panneau, à l'étape k : elle doit donner le message attendu. */
 const repond = (k, id, attendu) => faire(a(k), (B) => { const r = repondreFeu(B.ctx, B.partie, id); if (r !== attendu) throw new Error(`« ${id} » : ${r}, ${attendu} attendu`); });
 const enFeu = (sec) => (B) => B.ctx.feu.parti && B.ctx.feu.age > sec;
@@ -518,8 +520,8 @@ cas.push(
   { nom: 'sortie choisie le long de la foreuse', id: 'feu', faute: 'sans-issue', echec: true, incident: repond(5, 'foreuse', 'sans-issue') },
   { nom: 'nouveau foyer laissé brûler', id: 'feu', faute: 'reprise-tard', incident: tarder((B) => B.ctx.feu.foyer, (B) => B.ctx.feu.ageFoyer < LIMITES.reprise + 1) },
   { nom: 'extincteur jamais pris : le feu reprend quand même', id: 'feu', faute: 'reprise-tard', incident: tarder(a(6), (B) => !B.ctx.feu.foyer || B.ctx.feu.ageFoyer < LIMITES.reprise + 1) },
-  // arrêt d'urgence relâché après le feu : la bulle le fait enfoncer de nouveau, à toutes les étapes
-  ...[4, 7, 8].map((k) => ({ nom: `arrêt d’urgence relâché après le feu, étape ${k}`, id: 'feu', faute: 'relache', incident: faire(a(k), (B) => B.eris.estop(false)) })),
+  // arrêt d'urgence relâché après le feu, une demi-seconde : la bulle le fait enfoncer de nouveau, à toutes les étapes
+  ...[3, 4, 5, 6, 7, 8].map((k) => ({ nom: `arrêt d’urgence relâché après le feu, étape ${k}`, id: 'feu', faute: 'relache', incident: relacher(a(k)) })),
   // avant le feu : arrêt sans danger, console éteinte, forage arrêté ; le feu part une fois la foreuse remise en marche
   { nom: 'arrêt d’urgence avant le feu', id: 'feu', faute: 'estop', incident: estop((B) => B.partie.temps > 2 && !B.ctx.feu.parti) },
   { nom: 'console éteinte avant le feu', id: 'feu', propre: true, incident: faire((B) => B.partie.temps > 2, (B) => B.eris.power()) },
