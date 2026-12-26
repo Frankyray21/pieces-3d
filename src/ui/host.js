@@ -175,7 +175,9 @@ export function createHost(app) {
       && !stage.classList.contains('proc-on'));
   };
   const poser = (on) => {
-    const stage = $('#stage'), largeur = stage.clientWidth, outils = tools.offsetHeight;
+    const stage = $('#stage'), largeur = stage.clientWidth, fiche = stage.classList.contains('fiche-open');
+    const pose = () => tools.offsetHeight + $('#titleblock').offsetHeight; // posé sur la scène, hors du panneau
+    const avant = pose();
     sp.hidden = !on;
     stage.classList.toggle('side-open', on);
     ranger();
@@ -183,13 +185,14 @@ export function createHost(app) {
     if (on) placePanel();
     // La scène garde sa taille (le panneau la recouvre) ; seule la mise en page des outils change. Sauf dans une fenêtre
     // basse, où elle prend puis rend la place des deux colonnes : la pièce choisie (à défaut, la machine) y est recadrée.
-    // Au téléphone, les outils qui reviennent couvriraient la pièce : recadrée aussi, sauf si la vue a été bougée depuis.
+    // Fiche fermée : les outils (téléphone) et le cartouche (scène étroite) qui reviennent couvriraient la pièce ; elle est
+    // recadrée aussi, sauf si la vue a été bougée depuis.
     const v = app.is3d() ? app.viewer() : null;
     if (!v) return;
     if (stage.clientWidth !== largeur) {
       v.resize();
       if (v.selectedObjs.length) v.focusObjects(v.selectedObjs); else v.frame();
-    } else if (tools.offsetHeight > outils && v.selectedObjs.length && v.cadree) v.focusObjects(v.selectedObjs);
+    } else if (fiche && !stage.classList.contains('fiche-open') && pose() > avant && v.selectedObjs.length && v.cadree) v.focusObjects(v.selectedObjs);
   };
   const setOpen = (on) => {
     poser(on);

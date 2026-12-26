@@ -141,6 +141,8 @@ const LEX = {
   barbotin: ['sprocket'], galet: ['roller'], vilebrequin: ['crankshaft'], bielle: ['connecting+rod'], culasse: ['cylinder+head'], came: ['cam'], palette: ['vane', 'paddle'],
   chauffage: ['heater'], chauffant: ['heater'], mousse: ['foam'], insonorisant: ['acoustical'], isolant: ['acoustical'], disque: ['disc'], plaquette: ['pad'],
   lavage: ['wash'], reparation: ['repair', 'service+kit'], rechange: ['spare', 'replacement'], avertissement: ['warning', 'danger'], fixation: ['mount', 'mounting'],
+  direction: ['steer', 'steering'], echangeur: ['exchanger', 'cooler'], differentiel: ['differential'], injecteur: ['injector', 'injection'],
+  priseelectrique: ['prise electrique', 'receptacle', 'connector+socket'],
   // Pièces qu'aucune liste ne porte : la réponse est « rien trouvé », pas une voisine (« miroir » n'est pas une faute de
   // frappe pour « tiroir », ni « essuie-glace » un racleur de tige).
   miroir: ['mirror'], retroviseur: ['mirror'], essuieglace: ['windshield+wiper'],
@@ -155,7 +157,7 @@ const ECRITURES = [
   // « filtre à diesel », « pompe à diesel » : le carburant ; « moteur diesel » reste tel quel.
   [/\b(filtres?|pompes?|reservoirs?|boyaux?|tuyaux?|conduites?|bouchons?|jauges?|separateurs?)\s+(?:(?:a|au|de|du|d)\s+)?diesel\b/g, '$1 carburant'],
   [/\bgarde[\s-]?boues?\b/g, 'gardeboue'], [/\bpare[\s-]?chocs?\b/g, 'parechocs'], [/\bpasse[\s-]?cloisons?\b/g, 'passecloison'], [/\bpasse[\s-]?fils?\b/g, 'passefil'],
-  [/\bmises?\s+a\s+la\s+terre\b/g, 'terre'], [/\bessuies?[\s-]?glaces?\b/g, 'essuieglace'],
+  [/\bmises?\s+a\s+la\s+terre\b/g, 'terre'], [/\bessuies?[\s-]?glaces?\b/g, 'essuieglace'], [/\bprises?\s+(?:electriques?|de\s+courant)\b/g, 'priseelectrique'],
 ];
 const STOP = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'l', 'd', 'a', 'au', 'aux', 'et', 'en', 'pour', 'sur', 'un', 'une', 'avec', 'page', 'pages', 'p']);
 /** Numéro de page du manuel tel qu'il est imprimé (« 2.4 », « 1.04 », « 4.4.2 »). */
