@@ -1448,7 +1448,7 @@ tools/ocr_pages.py, tools/ocr_bulles.py     OCR des planches (texte, bulles de r
 tools/atelier_review.py                     planches de relecture des textes lus
 tools/build_atelier.py                      bulles, donnees, entretien, consignes, schemas et systemes (.json)
 tools/atelier/ocr/<id>.jsonl.gz             résultats de l'OCR
-tools/atelier/<id>.json                     relecture : texte exact, traduction, cadre, couples, valeurs ; « entretien » : ce qu'une autre fiche dit d'un point
+tools/atelier/<id>.json                     relecture : texte exact, traduction, cadre, couples, valeurs ; « entretien » : ce qu'une autre fiche dit d'un point ; « ajouts » : note que l'OCR n'a pas vue
 tools/atelier/bulles_relues.json            relecture des bulles des dessins, là où l'OCR a pris un chiffre pour un autre
 ```
 
@@ -1552,7 +1552,11 @@ effet sur le rendu du site.
    un chiffre pour un autre dans une bulle (« 6 » pour « 8 », « 4 » pour « 24 ») et
    la bulle cliquée ouvre alors une autre pièce : relire les bulles sur l'image et
    noter les corrections dans `tools/atelier/bulles_relues.json`
-   (`node scripts/check-fiches.mjs` vérifie qu'elles sont respectées).
+   (`node scripts/check-fiches.mjs` vérifie qu'elles sont respectées). Aucune
+   phrase imprimée ne doit se perdre (la limite de levage sous terre des
+   overshots Epiroc l'a été) : `python3 tools/build_atelier.py --controle` dit
+   celles qui ne sont ni traduites, ni écartées (`drop`) ; une note que l'OCR
+   n'a pas vue s'écrit dans la section `ajouts` de `tools/atelier/<id>.json`.
 
 Un catalogue d'outils (Epiroc) suit le même schéma : `tools/extract_epiroc.py
 catalogue.pdf > data.json` lit les tableaux (cases fusionnées recopiées,

@@ -2,6 +2,7 @@
 // une fiche doit être vrai et suivre le manuel. Chaque ligne cite la page du manuel qui fait foi.
 //
 // Usage : node scripts/check-fiches.mjs
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { etapes } from '../src/ui/features/_etapes.js';
@@ -150,6 +151,24 @@ for (const eq of avec('donnees')) {
   const texte = (eq, page) => etapes(liste.find((c) => c.eq === eq && c.sheet === page).fr);
   verifie(!perdus.length && texte('lp12-4845', 'P115') === null && texte('du311', 'P140').etapes[1].endsWith('18, 25 et 26.'),
     `${liste.length} consignes : aucun chiffre perdu par la mise en étapes (LP12 P115, tolérance entière ; DU311-TVK P140, repère 26)${perdus.map((c) => ` ; ${c.eq} ${c.id}`).join('')}`);
+}
+
+// ---------------------------------------------------------------- avertissements imprimés dans les planches : aucun ne se perd en route
+{
+  // Le tri des textes lus gardait les blocs qui portaient un mot d'une liste : la limite de levage sous terre des overshots n'en avait aucun.
+  const { status, stdout } = spawnSync('python3', ['tools/build_atelier.py', '--controle'], { cwd: join(import.meta.dirname, '..'), encoding: 'utf8' });
+  verifie(status === 0, `planches lues par l'OCR : chaque phrase est traduite ou écartée par la relecture (tools/atelier/<id>.json)${stdout.trim() && ` ; ${stdout.trim()}`}`);
+  const dit = (eq, page, ...mots) => lire(eq, 'consignes').consignes.some((c) => c.sheet === page && mots.every((m) => m.test(c.fr)));
+  const { assemblies: A, documents: D } = lire('epiroc-ith', 'data'), note = (id) => (A[id] || D.find((x) => x.id === id)).note || '';
+  const levage = tableaux('epiroc-ith').flatMap((t) => t.lignes);
+  for (const p of ['P080', 'P088']) {
+    verifie(dit('epiroc-ith', p, /450 kg/, /4:1/, /version de surface/) && /450 kg.*4:1/.test(note(p)) && levage.some((l) => l.p === p && l.m === '450 kg' && l.i === '992 lb' && /4:1/.test(l.l)),
+      `Epiroc ${p} : l'overshot souterrain lève 450 kg (4:1) ; la capacité gravée vaut pour la surface (consigne, fiche et données techniques)`);
+  }
+  verifie([lire('epiroc-ith', 'consignes').consignes.find((c) => c.sheet === 'P106')?.fr || '', note('P107')].every((t) => /ne pas mélanger des tiges (de forage )?de fabricants différents/i.test(t) && /graisse à filets/.test(t)),
+    'Epiroc, page 106 : ne pas mélanger les tiges de fabricants différents, graisse à filets (consigne et liste des tiges)');
+  const autres = [['epiroc-ith', 'P050', /3760017518/], ['epiroc-ith', 'P100', /câble a été épissé/], ['du311-std', 'P422', /support des boyaux du compresseur/], ['du311', 'P076', /orifices du vérin/]].filter((x) => !dit(...x)).map((x) => x.slice(0, 2).join(' '));
+  verifie(!autres.length, `autres avertissements des planches Epiroc et DU311 : lisibles en français${autres.map((x) => ` ; ${x}`).join('')}`);
 }
 
 // ---------------------------------------------------------------- couple des roues avant (LP12, page P183)
