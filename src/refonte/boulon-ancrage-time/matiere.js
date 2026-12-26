@@ -17,7 +17,7 @@ float bTrait( vec2 q, float l, float e, float px ) {
 // un peu plus vif à mi-longueur (photo). bas : second reflet, plus bas et plus mince (nez tourné).
 const filet = (coeur, larg, halo, bas = 0) => /* glsl */`{
   vec3 bA = normalize( vSurfM * vec3( 1.0, 0.0, 0.0 ) ), bD = hDir( 0.0, 1.0 ); float bX = ( vSurfP.x * 1000.0 - 800.0 ) / 560.0;
-  float bL = ${coeur.toFixed(3)} * ( 0.62 + 0.38 * exp( - bX * bX ) ) * hRampe( hN0, hV, bA, bD, ${larg.toFixed(3)}, 0.20 ) + ${halo.toFixed(3)} * hRampe( hN0, hV, bA, bD, 0.0, 0.55 ) + ${(halo * 0.3).toFixed(3)} * hRampe( hN0, hV, bA, bD, 0.0, 1.25 );
+  float bL = ${coeur.toFixed(3)} * ( 0.4 + 0.6 * exp( - 1.7 * bX * bX ) ) * hRampe( hN0, hV, bA, bD, ${larg.toFixed(3)}, 0.20 ) + ${halo.toFixed(3)} * hRampe( hN0, hV, bA, bD, 0.0, 0.55 ) + ${(halo * 0.3).toFixed(3)} * hRampe( hN0, hV, bA, bD, 0.0, 1.25 );
   ${bas ? `bL += ${bas.toFixed(3)} * hRampe( hN0, hV, bA, hDir( 0.0, 0.25 ), 0.03, 0.22 );` : ''}
   reflectedLight.directSpecular += hLustre * vec3( 0.97, 0.98, 1.0 ) * bL;
   // Bouts dressés au tour : le reflet s'ouvre en éventail, en travers des sillons.
@@ -49,7 +49,7 @@ const etire = (r, marques) => /* glsl */`
   c = mix( c, mix( ${lin(0x100e0c)}, ${lin(0x211e1b)}, loin ), 0.94 * cr ); me *= 1.0 - 0.8 * cr; ru = mix( ru, 0.6, cr );
   diffuseColor.rgb = c; roughnessFactor = ru; metalnessFactor = me;
   hDirect = 0.25; hGain = 0.8 * ( 1.0 - 0.9 * cr ); hEclat = 1.2;
-  hLustre = ( 1.0 - 0.92 * terni ) * ( 1.0 + 0.35 * g1 + 0.35 * g2 ) * ( 1.0 - cr );`;
+  hLustre = ( 1.0 - 0.92 * terni ) * ( 1.0 + 0.6 * g1 + 0.5 * g2 ) * mix( 0.5, 1.12, smoothstep( 0.3, 0.62, 0.45 * nL.x + 0.55 * nM.x ) ) * ( 1.0 - cr );`; // reflet cassé par la calamine (photo)
 
 // Cinq marques en tout, deux ou trois par côté, toutes différentes (la photo en montre autant) ; x depuis le nez, y sur le tour.
 const MARQUES = /* glsl */`

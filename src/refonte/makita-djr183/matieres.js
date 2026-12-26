@@ -34,7 +34,7 @@ export const MAT = {
   // Tôle du patin : peinture satinée, partie par endroits sur le pli qui frotte le bois.
   tole: def('tole', { color: 0x1d1e21, metalness: 0.25, roughness: 0.36, specularIntensity: 1 }, { dessus: 0.14, creux: 0.6, usure: 0.13, rayures: 0.22, relief: 0.03, grains: 2.8, teinte: 0.12, rugosite: 0.5, fond: 0x66696c, metal: 1 }),
   // Lame : peinture satinée, un peu plus pâle que le carter (P01).
-  lame: def('lame', { color: 0x418f9d, metalness: 0.2, roughness: 0.4, specularIntensity: 0.9 }, { champ: DENTS, apres: SCIURE(0.3), dessus: 0.08, creux: 0.5, usure: 0.75, rayures: 0.55, relief: 0.012, grains: 3, teinte: 0.08, rugosite: 0.5, fond: 0x8c9093, metal: 1 }),
+  lame: def('lame', { color: 0x37808e, metalness: 0.05, roughness: 0.62, specularIntensity: 0.4 }, { champ: DENTS, apres: SCIURE(0.3), dessus: 0.08, creux: 0.5, usure: 0.75, rayures: 0.55, relief: 0.012, grains: 3, teinte: 0.08, rugosite: 0.5, fond: 0x8c9093, metal: 1 }),
   bleu: def('bleu', { color: 0x3a47b8, roughness: 0.42, specularIntensity: 0.7 }, { dessus: 0.14, creux: 0.6, usure: 0.12, rayures: 0.4, relief: 0.03, grains: 3.2, teinte: 0.08, rugosite: 0.5, fond: 0x7680cc }),
   creux: COMMUN.creux,
   encre: COMMUN.encre,

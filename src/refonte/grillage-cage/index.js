@@ -113,7 +113,7 @@ export function P01(api) {
   const collier = ([s, y, pente]) => {
     const v = ([u, z]) => [xp - u, 0, zp + z], P = tourPoteau(0.03).map(v), W = blanc();
     const tete = K.bloc(xp - uf - 0.2, xp - uf + 0.24, -0.24, 0.24, zp + c / 2 + 2 * R + 0.02, zp + c / 2 + 2 * R + 0.3, W, 0.05);
-    const queue = maille(K.balayage(K.conger([[xp - uf - 0.1, 0, zp + c / 2 + 2 * R + 0.17], [xp - uf - 0.7, 0, zp + c / 2 + 2 * R + 0.24], [xp - uf - 1.4, 0, zp + c / 2 + 2 * R + 0.02]], 0.5, 5), K.rectRond(0.05, 0.3, 0.02, 2), [0, 1, 0]), W, { angle: 0.7, sansContour: true });
+    const queue = maille(K.balayage(K.conger([[xp - uf - 0.1, 0, zp + c / 2 + 2 * R + 0.17], [xp - uf - 0.22, 0, zp + c / 2 + 2 * R + 0.19], [xp - uf - 0.36, 0, zp + c / 2 + 2 * R + 0.17]], 0.1, 3), K.rectRond(0.05, 0.3, 0.02, 2), [0, 1, 0]), W, { angle: 0.7, sansContour: true });
     const h = G(maille(K.balayage(P, K.rectRond(0.05, 0.34, 0.02, 2), [0, 1, 0], { ferme: true }), W, { angle: 0.7, sansContour: true }), tete, queue);
     // Tirée à la main : la bande n'est jamais tout à fait d'équerre.
     const M = new THREE.Matrix4().makeTranslation(xp * IN, y * IN, 0).multiply(new THREE.Matrix4().makeRotationZ((pente * Math.PI) / 180)).multiply(new THREE.Matrix4().makeTranslation(-xp * IN, 0, 0));

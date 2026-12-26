@@ -74,8 +74,8 @@ const tole = (nom, plus = {}) => grain(matiere(nom, { color: 0xe3e6e7, metalness
 const TOLE = tole('toleZinc');
 // Charnière et ses rivets : acier zingué ordinaire, plus gris et plus lisse que la tôle.
 const ACIER = tole('acierZingue', { color: 0xd6d8d8, metalness: 0.86, roughness: 0.3 });
-const NICKEL = patine(matiere('nickel', { color: 0xd3cfc4, metalness: 0.86, roughness: 0.24 }, 'chrome', { env: 2.25, rough: 0.06, tint: 0.01, fs: 40, tache: 0 }),
-  { arete: 0, eclats: 0, eraflures: 0.1, poussiere: 0.03, crasse: 0.16, f: 16, terre: 0x8f897c });
+const NICKEL = patine(matiere('nickel', { color: 0xe6e5e1, metalness: 0.8, roughness: 0.27 }, 'chrome', { env: 3, rough: 0.06, tint: 0.01, fs: 40, tache: 0 }),
+  { arete: 0, eclats: 0, eraflures: 0.1, poussiere: 0.03, crasse: 0.1, f: 16, terre: 0x96938b });
 const CREUX = matiere('nickelCreux', { color: 0x85837c, metalness: 0.9, roughness: 0.4 }, 'chrome', { env: 1.2 });
 const OMBRE = matiere('zincTerni', { color: 0x70767a, metalness: 0.45, roughness: 0.55 }, 'machined', { env: 0.9, tache: 0 }); // feuillure, derrière le joint
 

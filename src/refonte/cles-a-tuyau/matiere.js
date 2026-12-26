@@ -34,6 +34,7 @@ const email = /* glsl */`${DEBUT}
   float ln = hN( vec3( q.y / 46.0, q.z / 40.0, q.x / 60.0 ), 8u ).x, ex = mix( porte, ar * porte * 1.15, zone );
   float us = ex * ( 0.35 + 1.0 * ln ) + 0.22 * gB + 0.28 * gC + 0.18 * gD;
   float nu = smoothstep( 0.72, 0.84, us ), bd = smoothstep( 0.62, 0.72, us ) * ( 1.0 - nu );
+  float pale = mix( 1.0, fin * fin, zone ); nu *= pale; bd *= pale;   // arête plus fine que le pixel : usure pâlie d'autant, sinon des pointillés
   // Marque et grandeur : le dessus des lettres est frotté, presque partout jusqu'au métal.
   float ht = lettre * ( 1.0 - smoothstep( 0.2, 0.75, vEtat.x ) );
   nu = max( nu, 0.94 * ht * smoothstep( 0.02, 0.24, 0.5 * nA.x + 0.35 * nB.x + 0.35 * gC + 0.2 * gD ) );
@@ -53,7 +54,7 @@ const email = /* glsl */`${DEBUT}
   diffuseColor.rgb = c; roughnessFactor = ru; metalnessFactor = me;
   hCC = ( 1.0 - nu ) * ( 1.0 - 0.85 * cr ) * ( 1.0 - 1.6 * po ) * ( 1.0 - fe ) * ( 1.0 - 0.5 * ra );
   hDirect = mix( 1.0, 0.25, dessus ); hGain = ( 1.0 - 0.9 * fe ) * mix( 1.0, 0.4, dessus * ( 1.0 - nu ) ); hVernis = mix( 0.9, 0.30, dessus );
-  hLustre = hCC * mix( 1.0, fin, 0.8 );`;
+  hLustre = hCC * mix( 1.0, fin, 0.92 );`;
 // Deux longues rampes parallèles aux manches : un filet clair sur l'arête de chaque aile, continu de l'œil à la tête.
 const filets = /* glsl */`{
   vec3 a = normalize( vSurfM * vec3( 0.0, 1.0, 0.0 ) );

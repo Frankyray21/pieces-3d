@@ -112,8 +112,8 @@ function crochet(x, k) {
   const force = PORTE[k];
   user(o, () => 0.12, ([X, y, z], n) => {
     const c = Math.min(X - x, x + t - X), creux = z < s - e + 0.01 ? y - (y0 + e) : 1, plat = Math.abs(n[0]) < 0.7;
-    const porte = plat && n[1] > 0.4 && y < y0 + e + 0.15 ? force * (0.55 + 0.45 * doux(z, 0.35, 1.2)) : 0, bout = plat && y > y0 + e + 0.1 && (n[2] < 0.2 || y > y0 + h - 0.12) ? force * 0.72 : 0;
-    const flanc = !plat ? 0.62 * force * pres(z > s - e ? Math.min(y0 + h - y, 0.2) : -creux, 0.06) : 0;
+    const porte = plat && n[1] > 0.4 && y < y0 + e + 0.15 ? force * (0.55 + 0.45 * doux(z, 0.35, 1.2)) : 0, bout = plat && y > y0 + e + 0.1 && (n[2] < 0.2 || y > y0 + h - 0.12) ? force * 0.6 : 0;
+    const flanc = !plat ? 0.4 * force * pres(z > s - e ? y0 + h - y : -creux, 0.03) : 0; // au bord d'en haut seulement
     return [Math.max(porte, bout, flanc, 0.42 * pres(c, 0.03)), Math.max(0.85 * pres(z - 0.02, 0.09), !plat ? 0.85 * pres(z - S16, 0.05) : 0), 0, 0];
   });
   const j = [[x, -1], [x + t, 1]].map(([q, d]) => enCordon(cordonAngle((u, m) => { const y = y0 - 0.06 + (e + 0.12) * u; return { c: [q, y, 0], a: [q + d * S16 * m, y, 0], b: [q, y, S16 * m] }; }, { ...VAGUE, long: e + 0.12, pas: 0.5, fuite: 0.55, graine: k * 3 + d }), soudure()));
