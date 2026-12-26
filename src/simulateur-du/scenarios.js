@@ -317,6 +317,9 @@ const F = {
 // Arrêt d'urgence sans danger hors forage : les manettes relâchées arrêtent tout mouvement
 const ESTOP_MANETTES = { ...F.estop, geste: e('Sans danger, relâcher les manettes et Tram Enable : tout mouvement s’arrête.', 'With no danger, release the joysticks and Tram Enable: all movement stops.') };
 
+/** Règles que la DU311-T suit aussi (t/scenarios-t.js) : mêmes fautes, mêmes points, mêmes pages (manuel de la DU311). */
+export const COMMUNES_T = { AVIS, SANS_KLAXON, SANS_ZONE, ZONE_MANQUE, ZONE_FAUX, MAT_DRESSE, ESTOP: F.estop, ESTOP_MANETTES };
+
 export const SCENARIOS = [
   {
     id: 'inspection', page: 155, icone: '🔍',
