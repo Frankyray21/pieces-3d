@@ -563,6 +563,7 @@ function monter(app, id, options, relancer) {
   // au même endroit, s'il jouait
   let filmTenu = false;
   function tenirFilm(on) {
+    if (on) coupe?.lacherBarre?.(); // (barre orange encore tenue : elle rend le film, puis il attend)
     if (on ? filmTenu || !coupeJoue() || coupe.enPause : !filmTenu) return;
     filmTenu = on;
     coupe.pauserSequence(on);

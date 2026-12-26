@@ -94,8 +94,13 @@ export function prechauffer(renderer, scene, camera) {
   }
 }
 
-const _boite = new THREE.Scene(), _porteur = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false }));
-_porteur.frustumCulled = false; _porteur.matrixAutoUpdate = false; _boite.add(_porteur);
+/** Boîte d'envoi des formes : une par appel. (Gardée dans le module, sa matière retenait chaque rendu fermé, avec ses toiles et sa page :
+ *  14 Mo et deux contextes graphiques de plus à chaque ouverture de la coupe.) */
+function boiteEnvoi() {
+  const porteur = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false }));
+  porteur.frustumCulled = false; porteur.matrixAutoUpdate = false;
+  return { porteur, boite: new THREE.Scene().add(porteur) };
+}
 const envoyees = new WeakMap(); // rendu → géométries déjà envoyées
 /** Dessine sur le pixel du coin, sans rien effacer ni laisser de trace, ce que faire() rend. */
 function auCoin(renderer, faire) {
@@ -108,10 +113,10 @@ function auCoin(renderer, faire) {
  *  ni profondeur, l'image ne change pas. Avant, tout partait dans une seule image (17,7 Mo : elle se figeait). */
 export function* envoyerFormes(renderer, racine, camera, paquet = 1e6) {
   if (!envoyees.has(renderer)) envoyees.set(renderer, new WeakSet());
-  const E = envoyees.get(renderer), l = [];
+  const E = envoyees.get(renderer), l = [], { porteur, boite } = boiteEnvoi();
   racine.traverse((o) => { if ((o.isMesh || o.isLine || o.isPoints) && !o.isInstancedMesh && !o.geometry.isInstancedBufferGeometry && o.geometry.attributes.position && !E.has(o.geometry)) { E.add(o.geometry); l.push(o.geometry); } });
   let poids = 0, lot = [];
-  const vider = () => { auCoin(renderer, () => { for (const g of lot) { _porteur.geometry = g; renderer.render(_boite, camera); } }); poids = 0; lot = []; };
+  const vider = () => { auCoin(renderer, () => { for (const g of lot) { porteur.geometry = g; renderer.render(boite, camera); } }); poids = 0; lot = []; };
   for (const g of l) {
     lot.push(g);
     for (const k in g.attributes) poids += g.attributes[k].array?.byteLength || 0;

@@ -82,7 +82,7 @@ function clesDouces(cles, u) {
 }
 /** Départ du tube plein (ti) et du tube vide (tv), en part du chapitre : avant, l'effort grandit (câble tendu, pompe qui
  *  s'ouvre) et rien ne bouge ; là, le tube part d'un coup (coupe-coups.js : COUPS.decolle, COUPS.pousse). Réglé à l'œil. */
-export const DEPART = { ti: 0.24, tv: 0.25 };
+export const DEPART = { ti: 0.24, tv: 0.3125 };
 /** L'overshot freine : à FREIN.u du chapitre, il est à FREIN.reste (unités) du bout de sa course et finit au ralenti, la lance
  *  dans l'image (COUPS.voit) ; FREIN.d : temps du freinage, juste avant (part du chapitre). Valeurs non validées, à l'œil. */
 export const FREIN = { u: 0.72, reste: 3, d: 0.16 };
@@ -147,7 +147,7 @@ export const PROF_SEQUENCE = 10;
 
 /** Le bas du tube vide pompé : la caméra va y voir l'eau qu'il chasse devant lui (u du chapitre : départ, arrivée, départ,
  *  retour à la bille ; environ 2,8 s sur place dans un trou de 150 m). À l'œil. */
-const VERS_BAS = [0.31, 0.42, 0.54, 0.65];
+const VERS_BAS = [0.39, 0.525, 0.675, 0.81];
 const tresLisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * k * (k * (k * 6 - 15) + 10));
 /** Caméra qui longe le tube pendant un trajet (séquence). objet : ti (tube plein qui remonte), tv (tube vide pompé), ov
  *  (overshot qui descend) ; lg : du bout de la lance à la couronne, lgTete : la tête (unités). Rend { rel (place visée sous le
@@ -160,8 +160,8 @@ const tresLisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * k * (k * (k * 6 - 15
  *  près, puis l'overshot entier au bout de son câble, qui vient vers nous (relLarge) ; puis ses cliquets et la lance où il arrive. */
 export function longer(objet, u, lg, lgTete, relLarge = lg * 0.5, relDepart = objet === 'tv' ? 1.4 : 1) {
   if (objet === 'tv') {
-    const [a, b, c, d] = VERS_BAS, w = tresLisse((u - a) / (b - a)) - tresLisse((u - c) / (d - c)), l = lisse((u - 0.66) / 0.1) - lisse((u - 0.8) / 0.12); // (large : peu, sinon le tube n'est plus qu'un fil)
-    return { rel: mixage(relDepart, lg + 0.1, w), large: 1.3 * w * (1 - w) + 0.12 * l, bas: w };
+    const [a, b, c, d] = VERS_BAS, w = tresLisse((u - a) / (b - a)) - tresLisse((u - c) / (d - c)); // (large : peu, sinon le tube n'est plus qu'un fil)
+    return { rel: mixage(relDepart, lg + 0.1, w), large: 1.3 * w * (1 - w), bas: w };
   }
   const cles = objet === 'ti'
     ? [[0, 0, 0, 1], [0.1, 0, 0, 1], [DEPART.ti - 0.04, relDepart, 0, 0], [DEPART.ti + 0.06, relDepart, 0, 0], [0.4, lgTete, 0, 0], [0.62, lg - 1.1, 0, 0], [0.67, lg - 1.1, 0, 0], [0.76, relLarge, 1, 0], [0.87, relLarge, 1, 0], [0.97, 0.4, 0.02, 0], [1, 0.4, 0.02, 0]]
@@ -175,12 +175,12 @@ export function longer(objet, u, lg, lgTete, relLarge = lg * 0.5, relDepart = ob
  *  { pres (1 : caméra sur la tête), jour (1 : overshot au repos, au-dessus ; 0 : accroché), sort (0 → 1), sens (1 : il sort,
  *  −1 : il revient, 0), replie (verrous rentrés, 0 → 1), clac (éclat : 0 → 1, sinon −1), tient } (temps à l'œil, valeurs non
  *  validées). */
-export const T_SORTIE = 10;
-const T_CLAC = 3.15;
+export const T_SORTIE = 10, T_REVIENT = 7; // (T_REVIENT : l'inner tube rentre)
+export const T_CLAC = 3.15; // (l'overshot accroche la tête)
 export function sortirInterieur(t) {
   const e = (a, b) => lisse((t - a) / (b - a));
   return {
-    pres: e(0.8, 2.2) - e(4.3, 6), jour: 1 - e(1.8, 3.2) + e(8.8, 9.8), sort: e(4.2, 6) - e(7, 8.4), sens: t > 4.2 && t < 6 ? 1 : t > 7 && t < 8.4 ? -1 : 0,
+    pres: e(0.8, 2.2) - e(4.3, 6), jour: 1 - e(1.8, 3.2) + e(8.8, 9.8), sort: e(4.2, 6) - e(T_REVIENT, T_REVIENT + 1.4), sens: t > 4.2 && t < 6 ? 1 : t > T_REVIENT && t < T_REVIENT + 1.4 ? -1 : 0,
     replie: e(3.6, 4.2) - e(8.4, 8.8), clac: t >= T_CLAC && t < T_CLAC + 0.8 ? (t - T_CLAC) / 0.8 : -1, tient: t >= T_CLAC && t < 8.8,
   };
 }

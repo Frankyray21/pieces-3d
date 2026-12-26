@@ -19,7 +19,7 @@
 //  - rects() : places à laisser libres (repère des calques) ; montrer(on) ; liberer().
 import * as THREE from 'three';
 import { ECART_U, avanceReglage, SERRE } from './coupe-coups.js'; // (écart)
-import { T_ENSEMBLES, T_LONG, T_RANGS, T_SORTIE } from './coupe-trajet.js';
+import { T_ENSEMBLES, T_LONG, T_RANGS, T_REVIENT } from './coupe-trajet.js';
 import { esc } from './outils.js';
 import { POSE } from './pression-eau.js';
 import { COUPS, DUREE_ECLAT, avanceEclat, creerEclats, eclatVerrous } from './coupe-coups.js';
@@ -41,7 +41,7 @@ const IDEES = {
     ['Au bout, la bit (couronne) coupe le roc', 'Derrière elle, 3 m de core barrel (carottier).'],
     [T_LONG / T_ENSEMBLES, 'Trois ensembles : outer tube, inner tube, overshot', 'Ils s\'emboîtent.'],
     [T_RANGS / T_ENSEMBLES, 'L\'inner tube sort, l\'outer tube reste', 'On sort le core (carotte) sans sortir les rods (tiges).'],
-    [(T_RANGS + T_SORTIE) / T_ENSEMBLES, 'L\'inner tube (tube intérieur) reçoit 3 m de core', 'Le core entre par la bit et reste entier.'],
+    [(T_RANGS + T_REVIENT + 0.3) / T_ENSEMBLES, 'L\'inner tube (tube intérieur) reçoit 3 m de core', 'Le core entre par la bit et reste entier.'], // (il rentre : la phrase d'avant, « il sort », est finie)
   ],
   forage: [
     ['La bit (couronne) coupe un anneau de roc', 'On pousse, elle tourne ; l\'eau sort la poudre de roc.'],
@@ -840,10 +840,11 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       const w = entre(k, 0.684, COUPS.pousse), bouge = entre(k, COUPS.pousse, COUPS.pousse + 0.0012), x1 = o.xTV + o.xLance - 0.03 * dl, xb = o.xBille - 0.055 * dl;
       if (o.xBille != null) fleche(xb - (0.12 + 0.14 * w) * dl, 0, xb, 0, 1, EFFORT, { a: entre(w, 0.01, 0.2) * (1 - bouge), devant: R.trou, gros: 1 + 0.8 * w, bord: false });
       fleche(x1 - loin * 1.15, 0, x1, 0, 1, BOUGE, { a: bouge, devant: R.trou, gros: 1.4 });
-      if (o.xBille != null) frappe('pousse', k, COUPS.pousse, 0.0045, o.xBille, 0, PART);
+      if (o.xBille != null) frappe('pousse', k, COUPS.pousse, 0.0056, o.xBille, 0, PART);
     }
     if (vue === 'collet' && o.xCollet != null) {
-      if (o.xOv != null && o.sort > 0.02 && o.sort < 0.98) fleche(o.xCollet + 0.12 * dl + loin, 0, o.xCollet + 0.12 * dl, 0, 1, BOUGE, { devant: R.trou, gros: 1.4 });
+      const x0 = o.xCollet + 0.12 * dl + loin; // (elle s'efface quand le bas du tube la rejoint : elle restait seule au bout des tiges)
+      if (o.xOv != null && o.sort > 0.02 && o.sort < 0.98) fleche(x0, 0, x0 - loin, 0, 1, BOUGE, { a: entre(o.xTI + o.xEcart, x0, x0 + 0.6 * loin), devant: R.trou, gros: 1.4 });
       else if (o.rentre > 0.02 && o.rentre < 0.98) fleche(o.xCollet + 0.12 * dl, 0, o.xCollet + 0.12 * dl + loin, 0, 1, BOUGE, { devant: R.trou, gros: 1.4 });
       frappe('dehors', k, COUPS.dehors, 0.0009, o.xTI + o.xEcart, R.intD, DEHORS); // le bas du tube plein est sorti des tiges : l'éclat est autour de lui
       frappe('repart', k, COUPS.repart, 0.0009, o.xTV + o.xEcart, R.intD, DEHORS); // le bas du tube vide entre dans leur bouche
