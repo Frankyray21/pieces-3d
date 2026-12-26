@@ -94,7 +94,7 @@ export const SCENARIOS_T = [
       { id: 'hors-verticale', pts: 15, page: 139, fin: (c, p) => p.etape >= 6 && !dumpDroit(c), t: e('Mât hors de la verticale à la fin (Dump pas à 90° à 1,5° près, limite du simulateur)', 'Mast off vertical at the end (Dump not within 1.5° of 90°, simulator limit)'),
         valeur: (c) => { const x = (90 - c.v('tilt') / DEG).toFixed(1); return e(`Dump à ${x.replace('.', ',')}°`, `Dump at ${x}°`); },
         geste: e('Couche Feed : Dump Up ou Dump Down jusqu’à 90° à l’écran, puis relâcher.', 'Feed layer: Dump Up or Dump Down to 90° on the screen, then release.') },
-      { id: 'axe', pts: 15, page: 171, geste: e('Ramener l’axe sur le marquage avec Mast Slide avant de poser le pied du mât.', 'Bring the axis back over the marking with Mast Slide before setting the mast foot down.'), t: e('Axe de forage à plus de 10 cm du marquage (limite du simulateur)', 'Drill axis more than 10 cm from the marking (simulator limit)'), fin: (c) => swingDroit(c) && dumpDroit(c) && !c.surCible(0.1) },
+      { id: 'axe', pts: 15, page: 171, geste: e('Ramener Dump à 90° à l’écran, puis l’axe sur le marquage avec Mast Slide, avant de poser le pied du mât.', 'Bring Dump back to 90° on the screen, then the axis over the marking with Mast Slide, before setting the mast foot down.'), t: e('Axe de forage à plus de 10 cm du marquage (limite du simulateur)', 'Drill axis more than 10 cm from the marking (simulator limit)'), fin: (c) => swingDroit(c) && dumpDroit(c) && !c.surCible(0.1) },
       VERROU,
     ],
   },

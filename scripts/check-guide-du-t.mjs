@@ -211,6 +211,10 @@ export function casT({ a, et, tenir, faire, estop, pousser, sensDe }) {
     T('t-mise-en-place', 'mât sorti de l’aplomb, pied posé', jusqua(a(8), 'setup', 'feed', 'dump-down', (B) => v(B, 'tilt') > 0.06, 4), { faute: 'hors-verticale', fin: (B) => faute(B, 'hors-verticale', /Dump à 8\d,\d°/) }),
     T('t-mise-en-place', 'mât balancé, pied posé sans le redresser', puis(jusqua(a(7), 'setup', 'feed', 'swing-clockwise', (B) => Math.abs(v(B, 'roll')) > 0.04), jusqua(() => true, 'setup', 'feed', 'feed-extend', (B) => B.partie.etape > 6)),
       { faute: 'swing-fin', fin: (B) => faute(B, 'swing-fin', /[2-9],\d° d’écart/) }),
+    // Dump poussé sans quitter sa tolérance (1,5°) : l'axe, déjà à presque 10 cm de côté, s'écarte aussi dans le sens de la machine,
+    // où la glissière ne peut rien ; le conseil dit de ramener d'abord Dump à 90°
+    T('t-mise-en-place', 'Dump poussé un peu, pied posé sans le ramener', puis(jusqua(a(7), 'setup', 'feed', 'dump-down', (B) => v(B, 'tilt') > 1.1 * DEG), jusqua(() => true, 'setup', 'feed', 'feed-extend', (B) => B.partie.etape > 6)),
+      { faute: 'axe', fin: (B) => faute(B, 'axe', /10 cm/) && ['fr', 'en'].every((l) => /^[^,]*Dump[^,]*90°.*Mast Slide/.test(B.partie.fautes[0].geste[l])) }),
     T('t-mise-en-place', 'mât glissé du mauvais côté', jusqua(a(6), 'setup', 'feed', 'mast-slide-right', (B) => v(B, 'shift') < -0.2)),
     T('t-mise-en-place', 'arrêt d’urgence en dressant le mât', estop(et(a(5), (B) => v(B, 'tilt') < 0.8)), { faute: 'estop' }),
     T('t-mise-en-place', 'console éteinte en dressant le mât', faire(et(a(5), (B) => v(B, 'tilt') < 0.8), (B) => B.eris.power())),
