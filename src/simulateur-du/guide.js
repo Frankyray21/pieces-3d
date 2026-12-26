@@ -37,7 +37,7 @@ const MARGE_PX = 3;
 // lisibles en entier), les manettes, l'arrêt d'urgence, la marche/arrêt, « Replier la console », « Agrandir » (au
 // téléphone, toute la vignette de l'écran ERIS), l'étape en cours, les réponses à choisir et les boutons de marche. Un
 // bouton ou un axe sans fonction (texte vide) ne compte pas.
-const DUR = '#console .ce-b, #console .ce-ax, #console .ce-pad, #ce-estop, #ce-power, #ce-taille, #btn-console, #m-etapes li.cours, #m-cours, #m-extra .btn, #marche button';
+const DUR = '#console .ce-b, #console .ce-ax, #console .ce-pad, #ce-estop, #ce-feu, #ce-power, #ce-taille, #btn-console, #m-etapes li.cours, #m-cours, #m-extra .btn, #marche button';
 // Ce qu'elle évite (poids par pixel couvert) : textes à lire, puis panneaux. L'écran ERIS et le milieu de la vue 3D (le
 // mât) sont pesés à part (zonesMolles).
 const MOU = [['#ce-msg', 2.5], ['.toast', 4], ['.insp-m', 2], ['#m-extra .diag', 1.5], ['.m-pied', 1.5], ['#barre', 0.5], ['#mission', 0.35], ['#ce-cles', 0.1]];
@@ -57,6 +57,10 @@ const R = (side) => ({ k: 'relacher', side });
 const P = (on = true) => ({ k: 'power', on });
 const ES = (on, o = {}) => ({ k: 'estop', on, ...o });
 const UI = (sel, texte, o = {}) => ({ k: 'ui', sel, texte, ...o });
+/** Actionneur du système extincteur (feu-actionneur.js) : le soulever de son couvercle, puis le tenir (tenir) 5 s. */
+const EXT = (tenir, o = {}) => ({ k: 'ext', tenir, ...o });
+/** Foreuse qui vient de brûler : l'arrêt d'urgence reste enfoncé (p. 51, étape 2 ; p. 76). */
+const FEU_ARRET = ES(true, { direct: true, garde: true, note: e('La foreuse a brûlé : garder l’arrêt d’urgence enfoncé (p. 76).', 'The rig has burned: keep the emergency stop pressed (p. 76).') });
 /** Zone à vérifier avant de rouler (p. 161, étape 4) : le côté à regarder, ou l'aide à attendre pendant qu'il s'écarte
  *  (inspection-zone.js). note : ce que l'étape ajoute. */
 const ZONE = (note) => UI('#m-zone', (c) => {
@@ -460,10 +464,24 @@ export const GUIDES = {
     [B('hydraulic-pump', true), B('compressor', true)],
     [UI('#m-signaler', e('Signaler le quasi-accident au superviseur : bouton « Signaler le quasi-accident » du panneau de la mission (p. 32).', 'Report the near miss to the supervisor: “Report the near miss” button in the mission panel (p. 32).'))],
   ],
+  // Incendie (feu.js). Le départ du feu et sa reprise sont à voir sur la foreuse : ces deux gestes ne sont montrés que sur
+  // demande (« ? »). Aucun but n'y fait relâcher l'arrêt d'urgence ni rallumer la console, avant (direct) ou après ;
+  // relâché, la bulle le fait enfoncer de nouveau (FEU_ARRET, but de garde).
+  feu: [
+    [B('hydraulic-pump', true, { garde: true, fait: (c) => c.feu.parti || c.s.pompe }),
+      ES(true, { direct: true, discret: true, note: e('Dès qu’un feu se voit sur la foreuse (p. 51, étapes 1 et 2).', 'As soon as a fire can be seen on the rig (p. 51, steps 1 and 2).') })],
+    [ES(true, { direct: true, note: e('La foreuse en marche alimente le feu (p. 51, étape 2).', 'A running rig feeds the fire (p. 51, step 2).') })],
+    [FEU_ARRET, UI('#m-feu-distance', e('L’extincteur est sur la foreuse, à côté des flammes : y monter est trop risqué (p. 51, étape 6). Panneau de la mission : « Rester à distance ».', 'The extinguisher is on the rig, next to the flames: climbing up there is too risky (p. 51, step 6). Mission panel: “Stay at a distance”.'))],
+    [FEU_ARRET, EXT(false, { fait: (c) => !!c.s.ext?.ouvert }), EXT(true, { fait: (c) => c.feu.actif })],
+    [FEU_ARRET, UI('#m-feu-galerie', e('La décharge vient dans 10 secondes : s’éloigner tout de suite, l’issue derrière soi (p. 54). Panneau de la mission : « Par la galerie libre ».', 'The discharge comes in 10 seconds: move away at once, with the way out behind you (p. 54). Mission panel: “Through the clear drift”.'))],
+    [FEU_ARRET, UI('#m-feu-prendre', e('Les flammes sont éteintes : prendre l’extincteur portatif, le feu peut reprendre (p. 51, étape 5). Panneau de la mission : « Aller le prendre ».', 'The flames are out: take the portable extinguisher, the fire can start again (p. 51, step 5). Mission panel: “Go and get it”.'), { enCours: (c) => !c.feu.eteint })],
+    [FEU_ARRET, UI('#m-feu-viser', e('Dès que le feu reprend : « Viser la base des flammes », dans le panneau de la mission. On vise à 4 m (p. 53).', 'As soon as the fire starts again: “Aim at the base of the flames”, in the mission panel. Aim from 4 m (p. 53).'), { discret: true, enCours: (c) => !!c.feu.jet })],
+    [FEU_ARRET, UI('#m-feu-signaler', e('Arrêt d’urgence toujours enfoncé, signaler l’incendie : « Signaler l’incendie au superviseur », dans le panneau de la mission (p. 76).', 'With the emergency stop still pressed, report the fire: “Report the fire to the supervisor”, in the mission panel (p. 76).'))],
+  ],
 };
 
 /** Constructeurs de buts et textes « jusqu'à… », pour la table d'un autre modèle (DU311-T : t/guides-t.js). */
-export const BUTS = { B, A, TP, M, C, R, P, ES, UI, J };
+export const BUTS = { B, A, TP, M, C, R, P, ES, UI, EXT, J };
 
 // ------------------------------------------------------------------ résolution du geste
 
@@ -496,6 +514,8 @@ function resoudre(G, c, prof = 0) {
   const s = c.s, eris = c.eris;
   if (prof > 6) return null;
   if (G.k === 'insp' || G.k === 'ui') return { ...G, texte: selon(G.texte, c) };
+  if (G.k === 'ext') return { k: 'ext', tenir: G.tenir };
+  if (G.k === 'estop' && G.direct) return s.estop === G.on ? null : { k: 'estop', on: G.on, note: G.garde ? null : G.note, attendre: false, discret: !!G.discret }; // (but de garde : sa note passe devant)
   if (G.k === 'power' && G.on === false) return s.power ? { k: 'power', on: false } : null;
   if (G.k === 'power') return s.power ? null : { k: 'power' };
   if (!s.power) return { k: 'power' };
@@ -611,6 +631,9 @@ function texte(g, tactile) {
       if (g.attendre) return { html: F ? 'Garder l’<b>arrêt d’urgence</b> enfoncé tant que la personne est dans la zone. Zone dégagée : le relâcher.' : 'Keep the <b>emergency stop</b> pressed while the person is in the zone. Zone clear: release it.', cle: '' };
       // relâcher : geste tenu 1 s (console.js), comme on tourne ou tire le bouton sur la machine (p. 46)
       return { html: F ? `Relâcher l’<b>arrêt d’urgence</b> : ${tactile ? 'tenir' : 'tenir enfoncé'} le bouton rouge 1 s (sur la machine, on le tourne ou on le tire).` : `Release the <b>emergency stop</b>: ${tactile ? 'hold' : 'hold down'} the red button 1 s (on the rig, it is turned or pulled).`, cle: F ? 'Espace 1 s' : 'Space 1 s' };
+    case 'ext':
+      return g.tenir ? { html: F ? 'Couvercle ouvert : tenir l’<b>interrupteur du système extincteur</b> enfoncé <b>5 secondes</b>, jusqu’à ce que sa barre soit pleine.' : 'Cover open: hold the <b>fire suppression switch</b> down for <b>5 seconds</b>, until its bar is full.', cle: F ? 'F, tenue 5 s' : 'F, held 5 s' }
+        : { html: F ? `Système extincteur : ${L(clic)} son <b>couvercle rouge</b>, sous l’arrêt d’urgence, pour le soulever.` : `Fire suppression system: ${L(clic)} its <b>red cover</b>, under the emergency stop, to lift it.`, cle: 'F' };
     case 'mode': {
       const vers = g.dir > 0 ? e('droite', 'right') : e('gauche', 'left');
       const fois = g.n > 1 ? (F ? ` ${g.n} fois (revenir au centre entre deux)` : ` ${g.n} times (back to the centre in between)`) : '';
@@ -699,6 +722,10 @@ function schema(g, tactile) {
       return '<svg viewBox="0 0 120 84" aria-hidden="true"><rect class="gd-s-b on gd-s-tape" x="26" y="30" width="68" height="26" rx="6"/><circle cx="42" cy="43" r="6" class="gd-s-vert"/><text x="70" y="47" class="gd-s-t">ON/OFF</text></svg>';
     case 'estop':
       return `<svg viewBox="0 0 120 84" aria-hidden="true"><circle cx="60" cy="44" r="32" fill="#e6b800"/><circle cx="60" cy="44" r="24" class="gd-s-rouge${g.attendre ? '' : ' gd-s-tape'}"/>${g.on ? '<path class="gd-s-fl" d="M60 2 L60 14" marker-end="url(#gd-p2)"/>' : '<path class="gd-s-fl" d="M86 30 A30 30 0 0 1 86 58" marker-end="url(#gd-p2)"/>'}<defs><marker id="gd-p2" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffb46b"/></marker></defs></svg>`;
+    case 'ext':
+      return `<svg viewBox="0 0 120 84" aria-hidden="true"><rect x="22" y="${g.tenir ? 34 : 24}" width="76" height="40" rx="7" fill="#23282e" stroke="#e6b800" stroke-width="3"/>${g.tenir
+        ? `<path d="M30 34 L36 12 L84 12 L90 34 z" fill="#a3160c" stroke="#7d0f07"/><rect class="gd-s-rouge gd-s-tape" x="46" y="42" width="28" height="24" rx="5"/><text x="110" y="58" class="gd-s-t">5 s</text>`
+        : '<rect class="gd-s-rouge gd-s-tape" x="30" y="31" width="60" height="26" rx="5"/><path class="gd-s-fl" d="M60 40 L60 10" marker-end="url(#gd-p4)"/>'}<defs><marker id="gd-p4" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffb46b"/></marker></defs></svg>`;
     case 'mode': {
       // touche Mode (verrouillée à la souris) + manette gauche vers le côté du mode voulu
       const k = `<rect class="gd-s-b on${g.tenue ? '' : ' gd-s-tape'}" x="2" y="30" width="34" height="22" rx="4"/><text x="19" y="44.5" class="gd-s-t">MODE${tactile ? '' : ' 🔒'}</text>`;
@@ -846,6 +873,7 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     switch (g.k) {
       case 'power': out.els = [q('#ce-power')]; break;
       case 'estop': out.els = [q('#ce-estop')]; break;
+      case 'ext': out.els = [q('#ce-feu')]; break;
       case 'mode': out.els = g.tenue ? [pad('L'), bouton('L', 'C')] : [bouton('L', 'C'), pad('L')]; if (g.tenue) out.pad = { side: 'L', x: g.dir, y: 0 }; break;
       case 'modeOff': out.els = [bouton('L', 'C')]; break;
       case 'btn': out.els = [bouton(g.side, g.pos), liste(g.side, g.id)]; break;

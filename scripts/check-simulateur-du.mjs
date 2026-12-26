@@ -4,6 +4,8 @@
 //     inspection : la fiche d'un point dit quoi regarder sans nommer le défaut ;
 //   - progression (progres.js) avec un stockage simulé : meilleure note, essais, historique (30 au plus, le plus
 //     récent en tête), reprise depuis l'historique, effacement ;
+//   - incendie (feu.js) : durées et consignes retrouvées dans le texte du manuel, page par page ; questions, boutons et
+//     messages FR et EN ; le panneau n'annonce ni le feu ni sa reprise ;
 //   - bilan (bilan.js), le même pour la DU311 et la DU311-T : raisons d'un échec, étapes à refaire et leur page, geste
 //     juste et page de chaque faute, message d'un refus, bouton principal, français et anglais ;
 //   - console ERIS éteinte puis rallumée : aucune fonction ne revient d'elle-même ;
@@ -28,6 +30,7 @@ const R = new URL('../', import.meta.url);
 const { SCENARIOS, IDS, creerPartie, POINTS_INSPECTION, POINTS_PREPARATION, TOUS_POINTS, pointsADefaut, tirerDefauts, PANNES } = await import(new URL('src/simulateur-du/scenarios.js', R));
 const { A_VOIR } = await import(new URL('src/simulateur-du/inspection-defauts.js', R));
 const Travail = await import(new URL('src/simulateur-du/intervention.js', R));
+const Feu = await import(new URL('src/simulateur-du/feu.js', R));
 const progres = await import(new URL('src/simulateur-du/progres.js', R));
 const I = await import(new URL('src/simulateur-du/i18n.js', R));
 const { T, createSim } = await import(new URL('src/ui/features/prise-en-main/eris.js', R));
@@ -113,6 +116,30 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
   }
   verifier(Object.values(Travail.BOUTONS).every(bilingue) && Object.values(Travail.MESSAGES).every(([x, ton]) => bilingue(x) && ton), 'travail après une alarme : boutons et messages FR/EN');
   if (echecs === e0) console.log(`✓ scénarios : ${SCENARIOS.length} scénarios FR/EN, 100 et réussi étapes faites, abandon et faute critique ; ${TOUS_POINTS.length} points de contrôle, ${PANNES.length} alarmes`);
+}
+
+// ---------------------------------------------------------------- incendie (feu.js)
+{
+  const e0 = echecs, pages = JSON.parse(fs.readFileSync(new URL('public/equipment/du311-std/utilisation-texte.json', R), 'utf8'));
+  const dit = (p) => String((pages.pages ?? pages)[p - 1]?.texte ?? (pages.pages ?? pages)[p - 1]).replace(/[’]/g, "'").replace(/\s+/g, ' ');
+  // ce que le scénario affirme, là où il le dit
+  const CHIFFRES = { 5: 'cinq', 10: '10' };
+  for (const [p, x] of [[51, "Enfoncer le bouton d'arrêt d'urgence le plus proche"], [51, "Utilisez si possible un extincteur d'incendie portatif"], [51, "Préparez-vous à lutter contre les nouveaux foyers d'incendie"],
+    [51, 'risque excessif pour soi-même'], [53, 'à sa base, à une distance de 4 m'], [53, "S'assurer que l'équipement est bien à l'arrêt avant d'activer manuellement le système"],
+    [54, `Maintenir enfoncé l'interrupteur ainsi exposé pendant ${CHIFFRES[Feu.TENIR]} secondes`], [54, `est retardée de ${CHIFFRES[Feu.RETARD]} secondes pour laisser le temps à l'opérateur de quitter la zone`],
+    [55, 'intensification de l\'incendie'], [76, 'Signaler tous les incendies au superviseur'], [76, "tant que la cause de l'incendie n'a pas été déterminée"], [121, 'Actionneur du système extincteur automatique']]) verifier(dit(p).includes(x), `incendie : « ${x} » introuvable p. ${p} du manuel`);
+  for (const [k, M] of Object.entries(Feu.MESSAGES)) verifier(M === null || (bilingue(M[0]) && M[1]), `incendie : message « ${k} » en FR et en EN`);
+  // panneau : rien avant l'arrêt d'urgence, même en feu ; ensuite une question ou un bouton par décision, dans les deux langues
+  const c = { feu: Feu.nouveauFeu(), s: { estop: false, alarmes: [] }, signale: false }, vus = [];
+  const vu = (etat, attendu) => {
+    Object.assign(c.feu, etat);
+    const [fr, en] = ['fr', 'en'].map((l) => Feu.panneauFeu(c, (x) => x[l], (x) => x)), id = Feu.demandeFeu(c);
+    vus.push(id);
+    verifier(id === attendu && (attendu ? fr && en && fr !== en : !fr && !en), `incendie : panneau « ${id} », « ${attendu} » attendu (${JSON.stringify(etat)})`);
+  };
+  vu({}, null); vu({ parti: true, force: 0.5 }, null); vu({ arret: true }, null); vu({ bouton: true }, 'extincteur'); vu({ choix: 'distance' }, null);
+  vu({ actif: true }, 'issue'); vu({ issue: true }, null); vu({ eteint: true, force: 0 }, 'extincteur'); vu({ extincteur: true }, 'viser'); vu({ foyer: true, force: 0.2 }, 'viser'); vu({ foyer: false, maitrise: true }, 'signaler');
+  if (echecs === e0) console.log(`✓ incendie : consignes et durées retrouvées dans le manuel (p. 51 à 55, 76, 121), ${Object.keys(Feu.MESSAGES).length} messages et ${new Set(vus.filter(Boolean)).size} questions FR/EN, feu jamais annoncé`);
 }
 
 // ---------------------------------------------------------------- progression et historique

@@ -10,6 +10,7 @@
 // Les pages citées sont celles du manuel de l'utilisateur.
 import { CHARGE_CONSEILLEE, EAU_LPM_MAX, EAU_LPM_MIN, PRES_CHARGE, RINCAGE, RPM_FORAGE } from './train.js';
 import { toutArrete, isolee } from './intervention.js';
+import { scenarioFeu } from './feu.js';
 
 const DEG = Math.PI / 180;
 const PI_M = 0.3048;
@@ -728,6 +729,7 @@ export const SCENARIOS = [
       F.matTrain,
     ],
   },
+  scenarioFeu(F),
 ];
 
 export const IDS = SCENARIOS.map((x) => x.id);
