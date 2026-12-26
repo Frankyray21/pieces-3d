@@ -75,11 +75,13 @@ export function habiller(m, o) {
   const suite = function (sh, rendu) {
     programme.call(m, sh, rendu);
     if (!actif()) return;
-    sh.vertexShader = sh.vertexShader
-      .replace('varying vec3 vSurfP;', `varying vec3 vSurfP;\n${at.map(([n, t]) => `attribute ${t} ${n};\nvarying ${t} ${v(n)};`).join('\n')}`)
+    // Normales et attributs lus au centroïde : sur une facette plus fine que le pixel (flanc de filet, arête cassée), la valeur
+    // extrapolée hors de la facette donnait des points noirs ou blancs le long des arêtes.
+    sh.vertexShader = sh.vertexShader.replace('#include <normal_pars_vertex>', 'centroid varying vec3 vNormal;').replace('varying vec3 vSurfN;', 'centroid varying vec3 vSurfN;')
+      .replace('varying vec3 vSurfP;', `varying vec3 vSurfP;\n${at.map(([n, t]) => `attribute ${t} ${n};\ncentroid varying ${t} ${v(n)};`).join('\n')}`)
       .replace('vSurfP = position;', `vSurfP = position;\n${at.map(([n]) => `${v(n)} = ${n};`).join('\n')}`);
-    sh.fragmentShader = sh.fragmentShader
-      .replace('// Pente 3D (repère pièce)', `${at.map(([n, t]) => `varying ${t} ${v(n)};`).join('\n')}\n${BRUIT}\n${pars}\n// Pente 3D (repère pièce)`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_pars_fragment>', 'centroid varying vec3 vNormal;').replace('varying vec3 vSurfN;', 'centroid varying vec3 vSurfN;')
+      .replace('// Pente 3D (repère pièce)', `${at.map(([n, t]) => `centroid varying ${t} ${v(n)};`).join('\n')}\n${BRUIT}\n${pars}\n// Pente 3D (repère pièce)`)
       .replace('#include <normal_fragment_begin>', `float hCC = 1.0, hEclat = 1.0, hGain = 1.0, hDirect = 1.0, hLustre = 0.0;
 if ( gl_FrontFacing ) {
   vec3 P = sP * 1000.0, hPente = vec3( 0.0 );
