@@ -33,7 +33,7 @@ export const P01 = (api) => {
   // Repris de F11 de la 5200 : distributeur de translation sous le chevalet, pompe à eau sur sa console, filtre et collecteur de retour
   api.part('F11.16', distributeurTranslation(), [-0.6, 0.75, 0]);
   api.part('F11.35', pompeEau(api), [0, 0.9, 0.3], { labelAt: [0.45, 1.5, 0.33] });
-  // Ligne d'air du flanc gauche dans ses deux colliers bleus, pompe d'huile de foration sur le réservoir noir
+  // Pompe d'huile de foration sur le réservoir rouge
   ligneAir().forEach(([r, o], i) => api.part(`F11.${r}`, o, [i ? -0.1 : -0.75, r === 8 ? -0.35 : 0.1, -0.45], { noLabel: i === 6 }));
   colliersReservoir().forEach((o, i) => api.part('F11.2', G(T(G(o), POSES.P04.pos), i ? sortieAir() : null), [0, 0.05, -0.3], { noLabel: i > 0 }));
   api.part('F11.20', pompeHuile(), [0.1, 0.45, 0.4]);

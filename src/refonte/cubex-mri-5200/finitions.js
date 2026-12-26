@@ -16,7 +16,7 @@ function soud(points, e, ferme = false) {
     for (let j = 0; j <= 5; j++) { const a = i * 6 + j; v.fromBufferAttribute(P, a).sub(o).multiplyScalar(k).add(o); P.setXYZ(a, v.x, v.y, v.z); }
   }
   g.computeVertexNormals(); g.userData.edgeAngle = 75;
-  return S.mesh ? S.mesh(g, 'red') : new THREE.Mesh(g, S.box(0.01, 0.01, 0.01, 'red').material);
+  return new THREE.Mesh(g, M.soudure);
 }
 const rond = (R, e, axe = 'y') => { const n = Math.max(12, Math.min(40, Math.round((6.283 * R) / (e * 1.2)))); return soud(Array.from({ length: n }, (_, i) => { const a = (i / n) * 2 * Math.PI, x = Math.cos(a) * R, y = Math.sin(a) * R; return axe === 'x' ? [0, x, y] : axe === 'z' ? [x, y, 0] : [x, 0, y]; }), e, true); };
 const poser = (racine, ref, ...o) => { const p = racine.children.find((x) => x.userData.partRef === String(ref)); if (p) p.add(...fondre(...o).children); return p; };

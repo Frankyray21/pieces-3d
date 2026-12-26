@@ -1,6 +1,6 @@
 // F14 à F17 : mât, tables, chariot de la tête et table d'extension.
 // Repère du mât : X vers l'avant (tête), Y le long du mât, Z positif du côté du vérin d'appui (stinger).
-import { S, THREE, M, G, T, P, PI, rad, V, fondre, geoDe, repete, rr, arc, conge, tz, tx, ty, bloc, hss, pliage, vis, visDir, tourne, soud, tuyau, boyauPts, versAxe, barre, m4 } from './outils.js';
+import { S, cordonRond, THREE, M, G, T, P, PI, rad, V, fondre, geoDe, repete, rr, arc, conge, tz, tx, ty, bloc, hss, pliage, vis, visDir, tourne, soud, tuyau, boyauPts, versAxe, barre, m4 } from './outils.js';
 
 const cyl = (x, y0, y1, z, r, m = 'red', seg = 32) => T(S.cyl(r, y1 - y0, m, { seg }), [x, (y0 + y1) / 2, z]);
 export const miroir = (o) => T(G(o), null, null, [1, 1, -1]);
@@ -170,13 +170,13 @@ export const F15 = (api, { sub = false, tete = false } = {}) => {
   pt(23, G(bloc(-0.13, -0.01, 1.9, 2.06, -0.262, -0.252, 'red', 0.002), ty(conge([[-0.115, -0.26], [-0.025, -0.26], [-0.02, -0.43], [-0.045, -0.54], [-0.105, -0.54], [-0.115, -0.43]], 0.004), 0.0127, 'red', { y: 1.985, trous: [[-0.04, -0.4, 0.011], [-0.095, -0.4, 0.013], [-0.04, -0.47, 0.011], [-0.095, -0.47, 0.013]] }), T(S.shell(0.038, 0.027, 0.062, 'red', { seg: 32 }), [-0.075, 1.985, -0.56]), vis([[-0.11, 1.92, -0.262], [-0.03, 1.92, -0.262], [-0.11, 2.045, -0.262], [-0.03, 2.045, -0.262]], 0.0127, { axis: '-z' })), [0, 0, -0.35]);
   // vérin d'appui « stinger » (38), demi-colliers (41), boulons 36, rondelles 39, écrous 40
   const zs = 0.51, xs = -0.07;
-  pt(38, G(tourne([[0, 0.255], [0.047, 0.255], [0.0505, 0.26], [0.0505, 3.015], [0.047, 3.02], [0, 3.02]], 'red', 'y', [xs, 0, zs], 44), cyl(xs, 0.13, 0.256, zs, 0.031, 'chrome', 36), cyl(xs, 3.019, 3.14, zs, 0.031, 'chrome', 36), ...[0.44, 2.782].map((y) => cyl(xs, y - 0.004, y + 0.004, zs, 0.064, 'red', 44)), ...APPUI.map((y) => G(T(S.cyl(0.014, 0.02, 'red', { axis: 'x', seg: 18 }), [xs + 0.055, y, zs]), T(S.nut(0.026, 0.014, 'zinc', { axis: 'x' }), [xs + 0.07, y, zs]))), T(S.weldRing(0.0505, 0.004, 'red'), [xs, 0.436, zs]), T(S.weldRing(0.0505, 0.004, 'red'), [xs, 2.777, zs])), [0, 0, 0.45], { labelAt: [xs, 1.5, zs + 0.05] });
+  pt(38, G(tourne([[0, 0.255], [0.047, 0.255], [0.0505, 0.26], [0.0505, 3.015], [0.047, 3.02], [0, 3.02]], 'red', 'y', [xs, 0, zs], 44), cyl(xs, 0.13, 0.256, zs, 0.031, 'chrome', 36), cyl(xs, 3.019, 3.14, zs, 0.031, 'chrome', 36), ...[0.44, 2.782].map((y) => cyl(xs, y - 0.004, y + 0.004, zs, 0.064, 'red', 44)), ...APPUI.map((y) => G(T(S.cyl(0.014, 0.02, 'red', { axis: 'x', seg: 18 }), [xs + 0.055, y, zs]), T(S.nut(0.026, 0.014, 'zinc', { axis: 'x' }), [xs + 0.07, y, zs]))), T(cordonRond(0.0505, 0.004, 'red'), [xs, 0.436, zs]), T(cordonRond(0.0505, 0.004, 'red'), [xs, 2.777, zs])), [0, 0, 0.45], { labelAt: [xs, 1.5, zs + 0.05] });
   const mB = [], mR = [], mE = [];
   for (const y of [0.468, 2.755]) {
     pt(41, ty([[0.03, 0.512], [0.03, 0.592], [-0.17, 0.592], [-0.17, 0.512], ...arc(xs, 0.51, 0.0515, 180, 0, 14)], 0.036, 'red', { y, bevel: 0.002 }), [0, 0, 0.75], { noLabel: y > 1 });
     for (const x of [-0.147, 0.009]) { mB.push(versAxe([x, y, 0.592], [0, 0, 1])); mR.push(versAxe([x, y, 0.45], [0, 0, -1])); mE.push(versAxe([x, y, 0.447], [0, 0, -1])); }
   }
-  repete(api, 36, gBoulon(0.0159, 0.165), 'zinc', mB, [0, 0, 0.95]); repete(api, 39, gRondelle(0.0159), 'zinc', mR, [0, 0, -0.08]); repete(api, 40, gEcrou(0.0159), 'zinc', mE, [0, 0, -0.13]);
+  repete(api, 36, gBoulon(0.0159, 0.165), M.boulon, mB, [0, 0, 0.95]); repete(api, 39, gRondelle(0.0159), M.boulon, mR, [0, 0, -0.08]); repete(api, 40, gEcrou(0.0159), M.boulon, mE, [0, 0, -0.13]);
   // tirette d'arrêt d'urgence : équerres 30, 34, étrier 33, interrupteur et câble 35, ressort 32, anneau 31, étriers en U 37
   for (const y of [0.69, 2.46]) pt(37, G(tuyau([[0.012, y, zs + 0.057], ...arc(xs, zs, 0.057, 90, 270, 12).map(([x, z]) => [x, y, z]), [0.012, y, zs - 0.057]], 0.005, 'zinc', { rc: 0.008, radial: 12 }), ...[1, -1].map((s) => T(S.nut(0.016, 0.008, 'zinc', { axis: 'x' }), [0.007, y, zs + s * 0.057]))), [-0.3, 0, 0.35], { noLabel: y > 1 });
   pt(30, G(bloc(-0.0185, -0.0125, 0.66, 0.72, zs - 0.07, zs + 0.07, 'red', 0.002), ty(conge([[-0.016, zs - 0.035], [-0.016, zs + 0.035], [0.185, zs + 0.022, 0.02], [0.185, zs - 0.022, 0.02]]), 0.006, 'red', { y: 0.717, trous: [[0.17, zs, 0.005]] }), tz([[-0.014, 0.714], [0.08, 0.714], [-0.014, 0.665]], 0.006, 'red', { z: zs })), [0.12, -0.12, 0.4]);
@@ -207,7 +207,7 @@ function platine() {
     g.add(tuyau([[0.1, 1.45, s * 0.38], [0.1, 1.51, s * 0.428], [0.1, 2.045, s * 0.428], [0.1, 2.1, s * 0.38]], 0.0065, m, { rc: 0.03 }), ...[1.66, 1.895].map((y) => barre([0.1, y, s * 0.38], [0.1, y, s * 0.428], 0.006, m, 10)));
     g.add(soud([[0.116, 1.46, s * 0.3835], [0.116, 2.09, s * 0.3835]], 0.006));
   }
-  for (const [z, y] of TOUR) g.add(T(S.shell(0.044, 0.033, 0.036, m, { axis: 'x', seg: 36 }), [0.158, y, z]), T(S.weldRing(0.044, 0.005, m, { axis: 'x' }), [0.1405, y, z]));
+  for (const [z, y] of TOUR) g.add(T(S.shell(0.044, 0.033, 0.036, m, { axis: 'x', seg: 36 }), [0.158, y, z]), T(cordonRond(0.044, 0.005, m, { axis: 'x' }), [0.1405, y, z]));
   return g;
 }
 export const F16 = (api, { leger = false } = {}) => {
@@ -262,7 +262,7 @@ function vcarree(d, L, p, dir) { const g = G(T(S.box(d * 1.5, d * 0.7, d * 1.5, 
 
 // ============================================================ F17 : table inférieure (extension)
 export const F17 = (api, { leger = false } = {}) => {
-  const pt = (ref, o, e, opt) => api.part(ref, fondre(o), e, opt), rep = (ref, geo, mats, e) => repete(api, ref, geo, 'zinc', mats, e, { leger });
+  const pt = (ref, o, e, opt) => api.part(ref, fondre(o), e, opt), rep = (ref, geo, mats, e) => repete(api, ref, geo, M.boulon, mats, e, { leger });
   const x0 = -0.247, x1 = -0.2225, xm = (x0 + x1) / 2, yc = 1.636, ys = [1.235, 1.36, 1.485, 1.805, 1.93, 2.055];
   pt(1, tx(conge([[-0.38, 1.19], [0.38, 1.19], [0.38, 1.9], [0.44, 1.905, 0.02], [0.5, 1.92, 0.03], [0.5, 1.99, 0.035], [0.42, 1.985, 0.03], [0.38, 2.04], [0.38, 2.1], [-0.38, 2.1]], 0), x1 - x0, 'red', { x: xm, bevel: 0.0015, trous: [[-0.008, yc, 0.078, 40], [0.46, 1.952, 0.0135], ...arc(-0.008, yc, 0.113, 0, 330, 11).map(([a, b]) => [a, b, 0.007]), ...arc(-0.008, yc, 0.157, 15, 345, 11).map(([a, b]) => [a, b, 0.0095]), ...[1, -1].flatMap((s) => ys.map((y) => [s * 0.357, y, 0.0085]))] }), [0, 0, 0], { labelAt: [xm, 1.3, 0] });
   pt(6, T(S.ring(0.097, 0.066, 0.022, 'steel', { axis: 'x', seg: 48 }), [x0 - 0.0115, yc, -0.008]), [-0.3, 0, 0]);

@@ -60,6 +60,20 @@ Repère : X vers le mât, Y vers le haut, Z positif à droite (réservoir de lub
 - **Stabilisateurs avant** : le boyau du bas suit celui du haut par-dessus la chenille et tombe derrière le fût, en dehors du plan de la chenille, sur un coude.
 - **Chrome** (`chrome.js`) : les tiges portent leur propre décor de reflets ; le studio presque uni du site les rendait gris mat.
 
+## Tour 4 (26 décembre 2026) : les photos passent avant le manuel de la 5200
+
+- **Chenilles** : patins et maillons d'acier nu, gris-brun, polis à la crête, boue entre les barrettes (photos 3 et 10 à 12 de l'unité 2819, la seule 6200
+  photographiée). Remplace le jaune du tour 3, tiré du manuel de la 5200, qui le garde. À confirmer par le client pour une machine neuve.
+- **Réservoir d'huile de foration** : rouge, gros bouchon noir cannelé, étiquette « ROCK DRILL OIL », écusson du fabricant presque aussi large que la face
+  (photo 3). Le manuel de la 5200 le montre noir (F11 rep. 26) : les deux sources se contredisent, la photo d'une 6200 l'emporte.
+- **Écusson** : découpe en croix, crème, noir et rouge (photos 3 et 11), aussi sur le flanc gauche de la cuve.
+- **Conduite d'air** : tuyau rigide de 2 po au bord du tablier, dans trois colliers Stauff en deux moitiés posés sur les six appuis 2843019 du dessin F07
+  (rep. 8) ; manchon et réduction à chaque bout (photo 10). Le boyau du filtre et celui du mât s'y vissent ; longueur prise entre les appuis, départ supposé.
+- **Tige** : acier brun, huileux et rayé (photo 1), plus de jaune.
+- **Boulons** : aux deux tiers repeints avec la tôle, par groupes, les autres ternis (photos 3 et 10).
+- **Moteur** : même bleu, pâli et voilé de poussière (photo 10). **Toit** : la poussière va aux rives, au joint et aux boulons ; le plat reste noir.
+- Boyaux de rotation laissés en 1/2 po (dessin) : plus gros, leurs coudes ne tombent plus sur les orifices des moteurs.
+
 ## Laissé sans boyau
 
 - Vérin de fermeture des tables (orifices 20) et vérin de centrage gauche (8) : raccordement absent du manuel. Orifices libres bouchonnés.
@@ -72,4 +86,4 @@ Repère : X vers le mât, Y vers le haut, Z positif à droite (réservoir de lub
 
 ## Contrôle des raccords (P01)
 
-- 48 boyaux, 96 bouts : 96 corrects ; aucun pli, aucune traversée, aucune exception.
+- 49 boyaux, 98 bouts : 98 corrects ; aucun pli, aucune traversée, aucune exception.

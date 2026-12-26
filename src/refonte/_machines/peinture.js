@@ -23,7 +23,7 @@ export function peinture(nom, base, couleur, reglages = null, autres = {}) {
 export function repeindre(objet, table) {
   objet.traverse((o) => {
     if (!o.isMesh) return;
-    const f = (m) => table[m.name] || m;
+    const f = (m) => table[m.name] || table[m.userData.comme] || m;   // comme (facultatif) : nom de la matière qu'elle suit
     o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material);
   });
   return objet;

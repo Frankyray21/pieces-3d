@@ -18,7 +18,7 @@ const TRESSES = {
   F09: { 17: ['refoulement', 'Refoulement du compresseur', 'Culasses', 'Collecteur 8 du châssis'], 23: ['air-reservoir', 'Air comprimé', 'Vanne trois voies 4', 'Bride du réservoir'] },
 };
 /** Couleurs du dessin, par repère, posées sur les pièces d'une feuille ; la 6200 et la 2819 prennent les fonctions nues. */
-const teint = (F, table, plus, cle) => (api, o = {}) => F({ ...api, part: (ref, obj, ...r) => { const t = typeof table === 'function' ? table(String(ref)) : table; if (t) obj.traverse?.((m) => { if (m.isMesh && t[m.material.name]) m.material = t[m.material.name]; });
+const teint = (F, table, plus, cle) => (api, o = {}) => F({ ...api, part: (ref, obj, ...r) => { const t = typeof table === 'function' ? table(String(ref)) : table; if (t) obj.traverse?.((m) => { const q = m.isMesh && (t[m.material.name] || t[m.material.userData.comme]); if (q) m.material = q; });
   const c = TRESSES[cle]?.[ref]; if (c) obj.traverse((m) => { if (m.isMesh && m.material.name === M.tresse.name) Object.assign(m.userData, { circuit: c[0], circuitLabel: c[1], circuitFrom: c[2], circuitTo: c[3] }); });
   return api.part(ref, obj, ...r); } }, { ...plus, ...o });
 const JAUNE = { acierChenille: M.jaune };                     // F03, F04 et F06 : patins, maillons, axes et bagues jaunes

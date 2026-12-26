@@ -7,6 +7,8 @@
 // uPatC = voile des faces debout, huile des raccords, charge des dessus, frottements ;
 // uPatD = peinture blanchie, acier rouillé mouillé, brillant inégal, arêtes éclaircies par le frottement ;
 // uPatH = boue séchée des hauteurs (y de départ, y plein, force, x de départ). Couleurs linéaires.
+// Réglages facultatifs, nuls par défaut : uPatE = poussière poussée aux rives (le plat reste à peu près propre), part des boulons
+// repeints avec la tôle (teinte uPatF, par groupes voisins).
 export const VERT_PARS = /* glsl */`#include <common>
 attribute vec4 aPat;
 attribute vec3 aPatA;
@@ -38,6 +40,8 @@ uniform vec4 uPatB;
 uniform vec4 uPatC;
 uniform vec4 uPatD;
 uniform vec4 uPatH;
+uniform vec4 uPatE;
+uniform vec3 uPatF;
 uniform highp sampler3D uPatBruit;
 uniform highp sampler3D uPatVol;
 // Couche posée grain par grain : d = part couverte (0 à 1), g = bruit fin ; de loin (px), les grains se fondent en moyenne.
@@ -126,6 +130,10 @@ float paRug = roughnessFactor, paMet = 1.0, paCC = 1.0;
     float use = ( 1.0 - uPatB.z ) * 2.4 * ( 1.0 - 0.8 * manie );   // en service : zinc et acier gris terne, brunis par endroits
     col *= mix( vec3( 1.0 ), mix( vec3( 0.5, 0.48, 0.45 ), vec3( 0.42, 0.33, 0.26 ), patTache( 0.52, 0.12, nM * 0.5 + nL * 0.5 ) ), clamp( use, 0.0, 1.0 ) );
     paRug = mix( paRug, max( paRug, 0.5 + 0.2 * nM ), clamp( use, 0.0, 1.0 ) );
+    if ( uPatE.y > 0.0 ) {   // boulons peints avec la tôle, par groupes ; la clé en a remis quelques-uns à nu
+      float pb = patTache( 0.9 - 0.72 * uPatE.y, 0.015, a1.r );
+      col = mix( col, uPatF * ( 0.82 + 0.3 * nM ), pb ); paMet *= 1.0 - pb; paRug = mix( paRug, 0.5, pb ); manie *= 1.0 - pb;
+    }
   }
 
   // 2. Rouille des peintures fatiguées et de l'acier nu : par grandes zones, piquée au bord, plus forte au creux et en bas.
@@ -201,6 +209,11 @@ float paRug = roughnessFactor, paMet = 1.0, paCC = 1.0;
   float essuye = patTache( 0.64, 0.05 + 0.1 * flou, bal * 0.3 + nL2 * 0.7 + 0.14 * ( nF - 0.5 ) ) * ( 1.0 - 0.8 * smoothstep( 0.2, 0.6, pied ) );
   float nappe = patTache( 0.52, 0.17, nL * 0.34 + nL2 * 0.28 + nP * 0.26 + nM * 0.12 + 0.3 * ( nF - 0.5 ) + 0.14 * ( nG - 0.5 ) ), epais = smoothstep( 1.0, 1.3, uPatC.z );   // voile en grandes plages, presque rien entre elles
   float dPlat = ( mix( 0.17 + 0.25 * nappe, 0.34 + 0.16 * nappe, epais ) + 0.5 * pied + 0.34 * creux + 0.2 * bord * nP + 0.12 * ( nM - 0.5 ) ) * ( 1.0 - ( 0.75 - 0.5 * epais ) * essuye );
+  if ( uPatE.x > 0.0 ) {   // la botte et le vent la poussent aux rives, aux boulons et aux joints : large ici, mince là
+    float lg = 0.3 + 1.1 * smoothstep( 0.3, 0.72, nQ ), rv = dA < 3.9 ? exp( - dA * ( 15.0 / lg ) ) : 0.0;
+    float dR = 0.12 + 0.05 * ( nF - 0.5 ) + 0.62 * rv * smoothstep( 0.16, 0.6, nP * 0.6 + nM * 0.4 + 0.3 * rv ) + 0.62 * pied + 0.34 * creux;
+    dPlat = mix( dPlat, dR, uPatE.x );
+  }
   float dDebout = ( uPatC.x + 0.22 * creux * creux + 0.12 * ( nM - 0.5 ) * step( 0.01, uPatC.x ) ) * ( peint > 0.5 ? 1.0 : 1.7 ) * ( 0.35 + 1.1 * nappe ) + 0.3 * smoothstep( 0.12, 0.6, N.y ) * ( 0.3 + 0.9 * nappe );
   float dens = mainP * mix( dDebout * ( 1.0 - dessous ), dPlat * uPatC.z, dessus );
   dens *= ( 1.0 - 0.65 * chrome ) * ( 1.0 - 0.5 * gras ) * ( 1.0 - 0.75 * kH ) * ( 1.0 - 0.6 * manie );

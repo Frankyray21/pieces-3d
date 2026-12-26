@@ -1,5 +1,5 @@
 // F11 : réservoir hydraulique et ses accessoires ; F12 : pompe à eau et son moteur. Repère de la machine.
-import { S, THREE, M, G, T, P, PI, rad, V, fondre, rr, arc, conge, tz, tx, ty, bloc, pliage, vis, visDir, tourne, soud, tuyau, boyauPts, vanne, coude, versAxe, barre, autocollant } from './outils.js';
+import { S, cordonRond, THREE, M, G, T, P, PI, rad, V, fondre, rr, arc, conge, tz, tx, ty, bloc, pliage, vis, visDir, tourne, soud, tuyau, boyauPts, vanne, coude, versAxe, barre, autocollant } from './outils.js';
 import { mat } from '../../viewer/materials.js';
 import { collier } from './chassis.js';
 
@@ -29,7 +29,7 @@ function cuve() {
     tx([[0.31, 1.4], [0.36, 1.4], [0.36, 1.335], ...arc(0.335, 1.335, 0.025, 0, -180, 8), [0.31, 1.335]], 0.007, m, { x: -1.504, trous: [[0.335, 1.335, 0.01]] }));
   g.add(pan(T(S.box(0.05, 0.03, 0.006, m), [0, 0.015, 0]), 0.4, 0.3), pan(T(S.box(0.05, 0.03, 0.006, m), [0, 0.015, 0]), 0.4, 0.382));
   // manchons soudés des aspirations, retours et vidange ; anneaux d'arrimage
-  for (const [x, y, r] of [[-1.955, 0.937, 0.036], [-1.79, 0.937, 0.036], [-1.6, 1.06, 0.022], [-1.84, 1.1, 0.026], [-1.865, 1.22, 0.022]]) g.add(T(S.shell(r, r * 0.76, 0.035, m, { axis: 'z', seg: 28 }), [x, y, 0.508]), P(S.weldRing(r, 0.004, m, { axis: 'z' }), [x, y, 0.497]));
+  for (const [x, y, r] of [[-1.955, 0.937, 0.036], [-1.79, 0.937, 0.036], [-1.6, 1.06, 0.022], [-1.84, 1.1, 0.026], [-1.865, 1.22, 0.022]]) g.add(T(S.shell(r, r * 0.76, 0.035, m, { axis: 'z', seg: 28 }), [x, y, 0.508]), P(cordonRond(r, 0.004, m, { axis: 'z' }), [x, y, 0.497]));
   for (const y of [1.17, 1.32]) g.add(T(S.cyl(0.022, 0.02, m, { axis: 'z', seg: 24 }), [-1.76, y, 0.505]));
   // pattes d'assise boulonnées au plancher et vidange
   g.add(tx(pliage([[-0.02, 0.818], [-0.24, 0.818]], 0.008), 0.05, m, { x: -1.6 }), bloc(-1.565, -1.555, 0.742, 0.822, 0.13, 0.35, m, 0.002), vis([[-1.555, 0.775, 0.19], [-1.555, 0.775, 0.3]], 0.0143, { axis: 'x' }), T(S.nut(0.04, 0.022, 'zinc'), [-1.955, 0.812, 0]));

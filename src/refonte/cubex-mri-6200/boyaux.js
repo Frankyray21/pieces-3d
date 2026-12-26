@@ -3,7 +3,7 @@
 // place (gauche) sert les stabilisateurs, la glissière, l'appui et l'extension du mât. Les orifices sont au dos des bancs, face à
 // face au milieu du plateau : de là, les boyaux du mât passent en nappe sur le peigne du cadre avant, les autres se couchent
 // sur la plaque, bridés.
-import { S, THREE, G, T, ty, soud, vis, bloc, tourne, versAxe, V, PI, rad, C, MAT, mm, CONSOLE, consoleBas, consoleHaut, priseBanc, dirBanc, prisePompe, priseTete, priseAir, priseAvance, priseAppui, priseExtension, priseRetenue, priseCentreur, priseCollecteur, priseEau, priseTrans, priseTransP, priseTransT, PRISE_COFFRET, priseSortieAir, PLAQUE, POSE, COLLECTEUR } from './organes.js';
+import { S, THREE, G, T, ty, soud, vis, bloc, tourne, versAxe, V, PI, rad, C, MAT, mm, CONSOLE, consoleBas, consoleHaut, priseBanc, dirBanc, prisePompe, priseTete, priseAir, priseAvance, priseAppui, priseExtension, priseRetenue, priseCentreur, priseCollecteur, priseEau, priseTrans, priseTransP, priseTransT, PRISE_COFFRET, priseSortieAir, priseConduite, conduiteAir, PLAQUE, POSE, COLLECTEUR } from './organes.js';
 import { prise, raccord, corde, gaine } from '../_commun/raccords.js';
 import { surLigne, sangle } from './sangle.js';
 import TRACES from './traces.js';
@@ -195,14 +195,13 @@ export function boyauxMat() {
       : { versB: [0, 0, 1], via: [dos(0, 4, v), [2.2, 0.97, -0.16], [2.42, 0.98, -0.04], a0, a1, [3.32, 1.12, 0.5], [3.48, 1.13, 0.585], [3.585, 1.0, 0.59], cS(2), [3.63, 0.62, 0.63], [3.66, 0.46, 0.668], [3.735, 0.385, 0.665]], colliers: [a0, a1, cS(2)], mou: 1.005, boites: AVANT }));
   });
   for (const y of [1.55, 2.4]) g.add(T(S.shell(0.0545, 0.0506, 0.014, 'zinc', { seg: 40 }), mm([-0.07, y, 0.51])), T(S.shell(R6 + 0.003, R6, 0.014, 'zinc', { seg: 18 }), mm([-0.07, y, 0.5715])));
-  // ---- air comprimé : arrivée sur la plaque → anneau de la platine 23 → joint tournant de la tête (boucle grise)
-  // La boucle grise part de la sortie du filtre à air (F11 rep. 7), longe le bord gauche de la plaque, puis monte au mât (départ supposé)
-  // À plat sur la plaque dans deux colliers, il monte d'un trait au coin du cadre avant, bridé là, puis rejoint l'anneau de la platine
-  // par l'extérieur du faisceau et retombe d'une seule arche sur le joint tournant.
-  const RA = 0.024, yA = HP + RA + 0.0105, bA = [[1.12, yA, -0.785], [1.95, yA, -0.785]], bC = [2.76, 1.13, -0.79], bM = mm([-0.075, 1.985, -0.56]);
-  const air = simple(priseSortieAir(), priseAir(), RA, ['air', 'Air comprimé', 'Filtre à air du réservoir', 'Joint tournant de la tête'], { mat: C.air, fixe: true, via: [[0.52, 1.1, -0.715], [0.66, 0.89, -0.765], [0.84, yA + 0.004, -0.785], [0.98, yA, -0.785], ...bA, [2.12, yA + 0.004, -0.785], [2.32, 0.862, -0.787], [2.54, 1.01, -0.79], bC, [2.98, 1.185, -0.782], [3.22, 1.27, -0.75], [3.43, 1.43, -0.69], [3.57, 1.73, -0.615], bM, mm([-0.052, 2.13, -0.563]), mm([0.03, 2.33, -0.575]), mm([0.19, 2.44, -0.56]), mm([0.36, 2.39, -0.5]), mm([0.47, 2.21, -0.4])], radial: 16 });
+  // ---- air comprimé : filtre → conduite rigide de 2 po sur ses trois colliers Stauff (appuis 2843019 de F07 ; photos 10 et 11) → anneau de la
+  // platine 23 → joint tournant de la tête. Le boyau monte d'un trait du bout de la conduite au coin du cadre avant, bridé là, rejoint l'anneau
+  // par l'extérieur du faisceau et retombe d'une seule arche sur le joint tournant (départ au filtre et chemin supposés).
+  const RA = 0.024, bC = [2.76, 1.13, -0.79], bM = mm([-0.075, 1.985, -0.56]);
+  g.add(conduiteAir(), simple(priseSortieAir(), priseConduite(0), RA, ['air-pont', 'Air comprimé', 'Filtre à air du réservoir', 'Conduite rigide de la plaque'], { mat: C.air, fixe: true, versB: [-0.7, 0.72, 0.05], via: [], radial: 16 }));
+  const air = simple(priseConduite(1), priseAir(), RA, ['air', 'Air comprimé', 'Conduite rigide de la plaque', 'Joint tournant de la tête'], { mat: C.air, fixe: true, versA: [0.72, 0.7, -0.05], via: [bC, [2.98, 1.185, -0.782], [3.22, 1.27, -0.75], [3.43, 1.43, -0.69], [3.57, 1.73, -0.615], bM, mm([-0.052, 2.13, -0.563]), mm([0.03, 2.33, -0.575]), mm([0.19, 2.44, -0.56]), mm([0.36, 2.39, -0.5]), mm([0.47, 2.21, -0.4])], radial: 16 });
   g.add(air); const lA = air.userData.ligne;
-  for (const c of bA) g.add(collierLarge(surLigne(lA, c), RA, [0, -1, 0]));
   // Chaise soudée sur la traverse haute du cadre avant : selle dans l'axe du boyau, deux joues jusqu'à la traverse (forme supposée)
   { const q = surLigne(lA, bC), y = -RA - 0.008; g.add(collierLarge(q, RA, [0, -1, 0], { sous: [bloc(-0.03, 0.03, y - 0.008, y, -0.066, 0.066, 'red', 0.001), ...[-1, 1].flatMap((k) => [bloc(-0.026, 0.026, y - 0.055, y - 0.006, k * 0.04 - 0.004, k * 0.04 + 0.004, 'red', 0.001), soud([[-0.025, y - 0.0095, k * 0.046], [0.025, y - 0.0095, k * 0.046]], 0.006)])] })); }
   return g;

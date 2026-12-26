@@ -1,5 +1,5 @@
 // F09 : plancher (plaque principale), compresseur d'appoint 99AX et sa transmission, distributeurs et coffrets de jonction.
-import { S, THREE, M, G, T, P, PI, rad, V, fondre, rr, arc, conge, tz, tx, ty, bloc, hss, pliage, vis, visDir, tourne, soud, tuyau, boyauPts, raccord, vanne, coude, texte, autocollant, versAxe, geoDe, barre } from './outils.js';
+import { S, cordonRond, THREE, M, G, T, P, PI, rad, V, fondre, rr, arc, conge, tz, tx, ty, bloc, hss, pliage, vis, visDir, tourne, soud, tuyau, boyauPts, raccord, vanne, coude, texte, autocollant, versAxe, geoDe, barre } from './outils.js';
 import { refoulement } from './boyaux.js';
 
 export const BO = { x: -0.572, y: 1.172 };                  // axe du vilebrequin
@@ -242,7 +242,7 @@ const rexroth = () => G(T(S.box(0.055, 0.012, 0.085, 'castAlu', { r: 0.002 }), [
 export function ballon() {
   const y = 1.558, z = -0.782, R = 0.0815, x0 = -1.0, x1 = -0.145, m = 'black';
   const dome = (s, xc) => Array.from({ length: 9 }, (_, i) => { const t = ((s > 0 ? i : 8 - i) / 8) * (PI / 2); return [R * Math.cos(t), xc + s * R * 0.95 * Math.sin(t)]; });
-  const g = G(T(tourne([...dome(-1, x0), ...dome(1, x1)], m, 'x', undefined, 44), [0, y, z]), ...[x0, x1].map((x) => T(S.weldRing(R, 0.006, m, { axis: 'x' }), [x, y, z])), T(S.cyl(0.033, 0.04, m, { axis: 'x', seg: 28 }), [-1.055, y, z]), T(S.nut(0.022, 0.012, 'zinc', { axis: 'x' }), [-0.0655, y, z]));
+  const g = G(T(tourne([...dome(-1, x0), ...dome(1, x1)], m, 'x', undefined, 44), [0, y, z]), ...[x0, x1].map((x) => T(cordonRond(R, 0.006, m, { axis: 'x' }), [x, y, z])), T(S.cyl(0.033, 0.04, m, { axis: 'x', seg: 28 }), [-1.055, y, z]), T(S.nut(0.022, 0.012, 'zinc', { axis: 'x' }), [-0.0655, y, z]));
   TETES.forEach((t) => { const b = surTete(t, [0, 0.03, -0.104]), n = [b[0], b[1], b[2] - 0.02]; g.add(T(S.box(0.085, 0.07, 0.016, m, { r: 0.003 }), [b[0], b[1], b[2] - 0.004], [0, 0, t.a]), tuyau(Math.abs(t.a) < 0.1 ? [n, [n[0], y, z + 0.05]] : [n, [n[0], n[1], z], [n[0], y - 0.05, z]], 0.034, m, { rc: 0.07, radial: 18 })); });
   return g;
 }
