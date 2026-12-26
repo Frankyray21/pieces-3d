@@ -2,7 +2,7 @@
 //   - accueil : les simulations 3D animées (foreuses au diamant STM-1500 et DR1500-U sur le plancher de forage, forage ITH Cubex MRI 5200, avec
 //     en option le compresseur R-55 et le surcompresseur), puis les simulateurs et jeux déjà publiés (simulateur DU, jeu
 //     Chantier Cubex ITH ; les panneaux des compresseurs restent dans le catalogue) ;
-//   - #<machine>[+option] : la simulation plein écran (ex. #cubex-mri-5200+compresseurs) (scène, cycle de travail en boucle, mesures, vues, son).
+//   - #<machine>[+option] : la simulation plein écran (ex. #cubex-mri-5200+compresseurs) (scène, cycle de travail jusqu'au rack vide, mesures, vues, son).
 // Chaque machine est un module chargé à la demande : seul le modèle choisi est construit.
 // Fichiers : machines.js (registre), accueil.js (+ accueil.css), ecran.js (+ ecran.css), base.css (couleurs, polices).
 import '@fontsource/barlow-condensed/600.css';
