@@ -166,17 +166,34 @@ export function createHost(app) {
     });
   };
   const dropHistory = () => { const release = spLayer; spLayer = null; release?.(); };
-  const setOpen = (on) => {
-    const stage = $('#stage'), largeur = stage.clientWidth;
+  // Fiche d'une pièce : la pièce choisie garde la scène (atelier.css). Entre deux colonnes, la fiche prend la place de la
+  // liste des assemblages (« fiche-cote ») ; au téléphone, les outils s'effacent devant elle (« fiche-open »).
+  const ranger = () => {
+    const stage = $('#stage'), fiche = !sp.hidden && top?.owner === 'fiche';
+    stage.classList.toggle('fiche-open', fiche);
+    $('#workspace').classList.toggle('fiche-cote', fiche && !app.narrow() && !BASSE.matches && isCompact()
+      && !stage.classList.contains('proc-on'));
+  };
+  const poser = (on) => {
+    const stage = $('#stage'), largeur = stage.clientWidth, outils = tools.offsetHeight;
     sp.hidden = !on;
     stage.classList.toggle('side-open', on);
-    if (on) { placePanel(); holdHistory(); } else dropHistory();
+    ranger();
+    placeDock();
+    if (on) placePanel();
     // La scène garde sa taille (le panneau la recouvre) ; seule la mise en page des outils change. Sauf dans une fenêtre
     // basse, où elle prend puis rend la place des deux colonnes : la pièce choisie (à défaut, la machine) y est recadrée.
-    const v = stage.clientWidth !== largeur && app.is3d() ? app.viewer() : null;
+    // Au téléphone, les outils qui reviennent couvriraient la pièce : recadrée aussi, sauf si la vue a été bougée depuis.
+    const v = app.is3d() ? app.viewer() : null;
     if (!v) return;
-    v.resize();
-    if (v.selectedObjs.length) v.focusObjects(v.selectedObjs); else v.frame();
+    if (stage.clientWidth !== largeur) {
+      v.resize();
+      if (v.selectedObjs.length) v.focusObjects(v.selectedObjs); else v.frame();
+    } else if (tools.offsetHeight > outils && v.selectedObjs.length && v.cadree) v.focusObjects(v.selectedObjs);
+  };
+  const setOpen = (on) => {
+    poser(on);
+    if (on) holdHistory(); else dropHistory();
   };
   const renderBack = () => {
     const label = base ? base.title : top?.from && app.narrow() ? PANE_BACK[top.from] : null;
@@ -254,6 +271,7 @@ export function createHost(app) {
         spBody.replaceChildren(b.nodes);
         delete b.nodes;
         show(b);
+        poser(true);
         emitPanel(false, t?.owner ?? null);
         emitPanel(true, b.owner, { restored: true });
         return;
@@ -324,11 +342,12 @@ export function createHost(app) {
     $('#stage').style.setProperty('--tools-bottom', `${below}px`);
   };
   new ResizeObserver(placePanel).observe(tools);
-  new ResizeObserver(placePanel).observe($('#stage')); // scène de nouveau affichée (onglet « Vue » du téléphone)
+  // Scène de nouveau affichée (onglet « Vue » du téléphone), ou redimensionnée (rotation, colonnes élargies).
+  new ResizeObserver(() => { ranger(); placePanel(); }).observe($('#stage'));
   new MutationObserver(placePanel).observe(tools, { attributes: true, attributeFilter: ['hidden'] });
   // La barre se déplace sans changer de taille quand le fil d'Ariane paraît (« sysx-has-crumbs », systemes.css) : sans
   // nouvelle mesure, le dock restait posé sur « Assembler ».
-  new MutationObserver(placePanel).observe($('#stage'), { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(() => { ranger(); placePanel(); }).observe($('#stage'), { attributes: true, attributeFilter: ['class'] });
 
   // ---------------------------------------------------------------- marges de cadrage de la vue 3D
   // Parties de la scène couvertes par l'interface des fonctions (barre d'une

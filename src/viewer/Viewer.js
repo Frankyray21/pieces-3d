@@ -993,7 +993,15 @@ export class Viewer {
     return pts;
   }
 
+  /** Vrai tant que la vue est celle du dernier cadrage : ni tournée, ni glissée, ni rapprochée depuis. */
+  get cadree() {
+    if (this.tweens.some((t) => t.kind === 'camera')) return true;
+    const c = this._cadrage, e = c ? c.pos.distanceTo(c.target) * 0.01 : 0;
+    return !!c && this.camera.position.distanceTo(c.pos) < e && this.controls.target.distanceTo(c.target) < e;
+  }
+
   _moveCamera(pos, target, instant) {
+    this._cadrage = { pos: pos.clone(), target: target.clone() };
     this.tweens = this.tweens.filter((t) => t.kind !== 'camera');
     if (instant) {
       this.camera.position.copy(pos);

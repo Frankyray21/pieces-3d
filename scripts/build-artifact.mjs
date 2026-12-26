@@ -1,7 +1,8 @@
 // Produit une page autonome (CSS + JS en ligne) pour la publication en
 // Artifact claude.ai : dist-artifact/index.html + les données dans dist/equipment.
 // dist-artifact/files.json liste les fichiers de données à publier avec la page.
-// Usage : npm run build && node scripts/build-artifact.mjs
+// Usage : npm run build:artifact (le site construit avec UNE_PAGE=1 : tout le code en un seul fichier, au lieu d'un
+// morceau par machine, qu'une page sans dossier assets/ ne pourrait pas demander)
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -11,7 +12,9 @@ const MAX_FILES = 511;
 const dist = 'dist';
 const html = readFileSync(join(dist, 'index.html'), 'utf8');
 const assets = readdirSync(join(dist, 'assets'));
-const js = assets.filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(dist, 'assets', f), 'utf8')).join('\n');
+const scripts = assets.filter((f) => f.endsWith('.js'));
+if (scripts.length !== 1) throw new Error(`dist/assets : ${scripts.length} fichiers de code au lieu d'un seul (lancer npm run build:artifact)`);
+const js = readFileSync(join(dist, 'assets', scripts[0]), 'utf8');
 const css = assets.filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(dist, 'assets', f), 'utf8')).join('\n');
 const app = html.slice(html.indexOf('<!--APP-->') + 10, html.indexOf('<!--/APP-->'));
 const fonts = html.match(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]+>/)[0];

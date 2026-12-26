@@ -17,7 +17,7 @@
 // listes : ses pièces, assemblages et pages ne sont donc pas indexés (ils doubleraient ceux du modèle), sauf quand
 // l'unité est l'équipement affiché, et alors c'est son modèle de base qui cède la place.
 
-import { buildersRefaits, idsRefaits } from '../../data/refonte.js';
+import { a3d } from '../../data/modeles.js';
 import './recherche.css';
 import { systemOf } from '../systems.js';
 import { SECTEURS } from '../../data/vitrine.js';
@@ -30,12 +30,6 @@ const VITRINE = SECTEURS.flatMap((s) => s.ids);
 const baseDe = (e) => (estUnite(e) && e.unite.base) || null;
 /** Mots qui trouvent une unité du registre comme machine : « MRI 2877 », son type, « registre », « unité réelle ». */
 const motsUnite = (e) => (estUnite(e) ? [numeroDe(e), typeDe(e), 'registre unite reelle machine reelle'] : []);
-
-// Modèles 3D par équipement (mêmes modules que main.js : rien de plus au paquet).
-const MODS = import.meta.glob('../../models/*/index.js', { eager: true });
-const MODELS = {};
-for (const [file, m] of Object.entries(MODS)) MODELS[file.split('/')[3]] = m.default || {};
-for (const id of idsRefaits()) MODELS[id] = buildersRefaits(id);
 
 // ------------------------------------------------------------------ texte
 
@@ -346,7 +340,6 @@ const sheetLabel = (eq, s) => (eq.docWord === 'catalogue' ? `p. ${parseInt(Strin
 
 /** Index de recherche d'un équipement (normalisé par main.js ou par prepare). */
 export function buildIndex(eq) {
-  const models = MODELS[eq.id] || {};
   const parts = new Map();
   const asms = [];
   const pages = [];
@@ -369,7 +362,7 @@ export function buildIndex(eq) {
         parts.set(k, e);
       }
       const src = titleOf(r.source);
-      const use = { type: r.source.type, id: r.source.id, sheet: r.source.sheet, ref: r.ref, label: r.label || r.ref, qty: r.qty != null && r.uom ? `${r.qty} ${r.uom}` : r.qty, title: src?.titleFr || src?.title || r.source.id, has3d: r.source.type === 'assembly' && !!models[r.source.id] && !r.no3d, sys: r.source.type === 'assembly' ? sysOf(r.source.id) : null };
+      const use = { type: r.source.type, id: r.source.id, sheet: r.source.sheet, ref: r.ref, label: r.label || r.ref, qty: r.qty != null && r.uom ? `${r.qty} ${r.uom}` : r.qty, title: src?.titleFr || src?.title || r.source.id, has3d: r.source.type === 'assembly' && a3d(eq.id, r.source.id) && !r.no3d, sys: r.source.type === 'assembly' ? sysOf(r.source.id) : null };
       e.uses.push(use);
       for (const p of [...r.pns, r.supplier, r.pnText, r.sandvik]) if (p && p !== 'N/A') e.keys.add(normPn(p));
       e.descs.add(r.desc);
@@ -380,7 +373,7 @@ export function buildIndex(eq) {
     addRows(a.parts);
     asms.push({
       kind: 'asm', eq, id: a.id, sheet: a.sheet, title: a.titleFr || a.title, sub: a.title !== a.titleFr ? a.title : '', pn: a.pn || '',
-      n: a.parts.length, has3d: !!models[a.id], sys: sysOf(a.id), doc: false,
+      n: a.parts.length, has3d: a3d(eq.id, a.id), sys: sysOf(a.id), doc: false,
       hay: hayOf(a.titleFr, a.title, a.id, a.pn), key: normPn(a.pn), idn: normPn(a.id),
     });
   }
