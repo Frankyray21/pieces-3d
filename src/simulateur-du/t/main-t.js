@@ -879,6 +879,8 @@ export async function demarrerT() {
         <span class="res">${r ? `${r.reussi ? '✔ ' : ''}${r.score}/100 · ${esc(t('essais', r.essais))}` : suivant ? esc(t('a_faire')) : ''}</span></button>
         <button type="button" class="scen-demo" data-demo="${x.id}" title="${esc(demoTitre)}" aria-label="${esc(`${L('Démonstration', 'Demonstration')} : ${t(x.titre)}`)}">▶ <span class="dl">${esc(L('Démonstration', 'Demonstration'))}</span><span class="dc">${esc(L('Démo', 'Demo'))}</span></button></li>`;
     }).join('')}<li class="libre"><button data-lancer=""><span class="ic">🎮</span><span class="tx"><b>${esc(t('libre'))}</b><small>${esc(t('libre_desc'))}</small></span></button></li></ol>
+      <p class="note">🔥 ${esc(L('« La foreuse prend feu » se joue sur la DU311. Ses gestes viennent du manuel de l’utilisateur de la DU311 (p. 51 à 55) ; celui de la DU311-T n’est pas dans ce projet.',
+    '“The rig catches fire” is played on the DU311. Its actions come from the DU311 operator’s manual (p. 51 to 55); the DU311-T’s is not in this project.'))}</p>
       ${htmlHistorique(progres.historique(IDS_T, STOCK).slice(0, 10), SCENARIOS_T)}
       <button class="btn petit" id="menu-effacer">${esc(t('effacer'))}</button>`;
     $('#menu-liste').querySelectorAll('[data-lancer]').forEach((bt) => bt.addEventListener('click', () => lancer(bt.dataset.lancer || null)));
