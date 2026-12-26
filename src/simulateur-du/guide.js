@@ -114,6 +114,8 @@ const haut = (c, id) => { const a = c.e.axe.find((x) => x.id === id); return a ?
 // au-delà de la fenêtre, la plaque bute (refus « plaque-bute ») : redescendre, pas insister sur Slip In.
 const ecartMeplats = (c, id) => { const { JOINT, FENETRE } = c.train.geometrie, y = haut(c, id); return y > JOINT + FENETRE ? 1 : y < JOINT ? -1 : 0; };
 const versMeplats = (id, si0) => (c) => ({ 1: 'feed-forward', '-1': 'feed-reverse', 0: si0 }[ecartMeplats(c, id)]);
+/** Plaque sur les méplats de la tige id : l'avance d'abord, si elle a bougé (la plaque buterait sur la tige, p. 200, étape 1). */
+const SLIP_IN = (id) => A(versMeplats(id, 'slip-in'), { lent: (c) => ecartMeplats(c, id) !== 0, fait: (c) => c.e.plaqueSur === id, jusqua: (c) => (ecartMeplats(c, id) ? J.meplats : undefined) });
 // Hauteur de la tige h, encore vissée à la tête, par rapport au niveau du carrousel (STAGE 1 : bande de 6 cm, train.js)
 const versStage1 = (h, si0) => (c) => (c.e.stage === 1 ? si0 : (c.e.axe.find((x) => x.id === h)?.y ?? -9) > c.train.geometrie.RAMPE ? 'feed-forward' : 'feed-reverse');
 const contact = (c) => !!c.train.E.refus?.has?.('contact');
@@ -227,25 +229,29 @@ const G_QUART = (h) => A('rotation-reverse', { garde: true, lent: true, bref: tr
  *  c'est la tête qui se dévisserait. */
 const G_PISTON = (h) => B('spline-piston', true, { garde: true, fait: (c) => c.s.spline || !tient(c, h) || c.e.td?.id !== h || (c.e.plaqueSur === h && !quartFait(c)) });
 
+/** Pinces refermées un peu trop longtemps (l'étape se valide au passage) : serrées, elles tiennent la tige et calent la
+ *  rotation. Un petit coup pour les desserrer (p. 206). */
+const G_PINCES = (h) => A('clamp-open', { garde: true, bref: true, fait: (c) => !tient(c, h) || c.e.pince !== 'serree' });
+
 /** Désaccouplement d'une tige (manuel p. 204 à 207) : h, tige du haut (tenue par la plaque) ; b, celle du dessous. */
 function cycle(h, b) {
   const TENIR = [G_TETE(h), G_PISTON(h)];
   return [
-    [A('slip-in', { fait: (c) => c.e.plaqueSur === h })],
+    [SLIP_IN(h)],
     // piston cannelé engagé trop tôt : il bloque le joint de la tête, le désengager pour finir la rotation
     [G_TETE(h), B('spline-piston', false, { fait: (c) => !c.s.spline || quartFait(c) }), A('rotation-reverse', { lent: true, bref: true, fait: quartFait, jusqua: J.quart })],
     [G_TETE(h), G_QUART(h), B('spline-piston', true), A('rotation-reverse', { lent: true, bref: true, fait: (c) => c.e.spline, jusqua: J.declic })],
     [...TENIR, A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.chargee || c.e.plaqueSur !== h, jusqua: J.soulager }),
       A('slip-out', { fait: (c) => c.e.plaqueSur !== h }),
       A('feed-reverse', { fait: (c) => haut(c, b) > c.train.geometrie.JOINT + 0.02, jusqua: J.meplats }),
-      A(versMeplats(b, 'slip-in'), { lent: (c) => ecartMeplats(c, b) !== 0, fait: (c) => c.e.plaqueSur === b, jusqua: (c) => (ecartMeplats(c, b) ? J.meplats : undefined) })],
+      SLIP_IN(b)],
     [...TENIR, A('clamp-open', { fait: (c) => c.e.o >= 1 && c.e.pinceSur === null }),
       A('carousel-rotate-out', { bref: true, enCours: carrouselTourne, fait: (c) => !c.e.alveolePleine })],
     // bras sur l'axe de forage, à 2 mrad près comme le train (train.js, brasAxe) : arrêté plus tôt, la fourche se fermerait à vide
     [...TENIR, A('arm-in', { fait: (c) => Math.abs(c.v('clamp')) < 2e-3 }),
       A('clamp-close', { fait: (c) => (c.e.pinceSur === h && c.e.pince === 'serree') || c.e.pince === 'guide' }),
       A('clamp-open', { bref: true, fait: (c) => c.e.pinceSur === h && c.e.pince === 'guide' })],
-    [...TENIR, B('makeup-breakout', true, { fait: (c) => c.s.makeup || !c.e.chaine.includes(b) }),
+    [...TENIR, G_PINCES(h), B('makeup-breakout', true, { fait: (c) => c.s.makeup || !c.e.chaine.includes(b) }),
       A('breakout', { fait: (c) => !c.e.chaine.includes(b), jusqua: J.devisse })],
     [B('makeup-breakout', false, { fait: (c) => !c.s.makeup || c.e.stage === 1 }),
       A(versStage1(h, 'feed-reverse'), { lent: true, fait: (c) => c.e.stage === 1, jusqua: J.stage1 }),
@@ -272,6 +278,8 @@ const G_EAU = B('water', true, { garde: true });
 /** Roche fracturée (p. 241) : pas d'air de forage à fond pendant que le foret recule et que le trou se nettoie. */
 const G_AIR_REDUIT = B('collar-air', true, { garde: true, fait: (c) => !c.s.air,
   note: e('Réduire l’air : à fond, il creuse la roche fracturée et tasse le bouchon (p. 241).', 'Reduce the air: at full capacity, it hollows out the fractured rock and packs the blockage (p. 241).') });
+/** Forage inversé enclenché par erreur (p. 148) : l'abaissement ne règle plus l'avance, mais le palan. */
+const G_INVERSE = B('reverse-drilling', false, { garde: true });
 /** Là où il ne reste qu'à attendre, aucun geste ne ramène à la pompe hydraulique arrêtée (resoudre). */
 const G_POMPE = B('hydraulic-pump', true, { garde: true });
 const fore = (c) => c.vu('fin-course');
@@ -287,7 +295,13 @@ const KLAXON_RECUL = { ...KLAXON_REPRISE, fait: (c) => c.klaxonDepuisArret || !(
 const SANS_ALARME = B('reset', undefined, { garde: true, fait: (c) => !c.s.estop && !c.s.alarmes.length });
 
 /** Charge sur le taillant et rotation sous Drill Lock (p. 233, étape 13 ; p. 183 et 184). */
-const REGLER_CHARGE = A((c) => (c.e.chargeReglee > REGLAGES.charge ? 'pulldown-decrease' : 'pulldown-increase'), { lent: true, bref: true, fait: chargeBonne, jusqua: J.charge });
+/** Vers la charge conseillée : rendre la retenue de trop, puis régler l'abaissement. */
+const versCharge = (c) => (c.e.chargeReglee > REGLAGES.charge ? 'pulldown-decrease' : c.s.holdback > 1 ? 'holdback-decrease' : 'pulldown-increase');
+const REGLER_CHARGE = A(versCharge, { lent: true, bref: true, fait: chargeBonne, jusqua: J.charge });
+/** Un peu de retenue (p. 234) une fois la charge atteinte : ajoutée à une charge déjà basse, elle en ferait trop perdre. */
+const versRetenue = (c) => (c.e.chargeReglee >= 0.97 * REGLAGES.charge && chargeBonne(c) ? 'holdback-increase' : versCharge(c));
+/** Charge déréglée en route : sans elle, l'avance ne descend plus ou le taillant ne mord pas (p. 233, étape 13). */
+const G_CHARGE = { ...REGLER_CHARGE, garde: true };
 /** Retenue poussée trop loin : elle compense l'abaissement et l'avance ne descend plus (p. 253). En rendre. */
 const G_RETENUE = A('holdback-decrease', { garde: true, lent: true, bref: true, jusqua: J.charge,
   fait: (c) => !(c.s.holdback > 0) || c.e.chargeReglee >= REGLAGES.charge * (1 - REGLAGES.pres) });
@@ -298,6 +312,22 @@ const versAplomb = (c) => (c.v('tilt') > 0 ? 'dump-up' : 'dump-down');
 const G_DUMP = A(versAplomb, { garde: true, fait: (c) => Math.abs(c.v('tilt')) < JEU_DUMP, jusqua: J.dump });
 const G_SWING = A(versSwing, { garde: true, lent: true, fait: (c) => Math.abs(c.v('roll') - swingCible(c)) < JEU_FIN.swing, jusqua: J.swing });
 const G_GLISSE = A(versMarquage, { garde: true, lent: true, fait: (c) => Math.abs(c.ecartLateral?.() ?? 1) <= JEU_FIN.axe, jusqua: J.glisse });
+
+// stabilisateur relevé par erreur : le remettre au sol (à 3 cm près, comme pilote.js, pretAForer)
+const assezBas = (c, b) => c.v(b) <= 0.03;
+const STABS_SOL = [
+  ...parCote('front-outrigger-down', 'out', assezBas, { garde: true, jusqua: J.sol }),
+  A('rear-outrigger-down', { garde: true, fait: (c) => assezBas(c, 'jackL') && assezBas(c, 'jackR'), jusqua: J.sol }),
+];
+/** Mât qu'on dresse ou qu'on place : stabilisateurs au sol (p. 37), élindes rentrées (sorties, elles arrêtent sa descente). */
+const DRESSER = [...STABS_SOL, ...RENTREES];
+/** Machine calée pour forer (pilote.js, pretAForer) : un stabilisateur relevé, le mât penché ou son pied levé par erreur
+ *  avant de passer en DRILL, l'avance refuserait de descendre. */
+const CALEE = [
+  ...STABS_SOL,
+  A(versAplomb, { garde: true, fait: (c) => Math.abs(c.v('tilt')) <= 3 * DEG, jusqua: J.dump }),
+  A('feed-extend', { garde: true, fait: (c) => c.sol() <= 0.08, jusqua: J.sol }),
+];
 
 /** Pour chaque scénario, chaque étape : la suite de ses buts (vide : rien à commander, on attend). */
 export const GUIDES = {
@@ -332,15 +362,15 @@ export const GUIDES = {
     parCote('front-outrigger-down', 'out', enBas, { jusqua: J.sol }),
     [A('rear-outrigger-down', { jusqua: J.sol })],
     // le mât arrêté dans la fenêtre de 1,5° (scenarios.js, matVertical), puis la manette relâchée ; dépassé, on revient
-    [G_TOIT, A(versAplomb, { fait: (c) => Math.abs(c.v('tilt')) < VISE_DUMP, jusqua: J.dump }), R('L'), R('R')],
+    [...DRESSER, G_TOIT, A(versAplomb, { fait: (c) => Math.abs(c.v('tilt')) < VISE_DUMP, jusqua: J.dump }), R('L'), R('R')],
     // sens qui mène roll vers l'angle demandé (def.swingCible ; pilote.js, AXE : Swing Clockwise fait baisser roll,
     // Counterclockwise le fait monter)
-    [A(versSwing, { lent: true, fait: (c) => Math.abs(c.v('roll') - swingCible(c)) < VISE_SWING, jusqua: J.swing }), R('L'), R('R')],
+    [...DRESSER, A(versSwing, { lent: true, fait: (c) => Math.abs(c.v('roll') - swingCible(c)) < VISE_SWING, jusqua: J.swing }), R('L'), R('R')],
     // glissement du mât vers le marquage (pilote.js, AXE : Mast Slide Left fait monter shift, qui déplace l'axe vers
     // +z dans le repère de la machine) ; ecartLateral : marquage − axe, en z (main.js)
     // aplomb, Swing ou centrage dérangé avant que les élindes soient calées : la bulle le fait reprendre (but de garde)
-    [G_DUMP, G_SWING, A(versMarquage, { lent: true, fait: (c) => Math.abs(c.ecartLateral?.() ?? 1) <= 0.04, jusqua: J.glisse }), R('R')],
-    [G_DUMP, G_SWING, G_GLISSE, A('feed-extend', { jusqua: J.sol })],
+    [...DRESSER, G_DUMP, G_SWING, A(versMarquage, { lent: true, fait: (c) => Math.abs(c.ecartLateral?.() ?? 1) <= 0.04, jusqua: J.glisse }), R('R')],
+    [...DRESSER, G_DUMP, G_SWING, G_GLISSE, A('feed-extend', { jusqua: J.sol })],
     parCote('lower-stinger-out', 'stingDn', appuye, { jusqua: J.sol }),
     parCote('upper-stinger-out', 'stingUp', appuye, { jusqua: J.toit }),
   ],
@@ -350,24 +380,24 @@ export const GUIDES = {
   ],
   forer: [
     // Hole Configuration (p. 137) : champ Preset Depth (n° 1), puis la valeur, un pied par poussée
-    [C('hole'), A((c) => (c.s.champ < 1 ? 'scroll-right' : 'scroll-left'), { bref: true, fait: (c) => c.s.champ === 1 }),
+    [C('hole'), A((c) => (c.s.champ < 1 ? 'scroll-right' : 'scroll-left'), { garde: true, bref: true, fait: (c) => c.s.champ === 1 }),
       A((c) => (c.s.preset > (c.def?.presetCible ?? 0) ? 'decrease' : 'increase'), { bref: true, fait: (c) => c.s.preset === c.def?.presetCible, jusqua: J.preset })],
-    [M('drill')],
+    [...CALEE, M('drill')],
     [A('centralizer-in')],
     [B('manual-drilling', true)],
     [B('collar-air', true)],
     [G_MANUEL, G_COLLIER, B('water', true), A('water-flow-increase', { fait: (c) => c.s.debitEau >= REGLAGES.eau, jusqua: J.debit })],
     [G_MANUEL, A('pulldown-decrease', { fait: (c) => c.s.pulldown <= REGLAGES.faible, jusqua: J.faible }), R('L')],
-    [G_MANUEL, G_COLLIER, G_EAU, G_RETENUE, A('feed-forward', { lent: true, jusqua: J.roc })],
+    [...CALEE, G_MANUEL, G_COLLIER, G_EAU, G_RETENUE, A('feed-forward', { lent: true, jusqua: J.roc })],
     [B('reset-hole-depth', undefined, { fait: (c) => c.e.resetAuRoc })],
     [G_MANUEL, G_COLLIER, G_EAU, G_RETENUE, A(AVANT, { lent: true, jusqua: J.collier })],
     [B('drill-air', true)],
     [TP(AVANT, 'drill-lock'), R('R')],
     // réglages sous Drill Lock (p. 233, étape 13) : la manette droite relâchée d'abord, elle y règle la rotation
-    [G_LOCK, R('R'), REGLER_CHARGE, R('L')],
-    [G_LOCK, R('L'), REGLER_TOURS, R('R')],
+    [G_INVERSE, G_LOCK, R('R'), REGLER_CHARGE, R('L')],
+    [G_INVERSE, G_LOCK, R('L'), REGLER_TOURS, R('R')],
     // Drill Lock relancé après un arrêt : la manette poussée pour l'activer a changé la rotation, elle est à régler de nouveau
-    [G_LOCK, R('R'), REGLER_CHARGE, R('L'), REGLER_TOURS, R('R')],
+    [G_INVERSE, G_LOCK, R('R'), REGLER_CHARGE, R('L'), REGLER_TOURS, R('R')],
     [G_RECUL, R('R'), B('drill-lock', false)],
     [A('feed-reverse', { lent: true, bref: true, jusqua: J.meplats })],
     // p. 200 : rotation arrêtée, air encore ouvert, taillant décollé du fond (le trou se rince) ; air coupé en route
@@ -376,7 +406,7 @@ export const GUIDES = {
     [B('water', false), B('drill-air', false), B('collar-air', false)],
   ],
   ajouter: [
-    [A('slip-in')],
+    [SLIP_IN(0)],
     [B('manual-drilling', false), B('makeup-breakout', true)],
     [A('breakout', { piston: false, jusqua: J.devisse })],
     [B('makeup-breakout', false), A('feed-reverse', { jusqua: J.stage2 })],
@@ -391,10 +421,10 @@ export const GUIDES = {
     [B('makeup-breakout', false), A('clamp-open', { fait: (c) => c.e.o >= 1 || (c.e.bras > 0.99 && (c.e.pinceSur > 1 || c.e.o >= 0.45)) }), A('arm-out', { fait: (c) => c.e.bras > 0.999, jusqua: J.sorti }),
       A('carousel-rotate-in', { bref: true, enCours: carrouselTourne, fait: (c) => c.e.pinceSur > 1 || (c.e.carIndexe && c.e.alveolePleine) }), A('clamp-close')],
     [B('manual-drilling', true), A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.chargee, jusqua: J.soulager }), A('slip-out')],
-    // retenue poussée trop loin, la charge descend sous celle conseillée : on en rend un peu
-    [G_MANUEL, A((c) => (c.s.holdback > 0 && c.e.chargeReglee < REGLAGES.charge ? 'holdback-decrease' : 'holdback-increase'), { lent: true, bref: true, fait: (c) => c.s.holdback > 0 && chargeBonne(c), jusqua: J.retenue }), R('L')],
-    [G_MANUEL, G_AIR, G_EAU, G_RETENUE, A(AVANT, { lent: true, jusqua: J.contact })],
-    [G_LOCK, G_RETENUE, R('R')],
+    // charge sortie de celle conseillée (retenue poussée trop loin, abaissement touché) : on la reprend d'abord
+    [G_MANUEL, A(versRetenue, { lent: true, bref: true, fait: (c) => c.s.holdback > 0 && chargeBonne(c), jusqua: (c) => (versRetenue(c) === 'holdback-increase' ? J.retenue : J.charge) }), R('L')],
+    [G_MANUEL, G_AIR, G_EAU, G_CHARGE, A(AVANT, { lent: true, jusqua: J.contact })],
+    [G_INVERSE, G_LOCK, G_CHARGE, R('R')],
     [G_RECUL, R('R'), B('drill-lock', false)],
     // angles relus après la première tige (p. 242, étape 5) : la touche Mode seulement, le mât ne bouge pas
     [{ ...M('setup'), garde: true, note: e('Première tige forée : relire les angles du mât, qui s’affichent en mode SETUP (p. 242).', 'First rod drilled: read the mast angles again; they show in SETUP mode (p. 242).') }],
@@ -430,14 +460,14 @@ export const GUIDES = {
   // trou qui se bloque (p. 241). La bulle laisse d'abord l'apprenant voir les signes : elle ne montre Drill Lock qu'au bout
   // de quelques secondes (bouchon à 30 %, train.js). Reculer et nettoyer à l'air de collier ; air déjà coupé : c'est permis.
   blocage: [
-    [TP(AVANT, 'drill-lock', { garde: true, fait: (c) => c.s.lock || c.vu('blocage') }),
+    [G_INVERSE, TP(AVANT, 'drill-lock', { garde: true, fait: (c) => c.s.lock || c.vu('blocage') }),
       B('drill-lock', false, { garde: true, fait: (c) => !c.s.lock || !(c.e.bouchon > 0.3),
-        note: e('Les débris diminuent et la pression de rotation monte : le trou se bloque (p. 240, 241).', 'The cuttings decrease and the rotation pressure rises: the hole is blocking up (p. 240, 241).') })],
+        note: e('Les débris diminuent et la pression de rotation monte : le trou se bloque (p. 240, 241).', 'The cuttings decrease and the rotation pressure rises: the hole is blocking up (p. 240, 241).') }), G_CHARGE],
     [G_AIR_REDUIT],
     [G_AIR_REDUIT, A(['rotation-forward', 'feed-reverse'], { lent: true, jusqua: J.decolle })],
     [G_AIR_REDUIT, A('rotation-forward', { jusqua: J.nettoie })],
-    [G_MANUEL, B('collar-air', true, { garde: true, note: e('Former d’abord un collet, à l’air de collier et à l’eau (p. 241).', 'Form a collar first, with collar air and water (p. 241).') }), G_EAU, G_RETENUE, A(AVANT, { lent: true, jusqua: J.collet })],
-    [TP(AVANT, 'drill-lock', { garde: true }), G_RETENUE, R('R')],
+    [G_MANUEL, B('collar-air', true, { garde: true, note: e('Former d’abord un collet, à l’air de collier et à l’eau (p. 241).', 'Form a collar first, with collar air and water (p. 241).') }), G_EAU, G_CHARGE, A(AVANT, { lent: true, jusqua: J.collet })],
+    [G_INVERSE, TP(AVANT, 'drill-lock', { garde: true }), G_CHARGE, R('R')],
   ],
   alarme: [
     [],
@@ -569,6 +599,8 @@ function resoudre(G, c, prof = 0) {
     const mk = ids.some((i) => i === 'makeup' || i === 'breakout');
     const av = ids.some((i) => R_AVANT.has(i));
     if (av && s.lock && G.k === 'axe') return resoudre(B('drill-lock', false), c, prof + 1);
+    // forage inversé enclenché par erreur : la tête peut ne plus monter, et l'avance n'est plus réglée (p. 148, 254)
+    if (av && s.reverse && s.manual) return resoudre(B('reverse-drilling', false), c, prof + 1);
     // piston cannelé : désengagé pour tourner vers l'avant (p. 203), sinon l'état que demande le but
     const piston = ids.some((i) => i === 'makeup' || i === 'rotation-forward') ? false : G.piston;
     if (piston !== undefined && !!s.spline !== piston) return resoudre(B('spline-piston', piston), c, prof + 1);

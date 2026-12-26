@@ -330,6 +330,7 @@ cas.push(
   // retenue tenue trop longtemps : elle compense l'abaissement, l'avance ne descend plus (p. 253) ; la bulle en fait rendre
   { nom: 'retenue tenue 1,5 s', id: 'ajouter', propre: true, incident: tenir((B) => { if (!a(11)(B)) return false; B.s.couche.drill = 'pulldown-holdback'; return true; }, 'holdback-increase', 1.5) },
   { nom: 'retenue tenue 1,5 s', id: 'blocage', propre: true, incident: tenir((B) => { if (!a(4)(B)) return false; B.s.couche.drill = 'pulldown-holdback'; return true; }, 'holdback-increase', 1.5) },
+  { nom: 'retenue tenue 1,3 s dès le départ', id: 'blocage', propre: true, incident: tenir((B) => { if (!a(1)(B)) return false; B.s.couche.drill = 'pulldown-holdback'; return true; }, 'holdback-increase', 1.3) },
   // console éteinte en route : la bulle fait remettre la machine en marche, puis l'air avant de rincer (étape 18)
   { nom: 'console éteinte avant que personne ne vienne', id: 'urgence', incident: faire((B) => B.partie.temps > 2, (B) => B.eris.power()) },
   // arrêt d'urgence, puis console éteinte : à toute étape la bulle remet la machine en marche, même où il ne reste qu'à attendre
@@ -416,6 +417,8 @@ cas.push(
   { nom: 'Dump Down par erreur en centrant le mât', id: 'mise-en-place', propre: true, incident: tenir(a(6), 'dump-down', 1) },
   { nom: 'Dump Down par erreur en posant le pied', id: 'mise-en-place', propre: true, incident: tenir(a(7), 'dump-down', 1) },
   { nom: 'avance rentrée en dressant le mât', id: 'mise-en-place', incident: tenir(et(a(4), (B) => B.ctx.v('tilt') < 1.2), 'feed-retract', 2.6) },
+  ...[['lower-stinger-out', 'stinger', 3], ['upper-stinger-out', 'stinger', 5], ['front-outrigger-up', 'outrigger', 4], ['rear-outrigger-up', 'outrigger', 6]]
+    .map(([f, couche, k]) => ({ nom: `${f} par erreur, étape ${k}`, id: 'mise-en-place', propre: true, incident: tenir((B) => { if (!a(k)(B)) return false; B.s.couche.setup = couche; return true; }, f, 2) })),
   { nom: 'mât glissé pendant la pose des élindes', id: 'mise-en-place', faute: 'axe-cote', incident: tenir((B) => { if (!a(8)(B)) return false; B.eris.bouton('L', 'feed'); return true; }, 'mast-slide-right', 1.2),
     fin: (B) => / : ([6-9]|\d\d) cm/.test(B.partie.fautes.find((f) => f.id === 'axe-cote')?.t.fr) },
   { nom: 'mât balancé, puis pied posé sans relire Swing', id: 'mise-en-place', faute: 'swing-fin', echec: true, incident: (() => {
@@ -476,6 +479,15 @@ cas.push(
   { nom: 'console éteinte, bras sur la tige', id: 'remonter', propre: true, incident: faire(et(a(8), (B) => B.ctx.e.bras < 0.01), (B) => B.eris.power()) },
   // carrousel arrêté entre deux alvéoles : il refuserait le bras et la tige, la bulle finit d'abord de le tourner
   ...['ajouter', 'remonter'].map((id) => ({ nom: 'console éteinte, carrousel en rotation', id, propre: true, incident: faire((B) => Math.abs(B.ctx.v('carousel') - B.ctx.train.E.carCible) > 0.05, (B) => B.eris.power()) })),
+  // fausses manœuvres trouvées en jouant au hasard : l'avance touchée avant Slip In, les pinces refermées trop longtemps,
+  // un stabilisateur relevé ou l'avance rentrée avant de passer en DRILL
+  ...[['ajouter', 1, 'feed-forward'], ['remonter', 3, 'feed-reverse']].map(([id, k, f]) => ({ nom: 'avance touchée avant Slip In', id, propre: true, incident: tenir(a(k), f, 1.3) })),
+  { nom: 'pinces refermées trop longtemps', id: 'remonter', propre: true, incident: tenir(a(9), 'clamp-close', 1.5) },
+  ...[['front-outrigger-up', 'outrigger'], ['rear-outrigger-up', 'outrigger'], ['feed-retract', 'feed']]
+    .map(([f, couche]) => ({ nom: `${f} par erreur avant de passer en DRILL`, id: 'forer', propre: true, incident: tenir((B) => { if (!a(2)(B)) return false; Object.assign(B.s, { mode: 'setup', modeKey: false }); B.s.couche.setup = couche; return true; }, f, 2) })),
+  { nom: 'autre champ choisi avant la profondeur', id: 'forer', propre: true, incident: tenir(et(a(1), (B) => B.s.champ === 1 && B.eris.couche() === 'hole'), 'scroll-right', 0.4) },
+  ...[['forer', 13], ['forer', 17], ['ajouter', 12]].map(([id, k]) => ({ nom: `Reverse Drilling par erreur, étape ${k}`, id, incident: faire(a(k), (B) => { B.eris.bouton('R', 'reverse-drilling'); if (!B.s.reverse) throw new Error('forage inversé pas enclenché'); }) })),
+  ...[['ajouter', 11], ['blocage', 1], ['blocage', 4]].map(([id, k]) => ({ nom: `abaissement coupé, étape ${k}`, id, propre: true, incident: tenir((B) => { if (!a(k)(B)) return false; B.s.couche.drill = 'pulldown-holdback'; return true; }, 'pulldown-decrease', 1.5) })),
   { nom: 'arrêt d’urgence en relevant le train', id: 'remonter', incident: estop(et((B) => B.ctx.e.plaque === 'ouverte', relevant)) },
 );
 // ---------------------------------------------------------------- la foreuse prend feu (p. 51 à 55, 76) : feu.js
