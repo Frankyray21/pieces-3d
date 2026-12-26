@@ -153,6 +153,24 @@ for (const eq of ['cubex-mri-6200', 'cubex6200-2819']) {
   verifie(['P04', 'P08'].every((p) => /visser la bit d'au moins 2 tours \(PRO-OP-ITH-001, étape 11\)/.test(A[p].note)), 'train de forage : la bit se visse d\'au moins 2 tours, dit avec les bits (P04) et les bits montées (P08)');
 }
 
+// ---------------------------------------------------------------- mâchoires, bagues, fusibles et disjoncteurs de la LP12 (P022, P023, P240, P256)
+{
+  const { assemblies: A, documents: D } = lire('lp12-4845', 'data'), T = (id) => D.find((d) => d.id === id)?.parts || [], c = lire('lp12-4845', 'consignes').consignes;
+  // [taille, jeu de mâchoires, bague du mandrin (A), bague du serre-tiges (B)], numéros Copco et Mirow de la page 9.
+  const lu = [['JKT/AW/AQ ROD — EW CSG', '30-16-00', '55-0046', '55-0050', '2920391', '2920401'], ['BW/BWL/BQ ROD — AW CSG', '30-16-01', '55-0047', '55-0051', '2920392', '18100012', '2920402', '3506864', '18100068'],
+    ['NWL/NQ ROD', '30-16-02', '55-0048', '55-0052', '2920394', '18100135', '2920404', '3506867', '18100153'], ['BW CSG', '30-16-06', '55-0049', '55-0053', '2920395', '18100134', '2920405', '3506868', '18100206'],
+    ['HW/HWL/HQ ROD / NW CSG', '30-16-03', '55-0059', '55-0054', '2920396', '18100145']];
+  const faux = lu.filter(([t, m, a, s, ...autres]) => { const l = T('T022').filter((r) => r[0] === t); return l.map((r) => r[1]).join() !== [m, a, s].join() || !autres.every((n) => l.some((r) => r[3].includes(n))); }).map((x) => x[0]);
+  verifie(!faux.length && T('T022').some((r) => r[1] === '30-200' && r[2] === 2) && /« N\/A ».*P023.*55-0059/.test(T('T022').find((r) => r[1] === '55-0059')?.[4].note), `LP12 : mâchoires et bagues du mandrin et du serre-tiges pour cinq tailles de tiges, anneau 30-200 (P022, P023)${faux.map((x) => ` ; ${x}`).join('')}`);
+  verifie(['P022', 'P023'].every((p) => A[p].parts.some((r) => r[4].link === 'T022') && c.some((x) => x.asm === p && /9 mâchoires appariées.*seulement par jeu de 9/.test(x.fr))), 'LP12 : le mandrin et le serre-tiges mènent au tableau et disent « jeu de 9 mâchoires appariées »');
+  // Repère → numéro : les deux plans ne donnent pas le même calibre partout (FU16 : 8 A sur PA6371A seulement).
+  const porte = (id, rep, pn) => T(id).some((r) => r[1] === pn && r[0].split(/, | : /).includes(rep));
+  const commun = [['DISJ1', 'UTS250H-FTU-250'], ['SS1', 'SSW070200T5SZ'], ['FP', 'ATDR25'], ['FVT', 'ATDR1/2'], ['CB1', 'M9F22116'], ['CB2', 'M9F22106'], ['CB3', 'M9F22110'], ['CB4', 'M9F22110'], ['CB5', 'M9F22170'], ['FU24VA', 'ATDR20'],
+    ['FU1', 'GGM1/4'], ['FU6', 'GGM1'], ['FU7', 'GGM1'], ['FU13', 'GGM1'], ['FU9', 'GGM2'], ['FU10', 'GGM2'], ['FU12', 'GGM2'], ['FU15', 'GGM6'], ['FU4', 'GGM10'], ['FU5', 'GGM10'], ['FU8', 'GGM10']];
+  const manque = [...commun.flatMap(([r, n]) => ['T240', 'T256'].map((id) => [id, r, n])), ['T240', 'FF2', 'ATDR20'], ['T240', 'FU14', 'GGM1'], ['T240', 'FUWP', 'GGM2'], ['T256', 'FU16', 'GGM8'], ['T256', 'FU+CONV', 'ATDR30']].filter((x) => !porte(...x));
+  verifie(!manque.length && ['T238', 'T255', 'T240', 'T256'].every((id) => /P240|P256/.test(D.find((d) => d.id === id)?.note)), `LP12 : fusibles et disjoncteurs des deux plans du panneau, avec leur repère, et où lire la liste entière${manque.map((x) => ` ; ${x.join(' ')}`).join('')}`);
+}
+
 // ---------------------------------------------------------------- systèmes (Cubex 5200, planches F05 à F07)
 {
   const s = lire('cubex-mri-5200', 'systemes').assemblages;

@@ -222,7 +222,9 @@
    "T232": "hydraulique",
    "T233": "electricite",
    "T238": "electricite",
-   "T255": "electricite"
+   "T255": "electricite",
+   "T240": "electricite",
+   "T256": "electricite"
   }
  },
  "donnees": {
@@ -2460,6 +2462,30 @@
     "kind": "graissage",
     "en": "** PACK WITH GREASE BEFORE INSTALLING IN CHUCK ASSEMBLY",
     "fr": "Garnir de graisse avant le montage dans le mandrin (pièces marquées **)."
+   },
+   {
+    "sheet": "P022",
+    "box": [
+     0.567,
+     0.927,
+     0.235,
+     0.018
+    ],
+    "kind": "note",
+    "en": "*** JAW SET INCLUDES 9 MATCHED JAWS SERVICED ONLY IN SETS OF 9",
+    "fr": "Un jeu de mâchoires compte 9 mâchoires appariées : les remplacer seulement par jeu de 9 (numéros selon la taille des tiges : tableau de la page)."
+   },
+   {
+    "sheet": "P023",
+    "box": [
+     0.107,
+     0.298,
+     0.176,
+     0.028
+    ],
+    "kind": "note",
+    "en": "JAW SET INCLUDES 9 MATCHED JAWS SERVICED ONLY IN SETS OF 9",
+    "fr": "Un jeu de mâchoires compte 9 mâchoires appariées : les remplacer seulement par jeu de 9 (numéros selon la taille des tiges : tableau de la page)."
    },
    {
     "sheet": "P003",
