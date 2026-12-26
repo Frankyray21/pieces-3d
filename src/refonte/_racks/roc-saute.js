@@ -174,9 +174,10 @@ export function nappe(nu, nv, f, m, { plan = null, tuile = TUILE_ROC, retourne =
 /**
  * Massif de roche : face relevée f(u, v), tirée de `ep` dans la direction d ; dessus, bouts et dos fermés et cassés eux aussi.
  * cotes : bords à fermer parmi 'h' (v = 1), 'b' (v = 0), 'g' (u = 0), 'd' (u = 1), 'f' (le fond). o : réglages de `nappe` ;
- * teinte(g, face) : face vaut vrai pour la face relevée ; face : faux pour ne rendre que les bords.
+ * teinte(g, face) : face vaut vrai pour la face relevée ; face : faux pour ne rendre que les bords ; dos(x, y) : pans du fond (m),
+ * pour un massif large dont on voit bien le dos.
  */
-export function massif(nu, nv, f, d, ep, cotes, m, { plan, teinte = null, face = true, ...o } = {}) {
+export function massif(nu, nv, f, d, ep, cotes, m, { plan, teinte = null, face = true, dos = null, ...o } = {}) {
   const D = new THREE.Vector3(...d), R = !!o.retourne, bord = { ...o, teinte: teinte && ((g) => teinte(g, false)) }, L = face ? [nappe(nu, nv, f, m, { ...o, plan, teinte: teinte && ((g) => teinte(g, true)) })] : [];
   const cran = (p, g) => 0.13 * val(p[0] * 1.3 + p[2], p[1] * 1.3 - p[2], g) + 0.07 * val(p[0] * 4 + p[2] * 3, p[1] * 4 + p[2] * 2, g + 1);
   const au = (u, v, t) => { // t : 0 à la face, 1 au dos
@@ -189,7 +190,10 @@ export function massif(nu, nv, f, d, ep, cotes, m, { plan, teinte = null, face =
   if (cotes.includes('b')) L.push(nappe(nu, nt, (u, t) => au(u, 0, t), m, { ...bord, retourne: !R }));
   if (cotes.includes('g')) L.push(nappe(nt, nv, (t, v) => au(0, v, t), m, { ...bord, retourne: !R }));
   if (cotes.includes('d')) L.push(nappe(nt, nv, (t, v) => au(1, v, t), m, bord));
-  if (cotes.includes('f')) L.push(nappe(Math.max(6, nu >> 2), Math.max(6, nv >> 2), (u, v) => au(u, v, 1), m, { ...bord, plan, retourne: !R }));
+  if (cotes.includes('f')) {
+    const fond = (u, v) => { const p = au(u, v, 1); if (dos) { const e = dos(p[0], p[1]) * doux(0, 0.05, Math.min(u, 1 - u, v, 1 - v)); p[0] += D.x * e; p[1] += D.y * e; p[2] += D.z * e; } return p; };
+    L.push(nappe(Math.max(6, dos ? Math.round(nu / 1.6) : nu >> 2), Math.max(6, dos ? Math.round(nv / 1.6) : nv >> 2), fond, m, { ...bord, plan, retourne: !R }));
+  }
   return L;
 }
 /** Bord cassé d'une dalle (m), le long de l'abscisse a. */
@@ -261,6 +265,16 @@ function graviers() {
   cache.set('graviers', t);
   return t;
 }
+/** Lit des boyaux posés : écart au flanc du tube le plus proche et son rayon, relevés sur une grille de 2 cm. */
+function litDeBoue(lignes, x0, x1, z0, z1) {
+  const q = 0.02, nx = Math.ceil((x1 - x0) / q) + 2, nz = Math.ceil((z1 - z0) / q) + 2, E = new Float32Array(nx * nz).fill(1), R = new Float32Array(nx * nz), n = 8, rien = [1, 0];
+  for (const [pts, r] of lignes) for (const p of pts) {
+    if (p.y > r + 0.05) continue; // brin en l'air
+    const a = Math.round((p.x - x0) / q), b = Math.round((p.z - z0) / q);
+    for (let j = Math.max(0, b - n); j <= Math.min(nz - 1, b + n); j++) for (let i = Math.max(0, a - n); i <= Math.min(nx - 1, a + n); i++) { const e = Math.hypot(x0 + i * q - p.x, z0 + j * q - p.z) - r, k = j * nx + i; if (e < E[k]) { E[k] = e; R[k] = r; } }
+  }
+  return (x, z) => { const u = (x - x0) / q, v = (z - z0) / q, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= nx - 1 || j >= nz - 1) return rien; const s = u - i, t = v - j, k = j * nx + i, e = (E[k] * (1 - s) + E[k + 1] * s) * (1 - t) + (E[k + nx] * (1 - s) + E[k + nx + 1] * s) * t; return e > 0.2 ? rien : [e, R[k] || R[k + 1] || R[k + nx] || R[k + nx + 1]]; };
+}
 const segment = (x, z, [xa, za, xb, zb]) => { const dx = xb - xa, dz = zb - za, t = Math.min(1, Math.max(0, ((x - xa) * dx + (z - za) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - xa - t * dx, z - za - t * dz); };
 /** Distance signée au contour d'un appui : [x, z, r] ou [x, z, demi-largeur, demi-profondeur, angle]. */
 const contour = (x, z, [cx, cz, a, b, r = 0]) => { if (b == null) return Math.hypot(x - cx, z - cz) - a; const c = Math.cos(r), s = Math.sin(r), u = Math.abs((x - cx) * c - (z - cz) * s) - a, v = Math.abs((x - cx) * s + (z - cz) * c) - b; return Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(0, Math.max(u, v)); };
@@ -269,10 +283,11 @@ const contour = (x, z, [cx, cz, a, b, r = 0]) => { if (b == null) return Math.hy
  * où elle sèche, gravier à demi noyé, ornières, flaques ; il remonte un peu au pied de ce qui y est posé ou enfoncé. Le dessus reste
  * sous y = 0, sauf ces bourrelets : tout ce qui est posé garde son appui.
  * appuis : [x, z, r] ou [x, z, a, b, angle] ; tubes : [x, z, r, h] (boue remontée de h) ; flaques : [x, z, rx, rz, creux] ;
- * ornieres : [xa, za, xb, zb, demi-largeur, creux] ; talus : [xa, za, xb, zb, h] (pied d'une paroi). Rend un groupe et sa hauteur.
+ * ornieres : [xa, za, xb, zb, demi-largeur, creux] ; talus : [xa, za, xb, zb, h] (pied d'une paroi) ; lignes : [points, rayon] des
+ * boyaux et câbles posés, à demi pris dans la boue (points serrés, axe du tube). Rend un groupe et sa hauteur.
  */
-export function solBoue({ x: [x0, x1], z: [z0, z1], pas = 0.024, ep = 0.15, bords = 0.2, graine = 5, appuis = [], tubes = [], flaques = [], ornieres = [], talus = [], cailloux = 220, mouille = 0.6 }) {
-  const G = new THREE.Group(), eau = -0.034;
+export function solBoue({ x: [x0, x1], z: [z0, z1], pas = 0.024, ep = 0.15, bords = 0.2, graine = 5, appuis = [], tubes = [], flaques = [], ornieres = [], talus = [], lignes = [], cailloux = 220, mouille = 0.6 }) {
+  const G = new THREE.Group(), eau = -0.034, lit = lignes.length ? litDeBoue(lignes, x0, x1, z0, z1) : null;
   const h = (x, z) => {
     let y = -0.011 + 0.011 * fbm(x * 1.5, z * 1.5, graine) + 0.007 * fbm(x * 6, z * 6, graine + 3) + 0.004 * val(x * 23, z * 23, graine + 6);
     for (const o of ornieres) { const l = o[4] * (1 + 0.5 * val(x * 2.2 + z, z * 2.2, graine + 8)), e = segment(x, z + 0.16 * val(x * 0.9, 7, graine) + 0.07 * val(x * 2.7, 9, graine), o); y += o[5] * (0.34 * Math.exp(-(((e - l * 1.25) / (l * 0.35)) ** 2)) * (0.6 + val(x * 9, z * 9, 31)) - doux(l, l * 0.45, e) * (0.8 + 0.9 * val(x * 1.9, z * 4, 33))); }
@@ -280,6 +295,7 @@ export function solBoue({ x: [x0, x1], z: [z0, z1], pas = 0.024, ep = 0.15, bord
     for (const t of talus) y += t[4] * Math.exp(-segment(x, z, t) / (0.05 + 0.04 * (0.5 + val(x * 5, z * 5, 41)))) * (0.9 + 0.9 * fbm(x * 7, z * 7, 43));
     for (const a of appuis) { const e = contour(x, z, a); if (e > 0.14) continue; const k = doux(0.075, 0.004, e); y = y * (1 - k) - 0.0012 * k + (e > -0.004 ? 0.009 * (0.75 + 1.3 * fbm(x * 11, z * 11, 47)) * Math.exp(-(((e - 0.01) / 0.017) ** 2)) : 0); }
     for (const [cx, cz, r, m] of tubes) { const e = Math.max(0, Math.hypot(x - cx, z - cz) - r); if (e < 0.25) y = Math.max(y, m * Math.exp(-e / (0.035 + 0.03 * (0.5 + val(x * 8, z * 8, 51)))) * (0.8 + 0.8 * fbm(x * 9, z * 9, 53)) + y * doux(0, 0.1, e)); }
+    if (lit) { const [e, r] = lit(x, z); if (e < 0.13) { const b = r * (0.3 + 0.42 * val(x * 5, z * 5, 57) + 0.24 * val(x * 17, z * 17, 58)); y = Math.max(y, b - (b + 0.012) * doux(0, 0.05 + 0.03 * val(x * 7, z * 7, 59), e) - 0.1 * doux(0.07, 0.13, e)); } }
     return y;
   };
   // Bord cassé, sans angle droit.
@@ -295,14 +311,14 @@ export function solBoue({ x: [x0, x1], z: [z0, z1], pas = 0.024, ep = 0.15, bord
   const tons = { gris: 0x5d5b57, clair: 0x76736d, sombre: 0x434240, boue: 0 };
   for (const m of massif(Math.round(nx / 2), Math.round(nz / 2), f, [0, -1, 0], ep, 'hbgdf', rocSaute(), { plan: [0, 2], retourne: true, face: false, teinte: (q) => teinterRoc(q, () => 0, tons) })) G.add(m);
   // Eau : une nappe à niveau sous la boue ; elle paraît dans les flaques et au fond des ornières, au contour que la boue lui laisse.
-  if (flaques.length) { const d = bords + 0.09, o = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0 - 2 * d, z1 - z0 - 2 * d).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, eau, (z0 + z1) / 2), eauBoueuse()); o.userData.noEdges = true; G.add(o); }
+  if (flaques.length) { const d = bords + 0.09, L = x1 - x0 - 2 * d, l = z1 - z0 - 2 * d, q = new THREE.PlaneGeometry(L, l), t = q.attributes.uv; for (let i = 0; i < t.count; i++) t.setXY(i, t.getX(i) * L / 0.9, t.getY(i) * l / 0.9); const o = new THREE.Mesh(q.rotateX(-Math.PI / 2).translate((x0 + x1) / 2, eau, (z0 + z1) / 2), eauBoueuse()); o.userData.noEdges = true; G.add(o); }
   // Pierres tombées : surtout au pied des parois, quelques-unes ailleurs, jamais sous un objet.
   const pierres = [], base = [0, 1].map((k) => new THREE.IcosahedronGeometry(1, k));
   for (let k = 0; k < cailloux; k++) {
     const r = (i) => h3(k, i, graine + 70), t = 0.004 + 0.05 * r(3) ** 4; let x, z;
     if (talus.length && k % 3) { const [xa, za, xb, zb] = talus[k % talus.length], u = r(1), d = 0.03 + 0.3 * r(2) ** 2, nx1 = -(zb - za), nz1 = xb - xa, l = Math.hypot(nx1, nz1) || 1, s = nz1 / l * ((z0 + z1) / 2 - za) + nx1 / l * ((x0 + x1) / 2 - xa) > 0 ? 1 : -1; x = xa + (xb - xa) * u + s * (nx1 / l) * d; z = za + (zb - za) * u + s * (nz1 / l) * d; }
     else { const p = place(0.04 + 0.92 * r(1), 0.05 + 0.9 * r(2)); x = p[0]; z = p[1]; }
-    if (appuis.some((a) => contour(x, z, a) < t + 0.012) || tubes.some((a) => Math.hypot(x - a[0], z - a[1]) < a[2] + t)) continue;
+    if (appuis.some((a) => contour(x, z, a) < t + 0.012) || tubes.some((a) => Math.hypot(x - a[0], z - a[1]) < a[2] + t) || (lit && lit(x, z)[0] < t + 0.004)) continue;
     const q = base[t > 0.02 ? 1 : 0].clone(), p = q.attributes.position;
     for (let i = 0; i < p.count; i++) { const e = 0.55 + 0.75 * h3(Math.round(p.getX(i) * 50) + k, Math.round(p.getY(i) * 50), Math.round(p.getZ(i) * 50)); p.setXYZ(i, p.getX(i) * e * t * (0.9 + 0.5 * r(6)), p.getY(i) * e * t * 0.6, p.getZ(i) * e * t); }
     q.rotateY(r(4) * 6.3); q.translate(x, h(x, z) + t * 0.12, z); q.computeVertexNormals();
@@ -313,15 +329,24 @@ export function solBoue({ x: [x0, x1], z: [z0, z1], pas = 0.024, ep = 0.15, bord
   G.userData.hauteur = h;
   return G;
 }
+/** Eau de forage grise : elle renvoie la galerie ; surface à peine ridée, boue en suspension par nuages. */
 function eauBoueuse() {
-  if (!cache.has('eau')) { const m = new THREE.MeshPhysicalMaterial({ color: 0x43474a, roughness: 0.14, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.5, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); m.name = 'eau-boueuse-sol'; cache.set('eau', m); }
+  if (!cache.has('eau')) {
+    const plus = {};
+    if (NAVIGATEUR) {
+      const n = 256, H = new Float32Array(n * n), c = toile(n), x = c.getContext('2d'), im = x.createImageData(n, n);
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const u = i / n, v = j / n, k = j * n + i, w = somme(u, v, 3, 300, 3), z = somme(u, v, 4, 310, 4); H[k] = 0.012 * (w - 0.5) + 0.0016 * (somme(u, v, 11, 320, 2) - 0.5); const l = 66 + 46 * (z - 0.5); im.data.set([l * 0.98, l, l * 0.99, 255], k * 4); }
+      x.putImageData(im, 0, 0); plus.map = enTexture(c, true); plus.normalMap = normales(H, n, 0.9);
+    }
+    const m = new THREE.MeshPhysicalMaterial({ color: NAVIGATEUR ? 0xffffff : 0x43474a, roughness: 0.1, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.7, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...plus }); m.name = 'eau-boueuse-sol'; if (plus.normalMap) m.clearcoatNormalMap = plus.normalMap; cache.set('eau', m);
+  }
   return cache.get('eau');
 }
 /** Matière du dessus : une image pour tout le sol (teinte et lustre selon l'eau), relief fin en tuile. */
 function boue({ x0, x1, z0, z1, h, graine, mouille }) {
   const m = new THREE.MeshStandardMaterial({ color: 0x4d4b47, roughness: 0.6, metalness: 0, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   if (NAVIGATEUR) {
-    const lx = x1 - x0, lz = z1 - z0, W = Math.min(1536, Math.round(lx * 280)), H = Math.round((W * lz) / lx), c = toile(W, H), l = toile(W, H), xc = c.getContext('2d'), xl = l.getContext('2d'), ic = xc.createImageData(W, H), il = xl.createImageData(W, H);
+    const lx = x1 - x0, lz = z1 - z0, W = Math.min(2048, Math.round(lx * 280)), H = Math.round((W * lz) / lx), c = toile(W, H), l = toile(W, H), xc = c.getContext('2d'), xl = l.getContext('2d'), ic = xc.createImageData(W, H), il = xl.createImageData(W, H);
     // Eau : plus dans les creux, plages larges et inégales ; relevée tous les 3 cm puis interpolée.
     const q = 0.03, nx = Math.ceil(lx / q) + 2, nz = Math.ceil(lz / q) + 2, E = new Float32Array(nx * nz), F = new Float32Array(nx * nz);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + i * q, z = z0 + j * q, y = h(x, z), k = j * nx + i; E[k] = mouille + 0.62 * fbm(x * 0.9 + 4, z * 1.1, graine + 90) + 0.75 * doux(-0.004, -0.03, y) - 0.3 - 0.35 * doux(0, 0.03, y); F[k] = fbm(x * 3.1, z * 3.1, graine + 95); }
@@ -329,7 +354,7 @@ function boue({ x0, x1, z0, z1, h, graine, mouille }) {
       const u = ((i + 0.5) / W) * lx, v = ((j + 0.5) / H) * lz, a = u / q, b = v / q, p = Math.floor(a), r = Math.floor(b), s = a - p, t = b - r, k = r * nx + p, lire = (A) => (A[k] * (1 - s) + A[k + 1] * s) * (1 - t) + (A[k + nx] * (1 - s) + A[k + nx + 1] * s) * t;
       const g1 = vite(u * 210, v * 210), g2 = vite(u * 74 + 9, v * 74), g3 = vite(u * 21 + 3, v * 21 + 5), g = 0.45 * g1 + 0.35 * g2 + 0.2 * g3, e = lire(E) + 0.34 * (g3 - 0.5) + 0.26 * (g2 - 0.5), mo = doux(0.16, 0.6, e), tr = doux(0.62, 1, e), f2 = lire(F);
       const cl = doux(0.8, 0.92, vite(u * 96 + 31, v * 96 + 7)) * (1 - 0.6 * mo), n = (0.8 + 0.4 * g) * (1 + 0.16 * f2);
-      const R = (114 - 50 * mo - 20 * tr) * n + 34 * cl, o = (j * W + i) * 4;
+      const R = (114 - 50 * mo - 20 * tr) * n + 22 * cl, o = (j * W + i) * 4;
       ic.data.set([R, R * 0.985, R * (0.945 + 0.02 * mo), 255], o);
       il.data.set([255, 255 * Math.min(1, 0.96 - 0.38 * mo - 0.24 * tr + 0.16 * (g - 0.5)), 0, 255], o);
     }

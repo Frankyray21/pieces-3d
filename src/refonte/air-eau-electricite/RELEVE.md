@@ -17,14 +17,22 @@ Aucun plan. Sources : P01 et P02 (boyaux au sol), P03 (console 600 V de près), 
 Supposé : façade de la console ouverte (la photo ne montre aucune porte rouge) et panneau de fond avancé à 0,28 m ;
 charnière continue à gauche de la porte vitrée (la photo montre, à droite, deux ferrures et un œillet à cadenas) ;
 arrivée du conduit gris au plancher et des câbles armés sous le transformateur, largeur et bas du transformateur (hors cadre) ;
-deux pattes boulonnées qui tiennent la console à la paroi ;
-couleurs des boyaux haute pression et d'eau ; bouchons et capuchons rouges sur les bouts d'air et d'eau débranchés.
+console posée au bout de la paroi (les deux pattes de fixation supposées sont retirées) ;
+couleur du boyau haute pression (noir à bande rouge) ; bouchons et capuchons rouges sur les bouts d'air et d'eau débranchés.
 Le conduit gris de la photo est arraché de son écrou ; il est montré posé.
 
-Décor hors liste (`paroi.js`) : béton projeté, treillis à mailles de 100 mm et plaques d'ancrage de 150 mm, d'après P01 et P02 ;
-creux du roc et place des plaques libres supposés. Vu de derrière, béton, treillis et plaques
-libres s'effacent ensemble, pour laisser voir l'arrière des objets.
-Tous les objets muraux posent sur le plan z = 0, où le béton affleure derrière leurs vis.
+Couleurs relevées sur P01 : boyau d'air jaune et boyau d'eau bleu, teints sur tout le tour, sous une boue de forage grise plus
+épaisse où ils traînent. La fiche (`data.json`) dit encore « caoutchouc noir à bande bleue » pour l'eau : libellé à corriger en
+« caoutchouc bleu » hors de ce dossier.
 
-Audit des raccords : tout ok, sauf une exception voulue. LIBRE, pièce 1 de P03 (et 3/1 de P00), x = 1,50 : bout amont de
-l'alimentation 600 V, débranché, fermé par un capuchon moulé serré d'une bague.
+Vue d'ensemble (`pose.js`) : comme sur P01, à droite, les boyaux pendent à des crochets de tige ronde pris au treillis, tombent
+au pied de la paroi et se suivent au sol jusque devant la console. Longueurs des tronçons gardées (4 m, 1,5 m). Place des deux
+crochets, feston du jaune et boucle de l'eau : supposés. Sur leurs propres pages, les boyaux restent étalés au sol.
+
+Décor hors liste (`paroi.js`, avec `../_racks/roc-saute.js`) : roc sauté de 30 cm d'épaisseur, qui a son dos ; deux nappes de
+treillis à mailles de 100 mm qui se chevauchent, tendues sur les bosses et écrasées par les plaques d'ancrage de 150 mm ; sol de
+boue, flaques et ornières, d'après P01 et P02. Relief et place des plaques libres supposés. Tous les objets muraux posent sur le
+plan z = 0, où la roche et le treillis affleurent derrière leurs vis. Rien ne s'efface vu de derrière.
+
+Audit des raccords : une exception voulue. LIBRE, pièce 1 de P03 (et 3/1 de P00), x = 3,90 : bout de l'alimentation 600 V ; le
+câble part vers la machine et disparaît sous les déblais au bout de la paroi, son bout reste fermé par un capuchon moulé.

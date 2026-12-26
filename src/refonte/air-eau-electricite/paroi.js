@@ -1,11 +1,9 @@
-// Appui des objets accrochés, en décor hors liste : pan de paroi projetée de béton, treillis soudé plaqué dessus et plaques
-// de boulons d'ancrage, comme sur les photos P01 et P02. Plan des fixations z = 0. Vu de derrière, tout l'appui s'efface :
-// les objets restent lisibles et rien ne flotte.
+// Appui des objets accrochés, en décor hors liste : paroi de roc sauté en vraie épaisseur, avec son dos ; deux nappes de treillis
+// soudé qui se chevauchent, tendues sur les bosses et écrasées par les plaques de boulons d'ancrage (P01, P02). Plan des
+// fixations z = 0 : la roche et le treillis y affleurent sous chaque objet accroché.
 import { S, THREE, V, M, grp, cyl, tour, des } from './outils.js';
-import { devantSeulement, ecailles, pan } from '../_racks/securite.js';
+import { casse, doux as lisse, filTreillis, massif, plafond, relief, rocSaute, solBoue, teinterRoc, treillisTendu, val } from '../_racks/roc-saute.js';
 
-const hache = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
-const bruit = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, w = y - j, a = u * u * (3 - 2 * u), b = w * w * (3 - 2 * w); return (hache(i, j) * (1 - a) + hache(i + 1, j) * a) * (1 - b) + (hache(i, j + 1) * (1 - a) + hache(i + 1, j + 1) * a) * b; };
 const doux = (t) => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u); };
 
 /** Plaque d'ancrage de 150 mm emboutie, bout de boulon fileté et écrou ; face d'appui z = 0. */
@@ -22,27 +20,36 @@ export function plaque(rot = 0, tole = 'galva', sortie = 0.085) {
   return g;
 }
 
-/** Pan de paroi x0..x1, haut H. appuis : [x, y, rayon] où le béton affleure le plan des fixations ; plaques : [x, y, angle]. */
-export function paroi({ x: [x0, x1], H, appuis = [], plaques = [] }) {
-  const g = new THREE.Group(), al = des(21);
-  // Creux large du roc, nul aux appuis.
-  const large = (x, y) => { let k = 1; for (const [a, b, r] of appuis) k = Math.min(k, doux((Math.hypot(x - a, y - b) - r) / 0.4)); return -k * (0.025 + 0.075 * bruit(x * 1.15 + 3, y * 1.3 + 7) + 0.035 * bruit(x * 3.1, y * 2.9 + 4)); };
-  // Béton projeté : écailles rugueuses en creux derrière le plan des fixations ; creux sombres, bas mouillé.
-  g.add(pan({ x: [x0, x1], y: [0, H], relief: (x, y) => -0.0065 + large(x, y) - ecailles(x, y), graine: 3, teinte: (x, y) => {
-    const e = ecailles(x, y) / 0.05, eau = 0.4 * (1 - doux((y - 0.1 - 0.3 * bruit(x * 2.3, 8) - 0.12 * bruit(x * 11, 3)) / 0.14)), t = (1 - eau) * (1.02 - 0.42 * e + 0.06 * bruit(x * 1.3 + 9, y * 1.3));
-    return [t, t * 0.99, t * 0.965];
-  } }));
-  // Treillis : fils de 5 mm soudés à la maille de 100 mm, bouts coupés inégaux ; il suit les grands creux sans entrer dans le grain.
-  const r = 0.0026, m = 0.1, k = 6, Q = [], N = [], J = [];
-  const fil = (a, b, v, dz) => {
-    const L = b[v] - a[v], n = Math.max(1, Math.round(L / 0.2)), base = Q.length / 3;
-    for (let i = 0; i <= n; i++) { const c = [a[0], a[1]]; c[v] += (L * i) / n; const z = large(c[0], c[1]) * 0.86 + dz; for (let j = 0; j < k; j++) { const t = (j / k) * 2 * Math.PI, e = r * Math.cos(t), s = Math.sin(t); Q.push(v ? c[0] + e : c[0], v ? c[1] : c[1] + e, z + r * s); N.push(v ? Math.cos(t) : 0, v ? 0 : Math.cos(t), s); } }
-    for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const p = base + i * k + j, q = base + i * k + ((j + 1) % k); if (v) J.push(p, p + k, q, q, p + k, q + k); else J.push(p, q, p + k, q, q + k, p + k); }
-  };
-  for (let x = Math.ceil((x0 + 0.21) / m) * m; x < x1 - 0.2; x += m) fil([x, 0.05 + 0.05 * al()], [x, H - 0.23 - 0.03 * al()], 1, -0.0022);
-  for (let y = 0.15; y < H - 0.24; y += m) fil([x0 + 0.17 + 0.03 * al(), y], [x1 - 0.17 - 0.03 * al(), y], 0, -0.0068);
-  const tr = new THREE.BufferGeometry(); tr.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); tr.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); tr.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((Q.length / 3) * 2), 2)); tr.setIndex(J); tr.userData.edgeAngle = 180;
-  const t = new THREE.Mesh(tr, M('treillis')); t.userData.noEdges = true; g.add(t);
-  plaques.forEach(([x, y, a], i) => { const p = plaque(a, i % 2 ? 'plaqueRouille' : 'galva', 0.05 + 0.03 * al()); p.position.copy(V([x, y, large(x, y) * 0.86])); g.add(p); });
-  return devantSeulement(g);
+const TONS = { gris: 0x868b8e, clair: 0xb3b5b4, sombre: 0x5d6266, terre: 0x5f5d58, bas: 0.02, haut: 0.4, boue: 0.8 };
+/**
+ * Pan de paroi x0..x1. appuis : [x, y, rayon] où treillis et roc restent au plan des fixations ; plaques : [x, y, angle] ;
+ * nappes : [x0, x1, haut] de chaque treillis, de gauche à droite ; haut(x) : crête de la roche.
+ */
+export function paroi({ x: [x0, x1], haut, nappes, appuis = [], plaques = [] }) {
+  const G = new THREE.Group(), al = des(21), g = 52, U = (x) => x + 4.1, W = (y) => y + 1.3;
+  const libre = (x, y) => { let k = 1; for (const [a, b, r] of appuis) { const d = Math.hypot(x - a, y - b); if (d < r + 0.2) k = Math.min(k, lisse(r, r + 0.2, d)); } return k; };
+  // Grands pans : la roche recule jusqu'à 25 cm entre les bosses ; elle ne dépasse jamais le plan des fixations.
+  const large = (x, y) => 0.13 * (val(x * 0.75 + 5, y * 0.9 + 2, 71) - 0.42) + 0.05 * val(x * 2.1, y * 1.7, 72);
+  const face = (x, y) => -0.021 - libre(x, y) * (0.052 - plafond(1.25 * relief(U(x), W(y), g) + large(x, y), 0.046));
+  const creux = (x, y) => libre(x, y) * Math.min(1, lisse(-0.06, -0.24, face(x, y)));
+  const bout = (y, s) => 0.8 * casse(y, s) + 0.07 * val(y * 1.7, s, 97);
+  const f = (u, v) => { const xm = x0 + u * (x1 - x0), y = -0.05 + v * (haut(xm) + casse(xm * 1.6, 23) + 0.05), p = x0 + bout(y, 11), q = x1 + bout(y, 12), x = p + u * (q - p); return [x, y, face(x, y)]; };
+  for (const m of massif(Math.round((x1 - x0) / 0.0195), 124, f, [0, 0, -1], 0.3, 'hbgdf', rocSaute(), { plan: [0, 1], dos: (x, y) => 0.85 * relief(x + 7.3, y + 3.1, g + 90) + 0.05, teinte: (q, devant) => teinterRoc(q, devant ? creux : undefined, TONS) })) G.add(m);
+  // Treillis de 100 mm, fils de 5 mm : la seconde nappe recouvre le bord de la première.
+  const pris = [];
+  nappes.forEach(([a, b, h], i) => {
+    const t = treillisTendu({ x: [a, b], y: [0.06 + 0.02 * i, h], roc: face, plaques: plaques.filter(([x]) => x > a - 0.1 && x < b + 0.1), libre, maille: 0.1, f: 0.0026, origine: [0.05 + 0.034 * i, 0.021 * i], poche: 0.1, tors: 0.13, graine: 3 + i, tenue: 0.42 });
+    const m = new THREE.Mesh(t.geo, filTreillis()); m.position.z = 0.0052 * i - 0.0028; m.userData.noEdges = true; G.add(m);
+    pris.push((x, y) => (x > a && x < b && y < h ? t.z(x, y) + m.position.z + 0.0026 : -9));
+  });
+  // Plaque serrée sur les fils ; au-dessus du treillis, elle porte sur la roche nue.
+  plaques.forEach(([x, y, r], i) => {
+    let z = -9; for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) { const X = x + 0.06 * p, Y = y + 0.06 * q; z = Math.max(z, face(X, Y) + 0.001, ...pris.map((k) => k(X, Y))); }
+    const p = plaque(r, i % 3 === 1 ? 'galva' : 'plaqueRouille', 0.06 + 0.05 * al()); p.position.copy(V([x, y, z])); p.rotation.x = 0.1 * (al() - 0.5); p.rotation.y = 0.1 * (al() - 0.5); G.add(p);
+  });
+  G.name = 'decor-paroi';
+  return G;
 }
+
+/** Sol de galerie au pied de la paroi (P01, P02) ; o : réglages de `solBoue`. Déblais au pied du roc. */
+export const sol = (x, z, o = {}) => solBoue({ x, z, talus: [[x[0] + 0.15, -0.03, x[1] - 0.1, -0.03, 0.09]], bords: 0.17, graine: 9, ...o });
