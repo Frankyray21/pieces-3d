@@ -10,9 +10,10 @@
 // Le temps se compte avec node scripts/check-rythme.mjs : une phrase est lue (signes / 15 + 1 s) avant le coup qu'elle annonce.
 // Moments et morceaux sont dans l'unité du chapitre : k (fin de passe et remontée), passe (le tube se remplit) ou, pour les
 // autres, u (0 à 1 dans le chapitre). Valeurs non validées, réglées à l'œil.
-import { COLLET, DEPART } from './coupe-trajet.js';
+import { COLLET, DEPART, T_CLAC, T_ENSEMBLES, T_RANGS } from './coupe-trajet.js';
 import * as THREE from 'three';
 import { FERME, POSE } from './pression-eau.js';
+import { GOUTTE } from './eau-front.js';
 
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const entre = (k, a, b) => lisse((k - a) / (b - a));
@@ -70,7 +71,7 @@ export const eclatVerrous = (u) => { for (const [a, d] of [[BUTE_U[0], 0.07], [B
 export const avanceEclat = (v, a, d) => (v != null && v >= a && v < a + d ? (v - a) / d : -1);
 
 /** Mots des coups pendant les trajets : [moment et durée (k), ensemble (ti : tube plein, tv : tube vide), mot]. */
-const MOTS = { remonte: [[COUPS.decolle, 0.012, 'ti', 'décolle !']], surface: [[COUPS.dehors, 0.0012, 'ti', 'dehors !'], [COUPS.repart, 0.0014, 'tv', 'repart !']], pompe: [[COUPS.pousse, 0.0075, 'tv', 'part !']] };
+const MOTS = { remonte: [[COUPS.decolle, 0.012, 'ti', 'décolle !']], surface: [[COUPS.dehors, 0.0012, 'ti', 'dehors !'], [COUPS.repart, 0.0014, 'tv', 'repart !']], pompe: [[COUPS.pousse, 0.0094, 'tv', 'part !']] };
 /** Mot du coup d'un trajet au moment k : { objet, mot }, ou null. */
 export function motTrajet(id, k) {
   const m = MOTS[id]?.find(([a, d]) => k >= a && k < a + d);
@@ -93,7 +94,7 @@ const RYTHMES = {
   plein: [[0.964, 0.98, 3.1], [0.98, 0.9905, 5.2, 'r'], [0.9905, 0.9945, 2.3, 'r'], [0.9945, 1, 3.8]],
   leve: [[0, 0.005, 1.5], [0.005, 0.044, 5.7], [0.044, 0.0595, 5.4, 'r'], [0.0595, 0.066, 1.6]],
   casse: [[0.005, 0.024, 4.4, 'd'], [0.024, 0.056, 3.2, 'd'], [0.056, 0.0655, 3.9, 'r'], [0.0655, 0.0695, 1.5, 'r'], [0.0643, 0.0695, 4.4, 'v'], [0.0695, 0.1, 2.6]],
-  accroche: [[0.278, 0.325, 2.4], [0.325, 0.34, 1.2], [0.34, 0.3565, 5, 'r'], [0.3525, 0.3562, 3, 'v'], [0.3562, 0.36, 3]],
+  accroche: [[0.278, 0.325, 2.4], [0.325, 0.34, 1.2], [0.34, 0.3585, 5.6, 'r'], [0.3525, 0.3562, 3, 'v'], [0.3562, 0.36, 3]], // (0,3585 : « clac ! » se lit avant qu'on revoie le coup)
   replie: [[0.36, 0.361, 2.6], [0.361, 0.3755, 1.5], [0.3755, 0.3965, 5, 'r'], [0.3965, 0.4195, 3.9]],
   arrive: [[0.8, 0.834, 3], [0.834, 0.852, 4.4, 'r'], [0.852, 0.86, 6.1]],
   pression: [[0.86, 0.8615, 0.6], [0.8615, 0.8835, 5.2], [0.8835, 0.8885, 3.8, 'r'], [0.8842, 0.8876, 5, 'v'], [0.8876, 0.9, 3.4]],
@@ -140,6 +141,28 @@ export function arriveePhrase(c, m, D) {
 }
 /** Le temps est-il au ralenti, à marge près (s : la caméra s'approche un peu avant) ? */
 export const presDuCoup = (c, t, avant = 0.5, apres = 0.3) => !!c.rythme?.some((q) => VITESSES[q.marque] && t >= q.t0 - avant && t <= q.t1 + apres);
+
+// ------------------------------------------------------------------ « Revoir le coup » (bouton, touche R, barre orange)
+export const AVANT_COUP = 0.5; // s avant le ralenti (valeur à l'œil)
+/** Coups des étapes sans ralenti, dans l'unité du chapitre : « Revoir » les rejoue au ralenti (LENT : s de l'étape avant et
+ *  après le coup, à l'œil). */
+const SIMPLES = {
+  ensembles: [(T_RANGS + T_CLAC) / T_ENSEMBLES], eau: [GOUTTE.bute], remonte: [COUPS.decolle], surface: [COUPS.dehors, COUPS.repart],
+  pompe: [COUPS.pousse], reprise: [COUPS.touche],
+}, LENT = [0.5, 0.7];
+/** Débuts (s) des coups d'une étape longue de D : ses ralentis, ou juste avant ses coups quand elle n'en a pas. */
+export function coupsDe(c, D) {
+  if (c.rythme) return c.rythme.filter((q, i, l) => VITESSES[q.marque] && !VITESSES[l[i - 1]?.marque]).map((q) => q.t0); // (étape 10 : pas « Au même moment », 11 s avant la cassure)
+  const [a, b] = bornes(c);
+  return (SIMPLES[c.id] || []).map((m) => tempsA(c, (m - a) / (b - a), D) - LENT[0]);
+}
+/** Où reprendre dans l'étape c (longue de D), au temps t, pour revoir son coup : un peu avant le dernier commencé, ou avant le
+ *  premier. Deux appuis de suite : le coup d'avant. Rend { t, lent : [de, à] à passer au ralenti (null : il est déjà dans le
+ *  rythme) }, ou null : pas de coup dans cette étape. */
+export function coupARevoir(c, D, t = 0) {
+  const debuts = coupsDe(c, D), d = debuts.filter((x) => t > x + 1).at(-1) ?? debuts[0];
+  return d == null ? null : { t: Math.max(0, d - AVANT_COUP), lent: c.rythme ? null : [d, d + LENT[0] + LENT[1]] };
+}
 
 // ------------------------------------------------------------------ éclats
 /** Durée d'un éclat à l'écran (s ; valeur non validée, à l'œil), la même dans la séquence et en direct. */

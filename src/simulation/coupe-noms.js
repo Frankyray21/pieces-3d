@@ -117,6 +117,7 @@ const COURTS = [
   [/locking coupling/i, 'raccord'], [/lifting dogs/i, 'cliquets'], [/shut-off valves/i, 'valves|soupapes'], [/spring/i, '(?<=(?:un|le|ce|son) )ressort'], [/landing ring/i, 'bague(?! indicatrice)'],
   [/indicator bushing/i, 'bushing|bague indicatrice'], [/latch retracting case/i, 'douille'], [/landing shoulder/i, 'épaulement'], [/^head|top of head/i, 'head|tête'], [/thrust bearings/i, 'roulements'],
   [/inner tube(?! cap)/i, '(?<!(?:outer|split|triple) )tube(?! (?:extérieur|fendu))'], [/^rods/i, 'tiges|rods'],
+  [/impregnated matrix/i, 'matrice|diamants'], [/^kerf/i, 'anneau'],
 ];
 const TERME = (t) => new RegExp(`(?<![\\p{L}-])${t}(?![\\p{L}-])${SUITES[t.replace(/s\?$/, '')] ? `(?! (?:${SUITES[t.replace(/s\?$/, '')]}))` : ''}`, 'iu');
 /** « Rods and outer tube (tiges et tube extérieur) » → les mots à chercher dans la phrase : rods, outer tube, tiges, tube extérieur. */

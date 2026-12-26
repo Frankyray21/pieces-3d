@@ -1,6 +1,6 @@
 // Coupe du trou : ce que l'écran (ecran.js) lui ajoute pour qu'elle obéisse, devant une classe : le bouton « Précédent »
 // du navigateur, le lien de la vue montrée, les touches du clavier et de la télécommande de présentation ; l'étape gardée,
-// le bouton « Trou », « Revoir le coup », la page du catalogue. Styles : coupe-commandes.css.
+// le bouton « Trou », la page du catalogue. Styles : coupe-commandes.css.
 import './coupe-commandes.css';
 
 /**
@@ -136,17 +136,6 @@ export function suivreVues(panneau, surAutre) {
   const mo = new MutationObserver(voir);
   for (const b of bs) mo.observe(b, { attributes: true, attributeFilter: ['aria-pressed'] });
   voir();
-}
-
-// ---------------------------------------------------------------- « Revoir le coup »
-export const AVANT_COUP = 0.5; // s avant le ralenti (valeur à l'œil)
-/** Débuts (s) des coups d'une étape : ses ralentis (rythmes : coupe-coups.js). */
-export const coupsDe = (c) => (c.rythme || []).filter((q, i, l) => q.marque && !l[i - 1]?.marque).map((q) => q.t0);
-/** Où reprendre (s dans l'étape c, au temps t) pour revoir son coup : un peu avant le dernier ralenti commencé, ou avant le
- *  premier. Deux appuis de suite : le coup d'avant. null : pas de coup dans cette étape. (Rythmes : coupe-coups.js.) */
-export function coupARevoir(c, t = 0) {
-  const debuts = coupsDe(c), d = debuts.filter((x) => t > x + 1).at(-1) ?? debuts[0];
-  return d == null ? null : Math.max(0, d - AVANT_COUP);
 }
 
 // ---------------------------------------------------------------- page du catalogue
