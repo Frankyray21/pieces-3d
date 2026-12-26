@@ -1,6 +1,6 @@
 // Waterpack PA701 (p. 9) et groupe de pompe à eau PA037 (p. 10). Repère local : origine au sol, +Z = façade ouverte,
 // X = largeur. Aucune cote au manuel : 1,00 × 0,72 × 1,00 m déduits de la pompe KF40, seule pièce de taille connue.
-import { S, THREE, PO, MAT, arrondi, rect, cercle, oblong, tole, pave, tubeCarre, pliage, fusion, copie, cylE, coude, boulon, chaine, pignon, visCreuse, loft, jonc } from './_outils.js';
+import { S, THREE, PO, MAT, lettres, retrait, arrondi, rect, cercle, oblong, tole, pave, tubeCarre, pliage, fusion, copie, cylE, coude, boulon, chaine, pignon, visCreuse, loft, jonc } from './_outils.js';
 import { brancher, prise } from './boyaux.js';
 
 const { at, group } = S;
@@ -17,7 +17,7 @@ const vx = (o, s, p) => at(group(o), p, [0, 0, s > 0 ? -Math.PI / 2 : Math.PI / 
 const vz = (o, s, p) => at(group(o), p, [s > 0 ? Math.PI / 2 : -Math.PI / 2, 0, 0]);
 const tete = (d = 0.0095) => S.bolt(d, 0.006, 'zinc', { washer: true });
 
-function caisse() {
+function caisse(fin = false) {
   const g = [], t = (a, b) => g.push(tubeCarre(a, b, T, T, R));
   // Deux traîneaux transversaux à bouts relevés, percés de deux passages de fourches.
   for (const s of [-1, 1]) {
@@ -56,13 +56,25 @@ function caisse() {
   for (const x of [-0.31, 0, 0.31]) g.push(vz(tete(0.0063), 1, [x, 0.584, BZ + 0.0122]));
   for (const x of [-0.42, 0, 0.36]) g.push(tole(arrondi([[x - 0.028, 0.637], [x + 0.028, 0.637], [x + 0.022, 0.68, 0.014], [x - 0.022, 0.68, 0.014]], 0.002), 0.004, R, { c: BZ - 0.02, holes: [[x, 0.665, 0.0042]] }));
   // Marque du fabricant du volet, en relief noir : trois petites boucles (illisible sur la feuille).
-  for (let i = 0; i < 3; i++) g.push(at(S.torus(0.009, 0.0022, 'black', { axis: 'z' }), [-0.44 + i * 0.017, 0.425, BZ + 0.0105]));
+  if (fin) g.push(at(group(lettres('DR', 0.045, { e: 0.009, t: 0.0012, material: MAT.encre })), [-0.42, 0.43, BZ + 0.0106]));
+  else for (let i = 0; i < 3; i++) g.push(at(S.torus(0.009, 0.0022, 'black', { axis: 'z' }), [-0.44 + i * 0.017, 0.425, BZ + 0.0105]));
   // Dos, bande fixe du dessus, charnière et couvercle ouvert à lèvre roulée, deux vérins à gaz.
   g.push(tole(rect(-BX, 0.15, BX, HT - 0.005, 0.004), 0.003, R, { c: -BZ - 0.0005 }));
   const zh = -0.165;
   g.push(pave(-BX, BX, HT - 0.002, HT + 0.001, -BZ, zh, R), pave(-BX + 0.02, BX - 0.02, HT - 0.03, HT - 0.002, zh - 0.02, zh - 0.002, R), pave(-0.43, 0.43, HT + 0.001, HT + 0.003, zh - 0.028, zh, 'zinc'));
   for (let i = 0; i < 22; i++) g.push(at(S.cyl(0.0042, 0.0365, 'zinc', { axis: 'x', seg: 12 }), [-0.4075 + i * 0.0388, HT + 0.004, zh + 0.002]));
+  if (fin) {
+    // Dos : tôle repliée sur son pourtour, soudée par bouts aux flancs ; façade ourlée ; charnière plus lisible.
+    const c = rect(-BX, 0.15, BX, HT - 0.005, 0.004);
+    g.push(tole(retrait(c, 0.003), 0.004, R, { c: -BZ - 0.0035, holes: [retrait(c, 0.02)] }), cylE([-BX, HT - 0.001, -BZ - 0.001], [BX, HT - 0.001, -BZ - 0.001], 0.0055, R, 12), cylE([-BX, 0.61, BZ + 0.007], [-0.36, 0.61, BZ + 0.007], 0.005, R, 10), cylE([0.36, 0.61, BZ + 0.007], [BX, 0.61, BZ + 0.007], 0.005, R, 10));
+    for (const s of [-1, 1]) for (let y = 0.2; y < 0.9; y += 0.165) g.push(S.weld([[s * (BX + 0.0005), y, -BZ - 0.0015], [s * (BX + 0.0005), y + 0.075, -BZ - 0.0015]], 0.01, MAT.cordon));
+    for (let i = 0; i < 11; i++) g.push(at(S.cyl(0.0078, 0.075, i % 2 ? 'zinc' : 'steel', { axis: 'x', seg: 14 }), [-0.395 + i * 0.079, HT + 0.0045, zh + 0.001]));
+  }
   const L = 0.44, cv = [pliage([[0, 0], [L, 0], [L + 0.085, -0.075]], 0.003, 2 * BX + 0.01, R, { r: 0.06 })];
+  if (fin) {   // couvercle en caisson : joues repliées, lèvre ourlée
+    for (const s of [-1, 1]) cv.push(tole([[0.012, 0.001], [L + 0.004, 0.001], [L + 0.05, -0.028], [L + 0.082, -0.072], [L + 0.05, -0.078], [L - 0.012, -0.03], [0.012, -0.03]], 0.003, R, { c: s * (BX + 0.0036) }), S.weld([[L - 0.05, -0.002, s * (BX + 0.0052)], [L + 0.02, -0.006, s * (BX + 0.0052)]], 0.007, MAT.cordon));
+    cv.push(cylE([L + 0.084, -0.0745, -BX - 0.005], [L + 0.084, -0.0745, BX + 0.005], 0.0052, R, 12));
+  }
   cv.push(S.tube([[L + 0.03, 0.004, -0.06], [L + 0.04, 0.034, -0.055], [L + 0.043, 0.038, -0.03], [L + 0.043, 0.038, 0.03], [L + 0.04, 0.034, 0.055], [L + 0.03, 0.004, 0.06]], 0.007, 'black', { seg: 24 }), S.box(0.03, 0.005, 0.03, 'black', { pos: [L + 0.02, 0.002, -0.06] }), S.box(0.03, 0.005, 0.03, 'black', { pos: [L + 0.02, 0.002, 0.06] }));
   g.push(at(group(at(group(...cv), [0, 0, 0], [0, -Math.PI / 2, 0])), [0, HT + 0.006, zh + 0.002], [-1.66, 0, 0]));
   for (const s of [-1, 1]) {
@@ -76,8 +88,8 @@ function caisse() {
 }
 
 /** branche : vrai dans la place de travail (P001) ; le débitmètre y est relié à l'aspiration de la pompe. */
-export function P009(api, { branche = false } = {}) {
-  api.part(1, caisse(), [0, 0, 0], { labelAt: [BX, 0.5, 0.1] });
+export function P009(api, { branche = false, fin = false } = {}) {
+  api.part(1, caisse(fin), [0, 0, 0], { labelAt: [BX, 0.5, 0.1] });
   // Réservoir : cuve ouverte à rebord, trois traverses, bride ronde, indicateur de niveau, sortie basse.
   const x0 = -0.41, x1 = 0.41, z0 = -0.29, z1 = 0.23, y0 = 0.17, y1 = 0.635, e = 0.004, A = 'inox', c = [];
   c.push(pave(x0, x1, y0, y0 + e, z0, z1, A), pave(x0, x1, y0, y1, z0, z0 + e, A), pave(x0, x0 + e, y0, y1, z0, z1, A));

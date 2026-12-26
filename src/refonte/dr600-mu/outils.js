@@ -53,7 +53,7 @@ export const JAUNE = jaune('jauneDR', 0xf8c40a);
 export const JAUNE_CAISSE = jaune('jauneDR caisse', 0xf8c40a), JAUNE_CAPOTS = jaune('jauneDR capots', 0xf6bf10), JAUNE_MAT = jaune('jauneDR mât', 0xf8c40a);
 export const JAUNE_CHASSIS = jaune('jauneDR châssis', 0xf4bc0c), JAUNE_AILES = jaune('jauneDR ailes', 0xf4bc0c), JAUNE_TABLES = jaune('jauneDR tables', 0xf4bc0c);
 /** Même laque sur un cordon : un ton plus sourde, la soudure se lit comme une ligne. */
-const CORDON = matiere('cordonDR', { color: 0xc4930c, roughness: 0.52, clearcoat: 0.35, clearcoatRoughness: 0.34 }, 'paint');
+const CORDON = matiere('cordonDR', { color: 0xa67a10, roughness: 0.52, clearcoat: 0.35, clearcoatRoughness: 0.34 }, 'paint');
 // Noir satiné des châssis, tables et supports : moins verni que le noir de la palette.
 export const NOIR = matiere('noirDR', { color: 0x2b2c2f, roughness: 0.58, clearcoat: 0.3, clearcoatRoughness: 0.35 }, 'paintDark');
 export const GOMME = matiere('gommeDR', { color: 0x262829, roughness: 0.92, specularIntensity: 0.32 }, 'rubber');

@@ -5,9 +5,10 @@ import { THREE } from './outils.js';
 import { patiner } from '../_patine/index.js';
 
 const MATIERES = {
+  'jauneDR caisse': { poussiere: 0.95, charge: 1.45, rives: 0.45, voile: 0.07, bas: 0.95, coulures: 0.42 }, 'jauneDR capots': { poussiere: 0.95, charge: 1.42, rives: 0.35 }, 'jauneDR mât': { poussiere: 0.95, charge: 1.35 },
   zinc: { couleur: 0x85867f, rugosite: 0.5, metal: 0.8 }, steel: { couleur: 0x74767a, rugosite: 0.4 }, acierGuide: { couleur: 0xa4a6a8, rugosite: 0.24 },
   'jauneDR châssis': { poussiere: 0.95, bas: 0.9 }, 'jauneDR ailes': { poussiere: 0.95, bas: 0.95 }, 'jauneDR tables': { poussiere: 0.95 }, cordonDR: { voile: 0.12, frottees: 0.4, aretes: 0 },
-  noirDR: { voile: 0.12 }, castIron: { voile: 0.14 }, gommeDR: { poussiere: 0.8, voile: 0.16 }, teflon: { poussiere: 0.9, voile: 0.2 }, grilleNoire: { voile: 0.14 },
+  noirDR: { voile: 0.12 }, castIron: { couleur: 0x55575a, rugosite: 0.62, voile: 0.14 }, gommeDR: { poussiere: 0.8, voile: 0.16 }, teflon: { poussiere: 0.9, voile: 0.2 }, grilleNoire: { voile: 0.14 },
 };
 /** Glissières et plaquettes du mât (13, 15, 16) : film gras et noir. */
 const GRAS = { P016: { 13: 0.6, 15: 0.7, 16: 0.7, 3: 0.35, 12: 0.2 } };

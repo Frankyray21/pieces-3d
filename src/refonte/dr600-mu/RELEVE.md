@@ -40,9 +40,13 @@ les dessus et dans les plis, bas voilé de boue, entailles des bandages bourrée
 déplace donc sans rien régler. Bandes de glissement avant du mât (40 po de course) : acier poli, gras aux bords. Plaquettes 13, 15 et 16 :
 téflon (écrit dans la liste, page 16), taché de graisse ; trois vis fraisées par butée 13 (trois trous dessinés page 16).
 Soudures à vaguelettes (`outils.js`) : le manuel ne les dessine pas ; posées au pied des nervures et des équerres, 6 à 9 mm supposés.
-Panneaux droits 10, 11 et 12 : jeux de 12 et 8 mm supposés ; rebords, charnières et boulons comme à la page 3 (pas de rangée de boulons).
+Panneaux droits 10, 11 et 12 : rebords pliés et charnières en tête des panneaux 10 et 12 comme à la page 3 ; jeux de 12 et 8 mm supposés.
+Reporté du flanc gauche par symétrie : l'étrier de fermeture noir et sa tige (couverture, bas des portes 13 et 14), posé deux fois au bas du
+panneau 10. Supposé : joint de caoutchouc noir sous les rebords et bourrelet entre les panneaux, vis des ailes de charnière, deux à quatre vis par
+rebord (la page 3 en dessine une ou deux). Aucune étiquette de danger ni marque « DR600 » : le manuel n'en dessine pas sur la
+machine (le logo n'est qu'en tête de page).
 
-Boyaux : le manuel n'en montre que sur deux pièces (audit de P002 : 8 bouts, 8 corrects).
+Boyaux : le manuel n'en montre que sur deux pièces ; le reste du faisceau est supposé, voir plus bas (audit de P002 : 19 boyaux, 38 bouts, 0 fautif).
 
 | Boyau | De → à | Source |
 |---|---|---|
@@ -50,8 +54,26 @@ Boyaux : le manuel n'en montre que sur deux pièces (audit de P002 : 8 bouts, 8 
 | Air de suralimentation | gros tube, de la cuve haute par-dessus la culasse ; manchons à colliers | page 3, rep. 2 ; bout côté moteur supposé |
 | Graissage de la tête (deux) | haut de la transmission → té sur la cage du roulement supérieur → raccord coudé de la plaque avant | page 16, rep. 4, et couverture ; grosseur 1/4 po mesurée |
 
-Vérins, treuil, chariot et pied d'écran : aucun boyau dans le manuel ; orifices laissés nus, comme sur ses vues. Tête de filtre 34 et
-valve 36 : le manuel y montre des coudes ouverts, sans boyau ; rien n'est branché.
+Faisceau de la vue d'ensemble (`boyaux.js`, 15 boyaux) : le manuel n'a pas de schéma hydraulique. Organes réels : la console percée de la
+table coulissante (page 14 et couverture ; rôle de passe-cloison déduit de ses 25 trous), le collier de boyaux GA015 (page 16, rep. 18) et les
+orifices dessinés sur les moteurs, blocs et vérins. SUPPOSÉ : quel trou alimente quel organe, les grosseurs et tous les trajets.
+
+| Boyaux, de la console à | Grosseur | Orifice |
+|---|---|---|
+| moteur de rotation 20 (deux) | 3/4 po | plateau incliné du moteur, couverture |
+| bloc du vérin d'avance 3 (deux) | 1/2 po | face du bloc, couverture |
+| mandrin 44, serre-tiges 5 | 3/8 po | orifice du cylindre ; raccord coudé 31 (page 20) |
+| double vis sans fin (trois : aller, liaison des deux moteurs en série, retour) | 1/4 po | moteurs de la page 26 |
+| moteur du treuil (deux), par le collier 18 | 1/2 po | page 24 |
+| vérins de tilt 3 et 4 (deux chacun ; ceux du côté droit passent sous le capot) | 3/8 po | bouts mâles du bloc arrière, page 26 |
+
+L'autre bout de chaque union de la console est bouché : ce qui va de la console au châssis (sous le capot, par la lumière de la table) n'est pas
+modélisé, le manuel n'y montrant aucun organe. Le modèle n'a ni animation ni autre pose : les boucles gardent du mou mais ne bougent pas ; en vue
+éclatée, elles restent en place. Trajets calculés par `node src/refonte/dr600-mu/trajets-calcul.mjs` (corde pesante,
+contacts entre boyaux) et gardés dans `trajets.js` ; à relancer si un organe bouge.
+
+Sans boyau, orifices nus comme au manuel : vérin d'extension 7 (aucun orifice dessiné), pattes de coin, moteurs de roue, chariot et pied d'écran.
+Tête de filtre 34 et valve 36 : le manuel y montre des coudes ouverts ; rien n'est branché.
 
 Dessinés dans le manuel sans repère, ajoutés sans numéro : bras pivotant de l'écran (couverture), carter de la tête
 (page 18), mors et bagues (pages 19 et 20 ; ils suivent l'adaptateur 10 et la plaque 36).

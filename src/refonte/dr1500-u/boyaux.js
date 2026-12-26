@@ -31,7 +31,7 @@ export const fiche = (q) => sur(fusion(S.lathe([[0, 0], [0.043, 0], [0.043, 0.02
  * Sangle qui serre un faisceau : enveloppe convexe des boyaux dans le plan (p, t), largeur 28 mm. tubes : [{ pts, r }], tracés des
  * boyaux ; chacun est coupé par le plan au plus près de p.
  */
-export function sangle({ p, t }, tubes) {
+export function sangle({ p, t }, tubes, { matiere = MAT.noirMat, large = 0.028, ep = 0.0035 } = {}) {
   const P = new THREE.Vector3(...p), T = new THREE.Vector3(...t).normalize(), X = new THREE.Vector3(0, 0, 1).cross(T);
   if (X.lengthSq() < 0.01) X.set(1, 0, 0);
   X.addScaledVector(T, -X.dot(T)).normalize(); const U = T.clone().cross(X), C = [];
@@ -49,7 +49,7 @@ export function sangle({ p, t }, tubes) {
     const demi = (l) => { const h = []; for (const q of l) { while (h.length > 1 && z(h.at(-2), h.at(-1), q) <= 0) h.pop(); h.push(q); } h.pop(); return h; }, h = [...demi(L), ...demi([...L].reverse())];
     return h.map((q, i) => { const a = h[(i + h.length - 1) % h.length], b = h[(i + 1) % h.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [q[0] + ((b[1] - a[1]) / l) * e, q[1] - ((b[0] - a[0]) / l) * e]; });
   };
-  const m = S.extrude(tour(0.0035), 0.028, MAT.noirMat, { holes: [tour(0.0008)] });
+  const m = S.extrude(tour(ep), large, matiere, { holes: [tour(0.0008)] });
   const g = group(m); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, U, T)); g.position.copy(P);
   return g;
 }
