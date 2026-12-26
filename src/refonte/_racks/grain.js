@@ -27,8 +27,11 @@ if ( gl_FrontFacing ) {
   vec3 gU = gX ? vec3( 0.0, 0.0, 1.0 ) : vec3( 1.0, 0.0, 0.0 ), gV = gY ? vec3( 0.0, 0.0, 1.0 ) : vec3( 0.0, 1.0, 0.0 );
   float gPx = max( length( fwidth( sP ) ), 1e-6 );`;
 
-/** Ajoute `code` (GLSL) à une matière à finition et à ses clones ; `cle` nomme la variante. */
-export function grain(m, cle, code) {
+/**
+ * Ajoute `code` (GLSL) à une matière à finition et à ses clones ; `cle` nomme la variante. `reflet` (facultatif) : GLSL placé juste
+ * après la lecture du studio (radiance), pour un métal qui ne renvoie pas la lumière en rond.
+ */
+export function grain(m, cle, code, reflet = '') {
   let programme = m.onBeforeCompile, cleDe = m.customProgramCacheKey;
   const actif = () => m.userData.fin && !m.userData.fin.usure;
   const suite = function (shader, renderer) {
@@ -41,11 +44,12 @@ export function grain(m, cle, code) {
 #ifdef USE_CLEARCOAT
   material.clearcoat *= gCC;
 #endif`);
+    if (reflet) shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n${reflet}`);
   };
   Object.defineProperty(m, 'onBeforeCompile', { configurable: true, get: () => suite, set: (f) => { programme = f; } });
   const cleSuite = () => `${cleDe.call(m)}${actif() ? `-grain-${cle}` : ''}`;
   Object.defineProperty(m, 'customProgramCacheKey', { configurable: true, get: () => cleSuite, set: (f) => { cleDe = f; } });
-  m.clone = function () { return grain(new m.constructor().copy(m), cle, code); };
+  m.clone = function () { return grain(new m.constructor().copy(m), cle, code, reflet); };
   m.needsUpdate = true;
   return m;
 }

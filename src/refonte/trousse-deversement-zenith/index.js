@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { withFinish } from '../../viewer/materials.js';
-import { MM, tour, conges, peau, maille, moule, toile, voile, eraflures, griffes, taches, ruissellement, texte, imprime, unique, lisse, hasard, bruit, corpsChamp, versDehors, arrondir, rect } from '../_racks/plastique.js';
+import { MM, tour, conges, peau, maille, moule, toile, voile, eraflures, texte, imprime, unique, lisse, hasard, bruit, corpsChamp, versDehors, arrondir, rect } from '../_racks/plastique.js';
+import { champ, coulures, faisceaux, frottements, gouttes, nappe, trace } from '../_racks/plastique-crasse.js';
 
 const IN = 25.4;
 export const BARIL = { h: 29.5 * IN, hCouvercle: 29.875 * IN, r: 18.75 * IN / 2, rCerceau: 18.125 * IN / 2, paroi: 3, fond: 4 };
@@ -18,21 +19,66 @@ const Rc = (y) => (y < PIED ? 215 + (y / PIED) * 5 : y < CEINTURE[0] ? 226 + 6 *
 
 // ------------------------------------------------------------------ matières
 
+/** Glissade contre une arête : cinq traits presque parallèles qui entament la paroi, puis l'étiquette (mm, origine au centre de l'étiquette). */
+const glissade = (g, px, py, k, couleur, force, dedans) => {
+  const h = hasard(77);
+  for (let i = 0; i < 5; i++) {
+    const d = (h() - 0.5) * 13, a = 104 - 30 * h(), b = -40 - 26 * h(), w = 0.35 + 0.55 * h(), f = 0.35 + 0.65 * h(), n = 60; let p = h();
+    for (let j = 0; j < n; j++) {
+      p = 0.72 * p + 0.28 * h(); const o = f * Math.sin(Math.PI * (j + 0.5) / n) ** 0.5 * lisse(0.22, 0.6, p), P = (q) => { const y = a + (b - a) * q; return [px(66 + d - y * (0.34 + 0.004 * d)), py(y)]; }, y0 = a + (b - a) * (j / n);
+      if (dedans === Math.abs(y0) > 75) continue;
+      g.strokeStyle = `rgba(${couleur},${Math.min(1, force * o)})`; g.lineWidth = w * k; g.beginPath(); g.moveTo(...P(j / n)); g.lineTo(...P((j + 1.05) / n)); g.stroke();
+    }
+  }
+};
+const BLEU = '#1b68ba', POUSSIERE = [172, 173, 176], BOUE = [150, 149, 148], BLANCHI = '158,190,228';
+/**
+ * Paroi du baril. La saleté est fondue et suit le relevé du chantier : dense au pied, dans la gorge du bas et sous la ceinture, d'où
+ * partent des coulures ; le ventre reste presque net. L'usure blanchit ce qui dépasse : arêtes et champ de la ceinture, bord du pied.
+ */
 const saleBleu = () => toile('baril-bleu', 2048, 1024, (g, L, H) => {
-  g.fillStyle = '#1b68ba'; g.fillRect(0, 0, L, H);
-  const v0 = (y) => y / BARIL.h * 0.99, pli = (v, y, w) => Math.exp(-(((v - v0(y)) / w) ** 2)), gris = [170, 170, 166];
-  // Poussière du plancher : film qui monte du sol, bord haut inégal et nuageux ; posée sur le dessus de la ceinture et de l'épaule.
-  voile(g, L, H, gris, (u, v, n) => 0.62 * lisse(0.03 + 0.12 * n, 0, v) * (0.35 + 0.65 * n), { graine: 201, p: 26, q: 14, o: 6, l: 2048, h: 1024 });
-  voile(g, L, H, gris, (u, v, n) => 0.05 + 0.2 * lisse(0.42, 0.78, n) * lisse(v0(540), v0(140), v), { graine: 202, p: 5, q: 3, o: 5, l: 1024, h: 512 }); // film mince sur le ventre, essuyé par places
-  voile(g, L, H, gris, (u, v, n) => lisse(0.35, 0.7, n) * (0.24 * pli(v, CEINTURE[1] + 5, 0.005) + 0.14 * pli(v, 700, 0.012) + 0.16 * pli(v, PIED + 4, 0.009)), { graine: 203, p: 30, q: 16, o: 6, l: 2048, h: 512 });
-  ruissellement(g, L, H, gris, v0(CEINTURE[0]), { graine: 208, long: 0.3, force: 0.12, seuil: 0.58, paquets: 5 });
-  // Boue sèche : taches franches, rares au ventre, plus nombreuses au pied (photo du chantier, en bien plus propre).
-  taches(g, L, H, [164, 156, 138], (u, v) => 0.58 * lisse(v0(170), 0, v) + 0.3 * lisse(v0(430), v0(60), v), { graine: 209, p: 30, q: 16, force: 0.36, bord: 0.06 });
-  // Griffes isolées : bleu blanchi là où le baril porte (ceinture, pied), quelques-unes au ventre.
-  griffes(g, L, H, 26, 150, '142,180,224', { graine: 206, force: 0.5, e: 2, zone: (u, v) => (Math.abs(v - v0(589)) < 0.032 ? 1 : 0.02) });
-  griffes(g, L, H, 34, 190, '128,170,216', { graine: 207, force: 0.42, e: 1.9, zone: (u, v) => (v < 0.1 ? 0.7 : v < 0.73 ? 0.35 : 0.08) });
+  g.fillStyle = BLEU; g.fillRect(0, 0, L, H);
+  const v0 = (y) => y / BARIL.h * 0.99, Y = (v) => (v / 0.99) * BARIL.h, pli = (y, c, w) => Math.exp(-(((y - c) / w) ** 2)), [c0, c1] = CEINTURE;
+  const cote = (u) => 0.72 + 0.28 * Math.cos(2 * Math.PI * (u - 0.86)) + 0.16 * Math.cos(4 * Math.PI * (u - 0.36)); // un flanc plus sale que l'autre
+  const fin = champ(231, 150, 70, 3, 1024, 1024), long = champ(232, 64, 5, 3, 1024, 512);
+  // Voile du ventre, essuyé par places, un peu plus chargé vers le bas.
+  nappe(g, L, H, POUSSIERE, (u, v, n) => cote(u) * (0.04 + 0.2 * lisse(0.4, 0.8, n)) * (0.4 + 0.6 * lisse(520, 120, Y(v))) * (0.7 + 0.6 * fin(u, v)), { graine: 202, p: 6, q: 4, o: 5, l: 1024, h: 512 });
+  // Pied : la poussière du plancher monte en s'effaçant ; hauteur inégale, grain fin, aucune limite franche.
+  nappe(g, L, H, BOUE, (u, v, n) => { const y = Y(v), t = Math.max(0, 1 - y / (90 + 250 * n * cote(u))); return 0.98 * t ** 1.25 * (0.4 + 0.75 * n) * (0.6 + 0.7 * fin(u, v)); }, { graine: 201, p: 14, q: 9, o: 6, l: 1536, h: 1024, haut: 0.56 });
+  // Gorge du bas et dessous de la ceinture : dépôt continu, plus épais par endroits ; poussière posée sur les épaulements.
+  nappe(g, L, H, BOUE, (u, v, n) => { const y = Y(v); return cote(u) * (0.35 + 0.95 * n) * (0.72 + 0.5 * fin(u, v)) * (0.66 * pli(y, 107, 10) + 0.6 * pli(y, 82, 8) + 0.44 * pli(y, 134, 5) + 0.46 * lisse(c0 - 46 * (0.3 + n), c0 - 2, y) * (y < c0 + 1 ? 1 : 0)); }, { graine: 203, p: 22, q: 10, o: 5, l: 1024, h: 1024, haut: 0.76 });
+  nappe(g, L, H, POUSSIERE, (u, v, n) => { const y = Y(v); return (0.3 + 0.9 * n) * (0.4 * pli(y, c1 + 5, 4.5) + 0.26 * pli(y, 700, 9)); }, { graine: 204, p: 26, q: 8, o: 5, l: 1024, h: 1024, bas: 0.79 });
+  // Coulures : elles partent de la ceinture et de la gorge, s'étirent et s'effacent.
+  coulures(g, L, H, BOUE, v0(c0 - 3), { graine: 208, long: 0.3, force: 0.24, seuil: 0.52, paquets: 7, fins: 96 });
+  coulures(g, L, H, BOUE, v0(c0 - 3), { graine: 221, long: 0.62, force: 0.3, seuil: 0.6, paquets: 9, fins: 230 });
+  coulures(g, L, H, BOUE, v0(119), { graine: 214, long: 0.12, force: 0.34, seuil: 0.5, paquets: 9, fins: 230 });
+  nappe(g, L, H, BOUE, (u, v, n) => 0.26 * cote(u) * lisse(0.5, 0.8, long(u, v)) * lisse(400, 90, Y(v)) * (0.4 + n), { graine: 215, p: 60, q: 20, o: 3, l: 1024, h: 512, haut: 0.54 });
+  gouttes(g, L, H, 150, 9, BOUE.join(), { graine: 216, force: 0.34, coule: 0.45, zone: (u, v) => 0.9 * lisse(330, 20, Y(v)) + 0.02 });
+  // Frottements : là où le baril porte contre les autres ; faisceaux blanchis, presque couchés, serrés sur la ceinture et le pied.
+  const ceinture = (u, v) => (Y(v) > c0 + 4 && Y(v) < c1 - 4 ? 1 : 0), pied = (u, v) => (Y(v) < 26 || (Y(v) > 96 && Y(v) < 104) ? 1 : 0), ventre = (u, v) => (Y(v) > 150 && Y(v) < 520 ? 1 : 0);
+  frottements(g, L, H, [150, 184, 222], 26, 120, { graine: 217, zone: ceinture, force: 0.42, sens: 0, jeu: 0.12, plat: 0.16, grain: 1.7 });
+  frottements(g, L, H, [150, 184, 222], 12, 130, { graine: 218, zone: ventre, force: 0.17, sens: 0.3, jeu: 0.9, plat: 0.34, grain: 2 });
+  faisceaux(g, L, H, 26, 170, BLANCHI, { graine: 206, zone: ceinture, force: 0.62, e: 1.5, sens: () => 0.02, serre: 0.12, traits: 12 });
+  faisceaux(g, L, H, 22, 130, BLANCHI, { graine: 207, zone: pied, force: 0.5, e: 1.5, sens: () => 0, serre: 0.08, traits: 9 });
+  faisceaux(g, L, H, 9, 190, BLANCHI, { graine: 219, zone: ventre, force: 0.4, e: 1.4, sens: (u) => (u > 0.5 ? 1.25 : -0.5), serre: 0.14, traits: 11 });
+  for (const o of [0, L]) glissade(g, (x) => o - (x / (2 * Math.PI * 230)) * L, (y) => H - v0(ETIQUETTE.y + y) * H, 1.4, BLANCHI, 0.75, false);
+  // Arêtes vives usées : trait clair, mince et interrompu.
+  nappe(g, L, H, [166, 196, 230], (u, v, n) => { const y = Y(v); return lisse(0.36, 0.66, n) * (0.6 * pli(y, c1 - 1.5, 2.1) + 0.5 * pli(y, c0 + 2.4, 1.9) + 0.42 * pli(y, 98.5, 2)); }, { graine: 220, p: 34, q: 3, o: 4, l: 1024, h: 1024, bas: 0.1 });
 }, { repete: true });
+/** Dessus du couvercle, vu à plat (460 mm de côté) : poussière en film, retenue dans la gorge et contre les anneaux, essuyée au gant par places. */
+const saleDessus = () => toile('baril-couvercle', 1024, 1024, (g, L, H) => {
+  g.fillStyle = BLEU; g.fillRect(0, 0, L, H);
+  const R = (u, v) => Math.hypot(u - 0.5, v - 0.5) * 460, pli = (r, c, w) => Math.exp(-(((r - c) / w) ** 2)), fin = champ(241, 120, 120, 3, 1024, 1024);
+  nappe(g, L, H, POUSSIERE, (u, v, n) => (0.1 + 0.42 * lisse(0.3, 0.78, n)) * (0.6 + 0.8 * fin(u, v)), { graine: 242, p: 5, q: 5, o: 6, l: 1024, h: 1024 });
+  g.globalCompositeOperation = 'source-over';
+  for (const [x, y, l, e, a] of [[0.36, 0.3, 190, 44, -0.5], [0.42, 0.35, 170, 30, -0.42], [0.66, 0.62, 160, 40, 0.7], [0.3, 0.7, 120, 34, 1.2]]) trace(g, x * L, y * H, l, e, a, '27,104,186', 0.6);
+  frottements(g, L, H, [27, 104, 186], 12, 170, { graine: 243, force: 0.6, sens: -0.4, jeu: 0.8, plat: 0.3, grain: 2.6 });
+  nappe(g, L, H, BOUE, (u, v, n) => { const r = R(u, v); return (0.08 + 0.92 * lisse(0.26, 0.78, n)) * (0.7 + 0.5 * fin(u, v)) * (0.66 * pli(r, 191, 6) + 0.34 * lisse(170, 194, r) * lisse(202, 196, r) + 0.5 * pli(r, 146.5, 4) + 0.46 * pli(r, 120.5, 4) + 0.42 * pli(r, 37, 3)); }, { graine: 244, p: 14, q: 14, o: 5, l: 1024, h: 1024 });
+  gouttes(g, L, H, 120, 15, BOUE.join(), { graine: 245, force: 0.36, coule: 0 });
+  faisceaux(g, L, H, 12, 190, BLANCHI, { graine: 246, force: 0.46, e: 1.5, serre: 0.12, traits: 9 });
+});
 const bleu = () => moule('baril-pehd-bleu', { ...(saleBleu() ? { map: saleBleu(), color: 0xffffff } : { color: 0x1766b8 }), roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.35, emissive: 0x021226, emissiveIntensity: 0.6 }, { fine: 0.03, wave: 0.03, cs: 1.6 });
+const bleuDessus = () => moule('baril-pehd-couvercle', { ...(saleDessus() ? { map: saleDessus(), color: 0xffffff } : { color: 0x1766b8 }), roughness: 0.46, clearcoat: 0.22, clearcoatRoughness: 0.4, emissive: 0x021226, emissiveIntensity: 0.6 }, { fine: 0.03, wave: 0.03, cs: 1.6 });
 const galva = () => unique('cerceau-galva', () => withFinish(new THREE.MeshStandardMaterial({ color: 0xc3c7ca, metalness: 0.95, roughness: 0.34 }), 'machined', { stretch: 1, rough: 0.3, tint: 0.08 }));
 
 const galvaLevier = () => unique('levier-galva', () => withFinish(new THREE.MeshStandardMaterial({ color: 0x9ea4a9, metalness: 0.85, roughness: 0.46 }), 'machined', { stretch: 1, rough: 0.3, tint: 0.1 }));
@@ -56,10 +102,10 @@ const sacNoir = () => moule('sac-noir', { color: 0x1b1c1f, roughness: 0.3, clear
 function baril() {
   const h = BARIL.h, [c0, c1] = CEINTURE, t = BARIL.paroi;
   const ext = conges([
-    [0, 5], [182, 5, 4], [192, 0, 3], [204, 0, 7], [214, 14, 14], [219.6, PIED - 4, 3], [225.8, PIED + 7, 5], [226.4, 121, 2], [227.3, 124, 1.5], [227.3, 127, 1.5], [226.6, 130, 2], [Rc(c0 - 12), c0 - 12, 9], [BARIL.r, c0 + 3, 9], [BARIL.r, c1 - 4, 9], [231.8, c1 + 9, 9], [231, 688, 11], [219, 706, 9], [214, 715, 4], [214, 722, 2],
+    [0, 5], [182, 5, 4], [192, 0, 3], [204, 0, 7], [214, 14, 14], [219.6, PIED + 1, 1.4], [225.8, PIED + 5.5, 1.8], [226.4, 121, 2], [227.3, 124, 1.5], [227.3, 127, 1.5], [226.6, 130, 2], [Rc(c0 - 3), c0 - 3, 1.6], [BARIL.r - 0.3, c0 + 1.5, 1.8], [BARIL.r, (c0 + c1) / 2], [BARIL.r - 0.3, c1 - 1.5, 1.8], [231.8, c1 + 3.5, 1.8], [231, 690, 5], [219, 706, 4], [214, 715, 4], [214, 722, 2],
     [221, 724, 1.5], [221, 729, 1.5], [215, 731, 2], [215, h, 1.5],
   ], 6);
-  const int = conges([[215 - t, h, 1], [215 - t, 713, 6], [217, 703, 9], [228, 686, 10], [228.6, c1 + 5, 5], [BARIL.r - t, c1 - 3, 5], [BARIL.r - t, c0 + 2, 5], [Rc(c0 - 6) - t, c0 - 7, 5], [222.6, PIED + 7, 5], [216.6, PIED - 4, 3], [211, 16, 12], [201, BARIL.fond + 3, 6], [0, BARIL.fond + 3]], 6);
+  const int = conges([[215 - t, h, 1], [215 - t, 713, 6], [217, 703, 9], [228, 686, 10], [228.6, c1 + 5, 5], [BARIL.r - t, c1 - 3, 5], [BARIL.r - t, c0 + 5, 4], [Rc(c0) - t, c0, 4], [222.6, PIED + 9, 4], [216.6, PIED + 2, 3], [211, 16, 12], [201, BARIL.fond + 3, 6], [0, BARIL.fond + 3]], 6);
   const P = [...ext, ...int].map(([r, y], i) => [r, y, i < ext.length ? y / h * 0.99 : 0.3 + 0.4 * y / h]);
   const g = new THREE.Group().add(maille(tour(P, {
     seg: 160, pli: 0.6,
@@ -67,7 +113,7 @@ function baril() {
     ton: (p, a, j) => {
       if (j >= ext.length) return 0.5 + 0.28 * lisse(300, h, p[1]);
       const c = (y, w, f) => f * Math.exp(-(((p[1] - y) / w) ** 2));
-      return 1 - c(PIED + 1, 6, 0.2) - c(c0 - 12, 6, 0.07) - c(c1 + 9, 5, 0.05) - c(716, 7, 0.34) - 0.22 * (1 - lisse(0, 18, p[1]));
+      return 1 - c(716, 7, 0.24);
     },
   }), bleu()));
   g.userData.hasInterior = true;
@@ -78,18 +124,31 @@ function baril() {
  *  l'épaisseur de la paroi. */
 function couvercle() {
   const y = BARIL.hCouvercle, P = conges([[0, y - 15], [197.4, y - 15, 2], [206, y - 4.6, 2], [216, y - 4.6], [216, y - 20], [221, y - 20, 1], [221, y - 1, 3], [215, y, 2], [206, y, 3], [196, y - 12, 4], [142, y - 12, 2], [138, y - 8, 2], [128, y - 8, 2], [124, y - 12, 2], [34, y - 12, 1], [32, y - 10.5, 1], [0, y - 10.5]], 4);
-  const geo = tour(P.map(([r, q]) => [r, q, 0.5]), { seg: 160, pli: 0.6, ton: (p) => { const r = Math.hypot(p[0], p[2]); return 1 - 0.32 * Math.exp(-(((r - 193) / 6) ** 2)) - 0.12 * Math.exp(-(((r - 122) / 4) ** 2)) - 0.1 * Math.exp(-(((r - 144) / 4) ** 2)); } });
+  const geo = tour(P.map(([r, q]) => [r, q, 0.5]), { seg: 160, pli: 0.6, ton: (p) => { const r = Math.hypot(p[0], p[2]); return 1 - 0.12 * Math.exp(-(((r - 193) / 6) ** 2)); } });
   const p = geo.attributes.position, uv = geo.attributes.uv;
-  for (let i = 0; i < p.count; i++) uv.setXY(i, 0.1 + p.getX(i) / 1.45, 0.5 + p.getZ(i) / 0.75);
-  return new THREE.Group().add(maille(geo, bleu()));
+  for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 + p.getX(i) / 0.46, 0.5 - p.getZ(i) / 0.46);
+  return new THREE.Group().add(maille(geo, bleuDessus()));
 }
 
 /** Repère 3 : cerceau galvanisé en U, bouts rapprochés à l'arrière, levier articulé (supposé) et sa goupille. */
 function cerceau() {
-  const r = BARIL.rCerceau, y1 = BARIL.hCouvercle + 1.4, y0 = y1 - 32, n = 180, ouvert = 0.0001;
+  const r = BARIL.rCerceau, y1 = BARIL.hCouvercle + 1.4, y0 = y1 - 32, n = 180, ouvert = 0.022;
   const S = conges([[212, y1 - 0.2], [214, y1, 0.6], [r - 5, y1, 4], [r, y1 - 6, 4], [r - 1.3, (y0 + y1) / 2, 14], [r, y0 + 6, 4], [r - 5, y0, 4], [218, y0 + 3], [218.6, y0 + 4.4], [r - 6, y0 + 1.6, 3], [r - 1.8, y0 + 7, 3], [r - 3, (y0 + y1) / 2, 12], [r - 1.8, y1 - 7, 3], [r - 6, y1 - 1.6, 3], [212, y1 - 1.6]], 4);
   const lignes = Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI + ouvert + (i / n) * (2 * Math.PI - 2 * ouvert); return { v: 0, pts: S.map(([R, y]) => [R * Math.sin(a), y, R * Math.cos(a)]) }; });
-  const ym = (y0 + y1) / 2, anneau = peau(lignes, { pli: 0.6 }), geos = [];
+  const ym = (y0 + y1) / 2, anneau = versDehors(peau(lignes, { pli: 0.6 })), geos = [];
+  const bout = (a, s) => { // tranche de la tôle, à chaque bout du cerceau
+    const v = S.map(([R, y]) => new THREE.Vector2(R, y)), pos = [], t = [s * Math.cos(a), 0, -s * Math.sin(a)];
+    for (const f of THREE.ShapeUtils.triangulateShape(v, [])) {
+      const q = f.map((k) => [S[k][0] * Math.sin(a) * MM, S[k][1] * MM, S[k][0] * Math.cos(a) * MM]), u = q[1].map((c, k) => c - q[0][k]), w = q[2].map((c, k) => c - q[0][k]);
+      const d = (u[1] * w[2] - u[2] * w[1]) * t[0] + (u[2] * w[0] - u[0] * w[2]) * t[1] + (u[0] * w[1] - u[1] * w[0]) * t[2];
+      for (const k of d > 0 ? [0, 1, 2] : [0, 2, 1]) pos.push(...q[k]);
+    }
+    const g = new THREE.BufferGeometry(), n = pos.length / 3;
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => t).flat(), 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(2 * n), 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(3 * n).fill(1), 3));
+    return g;
+  };
+  const tole = mergeGeometries([anneau, bout(Math.PI + ouvert, -1), bout(Math.PI - ouvert, 1)]);
   // Plaque cintrée le long du cerceau : section [R, demi-hauteur] à coins ronds ; bouts arrondis dans le plan de la plaque.
   const plaque = (a0, a1, R0, R1, hh, rb = 6, m = 40) => peau(Array.from({ length: m + 1 }, (_, i) => {
     const t = (1 - Math.cos(Math.PI * i / m)) / 2, a = Math.PI + a0 + (a1 - a0) * t, d = Math.min(t, 1 - t) * (a1 - a0) * R1, k = d < rb ? Math.sqrt(Math.max(0, 1 - (1 - d / rb) ** 2)) : 1, H = Math.max(0.3, hh - rb + rb * k);
@@ -98,14 +157,14 @@ function cerceau() {
   const pion = (a, R, h, rr) => { const g = tour(conges([[0, -h], [rr, -h, 0.8], [rr, h, 0.8], [0, h]], 2), { seg: 20 }); g.translate(R * Math.sin(Math.PI + a) * MM, ym * MM, R * Math.cos(Math.PI + a) * MM); return g; };
   const rivet = (a, dy, R, rr = 3) => { const g = tour([[rr, 0], [rr * 0.92, 1], [rr * 0.6, 1.8], [0, 2.1]], { seg: 14 }); g.rotateX(Math.PI / 2); g.rotateY(Math.PI + a); g.translate(R * Math.sin(Math.PI + a) * MM, (ym + dy) * MM, R * Math.cos(Math.PI + a) * MM); return g; };
   // Levier : tôle de 2 mm pliée en U (dos et deux joues), oeil au pivot, bout relevé ; pattes rivées de part et d'autre de la fente.
-  geos.push(plaque(-0.21, -0.012, r - 0.6, r + 2.2, 12), plaque(0.012, 0.2, r - 0.6, r + 2.2, 12)); // pattes
-  geos.push(plaque(0.02, 0.62, r + 10, r + 12, 11.5, 9), plaque(0.13, 0.54, r + 11, r + 13.6, 3.2, 3)); // dos du levier et sa nervure
+  geos.push(plaque(-0.21, -0.028, r - 0.6, r + 2.2, 12), plaque(0.028, 0.2, r - 0.6, r + 2.2, 12)); // pattes
+  geos.push(plaque(0.044, 0.62, r + 10, r + 12, 11.5, 9), plaque(0.13, 0.54, r + 11, r + 13.6, 3.2, 3)); // dos du levier et sa nervure
   const joue = (s) => { const g = peau(Array.from({ length: 37 }, (_, i) => { const t = i / 36, a = Math.PI + 0.058 + 0.52 * t, R0 = i % 36 ? r + 2.4 + 3.6 * lisse(0.45, 1, t) : r + 11.6, y = ym + s * 10.6; return { v: 0, pts: arrondir([[R0, y - 0.9], [r + 11.7, y - 0.9], [r + 11.7, y + 0.9], [R0, y + 0.9]], 0.5, 1).map(([R, q]) => [R * Math.sin(a), q, R * Math.cos(a)]) }; }), { pli: 0.6 }); return g; };
   geos.push(joue(-1), joue(1));
   geos.push(plaque(-0.13, 0.13, r + 3.4, r + 5.6, 6.5, 4)); // biellette de tirage
   geos.push(pion(-0.12, r + 4.5, 13, 3.6), pion(0.09, r + 7, 14, 3.6));
-  for (const [a, dy] of [[-0.185, -6], [-0.185, 6], [-0.05, -7.5], [-0.05, 7.5], [0.05, 0]]) geos.push(rivet(a, dy, r + 2));
-  return new THREE.Group().add(maille(versDehors(anneau), galva()), maille(mergeGeometries(geos.map(versDehors)), galvaLevier()));
+  for (const [a, dy] of [[-0.185, -6], [-0.185, 6], [-0.058, -8], [-0.058, 8], [0.055, 0]]) geos.push(rivet(a, dy, r + 2));
+  return new THREE.Group().add(maille(tole, galva()), maille(mergeGeometries(geos.map(versDehors)), galvaLevier()));
 }
 
 const dessinEtiquette = () => toile('zenith-etiquette', 1750, 1050, (g, L, H) => {
@@ -125,21 +184,38 @@ const dessinEtiquette = () => toile('zenith-etiquette', 1750, 1050, (g, L, H) =>
   texte(g, 'UNIVERSELLE, 30 GALLONS', L / 2, H * 0.64, 66, L * 0.86, { graisse: 700 });
   const h = hasard(6); let q = L / 2 - 130; g.fillStyle = '#111'; // code à barres : dessin, sans numéro
   while (q < L / 2 + 130) { const w = 4 + 4 * Math.floor(h() * 3); g.fillRect(q, H * 0.73, w, H * 0.16); q += w + 4 + 4 * Math.floor(h() * 3); }
-  voile(g, L, H, [150, 134, 108], (u, v, n) => 0.07 * lisse(0.5, 0.8, n) + 0.16 * lisse(0.3, 0.8, n) * Math.max(lisse(0.05, 0, v), lisse(0.035, 0, Math.min(u, 1 - u))), { graine: 210, p: 40, q: 24, o: 4, l: 1024, h: 512 });
-  eraflures(g, L, H, 14, 120, '176,172,164', { graine: 211, e: 2 });
+  // Usure : la saleté se prend sur le bord et dans les plis, les coins grisent ; quelques éraflures, et la glissade qui vient de la paroi.
+  const fin = champ(212, 200, 120, 3, 1024, 614);
+  nappe(g, L, H, [150, 134, 108], (u, v, n) => {
+    const x = Math.min(u, 1 - u) * ETIQUETTE.large, y = v * ETIQUETTE.haut, bord = Math.min(x, y, ETIQUETTE.haut - y), coin = Math.hypot(x, Math.min(y, ETIQUETTE.haut - y));
+    return (0.6 + 0.7 * fin(u, v)) * (0.06 * lisse(0.45, 0.8, n) + (0.2 + 0.7 * n) * (0.62 * Math.exp(-((bord / 2.2) ** 1.3)) + 0.2 * Math.exp(-y / 14)) + 0.4 * lisse(20, 3, coin) * (0.3 + n));
+  }, { graine: 210, p: 30, q: 18, o: 5, l: 1024, h: 614 });
+  frottements(g, L, H, [150, 142, 128], 9, 210, { graine: 213, force: 0.26, sens: -0.5, jeu: 0.7, plat: 0.28, grain: 4 });
+  eraflures(g, L, H, 10, 120, '176,172,164', { graine: 211, e: 2 });
+  glissade(g, (x) => (x / ETIQUETTE.large + 0.5) * L, (y) => (0.5 - y / ETIQUETTE.haut) * H, 7, '104,132,172', 0.95, true);
 });
 
-/** Repère 4 : étiquette collée sur la paroi. */
+/**
+ * Repère 4 : étiquette collée sur la paroi dont elle suit l'ovale. Elle a servi : coin haut droit décollé, coin bas droit écorné, deux
+ * plis et quelques cloques d'air de moins d'un millimètre.
+ */
 function etiquette() {
-  const E = ETIQUETTE, n = 40, m = 10, pos = [], uv = [], idx = [];
+  const E = ETIQUETTE, n = 80, m = 48, pos = [], uv = [], idx = [], X = E.large / 2, Y = E.haut / 2;
+  const cloque = (x, y, cx, cy, l, h, e) => e * Math.exp(-(((x - cx) / l) ** 2) - ((y - cy) / h) ** 2);
+  const pli = (x, y, x0, y0, x1, y1, w, e) => { const dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy, t = ((x - x0) * dx + (y - y0) * dy) / L2, d = ((x - x0) * dy - (y - y0) * dx) / Math.sqrt(L2); return e * Math.exp(-((d / w) ** 2)) * lisse(-0.08, 0.05, t) * lisse(1.05, 0.55, t); };
   for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) {
-    const y = E.y + (j / m - 0.5) * E.haut, r = Rc(y) + 1.1, a = ((i / n) - 0.5) * E.large / r;
-    pos.push(r * Math.sin(a) * MM, y * MM, r * Math.cos(a) * MM); uv.push(i / n, j / m);
+    let x = (i / n - 0.5) * E.large, y = (j / m - 0.5) * E.haut;
+    const dents = 1.6 * Math.sin(1.9 * i + 0.7 * j), c = x - y - (X + Y - 13 + dents * 0.5); if (c > 0) { x -= c / 2; y += c / 2; } // coin écorné
+    for (const [sx, sy] of [[-1, 1], [-1, -1], [1, 1]]) { const k = sx * x + sy * y - (X + Y - 2.4); if (k > 0) { x -= (sx * k) / 2; y -= (sy * k) / 2; } } // coins émoussés
+    const q = Math.max(0, x + y - (X + Y - 34)) / 34, q2 = Math.max(0, -x - y - (X + Y - 20)) / 20;
+    const e = 9 * q ** 1.8 + 2.2 * q2 ** 1.6 + cloque(x, y, -78, -44, 9, 6, 0.9) + cloque(x, y, -58, -52, 5, 4, 0.6) + cloque(x, y, 92, -14, 7, 12, 0.8) + pli(x, y, -X, 40, -84, 4, 2.4, 0.8) + pli(x, y, 24, Y, 41, 38, 2, 0.6);
+    const h = E.y + y, a = x / (Rc(h) + 0.5), r = Rc(h) + 0.5 + 0.7 * Math.sin(2 * a + 0.4) * Math.sin(((h - 120) / 420) * Math.PI) + e;
+    pos.push(r * Math.sin(a) * MM, h * MM, r * Math.cos(a) * MM); uv.push(x / E.large + 0.5, y / E.haut + 0.5);
     if (i && j) { const b = j * (n + 1) + i; idx.push(b - n - 2, b - n - 1, b, b - n - 2, b, b - 1); }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-  return maille(g, imprime('zenith-etiquette', dessinEtiquette(), { roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.35 }));
+  return maille(g, imprime('zenith-etiquette', dessinEtiquette(), { roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.35, side: THREE.DoubleSide }));
 }
 
 // ------------------------------------------------------------------ contenu
