@@ -467,6 +467,7 @@ body.eris-entre.eris-grand .ce-msg {
   /* messages : par-dessus la barre du haut (elle reste touchable au travers), jamais sur l'étape, la machine ou la bulle */
   #toasts { left: 50%; right: auto; top: max(4px, env(safe-area-inset-top)); bottom: auto; transform: translateX(-50%); width: min(560px, calc(100% - 16px)); }
   .toast { padding: 5px 10px; font-size: 12.5px; line-height: 1.3; background: rgba(18, 21, 26, 0.97); }
+  .toast ~ .toast { display: none; } /* le plus récent seul : à deux, ils descendaient sur la première ligne de l'étape */
   .ce-centre #etat i { font: 600 11px/1.2 var(--f-display); }
   /* nom d'une alarme en entier sur deux lignes */
   .ce-etat { font: 600 13px/1.2 var(--f-display); letter-spacing: 0.02em; }
