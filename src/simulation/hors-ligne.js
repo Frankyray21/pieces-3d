@@ -63,7 +63,7 @@ export function blocHorsLigne(el) {
   bouton.addEventListener('click', () => entretenir({ demande: true }));
   if (etat) peindre();
   else if (lire()) montrer('Vérification de cet appareil…');
-  else montrer('Pour t\'en servir sous terre : prépare l\'appareil une fois, avec du réseau.', { bouton: PREPARER });
+  else montrer('Pour t\'en servir sous terre\u00a0: prépare l\'appareil une fois, avec du réseau.', { bouton: PREPARER });
   entretenir();
 }
 
@@ -225,7 +225,7 @@ async function laisserOuvrir() {
 async function faire({ demande, depart }) {
   let cache;
   try { cache = await caches.open(CACHE); } catch {
-    montrer('Cet appareil refuse de garder les fichiers (navigation privée ?). Ouvre la page dans une fenêtre normale.');
+    montrer('Cet appareil refuse de garder les fichiers (navigation privée\u00a0?). Ouvre la page dans une fenêtre normale.');
     return;
   }
   const prete = await copiePreparee(cache);
@@ -244,10 +244,10 @@ async function faire({ demande, depart }) {
   const aJour = !manque.length && deja === emp && prete?.emp === emp;
   const du = await enMarche(SIMULATEUR_DU), economie = !!navigator.connection?.saveData; // économie de données : rien de lourd sans demande
   const fini = (duPret) => montrer(duPret
-    ? 'Prête : les simulations 3D et le simulateur DU s\'ouvrent sans réseau sur cet appareil.'
-    : 'Prête : les simulations 3D s\'ouvrent sans réseau sur cet appareil. Le simulateur DU : ouvre-le une fois avec du réseau.', { pret: true });
+    ? 'Prête\u00a0: les simulations 3D et le simulateur DU s\'ouvrent sans réseau sur cet appareil.'
+    : 'Prête\u00a0: les simulations 3D s\'ouvrent sans réseau sur cet appareil. Le simulateur DU\u00a0: ouvre-le une fois avec du réseau.', { pret: true });
   if (!demande) {
-    if (!deja) { montrer('Pour t\'en servir sous terre : prépare l\'appareil une fois, avec du réseau.', { bouton: PREPARER }); return; }
+    if (!deja) { montrer('Pour t\'en servir sous terre\u00a0: prépare l\'appareil une fois, avec du réseau.', { bouton: PREPARER }); return; }
     if (aJour && (du || economie) && await enMarche(SITE)) { await reparer(cache, liste); fini(du); return; }
     if (economie) {
       montrer('Une nouvelle version est publiée. La version d\'avant s\'ouvre encore sans réseau.', { bouton: 'Mettre à jour' });
@@ -262,7 +262,7 @@ async function faire({ demande, depart }) {
   // copies ne serviraient à rien
   let reg;
   try { reg = await enregistrer(SITE); } catch {
-    montrer(demande ? 'Cet appareil refuse de garder les fichiers (navigation privée ?). Ouvre la page dans une fenêtre normale.'
+    montrer(demande ? 'Cet appareil refuse de garder les fichiers (navigation privée\u00a0?). Ouvre la page dans une fenêtre normale.'
       : 'La mise en place n\'a pas pu se terminer. Réessaie avec un meilleur réseau.', { bouton: 'Réessayer' });
     return;
   }
@@ -308,14 +308,14 @@ async function faire({ demande, depart }) {
  *  a été gardée sans tous ses fichiers ; la copie préparée, déjà remise à sa place, la remplace. */
 async function sansReseau(cache, prete, ouverture = false) {
   if (!prete && !lire()) {
-    montrer(navigator.onLine === false ? 'Sans réseau : cet appareil n\'est pas préparé. Fais-le dès que tu auras du réseau.' : 'Pas de réseau pour le moment.');
+    montrer(navigator.onLine === false ? 'Sans réseau\u00a0: cet appareil n\'est pas préparé. Fais-le dès que tu auras du réseau.' : 'Pas de réseau pour le moment.');
     return;
   }
   const complete = !!prete?.liste && await enMarche(SITE) && !(await manquants(cache, prete.liste)).length;
   if (prete?.liste) await reparer(cache, prete.liste);
   if (ouverture && (complete || !prete.liste) && recharger()) return;
-  if (complete) montrer(`Sans réseau : les simulations 3D${await enMarche(SIMULATEUR_DU) ? ' et le simulateur DU' : ''} s'ouvrent quand même.`, { pret: true });
-  else montrer('Sans réseau : il manque des copies sur cet appareil. Ouvre cette page avec du réseau pour les reprendre.');
+  if (complete) montrer(`Sans réseau\u00a0: les simulations 3D${await enMarche(SIMULATEUR_DU) ? ' et le simulateur DU' : ''} s'ouvrent quand même.`, { pret: true });
+  else montrer('Sans réseau\u00a0: il manque des copies sur cet appareil. Ouvre cette page avec du réseau pour les reprendre.');
 }
 
 // ---------------------------------------------------------------- secours

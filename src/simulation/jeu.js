@@ -21,7 +21,7 @@
 // La page d'accueil montre la progression (progressionAccueil, appelée par accueil.js).
 import './jeu.css';
 import { MACHINES } from './machines.js';
-import { esc } from './outils.js';
+import { esc, ponctuer } from './outils.js';
 
 const CLE = 'pieces3d.simulation.jeu';
 const CLE_DEFI = 'pieces3d.simulation.defi'; // meilleur score du défi (defi.js), effacé avec le reste
@@ -278,7 +278,7 @@ export function installerJeu(racine) {
     S.carte?.(true);
     focusAvant = document.activeElement;
     const nomM = MACHINES[id]?.modele || MACHINES[id]?.titre || '';
-    bilan.innerHTML = `
+    bilan.innerHTML = ponctuer(`
       <span class="jeu-dialogue-tete">${esc(nomM)} · ${c.sautee ? 'fin de la tige' : 'une tige entière'}</span>
       <h2 id="jeuBilanTitre">${c.sautee ? 'Bilan de la tige' : 'Cycle terminé'}</h2>
       <dl class="jeu-bilan-chiffres">
@@ -294,7 +294,7 @@ export function installerJeu(racine) {
       <div class="jeu-actions">
         ${avecDefi ? '<button type="button" class="sm-btn" data-jeu="defi">Défi sécurité</button>' : ''}
         <button type="button" class="sm-btn primaire" data-jeu="continuer">Continuer</button>
-      </div>`;
+      </div>`);
     bilan.hidden = false;
     annonce.textContent = `${c.sautee ? 'Bilan de la tige' : 'Cycle terminé'} : ${c.points} points gagnés.`;
     bilan.querySelector('[data-jeu="continuer"]').focus();
@@ -319,11 +319,11 @@ export function installerJeu(racine) {
     // la simulation attend derrière la liste (au téléphone, elle couvre l'étape), puis reprend comme elle était
     if (S) { pauseBadges = S.enPause(); S.mettrePause(true); S.carte?.(true); }
     focusAvant = document.activeElement;
-    mesBadges.innerHTML = `
+    mesBadges.innerHTML = ponctuer(`
       <span class="jeu-dialogue-tete">${P.points} points · ${Object.keys(P.badges).length} / ${BADGES.length} badges</span>
       <h2 id="jeuBadgesTitre">Mes badges</h2>
       ${htmlBadges(P)}
-      <div class="jeu-actions"><button type="button" class="sm-btn primaire" data-jeu="fermer">Fermer</button></div>`;
+      <div class="jeu-actions"><button type="button" class="sm-btn primaire" data-jeu="fermer">Fermer</button></div>`);
     mesBadges.hidden = false;
     compteur.setAttribute('aria-expanded', 'true');
     mesBadges.querySelector('[data-jeu="fermer"]').focus();
@@ -462,7 +462,7 @@ export function progressionAccueil(app) {
     const P = lireProgression();
     const nb = Object.keys(P.badges).length;
     const ouvert = etat === 'badges';
-    bloc.innerHTML = `
+    bloc.innerHTML = ponctuer(`
       <div class="jeu-accueil-ligne">
         <p class="jeu-accueil-resume"><span class="jeu-accueil-ico" aria-hidden="true">★</span>Ta progression : <strong>${P.points} points</strong> · <strong>${nb} badge${nb > 1 ? 's' : ''}</strong></p>
         <div class="jeu-accueil-boutons">
@@ -475,7 +475,7 @@ export function progressionAccueil(app) {
         <div><button type="button" class="jeu-btn danger" data-jeu="oui">Oui, remettre à zéro</button><button type="button" class="jeu-btn" data-jeu="non">Annuler</button></div>
       </div>` : ''}
       <div id="jeuListeBadges" class="jeu-accueil-badges"${ouvert ? '' : ' hidden'}>${htmlBadges(P)}</div>
-      <p class="jeu-cache" aria-live="polite" id="jeuAccAnnonce">${etat === 'efface' ? 'Progression remise à zéro.' : ''}</p>`;
+      <p class="jeu-cache" aria-live="polite" id="jeuAccAnnonce">${etat === 'efface' ? 'Progression remise à zéro.' : ''}</p>`);
     cartes(P);
   }
   bloc.addEventListener('click', (ev) => {

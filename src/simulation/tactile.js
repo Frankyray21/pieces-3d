@@ -8,6 +8,7 @@
 //   - écran tactile : léger retour par vibration sur les boutons, pas de zoom de la page par double toucher ;
 //   - vue 3D : un double toucher (ou double clic) revient à la vue de départ.
 import './tactile.css';
+import { ponctuer } from './outils.js';
 
 const COMPACT = '(max-width: 720px), (max-height: 500px)';
 const MENU_VUES = '(min-width: 721px) and (max-width: 1699px) and (min-height: 501px)';
@@ -267,7 +268,7 @@ export function installerTactile(racine) {
   if (gestes) {
     const li = document.createElement('li');
     li.className = 'tc-geste';
-    li.innerHTML = `<b>Recentrer</b><span>${tactile ? 'Toucher deux fois la vue' : 'Double-clic sur la vue'} : retour à la vue de départ</span>`;
+    li.innerHTML = ponctuer(`<b>Recentrer</b><span>${tactile ? 'Toucher deux fois la vue' : 'Double-clic sur la vue'} : retour à la vue de départ</span>`);
     const etapes = [...gestes.children].at(-1);
     gestes.insertBefore(li, etapes || null);
     fins.push(() => li.remove());

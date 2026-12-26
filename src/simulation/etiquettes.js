@@ -12,6 +12,7 @@
 // fois par image, juste avant le rendu (caméra à jour), et placées par transform ; pas de lancer de rayon.
 import * as THREE from 'three';
 import './etiquettes.css';
+import { ponctuer } from './outils.js';
 
 // Places essayées pour la pastille autour du point (px, centre de la pastille) : au-dessus, en biais, dessous, côtés.
 const PLACES = [[0, -46], [54, -40], [-54, -40], [0, -84], [0, 42], [70, 0], [-70, 0], [60, 40], [-60, 40]];
@@ -224,10 +225,10 @@ export function installerEtiquettes({ racine, sc, m, bouton }) {
     e.nom.classList.add('choisie');
     e.point.classList.add('choisie');
     e.nom.setAttribute('aria-expanded', 'true');
-    fiche.querySelector('h3').textContent = e.r.nom;
-    fiche.querySelector('.et-texte').textContent = e.r.texte || '';
+    fiche.querySelector('h3').textContent = ponctuer(e.r.nom);
+    fiche.querySelector('.et-texte').textContent = ponctuer(e.r.texte || '');
     const src = fiche.querySelector('.et-source');
-    src.textContent = e.r.source ? `Source : ${e.r.source}` : '';
+    src.textContent = e.r.source ? ponctuer(`Source : ${e.r.source}`) : '';
     src.hidden = !e.r.source;
     fiche.hidden = false;
     ordonner();

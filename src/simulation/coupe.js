@@ -23,7 +23,7 @@
 import { libererScene } from './liberer-scene.js';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { esc } from './outils.js';
+import { esc, ponctuer } from './outils.js';
 import { lisereBouge, LISERE_TRAIT, LARGEUR_TRAIT, TRAIT_PX } from './lisere.js';
 import { creerRelief } from './relief-coupe.js';
 import { studioCatalogue, INTENSITE_STUDIO } from './studio.js';
@@ -542,7 +542,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const tactile = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   const GESTES = tactile ? 'Un doigt : tourner · Deux doigts : zoom' : 'Glisser : tourner · Molette : zoom · Clic droit : déplacer · ? : aide';
   const GESTES_TETE = tactile ? 'Deux touchers sur une pièce : l\'ouvrir · Un doigt : tourner' : 'Double-clic sur une pièce : l\'ouvrir · Glisser : tourner · Molette : zoom';
-  aideGeste.textContent = GESTES;
+  aideGeste.textContent = ponctuer(GESTES);
 
   // ---------------------------------------------------------------- scène
   let renderer = null;
@@ -1728,7 +1728,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     }
     ecrireSousTitre(on ? (TT ? TT.sousTitre : 'Tête du tube intérieur : chargement des pièces du catalogue…') : SOUS_TITRE);
     panneau.classList.toggle('vue-tete', on);
-    aideGeste.textContent = on ? GESTES_TETE : GESTES;
+    aideGeste.textContent = ponctuer(on ? GESTES_TETE : GESTES);
     if (on && !TT) chargerTete().then(() => { if (teteOn && TT) ecrireSousTitre(TT.sousTitre); }).catch((err) => { console.error(err); ecrireSousTitre('Tête : pièces pas reçues, recharge la page'); });
     largeurTete = NaN; presTete = NaN; centreTete = NaN; planTete = null;
     vueSuite();
@@ -2657,7 +2657,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         ? `Descente dans le trou : ${sous(xD)} m sous le collar (collet), ${ici(xD)}. La bit (couronne) est au fond, à ${fmt(prof)} m.`
         : `Remontée le long du rod string (train de tiges) : ${sous(xD)} m sous le collar (collet), ${ici(xD)}. Au collar : la place de travail.`;
     } else if (sq?.objX != null) txt = `${txt} Ici : à ${sous(sq.objX)} m du collar (collet).`;
-    if (!(teteOn && TT) && cadenceTexte(txt, tReel)) texte.textContent = txt;
+    if (!(teteOn && TT) && cadenceTexte(txt, tReel)) texte.textContent = ponctuer(txt);
 
     carottier.position.x = -recul;
     // chapitre de l'écart : roc tendre, le tube intérieur et son boîtier d'arrache-carotte descendent un peu (la broche
@@ -2922,7 +2922,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       centreTete = Number.isNaN(centreTete) ? r.centre : centreTete + (r.centre - centreTete) * doux;
       largeurTete = Number.isNaN(largeurTete) ? rL : largeurTete + (rL - largeurTete) * doux;
       presTete = Number.isNaN(presTete) ? r.pres : presTete + (r.pres - presTete) * doux;
-      if (r.texte && cadenceTexte(r.texte, tReel)) texte.textContent = r.texte;
+      if (r.texte && cadenceTexte(r.texte, tReel)) texte.textContent = ponctuer(r.texte);
     }
 
     // ----- ligne de la séquence et texte court : l'étape en cours (séquence : son chapitre ; en direct : d'après l'état
