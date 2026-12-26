@@ -89,18 +89,26 @@ export function projections(g, al, l, h, H, n, teinte = '92,86,77', a = 0.7) {
 // ------------------------------------------------------------------ matières
 
 const MATS = new Map();
-const boyauTexte = (nom, fond, bande, textes, encre) => toile(nom, 2048, 256, (g, l, h) => {
+const boyauTexte = (nom, fond, bande, textes, encre, { voile = '128,124,115', force = 0.42 } = {}) => toile(nom, 2048, 256, (g, l, h) => {
   // u : 2 m le long du boyau ; v : tour complet, haut de l'image au-dessus, 60° vers l'avant à 1/6 de sa hauteur.
   g.fillStyle = fond; g.fillRect(0, 0, l, h);
-  const r = des(9);
-  // Empreinte du bandage de vulcanisation : fines stries en travers.
-  for (let x = 0; x < l; x += 3) { g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},${0.01 + 0.02 * r()})`; g.fillRect(x, 0, 1 + 2 * r(), h); }
+  const r = des(9 + nom.length), repeter = (f) => { for (const dx of [-l, 0, l]) for (const dy of [-h, 0, h]) { g.save(); g.translate(dx, dy); f(); g.restore(); } };
+  // Teinte inégale du caoutchouc vieilli, en longues plages.
+  for (let i = 0; i < 22; i++) { const x = r() * l, y = r() * h, a = 120 + 330 * r(), c = r() < 0.6 ? '0,0,0' : '255,255,255', f = 0.05 + 0.09 * r(); repeter(() => tache(g, x, y, a, 30 + 60 * r(), c, f)); }
   const y = h / 6;
-  if (bande) { g.fillStyle = bande; g.fillRect(0, y - 18, l, 36); }
-  ecrire(g, textes, l * 0.25, y + 1, 21, encre, { gras: 700 }); ecrire(g, textes, l * 0.75, y + 1, 21, encre, { gras: 700 });
-  for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(${r() < 0.6 ? '30,26,22' : '190,184,172'},${0.08 + 0.16 * r()})`; g.lineWidth = 0.8 + 1.4 * r(); const X = r() * l, Q = r() * h; g.beginPath(); g.moveTo(X, Q); g.lineTo(X + 20 + 90 * r(), Q + 8 * (r() - 0.5)); g.stroke(); }
-  salir(g, l, h, { n: 260, voile: 0, graine: 11 });
+  if (bande) { g.fillStyle = bande; g.fillRect(0, y - 11, l, 22); }
+  ecrire(g, textes, l * 0.25, y + 1, 19, encre, { gras: 700 }); ecrire(g, textes, l * 0.75, y + 1, 19, encre, { gras: 700 });
+  // Frottements en long, voiles étirés de poussière incrustée, grains ; la boue du chantier est une peau à part (souple).
+  for (let i = 0; i < 150; i++) { g.strokeStyle = `rgba(${r() < 0.6 ? '26,23,20' : '200,196,186'},${0.06 + 0.2 * r()})`; g.lineWidth = 0.7 + 1.8 * r() ** 2; const X = r() * l, Q = r() * h; g.beginPath(); g.moveTo(X, Q); g.lineTo(X + 16 + 120 * r() ** 2, Q + 7 * (r() - 0.5)); g.stroke(); }
+  for (let i = 0; i < 26; i++) { const x = r() * l, q = r() * h, a = 60 + 240 * r() ** 2, b = 14 + 40 * r(), f = force * (0.3 + 0.6 * r()); repeter(() => tache(g, x, q, a, b, voile, f)); }
+  salir(g, l, h, { n: 700, voile: 0, graine: 11, teinte: voile });
 }, { repete: true });
+/** Voile fondu, étiré : rx en long, ry autour. */
+function tache(g, x, y, rx, ry, teinte, a) {
+  g.save(); g.translate(x, y); g.scale(rx, ry);
+  const d = g.createRadialGradient(0, 0, 0, 0, 0, 1); d.addColorStop(0, `rgba(${teinte},${a})`); d.addColorStop(0.55, `rgba(${teinte},${a * 0.55})`); d.addColorStop(1, `rgba(${teinte},0)`);
+  g.fillStyle = d; g.fillRect(-1, -1, 2, 2); g.restore();
+}
 
 /** Matière propre au lot : clone de la palette, image éventuelle, patine à l'échelle de l'outil. */
 function M0(nom, base, couleur, image, params, fini, reglages, pat) {
@@ -110,10 +118,10 @@ function M0(nom, base, couleur, image, params, fini, reglages, pat) {
 const boyau = { arete: 0, eclats: 0, eraflures: 0.25, poussiere: 0.22, crasse: 0.12, f: 3 };
 const DEFS = {
   // Boyaux et câbles (noms lus par l'audit des raccords : boyau, gaine, tresse).
-  'boyau-jaune': () => M0('boyau-jaune', 'hose', 0xd2a922, () => boyauTexte('air-bp', '#d2a922', null, 'AIR BASSE PRESSION   2 po   ID 51 mm', '#231f16'), { roughness: 0.72, clearcoat: 0.04, vertexColors: true }, 'rubber', { fine: 0.05 }, boyau),
-  'boyau-hp': () => M0('boyau-hp', 'hose', 0x2b2a29, () => boyauTexte('air-hp', '#2b2a29', '#a8281f', 'AIR HAUTE PRESSION   2 po   ID 51 mm', '#ece6da'), { roughness: 0.68, clearcoat: 0.06, vertexColors: true }, 'rubber', { fine: 0.06 }, boyau),
-  'boyau-eau': () => M0('boyau-eau', 'hose', 0x2b2a29, () => boyauTexte('eau', '#2b2a29', '#2a5c98', 'EAU   1 po   ID 25 mm', '#eef0f2'), { roughness: 0.68, clearcoat: 0.06, vertexColors: true }, 'rubber', { fine: 0.06 }, boyau),
-  'gaine-600v': () => M0('gaine-600v', 'hose', 0x242424, () => boyauTexte('gaine600', '#242424', null, 'CÂBLE MINIER 600 V   TYPE SHD-GC', '#8c8a84'), { roughness: 0.58, clearcoat: 0.2, vertexColors: true }, 'rubber', { fine: 0.04 }, boyau),
+  'boyau-jaune': () => M0('boyau-jaune', 'hose', 0xd2a922, () => boyauTexte('air-bp', '#c9a126', null, 'AIR BASSE PRESSION   2 po   ID 51 mm', '#231f16'), { roughness: 0.72, clearcoat: 0.04, vertexColors: true }, 'rubber', { fine: 0.05 }, boyau),
+  'boyau-hp': () => M0('boyau-hp', 'hose', 0x2b2a29, () => boyauTexte('air-hp', '#2d2c2b', '#8e2a22', 'AIR HAUTE PRESSION   2 po   ID 51 mm', '#d8d0c2'), { roughness: 0.68, clearcoat: 0.06, vertexColors: true }, 'rubber', { fine: 0.06 }, boyau),
+  'boyau-eau': () => M0('boyau-eau', 'hose', 0x43678c, () => boyauTexte('eau', '#43678c', null, 'EAU   1 po   ID 25 mm', '#dfe4e8'), { roughness: 0.68, clearcoat: 0.06, vertexColors: true }, 'rubber', { fine: 0.06 }, boyau),
+  'gaine-600v': () => M0('gaine-600v', 'hose', 0x242424, () => boyauTexte('gaine600', '#2b2b2c', null, 'CÂBLE MINIER 600 V   TYPE SHD-GC', '#a19f98', { voile: '134,133,129', force: 0.55 }), { roughness: 0.6, clearcoat: 0.12, vertexColors: true }, 'rubber', { fine: 0.04 }, boyau),
   'gaine-commande': () => M0('gaine-commande', 'hose', 0x232323, null, { roughness: 0.6 }, 'rubber', null, { ...boyau, f: 8 }),
   // Conduit étanche gris de la photo : gaine lisse mate, poussière de roc collée.
   'gaine-grise': () => M0('gaine-grise', 'grey', 0x85888a, null, { roughness: 0.62, clearcoat: 0.08 }, 'plastic', { fine: 0.03 }, { ...boyau, poussiere: 0.45, crasse: 0.45, f: 7 }),
@@ -188,17 +196,30 @@ function bruit(x, y, p) {
   const i = Math.floor(x), j = Math.floor(y), u = x - i, w = y - j, a = u * u * (3 - 2 * u), b = w * w * (3 - 2 * w), m = (k) => ((k % p) + p) % p;
   return (hache(i, m(j)) * (1 - a) + hache(i + 1, m(j)) * a) * (1 - b) + (hache(i, m(j + 1)) * (1 - a) + hache(i + 1, m(j + 1)) * a) * b;
 }
-const TERRE = new THREE.Color(0x57514a);
+const TERRE = new THREE.Color(0x76736b);
+let PEAU = null;
+/** Boue de forage collée sur un souple : peau mince, grenue, transparente là où il n'y en a pas (alpha par sommet). */
+function peau() {
+  if (PEAU) return PEAU;
+  const t = toile('peau-boue', 256, 256, (g, l, h) => {
+    const im = g.createImageData(l, h);
+    for (let j = 0; j < h; j++) for (let i = 0; i < l; i++) { const b = (f, q) => { const x = (i / l) * f, y = (j / h) * f, a = Math.floor(x), c = Math.floor(y), u = x - a, w = y - c, m = (k) => ((k % f) + f) % f, s = u * u * (3 - 2 * u), v = w * w * (3 - 2 * w); return (hache(m(a) + q, m(c)) * (1 - s) + hache(m(a + 1) + q, m(c)) * s) * (1 - v) + (hache(m(a) + q, m(c + 1)) * (1 - s) + hache(m(a + 1) + q, m(c + 1)) * s) * v; }; const n = 0.4 * b(9, 3) + 0.34 * b(28, 60) + 0.26 * b(84, 200), k = 200 + 55 * b(40, 400); im.data.set([k, k, k, 255 * Math.min(1, Math.max(0, (n - 0.24) * 2.6))], (j * l + i) * 4); }
+    g.putImageData(im, 0, 0);
+  }, { repete: true });
+  PEAU = new THREE.MeshStandardMaterial({ color: 0xffffff, map: t || null, vertexColors: true, transparent: true, opacity: t ? 1 : 0, depthWrite: false, roughness: 0.88, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  PEAU.name = 'aee-peau-boue';
+  return PEAU;
+}
 /**
  * Boyau ou câble : tube ouvert le long des points. relief(θ, s) : rayon local (feuillard, toron, spirale). tuile : mètres
- * par image. film : part du voile gris au-dessus de la boue (1 = plein). boue : [couleur du souple, hauteur salie] : boue séchée en bas, par plaques.
+ * par image. film : part du voile gris au-dessus de la boue (1 = plein). boue : [, hauteur salie] : boue séchée en bas, par plaques.
  */
 export function souple(points, r, m, { pas = 0.02, radial = 20, relief = null, tuile = 2, boue = null, graine = 0, haut = Y, torsion = 0, film: voile = 1 } = {}) {
   const c = points.isCurve ? points : new THREE.CatmullRomCurve3(points.map(V), false, 'centripetal');
   c.arcLengthDivisions = Math.max(400, points.length ? points.length * 8 : 400);
   const L = c.getLength(), n = Math.max(8, Math.round(L / pas)), P = c.getSpacedPoints(n);
-  const pos = [], uv = [], col = [], idx = [], T = new THREE.Vector3(), N = haut.clone(), B = new THREE.Vector3(), v = new THREE.Vector3();
-  const base = boue && new THREE.Color(boue[0]), k = boue && [TERRE.r / base.r, TERRE.g / base.g, TERRE.b / base.b];
+  const pos = [], uv = [], idx = [], T = new THREE.Vector3(), N = haut.clone(), B = new THREE.Vector3(), v = new THREE.Vector3();
+  const teinte = [];
   for (let i = 0; i <= n; i++) {
     T.copy(P[Math.min(n, i + 1)]).sub(P[Math.max(0, i - 1)]).normalize();
     N.addScaledVector(T, -N.dot(T)); if (N.lengthSq() < 1e-6) N.set(0, 0, 1).addScaledVector(T, -T.z); N.normalize(); B.crossVectors(T, N);
@@ -212,9 +233,11 @@ export function souple(points, r, m, { pas = 0.02, radial = 20, relief = null, t
       if (boue) {
         // Boue de sol : croûte jusqu'à une ligne déchiquetée, film gris au-dessus, éclaboussures rares, plages plus ou moins sales.
         const u = j / radial, b1 = bruit(s * 5 + graine * 17, u * 6, 6), b2 = bruit(s * 19 + graine, u * 14, 14), h = (v.y - ligneBoue + 0.35 * boue[1] * (b1 + b2 - 1)) / (0.3 * boue[1]);
-        const bas = Math.min(1, Math.max(0, 0.5 - h)), film = v.y < 0.4 ? 0.3 + 0.62 * plage * b1 : 0.14 * b1, ecl = v.y < 0.6 ? Math.max(0, b2 - 0.62) * 2 * plage : 0;
-        const t = Math.min(0.94, Math.max(bas * (0.72 + 0.3 * b2), film * voile + ecl)), sec = 0.86 + 0.3 * b2;
-        col.push(1 + (k[0] * sec - 1) * t, 1 + (k[1] * sec - 1) * t, 1 + (k[2] * sec - 1) * t);
+        const bas = Math.min(1, Math.max(0, 0.5 - h)), film = v.y < 0.4 ? 0.3 + 0.62 * plage * b1 : (0.1 + 0.34 * plage) * b1, ecl = v.y < 0.6 ? Math.max(0, b2 - 0.62) * 2 * plage : 0;
+        // Poussière de roc posée sur le dessus, retenue par plaques.
+        const dessus = Math.max(0, Math.cos(a) * N.y + Math.sin(a) * B.y), poudre = dessus * (0.16 + 0.62 * b1 * (0.4 + 0.6 * plage));
+        const t = Math.min(1, Math.max(bas * (0.8 + 0.4 * b2), (film + poudre * (1 - film)) * voile + ecl)), sec = 0.72 + 0.34 * b2 + 0.42 * dessus * (1 - 0.6 * bas);
+        teinte.push(TERRE.r * sec, TERRE.g * sec, TERRE.b * sec, t);
       }
     }
   }
@@ -222,13 +245,26 @@ export function souple(points, r, m, { pas = 0.02, radial = 20, relief = null, t
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   const mt = M(m);
-  if (mt.vertexColors) g.setAttribute('color', new THREE.Float32BufferAttribute(col.length ? col : new Array(pos.length).fill(1), 3));
+  if (mt.vertexColors) g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length).fill(1), 3));
   g.setIndex(idx); g.computeVertexNormals();
   const nn = g.attributes.normal; // couture refermée
   for (let i = 0; i <= n; i++) { const a = i * (radial + 1), b = a + radial; v.set(nn.getX(a) + nn.getX(b), nn.getY(a) + nn.getY(b), nn.getZ(a) + nn.getZ(b)).normalize(); nn.setXYZ(a, v.x, v.y, v.z); nn.setXYZ(b, v.x, v.y, v.z); }
   const o = new THREE.Mesh(g, mt); o.userData.noEdges = true; g.userData.edgeAngle = 180;
+  if (teinte.length) {
+    // Même tube, 0,5 mm plus gros.
+    const b = g.clone(), p = b.attributes.position, q = b.attributes.normal, w = b.attributes.uv, tour = Math.max(1, Math.round((2 * Math.PI * r) / 0.16));
+    for (let i = 0; i < p.count; i++) { p.setXYZ(i, p.getX(i) + 0.0005 * q.getX(i), p.getY(i) + 0.0005 * q.getY(i), p.getZ(i) + 0.0005 * q.getZ(i)); w.setXY(i, (w.getX(i) * tuile) / 0.16, w.getY(i) * tour); }
+    b.setAttribute('color', new THREE.Float32BufferAttribute(teinte, 4)); b.userData.edgeAngle = 180;
+    const m = new THREE.Mesh(b, peau()); m.userData.noEdges = true; o.add(m);
+  }
   o.userData.longueur = L;
   return o;
+}
+/** Souple qui a servi : petites ondulations inégales autour d'un tracé, nulles aux points tenus (crochets, raccords). */
+export function vivre(points, amp, graine, tenus, d0 = 0.24) {
+  const c = new THREE.CatmullRomCurve3(points.map(V), false, 'centripetal'), L = c.getLength(), n = Math.round(L / 0.05), T = tenus.map(V);
+  const onde = (s, g) => bruit(s * 1.9 + g * 3.7, g + 0.5, 1e6) - 0.5 + 0.45 * (bruit(s * 4.3 + g, g + 2.5, 1e6) - 0.5);
+  return c.getSpacedPoints(n).map((p, i) => { const s = (i / n) * L, q = Math.min(1, ...T.map((t) => t.distanceTo(p) / d0)), e = 2 * amp * q * q * (3 - 2 * q); return p.add(V([e * onde(s, graine), e * onde(s, graine + 11), 0.7 * e * onde(s, graine + 23)])); });
 }
 /** Relief d'un feuillard enroulé (câble armé, gaine spiralée) : bourrelets inclinés au pas p. */
 export const feuillard = (r, h, p, creux = 0.35) => (a, s) => { const f = (((s / p - a / (2 * Math.PI)) % 1) + 1) % 1; return r - (f < creux ? h * Math.sin((f / creux) * Math.PI) : 0); };

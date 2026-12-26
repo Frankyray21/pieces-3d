@@ -5,8 +5,24 @@ import { Lot, M, RAD, V, arc, arrondi, bande, bruit, chant, crasse, face, fbm, g
 export const RUBAN = { demi: 78.74, haut: 47.24, fleche: 5.51, large: 3 };      // 4,0 m, 1,2 m, 140 mm
 export const AFF = { w: 12, h: 18, e: 0.04 };
 
-/** Hauteur du ruban (po) à l'abscisse x. */
-export const yRuban = (x) => { const t = (x / RUBAN.demi + 1) / 2; return RUBAN.haut - RUBAN.fleche * 4 * t * (1 - t); };
+/** Ce qui pend au ruban : [x, poids] ; la carte seule sur sa page, trois affiches de plus dans la vue d'ensemble. */
+export const CARTE = [21.7, 0.07], PENDUES = [-34, -4, 44], CHARGES = [CARTE, ...PENDUES.flatMap((x) => [[x - 5.5, 0.5], [x + 5.5, 0.5]])];
+const profils = new Map();
+/** Hauteur du ruban (po) à l'abscisse x : polygone de la corde tendue sous son poids et sous ce qui y pend, à la flèche donnée ;
+ *  chaque attache y fait en plus un creux en V. */
+export function yRuban(x, charges = [CARTE]) {
+  const cle = charges.length, D = RUBAN.demi, N = 1200;
+  if (!profils.has(cle)) {
+    const dx = (2 * D) / N, w = new Float64Array(N + 1).fill((0.5 * dx) / (2 * D)), y = new Float64Array(N + 1);
+    for (const [c, p] of charges) w[Math.round((c + D) / dx)] += p;
+    let pente = 0; for (let i = 1; i <= N; i++) { y[i] = y[i - 1] + pente; pente += w[i]; }
+    let bas = 0; for (let i = 0; i <= N; i++) { y[i] -= (y[N] * i) / N; bas = Math.min(bas, y[i]); }
+    profils.set(cle, y.map((v) => v * (RUBAN.fleche / -bas)));
+  }
+  const y = profils.get(cle), t = Math.min(N - 1e-6, Math.max(0, ((x + D) / (2 * D)) * N)), i = Math.floor(t);
+  let creux = 0; for (const [c, p] of charges) creux = Math.max(creux, Math.min(0.75, 0.25 + p) * Math.exp(-Math.abs(x - c) / 1.9));
+  return RUBAN.haut + y[i] * (1 - t + i) + y[i + 1] * (t - i) - creux;
+}
 
 const matRuban = () => imprime('ruban-danger', 0xc4161d, [1024, 130], (x, w, h) => {
   x.fillStyle = '#c9151d'; x.fillRect(0, 0, w, h);
@@ -14,15 +30,20 @@ const matRuban = () => imprime('ruban-danger', 0xc4161d, [1024, 130], (x, w, h) 
   crasse(x, w, h, { seed: 41, voile: 0.14, bas: 0.12, points: 40, traits: 12, coul: 0 });
 }, { roughness: 0.34, side: THREE.DoubleSide }, 'plastic', { fine: 0.02, wave: 0.02 });
 
-/** Ruban de polyéthylène : fléchi, un peu vrillé, froncé près des nœuds, plis de tension en long. */
-export function ruban() {
-  const o = new Lot(), D = RUBAN.demi - 0.4, pts = [], n = [], N = 160;
+/** Ruban de polyéthylène : tendu d'une attache à l'autre, pincé et froncé dans chaque attache, plis de tension en long, froncé près
+ *  des nœuds. charges : ce qui y pend (voir yRuban). */
+export function ruban(charges = [CARTE]) {
+  const o = new Lot(), D = RUBAN.demi - 0.4, pts = [], n = [], N = 440, pres = (x) => { let e = 99, p = 0; for (const [c, q] of charges) if (Math.abs(x - c) < e) { e = Math.abs(x - c); p = q; } return [e, Math.min(1, 0.25 + 1.6 * p)]; };
   for (let i = 0; i <= N; i++) {
-    const t = i / N, x = -D + 2 * D * t, bord = Math.sin(Math.PI * t);
-    pts.push(V(x, yRuban(x), 0.5 * Math.sin(t * 9) * bord)); const a = (9 * Math.sin(t * 7.3) + 7 * Math.sin(t * 17 + 1)) * bord * RAD; n.push(V(0, Math.sin(a), Math.cos(a)));
+    const t = i / N, x = -D + 2 * D * t, bord = Math.sin(Math.PI * t), [e] = pres(x), l = 1 - Math.exp(-e / 5);
+    pts.push(V(x, yRuban(x, charges), 0.5 * Math.sin(t * 9) * bord * l)); const a = (9 * Math.sin(t * 7.3) + 11 * Math.sin(t * 17 + 1) + 5 * Math.sin(t * 41)) * bord * l * RAD; n.push(V(0, Math.sin(a), Math.cos(a)));
   }
-  const L = (t) => { const d = Math.min(t, 1 - t) * 2 * D; return 0.75 + (RUBAN.large - 0.75) * Math.min(1, d / 5.5) ** 0.7; };
-  o.a(matRuban(), bande(pts, n, L, 0.012, { nv: 14, pas: 23.6, bombe: (v, t) => { const d = Math.min(t, 1 - t) * 2 * D, f = Math.exp(-d / 5); return f * 0.16 * Math.cos(v * 25) + 0.05 * Math.sin(v * 6 + t * 22) + 0.03 * Math.sin(v * 13 - t * 60); } }));
+  const L = (t) => { const x = -D + 2 * D * t, d = D - Math.abs(x), [e, p] = pres(x); return (0.75 + (RUBAN.large - 0.75) * Math.min(1, d / 5.5) ** 0.7) * (1 - 0.52 * p * Math.exp(-((e / 1.5) ** 1.3))); };
+  o.a(matRuban(), bande(pts, n, L, 0.012, { nv: 16, pas: 23.6, bombe: (v, t) => {
+    const x = -D + 2 * D * t, d = D - Math.abs(x), f = Math.exp(-d / 5), [e, p] = pres(x), s = Math.sign(Math.sin(x * 3.7)) || 1, q = p * Math.exp(-e / 3.4);
+    // Fronces en éventail à chaque attache, plis obliques entre deux attaches, ondulation légère ailleurs.
+    return f * 0.16 * Math.cos(v * 25) + q * 0.2 * Math.cos(v * (21 + 0.9 * e) + 1.3 * s) + 0.07 * p * Math.exp(-e / 9) * Math.sin(v * 9 - x * 0.75) + 0.05 * Math.sin(v * 6 + t * 22) + 0.03 * Math.sin(v * 13 - t * 60);
+  } }));
   return o.fin();
 }
 /** Nœud autour d'un fil : deux tours froncés, demi-nœud serré, bouts libres qui pendent. s = +1 : le ruban part vers +X. */
@@ -131,9 +152,10 @@ export function affiche(i, o = new Lot()) {
   });
   return o;
 }
-/** Affiche pendue au ruban par deux colliers passés dans ses trous du haut. */
-export function affichePendue(i, x, incl = 0) {
-  const o = new Lot(), yh = Math.min(yRuban(x - 5.5), yRuban(x + 5.5)) - 2.1;
-  o.dans([x, yh, 0.35], [0, 0, incl], () => { o.dans([0, -AFF.h, 0], [-1.2, 0, 0], () => affiche(i, o)); for (const s of [-1, 1]) collier(o, [s * 5.5, 3.75, -0.12], 4.25, 0.42, true); });
+/** Affiche pendue au ruban par deux colliers passés dans ses trous du haut : elle prend la pente du ruban, chaque collier en serre
+ *  les fronces. */
+export function affichePendue(i, x) {
+  const o = new Lot(), [a, b] = [-5.5, 5.5].map((d) => yRuban(x + d, CHARGES)), incl = (Math.atan2(b - a, 11) * 180) / Math.PI, yh = (a + b) / 2 - 1.95;
+  o.dans([x, yh, 0.35], [0, 0, incl], () => { o.dans([0, -AFF.h, 0], [-1.2, [2.5, -3, 1.5][i], 0], () => affiche(i, o)); for (const s of [-1, 1]) collier(o, [s * 5.5, 2.86, -0.18], 3.36, 0.42, true); });
   return o.fin();
 }

@@ -6,12 +6,69 @@ import { creaseNormals, facesPlanes } from '../../viewer/shapes.js';
 import { outil } from '../../models/patine-outils.js';
 
 // ------------------------------------------------------------------ matières
-/** Rouge du support : peinture un peu usée aux arêtes, poussière de roc. */
-export const rouge = () => outil('rackn-rouge', 'red', { color: 0xb0161b, roughness: 0.52, clearcoat: 0.4 }, 'paint', null,
-  { arete: 0.0005, eclats: 0.12, eraflures: 0.4, poussiere: 0.16, crasse: 0.2, f: 5, fond: 0xb9a9a2 });
-/** Sections qui coulissent : peinture rayée par le frottement du manchon. */
-export const rougeGlisse = () => outil('rackn-rouge-glisse', 'red', { color: 0xa8151a, roughness: 0.55, clearcoat: 0.3 }, 'paint', null,
-  { arete: 0.0008, eclats: 0.24, eraflures: 0.9, poussiere: 0.14, crasse: 0.3, f: 6, fond: 0xb9b3ad });
+const NAVIGATEUR = typeof document !== 'undefined';
+const hz = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+const mod = (a, n) => ((a % n) + n) % n;
+const doux = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const TIRAGE = Float32Array.from({ length: 4096 }, (_, i) => hz(i * 0.917, i * 1.13 + 5));
+/** Bruit périodique : nu cases au tour du profilé, nv sur la longueur de la carte. */
+function bruit(u, v, nu, nv, g) {
+  const x = u * nu, y = v * nv, i = Math.floor(x), j = Math.floor(y), a = doux(0, 1, x - i), b = doux(0, 1, y - j);
+  const at = (p, q) => TIRAGE[(mod(p, nu) * 73 + mod(q, nv) * 151 + g * 977) & 4095];
+  return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
+}
+const LONG_CARTE = 2.4, TOUR_CARTE = 0.2032; // m de profilé par carte ; développé d'un tube de 2 po
+/**
+ * Peinture rouge d'un support qui sert depuis longtemps (photos des étapes 5, 8, 13 et 14) : rouge sombre terni de poussière de
+ * roc, parti en longues plages le long des arêtes et là où tiges et chaînes cognent, jusqu'à la rouille brune, avec un peu
+ * d'acier gris au plus fort du frottement. use : 0 (cadre) à 1 (sections qui coulissent). Faces centrées en u = 0, 1/4, 1/2, 3/4.
+ */
+const usures = new Map();
+function peintureUsee(m, use) {
+  if (!NAVIGATEUR) return m;
+  if (!usures.has(use)) {
+    const W = 192, H = 1536, toile = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+    const c = toile(), l = toile(), xc = c.getContext('2d'), xl = l.getContext('2d'), ic = xc.createImageData(W, H), il = xl.createImageData(W, H), g = 40 * use, cote = TOUR_CARTE / 4;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const u = i / W, v = 1 - j / H, w = mod(u * 4 - 0.5, 1), d = Math.min(w, 1 - w) * cote, ar = mod(Math.round(u * 4 - 0.5), 4);
+      const fin = bruit(u, v, 48, 576, g + 1), moyen = bruit(u, v, 16, 180, g + 2), large = bruit(u, v, 5, 46, g + 3), zone = bruit(ar / 4, v, 4, 11, g + 4) * 0.65 + bruit(ar / 4, v, 4, 31, g + 5) * 0.35;
+      // Arêtes : plages de 10 à 40 cm usées sur 3 à 15 mm, séparées de longueurs presque intactes.
+      const lar = 0.0008 + (0.017 + 0.006 * use) * doux(0.42 - 0.12 * use, 0.76, zone), bord = lar * (0.35 + 0.8 * moyen + 0.6 * fin) - d;
+      const arete = doux(-0.0005, 0.0007, bord);
+      // Faces : quelques grandes plaques de rouille aux bords déchiquetés, allongées, plus fréquentes près des arêtes.
+      const champ = 0.52 * large + 0.3 * bruit(u, v, 3, 15, g + 6) + 0.22 * moyen + 0.13 * fin + 0.07 * Math.exp(-d / 0.008), seuil = 0.71 - 0.07 * use, plaque = doux(seuil, seuil + 0.02, champ);
+      const nu = Math.max(arete, plaque), halo = Math.max(doux(-0.004, 0, bord), doux(seuil - 0.07, seuil, champ)) * (1 - nu);
+      const voile = 0.1 + 0.2 * doux(0.35, 0.75, bruit(u, v, 4, 22, g + 7)), k = 0.9 + 0.12 * large + 0.1 * (fin - 0.5);
+      let q = [126 * k, 27 * k, 29 * k];
+      q = q.map((t, n) => t + ([128, 114, 104][n] - t) * voile * 0.62);
+      q = q.map((t, n) => t + ([84, 32, 27][n] - t) * halo * 0.6);
+      const r = doux(0.25, 0.8, fin * 0.6 + moyen * 0.4), gris = doux(0.0045, 0.0085, bord) * doux(0.4, 0.7, moyen) * (0.4 + 0.4 * use);
+      let f = [70 + 48 * r, 47 + 28 * r, 37 + 16 * r]; f = f.map((t, n) => t + ([126, 119, 112][n] - t) * gris);
+      q = q.map((t, n) => t + (f[n] - t) * nu);
+      const o = (j * W + i) * 4;
+      ic.data.set([q[0], q[1], q[2], 255], o); il.data.set([255 * (1 - nu) * (1 - voile), 255 * (0.82 + 0.16 * nu * (1 - gris) - 0.2 * nu * gris), 0, 255], o);
+    }
+    xc.putImageData(ic, 0, 0); xl.putImageData(il, 0, 0);
+    const tex = (t, s) => { const x = new THREE.CanvasTexture(t); if (s) x.colorSpace = THREE.SRGBColorSpace; x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; return x; };
+    usures.set(use, { map: tex(c, true), l: tex(l, false) });
+  }
+  const t = usures.get(use);
+  if (m.map !== t.map) { m.map = t.map; m.color.set(0xffffff); m.clearcoatMap = m.roughnessMap = t.l; m.needsUpdate = true; }
+  return m;
+}
+/** Peinture rouge d'atelier d'un support qui sert : ternie, partie par plages jusqu'à la rouille, poudrée de roc. */
+const ROUGE = { roughness: 0.72, clearcoat: 0.22, clearcoatRoughness: 0.42 };
+const usee = (nom, use) => peintureUsee(outil(nom, 'red', { color: 0x7e1b1d, ...ROUGE }, 'paint', { tint: 0.14, large: 0.14 },
+  { arete: 0.0005, eclats: 0, eraflures: 0.7, poussiere: 0.2, crasse: 0.34, f: 4.5, fond: 0x8d8780, fondMetal: 0.6 }), use);
+export const rouge = () => usee('rackn-rouge', 0);
+/** Sections qui coulissent : peinture presque partie sur les arêtes et les faces que le manchon ou les tiges frottent. */
+export const rougeGlisse = () => usee('rackn-rouge-glisse', 1);
+/** Petites pièces rouges (œillets, crochets), sans développé de tube. */
+export const rougePlat = () => outil('rackn-rouge-plat', 'red', { color: 0x7a1b1d, ...ROUGE }, 'paintRust', { rust: 0.42, rs: 14, rz: 0.4, re: 0.8, rh: 0.6, rc: 0.3, tint: 0.18, large: 0.2 },
+  { arete: 0.0016, eclats: 0.3, eraflures: 0.8, poussiere: 0.24, crasse: 0.5, f: 9, fond: 0x7a6d63, fondMetal: 0.5 });
+/** Cordons de soudure : même rouge, plus sombre dans les creux où la crasse reste. */
+export const rougeSoude = () => outil('rackn-rouge-soude', 'red', { color: 0x74191b, ...ROUGE, roughness: 0.55 }, 'paintRust', { rust: 0.36, rs: 26, re: 0.6, rh: 0.4, tint: 0.2, large: 0 },
+  { arete: 0, eclats: 0.2, eraflures: 0, poussiere: 0.3, crasse: 0.9, f: 12, fond: 0x8d8780 });
 export const acier = () => outil('rackn-acier', 'steel', { color: 0xaeb0b0, roughness: 0.4 }, 'machined', null, { arete: 0.0004, eclats: 0, eraflures: 0.5, poussiere: 0.12, crasse: 0.5, f: 14 });
 export const jaune = () => outil('rackn-jaune', 'safety', { color: 0xd9a013, roughness: 0.52, clearcoat: 0.3 }, 'paint', null, { arete: 0.0008, eclats: 0.4, eraflures: 0.6, poussiere: 0.15, crasse: 0.5, f: 14, fond: 0x8b6d52 });
 export const noir = () => outil('rackn-noir', 'plastic', { color: 0x26282b, roughness: 0.55 }, 'plastic', { env: 1.4 }, { arete: 0.0004, eclats: 0, eraflures: 0.5, poussiere: 0.14, crasse: 0, f: 14, fond: 0x606266, fondMetal: 0 });
@@ -25,10 +82,12 @@ const une = (nom, params, fin, reg) => {
 /** Chaîne d'ancrage : acier brun doré par la rouille (photo de l'étape 8). */
 export const rouilleChaine = () => une('rackn-chaine-ancrage', { color: 0x7f6345, metalness: 0.55, roughness: 0.58 }, 'cast', { tint: 0.3, env: 1.5 });
 /** Chaîne de retenue : bleu terni (photo de l'étape 13). */
-export const bleuChaine = () => une('rackn-chaine-retenue', { color: 0x2f6f98, metalness: 0.45, roughness: 0.5 }, 'cast', { tint: 0.28, env: 1.5 });
+export const bleuChaine = () => une('rackn-chaine-retenue', { color: 0x2c6d92, metalness: 0.45, roughness: 0.5 }, 'cast', { tint: 0.42, env: 1.5 });
 /** Boulon à œil forgé, brun doré (photo de l'étape 3). */
 export const forge = () => une('rackn-forge', { color: 0xb5854c, metalness: 0.45, roughness: 0.55 }, 'cast', { tint: 0.22, env: 1.4 });
-export const galva = () => une('rackn-galva', { color: 0xc3c8ca, metalness: 0.6, roughness: 0.5 }, 'galva');
+export const galva = () => une('rackn-galva', { color: 0xb4babc, metalness: 0.6, roughness: 0.5 }, 'galva');
+/** Fil du treillis : zinc terni, un peu bruni aux soudures. */
+export const fil = () => une('rackn-fil', { color: 0xa3a9aa, metalness: 0.45, roughness: 0.55 }, 'galva', { tint: 0.2 });
 export const plaqueRouille = () => une('rackn-plaque', { color: 0x6f4a35, metalness: 0.4, roughness: 0.75 }, 'cast', { tint: 0.35 });
 
 // ------------------------------------------------------------------ géométrie
@@ -36,6 +95,17 @@ export const fusion = (geos, m) => {
   const L = geos.map((g) => { const x = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(x.attributes)) if (!['position', 'normal', 'uv'].includes(k)) x.deleteAttribute(k); return x; });
   return new THREE.Mesh(L.length > 1 ? mergeGeometries(L, false) : L[0], m);
 };
+let piece = 0;
+/** Coordonnées de texture d'un profilé carré le long de Y : u au tour du tube (0 au milieu de la face +x), v en longueur. */
+function developper(g, a) {
+  const p = g.attributes.position, uv = new Float32Array(p.count * 2), dv = hz(++piece, 3);
+  const tour = (x, z) => (Math.abs(x) >= Math.abs(z) ? (x > 0 ? 0 : 4) - z / x : (z < 0 ? 2 : 6) + x / z) / 8;
+  for (let i = 0; i < p.count; i += 3) {
+    const t = [0, 1, 2].map((k) => mod(tour(p.getX(i + k), p.getZ(i + k)), 1)), m = Math.max(...t);
+    for (let k = 0; k < 3; k++) { uv[(i + k) * 2] = m - t[k] > 0.5 ? t[k] + 1 : t[k]; uv[(i + k) * 2 + 1] = p.getY(i + k) / LONG_CARTE + dv; }
+  }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+}
 /**
  * Profilé carré creux (HSS) de côté a le long de Y, centré : coins arrondis dehors et dedans, trous de goupille percés pour
  * vrai. trous : [axe ('x' ou 'z'), hauteur, rayon]. axe : direction finale du profilé.
@@ -62,6 +132,7 @@ export function hss(a, long, m, { trous = [], axe = 'y', t = 0.0048 } = {}) {
   }
   const o = fusion(geos, m);
   o.geometry = creaseNormals(o.geometry, 0.6);
+  developper(o.geometry, a);
   if (axe === 'x') o.geometry.rotateZ(-Math.PI / 2);
   if (axe === 'z') o.geometry.rotateX(Math.PI / 2);
   return o;

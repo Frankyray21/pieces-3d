@@ -93,11 +93,15 @@ function ruban(pts, larg, vrille, u0 = 0, U = new THREE.Vector3(0, 1, 0)) {
   return m;
 }
 
+const X_B = [-2.25, -0.8, 0.8, 2.25], Z_B = [0.12, -0.04, 0.06, 0.1], RY_B = [0.35, Math.PI - 0.3], ROT_T = [0.4, 1.25];
+/** Ce qui touche le sol, pour la boue de la vue d'ensemble : pieds des bidons, patins des trépieds. */
+export const APPUIS_SOL = [...[0, 3].map((i, k) => [X_B[i], Z_B[i], BI.L / 2 - 0.012, BI.P / 2 - 0.012, RY_B[k]]), ...[1, 2].flatMap((i, k) => [0, 1, 2].map((j) => [X_B[i] + TR.pied * Math.cos(ROT_T[k] + (j * 2 * Math.PI) / 3), Z_B[i] + TR.pied * Math.sin(ROT_T[k] + (j * 2 * Math.PI) / 3), 0.0225]))];
+
 export function P04(api) {
-  const x = [-2.25, -0.8, 0.8, 2.25], z = [0.12, -0.04, 0.06, 0.1], ry = [0.35, Math.PI - 0.3];
+  const x = X_B, z = Z_B, ry = RY_B;
   const b = [bidon(), bidon()]; [0, 3].forEach((i, k) => { b[k].position.set(x[i], 0, z[i]); b[k].rotation.y = ry[k]; });
   api.part('2', b[0], [-0.1, 0, 0.3]);
-  [1, 2].forEach((i, k) => { const t = trepied(k ? 1.25 : 0.4); t.position.set(x[i], 0, z[i]); api.part('1', t, [0, 0.0, 0.3]); });
+  [1, 2].forEach((i, k) => { const t = trepied(ROT_T[k]); t.position.set(x[i], 0, z[i]); api.part('1', t, [0, 0.0, 0.3]); });
   api.part('2', b[1], [0.1, 0, 0.3]);
   // Banderole : nouée aux poignées, elle passe pincée dans l'anneau des trépieds.
   const g = new THREE.Group(), noeud = (k) => { const o = b[k]; o.updateMatrix(); return V([-0.035, 0.391, 0]).applyMatrix4(o.matrix); };
