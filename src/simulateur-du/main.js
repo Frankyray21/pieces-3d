@@ -1443,7 +1443,7 @@ async function demarrer() {
     if (!force && html === derniereMission) return;
     derniereMission = html;
     $('#m-titre').textContent = t(def.titre);
-    $('#m-desc').textContent = `${def.avis ? `⚠ ${t(def.avis)} ` : ''}${t(def.desc)}`;
+    $('#m-desc').textContent = `${def.avis ? `⚠ ${t(def.avis)} ` : ''}${t(def.desc)}${def.regle ? ` ${t(def.regle)}` : ''}`;
     $('#m-etapes').innerHTML = etapes;
     $('#m-extra').innerHTML = extra;
     // bouton d'action de l'étape (vanne, zone vérifiée, signalement) : en tête du panneau sur toutes les tailles (sim.css),

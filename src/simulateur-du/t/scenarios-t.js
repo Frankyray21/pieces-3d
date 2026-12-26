@@ -13,7 +13,7 @@
 import { GARDE_STAB } from '../../sim/du311-t.js';
 import { COMMUNES_T, JEU_FIN, PERSONNE, SCENARIOS } from '../scenarios.js';
 
-const { AVIS, avecPente, SANS_KLAXON, SANS_ZONE, ZONE_MANQUE, ZONE_FAUX, MAT_DRESSE, ESTOP_MANETTES } = COMMUNES_T;
+const { AVIS, pente, SANS_KLAXON, SANS_ZONE, ZONE_MANQUE, ZONE_FAUX, MAT_DRESSE, ESTOP_MANETTES } = COMMUNES_T;
 
 const DEG = Math.PI / 180;
 const e = (fr, en) => ({ fr, en });
@@ -48,8 +48,9 @@ export const SCENARIOS_T = [
   {
     id: 't-deplacer', page: 137, icone: '🚜',
     titre: e('Déplacer la foreuse sur ses chenilles', 'Tram the rig on its tracks'),
-    desc: avecPente(e('Vérifier que la zone est libre, avertir, passer en mode TRAM et amener la foreuse jusqu’au marquage orange du trou sans toucher les parois. Klaxonner de nouveau avant chaque reprise après un arrêt (p. 161, étape 7). Tirer la manette droite : l’unité vient vers vous. La pousser de côté fait tourner les deux chenilles à des vitesses différentes : la foreuse tourne, ou pivote sur place si elle n’avance pas.',
-      'Check that the area is clear, warn people, select TRAM mode and bring the rig to the orange hole marking without touching the walls. Sound the horn again before moving off after each stop (p. 161, step 7). Pull the right joystick: the unit comes towards you. Pushing it sideways runs the two tracks at different speeds: the rig turns, or pivots on the spot if it is not moving.'), true),
+    desc: e('Vérifier que la zone est libre, avertir, passer en mode TRAM et amener la foreuse jusqu’au marquage orange du trou sans toucher les parois. Klaxonner de nouveau avant chaque reprise après un arrêt (p. 161, étape 7). Tirer la manette droite : l’unité vient vers vous. La pousser de côté fait tourner les deux chenilles à des vitesses différentes : la foreuse tourne, ou pivote sur place si elle n’avance pas.',
+      'Check that the area is clear, warn people, select TRAM mode and bring the rig to the orange hole marking without touching the walls. Sound the horn again before moving off after each stop (p. 161, step 7). Pull the right joystick: the unit comes towards you. Pushing it sideways runs the two tracks at different speeds: the rig turns, or pivots on the spot if it is not moving.'),
+    regle: pente(true),
     depart: 'transport', console: 'pret',
     etapes: [
       ZONE_LIBRE,

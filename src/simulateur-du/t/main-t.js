@@ -1033,7 +1033,7 @@ export async function demarrerT() {
     if (!force && html === derniereMission) return;
     derniereMission = html;
     $('#m-titre').textContent = t(def.titre);
-    $('#m-desc').textContent = `${def.avis ? `⚠ ${t(def.avis)} ` : ''}${t(def.desc)}`;
+    $('#m-desc').textContent = `${def.avis ? `⚠ ${t(def.avis)} ` : ''}${t(def.desc)}${def.regle ? ` ${t(def.regle)}` : ''}`;
     $('#m-etapes').innerHTML = etapes;
     $('#m-extra').innerHTML = extra;
     // bouton d'action de l'étape : en tête du panneau, sous le titre (sim.css), comme sur la DU311

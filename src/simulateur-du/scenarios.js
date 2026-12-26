@@ -167,12 +167,13 @@ const AVIS = {
   tiges: e('Risque d’être happé ou écrasé par la tête ou le carrousel : personne dans la zone de danger pendant toute la manœuvre (p. 200).', 'Risk of being caught or crushed by the head or the carousel: nobody in the danger zone during the whole operation (p. 200).'),
 };
 
-// Pente et aération, à la fin de la description d'un déplacement : p. 36 (déplacement, stationnement, utilisation), p. 37 (forage :
-// 0°), p. 154. L'étiquette de l'unité fait foi : « Gradeability » au manuel de pièces des deux modèles (CX026498, CX026499).
-// chenilles : pas de manuel de l'utilisateur de la DU311-T ici, le texte dit que les angles viennent de celui de la DU311.
-const avecPente = (d, chenilles = false) => e(
-  `${d.fr} Pente${chenilles ? ' (manuel de la DU311, p. 36)' : ''} : 15° au plus vers l’avant, 5° de côté ; au-delà, ne pas rouler, stationner ni forer${chenilles ? '' : ' (p. 36)'}. Valeurs exactes : étiquette « Gradeability » de l’unité. Sol glissant : beaucoup moins. Pour forer : foreuse de niveau (p. 37). Moteur diesel en marche : endroit bien aéré (p. 154).`,
-  `${d.en} Slope${chenilles ? ' (DU311 manual, p. 36)' : ''}: 15° forward at most, 5° sideways; beyond that, do not tram, park or drill${chenilles ? '' : ' (p. 36)'}. Exact values: “Gradeability” label on the unit. Slippery ground: much less. To drill: rig level (p. 37). Diesel engine running: well-ventilated place (p. 154).`);
+// Pente et aération (`regle` d'un déplacement) : au panneau de la mission, à la suite de la description ; pas au menu, dont la carte
+// reste courte. P. 36 (déplacement, stationnement, utilisation), p. 37 (forage : 0°), p. 154. L'étiquette de l'unité fait foi :
+// « Gradeability » au manuel de pièces des deux modèles (CX026498, CX026499). chenilles : pas de manuel de l'utilisateur de la
+// DU311-T ici, le texte dit que les angles viennent de celui de la DU311.
+const pente = (chenilles = false) => e(
+  `Pente${chenilles ? ' (manuel de la DU311, p. 36)' : ''} : 15° au plus vers l’avant, 5° de côté ; au-delà, ne pas rouler, stationner ni forer${chenilles ? '' : ' (p. 36)'}. Valeurs exactes : étiquette « Gradeability » de l’unité. Sol glissant : beaucoup moins. Pour forer : foreuse de niveau (p. 37). Moteur diesel en marche : endroit bien aéré (p. 154).`,
+  `Slope${chenilles ? ' (DU311 manual, p. 36)' : ''}: 15° forward at most, 5° sideways; beyond that, do not tram, park or drill${chenilles ? '' : ' (p. 36)'}. Exact values: “Gradeability” label on the unit. Slippery ground: much less. To drill: rig level (p. 37). Diesel engine running: well-ventilated place (p. 154).`);
 
 // Mât dressé : Dump à 90 à l'écran (U139 : aiguille vers le bas), à 1,5° près ; Dump Up ou Dump Down tenu sur l'une
 // des manettes (le mât bouge encore)
@@ -325,7 +326,7 @@ const F = {
 const ESTOP_MANETTES = { ...F.estop, geste: e('Sans danger, relâcher les manettes et Tram Enable : tout mouvement s’arrête.', 'With no danger, release the joysticks and Tram Enable: all movement stops.') };
 
 /** Règles que la DU311-T suit aussi (t/scenarios-t.js) : mêmes fautes, mêmes points, mêmes pages (manuel de la DU311). */
-export const COMMUNES_T = { AVIS, avecPente, SANS_KLAXON, SANS_ZONE, ZONE_MANQUE, ZONE_FAUX, MAT_DRESSE, ESTOP: F.estop, ESTOP_MANETTES };
+export const COMMUNES_T = { AVIS, pente, SANS_KLAXON, SANS_ZONE, ZONE_MANQUE, ZONE_FAUX, MAT_DRESSE, ESTOP: F.estop, ESTOP_MANETTES };
 
 export const SCENARIOS = [
   {
@@ -388,8 +389,9 @@ export const SCENARIOS = [
     titre: e('Déplacer la foreuse jusqu’au trou', 'Tram the rig to the hole'),
     // Tram Enable est une commande de maintien en marche (p. 40) : tenu pendant tout le déplacement ; relâché, les
     // pointeurs disparaissent et le déplacement est désactivé (p. 138)
-    desc: avecPente(e('Vérifier que la zone est libre, avertir, passer en mode TRAM et amener la foreuse jusqu’au marquage orange du trou sans toucher les parois. Klaxonner de nouveau avant chaque reprise après un arrêt (p. 161, étape 7). Tenir Tram Enable (bouton du bas de la manette gauche, ou touche 5 ; à la souris, un clic le verrouille) pendant tout le déplacement et tirer la manette droite : l’unité vient vers vous ; relâché, le déplacement s’arrête.',
-      'Check that the area is clear, warn people, select TRAM mode and bring the rig to the orange hole marking without touching the walls. Sound the horn again before moving off after each stop (p. 161, step 7). Hold Tram Enable (bottom button of the left joystick, or key 5; with the mouse, a click locks it) during the whole move and pull the right joystick: the unit comes towards you; released, tramming stops.')),
+    desc: e('Vérifier que la zone est libre, avertir, passer en mode TRAM et amener la foreuse jusqu’au marquage orange du trou sans toucher les parois. Klaxonner de nouveau avant chaque reprise après un arrêt (p. 161, étape 7). Tenir Tram Enable (bouton du bas de la manette gauche, ou touche 5 ; à la souris, un clic le verrouille) pendant tout le déplacement et tirer la manette droite : l’unité vient vers vous ; relâché, le déplacement s’arrête.',
+      'Check that the area is clear, warn people, select TRAM mode and bring the rig to the orange hole marking without touching the walls. Sound the horn again before moving off after each stop (p. 161, step 7). Hold Tram Enable (bottom button of the left joystick, or key 5; with the mouse, a click locks it) during the whole move and pull the right joystick: the unit comes towards you; released, tramming stops.'),
+    regle: pente(),
     depart: 'transport', console: 'pret',
     etapes: [
       // zone : boutons du panneau de la mission à cette étape, un par côté à regarder (inspection-zone.js ; main.js,

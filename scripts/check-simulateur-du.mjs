@@ -108,16 +108,18 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
     const { avis } = SCENARIOS.find((x) => x.id === id);
     verifier(bilingue(avis ?? {}) && ['fr', 'en'].every((l) => new RegExp(`\\b${p}\\)`).test(avis[l]) && avis[l].length < 150), `${id} : avertissement FR/EN avec la page ${p}`);
   }
-  // pente et aération (p. 36, 37, 154, 177) : chiffres du manuel, dans la description de « Déplacer » et sur la fiche de la
-  // zone ; la DU311-T n'a pas de manuel de l'utilisateur ici : le texte dit que les angles viennent de celui de la DU311
+  // pente et aération (p. 36, 37, 154, 177) : chiffres du manuel, au panneau de « Déplacer » (`regle`, à la suite de la
+  // description ; pas au menu, où la carte reste courte) et sur la fiche de la zone ; la DU311-T n'a pas de manuel de l'utilisateur ici : le texte dit que les angles viennent de celui de la DU311
   {
     const roule = SCENARIOS.find((x) => x.id === 'deplacer'), chenilles = SCENARIOS_T.find((x) => x.id === 't-deplacer'), M = manuel();
     verifier(/maximale avant lors du stationnement et du déplacement est de 15°/.test(M(36)) && /maximale latéral lors du stationnement et du déplacement est de 5°/.test(M(36)) && /étiquette de l'unité/.test(M(36)) && /latéral pendant le forage doit être de 0°/.test(M(37)) && /ne bénéficiant pas d'une aération adéquate/.test(M(154)) && /contre un mur lorsqu'il est stationné en pente/.test(M(177)), 'pente et aération : pas retrouvées dans le manuel (p. 36, 37, 154, 177)');
-    for (const { id, desc } of [roule, chenilles]) {
-      verifier(/15° au plus vers l’avant, 5° de côté ; au-delà, ne pas rouler, stationner ni forer/.test(desc.fr) && /p\. 36/.test(desc.fr) && /étiquette « Gradeability » de l’unité/.test(desc.fr) && /diesel en marche : endroit bien aéré \(p\. 154\)/.test(desc.fr), `${id} : pente, étiquette de l'unité et aération avec leur page, en français`);
-      verifier(/15° forward at most, 5° sideways; beyond that, do not tram, park or drill/.test(desc.en) && /p\. 36/.test(desc.en) && /“Gradeability” label on the unit/.test(desc.en) && /Diesel engine running: well-ventilated place \(p\. 154\)/.test(desc.en), `${id} : pente, étiquette de l'unité et aération avec leur page, en anglais`);
+    for (const { id, desc, regle = { fr: '', en: '' } } of [roule, chenilles]) {
+      verifier(/15° au plus vers l’avant, 5° de côté ; au-delà, ne pas rouler, stationner ni forer/.test(regle.fr) && /p\. 36/.test(regle.fr) && /étiquette « Gradeability » de l’unité/.test(regle.fr) && /diesel en marche : endroit bien aéré \(p\. 154\)/.test(regle.fr), `${id} : pente, étiquette de l'unité et aération avec leur page, en français`);
+      verifier(/15° forward at most, 5° sideways; beyond that, do not tram, park or drill/.test(regle.en) && /p\. 36/.test(regle.en) && /“Gradeability” label on the unit/.test(regle.en) && /Diesel engine running: well-ventilated place \(p\. 154\)/.test(regle.en), `${id} : pente, étiquette de l'unité et aération avec leur page, en anglais`);
+      verifier(!/Pente|Slope/.test(desc.fr + desc.en), `${id} : règle de pente dans la description, donc aussi sur la carte du menu`);
     }
-    verifier(/manuel de la DU311, p\. 36/.test(chenilles.desc.fr) && /DU311 manual, p\. 36/.test(chenilles.desc.en), 't-deplacer : le texte dit que les angles viennent du manuel de la DU311');
+    for (const f of ['main.js', 't/main-t.js']) verifier(fs.readFileSync(new URL(`src/simulateur-du/${f}`, R), 'utf8').includes("${t(def.desc)}${def.regle ? ` ${t(def.regle)}` : ''}`;"), `${f} : la règle du scénario (pente, aération) n'est pas affichée au panneau`);
+    verifier(/manuel de la DU311, p\. 36/.test(chenilles.regle?.fr) && /DU311 manual, p\. 36/.test(chenilles.regle?.en), 't-deplacer : le texte dit que les angles viennent du manuel de la DU311');
     verifier(/Pente permise : 15° vers l’avant, 5° de côté \(manuel DU311, p\. 36\)/.test(FICHES_ZONE.devant.obs.fr) && /Slope allowed: 15° forward, 5° sideways \(DU311 manual, p\. 36\)/.test(FICHES_ZONE.devant.obs.en), 'zone à vérifier : pente permise sur la fiche, FR et EN');
     const fin = SCENARIOS.find((x) => x.id === 'replier').desc;
     verifier(/En pente : contre la paroi \(p\. 177, étape 2\), jamais à plus de 15°.*5° de côté \(p\. 36\)/.test(fin.fr) && /On a slope: against the wall \(p\. 177, step 2\), never more than 15°.*5° sideways \(p\. 36\)/.test(fin.en), 'replier : stationner en pente (p. 36 et 177), FR et EN');
