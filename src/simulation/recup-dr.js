@@ -478,20 +478,20 @@ export function creerRecupDR(ctx) {
   /** État à l'instant T de l'étape 5 : crochets de l'overshot dans l'axe (ov, ou null), overshot écarté (cote), bout avant
    *  du tube plein dans l'axe (tube), manchon (lib), angle du tambour (treuil). */
   function etatRecup(T) {
-    const r = { ov: null, tube: null, treuil: 0, lib: 0, cote: PENDU };
+    // (manchon : poussé au décrochage, il le reste tant que l'overshot pend, d'une tige à l'autre ; il revient quand le câble se retend)
+    const r = { ov: null, tube: null, treuil: 0, lib: 1, cote: PENDU };
     if (e.etape !== 4) return r;
     const bout = e.tige;
     if (T >= RC.deg) {
       r.treuil = -(X_SORTI - OV_PARQUE) / R_TAMBOUR;
       const dA = OV_COTE.duree;
       r.cote = { kA: Math.min(1, (T - RC.deg) / dA), kS: borne((T - RC.deg - dA) / (RC.ecarte - RC.deg - dA)), tau: T - RC.ecarte };
-      r.lib = 1;
-    } else if (T >= RC.ov1) r.cote = null;
+    } else if (T >= RC.ov1) { r.cote = null; r.lib = 0; }
     else if (T > RC.ov0) {
       // l'overshot pendu côté foreuse revient dans l'axe en continu (à rebours de l'écart), puis le treuil le descend
       const k = (T - RC.ov0) / (RC.ov1 - RC.ov0);
       r.cote = { kA: 1 - borne((k - 0.55) / 0.45), kS: 1 - borne(k / 0.7), tau: 99 };
-      r.treuil = -(X_SORTI - OV_PARQUE) / R_TAMBOUR;
+      r.treuil = -(X_SORTI - OV_PARQUE) / R_TAMBOUR; r.lib = 1 - lisse(k);
     }
     if (T <= RC.ov0 || T >= RC.main) return r;
     const lanceBas = Math.max(bout + 0.5, X_COLLET + e.profondeur - 0.07 - TUBE_L);
