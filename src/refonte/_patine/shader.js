@@ -8,7 +8,7 @@
 // uPatD = peinture blanchie, acier rouillé mouillé, brillant inégal, arêtes éclaircies par le frottement ;
 // uPatH = boue séchée des hauteurs (y de départ, y plein, force, x de départ). Couleurs linéaires.
 // Réglages facultatifs, nuls par défaut : uPatE = poussière poussée aux rives (le plat reste à peu près propre), part des boulons
-// repeints avec la tôle (teinte uPatF, par groupes voisins).
+// repeints avec la tôle (teinte uPatF, par groupes voisins), croûte de roc broyé et gravillons sur les plats.
 export const VERT_PARS = /* glsl */`#include <common>
 attribute vec4 aPat;
 attribute vec3 aPatA;
@@ -214,6 +214,12 @@ float paRug = roughnessFactor, paMet = 1.0, paCC = 1.0;
     float dR = 0.12 + 0.05 * ( nF - 0.5 ) + 0.62 * rv * smoothstep( 0.16, 0.6, nP * 0.6 + nM * 0.4 + 0.3 * rv ) + 0.62 * pied + 0.34 * creux;
     dPlat = mix( dPlat, dR, uPatE.x );
   }
+  float nette = 0.0, amas = 0.0;
+  if ( uPatE.z > 0.0 ) {   // la croûte cache la tôle ; elle s'amoncelle aux bords et aux pieds, et s'en va par plages là où l'on s'appuie
+    amas = clamp( nM * 0.22 + a2.a * 0.34 + nF * 0.44 + 0.2 * bord + 0.25 * pied - 0.04, 0.0, 1.0 );
+    nette = patTache( 0.66, 0.06, bal * 0.42 + nL2 * 0.36 + nF * 0.22 ) * ( 1.0 - 0.8 * smoothstep( 0.15, 0.5, pied ) );
+    dPlat = mix( dPlat, 0.7 + 0.4 * ( amas - 0.45 ) - 0.42 * nette, uPatE.z );
+  }
   float dDebout = ( uPatC.x + 0.22 * creux * creux + 0.12 * ( nM - 0.5 ) * step( 0.01, uPatC.x ) ) * ( peint > 0.5 ? 1.0 : 1.7 ) * ( 0.35 + 1.1 * nappe ) + 0.3 * smoothstep( 0.12, 0.6, N.y ) * ( 0.3 + 0.9 * nappe );
   float dens = mainP * mix( dDebout * ( 1.0 - dessous ), dPlat * uPatC.z, dessus );
   dens *= ( 1.0 - 0.65 * chrome ) * ( 1.0 - 0.5 * gras ) * ( 1.0 - 0.75 * kH ) * ( 1.0 - 0.6 * manie );
@@ -224,6 +230,14 @@ float paRug = roughnessFactor, paMet = 1.0, paCC = 1.0;
   float croute = dessus * smoothstep( 0.4, 0.75, dens ) * ( 1.0 - 0.8 * flou ), gros = patTache( 0.5, 0.14, nP * 0.6 + nM * 0.4 );
   col *= 1.0 + croute * ( mix( 0.6, 1.25, gros ) * ( 0.5 * ( a4.a - 0.5 ) + 0.55 * ( nG - 0.5 ) + 0.35 * ( nF - 0.5 ) ) + 0.3 * ( nQ - 0.5 ) - 0.5 * patTache( 0.71 - 0.16 * ( gros - 0.3 ), 0.05, nG * 0.5 + a4.a * 0.3 + nF * 0.2 ) );
   sDelta *= 1.0 + 5.0 * croute * gros;
+  if ( uPatE.z > 0.0 ) {   // gravillons de 5 à 20 mm, gris clair ou sombres, semés en traînées ; creux plus foncés entre les amas
+    float k = dessus * uPatE.z * ( 1.0 - 0.75 * nette ), semis = smoothstep( 0.38, 0.62, nP * 0.55 + nL2 * 0.45 + 0.18 * bord );
+    float g1 = texture( uPatBruit, O.yzx * 5.9 + 0.71 ).b * 0.4 + texture( uPatBruit, Q.zxy * 8.3 + 0.23 ).a * 0.6, g2 = texture( uPatBruit, Q.yxz * 6.7 + 0.37 ).a;
+    col *= mix( 1.0, ( 0.8 + 0.46 * smoothstep( 0.28, 0.66, amas ) ) * ( 0.94 + 0.14 * nL2 ), k );
+    float cl = patTache( 0.67 - 0.1 * semis, 0.03, g1 ), so = patTache( 0.69 - 0.09 * semis, 0.03, g2 );
+    col = mix( col, vec3( 0.33, 0.325, 0.305 ) * ( 0.7 + 0.6 * nG ), cl * k * 0.8 ); col = mix( col, vec3( 0.045, 0.043, 0.04 ), so * k * 0.7 );
+    paRug = mix( paRug, 0.95, k ); sDelta *= 1.0 + 4.0 * k * max( cl, so );
+  }
   paRug = mix( paRug, 0.92, clamp( max( depot, dens ), 0.0, 1.0 ) ); paCC *= 1.0 - clamp( max( depot, dens * 1.3 ), 0.0, 1.0 ); paMet *= 1.0 - film;
   sDelta *= 1.0 + 1.5 * depot;
 

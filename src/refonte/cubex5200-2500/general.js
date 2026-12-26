@@ -12,6 +12,7 @@ import { banc, versArriere } from './bancs.js';
 import { boyauxMachine, boyauxPhotos, boyauxBras, DECAL, EXT } from './boyaux.js';
 import { toitUse, grille, partager } from './tolerie.js';
 import { complements } from './complements.js';
+import { teteLobes } from './tete.js';
 import { cage, silencieux, leviers, ecussons, ecussonCuve } from './ajouts.js';
 
 const cyl = (x, y0, y1, z, r, m = 'red', seg = 32) => T(S.cyl(r, y1 - y0, m, { seg }), [x, (y0 + y1) / 2, z]);
@@ -22,6 +23,7 @@ const PE = () => {
   return {
     rouge, brun,
     vif: peinture('rouge-vif', 'red', 0xc4101c, null, { roughness: 0.42, clearcoat: 0.45 }),   // tête, chariot, réservoir : repeints, gras (photos 1, 3, 12)
+    carter: peinture('rouge-ecaille', 'red', 0x8f3034, null, { roughness: 0.78, clearcoat: 0.08 }),   // garde-courroie et réservoir d'air (photo 11) : rosé, piqué
     toit: peinture('toit-gris', 'black', 0x85837d, null, { roughness: 0.85, clearcoat: 0.04 }),
     pale: peinture('support-gris-pale', 'black', 0xc9c9c4, null, { roughness: 0.68, clearcoat: 0.08 }),
     moyeu: peinture('moyeu-gris-blanc', 'steel', 0xc6c4bc, null, { metalness: 0.35, roughness: 0.5 }),
@@ -158,8 +160,8 @@ export const F04 = (api) => {
   poser(5, haut(f8), [0, 0, 0], { labelAt: [0.55, 0.45, 0.52] });
   const f9 = repeindre(plancher(api), R);
   for (const o of pieces(f9, '29')) {
-    repeindre(o, { black: C.rouge, noirCarter: C.rouge });
-    for (const m of [...o.children]) if (m.material.name === 'lightGrey') o.remove(m);
+    repeindre(o, { black: C.carter, noirCarter: C.carter });
+    for (const m of [...o.children]) if (m.material.name === 'tolePercee') o.remove(m);
     o.add(grille([BO.x + 0.005, 1.155], 0.209, -0.8445, C.grille));
   }
   for (const o of pieces(f9, '24')) repeindre(o, Object.fromEntries(['red', 'rouge-2500', 'blackCast', 'fonteRouge', 'lightGrey', 'steel', 'castAlu'].map((k) => [k, C.poulie])));
@@ -182,14 +184,16 @@ export const F04 = (api) => {
   // corps du mât terni par la boue et la poussière, tables et mâchoires du pied brunes ; tête, vérins et appui restent rouges
   corps.updateMatrixWorld(true);
   const bas = new THREE.Box3(); for (const o of corps.children) if (o.userData.partRef && o.userData.partRef !== 'M' && bas.setFromObject(o).max.y < 0.75) habillerPied(o, C);
-  for (const o of pieces(corps, 'M')) repeindre(o, { red: C.mat });
+  // le caisson est sec et poudreux ; seules les glissières sont grasses (photos 1 et 12)
+  for (const o of pieces(corps, 'M')) { repeindre(o, { red: C.mat }); o.userData.patine = { gras: 0.1 }; }
+  for (const o of pieces(m14, '1')) teteLobes(o, repeindre, C.moyeu);
   for (const o of pieces(m14, 'F16', '1', '2', '3')) repeindre(o, { red: C.vif });
   const f14 = repeindre(m14, { ...R, acierGuide: C.guide }), g14 = G(f14);
   mMat.decompose(g14.position, g14.quaternion, g14.scale);
   poser('F14', g14, [1.3, 0, 0], { labelAt: [1.75, 2.9, 0.2] });
   poser(2, repeindre(ici.get('2'), { red: C.brun }), [-2.0, 0.25, 0], { labelAt: [-2.6, 1.5, 0.55] });
   poser(1, ici.get('1'), [-2.6, 0.1, 0]);
-  poser(8, repeindre(ici.get('8'), { black: C.rouge, noirLaque: C.rouge }), [0, 1.3, -0.5], { labelAt: [-0.55, 1.66, -0.78] });
+  poser(8, repeindre(ici.get('8'), { black: C.carter, noirLaque: C.carter }), [0, 1.3, -0.5], { labelAt: [-0.55, 1.66, -0.78] });
   // console devant la machine, tournée vers elle
   for (const [ref, y] of [['6', 0], ['7', 0.826]]) { const o = repeindre(ici.get(ref), R); o.position.set(POSE.console.x, y, POSE.console.z); o.rotation.y = POSE.console.rot; poser(ref, o, [0, y ? 0.35 : 0, 0.35], { labelAt: y ? [POSE.console.x, 0.95, POSE.console.z] : [POSE.console.x + 0.22, 0.45, POSE.console.z + 0.2] }); }
   poser(9, G(boyauxMachine(), complements()), [0, 0.4, 0.9], { labelAt: [-0.9, 0.95, 0.78] });
