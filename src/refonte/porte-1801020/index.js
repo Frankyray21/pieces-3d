@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import * as K from '../_racks/acier.js';
 import { atelier } from '../_racks/surface.js';
+import { peinture, grillage, cordons as cordonsPeints } from './peinture.js';
 import { L, H, TREPIED, CADRE, FACE, ANNEAU, PATTE, BATTANT, BUTEE, PENTURE, BARRURE, BOULON } from '../../models/porte-1801020/plan.js';
 import { poser, OUVERTURE } from '../../models/porte-1801020/cinematique.js';
 
@@ -18,22 +19,26 @@ const X0 = L / 2;
 // ------------------------------------------------------------------ matières
 
 const BAS = { haut: 0.1, force: 0.2 };
+const TERRE = 0x83837f; // poussière de roc, grise
 const M = {
   // Pentures : même peinture, plus mince et ternie par la main et la poussière, percée aux arêtes et près du joint.
-  penture: () => atelier('porte-penture', 'black', { color: 0x54575a, roughness: 0.46, clearcoat: 0.35, clearcoatRoughness: 0.35 }, 'paintDark', { env: 2.6, tint: 0.05, fine: 0.03, fs: 60 },
-    { dessus: 0.5, angle: 0.4, arete: 0.0011, eclats: 1, rayures: 0.9, variation: 0.6, echelle: 6, voile: 0.2, fond: 0x9a9b9c, terre: 0x7d766b }),
-  // Peinture noire (choix du catalogue : les plans laissent la couleur en blanc), la même du haut du cadre au bout des pieds ;
-  // poussière de roc sur les dessus et au pied, liseré gris sur les arêtes, éclats rares, prise lustrée à la poignée.
-  noir: () => atelier('porte-noir', 'black', { color: 0x34373b, roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.3 }, 'paintDark', { env: 2.4, tint: 0.05, fine: 0.03, fs: 40, large: 0.1 },
-    { dessus: 0.34, angle: 0.55, pied: 0.36, hautPied: 0.2, arete: 0.0006, eclats: 1, rayures: 0.8, variation: 0.8, echelle: 1.5, voile: 0.1, coulures: 0.26, gouttes: 0.4, fond: 0x7b7c7e, terre: 0x6f675c }),
-  prise: () => atelier('porte-prise', 'black', { color: 0x34373b, roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.22 }, 'paintDark', { env: 2.6, tint: 0.05 },
-    { angle: 0.4, contact: 0.5, variation: 0.4, echelle: 3, fond: 0x7b7c7e, terre: 0x6f6e6b }),
-  // Cordons : même peinture, plus grasse, avec la poussière que retient leur dessus.
-  soudure: () => atelier('porte-soudure', 'black', { color: 0x46494d, roughness: 0.4, clearcoat: 0.55, clearcoatRoughness: 0.28 }, 'paintDark', { env: 2.9, fine: 0.05, fs: 60 },
-    { dessus: 0.3, pied: 0.2, hautPied: 0.1, variation: 0.3, terre: 0x7b7873 }),
+  penture: () => peinture(atelier('porte-penture', 'black', { color: 0x4b4c4d, roughness: 0.42, clearcoat: 0.4, clearcoatRoughness: 0.32 }, 'paintDark', { env: 2.6, tint: 0.05, fine: 0.006, wave: 0 },
+    { dessus: 0.4, angle: 0.4, arete: 0.0009, eclats: 1, rayures: 0.9, variation: 0.4, echelle: 6, voile: 0.12, fond: 0x9a9b9c, terre: TERRE }), { usure: 0.7, sol: 0 }),
+  // Peinture noire (choix du catalogue : les plans laissent la couleur en blanc), la même du haut du cadre au bout des pieds :
+  // film tendu et lisse sur les tubes, poussière grise du roc sur les dessus, arêtes et coins râpés jusqu'au métal (peinture.js).
+  noir: () => peinture(atelier('porte-noir', 'black', { color: 0x34373b, roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.26 }, 'paintDark', { env: 2.5, tint: 0.05, fine: 0.005, wave: 0, large: 0.08 },
+    { dessus: 0.09, angle: 0.4, pied: 0.05, hautPied: 0.05, arete: 0.0005, eclats: 1, rayures: 0.9, variation: 0.4, echelle: 1.5, voile: 0.06, coulures: 0.14, fond: 0x7b7c7e, terre: TERRE })),
+  prise: () => atelier('porte-prise', 'black', { color: 0x34373b, roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.22 }, 'paintDark', { env: 2.6, tint: 0.05, fine: 0.005, wave: 0 },
+    { angle: 0.4, contact: 0.5, variation: 0.4, echelle: 3, fond: 0x7b7c7e, terre: TERRE }),
+  // Grillage : même peinture ; un fil rond montre toujours un trait de lumière, et la poussière tient sur les fils couchés.
+  fil: () => grillage(atelier('porte-fil', 'black', { color: 0x3d4044, roughness: 0.3, clearcoat: 0.7, clearcoatRoughness: 0.2 }, 'paintDark', { env: 3.4, tint: 0.04, fine: 0.004, wave: 0 },
+    { variation: 0.3, echelle: 2, terre: TERRE }), BATTANT, IN),
+  // Cordons : même peinture, plus mince sur les vaguelettes, avec la poussière que retient leur dessus.
+  soudure: () => cordonsPeints(atelier('porte-soudure', 'black', { color: 0x505357, roughness: 0.36, clearcoat: 0.5, clearcoatRoughness: 0.28 }, 'paintDark', { env: 2.9, fine: 0.03, fs: 60 },
+    { dessus: 0.26, variation: 0.3, terre: TERRE })),
   zinc: () => K.matiere('porte-zinc', 'zinc', { color: 0xc3c6c8, roughness: 0.36 }, 'machined', null, { arete: 0, eclats: 0, eraflures: 0.15, poussiere: 0.12, crasse: 0.45, f: 14 }, BAS),
-  acier: () => K.matiere('porte-acier', 'steel', { color: 0xbfc0bf, roughness: 0.3 }, 'machined', { fs: 9 }, { arete: 0, eclats: 0, eraflures: 0.5, poussiere: 0.08, crasse: 0.4, f: 10 }),
-  fonte: () => K.matiere('porte-alu', 'castAlu', { color: 0xa9adb0, roughness: 0.46 }, 'cast', { fine: 0.06, fs: 60 }, { arete: 0.0003, eclats: 0, eraflures: 0.25, poussiere: 0.08, crasse: 0.4, f: 10, fond: 0xc6c9cb, fondMetal: 0.85 }),
+  acier: () => K.matiere('porte-acier', 'steel', { color: 0xa2a3a3, roughness: 0.32 }, 'machined', { fs: 9 }, { arete: 0, eclats: 0, eraflures: 0.5, poussiere: 0.08, crasse: 0.4, f: 10 }),
+  fonte: () => K.matiere('porte-alu', 'castAlu', { color: 0x85888a, roughness: 0.5 }, 'cast', { fine: 0.06, fs: 60 }, { arete: 0.0003, eclats: 0, eraflures: 0.3, poussiere: 0.16, crasse: 0.55, f: 10, fond: 0xc6c9cb, fondMetal: 0.85 }),
   // Boîtier d'interverrouillage rouge : c'est lui qu'on voit sur la photo de la cage, sur le montant de cette porte.
   // Rouge terni de la photo : peinture passée, mate, poussiéreuse sur le dessus, usée aux arêtes.
   rouge: () => atelier('porte-boitier', 'red', { color: 0xa32b30, roughness: 0.56, clearcoat: 0.2, clearcoatRoughness: 0.45 }, 'paintSatin', { craie: 0.12, fine: 0.04, fs: 60 },
@@ -173,7 +178,7 @@ function battant() {
   ];
   // Treillis soudé : fils verticaux derrière, fils horizontaux devant, écrasés l'un dans l'autre au point de soudure ;
   // un peu de jeu d'un fil à l'autre. Points de soudure aux tubes.
-  const r = B.fil / 2, dz = r * 0.86, fils = [], points = [], prof = K.rondN(r, 10);
+  const r = B.fil / 2, dz = r * 0.86, fils = [], points = [], prof = K.rondN(r, 10), nf = M.fil(), refoule = maille(new THREE.IcosahedronGeometry(1, 0), nf, { angle: 3 }).geometry;
   const seg = 5;
   const point = (x, y, zz, nx, ny) => {
     const g = new THREE.SphereGeometry(r * 1.55 * IN, 9, 6);
@@ -183,13 +188,19 @@ function battant() {
   let k = 0;
   const fil = (a, b, B2, vague) => {
     const pts = Array.from({ length: seg + 1 }, (_, i) => { const p = K.V(a).lerp(K.V(b), i / seg); if (i && i < seg) p.addScaledVector(K.V(vague), (K.alea(++k) - 0.5) * 0.035); return p; });
-    fils.push(maille(K.balayage(pts, prof, B2), n, { angle: 0.9 }));
+    fils.push(maille(K.balayage(pts, prof, B2), nf, { angle: 0.9 }));
   };
   for (const [ya, yb, [h0, h1]] of [[B.y0 + B.tube, B.traverse - t, B.filBas], [B.traverse + t, B.y1 - B.tube, B.filHaut]]) {
     for (let x = B.filX[0]; x <= B.filX[1] + 1e-6; x += B.pas) { fil([x, ya - 0.004, z - dz], [x, yb + 0.004, z - dz], Z, [1, 0, 0]); point(x, ya, z - dz, 0, 1); point(x, yb, z - dz, 0, 1); }
     for (let y = h0; y <= h1 + 1e-6; y += B.pas) { fil([B.x0 + B.tube - 0.004, y, z + dz], [B.x1 - B.tube + 0.004, y, z + dz], Z, [0, 1, 0]); point(B.x0 + B.tube, y, z + dz, 1, 0); point(B.x1 - B.tube, y, z + dz, 1, 0); }
   }
-  const grille = K.fondre(fils, n, { sansContour: true, nom: 'grillage' });
+  // Croisements : le métal refoulé par le courant déborde dans les angles des deux fils. Hors du volume de fil, comme les cordons.
+  const refoules = [];
+  for (const [h0, h1] of [B.filBas, B.filHaut]) for (let y = h0; y <= h1 + 1e-6; y += B.pas) for (let x = B.filX[0]; x <= B.filX[1] + 1e-6; x += B.pas) {
+    const e = 0.9 + 0.25 * K.alea(x * 7 + y * 3), g = refoule.clone().rotateZ(K.alea(x + y * 11) * 6);
+    refoules.push(new THREE.Mesh(g.scale(r * 1.62 * e * IN, r * 1.62 * e * IN, r * 1.05 * IN).translate(x * IN, y * IN, z * IN), nf));
+  }
+  const grille = K.fondre(fils, nf, { sansContour: true, nom: 'grillage' });
   grille.userData.lot = 'Grillage';
   const s = [], q = Math.SQRT1_2;
   for (const [x, sx] of [[B.x0, 1], [B.x1, -1]]) {
@@ -210,7 +221,7 @@ function battant() {
   const u = K.conger([[h.x, h.y0, FACE - 0.02], [h.x, h.y0, zg], [h.x, h.y1, zg], [h.x, h.y1, FACE - 0.02]], h.coude + 0.25, 8);
   o.push(nomme(maille(K.balayage(u, K.rondN(h.rond / 2, 20), [1, 0, 0]), M.prise(), { sansContour: true }), 'poignee'));
   for (const y of [h.y0, h.y1]) s.push(cordon(Array.from({ length: 20 }, (_, i) => [h.x + (h.rond / 2) * Math.cos(i * Math.PI / 10), y + (h.rond / 2) * Math.sin(i * Math.PI / 10), FACE]), (P) => [P.x - h.x, P.y - y, 0], Z, 0.14, w, { ferme: true }));
-  return corps('Battant', 'Battant', [o, grille, K.cordons([...s, ...points], w)]);
+  return corps('Battant', 'Battant', [o, grille, K.cordons(refoules, nf), K.cordons([...s, ...points], w)]);
 }
 
 // ------------------------------------------------------------------ pentures 0105233

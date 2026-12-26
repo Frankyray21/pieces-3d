@@ -23,7 +23,7 @@ const loin = (q, e) => prise(q.p.clone().addScaledVector(q.d, e), q.d);
 /** Arrivée d'eau : grand trou haut, le plus à l'extérieur, de la plaque passe-cloison de la goulotte (p. 3). */
 const PASSE_EAU = [PLAQUE.x, PLAQUE.eau[1], PLAQUE.eau[0]];
 /** Caoutchoucs : ils n'ont pas tous le même âge. */
-const CAOUTCHOUC = { io1: 'boyauSec', io2: 'boyauGras', io3: 'boyauGris', io4: 'boyauGras', io5: 'boyauSec', io6: 'boyauGras', A: 'boyauGras', B: 'boyauSec', drain: 'boyauGris', eau: 'boyauSec', cable: 'boyauGras' };
+const CAOUTCHOUC = { io1: 'boyauSec', io2: 'boyauGris', io3: 'boyauGras', io4: 'boyauGris', io5: 'boyauGras', io6: 'boyauSec', A: 'boyauGras', B: 'boyauGras', drain: 'boyauGris', eau: 'boyauSec', cable: 'boyauGras' };
 
 /**
  * Les conduites : prises A et B, rayon, direction voulue à la sortie des raccords (coude), pièces posées sous le raccord,
@@ -73,7 +73,7 @@ function boyaux() {
 /** sansBoyaux : pour le calcul des tracés, qui ne garde que les pièces. */
 export function P001(api, { sansBoyaux = false } = {}) {
   api.part(1, api.sub('P002'), [0, 0, 0], { labelAt: [-1.0, 1.6, 0] });
-  api.part(2, at(group(api.sub('P007', { branche: true })), [G.x, 0, G.z], [0, Math.PI, 0]), [-0.6, 0, -0.9]);
+  api.part(2, at(group(api.sub('P007', { branche: true, bouchons: true })), [G.x, 0, G.z], [0, Math.PI, 0]), [-0.6, 0, -0.9]);
   api.part(3, at(group(api.sub('P009', { branche: true })), [W.x, 0, W.z]), [-1.4, 0, -0.9]);
   api.part(4, at(group(api.sub('P026', { cable: false })), [C.x, 0, C.z], [0, C.a, 0]), [0, 0, 1.0]);
   if (!sansBoyaux) for (const o of boyaux()) api.add(o);

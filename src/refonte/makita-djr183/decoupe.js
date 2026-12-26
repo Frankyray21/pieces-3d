@@ -5,9 +5,9 @@
 // Attention : un 3 × 8 brut (76 mm) dépasse la capacité publiée de 50 mm dans le bois ; la scène montre le geste.
 // Millimètres : X en travers de la planche, Y depuis le sol, Z le long de la planche.
 import * as THREE from 'three';
-import { mat } from '../../viewer/materials.js';
 import { MM, borne } from '../_scies/coque.js';
 import { LAME } from './scie.js';
+import { BOIS } from './bois.js';
 import { bois, commander, doux, entre, fil, hasard, sciure } from './decor.js';
 import { aire, avance, contient, direction, dist, entailler, longueur, preparer, separer, unite } from './plan.js';
 
@@ -21,27 +21,49 @@ const RAYON = 70;
 const VITESSE = 34, CADENCE = 7;
 const ELAN = 11, SORTIE = 15; // la lame part avant le bord et le dépasse
 const NEUVE = () => [[0, Z0], [LARGE, Z0], [LARGE, Z1], [0, Z1]];
+/** Cœur de l'arbre, sous la planche : flammes sur le dessus, fil presque droit sur les chants. */
+const COEUR = [84, BAS - 27, 0];
+/** Rive ou bout d'origine (et non trait de scie) : arête cassée de 1,8 mm, comme au sortir du moulin. */
+const ROND = 1.8;
+const origine = (a, b) => [[0, 0], [0, LARGE], [1, Z0], [1, Z1]].some(([k, v]) => Math.abs(a[k] - v) < 0.02 && Math.abs(b[k] - v) < 0.02);
+/** Contour rentré de ROND le long des bords d'origine ; un trait de scie, à arête vive, ne bouge pas. */
+function rentrer(P) {
+  const n = P.length, D = P.map((p, i) => unite([P[(i + 1) % n][0] - p[0], P[(i + 1) % n][1] - p[1]])), R = P.map((p, i) => (origine(p, P[(i + 1) % n]) ? ROND : 0));
+  const Q = P.map((p, i) => {
+    const k = (i + n - 1) % n, a = D[k], b = D[i], det = a[0] * b[1] - a[1] * b[0];
+    let w = [(-b[1] * (R[k] + R[i])) / 2, (b[0] * (R[k] + R[i])) / 2];
+    if (Math.abs(det) > 0.05) w = [(R[k] * b[0] - R[i] * a[0]) / det, (R[k] * b[1] - R[i] * a[1]) / det];
+    const l = Math.hypot(...w), m = l > 3 * ROND ? (3 * ROND) / l : 1;
+    return [p[0] + w[0] * m, p[1] + w[1] * m];
+  });
+  return [Q, R];
+}
 
 /** Prisme du contour entre deux hauteurs, recentré sur c ; fil du bois le long de Z. */
 function prisme(P, y0, y1, c = [0, 0]) {
-  const pts = P.map((p) => new THREE.Vector2(p[0] - c[0], p[1] - c[1])), pos = [], nor = [];
+  const v2 = (L) => L.map((p) => new THREE.Vector2(p[0] - c[0], p[1] - c[1])), [Q, R] = rentrer(P), pts = v2(P), top = v2(Q), pos = [], nor = [];
   const sommet = (p, y, n) => { pos.push(p.x * MM, y * MM, p.y * MM); nor.push(...n); };
-  for (const T of THREE.ShapeUtils.triangulateShape(pts, [])) {
-    const [a, b, d] = T.map((i) => pts[i]), direct = (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x) > 0;
+  for (const T of THREE.ShapeUtils.triangulateShape(top, [])) {
+    const [a, b, d] = T.map((i) => top[i]), direct = (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x) > 0;
     const S = direct ? [a, d, b] : [a, b, d];
     for (const p of S) sommet(p, y1, [0, 1, 0]);
     for (const p of [S[0], S[2], S[1]]) sommet(p, y0, [0, -1, 0]);
   }
   pts.forEach((a, i) => {
-    const b = pts[(i + 1) % pts.length], l = a.distanceTo(b);
+    const j = (i + 1) % pts.length, b = pts[j], l = a.distanceTo(b);
     if (l < 1e-6) return;
-    const n = [(b.y - a.y) / l, 0, -(b.x - a.x) / l];
-    sommet(a, y0, n); sommet(a, y1, n); sommet(b, y1, n); sommet(a, y0, n); sommet(b, y1, n); sommet(b, y0, n);
+    const n = [(b.y - a.y) / l, 0, -(b.x - a.x) / l], bas = y0 + ROND, haut = y1 - ROND, casse = R[i] > 0;
+    // Du dessous au dessus : arête cassée, flanc, arête cassée ; les normales tournent d'une face à l'autre.
+    const rangs = [[top[i], top[j], y0, casse ? [0, -1, 0] : n], [a, b, bas, n], [a, b, haut, n], [top[i], top[j], y1, casse ? [0, 1, 0] : n]];
+    for (let k = 0; k < 3; k++) {
+      const [p, q, u, m] = rangs[k], [r, s, v, o] = rangs[k + 1];
+      sommet(p, u, m); sommet(r, v, o); sommet(s, v, o); sommet(p, u, m); sommet(s, v, o); sommet(q, u, m);
+    }
   });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  return fil(g, 2, 1.45);
+  return fil(g, 2, [COEUR[0] - c[0], COEUR[1] - (BAS - y0), COEUR[2] - c[1]]);
 }
 
 export function P03(api) {
@@ -49,11 +71,12 @@ export function P03(api) {
   const put = (r, o, e) => { api.part(r, o, e, { noLabel: vus.has(r) }); vus.add(r); return o; };
   const scie = put('1', api.sub('P01'), [0.15, 0.12, 0]), cde = commander(scie);
   const planche = put('2', new THREE.Group(), [0, 0, 0.1]);
-  for (const [i, z] of [-430, -130].entries()) put('3', bois(S, 320, CALE, CALE, [LARGE / 2, CALE / 2, z], 'wood', 0, 1.2 + 0.5 * i, 3), [0, -0.08, 0]);
+  // Cales : deux bouts de 6 × 6 refendus au cœur, chacun pris ailleurs dans son arbre.
+  for (const [i, z] of [-430, -130].entries()) put('3', bois(S, 320, CALE, CALE, [LARGE / 2, CALE / 2, z], BOIS.cale(), 0, [3000 + 4100 * i, 84 - 25 * i, z + 12 - 37 * i], 3), [0, -0.08, 0]);
   const vol = sciure(360, 3), depot = sciure(2600, 2.7);
   put('4', S.group(vol.objet, depot.objet), [0, -0.05, 0.1]);
 
-  const tailler = (geo) => { const m = new THREE.Mesh(geo, mat('wood')); m.userData.noEdges = true; planche.add(m); return m; };
+  const tailler = (geo) => { const m = new THREE.Mesh(geo, BOIS.madrier()); m.userData.noEdges = true; planche.add(m); return m; };
   // Trait au crayon sur le dessus de la planche.
   const encre = new THREE.MeshStandardMaterial({ color: 0x2b211c, roughness: 1, side: THREE.DoubleSide });
   encre.name = 'crayon-djr183';
@@ -270,7 +293,9 @@ export function P03(api) {
   const enMm = (L) => (L || []).map((p) => [p[0] / MM, p[1] / MM]);
   return {
     view: {
-      dir: [0.9, 0.6, 1],
+      // Ouverture du même côté que la photo P01, lame devant : la scie remplit l'image et le bout à scier reste en vue derrière.
+      dir: [-1, 0.8, -0.6],
+      cadre: { min: [0.01, 0.17, -0.53], max: [0.2, 0.28, 0.4] },
       decoupe: {
         surface: { y: DESSUS * MM, x0: -0.06, x1: (LARGE + 60) * MM, z0: (LIMITE - 20) * MM, z1: (Z1 + 60) * MM },
         rayon: RAYON, avancer, neuve, exemple,
