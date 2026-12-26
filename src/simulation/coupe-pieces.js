@@ -26,7 +26,7 @@ export const ROLES = {
 };
 
 /** Noms gardés d'abord à chaque arrêt, quand il n'y a pas la place de tous (1 : overshot, 2 : tête, 3 : bit). */
-export const PRIO_ARRETS = [null, ['overshot', 'tete', 'raccords', 'exterieur'], ['tete', 'raccords', 'overshot', 'interieur', 'exterieur', 'carotte'], ['couronne', 'arrache', 'alesoir', 'boitier', 'carotte', 'interieur', 'exterieur']];
+export const PRIO_ARRETS = [null, ['overshot', 'tete', 'exterieur'], ['tete', 'raccords', 'overshot', 'interieur', 'exterieur', 'carotte'], ['couronne', 'arrache', 'alesoir', 'boitier', 'carotte', 'interieur', 'exterieur']];
 
 const doux = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * k * (k * (k * 6 - 15) + 10));
 // fin de chaque arrêt et durée du trajet vers le suivant (s ; valeurs non validées, à l'œil : 4 s se lisent)
@@ -56,25 +56,38 @@ export function arretsPieces(t, pres, tout, ...v) {
 }
 
 // ---------------------------------------------------------------- « Pièces » : aller à un arrêt et y rester
-/** Les trois arrêts, choisis au doigt (même groupe que « Entière · Ouverte · De face ») : [clé, bouton, titre]. */
+/** Les trois arrêts et tout l'ensemble, choisis au doigt (même groupe que « Entière · Ouverte · De face ») : [numéro, bouton, titre]. */
 export const ARRETS = [
-  ['overshot', 'Overshot', 'Rester sur l\'overshot, au bout du wireline (câble)'],
-  ['head', 'Head', 'Rester sur le head assembly (tête) du tube intérieur'],
-  ['bit', 'Bit', 'Rester sur la bit (couronne) ouverte en deux'],
+  [1, 'Overshot', 'Rester sur l\'overshot, au bout du wireline (câble)'],
+  [2, 'Head', 'Rester sur le head assembly (tête) du tube intérieur'],
+  [3, 'Bit', 'Rester sur la bit (couronne) ouverte en deux'],
+  [0, 'Tout', 'Rester sur tout le core barrel (carottier)'],
 ];
-export const boutonsArrets = () => ARRETS.map(([id, nom, titre], i) => `<button type="button" class="sm-btn sm-coupe-btn" data-arret="${i + 1}" aria-pressed="false" title="${titre} ; encore une fois : tout revoir">${nom}</button>`).join('');
+export const boutonsArrets = () => ARRETS.map(([n, nom, titre]) => `<button type="button" class="sm-btn sm-coupe-btn" data-arret="${n}" aria-pressed="false" title="${titre} ; encore une fois : la visite repart">${nom}</button>`).join('');
 // moment de la visite (arretsPieces : t) où chaque arrêt est posé (0 : tout l'ensemble) ; trajet vers l'arrêt choisi (s, à l'œil)
 const POSES = [0, 3.5, 9.3, T_BIT + 0.6], ALLER = 1.8;
+// visite qui avance toute seule : fin du dernier arrêt (la bit ouverte, puis de face, a été lue ; t, s), et temps sur tout l'ensemble (s) ; à l'œil
+const FIN = T_BIT + 12, TOUT = 8;
 /** Visite des pièces. Sans choix, elle passe d'un arrêt à l'autre ; aller(n) : la caméra va à l'arrêt n (0 : tout) et y reste. */
 export function creerVisite() {
   const de = { x: 0, large: 1, fin: 0 }, vu = { x: 0, large: 1, fin: 0 };
-  let n = null, k = 1;
+  let n = null, k = 1, reste = 0; // reste : s sur tout l'ensemble avant de recommencer (0 : l'arrêt a été choisi, ou la visite est en route)
   return {
     get choisi() { return n; },
+    /** Un arrêt choisi : on y reste. */
+    get tenu() { return n != null && !(reste > 0); },
+    /** Visite qui avance toute seule (t : comme arretsPieces) : après le dernier arrêt, tout l'ensemble ('tout'), puis elle recommence ('debut') ; sinon null. */
+    tourner(t, dt) {
+      if (this.tenu) return null;
+      if (reste > 0) { if ((reste -= dt) > 0) return null; this.lacher(); return 'debut'; }
+      if (t < FIN) return null;
+      this.aller(0); reste = TOUT;
+      return 'tout';
+    },
     /** La caméra est en route vers l'arrêt choisi (elle y va aussi en Pause). */
     get enRoute() { return k < 1; },
-    aller(i) { n = i; k = 0; Object.assign(de, vu); return POSES[i]; },
-    lacher() { n = null; k = 1; },
+    aller(i) { n = i; k = 0; reste = 0; Object.assign(de, vu); return POSES[i]; },
+    lacher() { n = null; k = 1; reste = 0; },
     /** Cadrage q (arretsPieces) mêlé au trajet ; pres, tout : demi-largeurs vues (de près, tout l'ensemble) ; fin : bout d'où l'on
      *  regarde l'ensemble (0 : l'overshot, 1 : la bit). Rend fin, mêlé aussi. */
     maj(q, fin, dt, pres, tout) {
@@ -111,10 +124,10 @@ export const IDEES_VUES = {
   'pieces-3': ['La bit (couronne) coupe, le core lifter retient', 'Le core (carotte) entre par le centre ; il ne peut plus ressortir.'],
   'bit-arret': ['La bit (couronne) : des diamants dans du métal', 'Les waterways (passages d\'eau) laissent sortir l\'eau et la poudre de roc.'],
   'tete-arret': ['Le head assembly (tête) reste verrouillé au fond', 'Posé sur la landing ring (bague d\'appui), latches (verrous) sortis.'],
-  'tete-eau': ['L\'eau traverse la tête, rien ne tourne', 'Elle ressort plus bas, puis descend entre les deux tubes.'],
+  'tete-eau': ['L\'eau traverse la tête', 'Elle ressort plus bas, puis descend entre les deux tubes.'],
   'direct-arret': ['Au fond du trou, rotation arrêtée', 'Le core (carotte) reste dans l\'inner tube (tube intérieur).'],
   'direct-pret': ['Au fond du trou, rotation arrêtée', 'L\'inner tube (tube intérieur) est vide, prêt à recevoir le core (carotte).'],
-  'direct-eau': ['L\'eau circule, rien ne tourne', 'Elle descend entre les deux tubes et refroidit la bit (couronne).'],
+  'direct-eau': ['L\'eau circule d\'abord', 'Elle descend entre les deux tubes et refroidit la bit (couronne).'],
   'direct-parti': ['Vide : l\'inner tube est remonté avec le core', 'L\'outer tube et la landing ring (bague d\'appui) restent : l\'autre tube s\'y posera.'],
   'direct-descente': [
     ['Du collar (collet) au fond, le long des rods (tiges)', 'Chaque tige fait 3 m ; toutes sont vissées l\'une à l\'autre.'],

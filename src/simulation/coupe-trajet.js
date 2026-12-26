@@ -202,7 +202,7 @@ export function cadrerSuivi(objet, u, { lg, lgTete, ovHaut, ovBouche, cible, tan
     F.vise *= -1; F.dx *= -1;
   }
   const proche = (objet === 'ov' ? 0.8 : 1.25) * Math.max(0.72, Math.min(1, (1.8 * tanV) / tanR)); // (fenêtre très large : plus près, la tête y tient encore)
-  const dn = proche * Math.max(1, Math.tan(0.52) / tanH) ** ETROIT[objet], q = longer(objet, u, lg, lgTete, plat && objet === 'ov' ? (ovBouche - ovHaut) / 2 : F?.vise, cible == null ? undefined : cible - Math.min(objet === 'tv' ? 0.95 : 0.8, (0.7 - 0.15 * etroit) * 2.8 * dn * tanR)), dG = Math.min(lg + 4, 0.034 * l) / 2 / tanR / 2.8;
+  const dn = proche * Math.max(1, Math.tan(0.52) / tanH) ** ETROIT[objet], q = longer(objet, u, lg, lgTete, plat && objet === 'ov' ? (ovBouche - ovHaut) / 2 : F?.vise, cible == null ? undefined : cible - Math.min(objet === 'tv' ? 0.95 : 0.7, (0.7 - 0.15 * etroit) * 2.8 * dn * tanR)), dG = Math.min(lg + 4, 0.034 * l) / 2 / tanR / 2.8;
   const recul = plat && objet === 'ov' ? Math.max(1, (ovHaut + ovBouche + 1) / 2 / tanR / 2.8 / dn) ** q.fuite : 1; // (l'overshot entier, à plat)
   return {
     rel: q.rel - (q.cable || 0) * (ovHaut + 0.35), d: recul * Math.exp(mixage(Math.log(dn), Math.log(dG), q.large)), bas: q.bas, reel: F ? q.fuite : q.large, face: 0.3 * q.large,

@@ -37,6 +37,7 @@ function carte(id, m) {
     <div class="cb">
       <h3>${titre}</h3>
       ${options}
+      ${m.coupe ? `<a class="coupe" href="#${id}+coupe+grande+sequence" title="Le fond du trou vu en coupe : le film du carottier, étape par étape">Coupe du trou</a>` : ''}
       <a class="ouvrir" href="${m.carte ? esc(m.lien) : `#${id}`}" data-lien="${id}"><span>${esc(m.bouton || 'Lancer la simulation')}${options ? '<span class="avec" hidden> avec les compresseurs</span>' : ''}</span></a>
     </div></li>`;
 }
@@ -66,7 +67,6 @@ export function accueil(app) {
       <p class="lede">Choisis le type de forage.</p>
     </div>
     <nav class="sm-choix" aria-label="Type de forage">${Object.entries(CATEGORIES).map(([k, c]) => `<button type="button" data-choix="${k}" aria-pressed="false">
-      <img src="${esc(c.image)}" alt="" width="1200" height="800" decoding="async">
       <span class="txt"><strong>${esc(c.sigle)}</strong><span>${esc(c.nom)}</span></span></button>`).join('')}</nav>
     <section class="sm-sims" aria-labelledby="t-sim">
       <h2 class="sm-section" id="t-sim">Simulations 3D</h2>
@@ -84,19 +84,17 @@ export function accueil(app) {
     <a href="../">Catalogue équipement 3D</a>
   </div></footer>`);
   // choix de la catégorie : montre seulement ses simulations, simulateurs et jeux
-  const main = app.querySelector('.sm-accueil');
   const choisir = (cat) => {
-    if (cat) main.dataset.cat = cat; else delete main.dataset.cat;
     app.querySelectorAll('[data-choix]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.choix === cat)));
     app.querySelectorAll('.sm-cartes > li, .sm-autres li').forEach((li) => { li.hidden = li.dataset.cat !== cat; });
-    app.querySelector('.sm-autres').hidden = !cat || !app.querySelector(`.sm-autres li[data-cat="${cat}"]`);
-    app.querySelector('.sm-sims').hidden = !cat || !app.querySelector(`.sm-cartes > li[data-cat="${cat}"]`);
+    app.querySelector('.sm-autres').hidden = !app.querySelector(`.sm-autres li[data-cat="${cat}"]`);
+    app.querySelector('.sm-sims').hidden = !app.querySelector(`.sm-cartes > li[data-cat="${cat}"]`);
   };
   app.querySelectorAll('[data-choix]').forEach((b) => b.addEventListener('click', () => {
     choisir(b.dataset.choix);
     try { localStorage.setItem(CLE, b.dataset.choix); } catch { /* navigation privée */ }
   }));
-  choisir(lireCat());
+  choisir(lireCat() || 'dd'); // (rien de retenu : les foreuses au diamant ; l'autre type reste à un clic, en haut)
   blocHorsLigne(app.querySelector('#horsLigne'));
   progressionAccueil(app);
   // interrupteur d'une option : ajoutée au lien de la carte (#cubex-mri-5200+compresseurs)

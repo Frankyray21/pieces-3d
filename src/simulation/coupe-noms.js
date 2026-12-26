@@ -90,8 +90,9 @@ export function bordsCylindre(camera, obj, x, r, l, h) {
 // il reste le temps d'être lu (lire), son mot aussi (TENIR ; le mot du coup : TENIR_COUP) ; parti, il ne revient pas tout de suite
 // (REVENIR ; une pièce de la phrase, plus tôt) ; aucun nouveau nom à la fin d'une étape s'il n'a pas le temps d'être lu ; deux noms
 // neufs, jamais dans la même seconde (NEUF ; les pièces de la phrase d'abord) ; et un nom attend que la caméra se pose (FILE :
-// vitesse de sa pièce à l'écran, en largeurs de vue par seconde ; une pièce de la phrase : trois fois plus)
-const ATTENDRE = 0.3, TENIR = 0.7, TENIR_COUP = 1.2, REVENIR = 1.6, FILE = 0.12, NEUF = 1;
+// vitesse de sa pièce à l'écran, en largeurs de vue par seconde ; une pièce de la phrase : trois fois plus) ; aucun nom neuf juste avant
+// un éclat (AVANT_COUP) : l'œil reste sur le contact
+const ATTENDRE = 0.3, TENIR = 0.7, TENIR_COUP = 1.2, AVANT_COUP = 0.9, REVENIR = 1.6, FILE = 0.12, NEUF = 1;
 /** Temps (s) pour trouver et lire un nom et son mot : 15 signes par seconde, comme les phrases (scripts/check-rythme.mjs), plus le
  *  coup d'œil ; 3,5 s au plus (critique « écrans » du 2026-12-22 : 34 noms sur 90 partaient avant d'être lus). */
 export const tempsNom = (nom, mot = '') => Math.min(3.5, 0.3 + (nom.length + mot.length) / 15);
@@ -386,7 +387,7 @@ export function creerNoms(calque) {
     return null;
   }
 
-  function poser(items, { l, h, zones = [], max = 6, bords: b = null, ecart: e = 9, dt = 0.016, vite: v = false, sujet, reste: finDans = 1e9, phrase = '', voir = null, file = false, cadence = NEUF, vise = null } = {}) {
+  function poser(items, { l, h, zones = [], max = 6, bords: b = null, ecart: e = 9, dt = 0.016, vite: v = false, sujet, reste: finDans = 1e9, phrase = '', voir = null, file = false, cadence = NEUF, vise = null, coupDans = 1e9 } = {}) {
     horloge += dt; ecart = e; vite = v; image++; rayons = 0;
     const garde = !vite && sujet === sujetVu;
     if (sujet !== sujetVu) { sujetVu = sujet; tNeuf = -9; for (const n of noms.values()) n.parti = -9; }
@@ -422,7 +423,7 @@ export function creerNoms(calque) {
       n.image = image; n.px = p0.x; n.py = p0.y;
       if (enVol && it.genre !== 'choc') continue;
       if (!n.vu && !vite && it.genre !== 'choc') {
-        if (neuf > 0 || horloge - tNeuf < cadence || finDans < lire(n) || horloge - tCoup < TENIR_COUP || horloge - n.depuis < ATTENDRE || horloge - n.parti < (dite ? 0.5 : REVENIR) || horloge - n.refus < 0.5 || p0.x < BORD * L || p0.x > (1 - BORD) * L) {
+        if (neuf > 0 || horloge - tNeuf < cadence || finDans < lire(n) || horloge - tCoup < TENIR_COUP || coupDans < AVANT_COUP || horloge - n.depuis < ATTENDRE || horloge - n.parti < (dite ? 0.5 : REVENIR) || horloge - n.refus < 0.5 || p0.x < BORD * L || p0.x > (1 - BORD) * L) {
           if (dite) attend.push(n);
           if (voir && it.piece && horloge - n.refus < 0.5) ancresVues(n, it, voir); // (restée sans place : ses autres points se vérifient en attendant)
           continue;

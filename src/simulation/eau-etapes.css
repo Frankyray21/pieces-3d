@@ -17,13 +17,22 @@
   font: 800 13.5px/20px 'IBM Plex Sans', system-ui, sans-serif; text-align: center; opacity: 0; transition: opacity .3s;
 }
 .sm-goutte.bilan em { opacity: 1; }
+/* … l'un après l'autre, dans l'ordre du trajet */
+.sm-goutte.bilan em:nth-of-type(2) { transition-delay: .22s; }
+.sm-goutte.bilan em:nth-of-type(3) { transition-delay: .44s; }
+.sm-goutte.bilan em:nth-of-type(4) { transition-delay: .66s; }
+.sm-goutte.bilan em:nth-of-type(5) { transition-delay: .88s; }
 .sm-goutte.bilan :is(i, u) { opacity: 0 !important; }
 /* chapitre 5 : la goutte seule, au bas du carottier ; brune quand elle remonte ; les numéros 6 et 7 paraissent où elle passe */
 .sm-goutte:not(.seule) em:nth-last-child(-n + 2), .sm-goutte.seule :is(p, u, em:not(:nth-last-child(-n + 2))) { display: none; }
 .sm-goutte.seule em.la { opacity: 1; }
+/* (le 7 a son mot, à côté : l'eau remonte) */
+.sm-goutte q { position: absolute; left: 25px; top: -2px; padding: 2px 8px; border-radius: 6px; background: rgba(48, 30, 12, .92); color: #f6e3c5; font: 700 13.5px/1.4 'IBM Plex Sans', system-ui, sans-serif; white-space: nowrap; quotes: none; }
+.sm-goutte q small { font-weight: 500; font-size: 13px; color: #dcc7a6; }
 .sm-goutte.seule em:last-child { background: #e3c08d; color: #33200a; box-shadow: 0 0 0 2px rgba(40, 22, 6, .9); }
 .sm-goutte.seule i { left: -8px; top: -8px; width: 16px; height: 16px; }
 .sm-goutte i.brune { background: radial-gradient(circle at 36% 32%, #fff 0 18%, #ecd3ab 45%, #a87a48 100%); box-shadow: 0 0 0 1.5px rgba(40, 22, 6, .85), 0 0 12px 4px rgba(236, 211, 171, .5); }
+@media (max-width: 520px), (max-height: 500px) { .sm-goutte.bilan p { opacity: 0; } } /* (petit écran : à la fin, les cinq numéros suffisent) */
 @media (max-width: 520px) { .sm-goutte p { font-size: 14px; padding: 3px 8px 3px 5px; column-gap: 7px; } .sm-goutte small { font-size: 13px; } }
 /* légende : l'eau déjà là (standing water) */
 .sm-aides-legende .dort { --c: #35566f; }

@@ -25,6 +25,7 @@ import { creerCoupe } from './coupe.js';
 import { creerMemoire, creerRetour, nomVue, OPTION_VUE, optionsVue, ouvrirVue, toucheCoupe } from './coupe-commandes.js';
 import { QUIZ } from './quiz.js';
 import { creerLecture, creerRappel } from './lecture.js';
+import { compter } from './compte.js'; // (une carte sans réponse continue d'elle-même)
 import { installerCouches } from './couches.js';
 
 /* global __VERSION__, __VERSION_DATE__ */
@@ -107,6 +108,8 @@ const GESTES_COUPE = (tactile) => [
   ['Déplacer', tactile ? 'Glisser avec deux doigts' : 'Glisser avec le clic droit'],
   ['Approcher', `${tactile ? 'Toucher' : 'Cliquer'} le nom d'une pièce ; encore une fois : revenir`],
   ['Ouvrir', `${tactile ? 'Deux touchers' : 'Double-clic'} sur une pièce de la head (tête)`],
+  ['Continuer', 'Rien à faire : la vue gardée quelques secondes, le film repart seul'],
+  ['Garder', `${tactile ? 'Toucher' : 'Cliquer'} un arrêt (Bit, Pièces) : il reste ; encore une fois : la ronde reprend`],
   ['Revenir', 'Bouton « Vue de départ »'],
   ['Retrouver', `${tactile ? 'Toucher' : 'Cliquer'} ou glisser la barre orange : aller à ce moment`],
 ];
@@ -115,11 +118,12 @@ const RACCOURCIS_COUPE = [
   ['← →', 'Étape d\'avant ou d\'après (télécommande aussi)'],
   ['P', 'Pas à pas : arrêt à la fin de chaque étape'],
   ['R', 'Revoir le coup de l\'étape, au ralenti'],
-  ['1 à 5', 'Face, Dos, Dessus, Dessous, Bout'],
+  ['1 à 5', 'Face, Dos, Dessus, Dessous, Bout (hors de la tête)'],
   ['0', 'Vue de départ (l\'étape ne change pas)'],
   ['W A S D', 'Avancer, reculer, aller de côté'],
   ['+ −', 'Zoom'],
   ['F', 'Plein écran'],
+  ['M', 'Son des coups'],
   ['I', 'Image de la vue montrée (capture d\'écran)'],
   ['Échap', 'Réduire la coupe'],
   ['C', 'Fermer la coupe'],
@@ -267,6 +271,10 @@ function monter(app, id, options, relancer) {
       <button type="button" class="sm-btn" id="demoStop">Arrêter la démo</button>
     </div>
 
+    <div class="sm-astuce" id="astuce" role="status" hidden>
+      <span>${tactile ? '<b>Un doigt</b> : tourner. <b>Deux doigts</b> : zoomer.' : '<b>Glisse</b> pour regarder, <b>molette</b> pour zoomer.'}</span>
+      <button type="button" class="sm-btn" data-aide>Toute l'aide</button><button type="button" class="sm-btn" data-quiz>Avec le quiz</button>
+    </div>
     <div class="sm-aide" id="aide" role="dialog" aria-modal="true" aria-labelledby="aideTitre" hidden>
       <div class="sm-aide-carte">
         <p class="sm-aide-objectif">${objectif}</p>
@@ -455,7 +463,7 @@ function monter(app, id, options, relancer) {
   // « Bit », « Head » ou « Pièces », à l'étape gardée (coupe.voisin), et ne font jamais avancer la foreuse cachée
   const coupeJoue = () => !!coupe?.ouvert && coupe.joue;
   const coupeCache = () => !!coupe?.ouvert && coupe.grande;
-  const coupeSeule = () => coupeJoue() && coupe.grande && coupe.enSequence;
+  const coupeSeule = () => coupeJoue() && coupe.grande && (coupe.enSequence || coupe.enRonde);
   // l'étape i qui finit pose-t-elle sa question ? (jamais en démo, en répétition, ni par-dessus la coupe qui joue ou cache la foreuse)
   const questionDue = (i) => quizOn && !demo && !coupeJoue() && !coupeCache() && !!QUIZ[id]?.[i] && repete === null;
   function precedente() { if (coupeCache()) coupe.voisin(-1); else aller(Math.max(0, m.etape - 1)); }
@@ -969,13 +977,13 @@ function monter(app, id, options, relancer) {
   const oreille = { position: sc.camera.position, machine: null };
   // Coupe agrandie : la foreuse, cachée derrière, n'est plus posée (boyaux compris). Elle l'est encore si on l'entend (la
   // vitesse du treuil se mesure en la posant) ou si la caméra la suit. Au retour, l'image suivante la repose ; si elle a avancé
-  // entre-temps (pas en Séquence, où elle attend), d'abord 1,2 s par pas de 0,1 s : boyaux et foreur arrivent presque au repos,
+  // entre-temps (pas pendant un film de la coupe, où elle attend), d'abord 1,2 s par pas de 0,1 s : boyaux et foreur arrivent presque au repos,
   // sans coup de fouet.
   let aCaler = false; // chantier remis au départ (recommencer) : boyaux et foreur posés presque au repos, comme au retour de la coupe
   let tCache = null, lieuCache = 0, lieuVu = 0; // (heure et place de la foreuse à sa dernière pose, place à la dernière image cachée)
   const lieu = () => m.etape + (m.progression?.() || 0);
   function poserVisible(t) {
-    const cachee = !!coupe?.ouvert && coupe.grande && (coupe.enSequence || (!sons.actif && !suivi));
+    const cachee = !!coupe?.ouvert && coupe.grande && (coupe.enSequence || coupe.enRonde || (!sons.actif && !suivi));
     if (cachee && tCache !== null) { lieuVu = lieu(); return; }
     if (aCaler || (tCache !== null && lieuVu !== lieuCache)) for (let u = Math.max(tCache ?? 0, t - 1.2) + 0.1; u < t - 1e-3; u += 0.1) m.poser(u);
     aCaler = false;
@@ -987,7 +995,7 @@ function monter(app, id, options, relancer) {
     questionRetenue();
     majFin(dt);
     const avant = m.etape, dejaFini = m.fini;
-    // coupe agrandie qui joue la séquence : la foreuse, cachée derrière, attend (ni quiz, ni voix, ni bruit de ses étapes)
+    // coupe agrandie qui joue son film (séquence, « Head », « Bit », « Pièces ») : la foreuse, cachée derrière, attend (ni quiz, ni voix, ni bruit de ses étapes)
     const arret = pause || coupeSeule();
     if (!arret && !fil?.arret) m.avancer(dt, accel); // (la scène attend, entre deux gestes, que la ligne soit lue)
     if (m.etape !== avant || (m.fini && !dejaFini)) {
@@ -1113,8 +1121,11 @@ function monter(app, id, options, relancer) {
     $('#quizSuite').hidden = false;
     $('#quizPasser').hidden = true;
     $('#quizSuite').focus();
+    // bonne réponse : le temps de lire pourquoi, et la séquence continue d'elle-même (réponse manquée ou lue à voix haute : un clic)
+    if (k === Q.bonne && !voix.actif) arretQuiz = compter(carteQuiz, $('#quizSuite'), Math.min(16, 5 + p.textContent.length / 22), fermerQuiz);
   });
-  const fermerQuiz = () => { if (carteQuiz.contains(document.activeElement)) $('#lecture').focus({ preventScroll: true }); carteQuiz.hidden = true; if (quizPause) { pause = false; majLecture(); } quizPause = false; carte(false); };
+  let arretQuiz = null;
+  const fermerQuiz = () => { arretQuiz?.(); if (carteQuiz.contains(document.activeElement)) $('#lecture').focus({ preventScroll: true }); carteQuiz.hidden = true; if (quizPause) { pause = false; majLecture(); } quizPause = false; carte(false); };
   $('#quizSuite').addEventListener('click', fermerQuiz);
   $('#quizPasser').addEventListener('click', fermerQuiz);
   // essais automatisés : poser la question k de la fin de l'étape i ; rang affiché de la bonne réponse
@@ -1142,9 +1153,12 @@ function monter(app, id, options, relancer) {
     voix.dire(`Fin de la séquence. ${m.finTexte}`);
     emettre('fin');
     $('#finRecommencer').focus({ preventScroll: true });
+    arretFin = compter(carteFin, $('#finRecommencer'), 15, recommencer);
   }
+  let arretFin = null; // (sans réponse, la carte recommence d'elle-même : compte.js)
   function fermerFin() {
     if (carteFin.hidden) return;
+    arretFin?.();
     if (carteFin.contains(document.activeElement)) $('#lecture').focus({ preventScroll: true });
     carteFin.hidden = true;
     if (m.fini) etapeADire = false; // (la dernière étape n'est pas relue ; une étape choisie sous la carte l'est, et elle joue)
@@ -1200,7 +1214,7 @@ function monter(app, id, options, relancer) {
   function lienVue() {
     const opts = options.filter((o) => !OPTION_VUE.test(o) && !/^(etape\d+|demo)$/.test(o));
     if (!coupeSeule()) opts.push(`etape${m.etape + 1}`);
-    opts.push(...optionsVue(coupe));
+    opts.push(...optionsVue(coupe, true)); // (l'arrêt qu'on voit)
     if (m.fond && profDepart !== PROF_DEFAUT && !opts.some((o) => /^prof\d+$/.test(o))) opts.push(`prof${profDepart}`);
     const url = new URL(location.href);
     url.hash = [id, ...opts].join('+');
@@ -1308,7 +1322,14 @@ function monter(app, id, options, relancer) {
     // petit écran (téléphone, tablette debout) : dans la petite fenêtre, la barre et le texte cachent le dessin ; elle
     // s'ouvre agrandie (sauf en démo : la scène reste visible)
     const coupeSerree = matchMedia('(max-width: 720px), (max-height: 500px), (max-width: 1024px) and (orientation: portrait)');
-    const majCoupe = (on) => { coupe.ouvrir(on); if (on && !demo && !coupe.grande && coupeSerree.matches) coupe.agrandir(true); placerCommandes(); bCoupe.setAttribute('aria-pressed', String(on)); sim.classList.toggle('avec-coupe', on); majLecture(); if (on && etroit() && !mes.classList.contains('replie')) deplierEtape(false); emettre('coupe', { ouvert: on }); retour?.suivre(); };
+    // film : ouverte par son bouton ou la touche C, la coupe montre tout de suite le film, en grand (François, 2026-12-25 :
+    // « pas trop de clique » ; avant, « Agrandir » puis « Séquence »). Refermée en route, elle reprend où elle était.
+    const majCoupe = (on, film = false) => {
+      coupe.ouvrir(on);
+      if (on && !demo && !coupe.grande && (film || coupeSerree.matches)) coupe.agrandir(true);
+      if (on && film) { if (coupe.enSequence) coupe.pauserSequence(false); else if (!coupe.joue) coupe.reprendre(); }
+      placerCommandes(); bCoupe.setAttribute('aria-pressed', String(on)); sim.classList.toggle('avec-coupe', on); majLecture(); if (on && etroit() && !mes.classList.contains('replie')) deplierEtape(false); emettre('coupe', { ouvert: on }); retour?.suivre();
+    };
     // Réglages : profondeur du trou au départ (recharge la simulation)
     $('#profLigne').hidden = false;
     $$('[data-prof]').forEach((b) => {
@@ -1323,12 +1344,12 @@ function monter(app, id, options, relancer) {
     $('#profNote').textContent = oProf
       ? `Imposée par l'adresse de la page (${profDepart} m).`
       : 'Tiges de 10 pi (3,048 m) déjà vissées jusqu\'au fond. Changer la profondeur recharge la simulation.';
-    bCoupe.addEventListener('click', () => majCoupe(!coupe.ouvert));
+    bCoupe.addEventListener('click', () => majCoupe(!coupe.ouvert, !demo));
     coupe.panneau.addEventListener('fermee', () => majCoupe(false));
     for (const t of ['lecture', 'sequence', 'descente']) coupe.panneau.addEventListener(t, () => majLecture());
-    // ordinateur, coupe agrandie hors de la séquence : pause et vitesse de la foreuse passent au bout de la barre brune
+    // ordinateur (et téléphone couché : la pause seule), coupe agrandie hors de la séquence : pause et vitesse passent au bout de la barre brune
     // (.avec-cmd, ecran.css). Le dessin a ainsi la même place à toutes les vues, et l'en-tête ne bouge pas.
-    const elCmd = $('#cycle .sm-commandes'), barreCoupe = coupe.panneau.querySelector('.sm-seq'), ordi = matchMedia('(min-width: 930px) and (min-height: 501px), (min-width: 560px) and (max-height: 500px)');
+    const elCmd = $('#cycle .sm-commandes'), barreCoupe = coupe.panneau.querySelector('.sm-seq'), ordi = matchMedia('(min-width: 930px) and (min-height: 501px), (min-width: 700px) and (max-height: 500px)');
     const placerCommandes = () => {
       const on = coupe.ouvert && coupe.grande && !coupe.enSequence && ordi.matches;
       if (on === coupe.panneau.classList.contains('avec-cmd')) return;
@@ -1386,8 +1407,17 @@ function monter(app, id, options, relancer) {
   $('#chargement').classList.add('fini');
   const tFin = setTimeout(() => $('#chargement')?.remove(), 600);
   defaire.push(() => clearTimeout(tFin));
-  // aide à la première ouverture (ne revient pas ; rouvrable par « ? » ou les réglages)
-  if (!lire(CLE_AIDE) && !demo && !/[?&]aide=non\b/.test(location.search)) ouvrirAide(true);
+  // première visite : les gestes en une ligne, par-dessus la scène qui joue (avant : toute l'aide, à fermer d'un clic). La ligne s'en
+  // va au premier geste, ou d'elle-même (compte : ecran.css) ; toute l'aide reste sous « ? » et dans les réglages.
+  if (!lire(CLE_AIDE) && !demo && !coupeCache() && !/[?&]aide=non\b/.test(location.search)) {
+    const astuce = $('#astuce'), geste = (ev) => { if (!astuce.contains(ev.target)) partir(); };
+    const partir = () => { astuce.hidden = true; ecrire(CLE_AIDE, '1'); for (const e of ['pointerdown', 'wheel', 'keydown']) sim.removeEventListener(e, geste, true); };
+    astuce.querySelector('[data-quiz]').hidden = quizOn || !QUIZ[id];
+    astuce.hidden = false;
+    astuce.addEventListener('animationend', partir);
+    astuce.addEventListener('click', (ev) => { if (ev.target.closest('[data-quiz]')) $('#quiz').click(); if (ev.target.closest('[data-aide]')) ouvrirAide(true); partir(); });
+    for (const e of ['pointerdown', 'wheel', 'keydown']) sim.addEventListener(e, geste, { capture: true, passive: true });
+  }
   // commandes offertes aux couches ajoutées (jeu.js, tactile.js) : elles ne touchent pas à l'état ci-dessus autrement
   emettre('pret', {
     id, M, INFO, m, sc, qualite, sons, vueOuverture,

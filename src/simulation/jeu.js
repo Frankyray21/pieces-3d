@@ -22,6 +22,7 @@
 import './jeu.css';
 import { MACHINES } from './machines.js';
 import { esc, ponctuer } from './outils.js';
+import { compter } from './compte.js'; // (le bilan sans réponse se referme de lui-même)
 
 const CLE = 'pieces3d.simulation.jeu';
 const CLE_DEFI = 'pieces3d.simulation.defi'; // meilleur score du défi (defi.js), effacé avec le reste
@@ -297,10 +298,14 @@ export function installerJeu(racine) {
       </div>`);
     bilan.hidden = false;
     annonce.textContent = `${c.sautee ? 'Bilan de la tige' : 'Cycle terminé'} : ${c.points} points gagnés.`;
-    bilan.querySelector('[data-jeu="continuer"]').focus();
+    const b = bilan.querySelector('[data-jeu="continuer"]');
+    b.focus();
+    if (!c.revoir.length) arretBilan = compter(bilan, b, 10, fermerBilan); // (rien à revoir : la tige suivante part d'elle-même)
   }
+  let arretBilan = null;
   function fermerBilan() {
     if (bilan.hidden) return;
+    arretBilan?.();
     bilan.hidden = true;
     if (S) { S.mettrePause(pauseAvant); S.carte?.(false); }
     if (focusAvant?.isConnected) focusAvant.focus(); else racine.querySelector('#lecture')?.focus();

@@ -93,7 +93,7 @@ const RYTHMES = {
   appui: [[0, 0.3, 3.6], [0.3, 0.6, 2.2], [0.6, 1, 1.4]],
   plein: [[0.964, 0.98, 3.1], [0.98, 0.9905, 5.2, 'r'], [0.9905, 0.9945, 2.3, 'r'], [0.9945, 1, 3.8]],
   leve: [[0, 0.005, 1.5], [0.005, 0.044, 5.7], [0.044, 0.0595, 5.4, 'r'], [0.0595, 0.066, 1.6]],
-  casse: [[0.005, 0.024, 4.4, 'd'], [0.024, 0.056, 3.2, 'd'], [0.056, 0.0655, 3.9, 'r'], [0.0655, 0.0695, 1.5, 'r'], [0.0643, 0.0695, 4.4, 'v'], [0.0695, 0.1, 2.6]],
+  casse: [[0.005, 0.024, 5.28, 'd'], [0.024, 0.056, 4.2, 'd'], [0.056, 0.0655, 4.68, 'r'], [0.0655, 0.0695, 1.8, 'r'], [0.0643, 0.0695, 5.28, 'v'], [0.0695, 0.1, 3.12]],
   accroche: [[0.278, 0.325, 2.4], [0.325, 0.34, 1.2], [0.34, 0.3585, 5.6, 'r'], [0.3525, 0.3562, 3, 'v'], [0.3562, 0.36, 3]], // (0,3585 : « clac ! » se lit avant qu'on revoie le coup)
   replie: [[0.36, 0.361, 2.6], [0.361, 0.3755, 1.5], [0.3755, 0.3965, 5, 'r'], [0.3965, 0.4195, 3.9]],
   arrive: [[0.8, 0.834, 3], [0.834, 0.852, 4.4, 'r'], [0.852, 0.86, 6.1]],
@@ -138,6 +138,18 @@ const ECLATS = new Set([COUPS.ferme, COUPS.casse, COUPS.accroche, COUPS.libre, C
 export function arriveePhrase(c, m, D) {
   const [a, b] = bornes(c);
   return tempsA(c, (m - a) / (b - a), D) + (ECLATS.has(m) ? RETARD : 0);
+}
+/** Moments des éclats de chaque étape, dans l'unité du chapitre (aussi : scripts/check-rythme.mjs). */
+export const ECLATS_DE = {
+  ensembles: [(T_RANGS + T_CLAC) / T_ENSEMBLES], eau: [GOUTTE.bute], ecart: [ECART_U[0] + SERRE * (ECART_U[1] - ECART_U[0])], verrous: BUTE_U, plein: [COUPS.ferme], leve: [COUPS.fond], casse: [COUPS.fond, COUPS.casse],
+  accroche: [COUPS.accroche], replie: [COUPS.libre], remonte: [COUPS.decolle], surface: [COUPS.dehors, COUPS.repart], pompe: [COUPS.pousse], arrive: [COUPS.toc], pression: [POSE.cede], verrouille: [COUPS.clac], reprise: [COUPS.touche],
+};
+/** Secondes avant le prochain éclat de l'étape c (longue de D), au temps t (1e9 : plus aucun). */
+export function avantEclat(c, t, D) {
+  const [a, b] = bornes(c);
+  let r = 1e9;
+  for (const m of ECLATS_DE[c.id] || []) { const d = tempsA(c, (m - a) / (b - a), D) - t; if (d >= 0 && d < r) r = d; }
+  return r;
 }
 /** Le temps est-il au ralenti, à marge près (s : la caméra s'approche un peu avant) ? */
 export const presDuCoup = (c, t, avant = 0.5, apres = 0.3) => !!c.rythme?.some((q) => VITESSES[q.marque] && t >= q.t0 - avant && t <= q.t1 + apres);

@@ -107,9 +107,10 @@ void main() {
   o.position.x = 0.005; o.renderOrder = 7; o.visible = false; o.raycast = () => {};
   return {
     objet: o,
-    /** a : opacité ; coule : 0 à 1 (l'eau sort ; 0 : pompe arrêtée, les chevrons ne bougent pas) ; tourne : angle
+    /** a : opacité ; coule : 0 à 1 (l'eau sort ; 0 : pompe arrêtée, aucun chevron) ; tourne : angle
      *  de la bit à l'écran (rad ; celui de `cale`, pour que les chevrons restent dans les passages quand on tourne autour du trou). */
     maj({ a, coule, dt, tourne, x }) {
+      a *= Math.min(1, coule / 0.15); // (pompe arrêtée : pas de flèches d'eau)
       uOp.value = a; o.visible = a > 0.01 && x > -0.02;
       if (!o.visible) return;
       uT.value = (uT.value + dt * 0.9 * coule) % 64;

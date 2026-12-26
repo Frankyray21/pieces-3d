@@ -36,7 +36,7 @@ export const ROLES_TETE = {
   raccordV: 'retient les latches',
   epaulement: 'porte le tube',
   bague: 'arrête la tête',
-  indicatrice: 'retient la ball',
+  indicatrice: 'retient la ball à la descente',
   bille: 'signale le tube posé',
   soupapes: 'signalent le tube plein',
   broche: 'règle le gap',

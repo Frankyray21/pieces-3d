@@ -34,6 +34,23 @@
 .sm-repere:has(.sm-coupe-depart[hidden]) .sm-repere-axe:not([aria-expanded="true"]) .sm-repere-nom { font-size: 0; }
 .sm-repere:has(.sm-coupe-depart[hidden]) .sm-repere-axe:not([aria-expanded="true"]) .sm-repere-nom::before { content: attr(data-repos) ' ▾'; font-size: calc(14px * var(--kc)); }
 .sm-rp-tube { fill: none; stroke: #b9c2cb; stroke-width: 2; stroke-linecap: round; }
+/* la boucle de l'eau (majEau) : bleue dans les tiges, brune dehors ; mêmes couleurs que la légende */
+.sm-rp-eaux { display: none; }
+svg[data-eau]:not([data-eau=""]) .sm-rp-eaux { display: inline; }
+.sm-rp-plein, .sm-rp-dedans { fill: none; stroke: #3d6a89; stroke-width: 6; }
+.sm-rp-dedans { stroke: #2f9be8; }
+.sm-rp-dehors { fill: none; stroke: #a07c50; stroke-width: 3.2; }
+.sm-rp-sort { fill: #c79a63; }
+.sm-rp-file { stroke-dasharray: 4.5 8.5; }
+.sm-rp-file .sm-rp-dedans { stroke: #d3ecff; stroke-width: 3; }
+.sm-rp-file .sm-rp-dehors { stroke: #e9cfa5; stroke-width: 2.2; }
+svg:is([data-eau="dort"], [data-eau="bute"]) :is(.sm-rp-file, .sm-rp-sort) { display: none; }
+svg[data-eau="dort"] .sm-rp-dedans { display: none; }
+svg:is([data-eau="dort"], [data-eau="bute"], [data-eau="pousse"]) .sm-rp-dehors { stroke: #3d6a89; }
+svg[data-eau="pousse"] .sm-rp-file .sm-rp-dehors { stroke: #a9c9df; }
+svg[data-eau="pousse"] .sm-rp-sort { fill: #a9c9df; }
+svg:is([data-eau="bute"], [data-eau="pousse"]) .sm-rp-dedans { stroke: #2448e8; }
+svg[data-eau="pousse"] .sm-rp-file .sm-rp-dedans { stroke: #c9d6ff; }
 .sm-rp-collet { fill: #56636f; stroke: #dfe6ee; stroke-width: 2; }
 .sm-rp-fond { fill: #ff8a00; stroke: #2a1604; stroke-width: 1.5; }
 .sm-rp-tc, .sm-rp-tf {
@@ -54,6 +71,7 @@
   .sm-repere-axe .sm-rp-tc, .sm-repere-axe .sm-rp-tf, .sm-repere-axe .sm-rp-ici text, .sm-repere-nom { display: none; }
   .sm-repere-axe .sm-rp-ici rect { transform: scale(1.2); } /* (« ici » : un gros point orange, sans le mot) */
   .sm-repere-axe .sm-rp-tube { stroke-width: 5; }
+  .sm-repere-axe .sm-rp-eaux { display: none !important; } /* (trop petit pour se lire) */
 }
 @container coupe (max-width: 640px) { /* petite fenêtre : les vues rapides à côté de la carte (dessous, elles sortaient du dessin) */
   .sm-coupe:not(.grande) .sm-repere { grid-template-columns: auto auto; }
