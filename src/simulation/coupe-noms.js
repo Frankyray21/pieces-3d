@@ -271,7 +271,7 @@ export function creerNoms(calque) {
             + cv * (9 + (9 * (cote > 0 ? y0 : H - b.y1)) / H) + 1.1 * gene(x0, x1, b.y0, b.y1, cote);
           if (n.vu) c += Math.min(5, (Math.abs(b.x0 - n.x) + Math.abs(b.y0 - n.y)) * 0.02) + (n.place.cote !== cote ? COTE : 0);
           if (mieux && c >= mieux.c) continue;
-          if (!tient(b, a, cote, poses, zones, ENTRE, TRAIT_MIN, n.it.genre === 'choc' ? 2 : false)) continue;
+          if (!tient(b, a, cote, poses, zones, ENTRE, TRAIT_MIN, n.it.genre === 'choc' ? 2 : !!n.it.vise)) continue;
           if (n.it.genre !== 'choc') { const t = trait(a, b, cote); for (const z of zones) if ((z.trait === 2 && touche(t, z, 0)) || (z.peut && touche(b, z, 0))) c += CROISE; if (mieux && c >= mieux.c) continue; }
           mieux = { n, a, b, c, t: trait(a, b, cote), place: { f: (a.x - x0) / n.w, cote, e: cv > 0.03 ? null : cote > 0 ? bord(x0, x1, a, 1) - b.y1 : y0 - bord(x0, x1, a, -1), y: y0, m: a.m } };
         }
@@ -386,7 +386,7 @@ export function creerNoms(calque) {
     return null;
   }
 
-  function poser(items, { l, h, zones = [], max = 6, bords: b = null, ecart: e = 9, dt = 0.016, vite: v = false, sujet, reste: finDans = 1e9, phrase = '', voir = null, file = false, cadence = NEUF } = {}) {
+  function poser(items, { l, h, zones = [], max = 6, bords: b = null, ecart: e = 9, dt = 0.016, vite: v = false, sujet, reste: finDans = 1e9, phrase = '', voir = null, file = false, cadence = NEUF, vise = null } = {}) {
     horloge += dt; ecart = e; vite = v; image++; rayons = 0;
     const garde = !vite && sujet === sujetVu;
     if (sujet !== sujetVu) { sujetVu = sujet; tNeuf = -9; for (const n of noms.values()) n.parti = -9; }
@@ -408,6 +408,7 @@ export function creerNoms(calque) {
       const r = rangs.get(it.nom);
       if (it.etape) it.prio = -2; else if (r >= 0) it.prio = -1 + 0.001 * Math.min(r, 400) + 0.01 * Math.min(it.prio || 0, 20); // (etape : la pièce de l'étape, toujours la première)
     }
+    if (vise) for (const it of items) if (it.genre !== 'choc' && deuxLangues(it.nom)[0] === vise) { it.vise = true; it.prio = -5; } // (nom cliqué, vu de près : sa pièce garde son nom, même si son trait croise une flèche)
     items.sort((p, q) => (p.prio || 0) - (q.prio || 0)); // (les pièces de la phrase d'abord, dans l'ordre où elle les dit)
     let neuf = vite ? -1 : 0; // noms neufs à cette image : un seul en marche
     for (const it of items) {

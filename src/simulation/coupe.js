@@ -139,7 +139,7 @@ const CHAPITRES = [
   { id: 'ensembles', titre: 'Les trois ensembles du core barrel (carottier)', fordia: '0:06', vue: 'pieces', d: 29.6 }, // (T_SORTIE + T_PIECES + 1)
   { id: 'forage', titre: 'Forage : le core (carotte) entre dans l\'inner tube (tube intérieur)', fordia: '0:23', vue: 'fond', bit: true, d: DUREE_FORAGE, fore: true, passe: [0, PASSE_FORAGE] },
   { id: 'roulements', titre: 'Thrust bearings (roulements) : l\'inner tube (tube intérieur) ne tourne pas', fordia: '0:28', vue: 'tete', lecon: 0, d: 9 },
-  { id: 'eau', titre: 'Le chemin de l\'eau dans la tête', fordia: '0:35', vue: 'tete', lecon: 1, d: 20 },
+  { id: 'eau', titre: 'Le chemin de l\'eau dans la tête', fordia: '0:35', vue: 'tete', lecon: 1, d: 22 },
   {
     id: 'ecart', titre: 'L\'inner tube gap (écart du tube intérieur)', fordia: '0:35 à 0:52', vue: 'tete', lecon: 2, d: 26, bas: ECART_U[1],
     texte: 'Au bas du core barrel (carottier) : le drilling fluid (eau de forage) descend entre l\'inner tube (tube intérieur) et l\'outer tube (tube extérieur), passe par l\'inner tube gap (écart du tube intérieur), entre le bas du core lifter case (boîtier d\'arrache-carotte) et l\'épaulement intérieur de la bit (couronne), longe le core (carotte) et sort à la face de la bit. Roc tendre et friable : on règle, à la surface, un écart plus petit avec le spindle (broche), sinon l\'eau lave le core (vidéo Fordia 0:52).',
@@ -1390,7 +1390,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const visee = creerVisee(camera), pieceTete = (o) => TT?.pieceDe(o) || null;
   const voirTrou = (it, p) => visee.voit(tout, it.piece, p, lVue(), hVue(), pieceTrou), voirTete = (it, p) => visee.voit(TT.groupe, it.piece, p, lVue(), hVue(), pieceTete);
   /** Ce que toutes les poses de noms ont en commun : la phrase de l'étape, et ce qu'il en reste (s). */
-  const deLEtape = () => ({ sujet: seq?.i, phrase: aides.phrase, reste: seqJoue() ? dureeChap(CHAPITRES[seq.i]) - seq.t : 1e9, cadence: seq ? undefined : 0.15 }); // (cadence : hors séquence, on a cliqué pour voir les noms : l'un après l'autre, mais vite)
+  const deLEtape = () => ({ sujet: seq?.i, phrase: aides.phrase, reste: seqJoue() ? dureeChap(CHAPITRES[seq.i]) - seq.t : 1e9, cadence: seq ? undefined : 0.15, vise: vueLibre.nomPres }); // (cadence : hors séquence, on a cliqué pour voir les noms : l'un après l'autre, mais vite)
   // Taille relue au début de l'image suivante, juste avant son rendu : setSize efface le canevas, et entre deux images la vue
   // restait vide. Les textes grossissent avec la vue, et la hauteur de la vue change avec eux (barres du haut et du bas) :
   // seuil, sinon à certaines tailles de fenêtre l'un et l'autre changeaient sans fin.
@@ -1867,7 +1867,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const suite = seq.attend && (pasSeq || !vueLibre.prise) && seq.t >= dureeChap(c) - 1e-3; // (pas à pas, ou vue rendue par « Vue de départ » : fin de l'étape)
     const ref = suite ? `Fin de l'étape : › ${tactile ? '' : 'ou Espace '}pour continuer`
       : seq.attend ? `${vueLibre.prise ? 'Ta vue est gardée : la' : 'La'} séquence attend. ▶ pour continuer.`
-        : c.vue === 'tete' && !TT ? (teteRatee ? 'Pièces de la tête pas reçues : recharge la page.' : 'Chargement des pièces de la tête…') : `Vidéo Fordia ${c.fordia}`;
+        : c.vue === 'tete' && !TT ? ((seq.pret = teteRatee) ? 'Pièces de la tête pas reçues : recharge la page.' : 'Chargement des pièces de la tête…') : `Vidéo Fordia ${c.fordia}`;
     if (seqRef.textContent !== ref) { seqRef.textContent = ref; barreSeq.classList.toggle('attend', seq.attend); barreSeq.classList.toggle('suite', suite); }
     const etat = seq.fini ? 'rejouer' : seq.pause || seq.attend ? 'lecture' : 'pause';
     if (etat !== seq.lu) {
@@ -2224,7 +2224,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       for (const [i, x] of (it.xs || [it.x]).entries()) {
         const p = suivie(aLEcran(x, it.y || 0, it.z || 0, l, h), x, it.suit, l, h); // (et le bord d'en face de la pièce, pour un nom posé de l'autre côté)
         if (p && it.choc) p.x = borne(p.x, 24, l - 24); // (le tube sort de la vue : le mot du coup reste au bord, le temps d'être lu)
-        if (p) pts.push({ k: i, ...ancreDouble(p, it.bas ? suivie(aLEcran(x, it.bas[0], it.bas[1] || 0, l, h), x, it.bas.slice(2), l, h) : it.y && !it.z ? aLEcran(x, -it.y, 0, l, h) : null) });
+        const q = it.bas ? suivie(aLEcran(x, it.bas[0], it.bas[1] || 0, l, h), x, it.bas.slice(2), l, h) : it.y && !it.z ? aLEcran(x, -it.y, 0, l, h) : null;
+        if (p || q) pts.push({ k: i, ...ancreDouble(p || q, p && q) }); // (vue approchée : un seul de ses deux bords y est)
       }
       for (const [i, q] of (it.points || []).entries()) { const p = suivie(aLEcran(q[0], q[1], q[2], l, h), q[0], q.slice(3), l, h); if (p) pts.push({ ...p, m: p.m + 10 * (i + 1), k: n0 + i }); }
       if (!pts.length) continue;
@@ -3331,7 +3332,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   /** Vue « Tête » : points d'une pièce où son nom peut s'attacher (le sien, puis d'autres le long d'elle ; six au plus dans la vue). */
   function pointsTete(t, l, h) {
     const pts = [];
-    for (let k = 0; k <= t.autres.length && pts.length < 6; k++) { const [p, q, m] = k ? t.autres[k - 1] : [t.p, t.q, t.m], a = aLEcranTete(t.obj, p, l, h); if (a) pts.push({ ...ancreDouble({ ...a, m }, q && aLEcranTete(t.qObj, q, l, h)), k, p }); }
+    for (let k = 0; k <= t.autres.length && pts.length < 6; k++) { const [p, q, m] = k ? t.autres[k - 1] : [t.p, t.q, t.m], a = aLEcranTete(t.obj, p, l, h), b = q && aLEcranTete(t.qObj, q, l, h); if (a || b) pts.push({ ...ancreDouble({ ...(a || b), m }, a && b), k, p: a ? p : q, o: a ? t.obj : t.qObj }); } // (vue approchée : un seul de ses deux bords y est)
     if (pts[0]?.k) pts.sort((a, b) => Math.abs(a.x - l / 2) - Math.abs(b.x - l / 2)); // (pièce longue dont le point habituel est hors de la vue : le plus près du milieu)
     return pts;
   }
@@ -3348,7 +3349,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (!(b || allumesTete.has(t.id) || info || (dite && dansPhrase(t.nom, dite) >= 0)) || !visibleDans(t.obj)) continue;
       const pts = pointsTete(t, l, h);
       if (!pts.length) continue;
-      t.obj.localToWorld(_v.copy(pts[0].p));
+      pts[0].o.localToWorld(_v.copy(pts[0].p));
       if (b) TT.groupe.localToWorld(TT.groupe.worldToLocal(_f1.copy(_v)).add(_f2.set(b.dx, b.dy, 0).multiplyScalar(0.004))).project(camera);
       _v.project(camera);
       const v = {
