@@ -1,0 +1,7 @@
+/* bouton qui va faire son geste de lui-même (compte.js) : un trait se remplit sous son mot */
+.sm-btn.sm-compte { position: relative; overflow: hidden; }
+.sm-btn.sm-compte::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: currentColor; opacity: .75;
+  transform-origin: left; animation: smCompte var(--compte, 10s) linear both;
+}
+@keyframes smCompte { from { transform: scaleX(0); } }

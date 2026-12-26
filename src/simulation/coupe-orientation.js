@@ -26,6 +26,7 @@
 // que l'angle (garderAngle). « Vue de départ » remet tout.
 import * as THREE from 'three';
 import './coupe-orientation.css';
+import { auSurvol } from './coupe-ronde.js';
 
 const PI = Math.PI, RAD = PI / 180;
 // réglages à l'œil (valeurs non validées)
@@ -631,8 +632,9 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
   const vuPrec = new THREE.Quaternion(0, 0, 0, 0);
   let nomPrec = '';
   function deplier(on = vues.hidden) { vues.hidden = !on; bAxe.setAttribute('aria-expanded', String(on)); return on; }
-  bAxe.addEventListener('click', () => deplier());
-  vues.addEventListener('click', (ev) => { const b = ev.target.closest('[data-vue]'); if (!b) return; vueRapide(b.dataset.vue); if (vue.clientWidth < 640) deplier(false); });
+  const survol = auSurvol([repere], { ouvert: () => !vues.hidden, ouvrir: () => deplier(true), fermer: () => deplier(false) }); // (la souris suffit ; un clic garde le menu)
+  bAxe.addEventListener('click', survol.clic);
+  vues.addEventListener('click', (ev) => { const b = ev.target.closest('[data-vue]'); if (!b) return; vueRapide(b.dataset.vue); if (vue.clientWidth < 640 || b.dataset.vue === 'dos') deplier(false); }); // (de dos, les noms passent où est le menu)
   vue.addEventListener('pointerdown', (ev) => { if (!vues.hidden && !repere.contains(ev.target)) deplier(false); }); // (on revient au dessin : le menu se referme)
   let avantBout = null; // réglages d'avant la vue « Bout »
   /** Vue rapide : face, dos, dessus, dessous (même distance, même pièce au milieu), bout (la couronne dans l'axe), depart. */

@@ -36,18 +36,19 @@ export function creerRetour({ niveau, poser }) {
   return { suivre, detruire() { clearTimeout(enRoute); window.removeEventListener('popstate', surRetour); } };
 }
 
-/** Options d'adresse qui rouvrent la vue montrée (main.js les laisse passer, ouvrirVue les lit). */
-export function optionsVue(coupe) {
+/** Options d'adresse qui rouvrent la vue montrée (main.js les laisse passer, ouvrirVue les lit). « Bit », « Pièces » et « Head »
+ *  avancent toutes seules : l'arrêt où l'on reste y est ; exact (lien copié) : celui qu'on voit, même en route. */
+export function optionsVue(coupe, exact = false) {
   if (!coupe?.ouvert) return [];
-  const o = ['coupe'], p = coupe.pose;
+  const o = ['coupe'], p = coupe.pose, arret = exact ? coupe.arretVu : coupe.arretTenu;
   if (coupe.grande) o.push('grande');
   if (coupe.enSequence) {
     o.push('sequence');
     if (coupe.chapitreEnCours > 1) o.push(`chap${coupe.chapitreEnCours}`);
     if (coupe.enPasAPas) o.push('pasapas');
-  } else if (coupe.vueCouronne) o.push('couronne', ...(coupe.couronneOuverte ? ['ouverte'] : coupe.couronneDeFace ? ['face'] : []));
-  else if (coupe.vuePieces) o.push('pieces');
-  else if (coupe.vueTete) o.push('tete');
+  } else if (coupe.vueCouronne) o.push('couronne', ...(arret != null ? [arret] : []));
+  else if (coupe.vuePieces) o.push('pieces', ...(arret != null ? [`arret${arret}`] : []));
+  else if (coupe.vueTete) o.push('tete', ...(arret != null ? [`lecon${arret + 1}`] : []));
   if (coupe.vueTete && coupe.teteEntiere) o.push('entiere');
   if (coupe.avecCarotte !== coupe.carotteDeDepart) o.push(coupe.avecCarotte ? 'aveccarotte' : 'sanscarotte'); // (la vue « Bit » l'enlève d'elle-même, sauf de face)
   if (!coupe.enTransparence) o.push('hachure');
@@ -57,21 +58,22 @@ export function optionsVue(coupe) {
   return o;
 }
 /** Options remplacées par optionsVue (celles du lien d'origine ne comptent plus). */
-export const OPTION_VUE = /^(coupe|grande|sequence|chap\d+|pasapas|couronne|ouverte|face|pieces|tete|entiere|sanscarotte|aveccarotte|hachure|sansaides|cam[-\d_]+)$/;
+export const OPTION_VUE = /^(coupe|grande|sequence|chap\d+|pasapas|couronne|ouverte|face|pieces|arret[0-3]|tete|lecon[1-5]|entiere|sanscarotte|aveccarotte|hachure|sansaides|cam[-\d_]+)$/;
 
 /** Ouvre la vue demandée par l'adresse ; ouvrir() : ouvre la coupe. Rend l'angle de vue à poser quand la vue sera prête, ou null. */
 export function ouvrirVue(coupe, options, ouvrir) {
   const a = (x) => options.includes(x), n = options.map((o) => /^chap(\d+)$/.exec(o)).find(Boolean), seq = a('sequence') || !!n;
+  const [arret, lecon] = [/^arret([0-3])$/, /^lecon([1-5])$/].map((r) => { const m = options.map((o) => r.exec(o)).find(Boolean); return m ? Number(m[1]) : null; });
   if (!seq && !['coupe', 'tete', 'couronne', 'pieces'].some(a)) return null;
   ouvrir();
   if (a('grande')) coupe.agrandir(true);
   if (seq || a('pasapas')) coupe.pasAPas(a('pasapas'));
   if (seq) coupe.sequence(true, n ? Number(n[1]) - 1 : 0);
-  else if (a('couronne')) { coupe.couronne(true); if (a('ouverte') || a('face')) coupe.cadrerCouronne(a('face') ? 'face' : 'ouverte'); }
-  else if (a('pieces')) coupe.eclater(true);
-  else if (a('tete')) coupe.tete(true);
+  else if (a('couronne')) { coupe.couronne(true); const c = ['face', 'ouverte', 'entiere'].find(a); if (c) coupe.cadrerCouronne(c); } // (sans arrêt : elle les montre tous, l'un après l'autre)
+  else if (a('pieces')) { coupe.eclater(true); if (arret != null) coupe.arret(arret); }
+  else if (a('tete')) { coupe.tete(true); if (lecon != null) coupe.lecon(lecon - 1); }
   if (a('sanscarotte') || a('aveccarotte')) coupe.carotte(a('aveccarotte'));
-  if (a('entiere')) coupe.entiere(true);
+  if (a('entiere') && coupe.vueTete) coupe.entiere(true);
   if (a('hachure')) coupe.transparent(false);
   if (a('sansaides')) coupe.aides(false);
   const c = options.map((o) => /^cam(-?\d+(?:_-?\d+){5})$/.exec(o)).find(Boolean)?.[1].split('_').map(Number);
@@ -91,7 +93,7 @@ export function direEtapeGardee(b, i, chapitres) {
   let n = b.querySelector('.sm-seq-n');
   if (!n) { n = document.createElement('span'); n.className = 'sm-seq-n'; b.append(n); b.dataset.mot = b.title; }
   n.textContent = i == null ? '' : ` ${i + 1}/${chapitres.length}`;
-  b.title = i == null ? b.dataset.mot : `Séquence, étape ${i + 1} sur ${chapitres.length} : ${chapitres[i].titre}. Elle reprend où on l'a quittée, en pause si elle l'était ; le premier point de la ligne repart du début`;
+  b.title = i == null ? b.dataset.mot : `Séquence, étape ${i + 1} sur ${chapitres.length} : ${chapitres[i].titre}. Elle reprend où on l'a quittée ; le premier point de la ligne repart du début`;
 }
 
 const CLE_MEMOIRE = 'pieces3d.simulation.coupe';

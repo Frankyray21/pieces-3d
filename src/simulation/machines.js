@@ -7,6 +7,7 @@
 //   reperes ([libellé, valeur], tirés du module de la machine : ETAPES, constantes, commentaires d'en-tête),
 //   optionsAide ({ clé: précision sous l'interrupteur }), cat (catégorie choisie en tête de l'accueil : 'dd' ou 'ith').
 //   accroche et reperes ne sont plus montrés par l'accueil (allégé à la demande de François, 2026-12-12).
+//   coupe : la machine a une coupe du trou, l'accueil y mène d'un clic (« Coupe du trou » : le film, en grand).
 //   objectif : [ce qu'on apprend, comment on le vérifie], écrit au chargement et dans l'aide (ecran.js).
 import { fichier } from './outils.js';
 
@@ -16,7 +17,7 @@ export const MACHINES = {
     titre: 'Foreuse au diamant STM-1500',
     objectif: ['l\'ordre des étapes pour forer une tige, et quand l\'aide-foreur peut entrer dans l\'enceinte', 'le quiz et le défi sécurité'],
     image: fichier('vignettes/stm-1500.webp'),
-    cat: 'dd', famille: 'Foreuse au diamant', modele: 'STM-1500', lieu: 'Plancher de forage',
+    cat: 'dd', famille: 'Foreuse au diamant', modele: 'STM-1500', lieu: 'Plancher de forage', coupe: true,
     accroche: 'Mât basculé à −30° : deux courses de l\'avance par tige, puis ajout de tige par l\'arrière de la broche.',
     // stm-1500.js : ETAPES (5), ROD_L (tige de 10 pi), TR_MIN (900)
     reperes: [['Cycle', '5 étapes'], ['Tige', '10 pi'], ['Broche', '900 tr/min']],
@@ -27,7 +28,7 @@ export const MACHINES = {
     titre: 'Foreuse au diamant DR1500-U',
     objectif: ['l\'ordre des étapes pour forer une tige, et quand l\'aide-foreur peut entrer dans l\'enceinte', 'le quiz et le défi sécurité'],
     image: fichier('vignettes/dr1500-u.webp'),
-    cat: 'dd', famille: 'Foreuse au diamant', modele: 'DR1500-U', lieu: 'Plancher de forage',
+    cat: 'dd', famille: 'Foreuse au diamant', modele: 'DR1500-U', lieu: 'Plancher de forage', coupe: true,
     accroche: 'Tête XBH à 900 tr/min sur un mât basculé à −30° : deux courses de 60 po par tige, ajout par l\'arrière.',
     // dr1500.js : ETAPES (5), TABLE.travel (course de 60 po), ROD_L (tige de 10 pi)
     reperes: [['Cycle', '5 étapes'], ['Course', '60 po'], ['Tige', '10 pi']],
@@ -69,6 +70,6 @@ export const AUTRES = [
 
 // Catégories choisies en tête de l'accueil (forage au diamant ou fond-de-trou).
 export const CATEGORIES = {
-  dd: { sigle: 'DD', nom: 'Forage au diamant', image: fichier('vignettes/stm-1500.webp') },
-  ith: { sigle: 'ITH', nom: 'Forage fond\u2011de\u2011trou', image: fichier('vignettes/cubex-mri-5200.webp') },
+  dd: { sigle: 'DD', nom: 'Forage au diamant' },
+  ith: { sigle: 'ITH', nom: 'Forage fond\u2011de\u2011trou' },
 };

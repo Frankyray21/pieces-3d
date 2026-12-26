@@ -1,0 +1,22 @@
+/* Coupe du trou : moins de clics (coupe-ronde.js) */
+
+/* « Head », « Bit », « Pièces » agrandies jouent toutes seules : la vitesse du forage, celle de la foreuse cachée, n'y sert à rien */
+.sm-coupe.en-ronde .sm-vitesse, .sm-sim:has(.sm-coupe.en-ronde) #cycle .sm-vitesse { display: none; }
+/* « Bit » : sous le bouton de l'arrêt montré, le temps qui passe avant le suivant (--a, coupe.js) ; un arrêt choisi n'en a pas */
+.sm-coupe-cadrages .sm-btn { position: relative; overflow: hidden; }
+.sm-coupe-cadrages .sm-btn.va::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(3px * var(--ech, 1)); background: var(--accent);
+  transform: scaleX(var(--a, 0)); transform-origin: left;
+}
+
+/* « Détails », coupe agrandie sur ordinateur : l'explication s'ouvre par-dessus le bas du dessin (souris posée, ou clic) ; ni le
+   dessin ni le pied ne bougent (avant, elle poussait tout vers le haut) */
+@container coupe (min-width: 900px) {
+  .sm-coupe.grande .sm-coupe-pied { position: relative; }
+  .sm-coupe.grande.en-sequence.deplie .sm-coupe-etq { display: none; } /* (le bouton glissait sous la souris, et le texte clignotait) */
+  .sm-coupe.grande.deplie .sm-coupe-texte {
+    position: absolute; z-index: 8; left: 12px; bottom: calc(100% + var(--sous, 0px) + 10px); width: fit-content; max-width: min(76em, calc(100% - 24px));
+    max-height: 40vh; overflow: auto; margin: 0; padding: calc(12px * var(--t, 1)) calc(16px * var(--t, 1)); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px;
+    background: rgba(11, 15, 20, .98); color: #eef2f6; font-size: calc(16px * var(--t, 1)); line-height: 1.45; box-shadow: 0 10px 34px rgba(0, 0, 0, .55); cursor: pointer;
+  }
+}
