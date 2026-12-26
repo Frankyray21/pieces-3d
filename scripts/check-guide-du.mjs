@@ -418,8 +418,10 @@ cas.push(
   { nom: 'Dump Down par erreur en centrant le mât', id: 'mise-en-place', propre: true, incident: tenir(a(6), 'dump-down', 1) },
   { nom: 'Dump Down par erreur en posant le pied', id: 'mise-en-place', propre: true, incident: tenir(a(7), 'dump-down', 1) },
   { nom: 'avance rentrée en dressant le mât', id: 'mise-en-place', incident: tenir(et(a(4), (B) => B.ctx.v('tilt') < 1.2), 'feed-retract', 2.6) },
-  ...[['lower-stinger-out', 'stinger', 3], ['upper-stinger-out', 'stinger', 5], ['front-outrigger-up', 'outrigger', 4], ['rear-outrigger-up', 'outrigger', 6]]
-    .map(([f, couche, k]) => ({ nom: `${f} par erreur, étape ${k}`, id: 'mise-en-place', propre: true, incident: tenir((B) => { if (!a(k)(B)) return false; B.s.couche.setup = couche; return true; }, f, 2) })),
+  // stabilisateur relevé mât dressé (étape 6) : la faute compte (p. 37), et la bulle le fait remettre au sol
+  ...[['lower-stinger-out', 'stinger', 3], ['upper-stinger-out', 'stinger', 5], ['front-outrigger-up', 'outrigger', 4], ['rear-outrigger-up', 'outrigger', 6, 'mat-avant-stab']]
+    .map(([f, couche, k, faute]) => ({ nom: `${f} par erreur, étape ${k}`, id: 'mise-en-place', propre: !faute, faute, incident: tenir((B) => { if (!a(k)(B)) return false; B.s.couche.setup = couche; return true; }, f, 2),
+      fin: (B) => ['outL', 'outR', 'jackL', 'jackR'].every((b) => B.ctx.v(b) < 0.03) })),
   { nom: 'mât glissé pendant la pose des élindes', id: 'mise-en-place', faute: 'axe-cote', incident: tenir((B) => { if (!a(8)(B)) return false; B.eris.bouton('L', 'feed'); return true; }, 'mast-slide-right', 1.2),
     fin: (B) => / : ([6-9]|\d\d) cm/.test(B.partie.fautes.find((f) => f.id === 'axe-cote')?.t.fr) },
   { nom: 'mât balancé, puis pied posé sans relire Swing', id: 'mise-en-place', faute: 'swing-fin', echec: true, incident: (() => {

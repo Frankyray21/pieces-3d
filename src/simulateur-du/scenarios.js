@@ -453,8 +453,8 @@ export const SCENARIOS = [
         ok: (c) => ['stingUpL', 'stingUpR', 'stingDnL', 'stingDnR'].every((a) => c.contact(a)) && c.sol() < 0.03, page: 171 },
     ],
     fautes: [
-      { id: 'mat-avant-stab', pts: 20, page: 37, t: e('Mât relevé avant d’abaisser les stabilisateurs', 'Mast raised before lowering the outriggers'),
-        geste: e('Couche Outrigger d’abord : stabilisateurs avant et arrière au sol, puis Dump Up.', 'Outrigger layer first: front and rear outriggers on the ground, then Dump Up.'), veille: (c) => c.v('tilt') < 70 * DEG && ['outL', 'outR', 'jackL', 'jackR'].some((b) => c.v(b) > 0.05) },
+      { id: 'mat-avant-stab', pts: 20, page: 37, t: e('Mât relevé sans que tous les stabilisateurs soient au sol (p. 37)', 'Mast raised while not all outriggers were on the ground (p. 37)'),
+        geste: e('Stabilisateurs avant et arrière au sol d’abord (couche Outrigger), puis Dump Up ; ils y restent tant que le mât est dressé.', 'Front and rear outriggers on the ground first (Outrigger layer), then Dump Up; they stay there while the mast is up.'), veille: (c) => c.v('tilt') < 70 * DEG && ['outL', 'outR', 'jackL', 'jackR'].some((b) => c.v(b) > 0.05) },
       F.toit, PERSONNE, ESTOP_MANETTES,
       { id: 'axe', pts: 15, page: 171, t: e('Axe de forage à plus de 30 cm du marquage (Mast Slide, p. 171, étape 1)', 'Drill axis more than 30 cm from the marking (Mast Slide, p. 171, step 1)'), fin: (c) => !c.surCible(0.3),
         geste: e('Ramener l’axe sur le marquage avec Mast Slide avant de poser le pied du mât.', 'Bring the axis back over the marking with Mast Slide before setting the mast foot down.') },

@@ -90,7 +90,7 @@ export const SCENARIOS_T = [
       { t: e('Élindes supérieures au toit', 'Upper stingers against the back (roof)'), ok: (c) => c.contact('stingUp'), page: 140 },
     ],
     fautes: [
-      { id: 'mat-avant-stab', pts: 20, page: 37, geste: e('Couche Outrigger d’abord : stabilisateurs avant et arrière au sol, puis Dump Up.', 'Outrigger layer first: front and rear outriggers on the ground, then Dump Up.'), t: e('Mât relevé avant d’abaisser les stabilisateurs', 'Mast raised before lowering the outriggers'), veille: (c) => c.v('tilt') < 70 * DEG && (c.v('outF') > AU_SOL + 0.01 || c.v('outR') > AU_SOL + 0.01) },
+      { id: 'mat-avant-stab', pts: 20, page: 37, geste: e('Stabilisateurs avant et arrière au sol d’abord (couche Outrigger), puis Dump Up ; ils y restent tant que le mât est dressé.', 'Front and rear outriggers on the ground first (Outrigger layer), then Dump Up; they stay there while the mast is up.'), t: e('Mât relevé sans que tous les stabilisateurs soient au sol (p. 37)', 'Mast raised while not all outriggers were on the ground (p. 37)'), veille: (c) => c.v('tilt') < 70 * DEG && (c.v('outF') > AU_SOL + 0.01 || c.v('outR') > AU_SOL + 0.01) },
       TOIT, PAROI,
       // mât dérangé après l'étape 6 : l'écart mesuré, et le geste qui le corrige (mêmes fautes que la DU311, scenarios.js) ;
       // hors d'aplomb, c'est l'angle qui écarte l'axe du marquage, pas la glissière
