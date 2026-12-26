@@ -14,3 +14,10 @@
 - **Contrôle** : scripts/check-core-knocker.mjs vise maintenant ce modèle ; ses 33 mesures, inchangées, passent.
 - **Tour t2** : cordons en congés creux, tangents aux deux pièces, vagues de moins d'un dixième de millimètre ; émail uni à reflet net ;
   usure et rouille seulement au bout ouvert, aux chants de la plaque et au pied des cordons ; tige aux traces d'outil, sans plaques.
+- **Dernier tour** : peinture d'atelier satinée (`atelier.js`), usée jusqu'à l'acier gris par petits pans là où l'outil cogne ou pose : lèvre
+  du tube, chant de la plaque, coudes et dessus de la poignée, tour du trou ; aucune tache au milieu du tube. Poussière mince sur les dessus,
+  crasse au pied des cordons. Reflets du tube parallèles à l'axe (studio à l'infini pour ces pièces).
+- **Cordons** (`cordon.js`) : vaguelettes en croissant qui se recouvrent, pas et largeur inégaux, 1/8 po aux pieds, 1/4 po à la plaque.
+- **Tige** : repose au fond de son trou (jeu de 1/64 po de rayon, relevé), donc un jour de 1/32 po en haut ; bout refoulé et maté (**supposé**,
+  comme toute l'usure) ; rond étiré, poli dans la plaque.
+- **Vue d'ouverture** : un peu plus vers le bout de la plaque, pour montrer le trou, le bout de la tige et, de l'autre côté, la lèvre du tube.
