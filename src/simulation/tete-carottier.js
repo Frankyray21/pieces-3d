@@ -973,7 +973,7 @@ export function* construireTete({ serie = 'BQ', basse = false } = {}) {
           allume('douille', 'verrous', ...(e.u != null && k < COUPS.libre ? [] : ['raccordV', k < 0.395 ? 'corpsHaut' : 'bague'])); // (séquence : la douille et les verrous, seuls) // (raccord : la phrase « Libéré » en parle) corps des verrous : nommé dans la vidéo Fordia
           ouvrir('douille', 'corpsHaut', 'overshot');
           texte = 'Le câble tire la spearhead (lance) : la base de lance et la latch retracting case (douille de rétraction) montent et replient les latches (verrous). Libérée du locking coupling (raccord de verrouillage), la tête quitte la landing ring (bague d\'appui).';
-          if (k < 0.369) contacts.push(['cliquets', 'tire', -1, 0, 'agent', 'Overshot (au bout du câble)']); // (d'abord ce qui tire, tant qu'on le voit)
+          if (k > 0.36006 && k < 0.369) contacts.push(['cliquets', 'tire', -1, 0, 'agent', 'Overshot (au bout du câble)']); // (d'abord ce qui tire, tant qu'on le voit ; la caméra arrivée)
           if (k > 0.362 && k < COUPS.libre) contacts.push(['douille', 'rentre les verrous', -1, 0]); // (la pièce de la phrase : nommée seule tant qu'elle les pousse)
           if (k >= COUPS.libre) contacts.push(['verrous', k < 0.401 ? 'libérés !' : 'libérés', 0, -1, k < 0.401 ? 'choc' : '']);
           else if (Math.abs(aV - A_OUVERT) > 0.02) contacts.push(['verrous', 'se replient', 0, -1]); // (jusqu'au coup, même quand ils ralentissent)
