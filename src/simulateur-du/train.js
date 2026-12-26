@@ -108,7 +108,7 @@ const COUPLE = { libre: 300, forage: 600, parMetre: 20, cale: 4000 };
 // Trou qui se bloque en terrain fracturé (p. 240 et 241) : les débris diminuent, la pression de rotation monte, le
 // taillant n'avance presque plus. Le manuel ne donne ni durée ni pression : valeurs du simulateur. T_BLOQUE s de
 // percussion du premier signe au train coincé ; T_NETTOIE s de rotation, taillant décollé, pour nettoyer un trou tout à
-// fait bloqué (deux fois plus sans air de rinçage, qui n'est pas indispensable, p. 241) ; COUPLE_BLOQUE : couple au fond
+// fait bloqué, que l'air de rinçage soit ouvert, réduit ou coupé (p. 241) ; COUPLE_BLOQUE : couple au fond
 // presque triplé, soit une pression de rotation un peu sous les 1200 psi de l'antiblocage (p. 230) ; SANS_ROTATION :
 // recul (m) sans tourner compté comme une faute. Les signes sont nets dès les premières secondes (racine de
 // l'avancement) : débris réduits de moitié et pression d'une fois et demie en deux secondes environ.
@@ -1044,16 +1044,17 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       E.bouchon = Math.min(1, avant + dt / T_BLOQUE);
       if (avant < 1 && E.bouchon >= 1) {
         emit({ type: 'coince' });
-        dire(t2('Trop tard : plus de débris, le train est coincé. Désactiver Drill Lock, puis reculer doucement l’avance en gardant la rotation (p. 241).', 'Too late: no more cuttings, the string is stuck. Turn Drill Lock off, then reverse the feed gently while keeping the rotation on (p. 241).'));
+        dire(t2('Trop tard : plus de débris, le train est coincé. Désactiver Drill Lock, réduire l’air (Collar Air), puis reculer doucement l’avance en gardant la rotation (p. 241).', 'Too late: no more cuttings, the string is stuck. Turn Drill Lock off, reduce the air (Collar Air), then reverse the feed gently while keeping the rotation on (p. 241).'));
       }
     } else if (h > 0.02) {
       E.decolle = true;
       if (E.rpm > 5) {
-        E.bouchon = Math.max(0, E.bouchon - dt / (air ? T_NETTOIE : 2 * T_NETTOIE));
+        E.bouchon = Math.max(0, E.bouchon - dt / T_NETTOIE);
         if (!E.bouchon) {
           E.fissure = null; E.decolle = false; E.propre = profondeur();
           emit({ type: 'trou-propre' });
-          dire(t2('Les débris ressortent, la pression de rotation est retombée : le trou est propre. Reprendre doucement (p. 241).', 'The cuttings come out again, the rotation pressure has dropped: the hole is clean. Resume gently (p. 241).'));
+          const signe = air ? t2('Les débris ressortent, la pression de rotation est retombée', 'The cuttings come out again, the rotation pressure has dropped') : t2('La pression de rotation est retombée', 'The rotation pressure has dropped');
+          dire(signe + t2(' : le trou est propre. Former un collet dans la roche fracturée, à l’air de collier et à l’eau (p. 241).', ': the hole is clean. Form a collar in the fractured rock, with collar air and water (p. 241).'));
         }
       } else if (!(E.recul > 0)) {
         const avant = E.sansRotation;

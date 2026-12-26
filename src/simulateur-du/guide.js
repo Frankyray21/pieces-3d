@@ -66,6 +66,11 @@ const ZONE = (note) => UI('#m-zone', (c) => {
 });
 /** Bouton du panneau de la mission avant, pendant et après un travail sur la foreuse (intervention.js). */
 const TRAVAIL = (id, fr, an, o = {}) => UI(`#m-${id}`, e(`${fr} Bouton « ${BOUTONS[id].fr} » du panneau de la mission.`, `${an} “${BOUTONS[id].en}” button in the mission panel.`), o);
+/** Purge avant d'ouvrir un raccord (p. 48) : l'air, alimentation débranchée d'abord ; l'huile, ensembles abaissés ou tenus. */
+const PURGER = {
+  air: TRAVAIL('purger', 'Circuit d’air : faire débrancher l’alimentation en air de la foreuse et du compresseur, puis relâcher la pression, avant qu’on ouvre un raccord (p. 48).', 'Air circuit: have the air supply to the rig and the compressor disconnected, then the pressure released, before anyone opens a fitting (p. 48).'),
+  huile: TRAVAIL('purger', 'Circuit d’huile : faire abaisser ou tenir les ensembles de la foreuse et relâcher la pression, avant qu’on ouvre un raccord (p. 48).', 'Oil circuit: have the rig assemblies lowered or held and the pressure released, before anyone opens a fitting (p. 48).'),
+};
 /** Avertisseur avant une reprise du déplacement : porteur arrêté depuis ARRET_DEPART s ou plus (pilote.js) sans
  *  klaxon depuis son dernier départ, hors du marquage (sur le marquage, l'étape se termine). But de garde : revérifié
  *  à chaque calcul, même après que la séquence l'a dépassé. */
@@ -159,6 +164,7 @@ const J = {
   tours: e('jusqu’à une rotation de 45 à 52 tr/min dans le bandeau', 'until the status bar reads 45 to 52 rpm'),
   decolle: e('taillant décollé du fond, sans arrêter la rotation', 'bit off bottom, without stopping the rotation'),
   nettoie: e('jusqu’à ce que les débris ressortent et que la pression de rotation retombe', 'until the cuttings come out again and the rotation pressure drops'),
+  collet: e('jusqu’au contact, puis 5 cm de roche : le collet se forme', 'until contact, then 5 cm of rock: the collar forms'),
   retenue: e('un petit coup : la charge du bandeau reste près de 10 500 N', 'one short push: the load in the status bar stays near 10,500 N'),
   range: e('jusqu’à ce que le marteau soit rangé dans le centreur', 'until the hammer is stored in the centralizer'),
   rentree: e('jusqu’en butée (élinde rentrée)', 'to the stop (stinger retracted)'),
@@ -234,6 +240,9 @@ const G_MANUEL = B('manual-drilling', true, { garde: true });
 const G_COLLIER = B('collar-air', true, { garde: true, fait: (c) => c.s.collar || c.s.air });
 const G_AIR = B('drill-air', true, { garde: true });
 const G_EAU = B('water', true, { garde: true });
+/** Roche fracturée (p. 241) : pas d'air de forage à fond pendant que le foret recule et que le trou se nettoie. */
+const G_AIR_REDUIT = B('collar-air', true, { garde: true, fait: (c) => !c.s.air,
+  note: e('Réduire l’air : à fond, il creuse la roche fracturée et tasse le bouchon (p. 241).', 'Reduce the air: at full capacity, it hollows out the fractured rock and packs the blockage (p. 241).') });
 const fore = (c) => c.vu('fin-course');
 /** Drill Lock tenu jusqu'en fin de course : coupé avant, il se remet. */
 const G_LOCK = TP(AVANT, 'drill-lock', { garde: true, fait: (c) => c.s.lock || fore(c) });
@@ -299,7 +308,7 @@ export const GUIDES = {
     parCote('upper-stinger-out', 'stingUp', appuye, { jusqua: J.toit }),
   ],
   preparer: [
-    [{ k: 'insp', texte: e('Ouvrir chaque point : repère orange « ? » ou ligne de la liste. Lire la fiche, puis choisir « En ordre » ou « À corriger avant de forer ».', 'Open each point: orange “?” marker or line of the list. Read the card, then choose “In order” or “Fix before drilling”.') }],
+    [{ k: 'insp', texte: e('Ouvrir chaque point : repère orange « ? » ou ligne de la liste. Lire la fiche, puis choisir « En ordre » ou « À corriger d’abord ».', 'Open each point: orange “?” marker or line of the list. Read the card, then choose “In order” or “Fix first”.') }],
     [UI('#insp-rendre', e('Rendre la liste : bouton « Rendre la liste » du panneau de la mission.', 'Hand in the list: “Hand in the checklist” button in the mission panel.'))],
   ],
   forer: [
@@ -350,6 +359,9 @@ export const GUIDES = {
     [G_MANUEL, G_AIR, G_EAU, A(AVANT, { lent: true, jusqua: J.contact })],
     [G_LOCK, R('R')],
     [G_RECUL, R('R'), B('drill-lock', false)],
+    // angles relus après la première tige (p. 242, étape 5) : la touche Mode seulement, le mât ne bouge pas
+    [{ ...M('setup'), garde: true, note: e('Première tige forée : relire les angles du mât, qui s’affichent en mode SETUP (p. 242).', 'First rod drilled: read the mast angles again; they show in SETUP mode (p. 242).') }],
+    [{ ...M('drill'), garde: true, note: e('Lire Dump et Swing à l’écran. S’ils avaient changé : remonter le train et relever l’avance, puis réaligner (p. 238). Inchangés : continuer.', 'Read Dump and Swing on the screen. Had they changed: pull the string and lift the feed, then realign (p. 238). Unchanged: carry on.') }],
   ],
   remonter: [
     [M('drill'), B('water', false), B('drill-air', false), B('collar-air', false)],
@@ -372,20 +384,22 @@ export const GUIDES = {
     [B('horn', undefined, { fait: (c) => c.klaxon && (c.quand?.get('klaxon') ?? 0) > (c.zoneLibre || 0) })],
     [...DEPLACEMENT, KLAXON_RECUL, B('tram-enable', true), A('tram-reverse', { garde: true, fait: trouDegage, jusqua: J.degage }), R('R')],
     [R('R'), B('tram-enable', false)],
-    [...parCote('front-outrigger-down', 'out', enBas, { jusqua: J.sol }), A('rear-outrigger-down', { fait: (c) => STABS.every((b) => enBas(c, b)), jusqua: J.sol })],
+    // frein de stationnement (p. 177, étape 3) : un bouton de la cabine, rappelé avant les stabilisateurs (étape 4)
+    [...parCote('front-outrigger-down', 'out', enBas, { garde: true, jusqua: J.sol, note: e('Sur la machine, le frein de stationnement se serre d’abord (p. 177, étape 3).', 'On the rig, the parking brake is applied first (p. 177, step 3).') }), A('rear-outrigger-down', { fait: (c) => STABS.every((b) => enBas(c, b)), jusqua: J.sol })],
     [SANS_ALARME, B('compressor', false)],
     [SANS_ALARME, B('compressor', false), B('hydraulic-pump', false)],
     [P(false)],
   ],
   // trou qui se bloque (p. 241). La bulle laisse d'abord l'apprenant voir les signes : elle ne montre Drill Lock qu'au bout
-  // de quelques secondes (bouchon à 30 %, train.js). Reculer et nettoyer avec ou sans air : rien d'imposé.
+  // de quelques secondes (bouchon à 30 %, train.js). Reculer et nettoyer à l'air de collier ; air déjà coupé : c'est permis.
   blocage: [
     [TP(AVANT, 'drill-lock', { garde: true, fait: (c) => c.s.lock || c.vu('blocage') }),
       B('drill-lock', false, { garde: true, fait: (c) => !c.s.lock || !(c.e.bouchon > 0.3),
         note: e('Les débris diminuent et la pression de rotation monte : le trou se bloque (p. 240, 241).', 'The cuttings decrease and the rotation pressure rises: the hole is blocking up (p. 240, 241).') })],
-    [A(['rotation-forward', 'feed-reverse'], { lent: true, jusqua: J.decolle })],
-    [A('rotation-forward', { jusqua: J.nettoie })],
-    [G_MANUEL, G_AIR, G_EAU, A(AVANT, { lent: true, jusqua: J.contact })],
+    [G_AIR_REDUIT],
+    [G_AIR_REDUIT, A(['rotation-forward', 'feed-reverse'], { lent: true, jusqua: J.decolle })],
+    [G_AIR_REDUIT, A('rotation-forward', { jusqua: J.nettoie })],
+    [G_MANUEL, B('collar-air', true, { garde: true, note: e('Former d’abord un collet, à l’air de collier et à l’eau (p. 241).', 'Form a collar first, with collar air and water (p. 241).') }), G_EAU, A(AVANT, { lent: true, jusqua: J.collet })],
     [TP(AVANT, 'drill-lock', { garde: true }), R('R')],
   ],
   alarme: [
@@ -396,7 +410,7 @@ export const GUIDES = {
     // avant qu'on touche à la foreuse (p. 47 à 50) : l'eau avant l'air (p. 204, étape 3), puis les deux moteurs, le verrou, la purge
     [B('water', false), B('drill-air', false), B('collar-air', false), B('compressor', false), B('hydraulic-pump', false)],
     [TRAVAIL('cadenas', 'Tout est arrêté : faire verrouiller les panneaux haute tension et les batteries, pour que rien ne démarre pendant le travail (p. 48 à 50).', 'Everything is stopped: have the high-voltage panels and the batteries locked, so that nothing starts during the work (p. 48 to 50).', { fait: (c) => c.panne.cadenas }),
-      TRAVAIL('purger', 'Circuit d’air ou d’huile : faire relâcher la pression avant qu’on ouvre un raccord (p. 48).', 'Air or oil circuit: have the pressure released before anyone opens a fitting (p. 48).', { fait: (c) => c.panne.purge })],
+      UI('#m-purger', (c) => PURGER[c.panne.def?.circuit === 'air' ? 'air' : 'huile'].texte, { fait: (c) => c.panne.purge })],
     [TRAVAIL('corriger', 'La foreuse est isolée : le travail peut commencer.', 'The rig is isolated: the work can start.')],
     [TRAVAIL('retirer', 'Le verrou se retire quand le travail de tous est terminé (p. 49, étape 4).', 'The lock comes off when everyone’s work is done (p. 49, step 4).')],
     [B('reset', undefined, { fait: (c) => !c.s.alarmes.length })],

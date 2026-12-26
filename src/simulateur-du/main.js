@@ -35,7 +35,7 @@ import { creerMarche } from './marche.js';
 import { creerLavage } from './lavage/index.js';
 import { creerSons } from './sons.js';
 import { creerEffets } from './effets.js';
-import { SCENARIOS, IDS, TOUS_POINTS, pointsDe, pointsADefaut, PANNES, creerPartie } from './scenarios.js';
+import { SCENARIOS, IDS, TOUS_POINTS, pointsDe, tirerDefauts, PANNES, creerPartie } from './scenarios.js';
 import { creerDefauts, detacherEcrous, A_VOIR, VERDICT } from './inspection-defauts.js';
 import { creerZone, tirerCote, repondreZone, COTES, FICHES_ZONE, REPONSES_ZONE, PLACES_ZONE, MESSAGES_ZONE } from './inspection-zone.js';
 import { nouvellePanne, intervenir, tenirVerrou, BOUTONS, MESSAGES } from './intervention.js';
@@ -484,6 +484,8 @@ async function demarrer() {
     ctx.quand = new Map(); ctx.seq = 0; ctx.rangees = [];
     const depart = def?.depart || 'transport';
     if (depart === 'transport') poseTransport(CIBLE.x - AXE0.x - 13);
+    // arrivée au trou, mât couché et stabilisateurs relevés (« Préparer le poste de forage »)
+    if (depart === 'au-trou') poseTransport(CIBLE.x - AXE0.x, 'transport', CIBLE.z - AXE0.z);
     // près du trou : écart le long de la galerie (±0,15 m) et sur le côté (0,10 à 0,25 m, d'un côté ou de l'autre),
     // rattrapé par le glissement du mât (Mast Slide, course de −0,267 à +0,495 m) ; angle côte à côte du trou tiré
     // entre 3 et 5° d'un côté ou de l'autre (Swing, p. 171, 4.4.8, étape 3)
@@ -513,10 +515,7 @@ async function demarrer() {
     if (depart === 'forage-en-cours') Object.assign(eris.s, { mode: 'drill', manual: true, air: true, eau: true, lock: true });
     eris.s.couche.drill = null;
     ctx.e = train.etat();
-    if (def?.inspection) {
-      const ids = pointsADefaut(def).map((p) => p.id).sort(() => Math.random() - 0.5), [n0, n1] = def.defauts || [2, 3];
-      ctx.insp.defauts = new Set(ids.slice(0, n0 + Math.floor(Math.random() * (n1 - n0 + 1))));
-    }
+    if (def?.inspection) ctx.insp.defauts = tirerDefauts(def);
     defauts.poser(ctx.insp.defauts);
     eris.s.message = null;
     poserAccessoires();
@@ -763,7 +762,8 @@ async function demarrer() {
     // elle dit ce qu'il fallait voir, et la réponse reste
     const vu = p.voir && dit;
     f.innerHTML = `<div class="f-tete"><b id="point-t">${esc(t(p.t))}</b><button class="fermer" data-ferme="point" aria-label="${esc(t('fermer'))}">✕</button></div>
-      <p class="obs">${vu ? `<b>${esc(t(VERDICT[dit === etat ? 'juste' : 'faux']))}</b> ` : ''}${esc(t(p.voir && !dit ? p.voir : p[etat]))}</p>
+      <p class="obs">${vu ? `<b>${esc(t(VERDICT[dit === etat ? 'juste' : 'faux']))}</b> ` : ''}${esc(t(p.voir && !dit ? p.voir : p[etat]))}</p>${p.regle ? `
+      <p class="obs">${esc(t(p.regle))}</p>` : ''}
       <p class="note">${esc(t('page'))} ${p.page}</p>
       <div class="btns">${vu ? `<button class="btn" data-ferme="point">${esc(t(VERDICT.suite))}</button>`
     : `<button class="btn ok" data-dec="ok">${esc(t(def?.reponses?.ok || 'conforme'))}</button><button class="btn ko" data-dec="ko">${esc(t(def?.reponses?.ko || 'defaut'))}</button>`}</div>`;

@@ -32,8 +32,8 @@ const ACCES_CUBEX = 'Dans le jeu : bouton « Simuler les équipements » de l\'a
 /** Ce que jouent les scénarios du simulateur DU, dans son ordre (titres : src/simulateur-du/scenarios.js). */
 const SCENARIOS_DU = [
   'Inspection avant démarrage et démarrage de la console ERIS',
-  'Déplacer la foreuse jusqu\'au trou, mettre le mât en place',
-  'Préparer le poste de forage : protections, terrain, trous ratés',
+  'Déplacer la foreuse jusqu\'au trou, préparer le poste de forage : protections, terrain, trous ratés',
+  'Mettre le mât en place sur le trou',
   'Amorcer le trou et forer, ajouter une tige, remonter le train de tiges',
   'Replier et finir le quart : coucher le mât, dégager le trou, stationner, éteindre la console',
   'Dégager un trou qui se bloque',
