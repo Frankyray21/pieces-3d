@@ -17,6 +17,8 @@ import { ponctuer } from './outils.js';
 // Places essayées pour la pastille autour du point (px, centre de la pastille) : au-dessus, en biais, dessous, côtés.
 const PLACES = [[0, -46], [54, -40], [-54, -40], [0, -84], [0, 42], [70, 0], [-70, 0], [60, 40], [-60, 40]];
 const MARGE = 6; // espace gardé entre deux pastilles (px)
+// panneaux de l'écran posés par-dessus le calque : ni pastille ni fiche dessous
+const PANNEAUX = '.sm-mesures, .sm-etape, .sm-frise, .sm-commandes, .sm-coupe:not(.grande)';
 
 /** Installe les étiquettes 3D d'une machine. bouton : bascule « Étiquettes » de l'écran (aria-pressed). */
 export function installerEtiquettes({ racine, sc, m, bouton }) {
@@ -65,14 +67,16 @@ export function installerEtiquettes({ racine, sc, m, bouton }) {
 
   // ---------------------------------------------------------------- état
 
-  let allume = false, choisi = -1, ordre = ets, etapeOrdre = null, aFaire = false;
+  let allume = false, choisi = -1, cote = 0, ordre = ets, etapeOrdre = null, aFaire = false;
   let annulerImage = null, avantRendu = null;
   const v = new THREE.Vector3();
-  let W = 1, H = 1, petit = false;
+  let W = 1, H = 1, petit = false, haut = 70, bas = 120; // haut, bas : bandes de l'écran gardées libres (--et-haut, --et-bas)
 
   function mesurer() {
     W = calque.clientWidth || 1; H = calque.clientHeight || 1;
     petit = W < 720;
+    const st = getComputedStyle(calque);
+    haut = parseFloat(st.getPropertyValue('--et-haut')) || 70; bas = parseFloat(st.getPropertyValue('--et-bas')) || 150;
     // une pastille cachée n'a pas de taille : on la montre un instant, invisible, le temps de la mesurer
     for (const e of ets) {
       const cache = e.nom.hidden;
@@ -84,6 +88,17 @@ export function installerEtiquettes({ racine, sc, m, bouton }) {
       e.nom.style.visibility = '';
     }
   }
+  let murs = [], tMurs = -1e9;
+  /** Place des panneaux [gauche, haut, droite, bas] (px du calque) : ils se plient et s'ouvrent, relus 4 fois par seconde. */
+  function lireMurs() {
+    const t = performance.now();
+    if (t - tMurs < 250) return;
+    tMurs = t;
+    const c = calque.getBoundingClientRect();
+    murs = [...racine.querySelectorAll(PANNEAUX)].map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.height)
+      .map((r) => [r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top]);
+  }
+  const dansMur = (x, y) => murs.some((q) => x > q[0] && x < q[2] && y > q[1] && y < q[3]);
   /** Ordre de placement : l'étiquette choisie, puis celles de l'étape en cours, puis les autres dans l'ordre. */
   function ordonner() {
     const et = m.etape;
@@ -107,23 +122,25 @@ export function installerEtiquettes({ racine, sc, m, bouton }) {
     // placée ni cacher un point retenu
     const retenus = [];
     let n = 0;
+    lireMurs();
     for (const e of ordre) {
       const present = e.r.point(e.p) !== false; // false : l'organe n'est pas montré en ce moment (tube, overshot)
       v.copy(e.p).project(cam);
       const devant = present && v.z < 1 && v.z > -1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02;
       if (!devant || (n >= max && e !== ets[choisi])) { montrer(e, false); continue; }
       e.px = (v.x + 1) * 0.5 * W; e.py = (1 - v.y) * 0.5 * H;
+      if (dansMur(e.px, e.py) && e !== ets[choisi]) { montrer(e, false); continue; } // (l'organe est derrière un panneau)
       retenus.push(e);
       n++;
     }
-    const poses = retenus.map((e) => [e.px - 7, e.py - 7, e.px + 7, e.py + 7]); // points, puis pastilles
+    const poses = murs.concat(retenus.map((e) => [e.px - 7, e.py - 7, e.px + 7, e.py + 7])); // panneaux, points, puis pastilles
     for (const e of retenus) {
       const x = e.px, y = e.py;
       let ok = null;
       // au-dessus du point si c'est libre, sinon la place de l'image précédente (la pastille ne saute pas sans raison)
       for (const k of [0, e.place, ...PLACES.keys()]) {
         const [dx, dy] = PLACES[k];
-        const cx = Math.min(W - e.w / 2 - 4, Math.max(e.w / 2 + 4, x + dx)), cy = Math.min(H - e.h / 2 - 4, Math.max(e.h / 2 + 4, y + dy));
+        const cx = Math.min(W - e.w / 2 - 4, Math.max(e.w / 2 + 4, x + dx)), cy = Math.min(H - e.h / 2 - 4, Math.max(haut + e.h / 2 - 4, y + dy)); // (pas sous la barre du haut)
         const r = [cx - e.w / 2 - MARGE, cy - e.h / 2 - MARGE, cx + e.w / 2 + MARGE, cy + e.h / 2 + MARGE];
         if (poses.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) continue;
         ok = [cx, cy, r];
@@ -149,28 +166,35 @@ export function installerEtiquettes({ racine, sc, m, bouton }) {
   function placerFiche() {
     const e = ets[choisi];
     const fw = fiche.offsetWidth, fh = fiche.offsetHeight;
-    const st = getComputedStyle(calque);
-    const haut = parseFloat(st.getPropertyValue('--et-haut')) || 70, bas = parseFloat(st.getPropertyValue('--et-bas')) || 150;
     // à côté de l'organe, du côté où il y a le plus de place, sans cacher le point ni sa pastille ; sur un écran
     // étroit, en haut ou en bas, loin du point. Toujours hors des bandes réservées aux panneaux.
     const px = e.vu ? e.px : W / 2, py = e.vu ? e.py : H / 2;
+    const dedans = (y) => Math.max(8, Math.min(H - bas - fh, Math.max(haut, y)));
     let x, y;
     if (W - fw - 16 > 2 * 140) {
-      // du côté où il y a le moins d'autres étiquettes (la fiche cache le moins possible la machine), s'il y a la place
+      // du côté où il y a le moins d'autres étiquettes (la fiche cache le moins possible la machine), s'il y a la place ;
+      // puis de l'autre ; puis plus haut ou plus bas, au ras du panneau qui la cachait. Elle garde le côté pris à l'ouverture.
       let k = 0;
       for (const o of ets) if (o.vu && o !== e) k += o.px < px ? 1 : -1;
-      let gauche = k === 0 ? px > W / 2 : k < 0;
-      if (gauche && px - 24 - fw < 8) gauche = false;
-      else if (!gauche && px + 24 + fw > W - 8) gauche = true;
-      x = gauche ? Math.min(px, e.vu ? e.x - e.w / 2 : px) - 24 - fw : Math.max(px, e.vu ? e.x + e.w / 2 : px) + 24;
-      y = py - fh / 2;
+      if (!cote) cote = (k === 0 ? px > W / 2 : k < 0) ? -1 : 1;
+      const essais = [], y0 = dedans(py - fh / 2);
+      const xDe = (c) => (c < 0 ? Math.min(px, e.vu ? e.x - e.w / 2 : px) - 24 - fw : Math.max(px, e.vu ? e.x + e.w / 2 : px) + 24);
+      for (const c of [cote, -cote]) {
+        const X = xDe(c);
+        if (X >= 8 && X + fw <= W - 8) for (const Y of [y0, ...murs.flatMap((q) => [dedans(q[3] + 10), dedans(q[1] - 10 - fh)])]) essais.push([X, Y, c, Math.abs(Y - y0) + (c === cote ? 0 : 1)]);
+      }
+      const libre = ([X, Y]) => !murs.some((q) => X < q[2] + 6 && X + fw > q[0] - 6 && Y < q[3] + 6 && Y + fh > q[1] - 6);
+      const pris = essais.sort((a, b) => a[3] - b[3]).find(libre) || essais[0] || [xDe(cote), y0, cote];
+      [x, y, cote] = pris;
     } else {
+      // (entre les mesures et la carte de l'étape, dépliée ou non ; sans la place, elle passe devant : etiquettes.css)
+      const plafond = Math.max(haut, ...murs.filter((q) => q[3] < H / 2).map((q) => q[3] + 8)), sol = Math.min(H - bas, ...murs.filter((q) => q[1] > H / 3).map((q) => q[1] - 8));
       x = (W - fw) / 2;
-      y = py > (haut + H - bas) / 2 ? haut : H - bas - fh;
+      y = py > (plafond + sol) / 2 || sol - fh < plafond ? plafond : sol - fh;
     }
     x = Math.min(W - fw - 8, Math.max(8, x));
-    y = Math.min(H - bas - fh, Math.max(haut, y));
-    fiche.style.transform = `translate3d(${x.toFixed(1)}px,${Math.max(8, y).toFixed(1)}px,0)`;
+    y = dedans(y);
+    fiche.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
   }
 
   // ---------------------------------------------------------------- allumer, éteindre
@@ -208,6 +232,7 @@ export function installerEtiquettes({ racine, sc, m, bouton }) {
     if (oui) {
       for (const e of ets) { e.vu = null; montrer(e, false); }
       mesurer();
+      tMurs = -1e9;
       ordonner();
       demarrer();
     } else {
@@ -220,7 +245,8 @@ export function installerEtiquettes({ racine, sc, m, bouton }) {
 
   function ouvrir(i) {
     if (choisi >= 0) { ets[choisi].nom.classList.remove('choisie'); ets[choisi].point.classList.remove('choisie'); ets[choisi].nom.setAttribute('aria-expanded', 'false'); }
-    choisi = i;
+    choisi = i; cote = 0; tMurs = -1e9;
+    lireMurs();
     const e = ets[i];
     e.nom.classList.add('choisie');
     e.point.classList.add('choisie');

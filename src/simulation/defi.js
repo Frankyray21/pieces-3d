@@ -503,7 +503,7 @@ export function installerDefi(racine) {
     const verifier = (xy, bonneClavier) => {
       if (fini) return;
       fini = true;
-      const tol = tactile.matches ? 90 : 60;
+      const tol = Math.max(tactile.matches ? 90 : 60, racine.clientHeight * .075); // (grand écran : la même marge par rapport à l'objet)
       const proj = cibles.map(projeter).filter(Boolean);
       const dist = proj.length ? Math.min(...proj.map((p) => Math.hypot(p.x - xy.x, p.y - xy.y))) : Infinity;
       const bonne = bonneClavier ?? dist <= tol;

@@ -103,7 +103,7 @@
 }
 .sm-etape-tete { display: flex; align-items: center; gap: 6px; }
 .sm-etape-titre { flex: 1; min-width: 0; min-height: var(--pouce); display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
-.sm-etape-lire { flex: none; margin-left: auto; color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.sm-etape-lire { flex: none; margin-left: auto; color: var(--muted); font: 600 13px/1.2 'IBM Plex Sans', system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px; }
 .sm-etape-titre svg { flex: none; margin: 0 6px 0 -5px; color: var(--muted); transition: transform .2s; }
 .sm-etape-titre:hover :is(svg, .sm-etape-lire) { color: var(--ink); }
 .sm-etape.deplie .sm-etape-titre svg { transform: rotate(180deg); }
@@ -258,6 +258,7 @@
   .sm-sim.avec-coupe .sm-etape { width: min(calc(640 * var(--u)), calc(54vw - 36px)); }
   .sm-etape h2 { font-size: calc(23 * var(--u)); }
   .sm-etape-num { font-size: calc(15 * var(--u)); }
+  .sm-etape-lire { font-size: calc(13.5 * var(--u)); }
   .sm-etape p, .sm-etape .sm-phase, .sm-etape .sm-consigne, .sm-etape .sm-attente, .sm-etape .sm-consigne strong { font-size: calc(14 * var(--u)); }
   .sm-frise-etape { min-height: calc(42 * var(--u)); }
   .sm-frise-etape .n, .sm-frise-etape .t { font-size: calc(15 * var(--u)); }
@@ -266,7 +267,7 @@
   .sm-sim .sm-coupe:not(.grande) { width: min(calc(760 * var(--u)), 46vw); }
   .sm-aide-carte, .sm-panneau { zoom: 1.2; }
 }
-@media (min-width: 2200px) and (min-height: 1050px) { .sm-aide-carte { zoom: 1.45; } .sm-panneau { zoom: 1.25; } } /* (au projecteur, 14 px ne se lisaient pas du fond de la classe) */
+@media (min-width: 2200px) and (min-height: 1050px) { .sm-aide-carte { zoom: 1.45; } .sm-panneau { zoom: 1.25; } .sm-panneau small { font-size: 14px; } } /* (au projecteur, 14 px ne se lisaient pas du fond de la classe) */
 
 /* ------------------------------------------------------------ aide */
 .sm-aide { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; padding: calc(16px + var(--sh)) calc(16px + var(--sd)) calc(16px + var(--sb)) calc(16px + var(--sg)); background: rgba(5, 7, 10, .62); overflow: auto; }
@@ -928,8 +929,8 @@
 .sm-sim.en-demo .sm-cycle, .sm-sim.en-demo .sm-mesures { display: none; }
 /* grand écran, projecteur en classe : le quiz et la démo restaient en 13 à 18 px (cartes d'aide et de réglages : plus haut ; bilan et
    badges : jeu.css ; défi : defi.css). --u et --pouce : à leur taille de base, le zoom fait le reste */
-@media (min-width: 1901px) { .sm-quiz, .sm-demo { --u: 1px; --pouce: 44px; zoom: 1.2; } .sm-quiz { max-height: calc((100dvh - 24px) / 1.2); } }
-@media (min-width: 2200px) and (min-height: 1050px) { .sm-quiz, .sm-demo { zoom: 1.45; } .sm-quiz { max-height: calc((100dvh - 24px) / 1.45); } }
+@media (min-width: 1901px) { .sm-chargement-carte { zoom: 1.2; } .sm-quiz, .sm-demo { --u: 1px; --pouce: 44px; zoom: 1.2; } .sm-quiz { max-height: calc((100dvh - 24px) / 1.2); } }
+@media (min-width: 2200px) and (min-height: 1050px) { .sm-chargement-carte, .sm-quiz, .sm-demo { zoom: 1.45; } .sm-quiz { max-height: calc((100dvh - 24px) / 1.45); } }
 
 /* ---------- coupe du trou : aides visuelles (coupe-pedago.js) — idée clé dans la barre sous le dessin, légende des couleurs en
    bas à gauche. Tailles grossies avec la vue (--ech), comme les noms ; couleurs : les mêmes que dans l'image. */
@@ -958,7 +959,7 @@
 .sm-coupe.en-sequence .sm-coupe-tete > span { font-size: 0; }
 .sm-coupe.en-sequence .sm-coupe-tete > span::before { content: 'Glisser : tourner\A Molette : zoom'; white-space: pre; font-size: calc(12.5px * var(--t, 1)); line-height: 1.25; }
 .sm-coupe.en-sequence.vue-tete .sm-coupe-tete > span::before { content: 'Double-clic : voir dedans\A Glisser : tourner'; }
-@container coupe (max-width: 1100px) and (min-width: 861px) { .sm-coupe-tete strong { display: none; } .sm-coupe .sm-coupe-tete .sm-coupe-montrer .sm-btn { padding: 0 8px; font-size: 14px; } } /* (tablette : le titre passait sur trois lignes) */
+@container coupe (max-width: 1100px) and (min-width: 861px) { .sm-coupe.grande .sm-coupe-tete strong { display: none; } .sm-coupe.grande .sm-coupe-tete .sm-coupe-montrer .sm-btn { padding: 0 8px; font-size: 14px; } } /* (tablette : le titre passait sur trois lignes ; la petite fenêtre d'un grand écran, aussi large, garde les siens) */
 @media (pointer: coarse) {
   .sm-coupe.en-sequence .sm-coupe-tete > span::before { content: 'Un doigt : tourner\A Deux doigts : zoom'; }
   .sm-coupe.en-sequence.vue-tete .sm-coupe-tete > span::before { content: 'Deux touchers : voir dedans\A Un doigt : tourner'; }

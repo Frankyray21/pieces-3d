@@ -15,6 +15,8 @@
 .et-point[hidden], .et-trait[hidden], .et-nom[hidden], .et-fiche[hidden] { display: none; }
 
 .et-fiche { z-index: 2; pointer-events: auto; width: min(280px, calc(100vw - 16px)); padding: 12px 14px; border-radius: 12px; background: var(--verre); border: 1px solid var(--accent); color: var(--ink); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 6px 22px rgba(0,0,0,.5); }
+/* fiche ouverte : la bulle du foreur passe derrière (sa consigne est aussi dans la carte de l'étape) */
+.sm-sim:has(.et-calque:not([hidden]) .et-fiche:not([hidden])) .sm-parole { z-index: 1; }
 .et-fiche h3 { margin: 0 0 4px; font: 700 20px/1.05 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; color: #ffd2b0; outline: none; }
 .et-fiche .et-texte { margin: 0; font-size: 14px; line-height: 1.45; color: #c3ccd6; }
 .et-fiche .et-source { margin: 6px 0 0; font-size: 12px; line-height: 1.35; color: var(--muted); }
@@ -24,9 +26,33 @@
 
 @media (max-width: 720px) {
   .et-calque { --et-haut: 112px; --et-bas: 190px; }
+  .et-calque:has(.et-fiche:not([hidden])) { z-index: 4; } /* (la fiche devant la carte de l'étape, s'il n'y a pas la place entre les deux) */
   .et-nom { font-size: 12px; padding: 5px 9px; min-height: 26px; }
   .et-nom::after { inset: -9px -4px; }
   .et-btn { min-height: 44px; }
+}
+/* grand écran, projecteur en classe : 12 à 14 px ne se lisaient pas (etiquettes.js mesure les pastilles et la fiche, et lit
+   --et-haut et --et-bas : en px, sans calc) */
+@media (min-width: 1901px) {
+  .et-calque { --et-haut: 84px; --et-bas: 146px; }
+  .et-point { width: 12px; height: 12px; margin: -6px 0 0 -6px; }
+  .et-nom { padding: 7px 13px; min-height: 36px; font-size: 15.5px; }
+  .et-fiche { width: 336px; padding: 14px 17px; }
+  .et-fiche h3 { font-size: 24px; }
+  .et-fiche .et-texte, .et-btn { font-size: 17px; }
+  .et-fiche .et-source { font-size: 14.5px; }
+  .et-btn { min-height: 48px; padding: 0 17px; }
+}
+@media (min-width: 2200px) and (min-height: 1050px) {
+  .et-calque { --et-haut: 98px; --et-bas: 176px; }
+  .et-point { width: 14px; height: 14px; margin: -7px 0 0 -7px; }
+  .et-trait { height: 2px; margin-top: -1px; }
+  .et-nom { padding: 8px 15px; min-height: 42px; font-size: 18px; }
+  .et-fiche { width: 400px; padding: 17px 20px; }
+  .et-fiche h3 { font-size: 28px; }
+  .et-fiche .et-texte, .et-btn { font-size: 20px; }
+  .et-fiche .et-source { font-size: 17px; }
+  .et-btn { min-height: 56px; padding: 0 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .et-point, .et-trait, .et-nom, .et-fiche { transition: none; }
