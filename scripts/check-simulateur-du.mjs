@@ -122,6 +122,26 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
     const fin = SCENARIOS.find((x) => x.id === 'replier').desc;
     verifier(/En pente : contre la paroi \(p\. 177, étape 2\), jamais à plus de 15°.*5° de côté \(p\. 36\)/.test(fin.fr) && /On a slope: against the wall \(p\. 177, step 2\), never more than 15°.*5° sideways \(p\. 36\)/.test(fin.en), 'replier : stationner en pente (p. 36 et 177), FR et EN');
   }
+  // chiffres que le manuel ne donne pas (30, 10 et 5 cm, 1,5° et 1°, 4 s, 3 s) : étapes, fautes, gestes et bulles disent que ce
+  // sont des limites du simulateur ; l'aide « ? » des deux pages les liste. La page citée reste celle de la règle.
+  {
+    const SANS_PAGE = { fr: /(?:^|[^\d,])(?:(?:30|10|5|1) cm (?:près|du marquage)|au moins 10 cm|(?:± |de )1°|1,5°|plus de [34] s\b)/, en: /(?:within|more than|at least) (?:30|10|5|1) cm|(?:± |more than )1°|1\.5°|more than [34] s\b/ };
+    const DIT = { fr: /limites? du simulateur/, en: /simulator limits?/ }, vus = { fr: 0, en: 0 };
+    const chiffre = (ou, x) => { for (const l of ['fr', 'en']) if (SANS_PAGE[l].test(x[l])) { vus[l]++; verifier(DIT[l].test(x[l]), `${ou} (${l}) : chiffre sans page, pas dit « limite du simulateur » : ${x[l]}`); } };
+    for (const d of [...SCENARIOS, ...SCENARIOS_T]) {
+      d.etapes.forEach((x, i) => chiffre(`${d.id}, étape ${i + 1}`, x.t));
+      for (const f of d.fautes || []) { chiffre(`${d.id}, faute ${f.id}`, f.t); if (f.geste) chiffre(`${d.id}, faute ${f.id}, geste`, f.geste); }
+    }
+    // bulles : textes e('…', '…') de guide.js et de t/guides-t.js
+    for (const f of ['guide.js', 't/guides-t.js']) for (const m of fs.readFileSync(new URL(`src/simulateur-du/${f}`, R), 'utf8').matchAll(/\be\('((?:[^'\\]|\\.)*)', '((?:[^'\\]|\\.)*)'\)/g)) chiffre(f, { fr: m[1], en: m[2] });
+    verifier(vus.fr === vus.en && vus.fr >= 20, `chiffres sans page retrouvés dans les textes : ${vus.fr} en français, ${vus.en} en anglais`);
+    for (const [l, titre, mots] of [['fr', 'Limites du simulateur', ['4 s', '3 s', '30 cm', '1,5°', '1°']], ['en', 'Simulator limits', ['4 s', '3 s', '30 cm', '1.5°', '1°']]]) for (const t of [false, true]) {
+      I.changerLangue(l);
+      const x = Aide.lignesCommunes(t).find(([a]) => a === titre)?.[1] ?? '';
+      verifier([...mots, t ? '10 cm' : '5 cm'].every((m) => x.includes(m)) && /p\. 39, 44/.test(x) && /p\. 161/.test(x) && /p\. 171/.test(x), `aide « ? »${t ? ' de la DU311-T' : ''} (${l}) : ligne « ${titre} » : ${x}`);
+    }
+    I.changerLangue('fr');
+  }
   for (const p of PANNES) verifier(bilingue(p.cause) && bilingue(p.correctif) && p.faux.every(bilingue), `alarme ${p.n} : cause, fausses causes et correctif FR/EN`);
   // lavage (p. 27) : l'autocollant « Ne pas nettoyer au jet sous pression » est dit en prenant la buse et dans l'aide, FR/EN
   const lavage = fs.readFileSync(new URL('src/simulateur-du/lavage/textes.js', R), 'utf8');
@@ -161,7 +181,7 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
     verifier(titre === nomBouton?.[i] && texte.includes(titre) && new RegExp(`\\b${Feu.TENIR} s\\b.*\\b${Feu.RETARD} s\\b.*\\(p\\. 54\\)`).test(texte) && /p\. 121/.test(texte), `aide « ? » (${l}) : actionneur « ${nomBouton?.[i]} » : ${titre} : ${texte}`);
   }
   I.changerLangue('fr');
-  for (const f of ['main.js', 't/main-t.js']) verifier(/lignes\.splice\([^;]*\.\.\.lignesCommunes\(\)\)/.test(fs.readFileSync(new URL(`src/simulateur-du/${f}`, R), 'utf8')), `${f} : l'aide « ? » n'a pas les lignes communes (aide.js)`);
+  for (const [f, chenilles] of [['main.js', ''], ['t/main-t.js', 'true']]) verifier(fs.readFileSync(new URL(`src/simulateur-du/${f}`, R), 'utf8').includes(`...lignesCommunes(${chenilles}))`), `${f} : l'aide « ? » n'a pas les lignes communes (aide.js)`);
   for (const [k, M] of Object.entries(Feu.MESSAGES)) verifier(M === null || (bilingue(M[0]) && M[1]), `incendie : message « ${k} » en FR et en EN`);
   // panneau : rien avant l'arrêt d'urgence, même en feu ; ensuite une question ou un bouton par décision, dans les deux langues
   const c = { feu: Feu.nouveauFeu(), s: { estop: false, alarmes: [] }, signale: false }, vus = [];
