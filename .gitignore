@@ -6,3 +6,4 @@ scratch
 *.log
 __pycache__
 apk
+dist-artefacts-3d

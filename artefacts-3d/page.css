@@ -1,0 +1,39 @@
+:root { color-scheme: light; --stage-a: #a7b1bb; --stage-b: #626d78; --ink: #16202b; --pale: #f3f6f9; --rouge: #b5121b; --ligne: #3b4754; --doux: #b9c3cd; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; background: var(--stage-b); color: var(--pale); font: 16px/1.4 'IBM Plex Sans', system-ui, sans-serif; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+[hidden] { display: none !important; }
+#scene { position: relative; grid-area: 1 / 1; overflow: hidden; background: radial-gradient(120% 90% at 50% 20%, var(--stage-a), var(--stage-b)); }
+#scene canvas { display: block; touch-action: none; }
+.label-layer { position: absolute !important; inset: 0; pointer-events: none; display: none; }
+header { grid-area: 1 / 1; align-self: start; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 14px 16px; pointer-events: none; z-index: 2; color: var(--ink); }
+h1 { margin: 0; font: 700 clamp(30px, 5vw, 46px)/1 'Barlow Condensed', 'Arial Narrow', sans-serif; }
+header p { margin: 4px 0 0; font-size: 14px; }
+button, select, summary { font: inherit; font-size: 15px; min-height: 44px; border-radius: 6px; border: 1px solid var(--ligne); background: #222d39; color: var(--pale); padding: 0 14px; cursor: pointer; white-space: nowrap; }
+button:hover, summary:hover { background: #2d3a48; }
+button[aria-pressed=true] { background: var(--pale); color: var(--ink); border-color: var(--pale); }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+details { position: relative; pointer-events: auto; flex: none; }
+summary { display: flex; align-items: center; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+details nav { position: absolute; right: 0; top: 50px; width: min(290px, calc(100vw - 32px)); max-height: calc(100vh - 220px); overflow: auto; background: var(--ink); border-radius: 8px; padding: 6px; }
+nav a, nav span { display: block; padding: 11px 12px; color: var(--pale); text-decoration: none; border-radius: 5px; }
+nav a:hover { background: #2d3a48; }
+nav span { background: var(--rouge); }
+#fiche { grid-area: 1 / 1; align-self: end; justify-self: start; z-index: 2; margin: 12px 16px; max-width: min(430px, calc(100% - 32px)); background: var(--ink); border-radius: 8px; padding: 12px 14px; }
+#fiche small { display: block; color: var(--doux); font-size: 13px; }
+#fiche strong { display: block; font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
+#fiche div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+#attente { grid-area: 1 / 1; place-self: center; z-index: 3; margin: 16px; background: var(--ink); border-radius: 8px; padding: 14px 18px; text-align: center; }
+footer { grid-area: 2 / 1; background: var(--ink); padding: 10px 0 12px; }
+.rang { display: flex; gap: 8px; overflow-x: auto; padding: 0 16px; scrollbar-width: none; }
+.rang > * { flex: none; }
+#reglage { display: flex; align-items: center; gap: 12px; padding: 0 16px 10px; }
+#reglage label { flex: none; font-size: 15px; }
+#reglage input { flex: 1; max-width: 520px; height: 44px; accent-color: #ff6a55; }
+#ensembles { margin-top: 10px; }
+#ensembles button { min-height: 44px; background: none; }
+#ensembles button[aria-pressed=true] { background: var(--rouge); color: #fff; border-color: var(--rouge); }
+.vue-perdue { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; background: var(--stage-b); }
+@media (max-width: 600px) { header p { font-size: 13px; max-width: 60vw; } button, summary { padding: 0 12px; } }
+@media (max-height: 520px) { #ensembles { display: none; } h1 { font-size: 26px; } }
