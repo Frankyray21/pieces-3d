@@ -30,12 +30,14 @@ Repère : X vers la tête, Y vers le haut, Z vers le côté des portes ; origine
 
 Cotes du mât (assise, treuil, vérin) : repère du mât debout, y = 0 au pied.
 
-Supposé : couleurs (manuel en noir et blanc), y compris celles des boutons et voyants ; matières des plaquettes, profondeur
+Peinture : rouge Machines Roger, donné par le client (25 décembre 2026) ; teinte des Cubex du catalogue (0xb5141a).
+
+Supposé : autres couleurs (manuel en noir et blanc), y compris celles des boutons et voyants ; matières des plaquettes, profondeur
 des pièces vues d'un seul côté, moteur diesel et moteur électrique (formes générales), nombre de dents non écrit, place du
 support d'écran 42 et du collier 18, timon FA006 (sans page de pièces), place du pied d'écran au sol (rapproché du mât, côté
 portes). Porte-étiquettes et plaques signalétiques des coffrets : laissés sans texte, le manuel n'en donne aucun.
 
-Saleté (vue d'ensemble seulement) : `patine.js` règle la patine commune (`../_patine/`) : jaune à lustre égal, poussière grise sur
+Saleté (vue d'ensemble seulement) : `patine.js` règle la patine commune (`../_patine/`) : rouge à lustre égal, poussière grise sur
 les dessus et dans les plis, bas voilé de boue, entailles des bandages bourrées ; aucun dépôt placé à la main, une pièce se
 déplace donc sans rien régler. Bandes de glissement avant du mât (40 po de course) : acier poli, gras aux bords. Plaquettes 13, 15 et 16 :
 téflon (écrit dans la liste, page 16), taché de graisse ; trois vis fraisées par butée 13 (trois trous dessinés page 16).

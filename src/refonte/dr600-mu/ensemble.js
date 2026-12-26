@@ -1,5 +1,5 @@
 // Page 2 : la foreuse en position de transport, superposée à la couverture (page 1). Assemblages posés dans le repère de la machine.
-import { S, PI, JAUNE, NOIR, fus, arrondi, rect, tole, boite, boulons, axeY, bague, pose, poignee } from './outils.js';
+import { S, PI, ROUGE, NOIR, fus, arrondi, rect, tole, boite, boulons, axeY, bague, pose, poignee } from './outils.js';
 import { brasEcran } from './caisse.js';
 import { patinerDR600 } from './patine.js';
 import { faisceau } from './boyaux.js';

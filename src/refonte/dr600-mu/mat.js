@@ -1,12 +1,12 @@
 // Pages 16 et 17 : mât de forage et kit de poulies. Mât debout : pied à y = 0, tête de rotation vers +Z, treuil vers -Z.
-import { JAUNE_MAT, teinte, S, THREE, PI, JAUNE, NOIR, TEFLON, GLISSIERE, fus, copie, miroir, pose, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, boulon, boulons, axeY, roulement, lettres } from './outils.js';
+import { ROUGE_MAT, teinte, S, THREE, PI, ROUGE, NOIR, TEFLON, GLISSIERE, fus, copie, miroir, pose, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, boulon, boulons, axeY, roulement, lettres } from './outils.js';
 
 export const YTETE = 0.91, ZTROU = 0.45, HM = 2.545, YTR = 1.03, ZTR = -0.401;
 
 // ------------------------------------------------ P017 : longueur le long de Z, semelle à y = 0
 export function P017(api) {
   const avant = teinte(null);
-  const { part } = api, J = JAUNE, U = 'steel';
+  const { part } = api, J = ROUGE, U = 'steel';
   const p = (r, o, d, k = 0) => part(r, fus(o), d, { noLabel: k > 0 });
   const ZG = 0.4, YG = 0.085, ZL = -0.3, YL = 0.075, XF = 0.058, o = [];
   const prof = arrondi([[0.475, 0.03, 0.05], [0.47, 0.17, 0.05], [0.28, 0.185, 0.2], [0.02, 0.195, 0.4], [-0.2, 0.165, 0.2], [-0.375, 0.115, 0.05], [-0.385, 0.01, 0.075], [-0.26, 0.005, 0.05], [-0.17, 0.045, 0.05], [0.2, 0.03, 0.05], [0.33, 0.0, 0.08], [0.44, 0.005, 0.05]], 0, 8);
@@ -47,8 +47,8 @@ export function P017(api) {
 // ------------------------------------------------ P016
 const XM = 0.185; // demi-largeur du mât
 export function P016(api, { ensemble = false } = {}) {
-  teinte(JAUNE_MAT);
-  const { part, sub } = api, J = JAUNE, U = 'steel';
+  teinte(ROUGE_MAT);
+  const { part, sub } = api, J = ROUGE, U = 'steel';
   const p = (r, o, d, k = 0) => part(r, fus(o), d, { noLabel: k > 0 });
   const YA = 0.6, YB = 1.19; // course occupée par la table de forage
   // 1 mât

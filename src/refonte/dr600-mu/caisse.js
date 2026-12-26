@@ -1,5 +1,5 @@
 // Pages 3 et 4 : compartiment moteur PA076 et pompe à eau KF40 (repère de la machine : -X arrière, +Z côté des portes).
-import { JAUNE_CAISSE, teinte, pastilles, S, THREE, PI, V, JAUNE, NOIR, COFFRET, MOTEUR, NERVURE, FIL, fus, pose, miroir, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC,
+import { ROUGE_CAISSE, teinte, pastilles, S, THREE, PI, V, ROUGE, NOIR, COFFRET, MOTEUR, NERVURE, FIL, fus, pose, miroir, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC,
   boulon, boulons, axeY, cannele, embouti, grillage, piano, poignee, copie, ovale, chaine, visCreuse } from './outils.js';
 
 // Contour du flanc, relevé sur la couverture (voir RELEVE.md)
@@ -187,7 +187,7 @@ const selecteur = (y, z, a = 0.6) => S.group(etiquette(y, z), axeY([collerette()
 
 /** Bras pivotant de l'écran, dessiné sur la couverture (page 1), sans repère dans la liste. */
 export function brasEcran() {
-  const z = L2 + 0.052, M = JAUNE, o = [];
+  const z = L2 + 0.052, M = ROUGE, o = [];
   o.push(tole('z', arrondi([[-0.42, 1.455], [-0.385, 1.455], [-0.385, 1.62], [-0.56, 1.7, 0.05], [-0.6, 1.78, 0.05], [-0.585, 1.99, 0.09], [-0.5, 2.03, 0.05], [-0.385, 2.04], [-0.385, 2.1], [-1.36, 2.1], [-1.36, 1.955]], 0), z, 0.008, M, [arrondi([[-1.06, 1.975], [-0.98, 1.955], [-0.86, 1.88], [-0.76, 1.87], [-0.72, 1.93], [-0.74, 2.0], [-0.8, 2.03], [-1.05, 2.02]], 0.03, 5)]));
   o.push(boite(-1.6, 0.03, 2.1, 2.14, z - 0.02, z + 0.02, M, 0.003), boite(-1.55, -1.2, 2.094, 2.146, z - 0.026, z + 0.026, M, 0.003), boite(-1.615, -1.6, 2.104, 2.136, z - 0.016, z + 0.016, 'black'));
   o.push(S.at(S.box(1.08, 0.006, 0.03, M), [-0.89, 1.708, z], [0, 0, -0.473]));
@@ -203,8 +203,8 @@ export function brasEcran() {
 let _e = null; const ECR = () => (_e ||= new THREE.MeshPhysicalMaterial({ name: 'verreEcran', color: 0x0b1218, roughness: 0.12, metalness: 0, clearcoat: 1 }));
 
 export function P003(api) {
-  teinte(JAUNE_CAISSE);
-  const { part, sub } = api, J = JAUNE;
+  teinte(ROUGE_CAISSE);
+  const { part, sub } = api, J = ROUGE;
   // ------------------------------------------------ 1 caisse
   const c = [];
   // Flancs : grande baie octogonale derrière les portes, perçages.

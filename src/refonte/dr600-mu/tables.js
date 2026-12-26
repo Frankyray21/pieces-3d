@@ -1,5 +1,5 @@
 // Pages 14, 15 et 26 : table coulissante, table inférieure, système de tilt, dans le repère de la machine.
-import { JAUNE_TABLES, teinte, S, THREE, PI, V, JAUNE, NOIR, UHMW, fus, pose, miroir, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, boulons, axeY, copie, visCreuse } from './outils.js';
+import { ROUGE_TABLES, teinte, S, THREE, PI, V, ROUGE, NOIR, UHMW, fus, pose, miroir, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, boulons, axeY, copie, visCreuse } from './outils.js';
 
 export const XT = 1.397, XP = 2.25, YPIV = 0.985, XPIV = 2.4, ZLUG = 0.53;
 const PAIR = 0.2775; // axe de chaque paire de rails (± Z)
@@ -13,8 +13,8 @@ function bras(L) {
   return fus(o);
 }
 export function P015(api, { ensemble = false } = {}) {
-  teinte(JAUNE_TABLES);
-  const { part } = api, N = JAUNE, o = [];
+  teinte(ROUGE_TABLES);
+  const { part } = api, N = ROUGE, o = [];
   const c = arrondi([[X0, -0.4], [X0 + 0.11, -0.5], [X1 - 0.11, -0.5], [X1, -0.4], [X1, 0.4], [X1 - 0.11, 0.5], [X0 + 0.11, 0.5], [X0, 0.4]], 0.02, 3);
   o.push(tole('y', c, (YP0 + YP) / 2, YP - YP0, N, [arrondi([[XT - 0.13, -0.09], [XT + 0.13, -0.09], [XT + 0.13, 0.09], [XT - 0.13, 0.09]], 0.05, 6), ...trousC(20, 0.148 + 0.02, 0.0085, 0.15, XT, 0)]));
   o.push(S.boltSet(rosace(20, 0.168, ([x, z]) => [XT + x, YP, z], 0.15).filter(([, , z]) => Math.abs(z) < 0.15), 0.014, 0.01, 'blackOxide', { head: 'socket' }));
@@ -47,8 +47,8 @@ export function P015(api, { ensemble = false } = {}) {
 
 // ------------------------------------------------ P014 table coulissante GA013
 export function P014(api) {
-  teinte(JAUNE_TABLES);
-  const { part } = api, N = JAUNE, YB = 1.012, YH = 1.042, xa = 1.13, xb = 2.29;
+  teinte(ROUGE_TABLES);
+  const { part } = api, N = ROUGE, YB = 1.012, YH = 1.042, xa = 1.13, xb = 2.29;
   const o = [];
   const tr = []; for (const z of [-0.43, -0.4, -0.37, -0.2, -0.17, 0.17, 0.2, 0.37, 0.4, 0.43]) for (let i = 0; i < 7; i++) tr.push([1.22 + i * 0.1, z, 0.0065]);
   for (const z of [-0.3, -0.1, 0.02, 0.3]) for (let i = 0; i < 4; i++) tr.push([1.95 + i * 0.075, z, 0.0055]);
@@ -102,8 +102,8 @@ function verin(L, conduite) {
   return fus(o);
 }
 export function P026(api) {
-  teinte(JAUNE_TABLES);
-  const { part } = api, N = JAUNE, o = [];
+  teinte(ROUGE_TABLES);
+  const { part } = api, N = ROUGE, o = [];
   const Y0 = 1.158, Y1 = 1.198;
   // Plaque octogonale : bras vers les flasques, trou central, couronne de fixation
   const q = (s) => [[2.42, 0.3 * s, 0.05], [2.4, 0.43 * s, 0.12], [2.47, 0.515 * s], [2.2, 0.515 * s], [2.19, 0.42 * s, 0.08], [2.09, 0.34 * s, 0.05]];
