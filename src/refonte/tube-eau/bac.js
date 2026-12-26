@@ -9,8 +9,9 @@ import { T, RI, L, D, PIED, HAUT, REBORD, TRAV, AJOUR, BARRE, MANCHON, BRIDE, FL
 export const NOIR = withFinish(mat('black').clone(), 'paintDark', { fine: 0.02, wave: 0.012, cs: 1.1, rough: 0.28, tint: 0.12, env: 2 });
 NOIR.name = 'tube-eau-noir'; NOIR.color.set(0x2f3135); NOIR.roughness = 0.46; NOIR.clearcoat = 1; NOIR.clearcoatRoughness = 0.2; NOIR.userData.patine = { vernis: 0.2, usure: 0.3, grain: 0.03 };
 /** Grandes tôles du bac : rares coulures sous le rebord, poussière au pied. */
-export const NOIR_BAC = withFinish(NOIR.clone(), 'paintDark', { fine: 0.014, wave: 0.002, cs: 0.8, rough: 0.04, tint: 0.02, env: 2.4, craie: 0, tache: 0.3 });
-NOIR_BAC.name = 'tube-eau-noir-tole'; NOIR_BAC.userData.patine = { vernis: 0.17, usure: 0.3, grain: 0.03, tole: 33.9375 * 0.0254 };
+export const NOIR_BAC = withFinish(NOIR.clone(), 'paintDark', { fine: 0.003, wave: 0, cs: 0.8, rough: 0.02, tint: 0.02, env: 1.9, craie: 0, tache: 0.3 });
+// Sans grain : il décalait le reflet par plaques, dont le bord s'effilochait comme une fumée sur le noir.
+NOIR_BAC.name = 'tube-eau-noir-tole'; NOIR_BAC.userData.patine = { vernis: 0.27, usure: 0.3, tole: 33.9375 * 0.0254 };
 
 const RE = RI + T; // rayon extérieur
 /** Contour d'une tôle pliée : ligne de sa face, épaisseur vers la gauche (g = 1) ou la droite (−1) du parcours. */

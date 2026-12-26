@@ -135,7 +135,7 @@ function matiere(base, vol, rot) {
       .replace('#include <normal_fragment_begin>', CORPS)
       .replace('#include <lights_fragment_begin>', `#ifdef USE_CLEARCOAT
   material.clearcoat *= paCC; clearcoatNormal = normalize( clearcoatNormal - faceDirection * paG * 0.35 );
-  if ( uPatV > 0.0 ) material.clearcoatRoughness = clamp( uPatV * ( 0.9 + 0.3 * texture2D( uSurfTex, vPat.xy * uPatT.xy * 3.1 + vPat.z * uPatT.z * 2.3 ).b ), 0.03, 1.0 );
+  if ( uPatV > 0.0 ) material.clearcoatRoughness = clamp( uPatV * ( uPatR.w > 0.0 ? 1.05 : 0.9 + 0.3 * texture2D( uSurfTex, vPat.xy * uPatT.xy * 3.1 + vPat.z * uPatT.z * 2.3 ).b ), 0.03, 1.0 );   // grande tôle : lustre égal
 #endif
 #include <lights_fragment_begin>`);
   };

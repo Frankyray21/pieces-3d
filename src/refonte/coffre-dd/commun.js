@@ -17,9 +17,9 @@ export const L = Math.hypot(D / 2 - ZT, H - YK); // 38 5/8 po le long de la pent
 export const ZB = -D / 2 + T; // face intérieure du derrière
 
 // Rouge des photos (surexposées ; relevé à l'ombre du devant et du côté) : brique un peu terni, peinture d'atelier peu lustrée.
-const LAQUE = { roughness: 0.46, clearcoat: 0.45, clearcoatRoughness: 0.3 };
+const LAQUE = { roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.52 };
 const ROUGE_PHOTO = 0x9e2623;
-export const ROUGE = peindre(matiere('red', { color: ROUGE_PHOTO, ...LAQUE }, 'paint', { fine: 0.004, wave: 0.002, rough: 0.06, tint: 0.015, craie: 0, large: 0 }), { voile: 0.013, grain: 1, bas: 0.75 });
+export const ROUGE = peindre(matiere('red', { color: ROUGE_PHOTO, ...LAQUE }, 'paint', { fine: 0.004, wave: 0.002, rough: 0.06, tint: 0.015, craie: 0, large: 0 }), { voile: 0.008, grain: 1, bas: 0.75 });
 // Cordons : même peinture, un peu plus chargée et plus sombre dans les écailles, pour qu'ils se lisent.
 export const SOUDURE = peindre(matiere('red', { color: 0x8a201d, ...LAQUE, roughness: 0.4 }, 'paint', { fine: 0.01, wave: 0.003, rough: 0.1, tint: 0.04, craie: 0, large: 0 }), { voile: 0, grain: 0.6, bas: 0.8, arete: 0 });
 export const JOUR = matiere('jour', { color: 0x2a1210, roughness: 0.9 }, 'paint', { fine: 0.004, tint: 0.02, craie: 0, large: 0 }); // fente dans l'ombre
