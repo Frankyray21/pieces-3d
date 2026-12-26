@@ -233,11 +233,12 @@ export default {
         location.replace(ctx.hashFor(vue));
       });
     }
-    ctx.on('assembly', ({ is3d, id }) => {
+    ctx.on('assembly', ({ is3d, id, lecture }) => {
       if (seulApres) {
         const attendu = seulApres;
         seulApres = null;
-        if (is3d && id === attendu) { vueSeule = id; setTimeout(entre, 0); return; }
+        // Réseau lent : la 3D arrive alors que la personne lit déjà la liste ; la liste reste à l'écran.
+        if (is3d && id === attendu && !lecture) { vueSeule = id; setTimeout(entre, 0); return; }
       }
       if (seul && (!is3d || id !== (vueSeule || VUES[ctx.equipment?.id] || ctx.equipment?.root))) sort();
     });

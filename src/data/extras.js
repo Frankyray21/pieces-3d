@@ -31,7 +31,7 @@ const INLINE = (() => {
  * est signalé dans la console : la fonction qui en dépend n'apparaît pas ; il est redemandé à la prochaine ouverture
  * de l'équipement (réseau revenu).
  */
-export async function loadExtras(id, names = []) {
+export async function loadExtras(id, names = [], cache = 'default') {
   await Promise.all(names.map(async (name) => {
     // « stm-1500/bulles » : fichier du modèle de base, rangé sous « <unité>/bulles ».
     const source = name.includes('/') ? name : `${id}/${name}`;
@@ -39,7 +39,7 @@ export async function loadExtras(id, names = []) {
     if (BY.has(key)) return;
     if (source in INLINE) { BY.set(key, INLINE[source]); return; }
     try {
-      const res = await fetch(`equipment/${source}.json`);
+      const res = await fetch(`equipment/${source}.json`, { cache });
       if (!res.ok) throw new Error(String(res.status));
       BY.set(key, await res.json());
     } catch (err) {

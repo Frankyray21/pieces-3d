@@ -10,8 +10,8 @@ export async function loadIndex() {
   return (await res.json()).equipment;
 }
 
-export async function loadEquipment(id) {
-  const res = await fetch(`${BASE}${id}/data.json`, { cache: 'no-cache' });
+export async function loadEquipment(id, cache = 'no-cache') {
+  const res = await fetch(`${BASE}${id}/data.json`, { cache });
   if (!res.ok) throw new Error(`Données de l'équipement « ${id} » introuvables (${res.status})`);
   return normalize(await res.json());
 }
