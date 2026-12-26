@@ -189,7 +189,7 @@ function fiche({ def, ctx, partie }, g) {
  */
 function suivre(B, { max = 1500, incident = null, reaction = 0 } = {}) {
   const { eris, s, guide, partie, pilote, ctx, train, rig } = B;
-  let cle = '', tG = 0, rien = 0, etape = -1, tE = 0, fait = !incident, dernier = null;
+  let cle = '', tG = 0, rien = 0, etape = -1, tE = 0, fait = !incident, encours = false, dernier = null;
   const demo = reaction === 'demo';
   if (demo) reaction = 0;
   const stick = (side, x, y, lent) => {
@@ -199,7 +199,7 @@ function suivre(B, { max = 1500, incident = null, reaction = 0 } = {}) {
   s.ampli = { L: { x: 1, y: 1 }, R: { x: 1, y: 1 } };
   for (let t = 0; t < max && !partie.fini; t += DT) {
     let main = false;
-    if (!fait) { const r = incident(B, { stick }); if (r === true) fait = true; else if (r === 'main') main = true; }
+    if (!fait) { const r = incident(B, { stick }); if (r === true) fait = true; else if (r === 'main') main = encours = true; }
     const vu = guide.evaluer(), g = main ? null : vu; // la bulle suit aussi la fausse manœuvre
     if (partie.etape === 0 && vu?.avant && vu.avant === B.def.avis) B.averti = true; // avertissement du manuel, première étape
     if (partie.etape !== etape) { etape = partie.etape; tE = 0; if (VERBEUX) console.log(`    étape ${etape + 1} (${t.toFixed(0)} s) ${B.def.etapes[etape]?.t.fr.slice(0, 80)}`); }
@@ -248,7 +248,8 @@ function suivre(B, { max = 1500, incident = null, reaction = 0 } = {}) {
     if (bouge || rig.dirty) rig.apply();
   }
   if (!partie.fini) return `étape ${partie.etape + 1} : temps dépassé`;
-  if (!fait) return 'fausse manœuvre jamais faite (le cas ne contrôle rien)';
+  // (faute critique : elle clôt la partie pendant la fausse manœuvre, manette encore poussée)
+  if (!fait && !(encours && partie.arretCritique)) return 'fausse manœuvre jamais faite (le cas ne contrôle rien)';
   return partie.reussi || partie.fautes.some((f) => f.id) ? 'fini' : `fini, note ${partie.note}`;
 }
 
