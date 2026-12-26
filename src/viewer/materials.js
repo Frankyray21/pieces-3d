@@ -348,10 +348,10 @@ vec3 sOnde = vec3( 0.0 );
   sTerni = uPhoto * clamp( 0.45 + 1.9 * sBlot / max( uSurfTache, 0.2 ) + 0.7 * pL, 0.0, 1.0 );
   float pGris = dot( diffuseColor.rgb, vec3( 0.3, 0.5, 0.2 ) );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.115, 0.104, 0.092 ) + 0.55 * pGris, 0.02 * sTerni * sTerni );
-  // Tôle un peu ondulée : une seule vague longue et douce (30 à 60 cm), lue floue. Le bord d'une rampe y serpente, comme
-  // dans une vraie tôle peinte ; un relief à plusieurs échelles le déchirait en nuages.
-  vec2 oQ = textureLod( uSurfTex, sP.xz * vec2( 0.38, 0.31 ) + sP.y * vec2( 0.23, 0.52 ) + 0.11, 2.5 ).rg * 2.0 - 1.0;
-  sOnde = vec3( oQ.x * 0.84, oQ.x * 0.52 + oQ.y * 1.16, oQ.y * 0.68 ) * 0.045 * uPhoto;
+  // Tôle un peu ondulée : deux houles longues et lisses (65 et 90 cm), très faibles. Le reflet d'une rampe reste un trait
+  // continu qui serpente à peine ; plus forte ou plus courte, la vague le cassait en plaques blanches, comme de la buée.
+  float oA = dot( sP, vec3( 5.1, 2.3, 4.2 ) ), oB = dot( sP, vec3( -3.7, 6.9, 5.3 ) );
+  sOnde = ( vec3( 0.73, 0.33, 0.6 ) * cos( oA + 1.2 * sin( 0.6 * oB ) ) + vec3( -0.28, 0.52, 0.4 ) * cos( oB + 1.7 ) ) * 0.014 * uPhoto;
   sOnde = vSurfM * ( sN * dot( sOnde, sN ) - sOnde );
 #endif
 }
@@ -562,18 +562,19 @@ normal = normalize( normal + faceDirection * sDelta );`)
 #endif` : ''}`)
     .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
 #ifdef USE_CLEARCOAT
-  material.clearcoatRoughness = clamp( material.clearcoatRoughness * ( 1.0 + uSurfAmp.z * 2.5 * sBlot ), 0.02, 1.0 );${P ? `
+  // (fiche pièce : lustre presque égal ; un vernis plus ou moins flou par plaques effilochait le bord des reflets comme une fumée)
+  material.clearcoatRoughness = clamp( material.clearcoatRoughness * ( 1.0 + uSurfAmp.z * 2.5 * ( 1.0 - 0.8 * uPhoto ) * sBlot ), 0.02, 1.0 );${P ? `
   // Un seul film brillant : le vernis. Un second reflet, large, sur la base colorée posait un voile saumon sur toute tôle
   // tournée vers la clé ; il n'en reste un peu que là où le vernis est parti (peinture mate, farineuse).
   float pFilm = 1.0 - uPhoto * mix( 0.62, 0.9, smoothstep( 0.05, 0.4, material.clearcoat ) );
   material.specularColor *= pFilm;
   material.specularF90 *= pFilm;
-  material.clearcoat = mix( material.clearcoat, min( 1.0, 1.5 * material.clearcoat ) * ( 1.0 - 0.25 * sTerni ), uPhoto );
+  material.clearcoat = mix( material.clearcoat, min( 1.0, 1.5 * material.clearcoat ) * ( 1.0 - 0.12 * sTerni ), uPhoto );
   { // vernis net : les rampes s'y lisent, brouillées par plages et sur les dessus (poussière) ; la courbure d'une arête ou d'une
     // tête de vis (geometryRoughness) y reste comptée en entier, sinon son éclat scintille en points blancs
     float pHaut = max( inverseTransformDirection( normal, viewMatrix ).y, 0.0 );
     float pNet = max( material.clearcoatRoughness - geometryRoughness, 0.03 );
-    material.clearcoatRoughness = mix( material.clearcoatRoughness, min( pNet * ( 0.42 + 0.35 * sTerni + 0.5 * pHaut * pHaut ) + 1.6 * geometryRoughness, 1.0 ), uPhoto );
+    material.clearcoatRoughness = mix( material.clearcoatRoughness, min( pNet * ( 0.42 + 0.14 * sTerni + 0.5 * pHaut * pHaut ) + 1.6 * geometryRoughness, 1.0 ), uPhoto );
   }
   material.clearcoatF90 = mix( 1.0, 0.55, uPhoto );   // vernis industriel : en vue rasante, un dessus rouge reste rouge au lieu de virer au saumon` : ''}${R ? '\n  material.clearcoat *= 1.0 - sRust;' : ''}${W ? '\n  material.clearcoat *= 1.0 - sWear;' : ''}${U ? USURE_CC : ''}
 #endif`);

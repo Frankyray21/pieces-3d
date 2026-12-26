@@ -63,6 +63,19 @@ plus serrée : 8,5 rayons (rotation A, sous son raccord). Tracé supposé, comme
 - « Zigzag » des panneaux de bout : c'est l'éclair découpé des repères 2 et 9 (p. 8), complet ; un fond noir mat derrière lui
   figure le dedans sombre du groupe. Les trois trous hauts de la plaque des passe-cloisons sont libres au dessin (p. 7).
 
+## Ronde 3 (26 décembre 2026), petits défauts vus de près
+
+- Cordons de soudure : plus clairs et plus brillants que la tôle (sombres et mats, ils se confondaient avec le joint). Ajoutés là où
+  deux tôles se touchaient sans rien : plaques de bout du mât, bossage de l'axe du vérin d'avance, caisson de la poulie, pivot à
+  fourche, nervures de la plaque d'ancrage. Le manuel dessine les tôles assemblées sans coter les soudures : place et grosseur
+  (6 à 9 mm) **supposées**.
+- Plaque des passe-cloisons : peinte avec les panneaux du groupe, et vissée. Les deux trous de vis du bas sont au dessin (p. 7) ; les
+  deux du haut sont **supposés**. Les trois passages libres restent ouverts sur la feuille P007, comme au dessin ; un bouchon six pans
+  les ferme dans la place de travail (**supposé**).
+- Boyaux de la place de travail : trois âges de caoutchouc mieux séparés, noir brillant, anthracite, gris terreux (**supposé**).
+  Leurs tracés n'ont pas changé.
+- L'unité 2912 reprend ces pièces : elle reçoit aussi les cordons et les vis, peints ou zingués comme elle, mais pas les bouchons.
+
 ## Finitions (`matieres.js`)
 
 - Le manuel ne donne aucune couleur ni aucun fini de peinture (dessins au trait) : le rouge vient du client. Mât, assise, traîneau,

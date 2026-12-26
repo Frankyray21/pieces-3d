@@ -21,6 +21,16 @@ données publiées reprises dans la fiche. Aucun plan.
 ### Tour 2
 - Petite tige raccourcie, épaissie et penchée de 9° vers la biellette (sur la photo elle finit juste après la sortie ; à l'image, son
   écart avec l'axe du corps n'est que d'un ou deux degrés, l'inclinaison est donc estimée).
-- Biellette en étrier : dos rabattu entre les deux flasques. Gorges du corps presque effacées, bouchon arrière à bague large, épaulement
+- Gorges du corps presque effacées, bouchon arrière à bague large, épaulement
   puis cône, comme sur la photo. Collet propre, levier zingué clair et lisse, bleu ardoise brillant sans éclats.
 - Lignes sous « CAUTION » : illisibles sur la photo, montrées comme un estampage usé presque effacé.
+
+### Tour 3
+- Dos rabattu de la biellette retiré : posé en deux moitiés, il se lisait comme une plaquette flottante, et la liste ne donne que deux
+  flasques et leurs axes. La photo montre bien une bande sombre au bord droit de la biellette, qu'on ne sait pas interpréter à cette
+  résolution : à vérifier sur un pistolet réel.
+- « LINCOLN » et « CAUTION » frappés fins (0,15 et 0,08 mm de relief, traits minces, sans cerne) ; lignes du dessous plus effacées.
+- Bleu ardoise à peine violet, mesuré sur la photo hors des reflets (environ 63, 77, 116). Levier, flasques, rallonge zingués brillants ;
+  tête et collet en fonte plus terne.
+- Supposés, pour un pistolet presque neuf qui a servi : bourrelet de graisse au piston et au coupleur, film gras derrière le collet, traces
+  de doigts et voile de poussière sur le dessus du corps.

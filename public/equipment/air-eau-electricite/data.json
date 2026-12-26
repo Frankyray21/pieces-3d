@@ -19,7 +19,7 @@
   ],
   [
    "Rendu",
-   "Neuf un peu sale : boyaux ternis par la boue, console rouge foncé à coulures noires et film d'huile brun sur le bord du boîtier, inscriptions sur les boyaux et le câble, étiquettes DANGER salies. En décor, hors liste : paroi de béton projeté, treillis soudé et plaques d'ancrage, comme sur les photos ; ce décor s'efface quand on regarde de derrière"
+   "Neuf un peu sale : boyaux ternis par la boue, console rouge foncé à coulures noires et film d'huile brun sur le bord du boîtier, inscriptions sur les boyaux et le câble, étiquettes DANGER salies. En décor, hors liste : paroi de roc sauté, treillis soudé et plaques d'ancrage, sol de boue, comme sur les photos"
   ],
   [
    "Boyau d'air basse pression",
@@ -35,7 +35,7 @@
   ],
   [
    "Boyau d'eau",
-   "1 po (ID 25 mm), Ø ext. 38 mm (1,50 po), caoutchouc noir à bande bleue (couleur supposée) ; deux tronçons"
+   "1 po (ID 25 mm), Ø ext. 38 mm (1,50 po), caoutchouc bleu (photo P01) ; deux tronçons"
   ],
   [
    "Raccords",
@@ -95,7 +95,7 @@
     "P02",
     "P03"
    ],
-   "note": "Les quatre lots posés ensemble : l'électricité contre le mur, les boyaux d'air et d'eau au sol devant, le balisage plus loin. Chaque lot ouvre sa page.",
+   "note": "Les quatre lots posés ensemble : l'électricité contre le mur, les boyaux d'air et d'eau pendus à deux crochets puis couchés au pied du mur (place des crochets supposée), le balisage plus loin. Chaque lot ouvre sa page.",
    "parts": [
     [
      "1",
@@ -235,9 +235,9 @@
      "1",
      "",
      2,
-     "BOYAU D'EAU 1 po, caoutchouc noir à bande bleue",
+     "BOYAU D'EAU 1 po, caoutchouc bleu",
      {
-      "note": "Couleur supposée."
+      "note": "Couleur relevée sur la photo P01."
      }
     ],
     [

@@ -1,8 +1,8 @@
 // Électricité 600 V (P03), d'après la photo de la console : armoire rouge à façade ouverte, boîtier inox à porte vitrée
 // (CB1, contacteur 100-D140), coude et conduit gris, deux câbles armés, transformateur. Mur dans le plan z = 0.
-import { S, THREE, V, M, Y, grp, poser, boite, cyl, tour, souple, feuillard, etiquette, ecrire, salir, calque, coulure, projections, presseEtoupe, visFendue } from './outils.js';
-import { paroi, plaque } from './paroi.js';
-import { corde } from '../_commun/raccords.js';
+import { S, THREE, V, M, Y, grp, poser, boite, cyl, tour, souple, feuillard, etiquette, ecrire, salir, calque, coulure, projections, presseEtoupe, visFendue, vivre } from './outils.js';
+import { paroi, plaque, sol } from './paroi.js';
+import { CROCHETS } from './pose.js';
 
 /** Console : hors tout, tablette de fond, centre en X. */
 const C = { x: -2.2, L: 1.3, H: 1.75, P: 0.65, fond: 0.28, sol: 0.11 };
@@ -51,8 +51,6 @@ function armoire() {
   g.add(boite(0.36, 0.034, 0.005, 'galva', [T.x, 1.008, ZB + 0.0025]));
   g.add(S.boltSet([[T.x - 0.15, 1.008, ZB + 0.005], [T.x + 0.15, 1.008, ZB + 0.005]], 0.01, 0.01, M('boulon'), { axis: 'z' }));
   g.add(boite(lr, 0.03, 0.02, 'rouge', [xr, 0.6, ZB + 0.01], 0.002));
-  // Deux pattes soudées au dos, boulonnées dans la paroi (supposées).
-  for (const s of [1, -1]) g.add(boite(0.06, 0.13, 0.006, 'rouge', [s * 0.42, H + 0.035, 0.0065], 0.0015), S.bolt(0.0125, 0.016, M('boulonNoir'), { axis: 'z', washer: true, pos: [s * 0.42, H + 0.065, 0.0095] }), cordon([[s * 0.42 - 0.029, H + 0.002, 0.011], [s * 0.42 + 0.029, H + 0.002, 0.011]]));
   salete(g);
   // Passe-toit du câble 600 V.
   g.add(presseEtoupe([XC, H, ZC], [0, 1, 0], RC, 'acierZinc'));
@@ -370,12 +368,22 @@ function crochetPlastique(x) {
   return { g, y: Y_CP, z };
 }
 
-/** Appuis, en repère de P03 : le béton y affleure le plan des fixations. */
-const APPUIS = [...X_CR.map((x) => [x, Y_CR + 0.115, 0.16]), [G.x, G.y + G.H / 2, 0.3], [AU.x, AU.y, 0.18], ...X_CP.map((x) => [x, Y_CP, 0.1]), [C.x - 0.42, C.H + 0.06, 0.12], [C.x + 0.42, C.H + 0.06, 0.12]];
-const DECOR = { x: [-3.15, 3.5], H: 2.5, appuis: APPUIS, plaques: [[-0.35, 1.72, 0.3], [1.25, 1.62, -0.2], [2.45, 1.3, 0.5], [1.15, 0.72, 0.1], [-0.5, 0.62, -0.35], [2.35, 0.42, 0.2], [2.95, 2.12, -0.1]] };
+/** Appuis, en repère de P03 : le roc et son treillis y affleurent le plan des fixations. */
+const APPUIS = [...X_CR.map((x) => [x, Y_CR + 0.115, 0.14]), [G.x, G.y + G.H / 2, 0.32], [AU.x, AU.y, 0.16], ...X_CP.map((x) => [x, Y_CP, 0.08]), ...CROCHETS.map((c) => [c.x, c.fil - 0.06, 0.09])];
+/** Paroi à droite de la console : crête haute au droit du câble, plus basse au-delà ; le coffret gris est en plein mur. */
+const adouci = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const DECOR = {
+  x: [-1.42, 3.9], haut: (x) => 2.4 + 0.05 * Math.sin(x * 2.3 + 1) - 0.52 * adouci(2.45, 3.6, x), appuis: APPUIS,
+  nappes: [[-1.29, 2.5, 2.3], [2.29, 3.76, 1.78]],
+  plaques: [[-0.42, 1.74, -0.35], [1.24, 1.74, -0.2], [2.4, 1.66, 0.5], [1.02, 0.78, 0.12], [-0.62, 0.72, -0.3], [2.4, 0.42, 0.2], [2.86, 1.93, -0.1], [3.52, 1.42, 0.35], [3.5, 0.6, -0.15], [0.1, 0.36, 0.45]],
+};
+/** Emprise du sol commun, et câble d'alimentation : du coffret au pied de la paroi, puis vers la machine, sous les déblais. */
+export const SOL_X = [-3.45, 4.12], PIED_CONSOLE = [C.x, 0.02 + C.P / 2, C.L / 2, C.P / 2 - 0.02];
+export const ALIM = () => vivre([[G.x + 0.1, G.y - 0.6 * RC, 0.11], [G.x + 0.1, 0.95, 0.11], [G.x + 0.1, 0.74, 0.114], [3.115, 0.48, 0.13], [3.13, 0.25, 0.165], [3.19, 0.085, 0.22], [3.32, RC, 0.28], [3.5, RC, 0.3], [3.66, RC, 0.27], [3.76, 0.004, 0.26], [3.85, -0.055, 0.268], [3.9, -0.075, 0.273]], 0.008, 6, [[G.x + 0.1, G.y, 0.11], [3.19, 0.085, 0.22], [3.5, RC, 0.3], [3.9, -0.075, 0.273]]);
 
-export function P03(api) {
+export function P03(api, { sol: avecSol = true } = {}) {
   api.add(paroi(DECOR));
+  if (avecSol) api.add(sol(SOL_X, [-0.66, 1.12], { appuis: [PIED_CONSOLE], lignes: [[ALIM().slice(10), RC]], flaques: [[1.7, 0.66, 0.5, 0.12, 0.05]], cailloux: 260 }));
   const pose = (o) => { o.position.x += C.x; return o; };
   api.part('3', pose(armoire()), [0, 0, 0]);
   api.part('4', pose(boitier()), [0, 0, 0.35]);
@@ -388,17 +396,16 @@ export function P03(api) {
   X_CP.forEach((x) => api.part('10', crochetPlastique(x).g, [0, -0.1, 0]));
 
   // Câble 600 V : console → toit → trois crochets → boîte de défaut à la terre.
-  const base = 0x242424, xa = C.x + XC, opt = { tuile: 1.4, boue: [base, 0.05], pas: 0.02, radial: 24 };
-  // Portée sur les crochets avec 140 mm de flèche ; la gaine garde un grand rayon partout.
+  const base = 0x2b2b2c, xa = C.x + XC, opt = { tuile: 1.4, boue: [base, 0.05], pas: 0.02, radial: 24 };
+  // Portée sur les crochets, 140 mm de flèche ; la gaine garde un grand rayon, mais elle a servi : ondulations inégales.
   const f = 0.14, zs = Z_CR, yc = Y_CR, [h1, h2, h3] = X_CR, xg = G.x - 0.1;
-  const l1 = [[xa, 1.81, ZC], [xa, 1.9, ZC], [xa + 0.02, 2.04, ZC - 0.004], [xa + 0.1, 2.18, ZC - 0.02], [xa + 0.26, 2.27, ZC - 0.06], [xa + 0.5, 2.28, 0.27], [xa + 0.85, 2.2, 0.17], [xa + 1.14, 2.125, 0.105], [h1, yc, zs], [h1 + 0.18, yc - 0.045, zs + 0.002], [(h1 + h2) / 2, yc - f, zs + 0.006], [h2 - 0.18, yc - 0.045, zs + 0.002], [h2, yc, zs], [h2 + 0.18, yc - 0.045, zs + 0.002], [(h2 + h3) / 2, yc - f, zs + 0.006], [h3 - 0.18, yc - 0.045, zs + 0.002], [h3, yc, zs], [h3 + 0.15, yc - 0.045, 0.085], [h3 + 0.27, yc - 0.19, 0.092], [h3 + 0.33, yc - 0.43, 0.1], [h3 + 0.37, 1.2, 0.12], [h3 + 0.43, 0.84, 0.13], [h3 + 0.55, 0.61, 0.135], [h3 + 0.7, 0.545, 0.13], [h3 + 0.84, 0.635, 0.118], [xg, 0.82, 0.111], [xg, 0.94, 0.11], [xg, G.y - 0.6 * RC, 0.11]].map(V);
-  const c1 = souple([V([xa, B.y1 + 0.6 * RC, ZC]), V([xa, (B.y1 + C.H) / 2, ZC]), ...l1], RC, 'gaine-600v', { ...opt, haut: V([0, 0, 1]) });
+  const l1 = [[xa, 1.81, ZC], [xa, 1.9, ZC], [xa + 0.015, 2.04, ZC - 0.004], [xa + 0.08, 2.17, ZC - 0.02], [xa + 0.23, 2.265, ZC - 0.06], [xa + 0.47, 2.262, 0.27], [xa + 0.83, 2.17, 0.17], [xa + 1.14, 2.112, 0.105], [h1, yc, zs], [h1 + 0.18, yc - 0.05, zs + 0.002], [h1 + 0.66, yc - f, zs + 0.012], [h2 - 0.2, yc - 0.05, zs + 0.002], [h2, yc, zs], [h2 + 0.18, yc - 0.042, zs + 0.002], [h2 + 0.84, yc - f + 0.012, zs + 0.014], [h3 - 0.18, yc - 0.05, zs + 0.002], [h3, yc, zs], [h3 + 0.15, yc - 0.045, 0.085], [h3 + 0.27, yc - 0.19, 0.092], [h3 + 0.33, yc - 0.43, 0.1], [h3 + 0.35, 1.2, 0.12], [h3 + 0.42, 0.84, 0.13], [h3 + 0.55, 0.61, 0.135], [h3 + 0.7, 0.545, 0.13], [h3 + 0.84, 0.635, 0.118], [xg, 0.82, 0.111], [xg, 0.94, 0.11], [xg, G.y - 0.6 * RC, 0.11]].map(V);
+  const c1 = souple(vivre([[xa, B.y1 + 0.6 * RC, ZC], [xa, (B.y1 + C.H) / 2, ZC], ...l1], 0.011, 2, [[xa, B.y1, ZC], [xa, 1.75, ZC], [xa, 1.88, ZC], ...X_CR.map((x) => [x, yc, zs]), [xg, G.y - 0.05, 0.11], [xg, G.y - 0.2, 0.112]]), RC, 'gaine-600v', { ...opt, haut: V([0, 0, 1]) });
   api.part('1', c1, [0, 0.2, 0]);
-  // Alimentation : de la boîte au sol, puis au pied de la paroi vers l'amont ; bout isolé par un capuchon moulé.
-  const fin = V([1.5, 0.0305, 0.5]), Ag = { p: V([G.x + 0.1, G.y - 0.6 * RC, 0.11]), d: V([0, -1, 0]) };
-  const l2 = corde(Ag, { p: fin, d: V([1, 0, 0]) }, RC, { mou: 1.0, sol: 0, via: [[3.1, 0.7, 0.115], [3.12, 0.4, 0.16], [3.04, 0.14, 0.32], [2.78, RC, 0.5], [2.35, RC, 0.57], [1.9, RC, 0.46]] });
+  // Alimentation : de la boîte au pied de la paroi, puis vers la machine ; elle disparaît sous les déblais, bout capuchonné.
+  const l2 = ALIM(), fin = l2.at(-1), sens = l2.at(-2).clone().sub(fin).normalize();
   const g2 = grp(souple(l2, RC, 'gaine-600v', { ...opt, graine: 3, haut: V([0, 0, 1]) }));
-  g2.add(poser(tour([[0.99 * RC, -0.085], [RC + 0.004, -0.085], [RC + 0.006, -0.082], [RC + 0.006, 0.02], [RC + 0.003, 0.032], [0.016, 0.04], [0, 0.042], [0, 0.006], [0.99 * RC, 0.006], [0.99 * RC, -0.085]], 'noir', null, 'y', 32), fin, [-1, 0, 0]), poser(tour([[RC + 0.0055, -0.07], [RC + 0.0075, -0.07], [RC + 0.0075, -0.058], [RC + 0.0055, -0.058], [RC + 0.0055, -0.07]], 'acierZinc', null, 'y', 32), fin, [-1, 0, 0]));
+  g2.add(poser(tour([[0.99 * RC, -0.085], [RC + 0.004, -0.085], [RC + 0.006, -0.082], [RC + 0.006, 0.02], [RC + 0.003, 0.032], [0.016, 0.04], [0, 0.042], [0, 0.006], [0.99 * RC, 0.006], [0.99 * RC, -0.085]], 'noir', null, 'y', 32), fin, sens.clone().negate()), poser(tour([[RC + 0.0055, -0.07], [RC + 0.0075, -0.07], [RC + 0.0075, -0.058], [RC + 0.0055, -0.058], [RC + 0.0055, -0.07]], 'acierZinc', null, 'y', 32), fin, sens.clone().negate()));
   api.part('1', g2, [0.2, 0.05, 0.1]);
 
   // Câble de commande : flanc droit de la console → deux crochets de plastique → arrêt d'urgence.

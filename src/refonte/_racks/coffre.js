@@ -33,7 +33,7 @@ export function fus(...objs) {
   r.traverse((o) => {
     if (!o.isMesh) return;
     let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
-    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'aEtat'].includes(k)) g.deleteAttribute(k); // aEtat : état d'usure (core-knocker/atelier.js)
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
     g.applyMatrix4(o.matrixWorld);
     if (o.matrixWorld.determinant() < 0) g = retourner(g);
@@ -41,6 +41,7 @@ export function fus(...objs) {
     par.get(o.material).push(g);
   });
   const out = new THREE.Group();
+  for (const l of par.values()) if (l.some((g) => g.attributes.aEtat)) for (const g of l) if (!g.attributes.aEtat) g.setAttribute('aEtat', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 4), 4));
   for (const [m, l] of par) out.add(new THREE.Mesh(l.length > 1 ? mergeGeometries(l) : l[0], m));
   return out;
 }

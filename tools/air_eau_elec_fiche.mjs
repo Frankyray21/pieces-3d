@@ -31,7 +31,7 @@ const data = {
     ['Boyau d\'air basse pression', `2 po (ID ${mm(BOYAU.airBP.di)}), ${de(BOYAU.airBP)}, caoutchouc jaune comme sur les photos ; deux tronçons de 4 m`],
     ['Boyau d\'air haute pression', `2 po (ID ${mm(BOYAU.airHP.di)}), ${de(BOYAU.airHP)}, caoutchouc noir à bande rouge (couleur supposée), gaine spiralée grise sur le premier mètre (comme sur les boyaux de la foreuse)`],
     ['Boyau tressé 800 °F', `2 po, tresse d'acier inoxydable, ${de(BOYAU.tresse)}, noirci par la chaleur ; raccordé au boyau haute pression`],
-    ['Boyau d\'eau', `1 po (ID ${mm(BOYAU.eau.di)}), ${de(BOYAU.eau)}, caoutchouc noir à bande bleue (couleur supposée) ; deux tronçons`],
+    ['Boyau d\'eau', `1 po (ID ${mm(BOYAU.eau.di)}), ${de(BOYAU.eau)}, caoutchouc bleu (photo P01) ; deux tronçons`],
     ['Raccords', 'À joint sphérique (« ground joint ») : tige à boyau serrée par un collier à deux boulons, écrou à oreilles (« stem nut ») d\'un côté, embout mâle de l\'autre ; zingués, rouillés. Raccords de 1 po à l\'échelle 0,6'],
     ['Whip checks', `Câble d'acier de Ø ${mm(2 * WHIP.cable, 1)} (2 po), boucles serrées sur les boyaux de chaque côté du raccord, ${m(WHIP.entre)} entre les boucles, ressorts sur les jambes, ferrules ; le câble passe par-dessus l'écrou`],
     ['Câble 600 V', `Câble minier type SHD-GC (supposé), Ø ${mm(CABLE.d)}, gaine noire ; sur crochets au mur à ${m(CABLE.hautCrochet)} de haut, entraxe 1,5 m, ${mm(CABLE.flèche)} de flèche ; de la console à la boîte de défaut à la terre, puis vers l'amont le long du mur`],
@@ -88,7 +88,7 @@ const data = {
       sheets: ['P02'],
       note: 'Boyau d\'eau de 1 po au sol, deux tronçons raccordés par un joint sphérique de 1 po et retenus par un whip check.',
       parts: [
-        ['1', '', 2, 'BOYAU D\'EAU 1 po, caoutchouc noir à bande bleue', { note: 'Couleur supposée.' }],
+        ['1', '', 2, 'BOYAU D\'EAU 1 po, caoutchouc bleu', { note: 'Couleur relevée sur la photo P01.' }],
         ['2', '', 4, 'TIGE À BOYAU 1 po avec collier', {}],
         ['3', '', 2, 'ÉCROU À OREILLES (STEM NUT) 1 po', {}],
         ['4', '', 2, 'EMBOUT MÂLE (SPUD) 1 po', {}],
