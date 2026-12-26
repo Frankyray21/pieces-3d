@@ -4,8 +4,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { withFinish } from '../../viewer/materials.js';
-import { MM, tour, conges, peau, maille, moule, toile, voile, eraflures, ruissellement, texte, imprime, unique, lisse, hasard, bruit, corpsChamp, versDehors, arrondir, rect } from '../_racks/plastique.js';
-import { faisceaux, frottements, gouttes, trace } from '../_racks/plastique-crasse.js';
+import { MM, tour, conges, peau, maille, moule, toile, voile, eraflures, texte, imprime, unique, lisse, hasard, bruit, corpsChamp, versDehors, arrondir, rect } from '../_racks/plastique.js';
+import { champ, coulures, faisceaux, frottements, gouttes, nappe, trace } from '../_racks/plastique-crasse.js';
 
 const IN = 25.4;
 export const BARIL = { h: 29.5 * IN, hCouvercle: 29.875 * IN, r: 18.75 * IN / 2, rCerceau: 18.125 * IN / 2, paroi: 3, fond: 4 };
@@ -40,19 +40,19 @@ const saleBleu = () => toile('baril-bleu', 2048, 1024, (g, L, H) => {
   g.fillStyle = BLEU; g.fillRect(0, 0, L, H);
   const v0 = (y) => y / BARIL.h * 0.99, Y = (v) => (v / 0.99) * BARIL.h, pli = (y, c, w) => Math.exp(-(((y - c) / w) ** 2)), [c0, c1] = CEINTURE;
   const cote = (u) => 0.72 + 0.28 * Math.cos(2 * Math.PI * (u - 0.86)) + 0.16 * Math.cos(4 * Math.PI * (u - 0.36)); // un flanc plus sale que l'autre
-  const fin = bruit(231, 150, 70, 3), long = bruit(232, 64, 5, 3);
+  const fin = champ(231, 150, 70, 3, 1024, 1024), long = champ(232, 64, 5, 3, 1024, 512);
   // Voile du ventre, essuyé par places, un peu plus chargé vers le bas.
-  voile(g, L, H, POUSSIERE, (u, v, n) => cote(u) * (0.04 + 0.2 * lisse(0.4, 0.8, n)) * (0.4 + 0.6 * lisse(520, 120, Y(v))) * (0.7 + 0.6 * fin(u, v)), { graine: 202, p: 6, q: 4, o: 5, l: 1024, h: 512 });
+  nappe(g, L, H, POUSSIERE, (u, v, n) => cote(u) * (0.04 + 0.2 * lisse(0.4, 0.8, n)) * (0.4 + 0.6 * lisse(520, 120, Y(v))) * (0.7 + 0.6 * fin(u, v)), { graine: 202, p: 6, q: 4, o: 5, l: 1024, h: 512 });
   // Pied : la poussière du plancher monte en s'effaçant ; hauteur inégale, grain fin, aucune limite franche.
-  voile(g, L, H, BOUE, (u, v, n) => { const y = Y(v), t = Math.max(0, 1 - y / (90 + 250 * n * cote(u))); return 0.98 * t ** 1.25 * (0.4 + 0.75 * n) * (0.6 + 0.7 * fin(u, v)); }, { graine: 201, p: 14, q: 9, o: 6, l: 2048, h: 1024 });
+  nappe(g, L, H, BOUE, (u, v, n) => { const y = Y(v), t = Math.max(0, 1 - y / (90 + 250 * n * cote(u))); return 0.98 * t ** 1.25 * (0.4 + 0.75 * n) * (0.6 + 0.7 * fin(u, v)); }, { graine: 201, p: 14, q: 9, o: 6, l: 1536, h: 1024, haut: 0.56 });
   // Gorge du bas et dessous de la ceinture : dépôt continu, plus épais par endroits ; poussière posée sur les épaulements.
-  voile(g, L, H, BOUE, (u, v, n) => { const y = Y(v); return cote(u) * (0.35 + 0.95 * n) * (0.72 + 0.5 * fin(u, v)) * (0.66 * pli(y, 107, 10) + 0.6 * pli(y, 82, 8) + 0.44 * pli(y, 134, 5) + 0.46 * lisse(c0 - 46 * (0.3 + n), c0 - 2, y) * (y < c0 + 1 ? 1 : 0)); }, { graine: 203, p: 22, q: 10, o: 5, l: 2048, h: 1024 });
-  voile(g, L, H, POUSSIERE, (u, v, n) => { const y = Y(v); return (0.3 + 0.9 * n) * (0.4 * pli(y, c1 + 5, 4.5) + 0.26 * pli(y, 700, 9)); }, { graine: 204, p: 26, q: 8, o: 5, l: 2048, h: 1024 });
+  nappe(g, L, H, BOUE, (u, v, n) => { const y = Y(v); return cote(u) * (0.35 + 0.95 * n) * (0.72 + 0.5 * fin(u, v)) * (0.66 * pli(y, 107, 10) + 0.6 * pli(y, 82, 8) + 0.44 * pli(y, 134, 5) + 0.46 * lisse(c0 - 46 * (0.3 + n), c0 - 2, y) * (y < c0 + 1 ? 1 : 0)); }, { graine: 203, p: 22, q: 10, o: 5, l: 1024, h: 1024, haut: 0.76 });
+  nappe(g, L, H, POUSSIERE, (u, v, n) => { const y = Y(v); return (0.3 + 0.9 * n) * (0.4 * pli(y, c1 + 5, 4.5) + 0.26 * pli(y, 700, 9)); }, { graine: 204, p: 26, q: 8, o: 5, l: 1024, h: 1024, bas: 0.79 });
   // Coulures : elles partent de la ceinture et de la gorge, s'étirent et s'effacent.
-  ruissellement(g, L, H, BOUE, v0(c0 - 3), { graine: 208, long: 0.3, force: 0.24, seuil: 0.52, paquets: 7, fins: 96 });
-  ruissellement(g, L, H, BOUE, v0(c0 - 3), { graine: 221, long: 0.62, force: 0.3, seuil: 0.6, paquets: 9, fins: 230 });
-  ruissellement(g, L, H, BOUE, v0(119), { graine: 214, long: 0.12, force: 0.34, seuil: 0.5, paquets: 9, fins: 230 });
-  voile(g, L, H, BOUE, (u, v, n) => 0.26 * cote(u) * lisse(0.5, 0.8, long(u, v)) * lisse(400, 90, Y(v)) * (0.4 + n), { graine: 215, p: 60, q: 20, o: 3, l: 2048, h: 512 });
+  coulures(g, L, H, BOUE, v0(c0 - 3), { graine: 208, long: 0.3, force: 0.24, seuil: 0.52, paquets: 7, fins: 96 });
+  coulures(g, L, H, BOUE, v0(c0 - 3), { graine: 221, long: 0.62, force: 0.3, seuil: 0.6, paquets: 9, fins: 230 });
+  coulures(g, L, H, BOUE, v0(119), { graine: 214, long: 0.12, force: 0.34, seuil: 0.5, paquets: 9, fins: 230 });
+  nappe(g, L, H, BOUE, (u, v, n) => 0.26 * cote(u) * lisse(0.5, 0.8, long(u, v)) * lisse(400, 90, Y(v)) * (0.4 + n), { graine: 215, p: 60, q: 20, o: 3, l: 1024, h: 512, haut: 0.54 });
   gouttes(g, L, H, 150, 9, BOUE.join(), { graine: 216, force: 0.34, coule: 0.45, zone: (u, v) => 0.9 * lisse(330, 20, Y(v)) + 0.02 });
   // Frottements : là où le baril porte contre les autres ; faisceaux blanchis, presque couchés, serrés sur la ceinture et le pied.
   const ceinture = (u, v) => (Y(v) > c0 + 4 && Y(v) < c1 - 4 ? 1 : 0), pied = (u, v) => (Y(v) < 26 || (Y(v) > 96 && Y(v) < 104) ? 1 : 0), ventre = (u, v) => (Y(v) > 150 && Y(v) < 520 ? 1 : 0);
@@ -63,17 +63,17 @@ const saleBleu = () => toile('baril-bleu', 2048, 1024, (g, L, H) => {
   faisceaux(g, L, H, 9, 190, BLANCHI, { graine: 219, zone: ventre, force: 0.4, e: 1.4, sens: (u) => (u > 0.5 ? 1.25 : -0.5), serre: 0.14, traits: 11 });
   for (const o of [0, L]) glissade(g, (x) => o - (x / (2 * Math.PI * 230)) * L, (y) => H - v0(ETIQUETTE.y + y) * H, 1.4, BLANCHI, 0.75, false);
   // Arêtes vives usées : trait clair, mince et interrompu.
-  voile(g, L, H, [166, 196, 230], (u, v, n) => { const y = Y(v); return lisse(0.36, 0.66, n) * (0.6 * pli(y, c1 - 1.5, 2.1) + 0.5 * pli(y, c0 + 2.4, 1.9) + 0.42 * pli(y, 98.5, 2)); }, { graine: 220, p: 34, q: 3, o: 4, l: 2048, h: 1024 });
+  nappe(g, L, H, [166, 196, 230], (u, v, n) => { const y = Y(v); return lisse(0.36, 0.66, n) * (0.6 * pli(y, c1 - 1.5, 2.1) + 0.5 * pli(y, c0 + 2.4, 1.9) + 0.42 * pli(y, 98.5, 2)); }, { graine: 220, p: 34, q: 3, o: 4, l: 1024, h: 1024, bas: 0.1 });
 }, { repete: true });
 /** Dessus du couvercle, vu à plat (460 mm de côté) : poussière en film, retenue dans la gorge et contre les anneaux, essuyée au gant par places. */
 const saleDessus = () => toile('baril-couvercle', 1024, 1024, (g, L, H) => {
   g.fillStyle = BLEU; g.fillRect(0, 0, L, H);
-  const R = (u, v) => Math.hypot(u - 0.5, v - 0.5) * 460, pli = (r, c, w) => Math.exp(-(((r - c) / w) ** 2)), fin = bruit(241, 120, 120, 3);
-  voile(g, L, H, POUSSIERE, (u, v, n) => (0.1 + 0.42 * lisse(0.3, 0.78, n)) * (0.6 + 0.8 * fin(u, v)), { graine: 242, p: 5, q: 5, o: 6, l: 1024, h: 1024 });
+  const R = (u, v) => Math.hypot(u - 0.5, v - 0.5) * 460, pli = (r, c, w) => Math.exp(-(((r - c) / w) ** 2)), fin = champ(241, 120, 120, 3, 1024, 1024);
+  nappe(g, L, H, POUSSIERE, (u, v, n) => (0.1 + 0.42 * lisse(0.3, 0.78, n)) * (0.6 + 0.8 * fin(u, v)), { graine: 242, p: 5, q: 5, o: 6, l: 1024, h: 1024 });
   g.globalCompositeOperation = 'source-over';
   for (const [x, y, l, e, a] of [[0.36, 0.3, 190, 44, -0.5], [0.42, 0.35, 170, 30, -0.42], [0.66, 0.62, 160, 40, 0.7], [0.3, 0.7, 120, 34, 1.2]]) trace(g, x * L, y * H, l, e, a, '27,104,186', 0.6);
   frottements(g, L, H, [27, 104, 186], 12, 170, { graine: 243, force: 0.6, sens: -0.4, jeu: 0.8, plat: 0.3, grain: 2.6 });
-  voile(g, L, H, BOUE, (u, v, n) => { const r = R(u, v); return (0.08 + 0.92 * lisse(0.26, 0.78, n)) * (0.7 + 0.5 * fin(u, v)) * (0.66 * pli(r, 191, 6) + 0.34 * lisse(170, 194, r) * lisse(202, 196, r) + 0.5 * pli(r, 146.5, 4) + 0.46 * pli(r, 120.5, 4) + 0.42 * pli(r, 37, 3)); }, { graine: 244, p: 14, q: 14, o: 5, l: 1024, h: 1024 });
+  nappe(g, L, H, BOUE, (u, v, n) => { const r = R(u, v); return (0.08 + 0.92 * lisse(0.26, 0.78, n)) * (0.7 + 0.5 * fin(u, v)) * (0.66 * pli(r, 191, 6) + 0.34 * lisse(170, 194, r) * lisse(202, 196, r) + 0.5 * pli(r, 146.5, 4) + 0.46 * pli(r, 120.5, 4) + 0.42 * pli(r, 37, 3)); }, { graine: 244, p: 14, q: 14, o: 5, l: 1024, h: 1024 });
   gouttes(g, L, H, 120, 15, BOUE.join(), { graine: 245, force: 0.36, coule: 0 });
   faisceaux(g, L, H, 12, 190, BLANCHI, { graine: 246, force: 0.46, e: 1.5, serre: 0.12, traits: 9 });
 });
@@ -185,8 +185,8 @@ const dessinEtiquette = () => toile('zenith-etiquette', 1750, 1050, (g, L, H) =>
   const h = hasard(6); let q = L / 2 - 130; g.fillStyle = '#111'; // code à barres : dessin, sans numéro
   while (q < L / 2 + 130) { const w = 4 + 4 * Math.floor(h() * 3); g.fillRect(q, H * 0.73, w, H * 0.16); q += w + 4 + 4 * Math.floor(h() * 3); }
   // Usure : la saleté se prend sur le bord et dans les plis, les coins grisent ; quelques éraflures, et la glissade qui vient de la paroi.
-  const fin = bruit(212, 200, 120, 3);
-  voile(g, L, H, [150, 134, 108], (u, v, n) => {
+  const fin = champ(212, 200, 120, 3, 1024, 614);
+  nappe(g, L, H, [150, 134, 108], (u, v, n) => {
     const x = Math.min(u, 1 - u) * ETIQUETTE.large, y = v * ETIQUETTE.haut, bord = Math.min(x, y, ETIQUETTE.haut - y), coin = Math.hypot(x, Math.min(y, ETIQUETTE.haut - y));
     return (0.6 + 0.7 * fin(u, v)) * (0.06 * lisse(0.45, 0.8, n) + (0.2 + 0.7 * n) * (0.62 * Math.exp(-((bord / 2.2) ** 1.3)) + 0.2 * Math.exp(-y / 14)) + 0.4 * lisse(20, 3, coin) * (0.3 + n));
   }, { graine: 210, p: 30, q: 18, o: 5, l: 1024, h: 614 });

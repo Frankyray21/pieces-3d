@@ -2,8 +2,8 @@
 // refaites à neuf d'après la photo du client (P01). Relevé des cotes : RELEVE.md.
 // Repère : y = 0 au sol, x vers la droite de la photo, z vers l'observateur. Cotes en mm, maillages en mètres.
 import * as THREE from 'three';
-import { MM, tour, conges, peau, maille, moule, toile, voile, grains, eraflures, ruissellement, nettoyer, texte, imprime, lisse, hasard, bruit } from '../_racks/plastique.js';
-import { raclures, frottements, faisceaux, gouttes, trace } from '../_racks/plastique-crasse.js';
+import { MM, tour, conges, peau, maille, moule, toile, grains, eraflures, nettoyer, texte, imprime, lisse, hasard, bruit } from '../_racks/plastique.js';
+import { nappe, coulures, raclures, frottements, faisceaux, gouttes, trace } from '../_racks/plastique-crasse.js';
 import { creaseNormals } from '../../viewer/shapes.js';
 import { bac, caillebotis, affiche, dessusCaillebotis, HORS_TOUT, CAILLEBOTIS } from '../bac-retention-100l/index.js';
 
@@ -39,8 +39,8 @@ const paroi = (nom, graine, fort, rvb, dessous) => toile(`seau-${nom}`, 2048, 10
   const sous = (v, y, d) => { const t = V(y) - v; return t < 0 ? 0 : Math.exp(-t / V(d)); }, pied = (v, d) => Math.exp(-v / V(d)), ventre = (v) => 1 - lisse(V(236), V(262), v);
   g.fillStyle = '#f1f2ef'; g.fillRect(0, 0, L, H);
   // Voile beige sans bord : il s'épaissit vers le pied, sous chaque nervure et sous la jupe du couvercle.
-  voile(g, L, H, BEIGE, (u, v, n) => fort * (0.74 * pied(v, 58) + 0.32 * Math.max(sous(v, COLLIERS[0], 16), sous(v, COLLIERS[1], 9), sous(v, SOUS_JUPE, 11)) + 0.035) * (0.3 + 1.3 * n), { graine, p: 8, q: 4, o: 4 });
-  voile(g, L, H, [182, 166, 136], (u, v, n) => 0.26 * fort * lisse(0.45, 0.95, n) * (0.3 + 0.7 * pied(v, 130)), { graine: graine + 1, p: 13, q: 9, o: 5, l: 768, h: 384 });
+  nappe(g, L, H, BEIGE, (u, v, n) => fort * (0.74 * pied(v, 58) + 0.32 * Math.max(sous(v, COLLIERS[0], 16), sous(v, COLLIERS[1], 9), sous(v, SOUS_JUPE, 11)) + 0.035) * (0.3 + 1.3 * n), { graine, p: 8, q: 4, o: 4 });
+  nappe(g, L, H, [182, 166, 136], (u, v, n) => 0.26 * fort * lisse(0.45, 0.95, n) * (0.3 + 0.7 * pied(v, 130)), { graine: graine + 1, p: 13, q: 9, o: 5, l: 768, h: 384 });
   // Frottements salis, chacun dans son sens : grands et pâles d'abord, puis petits et bruns, plus serrés vers le fond.
   // Ils se groupent là où le seau a porté (gros), au lieu d'être semés partout.
   const gros = bruit(graine + 40, 6, 4, 2), bas = (u, v) => (v > V(256) ? 0.03 : (0.13 + 0.87 * pied(v, 92)) * (0.12 + lisse(0.38, 0.7, gros(u, v))));
@@ -49,12 +49,12 @@ const paroi = (nom, graine, fort, rvb, dessous) => toile(`seau-${nom}`, 2048, 10
   frottements(g, L, H, [96, 74, 46], Math.round(280 * fort ** 1.4), 28, { graine: graine + 17, zone: bas, force: 0.66, jeu: 1.1, plat: 0.3, grain: 1.8 });
   frottements(g, L, H, [160, 140, 106], Math.round(40 * fort), 70, { graine: graine + 19, zone: (u, v) => 1 - ventre(v), force: 0.34, jeu: 0.12, plat: 0.2 });
   // Poussière prise dans l'angle : trait fin sur et sous chaque nervure, inégal le long du tour.
-  voile(g, L, H, CRASSE, (u, v, n) => fort * lisse(0.3, 0.8, n) * COLLIERS.reduce((t, y) => Math.max(t, 0.62 * Math.exp(-(((v - V(y + 4.4)) / 0.0042) ** 2)), 0.5 * sous(v, y - 0.5, 1.6)), 0), { graine: graine + 2, p: 26, q: 3, l: 1536, h: 768 });
+  nappe(g, L, H, CRASSE, (u, v, n) => fort * lisse(0.3, 0.8, n) * COLLIERS.reduce((t, y) => Math.max(t, 0.62 * Math.exp(-(((v - V(y + 4.4)) / 0.0042) ** 2)), 0.5 * sous(v, y - 0.5, 1.6)), 0), { graine: graine + 2, p: 26, q: 3, l: 1536, h: 768 });
   // Ce qui a débordé sous le couvercle : bande ocre et brune au col, visible sous la jupe, puis quelques filets.
-  voile(g, L, H, rvb, (u, v, n) => dessous(u) * lisse(0.3, 0.62, n) * lisse(V(SOUS_JUPE - 26 * n), V(SOUS_JUPE - 2), v), { graine: graine + 3, p: 16, q: 9, o: 5, l: 1536, h: 768 });
-  voile(g, L, H, [72, 50, 28], (u, v, n) => 0.85 * dessous(u) * lisse(0.5, 0.74, n) * lisse(V(SOUS_JUPE - 15 * n), V(SOUS_JUPE), v), { graine: graine + 4, p: 34, q: 14, o: 4, l: 1536, h: 768 });
-  ruissellement(g, L, H, rvb, V(SOUS_JUPE), { graine: graine + 8, long: 0.1, force: 0.36 * fort, seuil: 0.58 });
-  ruissellement(g, L, H, [160, 136, 98], V(COLLIERS[0]), { graine: graine + 9, long: 0.42, force: 0.2 * fort, seuil: 0.6, paquets: 5 });
+  nappe(g, L, H, rvb, (u, v, n) => dessous(u) * lisse(0.3, 0.62, n) * lisse(V(SOUS_JUPE - 26 * n), V(SOUS_JUPE - 2), v), { graine: graine + 3, p: 16, q: 9, o: 5, l: 1536, h: 768, bas: V(SOUS_JUPE - 28) });
+  nappe(g, L, H, [72, 50, 28], (u, v, n) => 0.85 * dessous(u) * lisse(0.5, 0.74, n) * lisse(V(SOUS_JUPE - 15 * n), V(SOUS_JUPE), v), { graine: graine + 4, p: 34, q: 14, o: 4, l: 1536, h: 768, bas: V(SOUS_JUPE - 17) });
+  coulures(g, L, H, rvb, V(SOUS_JUPE), { graine: graine + 8, long: 0.1, force: 0.36 * fort, seuil: 0.58 });
+  coulures(g, L, H, [160, 136, 98], V(COLLIERS[0]), { graine: graine + 9, long: 0.42, force: 0.2 * fort, seuil: 0.6, paquets: 5 });
   // Autour des pattes, prises grasses des doigts ; sous la poignée rabattue (u = 0), frottement du plastique contre la paroi.
   for (const u of [0.25, 0.75]) for (let i = 0; i < 8; i++) { const s = h() < 0.5 ? -1 : 1; trace(g, L * u + s * (22 + 20 * h()) * mm, Y(ANSE.y - 16 + 26 * h()), (4 + 7 * h()) * mm, (3 + 8 * h()) * mm, 0, GRAISSE, 0.13 * fort * (0.4 + 0.6 * h())); }
   for (const o of [0, L]) { const r = hasard(graine + 3); for (let i = 0; i < 10; i++) trace(g, o + (r() - 0.5) * 120 * mm, Y(132 - 34 * r()), (8 + 18 * r()) * mm, (2 + 3 * r()) * mm, (r() - 0.5) * 0.5, GRAISSE, 0.2 * fort * (0.4 + 0.6 * r())); }
@@ -87,15 +87,15 @@ const dessusSale = (nom, graine, fort) => toile(`couvercle-${nom}`, nom.startsWi
   g.fillStyle = '#f4f3f0'; g.fillRect(0, 0, L, H);
   const rayon = (u, v) => Math.hypot(u - 0.5, (v * H) / L - 0.5) * 320, creuxDe = (r) => Math.exp(-(((r - 137) / 5) ** 2)) + 0.45 * Math.exp(-(((r - 104) / 3.5) ** 2)) + 0.4 * Math.exp(-(((r - 45) / 3) ** 2));
   // Dessus : poussière et traces de seau posé dans la gorge du bord et contre les anneaux ; ailleurs, voile mince et raclures.
-  voile(g, L, H, BEIGE, (u, v, n) => { if (v > 0.78) return 0; const r = rayon(u, v); return fort * (0.5 * creuxDe(r) * (0.4 + n) + 0.3 * lisse(0.35, 0.85, n)); }, { graine, p: 7, q: 9, o: 5, l: 512, h: 656 });
-  voile(g, L, H, [142, 106, 72], (u, v, n) => { if (v > 0.78) return 0; return (0.1 + 0.62 * fort) * creuxDe(rayon(u, v)) * lisse(0.36, 0.78, n); }, { graine: graine + 1, p: 15, q: 19, o: 5, l: 1024, h: 1312 });
+  nappe(g, L, H, BEIGE, (u, v, n) => { if (v > 0.78) return 0; const r = rayon(u, v); return fort * (0.5 * creuxDe(r) * (0.4 + n) + 0.3 * lisse(0.35, 0.85, n)); }, { graine, p: 7, q: 9, o: 5, l: 512, h: 656, haut: 0.78 });
+  nappe(g, L, H, [142, 106, 72], (u, v, n) => { if (v > 0.78) return 0; return (0.1 + 0.62 * fort) * creuxDe(rayon(u, v)) * lisse(0.36, 0.78, n); }, { graine: graine + 1, p: 15, q: 19, o: 5, l: 1024, h: 1312, haut: 0.78 });
   const plat = (u, v) => (v > 0.74 || rayon(u, v) > 150 ? 0 : 0.35 + 0.65 * lisse(50, 140, rayon(u, v)));
   frottements(g, L, H, [172, 142, 108], Math.round(46 * fort + 4), L * 0.09, { graine: graine + 21, zone: plat, force: 0.42, jeu: 1.5, plat: 0.4, grain: L / 700 });
   frottements(g, L, H, [128, 92, 62], Math.round(70 * fort + 4), L * 0.045, { graine: graine + 25, zone: plat, force: 0.46, jeu: 1.5, grain: L / 800 });
   for (let i = 0; i < 9 * fort; i++) { const a = h() * 7, r = q * (0.4 + 0.5 * h()); trace(g, L / 2 + r * Math.cos(a), C + r * Math.sin(a), L * (0.012 + 0.02 * h()), L * (0.005 + 0.007 * h()), a + 0.4 * h(), GRAISSE, 0.22 * (0.4 + 0.6 * h())); }
   faisceaux(g, L, H, Math.round(34 * fort + 4), 0.13 * L, '120,98,70', { graine: graine + 5, force: 0.42, e: 1.6 * L / 1024, zone: (u, v) => (v < 0.74 ? 1 : 0) });
   // Jupe : poussière au bord du bas et dans la gorge du bourrelet, doigts, raclures couchées.
-  voile(g, L, H, [150, 122, 80], (u, v, n) => (v < 0.79 ? 0 : fort * (0.6 * lisse(0.3, 0.75, n) * lisse(0.85, 0.804, v) + 0.55 * lisse(0.32, 0.78, n) * Math.exp(-(((v - 0.867) / 0.007) ** 2)) + 0.12 * lisse(0.35, 0.85, n))), { graine: graine + 2, p: 34, q: 60, o: 4, l: 1024, h: 1312 });
+  nappe(g, L, H, [150, 122, 80], (u, v, n) => (v < 0.79 ? 0 : fort * (0.6 * lisse(0.3, 0.75, n) * lisse(0.85, 0.804, v) + 0.55 * lisse(0.32, 0.78, n) * Math.exp(-(((v - 0.867) / 0.007) ** 2)) + 0.12 * lisse(0.35, 0.85, n))), { graine: graine + 2, p: 34, q: 60, o: 4, l: 1024, h: 1312, bas: 0.79 });
   frottements(g, L, H, [146, 120, 84], Math.round(44 * fort), L * 0.035, { graine: graine + 27, zone: (u, v) => (v < 0.81 || v > 0.985 ? 0 : 1), force: 0.4, jeu: 0.2, plat: 0.24, grain: L / 800 });
   for (let i = 0; i < 12 * fort; i++) trace(g, h() * L, H * (0.03 + 0.14 * h()), L * (0.006 + 0.01 * h()), H * (0.003 + 0.004 * h()), 0, GRAISSE, 0.24 * (0.3 + 0.7 * h()));
   const X = (u) => u * L, Yj = (t) => H * (1 - 0.805 - 0.19 * t), mm = L / (Math.PI * COUVERCLE.d); // t : 0 au bord du bas, 1 en haut de la jupe
@@ -113,8 +113,8 @@ const dessusSale = (nom, graine, fort) => toile(`couvercle-${nom}`, nom.startsWi
 const brunie = () => toile('seau-coupee', 2048, 1024, (g, L, H) => {
   const dehors = (v) => 1 - lisse(0.415, 0.432, v), pied = (v) => 1 - lisse(0.08, 0.2, v), taille = (v) => 1 - 0.7 * lisse(0.385, 0.425, v);
   g.fillStyle = '#f2f0ea'; g.fillRect(0, 0, L, H);
-  voile(g, L, H, [208, 190, 154], (u, v, n) => dehors(v) * taille(v) * (0.3 + 0.46 * lisse(0.25, 0.8, n) + 0.2 * pied(v)), { graine: 701, p: 9, q: 5, o: 4, l: 768, h: 384 });
-  voile(g, L, H, [246, 243, 235], (u, v, n) => 0.55 * dehors(v) * lisse(0.5, 0.86, n), { graine: 706, p: 64, q: 5, o: 3, l: 1024, h: 512 }); // filets clairs, debout
+  nappe(g, L, H, [208, 190, 154], (u, v, n) => dehors(v) * taille(v) * (0.3 + 0.46 * lisse(0.25, 0.8, n) + 0.2 * pied(v)), { graine: 701, p: 9, q: 5, o: 4, l: 768, h: 384 });
+  nappe(g, L, H, [246, 243, 235], (u, v, n) => 0.55 * dehors(v) * lisse(0.5, 0.86, n), { graine: 706, p: 64, q: 5, o: 3, l: 1024, h: 512 }); // filets clairs, debout
   // Crasse prise dans la peau du plastique : filets debout, puis petites marques serrées par endroits (photo), toutes fondues.
   raclures(g, L, H, [160, 130, 86], (u, v) => 0.85 * dehors(v) * taille(v), { graine: 703, p: 150, q: 26, nuage: [14, 7], force: 0.34, onde: 0.012, l: 1536, h: 768 });
   raclures(g, L, H, [120, 90, 52], (u, v) => 0.62 * dehors(v) * taille(v), { graine: 709, p: 300, q: 84, nuage: [22, 13], force: 0.42, onde: 0.008, l: 1536, h: 768 });
@@ -141,7 +141,7 @@ const blancCouvercle = (nom) => pehd(`couvercle-${nom}`, dessusSale(nom, ...COUV
 const jaunie = () => toile('chaudiere-anse', 256, 2048, (g, L, H) => {
   const main = (v) => 1 - lisse(0.1, 0.17, Math.abs(v - 0.5)), bout = (v) => lisse(0.4, 0.49, Math.abs(v - 0.5));
   g.fillStyle = '#f0ece2'; g.fillRect(0, 0, L, H);
-  voile(g, L, H, [212, 196, 164], (u, v, n) => 0.2 + 0.42 * lisse(0.3, 0.85, n) + 0.12 * main(v), { graine: 901, p: 2, q: 22, o: 4, l: 64, h: 512 });
+  nappe(g, L, H, [212, 196, 164], (u, v, n) => 0.2 + 0.42 * lisse(0.3, 0.85, n) + 0.12 * main(v), { graine: 901, p: 2, q: 22, o: 4, l: 64, h: 512 });
   raclures(g, L, H, [140, 112, 74], (u, v) => 0.42 + 0.35 * main(v) + 0.3 * bout(v), { graine: 903, p: 16, q: 40, nuage: [2, 26], force: 0.5, onde: 0.01, l: 128, h: 1024 });
   raclures(g, L, H, [96, 74, 48], (u, v) => 0.2 + 0.4 * main(v) + 0.45 * bout(v), { graine: 905, p: 20, q: 120, nuage: [3, 40], force: 0.42, onde: 0.01, l: 128, h: 1024 });
   faisceaux(g, L, H, 34, 130, '116,92,62', { graine: 907, force: 0.42, e: 1.6, sens: () => Math.PI / 2 });
@@ -189,10 +189,10 @@ const dessins = {
 };
 const papier = (cle, usee) => eclaire(`etiquette-${cle}`, toile(`etiquette-${cle}`, 1520, 1000, (g, L, H) => {
   dessins[cle](g, L, H);
-  if (!usee) { voile(g, L, H, [150, 126, 90], (u, v, n) => 0.2 * lisse(0.55, 0.8, n), { graine: 71, p: 5, q: 3 }); return; }
+  if (!usee) { nappe(g, L, H, [150, 126, 90], (u, v, n) => 0.2 * lisse(0.55, 0.8, n), { graine: 71, p: 5, q: 3 }); return; }
   g.globalCompositeOperation = 'multiply';
-  voile(g, L, H, [212, 190, 148], (u, v, n) => 0.26 * lisse(0.35, 0.9, n), { graine: cle.length * 91, p: 5, q: 3 });
-  voile(g, L, H, [168, 134, 88], (u, v, n) => 0.2 * lisse(0.5, 0.95, n + 0.25 * Math.max(Math.abs(u - 0.5), Math.abs(v - 0.5)) ** 2), { graine: cle.length * 53, p: 14, q: 9 });
+  nappe(g, L, H, [212, 190, 148], (u, v, n) => 0.26 * lisse(0.35, 0.9, n), { graine: cle.length * 91, p: 5, q: 3 });
+  nappe(g, L, H, [168, 134, 88], (u, v, n) => 0.2 * lisse(0.5, 0.95, n + 0.25 * Math.max(Math.abs(u - 0.5), Math.abs(v - 0.5)) ** 2), { graine: cle.length * 53, p: 14, q: 9 });
   g.globalCompositeOperation = 'source-over';
   eraflures(g, L, H, 34, 170, '240,236,222', { jeu: 0.6, graine: cle.length, e: 2 });
   grains(g, L, H, 160, 7, '104,78,50', () => 0.7, cle.length + 9);
@@ -432,8 +432,8 @@ function guenille() {
   geo.computeVertexNormals();
   return maille(geo, imprime('guenille-coton', toile('guenille', 1024, 1024, (g, L, H) => {
     g.fillStyle = '#7d1c16'; g.fillRect(0, 0, L, H);
-    voile(g, L, H, [60, 16, 14], (u, v, n) => 0.55 * lisse(0.42, 0.7, n), { graine: 88, p: 6, q: 6 });
-    voile(g, L, H, [196, 120, 84], (u, v, n) => 0.3 * lisse(0.55, 0.75, n), { graine: 89, p: 9, q: 9 });
+    nappe(g, L, H, [60, 16, 14], (u, v, n) => 0.55 * lisse(0.42, 0.7, n), { graine: 88, p: 6, q: 6 });
+    nappe(g, L, H, [196, 120, 84], (u, v, n) => 0.3 * lisse(0.55, 0.75, n), { graine: 89, p: 9, q: 9 });
     g.fillStyle = 'rgba(255,190,170,.09)'; for (let x = 0; x < L; x += 4) g.fillRect(x, 0, 1.6, H); g.fillStyle = 'rgba(30,0,0,.12)'; for (let y = 0; y < H; y += 4) g.fillRect(0, y, L, 1.6);
     g.strokeStyle = 'rgba(70,10,8,.8)'; g.lineWidth = 6; g.strokeRect(18, 18, L - 36, H - 36);
   }), { roughness: 0.95, side: THREE.DoubleSide, sheen: 0.25, sheenRoughness: 0.8, sheenColor: new THREE.Color(0xa04a3c) }));
