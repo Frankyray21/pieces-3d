@@ -142,7 +142,7 @@ export function P01(api) {
     const liens = [...COLLIERS.filter((q) => q[0] === s).map(collier), ...LIGATURES.filter((q) => q[0] === s).flatMap(auPoteau)];
     api.part('5', appreter(G(tube([s * xp, -R, zp], [s * xp, haut + 0.13, zp], [0, 0, 1]), ...liens, ...(s > 0 ? [crochet] : []))), [s * 0.15, 0, 0], { noLabel: s < 0 });
   }
-  // Traverse : trois ligatures la tiennent aux fils verticaux, une quatrième au poteau de gauche (supposées).
+  // Traverse : trois ligatures la tiennent aux fils verticaux (supposées).
   // Le lien passe en travers derrière le fil vertical : à droite de lui en haut, à gauche en bas.
   const tz = K.conger([[zt + c / 2 + 0.045, -c / 2 - 0.045], [zt + c / 2 + 0.045, c / 2 + 0.045], [zt - c / 2, c / 2 + 0.05], [-DZ, haut - yt + R + 0.06], [zf - 0.03, 0.45], [zf - 0.03, -0.45], [zt - c / 2, -c / 2 - 0.045]], 0.1, 3, true);
   const aTraverse = (x, k) => ligature(debut(tz, 1), ([z, v], h) => [x + 0.21 * THREE.MathUtils.clamp(v / 0.5, -1, 1) + 0.55 * h, yt + v, z], [0.2, -0.9, 0.6], k + 20);
