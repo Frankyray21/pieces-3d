@@ -1,5 +1,5 @@
 // Capot du compresseur (P422) et ses portes gauche (P424), du dessus (P426) et droite (P428), bâtis dans le repère de la machine.
-import { S, THREE, V, PI, R, EP, XJ, XR, XF, W, RB, YB, PENTE, yt, zf, G, T, fondre, tole, bloc, hss, cylE, vis, arrondi, rect, nappe, pencher, trace, rebord, coin, pan, surPorte, briques, TP, palette, plaquette, loquet, gaz, tourner, enveloppe, mousse } from './commun.js';
+import { S, THREE, V, PI, M, R, EP, XJ, XR, XF, W, RB, YB, PENTE, yt, zf, G, T, fondre, tole, bloc, hss, cylE, vis, arrondi, rect, nappe, pencher, trace, rebord, coin, pan, surPorte, briques, TP, palette, plaquette, loquet, gaz, tourner, enveloppe, mousse } from './commun.js';
 import { poser } from '../outils.js';
 
 
@@ -56,7 +56,7 @@ export function P424(api, { ensemble: e = false, ouvert = false } = {}) {
 export function P428(api, { ensemble: e = false, ouvert = false } = {}) {
   const s = 1, { part } = api, M4 = ouvre(s, ouvert), p = (r, o, d, k) => part(r, enveloppe(o, M4), d, k), x0 = XJ - 0.005, n = e ? 4 : 8, tr = trace(n, 0.05, x0), xp = tr[2][0];
   const hx = -3.572, hy = 1.283, yh = 1.471, zt = 0.676, xe = XR + 0.13, o = [];
-  o.push(tole('z', [[XF, YB], [x0, YB], [x0, yt(x0) - RB], [XF, yt(XF) - RB]], W - EP / 2, EP, R, briques(-3.318, -2.727, 1.227, 1.735, 13, 0.0975, { n: bh(e) })));
+  o.push(tole('z', [[XF, YB], [x0, YB], [x0, yt(x0) - RB], [XF, yt(XF) - RB]], W - EP / 2, EP, M.ajoure, briques(-3.318, -2.727, 1.227, 1.735, 13, 0.0975, { n: bh(e) })));
   o.push(pan([[XF, YB], [XF, yt(XF) - RB], [xp, yt(xp) - RB], [xp, yh], [xe, yh], [xe, YB]].reverse(), s, [TP(hx, hy)]));
   o.push(rebord(tr, s, n), coin(tr.slice(2), s, yh));
   // dessus : bande de 0,22 m, percée près de l'arrière ; retour arrière

@@ -50,6 +50,8 @@ export const M = {
   get fonteR() { return matiere('fonteRougeDU', { color: 0xc23c1c, metalness: 0, roughness: 0.62, clearcoat: 0.22, clearcoatRoughness: 0.45 }, 'paint', { fine: 0.07, wave: 0.015 }); },
   /** Cordons de soudure repeints : la laque y est plus mince et plus mate. Matière à part : fondre() les garde en maillages à eux, que la vue d'ensemble n'allège pas. */
   get cordon() { return matiere('cordonRougeDU', { color: 0xb8381b, metalness: 0, roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.35 }, 'paint', { fine: 0.05, wave: 0.01 }); },
+  /** Tôle perforée, grilles : la laque de la caisse. Matière à part, que la patine laisse nette : usées, ses mailles d'un pixel papillotaient de loin. */
+  get ajoure() { return matiere('rougeAjoure', { color: 0xd0421f, metalness: 0, roughness: 0.5, clearcoat: 0.6, clearcoatRoughness: 0.2 }, 'paint'); },
   /** Graisse fraîche chassée d'un pivot : brune, luisante. */
   get graisse() { return matiere('graisseBrune', { color: 0x17110b, metalness: 0, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.25 }, 'plastic', { fine: 0.2, fs: 12 }); },
   /** Fût de vérin : tube étiré, peinture tendue et brillante, un ton plus clair que la tôle poudreuse du châssis. */

@@ -14,8 +14,8 @@ export const P232 = (api, o = {}) => {
   // Le pupitre lui-même, dessiné sans repère sous son capot (P232) : armoire fermée posée sur le pont, porte vers le dehors, trois paumelles et
   // deux loquets. Montré dans la machine seulement : sans lui, on voyait le vide par les deux bouts du capot.
   if (l) {
-    const [a, b] = [X[0] + 0.035, X[1] - 0.035], y0 = 0.8235, y1 = 1.728, zp = z0 + 0.03, zd = z0 + 0.4, c = 'grey';
-    const g = [bloc(a, b, y0 + 0.012, y1, zp, zd, c, 0.006), bloc(a + 0.02, b - 0.02, y0, y0 + 0.012, zp + 0.02, zd - 0.02, 'black', 0.002), bloc(a + 0.004, b - 0.004, y0 + 0.022, y1 - 0.012, zp - 0.017, zp - 0.002, c, 0.004), bloc(a - 0.006, b + 0.006, y1 - 0.001, y1 + 0.008, zp - 0.02, zd + 0.006, c, 0.003)];
+    const [a, b] = [-0.96, X[1] - 0.035], y0 = 0.8235, y1 = 1.728, zp = z0 + 0.03, zd = z0 + 0.26, c = 'grey'; // en arrière de a passent les boyaux des manomètres (P220)
+    const g = [bloc(a, b, y0 + 0.012, y1, zp, zd, c, 0.006), bloc(a + 0.02, b - 0.02, y0, y0 + 0.012, zp + 0.02, zd - 0.02, 'black', 0.002), bloc(a + 0.004, b - 0.004, y0 + 0.022, y1 - 0.012, zp - 0.017, zp - 0.002, c, 0.004)];
     for (const y of [y0 + 0.16, (y0 + y1) / 2, y1 - 0.14]) g.push(cylE('y', y - 0.035, y + 0.035, 0.0065, b + 0.005, zp - 0.008, 'zinc', 12), bloc(b - 0.001, b + 0.0035, y - 0.03, y + 0.03, zp - 0.002, zp + 0.035, 'zinc', 0.001));
     for (const y of [y0 + 0.24, y1 - 0.24]) g.push(bloc(a - 0.004, a + 0.001, y - 0.03, y + 0.03, zp - 0.012, zp + 0.03, 'zinc', 0.001), bloc(a - 0.012, a - 0.004, y - 0.022, y + 0.012, zp - 0.006, zp + 0.012, 'zinc', 0.002));
     api.add(fondre(g));

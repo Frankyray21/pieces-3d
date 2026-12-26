@@ -1,6 +1,6 @@
 // Capot du moteur (P240, P242, P244), bâti dans le repère de la machine : portes 18 et 19, capot du dessus 17, bâti sur quatre poteaux,
 // panneau arrière 22, admission d'air 2 / 40, colonne de raccords de la porte droite.
-import { S, THREE, V, PI, R, EP, XJ, XA, W, RB, YJ, PENTEM, yt, G, T, fondre, tole, bloc, hss, cylE, vis, arrondi, rect, pencher, rebord, surPorte, briques, TP, palette, plaquette, loquet, gaz, tourner, enveloppe, mat } from './commun.js';
+import { S, THREE, V, PI, M, R, EP, XJ, XA, W, RB, YJ, PENTEM, yt, G, T, fondre, tole, bloc, hss, cylE, vis, arrondi, rect, pencher, rebord, surPorte, briques, TP, palette, plaquette, loquet, gaz, tourner, enveloppe, mat } from './commun.js';
 import { tuyau, coude } from '../outils.js';
 import { lot, boulon, rond, ecr, long } from '../porteur-std/base.js';
 import { prise } from '../../_commun/raccords.js';
@@ -14,7 +14,7 @@ const BAS = [[x0, yb1], [-2.105, yb1], [-1.995, yb2], [XA, yb2]];
 function porte(s, e) {
   const n = e ? 4 : 8, [hx, hy] = s > 0 ? HB.d : HB.g, nb = e ? 1 : 3;
   const tr = s > 0 ? briques(-2.43, -1.60, 1.392, 1.832, 11, 0.0925, { n: nb }) : briques(-2.52, -1.255, 1.345, 1.872, 13, 0.0903, { n: nb, garde: (x, y) => x < -1.565 || y > 1.50 });
-  const o = [tole('z', [...BAS, [XA, yt(XA) - RB], [x0, yt(x0) - RB]], s * (W - EP / 2), EP, R, [...tr, TP(hx, hy)])];
+  const o = [tole('z', [...BAS, [XA, yt(XA) - RB], [x0, yt(x0) - RB]], s * (W - EP / 2), EP, M.ajoure, [...tr, TP(hx, hy)])];
   o.push(rebord([[x0, W, 0, 1], [XA, W, 0, 1]], s, n));
   const zi = W - 0.034, ze = W - EP, a = Math.min(zi, ze), h = (x) => yt(x) - RB;
   const plat = (xa, xb, ya, yb2_) => o.push(bloc(xa, xb, ya, yb2_, s * a, s * ze, R));
