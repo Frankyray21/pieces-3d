@@ -95,10 +95,10 @@ export const PATINE = (pose) => {
   return {
     cle: '2884', axe: [1, 0, 0],
     foyers: [P([-50, 1235, 0], 0.27), P([420, 1235, 0], 0.2), P([200, 1290, -330], 0.25), M([-600, 1235, 0], 0.3), [0, 0.45, 0, 0.45], P([200, 1000, 0], 0.36)],
-    defaut: { creux: 0.9, dessus: 0.8, poussiere: 0x5f5342, fine: 0.4, encrasse: 0.5, graisse: 0.8, aretes: 0.6, eraflures: 0.5, ecailles: 0.28, sousPeinture: 0x4a3326, coulures: 0.85, lustre: 0.9, terni: 0.85, mains: 0.6 },
+    defaut: { creux: 0.9, dessus: 0.8, poussiere: 0x5f5342, fine: 0.4, encrasse: 0.5, graisse: 0.8, aretes: 0.6, eraflures: 0.5, ecailles: 0.28, sousPeinture: 0x4a3326, coulures: 0.85, lustre: 0.9, terni: 1, mains: 0.6 },
     pieces: {
       // Tête rouge vif : poussière aux plis et sur les dessus, quelques coulures de graisse (60901, 60902).
-      9: { encrasse: 0.12, creux: 0.85, dessus: 0.6, fine: 0.14, poussiere: 0x6b6152, ecailles: 0.05, coulures: 0.8, eraflures: 0.25, aretes: 0.5, graisse: 0.55, mains: 0.35 }, 11: { dessus: 0.85, eraflures: 0.8, aretes: 0.8 }, 2: { dessus: 0.85, coulures: 1, graisse: 0.7, mains: 0.8 },
+      9: { encrasse: 0.3, creux: 0.9, dessus: 0.6, fine: 0.34, poussiere: 0x6b6152, ecailles: 0.12, coulures: 0.9, eraflures: 0.3, aretes: 0.5, graisse: 0.85, mains: 0.6 }, 11: { dessus: 0.85, eraflures: 0.8, aretes: 0.8 }, 2: { dessus: 0.85, coulures: 1, graisse: 0.7, mains: 0.8 },
       1: { boue: 0.95, hautBoue: 0.36, teinteBoue: 0x584a37, dessus: 0.8, poussiere: 0x51452f, aretes: 0.9, mains: 0 }, 4: { boue: 0.8, hautBoue: 0.4, teinteBoue: 0x584a37, dessus: 0.8, poussiere: 0x51452f, mains: 0 }, 5: { boue: 0.75, hautBoue: 0.8, teinteBoue: 0x584a37, mains: 0 }, 18: { boue: 0.6, hautBoue: 0.6, teinteBoue: 0x584a37 },
       10: { ecailles: 0.5, sousPeinture: 0x6a3f1e, dessus: 0.6 }, 3: { ecailles: 0.36, sousPeinture: 0x5e3b25 },
     },
@@ -111,4 +111,4 @@ export const PATINE_PLACE = {
   pieces: { 3: { ecailles: 0.14, dessus: 0.75, fine: 0.5 } }, sauf: /^chrome/,
 };
 /** Larges madriers brun-roux, mouillés, à miettes de boue écrasées (60900 à 60902). */
-export const BOIS = { nom: 'planches-2884', teinte: 0x745234, uni: 0.72, clarte: 0.76, contraste: 0.8, passage: 0.45, crasse: 0x40301f, eau: 0.85, taches: 0.6, boue: 0.4, ocre: 0x75562f, rugosite: 0.8 };
+export const BOIS = { nom: 'planches-2884', teinte: 0x84694a, roux: 0x674d33, use: 0xa18a64, crasse: 0x4a3b28, ocre: 0x8a7148, contraste: 0.26, usure: 0.42, boue: 0.85, eau: 0.75, pieds: [[0.1, 0, 1.2, 0.34], [3.9, -3.6, 0.8, 0.6]] };
