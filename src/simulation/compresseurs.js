@@ -206,6 +206,7 @@ export function joindre(f, c) {
       compresseurs: { nom: 'R-55 et surcompr.', pos: [xc + 4.7, 3.3, zc + 1.5], cible: [xc - 0.3, 0.35, zc - 0.4] },
     },
     get etape() { return f.etape; },
+    get fini() { return f.fini; }, // (fin de la séquence, rack vide : ...f n'en copie que la valeur du moment)
     avancer(dt, accel) { f.avancer(dt, accel); c.avancer(dt, 1); },
     poser(t) { f.poser(t); c.poser(t); },
     effets(dt, fx) { f.effets(dt, fx); c.effets(dt, fx); },

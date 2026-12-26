@@ -256,6 +256,12 @@ function monter(app, id, options, relancer) {
       <p class="sm-quiz-pourquoi" id="quizPourquoi" aria-live="polite" hidden></p>
       <div class="sm-quiz-actions"><button type="button" class="sm-btn primaire" id="quizSuite" hidden>Continuer</button><button type="button" class="sm-btn" id="quizPasser">Passer</button></div>
     </div>
+    <div class="sm-quiz" id="finCarte" role="dialog" aria-modal="false" aria-labelledby="finTete finTexte" hidden>
+      <span class="sm-quiz-tete" id="finTete">Fin de la séquence</span>
+      <h2 id="finTexte"></h2>
+      <div class="sm-quiz-actions"><button type="button" class="sm-btn" id="finFermer">Fermer</button><button type="button" class="sm-btn primaire" id="finRecommencer">Recommencer</button></div>
+    </div>
+    <div class="sm-fondu" id="fondu" hidden></div>
     <div class="sm-demo" id="demoBandeau" hidden>
       <span class="sm-demo-pastille">Démo</span><strong id="demoTitre"></strong>
       <button type="button" class="sm-btn" id="demoStop">Arrêter la démo</button>
@@ -310,7 +316,7 @@ function monter(app, id, options, relancer) {
   const defaire = []; // écouteurs et minuteries à retirer à la fermeture
   const ecouter = (cible, type, f, o) => { cible.addEventListener(type, f, o); defaire.push(() => cible.removeEventListener(type, f, o)); };
   // (écouté avant scene.js, qui prend W A S D pour la grande vue)
-  const sousPanneau = () => ['#aide', '#panReglages', '#quizCarte'].some((q) => !$(q).hidden);
+  const sousPanneau = () => ['#aide', '#panReglages', '#quizCarte', '#finCarte'].some((q) => !$(q).hidden);
   ecouter(window, 'keydown', (ev) => { if (!sousPanneau() && toucheCoupe(coupe, ev)) { ev.preventDefault(); ev.stopImmediatePropagation(); } }, true);
   const sc = creerScene($('#vue'), qualite);
   const sons = creerSons();
@@ -426,6 +432,7 @@ function monter(app, id, options, relancer) {
   let quizOn = lire(CLE_QUIZ) === '1', demo = false, demoT = 0, demoVue = 0; // quiz de fin d'étape, mode démo
   // temps de lecture des lignes « En ce moment » (machine.phase()) : la scène attend, entre deux gestes, qu'elles soient lues
   const fil = typeof m.phase === 'function' ? creerLecture() : null;
+  const carteFin = $('#finCarte'), fondu = $('#fondu'); // fin de la séquence (plus bas)
   let attendreLecture = lire(CLE_LECTURE) !== '0', saut = false; // réglage ; étape choisie : sa ligne s'affiche tout de suite
 
   // ---------------------------------------------------------------- frise des étapes
@@ -456,19 +463,21 @@ function monter(app, id, options, relancer) {
     if (coupeCache()) { coupe.voisin(1); return; }
     if (!reprise) return;
     if (enAttente) { pause = false; enAttente = false; majLecture(); return; } // pas à pas : Suivant continue
+    if (m.fini) { if (demo) recommencer(); else montrerFin(); return; } // rack vide : plus de tige suivante
     const avant = m.etape, question = questionDue(avant);
     if (avant < N - 1) aller(avant + 1);
     else {
       // dernière étape : on termine la manœuvre d'un coup pour passer à la tige suivante
       const rapide = Math.max(...INFO.accel);
       // (la plus longue dernière étape, STM-1500, dure 215 s : 20 000 pas de 1/30 s la couvrent largement)
-      for (let k = 0; k < 20000 && m.etape === avant; k++) m.avancer(1 / 30, rapide);
-      aller(m.etape); // comme un saut d'étape : sons et boyaux recalés, rien n'est joué en rafale
+      for (let k = 0; k < 20000 && m.etape === avant && !m.fini; k++) m.avancer(1 / 30, rapide);
+      if (m.fini) { repete = null; sons.recaler(); saut = true; m.oublier?.(); coupe?.sauter?.(); majLecture(); } // (dernière tige : la séquence reste à sa fin)
+      else aller(m.etape); // comme un saut d'étape : sons et boyaux recalés, rien n'est joué en rafale
     }
     // l'étape quittée ainsi pose quand même sa question, et la fin de la tige donne le bilan (saut : l'étape n'a pas été
     // regardée jusqu'au bout, jeu.js ne la compte pas)
     if (question) poserQuestion(avant);
-    emettre('etape', { avant, apres: m.etape, demo, repete: repete !== null, saut: true });
+    emettre('etape', { avant, apres: m.etape, demo, repete: repete !== null, saut: true, fin: !!m.fini });
   }
   boutonsEtape.forEach((b) => b.addEventListener('click', () => aller(Number(b.dataset.i))));
   $$('[data-nav]').forEach((b) => b.addEventListener('click', () => (b.dataset.nav === 'prec' ? precedente() : suivante())));
@@ -513,6 +522,7 @@ function monter(app, id, options, relancer) {
     $('#repeter').setAttribute('aria-pressed', String(repete !== null));
   }
   const basculerLecture = () => {
+    if (pause && m.fini && repete === null && !demo && !coupeJoue()) { montrerFin(); return; } // (séquence finie : rien à lire, la carte le redit)
     if (coupeJoue()) { coupe.basculer(); if (!coupe.grande) pause = coupe.enPause; } else pause = !pause; // (petite coupe : la foreuse à côté s'arrête avec elle)
     enAttente = false; majLecture();
   };
@@ -753,7 +763,7 @@ function monter(app, id, options, relancer) {
     if (l !== ligneDite) { ligneDite = l; voix.ligne(l); }
   }
   function carte(on) {
-    carteOuverte = on || !carteQuiz.hidden;
+    carteOuverte = on || !carteQuiz.hidden || !carteFin.hidden;
     tenirFilm(carteOuverte);
     if (on) etapeADire ||= voix.parle; // (lecture coupée : reprise du début de l'étape)
     voix.taire(); // l'étape à l'ouverture ; la question ou la situation du défi à la fermeture
@@ -907,6 +917,7 @@ function monter(app, id, options, relancer) {
       if (!aide.hidden) ouvrirAide(false);
       else if (!panneau.hidden) ouvrirReglages(false);
       else if (!carteQuiz.hidden) fermerQuiz();
+      else if (!carteFin.hidden) fermerFin();
       else if (masquee) masquer(false);
       else if (demo) basculerDemo(false);
       else if (coupe?.ouvert && coupe.vuesOuvertes) coupe.vuesRapides(false);
@@ -916,7 +927,7 @@ function monter(app, id, options, relancer) {
       return;
     }
     if (k === '?') { ev.preventDefault(); ouvrirAide(); return; }
-    if (!aide.hidden || !panneau.hidden || !carteQuiz.hidden) return; // les touches restent aux boutons du panneau
+    if (!aide.hidden || !panneau.hidden || !carteQuiz.hidden || !carteFin.hidden) return; // les touches restent aux boutons du panneau
     if (k === ' ' && parTab && t?.closest?.('button')) return;
     const enSeq = coupeJoue() && coupe.enSequence; // (petite fenêtre aussi : ces touches mènent la séquence, comme Espace ; les ‹ › de l'écran, la foreuse)
     const fait = () => ev.preventDefault(), cachee = coupeCache(); // (foreuse cachée par la coupe agrandie : ses touches à elle se taisent)
@@ -946,29 +957,32 @@ function monter(app, id, options, relancer) {
   // vitesse du treuil se mesure en la posant) ou si la caméra la suit. Au retour, l'image suivante la repose ; si elle a avancé
   // entre-temps (pas en Séquence, où elle attend), d'abord 1,2 s par pas de 0,1 s : boyaux et foreur arrivent presque au repos,
   // sans coup de fouet.
+  let aCaler = false; // chantier remis au départ (recommencer) : boyaux et foreur posés presque au repos, comme au retour de la coupe
   let tCache = null, lieuCache = 0, lieuVu = 0; // (heure et place de la foreuse à sa dernière pose, place à la dernière image cachée)
   const lieu = () => m.etape + (m.progression?.() || 0);
   function poserVisible(t) {
     const cachee = !!coupe?.ouvert && coupe.grande && (coupe.enSequence || (!sons.actif && !suivi));
     if (cachee && tCache !== null) { lieuVu = lieu(); return; }
-    if (tCache !== null && lieuVu !== lieuCache) for (let u = Math.max(tCache, t - 1.2) + 0.1; u < t - 1e-3; u += 0.1) m.poser(u);
+    if (aCaler || (tCache !== null && lieuVu !== lieuCache)) for (let u = Math.max(tCache ?? 0, t - 1.2) + 0.1; u < t - 1e-3; u += 0.1) m.poser(u);
+    aCaler = false;
     m.poser(t);
     tCache = cachee ? t : null;
     if (cachee) lieuCache = lieuVu = lieu();
   }
   sc.surImage((dt, t) => {
     questionRetenue();
-    const avant = m.etape;
+    majFin(dt);
+    const avant = m.etape, dejaFini = m.fini;
     // coupe agrandie qui joue la séquence : la foreuse, cachée derrière, attend (ni quiz, ni voix, ni bruit de ses étapes)
     const arret = pause || coupeSeule();
     if (!arret && !fil?.arret) m.avancer(dt, accel); // (la scène attend, entre deux gestes, que la ligne soit lue)
-    if (m.etape !== avant) {
+    if (m.etape !== avant || (m.fini && !dejaFini)) {
       // fin d'étape : répétition (l'étape rejoue), puis pas à pas (pause au début de l'étape qui vient)
-      if (repete !== null && m.etape !== repete && reprise) m.allerEtape(repete);
-      if (pasAPas) { pause = true; enAttente = true; $('#attenteNum').textContent = avant + 1; majLecture(); }
+      if (repete !== null && (m.etape !== repete || m.fini) && reprise) m.allerEtape(repete);
+      if (pasAPas && !m.fini) { pause = true; enAttente = true; $('#attenteNum').textContent = avant + 1; majLecture(); }
       if (questionDue(avant)) poserQuestion(avant);
       if (demo) etapeDemo();
-      emettre('etape', { avant, apres: m.etape, demo, repete: repete !== null });
+      emettre('etape', { avant, apres: m.etape, demo, repete: repete !== null, fin: !!m.fini });
     }
     // Séquence de la coupe : le manomètre d'eau de la console suit son cadran (même pression, image précédente)
     m.eauImposee?.(coupe?.ouvert && coupe.enSequence ? coupe.eau : null);
@@ -1094,6 +1108,76 @@ function monter(app, id, options, relancer) {
     quizBonne: () => [...$$('#quizChoix button')].findIndex((x) => Number(x.dataset.k) === Qc?.bonne),
   });
 
+  // ---------------------------------------------------------------- fin de la séquence (rack vide : m.fini, cycle.js)
+
+  // La dernière tige finit comme les autres (sa question, puis son bilan : jeu.js) ; ensuite une carte le dit en une phrase et
+  // propose « Recommencer ». Le chantier est remis comme au départ derrière un fondu noir, jamais sous les yeux. En démo, la
+  // phrase passe au bandeau et la séquence recommence d'elle-même.
+  let finVue = false, finCalme = 0, finPause = false; // carte déjà montrée ; temps (s) sans autre carte à l'écran ; lecture qui tournait
+  let remise = 0, tFondu = 0; // fondu : 1, l'écran noircit ; 2 et plus, chantier remis, images à attendre ; -1, la vue revient
+  const T_FONDU = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 400; // ms (.sm-fondu, ecran.css)
+  defaire.push(() => clearTimeout(tFondu));
+  $('#finTexte').textContent = m.finTexte || '';
+  function montrerFin() {
+    if (!carteFin.hidden || remise) return;
+    finVue = true; finPause = !pause;
+    pause = true; enAttente = false; majLecture();
+    carteFin.hidden = false;
+    carte(true);
+    voix.dire(`Fin de la séquence. ${m.finTexte}`);
+    emettre('fin');
+    $('#finRecommencer').focus({ preventScroll: true });
+  }
+  function fermerFin() {
+    if (carteFin.hidden) return;
+    if (carteFin.contains(document.activeElement)) $('#lecture').focus({ preventScroll: true });
+    carteFin.hidden = true;
+    if (m.fini) etapeADire = false; // (la dernière étape n'est pas relue ; une étape choisie sous la carte l'est, et elle joue)
+    else if (finPause) { pause = false; majLecture(); }
+    finPause = false;
+    carte(false);
+  }
+  function recommencer() {
+    if (remise) return; // (double toucher)
+    remise = 1;
+    fondu.hidden = false; void fondu.offsetWidth;
+    fondu.classList.add('noir');
+    tFondu = setTimeout(() => {
+      m.recommencer();
+      sons.recaler(); saut = true; aCaler = true; coupe?.sauter?.(); // comme un saut d'étape
+      pause = false; enAttente = false; repete = null; finPause = false;
+      majLecture();
+      etapeADire = false; // (la nouvelle étape est lue avec son titre, une seule fois : majEtape)
+      fermerFin();
+      if (demo) { demoT = 0; demoVue = 0; etapeDemo(); }
+      vueAuto = !!m.vues.porte && !demo && !suivi; // la vue d'ouverture, elle aussi
+      if (!suivi) allerVue(vueAuto ? A_LA_PORTE : m.vues[m.vueDepart], true);
+      remise = 4; // (la nouvelle scène est dessinée avant que le noir s'en aille)
+    }, T_FONDU);
+  }
+  function majFin(dt) {
+    if (remise > 1 && --remise === 1) {
+      remise = -1;
+      fondu.classList.remove('noir');
+      tFondu = setTimeout(() => { fondu.hidden = true; remise = 0; }, T_FONDU);
+    }
+    if (!m.fini) { finVue = false; finCalme = 0; fermerFin(); return; } // (étape choisie dans la frise : elle rejoue)
+    if (remise) return;
+    if (repete !== null && !pause) { m.allerEtape(repete); return; } // « Répéter » touché à la fin
+    if (demo) {
+      if (pause) return;
+      if (!finVue) { finVue = true; $('#demoTitre').textContent = m.finTexte; voix.dire(`Fin de la séquence. ${m.finTexte}`); }
+      finCalme += dt;
+      if (finCalme > 6 && !voix.parle) recommencer();
+      return;
+    }
+    const libre = carteQuiz.hidden && etRetenue === null && !carteOuverte && panneau.hidden && aide.hidden && !coupeSeule();
+    finCalme = libre ? finCalme + dt : 0;
+    if (!finVue && finCalme > 0.5) montrerFin();
+  }
+  $('#finFermer').addEventListener('click', fermerFin);
+  $('#finRecommencer').addEventListener('click', recommencer);
+
   // ---------------------------------------------------------------- lien vers l'étape en cours
 
   /** Lien qui rouvre exactement la vue montrée : { url, quoi }. (Coupe agrandie en séquence : l'étape de la foreuse, cachée,
@@ -1155,12 +1239,14 @@ function monter(app, id, options, relancer) {
   }
   function basculerDemo(on = !demo) {
     demo = on;
+    finVue = false; finCalme = 0; // (séquence finie : dite au bandeau, ou sur la carte)
     app.querySelector('.sm-sim').classList.toggle('en-demo', on);
     $('#demoBandeau').hidden = !on;
     if (on) {
       ouvrirReglages(false);
       masquer(false);
       if (!carteQuiz.hidden) fermerQuiz();
+      fermerFin();
       pasAPas = false; repete = null; enAttente = false; pause = false;
       majSuivi(false);
       demoT = 0; demoVue = 0;

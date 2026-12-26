@@ -17,9 +17,9 @@ const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const mix = (a, b, k) => a + (b - a) * k;
 const ecart = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
-const NB = 7; // tiges au rack
+const NB = 7; // tiges au rack : elles s'en vont une à une, et la séquence finit quand la dernière est vissée (cubex-5200.js)
 /** Angle propre (rad) de la tige de rang i : fixe du rack jusqu'au vissage. */
-export const angleTige = (i) => (i % NB) * 1.9;
+export const angleTige = (i) => i * 1.9;
 const R_TIGE = 0.0445;
 const INCL = (17 * Math.PI) / 180; // tiges appuyées (jeu, js/rack.js)
 const PAS_RACK = 2 * R_TIGE + 0.012;
@@ -131,9 +131,8 @@ export function creerEquipe({ qualite, compiler, collet, tige, filet, foreur: po
   objet.add(rack);
   const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4();
   let prises = -1;
-  /** n : nombre de tiges déjà prises ; elles partent d'un bout à l'autre, le rack se remplit à la dernière. */
+  /** n : nombre de tiges déjà prises (0 à NB) ; elles partent d'un bout à l'autre, le rack ne se remplit jamais. */
   function garnir(n) {
-    n %= NB;
     if (n === prises) return;
     prises = n;
     for (const r of rangees) {
@@ -149,7 +148,9 @@ export function creerEquipe({ qualite, compiler, collet, tige, filet, foreur: po
   const Zr = RACK.z + 0.3; // au bord du bac : la tige appuyée est à portée des deux mains
   const Xm = collet.x + 0.47, Xa = Xm + 0.3; // devant les tables fermées ; un pas en arrière
   const capM = Math.atan2(Xa - RACK.x, collet.z - Zp);
-  // (un trajet par place du rack : il part de la place où il a pris la tige et revient droit devant la suivante)
+  // (un trajet par place du rack : il part de la place où il a pris la tige et revient droit devant la suivante ; après la
+  // dernière, il revient au même endroit, devant le rack vide)
+  const apres = (i) => placeX(Math.min(NB - 1, i + 1));
   const TR = Array.from({ length: NB }, (_, i) => trajet({ x: placeX(i), z: Zp, cap: capM }, [
     { d: 0.8 }, // 0 : il soulève la tige du sol
     { d: 3.6, vers: [Xa, collet.z], cap: -Math.PI / 2 }, // 1 : il marche jusqu'au mât
@@ -159,9 +160,9 @@ export function creerEquipe({ qualite, compiler, collet, tige, filet, foreur: po
     { d: QUARTS * T_QUART }, // 5 : quarts de tour à la main
     { d: 0.6 }, // 6 : il lâche
     { d: 1.3, vers: [Xa + 0.25, collet.z], cap: -Math.PI / 2, recule: true }, // 7 : il recule
-    { d: 3.8, vers: [placeX((i + 1) % NB), Zr], cap: Math.PI }, // 8 : retour au rack
+    { d: 3.8, vers: [apres(i), Zr], cap: Math.PI }, // 8 : retour au rack
     { d: 1.6 }, // 9 : il prend la tige suivante et la redresse
-    { d: 0.9, vers: [placeX((i + 1) % NB), Zp], cap: Math.PI, recule: true }, // 10 : un petit pas en arrière, la tige sort du rack
+    { d: 0.9, vers: [apres(i), Zp], cap: Math.PI, recule: true }, // 10 : un petit pas en arrière, la tige sort du rack
     { d: 2.8, tour: null, cap: capM }, // 11 : il se tourne vers la foreuse
     { d: 1.0 }, // 12 : il pose la tige debout au sol, à côté de lui
   ]));
@@ -203,11 +204,13 @@ export function creerEquipe({ qualite, compiler, collet, tige, filet, foreur: po
    * s : { etape, t (s dans l'étape), temps (s, horloge), tau (s depuis le début de l'étape « Ajouter une tige », ou
    * null : l'aide attend au rack, sa tige debout près de lui), nb (rang de la tige à
    * poser ou qu'il vient de poser), tete (Vector3 : ce que l'équipe regarde) }
-   * tige : { place(base, quaternion, angle) } reçoit la pose de la tige apportée (null quand il l'a lâchée).
+   * placer(base, quaternion, angle) reçoit la pose de la tige apportée (null quand il l'a lâchée, ou quand le rack est
+   * vide : après la dernière, il revient les mains vides).
    */
   function poser(s, placer) {
     const t = s.tau ?? DUREE + 1;
-    TR[(s.nb + (s.tau === null ? NB - 1 : 0)) % NB].a(t, st); // (en attente : au bout du trajet de la tige d'avant)
+    // (en attente : au bout du trajet de la tige d'avant, ou au départ de la première)
+    if (s.tau === null && s.nb > 0) TR[s.nb - 1].a(t, st); else TR[s.nb].a(s.tau ?? 0, st);
     const attend = t >= DUREE;
     p.set(st.x, 0, st.z);
     pas.t = s.temps;
@@ -216,7 +219,7 @@ export function creerEquipe({ qualite, compiler, collet, tige, filet, foreur: po
     pose.cap = st.cap; pose.souffle = s.temps;
     f.set(Math.sin(st.cap), 0, Math.cos(st.cap));
     // --- tige portée
-    const rang = s.nb + (s.tau !== null && t >= D[9] ? 1 : 0);
+    const rang = s.nb + (s.tau !== null && t >= D[9] ? 1 : 0), vide = rang >= NB; // (vide : plus de tige à prendre)
     let bas = PORTE, devant = DEVANT, kRack = 0, ang = angleTige(rang);
     if (t < D[1]) bas = PORTE * lisse((t - 0.2) / 0.5);
     else if (t >= D[2] && t < D[7]) {
@@ -230,20 +233,19 @@ export function creerEquipe({ qualite, compiler, collet, tige, filet, foreur: po
     }
     base.copy(p).addScaledVector(f, devant); base.y = bas;
     // il se baisse vers la tige appuyée au rack (genoux et dos), puis se redresse avec elle
-    const baisse = t < D[8] ? 0 : lisse((t - D[9] + 0.3) / 0.6) * (t < D[9] ? 1 : kRack);
+    const baisse = t < D[8] || s.nb + 1 >= NB ? 0 : lisse((t - D[9] + 0.3) / 0.6) * (t < D[9] ? 1 : kRack);
     pose.penchePlus = 0.3 * baisse; pose.plie = 0.1 * baisse;
     q.identity();
     if (kRack > 0) {
       // il la redresse : le pied quitte le bac, la tige passe de l'appui à la verticale devant lui
-      const i = rang % NB;
-      base.lerp(but.set(placeX(i), 0.012, RACK.z), kRack);
+      base.lerp(but.set(placeX(rang), 0.012, RACK.z), kRack);
       q.setFromAxisAngle(AX, -INCL * kRack);
     }
-    if (t < D[6] || t >= D[9]) placer(base, q, ang); else placer(null);
+    if (!vide && (t < D[6] || t >= D[9])) placer(base, q, ang); else placer(null);
     // --- mains : poignets à 7,5 cm de l'axe de la tige, du côté du corps ; elles tournent avec elle pendant les quarts de tour
     let w = 1;
     if (t >= D[6] && t < D[9]) w = 1 - lisse((t - D[6]) / 0.5);
-    else if (t >= D[9]) w = lisse((t - D[9]) / 0.5);
+    else if (t >= D[9]) w = vide ? 0 : lisse((t - D[9]) / 0.5);
     const serre = t >= D[5] && t < D[6] ? quart.serre : 1, tourM = t >= D[5] && t < D[6] ? quart.main : 0;
     axe.copy(HAUT).applyQuaternion(q);
     // en attente, la tige est debout au sol : la main gauche la lâche
@@ -270,7 +272,7 @@ export function creerEquipe({ qualite, compiler, collet, tige, filet, foreur: po
     if (t >= D[2] && t < D[4]) pose.regard.set(collet.x, 1.6, collet.z);
     else if (t >= D[4] && t < D[7]) pose.regard.set(collet.x, filet.engage + 0.1, collet.z);
     else if (t >= D[1] && t < D[2]) pose.regard.set(collet.x, 0.9, collet.z);
-    else if (t >= D[8] + 0.6 && t < D[11]) pose.regard.set(placeX((s.nb + 1) % NB), 0.9, RACK.z - 0.2);
+    else if (t >= D[8] + 0.6 && t < D[11]) pose.regard.set(apres(s.nb), 0.9, RACK.z - 0.2);
     else pose.regard.copy(s.tete);
     aide.poser(pose);
 
@@ -280,7 +282,7 @@ export function creerEquipe({ qualite, compiler, collet, tige, filet, foreur: po
     if (pres > 0.3 && pres < 1.1) poseF.regard.set(p.x, 1.3, p.z); else poseF.regard.copy(s.tete);
     poseF.souffle = s.temps + 40;
     foreur.poser(poseF);
-    garnir(rang + 1);
+    garnir(Math.min(NB, rang + 1));
   }
   return { objet, fin, duree: DUREE, poser, NB, pret: Promise.all([aide.pret, foreur.pret]), get arrive() { return arrive; } };
 }

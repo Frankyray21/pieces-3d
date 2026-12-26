@@ -313,7 +313,7 @@ export async function charger({ qualite, pause, progres, compiler = null }) {
       court: 'Foreuse au neutre : l\'aide-foreur pose la tige et l\'engage à la main.' },
     { titre: 'Visser', texte: 'L\'aide-foreur s\'est éloigné. Rotation à droite : le raccord de tête (saver sub) se visse sur la nouvelle tige, puis la tige sur le train.',
       court: 'L\'aide-foreur s\'est éloigné : rotation à droite, la tige se visse.' },
-    { titre: 'Ouvrir les tables', texte: 'Les tables s\'ouvrent : le train de tiges est libre. L\'air et l\'eau reviennent, le forage reprend.',
+    { titre: 'Ouvrir les tables', texte: 'Les tables s\'ouvrent : le train de tiges est libre. L\'air et l\'eau reviennent : la foreuse est prête à forer.',
       court: 'Les tables s\'ouvrent : le train de tiges est libre.' },
   ];
 
@@ -348,6 +348,7 @@ export async function charger({ qualite, pause, progres, compiler = null }) {
     ang0: 0, arret: 1, // début d'étape : angle du saver sub ; durée de l'arrêt de la rotation (s)
     k: 0, // rang de la tige apportée (equipe-ith.js) ; les trois objets « tige » tournent avec lui
     profondeur: FOND0, tiges: 2, deblais: 0.2,
+    fini: false, // rack vide : fin de la séquence (cycle.js)
   };
 
   function avancerCycle(dt, accel) {
@@ -425,10 +426,11 @@ export async function charger({ qualite, pause, progres, compiler = null }) {
         suivante();
       }
     } else if (e.etape === 7) {
-      air = T > 1.5 ? 0.5 : 0; eau = T > 1.5 ? 0.5 : 0;
+      air = eau = T > 1.5 && !e.fini ? 0.5 : 0;
       e.ouverture = lisse((T - 0.3) / (D.ouvre - 0.6));
       lie();
-      if (T > D.ouvre) suivante();
+      if (T > D.ouvre && e.k >= equipe.NB) { e.t = D.ouvre; e.fini = true; } // dernière tige du rack vissée : fin de la séquence
+      else if (T > D.ouvre) suivante();
     }
     if (libre === null && dt > 0) e.rpm = ((angAvant - e.angSaver) / (2 * Math.PI * dt)) * 60;
     e.phase += dt;
@@ -594,6 +596,11 @@ export async function charger({ qualite, pause, progres, compiler = null }) {
     avancer,
     allerEtape: cycle.allerEtape,
     progression: cycle.progression,
+    // rack vide : la séquence est finie (cycle.js) ; recommencer() remet le chantier comme au départ
+    get fini() { return e.fini; },
+    finTexte: `Le rack est vide : ses ${equipe.NB} tiges sont vissées au train.`,
+    recommencer: cycle.recommencer,
+    premiere: cycle.premiere,
     poser,
     effets(dt, fx) {
       // air d'échappement du marteau au collet : éclats, et selon l'eau d'injection, boue et brume ou poussière sèche
