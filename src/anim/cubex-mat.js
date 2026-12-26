@@ -21,8 +21,9 @@ import { TIGE } from '../models/train-forage-ith/forme.js';
 const OPEN = 0.7; // ouverture des tables sur leurs charnières (rad), comme dans le modèle F15
 const L_TIGE = TIGE.longueurs[5] / 1000; // tiges de 5 pi (m)
 const SAVER_BAS = 0.304; // bout du saver sub sous l'axe de la tête (F18, m)
-// Filet des tiges de 3 1/2 po : 2 3/8 API REG, 5 filets au pouce, conique : il se dégage en 7 tours environ (recul de
-// 37 mm pour une conicité de 1/6 et des filets de 3,1 mm), puis la broche sort librement de la boîte.
+// Filet des tiges de 3 1/2 po : 2 3/8 API REG, 5 filets au pouce, conique. TOURS règle l'animation, pas le texte : la 3D
+// des tiges est dessinée avec une conicité de 1/6 et se dégage en 7 tours (recul de 37 mm, filets de 3,1 mm). La fiche du
+// train de forage donne 1/4 : le même calcul fait alors environ 5 tours. Le texte de l'étape ne dit donc pas de nombre.
 const PAS = 25.4 / 5 / 1000;
 const TOURS = 7;
 const CASSE = 0.4; // coup de rotation qui casse le joint du saver sub (tours)
@@ -38,7 +39,7 @@ export const ETAPES = [
   { d: 3, titre: 'Ouvrir les tables', texte: 'Les vérins ouvrent les deux moitiés : le train pend de nouveau à la tête.' },
   { d: 6, titre: 'Remonter le train', texte: 'L\'avance remonte le train d\'une longueur de tige (5 pi) : le joint entre les deux tiges arrive juste au-dessus des tables.' },
   { d: 3.5, titre: 'Refermer les tables', texte: 'Les slip plates prennent les méplats de la tige du bas.' },
-  { d: 7, titre: 'Dévisser le joint', texte: 'La tête tourne à gauche, lentement : la tige du haut se dévisse de la tige du bas, retenue par les tables. L\'avance suit le pas du filet (environ 7 tours, filet conique).' },
+  { d: 7, titre: 'Dévisser le joint', texte: 'La tête tourne à gauche, lentement : la tige du haut se dévisse de la tige du bas, retenue par les tables. L\'avance suit le pas du filet, conique, jusqu\'à ce qu\'il soit libre.' },
   { d: 3, titre: 'Dégager le joint', texte: 'Le filet est libre : la tête soulève la tige du haut. La tige du bas reste prise dans les tables.' },
   { d: 3, titre: 'Finir à la main', texte: 'Suite du travail (non animée) : foreuse au neutre, l\'aide-foreur finit de dévisser la tige du saver sub à la main, sans clé à tige, et la porte au rack à tiges.' },
 ].reduce((l, e) => [...l, { t: l.length ? l.at(-1).t + l.at(-1).d : 0, ...e }], []);

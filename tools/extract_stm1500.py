@@ -58,7 +58,7 @@ SHEETS = {
     'P087': 'Contrôleur SECFOR CAT3 (2)', 'P088': 'Contrôleur SECFOR CAT3 (3)', 'P089': 'Contrôleur SECFOR CAT3 (4)',
     'P090': 'Contrôleur SECFOR CAT3 (5)', 'P091': 'Contrôleur SECFOR CAT3 (6)', 'P092': 'Contrôleur SECFOR CAT3 (7)',
     'P093': 'Contrôleur SECFOR CAT3 (8)', 'P094': 'Contrôleur SECFOR CAT3 (9)', 'P095': 'Schéma du panneau 600 V 125 HP',
-    'P096': 'Contrôleur SECFOR CAT3 — couverture',
+    'P096': 'Schéma hydraulique STM-1500-2 (page 4.14)',
 }
 
 # ------------------------------------------------------------------ assemblages
@@ -144,16 +144,34 @@ PSEUDO = {
              ['UM-051-FMC-036-7', None, 'HYDRAULIC COMPONENTS DETAILS (page 4.4.1)', 'P081']],
 }
 NOTES = {
-    'P002': "Prêt à forer, disposé d'après le plan de l'atelier : foreuse à gauche, inclinée vers le trou ; console STM à droite de la foreuse, à plus de 3 m (3,3 m), commandes tournées vers l'opérateur qui se tient entre la console et le groupe et regarde la foreuse par-dessus la console ; groupe hydraulique en haut à droite, à plus de 3 m (5,5 m), raccords au bout tourné vers la console, interrupteur principal accessible du côté bas. Boyaux branchés au sol : groupe → console (pression, retour, drain) ; console → tête (rotation A et B), bloc du traîneau (avance, vérins) et eau vers l'émerillon (par-dessus le moteur de la tête), chaque boyau dans sa voie. Seul le matériel du manuel est en 3D.",
-    'P010': "Avance à 0° (horizontale) comme sur la page 1.01. Garde-corps grillagé (page 1.13) et vérin d'avance supérieur (pages 1.12 et 1.15) retirés du modèle 3D à la demande de l'utilisateur ; de la page 1.13, seul l'arrêt d'urgence à câble (page 1.13.2) est posé, sur le flanc −Z du mât ; le vérin d'avance UM-064-100Z (page 1.11) est dans la poutre. Treuil de câble posé sur l'arrière du traîneau, capot en position haute comme à la page 1.01 (volant sous la poutre) ; vérins de bascule de la chape des longerons à la patte avant du support d'avance, vérin de relevage couché dans le support, sous la poutre ; jambes et attelage non posés (page 1.01). Les sous-ensembles qui ont leur liste ouvrent leur page (dessins du manuel).",
+    'P002': "Prêt à forer, disposé d'après le plan de l'atelier : foreuse à gauche, inclinée vers le trou ; console STM à droite de la foreuse, à plus de 3 m (3,3 m), commandes tournées vers l'opérateur qui se tient entre la console et le groupe et regarde la foreuse par-dessus la console ; groupe hydraulique en haut à droite, à plus de 3 m (5,5 m), raccords au bout tourné vers la console, interrupteur principal accessible du côté bas. Boyaux branchés au sol : groupe → console (pression, retour, drain) ; console → tête (rotation A et B), bloc du traîneau (avance, vérins) et eau vers l'émerillon (par-dessus le moteur de la tête), chaque boyau dans sa voie ; les quatre boyaux de la tête montent en faisceau, sanglés à la plaque passe-boyaux de la poutre (page 1.3 ; sangles et chemin supposés). Seul le matériel du manuel est en 3D.",
+    'P010': "Avance à 0° (horizontale) comme sur la page 1.01. Garde-corps grillagé (page 1.13) et vérin d'avance supérieur (pages 1.12 et 1.15) retirés du modèle 3D à la demande de l'utilisateur ; de la page 1.13, seul l'arrêt d'urgence à câble (page 1.13.2) est posé, sur le flanc +Z du mât ; le vérin d'avance UM-064-100Z (page 1.11) est dans la poutre. Treuil de câble posé sur l'arrière du traîneau, capot en position haute comme à la page 1.01 (volant sous la poutre) ; vérins de bascule de la chape des longerons à la patte avant du support d'avance, vérin de relevage couché dans le support, sous la poutre ; jambes et attelage non posés (page 1.01). Les sous-ensembles qui ont leur liste ouvrent leur page (dessins du manuel).",
     'P068': "Groupe posé sur ses patins : roues, moyeux et timon (options, pages 3.01 et 3.2) ne sont pas montés en 3D.",
     'P012': "Liste de débit (matériaux, longueur et largeur en pouces).",
-    'P023': "En 3D : l'arrêt d'urgence à câble seulement, à sa place sur le flanc −Z du mât (côté console) : plaque d'attache UM-064-960G à l'avant, câble UM-064-925G tendu sur la longueur du mât, interrupteur XY2-CH sur son support à l'arrière. Le garde-corps grillagé, son interrupteur de porte et sa visserie ne sont pas montés (retirés du modèle à la demande de l'utilisateur).",
-    'P025': "Interrupteur d'arrêt d'urgence à câble Telemecanique (Schneider Electric) XY2-CH, « H7 » sur l'étiquette (référence actuelle probable : XY2CH13250H7) : corps jaune, couvercle bleu, bouton de réarmement et deux fenêtres (tension du câble, état des contacts : vert réarmé, jaune déclenché). Posé sur son support UM-064-907GG au bout arrière du flanc −Z du mât, œil tourné vers l'avant ; câble UM-064-925G tendu jusqu'à la plaque UM-064-960G près du pied. Presse-étoupe TSRC10 et raccords 2404-8-8 et 5406-12-8 au bout arrière. L'interrupteur du garde-corps (UM-102-1860AA, en bas de la page) n'est pas monté.",
+    'P023': "En 3D : l'arrêt d'urgence à câble seulement, à sa place sur le flanc +Z du mât (côté opposé à la console) : plaque d'attache UM-064-960G à l'avant, câble UM-064-925G tendu sur la longueur du mât, interrupteur XY2-CH vissé à plat sur sa plaque à l'arrière. Le garde-corps grillagé, son interrupteur de porte et sa visserie ne sont pas montés (retirés du modèle à la demande de l'utilisateur).",
+    'P025': "Interrupteur d'arrêt d'urgence à câble Telemecanique (Schneider Electric) XY2-CH, « H7 » sur l'étiquette (référence actuelle probable : XY2CH13250H7) : corps jaune, couvercle bleu, bouton de réarmement et deux fenêtres (tension du câble, état des contacts : vert réarmé, jaune déclenché). Vu ici avec son support UM-064-907GG ; sur la foreuse, il est vissé à plat sur la plaque du flanc +Z du mât (pages 1.13 et 1.13.2), œil tourné vers l'avant, et ce support, qui porte la serrure du garde-corps, n'est pas monté ; câble UM-064-925G tendu jusqu'à la plaque UM-064-960G près du pied. Presse-étoupe TSRC10 et raccords 2404-8-8 et 5406-12-8 au bout arrière. L'interrupteur du garde-corps (UM-102-1860AA, en bas de la page) n'est pas monté.",
+    'P028': "Réglage (page 1.15). 1. Mettre la tête et le vérin supérieur en bout de course ; le dessin montre les deux vérins d'avance complètement rentrés. 2. Desserrer l'écrou JN1. 3. Visser ou dévisser l'œil PREMM-16-1 jusqu'à ce que l'axe FTD-148-595D glisse dans le support FTD-148-800K ; pour pouvoir tourner l'œil, éloigner la tête du serre-tiges de pied. 4. Serrer l'écrou JN1. 5. Bloquer l'axe avec la goupille HP1000.",
     'P029': "Ne jamais utiliser sans eau (avertissement imprimé sur la page 1.16). Le manuel donne deux assemblages : UM-106-100AA-SC (surface compacte) et UM-106-10011-UG (sous terre compacte) ; dessin UM-106-100AAA. La foreuse étant souterraine, c'est le second qui est retenu.",
     'P042': "Treuil en position haute (page 8.0 : 642 mm hors tout), câble enroulé sur le tambour. Les listes des pages 8.1 à 8.4 valent pour les versions gauche et droite (UM-032-100A_L et _R) : une machine porte un tambour, une transmission par chaîne 80 et un moteur White ; côté transmissions comme sur la foreuse (page 1.01). Le cadre « option underground » de la page 8.0 (hors liste) n'est pas monté.",
     'P048': "À respecter (page 2.4) : ne pas souder sur la tête lorsqu'elle est assemblée ; chaîne à maillon riveté ou soudé seulement ; avant de refermer, mettre de la silicone (« silicone haute » au manuel) sans créer de débordement. Pour l'installation du mandrin, appeler Usinage Marcotte inc.",
     'P052': "À respecter (page 2.4) : pour l'installation du mandrin, appeler Usinage Marcotte inc. Ne pas souder sur la tête lorsqu'elle est assemblée.",
+    'P071': "Anciens numéros du collecteur (tableau « OLD NUMBER / NEW NUMBER » de la page 3.5) : UM-064-600PN est devenu H2505H09003SFU, le bloc seul (réf. 8) ; UM-064-600P est devenu UM-064-600PP, le collecteur avec ses raccords (P068, réf. 15).",
+}
+
+# Note d'un document (affichée au-dessus de sa liste). P043 et P044 : textes et tableaux rouges et bleus des deux dessins.
+DOC_NOTES = {
+    'P043': "Treuil réglé pour forer vers le haut. Bon passage du câble (« GOOD ») : le guide-câble est du côté où le câble sort. Mauvais passage (« NO GOOD », barré en rouge) : le guide est de l'autre côté, le câble passe par-dessus le tambour et se replie. De 10° à 40° (P043) : dévisser et enlever le boulon n° 1, abaisser le capot (« MOTION VIEW »), l'ajuster, puis revisser le boulon. Trou n° 10 pour 10°, n° 9 pour 20°, n° 8 pour 30°, n° 7 pour 40°. De 50° à 70° (P044) : dévisser tous les boulons et enlever les bras du haut UM-032-116F ; retourner les bras du bas UM-032-115F et mettre leur trou du bas sur le trou du haut (capot). Trou n° 9 pour 50°, n° 8 pour 60°, n° 7 pour 70°. Les trous sont numérotés au détail B.",
+}
+# Notes propres à une ligne, à la suite de son repère hydraulique s'il y en a un, et pages à ouvrir (boutons « Voir Pxxx »).
+ROW_NOTES = {
+    'P041': {pn: "Réglage des bras selon l'angle de forage : pages P043 et P044." for pn in ('UM-032-115F', 'UM-032-116F')},
+    'P072': {'UM-064-301TD': "Le schéma hydraulique (page 4.14) écrit 150 gallons : vérifier sur le réservoir avant de commander l'huile."},
+}
+SEE = {
+    'P010': {'FBRA-002-515ZZ': ['P019']},  # « SEE PAGE 1.9 »
+    'P041': {pn: ['P043', 'P044'] for pn in ('UM-032-115F', 'UM-032-116F')},
+    'P068': {'UM-064-600PP': ['P071']},  # « SEE DETAILS PAGE 3.5 »
+    'P072': {'UM-064-301TD': ['P096']},
 }
 
 # Treuil UM-032-100A (pages 8.1 à 8.4) : les listes valent pour les versions gauche et droite
@@ -175,11 +193,11 @@ NOTES3D = {
                            "n'en dessine qu'un, la vis du bout de la vis-mère (en 3D) : les autres boulons ne sont pas dessinés.",
     ('P039', 'W375'): "La liste (versions gauche et droite UM-032-100A_L et _R) indique 25 rondelles ; en 3D, 4 : sous "
                       "les trois boulons du carter et sous la vis du bout. Les autres boulons ne sont pas dessinés.",
-    ('P079', 'UM-10B-TR#8'): "Repère 27 du schéma hydraulique. La liste en indique 3 ; les dessins de la console (pages 4.1 à 4.4) en montrent 2 (en 3D).",
+    ('P079', 'UM-10B-TR#8'): "Repère 27 du schéma hydraulique. La liste en indique 3 : 2 sur la console (en 3D) et 1 au détail B de la page 4.3, montage du modèle 50 Hz, sous l'accumulateur de 1 gal (pas de 3D).",
     ('P079', 'M02-03-B-2'): "La liste en indique 2 ; les dessins de la console (pages 4.1 à 4.4) en montrent 1 (en 3D).",
 }
-# Lignes de liste sans pièce dessinée : pas de 3D (note propre à la ligne).
-NOT_DRAWN = {
+# Lignes dessinées seulement au détail B de la page 4.3 (« IN THE 50 HERTZ MODEL ») : pas de 3D (note propre à la ligne).
+DETAIL_B = {
     ('P079', '2404-8-8'), ('P079', '6505-8-8'), ('P079', '6600-8-8-8'),
 }
 # Ensembles détaillés dans la même liste : la ligne de l'ensemble désigne ses pièces (n° des lignes).
@@ -203,8 +221,8 @@ NO3D_ROWS = {
                                               'NC375', 'B375-1500', '8487A15', '3-16 link')},
 }
 PSEUDO_NOTES = {
-    ('P010', 'P023'): ("En 3D : l'arrêt d'urgence à câble seulement (interrupteur Telemecanique XY2-CH sur son support, "
-                       "câble tendu le long du flanc du mât jusqu'à la plaque d'attache avant). Le garde-corps grillagé "
+    ('P010', 'P023'): ("En 3D : l'arrêt d'urgence à câble seulement (interrupteur Telemecanique XY2-CH vissé à plat sur sa plaque, "
+                       "câble tendu le long du flanc +Z du mât jusqu'à la plaque d'attache avant). Le garde-corps grillagé "
                        "n'est pas monté (retiré du modèle à la demande de l'utilisateur)."),
     # Pages que l'index du manuel classe avec la foreuse, sans ligne dans une liste : la ligne ajoutée y mène.
     ('P010', 'P027'): "Option : la page 1.03 montre la foreuse posée dessus. Sa page donne le dessin du manuel et la liste ; elle n'est pas en 3D.",
@@ -293,8 +311,9 @@ DOCS = [
         ['6', 'AM-310', 1, 'GAS VALVE O-RING'], ['7', '', 1, 'SHELL (NOT FOR SALE)'], ['8', 'AM-413', 1, 'LABEL'],
         ['9', 'AM-411', 1, 'TEFLON RING'], ['10', 'AM-45-3KT', 1, 'BLADDER KIT (BUNA-NITRILE)'], ['11', 'AM-412', 1, 'METAL RING'],
         ['12', 'AM-410-L', 1, 'O-RING']]),
-    ('P086', 'Safety controller SECFOR CAT3', 'Contrôleur de sécurité SECFOR CAT3 — documentation', [f'P{n:03d}' for n in range(86, 95)] + ['P096'], []),
+    ('P086', 'Safety controller SECFOR CAT3', 'Contrôleur de sécurité SECFOR CAT3 — documentation', [f'P{n:03d}' for n in range(86, 95)], []),
     ('P095', '600VAC 125HP drill control panel — schematic', 'Schéma du panneau de commande 600 V, 125 HP', ['P095'], []),
+    ('P096', 'Hydraulic schematic STM-1500-2', 'Schéma hydraulique STM-1500-2 (page 4.14)', ['P096'], []),
 ]
 
 # ------------------------------------------------------------------ nettoyage du brouillon
@@ -334,8 +353,14 @@ ITEMFIX = {
     # « UM-079-100A-12 HH » (colonne ITEM), « FOOT CLAMP BOYLES » (colonne NOM/NAME)
     'P010': {'UM-079-100A-12': ('UM-079-100A-12 HH', 'FOOT CLAMP BOYLES')},
     'P013': {'UM-079-100A-12': ('UM-079-100A-12 HH', 'FOOT CLAMP BOYLES')},
-    'P071': {'H2505H09003SF': ('H2505H09003SFU', 'MANIFOLD LYNCH')},  # bulle et tableau OLD/NEW : H2505H09003SFU
-    'P052': {'UM-021-06HH-06C': ('UM-021-06HH-06C-BW', 'BUSHING GUIDE ROD'),
+    # Bulle et tableau « OLD NUMBER / NEW NUMBER » : H2505H09003SFU ; l'ancien numéro reste dans le nom, la recherche le trouve.
+    'P071': {'H2505H09003SF': ('H2505H09003SFU', 'MANIFOLD LYNCH (OLD NUMBER: UM-064-600PN)')},
+    # Page 2.6 : le numéro est imprimé avec sa lettre (« UM-021-01-01 B ») ; elle reste aussi dans le nom, où on cherche le calibre (« mâchoire N »)
+    'P052': {'UM-021-01-01': ('UM-021-01-01 B', 'B JAWS SET BOYLE H'),
+             'UM-021-01-02': ('UM-021-01-02 N', 'N JAWS SET BOYLE H'),
+             'UM-021-01-03': ('UM-021-01-03 H', 'H JAWS SET BOYLE H'),
+             'UM-021-01-04': ('UM-021-01-04 BW', 'BW JAWS SET BOYLE H'),
+             'UM-021-06HH-06C': ('UM-021-06HH-06C-BW', 'BUSHING GUIDE ROD'),
              'UM-021-06HH-04C': ('UM-021-06HH-04C AND 44C-H', 'BUSHING GUIDE ROD AND SHELL'),
              'UM-021-06HH-03C': ('UM-021-06HH-03C AND 33C-N', 'BUSHING GUIDE ROD AND SHELL'),
              'UM-021-06HH-02C': ('UM-021-06HH-02C AND 22C-B', 'BUSHING GUIDE ROD AND SHELL')},
@@ -444,9 +469,13 @@ for aid, (title, fr, pn, sheets) in ASM.items():
         if r['pn'] in NO3D_ROWS.get(aid, {}):
             extra['note'] = NO3D_ROWS[aid][r['pn']]
             extra['no3d'] = True
-        if (aid, r['pn']) in NOT_DRAWN:
-            extra['note'] = 'Non dessiné sur les pages de la console (4.1 à 4.4) : pas de 3D.'
+        if (aid, r['pn']) in DETAIL_B:
+            extra['note'] = "Dessiné à la page 4.3, détail B : montage du modèle 50 Hz, sous l'accumulateur de 1 gal. Pas de 3D."
             extra['no3d'] = True
+        if r['pn'] in ROW_NOTES.get(aid, {}):
+            extra['note'] = ' '.join(filter(None, [extra.get('note'), ROW_NOTES[aid][r['pn']]]))
+        if r['pn'] in SEE.get(aid, {}):
+            extra['see'] = SEE[aid][r['pn']]
         n3d = DRAWN.get(aid, {}).get(r['pn'])
         if n3d is not None and n3d != r['qty']:
             extra['qty3d'] = n3d
@@ -477,7 +506,8 @@ for did, title, fr, sheets, parts in DOCS:
     if parts is None:
         parts = [[str(i), r['pn'], r['qty'], r['desc']] for i, r in enumerate(clean(did, RAW.get(str(int(did[1:])), [])), 1)]
         parts = [[p[0], p[1], p[2], p[3]] for p in parts]
-    documents.append({'id': did, 'title': title, 'titleFr': fr, 'sheets': sheets, 'columns': ['ref', 'pn', 'qty', 'desc'], 'parts': parts})
+    documents.append({'id': did, 'title': title, 'titleFr': fr, 'sheets': sheets, 'columns': ['ref', 'pn', 'qty', 'desc'], 'parts': parts,
+                      **({'note': DOC_NOTES[did]} if did in DOC_NOTES else {})})
 
 data = {
     'id': 'stm-1500',
@@ -494,7 +524,7 @@ data = {
               ['Mandrin', 'Boyles H, passage Ø 3 7/8 po'],
               ['Serre-tiges de pied', 'Boyles 12HH'],
               ['Treuil de câble', '10 000 pi (UM-032-100A), moteur White RE12, chaîne 80'],
-              ['Réservoir', '110 gal US'],
+              ['Réservoir', '110 gal US (page 3.6) ; 150 gallons au schéma hydraulique (page 4.14) : à vérifier'],
               ['Foreuse à 0°', '4 202 × 864 × 1 731 mm, axe à 1 235 mm'],
               ['Groupe hydraulique', '2 460 × 1 225 × 1 548 mm'],
               ['Console', '791 × 778 × 1 496 mm']],

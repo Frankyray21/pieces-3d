@@ -143,7 +143,7 @@
   "note": [
    "Points tirés des listes du manuel de pièces (éléments filtrants, crépines), placés sur la pièce de leur repère. Le manuel de pièces ne donne ni intervalles ni lubrifiants.",
    "Quand changer ou nettoyer : programme d'entretien mensuel de la foreuse ITH (Machines Roger International, fiche du 2024-03-22). Cette fiche demande aussi de changer l'huile du surcompresseur et son filtre à huile, 3148005 : ce filtre n'est pas au manuel de pièces, comparer avec celui qu'on enlève.",
-   "Avant d'ouvrir un filtre : arrêt à la console, arrêt d'urgence, disjoncteur à OFF et cadenassé, puis essai de démarrage (fiche de cadenassage de la foreuse CUBEX, juillet 2023). Vider ensuite la pression, moteur arrêté. Air : fermer et cadenasser la vanne d'arrivée, purger le réservoir d'air jusqu'à 0 PSI au manomètre. Huile : mât appuyé et tables ouvertes, bouger chaque levier. Eau : fermer la vanne et purger la ligne."
+   "Avant d'arrêter : tiges sorties du trou, mât appuyé, tables ouvertes. Une fois le courant coupé, on ne peut plus appuyer le mât. Avant d'ouvrir un filtre : arrêt à la console, arrêt d'urgence, disjoncteur à OFF et cadenassé, puis essai de démarrage (fiche de cadenassage de la foreuse CUBEX, juillet 2023). Vider aussi la pression, moteur arrêté. Air : fermer et cadenasser la vanne d'arrivée, purger le réservoir d'air jusqu'à 0 PSI au manomètre. Huile : mât déjà appuyé et tables déjà ouvertes, bouger chaque levier. Eau : fermer la vanne et purger la ligne."
   ],
   "consignes": {
    "F-F09-26": "Filtre à air ambiant : changer l'élément (réf. 27, 3180142) à chaque entretien mensuel.",
