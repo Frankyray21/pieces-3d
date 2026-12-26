@@ -70,6 +70,10 @@ try {
     ['centreur', / centrali[sz]er/, /centrali[sz]er|centreur/],
     ['ampoule', / lamps? | lights? /, / lamps? | lights? |lampe/],
     ['carrousel', / carousel/, /carousel|carrousel/],
+    ['vérin de direction', /steer cylinder/, /steer.*cyl|cyl.*steer/],
+    ['échangeur', / heat exchanger /, /exchanger|cooler|echangeur/],
+    ['injecteur', / injectors? /, /inject/],
+    ['prise électrique', / receptacle /, /receptacle|socket|prise/],
     ['grappin', / grapple /, /grapple|grappin/],
     ['pneu', / tires? /, / tires? | pneus? /], // ni TIRE-FOND, ni « pneumatique »
     ['bras', / arms? /, / arms? | bras /], // jamais BRASS
