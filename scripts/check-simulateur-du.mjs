@@ -182,6 +182,18 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
   }
   I.changerLangue('fr');
   for (const [f, chenilles] of [['main.js', ''], ['t/main-t.js', 'true']]) verifier(fs.readFileSync(new URL(`src/simulateur-du/${f}`, R), 'utf8').includes(`...lignesCommunes(${chenilles}))`), `${f} : l'aide « ? » n'a pas les lignes communes (aide.js)`);
+  // aide « ? » des deux pages : à la souris, un clic verrouille enfoncés Tram Enable et la touche Mode (console.js) ; « à tenir »
+  // tout court, on cherche à tenir le bouton et à pousser la manette avec la même souris
+  for (const f of ['main.js', 't/main-t.js']) {
+    const src = fs.readFileSync(new URL(`src/simulateur-du/${f}`, R), 'utf8');
+    for (const x of [
+      'un clic sur Tram Enable le verrouille enfoncé 🔒, un second clic le relâche ; un appui bref sur 5 fait de même',
+      'one click on Tram Enable locks it down 🔒, a second click releases it; a quick tap on key 5 does the same',
+      'un clic sur la touche Mode la verrouille enfoncée 🔒, un second clic la relâche ; un appui bref sur Q fait de même',
+      'one click on the Mode key locks it down 🔒, a second click releases it; a quick tap on Q does the same',
+    ]) verifier(src.includes(x), `${f}, aide « ? » : « ${x} » absent`);
+    verifier(!/sauf Tram Enable, qui se tient|except Tram Enable, which must be held/.test(src), `${f}, aide « ? » : Tram Enable « se tient », sans dire comment à la souris`);
+  }
   for (const [k, M] of Object.entries(Feu.MESSAGES)) verifier(M === null || (bilingue(M[0]) && M[1]), `incendie : message « ${k} » en FR et en EN`);
   // panneau : rien avant l'arrêt d'urgence, même en feu ; ensuite une question ou un bouton par décision, dans les deux langues
   const c = { feu: Feu.nouveauFeu(), s: { estop: false, alarmes: [] }, signale: false }, vus = [];
