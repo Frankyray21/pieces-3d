@@ -4,7 +4,8 @@
 //   - quand la machine passe à la ligne suivante avant la fin de la lecture, la scène attend, entre ces deux lignes ;
 //   - si quelque chose tourne ou tire (forage, treuil), rien ne s'arrête : la ligne suivante attend son tour, et si
 //     plusieurs se sont accumulées on passe à la plus récente ;
-//   - la dernière ligne d'une étape est lue avant que l'étape finisse.
+//   - la dernière ligne d'une étape est lue avant que l'étape finisse ;
+//   - voix en marche : la ligne se lit à l'oreille, son temps part quand la voix la commence et finit avec la phrase.
 // Consignes de sécurité (machine.consigne()) : la scène ne les attend pas, mais elles se lisent jusqu'au bout (creerRappel).
 // Logique seule, sans page ni scène (ecran.js l'affiche et arrête la scène).
 
@@ -20,6 +21,7 @@ export function creerLecture() {
   let file = [null]; // lignes de la machine, la première est à l'écran, les autres attendent leur tour
   let vu = 0, arret = false; // secondes passées sous les yeux ; la scène attend
   let pAvant = 0, allure = 0; // avancement de l'étape à l'image d'avant ; sa vitesse (part de l'étape par seconde)
+  let voixAvant = 0; // où en était la voix à l'image d'avant
   return {
     /** Ligne à afficher (ou null). */
     get ligne() { return file[0]; },
@@ -32,17 +34,21 @@ export function creerLecture() {
       file = [txt]; arret = false;
     },
     /** Une image de plus. dt : secondes ; txt : ligne de la machine ; p : avancement de l'étape, de 0 à 1 ;
-     *  yeux : la ligne est sous les yeux, son temps compte ; libre : rien ne tourne ni ne tire, la scène peut attendre. */
-    maj(dt, txt, { p = 0, yeux = true, libre = true } = {}) {
+     *  yeux : la ligne est sous les yeux, son temps compte ; libre : rien ne tourne ni ne tire, la scène peut attendre ;
+     *  voix : 0 elle ne lit pas cette ligne (ou l'a lue), 1 le tour de la ligne vient, 2 elle la dit, null elle ne répond
+     *  plus : la ligne se lit des yeux (voix.js, ligneEn). */
+    maj(dt, txt, { p = 0, yeux = true, libre = true, voix = 0 } = {}) {
       if (p < pAvant) allure = 0; else if (!arret && dt > 0) allure = (p - pAvant) / dt;
       pAvant = p;
       const fin = allure > 0 && p + allure * PAS >= 1;
-      if (yeux) vu += dt;
+      if (voix !== voixAvant) { vu = voixAvant === 2 && voix !== null ? tempsLecture(file[0]) : 0; voixAvant = voix; } else if (voix ? voix === 2 : yeux) vu += dt;
       if (txt !== file[file.length - 1]) file.push(txt);
       if (!libre && file.length > 2) file.splice(1, file.length - 2);
-      if (file.length > 1 && vu >= tempsLecture(file[0])) { file.shift(); vu = 0; }
+      if (file.length > 1 && !voix && vu >= tempsLecture(file[0])) { file.shift(); vu = 0; }
       const reste = tempsLecture(file[0]) - vu;
-      arret = libre && (file.length > 1 || fin) && reste > (arret ? 0 : RETARD);
+      // (voix : jusqu'au bout de la phrase, sauf si elle va finir : même saccade)
+      const attendre = voix ? arret || file.length > 2 || Math.abs(reste) > RETARD : reste > (arret ? 0 : RETARD);
+      arret = libre && (file.length > 1 || fin) && attendre;
       return arret;
     },
   };

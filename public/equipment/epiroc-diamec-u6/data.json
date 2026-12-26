@@ -67,7 +67,7 @@
   ],
   [
    "Groupe de puissance PU6E",
-   "Électrique, 90 kW (121 cv) à 1 450 tr/min ; pompe principale 200 L/min à 315 bar, pompe de service 65 L/min à 240 bar ; 1 845 mm × 790 mm × 1 250 mm ; 1 150 kg"
+   "Électrique, 90 kW (121 cv) à 1 450 tr/min ; pompe principale 200 L/min à 315 bar, pompe de service 65 L/min à 240 bar ; 1 845 mm × 790 mm × 1 250 mm ; 1 150 kg (2 535 lb), à vérifier sur la plaque"
   ],
   [
    "Manipulateur de tiges RHS",
@@ -105,7 +105,7 @@
   ],
   [
    "Groupe de puissance PU6E",
-   "1 150 kg"
+   "1 150 kg (2 535 lb). Le manuel imprime aussi 2 315 lb (1 050 kg) : prendre la valeur la plus lourde pour le levage, vérifier la plaque."
   ],
   [
    "Dispositif de rotation 80CC A-N",
@@ -177,7 +177,7 @@
      1,
      "GROUPE DE PUISSANCE ÉLECTRIQUE PU6E (power unit)",
      {
-      "note": "90 kW ; 1 150 kg. Place et orientation indicatives (zone A de la figure 4.1.1).",
+      "note": "90 kW ; 1 150 kg (2 535 lb), à vérifier sur la plaque. Place et orientation indicatives (zone A de la figure 4.1.1).",
       "link": "P04",
       "pseudo": true
      }
@@ -514,7 +514,7 @@
     "P14",
     "P16"
    ],
-   "note": "Repères A et B de la figure 2.4.1 ; châssis et carrosserie sans repère. Encombrement publié : 1 845 mm × 790 mm × 1 250 mm, 1 150 kg. Par le bout ouvert, on voit le réservoir et les deux pompes en tandem de la figure 9.14 (principale, puis de service). Le refroidisseur, caché, n'est pas modélisé. Formes relevées sur les figures 2.4.1 et 9.14.",
+   "note": "Repères A et B de la figure 2.4.1 ; châssis et carrosserie sans repère. Encombrement publié : 1 845 mm × 790 mm × 1 250 mm, 1 150 kg (2 535 lb). Le manuel imprime aussi 2 315 lb (1 050 kg) : prendre la valeur la plus lourde pour le levage, vérifier la plaque. Par le bout ouvert, on voit le réservoir et les deux pompes en tandem de la figure 9.14 (principale, puis de service). Le refroidisseur, caché, n'est pas modélisé. Formes relevées sur les figures 2.4.1 et 9.14.",
    "parts": [
     [
      "A",

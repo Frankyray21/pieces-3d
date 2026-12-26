@@ -3,6 +3,9 @@
 //   - à-coups : aucune articulation des deux travailleurs et aucun objet visible ne fait, d'une image à l'autre, un pas
 //     plus grand de 2 cm que ceux des images voisines (la tige neuve comptée dans le train, décalée d'une longueur de
 //     tige exacte, ne se voit pas : elle est exclue) ;
+//   - rack à tiges : le nombre de tiges ne monte jamais, et une tige qui en part est reprise au même endroit par une
+//     autre pièce (dans les mains, sur le support, dans le train) : rien n'apparaît ni ne disparaît ;
+//   - fin : quand le rack est vide, la séquence finit (m.fini) et reste où elle est ; recommencer() remet le départ ;
 //   - mains : une main qui tient a le poignet à moins de 3 cm de sa prise ;
 //   - pieds : la cheville ne passe pas à plus de PIED_BAS cm sous le sol qui est sous elle ;
 //   - porte de la clôture (STM-1500, DR1500-U) : la porte en 3D, le panneau (« Porte de l'enceinte », « Hydraulique »,
@@ -10,6 +13,7 @@
 //     l'enceinte porte verrouillée ; la broche ne tourne que porte verrouillée.
 //
 // Usage : node scripts/check-gestes.mjs [stm-1500] [dr1500-u] [cubex-mri-5200] [--cycles=3] [--ips=60] [--sans-objets]
+// (--cycles=99 : jusqu'à la fin de la séquence ; --depuis=10 : les 10 premiers cycles passent sans être regardés)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,7 +23,7 @@ import * as THREE from 'three';
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MODULES = { 'stm-1500': 'stm-1500.js', 'dr1500-u': 'dr1500.js', 'cubex-mri-5200': 'cubex-5200.js' };
 const options = process.argv.slice(2), opt = (n, d) => Number(options.find((a) => a.startsWith(`--${n}=`))?.split('=')[1] ?? d);
-const machines = options.filter((a) => !a.startsWith('--')), CYCLES = opt('cycles', 3), IPS = opt('ips', 60), OBJETS = !options.includes('--sans-objets');
+const machines = options.filter((a) => !a.startsWith('--')), CYCLES = opt('cycles', 3), DEPUIS = opt('depuis', 0), IPS = opt('ips', 60), OBJETS = !options.includes('--sans-objets');
 const ACCEL = 60; // (forage accéléré ; les gestes restent en temps réel)
 const SAUT = 0.02, MAIN = 0.03, PIED_BAS = 0.08, TIGE = 3.048;
 
@@ -174,11 +178,34 @@ function porte() {
 }
 const X_PORTE = -3; // ligne de la porte de la clôture (m, repère de la simulation : galerie des deux carottiers)
 
+// racks à tiges (maillages instanciés de ce nom, dont le nombre change) : jamais une de plus, jamais une qui disparaît
+const racks = objets.filter((s) => s.o.isInstancedMesh && /rack/i.test(s.nom)).map((s) => ({ s, n: s.o.count, P: null }));
+if (OBJETS && !racks.length) defaut('rack : introuvable (nom changé ?)', 1, 'au départ', id);
+const comptes = [];
+function verifierRacks() {
+  for (const r of racks) {
+    const n = r.s.o.count, P = r.s.P;
+    if (n > r.n) defaut('rack : des tiges apparaissent', n - r.n, quand(), `${r.s.nom} : ${r.n} → ${n}`);
+    if (n < r.n && r.P && P) {
+      comptes.push(`${r.s.nom.split('/').pop()} ${n} (${quand()})`);
+      const reste = r.P.filter((a) => !P.some((b) => a.distanceTo(b) < SAUT));
+      for (const a of reste) {
+        const suite = objets.some((s) => s !== r.s && s.visible && s.P?.some((b) => a.distanceTo(b) < 0.03));
+        if (!suite) defaut('rack : une tige disparaît', 1, quand(), `${r.s.nom}, à ${a.toArray().map((x) => x.toFixed(2)).join(' ; ')}`);
+      }
+    }
+    r.n = n; r.P = P;
+  }
+}
+
 // ------------------------------------------------------------ les cycles
 G.__pied = (i, haut) => { const v = -haut; pire('pied', v, `${i ? 'droit' : 'gauche'}, ${quand()}`); if (v > PIED_BAS) defaut('pied sous le sol', v, quand(), i ? 'droit' : 'gauche'); };
 const T0 = Date.now(); let images = 0;
+// (--depuis : comme « Suivant » jusqu'au début de ce cycle, sans rien poser)
+for (let k = 0; cycle < DEPUIS && !m.fini && k < 4e5; k++) { m.avancer(1 / 30, ACCEL); if (m.etape < etape) cycle++; etape = m.etape; }
 m.avancer(0, ACCEL); m.poser(0);
-while (cycle < CYCLES) {
+for (const r of racks) r.n = r.s.o.count;
+while (cycle < CYCLES && !m.fini) {
   m.avancer(dt, ACCEL); t += dt; tE += dt; images++;
   if (m.etape !== etape) { if (m.etape < etape) cycle++; etape = m.etape; tE = 0; }
   m.poser(t);
@@ -210,8 +237,22 @@ while (cycle < CYCLES) {
     if (s.visible) acoup(s, d, 'objet', s.nom);
     s.P = P; s.visible = true;
   }
+  verifierRacks();
 }
-console.log(`${id} : ${CYCLES} cycle(s), ${t.toFixed(0)} s simulées, ${images} images, ${points.length} articulations, ${objets.length} objets (${((Date.now() - T0) / 1000).toFixed(0)} s de calcul)`);
+if (m.fini) {
+  // fin de la séquence : elle ne repart pas toute seule, une étape passée reste accessible, recommencer() remet le départ
+  cycle++;
+  const E = m.etape, tiges = () => m.mesures().find((l) => l[0] === 'Tiges')?.[1], fin = tiges();
+  for (let i = 0; i < 600; i++) m.avancer(dt, ACCEL);
+  if (!m.fini || m.etape !== E || tiges() !== fin) defaut('fin : la séquence repart toute seule', 1, quand(), `étape ${m.etape + 1}, ${tiges()} tiges`);
+  m.allerEtape(1); if (m.fini || m.etape !== 1) defaut('fin : une étape passée ne se reprend pas', 1, quand(), `étape ${m.etape + 1}`);
+  m.recommencer(); m.poser(t);
+  const plein = racks.filter((r) => r.n !== r.s.o.count).length;
+  if (m.fini || m.etape !== 0 || !plein) defaut('fin : « recommencer » ne remet pas le chantier', 1, quand(), `étape ${m.etape + 1}, ${plein} rack regarni`);
+  console.log(`${id} : fin de la séquence au cycle ${cycle}, étape ${E + 1}, ${fin} tiges ; après « recommencer » : étape ${m.etape + 1}, ${tiges()} tiges`);
+}
+if (comptes.length) console.log(`  tiges qui restent : ${[...new Set(comptes)].join(', ')}`);
+console.log(`${id} : ${Math.min(CYCLES, cycle)} cycle(s), ${t.toFixed(0)} s simulées, ${images} images, ${points.length} articulations, ${objets.length} objets (${((Date.now() - T0) / 1000).toFixed(0)} s de calcul)`);
 const cm = (p) => `${(p.v * 100).toFixed(1)} cm${p.ou ? ` (${p.ou})` : ''}`;
 console.log(`  pire à-coup du corps : ${cm(pires.corps)}`);
 if (OBJETS) console.log(`  pire à-coup d'un objet : ${cm(pires.objet)}`);

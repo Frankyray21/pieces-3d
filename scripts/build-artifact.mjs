@@ -1,7 +1,8 @@
 // Produit une page autonome (CSS + JS en ligne) pour la publication en
 // Artifact claude.ai : dist-artifact/index.html + les données dans dist/equipment.
 // dist-artifact/files.json liste les fichiers de données à publier avec la page.
-// Usage : npm run build && node scripts/build-artifact.mjs
+// Usage : npm run build:artifact (le site construit avec UNE_PAGE=1 : tout le code en un seul fichier, au lieu d'un
+// morceau par machine, qu'une page sans dossier assets/ ne pourrait pas demander)
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -11,10 +12,18 @@ const MAX_FILES = 511;
 const dist = 'dist';
 const html = readFileSync(join(dist, 'index.html'), 'utf8');
 const assets = readdirSync(join(dist, 'assets'));
-const js = assets.filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(dist, 'assets', f), 'utf8')).join('\n');
-const css = assets.filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(dist, 'assets', f), 'utf8')).join('\n');
+const scripts = assets.filter((f) => f.endsWith('.js'));
+if (scripts.length !== 1) throw new Error(`dist/assets : ${scripts.length} fichiers de code au lieu d'un seul (lancer npm run build:artifact)`);
+const js = readFileSync(join(dist, 'assets', scripts[0]), 'utf8');
+// Polices : la page publiée n'a pas de dossier assets/. Celles du français y sont inscrites (0,25 Mo) ; les autres alphabets
+// (cyrillique, grec, vietnamien) sont retirés.
+const css = assets.filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(dist, 'assets', f), 'utf8')).join('\n')
+  .replace(/@font-face\s*\{[^}]*\}/g, (bloc) => {
+    const police = bloc.match(/url\(\.\/([\w.-]+-latin-\d+-[\w-]+\.woff2)\)/)?.[1];
+    return police ? bloc.replace(/src:[^;}]+/, `src:url(data:font/woff2;base64,${readFileSync(join(dist, 'assets', police)).toString('base64')}) format("woff2")`) : '';
+  });
+if (!css.includes('data:font/woff2')) throw new Error('Polices du site introuvables dans la feuille de style');
 const app = html.slice(html.indexOf('<!--APP-->') + 10, html.indexOf('<!--/APP-->'));
-const fonts = html.match(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]+>/)[0];
 
 // Fichiers de données. Au-delà de la limite, les pages du manuel qui ne portent
 // qu'une liste de pièces d'assemblage sont laissées de côté : leur contenu est
@@ -89,9 +98,6 @@ const extrasJson = JSON.stringify(extras).replace(/</g, '\\u003c');
 // UTF-8 (sinon les textes et les expressions régulières du module seraient mal décodés).
 const page = `<meta charset="utf-8">
 <title>Catalogue équipement 3D</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-${fonts}
 <style>${css}</style>
 <script type="application/json" id="publication">${publication}</script>
 <script type="application/json" id="extras">${extrasJson}</script>

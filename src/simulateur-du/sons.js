@@ -7,6 +7,7 @@
 //     (p. 137) et se fait en mode électrique HT (p. 251) ; le diesel est arrêté avant de raccorder le câble (p. 169) ;
 //   - alarme de déplacement : elle retentit tant que la machine se déplace depuis le panneau ERIS (p. 30) ;
 //   - forage : frappe du marteau fond-de-trou, rotation de la tête ;
+//   - incendie (feu.js) : ronflement et crépitement des flammes, souffle de la poudre des extincteurs ;
 //   - avertisseur sonore (Horn), alarme de la console, chocs (tiges, arrêt d'urgence, paroi).
 // Le son démarre au premier geste (règle des navigateurs). maj(etat, dt) à chaque image ; evt(nom) ponctuel.
 
@@ -18,7 +19,7 @@ export function creerSons() {
   let muet = false;
   try { muet = localStorage.getItem(CLE) === '0'; } catch (e) { /* rien */ }
   const voies = {};
-  let tFrappe = 0, tAlarme = 0, tDeplacement = 0;
+  let tFrappe = 0, tAlarme = 0, tDeplacement = 0, tCrepite = 0;
 
   function bruit(sec = 2) {
     const b = ctx.createBuffer(1, ctx.sampleRate * sec, ctx.sampleRate);
@@ -71,6 +72,11 @@ export function creerSons() {
     const gK = gain(0), ok1 = osc('square', 415), ok2 = osc('square', 520), fk = filtre('lowpass', 2400, 0.8);
     ok1.connect(fk); ok2.connect(fk); fk.connect(gK).connect(maitre);
     voies.klaxon = { g: gK };
+
+    // incendie : ronflement des flammes, souffle de la poudre
+    const voixBruit = (f) => { const g = gain(0); source(nb).connect(f).connect(g).connect(maitre); return { g }; };
+    voies.feu = voixBruit(filtre('lowpass', 420, 0.8));
+    voies.poudre = voixBruit(filtre('bandpass', 3200, 0.6));
     voies.nb = nb;
   }
 
@@ -96,7 +102,7 @@ export function creerSons() {
   }
 
   /** etat : { pompe, debit (m³/s), compresseur, air, rpm, frappe (vrai pendant le forage), klaxon, alarme,
-   *  deplacement (vrai tant que la machine se déplace depuis le panneau ERIS) } */
+   *  deplacement (vrai tant que la machine se déplace depuis le panneau ERIS), feu (force des flammes, 0 à 1), poudre } */
   function maj(e, dt) {
     if (!ctx) return;
     const v = voies;
@@ -110,6 +116,13 @@ export function creerSons() {
     lisse(v.rot.g.gain, rpm > 1 ? 0.035 : 0, 0.15);
     v.rot.o.frequency.setTargetAtTime(120 + rpm * 2.2, ctx.currentTime, 0.2);
     lisse(v.klaxon.g.gain, e.klaxon ? 0.09 : 0, 0.02);
+    lisse(v.feu.g.gain, (e.feu || 0) * 0.3, 0.5);
+    lisse(v.poudre.g.gain, e.poudre ? 0.16 : 0, 0.15);
+    if (e.feu) {
+      // crépitement : petits claquements secs, au hasard
+      tCrepite -= dt;
+      if (tCrepite <= 0) { coup(1800 + Math.random() * 3200, 0.012 + Math.random() * 0.03, 0.12 + 0.3 * e.feu * Math.random(), 2); tCrepite = 0.03 + Math.random() * 0.22; }
+    }
     // marteau fond-de-trou : environ 25 coups par seconde à l'air de forage
     if (e.frappe) {
       tFrappe -= dt;

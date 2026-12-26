@@ -47,7 +47,7 @@
   ],
   [
    "Réservoir",
-   "110 gal US"
+   "110 gal US (page 3.6) ; 150 gallons au schéma hydraulique (page 4.14) : à vérifier"
   ],
   [
    "Foreuse à 0°",
@@ -404,7 +404,12 @@
      "18",
      "FBRA-002-515ZZ",
      2,
-     "TILT CYLINDER"
+     "TILT CYLINDER",
+     {
+      "see": [
+       "P019"
+      ]
+     }
     ],
     [
      "19",
@@ -2274,7 +2279,8 @@
      1,
      "ROD END 1-14 UNF"
     ]
-   ]
+   ],
+   "note": "Réglage (page 1.15). 1. Mettre la tête et le vérin supérieur en bout de course ; le dessin montre les deux vérins d'avance complètement rentrés. 2. Desserrer l'écrou JN1. 3. Visser ou dévisser l'œil PREMM-16-1 jusqu'à ce que l'axe FTD-148-595D glisse dans le support FTD-148-800K ; pour pouvoir tourner l'œil, éloigner la tête du serre-tiges de pied. 4. Serrer l'écrou JN1. 5. Bloquer l'axe avec la goupille HP1000."
   },
   "P029": {
    "title": "Water swivel assembly",
@@ -3330,13 +3336,27 @@
      "3",
      "UM-032-115F",
      2,
-     "LOWER ARM"
+     "LOWER ARM",
+     {
+      "note": "Réglage des bras selon l'angle de forage : pages P043 et P044.",
+      "see": [
+       "P043",
+       "P044"
+      ]
+     }
     ],
     [
      "4",
      "UM-032-116F",
      2,
-     "UPPER ARM"
+     "UPPER ARM",
+     {
+      "note": "Réglage des bras selon l'angle de forage : pages P043 et P044.",
+      "see": [
+       "P043",
+       "P044"
+      ]
+     }
     ],
     [
      "5",
@@ -4089,25 +4109,25 @@
     ],
     [
      "2",
-     "UM-021-01-01",
+     "UM-021-01-01 B",
      1,
      "B JAWS SET BOYLE H"
     ],
     [
      "3",
-     "UM-021-01-02",
+     "UM-021-01-02 N",
      1,
      "N JAWS SET BOYLE H"
     ],
     [
      "4",
-     "UM-021-01-03",
+     "UM-021-01-03 H",
      1,
      "H JAWS SET BOYLE H"
     ],
     [
      "5",
-     "UM-021-01-04",
+     "UM-021-01-04 BW",
      1,
      "BW JAWS SET BOYLE H"
     ],
@@ -4451,7 +4471,12 @@
      "15",
      "UM-064-600PP",
      1,
-     "OIL RETURN HEADER"
+     "OIL RETURN HEADER",
+     {
+      "see": [
+       "P071"
+      ]
+     }
     ],
     [
      "16",
@@ -4941,7 +4966,7 @@
      "8",
      "H2505H09003SFU",
      1,
-     "MANIFOLD LYNCH"
+     "MANIFOLD LYNCH (OLD NUMBER: UM-064-600PN)"
     ],
     [
      "9",
@@ -5003,7 +5028,8 @@
      1,
      "FITTING 6400-08-16"
     ]
-   ]
+   ],
+   "note": "Anciens numéros du collecteur (tableau « OLD NUMBER / NEW NUMBER » de la page 3.5) : UM-064-600PN est devenu H2505H09003SFU, le bloc seul (réf. 8) ; UM-064-600P est devenu UM-064-600PP, le collecteur avec ses raccords (P068, réf. 15)."
   },
   "P072": {
    "title": "Hydraulic tank",
@@ -5077,7 +5103,10 @@
      1,
      "TANK (110 GAL U.S)",
      {
-      "note": "Repère 1 du schéma hydraulique."
+      "note": "Repère 1 du schéma hydraulique. Le schéma hydraulique (page 4.14) écrit 150 gallons : vérifier sur le réservoir avant de commander l'huile.",
+      "see": [
+       "P096"
+      ]
      }
     ],
     [
@@ -5476,7 +5505,7 @@
      1,
      "MJIC 8 x MP 8",
      {
-      "note": "Non dessiné sur les pages de la console (4.1 à 4.4) : pas de 3D.",
+      "note": "Dessiné à la page 4.3, détail B : montage du modèle 50 Hz, sous l'accumulateur de 1 gal. Pas de 3D.",
       "no3d": true
      }
     ],
@@ -5486,7 +5515,7 @@
      1,
      "MP 8 x FJIC 8 SWIVEL STRAIGHT",
      {
-      "note": "Non dessiné sur les pages de la console (4.1 à 4.4) : pas de 3D.",
+      "note": "Dessiné à la page 4.3, détail B : montage du modèle 50 Hz, sous l'accumulateur de 1 gal. Pas de 3D.",
       "no3d": true
      }
     ],
@@ -5496,7 +5525,7 @@
      1,
      "MJIC 8 x MJIC 8 x FJIC 8 TEE",
      {
-      "note": "Non dessiné sur les pages de la console (4.1 à 4.4) : pas de 3D.",
+      "note": "Dessiné à la page 4.3, détail B : montage du modèle 50 Hz, sous l'accumulateur de 1 gal. Pas de 3D.",
       "no3d": true
      }
     ],
@@ -5584,7 +5613,7 @@
      3,
      "BKH-1/2-NPT",
      {
-      "note": "Repère 27 du schéma hydraulique. La liste en indique 3 ; les dessins de la console (pages 4.1 à 4.4) en montrent 2 (en 3D).",
+      "note": "Repère 27 du schéma hydraulique. La liste en indique 3 : 2 sur la console (en 3D) et 1 au détail B de la page 4.3, montage du modèle 50 Hz, sous l'accumulateur de 1 gal (pas de 3D).",
       "qty3d": 2
      }
     ],
@@ -6158,7 +6187,8 @@
      2,
      "UPPER ARM"
     ]
-   ]
+   ],
+   "note": "Treuil réglé pour forer vers le haut. Bon passage du câble (« GOOD ») : le guide-câble est du côté où le câble sort. Mauvais passage (« NO GOOD », barré en rouge) : le guide est de l'autre côté, le câble passe par-dessus le tambour et se replie. De 10° à 40° (P043) : dévisser et enlever le boulon n° 1, abaisser le capot (« MOTION VIEW »), l'ajuster, puis revisser le boulon. Trou n° 10 pour 10°, n° 9 pour 20°, n° 8 pour 30°, n° 7 pour 40°. De 50° à 70° (P044) : dévisser tous les boulons et enlever les bras du haut UM-032-116F ; retourner les bras du bas UM-032-115F et mettre leur trou du bas sur le trou du haut (capot) ; le trou numéroté va sur le châssis (« FRAME HOLE »). Trou n° 9 pour 50°, n° 8 pour 60°, n° 7 pour 70°. Les trous sont numérotés au détail B."
   },
   {
    "id": "P053",

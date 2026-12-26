@@ -123,7 +123,8 @@ export function installerJeu(racine) {
   let S = null; // commandes de l'écran (detail de « sim:pret »)
   let id = null, N = 0;
   let dernier = -1; // dernière étape connue
-  let fin = null; // { avant, apres, saut } : dernière fin d'étape annoncée par l'écran (saut : bouton Suivant)
+  let fin = null; // { avant, apres, saut, fin } : dernière fin d'étape annoncée par l'écran (saut : bouton Suivant ; fin : rack vide)
+  let premiereTige = true; // tige qui compte aussi la mise en marche (au départ, et après « Recommencer »)
   let gagnees = new Set(); // étapes terminées sans sauter pendant cette tige (elles ont déjà rapporté leurs points)
   let tige = 0, finEtape = ''; // tiges finies ; dernière fin d'étape : « tige:étape » (question du quiz qui s'y rattache)
   const quizPayes = new Set(); // fins d'étape dont la bonne réponse a déjà rapporté des points
@@ -223,7 +224,7 @@ export function installerJeu(racine) {
   function changementEtape(a, b) {
     const d = machine(P, id);
     if (!d.etapes.includes(b)) { d.etapes.push(b); d.etapes.sort((x, y) => x - y); }
-    const finie = fin && fin.avant === a && fin.apres === b, sansSaut = finie && !fin.saut;
+    const finie = fin && fin.avant === a && fin.apres === b, sansSaut = finie && !fin.saut, finSeq = !!finie && fin.fin;
     fin = null;
     if (!actif()) { gagnees = new Set(); ecrire(P); return; }
     // étape « a » terminée par la machine elle-même : +10, une fois par tige
@@ -233,11 +234,14 @@ export function installerJeu(racine) {
     // ont été terminées sans sauter ; on peut revenir en arrière en cours de route. Un simple saut depuis la dernière
     // étape (Précédent, frise) ne finit pas la tige. Avec « Suivant », la tige finit sans compter de cycle : quiz en
     // marche, le bilan s'ouvre quand même, avec les réponses et les étapes vraiment regardées.
-    if (finie && a === N - 1 && b < a) {
+    // Dernière tige du rack (finSeq) : la machine reste sur la dernière étape, et la tige compte comme les autres.
+    if (finie && a === N - 1 && (b < a || finSeq)) {
+      const de = finSeq ? S.m.premiere || 0 : b; // première étape d'une tige
       let complet = true;
-      for (let i = b; i < N; i++) complet &&= gagnees.has(i);
-      const nb = complet ? gagnees.size : tige ? N - b : N;
+      for (let i = de; i < N; i++) complet &&= gagnees.has(i);
+      const nb = complet ? gagnees.size : premiereTige ? N : N - de;
       gagnees = new Set();
+      premiereTige = finSeq;
       tige++;
       if (complet) finCycle(nb);
       else if (quizActif()) { cycle.nbEtapes = nb; cycle.sautee = true; bilanEnAttente = true; }
@@ -255,9 +259,10 @@ export function installerJeu(racine) {
   function suivre() {
     if (!S) return;
     const e = S.m.etape;
-    if (e !== dernier) { const a = dernier; dernier = e; if (a >= 0) changementEtape(a, e); }
-    // le bilan attend que la question du quiz soit fermée
-    if (bilanEnAttente && racine.querySelector('#quizCarte')?.hidden !== false) { bilanEnAttente = false; ouvrirBilan(); }
+    if (e !== dernier || fin?.fin) { const a = dernier; dernier = e; if (a >= 0) changementEtape(a, e); }
+    // le bilan attend que la question du quiz soit fermée (ou posée, si Réglages la retient : ecran.js)
+    const q = racine.querySelector('#quizCarte');
+    if (bilanEnAttente && q?.hidden !== false && q?.dataset.attend == null) { bilanEnAttente = false; ouvrirBilan(); }
   }
 
   // ---- bilan de fin de cycle
@@ -362,8 +367,8 @@ export function installerJeu(racine) {
     verifierBadges();
   });
   ecouter(racine, 'sim:etape', (ev) => {
-    const { avant, apres, demo, repete, saut } = ev.detail || {};
-    fin = !demo && !repete ? { avant, apres, saut: !!saut } : null;
+    const { avant, apres, demo, repete, saut, fin: derniere } = ev.detail || {};
+    fin = !demo && !repete ? { avant, apres, saut: !!saut, fin: !!derniere } : null;
     finEtape = `${tige}:${avant}`;
   });
   ecouter(racine, 'sim:quiz', (ev) => {

@@ -16,7 +16,7 @@ const vite = await createServer({
 let failed = false;
 const verifie = (ok, msg) => { console.log(`${ok ? '✓' : '✕'} ${msg}`); if (!ok) failed = true; };
 try {
-  const { filtreLignes, motProche, chercher, buildIndex, prepare } = await vite.ssrLoadModule('/src/ui/features/recherche.js');
+  const { filtreLignes, motProche, connu, chercher, buildIndex, prepare } = await vite.ssrLoadModule('/src/ui/features/recherche.js');
   const lis = (...f) => JSON.parse(readFileSync(join(RACINE, 'public', 'equipment', ...f), 'utf8'));
   const { assemblies: A, documents } = lis('stm-1500', 'data.json');
   const lignes = (id) => A[id].parts.map(([ref, pn, , desc, x]) => ({ ref: String(ref), pns: [pn].filter(Boolean), textes: [desc, A[x?.link]?.titleFr].filter(Boolean) }));
@@ -39,7 +39,9 @@ try {
   const indexes = new Map(equipment.filter((e) => !e.unite?.base).map((e) => [e.id, buildIndex(prepare(lis(e.id, 'data.json')))]));
   const pieces = (q) => chercher(q, { indexes, index: equipment, more: { part: 1e6 } }).out.part;
   const toutes = [...indexes.values()].flatMap((ix) => ix.parts);
-  for (const [q, autant] of [['oring', 'o-ring'], ['O ring', 'o-ring'], ['whipcheck', 'whip check'], ['checkvalve', 'check valve'], ['foret', 'bit'], ['trépan', 'bit'], ['taillant', 'bit'], ['collant', 'decal']]) {
+  for (const [q, autant] of [['oring', 'o-ring'], ['O ring', 'o-ring'], ['whipcheck', 'whip check'], ['checkvalve', 'check valve'], ['foret', 'bit'], ['trépan', 'bit'], ['taillant', 'bit'], ['collant', 'decal'],
+    ['boyaux', 'boyau'], ['tuyaux', 'tuyau'], ['clés', 'clé'], ['panneaux', 'panneau'], ['clé anglaise', 'clé à molette'], ['centreur', 'centralizer'], ['ampoule', 'lampe'],
+    ['filtre à gasoil', 'filtre à carburant'], ['filtre à diesel', 'filtre à carburant'], ['n° 55-0200', '55-0200'], ['P/N 55-0200', '55-0200']]) {
     const [a, b] = [q, autant].map((x) => new Set(pieces(x).map((r) => r.e)));
     verifie(a.size > 0 && a.size === b.size && [...a].every((e) => b.has(e)), `« ${q} » : les mêmes pièces que « ${autant} » (${a.size} et ${b.size})`);
   }
@@ -62,6 +64,22 @@ try {
     ['cabine', / cab /, / cabs? | cabine/], // jamais CABLE
     ['goupille', / pin /, / pins? |cotterpin|hairpin|goupille/], // jamais PINION
     ['clé', / keys? | wrench/, / keys? | wrench| cles? /], // jamais CLEANER ni CLEVIS
+    ['collier de serrage', / hose clamp | (t|u) bolt clamp | band clamp /, /clamp/],
+    ['vérin de levage', / corner jack | jacks assembles /, /jack|( cyl.*(lift|hoist))|((lift|hoist).* cyl)|verins? de relevage/],
+    ['mors', / jaws? | slips /, / jaws? | slips |machoire/],
+    ['centreur', / centrali[sz]er/, /centrali[sz]er|centreur/],
+    ['ampoule', / lamps? | lights? /, / lamps? | lights? |lampe/],
+    ['carrousel', / carousel/, /carousel|carrousel/],
+    ['vérin de direction', /steer cylinder/, /steer.*cyl|cyl.*steer/],
+    ['échangeur', / heat exchanger /, /exchanger|cooler|echangeur/],
+    ['injecteur', / injectors? /, /inject/],
+    ['prise électrique', / receptacle /, /receptacle|socket|prise/],
+    ['grappin', / grapple /, /grapple|grappin/],
+    ['pneu', / tires? /, / tires? | pneus? /], // ni TIRE-FOND, ni « pneumatique »
+    ['bras', / arms? /, / arms? | bras /], // jamais BRASS
+    ['came', / cam /, / cams? | cames? /], // jamais CAMERA
+    ['couple', / torque /, / torque |couple/], // jamais COUPLING
+    ['main courante', / hand rail /, / hand rail |maincourante/], // jamais MAIN PANEL
   ]) {
     const r = pieces(q);
     const la = new Set(r.map((x) => x.e));
@@ -69,6 +87,11 @@ try {
     const fausses = r.filter((x) => x.s >= 300 && !admises.test(x.e.hay));
     verifie(r.length > 0 && !absentes.length && !fausses.length, `« ${q} » : ${r.length} pièces${absentes.length ? ` ; absentes : ${absentes.slice(0, 4).map((e) => e.desc).join(' | ')}` : ''}${fausses.length ? ` ; de trop : ${fausses.slice(0, 4).map((x) => x.e.desc).join(' | ')}` : ''}`);
   }
+
+  // Pièces qu'aucune liste ne porte : rien, et le mot est connu (pas pris pour une faute de frappe de « tiroir »).
+  for (const q of ['miroir', 'rétroviseur', 'essuie-glace']) verifie(!pieces(q).length && connu(q.normalize('NFD').replace(/[^a-z]/g, '')), `« ${q} » : aucune pièce, et le mot n'est pas corrigé`);
+  // Lignes sans numéro (« Nom CAO », « non publié ») : chacune garde son nom, au lieu d'une seule pièce au nom de la première.
+  verifie(pieces('pédale').some((x) => /^PÉDALE/.test(x.e.desc)) && new Set(indexes.get('cubex-5200-cao').parts.map((e) => e.desc)).size > 200, `« pédale » : la pédale de l'Epiroc U6 porte son nom ; ${indexes.get('cubex-5200-cao').parts.length} pièces de la Cubex CAO`);
 
   // Les premières lignes de la liste, comme on les lit au téléphone : la pièce demandée, pas une voisine.
   for (const [q, cur, voulu] of [['filtre à huile', 'lp12-4845', / oil filter /], ['filtre à air', 'cubex-mri-5200', / air filter /]]) {

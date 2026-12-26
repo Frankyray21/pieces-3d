@@ -23,8 +23,10 @@
 // départ du scénario suivant, la page l'y laisse (lancer(id, { suite: true })) et la séquence se suit sans coupure.
 import './demonstration.css';
 import { t, en } from './i18n.js';
+import { TENIR } from './feu.js';
 
-const LIRE = 2.4;        // s : la bulle est lue avant un geste d'un autre genre
+const LIRE = 2.4;        // s : la bulle est lue avant le geste, au moins ce temps
+const MOTS_S = 4;        // mots lus par seconde : une bulle plus longue reste d'autant plus longtemps
 const SUITE = 0.6;       // s : entre deux gestes qui s'enchaînent sur la même commande
 const REACTION = 0.9;    // s : arrêt d'urgence noté au temps de réaction
 const APPUI = 0.34;      // s : appui montré sur un bouton
@@ -44,9 +46,15 @@ const PATIENCE = { axe: 240, immobile: 12, retours: 60, bouton: 2.2, essais: 3 }
 // Course d'une manette d'après la position du doigt, comme console.js : zone morte de 35 %, course pleine à 95 %.
 const course = (d) => 0.12 + 0.88 * Math.min(1, Math.max(0, (Math.abs(d) - 0.35) / 0.6));
 // Touches de la console (console.js) : les presser rend les commandes à l'apprenant.
-const TOUCHES = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyQ', 'KeyE', 'KeyP', 'Space',
+const TOUCHES = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyQ', 'KeyE', 'KeyF', 'KeyP', 'Space',
   'Digit0', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9']);
 const e = (fr, an) => ({ fr, en: an });
+/** Délai (s) avant le geste g : le temps de lire les mots de sa bulle. Arrêt d'urgence noté : le temps de réaction. */
+export function delaiGeste(g, mots = 0) {
+  if (g.k === 'relacher') return 0;
+  if (g.k === 'estop' && g.on && g.discret) return REACTION;
+  return Math.max(LIRE, mots / MOTS_S);
+}
 // Pictogrammes dessinés (« pause » manque à bien des polices)
 const ICONE = {
   pause: '<svg class="dm-ic" viewBox="0 0 10 10" aria-hidden="true"><rect x="1" width="3" height="10"/><rect x="6" width="3" height="10"/></svg>',
@@ -69,11 +77,12 @@ const ICONE = {
  *   son(nom), toast(texte, ton), apresAction()   comme la console de la page ;
  *   actions               gestes hors console (repère d'inspection, bouton du panneau de la mission) : { insp(g), ui(g) }
  *                         → la suite d'appuis qui fait le geste, { id, fenetre, etapes: [{ el(), lire, faire(el) }], fin() } :
- *                         le doigt va à el(), y attend lire secondes (le temps de lire la bulle ou la fiche ; 2,4 s par
- *                         défaut), puis appuie (faire, sinon un clic) ;
+ *                         le doigt va à el(), y attend lire secondes (le temps de lire la bulle ou la fiche ; par défaut, celui
+ *                         de la bulle au premier appui, 2,4 s ensuite), puis appuie (faire, sinon un clic) ;
  *                         fenetre : id de la fenêtre que la suite ouvre elle-même (elle ne met pas la démonstration en
  *                         attente) ; fin() : appelée la suite faite ; id : la même suite qui revient sans effet arrête la
  *                         démonstration. Sans action fournie (ou suite nulle), l'apprenant fait le geste ;
+ *                         ext(geste) : actionneur du système extincteur, 'couvercle' ou 'actionner' (feu.js) ;
  *   attendre(g)           vrai tant que le geste g ne doit pas encore être fait (arrêt d'urgence : personne dans la zone) ;
  *   bouge()               la machine a bougé au dernier pas de la simulation (manette tenue sans effet : on rend la main) ;
  *   surEtat()             la démonstration commence, s'arrête ou change (boutons de la page à rafraîchir) ;
@@ -223,7 +232,7 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
   const viserEl = (el) => { cible = el ? { el } : null; };
   const viserPad = (side, x, y, lent) => { cible = { side, x, y, lent }; };
   /** Les doigts suivent leur commande à chaque image (la page peut changer de taille, la console se déplier). */
-  const libelleBouton = (el) => (el?.matches?.('.ce-b, .ce-power, .ce-estop') ? el.textContent.replace(/\u200b/g, '').replace(/\s+/g, ' ').trim() : '');
+  const libelleBouton = (el) => (el?.matches?.('.ce-b, .ce-power, .ce-estop, .ce-feu') ? el.textContent.replace(/\u200b/g, '').replace(/\s+/g, ' ').trim() : '');
   /** Où le doigt se pose sur un bouton nommé : sous le milieu, pour dépasser du nom affiché par-dessus. */
   const sousLibelle = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2 + Math.min(16, r.height * 0.36)]; };
   /** Où le doigt se pose sur une commande de la page (bouton du panneau, choix d'une fenêtre) : vers le bout droit
@@ -329,6 +338,8 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
     el?.classList.toggle('tourne', on);
     el?.classList.toggle('dm-appui', on);
   }
+  /** Actionneur du système extincteur tenu par le doigt : sa barre se remplit comme sous le doigt de l'apprenant. */
+  function tenirActionneur(on) { for (const c of ['tenu', 'dm-appui']) q('#ce-feu')?.classList.toggle(c, on); }
 
   // ---------------------------------------------------------------- commandes tenues
   /** Clic de souris sur une commande qui se verrouille (touche Mode, Tram Enable : console.js). */
@@ -376,6 +387,7 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
    *  état (mode, couche, commandes verrouillées d'un clic). */
   function lacher() {
     gen++;
+    if (cour?.g.k === 'ext') tenirActionneur(false);
     cour = null; cible = null;
     tenirEstop(false);
     relacher('L'); relacher('R');
@@ -393,16 +405,13 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
   }
   /** Délai avant d'agir : le temps de lire la bulle, sauf quand le geste prolonge le précédent. */
   function delai(g, enSuite) {
-    if (enSuite) return 0;
-    if (g.k === 'estop') return g.on && g.discret ? REACTION : LIRE;
-    if (g.k === 'relacher') return 0;
-    if (g.k === 'modeOff') return SUITE;
-    if (g.k === 'mode') return s.modeKey ? SUITE : LIRE;
-    return LIRE;
+    // « Reprendre à cette étape » : rejoué en accéléré, personne ne lit
+    return enSuite ? 0 : delaiGeste(g, enReprise ? 0 : guide.mots(g));
   }
   function nouveau(g, cle, etape) {
     const avant = cour?.g || null, enSuite = !!g && prolonge(g, avant, cour?.etape === etape);
     tenirEstop(false);
+    if (avant?.k === 'ext') tenirActionneur(false);
     if (!g) { relacher('L'); relacher('R'); cour = null; cible = null; return; }
     // le même geste revient sans cesse dans la même étape : la consigne alterne sans que le scénario avance
     const ce = `${def()?.id}:${etape}`;
@@ -465,6 +474,20 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
         tenirEstop(false);
         c.fait = true; c.tFait = c.t; c.tenuDepuis = -1;
         if (s.estop) { eris.estop(false); son('clic'); apresAction(); }
+        break;
+      }
+      case 'ext': {
+        // actionneur du système extincteur (feu-actionneur.js) : le couvercle, puis l'interrupteur tenu 5 s (p. 54)
+        const el = q('#ce-feu');
+        if (!g.tenir) { appuyer(c, el, () => actions.ext?.('couvercle')); break; }
+        viserEl(el);
+        if (c.fait) { insister(c); break; }
+        if (!mur) break;
+        if (c.tenuDepuis < 0) { c.tenuDepuis = c.t; tenirActionneur(true); joue = true; break; }
+        if (c.t - c.tenuDepuis < TENIR) break;
+        tenirActionneur(false);
+        c.fait = true; c.tFait = c.t; c.tenuDepuis = -1;
+        actions.ext?.('actionner');
         break;
       }
       case 'modeOff':
@@ -550,7 +573,7 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
         S.absent = 0;
         viserEl(el);
         S.vu += dt;
-        if (S.vu < (E.lire ?? LIRE)) break;
+        if (S.vu < (E.lire ?? (S.i ? LIRE : delai(g, false)))) break;
         enfoncer(el);
         joue = true;
         if (E.faire) E.faire(el); else el.click();
@@ -646,7 +669,7 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
     if (etat !== 'joue' || !ev.isTrusted) return;
     if (ev.type === 'keydown') {
       if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey || !TOUCHES.has(ev.code) || ev.target.matches?.('input, select, textarea') || fenetre) return;
-    } else if (!ev.target.closest?.('#console .ce-pad, #console .ce-b, #ce-power, #ce-estop, #ce-ecran [data-er-id]')) return;
+    } else if (!ev.target.closest?.('#console .ce-pad, #console .ce-b, #ce-power, #ce-estop, #ce-feu, #ce-ecran [data-er-id]')) return;
     arreter('main');
   };
   window.addEventListener('pointerdown', reprise, { capture: true });
@@ -695,12 +718,14 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
     lancer(id, { reprise: true });
     if (document.body.classList.contains('console-pliee')) q('#btn-console')?.click();   // la démonstration commande à la console
     let ok = demarrer();
+    // un autre scénario (ou sa démonstration) choisi au menu pendant ce temps : la reprise s'arrête là, sans rien en dire
+    const rejouee = partie();
     figer(true); // la boucle de la page ne fait plus de pas : seuls ceux de reprendre (sons coupés pendant la pause)
     try {
       let t0 = performance.now();
       for (let k = 0; ok && k < 1200; k++) {
         const p = partie();
-        if (!p || p.fini || p.etape >= n || etat === 'arret') break;
+        if (p !== rejouee || !p || p.fini || p.etape >= n || etat === 'arret') break;
         avancer(1);
         // une image toutes les 0,3 s environ : la page reste vivante et la machine bouge à l'écran
         if (performance.now() - t0 > 300) { await new Promise((r) => requestAnimationFrame(() => r())); t0 = performance.now(); }
@@ -710,6 +735,7 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
       enReprise = false;
     }
     const p = partie();
+    if (p !== rejouee) { majVisibleMission(); return false; }
     ok = !!(p && !p.fini && p.etape >= n);
     arreter('autre');
     toast(ok ? t(e(`Étape ${n + 1} : à vous les commandes. Cette partie ne compte pas dans la progression.`, `Step ${n + 1}: you have the controls. This attempt does not count in your progress.`))

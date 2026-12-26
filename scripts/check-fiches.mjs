@@ -70,11 +70,41 @@ for (const eq of ['stm-1500', 'lp12-4845', 'cubex-mri-5200', 'dr600-mu', 'du311'
 }
 
 // ---------------------------------------------------------------- serre-tiges de pied (STM-1500, page 1.0) et ses 4 unités
-for (const eq of ['stm-1500', 'stm1500-2873', 'stm1500-2877', 'stm1500-2884', 'stm1500-2885']) {
+const STM = ['stm-1500', 'stm1500-2873', 'stm1500-2877', 'stm1500-2884', 'stm1500-2885'];
+for (const eq of STM) {
   const A = lire(eq, 'data').assemblies, l = ['P010', 'P013'].map((p) => A[p].parts.find((r) => /FOOT CLAMP BOYLES/.test(r[3])));
   verifie(l.every((r) => r?.[1] === 'UM-079-100A-12 HH' && r[3] === 'FOOT CLAMP BOYLES'), `${eq} : le serre-tiges de pied porte le numéro de la page 1.0, UM-079-100A-12 HH`);
+  verifie(['UM-021-01-01 B', 'UM-021-01-02 N', 'UM-021-01-03 H', 'UM-021-01-04 BW'].every((pn, i) => A.P052.parts[i + 1][1] === pn), `${eq} : les quatre jeux de mâchoires du mandrin portent leur numéro entier, lettre comprise (page 2.6)`);
   verifie(/ne pas souder sur la tête/.test(A.P048.note) && /appeler Usinage Marcotte/.test(A.P052.note) && /Ne jamais utiliser sans eau/.test(A.P029.note), `${eq} : avertissements imprimés dits à la tête, au mandrin (page 2.4) et à l'émerillon d'eau (page 1.16)`);
 }
+
+// ---------------------------------------------------------------- réglages imprimés en anglais, dits en français (STM-1500, page 1.15, P043 et P044)
+for (const eq of STM) {
+  const d = lire(eq, 'data'), oeil = d.assemblies.P028.note || '', bras = d.documents.find((x) => x.id === 'P043').note || '';
+  const trous = [10, 20, 30, 40, 50, 60, 70].map((a) => bras.match(new RegExp(`n° (\\d+) pour ${a}°`))?.[1]).join();
+  verifie(/Bon passage[^.]* du côté où le câble sort\. Mauvais passage[^.]* par-dessus le tambour/.test(bras) && trous === '10,9,8,7,9,8,7', `${eq} : bras du treuil, bon passage du câble et trou de chaque angle, 10° à 70° (${trous || 'aucun'})`);
+  verifie(/2\. Desserrer l'écrou JN1\. 3\. [^.]*éloigner la tête du serre-tiges de pied\. 4\. Serrer l'écrou JN1\. 5\. .*HP1000/.test(oeil), `${eq} : œil du vérin supérieur, les cinq étapes de la page 1.15, tête éloignée du serre-tiges à l'étape 3`);
+  verifie(d.assemblies.P041.parts.filter((r) => /^UM-032-11[56]F$/.test(r[1])).every((r) => r[4]?.see?.join() === 'P043,P044'), `${eq} : les bras du treuil (P041) ouvrent leurs pages de réglage`);
+  const cuve = d.assemblies.P072.parts.find((r) => r[1] === 'UM-064-301TD')[4];
+  verifie(/page 4\.14\) écrit 150 gallons : vérifier sur le réservoir avant de commander/.test(cuve?.note) && /110 gal.*150 gallons/.test(d.specs.find(([l]) => l === 'Réservoir')[1]), `${eq} : réservoir hydraulique, 110 gal à la page 3.6 et 150 au schéma, à vérifier (P072, repère 10, et fiche technique)`);
+  const b = ['13', '14', '15', '25'].map((ref) => d.assemblies.P079.parts.find((r) => r[0] === ref));
+  verifie(b.every((r) => /page 4\.3.*50 Hz, sous l'accumulateur de 1 gal/.test(r[4]?.note)) && !/Non dessiné/.test(JSON.stringify(d.assemblies.P079)), `${eq} : les raccords du détail B (P079, repères 13, 14, 15 et 25) disent où ils sont dessinés, modèle 50 Hz`);
+  const renvois = [['P010', 'FBRA-002-515ZZ', 'P019'], ['P068', 'UM-064-600PP', 'P071']], collecteur = d.assemblies.P071;
+  verifie(renvois.every(([p, pn, page]) => d.assemblies[p].parts.find((r) => r[1] === pn)?.[4]?.see?.join() === page), `${eq} : le vérin d'inclinaison et le collecteur de retour ouvrent la page qui les détaille (« SEE PAGE 1.9 », « SEE DETAILS PAGE 3.5 »)`);
+  verifie(/UM-064-600PN est devenu H2505H09003SFU.*UM-064-600P est devenu UM-064-600PP/.test(collecteur.note) && /UM-064-600PN/.test(collecteur.parts.find((r) => r[1] === 'H2505H09003SFU')?.[3]), `${eq} : les deux anciens numéros du collecteur (tableau de la page 3.5) mènent aux nouveaux`);
+}
+{
+  const d = lire('stm-1500', 'donnees'), cuve = [...d.cles.filter((c) => /^Réservoir/.test(c.l)).map((c) => c.s), ...tableaux('stm-1500').flatMap((t) => t.lignes).filter((l) => /UM-064-301TD/.test(l.l)).map((l) => l.n)];
+  verifie(cuve.length === 2 && cuve.every((t) => /150 gallons.*vérifier sur le réservoir/.test(t)), 'STM-1500 : le chiffre clé du réservoir et sa ligne préviennent que le schéma écrit 150 gallons');
+}
+{
+  // Les bulles de la STM portent le numéro de la pièce : sans ligne au même numéro, « Voir sur le dessin » n'entoure rien.
+  const d = lire('stm-1500', 'data'), norme = (p) => String(p || '').toUpperCase().replace(/^\*/, '').replace(/\s/g, '');
+  const numeros = new Set([...Object.values(d.assemblies), ...d.documents].flatMap((a) => a.parts.map((r) => norme(r[1]))));
+  const pages = lire('stm-1500', 'bulles').pages, seules = Object.entries(pages).flatMap(([p, b]) => Object.keys(b).filter((n) => !numeros.has(n)).map((n) => `${p} ${n}`));
+  verifie(!seules.length && ['UM-021-01-01B', 'UM-021-01-02N', 'UM-021-01-03H', 'UM-021-01-04BW'].every((n) => pages.P051[n]), `STM-1500 : chaque bulle des dessins a sa ligne, mâchoires du mandrin comprises (P051)${seules.map((x) => ` ; ${x}`).join('')}`);
+}
+verifie(lire('stm-1500', 'procedures').procedures.find((p) => p.id === 'tete').steps.filter((e) => /^Mandrin/.test(e.title)).every((e) => /appeler Usinage Marcotte inc\. \(page 2\.4\)/.test(e.text)), 'STM-1500 : la procédure de la tête dit d\'appeler Usinage Marcotte pour installer le mandrin');
 
 // ---------------------------------------------------------------- chiffre clé du poids (Cubex 5200, planche F03)
 {
@@ -129,6 +159,25 @@ for (const eq of avec('donnees')) {
     'LP12, P183 : 428 lbf·pi va aux vis M20 du moteur de roue (réf. 3, 4, 5) ; la valeur imprimée près des vis de 3/8 po est dite douteuse');
 }
 
+// ---------------------------------------------------------------- mots du manuel : rien de plus que ce qui est imprimé
+{
+  const roues = tableaux('lp12-4845').flatMap((t) => t.lignes).filter((l) => /dégraisser/.test(l.n || ''));
+  verifie(roues.map((l) => l.p).join() === 'P179,P181,P183' && roues.every((l) => /^ne pas (graisser|lubrifier) ni dégraisser$/.test(l.n)), 'LP12, écrous et boulons de roue : « ne pas graisser ni dégraisser », sans « à sec » que le dessin n\'écrit pas (P179)');
+  const manchon = ['du311', 'du311-std'].flatMap((eq) => lire(eq, 'consignes').consignes.filter((c) => /SAVER SUB/.test(c.en)).map((c) => c.fr));
+  verifie(manchon.length >= 2 && manchon.every((t) => /raccord d'usure \(saver sub\)/.test(t)), `DU311 : le « saver sub » s'appelle raccord d'usure dans les ${manchon.length} consignes des deux manuels`);
+}
+
+// ---------------------------------------------------------------- couples du module du moteur (DU311 s/n 10703, page P254)
+{
+  // Le dessin écrit le couple au-dessus des bulles : la consigne, ses repères à toucher et le tableau des couples disent quelles pièces.
+  const c = lire('du311-std', 'consignes').consignes, couples = tableaux('du311-std').flatMap((t) => t.lignes).filter((l) => l.p === 'P254' && /lbf·ft/.test(l.i || ''));
+  const pieces = [['320', 'boulon 3/4 po', ['85', '89', '96', '98']], ['200', 'vis m16', ['1', '95']]];
+  verifie(couples.length === 2 && pieces.every(([v, nom, refs]) => {
+    const note = c.find((x) => x.sheet === 'P254' && x.en.includes(`${v} LB*FT`)), ligne = couples.find((l) => l.i.startsWith(v)), dit = (t) => t.toLowerCase().includes(nom) && refs.every((r) => t.includes(`(${r})`));
+    return dit(note.fr) && dit(ligne.l) && note.items?.join() === refs.join();
+  }) && !avec('donnees').some((eq) => /Non précisé dans la note/.test(JSON.stringify(lire(eq, 'donnees')))), 'DU311-std, P254 : 320 lbf·ft va au boulon 3/4 po (réf. 85, 89, 96, 98), 200 lbf·ft à la vis M16 (réf. 1, 95) ; aucun couple sans pièce');
+}
+
 // ---------------------------------------------------------------- coupleur 600 V : douilles du côté alimentation
 {
   const t = JSON.stringify(lire('coupleur-quik-loc', 'data'));
@@ -144,6 +193,7 @@ for (const eq of avec('donnees')) {
   verifie(casse?.t < devisse?.t && coup > 0 && coup < 1, `animation : la machine casse le joint du saver sub (étape ${etapeA(casse.t) + 1}, ${coup.toFixed(1)} tour) avant de dévisser le joint des tiges (étape ${etapeA(devisse.t) + 1})`);
   verifie(tournent.every((e) => e.ouverture < 0.001), 'animation : la tête ne tourne que tables fermées sur les méplats');
   verifie(/à la main, sans clé à tige/.test(ETAPES.at(-1).texte), 'animation : l\'aide finit à la main, sans clé à tige');
+  verifie(!ETAPES.some((e) => /\d+ tours/.test(e.texte)), 'animation : aucun nombre de tours annoncé (il dépend de la conicité, 1/4 à la fiche du train de forage)');
 }
 
 // ---------------------------------------------------------------- plancher de foreuse : cotes de la 3D (PRO-DD-ST-003)
@@ -156,6 +206,8 @@ for (const eq of avec('donnees')) {
   const faux = lues.filter((c) => Math.abs(c.dit - c.mesure) > (c.texte.includes('≈') ? 2 : 0.6));
   verifie(!faux.length && lues.some((c) => c.dit === 72 && c.etapes.includes(18)), `plancher : ${lues.length} cotes de la 3D mesurent ce que dit leur texte (72 × 32 po à l'étape 18)${faux.map((c) => ` ; « ${c.texte} » mesure ${c.mesure.toFixed(1)} po`).join('')}`);
   verifie(/côté sans marche doit obligatoirement avoir un garde-corps fixé solidement/.test(lire('plancher-dd', 'data').assemblies.P17.note), 'plancher secondaire : le garde-corps obligatoire d\'un côté sans marche est dit (page 17, point 1b)');
+  const { ETAPES } = await import('../src/refonte/plancher-dd/etapes.js');
+  verifie(/Côté sans marche : garde-corps obligatoire, fixé solidement/.test(ETAPES.find((e) => e.n === 18).text), 'plancher secondaire : l\'étape 18, celle qu\'on suit en montant, dit le garde-corps obligatoire (page 17, point 1b)');
 }
 
 // ---------------------------------------------------------------- arbre : on atteint les assemblages depuis la machine complète
@@ -180,20 +232,25 @@ for (const eq of avec('donnees')) {
   const relues = outil('atelier', 'bulles_relues.json'), lp12 = outil('lp12', 'bulles_relues.json');
   for (const eq of avec('bulles').filter((id) => lire(id, 'bulles').reperes)) {
     const { assemblies, documents = [] } = lire(eq, 'data'), listes = {}, lp = eq === 'lp12-4845';
+    // Repère tel que la liste l'écrit (« 11* ») : la vue sans 3D choisit la ligne par lui ; le dessin, lui, porte « 11 ».
+    const nu = (r) => String(r).replace(/^[*#]+|[*#]+$/g, ''), norme = (p) => String(p || '').toUpperCase().replace(/^\*/, '').replace(/\s/g, '');
     for (const [id, a] of [...Object.entries(assemblies), ...documents.map((d) => [d.id, d])]) {
-      for (const s of [id, ...(a.sheets || []), ...(a.lists || [])]) listes[s] ??= new Set((a.parts || []).map((r) => String(r[0]).replace(/^[*#]+|[*#]+$/g, '')));
+      for (const s of [id, ...(a.sheets || []), ...(a.lists || [])]) listes[s] ??= new Map((a.parts || []).map((r) => [String(r[0]), r]));
     }
     // LP12 : coin du chiffre lu (cadre = chiffre + 0,42 et 0,35 de sa hauteur, tools/lp12/bulles.py) ; ailleurs : centre de la bulle
     const bulles = Object.entries(lire(eq, 'bulles').reperes).flatMap(([s, l]) => l.map(([ref, x, y, w, h]) => ({ s, ref, x: x + (lp ? 0.42 * h / 1.7 : w / 2), y: y + (lp ? 0.35 * h / 1.7 : h / 2) })));
-    const ici = (s, x, y, d) => bulles.filter((b) => b.s === s && Math.abs(b.x - x) < d && Math.abs(b.y - y) < d).map((b) => b.ref);
+    const ici = (s, x, y, d) => bulles.filter((b) => b.s === s && Math.abs(b.x - x) < d && Math.abs(b.y - y) < d).map((b) => nu(b.ref));
     const hors = bulles.filter((b) => !listes[b.s]?.has(b.ref)).map((b) => `${b.s} : repère ${b.ref} absent de la liste`);
     // Lectures corrigées à l'œil sur l'image : [feuille, repère imprimé (« » : aucune bulle), repères publiés à cet endroit]
     const vues = lp
       ? [...Object.entries(lp12.ajouter).flatMap(([s, l]) => l.map(([ref, x, y]) => [s, ref, ici(s, x, y, 0.01).filter((r) => r === ref)])),
         ...Object.entries(lp12.retirer).flatMap(([s, l]) => l.map(([ref, x, y]) => [s, '', ici(s, x, y, 0.01).filter((r) => r === ref)]))]
-      : Object.entries(relues[eq] || {}).flatMap(([s, l]) => l.map(([ref, x, y]) => [s, listes[s]?.has(ref) ? ref : '', ici(s, x, y, 0.0015)]));
+      : Object.entries(relues[eq] || {}).flatMap(([s, l]) => l.map(([ref, x, y]) => [s, [...(listes[s]?.keys() || [])].some((r) => nu(r) === ref) ? ref : '', ici(s, x, y, 0.0015)]));
     const faux = vues.filter(([, ref, trouve]) => trouve.join() !== ref).map(([s, ref, trouve]) => `${s} : ${trouve.join() || 'rien'} au lieu de ${ref || 'rien'}`);
     verifie(bulles.length && vues.length && !hors.length && !faux.length, `${eq} : ${bulles.length} bulles cliquables, toutes dans la liste de leur planche ; ${vues.length} lectures corrigées à l'œil respectées${[...hors, ...faux].slice(0, 8).map((x) => ` ; ${x}`).join('')}`);
+    // « Voir sur le dessin » (fiche.js) cherche la bulle par le numéro de la pièce : chaque ligne qui a une bulle doit l'avoir aussi sous son numéro.
+    const parNumero = lire(eq, 'bulles').pages, muettes = [...new Set(bulles.filter((b) => { const pn = norme(listes[b.s]?.get(b.ref)?.[1]); return pn && !parNumero[b.s]?.[pn]; }).map((b) => `${b.s} réf. ${b.ref}`))];
+    verifie(!muettes.length, `${eq} : chaque pièce qui a une bulle s'entoure depuis sa fiche (« Voir sur le dessin »)${muettes.length ? ` ; ${muettes.length} non : ${muettes.slice(0, 20).join(', ')}` : ''}`);
   }
 }
 
@@ -205,6 +262,29 @@ for (const eq of avec('donnees')) {
   const muets = filtres.filter((p) => !/entretien mensuel/.test(p.consigne || '')).map((p) => p.id);
   const inconnus = filtres.flatMap((p) => ((p.consigne || '').match(/\b\d{7}\b/g) || []).filter((n) => !pns.has(n)).map((n) => `${p.id} (${n})`));
   verifie(filtres.length === 12 && !muets.length && !inconnus.length, `cubex-mri-5200 : ${filtres.length} filtres, chacun dit quand le changer ou le vérifier (ou que la fiche ne le dit pas), numéros du manuel${muets.length ? ` ; sans consigne : ${muets.join(', ')}` : ''}${inconnus.length ? ` ; numéro inconnu : ${inconnus.join(', ')}` : ''}`);
+}
+
+// ---------------------------------------------------------------- le manuel se contredit : la fiche le dit (pompe Bean, page 36 ; Diamec U6, page 55)
+{
+  const b = lire('pompe-bean-420', 'data'), vis = (ref) => Object.values(b.assemblies).flatMap((a) => a.parts).find((r) => r[0] === ref)[4].note;
+  verifie(/25 lb·pi/.test(vis('27')) && /10 lb·pi/.test(vis('30')) && ['27', '30'].every((r) => /se trompe de repère.*se fier à la taille/.test(vis(r))) && /Repères 27 et 28 faux/.test(b.sheetTitles.P10), 'pompe Bean : les couples des vis 27 et 30 préviennent que le tableau 7 se trompe de repère');
+  const u = lire('epiroc-diamec-u6', 'data'), poids = [u.weights.find(([l]) => /PU6E/.test(l))[1], u.assemblies.P04.note];
+  verifie(poids.every((t) => /1 150 kg \(2 535 lb\)\. Le manuel imprime aussi 2 315 lb \(1 050 kg\) : prendre la valeur la plus lourde/.test(t)), 'Diamec U6 : le poids du PU6E donne les deux valeurs du manuel, la plus lourde pour le levage');
+}
+
+// ---------------------------------------------------------------- filtre à air de la planche F11 : son numéro est celui d'une sonde (F27)
+{
+  const averti = (t) => /à vérifier avant de commander : 0400045/.test(t || '');
+  const lignes = ['cubex-mri-5200', 'cubex5200-2500'].map((eq) => lire(eq, 'data').assemblies.F11.parts.find((r) => r[0] === '9'));
+  const donnees = tableaux('cubex-mri-5200').flatMap((t) => t.lignes).filter((l) => l.v === '0301311');
+  verifie(lignes.every((r) => r[1] === '0301311' && averti(r[4]?.note)) && donnees.length === 1 && donnees.every((l) => averti(l.n)), 'Cubex 5200 et MRI 2500 : le filtre à air F11, repère 9, dit partout que son numéro est à vérifier (0400045 à la page F21)');
+}
+
+// ---------------------------------------------------------------- avant d'ouvrir un filtre (Cubex 5200) : le mât s'appuie foreuse en marche
+{
+  const n = lire('cubex-mri-5200', 'entretien').note.find((t) => /Avant d'ouvrir un filtre/.test(t)) || '';
+  const rangs = ['tiges sorties du trou, mât appuyé, tables ouvertes', 'arrêt à la console', 'cadenassé', 'essai de démarrage', 'Vider', 'bouger chaque levier'].map((m) => n.indexOf(m));
+  verifie(n.startsWith("Avant d'arrêter : ") && rangs.every((r, i) => r > (i ? rangs[i - 1] : 0)), 'cubex-mri-5200 : tiges sorties, mât appuyé et tables ouvertes viennent avant l\'arrêt et le cadenassage');
 }
 
 // ---------------------------------------------------------------- prise en main du DU311 (console ERIS) : missions rejouées

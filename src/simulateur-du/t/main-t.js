@@ -7,7 +7,7 @@
 //
 // Même structure que main.js : chargement par tranches, niveaux de qualité, rendu à la demande, vues, « Se déplacer »,
 // bulle d'aide de l'étape en cours, usage hors ligne. Ce qui est propre à la DU311 sur roues (train de tiges,
-// inspection, pannes, laser) n'y est pas.
+// inspection, pannes, laser) n'y est pas ; les règles de sécurité des scénarios sont les mêmes (scenarios-t.js).
 //
 // Il n'y a pas de manuel de l'utilisateur de la DU311-T dans le projet : la console et les pages citées sont celles
 // du manuel de la DU311 (télécommande ERIS sur trépied commune, schémas électriques du manuel de pièces 10680).
@@ -45,6 +45,10 @@ import { creerPiloteT, REPLI } from './pilote-t.js';
 import { SCENARIOS_T, IDS_T } from './scenarios-t.js';
 import { galerieDuPoste } from './poste-t.js';
 import { GUIDES_T } from './guides-t.js';
+import { PLACES_T, REPOS, TRAVERSEE, pasIntrus } from './intrus-t.js';
+import { VANNE, creerFichesT } from './fiches-t.js';
+import { COTES, FICHES_ZONE, creerZone, tirerCote } from '../inspection-zone.js';
+import { gesteActionneur, MESSAGES as MESSAGES_FEU } from '../feu.js';
 
 const DEG = Math.PI / 180;
 const $ = (s) => document.querySelector(s);
@@ -164,6 +168,11 @@ export async function demarrerT() {
   model.root.updateMatrixWorld(true);
   const versMachine = new THREE.Matrix4().copy(model.root.matrixWorld).invert();
   const centresPhares = phares.map((ph) => new THREE.Box3().setFromObject(ph).getCenter(new THREE.Vector3()).applyMatrix4(versMachine));
+  // vanne d'entrée d'eau de la mine : robinet à bille de l'arrivée d'eau P366 (repère 1, le plus à l'arrière des deux)
+  let arriveeEau = null;
+  model.root.traverse((o) => { if (!arriveeEau && o.userData?.assemblyId === 'P366') arriveeEau = o; });
+  const ouVanne = (arriveeEau?.userData.parts || []).filter((p) => p.userData.partRef === '1')
+    .map((p) => new THREE.Box3().setFromObject(p).getCenter(new THREE.Vector3()).applyMatrix4(versMachine)).sort((a, b) => a.x - b.x)[0] || new THREE.Vector3(-1.6, 0.25, -0.2);
   // pièces de la machine regroupées par corps et matériau ; matrices figées ensuite (seuls le rig et le pilote les
   // changent)
   const fus = await fusionnerMachine(model.root, rig, { pause });
@@ -196,18 +205,18 @@ export async function demarrerT() {
   // poste de l'opérateur : derrière la télécommande, hors de la zone de danger
   const POSTE = { x: CIBLE.x + 4.45, z: 1.85 };
   const OU_TELECOMMANDE = [CIBLE.x + 4.0, 1.7], OU_CABLE = [CIBLE.x + 4.6, 2.2];
-  // où se tient l'aide : accroupi près d'un trou foré ; à l'arrêt d'urgence, contre la paroi, entre la foreuse et le
-  // trou, d'où il traverse la galerie
-  const AIDE_REPOS = { x: CIBLE.x + 5.75, z: CIBLE.z - 2.35, vers: [CIBLE.x + 5.4, CIBLE.z - 1.9] };
-  const AIDE_PAROI = { x: CIBLE.x - 3.4, z: -2.2, vers: [CIBLE.x - 3.4, 0] };
-  const TRAVERSEE = [[AIDE_PAROI.x, -1.1], [AIDE_PAROI.x, 0.15]];
+  // où se tient l'aide : accroupi près d'un trou foré ; à l'arrêt d'urgence, il part de là et longe la paroi avant de
+  // traverser devant la foreuse (intrus-t.js)
+  const AIDE_REPOS = { x: CIBLE.x + REPOS[0], z: CIBLE.z + REPOS[1], vers: [CIBLE.x + 5.4, CIBLE.z - 1.9] };
+  // pas de roche sur son trajet (un lieu tous les 0,8 m)
+  const trajetAide = [REPOS, ...TRAVERSEE].flatMap(([x, z], i, l) => { const [u, v] = l[i + 1] || [x, z], n = Math.max(1, Math.ceil(Math.hypot(u - x, v - z) / 0.8)); return Array.from({ length: n }, (_, k) => ({ x: CIBLE.x + x + (u - x) * k / n, z: CIBLE.z + z + (v - z) * k / n, r: 0.6 })); });
   // Voûte à la hauteur que demande le mât qui se dresse, toit calé sur l'appui des élindes supérieures (poste-t.js). Le
   // mât est contrôlé sur ce toit maillé et sur la gaine de ventilation.
   const decor = await sc.construireDecor({
     cible: CIBLE, collets: COLLETS, postes: [[CIBLE.x, CIBLE.z], [POSTE.x, POSTE.z]], urlModeles: 'modeles/',
     ...galerieDuPoste({ rig, env, axeX: AXE_X, cible: CIBLE, elindes: rep.toit.map((p) => p.p), PROFIL }),
     // pas de roche où se tient l'aide, ni sur sa traversée
-    eviter: [{ x: AIDE_REPOS.x, z: AIDE_REPOS.z, r: 0.7 }, { x: AIDE_PAROI.x, z: AIDE_PAROI.z, r: 0.9 }, { x: AIDE_PAROI.x, z: -1.1, r: 0.9 }],
+    eviter: [{ x: AIDE_REPOS.x, z: AIDE_REPOS.z, r: 0.7 }, ...trajetAide],
     progres: (k) => etapeChargement(0.45 + 0.25 * k),
   });
   const hSol = decor.hauteurSol;
@@ -296,8 +305,8 @@ export async function demarrerT() {
 
   // ---------------------------------------------------------------- travailleurs
   // T1 se tient derrière la télécommande, mains aux manettes ; en vue de l'opérateur, la caméra est à ses yeux (il
-  // n'est alors pas dessiné). T2, l'aide, vérifie un trou foré, accroupi ; au scénario d'arrêt d'urgence, il attend
-  // contre la paroi, puis traverse devant la foreuse qui avance.
+  // n'est alors pas dessiné). T2, l'aide, vérifie un trou foré, accroupi ; il est parfois resté sur le trajet de la foreuse
+  // (zone à vérifier), et au scénario d'arrêt d'urgence il se lève, longe la paroi et traverse devant la foreuse qui avance.
   const attente = setInterval(() => { if (chargeT < 1) etapeChargement(0.7 + 0.25 * chargeT); }, 150);
   const [T1, T2] = await Promise.all([pT1, pT2]);
   clearInterval(attente);
@@ -352,14 +361,15 @@ export async function demarrerT() {
     posture(o, nom);
   };
   const centreTelecommande = () => new THREE.Box3().setFromObject(telecommande).getCenter(new THREE.Vector3());
-  function placerTravailleurs(urgence) {
+  /** ou : place de l'aide quand il est sur le trajet de la foreuse (zone à vérifier), tourné vers elle. */
+  function placerTravailleurs(ou = null) {
     gT1.arreter(); gT2.arreter();
     // T1 derrière la télécommande, face à la foreuse
     const r = centreTelecommande();
     const u = new THREE.Vector2(r.x - CIBLE.x, r.z - CIBLE.z).normalize();
     POSTE.x = r.x + u.x * 0.5; POSTE.z = r.z + u.y * 0.5;
     placer(T1, { x: POSTE.x, z: POSTE.z, vers: [CIBLE.x, CIBLE.z] }, 'commande');
-    if (urgence) placer(T2, AIDE_PAROI, 'debout'); else placer(T2, AIDE_REPOS, 'accroupi');
+    if (ou) placer(T2, { x: CIBLE.x + ou[0], z: CIBLE.z + ou[1], vers: [pilote.etat.pose.x, 0] }, 'debout'); else placer(T2, AIDE_REPOS, 'accroupi');
     sc.ombres.demander();
   }
   for (const o of [T1, T2]) if (o) scene.add(o);
@@ -410,6 +420,7 @@ export async function demarrerT() {
   // ---------------------------------------------------------------- partie
 
   let def = null, partie = null;
+  let compMain = false; // compresseur en marche au pas précédent (faute « comp-sans-eau », AVIS p. 152)
   const ctx = {
     s: eris.s, eris, etat: pilote.etat, pilote,
     quand: new Map(),           // type d'événement → numéro d'ordre de sa dernière occurrence dans le scénario
@@ -422,18 +433,25 @@ export async function demarrerT() {
     sol: () => pilote.sol(),
     contact: (a) => pilote.etat.contact.get(a) === 1,
     klaxon: false,
+    klaxonDepuisArret: false,   // klaxon donné depuis le dernier départ (faute « sans-klaxon » à chaque départ, p. 161)
     parcouru: 0,                // chemin fait par la foreuse depuis le départ du scénario (m)
+    eauMine: true,              // vanne d'entrée d'eau de la mine (P366) : ouverte aux départs « prêts »
+    signale: false,             // quasi-accident signalé au superviseur (p. 32)
+    zone: null,                 // zone à vérifier avant de rouler (inspection-zone.js) ; zoneLibre : numéro d'ordre de la
+    zoneLibre: 0,               // vérification parmi les événements (ctx.seq), 0 tant qu'elle n'est pas faite
     intrusion: { declenchee: false, presente: false, arret: false, degagee: false, t0: 0, fin: 0 },
     surEtape: () => { sons.evt('reussi'); majMission(true); },
     surFaute: (f) => { sons.evt('faute'); toast(`⚠ ${t(f.t)}`, 'danger'); majMission(true); },
     surFin: (p) => finPartie(p),
   };
   pilote.on((e) => {
-    if (e.type === 'klaxon') ctx.klaxon = true;
+    if (e.type === 'klaxon') ctx.klaxon = ctx.klaxonDepuisArret = true;
     if (e.type === 'collision') sons.evt('collision');
     if (e.type === 'deplace') ctx.parcouru += Math.abs(e.ds);
     ctx.quand.set(e.type, ++ctx.seq);
     partie?.evenement(e);
+    // après la faute éventuelle (les fautes lisent ctx) : le prochain départ demande un nouvel avertissement
+    if (e.type === 'depart') ctx.klaxonDepuisArret = false;
   });
 
   /** L'état où est la machine convient-il au départ « depart » d'un scénario ? Démonstration complète : la machine
@@ -447,8 +465,9 @@ export async function demarrerT() {
     if (depart === 'en-place') return Math.abs(v('tilt')) < 1.5 * DEG && pilote.etat.contact.get('stingDn') === 1 && pilote.etat.contact.get('stingUp') === 1;
     return false;
   }
-  /** Lance le scénario id (null : manœuvre libre). suite : scénario suivant d'une démonstration complète. */
-  function lancer(id, { suite = false } = {}) {
+  /** Lance le scénario id (null : manœuvre libre). suite : scénario suivant d'une démonstration complète ; cote : où l'aide
+   *  est sur le trajet ('devant', 'derriere', null), sinon tiré au hasard. */
+  function lancer(id, { suite = false, cote: qui } = {}) {
     // un scénario repart du poste : l'opérateur qui marchait revient à la télécommande (placerTravailleurs)
     sortirMarche(vueCourante, true);
     demo.oublier();
@@ -462,8 +481,15 @@ export async function demarrerT() {
       // phares allumés pour travailler ; console éteinte au départ, c'est à l'apprenant de les allumer
       if (def?.console !== 'eteint') eris.s.eclairage = true;
     }
-    ctx.klaxon = false;
+    ctx.klaxon = false; ctx.klaxonDepuisArret = false;
     ctx.parcouru = 0;
+    ctx.eauMine = def?.console !== 'eteint';
+    ctx.signale = false;
+    ctx.zoneLibre = 0;
+    // zone à vérifier : l'aide est sur le trajet deux fois sur trois (« Déplacer ») ; jamais à l'arrêt d'urgence, où il vient après
+    ctx.zone = def?.etapes.some((x) => x.zone) ? creerZone(T2 && PLACES_T[id] ? (qui === undefined ? tirerCote() : qui) : null) : null;
+    compMain = eris.s.compresseur;
+    pilote.oublierArret();
     ctx.intrusion = { declenchee: false, presente: false, arret: false, degagee: false, t0: 0, fin: 0 };
     ctx.quand = new Map(); ctx.seq = 0;
     const cote = Math.random() < 0.5 ? -1 : 1;
@@ -475,7 +501,7 @@ export async function demarrerT() {
       if (depart === 'en-place') poseEnPlace(cote * 0.1);
     }
     eris.s.message = null;
-    placerTravailleurs(!!def?.intrusion);
+    placerTravailleurs(ctx.zone?.qui ? PLACES_T[id][ctx.zone.qui].ou : null);
     partie = def ? creerPartie(def, ctx) : null;
     majMission(true);
     vue('operateur', true);
@@ -487,49 +513,46 @@ export async function demarrerT() {
     rendu.demander();
   }
 
-  // ---------------------------------------------------------------- intrusion (arrêt d'urgence)
+  // ---------------------------------------------------------------- zone à vérifier, eau, intrusion
 
-  /** Position de T2 dans le repère de la machine : x en avant de l'origine, z de côté. */
-  function aideVuDeLaMachine() {
-    if (!T2) return null;
-    const p = pilote.etat.pose, c = Math.cos(p.heading), s = Math.sin(p.heading), dx = T2.position.x - p.x, dz = T2.position.z - p.z;
-    return { x: dx * c - dz * s, z: dx * s + dz * c };
+  const versGalerie = (ch) => ch.map(([x, z]) => [CIBLE.x + x, CIBLE.z + z]);
+  // l'aide, pour la logique de sa traversée (intrus-t.js) : il se relève s'il était accroupi, puis marche
+  const aide = {
+    ou: () => T2.position,
+    marcher(chemin) {
+      gT2.faire([...(T2.userData.posture === 'accroupi' ? [{ de: 'accroupi', vers: 'debout', duree: 0.9 }] : []),
+        { marche: chemin, v: 1.15, fin: 'debout', regard: new THREE.Vector3(CIBLE.x + 4, 0, 0.15) }]);
+    },
+    arreter: () => gT2.arreter(),
+    occupe: () => gT2.occupe(),
+  };
+  /** L'aide qu'on fait écarter sort du trajet (inspection-zone.js). */
+  function ecarter(cote) {
+    gT2.faire([{ marche: versGalerie(PLACES_T[def.id][cote].chemin), v: 1.2, fin: 'debout', regard: new THREE.Vector3(pilote.etat.pose.x, 0, 0) }]);
   }
   function surveillerScenario() {
-    if (!def?.intrusion || !partie || partie.fini) return;
-    // T2 attend contre la paroi ; quand la foreuse a fait deux mètres, il traverse la galerie devant elle. Il est
-    // dans la zone de danger dès qu'il est dans le couloir de la machine (1,5 m de part et d'autre de son axe). À
-    // l'arrêt d'urgence, il s'arrête, attend le signe de l'opérateur, puis retourne contre la paroi.
-    const I = ctx.intrusion;
-    const a = aideVuDeLaMachine();
-    const dansCouloir = () => !!a && Math.abs(a.z) < 1.5 && a.x > 0;
-    if (!I.declenchee && ctx.parcouru > 2 && pilote.etat.mouvement > 0.02) {
-      I.declenchee = true;
-      gT2.faire([{ marche: TRAVERSEE, v: 1.15, fin: 'debout', regard: new THREE.Vector3(CIBLE.x + 4, 0, 0.15) }]);
-      majMission(true);
-      if (!T2) { I.presente = true; I.t0 = partie.temps; }
+    if (!def || !partie || partie.fini) return;
+    // compresseur démarré vanne d'eau de la mine fermée (AVIS p. 152 : ouvrir l'eau avant de démarrer le compresseur)
+    const comp = eris.s.compresseur;
+    if (comp && !compMain && !ctx.eauMine) partie.evenement({ type: 'comp-sans-eau' });
+    compMain = comp;
+    // l'aide qu'on a fait écarter est sorti du trajet : ce côté est à regarder de nouveau
+    if (ctx.zone?.part && !gT2.occupe()) { ctx.zone.sorti(); fiches.dire('sorti'); majMission(true); }
+    if (!def.intrusion) return;
+    if (!T2) {
+      // travailleur non chargé : personne ne serait visible, le scénario ne peut pas être noté (comme la DU311)
+      if (ctx.parcouru > 2) { toast(L('Le travailleur n’a pas pu être chargé : scénario non noté.', 'The worker could not be loaded: scenario not scored.'), 'danger'); partie.abandonner(); }
+      return;
     }
-    if (I.declenchee && !I.presente && !I.arret && dansCouloir()) { I.presente = true; I.t0 = partie.temps; majMission(true); }
-    if (I.declenchee && eris.s.estop && !I.arret) {
-      I.arret = true; I.fin = partie.temps + 4;
-      gT2.arreter();
+    const quoi = pasIntrus(ctx, partie, { aide, pose: pilote.etat.pose, cible: CIBLE });
+    if (quoi === 'arret') {
+      // il attend le signe de l'opérateur, puis retourne d'où il venait
       gT2.faire([{ regarde: [POSTE.x, POSTE.z], duree: 0.6 }]);
       gT1.faire([{ de: 'commande', vers: 'signal', duree: 0.4 }, { attente: 2.2 }, { de: 'signal', vers: 'commande', duree: 0.5 }]);
     }
-    if (I.presente && !I.arret && partie.temps - I.t0 > 4 && !I.lent) { I.lent = true; partie.evenement({ type: 'intrusion-lente' }); }
-    if (I.arret && !I.degagee) {
-      if (!eris.s.estop && !I.relache) { I.relache = true; partie.evenement({ type: 'relache-tot' }); }
-      if (partie.temps >= I.fin && !I.repart) {
-        I.repart = true;
-        gT2.faire([{ marche: [[AIDE_PAROI.x, -1.1], [AIDE_PAROI.x, AIDE_PAROI.z]], v: 1.1, fin: 'debout', regard: new THREE.Vector3(AIDE_PAROI.x, 0, 0) }]);
-      }
-      // dégagée quand il est revenu contre la paroi
-      if (I.repart && (!T2 || !gT2.occupe())) {
-        I.degagee = true; I.presente = false;
-        toast(L('Zone de danger dégagée.', 'Danger zone clear.'), 'ok');
-        majMission(true);
-      }
-    }
+    if (quoi === 'degagee') toast(L('Zone de danger dégagée.', 'Danger zone clear.'), 'ok');
+    // panneau réécrit seulement s'il change : rien n'y bouge (le « ? » de l'étape) quand l'aide se met en marche ou approche
+    if (quoi) majMission();
   }
 
   // ---------------------------------------------------------------- caméra
@@ -614,6 +637,8 @@ export async function demarrerT() {
     alarmes, img: (p) => `${BASE}equipment/du311-std/${p}`,
     son: (n) => sons.evt(n),
     apresAction: () => { if (partie && !partie.fini) partie.pas(0); },
+    // aucun scénario d'incendie sur ce modèle : l'actionneur répond, rien n'est déclenché (feu.js)
+    extincteur: (g) => { const m = MESSAGES_FEU[gesteActionneur({ s: eris.s, eris, feu: null }, null, g)]; if (m) toast(t(m[0]), m[1]); },
   });
   consoleUI.setActif(() => !document.querySelector('.fenetre:not([hidden])'));
   const miseEnPage = creerMiseEnPage();
@@ -631,6 +656,7 @@ export async function demarrerT() {
 
   // Bulle d'aide de l'étape en cours (guide.js), avec la table de la DU311-T (guides-t.js)
   // « Montre-moi » : le simulateur prend les commandes à partir du geste affiché (demonstration.js).
+  const LIRE_FICHE = 3.4;   // s : fiche de la zone ou de la vanne, comme sur la DU311 (main.js)
   const guide = creerGuide({ eris, ctx, partie: () => partie, def: () => def, toast: (x) => toast(x, 'info'), guides: GUIDES_T, surMontrer: () => demo.demarrer() });
 
   // ---------------------------------------------------------------- se déplacer (marche.js)
@@ -708,9 +734,47 @@ export async function demarrerT() {
     toast,
     apresAction: () => { if (partie && !partie.fini) partie.pas(0); },
     bouge: () => bougeDernier,
+    // arrêt d'urgence de « t-urgence » : c'est la réaction qui est montrée, pas un arrêt donné d'avance (comme la DU311)
+    attendre: (g) => g.k === 'estop' && g.on && !!def?.intrusion && !ctx.intrusion.presente && !ctx.intrusion.arret,
+    actions: {
+      // bouton du panneau de la mission : vanne d'eau (puis « Ouvrir la vanne » sur sa fiche), zone à vérifier (regarder,
+      // répondre ce qu'on voit), quasi-accident signalé
+      ui: (g) => {
+        // panneau replié : déplié si le bouton ne s'y voit pas
+        if ($('#mission').classList.contains('plie') && !$(g.sel)?.getClientRects().length) $('#m-plier').click();
+        const clic = (sel, lire) => ({ el: () => $(sel), lire });
+        if (g.sel === '#m-vanne') return ctx.eauMine ? null : { id: 'vanne', fenetre: 'point', etapes: [clic('#m-vanne'), clic('#point [data-vanne]', LIRE_FICHE)], fin: () => vue('operateur') };
+        if (g.sel === '#m-zone') {
+          const Z = ctx.zone, cote = Z?.suivant();
+          if (!cote || Z.part) return null;   // l'aide s'écarte : attendre qu'il soit sorti
+          const occupe = Z.occupe(cote);
+          return { id: `zone-${cote}-${occupe}`, fenetre: 'point', etapes: [clic('#m-zone'), clic(`#point [data-zone="${occupe ? 'ecarter' : 'libre'}"]`, LIRE_FICHE)] };
+        }
+        return { id: g.sel, etapes: [clic(g.sel)] };
+      },
+    },
     surEtat: () => { majMission(true); rendu.demander(); },
     // « Reprendre à cette étape » : pas de la simulation faits d'un coup (comme SIM.avancer)
     avancer: (sec, dt = 1 / 30) => { for (let k = 0; k < Math.round(sec / dt); k++) pasLogique(dt); consoleUI.maj(true); majMission(true); majEtat(); rendu.demander(); },
+  });
+
+  // fiches de la zone et de la vanne d'eau (fiches-t.js) ; la caméra y va sans traverser la foreuse. L'opérateur qui marche
+  // regarde de ses yeux : la caméra reste où il est
+  const fiches = creerFichesT({
+    ctx, partie: () => partie, camera, canvas: renderer.domElement, machine: model.root, vanne: ouVanne,
+    aller: (pos, cible) => {
+      if (marcheur.actif()) return;
+      t1SuitCamera = false;
+      allerA(pos, cible);
+      if (anim) anim.via = marcheur.passage(anim.p0, anim.p1);
+    },
+    ouvrir: () => ouvrirFenetre('point'), rendreFocus: () => rendreFocus(), ecarter, toast, son: (n) => sons.evt(n),
+    suite: (verifiee) => {
+      if (verifiee) { toast(t('zone_libre_ok'), 'ok'); if (!marcheur.actif()) vue('operateur'); }
+      if (partie && !partie.fini) partie.pas(0);
+      majMission(true);
+      rendu.demander();
+    },
   });
 
   /** Le corps du foreur suit la marche, sous la caméra (caché : la caméra est à ses yeux). */
@@ -829,6 +893,7 @@ export async function demarrerT() {
     dernierEtat = '';
     // fenêtres ouvertes réécrites dans la nouvelle langue (la partie n'est pas enregistrée de nouveau)
     if (!$('#aide').hidden) remplirAide();
+    fiches.langue();
     if (!$('#resultat').hidden && dernierResultat) afficherResultat(dernierResultat.p, dernierResultat.D);
   });
   $('#btn-console').addEventListener('click', () => {
@@ -876,6 +941,8 @@ export async function demarrerT() {
         <span class="res">${r ? `${r.reussi ? '✔ ' : ''}${r.score}/100 · ${esc(t('essais', r.essais))}` : suivant ? esc(t('a_faire')) : ''}</span></button>
         <button type="button" class="scen-demo" data-demo="${x.id}" title="${esc(demoTitre)}" aria-label="${esc(`${L('Démonstration', 'Demonstration')} : ${t(x.titre)}`)}">▶ <span class="dl">${esc(L('Démonstration', 'Demonstration'))}</span><span class="dc">${esc(L('Démo', 'Demo'))}</span></button></li>`;
     }).join('')}<li class="libre"><button data-lancer=""><span class="ic">🎮</span><span class="tx"><b>${esc(t('libre'))}</b><small>${esc(t('libre_desc'))}</small></span></button></li></ol>
+      <p class="note">🔥 ${esc(L('« La foreuse prend feu » se joue sur la DU311. Ses gestes viennent du manuel de l’utilisateur de la DU311 (p. 51 à 55) ; celui de la DU311-T n’est pas dans ce projet.',
+    '“The rig catches fire” is played on the DU311. Its actions come from the DU311 operator’s manual (p. 51 to 55); the DU311-T’s is not in this project.'))}</p>
       ${htmlHistorique(progres.historique(IDS_T, STOCK).slice(0, 10), SCENARIOS_T)}
       <button class="btn petit" id="menu-effacer">${esc(t('effacer'))}</button>`;
     $('#menu-liste').querySelectorAll('[data-lancer]').forEach((bt) => bt.addEventListener('click', () => lancer(bt.dataset.lancer || null)));
@@ -915,6 +982,7 @@ export async function demarrerT() {
       ['Tracks (TRAM mode)', 'Hold Tram Enable (bottom button of the left joystick, or key 5) during the whole move; released, tramming stops (manual p. 138). Pull the right joystick and the unit comes towards you, push it and it moves away. Sideways, the two tracks run at different speeds and the rig turns; with no forward motion it pivots on the spot. Tramming is locked until the outriggers are up and the stingers in. Touch: one finger on Tram Enable, another on the joystick.'],
       ['Mast', 'The mast travels laid on the carrier (Dump 0° on the screen). Before Dump Up, extend the feed about 10 cm so its top clears the back (roof). Laid back more than 45°, it can neither swing nor slide; to lay it down again, centre it and retract the stingers first.'],
       ['Demonstration', '“▶ Demonstration” (scenario menu, mission panel, or “Show me” in the help bubble): the simulator takes the controls and plays the scenario one action at a time; a finger shows the control used, the joystick moves, and the bubble explains the action. “Full demonstration” plays every scenario in a row. Pause freezes the rig (the view stays free); touching any console control gives you the controls back. A demonstrated scenario does not count in your progress.'],
+      ['Safety rules', 'They come from the DU311 operator’s manual; the DU311-T operator’s manual is not in this project. Test the emergency stop at start-up (p. 45, 156). Open the mine water before starting the compressor (p. 152). Check that the area is clear (p. 39, 161), then sound the horn before every move, also after a stop (p. 161). Tram only with the mast laid down (p. 161). Use the emergency stop only when there is danger (p. 44, 46). Report every near miss (p. 32).'],
       ['Emergency stop', 'Red button or space bar: pressed at once. To release it, hold the button or the space bar 1 s (on the rig it is turned or pulled, p. 46). Then reset it in SYSTEM mode, Error layer (Reset).'],
       ['Camera', 'Operator view: drag to turn your head; zoom in the other views (wheel or pinch). “View” cycles operator, overview, mast and top views.'],
       ['Walk', '“🚶 Walk” (or M) takes you away from the remote: you walk around the drift at eye level, as the driller. Drag to look around; move with W A S D (forward, back, side steps) or the arrow keys (forward, back, turn), the on-screen arrows or the wheel; I K, J L and U O do the same. Walls and the rig stop you. The ERIS remote stays on its tripod, outside the danger zone, and the on-screen console still works. Nobody may stand in the danger zone of the rig while it is running; the simulator limit is 1.5 m from the rig (2.6 m from the drill axis, mast upright): it is a critical fault in the scenarios. M, Esc or “Back to remote” to go back.'],
@@ -926,6 +994,7 @@ export async function demarrerT() {
       ['Chenilles (mode TRAM)', 'Tenir Tram Enable (bouton du bas de la manette gauche, ou touche 5) pendant tout le déplacement ; relâché, le déplacement s’arrête (manuel p. 138). Tirer la manette droite : l’unité vient vers vous ; la pousser : elle s’éloigne. De côté, les deux chenilles tournent à des vitesses différentes et la foreuse tourne ; sans avancer, elle pivote sur place. Le déplacement reste verrouillé tant que les stabilisateurs ne sont pas relevés et les élindes rentrées. Au doigt : un doigt sur Tram Enable, un autre sur la manette.'],
       ['Mât', 'Le mât voyage couché sur le porteur (Dump 0° à l’écran). Avant Dump Up, sortir l’avance d’environ 10 cm pour que son sommet passe sous le toit. Couché à plus de 45°, il ne peut ni se balancer ni glisser ; pour le recoucher, le recentrer et rentrer les élindes d’abord.'],
       ['Démonstration', '« ▶ Démonstration » (menu des scénarios, panneau de la mission ou « Montre-moi » de la bulle d’aide) : le simulateur prend les commandes et joue le scénario geste par geste ; un doigt montre la commande utilisée, la manette bouge et la bulle explique le geste. « Démonstration complète » joue tous les scénarios à la suite. Pause fige la machine (la vue reste libre) ; toucher une commande de la console vous rend les commandes. Un scénario montré ne compte pas dans votre progression.'],
+      ['Règles de sécurité', 'Elles viennent du manuel de l’utilisateur de la DU311 ; celui de la DU311-T n’est pas dans ce projet. Essayer l’arrêt d’urgence au démarrage (p. 45, 156). Ouvrir l’eau de la mine avant de démarrer le compresseur (p. 152). Vérifier que la zone est libre (p. 39, 161), puis klaxonner avant chaque départ, aussi après un arrêt (p. 161). Rouler seulement mât couché (p. 161). Arrêt d’urgence seulement en cas de danger (p. 44, 46). Signaler tout quasi-accident (p. 32).'],
       ['Arrêt d’urgence', 'Bouton rouge ou barre d’espace : enfoncé aussitôt. Pour le relâcher, tenir le bouton ou la barre d’espace 1 s (sur la machine, on le tourne ou on le tire, p. 46). Le réinitialiser ensuite en mode SYSTEM, couche Error (Reset).'],
       ['Caméra', 'Vue Opérateur : glisser pour tourner la tête ; zoom dans les autres vues (molette ou pincer). « Vue » passe de l’opérateur à l’ensemble, au mât et au-dessus.'],
       ['Se déplacer', '« 🚶 Se déplacer » (ou M) fait quitter la télécommande : vous marchez dans la galerie à hauteur d’yeux, comme le foreur. Glisser pour tourner la tête ; avancer avec W A S D (avancer, reculer, pas de côté) ou les flèches du clavier (avancer, reculer, tourner), les flèches à l’écran ou la molette ; I K, J L et U O font de même. Les parois et la foreuse arrêtent le pas. La télécommande ERIS reste sur son trépied, hors de la zone de danger, et la console à l’écran reste utilisable. Personne ne doit se tenir dans la zone de danger de la machine pendant qu’elle fonctionne ; la limite du simulateur est de 1,5 m de la machine (2,6 m de l’axe de forage, mât dressé) : c’est une faute critique dans les scénarios. M, Échap ou « Revenir à la télécommande » pour revenir.'],
@@ -941,16 +1010,35 @@ export async function demarrerT() {
   function majMission(force = false) {
     if (!def || !partie) return;
     const etapes = def.etapes.map((x, i) => `<li class="${i < partie.etape ? 'fait' : i === partie.etape ? 'cours' : ''}">${esc(t(x.t))} <small>${esc(t('page'))} ${x.page}</small></li>`).join('');
-    const extra = def.intrusion && ctx.intrusion.presente
-      ? `<p class="alerte">⚠ ${L('Un travailleur traverse devant la foreuse !', 'A worker is crossing in front of the rig!')}</p>` : '';
+    let extra = '';
+    // zone à vérifier avant de rouler (p. 161, étape 4) : un bouton par côté, celui du côté à regarder d'abord (m-zone)
+    if (def.etapes[partie.etape]?.zone && !ctx.zoneLibre) {
+      const suivant = ctx.zone.suivant();
+      extra = COTES.map((c) => `<button class="btn" id="m-zone${c === suivant ? '' : `-${c}`}" data-cote="${c}">${ctx.zone.vus.has(c) ? '✔ ' : ''}${esc(t(FICHES_ZONE[c].bouton))}</button>`).join(' ');
+    }
+    if (def.vanneEau) extra = `<button class="btn petit" id="m-vanne">${ctx.eauMine ? '✔ ' : ''}${esc(t(VANNE))}</button>`;
+    if (def.intrusion) {
+      // rien n'annonce le travailleur avant l'arrêt d'urgence (c'est la réaction qui est évaluée) ; après, une ligne neutre
+      const I = ctx.intrusion, alerte = eris.s.estop || eris.s.alarmes.length;
+      if (I.arret && !I.degagee) extra = `<p class="note">${esc(t('arret_attente'))}</p>`;
+      // machine arrêtée sans danger, ou console éteinte : la remettre en marche pour reprendre le travail
+      if (I.coupe && !I.declenchee && !(eris.s.pompe && !alerte)) extra = `<p class="note">${esc(t(alerte ? 'reprise_attente' : 'reprise_arret'))}</p>`;
+      // dernière étape : signaler le quasi-accident au superviseur (p. 32)
+      if (I.arret && partie.etape === def.etapes.length - 1 && !ctx.signale) extra = `<button class="btn" id="m-signaler">${esc(t('signaler'))}</button>`;
+    }
     const fautes = partie.fautes.map((f) => `<li>−${f.pts} ${esc(t(f.t))}</li>`).join('');
     const html = `${etapes}|${extra}|${fautes}|${lang()}`;
     if (!force && html === derniereMission) return;
     derniereMission = html;
     $('#m-titre').textContent = t(def.titre);
-    $('#m-desc').textContent = t(def.desc);
+    $('#m-desc').textContent = `${def.avis ? `⚠ ${t(def.avis)} ` : ''}${t(def.desc)}`;
     $('#m-etapes').innerHTML = etapes;
     $('#m-extra').innerHTML = extra;
+    // bouton d'action de l'étape : en tête du panneau, sous le titre (sim.css), comme sur la DU311
+    $('#m-extra').classList.toggle('tete', /\bid="m-(zone|vanne|signaler)"/.test(extra));
+    $('#m-vanne')?.addEventListener('click', () => fiches.ouvrirVanne());
+    $('#m-extra').querySelectorAll('[data-cote]').forEach((b) => b.addEventListener('click', () => fiches.regarderZone(b.dataset.cote)));
+    $('#m-signaler')?.addEventListener('click', () => { ctx.signale = true; toast(t('signale_ok'), 'ok'); partie.pas(0); majMission(true); });
     $('#m-fautes').innerHTML = fautes ? `<ul>${fautes}</ul>` : '';
     miseEnPage.mission(partie, def);
   }
@@ -1091,6 +1179,7 @@ export async function demarrerT() {
       // durée des images dessinées à la suite : le rapport de pixels baisse une fois si elles sont trop lentes
       if (rendPrec !== null) qualite.mesurer(now - rendPrec, now);
       rendPrec = now;
+      fiches.placer(!!def?.vanneEau);
     } else if (!rendu.enAttente()) rendPrec = null;
     majInterface(now);
   }

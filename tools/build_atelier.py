@@ -792,6 +792,8 @@ def apply_review(eid, data, notes, settings, schem, tech):
             for ref in re.findall(r'\d{1,3}[A-Z]?', m[1]):
                 if ref in refs and ref not in items:
                     items.append(ref)
+        # Bulles dessinées contre la note, que son texte ne nomme pas (« TORQUE: 320 LB*FT », planche P254) : relues sur l'image.
+        items += [ref for ref in (r or {}).get('items', []) if ref in refs and ref not in items]
         if items:
             n['items'] = items
         out.append(n)
@@ -891,10 +893,10 @@ def bulles_json(data, pages, own, hs):
         rows = owner_rows(data, *o) if o else []
         for ref, x, y, r in items:
             box = [round(x - r, 3), round(y - r * W / H, 3), round(2 * r, 3), round(2 * r * W / H, 3)]
-            by_ref.setdefault(s, []).append([ref, *box])
-            for row in rows:
-                if str(row[0]).split('#')[0] != ref:
-                    continue
+            # La liste écrit parfois « 11* » là où le dessin porte « 11 » : la bulle prend le repère de la liste, sinon elle ne choisit aucune ligne.
+            lignes = [row for row in rows if str(row[0]).split('#')[0].strip('*') == ref]
+            by_ref.setdefault(s, []).append([str(lignes[0][0]).split('#')[0] if lignes else ref, *box])
+            for row in lignes:
                 extra = row[4] if len(row) > 4 and isinstance(row[4], dict) else {}
                 keys = {norm_pn(row[1])} | {norm_pn(v) for v in (extra.get('sizes') or {}).values() if is_pn_text(v)}
                 for k in filter(None, keys):
@@ -976,12 +978,18 @@ def donnees_json(eid, data, tech, maint):
             ln['n'] = n
         return ln
 
+    def avis(x):
+        """Avertissement écrit sur la ligne de la liste (data.json, « note ») : un numéro douteux le reste ici aussi."""
+        a = data['assemblies'].get(x['src']['id']) if x['src']['type'] == 'asm' else None
+        r = next((r for r in (a or {}).get('parts', []) if str(r[0]) == str(x['src'].get('ref')) and r[1] == x['pn']), [])
+        return f". {r[4]['note']}" if len(r) > 4 and r[4].get('note') else ''
+
     special = {
         '_fills': [row(x, x['pn'], f"réf. {x['src']['ref']}") for x in maint['fills'] if x['marque'] == 'remplissage'],
         '_drains': [row(x, x['pn'], f"réf. {x['src']['ref']}") for x in maint['fills'] if x['marque'] != 'remplissage'],
         '_grease': [{'l': g['title'], 'v': f"{g['points']} graisseur{'s' if g['points'] > 1 else ''}", 'p': page_of(data, g['src']),
                      'n': ' · '.join(f"réf. {r['ref']} {r['pn']}" for r in g['rows'][:6])} for g in maint['grease']],
-        '_filters': [row(x, x['pn'], f"qté {x['qty']} · réf. {x['src']['ref']}" if x['qty'] is not None else f"réf. {x['src']['ref']}") for x in maint['filters']],
+        '_filters': [row(x, x['pn'], (f"qté {x['qty']} · réf. {x['src']['ref']}" if x['qty'] is not None else f"réf. {x['src']['ref']}") + avis(x)) for x in maint['filters']],
         '_kits': [row(x, x['pn'], ' · '.join(filter(None, [x.get('life') and f"durée indiquée : {x['life']}", f"réf. {x['src']['ref']}" if x['src'].get('ref') is not None else None]))) for x in maint['kits']],
         '_tools': [row(x, x['pn'] or '—') for x in maint['tools']],
     }

@@ -1302,7 +1302,10 @@
      "9",
      "0301311",
      1,
-     "AIR FILTER ELEMENT"
+     "AIR FILTER ELEMENT",
+     {
+      "note": "Numéro à vérifier avant de commander : 0400045 à la page F21 et sur la fiche d'entretien mensuel. Le 0301311 de la liste F11 est, à la page F27, celui d'une sonde de niveau d'huile. Comparer avec l'élément enlevé."
+     }
     ],
     [
      "10",

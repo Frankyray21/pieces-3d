@@ -35,10 +35,11 @@ import { creerMarche } from './marche.js';
 import { creerLavage } from './lavage/index.js';
 import { creerSons } from './sons.js';
 import { creerEffets } from './effets.js';
-import { SCENARIOS, IDS, TOUS_POINTS, pointsDe, pointsADefaut, PANNES, creerPartie } from './scenarios.js';
+import { SCENARIOS, IDS, TOUS_POINTS, pointsDe, tirerDefauts, PANNES, creerPartie } from './scenarios.js';
 import { creerDefauts, detacherEcrous, A_VOIR, VERDICT } from './inspection-defauts.js';
 import { creerZone, tirerCote, repondreZone, COTES, FICHES_ZONE, REPONSES_ZONE, PLACES_ZONE, MESSAGES_ZONE } from './inspection-zone.js';
 import { nouvellePanne, intervenir, tenirVerrou, BOUTONS, MESSAGES } from './intervention.js';
+import { creerIncendie } from './feu-page.js';
 import * as progres from './progres.js';
 import { htmlBilan, htmlHistorique, listeFautes, mmss, texteDebut } from './bilan.js';
 import { repeindre } from './peinture.js';
@@ -436,6 +437,7 @@ async function demarrer() {
     insp: { faits: 0, rendu: false, decisions: {}, defauts: new Set() },
     panne: nouvellePanne(),
     intrusion: { declenchee: false, presente: false, arret: false, degagee: false, t0: 0, t: 0 },
+    feu: null,                  // incendie du scénario « La foreuse prend feu » (feu.js)
     surEtape: () => { sons.evt('reussi'); majMission(true); },
     surFaute: (f) => { sons.evt('faute'); toast(`⚠ ${t(f.t)}`, 'danger'); majMission(true); },
     surFin: (p) => finPartie(p),
@@ -478,12 +480,15 @@ async function demarrer() {
     compMain = eris.s.compresseur;
     ctx.intrusion = { declenchee: false, presente: false, arret: false, degagee: false, t0: 0, t: 6 + Math.random() * 8, fin: 0 };
     ctx.panne.meme = meme;
+    incendie.lancer(def);
     if (def?.preset) eris.s.preset = def.preset;
     // eau, abaissement et rotation laissés par le trou précédent (scenarios.js, reglages)
     if (def?.reglages) Object.assign(eris.s, def.reglages);
     ctx.quand = new Map(); ctx.seq = 0; ctx.rangees = [];
     const depart = def?.depart || 'transport';
     if (depart === 'transport') poseTransport(CIBLE.x - AXE0.x - 13);
+    // arrivée au trou, mât couché et stabilisateurs relevés (« Préparer le poste de forage »)
+    if (depart === 'au-trou') poseTransport(CIBLE.x - AXE0.x, 'transport', CIBLE.z - AXE0.z);
     // près du trou : écart le long de la galerie (±0,15 m) et sur le côté (0,10 à 0,25 m, d'un côté ou de l'autre),
     // rattrapé par le glissement du mât (Mast Slide, course de −0,267 à +0,495 m) ; angle côte à côte du trou tiré
     // entre 3 et 5° d'un côté ou de l'autre (Swing, p. 171, 4.4.8, étape 3)
@@ -513,10 +518,7 @@ async function demarrer() {
     if (depart === 'forage-en-cours') Object.assign(eris.s, { mode: 'drill', manual: true, air: true, eau: true, lock: true });
     eris.s.couche.drill = null;
     ctx.e = train.etat();
-    if (def?.inspection) {
-      const ids = pointsADefaut(def).map((p) => p.id).sort(() => Math.random() - 0.5), [n0, n1] = def.defauts || [2, 3];
-      ctx.insp.defauts = new Set(ids.slice(0, n0 + Math.floor(Math.random() * (n1 - n0 + 1))));
-    }
+    if (def?.inspection) ctx.insp.defauts = tirerDefauts(def);
     defauts.poser(ctx.insp.defauts);
     eris.s.message = null;
     poserAccessoires();
@@ -581,6 +583,7 @@ async function demarrer() {
       // foreuse cadenassée (intervention.js) : un démarrage est annulé, avec son message sur la console
       if (tenirVerrou(ctx)) { eris.s.message = null; toast(t(MESSAGES.verrou[0]), MESSAGES.verrou[1]); }
     }
+    incendie.pas(dt);
     if (def.intrusion) {
       // T2 arrive de l'arrière de la foreuse et marche vers le mât. Il est dans la zone de danger à moins de 2,6 m
       // de l'axe de forage. À l'arrêt d'urgence, il s'arrête, attend le signe de l'opérateur, puis repart d'où il
@@ -605,10 +608,11 @@ async function demarrer() {
           }
           I.declenchee = true;
           gT2.faire([{ marche: CHEMIN_INTRUS, v: 1.15, fin: 'debout', regard: axeMonde() }]);
-          majMission(true);
+          // (panneau réécrit seulement s'il change : rien n'y clignote quand le travailleur se met en marche ou approche)
+          majMission();
         }
       }
-      if (I.declenchee && !I.presente && !I.arret && dAxe() < 2.6) { I.presente = true; I.t0 = partie.temps; majMission(true); }
+      if (I.declenchee && !I.presente && !I.arret && dAxe() < 2.6) { I.presente = true; I.t0 = partie.temps; majMission(); }
       if (I.declenchee && eris.s.estop && !I.arret) {
         I.arret = true; I.fin = partie.temps + 4;
         gT2.arreter();
@@ -677,7 +681,7 @@ async function demarrer() {
     // ouvrait le menu, ou ne faisait rien sous le titre) : masqué, pour que chaque repère affiché soit cliquable (la liste
     // du panneau donne accès à tous)
     const cv = renderer.domElement.getBoundingClientRect();
-    const dessus = [...document.querySelectorAll('#mission, #ce-ecran-boite, #btn-console, #barre > *')].map((x) => x.getBoundingClientRect()).filter((r) => r.width);
+    const dessus = [...document.querySelectorAll('#mission, .m-pied .btn, #ce-ecran-boite, #btn-console, #barre > *')].map((x) => x.getBoundingClientRect()).filter((r) => r.width);
     const ecart = matchMedia('(pointer: coarse)').matches ? 46 : 36; // repères de 34 px, 44 px sur écran tactile (sim.css)
     const dansVue = (a, c) => a > 11 && a < w - 11 && c > 11 && c < h - 11; // disque du repère (22 px) entier à l'écran
     for (const m of marques) {
@@ -739,6 +743,18 @@ async function demarrer() {
     g.y = Math.min(g.y, -Math.cos(Math.PI * 0.49) - 0.002);
     return g.setLength(Math.max(1.25, L)).add(cam);
   }
+  /**
+   * Œil du foreur en cam : où regarder pour que le point vu vienne au milieu de ce que le panneau de mission laisse libre
+   * sous lui. Téléphone debout : ce panneau prend toute la largeur, il cachait le haut des flammes à viser. Ailleurs, le point.
+   */
+  function sousMission(cam, vu) {
+    const V = $('#vue').getBoundingClientRect(), M = $('#mission').getBoundingClientRect();
+    if (!V.height || M.width < 0.7 * V.width) return vu;
+    const bas = Math.min(V.bottom, ...[...document.querySelectorAll('.m-pied .btn, #btn-console')].map((b) => b.getBoundingClientRect()).filter((r) => r.width && r.top > M.bottom).map((r) => r.top));
+    const g = vu.clone().sub(cam), L = g.length(), monte = new THREE.Vector3(0, 1, 0).projectOnPlane(g.normalize()).normalize();
+    const parPixel = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / (V.height / 2);
+    return g.addScaledVector(monte, ((M.bottom + bas) / 2 - V.top - V.height / 2) * parPixel).setLength(L).add(cam);
+  }
   function ouvrirPoint(p) {
     // défaut visible sur la machine : la caméra vise l'endroit où il se voit
     const vus = p.voir && A_VOIR[p.id];
@@ -763,7 +779,8 @@ async function demarrer() {
     // elle dit ce qu'il fallait voir, et la réponse reste
     const vu = p.voir && dit;
     f.innerHTML = `<div class="f-tete"><b id="point-t">${esc(t(p.t))}</b><button class="fermer" data-ferme="point" aria-label="${esc(t('fermer'))}">✕</button></div>
-      <p class="obs">${vu ? `<b>${esc(t(VERDICT[dit === etat ? 'juste' : 'faux']))}</b> ` : ''}${esc(t(p.voir && !dit ? p.voir : p[etat]))}</p>
+      <p class="obs">${vu ? `<b>${esc(t(VERDICT[dit === etat ? 'juste' : 'faux']))}</b> ` : ''}${esc(t(p.voir && !dit ? p.voir : p[etat]))}</p>${p.regle ? `
+      <p class="obs">${esc(t(p.regle))}</p>` : ''}
       <p class="note">${esc(t('page'))} ${p.page}</p>
       <div class="btns">${vu ? `<button class="btn" data-ferme="point">${esc(t(VERDICT.suite))}</button>`
     : `<button class="btn ok" data-dec="ok">${esc(t(def?.reponses?.ok || 'conforme'))}</button><button class="btn ko" data-dec="ko">${esc(t(def?.reponses?.ko || 'defaut'))}</button>`}</div>`;
@@ -886,7 +903,8 @@ async function demarrer() {
       // aux yeux du foreur (T1), debout derrière la télécommande ERIS sur trépied, hors de la zone de danger, le
       // regard sur le pied du mât
       pos = oeilOperateur();
-      cible = new THREE.Vector3(a.x - 1.6, 1.1, a.z - 0.3);
+      const feu = incendie.regard();
+      cible = feu ? sousMission(pos, feu) : new THREE.Vector3(a.x - 1.6, 1.1, a.z - 0.3);
     } else if (nom === 'ensemble') {
       // de biais, en avant de la machine, côté opposé à la console, sous la gaine de ventilation (à 1 m de son axe)
       pos = new THREE.Vector3(a.x + 6.5, 2.3, -1.0);
@@ -917,6 +935,7 @@ async function demarrer() {
     alarmes, img: (p) => `${BASE}equipment/du311-std/${p}`,
     son: (n) => sons.evt(n),
     apresAction: () => { if (partie && !partie.fini) partie.pas(0); },
+    extincteur: (g) => incendie.actionneur(g),
   });
   consoleUI.setActif(() => !document.querySelector('.fenetre:not([hidden])'));
   const miseEnPage = creerMiseEnPage();
@@ -969,7 +988,7 @@ async function demarrer() {
     b.innerHTML = `<span aria-hidden="true">💧</span><span class="b-lib"> ${esc(lib)}</span>`;
   }
   function allerArroser() {
-    if (!lavage || !T1 || versPistolet) return;
+    if (!lavage || !T1 || versPistolet || incendie.eau()) return;
     if (lavage.etat() === 'tenu') { toast(t('arroser_deja'), 'info'); return; }
     if (lavage.etat() === 'retour') return;
     // la buse pend à l'arrière de la foreuse : personne n'y va tant qu'elle fonctionne (p. 39, 167)
@@ -1050,6 +1069,13 @@ async function demarrer() {
       t1Rentre = true;
     }
   }
+  // Incendie sur la foreuse (feu-page.js) : feu, système extincteur, extincteur portatif, travailleurs qui s'éloignent
+  const incendie = creerIncendie({
+    scene, machine: model.root, hToit: decor.hauteurToit, leger: QUALITE.niveau !== 'haute', camera, ctx, partie: () => partie, T1, T2, gT1, gT2, marcheur, cible: CIBLE, rendu, toast,
+    suivre: () => { t1Rentre = false; if (vueCourante === 'operateur') { anim = null; sc.regime('anim'); t1SuitCamera = true; } },
+    quitterMarche: () => { versPistolet = null; if (marcheur.actif()) { marcheur.quitter(); vueCourante = 'operateur'; texteVue(); majBoutonMarche(); } },
+    surChange: () => { consoleUI.maj(true); majMission(true); rendu.demander(); },
+  });
   // Démonstration (formation) : le simulateur prend les commandes et joue le scénario, geste par geste
   // (demonstration.js). L'opérateur qui marchait revient d'abord à la télécommande, et la démonstration attend chaque
   // fois que l'apprenant repart marcher ; en pause, la simulation est figée et la vue reste libre. Les gestes hors
@@ -1074,8 +1100,9 @@ async function demarrer() {
     bouge: () => bougeDernier,
     // arrêt d'urgence du scénario « urgence » : c'est la réaction qui est montrée, pas un arrêt donné d'avance (faute
     // « estop ») ; le doigt attend au bouton que la personne entre dans la zone de danger
-    attendre: (g) => g.k === 'estop' && g.on && !!def?.intrusion && !ctx.intrusion.presente && !ctx.intrusion.arret,
+    attendre: (g) => incendie.attendre(g) || (g.k === 'estop' && g.on && !!def?.intrusion && !ctx.intrusion.presente && !ctx.intrusion.arret),
     actions: {
+      ext: (geste) => incendie.actionneur(geste),
       // un point d'inspection : son repère sur la machine (ou sa ligne dans la liste), puis la réponse que demande
       // l'observation lue sur la fiche
       insp: () => {
@@ -1152,6 +1179,7 @@ async function demarrer() {
     // simulation figée (pause de la démonstration) : rien ne fonctionne
     const danger = dans && !pauses.size && foreuseEnMarche();
     marcheur.majZone(danger ? 'danger' : dans ? 'zone' : 'sure');
+    incendie.marche(q, dans);
     if (danger && !dangerPrec) {
       toast(`⚠ ${t('marche_alerte')}`, 'danger');
       if (partie && !partie.fini) partie.evenement({ type: 'operateur-zone' });
@@ -1407,6 +1435,7 @@ async function demarrer() {
     if (def.intrusion && ctx.intrusion.coupe && !ctx.intrusion.declenchee && !(eris.s.pompe && !alerte)) extra = `<p class="note">${esc(t(alerte ? 'reprise_attente' : 'reprise_arret'))}</p>`;
     // dernière étape : signaler le quasi-accident au superviseur (p. 32)
     if (def.intrusion && ctx.intrusion.arret && partie.etape === def.etapes.length - 1 && !ctx.signale) extra = `<button class="btn" id="m-signaler">${esc(t('signaler'))}</button>`;
+    if (def.feu) extra = incendie.panneau(esc);
     const fautes = partie.fautes.map((f) => `<li>−${f.pts} ${esc(t(f.t))}</li>`).join('');
     const html = `${etapes}|${extra}|${fautes}|${lang()}`;
     if (!force && html === derniereMission) return;
@@ -1417,7 +1446,7 @@ async function demarrer() {
     $('#m-extra').innerHTML = extra;
     // bouton d'action de l'étape (vanne, zone vérifiée, signalement) : en tête du panneau sur toutes les tailles (sim.css),
     // sous le titre, pour que l'apprenant le voie sans faire défiler la liste des étapes
-    $('#m-extra').classList.toggle('tete', /\bid="m-(zone|vanne|signaler|cadenas|retirer)"/.test(extra));
+    $('#m-extra').classList.toggle('tete', /\bid="m-(zone|vanne|signaler|cadenas|retirer|feu-viser|feu-signaler)"/.test(extra));
     $('#m-fautes').innerHTML = fautes ? `<ul>${fautes}</ul>` : '';
     $('#m-extra').querySelectorAll('[data-pt]').forEach((b) => b.addEventListener('click', () => ouvrirPoint(TOUS_POINTS.find((p) => p.id === b.dataset.pt))));
     $('#insp-rendre')?.addEventListener('click', () => { rendreListe(); partie.pas(0); });
@@ -1436,6 +1465,7 @@ async function demarrer() {
       majMission(true);
     }));
     $('#m-vanne')?.addEventListener('click', () => ouvrirPoint(VANNE));
+    incendie.brancher($('#m-extra'));
     $('#m-extra').querySelectorAll('[data-cote]').forEach((b) => b.addEventListener('click', () => regarderZone(b.dataset.cote)));
     $('#m-signaler')?.addEventListener('click', () => { ctx.signale = true; toast(t('signale_ok'), 'ok'); partie.pas(0); majMission(true); });
     miseEnPage.mission(partie, def);
@@ -1531,6 +1561,7 @@ async function demarrer() {
     const E = train.E, s = eris.s;
     const air = (s.air || s.collar) && s.compresseur && !s.estop && !!E.trou && (E.percussion || train.dansTrou());
     if (effets.maj(dt, { air, percussion: E.percussion, kEau: Math.min(1, train.debitEau(s) / EAU_LPM_MIN), trou: E.trou, debris: E.debris })) rendu.demander();
+    incendie.image(dt);
     lavage?.pas(dt);
     return bouge;
   }
@@ -1551,7 +1582,7 @@ async function demarrer() {
     _pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     return _fr.setFromProjectionMatrix(_pv).intersectsSphere(_bp.getBoundingSphere(_sp));
   }
-  const SILENCE = { pompe: false, debit: 0, compresseur: false, air: false, rpm: 0, frappe: false, klaxon: false, alarme: false, deplacement: false };
+  const SILENCE = { pompe: false, debit: 0, compresseur: false, air: false, rpm: 0, frappe: false, klaxon: false, alarme: false, deplacement: false, feu: 0, poudre: false };
   let erreurs = 0, rendPrec = null, tPoulie = 0;
   function frame(now) {
     // l'image suivante est demandée d'abord : une erreur dans celle-ci n'arrête pas la boucle. Un seul message à
@@ -1600,6 +1631,7 @@ async function demarrer() {
     if (eris.s.compresseur && !eris.s.estop && !pauses.size && now - tPoulie >= 1000 / 30 - 4 && poulieVue()) { tPoulie = now; rendu.demander(); }
     // taille des particules de poussière à l'écran (effets.js, avancées par la logique)
     if (effets.vivantes()) effets.taille(renderer.domElement.height, camera.fov);
+    incendie.taille(renderer.domElement.height, camera.fov);
     // laser d'alignement : console allumée et bouton Laser (p. 137) ; recalculé seulement si un module a bougé
     if (laser.maj(eris.s.power && eris.s.laser)) rendu.demander();
     // signaux de déplacement du panneau ERIS (p. 30) : alarme de déplacement et témoin orange, tant que la machine se
@@ -1613,7 +1645,7 @@ async function demarrer() {
       pompe: eris.s.power && eris.s.pompe && !eris.s.estop, debit: fige ? 0 : pilote.etat.debit, compresseur: eris.s.compresseur && !eris.s.estop,
       air: !fige && (eris.s.air || eris.s.collar) && eris.s.compresseur && !eris.s.estop, rpm: fige ? 0 : Math.abs(TE.rpm),
       frappe: !fige && TE.percussion,
-      klaxon: !fige && eris.s.klaxon > 0, alarme: !fige && eris.s.alarmes.length > 0 && !eris.s.silence, deplacement: !fige && deplacement,
+      klaxon: !fige && eris.s.klaxon > 0, alarme: !fige && eris.s.alarmes.length > 0 && !eris.s.silence, deplacement: !fige && deplacement, ...(fige ? {} : incendie.son()),
     }, dt);
     if (sc.ombres.avant(now)) rendu.demander();
     // image dessinée seulement si elle change (boucle.js) ; sinon le canevas garde la précédente
@@ -1745,7 +1777,7 @@ async function demarrer() {
     avancer: (sec, dt = 1 / 30) => { for (let k = 0; k < Math.round(sec / dt); k++) pasLogique(dt); consoleUI.maj(true); majMission(true); },
     axe: () => axeMonde(), cible: CIBLE,
     THREE, sc, decor, T1, T2, gT1, gT2, collets: COLLETS, fusion: fus, laser,
-    qualite, rendu, feux, lavage,
+    qualite, rendu, feux, lavage, incendie,
   };
 
   // usage hors ligne : le service worker est enregistré une fois la page chargée (rien n'est téléchargé deux fois)

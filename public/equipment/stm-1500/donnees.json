@@ -6,7 +6,7 @@
     { "l": "Course d'avance", "v": "1 808 mm", "s": "71 3/16 po", "p": "P005" },
     { "l": "Vitesse max. à la broche", "v": "1 200 tr/min", "p": "P050" },
     { "l": "Moteur électrique", "v": "125 HP", "s": "575 V · 1 780 tr/min", "p": "P070" },
-    { "l": "Réservoir hydraulique", "v": "110 gal US", "s": "416 L", "p": "P072", "conv": "s" },
+    { "l": "Réservoir hydraulique", "v": "110 gal US", "s": "150 gallons au schéma 4.14 : vérifier sur le réservoir", "p": ["P072", "P096"] },
     { "l": "Câble du treuil", "v": "10 000 pi", "s": "3 048 m", "p": "P038" }
   ],
   "groupes": [
@@ -229,7 +229,7 @@
         {
           "titre": "Réservoir, filtration, refroidissement",
           "lignes": [
-            { "l": "Réservoir UM-064-301TD", "m": "416 L", "i": "110 gal US", "conv": "m", "p": "P072" },
+            { "l": "Réservoir UM-064-301TD", "m": "416 L", "i": "110 gal US", "conv": "m", "p": ["P072", "P096"], "n": "Le schéma hydraulique (page 4.14) écrit 150 gallons : vérifier sur le réservoir avant de commander l'huile." },
             { "l": "Filtres de retour", "v": "2 × RTF-47", "p": "P072" },
             { "l": "Élément filtrant", "v": "RTF-47-07", "p": "P073" },
             { "l": "Thermomètre, reniflard", "v": "UM-064-334TD, UMV-10SM-N12", "p": "P072" },
