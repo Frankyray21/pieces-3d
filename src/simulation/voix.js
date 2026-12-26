@@ -88,12 +88,12 @@ export function creerVoix() {
     if (SY && (SY.speaking || SY.pending)) SY.cancel();
   }
   function taire() { file = []; couper(); }
-  // page cachée : la voix se tait (l'image est arrêtée, elle n'aurait plus de rapport avec l'étape) ; au retour, la ligne
-  // coupée est redite (elle est encore à l'écran, et la scène l'attend)
-  let coupee = null;
+  // page cachée (appel) : la voix se tait, l'image est arrêtée ; au retour, l'écran est le même : elle reprend à la phrase
+  // coupée (consigne, question, ligne), puis dit ce qui restait
+  let coupees = [];
   const surCache = () => {
-    if (document.hidden) { coupee = [enCours?.quoi, ...file].find((p) => p?.ligne); taire(); }
-    else if (coupee) { file.push(coupee); coupee = null; suite(); }
+    if (document.hidden) { coupees = [enCours?.quoi, ...file].filter(Boolean); taire(); }
+    else { file.push(...coupees); coupees = []; suite(); }
   };
   if (SY) document.addEventListener('visibilitychange', surCache);
 

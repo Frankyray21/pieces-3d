@@ -83,6 +83,9 @@ for (const [ou, l] of Object.entries(textes)) {
   verifie(dites.join('|') === 'Consigne de sécurité :|porte ouverte, voyant rouge.', 'consigne remplacée pendant son annonce : « Consigne de sécurité » n\'est dit qu\'une fois', dites.join(' | '));
   dites = []; V.ligne('Ligne coupée par un appel.'); document.hidden = true; surCache(); const cachee = u; document.hidden = false; surCache();
   verifie(!cachee && u?.texte === 'Ligne coupée par un appel.' && V.ligneEn === 2, 'page cachée au milieu d\'une ligne : silence, puis elle est redite au retour', dites.join(' | ')); vider();
+  dites = []; V.consigne('Consigne de sécurité : personne dans l\'enceinte. La porte est fermée.'); V.ligne('Il attend dehors.'); finir();
+  document.hidden = true; surCache(); const muet = !u; document.hidden = false; surCache(); vider();
+  verifie(muet && dites.join('|') === 'Consigne de sécurité :|personne dans l\'enceinte.|personne dans l\'enceinte.|La porte est fermée.|Il attend dehors.', 'appel au milieu d\'une consigne : au retour, elle est reprise à la phrase coupée et dite jusqu\'au bout', dites.join(' | '));
   globalThis.setTimeout = vraie;
 }
 verifie(!/\(\?<[=!]/.test(lire('voix.js')), 'expressions régulières sans regard en arrière (iPadOS 15)');
