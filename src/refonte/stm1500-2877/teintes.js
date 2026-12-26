@@ -12,7 +12,7 @@ export const matieres = () => {
   const noir = peinture('noir-2877', 'blackCast', 0x2c251e, { rust: 0.14, rs: 11, rz: 0.6, re: 0.7, rh: 0.9, rc: 0.4 }, { clearcoat: 0, roughness: 0.78 });
   const capot = peinture('noir-2877-treuil', 'blackCast', 0x33291f, { rust: 0.14, rs: 10, rz: 0.6, re: 0.7, rh: 0.9, rc: 0.5 }, { clearcoat: 0, roughness: 0.7 });
   const jambe = peinture('rouille-2877-jambes', 'blackCast', 0x57443b, { rust: 0.2, rs: 10, rz: 0.5, re: 0.5, rh: 0.8, rc: 0.45 }, { clearcoat: 0, roughness: 0.8 });
-  const rail = acierStrie('glissiere-2877-claire', 'steel', 0x8d9296, { axe: AXE, gras: 0.42 }), gras = acierStrie('glissiere-2877-grasse', 'darkSteel', 0x4a4842, { axe: AXE, gras: 0.75, metal: 0.4 });
+  const rail = acierStrie('glissiere-2877-claire', 'steel', 0xc6cacc, { axe: AXE, gras: 0.16, metal: 0.6, rugosite: 0.36 }), gras = acierStrie('glissiere-2877-grasse', 'darkSteel', 0x7e7c76, { axe: AXE, gras: 0.5, metal: 0.45 });
   const tole = peinture('tole-2877', 'steel', 0x8a5a34, null, { metalness: 0.15, roughness: 0.85 });
   const tige = peinture('tige-2877', 'steel', 0x67573f, null, { metalness: 0.45, roughness: 0.62 }), tube = peinture('tube-2877', 'steel', 0xb4b3ab, null, { roughness: 0.42 });
   const vis = peinture('vis-2877', 'darkSteel', 0x554a40, null, { metalness: 0.3, roughness: 0.75 }), cable = peinture('cable-2877', 'darkSteel', 0x2e2a25, null, { metalness: 0.35, roughness: 0.65 });
@@ -80,4 +80,4 @@ export const PATINE_PLACE = {
   pieces: { 3: { ecailles: 0, dessus: 0.6, fine: 0.4, coulures: 0.7 } }, sauf: /^chrome/,
 };
 /** Madriers brun-jaune, passages mouillés presque noirs, miettes de boue ocre (photos 1 à 5). */
-export const BOIS = { nom: 'planches-2877', teinte: 0x826038, uni: 0.75, clarte: 0.92, contraste: 0.8, passage: 0.5, crasse: 0x3f2c19, eau: 0.85, taches: 0.6, boue: 0.35, ocre: 0x725332, rugosite: 0.8 };
+export const BOIS = { nom: 'planches-2877', teinte: 0x988059, roux: 0x74593b, use: 0xb8a075, crasse: 0x463a2a, ocre: 0x8a734c, contraste: 0.28, usure: 0.6, boue: 0.78, eau: 0.85, pieds: [[0.4, 0, 1.6, 0.34], [3.9, -4.75, 0.8, 0.6]] };
