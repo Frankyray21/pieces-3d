@@ -81,7 +81,7 @@ const PURGER = {
  *  à chaque calcul, même après que la séquence l'a dépassé. */
 const KLAXON_REPRISE = B('horn', undefined, {
   garde: true,
-  note: e('Arrêt de plus de 3 s : klaxonner de nouveau avant de repartir (p. 161, étape 7), puis revenir en mode TRAM.', 'Stopped for more than 3 s: sound the horn again before moving off (p. 161, step 7), then go back to TRAM mode.'),
+  note: e('Arrêt de plus de 3 s (limite du simulateur) : klaxonner de nouveau avant de repartir (p. 161, étape 7), puis revenir en mode TRAM.', 'Stopped for more than 3 s (simulator limit): sound the horn again before moving off (p. 161, step 7), then go back to TRAM mode.'),
   // pompe hydraulique arrêtée (après un arrêt d'urgence) : la redémarrer d'abord, l'avertissement vient juste avant de repartir
   fait: (c) => c.klaxonDepuisArret || !(c.etat.arretTram >= (c.pilote?.ARRET_DEPART ?? 3)) || c.surCible(0.3) || !c.s.pompe,
 });
@@ -151,9 +151,9 @@ const J = {
   sol: e('jusqu’au sol', 'down to the ground'),
   toit: e('jusqu’au toit', 'up to the back (roof)'),
   dump: e('jusqu’à Dump 90° à l’écran (mât dressé), puis relâcher', 'until Dump reads 90° on the screen (mast upright), then release'),
-  swing: e('jusqu’à l’angle de Swing demandé (± 1°) à l’écran', 'until Swing reads the requested angle (± 1°) on the screen'),
-  glisse: e('jusqu’à ce que l’axe soit aligné de côté sur le marquage (5 cm près)', 'until the axis is lined up sideways with the marking (within 5 cm)'),
-  marquage: e('jusqu’au marquage orange du trou (30 cm près), puis relâcher', 'to the orange hole marking (within 30 cm), then release'),
+  swing: e('jusqu’à l’angle de Swing demandé à l’écran (± 1°, limite du simulateur)', 'until Swing reads the requested angle on the screen (± 1°, simulator limit)'),
+  glisse: e('jusqu’à ce que l’axe soit aligné de côté sur le marquage (à 5 cm près, limite du simulateur)', 'until the axis is lined up sideways with the marking (within 5 cm, simulator limit)'),
+  marquage: e('jusqu’au marquage orange du trou (à 30 cm près, limite du simulateur), puis relâcher', 'to the orange hole marking (within 30 cm, simulator limit), then release'),
   roc: e('jusqu’au roc : la percussion commence', 'to the rock: percussion starts'),
   collier: e('jusqu’au collier de roche (25 cm)', 'until the rock collar forms (25 cm)'),
   meplats: e('jusqu’à « méplats alignés » dans le bandeau', 'until “flats aligned” shows in the status bar'),
@@ -505,7 +505,7 @@ export const GUIDES = {
     [FEU_ARRET, EXT(false, { fait: (c) => !!c.s.ext?.ouvert }), EXT(true, { fait: (c) => c.feu.actif })],
     [FEU_ARRET, UI('#m-feu-galerie', e('La décharge vient dans 10 secondes : s’éloigner tout de suite, l’issue derrière soi (p. 54). Panneau de la mission : « Par la galerie libre ».', 'The discharge comes in 10 seconds: move away at once, with the way out behind you (p. 54). Mission panel: “Through the clear drift”.'))],
     [FEU_ARRET, UI('#m-feu-prendre', e('Les flammes sont éteintes : prendre l’extincteur portatif, le feu peut reprendre (p. 51, étape 5). Panneau de la mission : « Aller le prendre ».', 'The flames are out: take the portable extinguisher, the fire can start again (p. 51, step 5). Mission panel: “Go and get it”.'), { enCours: (c) => !c.feu.eteint })],
-    [FEU_ARRET, UI('#m-feu-viser', e('Dès que le feu reprend : « Viser la base des flammes », dans le panneau de la mission. On vise à 4 m (p. 53).', 'As soon as the fire starts again: “Aim at the base of the flames”, in the mission panel. Aim from 4 m (p. 53).'), { discret: true, enCours: (c) => !!c.feu.jet })],
+    [FEU_ARRET, UI('#m-feu-viser', e('Dès que le feu reprend : « Viser la base des flammes », dans le panneau de la mission. On vise à 4 m et on appuie sur le pistolet (p. 53).', 'As soon as the fire starts again: “Aim at the base of the flames”, in the mission panel. Aim from 4 m and squeeze the nozzle (p. 53).'), { discret: true, enCours: (c) => !!c.feu.jet })],
     [FEU_ARRET, UI('#m-feu-signaler', e('Arrêt d’urgence toujours enfoncé, signaler l’incendie : « Signaler l’incendie au superviseur », dans le panneau de la mission (p. 76).', 'With the emergency stop still pressed, report the fire: “Report the fire to the supervisor”, in the mission panel (p. 76).'))],
   ],
 };

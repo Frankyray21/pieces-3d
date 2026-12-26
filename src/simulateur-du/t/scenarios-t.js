@@ -13,7 +13,7 @@
 import { GARDE_STAB } from '../../sim/du311-t.js';
 import { COMMUNES_T, JEU_FIN, PERSONNE, SCENARIOS } from '../scenarios.js';
 
-const { AVIS, SANS_KLAXON, SANS_ZONE, ZONE_MANQUE, ZONE_FAUX, MAT_DRESSE, ESTOP_MANETTES } = COMMUNES_T;
+const { AVIS, pente, SANS_KLAXON, SANS_ZONE, ZONE_MANQUE, ZONE_FAUX, MAT_DRESSE, ESTOP_MANETTES } = COMMUNES_T;
 
 const DEG = Math.PI / 180;
 const e = (fr, en) => ({ fr, en });
@@ -50,13 +50,14 @@ export const SCENARIOS_T = [
     titre: e('Déplacer la foreuse sur ses chenilles', 'Tram the rig on its tracks'),
     desc: e('Vérifier que la zone est libre, avertir, passer en mode TRAM et amener la foreuse jusqu’au marquage orange du trou sans toucher les parois. Klaxonner de nouveau avant chaque reprise après un arrêt (p. 161, étape 7). Tirer la manette droite : l’unité vient vers vous. La pousser de côté fait tourner les deux chenilles à des vitesses différentes : la foreuse tourne, ou pivote sur place si elle n’avance pas.',
       'Check that the area is clear, warn people, select TRAM mode and bring the rig to the orange hole marking without touching the walls. Sound the horn again before moving off after each stop (p. 161, step 7). Pull the right joystick: the unit comes towards you. Pushing it sideways runs the two tracks at different speeds: the rig turns, or pivots on the spot if it is not moving.'),
+    regle: pente(true),
     depart: 'transport', console: 'pret',
     etapes: [
       ZONE_LIBRE,
       AVERTIR,
       { t: e('Passer en mode TRAM (touche Mode + manette gauche)', 'Select TRAM mode (Mode key + left joystick)'), ok: (c) => c.s.mode === 'tram', page: 124 },
       { t: e('Maintenir Tram Enable', 'Hold Tram Enable'), ok: (c) => c.s.tramEnable, page: 138 },
-      { t: e('Amener l’axe de forage au-dessus du marquage (à 30 cm près) et s’arrêter ; klaxonner avant chaque reprise après un arrêt (p. 161, étape 7)', 'Bring the drill axis over the marking (within 30 cm) and stop; sound the horn before moving off after each stop (p. 161, step 7)'), ok: (c) => c.surCible(0.3) && c.etat.chenilles < 0.02, page: 138 },
+      { t: e('Amener l’axe de forage au-dessus du marquage (à 30 cm près, limite du simulateur) et s’arrêter ; klaxonner avant chaque reprise après un arrêt (p. 161, étape 7)', 'Bring the drill axis over the marking (within 30 cm, simulator limit) and stop; sound the horn before moving off after each stop (p. 161, step 7)'), ok: (c) => c.surCible(0.3) && c.etat.chenilles < 0.02, page: 138 },
       { t: e('Relâcher Tram Enable', 'Release Tram Enable'), ok: (c) => !c.s.tramEnable && c.surCible(0.3), page: 138 },
     ],
     fautes: [
@@ -75,9 +76,9 @@ export const SCENARIOS_T = [
       { t: e('Passer en mode SETUP', 'Select SETUP mode'), ok: (c) => c.s.mode === 'setup', page: 139 },
       { t: e('Couche Outrigger : abaisser les stabilisateurs avant', 'Outrigger layer: lower the front outriggers'), ok: (c) => c.v('outF') <= AU_SOL, page: 140 },
       { t: e('Abaisser les stabilisateurs arrière', 'Lower the rear outriggers'), ok: (c) => c.v('outR') <= AU_SOL, page: 140 },
-      { t: e('Couche Feed : Feed Extend, sortir l’avance d’au moins 10 cm', 'Feed layer: Feed Extend, extend the feed by at least 10 cm'), ok: (c) => c.v('ext') <= -AVANCE || Math.abs(c.v('tilt')) < 1.5 * DEG, page: 139 },
+      { t: e('Couche Feed : Feed Extend, sortir l’avance d’au moins 10 cm (limite du simulateur)', 'Feed layer: Feed Extend, extend the feed by at least 10 cm (simulator limit)'), ok: (c) => c.v('ext') <= -AVANCE || Math.abs(c.v('tilt')) < 1.5 * DEG, page: 139 },
       { t: e('Dump Up jusqu’à 90° à l’écran (mât dressé) ; si le pied touche le sol, rentrer un peu l’avance', 'Dump Up to 90° on the screen (mast upright); if the foot touches the ground, retract the feed a little'), ok: (c) => Math.abs(c.v('tilt')) < 1.5 * DEG, page: 139 },
-      { t: e('Glissière (Mast Slide) : axe de forage à moins de 10 cm du marquage, mât d’aplomb (Dump à 90° ± 1,5°, Swing à −90° ± 1°)', 'Mast Slide: drill axis within 10 cm of the marking, mast plumb (Dump at 90° ± 1.5°, Swing at −90° ± 1°)'),
+      { t: e('Glissière (Mast Slide) : axe de forage à moins de 10 cm du marquage, mât d’aplomb : Dump à 90° ± 1,5°, Swing à −90° ± 1° (limites du simulateur)', 'Mast Slide: drill axis within 10 cm of the marking, mast plumb: Dump at 90° ± 1.5°, Swing at −90° ± 1° (simulator limits)'),
         ok: (c) => Math.abs(c.v('tilt')) < 1.5 * DEG && Math.abs(c.v('roll')) < 1 * DEG && c.surCible(0.1), page: 139 },
       { t: e('Feed Extend jusqu’au contact du sol', 'Feed Extend until it touches the ground'), ok: (c) => c.sol() < 0.005 || c.etat.contact.get('ext') === -1, page: 171 },
       { t: e('Couche Stinger : élindes inférieures au sol', 'Stinger layer: lower stingers on the floor'), ok: (c) => c.contact('stingDn'), page: 140 },
@@ -88,13 +89,13 @@ export const SCENARIOS_T = [
       TOIT, PAROI, PERSONNE, ESTOP_MANETTES,
       // mât dérangé après l'étape 6 : l'écart mesuré, et le geste qui le corrige (mêmes fautes que la DU311, scenarios.js) ;
       // hors d'aplomb, c'est l'angle qui écarte l'axe du marquage, pas la glissière
-      { id: 'swing-fin', pts: 20, page: 171, fin: (c, p) => p.etape >= 6 && !swingDroit(c), t: e('Mât laissé à plus de 1° de l’angle Swing demandé, −90° (p. 171, étape 3)', 'Mast left more than 1° from the requested Swing angle, −90° (p. 171, step 3)'),
+      { id: 'swing-fin', pts: 20, page: 171, fin: (c, p) => p.etape >= 6 && !swingDroit(c), t: e('Mât laissé à plus de 1° de l’angle Swing demandé, −90° (limite du simulateur ; p. 171, étape 3)', 'Mast left more than 1° from the requested Swing angle, −90° (simulator limit; p. 171, step 3)'),
         valeur: (c) => { const x = (Math.abs(c.v('roll')) / DEG).toFixed(1); return e(`${x.replace('.', ',')}° d’écart`, `${x}° off`); },
         geste: e('Avant de caler les élindes, relire Swing à l’écran et ramener le mât à −90° (Swing).', 'Before setting the stingers, read Swing on the screen again and bring the mast back to −90° (Swing).') },
-      { id: 'hors-verticale', pts: 15, page: 139, fin: (c, p) => p.etape >= 6 && !dumpDroit(c), t: e('Mât hors de la verticale à la fin (Dump pas à 90° à 1,5° près)', 'Mast off vertical at the end (Dump not within 1.5° of 90°)'),
+      { id: 'hors-verticale', pts: 15, page: 139, fin: (c, p) => p.etape >= 6 && !dumpDroit(c), t: e('Mât hors de la verticale à la fin (Dump pas à 90° à 1,5° près, limite du simulateur)', 'Mast off vertical at the end (Dump not within 1.5° of 90°, simulator limit)'),
         valeur: (c) => { const x = (90 - c.v('tilt') / DEG).toFixed(1); return e(`Dump à ${x.replace('.', ',')}°`, `Dump at ${x}°`); },
         geste: e('Couche Feed : Dump Up ou Dump Down jusqu’à 90° à l’écran, puis relâcher.', 'Feed layer: Dump Up or Dump Down to 90° on the screen, then release.') },
-      { id: 'axe', pts: 15, page: 171, geste: e('Ramener l’axe sur le marquage avec Mast Slide avant de poser le pied du mât.', 'Bring the axis back over the marking with Mast Slide before setting the mast foot down.'), t: e('Axe de forage à plus de 10 cm du marquage', 'Drill axis more than 10 cm from the marking'), fin: (c) => swingDroit(c) && dumpDroit(c) && !c.surCible(0.1) },
+      { id: 'axe', pts: 15, page: 171, geste: e('Ramener Dump à 90° à l’écran, puis l’axe sur le marquage avec Mast Slide, avant de poser le pied du mât.', 'Bring Dump back to 90° on the screen, then the axis over the marking with Mast Slide, before setting the mast foot down.'), t: e('Axe de forage à plus de 10 cm du marquage (limite du simulateur)', 'Drill axis more than 10 cm from the marking (simulator limit)'), fin: (c) => swingDroit(c) && dumpDroit(c) && !c.surCible(0.1) },
       VERROU,
     ],
   },
@@ -108,7 +109,7 @@ export const SCENARIOS_T = [
       { t: e('Passer en mode SETUP', 'Select SETUP mode'), ok: (c) => c.s.mode === 'setup', page: 139 },
       { t: e('Couche Stinger : rentrer les élindes supérieures', 'Stinger layer: retract the upper stingers'), ok: (c) => c.v('stingUp') < 0.01, page: 140 },
       { t: e('Rentrer les élindes inférieures', 'Retract the lower stingers'), ok: (c) => c.v('stingDn') < 0.01, page: 140 },
-      { t: e('Couche Feed : recentrer le mât (Swing à −90° ± 1°, glissière au milieu à 1 cm près)', 'Feed layer: centre the mast (Swing at −90° ± 1°, slide in the middle within 1 cm)'), ok: (c) => c.pilote.centre(), page: 139 },
+      { t: e('Couche Feed : recentrer le mât (Swing à −90° ± 1°, glissière au milieu à 1 cm près, limites du simulateur)', 'Feed layer: centre the mast (Swing at −90° ± 1°, slide in the middle within 1 cm, simulator limits)'), ok: (c) => c.pilote.centre(), page: 139 },
       { t: e('Dump Down jusqu’à 0° à l’écran : mât couché sur ses appuis', 'Dump Down to 0° on the screen: mast laid on its rests'), ok: (c) => c.v('tilt') > 89.5 * DEG, page: 139 },
       { t: e('Feed Retract à fond', 'Feed Retract fully'), ok: (c) => c.v('ext') > -0.01 && c.v('tilt') > 89.5 * DEG, page: 139 },
       { t: e('Couche Outrigger : relever les stabilisateurs arrière', 'Outrigger layer: raise the rear outriggers'), ok: (c) => c.v('outR') >= -0.005 && c.v('tilt') > 89.5 * DEG, page: 140 },
