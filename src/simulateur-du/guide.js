@@ -962,10 +962,11 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
   // Le nom de chaque sens est écrit sur la manette, là où le point se pose. Le point donne la course à faire : ramené vers
   // le centre, il ferait aller la machine moins vite. C'est donc le nom qui se range à côté de lui, au plus court, tant
   // que le point est affiché, sans toucher un autre nom, un bouton, le message ni le bord de l'écran.
-  const decales = new Map(); // nom de fonction (.ce-ax) → [dx, dy]
+  const decales = new Map(); // nom de fonction (.ce-ax) → [dx, dy, lignes d'origine s'il est passé sur deux lignes]
   let cleNoms = '';
-  function decaler(n, dx, dy) {
-    if (dx || dy) decales.set(n, [dx, dy]); else decales.delete(n);
+  function decaler(n, dx, dy, L0) {
+    if (dx || dy || L0) decales.set(n, [dx, dy, L0]); else decales.delete(n);
+    if (!L0) n.style.whiteSpace = n.style.width = n.style.textAlign = '';
     // même centrage que la feuille de style (.ce-u et .ce-d en largeur, .ce-l et .ce-r en hauteur)
     n.style.transform = !dx && !dy ? '' : n.matches('.ce-u, .ce-d') ? `translate(calc(-50% + ${dx}px), ${dy}px)` : `translate(${dx}px, calc(-50% + ${dy}px))`;
   }
@@ -975,28 +976,40 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     const autour = (x, y, k) => ({ l: x - k, t: y - k, r: x + k, b: y + k });
     const aire = (A, Z) => Math.max(0, Math.min(A.r, Z.r) - Math.max(A.l, Z.l)) * Math.max(0, Math.min(A.b, Z.b) - Math.max(A.t, Z.t));
     // lignes de texte de chaque nom, à sa place d'origine
-    const noms = [...document.querySelectorAll('#console .ce-ax')].filter((n) => n.textContent.trim() && n.getClientRects().length).map((n) => {
-      const g = document.createRange(); g.selectNodeContents(n);
-      return { n, L: [...g.getClientRects()].map((r) => boite(r, 0, ...(decales.get(n) || []))) };
-    });
+    const lignes = (n) => { const g = document.createRange(), [dx = 0, dy = 0] = decales.get(n) || []; g.selectNodeContents(n); return [...g.getClientRects()].map((r) => boite(r, 0, dx, dy)); };
+    const noms = [...document.querySelectorAll('#console .ce-ax')].filter((n) => n.textContent.trim() && n.getClientRects().length).map((n) => ({ n, L: decales.get(n)?.[2] || lignes(n) }));
     const fixes = [...document.querySelectorAll('#console .ce-b, #ce-msg, #ce-etat, #etat > span, #ce-estop, #ce-power, #ce-ecran-boite')].filter((el) => el.getClientRects().length).map((el) => boite(el.getBoundingClientRect(), 1));
     const plat = (A) => `${Math.round(A.l)},${Math.round(A.t)},${Math.round(A.r)},${Math.round(A.b)}`;
     const cle = [W, H, cx, cy, px, py, ...noms.flatMap((x) => [x.n.textContent, ...x.L.map(plat)]), '|', ...fixes.map(plat)].join(';');
     if (cle === cleNoms) return;
+    const replies = [...decales.values()].some((x) => x[2]);
     remettreNoms(); cleNoms = cle;
+    if (replies) for (const x of noms) x.L = lignes(x.n);
     // le rond (trait compris) et 2 px d'air ; les tirets, du centre au rond ; les bords de l'écran
     const rond = autour(px, py, rp + 3), tirets = Array.from({ length: 9 }, (_, i) => autour(cx + (px - cx) * i / 9, cy + (py - cy) * i / 9, 3));
     fixes.push({ l: -1e4, t: -1e4, r: 2, b: 1e4 }, { l: W - 2, t: -1e4, r: 1e4, b: 1e4 }, { l: -1e4, t: H - 2, r: 1e4, b: 1e4 });
     for (const x of noms.filter(({ L }) => L.some((A) => aire(A, rond) > 0))) {
       const gene = [[rond, 1e3], ...tirets.map((A) => [A, 20]), ...fixes.map((A) => [A, 300]), ...noms.filter((y) => y !== x).flatMap((y) => { const [dx, dy] = decales.get(y.n) || [0, 0]; return y.L.map((A) => [{ l: A.l + dx - 2, t: A.t + dy, r: A.r + dx + 2, b: A.b + dy }, 300]); })];
-      const DX = Math.ceil(Math.max(...x.L.map((A) => A.r - A.l)) + 2 * rp + 8), DY = Math.ceil(x.L.reduce((h, A) => h + A.b - A.t, 0) + 2 * rp + 8);
-      let mieux = { c: Infinity, dx: 0, dy: 0 };
-      for (let dy = -DY; dy <= DY; dy++) for (let dx = -DX; dx <= DX; dx += 2) {
-        let c = Math.abs(dx) + 1.5 * Math.abs(dy);
-        for (const A of x.L) for (const [Z, w] of gene) { if (c >= mieux.c) break; c += w * aire({ l: A.l + dx, t: A.t + dy, r: A.r + dx, b: A.b + dy }, Z); }
-        if (c < mieux.c) mieux = { c, dx, dy };
+      const chercher = (L) => {
+        const DX = Math.ceil(Math.max(...L.map((A) => A.r - A.l)) + 2 * rp + 8), DY = Math.ceil(L.reduce((h, A) => h + A.b - A.t, 0) + 2 * rp + 8);
+        let mieux = { c: Infinity, dx: 0, dy: 0 };
+        for (let dy = -DY; dy <= DY; dy++) for (let dx = -DX; dx <= DX; dx += 2) {
+          let c = Math.abs(dx) + 1.5 * Math.abs(dy);
+          for (const A of L) for (const [Z, w] of gene) { if (c >= mieux.c) break; c += w * aire({ l: A.l + dx, t: A.t + dy, r: A.r + dx, b: A.b + dy }, Z); }
+          if (c < mieux.c) mieux = { c, dx, dy };
+        }
+        return mieux;
+      };
+      const m = chercher(x.L);
+      decaler(x.n, m.dx, m.dy);
+      // nom long écrit d'un trait au-dessus ou au-dessous, sans place libre (français, téléphone couché) : sur deux lignes
+      if (m.c > Math.abs(m.dx) + 1.5 * Math.abs(m.dy) + 1 && x.L.length === 1 && x.n.matches('.ce-u, .ce-d')) {
+        const L0 = x.L;
+        decaler(x.n, 0, 0);
+        Object.assign(x.n.style, { whiteSpace: 'normal', width: `${Math.ceil((L0[0].r - L0[0].l) / 2 + 12)}px`, textAlign: 'center' });
+        const L = lignes(x.n), m2 = chercher(L);
+        if (m2.c < m.c) { x.L = L; decaler(x.n, m2.dx, m2.dy, L0); } else decaler(x.n, m.dx, m.dy);
       }
-      decaler(x.n, mieux.dx, mieux.dy);
     }
   }
   /** Zones que la bulle évite pour le geste g : [boîte, poids par pixel]. Les valeurs à surveiller (bandeau d'état, mât) pèsent
