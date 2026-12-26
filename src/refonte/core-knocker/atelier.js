@@ -90,7 +90,7 @@ if ( gl_FrontFacing ) {
   nu = max( nu, ( 1.0 - smoothstep( lA * 0.75, lA + kPx, kVif + ( n2 - 0.5 ) * lA * 1.3 + ( n3 - 0.5 ) * lA * 0.7 ) ) * step( 1e-6, uKa.x ) * min( 1.0, 1.5 * lA / kPx ) );
   float mince = smoothstep( 0.3, 0.6, cU ) * kD * ( 1.0 - nu ) * ( 1.0 - uKf ), bord = smoothstep( 0.53, 0.6, cU ) * kD * ( 1.0 - nu ) * ( 1.0 - uKf );
   diffuseColor.rgb *= 1.0 - 0.14 * mince - 0.3 * bord;   // film aminci, puis lèvre salie autour de l'éclat
-  vec3 cN = uKn * ( 0.8 + 0.4 * n3 ) * ( 0.88 + 0.24 * n2 );
+  vec3 cN = uKn * ( 0.88 + 0.24 * n3 ) * ( 0.92 + 0.16 * n2 );
   float ro = uKb.z * smoothstep( 0.5, 0.78, n2 * 0.55 + n3 * 0.25 + 0.25 * ( 1.0 - smoothstep( 0.62, 0.74, cU ) ) );
   cN = mix( cN, mix( vec3( 0.045, 0.02, 0.013 ), vec3( 0.16, 0.06, 0.028 ), n3 ), ro );
   diffuseColor.rgb = mix( diffuseColor.rgb, cN, nu );
@@ -117,7 +117,7 @@ if ( gl_FrontFacing ) {
   float hE = smoothstep( 0.57, 0.64, cU ) * kD * 0.00006 * ( 1.0 - uKf );
   vec3 eX = dFdx( - vViewPosition ), eY = dFdy( - vViewPosition ), eN = normalize( vSurfM * sN ), r1 = cross( eY, eN ), r2 = cross( eN, eX );
   float eD = dot( eX, r1 );
-  if ( abs( eD ) > 1e-14 && kPx < 0.0004 ) { vec3 eG = - ( dFdx( hE ) * r1 + dFdy( hE ) * r2 ) / eD; sDelta -= eG * min( 1.0, 0.45 / max( length( eG ), 1e-5 ) ); }
+  if ( abs( eD ) > 1e-14 && kPx < 0.0004 ) { vec3 eG = - ( dFdx( hE ) * r1 + dFdy( hE ) * r2 ) / eD; sDelta -= eG * min( 1.0, 0.22 / max( length( eG ), 1e-5 ) ); }
 }
 `;
 
@@ -148,7 +148,7 @@ function attacher(m, p) {
       .replace('#include <lights_fragment_end>', () => { const k = `uKl${p.loin ? ' * ( 1.0 - 0.9 * kBas )' : ''}`; return `#include <lights_fragment_end>\nreflectedLight.directSpecular *= ${k};\n#ifdef USE_CLEARCOAT\n  clearcoatSpecularDirect *= ${k};\n#endif`; });
   };
   Object.defineProperty(m, 'onBeforeCompile', { configurable: true, get: () => suite, set: (f) => prog.set.call(m, f) });
-  const k = () => `${cle.get.call(m).call(m)}-atelier4${p.loin ? 't' : ''}`;
+  const k = () => `${cle.get.call(m).call(m)}-atelier6${p.loin ? 't' : ''}`;
   Object.defineProperty(m, 'customProgramCacheKey', { configurable: true, get: () => k, set: (f) => cle.set.call(m, f) });
   m.clone = () => attacher(copie.call(m), p);
   return m;
@@ -183,32 +183,43 @@ export function finir(o) {
   return o;
 }
 /** Coupe les triangles jusqu'à ce qu'aucun côté ne dépasse max (m) : une grande face plane peut alors porter un état local.
- *  max peut dépendre du lieu : fonction (x, y, z) du milieu du côté, en mètres.
- *  Un côté est coupé en son milieu selon sa seule longueur, donc pareil des deux côtés : aucun trou. */
+ *  max peut dépendre du lieu : fonction (x, y, z, l) du milieu du côté et de sa longueur, en mètres. Un côté est coupé en son milieu selon sa
+ *  seule longueur, donc pareil dans les deux triangles qui le partagent : aucun trou. Un triangle très mince est cousu en
+ *  une fois d'un bord à l'autre, au lieu d'être coupé en tranches toujours plus fines. */
 export function affiner(g, max) {
-  let A = g.index ? g.toNonIndexed() : g; const noms = Object.keys(A.attributes).filter((k) => k !== 'uv'), T = noms.map((k) => A.attributes[k].itemSize), u = A.userData;
-  let L = noms.map((k) => A.attributes[k].array), n = A.attributes.position.count, ip = noms.indexOf('position');
-  const lim = typeof max === 'function' ? max : () => max;
-  for (let tour = 0; tour < 9; tour++) {
-    const out = noms.map(() => []), P = L[ip]; let coupe = false;
-    const lon = (a, b) => Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]);
-    const met = (a, b) => L.forEach((l, k) => { for (let c = 0; c < T[k]; c++) out[k].push(a === b ? l[a * T[k] + c] : (l[a * T[k] + c] + l[b * T[k] + c]) / 2); });
-    const tri = (...v) => { for (const [a, b] of v) met(a, b); };
-    for (let i = 0; i < n; i += 3) {
-      const v = [i, i + 1, i + 2], l = [lon(v[0], v[1]), lon(v[1], v[2]), lon(v[2], v[0])], c = l.map((x, k) => { const a = v[k] * 3, b = v[(k + 1) % 3] * 3; return x > lim((P[a] + P[b]) / 2, (P[a + 1] + P[b + 1]) / 2, (P[a + 2] + P[b + 2]) / 2); }), nb = c.filter(Boolean).length;
-      if (!nb) { tri([v[0], v[0]], [v[1], v[1]], [v[2], v[2]]); continue; }
-      coupe = true;
-      const d = nb === 1 ? c.indexOf(true) : nb === 2 ? (c.indexOf(false) + 1) % 3 : 0, a = v[d], b = v[(d + 1) % 3], e = v[(d + 2) % 3]; // côté a-b toujours coupé
-      if (nb === 1) { tri([a, a], [a, b], [e, e]); tri([a, b], [b, b], [e, e]); }
-      else if (nb === 2) { tri([a, b], [b, b], [b, e]); tri([a, a], [a, b], [b, e]); tri([a, a], [b, e], [e, e]); }
-      else { tri([a, a], [a, b], [e, a]); tri([a, b], [b, b], [b, e]); tri([e, a], [b, e], [e, e]); tri([a, b], [b, e], [e, a]); }
+  const A = g.index ? g.toNonIndexed() : g, noms = Object.keys(A.attributes).filter((k) => k !== 'uv'), T = noms.map((k) => A.attributes[k].itemSize), n0 = A.attributes.position.count;
+  const D = T.map((_, k) => T.slice(0, k).reduce((x, y) => x + y, 0)), S = D.at(-1) + T.at(-1), P = D[noms.indexOf('position')], out = [];
+  const lon = (a, b) => Math.hypot(a[P] - b[P], a[P + 1] - b[P + 1], a[P + 2] - b[P + 2]);
+  const lim = typeof max === 'function' ? (a, b) => max((a[P] + b[P]) / 2, (a[P + 1] + b[P + 1]) / 2, (a[P + 2] + b[P + 2]) / 2, lon(a, b)) : () => max;
+  const trop = (a, b) => lon(a, b) > lim(a, b);
+  const mi = (a, b) => { const v = new Float32Array(S); for (let k = 0; k < S; k++) v[k] = (a[k] + b[k]) / 2; return v; };
+  const chaine = (a, b, l, r = 0) => { if (r < 12 && trop(a, b)) { const m = mi(a, b); chaine(a, m, l, r + 1); chaine(m, b, l, r + 1); } else l.push(b); return l; };
+  const met = (a, b, c) => { if (a !== b && b !== c && c !== a) out.push(a, b, c); };
+  const tri = (a, b, c, r) => {
+    const k = [trop(a, b), trop(b, c), trop(c, a)], nb = k.filter(Boolean).length;
+    if (!nb || r > 12) { out.push(a, b, c); return; }
+    const l = [lon(a, b), lon(b, c), lon(c, a)], m = l.indexOf(Math.max(...l)), [p, q, e] = m === 0 ? [a, b, c] : m === 1 ? [b, c, a] : [c, a, b];
+    const u = [0, 1, 2].map((i) => q[P + i] - p[P + i]), pr = (v) => u[0] * (v[P] - p[P]) + u[1] * (v[P + 1] - p[P + 1]) + u[2] * (v[P + 2] - p[P + 2]);
+    const s = (l[0] + l[1] + l[2]) / 2, haut = (2 * Math.sqrt(Math.max(0, s * (s - l[0]) * (s - l[1]) * (s - l[2])))) / l[m];
+    if (haut < 0.45 * lim(p, q)) {
+      const c1 = chaine(p, q, [p]), c2 = chaine(e, q, chaine(p, e, [p])); let i = 0, j = 0;
+      while (i < c1.length - 1 || j < c2.length - 1) {
+        if (j === c2.length - 1 || (i < c1.length - 1 && pr(c1[i + 1]) <= pr(c2[j + 1]))) { met(c1[i], c1[i + 1], c2[j]); i++; } else { met(c1[i], c2[j + 1], c2[j]); j++; }
+      }
+      return;
     }
-    L = out.map((l) => Float32Array.from(l)); n = L[ip].length / 3;
-    if (!coupe) break;
-  }
-  const q = new THREE.BufferGeometry(); noms.forEach((k, i) => q.setAttribute(k, new THREE.BufferAttribute(L[i], T[i])));
+    const d = nb === 1 ? k.indexOf(true) : nb === 2 ? (k.indexOf(false) + 1) % 3 : 0, [x, y, z] = [[a, b, c], [b, c, a], [c, a, b]][d], xy = mi(x, y); // côté x-y toujours coupé
+    if (nb === 1) { tri(x, xy, z, r + 1); tri(xy, y, z, r + 1); return; }
+    const yz = mi(y, z);
+    if (nb === 2) { tri(xy, y, yz, r + 1); tri(x, xy, yz, r + 1); tri(x, yz, z, r + 1); return; }
+    const zx = mi(z, x); tri(x, xy, zx, r + 1); tri(xy, y, yz, r + 1); tri(zx, yz, z, r + 1); tri(xy, yz, zx, r + 1);
+  };
+  const lire = (i) => { const v = new Float32Array(S); noms.forEach((nom, k) => { for (let c = 0; c < T[k]; c++) v[D[k] + c] = A.attributes[nom].array[i * T[k] + c]; }); return v; };
+  for (let i = 0; i < n0; i += 3) tri(lire(i), lire(i + 1), lire(i + 2), 0);
+  const q = new THREE.BufferGeometry(), n = out.length;
+  noms.forEach((nom, k) => { const a = new Float32Array(n * T[k]); for (let i = 0; i < n; i++) for (let c = 0; c < T[k]; c++) a[i * T[k] + c] = out[i][D[k] + c]; q.setAttribute(nom, new THREE.BufferAttribute(a, T[k])); });
   q.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
   const N = q.attributes.normal; if (N) for (let i = 0; i < n; i++) { const x = N.getX(i), y = N.getY(i), z = N.getZ(i), l = Math.hypot(x, y, z) || 1; N.setXYZ(i, x / l, y / l, z / l); }
-  q.userData = u;
+  q.userData = A.userData;
   return q;
 }
