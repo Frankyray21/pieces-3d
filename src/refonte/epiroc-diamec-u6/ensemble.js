@@ -28,13 +28,13 @@ export default function P01(api) {
   const dC = V3([0, -0.6, -0.8]), brins = [['LS', 0.007, 'LS'], ['P1', 0.019, 'P1'], ['T', 0.019, 'T'], ['eau', 0.0125, 'eau1']].map(([c, r, k]) => ({ r, a: monter(CAPOT[c], r, { vers: dC }), b: monter(P[k], r, { adapt: false }) }));
   const pe = presseEtoupe(CAPOT.cablePU, 0.01), ca = { p: V3([0.104, 0.342, -0.64]), d: dC };
   brins.push({ r: 0.01, a: ca, b: P.cable });
-  // parcours : de la sortie des coudes du capot au sol, où le faisceau porte à plat, puis devant la cloison
-  const axe = semis([[0.075, 0.4164, -0.6948], [0.077, 0.385, -0.736], [0.088, 0.295, -0.83], [0.112, 0.19, -0.925], [0.155, 0.105, -1.02], [0.215, 0.06, -1.115], [0.295, 0.055, -1.21], [0.4, 0.055, -1.3], [0.53, 0.056, -1.375], [0.665, 0.066, -1.425], [0.785, 0.12, -1.45], [0.875, 0.2, -1.46], [0.95, 0.29, -1.462], [1.01, 0.352, -1.461], [1.065, 0.38, -1.46], [1.11, 0.385, -1.46]], 0.024);
+  // parcours : de la sortie des coudes du capot au sol, où la longueur de réserve est couchée en épingle, puis devant la cloison
+  const axe = semis([[0.075, 0.4164, -0.6948], [0.077, 0.385, -0.736], [0.083, 0.295, -0.83], [0.08, 0.19, -0.925], [0.058, 0.108, -1.02], [0.01, 0.064, -1.1], [-0.07, 0.055, -1.16], [-0.18, 0.055, -1.195], [-0.3, 0.055, -1.225], [-0.405, 0.055, -1.292], [-0.45, 0.055, -1.4], [-0.42, 0.055, -1.512], [-0.325, 0.055, -1.585], [-0.2, 0.055, -1.602], [-0.06, 0.055, -1.585], [0.1, 0.055, -1.556], [0.26, 0.055, -1.546], [0.42, 0.055, -1.547], [0.565, 0.056, -1.532], [0.69, 0.068, -1.496], [0.79, 0.12, -1.472], [0.875, 0.2, -1.463], [0.95, 0.29, -1.462], [1.01, 0.352, -1.461], [1.065, 0.38, -1.46], [1.11, 0.385, -1.46]], 0.024);
   const T = toron(axe, brins, { t0: 0.07, t1: 0.91 });
-  // la gaine commence et finit là où tous les brins sont réunis (mesuré : aucun ne la perce)
+  // la gaine tient la moitié du côté du groupe et finit là où les brins se séparent (mesuré : aucun ne la perce)
   const RG = T.R + 0.008, serre = axe.map((p, i) => brins.every((q, k) => { let d = 9; for (let j = Math.max(0, i - 2); j <= Math.min(axe.length - 1, i + 2); j++) d = Math.min(d, T.lignes[k][j].distanceTo(p)); return d + q.r < RG - 0.002; }));
   const g0 = serre.indexOf(true), g1 = serre.lastIndexOf(true);
-  g.add(gaineSpiralee(axe.slice(g0 + 1, g1), RG, M.gaine, { pas: 0.04 }));
+  g.add(gaineSpiralee(axe.slice(g0 + 1 + Math.round((g1 - g0) * 0.4), g1), RG, M.gaine, { pas: 0.04 }));
   // le câble quitte le paquet au bout de la gaine et file droit à son presse-étoupe
   const lc = T.lignes[4], k = Math.max(T.fin, g1), sortie = { p: lc[k], d: lc[k].clone().sub(lc[k - 2]).normalize() };
   T.lignes[4] = [...pont(pe, { p: ca.p, d: dC.clone().negate() }, 0.02, 0.45), ...lc.slice(1, k), ...pont(sortie, P.cable, 0.02, 0.42)];

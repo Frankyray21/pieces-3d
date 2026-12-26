@@ -76,14 +76,16 @@ function patin() {
     g.add(box(L - 0.1, e, w - 0.004, G, { pos: [0.05, e / 2, z] }));
     g.add(at(box(0.118, e, w - 0.004, G), [x0 + 0.045, 0.036, z], [0, 0, -Math.atan2(0.07, 0.09)]), box(e, 0.09, w - 0.004, G, { pos: [x0 + e / 2, 0.115, z] }));
     g.add(box(0.002, h - 0.02, w - 0.02, M.trou, { pos: [x0 + L - 0.13, h / 2, z] }));
+    // dedans du tube : rouille et poussière dans le noir ; sans ce fond, le jour des trous d'en face faisait des pastilles claires
+    g.add(box(L - 0.24, h - 0.026, w - 2 * e - 0.05, M.trou, { pos: [x0 + 0.12 + (L - 0.24) / 2 - 0.015, h / 2, z] }));
     // bout arrière : cale soudée sur le dessus (vue de dessus 10.2)
     g.add(box(0.1, 0.03, 0.05, G, { pos: [x0 + L - 0.05, h + 0.012, z - sz * 0.115], r: 0.003 }));
   }
   for (const x of [-0.45, 0.6]) {
     g.add(tubeRectZ(-0.6, 0.6, x, h + 0.046, 0.09, 0.234, 0.008, G));
     for (const sz of [1, -1]) {
-      g.add(S.weld([[x - 0.121, h + 0.003, sz * 0.425], [x - 0.121, h + 0.003, sz * 0.595]], 0.014, M.cordonGris), S.weld([[x + 0.121, h + 0.003, sz * 0.425], [x + 0.121, h + 0.003, sz * 0.595]], 0.014, M.cordonGris));
-      for (const k of [1, -1]) g.add(depot([x + k * 0.124, h + 0.0005, sz * 0.425], [x + k * 0.124, h + 0.0005, sz * 0.595], [k, 0, 0], [0, 1, 0], 0.03), S.weld([[x - 0.112, h + 0.003, sz * 0.602], [x + 0.112, h + 0.003, sz * 0.602]], 0.012, M.cordonGris));
+      g.add(S.weld([[x - 0.121, h + 0.003, sz * 0.425], [x - 0.121, h + 0.003, sz * 0.595]], 0.022, M.cordonGris), S.weld([[x + 0.121, h + 0.003, sz * 0.425], [x + 0.121, h + 0.003, sz * 0.595]], 0.022, M.cordonGris));
+      for (const k of [1, -1]) g.add(depot([x + k * 0.124, h + 0.0005, sz * 0.425], [x + k * 0.124, h + 0.0005, sz * 0.595], [k, 0, 0], [0, 1, 0], 0.03), S.weld([[x - 0.112, h + 0.003, sz * 0.602], [x + 0.112, h + 0.003, sz * 0.602]], 0.02, M.cordonGris));
       // platine d'ancrage percée, contre la traverse et la lisse
       const s = x < 0 ? -1 : 1;
       g.add(at(S.extrude(arrondi([[0, 0], [0.1, 0], [0.1, 0.05, 0.02], [0.05, 0.1, 0.02], [0, 0.1]]), 0.012, G, { holes: [[0.05, 0.05, 0.016]] }), [x + s * 0.118, h - 0.006, sz * 0.418], [sz * -Math.PI / 2, 0, 0], [s, 1, 1]));
@@ -132,7 +134,7 @@ function positionneur(pose, R) {
   for (const sz of [1, -1]) {
     a.add(toleXY(flanc, 0.012, J, { z: sz * 0.112 }));
     a.add(cyl(0.05, 0.03, J, { axis: 'z', pos: [0, 0, sz * 0.13] }), cyl(0.055, 0.04, J, { axis: 'z', pos: [-L, 0, sz * 0.125] }));
-    a.add(S.weld([[-L + 0.17, 0.0965, sz * 0.119], [0.0, 0.083, sz * 0.119]], 0.008, M.cordon), S.weld([[-L + 0.15, -0.0965, sz * 0.119], [-0.24, -0.0965, sz * 0.119]], 0.008, M.cordon));
+    a.add(S.weld([[-L + 0.17, 0.0965, sz * 0.119], [0.0, 0.083, sz * 0.119]], 0.0115, M.cordon), S.weld([[-L + 0.15, -0.0965, sz * 0.119], [-0.24, -0.0965, sz * 0.119]], 0.0115, M.cordon));
     // oreille du vérin de relevage
     a.add(at(toleXY([[-0.075, 0.06], [0.075, 0.06], [0.034, -0.05, 0.03], [-0.034, -0.05, 0.03]], 0.02, J), [-0.768, -0.13, sz * 0.105 + 0.032]), at(toleXY([[-0.075, 0.06], [0.075, 0.06], [0.034, -0.05, 0.03], [-0.034, -0.05, 0.03]], 0.02, J), [-0.768, -0.13, sz * 0.105 - 0.032]));
     a.add(cyl(0.017, 0.1, 'darkSteel', { axis: 'z', pos: [-0.768, -0.13, sz * 0.105], seg: 18 }));
@@ -193,6 +195,11 @@ function positionneur(pose, R) {
 }
 
 // ------------------------------------------------------------------ 1 châssis de glissière
+/** Suint gras d'un tube coulissant à la sortie de son collier : bourrelet noir contre la bague, puis voile sur les premiers centimètres du tube. x : face du collier ; k : côté du tube. */
+const suint = (x, k, y, z, r) => [
+  S.lathe([[r - 0.0005, 0], [r + 0.0062, 0], [r + 0.0045, 0.0022], [r + 0.0016, 0.0046], [r - 0.0005, 0.006]].map(([a, b]) => [a, k * b])[k > 0 ? 'slice' : 'reverse'](), M.graisse, { axis: 'x', seg: 28, pos: [x, y, z] }),
+  S.shell(r + 0.0005, r - 0.001, 0.055, M.crasse, { axis: 'x', seg: 28, pos: [x + k * 0.031, y, z] }),
+];
 function chassis() {
   const g = new THREE.Group();
   const prof = [[-.18, -.236], [-.18, -.318], [-.15, -.326], [-.15, -.414], [-.125, -.42], [-.125, -.457], [.125, -.457], [.125, -.42], [.15, -.414], [.15, -.326], [.18, -.318], [.18, -.236], [.105, -.236], [.105, -.268], [.072, -.268], [.072, -.252], [-.072, -.252], [-.072, -.268], [-.105, -.268], [-.105, -.236]];
@@ -201,7 +208,7 @@ function chassis() {
     // bandes de glissement en acier et fenêtres carrées de l'âme (P07)
     g.add(box(LG - 0.05, 0.022, 0.006, 'steel', { pos: [LG / 2, -0.296, sz * 0.182] }), box(LG - 0.05, 0.026, 0.006, 'steel', { pos: [LG / 2, -0.439, sz * 0.127] }));
     for (let i = 0; i < 7; i++) g.add(box(0.026, 0.02, 0.003, M.trou, { pos: [0.42 + i * 0.355, -0.262, sz * 0.18] }));
-    g.add(S.weld([[0.03, -0.323, sz * 0.166], [LG - 0.03, -0.323, sz * 0.166]], 0.006, M.cordon));
+    g.add(S.weld([[0.03, -0.323, sz * 0.166], [LG - 0.03, -0.323, sz * 0.166]], 0.0095, M.cordon));
   }
   // flasques de bout, colliers des tubes de rallonge et platines latérales (interface du manipulateur : 4 trous et lumière)
   for (const [x, k] of [[0.0, -1], [LG, 1]]) {
@@ -215,6 +222,12 @@ function chassis() {
       for (const y of [-0.28, -0.4]) g.add(box(0.13, 0.03, 0.03, J, { pos: [xp, y, sz * 0.18] }));
     }
     if (k > 0) g.add(S.ring(0.042, 0.026, 0.05, J, { axis: 'x', pos: [x + 0.04, -0.374, 0] }), vis([[x + 0.04, -0.374, 0.042]], 0.01, 'z'));
+    // cordon de la poutre contre le flasque, tout le long de ses flancs ; suint gras où les tubes entrent dans leurs colliers
+    for (const sz of [1, -1]) {
+      const xf = x - k * 0.019, zs = [[0.183, -0.24], [0.183, -0.319], [0.153, -0.327], [0.153, -0.415], [0.128, -0.421], [0.128, -0.456]];
+      g.add(S.weld(zs.map(([z, y]) => [xf, y, sz * z]), 0.011, M.cordon));
+      g.add(...suint(x + k * 0.0745, k, YT, sz * ZT, 0.025));
+    }
   }
   // vérin d'avance dans la poutre : fond vissé au flasque arrière, ses deux orifices, et l'œil de tige à l'avant
   g.add(cyl(0.056, 0.03, 'darkSteel', { axis: 'x', pos: [LG + 0.025, -0.288, 0] }), S.boltCircle(6, 0.046, 0.01, 0, 'zinc', { axis: 'x', pos: [LG + 0.04, -0.288, 0], phase: Math.PI / 6 }));
@@ -317,10 +330,11 @@ function porteTige() {
 function console_(avant) {
   const g = new THREE.Group(), x = -avant;
   g.add(toleZY(rect(-0.33, -0.072, 0.33, 0.072).map(([a, b]) => [a, b + YT, 0.004]), 0.012, J, { x, trous: [[-0.29, YT + 0.03, 0.016], [0.29, YT + 0.03, 0.016], [-0.265, YT - 0.032, 0.016], [0.265, YT - 0.032, 0.016]] }));
-  for (const s of [1, -1]) g.add(box(0.062, 0.012, 0.66, J, { r: 0.002, pos: [x - 0.03, YT + s * 0.068, 0] }), S.weld([[x + 0.004, YT + s * 0.072, -0.32], [x + 0.004, YT + s * 0.072, 0.32]], 0.006, M.cordon));
+  for (const s of [1, -1]) g.add(box(0.062, 0.012, 0.66, J, { r: 0.002, pos: [x - 0.03, YT + s * 0.068, 0] }), S.weld([[x + 0.004, YT + s * 0.072, -0.32], [x + 0.004, YT + s * 0.072, 0.32]], 0.0095, M.cordon));
   for (const sz of [1, -1]) {
-    g.add(S.ring(0.036, 0.0255, 0.07, J, { axis: 'x', pos: [x + 0.041, YT, sz * ZT] }), S.weldRing(0.036, 0.007, M.cordon, { axis: 'x', pos: [x + 0.009, YT, sz * ZT] }), S.bolt(0.012, 0, 'zinc', { axis: 'y', pos: [x + 0.05, YT + 0.035, sz * ZT] }));
+    g.add(S.ring(0.036, 0.0255, 0.07, J, { axis: 'x', pos: [x + 0.041, YT, sz * ZT] }), S.weldRing(0.036, 0.0105, M.cordon, { axis: 'x', pos: [x + 0.009, YT, sz * ZT] }), S.bolt(0.012, 0, 'zinc', { axis: 'y', pos: [x + 0.05, YT + 0.035, sz * ZT] }));
     g.add(S.ring(0.03, 0.013, 0.006, 'zinc', { axis: 'x', pos: [x - 0.009, YT, sz * ZT] }), S.bolt(0.02, 0, 'zinc', { axis: '-x', pos: [x - 0.011, YT, sz * ZT] }));
+    g.add(...suint(x + 0.0765, 1, YT, sz * ZT, 0.025));
   }
   return fondre(g);
 }
@@ -336,7 +350,7 @@ function poulieSuperieure(ang, fin) {
   const px = xt + 0.24, py = -0.225;
   for (const sz of [1, -1]) {
     g.add(at(toleXY([[xt + 0.03, YT + 0.04, 0.005], [xt + 0.03, YT - 0.13, 0.005], [px + 0.02, py - 0.045, 0.035], [px + 0.035, py + 0.03, 0.03]], 0.012, J), [0, 0, sz * 0.05], [0, 0, 0]));
-    g.add(S.weld([[xt + 0.039, YT + 0.03, sz * 0.058], [xt + 0.039, YT - 0.04, sz * 0.058]], 0.008, M.cordon));
+    g.add(S.weld([[xt + 0.039, YT + 0.03, sz * 0.058], [xt + 0.039, YT - 0.04, sz * 0.058]], 0.0115, M.cordon));
   }
   g.add(cyl(0.014, 0.14, 'zinc', { axis: 'z', pos: [px, py, 0] }), S.bolt(0.02, 0, 'zinc', { axis: 'z', pos: [px, py, 0.07] }));
   // bras à deux réas

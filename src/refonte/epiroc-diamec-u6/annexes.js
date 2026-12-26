@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
 import { M, V3, fondre, arrondi, toleXY, toleZY, oblong, rect, vis, tubeRectX, traits, arretUrgence, depot, coulure } from './base.js';
 import { prise, male, presseEtoupe, flexible, filer, gaine } from './boyaux.js';
+import { dalle } from './ecran.js';
 
 const { at, group, box, cyl } = S;
 const J = M.jaune, G = M.gris, P = M.grisPale;
@@ -210,11 +211,11 @@ export function P05(api) {
   g.add(S.nut(0.03, 0.014, 'plastic', { pos: [0.12, YP - 0.006, -0.12] }), cyl(0.012, 0.022, 'plastic', { pos: [0.12, YP - 0.02, -0.12], seg: 16 }));
   api.part('G', fondre(g), [0, 0.12, -0.35]);
 
-  // A écran tactile : cadre noir et dalle bleue unie, éteinte de tout affichage (P05)
+  // A écran tactile : cadre noir, dalle allumée (affichage suggéré : ecran.js)
   const a = new THREE.Group();
-  a.add(at(S.extrude(arrondi(rect(-0.165, 0.05, 0.165, 0.32), 0.02), 0.012, 'black'), [0, 0, -0.005]), at(S.extrude(arrondi(rect(-0.15, 0.063, 0.15, 0.307), 0.014), 0.006, 'plastic'), [0, 0, 0.002]), box(0.248, 0.19, 0.002, M.ecran, { pos: [0, 0.187, 0.0055] }));
+  a.add(at(S.extrude(arrondi(rect(-0.165, 0.05, 0.165, 0.32), 0.02), 0.012, 'black'), [0, 0, -0.005]), at(S.extrude(arrondi(rect(-0.15, 0.063, 0.15, 0.307), 0.014), 0.006, 'plastic'), [0, 0, 0.002]), box(0.256, 0.198, 0.002, M.trou, { pos: [0, 0.187, 0.0052] }));
   a.add(cyl(0.004, 0.002, 'lampAmber', { axis: 'z', pos: [0.14, 0.075, 0.006], seg: 12 }));
-  api.part('A', fondre(poseE(a)), [0, 0.35, 0.15]);
+  api.part('A', group(fondre(poseE(a)), poseE(dalle(0.248, 0.19, [0, 0.187, 0.0066]))), [0, 0.35, 0.15]);
 
   // B bouton de réglage, C manette, D arrêt d'urgence
   const surPlan = (o, u, v) => { const q = group(o); q.position.set(...px(u, v, 0.005)); q.rotation.x = pente; return q; };
