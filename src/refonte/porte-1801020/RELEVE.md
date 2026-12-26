@@ -34,5 +34,6 @@ contrôle maintenant ce modèle.
 Ronde 3 (peinture.js) : une seule peinture noire tendue, sans peau d'orange ; poussière grise du roc en film mince sur les dessus, plus
 épaisse au pied du montant et des goussets (elle teintait les pieds en brun, on y lisait du bois) ; métal gris aux arêtes et aux coins
 par plages inégales ; cordons plus clairs, le film y est mince. Grillage : fils plus brillants, métal refoulé aux 756 croisements, poussière
-sur les fils couchés. Penture et barrure ramenées au ton du reste. Supposés : place de l'usure et de la poussière, aspect des croisements
+sur les fils couchés. Penture et barrure ramenées au ton du reste. Vernis usé par les bottes sur le dessus des pieds : ils
+ne renvoient plus tout le plafond clair et restent noirs. Supposés : place de l'usure et de la poussière, aspect des croisements
 (les plans ne montrent que les fils en double trait). Le fil reste à 3/16 po, mesuré à la coupe A-A.

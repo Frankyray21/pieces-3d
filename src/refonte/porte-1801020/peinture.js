@@ -26,7 +26,9 @@ export const peinture = (m, { usure = 1, sol = 1 } = {}) => ajouter(m, '-porte-p
     float k = exp( - dz / 0.085 ) * exp( - dx / 0.09 );
     float p = uPo.y * haut * ( 0.02 + 0.42 * k * k * ( 0.2 + 1.1 * g2 ) + 0.07 * smoothstep( 0.45, 0.75, g1 ) ) * ( 0.62 + 0.76 * g3 ) * smoothstep( 0.0, 0.005, vif + 0.002 * g2 );
     p = clamp( p, 0.0, 0.62 );
-    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.225, 0.222, 0.21 ), p ); roughnessFactor = mix( roughnessFactor, 0.9, p ); metalnessFactor *= 1.0 - p; patCC *= 1.0 - min( 1.0, 1.3 * p );
+    // Vernis usé par les bottes sur le dessus : sans lui, le plat ne renvoie plus tout le plafond clair et reste noir.
+    float terni = haut * ( 0.72 + 0.28 * g1 ); patCC *= 1.0 - terni; roughnessFactor = mix( roughnessFactor, 0.55, terni );
+    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.196, 0.203, 0.212 ), p ); roughnessFactor = mix( roughnessFactor, 0.9, p ); metalnessFactor *= 1.0 - p; patCC *= 1.0 - min( 1.0, 1.3 * p );
   }
 }`, { uPo: { value: [usure, sol] } });
 
