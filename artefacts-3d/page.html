@@ -1,18 +1,26 @@
 <div id="scene" role="img"></div>
 <header>
-  <div><h1></h1><p id="type"></p><p>Modèle 3D fait par Opus 5.6</p></div>
+  <div><h1></h1><p id="type"></p><p>Modèle 3D fait par Opus 5.6</p>
+    <details id="note"><summary></summary><div id="detail"></div></details></div>
   <details id="autres"><summary>Autres foreuses</summary><nav></nav></details>
 </header>
 <p id="attente" role="status">Assemblage de la foreuse en 3D…</p>
 <section id="fiche" aria-live="polite" hidden>
   <small id="chemin"></small><strong id="piece"></strong>
-  <div><button id="isoler" aria-pressed="false">Isoler</button><button id="ouvrir">Voir ses pièces</button><button id="fermer">Fermer</button></div>
+  <p id="texte" hidden></p><ul id="liste" hidden></ul>
+  <div><button id="feuille" hidden></button><button id="isoler" aria-pressed="false">Isoler</button><button id="ouvrir">Voir ses pièces</button><button id="fermer">Fermer</button></div>
 </section>
 <footer>
+  <div class="rang" id="modes">
+    <span class="bloc" role="group" aria-label="Mode"><button data-mode="machine">Machine</button><button data-mode="systemes">Systèmes</button><button data-mode="mecanismes">Mécanismes</button></span>
+    <button id="animer" aria-pressed="false">Animer</button>
+    <label id="allure">Vitesse <input id="vitesse" type="range" min="0.2" max="2.5" step="0.05" value="1"></label>
+  </div>
   <div id="reglage" hidden>
     <label for="curseur"></label><input id="curseur" type="range" min="0" max="1" step="0.01">
     <button id="axe">Autre sens</button>
   </div>
+  <div class="rang" id="ensembles" aria-label="Grands ensembles"></div>
   <div class="rang" id="outils">
     <span class="rang" id="vues" style="padding:0"></span>
     <button id="eclater" aria-pressed="false">Éclater</button>
@@ -23,5 +31,4 @@
     <button data-angle="dessus">Dessus</button>
     <button id="recadrer">Tout remettre</button>
   </div>
-  <div class="rang" id="ensembles" aria-label="Grands ensembles"></div>
 </footer>
