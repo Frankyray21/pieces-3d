@@ -108,6 +108,8 @@ const GESTES_COUPE = (tactile) => [
   ['Déplacer', tactile ? 'Glisser avec deux doigts' : 'Glisser avec le clic droit'],
   ['Approcher', `${tactile ? 'Toucher' : 'Cliquer'} le nom d'une pièce ; encore une fois : revenir`],
   ['Ouvrir', `${tactile ? 'Deux touchers' : 'Double-clic'} sur une pièce de la head (tête)`],
+  ['Continuer', 'Rien à faire : la vue gardée quelques secondes, le film repart seul'],
+  ['Garder', `${tactile ? 'Toucher' : 'Cliquer'} un arrêt (Bit, Pièces) : il reste ; encore une fois : la ronde reprend`],
   ['Revenir', 'Bouton « Vue de départ »'],
   ['Retrouver', `${tactile ? 'Toucher' : 'Cliquer'} ou glisser la barre orange : aller à ce moment`],
 ];
@@ -116,11 +118,12 @@ const RACCOURCIS_COUPE = [
   ['← →', 'Étape d\'avant ou d\'après (télécommande aussi)'],
   ['P', 'Pas à pas : arrêt à la fin de chaque étape'],
   ['R', 'Revoir le coup de l\'étape, au ralenti'],
-  ['1 à 5', 'Face, Dos, Dessus, Dessous, Bout'],
+  ['1 à 5', 'Face, Dos, Dessus, Dessous, Bout (hors de la tête)'],
   ['0', 'Vue de départ (l\'étape ne change pas)'],
   ['W A S D', 'Avancer, reculer, aller de côté'],
   ['+ −', 'Zoom'],
   ['F', 'Plein écran'],
+  ['M', 'Son des coups'],
   ['I', 'Image de la vue montrée (capture d\'écran)'],
   ['Échap', 'Réduire la coupe'],
   ['C', 'Fermer la coupe'],
@@ -1336,9 +1339,9 @@ function monter(app, id, options, relancer) {
     bCoupe.addEventListener('click', () => majCoupe(!coupe.ouvert, !demo));
     coupe.panneau.addEventListener('fermee', () => majCoupe(false));
     for (const t of ['lecture', 'sequence', 'descente']) coupe.panneau.addEventListener(t, () => majLecture());
-    // ordinateur, coupe agrandie hors de la séquence : pause et vitesse de la foreuse passent au bout de la barre brune
+    // ordinateur (et téléphone couché : la pause seule), coupe agrandie hors de la séquence : pause et vitesse passent au bout de la barre brune
     // (.avec-cmd, ecran.css). Le dessin a ainsi la même place à toutes les vues, et l'en-tête ne bouge pas.
-    const elCmd = $('#cycle .sm-commandes'), barreCoupe = coupe.panneau.querySelector('.sm-seq'), ordi = matchMedia('(min-width: 930px) and (min-height: 501px)');
+    const elCmd = $('#cycle .sm-commandes'), barreCoupe = coupe.panneau.querySelector('.sm-seq'), ordi = matchMedia('(min-width: 930px) and (min-height: 501px), (min-width: 700px) and (max-height: 500px)');
     const placerCommandes = () => {
       const on = coupe.ouvert && coupe.grande && !coupe.enSequence && ordi.matches;
       if (on === coupe.panneau.classList.contains('avec-cmd')) return;

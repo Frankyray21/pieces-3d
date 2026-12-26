@@ -514,6 +514,20 @@
 .sm-coupe.avec-cmd .sm-seq > .sm-commandes .sm-vitesse-nom { font-size: calc(13px * var(--t, 1)); }
 .sm-coupe.avec-cmd .sm-seq > .sm-commandes .sm-vitesse-nom small { font-size: calc(12px * var(--t, 1)); }
 @container coupe (max-width: 1100px) { .sm-coupe.avec-cmd .sm-seq > .sm-commandes .sm-vitesse-nom { display: none; } } /* (la place va à la phrase) */
+/* téléphone couché, hors de la séquence : la pause seule au bout de la barre ; rien de la foreuse ne dépasse sous le panneau */
+@media (max-height: 500px) and (min-width: 700px) {
+  .sm-coupe.avec-cmd .sm-seq > .sm-commandes { display: flex; align-self: center; padding-left: 8px; }
+  .sm-coupe.avec-cmd .sm-seq > .sm-commandes > :not(.sm-lecture), .sm-coupe.avec-cmd .sm-lecture > :not(#lecture) { display: none; }
+  .sm-coupe.avec-cmd .sm-lecture { display: flex; justify-content: flex-end; }
+  .sm-coupe.avec-cmd #lecture { flex: none; width: 116px; min-width: 0; min-height: var(--pouce); justify-content: center; }
+  .sm-coupe.grande.avec-cmd .sm-seq #lecture span { display: inline-flex; }
+  .sm-sim:has(.sm-coupe.grande:not([hidden])) .sm-cycle { visibility: hidden; }
+}
+/* téléphone debout, hors de la séquence : la pause et le tiroir des vues sur la même rangée */
+@media (max-width: 720px) and (min-height: 501px) {
+  .sm-sim:has(.sm-coupe.grande:not([hidden])) .sm-commandes { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  .sm-sim:has(.sm-coupe.grande:not([hidden])) .sm-lecture { grid-template-columns: auto; }
+}
 /* téléphone debout : la coupe agrandie prend aussi la place du bandeau des mesures ; couché : en-tête sur une seule rangée */
 @media (max-width: 720px) and (min-height: 501px) {
   .sm-sim:has(.sm-coupe.grande:not([hidden])) .sm-mesures { display: none; }
@@ -688,7 +702,7 @@
 .sm-cadran { margin: 0; display: grid; justify-items: center; gap: 2px; }
 .sm-cadran svg { width: 84px; height: 84px; display: block; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)); }
 .sm-cadran .sm-aig { transform-origin: 50px 50px; transition: transform .25s linear; }
-.sm-cadran figcaption { font-size: 12.5px; line-height: 1.2; color: #c3ccd5; text-align: center; white-space: nowrap; }
+.sm-cadran figcaption { font-size: 13.5px; line-height: 1.2; color: #c3ccd5; text-align: center; white-space: nowrap; }
 .sm-cadran figcaption b { display: block; color: #fff; font-weight: 600; font-variant-numeric: tabular-nums; }
 .sm-cadran.haute figcaption b { color: #ff9a4d; }
 .sm-coupe-cadrans small { grid-column: 1 / -1; margin-top: 1px; font-size: 10px; color: #9aa6b2; }
@@ -699,7 +713,7 @@
 .sm-cadran.focus > svg:first-child { grid-area: cadran; width: 108px; height: 108px; border-radius: 50%; animation: sm-cadran-lisere 1.1s ease-in-out infinite alternate; }
 .sm-cadran.focus .sm-trace { display: block; grid-area: trace; width: 96px; height: 56px; }
 .sm-cadran.focus figcaption { grid-area: legende; }
-.sm-cadran.focus figcaption b { white-space: normal; text-wrap: balance; max-width: 118px; font-size: 12px; }
+.sm-cadran.focus figcaption b { white-space: normal; text-wrap: balance; max-width: 128px; font-size: 13.5px; }
 @keyframes sm-cadran-lisere {
   from { box-shadow: 0 0 0 2px #ff8a2a, 0 0 8px 1px rgba(255, 138, 42, .35); }
   to { box-shadow: 0 0 0 3.5px #ff8a2a, 0 0 16px 4px rgba(255, 138, 42, .6); }

@@ -11,16 +11,17 @@ import './eau-etapes.css';
 const borne = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // La goutte continue au début du chapitre 5, au bas du carottier : [part du chapitre, place le long du chemin de l'eau (coupe-jets.js,
-// unités ; 0 : dans la bit)]. Entre les tubes, l'écart (elle y ralentit), la bit, puis elle remonte, brune (valeurs réglées à l'œil).
-const AU_FOND = [[0.004, -1.35], [0.1, -0.36], [0.155, -0.2], [0.195, -0.03], [0.225, 0.07], [0.275, 0.5], [0.3, 1]];
+// unités ; 0 : dans la bit)]. Entre les tubes, l'écart (elle y ralentit), la bit, puis elle remonte, brune, et tout est lu avant que la
+// caméra parte vers l'écart (valeurs réglées à l'œil).
+const AU_FOND = [[0.004, -1.35], [0.06, -0.36], [0.1, -0.2], [0.125, -0.03], [0.14, 0.07], [0.185, 0.5], [0.215, 1], [0.245, 1.01]];
 // … et la suite des numéros du chapitre 4, qui restent où la goutte est passée : 6, dans la bit ; 7, l'eau brune qui remonte. [part du chapitre, place]
-const SUITE = [[0.2, 0], [0.262, 0.4]];
+const SUITE = [[0.128, 0], [0.16, 0.3]];
 
 export function creerGoutte(vue) {
   const calque = document.createElement('div');
   calque.className = 'sm-goutte';
   calque.setAttribute('aria-hidden', 'true');
-  calque.innerHTML = `<u></u><i></i><p><span></span><b></b><small></small></p>${[1, 2, 3, 4, 5, 6, 7].map((n) => `<em>${n}</em>`).join('')}`;
+  calque.innerHTML = `<u></u><i></i><p><span></span><b></b><small></small></p>${[1, 2, 3, 4, 5, 6, 7].map((n) => `<em>${n}${n === 7 ? '<q>back up <small>(remonte)</small></q>' : ''}</em>`).join('')}`;
   vue.appendChild(calque);
   const [trait, point, boite, ...tous] = calque.children, [num, en, fr] = boite.children, numeros = tous.slice(0, 5), suite = tous.slice(5);
   const _v = new THREE.Vector3();
@@ -79,24 +80,28 @@ export function creerGoutte(vue) {
       if (!o.on || !o.bords) { this.cacher(); return null; }
       const E = eau.arrets, f = eau.front(), avant = n;
       n = Math.max(0, f.arret);
+      passer(f.fin > 0.5 ? 'bilan' : ''); // (avant de mesurer l'étiquette : cachée, elle faisait 0 × 0)
       if (n !== avant || l !== lVu) {
         lVu = l;
         num.textContent = n + 1; en.textContent = E[n].en; fr.textContent = E[n].nom;
         w = boite.offsetWidth; haut = boite.offsetHeight;
       }
       const g = ecran(eau, o.camera, f.x, f.r, l, h), a = ecran(eau, o.camera, E[n].x, E[n].r, l, h);
-      passer(f.fin > 0.5 ? 'bilan' : '');
       if (mode) numeros.forEach((el, i) => { const q = ecran(eau, o.camera, E[i].x, E[i].r, l, h); if (q) el.style.transform = `translate(${borne(q.x, 16, l - 16).toFixed(1)}px, ${q.y.toFixed(1)}px)`; });
       const dans = (q) => q && q.x > -40 && q.x < l + 40; // (l'arrêt, ou la goutte partie plus loin : l'étiquette reste au bord)
       if (!a || !(dans(a) || dans(g))) { montrer(false); return null; }
       // boîte : sous le dessin, toujours au même endroit (on sait où lire, et la goutte passe au-dessus), sans toucher les cartes posées en bas
       const bas = (b) => Math.min(h - haut - 8, Math.max(o.bords.bas(b), o.bords.bas(b + w)) + 15); // (de très près : l'étiquette reste dans la vue)
       let bx = borne(0.27 * l, 8, l - w - 8), by = bas(bx);
-      const dessous = (bx, by) => o.zones.find((z) => z.y0 > h * 0.5 && bx < z.x1 + 6 && bx + w > z.x0 - 6 && by < z.y1 + 6 && by + haut > z.y0 - 6);
+      const dessous = (bx, by) => o.zones.find((z) => z.dur && z.y0 > h * 0.5 && bx < z.x1 + 6 && bx + w > z.x0 - 6 && by < z.y1 + 6 && by + haut > z.y0 - 6);
       let z = dessous(bx, by);
       if (z) {
         const dessus = z.y0 - 6 - haut, cote = z.x0 > l / 2 ? z.x0 - w - 8 : z.x1 + 8; // (petite fenêtre : juste au-dessus de la légende si le dessin le permet, sinon à côté)
-        if (dessus > bas(bx) - 24) by = dessus;
+        if (dessus > bas(bx) - 24) { // (et à côté de la règle, si elle est là : elle couvrait le numéro)
+          by = dessus - 1;
+          const r = dessous(bx, by);
+          if (r) { const c = r.x1 + 8; if (c + w <= l - 8 && !dessous(c, by)) bx = c; else by = r.y0 - 7 - haut; }
+        }
         else if (cote >= 8 && cote + w <= l - 8 && !dessous(cote, bas(cote))) { bx = cote; by = bas(bx); }
         else { if (l < h) bx = 8; while ((z = dessous(bx, by))) by = z.y0 - 6 - haut; } // (téléphone debout : à gauche, au-dessus de la règle et de la légende ; l'étiquette reste entière)
       }

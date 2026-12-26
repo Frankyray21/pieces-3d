@@ -40,7 +40,7 @@ const IDEES = {
   ensembles: [
     ['Au bout, la bit (couronne) coupe le roc', 'Derrière elle, 3 m de core barrel (carottier).'],
     [T_LONG / T_ENSEMBLES, 'Trois ensembles : outer tube, inner tube, overshot', 'Ils s\'emboîtent.'],
-    [T_RANGS / T_ENSEMBLES, 'L\'inner tube sort, l\'outer tube reste', 'Pas besoin de sortir les rods (tiges).'],
+    [(T_RANGS - 0.4) / T_ENSEMBLES, 'L\'inner tube sort, l\'outer tube reste', 'Pas besoin de sortir les rods (tiges).'],
     [(T_RANGS + T_SORTIE) / T_ENSEMBLES, 'L\'inner tube (tube intérieur) reçoit 3 m de core', 'Le core entre par la bit et reste entier.'],
   ],
   forage: [
@@ -76,11 +76,11 @@ const IDEES = {
   ],
   casse: [
     ['Le core lifter (arrache-carotte) serre, on tire', 'Dans son cône, plus on tire, plus il serre.'],
-    [0.05, 'Le tube s\'appuie dans la bit (couronne)', 'La bit tire, pas la tête.'], // (on le voit ici : l'étape 9 montre la tête, 3 m plus haut)
+    [0.036, 'Le tube s\'appuie dans la bit (couronne)', 'La bit tire, pas la tête.'], // (on le voit ici : l'étape 9 montre la tête, 3 m plus haut)
     [COUPS.casse, 'Le core (carotte) casse au fond', 'Le core lifter le garde dans le tube.'],
   ],
   descend: [
-    ['L\'overshot va chercher le tube plein', 'Seul l\'inner tube (tube intérieur) remonte ; les rods (tiges) restent.'],
+    ['L\'overshot va chercher le tube plein', 'Il descend par son poids ; à plat ou en montant, la pompe le pousse.'],
     [COUPS.voit, 'L\'overshot arrive sur la spearhead (lance)', 'Le haut du tube.'],
   ],
   accroche: [
@@ -109,7 +109,7 @@ const IDEES = {
     [COUPS.toc, 'La landing ring (bague) l\'arrête net', 'Le landing shoulder (épaulement) bute.'],
   ],
   pression: [
-    ['La pression monte : le tube est posé', 'La ball (bille) ne passe pas encore.'],
+    ['La pression monte : le tube est posé', 'L\'eau pousse la ball (bille) dans sa bague.'],
     [POSE.cede, 'La ball (bille) passe d\'un coup : l\'eau repasse', 'La pression retombe : le foreur le voit au cadran.'],
   ],
   verrouille: [
@@ -121,6 +121,10 @@ const IDEES = {
     [COUPS.tourne + 2.6 / 18, 'La bit (couronne) descend en tournant', 'Puis elle touche le roc.'],
     [COUPS.avance - 2.2 / 18, 'Enfin, on avance', 'Le core (carotte) entre dans le tube vide.'],
   ],
+  // vue « Tête » hors séquence, pendant qu'on fore : ses leçons (coupe-pieces.js, coupe.js)
+  'lecon-eau': ['L\'eau traverse la tête, puis descend entre les tubes', 'C\'est son seul chemin vers la bit (couronne).'],
+  'lecon-ecart': ['Le spindle (broche) règle le gap (écart)', 'Réglage fait à la surface ; le lock nut (contre-écrou) le garde.'],
+  'lecon-verrous': ['Le tube veut remonter : les latches bloquent', 'Le core (carotte), en entrant, le pousse vers le haut.'],
   // vue « Couronne » : une phrase par cadrage ; bit-vide : le tube intérieur est remonté avec son arrache-carotte
   'bit-entiere': ['La bit (couronne) coupe, l\'eau sort la poudre de roc', 'L\'eau passe par les waterways (passages d\'eau) et refroidit la bit.'],
   'bit-ouverte': ['Le core lifter (arrache-carotte) laisse entrer le core', 'Bague fendue dans un cône : quand on lève, elle descend et serre le core (carotte).'],
@@ -781,7 +785,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       auxVerrous('clac', k, COUPS.clac, 0.0026);
     }
   }
-  const BILLE = { gros: 84, force: 0.7, libre: 0 }, CASSE = { gros: 84, force: 1 }, PART = { force: 0.6 }, DEHORS = { force: 0.6, gros: 60 }, MAILLON = { petit: true, fixe: true }; // réglages des éclats (la même force partout : la bille a plu à François)
+  const BILLE = { gros: 84, force: 0.7, libre: 0 }, CASSE = { gros: 84, force: 1 }, APPUI = { gros: 60, force: 0.45, son: 'toc' }, PART = { force: 0.6 }, DEHORS = { force: 0.6, gros: 60 }, MAILLON = { petit: true, fixe: true }; // réglages des éclats (la même force partout : la bille a plu à François)
   let precRegl = null, sensRegl = 0, precEcrou = null, sensEcrou = 0;
   /** Coupe du trou : o : état du cycle et places des ensembles ; dl : demi-largeur vue (m). */
   function scenesTrou(o, dl) {
@@ -822,6 +826,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
         pointille(L.x0 - L.dx, L.r0 * L.s, L.x0, L.r0 * L.s, entre(k, 0.0055, 0.0075) * (1 - entre(k, 0.05, 0.056)));
         deux(xm, R.extD, xm, rm + 0.004, EFFORT, { a: serre, devant: R.trou, gros: 1.05 + 0.5 * w });
       }
+      frappe('appui', k, COUPS.fond, 0.0022, o.xTI + o.xEcart, R.intD * 0.95, APPUI); // le boîtier touche l'épaulement de la bit : c'est elle qui tire
       frappe('casse', k, COUPS.casse, 0.0022, o.xCassure, 0, CASSE); // la carotte casse au fond
     }
     const loin = 0.34 * dl;
@@ -884,7 +889,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     coup.e = -1; coup.son = null; coup.chap = o.chap; coup.v = o.moment;
     tourneTete = false;
     if (o.vueT) envelopper();
-    const idee = o.chap ? ideeA(IDEES[o.chap], o.chap === 'ecart' && o.vueT ? ECART_U[0] : o.moment, o.venue) : null; // (écart, en direct : la vue « Tête » montre le réglage)
+    const idee = !o.chap ? null : (o.vueT && !o.enSeq && IDEES[`lecon-${o.chap}`]) || ideeA(IDEES[o.chap], o.moment, o.venue); // (lecon- : hors séquence, une leçon de 7 s ne dit qu'une chose)
     if (actif) {
       communs.uEcran.value.copy(o.ecran);
       repereVu = o.vueT ? TT.groupe : tout; tour = o.tour;
@@ -929,7 +934,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     vus.eau = !o.eclatee && (o.vueT ? !o.r.sec && o.debit : o.vu) > 0.05; vus.dort = o.vueT ? !!o.r.dort : !!o.dort && !o.eclatee; vus.boue = !!o.boue && !o.eclatee && !(o.deFace > 0.5); // (Pièces : pas une goutte ; de face : l'eau de retour est derrière la couronne)
     if (motFixe.vu) vus.fixe = false; // (déjà écrit à côté du signe)
     // l'eau que la bille ou les soupapes arrêtent change de bleu : la même ligne change de mot (étapes 8 et 16 à 18)
-    const bloquee = o.k != null ? o.k >= 0.68 && o.k < POSE.cede : !!o.vueT && o.passe >= COUPS.ferme;
+    const bloquee = o.k != null ? (o.k >= 0.68 && o.k < POSE.cede) || (!!o.vueT && o.k < 0.02) : !!o.vueT && o.passe >= COUPS.ferme;
     if (bloquee !== vu.bloquee) { vu.bloquee = bloquee; glisser(() => { lignes.eau.innerHTML = mots(bloquee ? 'blocked water (eau bloquée)' : LEGENDE.find(([c]) => c === 'eau')[1]); lignes.eau.classList.toggle('bloquee', bloquee); }, o.dt > 0); }
     suivreLegende(`${o.chap}|${o.enSeq}|${!!o.vueT}`, o.dtReel, !(o.dt > 0)); // (vueT : à l'étape 5, de la vue du fond à la tête à la surface, à sec)
     const rang = (c) => (actif ? dite.indexOf(c) : -1);

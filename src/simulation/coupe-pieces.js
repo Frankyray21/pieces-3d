@@ -26,7 +26,7 @@ export const ROLES = {
 };
 
 /** Noms gardés d'abord à chaque arrêt, quand il n'y a pas la place de tous (1 : overshot, 2 : tête, 3 : bit). */
-export const PRIO_ARRETS = [null, ['overshot', 'tete', 'raccords', 'exterieur'], ['tete', 'raccords', 'overshot', 'interieur', 'exterieur', 'carotte'], ['couronne', 'arrache', 'alesoir', 'boitier', 'carotte', 'interieur', 'exterieur']];
+export const PRIO_ARRETS = [null, ['overshot', 'tete', 'exterieur'], ['tete', 'raccords', 'overshot', 'interieur', 'exterieur', 'carotte'], ['couronne', 'arrache', 'alesoir', 'boitier', 'carotte', 'interieur', 'exterieur']];
 
 const doux = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * k * (k * (k * 6 - 15) + 10));
 // fin de chaque arrêt et durée du trajet vers le suivant (s ; valeurs non validées, à l'œil : 4 s se lisent)
@@ -124,10 +124,10 @@ export const IDEES_VUES = {
   'pieces-3': ['La bit (couronne) coupe, le core lifter retient', 'Le core (carotte) entre par le centre ; il ne peut plus ressortir.'],
   'bit-arret': ['La bit (couronne) : des diamants dans du métal', 'Les waterways (passages d\'eau) laissent sortir l\'eau et la poudre de roc.'],
   'tete-arret': ['Le head assembly (tête) reste verrouillé au fond', 'Posé sur la landing ring (bague d\'appui), latches (verrous) sortis.'],
-  'tete-eau': ['L\'eau traverse la tête, rien ne tourne', 'Elle ressort plus bas, puis descend entre les deux tubes.'],
+  'tete-eau': ['L\'eau traverse la tête', 'Elle ressort plus bas, puis descend entre les deux tubes.'],
   'direct-arret': ['Au fond du trou, rotation arrêtée', 'Le core (carotte) reste dans l\'inner tube (tube intérieur).'],
   'direct-pret': ['Au fond du trou, rotation arrêtée', 'L\'inner tube (tube intérieur) est vide, prêt à recevoir le core (carotte).'],
-  'direct-eau': ['L\'eau circule, rien ne tourne', 'Elle descend entre les deux tubes et refroidit la bit (couronne).'],
+  'direct-eau': ['L\'eau circule d\'abord', 'Elle descend entre les deux tubes et refroidit la bit (couronne).'],
   'direct-parti': ['Vide : l\'inner tube est remonté avec le core', 'L\'outer tube et la landing ring (bague d\'appui) restent : l\'autre tube s\'y posera.'],
   'direct-descente': [
     ['Du collar (collet) au fond, le long des rods (tiges)', 'Chaque tige fait 3 m ; toutes sont vissées l\'une à l\'autre.'],

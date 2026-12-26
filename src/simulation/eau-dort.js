@@ -17,6 +17,8 @@ import { COULEURS_EAU } from './eau-forage.js';
 
 // eau immobile : plus sombre et plus grise que l'eau qui coule (0x1d6fd6) ; claire contre les parois, foncée où elle est épaisse
 const DORT_CLAIR = new THREE.Color(0x44708f), DORT_PROFOND = new THREE.Color(0x1c3f5c);
+/** L'eau vive dans les tiges, claire et profonde : celle qui passe, et celle qui pousse sur la bille sans passer (le bleu roi de la vue « Tête » et de « blocked water », dans la légende). */
+export const BLEUS_VIFS = { passe: [COULEURS_EAU.bleuClair, COULEURS_EAU.bleuProfond], bute: [new THREE.Color(0x3a63f0), new THREE.Color(0x1f3fd0)] };
 const OPACITE = 0.62, OPACITE_VIVE = 0.84;
 const VIDE = new THREE.Vector4(0, -1, 0, 0);
 
