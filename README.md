@@ -1423,6 +1423,9 @@ src/viewer/                                 moteur 3D (Three.js)
   shapes.js      formes paramétriques (vérins, vannes, filtres, pignons…)
 src/models/<id>/                            un « builder » 3D par feuille du manuel
 src/data/equipment.js                       chargement + contrôle qualité
+src/data/modeles.js                         modèle 3D d'une machine : son code est un morceau à part, demandé à son ouverture
+src/data/morceaux.js                        ce qui arrive quand un morceau de code ne vient pas (réseau coupé, site mis à jour)
+src/data/vues-3d.js                         vues qui ont un modèle 3D, connues sans le charger (liste écrite dans la page à chaque construction)
 src/data/vitrine.js, src/data/registre.js    secteurs de l'accueil ; unités réelles du registre
 src/main.js, src/ui/                        interface
 tools/extract_parts.py                      extraction des listes depuis le PDF

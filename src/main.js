@@ -80,7 +80,8 @@ async function loadDrafts(eq, id) {
     eq.assemblies.get(k).parts.forEach((r) => r.link && walk(r.link));
   };
   walk(id);
-  const models = modele(eq.id).builders;
+  const models = (await chargerModele(eq.id).catch(() => null))?.builders;
+  if (!models) return;
   await Promise.all([...ids].map(async (k) => {
     const load = DRAFTS[`./models/${eq.id}/parts/${k}.js`];
     if (load) models[k] = (await load()).default;
@@ -256,6 +257,8 @@ function showCatalogue(on) {
 /** Accueil : la liste des équipements. Il ne dépend des données d'aucune machine. */
 function showHome() {
   host.hidePage();
+  // Machine quittée avant l'arrivée de son code : elle ne se construit pas derrière l'accueil.
+  if (!$('#loading').hidden) { viewToken++; S.view = null; $('#loading').hidden = true; }
   showCatalogue(true);
   document.title = 'Catalogue équipement 3D';
   renderCatalogue();
@@ -303,12 +306,13 @@ async function route() {
   if (m && !known) { unknownAddress(raw); return; }
   // Adresse sans machine (« #F05 », liens d'avant ; « #registre ») : celle du premier équipement de la liste.
   const id = known ? m[1] : S.index[0].id;
+  // Code du modèle, en même temps que les données. S'il ne vient pas, la vue 3D le dira ; chaque adresse demandée réessaie.
+  chargerModele(id, { encore: true }).catch(() => {});
   let charge = S.eq;
   if (charge?.id !== id) {
     const nom = S.index.find((e) => e.id === id)?.name || id;
     // Réseau lent : l'appareil dit ce qu'il fait, au lieu de rester immobile après le toucher.
     const lent = setTimeout(() => { if (tour === routeToken) showNotice(`Chargement : ${nom}…`, [], { attente: true }); }, 500);
-    chargerModele(id).catch(() => {}); // code du modèle, en même temps que les données ; s'il manque, la vue le dira
     try {
       // Données complémentaires déclarées par l'index (bulles, données, entretien, procédures), avec la liste.
       [charge] = await Promise.all([loadEquipment(id), loadExtras(id, S.index.find((e) => e.id === id)?.extras || [])]);
@@ -635,7 +639,7 @@ function homeInsets() {
   return withFeatureInsets({ top: Math.max(0, tools.bottom - st.top) + 6, bottom: 34, side: S.view?.portrait ? 40 : 0 });
 }
 
-async function openAssembly(id, { select: selPath = null } = {}) {
+async function openAssembly(id, { select: selPath = null, bouton = false } = {}) {
   const eq = S.eq;
   const asm = eq.assemblies.get(id);
   const prev = S.view;
@@ -673,7 +677,7 @@ async function openAssembly(id, { select: selPath = null } = {}) {
       v = ensureViewer();
       await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
       if (tour === viewToken && !builders[id]) {
-        ({ builders, overview, usure } = await chargerModele(eq.id));
+        ({ builders, overview, usure } = await chargerModele(eq.id, { bouton }));
         if (tour !== viewToken) return false;
         refonte = refonteDe(eq.id);
         S.view.portrait = debout();
@@ -698,7 +702,7 @@ async function openAssembly(id, { select: selPath = null } = {}) {
       showNotice(`${navigator.onLine === false
         ? 'Vue 3D non gardée sur cet appareil. À ouvrir une fois avec du réseau, avant de descendre.'
         : 'Vue 3D non chargée. Vérifiez le réseau, puis réessayez.'} La liste des pièces reste consultable.`,
-      [{ texte: 'Réessayer', fait: () => openAssembly(id), principal: true }], { reseau: true });
+      [{ texte: 'Réessayer', fait: () => openAssembly(id, { bouton: true }), principal: true }], { reseau: true });
     }
     $('#loading').hidden = true;
     renderTitleblock(asm); // avant le cadrage, qui évite le cartouche

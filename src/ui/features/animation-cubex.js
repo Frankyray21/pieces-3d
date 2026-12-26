@@ -4,6 +4,7 @@
 // barre de lecture (Lecture / Pause, Recommencer, curseur, vitesse), étapes à droite (dessous sur un
 // téléphone debout), vues prédéfinies. Une carte sur la page de la Cubex et des boutons du dock y mènent.
 import './animation-cubex.css';
+import { chargerMorceau } from '../../data/morceaux.js';
 
 const ID = 'animation-cubex';
 const EQ = 'cubex-mri-5200';
@@ -87,7 +88,7 @@ export default {
         icon: 'engrenage',
         onClose: () => { fini = true; cancelAnimationFrame(raf); anim?.detruire(); anim = null; },
       });
-      A.charger().then((m) => {
+      const charger = (bouton) => chargerMorceau(`${ID}/${A.route}`, A.charger, { encore: true, bouton }).then((m) => {
         if (fini) return;
         anim = m.monter(el.querySelector('.anc-vue'));
         el.querySelector('.anc-charge').remove(); // après : si la 3D manque sur l'appareil, le message d'échec s'écrit là
@@ -160,8 +161,11 @@ export default {
       }).catch((err) => {
         console.error(err);
         const c = el.querySelector('.anc-charge');
-        if (c) c.textContent = 'La machine n\'a pas pu être chargée.';
+        if (!c) return;
+        c.innerHTML = `<span>La machine n'a pas pu se charger. Vérifiez le réseau, puis réessayez.</span><button type="button" class="btn primary">Réessayer</button>`;
+        c.querySelector('button').addEventListener('click', () => { c.textContent = 'Chargement de la machine…'; charger(true); });
       });
+      charger(false);
       return page;
     };
     for (const A of ANIMS) ctx.registerRoute(A.route, () => {

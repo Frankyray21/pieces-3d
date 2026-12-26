@@ -241,10 +241,12 @@ export default {
       }
       if (seul && (!is3d || id !== (vueSeule || VUES[ctx.equipment?.id] || ctx.equipment?.root))) sort();
     });
-    ctx.on('page', ({ open }) => { if (open && seul) sort(); });
+    ctx.on('page', ({ open }) => { if (open) { seulApres = null; if (seul) sort(); } });
     // Autre équipement (lien, recherche, adresse tapée) : la barre de la machine précédente ne doit pas rester sur
     // lui ; sa propre adresse « .equipement » la remet en place (route SEUL, après cet événement).
-    ctx.on('equipment', () => { if (seul) sort(); });
+    ctx.on('equipment', () => { seulApres = null; if (seul) sort(); });
+    // Retour à l'accueil avant l'arrivée de la machine : la prochaine planche ouverte ne passe pas dans cette vue.
+    ctx.on('route', ({ token }) => { if (token === 'catalogue') seulApres = null; });
     // Pièce cliquée dans la vue « équipement seul » : on passe au catalogue des pièces, sa fiche ouverte.
     ctx.on('select', ({ ref, source }) => { if (seul && ref && source === '3d') sort(); });
     ctx.ui.onEscape(() => { if (!seul) return false; sort(); return true; }, 25);
