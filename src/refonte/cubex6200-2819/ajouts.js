@@ -4,6 +4,7 @@ import { S, THREE, G, T, PI, rad, V, fondre, rr, arc, conge, tz, tx, ty, bloc, v
 import { mat } from '../../viewer/materials.js';
 import { user } from '../_machines/peinture.js';
 import { prise } from '../_commun/raccords.js';
+import { ecusson } from '../cubex-mri-6200/commun6200.js';
 import { C, piece } from './matieres.js';
 import { PLATEAU, RESERVOIR as RES, CAGE, surPan, INCL_PAN } from './accroches.js';
 
@@ -12,23 +13,11 @@ const cyl = (x, y0, y1, z, r, m, seg = 28) => T(S.cyl(r, y1 - y0, m, { seg }), [
 const matiereDe = (m) => (typeof m === 'string' ? mat(m) : m);
 
 // ------------------------------------------------------------------ 31 : plaques du fabricant
-/** Plaque crème à bord noir et contour en croix (photos 2, 3 et 11) ; face +Z, largeur w. */
-function plaqueFab(w) {
-  const h = w * 0.58, g = G();
-  const c = (k) => { const a = w / 2 + k, b = h * 0.24 + k, e = w * 0.3 + k, f = h / 2 + k; return conge([[a, -b], [a, b], [e, b], [e, f], [-e, f], [-e, b], [-a, b], [-a, -b], [-e, -b], [-e, -f], [e, -f], [e, -b]].reverse(), 0.008, 3); };
-  g.add(tz(c(0), 0.002, C.boite, { z: 0.001 }));
-  const im = (cle, l, k, y, f) => T(imprime(`2819-${cle}`, l, k, f, { fond: '#d6cfae', px: 2200 }), [0, y, 0.0024]);
-  const lettres = (mot, gras) => (c2, W, H) => { c2.fillStyle = '#1c1b1a'; c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.font = `${gras} ${H * 0.92}px Arial, sans-serif`; const L = c2.measureText(mot).width; c2.save(); c2.translate(W / 2, H * 0.54); c2.scale(Math.min(1.3, (W * 0.94) / L), 1); c2.fillText(mot, 0, 0); c2.restore(); };
-  g.add(im('haut', w * 0.52, h * 0.15, h * 0.34, lettres('MACHINES', 800)), im('bas', w * 0.52, h * 0.13, -h * 0.35, lettres('INTERNATIONAL', 800)));
-  g.add(im('nom', w * 0.92, h * 0.4, 0, (c2, W, H) => { lettres('ROGER', 900)(c2, W, H); c2.fillStyle = '#a3201d'; c2.beginPath(); c2.arc(W * 0.315, H * 0.52, H * 0.33, 0, 7); c2.fill(); c2.fillStyle = '#d6cfae'; for (const [x, y] of [[0.29, 0.62], [0.315, 0.52], [0.34, 0.42]]) { c2.beginPath(); c2.arc(W * x, H * y, H * 0.065, 0, 7); c2.fill(); } }));
-  // Listel noir
-  const f = new THREE.Shape(c(-0.004).map((p) => new THREE.Vector2(...p))); f.holes.push(new THREE.Path(c(-0.0075).map((p) => new THREE.Vector2(...p)).reverse()));
-  g.add(T(G(new THREE.Mesh(new THREE.ShapeGeometry(f), matiereDe(C.noir))), [0, 0, 0.0026]));
-  return g;
-}
+/** Écusson du fabricant, blanc, noir et rouge (photos 2, 3, 9 et 11) : la même découpe que sur la 6200 de type ; face +Z, largeur w. */
+const plaqueFab = (w) => T(G(ecusson(w, '#e9e5d8')), [0, 0, 0.0012]);
 export const plaques = () => [piece('31', G(
-  T(plaqueFab(0.3), [-2.02, 1.38, RES.z0 - 0.0075], [0, PI, 0]),
-  T(plaqueFab(0.26), [RES.x0 - 0.0085, 1.3, 0.26], [0, -PI / 2, 0])), [0, 0.3, -0.35])];
+  T(plaqueFab(0.31), [-2.03, 1.36, RES.z0 - 0.0075], [0, PI, 0]),
+  T(plaqueFab(0.32), [RES.x0 - 0.0085, 1.3, 0.24], [0, -PI / 2, 0])), [0, 0.3, -0.35])];
 
 // ------------------------------------------------------------------ 21 : réservoir d'huile du marteau
 const HM = { x0: -2.33, x1: -1.93, y0: 0.98, y1: 1.6, z0: RES.z1 + 0.012, z1: 0.7 };
@@ -40,7 +29,7 @@ export function huileMarteau() {
   const n = 16, cr = Array.from({ length: n * 4 }, (_, i) => { const a = (i / (n * 4)) * 2 * PI, r = 0.054 + (i % 4 < 2 ? 0.0035 : 0); return [xm + r * Math.cos(a), zm + r * Math.sin(a)]; });
   g.add(cyl(xm, y1, y1 + 0.02, zm, 0.046, C.acierB), ty(cr, 0.052, C.noir, { y: y1 + 0.045, bevel: 0.004 }), cyl(xm, y1 + 0.068, y1 + 0.075, zm, 0.047, C.noir));
   g.add(cyl(x1 - 0.09, y1, y1 + 0.26, zm, 0.036, 'steel', 32), cyl(x1 - 0.09, y1, y1 + 0.03, zm, 0.046, C.acierB, 32), cyl(x1 - 0.09, y1 + 0.24, y1 + 0.28, zm, 0.043, C.noir, 32), cyl(x1 - 0.03, y1, y1 + 0.25, zm + 0.03, 0.008, 'steel', 12));
-  g.add(T(texte('ROCK DRILL OIL', 0.12, 0.042, { fond: '#e7e4da', cadre: false }), [x0 + 0.095, y1 - 0.055, z1 + 0.0052]), T(plaqueFab(0.27), [x0 + 0.215, y1 - 0.25, z1 + 0.005]));
+  g.add(T(texte('ROCK DRILL OIL', 0.12, 0.042, { fond: '#e7e4da', cadre: false }), [x0 + 0.095, y1 - 0.055, z1 + 0.0052]), T(plaqueFab(0.31), [x0 + 0.21, y1 - 0.26, z1 + 0.005]));
   for (const x of [x0 + 0.05, x1 - 0.05]) g.add(bloc(x - 0.025, x + 0.025, y0 - 0.012, y0, RES.z1 - 0.002, z1 - 0.02, C.rouge, 0.002), tx([[RES.z1, y0 - 0.012], [z1 - 0.03, y0 - 0.012], [RES.z1, y0 - 0.12]], 0.008, C.rouge, { x }));
   return [piece('21', fondre(g), [0, 0.3, 0.45])];
 }
@@ -178,7 +167,7 @@ export function banqueForage() {
       // Module électrique gris sur la face arrière : boîtier, prise, étrier
       g.add(bloc(x - 0.105, x - 0.07, y - 0.021, y + 0.021, z - 0.045, z + 0.06, m, 0.005), T(S.box(0.018, 0.026, 0.05, C.acierB, { r: 0.004 }), [x - 0.112, y, z + 0.015]), T(S.cyl(0.0065, 0.012, 'darkSteel', { axis: 'x', seg: 10 }), [x - 0.122, y + 0.004, z + 0.028]), bloc(x - 0.118, x - 0.104, y - 0.012, y + 0.004, z + 0.05, z + 0.088, C.conduite, 0.002));
       // Levier : soufflet, tige, poignée
-      g.add(T(G(tourne([[0, 0], [0.016, 0], [0.013, 0.008], [0.0155, 0.014], [0.011, 0.022], [0.0125, 0.03], [0.006, 0.04], [0, 0.04]], 'rubber', 'z', undefined, 16), barre([0, 0, 0.03], [0, 0, 0.12], 0.0048, C.acierB, 8), tourne([[0, 0.105], [0.0075, 0.106], [0.0095, 0.125], [0.0085, 0.175], [0.005, 0.182], [0, 0.183]], C.noir, 'z', undefined, 12)), [x - 0.045, y + 0.004, z + 0.1], [0.06 + 0.03 * Math.sin(i * 1.7), 0.04 * Math.sin(i), 0]));
+      g.add(T(G(tourne([[0, 0], [0.016, 0], [0.013, 0.008], [0.0155, 0.014], [0.011, 0.022], [0.0125, 0.03], [0.006, 0.04], [0, 0.04]], 'rubber', 'z', undefined, 16), T(tz(conge([[-0.0105, 0.03], [0.0105, 0.03], [0.0125, 0.06, 0.01], [0.0075, 0.198, 0.007], [-0.0075, 0.198, 0.007], [-0.0125, 0.06, 0.01]]), 0.013, C.noir, { bevel: 0.0025 }), [0, 0, 0], [PI / 2, 0, 0])), [x - 0.045, y + 0.004, z + 0.1], [-0.16 + 0.1 * Math.sin(i * 1.7), 0.07 * Math.sin(i * 2.3), 0]));
     }
   }
   // Deux prises rondes sur le dessus et leurs câbles couchés le long des modules (photo 5)
@@ -227,7 +216,7 @@ export function boitesJ() {
   const b = C.boite, g = G(), { x, y, z } = BJ;
   g.add(bloc(x - 0.13, x + 0.13, y - 0.165, y + 0.165, z - 0.06, z + 0.06, b, 0.007), bloc(x - 0.135, x + 0.135, y - 0.17, y + 0.17, z - 0.082, z - 0.06, b, 0.007), bloc(x - 0.128, x + 0.128, y - 0.163, y + 0.163, z - 0.062, z - 0.058, 'rubber'));
   for (const d of [-0.11, 0.11]) g.add(T(S.box(0.012, 0.045, 0.016, C.acierB, { r: 0.003 }), [x - 0.139, y + d, z - 0.066]), T(S.cyl(0.006, 0.05, C.acierB, { seg: 10 }), [x + 0.139, y + d, z - 0.07]));
-  g.add(T(texte('J', 0.034, 0.034, { fond: '#c9c3a4', cadre: false }), [x, y + 0.115, z - 0.0826], [0, PI, 0]), T(S.torus(0.022, 0.0022, C.noir, { axis: 'z' }), [x, y + 0.115, z - 0.083]), T(plaqueFab(0.17), [x, y + 0.01, z - 0.0824], [0, PI, 0]), T(S.torus(0.017, 0.004, C.noir, { axis: 'z' }), [x - 0.006, y - 0.105, z - 0.083]), T(S.box(0.036, 0.007, 0.003, C.noir), [x - 0.026, y - 0.128, z - 0.083], [0, 0, 0.8]));
+  g.add(T(texte('J', 0.034, 0.034, { fond: '#c9c3a4', cadre: false }), [x, y + 0.115, z - 0.0826], [0, PI, 0]), T(S.torus(0.022, 0.0022, C.noir, { axis: 'z' }), [x, y + 0.115, z - 0.083]), T(plaqueFab(0.21), [x, y + 0.005, z - 0.0824], [0, PI, 0]), T(S.torus(0.017, 0.004, C.noir, { axis: 'z' }), [x - 0.006, y - 0.105, z - 0.083]), T(S.box(0.036, 0.007, 0.003, C.noir), [x - 0.026, y - 0.128, z - 0.083], [0, 0, 0.8]));
   // Équerre vers la banque, presse-étoupes sur le côté arrière et dessous
   g.add(bloc(x - 0.06, x + 0.08, y - 0.02, y + 0.02, z + 0.058, BM.z - 0.068, C.bati, 0.003));
   for (let i = 0; i < 5; i++) g.add(T(S.nut(0.024, 0.014, C.conduite, { axis: 'x' }), [x - 0.137, y - 0.1 + i * 0.05, z]), T(S.cyl(0.009, 0.022, C.conduite, { axis: 'x', seg: 12 }), [x - 0.152, y - 0.1 + i * 0.05, z]));

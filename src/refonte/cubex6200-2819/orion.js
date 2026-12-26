@@ -138,9 +138,11 @@ function tete() {
   g.add(T(S.box(0.08, 0.075, 0.08, C.fut, { r: 0.01 }), [X, YT + 0.345, 0]));
   // Dessous : collerettes empilées, bague usée, raccord d'usure à six pans
   const bas = (p, mm) => tourne([...p].reverse(), mm, 'y', [X, 0, 0], 56);
-  g.add(bas([[0, YT - 0.12], [0.15, YT - 0.13], [0.158, YT - 0.137], [0.158, YT - 0.185], [0.15, YT - 0.192], [0.15, YT - 0.2], [0, YT - 0.2]], m), bas([[0, YT - 0.198], [0.162, YT - 0.198], [0.166, YT - 0.204], [0.166, YT - 0.218], [0.155, YT - 0.228], [0.13, YT - 0.262], [0.1, YT - 0.275], [0, YT - 0.275]], C.patine));
-  g.add(bas([[0, YT - 0.27], [0.085, YT - 0.27], [0.088, YT - 0.3], [0.078, YT - 0.31], [0, YT - 0.31]], C.acierB), T(S.nut(0.135, 0.075, C.patine), [X, YT - 0.342, 0]), cyl(X, YT - 0.42, YT - 0.375, 0, 0.0585, C.acierB, 36));
-  for (const a of [40, 160, 280]) g.add(T(S.cyl(0.012, 0.012, 'darkSteel', { axis: 'x', seg: 14 }), [X + 0.157 * Math.cos(rad(a)), YT - 0.161, 0.157 * Math.sin(rad(a))], [0, rad(-a), 0]));
+  // Gros collier du logement de broche, droit, deux fois et demie la tige ; ceinture usée percée de trois trous, bride plate dessous (photo 1)
+  g.add(bas([[0, YT - 0.12], [0.156, YT - 0.13], [0.164, YT - 0.138], [0.164, YT - 0.212], [0.158, YT - 0.218], [0, YT - 0.218]], m), bas([[0, YT - 0.216], [0.155, YT - 0.216], [0.155, YT - 0.262], [0, YT - 0.262]], C.patine));
+  g.add(bas([[0, YT - 0.26], [0.172, YT - 0.26], [0.178, YT - 0.266], [0.178, YT - 0.283], [0.173, YT - 0.289], [0, YT - 0.289]], m), vis(arc(X, 0, 0.142, 20, 340, 7).map(([x, z]) => [x, YT - 0.289, z]), 0.0127, { axis: '-y', m: C.boulon }));
+  g.add(bas([[0, YT - 0.285], [0.092, YT - 0.285], [0.092, YT - 0.306], [0.084, YT - 0.316], [0, YT - 0.316]], C.acierB), T(S.nut(0.142, 0.07, C.patine), [X, YT - 0.348, 0]), cyl(X, YT - 0.42, YT - 0.38, 0, 0.0585, C.acierB, 36));
+  for (const a of [40, 160, 280]) g.add(T(S.cyl(0.012, 0.012, 'darkSteel', { axis: 'x', seg: 14 }), [X + 0.154 * Math.cos(rad(a)), YT - 0.239, 0.154 * Math.sin(rad(a))], [0, rad(-a), 0]));
   return g;
 }
 export const BAS_TETE = YT - 0.42;

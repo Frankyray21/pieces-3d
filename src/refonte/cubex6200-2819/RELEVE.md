@@ -65,6 +65,14 @@ amène la 6200. Remplacés sur l'unité : réservoir de lubrification et plaque 
 - Tige (photo 1) : acier mouillé à rayures longues et inégales ; les stries annulaires régulières sont retirées.
 - Cordons de soudure visibles au mât, au portique et au protège-leviers ; vraies tiges chromées. Chenilles : acier nu et poussière, comme sur les photos.
 
+## Tour 4 (26 décembre 2026)
+- **Tête** (photo 3) : gros collier droit sous le carter, ceinture usée percée de trois trous, bride plate boulonnée, moyeu et six-pans.
+- **Leviers de la banque de forage** (photo 5) : plats effilés couverts de poussière ; les tiges à bouton se lisaient comme des raccords sans boyau.
+- **Écusson du fabricant** : découpe en croix, blanc cassé, noir et rouge, sur les deux flancs de la cuve, à l'arrière et au réservoir d'huile (photos 3 et 11 ; 31 cm au flanc,
+  mesuré à 24 à 30 cm sur la photo 11). Il remplace la plaque ovale beige.
+- **Moteur** : gris plus clair, sous un voile (photo 10). Toujours en travers.
+- Dessus : poussière aux rives et au pied des pièces, plus mince là où l'on marche.
+
 ## Contrôle des raccords (P01)
 
 - 47 boyaux, 94 bouts : 94 corrects ; aucun pli, aucune traversée. Le 48e (gros flexible gris arrière) a une matière que l'outil ne suit pas.
