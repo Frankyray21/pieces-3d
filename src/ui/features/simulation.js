@@ -383,8 +383,9 @@ export default {
       if (scen && scen.fini) {
         const r = scen.resultat, d = el('div', 'simulation-bilan');
         d.appendChild(el('b', '', `${scen.def.titre} : ${r.score} / 100`));
-        d.appendChild(el('p', '', r.fautes.length ? 'À retenir :' : 'Aucune faute : séquence complète et sécuritaire.'));
+        d.appendChild(el('p', '', r.fautes.length ? 'À retenir :' : `Aucune faute : séquence complète${scen.reste ? '' : ' et sécuritaire'}.`));
         if (r.fautes.length) { const ul = el('ul'); for (const f of r.fautes) ul.appendChild(el('li', `g${f.g || 0}`, f.texte)); d.appendChild(ul); }
+        if (scen.reste) d.appendChild(el('p', '', scen.reste)); // boyau encore plein : dit, sans changer la note
         if (r.demo) d.appendChild(el('p', 'simulation-aide', 'Démonstration : la partie ne compte pas.'));
         const pied = el('div', 'simulation-btns'); const ok = el('button', 'btn', 'Continuer'); ok.type = 'button';
         ok.onclick = () => { scen = null; majScen(); majUI(true); }; pied.appendChild(ok);
@@ -453,7 +454,7 @@ export default {
       if (scen.i >= scen.def.etapes.length) {
         const g2 = scen.fautes.filter((f) => f.g === 2).length, g1 = scen.fautes.filter((f) => f.g === 1).length, g0 = scen.fautes.filter((f) => !f.g).length;
         const score = Math.max(0, 100 - 25 * g2 - 10 * g1 - 3 * g0);
-        scen.fini = true; scen.resultat = { score, fautes: scen.fautes, demo: scen.demo };
+        scen.fini = true; scen.reste = scen.def.reste?.(s, env); scen.resultat = { score, fautes: scen.fautes, demo: scen.demo };
         if (!scen.demo) { scores[scen.def.id] = Math.max(score, scores[scen.def.id] ?? 0); try { localStorage.setItem(CLE_SCORES, JSON.stringify(scores)); } catch { /* stockage refusé */ } }
         scen.def.fin?.(s); arreteDemo(); cacheDoigt();
         ctx.toast(`Scénario terminé : ${score} / 100`, 3000);
