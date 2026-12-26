@@ -1573,11 +1573,12 @@ function bindChrome() {
     if (S.isolate && !S.selected) toast('Sélectionnez une pièce : les autres seront estompées.');
   });
   $('#btn-frame').addEventListener('click', () => viewer?.frame());
-  // Page d'accueil adaptée à la scène (rotation, panneaux redimensionnés, onglets).
+  // Page d'accueil adaptée à la scène (rotation, panneaux redimensionnés, onglets), et cadrage refait à sa nouvelle taille
+  // (rien pendant une saisie : le clavier du téléphone réduit la scène, puis la rend).
   let relayout;
   new ResizeObserver(() => {
     clearTimeout(relayout);
-    relayout = setTimeout(fitHome, 250);
+    relayout = setTimeout(() => { fitHome(); if (is3d() && !typing()) viewer.recadrer(); }, 250);
   }).observe($('#stage'));
   $('#btn-page').addEventListener('click', () => { const page = isAsmView() && S.eq.assemblies.get(S.view.id).page; if (page) openPage(page); });
 
