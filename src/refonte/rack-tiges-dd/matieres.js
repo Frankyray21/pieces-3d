@@ -30,28 +30,30 @@ function cassure(u, v, n, g, o) {
 }
 export const TUILE_ROC = 2.6;
 /**
- * Roc sauté gris bleuté : pans de 5 à 40 cm à peine inclinés les uns par rapport aux autres, joints fins et interrompus,
- * grain de roche, poussière pâle retenue par les ressauts. Les grandes différences de teinte (poussière, bas mouillé,
- * creux) viennent des couleurs par sommet du décor : la tuile reste discrète.
+ * Roc sauté gris bleuté : grands pans de 30 à 60 cm, éclats de 10 à 20 cm surtout là où il est cassé menu, surface de
+ * cassure grenue entre les deux, joints fins et interrompus, poussière pâle retenue par les ressauts. Des facettes toutes de
+ * la même taille faisaient « papier chiffonné ». Les grandes différences de teinte (poussière, bas mouillé, creux) viennent
+ * des couleurs par sommet du décor : la tuile reste discrète.
  */
 export function rocBleu() {
   if (cache.has('roc')) return cache.get('roc');
   const plus = {};
   if (NAVIGATEUR) {
     const n = 1024, H = new Float32Array(n * n), toile = () => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
-    const cc = toile(), xc = cc.getContext('2d'), ic = xc.createImageData(n, n), a = {}, b = {}, c = {}, e1 = {}, e2 = {};
+    const cc = toile(), xc = cc.getContext('2d'), ic = xc.createImageData(n, n), a = {}, b = {}, e0 = {}, e1 = {}, e2 = {};
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const u = i / n, v = j / n, w = somme(u, v, 9, 3, 4) - 0.5, z = somme(u, v, 9, 8, 4) - 0.5;
       // Semis cisaillé (reste périodique) et bords tordus : ni damier, ni alvéoles.
-      cassure(u + 0.14 * w, v + u + 0.14 * z, 7, 10, a); cassure(u - v + 0.1 * z, v + 0.1 * w, 17, 20, b); cassure(u + 0.06 * w, v + u + 0.06 * z, 53, 30, c);
-      const fin = somme(u, v, 90, 40, 3), grain = h(i, j, 7), moyen = somme(u, v, 22, 45, 3), k = j * n + i;
-      const j1 = (1 - doux(0, 0.045, a.bord)) * doux(0.54, 0.7, somme(u, v, 6, 80, 3)), j2 = (1 - doux(0, 0.07, b.bord)) * doux(0.56, 0.7, somme(u, v, 11, 84, 3)), j3 = (1 - doux(0, 0.1, c.bord)) * doux(0.58, 0.75, somme(u, v, 17, 88, 2));
-      const p1 = eclats(u + 0.02 * w, v + 0.02 * z, 10, 1, 0.42, e1), p2 = eclats(u + 0.01 * z, v + 0.01 * w, 41, 2, 0.4, e2);
-      H[k] = 0.06 * p1 + 0.02 * p2 + 0.003 * moyen + 0.0028 * fin - 0.004 * j1;
-      let l = 190 + 34 * (e1.ton - 0.5) + 22 * (e2.ton - 0.5) + 80 * (fin - 0.5) + 40 * (moyen - 0.5) + 26 * (grain - 0.5) + 20 * e1.arete + 11 * e2.arete; // arêtes cassées, plus pâles
-      l *= 1 - 0.24 * j1 - 0.1 * j2 - 0.08 * j3;
-      const poudre = 0.4 * doux(0.5, 0.75, somme(u, v, 13, 60, 4)) * doux(-0.25, 0.3, b.h * 1.4 + a.h);
-      l += (232 - l) * poudre;
+      cassure(u + 0.14 * w, v + u + 0.14 * z, 7, 10, a); cassure(u - v + 0.1 * z, u + v + 0.1 * w, 12, 20, b);
+      const fin = somme(u, v, 70, 40, 3), grain = h(i, j, 7), moyen = somme(u, v, 20, 45, 3), k = j * n + i, menu = doux(0.46, 0.64, somme(u, v, 4, 90, 3));
+      const j1 = (1 - doux(0, 0.04, a.bord)) * doux(0.52, 0.68, somme(u, v, 6, 80, 3)), j2 = (1 - doux(0, 0.06, b.bord)) * doux(0.56, 0.7, somme(u, v, 11, 84, 3));
+      // Bancs cisaillés : les pans s'allongent en travers, comme sur les photos.
+      const p0 = eclats(u + 0.04 * w, v + u + 0.04 * z, 5, 3, 0.36, e0), p1 = eclats(u + v + 0.02 * w, v - u + 0.02 * z, 9, 1, 0.42, e1), p2 = eclats(u + 0.01 * z, v + 0.01 * w, 36, 2, 0.4, e2);
+      H[k] = 0.15 * p0 + 0.075 * p1 * (0.45 + 0.55 * menu) + 0.0085 * p2 * menu + 0.013 * (moyen - 0.5) + 0.0052 * (fin - 0.5) + 0.0011 * (grain - 0.5) - 0.005 * j1 - 0.0016 * j2;
+      let l = 184 + 34 * (e0.ton - 0.5) + 34 * (e1.ton - 0.5) + 22 * menu * (e2.ton - 0.5) + 70 * (fin - 0.5) + 24 * (moyen - 0.5) + 30 * (grain - 0.5) + 24 * e0.arete + 18 * e1.arete * (0.4 + 0.6 * menu) + 9 * e2.arete * menu; // arêtes cassées, plus pâles
+      l *= 1 - 0.34 * j1 - 0.14 * j2;
+      const poudre = 0.24 * doux(0.5, 0.75, somme(u, v, 13, 60, 4)) * doux(-0.25, 0.3, b.h * 1.4 + a.h);
+      l += (228 - l) * poudre;
       const rouille = 0.5 * j1 * doux(0.55, 0.7, somme(u, v, 5, 70, 2)); // les joints seuls laissent couler un peu de rouille
       ic.data.set([l * (1 + 0.22 * rouille), l, l * (1 - 0.3 * rouille), 255], k * 4);
     }

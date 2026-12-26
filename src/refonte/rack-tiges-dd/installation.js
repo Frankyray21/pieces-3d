@@ -57,7 +57,7 @@ function packing() {
 const frontAt = (x, yw, off = 0.012) => W(x, (yw - (FRONT + off) * SIN - LIFT) / COS, FRONT + off);
 const FOOT_FRONT = [0, frontAt(0, 0, 0)[2]]; // [y, z] du pied de la rangée du devant (sommet de l'angle des tiges)
 const PIED = [LIFT, 0]; // [y, z] du pied du support (sommet de l'angle du support)
-// Chaîne de retenue : point bas au centre quand elle est lâche (5 pi 2 po) ; sa longueur, l'avance
+// Chaîne de retenue : point bas au centre quand elle est lâche (8 cm sous ses bouts, voir P02) ; sa longueur, l'avance
 // du paquet qu'elle permet et l'angle où elle l'arrête sont calculés à la construction (P02).
 // (RETENUE est partagé : l'interface et le contrôle le lisent.)
 // Niveau à degrés de l'étape 5 : bout du cadran à 20 cm sous le crochet de la chaîne de retenue, le long du poteau
@@ -229,10 +229,13 @@ export function P02(api) {
   const half = (s, slack = 0, drop = 0) => {
     const H = [s * (TENDEUR.crochet + 0.015 + TENDEUR.course * slack), mid[1] - drop, mid[2]];
     const L = W(s * XP, ly, lz);
-    const vers = (t, sag = 0) => [L[0] + (H[0] - L[0]) * t, L[1] + (H[1] - L[1]) * t - sag, L[2] + (H[2] - L[2]) * t];
-    const O = W(s * (XP + 0.07), ly - 0.03, lz - 0.05); // la chaîne contourne le poteau par l'extérieur
-    // Du poteau au boulon à œil : en ligne droite une fois tendue, en creux tant qu'il reste du mou.
-    return [H, vers(0.5, 0.012 * slack), vers(0.19), L, O, [(O[0] + EYE[0]) / 2, (O[1] + EYE[1]) / 2 - 0.12 * Math.sqrt(slack), (O[2] + EYE[2]) / 2]];
+    const entre = (a, b, t, sag = 0) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag, a[2] + (b[2] - a[2]) * t];
+    // Sortie de l'œillet par l'extérieur : la chaîne contourne la chair de l'œillet ; tendue, ses maillons plaquent contre le
+    // bord (photo de l'étape 8) ; lâche, la boucle s'ouvre.
+    const g = 1 + 0.35 * slack, tour = [[0.017, -0.002, 0.003], [0.027, -0.007, -0.021], [0.015, -0.012, -0.045]].map(([a, b, c]) => W(s * (XP + a * g), ly + b * g, lz + c * g));
+    // De l'œillet au boulon à œil : en ligne droite une fois tendue, en creux tant qu'il reste du mou.
+    const O = tour[2], creux = 0.07 * Math.sqrt(slack);
+    return [H, entre(L, H, 0.88), entre(L, H, 0.5, 0.012 * slack), entre(L, H, 0.1), L, ...tour, entre(O, EYE, 0.08, 0.3 * creux), entre(O, EYE, 0.5, creux), entre(O, EYE, 0.93, 0.26 * creux)];
   };
   const around = (slack, drop) => [...half(-1, slack, drop), EYE, ...half(1, slack, drop).reverse()];
   // La chaîne ne change pas de longueur : c'est le tendeur qui reprend le mou (2 × TENDEUR.course) en
@@ -347,11 +350,13 @@ export function P02(api) {
   // D'un crochet fermé à l'autre, devant les tiges ; lâche, elle ne descend jamais sous 5 pi au centre.
   const hookW = W(XP, HOOK, T2 / 2 + 0.022);
   const yc = hookW[1] - 0.035;
+  // Mou au centre : 8 cm, comme sur la photo de l'étape 13 (la procédure n'exige que 5 pi du sol au moins).
+  const bas = Math.max(RETENUE.low, yc - 0.08);
   const corner = (u, y, p = 0, off = 0.018) => { const q = frontAt(u * (XP - 0.03), y, off); return [q[0], q[1], q[2] + p]; };
   const ring = (s) => [s * XP, hookW[1], hookW[2] + 0.01]; // anneau du crochet fermé
   const U = [-1, -0.6, 0, 0.6, 1];
   // Lâche : le long du poteau jusqu'au devant du paquet, puis en travers, avec son mou au centre.
-  const restPts = [ring(-1), W(-XP, HOOK - 0.02, T2 / 2 + (FRONT - T2 / 2) * 0.55), ...U.map((u) => corner(u, yc - (yc - RETENUE.low) * (1 - u * u))),
+  const restPts = [ring(-1), W(-XP, HOOK - 0.02, T2 / 2 + (FRONT - T2 / 2) * 0.55), ...U.map((u) => corner(u, yc - (yc - bas) * (1 - u * u))),
     W(XP, HOOK - 0.02, T2 / 2 + (FRONT - T2 / 2) * 0.55), ring(1)];
   // Tendue par le paquet avancé de p : droite de l'anneau au coin du paquet, droite en travers.
   const tautPts = (p) => {
@@ -458,7 +463,7 @@ export function P02(api) {
   anims.sort((x, y) => x.step - y.step).forEach((a) => a.update(1));
 
   // La page s'ouvre sur l'installation finie, cadrée sur le support ; le montage par étapes se lance par son bouton.
-  return { view: { dir: [1.05, 0.42, 1], cadre: { min: [-1.75, -0.25, -0.75], max: [1.45, 3.05, 1.15] }, steps: STEPS, stepFlash: true, notes: NOTES, video: 'equipment/rack-tiges-dd/video/' } };
+  return { view: { dir: [1.05, 0.42, 1], cadre: { min: [-1.08, -0.1, -0.95], max: [1.05, 3.0, 0.85] }, steps: STEPS, stepFlash: true, notes: NOTES, video: 'equipment/rack-tiges-dd/video/' } };
 }
 
 // Étiquettes posées dans la scène, à leur étape. kind : 'ok' (permis, vert), 'no' (limite ou interdit, rouge) ; tag : thème.
