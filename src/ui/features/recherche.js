@@ -371,6 +371,8 @@ export function buildIndex(eq) {
       const anciens = [...String(r.desc || '').matchAll(/OLD NUMBER: ([^)]+)/g)].map((m) => m[1]);
       for (const p of [...r.pns, r.supplier, r.pnText, r.sandvik, ...anciens]) if (p && p !== 'N/A') e.keys.add(normPn(p));
       e.descs.add(r.desc);
+      // Repère qui est une taille de tige ou de casing (« HW/HWL/HQ ROD / NW CSG ») : « mâchoires HQ » trouve la ligne.
+      if (/\b(?:ROD|CSG)\b/.test(r.ref || '')) e.ctx.add(r.ref);
       e.ctx.add(src?.titleFr); e.ctx.add(src?.title);
     }
   };

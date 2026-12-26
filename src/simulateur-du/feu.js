@@ -178,7 +178,7 @@ export const MESSAGES = {
   approche: [e('Trop près d’une foreuse en feu : s’éloigner (p. 51, étape 6).', 'Too close to a burning rig: move away (p. 51, step 6).'), 'danger'],
   eau: [e('Pas d’eau sur ce feu : elle n’éteint pas tous les feux. Le plus souvent, il faut un agent spécial ou de la poudre sèche (p. 51).', 'No water on this fire: water does not put out every fire. Most fires need a special agent or dry powder (p. 51).'), 'danger'],
   'a-prendre': [e('Flammes éteintes : prendre l’extincteur, le feu peut reprendre (p. 51, étape 5).', 'Flames out: take the extinguisher, the fire can start again (p. 51, step 5).'), 'warn'],
-  pris: [e('Extincteur en main : tirer la goupille, sortir le pistolet, appuyer sur le levier. Si le feu reprend : viser la base des flammes à 4 m et appuyer sur le pistolet (p. 53, étapes 2 à 5).', 'Extinguisher in hand: pull the pin, take out the nozzle, press the lever. If the fire starts again: aim at the base of the flames from 4 m and squeeze the nozzle (p. 53, steps 2 to 5).'), 'ok'],
+  pris: [e('Extincteur en main : goupille, pistolet, levier, puis viser la base des flammes à 4 m (p. 53).', 'Extinguisher in hand: pin, nozzle, lever, then aim at the base of the flames from 4 m (p. 53).'), 'ok'],
   issue: [e('Issue libre derrière soi, à distance de la foreuse (p. 51, étape 6 ; p. 54).', 'Clear way out behind you, at a distance from the rig (p. 51, step 6; p. 54).'), 'ok'],
   'sans-issue': [e('Non : la foreuse en feu couperait le passage. Garder une issue (p. 51, étape 6).', 'No: the burning rig would cut off the way. Keep a way out (p. 51, step 6).'), 'danger'],
   rien: [e('Pas de flammes : garder l’extincteur prêt et surveiller.', 'No flames: keep the extinguisher ready and watch.'), 'info'],

@@ -172,6 +172,8 @@ button:focus-visible, a:focus-visible, .fenetre:focus-visible, [role=application
 .scen li.suivant .res { color: var(--orange-2); }
 #aide dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; }
 #aide dt { font-weight: 600; } #aide dd { margin: 0; color: var(--doux); }
+/* téléphone debout : le titre au-dessus du texte ; à côté, il ne laissait que deux ou trois mots par ligne */
+@media (max-width: 560px) { #aide dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } #aide dd { margin-bottom: 8px; } }
 .tiroir-corps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tiroir-corps .btn { min-height: 44px; }
 .tiroir-corps .seg, .tiroir-corps .ce-trad { grid-column: 1 / -1; }
