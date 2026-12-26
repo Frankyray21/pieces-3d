@@ -48,10 +48,13 @@ export const MAT = {
   boyauGris: faire('dr-boyau-gris', { color: 0x383532, metalness: 0, roughness: 0.86, clearcoat: 0.12, clearcoatRoughness: 0.6 }, 'rubber'),
   // Cordons de soudure peints : même rouge, matière à part pour que les écailles se lisent (finition : matieres.js).
   cordon: Object.assign(mat('red').clone(), { name: 'red' }),
+  // Plaque des passe-cloisons du groupe : rapportée, peinte avec les panneaux et non avec le châssis.
+  plaqueGroupe: Object.assign(mat('red').clone(), { name: 'red' }),
   encre: faire('dr-encre', { color: 0x202124, metalness: 0, roughness: 0.6 }, 'plastic'),
 };
 
 withFinish(MAT.cordon, 'paint', { fine: 0.05 }); MAT.cordon.userData.cordon = true;
+withFinish(MAT.plaqueGroupe, 'paint'); MAT.plaqueGroupe.userData.zone = 'groupe';
 
 // ------------------------------------------------------------------ profils plans
 /** Polygone aux coins arrondis : points [x, y] ou [x, y, r] (rayon propre au coin). */
