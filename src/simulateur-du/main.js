@@ -742,6 +742,18 @@ async function demarrer() {
     g.y = Math.min(g.y, -Math.cos(Math.PI * 0.49) - 0.002);
     return g.setLength(Math.max(1.25, L)).add(cam);
   }
+  /**
+   * Œil du foreur en cam : où regarder pour que le point vu vienne au milieu de ce que le panneau de mission laisse libre
+   * sous lui. Téléphone debout : ce panneau prend toute la largeur, il cachait le haut des flammes à viser. Ailleurs, le point.
+   */
+  function sousMission(cam, vu) {
+    const V = $('#vue').getBoundingClientRect(), M = $('#mission').getBoundingClientRect();
+    if (!V.height || M.width < 0.7 * V.width) return vu;
+    const bas = Math.min(V.bottom, ...[...document.querySelectorAll('.m-pied .btn, #btn-console')].map((b) => b.getBoundingClientRect()).filter((r) => r.width && r.top > M.bottom).map((r) => r.top));
+    const g = vu.clone().sub(cam), L = g.length(), monte = new THREE.Vector3(0, 1, 0).projectOnPlane(g.normalize()).normalize();
+    const parPixel = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / (V.height / 2);
+    return g.addScaledVector(monte, ((M.bottom + bas) / 2 - V.top - V.height / 2) * parPixel).setLength(L).add(cam);
+  }
   function ouvrirPoint(p) {
     // défaut visible sur la machine : la caméra vise l'endroit où il se voit
     const vus = p.voir && A_VOIR[p.id];
@@ -890,7 +902,8 @@ async function demarrer() {
       // aux yeux du foreur (T1), debout derrière la télécommande ERIS sur trépied, hors de la zone de danger, le
       // regard sur le pied du mât
       pos = oeilOperateur();
-      cible = incendie.regard() ?? new THREE.Vector3(a.x - 1.6, 1.1, a.z - 0.3);
+      const feu = incendie.regard();
+      cible = feu ? sousMission(pos, feu) : new THREE.Vector3(a.x - 1.6, 1.1, a.z - 0.3);
     } else if (nom === 'ensemble') {
       // de biais, en avant de la machine, côté opposé à la console, sous la gaine de ventilation (à 1 m de son axe)
       pos = new THREE.Vector3(a.x + 6.5, 2.3, -1.0);
