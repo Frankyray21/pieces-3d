@@ -446,7 +446,8 @@ body.eris-entre.eris-grand .ce-msg {
   #mission.action:not(.pied-bas) .m-pied, #mission.tenue .m-pied { display: none; }
   #mission.plie #m-etapes { display: grid; padding-left: 20px; line-height: 1.32; }
   #mission.plie.tenue #m-etapes { font-size: 12.5px; line-height: 1.2; } /* étape de cinq lignes : la moitié de la vue reste libre */
-  #mission.plie #m-extra { display: block; order: 0; }
+  /* z-index : au-dessus de la zone du chevron (m-tete, 1), que les réponses recouvrent : un toucher sur leur bord répond */
+  #mission.plie #m-extra { display: block; order: 0; position: relative; z-index: 1; }
   #mission.plie #m-extra.tete { display: flex; margin: 6px 0 2px; }
   #mission.plie #m-extra > .note, #mission.plie #m-extra > .ok-txt { margin: 4px 0 0; }
   #mission.plie #insp-rendre { margin-top: 6px; }
