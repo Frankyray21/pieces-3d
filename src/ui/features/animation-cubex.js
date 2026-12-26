@@ -4,7 +4,7 @@
 // barre de lecture (Lecture / Pause, Recommencer, curseur, vitesse), étapes à droite (dessous sur un
 // téléphone debout), vues prédéfinies. Une carte sur la page de la Cubex et des boutons du dock y mènent.
 import './animation-cubex.css';
-import { chargerMorceau } from '../../data/morceaux.js';
+import { chargerMorceau, LENT, relancer } from '../../data/morceaux.js';
 
 const ID = 'animation-cubex';
 const EQ = 'cubex-mri-5200';
@@ -88,7 +88,23 @@ export default {
         icon: 'engrenage',
         onClose: () => { fini = true; cancelAnimationFrame(raf); anim?.detruire(); anim = null; },
       });
-      const charger = (bouton) => chargerMorceau(`${ID}/${A.route}`, A.charger, { encore: true, bouton }).then((m) => {
+      // Rien après 15 s : le message le dit, et « Réessayer » redemande la machine à côté de la première demande.
+      let attend = 0;
+      const tarde = () => {
+        const c = el.querySelector('.anc-charge');
+        if (fini || !c) return;
+        c.innerHTML = `<span>La machine n'est pas encore arrivée : le réseau est lent ou coupé. Attendez encore, ou réessayez.</span><button type="button" class="btn primary">Réessayer</button>`;
+        c.querySelector('button').addEventListener('click', () => {
+          c.textContent = 'Chargement de la machine…';
+          attend = setTimeout(tarde, LENT);
+          relancer(`${ID}/${A.route}`, A.charger, () => !fini, true);
+        });
+      };
+      const charger = (bouton) => {
+        attend = setTimeout(tarde, LENT);
+        return chargerMorceau(`${ID}/${A.route}`, A.charger, { encore: true, bouton }).finally(() => clearTimeout(attend));
+      };
+      const demarrer = (bouton) => charger(bouton).then((m) => {
         if (fini) return;
         anim = m.monter(el.querySelector('.anc-vue'));
         el.querySelector('.anc-charge').remove(); // après : si la 3D manque sur l'appareil, le message d'échec s'écrit là
@@ -163,9 +179,9 @@ export default {
         const c = el.querySelector('.anc-charge');
         if (!c) return;
         c.innerHTML = `<span>La machine n'a pas pu se charger. Vérifiez le réseau, puis réessayez.</span><button type="button" class="btn primary">Réessayer</button>`;
-        c.querySelector('button').addEventListener('click', () => { c.textContent = 'Chargement de la machine…'; charger(true); });
+        c.querySelector('button').addEventListener('click', () => { c.textContent = 'Chargement de la machine…'; demarrer(true); });
       });
-      charger(false);
+      demarrer(false);
       return page;
     };
     for (const A of ANIMS) ctx.registerRoute(A.route, () => {

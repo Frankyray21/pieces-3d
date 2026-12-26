@@ -165,7 +165,8 @@ let geos = null;
 export function P077(api) {
   const t = T0(), { part } = api; geos ??= Object.fromEntries(Object.entries(t.G1).map(([k, l]) => [k, unir(l.map((c) => tubeGeo(c, R[k], k > 12 ? 10 : 8, k > 12 ? 0.0042 : 0.0034)))]));
   for (const k of [23, 17, 12, 10]) { const m = new THREE.Mesh(geos[k], E.anneaux); m.userData.noEdges = true; const g = G(m); if (k === 10) g.add(fondre(...t.fils.map(([p, r, c]) => tubeE(p, r, E[c], { rc: Math.max(0.012, 5.5 * r), radial: 6 })), ...t.bouts)); if (k === 12) g.add(fondre(t.masse), fondre(...t.passes.map((q) => passe(...q)))); part(REF[k], g, [0, 0, 0]); }
-  const vu = {}; for (const [ref, o, e] of t.pieces) { part(ref, G(o), e ?? [0, 0.1, 0], { noLabel: !!vu[ref] }); vu[ref] = 1; }
+  // Des copies : posée telle quelle, une pièce du tracé (gardé d'une ouverture à l'autre) retenait en mémoire la machine entière, une fois quittée.
+  const vu = {}; for (const [ref, o, e] of t.pieces) { part(ref, G(o.clone()), e ?? [0, 0.1, 0], { noLabel: !!vu[ref] }); vu[ref] = 1; }
   // Câble de communication (paire blindée) : visible à la sortie des gaines, au calculateur et au tableau
   const d5 = dash(5); part('32', fondre(tubeE([[-1.632, 1.33, 0.33], [-1.632, 1.36, 0.33], [-1.632, 1.385, 0.338], [-1.632, 1.43, 0.345]], 0.0037, E.cableN, { radial: 8 }), tubeE([[-1.64, 1.33, 0.33], [-1.645, 1.36, 0.333], [-1.638, 1.43, 0.34]], 0.003, E.cableN, { radial: 7 })), [0, 0.15, 0.1]);
   return { view: { dir: [0.7, 0.75, 1] } };

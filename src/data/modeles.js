@@ -1,8 +1,8 @@
 // Modèles 3D des équipements : src/models/<id>/, ou src/refonte/<id>/ s'il est refait à neuf. Le code de chacun est un
 // morceau à part (src/data/morceaux.js), chargé à l'ouverture de sa machine.
-import { chargerMorceau } from './morceaux.js';
+import { attente, chargerMorceau, relancer } from './morceaux.js';
 import VUES from './vues-3d.js';
-import { chargerRefait } from './refonte.js';
+import { chargerRefait, importeurRefait } from './refonte.js';
 
 const ANCIENS = import.meta.glob('../models/*/index.js');
 const AUCUN = Object.freeze({ builders: Object.freeze({}) });
@@ -23,3 +23,7 @@ async function charger(eq) {
 
 /** Charge le code du modèle d'un équipement, une seule fois ; rejette s'il ne vient pas (encore, bouton : voir morceaux.js). */
 export const chargerModele = (eq, o) => chargerMorceau(eq, () => charger(eq), o);
+/** Depuis combien de temps (ms) ce code est attendu, 0 s'il est là. */
+export const attenteModele = (eq) => attente(eq);
+/** Code attendu depuis trop longtemps : redemandé à côté de la première demande (relancer, morceaux.js). */
+export const relancerModele = (eq, pret, bouton) => relancer(eq, importeurRefait(eq) || ANCIENS[`../models/${eq}/index.js`], pret, bouton);

@@ -132,5 +132,6 @@ export function disposeObject(obj) {
   obj.traverse((o) => {
     if (o.isMesh) o.geometry?.dispose();
     if (o.isInstancedMesh) o.dispose(); // matrices des exemplaires (tampon à part de la géométrie)
+    o.dispatchEvent({ type: 'quittee' }); // ce qu'un modèle garde hors de ses maillages (volume de la patine) est rendu aussi
   });
 }

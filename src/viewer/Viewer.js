@@ -964,6 +964,18 @@ export class Viewer {
     const shiftX = wPx ? ((left - rgt) / wPx) * dist * tanFull * this.camera.aspect : 0;
     const center = c0.addScaledVector(right, cx - shiftX).addScaledVector(camUp, cy + shift);
     this._moveCamera(center.clone().addScaledVector(viewDir, dist), center, instant);
+    this._cadrage.vue = { box: cadre ? null : box, dir, w: wPx, h: hPx }; // de quoi refaire ce cadrage (recadrer)
+  }
+
+  /**
+   * Scène d'une autre taille qu'au dernier cadrage (appareil tourné, fenêtre étirée) : le même cadrage est refait, pièce
+   * choisie ou machine entière, sauf si la vue a été bougée depuis.
+   */
+  recadrer() {
+    const vue = this._cadrage?.vue, w = this.container.clientWidth, h = this.container.clientHeight;
+    if (!vue || !w || !h || !this.cadree) return;
+    if (Math.abs(w - vue.w) < vue.w * 0.1 && Math.abs(h - vue.h) < vue.h * 0.1) return;
+    this.frame({ box: vue.box, dir: vue.dir });
   }
 
   /** Cadre une pièce ou un groupe (à son état final si une animation est en cours). */
@@ -1838,7 +1850,7 @@ export class Viewer {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     // Modèle cadré pendant que la scène était masquée (onglet Pièces sur téléphone) : recadrer.
-    if (this._frameBlind && this.container.clientHeight) this.frame({ instant: true });
+    if (this._frameBlind && this.container.clientHeight) this.frame({ box: this._cadrage?.vue?.box, instant: true });
     this.invalidate();
   }
 

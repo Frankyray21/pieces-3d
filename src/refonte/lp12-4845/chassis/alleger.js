@@ -23,7 +23,9 @@ function pasDesCorps(a, idx, nt, id, e) {
   }
   return pas;
 }
-const faits = new Map(), box = new THREE.Box3(), dim = new THREE.Vector3();
+// Rangé par la géométrie elle-même (WeakMap), et non par son numéro : refaite à chaque ouverture de la machine, elle y laissait
+// 55 Mo de plus à chaque retour à la vue d'ensemble. Une géométrie gardée d'une ouverture à l'autre n'est toujours traitée qu'une fois.
+const faits = new WeakMap(), box = new THREE.Box3(), dim = new THREE.Vector3();
 function reduire(geo, pas) {
   const P = geo.attributes.position, idx = geo.index?.array, nt = (idx ? idx.length : P.count) / 3;
   if (nt < 24 || P.isInterleavedBufferAttribute) return geo;
@@ -66,8 +68,9 @@ function reduire(geo, pas) {
 export function allegerObjet(o, pas = 0.0025) {
   o.traverse((m) => {
     if (!m.isMesh || m.userData.imprime || !m.geometry?.attributes.position || m.geometry.morphAttributes?.position) return;
-    const c = `${m.geometry.uuid}:${pas}`; if (!faits.has(c)) faits.set(c, reduire(m.geometry, pas));
-    m.geometry = faits.get(c);
+    const g = m.geometry; let par = faits.get(g); if (!par) faits.set(g, par = new Map());
+    if (!par.has(pas)) par.set(pas, reduire(g, pas));
+    m.geometry = par.get(pas);
   });
   return o;
 }
