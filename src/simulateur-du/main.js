@@ -457,8 +457,11 @@ async function demarrer() {
 
   /** Lance un scénario. panne : n° d'alarme imposé par le formateur (scénario « alarme » ; sinon tirée au hasard). */
   /** panne : alarme imposée ; meme : alarme à redonner (reprise à une étape) ; cote : où l'aide est sur le trajet
-   *  ('devant', 'derriere', null), sinon tiré au hasard. */
-  function lancer(id, { panne = null, meme = null, cote } = {}) {
+   *  ('devant', 'derriere', null), sinon tiré au hasard ; reprise : reprise à une étape (son message reste). */
+  function lancer(id, { panne = null, meme = null, cote, reprise = false } = {}) {
+    // les messages du scénario précédent (consigne, faute, fin de course) ne valent plus pour celui-ci
+    miseEnPage.oublierMessages(reprise);
+    dernierMsg = null; dernierMsgPilote = pilote.etat.msg;
     // un scénario repart du poste : l'opérateur qui marchait revient à la télécommande (placerTravailleurs)
     if (versPistolet) { versPistolet = null; t1SuitCamera = false; }   // le foreur qui allait au pistolet revient au poste (placerTravailleurs)
     sortirMarche(vueCourante, true);
@@ -1087,7 +1090,7 @@ async function demarrer() {
     scenarios: () => SCENARIOS,
     // scénario des alarmes : l'alarme choisie par le formateur dans le menu, comme pour le scénario joué
     // « Reprendre à cette étape » : la même alarme que celle en cours, pas une autre tirée au hasard
-    lancer: (id, { reprise = false } = {}) => lancer(id, { panne: id === 'alarme' ? Number(alarmeChoisie) || null : null, meme: reprise ? ctx.panne.def : null }),
+    lancer: (id, { reprise = false } = {}) => lancer(id, { panne: id === 'alarme' ? Number(alarmeChoisie) || null : null, meme: reprise ? ctx.panne.def : null, reprise }),
     figer: (on) => { if (on) pauses.add('demo'); else { pauses.delete('demo'); last = performance.now(); } rendu.demander(); },
     // (t1Rentre n'est remis à faux que par vue() ou retourT1() : sans cela, tout geste ultérieur du foreur, comme son
     // signe à l'intrus, passerait pour un retour à pied)

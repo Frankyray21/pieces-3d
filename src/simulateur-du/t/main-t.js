@@ -466,8 +466,12 @@ export async function demarrerT() {
     return false;
   }
   /** Lance le scénario id (null : manœuvre libre). suite : scénario suivant d'une démonstration complète ; cote : où l'aide
-   *  est sur le trajet ('devant', 'derriere', null), sinon tiré au hasard. */
-  function lancer(id, { suite = false, cote: qui } = {}) {
+   *  est sur le trajet ('devant', 'derriere', null), sinon tiré au hasard ; reprise : reprise à une étape (son message
+   *  reste). */
+  function lancer(id, { suite = false, cote: qui, reprise = false } = {}) {
+    // les messages du scénario précédent (consigne, faute, fin de course) ne valent plus pour celui-ci
+    miseEnPage.oublierMessages(reprise);
+    dernierMsg = null; dernierMsgPilote = pilote.etat.msg;
     // un scénario repart du poste : l'opérateur qui marchait revient à la télécommande (placerTravailleurs)
     sortirMarche(vueCourante, true);
     demo.oublier();

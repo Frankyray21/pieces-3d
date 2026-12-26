@@ -124,9 +124,15 @@ export function creerMiseEnPage() {
   // Un message de la vue 3D (blocage, contact, faute) s'efface au bout de quelques secondes, même si la machine reste
   // bloquée : la console en garde le texte, à relire jusqu'au message suivant.
   new MutationObserver((l) => {
-    const d = l.flatMap((x) => [...x.addedNodes]).find((n) => n.classList?.contains('toast'));
+    const d = l.flatMap((x) => [...x.addedNodes]).find((n) => n.isConnected && n.classList?.contains('toast'));
     if (d && msg) { msg.textContent = d.textContent; msg.className = d.className.replace('toast', 'ce-msg'); }
   }).observe($('#toasts'), { childList: true });
+  /** Nouveau scénario (main.js, lancer) : les messages du précédent ne restent ni sur la vue 3D ni dans la console.
+   *  garder : sauf le dernier (« Reprise à l'étape n… », donné juste avant). */
+  function oublierMessages(garder = false) {
+    for (const d of [...$('#toasts').children].slice(garder ? 1 : 0)) d.remove();
+    if (msg) { msg.textContent = ''; msg.className = 'ce-msg'; }
+  }
 
   // ---------------------------------------------------------------- bandeau d'état et tiroir des réglages
   const etat = $('#etat'), centre = $('.ce-centre'), toasts = $('#toasts');
@@ -271,5 +277,5 @@ export function creerMiseEnPage() {
     mesurer();
   }
 
-  return { mesurer, mission, majTextes };
+  return { mesurer, mission, majTextes, oublierMessages };
 }
