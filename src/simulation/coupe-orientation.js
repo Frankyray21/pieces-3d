@@ -622,11 +622,11 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
   const repere = document.createElement('div');
   repere.className = 'sm-repere';
   repere.innerHTML = `<div class="sm-repere-vues" role="group" aria-label="Vues rapides" hidden>${Object.entries(VUES).map(([id, nom]) => `<button type="button" class="sm-btn sm-coupe-btn" data-vue="${id}"${id === 'bout' ? ' title="Dans l\'axe du trou, face à la bit (couronne)"' : ''}>${nom}</button>`).join('')}</div>
-    <button type="button" class="sm-repere-axe" aria-expanded="false" title="Sens de la vue ; vues rapides"><svg viewBox="-60 -34 120 68" aria-hidden="true"><path class="sm-rp-tube"/><circle class="sm-rp-collet" r="5"/><circle class="sm-rp-fond" r="5" style="fill:#56636f;stroke:#dfe6ee;stroke-width:2"/><text class="sm-rp-tc">collar<tspan dx="4" style="font-size:14.5px;font-weight:600;fill:#c9d3dc">(collet)</tspan></text><text class="sm-rp-tf" style="fill:#eef2f6">bottom<tspan dx="4" style="font-size:14.5px;font-weight:600;fill:#c9d3dc">(fond)</tspan></text><g class="sm-rp-ici"><rect x="-14" y="-8.5" width="28" height="17" rx="8.5" style="fill:#ff8a00;stroke:#2a1604;stroke-width:1.5"/><text y="5" style="font:800 14.5px/1 'IBM Plex Sans',system-ui,sans-serif;text-anchor:middle;fill:#1b0f02">ici</text></g></svg><span class="sm-repere-nom" data-repos="Vues">Face</span></button>`;
+    <button type="button" class="sm-repere-axe" aria-expanded="false" title="Sens de la vue ; vues rapides"><svg viewBox="-60 -34 120 68" aria-hidden="true"><g class="sm-rp-eaux"><path class="sm-rp-dehors"/><path class="sm-rp-plein"/><path class="sm-rp-dedans"/><g class="sm-rp-file"><path class="sm-rp-dehors"/><path class="sm-rp-dedans"/></g><path class="sm-rp-sort"/></g><path class="sm-rp-tube"/><circle class="sm-rp-collet" r="5"/><circle class="sm-rp-fond" r="5" style="fill:#56636f;stroke:#dfe6ee;stroke-width:2"/><text class="sm-rp-tc">collar<tspan dx="4" style="font-size:14.5px;font-weight:600;fill:#c9d3dc">(collet)</tspan></text><text class="sm-rp-tf" style="fill:#eef2f6">bottom<tspan dx="4" style="font-size:14.5px;font-weight:600;fill:#c9d3dc">(fond)</tspan></text><g class="sm-rp-ici"><rect x="-14" y="-8.5" width="28" height="17" rx="8.5" style="fill:#ff8a00;stroke:#2a1604;stroke-width:1.5"/><text y="5" style="font:800 14.5px/1 'IBM Plex Sans',system-ui,sans-serif;text-anchor:middle;fill:#1b0f02">ici</text></g></svg><span class="sm-repere-nom" data-repos="Vues">Face</span></button>`;
   repere.insertBefore(bDepart, repere.querySelector('.sm-repere-axe')); // « Vue de départ » : au-dessus du repère (à côté sur un petit écran)
   vue.appendChild(repere);
   const bAxe = repere.querySelector('.sm-repere-axe'), vues = repere.querySelector('.sm-repere-vues'), nomVue = repere.querySelector('.sm-repere-nom');
-  const el = { tube: repere.querySelector('.sm-rp-tube'), c: repere.querySelector('.sm-rp-collet'), f: repere.querySelector('.sm-rp-fond'), tc: repere.querySelector('.sm-rp-tc'), tf: repere.querySelector('.sm-rp-tf'), ici: repere.querySelector('.sm-rp-ici') };
+  const el = { tube: repere.querySelector('.sm-rp-tube'), c: repere.querySelector('.sm-rp-collet'), f: repere.querySelector('.sm-rp-fond'), tc: repere.querySelector('.sm-rp-tc'), tf: repere.querySelector('.sm-rp-tf'), ici: repere.querySelector('.sm-rp-ici'), svg: repere.querySelector('.sm-repere-axe svg'), file: repere.querySelector('.sm-rp-file'), dedans: [...repere.querySelectorAll('.sm-rp-dedans')], dehors: [...repere.querySelectorAll('.sm-rp-dehors')], plein: repere.querySelector('.sm-rp-plein'), sort: repere.querySelector('.sm-rp-sort') };
   let ici = null, iciVu = NaN; // où l'on regarde le long du trou (0 : collet, 1 : fond ; null : pas dans le trou), et la place dessinée
   const bBout = vues.querySelector('[data-vue="bout"]');
   const vuPrec = new THREE.Quaternion(0, 0, 0, 0);
@@ -660,15 +660,31 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
     if (id === 'dessus' || id === 'dessous' || id === 'bout') a = autour(direction(v, _w)) - (id === 'bout' ? 0 : a0);
     rejoindre(v, a);
   }
+  let eauVue = '', coule = 0, couleVu = 0; // ce que fait l'eau du trou, l'avance de ses traits (unités du dessin), et celle qu'on voit
+  /** La boucle de l'eau dans le repère : « coule » (bleue dans les tiges jusqu'au fond, brune dehors jusqu'au collet), « pousse » (le tube
+   *  vide, jusqu'à lui ; dehors, l'eau qu'il chasse), « bute » (la bille ou les soupapes la bouchent), « dort » (pompe arrêtée), '' (rien).
+   *  dt : s de l'écoulement (0 en pause : elle s'arrête avec l'image). */
+  function majEau(etat, dt = 0) {
+    if (etat !== eauVue) { eauVue = etat; el.svg.dataset.eau = etat; iciVu = NaN; }
+    if (!dt || (etat !== 'coule' && etat !== 'pousse')) return;
+    coule = (coule + 15 * dt) % 13;
+    if (Math.abs(coule - couleVu) > 0.6) { couleVu = coule; el.file.style.strokeDashoffset = (-coule).toFixed(1); }
+  }
   /** Dessin du repère : l'axe du trou vu par la caméra, ses deux bouts (blancs), où l'on regarde (« ici », orange), et le nom du côté d'où l'on regarde. */
   function majRepere() {
     if (Math.abs(vuPrec.dot(q)) > 0.99999 && (ici === iciVu || Math.abs(ici - iciVu) < 0.003)) return;
     vuPrec.copy(q); iciVu = ici;
     _p.copy(trou.axe).applyQuaternion(_q.copy(q).conjugate()); // axe vu à l'écran : x à droite, y en haut, z vers nous
-    const L = Math.min(34, 12 / Math.max(0.01, Math.abs(_p.y))), x = _p.x * L, y = -_p.y * L, z = _p.z; // (debout, plus court : ses deux mots restent dans la carte)
+    const L = Math.min(34, Math.min(12, 15.5 - (8.8 * Math.abs(_p.x)) / (Math.hypot(_p.x, _p.y) || 1)) / Math.max(0.01, Math.abs(_p.y))), x = _p.x * L, y = -_p.y * L, z = _p.z; // (penché, plus court : ses deux mots restent dans la carte, hors de l'eau)
     // deux bords d'un tube : même axe, écartés en travers
     const l = Math.hypot(x, y) || 1, nx = (-y / l) * 4, ny = (x / l) * 4;
     el.tube.setAttribute('d', `M${(-x + nx).toFixed(1)} ${(-y + ny).toFixed(1)}L${(x + nx).toFixed(1)} ${(y + ny).toFixed(1)}M${(-x - nx).toFixed(1)} ${(-y - ny).toFixed(1)}L${(x - nx).toFixed(1)} ${(y - ny).toFixed(1)}`);
+    // la boucle de l'eau : une ligne dans les tiges, du collet au fond (tube poussé par la pompe : jusqu'à lui), et une de chaque côté, du fond au collet, avec sa pointe
+    const trait = (e, a, b) => `M${(a * x + e * nx).toFixed(1)} ${(a * y + e * ny).toFixed(1)}L${(b * x + e * nx).toFixed(1)} ${(b * y + e * ny).toFixed(1)}`, au = eauVue === 'pousse' || eauVue === 'bute' ? 2 * (ici ?? 1) - 1 : 1;
+    el.plein.setAttribute('d', trait(0, -1, 1)); // (l'eau déjà là, sous le tube vide)
+    for (const p of el.dedans) p.setAttribute('d', trait(0, -1, au));
+    for (const p of el.dehors) p.setAttribute('d', trait(1.85, 1, -1) + trait(-1.85, 1, -1));
+    el.sort.setAttribute('d', [1.85, -1.85].map((e) => `M${(-x + e * nx - (5.5 * x) / l).toFixed(1)} ${(-y + e * ny - (5.5 * y) / l).toFixed(1)}l${((5.5 * x) / l + 0.8 * nx).toFixed(1)} ${((5.5 * y) / l + 0.8 * ny).toFixed(1)}l${(-1.6 * nx).toFixed(1)} ${(-1.6 * ny).toFixed(1)}z`).join(''));
     const bout = (c, t, sx, sy, sz, r) => {
       c.setAttribute('cx', sx.toFixed(1)); c.setAttribute('cy', sy.toFixed(1)); c.setAttribute('r', (r * (1 + 0.35 * sz)).toFixed(1));
       const dedans = Math.abs(sx) < 14; // dans l'axe : le mot passe au-dessus ou au-dessous
@@ -692,6 +708,7 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
     get diagonale() { return Math.abs(penche) / DIAGONALE; },
     /** Repère : où l'on regarde le long du trou (0 : au collet, 1 : au fond ; null : le carottier hors du trou). */
     ici(f) { ici = f; },
+    eau: majEau,
     get vuesOuvertes() { return !vues.hidden; },
     /** Tour de la vue : a (rad), angle des pièces dans le repère de la coupe ; haut (±1), sens de son axe y à l'écran. */
     get tour() { return { a: aCoupe, haut }; },

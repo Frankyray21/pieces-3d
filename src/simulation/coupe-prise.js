@@ -28,6 +28,7 @@
 //    prise. (La tête du tube plein est placée par coupe.js : elle monte avec le tube extérieur.)
 
 import { COUPS, jourCasse, redescente } from './coupe-coups.js';
+import { COULEURS_EAU } from './eau-forage.js';
 
 // (mêmes courbes que coupe.js)
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
@@ -56,7 +57,7 @@ export function eauSousBit(nappe, force, xC, rTrou, rTiges) {
   const u = nappe.userData.eauDort, p = nappe.geometry.attributes.position;
   u.uAlesage.value = force > 0 ? rTrou : rTiges;
   if (!(force > 0)) return;
-  u.uVif.value.set(1e6, 0.6 * force); u.uBout.value = 0; nappe.visible = true; // (0,6 : on voit encore le roc derrière ; valeur non validée)
+  u.uVif.value.set(1e6, 0.6 * force); u.uVifProfond.value = COULEURS_EAU.bleu; u.uBout.value = 0; nappe.visible = true; // (0,6 : on voit encore le roc derrière ; valeur non validée)
   if (Math.abs(p.getX(2) + xC) > 1e-4) { p.setX(2, -xC); p.setX(3, -xC); p.needsUpdate = true; } // (jusqu'au fond du trou)
 }
 

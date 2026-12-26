@@ -386,7 +386,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
 
   // ---------------------------------------------------------------- scènes (coupe du trou, vue « Tête »)
   const communs = { uW: { value: 5 }, uT: { value: 0, reel: true }, uEcran: { value: new THREE.Vector2(1, 1) } }; // (reel : avance aussi en pause, coupe-fluide.js)
-  const scene = () => ({ force: { value: 0 }, foyers: new Map(), fleches: creerFleches(18, communs), anneaux: creerAnneaux(6, communs), eclats: creerEclats(4, communs), nF: 0, nA: 0, nE: 0 });
+  const scene = () => ({ force: { value: 0 }, foyers: new Map(), fleches: creerFleches(32, communs), anneaux: creerAnneaux(6, communs), eclats: creerEclats(4, communs), nF: 0, nA: 0, nE: 0 });
   const TROU = scene();
   let TETE = null, TT = null;
   tout.add(TROU.fleches.objet, TROU.anneaux.objet, TROU.eclats.objet);
@@ -525,6 +525,22 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       F.A.iC.setXYZW(S.nF, 1, 0.72, 0.36, a); F.A.iE.setXYZW(S.nF++, 1, 0.72, 0.36, 4);
     }
   }
+  /** Place d'avant d'une pièce coupée qui a bougé : son contour en pointillé, P = [[x, r], …] dans le plan de la coupe. mot : « before
+   *  (avant) » au bout de celui du haut de l'image, au-dessus (1) ou au-dessous (−1) ; 0 : sans. */
+  function contourAvant(P, a, devant, mot = 0) {
+    const F = S.fleches, uy = tour.haut * Math.cos(tour.a), uz = Math.sin(tour.a);
+    for (let i = 1; i < P.length && a > 0.02 && S.nF < F.max; i++) {
+      const [[x0, r0], [x1, r1]] = [P[i - 1], P[i]];
+      F.A.iA.setXYZW(S.nF, x0, r0 * uy, r0 * uz, 0.8); F.A.iB.setXYZW(S.nF, x1, r1 * uy, r1 * uz, devant);
+      F.A.iC.setXYZW(S.nF, 1, 0.72, 0.36, a); F.A.iE.setXYZW(S.nF++, 1, 0.72, 0.36, 4);
+    }
+    if (!mot || a < 0.6 || cadre.l < 520) return;
+    const [x, r] = P[P.length - 1], y0 = _s.set(x, 0, 0).applyMatrix4(repereVu.matrixWorld).project(camera).y;
+    _s.set(x, r * uy, r * uz).applyMatrix4(repereVu.matrixWorld).project(camera);
+    if (_s.z > 1 || _s.y < y0) return;
+    const m = mesurer(motAvant);
+    poserMot(m, ((_s.x + 1) / 2) * cadre.l, ((1 - _s.y) / 2) * cadre.h - (mot > 0 ? m.h : 0));
+  }
   let secousse = 0; // le plus fort des coups de cette image (0 à 1)
   const coup = { e: -1, son: null, chap: null, v: null }; // l'éclat le plus jeune de cette image (−1 : aucun) : coupe-sons.js
   /** Coup : UN éclat par coup (comme la bille du chapitre 18). Il part du contact, en x sur l'axe ; quand la pièce touche de
@@ -593,23 +609,31 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     vus.fixe = true;
     if (mot && a > 0.6 && !dejaDit) dire(places[nPlaces - 1], mot);
   }
-  // « ne tourne pas », à côté du signe ; les noms l'évitent. Pas sur téléphone : la place va aux noms.
-  const elFixe = document.createElement('span');
-  elFixe.hidden = true; elFixe.textContent = 'ne tourne pas';
-  elFixe.style.cssText = 'position:absolute;left:0;top:0;padding:calc(2px * var(--ech, 1)) calc(7px * var(--ech, 1));border-radius:calc(8px * var(--ech, 1));background:rgba(13,17,22,.78);color:#f2f5f8;font:600 calc(13px * var(--ech, 1))/1.25 "IBM Plex Sans",system-ui,sans-serif;white-space:nowrap;will-change:transform';
-  bloc.appendChild(elFixe);
+  // Petits mots posés sur l'image, que les noms évitent : « ne tourne pas », à côté du signe ; « before (avant) », au bout d'un contour en
+  // pointillé (comme à l'étape 5). Pas sur téléphone : la place va aux noms.
+  const creerMot = (texte, style) => {
+    const el = document.createElement('span');
+    el.hidden = true; el.textContent = texte;
+    el.style.cssText = `position:absolute;left:0;top:0;padding:calc(2px * var(--ech, 1)) calc(7px * var(--ech, 1));font:600 calc(13px * var(--ech, 1))/1.25 "IBM Plex Sans",system-ui,sans-serif;white-space:nowrap;will-change:transform;${style}`;
+    bloc.appendChild(el);
+    return { el, vu: false, ech: 0, l: 0, h: 0, x: -999, y: -999 };
+  };
+  const motFixe = creerMot('ne tourne pas', 'border-radius:calc(8px * var(--ech, 1));background:rgba(13,17,22,.78);color:#f2f5f8');
+  const motAvant = creerMot('before (avant)', 'font-size:calc(15px * var(--ech, 1));color:#ffd3a3;text-shadow:0 0 2px #140c04,0 0 3px #140c04,0 1px 4px #140c04,0 0 5px #140c04');
   let dejaDit = false; // un nom de l'image le dit déjà (« Core, ne tourne pas »)
-  const motFixe = { vu: false, ech: 0, l: 0, h: 0, x: -999, y: -999 };
+  const mesurer = (m) => { if (m.ech !== echVu || !m.l) { m.ech = echVu; m.el.hidden = false; m.l = m.el.offsetWidth; m.h = m.el.offsetHeight; } return m; };
+  function poserMot(m, x, y) {
+    if (x < 8 || x + m.l > cadre.l - 8) return; // (pas la place : la légende le dit)
+    const b = places[nPlaces] || (places[nPlaces] = {});
+    b.x0 = x / echVu; b.x1 = (x + m.l) / echVu; b.y0 = y / echVu; b.y1 = (y + m.h) / echVu; b.trait = true;
+    nPlaces++;
+    if (Math.abs(x - m.x) > 0.2 || Math.abs(y - m.y) > 0.2) { m.x = x; m.y = y; m.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
+    m.vu = true;
+  }
   function dire(p, cote) {
     if (cadre.l < 520) return;
-    if (motFixe.ech !== echVu || !motFixe.l) { motFixe.ech = echVu; elFixe.hidden = false; motFixe.l = elFixe.offsetWidth; motFixe.h = elFixe.offsetHeight; }
-    const x = cote > 0 ? p.x1 * echVu + 1 : p.x0 * echVu - 1 - motFixe.l;
-    if (x < 8 || x + motFixe.l > cadre.l - 8) return; // (pas la place : la légende le dit)
-    const y = ((p.y0 + p.y1) / 2) * echVu - motFixe.h / 2, b = places[nPlaces] || (places[nPlaces] = {});
-    b.x0 = x / echVu; b.x1 = (x + motFixe.l) / echVu; b.y0 = y / echVu; b.y1 = (y + motFixe.h) / echVu; b.trait = true;
-    nPlaces++;
-    if (Math.abs(x - motFixe.x) > 0.2 || Math.abs(y - motFixe.y) > 0.2) { motFixe.x = x; motFixe.y = y; elFixe.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
-    motFixe.vu = true;
+    const m = mesurer(motFixe);
+    poserMot(m, cote > 0 ? p.x1 * echVu + 1 : p.x0 * echVu - 1 - m.l, ((p.y0 + p.y1) / 2) * echVu - m.h / 2);
   }
 
   /** Étendue d'une pièce de la tête le long de l'axe, à cette image (repère : x vers la couronne) ; null : pas vue. */
@@ -754,7 +778,10 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       // et sa goupille, la goupille tire la douille, la douille pousse les verrous. Une étincelle là où chaque maillon prend le suivant.
       const g = etendue('goupille7'), b = etendue('baseLance'), d = etendue('douille'), v = verrous(), libre = k >= COUPS.libre;
       const w1 = entre(k, 0.36, 0.366), w2 = entre(r.tire, 0.02, 0.3), w3 = entre(r.replie, 0.01, 0.25), part = 1 - entre(k, COUPS.libre - 0.0006, COUPS.libre);
-      // (l'effort s'arrête à la goupille 7, dans le bas de la lumière de la base : on les voit se toucher)
+      // (l'effort vient du câble, par l'overshot : la caméra s'approche des verrous, sa flèche reste au bord de l'image, du côté du collet)
+      const ov = etendue('cliquets');
+      if (ov && !libre) fleche(ov.x1 - 0.012 * K, 0, ov.x1 - 0.062 * K, 0, 1, EFFORT, { a: entre(k, 0.3602, 0.3608), devant: 1.2 * D, gros: 1.5 });
+      // (il s'arrête à la goupille 7, dans le bas de la lumière de la base : on les voit se toucher)
       if (b && !libre) fleche(b.x1 - 0.001 * K, 0, g ? g.x1 + 0.0035 * K : b.x1 - 0.034 * K, 0, 1, EFFORT, { a: w1, devant: 1.2 * D, gros: 1 + 0.7 * w1, bord: false });
       else if (b) fleche(b.x1 - 0.002 * K, 0, b.x1 - 0.036 * K, 0, 1, BOUGE, { a: 1, devant: 1.2 * D, gros: 1.3 });
       if (g) frappe('goupille', r.tire, 0.004, 0.2, (g.x0 + g.x1) / 2, 0, MAILLON);
@@ -766,6 +793,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
         for (const s of [1, -1]) fleche(v.x0 + 0.013 * K, 0.55 * D, v.x0 + 0.013 * K, 0.2 * D, s, BOUGE, { a: w3 * part, devant: D, gros: 1.15, fixe: true });
       }
       auxVerrous('libre', k, COUPS.libre, 0.006, { force: 0.6 }); // rentrés : plus rien ne retient la tête
+      for (const s of [1, -1]) contourAvant(G.verrou(s, true), entre(r.replie, 0.12, 0.4), 0.8 * D, libre ? 1 : 0); // (en pointillé : sortis, sous le raccord ; son mot quand la flèche d'effort est partie)
     } else if (plan === 'pompage' || plan === 'arrive') {
       const e = etendue('epaulement'), pose = k >= 0.85;
       if (e && !pose) fleche(e.x1 + 0.004 * K, 0, e.x1 + 0.046 * K, 0, 1, BOUGE, { devant: 1.2 * D, gros: 1.4 }); // (sous la bille, dans le creux de la tête : la bille reste visible)
@@ -783,6 +811,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       // le ressort pousse, de plus en plus fort, puis les verrous partent d'un coup
       if (v) for (const s of [1, -1]) fleche(v.x0 + 0.014 * K, 0.2 * D, v.x0 + 0.014 * K, (0.4 + 0.17 * entre(k, 0.9025, COUPS.clac)) * D, s, k < COUPS.sort ? EFFORT : BOUGE, { a: entre(k, 0.901, 0.903) * (1 - entre(k, COUPS.clac, COUPS.clac + 0.0005)), devant: D, gros: 1.3, fixe: true }); // (sa pointe laisse sa place au mot du coup, et elle s'en va avec lui)
       auxVerrous('clac', k, COUPS.clac, 0.0026);
+      for (const s of [1, -1]) contourAvant(G.verrou(s, false), entre(k, COUPS.sort, COUPS.sort + 0.0006), 0.8 * D, -1); // (en pointillé : rentrés, dans l'alésage)
     }
   }
   const BILLE = { gros: 84, force: 0.7, libre: 0 }, CASSE = { gros: 84, force: 1 }, APPUI = { gros: 60, force: 0.45, son: 'toc' }, PART = { force: 0.6 }, DEHORS = { force: 0.6, gros: 60 }, MAILLON = { petit: true, fixe: true }; // réglages des éclats (la même force partout : la bille a plu à François)
@@ -885,7 +914,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     phase = (phase + Math.min(o.rpm / 60, TOURS_VUS) * o.dt * TAU) % TAU;
     S = o.vueT ? TETE : TROU;
     S.nF = S.nA = S.nE = nPlaces = secousse = 0; prVu = o.pr; echVu = o.ech;
-    nImage++; pas = o.dt > 0 ? o.dtReel : 0; motFixe.vu = false; dejaDit = !!o.dejaDit;
+    nImage++; pas = o.dt > 0 ? o.dtReel : 0; motFixe.vu = motAvant.vu = false; dejaDit = !!o.dejaDit;
     coup.e = -1; coup.son = null; coup.chap = o.chap; coup.v = o.moment;
     tourneTete = false;
     if (o.vueT) envelopper();
@@ -906,8 +935,8 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       if (o.vueT) scenesTete(o.r, o); else if (o.eclatee) choc(o.xLance, 0, o.clac); else scenesTrou(o, 1);
     }
     finirEclats(o.chap, o.enSeq);
-    if (!actif) { S.nF = S.nA = S.nE = nPlaces = secousse = 0; tourneTete = motFixe.vu = false; }
-    if (elFixe.hidden === motFixe.vu) elFixe.hidden = !motFixe.vu;
+    if (!actif) { S.nF = S.nA = S.nE = nPlaces = secousse = 0; tourneTete = motFixe.vu = motAvant.vu = false; }
+    for (const m of [motFixe, motAvant]) if (m.el.hidden === m.vu) m.el.hidden = !m.vu;
     // projecteur : vue « Tête », les pièces dont on parle ; coupe, celles du chapitre ; « Pièces », celle qu'on nomme
     let poids = null;
     if (actif && o.vueT) {
