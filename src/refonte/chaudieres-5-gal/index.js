@@ -159,8 +159,8 @@ const dessins = {
     g.fillStyle = '#f8f4e8'; g.fillRect(0, 0, L, H);
     g.strokeStyle = '#4a3a22'; g.lineWidth = H * 0.008; g.strokeRect(H * 0.05, H * 0.05, L - H * 0.1, H * 0.9);
     const serif = { police: 'Georgia, "Times New Roman", serif', couleur: '#2b2116' };
-    texte(g, 'SAVON DE LIN', L / 2, H * 0.36, H * 0.25, L * 0.84, { ...serif, graisse: 700 });
-    texte(g, 'LINSEED SOAP', L / 2, H * 0.6, H * 0.14, L * 0.8, { ...serif, graisse: 400 });
+    texte(g, 'LINSEED SOAP', L / 2, H * 0.3, H * 0.2, L * 0.86, { ...serif, graisse: 500 });
+    texte(g, 'Savon de Lin', L / 2, H * 0.58, H * 0.23, L * 0.8, { ...serif, graisse: 500 });
     g.fillStyle = '#7a5a1c'; g.fillRect(L * 0.2, H * 0.72, L * 0.6, H * 0.012);
     texte(g, '5 gallons US · 18,9 L', L / 2, H * 0.82, H * 0.085, L * 0.8, { ...serif, graisse: 400 });
   },

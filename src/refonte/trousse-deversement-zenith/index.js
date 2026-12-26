@@ -65,20 +65,20 @@ const saleBleu = () => toile('baril-bleu', 2048, 1024, (g, L, H) => {
   // Arêtes vives usées : trait clair, mince et interrompu.
   nappe(g, L, H, [166, 196, 230], (u, v, n) => { const y = Y(v); return lisse(0.36, 0.66, n) * (0.6 * pli(y, c1 - 1.5, 2.1) + 0.5 * pli(y, c0 + 2.4, 1.9) + 0.42 * pli(y, 98.5, 2)); }, { graine: 220, p: 34, q: 3, o: 4, l: 1024, h: 1024, bas: 0.1 });
 }, { repete: true });
-/** Dessus du couvercle, vu à plat (460 mm de côté) : poussière en film, retenue dans la gorge et contre les anneaux, essuyée au gant par places. */
+/** Dessus du couvercle, vu à plat (460 mm de côté) : tôle grise (photo du produit), poussière en film, retenue dans la gorge et contre les anneaux, essuyée au gant par places. */
 const saleDessus = () => toile('baril-couvercle', 1024, 1024, (g, L, H) => {
-  g.fillStyle = BLEU; g.fillRect(0, 0, L, H);
+  g.fillStyle = '#b3b7ba'; g.fillRect(0, 0, L, H);
   const R = (u, v) => Math.hypot(u - 0.5, v - 0.5) * 460, pli = (r, c, w) => Math.exp(-(((r - c) / w) ** 2)), fin = champ(241, 120, 120, 3, 1024, 1024);
   nappe(g, L, H, POUSSIERE, (u, v, n) => (0.1 + 0.42 * lisse(0.3, 0.78, n)) * (0.6 + 0.8 * fin(u, v)), { graine: 242, p: 5, q: 5, o: 6, l: 1024, h: 1024 });
   g.globalCompositeOperation = 'source-over';
-  for (const [x, y, l, e, a] of [[0.36, 0.3, 190, 44, -0.5], [0.42, 0.35, 170, 30, -0.42], [0.66, 0.62, 160, 40, 0.7], [0.3, 0.7, 120, 34, 1.2]]) trace(g, x * L, y * H, l, e, a, '27,104,186', 0.6);
-  frottements(g, L, H, [27, 104, 186], 12, 170, { graine: 243, force: 0.6, sens: -0.4, jeu: 0.8, plat: 0.3, grain: 2.6 });
+  for (const [x, y, l, e, a] of [[0.36, 0.3, 190, 44, -0.5], [0.42, 0.35, 170, 30, -0.42], [0.66, 0.62, 160, 40, 0.7], [0.3, 0.7, 120, 34, 1.2]]) trace(g, x * L, y * H, l, e, a, '184,188,191', 0.6);
+  frottements(g, L, H, [196, 199, 202], 12, 170, { graine: 243, force: 0.6, sens: -0.4, jeu: 0.8, plat: 0.3, grain: 2.6 });
   nappe(g, L, H, BOUE, (u, v, n) => { const r = R(u, v); return (0.08 + 0.92 * lisse(0.26, 0.78, n)) * (0.7 + 0.5 * fin(u, v)) * (0.66 * pli(r, 191, 6) + 0.34 * lisse(170, 194, r) * lisse(202, 196, r) + 0.5 * pli(r, 146.5, 4) + 0.46 * pli(r, 120.5, 4) + 0.42 * pli(r, 37, 3)); }, { graine: 244, p: 14, q: 14, o: 5, l: 1024, h: 1024 });
   gouttes(g, L, H, 120, 15, BOUE.join(), { graine: 245, force: 0.36, coule: 0 });
-  faisceaux(g, L, H, 12, 190, BLANCHI, { graine: 246, force: 0.46, e: 1.5, serre: 0.12, traits: 9 });
+  faisceaux(g, L, H, 12, 190, '214,217,219', { graine: 246, force: 0.46, e: 1.5, serre: 0.12, traits: 9 });
 });
 const bleu = () => moule('baril-pehd-bleu', { ...(saleBleu() ? { map: saleBleu(), color: 0xffffff } : { color: 0x1766b8 }), roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.35, emissive: 0x021226, emissiveIntensity: 0.6 }, { fine: 0.03, wave: 0.03, cs: 1.6 });
-const bleuDessus = () => moule('baril-pehd-couvercle', { ...(saleDessus() ? { map: saleDessus(), color: 0xffffff } : { color: 0x1766b8 }), roughness: 0.46, clearcoat: 0.22, clearcoatRoughness: 0.4, emissive: 0x021226, emissiveIntensity: 0.6 }, { fine: 0.03, wave: 0.03, cs: 1.6 });
+const toleDessus = () => unique('baril-couvercle-tole', () => withFinish(new THREE.MeshStandardMaterial({ ...(saleDessus() ? { map: saleDessus(), color: 0xffffff } : { color: 0xb3b7ba }), metalness: 0.72, roughness: 0.4 }), 'machined', { stretch: 1, rough: 0.2, tint: 0.05 }));
 const galva = () => unique('cerceau-galva', () => withFinish(new THREE.MeshStandardMaterial({ color: 0xc3c7ca, metalness: 0.95, roughness: 0.34 }), 'machined', { stretch: 1, rough: 0.3, tint: 0.08 }));
 
 const galvaLevier = () => unique('levier-galva', () => withFinish(new THREE.MeshStandardMaterial({ color: 0x9ea4a9, metalness: 0.85, roughness: 0.46 }), 'machined', { stretch: 1, rough: 0.3, tint: 0.1 }));
@@ -127,7 +127,7 @@ function couvercle() {
   const geo = tour(P.map(([r, q]) => [r, q, 0.5]), { seg: 160, pli: 0.6, ton: (p) => { const r = Math.hypot(p[0], p[2]); return 1 - 0.12 * Math.exp(-(((r - 193) / 6) ** 2)); } });
   const p = geo.attributes.position, uv = geo.attributes.uv;
   for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 + p.getX(i) / 0.46, 0.5 - p.getZ(i) / 0.46);
-  return new THREE.Group().add(maille(geo, bleuDessus()));
+  return new THREE.Group().add(maille(geo, toleDessus()));
 }
 
 /** Repère 3 : cerceau galvanisé en U, bouts rapprochés à l'arrière, levier articulé (supposé) et sa goupille. */

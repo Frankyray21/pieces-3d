@@ -93,7 +93,7 @@ float paCC = 1.0; vec3 paG = vec3( 0.0 );
     float mur = 1.0 - smoothstep( 0.2, 0.4, pA.y ), y = pM.y + uPatO.y, tr = pA.x > pA.z ? pM.z : pM.x + 7.0, cote = pA.x > pA.z ? sign( pN.x ) * 13.0 : sign( pN.z ) * 29.0;
     vec2 q = vec2( tr, uPatR.w - y );
     float co = ( q.y > 0.0 ? paCoule( q, 0.17, 0.62, cote ) : 0.0 ) * mur;
-    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.24, 0.228, 0.205 ), co * 0.22 );
+    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.3, 0.29, 0.268 ), co * 0.5 );
     float br = texture2D( uSurfTex, vec2( tr * 2.1, 0.33 ) ).b, bas = exp( - max( y - 0.095, 0.0 ) / ( 0.05 + 0.05 * br ) );
     float pb = mur * ( bas * ( 0.35 + 0.3 * g2 ) ) * ( y < 0.095 ? 0.3 : 1.0 ) + mur * 0.03;
     diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.165, 0.152, 0.13 ), clamp( pb, 0.0, 0.8 ) );

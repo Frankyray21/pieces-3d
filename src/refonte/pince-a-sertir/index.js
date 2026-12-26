@@ -74,8 +74,9 @@ function machoire(cote) {
   const pas = (x, y, z) => { if (Math.abs(z) < 7.3 * MM) return 0.012; const X = x / MM, s = y / MM, d = plaque(X, s), e = Math.min(...EMPREINTES.map((m) => Math.abs(Math.hypot(X, s - m.s) - m.d / 2))); return d < 3.2 && d > 0 ? 0.002 : e < 2 ? 0.0016 : 0.01; };
   const q = g.map((x, k) => user(affiner(x, pas), ([x, s, z], n) => {
     const e = Math.min(...EMPREINTES.map((m) => Math.abs(Math.hypot(x, s - m.s) - m.d / 2))), mur = Math.abs(n[2]) < 0.5, bord = Math.abs(n[2]) > 0.12 && Math.abs(n[2]) < 0.97;
-    const u = mur && x < 9 && s < 52 ? 1 : Math.max(0.55 * pres(e - 0.2, 0.9) * (s < 52 ? 1 : 0), bord ? (k ? 0.14 : 0.42) : 0, 0.08 * pres(s, 22));
-    return [u, Math.max(0.75 * pres(s - 143, 4) * (s > 143 ? 1 : 0), 0.62 * pres(plaque(x, s), 1.3), mur && s > 80 && x < 20 ? 0.35 : 0), 0, 0];
+    const fond = mur && x < 9 && s < 52; // parois des trois empreintes et face de contact : noires, le jour se lit d'un bout à l'autre
+    const u = fond ? 0.06 : Math.max(0.55 * pres(e - 0.2, 0.9) * (s < 52 ? 1 : 0), bord ? (k ? 0.14 : 0.42) : 0, 0.08 * pres(s, 22));
+    return [u, fond ? 1 : Math.max(0.75 * pres(s - 143, 4) * (s > 143 ? 1 : 0), 0.62 * pres(plaque(x, s), 1.3), mur && s > 80 && x < 20 ? 0.35 : 0), 0, 0];
   }, MM));
   if (cote < 0) q.forEach(miroir);
   return piece(...q.map((x) => [x, M.noir()]));
@@ -161,11 +162,11 @@ function poignee(cote) {
     const k = THREE.MathUtils.smoothstep(s, 190, 233), pli = Math.abs(x - (35.15 - k - (3.6 + 14.4 * k) * 0.92));
     return [0.36 * doux(nn[0], 0.75, 1), 0.7 * pres(pli, 0.9) * (1 - k) + 0.5 * pres(s - 186, 3) * (Math.abs(nn[2]) > 0.5 ? 1 : 0), 0, 0];
   }, MM));
-  const RE = [[224.5, -1.2], [226.6, 0.1], [228.6, 0.95], [230.8, 1.45], [233, 1.65], [235, 1.6], [235.9, 1.25], [236.35, 0.65], [236.5, -0.5]];
-  tete.push(user(balaye(RE.map(([s]) => [29.35, s]), (t, i) => S(12.9 + RE[i][1], 236), { crease: 0.9 }), ([, s]) => [s > 229 && s < 236 ? 0.24 : 0, Math.max(0.9 * pres(236.5 - s, 0.35), 0.45 * pres(s - 226.6, 0.9)), 0, 0], MM));
+  const RE = [[224.5, -1.2], [226.6, 0.1], [228.6, 0.95], [230.8, 1.1], [233, 1.05], [235, 0.95], [235.9, 0.75], [236.35, 0.4], [236.5, -0.5]];
+  tete.push(user(balaye(RE.map(([s]) => [29.35, s]), (t, i) => S(12.9 + RE[i][1], 236), { crease: 0.9 }), ([, s]) => [s > 229 && s < 236 ? 0.09 : 0, Math.max(0.9 * pres(236.5 - s, 0.35), 0.45 * pres(s - 226.6, 0.9)), 0, 0], MM));
   const ligne = [[29.35, 233], ...[236.2, 236.9, 237.8].map((s) => [29.37, s]), ...axe.filter((p) => p[1] > 239)];
   tete.push(user(balaye(ligne, (t, i) => S(demi(ligne[i][1]), Math.max(236, ligne[i][1]))), ([, s], nn) => [
-    0.31 * pres(626 - s, 24) + 0.1 * pres(s - 238, 9) + 0.16 * doux(nn[0], 0.8, 1), Math.max(0.9 * pres(s - 236.6, 1.5), 0.85 * pres(626 - s, 3)), 0, 0], MM));
+    0.31 * pres(626 - s, 24) + 0.03 * pres(s - 238, 9) + 0.13 * doux(nn[0], 0.8, 1), Math.max(0.9 * pres(s - 236.6, 1.5), 0.85 * pres(626 - s, 3)), 0, 0], MM));
   tete.push(...marques(cote));
   if (cote < 0) tete.forEach(miroir);
   return piece(...tete.map((x) => [x, M.rouge()]));

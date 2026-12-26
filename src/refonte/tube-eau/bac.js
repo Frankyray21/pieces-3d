@@ -12,6 +12,9 @@ NOIR.name = 'tube-eau-noir'; NOIR.color.set(0x2f3135); NOIR.roughness = 0.46; NO
 export const NOIR_BAC = withFinish(NOIR.clone(), 'paintDark', { fine: 0.003, wave: 0, cs: 0.8, rough: 0.02, tint: 0.02, env: 1.9, craie: 0, tache: 0.3 });
 // Sans grain : il décalait le reflet par plaques, dont le bord s'effilochait comme une fumée sur le noir.
 NOIR_BAC.name = 'tube-eau-noir-tole'; NOIR_BAC.userData.patine = { vernis: 0.27, usure: 0.3, tole: 33.9375 * 0.0254 };
+/** Cordons des angles du bac : même noir, film plus mince et plus mat sur les vagues ; ils se lisent à côté des tôles lisses. */
+const NOIR_CORDON = withFinish(NOIR.clone(), 'paintDark', { fine: 0.03, wave: 0, cs: 1.1, rough: 0.2, tint: 0.1, env: 2.2 });
+NOIR_CORDON.name = 'tube-eau-noir-cordon'; NOIR_CORDON.color.set(0x5b5e63); NOIR_CORDON.roughness = 0.5; NOIR_CORDON.userData.patine = { vernis: 0.4, usure: 0.3, grain: 0.03 };
 
 const RE = RI + T; // rayon extérieur
 /** Contour d'une tôle pliée : ligne de sa face, épaisseur vers la gauche (g = 1) ou la droite (−1) du parcours. */
@@ -86,7 +89,7 @@ export function bout(s, trous) {
   const angle = [[xc, H - 0.3, e], [xc, Y0 + e + k, e], [xc, Y0 + e + k * 0.3, e + k * 0.3], [xc, Y0 + e, e + k], [xc, Y0 + e, D - e - k], [xc, Y0 + e + k * 0.3, D - e - k * 0.3], [xc, Y0 + e + k, D - e], [xc, H - 0.3, D - e]];
   // Coins du haut : joint rempli d'un bord à l'autre, tournant avec le pli du rebord.
   const coins = [w, D - w].map((z) => [[x0 + s * 0.02, H - 0.42, z], [x0 + s * 0.1, H - 0.16, z], [x0 + s * 0.3, H - 0.1, z], [x0 + s * (w - 0.32), H - 0.1, z], [x0 + s * (w - 0.1), H - 0.2, z], [x0 + s * (w - 0.07), H - REBORD.h, z]]);
-  return S.group(piece(NOIR_BAC, g), vagues([angle], NOIR, 0.28, s + 2), cordons(coins, NOIR, 0.32));
+  return S.group(piece(NOIR_BAC, g), vagues([angle], NOIR_CORDON, 0.28, s + 2), cordons(coins, NOIR_CORDON, 0.32));
 }
 /** Traverse 4 : oméga ouvert vers le haut, fond ajouré, flancs prolongés en pattes sous les rebords. */
 export function traverse() {

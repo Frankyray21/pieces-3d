@@ -106,7 +106,7 @@ function plaque() {
   }, PO);
   const o = piece([g, M.rouge()]);
   // 1/4 po tout le tour, plaque sur tube.
-  o.add(enCordon(cordonAngle((t, k) => { const a = t * TAU, en = (X, p) => [X, AXE + Math.cos(a) * p, Math.sin(a) * p]; return { c: en(x, q), a: en(x - J4 * k, q), b: en(x, q + J4 * k) }; }, { long: TAU * (q + J4 / 2), jambe: J4, pas: 0.4, creux: 0.034, sale: 0.16, graine: 8 }), M.cordon()));
+  o.add(enCordon(cordonAngle((t, k) => { const a = t * TAU, en = (X, p) => [X, AXE + Math.cos(a) * p, Math.sin(a) * p]; return { c: en(x, q), a: en(x - J4 * k, q), b: en(x, q + J4 * k) }; }, { long: TAU * (q + J4 / 2), jambe: J4, pas: 0.36, creux: 0.02, sale: 0.07, graine: 8 }), M.cordon()));
   o.userData.hasInterior = true;
   return o;
 }
