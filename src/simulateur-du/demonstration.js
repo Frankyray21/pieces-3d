@@ -718,12 +718,14 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
     lancer(id, { reprise: true });
     if (document.body.classList.contains('console-pliee')) q('#btn-console')?.click();   // la démonstration commande à la console
     let ok = demarrer();
+    // un autre scénario (ou sa démonstration) choisi au menu pendant ce temps : la reprise s'arrête là, sans rien en dire
+    const rejouee = partie();
     figer(true); // la boucle de la page ne fait plus de pas : seuls ceux de reprendre (sons coupés pendant la pause)
     try {
       let t0 = performance.now();
       for (let k = 0; ok && k < 1200; k++) {
         const p = partie();
-        if (!p || p.fini || p.etape >= n || etat === 'arret') break;
+        if (p !== rejouee || !p || p.fini || p.etape >= n || etat === 'arret') break;
         avancer(1);
         // une image toutes les 0,3 s environ : la page reste vivante et la machine bouge à l'écran
         if (performance.now() - t0 > 300) { await new Promise((r) => requestAnimationFrame(() => r())); t0 = performance.now(); }
@@ -733,6 +735,7 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
       enReprise = false;
     }
     const p = partie();
+    if (p !== rejouee) { majVisibleMission(); return false; }
     ok = !!(p && !p.fini && p.etape >= n);
     arreter('autre');
     toast(ok ? t(e(`Étape ${n + 1} : à vous les commandes. Cette partie ne compte pas dans la progression.`, `Step ${n + 1}: you have the controls. This attempt does not count in your progress.`))
