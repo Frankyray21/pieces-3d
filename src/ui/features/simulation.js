@@ -41,6 +41,13 @@ const SCENARIOS_DU = [
   'Réagir à une alarme, arrêt d\'urgence',
   INCENDIE,
 ];
+// Ceux de la DU311-T (src/simulateur-du/t/scenarios-t.js) : le forage n'y est pas simulé.
+const SCENARIOS_DU_T = [
+  'Démarrer la console ERIS : essai de l\'arrêt d\'urgence, eau de la mine ouverte avant le compresseur',
+  'Déplacer la foreuse sur ses chenilles jusqu\'au trou : zone vérifiée, avertisseur à chaque départ',
+  'Mettre le mât en place sur le trou, puis le replier pour le transport',
+  'Arrêt d\'urgence pendant le déplacement, quasi-accident signalé',
+];
 
 // Fiches « Simulation interactive » : une par équipement simulé.
 export const FICHES = {
@@ -94,8 +101,8 @@ export const FICHES = {
   },
   du311: {
     jeu: `${SIM_DU}?modele=du311t`, nomJeu: 'Simulateur opérateur des foreuses Sandvik DU', version: 'DU311-T sur chenilles',
-    resume: 'Simulateur d\'opérateur de la Sandvik DU311-T sur chenilles : console ERIS, déplacement, mise en place du mât et forage, avec scénarios guidés et démonstration.',
-    points: SCENARIOS_DU.filter((x) => x !== INCENDIE),
+    resume: 'Simulateur d\'opérateur de la Sandvik DU311-T sur chenilles : console ERIS, déplacement, mise en place et repli du mât, avec scénarios guidés et démonstration. Le forage n\'est pas simulé sur ce modèle.',
+    points: SCENARIOS_DU_T,
     acces: 'Le simulateur s\'ouvre dans le navigateur (ordinateur, tablette, téléphone) et fonctionne aussi hors ligne.',
   },
 };

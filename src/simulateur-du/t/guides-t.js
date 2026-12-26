@@ -4,12 +4,12 @@
 //
 // Sur la DU311-T, les deux manettes mènent les mêmes corps (une paire de stabilisateurs, les deux élindes d'un même
 // niveau) : un seul but par mouvement, la bulle montre la première manette qui porte la fonction.
-import { BUTS } from '../guide.js';
+import { BUTS, GUIDES } from '../guide.js';
 import { GARDE_STAB } from '../../sim/du311-t.js';
 import { AVANCE } from './scenarios-t.js';
 import { REPLI } from './pilote-t.js';
 
-const { B, A, M, C, R, P, ES, J } = BUTS;
+const { B, A, M, R, ES, J, ZONE, KLAXON_REPRISE } = BUTS;
 const e = (fr, en) => ({ fr, en });
 const DEG = Math.PI / 180;
 const AU_SOL = -GARDE_STAB + 0.005;
@@ -116,19 +116,24 @@ const TRANSPORT = [
   A('front-outrigger-up', { garde: true, fait: (c) => c.v('outF') >= -0.005, jusqua: JT.releve }),
 ];
 
+/** Avertisseur après la vérification de la zone (p. 161, étapes 4 puis 7). */
+const AVERTIR = B('horn', undefined, { fait: (c) => c.klaxon && (c.quand.get('klaxon') ?? 0) > (c.zoneLibre || 0) });
+/** Arrêt d'urgence : but de garde levé dès que l'aide se met en marche. Rien dans la bulle ne doit alors changer : c'est la
+ *  réaction de l'apprenant qui est évaluée. */
+const avantLui = (G) => ({ ...G, fait: (c) => c.intrusion.declenchee || G.fait(c) });
+
 export const GUIDES_T = {
-  't-demarrer': [
-    [P()], [B('control', true)], [B('hydraulic-pump', true)], [B('compressor', true)], [B('drill-light', true)],
-  ],
+  't-demarrer': GUIDES.demarrer,   // mêmes étapes que la DU311 (scenarios-t.js)
   't-deplacer': [
-    [B('horn', undefined, { fait: (c) => c.klaxon })],
+    [ZONE()],
+    [AVERTIR],
     [M('tram')],
     [B('tram-enable', true)],
     // l'étape est faite dès 30 cm ; la bulle (et la démonstration) mène l'axe à la hauteur du marquage (5 cm) : la
     // glissière ne rattrapera ensuite que l'écart de côté
-    [...TRANSPORT, B('tram-enable', true), A(conduire, { fait: (c) => c.surCible(0.3) && Math.abs(c.ecartMachine().av) < 0.05, jusqua: J.marquage }), R('R')],
+    [...TRANSPORT, KLAXON_REPRISE, B('tram-enable', true), A(conduire, { fait: (c) => c.surCible(0.3) && Math.abs(c.ecartMachine().av) < 0.05, jusqua: J.marquage }), R('R')],
     // axe reparti à plus de 30 cm du marquage avant de relâcher : y revenir d'abord
-    [...TRANSPORT, A(conduire, { garde: true, fait: (c) => c.surCible(0.3), jusqua: J.marquage }), R('R'), B('tram-enable', false)],
+    [...TRANSPORT, KLAXON_REPRISE, A(conduire, { garde: true, fait: (c) => c.surCible(0.3), jusqua: J.marquage }), R('R'), B('tram-enable', false)],
   ],
   't-mise-en-place': [
     [M('setup')],
@@ -155,12 +160,17 @@ export const GUIDES_T = {
     [...TRANSPORT],
   ],
   't-urgence': [
-    [...TRANSPORT, B('horn', undefined, { fait: (c) => c.klaxon }), M('tram'), B('tram-enable', true), A(conduire, { fait: (c) => c.intrusion.declenchee })],
-    // C'est la réaction qui est évaluée (faute critique au-delà de 4 s) : ni anneau ni bulle d'eux-mêmes, seulement
-    // sur demande (« ? »), comme pour la DU311.
-    [ES(true, { note: e('Dès qu’une personne entre dans la zone de danger.', 'As soon as a person enters the danger zone.'), discret: true })],
-    [ES(false, { attendre: (c) => !c.intrusion.degagee })],
-    [C('error'), B('reset', undefined, { fait: (c) => !c.s.alarmes.length })],
-    [B('hydraulic-pump', true)],
+    [ZONE()],
+    [AVERTIR],
+    [...TRANSPORT, KLAXON_REPRISE, B('tram-enable', true), A(conduire, { fait: (c) => c.parcouru >= 1 })],
+    // C'est la réaction qui est évaluée (faute critique au-delà de 4 s) : ni anneau ni bulle d'eux-mêmes, seulement sur
+    // demande (« ? »), comme pour la DU311. La consigne reste la même du début à la fin de l'étape : si elle passait de la
+    // manette au bouton rouge, c'est elle qui annoncerait la personne. Machine arrêtée ou dérangée avant que l'aide ne
+    // vienne : la remettre en route d'abord. Conduire n'est montré que par la démonstration.
+    [B('hydraulic-pump', true, { garde: true, fait: (c) => c.intrusion.declenchee || c.s.pompe }), ...[...TRANSPORT, KLAXON_REPRISE].map(avantLui),
+      A(conduire, { demo: true, fait: (c) => c.intrusion.presente }),
+      ES(true, { discret: true, note: e('Continuer d’avancer vers le trou, sans quitter la zone des yeux. Dès qu’une personne entre dans la zone de danger :', 'Keep tramming towards the hole without taking your eyes off the area. As soon as a person enters the danger zone:') })],
+    // la suite est celle de la DU311 : zone dégagée, alarme réinitialisée, machine redémarrée, quasi-accident signalé
+    ...GUIDES.urgence.slice(1),
   ],
 };

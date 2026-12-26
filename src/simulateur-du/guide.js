@@ -62,12 +62,12 @@ const EXT = (tenir, o = {}) => ({ k: 'ext', tenir, ...o });
 /** Foreuse qui vient de brûler : l'arrêt d'urgence reste enfoncé (p. 51, étape 2 ; p. 76). */
 const FEU_ARRET = ES(true, { direct: true, garde: true, note: e('La foreuse a brûlé : garder l’arrêt d’urgence enfoncé (p. 76).', 'The rig has burned: keep the emergency stop pressed (p. 76).') });
 /** Zone à vérifier avant de rouler (p. 161, étape 4) : le côté à regarder, ou l'aide à attendre pendant qu'il s'écarte
- *  (inspection-zone.js). note : ce que l'étape ajoute. */
-const ZONE = (note) => UI('#m-zone', (c) => {
+ *  (inspection-zone.js). note : ce que l'étape ajoute (rien sur la DU311-T, sans câble de 600 V à surveiller). */
+const ZONE = (note = null) => UI('#m-zone', (c) => {
   if (c.zone?.part) return e('L’aide s’écarte du trajet : attendre qu’il soit sorti, puis regarder de nouveau de ce côté.', 'The helper is moving out of the way: wait until the way is clear, then look again on this side.');
   const F = FICHES_ZONE[c.zone?.suivant() || 'devant'];
-  return e(`Panneau de la mission, bouton « ${F.bouton.fr} » : bien regarder, puis répondre. Quelqu’un dans le passage : le faire écarter (p. 161, étape 4). ${note.fr}`,
-    `Mission panel, “${F.bouton.en}” button: look carefully, then answer. Someone in the way: have them move (p. 161, step 4). ${note.en}`);
+  return e(`Panneau de la mission, bouton « ${F.bouton.fr} » : bien regarder, puis répondre. Quelqu’un dans le passage : le faire écarter (p. 161, étape 4).${note ? ` ${note.fr}` : ''}`,
+    `Mission panel, “${F.bouton.en}” button: look carefully, then answer. Someone in the way: have them move (p. 161, step 4).${note ? ` ${note.en}` : ''}`);
 });
 /** Bouton du panneau de la mission avant, pendant et après un travail sur la foreuse (intervention.js). */
 const TRAVAIL = (id, fr, an, o = {}) => UI(`#m-${id}`, e(`${fr} Bouton « ${BOUTONS[id].fr} » du panneau de la mission.`, `${an} “${BOUTONS[id].en}” button in the mission panel.`), o);
@@ -294,7 +294,7 @@ const KLAXON_RECUL = { ...KLAXON_REPRISE, fait: (c) => c.klaxonDepuisArret || !(
 /** Après un arrêt d'urgence : bouton relâché et alarme réinitialisée avant d'arrêter la foreuse par ses boutons. */
 const SANS_ALARME = B('reset', undefined, { garde: true, fait: (c) => !c.s.estop && !c.s.alarmes.length });
 
-/** Charge sur le taillant et rotation sous Drill Lock (p. 233, étape 13 ; p. 183 et 184). */
+// Charge sur le taillant et rotation sous Drill Lock (p. 233, étape 13 ; p. 183 et 184).
 /** Vers la charge conseillée : rendre la retenue de trop, puis régler l'abaissement. */
 const versCharge = (c) => (c.e.chargeReglee > REGLAGES.charge ? 'pulldown-decrease' : c.s.holdback > 1 ? 'holdback-decrease' : 'pulldown-increase');
 const REGLER_CHARGE = A(versCharge, { lent: true, bref: true, fait: chargeBonne, jusqua: J.charge });
@@ -511,7 +511,7 @@ export const GUIDES = {
 };
 
 /** Constructeurs de buts et textes « jusqu'à… », pour la table d'un autre modèle (DU311-T : t/guides-t.js). */
-export const BUTS = { B, A, TP, M, C, R, P, ES, UI, EXT, J };
+export const BUTS = { B, A, TP, M, C, R, P, ES, UI, EXT, J, ZONE, KLAXON_REPRISE };
 
 // ------------------------------------------------------------------ résolution du geste
 
@@ -599,8 +599,9 @@ function resoudre(G, c, prof = 0) {
     const mk = ids.some((i) => i === 'makeup' || i === 'breakout');
     const av = ids.some((i) => R_AVANT.has(i));
     if (av && s.lock && G.k === 'axe') return resoudre(B('drill-lock', false), c, prof + 1);
-    // forage inversé enclenché par erreur : la tête peut ne plus monter, et l'avance n'est plus réglée (p. 148, 254)
-    if (av && s.reverse && s.manual) return resoudre(B('reverse-drilling', false), c, prof + 1);
+    // forage inversé enclenché par erreur : la tête peut ne plus monter, et l'avance n'est plus réglée (p. 148, 254) ; la
+    // charge reste au maximum quoi qu'on fasse de l'abaissement : le couper aussi avant de la régler
+    if ((av || ids.some((i) => /^(pulldown|holdback)-/.test(i))) && s.reverse && s.manual) return resoudre(B('reverse-drilling', false), c, prof + 1);
     // piston cannelé : désengagé pour tourner vers l'avant (p. 203), sinon l'état que demande le but
     const piston = ids.some((i) => i === 'makeup' || i === 'rotation-forward') ? false : G.piston;
     if (piston !== undefined && !!s.spline !== piston) return resoudre(B('spline-piston', piston), c, prof + 1);
@@ -790,6 +791,7 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
   let actif = true;
   // la démonstration (demonstration.js) joue : bulle toujours affichée, sans « Montre-moi » ni « ✕ »
   let demoActif = false;
+  let aJouer = false;   // geste calculé pour être exécuté (evaluer : démonstration, bancs), pas pour être montré
   try { actif = localStorage.getItem(CLE) !== 'off'; } catch (err) { /* stockage refusé : bulles affichées */ }
   let tactile = !!window.matchMedia?.('(pointer: coarse)').matches;
   // téléphone, debout ou couché : mêmes seuils que sim.css et mise-en-page.js
@@ -823,6 +825,8 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     const g = prochain(), avis = partie()?.etape === 0 && def()?.avis;
     return g && avis && !g.avant ? { ...g, avant: avis } : g;
   }
+  /** But atteint ; un but { demo: true } n'existe que pour la démonstration, jamais dans la bulle de l'apprenant. */
+  const atteint = (G) => (!!G.demo && !aJouer && !demoActif) || fait(G, ctx);
   function prochain() {
     const P = partie(), D = def();
     if (!P || !D || P.fini) return null;
@@ -832,14 +836,14 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     if (cle !== cleEtape) { cleEtape = cle; ptr = 0; force = false; }
     const buts = etapes[P.etape] || [];
     // but de garde non atteint (klaxon avant une reprise) : il passe avant la suite de la séquence
-    const garde = buts.find((G) => G.garde && !fait(G, ctx));
+    const garde = buts.find((G) => G.garde && !atteint(G));
     if (garde) { const g = resoudre(garde, ctx); return g && garde.note ? { ...g, avant: garde.note } : g; }
     for (let relu = false; ;) {
-      while (ptr < buts.length && fait(buts[ptr], ctx)) ptr++;
+      while (ptr < buts.length && atteint(buts[ptr])) ptr++;
       if (ptr >= buts.length) {
         // suite épuisée sans que l'étape soit faite : un but atteint ne l'est plus (mât poussé trop loin, commande
         // coupée) ; on y revient une fois, sinon il n'y a qu'à attendre la machine
-        ptr = relu ? -1 : buts.findIndex((G) => !fait(G, ctx));
+        ptr = relu ? -1 : buts.findIndex((G) => !atteint(G));
         relu = true;
         if (ptr < 0) { ptr = buts.length; return null; }
       }
@@ -1307,7 +1311,9 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
      *  affiché pendant toute la première étape. */
     mots: (g) => { const x = texte(g, tactile); return compterMots(`${g.avant && g.avant !== def()?.avis ? t(g.avant) : ''} ${x.lire ?? x.html}`); },
     /** Recalcule le geste en cours sans rien redessiner (entre deux images). */
-    evaluer: () => { geste = calculer(); return geste; },
+    evaluer: () => { aJouer = true; geste = calculer(); aJouer = false; return geste; },
+    /** Geste que la bulle montre à l'apprenant (pour les bancs, sans page). */
+    aMontrer: () => calculer(),
     /** Centre de la manette et point orange où appuyer pour le sens (x, y) : { cx, cy, px, py, rp }. */
     pointManette: centrePad,
   };

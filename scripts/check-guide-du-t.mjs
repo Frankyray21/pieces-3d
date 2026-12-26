@@ -13,6 +13,8 @@ import { createSim } from '../src/ui/features/prise-en-main/eris.js';
 import { creerGuide } from '../src/simulateur-du/guide.js';
 import { construitGalerie } from '../src/simulateur-du/decor/galerie.js';
 import { creerPartie } from '../src/simulateur-du/scenarios.js';
+import { creerZone, repondreZone } from '../src/simulateur-du/inspection-zone.js';
+import { PLACES_T, REPOS, pasIntrus } from '../src/simulateur-du/t/intrus-t.js';
 
 const DEG = Math.PI / 180;
 const V3 = THREE.Vector3;
@@ -48,15 +50,21 @@ export async function preparerT() {
   // télécommande, câble et foreur (t/main-t.js : setObstacles, OU_TELECOMMANDE, OU_CABLE, POSTE)
   const FIXES = [{ x: CIBLE.x + 4.0, z: 1.7, r: 0.5, quoi: 'obstacle' }, { x: CIBLE.x + 4.6, z: 2.2, r: 0.45, quoi: 'obstacle' }, { x: CIBLE.x + 4.45, z: 1.9, r: 0.55, quoi: 'personne' }];
 
-  /** cote : −1 ou 1, côté du décalage de départ ; decale : son ampleur (0 à 1). Au hasard dans la page. */
-  return function lancerT(id, { cote = 1, decale = 0.5 } = {}) {
+  /** cote : −1 ou 1, côté du décalage de départ ; decale : son ampleur (0 à 1) ; aide : côté où l'aide est sur le trajet
+   *  ('devant', 'derriere' ou null). Au hasard dans la page. */
+  return function lancerT(id, { cote = 1, decale = 0.5, aide: qui = null } = {}) {
     const def = SCENARIOS_T.find((x) => x.id === id);
     const eris = createSim(), s = eris.s;
     const pilote = creerPiloteT({ rig, plant, eris, model, env, chenilles, axe: rep.axe });
     pilote.setPlafond((x, z) => hauteurToit(x, z));
-    // l'aide : contre la paroi, d'où il traverse (t-urgence), sinon près d'un trou foré
-    const aide = def.intrusion ? { x: CIBLE.x - 3.4, z: -2.2, va: 0 } : { x: CIBLE.x + 5.75, z: -2.35, va: 0 };
+    // l'aide : un point qui marche, de sa place près d'un trou foré ou du trajet de la foreuse (zone à vérifier)
+    const zone = id === 't-deplacer' || def.intrusion ? creerZone(qui) : null;
+    const [xA, zA] = qui ? PLACES_T[id][qui].ou : REPOS;
+    const aide = { x: CIBLE.x + xA, z: CIBLE.z + zA, chemin: [],
+      ou: () => ({ x: aide.x, z: aide.z }), marcher: (ch) => { aide.chemin = ch.map((p) => [...p]); }, arreter: () => { aide.chemin = []; }, occupe: () => aide.chemin.length > 0,
+      pas: (dt) => { for (let reste = 1.15 * dt; reste > 1e-9 && aide.chemin.length;) { const [x, z] = aide.chemin[0], d = Math.hypot(x - aide.x, z - aide.z), k = Math.min(1, reste / Math.max(d, 1e-9)); aide.x += (x - aide.x) * k; aide.z += (z - aide.z) * k; reste -= d * k; if (k === 1) aide.chemin.shift(); } } };
     pilote.setObstacles(() => [...FIXES, { x: aide.x, z: aide.z, r: 0.55, quoi: 'personne' }]);
+    pilote.oublierArret();
     const poseTransport = (x, z) => {
       for (const [k, v] of Object.entries({ tilt: 90 * DEG, ext: 0, roll: 0, shift: 0, stingUp: 0, stingDn: 0, outF: 0, outR: 0 })) rig.set(k, v);
       Object.assign(pilote.etat.pose, { x, z, heading: 0 }); pilote.poser(); rig.apply();
@@ -81,7 +89,8 @@ export async function preparerT() {
     const axeMonde = () => { const p = pilote.etat.pose, c = Math.cos(p.heading), sn = Math.sin(p.heading), az = rig.get('shift'); return new V3(p.x + AXE_X * c + az * sn, 0, p.z - AXE_X * sn + az * c); };
     const axeEvalue = () => { if (Math.abs(rig.get('tilt')) > 20 * DEG) return axeMonde(); const { point } = pilote.axeForage(); return new V3(point.x, 0, point.z); };
     const ctx = {
-      def, s, eris, pilote, etat: pilote.etat, quand: new Map(), seq: 0, parcouru: 0, klaxon: false,
+      def, s, eris, pilote, etat: pilote.etat, quand: new Map(), seq: 0, parcouru: 0, klaxon: false, klaxonDepuisArret: false,
+      eauMine: def.console !== 'eteint', signale: false, zone, zoneLibre: 0,
       vu: (t) => ctx.quand.has(t), apres: (a, b) => ctx.quand.has(b) && (ctx.quand.get(a) ?? -1) > ctx.quand.get(b),
       v: (b) => rig.get(b), sol: () => pilote.sol(), contact: (a) => pilote.etat.contact.get(a) === 1,
       surCible: (tol) => axeEvalue().distanceTo(CIBLE) <= tol,
@@ -98,29 +107,24 @@ export async function preparerT() {
     };
     const partie = creerPartie(def, ctx);
     pilote.on((e) => {
-      if (e.type === 'klaxon') ctx.klaxon = true;
+      if (e.type === 'klaxon') ctx.klaxon = ctx.klaxonDepuisArret = true;
       if (e.type === 'deplace') ctx.parcouru += Math.abs(e.ds);
       ctx.quand.set(e.type, ++ctx.seq);
       partie.evenement(e);
+      if (e.type === 'depart') ctx.klaxonDepuisArret = false;
     });
-    // l'aide : surveillerScenario (t/main-t.js), sa marche en ligne droite entre la paroi et le milieu de la galerie
+    // ce que la page en fait à chaque pas (surveillerScenario, t/main-t.js)
+    let comp = s.compresseur;
     const monde = (dt) => {
-      const I = ctx.intrusion;
-      if (!def.intrusion || partie.fini) return;
-      const p = pilote.etat.pose, dx = aide.x - p.x, dz = aide.z - p.z;
-      const ax = dx * Math.cos(p.heading) - dz * Math.sin(p.heading), az = dx * Math.sin(p.heading) + dz * Math.cos(p.heading);
-      if (!I.declenchee && ctx.parcouru > 2 && pilote.etat.mouvement > 0.02) { I.declenchee = true; aide.va = 1; }
-      if (I.declenchee && !I.presente && !I.arret && Math.abs(az) < 1.5 && ax > 0) { I.presente = true; I.t0 = partie.temps; }
-      if (I.declenchee && s.estop && !I.arret) { I.arret = true; I.fin = partie.temps + 4; aide.va = 0; }
-      if (I.presente && !I.arret && partie.temps - I.t0 > 4 && !I.lent) { I.lent = true; partie.evenement({ type: 'intrusion-lente' }); }
-      if (I.arret && !I.degagee) {
-        if (!s.estop && !I.relache) { I.relache = true; partie.evenement({ type: 'relache-tot' }); }
-        if (partie.temps >= I.fin) { aide.va = -1; if (aide.z <= -2.2) { I.degagee = true; I.presente = false; aide.va = 0; } }
-      }
-      aide.z = Math.max(-2.2, Math.min(0.15, aide.z + aide.va * 1.12 * dt));
+      if (partie.fini) return;
+      if (s.compresseur && !comp && !ctx.eauMine) partie.evenement({ type: 'comp-sans-eau' });
+      comp = s.compresseur;
+      if (zone?.part) { if (!aide.occupe()) aide.marcher(PLACES_T[id][qui].chemin.map(([x, z]) => [CIBLE.x + x, CIBLE.z + z])); aide.pas(dt); if (!aide.occupe()) zone.sorti(); return; }
+      if (def.intrusion) pasIntrus(ctx, partie, { aide, pose: pilote.etat.pose, cible: CIBLE });
+      aide.pas(dt);
     };
     const guide = creerGuide({ eris, ctx, partie: () => partie, def: () => def, guides: GUIDES_T });
-    return { def, eris, s, train: null, pilote, ctx, partie, guide, monde, rig, CIBLE };
+    return { def, eris, s, train: null, pilote, ctx, partie, guide, monde, rig, CIBLE, aide };
   };
 }
 
@@ -173,6 +177,8 @@ export function casT({ a, et, tenir, faire, estop, pousser, sensDe }) {
       return 'main';
     };
   };
+  /** Manettes relâchées pendant sec secondes (plus de 3 s : la reprise est un nouveau départ, pilote-t.js). */
+  const arret = (quand, sec = 3.5) => { let t = -1; return (B, { stick }) => { if (t < 0 && !quand(B)) return false; t = Math.max(t, 0) + 0.05; stick('L', 0, 0); stick('R', 0, 0); return t > sec ? true : 'main'; }; };
   const propres = ['t-demarrer', 't-deplacer', 't-mise-en-place', 't-replier', 't-urgence'];
   /** La fausse manœuvre f, puis g. */
   const puis = (f, g) => { let suite = false; return (B, o) => { if (suite) return g(B, o); const r = f(B, o); suite = r === true; return suite ? 'main' : r; }; };
@@ -181,7 +187,13 @@ export function casT({ a, et, tenir, faire, estop, pousser, sensDe }) {
   const T = (id, nom, incident, o = {}) => ({ t: true, id, nom, incident, ...o });
   return [
     ...propres.map((id) => ({ t: true, nom: id, id, propre: true })),
-    ...propres.slice(1, 4).map((id) => ({ t: true, nom: `${id}, décalée de l’autre côté`, id, cote: -1, decale: 1, propre: true })),
+    ...propres.slice(1, 5).map((id) => ({ t: true, nom: `${id}, décalée de l’autre côté`, id, cote: -1, decale: 1, propre: true })),
+    // au rythme de la démonstration (le temps de lire chaque bulle) : ni faute, ni avertisseur oublié à une reprise
+    ...propres.map((id) => ({ t: true, nom: `${id}, au rythme de la démonstration`, id, propre: true, reaction: 'demo' })),
+    // démarrage : mêmes règles que la DU311 (p. 152, 156, 171)
+    T('t-demarrer', 'compresseur démarré avant d’ouvrir l’eau', puis(faire(a(5), (B) => B.eris.bouton('R', 'compressor')), () => true), { faute: 'comp-sans-eau' }),
+    T('t-demarrer', 'arrêt d’urgence, compresseur en marche', estop(et(a(7), (B) => B.s.compresseur)), { faute: 'estop' }),
+    T('t-demarrer', 'arrêt d’urgence après l’essai', estop(et(a(4), (B) => B.s.pompe === false)), { faute: 'estop-sans-danger' }),
     // mise en place
     T('t-mise-en-place', 'mât poussé au-delà de 90°', tenir(et(a(6), (B) => Math.abs(v(B, 'tilt')) < 0.03), 'dump-up', 2.5)),
     T('t-mise-en-place', 'avance sortie à fond avant de dresser le mât', jusqua(a(4), 'setup', 'feed', 'feed-extend', (B) => v(B, 'ext') < -0.6)),
@@ -200,7 +212,7 @@ export function casT({ a, et, tenir, faire, estop, pousser, sensDe }) {
     T('t-mise-en-place', 'mât balancé, pied posé sans le redresser', puis(jusqua(a(7), 'setup', 'feed', 'swing-clockwise', (B) => Math.abs(v(B, 'roll')) > 0.04), jusqua(() => true, 'setup', 'feed', 'feed-extend', (B) => B.partie.etape > 6)),
       { faute: 'swing-fin', fin: (B) => faute(B, 'swing-fin', /[2-9],\d° d’écart/) }),
     T('t-mise-en-place', 'mât glissé du mauvais côté', jusqua(a(6), 'setup', 'feed', 'mast-slide-right', (B) => v(B, 'shift') < -0.2)),
-    T('t-mise-en-place', 'arrêt d’urgence en dressant le mât', estop(et(a(5), (B) => v(B, 'tilt') < 0.8))),
+    T('t-mise-en-place', 'arrêt d’urgence en dressant le mât', estop(et(a(5), (B) => v(B, 'tilt') < 0.8)), { faute: 'estop' }),
     T('t-mise-en-place', 'console éteinte en dressant le mât', faire(et(a(5), (B) => v(B, 'tilt') < 0.8), (B) => B.eris.power())),
     // repli
     T('t-replier', 'glissière déréglée après avoir centré', jusqua(a(5), 'setup', 'feed', 'mast-slide-left', (B) => Math.abs(v(B, 'shift')) > 0.06)),
@@ -211,19 +223,48 @@ export function casT({ a, et, tenir, faire, estop, pousser, sensDe }) {
     T('t-replier', 'avance sortie à fond en couchant le mât', jusqua(et(a(5), (B) => v(B, 'tilt') > 0.3), 'setup', 'feed', 'feed-extend', (B) => v(B, 'ext') < -0.6, 12)),
     T('t-replier', 'mât redressé en rentrant l’avance', jusqua(a(6), 'setup', 'feed', 'dump-up', (B) => v(B, 'tilt') < 1.3, 12)),
     T('t-replier', 'stabilisateurs arrière relevés avant de coucher le mât', jusqua(a(5), 'setup', 'outrigger', 'rear-outrigger-up', (B) => v(B, 'outR') > -0.005)),
-    T('t-replier', 'arrêt d’urgence en couchant le mât', estop(et(a(5), (B) => v(B, 'tilt') > 0.6))),
+    T('t-replier', 'arrêt d’urgence en couchant le mât', estop(et(a(5), (B) => v(B, 'tilt') > 0.6)), { faute: 'estop' }),
     // déplacement
-    T('t-deplacer', 'stabilisateurs abaissés avant de partir', jusqua(a(4), 'setup', 'outrigger', 'front-outrigger-down', (B) => v(B, 'outF') < -0.05)),
-    T('t-deplacer', 'avance sortie avant de partir', jusqua(a(4), 'setup', 'feed', 'feed-extend', (B) => v(B, 'ext') < -0.4)),
-    T('t-deplacer', 'mât redressé avant de partir', jusqua(a(4), 'setup', 'feed', 'dump-up', (B) => v(B, 'tilt') < 1.2, 12)),
-    T('t-deplacer', 'marquage quitté avant de relâcher Tram Enable', jusqua(a(5), 'tram', null, 'tram-forward', (B) => B.ctx.ecartMachine().av < -0.6)),
-    T('t-deplacer', 'marquage dépassé', jusqua(et(a(4), (B) => B.ctx.ecartMachine().av < 0.6), 'tram', null, 'tram-forward', (B) => B.ctx.ecartMachine().av < -0.8)),
-    T('t-deplacer', 'foreuse pivotée de travers', jusqua(et(a(4), (B) => B.ctx.ecartMachine().av < 6), 'tram', null, 'steering-left', (B) => Math.abs(B.pilote.etat.pose.heading) > 0.35)),
-    T('t-deplacer', 'arrêt d’urgence en route', estop(et(a(4), (B) => B.ctx.ecartMachine().av < 8))),
-    T('t-deplacer', 'Control coupé en route', faire(et(a(4), (B) => B.ctx.ecartMachine().av < 8), (B) => { Object.assign(B.s, { mode: 'system' }); B.s.couche.system = 'start'; B.eris.bouton('R', 'control'); })),
+    T('t-deplacer', 'stabilisateurs abaissés avant de partir', jusqua(a(5), 'setup', 'outrigger', 'front-outrigger-down', (B) => v(B, 'outF') < -0.05)),
+    T('t-deplacer', 'avance sortie avant de partir', jusqua(a(5), 'setup', 'feed', 'feed-extend', (B) => v(B, 'ext') < -0.4)),
+    T('t-deplacer', 'mât redressé avant de partir', jusqua(a(5), 'setup', 'feed', 'dump-up', (B) => v(B, 'tilt') < 1.2, 12)),
+    T('t-deplacer', 'marquage quitté avant de relâcher Tram Enable', jusqua(a(6), 'tram', null, 'tram-forward', (B) => B.ctx.ecartMachine().av < -0.6)),
+    T('t-deplacer', 'marquage dépassé', jusqua(et(a(5), (B) => B.ctx.ecartMachine().av < 0.6), 'tram', null, 'tram-forward', (B) => B.ctx.ecartMachine().av < -0.8)),
+    T('t-deplacer', 'foreuse pivotée de travers', jusqua(et(a(5), (B) => B.ctx.ecartMachine().av < 6), 'tram', null, 'steering-left', (B) => Math.abs(B.pilote.etat.pose.heading) > 0.35)),
+    T('t-deplacer', 'arrêt d’urgence en route', estop(et(a(5), (B) => B.ctx.ecartMachine().av < 8)), { faute: 'estop' }),
+    T('t-deplacer', 'Control coupé en route', faire(et(a(5), (B) => B.ctx.ecartMachine().av < 8), (B) => { Object.assign(B.s, { mode: 'system' }); B.s.couche.system = 'start'; B.eris.bouton('R', 'control'); })),
+    // zone à vérifier, avertisseur à chaque départ, mât couché : mêmes fautes que la DU311 (p. 39, 161)
+    T('t-deplacer', 'l’aide devant la foreuse', null, { aide: 'devant', propre: true }),
+    T('t-deplacer', 'l’aide derrière la foreuse, voie dite libre', (B) => {
+      if (!B.ctx.zone.vus.has('devant')) return false;
+      if (repondreZone(B.ctx, B.partie, 'derriere', 'libre') !== 'manque' || B.ctx.zoneLibre) throw new Error('zone validée avec l’aide derrière la foreuse');
+      return true;
+    }, { aide: 'derriere', faute: 'zone-manque' }),
+    T('t-deplacer', 'parti sans vérifier la zone', jusqua((B) => { if (!a(1)(B)) return false; B.eris.bouton('R', 'horn'); return true; }, 'tram', null, 'tram-forward', (B) => B.ctx.parcouru > 0.3), { faute: 'sans-zone' }),
+    T('t-deplacer', 'reprise sans klaxonner', puis(arret(et(a(5), (B) => B.ctx.parcouru > 1)), jusqua(() => true, 'tram', null, 'tram-forward', (B) => B.ctx.parcouru > 1.3)), { faute: 'sans-klaxon' }),
+    T('t-deplacer', 'pivot sans klaxonner après un arrêt', puis(arret(et(a(5), (B) => B.ctx.parcouru > 1)), tenir(() => true, 'steering-left', 0.6)), { faute: 'sans-klaxon' }),
+    T('t-deplacer', 'arrêt court, reprise sans klaxonner', puis(arret(et(a(5), (B) => B.ctx.parcouru > 1), 2), jusqua(() => true, 'tram', null, 'tram-forward', (B) => B.ctx.parcouru > 1.5)), { propre: true }),
+    ...[20, 40].map((d) => T('t-deplacer', `roulé mât relevé de ${d}°`, puis(jusqua(a(5), 'setup', 'feed', 'dump-up', (B) => v(B, 'tilt') < (90 - d) * DEG), jusqua(() => true, 'tram', null, 'tram-forward', (B) => {
+      if (B.ctx.parcouru > 0.3 && !/^Mât dressé : pour se déplacer/.test(B.pilote.etat.msg?.texte)) throw new Error(`message du mât relevé attendu, vu « ${B.pilote.etat.msg?.texte} »`);
+      return B.ctx.parcouru > 0.3;
+    })), { faute: 'mat-dresse' })),
     // arrêt d'urgence
-    T('t-urgence', 'arrêt d’urgence avant que personne ne vienne', estop((B) => B.ctx.parcouru > 0.5)),
+    T('t-urgence', 'arrêt d’urgence avant que personne ne vienne', estop((B) => B.ctx.parcouru > 0.5), { faute: 'estop' }),
     T('t-urgence', 'stabilisateurs abaissés avant de partir', jusqua((B) => B.ctx.klaxon, 'setup', 'outrigger', 'rear-outrigger-down', (B) => v(B, 'outR') < -0.05)),
-    T('t-urgence', 'console éteinte pendant l’arrêt', faire(a(3), (B) => B.eris.power())),
+    T('t-urgence', 'console éteinte pendant l’arrêt', faire(a(5), (B) => B.eris.power())),
+    T('t-urgence', 'arrêt d’urgence dès que l’aide s’approche', estop((B) => B.ctx.intrusion.declenchee), { propre: true }),
+    T('t-urgence', 'bouton relâché avant que la zone soit dégagée', faire(et(a(5), (B) => B.aide.z > -1.9), (B) => B.eris.estop(false)), { faute: 'relache-tot' }),
+    // personne n'arrête : la faute critique tombe avant que la foreuse arrive à lui ; rien dans la bulle n'a annoncé l'aide
+    T('t-urgence', 'arrêt d’urgence jamais fait', (() => {
+      let montre = null;
+      return (B, { stick }) => {
+        if (!a(4)(B)) return false;
+        const g = JSON.stringify(B.guide.aMontrer());
+        if (g !== (montre ??= g) || !B.guide.aMontrer()?.discret) throw new Error(`la bulle change pendant l’étape : ${montre} puis ${g}`);
+        const [side, x, y] = sensDe(B, 'tram-forward');
+        stick(side, x, y);
+        return 'main';
+      };
+    })(), { faute: 'lent', echec: true, fin: (B) => !B.partie.fautes.some((f) => f.id === 'personne') && B.ctx.intrusion.presente && B.aide.x - B.pilote.etat.pose.x > 3.4 }),
   ];
 }

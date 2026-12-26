@@ -189,7 +189,7 @@ function fiche({ def, ctx, partie }, g) {
  */
 function suivre(B, { max = 1500, incident = null, reaction = 0 } = {}) {
   const { eris, s, guide, partie, pilote, ctx, train, rig } = B;
-  let cle = '', tG = 0, rien = 0, etape = -1, tE = 0, fait = !incident, dernier = null;
+  let cle = '', tG = 0, rien = 0, etape = -1, tE = 0, fait = !incident, encours = false, dernier = null;
   const demo = reaction === 'demo';
   if (demo) reaction = 0;
   const stick = (side, x, y, lent) => {
@@ -199,7 +199,7 @@ function suivre(B, { max = 1500, incident = null, reaction = 0 } = {}) {
   s.ampli = { L: { x: 1, y: 1 }, R: { x: 1, y: 1 } };
   for (let t = 0; t < max && !partie.fini; t += DT) {
     let main = false;
-    if (!fait) { const r = incident(B, { stick }); if (r === true) fait = true; else if (r === 'main') main = true; }
+    if (!fait) { const r = incident(B, { stick }); if (r === true) fait = true; else if (r === 'main') main = encours = true; }
     const vu = guide.evaluer(), g = main ? null : vu; // la bulle suit aussi la fausse manœuvre
     if (partie.etape === 0 && vu?.avant && vu.avant === B.def.avis) B.averti = true; // avertissement du manuel, première étape
     if (partie.etape !== etape) { etape = partie.etape; tE = 0; if (VERBEUX) console.log(`    étape ${etape + 1} (${t.toFixed(0)} s) ${B.def.etapes[etape]?.t.fr.slice(0, 80)}`); }
@@ -248,7 +248,8 @@ function suivre(B, { max = 1500, incident = null, reaction = 0 } = {}) {
     if (bouge || rig.dirty) rig.apply();
   }
   if (!partie.fini) return `étape ${partie.etape + 1} : temps dépassé`;
-  if (!fait) return 'fausse manœuvre jamais faite (le cas ne contrôle rien)';
+  // (faute critique : elle clôt la partie pendant la fausse manœuvre, manette encore poussée)
+  if (!fait && !(encours && partie.arretCritique)) return 'fausse manœuvre jamais faite (le cas ne contrôle rien)';
   return partie.reussi || partie.fautes.some((f) => f.id) ? 'fini' : `fini, note ${partie.note}`;
 }
 
@@ -417,8 +418,10 @@ cas.push(
   { nom: 'Dump Down par erreur en centrant le mât', id: 'mise-en-place', propre: true, incident: tenir(a(6), 'dump-down', 1) },
   { nom: 'Dump Down par erreur en posant le pied', id: 'mise-en-place', propre: true, incident: tenir(a(7), 'dump-down', 1) },
   { nom: 'avance rentrée en dressant le mât', id: 'mise-en-place', incident: tenir(et(a(4), (B) => B.ctx.v('tilt') < 1.2), 'feed-retract', 2.6) },
-  ...[['lower-stinger-out', 'stinger', 3], ['upper-stinger-out', 'stinger', 5], ['front-outrigger-up', 'outrigger', 4], ['rear-outrigger-up', 'outrigger', 6]]
-    .map(([f, couche, k]) => ({ nom: `${f} par erreur, étape ${k}`, id: 'mise-en-place', propre: true, incident: tenir((B) => { if (!a(k)(B)) return false; B.s.couche.setup = couche; return true; }, f, 2) })),
+  // stabilisateur relevé mât dressé (étape 6) : la faute compte (p. 37), et la bulle le fait remettre au sol
+  ...[['lower-stinger-out', 'stinger', 3], ['upper-stinger-out', 'stinger', 5], ['front-outrigger-up', 'outrigger', 4], ['rear-outrigger-up', 'outrigger', 6, 'mat-avant-stab']]
+    .map(([f, couche, k, faute]) => ({ nom: `${f} par erreur, étape ${k}`, id: 'mise-en-place', propre: !faute, faute, incident: tenir((B) => { if (!a(k)(B)) return false; B.s.couche.setup = couche; return true; }, f, 2),
+      fin: (B) => ['outL', 'outR', 'jackL', 'jackR'].every((b) => B.ctx.v(b) < 0.03) })),
   { nom: 'mât glissé pendant la pose des élindes', id: 'mise-en-place', faute: 'axe-cote', incident: tenir((B) => { if (!a(8)(B)) return false; B.eris.bouton('L', 'feed'); return true; }, 'mast-slide-right', 1.2),
     fin: (B) => / : ([6-9]|\d\d) cm/.test(B.partie.fautes.find((f) => f.id === 'axe-cote')?.t.fr) },
   { nom: 'mât balancé, puis pied posé sans relire Swing', id: 'mise-en-place', faute: 'swing-fin', echec: true, incident: (() => {
