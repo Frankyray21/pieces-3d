@@ -191,6 +191,8 @@ for (const eq of ['cubex-mri-6200', 'cubex6200-2819']) {
     && [['P01', 'P07'], ['P01', 'P12'], ['P02', 'P09']].every(([k, id]) => d.assemblies[k].parts.some((r) => r[4]?.link === id)), 'pompe Bean : option à arbre cannelé (P09), accessoires et coupelles de rechange (P12) en listes, ouvertes depuis la pompe');
 }
 
+verifie(Object.values(lire('pince-a-sertir', 'data').assemblies).every((a) => /page P02\) écrit M12.*M8 et du M10.*n'est mesuré/.test(a.parts.find((r) => r[0] === '7')[4].note)), 'pince à sertir : les écrous disent que le M12 du relevé et le M8/M10 du modèle sont deux hypothèses');
+
 // ---------------------------------------------------------------- systèmes (Cubex 5200, planches F05 à F07)
 {
   const s = lire('cubex-mri-5200', 'systemes').assemblages;
