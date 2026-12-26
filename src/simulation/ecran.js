@@ -14,7 +14,7 @@
 //     (personnages de la STM), pour qu'il apparaisse sans arrêter l'image.
 import './ecran.css';
 import { MACHINES } from './machines.js';
-import { esc } from './outils.js';
+import { esc, ponctuer } from './outils.js';
 import { secourir } from './hors-ligne.js';
 import { appareil, creerScene, creerGalerie, qualiteChoisie, CLE_QUALITE } from './scene.js';
 import { creerParticules } from './particules.js';
@@ -143,7 +143,7 @@ function monter(app, id, options, relancer) {
   document.title = `${M.titre} · Simulation`;
   const tactile = matchMedia('(pointer: coarse)').matches;
   const objectif = `<strong>À apprendre :</strong> ${esc(M.objectif[0])}. <strong>Pour vérifier :</strong> ${esc(M.objectif[1])}.`;
-  app.innerHTML = `
+  app.innerHTML = ponctuer(`
   <div class="sm-sim">
     <div class="sm-vue" id="vue"></div>
     <div class="sm-parole" id="parole" aria-hidden="true" hidden><small id="paroleQui"></small><span id="paroleTxt"></span></div>
@@ -316,7 +316,7 @@ function monter(app, id, options, relancer) {
         </div>
       </div>
     </div>
-  </div>`;
+  </div>`);
   const $ = (s) => app.querySelector(s);
   const $$ = (s) => app.querySelectorAll(s);
   const qualite = appareil();
@@ -355,7 +355,7 @@ function monter(app, id, options, relancer) {
     if (ferme) throw new Error('simulation quittée'); // (le reste du chargement s'arrête là, sans bruit : catch plus bas)
     $('#chJauge').style.width = `${Math.round(k * 100)}%`;
     $('#chJaugeBarre').setAttribute('aria-valuenow', String(Math.round(k * 100)));
-    $('#chTexte').textContent = txt;
+    $('#chTexte').textContent = ponctuer(txt);
   };
   // un module qui n'a pas pu se charger reste en échec dans la page (cache des modules) : on recharge la page
   $('#reessayer').addEventListener('click', () => location.reload());
@@ -675,9 +675,9 @@ function monter(app, id, options, relancer) {
       relancer();
     });
   });
-  $('#qualNote').textContent = adresse
+  $('#qualNote').textContent = ponctuer(adresse
     ? `Imposée par l'adresse de la page (${choix}).`
-    : `${qualite.note} Changer de qualité recharge la simulation.`;
+    : `${qualite.note} Changer de qualité recharge la simulation.`);
   // plein écran
   const bPlein = $('#plein'), rPlein = $('#regPlein'), bsPlein = [bPlein]; // (et celui de l'en-tête de la coupe, plus bas)
   if (pleinEcranPossible()) {
@@ -780,15 +780,15 @@ function monter(app, id, options, relancer) {
     carteOuverte = on || !carteQuiz.hidden || !carteFin.hidden;
     tenirFilm(carteOuverte);
     if (on) etapeADire ||= voix.parle; // (lecture coupée : reprise du début de l'étape)
-    voix.taire(); // l'étape à l'ouverture ; la question ou la situation du défi à la fermeture
+    if (voix.laisser()) consigneLue = null; // l'étape à l'ouverture (sa consigne pas finie : redite après) ; la question ou la situation du défi à la fermeture
     if (!on && etapeADire) direEtape();
   }
   function majEtape() {
     etapeAff = m.etape;
     const E = m.etapes[etapeAff];
     $('#etNum').textContent = `${etapeAff + 1} / ${N}`;
-    $('#etTitre').textContent = E.titre;
-    $('#etTexte').textContent = E.texte;
+    $('#etTitre').textContent = ponctuer(E.titre);
+    $('#etTexte').textContent = ponctuer(E.texte);
     boutonsEtape.forEach((b, i) => {
       if (i === etapeAff) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
       b.classList.toggle('fait', i < etapeAff);
@@ -798,10 +798,17 @@ function monter(app, id, options, relancer) {
     direEtape(saut);
     if (fil && tetes.length < 2) chercherTetes(); // (les personnages arrivent après la scène)
   }
-  // Séquence de la coupe, voix en marche : elle lit la phrase affichée sur la vue.
-  let ideeDite = '';
+  // Séquence de la coupe, voix en marche : elle lit la phrase affichée sur la vue. La foreuse lui laisse la voix : mêlées, une consigne de
+  // sécurité était hachée et des phrases du film manquaient. Celle qui n'était pas finie est redite en entier au retour à la foreuse.
+  let ideeDite = '', voixAuFilm = false;
+  function suivreFilm() {
+    const film = voix.actif && coupeJoue() && coupe.enSequence;
+    if (film === voixAuFilm) return;
+    voixAuFilm = film;
+    if (voix.laisser()) consigneLue = null;
+  }
   function direIdee() {
-    const e = voix.actif && coupeJoue() && coupe.avecAides ? coupe.panneau.querySelector('.sm-aides-idee') : null;
+    const e = voix.actif && !carteOuverte && coupeJoue() && coupe.avecAides ? coupe.panneau.querySelector('.sm-aides-idee') : null;
     const t = e && !e.hidden ? [...e.children].map((x) => x.textContent).filter(Boolean).join('. ') : '';
     if (t === ideeDite) return;
     ideeDite = t;
@@ -854,11 +861,11 @@ function monter(app, id, options, relancer) {
     if (ph === phaseAff) return;
     phaseAff = ph;
     elPhase.hidden = !ph;
-    elPhase.textContent = ph || '';
+    elPhase.textContent = ponctuer(ph || '');
   }
   elPhase.addEventListener('click', () => { if (attendAff) { voix.ligne(null, true); fil.sauter(); } });
   if (fil) {
-    $('.sm-gestes').insertAdjacentHTML('beforeend', `<li><b>Ligne jaune</b><span>Ce qui se passe. La scène attend la fin de la lecture ; ${tactile ? 'toucher' : 'cliquer sur'} la ligne pour continuer tout de suite</span></li>`);
+    $('.sm-gestes').insertAdjacentHTML('beforeend', ponctuer(`<li><b>Ligne jaune</b><span>Ce qui se passe. La scène attend la fin de la lecture ; ${tactile ? 'toucher' : 'cliquer sur'} la ligne pour continuer tout de suite</span></li>`));
     $('#lectureLigne').hidden = false;
     $('#attendre').setAttribute('aria-checked', String(attendreLecture));
     $('#attendre').addEventListener('click', () => {
@@ -874,11 +881,11 @@ function monter(app, id, options, relancer) {
   let consigneLue = null, hautAff = null, basAff = null; // dernière lue à voix haute ; textes à l'écran
   function majConsigne(dt, saute) {
     const c = (typeof m.consigne === 'function' && m.consigne()) || null;
-    if (!c) consigneLue = null;
+    if (!c || (voixAuFilm && c !== consigneLue)) consigneLue = null; // (changée pendant le film : dite au retour)
     else if (c !== consigneLue && voix.actif && !pause && !carteOuverte) { consigneLue = c; voix.consigne(`Consigne de sécurité : ${c}`); }
     const { haut, bas } = consignes.maj(dt, c, { saute, montree: !masquee && !(coupe?.ouvert && coupe.grande), yeux: aide.hidden && panneau.hidden && !carteOuverte });
-    if (haut !== hautAff) { hautAff = haut; $('#etConsigne').hidden = !haut; $('#etConsigneTxt').textContent = haut || ''; }
-    if (bas !== basAff) { basAff = bas; $('#etConsigneAvant').hidden = !bas; $('#etConsigneAvantTxt').textContent = bas || ''; }
+    if (haut !== hautAff) { hautAff = haut; $('#etConsigne').hidden = !haut; $('#etConsigneTxt').textContent = ponctuer(haut || ''); }
+    if (bas !== basAff) { basAff = bas; $('#etConsigneAvant').hidden = !bas; $('#etConsigneAvantTxt').textContent = ponctuer(bas || ''); }
   }
   // Ce que dit un personnage (machine.parole(), facultatif) : bulle au-dessus de sa tête, et dite à voix haute quand le
   // son ou la lecture des étapes est en marche.
@@ -892,9 +899,9 @@ function monter(app, id, options, relancer) {
       bulle.hidden = !txt;
       if (txt) {
         $('#paroleQui').textContent = pa.qui || '';
-        $('#paroleTxt').textContent = `« ${txt} »`;
+        $('#paroleTxt').textContent = ponctuer(`« ${txt} »`);
         paroleL = -1;
-        if (!pause && (voix.actif || sons.actif)) voix.parler(txt);
+        if (!pause && !voixAuFilm && (voix.actif || sons.actif)) voix.parler(txt);
       }
     }
     if (!txt) return;
@@ -1023,6 +1030,7 @@ function monter(app, id, options, relancer) {
     majPhase(dt, p, bruit);
     saut = false;
     if (vueAuto && (m.etape !== 0 || bruit.rotation > 0.15)) { vueAuto = false; allerVue(m.vues[m.vueDepart]); emettre('vue', { cle: m.vueDepart, auto: true }); }
+    suivreFilm();
     majConsigne(dt, saute);
     direLigne();
     majParole();
@@ -1077,9 +1085,9 @@ function monter(app, id, options, relancer) {
     if (!panneau.hidden) { etRetenue = i; carteQuiz.dataset.attend = ''; return; }
     const Q = (Qc = questionDe(i, k));
     etQ = i;
-    $('#quizEtape').textContent = `fin de l'étape ${i + 1} : ${m.etapes[i].titre}`;
-    $('#quizQ').textContent = Q.q;
-    $('#quizChoix').innerHTML = melanger(Q.choix.map((c, j) => `<button type="button" class="sm-btn" data-k="${j}">${esc(c)}</button>`)).join('');
+    $('#quizEtape').textContent = ponctuer(`fin de l'étape ${i + 1} : ${m.etapes[i].titre}`);
+    $('#quizQ').textContent = ponctuer(Q.q);
+    $('#quizChoix').innerHTML = melanger(Q.choix.map((c, j) => `<button type="button" class="sm-btn" data-k="${j}">${ponctuer(esc(c))}</button>`)).join('');
     $('#quizPourquoi').hidden = true;
     $('#quizSuite').hidden = true;
     $('#quizPasser').hidden = false;
@@ -1104,9 +1112,9 @@ function monter(app, id, options, relancer) {
     $$('#quizChoix button').forEach((x) => { const j = Number(x.dataset.k); x.disabled = true; x.classList.toggle('bonne', j === Q.bonne); x.classList.toggle('mauvaise', j === k && k !== Q.bonne); });
     const p = $('#quizPourquoi');
     const verdict = k === Q.bonne ? 'Bonne réponse.' : Q.danger ? 'Non, c\'est dangereux : une pièce en mouvement peut blesser gravement ou tuer.' : 'Pas tout à fait.';
-    p.innerHTML = `<strong>${verdict}</strong> ${esc(Q.pourquoi)}`
+    p.innerHTML = ponctuer(`<strong>${verdict}</strong> ${esc(Q.pourquoi)}`
       + (Q.source ? `<small class="sm-quiz-source">Source : ${esc(Q.source)}</small>` : '')
-      + (Q.aValider ? '<small class="sm-quiz-avalider">Question ajoutée, à valider par le formateur.</small>' : '');
+      + (Q.aValider ? '<small class="sm-quiz-avalider">Question ajoutée, à valider par le formateur.</small>' : ''));
     voix.dire(`${verdict} ${k === Q.bonne ? '' : `La bonne réponse : ${Q.choix[Q.bonne]}.`} ${Q.pourquoi}`);
     emettre('quiz', { bonne: k === Q.bonne, question: Q.q, reponse: Q.choix[Q.bonne], etape: etQ });
     p.hidden = false;
@@ -1135,7 +1143,7 @@ function monter(app, id, options, relancer) {
   let remise = 0, tFondu = 0; // fondu : 1, l'écran noircit ; 2 et plus, chantier remis, images à attendre ; -1, la vue revient
   const T_FONDU = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 400; // ms (.sm-fondu, ecran.css)
   defaire.push(() => clearTimeout(tFondu));
-  $('#finTexte').textContent = m.finTexte || '';
+  $('#finTexte').textContent = ponctuer(m.finTexte);
   function montrerFin() {
     if (!carteFin.hidden || remise || carteOuverte || etRetenue !== null) return; // (question, bilan, badges ou défi : elle vient après)
     finVue = true; finPause = !pause;
@@ -1187,7 +1195,7 @@ function monter(app, id, options, relancer) {
     if (repete !== null && !pause) { m.allerEtape(repete); return; } // « Répéter » touché à la fin
     if (demo) {
       if (pause) return;
-      if (!finVue) { finVue = true; $('#demoTitre').textContent = m.finTexte; voix.dire(`Fin de la séquence. ${m.finTexte}`); }
+      if (!finVue) { finVue = true; $('#demoTitre').textContent = ponctuer(m.finTexte); voix.dire(`Fin de la séquence. ${m.finTexte}`); }
       finCalme += dt;
       if (finCalme > 6 && !voix.parle) recommencer();
       return;
@@ -1217,7 +1225,7 @@ function monter(app, id, options, relancer) {
     const { url, quoi } = lienVue();
     let ok = false;
     try { await navigator.clipboard.writeText(url); ok = true; } catch { /* presse-papiers refusé */ }
-    n.innerHTML = ok ? `Lien copié : ${esc(quoi)}` : `Copie ce lien : <input readonly aria-label="Lien" value="${esc(url)}">`;
+    n.innerHTML = ponctuer(ok ? `Lien copié : ${esc(quoi)}` : `Copie ce lien : <input readonly aria-label="Lien" value="${esc(url)}">`);
     n.hidden = false;
     n.querySelector('input')?.select();
     return ok;
@@ -1233,7 +1241,7 @@ function monter(app, id, options, relancer) {
     if (m.vues[k]) allerVue(m.vues[k]);
   }
   function etapeDemo() {
-    $('#demoTitre').textContent = `${m.etape + 1}. ${m.etapes[m.etape].titre}`;
+    $('#demoTitre').textContent = ponctuer(`${m.etape + 1}. ${m.etapes[m.etape].titre}`);
   }
   // Démo : c'est la foreuse qu'on regarde. La coupe y est petite et en direct : agrandie, elle la cachait, et le film de la
   // coupe la figeait derrière lui. Démo finie, la coupe revient comme la personne l'avait laissée, sauf si elle y a touché.

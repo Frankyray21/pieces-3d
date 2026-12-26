@@ -6,7 +6,8 @@
 //   - p. 51 (2.7.1), « Combattez les incendies tel que suit » : 1 arrêter la machine ; 2 arrêt d'urgence le plus proche ;
 //     3 extincteur portatif si possible ; 4 système d'extinction ; 5 se préparer aux nouveaux foyers ; 6 garder un moyen
 //     de s'échapper, ne combattre le feu que sans risque excessif. L'eau n'éteint pas tous les feux ;
-//   - p. 53 : machine bien à l'arrêt avant d'activer le système à la main ; extincteur portatif : viser la base du feu, à 4 m ;
+//   - p. 53 : machine bien à l'arrêt avant d'activer le système à la main ; extincteur portatif, étapes 2 à 5 : tirer la goupille,
+//     sortir le pistolet et appuyer sur le levier, viser la base du feu à 4 m, appuyer sur le pistolet ;
 //   - p. 54 : console ERIS (repère 5, p. 121) : soulever le couvercle, tenir l'interrupteur 5 s ; l'évacuation est
 //     retardée de 10 s pour quitter la zone, la visibilité est réduite ensuite ;
 //   - p. 55 : un retard peut intensifier l'incendie ; p. 73 : toujours activer le système à la main ;
@@ -177,7 +178,7 @@ export const MESSAGES = {
   approche: [e('Trop près d’une foreuse en feu : s’éloigner (p. 51, étape 6).', 'Too close to a burning rig: move away (p. 51, step 6).'), 'danger'],
   eau: [e('Pas d’eau sur ce feu : elle n’éteint pas tous les feux. Le plus souvent, il faut un agent spécial ou de la poudre sèche (p. 51).', 'No water on this fire: water does not put out every fire. Most fires need a special agent or dry powder (p. 51).'), 'danger'],
   'a-prendre': [e('Flammes éteintes : prendre l’extincteur, le feu peut reprendre (p. 51, étape 5).', 'Flames out: take the extinguisher, the fire can start again (p. 51, step 5).'), 'warn'],
-  pris: [e('Extincteur en main : garder les yeux sur la foreuse (p. 51, étape 5).', 'Extinguisher in hand: keep your eyes on the rig (p. 51, step 5).'), 'ok'],
+  pris: [e('Extincteur en main : tirer la goupille, sortir le pistolet, appuyer sur le levier. Si le feu reprend : viser la base des flammes à 4 m et appuyer sur le pistolet (p. 53, étapes 2 à 5).', 'Extinguisher in hand: pull the pin, take out the nozzle, press the lever. If the fire starts again: aim at the base of the flames from 4 m and squeeze the nozzle (p. 53, steps 2 to 5).'), 'ok'],
   issue: [e('Issue libre derrière soi, à distance de la foreuse (p. 51, étape 6 ; p. 54).', 'Clear way out behind you, at a distance from the rig (p. 51, step 6; p. 54).'), 'ok'],
   'sans-issue': [e('Non : la foreuse en feu couperait le passage. Garder une issue (p. 51, étape 6).', 'No: the burning rig would cut off the way. Keep a way out (p. 51, step 6).'), 'danger'],
   rien: [e('Pas de flammes : garder l’extincteur prêt et surveiller.', 'No flames: keep the extinguisher ready and watch.'), 'info'],
@@ -200,6 +201,8 @@ export const scenarioFeu = (F) => ({
     { t: e('Extincteur portatif : regarder où sont les flammes et décider', 'Portable extinguisher: look where the flames are and decide'), ok: (c) => !!c.feu.choix || c.feu.actif, page: 51 },
     { t: e('Activer le système extincteur à la main : lever le couvercle, tenir l’interrupteur 5 secondes', 'Activate the fire suppression system by hand: lift the cover, hold the switch for 5 seconds'), ok: (c) => c.feu.actif, page: 54 },
     { t: e('S’éloigner avant la décharge (10 secondes), en gardant une issue', 'Move away before the discharge (10 seconds), keeping a way out'), ok: (c) => c.feu.issue, page: 54 },
+    // étape courte : sur un petit téléphone (360 px), une troisième ligne sort du panneau replié ; les gestes de la p. 53 sont dits
+    // dès que l'extincteur est en main (MESSAGES.pris)
     { t: e('Flammes éteintes : prendre l’extincteur portatif', 'Flames out: take the portable extinguisher'), ok: (c) => c.feu.extincteur, page: 54 },
     { t: e('Surveiller la foreuse, prêt à éteindre un nouveau foyer', 'Watch the rig, ready to put out a new fire'), ok: (c) => c.feu.maitrise, page: 51 },
     { t: e('Laisser la foreuse arrêtée et signaler l’incendie au superviseur', 'Leave the rig stopped and report the fire to the supervisor'), ok: (c) => c.feu.maitrise && c.signale && c.s.estop, page: 76 },
@@ -221,7 +224,7 @@ export const scenarioFeu = (F) => ({
     { id: 'sans-issue', pts: 35, page: 51, evt: 'feu-sans-issue', t: e('Sortie choisie le long de la foreuse en feu : pas d’issue sûre', 'Way out chosen along the burning rig: no safe escape'),
       geste: e('S’éloigner par la galerie libre, la foreuse devant soi et l’issue derrière.', 'Move away through the clear drift, with the rig in front and the way out behind.') },
     { id: 'reprise-tard', pts: 15, page: 51, evt: 'feu-reprise-tard', t: e(`Nouveau foyer laissé plus de ${LIMITES.reprise} s (délai du simulateur)`, `New fire left for more than ${LIMITES.reprise} s (simulator time limit)`),
-      geste: e('Extincteur en main, viser la base des flammes, à 4 m, dès qu’elles reviennent (p. 53).', 'Extinguisher in hand, aim at the base of the flames, from 4 m, as soon as they come back (p. 53).') },
+      geste: e('Extincteur en main, goupille tirée : dès que les flammes reviennent, viser leur base, à 4 m, et appuyer sur le pistolet (p. 53).', 'Extinguisher in hand, pin pulled: as soon as the flames come back, aim at their base, from 4 m, and squeeze the nozzle (p. 53).') },
     { id: 'relache', pts: 25, page: 76, evt: 'feu-relache', t: e('Arrêt d’urgence relâché sur une foreuse qui vient de brûler', 'Emergency stop released on a rig that has just burned'),
       geste: e('Garder le bouton enfoncé : ne rien redémarrer avant que la cause soit trouvée et réparée.', 'Keep the button pressed: restart nothing until the cause has been found and repaired.') },
     // arrêt d'urgence sans danger, avant le feu

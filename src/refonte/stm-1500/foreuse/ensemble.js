@@ -6,11 +6,18 @@ import { PIV, jambe, attelage } from './traineau.js';
 import { piedMonte, lettrage, railsPolis, BOUT_ARRET } from './mat.js';
 import { boutsMoteur } from './tete.js';
 import { BOITES } from '../console/boyaux-groupe.js';
+import { facade } from '../console/facade.js';
+import { peinture, repeindre } from '../../_machines/peinture.js';
+import { withFinish } from '../../../viewer/materials.js';
 import { orifices, boyauxForeuse, RAYON, MALE, TRAINEAU, boitesTreuil } from './boyaux.js';
 
 const TREUIL = [1172, 57, 0];   // coin avant bas du bâti du treuil, entre les patins
 /** Point (mm) porté par le support une fois celui-ci basculé de `incl` degrés autour de l'axe avant du traîneau. */
 export const tourne = ([x, y, z = 0], incl) => { const a = (incl * Math.PI) / 180, X = x - PIV[0], Y = y - PIV[1]; return [PIV[0] + X * Math.cos(a) - Y * Math.sin(a), PIV[1] + X * Math.sin(a) + Y * Math.cos(a), z]; };
+
+/** Tête et transmission : carters épais, peinture plus mate et un peu grenue que les tôles du mât (même rouge, à peine plus sourd). */
+let FONTE = null;
+const carters = (o) => repeindre(o, { red: (FONTE ??= withFinish(peinture('rouge-carter-stm', 'red', 0x98151a, null, { roughness: 0.66, clearcoat: 0.12, clearcoatRoughness: 0.5 }), 'cast', { fine: 0.07, wave: 0.008, rough: 0.2, tint: 0.1, env: 1 })) });
 
 export const foreuse = (api, { incl = 0 } = {}) => {
   const a = (incl * Math.PI) / 180;
@@ -28,8 +35,8 @@ export const foreuse = (api, { incl = 0 } = {}) => {
   t('15', api.sub('P014'), [-0.35, 0.45, 0]);
   t('16', api.sub('P032', { enPlace: true }), [-0.75, 0.75, 0]);
   t('11', api.sub('P018'), [0, 0.8, 0]);
-  t('9', api.sub('P048', { enPlace: true }), [0, 1.25, 0]);
-  t('20', api.sub('P029', { enPlace: true }), [0.5, 1.25, 0]);
+  t('9', carters(api.sub('P048', { enPlace: true })), [0, 1.25, 0]);
+  t('20', carters(api.sub('P029', { enPlace: true })), [0.5, 1.25, 0]);
   t('17', api.sub('P021', { enPlace: true }), [0.35, 0.2, 0.55]);
   garde.push(t('12', api.sub('P019', { qui: 'relevage', A: [-432, 683], B: [1480, 682] }), [0.35, 0.1, 0.75]));
   t('19', api.sub('P023'), [0, 0.6, 0.6]);
@@ -97,7 +104,7 @@ export const ensemble = (api) => {
   api.part('1', F, [0, 0, 0.6], { labelAt: [0.4, 2.2, 0] });
   const G = poserMachine(api, 'P068', PLACE.groupe), C = poserMachine(api, 'P078', PLACE.console);
   api.part('2', G.o, [0.9, 0, -0.6]);
-  api.part('3', C.o, [0, 0, -0.5]);
+  api.part('3', facade(C.o), [0, 0, -0.5]);
   const orif = orifices(F), a = (INCL * Math.PI) / 180, u = (q) => tourne(q.map((v) => v / k), INCL).map((v) => v * k), dir = ([x, y, z]) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), z];
   const rot = boutsMoteur().map((o) => ({ p: u(o.p.map((v) => v * k)), d: dir(o.d), male: true })), emerillon = { p: u([0.5775, 1.235, 0]), d: dir([1, 0, 0]) };
   const incline = (b) => ({ b, c: PIV.map((v) => v * k), a });

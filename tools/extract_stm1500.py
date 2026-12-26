@@ -154,24 +154,39 @@ NOTES = {
     'P029': "Ne jamais utiliser sans eau (avertissement imprimé sur la page 1.16). Le manuel donne deux assemblages : UM-106-100AA-SC (surface compacte) et UM-106-10011-UG (sous terre compacte) ; dessin UM-106-100AAA. La foreuse étant souterraine, c'est le second qui est retenu.",
     'P042': "Treuil en position haute (page 8.0 : 642 mm hors tout), câble enroulé sur le tambour. Les listes des pages 8.1 à 8.4 valent pour les versions gauche et droite (UM-032-100A_L et _R) : une machine porte un tambour, une transmission par chaîne 80 et un moteur White ; côté transmissions comme sur la foreuse (page 1.01). Le cadre « option underground » de la page 8.0 (hors liste) n'est pas monté.",
     'P048': "À respecter (page 2.4) : ne pas souder sur la tête lorsqu'elle est assemblée ; chaîne à maillon riveté ou soudé seulement ; avant de refermer, mettre de la silicone (« silicone haute » au manuel) sans créer de débordement. Pour l'installation du mandrin, appeler Usinage Marcotte inc.",
+    'P049': "À respecter (page 2.3) : l'aspiration de la pompe toujours au port « B ». Pour forer vers le haut, basculer la poignée de la valve 3 voies UM-10B-TR#6 (réf. 31) pour changer le côté de l'aspiration sur la tête.",
     'P052': "À respecter (page 2.4) : pour l'installation du mandrin, appeler Usinage Marcotte inc. Ne pas souder sur la tête lorsqu'elle est assemblée.",
+    'P069': "Moteur neuf (page 3.3) : l'arbre doit être coupé, à 6 1/8 po de la face de la bride du moteur au bout de l'arbre.",
     'P071': "Anciens numéros du collecteur (tableau « OLD NUMBER / NEW NUMBER » de la page 3.5) : UM-064-600PN est devenu H2505H09003SFU, le bloc seul (réf. 8) ; UM-064-600P est devenu UM-064-600PP, le collecteur avec ses raccords (P068, réf. 15).",
+    'P079': "Important (page 4.3) : pour remplacer une cartouche, dire à Usinage Marcotte si on veut la cartouche seule ou l'ensemble complet avec le bloc.",
 }
 
+# « RELIEF VALVE SETTING ON SD25 : AA11VO130 MUST BE 500PSI HIGHER THAN SD25 RELIEF VALVE SETTING » (schéma, page 4.14).
+REGLAGE_SD25 = "Réglage écrit au schéma hydraulique (page 4.14) : la pompe AA11VO130 doit être réglée 500 psi plus haut que la soupape de décharge du distributeur SD25."
 # Note d'un document (affichée au-dessus de sa liste). P043 et P044 : textes et tableaux rouges et bleus des deux dessins.
 DOC_NOTES = {
     'P043': "Treuil réglé pour forer vers le haut. Bon passage du câble (« GOOD ») : le guide-câble est du côté où le câble sort. Mauvais passage (« NO GOOD », barré en rouge) : le guide est de l'autre côté, le câble passe par-dessus le tambour et se replie. De 10° à 40° (P043) : dévisser et enlever le boulon n° 1, abaisser le capot (« MOTION VIEW »), l'ajuster, puis revisser le boulon. Trou n° 10 pour 10°, n° 9 pour 20°, n° 8 pour 30°, n° 7 pour 40°. De 50° à 70° (P044) : dévisser tous les boulons et enlever les bras du haut UM-032-116F ; retourner les bras du bas UM-032-115F et mettre leur trou du bas sur le trou du haut (capot) ; le trou numéroté va sur le châssis (« FRAME HOLE »). Trou n° 9 pour 50°, n° 8 pour 60°, n° 7 pour 70°. Les trous sont numérotés au détail B.",
+    'P053': "Liste des pages P054 à P056 ; éclatés aux pages P057 à P060, un par groupe. « SERVICE SUBSTITUTE » : le numéro de remplacement que donne le manuel. Le repère 3-6, dessiné à la page P059, n'a pas de ligne dans la liste.",
+    'P096': REGLAGE_SD25,
 }
 # Notes propres à une ligne, à la suite de son repère hydraulique s'il y en a un, et pages à ouvrir (boutons « Voir Pxxx »).
 ROW_NOTES = {
     'P041': {pn: "Réglage des bras selon l'angle de forage : pages P043 et P044." for pn in ('UM-032-115F', 'UM-032-116F')},
+    'P048': {'UM-012-143': "Joints, roulements, engrenages : liste détaillée aux pages P054 à P056 (« Transmission Funk HMD-2355 » dans les documents)."},
+    'P069': {'CT125504NPBBW22': "Moteur neuf : l'arbre doit être coupé, à 6 1/8 po de la face de la bride du moteur au bout de l'arbre (page 3.3).",
+             'A11VO130': REGLAGE_SD25},
     'P072': {'UM-064-301TD': "Le schéma hydraulique (page 4.14) écrit 150 gallons : vérifier sur le réservoir avant de commander l'huile."},
+    'P079': {'SD25': REGLAGE_SD25,
+             'RPGC-LCN-CAL_S': "Celui de la rotation (23A au schéma, page 4.14) : régler 500 psi au-dessus de la pression de forage."},
 }
 SEE = {
     'P010': {'FBRA-002-515ZZ': ['P019']},  # « SEE PAGE 1.9 »
     'P041': {pn: ['P043', 'P044'] for pn in ('UM-032-115F', 'UM-032-116F')},
     'P068': {'UM-064-600PP': ['P071']},  # « SEE DETAILS PAGE 3.5 »
+    'P048': {'UM-012-143': ['P054', 'P055', 'P056']},
+    'P069': {'A11VO130': ['P096']},
     'P072': {'UM-064-301TD': ['P096']},
+    'P079': {pn: ['P096'] for pn in ('SD25', 'RPGC-LCN-CAL_S')},
 }
 
 # Treuil UM-032-100A (pages 8.1 à 8.4) : les listes valent pour les versions gauche et droite
@@ -290,14 +305,60 @@ HAND = {
         ('UMV-10V-NDRV-10-N', 2, 'FLOW CONTROL'), ('UMV-10VS-2009F03', 1, 'SECURITY BLOCK #2', 45),
     ],
 }
+# Transmission Funk HMD-2355, pages P054 à P056 (images, sans couche texte), lues ligne par ligne : repère, n°, qté, désignation[, note].
+# Une abréviation (GSKT, CVR, CNTRSHF…) est aussi écrite au long entre parenthèses : la recherche la trouve.
+FUNK = {
+    'P054': [
+        ('0000', 'YZ4023870', 1, 'TAG GROUP — WARNING TAG GROUP'), ('0000-1', '4028947', 1, 'TAG, WARNING'), ('0000-3', 'YZ4023869', 1, 'TAG WARNING'),
+        ('1', 'YZ4023882', 1, 'ASM CASE & GEAR — TRANS 4 SPD W/4023381 FLG'), ('1-1', '4HMD143', 1, 'ASM CASE (SERVICE W/YZ4023918)'),
+        ('1-1-1', '4023301B', 1, 'HSG TRANS (TRANSMISSION HOUSING)'), ('1-1-2', 'F202002', 1, 'MAG PLUG-REC HEAD (MAGNETIC PLUG)'),
+        ('1-1-3', 'F190036', 1, 'PLUG, 3/8 PIPE'), ('1-1-4', 'F22010A', 2, 'PLUG, EXPANSION'), ('1-2', 'F40207R', 1, 'BEARING'),
+        ('1-3', '4023543', 1, 'CNTR.-SHF. 14T (COUNTERSHAFT)'), ('1-4', 'F41211R', 1, 'BEARING'), ('1-5', '4023314', 1, 'GEAR CNTRSHF (COUNTERSHAFT GEAR)'),
+        ('1-6', '4023308', 1, 'GEAR CNTRSHF 3RD (COUNTERSHAFT GEAR)'), ('1-7', 'F39010162', 1, 'SNAP RING'),
+        ('1-8', '4023307', 1, 'GEAR, CNTR SHF DR (COUNTERSHAFT GEAR)'), ('1-9', 'YZ4023878', 1, 'SHAFT, MAIN'), ('1-10', 'YZ4023879', 1, 'GEAR, MAIN SHAFT'),
+        ('1-11', 'YZ4023880', 1, 'GEAR, MAIN SHAFT'), ('1-12', 'F56720', 39, 'ROLLER'), ('1-13', '4023355', 1, 'GR OUT (OUTPUT GEAR)'),
+        ('1-14', '4023834', 1, 'WA LOW GR (LOW GEAR WASHER, REPL 4023356)', 'Remplace 4023356.'), ('1-15', 'F40308R', 1, 'BEARING'),
+        ('1-16', '4023371', 1, 'CVR REAR (REAR COVER)'), ('1-17', 'F65024', 1, 'OIL SEAL'), ('1-18', '4023372', 1, 'GSKT REAR CVR (REAR COVER GASKET)'),
+        ('1-19', 'F18003', 6, 'WASHER'), ('1-20', '19H218', 6, 'SCREW, JDS 19 HEX HD CAP'), ('1-21', '4023381', 1, 'FLG BRK 1350/1410 (FLANGE)'),
+        ('1-22', '4023488', 1, 'GASKET FLG (FLANGE GASKET)'), ('1-23', '4000326', 1, 'FLAT WASHER'), ('1-24', 'F37020118', 1, 'O RING ARP118'),
+        ('1-25', 'F7532014', 1, 'NUT'), ('1-26', 'F2600724', 1, 'PIN, COTTER'), ('1-28', '4023481', 1, 'GSKT (GASKET)'),
+        ('2', '4023824', 1, 'SHIFT CAP ASM (REPL 4023402A & 4023402B)', 'Remplace 4023402A et 4023402B.'),
+    ],
+    'P055': [
+        ('2-1', '4023406', 1, 'CAP'), ('2-2', 'F65022', 1, 'OIL SEAL'), ('2-3', '4023456', 1, 'LVR., INSIDE (LEVER)'), ('2-4', '4023461', 2, 'PIN LVR (LEVER PIN)'),
+        ('2-5', 'F2518716', 2, 'PIN, ROLL (SERVICE SUBSTITUTE: 34H282)'), ('2-6', '4023463', 1, 'ASM SHF LVR (LEVER ASSEMBLY)'),
+        ('2-7', 'YZ4023875', 1, 'PIN, CLEVIS'), ('2-7-1', 'F2400345', 1, 'PIN, CLEVIS (REPLACED BY YZ4023875)', 'Remplacé par YZ4023875 (réf. 2-7).'),
+        ('2-8', '4023424', 2, 'ASM FORK'), ('2-8-1', '4023434', 1, 'FORK SHFTER (SERVICE SUBSTITUTE: 4023424)', "Se remplace avec l'ensemble 4023424 (réf. 2-8)."),
+        ('2-8-2', '4023441', 1, 'PLATE FORK', "Se remplace avec l'ensemble (« Service at assembly »)."),
+        ('2-8-4', '4023575', 1, 'PLT INHIBITOR 4SPD (PLATE, SERVICE SUBSTITUTE: 4023424)', "Se remplace avec l'ensemble 4023424 (réf. 2-8)."),
+        ('2-9', 'YZ4023877', 2, 'SPR, SHIFT DETENT (SPRING)'), ('2-10', 'F7400012D', 2, 'BALL, STEEL'), ('2-11', '4023413', 1, 'RAIL SHIFT 4 SPD'),
+        ('2-12', '4023451', 1, 'PIN, INHIBITOR'), ('2-13', 'F3901337', 2, 'SNAP RING (SERVICE SUBSTITUTE: H80661)'),
+        ('2-14', 'F2525022', 2, 'PIN, ROLL (SERVICE SUBSTITUTE: 34H315)'), ('2-15', 'F22010A', 3, 'PLUG, EXPANSION'), ('2-16', 'YZ4023886', 1, 'ASM LEVER'),
+        ('2-16-2', '40234722', 1, 'BASE', "Soudée, se remplace avec l'ensemble (« Service at assemble (weldment) »)."),
+        ('2-16-3', '4023637', 1, 'PLATE GUIDE', "Soudée, se remplace avec l'ensemble (« Service at assembly (weldment) »)."), ('2-16-4', 'F83000', 1, 'KNOB'),
+        ('2-17', 'F260058', 1, 'PIN, COTTER (SERVICE SUBSTITUTE: 11M7079)'), ('2-18', 'F1003540', 1, 'CAPSCREW'), ('2-19', 'F827616FA', 1, 'TOP LOCK NUT'),
+        ('2-20', 'F321004', 1, 'BUSHING, REDUCER'), ('2-21', 'F68203', 1, 'BREATHER, 7/16 PSI'), ('2-22', '19H218', 4, 'SCREW, JDS 19 HEX HD CAP'),
+        ('2-23', 'F16202', 4, 'LOCKWASHER (SERVICE SUBSTITUTE: 12H304)'), ('3', '4023208', 1, 'ADAPTER GROUP (HYD MOTOR SAE D, SERV W/YZ4023928)'),
+        ('3-0', '4023743', 1, 'DRAWING, INSTL.'), ('3-1', '4HPD7105', 1, 'ADAP HYD MOTOR (HYDRAULIC MOTOR ADAPTER)'),
+    ],
+    'P056': [
+        ('3-2', '4023709', 1, 'GEARSHAFT INP 21T (INPUT)'), ('3-3', 'F41210RH', 1, 'BEARING'), ('3-4', 'F39010196', 1, 'SNAP RING (SERVICE SUBSTITUTE: N71922)'),
+        ('3-5', 'F5102220', 1, 'BEARING'), ('3-7', 'F1006024', 5, 'CAPSCREW (SERVICE SUBSTITUTE: 19H2355)'), ('3-8', 'F16205', 5, 'LOCKWASHER'),
+        ('3-9', '4HPD7107', 1, 'GASKET, FRONT SAE "D"'), ('3-10', '40281007', 1, 'PLATE, I.D. GROUP'),
+        ('3-10-1', 'YZ250375', 1, 'PLATE IDENTIFICATION (REPLACES YZ250086)', 'Remplace YZ250086.'), ('3-10-2', 'F310063', 2, 'SCREW, DRIVE'),
+        ('4', '4HMD147', 1, 'ASM COUPLING 13T 8/16P SPLINE'), ('4-1', '4017097', 1, 'SLEEVE, ADAPTER'), ('4-2', 'F39000150', 1, 'SNAP RING'),
+        ('201', 'F23309', 1, "PLUG, SHIPPING SAE 'D', 6\" DIA PLASTIC COVER"),
+    ],
+}
+# Groupe de la transmission → page de son éclaté.
+ECLATES = {'1': ['P057'], '2': ['P058'], '3': ['P059'], '4': ['P060']}
 # Documents : (titre anglais, titre français, pages, colonnes, lignes [repère, n°, qté, description]).
 DOCS = [
     ('P043', 'Hoist — arm positions', 'Treuil — réglage des bras', ['P043', 'P044'], [
         ['1', 'UM-032-115F', 2, 'LOWER ARM'], ['2', 'UM-032-116F', 2, 'UPPER ARM']]),
     ('P053', 'Transmission Funk HMD-2355', 'Transmission Funk HMD-2355 (4 vitesses)', [f'P{n:03d}' for n in range(53, 63)], [
-        ['1', 'YZ4023882', 1, 'ASM CASE & GEAR — TRANS 4 SPD W/4023381 FLG'], ['2', '4023824', 1, 'SHIFT CAP ASM'],
-        ['3', '4023208', 1, 'ADAPTER GROUP (HYD MOTOR SAE D)'], ['4', '4HMD147', 1, 'ASM COUPLING 13T 8/16P SPLINE'],
-        ['201', 'F23309', 1, "PLUG, SHIPPING SAE 'D', 6\" DIA PLASTIC COVER"]]),
+        [ref, pn, qty, desc, {**({'note': note[0]} if note else {}), 'see': [page, *ECLATES.get(ref.split('-')[0], [])]}]
+        for page, lignes in FUNK.items() for ref, pn, qty, desc, *note in lignes]),
     ('P074', 'AOCHM-30 parts list (option)', 'Refroidisseur air-huile AOCHM-30 (option)', ['P074'], [
         ['1', '106-2020', None, 'CORE'], ['2', '199-0015', None, 'GASKET KIT'], ['3', '306-3002', None, 'MOTOR'],
         ['4', '107-0006', None, 'TOP PANEL'], ['5', '107-0006', None, 'BOTTOM PANEL'], ['6', '107-0047', None, 'RIGHT TANK'],
@@ -346,6 +407,13 @@ DESCFIX = {
              'V8-MDS10-11-16': 'SPRING RETURN KIT'},
     # Titre de la page (« BOÎTE DE SÉCURITÉ … ASSEMBLY: UM-CIT-SC-UG ») collé à la dernière ligne.
     'P085': {'ZB4BZ102': 'BASE AND CONTACT BLOCK'},
+}
+# Colonne « OLD NUMBER » du treuil (pages 8.1, 8.3 et 8.4), absente du brouillon : ajoutée au nom, comme au collecteur
+# (P071, ci-dessous). La recherche (recherche.js) en fait un numéro de la ligne : « 131F » ouvre le bâti, pas UM-032-131FB.
+ANCIENS = {
+    'P039': {'SP250-1250': '101F', 'SP375-3000': '168F'},
+    'P041': {'UM-032-105A': '143F', 'UM-041-014F': '151F', 'UM-041-020F': '151F'},
+    'P042': {'UM-032-101A': '131F', 'UM-032-131FB': '133F', 'UM-041-208F': '198F'},
 }
 # Cellules ITEM écrites sur deux lignes : la suite du n° (« U », « -BW », « AND 44C-H ») est collée par le brouillon à
 # la désignation. Relues sur la page : n° du brouillon → (n°, désignation).
@@ -425,6 +493,8 @@ def clean(page, tables):
             r['pn'], r['desc'] = ITEMFIX[page][r['pn']]
         if r['pn'] in DESCFIX.get(page, {}):
             r['desc'] = DESCFIX[page][r['pn']]
+        if r['pn'] in ANCIENS.get(page, {}):
+            r['desc'] += f" (OLD NUMBER: {ANCIENS[page][r['pn']]})"
     return rows
 
 

@@ -9,7 +9,7 @@ export { THREE };
  * Cordon de soudure : vagues couchées qui se recouvrent (montée douce, chute nette), pas et largeur inégaux, bouts fondus dans les tôles.
  * points : ligne brisée ; e : largeur du cordon.
  */
-function weld(points, e = 0.006, m = JAUNE, { closed = false } = {}) {
+function weld(points, e = 0.006, m = ROUGE, { closed = false } = {}) {
   const v = points.map((p) => (p.isVector3 ? p : new THREE.Vector3(...p))); if (closed) v.push(v[0]);
   const c = new THREE.CurvePath(); for (let i = 1; i < v.length; i++) c.add(new THREE.LineCurve3(v[i - 1], v[i]));
   const q = S0.setQuality(1); S0.setQuality(q);
@@ -25,10 +25,10 @@ function weld(points, e = 0.006, m = JAUNE, { closed = false } = {}) {
     if (i) for (let j = 0; j < K; j++) { const a = (i - 1) * K + j, b = (i - 1) * K + ((j + 1) % K); idx.push(a, b, a + K, b, b + K, a + K); }
   });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); g.userData.edgeAngle = 80;
-  return new THREE.Mesh(g, m === JAUNE ? CORDON : typeof m === 'string' ? S0.box(1, 1, 1, m).material : m);
+  return new THREE.Mesh(g, m === ROUGE ? CORDON : typeof m === 'string' ? S0.box(1, 1, 1, m).material : m);
 }
 /** Le même, en cercle de rayon R dans le plan perpendiculaire à l'axe. */
-function weldRing(R, e = 0.006, m = JAUNE, { axis = 'y', pos = [0, 0, 0] } = {}) {
+function weldRing(R, e = 0.006, m = ROUGE, { axis = 'y', pos = [0, 0, 0] } = {}) {
   const k = 'xyz'.indexOf(axis.slice(-1)), n = Math.max(16, Math.min(48, Math.round((R * 6.283) / (e * 1.2))));
   return weld(Array.from({ length: n }, (_, i) => { const a = (i / n) * 2 * Math.PI, p = [...pos]; p[(k + 1) % 3] += Math.cos(a) * R; p[(k + 2) % 3] += Math.sin(a) * R; return p; }), e, m, { closed: true });
 }
@@ -42,18 +42,18 @@ const matiere = (nom, p, fin) => {
   m.name = nom;
   return fin ? withFinish(m, fin) : m;
 };
-/** Jaune dont fus() se sert à la place de JAUNE pendant la construction d'un assemblage (null : JAUNE). */
+/** Rouge dont fus() se sert à la place de ROUGE pendant la construction d'un assemblage (null : ROUGE). */
 let TEINTE = null;
 export const teinte = (m) => { const avant = TEINTE; TEINTE = m; return avant; };
 
-// Jaune DR Fabrication (le manuel de pièces est en noir et blanc ; jaune des photos du manuel d'opération). Un nom par
+// Rouge Machines Roger, dit par le client (le manuel de pièces est en noir et blanc) : celui des Cubex (materials.js, red). Un nom par
 // assemblage : la patine de la vue d'ensemble (patine.js) salit plus le châssis que la caisse.
-const jaune = (nom, couleur) => matiere(nom, { color: couleur, roughness: 0.46, clearcoat: 0.5, clearcoatRoughness: 0.24 }, 'paint');
-export const JAUNE = jaune('jauneDR', 0xf8c40a);
-export const JAUNE_CAISSE = jaune('jauneDR caisse', 0xf8c40a), JAUNE_CAPOTS = jaune('jauneDR capots', 0xf6bf10), JAUNE_MAT = jaune('jauneDR mât', 0xf8c40a);
-export const JAUNE_CHASSIS = jaune('jauneDR châssis', 0xf4bc0c), JAUNE_AILES = jaune('jauneDR ailes', 0xf4bc0c), JAUNE_TABLES = jaune('jauneDR tables', 0xf4bc0c);
+const rouge = (nom, couleur) => matiere(nom, { color: couleur, roughness: 0.46, clearcoat: 0.5, clearcoatRoughness: 0.24 }, 'paint');
+export const ROUGE = rouge('rougeDR', 0xb5141a);
+export const ROUGE_CAISSE = rouge('rougeDR caisse', 0xb5141a), ROUGE_CAPOTS = rouge('rougeDR capots', 0xb5141a), ROUGE_MAT = rouge('rougeDR mât', 0xb5141a);
+export const ROUGE_CHASSIS = rouge('rougeDR châssis', 0xb0141a), ROUGE_AILES = rouge('rougeDR ailes', 0xb0141a), ROUGE_TABLES = rouge('rougeDR tables', 0xb0141a);
 /** Même laque sur un cordon : un ton plus sourde, la soudure se lit comme une ligne. */
-const CORDON = matiere('cordonDR', { color: 0xc4930c, roughness: 0.52, clearcoat: 0.35, clearcoatRoughness: 0.34 }, 'paint');
+const CORDON = matiere('cordonDR', { color: 0x7a1118, roughness: 0.52, clearcoat: 0.35, clearcoatRoughness: 0.34 }, 'paint');
 // Noir satiné des châssis, tables et supports : moins verni que le noir de la palette.
 export const NOIR = matiere('noirDR', { color: 0x2b2c2f, roughness: 0.58, clearcoat: 0.3, clearcoatRoughness: 0.35 }, 'paintDark');
 export const GOMME = matiere('gommeDR', { color: 0x262829, roughness: 0.92, specularIntensity: 0.32 }, 'rubber');
@@ -92,7 +92,7 @@ export function fus(...objs) {
         for (let i = 0; i < a.count; i += 3) for (let k = 0; k < n; k++) { const x = t[(i + 1) * n + k]; t[(i + 1) * n + k] = t[(i + 2) * n + k]; t[(i + 2) * n + k] = x; }
       }
     }
-    const m = o.material === JAUNE && TEINTE ? TEINTE : o.material;
+    const m = o.material === ROUGE && TEINTE ? TEINTE : o.material;
     if (!par.has(m)) par.set(m, []);
     par.get(m).push(g);
   });
@@ -138,7 +138,7 @@ export const cercle = (cx, cy, r, n = 40, a0 = 0, a1 = 2 * PI) => Array.from({ l
  * Tôle découpée : contour dans le plan voulu, épaisseur t centrée sur la cote c.
  * 'z' : contour [x, y] ; 'x' : contour [z, y] ; 'y' : contour [x, z].
  */
-export function tole(n, pts, c, t, m = JAUNE, trous = []) {
+export function tole(n, pts, c, t, m = ROUGE, trous = []) {
   const o = S.extrude(pts, t, m, { holes: trous });
   const g = new THREE.Group();
   g.add(o);
@@ -147,7 +147,7 @@ export function tole(n, pts, c, t, m = JAUNE, trous = []) {
   else { g.rotation.x = PI / 2; g.position.y = c; }
   return g;
 }
-export const boite = (x0, x1, y0, y1, z0, z1, m = JAUNE, r = 0) => S.box(x1 - x0, y1 - y0, z1 - z0, m, { r, pos: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] });
+export const boite = (x0, x1, y0, y1, z0, z1, m = ROUGE, r = 0) => S.box(x1 - x0, y1 - y0, z1 - z0, m, { r, pos: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] });
 /** Cylindre d'axe donné entre deux cotes, centre [a, b] dans les deux autres axes (ordre x, y, z). */
 export function cylE(axe, c0, c1, r, a, b, m = 'steel', seg = 32, o = {}) {
   const c = (c0 + c1) / 2, L = c1 - c0;

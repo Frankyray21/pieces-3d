@@ -482,6 +482,16 @@ PAGES = {
     "P107": D("Drill rod dimensions", "Tiges de forage au câble — dimensions et numéros", special="rods", sheets=["P106", "P107"]),
 }
 
+# Avertissements imprimés dans la page (relus dans tools/atelier/epiroc-ith.json), à lire avec la liste de pièces.
+SOUS_TERRE = ("Levage sous terre : capacité réelle de 450 kg, facteur de sécurité de 4:1 (page {}). La capacité gravée sur la tête "
+              "de l'overshot, avec un facteur de 5:1, n'a été testée que sur la version de surface.")
+NOTES = {
+    "P080": SOUS_TERRE.format(80), "P088": SOUS_TERRE.format(88),
+    "P107": "À respecter (page 106) : ne pas mélanger des tiges de fabricants différents, le train de tiges peut casser ou se perdre "
+            "dans le trou. Toujours mettre une graisse à filets de haute qualité (zinc, cuivre ou graphite). Tiges NTW et HTW non "
+            "recommandées avec une foreuse à entraînement par le haut.",
+}
+
 # Pages sans tableau (titres des pages du catalogue).
 TITLES = {
     "P001": "Page couverture", "P002": "Table des matières (surface)", "P003": "Table des matières (souterrain)",
@@ -1105,6 +1115,9 @@ def build(path):
                     "La 3D présente un exemplaire de chaque famille d'outils souterrains (taille NU) ; chaque page a sa propre 3D.",
             "parts": toc}
     apply_drawn(assemblies)
+    for a, k in [*((a, k) for k, a in assemblies.items()), *((d, d["id"]) for d in documents)]:
+        if k in NOTES:
+            a["note"] = NOTES[k]
     assemblies = {"P002": root, **assemblies}
     titles["P002"] = TITLES["P002"]
     sheet_titles = {sid(n): titles.get(sid(n), "") for n in range(1, 109)}

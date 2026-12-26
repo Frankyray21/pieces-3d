@@ -23,7 +23,13 @@ côté hydraulique vers −z. Tous les sous-assemblages (sauf treuil, malaxeur, 
 
 ## Couleurs
 - Traîneau et treuil noirs, poutre / support / tête rouges, boyaux de graissage de la tête blancs : photos de vraies machines.
-- Le manuel montre le treuil en bleu : les photos l'emportent. Plaque d'extrémité de poutre bleue : manuel.
+- Le manuel montre le treuil en bleu : les photos l'emportent. Même règle pour le mât : tout bleu en couverture (P001, P002), rouge
+  sur les quatre machines photographiées, plaque d'extrémité comprise. Cette plaque, restée seule bleue, est maintenant rouge elle aussi.
+- Tête et transmission (`carters()` d'`ensemble.js`) : même rouge, un peu plus sourd, mat et grenu que les tôles du mât. Supposé.
+- Façade de la console dans P002 (`console/facade.js`, machine de type seulement) : couverture P001 pour l'inox brossé, les blocs bleu nuit, les
+  corps de distributeurs sombres, le fond noir derrière les manomètres et le logo Usinage Marcotte ; disposition gardée de la page 4.1 (la
+  couverture montre une autre révision). Supposés : la profondeur du fond noir (trous relevés page 4.1) et la place du logo sur la plaque
+  UM-064-CA1, dont le texte est illisible page 4.1. P078, P079 et les quatre unités gardent leurs matières.
 
 ## Boyaux
 Branchements d'après le schéma hydraulique de la page 4.14 (`pages/P096.webp`), le seul du manuel ; les raccords sont ceux des listes.
@@ -56,7 +62,7 @@ Branchements d'après le schéma hydraulique de la page 4.14 (`pages/P096.webp`)
 - Arrêt d'urgence : interrupteur vissé à plat sur sa plaque du flanc +Z, presse-étoupe dans l'encoche, câble jusqu'à la plaque UM-064-960G sous
   les vis du pied (pages 1.13 et 1.13.2, photos d'unités). Le support UM-064-907GG porte la serrure du garde-corps : dans P025 seulement.
 - Lettrage « STM - 1500 » et logo UM de la couverture : machine de type seulement (`lettrage()`), pas sur les quatre unités.
-- Garde-corps non posé : retiré à la demande de l'utilisateur ; la couverture montre aussi une autre révision que la page 1.13 (peinture bleue,
+- Garde-corps non posé (page 1.13, UM-064-1200GG, pourtant bien documenté) : retiré à la demande de l'utilisateur, à ne remettre que s'il le demande ; la couverture montre aussi une autre révision que la page 1.13 (peinture bleue,
   garde différent, pas d'arrêt à câble visible).
 - Diagonales de la poutre tracées d'une âme à l'autre et cordons aux bouts des traverses.
 - Audit des raccords, deux faux défauts gardés : ROTATION A sur la tête (LIBRE : l'embout coudé à chaînette et le coude 290T sont plus longs que la

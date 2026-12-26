@@ -10,6 +10,9 @@ export const MENTION = 'Modèle 3D fait par Opus 5.6';
 
 const FICHES = new Map(); // modèles refaits déjà chargés
 
+/** Importateur du code d'un modèle refait (src/data/modeles.js), ou undefined. */
+export const importeurRefait = (id) => REFAITS.get(id);
+
 /** Charge le modèle refait et rend ses builders, ou null si l'équipement garde son ancien modèle. */
 export async function chargerRefait(id) {
   if (!REFAITS.has(id)) return null;

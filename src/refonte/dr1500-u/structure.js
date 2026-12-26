@@ -170,15 +170,34 @@ function matSoude() {
   const c = [pave(-2.80, -2.50, 0.985, 0.992, -0.232, -0.2, 'zinc'), pave(-2.80, -2.795, 0.945, 0.992, -0.25, -0.2, 'zinc'), S.box(0.12, 0.045, 0.042, MAT.noirMat, { r: 0.004, pos: [-2.46, 0.955, -0.225] }), loft([[[-2.40, 0.935, -0.242], [-2.40, 0.975, -0.242], [-2.40, 0.975, -0.208], [-2.40, 0.935, -0.208]], [[-2.34, 0.947, -0.231], [-2.34, 0.962, -0.231], [-2.34, 0.962, -0.219], [-2.34, 0.947, -0.219]]], MAT.noirMat), at(S.ring(0.0135, 0.005, 0.008, 'steel', { axis: 'z' }), [-2.322, 0.952, -0.225])];
   return fusion(...g, ...c);
 }
-export function P004(api) {
-  api.part(1, matSoude(), [0, 0, 0], { labelAt: [-2.9, 1.04, -0.2] });
+/** Cordons d'angle de la vue d'ensemble (12 à 14 mm : ceux de tôles de 1/2 po), par-dessus les cordons fins des feuilles. */
+export function cordonsMat() {
+  const { x0, y0, y1, w } = MAT_, W = w / 2, g = [];
+  for (const s of [-1, 1]) {
+    g.push(soude([[-0.04, y1 - 0.019, s * 0.2015], [x0 + 0.04, y1 - 0.019, s * 0.2015]], 0.012), soude([[-0.04, y0 + 0.048, s * 0.201], [x0 + 0.04, y0 + 0.048, s * 0.201]], 0.012));
+    for (const [x, d] of [[x0 + 0.0235, 1], [-0.0285, -1]]) { g.push(soude([[x, y0 + 0.05, s * 0.202], [x, y1 - 0.02, s * 0.202]], 0.014)); g.push(soude([[x + d * 0.001, y1 + 0.001, s * (W - 0.064)], [x + d * 0.001, y1 + 0.001, s * (W - 0.002)]], 0.012), soude([[x, y0 + 0.002, s * (W + 0.001)], [x, y0 + 0.021, s * (W + 0.001)]], 0.012)); }
+  }
+  return fusion(...g);
+}
+export function cordonsPatins() {
+  const g = [], h = SKID.h;
+  for (const s of [-1, 1]) {
+    g.push(soude([[-0.345, h + 0.003, s * 0.394], [-2.115, h + 0.003, s * 0.394]], 0.014));
+    for (const px of PIVOT.x) { const av = px > -1; for (const [x, z] of [[av ? px + 0.05 : px - 0.092, 0.582], [av ? px - 0.05 : px - 0.045, 0.558], [av ? px - 0.15 : px + 0.055, 0.558]]) for (const d of [-1, 1]) g.push(soude([[x + d * 0.0092, h + 0.0035, s * 0.4], [x + d * 0.0092, h + 0.0035, s * z]], 0.013)); }
+    for (const [xa, xb, z] of [[-0.135, -0.325, 0.385], [-2.37, -2.6, 0.4]]) g.push(soude([[xa, h + 0.003, s * (z + 0.012)], [xb, h + 0.003, s * (z + 0.012)]], 0.013));
+  }
+  return fusion(...g);
+}
+/** fin (vue d'ensemble) : vis de la bande d'usure en acier gras au lieu du noir, cordons d'angle plus forts. */
+export function P004(api, { fin = false } = {}) {
+  api.part(1, fin ? group(matSoude(), cordonsMat()) : matSoude(), [0, 0, 0], { labelAt: [-2.9, 1.04, -0.2] });
   const trous = VIS_X.map((x) => x);
   const H = MAT_.y1;
   for (const s of [-1, 1]) {
     const b = fusion(tole(rect(BANDE.x0, s > 0 ? 0.166 : -0.236, BANDE.x1, s > 0 ? 0.236 : -0.166, 0.002), 0.0155, GLISSIERE, { plan: 'xz', c: H + 0.008, holes: trous.map((x) => [x, s * 0.196, 0.0105]) }), pave(BANDE.x0, BANDE.x1, H - 0.012, H + 0.0158, s * 0.2295, s * 0.236, GLISSIERE));
     api.part(2, b, [0, s > 0 ? 0.42 : 0.3, 0], { noLabel: s > 0, labelAt: [-2.4, H, -0.2] });
   }
-  const v = fusion(S.lathe([[0, -0.019], [0.0063, -0.019], [0.0063, -0.007], [0.0103, 0], [0.0045, 0], [0.0045, -0.005], [0, -0.005]], 'blackOxide', { seg: 16 }));
+  const v = fusion(S.lathe([[0, -0.019], [0.0063, -0.019], [0.0063, -0.007], [0.0103, 0], [0.0045, 0], [0.0045, -0.005], [0, -0.005]], fin ? 'darkSteel' : 'blackOxide', { seg: 16 }));
   for (const s of [-1, 1]) VIS_X.forEach((x, i) => api.part(6, copie(v, [x, H + 0.0152, s * 0.196]), [0, s > 0 ? 0.62 : 0.5, 0], { noLabel: !(s > 0 && i === 12) }));
   // Vérin d'avance DR-FE3560H : œil de tige sur l'axe avant, corps de 3 1/2 po d'alésage tenu par la table.
   const y = FEED.y, V = [];

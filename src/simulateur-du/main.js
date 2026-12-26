@@ -42,6 +42,7 @@ import { nouvellePanne, intervenir, tenirVerrou, BOUTONS, MESSAGES } from './int
 import { creerIncendie } from './feu-page.js';
 import * as progres from './progres.js';
 import { htmlBilan, htmlHistorique, listeFautes, mmss, texteDebut } from './bilan.js';
+import { lignesCommunes } from './aide.js';
 import { repeindre } from './peinture.js';
 import { poserMarquage } from './marquage.js';
 import { MODELE, menuModeles, effacerProgression } from './modeles.js';
@@ -457,8 +458,11 @@ async function demarrer() {
 
   /** Lance un scénario. panne : n° d'alarme imposé par le formateur (scénario « alarme » ; sinon tirée au hasard). */
   /** panne : alarme imposée ; meme : alarme à redonner (reprise à une étape) ; cote : où l'aide est sur le trajet
-   *  ('devant', 'derriere', null), sinon tiré au hasard. */
-  function lancer(id, { panne = null, meme = null, cote } = {}) {
+   *  ('devant', 'derriere', null), sinon tiré au hasard ; reprise : reprise à une étape (son message reste). */
+  function lancer(id, { panne = null, meme = null, cote, reprise = false } = {}) {
+    // les messages du scénario précédent (consigne, faute, fin de course) ne valent plus pour celui-ci
+    miseEnPage.oublierMessages(reprise);
+    dernierMsg = null; dernierMsgPilote = pilote.etat.msg;
     // un scénario repart du poste : l'opérateur qui marchait revient à la télécommande (placerTravailleurs)
     if (versPistolet) { versPistolet = null; t1SuitCamera = false; }   // le foreur qui allait au pistolet revient au poste (placerTravailleurs)
     sortirMarche(vueCourante, true);
@@ -1087,7 +1091,7 @@ async function demarrer() {
     scenarios: () => SCENARIOS,
     // scénario des alarmes : l'alarme choisie par le formateur dans le menu, comme pour le scénario joué
     // « Reprendre à cette étape » : la même alarme que celle en cours, pas une autre tirée au hasard
-    lancer: (id, { reprise = false } = {}) => lancer(id, { panne: id === 'alarme' ? Number(alarmeChoisie) || null : null, meme: reprise ? ctx.panne.def : null }),
+    lancer: (id, { reprise = false } = {}) => lancer(id, { panne: id === 'alarme' ? Number(alarmeChoisie) || null : null, meme: reprise ? ctx.panne.def : null, reprise }),
     figer: (on) => { if (on) pauses.add('demo'); else { pauses.delete('demo'); last = performance.now(); } rendu.demander(); },
     // (t1Rentre n'est remis à faux que par vue() ou retourT1() : sans cela, tout geste ultérieur du foreur, comme son
     // signe à l'intrus, passerait pour un retour à pied)
@@ -1365,9 +1369,9 @@ async function demarrer() {
   function remplirAide() {
     const lignes = en() ? [
       ['Joysticks', 'Drag the round pads (finger or mouse), or keyboard: left W A S D, right arrow keys.'],
-      ['Joystick buttons', 'The buttons above each pad, or keys 1 to 5 (left) and 6 to 0 (right), E (right side button). The screen list can be clicked too (except Tram Enable, which must be held).'],
-      ['Change mode', 'Hold the Mode key (Q) and push the left joystick left or right (manual p. 124).'],
-      ['Tramming (TRAM mode)', 'Hold Tram Enable (bottom button of the left joystick, or key 5) during the whole move and drive with the right joystick (arrow keys); released, tramming stops (manual p. 138). Touch: one finger on Tram Enable, another on the joystick. The manual text (p. 138) names the left joystick; figure U138 on the same page shows the right one, which the simulator follows.'],
+      ['Joystick buttons', 'The buttons above each pad, or keys 1 to 5 (left) and 6 to 0 (right), E (right side button). The screen list can be clicked too (except Tram Enable: use its button or key 5).'],
+      ['Change mode', 'Hold the Mode key (Q) and push the left joystick left or right (manual p. 124). In the simulator, with the mouse: one click on the Mode key locks it down 🔒, a second click releases it; a quick tap on Q does the same.'],
+      ['Tramming (TRAM mode)', 'Hold Tram Enable (bottom button of the left joystick, or key 5) during the whole move and drive with the right joystick (arrow keys); released, tramming stops (manual p. 138). In the simulator, with the mouse: one click on Tram Enable locks it down 🔒, a second click releases it; a quick tap on key 5 does the same. Touch: one finger on Tram Enable, another on the joystick. The manual text (p. 138) names the left joystick; figure U138 on the same page shows the right one, which the simulator follows.'],
       ['Emergency stop', 'Red button or space bar: pressed at once. To release it, hold the button or the space bar 1 s (on the rig it is turned or pulled, p. 46). Then reset it in SYSTEM mode, Error layer (Reset).'],
       ['Camera', 'Operator view: drag to turn your head; zoom in the other views (wheel or pinch). “View” cycles operator, overview, mast and top views.'],
       ['Walk', '“🚶 Walk” (or M) takes you away from the remote: you walk around the drift at eye level, as the driller. Drag to look around; move with W A S D (forward, back, side steps) or the arrow keys (forward, back, turn), the on-screen arrows or the wheel; I K, J L and U O do the same. Walls and the rig stop you. The ERIS remote stays on its tripod, outside the danger zone, and the on-screen console still works. Nobody may stand in the danger zone of the rig while it is running (p. 39); the manual gives no distance, the simulator limit is 1.5 m from the rig (2.6 m from the drill axis): it is a critical fault in the scenarios. M, Esc or “Back to remote” to go back.'],
@@ -1376,9 +1380,9 @@ async function demarrer() {
       ['Sources', 'Sandvik DU311 operator’s manual (Tier3, fr-FR 7, 2026-08-04) and parts manual (s/n 10703). Speeds and pressures come from the hydraulic circuit of the parts manual; some values are estimated.'],
     ] : [
       ['Manettes', 'Glisser les pastilles rondes (doigt ou souris), ou au clavier : gauche W A S D, droite flèches.'],
-      ['Boutons des manettes', 'Les boutons au-dessus de chaque pastille, ou les touches 1 à 5 (gauche) et 6 à 0 (droite), E (bouton de côté droit). La liste de l’écran se clique aussi (sauf Tram Enable, qui se tient).'],
-      ['Changer de mode', 'Maintenir la touche Mode (Q) et pousser la manette gauche vers la gauche ou la droite (manuel p. 124).'],
-      ['Déplacement (mode TRAM)', 'Tenir Tram Enable (bouton du bas de la manette gauche, ou touche 5) pendant tout le déplacement et piloter avec la manette droite (flèches) ; relâché, le déplacement s’arrête (manuel p. 138). Au doigt : un doigt sur Tram Enable, un autre sur la manette. Le texte du manuel (p. 138) nomme la manette gauche ; la figure U138 de la même page montre la droite, que le simulateur suit.'],
+      ['Boutons des manettes', 'Les boutons au-dessus de chaque pastille, ou les touches 1 à 5 (gauche) et 6 à 0 (droite), E (bouton de côté droit). La liste de l’écran se clique aussi (sauf Tram Enable : son bouton ou la touche 5).'],
+      ['Changer de mode', 'Maintenir la touche Mode (Q) et pousser la manette gauche vers la gauche ou la droite (manuel p. 124). Dans le simulateur, à la souris : un clic sur la touche Mode la verrouille enfoncée 🔒, un second clic la relâche ; un appui bref sur Q fait de même.'],
+      ['Déplacement (mode TRAM)', 'Tenir Tram Enable (bouton du bas de la manette gauche, ou touche 5) pendant tout le déplacement et piloter avec la manette droite (flèches) ; relâché, le déplacement s’arrête (manuel p. 138). Dans le simulateur, à la souris : un clic sur Tram Enable le verrouille enfoncé 🔒, un second clic le relâche ; un appui bref sur 5 fait de même. Au doigt : un doigt sur Tram Enable, un autre sur la manette. Le texte du manuel (p. 138) nomme la manette gauche ; la figure U138 de la même page montre la droite, que le simulateur suit.'],
       ['Arrêt d’urgence', 'Bouton rouge ou barre d’espace : enfoncé aussitôt. Pour le relâcher, tenir le bouton ou la barre d’espace 1 s (sur la machine, on le tourne ou on le tire, p. 46). Le réinitialiser ensuite en mode SYSTEM, couche Error (Reset).'],
       ['Caméra', 'Vue Opérateur : glisser pour tourner la tête ; zoom dans les autres vues (molette ou pincer). « Vue » passe de l’opérateur à l’ensemble, au mât et au-dessus.'],
       ['Se déplacer', '« 🚶 Se déplacer » (ou M) fait quitter la télécommande : vous marchez dans la galerie à hauteur d’yeux, comme le foreur. Glisser pour tourner la tête ; avancer avec W A S D (avancer, reculer, pas de côté) ou les flèches du clavier (avancer, reculer, tourner), les flèches à l’écran ou la molette ; I K, J L et U O font de même. Les parois et la foreuse arrêtent le pas. La télécommande ERIS reste sur son trépied, hors de la zone de danger, et la console à l’écran reste utilisable. Personne ne doit se tenir dans la zone de danger de la machine pendant qu’elle fonctionne (p. 39) ; le manuel ne donne pas de distance, la limite du simulateur est de 1,5 m de la machine (2,6 m de l’axe de forage) : c’est une faute critique dans les scénarios. M, Échap ou « Revenir à la télécommande » pour revenir.'],
@@ -1387,6 +1391,7 @@ async function demarrer() {
       ['Sources', 'Manuel de l’utilisateur Sandvik DU311 (Tier3, fr-FR 7, 2026-08-04) et manuel de pièces (s/n 10703). Vitesses et pressions tirées du circuit hydraulique du manuel de pièces ; certaines valeurs sont estimées.'],
     ];
     if (lavage) lignes.splice(lignes.length - 2, 0, lavage.aide());   // après « Se déplacer »
+    lignes.splice(lignes.length - 1, 0, ...lignesCommunes());         // avant les sources
     lignes.unshift([t('debut'), texteDebut(SCENARIOS, 'demarrer')]);
     $('#aide-corps').innerHTML = `<dl>${lignes.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
       <p class="note"><a href="${BASE}#du311-std.utilisation" target="_blank" rel="noopener">${en() ? 'Open the operator’s manual' : 'Ouvrir le manuel de l’utilisateur'}</a> · <a href="${BASE}#du311-std.P010" target="_blank" rel="noopener">${en() ? 'DU311 parts in 3D' : 'Pièces du DU311 en 3D'}</a><br>${esc(t('aide_reseau'))}</p>`;
@@ -1441,7 +1446,7 @@ async function demarrer() {
     if (!force && html === derniereMission) return;
     derniereMission = html;
     $('#m-titre').textContent = t(def.titre);
-    $('#m-desc').textContent = `${def.avis ? `⚠ ${t(def.avis)} ` : ''}${t(def.desc)}`;
+    $('#m-desc').textContent = `${def.avis ? `⚠ ${t(def.avis)} ` : ''}${t(def.desc)}${def.regle ? ` ${t(def.regle)}` : ''}`;
     $('#m-etapes').innerHTML = etapes;
     $('#m-extra').innerHTML = extra;
     // bouton d'action de l'étape (vanne, zone vérifiée, signalement) : en tête du panneau sur toutes les tailles (sim.css),

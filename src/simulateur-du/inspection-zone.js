@@ -5,10 +5,11 @@ const e = (fr, en) => ({ fr, en });
 
 export const COTES = ['devant', 'derriere'];
 
-// Fiche de chaque côté : elle dit quoi regarder, jamais ce qu'on y voit.
+// Fiche de chaque côté : elle dit quoi regarder, jamais ce qu'on y voit. Pente permise : angles de la p. 36 du manuel de la
+// DU311 ; mêmes fiches sur la DU311-T, d'où le nom du manuel.
 export const FICHES_ZONE = {
   devant: { t: e('Devant la foreuse', 'In front of the rig'), bouton: e('Regarder devant la foreuse', 'Look in front of the rig'),
-    obs: e('Regarder au sol et le long des parois, jusqu’à la télécommande. Quelqu’un, ou un obstacle, est-il dans le passage ?', 'Look on the floor and along the walls, up to the remote. Is anyone, or an obstacle, in the way?') },
+    obs: e('Regarder au sol et le long des parois, jusqu’à la télécommande. Pente permise : 15° vers l’avant, 5° de côté (manuel DU311, p. 36). Quelqu’un, ou un obstacle, est-il dans le passage ?', 'Look on the floor and along the walls, up to the remote. Slope allowed: 15° forward, 5° sideways (DU311 manual, p. 36). Is anyone, or an obstacle, in the way?') },
   derriere: { t: e('Derrière la foreuse', 'Behind the rig'), bouton: e('Regarder derrière la foreuse', 'Look behind the rig'),
     obs: e('Regarder au sol et le long des parois, derrière la foreuse. Quelqu’un, ou un obstacle, est-il près d’elle ou dans le passage ?', 'Look on the floor and along the walls, behind the rig. Is anyone, or an obstacle, close to it or in the way?') },
 };

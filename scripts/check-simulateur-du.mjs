@@ -36,10 +36,17 @@ const I = await import(new URL('src/simulateur-du/i18n.js', R));
 const { T, createSim } = await import(new URL('src/ui/features/prise-en-main/eris.js', R));
 const { SCENARIOS_T, IDS_T } = await import(new URL('src/simulateur-du/t/scenarios-t.js', R));
 const Bilan = await import(new URL('src/simulateur-du/bilan.js', R));
+const Aide = await import(new URL('src/simulateur-du/aide.js', R));
+const { FICHES_ZONE } = await import(new URL('src/simulateur-du/inspection-zone.js', R));
 const { INTERLOCKS } = await import(new URL('src/sim/du311-std.js', R));
 
 let echecs = 0;
 const verifier = (cond, msg) => { if (!cond) { echecs++; console.log(`✕ ${msg}`); } return cond; };
+/** Texte du manuel de l'utilisateur de la DU311, page par page. */
+const manuel = () => {
+  const pages = JSON.parse(fs.readFileSync(new URL('public/equipment/du311-std/utilisation-texte.json', R), 'utf8'));
+  return (p) => String((pages.pages ?? pages)[p - 1]?.texte ?? (pages.pages ?? pages)[p - 1]).replace(/[’]/g, "'").replace(/\s+/g, ' ');
+};
 const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string' && typeof x.en === 'string' && x.fr && x.en;
 
 // ---------------------------------------------------------------- scénarios
@@ -101,6 +108,45 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
     const { avis } = SCENARIOS.find((x) => x.id === id);
     verifier(bilingue(avis ?? {}) && ['fr', 'en'].every((l) => new RegExp(`\\b${p}\\)`).test(avis[l]) && avis[l].length < 150), `${id} : avertissement FR/EN avec la page ${p}`);
   }
+  // pente et aération (p. 36, 37, 154, 177) : chiffres du manuel, au panneau de « Déplacer » (`regle`, à la suite de la
+  // description ; pas au menu, où la carte reste courte) et sur la fiche de la zone ; la DU311-T n'a pas de manuel de l'utilisateur ici : le texte dit que les angles viennent de celui de la DU311
+  {
+    const roule = SCENARIOS.find((x) => x.id === 'deplacer'), chenilles = SCENARIOS_T.find((x) => x.id === 't-deplacer'), M = manuel();
+    verifier(/maximale avant lors du stationnement et du déplacement est de 15°/.test(M(36)) && /maximale latéral lors du stationnement et du déplacement est de 5°/.test(M(36)) && /étiquette de l'unité/.test(M(36)) && /latéral pendant le forage doit être de 0°/.test(M(37)) && /ne bénéficiant pas d'une aération adéquate/.test(M(154)) && /contre un mur lorsqu'il est stationné en pente/.test(M(177)), 'pente et aération : pas retrouvées dans le manuel (p. 36, 37, 154, 177)');
+    for (const { id, desc, regle = { fr: '', en: '' } } of [roule, chenilles]) {
+      verifier(/15° au plus vers l’avant, 5° de côté ; au-delà, ne pas rouler, stationner ni forer/.test(regle.fr) && /p\. 36/.test(regle.fr) && /étiquette « Gradeability » de l’unité/.test(regle.fr) && /diesel en marche : endroit bien aéré \(p\. 154\)/.test(regle.fr), `${id} : pente, étiquette de l'unité et aération avec leur page, en français`);
+      verifier(/15° forward at most, 5° sideways; beyond that, do not tram, park or drill/.test(regle.en) && /p\. 36/.test(regle.en) && /“Gradeability” label on the unit/.test(regle.en) && /Diesel engine running: well-ventilated place \(p\. 154\)/.test(regle.en), `${id} : pente, étiquette de l'unité et aération avec leur page, en anglais`);
+      verifier(!/Pente|Slope/.test(desc.fr + desc.en), `${id} : règle de pente dans la description, donc aussi sur la carte du menu`);
+    }
+    for (const f of ['main.js', 't/main-t.js']) verifier(fs.readFileSync(new URL(`src/simulateur-du/${f}`, R), 'utf8').includes("${t(def.desc)}${def.regle ? ` ${t(def.regle)}` : ''}`;"), `${f} : la règle du scénario (pente, aération) n'est pas affichée au panneau`);
+    verifier(/manuel de la DU311, p\. 36/.test(chenilles.regle?.fr) && /DU311 manual, p\. 36/.test(chenilles.regle?.en), 't-deplacer : le texte dit que les angles viennent du manuel de la DU311');
+    verifier(/Pente permise : 15° vers l’avant, 5° de côté \(manuel DU311, p\. 36\)/.test(FICHES_ZONE.devant.obs.fr) && /Slope allowed: 15° forward, 5° sideways \(DU311 manual, p\. 36\)/.test(FICHES_ZONE.devant.obs.en), 'zone à vérifier : pente permise sur la fiche, FR et EN');
+    const fin = SCENARIOS.find((x) => x.id === 'replier').desc;
+    verifier(/En pente : contre la paroi \(p\. 177, étape 2\), jamais à plus de 15°.*5° de côté \(p\. 36\)/.test(fin.fr) && /On a slope: against the wall \(p\. 177, step 2\), never more than 15°.*5° sideways \(p\. 36\)/.test(fin.en), 'replier : stationner en pente (p. 36 et 177), FR et EN');
+  }
+  // chiffres que le manuel ne donne pas (30, 10 et 5 cm, 1,5° et 1°, 4 s, 3 s) : étapes, fautes, gestes et bulles disent que ce
+  // sont des limites du simulateur ; l'aide « ? » des deux pages les liste. La page citée reste celle de la règle.
+  {
+    const SANS_PAGE = { fr: /(?:^|[^\d,])(?:(?:30|10|5|1) cm (?:près|du marquage)|au moins 10 cm|(?:± |de )1°|1,5°|plus de [34] s\b)/, en: /(?:within|more than|at least) (?:30|10|5|1) cm|(?:± |more than )1°|1\.5°|more than [34] s\b/ };
+    const DIT = { fr: /limites? du simulateur/, en: /simulator limits?/ }, vus = { fr: 0, en: 0 };
+    const chiffre = (ou, x) => { for (const l of ['fr', 'en']) if (SANS_PAGE[l].test(x[l])) { vus[l]++; verifier(DIT[l].test(x[l]), `${ou} (${l}) : chiffre sans page, pas dit « limite du simulateur » : ${x[l]}`); } };
+    for (const d of [...SCENARIOS, ...SCENARIOS_T]) {
+      d.etapes.forEach((x, i) => chiffre(`${d.id}, étape ${i + 1}`, x.t));
+      for (const f of d.fautes || []) { chiffre(`${d.id}, faute ${f.id}`, f.t); if (f.geste) chiffre(`${d.id}, faute ${f.id}, geste`, f.geste); }
+    }
+    // bulles : textes e('…', '…') de guide.js et de t/guides-t.js
+    for (const f of ['guide.js', 't/guides-t.js']) for (const m of fs.readFileSync(new URL(`src/simulateur-du/${f}`, R), 'utf8').matchAll(/\be\('((?:[^'\\]|\\.)*)', '((?:[^'\\]|\\.)*)'\)/g)) chiffre(f, { fr: m[1], en: m[2] });
+    verifier(vus.fr === vus.en && vus.fr >= 20, `chiffres sans page retrouvés dans les textes : ${vus.fr} en français, ${vus.en} en anglais`);
+    for (const [l, titre, mots] of [['fr', 'Limites du simulateur', ['4 s', '3 s', '30 cm', '1,5°', '1°']], ['en', 'Simulator limits', ['4 s', '3 s', '30 cm', '1.5°', '1°']]]) for (const t of [false, true]) {
+      I.changerLangue(l);
+      const x = Aide.lignesCommunes(t).find(([a]) => a === titre)?.[1] ?? '';
+      verifier([...mots, t ? '10 cm' : '5 cm'].every((m) => x.includes(m)) && /p\. 39, 44/.test(x) && /p\. 161/.test(x) && /p\. 171/.test(x), `aide « ? »${t ? ' de la DU311-T' : ''} (${l}) : ligne « ${titre} » : ${x}`);
+    }
+    I.changerLangue('fr');
+    // DU311-T, ligne « Mât » de l'aide : l'avance à sortir avant de dresser, même limite qu'à l'étape de « Mise en place »
+    const aideT = fs.readFileSync(new URL('src/simulateur-du/t/main-t.js', R), 'utf8');
+    for (const x of ['l’avance d’environ 10 cm (limite du simulateur)', 'the feed about 10 cm (simulator limit)']) verifier(aideT.includes(x), `t/main-t.js, aide « ? » : « ${x} » absent`);
+  }
   for (const p of PANNES) verifier(bilingue(p.cause) && bilingue(p.correctif) && p.faux.every(bilingue), `alarme ${p.n} : cause, fausses causes et correctif FR/EN`);
   // lavage (p. 27) : l'autocollant « Ne pas nettoyer au jet sous pression » est dit en prenant la buse et dans l'aide, FR/EN
   const lavage = fs.readFileSync(new URL('src/simulateur-du/lavage/textes.js', R), 'utf8');
@@ -120,14 +166,39 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
 
 // ---------------------------------------------------------------- incendie (feu.js)
 {
-  const e0 = echecs, pages = JSON.parse(fs.readFileSync(new URL('public/equipment/du311-std/utilisation-texte.json', R), 'utf8'));
-  const dit = (p) => String((pages.pages ?? pages)[p - 1]?.texte ?? (pages.pages ?? pages)[p - 1]).replace(/[’]/g, "'").replace(/\s+/g, ' ');
+  const e0 = echecs, dit = manuel();
   // ce que le scénario affirme, là où il le dit
   const CHIFFRES = { 5: 'cinq', 10: '10' };
   for (const [p, x] of [[51, "Enfoncer le bouton d'arrêt d'urgence le plus proche"], [51, "Utilisez si possible un extincteur d'incendie portatif"], [51, "Préparez-vous à lutter contre les nouveaux foyers d'incendie"],
     [51, 'risque excessif pour soi-même'], [53, 'à sa base, à une distance de 4 m'], [53, "S'assurer que l'équipement est bien à l'arrêt avant d'activer manuellement le système"],
     [54, `Maintenir enfoncé l'interrupteur ainsi exposé pendant ${CHIFFRES[Feu.TENIR]} secondes`], [54, `est retardée de ${CHIFFRES[Feu.RETARD]} secondes pour laisser le temps à l'opérateur de quitter la zone`],
     [55, 'intensification de l\'incendie'], [76, 'Signaler tous les incendies au superviseur'], [76, "tant que la cause de l'incendie n'a pas été déterminée"], [121, 'Actionneur du système extincteur automatique']]) verifier(dit(p).includes(x), `incendie : « ${x} » introuvable p. ${p} du manuel`);
+  // extincteur portatif : les gestes du manuel, dans son ordre (p. 53, étapes 2 à 5), dits quand on l'a en main et à l'étape
+  for (const x of ['2. Tirer la goupille de verrouillage', "3. Retirer le pistolet extincteur du support et appuyer sur le levier de déclenchement", "4. Éteindre la source d'incendie à sa base", '5. Appuyer sur le pistolet extincteur']) verifier(dit(53).includes(x), `extincteur portatif : « ${x} » introuvable p. 53 du manuel`);
+  const { pris } = Feu.MESSAGES, prendre = SCENARIOS.find((x) => x.id === 'feu').etapes.find((x) => /prendre l’extincteur/.test(x.t.fr))?.t;
+  verifier(/goupille.*pistolet.*levier.*base des flammes à 4 m.*appuyer sur le pistolet \(p\. 53, étapes 2 à 5\)/.test(pris[0].fr) && /pin.*nozzle.*lever.*base of the flames from 4 m.*squeeze the nozzle \(p\. 53, steps 2 to 5\)/.test(pris[0].en), `extincteur portatif : gestes de la p. 53 au message « ${pris[0].fr} »`);
+  verifier(prendre?.fr.length <= 50 && prendre?.en.length <= 50, `extincteur portatif : étape trop longue pour le panneau replié d'un petit téléphone (deux lignes) : « ${prendre?.fr} »`);
+  // aide « ? » des deux pages : l'actionneur sous le nom de son bouton (feu-actionneur.js), ce qu'il faut faire et quand
+  const nomBouton = /TEXTE = \{ ferme: e\('([^']+)', '([^']+)'\)/.exec(fs.readFileSync(new URL('src/simulateur-du/feu-actionneur.js', R), 'utf8'))?.slice(1);
+  for (const [i, l] of ['fr', 'en'].entries()) {
+    I.changerLangue(l);
+    const [titre, texte] = Aide.lignesCommunes()[0];
+    verifier(titre === nomBouton?.[i] && texte.includes(titre) && new RegExp(`\\b${Feu.TENIR} s\\b.*\\b${Feu.RETARD} s\\b.*\\(p\\. 54\\)`).test(texte) && /p\. 121/.test(texte), `aide « ? » (${l}) : actionneur « ${nomBouton?.[i]} » : ${titre} : ${texte}`);
+  }
+  I.changerLangue('fr');
+  for (const [f, chenilles] of [['main.js', ''], ['t/main-t.js', 'true']]) verifier(fs.readFileSync(new URL(`src/simulateur-du/${f}`, R), 'utf8').includes(`...lignesCommunes(${chenilles}))`), `${f} : l'aide « ? » n'a pas les lignes communes (aide.js)`);
+  // aide « ? » des deux pages : à la souris, un clic verrouille enfoncés Tram Enable et la touche Mode (console.js) ; « à tenir »
+  // tout court, on cherche à tenir le bouton et à pousser la manette avec la même souris
+  for (const f of ['main.js', 't/main-t.js']) {
+    const src = fs.readFileSync(new URL(`src/simulateur-du/${f}`, R), 'utf8');
+    for (const x of [
+      'un clic sur Tram Enable le verrouille enfoncé 🔒, un second clic le relâche ; un appui bref sur 5 fait de même',
+      'one click on Tram Enable locks it down 🔒, a second click releases it; a quick tap on key 5 does the same',
+      'un clic sur la touche Mode la verrouille enfoncée 🔒, un second clic la relâche ; un appui bref sur Q fait de même',
+      'one click on the Mode key locks it down 🔒, a second click releases it; a quick tap on Q does the same',
+    ]) verifier(src.includes(x), `${f}, aide « ? » : « ${x} » absent`);
+    verifier(!/sauf Tram Enable, qui se tient|except Tram Enable, which must be held/.test(src), `${f}, aide « ? » : Tram Enable « se tient », sans dire comment à la souris`);
+  }
   for (const [k, M] of Object.entries(Feu.MESSAGES)) verifier(M === null || (bilingue(M[0]) && M[1]), `incendie : message « ${k} » en FR et en EN`);
   // panneau : rien avant l'arrêt d'urgence, même en feu ; ensuite une question ou un bouton par décision, dans les deux langues
   const c = { feu: Feu.nouveauFeu(), s: { estop: false, alarmes: [] }, signale: false }, vus = [];

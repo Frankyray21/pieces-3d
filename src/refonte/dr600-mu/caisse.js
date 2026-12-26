@@ -1,5 +1,5 @@
 // Pages 3 et 4 : compartiment moteur PA076 et pompe à eau KF40 (repère de la machine : -X arrière, +Z côté des portes).
-import { JAUNE_CAISSE, teinte, pastilles, S, THREE, PI, V, JAUNE, NOIR, COFFRET, MOTEUR, NERVURE, FIL, fus, pose, miroir, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC,
+import { ROUGE_CAISSE, teinte, pastilles, S, THREE, PI, V, ROUGE, NOIR, COFFRET, MOTEUR, NERVURE, FIL, fus, pose, miroir, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC,
   boulon, boulons, axeY, cannele, embouti, grillage, piano, poignee, copie, ovale, chaine, visCreuse } from './outils.js';
 
 // Contour du flanc, relevé sur la couverture (voir RELEVE.md)
@@ -187,7 +187,7 @@ const selecteur = (y, z, a = 0.6) => S.group(etiquette(y, z), axeY([collerette()
 
 /** Bras pivotant de l'écran, dessiné sur la couverture (page 1), sans repère dans la liste. */
 export function brasEcran() {
-  const z = L2 + 0.052, M = JAUNE, o = [];
+  const z = L2 + 0.052, M = ROUGE, o = [];
   o.push(tole('z', arrondi([[-0.42, 1.455], [-0.385, 1.455], [-0.385, 1.62], [-0.56, 1.7, 0.05], [-0.6, 1.78, 0.05], [-0.585, 1.99, 0.09], [-0.5, 2.03, 0.05], [-0.385, 2.04], [-0.385, 2.1], [-1.36, 2.1], [-1.36, 1.955]], 0), z, 0.008, M, [arrondi([[-1.06, 1.975], [-0.98, 1.955], [-0.86, 1.88], [-0.76, 1.87], [-0.72, 1.93], [-0.74, 2.0], [-0.8, 2.03], [-1.05, 2.02]], 0.03, 5)]));
   o.push(boite(-1.6, 0.03, 2.1, 2.14, z - 0.02, z + 0.02, M, 0.003), boite(-1.55, -1.2, 2.094, 2.146, z - 0.026, z + 0.026, M, 0.003), boite(-1.615, -1.6, 2.104, 2.136, z - 0.016, z + 0.016, 'black'));
   o.push(S.at(S.box(1.08, 0.006, 0.03, M), [-0.89, 1.708, z], [0, 0, -0.473]));
@@ -203,8 +203,8 @@ export function brasEcran() {
 let _e = null; const ECR = () => (_e ||= new THREE.MeshPhysicalMaterial({ name: 'verreEcran', color: 0x0b1218, roughness: 0.12, metalness: 0, clearcoat: 1 }));
 
 export function P003(api) {
-  teinte(JAUNE_CAISSE);
-  const { part, sub } = api, J = JAUNE;
+  teinte(ROUGE_CAISSE);
+  const { part, sub } = api, J = ROUGE;
   // ------------------------------------------------ 1 caisse
   const c = [];
   // Flancs : grande baie octogonale derrière les portes, perçages.
@@ -264,11 +264,23 @@ export function P003(api) {
   const gr = [[-1.86, 0.752], [-1.52, 0.552], [-0.962, 0.552], [-0.962, 1.038], [-1.86, 1.038]];
   part('15', fus(embouti(bas, [0.045, 0.045, 0.045, 0, 0.045], [0.045, 0.045, 0.032, 0, 0.032], zp, H, J, [trouBas]), grillage(gr, zp + H - 0.009, 0.0254, 0.0038), tole('z', [[-1.92, 0.768], [-1.527, 0.545], [-0.955, 0.545], [-0.955, 1.045], [-1.92, 1.045]], zp + H - 0.0062, 0.0022, FIL, [[[-1.8955, 0.786], [-1.518, 0.5695], [-0.9795, 0.5695], [-0.9795, 1.0205], [-1.8955, 1.0205]]]), boulons([[-2.066, 1.05], [-1.84, 0.585], [-1.2, 0.445], [-0.874, 0.52], [-0.874, 1.06]].map(([x, y]) => [x, y, zp + 0.004]), 0.009, 'z')), [0, -0.12, 0.5]);
   // Côté droit : trois panneaux pleins empilés, à douze et huit millimètres l'un de l'autre ; articulation en tête des panneaux 10 et 12.
-  const droit = (pts, br, ins, extra = []) => miroir(S.group(...[embouti(pts, br, ins, zp, H, J), extra].flat(3)));
-  const vis = (l) => boulons(l.map(([x, y]) => [x, y, zp + 0.004]), 0.009, 'z');
-  part('10', droit([[-2.055, 1.624], [-0.862, 1.624], [-0.862, 2.06], [-2.055, 2.06]], [0, 0.04, 0.04, 0.04], [0, 0.03, 0.03, 0.03], [piano('x', -2.0, -0.92, 2.042, zp + 0.009, 0.0085), vis([[-2.035, 1.75], [-0.88, 1.75]])]), [0, 0.12, -0.5]);
-  part('11', droit([[-2.055, 1.146], [-0.862, 1.146], [-0.862, 1.612], [-2.055, 1.612]], [0, 0.04, 0, 0.04], [0, 0.03, 0, 0.03], vis([[-2.035, 1.25], [-0.88, 1.25], [-2.035, 1.52], [-0.88, 1.52]])), [0, 0, -0.65]);
-  part('12', droit(bas, [0.045, 0.045, 0.045, 0.04, 0.045], [0.045, 0.045, 0.032, 0.0, 0.032], [piano('x', -2.0, -0.92, 1.12, zp + 0.009, 0.0085), vis([[-2.066, 1.0], [-1.84, 0.585], [-1.2, 0.445], [-0.874, 0.52], [-0.874, 1.0]])]), [0, -0.12, -0.5]);
+  // Chaque panneau porte sur un joint noir ; la charnière de tête a ses deux ailes vissées et trois charnons (page 3). Les fermetures
+  // reprennent, par symétrie, l'étrier noir et sa tige du bas des portes gauches.
+  const droit = (pts, br, ins, extra = []) => miroir(S.group(...[embouti(pts, br, ins, zp + 0.004, H, J), extra].flat(3)));
+  const visser = (l) => boulons(l.map(([x, y]) => [x, y, zp + 0.008]), 0.0135, 'z', 'zinc', 0.008);
+  const joint = (pts, t = 0.0045) => tole('z', pts, zp + 0.002, 0.004, 'rubber', [pts.map(([x, y], i) => { const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]); const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2; return [cx + (x - cx) * 0.955, cy + (y - cy) * 0.93]; })]);
+  const large = (pts, d) => { const N = pts.length; return pts.map((q, i) => { const a = pts[(i + N - 1) % N], b = pts[(i + 1) % N], u = [q[0] - a[0], q[1] - a[1]], v = [b[0] - q[0], b[1] - q[1]], lu = Math.hypot(...u), lv = Math.hypot(...v), n1 = [u[1] / lu, -u[0] / lu], n2 = [v[1] / lv, -v[0] / lv], k = d / (1 + n1[0] * n2[0] + n1[1] * n2[1]); return [q[0] + (n1[0] + n2[0]) * k, q[1] + (n1[1] + n2[1]) * k]; }); };
+  const charniere = (y) => [boite(-2.005, -0.915, y + 0.004, y + 0.034, zp + 0.008, zp + 0.0115, J, 0.001), boite(-2.005, -0.915, y - 0.026, y - 0.004, zp + 0.008, zp + 0.0115, J, 0.001),
+    ...[[-2.0, -1.8], [-1.795, -1.125], [-1.12, -0.92]].flatMap(([a, b]) => piano('x', a, b, y, zp + 0.0155, 0.0095, 'steel')),
+    S.boltSet([-1.97, -1.83, -1.6, -1.46, -1.32, -1.09, -0.95].map((x) => [x, y + 0.021, zp + 0.0115]), 0.009, 0.003, 'zinc', { axis: 'z', head: 'button' })];
+  // Étrier plié à cheval sur le bas du panneau, tige à poignée et ses deux vis.
+  const loquet = (x, y) => [tole('z', arrondi([[x - 0.045, y - 0.012], [x + 0.045, y - 0.012], [x + 0.045, y + 0.075, 0.016], [x - 0.045, y + 0.075, 0.016]], 0.002, 6), zp + 0.004 + H + 0.0035, 0.006, NOIR), boite(x - 0.045, x + 0.045, y - 0.012, y - 0.006, zp + 0.008, zp + H + 0.0105, NOIR), boulons([[x - 0.027, y + 0.055, zp + H + 0.0105], [x + 0.027, y + 0.055, zp + H + 0.0105]], 0.009, 'z'),
+    S.cyl(0.011, 0.05, 'steel', { pos: [x, y - 0.012, zp + 0.034], seg: 20 }), axeY([bague(0.017, 0.009, 0, 0.008, 'steel', 'y', [0, 0, 0], 24)], '-y', [x, y - 0.034, zp + 0.034])];
+  const p10 = [[-2.055, 1.624], [-0.862, 1.624], [-0.862, 2.06], [-2.055, 2.06]], p11 = [[-2.055, 1.146], [-0.862, 1.146], [-0.862, 1.612], [-2.055, 1.612]];
+  const fente = (y) => boite(-1.985, -0.934, y - 0.022, y + 0.022, zp + 0.002, zp + 0.036, 'rubber'); // bourrelet au fond du joint entre deux panneaux
+  part('10', droit(p10, [0, 0.04, 0.052, 0.04], [0, 0.03, 0.03, 0.03], [joint(large(p10, 0.004)), charniere(2.03), visser([[-2.035, 1.75], [-0.882, 1.75], [-2.035, 1.93], [-0.882, 1.93]]), loquet(-1.78, 1.642), loquet(-1.14, 1.642), fente(1.618)]), [0, 0.12, -0.5]);
+  part('11', droit(p11, [0, 0.04, 0, 0.04], [0, 0.03, 0, 0.03], [joint(large(p11, 0.004)), visser([[-2.035, 1.25], [-0.882, 1.25], [-2.035, 1.52], [-0.882, 1.52]]), fente(1.138)]), [0, 0, -0.65]);
+  part('12', droit(bas, [0.045, 0.045, 0.045, 0.052, 0.045], [0.045, 0.045, 0.032, 0.02, 0.032], [joint(large(bas, 0.004)), charniere(1.108), visser([[-2.063, 1.0], [-2.063, 0.79], [-1.84, 0.585], [-1.45, 0.4475], [-1.0, 0.4475], [-0.877, 0.52], [-0.877, 1.0]])]), [0, -0.12, -0.5]);
   // Panneau arrière 44 : lumière du disjoncteur à gauche, découpe à droite pour la prise 600 V, bas incliné.
   part('44', fus([tole('x', rect(-0.645, 0.8, 0.645, 1.272, 0.01), XA + 0.022, 0.006, J, [arrondi([[0.3, 0.8 + 0.02], [0.52, 0.82], [0.52, 1.23], [0.3, 1.23]], 0.03)]),
     tole('x', rect(-0.62, 0.84, -0.33, 1.25, 0.02), XA + 0.017, 0.006, J), S.cyl(0.008, 0.01, 'steel', { axis: 'x', pos: [XA + 0.012, 1.04, -0.35] }),

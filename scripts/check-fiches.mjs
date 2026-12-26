@@ -2,6 +2,7 @@
 // une fiche doit être vrai et suivre le manuel. Chaque ligne cite la page du manuel qui fait foi.
 //
 // Usage : node scripts/check-fiches.mjs
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { etapes } from '../src/ui/features/_etapes.js';
@@ -93,6 +94,30 @@ for (const eq of STM) {
   verifie(renvois.every(([p, pn, page]) => d.assemblies[p].parts.find((r) => r[1] === pn)?.[4]?.see?.join() === page), `${eq} : le vérin d'inclinaison et le collecteur de retour ouvrent la page qui les détaille (« SEE PAGE 1.9 », « SEE DETAILS PAGE 3.5 »)`);
   verifie(/UM-064-600PN est devenu H2505H09003SFU.*UM-064-600P est devenu UM-064-600PP/.test(collecteur.note) && /UM-064-600PN/.test(collecteur.parts.find((r) => r[1] === 'H2505H09003SFU')?.[3]), `${eq} : les deux anciens numéros du collecteur (tableau de la page 3.5) mènent aux nouveaux`);
 }
+
+// ---------------------------------------------------------------- STM-1500 : consignes des pages 2.3, 3.3, 4.3 et 4.14, transmission Funk (P054 à P056), anciens numéros du treuil
+for (const eq of STM) {
+  const { assemblies: A, documents } = lire(eq, 'data'), doc = (id) => documents.find((x) => x.id === id), ligne = (p, pn) => A[p].parts.find((r) => r[1] === pn), sd25 = /AA11VO130 doit être réglée 500 psi plus haut que la soupape de décharge du distributeur SD25/;
+  verifie(/aspiration de la pompe toujours au port « B ».*forer vers le haut, basculer la poignée de la valve 3 voies UM-10B-TR#6 \(réf\. 31\)/.test(A.P049.note) && ligne('P049', 'UM-10B-TR#6')[0] === '31', `${eq} : tête, aspiration au port B et valve 3 voies à basculer pour forer vers le haut (page 2.3)`);
+  verifie([A.P069.note, ligne('P069', 'CT125504NPBBW22')[4]?.note].every((t) => /arbre doit être coupé, à 6 1\/8 po de la face de la bride/.test(t)) && /cartouche seule ou l'ensemble complet avec le bloc/.test(A.P079.note), `${eq} : arbre d'un moteur neuf à couper (page 3.3), cartouche seule ou bloc complet à préciser (page 4.3)`);
+  verifie(sd25.test(doc('P096').note) && [ligne('P069', 'A11VO130'), ligne('P079', 'SD25')].every((r) => sd25.test(r[4]?.note) && r[4].see?.join() === 'P096'), `${eq} : la pompe AA11VO130 se règle 500 psi au-dessus du SD25 (page 4.14), dit au schéma, à la pompe et au distributeur`);
+
+  // Liste Funk : 83 lignes sur trois pages (36, 33 et 14), chacune avec son numéro et sa quantité, sa page et l'éclaté de son groupe.
+  const F = doc('P053').parts, par = ['P054', 'P055', 'P056'].map((p) => F.filter((r) => r[4]?.see?.[0] === p).length), vue = { 1: 'P057', 2: 'P058', 3: 'P059', 4: 'P060' };
+  const mal = F.filter(([ref, pn, qty, desc, x]) => !pn || !(qty > 0) || !desc || (x?.see?.[1] || '') !== (vue[ref.split('-')[0]] || ''));
+  const lu = Object.entries({ '1-17': 'F65024', '1-18': '4023372', '1-12': 'F56720', '2-2': 'F65022', '2-23': 'F16202', '3-9': '4HPD7107', '4-1': '4017097', 201: 'F23309' }).every(([ref, pn]) => F.find((r) => r[0] === ref)?.[1] === pn);
+  verifie(par.join() === '36,33,14' && new Set(F.map((r) => r[0])).size === 83 && !mal.length && lu, `${eq} : transmission Funk, les ${F.length} lignes des pages P054 à P056, chacune avec sa page et son éclaté${mal.map((r) => ` ; ${r[0]}`).join('')}`);
+  verifie(ligne('P048', 'UM-012-143')[4]?.see?.join() === 'P054,P055,P056', `${eq} : la transmission de la tête (P048, repère 2) ouvre sa liste détaillée`);
+
+  const anciens = { P039: { '101F': ['SP250-1250'], '168F': ['SP375-3000'] }, P041: { '143F': ['UM-032-105A'], '151F': ['UM-041-014F', 'UM-041-020F'] }, P042: { '131F': ['UM-032-101A'], '133F': ['UM-032-131FB'], '198F': ['UM-041-208F'] } };
+  const manque = Object.entries(anciens).flatMap(([p, l]) => Object.entries(l).filter(([vieux, pns]) => A[p].parts.filter((r) => r[3].includes(`(OLD NUMBER: ${vieux})`)).map((r) => r[1]).join() !== pns.join()).map(([vieux]) => `${p} ${vieux}`));
+  verifie(!manque.length, `${eq} : treuil, les sept anciens numéros des pages 8.1, 8.3 et 8.4 sont dans le nom de leur pièce${manque.map((x) => ` ; ${x}`).join('')}`);
+}
+{
+  const etape = lire('stm-1500', 'procedures').procedures.find((x) => x.id === 'tete').steps.find((x) => x.sheet === 'P049').text, l = tableaux('stm-1500').flatMap((t) => t.lignes);
+  verifie(/port « B ».*valve 3 voies UM-10B-TR#6 \(repère 31\)/.test(etape), 'STM-1500 : la procédure de la tête dit le port B et la valve 3 voies à l\'étape « Raccords et boyaux »');
+  verifie(l.some((x) => x.p === 'P096' && /AA11VO130/.test(x.l) && /500 psi de plus.*SD25/.test(x.v)) && l.some((x) => x.p === 'P069' && /moteur neuf/.test(x.l) && x.i === '6 1/8 po'), 'STM-1500, données techniques : pompe AA11VO130 à 500 psi de plus que le SD25, arbre d\'un moteur neuf à 6 1/8 po');
+}
 {
   const d = lire('stm-1500', 'donnees'), cuve = [...d.cles.filter((c) => /^Réservoir/.test(c.l)).map((c) => c.s), ...tableaux('stm-1500').flatMap((t) => t.lignes).filter((l) => /UM-064-301TD/.test(l.l)).map((l) => l.n)];
   verifie(cuve.length === 2 && cuve.every((t) => /150 gallons.*vérifier sur le réservoir/.test(t)), 'STM-1500 : le chiffre clé du réservoir et sa ligne préviennent que le schéma écrit 150 gallons');
@@ -122,7 +147,51 @@ for (const eq of ['cubex-mri-6200', 'cubex6200-2819']) {
 {
   const f = lire('train-forage-ith', 'data').specs.find((s) => s[0] === 'Filets')[1].split('Le modèle 3D')[0];
   verifie(/2 3\/8 API REG : Ø 66,7 mm.*3 1\/2 API REG : Ø 88,9 mm.*tous deux 5 filets au pouce, conicité 1\/4/.test(f) && /Sources : /.test(f), 'train de forage : les deux filets API REG ont 5 filets au pouce et une conicité de 1/4, sources écrites');
+  // Encadrés rouges de PRO-OP-ITH-016 (pages 3 et 5) et étape 11 de PRO-OP-ITH-001 (page 4).
+  const A = lire('train-forage-ith', 'data').assemblies, mains = /^Avant de mettre les mains sous le marteau, valider qu'il est bien vissé au gear box \(PRO-OP-ITH-016\)/;
+  verifie(mains.test(A.P06.note) && mains.test(A.P05.parts.find((r) => r[0] === '6')[4].note), 'train de forage : casse-bits et anneaux du marteau de 6 po, marteau bien vissé avant de mettre les mains dessous');
+  verifie(['P04', 'P08'].every((p) => /visser la bit d'au moins 2 tours \(PRO-OP-ITH-001, étape 11\)/.test(A[p].note)), 'train de forage : la bit se visse d\'au moins 2 tours, dit avec les bits (P04) et les bits montées (P08)');
 }
+
+// ---------------------------------------------------------------- mâchoires, bagues, fusibles et disjoncteurs de la LP12 (P022, P023, P240, P256)
+{
+  const { assemblies: A, documents: D } = lire('lp12-4845', 'data'), T = (id) => D.find((d) => d.id === id)?.parts || [], c = lire('lp12-4845', 'consignes').consignes;
+  // [taille, jeu de mâchoires, bague du mandrin (A), bague du serre-tiges (B)], numéros Copco et Mirow de la page 9.
+  const lu = [['JKT/AW/AQ ROD — EW CSG', '30-16-00', '55-0046', '55-0050', '2920391', '2920401'], ['BW/BWL/BQ ROD — AW CSG', '30-16-01', '55-0047', '55-0051', '2920392', '18100012', '2920402', '3506864', '18100068'],
+    ['NWL/NQ ROD', '30-16-02', '55-0048', '55-0052', '2920394', '18100135', '2920404', '3506867', '18100153'], ['BW CSG', '30-16-06', '55-0049', '55-0053', '2920395', '18100134', '2920405', '3506868', '18100206'],
+    ['HW/HWL/HQ ROD / NW CSG', '30-16-03', '55-0059', '55-0054', '2920396', '18100145']];
+  const faux = lu.filter(([t, m, a, s, ...autres]) => { const l = T('T022').filter((r) => r[0] === t); return l.map((r) => r[1]).join() !== [m, a, s].join() || !autres.every((n) => l.some((r) => r[3].includes(n))); }).map((x) => x[0]);
+  verifie(!faux.length && T('T022').some((r) => r[1] === '30-200' && r[2] === 2) && /« N\/A ».*P023.*55-0059/.test(T('T022').find((r) => r[1] === '55-0059')?.[4].note), `LP12 : mâchoires et bagues du mandrin et du serre-tiges pour cinq tailles de tiges, anneau 30-200 (P022, P023)${faux.map((x) => ` ; ${x}`).join('')}`);
+  verifie(['P022', 'P023'].every((p) => A[p].parts.some((r) => r[4].link === 'T022') && c.some((x) => x.asm === p && /9 mâchoires appariées.*seulement par jeu de 9/.test(x.fr))), 'LP12 : le mandrin et le serre-tiges mènent au tableau et disent « jeu de 9 mâchoires appariées »');
+  // Repère → numéro : les deux plans ne donnent pas le même calibre partout (FU16 : 8 A sur PA6371A seulement).
+  const porte = (id, rep, pn) => T(id).some((r) => r[1] === pn && r[0].split(/, | : /).includes(rep));
+  const commun = [['DISJ1', 'UTS250H-FTU-250'], ['SS1', 'SSW070200T5SZ'], ['FP', 'ATDR25'], ['FVT', 'ATDR1/2'], ['CB1', 'M9F22116'], ['CB2', 'M9F22106'], ['CB3', 'M9F22110'], ['CB4', 'M9F22110'], ['CB5', 'M9F22170'], ['FU24VA', 'ATDR20'],
+    ['FU1', 'GGM1/4'], ['FU6', 'GGM1'], ['FU7', 'GGM1'], ['FU13', 'GGM1'], ['FU9', 'GGM2'], ['FU10', 'GGM2'], ['FU12', 'GGM2'], ['FU15', 'GGM6'], ['FU4', 'GGM10'], ['FU5', 'GGM10'], ['FU8', 'GGM10']];
+  const manque = [...commun.flatMap(([r, n]) => ['T240', 'T256'].map((id) => [id, r, n])), ['T240', 'FF2', 'ATDR20'], ['T240', 'FU14', 'GGM1'], ['T240', 'FUWP', 'GGM2'], ['T256', 'FU16', 'GGM8'], ['T256', 'FU+CONV', 'ATDR30']].filter((x) => !porte(...x));
+  verifie(!manque.length && ['T238', 'T255', 'T240', 'T256'].every((id) => /P240|P256/.test(D.find((d) => d.id === id)?.note)), `LP12 : fusibles et disjoncteurs des deux plans du panneau, avec leur repère, et où lire la liste entière${manque.map((x) => ` ; ${x.join(' ')}`).join('')}`);
+}
+
+// ---------------------------------------------------------------- listes imprimées sur les dessins de la Cubex 6200 (F02, F11) et planches P07, P09, P12 de la pompe Bean
+{
+  const liste = (eq, id) => lire(eq, 'data').documents.find((d) => d.id === id)?.parts.map((r) => `${r[0]} ${r[1]} ${r[2]}`).join(', ');
+  const f02 = '1 10062101 5, 2 10062102 2, 3 10062105 2, 4 10062109 2, 5 10062111 1, 6 10062112 1, 7 10062113 1, 8 10062115 1, 9 10062116 3, 10 10071902 1, 11 10071903 1, 12 10062110 2';
+  const f11 = '1 10061628 1, 2 10061632 2, 3 10061634 1, 4 12642 1, 5 12639 3, 6 12643 1, 7 12644 1, 8 10061608 1, 9 10061609 4, 10 10061610 2, 11 10061612 1, 12 10061613 2, 13 10061614 2, 14 10061624 2, 15 10280402 1, 16 MR000030-03 2, 17 0700050 1, 18 10111801 1';
+  for (const eq of ['cubex-mri-6200', 'cubex6200-2819']) {
+    const A = lire(eq, 'data').assemblies, mene = (k, pn, id) => A[k].parts.some((r) => r[1] === pn && r[4]?.link === id);
+    verifie(liste(eq, 'F02') === f02 && liste(eq, 'F11') === f11 && mene('P02', '10071901', 'F02') && mene('P04', '10102610', 'F11'), `${eq} : le frame de toit (12 lignes, F02) et le réservoir (18 lignes, F11) mènent à la liste de leur dessin`);
+  }
+  // Catalogue TIME (P07) : repères 1 à 59 et A à D tous présents ; une ligne sur le même numéro que le manuel dit son repère.
+  const d = lire('pompe-bean-420', 'data'), time = d.documents.find((x) => x.id === 'P07')?.parts || [], man = [...d.assemblies.P02.parts, ...d.assemblies.P03.parts];
+  const reperes = [...Array.from({ length: 59 }, (_, i) => String(i + 1)), 'A', 'B', 'C', 'D'].filter((r) => !time.some((l) => l[0] === r)), n = (l) => l[1].replace('39-', '');
+  const muets = time.filter((l) => { const m = man.filter((r) => r[1] === `PPFMC ${n(l)}`).map((r) => r[0]); return m.length && !(l[4]?.note || '').startsWith(`Au manuel : PPFMC ${n(l)}, repère ${m.join(' et ')}.`); }).map((l) => l[1]);
+  const seuls = ['1101418', '5260052', 'A5034M', '1280024F', '1280025F', '1280026F', 'P510831', '1252594', '1100243', 'A5046', '18743', '1105077', '1245786', '1250400', '5260958', '1251822', '1256641'];
+  verifie(time.length === 70 && !reperes.length && !muets.length && seuls.every((x) => time.some((l) => n(l) === x)), `pompe Bean : la liste TIME a ses 70 lignes, avec le repère du manuel et les pièces que seul TIME donne${[...reperes, ...muets].map((x) => ` ; ${x}`).join('')}`);
+  verifie(/9 y est le joint à lèvre/.test(d.documents.find((x) => x.id === 'P09')?.note) && ['3269351 1', '3269370 1', '3269398 2', '3269369 2', '3268086 4'].every((x) => liste('pompe-bean-420', 'P09').includes(`PPFMC ${x}`))
+    && ['PPAM A000350000', 'PPAM A000380000', 'PPAM A000355000', 'PPFMC 3546492', 'PPFMC P513766', 'PPFMC 5260052'].every((x) => liste('pompe-bean-420', 'P12').includes(x))
+    && [['P01', 'P07'], ['P01', 'P12'], ['P02', 'P09']].every(([k, id]) => d.assemblies[k].parts.some((r) => r[4]?.link === id)), 'pompe Bean : option à arbre cannelé (P09), accessoires et coupelles de rechange (P12) en listes, ouvertes depuis la pompe');
+}
+
+verifie(Object.values(lire('pince-a-sertir', 'data').assemblies).every((a) => /page P02\) écrit M12.*M8 et du M10.*n'est mesuré/.test(a.parts.find((r) => r[0] === '7')[4].note)), 'pince à sertir : les écrous disent que le M12 du relevé et le M8/M10 du modèle sont deux hypothèses');
 
 // ---------------------------------------------------------------- systèmes (Cubex 5200, planches F05 à F07)
 {
@@ -150,6 +219,24 @@ for (const eq of avec('donnees')) {
   const texte = (eq, page) => etapes(liste.find((c) => c.eq === eq && c.sheet === page).fr);
   verifie(!perdus.length && texte('lp12-4845', 'P115') === null && texte('du311', 'P140').etapes[1].endsWith('18, 25 et 26.'),
     `${liste.length} consignes : aucun chiffre perdu par la mise en étapes (LP12 P115, tolérance entière ; DU311-TVK P140, repère 26)${perdus.map((c) => ` ; ${c.eq} ${c.id}`).join('')}`);
+}
+
+// ---------------------------------------------------------------- avertissements imprimés dans les planches : aucun ne se perd en route
+{
+  // Le tri des textes lus gardait les blocs qui portaient un mot d'une liste : la limite de levage sous terre des overshots n'en avait aucun.
+  const { status, stdout } = spawnSync('python3', ['tools/build_atelier.py', '--controle'], { cwd: join(import.meta.dirname, '..'), encoding: 'utf8' });
+  verifie(status === 0, `planches lues par l'OCR : chaque phrase est traduite ou écartée par la relecture (tools/atelier/<id>.json)${stdout.trim() && ` ; ${stdout.trim()}`}`);
+  const dit = (eq, page, ...mots) => lire(eq, 'consignes').consignes.some((c) => c.sheet === page && mots.every((m) => m.test(c.fr)));
+  const { assemblies: A, documents: D } = lire('epiroc-ith', 'data'), note = (id) => (A[id] || D.find((x) => x.id === id)).note || '';
+  const levage = tableaux('epiroc-ith').flatMap((t) => t.lignes);
+  for (const p of ['P080', 'P088']) {
+    verifie(dit('epiroc-ith', p, /450 kg/, /4:1/, /version de surface/) && /450 kg.*4:1/.test(note(p)) && levage.some((l) => l.p === p && l.m === '450 kg' && l.i === '992 lb' && /4:1/.test(l.l)),
+      `Epiroc ${p} : l'overshot souterrain lève 450 kg (4:1) ; la capacité gravée vaut pour la surface (consigne, fiche et données techniques)`);
+  }
+  verifie([lire('epiroc-ith', 'consignes').consignes.find((c) => c.sheet === 'P106')?.fr || '', note('P107')].every((t) => /ne pas mélanger des tiges (de forage )?de fabricants différents/i.test(t) && /graisse à filets/.test(t)),
+    'Epiroc, page 106 : ne pas mélanger les tiges de fabricants différents, graisse à filets (consigne et liste des tiges)');
+  const autres = [['epiroc-ith', 'P050', /3760017518/], ['epiroc-ith', 'P100', /câble a été épissé/], ['du311-std', 'P422', /support des boyaux du compresseur/], ['du311', 'P076', /orifices du vérin/]].filter((x) => !dit(...x)).map((x) => x.slice(0, 2).join(' '));
+  verifie(!autres.length, `autres avertissements des planches Epiroc et DU311 : lisibles en français${autres.map((x) => ` ; ${x}`).join('')}`);
 }
 
 // ---------------------------------------------------------------- couple des roues avant (LP12, page P183)

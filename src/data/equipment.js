@@ -10,8 +10,8 @@ export async function loadIndex() {
   return (await res.json()).equipment;
 }
 
-export async function loadEquipment(id) {
-  const res = await fetch(`${BASE}${id}/data.json`, { cache: 'no-cache' });
+export async function loadEquipment(id, cache = 'no-cache') {
+  const res = await fetch(`${BASE}${id}/data.json`, { cache });
   if (!res.ok) throw new Error(`Données de l'équipement « ${id} » introuvables (${res.status})`);
   return normalize(await res.json());
 }
@@ -194,6 +194,8 @@ function sameItem(a, b) {
   if (A.sizes.size && B.sizes.size && ![...A.sizes].some((x) => B.sizes.has(x))) return false;
   if (!A.names.size || !B.names.size) return false;
   const [s, l] = A.names.size <= B.names.size ? [A.names, B.names] : [B.names, A.names];
+  // « PLAQUE » seul (dessins MRI : dix plaques voisines, 10071903, 10071904…) ne dit pas qu'il s'agit de la même pièce.
+  if ([...s].every((t) => t === 'PLAQUE')) return false;
   for (const t of s) if (!l.has(t)) return false;
   return true;
 }

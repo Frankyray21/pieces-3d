@@ -24,7 +24,7 @@ const JT = {
   piedLibre: e('jusqu’à 11 cm à « Avance » dans le bandeau d’état : l’avance est trop sortie, le pied du mât touche le sol avant la verticale', 'until “Feed” reads 11 cm in the status bar: the feed is out too far, the mast foot reaches the ground before the mast is upright'),
   avanceSortie: e('jusqu’à 10 cm à « Avance » dans le bandeau d’état : avance rentrée, le haut du mât toucherait le toit en se couchant', 'until “Feed” reads 10 cm in the status bar: with the feed retracted, the top of the mast would hit the back (roof) as it lies down'),
   toitLibre: e('pour abaisser le haut du mât, qui touche le toit', 'to lower the top of the mast, which is touching the back (roof)'),
-  marquage10: e('jusqu’à moins de 10 cm du marquage (« Axe ↔ marquage » dans le bandeau)', 'to within 10 cm of the marking (“Axis ↔ marking” in the status bar)'),
+  marquage10: e('jusqu’à moins de 10 cm du marquage (limite du simulateur ; « Axe ↔ marquage » dans le bandeau)', 'to within 10 cm of the marking (simulator limit; “Axis ↔ marking” in the status bar)'),
   milieu: e('jusqu’au milieu (glissière à 0 cm dans le bandeau)', 'to the middle (slide at 0 cm in the status bar)'),
   couche: e('jusqu’à Dump 0° à l’écran : mât couché sur ses appuis', 'until Dump reads 0° on the screen: mast laid on its rests'),
   fond: e('jusqu’en butée (avance à 0 cm)', 'to the stop (feed at 0 cm)'),

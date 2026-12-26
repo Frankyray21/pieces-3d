@@ -1,5 +1,5 @@
 // Pages 18 à 23 : unité de rotation XHS, mandrin et serre-tiges Boyles 12HH, transmission Fairfield à deux vitesses.
-import { teinte, S, THREE, PI, JAUNE, NOIR, fus, pose, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, visCreuse, boulon, boulons, axeY, roulement, torique, circlip, cannele, pignon, couronneInt, gerotor, chaine, ovale } from './outils.js';
+import { teinte, S, THREE, PI, ROUGE, NOIR, fus, pose, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, visCreuse, boulon, boulons, axeY, roulement, torique, circlip, cannele, pignon, couronneInt, gerotor, chaine, ovale } from './outils.js';
 import { prise, raccord, gaine } from '../_commun/raccords.js';
 
 const U = 'steel', D = 'darkSteel', F = 'castIron';
@@ -86,7 +86,7 @@ export function P020(api, { ext = false } = {}) {
 const E = 0.000434, q = (px, py) => [(688 - py) * E, (px - 235) * E], T = (l, m = U, seg = 64) => tour(l.map(([x, y]) => q(x, y)), m, 'y', [0, 0, 0], seg);
 export function P021(api, { ext = false } = {}) {
   const avant = teinte(null);
-  const A = JAUNE; // carter peint comme la tête
+  const A = ROUGE; // carter peint comme la tête
   const p = visser(api, (ref, o, d, opt) => api.part(ref, fus(o), Array.isArray(d) ? d : [0, d, 0], opt));
   const y = (px) => (px - 235) * E, an = (px0, px1, r0, r1, m = U, seg = 48) => bague(r1 * E, r0 * E, y(px0), y(px1), m, 'y', [0, 0, 0], seg);
   // 1D carter à bride quatre trous sur 9 po
@@ -155,7 +155,7 @@ function boyauCourt(A, B, r, { versA = null, versB = null, ka = 0.4, kb = 0.4, b
 }
 export function P018(api, { ensemble = false } = {}) {
   const avant = teinte(null);
-  const { sub } = api, J = JAUNE, XE = -0.25, YC = 0.012;
+  const { sub } = api, J = ROUGE, XE = -0.25, YC = 0.012;
   const p = visser(api, (ref, o, d, opt) => api.part(ref, fus(o), Array.isArray(d) ? d : [0, d, 0], opt), ensemble ? CACHE18 : []);
   // Carter de la tête (sans repère sur la page) : caisson, semelle arrière à talons, plaque avant à losange
   const bx = [-0.365, 0.165], c = [], th = [[0, 0, 0.123], [XE, 0, 0.064]];

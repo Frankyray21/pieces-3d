@@ -88,6 +88,41 @@ try {
     verifie(r.length > 0 && !absentes.length && !fausses.length, `« ${q} » : ${r.length} pièces${absentes.length ? ` ; absentes : ${absentes.slice(0, 4).map((e) => e.desc).join(' | ')}` : ''}${fausses.length ? ` ; de trop : ${fausses.slice(0, 4).map((x) => x.e.desc).join(' | ')}` : ''}`);
   }
 
+  // Arrêt d'urgence, comme il est écrit partout ou comme on le dit.
+  const urgence = ['estop', 'e-stop', 'E Stop'].map((q) => pieces(q).map((r) => r.e)), dit = pieces("arrêt d'urgence").map((r) => r.e);
+  verifie(urgence.every((l) => l.length === urgence[0].length && l.every((e) => urgence[0].includes(e))) && [urgence[0], dit].every((l) => ['CP005966', 'CX028952', '2700202', 'XY2-CH'].every((pn) => l.some((e) => e.pn === pn))),
+    `« estop », « e-stop » et « e stop » : les mêmes ${urgence[0].length} pièces (E-STOP, ESTOP, EMERGENCY STOP) ; « arrêt d'urgence » les trouve aussi`);
+
+  // [numéro tapé, équipement affiché, page ou liste qui s'ouvre, numéro de la pièce] : la première pièce trouvée est la bonne.
+  // Anciens numéros du treuil STM (pages 8.1, 8.3 et 8.4) : « 131F » est le bâti, pas UM-032-131FB. Transmission Funk (P054 à P056).
+  for (const [q, cur, id, ...pns] of [
+    ['101F', 'stm-1500', 'P039', 'SP250-1250'], ['168F', 'stm-1500', 'P039', 'SP375-3000'], ['143F', 'stm-1500', 'P041', 'UM-032-105A'], ['151F', 'stm-1500', 'P041', 'UM-041-014F', 'UM-041-020F'],
+    ['131F', 'stm-1500', 'P042', 'UM-032-101A'], ['133F', 'stm-1500', 'P042', 'UM-032-131FB'], ['198F', 'stm-1500', 'P042', 'UM-041-208F'],
+    ['F65024', 'stm-1500', 'P053', 'F65024'], ['F65022', 'stm-1500', 'P053', 'F65022'], ['4023372', 'stm-1500', 'P053', '4023372'], ['34H282', 'stm-1500', 'P053', 'F2518716'],
+    // LP12 : mâchoires et bagues selon la taille des tiges (P022, P023), numéros Copco et Mirow compris ; fusibles et disjoncteurs (P240, P256).
+    ['30-16-02', 'lp12-4845', 'T022', '30-16-02'], ['30-200', 'lp12-4845', 'T022', '30-200'], ['55-0052', 'lp12-4845', 'T022', '55-0052'], ['55-0059', 'lp12-4845', 'T022', '55-0059'],
+    ['2920392', 'lp12-4845', 'T022', '30-16-01'], ['3506867', 'lp12-4845', 'T022', '55-0048'], ['18100145', 'lp12-4845', 'T022', '30-16-03'],
+    ['ATDR25', 'lp12-4845', 'T240', 'ATDR25'], ['GGM10', 'lp12-4845', 'T256', 'GGM10'], ['GGM8', 'lp12-4845', 'T256', 'GGM8'], ['SSW070200T5SZ', 'lp12-4845', 'T240', 'SSW070200T5SZ'], ['M9F22116', 'lp12-4845', 'T256', 'M9F22116'],
+    // Listes imprimées sur les dessins de la Cubex 6200 (toit F02, réservoir F11) et planches P07, P09 et P12 de la pompe Bean : « 39- » de TIME compris.
+    ['10062102', 'cubex-mri-6200', 'F02', '10062102'], ['10071903', 'cubex-mri-6200', 'F02', '10071903'], ['12642', 'cubex-mri-6200', 'F11', '12642'], ['0700050', 'cubex-mri-6200', 'F11', '0700050'],
+    ['39-1255266', 'pompe-bean-420', 'P07', '39-1255266'], ['1255266', 'pompe-bean-420', 'P03', 'PPFMC 1255266'], ['1256641', 'pompe-bean-420', 'P07', '1256641'], ['A5034M', 'pompe-bean-420', 'P07', '39-A5034M'], ['1101418', 'pompe-bean-420', 'P07', '39-1101418'],
+    ['1280024F', 'pompe-bean-420', 'P07', '39-1280024F'], ['18743', 'pompe-bean-420', 'P07', '39-18743'], ['3269370', 'pompe-bean-420', 'P09', 'PPFMC 3269370'], ['3546492', 'pompe-bean-420', 'P12', 'PPFMC 3546492'],
+  ]) {
+    const r = chercher(q, { indexes, index: equipment, cur }).out.part.slice(0, pns.length).map((x) => x.e);
+    verifie(r.map((e) => e.pn).sort().join() === pns.sort().join() && r.every((e) => e.eq.id === cur && e.uses.some((u) => u.id === id)), `« ${q} » : ${r.map((e) => `${e.pn} ${e.desc}`).join(' ; ') || 'rien'} (${cur}, ${id})`);
+  }
+
+  for (const [q, ...pns] of [['fusible', 'ATDR25', 'ATDR1/2', 'ATDR20', 'ATDR30', 'GGM1/4', 'GGM1', 'GGM2', 'GGM6', 'GGM8', 'GGM10'], ['disjoncteur', 'M9F22116', 'M9F22106', 'M9F22110', 'M9F22170']]) {
+    const r = chercher(q, { indexes, index: equipment, cur: 'lp12-4845', more: { part: 1e6 } }).out.part.map((x) => x.e), lp = r.filter((e) => e.eq.id === 'lp12-4845').map((e) => e.pn);
+    verifie(r[0]?.eq.id === 'lp12-4845' && pns.every((pn) => lp.includes(pn)), `« ${q} » sur la LP12 : ${lp.length} pièces, dont ${pns.join(', ')}`);
+  }
+
+  // « PLAQUE » seul ne dit pas que deux numéros voisins sont la même pièce : pas d'alerte « erreur de saisie » entre 10071903 et 10071904.
+  const { loadEquipment } = await vite.ssrLoadModule('/src/data/equipment.js');
+  globalThis.fetch = async (u) => ({ ok: true, json: async () => lis(...String(u).split('equipment/')[1].split('/')) });
+  const plaques = (await loadEquipment('cubex-mri-6200')).rows.filter((r) => r.desc === 'PLAQUE'), alertes = plaques.filter((r) => r.flags.some((f) => /très proche/.test(f.text)));
+  verifie(plaques.some((r) => r.pn === '10071903') && plaques.some((r) => r.pn === '10071904') && !alertes.length, `Cubex 6200 : ${plaques.length} lignes « PLAQUE », aucune prise pour une faute de frappe d'une autre${alertes.map((r) => ` ; ${r.pn}`).join('')}`);
+
   // Pièces qu'aucune liste ne porte : rien, et le mot est connu (pas pris pour une faute de frappe de « tiroir »).
   for (const q of ['miroir', 'rétroviseur', 'essuie-glace']) verifie(!pieces(q).length && connu(q.normalize('NFD').replace(/[^a-z]/g, '')), `« ${q} » : aucune pièce, et le mot n'est pas corrigé`);
   // Lignes sans numéro (« Nom CAO », « non publié ») : chacune garde son nom, au lieu d'une seule pièce au nom de la première.

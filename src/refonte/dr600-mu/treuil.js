@@ -1,6 +1,6 @@
 // Pages 24 et 25 : treuil à câble « Wireline 900M » et son guide-câble à vis sans fin.
 // Axe du tambour = X ; -X : côté chaîne et volant ; +X : moteur hydraulique ; -Z : plaque d'ancrage (mât).
-import { teinte, S, THREE, PI, JAUNE, NOIR, fus, pose, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, boulon, boulons, axeY, roulement, circlip, gerotor, chaine, ovale } from './outils.js';
+import { teinte, S, THREE, PI, ROUGE, NOIR, fus, pose, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, boulon, boulons, axeY, roulement, circlip, gerotor, chaine, ovale } from './outils.js';
 
 const YV = 0.225, ZV = 0.05, DX = 0.19; // axe de la vis ; demi-écart des flasques
 const Xp = -0.262; // plan de la chaîne
@@ -67,7 +67,7 @@ export function P025(api) {
 
 export function P024(api) {
   const avant = teinte(null);
-  const { part, sub } = api, J = JAUNE, U = 'steel';
+  const { part, sub } = api, J = ROUGE, U = 'steel';
   const p = (r, o, d, k = 0) => part(r, fus(o), d, { noLabel: k > 0 });
   // 3, 4 flasques : bas rond autour du tambour, haut droit adossé à la plaque d'ancrage
   const fl = [...cercle(0, 0, 0.168, 40, -PI * 0.86, PI * 0.12), [0.115, 0.13], [0.105, 0.15], [0.105, 0.33], [-0.1, 0.33], [-0.1, 0.36], [-0.175, 0.36], [-0.175, -0.05]].map(([z, y]) => [z, y]);

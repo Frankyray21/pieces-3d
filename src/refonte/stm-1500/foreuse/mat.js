@@ -49,7 +49,7 @@ function poutre() {
  * Posée par la foreuse de type seulement (les unités ont la leur, d'après leurs photos).
  */
 export const railsPolis = () => {
-  const m = acierStrie('glissiere-stm-1500', 'steel', 0xb4b8ba, { gras: 0.3, metal: 0.62, rugosite: 0.42 });
+  const m = acierStrie('glissiere-stm-1500', 'steel', 0xb4b8ba, { gras: 0.4, metal: 0.62, rugosite: 0.42 });
   const p = tYZ([[235.5, 964.4], [268.4, 931.3], [268.4, 926.7], [235.5, 893.6], [235.5, 894.6], [267.6, 927], [267.6, 931], [235.5, 963.4]], -384, 2214, m);
   const g = souder(p, mz(p)); g.traverse((o) => { o.userData.noEdges = true; }); return g;   // géométrie dans le repère du mât : les raies suivent l'axe
 };
@@ -94,8 +94,8 @@ const tirant = (s) => {
 // ------------------------------------------------------------------ rallonge (connecteur → plaque de poulie)
 function rallonge(api, e = 1) {
   const p = (ref, o, ex, op) => api.part(ref, o, ex.map((v) => v * e), op);
-  // Plaque d'extrémité du mât (bleue au manuel, rouge sur les machines photographiées).
-  p('1', tYZ(rr(-228, 228, 742, 963, 5), 2216, 2236, 'umBlue', [[0, YV, 28.5], ...[-196, 196].flatMap((z) => [790, 945].map((y) => [z, y, 10])), ...[-97, 97].flatMap((z) => [775, 845, 915].map((y) => [z, y, 10]))]), [0.12, 0, 0]);
+  // Plaque d'extrémité du mât (bleue au manuel comme tout le mât ; rouge avec lui sur les quatre machines photographiées).
+  p('1', tYZ(rr(-228, 228, 742, 963, 5), 2216, 2236, 'red', [[0, YV, 28.5], ...[-196, 196].flatMap((z) => [790, 945].map((y) => [z, y, 10])), ...[-97, 97].flatMap((z) => [775, 845, 915].map((y) => [z, y, 10]))]), [0.12, 0, 0]);
   p('11', gr([bagueGSM()], [2236, YV, 0], [0, 0, 90]), [0.2, 0, 0]);
   const b = []; // [x, y, z] des vingt vis 3/4 × 2
   for (const z of [-196, 196]) for (const y of [790, 945]) b.push([2241, y, z, 0.24]);

@@ -50,6 +50,10 @@ export const MAT = {
   cordon: Object.assign(mat('red').clone(), { name: 'red' }),
   // Plaque des passe-cloisons du groupe : rapportée, peinte avec les panneaux et non avec le châssis.
   plaqueGroupe: Object.assign(mat('red').clone(), { name: 'red' }),
+  // Vue d'ensemble seulement (option fin) : tôle perforée des grilles, porte grise du coffret électrique, sangles de la botte.
+  grille: faire('dr-grille', { color: 0x6a6d6f, metalness: 0, roughness: 0.55, clearcoat: 0.2, clearcoatRoughness: 0.4 }, 'paintSatin'),
+  coffret: faire('dr-coffret', { color: 0x7d8387, metalness: 0, roughness: 0.52, clearcoat: 0.3, clearcoatRoughness: 0.35 }, 'paintSatin'),
+  sangle: faire('dr-sangle', { color: 0x9b968a, metalness: 0, roughness: 0.8 }, 'plastic'),
   encre: faire('dr-encre', { color: 0x202124, metalness: 0, roughness: 0.6 }, 'plastic'),
 };
 
@@ -83,6 +87,17 @@ export function arrondi(points, r = 0, n = 5) {
     for (let k = 0; k <= n; k++) { const q = a0 + (da * k) / n; out.push([c[0] + Math.cos(q) * re, c[1] + Math.sin(q) * re]); }
   }
   return out;
+}
+/** Contour rentré de d (négatif : élargi) : bord voisin parallèle, pour un jeu, un ourlet ou un joint de largeur égale. */
+export function retrait(pts, d) {
+  const p = pts.filter((q, i) => { const a = pts[(i + pts.length - 1) % pts.length]; return Math.hypot(q[0] - a[0], q[1] - a[1]) > 1e-5; }), n = p.length;
+  let aire = 0; p.forEach((q, i) => { const b = p[(i + 1) % n]; aire += q[0] * b[1] - b[0] * q[1]; });
+  const s = Math.sign(aire) * d;
+  return p.map((q, i) => {
+    const a = p[(i + n - 1) % n], b = p[(i + 1) % n], la = Math.hypot(q[0] - a[0], q[1] - a[1]), lb = Math.hypot(b[0] - q[0], b[1] - q[1]);
+    const u = [-(q[1] - a[1]) / la, (q[0] - a[0]) / la], v = [-(b[1] - q[1]) / lb, (b[0] - q[0]) / lb], k = s / Math.max(0.3, 1 + u[0] * v[0] + u[1] * v[1]);
+    return [q[0] + (u[0] + v[0]) * k, q[1] + (u[1] + v[1]) * k];
+  });
 }
 export const rect = (x0, y0, x1, y1, r = 0, n = 4) => arrondi([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], r, n);
 export const cercle = (x, y, r, n = 24, a0 = 0) => Array.from({ length: n }, (_, i) => [x + Math.cos(a0 + (i / n) * 2 * Math.PI) * r, y + Math.sin(a0 + (i / n) * 2 * Math.PI) * r]);

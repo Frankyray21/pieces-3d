@@ -14676,7 +14676,8 @@
      2,
      "EX-II lifting dog"
     ]
-   ]
+   ],
+   "note": "Levage sous terre : capacité réelle de 450 kg, facteur de sécurité de 4:1 (page 80). La capacité gravée sur la tête de l'overshot, avec un facteur de 5:1, n'a été testée que sur la version de surface."
   },
   "P081": {
    "title": "NU-N2U OWL L-Latch head assembly",
@@ -16033,7 +16034,8 @@
      4,
      "Spring pin 3/16 x 3/4 LG"
     ]
-   ]
+   ],
+   "note": "Levage sous terre : capacité réelle de 450 kg, facteur de sécurité de 4:1 (page 88). La capacité gravée sur la tête de l'overshot, avec un facteur de 5:1, n'a été testée que sur la version de surface."
   },
   "P089": {
    "title": "HU Arrow 3S overshot and accessories",
@@ -24839,7 +24841,8 @@
       "note": "Parois : parallèles."
      }
     ]
-   ]
+   ],
+   "note": "À respecter (page 106) : ne pas mélanger des tiges de fabricants différents, le train de tiges peut casser ou se perdre dans le trou. Toujours mettre une graisse à filets de haute qualité (zinc, cuivre ou graphite). Tiges NTW et HTW non recommandées avec une foreuse à entraînement par le haut."
   }
  ]
 }

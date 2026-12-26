@@ -4,6 +4,7 @@
 // la colonne « FMC » de chaque ligne donne le repère de la même pièce sur la vue éclatée
 // FMC L09-420 du catalogue TIME Ltd (pages PU4 et PU5).
 // Usage : node tools/pompe_bean_420_fiche.mjs
+import { documents, RENVOIS } from './pompe_bean_420_listes.mjs';
 import { writeFileSync } from 'node:fs';
 import { COTE, RELEVE, DENTURE, BIELLE } from '../src/models/pompe-bean-420/index.js';
 
@@ -154,6 +155,7 @@ const data = {
       parts: [
         ['A', '', 1, 'POWER END (extrémité mécanique : bâti, vilebrequin, arbre d\'entrée, bielles et crosses)', { link: 'P02', pnText: 'Figures 2A et 2B', note: 'Repères 1 à 34 du tableau 4.' }],
         ['B', '', 1, 'FLUID END (extrémité hydraulique : boîte à clapets, clapets, culasses, chemises et pistons)', { link: 'P03', pnText: 'Figure 3', note: 'Repères 38 à 62 du tableau 4. Les goujons de culasse, vissés dans le bâti, tiennent les deux extrémités ensemble.' }],
+        ...RENVOIS.P01,
       ],
     },
     P02: {
@@ -162,7 +164,7 @@ const data = {
       pn: 'AL0918B',
       sheets: ['P02', 'P04', 'P05', 'P09', 'P10', 'P11'],
       note: `Repères 1 à 34 du tableau 4 (figures 2A et 2B). L'arbre d'entrée, sur roulements à billes, porte un pignon qui entraîne la roue du vilebrequin (rapport de 3,6:1) ; le vilebrequin, sur deux roulements coniques réglés par cales, a trois manetons excentrés calés à 120° ; chaque bielle pousse une crosse de Ø ${po(COTE.crosse)} dont la tige traverse une garniture à deux joints à lèvre avant d'entrer dans le cylindre. Le modèle montre le cylindre du milieu au point mort arrière. Sur la figure 2B, le vilebrequin est dessiné hors de l'axe de ses paliers : le modèle le place sur cet axe, à la hauteur de l'axe des cylindres. La roue dentée, les flasques du vilebrequin et la répartition des cales ne figurent sur aucune vue : ils sont calculés ou supposés (voir les notes des lignes).`,
-      parts: MECANIQUE,
+      parts: [...MECANIQUE, ...RENVOIS.P02],
     },
     P03: {
       title: 'Fluid End Components',
@@ -173,7 +175,7 @@ const data = {
       parts: HYDRAULIQUE,
     },
   },
-  documents: [],
+  documents: documents([...MECANIQUE, ...HYDRAULIQUE]),
 };
 
 writeFileSync(new URL('../public/equipment/pompe-bean-420/data.json', import.meta.url), `${JSON.stringify(data, null, 1)}\n`);

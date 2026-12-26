@@ -167,6 +167,14 @@ const AVIS = {
   tiges: e('Risque d’être happé ou écrasé par la tête ou le carrousel : personne dans la zone de danger pendant toute la manœuvre (p. 200).', 'Risk of being caught or crushed by the head or the carousel: nobody in the danger zone during the whole operation (p. 200).'),
 };
 
+// Pente et aération (`regle` d'un déplacement) : au panneau de la mission, à la suite de la description ; pas au menu, dont la carte
+// reste courte. P. 36 (déplacement, stationnement, utilisation), p. 37 (forage : 0°), p. 154. L'étiquette de l'unité fait foi :
+// « Gradeability » au manuel de pièces des deux modèles (CX026498, CX026499). chenilles : pas de manuel de l'utilisateur de la
+// DU311-T ici, le texte dit que les angles viennent de celui de la DU311.
+const pente = (chenilles = false) => e(
+  `Pente${chenilles ? ' (manuel de la DU311, p. 36)' : ''} : 15° au plus vers l’avant, 5° de côté ; au-delà, ne pas rouler, stationner ni forer${chenilles ? '' : ' (p. 36)'}. Valeurs exactes : étiquette « Gradeability » de l’unité. Sol glissant : beaucoup moins. Pour forer : foreuse de niveau (p. 37). Moteur diesel en marche : endroit bien aéré (p. 154).`,
+  `Slope${chenilles ? ' (DU311 manual, p. 36)' : ''}: 15° forward at most, 5° sideways; beyond that, do not tram, park or drill${chenilles ? '' : ' (p. 36)'}. Exact values: “Gradeability” label on the unit. Slippery ground: much less. To drill: rig level (p. 37). Diesel engine running: well-ventilated place (p. 154).`);
+
 // Mât dressé : Dump à 90 à l'écran (U139 : aiguille vers le bas), à 1,5° près ; Dump Up ou Dump Down tenu sur l'une
 // des manettes (le mât bouge encore)
 const matVertical = (c) => Math.abs(c.v('tilt')) < 1.5 * DEG;
@@ -207,11 +215,11 @@ export const rotationBonne = (c) => c.e.rpmReglee >= REGLAGES.rpm[0] && c.e.rpmR
 const TEXTE_SWING = {
   get fr() {
     const r = SCENARIOS.find((x) => x.id === 'mise-en-place').swingCible / DEG;
-    return `Balancement : Swing à ${(Math.abs(r) - 90).toFixed(1).replace('.', ',').replace('-', '−')}° ± 1° à l’écran, aiguille ${r > 0 ? 'à droite' : 'à gauche'} du bas (trou incliné de ${Math.abs(r).toFixed(0)}° côte à côte)`;
+    return `Balancement : Swing à ${(Math.abs(r) - 90).toFixed(1).replace('.', ',').replace('-', '−')}° ± 1° à l’écran (limite du simulateur), aiguille ${r > 0 ? 'à droite' : 'à gauche'} du bas (trou incliné de ${Math.abs(r).toFixed(0)}° côte à côte)`;
   },
   get en() {
     const r = SCENARIOS.find((x) => x.id === 'mise-en-place').swingCible / DEG;
-    return `Swing: ${(Math.abs(r) - 90).toFixed(1).replace('-', '−')}° ± 1° on the screen, needle ${r > 0 ? 'right' : 'left'} of bottom (hole angled ${Math.abs(r).toFixed(0)}° side to side)`;
+    return `Swing: ${(Math.abs(r) - 90).toFixed(1).replace('-', '−')}° ± 1° on the screen (simulator limit), needle ${r > 0 ? 'right' : 'left'} of bottom (hole angled ${Math.abs(r).toFixed(0)}° side to side)`;
   },
 };
 
@@ -318,7 +326,7 @@ const F = {
 const ESTOP_MANETTES = { ...F.estop, geste: e('Sans danger, relâcher les manettes et Tram Enable : tout mouvement s’arrête.', 'With no danger, release the joysticks and Tram Enable: all movement stops.') };
 
 /** Règles que la DU311-T suit aussi (t/scenarios-t.js) : mêmes fautes, mêmes points, mêmes pages (manuel de la DU311). */
-export const COMMUNES_T = { AVIS, SANS_KLAXON, SANS_ZONE, ZONE_MANQUE, ZONE_FAUX, MAT_DRESSE, ESTOP: F.estop, ESTOP_MANETTES };
+export const COMMUNES_T = { AVIS, pente, SANS_KLAXON, SANS_ZONE, ZONE_MANQUE, ZONE_FAUX, MAT_DRESSE, ESTOP: F.estop, ESTOP_MANETTES };
 
 export const SCENARIOS = [
   {
@@ -383,6 +391,7 @@ export const SCENARIOS = [
     // pointeurs disparaissent et le déplacement est désactivé (p. 138)
     desc: e('Vérifier que la zone est libre, avertir, passer en mode TRAM et amener la foreuse jusqu’au marquage orange du trou sans toucher les parois. Klaxonner de nouveau avant chaque reprise après un arrêt (p. 161, étape 7). Tenir Tram Enable (bouton du bas de la manette gauche, ou touche 5 ; à la souris, un clic le verrouille) pendant tout le déplacement et tirer la manette droite : l’unité vient vers vous ; relâché, le déplacement s’arrête.',
       'Check that the area is clear, warn people, select TRAM mode and bring the rig to the orange hole marking without touching the walls. Sound the horn again before moving off after each stop (p. 161, step 7). Hold Tram Enable (bottom button of the left joystick, or key 5; with the mouse, a click locks it) during the whole move and pull the right joystick: the unit comes towards you; released, tramming stops.'),
+    regle: pente(),
     depart: 'transport', console: 'pret',
     etapes: [
       // zone : boutons du panneau de la mission à cette étape, un par côté à regarder (inspection-zone.js ; main.js,
@@ -392,7 +401,7 @@ export const SCENARIOS = [
       { t: e('Avertir avant de bouger : SYSTEM, couche Start, Horn (p. 125 ; p. 161, étape 7)', 'Warn before moving: SYSTEM, Start layer, Horn (p. 125; p. 161, step 7)'), ok: (c) => c.klaxon && (c.quand?.get('klaxon') ?? 0) > (c.zoneLibre || 0), page: 161 },
       { t: e('Passer en mode TRAM (touche Mode + manette gauche)', 'Select TRAM mode (Mode key + left joystick)'), ok: (c) => c.s.mode === 'tram', page: 124 },
       { t: e('Maintenir Tram Enable (bouton du bas de la manette gauche ou touche 5)', 'Hold Tram Enable (bottom button of the left joystick or key 5)'), ok: (c) => c.s.tramEnable, page: 138 },
-      { t: e('Amener l’axe de forage au-dessus du marquage (à 30 cm près) ; klaxonner avant chaque reprise après un arrêt (p. 161, étape 7)', 'Bring the drill axis over the marking (within 30 cm); sound the horn before moving off after each stop (p. 161, step 7)'), ok: (c) => c.surCible(0.3) && Math.abs(c.etat.mouvement) < 0.02, page: 138 },
+      { t: e('Amener l’axe de forage au-dessus du marquage (à 30 cm près, limite du simulateur) ; klaxonner avant chaque reprise après un arrêt (p. 161, étape 7)', 'Bring the drill axis over the marking (within 30 cm, simulator limit); sound the horn before moving off after each stop (p. 161, step 7)'), ok: (c) => c.surCible(0.3) && Math.abs(c.etat.mouvement) < 0.02, page: 138 },
       { t: e('Relâcher Tram Enable : les pointeurs disparaissent, le déplacement est désactivé', 'Release Tram Enable: the pointers disappear, tramming is disabled'), ok: (c) => !c.s.tramEnable && c.surCible(0.3), page: 138 },
     ],
     fautes: [
@@ -439,16 +448,16 @@ export const SCENARIOS = [
       { t: e('Abaisser les stabilisateurs arrière', 'Lower the rear outriggers'), ok: (c) => c.v('jackL') < 0.02 && c.v('jackR') < 0.02, page: 140 },
       // mât arrêté dans la fenêtre, Dump relâché : un mât qui la traverse sans s'y arrêter (poussé jusqu'à 15° au-delà
       // de la verticale, p. 173) ne compte pas
-      { t: e('Couche Feed : Dump Up jusqu’à 90° à l’écran (aiguille vers le bas, à 1,5° près), puis relâcher', 'Feed layer: Dump Up to 90° on the screen (needle pointing down, within 1.5°), then release'), ok: (c) => matVertical(c) && !dumpTenu(c), page: 139 },
+      { t: e('Couche Feed : Dump Up jusqu’à 90° à l’écran (aiguille vers le bas, à 1,5° près, limite du simulateur), puis relâcher', 'Feed layer: Dump Up to 90° on the screen (needle pointing down, within 1.5°, simulator limit), then release'), ok: (c) => matVertical(c) && !dumpTenu(c), page: 139 },
       // valeur affichée : |roll| − 90 (pilote.js) ; aiguille du cadran à droite du bas pour roll > 0 (swingAig = 90 − roll)
       { t: TEXTE_SWING, ok: (c) => swingBon(c), page: 139 },
       // glissement du mât (p. 171, 4.4.8, étape 1 ; p. 172 : « facilite le positionnement final du mât sur le trou ») ;
       // fait après le Swing, qui déplace aussi le point où l'axe coupe le sol ; 5 cm : valeur du simulateur (le manuel
       // n'en donne pas)
       // Mast Slide ne corrige que l'écart latéral (l'écart dans l'axe de la machine relève du déplacement, à 30 cm près)
-      { t: e('Couche Feed, Mast Slide : centrer l’axe de forage sur le marquage, de côté, à 5 cm près (p. 171, étape 1 ; p. 98, 172)', 'Feed layer, Mast Slide: centre the drill axis sideways on the marking, within 5 cm (p. 171, step 1; p. 98, 172)'), ok: (c) => axeCentre(c), page: 171 },
+      { t: e('Couche Feed, Mast Slide : centrer l’axe de forage sur le marquage, de côté, à 5 cm près (limite du simulateur ; p. 171, étape 1 ; p. 98, 172)', 'Feed layer, Mast Slide: centre the drill axis sideways on the marking, within 5 cm (simulator limit; p. 171, step 1; p. 98, 172)'), ok: (c) => axeCentre(c), page: 171 },
       // pied du mât au sol, mât resté dressé (p. 171)
-      { t: e('Feed Extend jusqu’au contact du sol (Dump toujours à 90°, à 1,5° près)', 'Feed Extend until it touches the ground (Dump still at 90°, within 1.5°)'), ok: (c) => c.sol() < 0.03 && matVertical(c), page: 171 },
+      { t: e('Feed Extend jusqu’au contact du sol (Dump toujours à 90°, à 1,5° près, limite du simulateur)', 'Feed Extend until it touches the ground (Dump still at 90°, within 1.5°, simulator limit)'), ok: (c) => c.sol() < 0.03 && matVertical(c), page: 171 },
       // élindes gauche et droite indépendantes (p. 176) : les quatre calées contre le roc (p. 171, étape 5 ; p. 176), le
       // pied du mât resté au sol (p. 175) ; c.contact : appui posé et patin qui touche encore (main.js)
       { t: e('Couche Stinger : les deux élindes inférieures au sol (chaque manette mène celle de son côté)', 'Stinger layer: both lower stingers on the floor (each joystick drives the one on its side)'), ok: (c) => c.contact('stingDnL') && c.contact('stingDnR'), page: 140 },
@@ -459,16 +468,16 @@ export const SCENARIOS = [
       { id: 'mat-avant-stab', pts: 20, page: 37, t: e('Mât relevé sans que tous les stabilisateurs soient au sol (p. 37)', 'Mast raised while not all outriggers were on the ground (p. 37)'),
         geste: e('Stabilisateurs avant et arrière au sol d’abord (couche Outrigger), puis Dump Up ; ils y restent tant que le mât est dressé.', 'Front and rear outriggers on the ground first (Outrigger layer), then Dump Up; they stay there while the mast is up.'), veille: (c) => c.v('tilt') < 70 * DEG && ['outL', 'outR', 'jackL', 'jackR'].some((b) => c.v(b) > 0.05) },
       F.toit, PERSONNE, ESTOP_MANETTES,
-      { id: 'axe', pts: 15, page: 171, t: e('Axe de forage à plus de 30 cm du marquage (Mast Slide, p. 171, étape 1)', 'Drill axis more than 30 cm from the marking (Mast Slide, p. 171, step 1)'), fin: (c) => !c.surCible(0.3),
+      { id: 'axe', pts: 15, page: 171, t: e('Axe de forage à plus de 30 cm du marquage (limite du simulateur ; Mast Slide, p. 171, étape 1)', 'Drill axis more than 30 cm from the marking (simulator limit; Mast Slide, p. 171, step 1)'), fin: (c) => !c.surCible(0.3),
         geste: e('Ramener l’axe sur le marquage avec Mast Slide avant de poser le pied du mât.', 'Bring the axis back over the marking with Mast Slide before setting the mast foot down.') },
       // mât dérangé après l'étape verte : la faute donne l'écart mesuré (étape 5, Swing ; étape 6, centrage)
-      { id: 'axe-cote', pts: 20, page: 171, fin: (c, p) => p.etape >= 6 && c.surCible(0.3) && !axeCentre(c, JEU_FIN.axe), t: e('Axe de forage laissé à plus de 5 cm du marquage, de côté (Mast Slide, p. 171, étape 1)', 'Drill axis left more than 5 cm sideways from the marking (Mast Slide, p. 171, step 1)'),
+      { id: 'axe-cote', pts: 20, page: 171, fin: (c, p) => p.etape >= 6 && c.surCible(0.3) && !axeCentre(c, JEU_FIN.axe), t: e('Axe de forage laissé à plus de 5 cm du marquage, de côté (limite du simulateur ; Mast Slide, p. 171, étape 1)', 'Drill axis left more than 5 cm sideways from the marking (simulator limit; Mast Slide, p. 171, step 1)'),
         valeur: (c) => { const x = Math.round(100 * Math.abs(c.ecartLateral())); return e(`${x} cm`, `${x} cm`); },
         geste: e('Avant de caler les élindes, vérifier de nouveau l’axe et le recentrer avec Mast Slide (p. 242, étape 4).', 'Before setting the stingers, check the axis again and re-centre it with Mast Slide (p. 242, step 4).') },
-      { id: 'swing-fin', pts: 20, page: 171, fin: (c, p) => p.etape >= 5 && !swingBon(c, JEU_FIN.swing), t: e('Mât laissé à plus de 1° de l’angle Swing demandé (p. 171, étape 3)', 'Mast left more than 1° from the requested Swing angle (p. 171, step 3)'),
+      { id: 'swing-fin', pts: 20, page: 171, fin: (c, p) => p.etape >= 5 && !swingBon(c, JEU_FIN.swing), t: e('Mât laissé à plus de 1° de l’angle Swing demandé (limite du simulateur ; p. 171, étape 3)', 'Mast left more than 1° from the requested Swing angle (simulator limit; p. 171, step 3)'),
         valeur: (c) => { const x = (Math.abs(c.v('roll') - (c.def?.swingCible ?? 0)) / DEG).toFixed(1); return e(`${x.replace('.', ',')}° d’écart`, `${x}° off`); },
         geste: e('Avant de caler les élindes, relire Swing à l’écran et ramener le mât à l’angle demandé (p. 242, étape 4).', 'Before setting the stingers, read Swing on the screen again and bring the mast back to the requested angle (p. 242, step 4).') },
-      { id: 'hors-verticale', pts: 15, page: 139, t: e('Mât hors de la verticale à la fin (Dump pas à 90° à 1,5° près)', 'Mast off vertical at the end (Dump not within 1.5° of 90°)'), fin: (c) => !matVertical(c),
+      { id: 'hors-verticale', pts: 15, page: 139, t: e('Mât hors de la verticale à la fin (Dump pas à 90° à 1,5° près, limite du simulateur)', 'Mast off vertical at the end (Dump not within 1.5° of 90°, simulator limit)'), fin: (c) => !matVertical(c),
         geste: e('Couche Feed : Dump Up ou Dump Down jusqu’à 90° à l’écran, puis relâcher.', 'Feed layer: Dump Up or Dump Down to 90° on the screen, then release.') },
       VERROU,
     ],
@@ -590,8 +599,8 @@ export const SCENARIOS = [
     // stationnement (p. 176-177) et arrêt par les boutons (p. 171, étape 6 ; p. 121)
     id: 'replier', page: 176, icone: '📦',
     titre: e('Replier et finir le quart', 'Pack up and end the shift'),
-    desc: e('Le trou est fini, le train de tiges est rangé, l’eau et l’air sont coupés. Rentrer les élindes, relever le pied du mât, coucher le mât sur son support, relever les stabilisateurs. Vérifier la zone, avertir, puis reculer pour dégager le trou. Stationner : stabilisateurs au sol, compresseur et pompe arrêtés avec leur bouton, console éteinte. Règles de stationnement de la mine d’abord (p. 176). Sur la machine : frein de stationnement serré avant les stabilisateurs (p. 177, étape 3) ; à la fin, interrupteur principal et coupe-batterie (étapes 8 et 9).',
-      'The hole is finished, the drill string is stored, water and air are off. Retract the stingers, raise the mast foot, lay the mast on its support, raise the outriggers. Check the area, warn people, then back up to clear the hole. Park: outriggers down, compressor and pump stopped with their own buttons, console off. The mine’s parking rules come first (p. 176). On the rig: parking brake applied before the outriggers (p. 177, step 3); at the end, main switch and battery disconnect (steps 8 and 9).'),
+    desc: e('Le trou est fini, le train de tiges est rangé, l’eau et l’air sont coupés. Rentrer les élindes, relever le pied du mât, coucher le mât sur son support, relever les stabilisateurs. Vérifier la zone, avertir, puis reculer pour dégager le trou. Stationner : stabilisateurs au sol, compresseur et pompe arrêtés avec leur bouton, console éteinte. Règles de stationnement de la mine d’abord (p. 176). En pente : contre la paroi (p. 177, étape 2), jamais à plus de 15° vers l’avant ou de 5° de côté (p. 36). Sur la machine : frein de stationnement serré avant les stabilisateurs (p. 177, étape 3) ; à la fin, interrupteur principal et coupe-batterie (étapes 8 et 9).',
+      'The hole is finished, the drill string is stored, water and air are off. Retract the stingers, raise the mast foot, lay the mast on its support, raise the outriggers. Check the area, warn people, then back up to clear the hole. Park: outriggers down, compressor and pump stopped with their own buttons, console off. The mine’s parking rules come first (p. 176). On a slope: against the wall (p. 177, step 2), never more than 15° forward or 5° sideways (p. 36). On the rig: parking brake applied before the outriggers (p. 177, step 3); at the end, main switch and battery disconnect (steps 8 and 9).'),
     depart: 'train-range', tiges: 2, console: 'pret', avis: AVIS.mat,
     etapes: [
       { t: e('Passer en mode SETUP', 'Select SETUP mode'), ok: (c) => c.s.mode === 'setup', page: 139 },
@@ -723,7 +732,7 @@ export const SCENARIOS = [
     ],
     fautes: [
       // 4 s : délai du simulateur (le manuel n'en donne pas) ; arrêt immédiat en cas d'urgence (p. 44, 2.6.1)
-      { id: 'lent', pts: 40, critique: true, page: 39, t: e('Arrêt d’urgence trop tard (plus de 4 s) : personne ne doit être dans la zone de danger (p. 39, 44)', 'Emergency stop too late (more than 4 s): nobody may be in the danger zone (p. 39, 44)'), evt: 'intrusion-lente',
+      { id: 'lent', pts: 40, critique: true, page: 39, t: e('Arrêt d’urgence trop tard (plus de 4 s, limite du simulateur) : personne ne doit être dans la zone de danger (p. 39, 44)', 'Emergency stop too late (more than 4 s, simulator limit): nobody may be in the danger zone (p. 39, 44)'), evt: 'intrusion-lente',
         geste: e('Bouton rouge (ou barre d’espace) dès qu’une personne entre dans la zone.', 'Red button (or space bar) as soon as a person enters the zone.') },
       { id: 'relache-tot', pts: 25, page: 46, t: e('Bouton relâché avant que la zone soit dégagée', 'Button released before the zone was clear'), evt: 'relache-tot',
         geste: e('Attendre que la personne soit sortie de la zone, puis relâcher le bouton.', 'Wait until the person has left the zone, then release the button.') },

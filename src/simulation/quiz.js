@@ -176,7 +176,7 @@ const CAROTTIER = {
     q: 'En fin de passe, la pression d\'eau monte au manomètre. Que veut dire ce signal\u00a0?',
     choix: ['Le tube est plein : on arrête la passe', 'L\'eau est coupée : on ouvre la vanne', 'La couronne glisse : on tourne plus vite'],
     bonne: 0,
-    pourquoi: 'Tube plein, les shut-off valves (soupapes d\'arrêt) bouchent l\'eau. Même signal si le core se coince (core block) : on arrête aussi.',
+    pourquoi: 'Tube plein, les shut-off valves (soupapes d\'arrêt) bouchent l\'eau. Même signal en cas de core block (carotte coincée) : on arrête aussi.',
     source: FORDIA('1:03'),
   },
   // l'alésoir garde le trou au bon diamètre quand la couronne s'use

@@ -1,7 +1,8 @@
 // Page 2 : la foreuse en position de transport, superposée à la couverture (page 1). Assemblages posés dans le repère de la machine.
-import { S, PI, JAUNE, NOIR, fus, arrondi, rect, tole, boite, boulons, axeY, bague, pose, poignee } from './outils.js';
+import { S, PI, ROUGE, NOIR, fus, arrondi, rect, tole, boite, boulons, axeY, bague, pose, poignee } from './outils.js';
 import { brasEcran } from './caisse.js';
 import { patinerDR600 } from './patine.js';
+import { faisceau } from './boyaux.js';
 
 /** Timon FA006 : triangle de deux poutres carrées, platines boulonnées et trois oreilles demi-rondes percées. */
 function timon() {
@@ -30,6 +31,7 @@ export function P002(api) {
   poser('I', 'P027', [0.3, 0, 0.8], { quality: 0.8 }, [2.5, 0, 1.32], [0, 0.25, 0]);
   part('T', timon(), [-1.3, 0, 0]);
   api.add(brasEcran(), [-1.1, 0.35, 0.4]);
+  api.add(faisceau());
   patinerDR600(api);
   return { view: { dir: [-0.42, 0.26, 0.9], cadre: { min: [-4.0, 0.1, -0.7], max: [3.1, 2.4, 0.8] } } };
 }

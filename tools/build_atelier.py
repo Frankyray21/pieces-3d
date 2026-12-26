@@ -28,6 +28,9 @@ relecture, tools/atelier/<id>.json, donne la transcription exacte, la
 traduction, les couples et les valeurs : seuls les textes relus sont publiés. Sa
 section « entretien » ajoute ce qu'une autre fiche que le manuel dit d'un point
 (intervalle), avec sa source.
+Une note que l'OCR n'a pas vue s'écrit dans sa section « ajouts », avec sa
+planche et son cadre. « python3 tools/build_atelier.py --controle » dit les
+phrases lues qui ne sont ni traduites ni écartées (scripts/check-fiches.mjs).
 Le script affiche la liste des fichiers écrits, à déclarer dans le champ
 « extras » de public/equipment/index.json. Sans OCR, seules les données des
 listes sont produites.
@@ -463,6 +466,14 @@ def maintenance(data, sysmap, docsys, tech):
 # ---------------------------------------------------------------- OCR : bulles, consignes, réglages, schémas
 NOTE_KEYS = re.compile(r'\bNOTES?\b|LOCTITE|TORQUE|FT[ .-]?LBS?|LBS?[ .-]?FT|N[.·]?M\b|APPLY|SEALANT|ANTI-?SEIZE|THREAD ?LOCK|GREASE|LUBRICAT|SHIM|PRELOAD|ADJUST|TIGHTEN|REPLACEMENT KIT|SERVICE KIT|SEE PAGE|ORIENT|ALIGN|INSTALL|REMOVE|DO NOT|CAUTION|WARNING|IMPORTANT|TYP\b|BOTH SIDES|PRE-?CHARGE|NITROGEN|FILL WITH|OIL LEVEL|DRAIN')
 SETTING = re.compile(r'(\d[\d,.]*)\s*(PSI|BAR|GPM|LPM|L/MIN|°F|°C|RPM|CFM|KPA)\b')
+# Phrase entière : un avertissement n'a pas toujours un mot de NOTE_KEYS (« Do not mix drill rods… », « The actual lift capacity on
+# the underground assemblies is 450 kg… »). Une ligne d'au moins trois mots, avec un verbe ou un mot de liaison, va aussi à la
+# relecture ; COLLEE : la même chose quand l'OCR a perdu les espaces (« stuffingboxallowstousespliced »).
+PHRASE = re.compile(r"\b(?:USED?|MUST|WILL|SHOULD|SHALL|CAN|CANNOT|HAS|HAVE|WAS|WERE|ARE|IS|MIX|NEEDS?|NEEDED|ALLOWS?|CONVERTS?|REPLACED?|REQUIRED?|REQUIRES|"
+                    r"RECOMMEND(?:ED|S)?|CONTACT|FAILURE|AVOID|NEVER|ALWAYS|ENSURE|BEFORE|PRIOR|WHEN|IF|ONLY|BOTH|SEE)\b")
+COLLEE = re.compile(r'ALLOWSTO|DONOT|MUSTBE|SHOULDBE|CANBE|CANNOTBE|ISREQUIRED|AREREQUIRED|ISNOT|ARENOT|PLEASECONTACT|PARTSNEEDED|FAILURETO|NOTSOLD|NOTSHOWN')
+# Ce qui n'en est pas une : cases d'un tableau qui renvoient ailleurs, propriété et historique des plans.
+RENVOI = re.compile(r'^\W*(?:SELECT ONE|SEE ?(?:OPTIONS|CHART|PAGE|DIAMOND)|CONTACT YOUR SALES)|EXCLUSIVE|PROPERTY OF|THIRD PARTY|RETURNED ON|CHANGES SEE')
 LIST_HEAD = re.compile(r'PART ?NO|ITEM ?NAME|SPARE PART')
 ITEMS = re.compile(r'ITEMS?\s*((?:[#(]?\s*\d{1,3}[A-Z]?\s*\)?\s*(?:,|&|AND|TO)?\s*)+)')
 # Schémas électriques en échelle : catégorie de chaque étiquette (couleur).
@@ -636,6 +647,17 @@ def elec_sheet(p):
     return {'title': title, 'rungs': [rungs[0], rungs[-1]], 'ry': ry, 'marks': marks, 'xrefs': xrefs}
 
 
+def est_phrase(blk):
+    """Vrai si une ligne du bloc est une phrase (PHRASE, COLLEE), et non une case de tableau ou une mention du plan (RENVOI)."""
+    for u in (l[0].upper() for l in blk):
+        if RENVOI.search(u):
+            continue
+        lettres = re.sub(r'[^A-Z]', '', u)
+        if len(re.findall(r'[A-Z]{2,}', u)) >= 3 and PHRASE.search(u) or len(lettres) >= 20 and COLLEE.search(lettres):
+            return True
+    return False
+
+
 def ocr_texts(data, pages, own, sysmap, docsys):
     """Consignes (notes des dessins), réglages lus et schémas électriques."""
     notes, settings, schem = [], [], {}
@@ -653,15 +675,17 @@ def ocr_texts(data, pages, own, sysmap, docsys):
                 continue
             if fam[o[1]] != 'electricite':
                 schem[s] = {'fam': fam[o[1]], 'doc': o[1]}
-        lines = [l for l in p.get('lines', []) if 0.09 < l[2] < 0.93 and len(l[0]) > 1]  # sans cartouche
+        bas = 0.945 if catalogue else 0.93  # sans cartouche ; un catalogue n'en a pas, ses notes descendent jusqu'au numéro de page
+        lines = [l for l in p.get('lines', []) if 0.09 < l[2] < bas and len(l[0]) > 1]
         for blk in blocks(lines):
             text = ' '.join(l[0] for l in blk)
             u = text.upper()
             box = bbox(blk)
             pns = len(re.findall(r'\b(?:\d{6,}|C[XPM]\d{4,}[-\w]*)\b', u))
-            note = NOTE_KEYS.search(u) and len(text) >= 12 and o[0] == 'asm' and pns < 3  # pas un groupe d'étiquettes de pièces
-            if catalogue:
-                note = note and re.search(r'\bNOTE|IMPORTANT|CAUTION|WARNING', u)
+            dite = est_phrase(blk)
+            note = o[0] == 'asm' and len(text) >= 12 and (dite or NOTE_KEYS.search(u) and pns < 3)  # pas un groupe d'étiquettes de pièces
+            if catalogue:  # les pages de trousses portent aussi des avertissements (« doc »)
+                note = dite or note and re.search(r'\bNOTE|IMPORTANT|CAUTION|WARNING', u)
             if note:
                 notes.append({'id': oid(s, box), 'src': src(o[0], o[1], sheet=s), 'system': sysk, 'kind': note_kind(u), 'en': text, 'box': box})
             elif SETTING.search(u) and pns < 3:
@@ -673,7 +697,7 @@ def ocr_texts(data, pages, own, sysmap, docsys):
 UNITS = {
     'psi': ('bar', 0.0689476), 'bar': ('psi', 14.5038), 'gpm': ('L/min', 3.785411784), 'L/min': ('gpm', 0.264172),
     'lbf·ft': ('N·m', 1.3558179), 'lbf·in': ('N·m', 0.1129848), 'N·m': ('lbf·ft', 0.7375621), 'cfm': ('m³/min', 0.0283168),
-    'gal': ('L', 3.785411784), 'L': ('gal US', 0.264172), 'in': ('mm', 25.4), 'mm': ('po', 0.0393701),
+    'gal': ('L', 3.785411784), 'L': ('gal US', 0.264172), 'in': ('mm', 25.4), 'mm': ('po', 0.0393701), 'kg': ('lb', 2.2046226),
 }
 UNIT_FR = {'lbf·in': 'lbf·po', 'in': 'po', 'gal': 'gal US'}
 
@@ -745,6 +769,11 @@ def apply_review(eid, data, notes, settings, schem, tech):
     traduction, cadre, couples et valeurs ; les lectures écartées disparaissent."""
     rv = load_review(eid)
     rn, rs, rt = rv.get('notes', {}), rv.get('settings', {}), rv.get('titles', {})
+    # « ajouts » : notes lues sur l'image, que l'OCR n'a pas vues ({sheet, box, en, fr, kind}).
+    own, ajouts = sheet_owner(data), rv.get('ajouts', {})
+    notes = sorted(notes + [{'id': i, 'src': src(*own[r['sheet']], sheet=r['sheet']), 'system': None, 'kind': r['kind'], 'en': r['en'], 'box': r['box']}
+                            for i, r in ajouts.items()], key=lambda n: n['src']['sheet']) if ajouts else notes
+    rn = {**rn, **ajouts}
     flat = lambda t: re.sub(r'[^A-Z0-9]', '', t.upper())
     # Morceaux d'une note écartés parce que la relecture a réuni le texte entier sur un
     # seul identifiant : leur cadre rejoint celui de la note gardée (extrait complet).
@@ -1175,9 +1204,31 @@ def systemes_json(data, sysmap, docsys):
     }
 
 
+def a_relire(eid):
+    """Notes et phrases lues sur les planches, absentes de la relecture (ni traduites, ni écartées par « drop »)."""
+    data = json.load(open(f'public/equipment/{eid}/data.json'))
+    sysmap, docsys, _ = classify(data)
+    notes, _, _ = ocr_texts(data, ocr_load([f'tools/atelier/ocr/{eid}.jsonl.gz']), sheet_owner(data), sysmap, docsys)
+    rv = load_review(eid)
+    return [n for n in notes if n['id'] not in rv.get('notes', {}) and n['id'] not in rv.get('settings', {})]
+
+
+def controle():
+    """« --controle » : aucune phrase lue par l'OCR ne doit rester sans relecture, une limite de levage s'y est déjà perdue."""
+    reste = 0
+    for f in sorted(Path('tools/atelier/ocr').glob('*.jsonl.gz')):
+        eid = f.name.removesuffix('.jsonl.gz')
+        for n in a_relire(eid):
+            reste += 1
+            print(f"{eid} {n['id']} : {n['en'][:200]}")
+    sys.exit(1 if reste else 0)
+
+
 def main():
     """Écrit bulles, donnees, entretien, consignes, schemas et systemes (.json) dans public/equipment/<id>/
     et la liste des fichiers produits (champ « extras » de public/equipment/index.json)."""
+    if '--controle' in sys.argv:
+        controle()
     eid = sys.argv[1]
     data = json.load(open(f'public/equipment/{eid}/data.json'))
     sysmap, docsys, parent = classify(data)

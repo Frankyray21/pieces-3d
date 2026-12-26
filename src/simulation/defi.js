@@ -15,6 +15,7 @@
 // jeu.js), adresse …#stm-1500+defi. Pendant le défi : lecture en pause, panneaux de l'écran masqués ; à la sortie,
 // la pause et la caméra d'avant sont remises. Échap quitte ; tout se fait aussi au clavier (1-2-3, Espace, Entrée).
 import * as THREE from 'three';
+import { ponctuer } from './outils.js';
 import './defi.css';
 
 const MACHINES_DEFI = ['stm-1500', 'dr1500-u'];
@@ -327,7 +328,7 @@ export function installerDefi(racine) {
   let touches = null;
   function ecran(html, cls, surClavier) {
     couche.className = `df ${cls}${calme.matches ? ' calme' : ''}${partie?.clavier ? ' clavier' : ''}`;
-    couche.innerHTML = html;
+    couche.innerHTML = ponctuer(html);
     D.lire?.(''); // la voix ne finit pas l'écran d'avant
     touches = surClavier || null;
     const f = couche.querySelector('[data-focus]') || couche.querySelector('button');
@@ -429,7 +430,7 @@ export function installerDefi(racine) {
       </div>`;
     // le retour s'ajoute à l'écran de la manche (la cible reste visible derrière)
     const zone = couche.querySelector('.df-zone-retour') || couche;
-    zone.insertAdjacentHTML('beforeend', html);
+    zone.insertAdjacentHTML('beforeend', ponctuer(html));
     couche.classList.add('repondu');
     D.lire?.(`${bonne ? 'Bonne réponse.' : danger ? `Non, c'est dangereux. ${detail}` : 'Pas tout à fait.'} ${explication}`);
     couche.querySelectorAll('.df-hud').forEach((h) => h.outerHTML = barreHaut());

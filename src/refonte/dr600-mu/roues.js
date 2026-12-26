@@ -1,5 +1,5 @@
 // Pages 5, 6 à 12 : châssis « buggy », réducteur de roue Brevini, roue jumelée, patte de coin.
-import { JAUNE_CHASSIS, JAUNE_AILES, teinte, S, THREE, PI, PO, V, JAUNE, NOIR, GOMME, BANDAGE, fus, pose, miroir, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, visCreuse, boulons,
+import { ROUGE_CHASSIS, ROUGE_AILES, teinte, S, THREE, PI, PO, V, ROUGE, NOIR, GOMME, BANDAGE, fus, pose, miroir, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, visCreuse, boulons,
   roulement, axeY, torique, circlip, cannele, pignon, couronneInt, gerotor, poignee, copie } from './outils.js';
 
 // Cotes relevées (RELEVE.md) : pneu 7.00-15 de 740 mm, empattement 1,377 m, face extérieure des pneus à 0,78 m.
@@ -121,7 +121,7 @@ let JX = null, JI = null;
 /** Jante : base à gorge, rebord soudé d'un côté, anneau et jonc de verrouillage de l'autre ; voile en couronne. */
 function jante(exterieure) {
   if (exterieure ? JX : JI) return exterieure ? JX : JI;
-  const s = exterieure ? 1 : -1, z = (v) => v * s, M = JAUNE;
+  const s = exterieure ? 1 : -1, z = (v) => v * s, M = ROUGE;
   const pr = [[0.186, -0.082], [0.198, -0.084], [0.212, -0.083], [0.214, -0.079], [0.205, -0.0745], [0.1945, -0.072], [0.1915, -0.05], [0.188, 0.02], [0.1915, 0.062], [0.1965, 0.066], [0.2, 0.071], [0.213, 0.074], [0.2145, 0.079], [0.209, 0.084], [0.194, 0.084], [0.186, 0.08], [0.1815, 0.05], [0.18, -0.03], [0.1815, -0.06], [0.186, -0.082]];
   const o = [tour(s > 0 ? pr : pr.map(([r, y]) => [r, -y]).reverse(), M, 'z', [0, 0, 0], 72)];
   o.push(bague(0.2, 0.1945, s > 0 ? 0.0765 : -0.0835, s > 0 ? 0.0835 : -0.0765, 'darkSteel', 'z', [0, 0, 0], 64)); // jonc
@@ -175,35 +175,35 @@ export function P012(api, { sortie = 0.055 } = {}) {
 // ---------------------------------------------------------------- P005 buggy (repère de la machine : +X vers la tête)
 export const Yh = 0.835; // dessus des longerons
 export function P005(api) {
-  teinte(JAUNE_CHASSIS);
+  teinte(ROUGE_CHASSIS);
   const { part, sub } = api;
   const T = 0.016, X0 = -0.62, X1 = 1.93;
   // Longerons découpés : passages des moteurs de roue, bas relevé aux bouts, oreilles rondes à l'avant (couverture).
   const long = arrondi([[X0, 0.33, 0.03], [X0 + 0.1, 0.235, 0.03], [X1 - 0.12, 0.235, 0.03], [X1, 0.36, 0.03], [X1, Yh, 0.012], [X0, Yh, 0.012]]);
   const trous = [];
   for (const x of [0, EMP]) { trous.push([x, RP, 0.074]); for (const q of trousC(12, 0.134, 0.0085, 0, x, RP)) trous.push(q); }
-  const lg = [tole('z', long, ZC - T / 2, T, JAUNE, trous)];
+  const lg = [tole('z', long, ZC - T / 2, T, ROUGE, trous)];
   // Oreilles d'arrimage à deux trous, au bout avant.
-  lg.push(tole('z', arrondi([[1.88, 0.42], [2.0, 0.42, 0.06], [2.085, 0.5, 0.08], [2.02, 0.6, 0.04], [2.085, 0.7, 0.08], [2.0, 0.79, 0.06], [1.88, 0.79]], 0.02, 6), ZC - T * 1.5, T, JAUNE, [[2.02, 0.515, 0.021], [2.02, 0.69, 0.021]]));
+  lg.push(tole('z', arrondi([[1.88, 0.42], [2.0, 0.42, 0.06], [2.085, 0.5, 0.08], [2.02, 0.6, 0.04], [2.085, 0.7, 0.08], [2.0, 0.79, 0.06], [1.88, 0.79]], 0.02, 6), ZC - T * 1.5, T, ROUGE, [[2.02, 0.515, 0.021], [2.02, 0.69, 0.021]]));
   lg.push(boite(X0 + 0.02, X1 - 0.02, Yh - 0.012, Yh, ZC - 0.07, ZC - 0.01)); // semelle du dessus
   const ch = [lg, miroir(S.group(...lg.map(copie)))];
   // Traverse arrière percée (page 5) : passage des pompes du compartiment, boulons des supports PA055-G / PA069.
-  ch.push(tole('x', rect(-ZC, 0.33, ZC, Yh), X0 + 0.006, 0.012, JAUNE, [arrondi([[-0.29, 0.52], [-0.04, 0.52], [-0.04, 0.76], [-0.25, 0.76], [-0.29, 0.72]], 0.02, 4), arrondi([[0.02, 0.45], [0.28, 0.45], [0.28, 0.78], [0.02, 0.78]], 0.025, 4)]));
+  ch.push(tole('x', rect(-ZC, 0.33, ZC, Yh), X0 + 0.006, 0.012, ROUGE, [arrondi([[-0.29, 0.52], [-0.04, 0.52], [-0.04, 0.76], [-0.25, 0.76], [-0.29, 0.72]], 0.02, 4), arrondi([[0.02, 0.45], [0.28, 0.45], [0.28, 0.78], [0.02, 0.78]], 0.025, 4)]));
   // Traverse avant : trappe d'accès (13), petite lumière, perçages.
-  ch.push(tole('x', rect(-ZC, 0.34, ZC, 0.72, 0.004), X1 - 0.02, 0.012, JAUNE, [rect(-0.21, 0.42, 0.12, 0.64, 0.02), rect(0.17, 0.55, 0.27, 0.63, 0.006)]));
+  ch.push(tole('x', rect(-ZC, 0.34, ZC, 0.72, 0.004), X1 - 0.02, 0.012, ROUGE, [rect(-0.21, 0.42, 0.12, 0.64, 0.02), rect(0.17, 0.55, 0.27, 0.63, 0.006)]));
   ch.push(pose(boulons([[0, 0.38, -0.3], [0, 0.38, 0.3], [0, 0.5, 0.3], [0, 0.5, -0.3], [0, 0.45, 0.22], [0, 0.38, 0.22]], 0.012, 'x'), [X1 - 0.014, 0, 0]));
   // Plateau de la table (avant) percé, fosse arrière avec trappes rondes.
   const XT = EMP + 0.02;
-  ch.push(tole('y', rect(0.86, -ZC + T, X1 - 0.03, ZC - T), 0.73, 0.014, JAUNE, [[XT, 0, 0.2], ...trousC(24, 0.235, 0.008, 0, XT, 0), [XT + 0.29, 0.2, 0.075]]));
-  ch.push(tole('y', rect(X0 + 0.02, -ZC + T, 0.86, ZC - T), 0.4, 0.012, JAUNE, [[0.55, -0.16, 0.1], [0.3, 0.2, 0.035], [0.62, 0.2, 0.05]]), bague(0.112, 0.1, 0.405, 0.414, 'steel', 'y', [0.55, 0, -0.16]), boite(0.854, 0.866, 0.4, 0.73, -ZC + T, ZC - T));
-  ch.push(S.weld([[0.862, 0.737, -ZC + T], [0.862, 0.737, ZC - T]], 0.008, JAUNE), S.weld([[0.86, 0.737, ZC - T], [X1 - 0.03, 0.737, ZC - T]], 0.008, JAUNE));
+  ch.push(tole('y', rect(0.86, -ZC + T, X1 - 0.03, ZC - T), 0.73, 0.014, ROUGE, [[XT, 0, 0.2], ...trousC(24, 0.235, 0.008, 0, XT, 0), [XT + 0.29, 0.2, 0.075]]));
+  ch.push(tole('y', rect(X0 + 0.02, -ZC + T, 0.86, ZC - T), 0.4, 0.012, ROUGE, [[0.55, -0.16, 0.1], [0.3, 0.2, 0.035], [0.62, 0.2, 0.05]]), bague(0.112, 0.1, 0.405, 0.414, 'steel', 'y', [0.55, 0, -0.16]), boite(0.854, 0.866, 0.4, 0.73, -ZC + T, ZC - T));
+  ch.push(S.weld([[0.862, 0.737, -ZC + T], [0.862, 0.737, ZC - T]], 0.008, ROUGE), S.weld([[0.86, 0.737, ZC - T], [X1 - 0.03, 0.737, ZC - T]], 0.008, ROUGE));
   // Coffre latéral +Z (rangement, sous le couvercle 3) : côtés échancrés autour des pneus.
   const boiteLat = (s) => {
     const x0 = 0.3, x1 = 1.075, y0 = 0.25, y1 = 0.822;
     const flanc = arrondi([[x0 + 0.13, y0, 0.02], [x1 - 0.13, y0, 0.02], [x1 - 0.12, 0.5, 0.05], [x1, 0.63, 0.03], [x1, y1], [x0, y1], [x0, 0.63, 0.03], [x0 + 0.12, 0.5, 0.05]]);
     const z0 = ZC, z1 = 0.76, o = [tole('z', flanc, z1 - 0.004, 0.008)];
     const c = [...flanc]; // enveloppe : bande pliée qui suit le contour (sauf le dessus)
-    for (let i = 0; i < c.length; i++) { const a = c[i], b = c[(i + 1) % c.length]; if (Math.abs(a[1] - y1) < 1e-6 && Math.abs(b[1] - y1) < 1e-6) continue; const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1e-5) continue; o.push(S.at(S.box(l + 0.002, 0.006, z1 - z0 - 0.004, JAUNE), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (z0 + z1) / 2 - 0.002], [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])])); }
+    for (let i = 0; i < c.length; i++) { const a = c[i], b = c[(i + 1) % c.length]; if (Math.abs(a[1] - y1) < 1e-6 && Math.abs(b[1] - y1) < 1e-6) continue; const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1e-5) continue; o.push(S.at(S.box(l + 0.002, 0.006, z1 - z0 - 0.004, ROUGE), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (z0 + z1) / 2 - 0.002], [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])])); }
     return s > 0 ? o : [miroir(S.group(...o))];
   };
   ch.push(boiteLat(1));
@@ -211,13 +211,13 @@ export function P005(api) {
   const res = [boiteLat(-1), boite(0.29, 1.085, 0.822, 0.832, -0.77, -ZC), pose(S.group(bague(0.05, 0.03, 0, 0.012, NOIR), disque(0.047, 0.012, 0.034, NOIR), ...rosace(10, 0.047, ([x, z]) => S.box(0.006, 0.02, 0.006, NOIR, { pos: [x, 0.023, z] }))), [0.68, 0.832, -0.57]),
     pose(S.group(...poignee(0.16)), [0.68, 0.62, -0.761], [0, PI, 0]), boulons([[0.31, 0.832, -0.75], [1.065, 0.832, -0.75], [0.31, 0.832, -0.39], [1.065, 0.832, -0.39]], 0.009)];
   part('14', fus(res), [0, 0.25, -0.75]);
-  part('3', fus([boite(0.29, 1.085, 0.823, 0.831, ZC + 0.004, 0.77, JAUNE), boite(0.29, 1.085, 0.803, 0.823, 0.764, 0.77, JAUNE), boulons([[0.31, 0.831, 0.75], [1.065, 0.831, 0.75], [0.31, 0.831, 0.39], [1.065, 0.831, 0.39]], 0.009)]), [0, 0.45, 0.35]);
+  part('3', fus([boite(0.29, 1.085, 0.823, 0.831, ZC + 0.004, 0.77, ROUGE), boite(0.29, 1.085, 0.803, 0.823, 0.764, 0.77, ROUGE), boulons([[0.31, 0.831, 0.75], [1.065, 0.831, 0.75], [0.31, 0.831, 0.39], [1.065, 0.831, 0.39]], 0.009)]), [0, 0.45, 0.35]);
   // 11 : supports de cales de roue, deux étriers en fer plat boutés au coffre (couverture).
   for (const [i, x] of [[0, 0.54], [1, 0.84]]) {
     const L = 0.125, h = 0.07;
     part('11', S.at(fus([S.box(2 * L - 0.02, 0.028, 0.008, NOIR, { pos: [0, 0, h] }), ...[-1, 1].map((s) => [S.box(0.008, 0.028, h, NOIR, { pos: [s * (L - 0.008), 0, h / 2] }), S.box(0.034, 0.036, 0.008, NOIR, { r: 0.002, pos: [s * (L + 0.006), 0.004, 0.004] }), S.bolt(0.009, 0, 'zinc', { axis: 'z', pos: [s * (L + 0.008), 0.004, 0.008] })])]), [x, 0.6, 0.76]), [0, 0, 0.5], { noLabel: i > 0 });
   }
-  part('13', fus([tole('x', rect(-0.235, 0.4, 0.145, 0.66, 0.012), X1 - 0.008, 0.008, JAUNE, [arrondi([[-0.085, 0.535], [-0.005, 0.535], [-0.005, 0.56], [-0.085, 0.56]], 0.0124, 5)]), boulons([[X1 - 0.004, 0.42, -0.215], [X1 - 0.004, 0.64, -0.215], [X1 - 0.004, 0.42, 0.125], [X1 - 0.004, 0.64, 0.125]], 0.01, 'x')]), [0.55, 0, 0]);
+  part('13', fus([tole('x', rect(-0.235, 0.4, 0.145, 0.66, 0.012), X1 - 0.008, 0.008, ROUGE, [arrondi([[-0.085, 0.535], [-0.005, 0.535], [-0.005, 0.56], [-0.085, 0.56]], 0.0124, 5)]), boulons([[X1 - 0.004, 0.42, -0.215], [X1 - 0.004, 0.64, -0.215], [X1 - 0.004, 0.42, 0.125], [X1 - 0.004, 0.64, 0.125]], 0.01, 'x')]), [0.55, 0, 0]);
   // 2 : slew drive HB-018, couronne à deux rangs de vis, carter en goutte, moteur vertical (15).
   const Y2 = 0.739, sl = [];
   sl.push(tole('y', cercle(XT, 0, 0.262, 72), Y2 + 0.032, 0.056, NOIR, [[XT, 0, 0.172]]));
@@ -239,7 +239,7 @@ export function P005(api) {
     part('12-B', S.at(S.group(copie(pneu()), copie(jante(false))), [x, RP, s * (ZR - LP * 1.5 - 0.012)], [s < 0 ? PI : 0, 0, a + 0.4]), [0, 0, s * 0.75], o);
   }
   // Ailes : flasque en arc boulonné au longeron, tôle roulée au-dessus du pneu, plus longue vers le bas d'un côté.
-  teinte(JAUNE_AILES);
+  teinte(ROUGE_AILES);
   const aile = (sens) => {
     const R = 0.425, a0 = sens > 0 ? 0.12 : 0.42, a1 = sens > 0 ? PI - 0.42 : PI - 0.12, n = 30, o = [], z0 = ZC + 0.002, z1 = ZR + 0.012;
     o.push(tole('z', [...cercle(0, 0, R, n, a0 + 0.12, a1 - 0.12), ...cercle(0, 0, R - 0.052, n, a0 + 0.25, a1 - 0.25).reverse()], z0 + 0.003, 0.006));
@@ -257,8 +257,8 @@ export function P005(api) {
   const support = (av) => {
     const w = 0.092, o = [tole('z', rect(-w - 0.012, 0.3, w + 0.012, 0.79, 0.008), ZC + 0.007, 0.014)];
     const g = arrondi([[ZC + 0.01, 0.31], [ZJ - 0.02, 0.295, 0.02], [ZJ + 0.085, 0.295, 0.03], [ZJ + 0.085, 0.4, 0.045], [ZC + 0.08, 0.78], [ZC + 0.01, 0.78]], 0.008);
-    for (const s of [-1, 1]) o.push(tole('x', g, s * w, 0.014, JAUNE, [[ZJ + 0.045, 0.365, 0.021]]), S.weld([[s * (w - 0.01), 0.32, ZC + 0.016], [s * (w - 0.01), 0.76, ZC + 0.016]], 0.008, JAUNE));
-    o.push(tole('y', rect(-w, ZC + 0.014, w, ZJ + 0.075), 0.302, 0.014, JAUNE, [[0, ZJ, 0.062]]));
+    for (const s of [-1, 1]) o.push(tole('x', g, s * w, 0.014, ROUGE, [[ZJ + 0.045, 0.365, 0.021]]), S.weld([[s * (w - 0.01), 0.32, ZC + 0.016], [s * (w - 0.01), 0.76, ZC + 0.016]], 0.008, ROUGE));
+    o.push(tole('y', rect(-w, ZC + 0.014, w, ZJ + 0.075), 0.302, 0.014, ROUGE, [[0, ZJ, 0.062]]));
     o.push(boulons([[-w - 0.0, 0.7, ZC + 0.014], [w - 0.03, 0.7, ZC + 0.014], [-w + 0.03, 0.52, ZC + 0.014], [w - 0.03, 0.52, ZC + 0.014], [-w + 0.03, 0.7, ZC + 0.014]], 0.016, 'z'));
     return fus(o);
   };

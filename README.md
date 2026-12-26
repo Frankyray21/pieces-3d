@@ -550,7 +550,7 @@ parlent souvent de l'ancien modèle (`src/models/<id>/`), que les simulateurs ut
 
 - **Usinage Marcotte STM-1500** (`stm-1500`, foreuse souterraine
   s/n STM-1500-128, manuel de pièces de Machines Roger, 96 pages) : 42
-  assemblages et 7 documents (transmission Funk, refroidisseur, accumulateur,
+  assemblages et 8 documents (transmission Funk et ses 83 lignes, refroidisseur, accumulateur,
   contrôleur de sécurité, schéma électrique). En 3D : l'ensemble prêt à forer
   (P002, disposé d'après le plan de l'atelier : console à plus de 3 m de la
   foreuse, commandes tournées vers l'opérateur qui regarde la foreuse par-dessus
@@ -1248,7 +1248,10 @@ parlent souvent de l'ancien modèle (`src/models/<id>/`), que les simulateurs ut
   de vue éclatée : il donne trois coupes repérées (figures 2A, 2B et 3), une
   liste de 62 repères (tableau 4) et un plan coté (figure 7). La vue éclatée
   de la page P01 vient du catalogue TIME Ltd (FMC L09-420) ; chaque ligne des
-  listes donne la correspondance entre les deux numérotations. Treize pages
+  listes donne la correspondance entre les deux numérotations. Trois autres
+  listes sont reprises des pages : le catalogue TIME (P07, 70 lignes, numéros
+  « 39- » et repère du manuel), l'option à arbre cannelé (P09) et les
+  accessoires et coupelles de rechange (P12). Treize pages
   sont publiées (les deux PDF ne sont pas dans le dépôt). Trois assemblages
   en 3D, 199 pièces pour 59 repères : la pompe complète (P01), l'extrémité
   mécanique (P02 : bâti, vilebrequin à trois manetons calés à 120° et roue
@@ -1441,6 +1444,7 @@ scripts/check-cles-mixtes.mjs               contrôle chiffré des clés mixtes 
 scripts/check-pompe-bean-420.mjs            contrôle chiffré de la pompe Bean 420 (cotes du manuel, fixation sur le tube à l'eau)
 scripts/check-equipements-simules.mjs       outil « Simuler » (R-55, surcompresseur) joué bouton par bouton, à la main et en démonstration
 tools/pompe_bean_420_fiche.mjs              fiche de la pompe Bean 420 (listes, notes) → public/equipment/pompe-bean-420/data.json
+tools/pompe_bean_420_listes.mjs             listes TIME, arbre cannelé et accessoires de la pompe (planches P07, P09, P12), lues par la fiche
 tools/cle_mixte_polyhaven_mesh.mjs          clé mixte de Poly Haven (glTF) → src/models/cles-mixtes/mesh.js
 tools/blender_fbx.py                        conversion du .glb animé en FBX pour Unreal Engine
 tools/blender_porte_fbx.py                  conversion des maillages de la porte 1801020 en FBX
@@ -1448,7 +1452,7 @@ tools/ocr_pages.py, tools/ocr_bulles.py     OCR des planches (texte, bulles de r
 tools/atelier_review.py                     planches de relecture des textes lus
 tools/build_atelier.py                      bulles, donnees, entretien, consignes, schemas et systemes (.json)
 tools/atelier/ocr/<id>.jsonl.gz             résultats de l'OCR
-tools/atelier/<id>.json                     relecture : texte exact, traduction, cadre, couples, valeurs ; « entretien » : ce qu'une autre fiche dit d'un point
+tools/atelier/<id>.json                     relecture : texte exact, traduction, cadre, couples, valeurs ; « entretien » : ce qu'une autre fiche dit d'un point ; « ajouts » : note que l'OCR n'a pas vue
 tools/atelier/bulles_relues.json            relecture des bulles des dessins, là où l'OCR a pris un chiffre pour un autre
 ```
 
@@ -1552,7 +1556,11 @@ effet sur le rendu du site.
    un chiffre pour un autre dans une bulle (« 6 » pour « 8 », « 4 » pour « 24 ») et
    la bulle cliquée ouvre alors une autre pièce : relire les bulles sur l'image et
    noter les corrections dans `tools/atelier/bulles_relues.json`
-   (`node scripts/check-fiches.mjs` vérifie qu'elles sont respectées).
+   (`node scripts/check-fiches.mjs` vérifie qu'elles sont respectées). Aucune
+   phrase imprimée ne doit se perdre (la limite de levage sous terre des
+   overshots Epiroc l'a été) : `python3 tools/build_atelier.py --controle` dit
+   celles qui ne sont ni traduites, ni écartées (`drop`) ; une note que l'OCR
+   n'a pas vue s'écrit dans la section `ajouts` de `tools/atelier/<id>.json`.
 
 Un catalogue d'outils (Epiroc) suit le même schéma : `tools/extract_epiroc.py
 catalogue.pdf > data.json` lit les tableaux (cases fusionnées recopiées,

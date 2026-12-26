@@ -15,7 +15,8 @@ import { buildProcedural } from './viewer/assembly.js';
 import { loadIndex, loadEquipment, sourceLabel, sheetLabel, sizeGroups, isPnText } from './data/equipment.js';
 import { loadExtras } from './data/extras.js';
 import { SECTEURS } from './data/vitrine.js';
-import { a3d, chargerModele, modele } from './data/modeles.js';
+import { a3d, attenteModele, chargerModele, modele, relancerModele } from './data/modeles.js';
+import { LENT } from './data/morceaux.js';
 import { mentionRefonte, refonteDe } from './data/refonte.js';
 import { unites, identifiant } from './data/registre.js';
 import { usureCubex } from './viewer/usure.js';
@@ -312,10 +313,21 @@ async function route() {
   if (charge?.id !== id) {
     const nom = S.index.find((e) => e.id === id)?.name || id;
     // Réseau lent : l'appareil dit ce qu'il fait, au lieu de rester immobile après le toucher.
-    const lent = setTimeout(() => { if (tour === routeToken) showNotice(`Chargement : ${nom}…`, [], { attente: true }); }, 500);
+    let lent;
+    const patience = () => { if (tour === routeToken) showNotice(`Chargement : ${nom}…`, [], { attente: true }); };
+    // Données complémentaires déclarées par l'index (bulles, données, entretien, procédures), avec la liste.
+    const demande = (cache) => Promise.all([loadEquipment(id, cache), loadExtras(id, S.index.find((e) => e.id === id)?.extras || [], cache)]);
     try {
-      // Données complémentaires déclarées par l'index (bulles, données, entretien, procédures), avec la liste.
-      [charge] = await Promise.all([loadEquipment(id), loadExtras(id, S.index.find((e) => e.id === id)?.extras || [])]);
+      [charge] = await new Promise((recu, manque) => {
+        // Toujours rien : l'avis le dit. « Réessayer » redemande à côté de la première demande ; la première réponse sert.
+        const tarde = () => {
+          if (tour !== routeToken) return;
+          showNotice(`« ${nom} » n’est pas encore arrivée : le réseau est lent ou coupé. Attendez encore, ou réessayez.`,
+            [{ texte: 'Réessayer', fait: () => { patience(); lent = setTimeout(tarde, LENT); demande('reload').then(recu, () => {}); }, principal: true }], { reseau: true });
+        };
+        lent = setTimeout(() => { patience(); lent = setTimeout(tarde, LENT - 500); }, 500);
+        demande().then(recu, manque);
+      });
     } catch (err) {
       if (tour !== routeToken) return;
       if (known || host.routes.has(token)) loadError(err, nom, route);
@@ -530,6 +542,7 @@ function ensureViewer() {
     insets: viewInsets,
     onHover: (path) => markRow(path, 'hov'),
     onSelect: (path, { double }) => {
+      if (S.view?.attente) return; // la scène montre encore la vue quittée
       if (!path) { select(null); return; }
       // Page d'accueil : chaque outil ouvre sa page (pas de vue éclatée).
       if (S.view.home) { openLinked(path); return; }
@@ -639,11 +652,41 @@ function homeInsets() {
   return withFeatureInsets({ top: Math.max(0, tools.bottom - st.top) + 6, bottom: 34, side: S.view?.portrait ? 40 : 0 });
 }
 
+/**
+ * Code 3D attendu : passé 15 s, un avis dit que le réseau est lent ou coupé, avec « Réessayer ». Vue rouverte alors qu'elle
+ * attendait déjà depuis plus longtemps : nouvel essai tout de suite. Rend la fin de la surveillance.
+ */
+function surveillerModele(eqId, tour) {
+  let minuterie = 0, fermer = null;
+  const occupe = () => host.pageOpen || !$('#modal').hidden;
+  const avertir = (recu) => {
+    if (tour !== viewToken) return;
+    if (occupe()) { fermer?.(); minuterie = setTimeout(avertir, 1500, recu); return; }
+    fermer = showNotice(recu ? 'Le réseau est revenu. Touchez « Réessayer » pour ouvrir la vue 3D.'
+      : 'Vue 3D pas encore arrivée : le réseau est lent ou coupé. Attendez encore, ou réessayez. La liste des pièces reste consultable.',
+    [{ texte: 'Réessayer', fait: () => essayer(true), principal: true }], { reseau: true, foyer: !typing() });
+  };
+  const essayer = (bouton) => {
+    clearTimeout(minuterie);
+    minuterie = setTimeout(avertir, LENT);
+    // À la place des boutons : un second toucher n'atteint pas l'outil caché dessous.
+    if (bouton) fermer = showNotice('Nouvel essai : la vue 3D est redemandée. Réseau seulement lent : elle s’ouvrira dès son arrivée. La liste des pièces reste consultable.', [], { attente: true });
+    // La page se recharge si le code redemandé arrive le premier ; sans « Réessayer », jamais au milieu d'une lecture.
+    relancerModele(eqId, () => tour === viewToken && !occupe() && (bouton || (!S.selected && !S.filter && !typing())), bouton)
+      .then((recu) => { if (recu) { clearTimeout(minuterie); avertir(true); } });
+  };
+  const deja = attenteModele(eqId);
+  if (deja >= LENT) essayer(false);
+  else minuterie = setTimeout(avertir, LENT - deja);
+  return () => { clearTimeout(minuterie); fermer?.(); };
+}
+
 async function openAssembly(id, { select: selPath = null, bouton = false } = {}) {
   const eq = S.eq;
   const asm = eq.assemblies.get(id);
   const prev = S.view;
-  const same = isAsmView() && prev.id === id && !prev.echec;
+  const attendue = isAsmView() && prev.id === id && !!prev.attente; // même vue redemandée avant l'arrivée de son code
+  const same = isAsmView() && prev.id === id && !prev.echec && !attendue;
   if (!same) viewToken++;
   const tour = viewToken;
   let refonte = refonteDe(eq.id);
@@ -652,8 +695,9 @@ async function openAssembly(id, { select: selPath = null, bouton = false } = {})
   const debout = () => (builders[id]?.responsive ? portraitStage() : null);
   let has3d = a3d(eq.id, id);
   // home : connu une fois le modèle construit (view.home) ; portrait : null si le builder ne s'adapte pas.
-  S.view = { type: 'assembly', id, is3d: has3d, home: same && !!prev.home, portrait: same ? prev.portrait : debout() };
-  S.filter = '';
+  const vue = S.view = { type: 'assembly', id, is3d: has3d, home: same && !!prev.home, portrait: same ? prev.portrait : debout() };
+  if (!attendue) S.filter = '';
+  let liste = attendue; // liste et arborescence déjà à l'écran, avant la 3D
   $('#docview').hidden = has3d;
   $('#viewport').hidden = !has3d;
   $('#tools').hidden = !has3d;
@@ -668,11 +712,18 @@ async function openAssembly(id, { select: selPath = null, bouton = false } = {})
     S.stepsVideo = null;
     renderSectionBar();
   } else if (!same) {
-    S.selected = null;
-    S.expanded.clear();
+    if (!attendue) { S.selected = null; S.expanded.clear(); }
     S.section = { ...S.section, on: false, scope: 'all' };
-    let v = null, model = null, ov = null;
+    let v = null, model = null, ov = null, finAttente = null;
     $('#loading').hidden = false;
+    // Code pas encore là : la liste des pièces et l'arborescence se lisent déjà, la scène s'ajoute à son arrivée.
+    if (!builders[id] || builders.preload) {
+      vue.is3d = false;
+      vue.attente = true;
+      if (!liste) { renderRail(); renderTitleblock(asm); renderPanel(); }
+      liste = true;
+      finAttente = surveillerModele(eq.id, tour);
+    }
     try {
       v = ensureViewer();
       await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
@@ -680,15 +731,17 @@ async function openAssembly(id, { select: selPath = null, bouton = false } = {})
         ({ builders, overview, usure } = await chargerModele(eq.id, { bouton }));
         if (tour !== viewToken) return false;
         refonte = refonteDe(eq.id);
-        S.view.portrait = debout();
+        vue.portrait = debout();
       }
       if (tour === viewToken && builders.preload) await builders.preload();
       if (tour !== viewToken) return false; // autre vue demandée pendant le chargement
+      vue.is3d = true;
+      vue.attente = false;
       // Vue d'ensemble légère : sous-assemblages simplifiés affichés d'abord, remplacés un à un par leur version détaillée
       // (facettes allégées) une fois la vue montrée.
       ov = !refonte && overview?.root === id ? overview : null;
       detailToken++;
-      model = buildProcedural(ov ? { ...builders, ...ov.builders } : builders, id, S.view.portrait != null ? { portrait: S.view.portrait } : {});
+      model = buildProcedural(ov ? { ...builders, ...ov.builders } : builders, id, vue.portrait != null ? { portrait: vue.portrait } : {});
     } catch (err) {
       // Modèle non chargé (réseau coupé) ou 3D indisponible sur l'appareil : la liste et les pages du manuel restent.
       console.error(`[3D] ${eq.id} ${id}`, err);
@@ -703,7 +756,7 @@ async function openAssembly(id, { select: selPath = null, bouton = false } = {})
         ? 'Vue 3D non gardée sur cet appareil. À ouvrir une fois avec du réseau, avant de descendre.'
         : 'Vue 3D non chargée. Vérifiez le réseau, puis réessayez.'} La liste des pièces reste consultable.`,
       [{ texte: 'Réessayer', fait: () => openAssembly(id, { bouton: true }), principal: true }], { reseau: true });
-    }
+    } finally { finAttente?.(); }
     $('#loading').hidden = true;
     renderTitleblock(asm); // avant le cadrage, qui évite le cartouche
     // Cubex : usure normale d'une foreuse en service sous terre (peinture, éclats, graisse, boue, poussière).
@@ -765,12 +818,15 @@ async function openAssembly(id, { select: selPath = null, bouton = false } = {})
   fitHomeChrome();
   baseHint ??= $('#hint').textContent;
   $('#hint').textContent = S.view.home ? HOME_HINT : baseHint;
-  renderRail();
+  // Liste déjà lue pendant l'attente de la 3D : elle reste en place (défilement, filtre, pièce choisie).
+  const lecture = liste && (!!S.selected || !!S.filter || typing() || (narrow() && $('#workspace').dataset.pane !== 'stage'));
+  if (!liste) renderRail();
   renderTitleblock(asm);
-  renderPanel();
+  if (liste && $('#rows')) renderRows();
+  else renderPanel();
   viewChanged();
-  host.bus.emit('assembly', { id, assembly: asm, is3d: has3d, home: !!S.view.home, model: has3d ? viewer?.model ?? null : null, equipment: eq });
-  if (selPath) select(selPath, { focus: true });
+  host.bus.emit('assembly', { id, assembly: asm, is3d: has3d, home: !!S.view.home, model: has3d ? viewer?.model ?? null : null, equipment: eq, lecture });
+  if (selPath || (liste && S.selected)) select(selPath || S.selected, { focus: true });
   return true;
 }
 
@@ -1172,6 +1228,7 @@ function renderPanel() {
         <h1>${esc(src.titleFr)}</h1>
         <span class="sub">${sub.map(esc).join(' · ')}</span>
         <p class="sub">Pas de liste de pièces ici : ${list.length > 1 ? `${list.length} pages à lire. Touchez une page` : 'une page à lire. Touchez-la'} pour l'agrandir.</p>
+        ${src.note ? noteHtml(src.note) : ''}
       </div>
       <div class="tablewrap"><ul class="tree docpages">${list.map((s) => `<li><button type="button" class="node" data-page="${esc(s)}"><span class="sheet">${badge(s)}</span><span class="t">${esc(eq.sheetTitles[s] || `Page ${badge(s)}`)}</span></button></li>`).join('')}</ul></div>`;
     return;
@@ -1243,6 +1300,9 @@ function renderRows() {
   if (!tb) return;
   const selKey = S.selected ? keyOf(S.selected) : '';
   const rows = visibleRows();
+  // Ligne au clavier (« ▸ » d'un groupe, flèches) : le focus revient à la même place dans la liste refaite.
+  const foyer = tb.contains(document.activeElement) ? document.activeElement : null;
+  const ligneFoyer = foyer?.closest('tr[data-key]')?.dataset.key, surTog = !!foyer?.matches('[data-tog]');
   tb.innerHTML = rows.map(({ r, path, depth, group, open }) => {
     const f = r.flags.find((x) => x.level === 'error') || r.flags.find((x) => x.level === 'warn');
     const ico = f ? `<span class="ico ${f.level}" title="${esc(f.text)}">${f.level === 'error' ? '✕' : '!'}</span>` : '';
@@ -1279,6 +1339,8 @@ function renderRows() {
   tb.querySelectorAll('[data-tog]').forEach((b) => b.addEventListener('click', () => toggleGroup(byKey.get(b.dataset.tog).path)));
   // Clavier : flèches entre les lignes, Entrée ou Espace pour ouvrir la fiche (comme un clic).
   keyRows(tb, 'tr[data-key]', (tr) => tr.click());
+  const refaite = ligneFoyer != null && tb.querySelector(`tr[data-key="${CSS.escape(ligneFoyer)}"]`);
+  if (refaite) ((surTog && refaite.querySelector('[data-tog]')) || refaite).focus({ preventScroll: true });
 }
 
 function markRow(path, cls) {
@@ -1573,11 +1635,12 @@ function bindChrome() {
     if (S.isolate && !S.selected) toast('Sélectionnez une pièce : les autres seront estompées.');
   });
   $('#btn-frame').addEventListener('click', () => viewer?.frame());
-  // Page d'accueil adaptée à la scène (rotation, panneaux redimensionnés, onglets).
+  // Page d'accueil adaptée à la scène (rotation, panneaux redimensionnés, onglets), et cadrage refait à sa nouvelle taille
+  // (rien pendant une saisie : le clavier du téléphone réduit la scène, puis la rend).
   let relayout;
   new ResizeObserver(() => {
     clearTimeout(relayout);
-    relayout = setTimeout(fitHome, 250);
+    relayout = setTimeout(() => { fitHome(); if (is3d() && !typing()) viewer.recadrer(); }, 250);
   }).observe($('#stage'));
   $('#btn-page').addEventListener('click', () => { const page = isAsmView() && S.eq.assemblies.get(S.view.id).page; if (page) openPage(page); });
 
@@ -1592,11 +1655,12 @@ function bindChrome() {
 /**
  * Avis : reste à l'écran, par-dessus l'accueil, les pages et la scène, jusqu'à « Fermer », Échap ou l'adresse suivante
  * (chargement manqué, adresse introuvable). boutons : [{ texte, fait, principal }]. attente : travail en cours, sans
- * bouton ; reseau : le retour du réseau est annoncé dans l'avis.
+ * bouton ; reseau : le retour du réseau est annoncé dans l'avis ; foyer : le focus va au premier bouton.
  */
 let noticeOpener = null;
 let noticeNet = false;
-function showNotice(texte, boutons = [], { attente = false, reseau = false } = {}) {
+let noticeNo = 0; // showNotice rend de quoi fermer cet avis-ci, s'il est encore à l'écran
+function showNotice(texte, boutons = [], { attente = false, reseau = false, foyer = true } = {}) {
   const a = $('#avis');
   if (a.hidden) noticeOpener = document.activeElement;
   noticeNet = reseau;
@@ -1606,7 +1670,9 @@ function showNotice(texte, boutons = [], { attente = false, reseau = false } = {
   a.hidden = false;
   a.querySelectorAll('[data-avis]').forEach((b) => b.addEventListener('click', () => { hideNotice(); boutons[b.dataset.avis]?.fait(); }));
   document.body.style.setProperty('--avis-h', `${a.offsetHeight + 10}px`); // le message bref se place au-dessus
-  a.querySelector('button')?.focus({ preventScroll: true });
+  if (foyer) a.querySelector('button')?.focus({ preventScroll: true });
+  const no = ++noticeNo;
+  return () => { if (no === noticeNo) hideNotice(); };
 }
 function hideNotice() {
   const a = $('#avis');

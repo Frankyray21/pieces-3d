@@ -169,7 +169,7 @@
           "title": "Raccords et boyaux",
           "sheet": "P049",
           "page": "2.3",
-          "text": "Page 2.3 : raccords et boyaux hydrauliques de la tête (UM-012-100UG-HC-04), dans l'ordre de leur liste.",
+          "text": "Page 2.3 : raccords et boyaux hydrauliques de la tête (UM-012-100UG-HC-04), dans l'ordre de leur liste. L'aspiration de la pompe va toujours au port « B ». Pour forer vers le haut, basculer la poignée de la valve 3 voies UM-10B-TR#6 (repère 31) pour changer le côté de l'aspiration sur la tête.",
           "parts": ["63>1", "63>2", "63>3", "63>4", "63>5", "63>6", "63>7", "63>8", "63>9", "63>10", "63>11", "63>12", "63>13", "63>14", "63>15", "63>16", "63>17", "63>18", "63>19", "63>20", "63>21", "63>22", "63>23", "63>24", "63>25", "63>26", "63>27", "63>28", "63>29", "63>30", "63>31"]
         }
       ],
