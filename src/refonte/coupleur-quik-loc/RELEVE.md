@@ -8,7 +8,7 @@
 - **Supposé** : nez mâle Ø 124 × 85 mm, trois broches et la terre, douilles, bague en bronze (cachée par le ruban), haut de la
   fiche femelle (hors photo), manchon noir sous le ruban du bas (pour tenir la longueur du
   catalogue ; la photo ne montre que du noir à cet endroit), Ø 57 mm et
-  constitution du câble, dos du support. Gaine jaune : précision du client.
+  constitution du câble, dos du support, écrous bas du collier intermédiaire (cachés par les tiges). Gaine jaune : précision du client.
 - **Non modélisé** : inscriptions du corps, traces de peinture, attache du support à la paroi, bornes internes.
 - Aucun boyau : l'audit des raccords hydrauliques ne s'applique pas.
 - **Dernier tour, repris de la photo** : un seul trou au centre du collier du haut ; pattes de 28 mm (23 à 29 mm mesurés), pincées

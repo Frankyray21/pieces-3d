@@ -190,12 +190,12 @@ function patte(c) {
   return piece([placer(prisme(pts, PATTE.z1 - PATTE.ep, PATTE.z1, 0.7, trous.map((t) => [0, t, 6.5])).rotateZ(-c * Math.atan(pente)), c * TIGE.x * MM, TIGE.y * MM, 0), M.inox()]);
 }
 
-/** Boulon de 3/8 po : écrou et rondelle devant (vus sur la photo), tête et rondelle derrière. */
-function boulon(x, y, zAv, zAr) {
+/** Boulon de 3/8 po : écrou et rondelle devant (vus sur la photo), tête et rondelle derrière. h : hauteur de l'écrou, bas sous une tige. */
+function boulon(x, y, zAv, zAr, h = 8.3) {
   const rd = () => tour([[0, 9.6], [0.3, 10], [1.3, 10], [1.6, 9.6]], 32), z = (g, d) => placer(versZ(g), 0, 0, d * MM);
   const g = [
-    z(rd(), zAv), placer(sixPans(14.3, 8.3, { trou: 4.3 }), 0, 0, (zAv + 1.6) * MM),
-    z(filet(4.76, 0.7, 1.59, zAr, zAv + 13.5, { seg: 20, parPas: 4, fuite: [2, 2.4] }), 0),
+    z(rd(), zAv), placer(sixPans(14.3, h, { trou: 4.3 }), 0, 0, (zAv + 1.6) * MM),
+    z(filet(4.76, 0.7, 1.59, zAr, zAv + 1.6 + h + (h > 6 ? 3.6 : 0.4), { seg: 20, parPas: 4, fuite: [2, 2.4] }), 0),
     z(rd(), zAr - 1.6), placer(sixPans(14.3, 6.2).rotateX(Math.PI), 0, 0, (zAr - 1.6) * MM),
   ];
   const p = piece(...g.map((k) => [k, M.visserie()]));
@@ -311,7 +311,7 @@ function P01(api) {
     pose('6', patte(c), [c * 0.2, -0.05, -0.12], c < 0 && [...surPatte(-1, -74), PATTE.z1]);
     pose('7', boulon(c * 98, COL.haut.y, av, ar), [0, 0.3, 0.32], c < 0 && [-98, COL.haut.y, 20]);
     pose('7', boulon(c * 90, COL.milieu.y, av, ar), [0, 0.06, 0.34]);
-    pose('7', boulon(c * 124, COL.milieu.y + 4, av - 0.4, zP), [c * 0.2, 0.06, 0.3]);
+    pose('7', boulon(c * 124, COL.milieu.y + 4, av - 0.4, zP, 5.4), [c * 0.2, 0.06, 0.3]);
     const e = piece([placer(sixPans(19, 10.5, { trou: 5.8, dessous: true }), c * TIGE.x * MM, TIGE.y * MM, (zP - 10.5) * MM), M.visserie()]);
     pose('8', e, [c * 0.2, -0.05, -0.2], c < 0 && [-TIGE.x, TIGE.y, zP - 11]);
   }
