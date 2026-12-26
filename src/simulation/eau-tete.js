@@ -278,6 +278,7 @@ attribute vec2 aFl;
 uniform float uButeF; // (les flèches s'arrêtent devant la bille ; l'eau, elle, la touche)
 uniform float uDebut;
 uniform float uPas;
+uniform float uCoule; // (flèche blanche : l'eau coule)
 uniform vec2 uEcran;
 uniform vec2 uTaille;
 uniform vec2 uSepare;
@@ -322,7 +323,7 @@ void main() {
   c.z = cv.z / cv.w * c.w;
   c.xy += o / (0.5 * uEcran) * c.w;
   gl_Position = c;
-  vA = uOpacite * uTrainees * (1.0 - uPale) * (t > uButeF - 0.02 ? uCoupureA : 1.0) * smoothstep(0.0, 1.0, aFl.x + fract(uT / uPas));
+  vA = uOpacite * uCoule * (1.0 - uPale) * (t > uButeF - 0.02 ? uCoupureA : 1.0) * smoothstep(0.0, 1.0, aFl.x + fract(uT / uPas));
   vA *= 1.0 - smoothstep(uCede.x - 0.05, uCede.x, t) * (1.0 - smoothstep(uCede.y, uCede.y + 0.05, t));
   vA *= 1.0 - smoothstep(uCede.z - 0.05, uCede.z, t) * (1.0 - smoothstep(uCede.w, uCede.w + 0.05, t));
   // au-dessus de la lance, deux flèches l'une sur l'autre : elles s'effacent le temps de s'écarter (sinon, un sablier)
@@ -414,7 +415,7 @@ export function* construireEauTete({ cotes, basse = false }) { // (générateur 
   gF.setAttribute('aFl', new THREE.InstancedBufferAttribute(iF, 2));
   gF.instanceCount = 2 * nF + 2;
   const fleches = new THREE.Mesh(gF, matiere(FLECHE, {
-    uButeF: { value: 1e9 }, uDebut: { value: debut }, uPas: { value: PF }, uTaille: { value: new THREE.Vector2(7, 19) }, uCache: { value: new THREE.Vector2(1e9, 1e9) }, uAvant: { value: 0.58 }, uPlan: { value: new THREE.Vector2(1e9, 1e9) }, uCede: { value: new THREE.Vector4(1e9, 1e9, 1e9, 1e9) },
+    uButeF: { value: 1e9 }, uDebut: { value: debut }, uPas: { value: PF }, uCoule: { value: 1 }, uTaille: { value: new THREE.Vector2(7, 19) }, uCache: { value: new THREE.Vector2(1e9, 1e9) }, uAvant: { value: 0.58 }, uPlan: { value: new THREE.Vector2(1e9, 1e9) }, uCede: { value: new THREE.Vector4(1e9, 1e9, 1e9, 1e9) },
     uLueur: { value: new THREE.Vector2(F.tauA(cotes.lance + 0.7 * D, 0.01), F.tauA(-0.4 * D, rV)) },
     uSepare: { value: new THREE.Vector2(cotes.lance - 0.25 * D, cotes.lance + 0.5 * D) },
   }));
@@ -551,7 +552,8 @@ export function* construireEauTete({ cotes, basse = false }) { // (générateur 
       u.uTG.value = goutte.arret < 0 ? u.uT.value : goutte.tau;
       u.uTemps.value = (u.uTemps.value + (e.dt > 0 ? e.dtReel : 0)) % 1000;
       u.uOpacite.value = pompeVu.opacite;
-      u.uTrainees.value = pompe > 0 ? 1 : 0; // arrêtées, les flèches restent : elles montrent où l'eau pousse
+      u.uTrainees.value = pompe > 0 ? 1 : 0;
+      fleches.material.uniforms.uCoule.value = pompe > 0 ? Math.min(1, (4 * coulant) / pompe) : 0; // (flèche blanche : l'eau coule ; bloquée, elle n'en a plus, et les flèches d'effort montrent où elle pousse)
       u.uFront.value = Math.min(1, coulant * 1.4) * (goutte.arret < 0 ? 1 : 1 - Math.min(1, 6 * goutte.detour)); // (contre l'épaulement : la goutte seule, eau-etapes.js)
       u.uRMax.value = e.monte > 0.004 ? cotes.rodI : 1; // tête dans les tiges : pas de logement des verrous autour d'elle
       u.uCreux.value.set(cotes.bille, e.vide && e.passe < 0.55 ? cotes.rBille * 1.05 : 0);

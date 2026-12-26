@@ -528,14 +528,14 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
    *  cachaient la pièce. e : son avance (0 → 1, sinon rien) ; gros : plus petit rayon à l'écran, en demi-largeurs de flèche ;
    *  force : l'image tremble d'autant ; libre : place sans nom autour de chaque contact (demi-côté, en demi-largeurs de
    *  flèche ; 0 : aucune) ; son : son bruit (coupe-sons.js ; sans lui, celui du chapitre). */
-  function choc(x, r, e, { gros = 66, fixe = false, force = 0.7, a = 1, libre = 4.5, son = null, petit = false } = {}) {
+  function choc(x, r, e, { gros = 66, fixe = false, force = 0.7, a = 1, libre = 4.5, son = null, petit = false, ouvre = 1.5 } = {}) {
     if (petit) { etincelle(x, r, e, fixe); return; }
     const ici = e >= 0 && e < 1, uW = communs.uW.value, vy = r * (fixe ? tour.haut * Math.cos(tour.a) : _u.y), vz = r * (fixe ? Math.sin(tour.a) : _u.z);
     if (ici && (coup.e < 0 || e < coup.e)) { coup.e = e; coup.son = son; }
     if (libre) { garder(x, vy, vz, (libre * uW) / prVu); if (r) garder(x, -vy, -vz, (libre * uW) / prVu); }
     const { A, max } = S.eclats;
     if (!ici || S.nE >= max) return;
-    const r0 = Math.max(0.36 * gros, r ? (1.15 * ecartVu(x, vy, vz)) / uW + 2 : 0), r1 = Math.max(0.72 * gros, 1.5 * r0); // rayon de l'anneau, au départ et à la fin
+    const r0 = Math.max(0.36 * gros, r ? (1.15 * ecartVu(x, vy, vz)) / uW + 2 : 0), r1 = Math.max(0.72 * gros, ouvre * r0); // rayon de l'anneau, au départ et à la fin
     A.iA.setXYZW(S.nE, x, 0, 0, 0); A.iB.setXYZW(S.nE++, e, a, r1 / 0.72, (0.72 * r0) / r1);
     secousse = Math.max(secousse, force * (1 - e) ** 4);
   }
@@ -834,7 +834,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       if (o.xOv - x > 3) { cableTendu(entre(k, 0.434, COUPS.decolle), x + 0.2 * dl, loin); return; } // (la caméra est sur le câble)
       const w = entre(k, 0.434, COUPS.decolle), bouge = k >= COUPS.decolle;
       fleche(o.xOv - 0.1 * dl, 0, o.xOv - 0.1 * dl - loin * (0.55 + 0.6 * w), 0, 1, bouge ? BOUGE : EFFORT, { a: bouge ? 1 : entre(w, 0.01, 0.2), devant: R.trou, gros: 1 + 0.8 * w * (bouge ? 0.5 : 1), bord: bouge || o.enSeq }); // (en séquence, l'effort se voit toujours avant le départ)
-      if (o.xBague != null) frappe('decolle', k, COUPS.decolle, 0.0075, o.xBague, R.extI * 0.9, PART);
+      if (o.xBague != null) frappe('decolle', k, COUPS.decolle, 0.0075, o.xBague, R.extI * 0.9, { ...PART, ouvre: 1.2 }); // (plus petit : à droite, il sortait de la vue)
     }
     if (vue === 'tv' && o.xTV != null) {
       // l'eau pousse sur la bille (effort, comme au chapitre 18), qui bouche la tête ; puis tout le tube part

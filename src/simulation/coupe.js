@@ -2897,7 +2897,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // coupe passe derrière les pièces qui la cachent
     const deFace = eauFond.maj({
       visible: piston ? 0 : visEau, debit: dv, dt, dtReel, saut: saut0, angle, tours, fore, bleue, verre: transparence, entiere: bitPleine, nette: bitNette, camera, renderer,
-      loin: 1 - (sq?.ecart?.serre ?? 0), xVue: xVueC - carottier.position.x, collet: mEau.material.uniforms.uCollet.value, bout: mEau.material.uniforms.uCollet.value, vient,
+      loin: 1 - (sq?.ecart?.serre ?? 0), bas: basEcart ? xEcart + TI.g.position.x - carottier.position.x : null, xVue: xVueC - carottier.position.x, collet: mEau.material.uniforms.uCollet.value, bout: mEau.material.uniforms.uCollet.value, vient,
     });
     for (const m of [eau, eauPiston, eauBleue, eauPistonBleue, eauBleueSur]) m.material.depthTest = !deFace;
     eauSousBit(eauDort, recul > 1e-3 && !piston && !uDort.uVif.value.y ? visEau * (1 - e) * (1 - bitVue * bitPleine) : 0, carottier.position.x, R.trou, R.extI * 1.02);
@@ -2915,7 +2915,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       infoTete = r.plan === 'lecon0' ? ((f.rpm || 0) > 30 ? INFO_ROULEMENTS : INFO_PRETS) : r.plan === 'retrait' && k < COUPS.fond ? INFO_RETENU : (seq && DE_PRES[r.plan]) || null;
       const doux = 1 - Math.exp(-dtReel * 1.6);
       const debout = camera.aspect < 1, rL = r.largeur * (debout ? (r.plan === 'repos' ? 0.93 : r.plan === 'cliquets' ? 0.8 : r.largeur > 0.45 ? 0.85 : 0.65) : 1); // (téléphone debout : plus près, la bille, les valves et les verrous sont grands ; valeurs à l'œil)
-      if (debout) r.centre += (DEBOUT[r.plan] || 0) * r.largeur;
+      if (debout) r.centre += ((DEBOUT[r.plan] || 0) + (r.plan === 'pose' ? 0.17 * entre(k, POSE.tombe, POSE.calme) : 0)) * r.largeur; // (la bille passée sortait à droite : la caméra la suit)
       // même plan : la caméra suit exactement ce qui bouge (overshot qui descend, tube vide pompé) ; nouveau plan : elle glisse
       if (!Number.isNaN(centreTete) && r.plan === planTete && Number.isFinite(cibleTete)) centreTete += r.centre - cibleTete;
       planTete = r.plan; cibleTete = r.centre;
@@ -3137,7 +3137,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
           items.push({ nom: 'Core lifter case (boîtier d\'arrache-carotte)', verbe: '', x: xsB[0], xs: xsB, y: yB, info: true, ici: 16 });
           items.push({ nom: 'Bit (couronne)', verbe: '', x: -0.08, y: R.trou * 0.93, info: true, ici: 16 });
         } else {
-          if (!bougeMob.has('ti')) items.push({ nom: 'Core lifter case (boîtier d\'arrache-carotte)', verbe: '', x: xsB[0], xs: xsB, y: yB, info: true, ici: 16 });
+          if (!bougeMob.has('ti')) items.push({ nom: 'Core lifter case (boîtier d\'arrache-carotte)', verbe: '', x: xsB[0], xs: xsB, y: yB, info: true, etape: true, ici: 16 }); // (etape : les deux bords de l'écart, nommés dès que la caméra s'arrête)
           items.push({ nom: 'Bit, inner shoulder (couronne, épaulement intérieur)', verbe: '', x: xEcart + (ecartEau + 0.0012) * ALLONGE, y: R.intD * 0.98, info: true, ici: 16 });
         }
       }
@@ -3183,6 +3183,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (!sq && !descente && !bitVue && tubeParti(k)) nommerReste(items);
       if (sq?.pos) nommerTrajet(items, sq, k, xVueC);
       if ((sq || !items.length) && bitVue <= 0.6) citer(items, aides.phrase, bornesVue, lieuxPhrase(k)); // (ce que la phrase dit et que rien ne nomme)
+      if (sq?.c.objet === 'tv' && sq.u > 0.67 && sq.u < 0.82) for (let i = items.length; i--;) if (items[i].nom === MOB.tv[0]) items.splice(i, 1); // (la caméra revient vers la bille : ce nom repassait moins d'une seconde)
       nommerBouge(items, trajet ? 40 : 12, libres);
     }
     // cote orange de l'écart (de côté et de près) : entre le bas du boîtier et l'épaulement intérieur de la couronne

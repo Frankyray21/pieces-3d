@@ -31,13 +31,13 @@ const lisse = (a, b, v) => THREE.MathUtils.smoothstep(v, a, b);
 
 export function creerJets({ R, ALLONGE, communs }) {
   const C = R.carotte, T = R.trou, W = R.trou - R.extD, PAS_REMONTE = PAS_DESCEND * retourRelatif(R);
-  const uT = { value: 0 }, uPhase = { value: 0 }, uPas = { value: PAS_REMONTE }, uPuffs = { value: 0 }, uPlan = { value: 1 };
+  const uT = { value: 0 }, uPhase = { value: 0 }, uPas = { value: PAS_REMONTE }, uPuffs = { value: 0 }, uPlan = { value: 1 }, uBas = { value: -9 };
   const uEcran = { value: new THREE.Vector2(1, 1) }, uGrand = { value: 1 };
 
   // ---------------------------------------------------------------- eau des vides et bande brune
   const matiere = (vides) => {
     const m = new THREE.ShaderMaterial({
-      uniforms: { ...communs, uTJ: uT, uPhase, uPas, uPuffs, uPlan },
+      uniforms: { ...communs, uTJ: uT, uPhase, uPas, uPuffs, uPlan, uBas },
       vertexShader: `attribute float aQ;
 varying vec2 vP;
 varying float vQ;
@@ -47,6 +47,7 @@ uniform float uPhase;
 uniform float uPas;
 uniform float uPuffs;
 uniform float uPlan;
+uniform float uBas; // bas du boîtier d'arrache-carotte (x)
 uniform float uOpacite;
 uniform float uCharge;
 uniform float uMonte;
@@ -69,7 +70,7 @@ void main() {
   float sale = 0.0, a, n;
   if (vQ < 0.5) { // sous le boîtier, puis le long de la carotte
     n = bruit(vec2(r * 160.0 + 5.0, x * 14.0 - uTJ * 8.0));
-    a = 0.6 + 0.12 * n;
+    a = (0.6 + 0.12 * n) * (vQ < 0.2 ? 1.0 : smoothstep(uBas, uBas + 0.07, x)); // (le film de la carotte naît sous le boîtier : il commençait par un bord droit)
   } else if (vQ < 1.5) { // dans le passage d'eau : elle file vers la paroi et commence à se charger
     n = bruit(vec2(x * 130.0 + 9.0, e * 2.0 - uTJ * 8.0));
     sale = smoothstep(0.4, 0.95, e + 0.3 * (n - 0.5));
@@ -185,7 +186,7 @@ void main() {
     for (const p of P) p[3] -= s0;
     const g = creux.geometry, h = paroi.geometry, hp = PASSAGES.haut * ALLONGE;
     // film de l'écart aux passages, le long de la carotte : hors échelle (le vrai jeu ne ferait qu'un pixel et demi ; FILM : à l'œil)
-    creux.geometry = rectangles([[xB - 0.002, -hp - 0.003, C, R.extI, 0], [-hp - 0.003, 0.0002, C, T, 1], [xB - 0.002, -hp - 0.002, C - FILM, C, 0]]);
+    creux.geometry = rectangles([[xB - 0.002, -hp - 0.003, C, R.extI, 0], [-hp - 0.003, 0.0002, C, T, 1], [xB - 0.002, -hp - 0.002, C - FILM, C, 0.3]]);
     paroi.geometry = rectangles([[0, 0.0085, C, T, 2], [-HAUT_BANDE, 0.004, T - W, T + 0.0006, 3]]);
     g.dispose(); h.dispose();
   }
@@ -204,14 +205,14 @@ void main() {
    * dt : temps de l'eau (débit compris) ; dtReel ; saut ; phase : passages d'eau passés dans le plan de coupe (entier : un
    * passage y est) ; pas : ce que la bit vient de tourner, en passages (0 : arrêtée, ou trop vite pour l'œil) ; large :
    * largeur vue (unités) ; xVue : milieu de la vue ; pres : 1, vue du bas du carottier ; plan : 0 à 1, coupe ouverte ;
-   * bleue ; serre : très gros plan sur l'écart ; debit ; px.
+   * bleue ; serre : très gros plan sur l'écart ; debit ; px ; bas : bas du boîtier d'arrache-carotte à cette image (x).
    */
   function maj(e) {
     const k = THREE.MathUtils.clamp(e.large / LARGE, 0.1, 1.1), tourne = e.pas > 1e-5;
     uT.value = (uT.value + e.dt * Math.min(1, k)) % 1088; // (64 × 17 : les bruits recommencent sans saut)
     if (!pret || e.saut) { q = e.phase; pret = true; } else if (tourne) { q += e.pas; let d = e.phase - q; d -= Math.round(d); q += d * (1 - Math.exp(-e.dtReel * 4)); } else q += e.dt * SANS_ROTATION;
     uPhase.value = q - Math.floor(q); uPas.value = k * PAS_REMONTE; if (e.dt > 0) uPuffs.value += ((tourne ? 1 : 0) - uPuffs.value) * (1 - Math.exp(-e.dtReel * 3));
-    uPlan.value = e.plan;
+    uPlan.value = e.plan; uBas.value = e.bas;
     creux.visible = paroi.visible = e.bleue && e.plan > 0.01;
     creux.material.depthTest = paroi.material.depthTest = !e.deFace;
     const force = e.pres * e.plan * Math.min(1, e.debit / 0.1);

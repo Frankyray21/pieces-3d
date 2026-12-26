@@ -595,7 +595,7 @@ void main() {
     PARTAGE.uOuvert.value = vite ? 0.35 : 1 - THREE.MathUtils.smoothstep(dA, 0.8 * DEMI_PASSAGE, 1.15 * DEMI_PASSAGE);
     jets.uEcran.value.copy(_t);
     const pres = (1 - THREE.MathUtils.smoothstep(largeVue, 3, 4.6)) * THREE.MathUtils.smoothstep(e.xVue ?? 0, -3.2, -2.2);
-    jets.maj({ dt, dtReel: dr, saut: e.saut, phase, pas: pasBit < 0.4 ? pasBit : 0, large: largeVue, xVue: Math.min(e.xVue ?? 0, 0), pres, plan: (1 - Math.min(1, 2 * e.entiere)) * arrive, bleue: bleu > 0.5, serre: 1 - loin, debit: e.debit, px: communs.uPx.value, deFace });
+    jets.maj({ dt, dtReel: dr, saut: e.saut, phase, pas: pasBit < 0.4 ? pasBit : 0, large: largeVue, xVue: Math.min(e.xVue ?? 0, 0), pres, plan: (1 - Math.min(1, 2 * e.entiere)) * arrive, bleue: bleu > 0.5, serre: 1 - loin, debit: e.debit, px: communs.uPx.value, bas: e.bas ?? xB, deFace });
     uF.uForce.value *= (1 - pres) * Math.min(1, e.debit / 0.1); fleches.visible = uF.uForce.value > 0.01;
     return deFace;
   }
