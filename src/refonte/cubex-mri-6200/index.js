@@ -17,7 +17,7 @@ export const chenilleNue = { F05, F06 };
 // Machine presque neuve et un peu sale : laque entière au plat, partie jusqu'à l'acier par bouts sur les arêtes (photo 3).
 const P01 = avecPatine(general, { cle: '6200', etat: 'neuve', rives: 0.8, charge: 1.1, matieres: {
   red: { aretes: 0.42, brillant: 0.7 }, soudureRouge: { frottees: 0, coulures: 0.2 },
-  black: { brillant: 0.2, frottees: 0.6, charge: 1.2 },
+  black: { brillant: 0, frottements: 0, frottees: 0.4, charge: 1.2 },   // un seul lustre : sur le noir, une plage mate se lit comme une tache
   boulonZinc: { peints: 0.68, teinte: 0xa0141b, lustre: 0.72, poussiere: 0.8 }, zinc: { lustre: 0.88, poussiere: 0.5 },
   acierChenille: { couleur: 0x6f675d, aretes: 1.6, lustre: 0.8 },
   'tige-6200': { couleur: 0x7a5c44, metal: 0.85, rugosite: 0.34, mouille: 0.82, poussiere: 0.1, bas: 0.12, coulures: 0.4 },
