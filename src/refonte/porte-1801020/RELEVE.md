@@ -30,3 +30,9 @@ battant arasés côté loquet, et glissières de la barrure un peu sous le dessu
 Ronde 2 : arêtes des plats du trépied cassées de 0,025 po (au lieu de 1/16) ; dessus des moitiés basses de penture aux joints cotés ;
 fils du treillis arrêtés à la face des tubes ; boîtier au rouge terni de la photo ; une seule peinture du cadre aux pieds. `check-porte.mjs`
 contrôle maintenant ce modèle.
+
+Ronde 3 (peinture.js) : une seule peinture noire tendue, sans peau d'orange ; poussière grise du roc en film mince sur les dessus, plus
+épaisse au pied du montant et des goussets (elle teintait les pieds en brun, on y lisait du bois) ; métal gris aux arêtes et aux coins
+par plages inégales ; cordons plus clairs, le film y est mince. Grillage : fils plus brillants, métal refoulé aux 756 croisements, poussière
+sur les fils couchés. Penture et barrure ramenées au ton du reste. Supposés : place de l'usure et de la poussière, aspect des croisements
+(les plans ne montrent que les fils en double trait). Le fil reste à 3/16 po, mesuré à la coupe A-A.
