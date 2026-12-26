@@ -88,12 +88,13 @@ export function bordsCylindre(camera, obj, x, r, l, h) {
  *  px), dt (s), vite (image arrêtée : tout de suite, sans attendre), sujet (étape montrée : quand elle change, rien n'est gardé),
  *  reste (s avant la fin de l'étape), phrase (la phrase de l'étape : ses pièces d'abord), voir (it, ancre) → vrai si la caméra
  *  voit bien sa pièce à ce point (coupe-visee.js) ; un nom dont aucune ancre n'est vue ne se montre pas ; file : la caméra file
- *  (vue « Pièces », où l'ancre glisse avec elle) : pas de nom neuf, cadence (s entre deux noms neufs) }. */
+ *  (vue « Pièces », où l'ancre glisse avec elle) : pas de nom neuf, cadence (s entre deux noms neufs), suivis (hors séquence : pendant
+ *  un vol de caméra, un nom montré reste tant que sa pièce à lui ne file pas) }. */
 // en marche (s, à l'œil), pour que rien ne clignote : un nom demandé un instant seulement ne se montre pas (ATTENDRE) ; montré,
 // il reste le temps d'être lu (lire), son mot aussi (TENIR ; le mot du coup : TENIR_COUP) ; parti, il ne revient pas tout de suite
 // (REVENIR ; une pièce de la phrase, plus tôt) ; aucun nouveau nom à la fin d'une étape s'il n'a pas le temps d'être lu ; deux noms
 // neufs, jamais dans la même seconde (NEUF ; les pièces de la phrase d'abord) ; et un nom attend que la caméra se pose (FILE :
-// vitesse de sa pièce à l'écran, en largeurs de vue par seconde ; une pièce de la phrase : trois fois plus) ; aucun nom neuf juste avant
+// vitesse de sa pièce à l'écran, en largeurs de vue par seconde ; une pièce de la phrase : trois fois plus ; vif, « Descendre » : cinq fois) ; aucun nom neuf juste avant
 // un éclat (AVANT_COUP) : l'œil reste sur le contact
 const ATTENDRE = 0.3, TENIR = 0.7, TENIR_COUP = 1.2, AVANT_COUP = 0.9, REVENIR = 1.6, FILE = 0.12, NEUF = 1;
 /** Temps (s) pour trouver et lire un nom et son mot : 15 signes par seconde, comme les phrases (scripts/check-rythme.mjs), plus le
@@ -103,9 +104,10 @@ const lire = (n) => tempsNom(n.txt, n.etat || '');
 // et pour que rien ne saute : pendant un vol de caméra (la moitié des noms à plus de VOL largeurs de vue par seconde), aucun nom, sauf
 // le mot du coup ; un nom qui vient de changer de place la garde au moins PLACE s (quitte à toucher un voisin de SERRES px) ; une place
 // à plus de LOIN (largeur de vue) : il s'y rallume au lieu d'y filer ; changer de côté coûte COTE. TRAVERSE : part du carottier qu'un
-// trait peut traverser (à l'œil). RAYONS : ancres vérifiées par image, en marche ; REVOIR : s avant de revérifier la même
+// trait peut traverser (à l'œil). RAYONS : ancres vérifiées par seconde, en marche (une par image au moins, quatre
+// au plus, 0,2 ms chacune : sur un appareil lent, les noms ne tardent pas) ; REVOIR : s avant de revérifier la même
 const CROISE = 4; // coût d'un trait qui croise une flèche (sans lui, la pièce qu'on tire n'avait pas de nom : ses flèches sont dessus)
-const VOL = 0.4, PLACE = 0.8, SERRES = 12, LOIN = 0.14, COTE = 12, TRAVERSE = 0.72, RAYONS = 1, REVOIR = 0.6;
+const VOL = 0.4, PLACE = 0.8, SERRES = 12, LOIN = 0.14, COTE = 12, TRAVERSE = 0.72, RAYONS = 60, REVOIR = 0.6;
 // deux noms qui se touchent s'écartent (ecarter) : de ECARTE px au plus, et pas deux fois en GLISSER s
 const ECARTE = 40, GLISSER = 0.3;
 // au bord de la vue (part de sa largeur), pas de nom neuf : sa pièce y passe
@@ -158,7 +160,7 @@ export function creerNoms(calque) {
   let L = 0, H = 0, etroit = false, bords = null, ecart = 9, horloge = 0, repos = 0, revu = 0, vol = -9, nVol = 0;
   const vites = [], rangs = new Map(); // rangs : place de chaque nom dans la phrase
   let version = 0; // change quand les noms montrés, leur couleur ou la phrase changent
-  let phraseVue = null, rayons = 0, tCoup = -9, tNeuf = -9; // (tNeuf : dernier nom neuf)
+  let phraseVue = null, rayons = 0, maxRayons = 1, tCoup = -9, tNeuf = -9; // (tNeuf : dernier nom neuf)
   const deLaPhrase = (n) => (rangs.get(n.txt) ?? -1) >= 0;
 
   if (typeof document !== 'undefined') document.fonts?.ready.then(() => { for (const n of noms.values()) n.w = 0; }); // police arrivée après coup : tailles à relire
@@ -320,15 +322,15 @@ export function creerNoms(calque) {
   }
   const coutGarde = (q) => (q.place.cote > 0 ? q.a.y - q.b.y1 : q.b.y0 - q.a.y) * 0.045 + couvre(q.b, q.n) * (9 + (9 * (q.place.cote > 0 ? q.b.y0 : H - q.b.y1)) / H);
 
-  /** Ancres de l'item où la caméra voit bien sa pièce (it.pts : [{ x, y, m, k }] ; k : numéro de l'ancre). Un rayon par image en
-   *  marche, gardé REVOIR s ; pas encore vérifiée : pas montrée ; une seule bonne ancre suffit tant qu'elle a de la place. */
+  /** Ancres de l'item où la caméra voit bien sa pièce (it.pts : [{ x, y, m, k }] ; k : numéro de l'ancre). Peu de rayons par image en
+   *  marche (RAYONS), gardés REVOIR s ; pas encore vérifiée : pas montrée ; une seule bonne ancre suffit tant qu'elle a de la place. */
   function ancresVues(n, it, voir) {
     const ok = [], pref = it.cote || 1;
     let doute = false;
     const bon = (k, p) => { // vue ? (null : pas encore vérifiée)
       let v = n.vues[k];
       const vieux = !v || horloge - v.t > REVOIR * (v.ok ? 1 : v.non < 2 ? 0.25 : v.non < 4 ? 0.6 : 2.5) * (n.vu && !vite && n.k !== k ? 4 : 1); // (nom montré : surtout l'ancre dont il se sert)
-      if (vieux && (vite ? rayons < 40 : rayons < RAYONS) && (v || !ok.length || n.vu || horloge - n.refus < 1)) { // (les autres points de la pièce : pour un nom montré, ou resté sans place)
+      if (vieux && rayons < maxRayons && (v || !ok.length || n.vu || horloge - n.refus < 1)) { // (les autres points de la pièce : pour un nom montré, ou resté sans place)
         rayons++;
         const vu = voir(it, p);
         v = n.vues[k] = { ok: vu, t: horloge, non: vu ? 0 : (v?.non || 0) + 1 };
@@ -394,8 +396,9 @@ export function creerNoms(calque) {
     return null;
   }
 
-  function poser(items, { l, h, zones = [], max = 6, bords: b = null, ecart: e = 9, dt = 0.016, vite: v = false, sujet, reste: finDans = 1e9, phrase = '', voir = null, file = false, cadence = NEUF, vise = null, coupDans = 1e9 } = {}) {
+  function poser(items, { l, h, zones = [], max = 6, bords: b = null, ecart: e = 9, dt = 0.016, vite: v = false, sujet, reste: finDans = 1e9, phrase = '', voir = null, file = false, cadence = NEUF, vise = null, coupDans = 1e9, suivis = false } = {}) {
     horloge += dt; ecart = e; vite = v; image++; rayons = 0;
+    maxRayons = vite ? 40 : Math.min(4, Math.max(1, Math.round(dt * RAYONS)));
     const garde = !vite && sujet === sujetVu;
     if (sujet !== sujetVu) { sujetVu = sujet; tNeuf = -9; for (const n of noms.values()) n.parti = -9; }
     if (phrase !== phraseVue) { phraseVue = phrase; rangs.clear(); version++; }
@@ -424,13 +427,14 @@ export function creerNoms(calque) {
       const dite = it.prio < 0; // (pièce de la phrase, ou mot du coup)
       const n = ecrire(it);
       const p0 = it.pts[0];
-      const pasEcran = Math.hypot(p0.x - n.px, p0.y - n.py);
+      const pasEcran = Math.hypot(p0.x - n.px, p0.y - n.py), vitAvant = n.vit;
       if (n.image === image - 1 && dt > 0) vites.push(n.vit = pasEcran / dt);
-      if (n.image !== image - 1 || file || pasEcran > (dite ? 3 : 1) * FILE * L * dt) n.depuis = horloge; // (demandé sans arrêt, et sans bouger à l'écran, depuis)
+      const part = suivis && n.vit > FILE * L && n.vit - vitAvant > 0.5 * L * dt; // (la caméra accélère, elle s'en va : ce nom ne se montrerait qu'un instant)
+      if (n.image !== image - 1 || file || part || pasEcran > (it.vif ? 5 : dite ? 3 : 1) * FILE * L * dt) n.depuis = horloge; // (demandé sans arrêt, et sans bouger à l'écran, depuis)
       n.image = image; n.px = p0.x; n.py = p0.y;
-      if (enVol && it.genre !== 'choc') continue;
+      if (enVol && it.genre !== 'choc' && !(suivis && n.vu && n.vit < VOL * L)) continue;
       if (!n.vu && !vite && it.genre !== 'choc') {
-        if (neuf > 0 || horloge - tNeuf < cadence || finDans < lire(n) || horloge - tCoup < TENIR_COUP || coupDans < AVANT_COUP || horloge - n.depuis < ATTENDRE || horloge - n.parti < (dite ? 0.5 : REVENIR) || horloge - n.refus < 0.5 || p0.x < BORD * L || p0.x > (1 - BORD) * L) {
+        if (neuf > 0 || nVol || horloge - tNeuf < cadence || finDans < lire(n) || horloge - tCoup < TENIR_COUP || coupDans < AVANT_COUP || horloge - n.depuis < ATTENDRE || horloge - n.parti < (dite ? 0.5 : REVENIR) || horloge - n.refus < 0.5 || p0.x < BORD * L || p0.x > (1 - BORD) * L) {
           if (dite) attend.push(n);
           if (voir && it.piece && horloge - n.refus < 0.5) ancresVues(n, it, voir); // (restée sans place : ses autres points se vérifient en attendant)
           continue;
@@ -479,14 +483,14 @@ export function creerNoms(calque) {
     }
     const tout = (!poses.length && !reste.some((n) => n.vu && n.place && !n.saut)) || reste.filter((n) => n.vu && n.saut).length > poses.length; // (des noms montrés, tous un peu gênés : chacun se serre ou glisse, on ne repose pas tout)
     if (!tout) for (const n of reste) {
-      const fort = n.it.genre === 'choc' || (n.it.prio || 0) <= 0 || n === liste[0];
-      if (poses.length >= max) { if (!fort) break; const moins = poses.reduce((q, p) => ((p.n.it.prio || 0) > (q.n.it.prio || 0) ? p : q)); if ((moins.n.it.prio || 0) <= (n.it.prio || 0) || (n.it.genre !== 'choc' && horloge - moins.n.de < lire(moins.n))) continue; poses = poses.filter((p) => p !== moins); }
       if (!n.vu && !vite && n.it.genre !== 'choc' && horloge - n.refus < 0.5) continue;
+      const avant = poses, fort = n.it.genre === 'choc' || (n.it.prio || 0) <= 0 || n === liste[0];
+      if (poses.length >= max) { if (!fort) break; const moins = poses.reduce((q, p) => ((p.n.it.prio || 0) > (q.n.it.prio || 0) ? p : q)); if ((moins.n.it.prio || 0) <= (n.it.prio || 0) || (n.it.genre !== 'choc' && horloge - moins.n.de < lire(moins.n))) continue; poses = poses.filter((p) => p !== moins); }
       const r = meilleure(n, poses, zones), ici = n.vu && n.place && !n.saut && (!r || r.place.cote !== n.place.cote) ? serre(n, poses, zones, r ? -SERRES / 2 : -SERRES) : null;
       if (ici || r) { poses.push(ici || r); continue; }
       const autres = fort && (!n.vu || n.it.genre === 'choc' || horloge - n.de < lire(n) || deLaPhrase(n)) ? ceder(n, poses, zones, max) : null; // (déjà lu : il s'en va plutôt que de déranger les autres)
       if (autres) { poses = autres; continue; }
-      n.refus = horloge;
+      n.refus = horloge; poses = avant; // (sans place : celui qui lui laissait la sienne la garde ; les deux s'éteignaient)
     }
     // image arrêtée depuis un moment : une disposition nettement meilleure est adoptée, une fois (en marche, un nom ne bouge pas pour si peu)
     const calme = vite && !tout && horloge - repos > 0.5 && horloge - revu > 1.5 && revu < repos + 0.6;

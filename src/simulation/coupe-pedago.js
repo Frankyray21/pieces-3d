@@ -821,8 +821,10 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     const k = o.k, x = o.xVue, vue = o.vue;
     if (k == null && (o.fore || (o.enSeq && o.chap === 'reprise')) && o.rpm > 30) {
       // forage : tiges, tube extérieur et couronne tournent ; la carotte, elle, non (étape 20 : la bit tourne avant de toucher le roc)
-      const pres = o.bit > 0.5, xa = pres ? o.xCar - 0.98 : Math.min(x - 0.5 * dl, o.xCar - 0.12 * ALLONGE);
-      tourne(xa, R.trou * (pres ? 1.12 : 1.04), phase, { gros: 1.25, a: vue === 'ecart' ? 0 : 1, ouvert: o.carotte && (pres ? o.ouverte : xa > o.xBasCar - o.lgCar) });
+      // (« Descendre », devant la tête du tube intérieur : l'anneau cachait ses pièces ; il attend sur les tiges, puis reparaît sur le tube)
+      const pres = o.bit > 0.5, xr = x - 0.5 * dl, xv = o.xLance - 0.7, tete = vue == null && xr > xv ? entre(xr, o.xTube + 0.3, o.xTube + 1.2) : 1;
+      const xa = pres ? o.xCar - 0.98 : Math.min(tete ? xr : xv, o.xCar - 0.12 * ALLONGE);
+      tourne(xa, R.trou * (pres ? 1.12 : 1.04), phase, { gros: 1.25, a: vue === 'ecart' ? 0 : tete || 1, ouvert: o.carotte && (pres ? o.ouverte : xa > o.xBasCar - o.lgCar) });
       // on pousse sur la couronne (l'effort passe par le tube extérieur) : au début du forage, puis quand la passe reprend
       const p = !o.enSeq || vue !== 'fond' ? 0 : o.chap === 'forage' ? entre(o.passe, PASSE_POUSSE[0], PASSE_POUSSE[1]) * (1 - entre(o.passe, PASSE_POUSSE[2], PASSE_POUSSE[3])) : o.chap === 'reprise' ? entre(o.moment, COUPS.avance - 0.03, COUPS.avance + 0.03) * (1 - entre(o.moment, 0.9, 0.95)) : 0;
       // (dans l'épaisseur du tube, qui la porte : ni dans l'eau propre au-dedans, ni dans l'eau de retour au-dehors)
@@ -902,7 +904,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   /**
    * o : { dt, dtReel, vueT, r (résultat de TT.maj), chap (id du chapitre ou de l'étape en cours, null : hors du cycle), enSeq, k, passe,
    * fore, rpm, debit, reglage, tours, ecrou (contre-écrou desserré : 0 à 1), nomme (vue « Pièces » : pièce nommée), eclatee, vue ('fond', 'ecart', 'pres', 'ov',
-   * 'ti', 'tv', 'collet', null), moment (dans l'unité du chapitre : k, passe ou u), xCassure (où la carotte casse), bit, xVue, xCar, xTI, xTV, xOv, ovBouche, xLance, xEcart, xCollet, xBasCar, lgCar,
+   * 'ti', 'tv', 'collet', null), moment (dans l'unité du chapitre : k, passe ou u), xCassure (où la carotte casse), bit, xVue, xCar, xTI, xTV, xOv, ovBouche, xLance, xTube (haut du tube intérieur), xEcart, xCollet, xBasCar, lgCar,
    * carotte, ouverte (vue Bit « Ouverte »), bleue, boue, sort, rentre, large, ecran (Vector2 : taille du dessin), pr }.
    */
   function maj(o) {

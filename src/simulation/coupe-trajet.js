@@ -66,6 +66,31 @@ export function creerTrou({ ech, rod }) {
   return T;
 }
 
+// « Descendre » et « Remonter » : vitesse le long des tiges (unités par seconde) ; temps (s) pour partir du collet, pour freiner avant la
+// tête, sur la tête, pour repartir, le long du tube, et pour s'arrêter au fond. Valeurs à l'œil, non validées.
+const V_PARCOURS = 12, PARCOURS = { part: 2.8, freine: 1.4, tete: 3.6, repart: 1, tube: 2, arrive: 2.2 };
+/** Chemin de la caméra du collet (xHaut) au cadrage du fond (xBas) : les tiges, à vitesse constante ; la tête, de tete[0] à
+ *  tete[1], presque à l'arrêt, le temps de lire ses noms (avant, elle passait en une demi-seconde, sans nom) ; puis le tube
+ *  intérieur, jusqu'à la bit. La vitesse est faite de droites : aucun à-coup. Rend { T : durée (s), a(t) : { x : place visée, w : 0
+ *  (le long du trou) à 1 (cadrage du fond), temps : 0 (tiges), 1 (tête) ou 2 (tube, fond), lent : devant la tête, presque à l'arrêt
+ *  (ses noms viennent là, plus tôt ils filaient) } }. */
+export function parcours(xHaut, xBas, tete) {
+  const Q = PARCOURS, x1 = Math.min(Math.max(tete[0], xHaut), xBas), x2 = Math.min(Math.max(tete[1], x1), xBas);
+  const lent = Q.tete + Math.max(0, x2 - x1 - 0.6) / 0.75, v2 = (x2 - x1) / lent; // (téléphone debout : la tête ne tient pas dans la vue, on la longe)
+  const croise = Math.max(0, (x1 - xHaut) / V_PARCOURS - (Q.part + Q.freine) / 2);
+  const v1 = Math.max(0, x1 - xHaut - (v2 * Q.freine) / 2) / ((Q.part + Q.freine) / 2 + croise), v3 = Math.max(0, xBas - x2 - (v2 * Q.repart) / 2) / ((Q.repart + Q.arrive) / 2 + Q.tube);
+  const pas = [[Q.part, 0, v1], [croise, v1, v1], [Q.freine, v1, v2], [lent, v2, v2], [Q.repart, v2, v3], [Q.tube, v3, v3], [Q.arrive, v3, 0]]; // [durée, vitesse au début, à la fin]
+  const tLent = Q.part + croise + Q.freine, tQuitte = tLent + lent, T = tQuitte + Q.repart + Q.tube + Q.arrive;
+  return {
+    T,
+    a(t) {
+      let x = xHaut, r = Math.max(0, Math.min(T, t));
+      for (const [d, a, b] of pas) { const s = Math.min(d, r); if (d > 0) x += a * s + ((b - a) * s * s) / (2 * d); r -= s; }
+      return { x, w: lisse((t - tQuitte) / (T - tQuitte)), temps: t < tLent - 0.6 * Q.freine ? 0 : t < tQuitte + 0.4 * Q.repart ? 1 : 2, lent: t > tLent - 0.35 && t < tQuitte + 0.4 * Q.repart };
+    },
+  };
+}
+
 /** Valeur le long de clés [[u, a, b], …] : [a, b] entre les deux clés qui entourent u ; vitesse constante entre deux
  *  clés, départ et arrivée adoucis (un quart du temps pour accélérer, autant pour ralentir). */
 function clesDouces(cles, u) {
