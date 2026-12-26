@@ -386,6 +386,7 @@ async function route() {
   const vue = charge.assemblies.has(token) || charge.documents.has(token);
   if (!vue && !known && token !== 'controle' && !host.routes.has(token)) { unknownAddress(raw); return; }
   if (S.eq !== charge) {
+    if (S.eq) MODELS[S.eq.id]?.liberer?.(); // géométrie gardée d'une vue à l'autre (modèle CAO, 130 Mo)
     S.eq = charge;
     // Pages non publiées (version allégée) : pas d'adresse d'image.
     const url = S.eq.pageUrl;

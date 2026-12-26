@@ -17,6 +17,7 @@ import { crease } from '../cubex-mri-5200/track.js';
 /** Sous-assemblages de premier niveau de AssemblageGeneral, dans l'ordre des pages P02 à P09. */
 export const GROUPES = ['toit', 'plaque', 'support', 'mat', 'chenille', 'reservoir', 'panier', 'panierC'];
 const cache = new Map();
+let tour = 0; // machine quittée pendant un chargement : ce qui arrive ensuite n'est pas gardé
 
 function decode(buf) {
   const dv = new DataView(buf);
@@ -47,6 +48,7 @@ function decode(buf) {
 /** Charge les groupes (navigateur : fetch ; Node : lecture du disque). */
 export async function prechargerCao() {
   if (cache.size === GROUPES.length) return;
+  const ici = tour;
   await Promise.all(GROUPES.map(async (n) => {
     if (cache.has(n)) return;
     let buf;
@@ -57,8 +59,14 @@ export async function prechargerCao() {
     } else {
       buf = await (await fetch(`equipment/cubex-5200-cao/cao/${n}.bin`)).arrayBuffer();
     }
-    cache.set(n, decode(buf));
+    if (ici === tour) cache.set(n, decode(buf));
   }));
+}
+
+/** Rend la géométrie gardée (130 Mo) quand on quitte la machine ; elle est relue à la prochaine ouverture. */
+export function libererCao() {
+  tour++;
+  cache.clear();
 }
 
 /** Variante à faces retournées d'une géométrie (instances en miroir). */
