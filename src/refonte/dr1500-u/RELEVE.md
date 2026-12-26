@@ -83,9 +83,26 @@ plus serrée : 8,5 rayons (rotation A, sous son raccord). Tracé supposé, comme
 - Treuil X-Spec en noir satiné : gris foncé sur le dessin de son fabricant (p. 14), noir sur la seule DR1500-U photographiée (unité
   2912) ; sa pièce 20 reste rouge, comme là-bas (**supposé** pour la machine neuve).
 - Bandes d'usure du mât (repère 2, « PL USURE MÂT », p. 4) en acier poli en long ; axes, tourillons et paliers en acier usiné.
-- Seule étiquette du manuel sur la machine : la plaque près du treuil (couverture). Aucun autocollant ajouté.
+- Seule étiquette du manuel sur la machine : la plaque près du treuil (couverture). Aucun autocollant ajouté sur les feuilles.
 - Salissure : calcul au fragment, plus dense vers le sol, dans l'angle patin et flanc et sur les dessus, essuyée aux arêtes ; sans tache.
   Elle ne joue que sur la machine neuve (vue P001), pas sur les feuilles ni sur l'unité 2912.
+
+## Ronde 4 (26 décembre 2026), vue d'ensemble (P001) seulement
+
+Option `fin` des feuilles P002, P004, P007, P008 et P009, passée par P001, et matières de `salete.js` posées par `enrichir`. Les feuilles
+du manuel et l'unité 2912 n'en reçoivent rien.
+
+- Groupe : jeu de 8 mm entre panneaux et capots, joint noir au fond ; portes 5 et 12 en caisson, avec les deux charnières et le seul
+  loquet que la p. 8 dessine. Largeur du jeu, retours de tôle et forme du loquet **supposés**.
+- Coffret électrique : gris moyen, deux portes à poignée verticale (référence du site) ; poignées et charnières **supposées**.
+- Grilles : la p. 8 perce directement les panneaux 3 et 4 ; la photo d'un groupe de la même famille montre un treillis sombre dans une
+  fenêtre. Ici, tôle perforée grise derrière une fenêtre à bord roulé (cotes **supposées**), trous calculés au fragment.
+- Affiche blanche à droite de la grille : place et format d'après la même photo, texte illisible donc suggéré par des traits.
+- Waterpack : ourlets, joues du couvercle, charnière et cordons par bouts **supposés**. Marque du volet : la p. 9 montre un petit sigle
+  illisible ; il est lu « DR », comme le sigle du fabricant en tête des pages (**supposé**).
+- Mât et patins : cordons de 12 à 14 mm par-dessus ceux de 6 à 10 mm. Bande d'usure en acier gras, piste polie au milieu, vis grises.
+- Nappe au sol : dix sangles beiges (**supposées**) ; aucun tracé ni raccord n'a bougé.
+- Aucune étiquette de danger : ni le manuel ni les photos n'en montrent.
 
 ## Exceptions de l'audit des raccords
 

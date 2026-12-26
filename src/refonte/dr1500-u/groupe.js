@@ -1,7 +1,7 @@
 // Groupe hydraulique (p. 7) et ses panneaux (p. 8). Repère local : origine au sol, au centre ; +X = bout de la prise et du
 // moteur (« côté plug »), −X = bout des passe-cloisons (« côté bulkhead »), +Z = refroidisseurs, −Z = boîte électrique.
 // Encombrement calé sur les deux dessins : 2,10 × 1,14 × 1,17 m (le châssis d'un moteur 444TC de 125 HP).
-import { S, THREE, MAT, arrondi, rect, cercle, oblong, tole, pave, tubeCarre, pliage, fusion, visCreuse, copie, cylE, coude, instances, pose, loft, boulon, jonc, traversee } from './_outils.js';
+import { S, THREE, MAT, retrait, arrondi, rect, cercle, oblong, tole, pave, tubeCarre, pliage, fusion, visCreuse, copie, cylE, coude, instances, pose, loft, boulon, jonc, traversee } from './_outils.js';
 import { R12, R34, R1, embout, prise } from './boyaux.js';
 
 const { at, group } = S;
@@ -109,7 +109,7 @@ function pompePistons(L, r, variante) {
 }
 
 /** branche : vrai dans la place de travail (P001), où un boyau se visse sur chaque traversée ; bouchons : passages libres bouchés. */
-export function P007(api, { branche = false, bouchons = false } = {}) {
+export function P007(api, { branche = false, bouchons = false, fin = false } = {}) {
   api.part(1, chassis(), [0, 0, 0], { labelAt: [0.4, HT, 0.55] });
   // Réservoir à huile : cuve, couvercle rond boulonné, reniflard, deux retours à robinet, jauges à niveau.
   const rx0 = -0.94, rx1 = -0.21, rz0 = -0.51, rz1 = 0.15, ry0 = 0.645, ry1 = 1.03, cx = (rx0 + rx1) / 2 - 0.03, cz = -0.23, g = [];
@@ -130,10 +130,17 @@ export function P007(api, { branche = false, bouchons = false } = {}) {
   g.push(pave(rx0, rx1, ry0 - 0.004, ry0 + 0.004, rz0 - 0.022, rz0, R));
   api.part(2, fusion(...g), [-0.5, 0.6, 0], { labelAt: [cx, ry1, cz] });
   // Boîte électrique à deux portes, prise de courant du côté +X.
-  const E = 'lightGrey', ex0 = -0.085, ex1 = 0.95, ey0 = 0.585, ey1 = 1.075, ez0 = -0.53, ez1 = -0.29, e = [];
+  const E = fin ? MAT.coffret : 'lightGrey', ex0 = -0.085, ex1 = 0.95, ey0 = 0.585, ey1 = 1.075, ez0 = -0.53, ez1 = -0.29, e = [];
   e.push(S.box(ex1 - ex0, ey1 - ey0, ez1 - ez0, E, { r: 0.005, pos: [(ex0 + ex1) / 2, (ey0 + ey1) / 2, (ez0 + ez1) / 2] }));
   const xm = (ex0 + ex1) / 2;
   for (const [a, b] of [[ex0 + 0.008, xm - 0.004], [xm + 0.004, ex1 - 0.008]]) {
+    if (fin) {   // porte en caisson : jeu noir de 7 mm tout autour, tôle repliée, poignée tubulaire, charnières à trois nœuds
+      const a1 = a + 0.003, b1 = b - 0.003, y0 = ey0 + 0.012, y1 = ey1 - 0.012, c = rect(a1, y0, b1, y1, 0.005), g = a < xm - 0.1, xp = g ? b1 - 0.035 : a1 + 0.035, xg = g ? a1 + 0.004 : b1 - 0.004, ym = (ey0 + ey1) / 2;
+      e.push(pave(a - 0.003, b + 0.003, ey0 + 0.004, ey1 - 0.004, ez0 - 0.0015, ez0, MAT.noirMat), tole(c, 0.0025, E, { c: ez0 - 0.0195 }), tole(c, 0.019, E, { c: ez0 - 0.0105, holes: [retrait(c, 0.003)] }));
+      e.push(S.box(0.034, 0.17, 0.004, 'black', { r: 0.0015, pos: [xp, ym, ez0 - 0.0225] }), S.tube([[xp, ym - 0.06, ez0 - 0.02], [xp, ym - 0.06, ez0 - 0.045], [xp, ym - 0.05, ez0 - 0.055], [xp, ym + 0.05, ez0 - 0.055], [xp, ym + 0.06, ez0 - 0.045], [xp, ym + 0.06, ez0 - 0.02]], 0.0075, 'black', { seg: 28 }), at(S.cyl(0.009, 0.006, 'zinc', { axis: 'z', seg: 18 }), [xp, ym - 0.074, ez0 - 0.026]));
+      for (const y of [ey0 + 0.08, ey1 - 0.08]) { for (const d of [-0.027, 0, 0.027]) e.push(S.cyl(0.0085, 0.0255, 'zinc', { seg: 16, pos: [xg, y + d, ez0 - 0.025] })); e.push(S.box(0.04, 0.078, 0.003, 'zinc', { r: 0.001, pos: [xg + (g ? 0.024 : -0.024), y, ez0 - 0.0222] })); }
+      continue;
+    }
     e.push(pave(a - 0.003, b + 0.003, ey0 + 0.004, ey1 - 0.004, ez0 - 0.004, ez0, 'rubber'), S.box(b - a, ey1 - ey0 - 0.018, 0.012, E, { r: 0.004, pos: [(a + b) / 2, (ey0 + ey1) / 2, ez0 - 0.009] }));
     const xc = a < xm - 0.1 ? b - 0.02 : a + 0.02, xg = a < xm - 0.1 ? a + 0.002 : b - 0.002;
     e.push(S.box(0.02, 0.055, 0.01, 'black', { r: 0.003, pos: [xc, (ey0 + ey1) / 2, ez0 - 0.02] }), at(S.cyl(0.008, 0.01, 'zinc', { axis: 'z', seg: 16 }), [xc, (ey0 + ey1) / 2 + 0.012, ez0 - 0.026]));
@@ -175,17 +182,23 @@ export function P007(api, { branche = false, bouchons = false } = {}) {
   api.part(11, fusion(tx([[0.09, 0.05], [0.12, 0.05], [0.16, 0.12], [0.16, 0.17], [0.225, 0.18], [0.225, 0.205], [0.14, 0.205], [0.1, 0.09], [0.09, 0.09]], 'castIron', my, mz), ...[0, 1, 2, 3].map((i) => vx(boulon(0.0127, 0.03), -1, [0.18, my + Math.sin(i * 1.571 + 0.785) * 0.195, mz + Math.cos(i * 1.571 + 0.785) * 0.195]))), [1.0, 0, 0]);
   api.part(12, at(pompePistons(0.34, 0.1, true), [0.05, my, mz]), [0.7, 0, 0]);
   api.part(13, at(pompePistons(0.29, 0.092, false), [-0.29, my, mz]), [0.4, 0, 0]);
-  api.part('p8', api.sub('P008'), [0, 1.4, 0]);
+  api.part('p8', api.sub('P008', { fin }), [0, 1.4, 0]);
   return { view: { dir: [0.9, 0.65, -1] } };
 }
 
 // ================================================================== p. 8 : panneaux
 /** Éclair découpé des plaques de bout ; origine au centre. */
 const eclair = (z, y, k) => [[-0.03, 0.105], [0.05, 0.095], [0.022, 0.035], [0.055, 0.03], [0.012, -0.03], [0.045, -0.035], [-0.012, -0.12], [0.002, -0.05], [-0.032, -0.045], [-0.005, 0.01], [-0.045, 0.015]].map(([a, b]) => [z + a * k, y + b]);
-export function P008(api) {
+/**
+ * fin (vue d'ensemble) : jeu de 8 mm entre les panneaux, joint noir au fond, portes en caisson à charnières et loquet en creux, grilles
+ * rapportées derrière une fenêtre à bord roulé. Sans lui, la feuille p. 8 telle que dessinée.
+ */
+export function P008(api, { fin = false } = {}) {
+  const J = 0.004, ret = (c) => (fin ? retrait(c, J) : c);
   const t = 0.0045, zf = W + T / 2 + 0.0055, hy = 1.055, xf = X1 + T / 2 + 0.004, g = 'red';
   const tete = (x, y, z, ax) => { const o = fusion(at(S.cyl(0.0085, 0.0045, 'zinc', { seg: 6 }), [0, 0.0023, 0]), at(S.cyl(0.0105, 0.0012, 'zinc', { seg: 16 }), [0, 0.0006, 0])); return ax === 'x' ? vx(o, x > 0 ? 1 : -1, [x, y, z]) : ax === 'y' ? at(o, [x, y, z]) : vz(o, z > 0 ? 1 : -1, [x, y, z]); };
-  const bout = (x, contour, holes, vis) => group(fusion(tole(contour, t, g, { plan: 'zy', c: x, holes }), ...vis.map(([z, y]) => tete(x + Math.sign(x) * t / 2, y, z, 'x'))));
+  const joint = (c, plan, x) => (fin ? [tole(c, 0.0012, MAT.noirMat, { plan, c: x, holes: [retrait(c, 0.0055)] })] : []);
+  const bout = (x, contour, holes, vis) => group(fusion(...joint(contour, 'zy', x - Math.sign(x) * (t / 2 + 0.0008)), tole(ret(contour), t, g, { plan: 'zy', c: x, holes }), ...vis.map(([z, y]) => tete(x + Math.sign(x) * t / 2, y, z, 'x'))));
   const B = W + 0.02, rr = 0.075;
   // Bout de la prise : cache du bas à lèvre, plaque du haut à éclair, fenêtre de la prise et décrochement.
   api.part(1, fusion(bout(xf, rect(-B, 0.13, B, 0.47, 0.012), [], [[-B + 0.03, 0.16], [B - 0.03, 0.16], [-B + 0.03, 0.44], [B - 0.03, 0.44]]), pave(xf - 0.002, xf + 0.012, 0.462, 0.474, -0.1, B - 0.04, g)), [0.6, -0.1, 0]);
@@ -195,14 +208,35 @@ export function P008(api) {
   const P9 = arrondi([[-B, 0.625], [B, 0.625], [B, HT + 0.03, rr], [-B, HT + 0.03, rr]], 0, 8);
   api.part(9, bout(-xf, P9, [arrondi([[0.225, 0.68], [0.505, 0.68], [0.505, 1.04], [0.33, 1.04], [0.33, 0.99], [0.225, 0.99]], 0.008), eclair(-0.2, 0.86, 1)], [[-B + 0.03, 0.66], [-B + 0.03, 1.05], [0, HT], [B - 0.03, 1.05], [B - 0.03, 0.65]]), [-0.6, 0.1, 0]);
   api.part(10, bout(-xf, rect(-B, 0.13, B, 0.618, 0.012), [rect(0.335, 0.215, 0.505, 0.535, 0.008)], [[-B + 0.03, 0.16], [B - 0.03, 0.16], [-B + 0.03, 0.59], [B - 0.03, 0.59]]), [-0.6, -0.1, 0]);
+  // Couvre-joints noirs derrière les joints des deux bouts, là où aucun tube du cadre ne les ferme.
+  if (fin) api.add(fusion(pave(xf - 0.0062, xf - 0.0034, 0.452, 0.492, -0.262, B - 0.02, MAT.noirMat), pave(-xf + 0.0034, -xf + 0.0062, 0.604, 0.638, -B + 0.02, B - 0.02, MAT.noirMat)));
   // Flanc des refroidisseurs (+Z).
-  const cote = (s, contour, holes, vis) => fusion(tole(contour, t, g, { c: s * zf, holes }), ...vis.map(([x, y]) => tete(x, y, s * (zf + t / 2), 'z')));
+  const cote = (s, contour, holes, vis) => fusion(...joint(contour, 'xy', s * (zf - t / 2 - 0.0008)), tole(ret(contour), t, g, { c: s * zf, holes }), ...vis.map(([x, y]) => tete(x, y, s * (zf + t / 2), 'z')));
   const plZ = (z) => new THREE.Matrix4().makeTranslation(0, 0, z);
-  api.part(3, group(cote(1, rect(0.425, 0.13, X1 + 0.022, hy, 0.008), [], [[0.45, 0.17], [0.45, 0.6], [0.45, 1.02], [0.97, 0.17], [0.97, 0.6], [0.97, 1.02]]), perfore(0.71, 0.93, 0.22, 0.44, 0.017, 0.0058, plZ(zf))), [0, 0, 0.7]);
+  // Grille : fenêtre à bord roulé dans la tôle, tôle perforée grise vissée derrière (trous au fragment, sans scintillement).
+  const grille = (x0, x1, y0, y1) => { const f = rect(x0, y0, x1, y1, 0.012), o = [];
+    o.push(tole(retrait(f, -0.011), 0.0045, g, { c: zf + t / 2 + 0.0018, holes: [f] }), pave(x0 - 0.004, x1 + 0.004, y0 - 0.004, y1 + 0.004, zf - 0.0018, zf - 0.0004, MAT.grille));
+    const nx = Math.max(1, Math.round((x1 - x0) / 0.22)), ny = Math.max(1, Math.round((y1 - y0) / 0.2));
+    for (let i = 0; i <= nx; i++) for (const y of [y0 - 0.0055, y1 + 0.0055]) o.push(at(S.cyl(0.0042, 0.002, 'zinc', { axis: 'z', seg: 12 }), [x0 + ((x1 - x0) * i) / nx, y, zf + t / 2 + 0.0046]));
+    for (let i = 1; i < ny; i++) for (const x of [x0 - 0.0055, x1 + 0.0055]) o.push(at(S.cyl(0.0042, 0.002, 'zinc', { axis: 'z', seg: 12 }), [x, y0 + ((y1 - y0) * i) / ny, zf + t / 2 + 0.0046]));
+    return { f, o: fusion(...o) }; };
+  const G3 = fin && grille(0.7, 0.94, 0.21, 0.45), G4 = fin && grille(-0.085, 0.363, 0.19, 0.99);
+  // Affiche plastifiée (schéma et consignes) à droite de la grille, comme sur le groupe photographié ; texte illisible, donc suggéré.
+  const affiche = () => at(group(S.nameplate(0.36, 0.25, { material: 'white' }), ...[[-0.17, 0.115], [0.17, 0.115], [-0.17, -0.115], [0.17, -0.115]].map(([x, y]) => at(S.cyl(0.004, 0.003, 'zinc', { axis: 'z', seg: 12 }), [x, y, 0.002]))), [0.715, 0.83, zf + t / 2]);
+  api.part(3, group(...(fin ? [fusion(G3.o, affiche())] : []), cote(1, rect(0.425, 0.13, X1 + 0.022, hy, 0.008), fin ? [G3.f] : [], [[0.45, 0.17], [0.45, 0.6], [0.45, 1.02], [0.97, 0.17], [0.97, 0.6], [0.97, 1.02]]), ...(fin ? [] : [perfore(0.71, 0.93, 0.22, 0.44, 0.017, 0.0058, plZ(zf))])), [0, 0, 0.7]);
   const P4 = arrondi([[-0.13, 0.13, 0.01], [0.42, 0.13, 0.01], [0.42, hy], [X0 - 0.022, hy], [X0 - 0.022, 0.81], [-0.27, 0.81, 0.12], [-0.13, 0.64, 0.06]], 0.003, 8);
-  api.part(4, group(cote(1, P4, [], [[0.395, 0.17], [0.395, 0.6], [0.395, 1.02], [-0.11, 0.17], [-0.4, 1.03], [-0.97, 1.03], [-0.97, 0.84], [-0.5, 0.84]]), perfore(-0.075, 0.355, 0.2, 0.985, 0.017, 0.0058, plZ(zf))), [0, 0, 0.8]);
+  api.part(4, group(...(fin ? [G4.o] : []), cote(1, P4, fin ? [G4.f] : [], [[0.395, 0.17], [0.395, 0.6], [0.395, 1.02], [-0.11, 0.17], [-0.4, 1.03], [-0.97, 1.03], [-0.97, 0.84], [-0.5, 0.84]]), ...(fin ? [] : [perfore(-0.075, 0.355, 0.2, 0.985, 0.017, 0.0058, plZ(zf))])), [0, 0, 0.8]);
   const porte = (s) => {
     const c = arrondi([[-0.135, 0.13, 0.01], [-0.135, 0.635, 0.06], [-0.275, 0.803, 0.12], [X0 - 0.022, 0.803, 0.006], [X0 - 0.022, 0.13, 0.01]], 0, 8), h = [];
+    if (fin) {
+      const b = ret(c), zp = zf + 0.004, z = (d) => s * (zp + t / 2 + d);
+      h.push(...joint(c, 'xy', s * (zf - t / 2 - 0.0008)), tole(b, t, g, { c: s * zp }), tole(b, 0.016, g, { c: s * (zp - 0.006), holes: [retrait(b, 0.004)] }));
+      // Charnières soudées : deux ailes vissées, trois nœuds. Loquet à palette dans sa cuvette.
+      for (const y of [0.24, 0.68]) { for (const d of [-0.036, 0, 0.036]) h.push(at(S.cyl(0.0105, 0.0345, 'zinc', { seg: 16 }), [X0 - 0.02, y + d, z(0.007)])); h.push(S.box(0.062, 0.106, 0.004, 'zinc', { r: 0.0015, pos: [X0 + 0.016, y, z(0.002)] })); for (const d of [-0.034, 0.034]) h.push(at(S.cyl(0.0062, 0.004, 'steel', { axis: 'z', seg: 6 }), [X0 + 0.03, y + d, z(0.005)])); }
+      const x = -0.19, y = 0.42, cu = rect(x - 0.036, y - 0.056, x + 0.036, y + 0.056, 0.009);
+      h.push(tole(cu, 0.007, 'black', { c: z(0.0035), holes: [retrait(cu, 0.009)] }), tole(retrait(cu, 0.008), 0.001, MAT.noirMat, { c: z(0.0008) }), S.box(0.046, 0.07, 0.005, 'steel', { r: 0.002, pos: [x, y - 0.006, z(0.0045)] }), at(S.cyl(0.0065, 0.005, 'zinc', { axis: 'z', seg: 16 }), [x, y + 0.036, z(0.0035)]));
+      return fusion(...h);
+    }
     for (const y of [0.24, 0.68]) h.push(at(S.cyl(0.0085, 0.07, 'zinc', { seg: 16 }), [X0 - 0.018, y, s * (zf + 0.008)]), S.box(0.045, 0.06, 0.004, 'zinc', { pos: [X0 + 0.012, y, s * (zf + 0.0035)] }));
     h.push(S.box(0.045, 0.075, 0.012, 'black', { r: 0.005, pos: [-0.175, 0.42, s * (zf + 0.0065)] }), S.box(0.016, 0.05, 0.012, 'zinc', { r: 0.003, pos: [-0.175, 0.42, s * (zf + 0.016)] }));
     return fusion(tole(c, t, g, { c: s * zf }), ...h);
@@ -213,12 +247,15 @@ export function P008(api) {
   api.part(11, cote(-1, P11, [rect(-0.41, 0.835, -0.275, 0.99, 0.006)], [[-0.118, 0.17], [-0.118, 0.5], [-0.2, 1.03], [-0.6, 1.03], [-0.97, 1.03], [-0.97, 0.84]]), [0, 0.05, -0.7]);
   // Capots : rives roulées sur les arceaux.
   const pl = (z0, z1) => { const l = []; if (z0 < -W) l.push([-zf, hy + 0.004], [-zf, HT + 0.0405], [z1, HT + 0.0405]); else l.push([z0, HT + 0.0405], [zf, HT + 0.0405], [zf, hy + 0.004]); return l; };
-  const capot = (ligne, a, b) => pliage(ligne, t, b - a, g, { r: 0.075, axis: 'x', c: (a + b) / 2 });
+  const capot = (ligne, a, b) => { const o = pliage(ligne, t, b - a, g, { r: 0.075, axis: 'x', c: (a + b) / 2 }); if (!fin) return o;
+    // Ourlet : la rive basse est repliée sur elle-même ; aux joints de capots, une feuillure noire.
+    return group(o, ...ligne.filter(([z, y]) => y < HT).map(([z]) => cylE([a, hy + 0.0065, z + Math.sign(z) * 0.001], [b, hy + 0.0065, z + Math.sign(z) * 0.001], 0.0048, g, 10)), ...(b < 0.5 ? [pave(a, b, HT + 0.0355, HT + 0.0375, 0.188, 0.214, MAT.noirMat)] : [])); };
+  const jc = fin ? 0.0045 : 0.002, jz = fin ? 0.002 : 0;
   const deux = [[-zf, hy + 0.004], [-zf, HT + 0.0405], [zf, HT + 0.0405], [zf, hy + 0.004]];
   const tv = (x, z) => tete(x, HT + 0.042, z, 'y');
-  api.part(6, fusion(capot(deux, XM + 0.002, xf + 0.003), ...[XM + 0.05, 0.4, X1 - 0.03].flatMap((x) => [tv(x, -0.44), tv(x, 0.44)])), [0.2, 0.7, 0]);
-  api.part(7, fusion(capot(pl(0.203, zf), -xf - 0.003, XM - 0.002), tv(XM - 0.05, 0.44), tv(X0 + 0.04, 0.44)), [-0.2, 0.75, 0.3]);
-  api.part(8, fusion(capot(pl(-zf, 0.199), -xf - 0.003, XM - 0.002), S.box(0.16, 0.004, 0.034, 'black', { r: 0.0015, pos: [-0.56, HT + 0.0405, -0.41] }), S.tube([[-0.63, HT + 0.043, -0.41], [-0.62, HT + 0.06, -0.41], [-0.5, HT + 0.06, -0.41], [-0.49, HT + 0.043, -0.41]], 0.005, 'zinc', { seg: 20 })), [-0.2, 0.75, -0.3]);
+  api.part(6, fusion(capot(deux, XM + jc, xf + 0.003), ...[XM + 0.05, 0.4, X1 - 0.03].flatMap((x) => [tv(x, -0.44), tv(x, 0.44)])), [0.2, 0.7, 0]);
+  api.part(7, fusion(capot(pl(0.203 + jz, zf), -xf - 0.003, XM - jc), tv(XM - 0.05, 0.44), tv(X0 + 0.04, 0.44)), [-0.2, 0.75, 0.3]);
+  api.part(8, fusion(capot(pl(-zf, 0.199 - jz), -xf - 0.003, XM - jc), S.box(0.16, 0.004, 0.034, 'black', { r: 0.0015, pos: [-0.56, HT + 0.0405, -0.41] }), S.tube([[-0.63, HT + 0.043, -0.41], [-0.62, HT + 0.06, -0.41], [-0.5, HT + 0.06, -0.41], [-0.49, HT + 0.043, -0.41]], 0.005, 'zinc', { seg: 20 })), [-0.2, 0.75, -0.3]);
   return { view: { dir: [0.9, 0.65, -1] } };
 }
 void cercle; void oblong; void coude;

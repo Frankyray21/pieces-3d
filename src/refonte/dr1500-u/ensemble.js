@@ -15,6 +15,9 @@ const { at, group } = S;
 const G = { x: -4.3, z: -1.95 };                 // groupe, tourné de 180° : ses passe-cloisons regardent la foreuse
 const W = { x: -6.6, z: -1.95 };                 // waterpack, façade ouverte vers +Z
 const C = { x: -2.15, z: 2.15, a: -0.43 };       // console, l'opérateur regarde la tête par-dessus
+/** Sangles de la nappe au sol (supposées) : [boyaux, boyau repère, rang du point]. Aucun tracé ne bouge. */
+const SIX = ['io1', 'io2', 'io3', 'io4', 'io5', 'io6'], TROIS = ['A', 'B', 'drain'];
+const LIENS = [[SIX, 'io3', 9], [SIX, 'io3', 27], [SIX, 'io3', 39], [SIX, 'io3', 62], [SIX, 'io3', 77], [[...SIX, 'eau'], 'io3', 93], [[...SIX, 'eau'], 'io3', 103]];
 const pose = (x, z, a = 0) => new THREE.Matrix4().makeRotationY(a).setPosition(x, 0, z);
 const M = { groupe: pose(G.x, G.z, Math.PI), water: pose(W.x, W.z), console: pose(C.x, C.z, C.a) };
 const auGroupe = (p, d = [-1, 0, 0]) => prisePosee(prise(p, d), M.groupe);
@@ -67,14 +70,22 @@ function boyaux() {
     out.push(poser(pts, q.r, MAT[CAOUTCHOUC[q.nom]], q.circuit, { pas: 1.9 }), ...objets, ...(q.pieces ? q.pieces() : []));
   }
   for (const a of ATTACHES) out.push(sangle(a, a.noms.map((n) => traces[n])));
+  // Sangle au milieu des boyaux qu'elle serre, en travers de leur direction.
+  for (const [noms, repere, i] of LIENS) {
+    const l = traces[repere].pts, t = l[i + 1].clone().sub(l[i - 1]).normalize(), c = new THREE.Vector3(); let k = 0;
+    for (const n of noms) { const q = traces[n].pts.reduce((m, x) => { const v = x.clone().sub(l[i]), h = Math.abs(v.dot(t)); return h < 0.05 && v.length() < 0.3 && (!m || v.length() < m.d) ? { x, d: v.length() } : m; }, null); if (q) { c.add(q.x); k++; } }
+    if (k > 2) out.push(sangle({ p: c.divideScalar(k).toArray(), t: t.toArray() }, noms.map((n) => traces[n]), { matiere: MAT.sangle, large: 0.045, ep: 0.0025 }));
+  }
+  for (const i of LIEN3) { const l = traces.B.pts, t = l[i + 1].clone().sub(l[i - 1]).normalize(); out.push(sangle({ p: l[i].toArray(), t: t.toArray() }, TROIS.map((n) => traces[n]), { matiere: MAT.sangle, large: 0.045, ep: 0.0025 })); }
   return out;
 }
 
+const LIEN3 = [24, 45, 62];
 /** sansBoyaux : pour le calcul des tracés, qui ne garde que les pièces. */
 export function P001(api, { sansBoyaux = false } = {}) {
-  api.part(1, api.sub('P002'), [0, 0, 0], { labelAt: [-1.0, 1.6, 0] });
-  api.part(2, at(group(api.sub('P007', { branche: true, bouchons: true })), [G.x, 0, G.z], [0, Math.PI, 0]), [-0.6, 0, -0.9]);
-  api.part(3, at(group(api.sub('P009', { branche: true })), [W.x, 0, W.z]), [-1.4, 0, -0.9]);
+  api.part(1, api.sub('P002', { fin: true }), [0, 0, 0], { labelAt: [-1.0, 1.6, 0] });
+  api.part(2, at(group(api.sub('P007', { branche: true, bouchons: true, fin: true })), [G.x, 0, G.z], [0, Math.PI, 0]), [-0.6, 0, -0.9]);
+  api.part(3, at(group(api.sub('P009', { branche: true, fin: true })), [W.x, 0, W.z]), [-1.4, 0, -0.9]);
   api.part(4, at(group(api.sub('P026', { cable: false })), [C.x, 0, C.z], [0, C.a, 0]), [0, 0, 1.0]);
   if (!sansBoyaux) for (const o of boyaux()) api.add(o);
   return { view: { dir: [0.55, 0.5, 1] } };

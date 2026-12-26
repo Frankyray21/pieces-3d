@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mat, withFinish } from '../../viewer/materials.js';
 import { MAT } from './_outils.js';
+import { avecPlus, PLUS } from './salete.js';
 
 /** Abaissement du sol donné à l'usure commune (m) : ses plaques de boue disparaissent, la salissure d'ici prend le relais. */
 export const SOL = 1;
@@ -41,15 +42,17 @@ class MatiereSalie extends THREE.MeshPhysicalMaterial {
     const suite = this.pose_, m = this;
     return function (s, r) {
       suite?.call(m, s, r);
+      avecPlus.perfore(s, m);
       if (!s.fragmentShader.includes('roughnessFactor = clamp( usRug')) return;
       s.uniforms.uSale = { value: new THREE.Vector4(...(m.userData.sale ?? [0, 0, 0, 0])) };
       s.uniforms.uAngle = { value: m.userData.angle ?? 0 };
       s.fragmentShader = s.fragmentShader.replace('uniform vec4 uUsure;', `uniform vec4 uUsure;${PARS}`).replace('roughnessFactor = clamp( usRug, 0.04, 1.0 );', FRAG)
         .replace('float kCr = mix( 1.0, 0.35, usNeuf );', 'float kCr = mix( 1.0, 0.08, usNeuf );')   // larges bandes verticales de l'usure commune : presque rien;
+      avecPlus.salir(s, m);
     };
   }
   set onBeforeCompile(f) { this.pose_ = f; }
-  get customProgramCacheKey() { const c = this.cle_; return () => `${c ? c() : ''}|dr-salie`; }
+  get customProgramCacheKey() { const c = this.cle_; return () => `${c ? c() : ''}|dr-salie${avecPlus.cle(this)}`; }
   set customProgramCacheKey(f) { this.cle_ = f; }
 }
 
@@ -81,6 +84,9 @@ const COMMUNES = {
   'dr-zinc-jaune': salir(MAT.zincJaune, { sale: [0.7, 0.35, 0, 0.35], color: 0xa38a55, roughness: 0.48 }),
   'dr-acier-doux': salir(MAT.acierDoux, { ...usine }),
   'dr-fonte-grise': salir(MAT.fonteGrise, { sale: [0.6, 0.4, 0, 0.25] }),
+  'dr-grille': salir(MAT.grille, { sale: [0.4, 0.2, 0, 0.2] }),
+  'dr-coffret': salir(MAT.coffret, { sale: [0.5, 0.3, 0, 0.25] }),
+  'dr-sangle': salir(MAT.sangle, { sale: [0.1, 0.12, 0, 0.1] }),
   // Trois âges bien distincts dans le faisceau : neuf et essuyé, noir ; terni, anthracite ; vieux et poudreux, gris terreux.
   'dr-boyau-gras': salir(MAT.boyauGras, { sale: [0.02, 0.05, 0, 0.2], color: 0x131314, roughness: 0.4, clearcoat: 0.3, clearcoatRoughness: 0.35 }),
   'dr-boyau-sec': salir(MAT.boyauSec, { sale: [0.08, 0.16, 0, 0.1], color: 0x2c2d2f }),
@@ -109,8 +115,35 @@ const FINITIONS = {
 // en gris foncé, p. 14) ; son carter de chaîne garde le rouge de la machine.
 FINITIONS.treuil = { red: salir('red', { color: 0x2c2d2f, sale: [0.8, 0.55, 0, 0.35], roughness: 0.56, clearcoat: 0.3, clearcoatRoughness: 0.4, fin: { fine: 0.026, craie: 0.05 } }), cordon: salir('red', { color: 0x202123, sale: [0.9, 0.8, 0, 0.1], roughness: 0.7, clearcoat: 0.1 }) };
 
+COMMUNES['dr-grille'].userData.perfo = [0.017, 0.0058];
 /** Bandes d'usure du mât (p. 4, repère 2) : acier rectifié poli en long par la table, film de graisse. */
 export const GLISSIERE = salir('steel', { color: 0xd2d1cc, sale: [0.5, 0.1, 0, 0.5], roughness: 0.36, preset: 'machined', fin: { fs: 78, stretch: 0.05, fine: 0.034, rough: 0.5, tint: 0.12, tache: 0.7 } });
+
+/**
+ * Finitions de la vue d'ensemble (« machine neuve et un peu sale ») : mêmes matières, plus l'usure par plages, les éclaboussures, la
+ * poussière des dessus et les traces de main de salete.js. Seule P001 les reçoit : ni les feuilles, ni l'unité 2912 ne changent.
+ */
+const PLUSDE = new Map();
+{
+  const plus = (m, p, v = {}) => { const c = m.clone(); c.name = m.name; c.userData.plus = p; for (const [k, x] of Object.entries(v)) if (k === 'sale' || k === 'angle') c.userData[k] = x; else if (k === 'color') c.color.setHex(x); else c[k] = x; PLUSDE.set(m, c); return c; };
+  const Z = PLUS.zones;
+  plus(FINITIONS.mat.red, Z.mat); plus(FINITIONS.assise.red, Z.assise, { color: 0x92131a });
+  plus(FINITIONS.bati.red, Z.bati, { sale: [0.34, 0.16, 0.02, 0.3], angle: 0.8, color: 0x8c1117 });
+  plus(FINITIONS.chassis.red, Z.bati, { sale: [0.4, 0.2, 0, 0.3] });
+  // Carters de la tête : fonte peinte, plus sombre et plus mate que les tôles.
+  plus(FINITIONS.tete.red, Z.tete, { color: 0x96161a, roughness: 0.6, clearcoat: 0.28, clearcoatRoughness: 0.4 });
+  plus(FINITIONS.groupe.red, Z.groupe, { color: 0xae1c1b }); plus(FINITIONS.water.red, Z.water, { color: 0xa6181d });
+  plus(FINITIONS.treuil.red, Z.tete);
+  for (const [k, f] of Object.entries(FINITIONS)) plus(f.cordon, Z.cordon, k === 'treuil' ? {} : { color: new THREE.Color(f.red.color).lerp(new THREE.Color(0xc9a49a), 0.3).getHex(), roughness: 0.46 });
+  plus(GLISSIERE, Z.rail, { color: 0xa6a49e, roughness: 0.4 });
+  for (const k of ['steel', 'darkSteel', 'zinc', 'dr-zinc-jaune', 'black', 'grey', 'castAlu']) plus(COMMUNES[k], Z.metal);
+  plus(COMMUNES['dr-coffret'], Z.coffret);
+}
+/** Vue d'ensemble : passe toutes les matières finies à leur version enrichie. */
+export function enrichir(racine) {
+  racine.traverse((o) => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map((m) => PLUSDE.get(m) ?? m) : PLUSDE.get(o.material) ?? o.material; });
+  return racine;
+}
 
 /** Donne à un objet les finitions de son sous-ensemble. */
 export function finir(objet, zone) {
