@@ -231,7 +231,7 @@ export const boutDirect = (k) => (k != null && k >= 0.1 ? 1 : 0);
  *  suivante, à l'autre bout : les trois ensembles s'écartent sur trois rangs (outer tube en haut, inner tube au milieu, overshot en
  *  bas) et rentrent l'un dans l'autre. Puis la caméra ne bouge plus : l'overshot sort l'inner tube, l'outer tube reste. Un fondu, et on
  *  longe la carotte jusqu'à la bit. Temps (s) à l'œil, non validés. */
-export const T_LONG = 6.7, T_RANGS = 12.6, T_ENSEMBLES = T_RANGS + T_SORTIE + 8; // (T_LONG : fin de la bit, et de sa phrase ; T_ENSEMBLES : la durée du chapitre, CHAPITRES, coupe.js)
+export const T_LONG = 6.7, T_RANGS = 12.6, T_ENSEMBLES = T_RANGS + T_SORTIE + 9.1; // (T_LONG : fin de la bit, et de sa phrase ; T_ENSEMBLES : la durée du chapitre, CHAPITRES, coupe.js)
 /** La bit devant et les 3 m du carottier derrière elle, en perspective (lg : longueur du carottier, unités) : { x (place visée),
  *  dx, y, z (caméra depuis cette place) }, dans le repère du trou. */
 export function fuiteBit(tanR, lg) {
@@ -245,12 +245,13 @@ export function cadreSortie(xLance, pres) { const D = Math.min(3.7, 1.33 * pres)
  *  caméra sur la bit), loin (0 → 1 : tout le carottier derrière elle), rang (0 → 1 : trois rangs), dOv (de combien l'overshot avance
  *  sur son rang), tours (1 : la bit tourne), x, demi (place visée et demi-largeur vue), passe (comme arretsPieces, coupe-pieces.js),
  *  seuls (noms permis, ou null) }. */
-export function presenterEnsembles(t, xLance, pres) {
-  const e = (a, b) => lisse((t - a) / (b - a)), T = T_RANGS, bit = t < T_LONG;
+export function presenterEnsembles(t, xLance, pres, xCore) {
+  const e = (a, b) => lisse((t - a) / (b - a)), T = T_RANGS, bit = t < T_LONG, xH = xCore - 0.25 * pres;
   // rangs : la lance à gauche, le haut du tube et sa carotte à droite ; sortie : cadreSortie ; fin : la bit
   const dR = Math.min(2.5, 0.75 * pres), [xS, D] = cadreSortie(xLance, pres), F = Math.max(1, Math.min(2.1, 0.62 * pres));
   const [x, lD] = clesDouces([[0, xLance + dR, Math.log(pres)], [T + 0.2, xLance + dR, Math.log(pres)], [T + 1.5, xS, Math.log(D)], [T + T_SORTIE - 1e-4, xS, Math.log(D)],
-    [T + T_SORTIE, xLance + 3.4, Math.log(pres)], [T + T_SORTIE + 0.6, xLance + 3.4, Math.log(pres)], [T_ENSEMBLES - 3.6, -0.44 * F, Math.log(F)], [T_ENSEMBLES, -0.44 * F, Math.log(F)]], t);
+    // (le haut du core, un peu à droite du milieu, le temps de lire « Inner tube » et « Core » : ils s'effacent quand la caméra file le long des 3 m)
+    [T + T_SORTIE, xH, Math.log(pres)], [T + T_SORTIE + 1.9, xH, Math.log(pres)], [T_ENSEMBLES - 3.6, -0.44 * F, Math.log(F)], [T_ENSEMBLES, -0.44 * F, Math.log(F)]], t);
   return {
     bit: bit ? 1 : 0, loin: e(2.9, 4.9), rang: e(T_LONG + 0.1, T_LONG + 1.3) - e(T - 1.2, T), dOv: dR + 0.4 * pres + 0.7, tours: bit ? 1 : 0, x, demi: Math.exp(lD), passe: bit ? 2 : t < T + T_SORTIE ? 0 : 1,
     seuls: bit ? ['couronne'] : t < T + T_SORTIE ? ['overshot', 'interieur', 'exterieur'] : ['interieur', 'carotte', 'couronne'], // (à la fin : les mots de la phrase)

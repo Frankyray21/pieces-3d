@@ -2037,7 +2037,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (Math.abs(p - (seq.p ?? -1)) > 0.0005) { seq.p = p; seqAvance.style.transform = `scaleX(${p.toFixed(4)})`; }
     const s = { dt: dtS, u, c, marque, gros: seq.gros, k: null, passe: 0.5, fore: false, rpm: 0, eau: 0, lecon: c.lecon ?? null, cam: null, pos: null, objX: null, eauTiges: null };
     if (c.vue === 'pieces') { // chapitre 1 : la bit de près, trois rangs, puis l'overshot sort l'inner tube
-      s.E = presenterEnsembles(u * T_ENSEMBLES, X_LANCE, (1.05 * base.hv * tanR) / tanV / 2); if (seq.plat) s.E.loin = 0;
+      s.E = presenterEnsembles(u * T_ENSEMBLES, X_LANCE, (1.05 * base.hv * tanR) / tanV / 2, -L_TUBE); if (seq.plat) s.E.loin = 0;
       s.bit = s.E.bit; s.rpm = 25 * s.E.tours;
       if (seq.bitVue && !s.bit) commencerFondu(); // (de la bit aux trois rangs, à l'autre bout du carottier : un fondu, pas un vol)
       seq.bitVue = s.bit;
@@ -2959,7 +2959,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const pres = 1.05 * base.hv * tanR / tanV / 2; // demi-largeur vue, de près
       const lgT = -L_TUBE - X_LANCE, demiT = Math.max(pres, 0.6 * lgT * Math.min(1, 0.5 + 0.5 * (tanH / Math.tan(0.52)))), tout1 = (x1 - x0 + 1.5) / 2, toutVu = visite.choisi === 0, q = !sq // (demiT : écran étroit, le haut de la tête d'abord ; bouton : trois arrêts de près, coupe-pieces.js ; départ (la sortie du tube, ou tout l'ensemble), overshot, tête, bit : [x, demi-largeur vue])
         ? arretsPieces(tPieces, pres, tout1, ...(toutVu ? [(x0 + x1) / 2, tout1] : cadreSortie(X_LANCE, pres)), X_LANCE - OV_ECART / 2 - 0.3 * pres, pres, X_LANCE + Math.min(0.5 * lgT, 0.95 * demiT), demiT, -0.55, Math.min(pres, 1.25 * K_TROU))
-        : sq.E || presenterEnsembles(T_ENSEMBLES, X_LANCE, pres); // la bit, trois rangs, la sortie du tube, puis le long de la carotte (coupe-trajet.js)
+        : sq.E || presenterEnsembles(T_ENSEMBLES, X_LANCE, pres, -L_TUBE); // la bit, trois rangs, la sortie du tube, puis le long de la carotte (coupe-trajet.js)
       if (!sq && sortie.pres > 0) { q.x = mixage(q.x, X_LANCE + 0.2 * pres, sortie.pres); q.large *= 1 - sortie.pres; } // de près sur la lance pendant que l'overshot l'accroche
       const fin0 = toutVu || tPieces > 0.6 * T_PIECES ? 1 : 0, fin = sq ? fin0 : visite.maj(q, fin0, dtReel, pres, tout1); // (tout l'ensemble : la bit devant, l'overshot au fond)
       const dP = q.demi ? q.demi / tanR : Math.exp(mixage(Math.log(pres / tanR), Math.log(tout1 / tanR), q.large));
