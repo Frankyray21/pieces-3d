@@ -40,7 +40,7 @@ const MARGE_PX = 3;
 const DUR = '#console .ce-b, #console .ce-ax, #console .ce-pad, #ce-estop, #ce-feu, #ce-power, #ce-taille, #btn-console, #m-etapes li.cours, #m-cours, #m-extra .btn, .m-pied .btn, #marche button';
 // Ce qu'elle évite (poids par pixel couvert) : textes à lire, puis panneaux. L'écran ERIS et le milieu de la vue 3D (le
 // mât) sont pesés à part (zonesMolles).
-const MOU = [['#ce-msg', 2.5], ['.toast', 4], ['.insp-m', 2], ['#m-extra .diag', 1.5], ['.m-pied', 1.5], ['#barre', 0.5], ['#mission', 0.35], ['#ce-cles', 0.1]];
+const MOU = [['#ce-msg', 2.5], ['.toast', 4], ['.insp-m', 2], ['#m-extra .insp-l', 2], ['#m-extra .diag', 1.5], ['.m-pied', 1.5], ['#barre', 0.5], ['#mission', 0.35], ['#ce-cles', 0.1]];
 
 // ------------------------------------------------------------------ buts
 
@@ -978,7 +978,7 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     // lignes de texte de chaque nom, à sa place d'origine
     const lignes = (n) => { const g = document.createRange(), [dx = 0, dy = 0] = decales.get(n) || []; g.selectNodeContents(n); return [...g.getClientRects()].map((r) => boite(r, 0, dx, dy)); };
     const noms = [...document.querySelectorAll('#console .ce-ax')].filter((n) => n.textContent.trim() && n.getClientRects().length).map((n) => ({ n, L: decales.get(n)?.[2] || lignes(n) }));
-    const fixes = [...document.querySelectorAll('#console .ce-b, #ce-msg, #ce-etat, #etat > span, #ce-estop, #ce-power, #ce-ecran-boite')].filter((el) => el.getClientRects().length).map((el) => boite(el.getBoundingClientRect(), 1));
+    const fixes = [...document.querySelectorAll('#console .ce-b, #ce-msg, #ce-etat, #etat > span, #ce-estop, #ce-feu, #ce-power, #ce-ecran-boite')].filter((el) => el.getClientRects().length).map((el) => boite(el.getBoundingClientRect(), 1));
     const plat = (A) => `${Math.round(A.l)},${Math.round(A.t)},${Math.round(A.r)},${Math.round(A.b)}`;
     const cle = [W, H, cx, cy, px, py, ...noms.flatMap((x) => [x.n.textContent, ...x.L.map(plat)]), '|', ...fixes.map(plat)].join(';');
     if (cle === cleNoms) return;
