@@ -1,12 +1,12 @@
-// Boîtes à carottes de bois, neuves il y a longtemps : bouts ocre sales à trois grandes ouvertures arrondies, dessus gris-brun de
-// poussière, couvercle de contreplaqué de 6 mm cloué, qui déborde de la caisse de 60 mm (photo P01). Millimètres : x en travers,
+// Boîtes à carottes de bois, neuves il y a longtemps : bouts ocre sales à trois demi-lunes creusées, dessus gris-brun de
+// poussière, couvercle de contreplaqué de 6 mm cloué, à fleur de la caisse de 60 mm (photo P01). Millimètres : x en travers,
 // y vers le haut, z le long de la boîte.
 import * as THREE from 'three';
 import { NAVIGATEUR, Tole, alea, bruit, essence, matiere, peindre, rampe, rect, suite, texture, toile } from '../_racks/bois.js';
 import { mat } from '../../viewer/materials.js';
 
 export const BOITE = { long: 1500, large: 197, haut: 60, paroi: 13, fond: 6, latte: 9, couvercle: 6 };
-const MM = 0.001, X = [1, 0, 0], Y = [0, 1, 0], mZ = [0, 0, -1], DEBORD = 2.5;
+const MM = 0.001, X = [1, 0, 0], Y = [0, 1, 0], mZ = [0, 0, -1], DEBORD = -0.5;
 const RANG = (BOITE.large - 2 * BOITE.paroi - 2 * BOITE.latte) / 3, PAS = RANG + BOITE.latte;
 
 // ------------------------------------------------------------------ image commune
@@ -60,7 +60,7 @@ function atlas() {
     });
   });
   const E = essence(133, { cerne: 3, coeur: 60, pale: [186, 152, 104], ete: [128, 88, 52] });
-  peindre(x, 0, Y0.debout, A.w, A.bande, (u, v) => fois(E(u * 800, v * 20, 0, true), u > 0.9 ? 0.13 : 0.92)); // à droite : fond noir des ouvertures
+  peindre(x, 0, Y0.debout, A.w, A.bande, (u, v) => fois(E(u * 800, v * 20, 0, true), u > 0.9 ? 0.27 : 0.92)); // à droite : fond brun sombre des demi-lunes
   // Chant de contreplaqué : trois plis, le pli du milieu en bois de bout, plus sombre ; collé de poussière.
   peindre(x, 0, Y0.pli, A.w, A.bande, (u, v) => { const m = rampe(0.29, 0.36, v) * (1 - rampe(0.64, 0.71, v)), f = bruit(u * 420, v * 9), n = bruit(u * 24, 3), t = 0.8 + 0.3 * f; return vers(fois(vers([150, 124, 88], [92, 65, 42], m), t), [128, 120, 106], 0.3 + 0.45 * n); });
   return (CARTE = texture(c));
@@ -106,7 +106,7 @@ function clous(S, L) {
 let clou = null;
 const CLOU = () => (clou ??= matiere('clou-rouille', { color: 0x4a4039, roughness: 0.62, metalness: 0.55 }, 'cast', { tint: 0.4 }));
 
-/** 6 : boîte ouverte : fond, deux côtés, deux lattes, deux bouts percés de trois grandes ouvertures arrondies, noires au fond. */
+/** 6 : boîte ouverte : fond, deux côtés, deux lattes, deux bouts à trois demi-lunes borgnes. */
 export function boite(S, n) {
   const r = suite(n * 3.1 + 2), t = new Planches(), w = BOITE.large / 2, l = BOITE.long / 2, { paroi: p, fond: f, haut: h, latte: e } = BOITE, C = [];
   const k = () => Math.floor(r(0, 240)), inv = () => r() > 0.5;
@@ -117,15 +117,15 @@ export function boite(S, n) {
   for (const s of [-1, 1]) {
     const q = k() % 8, i = w - p - 0.4, retrait = r(9, 14), z = s * (l - retrait), dedans = (P) => uvA(Y0.debout, A.bande, 0.95 + P.x / 4000, 0.5);
     const uv = (P, m) => (Math.abs(m.z) < 0.3 && Math.abs(P.x) < i - 1.5 && P.y > f + 1.5 && P.y < h - 2.5 ? uvA(Y0.debout, A.bande, 0.4 + P.x / 900, 0.5) : uvA(Y0.bout + (q >> 2) * A.bout, A.bout, ((q & 3) + 0.02 + 0.96 * (s * P.x / BOITE.large + 0.5)) / 4, 1 - P.y / 60));
-    // Ouverture : plate en bas, coins à peine arrondis, dessus en demi-rond ; plus de la moitié de la hauteur du bout.
-    const y0 = f + r(6, 9), H = r(29, 33), trous = [-1, 0, 1].map((j) => { const cx = j * PAS + r(-1.5, 1.5), a = r(19.5, 21.5), yb = y0 + r(-1, 1), yc = yb + H - a * 0.92, c = []; for (let g = 0; g <= 12; g++) { const v = (g / 12) * Math.PI; c.push([cx + a * Math.cos(v), yc + 0.92 * a * Math.sin(v)]); } c.push([cx - a, yb + 4], [cx - a + 1.4, yb + 1.2], [cx - a + 4, yb], [cx + a - 4, yb], [cx + a - 1.4, yb + 1.2], [cx + a, yb + 4]); return c; });
+    // Demi-lunes (photo P01, mesurées sur le bout) : environ 30 mm de large et 15 de haut, plates en bas, un peu au-dessus du milieu.
+    const y0 = f + r(18, 23), H = r(13.5, 16), trous = [-1, 0, 1].map((j) => { const cx = j * PAS + r(-1.5, 1.5), a = r(13.5, 15.5), yb = y0 + r(-1, 1), c = []; for (let g = 0; g <= 12; g++) { const v = (g / 12) * Math.PI; c.push([cx + a * Math.cos(v), yb + H * Math.sin(v)]); } return c; });
     t.panneau({ contour: rect(-i, f, i, h - r(0, 1.2)), trous, O: [0, 0, s > 0 ? z - 10 : z], U: X, V: Y, ep: 10 }).uv = uv;
     t.panneau({ contour: rect(-i, f, i, h - 2), O: [0, 0, s > 0 ? z - 13 : z + 10.05], U: X, V: Y, ep: 2.95 }).uv = dedans;
     for (const c of [-1, 1]) for (const y of [17, 44]) C.push([c * w, y + r(-3, 3), z - s * (6.5 + r(-1.5, 1.5)), 'x']); // côtés cloués au bout
   }
   return S.group(debout(new THREE.Mesh(t.fini(), bois(Math.floor(r(0, 7.99))))), debout(clous(S, C)));
 }
-/** 7 : couvercle de contreplaqué de 6 mm, un peu plus grand que la caisse ; arêtes sciées droites, un coin ou une rive ébréchés. */
+/** 7 : couvercle de contreplaqué de 6 mm, à fleur de la caisse, un joint sombre d'un centimètre entre deux colonnes ; arêtes sciées droites, un coin ou une rive ébréchés. */
 export function couvercle(S, n, planche) {
   const r = suite(n * 5.3 + 9), t = new Planches(), w = BOITE.large / 2 + DEBORD, l = BOITE.long / 2 + 3;
   const rive = (a, b, N) => { // de a vers b ; N : vers l'intérieur

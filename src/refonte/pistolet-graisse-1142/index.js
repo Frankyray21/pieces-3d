@@ -52,10 +52,10 @@ const peinture = (nom, base, { creux = () => 0, use = () => 0, gras = () => 0, v
   for (const [dx, da, t, inc] of doigts) {
     const X = p.y - dx, Y = Math.atan2(Math.sin(p.a - da), Math.cos(p.a - da)) * p.r; if (Math.abs(X) > 13 || Math.abs(Y) > 13) continue;
     const U = X * Math.cos(inc) + Y * Math.sin(inc), V = Y * Math.cos(inc) - X * Math.sin(inc), d = Math.hypot(U / (8.5 * t), V / (6 * t)), k = doux(1.05, 0.6, d + (m - 0.5) * 0.5);
-    if (k > 0) { const sil = 0.5 + 0.5 * Math.sin(Math.hypot(U * 0.8 + 3, V) * 11), b = pres(d, 0.95, 0.35) * k; ro = mel(ro, 0.55 + 0.14 * sil, 0.85 * k); c = fondre(c, POUSSIERE, k * (0.07 + 0.08 * sil) + 0.16 * b); }
+    if (k > 0) { const sil = 0.5 + 0.5 * Math.sin(Math.hypot(U * 0.8 + 3, V) * 11), b = pres(d, 0.95, 0.35) * k; ro = mel(ro, 0.55 + 0.14 * sil, 0.85 * k); c = fondre(c, POUSSIERE, k * (0.03 + 0.05 * sil) + 0.07 * b); }
   }
   // Voile de poussière : dessus du corps seulement, jamais uniforme ; il s'épaissit contre les pièces.
-  const po = borne(creux(p) * (0.75 + 0.25 * f + (m - 0.5) * 0.8) + voile * doux(0.25, 0.95, -p.x / p.r) * (0.35 + 1.1 * doux(0.32, 0.72, g)) * (0.8 + 0.4 * f)); c = fondre(c, POUSSIERE, po * 0.5); ro = mel(ro, 0.85, po);
+  const po = borne(creux(p) * (0.75 + 0.25 * f + (m - 0.5) * 0.8) + voile * doux(0.25, 0.95, -p.x / p.r) * (0.72 + 0.2 * doux(0.3, 0.7, g)) * (0.8 + 0.4 * f)); c = fondre(c, POUSSIERE, po * 0.5); ro = mel(ro, 0.85, po);
   const u = doux(0.5, 0.58, use(p) * (0.45 + 0.9 * (m - 0.2) + 0.55 * f)); c = fondre(c, NU, u); ro = mel(ro, 0.38, u); me = u * 0.9; h -= u * 0.04;
   return texel(c, ro, me, h);
 }, { w, h, fini: 'paint', reglages: { large: 0, craie: 0, fine: 0.012, tint: 0.02, rough: 0.05 }, params: { clearcoat: 0.6, clearcoatRoughness: 0.16 }, champs: (p) => [fbm(p.x, p.y * 0.3, p.z, 0.06, 4), fbm(p.x, p.y * 0.8, p.z, 0.22, 3)], ech: 8 }); };
@@ -79,7 +79,7 @@ const collier = () => cuire('gun-collet', (p, [g, m]) => {
 const fonteT = () => unie('gun-fonte-usinee', 0xb9bbba, { metal: 0.8, rug: 0.46, fini: 'cast', reglages: { fine: 0.05, fs: 60, tint: 0.1 } });
 
 /** Bourrelet de graisse brune, inégal tout le tour mais lisse. prof : profil contre la pièce [r, y] ; seuls les points hors de r0 bougent. */
-const graisse = () => unie('gun-graisse', 0x33291c, { rug: 0.3, fini: 'rubber', reglages: { fine: 0.008, tint: 0.06, env: 1.6 }, clearcoat: 0.5, clearcoatRoughness: 0.18 });
+const graisse = () => unie('gun-graisse', 0x2b2824, { rug: 0.3, fini: 'rubber', reglages: { fine: 0.008, tint: 0.06, env: 1.6 }, clearcoat: 0.5, clearcoatRoughness: 0.18 });
 const bourrelet = (prof, r0, k = 0.35, graine = 0) => tour(conges(prof, 5), graisse(), { seg: 96, pli: 2, deplace: (a, r, y) => {
   if (r <= r0 + 0.05) return [r, y];
   const n = bruit(1.3 * Math.cos(a) + 9 + graine, 1.3 * Math.sin(a) + 9, 2.4), q = bruit(3 * Math.cos(a) + 20 + graine, 3 * Math.sin(a) + 4, 7.7), t = 1 - k + 1.4 * k * n + 0.4 * k * q;
@@ -168,9 +168,9 @@ let mLev = null;
 function matLevier() {
   if (mLev) return mLev;
   const w = 3072, h = 512, c = new Uint8Array(w * h * 4), o = new Uint8Array(w * h * 4), rl = new Float32Array(w * h), W = LEV.long - U0, H = 75;
-  const seg = [[segments(lettres('LINCOLN', -160, -9, 11, 7.8, 2.9)), 0.6, 0.15], [segments(lettres('CAUTION', -84, 2.6, 4.2, 3.9, 1.7)), 0.36, 0.075], [segments([...illisible(-1.4, -84, -54, 1.3), ...illisible(-4, -84, -58, 1.3), ...illisible(-6.8, -84, -66, 1.3)]), 0.24, 0.012]];
+  const seg = [[segments(lettres('LINCOLN', -160, -9, 11, 7.8, 2.9)), 0.6, 0.22], [segments(lettres('CAUTION', -84, 2.6, 4.2, 3.9, 1.7)), 0.4, 0.13], [segments([...illisible(-1.4, -84, -54, 1.3), ...illisible(-4, -84, -58, 1.3), ...illisible(-6.8, -84, -66, 1.3)]), 0.24, 0.012]];
   const boites = seg.map(([s]) => { const b = [1e9, -1e9, 1e9, -1e9]; for (const [x, y, X, Y] of s) { b[0] = Math.min(b[0], x, X); b[1] = Math.max(b[1], x, X); b[2] = Math.min(b[2], y, Y); b[3] = Math.max(b[3], y, Y); } return [b[0] - 3, b[1] + 3, b[2] - 3, b[3] + 3]; });
-  const CL = rvb(214, 217, 222), FO = rvb(196, 200, 206), RA = rvb(240, 241, 242), R = 3.6, droit = LEV.haut - R - LEV.bas - 1, arcL = R * Math.PI / 2, plat = LEV.l - 2 * R, T = 2 * droit + 2 * arcL + plat, nw = 129, nh = 33, F = new Float32Array(nw * nh * 2);
+  const CL = rvb(196, 199, 204), FO = rvb(176, 180, 186), RA = rvb(228, 229, 231), R = 3.6, droit = LEV.haut - R - LEV.bas - 1, arcL = R * Math.PI / 2, plat = LEV.l - 2 * R, T = 2 * droit + 2 * arcL + plat, nw = 129, nh = 33, F = new Float32Array(nw * nh * 2);
   for (let j = 0; j < nh; j++) for (let i = 0; i < nw; i++) { const u = (i / (nw - 1)) * W, s = (j / (nh - 1)) * H; F[(j * nw + i) * 2] = fbm(u * 0.5, s, 3, 0.09, 4); F[(j * nw + i) * 2 + 1] = fbm(u, s, 50, 0.24, 3); }
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const u = U0 + ((i + 0.5) / w) * W, s = ((j + 0.5) / h) * T, a = (i / w) * (nw - 1), b = (j / h) * (nh - 1), i0 = a | 0, j0 = b | 0, fa = a - i0, fb = b - j0, k = (j0 * nw + i0) * 2, L = nw * 2;
@@ -178,17 +178,17 @@ function matLevier() {
     const f = grain(i, j), f2 = grain(i * 2 + 60, j * 2 + 31), ry = rayure(i / 16 + 100, j * 3 + 9), ry2 = rayure(i / 40, j * 5 + 300);
     // Position sur le flanc : v hauteur dans le repère du levier, droite : flanc de la photo (+z).
     const s1 = droit + 2 * arcL + plat, droite = s > s1 - 1, v = s < droit ? LEV.bas + 1 + s : droite ? LEV.haut - R - (s - s1) : LEV.haut, poignee = doux(175, 206, u);
-    let q = fondre(CL, FO, borne(doux(0.3, 0.72, g) * 0.4 + 0.06 * f)), ro = 0.17 + 0.03 * (g - 0.4) + 0.015 * f - 0.02 * poignee, me = 0.98, z = 0.001 * f2;
+    let q = fondre(CL, FO, borne(doux(0.3, 0.72, g) * 0.4 + 0.06 * f)), ro = 0.25 + 0.03 * (g - 0.4) + 0.015 * f - 0.06 * poignee, me = 0.98, z = 0.001 * f2;
     const ra = borne(doux(0.66, 0.95, ry) * doux(0.45, 0.62, m) * 0.7 + doux(0.7, 0.95, ry2) * 0.45 * doux(0.42, 0.6, g)); q = fondre(q, RA, ra * 0.2); ro += 0.05 * ra;
     let sale = 0;
     if (!poignee) { // axes et bords du profilé
       const dA = Math.hypot(u, v), dB = Math.hypot(u - LEV.B[0], v - LEV.B[1]);
-      sale = Math.max(doux(11.5, 6.5, dA), doux(9.5, 5, dB)) * 0.6 + 0.4 * doux(1.6, 0, v - LEV.bas);
+      sale = Math.max(doux(8.6, 7.2, dA), doux(5.1, 3.7, dB)) * 0.55 + 0.35 * doux(1.4, 0, v - LEV.bas);
       if (droite) for (let n = 0; n < 3; n++) {
         const B = boites[n], x = -u; if (x < B[0] || x > B[1] || v < B[2] || v > B[3]) continue;
         let d = 9; for (const [x0, y0, X, Y] of seg[n][0]) { const ex = X - x0, ey = Y - y0, t = borne(((x - x0) * ex + (v - y0) * ey) / (ex * ex + ey * ey)), e = (x - x0 - ex * t) ** 2 + (v - y0 - ey * t) ** 2; if (e < d) d = e; }
         d = Math.sqrt(d); const l = seg[n][1]; z += seg[n][2] * doux(l * 1.55, l * 0.55, d);
-        sale = Math.max(sale, [0.17, 0.42, 0.06][n] * pres(d, l * 1.35, l * 0.55)); q = fondre(q, RA, [0.3, 0.2, 0][n] * doux(l * 0.8, l * 0.3, d)); // filet de crasse au pied du trait, dessus frotté
+        sale = Math.max(sale, [0.42, 0.62, 0.12][n] * pres(d, l * 1.35, l * 0.55)); q = fondre(q, RA, [0.3, 0.2, 0][n] * doux(l * 0.8, l * 0.3, d)); // filet de crasse au pied du trait, dessus frotté
       }
     } else sale = 0.4 * doux(3, 0, LEV.long - u);
     sale = borne(sale * (0.75 + 0.2 * f + (m - 0.5) * 0.8)); q = fondre(q, rvb2, sale * 0.75); ro = mel(ro, 0.62, sale); me = mel(me, 0.35, sale);
@@ -209,11 +209,11 @@ const fusion = (gs, m) => { const o = new THREE.Mesh(mergeGeometries(gs, false),
 
 /** 3. Flasque de biellette : tôle découpée à deux œils ; la liste n'en donne que deux, plates, et leurs axes. Origine en C, vers A. */
 function flasque() {
-  const s = new THREE.Shape(), r = 7.6, w = 5.6, a = Math.acos(w / r);
-  s.absarc(0, 0, r, Math.PI / 2 + a * 0.75, TAU + Math.PI / 2 - a * 0.75, false); // bas (C)
-  s.quadraticCurveTo(w, Lb / 2, r * Math.sin(a * 0.75), Lb - r * Math.cos(a * 0.75));
-  s.absarc(0, Lb, r, -Math.PI / 2 + a * 0.75, Math.PI * 1.5 - a * 0.75, false);
-  s.quadraticCurveTo(-w, Lb / 2, -r * Math.sin(a * 0.75), r * Math.cos(a * 0.75));
+  const s = new THREE.Shape(), r = 7.4, w = 6.5, a = Math.asin(w / r); // bords droits : 13 mm entre deux œils de 14,8 (mesuré sur la photo)
+  s.absarc(0, 0, r, Math.PI / 2 + a, TAU + Math.PI / 2 - a, false); // bas (C)
+  s.lineTo(w, Lb - r * Math.cos(a));
+  s.absarc(0, Lb, r, -Math.PI / 2 + a, Math.PI * 1.5 - a, false);
+  s.lineTo(-w, r * Math.cos(a));
   for (const y of [0, Lb]) { const h = new THREE.Path(); h.absarc(0, y, 3.3, 0, TAU, true); s.holes.push(h); }
   const g = facesPlanes(new THREE.ExtrudeGeometry(s, { depth: 1.7, bevelEnabled: true, bevelSize: 0.35, bevelThickness: 0.35, bevelOffset: -0.35, bevelSegments: 2, curveSegments: 32 }));
   g.translate(0, 0, -0.85); g.scale(MM, MM, MM);
@@ -223,7 +223,7 @@ function flasque() {
 }
 /** 5. Axe rivé : tête bombée d'un côté, bout matté de l'autre. d : demi-longueur entre les faces serrées. */
 function axe(d) {
-  const p = tour(conges([[0, -d - 1.5], [2.2, -d - 1.5, 0.6], [4.2, -d - 1.2, 0.8], [4.4, -d], [3.17, -d], [3.17, d], [4.9, d], [4.9, d + 1, 1], [3.6, d + 1.9, 1.5], [1.6, d + 2], [1.2, d + 1.6], [0, d + 1.6]]), aciers(), { seg: 40 });
+  const p = tour(conges([[0, -d - 0.8], [2.4, -d - 0.8, 0.4], [3.5, -d - 0.6, 0.4], [3.6, -d], [3.17, -d], [3.17, d], [3.7, d], [3.7, d + 0.5, 0.4], [3, d + 1, 0.6], [2.1, d + 1], [1.7, d + 0.5], [0, d + 0.5]]), aciers(), { seg: 40 });
   p.rotation.x = Math.PI / 2;
   return G(p);
 }
@@ -237,7 +237,7 @@ function bouchon6() {
   const x = COLLET.x1 + 6, h = sX(hexa(11.1, x + 0.8, x + 8, 0.01, sombre(), { cb: 0.4, ch: 1.2 })), j = sX(tour(conges([[0, x], [6.4, x, 0.3], [6.4, x + 1, 0.3], [0, x + 1]]), aciers(), { seg: 40 }));
   const g = G(h, j); g.position.y = -26 * MM; return G(g);
 }
-const BLEU = [69, 80, 111]; // bleu ardoise à peine violet, mesuré sur la photo hors des reflets
+const BLEU = [69, 82, 111]; // bleu ardoise à peine violet, mesuré sur la photo hors des reflets
 // La main qui tient le corps derrière la tête : pouce d'un côté, doigts de l'autre ; une prise plus ancienne vers le milieu.
 const DOIGTS = [[-52, 0.35, 1.15, 0.5], [-61, 2.5, 1, -0.3], [-82, 2.62, 1.05, -0.2], [-103, 2.55, 1, -0.25], [-122, 2.4, 0.9, -0.35], [-163, 0.55, 1.1, 0.7], [-205, 0.1, 0.95, 0.2]];
 /** 7. Corps : tube roulé à gorges, bords roulés. */
@@ -245,14 +245,14 @@ function reservoir() {
   const { r, tole, x0, gorges } = CORPS, ext = [[r - tole, x0], [r, x0]];
   gorges.forEach((g) => { for (let k = -4; k <= 4; k++) ext.push([r - 0.22 * (0.5 + 0.5 * Math.cos((k / 4) * Math.PI)), g + k * 0.65]); });
   ext.push([r, -23], [r, 0], [r - tole, 0], [r - tole, x0]);
-  const g = G(sX(tour(ext, peinture('corps', BLEU, { creux: (p) => gorges.reduce((s, g) => Math.max(s, pres(p.y, g, 1.2)), 0) * 0.15 + pres(p.y, COLLET.x0, 1.6) * 0.5 + pres(p.y, CAP.x1, 1.8) * 0.8, gras: (p) => doux(-58, -23, p.y) * 0.62, use: () => 0, voile: 0.55, doigts: DOIGTS, w: 1024, h: 640 }), { seg: 128 })));
+  const g = G(sX(tour(ext, peinture('corps', BLEU, { creux: (p) => gorges.reduce((s, g) => Math.max(s, pres(p.y, g, 1.2)), 0) * 0.15 + pres(p.y, COLLET.x0, 1.6) * 0.5 + pres(p.y, CAP.x1, 1.8) * 0.8, gras: (p) => doux(-58, -23, p.y) * 0.62, use: () => 0, voile: 0.2, doigts: DOIGTS, w: 1024, h: 640 }), { seg: 128 })));
   g.userData.hasInterior = true; return g;
 }
 /** 8. Bouchon arrière : jupe à bord roulé, puis cône jusqu'au passage de la tige (photo). */
 function cap() {
   const { r, x0, x1 } = CAP;
   const g = G(sX(tour(conges([[TIGE.r + 0.6, x0], [10.5, x0, 1], [12, x0 + 1.5, 2], [r - 3, x0 + 12.5, 2.5], [r - 1, x0 + 15.5, 1.5], [r - 0.6, x1 - 3.6, 0.8], [r + 0.6, x1 - 2, 1], [r + 0.4, x1, 0.8], [r - 1.6, x1, 0.3], [CORPS.r + 0.1, x0 + 17], [CORPS.r - 3, x0 + 15], [10, x0 + 2.4], [TIGE.r + 0.6, x0 + 2.4], [TIGE.r + 0.6, x0]]),
-    peinture('cap', BLEU, { voile: 0.5, creux: (p) => pres(p.y, x1 - 3.5, 1) * 0.7 + (p.r < 12 && p.y < x0 + 2 ? 0.6 : 0), use: (p) => pres(p.y, x0 + 0.4, 0.8) * 0.7, w: 512, h: 256 }), { seg: 128 })));
+    peinture('cap', BLEU, { voile: 0.2, creux: (p) => pres(p.y, x1 - 3.5, 1) * 0.7 + (p.r < 12 && p.y < x0 + 2 ? 0.6 : 0), use: (p) => pres(p.y, x0 + 0.4, 0.8) * 0.7, w: 512, h: 256 }), { seg: 128 })));
   g.userData.hasInterior = true; return g;
 }
 /** 9. Tige du poussoir et poignée en T. */

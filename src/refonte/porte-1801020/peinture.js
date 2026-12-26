@@ -32,14 +32,14 @@ export const peinture = (m, { usure = 1, sol = 1 } = {}) => ajouter(m, '-porte-p
   }
 }`, { uPo: { value: [usure, sol] } });
 
-/** Fils du grillage : poussière sur le dessus des fils couchés, film râpé sur la génératrice avant, métal terne aux croisements. */
+/** Fils du grillage : noirs et continus ; un rien de poussière sur les fils couchés, le film à peine râpé devant et aux croisements. */
 export const grillage = (m, B, IN) => ajouter(m, '-porte-fil', `uniform vec4 uPg;\n${OUTILS}`, /* glsl */`{
   float g2 = aTri( 7.9, 0.33 ).x, g3 = aTri( 61.0, 0.19 ).y, y0 = sP.y < uPg.w ? uPg.y : uPg.z;
   float dx = ( fract( ( sP.x - uPg.x ) / 0.0508 + 0.5 ) - 0.5 ) * 0.0508, dy = ( fract( ( sP.y - y0 ) / 0.0508 + 0.5 ) - 0.5 ) * 0.0508, d = max( abs( dx ), abs( dy ) );
   float haut = dot( normalize( vSurfM * sN ), normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) );
-  float p = 0.62 * smoothstep( 0.25, 0.85, haut ) * ( 0.55 + 0.6 * g2 ) * ( 0.7 + 0.6 * g3 );
-  float nu = 0.55 * ( 1.0 - smoothstep( 0.0028, 0.0062, d + 0.002 * ( g3 - 0.5 ) ) ) * ( 0.45 + 0.8 * g2 );
-  nu = max( nu, 0.7 * smoothstep( 0.55, 0.9, abs( sN.z ) ) * smoothstep( 0.56, 0.74, 0.7 * g2 + 0.3 * g3 ) );
+  float p = 0.13 * smoothstep( 0.25, 0.85, haut ) * ( 0.55 + 0.6 * g2 ) * ( 0.7 + 0.6 * g3 );
+  float nu = 0.2 * ( 1.0 - smoothstep( 0.0028, 0.0062, d + 0.002 * ( g3 - 0.5 ) ) ) * ( 0.45 + 0.8 * g2 );
+  nu = max( nu, 0.16 * smoothstep( 0.55, 0.9, abs( sN.z ) ) * smoothstep( 0.6, 0.78, 0.7 * g2 + 0.3 * g3 ) );
   diffuseColor.rgb = mix( diffuseColor.rgb, pMetal( g3 ), nu ); metalnessFactor = mix( metalnessFactor, 0.7, nu ); roughnessFactor = mix( roughnessFactor, 0.42, nu ); patCC *= 1.0 - 0.9 * nu;
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.25, 0.248, 0.236 ), p ); roughnessFactor = mix( roughnessFactor, 0.9, p ); metalnessFactor *= 1.0 - p; patCC *= 1.0 - min( 1.0, 1.3 * p );
 }`, { uPg: { value: [B.filX[0] * IN, B.filBas[0] * IN, B.filHaut[0] * IN, B.traverse * IN] } });

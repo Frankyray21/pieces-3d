@@ -30,8 +30,8 @@ const M = {
     { dessus: 0.09, angle: 0.4, pied: 0.05, hautPied: 0.05, arete: 0.0005, eclats: 1, rayures: 0.9, variation: 0.4, echelle: 1.5, voile: 0.06, coulures: 0.14, fond: 0x7b7c7e, terre: TERRE })),
   prise: () => atelier('porte-prise', 'black', { color: 0x34373b, roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.22 }, 'paintDark', { env: 2.6, tint: 0.05, fine: 0.005, wave: 0 },
     { angle: 0.4, contact: 0.5, variation: 0.4, echelle: 3, fond: 0x7b7c7e, terre: TERRE }),
-  // Grillage : même peinture ; un fil rond montre toujours un trait de lumière, et la poussière tient sur les fils couchés.
-  fil: () => grillage(atelier('porte-fil', 'black', { color: 0x3d4044, roughness: 0.3, clearcoat: 0.7, clearcoatRoughness: 0.2 }, 'paintDark', { env: 3.4, tint: 0.04, fine: 0.004, wave: 0 },
+  // Grillage : même peinture noire, d'un seul tenant d'un tube à l'autre (un fil trop brillant se brisait en pointillés à distance).
+  fil: () => grillage(atelier('porte-fil', 'black', { color: 0x2f3236, roughness: 0.44, clearcoat: 0.4, clearcoatRoughness: 0.4 }, 'paintDark', { env: 2.2, tint: 0.03, fine: 0.004, wave: 0 },
     { variation: 0.3, echelle: 2, terre: TERRE }), BATTANT, IN),
   // Cordons : même peinture, plus mince sur les vaguelettes, avec la poussière que retient leur dessus.
   soudure: () => cordonsPeints(atelier('porte-soudure', 'black', { color: 0x505357, roughness: 0.36, clearcoat: 0.5, clearcoatRoughness: 0.28 }, 'paintDark', { env: 2.9, fine: 0.03, fs: 60 },

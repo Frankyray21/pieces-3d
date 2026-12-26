@@ -6,10 +6,11 @@ fourche en travers des boîtes.
 
 Relevé sur la photo (± 10 %) : arceaux de 500 × 800 mm et sens de leur diagonale ; décalage des colonnes et des étages (1 à
 6 cm) ; bleu ardoise terni, gris de poussière au pied des arceaux ; plate-forme bleue sous un voile gris de roc ; bouts de boîte
-en retrait, percés de trois grandes ouvertures côte à côte, plates en bas, arrondies en haut, qui prennent plus de la moitié de la
-hauteur ; bouts ocre jaune, orangés ou gris, dessus gris-brun ; couvercle mince qui déborde un peu de la caisse.
+en retrait, creusés de trois demi-lunes côte à côte, plates en bas, d'environ un sixième de la largeur et un quart de la hauteur du
+bout chacune ; bouts ocre jaune, orangés ou gris, dessus gris-brun ; couvercle mince d'un seul panneau, à fleur de la caisse, un
+joint sombre d'environ 1 cm entre deux colonnes.
 
-Relevé à l'œil, sans cote : ouverture de 40 × 31 mm environ, retrait des bouts de 9 à 14 mm, débord du couvercle de 2,5 mm.
+Relevé à l'œil, sans cote : demi-lunes de 30 × 15 mm environ, profondes de 10 mm (supposé), retrait des bouts de 9 à 14 mm.
 
 Supposé (fiche P02) : tubes de 2 × 2, 2 × 3 et 1 1/2 po, passages de 7 × 3 po à 800 mm d'entraxe, tôle de 3/16 po, couvercle
 de 6 mm. Supposé en plus ici : places et tailles des cordons de soudure ; clous (trois à chaque bout du couvercle, trois
