@@ -65,8 +65,9 @@ const MARQUES = /* glsl */`
     c = mix( c, c * vec3( 1.10, 0.90, 0.70 ), 0.8 * o ); c = mix( c, ${lin(0x50382a)} * ( 1.0 + 0.6 * gr ), 0.8 * n ); me *= 1.0 - 0.8 * n; ru = mix( ru, 0.75, max( n, 0.3 * o ) ); terni += 0.7 * n + 0.15 * o; }
   raye += 0.7 * max( bTrait( bMk( U, 402.0, - 41.0, 0.33 ), 15.0, 0.22, px ), 0.8 * bTrait( bMk( U, 409.0, - 37.5, 0.40 ), 9.0, 0.17, px ) );`;
 
-export const corps = () => acier('ancrage-tube', { color: 0xffffff, metalness: 0.78, roughness: 0.33 }, 'oxide', 1.7, { corps: etire(34.925, MARQUES), pars: PARS, attributs, lumiere: filet(0.80, 0.03, 0.13) });
-export const tige = () => acier('ancrage-tige', { color: 0xffffff, metalness: 0.78, roughness: 0.33 }, 'oxide', 1.7, { corps: etire(13, ''), pars: PARS, attributs, lumiere: filet(0.40, 0.02, 0.12) });
+// color ne sert qu'à la tranche des coupes : la teinte des faces est posée plus haut.
+export const corps = () => acier('ancrage-tube', { color: 0x3d3833, metalness: 0.78, roughness: 0.33 }, 'oxide', 1.7, { corps: etire(34.925, MARQUES), pars: PARS, attributs, lumiere: filet(0.80, 0.03, 0.13) });
+export const tige = () => acier('ancrage-tige', { color: 0x3d3833, metalness: 0.78, roughness: 0.33 }, 'oxide', 1.7, { corps: etire(13, ''), pars: PARS, attributs, lumiere: filet(0.40, 0.02, 0.12) });
 
 // Nez et filet : acier tourné, traits d'outil en travers ; patine olive et graisse brune, sommets de spires frottés.
 const tourne = /* glsl */`
@@ -92,7 +93,7 @@ const tourne = /* glsl */`
   hLustre = ( 1.0 - 0.85 * cr ) * ( 1.0 - 0.35 * pat ) * ( 1.0 + 0.5 * gT );
   // Face du bout dressée au tour : sillons en rond.
   if ( abs( sN.x ) > 0.9 ) { float rr = length( P.yz ), s5 = hN( vec3( rr * 2.4, 1.0, 4.0 ), 7u ).x - 0.5; diffuseColor.rgb *= 1.0 + 0.35 * s5 * hVu( 0.8, px ); roughnessFactor = 0.36; hLustre = 0.0; }`;
-export const usine = () => acier('ancrage-tourne', { color: 0xffffff, metalness: 0.97, roughness: 0.3 }, 'machined', 1.7, { corps: tourne, attributs, lumiere: filet(1.15, 0.08, 0.30, 0.45) });
+export const usine = () => acier('ancrage-tourne', { color: 0x8a877e, metalness: 0.97, roughness: 0.3 }, 'machined', 1.7, { corps: tourne, attributs, lumiere: filet(1.15, 0.08, 0.30, 0.45) });
 
 // Portée à six pans : acier clair fraisé, oxyde mince gris-vert par nuages, reflets inégaux d'une plage à l'autre.
 const fraise = /* glsl */`
@@ -115,4 +116,4 @@ const fraise = /* glsl */`
   hLustre = ( 1.0 - 0.6 * ox ) * ( 1.0 + 0.6 * gM + 0.4 * gB ) * ( 1.0 - cr );`;
 // La face tournée vers la lampe s'éclaire par plages, là où l'oxyde est usé ; les autres restent sourdes (photo).
 const face = 'reflectedLight.directSpecular += hSpec * 0.8 * hLustre * hRampe( hN0, hV, normalize( vSurfM * vec3( 1.0, 0.0, 0.0 ) ), hDir( 0.0, 0.9 ), 0.25, 0.6 );';
-export const portee = () => acier('ancrage-six-pans', { color: 0xffffff, metalness: 0.95, roughness: 0.35 }, 'machined', 1.7, { corps: fraise, attributs, lumiere: face });
+export const portee = () => acier('ancrage-six-pans', { color: 0xa9a9a2, metalness: 0.95, roughness: 0.35 }, 'machined', 1.7, { corps: fraise, attributs, lumiere: face });

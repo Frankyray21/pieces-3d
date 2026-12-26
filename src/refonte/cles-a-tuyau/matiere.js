@@ -102,10 +102,11 @@ const molete = /* glsl */`${DEBUT}
   diffuseColor.rgb = c; roughnessFactor = ru; metalnessFactor = me;
   hEclat = 1.4; hGain = mix( 1.1, 0.95, dessus ); hDirect = 1.0 - 0.5 * dessus;`;
 
-const E = { aEtat: 'vec3' }, blanc = { color: 0xffffff };
+// color ne sert qu'à la tranche des coupes (la teinte des faces est posée plus haut) : les pièces s'y distinguent.
+const E = { aEtat: 'vec3' };
 export const matieres = () => ({
-  email: acier('cles-email', { ...blanc, metalness: 0, roughness: 0.5, clearcoat: 0.8, clearcoatRoughness: 0.15 }, 'paint', 1.05, { corps: email, lumiere: filets, attributs: { ...E, aProf: 'vec3', aZone: 'vec3' } }),
-  forge: acier('cles-machoire', { ...blanc, metalness: 0.9, roughness: 0.4 }, 'cast', 1.7, { corps: machoire, attributs: E }),
-  dents: acier('cles-dents', { ...blanc, metalness: 0.97, roughness: 0.32 }, 'machined', 1.7, { corps: taille, attributs: E }),
-  ecrou: acier('cles-ecrou', { ...blanc, metalness: 1, roughness: 0.3 }, 'machined', 1.7, { corps: molete, attributs: E }),
+  email: acier('cles-email', { color: 0xa80f12, metalness: 0, roughness: 0.5, clearcoat: 0.8, clearcoatRoughness: 0.15 }, 'paint', 1.05, { corps: email, lumiere: filets, attributs: { ...E, aProf: 'vec3', aZone: 'vec3' } }),
+  forge: acier('cles-machoire', { color: 0x4a4540, metalness: 0.9, roughness: 0.4 }, 'cast', 1.7, { corps: machoire, attributs: E }),
+  dents: acier('cles-dents', { color: 0xb2afa6, metalness: 0.97, roughness: 0.32 }, 'machined', 1.7, { corps: taille, attributs: E }),
+  ecrou: acier('cles-ecrou', { color: 0xb0ada5, metalness: 1, roughness: 0.3 }, 'machined', 1.7, { corps: molete, attributs: E }),
 });

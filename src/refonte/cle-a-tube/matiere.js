@@ -69,6 +69,7 @@ const vis = /* glsl */`
   diffuseColor.rgb = c; metalnessFactor = 0.95 - 0.5 * br; roughnessFactor = 0.33 + 0.25 * br + 0.2 * gB + 0.2 * gD;
   hPente = nB.yzw * 0.03 * hVu( 3.2, px ) + ( nD.yzw * HA ) * 0.05 * hVu( 0.6, px );
   hEclat = mix( 1.5, 0.5, dessus ); hDirect = 1.0 - 0.85 * dessus;`;
-export const boulonnerie = () => acier('cle-tube-boulon', { color: 0xffffff, metalness: 0.95, roughness: 0.35 }, 'machined', 1.9, { corps: vis, attributs: {} });
+// color ne sert qu'à la tranche des coupes : la teinte des faces est posée plus haut.
+export const boulonnerie = () => acier('cle-tube-boulon', { color: 0x9b9890, metalness: 0.95, roughness: 0.35 }, 'machined', 1.9, { corps: vis, attributs: {} });
 
-export const forge = (piece = 'machoire') => acier(`cle-tube-forge-${piece}`, { color: 0xffffff, metalness: 0.9, roughness: 0.45 }, 'cast', 2.0, { corps, lumiere: RAMPES[piece], attributs: { aMat: 'vec3', aLieu: 'vec4' } });
+export const forge = (piece = 'machoire') => acier(`cle-tube-forge-${piece}`, { color: 0x5f5a53, metalness: 0.9, roughness: 0.45 }, 'cast', 2.0, { corps, lumiere: RAMPES[piece], attributs: { aMat: 'vec3', aLieu: 'vec4' } });

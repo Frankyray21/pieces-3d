@@ -11,7 +11,7 @@ import { poser } from '../_tubes/acier.js';
 import { forge, boulonnerie } from './matiere.js';
 
 export const refonte = {
-  date: '2026-12-22',
+  date: '2026-12-26',
   sources: 'photo du client (P01), planche de cotes (P02) et fiche',
 };
 
