@@ -1349,7 +1349,7 @@ function monter(app, id, options, relancer) {
     for (const t of ['lecture', 'sequence', 'descente']) coupe.panneau.addEventListener(t, () => majLecture());
     // ordinateur (et téléphone couché : la pause seule), coupe agrandie hors de la séquence : pause et vitesse passent au bout de la barre brune
     // (.avec-cmd, ecran.css). Le dessin a ainsi la même place à toutes les vues, et l'en-tête ne bouge pas.
-    const elCmd = $('#cycle .sm-commandes'), barreCoupe = coupe.panneau.querySelector('.sm-seq'), ordi = matchMedia('(min-width: 930px) and (min-height: 501px), (min-width: 700px) and (max-height: 500px)');
+    const elCmd = $('#cycle .sm-commandes'), barreCoupe = coupe.panneau.querySelector('.sm-seq'), ordi = matchMedia('(min-width: 930px) and (min-height: 501px), (min-width: 640px) and (max-height: 500px)');
     const placerCommandes = () => {
       const on = coupe.ouvert && coupe.grande && !coupe.enSequence && ordi.matches;
       if (on === coupe.panneau.classList.contains('avec-cmd')) return;
