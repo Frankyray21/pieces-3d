@@ -41,7 +41,7 @@ export default function P260(api, opts = {}) {
     return m;
   };
   // Boîte d'après ses bornes.
-  const bx = (x0, x1, y0, y1, z0, z1, mat, r = 0) => box(x1 - x0, y1 - y0, z1 - z0, mat, { r, pos: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] });
+  const bx = (x0, x1, y0, y1, z0, z1, mat, r = 0) => box(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0), mat, { r, pos: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] });
   const arc = (cz, cy, r, a0, a1, n = 16) => Array.from({ length: n + 1 }, (_, i) => {
     const a = a0 + ((a1 - a0) * i) / n;
     return [cz + r * Math.cos(a), cy + r * Math.sin(a)];
@@ -56,7 +56,6 @@ export default function P260(api, opts = {}) {
   const bell = [
     ...arc(0, 0, sae.outR, -Math.PI * 0.08, -Math.PI * 0.92, 28).map(([z, y]) => [z, y]),
   ];
-  bell.reverse();
   const flangeOutline = [...bell, [-sae.outR * 0.93, 0.19], [-0.2, 0.25], [0.2, 0.25], [sae.outR * 0.93, 0.19]];
   const boltHoles = Array.from({ length: sae.n }, (_, i) => {
     const a = ((i + 0.5) / sae.n) * Math.PI * 2;
@@ -65,7 +64,7 @@ export default function P260(api, opts = {}) {
   // Bride percée de l'alésage (contour polygonal fermé à part : extrude n'accepte que des trous ronds).
   grey.push(slabX(flangeOutline, 0, 0.016, 'grey', [[0, 0, sae.boreR], ...boltHoles]));
   grey.push(at(shell(sae.outR - 0.012, sae.outR - 0.02, ENG.bellX - 0.016, 'grey', { axis: 'x', r2Out: 0.2, r2In: 0.19, seg: 48 }), [(ENG.bellX + 0.016) / 2, 0, 0]));
-  grey.push(slabX([[-0.2, 0.25], [-0.2, 0.05], [0.2, 0.05], [0.2, 0.25]], 0.016, ENG.bellX, 'grey'));
+  grey.push(slabX([[-0.2, 0.25], [-0.2, 0.05], ...arc(0, 0, 0.196, Math.PI - 0.256, 0.256, 20), [0.2, 0.05], [0.2, 0.25]], 0.016, ENG.bellX, 'grey')); // épaules, autour de l'alésage
   // Nervures du carter de volant.
   for (const s of [-1, 1]) grey.push(bx(0.016, ENG.bellX, -0.2, 0.05, s * 0.2 - 0.008, s * 0.2 + 0.008, 'grey'));
   // Volant : disque, couronne dentée, moyeu et vis centrales.
@@ -230,7 +229,9 @@ export default function P260(api, opts = {}) {
   // cartouches quittent le moteur, seules leurs consoles restent (repères 3 et 9).
   const rf = !!opts.remoteFilters;
   P('3', group(console(0.47), rf ? null : at(spinOn(0.047, 0.15, 'black'), [0.47, -0.106, 0.215])), [0, -0.12, 0.25]);
-  P('9', group(console(0.345), rf ? null : at(spinOn(0.04, 0.14, 'white'), [0.345, -0.106, 0.215])), [0, -0.16, 0.22]);
+  // Deux vis creuses de banjo dans la face +Z de la console de gazole : elles serrent les œils des flexibles P262 rep. 1.
+  const creuses = () => [0.325, 0.365].map((x) => at(S.bolt(0.01, 0.026, 'steel', { axis: 'z' }), [x, -0.083, 0.25 + 0.0032 + 0.0139]));
+  P('9', group(console(0.345), ...(rf ? creuses() : []), rf ? null : at(spinOn(0.04, 0.14, 'white'), [0.345, -0.106, 0.215])), [0, -0.16, 0.22]);
 
   // ---------------------------------------------------------------- 4 — collecteur d'échappement
   // Caisson cylindrique le long des culasses (−Z), quatre pipes à bride ovale,

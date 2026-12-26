@@ -82,6 +82,7 @@ const TOUCHER = {
 };
 
 // Situations « Que fais-tu ? » : la première réponse est la bonne (les choix sont mélangés à l'affichage).
+// danger : une mauvaise réponse mettrait quelqu'un en danger, le verdict le dit (comme dans quiz.js).
 const CHOIX = [
   {
     id: 'sortir',
@@ -90,14 +91,16 @@ const CHOIX = [
     choix: ['Il lui indique de sortir avant la mise en marche.', 'Il démarre lentement : l\'aide-foreur va s\'écarter.', 'Il démarre : l\'aide-foreur connaît bien la machine.'],
     explication: 'On fait sortir avant de démarrer.',
     consigne: 'sortir',
+    danger: true,
   },
   {
     id: 'cable',
-    situation: 'Le treuil va remonter le tube intérieur (inner tube) au câble, avec l\'overshot.',
+    situation: 'Le treuil va remonter l\'inner tube (tube intérieur) au câble, avec l\'overshot.',
     question: 'Que fait l\'aide-foreur ?',
     choix: ['Il sort de l\'enceinte et ferme la porte.', 'Il reste près de la tête pour guider le câble.', 'Il sort mais laisse la porte ouverte pour revenir plus vite.'],
     explication: 'Dehors, porte fermée.',
     consigne: 'cable',
+    danger: true,
   },
   {
     id: 'porte',
@@ -114,6 +117,7 @@ const CHOIX = [
     choix: ['Il tient le dead man, à plus de 1,5 m de la foreuse.', 'Il se tient près du mandrin pour surveiller.', 'Il garde la porte ouverte pour pouvoir sortir vite.'],
     explication: 'Seulement en tenant le dead man.',
     consigne: 'deadman',
+    danger: true,
   },
   {
     id: 'deux-facons',
@@ -122,6 +126,7 @@ const CHOIX = [
     choix: ['Tout le monde dehors et porte fermée, ou l\'aide-foreur tient le dead man.', 'Porte ouverte, si tout le monde recule de quelques pas de la foreuse.', 'Aide-foreur près de la tête, si le foreur crie « attention » avant.'],
     explication: 'Dehors porte fermée, ou dead man.',
     consigne: 'deadman',
+    danger: true,
   },
   {
     id: 'aide',
@@ -130,6 +135,7 @@ const CHOIX = [
     choix: ['Je sors et je ferme la porte, ou je vais tenir le dead man.', 'Je reste où je suis, sans bouger, jusqu\'à la fin du forage.', 'Je passe près de la tête de la foreuse pour sortir plus vite.'],
     explication: 'Dehors porte fermée, ou dead man.',
     consigne: 'sortir',
+    danger: true,
   },
 ];
 
@@ -142,6 +148,7 @@ const BON_SENS = [
     choix: ['J\'attends l\'arrêt complet pour le prendre.', 'Je le ramasse vite, la main loin de la tige.', 'Je le pousse du pied pour le ramener vers moi.'],
     explication: 'Jamais la main près d\'une tige qui tourne.',
     consigne: 'deadman',
+    danger: true,
   },
   {
     id: 'epi',
@@ -149,6 +156,7 @@ const BON_SENS = [
     question: 'Quels équipements de protection portes-tu ?',
     choix: ['Tous : casque, lunettes, protecteurs auditifs, bottes…', 'Seulement le casque et les bottes : le reste est au choix.', 'Seulement le casque, si je reste derrière la console.'],
     explication: 'Tous les EPI, en tout temps.',
+    source: 'question validée par le formateur',
   },
 ];
 
@@ -282,6 +290,7 @@ export function installerDefi(racine) {
     };
     avant.suivi?.click();
     D.mettrePause(true);
+    D.carte?.(true);
     racine.classList.add('defi-actif');
     couche = document.createElement('div');
     couche.className = 'df';
@@ -302,12 +311,13 @@ export function installerDefi(racine) {
     racine.classList.remove('defi-actif');
     if (D && avant) {
       D.mettrePause(avant.pause);
+      D.carte?.(false);
       if (avant.cible) D.sc.allerA(avant.pos, avant.cible, false, 1);
       else D.allerVue(D.m.vues[D.m.vueDepart]);
       if (avant.suivi?.getAttribute('aria-pressed') === 'false') avant.suivi.click();
     }
     // adresse …+defi : retirée sans relancer la simulation (pas d'événement hashchange)
-    if (/\+defi\b/.test(location.hash)) history.replaceState(null, '', location.href.replace(/\+defi\b/, ''));
+    if (/\+defi\b/.test(location.hash)) history.replaceState(history.state, '', location.href.replace(/\+defi\b/, ''));
     (avant?.focus?.isConnected ? avant.focus : bouton)?.focus?.();
     avant = null;
   }
@@ -318,6 +328,7 @@ export function installerDefi(racine) {
   function ecran(html, cls, surClavier) {
     couche.className = `df ${cls}${calme.matches ? ' calme' : ''}${partie?.clavier ? ' clavier' : ''}`;
     couche.innerHTML = html;
+    D.lire?.(''); // la voix ne finit pas l'écran d'avant
     touches = surClavier || null;
     const f = couche.querySelector('[data-focus]') || couche.querySelector('button');
     f?.focus({ preventScroll: true });
@@ -374,7 +385,7 @@ export function installerDefi(racine) {
   }
 
   function commencer() {
-    partie = { manches: tirer(), i: 0, score: 0, vies: VIES, bonnes: 0, debut: performance.now(), clavier: partie?.clavier || false };
+    partie = { manches: tirer(), i: 0, score: 0, vies: VIES, bonnes: 0, revoir: [], debut: performance.now(), clavier: partie?.clavier || false };
     manche();
   }
 
@@ -398,18 +409,21 @@ export function installerDefi(racine) {
   /** Bonus de rapidité : plein jusqu'à t0, nul à t1 (ms). */
   const bonus = (t, t0, t1) => Math.round(BONUS * Math.max(0, Math.min(1, 1 - (t - t0) / (t1 - t0))));
 
-  function repondre(bonne, { bonusPts = 0, explication, consigne, aValider, detail = '' }) {
+  /** revoir : [question, bonne réponse], rappelés au bilan quand la manche est manquée. */
+  function repondre(bonne, { bonusPts = 0, explication, consigne, source, aValider, detail = '', revoir, danger = false }) {
     finManche();
     const pts = bonne ? POINTS + bonusPts : 0;
-    if (bonne) { partie.score += pts; partie.bonnes++; vibrer(15); } else { partie.vies--; vibrer([70, 50, 70]); }
+    if (bonne) { partie.score += pts; partie.bonnes++; vibrer(15); } else { partie.vies--; partie.revoir.push(revoir); vibrer([70, 50, 70]); }
     const fin = partie.vies <= 0;
+    if (danger) detail = 'Une pièce en mouvement peut blesser gravement ou tuer.';
     const html = `
       <div class="df-retour ${bonne ? 'bonne' : 'mauvaise'}" role="status">
-        <p class="df-verdict">${bonne ? 'Bonne réponse' : fin ? 'Plus de casques' : 'Pas tout à fait'}
-          <span>${bonne ? `+${POINTS}${bonusPts ? ` <small>+${bonusPts} rapidité</small>` : ''}` : '−1 casque'}</span></p>
+        <p class="df-verdict">${bonne ? 'Bonne réponse' : danger ? 'Non, c\'est dangereux' : fin ? 'Plus de casques' : 'Pas tout à fait'}
+          <span>${bonne ? `+${POINTS}${bonusPts ? ` <small>+${bonusPts} rapidité</small>` : ''}` : danger && fin ? 'Plus de casques' : '−1 casque'}</span></p>
         ${detail ? `<p class="df-detail">${detail}</p>` : ''}
         <p class="df-explication">${esc(explication)}</p>
         ${consigne ? `<blockquote class="df-consigne"><span>Consigne</span>${esc(CONSIGNES[consigne])}</blockquote>` : ''}
+        ${source ? `<p class="df-source">Source : ${esc(source)}</p>` : ''}
         ${aValider ? '<p class="df-avalider">Question de bon sens ajoutée, à valider par le formateur.</p>' : ''}
         <button type="button" class="sm-btn primaire df-gros" data-suite data-focus>${fin || partie.i + 1 >= partie.manches.length ? 'Voir le bilan' : 'Manche suivante'}</button>
       </div>`;
@@ -417,6 +431,7 @@ export function installerDefi(racine) {
     const zone = couche.querySelector('.df-zone-retour') || couche;
     zone.insertAdjacentHTML('beforeend', html);
     couche.classList.add('repondu');
+    D.lire?.(`${bonne ? 'Bonne réponse.' : danger ? `Non, c'est dangereux. ${detail}` : 'Pas tout à fait.'} ${explication}`);
     couche.querySelectorAll('.df-hud').forEach((h) => h.outerHTML = barreHaut());
     brancherQuitter();
     // un toucher qui vient de répondre ne doit pas « cliquer » aussi le bouton apparu sous le doigt
@@ -462,6 +477,7 @@ export function installerDefi(racine) {
     brancherQuitter();
     const t0 = performance.now() + (calme.matches ? 0 : 900); // la caméra se déplace pendant ~1 s
     const marques = couche.querySelector('[data-marques]');
+    D.lire?.(`${T.titre}. ${T.aide}`);
     // repères numérotés (clavier) : la bonne cible et deux leurres visibles, dans un ordre mélangé
     let choixClavier = [];
     const placer = () => {
@@ -502,6 +518,7 @@ export function installerDefi(racine) {
         bonusPts: bonne ? bonus(t, 2000, 10000) : 0,
         explication: T.explication, consigne: T.consigne, aValider: T.aValider,
         detail: bonne ? '' : `La bonne cible est entourée : ${esc(ENDROITS[M.cle].nom.toLowerCase())}.`,
+        revoir: [`${T.titre}.`, T.explication],
       });
       couche.querySelector('[data-marques]')?.remove();
       finSurImage = D.sc.surImage(suivre);
@@ -539,6 +556,7 @@ export function installerDefi(racine) {
       return false;
     });
     brancherQuitter();
+    D.lire?.(`${Q.situation} ${Q.question} ${ordre.map((c, i) => `Choix ${i + 1} : ${c.t}`).join('. ')}`);
     const t0 = performance.now();
     let fini = false;
     function choisirRep(i) {
@@ -548,7 +566,8 @@ export function installerDefi(racine) {
       bouts.forEach((b, j) => { b.disabled = true; if (ordre[j].bonne) b.classList.add('bonne'); else if (j === i) b.classList.add('mauvaise'); });
       repondre(ordre[i].bonne, {
         bonusPts: ordre[i].bonne ? bonus(performance.now() - t0, 3000, 12000) : 0,
-        explication: Q.explication, consigne: Q.consigne, aValider: Q.aValider,
+        explication: Q.explication, consigne: Q.consigne, source: Q.source, aValider: Q.aValider, danger: Q.danger && !ordre[i].bonne,
+        revoir: [`${Q.situation} ${Q.question}`, Q.choix[0]],
       });
     }
     couche.querySelectorAll('.df-choix-btn').forEach((b) => b.addEventListener('click', () => choisirRep(Number(b.dataset.i))));
@@ -572,6 +591,7 @@ export function installerDefi(racine) {
       return false;
     });
     brancherQuitter();
+    D.lire?.(R.situation);
     // le temps de lire la situation, puis le signal « ARRÊTE ! » : le chrono part avec lui (la lecture mangeait les 3 s,
     // et un double toucher sur « Manche suivante » gagnait la manche)
     const attente = 1500 + Math.random() * 1000;
@@ -587,7 +607,7 @@ export function installerDefi(racine) {
       if (k >= 1 && !fini) {
         fini = true;
         couche.querySelector('[data-arret]').disabled = true;
-        repondre(false, { explication: R.explication, consigne: R.consigne, detail: 'Trop tard : plus de 3 secondes.' });
+        repondre(false, { explication: R.explication, consigne: R.consigne, detail: 'Trop tard : plus de 3 secondes.', revoir: [`${R.situation} ${R.ordre}`, R.explication] });
       }
     };
     finSurImage = D.sc.surImage(tic);
@@ -641,6 +661,7 @@ export function installerDefi(racine) {
           <div><dt>Meilleur score</dt><dd>${meilleur} pts</dd></div>
         </dl>
         ${taux >= 0.8 ? '<p class="df-badge">' + ICONES.bouclier + ' Badge « Consignes respectées » gagné</p>' : ''}
+        ${P.revoir.length ? `<div class="df-revoir"><p>À revoir</p><ul>${P.revoir.map(([q, r]) => `<li>${esc(q)} <b>${esc(r)}</b></li>`).join('')}</ul></div>` : ''}
         <div class="df-rappel"><p>Les consignes</p><ul>${Object.values(CONSIGNES).map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div>
         <div class="df-actions">
           <button type="button" class="sm-btn primaire df-gros" data-rejouer data-focus>Rejouer</button>

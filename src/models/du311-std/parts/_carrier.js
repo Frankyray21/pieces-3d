@@ -594,7 +594,7 @@ export function splitFlangeKit(api, mat = 'grey') {
     m.position.y = -u(0.36 + 0.425);
     const g = new THREE.Group();
     g.add(m);
-    g.scale.z = -s;
+    if (s > 0) g.rotation.y = Math.PI; // demi-tour, et non miroir : un miroir retourne les faces (moitié noire)
     return g;
   });
   const bolts = [];

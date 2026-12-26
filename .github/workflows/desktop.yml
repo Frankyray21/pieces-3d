@@ -1,7 +1,7 @@
 # App pour ordinateur « Catalogue équipement 3D » (demande de François, 2026-12-11) : le même contenu hors ligne que
-# l'APK Android (catalogue des équipements DD et ITH, dont la BTI LP12, R-55 et surcompresseur, Simulateur DU), plus
-# la page Simulation, emballé avec Electron (dossier desktop/) en installeurs Windows, Mac et Linux. Publiés dans la
-# publication « desktop » des Releases, toujours sous les mêmes noms :
+# l'APK Android (catalogue des équipements DD et ITH, dont la BTI LP12, R-55 et surcompresseur, Simulateur DU),
+# emballé avec Electron (dossier desktop/) en installeurs Windows, Mac et Linux. Publiés dans la publication
+# « desktop » des Releases, toujours sous les mêmes noms :
 #   https://github.com/Frankyray21/pieces-3d/releases/download/desktop/catalogue-equipement-3d-windows.exe
 #   https://github.com/Frankyray21/pieces-3d/releases/download/desktop/catalogue-equipement-3d-mac.dmg
 #   https://github.com/Frankyray21/pieces-3d/releases/download/desktop/catalogue-equipement-3d-linux.AppImage
@@ -118,7 +118,7 @@ jobs:
         run: |
           ls -l
           NOTES="Catalogue équipement 3D pour ordinateur, version $VERSION (commit ${GITHUB_SHA::7}).
-          Catalogue des équipements (forage au diamant DD, dont la BTI LP12 ; forage ITH avec la Cubex, le R-55 et le surcompresseur), Simulateur d'opérateur DU et page Simulation, utilisables sans réseau.
+          Catalogue des équipements (forage au diamant DD, dont la BTI LP12 ; forage ITH avec la Cubex, le R-55 et le surcompresseur) et Simulateur d'opérateur DU (foreuse Sandvik DU311, bouton « Fiche de simulation », puis « Ouvrir »), utilisables sans réseau.
 
           - Windows : catalogue-equipement-3d-windows.exe, puis suivre l'installation. Si Windows affiche « Windows a protégé votre ordinateur », cliquer « Informations complémentaires » puis « Exécuter quand même ».
           - Mac : catalogue-equipement-3d-mac.dmg, glisser l'app dans Applications. À la première ouverture, clic droit sur l'app > Ouvrir (ou Réglages Système > Confidentialité et sécurité > Ouvrir quand même).

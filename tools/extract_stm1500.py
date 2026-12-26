@@ -112,7 +112,7 @@ ASM = {
 LINKS = {
     'P010': {'UM-064-200C': 'P013', 'UM-064-400D': 'P020', 'FBRA-002-150BM': 'P011', 'FBRA-002-300BB': 'P013', 'FBRA-002-400HH': 'P042', 'FBRA-002-600BB': 'P012',
              'FTD-030-100ZZ': 'P022', 'FTD-148-800K': 'P028', 'UM-012-100UG': 'P048', 'UM-064-200DS': 'P018',
-             'UM-064-300Z': 'P019', 'UM-064-351D': 'P020', 'UM-064-800B': 'P014', 'UM-079-100A-12': 'P032',
+             'UM-064-300Z': 'P019', 'UM-064-351D': 'P020', 'UM-064-800B': 'P014', 'UM-079-100A-12 HH': 'P032',
              'UM-064-100Z': 'P021'},
     'P013': {'UM-064-1000DD': 'P015', 'UM-064-180C_R1': 'P017', 'UM-064-200C': 'P016'},
     'P023': {'UM-064-1300SS': 'P025'},
@@ -130,7 +130,11 @@ PSEUDO = {
              ['UM-051-300P-FMC-036', 1, 'HYDRAULIC CONTROL CONSOLE', 'P078']],
     'P010': [['UM-064-1200GG', None, 'UNDERGROUND GUARD COMPLETE ASSEMBLY (page 1.13)', 'P023'],
              ['UM-106-10011-UG', 1, 'WATER SWIVEL ASSEMBLY (page 1.16)', 'P029'],
-             ['UM-064-1601RM', None, 'WHEEL & HUB — OPTION (page 1.02)', 'P030']],
+             ['UM-064-1601RM', None, 'WHEEL & HUB — OPTION (page 1.02)', 'P030'],
+             ['UM-064-800AA', None, 'DRILL ROTATIVE PLATFORM — OPTION (page 1.14)', 'P027'],
+             ['UM-024-100A', None, 'MUD MIXER', 'P034'],
+             ['UM-058-800PP', None, 'WATER PUMP (FMC 435) ASSEMBLY FOR STM-1500 (page 1.23)', 'P036']],
+    'P023': [['UM-064-1310S', None, 'CONTROL BOX FOR SAFETY SWITCH (page 1.13.1)', 'P024']],
     'P042': [['STEP 1', None, 'HANDWHEELS AND CHAIN GUARDS (page 8.1)', 'P039'],
              ['STEP 2', None, 'SPROCKETS AND CHAIN 35 (page 8.2)', 'P040'],
              ['STEP 3', None, 'ARMS AND WIRE GUIDE (page 8.3)', 'P041']],
@@ -146,8 +150,10 @@ NOTES = {
     'P012': "Liste de débit (matériaux, longueur et largeur en pouces).",
     'P023': "En 3D : l'arrêt d'urgence à câble seulement, à sa place sur le flanc −Z du mât (côté console) : plaque d'attache UM-064-960G à l'avant, câble UM-064-925G tendu sur la longueur du mât, interrupteur XY2-CH sur son support à l'arrière. Le garde-corps grillagé, son interrupteur de porte et sa visserie ne sont pas montés (retirés du modèle à la demande de l'utilisateur).",
     'P025': "Interrupteur d'arrêt d'urgence à câble Telemecanique (Schneider Electric) XY2-CH, « H7 » sur l'étiquette (référence actuelle probable : XY2CH13250H7) : corps jaune, couvercle bleu, bouton de réarmement et deux fenêtres (tension du câble, état des contacts : vert réarmé, jaune déclenché). Posé sur son support UM-064-907GG au bout arrière du flanc −Z du mât, œil tourné vers l'avant ; câble UM-064-925G tendu jusqu'à la plaque UM-064-960G près du pied. Presse-étoupe TSRC10 et raccords 2404-8-8 et 5406-12-8 au bout arrière. L'interrupteur du garde-corps (UM-102-1860AA, en bas de la page) n'est pas monté.",
-    'P029': "Le manuel donne deux assemblages : UM-106-100AA-SC (surface compacte) et UM-106-10011-UG (sous terre compacte) ; dessin UM-106-100AAA. La foreuse étant souterraine, c'est le second qui est retenu.",
+    'P029': "Ne jamais utiliser sans eau (avertissement imprimé sur la page 1.16). Le manuel donne deux assemblages : UM-106-100AA-SC (surface compacte) et UM-106-10011-UG (sous terre compacte) ; dessin UM-106-100AAA. La foreuse étant souterraine, c'est le second qui est retenu.",
     'P042': "Treuil en position haute (page 8.0 : 642 mm hors tout), câble enroulé sur le tambour. Les listes des pages 8.1 à 8.4 valent pour les versions gauche et droite (UM-032-100A_L et _R) : une machine porte un tambour, une transmission par chaîne 80 et un moteur White ; côté transmissions comme sur la foreuse (page 1.01). Le cadre « option underground » de la page 8.0 (hors liste) n'est pas monté.",
+    'P048': "À respecter (page 2.4) : ne pas souder sur la tête lorsqu'elle est assemblée ; chaîne à maillon riveté ou soudé seulement ; avant de refermer, mettre de la silicone (« silicone haute » au manuel) sans créer de débordement. Pour l'installation du mandrin, appeler Usinage Marcotte inc.",
+    'P052': "À respecter (page 2.4) : pour l'installation du mandrin, appeler Usinage Marcotte inc. Ne pas souder sur la tête lorsqu'elle est assemblée.",
 }
 
 # Treuil UM-032-100A (pages 8.1 à 8.4) : les listes valent pour les versions gauche et droite
@@ -200,6 +206,11 @@ PSEUDO_NOTES = {
     ('P010', 'P023'): ("En 3D : l'arrêt d'urgence à câble seulement (interrupteur Telemecanique XY2-CH sur son support, "
                        "câble tendu le long du flanc du mât jusqu'à la plaque d'attache avant). Le garde-corps grillagé "
                        "n'est pas monté (retiré du modèle à la demande de l'utilisateur)."),
+    # Pages que l'index du manuel classe avec la foreuse, sans ligne dans une liste : la ligne ajoutée y mène.
+    ('P010', 'P027'): "Option : la page 1.03 montre la foreuse posée dessus. Sa page donne le dessin du manuel et la liste ; elle n'est pas en 3D.",
+    ('P010', 'P034'): "Appareil séparé, sur sa propre base. Sa page donne le dessin du manuel et la liste ; il n'est pas en 3D.",
+    ('P010', 'P036'): "Appareil séparé, sur ses propres patins. Sa page donne le dessin du manuel et la liste ; elle n'est pas en 3D.",
+    ('P023', 'P024'): "Comprise dans UM-064-1300SS (repère 14). Sa page donne le dessin du manuel et la liste ; elle n'est pas en 3D.",
 }
 
 # ------------------------------------------------------------------ transcriptions à la main
@@ -320,6 +331,9 @@ DESCFIX = {
 # Cellules ITEM écrites sur deux lignes : la suite du n° (« U », « -BW », « AND 44C-H ») est collée par le brouillon à
 # la désignation. Relues sur la page : n° du brouillon → (n°, désignation).
 ITEMFIX = {
+    # « UM-079-100A-12 HH » (colonne ITEM), « FOOT CLAMP BOYLES » (colonne NOM/NAME)
+    'P010': {'UM-079-100A-12': ('UM-079-100A-12 HH', 'FOOT CLAMP BOYLES')},
+    'P013': {'UM-079-100A-12': ('UM-079-100A-12 HH', 'FOOT CLAMP BOYLES')},
     'P071': {'H2505H09003SF': ('H2505H09003SFU', 'MANIFOLD LYNCH')},  # bulle et tableau OLD/NEW : H2505H09003SFU
     'P052': {'UM-021-06HH-06C': ('UM-021-06HH-06C-BW', 'BUSHING GUIDE ROD'),
              'UM-021-06HH-04C': ('UM-021-06HH-04C AND 44C-H', 'BUSHING GUIDE ROD AND SHELL'),
@@ -440,7 +454,7 @@ for aid, (title, fr, pn, sheets) in ASM.items():
                 f"La liste vaut pour les versions gauche et droite (UM-032-100A_L et _R) : elle indique {r['qty']}, "
                 f"une machine en porte {n3d} (en 3D).")
         out.append([str(i), r['pn'], r['qty'], r['desc']] + ([extra] if extra else []))
-        rmap.setdefault(r['pn'], str(i))
+        rmap.setdefault(r['pn'].removesuffix(' HH'), str(i))  # src/models/stm-1500 : « UM-079-100A-12 »
     for row in out:
         members = GROUPS.get(aid, {}).get(row[1])
         if members:

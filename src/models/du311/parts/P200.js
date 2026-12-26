@@ -160,26 +160,14 @@ export default function P200(api) {
   // Palier de sortie de l'arbre (face +Z), arbre vers le moyeu.
   dark.push(S.lathe([[0.03, 0], [0.11, 0], [0.11, 0.012], [0.07, 0.016], [0.07, 0.04], [0.03, 0.04], [0.03, 0]], 'castIron', { axis: 'z', seg: 40, pos: [XP, YC, BOX.z1] }));
   dark.push(S.cyl(0.04, ZR1 - BOX.z1 + 0.04, 'steel', { axis: 'z', seg: 24, pos: [XP, YC, (BOX.z1 + ZR1 + 0.04) / 2] }));
-  // Sortie du câble : bride sur la face +X, gaine annelée qui part vers le pivot.
-  const outY = YP + 0.12, outZ = 0.17;
-  dark.push(S.ring(0.07, 0.035, 0.012, 'castIron', { axis: 'x', seg: 32, pos: [XP + bx + 0.006, outY, outZ] }));
-  const conduit = [];
-  const cpts = [];
-  for (let i = 0; i <= 16; i++) {
-    const t = i / 16;
-    cpts.push(new THREE.Vector3(XP + bx + 0.012 + t * 0.32, outY - Math.sin(t * Math.PI * 0.5) * 0.08, outZ + t * t * 0.05));
-  }
-  const curve = new THREE.CatmullRomCurve3(cpts);
-  for (let i = 0; i < 22; i++) {
-    const t = (i + 0.5) / 22;
-    const p = curve.getPoint(t), d = curve.getTangent(t);
-    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
-    const r = S.torus(0.034, 0.008, 'rubber');
-    r.quaternion.copy(q);
-    r.position.copy(p);
-    conduit.push(r);
-  }
-  conduit.push(S.tube(cpts.map((v) => v.toArray()), 0.032, 'rubber', { ends: 'none', radial: 16 }));
+  // Sortie du câble : bride sur la face +X et manchon anti-pliage à cinq anneaux tourné vers le pivot, comme aux
+  // pages 198 et 200. Le câble qui en part vers l'armoire n'y figure pas : le manchon est montré fermé sur son bout.
+  const outY = YP + 0.12, outZ = 0.17, xO = XP + bx;
+  dark.push(S.ring(0.07, 0.035, 0.012, 'castIron', { axis: 'x', seg: 32, pos: [xO + 0.006, outY, outZ] }));
+  const pm = [[0, 0], [0.041, 0], [0.041, 0.05], [0.037, 0.062]];
+  for (let i = 0; i < 5; i++) { const a = 0.066 + i * 0.02, R = 0.0415 - i * 0.0018; pm.push([R - 0.007, a], [R, a + 0.004], [R, a + 0.011], [R - 0.007, a + 0.015]); }
+  pm.push([0.025, 0.166], [0.022, 0.168], [0.022, 0.176], [0, 0.176]);
+  const conduit = [S.at(S.lathe(pm, 'rubber', { axis: 'x', seg: 24 }), [xO + 0.012, outY, outZ])];
   P('6', S.group(S.merged(reel, 'zinc'), S.merged(housing, 'lightGrey'), S.merged(dark.filter((o) => o), 'steel'), S.merged(rubber, 'rubber'), S.merged(conduit, 'rubber')), [0, 0.25, 0.5]);
 
   // ---------------------------------------------------------------- 4 — plaque d'enrouleur (dans le coffret)

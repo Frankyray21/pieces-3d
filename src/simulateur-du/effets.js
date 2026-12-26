@@ -102,15 +102,17 @@ export function creerEffets({ scene, n = 600, hSol = () => 0 }) {
     points,
     /**
      * e : { air (air de forage ou de collier, compresseur en marche, pas d'arrêt d'urgence), percussion, kEau (0 à 1 :
-     * débit d'eau rapporté à 8 l/min), trou ({ x, y, z } du collet ou null) }. Renvoie vrai si l'image a changé.
+     * débit d'eau rapporté à 8 l/min), trou ({ x, y, z } du collet ou null), debris (0 à 1 : part des débris qui
+     * sortent encore d'un trou qui se bloque, p. 241) }. Renvoie vrai si l'image a changé.
      */
     maj(dt, e) {
       if (!dt) return false;
       temps += dt;
       if (e.air && e.trou) {
         if (!carte && typeof document !== 'undefined') { carte = sprite(); mat.uniforms.carte.value = carte; }
-        const kP = (e.percussion ? 1 : 0.3) * (1 - 0.9 * e.kEau);
-        const kG = e.kEau * (e.percussion ? 1 : 0.5);
+        const sort = e.debris ?? 1;
+        const kP = sort * (e.percussion ? 1 : 0.3) * (1 - 0.9 * e.kEau);
+        const kG = sort * e.kEau * (e.percussion ? 1 : 0.5);
         reste[1] += POUSSIERE.debit * kP * dt;
         reste[2] += GOUTTES.debit * kG * dt;
         for (const k of [1, 2]) while (reste[k] >= 1) { reste[k] -= 1; naitre(k, e.trou.x, e.trou.y, e.trou.z); }

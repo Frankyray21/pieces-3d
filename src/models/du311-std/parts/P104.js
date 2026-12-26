@@ -29,8 +29,11 @@
 // d'après la page 104 et la boucle du DU311-TVK (P156).
 import { body, flex } from '../layout.js';
 import {
-  IN, u, size, LOOP, AIR, MAST, PLATE, place, seat, hhcs, hexNut, nordLock, slab, orient, rrect, bulkElbow, tee, jicMale, M,
+  IN, u, size, LOOP, AIR, MAST, PLATE, place, seat, hhcs, hexNut, nordLock, slab, orient, rrect, bulkElbow, tee, jicMale, jicLen, M,
 } from './_feed.js';
+import { arrondi, prise, raccord } from './_boyaux.js';
+import { FEED } from '../feed.js';
+import { TOPDRIVE } from '../../du311/topdrive.js';
 import { LOOP_BOLTS } from './P058.js';
 import { SWIVEL_OUT } from './P106.js';
 
@@ -46,12 +49,14 @@ export const ALVEOLES = (() => {
   const xs = [XC[0], ...[0.05, 0.095, 0.135, 0.165, 0.2, 0.24].map((t) => XC[0] + t * (XC[1] - XC[0]) / 0.29), XC[1]];
   return { dia, xs };
 })();
+/** Alvéoles garnies d'un boyau de rotation (indices dans ALVEOLES). */
+export const BOYAUX_BOUCLE = [2, 3, 4, 5];
 const YB0 = PLATE.y1 + u(0.5); // dessous des demi-barres de l'entretoise (support haut)
 
 /**
  * Tracé de la boucle dans le plan x (repère de l'avance, tête en haut) et corps de chaque point : brin fixe depuis
  * les blocs de serrage du support bas, crosse à mi-course (['ext', 'feed', 0.5]), brin mobile jusqu'à l'entretoise.
- * Câbles (3) et boyaux tenus par les peignes suivent tous ce tracé.
+ * Câbles (3) et boyaux tenus par les peignes suivent tous ce tracé entre le peigne du bas et l'entretoise.
  */
 export function cheminBoucle(x) {
   const ya0 = YP + TP + 0.031; // sortie des blocs de serrage
@@ -127,14 +132,20 @@ export default function P104(api) {
       S.lathe([[0, s.nut * 0.42], [n8.hex * 0.42, s.nut * 0.42], [n8.hex * 0.42, s.nut * 0.42 + 0.006], ...jicMale(8, s.nut * 0.42 + 0.006).slice(1)], 'zinc', { seg: 12 }),
     ], 'zinc'));
   };
+  const departs = []; // mâles JIC-08 des réductions : té x = −0,33 (tige, branche), té x = −0,40 (tige, branche)
   B12.forEach(([x, z], i) => {
     const e = place(bulkElbow(12, { t: TP }), [x, YP, z], [0, 1, 0], [0, 0, -1]);
     P('10', e, [0, -0.08, 0]);
     if (z > 0.11) {
       const s0 = seat(e, 0);
-      const t = place(tee('swivel', 12, 12), s0.p, s0.d, [0, 0, -1]);
+      // branche du té vers l'avant : le mâle -12 voisin (z = 0,06) reste dégagé
+      const t = place(tee('swivel', 12, 12), s0.p, s0.d, [0, 0, 1]);
       P('12', t, [0, 0.1, 0]);
-      for (const k of [0, 1]) { const st = seat(t, k); P('11', place(reducer(), st.p, st.d), [0, 0.16, k * -0.06]); }
+      for (const k of [0, 1]) {
+        const st = seat(t, k);
+        P('11', place(reducer(), st.p, st.d), [0, 0.16, k * 0.06]);
+        departs.push({ p: st.p.clone().addScaledVector(st.d, size(12).nut * 0.42 + 0.006 + jicLen(8) * 0.35), d: st.d.clone() });
+      }
     }
     void i;
   });
@@ -201,7 +212,7 @@ export default function P104(api) {
   P('5', F(halfBar(LOOP.zB, zb[2], 'plastic')), [-0.1, 0.25, 0.12]);
   // 14 / 20 / 24 — vis de l'entretoise
   const nl14 = NL(0.3125 * IN);
-  const X14 = [0.035, 0.12, 0.165, 0.2, 0.245, 0.275].map((t) => XC[0] + t * (XC[1] - XC[0]) / 0.29);
+  const X14 = [0.02, 0.074, 0.1168, 0.181, 0.218, 0.27].map((t) => XC[0] + t * (XC[1] - XC[0]) / 0.29);
   X14.forEach((x) => {
     const y = (yb[0] + yb[1]) / 2;
     P('20', F(nordLock(0.3125 * IN, [x, y, zb[2] + nl14 / 2], [0, 0, 1])), [0, 0.3, 0.16]);
@@ -236,14 +247,36 @@ export default function P104(api) {
     const endB = F(M([S.cyl(0.0068, 0.02, 'zinc', { seg: 12, pos: [x, yb[0] - 0.025, LOOP.zB] })], 'zinc'));
     P('3', group(c, ends, endB), [i ? 0.12 : -0.12, 0.2, 0]);
   });
-  // Boyaux de la boucle (hors liste de cette page : flexibles de la tête de rotation) : les six alvéoles des peignes
-  // et de l'entretoise les tiennent entre les câbles ; même tracé que les câbles, chacun à son alvéole.
-  for (let k = 1; k < ALVEOLES.xs.length - 1; k++) {
-    const [pts, bod] = loopPts(ALVEOLES.xs[k]);
-    const h = flex(S, pts, bod, ALVEOLES.dia[k] / 2 * 0.97, 'hose', { seg: 120, radial: 12, ends: 'none' });
+  // Boyaux de la boucle (hors liste de cette page : flexibles de rotation). Quatre boyaux -08 dans les alvéoles du milieu,
+  // des quatre réductions -12 / -08 (11) des tés aux deux orifices de chaque moteur de la tête (P050) ; les deux grandes
+  // alvéoles restent vides, comme à la page 104 : aucun orifice -12 n'est connu sur la tête.
+  BOYAUX_BOUCLE.forEach((k, i) => {
+    const r = ALVEOLES.dia[k] / 2 * 0.97, x = ALVEOLES.xs[k];
+    const bas = raccord(departs[3 - i], r, i % 2 ? { adapt: false } : { adapt: false, vers: [0, 1, 0], coude: 90 });
+    const [cote, dx, vers] = [[1, 0.035, [-0.8, 0.6, 0]], [1, -0.035, [-1, 0, 0]], [-1, 0.035, [-0.25, -0.97, 0]], [-1, -0.035, [-0.25, -0.97, 0]]][i];
+    const haut = raccord(prise([cote * TOPDRIVE.pinionX + dx, FEED.tdY + 0.205, FEED.AX + 0.105], [0, 0, 1]), r, { vers, coude: 90 });
+    // devant la tête : les deux boyaux du moteur de droite passent au-dessus de la boîte, ceux de gauche pendent dessous
+    const via = [
+      [[x, 2.9, LOOP.zB], [x, 2.92, 0.765], [-0.1, 3.0, 0.765], [0.06, 3.02, 0.7]],
+      [[x, 2.9, LOOP.zB], [x, 2.9, 0.725], [-0.05, 2.93, 0.725]],
+      [[x - 0.006, 2.62, LOOP.zB], [x - 0.006, 2.62, 0.62], [-0.24, 2.62, 0.7]],
+      [[x - 0.014, 2.68, LOOP.zB], [x - 0.014, 2.68, 0.6], [-0.295, 2.68, 0.68]],
+    ][i];
+    const pas = 0.034, loin = (o, d) => o.p.clone().addScaledVector(o.d, d);
+    const pA = arrondi([bas.p, loin(bas, 6 * r), [x, 2.19, LOOP.zA], [x, yArch, LOOP.zA]], 0.12, pas);
+    const pB = arrondi([[x, yArch, LOOP.zB], ...via, loin(haut, 5 * r), haut.p], 0.105, pas);
+    const arc = Array.from({ length: 11 }, (_, j) => { const t = ((j + 1) / 12) * Math.PI; return new THREE.Vector3(x, yArch + Math.sin(t) * LOOP.r, ZM - Math.cos(t) * LOOP.r); });
+    const wB = (y) => Math.min(1, 0.5 + (0.5 * (yArch - y)) / (yArch - LOOP.yB));
+    const bod = [
+      ...pA.map((p) => (p.y < yA + 0.06 ? 'ext' : ['ext', 'feed', Math.min(0.5, (0.5 * (p.y - yA)) / (yArch - yA))])),
+      ...arc.map(() => ['ext', 'feed', 0.5]),
+      ...pB.map((p) => (wB(p.y) >= 1 || p.z > LOOP.zB + 0.02 ? 'feed' : ['ext', 'feed', wB(p.y)])),
+    ];
+    const pts = [...pA, ...arc, ...pB].map((p) => p.toArray());
+    const h = flex(S, pts, bod, r, 'hose', { seg: 200, radial: 10, ends: 'none' });
     h.geometry.userData.edgeAngle = 75;
-    api.add(h);
-  }
+    api.add(group(h, bas.objet, F(haut.objet)));
+  });
   // peignes : demi-barres plastique à alvéoles (câbles aux bouts), six vis 1/4 po et écrous
   const comb = (pos, normal, w) => {
     const halves = [halfBar(0, 0.016, 'plastic', 0), halfBar(0, -0.016, 'plastic', 0)];

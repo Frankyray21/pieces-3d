@@ -99,6 +99,8 @@ export function installerTactile(racine) {
   ecouter(bOutils, 'click', () => ouvrirTiroir(!ouvert));
   ecouter(voile, 'click', () => ouvrirTiroir(false));
   ecouter(tiroir.querySelector('.tc-fermer'), 'click', () => ouvrirTiroir(false));
+  // fin d'étape avec une question du quiz : le tiroir la cacherait, il se ferme
+  ecouter(racine, 'sim:etape', () => { if ($('#quizCarte')?.hidden === false) ouvrirTiroir(false); });
   // un choix de vue ou un outil referme le tiroir pour laisser voir le résultat ; la vitesse le laisse ouvert
   ecouter(tiroir, 'click', (ev) => {
     const b = ev.target.closest('.sm-btn');
@@ -273,7 +275,7 @@ export function installerTactile(racine) {
   // ---------------------------------------------------------------- commandes de l'écran, une fois la scène prête
   ecouter(racine, 'sim:pret', (ev) => {
     detail = ev.detail;
-    nomVue(detail.m?.vueDepart);
+    nomVue(detail.vueOuverture || detail.m?.vueDepart);
     tiroir.querySelector('.tc-r-vitesse').hidden = !!$('#vitesse')?.hidden;
     majBadge();
   });

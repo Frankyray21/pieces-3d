@@ -8,6 +8,7 @@
 // supports en U (6) des deux stingers noirs (8) avec rallonges (13), assises (12), goupilles (15) et plaque
 // guide (14), support de tige à rouleau (5), poulie M.V (2). Le moteur (22) et la transmission (23) sont vers
 // l'avant, sous le mandrin, comme sur les photos.
+import { prise, tuyau } from '../cassette/souple.js';
 import { inch } from '../dim.js';
 import { XHS } from './P024.js';
 import { verinAB, perforee, rrect, toleZY, toleXZ, rect, M, sousOu } from '../outils.js';
@@ -285,8 +286,9 @@ export default function P014(api, opts = {}) {
       // engagée dans la rallonge et traversée par la goupille de la bague)
       at(cyl(0.046, 0.05, 'black', { axis: 'x', seg: 24 }), [XB, YS, z]),
       at(cyl(0.03, -xr - L + 0.08, 'black', { axis: 'x', seg: 20 }), [(xr - L) / 2 + 0.02, YS, z]),
-      // (boyau du stinger : de son orifice avant au raccord de cloison sur le bord du profilé intérieur du support)
-      S.hose([[-L + 0.66, YS + 0.045, z], [-L + 0.5, YS + 0.12, z], [-L + 0.3, YS + 0.13, z - s * 0.05], [-L + 0.25, YS + 0.068, z - s * 0.055]], 0.012),
+      // (boyau du stinger : de son orifice avant au raccord vissé sur la face intérieure du profilé de son support)
+      tuyau(prise([-L + 0.64, YS + 0.039, z], [0, 1, 0]), prise([-L + 0.22, YS + 0.02, z - s * 0.061], [0, 0, -s]),
+        [[-L + 0.44, YS + 0.125, z - s * 0.02], [-L + 0.3, YS + 0.1, z - s * 0.09]], 0.011, { versA: [-1, 0, 0], versB: [1, 0.6, 0] }),
     ), [0, 0.2, s * 0.25]);
     api.part('13', group(
       at(cyl(0.034, 0.27, 'black', { axis: 'x', seg: 20 }), [(xr + xe) / 2, YS, z]),

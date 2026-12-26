@@ -258,7 +258,7 @@ export function P028(api, { boyaux = null } = {}) {
   // la tête (corps « feed »), bout bas sur le flanc du mât, boucle entre les deux
   if (boyaux) {
     const { boucle, alveoles: { xs, dia }, dth } = boyaux, D = dth();
-    P('21', group(xs.map((x, k) => { const [pts, bods] = boucle(x); return flex(api.S, pts, bods, dia[k] / 2 * 0.97, k % (xs.length - 1) ? 'hose' : 'darkSteel', { seg: 64, ends: 'none' }); })), [-0.5, 0, 0.2]);
+    P('21', group(xs.map((x, k) => { const [pts, bods] = boucle(x); return flex(api.S, pts, bods, dia[k] / 2 * 0.97, 'hose', { seg: 64, ends: 'none' }); })), [-0.5, 0, 0.2]);
     P('23', group(flex(api.S, D.pts, D.bods, D.r, 'hose', { seg: 72 })), [-0.7, 0, 0.3]);
     return { view: { dir: [1.0, 0.45, 1.3] } };
   }

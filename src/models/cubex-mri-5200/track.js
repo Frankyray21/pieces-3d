@@ -762,10 +762,18 @@ export function F05(api, opts = {}) {
   // Repère F07 tourné de -90° autour de Y : (x, y, z) local → (sx - z, Y0 + y, zM + x).
   const f7 = [sx - F07_OUT[2], Y0 + F07_OUT[1], zM + F07_OUT[0]];
   // Le raccord 7 pointe vers le moyeu, juste au-dessus du frein : courte boucle jusqu'à l'orifice.
-  const hp = hoseParts([
+  // opts.raccords (unité 2500) : la tôle du longeron est à 1 cm du raccord 7 ; petit coude, puis boucle à plat devant elle, de
+  // 36 mm de rayon, jusqu'à l'orifice du frein.
+  const boucle = () => {
+    const C = [-0.036, 0.175], R = 0.036, P = [[-0.0474, 0.1354], [-0.055, 0.143], ...[225, 195, 165, 135, 105, 75, 45, 15, 0].map((d) => [C[0] + R * Math.cos((d * PI) / 180), C[1] + R * Math.sin((d * PI) / 180)]), [0, 0.148], [0, 0.122]];
+    return P.map(([x, y], i) => [sx + x, Y0 + y, -0.256 - 0.014 * Math.min(1, i / 10)]);
+  };
+  const hp = hoseParts(opts.raccords ? boucle() : [
     [f7[0], f7[1], f7[2] + 0.003], [f7[0] + 0.001, f7[1] + 0.008, f7[2] + 0.021], [sx - 0.022, Y0 + 0.165, -0.238],
     [sx - 0.006, Y0 + 0.18, -0.256], [sx, Y0 + 0.16, brakePort[2]], [sx, brakePort[1] + 0.036, brakePort[2]],
   ], 0.0055);
+  if (opts.raccords) brake.add(M('steel', tf(hexG(0.014, 0.007), [sx - 0.032, Y0 + 0.12, -0.2665], [PI / 2, 0, 0]),
+    new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(...[[-0.032, 0.12, -0.266], [-0.032, 0.12, -0.256], [-0.041, 0.129, -0.256]].map(([x, y, z]) => new THREE.Vector3(sx + x, Y0 + y, z))), 8, 0.0045, 10, false)));
   brake.add(M('hose', hp.hose), M('steel', hp.metal));
   P('28', brake, [-0.3, 0, -0.98]);
   P('29', G(

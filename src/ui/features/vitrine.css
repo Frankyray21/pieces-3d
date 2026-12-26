@@ -72,6 +72,11 @@ body.vitrine-seul .workspace > .stage { display: block !important; }
    « équipement seul » (--vitrine-bas, mesuré par vitrine.js) plutôt que sous elle. !important : host.js écrit
    --tools-bottom dans le style de la scène. */
 body.vitrine-seul #stage { --tools-bottom: var(--vitrine-bas, 56px) !important; }
+/* Peu de hauteur (téléphone couché, petite fenêtre) : la fiche monte d'ordinaire jusqu'en haut de la scène ; ici elle
+   commence sous la barre, sinon « Voir les pièces » couvrait sa croix. */
+@media (max-height: 500px) and (max-width: 900px), (min-width: 901px) and (max-width: 1400px) and (max-height: 560px) {
+  body.vitrine-seul #stage.side-open .sidepanel { top: var(--vitrine-bas, 56px); }
+}
 .vitrine-barre {
   position: absolute; top: 12px; left: 12px; right: 12px; z-index: 7; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
   pointer-events: none;
@@ -104,4 +109,10 @@ body.vitrine-seul #stage { --tools-bottom: var(--vitrine-bas, 56px) !important; 
   .vitrine-barre .vitrine-barre-fin a.btn.vitrine-vue { display: inline-flex; }
   /* avec un accès du registre en plus, le nom garde toute la première ligne et les boutons passent dessous */
   .vitrine-barre:has(.vitrine-modele, .vitrine-reelles, .vitrine-vue) .vitrine-nom { flex-basis: calc(100% - 52px); }
+}
+/* téléphone : la mention « fait par Opus 5.6 » passe sous le nom, qui garde toute la première ligne */
+@media (max-width: 700px) {
+  .vitrine-barre:has(.mention-opus) { flex-wrap: wrap; }
+  .vitrine-barre .mention-opus { order: 9; margin-right: auto; }
+  .vitrine-barre:has(.mention-opus) .vitrine-nom { flex: 1 1 45%; }
 }

@@ -34,6 +34,7 @@ import { KIT } from '../models/cubex-mri-5200/tank.js';
 import { flex, prise } from '../models/cubex-mri-5200/raccords.js';
 import { TRAJETS } from '../models/cubex-mri-5200/raccords-trajets.js';
 import { BoyauSouple } from './boyau-souple.js';
+import { equipeAttendue } from './personnage.js';
 import { creerEquipe, angleTige, QUARTS } from './equipe-ith.js';
 
 const L = TIGE.longueurs[5] / 1000; // tige de 5 pi
@@ -134,6 +135,60 @@ function boyauxFixes() {
   return g;
 }
 
+const TUILE_GRAINS = 0.3; // côté de l'image des grains (m)
+/** Pied du tas de déblais dans la direction th (1 : bord de la géométrie). */
+const piedTas = (th) => 0.82 + 0.1 * Math.sin(3 * th + 1) + 0.08 * Math.sin(7 * th);
+/**
+ * Déblais du marteau (cuttings) : petit gravier de moins de 5 mm (2 à 4,8 mm), roc broyé mouillé, et un peu de boue. map :
+ * les grains, image répétée tous les 30 cm (alpha : hauteur du grain) ; alphaMap : le tas entier (vert : couverture ;
+ * rouge : boue). Au bord, les grains se raréfient : il n'en reste que quelques-uns sur la boue de la galerie, sans contour
+ * net. Teintes, tailles et quantité de boue : valeurs d'aspect, non validées.
+ */
+function matiereDeblais() {
+  let g = 20260912;
+  const alea = () => { g = (Math.imul(g, 1664525) + 1013904223) >>> 0; return g / 4294967296; };
+  const srgb = (x) => 255 * Math.min(1, x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055);
+  const texture = (d, n) => { const t = new THREE.DataTexture(d, n, n); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; };
+  // grains : bosses éclairées d'un côté, la plus haute l'emporte ; entre eux, le fond de boue
+  const n = 512, d = new Uint8Array(n * n * 4), haut = new Float32Array(n * n);
+  for (let o = 0; o < d.length; o += 4) { const l = 0.55 + 0.3 * alea(); d[o] = srgb(0.046 * l); d[o + 1] = srgb(0.042 * l); d[o + 2] = srgb(0.036 * l); d[o + 3] = 30; }
+  for (let k = 0; k < 11000; k++) {
+    const cx = alea() * n, cy = alea() * n, r = 1.7 + 2.4 * alea() ** 1.3, ap = 0.65 + 0.35 * alea(), a = alea() * Math.PI, ca = Math.cos(a), sa = Math.sin(a);
+    const clair = 0.045 + 0.08 * alea() + (alea() < 0.05 ? 0.09 : 0), roux = 0.95 - 0.12 * alea(), H = 0.4 + 0.6 * (r / 4.1);
+    for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) {
+      const u = ((x - cx) * ca + (y - cy) * sa) / r, v = (-(x - cx) * sa + (y - cy) * ca) / (r * ap), q = u * u + v * v;
+      if (q > 1) continue;
+      const h = H * (0.35 + 0.65 * Math.sqrt(1 - q)), i = (((y % n) + n) % n) * n + (((x % n) + n) % n), o = i * 4;
+      if (h <= haut[i]) continue;
+      haut[i] = h;
+      const l = clair * (0.55 + 0.6 * Math.sqrt(1 - q) - 0.35 * (((x - cx) + (y - cy)) / (1.42 * r)));
+      d[o] = srgb(l); d[o + 1] = srgb(l * (0.5 + 0.5 * roux)); d[o + 2] = srgb(l * roux); d[o + 3] = 255 * Math.min(1, 0.15 + h);
+    }
+  }
+  const map = texture(d, n);
+  map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 4;
+  const m = 256, e = new Uint8Array(m * m * 4);
+  const onde = (x, y, f, p) => Math.sin(f * (0.86 * x + 0.5 * y) + p) * Math.sin(f * (0.94 * y - 0.34 * x) + 1.7 * p); // bosses douces, −1 à 1
+  for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) {
+    const x = ((i + 0.5) / m) * 2 - 1, y = ((j + 0.5) / m) * 2 - 1, r = Math.hypot(x, y), o = (j * m + i) * 4;
+    const q = r / piedTas(Math.atan2(y, x)) + 0.045 * onde(x, y, 9, 1) + 0.04 * onde(x, y, 23, 2) + 0.04 * onde(x, y, 51, 4);
+    e[o] = 255 * lisse((0.5 * onde(x, y, 6, 5) + 0.35 * onde(x, y, 15, 0.7) + 0.15 * onde(x, y, 37, 3) - 0.02) / 0.35);
+    e[o + 1] = 255 * (1 - lisse((q - 0.35) / 0.55)) * (1 - lisse((r - 0.85) / 0.12));
+    e[o + 3] = 255;
+  }
+  const alphaMap = texture(e, m);
+  alphaMap.repeat.set(0.5, 0.5); alphaMap.offset.set(0.5, 0.5);
+  const mat = new THREE.MeshStandardMaterial({ name: 'Deblais_ITH', map, alphaMap, roughness: 0.72, transparent: true, depthWrite: false });
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <alphamap_fragment>', `{ vec4 tas = texture2D(alphaMap, vAlphaMapUv);
+      float grain = diffuseColor.a * (1.0 - 0.5 * tas.r); // la boue couvre une partie des grains
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.046, 0.041, 0.034) * (0.6 + 0.7 * diffuseColor.a), 0.7 * tas.r);
+      diffuseColor.a = smoothstep(0.0, 0.3, 1.3 * tas.g - (1.0 - grain)); }`);
+  };
+  mat.customProgramCacheKey = () => 'ith-deblais';
+  return mat;
+}
+
 export const INFO = {
   id: 'cubex-mri-5200',
   titre: 'Cubex MRI 5200 : forage ITH',
@@ -141,6 +196,9 @@ export const INFO = {
   accel: [1, 5, 10, 20],
   accelDefaut: 10,
 };
+
+const CONSIGNE_MAT = 'Pièce en mouvement : personne entre la console et le mât, ni à moins de 1,5 m du mât, de tous les côtés (PRO-OP-ITH-004, point 15).';
+const CONSIGNE_TIGE = 'Avant de manipuler une tige : rotation arrêtée, foreuse au neutre (PRO-OP-ITH-004, point 22). Personne n\'actionne les contrôles pendant ce temps (PRO-OP-ITH-001).';
 
 export async function charger({ qualite, pause, progres, compiler = null }) {
   const matieres = chargerMatieres(qualite); // images de la galerie, pendant la construction de la foreuse
@@ -218,22 +276,18 @@ export async function charger({ qualite, pause, progres, compiler = null }) {
   trou.rotation.x = -Math.PI / 2;
   trou.position.set(pCollet.x, 0.006, pCollet.z);
   const coneGeo = new THREE.RingGeometry(0.06, 1, 48, 6);
-  // relief du cône : plus haut près du trou, bord irrégulier (fonction continue de l'angle : pas de couture)
-  const cp = coneGeo.attributes.position;
-  const teintes = [];
+  // relief du cône : plus haut près du trou, pied irrégulier (fonction continue de l'angle : pas de couture) ; le contour
+  // vient de la couverture (matiereDeblais)
+  const cp = coneGeo.attributes.position, uvD = coneGeo.attributes.uv;
   for (let i = 0; i < cp.count; i++) {
     const x = cp.getX(i), y = cp.getY(i), r = Math.hypot(x, y), th = Math.atan2(y, x);
-    const bord = 0.82 + 0.1 * Math.sin(3 * th + 1) + 0.08 * Math.sin(7 * th);
-    const k = Math.max(0, 1 - r / bord);
-    cp.setXYZ(i, x * bord, y * bord, k * k * 0.09);
-    const l = 0.75 + 0.25 * k;
-    // couleurs linéaires (rendu sRGB) : roc broyé mouillé, gris foncé
-    teintes.push(0.046 * l, 0.042 * l, 0.037 * l); // (teinte de la boue de la galerie, sous un éclairage neutre)
+    const k = Math.max(0, 1 - r / piedTas(th));
+    cp.setXYZ(i, x, y, k * k * 0.09);
+    uvD.setXY(i, x, y); // (−1 à 1 ; l'image des grains garde sa taille quand le tas grossit : poser)
   }
-  coneGeo.setAttribute('color', new THREE.Float32BufferAttribute(teintes, 3));
   coneGeo.computeVertexNormals();
-  // déblais mouillés par l'eau d'injection : plus foncés, un peu luisants (aspect non validé)
-  const deblais = new THREE.Mesh(coneGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, transparent: true, opacity: 0.94 }));
+  // déblais mouillés par l'eau d'injection : petit gravier et boue, un peu luisants (aspect non validé)
+  const deblais = new THREE.Mesh(coneGeo, matiereDeblais());
   deblais.rotation.x = -Math.PI / 2;
   deblais.position.set(pCollet.x, 0.002, pCollet.z);
   deblais.scale.set(0.2, 0.2, 0.2);
@@ -243,22 +297,32 @@ export async function charger({ qualite, pause, progres, compiler = null }) {
 
   // ---------------------------------------------------------------- cycle
 
+  // court : phrase montrée quand le texte est replié (téléphone)
   const ETAPES = [
-    { titre: 'Mise en marche', texte: 'Air (350 psi) et eau ouverts, rotation à droite : le marteau fond-de-trou (ITH) se pose au fond et commence à frapper.' },
-    { titre: 'Forage', texte: 'Tables ouvertes : 40 tr/min, environ 28 coups par seconde (valeurs non validées). L\'air remonte les déblais au collet ; l\'eau de la swivel les mouille.' },
-    { titre: 'Soufflage', texte: 'La tête remonte de quelques centimètres : la frappe cesse et l\'air nettoie le fond du trou.' },
-    { titre: 'Fermer les tables', texte: 'Rotation, air et eau arrêtés. Les plaques de retenue (slip plates) des tables prennent les méplats de la tige, sous le joint.' },
-    { titre: 'Dévisser le raccord de tête', texte: 'La tête tourne à gauche : le raccord de tête (saver sub) se dévisse de la tige retenue par les tables. La tête remonte.' },
-    { titre: 'Ajouter une tige', texte: 'Foreuse au neutre. L\'aide-foreur pose la tige de 5 pi sur la tige retenue par les tables et l\'engage à la main.' },
-    { titre: 'Visser', texte: 'L\'aide-foreur s\'est éloigné. Rotation à droite : le raccord de tête (saver sub) se visse sur la nouvelle tige, puis la tige sur le train.' },
-    { titre: 'Ouvrir les tables', texte: 'Les tables s\'ouvrent : le train de tiges est libre. L\'air et l\'eau reviennent, le forage reprend.' },
+    { titre: 'Mise en marche', texte: 'Air (350 psi) et eau ouverts, rotation à droite : le marteau fond-de-trou (ITH) se pose au fond et commence à frapper.',
+      court: 'Air et eau ouverts : le marteau se pose au fond et frappe.' },
+    { titre: 'Forage', texte: 'Tables ouvertes : 40 tr/min, environ 28 coups par seconde (valeurs non validées). L\'air remonte les déblais au collet ; l\'eau de la swivel les mouille.',
+      court: 'Le marteau fore ; l\'air remonte les déblais au collet.' },
+    { titre: 'Soufflage', texte: 'La tête remonte de quelques centimètres : la frappe cesse et l\'air nettoie le fond du trou.',
+      court: 'La tête remonte un peu : l\'air nettoie le fond du trou.' },
+    { titre: 'Fermer les tables', texte: 'Rotation, air et eau arrêtés. Les plaques de retenue (slip plates) des tables prennent les méplats de la tige, sous le joint.',
+      court: 'Tout s\'arrête ; les tables retiennent la tige.' },
+    { titre: 'Dévisser le raccord de tête', texte: 'La tête tourne à gauche : le raccord de tête (saver sub) se dévisse de la tige retenue par les tables. La tête remonte.',
+      court: 'Rotation à gauche : le raccord de tête se dévisse de la tige.' },
+    { titre: 'Ajouter une tige', texte: 'Foreuse au neutre. L\'aide-foreur pose la tige de 5 pi sur la tige retenue par les tables et l\'engage à la main.',
+      court: 'Foreuse au neutre : l\'aide-foreur pose la tige et l\'engage à la main.' },
+    { titre: 'Visser', texte: 'L\'aide-foreur s\'est éloigné. Rotation à droite : le raccord de tête (saver sub) se visse sur la nouvelle tige, puis la tige sur le train.',
+      court: 'L\'aide-foreur s\'est éloigné : rotation à droite, la tige se visse.' },
+    { titre: 'Ouvrir les tables', texte: 'Les tables s\'ouvrent : le train de tiges est libre. L\'air et l\'eau reviennent, le forage reprend.',
+      court: 'Les tables s\'ouvrent : le train de tiges est libre.' },
   ];
 
   // Équipe (equipe-ith.js) : hauteurs de la nouvelle tige au-dessus de la tige retenue, dans le repère du monde.
   const yMat = (x) => x - yColletMat;
   const ENGAGE = VISSE - (QUARTS / 4) * PAS; // ce qui reste à visser après les quarts de tour à la main (m)
+  const attente = equipeAttendue(compiler); // (foreur et aide-foreur : là dès la première image)
   const equipe = creerEquipe({
-    qualite, compiler, collet: pCollet, tige: rodHaut,
+    qualite, compiler: attente.compiler, collet: pCollet, tige: rodHaut,
     filet: { pose: yMat(X_JOINT + LIBRE), contact: yMat(X_JOINT + VISSE), engage: yMat(X_JOINT + ENGAGE) },
     foreur: POSTE,
   });
@@ -444,7 +508,9 @@ export async function charger({ qualite, pause, progres, compiler = null }) {
     const dt = tPose === null ? 0 : temps - tPose;
     tPose = temps;
     for (const h of boyauxTete) h.corde.maj(h.a, h.da, h.vb.set(h.b.x, h.b.y + dx, h.b.z), h.db, dt > 0 && dt < 0.25 ? dt : 0);
-    deblais.scale.set(0.22 + e.deblais * 0.5, 0.22 + e.deblais * 0.5, 0.4 + e.deblais);
+    const rD = 0.3 + e.deblais * 0.68; // (rayon : le tas visible en couvre les deux tiers, le reste est le bord clairsemé)
+    deblais.scale.set(rD, rD, 0.4 + e.deblais);
+    deblais.material.map.repeat.setScalar(rD / TUILE_GRAINS); // grains de la même taille, fixes au sol
   }
 
   // ---------------------------------------------------------------- repères des étiquettes (etiquettes.js)
@@ -508,6 +574,8 @@ export async function charger({ qualite, pause, progres, compiler = null }) {
 
   const reste = {}; // fractions de particules reportées d'une image à l'autre
   const vise = new THREE.Vector3(), vCollet = new THREE.Vector3(), vJet = new THREE.Vector3();
+  progres(1, 'Arrivée du foreur et de l\'aide-foreur');
+  await attente.attendre(equipe);
   return {
     objet: machine,
     galerie: { largeur: 6.2, hauteur: 4.4, longueur: 16, x0: -8, front: null, construire: galerieIth, collet: [pCollet.x, pCollet.z], matieres: await matieres },
@@ -553,17 +621,20 @@ export async function charger({ qualite, pause, progres, compiler = null }) {
     tremblement() { return e.frappe * 0.0016; },
     mesures() {
       return [
-        ['Profondeur', `${(e.profondeur).toFixed(2)} m`],
+        ['Profondeur', `${e.profondeur.toFixed(2).replace('.', ',')} m`],
         ['Tiges', `${e.tiges}`],
         ['Rotation', `${Math.round(Math.abs(e.rpm))} tr/min${e.rpm < -1 ? ' (gauche)' : ''}`, Math.abs(e.rpm) > 0.5],
         ['Frappe', e.frappe > 0.5 ? `${FRAPPE} coups/s` : 'arrêt', e.frappe > 0.5],
-        ['Pénétration', e.etape === 1 ? `${PENETRATION.toFixed(2)} m/min` : '—', e.etape === 1],
+        ['Pénétration', e.etape === 1 ? `${PENETRATION.toFixed(2).replace('.', ',')} m/min` : '—', e.etape === 1],
         ['Air', e.air > 0.1 ? `${Math.round(350 * Math.min(1, e.air))} psi` : 'fermé'], // manuel du surcompresseur P15125-MRI (F03 : 350 psi)
         // eau d'injection (pompe à eau F12, swivel d'eau F18) : pas de débit au manuel, seulement ouverte ou fermée
         ['Eau', e.eau > 0.5 ? 'ouverte' : 'fermée'],
         ['Tables', e.ouverture > 0.95 ? 'ouvertes' : e.ouverture < 0.05 ? 'fermées' : 'en mouvement'],
       ];
     },
+    // Consignes de sécurité (bandeau de l'écran), d'après PRO-OP-ITH-004, points 15 et 22, et PRO-OP-ITH-001, règles
+    // générales (mêmes sources que equipe-ith.js et le jeu Chantier Cubex ITH)
+    consigne() { return e.etape === 5 ? CONSIGNE_TIGE : CONSIGNE_MAT; },
     get etape() { return e.etape; },
     estForage() { return e.etape <= 2; }, // air du marteau ouvert (mise en marche, forage, soufflage)
     reperes() { return REPERES; },

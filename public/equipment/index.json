@@ -6,7 +6,7 @@
       "manufacturer": "Divers (matériel de chantier minier)",
       "category": "Services de la place de travail (simulateur SST)",
       "thumbnail": "equipment/air-eau-electricite/thumbnail.webp",
-      "status": "3D d'après les photos de places de travail du client, sans plan : boyaux d'air de 2 po basse et haute pression, boyau tressé inox 800 °F, boyau d'eau de 1 po, raccords à joint sphérique (tiges, écrous à oreilles « stem nut », embouts mâles), whip checks ; câble 600 V sur crochets au mur, boîte de défaut à la terre, console électrique 600 V de la photo (porte vitrée, CB1, DANGER 600 VOLTS, transformateur), arrêt d'urgence, crochets de plastique ; trépieds, bidons et banderole DANGER ; rendu usé et sale (textures de boue, coulures, éclats) ; export GLB pour Unreal Engine"
+      "status": "3D d'après les photos de places de travail du client, sans plan : boyaux d'air de 2 po basse et haute pression, boyau tressé inox 800 °F, boyau d'eau de 1 po, raccords à joint sphérique (tiges, écrous à oreilles « stem nut », embouts mâles), whip checks ; câble 600 V sur crochets au mur, boîte de défaut à la terre, console électrique 600 V de la photo (porte vitrée, CB1, DANGER 600 VOLTS, transformateur), arrêt d'urgence, crochets de plastique ; trépieds, bidons et banderole DANGER ; paroi grillagée de la photo en décor ; un peu sale (boue, coulures) ; export GLB pour Unreal Engine"
     },
     {
       "id": "compresseur-r55",
@@ -14,7 +14,7 @@
       "manufacturer": "Machines Roger International",
       "category": "Compresseur d'air électrique (équipement simulé du jeu Chantier Cubex)",
       "thumbnail": "equipment/compresseur-r55/thumbnail.webp",
-      "status": "3D d'après les plans du dossier « 35 COMPRESSEUR SIMPLE R-55 » (assemblage 35290000) et la photo de terrain : frame, structure, poutres, toit, jacks, boîte à cadrans d'après les plans ; bloc, moteur, garde-courroie, réservoir, ligne d'air et boîte électrique en formes simplifiées ; rendu ultraréaliste, machine neuve et un peu sale. Simulation interactive du jeu Chantier Cubex v60 : panneau de commande (cadrans, voyants, cadenas, sectionneur, démarrage, arrêt d'urgence, vannes), scénarios notés et démonstration"
+      "status": "3D d'après les plans du dossier « 35 COMPRESSEUR SIMPLE R-55 » (assemblage 35290000) et la photo de terrain : frame, structure, poutres, toit, jacks, boîte à cadrans d'après les plans ; bloc, moteur, garde-courroie, réservoir, ligne d'air et boîte électrique sans plan de détail (position relevée, forme supposée) ; machine neuve et un peu sale. Simulation interactive du jeu Chantier Cubex v60 : panneau de commande (cadrans, voyants, cadenas, sectionneur, démarrage, arrêt d'urgence, vannes), scénarios notés et démonstration"
     },
     {
       "id": "surcompresseur-r55",
@@ -22,7 +22,7 @@
       "manufacturer": "Machines Roger International / ForceTech",
       "category": "Surcompresseur d'air alternatif (équipement simulé du jeu Chantier Cubex)",
       "thumbnail": "equipment/surcompresseur-r55/thumbnail.webp",
-      "status": "3D d'après le manuel P15125-MRI section 2 (F03 à F05) : moteur 75 HP 1000 V, bloc alternatif, garde-courroie, réservoir, vannes HP, admission, extincteur, dans sa remorque R-55 ; rendu ultraréaliste, machine neuve et un peu sale. Simulation interactive du jeu Chantier Cubex v60 : panneau de commande (cadrans entrée BP, sortie HP et température, voyants, cadenas, sectionneur 1000 V, vannes), scénarios notés et démonstration, couplé au compresseur R-55"
+      "status": "3D d'après le manuel P15125-MRI section 2 (F03 à F05) : moteur 75 HP 1000 V, bloc alternatif, garde-courroie, réservoir, vannes HP, admission, extincteur, dans sa remorque R-55 ; cotes intérieures mesurées à l'échelle ou estimées ; machine neuve et un peu sale. Simulation interactive du jeu Chantier Cubex v60 : panneau de commande (cadrans entrée BP, sortie HP et température, voyants, cadenas, sectionneur 1000 V, vannes), scénarios notés et démonstration, couplé au compresseur R-55"
     },
     {
       "id": "bac-retention-100l",
@@ -38,7 +38,7 @@
       "manufacturer": "TIME Limited",
       "category": "Blocs repères de métrage (boîte à carottes)",
       "thumbnail": "equipment/blocs-de-bois/thumbnail.webp",
-      "status": "3D d'après la page du produit de TIME Limited : blocs de bois de 2 × 3/4 × 3/4 po (cotes publiées) sur lesquels on écrit le métrage dans la boîte à carottes ; les sept blocs de la photo, debout, bois résineux clair scié, cernes propres à chaque bloc ; sac non modélisé"
+      "status": "3D d'après la page du produit de TIME Limited : blocs de bois de 2 × 3/4 × 3/4 po (cotes publiées) sur lesquels on écrit le métrage dans la boîte à carottes ; les dix blocs de la photo, quatre debout et six couchés sur deux rangs, bois résineux clair scié, cernes propres à chaque bloc ; sac non modélisé"
     },
     {
       "id": "boite-lunch-mineur",
@@ -46,7 +46,7 @@
       "manufacturer": "Canada Tuff (logo sur la photo)",
       "category": "Effets personnels du mineur",
       "thumbnail": "equipment/boite-lunch-mineur/thumbnail.webp",
-      "status": "3D d'après une photo du client avec les cotes hors tout (12 × 4 1/2 × 7 1/4 po), sans plan : caisson et couvercle à pans en tôle galvanisée, poignée chromée et ses deux pattes, deux fermoirs à levier et leurs gâches, deux rivets ; hauteurs, poignée et fermoirs relevés sur la photo, dessus plat du couvercle et charnière du dos supposés"
+      "status": "3D d'après une photo du client avec les cotes hors tout (12 × 4 1/2 × 7 1/4 po), sans plan : caisson et couvercle à pans en tôle galvanisée, poignée nickelée et ses deux pattes, deux fermoirs à levier et leurs gâches, deux rivets ; hauteurs, poignée et fermoirs relevés sur la photo, dessus plat du couvercle et charnière du dos supposés"
     },
     {
       "id": "bosch-gll50-20",
@@ -91,10 +91,10 @@
     {
       "id": "cle-a-molette",
       "name": "Clé à molette (Westcott) de 12 po",
-      "manufacturer": "Modèle libre (OpenGameArt, CC0)",
+      "manufacturer": "Fabricant non indiqué (marquée « ToolMaster »)",
       "category": "Outils à main",
       "thumbnail": "equipment/cle-a-molette/thumbnail.webp",
-      "status": "Clé à molette du « Tool Pack 1 » d'OpenGameArt (CC0, LonesomeDucky), chromée et piquée de rouille, ramenée à 12 po (305 mm) de long, en trois pièces (corps, mâchoire mobile, molette) ; cotes du modèle et non d'un catalogue ; fichier prêt pour Unreal Engine"
+      "status": "Clé à molette de 12 po (305 mm) modélisée à neuf, chromée et piquée de rouille, en trois pièces (corps, mâchoire mobile, molette) ; cotes relevées sur l'ancien modèle et non d'un catalogue, mécanisme supposé ; le fichier pour Unreal Engine contient encore l'ancien modèle"
     },
     {
       "id": "cle-a-tube",
@@ -110,7 +110,7 @@
       "manufacturer": "RIDGID (cotes publiées)",
       "category": "Outils à main",
       "thumbnail": "equipment/cles-a-tuyau/thumbnail.webp",
-      "status": "Neuf grandeurs (6, 8, 10, 14, 18, 24, 36, 48 et 60 po) ajustées aux cotes publiées par les détaillants : longueur fermée, largeur de tête, épaisseur et poids ; modèle et textures de Poly Haven (CC0)"
+      "status": "Neuf grandeurs (6, 8, 10, 14, 18, 24, 36, 48 et 60 po) ajustées aux cotes publiées par les détaillants : longueur fermée, largeur de tête, épaisseur et poids ; mâchoire mobile, écrou moleté et marque propres à chaque grandeur"
     },
     {
       "id": "cles-mixtes",
@@ -118,7 +118,7 @@
       "manufacturer": "Gray Tools (cotes publiées)",
       "category": "Outils à main",
       "thumbnail": "equipment/cles-mixtes/thumbnail.webp",
-      "status": "Seize grandeurs (1/4 à 1 1/4 po) ajustées aux cotes publiées par le fabricant : longueur hors tout, largeur et épaisseur de la fourche et de l'œil, poids ; fourche et 12 pans à la grandeur nominale, œil incliné de 15° ; modèle et textures de Poly Haven (CC0)"
+      "status": "Seize grandeurs (1/4 à 1 1/4 po) modélisées à neuf aux cotes publiées par le fabricant : longueur hors tout, largeur et épaisseur de la fourche et de l'œil, poids ; fourche et 12 pans à la grandeur nominale, œil incliné de 15° ; section du manche calculée sur le poids, angle de la fourche et congés supposés"
     },
     {
       "id": "coffre-dd",
@@ -249,7 +249,7 @@
       "manufacturer": "Sandvik Mining and Rock Technology",
       "category": "Manipulateur de tiges ITH sur chenilles",
       "thumbnail": "equipment/da201/thumbnail.webp",
-      "status": "3D d'après le manuel de pièces s/n 10577 (texte seul : 26 listes, de la nomenclature mécanique CX028808 aux mâchoires de la pince) et les photos de l'unité MRI 1078 : chenilles, module arrière avec plateforme, baie de cassette, colonne télescopique, grue Hiab, pince, composants hydrauliques et commandes ; formes cachées estimées"
+      "status": "3D d'après le manuel de pièces (texte seul : 26 listes, de la nomenclature mécanique CX028808 aux mâchoires de la pince) et les photos de la machine : chenilles, module arrière avec plateforme, cassette pleine de tiges, flèche, grue Hiab T-CLX 018, pince, circuits hydrauliques et commandes ; formes cachées supposées"
     },
     {
       "id": "du311-std",
@@ -275,7 +275,7 @@
       "manufacturer": "Epiroc",
       "category": "Foreuse au diamant souterraine",
       "thumbnail": "equipment/epiroc-diamec-u6/thumbnail.webp",
-      "status": "3D d'après les manuels d'opération Diamec Smart 6 et RHS (aucune liste de pièces) et les photos de la machine du client : unité de forage (patin, pont tournant, positionneur, glissière 1800, dispositif de rotation, porte-tige, palan), manipulateur de tiges RHS tenant une tige, groupe de puissance PU6E, tableau de bord, commande bimanuelle et pédale ; cotes publiées reprises (patin de 2 700 mm, PU6E, axe de la tige à 56 po), le reste estimé sur les figures ; sans la cage grillagée"
+      "status": "3D d'après les manuels d'opération Diamec Smart 6 et RHS (aucune liste de pièces) et les photos de la machine du client : unité de forage (patin, pont tournant, positionneur, glissière 1800, dispositif de rotation, porte-tige, palan), manipulateur de tiges RHS tenant une tige, groupe de puissance PU6E, tableau de bord, commande bimanuelle et pédale ; flexibles et câbles de raccord à raccord (parcours supposés) ; cotes publiées reprises (patin de 2 700 mm, PU6E, axe de la tige à 56 po), le reste relevé sur les figures ; sans la cage grillagée"
     },
     {
       "id": "epiroc-ith",
@@ -284,7 +284,6 @@
       "category": "Outils de carottage au câble",
       "thumbnail": "equipment/epiroc-ith/thumbnail.webp",
       "extras": [
-        "bulles",
         "donnees",
         "entretien",
         "consignes",
@@ -298,7 +297,7 @@
       "manufacturer": "Fabricant non indiqué",
       "category": "Étui de mineur en cuir riveté",
       "thumbnail": "equipment/etui-cle-molette/thumbnail.webp",
-      "status": "3D d'après une photo de 44 × 96 pixels : étui d'environ 5 po de haut, 3 po de large en haut et 2 1/2 po en bas, fourreau riveté ouvert en haut et en bas, clé à molette de 12 po rangée manche en bas, tronçon de ceinture pour situer ; dos, passant de ceinture et profondeur supposés ; fichiers prêts pour Unreal Engine"
+      "status": "3D refaite à neuf d'après une photo de 44 × 96 pixels : étui d'environ 5 po de haut, 3 po de large en haut et 2 1/2 po en bas, fourreau riveté ouvert en haut et en bas, clé à molette de 12 po rangée manche en bas, mâchoires entrouvertes, tronçon de ceinture pour situer ; dos, passant de ceinture et profondeur supposés ; les fichiers pour Unreal Engine contiennent encore l'ancien modèle"
     },
     {
       "id": "fiche-inspection-dd",
@@ -380,7 +379,7 @@
       "manufacturer": "Garant",
       "category": "Barre-levier forgée",
       "thumbnail": "equipment/pince-monseigneur/thumbnail.webp",
-      "status": "3D d'après une photo du produit : barre forgée de 60 po (donnée publiée), poignée ronde de Ø 7/8 po, fût octogonal, pied carré de 1 1/8 po (lame publiée) à biseau nu de 2 3/4 po, peinture rouge orangé usée aux arêtes et piquée de rouille, sans étiquette (demandes du client) ; tronçons relevés sur la photo à 2,8 mm près, masse calculée de 7,0 kg contre 18 lb publiées"
+      "status": "3D d'après une photo du produit : barre forgée de 60 po (donnée publiée), poignée ronde de Ø 7/8 po, fût octogonal, pied carré de 1 1/8 po (lame publiée) à biseau nu de 2 3/4 po, peinture rouge orangé usée aux arêtes et piquée de rouille, sans étiquette (demandes du client) ; tronçons relevés sur la photo à 2,8 mm près, masse calculée de 6,8 kg contre 18 lb publiées"
     },
     {
       "id": "pince-tube-interieur",
@@ -444,7 +443,7 @@
       "manufacturer": "Fabricant non identifié",
       "category": "Rack de transport des boîtes à carottes",
       "thumbnail": "equipment/rack-core-box/thumbnail.webp",
-      "status": "3D d'après une photo du client (portion du rack, sous terre) : plate-forme d'acier à trois passages de fourche, deux arceaux de tube bleu séparés de chaque côté (deux montants, traverse haute, diagonale), rack plein de 40 boîtes à carottes de 1,5 m, 5 de large sur 8 de haut (donnés par le client) ; échelle donnée par la boîte de 1,5 m, autres cotes relevées sur la photo ou supposées"
+      "status": "3D d'après une photo du client (portion du rack, sous terre) : plate-forme d'acier à deux passages de fourche, deux arceaux de tube bleu séparés de chaque côté (deux montants, traverse haute, diagonale), rack plein de 40 boîtes à carottes de 1,5 m, 5 de large sur 8 de haut (donnés par le client) ; échelle donnée par la boîte de 1,5 m, autres cotes relevées sur la photo ou supposées"
     },
     {
       "id": "rack-outil",
@@ -468,7 +467,7 @@
       "manufacturer": "Machines Roger International",
       "category": "Assemblage soudé en acier",
       "thumbnail": "equipment/rack-transport-bois/thumbnail.webp",
-      "status": "3D refait d'après le plan 156072000 (2026-08-06), dans le sens de la vue isométrique : cadre de 56 1/2 × 54 1/2 po posé sur la charge, pochettes et manilles en haut, 4 pattes de 24 po, parois en croix à 70°, plaque perforée, tendeurs à cliquet et crochets ; 15 rondins de 16 pi ; peint en rouge Machines Roger"
+      "status": "3D refait d'après le plan 156072000 (2026-08-06), dans le sens de la vue isométrique : cadre de 56 1/2 × 54 1/2 po posé sur la charge, pochettes et manilles en haut, 4 pattes de 24 po, parois en croix à 70°, plaque perforée, tendeurs à cliquet et crochets ; 15 rondins de 6 pi ; peint en rouge Machines Roger"
     },
     {
       "id": "ruban-cerclage-s5736",
@@ -509,7 +508,7 @@
       "thumbnail": "equipment/stm1500-2873/vitrine.webp",
       "extras": ["stm-1500/bulles", "stm-1500/donnees", "stm-1500/entretien", "stm-1500/procedures", "stm-1500/systemes"],
       "unite": { "numero": "2873", "base": "stm-1500", "type": "STM-1500", "photos": 5 },
-      "status": "Unité réelle MRI 2873 : STM-1500 en place de travail pour un trou horizontal, mât à l'horizontale, treuil sous le support, modélisée d'après 5 photos de la machine elle-même ; listes de pièces et pages du manuel du modèle STM-1500"
+      "status": "Unité réelle MRI 2873 : STM-1500 en place de travail pour un trou horizontal, mât à l'horizontale, treuil avancé vers le support, modélisée d'après 5 photos de la machine elle-même ; listes de pièces et pages du manuel du modèle STM-1500"
     },
     {
       "id": "stm1500-2884",
@@ -555,7 +554,7 @@
       "manufacturer": "Foresco (pour Machines Roger)",
       "category": "Table d'atelier en aluminium",
       "thumbnail": "equipment/table-a-core/thumbnail.webp",
-      "status": "3D tirée de la CAO SolidWorks du fabricant (8 pièces, facettes exactes), montée et rendue dans Blender ; plan d'assemblage et développé de la jupe"
+      "status": "3D refaite aux cotes de la CAO SolidWorks du fabricant (8 pièces) : tôles d'aluminium pliées, cordons de soudure supposés, contreplaqué ; plan d'assemblage et développé de la jupe"
     },
     {
       "id": "train-forage-ith",
@@ -563,7 +562,7 @@
       "manufacturer": "Machines Roger International (procédures PRO-OP-ITH-001, 004, 016)",
       "category": "Outils de forage long-trou ITH",
       "thumbnail": "equipment/train-forage-ith/thumbnail.webp",
-      "status": "3D d'après les procédures PRO-OP-ITH-001, 004 et 016 et les photos de chantier : tiges de 3 1/2 po de 4, 5 et 6 pi (jaunes et noires, entailles plates), marteaux de 3, 4 et 6 po (60, 89 et 211 lb, cotes Epiroc), 7 bits de 3 5/8 à 10 po, driver subs, anneaux de retenue, saver subs, casse-bits, chariot à marteau et sa chaîne ; rendu usé ; un .glb par pièce pour Unreal Engine"
+      "status": "3D d'après les procédures PRO-OP-ITH-001, 004 et 016 et les photos de chantier : tiges de 3 1/2 et 5 1/2 po de 4, 5 et 6 pi (jaunes et noires, entailles plates), marteaux de 3, 4 et 6 po (60, 89 et 211 lb, cotes Epiroc), 7 bits de 3 5/8 à 10 po, driver subs, anneaux de retenue, saver subs, casse-bits, chariot à marteau et sa chaîne ; pièces presque neuves, un peu sales ; un .glb par pièce pour Unreal Engine"
     },
     {
       "id": "trousse-deversement-zenith",

@@ -62,5 +62,6 @@ export function studioCatalogue(renderer) {
   pm.dispose();
   scene.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
   parRendu.set(renderer, tex);
+  tex.addEventListener('dispose', () => parRendu.delete(renderer));
   return tex;
 }

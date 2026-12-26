@@ -147,7 +147,7 @@ function materiau(nom, params, cartes) {
  */
 export function peintureBoue(nom, couleur, { boue = 0.4, bas = 0, eclats = 0.3, seed = 1, taille = 512, larme = 0, echelle = 4 } = {}) {
   return materiau(`M_${nom}`, { color: couleur, roughness: 0.6, metalness: 0.3 }, () => {
-    const C = hex(couleur), GRIS = C.reduce((a, x) => a + x, 0) / 3, ACIER = [128, 125, 120], ROUILLE = [104, 58, 36], BOUE = [122, 123, 120], BOUE2 = [90, 90, 87];
+    const C = hex(couleur), GRIS = C.reduce((a, x) => a + x, 0) / 3, ACIER = [128, 125, 120], ROUILLE = [104, 58, 36], BOUE = [124, 120, 111], BOUE2 = [92, 88, 80];
     const plage = fbm(seed, echelle, 6), grain = fbm(seed + 7, 64, 2), gros = fbm(seed + 13, 16, 4), pt = fbm(seed + 21, 32, 4);
     return peindre(nom, taille, (u, v) => {
       const p = plage(u, v), g = grain(u, v), q = gros(u, v);
@@ -167,7 +167,7 @@ export function peintureBoue(nom, couleur, { boue = 0.4, bas = 0, eclats = 0.3, 
       c = melange(c, melange(ROUILLE, ACIER, g * 0.6), e * 0.85);
       // Boue : film partout, plages fondues, et montée depuis le bas.
       const film = 0.06 + 0.5 * lisse(0.35, 0.8, q * 0.5 + p * 0.5) * (0.4 + boue);
-      const pl = lisse(0.66 - boue * 0.3, 0.86 - boue * 0.2, p * 0.72 + q * 0.28);
+      const pl = lisse(0.56 - boue * 0.3, 0.95 - boue * 0.2, p * 0.6 + q * 0.28 + g * 0.12);
       const mt = bas ? lisse(bas + 0.1, bas - 0.1, 1 - v + (p - 0.5) * 0.45 + (g - 0.5) * 0.12) : 0;
       const b = Math.min(1, Math.max(film, pl * (0.55 + 0.45 * g), mt) * (1 - lr * 0.6));
       c = melange(c, melange(BOUE2, BOUE, lisse(0.25, 0.75, g * 0.6 + q * 0.4)), b * 0.92);
@@ -188,10 +188,11 @@ export function plaqueBoueuse(nom, { peinture = 0xb52a20, seed = 3, taille = 102
       // Traînées : bruit étiré et tourné (la plaque a été tirée au sol).
       const x = a(u * 2 + v, v - u), y = b(u, v), z = g(u, v), rd = Math.hypot(u - 0.5, v - 0.5) * 2;
       let c = melange(R2, R1, lisse(0.25, 0.75, y * 0.6 + z * 0.4));
-      const pn = lisse(0.41, 0.53, x * 0.6 + y * 0.25 + z * 0.15 - lisse(0.86, 1, rd) * 0.18);
-      c = melange(c, P.map((k) => k * (0.72 + z * 0.36)), pn);
-      const bo = lisse(0.4, 0.58, w(u + 0.4, v + 0.1) * 0.36 + b(u * 1.0 + 0.3, v + 0.6) * 0.42 + z * 0.22);
-      c = melange(c, melange(BOUE2, BOUE, z), 0.14 + bo * 0.78);
+      // Bords fondus : la peinture s'use par frottement, elle ne se découpe pas en taches.
+      const pn = lisse(0.33, 0.66, x * 0.5 + y * 0.27 + z * 0.23 - lisse(0.86, 1, rd) * 0.18);
+      c = melange(c, melange(P, R1, 0.22).map((k) => k * (0.7 + z * 0.36)), pn * 0.9);
+      const bo = lisse(0.34, 0.68, w(u + 0.4, v + 0.1) * 0.3 + b(u * 1.0 + 0.3, v + 0.6) * 0.42 + z * 0.28);
+      c = melange(c, melange(BOUE2, BOUE, z), 0.2 + bo * 0.62);
       return { c, r: 0.62 + 0.3 * bo + (1 - pn) * 0.12, m: 0, h: z * (0.2 + bo * 0.3) + bo * 0.25 + pn * 0.1 };
     }, { relief: 3 });
   });

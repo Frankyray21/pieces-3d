@@ -1,0 +1,253 @@
+// Contrôle du contenu des fiches du catalogue (public/equipment/<id>/*.json et animations), sans navigateur : ce que dit
+// une fiche doit être vrai et suivre le manuel. Chaque ligne cite la page du manuel qui fait foi.
+//
+// Usage : node scripts/check-fiches.mjs
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { etapes } from '../src/ui/features/_etapes.js';
+import { pointsDeLaVue } from '../src/ui/features/_points.js';
+
+const EQUIPEMENTS = join(import.meta.dirname, '..', 'public', 'equipment');
+const lire = (eq, f) => JSON.parse(readFileSync(join(EQUIPEMENTS, eq, `${f}.json`), 'utf8'));
+const avec = (f) => JSON.parse(readFileSync(join(EQUIPEMENTS, 'index.json'), 'utf8')).equipment.map((e) => e.id)
+  .filter((eq) => existsSync(join(EQUIPEMENTS, eq, `${f}.json`)));
+/** [équipement, équipement dont il prend le fichier] : une unité réelle reprend les données de sa machine (« stm-1500/entretien »). */
+const EXTRAS = (f) => JSON.parse(readFileSync(join(EQUIPEMENTS, 'index.json'), 'utf8')).equipment
+  .flatMap((e) => (e.extras || []).filter((x) => x.split('/').pop() === f).map((x) => [e.id, x.includes('/') ? x.split('/')[0] : e.id]));
+let failed = false;
+const verifie = (ok, msg) => { console.log(`${ok ? '✓' : '✕'} ${msg}`); if (!ok) failed = true; };
+const tableaux = (eq) => lire(eq, 'donnees').groupes.flatMap((g) => g.tableaux || []);
+
+// ---------------------------------------------------------------- entretien (STM-1500, fiche d'inspection MA4657056)
+{
+  const e = lire('stm-1500', 'entretien'), graisseurs = e.points.filter((p) => p.type === 'graisseur');
+  const textes = JSON.stringify(e.points);
+  verifie(graisseurs.length > 0 && graisseurs.every((p) => /Avant le démarrage, groupe hydraulique arrêté/.test(JSON.stringify(p))),
+    `STM-1500 : les ${graisseurs.length} graisseurs se graissent avant le démarrage, groupe hydraulique arrêté (MA4657056, item 16)`);
+  verifie(!/rotation coupée/i.test(textes) && !!e.avant?.lien, 'STM-1500 : aucun point ne se contente de la rotation coupée ; le bandeau renvoie à la fiche MA4657056');
+  verifie(e.points.some((p) => (p.marqueurs || []).some((m) => m.assemblage === 'P052')), 'STM-1500 : le graisseur du mandrin (P052, repère 1) a son point');
+}
+
+// ---------------------------------------------------------------- entretien : aucun point du manuel ne manque à la liste de la machine
+for (const [eq, base] of EXTRAS('entretien')) {
+  const { root, assemblies: A } = lire(eq, 'data'), points = lire(base, 'entretien').points;
+  const lies = new Map(Object.entries(A).map(([id, a]) => [id, { children: a.parts.map((r) => r[4]?.link).filter((k) => k in A) }]));
+  // Le pire cas, rien de dessiné : chaque point reste dans la liste, dit « pas dessiné ». Seul un assemblage qu'aucune liste n'appelle n'en est pas.
+  const liste = pointsDeLaVue(points, lies, root, () => ({ objs: [], marks: [] })), sans = points.filter((p) => !liste.some((l) => l.def === p));
+  const appele = (id) => [...lies.values()].some((a) => a.children.includes(id));
+  verifie(liste.length > 0 && liste.every((l, i) => l.absent && l.n === i + 1) && sans.every((p) => p.assemblage in A && !appele(p.assemblage)),
+    `${eq} : ${liste.length} points d'entretien sur la machine complète, sur ${points.length} au manuel${sans.length ? ` (${sans.map((p) => p.id).join(', ')} : assemblage qu'aucune liste n'appelle)` : ''}`);
+}
+
+// ---------------------------------------------------------------- graisseurs : chaque ligne de graisseur des listes de pièces a son point
+for (const eq of avec('entretien')) {
+  const points = lire(eq, 'entretien').points.filter((p) => p.type === 'graisseur');
+  const lignes = Object.entries(lire(eq, 'data').assemblies).flatMap(([id, a]) => a.parts.filter((r) => /\bZERK\b|GREASE (NIPPLE|FITTING)|LUBRICATING NIPPLE|GRAISSEUR/i.test(r[3])).map((r) => [id, String(r[0])]));
+  // Repéré par sa pièce, ou nommé par la 3D (points A à E de la STM-1500 : détails de la page 1.04, sans marqueur).
+  const oublies = lignes.filter(([id, ref]) => !points.some((p) => (p.marqueurs || []).some((m) => m.assemblage === id && String(m.repere) === ref) || (p.assemblage === id && !p.marqueurs)));
+  if (lignes.length) verifie(!oublies.length, `${eq} : ${lignes.length} lignes de graisseurs dans les listes, ${oublies.length ? `sans point d'entretien : ${oublies.map(([id, ref]) => `${id} réf. ${ref}`).join(', ')}` : "toutes avec leur point d'entretien"}`);
+}
+
+// ---------------------------------------------------------------- autocollants, graisse nommée et faux moteur (DU311)
+for (const eq of ['du311', 'du311-std']) {
+  const e = lire(eq, 'entretien'), marque = (mot) => e.points.filter((p) => p.titre.startsWith(`Repère de ${mot}`));
+  const faux = [...marque('remplissage').filter((p) => /DRAIN|PRES|FILTER|GREASE/.test(p.lieu)), ...marque('vidange').filter((p) => !/DRAIN/.test(p.lieu))];
+  const moteurs = tableaux(eq).filter((t) => t.titre === 'Moteurs').flatMap((t) => t.lignes);
+  verifie(!faux.length && marque('remplissage').length >= 3, `${eq} : ${marque('remplissage').length} repères de remplissage ou de niveau, ${marque('vidange').length} de vidange, aucun pour une pression ou un filtre${faux.map((p) => ` ; ${p.lieu}`).join('')}`);
+  verifie(moteurs.length > 0 && !moteurs.some((l) => /660 V/.test(l.v)), `${eq} : ${moteurs.length} moteurs, aucun à 660 V (coquille de la page 151 du DU311)`);
+}
+{
+  const e = lire('du311-std', 'entretien');
+  verifie(/UNIREX EP2.*GADUS S3 V220C 2.*page P174/.test(e.points.find((p) => p.id === 'G-P174-3').consigne) && !/ni lubrifiants/.test(e.note), 'DU311 : la graisse imprimée à la page 174 est dite sur les graisseurs du vérin rotatif, et la note ne dit plus que le manuel n\'en donne aucune');
+}
+
+// ---------------------------------------------------------------- noms français des assemblages et des schémas (toutes les machines)
+for (const eq of ['stm-1500', 'lp12-4845', 'cubex-mri-5200', 'dr600-mu', 'du311', 'du311-std']) {
+  const d = lire(eq, 'data'), tous = [...Object.entries(d.assemblies), ...d.documents.map((x) => [x.id, x])];
+  const anglais = tous.filter(([, a]) => !a.titleFr || !a.title || (/^du311/.test(eq) && (a.titleFr === a.title || /\b(ASSY|ASSEMBLY|KIT|HOSE|PUMP|CYLINDER|TANK|FRAME|PANEL|BOX)\b/i.test(a.titleFr))));
+  const pages = /^du311/.test(eq) ? Object.entries(d.sheetTitles).filter(([, t]) => /\b(ASSY|ASSEMBLY|KIT|VALVE|HOSE|PUMP|CYLINDER|TANK|SCHEMATICS?)\b/.test(t)) : [];
+  verifie(!anglais.length && !pages.length, `${eq} : ${tous.length} assemblages et schémas nommés en français, le titre du manuel gardé à côté${anglais.map(([id, a]) => ` ; ${id} ${a.titleFr}`).join('')}${pages.map(([s, x]) => ` ; page ${s} ${x}`).join('')}`);
+}
+
+// ---------------------------------------------------------------- serre-tiges de pied (STM-1500, page 1.0) et ses 4 unités
+for (const eq of ['stm-1500', 'stm1500-2873', 'stm1500-2877', 'stm1500-2884', 'stm1500-2885']) {
+  const A = lire(eq, 'data').assemblies, l = ['P010', 'P013'].map((p) => A[p].parts.find((r) => /FOOT CLAMP BOYLES/.test(r[3])));
+  verifie(l.every((r) => r?.[1] === 'UM-079-100A-12 HH' && r[3] === 'FOOT CLAMP BOYLES'), `${eq} : le serre-tiges de pied porte le numéro de la page 1.0, UM-079-100A-12 HH`);
+  verifie(/ne pas souder sur la tête/.test(A.P048.note) && /appeler Usinage Marcotte/.test(A.P052.note) && /Ne jamais utiliser sans eau/.test(A.P029.note), `${eq} : avertissements imprimés dits à la tête, au mandrin (page 2.4) et à l'émerillon d'eau (page 1.16)`);
+}
+
+// ---------------------------------------------------------------- chiffre clé du poids (Cubex 5200, planche F03)
+{
+  const c = lire('cubex-mri-5200', 'donnees').cles.find((x) => /poids|masse/i.test(JSON.stringify(x)));
+  verifie(/20[\s ,]?800/.test(JSON.stringify(c)), `Cubex 5200 : poids de la machine ${JSON.stringify(c)} (20 800 lb à vide, F03)`);
+}
+
+// ---------------------------------------------------------------- épaisseur de la plaque principale (Cubex 6200, dessin 10071401, F08)
+for (const eq of ['cubex-mri-6200', 'cubex6200-2819']) {
+  const d = lire(eq, 'data'), fiche = d.specs.map((s) => s[1]).join(' ');
+  verifie(/Plaque principale[^.]*66 po, 1 po d'épaisseur/.test(fiche) && !/66 po et 7\/8 po/.test(fiche) && Object.values(d.assemblies).some((a) => /Tôle de 1 po \(dessin 10071401\)/.test(a.note)), `${eq} : la plaque principale fait 1 po partout (dessin 10071401, F08)`);
+}
+
+// ---------------------------------------------------------------- filets API REG du train de forage (Flowtech Energy et PMC Lone Star)
+{
+  const f = lire('train-forage-ith', 'data').specs.find((s) => s[0] === 'Filets')[1].split('Le modèle 3D')[0];
+  verifie(/2 3\/8 API REG : Ø 66,7 mm.*3 1\/2 API REG : Ø 88,9 mm.*tous deux 5 filets au pouce, conicité 1\/4/.test(f) && /Sources : /.test(f), 'train de forage : les deux filets API REG ont 5 filets au pouce et une conicité de 1/4, sources écrites');
+}
+
+// ---------------------------------------------------------------- systèmes (Cubex 5200, planches F05 à F07)
+{
+  const s = lire('cubex-mri-5200', 'systemes').assemblages;
+  verifie(['F05', 'F06', 'F07'].every((k) => s[k] === 'porteur'), 'Cubex 5200 : les chenilles et leurs moteurs (F05 à F07) sont au système « Porteur et châssis »');
+}
+
+// ---------------------------------------------------------------- filtres (listes de pièces)
+for (const eq of avec('donnees')) {
+  const nom = /\b(FILTERS?|FILTRES?|FILTREUR|FILTRATION|AIR CLEANER|STRAINER|CRÉPINE|SEPARATOR|SÉPARATEUR|BREATHER|RENIFLARD)\b/i, non = /\bC\/W\b|LOW-PASS/i;
+  const lignes = tableaux(eq).filter((t) => t.titre === 'Filtres et éléments filtrants').flatMap((t) => t.lignes);
+  const points = existsSync(join(EQUIPEMENTS, eq, 'entretien.json')) ? lire(eq, 'entretien').points.filter((p) => ['filtre', 'reniflard'].includes(p.type) && /^Liste /.test(p.source || '')) : [];
+  const A = lire(eq, 'data').assemblies;
+  const desc = (p) => p.marqueurs.map((m) => A[m.assemblage].parts.find((r) => String(r[0]) === m.repere)?.[3] || '').join();
+  const faux = [...lignes.filter((l) => !nom.test(l.l) || non.test(l.l)).map((l) => `${l.p} ${l.l}`), ...points.filter((p) => !nom.test(desc(p)) || non.test(desc(p))).map((p) => `${p.source} ${desc(p)}`)];
+  if (lignes.length || points.length) verifie(!faux.length, `${eq} : ${lignes.length} filtres aux données techniques, ${points.length} à l'entretien, aucune valve ni cartouche${faux.length ? ` : ${faux.join(' ; ')}` : ''}`);
+}
+
+// ---------------------------------------------------------------- consignes des dessins : étapes numérotées
+{
+  const liste = avec('consignes').flatMap((eq) => lire(eq, 'consignes').consignes.map((c) => ({ ...c, eq }))), chiffres = (t) => t.replace(/\D/g, '');
+  const perdus = liste.filter((c) => { const e = etapes(c.fr); return e && chiffres(e.avant + e.etapes.map((t, i) => (i + 1) + t).join('')) !== chiffres(c.fr); });
+  const coupes = liste.filter((c) => /…/.test(c.fr + c.en));
+  verifie(!coupes.length, `consignes : aucune n'est coupée avant la fin${coupes.map((c) => ` ; ${c.eq} ${c.sheet}`).join('')}`);
+  const texte = (eq, page) => etapes(liste.find((c) => c.eq === eq && c.sheet === page).fr);
+  verifie(!perdus.length && texte('lp12-4845', 'P115') === null && texte('du311', 'P140').etapes[1].endsWith('18, 25 et 26.'),
+    `${liste.length} consignes : aucun chiffre perdu par la mise en étapes (LP12 P115, tolérance entière ; DU311-TVK P140, repère 26)${perdus.map((c) => ` ; ${c.eq} ${c.id}`).join('')}`);
+}
+
+// ---------------------------------------------------------------- couple des roues avant (LP12, page P183)
+{
+  const de = (ref) => lire('lp12-4845', 'consignes').consignes.filter((c) => c.asm === 'P183' && c.items?.includes(ref)).map((c) => c.fr);
+  verifie(['3', '4', '5'].every((r) => de(r).length === 1 && /428 lbf·pi/.test(de(r)[0])) && ['8', '9', '10'].every((r) => de(r).every((t) => /^Valeur douteuse/.test(t))),
+    'LP12, P183 : 428 lbf·pi va aux vis M20 du moteur de roue (réf. 3, 4, 5) ; la valeur imprimée près des vis de 3/8 po est dite douteuse');
+}
+
+// ---------------------------------------------------------------- coupleur 600 V : douilles du côté alimentation
+{
+  const t = JSON.stringify(lire('coupleur-quik-loc', 'data'));
+  verifie(!/douilles[^.]*hors tension/.test(t) && /douilles restent sous 600 V[^.]*tant que le câble n'est pas coupé en amont/.test(t), 'coupleur Quik-Loc : la fiche dit que les douilles restent sous 600 V tant que le câble n\'est pas coupé en amont');
+}
+
+// ---------------------------------------------------------------- animation « Dévisser une tige » (Cubex 5200)
+{
+  const { DUREE, ETAPES, etat, etapeA } = await import('../src/anim/cubex-mat.js');
+  const images = Array.from({ length: Math.round(DUREE * 20) + 1 }, (_, i) => ({ t: i / 20, ...etat(i / 20) }));
+  const casse = images.find((e) => e.angSaver > e.angHaut + 0.01), devisse = images.find((e) => e.angHaut > 0.01);
+  const tournent = images.filter((e, i) => i && e.angSaver > images[i - 1].angSaver + 1e-6), coup = Math.max(...images.map((e) => e.angSaver - e.angHaut)) / (2 * Math.PI);
+  verifie(casse?.t < devisse?.t && coup > 0 && coup < 1, `animation : la machine casse le joint du saver sub (étape ${etapeA(casse.t) + 1}, ${coup.toFixed(1)} tour) avant de dévisser le joint des tiges (étape ${etapeA(devisse.t) + 1})`);
+  verifie(tournent.every((e) => e.ouverture < 0.001), 'animation : la tête ne tourne que tables fermées sur les méplats');
+  verifie(/à la main, sans clé à tige/.test(ETAPES.at(-1).texte), 'animation : l\'aide finit à la main, sans clé à tige');
+}
+
+// ---------------------------------------------------------------- plancher de foreuse : cotes de la 3D (PRO-DD-ST-003)
+{
+  const { cotes } = await import('../src/refonte/plancher-dd/cotes.js');
+  const lues = cotes().map((g) => {
+    const texte = g.children.map((o) => o.userData.dimText).find(Boolean), m = texte?.match(/(\d+) (po|pi)\b/);
+    return m && g.children[0].geometry ? { texte, etapes: g.userData.stepOnly, dit: Number(m[1]) * (m[2] === 'pi' ? 12 : 1), mesure: g.children[0].geometry.parameters.height / 0.0254 } : null;
+  }).filter((c) => c?.mesure);
+  const faux = lues.filter((c) => Math.abs(c.dit - c.mesure) > (c.texte.includes('≈') ? 2 : 0.6));
+  verifie(!faux.length && lues.some((c) => c.dit === 72 && c.etapes.includes(18)), `plancher : ${lues.length} cotes de la 3D mesurent ce que dit leur texte (72 × 32 po à l'étape 18)${faux.map((c) => ` ; « ${c.texte} » mesure ${c.mesure.toFixed(1)} po`).join('')}`);
+  verifie(/côté sans marche doit obligatoirement avoir un garde-corps fixé solidement/.test(lire('plancher-dd', 'data').assemblies.P17.note), 'plancher secondaire : le garde-corps obligatoire d\'un côté sans marche est dit (page 17, point 1b)');
+}
+
+// ---------------------------------------------------------------- arbre : on atteint les assemblages depuis la machine complète
+{
+  const atteints = (eq) => {
+    const { root, assemblies: A } = lire(eq, 'data'), vus = new Set(), suit = (id) => { if (!A[id] || vus.has(id)) return; vus.add(id); for (const r of A[id].parts || []) suit(r[4]?.link); };
+    suit(root);
+    return { vus, reste: Object.keys(A).filter((id) => !vus.has(id)) };
+  };
+  const std = atteints('du311-std');
+  verifie(['P246', 'P278', 'P224', 'P326', 'P266', 'P292', 'P308'].every((id) => std.vus.has(id)), 'DU311 : moteur, cabine, réservoirs, radiateur, porteur et freins sont dans l\'arbre (P208, repère 7, vers P220)');
+  // P134 (vérin) et P330 (boîte de jonction) ne sont sur aucune liste du manuel, P370 répète P264 : le rail les range sous « Autres vues ».
+  const connus = { 'du311-std': 'P134, P330, P370' };
+  const machines = ['stm-1500', 'cubex-mri-5200', 'cubex-mri-6200', 'epiroc-ith', 'du311', 'du311-std', 'lp12-4845', 'dr1500-u'].map((eq) => ({ eq, reste: atteints(eq).reste.join(', ') }));
+  const perdus = machines.filter(({ eq, reste }) => reste !== (connus[eq] || ''));
+  verifie(!perdus.length, `${machines.length} machines : tous les assemblages sont dans l'arbre, sauf ${connus['du311-std']} du DU311${perdus.map((m) => ` ; ${m.eq} : ${m.reste || 'rien'}`).join('')}`);
+}
+
+// ---------------------------------------------------------------- bulles cliquables des dessins : le repère cliqué ouvre la bonne pièce
+{
+  const outil = (...f) => JSON.parse(readFileSync(join(import.meta.dirname, '..', 'tools', ...f), 'utf8'));
+  const relues = outil('atelier', 'bulles_relues.json'), lp12 = outil('lp12', 'bulles_relues.json');
+  for (const eq of avec('bulles').filter((id) => lire(id, 'bulles').reperes)) {
+    const { assemblies, documents = [] } = lire(eq, 'data'), listes = {}, lp = eq === 'lp12-4845';
+    for (const [id, a] of [...Object.entries(assemblies), ...documents.map((d) => [d.id, d])]) {
+      for (const s of [id, ...(a.sheets || []), ...(a.lists || [])]) listes[s] ??= new Set((a.parts || []).map((r) => String(r[0]).replace(/^[*#]+|[*#]+$/g, '')));
+    }
+    // LP12 : coin du chiffre lu (cadre = chiffre + 0,42 et 0,35 de sa hauteur, tools/lp12/bulles.py) ; ailleurs : centre de la bulle
+    const bulles = Object.entries(lire(eq, 'bulles').reperes).flatMap(([s, l]) => l.map(([ref, x, y, w, h]) => ({ s, ref, x: x + (lp ? 0.42 * h / 1.7 : w / 2), y: y + (lp ? 0.35 * h / 1.7 : h / 2) })));
+    const ici = (s, x, y, d) => bulles.filter((b) => b.s === s && Math.abs(b.x - x) < d && Math.abs(b.y - y) < d).map((b) => b.ref);
+    const hors = bulles.filter((b) => !listes[b.s]?.has(b.ref)).map((b) => `${b.s} : repère ${b.ref} absent de la liste`);
+    // Lectures corrigées à l'œil sur l'image : [feuille, repère imprimé (« » : aucune bulle), repères publiés à cet endroit]
+    const vues = lp
+      ? [...Object.entries(lp12.ajouter).flatMap(([s, l]) => l.map(([ref, x, y]) => [s, ref, ici(s, x, y, 0.01).filter((r) => r === ref)])),
+        ...Object.entries(lp12.retirer).flatMap(([s, l]) => l.map(([ref, x, y]) => [s, '', ici(s, x, y, 0.01).filter((r) => r === ref)]))]
+      : Object.entries(relues[eq] || {}).flatMap(([s, l]) => l.map(([ref, x, y]) => [s, listes[s]?.has(ref) ? ref : '', ici(s, x, y, 0.0015)]));
+    const faux = vues.filter(([, ref, trouve]) => trouve.join() !== ref).map(([s, ref, trouve]) => `${s} : ${trouve.join() || 'rien'} au lieu de ${ref || 'rien'}`);
+    verifie(bulles.length && vues.length && !hors.length && !faux.length, `${eq} : ${bulles.length} bulles cliquables, toutes dans la liste de leur planche ; ${vues.length} lectures corrigées à l'œil respectées${[...hors, ...faux].slice(0, 8).map((x) => ` ; ${x}`).join('')}`);
+  }
+}
+
+// ---------------------------------------------------------------- filtres du Cubex 5200 : quand les changer
+{
+  // Le manuel de pièces ne le dit pas ; la fiche d'entretien mensuel, si (tools/atelier/cubex-mri-5200.json, « entretien »).
+  const d = lire('cubex-mri-5200', 'data'), filtres = lire('cubex-mri-5200', 'entretien').points.filter((p) => p.type === 'filtre');
+  const pns = new Set([...Object.values(d.assemblies), ...d.documents].flatMap((a) => (a.parts || []).map((r) => r[1])));
+  const muets = filtres.filter((p) => !/entretien mensuel/.test(p.consigne || '')).map((p) => p.id);
+  const inconnus = filtres.flatMap((p) => ((p.consigne || '').match(/\b\d{7}\b/g) || []).filter((n) => !pns.has(n)).map((n) => `${p.id} (${n})`));
+  verifie(filtres.length === 12 && !muets.length && !inconnus.length, `cubex-mri-5200 : ${filtres.length} filtres, chacun dit quand le changer ou le vérifier (ou que la fiche ne le dit pas), numéros du manuel${muets.length ? ` ; sans consigne : ${muets.join(', ')}` : ''}${inconnus.length ? ` ; numéro inconnu : ${inconnus.join(', ')}` : ''}`);
+}
+
+// ---------------------------------------------------------------- prise en main du DU311 (console ERIS) : missions rejouées
+{
+  const d = lire('du311-std', 'prise-en-main');
+  const { createSim } = await import('../src/ui/features/prise-en-main/eris.js');
+  const { etapeFaite } = await import('../src/ui/features/prise-en-main/missions.js');
+  /** Rejoue des gestes (« L:up », « R:left », « couche:outrigger ») depuis la console prête ; nombre d'étapes faites de la mission. */
+  const joue = (id, gestes) => {
+    const { etapes } = d.missions.find((m) => m.id === id), sim = createSim();
+    let k = 0;
+    const avance = () => { while (k < etapes.length && etapeFaite(sim, etapes[k].si)) k += 1; };
+    sim.preparer('pret');
+    sim.modeKey(true); while (sim.s.mode !== 'setup') { sim.stick('L', 1, 0); sim.stick('L', 0, 0); } sim.modeKey(false);
+    avance();
+    for (const g of gestes) {
+      const [a, b] = g.split(':'), [x, y] = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] }[b] || [];
+      if (a === 'couche') sim.bouton('L', b); else { sim.stick(a, x, y); avance(); sim.stick(a, 0, 0); }
+      avance();
+    }
+    return `${k}/${etapes.length}`;
+  };
+  // SETUP, couche Outrigger : Front Outrigger Down (manette poussée), Rear Outrigger Down (manette droite à gauche) ;
+  // couche Feed : Dump (manette gauche, haut/bas), Swing (gauche/droite), Feed Extend (manette droite poussée).
+  const avant = ['couche:outrigger', 'L:up'], arriere = ['R:left'], mat = ['couche:feed', 'L:up', 'L:left', 'R:up'], n = d.missions.find((m) => m.id === 'mettre-en-place').etapes.length;
+  verifie(joue('mettre-en-place', [...avant, ...arriere, ...mat]) === `${n}/${n}`, 'mission du mât : réussie avec les stabilisateurs avant et arrière, Dump, Swing, puis Feed Extend (pages 140 et 171)');
+  verifie(joue('mettre-en-place', [...avant, ...mat]) === `2/${n}`, 'mission du mât : arrêtée tant que les stabilisateurs arrière sont relevés');
+  verifie(joue('mettre-en-place', [...avant, ...arriere, 'couche:feed', 'L:left', 'L:up', 'R:up']) === `4/${n}`, 'mission du mât : Swing fait avant Dump est à refaire (page 171, points 2 et 3)');
+  verifie(joue('mettre-en-place', [...avant, ...arriere, 'couche:feed', 'L:up', 'L:left', 'couche:outrigger', 'R:right', 'couche:feed', 'R:up']) === `5/${n}`, 'mission du mât : pas réussie si on relève les stabilisateurs en cours de route');
+
+  // Une étape dit toujours quelle manette, et la bonne : celle qui porte la fonction à l'écran (déplacement : p. 138).
+  const sim = createSim(), flou = [];
+  sim.preparer('pret');
+  sim.modeKey(true); while (sim.s.mode !== 'tram') { sim.stick('L', 1, 0); sim.stick('L', 0, 0); } sim.modeKey(false);
+  const cote = (f) => (Object.values(sim.axes().R).includes(f) ? 'droite' : 'gauche');
+  for (const m of d.missions) for (const e of m.etapes) if (/manette(?! (?:gauche|droite))/.test(e.t) || (/^tram-/.test(e.si.action || '') && !e.t.includes(`manette ${cote(e.si.action)}`))) flou.push(`${m.id} : « ${e.t} »`);
+  verifie(!flou.length, `missions : chaque étape dit quelle manette${flou.map((x) => ` ; ${x}`).join('')}`);
+
+  // Quiz : la longueur d'un choix ne doit pas trahir la bonne réponse (toujours la plus longue, la 2e, la 3e ou la plus courte).
+  const seuil = Math.ceil(d.quiz.length * 0.8), rangs = [0, 0, 0, 0];
+  for (const q of d.quiz) rangs[q.r.filter((r) => r.length > q.r[q.ok].length).length] += 1;
+  verifie(d.quiz.every((q) => q.r.length === 4 && new Set(q.r).size === 4) && Math.max(...rangs) <= seuil / 2,
+    `quiz : choisir selon la longueur donne au mieux ${Math.max(...rangs)} bonnes réponses sur ${d.quiz.length} (il en faut ${seuil})`);
+}
+
+process.exit(failed ? 1 : 0);

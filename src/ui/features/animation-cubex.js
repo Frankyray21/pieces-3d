@@ -1,8 +1,8 @@
 // Animations de la Cubex MRI 5200 : dévisser une tige (#cubex-mri-5200.devissage) et replier /
 // déplier le mât pour le transport (#cubex-mri-5200.transport).
 // Page plein écran : la machine en action (src/anim/cubex-devissage.js, src/anim/cubex-transport.js),
-// barre de lecture (Lecture / Pause, Recommencer, curseur, vitesse), étapes à droite (en bas sur
-// téléphone), vues prédéfinies. Une carte sur la page de la Cubex et des boutons du dock y mènent.
+// barre de lecture (Lecture / Pause, Recommencer, curseur, vitesse), étapes à droite (dessous sur un
+// téléphone debout), vues prédéfinies. Une carte sur la page de la Cubex et des boutons du dock y mènent.
 import './animation-cubex.css';
 
 const ID = 'animation-cubex';
@@ -13,11 +13,11 @@ const ANIMS = [
   {
     route: 'devissage',
     titre: 'Dévisser une tige',
-    resume: 'La machine en action : remontée du train, fermeture des tables, rotation inverse, joint libéré.',
+    resume: 'La machine casse d\'abord le joint du saver sub, remonte le train d\'une tige, dévisse le joint au-dessus des tables ; l\'aide-foreur finit à la main.',
     titrePage: 'Cubex — dévisser une tige',
     outil: { label: 'Animer', title: 'Animation : dévisser une tige', rank: 95 },
     vues: [['ensemble', 'Ensemble'], ['tables', 'Tables'], ['tete', 'Tête']],
-    note: 'Pièces et mouvements d\'après le manuel de la Cubex (tables F15, chariot F14 / F16, tête F18) et les vidéos de chantier. Durées raccourcies ; ordre des opérations à valider.',
+    note: 'Pièces et mouvements d\'après le manuel de la Cubex (tables F15, chariot F14 / F16, tête F18) et les vidéos de chantier. Ordre du travail : la machine casse le joint, l\'aide finit à la main, sans clé à tige. Durées raccourcies.',
     charger: () => import('../../anim/cubex-devissage.js'),
   },
   {
@@ -77,7 +77,7 @@ export default {
         </aside>
         <div class="anc-barre">
           <button type="button" class="btn primary anc-lire">Pause</button>
-          <button type="button" class="btn anc-zero" title="Recommencer">↺</button>
+          <button type="button" class="btn anc-zero" title="Recommencer" aria-label="Recommencer">↺</button>
           <input type="range" class="anc-temps" min="0" max="1000" value="0" aria-label="Moment de l'animation">
           <span class="mono anc-chrono">0,0 s</span>
           <button type="button" class="btn anc-vitesse" title="Vitesse">×1</button>
@@ -89,12 +89,22 @@ export default {
       });
       A.charger().then((m) => {
         if (fini) return;
-        el.querySelector('.anc-charge').remove();
         anim = m.monter(el.querySelector('.anc-vue'));
+        el.querySelector('.anc-charge').remove(); // après : si la 3D manque sur l'appareil, le message d'échec s'écrit là
         const $ = (s) => el.querySelector(s);
         const liste = $('.anc-etapes');
         liste.innerHTML = m.ETAPES.map((e, i) => `<li><button type="button" data-i="${i}"><b>${i + 1}</b><span><strong>${esc(e.titre)}</strong>${esc(e.texte)}</span></button></li>`).join('');
-        let t = 0, joue = true, vitesse = 1, avant = performance.now(), etape = -1;
+        // Animations réduites sur l'appareil : la lecture attend le bouton, comme les autres vues animées du site.
+        let t = 0, joue = !matchMedia('(prefers-reduced-motion: reduce)').matches, vitesse = 1, avant = null, etape = -1;
+        // Étape en cours toujours à l'écran : la liste seule défile, jamais la page.
+        const panneau = $('.anc-panneau');
+        const montrer = (li) => {
+          if (!li) return;
+          const haut = li.offsetTop - panneau.scrollTop;
+          if (haut >= 0 && haut + li.offsetHeight <= panneau.clientHeight) return;
+          panneau.scrollTo({ top: li.offsetTop, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        };
+        new ResizeObserver(() => montrer(liste.children[etape])).observe(panneau); // appareil tourné : la place change
         const afficher = () => {
           anim.poser(t);
           $('.anc-temps').value = String(Math.round((t / m.DUREE) * 1000));
@@ -103,6 +113,7 @@ export default {
           if (i !== etape) {
             etape = i;
             liste.querySelectorAll('li').forEach((li, k) => { li.classList.toggle('on', k === i); li.classList.toggle('fait', k < i); });
+            montrer(liste.children[i]);
             $('.anc-legende').textContent = `${i + 1}. ${m.ETAPES[i].titre}`;
             // Vue conseillée pour l'étape (lecture automatique seulement).
             const v = joue ? m.vueEtape(i) : null;
@@ -111,7 +122,8 @@ export default {
         };
         const boucle = (now) => {
           if (fini) return;
-          const dt = Math.min(0.1, (now - avant) / 1000);
+          // La première image peut dater d'avant la fin du chargement : elle ne compte pas, et le temps ne recule jamais.
+          const dt = avant == null ? 0 : Math.max(0, Math.min(0.1, (now - avant) / 1000));
           avant = now;
           if (joue) {
             t += dt * vitesse;
@@ -142,6 +154,7 @@ export default {
           const b = ev.target.closest('[data-vue]');
           if (b) anim.vue(b.dataset.vue);
         });
+        lire(joue);
         afficher();
         raf = requestAnimationFrame(boucle);
       }).catch((err) => {

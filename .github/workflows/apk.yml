@@ -116,7 +116,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           NOTES="Catalogue équipement 3D pour Android, version $VERSION (commit ${GITHUB_SHA::7}, signature : $SIGNATURE).
-          Section DD : foreuses de forage au diamant, dont la BTI LP12 (unité MRI 4845). Section ITH : foreuses ITH et leurs compresseurs. Le Simulateur d'opérateur DU est aussi inclus (bouton de l'accueil).
+          Section DD : foreuses de forage au diamant, dont la BTI LP12 (unité MRI 4845). Section ITH : foreuses ITH et leurs compresseurs. Le Simulateur d'opérateur DU est aussi inclus : foreuse Sandvik DU311, bouton « Fiche de simulation », puis « Ouvrir ».
           Télécharger catalogue-equipement-3d.apk, l'ouvrir sur la tablette ou le téléphone et autoriser l'installation d'apps de cette source.
           L'app s'ouvre sans réseau, sur le catalogue. Version web : https://frankyray21.github.io/pieces-3d/#equipements"
           T="Catalogue équipement 3D : APK Android"

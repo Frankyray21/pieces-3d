@@ -172,7 +172,7 @@
   "P093": "Contrôleur SECFOR CAT3 (8)",
   "P094": "Contrôleur SECFOR CAT3 (9)",
   "P095": "Schéma du panneau 600 V 125 HP",
-  "P096": "Contrôleur SECFOR CAT3 — couverture"
+  "P096": "Schéma hydraulique STM-1500-2 (page 4.14)"
  },
  "root": "P002",
  "assemblies": {
@@ -228,15 +228,15 @@
     [
      "5",
      "",
-     2,
-     "BOYAUX DE LA TÊTE : DRAIN DU MOTEUR ET OUVERTURE DU MANDRIN",
+     1,
+     "FAISCEAU DE BOYAUX DE LA TÊTE",
      {
       "pnText": "Hors manuel",
-      "note": "Hors manuel, d'après les photos vue-ensemble, vue-arriere et tete-glissiere : le faisceau de la tête compte six à huit boyaux couchés sur le dessus de la poutre, du côté droit, qui les porte ; vers le bout arrière de la poutre, ils passent par-dessus son bord droit et pendent en vrac jusqu'au plancher, en courbes inégales, avant de filer au sol. En plus des deux boyaux de rotation du manuel, deux boyaux dont le raccord de la tête est connu sont montrés : le drain du moteur de rotation et l'ouverture du mandrin. Leur autre bout n'est visible sur aucune photo : ils s'arrêtent au sol près de la console. Les autres boyaux du faisceau ne sont pas montrés, faute de savoir où ils se branchent. Les deux boyaux de rotation sont sous des gaines grises annelées près de la tête, comme sur les photos."
+      "note": "D'après les photos vue-ensemble, vue-arriere et tete-glissiere : cinq boyaux serrés en paquet (rotation A et B, drain du moteur, mandrin, eau de l'émerillon), sous deux longueurs de ruban de plastique gris enroulé à la main. Ils vont à la console, d'après le schéma hydraulique (page 4.14) pour la rotation et le mandrin et comme au modèle de type pour l'eau. Le drain est branché au coupleur SETUP 2 : supposition, son autre bout n'est visible sur aucune photo."
      }
     ]
    ],
-   "note": "Unité réelle du registre. D'après ses photos : foreuse en place de travail, mât basculé d'environ 40° (pied vers le bas) et relevé de 0,31 m, rallonge du kit de poulie sortie, câble du treuil sur les deux réas, jambes UM-064-400D rouge sombre posées entre le traîneau et le bout arrière de la poutre, traîneau et treuil noirs, treuil dans sa version « mécanique inversée » du manuel (moteur, chaînes et volant du côté droit), poutre d'avance noircie, faisceau de boyaux de la tête (rotation sous gaines grises, drain du moteur, ouverture du mandrin) couché sur le dessus du mât puis pendu en vrac jusqu'au plancher, le tout sur un plancher de planches dont le pied du mât dépasse. Les glissières de la poutre sont polies à nu par le passage de la table. La console, le groupe hydraulique et le tracé des boyaux au sol restent ceux du modèle de type (non visibles sur les photos)."
+   "note": "Unité réelle du registre. D'après ses photos : foreuse en place de travail, mât basculé d'environ 41° (pied vers le bas) et relevé de 0,31 m, rallonge du kit de poulie sortie, câble du treuil sur les deux réas, jambes UM-064-400D rouge sombre posées entre le traîneau et le bout arrière de la poutre, traîneau et treuil noirs, treuil dans sa version « mécanique inversée » du manuel (moteur, chaînes et volant du côté droit), poutre d'avance noircie : croûte de boue au fond du longeron droit, rail gauche poli à nu et rayé par le passage de la table. Le paquet de boyaux de la tête remonte le long de la poutre sous une gaine en ruban gris, fait demi-tour, redescend sous une seconde gaine, puis tombe au plancher et s'entasse entre la foreuse et la console. Tous les boyaux sont branchés selon le schéma hydraulique (page 4.14) ; les coupleurs marqués « supposé » sont un choix. La console est derrière le treuil, comme sur la photo prise de côté ; le groupe hydraulique, hors champ, garde sa place du modèle de type par rapport à elle. Le tout repose sur un plancher de planches dont le pied du mât dépasse."
   },
   "P010": {
    "title": "Drill parts",
@@ -394,9 +394,9 @@
     ],
     [
      "16",
-     "UM-079-100A-12",
+     "UM-079-100A-12 HH",
      1,
-     "HH FOOT CLAMP BOYLES",
+     "FOOT CLAMP BOYLES",
      {
       "link": "P032"
      }
@@ -424,7 +424,7 @@
      {
       "link": "P023",
       "pseudo": true,
-      "note": "En 3D : l'arrêt d'urgence à câble seulement (interrupteur Telemecanique XY2-CH sur son support, câble tendu le long du flanc du mât jusqu'à la plaque d'attache avant). Le garde-corps grillagé n'est pas monté (retiré du modèle à la demande de l'utilisateur)."
+      "note": "En 3D : l'arrêt d'urgence à câble seulement (interrupteur Telemecanique XY2-CH vissé à plat sur sa plaque, câble tendu le long du flanc +Z du mât jusqu'à la plaque d'attache avant). Le garde-corps grillagé n'est pas monté (retiré du modèle à la demande de l'utilisateur)."
      }
     ],
     [
@@ -448,9 +448,45 @@
       "pseudo": true,
       "no3d": true
      }
+    ],
+    [
+     "22",
+     "UM-064-800AA",
+     null,
+     "DRILL ROTATIVE PLATFORM — OPTION (page 1.14)",
+     {
+      "link": "P027",
+      "pseudo": true,
+      "no3d": true,
+      "note": "Option : la page 1.03 montre la foreuse posée dessus. Sa page donne le dessin du manuel et la liste ; elle n'est pas en 3D."
+     }
+    ],
+    [
+     "23",
+     "UM-024-100A",
+     null,
+     "MUD MIXER",
+     {
+      "link": "P034",
+      "pseudo": true,
+      "no3d": true,
+      "note": "Appareil séparé, sur sa propre base. Sa page donne le dessin du manuel et la liste ; il n'est pas en 3D."
+     }
+    ],
+    [
+     "24",
+     "UM-058-800PP",
+     null,
+     "WATER PUMP (FMC 435) ASSEMBLY FOR STM-1500 (page 1.23)",
+     {
+      "link": "P036",
+      "pseudo": true,
+      "no3d": true,
+      "note": "Appareil séparé, sur ses propres patins. Sa page donne le dessin du manuel et la liste ; elle n'est pas en 3D."
+     }
     ]
    ],
-   "note": "Foreuse de l'unité MRI 2885, posée comme sur ses photos : mât basculé d'environ 40° (pied vers le bas) et relevé de 0,31 m, rallonge du kit de poulie sortie, câble du treuil sur les deux réas, jambes UM-064-400D rouge sombre posées entre le traîneau et le bout arrière de la poutre, poutre d'avance noircie ; émerillon d'eau gardé comme au manuel (aucune photo ne montre l'arrière de la tête de près). Glissières de la poutre polies à nu par le passage de la table (acier brillant à droite, gras à gauche). Comme au modèle de type : garde-corps grillagé (page 1.13) et vérin d'avance supérieur (pages 1.12 et 1.15) non montés ; de la page 1.13, seul l'arrêt d'urgence à câble (page 1.13.2) est posé, sur le flanc −Z du mât ; le vérin d'avance UM-064-100Z (page 1.11) est dans la poutre ; attelage non posé. Les sous-ensembles qui ont leur liste ouvrent leur page (dessins du manuel), où ils sont montrés comme au manuel."
+   "note": "Foreuse de l'unité MRI 2885, posée comme sur ses photos : mât basculé d'environ 41° (pied vers le bas) et relevé de 0,31 m, rallonge du kit de poulie sortie, câble du treuil sur les deux réas, jambes UM-064-400D rouge sombre posées entre le traîneau et le bout arrière de la poutre, poutre d'avance noircie ; émerillon d'eau en acier nu jauni, comme sur la photo de la tête (bleu au manuel). Glissières de la poutre polies à nu par le passage de la table (acier brillant et rayé à gauche, gras à droite). Comme au modèle de type : garde-corps grillagé (page 1.13) et vérin d'avance supérieur (pages 1.12 et 1.15) non montés ; de la page 1.13, seul l'arrêt d'urgence à câble (page 1.13.2) est posé, sur le flanc +Z du mât, comme sur deux photos ; le vérin d'avance UM-064-100Z (page 1.11) est dans la poutre ; attelage non posé. Les sous-ensembles qui ont leur liste ouvrent leur page (dessins du manuel), où ils sont montrés comme au manuel."
   },
   "P011": {
    "title": "Frame",
@@ -717,9 +753,9 @@
     ],
     [
      "15",
-     "UM-079-100A-12",
+     "UM-079-100A-12 HH",
      1,
-     "HH FOOT CLAMP BOYLES"
+     "FOOT CLAMP BOYLES"
     ],
     [
      "16",
@@ -1916,9 +1952,21 @@
       "note": "Garde-corps grillagé non monté en 3D (retiré du modèle à la demande de l'utilisateur) : seul l'arrêt d'urgence à câble est posé sur le mât.",
       "no3d": true
      }
+    ],
+    [
+     "18",
+     "UM-064-1310S",
+     null,
+     "CONTROL BOX FOR SAFETY SWITCH (page 1.13.1)",
+     {
+      "link": "P024",
+      "pseudo": true,
+      "no3d": true,
+      "note": "Comprise dans UM-064-1300SS (repère 14). Sa page donne le dessin du manuel et la liste ; elle n'est pas en 3D."
+     }
     ]
    ],
-   "note": "En 3D : l'arrêt d'urgence à câble seulement, à sa place sur le flanc −Z du mât (côté console) : plaque d'attache UM-064-960G à l'avant, câble UM-064-925G tendu sur la longueur du mât, interrupteur XY2-CH sur son support à l'arrière. Le garde-corps grillagé, son interrupteur de porte et sa visserie ne sont pas montés (retirés du modèle à la demande de l'utilisateur)."
+   "note": "En 3D : l'arrêt d'urgence à câble seulement, à sa place sur le flanc +Z du mât (côté opposé à la console) : plaque d'attache UM-064-960G à l'avant, câble UM-064-925G tendu sur la longueur du mât, interrupteur XY2-CH vissé à plat sur sa plaque à l'arrière. Le garde-corps grillagé, son interrupteur de porte et sa visserie ne sont pas montés (retirés du modèle à la demande de l'utilisateur)."
   },
   "P024": {
    "title": "Control box for safety switch",
@@ -2101,7 +2149,7 @@
      }
     ]
    ],
-   "note": "Interrupteur d'arrêt d'urgence à câble Telemecanique (Schneider Electric) XY2-CH, « H7 » sur l'étiquette (référence actuelle probable : XY2CH13250H7) : corps jaune, couvercle bleu, bouton de réarmement et deux fenêtres (tension du câble, état des contacts : vert réarmé, jaune déclenché). Posé sur son support UM-064-907GG au bout arrière du flanc −Z du mât, œil tourné vers l'avant ; câble UM-064-925G tendu jusqu'à la plaque UM-064-960G près du pied. Presse-étoupe TSRC10 et raccords 2404-8-8 et 5406-12-8 au bout arrière. L'interrupteur du garde-corps (UM-102-1860AA, en bas de la page) n'est pas monté."
+   "note": "Interrupteur d'arrêt d'urgence à câble Telemecanique (Schneider Electric) XY2-CH, « H7 » sur l'étiquette (référence actuelle probable : XY2CH13250H7) : corps jaune, couvercle bleu, bouton de réarmement et deux fenêtres (tension du câble, état des contacts : vert réarmé, jaune déclenché). Vu ici avec son support UM-064-907GG ; sur la foreuse, il est vissé à plat sur la plaque du flanc +Z du mât (pages 1.13 et 1.13.2), œil tourné vers l'avant, et ce support, qui porte la serrure du garde-corps, n'est pas monté ; câble UM-064-925G tendu jusqu'à la plaque UM-064-960G près du pied. Presse-étoupe TSRC10 et raccords 2404-8-8 et 5406-12-8 au bout arrière. L'interrupteur du garde-corps (UM-102-1860AA, en bas de la page) n'est pas monté."
   },
   "P027": {
    "title": "Drill rotative platform",
@@ -2294,7 +2342,7 @@
      "REPAIR KIT (O-RINGS, SPINDLE, PACKING)"
     ]
    ],
-   "note": "Le manuel donne deux assemblages : UM-106-100AA-SC (surface compacte) et UM-106-10011-UG (sous terre compacte) ; dessin UM-106-100AAA. La foreuse étant souterraine, c'est le second qui est retenu."
+   "note": "Ne jamais utiliser sans eau (avertissement imprimé sur la page 1.16). Le manuel donne deux assemblages : UM-106-100AA-SC (surface compacte) et UM-106-10011-UG (sous terre compacte) ; dessin UM-106-100AAA. La foreuse étant souterraine, c'est le second qui est retenu."
   },
   "P030": {
    "title": "Wheel & hub",
@@ -3834,7 +3882,8 @@
       "pseudo": true
      }
     ]
-   ]
+   ],
+   "note": "À respecter (page 2.4) : ne pas souder sur la tête lorsqu'elle est assemblée ; chaîne à maillon riveté ou soudé seulement ; avant de refermer, mettre de la silicone (« silicone haute » au manuel) sans créer de débordement. Pour l'installation du mandrin, appeler Usinage Marcotte inc."
   },
   "P049": {
    "title": "Drilling head fitting details",
@@ -4302,7 +4351,8 @@
      8,
      "FLAT WASHER 1/2\""
     ]
-   ]
+   ],
+   "note": "À respecter (page 2.4) : pour l'installation du mandrin, appeler Usinage Marcotte inc. Ne pas souder sur la tête lorsqu'elle est assemblée."
   },
   "P068": {
    "title": "Power pack for 125HP-600V-60H",
@@ -6475,8 +6525,7 @@
     "P091",
     "P092",
     "P093",
-    "P094",
-    "P096"
+    "P094"
    ],
    "columns": [
     "ref",
@@ -6492,6 +6541,21 @@
    "titleFr": "Schéma du panneau de commande 600 V, 125 HP",
    "sheets": [
     "P095"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": []
+  },
+  {
+   "id": "P096",
+   "title": "Hydraulic schematic STM-1500-2",
+   "titleFr": "Schéma hydraulique STM-1500-2 (page 4.14)",
+   "sheets": [
+    "P096"
    ],
    "columns": [
     "ref",

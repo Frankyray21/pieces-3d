@@ -62,12 +62,13 @@ export const CON_CABLE = [0.312, 1.3945, 0.1705];
 //   descend au sol entre les boyaux de rotation et ceux du traîneau.
 const PACK_R = [0.017, 0.017, 0.022];
 export const CON_PACK_VIA = CON_PACK.map((p, j) => {
-  const k = 2 - j, fy = 0.025 + PACK_R[j], zt = BACK - 0.12 - k * 0.08;
+  const k = 2 - j, fy = 0.025 + PACK_R[j];
   const n = j ? CON_BLOC_N : CON_BACK_N, q = add(p, n, 0.05);
   // drain : du coupleur de la plaque, sortie dans l'axe puis au sol ; pression et retour : du bloc, par la fenêtre,
-  // puis chute verticale devant les coupleurs de la plaque (à 13 cm du dos) jusqu'au sol.
-  const tail = j ? [[p[0], 0.13, BACK - 0.135 - k * 0.02], [p[0], 0.28, BACK - 0.12], add(p, n, 0.09), q, p] : [[p[0], 0.1, zt + 0.02], q, p];
-  return [[0.6 + k * 0.1, fy, zt - 0.08], [0.45 + k * 0.1, fy + 0.03, zt - 0.06], [p[0] + 0.1, fy + 0.04, zt - 0.02], ...tail];
+  // puis chute au large des coupleurs de la plaque (25 cm et plus) jusqu'au sol.
+  // Chacun sort droit sur la longueur de sa douille, puis tourne sans pli : le mou s'étale derrière la console.
+  const tail = j ? [[p[0], 0.09, BACK - 0.36 - k * 0.03], [p[0], 0.2, BACK - 0.3 - k * 0.02], [p[0], 0.33, BACK - 0.235], add(p, n, 0.12), q, p] : [[p[0], 0.09, BACK - 0.28], q, p];
+  return [[0.6 + k * 0.1, fy, BACK - 0.47 - k * 0.05], [0.45 + k * 0.1, fy, BACK - 0.46 - k * 0.05], [p[0] + 0.12, fy, BACK - 0.42 - k * 0.04], ...tail];
 });
 export const CON_WATER_VIA = [[-0.035, 0.045, -0.79], [-0.035, 0.12, -0.76], [0, 0.3, -0.68], [0.3, 0.46, -0.54], [0.41, 0.5, -0.34],
   [0.4, 0.53, -0.02], [0.3785, 0.54, 0.13], [0.3785, 0.54, 0.17], CON_WATER];

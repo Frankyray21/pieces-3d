@@ -8,6 +8,7 @@
 // Cadre peint au rouge Machines Roger (demande du client ; le manuel est en noir et blanc) ; réservoir d'eau en acier gris.
 import { slab, bent, arc, rect, poignee } from './_groupes.js';
 import { SORTIE_EAU } from './P010.js';
+import { boyauBranche } from '../../stm-1500/boyaux-machine.js';
 
 // Cadre PA701 [mesure p. 9].
 const WP = { x1: 0.65, z1: 0.4, H: 1.05, base: 0.12, t: 0.005, rail: 0.63 };
@@ -108,7 +109,7 @@ export default function P009(api) {
     tube([[a1 - 0.01, c1 - 0.04, b1 - 0.05], [a1 + 0.04, c1 - 0.04, b1 - 0.05], [a1 + 0.04, c1 - 0.2, b1 - 0.05]], 0.016, 'grey', { sharp: true, seg: 3 }),
     // Thermomètre à cadran derrière le trou rond de la face avant du cadre.
     at(S.gauge(0.03, { axis: 'z' }), [-0.38, 0.24, b1 + 0.02]),
-    at(fitting(0.02, 0.04, 'steel', { elbow: true }), [a0 + 0.04, c1 + 0.01, b0 + 0.04]),
+    at(cyl(0.02, 0.02, 'steel', { seg: 6 }), [a0 + 0.05, c1 + 0.004, b0 + 0.04]), // bossage du flexible du débitmètre (repère 7)
   ), [-1.5, -0.05, 0]);
 
   // ------------------------------------------------------------------ 4, 5, 6 — Couverts du réservoir à eau
@@ -148,7 +149,8 @@ export default function P009(api) {
     ...[mxa + 0.07, mxb - 0.07].map((x) => at(ring(0.032, 0.017, 0.012, 'steel', { axis: 'x', seg: 6 }), [x, my, mz])),
     at(fitting(0.03, 0.045, 'steel', { elbow: true }), [mxb + 0.01, my, mz], [0, 0, -Math.PI / 2]),
     ...[mxa + 0.04, mxb - 0.04].map((x) => at(box(0.02, 0.05, 0.045, 'steel'), [x, my, mz - 0.0225])),
-    S.hose([[mxa, my, mz], [mxa - 0.12, my + 0.05, mz + 0.02], [mxa - 0.35, my - 0.05, mz + 0.05], [mxa - 0.55, 0.72, mz + 0.06], [mxa - 0.62, 0.64, mz + 0.06]], 0.016),
+    // Flexible dessiné page 9, vissé aux deux bouts : du débitmètre au raccord du coin −X du réservoir.
+    boyauBranche({ p: [mxa, my, mz], d: [-1, 0, 0], adapt: true }, { p: [a0 + 0.05, c1 + 0.014, b0 + 0.04], d: [0, 1, 0], adapt: true }, 0.015),
   ), [0.3, 1.0, 0]);
 
   // ------------------------------------------------------------------ 8 — Réducteurs de pression LF 25AUB Z3

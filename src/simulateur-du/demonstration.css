@@ -12,9 +12,8 @@ body.demo #app { grid-template-rows: auto 1fr auto; }
 /* la barre du haut n'a plus l'encoche de l'écran au-dessus d'elle */
 body.demo #barre { padding-top: 8px; }
 .dm-titre { display: flex; align-items: center; gap: 8px; flex: none; font: 600 17px/1 var(--f-display, sans-serif); letter-spacing: 0.06em; text-transform: uppercase; color: var(--orange-2, #ffb46b); }
-.dm-titre i { width: 10px; height: 10px; border-radius: 50%; background: var(--orange, #e8761c); box-shadow: 0 0 0 0 rgba(232, 118, 28, 0.7); animation: dm-pouls 1.4s ease-out infinite; }
-#demo-barre.pause .dm-titre i { animation: none; background: var(--jaune, #f1c232); }
-@keyframes dm-pouls { to { box-shadow: 0 0 0 9px rgba(232, 118, 28, 0); } }
+.dm-titre i { width: 10px; height: 10px; border-radius: 50%; background: var(--orange, #e8761c); box-shadow: 0 0 0 3px rgba(232, 118, 28, 0.35); } /* allumé fixe : pas de boucle d'animation */
+#demo-barre.pause .dm-titre i { background: var(--jaune, #f1c232); box-shadow: none; }
 .dm-texte { flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.25; }
 /* parts du texte selon la largeur : .dm-long retirée sur téléphone, .dm-court seulement sur téléphone ; titre court
    (« Démonstration ») sur tablette, où « Scénario 3/5 » dit déjà que c'est la démonstration complète */
@@ -50,7 +49,7 @@ body.demo #barre { padding-top: 8px; }
 .ce-estop.dm-appui { box-shadow: 0 1px 0 #6d0a05, 0 0 0 5px rgba(255, 180, 107, 0.6); }
 
 /* Panneau de la mission : « Démonstration » à côté de « Abandonner » */
-#m-demo { margin: 10px 6px 0 0; border-color: #5a3412; background: #2a1a0c; color: #ffd9b3; }
+#m-demo { border-color: #5a3412; background: #2a1a0c; color: #ffd9b3; }
 #m-demo:hover { background: #3a210c; border-color: var(--orange, #e8761c); }
 
 /* Menu des scénarios : « Démonstration complète » au-dessus de la liste, « Démonstration » à droite de chaque scénario */
@@ -93,7 +92,10 @@ body.demo #barre { padding-top: 8px; }
   .dm-long { display: none; }
   .dm-court { display: inline; }
   .dm-texte { -webkit-line-clamp: 2; font-weight: 600; }
-  .scen button.scen-demo { padding: 6px 9px; }
+}
+/* téléphone debout ou couché : « ▶ Démo » dans le menu, le titre du scénario garde la place */
+@media (max-width: 600px), (max-width: 900px) and (orientation: landscape) {
+  .scen button.scen-demo { padding: 6px 9px; min-width: 44px; }
   .scen button.scen-demo .dl { display: none; }
   .scen button.scen-demo .dc { display: inline; }
 }

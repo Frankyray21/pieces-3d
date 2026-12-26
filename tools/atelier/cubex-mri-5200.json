@@ -138,5 +138,26 @@
    ]
   }
  },
- "titles": {}
+ "titles": {},
+ "entretien": {
+  "note": [
+   "Points tirés des listes du manuel de pièces (éléments filtrants, crépines), placés sur la pièce de leur repère. Le manuel de pièces ne donne ni intervalles ni lubrifiants.",
+   "Quand changer ou nettoyer : programme d'entretien mensuel de la foreuse ITH (Machines Roger International, fiche du 2024-03-22). Cette fiche demande aussi de changer l'huile du surcompresseur et son filtre à huile, 3148005 : ce filtre n'est pas au manuel de pièces, comparer avec celui qu'on enlève.",
+   "Avant d'ouvrir un filtre : arrêt à la console, arrêt d'urgence, disjoncteur à OFF et cadenassé, puis essai de démarrage (fiche de cadenassage de la foreuse CUBEX, juillet 2023). Vider ensuite la pression, moteur arrêté. Air : fermer et cadenasser la vanne d'arrivée, purger le réservoir d'air jusqu'à 0 PSI au manomètre. Huile : mât appuyé et tables ouvertes, bouger chaque levier. Eau : fermer la vanne et purger la ligne."
+  ],
+  "consignes": {
+   "F-F09-26": "Filtre à air ambiant : changer l'élément (réf. 27, 3180142) à chaque entretien mensuel.",
+   "F-F09-27": "Filtre à air ambiant : changer cet élément à chaque entretien mensuel.",
+   "F-F11-3": "Séparateur d'eau : vérifier la présence et l'état de l'adaptateur intérieur à chaque entretien mensuel.",
+   "F-F11-4": "Intérieur du séparateur d'eau (« WATER SEPARATION INTERNALS », page F21) : en vérifier la présence et l'état à chaque entretien mensuel. La fiche ne dit pas quand le changer.",
+   "F-F11-7": "Filtre à air mine : changer l'élément (réf. 9) à chaque entretien mensuel. Son numéro : 0400045 (page F21 et fiche).",
+   "F-F11-9": "Filtre à air mine : changer cet élément à chaque entretien mensuel. Son numéro : 0400045 (page F21 et fiche). Le 0301311 de cette liste est, à la page F27, celui d'une sonde de niveau d'huile : comparer avec l'élément enlevé avant de commander.",
+   "F-F11-10": "Nettoyer la crépine du régulateur d'eau à chaque entretien mensuel.",
+   "F-F11-22": "Bouchon à crépine du réservoir d'huile Rockdrill (réf. 26) : ni le manuel de pièces ni la fiche d'entretien mensuel ne disent quand le nettoyer.",
+   "F-F11-29": "Filtre de retour : changer l'élément (réf. 30, 0417051) à chaque entretien mensuel, et voir s'il y a le bouchon de bypass de la tête.",
+   "F-F11-30": "Filtre de retour : changer cet élément à chaque entretien mensuel, et voir s'il y a le bouchon de bypass de la tête.",
+   "F-F13-17": "Filtres haute pression : changer les deux éléments (réf. 18, 0401037) à chaque entretien mensuel.",
+   "F-F13-18": "Filtres haute pression : changer ces deux éléments à chaque entretien mensuel."
+  }
+ }
 }

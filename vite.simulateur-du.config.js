@@ -10,8 +10,9 @@ import base from './vite.config.js';
 // navigateur (ordinateur et téléphone, français et anglais, fenêtres, scénarios) :
 //  - les fichiers de cette passe : page, code, styles, code QR, polices woff2 (toutes les plages de caractères : le
 //    navigateur ne charge que celles du texte affiché) ;
-//  - public/simulateur-du/ en entier, copié par la première passe : manifeste, icônes, travailleurs T1 et T2, gaine
-//    de ventilation des deux qualités (téléphone et ordinateur) ;
+//  - public/simulateur-du/ en entier, copié par la première passe : manifeste, icônes, cuttings, travailleurs T1 et T2 et
+//    gaine de ventilation des deux qualités (téléphone et ordinateur : l'appareil ne garde que la sienne, VERSIONS du
+//    service worker) ;
 //  - les données de la console ERIS lues dans equipment/du311-std/ : alarmes et voyants de l'écran.
 function horsLigne() {
   const RACINE = import.meta.dirname;
@@ -43,6 +44,10 @@ function horsLigne() {
       for (const p of publics) liste.push([posix.relative('simulateur-du', p), empreinte(readFileSync(resolve(RACINE, 'public', p)))]);
       liste.sort((a, b) => a[0].localeCompare(b[0]));
       let source = readFileSync(resolve(RACINE, 'src/simulateur-du/service-worker.js'), 'utf8');
+      // fichiers en deux versions : un nom mal écrit laisserait les deux dans la liste (ou aucune) sans que rien ne le dise
+      const versions = [...source.match(/^const VERSIONS = (.*);$/m)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+      const inconnus = versions.filter((p) => !liste.some(([x]) => x === p));
+      if (!versions.length || inconnus.length) throw new Error(`service-worker.js : VERSIONS cite des fichiers absents de la liste : ${inconnus.join(', ')}`);
       source = remplacer(source, '__VERSION_SW__', JSON.stringify(JSON.parse(base.define.__VERSION__)));
       source = remplacer(source, '__EMPREINTE_SW__', JSON.stringify(empreinte(JSON.stringify(liste))));
       source = remplacer(source, '__FICHIERS_SW__', `[\n${liste.map((x) => `  ${JSON.stringify(x)},`).join('\n')}\n]`);

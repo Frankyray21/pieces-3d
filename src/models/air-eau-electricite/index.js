@@ -7,10 +7,15 @@
 // Aucun plan : formes et cotes d'après les photos de places de travail du client (console 600 V, boyaux au sol)
 // et les grandeurs usuelles de ces articles (diamètres nominaux des boyaux et des raccords). Rendu usé et sale :
 // textures dessinées par tools/air_eau_elec_textures.mjs (boue, coulures, éclats, inscriptions), chargées dans le
-// navigateur ; dans Node (contrôles, export), couleurs unies du même nom.
+// navigateur ; dans Node (contrôles, export), couleurs unies du même nom. Tôles peintes de la console, de la boîte de
+// défaut et des trépieds (fini : 'paint') : à l'écran, fini de peinture commun du site et poussière de roc (salir), les
+// images à grandes taches restant réservées à l'export.
 //
 // Repère : mètres, y vers le haut, sol à y = 0 ; pour l'électricité, le mur est le plan z = 0 (pièces à z > 0).
 import * as THREE from 'three';
+import { withFinish } from '../../viewer/materials.js';
+import { salir } from '../plancher-dd/matieres.js';
+import { paroi } from '../securite-chantier/paroi.js';
 
 export const IN = 0.0254;
 const V = (a) => (a.isVector3 ? a.clone() : new THREE.Vector3(...a));
@@ -44,7 +49,7 @@ export const BANDEROLE = { large: 0.075 };
 const TEX = 'equipment/air-eau-electricite/textures/';
 /**
  * Matériaux : texture (couleur, normales), teinte de repli hors navigateur, rugosité, métal, répétition (m par
- * tuile). Exportés pour scripts/export-air-eau-elec-unreal.mjs.
+ * tuile) ; ecran : couleur de la tôle peinte à l'écran, sans image. Exportés pour scripts/export-air-eau-elec-unreal.mjs.
  */
 export const MATERIAUX = {
   'boyau-air-bp': { tex: 'boyau-air-bp', n: 1, teinte: 0xb59a3a, roughness: 0.78, metalness: 0 },
@@ -55,10 +60,10 @@ export const MATERIAUX = {
   'tresse-inox': { tex: 'tresse-inox', n: 1, teinte: 0x8e8e8a, roughness: 0.45, metalness: 0.9 },
   'cable-acier': { tex: 'cable-acier', n: 1, teinte: 0x8a8f93, roughness: 0.45, metalness: 0.85 },
   'inox-sale': { tex: 'inox-sale', n: 1, teinte: 0x8d8c86, roughness: 0.42, metalness: 0.85 },
-  'rouge-peint': { tex: 'rouge-peint', n: 1, teinte: 0x8a2a22, roughness: 0.62, metalness: 0 },
-  'gris-peint': { tex: 'gris-peint', n: 1, teinte: 0x7a7c7c, roughness: 0.6, metalness: 0 },
+  'rouge-peint': { tex: 'rouge-peint', n: 1, teinte: 0x8a2a22, roughness: 0.62, metalness: 0, ecran: 0x9e2620 },
+  'gris-peint': { tex: 'gris-peint', n: 1, teinte: 0x7a7c7c, roughness: 0.6, metalness: 0, ecran: 0x8d9091 },
   'jaune-plastique': { tex: 'jaune-plastique', n: 1, teinte: 0xc0a03a, roughness: 0.55, metalness: 0 },
-  'orange-peint': { tex: 'orange-peint', n: 1, teinte: 0xb85a2a, roughness: 0.6, metalness: 0 },
+  'orange-peint': { tex: 'orange-peint', n: 1, teinte: 0xb85a2a, roughness: 0.6, metalness: 0, ecran: 0xc8561c },
   'orange-plastique': { tex: 'orange-plastique', n: 1, teinte: 0xc2642a, roughness: 0.5, metalness: 0 },
   'acier-zingue': { tex: 'acier-zingue', n: 1, teinte: 0x7a7c79, roughness: 0.55, metalness: 0.75 },
   'rouge-bouton': { tex: 'rouge-bouton', n: 1, teinte: 0xa81a1a, roughness: 0.35, metalness: 0 },
@@ -108,7 +113,8 @@ export function M(nom) {
   if (d.emissive) { p.emissive = d.emissive; p.emissiveIntensity = 0.8; }
   if (d.transparent) { p.transparent = true; p.opacity = d.opacity; p.depthWrite = false; }
   if (d.double || d.transparent) p.side = THREE.DoubleSide;
-  if (NAVIGATEUR && d.tex) {
+  if (NAVIGATEUR && d.ecran) p.color = d.ecran;
+  else if (NAVIGATEUR && d.tex) {
     p.color = 0xffffff;
     p.map = texture(d.tex, true, !d.uvFixe || !!d.rep);
     if (d.n) { p.normalMap = texture(`${d.tex}-n`, false, true); p.normalScale = new THREE.Vector2(1, -1); }
@@ -119,6 +125,7 @@ export function M(nom) {
   m.polygonOffset = true;
   m.polygonOffsetFactor = 1;
   m.polygonOffsetUnits = 1;
+  if (NAVIGATEUR && d.ecran) withFinish(m, 'paint', { fine: 0.03, wave: 0.02, rough: 0.35, tint: 0.14 });
   CACHE.set(cle, m);
   return m;
 }
@@ -455,6 +462,24 @@ function chainette(appuis, fleche, n = 16) {
   return pts;
 }
 
+/**
+ * Fiche de caoutchouc 600 V moulée au bout du câble d'alimentation débranché, bouchon en place, couchée au sol (forme du
+ * coupleur du client, src/models/coupleur-quik-loc, à l'échelle de ce câble). Repère : x sortant du câble, x = 0 au bout.
+ */
+const FICHE = { r: 0.0605, recul: 0.075 };
+function fiche() {
+  const r = CABLE.d / 2, R = FICHE.r;
+  const prof = [[r + 0.001, -0.075], [r + 0.005, -0.07], [r + 0.009, -0.02], [0.046, 0], [0.049, 0.004], [0.049, 0.03], [0.052, 0.034], [0.052, 0.062], [0.049, 0.066], [0.049, 0.094], [0.053, 0.1], [0.055, 0.128],
+    [R - 0.001, 0.13], [R, 0.134], [R, 0.182], [R - 0.004, 0.19], [0.03, 0.193], [0, 0.193]];
+  const g = new THREE.LatheGeometry(prof.map(([a, b]) => new THREE.Vector2(a, b)), 28);
+  g.rotateZ(-Math.PI / 2);
+  const o = new THREE.Group().add(new THREE.Mesh(g, M('noir-plastique')));
+  // Languette de retenue du bouchon, nervures de prise.
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.2; const n = boite(0.04, 0.005, 0.009, 'noir-plastique', [0.158, Math.cos(a) * R, Math.sin(a) * R]); n.rotation.x = -a; o.add(n); }
+  o.add(tubeCourbe(courbe([[0.05, 0.048, 0.02], [0.09, 0.066, 0.03], [0.14, 0.066, 0.028], [0.165, R * 0.88, 0.022]]), 0.0035, 'noir-plastique', { radial: 6 }));
+  return o;
+}
+
 /** Boîte de défaut à la terre : coffret gris, porte, voyants, boutons ESSAI / RÉARMER, presse-étoupes. */
 function boiteGFB() {
   const G = GFB, g = new THREE.Group();
@@ -587,9 +612,20 @@ function consoleElec() {
   c.add(projeter(coude, 0.25));
   const pts = [[xc, yt - 0.03, zi + 0.06], [xc, yt - 0.3, zi + 0.065], [xc + 0.01, 0.75, zi + 0.07], [xc + 0.03, 0.42, zi + 0.07]];
   c.add(tubeCourbe(courbe(pts), 0.032, 'gris-peint', { tuile: 0.6, radial: 18 }));
+  // Connecteurs : bague et contre-écrou du conduit sur le dessus du transformateur ; petit connecteur à chaque bout des
+  // câbles armés, contre la façade de l'armoire en haut, sur le transformateur en bas.
+  c.add(projeter(new THREE.Group().add(
+    cylindre(0.039, 0.03, 'acier-zingue', { pos: [xc + 0.03, 0.442, zi + 0.07], seg: 24 }),
+    cylindre(0.047, 0.01, 'acier-zingue', { pos: [xc + 0.03, 0.425, zi + 0.07], seg: 8 }),
+  ), 0.25));
   for (const [i, dx] of [0.07, 0.1].entries()) {
-    const q = [[xc + dx, yt - 0.25 - i * 0.05, zi + 0.01], [xc + dx + 0.03, yt - 0.4, zi + 0.05], [xc + dx + 0.01, 0.9, zi + 0.05 + i * 0.01], [xc + dx + 0.02 + i * 0.04, 0.42, zi + 0.05]];
+    const X = xc + dx, Y = yt - 0.25 - i * 0.07, xb = X + 0.02 + i * 0.04;
+    const q = [[X, Y, zi + 0.028], [X + 0.001, Y - 0.004, zi + 0.045], [X + 0.004, Y - 0.028, zi + 0.066], [X + 0.012, Y - 0.08, zi + 0.074], [X + 0.018, Y - 0.2, zi + 0.068], [X + 0.01, 0.75, zi + 0.06 + i * 0.008], [xb, 0.5, zi + 0.05], [xb, 0.44, zi + 0.05]];
     c.add(tubeCourbe(courbe(q), 0.011, 'spirale', { tuile: 0.4, radial: 10 }));
+    c.add(projeter(new THREE.Group().add(
+      cylindre(0.015, 0.034, 'acier-zingue', { axe: 'z', pos: [X, Y, zi + 0.017], seg: 16 }), cylindre(0.021, 0.007, 'acier-zingue', { axe: 'z', pos: [X, Y, zi + 0.0035], seg: 6 }),
+      cylindre(0.015, 0.032, 'acier-zingue', { pos: [xb, 0.434, zi + 0.05], seg: 16 }), cylindre(0.021, 0.007, 'acier-zingue', { pos: [xb, 0.4235, zi + 0.05], seg: 6 }),
+    ), 0.25));
   }
   // Transformateur 600 V / 120 V sous le conduit, étiquette jaune usée.
   const t = g.transfo;
@@ -631,6 +667,7 @@ export function P03(api) {
   // Console contre le mur.
   const con = consoleElec();
   for (const [k, o] of Object.entries(con)) o.position.x += xCon;
+  if (NAVIGATEUR) salir(con.armoire, { poussiere: 0.55 });
   api.part('3', con.armoire, [0, 0, 0.35]);
   api.part('4', con.inox, [0, 0, 0.55]);
   api.part('5', con.porte, [0.3, 0, 0.75]);
@@ -640,6 +677,7 @@ export function P03(api) {
   const xG = 3.2;
   const gf = boiteGFB();
   gf.position.x = xG;
+  if (NAVIGATEUR) salir(gf, { poussiere: 0.5 });
   api.part('8', gf, [0, 0, 0.4]);
   // Crochets au mur et câble 600 V : du presse-étoupe de la console aux crochets, puis à la boîte.
   const R = CABLE.d / 2, xs = [-1.2, 0.3, 1.8];
@@ -647,16 +685,23 @@ export function P03(api) {
   const appui = (x) => [x, CABLE.hautCrochet - 0.03 + 0.008 + R, 0.07];
   const depart = [xCon + C.L / 2 - 0.2, C.H + 0.1, 0.22];
   const arrivee = [xG + 0.1, GFB.y - GFB.H / 2 - 0.055, GFB.P / 2];
+  // Sortie du presse-étoupe à la verticale, puis un quart de tour de 0,2 m de rayon (8 fois celui du câble) vers le mur.
+  const rc0 = 0.2, sortie = [0, 18, 36, 54, 72, 90].map((a) => a * Math.PI / 180).map((a) => [depart[0] + rc0 * (1 - Math.cos(a)), depart[1] + 0.035 + rc0 * Math.sin(a), depart[2] - 0.012 * (1 - Math.cos(a))]);
   const pts = [
-    depart, [depart[0], depart[1] + 0.2, 0.2], [depart[0] + 0.2, CABLE.hautCrochet - 0.05, 0.12],
+    depart, ...sortie, [depart[0] + 0.36, CABLE.hautCrochet - 0.012, 0.165], [depart[0] + 0.55, CABLE.hautCrochet - 0.004, 0.105],
     ...chainette(xs.map(appui), CABLE.flèche),
-    // Du dernier crochet, le câble tombe par son poids, fait une boucle basse et remonte sous la boîte.
-    [xs[2] + 0.2, CABLE.hautCrochet - 0.34, 0.1], [xs[2] + 0.42, 1.15, 0.16], [xG - 0.52, 0.6, 0.22], [xG - 0.2, 0.34, 0.24], [xG + 0.04, 0.4, 0.2], [arrivee[0], arrivee[1] - 0.13, arrivee[2] + 0.02], arrivee,
+    // Du dernier crochet, le câble se cambre (0,22 m de rayon), tombe par son poids, fait une boucle basse et remonte sous la boîte.
+    ...[16, 32, 48, 64, 78].map((a) => a * Math.PI / 180).map((a) => [xs[2] + 0.22 * Math.sin(a), appui(0)[1] - 0.22 * (1 - Math.cos(a)), 0.07 + 0.02 * (1 - Math.cos(a))]),
+    [xs[2] + 0.28, 1.72, 0.11], [xs[2] + 0.45, 1.15, 0.16], [xG - 0.52, 0.6, 0.22], [xG - 0.2, 0.34, 0.24], [xG + 0.04, 0.4, 0.2], [arrivee[0], arrivee[1] - 0.13, arrivee[2] + 0.02], arrivee,
   ];
   api.part('1', new THREE.Group().add(tubeCourbe(courbe(pts, 0.5), R, 'gaine-600v', { tuile: 1, radial: 20 })), [0, 0, 0.5]);
-  // Câble d'alimentation de la boîte (vers l'amont) : sort à gauche dessous et file au sol le long du mur.
-  const amont = [[xG - 0.1, arrivee[1], GFB.P / 2], [xG - 0.12, arrivee[1] - 0.15, 0.12], [xG - 0.3, 0.3, 0.1], [xG - 0.2, R, 0.12], [xG + 0.6, R, 0.1], [xG + 1.2, R, 0.12]];
-  api.part('1', new THREE.Group().add(tubeCourbe(courbe(amont, 0.5), R, 'gaine-600v', { tuile: 1, radial: 20 })), [0, 0, 0.5]);
+  // Câble d'alimentation de la boîte (vers l'amont) : sort à gauche dessous, tombe en boucle et file au sol le long du
+  // mur ; débranché, il finit par sa fiche bouchée (l'audit des raccords voit une fiche moulée, pas un bout libre).
+  const amont = [[xG - 0.1, arrivee[1], GFB.P / 2], [xG - 0.105, arrivee[1] - 0.14, 0.115], [xG - 0.19, 0.38, 0.1], [xG - 0.2, 0.2, 0.1], [xG - 0.07, R + 0.02, 0.11], [xG + 0.15, R, 0.12], [xG + 0.55, R, 0.1], [xG + 0.85, R + 0.004, 0.115], [xG + 1.05, FICHE.r - 0.004, 0.13], [xG + 1.13, FICHE.r, 0.135]];
+  const bout = V(amont[amont.length - 1]), sens = bout.clone().sub(V(amont[amont.length - 2])).setY(0);
+  const cable2 = new THREE.Group().add(tubeCourbe(courbe(amont, 0.5), R, 'gaine-600v', { tuile: 1, radial: 20 }));
+  cable2.add(orienter(fiche(), sens, bout));
+  api.part('1', cable2, [0, 0, 0.5]);
   // Arrêt d'urgence au mur, câble de commande sur deux crochets de plastique jusqu'à la console.
   const xE = -0.4, yE = 1.45;
   const es = arretUrgence();
@@ -667,8 +712,11 @@ export function P03(api) {
   const rc = 0.0065;
   const cpts = [[xE, yE - 0.075, 0.05], [xE, yE - 0.16, 0.055], [xE - 0.2, 1.3 - 0.035 + rc, 0.055],
     ...chainette(hooks.map((x) => [x, 1.3 - 0.038 + rc, 0.052]), 0.04, 8),
-    [xCon + C.L / 2 + 0.05, 1.25, 0.1], [xCon + C.L / 2 + 0.01, 1.2, 0.25]];
-  api.part('11', new THREE.Group().add(tubeCourbe(courbe(cpts, 0.5), rc, 'noir-plastique', { tuile: 0.5, radial: 10 })), [0, 0, 0.35]);
+    [xCon + C.L / 2 + 0.17, 1.272, 0.09], [xCon + C.L / 2 + 0.09, 1.235, 0.15], [xCon + C.L / 2 + 0.05, 1.208, 0.19], [xCon + C.L / 2 + 0.02, 1.2, 0.2]];
+  // Presse-étoupe du câble de commande sur le côté de la console.
+  const xp = xCon + C.L / 2;
+  api.part('11', new THREE.Group().add(tubeCourbe(courbe(cpts, 0.5), rc, 'noir-plastique', { tuile: 0.5, radial: 10 }),
+    cylindre(0.0155, 0.012, 'noir-plastique', { axe: 'x', pos: [xp + 0.006, 1.2, 0.2], seg: 6 }), cylindre(0.011, 0.016, 'noir-plastique', { axe: 'x', pos: [xp + 0.02, 1.2, 0.2], seg: 16 })), [0, 0, 0.35]);
   return { view: { dir: [0.25, 0.3, 0.92] } };
 }
 
@@ -677,20 +725,26 @@ export function P03(api) {
 /** Trépied de balisage : tête, trois pattes tubulaires, patins, anneau où passe la banderole. */
 function trepied() {
   const T = TREPIED, g = new THREE.Group();
-  g.add(cylindre(0.028, 0.08, 'orange-peint', { pos: [0, T.H - 0.04, 0] }));
-  g.add(cylindre(0.012, 0.03, 'acier-zingue', { pos: [0, T.H + 0.015, 0] }));
-  g.add(tore(0.025, 0.005, 'acier-zingue', new THREE.Vector3(1, 0, 0), [0, T.H + 0.05, 0]));
+  // Tête : fût, plaque du dessus et trois goussets où les pattes sont soudées ; œil de rond à béton pour la banderole.
+  g.add(cylindre(0.03, 0.1, 'orange-peint', { pos: [0, T.H - 0.05, 0], seg: 24 }));
+  g.add(cylindre(0.046, 0.007, 'orange-peint', { pos: [0, T.H + 0.0035, 0], seg: 24 }));
+  g.add(cylindre(0.009, 0.034, 'acier-zingue', { pos: [0, T.H + 0.02, 0], seg: 12 }));
+  g.add(tore(0.025, 0.006, 'acier-zingue', new THREE.Vector3(1, 0, 0), [0, T.H + 0.06, 0]));
   for (let i = 0; i < 3; i++) {
     const a = (i * 2 * Math.PI) / 3 + 0.4;
     const haut = new THREE.Vector3(Math.cos(a) * 0.03, T.H - 0.06, Math.sin(a) * 0.03), bas = new THREE.Vector3(Math.cos(a) * T.pied, 0.012, Math.sin(a) * T.pied);
     const m = tubeCourbe(new THREE.LineCurve3(haut, bas), T.tube, 'orange-peint', { tuile: 1, radial: 12, pas: 0.1 });
     g.add(m);
-    const pat = cylindre(0.022, 0.014, 'noir-plastique', { pos: [bas.x, 0.007, bas.z] });
-    g.add(pat);
+    // Gousset au haut de la patte, patin d'acier soudé en bas.
+    const gou = boite(0.05, 0.075, 0.006, 'orange-peint', [Math.cos(a) * 0.05, T.H - 0.045, Math.sin(a) * 0.05]);
+    gou.rotation.y = -a;
+    g.add(gou);
+    g.add(cylindre(0.034, 0.007, 'orange-peint', { pos: [bas.x, 0.0035, bas.z], seg: 20 }));
+    g.add(cylindre(0.0165, 0.012, 'orange-peint', { pos: [bas.x, 0.012, bas.z], seg: 12 }));
     // Entretoise à mi-hauteur vers la patte suivante.
     const b = (((i + 1) * 2 * Math.PI) / 3) + 0.4, f = 0.45;
     const p1 = haut.clone().lerp(bas, f), p2 = new THREE.Vector3(Math.cos(b) * 0.03, T.H - 0.06, Math.sin(b) * 0.03).lerp(new THREE.Vector3(Math.cos(b) * T.pied, 0.012, Math.sin(b) * T.pied), f);
-    g.add(tubeCourbe(new THREE.LineCurve3(p1, p2), 0.006, 'orange-peint', { tuile: 1, radial: 8, pas: 0.1 }));
+    g.add(tubeCourbe(new THREE.LineCurve3(p1, p2), 0.0095, 'orange-peint', { tuile: 1, radial: 8, pas: 0.12 }));
   }
   return projeter(g, 0.5);
 }
@@ -745,7 +799,7 @@ export function P04(api) {
   for (const x of [xs[1], xs[2]]) { const t = trepied(); t.position.set(x, 0, 0); api.part('1', t, [0, 0.15, 0.3]); }
   api.part('2', bid[1], [0, 0, 0.3]);
   // Banderole : nouée à la poignée du premier bidon, passe dans l'anneau des trépieds, nouée au second bidon.
-  const ap = [[xs[0] + 0.02, B.H + 0.005, 0], [xs[1], T.H + 0.05, 0], [xs[2], T.H + 0.05, 0], [xs[3] - 0.02, B.H + 0.005, 0.05]];
+  const ap = [[xs[0] + 0.02, B.H + 0.005, 0], [xs[1], T.H + 0.055, 0], [xs[2], T.H + 0.055, 0], [xs[3] - 0.02, B.H + 0.005, 0.05]];
   const pts = chainette(ap, 0.22, 14);
   api.part('3', new THREE.Group().add(ruban(pts, BANDEROLE.large)), [0, 0.3, 0.3]);
   return { view: { dir: [0.3, 0.35, 0.89] } };
@@ -756,12 +810,19 @@ export function P04(api) {
 /**
  * Vue d'ensemble : les quatre lots posés ensemble comme sur une place de travail — l'électricité contre le mur
  * (z = 0), les boyaux d'air et d'eau au sol devant, le balisage plus loin. Chaque lot ouvre sa page.
+ * À l'écran, le grillage de la paroi (photos du client) porte les crochets, la boîte et l'arrêt d'urgence ; l'export
+ * pour Unreal ne l'a pas (le mur est dans le niveau).
  */
 export const POSE = { P03: [0, 0, 0], P01: [0, 0, 1.3], P02: [0, 0, 3.1], P04: [0.4, 0, 4.4] };
 export function P00(api) {
   const poser = (ref, id) => {
     const g = api.sub(id);
     g.position.set(...POSE[id]);
+    if (id === 'P03' && NAVIGATEUR) g.add(paroi({
+      z: -0.0035, x: [-3.3, 3.95], y: [0.02, 2.32],
+      accroches: [[-1.2, 2.1, 0.15], [0.3, 2.1, 0.15], [1.8, 2.1, 0.15], [3.2, 1.05, 0.4], [-0.4, 1.45, 0.2], [-0.9, 1.3, 0.1], [-1.4, 1.3, 0.1]],
+      plaques: [[-0.75, 0.5], [1.05, 1.42], [2.55, 1.85], [1.95, 0.55], [-3.1, 2.15]],
+    }));
     api.part(ref, g, null);
   };
   poser('1', 'P01');

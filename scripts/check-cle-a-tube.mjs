@@ -1,14 +1,18 @@
 // Contrôle du mécanisme de la clé à tube (exécuté dans Node, sans navigateur) :
 // enveloppement des mâchoires, ergot du crochet et coche du manche, ouverture
-// de la mâchoire crochet, passage du tube, animation (src/models/cle-a-tube/index.js).
+// de la mâchoire crochet, passage du tube, animation. Le modèle
+// contrôlé est le modèle refait (src/refonte/cle-a-tube/) : ses contours sont lus dans
+// les champs mêmes des pièces (mesures.js), pas redessinés.
 // Usage : node scripts/check-cle-a-tube.mjs
 import * as THREE from 'three';
 import { buildProcedural } from '../src/viewer/assembly.js';
 import builders, {
-  R, TUBE, AXE_A, AXE_B, LIAISON, CROCHET, COCHE, CARBURE, MANCHE, OUVERT, RELACHE, LEVE, COURSE, JEU_RETOUR, ENVELOPPE, R_ERGOT, PAS_ERGOT, APPUI,
-  BRAS, LEVIER, POUSSEE, MOMENT_COCHE, STEPS, contourCrochet, contourJoue, contourSabot, contourManche, pointCrochet, pointManche,
-  jeuNez, jeuCrochet, jeuCoche, heurt, passage, etat,
-} from '../src/models/cle-a-tube/index.js';
+  R, TUBE, AXE_A, AXE_B, LIAISON, CROCHET, COCHE, CARBURE, OUVERT, RELACHE, LEVE, COURSE, JEU_RETOUR, R_ERGOT, PAS_ERGOT, STEPS, etat,
+} from '../src/refonte/cle-a-tube/index.js';
+import {
+  ENVELOPPE, APPUI, BRAS, LEVIER, POUSSEE, MOMENT_COCHE, contourCrochet, contourJoue, contourSabot, contourManche, pointCrochet, pointManche,
+  jeuNez, jeuCrochet, jeuCoche, heurt, passage,
+} from '../src/refonte/cle-a-tube/mesures.js';
 
 const RAD = Math.PI / 180;
 let echecs = 0;

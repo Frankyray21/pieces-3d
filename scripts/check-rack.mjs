@@ -7,8 +7,10 @@
 //   node scripts/check-rack.mjs
 import * as THREE from 'three';
 import { buildProcedural } from '../src/viewer/assembly.js';
-import builders, { RETENUE } from '../src/models/rack-tiges-dd/index.js';
-import { NIVEAU } from '../src/models/rack-tiges-dd/installation.js';
+import builders from '../src/refonte/rack-tiges-dd/index.js';
+import { RETENUE } from '../src/models/rack-tiges-dd/installation.js';
+import { SOMMETS_MAILLON } from '../src/refonte/rack-tiges-dd/commun.js';
+import { NIVEAU } from '../src/refonte/rack-tiges-dd/installation.js';
 import { RACK, verdictRack } from '../src/models/niveau-a-degres/index.js';
 import { NQ, T2, T15, CLEAR, SPLIT, FRONT, ANGLE } from '../src/models/rack-tiges-dd/support.js';
 import { LEVER } from '../src/models/rack-tiges-dd/outils.js';
@@ -46,7 +48,7 @@ check('Étape 2 — trou au centre du support (écart)', (off * 1000).toFixed(0)
 // Étape 3 : boulon à œil pas enfoncé jusqu'au fond du trou.
 const wall = parts('M')[0];
 const ray = new THREE.Raycaster();
-const rockHit = (from) => { ray.set(from, new THREE.Vector3(0, 0, -1)); return ray.intersectObject(wall, true).find((h) => h.object.geometry.attributes.position.count > 5000); };
+const rockHit = (from) => { ray.set(from, new THREE.Vector3(0, 0, -1)); return ray.intersectObject(wall, true).find((h) => h.object.geometry.attributes.position.count > 5000 && !h.object.userData.grillage); };
 const face = rockHit(new THREE.Vector3((bolt.min.x + bolt.max.x) / 2 + 0.06, (bolt.min.y + bolt.max.y) / 2 + 0.06, 0.2));
 const inRock = face.point.z - bolt.min.z; // longueur de tige dans la roche
 // (comparée plus bas à la profondeur du trou, mesurée par l'avance de la mèche)
@@ -205,7 +207,7 @@ at(4, 1);
 
 // Étapes 6 à 8 : la même chaîne du début à la fin (nombre de maillons), son surplus posé au sol quand
 // elle pend au boulon, le tendeur accroché à ses deux bouts pendant le serrage.
-const LINK = 192; // sommets par maillon (tore de 4 × 8 facettes, voir chainAlong)
+const LINK = SOMMETS_MAILLON; // sommets par maillon (src/refonte/rack-tiges-dd/commun.js)
 const links = (m) => m.geometry.attributes.position.count / LINK;
 const world = (m, i) => new THREE.Vector3().fromBufferAttribute(m.geometry.attributes.position, i).applyMatrix4(m.matrixWorld);
 const linkAt = (m, n) => { const c = new THREE.Vector3(); for (let i = 0; i < LINK; i++) c.add(world(m, n * LINK + i)); return c.multiplyScalar(1 / LINK); };

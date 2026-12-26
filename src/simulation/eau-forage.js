@@ -8,7 +8,7 @@
 // vont plus vite là où le passage est étroit (même débit, moins de place). Eau propre : translucide, gris neutre (l'eau
 // dans l'ombre du passage), reflets et traînées blancs (un liseré sombre autour les détache de l'acier clair) ; boue
 // de forage (sludge) : gris roc, chargée de poudre de roc. Pompe arrêtée : les traînées ralentissent, s'arrêtent, puis
-// l'eau s'efface.
+// l'eau vive s'efface et laisse voir l'eau qui dort (eau-dort.js).
 //
 // Un seul maillage par chemin (bande de chaque côté de l'axe), tout le dessin dans le programme de la carte graphique :
 // rien à recalculer à chaque image (téléphone compris), seulement quelques valeurs (temps, débit, collet).
@@ -67,7 +67,10 @@ float bruitE(vec2 p, float py) {
  * qui remonte : bleu gris terne) au lieu des traînées grises ; le sens se lit sur une image figée. La vue « Tête » a sa
  * propre eau (eau-tete.js), du même aspect. Avec elles : uTasse (0 → 1) : eau arrêtée contre la coupure (soupape
  * fermée, bille posée sur la bague indicatrice) : bleu plus foncé et plus dense, flèches serrées contre la coupure ;
- * uTasseL : temps de parcours (s) en amont de la coupure sur lequel l'eau se tasse ; uPx : pixels de l'écran par
+ * uTasseL : temps de parcours (s) en amont de la coupure sur lequel l'eau se tasse ; uVient (x, y) : la pompe part, l'eau vive
+ * qui descend est à gauche de x, celle qui remonte à droite de y (eau-front.js) ; uPlein (0 → 1) : l'alésage des tiges est déjà
+ * rempli par une nappe derrière les pièces (eau-dort.js), ici rien que les flèches et les traînées (2 : le tour de la tête aussi,
+ * la nappe seulement dans ses passages) ; uPx : pixels de l'écran par
  * pixel CSS (taille des flèches) ; uFront (0 → 1, option front) : front lumineux qui parcourt le chemin toutes les
  * BOUCLE_EAU périodes.
  */
@@ -84,6 +87,8 @@ export function matiereEau({ periode = 0.32, longueur = 0.4, largeur = 1, nappe 
       uBleu: { value: COULEURS_EAU.bleu }, uBleuVif: { value: COULEURS_EAU.bleuVif },
       uBleuDense: { value: COULEURS_EAU.bleuDense }, uBleuBord: { value: COULEURS_EAU.bleuBord },
       uBleuClair: { value: COULEURS_EAU.bleuClair }, uBleuProfond: { value: COULEURS_EAU.bleuProfond }, uFront: { value: front },
+      uVient: { value: new THREE.Vector2(1e6, -1e6) }, uPlein: { value: 0 },
+      uSans: { value: new THREE.Vector2(1e4, 1e4 + 1) }, // (de, à : temps de parcours où il n'y a pas de flèche, elle s'y casserait)
     },
     defines: fleches ? { FLECHES: '' } : {},
     vertexShader: `attribute float aV;
@@ -97,29 +102,31 @@ attribute float aAxe;
 uniform float uLoin;
 uniform vec2 uEcran;
 uniform float uMinPx;
-varying float vV;
+varying vec2 vLV; // place en travers du passage × sa largeur, et cette largeur (projective : une traînée ne se casse pas entre deux triangles)
 varying float vTau;
 varying float vBoue;
 varying float vDans;
 varying float vX;
 varying float vAxe;
+varying float vHaut;
 void main() {
-  vAxe = aAxe;
+  vAxe = aAxe; vHaut = 0.0;
   vec3 p = position, o = aAutre;
   // bout « loin » du chemin (collet, bout des tiges) : posé à chaque image ; temps de parcours prolongé en ligne droite
   float x = mix(p.x, uLoin, aLoin);
   vTau = aTau + aLoin * (x - p.x) * aPente;
   p.x = x;
   o.x = mix(o.x, uLoin, aLoin);
-  vX = x; vV = aV; vBoue = aBoue; vDans = aDans;
+  vX = x; vLV = vec2(aV, 1.0) * max(length(p.xy - o.xy), 1e-6); vBoue = aBoue; vDans = aDans;
   vec4 cp = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
   // passage plus mince que uMinPx à l'écran (vue de loin : quelques pixels) : la bande s'élargit jusqu'à uMinPx, de
   // part et d'autre de son milieu, pour qu'on la voie (o : l'autre bord de la même section)
   vec4 co = projectionMatrix * modelViewMatrix * vec4(o, 1.0);
-  if (uMinPx > 0.0 && cp.w > 0.0 && co.w > 0.0) {
+  if (cp.w > 0.0 && co.w > 0.0) {
     vec2 sp = cp.xy / cp.w * 0.5 * uEcran, so = co.xy / co.w * 0.5 * uEcran;
     vec2 d = sp - so;
     float l = length(d);
+    if (l > 1e-4) vHaut = (aV - 0.5) * 2.0 * d.y / l; // (sens du passage à l'écran, d'un bord à l'autre : le relief)
     if (l < uMinPx && l > 1e-4) cp.xy += d / l * (uMinPx - l) * 0.5 / (0.5 * uEcran) * cp.w;
   }
   gl_Position = cp;
@@ -147,20 +154,26 @@ uniform vec3 uBleu;
 uniform vec3 uBleuVif;
 uniform vec3 uBleuDense;
 uniform vec3 uBleuBord;
-varying float vV;
+varying vec2 vLV;
 varying float vTau;
 varying float vBoue;
 varying float vDans;
 varying float vX;
 varying float vAxe;
+varying float vHaut;
 uniform vec2 uEcran;
+uniform vec2 uVient;
+uniform float uPlein;
 uniform float uFront;
+uniform vec2 uSans;
 uniform vec3 uBleuClair;
 uniform vec3 uBleuProfond;
 ${GLSL_EAU}
 float hache(float n) { return fract(sin(n * 91.3458) * 47453.5453); }
 void main() {
-  if (vX < uCollet) discard; // au-dessus du collet : rien
+  float vV = vLV.x / vLV.y; // 0 à 1, d'un bord du passage à l'autre
+  if (vX < uCollet && vBoue > 0.5) discard; // au-dessus du collet : plus de retour, il déborde là (dans les tiges, l'eau vient de la foreuse)
+  if (vBoue < 0.5 ? vX > uVient.x : vX < uVient.y) discard; // l'eau vive n'est pas encore là
 #ifdef FLECHES
   {
     // ---- eau bleue (chapitres de l'eau de la coupe du trou), même aspect que la vue « Tête » (eau-tete.js) : claire contre
@@ -173,6 +186,7 @@ void main() {
     float dq = max(fwidth(tauE) / uPeriode, 1e-5); // part de période par pixel, le long du passage
     float phase = (uT - tauE) / uPeriode, large = 1.0 / dv; // largeur du passage, en pixels
     float net = 1.0 - smoothstep(0.07, 0.15, dq); // flèches à moins de 8 pixels l'une de l'autre : seule l'eau reste
+    net *= 1.0 - smoothstep(uSans.x - 0.04, uSans.x, vTau) * (1.0 - smoothstep(uSans.y, uSans.y + 0.04, vTau));
     // traînées portées par le courant, de deux finesses (bruit : rien ne se répète à vue d'œil)
     float f1 = bruitE(vec2(vV * 6.0 + 3.0, phase * 0.8), 1600.0), f2 = bruitE(vec2(vV * 15.0 + 41.0, phase * 2.0), 4000.0);
     float fil = smoothstep(0.52, 0.98, 0.62 * f1 + 0.48 * f2) * (1.0 - smoothstep(0.25, 0.6, 15.0 * dv)) * (1.0 - smoothstep(0.1, 0.3, 2.0 * dq));
@@ -197,29 +211,31 @@ void main() {
     float gF = fract(phase / ${BOUCLE_EAU}.0);
     float front = uFront * exp(-10.0 * gF) * smoothstep(0.0, 0.022, gF) * uTrainees * (1.0 - vBoue) * net;
     float coupe = vTau > uCoupure ? uCoupureA : 1.0;
+    float vide = 1.0 - step(0.01, uNappe * (1.0 - min(1.0, uPlein * max(vAxe, step(1.5, uPlein) * (1.0 - vDans))))); // (pas de nappe ici : flèches et traînées seulement)
+    float vient = vBoue < 0.5 ? exp(min(0.0, 7.0 * (vX - uVient.x))) : exp(min(0.0, 7.0 * (uVient.y - vX))); // tête du front, claire
     float dense = uTasse * (0.55 + 0.45 * s);
     float t = mix(2.0 * vV - 1.0, vV, vAxe), prof = 0.75 * (1.0 - t * t); // épaisseur : au milieu du passage
     vec3 base = mix(uBleuClair, uBleuProfond, prof);
     // relief doux : clair du côté de la lampe (haut de l'écran), sombre en dessous
-    float haut = dFdy(vV) / max(length(vec2(dFdx(vV), dFdy(vV))), 1e-6); // sens de vV à l'écran
+    float haut = vHaut; // sens de vV à l'écran
     float bombe = (1.0 - smoothstep(0.0, 0.34, vV)) * -haut * (1.0 - vAxe) + (1.0 - smoothstep(0.0, 0.34, 1.0 - vV)) * haut;
     base *= 1.0 + 0.22 * bombe;
     base = mix(base, uBleuDense, 0.85 * dense);
     // boue de forage (coupe du trou : l'eau qui remonte le long de la paroi, chargée de poudre de roc) : bleu gris terne
     base = mix(base, mix(uBleu, uBoue, 0.7), vBoue);
     vec3 vif = mix(uBleuVif, uBoueVive, 0.6 * vBoue);
-    vec3 col = mix(base, vif, clamp(0.34 * fil * uTrainees + 0.22 * max(bombe, 0.0) + 0.5 * front, 0.0, 0.9));
+    vec3 col = mix(base, vif, clamp((0.34 + 0.6 * vide) * fil * uTrainees + 0.22 * max(bombe, 0.0) + 0.5 * front + 0.8 * vient, 0.0, 0.95));
     col = mix(col, uBleuBord, 0.45 * halo);
     col = mix(col, vif, clamp(tete + traine, 0.0, 1.0));
     // liseré sombre d'un pixel au bord du passage (le détache de l'acier clair)
-    float liser = (1.0 - smoothstep(0.6 * dv, 1.3 * dv, min(max(vV, step(0.5, vAxe)), 1.0 - vV))) * bord;
+    float liser = (1.0 - smoothstep(0.6 * dv, 1.3 * dv, min(max(vV, step(0.5, vAxe)), 1.0 - vV))) * bord * (1.0 - vide);
     col = mix(col, uBleuBord, 0.55 * liser * (1.0 - tete));
     // front de l'eau arrêtée : un trait clair contre la coupure (l'eau bute ici)
     float dt = fwidth(vTau);
     float bute = uTasse * (1.0 - smoothstep(2.0 * uPx * dt, 4.0 * uPx * dt, uCoupure - vTau)) * step(vTau, uCoupure);
     col = mix(col, uBleuVif, bute);
-    float nappe = mix(uNappe, min(1.0, uNappe * 1.6), dense) * mix(0.82, 1.18, prof);
-    float tr = max(max(tete, 0.8 * traine), max(bute, max(0.35 * front, 0.3 * halo)));
+    float nappe = mix(uNappe, min(1.0, uNappe * 1.6), dense) * mix(0.82, 1.18, prof) * (1.0 - vide);
+    float tr = max(max(tete, 0.8 * traine), max(bute, max(max(0.35 * front, 0.5 * vient * (1.0 - vide)), max(0.3 * halo, 0.55 * vide * fil * uTrainees))));
     float a = max(nappe + (1.0 - nappe) * tr, 0.7 * liser) * bord * (1.0 - uPale * vDans) * coupe * uOpacite;
     if (a < 0.004) discard;
     gl_FragColor = vec4(col, min(a, 1.0));

@@ -4,6 +4,11 @@ Plateforme qui transforme les manuels de pièces (PDF) en modèles 3D
 interactifs avec vue éclatée, pour visualiser l'équipement et identifier les
 pièces (numéro, quantité, page du manuel).
 
+**Modèles refaits à neuf (décembre 2026).** Presque tous les modèles du catalogue ont été refaits à partir des documents de
+référence, dans `src/refonte/<id>/` (voir `src/refonte/README.md`) ; ils portent la mention « Modèle 3D fait par Opus 5.6 ».
+Leurs cotes, leurs sources et ce qui reste supposé sont dans `src/refonte/<id>/RELEVE.md`. Les descriptions ci-dessous
+parlent souvent de l'ancien modèle (`src/models/<id>/`), que les simulateurs utilisent encore.
+
 Équipements :
 
 - **Air, eau et électricité de la place de travail ITH Cubex**
@@ -374,7 +379,7 @@ pièces (numéro, quantité, page du manuel).
   - `support.js` (P01) : le support pièce par pièce, peint en rouge, avec les
     rallonges du haut et du bas qui dépassent les 8 rangées de tiges ;
   - `installation.js` (P02) : l'installation selon la procédure, en 15 étapes
-    (la page s'ouvre en montage par étapes, `view.stepsAuto`) : trou de 18 po
+    (la page s'ouvre sur l'installation finie ; bouton « Montage ») : trou de 18 po
     au centre du support à ± 5 pi du plancher, boulon à œil pas enfoncé
     jusqu'au fond, support levé à deux et incliné à 78° (75° à 80° exigé),
     chaîne d'ancrage passée dans le boulon puis dans les œillets et serrée au
@@ -1422,6 +1427,7 @@ src/data/vitrine.js, src/data/registre.js    secteurs de l'accueil ; unités ré
 src/main.js, src/ui/                        interface
 tools/extract_parts.py                      extraction des listes depuis le PDF
 tools/extract_sandvik.py                    extraction complète d'un manuel Sandvik
+tools/sandvik_titres.py                     noms français des assemblages d'un manuel Sandvik (table : sandvik_titres_fr.json)
 tools/extract_epiroc.py                     extraction du catalogue Epiroc (tableaux, pages)
 tools/extract_stm1500*.py                   listes du manuel STM-1500 (brouillon, nettoyage, liens)
 tools/blender_render.py                     rendu Cycles d'un .glb (scripts/export-glb.mjs)
@@ -1430,6 +1436,7 @@ scripts/export-porte.mjs                    porte 1801020 en maillages statiques
 scripts/export-cles-unreal.mjs              clés à tuyau et support à pipewrench en .glb pour Unreal (voir docs/cles-unreal.md)
 scripts/check-cles-mixtes.mjs               contrôle chiffré des clés mixtes (cotes publiées par grandeur)
 scripts/check-pompe-bean-420.mjs            contrôle chiffré de la pompe Bean 420 (cotes du manuel, fixation sur le tube à l'eau)
+scripts/check-equipements-simules.mjs       outil « Simuler » (R-55, surcompresseur) joué bouton par bouton, à la main et en démonstration
 tools/pompe_bean_420_fiche.mjs              fiche de la pompe Bean 420 (listes, notes) → public/equipment/pompe-bean-420/data.json
 tools/cle_mixte_polyhaven_mesh.mjs          clé mixte de Poly Haven (glTF) → src/models/cles-mixtes/mesh.js
 tools/blender_fbx.py                        conversion du .glb animé en FBX pour Unreal Engine
@@ -1438,7 +1445,8 @@ tools/ocr_pages.py, tools/ocr_bulles.py     OCR des planches (texte, bulles de r
 tools/atelier_review.py                     planches de relecture des textes lus
 tools/build_atelier.py                      bulles, donnees, entretien, consignes, schemas et systemes (.json)
 tools/atelier/ocr/<id>.jsonl.gz             résultats de l'OCR
-tools/atelier/<id>.json                     relecture : texte exact, traduction, couples, valeurs
+tools/atelier/<id>.json                     relecture : texte exact, traduction, cadre, couples, valeurs ; « entretien » : ce qu'une autre fiche dit d'un point
+tools/atelier/bulles_relues.json            relecture des bulles des dessins, là où l'OCR a pris un chiffre pour un autre
 ```
 
 ## Simulation mécanique (développement, hors site)
@@ -1537,7 +1545,11 @@ effet sur le rendu du site.
    enfin `python3 tools/build_atelier.py <id> tools/atelier/ocr/<id>.jsonl.gz`
    écrit `bulles`, `donnees`, `entretien`, `consignes`, `schemas` et `systemes` (.json)
    dans `public/equipment/<id>/` et affiche les noms à déclarer dans le champ
-   `extras` de l'index. Seuls les textes relus sont publiés.
+   `extras` de l'index. Seuls les textes relus sont publiés. L'OCR prend souvent
+   un chiffre pour un autre dans une bulle (« 6 » pour « 8 », « 4 » pour « 24 ») et
+   la bulle cliquée ouvre alors une autre pièce : relire les bulles sur l'image et
+   noter les corrections dans `tools/atelier/bulles_relues.json`
+   (`node scripts/check-fiches.mjs` vérifie qu'elles sont respectées).
 
 Un catalogue d'outils (Epiroc) suit le même schéma : `tools/extract_epiroc.py
 catalogue.pdf > data.json` lit les tableaux (cases fusionnées recopiées,

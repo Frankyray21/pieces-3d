@@ -67,6 +67,7 @@ horizontal). Classes prêtes à l'emploi : `btn`, `btn primary`, `tbtn`, `chip`,
 | `'route'` | `{ hash, equipmentId, token, view }` | après chaque changement d'adresse traité (`token` : `'catalogue'`, id d'assemblage, de document, `'controle'`, `'apercu'` ou adresse d'une fonction) |
 | `'sidepanel'` | `{ open, owner, over?, base?, restored? }` | panneau latéral : couche ouverte / fermée (`owner` : propriétaire donné à `open` ; `over` : couche ouverte avec `over: true`, comme la fiche ; `base` : propriétaire recouvert par elle ; `restored` : couche recouverte revenue). Voir « Panneau latéral et modes » |
 | `'page'` | `{ open, title?, token }` | page plein écran affichée / fermée |
+| `'accueil'` | `{ element }` | page d'accueil affichée (la liste des équipements est redessinée à chaque fois) ; `element` : emplacement vide sous le titre (état « sans réseau », `sans-reseau.js`) |
 
 ### Données
 
@@ -112,6 +113,7 @@ de `public/equipment/<id>/data.json`) :
 | `ctx.registerRoute(token, handler(ctx, info))` | adresse d'une fonction : `#<équipement>.<token>` (`token` en minuscules, `[a-z][a-z0-9_-]*`). La vue d'en dessous est ouverte d'abord ; un `showPage` appelé dans `handler` est lié à l'adresse (Retour / Échap reviennent à la vue) |
 | `ctx.openRow(clé)` | ouvre la ligne d'une liste (`row.key`, ex. `'P042:9'`, `row.usedIn[i].key`, `flag.refs[i].key`) : son assemblage ou son document, la ligne sélectionnée |
 | `ctx.pageUrl(feuille) → url \| null` | image d'une page du manuel (`'P042'`) ; `null` si la page n'est pas publiée avec cette version du site (publication allégée en Artifact) : afficher un message plutôt qu'une image |
+| `ctx.missingPage(quoi) → HTML` | message à la place d'une page du manuel qui n'est pas sur l'appareil (sans réseau) ou pas publiée (version allégée), avec le lien pour garder le manuel ; `quoi` : « La page 9 » |
 | `ctx.openPage(feuille)` | ouvre la page du manuel dans la visionneuse de pages |
 | `ctx.sheetTitle(feuille)` | titre de la page |
 | `ctx.sheetOwner(feuille)` | id de l'assemblage ou du document de la page |
@@ -156,6 +158,10 @@ du manuel), les méthodes ne font rien et retournent 0.
 Les modules n'utilisent que cette API (pas les membres internes de `Viewer`
 préfixés par `_`, ni `markObjs`, `insets`, `step` ou `userData.baseMaterial`).
 
+Une fonction qui tient une pièce du doigt (elle arrête `pointerdown` avant la visionneuse) doit rendre ce doigt quand un
+deuxième se pose, sinon le zoom à deux doigts ne marche plus sur la pièce : `src/ui/deuxdoigts.js`, contrôlé par
+`node scripts/check-deux-doigts.mjs`.
+
 ### Emplacements d'interface (`ctx.ui`)
 
 | Signature | Rôle |
@@ -187,7 +193,7 @@ préfixés par `_`, ni `markObjs`, `insets`, `step` ou `userData.baseMaterial`).
 | `ctx.esc(texte)` | échappe le HTML |
 | `ctx.toast(message, ms?)` | message bref en bas de l'écran |
 | `ctx.narrow()` | vrai sur téléphone (≤ 900 px) |
-| `ctx.compact()` | vrai sur téléphone ou quand la scène fait moins de 720 px de large (tablette, petit portable) : le panneau latéral y est un volet bas (requête de conteneur `@container stage (max-width: 719px)`), à ne pas ouvrir d'office |
+| `ctx.compact()` | vrai sur téléphone, quand la scène fait moins de 720 px de large (tablette, petit portable) ou dans une fenêtre basse (560 px de haut au plus, jusqu'à 1400 px de large) : le panneau latéral y est un volet bas (requête de conteneur `@container stage (max-width: 719px)`) ou, dans la fenêtre basse, prend la place des deux colonnes ; à ne pas ouvrir d'office |
 
 Les boutons et liens portant `data-go="<jeton>"` (navigation) ou
 `data-page="<feuille>"` (page du manuel) sont gérés par le site, partout dans la page.

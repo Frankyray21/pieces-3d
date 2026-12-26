@@ -50,43 +50,159 @@ function orient(obj, axis) {
 export function creaseNormals(geometry, crease = 0.5) {
   const geo = geometry.index ? geometry.toNonIndexed() : geometry;
   const pos = geo.attributes.position.array;
-  const nv = pos.length / 3, nf = nv / 3, q = 2e4;
-  const key = new Float64Array(nv);
-  for (let i = 0; i < nv; i++) {
-    key[i] = (Math.round(pos[i * 3] * q) * 2097152 + Math.round(pos[i * 3 + 1] * q)) * 2097152 + Math.round(pos[i * 3 + 2] * q);
+  const nv = pos.length / 3, nf = nv / 3;
+  // Sommets confondus (à 0,05 mm près) : table de hachage en tableaux typés, sans un objet par sommet (un modèle
+  // de machine passe ici des centaines de milliers de coins).
+  let cap = 16;
+  while (cap < nv * 2) cap *= 2;
+  const table = new Int32Array(cap), groupe = new Int32Array(nv), q = new Int32Array(nv * 3);
+  let ng = 0;
+  const debut = new Int32Array(nv + 1);
+  for (let i = 0, j = 0; i < nv; i++, j += 3) {
+    const x = q[j] = Math.round(pos[j] * 2e4), y = q[j + 1] = Math.round(pos[j + 1] * 2e4), z = q[j + 2] = Math.round(pos[j + 2] * 2e4);
+    let h = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791));
+    h = (h ^ (h >>> 15)) & (cap - 1);
+    for (;; h = (h + 1) & (cap - 1)) {
+      const k = table[h] - 1;             // 0 : case libre ; sinon premier sommet du groupe, plus 1
+      if (k < 0) { table[h] = i + 1; groupe[i] = ng++; break; }
+      if (q[k * 3] === x && q[k * 3 + 1] === y && q[k * 3 + 2] === z) { groupe[i] = groupe[k]; break; }
+    }
+    debut[groupe[i] + 1]++;
   }
+  for (let g = 0; g < ng; g++) debut[g + 1] += debut[g];
+  const faces = new Int32Array(nv), rang = debut.slice(0, ng);
+  for (let i = 0; i < nv; i++) faces[rang[groupe[i]]++] = (i / 3) | 0;
   const fw = new Float32Array(nf * 3); // normale × aire
   const fn = new Float32Array(nf * 3); // normale unitaire
-  const at = new Map();
-  for (let f = 0; f < nf; f++) {
-    const a = f * 9;
+  for (let f = 0, a = 0; f < nf; f++, a += 9) {
     const ux = pos[a + 3] - pos[a], uy = pos[a + 4] - pos[a + 1], uz = pos[a + 5] - pos[a + 2];
     const vx = pos[a + 6] - pos[a], vy = pos[a + 7] - pos[a + 1], vz = pos[a + 8] - pos[a + 2];
     const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
-    const l = Math.hypot(x, y, z) || 1;
-    fw.set([x, y, z], f * 3);
-    fn.set([x / l, y / l, z / l], f * 3);
-    for (let k = 0; k < 3; k++) {
-      const id = key[f * 3 + k];
-      const list = at.get(id);
-      if (list) list.push(f); else at.set(id, [f]);
-    }
+    const l = Math.sqrt(x * x + y * y + z * z) || 1, j = f * 3;
+    fw[j] = x; fw[j + 1] = y; fw[j + 2] = z;
+    fn[j] = x / l; fn[j + 1] = y / l; fn[j + 2] = z / l;
   }
   const cos = Math.cos(crease);
   const out = new Float32Array(nv * 3);
-  for (let i = 0; i < nv; i++) {
-    const f = (i / 3) | 0;
+  for (let i = 0, j = 0; i < nv; i++, j += 3) {
+    const f = ((i / 3) | 0) * 3, nx = fn[f], ny = fn[f + 1], nz = fn[f + 2];
     let x = 0, y = 0, z = 0;
-    for (const g of at.get(key[i])) {
-      if (fn[f * 3] * fn[g * 3] + fn[f * 3 + 1] * fn[g * 3 + 1] + fn[f * 3 + 2] * fn[g * 3 + 2] < cos) continue;
-      x += fw[g * 3]; y += fw[g * 3 + 1]; z += fw[g * 3 + 2];
+    for (let k = debut[groupe[i]], fin = debut[groupe[i] + 1]; k < fin; k++) {
+      const g = faces[k] * 3;
+      if (nx * fn[g] + ny * fn[g + 1] + nz * fn[g + 2] < cos) continue;
+      x += fw[g]; y += fw[g + 1]; z += fw[g + 2];
     }
-    const l = Math.hypot(x, y, z);
-    if (l > 0) out.set([x / l, y / l, z / l], i * 3);
-    else out.set([fn[f * 3], fn[f * 3 + 1], fn[f * 3 + 2]], i * 3);
+    const l = Math.sqrt(x * x + y * y + z * z);
+    if (l > 0) { out[j] = x / l; out[j + 1] = y / l; out[j + 2] = z / l; } else { out[j] = nx; out[j + 1] = ny; out[j + 2] = nz; }
   }
   geo.setAttribute('normal', new THREE.BufferAttribute(out, 3));
   return geo;
+}
+
+/** Aire à l'endroit et aire repliée (qui regarde dedans) du dessus d'une extrusion : n coins, trois par triangle, donnés par coin(i). */
+function aires(P, n, coin) {
+  let bon = 0, repli = 0;
+  for (let i = 0; i < n; i += 3) {
+    const a = coin(i), b = coin(i + 1), c = coin(i + 2), x = P.getX(a), y = P.getY(a);
+    const q = (P.getX(b) - x) * (P.getY(c) - y) - (P.getX(c) - x) * (P.getY(b) - y);
+    if (q > 0) bon += q; else repli -= q;
+  }
+  return { bon, repli: repli > 1e-7 * bon ? repli : 0 };
+}
+/**
+ * Dessus replié d'une extrusion (n coins à partir de haut), déplié : rangs des coins d'origine, trois par triangle ; null s'il
+ * n'y a rien à gagner. On bascule une à une les diagonales des triangles repliés, sans toucher aux autres. S'il en reste, le
+ * contour dessiné (arêtes d'un seul triangle) est découpé à neuf, sauf quand le chanfrein l'a fait se croiser (côté plus
+ * court que lui, col étroit) : ce découpage déborderait ou laisserait un trou. Bord, points et aire signée ne changent jamais.
+ */
+function deplier(P, haut, n) {
+  const rang = [], X = [], Y = [], vus = new Map(), T = [];       // points distincts, triangles
+  for (let i = 0; i < n; i++) {
+    const x = P.getX(haut + i), y = P.getY(haut + i), k = `${x} ${y}`;
+    if (!vus.has(k)) { vus.set(k, X.length); rang.push(i); X.push(x); Y.push(y); }
+    T.push(vus.get(k));
+  }
+  const N = X.length, S = (a, b, c) => (X[b] - X[a]) * (Y[c] - Y[a]) - (X[c] - X[a]) * (Y[b] - Y[a]);
+  const bilan = (L) => { let net = 0, repli = 0; for (let t = 0; t < L.length; t += 3) { const s = S(L[t], L[t + 1], L[t + 2]); net += s; if (s < 0) repli -= s; } return { net, repli }; };
+  const { net, repli } = bilan(T), cotes = new Map();             // côté a → b : triangle qui le porte
+  const pose = (t) => { for (let q = 0; q < 3; q++) cotes.set(T[t + q] * N + T[t + ((q + 1) % 3)], t); };
+  for (let t = 0; t < n; t += 3) pose(t);
+
+  const file = []; for (let t = 0; t < n; t += 3) if (S(T[t], T[t + 1], T[t + 2]) < 0) file.push(t);
+  while (file.length) {
+    const t = file.pop(), s = S(T[t], T[t + 1], T[t + 2]);
+    let mieux = 1e-9 * net, choix = null;
+    if (s < 0) for (let q = 0; q < 3; q++) { // triangle a b c, voisin b a d : la diagonale a b devient c d
+      const a = T[t + q], b = T[t + ((q + 1) % 3)], c = T[t + ((q + 2) % 3)], u = cotes.get(b * N + a); if (u === undefined) continue;
+      const r = [0, 1, 2].find((k) => T[u + k] === b && T[u + ((k + 1) % 3)] === a), d = T[u + (((r ?? 0) + 2) % 3)];
+      if (r === undefined || c === d || cotes.has(c * N + d) || cotes.has(d * N + c)) continue;
+      const gain = Math.min(0, S(c, a, d)) + Math.min(0, S(d, b, c)) - s - Math.min(0, S(b, a, d));
+      if (gain > mieux) { mieux = gain; choix = [u, a, b, c, d]; }
+    }
+    if (!choix) continue;
+    const [u, a, b, c, d] = choix;
+    cotes.delete(a * N + b); cotes.delete(b * N + a);
+    [T[t], T[t + 1], T[t + 2], T[u], T[u + 1], T[u + 2]] = [c, a, d, d, b, c]; pose(t); pose(u);
+    file.push(t, u); for (const [x, y] of [[a, c], [d, a], [b, d], [c, b]]) { const v = cotes.get(x * N + y); if (v !== undefined) file.push(v); }
+  }
+  const reste = bilan(T).repli;
+  if (reste > 1e-7 * net) {
+    const suite = new Map(), tours = [];
+    for (const k of cotes.keys()) { const a = Math.floor(k / N), b = k % N; if (!cotes.has(b * N + a)) suite.set(a, b); }
+    for (const a0 of suite.keys()) { const l = []; for (let a = a0; suite.has(a);) { l.push(a); const b = suite.get(a); suite.delete(a); a = b; } tours.push(l); }
+    const plan = new Map(tours.map((l) => [l, l.map((i) => new THREE.Vector2(X[i], Y[i]))])), aire = (l) => THREE.ShapeUtils.area(plan.get(l));
+    tours.sort((a, b) => aire(b) - aire(a));                      // le tour de la pièce, puis ses trous (à rebours)
+    const pts = tours.flat(), D = THREE.ShapeUtils.triangulateShape(plan.get(tours[0]), tours.slice(1).map((l) => plan.get(l))).flat().map((i) => pts[i]), b = bilan(D);
+    if (D.length === n && Math.abs(b.net - net) < 1e-6 * net && b.repli < reste) return D.map((i) => rang[i]);
+  }
+  return reste < repli ? T.map((i) => rang[i]) : null;
+}
+/**
+ * Faces planes d'une extrusion chanfreinée, dépliées. three.js les découpe en triangles sur le contour plein, puis pose ce
+ * découpage sur le contour rentré du chanfrein : entre des points presque alignés, de longs triangles très fins se replient
+ * sur leurs voisins et regardent dedans (vus de dos ; traits en travers de la face, arêtes affichées). Ici le découpage suit
+ * le contour vraiment dessiné : aucun point ne bouge, et une extrusion sans repli n'est pas touchée. À appeler juste après
+ * new THREE.ExtrudeGeometry(…), avant tout déplacement.
+ */
+export function facesPlanes(geo) {
+  const P = geo.attributes.position;
+  // Une forme : ses deux faces (dessous, puis dessus), puis ses côtés.
+  const lots = [geo.parameters.shapes].flat().map((_, k) => {
+    const { start, count } = geo.groups[2 * k], haut = start + count / 2;
+    return { start, count, haut, cotes: geo.groups[2 * k + 1], T: aires(P, count / 2, (i) => haut + i).repli ? deplier(P, haut, count / 2) : null };
+  });
+  if (lots.every((l) => !l.T)) return geo;
+  const total = lots.reduce((s, l) => s + (l.T ? 2 * l.T.length : l.count) + l.cotes.count, 0);
+  for (const [nom, { array: a, itemSize: n }] of Object.entries(geo.attributes)) {
+    const t = new Float32Array(total * n);
+    let o = 0;
+    const copie = (d, m) => { t.set(a.subarray(d * n, (d + m) * n), o); o += m * n; }, un = (d) => { for (let c = 0; c < n; c++) t[o++] = a[d * n + c]; };
+    for (const { T, start, count, haut, cotes } of lots) {
+      if (T) {
+        for (let i = 0; i < T.length; i++) { const j = T[i - (i % 3) + 2 - (i % 3)]; un(start + j - (j % 3) + 2 - (j % 3)); } // dessous : les mêmes, coins à rebours
+        for (const i of T) un(haut + i);
+      } else copie(start, count);
+      copie(cotes.start, cotes.count);
+    }
+    geo.setAttribute(nom, new THREE.BufferAttribute(t, n));
+  }
+  geo.clearGroups();
+  geo.computeVertexNormals();
+  return geo;
+}
+/**
+ * Extrusion aux arêtes cassées (≈ 1 mm) sans changer l'encombrement : un filet de lumière le long des bords, comme une tôle
+ * découpée et ébavurée. Une pièce plus mince que ses deux chanfreins (bout d'une tôle pliée) aurait sa face retournée : le
+ * chanfrein y est réduit. z de 0 à depth, ou centré.
+ */
+function aretesCassees(shape, depth, curveSegments, center) {
+  for (let b = microBevel(depth); b > 0.0002; b /= 2) {
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: depth - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 1, curveSegments });
+    const m = geo.groups[0].count / 2, { bon, repli } = aires(geo.attributes.position, m, (i) => m + i);
+    if (bon > repli) return facesPlanes(geo).translate(0, 0, center ? -(depth - 2 * b) / 2 : b);
+  }
+  const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments });
+  return center ? geo.translate(0, 0, -depth / 2) : geo;
 }
 
 function mesh(geometry, material) {
@@ -313,7 +429,7 @@ export function group(...children) {
 }
 
 export function box(w, h, d, material = 'red', { r = 0, pos, rot } = {}) {
-  const m = mesh(boxGeo(w, h, d, r), material);
+  const m = mesh(boxGeo(Math.abs(w), Math.abs(h), Math.abs(d), r), material);
   if (pos) at(m, pos, rot);
   return m;
 }
@@ -401,18 +517,39 @@ export function shell(rOut, rIn, len, material = 'steel', { axis = 'y', r2Out, r
 function ferruleGeo(r) {
   const R = r * 1.38;
   const nutH = r * 1.1, neck = r * 0.35, sleeve = r * 3.4;
-  const y0 = nutH + neck, y1 = y0 + sleeve;
-  const prof = [[0, nutH], [r * 0.9, nutH], [r * 0.9, y0 - r * 0.08], [R - r * 0.12, y0], [R, y0 + r * 0.1]];
-  // Trois sillons de sertissage.
-  for (let k = 0; k < 3; k++) {
-    const yc = y0 + sleeve * (0.3 + k * 0.22);
-    prof.push([R, yc - r * 0.22], [R - r * 0.07, yc - r * 0.1], [R - r * 0.07, yc + r * 0.1], [R, yc + r * 0.22]);
-  }
-  prof.push([R, y1 - r * 0.3], [r * 1.02, y1], [0, y1]);
+  const y0 = nutH + neck;
   return mergeGeo([
-    revolveGeo(prof, 16),
+    revolveGeo([[0, nutH], [r * 1.05, nutH], [r * 1.05, y0 + r * 0.1]], 16),
+    douilleSertie(r, { y0, long: sleeve, R }),
     place(hexGeo(r * 2.5, nutH), [0, nutH / 2, 0]),
   ]);
+}
+
+/**
+ * Douille sertie sur un boyau de rayon r, le long de +Y, de y0 (côté raccord) à y0 + long (côté boyau). La sertisseuse la
+ * presse entre huit mors : huit méplats EN LONG, séparés par huit arêtes fines, et une collerette restée ronde à chaque
+ * bout (jamais des anneaux empilés comme un ressort). R : rayon hors tout. Géométrie non indexée, normales comprises.
+ */
+export function douilleSertie(r, { y0 = 0, long = r * 3.4, R = r * 1.36 } = {}) {
+  const fin = r > 0.0125 && QUALITY >= 1, T = [], A = [], d = Math.PI / 180;
+  // Section pressée, par mors : arête étroite, un peu écrasée, puis méplat bombé.
+  for (let k = 0; k < 8; k++) {
+    const a = (k * Math.PI) / 4;
+    if (fin) A.push([a - 3 * d, 0.985], [a + 3 * d, 0.985], [a + 7 * d, 0.93], [a + 22.5 * d, 0.925], [a + 38 * d, 0.93]); else A.push([a, 0.99], [a + 9 * d, 0.93], [a + 36 * d, 0.93]);
+  }
+  // Rangs le long de l'axe : [hauteur, rayon, 1 si pressé].
+  const l = long, rangs = [[0, r * 0.9, 0], [0.05 * l, R, 0], [0.13 * l, R, 0], [0.19 * l, R, 1], [0.8 * l, R, 1], [0.87 * l, R, 0], [0.98 * l, R, 0], [l, r * 0.99, 0]];
+  const pt = (i, j) => { const [y, q, p] = rangs[i], [a, c] = A[j % A.length], v = q * (p ? c : 1); return [Math.sin(a) * v, y0 + y, Math.cos(a) * v]; };
+  for (let i = 0; i + 1 < rangs.length; i++) {
+    for (let j = 0; j < A.length; j++) {
+      const a = pt(i, j), b = pt(i, j + 1), c = pt(i + 1, j + 1), d = pt(i + 1, j);
+      T.push(...a, ...c, ...d, ...a, ...b, ...c);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(T, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((T.length / 3) * 2), 2));
+  return creaseNormals(g, 0.42);
 }
 
 /** Presse-étoupe de câble le long de +Y : écrou six-pans puis dôme serrant le câble. */
@@ -477,7 +614,7 @@ export function cable(points, r, { material = 'black', seg = 32 } = {}) {
 
 /**
  * Cordon de soudure le long d'une ligne brisée [[x,y,z], ...] (angle entre
- * deux tôles) : bourrelet à écailles régulières, cratères aux extrémités.
+ * deux tôles) : bourrelet à écailles inégales, cratères aux extrémités.
  * size = largeur du cordon. Peint comme la pièce par défaut.
  */
 export function weld(points, size = 0.006, material = 'red', { closed = false } = {}) {
@@ -490,12 +627,16 @@ export function weld(points, size = 0.006, material = 'red', { closed = false } 
   const seg = Math.max(4, Math.min(400, Math.round((L / (r * 1.25)) * QUALITY)));
   const radial = 6;
   const geo = new THREE.TubeGeometry(path, seg, r, radial, closed);
-  // Écailles : rayon modulé d'un anneau à l'autre ; extrémités effilées.
+  // Écailles inégales (une main ne dépose jamais deux fois la même goutte : un chapelet de perles pareilles fait faux) :
+  // rayon tiré d'un anneau à l'autre, plus une lente ondulation de la passe ; extrémités effilées.
   const p = geo.attributes.position;
   const c = new THREE.Vector3(), v = new THREE.Vector3();
+  const g0 = pts[0].x * 91.7 + pts[0].y * 57.3 + pts[0].z * 33.1 + L * 17.9;
+  const tire = (i) => { const h = Math.sin(i * 12.9898 + g0) * 43758.5453; return h - Math.floor(h); };
   for (let i = 0; i <= seg; i++) {
     path.getPointAt(Math.min(i / seg, 1), c);
-    let k = 0.9 + 0.14 * Math.abs(Math.sin(i * 1.15));
+    const e = closed ? i % seg : i;
+    let k = 0.87 + 0.13 * tire(e) + (closed ? 0 : 0.05 * Math.sin(i * 0.37 + g0));
     if (!closed) k *= Math.min(1, 0.35 + Math.min(i, seg - i) * 0.33);
     for (let j = 0; j <= radial; j++) {
       const idx = i * (radial + 1) + j;
@@ -538,7 +679,11 @@ export function rod(a, b, r, material = 'steel', seg = 16) {
  * holes : trous ronds [x, y, r] ou découpes en polygone [[x, y], ...] (fente de tenon).
  */
 export function extrude(points, depth, material = 'red', { holes = [], bevel = 0, center = true } = {}) {
-  const shape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
+  const contour = points.map(([x, y]) => new THREE.Vector2(x, y));
+  // Contour donné dans le sens horaire : three.js ne remet alors pas les trous dans le bon sens, et leurs parois
+  // se verraient de l'envers.
+  if (THREE.ShapeUtils.isClockWise(contour)) contour.reverse();
+  const shape = new THREE.Shape(contour);
   holes.forEach((h) => {
     if (Array.isArray(h[0])) {
       shape.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
@@ -549,21 +694,9 @@ export function extrude(points, depth, material = 'red', { holes = [], bevel = 0
     p.absarc(x, y, r, 0, Math.PI * 2, true);
     shape.holes.push(p);
   });
-  let geo;
-  const mb = microBevel(depth);
-  if (bevel > 0 || !mb) {
-    geo = new THREE.ExtrudeGeometry(shape, {
-      depth, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2, curveSegments: ql(20, 6),
-    });
-    if (center) geo.translate(0, 0, -depth / 2);
-  } else {
-    // Arêtes cassées (≈1 mm) sans changer l'encombrement : un filet de lumière
-    // le long des bords, comme une tôle découpée et ébavurée.
-    geo = new THREE.ExtrudeGeometry(shape, {
-      depth: depth - 2 * mb, bevelEnabled: true, bevelSize: mb, bevelThickness: mb, bevelOffset: -mb, bevelSegments: 1, curveSegments: ql(20, 6),
-    });
-    geo.translate(0, 0, center ? -(depth - 2 * mb) / 2 : mb);
-  }
+  if (!(bevel > 0)) return mesh(aretesCassees(shape, depth, ql(20, 6), center), material);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2, curveSegments: ql(20, 6) });
+  if (center) geo.translate(0, 0, -depth / 2);
   return mesh(geo, material);
 }
 
@@ -590,11 +723,7 @@ export function plate(w, d, t, material = 'red', { holes = [], cutouts = [], r =
     p.closePath();
     shape.holes.push(p);
   });
-  const mb = microBevel(t);
-  const geo = mb
-    ? new THREE.ExtrudeGeometry(shape, { depth: t - 2 * mb, bevelEnabled: true, bevelSize: mb, bevelThickness: mb, bevelOffset: -mb, bevelSegments: 1, curveSegments: ql(16, 6) })
-    : new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false, curveSegments: ql(16, 6) });
-  geo.translate(0, 0, -(t - 2 * mb) / 2);
+  const geo = aretesCassees(shape, t, ql(16, 6), true);
   geo.rotateX(-Math.PI / 2);
   return mesh(geo, material);
 }
@@ -978,6 +1107,7 @@ function axisWrapY(g, axis, pos) {
   outer.add(g);
   if (axis === 'x') g.rotation.z = -Math.PI / 2;
   else if (axis === 'z') g.rotation.x = Math.PI / 2;
+  else if (axis === '-z') g.rotation.x = -Math.PI / 2;
   else if (axis === '-y') g.rotation.x = Math.PI;
   else if (axis === '-x') g.rotation.z = Math.PI / 2;
   if (pos) outer.position.copy(V(pos));

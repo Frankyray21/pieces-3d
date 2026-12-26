@@ -19,7 +19,7 @@ function fondre(THREE, objets, cible) {
       if (!x.isMesh || x.isInstancedMesh || Array.isArray(x.material)) return;
       const g = x.geometry;
       if (!g.attributes.normal || (g.groups?.length ?? 0) > 1) return;
-      const k = `${x.material.uuid}|${g.userData.edgeAngle ?? ''}|${Object.keys(g.attributes).sort().join()}`;
+      const k = `${x.material.uuid}|${g.userData.edgeAngle ?? ''}|${g.userData.fin ?? ''}|${Object.keys(g.attributes).sort().join()}`;
       if (!lots.has(k)) lots.set(k, []);
       lots.get(k).push(x);
       vus.push(x);
@@ -85,6 +85,7 @@ export function pourEnsemble(THREE, asm, sans = new Set()) {
       if (groupes.has(g)) groupes.get(g).push(p); else { groupes.set(g, [p]); restent.push(p); }
     }
     for (const l of groupes.values()) {
+      if (globalThis.CUISSON_DU311 || globalThis.CONTROLE_DU311) { restent.push(...l.slice(1)); continue; } // cuisson des tracés : chaque boyau à part
       if (l[0].isMesh && l.length === 1) continue;
       if (l[0].isMesh) { // pièce faite d'un seul maillage : enveloppée pour recevoir ses semblables
         const p = l[0], enveloppe = new THREE.Group();
@@ -107,13 +108,15 @@ export function pourEnsemble(THREE, asm, sans = new Set()) {
 /**
  * Tasse les détails plus fins que tol (m) : filets, chanfreins de vis, petits congés. Les sommets voisins de moins
  * de tol sont réunis et les triangles devenus nuls retirés ; les autres sommets ne bougent pas, les normales restent.
- * Un gros cylindre garde donc toutes ses facettes. sauf(objet) → vrai : sous-arbre laissé tel quel.
+ * Un gros cylindre garde donc toutes ses facettes. sauf(objet) → vrai : sous-arbre laissé tel quel. Les boyaux et
+ * raccords de _boyaux.js (geometry.userData.fin), déjà économes, restent tels quels : tassés, leurs six-pans et leurs
+ * douilles sertis ne se touchaient plus.
  */
 export function tasser(THREE, racine, tol, sauf = () => false) {
   const faits = new Map();
   const visite = (o) => {
     if (sauf(o)) return;
-    if (o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material) && !((o.geometry.groups?.length ?? 0) > 1)) {
+    if (o.isMesh && !o.isInstancedMesh && !o.geometry.userData.fin && !Array.isArray(o.material) && !((o.geometry.groups?.length ?? 0) > 1)) {
       const g = o.geometry;
       if (!faits.has(g)) faits.set(g, tasse(THREE, g, tol));
       o.geometry = faits.get(g);

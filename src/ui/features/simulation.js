@@ -6,16 +6,18 @@
 // étoile-triangle, arrêt, arrêt d'urgence, réarmement, vannes ; ligne d'air couplée (le R-55 alimente le surcompresseur,
 // qui alimente la foreuse) ; scénarios notés (fautes graves −25, fautes −10, gestes hors de l'ordre −3) ; « ▶ Démonstration »
 // (le site prend les commandes et montre chaque geste du doigt avec une bulle d'explication ; toucher une commande rend
-// la main). La pièce de la machine qui porte la commande de l'étape s'allume sur le modèle 3D.
+// la main). La pièce de la machine qui porte la commande de l'étape s'allume sur le modèle 3D ; le bouton, lui, ne
+// s'entoure qu'après une erreur à cette étape ou sur demande (« Montrer le bouton »), comme dans le jeu.
 // Logique des machines : simulation/machines.js, copie de js/equipements/machines.js du jeu (à garder identique).
 // La simulation est continue : les machines gardent leur état quand on ferme le panneau ou change d'équipement.
 // Vue « équipement seul » (vitrine.js, adresse « #<équipement>.equipement ») : le panneau de commande s'y ouvre d'office.
 import './simulation.css';
-import { MACHINES, majEnv } from './simulation/machines.js';
+import { MACHINES, etapeCourante, majEnv } from './simulation/machines.js';
 
 const ID = 'simulation';
 const JEU_CUBEX = 'https://frankyray21.github.io/Chantier-Cubex-ITH/';
-const SIM_DU = 'https://frankyray21.github.io/pieces-3d/simulateur-du/';
+const SITE = 'https://frankyray21.github.io/pieces-3d/';
+const SIM_DU = `${SITE}simulateur-du/`;
 const CLE_SCORES = 'pieces3d.scoresEquipements.v1';
 const SEUL = 'equipement'; // adresse de la vue « équipement seul » (vitrine.js)
 
@@ -26,6 +28,17 @@ const PIECES_BOOSTER = { v_huile: ['8'], v_boyaux: ['11'], cadenas: ['5'], sect:
   entree: ['12'], sortie: ['11'], purge: ['10'], attente: ['5'] };
 
 const ACCES_CUBEX = 'Dans le jeu : bouton « Simuler les équipements » de l\'accueil, bouton « Simuler » de la visite libre, ou toucher un compresseur dans la scène.';
+
+/** Ce que jouent les scénarios du simulateur DU, dans son ordre (titres : src/simulateur-du/scenarios.js). */
+const SCENARIOS_DU = [
+  'Inspection avant démarrage et démarrage de la console ERIS',
+  'Déplacer la foreuse jusqu\'au trou, mettre le mât en place',
+  'Préparer le poste de forage : protections, terrain, trous ratés',
+  'Amorcer le trou et forer, ajouter une tige, remonter le train de tiges',
+  'Replier et finir le quart : coucher le mât, dégager le trou, stationner, éteindre la console',
+  'Dégager un trou qui se bloque',
+  'Réagir à une alarme, arrêt d\'urgence',
+];
 
 // Fiches « Simulation interactive » : une par équipement simulé.
 export const FICHES = {
@@ -72,10 +85,7 @@ export const FICHES = {
     jeu: SIM_DU, nomJeu: 'Simulateur opérateur des foreuses Sandvik DU', version: 'DU311 sur roues',
     resume: 'Simulateur d\'opérateur de la Sandvik DU311 sur roues : console ERIS, déplacement, mise en place du mât et forage, avec scénarios guidés et démonstration.',
     points: [
-      'Inspection avant démarrage et démarrage de la console ERIS',
-      'Déplacer la foreuse jusqu\'au trou, mettre le mât en place',
-      'Amorcer le trou et forer, ajouter une tige, remonter le train de tiges',
-      'Réagir à une alarme, arrêt d\'urgence',
+      ...SCENARIOS_DU,
       'Lavage de la foreuse au pistolet, machine neuve et un peu sale',
     ],
     acces: 'Le simulateur s\'ouvre dans le navigateur (ordinateur, tablette, téléphone) et fonctionne aussi hors ligne.',
@@ -83,12 +93,7 @@ export const FICHES = {
   du311: {
     jeu: `${SIM_DU}?modele=du311t`, nomJeu: 'Simulateur opérateur des foreuses Sandvik DU', version: 'DU311-T sur chenilles',
     resume: 'Simulateur d\'opérateur de la Sandvik DU311-T sur chenilles : console ERIS, déplacement, mise en place du mât et forage, avec scénarios guidés et démonstration.',
-    points: [
-      'Inspection avant démarrage et démarrage de la console ERIS',
-      'Déplacer la foreuse jusqu\'au trou, mettre le mât en place',
-      'Amorcer le trou et forer, ajouter une tige, remonter le train de tiges',
-      'Réagir à une alarme, arrêt d\'urgence',
-    ],
+    points: SCENARIOS_DU,
     acces: 'Le simulateur s\'ouvre dans le navigateur (ordinateur, tablette, téléphone) et fonctionne aussi hors ligne.',
   },
 };
@@ -96,8 +101,18 @@ export const FICHES = {
 const fr = (t) => String(t).replace(/ ([:»])/g, ' $1').replace(/ ([;!?])/g, ' $1').replace(/« /g, '« ');
 const val = (x, s) => (typeof x === 'function' ? x(s) : x);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = fr(txt); return e; };
-const lienJeu = (f) => (f.jeu.startsWith('https://frankyray21.github.io/pieces-3d/') && location.href.startsWith('https://frankyray21.github.io/pieces-3d/')
-  ? f.jeu.slice('https://frankyray21.github.io/pieces-3d/'.length) : f.jeu);
+// Dans les applis (APK Android, ordinateur), le simulateur DU est embarqué (scripts/apk-www.mjs) : il s'ouvre sans
+// réseau. Son fichier est nommé en entier : dans l'APK, une adresse de dossier rend l'accueil du catalogue.
+const EMBARQUE = !!window.Capacitor || !!window.catalogueDesktop;
+const lienJeu = (f) => {
+  if (!f.jeu.startsWith(SITE)) return f.jeu;
+  const chemin = f.jeu.slice(SITE.length);
+  if (EMBARQUE) return chemin.replace('simulateur-du/', 'simulateur-du/index.html');
+  return location.href.startsWith(SITE) ? chemin : f.jeu;
+};
+const interne = (f) => EMBARQUE && f.jeu.startsWith(SITE);
+/** Ouverture du lien : nouvel onglet ; dans l'APK Android, le simulateur embarqué prend l'écran (Retour revient au catalogue). */
+const cible = (f) => (interne(f) && window.Capacitor ? '' : ' target="_blank" rel="noopener"');
 
 export default {
   id: ID,
@@ -135,7 +150,7 @@ export default {
             <button type="button" class="btn primary" data-go="${SEUL}">Voir l'équipement ${icon('droite', { size: 16 })}</button>
             ${f.machine ? `<button type="button" class="btn" data-simulation-ouvrir>Simuler sur le modèle 3D</button>` : ''}
             <button type="button" class="btn" data-go="${ID}">Fiche de la simulation</button>
-            <a class="btn" href="${esc(lienJeu(f))}" target="_blank" rel="noopener">${f.machine ? 'Ouvrir le jeu' : 'Ouvrir la simulation'} ↗</a>
+            <a class="btn" href="${esc(lienJeu(f))}"${cible(f)}>${f.machine ? 'Ouvrir le jeu' : 'Ouvrir la simulation'} ↗</a>
           </div>
         </div>
         <p class="simulation-card-sub">${esc(fr(f.resume))}</p>`;
@@ -155,7 +170,7 @@ export default {
         <div class="simulation-actions">
           <button type="button" class="btn primary" data-go="${SEUL}">Voir l'équipement ${icon('droite', { size: 16 })}</button>
           ${M ? `<button type="button" class="btn" data-simulation-ouvrir>Simuler sur le modèle 3D</button>` : ''}
-          <a class="btn" href="${esc(lienJeu(f))}" target="_blank" rel="noopener">Ouvrir ${esc(f.nomJeu)}${f.version ? ` (${esc(f.version)})` : ''} ↗</a>
+          <a class="btn" href="${esc(lienJeu(f))}"${cible(f)}>Ouvrir ${esc(f.nomJeu)}${f.version ? ` (${esc(f.version)})` : ''} ↗</a>
         </div>
         <h3>Ce qui est simulé</h3>
         <ul>${f.points.map((p) => `<li>${esc(fr(p))}</li>`).join('')}</ul>
@@ -163,7 +178,7 @@ export default {
         <ul class="simulation-fiche-scen">${M.scenarios.map((S) => `<li><b>${esc(fr(S.titre))}</b> : ${esc(fr(S.but))}${scores[S.id] !== undefined ? ` <span class="chip">Meilleur score : ${scores[S.id]} / 100</span>` : ''}</li>`).join('')}</ul>
         <p class="simulation-note">Fautes graves −25, fautes −10, gestes hors de l'ordre −3. « ▶ Démonstration » : le site prend les commandes et montre chaque geste du doigt ; toucher une commande rend la main.</p>` : ''}
         <h3>Où la trouver</h3>
-        <p>${esc(fr(f.acces))} <a href="${esc(lienJeu(f))}" target="_blank" rel="noopener">${esc(f.jeu)}</a></p>`;
+        <p>${esc(fr(interne(f) ? 'Le simulateur est dans cette application : il s\'ouvre sans réseau.' : f.acces))} <a href="${esc(lienJeu(f))}"${cible(f)}>${interne(f) ? 'Ouvrir le simulateur' : esc(f.jeu)}</a></p>`;
       ctx.ui.showPage('Simulation interactive', page, { icon: 'panneau', repli: 'apercu' });
     });
 
@@ -350,13 +365,16 @@ export default {
         if (b.textContent !== t) b.textContent = t;
         const on = c.on ? !!c.on(s) : c.fait ? !!c.fait(s) : false;
         b.classList.toggle('on', on);
-        b.classList.toggle('cible', !!etape && etape.cmd === id && scen.M === M && !demo);
+        b.classList.toggle('cible', !!etape && aToucher() === id && scen.M === M && !demo && scen.montre === scen.i);
         b.setAttribute('aria-pressed', String(on));
       }
       majLigne();
     }
 
     // ---------------------------------------------------------------- scénarios
+    // Bouton à entourer : celui que le dernier refus demande (« posez votre cadenas avant de… »), sinon celui de l'étape. Le
+    // bouton de l'étape restait entouré pendant que la machine le refusait.
+    const aToucher = () => scen.suite[0] || scen.def.etapes[scen.i]?.cmd;
     function majScen() {
       const z = $('.simulation-scen'); z.replaceChildren();
       const M = courant;
@@ -385,6 +403,11 @@ export default {
         const bs = el('div', 'simulation-btns');
         const bd = el('button', demo ? 'btn' : 'btn primary', demo ? '⏸ Reprendre les commandes' : '▶ Démonstration'); bd.type = 'button';
         bd.onclick = () => (demo ? arreteDemo('Vous avez les commandes.') : demarreDemo()); bs.appendChild(bd);
+        if (aToucher() && scen.M === M && !demo && scen.montre !== scen.i) {
+          const bb = el('button', 'btn', 'Montrer le bouton'); bb.type = 'button';
+          bb.onclick = () => { scen.montre = scen.i; majScen(); majUI(true); boutons.get(aToucher())?.b.scrollIntoView?.({ block: 'nearest' }); };
+          bs.appendChild(bb);
+        }
         if (scen.M !== M) { const bm = el('button', 'btn', 'Aller à la machine'); bm.type = 'button'; bm.onclick = () => choisit(scen.M); bs.appendChild(bm); }
         const ba = el('button', 'btn', 'Abandonner'); ba.type = 'button';
         ba.onclick = () => { arreteDemo(); scen.def.fin?.(etats[scen.M.id]); scen = null; majScen(); majUI(true); }; bs.appendChild(ba);
@@ -409,11 +432,11 @@ export default {
 
     function lance(M, S, enDemo) {
       const s = etats[M.id];
-      if (!S.depart(s)) { ctx.toast(fr(S.departTxt), 3600); return; }
+      if (!S.depart(s, env)) { ctx.toast(fr(val(S.departTxt, env)), 4200); return; }
       if (S.id.endsWith('-demarrer')) s.verifs = {}; // une vérification se refait à chaque démarrage
       s.tour = false; s.signale = false; s.essai = false;
       S.prepare?.(s);
-      scen = { M, def: S, i: 0, fautes: [], fini: false, demo: !!enDemo };
+      scen = { M, def: S, i: 0, fautes: [], demandes: new Set(), suite: [], fini: false, demo: !!enDemo };
       if (enDemo) demarreDemo(); else majScen();
       majUI(true);
     }
@@ -423,8 +446,8 @@ export default {
     }
     function avanceScen() {
       if (!scen || scen.fini) return;
-      const s = etats[scen.M.id]; let bouge = false;
-      while (scen.i < scen.def.etapes.length && scen.def.etapes[scen.i].fait(s, env)) { scen.i++; bouge = true; }
+      const s = etats[scen.M.id], i = etapeCourante(scen.def, scen.i, s, env), bouge = i !== scen.i;
+      scen.i = i;
       if (scen.i >= scen.def.etapes.length) {
         const g2 = scen.fautes.filter((f) => f.g === 2).length, g1 = scen.fautes.filter((f) => f.g === 1).length, g0 = scen.fautes.filter((f) => !f.g).length;
         const score = Math.max(0, 100 - 25 * g2 - 10 * g1 - 3 * g0);
@@ -434,7 +457,7 @@ export default {
         ctx.toast(`Scénario terminé : ${score} / 100`, 3000);
         majScen(); return;
       }
-      if (bouge) majScen();
+      if (bouge) { scen.suite = []; majScen(); }
     }
 
     // ---------------------------------------------------------------- actions
@@ -442,18 +465,29 @@ export default {
       const M = courant, s = etats[M.id];
       if (!parDemo && demo) arreteDemo('Vous reprenez les commandes.');
       const etape = scen && !scen.fini && scen.M === M ? scen.def.etapes[scen.i] : null;
+      // nom du geste avant de le faire : après, « Poser mon cadenas » est devenu « Retirer mon cadenas »
+      const bc = boutons.get(id)?.c, geste = fr(val(bc?.geste || bc?.libelle, s) || id);
+      const juge = scen && !scen.fini && scen.M === M;
+      const interdit = juge && scen.def.interdit?.find((x) => x.cmd === id && x.si(s)); // vu avant le geste
       const r = M.agir(s, id, env) || {};
-      if (r.refus) ctx.toast(fr(r.refus), 3600);
+      if (interdit) ctx.toast(`⚠ ${fr(interdit.texte)}`, 5200); // à la place du refus de la machine : « laissez refroidir » apprenait à attendre
+      else if (r.refus) ctx.toast(fr(r.refus), 3600);
       else if (r.msg) ctx.toast(fr(r.msg), 2600);
-      if (scen && !scen.fini && scen.M === M) {
-        if (r.faute) faute(r.faute);
-        const i = scen.def.interdit?.find((x) => x.cmd === id); if (i && !r.refus) faute({ g: i.g, texte: i.texte });
-        // un geste qui change la machine hors de l'ordre de la procédure : remarque (sans danger direct)
-        if (!r.refus && etape && etape.cmd && etape.cmd !== id && !id.startsWith('v_') && id !== 'signaler' && !r.faute) {
-          faute({ g: 0, texte: `Hors de l'ordre : « ${fr(val(boutons.get(id)?.c.libelle, s) || id)} » avant « ${etape.titre} ».` });
-        }
+      if (juge) {
+        // un seul geste, une seule faute : le geste interdit passe avant ce que la machine lui reproche
+        if (interdit) faute({ g: interdit.g, texte: interdit.texte }); else if (r.faute) faute(r.faute);
+        // un geste qui change la machine hors de l'ordre de la procédure : remarque (sans danger direct) ; pendant une attente
+        // aussi, sauf ce que l'étape permet (arrêter un compresseur qui chauffe) et l'arrêt d'urgence, jamais compté. Ni un
+        // geste sans effet (« Déjà arrêté »), ni celui qu'un message vient de demander (« Arrêt d'urgence enfoncé : tirez-le »)
+        const demande = scen.demandes.delete(id);
+        const horsOrdre = !r.refus && !r.rien && !demande && !interdit && etape && etape.cmd !== id && !id.startsWith('v_') && id !== 'signaler' && !r.faute
+          && !(etape.attente && (id === 'urgence' || etape.permis?.includes(id)));
+        if (!interdit) for (const c of r.demande || []) scen.demandes.add(c);
+        scen.suite = r.refus ? (interdit ? [] : [...(r.demande || [])]) : scen.suite.filter((c) => c !== id);
+        if (horsOrdre) faute({ g: 0, texte: `Hors de l'ordre : « ${geste} » ${etape.attente ? 'pendant' : 'avant'} « ${etape.titre} ».` });
+        if (r.refus || r.faute || interdit || horsOrdre) scen.montre = scen.i; // après une erreur, le bon bouton s'entoure
       }
-      if (r.faute && !parDemo) ctx.toast(`⚠ ${fr(r.faute.texte)}`, 4600);
+      if (r.faute && !parDemo && !interdit) ctx.toast(`⚠ ${fr(r.faute.texte)}`, 4600);
       majUI(true); avanceScen();
     }
 
@@ -487,10 +521,17 @@ export default {
       if (e?.equipement && !e.fait(etats[M.id], env)) {
         const N = parId[e.equipement], sN = etats[N.id];
         const S = N.scenarios.find((x) => x.id.endsWith('-demarrer'));
-        const sous = S.etapes.find((x) => !x.fait(sN, env));
+        // déjà en marche : on ne refait pas les vérifications (elles se font cadenassé, la démonstration y restait bloquée) ;
+        // il reste la purge à refermer, la pression à attendre et la sortie à ouvrir
+        const enMarche = sN.moteur !== 'arret', iDem = S.etapes.findIndex((x) => x.cmd === 'demarrer');
+        const purge = enMarche && sN.purge > 0.5 ? S.etapes.find((x) => x.titre === 'Refermer la purge') : null;
+        const sous = purge || S.etapes.find((x, i) => (!enMarche || i >= iDem) && !x.fait(sN, env));
         if (sous) {
           M = N; e = sous;
-          if (!demo.sous) { demo.sous = true; sN.verifs = {}; ctx.toast(`Démonstration : on démarre d'abord le ${N.nom}.`, 3000); }
+          if (!demo.sous) {
+            demo.sous = true; if (!enMarche) sN.verifs = {};
+            ctx.toast(`Démonstration : on ${enMarche ? 'prépare' : 'démarre'} d'abord le ${N.nom}.`, 3000);
+          }
         }
       } else if (demo.sous) { demo.sous = false; }
       if (!e) return;

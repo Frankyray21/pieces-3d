@@ -481,14 +481,20 @@ export async function creerLavage({ aller = null,
     btnPoser.textContent = tx('poser'); btnRanger.textContent = tx('ranger');
     btnPrendre.title = tx('prendre'); btnPrendre.setAttribute('aria-label', tx('prendre'));
   }
-  // le panneau se range à droite des boutons de marche ; sur un écran étroit, au-dessus d'eux
+  // le panneau se range à droite des boutons de marche. Au téléphone, il n'y a pas la place : debout, il passe entre eux
+  // et l'écran ERIS, sous le viseur (tout est dans lavage.css) ; couché, à leur gauche, sur une rangée au bas de la vue
+  const telDebout = matchMedia('(max-width: 600px) and (orientation: portrait)'), telCouche = matchMedia('(max-width: 900px) and (orientation: landscape)');
   function placePanneau() {
     const pad = hote.querySelector('#marche'); if (!pad || pad.hidden || panneau.hidden) return;
-    const r = pad.getBoundingClientRect(), h = hote.getBoundingClientRect(), etroit = h.width <= 600;
-    const gauche = etroit ? r.left - h.left : r.right - h.left + 10, bas = etroit ? h.bottom - r.top + 8 : h.bottom - r.bottom;
-    const sg = `${Math.round(gauche)}px`, sb = `${Math.round(bas)}px`;
-    if (panneau.style.left !== sg) panneau.style.left = sg;
-    if (panneau.style.bottom !== sb) panneau.style.bottom = sb;
+    const r = pad.getBoundingClientRect(), h = hote.getBoundingClientRect(), px = (v) => `${Math.round(v)}px`;
+    const place = { left: '', right: '', bottom: '' };
+    if (telCouche.matches) place.right = px(h.right - pad.querySelector('#mr-sortir').getBoundingClientRect().left + 8);
+    else if (!telDebout.matches) {
+      // écran bas : le panneau de mission descend jusqu'ici ; se ranger à sa droite plutôt que dessus
+      const m = hote.querySelector('#mission')?.getBoundingClientRect(), dessus = m?.width && m.bottom > r.bottom - panneau.offsetHeight;
+      place.left = px((dessus ? Math.max(r.right, m.right) : r.right) - h.left + 10); place.bottom = px(h.bottom - r.bottom);
+    }
+    for (const c of Object.keys(place)) if (panneau.style[c] !== place[c]) panneau.style[c] = place[c];
   }
   function majInterface() {
     if (langue !== en()) majTextes();
@@ -528,7 +534,12 @@ export async function creerLavage({ aller = null,
   });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) btnG.addEventListener(ev, (e) => { if (e.pointerType !== 'mouse' && !verrou) gachette(false); });
   btnG.addEventListener('contextmenu', (e) => e.preventDefault());
-  btnG.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) { verrou = !eau; gachette(!eau); } } });
+  // barre d'espace : l'arrêt d'urgence de la console (console.js), sauf sur un bouton atteint avec Tab. Après un clic, la
+  // gâchette garde le focus : sans ce tri, Espace ouvrait ou coupait l'eau en même temps qu'il arrêtait la machine.
+  let parTab = false;
+  window.addEventListener('pointerdown', () => { parTab = false; }, true);
+  window.addEventListener('keydown', (e) => { if (e.key === 'Tab') parTab = true; }, true);
+  btnG.addEventListener('keydown', (e) => { if (e.key === 'Enter' || (e.key === ' ' && parTab)) { e.preventDefault(); if (!e.repeat) { verrou = !eau; gachette(!eau); } } });
   // touche G : prend le pistolet ; en main, un appui bref verrouille l'eau (G de nouveau la coupe), un appui long
   // arrose tant qu'on tient la touche
   const clavierLibre = (e) => !(e.target.matches?.('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey) && !document.querySelector('.fenetre:not([hidden])');

@@ -115,7 +115,7 @@ function cuireHauteur(geo, versRef, solY, hautFixe) {
 
 // Type d'usure d'un matériau : 0 peinture, 1 acier nu, 2 caoutchouc / plastique (3 : gomme de pneu, d'après le profil
 // du maillage) ; null = laissé tel quel.
-const CAOU = /^(rubber|hose|plastic|cream|urethane|braid|caoutchouc|spirale|spiralenoire|plastique)/i;
+const CAOU = /^(rubber|hose|boyau|gaine|plastic|cream|urethane|braid|caoutchouc|spirale|spiralenoire|plastique)/i;
 function typeDe(m) {
   if (!(m.isMeshStandardMaterial) || m.map || m.transparent || m.wireframe) return null;
   if (m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex() !== 0) return null;

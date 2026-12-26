@@ -31,6 +31,8 @@ export function classeCarte(nom) {
   if (/swiftshader|llvmpipe|softpipe|software|basic render|microsoft basic/.test(n)) return 'logicielle';
   // Intel intégrées « HD » et « UHD » (les Iris Xe et Arc, plus récentes, restent « normales »)
   if (/intel/.test(n) && /\b(u?hd|gma)\b|hd graphics|uhd graphics/.test(n) && !/iris|arc/.test(n)) return 'faible';
+  // intégrées sans numéro : AMD « Radeon Graphics », Vega et R2 à R7, « Intel(R) Graphics » (les 680M, 780M et RX restent « normales »)
+  if (/radeon(\(tm\))? (graphics|vega|r[2-7])\b|intel\(r\) graphics/.test(n)) return 'faible';
   // mobiles anciennes : Mali-4xx et Mali-T, PowerVR, Adreno de série 3xx et 4xx
   if (/mali-?(4\d\d|t\d)|powervr|adreno.{0,12}\b[34]\d\d\b/.test(n)) return 'faible';
   if (/adreno|mali|immortalis|xclipse|tegra/.test(n)) return 'mobile';
@@ -111,6 +113,6 @@ export function noteEconomie(on) {
   if (!note || eco) return;
   eco = document.createElement('small');
   eco.id = 'qualEco';
-  eco.textContent = 'Batterie faible : la simulation se dessine 30 fois par seconde au plus pour économiser la batterie (branchez l\'appareil pour revenir à la normale).';
+  eco.textContent = 'Batterie faible : la simulation se dessine 30 fois par seconde au plus pour économiser la batterie (branche l\'appareil pour revenir à la normale).';
   note.after(eco);
 }

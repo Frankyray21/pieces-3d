@@ -119,7 +119,7 @@
   "F04": {
    "title": "General views — assembly explosion",
    "titleFr": "Cubex MRI 5200, unité MRI 2500 : la machine telle que photographiée",
-   "note": "Unité réelle du registre. D'après ses photos : foreuse en forage au front, mât basculé vers l'arrière sur ses tourillons (le haut vers la machine, le pied vers le front), tête de rotation descendue près du pied du mât, pied du mât posé sur deux madriers, boyaux de la tête en boucle le long du flanc gauche du mât, peinture rouge ternie, poussière et boue d'une machine en service. Version 5200 : compresseur (surpresseur) dans la foreuse et mât standard (pas le mât lourd « Orion »). Ajoutés d'après les photos : cage arrière en tôle perforée avec coffret électrique et boyaux enroulés, silencieux d'air sur son tuyau, banc de sept leviers manuels, tôle du toit grise de poussière. Le reste de la machine (chenilles, plancher, groupe électrique et pompes, réservoir) est celui du modèle de type. Le tapis de caoutchouc posé au pied du mât pour retenir les projections n'est pas montré.",
+   "note": "Unité réelle du registre. D'après ses photos : foreuse en forage au front, mât basculé vers l'arrière sur ses tourillons (le haut vers la machine, le pied vers le front), tête de rotation descendue près du pied du mât, tables du pied fermées sous la tête, vérin d'appui au sol, boyaux de la tête en boucle le long du flanc gauche du mât, peinture rouge ternie, poussière et boue d'une machine en service. Version 5200 : compresseur (surpresseur) dans la foreuse et mât standard (pas le mât lourd « Orion »). Ajoutés d'après les photos : voyants du coffret électrique de la cage arrière, silencieux d'air sur son tuyau, banc de sept leviers manuels, tôle du toit grise de poussière. Le reste de la machine (chenilles, plancher, groupe électrique et pompes, réservoir) est celui du modèle de type. Ce qui appartient au chantier n'est pas montré : madriers, boyaux d'eau et d'air au sol, tapis de caoutchouc.",
    "parts": [
     [
      "1",
@@ -176,9 +176,9 @@
      "8",
      "",
      1,
-     "RÉSERVOIR D'AIR (modèle SolidWorks CUBEX5200 REF)",
+     "COLLECTEUR D'ASPIRATION DU SURPRESSEUR (F09, repère 25)",
      {
-      "note": "Absent du manuel P15125-MRI ; présent au modèle SolidWorks CUBEX5200 REF (G:\\DOCUMENTATION TECHNIQUE\\10 FOREUSES ITH(CUBEX)) et sur l'aménagement type TYPICAL CUBEX WORK PLACE : réservoir horizontal du côté gauche, à hauteur du toit (corps de 0,96 m, Ø 0,17 m). Suspendu par deux étriers au longeron du toit ; entrée bouchée, soupape de sûreté, manomètre et purge."
+      "note": "Même pièce que le repère 25 de la page F09 (« BOOSTER AIR INTAKE ») : le tuyau et le ballon qui mènent l'air au surpresseur, du côté gauche, sous le toit. Dessinée sur F04 sans numéro ni ligne de liste ; à commander d'après la page F09."
      }
     ],
     [
@@ -187,7 +187,7 @@
      1,
      "BOYAUX DE RACCORDEMENT ET CÂBLE DE CONSOLE",
      {
-      "note": "Ajoutés pour relier les orifices du manuel : aspirations des vannes 1 et 31 du réservoir (F11) aux pompes 71 et 28 (F10), refoulements des pompes aux bancs de distributeurs 16 et 20 (F09), banc 16 à la platine de jonction du mât (F15), boyaux des moteurs de rotation (F18) à la platine, câble de la console à la prise de la boîte de jonction 10 (F09). Trajets calculés pour ne traverser aucune pièce."
+      "note": "Ajoutés pour relier les orifices du manuel : aspirations des vannes 1 et 31 du réservoir (F11) aux pompes 71 et 28 (F10), refoulements des pompes aux bancs de distributeurs 16 et 20 (F09), banc 16 à la platine de jonction du mât (F15), boyaux des moteurs de rotation (F18) à la platine, câble de la console à la prise de la boîte de jonction 10 (F09). Le sélecteur « Circuits » montre d'où part et où va chaque boyau."
      }
     ],
     [
@@ -224,23 +224,13 @@
      }
     ],
     [
-     "10",
-     "",
-     2,
-     "MADRIERS SOUS LE PIED DU MÂT",
-     {
-      "pnText": "Hors manuel",
-      "note": "Hors manuel, d'après les photos : deux pièces de bois posées au sol sous le pied du mât basculé."
-     }
-    ],
-    [
      "11",
      "",
      1,
-     "CAGE ARRIÈRE EN TÔLE PERFORÉE, COFFRET ÉLECTRIQUE ET BOYAUX ENROULÉS",
+     "VOYANTS ET ÉCRAN DU COFFRET ÉLECTRIQUE, VANNES BOUCHÉES",
      {
       "pnText": "Hors manuel",
-      "note": "Hors manuel, d'après les photos de l'arrière droit et de l'arrière gauche : le panier arrière est fermé de tôle perforée à trous oblongs (au lieu du treillis soudé du manuel), un coffret électrique à voyants verts est dedans, un boyau bleu enroulé pend à un crochet du flanc droit et un boyau crème du flanc gauche."
+      "note": "Hors manuel, d'après les photos de l'arrière : voyants verts et écran du coffret électrique du panier. Les vannes d'eau et d'air du réservoir sont bouchées : les boyaux d'alimentation du chantier (bleu, crème) ne sont pas montrés."
      }
     ],
     [
@@ -610,48 +600,70 @@
   "F07": {
    "title": "Rotation motor assembly — explosion and assembly",
    "titleFr": "Moteur hydraulique de chenille",
+   "note": "Quantités totales pour les deux chenilles ; le dessin et la 3D montrent un seul moteur.",
    "parts": [
     [
      "1",
      "2712114",
      2,
-     "ADAPTER PLATE"
+     "ADAPTER PLATE",
+     {
+      "qty3d": 1
+     }
     ],
     [
      "2",
      "2717074",
      2,
-     "HYDRAULIC MOTOR SAUER DANFOSS OMS 100"
+     "HYDRAULIC MOTOR SAUER DANFOSS OMS 100",
+     {
+      "qty3d": 1
+     }
     ],
     [
      "3",
      "5000604",
      4,
-     "FITTING"
+     "FITTING",
+     {
+      "qty3d": 2
+     }
     ],
     [
      "4",
      "5000606",
      4,
-     "FITTING"
+     "FITTING",
+     {
+      "qty3d": 2
+     }
     ],
     [
      "5",
      "5000404",
      2,
-     "FITTING"
+     "FITTING",
+     {
+      "qty3d": 1
+     }
     ],
     [
      "6",
      "2517024",
      2,
-     "SHUTTLE VALVE"
+     "SHUTTLE VALVE",
+     {
+      "qty3d": 1
+     }
     ],
     [
      "7",
      "5005404",
      2,
-     "FITTING"
+     "FITTING",
+     {
+      "qty3d": 1
+     }
     ]
    ]
   },
@@ -699,7 +711,11 @@
      "7",
      "5000088",
      1,
-     "2\"X24\" BRAIDED HOSE"
+     "2\"X24\" BRAIDED HOSE",
+     {
+      "qty3d": 2,
+      "note": "Le dessin en montre deux, un à chaque bout du réservoir (réf. 12) ; la liste en compte un."
+     }
     ],
     [
      "8",

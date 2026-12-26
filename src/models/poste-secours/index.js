@@ -10,7 +10,7 @@
 // Repère, en pouces : x depuis le bord gauche du cadre, y depuis le bas,
 // z vers l'avant (0 = face avant de la tôle). Modèle : X centré, mètres.
 import * as THREE from 'three';
-import { metalTerni, panneauSale, uvPosition, salir } from '../plancher-dd/matieres.js';
+import { metalTerni, uvPosition, salir } from '../plancher-dd/matieres.js';
 
 const IN = 0.0254;
 const RAD = Math.PI / 180;
@@ -31,7 +31,7 @@ const CONGE = 0.25; // coins des découpes
 
 // Armoire blanche à toit incliné.
 const ARM = { x0: 3.5, x1: 19.5, y0: 1.5, prof: 8, hDos: 19, hDevant: 15.5, t: 0.25, facade: 3 / 16 };
-const TOIT = { w: 20, long: 12.5, t: 3 / 8 };
+const TOIT = { w: 20, long: 12.5, t: 1 / 4 };
 const PENTE = Math.atan2(ARM.hDos - ARM.hDevant, ARM.prof);
 const CROIX = { bras: 9, large: 3 };
 
@@ -190,7 +190,7 @@ function cadre(S) {
   const contour = arrondi(rect(0, 0, W, H), 0.5, 6);
   const tole = S.extrude(m2(contour), T * IN, 'castAlu', { holes: decoupes().map(m2), center: false });
   tole.position.z = -T * IN;
-  tole.material = metalTerni('castAlu', 0xb9bcbe, { rugosite: 0.45, metal: 0.65 });
+  tole.material = metalTerni('castAlu', 0xdadcdc, { rugosite: 0.56, metal: 0.28 }); // aluminium mat, gris clair (photo)
   uvPosition(tole.geometry, 0.8);
   return S.group(tole);
 }
@@ -266,15 +266,45 @@ function grillage(S) {
     fils.push(n);
   }
   const g = S.merged(fils, 'zinc');
-  g.material = metalTerni('zinc', 0xb2b7b9, { image: false });
+  g.material = metalTerni('zinc', 0xc6cacb, { image: false, metal: 0.4 });
   g.geometry.userData.edgeAngle = 80;
   return S.group(g);
 }
 
 // ------------------------------------------------------------------ armoire
 
-/** Panneau de plastique blanc éraflé et sali (photo). */
-const blanc = () => panneauSale('blanc-sali', 0xd3d5d2);
+/**
+ * Salissures d'un panneau de plastique blanc (photo) : grain, mouchetures, petites éraflures droites, traces de doigts.
+ * bas : poussière de roc et coulures ramassées sur la rive basse (toit), bas de l'image.
+ */
+function salissures(x, w, h, { graine = 3, bas = 0, fond = '#e9ebe6' } = {}) {
+  let a = graine * 7919 + 1;
+  const r = () => (a = (a * 16807) % 2147483647) / 2147483647;
+  x.fillStyle = fond; x.fillRect(0, 0, w, h);
+  const halo = (cx, cy, ra, c, al) => { const d = x.createRadialGradient(cx, cy, 0, cx, cy, ra); d.addColorStop(0, `rgba(${c},${al})`); d.addColorStop(1, `rgba(${c},0)`); x.fillStyle = d; x.fillRect(cx - ra, cy - ra, 2 * ra, 2 * ra); };
+  for (let i = 0; i < 34; i++) halo(r() * w, r() * h, w * (0.03 + 0.09 * r()), '118,112,100', 0.03 + 0.05 * r());
+  if (bas) {
+    const d = x.createLinearGradient(0, h * (1 - bas), 0, h);
+    d.addColorStop(0, 'rgba(118,113,103,0)'); d.addColorStop(0.75, 'rgba(118,113,103,0.18)'); d.addColorStop(1, 'rgba(100,95,85,0.42)');
+    x.fillStyle = d; x.fillRect(0, h * (1 - bas), w, h * bas);
+    for (let i = 0; i < 70; i++) halo(r() * w, h * (1 - bas * 0.5 * r() ** 2), w * (0.008 + 0.03 * r()), '100,95,85', 0.07 + 0.12 * r());
+    for (let i = 0; i < 26; i++) { const cx = r() * w, l = h * bas * (0.4 + 0.7 * r()), g = x.createLinearGradient(0, h - l, 0, h); g.addColorStop(0, 'rgba(108,103,93,0)'); g.addColorStop(1, `rgba(108,103,93,${0.06 + 0.12 * r()})`); x.fillStyle = g; x.fillRect(cx, h - l, 2 + 5 * r(), l); }
+  }
+  for (let i = 0; i < 900; i++) { const k = r(); x.fillStyle = `rgba(${k < 0.12 ? '120,60,44' : '84,80,72'},${0.1 + 0.35 * r()})`; const d = 0.6 + 2.2 * r() ** 5; x.fillRect(r() * w, r() * h, d, d); }
+  for (let i = 0; i < 42; i++) {
+    const cx = r() * w, cy = r() * h, l = w * (0.01 + 0.07 * r() ** 2), t = r() * Math.PI;
+    x.strokeStyle = `rgba(${r() < 0.3 ? '255,255,255' : '96,92,84'},${0.12 + 0.25 * r()})`; x.lineWidth = 0.6 + r();
+    x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(t) * l, cy + Math.sin(t) * l); x.stroke();
+  }
+}
+/** Panneau de plastique blanc sali ; couleur unie hors navigateur. L'image se répète tous les 0,55 m (uvPosition). */
+function blanc() {
+  const map = image('blanc-sali', 1024, 1024, (x, w, h) => salissures(x, w, h));
+  if (map) map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  return teinte('blanc-sali', { map, color: map ? 0xd3d8db : 0xd3d5d2, roughness: 0.46 });
+}
+/** Chant de coupe d'une feuille de plastique : il laisse passer la lumière, jamais gris foncé (photo). */
+const chant = () => teinte('blanc-chant', { color: 0xdcdcd4, roughness: 0.6, emissive: 0xb4b2a6, emissiveIntensity: 0.5 });
 /** Façade : plastique translucide laiteux, pas du verre (photo). */
 const plexi = () => teinte('facade-laiteuse', { color: 0xe9eceb, roughness: 0.32, transparent: true, opacity: 0.4, depthWrite: false });
 
@@ -304,8 +334,16 @@ function toit(S) {
   const c = Math.cos(PENTE), s = Math.sin(PENTE);
   // Dessous du toit posé sur le haut des côtés ; arête arrière basse contre la tôle.
   const y = (t / 2) * c - (long / 2) * s, z = (t / 2) * s + (long / 2) * c;
-  const dalle = S.box(w * IN, t * IN, long * IN, blanc());
-  uvPosition(dalle.geometry, 0.55, [0.31, 0, 0.12]);
+  const map = image('toit-sali', 1024, 640, (x, iw, ih) => salissures(x, iw, ih, { graine: 11, bas: 0.3, fond: '#eceee8' }));
+  const dessus = teinte('toit-sali', { map, color: map ? 0xd2d8dc : 0xd3d5d2, roughness: 0.42 });
+  // Feuille mince un peu creusée entre ses appuis ; dessus sali (v = 0 sur la rive basse), chants clairs.
+  const geo = new THREE.BoxGeometry(w * IN, t * IN, long * IN, 8, 1, 5), q = geo.attributes.position;
+  for (let i = 0; i < q.count; i++) {
+    const u = q.getX(i) / (w * IN / 2), v = q.getZ(i) / (long * IN / 2);
+    q.setY(i, q.getY(i) - 0.1 * IN * (1 - u * u) * (0.4 + 0.6 * Math.max(0, v)) + 0.05 * IN * v * v * u);
+  }
+  geo.computeVertexNormals();
+  const dalle = new THREE.Mesh(geo, [chant(), chant(), dessus, blanc(), chant(), chant()]);
   dalle.rotation.x = PENTE;
   dalle.position.set(...P((ARM.x0 + ARM.x1) / 2, ARM.y0 + ARM.hDos + y, z));
   return S.group(dalle);
@@ -334,11 +372,24 @@ function facade(S) {
 export function trousse(S) {
   const { w, h, d } = TROUSSE;
   const g = S.group();
-  g.add(S.box(w * IN, h * IN, d * IN, 'white', { r: 0.5 * IN }));
-  // Joint du couvercle, charnières à droite, fermoirs rouges à gauche.
-  g.add(S.box((w + 0.08) * IN, (h + 0.08) * IN, 0.12 * IN, 'lightGrey', { r: 0.5 * IN, pos: [0, 0, 0.45 * IN] }));
+  const map = image('trousse-coque', 1024, 1024, (x, cw, ch) => salissures(x, cw, ch, { graine: 23, fond: '#e4e6e3' }));
+  if (map) map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  const coque = teinte('trousse-coque', { map, color: map ? 0xdce0e2 : 0xd6d8d5, roughness: 0.5 });
+  /** Tranche moulée à coins arrondis (contour rentré de e), de z0 à z1 (po), arêtes adoucies. */
+  const tranche = (e, z0, z1, b = 0.12, ray = 0.95) => {
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(arrondi(rect(-w / 2 + e + b, -h / 2 + e + b, w / 2 - e - b, h / 2 - e - b), ray - e * 0.5, 3).map(([a, c]) => new THREE.Vector2(a * IN, c * IN))),
+      { depth: (z1 - z0 - 2 * b) * IN, bevelEnabled: true, bevelThickness: b * IN, bevelSize: b * IN, bevelSegments: 2, curveSegments: 4 }), coque);
+    m.position.z = (z0 + b) * IN;
+    uvPosition(m.geometry, 0.45, [z0 * 0.07, 0.1, 0]);
+    return m;
+  };
+  // Coffret moulé (photo) : fond, lèvre du joint, couvercle en deux gradins, panneau de l'étiquette en léger relief.
+  g.add(tranche(0.12, -d / 2, 0.3), tranche(-0.06, 0.3, 0.68, 0.06), tranche(0.12, 0.62, d / 2 - 0.22), tranche(0.7, d / 2 - 0.4, d / 2, 0.14, 0.8));
+  // Nervures du tour, poignée moulée en haut, charnières à droite, fermoirs rouges à gauche.
+  for (const y of [-5, -1.6, 1.6, 5]) for (const s of [-1, 1]) g.add(S.box(0.16 * IN, 0.24 * IN, 1.5 * IN, coque, { pos: [s * (w / 2 - 0.1) * IN, y * IN, -0.75 * IN] }));
+  g.add(S.tube([[-1.9, h / 2 - 0.15, 0.1], [-1.75, h / 2 + 0.5, 0.1], [-1.2, h / 2 + 0.72, 0.1], [1.2, h / 2 + 0.72, 0.1], [1.75, h / 2 + 0.5, 0.1], [1.9, h / 2 - 0.15, 0.1]].map((q) => q.map((v) => v * IN)), 0.17 * IN, coque, { radial: 7, seg: 18 }));
   for (const y of [-3.6, 3.6]) {
-    g.add(S.box(0.3 * IN, 2.2 * IN, 0.7 * IN, 'white', { r: 0.08 * IN, pos: [(w / 2 + 0.08) * IN, y * IN, 0.45 * IN] }));
+    g.add(S.box(0.3 * IN, 2.2 * IN, 0.7 * IN, coque, { r: 0.08 * IN, pos: [(w / 2 + 0.08) * IN, y * IN, 0.45 * IN] }));
     g.add(S.box(0.28 * IN, 1.3 * IN, 1.2 * IN, 'red', { r: 0.08 * IN, pos: [-(w / 2 + 0.1) * IN, y * IN, 0.5 * IN] }));
   }
   const etiquette = autocollant(7, 10.5, imprime('trousse', 0xe6e8eb, 384, 576, (x, cw, ch) => {

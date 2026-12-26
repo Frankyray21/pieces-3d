@@ -82,8 +82,10 @@ function miroir(g) {
  * Objet 3D d'une ligne : un maillage par pièce source, en InstancedMesh quand la pièce est
  * répétée. Les géométries sont partagées entre les lignes et les pages.
  * material : matière de la ligne, ou fonction (rang du maillage dans la ligne) → matière.
+ * coupe (facultatif) : [y, matière du haut, matière du bas] : pièce d'un seul maillage faite de deux matières (filtre : tête
+ * et cuve), partagée à la hauteur y de la machine ; mêmes triangles.
  */
-export function objetLigne(l, geos, material) {
+export function objetLigne(l, geos, material, coupe = null) {
   const matiere = typeof material === 'function' ? material : () => material;
   let rang = 0;
   const g = new THREE.Group();
@@ -96,10 +98,15 @@ export function objetLigne(l, geos, material) {
     if (!parMaillage.has(cle)) parMaillage.set(cle, []);
     parMaillage.get(cle).push(m);
   }
+  const suite = [];
   for (const [cle, ms] of parMaillage) {
     let geo = geos[parseInt(cle, 10)];
     if (cle.endsWith('m')) geo = miroir(geo);
     const m0 = matiere(rang++);
+    if (coupe) partager(geo, ms[0], coupe[0]).forEach((x, i) => x && suite.push([x, ms, coupe[1 + i]]));
+    else suite.push([geo, ms, m0]);
+  }
+  for (const [geo, ms, m0] of suite) {
     if (ms.length === 1) {
       const o = new THREE.Mesh(geo, m0);
       ms[0].decompose(o.position, o.quaternion, o.scale);
@@ -110,11 +117,11 @@ export function objetLigne(l, geos, material) {
     } else {
       const o = new THREE.InstancedMesh(geo, m0, ms.length);
       ms.forEach((m, i) => o.setMatrixAt(i, m));
-      // Hauteur d'usure commune aux instances : maillons de chenille dans la boue, sinon hauteur moyenne.
+      // Hauteur d'usure commune aux instances : maillons de chenille (leur boue est posée par peau.js), sinon hauteur moyenne.
       const chaine = /LailleEtMaille/.test(l.cle);
       // Chaîne : maillons de tons un peu différents, boue par plaques (l'acier reparaît), au lieu d'exemplaires identiques.
-      if (chaine) ms.forEach((_, i) => { const k = 0.75 + 0.45 * Math.abs(Math.sin(i * 12.9898) * 43758.5453 % 1); o.setColorAt(i, new THREE.Color(k * 1.05, k, k * 0.93)); });
-      o.userData.hautUsure = chaine ? 0.27 : ms.reduce((s, m) => s + m.elements[13], 0) / ms.length + 0.01;
+      if (chaine) ms.forEach((_, i) => { const k = 0.72 + 0.5 * Math.abs(Math.sin(i * 12.9898) * 43758.5453 % 1); o.setColorAt(i, new THREE.Color(k * 1.05, k, k * 0.93)); });
+      o.userData.hautUsure = chaine ? 0.62 : ms.reduce((s, m) => s + m.elements[13], 0) / ms.length + 0.01;
       o.instanceMatrix.needsUpdate = true;
       o.computeBoundingBox();
       o.computeBoundingSphere();
@@ -122,6 +129,20 @@ export function objetLigne(l, geos, material) {
     }
   }
   return g;
+}
+
+/** Triangles au-dessus et au-dessous de la hauteur y (machine) d'une géométrie posée par M. */
+const partages = new WeakMap();
+function partager(geo, M, y) {
+  if (partages.has(geo)) return partages.get(geo);
+  const p = geo.attributes.position.array, n = geo.attributes.normal?.array, e = M.elements, l = [[[], []], [[], []]];
+  for (let i = 0; i < p.length; i += 9) {
+    const h = (k) => e[1] * p[i + k] + e[5] * p[i + k + 1] + e[9] * p[i + k + 2] + e[13], c = l[(h(0) + h(3) + h(6)) / 3 > y ? 0 : 1];
+    for (let k = 0; k < 9; k++) { c[0].push(p[i + k]); if (n) c[1].push(n[i + k]); }
+  }
+  const r = l.map(([a, b]) => { if (!a.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); if (n) g.setAttribute('normal', new THREE.Float32BufferAttribute(b, 3)); return g; });
+  partages.set(geo, r);
+  return r;
 }
 
 /** Données d'un groupe ({ geos, lignes }), après prechargerCao(). */

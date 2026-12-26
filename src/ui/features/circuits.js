@@ -15,40 +15,56 @@ import * as THREE from 'three';
 
 // Circuits connus : couleur (conventions usuelles : pression rouge, retour bleu,
 // drain vert, aspiration cyan… ; teintes revues pour rester distinctes en
-// deutéranopie), nom, description. Le manuel ne contient pas le schéma
-// hydraulique (pages 4.14 et 4.15 citées mais absentes) : les raccordements qui
-// ne sont pas dans les listes sont des hypothèses du modèle, signalées comme
-// telles. branches : circuits alimentés par ce tronçon commun.
+// deutéranopie), nom, description. Ceux de la STM-1500 suivent le schéma
+// hydraulique du manuel (page 4.14, dessin STM-1500/90490, feuille P096) ; les
+// tracés, et les raccords que ni le schéma ni les listes ne donnent, sont
+// supposés et signalés comme tels. branches : circuits alimentés par ce tronçon
+// commun. Un circuit absent de cette table (Cubex 6200, machines réelles) prend
+// son nom de ses boyaux et sa couleur dans PALETTE (voir declarer).
 const CIRCUITS = [
-  { id: 'pression', color: '#e02424', name: 'Pression', desc: 'Groupe → console, traversée de la plaque CA12 « PRESSION #1 » (plaques de la console, P082). Pompe qui l\'alimente : hypothèse du modèle (A11VO130).' },
-  { id: 'retour', color: '#1d5fd6', name: 'Retour', desc: 'Retour d\'huile au réservoir par les deux filtres RTF-47 : de la console, et du refroidisseur (raccordement : hypothèse du modèle).' },
-  { id: 'drain', color: '#14923f', name: 'Drain', desc: 'Drains des carters et de la console vers le collecteur de retour UM-064-600PP, puis le réservoir.' },
-  { id: 'aspiration', color: '#0fa3a3', name: 'Aspiration', desc: 'Vannes du réservoir → aspirations des pompes.' },
-  { id: 'pilotage', color: '#f07c12', name: 'Pilotage', desc: 'Vanne de démarrage DTDA-MHN-GAI ↔ bride de refoulement de l\'A11VO130 (tracé : hypothèse du modèle).' },
+  { id: 'pression', color: '#e02424', name: 'Pression', desc: 'Groupe → console : la pompe A11VO130 (repère 4 du schéma, page 4.14) alimente le distributeur SD25, la pompe repère 3 le distributeur SDS150 par la vanne de démarrage.' },
+  { id: 'retour', color: '#1d5fd6', name: 'Retour', desc: 'Console → refroidisseurs AB-1202 (repère 8 du schéma) → filtre RTF-47 → réservoir. Le second filtre reçoit le remplissage par la pompe à main (repère 41).' },
+  { id: 'drain', color: '#14923f', name: 'Drain', desc: 'Drains des carters des pompes et des moteurs vers le collecteur de retour UM-064-600PP, puis le réservoir (schéma, page 4.14).' },
+  { id: 'aspiration', color: '#0fa3a3', name: 'Aspiration', desc: 'Vannes du réservoir (repères 34A, 34B et 35 du schéma) → aspirations des trois pompes.' },
+  { id: 'pilotage', color: '#f07c12', name: 'Pilotage', desc: 'Vanne de démarrage DTDA-MHN-GAI (repère 36 du schéma) ↔ pompe repère 3 : pression et ligne LS.' },
   { id: 'rotation-a', color: '#c026d3', name: 'Rotation A', desc: 'Console (distributeur SD25, section rotation) → orifice A du moteur de la tête.' },
   { id: 'rotation-b', color: '#532f6f', name: 'Rotation B', desc: 'Console (distributeur SD25, section rotation) → orifice B du moteur de la tête.' },
-  { id: 'avance-treuil', color: '#fbd298', name: 'Sélecteur mât / treuil gauche', desc: 'Console → sélecteur DF10-6B-12L gauche (« SWITCH VALVE MAST TO WIRE LINE », page 1.1), qui envoie l\'huile au vérin d\'avance (vannes à bille) ou au moteur du treuil.', branches: ['avance', 'recul', 'treuil'] },
-  { id: 'avance', color: '#e8c20c', name: 'Avance', desc: 'Sélecteur gauche → tige creuse avant du vérin d\'avance UM-064-100Z.' },
-  { id: 'recul', color: '#533c1d', name: 'Recul', desc: 'Sélecteur gauche → tige creuse arrière du vérin d\'avance UM-064-100Z.' },
-  { id: 'treuil', color: '#903e0e', name: 'Treuil', desc: 'Sélecteur gauche ↔ moteur White du treuil de câble.' },
-  { id: 'mat', color: '#d0367a', name: 'Sélecteur mât / treuil droit', desc: 'Console → sélecteur DF10-6B-12L droit (« SWITCH VALVE MAST TO WIRE LINE », page 1.1). Hypothèse du modèle : ses sorties vont aux vérins de bascule et de relevage (aucune page ne les relie).', branches: ['bascule', 'relevage'] },
-  { id: 'bascule', color: '#f47cb4', name: 'Bascule (hypothèse)', desc: 'Hypothèse du modèle : sélecteur droit → blocs YEJ des deux vérins de bascule HBU-3010.' },
-  { id: 'relevage', color: '#820d49', name: 'Relevage (hypothèse)', desc: 'Hypothèse du modèle : sélecteur droit → bloc YEJ du vérin de relevage UM-064-300Z.' },
+  { id: 'avance-treuil', color: '#fbd298', name: 'Sélecteur mât / treuil gauche', desc: 'Console → sélecteur DF10-6B-12L gauche (« SWITCH VALVE MAST TO WIRE LINE », page 1.1 ; repère 26A du schéma), qui envoie l\'huile au moteur du treuil ou, par deux robinets, au sélecteur droit.', branches: ['treuil', 'mat'] },
+  { id: 'avance', color: '#e8c20c', name: 'Avance', desc: 'Console (bloc d\'avance, repère 64 du schéma) → orifice avant du vérin d\'avance UM-064-100Z.' },
+  { id: 'recul', color: '#533c1d', name: 'Recul', desc: 'Console (bloc d\'avance, repère 64 du schéma) → orifice arrière du vérin d\'avance UM-064-100Z.' },
+  { id: 'treuil', color: '#903e0e', name: 'Treuil', desc: 'Sélecteur gauche ↔ moteur White du treuil de câble (repère 17 du schéma).' },
+  { id: 'mat', color: '#d0367a', name: 'Sélecteur mât / treuil droit', desc: 'Sélecteur gauche → robinets BKH-12NPT (repères 27C et 27D du schéma) → sélecteur DF10-6B-12L droit (26B), qui choisit entre la bascule du mât (« MAT ») et son relevage (« EXT MAT »).', branches: ['bascule', 'relevage'] },
+  { id: 'bascule', color: '#f47cb4', name: 'Bascule', desc: 'Sélecteur droit → blocs YEJ des deux vérins de bascule HBU-3010 (« MAT » au schéma, page 4.14).' },
+  { id: 'relevage', color: '#820d49', name: 'Relevage', desc: 'Sélecteur droit → bloc YEJ du vérin UM-064-300Z (« EXT MAT » au schéma, page 4.14).' },
   { id: 'console-dos', color: '#9aa3ad', name: 'Raccords du dos de la console', desc: 'D\'après les photos : un boyau sur chacun des 4 gros coupleurs du haut (WATER PUMP OUT, MUD MIX OUT, WIRE LINE, PRESSION 3) et des 2 coupleurs « SETUP ». Ce qu\'ils alimentent n\'est ni au manuel ni sur les photos : chaque boyau file au sol vers la foreuse et s\'arrête sur un bouchon.' },
+  { id: 'mandrin', color: '#f0a11c', name: 'Mandrin', desc: 'Console → coude 2501-8-6 du mandrin Boyles de la tête (schéma, page 4.14) ; coupleur choisi au dos de la console : supposé.' },
+  { id: 'serre-tiges', color: '#7c5cff', name: 'Serre-tiges', desc: 'Console → dessus du corps du serre-tiges, sur les machines réelles qui en portent un ; le manuel n\'en montre ni l\'orifice ni le boyau (branchement supposé).' },
   { id: 'eau', color: '#3cb4f0', name: 'Eau', desc: 'Bloc d\'eau 3 voies de la console → émerillon d\'eau de la tête.' },
   { id: 'lubrification', color: '#b4dfbf', name: 'Lubrification', desc: 'Tête : UM-012-139 (« HYDRAULIC MOTOR » à la liste, pompe d\'aspiration de la page 2.3) → filtre → refroidisseur → régulateur NDV-10-N → transmission et roulements inférieur et supérieur (page 2.3).', branches: ['lubrification-retour'] },
   { id: 'lubrification-retour', color: '#81b474', name: 'Lubrification — aspiration', desc: 'Tête : carter, transmission et boîte → vanne 3 voies → UM-012-139 (page 2.3).' },
   { id: 'event', color: '#5a6472', name: 'Couvercle et reniflard', desc: 'Tête : transmission → couvercle (H23C, « TRANSMISSION/COVER ») et transmission → reniflard (H08C, « FOR BREATHER »), page 2.3.' },
-  // DR1500-U (racine P001, src/models/dr1500-u/parts/_boyaux.js) : place de travail demandée par le client ; le manuel
-  // ne dessine aucun boyau, toutes les affectations de raccords sont des hypothèses du modèle.
-  { id: 'dr-bloc-io', color: '#e8c20c', name: 'Groupe → bloc I/O', desc: 'DR1500-U : six boyaux 1/2 po, des orifices de travail de la valve directionnelle M4-12-3 du groupe aux six raccords du bloc I/O MA618 de la foreuse (affectation : hypothèse du modèle).' },
-  { id: 'dr-rotation-a', color: '#c026d3', name: 'Rotation A', desc: 'DR1500-U : pompe hydrostatique AA4VG125 du groupe ↔ orifice A du moteur AA6VM160 de la tête (hypothèse du modèle).' },
-  { id: 'dr-rotation-b', color: '#532f6f', name: 'Rotation B', desc: 'DR1500-U : pompe hydrostatique AA4VG125 du groupe ↔ orifice B du moteur AA6VM160 de la tête (hypothèse du modèle).' },
-  { id: 'dr-drain', color: '#14923f', name: 'Drain', desc: 'DR1500-U : drain du moteur de la tête → orifice bas du double cooler du groupe (hypothèse du modèle).' },
-  { id: 'dr-eau', color: '#3cb4f0', name: 'Eau', desc: 'DR1500-U : pompe KF40 du waterpack → foreuse ; boyau arrêté au sol, la foreuse n\'ayant aucun raccord d\'eau modélisé (émerillon absent du manuel).' },
-  { id: 'dr-commande', color: '#8c6d3f', name: 'Câble de commande', desc: 'DR1500-U : gros câble noir de la console → prise de la boîte électrique PA706 du groupe (hypothèse du modèle).' },
+  // DR1500-U et DR 2912 (racine P001) : place de travail demandée par le client ; le manuel ne dessine aucun boyau,
+  // toutes les affectations de raccords sont des hypothèses du modèle.
+  { id: 'dr-bloc-io', color: '#e8c20c', name: 'Groupe → foreuse', desc: 'DR1500 : six boyaux 1/2 po, des orifices de travail de la valve directionnelle M4-12-3 du groupe à la plaque passe-cloison de la goulotte de la foreuse (affectation : hypothèse du modèle).' },
+  { id: 'dr-rotation-a', color: '#c026d3', name: 'Rotation A', desc: 'DR1500 : pompe hydrostatique AA4VG125 du groupe ↔ orifice A du moteur AA6VM160 de la tête (hypothèse du modèle).' },
+  { id: 'dr-rotation-b', color: '#532f6f', name: 'Rotation B', desc: 'DR1500 : pompe hydrostatique AA4VG125 du groupe ↔ orifice B du moteur AA6VM160 de la tête (hypothèse du modèle).' },
+  { id: 'dr-drain', color: '#14923f', name: 'Drain', desc: 'DR1500 : drain du moteur de la tête → retour de drain, sur la plaque basse du groupe (hypothèse du modèle).' },
+  { id: 'dr-eau', color: '#3cb4f0', name: 'Eau', desc: 'DR1500 : pompe KF40 du waterpack → foreuse ; boyau bouchonné au sol, le manuel ne montrant aucune entrée d\'eau sur la foreuse.' },
+  { id: 'dr-commande', color: '#8c6d3f', name: 'Câble de commande', desc: 'DR1500 : gros câble noir de la console → prise du coffret électrique du groupe (hypothèse du modèle).' },
 ];
 const BY_ID = new Map(CIRCUITS.map((c) => [c.id, c]));
+// Couleurs des circuits propres à un modèle, prises dans l'ordre où ses boyaux les annoncent.
+const PALETTE = ['#e02424', '#f0a11c', '#1d5fd6', '#3cb4f0', '#14923f', '#8fd14f', '#c026d3', '#f47cb4', '#903e0e', '#e8c20c', '#0fa3a3', '#7c5cff', '#f07c12', '#532f6f', '#81b474', '#d0367a'];
+/** Déclare les circuits que la table ne connaît pas : nom = étiquette du premier boyau, sans son complément entre parenthèses. */
+const declarer = (hoses) => {
+  let n = 0;
+  for (const { userData: u } of hoses) {
+    if (BY_ID.has(u.circuit)) continue;
+    const c = { id: u.circuit, color: PALETTE[n++ % PALETTE.length], name: (u.circuitLabel || u.circuit).replace(/\s*\([^)]*\)\s*$/, ''), desc: '' };
+    CIRCUITS.push(c);
+    BY_ID.set(c.id, c);
+  }
+};
 const info = (id) => BY_ID.get(id) || { id, color: '#8c9aab', name: id, desc: '' };
 /** Circuits mis en évidence avec c : lui-même, ses branches et le tronçon commun qui l'alimente. */
 const family = (id) => {
@@ -158,7 +174,7 @@ export default {
       }).join('');
       const verb = ctx.narrow() || matchMedia('(pointer: coarse)').matches ? 'Touchez' : 'Cliquez';
       return `<div class="circuits">${focus ? detail() : `<p class="circuits-hint">Boyaux colorés selon leur circuit, le reste de la machine estompé. ${verb} un circuit ci-dessous ou un boyau dans la vue pour le suivre d'un bout à l'autre.</p>`}
-        <p class="circuits-warn">Le manuel ne contient pas le schéma hydraulique : les raccordements absents des listes sont des hypothèses du modèle, signalées comme telles.</p>
+        <p class="circuits-warn">Branchements d'après le manuel ou les photos de la machine. Le tracé des boyaux, et les raccords que ces documents ne montrent pas, sont supposés.</p>
         <h4 class="circuits-h">Légende · ${hoses.length} boyaux</h4><ul class="circuits-list">${rows}</ul></div>`;
     };
     const detail = () => {
@@ -238,6 +254,7 @@ export default {
     const rescan = (model) => {
       root = model?.root ?? null;
       hoses = scan(root);
+      declarer(hoses);
       btn.style.display = hoses.length ? '' : 'none';
       if (!hoses.length) { stop({ reframe: false }); return; }
       if (active) {

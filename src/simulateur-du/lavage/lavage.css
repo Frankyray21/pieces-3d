@@ -33,17 +33,27 @@
 /* pistolet en main : la bulle « Comment faire » de la console (guide.js) attend qu'on le pose ; elle couvrirait les
    commandes du pistolet. La démonstration garde ses bulles. */
 body.lv-en-main:not(.demo) .gd-bulle, body.lv-en-main:not(.demo) .gd-doigt { display: none !important; }
-/* téléphone : au-dessus des boutons de marche (la place à leur droite est celle de l'écran ERIS) */
-@media (max-width: 600px) {
-  #lavage { left: 10px; }
-  .lv-gachette { min-width: 112px; min-height: 48px; font-size: 14px; }
-  .lv-rang button { min-height: 40px; }
-}
-/* écran bas (téléphone couché) : la vue ne fait que 200 px de haut ; une seule rangée, sans titre */
+/* écran bas : la vue ne fait que 200 px de haut ; une seule rangée, sans titre */
 @media (max-height: 480px) {
   #lavage { grid-auto-flow: column; align-items: end; }
   .lv-titre { display: none; }
   .lv-gachette { min-width: 104px; min-height: 48px; font-size: 14px; }
+}
+/* téléphone debout : entre les boutons de marche (10 + 122 px) et l'écran ERIS, deux rangées de deux, sous le viseur */
+@media (max-width: 600px) and (orientation: portrait) {
+  #lavage { left: 140px; right: calc(max(10px, env(safe-area-inset-right)) + var(--l-vignette, 76px) + 8px); bottom: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: stretch; }
+  .lv-titre { display: none; }
+  .lv-gachette { min-width: 0; min-height: 48px; padding: 3px 2px; font: 600 15px/1.05 var(--f-display); white-space: normal; }
+  .lv-rang { display: contents; }
+  .lv-rang button { padding: 3px 2px; font: 600 15px/1.05 var(--f-display); }
+}
+/* téléphone couché : une rangée au bas de la vue, à gauche des boutons de marche (place : lavage/index.js), sous le
+   panneau de mission, qui s'arrête au-dessus */
+@media (max-width: 900px) and (orientation: landscape) {
+  #lavage { left: auto; bottom: 8px; }
+  .lv-gachette { min-width: 92px; min-height: 44px; padding: 5px 10px; }
+  .lv-rang button { padding: 5px 9px; }
+  body.lv-en-main #mission { max-height: calc(100% - var(--h-barre, 50px) - 66px); }
 }
 @media (pointer: coarse) { .lv-rang button { min-height: 44px; } }
 /* écran tactile sans clavier : pas de rappel de la touche */

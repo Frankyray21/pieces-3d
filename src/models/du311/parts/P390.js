@@ -19,7 +19,9 @@
 // Encombrement ≈ 0.88 (X) × 0.95 (Y) × 1.0 (Z) m (courroie comprise).
 import { IN } from './_chassis.js';
 
-export default function P390(api) {
+// opts.poulie (vue d'ensemble P186) : { y, z, r, dx } — axe (repère de la fiche) et rayon de la poulie réelle du
+// surpresseur, recul des poulies le long de l'arbre jusque dans le carter P278 ; sans option, la fiche.
+export default function P390(api, opts = {}) {
   const { S, THREE } = api;
   const P = (ref, obj, e) => api.part(ref, obj, e);
   const HB = 2 * IN; // hauteur du socle
@@ -96,7 +98,7 @@ export default function P390(api) {
   }
 
   // ---------------------------------------------------------------- poulie, moyeu, clavette
-  const X0 = XD + 0.025; // face intérieure de la poulie
+  const X0 = XD + 0.025 + (opts.poulie?.dx ?? 0); // face intérieure de la poulie
   const GW = 0.6875 * IN, NG = 4, WS = NG * GW + 0.75 * IN; // largeur de jante
   const RO = 6.25 * IN, RP = 6.05 * IN;
   // 6 — clavette 5/8 po carrée × 3 1/2 po.
@@ -132,8 +134,8 @@ export default function P390(api) {
   // 3 — courroie à bande 4 × 5VP, 112 po : boucle autour de la poulie (rayon
   // primitif 6.05 po) et de la poulie du compresseur (Ø 24 po supposé).
   {
-    const R2 = 12 * IN;
-    const c1 = new THREE.Vector2(0, YA), c2 = new THREE.Vector2(-0.6, YA + 0.36);
+    const R2 = opts.poulie?.r ?? 12 * IN;
+    const c1 = new THREE.Vector2(0, YA), c2 = opts.poulie ? new THREE.Vector2(opts.poulie.z, opts.poulie.y) : new THREE.Vector2(-0.6, YA + 0.36);
     const d = c2.clone().sub(c1), C = d.length(), u = d.clone().normalize();
     const n = new THREE.Vector2(-u.y, u.x);
     const beta = Math.asin((R2 - RP) / C);

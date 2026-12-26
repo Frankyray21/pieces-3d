@@ -11,6 +11,8 @@
 //     ou s'ouvre ; la pompe hydraulique prend un peu de charge pendant la manœuvre.
 // Le volume baisse avec la distance de la caméra à la machine (oreille.machine) et à la porte (porte.point) ; la
 // ventilation de la galerie (bruit de fond) n'en dépend pas.
+// Coupe du trou : ses propres sons (coupe-sons.js : le coup de chaque étape) passent par ce même appareil (atelier). Pendant
+// que sa séquence joue, la machine derrière baisse (devant) : la séquence n'est pas la machine.
 // Pause : tout se tait (ecran.js donne un état de silence). Page cachée (autre onglet, téléphone verrouillé) : l'image
 // s'arrête, donc le son aussi (contexte suspendu) ; au retour, il repart, au toucher suivant si l'appareil le demande.
 // Timbres, durées et volumes : valeurs non validées (sons de synthèse sobres, pas d'enregistrement de référence).
@@ -33,7 +35,8 @@ export function creerSons({ contexte = null } = {}) {
   let ctx = null, maitre = null, actif = false, horloge = null;
   const maintenant = () => (horloge ? horloge() : ctx.currentTime);
   const v = {};
-  let busMachine = null, busPorte = null, bruitBuf = null;
+  let busMachine = null, busPorte = null, busCoupe = null, bruitBuf = null;
+  let recul = 1; // part laissée aux sons de la machine à la prochaine image (devant)
   // état précédent (détection des manœuvres) ; recaler : la prochaine image reprend l'état sans jouer de son
   let prec = null, recaler = true, coupPompe = 0;
   const journal = { liste: null }; // essais : tableau des sons joués (instant de l'étape, nom)
@@ -64,6 +67,7 @@ export function creerSons({ contexte = null } = {}) {
     const gain = (vers = busMachine) => { const g = ctx.createGain(); g.gain.value = 0; g.connect(vers); return g; };
     const filtre = (type, f, q = 1) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
     const osc = (type, f) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.start(); return o; };
+    busCoupe = filtre('lowpass', 7000, 0.5); busCoupe.connect(maitre); // (coupe du trou : aigus adoucis, on l'écoute en classe)
 
     // moteur : fondamentale et harmoniques filtrées
     // (surtout des harmoniques : un haut-parleur de téléphone ne rend pas les graves, qui ne font que prendre la place)
@@ -270,11 +274,12 @@ export function creerSons({ contexte = null } = {}) {
      * oreille (facultatif) : { position (caméra, monde), machine (point de la machine, monde) } pour le volume.
      */
     maj(e, dt, oreille) {
+      const part = recul; recul = 1; // (redemandé à chaque image : coupe fermée, la machine reprend son volume)
       if (!ctx || !actif) return;
       // volume selon la distance de la caméra (machine, porte)
       const cam = oreille?.position;
-      vers(busMachine.gain, cam && oreille.machine ? attenuation(cam.distanceTo(oreille.machine)) : 1, 0.2);
-      vers(busPorte.gain, cam && e.porte?.point ? attenuation(cam.distanceTo(e.porte.point)) : 1, 0.2);
+      vers(busMachine.gain, part * (cam && oreille.machine ? attenuation(cam.distanceTo(oreille.machine)) : 1), 0.2);
+      vers(busPorte.gain, part * (cam && e.porte?.point ? attenuation(cam.distanceTo(e.porte.point)) : 1), 0.2);
       const vPorte = e.etape !== undefined ? manoeuvres(e, dt) : 0;
       coupPompe = Math.max(0, coupPompe - dt / 0.6);
       vers(v.moteur.g.gain, 0.15 * (e.moteur || 0));
@@ -292,7 +297,7 @@ export function creerSons({ contexte = null } = {}) {
       const pompe = Math.min(1, (e.pompe || 0) + (e.pompe ? 0.3 * coupPompe : 0));
       vers(v.pompe.g.gain, 0.025 * pompe, 0.3);
       v.pompe.o.frequency.setTargetAtTime(1100 + 160 * pompe, maintenant(), 0.4);
-      vers(v.ventilation.g.gain, 0.07 * (e.ventilation || 0), 0.5);
+      vers(v.ventilation.g.gain, 0.07 * part * (e.ventilation || 0), 0.5);
       vers(v.treuil.g.gain, 0.05 * (e.treuil || 0), 0.15);
       v.treuil.o.frequency.setTargetAtTime(60 + 90 * (e.treuil || 0), maintenant(), 0.15);
       // battant : 1/2,4 s pour 90° (enceinte.js) ; grincement léger, plus haut quand la porte est ouverte
@@ -301,6 +306,11 @@ export function creerSons({ contexte = null } = {}) {
       if (e.frappe > 0 && e.frappe !== v.frappe.hz) lancerFrappe(e.frappe);
       vers(v.frappe.g.gain, e.frappe > 0 ? 0.5 : 0, 0.03);
     },
+    /** Séquence de la coupe du trou (coupe-sons.js) : à cette image, la machine ne garde que la part k (0 à 1) de son volume. */
+    devant(k) { recul = k; },
+    /** De quoi fabriquer un son de la coupe : { ctx, vers (où le brancher), bruit, t (son début, s) } ; null tant qu'on
+     *  n'entend rien (son coupé, appareil en attente d'un geste, page cachée : sinon les sons s'entasseraient au réveil). */
+    get atelier() { return ctx && actif && (contexte || horloge || ctx.state === 'running') ? { ctx, vers: busCoupe, bruit: bruitBuf, t: maintenant() + 0.01 } : null; },
     /** Petit carillon de deux notes (badge gagné : jeu.js), seulement si le son est en marche. */
     carillon() {
       if (!ctx || !actif) return;

@@ -19,7 +19,7 @@
   ],
   [
    "Baril",
-   "Baril de polyéthylène bleu à ouverture totale de 30 gal US (114 L), couvercle et cerceau de fermeture. Le fabricant ne publie pas ses cotes : celles d'un baril de 30 gal US à ouverture totale du commerce sont prises, soit 29 7/8 po (759 mm) de haut avec le couvercle, 29 1/2 po (749 mm) sans, Ø 18 3/4 po (476 mm) à la ceinture, couvercle et cerceau de Ø 18 1/8 po (460 mm)"
+   "Baril de polyéthylène bleu à ouverture totale de 30 gal US (114 L), couvercle et cerceau de fermeture. Le fabricant ne publie pas ses cotes : celles d'un baril de 30 gal US à ouverture totale du commerce sont prises, soit 29 7/8 po (759 mm) de haut avec le couvercle, 29 1/2 po (749 mm) sans, Ø 18 3/4 po (476 mm) à la ceinture (bande étroite en saillie), couvercle et cerceau de Ø 18 1/8 po (460 mm)"
   ],
   [
    "Mise à l'échelle",
@@ -27,7 +27,7 @@
   ],
   [
    "Silhouette",
-   "Relevée sur la photo du produit : pied conique jusqu'à 97 mm du sol, ceinture large jusqu'à 593 mm, haut en retrait puis épaulement vers le col. La photo du produit montre un baril plus élancé (hauteur / Ø de 1,8) que celui du chantier : les proportions du chantier sont retenues"
+   "Relevée sur la photo du produit : pied en léger retrait jusqu'à 90 mm du sol, corps presque droit (Ø 452 à 464 mm, fin filet en relief à 125 mm du sol), ceinture étroite en saillie de 562 à 616 mm (Ø 476 mm), haut droit de Ø 463 mm jusqu'à 688 mm, puis court épaulement vers le col. La coupe de la feuille de cotes (P03) montre encore une ceinture sur toute la hauteur du corps : la photo du produit fait foi. La photo du produit montre un baril plus élancé (hauteur / Ø de 1,8) que celui du chantier : les proportions du chantier sont retenues"
   ],
   [
    "Étiquette",
@@ -39,7 +39,7 @@
   ],
   [
    "Rangement dans le baril",
-   "Rangement supposé (non montré sur les photos) : les 4 boudins enroulés à plat au fond (spirale de 1,9 tours, Ø hors tout de 405 mm, 72 mm de haut chacun), la pile de feuilles pliées en deux (381 mm × 216 mm, 360 mm de haut une fois tassée), les sacs pliés, le sachet et les gants. Dessus du contenu à 686 mm du sol, 51 mm sous le couvercle"
+   "Rangement supposé (non montré sur les photos) : les 4 boudins enroulés à plat au fond (un tour en anneau, bout rentré au centre, comme sur la photo, Ø hors tout de 380 mm, 72 mm de haut chacun), la pile de feuilles pliées en deux (381 mm × 216 mm, 360 mm de haut une fois tassée), les sacs pliés, le sachet et les gants. Dessus du contenu à 686 mm du sol, 51 mm sous le couvercle"
   ],
   [
    "Supposé",
@@ -47,7 +47,7 @@
   ],
   [
    "Non modélisé",
-   "Couvre-drain de 36 × 36 po : publié dans le contenu, non distingué sur la photo du produit. Deuxième paire de gants : la photo n'en montre qu'une. Capacité d'absorption et masse : non trouvées dans les données consultées. La saleté du baril du chantier n'est pas reproduite"
+   "Couvre-drain de 36 × 36 po : publié dans le contenu, non distingué sur la photo du produit. Deuxième paire de gants : la photo n'en montre qu'une. Capacité d'absorption et masse : non trouvées dans les données consultées. L'usure du baril du chantier n'est pas reproduite : le modèle est neuf, un peu poussiéreux"
   ]
  ],
  "weights": [],
@@ -67,7 +67,7 @@
     "P02",
     "P03"
    ],
-   "note": "Reconstitution 3D d'après la photo du produit (P01), mise à l'échelle par la photo du chantier (P02). Baril de polyéthylène bleu à ouverture totale de 30 gal US (114 L), couvercle et cerceau de fermeture. Le fabricant ne publie pas ses cotes : celles d'un baril de 30 gal US à ouverture totale du commerce sont prises, soit 29 7/8 po (759 mm) de haut avec le couvercle, 29 1/2 po (749 mm) sans, Ø 18 3/4 po (476 mm) à la ceinture, couvercle et cerceau de Ø 18 1/8 po (460 mm). Photo du chantier (P02), agrandie quatre fois : le baril mesure 495 pixels de large et 725 du bord avant du couvercle au bas ; l'ellipse du couvercle (145 sur 500 pixels) donne une prise de vue plongeante de 17°. Hauteur corrigée / Ø = 1,53, contre 1,59 au modèle (4 % d'écart, dans la précision du relevé) : avec un Ø de 18 3/4 po, la photo donne 729 mm de haut. Le seau de 5 gal voisin (Ø 11,9 po au bord) mesure 305 pixels : pris à la même distance, il donnerait un baril de Ø 491 mm ; il est un peu plus loin de l'appareil, le Ø réel est donc un peu moindre, ce qui s'accorde avec 476 mm. Un baril de 20 gal (Ø 16 po environ) ou de 55 gal (Ø 23 po) ne s'accorde pas. Rangement supposé (non montré sur les photos) : les 4 boudins enroulés à plat au fond (spirale de 1,9 tours, Ø hors tout de 405 mm, 72 mm de haut chacun), la pile de feuilles pliées en deux (381 mm × 216 mm, 360 mm de haut une fois tassée), les sacs pliés, le sachet et les gants. Dessus du contenu à 686 mm du sol, 51 mm sous le couvercle. En vue éclatée, le contenu se dispose comme sur la photo du produit : boudins à gauche, feuilles et gants à droite, sacs et sachet devant ; la coupe proposée passe par l'axe du baril.",
+   "note": "Reconstitution 3D d'après la photo du produit (P01), mise à l'échelle par la photo du chantier (P02). Baril de polyéthylène bleu à ouverture totale de 30 gal US (114 L), couvercle et cerceau de fermeture. Le fabricant ne publie pas ses cotes : celles d'un baril de 30 gal US à ouverture totale du commerce sont prises, soit 29 7/8 po (759 mm) de haut avec le couvercle, 29 1/2 po (749 mm) sans, Ø 18 3/4 po (476 mm) à la ceinture (bande étroite en saillie), couvercle et cerceau de Ø 18 1/8 po (460 mm). Photo du chantier (P02), agrandie quatre fois : le baril mesure 495 pixels de large et 725 du bord avant du couvercle au bas ; l'ellipse du couvercle (145 sur 500 pixels) donne une prise de vue plongeante de 17°. Hauteur corrigée / Ø = 1,53, contre 1,59 au modèle (4 % d'écart, dans la précision du relevé) : avec un Ø de 18 3/4 po, la photo donne 729 mm de haut. Le seau de 5 gal voisin (Ø 11,9 po au bord) mesure 305 pixels : pris à la même distance, il donnerait un baril de Ø 491 mm ; il est un peu plus loin de l'appareil, le Ø réel est donc un peu moindre, ce qui s'accorde avec 476 mm. Un baril de 20 gal (Ø 16 po environ) ou de 55 gal (Ø 23 po) ne s'accorde pas. Rangement supposé (non montré sur les photos) : les 4 boudins enroulés à plat au fond (un tour en anneau, bout rentré au centre, comme sur la photo, Ø hors tout de 380 mm, 72 mm de haut chacun), la pile de feuilles pliées en deux (381 mm × 216 mm, 360 mm de haut une fois tassée), les sacs pliés, le sachet et les gants. Dessus du contenu à 686 mm du sol, 51 mm sous le couvercle. En vue éclatée, le contenu se dispose comme sur la photo du produit : boudins à gauche, feuilles et gants à droite, sacs et sachet devant ; la coupe proposée passe par l'axe du baril.",
    "parts": [
     [
      "1",
@@ -111,7 +111,7 @@
      4,
      "BOUDIN ABSORBANT universel, 3 po × 48 po",
      {
-      "note": "Quatre comptés sur la photo du produit ; cotes du contenu publié. Enroulés à plat en spirale de 1,9 tours, au fond du baril."
+      "note": "Quatre comptés sur la photo du produit ; cotes du contenu publié. Enroulés à plat, un tour et le bout rentré au centre (photo), au fond du baril."
      }
     ],
     [

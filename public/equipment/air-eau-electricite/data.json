@@ -19,7 +19,7 @@
   ],
   [
    "Rendu",
-   "Usé et sale : boue au sol et éclaboussures, coulures, peinture écaillée, rouille, inscriptions moulées sur les boyaux et le câble, étiquettes DANGER salies. Textures de 1 024 px (couleur et normales) dessinées par tools/air_eau_elec_textures.mjs"
+   "Neuf un peu sale : boyaux ternis par la boue, console rouge foncé à coulures noires et film d'huile brun sur le bord du boîtier, inscriptions sur les boyaux et le câble, étiquettes DANGER salies. En décor, hors liste : paroi de béton projeté, treillis soudé et plaques d'ancrage, comme sur les photos ; ce décor s'efface quand on regarde de derrière"
   ],
   [
    "Boyau d'air basse pression",
@@ -47,7 +47,7 @@
   ],
   [
    "Câble 600 V",
-   "Câble minier type SHD-GC (supposé), Ø 48 mm, gaine noire ; sur crochets au mur à 2,10 m de haut, entraxe 1,5 m, 140 mm de flèche ; de la console à la boîte de défaut à la terre, puis vers l'amont le long du mur"
+   "Câble minier type SHD-GC (supposé), Ø 48 mm, gaine noire ; sur crochets au mur à 2,10 m de haut, entraxe 1,5 m, 140 mm de flèche ; de la console à la boîte de défaut à la terre, puis au pied du mur vers l'amont"
   ],
   [
    "Crochets au mur",
@@ -55,7 +55,7 @@
   ],
   [
    "Console 600 V",
-   "Armoire d'acier peinte en rouge, 1,30 m × 1,75 m × 0,65 m (estimées), larmier et rebord ; boîtier inox de 0,56 m × 1,05 m à porte vitrée (plexiglas sale) : contacteur 100-D140, disjoncteur CB1 dont la poignée sort par un trou rond, bornier, relais jaune et fils, étiquette DANGER 600 VOLTS, deux charnières à droite — comme sur la photo. À droite : coude galvanisé, câble gainé gris, deux câbles armés, transformateur 600 V / 120 V à l'étiquette jaune usée"
+   "Armoire d'acier peinte en rouge, 1,30 m × 1,75 m × 0,65 m (estimées), larmier et rebord ; boîtier inox de 0,56 m × 1,05 m à porte vitrée (plexiglas sale) : contacteur 100-D140, disjoncteur CB1 dont la poignée sort par un trou rond, bornier, relais jaune et fils, étiquette DANGER 600 VOLTS ; au bord droit, deux ferrures à vis fendue et un œillet à cadenas, comme sur la photo (charnière à gauche, supposée). À droite : coude galvanisé, conduit gris Ø 60 mm, deux câbles armés Ø 31 mm, transformateur 600 V / 120 V de 420 × 465 × 230 mm (estimé) à l'étiquette jaune déchirée"
   ],
   [
    "Boîte de défaut à la terre",
@@ -71,7 +71,7 @@
   ],
   [
    "Supposé",
-   "Couleurs des boyaux haute pression et d'eau ; type exact du câble 600 V ; dimensions de la console, de la boîte de défaut à la terre et du transformateur (estimées sur la photo) ; forme des bidons et des trépieds (aucune photo)"
+   "Couleurs des boyaux haute pression et d'eau ; type exact du câble 600 V ; dimensions de la console, de la boîte de défaut à la terre et du transformateur (estimées sur la photo) ; forme des bidons, des trépieds, de la boîte de défaut à la terre et de l'arrêt d'urgence (aucune photo) ; bas du transformateur et arrivée des câbles armés (hors cadre)"
   ],
   [
    "Unreal Engine",
@@ -277,7 +277,7 @@
    "sheets": [
     "P03"
    ],
-   "note": "Contre le mur (plan z = 0) : la console électrique 600 V de la photo, le câble 600 V qui monte sur trois crochets puis redescend à la boîte de défaut à la terre, l'arrêt d'urgence et son câble de commande sur deux crochets de plastique. En vue éclatée, la porte vitrée et le boîtier inox avancent.",
+   "note": "Contre la paroi grillagée (décor, plan z = 0) : la console électrique 600 V de la photo, le câble 600 V qui monte sur trois crochets puis redescend à la boîte de défaut à la terre, l'arrêt d'urgence et son câble de commande sur deux crochets de plastique. En vue éclatée, la porte vitrée et le boîtier inox avancent.",
    "parts": [
     [
      "1",

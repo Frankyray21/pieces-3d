@@ -14,7 +14,7 @@
   ],
   "racine": {
     "titleFr": "STM-1500, unité MRI 2884 : la machine telle que photographiée",
-    "note": "Unité réelle du registre. D'après ses photos (visite du 16 décembre) : foreuse en place de travail pour un trou horizontal, mât à l'horizontale, pied vers le mur ; tête de rotation au bout avant de sa course, près du pied ; rallonge du kit de poulie rentrée ; poutre rouge ternie et rouillée, bout arrière à poulies brun rouille, tête rouge vif, traîneau noir boueux ; boyaux de la tête réunis sous une gaine spiralée couchée sur le flanc droit de la poutre, puis retombant au plancher ; deux boyaux d'eau jaunes branchés à la tête (leur autre bout n'est pas visible sur les photos : il est montré bouché) ; plaques des raccords du dos de la console jaunes. Le tout sur un plancher de madriers. Les jambes UM-064-400D ne sont pas posées (deux pièces semblables traînent au plancher devant la foreuse). La console, le groupe hydraulique et le tracé des boyaux au sol restent ceux du modèle de type (place relevée seulement à l'œil : console à gauche, derrière la foreuse).",
+    "note": "Unité réelle du registre. D'après ses photos (visite du 16 décembre) : foreuse en place de travail pour un trou horizontal, mât à l'horizontale, pied vers le mur ; tête de rotation au bout avant de sa course, près du pied ; rallonge du kit de poulie rentrée ; poutre rouge ternie et rouillée, bout arrière à poulies brun rouille, tête rouge vif, traîneau noir boueux ; mât avancé de 914 mm dans son support ; boyaux de la tête réunis sous un ruban spiralé, couchés sur la glissière puis repliés contre le flanc de la poutre jusqu'à la plaque passe-boyaux, d'où ils retombent au plancher ; deux boyaux d'eau jaunes, de la tête au bloc d'eau de la console (raccord à la console supposé) ; plaques des raccords du dos de la console jaunes. Le tout sur un plancher de madriers. Les jambes UM-064-400D ne sont pas posées (deux pièces semblables traînent au plancher devant la foreuse). La console est placée à l'œil d'après les photos, à gauche derrière la foreuse ; le groupe hydraulique, sur aucune photo, est supposé derrière elle. Les boyaux suivent le schéma de la page 4.14.",
     "lignes": [
       [
         "4",
@@ -175,9 +175,9 @@
         ],
         [
           "16",
-          "UM-079-100A-12",
+          "UM-079-100A-12 HH",
           1,
-          "HH FOOT CLAMP BOYLES",
+          "FOOT CLAMP BOYLES",
           {
             "link": "P032"
           }
@@ -205,7 +205,7 @@
           {
             "link": "P023",
             "pseudo": true,
-            "note": "En 3D : l'arrêt d'urgence à câble seulement (interrupteur Telemecanique XY2-CH sur son support, câble tendu le long du flanc du mât jusqu'à la plaque d'attache avant). Le garde-corps grillagé n'est pas monté (retiré du modèle à la demande de l'utilisateur)."
+            "note": "En 3D : l'arrêt d'urgence à câble seulement (interrupteur Telemecanique XY2-CH vissé à plat sur sa plaque, câble tendu le long du flanc +Z du mât jusqu'à la plaque d'attache avant). Le garde-corps grillagé n'est pas monté (retiré du modèle à la demande de l'utilisateur)."
           }
         ],
         [
@@ -229,6 +229,42 @@
             "link": "P030",
             "pseudo": true,
             "no3d": true
+          }
+        ],
+        [
+          "22",
+          "UM-064-800AA",
+          null,
+          "DRILL ROTATIVE PLATFORM — OPTION (page 1.14)",
+          {
+            "link": "P027",
+            "pseudo": true,
+            "no3d": true,
+            "note": "Option : la page 1.03 montre la foreuse posée dessus. Sa page donne le dessin du manuel et la liste ; elle n'est pas en 3D."
+          }
+        ],
+        [
+          "23",
+          "UM-024-100A",
+          null,
+          "MUD MIXER",
+          {
+            "link": "P034",
+            "pseudo": true,
+            "no3d": true,
+            "note": "Appareil séparé, sur sa propre base. Sa page donne le dessin du manuel et la liste ; il n'est pas en 3D."
+          }
+        ],
+        [
+          "24",
+          "UM-058-800PP",
+          null,
+          "WATER PUMP (FMC 435) ASSEMBLY FOR STM-1500 (page 1.23)",
+          {
+            "link": "P036",
+            "pseudo": true,
+            "no3d": true,
+            "note": "Appareil séparé, sur ses propres patins. Sa page donne le dessin du manuel et la liste ; elle n'est pas en 3D."
           }
         ]
       ]

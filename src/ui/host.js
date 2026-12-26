@@ -48,7 +48,7 @@ const PANE_BACK = { panel: 'Liste des pièces', rail: 'Assemblages' };
  * Crée le contexte des fonctions. app : accès à l'état de main.js
  * ({ state(), viewer(), is3d(), has3d(), go(), navigate(), follow(), hashFor(),
  *   path3d(), rowAt(), select(), openRow(), assemble(), groups, section,
- *   openPage(), setPane(), pane(), narrow(), toast(), viewToken(),
+ *   openPage(), missingPage(), setPane(), pane(), narrow(), toast(), viewToken(),
  *   leaveRoute(), exitFullscreen() }).
  */
 export function createHost(app) {
@@ -144,7 +144,10 @@ export function createHost(app) {
   // from : sur téléphone, onglet quitté à l'ouverture de la couche (bouton de retour).
   // Scène étroite : le panneau devient un volet bas (atelier.css, requête de conteneur sur #stage).
   const COMPACT_W = 720;
-  const isCompact = () => { const w = $('#stage').clientWidth; return w > 0 && w < COMPACT_W; };
+  // Fenêtre basse de plus de 900 px (atelier.css, même condition) : la scène, étroite entre ses deux colonnes, prend toute
+  // la largeur tant que le volet est ouvert ; elle compte toujours comme étroite (Retour ferme la fiche).
+  const BASSE = window.matchMedia('(min-width: 901px) and (max-width: 1400px) and (max-height: 560px)');
+  const isCompact = () => { const w = $('#stage').clientWidth; return w > 0 && (w < COMPACT_W || BASSE.matches); };
   // Volet bas (téléphone, scène étroite) : une entrée d'historique tant qu'il est ouvert, comme pour la visionneuse
   // et les pages ; le bouton Retour du navigateur ferme la couche du dessus (la fiche, puis le mode qu'elle
   // recouvrait) et revient à l'onglet quitté à l'ouverture, sans quitter l'assemblage. Une seule entrée pour toute la
@@ -164,10 +167,16 @@ export function createHost(app) {
   };
   const dropHistory = () => { const release = spLayer; spLayer = null; release?.(); };
   const setOpen = (on) => {
+    const stage = $('#stage'), largeur = stage.clientWidth;
     sp.hidden = !on;
-    $('#stage').classList.toggle('side-open', on);
+    stage.classList.toggle('side-open', on);
     if (on) { placePanel(); holdHistory(); } else dropHistory();
-    // La scène garde sa taille (le panneau la recouvre) ; seule la mise en page des outils change.
+    // La scène garde sa taille (le panneau la recouvre) ; seule la mise en page des outils change. Sauf dans une fenêtre
+    // basse, où elle prend puis rend la place des deux colonnes : la pièce choisie (à défaut, la machine) y est recadrée.
+    const v = stage.clientWidth !== largeur && app.is3d() ? app.viewer() : null;
+    if (!v) return;
+    v.resize();
+    if (v.selectedObjs.length) v.focusObjects(v.selectedObjs); else v.frame();
   };
   const renderBack = () => {
     const label = base ? base.title : top?.from && app.narrow() ? PANE_BACK[top.from] : null;
@@ -317,6 +326,9 @@ export function createHost(app) {
   new ResizeObserver(placePanel).observe(tools);
   new ResizeObserver(placePanel).observe($('#stage')); // scène de nouveau affichée (onglet « Vue » du téléphone)
   new MutationObserver(placePanel).observe(tools, { attributes: true, attributeFilter: ['hidden'] });
+  // La barre se déplace sans changer de taille quand le fil d'Ariane paraît (« sysx-has-crumbs », systemes.css) : sans
+  // nouvelle mesure, le dock restait posé sur « Assembler ».
+  new MutationObserver(placePanel).observe($('#stage'), { attributes: true, attributeFilter: ['class'] });
 
   // ---------------------------------------------------------------- marges de cadrage de la vue 3D
   // Parties de la scène couvertes par l'interface des fonctions (barre d'une
@@ -368,13 +380,31 @@ export function createHost(app) {
   dock.innerHTML = '<span class="dock-t">Atelier</span><div class="dock-list"></div>';
   $('#stage').append(dock);
   const dockList = dock.querySelector('.dock-list');
+  /** Rangée qui défile : fondu sur le bord où il reste des boutons (classes « more-l », « more-r »). Rend { l, r }. */
+  const bords = (el) => {
+    const over = el.scrollWidth > el.clientWidth + 1;
+    const l = over && el.scrollLeft > 2;
+    const r = over && el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+    el.classList.toggle('more-l', l);
+    el.classList.toggle('more-r', r);
+    return { l, r };
+  };
+  /** Molette verticale convertie en défilement horizontal, sur une rangée qui déborde. */
+  const molette = (el) => el.addEventListener('wheel', (e) => {
+    if (el.scrollWidth <= el.clientWidth + 1 || e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    el.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientWidth : 1);
+  }, { passive: false });
   /** Dock visible avec la barre de la vue 3D, s'il a au moins un bouton affiché. */
   const placeDock = () => {
     dock.hidden = tools.hidden || ![...dockList.children].some((b) => !b.hidden);
     const r = dock.getBoundingClientRect();
     $('#stage').style.setProperty('--dock-h', `${dock.hidden ? 0 : Math.round(r.height)}px`);
     $('#stage').classList.toggle('has-dock', !dock.hidden);
+    bords(dock);
   };
+  dock.addEventListener('scroll', () => bords(dock), { passive: true });
+  molette(dock);
   new MutationObserver(placeDock).observe(tools, { attributes: true, attributeFilter: ['hidden'] });
   new MutationObserver(placeDock).observe(dockList, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
   new ResizeObserver(placeDock).observe(dock);
@@ -418,22 +448,14 @@ export function createHost(app) {
   const moreR = tools.querySelector('.tmore.r');
   const overflowing = () => mainGroup.scrollWidth > mainGroup.clientWidth + 1;
   const toolEdges = () => {
-    const over = overflowing();
-    const l = over && mainGroup.scrollLeft > 2;
-    const r = over && mainGroup.scrollLeft + mainGroup.clientWidth < mainGroup.scrollWidth - 2;
-    mainGroup.classList.toggle('more-l', l);
-    mainGroup.classList.toggle('more-r', r);
+    const { l, r } = bords(mainGroup);
     if (moreL) moreL.hidden = !l;
     if (moreR) moreR.hidden = !r;
   };
   mainGroup.addEventListener('scroll', toolEdges, { passive: true });
   new ResizeObserver(toolEdges).observe(mainGroup);
   new MutationObserver(toolEdges).observe(mainGroup, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'style'] });
-  mainGroup.addEventListener('wheel', (e) => {
-    if (!overflowing() || e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
-    e.preventDefault();
-    mainGroup.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? mainGroup.clientWidth : 1);
-  }, { passive: false });
+  molette(mainGroup);
   const scrollTools = (dir) => mainGroup.scrollBy({ left: dir * mainGroup.clientWidth * 0.7, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   moreL?.addEventListener('click', () => scrollTools(-1));
   moreR?.addEventListener('click', () => scrollTools(1));
@@ -657,6 +679,8 @@ export function createHost(app) {
     openRow: (key) => app.openRow(String(key)),
     /** Image d'une page du manuel, ou null si la page n'est pas publiée avec cette version du site. */
     pageUrl: (sheet) => app.state().eq?.pageUrl(sheet) ?? null,
+    /** Message (HTML) à la place d'une page du manuel absente de l'appareil ou de cette publication ; quoi : « La page 9 ». */
+    missingPage: (quoi) => app.missingPage(String(quoi)),
     openPage: (sheet) => app.openPage(String(sheet)),
     sheetTitle: (sheet) => app.state().eq?.sheetTitles[sheet] ?? '',
     sheetOwner: (sheet) => app.state().eq?.sheetOwner.get(sheet) ?? null,

@@ -64,7 +64,7 @@ const TEXTES = {
   ecran_etat: ['Écran ERIS : mode, couche et alarmes actives', 'ERIS screen: mode, layer and active alarms'],
   ecran_eteint: ['Écran ERIS éteint', 'ERIS screen off'],
   // déplacement : vérification de la zone (p. 161, étape 4 ; p. 39)
-  zone_libre: ['Zone vérifiée : personne ni obstacle sur le trajet', 'Area checked: no people or obstacles on the way'],
+  zone_libre: ['Zone vérifiée : ni personne ni obstacle sur le trajet, câble de 600 V dégagé', 'Area checked: no people or obstacles on the way, 600 V cable clear'],
   zone_libre_ok: ['Zone vérifiée. Avertir ensuite avec l’avertisseur (Horn) avant de bouger (p. 161, étape 7).', 'Area checked. Then warn with the horn before moving (p. 161, step 7).'],
   // témoin orange des signaux de déplacement du panneau ERIS (p. 30)
   temoin_dep_on: ['Témoin de déplacement : déplacement en cours', 'Travel light: travelling'],
@@ -80,6 +80,7 @@ const TEXTES = {
   commencer: ['Commencer', 'Start'],
   recommencer: ['Recommencer', 'Restart'],
   abandonner: ['Arrêter le scénario', 'Stop the scenario'],
+  revoir_bilan: ['Revoir le bilan', 'See the results again'],
   suivant: ['Scénario suivant', 'Next scenario'],
   menu: ['Menu', 'Menu'],
   reussi: ['Réussi', 'Passed'],
@@ -101,16 +102,24 @@ const TEXTES = {
   insp_conforme: ['conforme', 'OK'],
   insp_defaut: ['défaut', 'defect'],
   debut: ['Pour commencer', 'Getting started'],
-  debut_texte: ['Lancer le scénario 1 (menu Scénarios) et suivre la bulle d’aide : allumer la console (p. 121) ; mode SYSTEM, couche Start, Control pour prendre la commande (p. 123 et 125) ; démarrer la pompe hydraulique (p. 125) ; démarrer le compresseur (p. 171).',
-    'Start scenario 1 (Scenarios menu) and follow the help bubble: switch the console on (p. 121); SYSTEM mode, Start layer, Control to take control (p. 123 and 125); start the hydraulic pump (p. 125); start the compressor (p. 171).'],
+  // numéro et étapes du scénario de démarrage : tirés de la liste des scénarios (bilan.js, texteDebut)
+  debut_texte: [(n, titre, suite) => `Lancer le scénario ${n}, « ${titre} » (menu Scénarios), et suivre la bulle d’aide : ${suite}.`,
+    (n, titre, suite) => `Start scenario ${n}, “${titre}” (Scenarios menu), and follow the help bubble: ${suite}.`],
   a_faire: ['À faire ensuite', 'Do next'],
-  // bilan d'une partie (main.js, afficherResultat)
+  // bilan d'une partie (bilan.js)
+  etape_no: [(n) => `étape ${n}`, (n) => `step ${n}`],
+  bon_geste: ['À faire :', 'Do this:'],
+  demo_partie: ['La démonstration a joué une partie de ce scénario : ce résultat n’est pas enregistré dans votre progression.', 'The demonstration played part of this scenario: this result is not saved in your progress.'],
+  pages_du311: ['Pages : manuel de l’utilisateur de la DU311 (même télécommande ERIS).', 'Pages: DU311 operator’s manual (same ERIS remote).'],
   etapes: ['étapes', 'steps'],
   raison_etapes: ['Étapes non terminées.', 'Steps not completed.'],
   raison_critique: ['Faute critique :', 'Critical fault:'],
   raison_note: ['Note sous 70 : il faut au moins 70 pour réussir.', 'Score under 70: 70 is needed to pass.'],
   arret_critique: ['Partie arrêtée :', 'Scenario stopped:'],
   a_refaire: ['À refaire', 'To redo'],
+  avec_aide: ['avec la bulle d’aide', 'with the help bubble'],
+  sans_aide: ['sans la bulle d’aide', 'without the help bubble'],
+  refaire_seul: ['Réussi avec la bulle d’aide. Refaire sans elle : ✕ dans la bulle « Comment faire » la masque, « ? » la remontre.', 'Passed with the help bubble. Do it again without it: ✕ in the “How to” bubble hides it, “?” shows it again.'],
   regle_reussite: ['Pour réussir : toutes les étapes, 70 ou plus, aucune faute critique.', 'To pass: all steps, 70 or more, no critical fault.'],
   // choix de l'alarme par le formateur (menu, scénario des alarmes)
   alarme_choix: ['Alarme :', 'Alarm:'],
@@ -127,6 +136,7 @@ const TEXTES = {
   // arrêt d'urgence (scénario « urgence ») : ligne neutre après l'arrêt, signalement du quasi-accident (p. 32)
   arret_attente: ['Arrêt d’urgence enclenché : attendre que la zone soit dégagée (p. 46).', 'Emergency stop pressed: wait until the zone is clear (p. 46).'],
   reprise_attente: ['Arrêt d’urgence enfoncé sans danger : le relâcher, réinitialiser l’alarme (SYSTEM, couche Error, Reset) et redémarrer la pompe hydraulique pour reprendre le travail (p. 45, 46).', 'Emergency stop pressed with no danger: release it, reset the alarm (SYSTEM, Error layer, Reset) and restart the hydraulic pump to resume work (p. 45, 46).'],
+  reprise_arret: ['Machine arrêtée : console allumée, redémarrer la pompe hydraulique (SYSTEM, couche Start ; p. 125) pour reprendre le travail.', 'Rig stopped: with the console on, restart the hydraulic pump (SYSTEM, Start layer; p. 125) to resume work.'],
   signaler: ['Signaler le quasi-accident', 'Report the near miss'],
   signale_ok: ['Quasi-accident signalé au superviseur.', 'Near miss reported to the supervisor.'],
   conforme: ['✔ Conforme', '✔ OK'],

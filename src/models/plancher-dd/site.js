@@ -8,7 +8,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { mat } from '../../viewer/materials.js';
 import { IN, FT, B66, P3, P8, W, L, DECK, GAL, GAL_X0, GAL_X1, FACE_X, WALL_H, ground, DRILL, plankX, TIGHT, d1 } from './plan.js';
 import { lumber, between, labeler } from './lumber.js';
-import { roc, solRoc, uvPosition, TUILE } from './matieres.js';
+import { extincteur } from '../poste-secours/index.js';
+import { roc, solRoc, uvPosition, TUILE, salir } from './matieres.js';
 
 // Petit générateur pseudo-aléatoire reproductible.
 function rng(seed) {
@@ -342,27 +343,32 @@ export function barricade(S, x) {
 
 /** Armoire : trousse de premiers soins et deux lave-yeux. */
 export function cabinet(S) {
-  const g = S.group();
-  g.add(S.box(0.6, 0.85, 0.32, 'white', { r: 0.01, pos: [0, 0.425, 0] }));
-  g.add(S.box(0.18, 0.05, 0.005, 'green', { pos: [0, 0.6, -0.163] }), S.box(0.05, 0.18, 0.005, 'green', { pos: [0, 0.6, -0.163] }));
-  g.add(S.box(0.025, 0.08, 0.02, 'steel', { pos: [0.24, 0.42, -0.17] }));
-  for (const s of [-1, 1]) {
-    g.add(S.cyl(0.045, 0.2, 'green', { pos: [s * 0.12, 0.95, 0] }));
-    g.add(S.cyl(0.025, 0.05, 'white', { pos: [s * 0.12, 1.075, 0] }));
-  }
-  g.add(S.box(0.5, 0.02, 0.2, 'white', { pos: [0, 0.86, 0] }));
-  return g;
+  const g = S.group(), w = 0.6, h = 0.85, d = 0.32, vert = 'green';
+  // Caisse de tôle pliée sur un socle : rebords, joint noir de la porte, pentures et loquet du côté de la galerie (−Z).
+  g.add(S.box(w - 0.03, 0.05, d - 0.03, 'darkSteel', { pos: [0, 0.025, 0] }));
+  g.add(S.box(w, h - 0.05, d, 'white', { r: 0.008, pos: [0, (h + 0.05) / 2, 0] }));
+  for (const sx of [-1, 1]) g.add(S.box(0.022, h - 0.07, 0.006, 'white', { pos: [sx * (w / 2 - 0.012), (h + 0.05) / 2, d / 2 + 0.002] }));
+  for (const y of [0.068, h - 0.018]) g.add(S.box(w - 0.05, 0.022, 0.006, 'white', { pos: [0, y, d / 2 + 0.002] }));
+  g.add(S.box(w - 0.05, h - 0.1, 0.003, 'black', { pos: [0, (h + 0.05) / 2, -d / 2 - 0.0005] }));
+  g.add(S.box(w - 0.058, h - 0.108, 0.014, 'white', { r: 0.004, pos: [0, (h + 0.05) / 2, -d / 2 - 0.005] }));
+  const zf = -d / 2 - 0.013;
+  g.add(S.box(0.18, 0.05, 0.003, vert, { pos: [0, 0.6, zf] }), S.box(0.05, 0.18, 0.003, vert, { pos: [0, 0.6, zf] }));
+  g.add(S.box(0.025, 0.08, 0.02, 'steel', { r: 0.004, pos: [0.24, 0.42, zf - 0.008] }));
+  for (const y of [0.2, 0.72]) g.add(S.cyl(0.007, 0.07, 'zinc', { pos: [-w / 2 + 0.02, y, zf], seg: 10 }));
+  // Deux bouteilles de rince-œil debout dans leur support.
+  g.add(S.box(0.44, 0.012, 0.13, 'white', { pos: [0, h + 0.006, 0] }), S.box(0.44, 0.05, 0.006, 'white', { pos: [0, h + 0.03, 0.062] }));
+  const corps = [[0, 0], [0.041, 0], [0.045, 0.005], [0.045, 0.14], [0.041, 0.156], [0.02, 0.178], [0.02, 0.19], [0, 0.19]];
+  const bouchon = [[0, 0.186], [0.025, 0.186], [0.028, 0.194], [0.028, 0.224], [0.022, 0.236], [0, 0.236]];
+  for (const s of [-1, 1]) g.add(S.at(S.group(S.lathe(corps, vert, { seg: 24 }), S.lathe(bouchon, 'white', { seg: 20 }), S.cyl(0.0455, 0.07, 'white', { pos: [0, 0.08, 0], seg: 24 })), [s * 0.12, h + 0.012, 0]));
+  return salir(g, { poussiere: 0.75, teintes: { white: 0xc9cbc6, green: 0x1f6d44 } });
 }
 
 /** Extincteur portatif. */
 export function extinguisher(S) {
-  const g = S.group();
-  g.add(S.cyl(0.08, 0.46, 'red', { pos: [0, 0.25, 0] }));
-  g.add(S.cyl(0.08, 0.04, 'red', { r2: 0.03, pos: [0, 0.5, 0] }));
-  g.add(S.cyl(0.02, 0.06, 'steel', { pos: [0, 0.55, 0] }));
-  g.add(S.box(0.14, 0.015, 0.03, 'black', { pos: [0.03, 0.59, 0] }));
-  g.add(S.hose([[0.02, 0.56, 0.02], [0.1, 0.5, 0.07], [0.09, 0.2, 0.09]], 0.01));
-  return g;
+  // Celui du poste de secours (robinet, manomètre, boyau et son bec), à la grosseur d'un extincteur de chantier.
+  const e = extincteur(S);
+  e.scale.setScalar(1.5);
+  return S.group(e);
 }
 
 // ------------------------------------------------------------------ démantèlement (P18)

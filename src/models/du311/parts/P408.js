@@ -44,9 +44,9 @@ export default function P408(api) {
     // contour : bec supérieur, dos arrondi, manche, bec inférieur
     const outline = [
       [-R * 0.85, s / 2], [0.15, s / 2], [0.15, -s / 2], [-R * 0.85, -s / 2], // fond de mâchoire
-      ...arc(0, 0, R, 210 * D, 300 * D, 8),
+      ...arc(0, 0, R, 212 * D, 300 * D, 8), // les becs commencent à 148° et 212°
       [R + 1.0, -0.65], [L - 0.7, -0.6], ...arc(L - 0.7, 0, 0.6, -90 * D, 90 * D, 8), [R + 1.0, 0.65],
-      ...arc(0, 0, R, 60 * D, 150 * D, 8),
+      ...arc(0, 0, R, 60 * D, 148 * D, 8),
     ];
     return at(flat(outline, t, mat, [[L - 0.7, 0, 0.3]]), v3(-L / 2 + R * 0.4, 0, zc));
   };

@@ -167,11 +167,14 @@ float rocRug = 0.5, rocPente = 0.0, rocH = 0.0, rocCasse = smoothstep(0.4, 0.6, 
   vec2 b1 = texture2D(uBruit, vec2(vGrain.x, sT * 0.25)).rg, b2 = texture2D(uBruit, vec2(vGrain.x * 2.0, sT * 2.0)).rg;
   // granite sans répétition : deux lectures de la même tuile, décalées au hasard, dont le partage suit les cristaux
   float l = b1.x * 7.0 + sT * 0.375, i0 = floor(l), fl = l - i0;
-  vec4 ga = textureGrad(uGranite, vGrain + hasardRoc(mod(i0, 24.0)), gx, gy);
-  vec4 gb = textureGrad(uGranite, vGrain + hasardRoc(mod(i0 + 1.0, 24.0)), gx, gy);
+  // (une lecture pour les cases paires, une pour les impaires : chacune ne saute de place que là où elle ne compte pas ;
+  // les dérivées de l'écran suffisent, sans textureGrad, bien plus lente)
+  float pair = step(mod(i0, 2.0), 0.5);
+  vec4 g0 = texture2D(uGranite, vGrain + hasardRoc(mod(i0 + 1.0 - pair, 24.0))), g1 = texture2D(uGranite, vGrain + hasardRoc(mod(i0 + pair, 24.0)));
+  vec4 ga = mix(g1, g0, pair), gb = mix(g0, g1, pair);
   vec4 g = mix(ga, gb, smoothstep(0.4, 0.6, fl + 0.5 * dot(gb.rgb - ga.rgb, vec3(0.333))));
   // grains de deux tailles : gros cristaux dans une pâte plus fine, plus ou moins selon l'endroit
-  vec4 gf = textureGrad(uGranite, vGrain * 2.0 + 0.37, gx * 2.0, gy * 2.0);
+  vec4 gf = texture2D(uGranite, vGrain * 2.0 + 0.37);
   g = mix(g, gf, smoothstep(0.36, 0.64, 0.5 + 1.2 * (b1.y - 0.5) + 0.7 * (g.a - gf.a)));
   vec3 c = g.rgb;
   float lustre = g.a;
@@ -297,7 +300,7 @@ export function geometrieCarotte({ R, L, parM = 1, cotes = 48 }) {
   };
   const morceau = (i) => { const j = js[i]; return j ? [j.s, j.tour, j.dy * R, j.dz * R] : [0, 0, 0, 0]; };
   // haut de la carotte : bout usé et arrondi (il a frotté dans le tube), à peine penché, un peu bosselé
-  const RO = 0.3, bosse = T.map((t) => 0.035 * Math.sin(2 * t + 0.7) + 0.02 * Math.sin(5 * t + 2)); bosse[cotes] = bosse[0];
+  const RO = 0.12, bosse = T.map((t) => 0.08 * Math.sin(2 * t + 0.7) + 0.05 * Math.sin(5 * t + 2)); bosse[cotes] = bosse[0];
   const profil = [[0, 0.02], [0.35, 0.05], [1 - RO, 0]]; // [r, s] en R
   for (let q = 1; q <= 5; q++) { const f = (q / 5) * (Math.PI / 2); profil.push([1 - RO + RO * Math.sin(f), RO * (1 - Math.cos(f))]); }
   let arc = 0;

@@ -397,6 +397,16 @@ export function creerScene(conteneur, qualite) {
     renderer.setRenderTarget(cible1 ||= new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }));
     try { return f(); } finally { renderer.setRenderTarget(avant); }
   }
+  /** Compile d'avance les programmes d'un objet (cible : la scène qui l'éclairera) sans bloquer l'image, comme compileAsync
+   *  de three, mais s'arrête quand la simulation se ferme : three continuait d'interroger des matières déjà libérées
+   *  (erreur « isReady » dans la console en passant d'une foreuse à l'autre) et l'attente ne finissait jamais. */
+  async function compiler(objet, cible = null) {
+    const reste = surCible(() => renderer.compile(objet, camera, cible));
+    while (enCours && reste.size) {
+      for (const m of reste) { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) reste.delete(m); }
+      if (reste.size) await new Promise((r) => { setTimeout(r, 10); });
+    }
+  }
   /** Programmes qu'un objet o pas encore dans la scène demandera et que compile() ne couvre pas : profondeur des ombres
    *  (peau animée des personnages : variante propre) et passe des normales de l'occlusion ambiante (GTAO). Rendu de
    *  préparation sur une cible d'un pixel, o seul dessiné (les autres maillages mis hors calque le temps du rendu ; les
@@ -532,7 +542,10 @@ export function creerScene(conteneur, qualite) {
   ecranSim?.addEventListener('sim:pret', surPret);
   const fige = (now) => enPause() && now - tAction > REPLACER && !(coupeOuverte() && ecranSim.querySelector('.sm-seq:not([hidden])'));
   const coupeOuverte = () => !!ecranSim?.classList.contains('avec-coupe');
-  const vueCachee = () => coupeOuverte() && !!ecranSim.querySelector('.sm-coupe.grande');
+  // (pendant le défi, defi.css masque la coupe sans la fermer : la vue est devant, elle se dessine)
+  const vueCachee = () => coupeOuverte() && !ecranSim.classList.contains('defi-actif') && !!ecranSim.querySelector('.sm-coupe.grande');
+  // coupe agrandie au repos (coupe-fluide.js) et machine en pause : rien ne bouge nulle part
+  const toutDort = () => enPause() && vueCachee() && !!ecranSim.querySelector('.sm-coupe.grande.au-repos');
 
   // ---------------------------------------------------------------- contexte graphique perdu
 
@@ -568,11 +581,14 @@ export function creerScene(conteneur, qualite) {
     avis = null;
     faireReflets();
     reveiller();
+    aRefaire = 2;
     tDessin = tMesure = 0;
     dernier = performance.now();
   };
   renderer.domElement.addEventListener('webglcontextlost', surPerte);
   renderer.domElement.addEventListener('webglcontextrestored', surRetour);
+
+  let cacheAvant = false, aRefaire = 0; // vue cachée par la coupe agrandie ; images encore à dessiner derrière elle
 
   // Allègement automatique : si les images restent lentes (plus de 40 ms en moyenne sur 1,5 s, moins de 25 images
   // par seconde), on allège par paliers, un à la fois : rapport de pixels 1,25, puis 1, puis sans occlusion ambiante
@@ -588,6 +604,7 @@ export function creerScene(conteneur, qualite) {
   // deux images ; avec le plafond de 30 images/s, c'est le vrai coût d'une image (la remontée reste possible).
   let facteurParticules = 1; // part des particules émises (1 : toutes)
   let plafondPalier = false, batterieFaible = false; // 30 images/s au plus
+  let prochaine = 0; // téléphone : heure de la prochaine image (60 par seconde au plus)
   const dprDepart = renderer.getPixelRatio();
   const paliers = [
     { faire: () => renderer.getPixelRatio() > 1.26 && (renderer.setPixelRatio(1.25), redimensionner(), true),
@@ -660,8 +677,8 @@ export function creerScene(conteneur, qualite) {
     requestAnimationFrame(image);
     // page cachée, ou préparation de l'affichage (compilation sous l'écran de chargement) : rien n'est dessiné
     if (document.hidden || prepare || perdu) { dernier = now; tDessin = tMesure = 0; return; }
-    // au repos : l'état n'est relu que 10 fois par seconde (sauf coupe ouverte : elle garde son rythme)
-    if (repos && !coupeOuverte() && now - tRelu < REPOS.relire) return;
+    // au repos : l'état n'est relu que 10 fois par seconde (coupe ouverte : elle garde son rythme, sauf au repos elle aussi)
+    if (now - tRelu < REPOS.relire && (toutDort() || (repos && !coupeOuverte()))) return;
     tRelu = now;
     // mesure pour l'allègement : temps écoulé depuis la dernière image dessinée (voir adapter())
     if (tDessin) {
@@ -670,6 +687,9 @@ export function creerScene(conteneur, qualite) {
     }
     // plafond de 30 images/s (batterie faible, ou dernier palier d'allègement sur téléphone) : image sautée
     if ((plafondPalier || batterieFaible) && now - dernier < 1000 / 30 - 4) return;
+    // téléphone : 60 images par seconde au plus (écran à 90 ou 120 Hz : de la chaleur et de la batterie pour rien). Prochaine :
+    // heure de la suivante, 1/63 s plus tard, avec 1,5 ms de tolérance et 5 ms de retard rattrapé au plus : à 60 Hz, aucune n'est sautée
+    if (qualite.appareil === 'telephone') { if (now < prochaine - 1.5) return; prochaine = Math.max(prochaine, now - 5) + 1000 / 63; }
     // (jamais négatif : l'heure donnée à l'image peut précéder dernier, pris avec performance.now() après une longue
     // préparation ; un pas négatif faisait tourner la broche et couler l'eau à l'envers au démarrage d'un ordi lent)
     const brut = Math.max(0, (now - dernier) / 1000);
@@ -695,8 +715,13 @@ export function creerScene(conteneur, qualite) {
     controls.update();
     // La caméra reste dans la galerie (jamais derrière le roc).
     borner(camera.position);
-    // Rien n'a changé depuis la dernière image, ou coupe agrandie devant la vue (10 images/s suffisent dans ses marges).
-    if (vueCachee() ? now - tVu < 100 : !aDessiner(now)) { tDessin = tMesure = 0; return; }
+    // Rien n'a changé depuis la dernière image, ou coupe agrandie devant la vue : il n'en reste que le fond sombre des deux
+    // barres et une marge de 12 px. La dernière image y reste ; elle n'est refaite que si la fenêtre change de taille (elle
+    // l'était 10 fois par seconde, donc à chaque image de la coupe sur un appareil lent : 2,4 fois plus de travail).
+    const cachee = vueCachee();
+    if (cachee && !cacheAvant) aRefaire = 2;
+    cacheAvant = cachee;
+    if (cachee ? aRefaire-- <= 0 : !aDessiner(now)) { tDessin = tMesure = 0; return; }
     tVu = now;
     // Tremblement (marteau, moteur) : petit décalage aléatoire de la caméra, retiré après le rendu.
     if (tremble > 0) {
@@ -740,9 +765,10 @@ export function creerScene(conteneur, qualite) {
         let compile = null;
         try {
           prechaufferObjet(o);
-          compile = surCible(() => renderer.compileAsync(o, camera, scene));
+          compile = compiler(o, scene);
         } catch { /* compilé au premier rendu */ }
         try { await compile; } catch { /* compilé au premier rendu */ }
+        if (!enCours) return;
         // ses textures (parties visibles) envoyées à la carte graphique avant son arrivée, par petits paquets (tâches
         // de 8 ms au plus, valeur non validée) : l'image où il apparaît n'a plus à les envoyer toutes d'un coup
         const tex = new Set();
@@ -759,7 +785,7 @@ export function creerScene(conteneur, qualite) {
         return;
       }
       prepare = true;
-      try { await surCible(() => renderer.compileAsync(scene, camera)); } catch { /* compilé au premier rendu */ }
+      try { await compiler(scene); } catch { /* compilé au premier rendu */ }
       if (!enCours) return;
       try { rendre(0); } catch { /* l'image suivante réessaie */ }
       prepare = false;
