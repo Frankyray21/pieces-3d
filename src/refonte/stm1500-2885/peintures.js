@@ -15,7 +15,7 @@ const m = {
   plateau: () => peinture('metal-2885-plateau', 'steel', 0x8d857a, null, { metalness: 0.55, roughness: 0.55 }),
   support: () => peinture('rouge-2885-support', 'red', 0x50251d, { rust: 0.1, rs: 8, rz: 0.8, re: 0.7, rh: 0.7, rc: 0.25 }, { clearcoat: 0.04, roughness: 0.76 }),
   terni: () => peinture('rouge-2885-terni', 'red', 0x93473c, { rust: 0.05, rs: 10, rz: 0.8, re: 0.8, rh: 0.7, rc: 0.55 }, { clearcoat: 0.04, roughness: 0.78 }),
-  jambe: () => peinture('rouge-2885-jambe', 'red', 0x741a17, { rust: 0.05, rs: 9, rz: 0.8, re: 0.6, rh: 0.5, rc: 0.1 }, { clearcoat: 0.15, roughness: 0.62 }),
+  jambe: () => peinture('rouge-2885-jambe', 'red', 0x5f1f1a, { rust: 0.05, rs: 9, rz: 0.8, re: 0.6, rh: 0.5, rc: 0.1 }, { clearcoat: 0.15, roughness: 0.62 }),
   pied: () => peinture('brun-2885-jambe', 'black', 0x3f3028, { rust: 0.12, rs: 8, rz: 0.6, re: 0.6, rh: 0.6, rc: 0.1 }, TERNE),
   noir: () => peinture('noir-2885', 'black', 0x3d342a, { rust: 0.1, rs: 9, rz: 0.8, re: 0.6, rh: 0.5, rc: 0.15 }, TERNE),
   tige: () => peinture('chrome-2885-tige', 'chrome', 0x8d97a3, null, { roughness: 0.12 }),
@@ -95,7 +95,7 @@ export const PATINE = (pose) => {
       2: { creux: 0.6, ecailles: 0.3 },
       // Assise : acier brun-noir gras, arêtes polies, boue sombre à plat (vue arrière, vue de côté).
       1: { boue: 0.95, hautBoue: 0.32, teinteBoue: 0x453622, dessus: 0.65, ecailles: 0.36, aretes: 1, mains: 0 }, 4: { boue: 0.75, hautBoue: 0.42, teinteBoue: 0x453622, dessus: 0.75, ecailles: 0.32, aretes: 1, mains: 0 }, 5: { boue: 0.6, hautBoue: 0.6, teinteBoue: 0x453622, dessus: 0.75 },
-      18: { boue: 0.6, hautBoue: 0.6, teinteBoue: 0x453622, dessus: 0.75 }, 12: { dessus: 0.8 }, 14: { boue: 0.5, hautBoue: 0.5, teinteBoue: 0x453622, ecailles: 0.32 },
+      18: { boue: 0.6, hautBoue: 0.6, teinteBoue: 0x453622, dessus: 0.75 }, 12: { dessus: 0.8 }, 14: { boue: 0.5, hautBoue: 0.5, teinteBoue: 0x453622, ecailles: 0.42, encrasse: 0.9, eraflures: 0.9, fine: 0.6 },
     },
     sauf: /^(chrome|boue|acier-2885)/,
   };

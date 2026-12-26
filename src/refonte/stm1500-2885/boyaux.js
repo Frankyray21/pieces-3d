@@ -9,6 +9,7 @@ import { placeStm, VERS_26A } from '../_machines/stm-place.js';
 import { gaineFaisceau, rubanAutour } from '../_machines/gaines.js';
 import { gaineNoire } from './peintures.js';
 import { peinture } from '../_machines/peinture.js';
+import { gainesTextiles } from '../_machines/stm-boyaux.js';
 
 /** Ruban de plastique gris-beige, mat et sale (tete-glissiere, vue-arriere). */
 const GAINE = () => peinture('spirale-2885-sale', 'plastic', 0xa39b86, null, { roughness: 0.72, clearcoat: 0 });
@@ -66,6 +67,10 @@ export function boyaux(api, pose, F, { cle, jambes }) {
         M(1900, 880, -560), M(1960, 640, -560 + e), [1.3 + i * 0.05, 1.5 - i * 0.14, -0.4], [1.15 + i * 0.04, 1.36 - i * 0.14, -0.18], M(1960, 600, -112), M(1900, 740, -112), M(1790, 792, -100 - i * 36), ...[1600, 1400, 1200, 1000, 800, 600].map((x) => M(x, 791, -98 - i * 36)), M(430, 791, -125)],
     });
   });
+  // Au tas : la plupart noirs et gras, un sur quatre gris de poussière (vue-arriere) ; gaines textiles inégales, les grosseurs se mêlent.
+  let rang = 0;
+  for (const g of [f, L.boyaux]) g.traverse((q) => { if (q.isMesh && /^hose/.test(q.material.name) && q.geometry.parameters?.path && rang++ % 4 !== 2) q.userData.usureProfil = { neuve: true }; });
+  gainesTextiles(L.boyaux, { ep: (r, i) => (r > 0.024 ? 0.08 : r > 0.014 ? 0.26 : [0.36, 0.08, 0.22][i % 3]) * r });
   api.add(L.boyaux);
   return L;
 }
