@@ -80,4 +80,4 @@ export const PATINE_PLACE = {
   pieces: { 3: { ecailles: 0, dessus: 0.6, fine: 0.4, coulures: 0.7 } }, sauf: /^chrome/,
 };
 /** Madriers brun-jaune, passages mouillés presque noirs, miettes de boue ocre (photos 1 à 5). */
-export const BOIS = { nom: 'planches-2877', teinte: 0x988059, roux: 0x74593b, use: 0xb8a075, crasse: 0x463a2a, ocre: 0x8a734c, contraste: 0.28, usure: 0.6, boue: 0.78, eau: 0.85, pieds: [[0.4, 0, 1.6, 0.34], [3.9, -4.75, 0.8, 0.6]] };
+export const BOIS = { nom: 'planches-2877', teinte: 0x866a43, roux: 0x65492d, use: 0x9c8358, crasse: 0x463a2a, ocre: 0x8a734c, contraste: 0.28, usure: 0.4, boue: 0.66, eau: 0.85, pieds: [[0.4, 0, 1.6, 0.34], [3.9, -4.75, 0.8, 0.6]] };

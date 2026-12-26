@@ -61,6 +61,6 @@ Aucune : les deux bouts de chaque boyau et de chaque fil sont branchés.
 
 ## Patine
 Couche de `_machines/patine.js` (volume des plis, pieds, coulures et huile de `_patine/volume.js` ; elle remplace l'usure du site sur les peintures) : rouge foncé encrassé, graisse brune sur le chariot, le support et le mandrin, châssis en acier brun-noir gras, glissières en acier strié et gras. Réglages : `teintes.js`.
-Plancher : `_machines/stm-plancher.js`. Madriers plats et serrés, joints minces bourrés de boue, deux clous par traverse, bois usé clair par plaques, eau et boue
+Plancher : `_machines/stm-plancher.js`. Madriers plats et serrés, fentes noires bourrées de boue, deux clous par traverse, bois usé clair par plaques, eau et boue
 qui passent d'un madrier à l'autre ; tout est peint par le shader. Brun-jaune mouillé, taché de boue (couleur mesurée sur les photos 1 et 4).
 Dosages réglés à l'œil d'après les photos ; console et groupe : même état que la foreuse, supposé là où aucune photo ne les montre.

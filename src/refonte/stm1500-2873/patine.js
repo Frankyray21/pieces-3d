@@ -25,4 +25,4 @@ export const PATINE_PLACE = {
   cle: '2873-place', defaut: { creux: 0.62, dessus: 0.7, poussiere: 0x5f584f, fine: 0.5, encrasse: 0.3, boue: 0.8, hautBoue: 0.2, teinteBoue: 0x4d4338, aretes: 0.75, eraflures: 0.6, ecailles: 0.46, sousPeinture: 0x77726b, coulures: 0.8, lustre: 0.8, terni: 0.5, mains: 0.8 },
   pieces: { 3: { creux: 0.8, dessus: 0.6, fine: 0.3, encrasse: 0.25, ecailles: 0, eraflures: 0.3, coulures: 0.6, mains: 0.6 } }, sauf: /^chrome/,
 };
-export const BOIS = { nom: 'planches-2873', teinte: 0x7b6245, roux: 0x574230, use: 0x958160, crasse: 0x3a2d20, ocre: 0x755e3a, contraste: 0.3, usure: 0.45, boue: 0.8, eau: 0.92, pieds: [[0.1, 0, 1.2, 0.34], [3.9, -4.4, 0.8, 0.6]] };
+export const BOIS = { nom: 'planches-2873', teinte: 0x6b5139, roux: 0x4c3726, use: 0x7d6849, crasse: 0x3a2d20, ocre: 0x755e3a, contraste: 0.3, usure: 0.3, boue: 0.7, eau: 0.92, pieds: [[0.1, 0, 1.2, 0.34], [3.9, -4.4, 0.8, 0.6]] };

@@ -1,5 +1,5 @@
 // Plancher des STM-1500 réelles (hors manuel, d'après leurs photos) : madriers de 3 po posés à plat et serrés sur des traverses 6 × 6,
-// dessus à y = 0. Sur les photos les joints sont des traits minces bourrés de boue, les bouts se suivent par groupes de quelques
+// dessus à y = 0. Sur les photos les joints sont des fentes noires bourrées de boue, les bouts se suivent par groupes de quelques
 // madriers, le bois est blond ou brun, usé clair par plaques où les cernes ressortent, noirci où il est mouillé, et la boue des bottes
 // passe d'un madrier à l'autre sans s'arrêter au joint. Tout est peint par le shader, au mètre : le dessus reste plat, sans jour ni
 // bord gauchi, et un détail plus fin que le pixel s'efface au lieu de clignoter.
@@ -68,15 +68,15 @@ const FRAG = /* glsl */`
   // Boue des bottes : film brun continu d'un madrier à l'autre, tassé aux joints, autour des machines et dans les creux du fil.
   float pied = 0.0;
   for ( int i = 0; i < 4; i ++ ) { vec2 d = max( abs( c - uBoisP[ i ].xy ) - uBoisP[ i ].zw, 0.0 ); pied = max( pied, exp( - dot( d, d ) * 9.0 ) * step( 0.001, uBoisP[ i ].z ) ); }
-  float bo = b0.r * 0.18 + b1.g * 0.2 + b2.b * 0.16 + grain * 0.14 + ( 1.0 - fibre ) * 0.14 + 0.03 + 0.12 * fract( h * 41.3 ) + 0.13 * pied + 0.1 * exp( - e * 42.0 ) - 0.1 * us;
-  boisSale = uBoisA.z * boisS( 0.56, 0.13, bo );
+  float bo = b0.r * 0.14 + b1.g * 0.1 + f0.b * 0.2 + b2.b * 0.1 + grain * 0.14 + ( 1.0 - fibre ) * 0.14 + 0.03 + 0.12 * fract( h * 41.3 ) + 0.13 * pied + 0.1 * exp( - e * 42.0 ) - 0.1 * us;
+  boisSale = uBoisA.z * boisS( 0.56, 0.17, bo );
   bois = mix( bois, uBoisS * ( 0.72 + 0.56 * grain ) * ( 0.85 + 0.3 * f1.b ), clamp( boisSale, 0.0, 0.88 ) );
   // Miettes : fibres arrachées et boue écrasée, groupées le long des joints et des passages.
   float mi = boisS( 0.72 - 0.09 * b1.r - 0.05 * exp( - e * 30.0 ), 0.02 + 0.3 * fl, b3.b * 0.4 + b2.g * 0.18 + b4.a * 0.42 ) * uBoisA.z;
   bois = mix( bois, uBoisO * ( 0.6 + 0.7 * b4.a ), clamp( mi, 0.0, 0.75 ) );
   // Eau : nappes qui passent les joints, plus ou moins bues par chaque madrier ; le bois y fonce et y luit.
-  float eau = b0.g * 0.2 + b1.b * 0.2 + f0.a * 0.12 + b2.r * 0.12 + 0.055 + 0.25 * k3 + 0.1 * pied;
-  boisEau = uBoisA.w * boisS( 0.545, 0.045 + 0.4 * fl, eau );
+  float eau = b0.g * 0.2 + b1.b * 0.2 + f0.a * 0.12 + b2.r * 0.12 + 0.13 + 0.1 * k3 + 0.1 * pied;
+  boisEau = uBoisA.w * boisS( 0.545, 0.1 + 0.4 * fl, eau );
   bois *= mix( vec3( 1.0 ), vec3( 0.5, 0.46, 0.42 ), boisEau );
   // Clous : deux par madrier et par traverse, tête rouillée au ras du bois.
   float dz = ( fract( ( vBois.z - uBoisZ.x ) / uBoisZ.y + 0.5 ) - 0.5 ) * uBoisZ.y, sg = sign( t );
@@ -84,11 +84,11 @@ const FRAG = /* glsl */`
   float cv = min( 1.0, 2.0e-4 / ( px * px + 1.0e-7 ) );
   bois = mix( bois, uBoisS * 0.55, 0.45 * cv * ( 1.0 - smoothstep( 0.005, 0.022, dn ) ) );
   bois = mix( bois, vec3( 0.035, 0.026, 0.02 ) * ( 0.7 + 0.7 * grain ), cv * ( 1.0 - smoothstep( 0.0062 - 0.5 * px, 0.0068 + 0.5 * px, dn ) ) );
-  // Joints : trait mince et noir entre deux madriers, plus large aux bouts, où le bois est écorné. Plus mince que le pixel, il pâlit.
-  float jl = 0.0016 + 0.002 * f1.r * f1.r, jo = ( 1.0 - smoothstep( jl, jl + 0.0016 + 0.8 * px, e ) ) * clamp( ( jl + 0.0042 ) / ( px + 0.0008 ), 0.0, 1.0 );
+  // Joints : fente noire de 5 à 12 mm entre deux madriers, plus large aux bouts, où le bois est écorné. Plus mince que le pixel, il pâlit.
+  float jl = 0.0028 + 0.0035 * f1.r * f1.r, jo = ( 1.0 - smoothstep( jl, jl + 0.0016 + 0.8 * px, e ) ) * clamp( ( jl + 0.0075 ) / ( px + 0.0008 ), 0.0, 1.0 );
   float bl = 0.0035 + 0.007 * k2 + 0.016 * boisS( 0.66, 0.05, f1.b * 0.5 + b3.r * 0.5 ), jb = ( 1.0 - smoothstep( bl, bl + 0.003 + 0.8 * px, b ) ) * clamp( ( bl + 0.004 ) / ( px + 0.0008 ), 0.0, 1.0 );
   float jn = max( jo, jb ) * ( 1.0 - flanc );
-  bois = mix( bois, vec3( 0.012, 0.0095, 0.007 ), 0.88 * jn );
+  bois = mix( bois, vec3( 0.012, 0.0095, 0.007 ), 0.94 * jn );
   // Tranche et dessous : bois de bout gris de boue.
   bois = mix( bois, mix( uBoisS, bois, 0.35 ) * ( 0.62 + 0.3 * fibre ), flanc );
   boisEau *= ( 1.0 - 0.7 * flanc ) * ( 1.0 - jn ) * ( 1.0 - 0.5 * clamp( mi, 0.0, 1.0 ) );

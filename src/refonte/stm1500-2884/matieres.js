@@ -111,4 +111,4 @@ export const PATINE_PLACE = {
   pieces: { 3: { ecailles: 0.14, dessus: 0.75, fine: 0.5 } }, sauf: /^chrome/,
 };
 /** Larges madriers brun-roux, mouillés, à miettes de boue écrasées (60900 à 60902). */
-export const BOIS = { nom: 'planches-2884', teinte: 0x84694a, roux: 0x674d33, use: 0xa18a64, crasse: 0x4a3b28, ocre: 0x8a7148, contraste: 0.26, usure: 0.42, boue: 0.85, eau: 0.75, pieds: [[0.1, 0, 1.2, 0.34], [3.9, -3.6, 0.8, 0.6]] };
+export const BOIS = { nom: 'planches-2884', teinte: 0x74573a, roux: 0x573e28, use: 0x8a7150, crasse: 0x4a3b28, ocre: 0x8a7148, contraste: 0.26, usure: 0.3, boue: 0.7, eau: 0.75, pieds: [[0.1, 0, 1.2, 0.34], [3.9, -3.6, 0.8, 0.6]] };

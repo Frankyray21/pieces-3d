@@ -58,6 +58,6 @@ Tracés calculés d'avance : `traces.js` ; après un changement, `node src/refon
 
 ## Patine
 Couche de `_machines/patine.js` (volume des plis, pieds, coulures et huile de `_patine/volume.js` ; elle remplace l'usure du site sur les peintures) : rouge foncé encrassé, éclats le long des arêtes, assise et treuil en acier brun-noir gras à arêtes polies, boue sombre à plat (quatre photos). Réglages : `peintures.js`, bois : `ensemble.js`.
-Plancher : `_machines/stm-plancher.js`. Madriers plats et serrés, joints minces bourrés de boue, deux clous par traverse, bois usé clair par plaques, eau et boue
+Plancher : `_machines/stm-plancher.js`. Madriers plats et serrés, fentes noires bourrées de boue, deux clous par traverse, bois usé clair par plaques, eau et boue
 qui passent d'un madrier à l'autre ; tout est peint par le shader. Blond, gris de poussière, presque sec (`vue-ensemble`, `vue-arriere`).
 Dosages réglés à l'œil d'après les photos ; console et groupe : même état que la foreuse, supposé là où aucune photo ne les montre.

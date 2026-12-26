@@ -20,7 +20,7 @@ const P002 = (api) => {
   const W = place(api, F);
   plaquesJaunes(W.console.o);
   api.part('2', W.groupe.o); api.part('3', W.console.o); api.add(W.boyaux);
-  api.part('4', plancherStm({ x0: -2.2, x1: 6.4, z0: -4.6, z1: 1.2, graine: 4, larg: 0.18, bois: BOIS }));
+  api.part('4', plancherStm({ x0: -2.2, x1: 6.4, z0: -4.6, z1: 1.2, graine: 4, larg: 0.24, bois: BOIS }));
   return { view: { dir: VUE, cadre: { min: [-1.95, 0, -2.2], max: [2.2, 1.75, 0.6] } } };
 };
 /** Poussière brun-gris sur tous les dessus, plus épaisse sur le groupe et la console, qu'on ne lave jamais (60901, 60903). */
