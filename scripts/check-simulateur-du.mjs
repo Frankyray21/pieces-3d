@@ -36,10 +36,16 @@ const I = await import(new URL('src/simulateur-du/i18n.js', R));
 const { T, createSim } = await import(new URL('src/ui/features/prise-en-main/eris.js', R));
 const { SCENARIOS_T, IDS_T } = await import(new URL('src/simulateur-du/t/scenarios-t.js', R));
 const Bilan = await import(new URL('src/simulateur-du/bilan.js', R));
+const { FICHES_ZONE } = await import(new URL('src/simulateur-du/inspection-zone.js', R));
 const { INTERLOCKS } = await import(new URL('src/sim/du311-std.js', R));
 
 let echecs = 0;
 const verifier = (cond, msg) => { if (!cond) { echecs++; console.log(`✕ ${msg}`); } return cond; };
+/** Texte du manuel de l'utilisateur de la DU311, page par page. */
+const manuel = () => {
+  const pages = JSON.parse(fs.readFileSync(new URL('public/equipment/du311-std/utilisation-texte.json', R), 'utf8'));
+  return (p) => String((pages.pages ?? pages)[p - 1]?.texte ?? (pages.pages ?? pages)[p - 1]).replace(/[’]/g, "'").replace(/\s+/g, ' ');
+};
 const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string' && typeof x.en === 'string' && x.fr && x.en;
 
 // ---------------------------------------------------------------- scénarios
@@ -101,6 +107,20 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
     const { avis } = SCENARIOS.find((x) => x.id === id);
     verifier(bilingue(avis ?? {}) && ['fr', 'en'].every((l) => new RegExp(`\\b${p}\\)`).test(avis[l]) && avis[l].length < 150), `${id} : avertissement FR/EN avec la page ${p}`);
   }
+  // pente et aération (p. 36, 37, 154, 177) : chiffres du manuel, dans la description de « Déplacer » et sur la fiche de la
+  // zone ; la DU311-T n'a pas de manuel de l'utilisateur ici : le texte dit que les angles viennent de celui de la DU311
+  {
+    const roule = SCENARIOS.find((x) => x.id === 'deplacer'), chenilles = SCENARIOS_T.find((x) => x.id === 't-deplacer'), M = manuel();
+    verifier(/maximale avant lors du stationnement et du déplacement est de 15°/.test(M(36)) && /maximale latéral lors du stationnement et du déplacement est de 5°/.test(M(36)) && /étiquette de l'unité/.test(M(36)) && /latéral pendant le forage doit être de 0°/.test(M(37)) && /ne bénéficiant pas d'une aération adéquate/.test(M(154)) && /contre un mur lorsqu'il est stationné en pente/.test(M(177)), 'pente et aération : pas retrouvées dans le manuel (p. 36, 37, 154, 177)');
+    for (const { id, desc } of [roule, chenilles]) {
+      verifier(/15° au plus vers l’avant, 5° de côté ; au-delà, ne pas rouler, stationner ni forer/.test(desc.fr) && /p\. 36/.test(desc.fr) && /étiquette « Gradeability » de l’unité/.test(desc.fr) && /diesel en marche : endroit bien aéré \(p\. 154\)/.test(desc.fr), `${id} : pente, étiquette de l'unité et aération avec leur page, en français`);
+      verifier(/15° forward at most, 5° sideways; beyond that, do not tram, park or drill/.test(desc.en) && /p\. 36/.test(desc.en) && /“Gradeability” label on the unit/.test(desc.en) && /Diesel engine running: well-ventilated place \(p\. 154\)/.test(desc.en), `${id} : pente, étiquette de l'unité et aération avec leur page, en anglais`);
+    }
+    verifier(/manuel de la DU311, p\. 36/.test(chenilles.desc.fr) && /DU311 manual, p\. 36/.test(chenilles.desc.en), 't-deplacer : le texte dit que les angles viennent du manuel de la DU311');
+    verifier(/Pente permise : 15° vers l’avant, 5° de côté \(manuel DU311, p\. 36\)/.test(FICHES_ZONE.devant.obs.fr) && /Slope allowed: 15° forward, 5° sideways \(DU311 manual, p\. 36\)/.test(FICHES_ZONE.devant.obs.en), 'zone à vérifier : pente permise sur la fiche, FR et EN');
+    const fin = SCENARIOS.find((x) => x.id === 'replier').desc;
+    verifier(/En pente : contre la paroi \(p\. 177, étape 2\), jamais à plus de 15°.*5° de côté \(p\. 36\)/.test(fin.fr) && /On a slope: against the wall \(p\. 177, step 2\), never more than 15°.*5° sideways \(p\. 36\)/.test(fin.en), 'replier : stationner en pente (p. 36 et 177), FR et EN');
+  }
   for (const p of PANNES) verifier(bilingue(p.cause) && bilingue(p.correctif) && p.faux.every(bilingue), `alarme ${p.n} : cause, fausses causes et correctif FR/EN`);
   // lavage (p. 27) : l'autocollant « Ne pas nettoyer au jet sous pression » est dit en prenant la buse et dans l'aide, FR/EN
   const lavage = fs.readFileSync(new URL('src/simulateur-du/lavage/textes.js', R), 'utf8');
@@ -120,8 +140,7 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
 
 // ---------------------------------------------------------------- incendie (feu.js)
 {
-  const e0 = echecs, pages = JSON.parse(fs.readFileSync(new URL('public/equipment/du311-std/utilisation-texte.json', R), 'utf8'));
-  const dit = (p) => String((pages.pages ?? pages)[p - 1]?.texte ?? (pages.pages ?? pages)[p - 1]).replace(/[’]/g, "'").replace(/\s+/g, ' ');
+  const e0 = echecs, dit = manuel();
   // ce que le scénario affirme, là où il le dit
   const CHIFFRES = { 5: 'cinq', 10: '10' };
   for (const [p, x] of [[51, "Enfoncer le bouton d'arrêt d'urgence le plus proche"], [51, "Utilisez si possible un extincteur d'incendie portatif"], [51, "Préparez-vous à lutter contre les nouveaux foyers d'incendie"],

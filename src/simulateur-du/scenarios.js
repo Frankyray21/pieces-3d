@@ -167,6 +167,13 @@ const AVIS = {
   tiges: e('Risque d’être happé ou écrasé par la tête ou le carrousel : personne dans la zone de danger pendant toute la manœuvre (p. 200).', 'Risk of being caught or crushed by the head or the carousel: nobody in the danger zone during the whole operation (p. 200).'),
 };
 
+// Pente et aération, à la fin de la description d'un déplacement : p. 36 (déplacement, stationnement, utilisation), p. 37 (forage :
+// 0°), p. 154. L'étiquette de l'unité fait foi : « Gradeability » au manuel de pièces des deux modèles (CX026498, CX026499).
+// chenilles : pas de manuel de l'utilisateur de la DU311-T ici, le texte dit que les angles viennent de celui de la DU311.
+const avecPente = (d, chenilles = false) => e(
+  `${d.fr} Pente${chenilles ? ' (manuel de la DU311, p. 36)' : ''} : 15° au plus vers l’avant, 5° de côté ; au-delà, ne pas rouler, stationner ni forer${chenilles ? '' : ' (p. 36)'}. Valeurs exactes : étiquette « Gradeability » de l’unité. Sol glissant : beaucoup moins. Pour forer : foreuse de niveau (p. 37). Moteur diesel en marche : endroit bien aéré (p. 154).`,
+  `${d.en} Slope${chenilles ? ' (DU311 manual, p. 36)' : ''}: 15° forward at most, 5° sideways; beyond that, do not tram, park or drill${chenilles ? '' : ' (p. 36)'}. Exact values: “Gradeability” label on the unit. Slippery ground: much less. To drill: rig level (p. 37). Diesel engine running: well-ventilated place (p. 154).`);
+
 // Mât dressé : Dump à 90 à l'écran (U139 : aiguille vers le bas), à 1,5° près ; Dump Up ou Dump Down tenu sur l'une
 // des manettes (le mât bouge encore)
 const matVertical = (c) => Math.abs(c.v('tilt')) < 1.5 * DEG;
@@ -318,7 +325,7 @@ const F = {
 const ESTOP_MANETTES = { ...F.estop, geste: e('Sans danger, relâcher les manettes et Tram Enable : tout mouvement s’arrête.', 'With no danger, release the joysticks and Tram Enable: all movement stops.') };
 
 /** Règles que la DU311-T suit aussi (t/scenarios-t.js) : mêmes fautes, mêmes points, mêmes pages (manuel de la DU311). */
-export const COMMUNES_T = { AVIS, SANS_KLAXON, SANS_ZONE, ZONE_MANQUE, ZONE_FAUX, MAT_DRESSE, ESTOP: F.estop, ESTOP_MANETTES };
+export const COMMUNES_T = { AVIS, avecPente, SANS_KLAXON, SANS_ZONE, ZONE_MANQUE, ZONE_FAUX, MAT_DRESSE, ESTOP: F.estop, ESTOP_MANETTES };
 
 export const SCENARIOS = [
   {
@@ -381,8 +388,8 @@ export const SCENARIOS = [
     titre: e('Déplacer la foreuse jusqu’au trou', 'Tram the rig to the hole'),
     // Tram Enable est une commande de maintien en marche (p. 40) : tenu pendant tout le déplacement ; relâché, les
     // pointeurs disparaissent et le déplacement est désactivé (p. 138)
-    desc: e('Vérifier que la zone est libre, avertir, passer en mode TRAM et amener la foreuse jusqu’au marquage orange du trou sans toucher les parois. Klaxonner de nouveau avant chaque reprise après un arrêt (p. 161, étape 7). Tenir Tram Enable (bouton du bas de la manette gauche, ou touche 5 ; à la souris, un clic le verrouille) pendant tout le déplacement et tirer la manette droite : l’unité vient vers vous ; relâché, le déplacement s’arrête.',
-      'Check that the area is clear, warn people, select TRAM mode and bring the rig to the orange hole marking without touching the walls. Sound the horn again before moving off after each stop (p. 161, step 7). Hold Tram Enable (bottom button of the left joystick, or key 5; with the mouse, a click locks it) during the whole move and pull the right joystick: the unit comes towards you; released, tramming stops.'),
+    desc: avecPente(e('Vérifier que la zone est libre, avertir, passer en mode TRAM et amener la foreuse jusqu’au marquage orange du trou sans toucher les parois. Klaxonner de nouveau avant chaque reprise après un arrêt (p. 161, étape 7). Tenir Tram Enable (bouton du bas de la manette gauche, ou touche 5 ; à la souris, un clic le verrouille) pendant tout le déplacement et tirer la manette droite : l’unité vient vers vous ; relâché, le déplacement s’arrête.',
+      'Check that the area is clear, warn people, select TRAM mode and bring the rig to the orange hole marking without touching the walls. Sound the horn again before moving off after each stop (p. 161, step 7). Hold Tram Enable (bottom button of the left joystick, or key 5; with the mouse, a click locks it) during the whole move and pull the right joystick: the unit comes towards you; released, tramming stops.')),
     depart: 'transport', console: 'pret',
     etapes: [
       // zone : boutons du panneau de la mission à cette étape, un par côté à regarder (inspection-zone.js ; main.js,
@@ -590,8 +597,8 @@ export const SCENARIOS = [
     // stationnement (p. 176-177) et arrêt par les boutons (p. 171, étape 6 ; p. 121)
     id: 'replier', page: 176, icone: '📦',
     titre: e('Replier et finir le quart', 'Pack up and end the shift'),
-    desc: e('Le trou est fini, le train de tiges est rangé, l’eau et l’air sont coupés. Rentrer les élindes, relever le pied du mât, coucher le mât sur son support, relever les stabilisateurs. Vérifier la zone, avertir, puis reculer pour dégager le trou. Stationner : stabilisateurs au sol, compresseur et pompe arrêtés avec leur bouton, console éteinte. Règles de stationnement de la mine d’abord (p. 176). Sur la machine : frein de stationnement serré avant les stabilisateurs (p. 177, étape 3) ; à la fin, interrupteur principal et coupe-batterie (étapes 8 et 9).',
-      'The hole is finished, the drill string is stored, water and air are off. Retract the stingers, raise the mast foot, lay the mast on its support, raise the outriggers. Check the area, warn people, then back up to clear the hole. Park: outriggers down, compressor and pump stopped with their own buttons, console off. The mine’s parking rules come first (p. 176). On the rig: parking brake applied before the outriggers (p. 177, step 3); at the end, main switch and battery disconnect (steps 8 and 9).'),
+    desc: e('Le trou est fini, le train de tiges est rangé, l’eau et l’air sont coupés. Rentrer les élindes, relever le pied du mât, coucher le mât sur son support, relever les stabilisateurs. Vérifier la zone, avertir, puis reculer pour dégager le trou. Stationner : stabilisateurs au sol, compresseur et pompe arrêtés avec leur bouton, console éteinte. Règles de stationnement de la mine d’abord (p. 176). En pente : contre la paroi (p. 177, étape 2), jamais à plus de 15° vers l’avant ou de 5° de côté (p. 36). Sur la machine : frein de stationnement serré avant les stabilisateurs (p. 177, étape 3) ; à la fin, interrupteur principal et coupe-batterie (étapes 8 et 9).',
+      'The hole is finished, the drill string is stored, water and air are off. Retract the stingers, raise the mast foot, lay the mast on its support, raise the outriggers. Check the area, warn people, then back up to clear the hole. Park: outriggers down, compressor and pump stopped with their own buttons, console off. The mine’s parking rules come first (p. 176). On a slope: against the wall (p. 177, step 2), never more than 15° forward or 5° sideways (p. 36). On the rig: parking brake applied before the outriggers (p. 177, step 3); at the end, main switch and battery disconnect (steps 8 and 9).'),
     depart: 'train-range', tiges: 2, console: 'pret', avis: AVIS.mat,
     etapes: [
       { t: e('Passer en mode SETUP', 'Select SETUP mode'), ok: (c) => c.s.mode === 'setup', page: 139 },
