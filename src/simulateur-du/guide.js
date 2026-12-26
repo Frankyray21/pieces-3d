@@ -294,7 +294,7 @@ const KLAXON_RECUL = { ...KLAXON_REPRISE, fait: (c) => c.klaxonDepuisArret || !(
 /** Après un arrêt d'urgence : bouton relâché et alarme réinitialisée avant d'arrêter la foreuse par ses boutons. */
 const SANS_ALARME = B('reset', undefined, { garde: true, fait: (c) => !c.s.estop && !c.s.alarmes.length });
 
-/** Charge sur le taillant et rotation sous Drill Lock (p. 233, étape 13 ; p. 183 et 184). */
+// Charge sur le taillant et rotation sous Drill Lock (p. 233, étape 13 ; p. 183 et 184).
 /** Vers la charge conseillée : rendre la retenue de trop, puis régler l'abaissement. */
 const versCharge = (c) => (c.e.chargeReglee > REGLAGES.charge ? 'pulldown-decrease' : c.s.holdback > 1 ? 'holdback-decrease' : 'pulldown-increase');
 const REGLER_CHARGE = A(versCharge, { lent: true, bref: true, fait: chargeBonne, jusqua: J.charge });
@@ -599,8 +599,9 @@ function resoudre(G, c, prof = 0) {
     const mk = ids.some((i) => i === 'makeup' || i === 'breakout');
     const av = ids.some((i) => R_AVANT.has(i));
     if (av && s.lock && G.k === 'axe') return resoudre(B('drill-lock', false), c, prof + 1);
-    // forage inversé enclenché par erreur : la tête peut ne plus monter, et l'avance n'est plus réglée (p. 148, 254)
-    if (av && s.reverse && s.manual) return resoudre(B('reverse-drilling', false), c, prof + 1);
+    // forage inversé enclenché par erreur : la tête peut ne plus monter, et l'avance n'est plus réglée (p. 148, 254) ; la
+    // charge reste au maximum quoi qu'on fasse de l'abaissement : le couper aussi avant de la régler
+    if ((av || ids.some((i) => /^(pulldown|holdback)-/.test(i))) && s.reverse && s.manual) return resoudre(B('reverse-drilling', false), c, prof + 1);
     // piston cannelé : désengagé pour tourner vers l'avant (p. 203), sinon l'état que demande le but
     const piston = ids.some((i) => i === 'makeup' || i === 'rotation-forward') ? false : G.piston;
     if (piston !== undefined && !!s.spline !== piston) return resoudre(B('spline-piston', piston), c, prof + 1);
