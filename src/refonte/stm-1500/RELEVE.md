@@ -69,8 +69,8 @@ Branchements d'après le schéma hydraulique de la page 4.14 (`pages/P096.webp`)
   `verifie-traces.mjs` contrôle que les cinq modèles s'ouvrent sans aucun calcul de boyau. P068 et P078
   gardent leurs tracés d'avant.
 - Plancher : aucun sommet de boyau sous le dessus des madriers (y = 0) dans P002, pour le type et les quatre unités ; le plus bas est à 0,6 mm au-dessus.
-- PRESSION 3 (Ø 30) et RETOUR (Ø 56) contournent le coin de la console en grand arc : ils semblaient s'enfoncer dans le plancher, une épingle
-  derrière la console les cachait.
+- Groupe → console : les quatre boyaux traînent au sol jusqu'au pied de la console, la longent et tournent derrière elle (`VERS_CONSOLE`) ; PRESSION 3
+  ne quitte le plancher que là, pour monter droit à son coupleur. Bouts et diamètres inchangés.
 
 ## Supposé
 - Les deux sangles du faisceau de tête et la boucle de réserve au-dessus. Lettrage du flanc −Z : une seule photo d'unité en montre un bout.
@@ -83,6 +83,14 @@ Branchements d'après le schéma hydraulique de la page 4.14 (`pages/P096.webp`)
 - Pas faits, faute de document : boyau du serre-tiges, drain et pilotage du moteur de rotation, lignes LS vers la console, boyaux à l'intérieur
   de la console, boîte BJ-08 de la page 1.13.1 et ses gaines (absente de la liste de la foreuse).
 - Câble enroulé sur le tambour : diamètre ¼ po, un seul rang visible.
+- Rails en V à nu, rayés dans l'axe et un peu gras (`railsPolis()`, foreuse de type seulement) : le manuel les dessine sans dire leur fini ; les photos des
+  unités montrent que la table use la peinture à nu.
+- Cordons de soudure : au côté du relevé, le bourrelet déborde d'un quart ; peints comme la tôle mais plus sourds, la poussière grasse y tient
+  (`cordonDe()` de `_machines/peinture.js` ; `repeindre()` les fait suivre la tôle sur les unités).
 
 ## Patine
-Machine neuve, à peine sale : lustre inégal, crasse fine au fond des plis et le long des cordons, bas des patins gras ; toits et mât sans tache (`index.js`, couche de `_machines/patine.js`). Supposé.
+Machine neuve, un peu sale : lustre inégal, crasse au fond des plis et le long des cordons, bas des patins gras, graisse au serre-tiges, au mandrin, aux
+presse-étoupes du vérin d'avance et au pivot du mât (`index.js`, couche de `_machines/patine.js`). Supposé.
+Par-dessus, `_machines/stm-fini.js` pose sur les cinq STM un film de poussière grise égal sur les dessus (essuyé aux rives, plus épais au pied de ce qui se
+dresse) et borne le reflet des détails plus minces que le pixel : sans cela, chanfreins et têtes de vis des longerons noirs faisaient des points blancs.
+Sur les quatre unités, la même couche salit la boulonnerie zinguée (`vis`) ; dose réglée à l'œil d'après les photos de chacune.

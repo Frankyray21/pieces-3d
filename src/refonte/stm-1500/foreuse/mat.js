@@ -3,6 +3,7 @@
 import { S, THREE, k, po, tXY, tYZ, tXZ, bx, cy, tu, to, hX, hZ, rr, arc, oblong, cord, cordR, ps, gr, mz, souder, memo, vis, frein, rond, ecr, ecrFrein, ecrEmbase, beta, oeil, zerk, jic, hJic, marquer, coude, boyau, capuchon, priseCoude } from './outils.js';
 import { etiquette } from '../pose-boyau.js';
 import { encre, txt, sigle } from '../console/outils.js';
+import { acierStrie } from '../../_machines/patine.js';
 
 const R = 'red';
 export const AXE = 1235;      // axe de la broche (écrit, page 1.01)
@@ -43,6 +44,15 @@ function poutre() {
   o.push(cordR('x', 45, [-622, YV, 0], 6));
   return souder(o);
 }
+/**
+ * Rails en V de la poutre, frottés par les galets et les patins de la table : peau d'acier nu, rayée dans l'axe et graissée par longueurs.
+ * Posée par la foreuse de type seulement (les unités ont la leur, d'après leurs photos).
+ */
+export const railsPolis = () => {
+  const m = acierStrie('glissiere-stm-1500', 'steel', 0xb4b8ba, { gras: 0.3, metal: 0.62, rugosite: 0.42 });
+  const p = tYZ([[235.5, 964.4], [268.4, 931.3], [268.4, 926.7], [235.5, 893.6], [235.5, 894.6], [267.6, 927], [267.6, 931], [235.5, 963.4]], -384, 2214, m);
+  const g = souder(p, mz(p)); g.traverse((o) => { o.userData.noEdges = true; }); return g;   // géométrie dans le repère du mât : les raies suivent l'axe
+};
 /**
  * Lettrage blanc des flancs, posé par la foreuse de type seulement (page couverture : « STM - 1500 » vers le pied et le logo vers le treuil,
  * flanc +Z ; photo d'une machine réelle : le même lettrage vers le treuil, flanc −Z).
