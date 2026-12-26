@@ -1,8 +1,10 @@
 // STM-1500, unité MRI 2873 : machine réelle refaite à neuf par Opus 5.6 d'après ses photos (RELEVE.md).
 import * as THREE from 'three';
 import { base, foreusePosee, tige, outilsPose, prise, k } from '../_machines/stm.js';
-import { plancher, teindre } from '../_machines/plancher.js';
+import { plancherStm } from '../_machines/stm-plancher.js';
 import { avecPatine } from '../_machines/patine.js';
+import { avecFini } from '../_machines/stm-fini.js';
+import { gainesTextiles } from '../_machines/stm-boyaux.js';
 import { PATINE, PATINE_PLACE, BOIS } from './patine.js';
 import { rabattreCapot } from '../_machines/stm-place.js';
 import { ajouterTraces } from '../stm-1500/pose-boyau.js';
@@ -16,8 +18,9 @@ export const POSE = { incl: 0, relevage: 600, avance: 1500, treuil: -735, rallon
 const fini = { fine: 0.02, wave: 0.006, rough: 0.24, tint: 0.09, fs: 27, cs: 0.9, env: 1, large: 0.14, rs: 13 };
 /** Peintures de la machine : rouge vif un peu poussiéreux, noir gras, moteur gris sali, serre-tiges noir rouillé, groupe écaillé. */
 const teintes = () => ({
-  ROUGE: peinture('rouge2873', 'red', 0xbd0f1b, { ...fini, craie: 0.12, rust: 0 }),
-  ROUGE_GROUPE: peinture('rougeGroupe2873', 'red', 0xa8141d, { ...fini, craie: 0.2, rust: 0.018, rs: 17, rz: 0.4, re: 1, rh: 0.9 }),
+  ROUGE: peinture('rouge2873', 'red', 0xa61019, { ...fini, craie: 0.12, rust: 0 }),
+  // vieille laque sourde : elle ne renvoie plus le ciel, qui faisait virer les panneaux au rose
+  ROUGE_GROUPE: peinture('rougeGroupe2873', 'red', 0x8d1419, { ...fini, craie: 0.08, rust: 0.018, rs: 17, rz: 0.4, re: 1, rh: 0.9 }, { clearcoat: 0.2, clearcoatRoughness: 0.5, roughness: 0.62 }),
   NOIR: peinture('noirTraineau2873', 'black', 0x131314, { ...fini, craie: 0.06, rust: 0.03 }, { clearcoat: 0.35, clearcoatRoughness: 0.4, roughness: 0.55 }),
   GRIS: peinture('grisMoteur2873', 'blackCast', 0x7f7a6e, { ...fini, fine: 0.05, craie: 0.35, rust: 0.16, rs: 16 }, { clearcoat: 0.05, roughness: 0.8 }),
   SERRE: peinture('serreTiges2873', 'black', 0x2b2825, { ...fini, rust: 0.2, rs: 10 }, { clearcoat: 0.1, roughness: 0.75 }),
@@ -55,13 +58,17 @@ const P002 = (api) => {
   api.part('5', T);
   const W = boyaux2873(api, POSE, F, { bouche: prise(tete(RB.bout), [1, 0, 0]), GRIS, JAUNE, mat: NOIRS() });
   a.add(pine(-POSE.relevage, C.BRIDE));
+  // Gaines textiles des gros boyaux du plancher (60917, 60918) ; les minces restent nus.
+  gainesTextiles(W.boyaux, { ep: (r, i) => (r > 0.024 ? 0.1 : r > 0.014 ? 0.32 : 0.1 + 0.12 * (i % 3)) * r, garde: (o) => /^boyauNoir/.test(o.material.name) });
   propre(W.boyaux); echelleBoyaux(W.boyaux);
   // Console et groupe de la machine.
   poserConsoleSystem(W.console.o); repeindre(W.groupe.o, { red: C.ROUGE_GROUPE }); poserPorte(W.groupe.o, C.ROUGE_GROUPE); user(W.groupe.o, { graisse: 0.4 });
   api.part('2', W.groupe.o); api.part('3', W.console.o); api.add(W.boyaux); api.add(a);
   // Madriers bruns, mouillés et boueux.
-  api.part('4', teindre(plancher({ x0: -2.1, x1: 5.7, z0: -5.4, z1: 1.6, eau: 1, graine: 3 }), BOIS));
+  api.part('4', plancherStm({ x0: -2.1, x1: 5.7, z0: -5.4, z1: 1.6, graine: 3, larg: 0.25, bois: BOIS }));
   return { view: { dir: [-0.3, 0.42, 1] } };
 };
-export default { ...base, P002: avecPatine(P002, PATINE_PLACE, ['2', '3']), P010: avecPatine(P010, PATINE(POSE)) };
+/** Foreuse presque propre, groupe gris de poussière (60909, 60921, 60923). */
+const FINI = { cle: '2873', poussiere: 0.24, teinte: 0x69635a, face: 1.2, vis: 0.25, pieces: { 1: { poussiere: 0.34 }, 4: { poussiere: 0.34 } } };
+export default { ...base, P002: avecFini(avecPatine(P002, PATINE_PLACE, ['2', '3']), { ...FINI, cle: '2873-place', poussiere: 0.36, teinte: 0x544e46 }), P010: avecFini(avecPatine(P010, PATINE(POSE)), FINI) };
 export const refonte = { date: '2026-12-22', sources: "Photos de la machine réelle, manuel FBRA-002" };
