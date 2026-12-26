@@ -20,7 +20,7 @@ const ICONES = {
 // marges (px du calque ; valeurs non validées, à l'œil) : bord du cadre, entre deux noms (à la pose, puis tolérées avant de
 // changer de place), trait le plus court
 const MARGE = 6, ENTRE = 7, TOLERE = 1.5, TRAIT_MIN = 14;
-const PARTS = [0.5, 0.1, 0.9, 0.3, 0.7]; // place du trait dans la largeur du nom
+const PARTS = [0.5, 0.1, 0.9, 0.3, 0.7], PARTS_BOUTS = [...PARTS, 0, 1]; // place du trait dans la largeur du nom (bouts : noms autour d'un rond, le trait peut tomber tout au bout)
 const borne = (v, a, b) => Math.max(a, Math.min(b, v));
 /** Ancre d'un nom selon le côté où il se pose : le bord du haut de la pièce ou, pour un nom dessous, son bord du bas s'il est
  *  donné (sinon le trait traverserait toute la pièce). */
@@ -254,7 +254,7 @@ export function creerNoms(calque) {
     for (let k = 0; k < pts.length && k < 6; k++) for (const cote of [1, -1]) {
       const a = ancre(pts[k], cote);
       if (traverse(n, a, cote)) continue;
-      for (const f of PARTS) {
+      for (const f of n.it.bouts ? PARTS_BOUTS : PARTS) {
         const x0 = borne(a.x - borne(f * n.w, 10, n.w - 10), MARGE, L - n.w - MARGE), x1 = x0 + n.w;
         if (a.x < x0 + 8 || a.x > x1 - 8) continue;
         const y = cote > 0 ? bord(x0, x1, a, 1) - ecart - n.h : bord(x0, x1, a, -1) + ecart;

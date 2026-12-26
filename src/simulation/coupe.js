@@ -2234,7 +2234,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       _f2.set(x0 + (it.sens || 1) * 0.05, it.y || 0, 0).applyMatrix4(tout.matrixWorld).project(camera);
       const rot = it.rot || /^tourne/.test(verbe), eauQui = /^eau\b|\beau\b.*(sort|descend|passe)/i.test(`${it.nom} ${verbe}`);
       liste.push({
-        nom: it.nom, etat: verbe, pts, cote: it.cote, enPlus: it.enPlus, etape: it.etape, piece: it.creux ? null : it.piece || piecesDuNom(it.nom), prio: it.choc ? -1 : it.prio || (it.info ? 0.5 : 0), // (le mot du coup d'abord)
+        nom: it.nom, etat: verbe, pts, cote: it.cote, bouts: it.bouts, enPlus: it.enPlus, etape: it.etape, piece: it.creux ? null : it.piece || piecesDuNom(it.nom), prio: it.choc ? -1 : it.prio || (it.info ? 0.5 : 0), // (le mot du coup d'abord)
         genre: it.choc ? 'choc' : eauQui ? 'eau' : rot || !it.info ? 'bouge' : '', icone: it.choc ? 'choc' : rot ? 'rot' : /^ne tourne/.test(verbe) ? 'fixe' : it.info ? '' : 'fl',
         ang: (Math.atan2(-(_f2.y - _f1.y) * h, (_f2.x - _f1.x) * l) * 180) / Math.PI,
       });
@@ -2291,7 +2291,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (kFace > 0.5 || pivotBit.w > 0.5) { // de face : z < 0 à droite de l'écran
       // ancres tout au bord, à gauche ou à droite : les noms se posent à côté de la bit, jamais dessus (bordsRond)
       const en = (t, q) => [q * Math.sin(t), -q * Math.cos(t)]; // (t : 0 à droite, π/2 en haut)
-      const cote = (n, id, verbe, q, t, demi) => { const [a, b, ...l] = [t, -t, Math.PI - t, t - Math.PI].map((v) => (demi == null ? en(v, q) : cale(en(v, q), demi))); nom(n, id, verbe, [xB], a, b, l.map((p) => [xB, ...p])); };
+      const cote = (n, id, verbe, q, t, demi) => { const [a, b, ...l] = [t, -t, Math.PI - t, t - Math.PI].map((v) => (demi == null ? en(v, q) : cale(en(v, q), demi))); nom(n, id, verbe, [xB], a, b, l.map((p) => [xB, ...p])); items.at(-1).bouts = true; };
       cote('Waterways (passages d\'eau)', 'passages', eau, R.trou * 0.95, 0.2, 0);
       cote('Impregnated matrix (diamants dans la matrice)', 'matrice', '', R.trou * 0.95, 0.35, 0.5);
       if (tourne || kFace < 0.5) cote('Bit (couronne)', 'couronne', bit, R.trou * 0.95, Math.PI - 0.35, 0.5); // (quatre places autour d'elle : arrêtée, elles vont à ses parties ; son nom est déjà sur le bouton)
