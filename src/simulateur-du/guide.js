@@ -46,7 +46,8 @@ const MOU = [['#ce-msg', 2.5], ['.toast', 4], ['.insp-m', 2], ['#m-extra .diag',
 
 /** Bouton d'une manette (fonction de la manette droite, couche ou Tram Enable à gauche). on : état voulu. */
 const B = (id, on, o = {}) => ({ k: 'btn', id, on, ...o });
-/** Manette(s) : ids des fonctions (ou fonction du contexte), lent : petite course, bref : petit coup. */
+/** Manette(s) : ids des fonctions (ou fonction du contexte), lent : petite course, bref : petit coup, piston : état
+ *  voulu du piston cannelé pendant le geste (resoudre). */
 const A = (ids, o = {}) => ({ k: 'axe', ids, ...o });
 /** Manette droite tenue, puis bouton (Drill Lock). */
 const TP = (ids, id, o = {}) => ({ k: 'tp', ids, id, ...o });
@@ -113,9 +114,13 @@ const versMeplats = (id, si0) => (c) => ({ 1: 'feed-forward', '-1': 'feed-revers
 const versStage1 = (h, si0) => (c) => (c.e.stage === 1 ? si0 : (c.e.axe.find((x) => x.id === h)?.y ?? -9) > c.train.geometrie.RAMPE ? 'feed-forward' : 'feed-reverse');
 const contact = (c) => !!c.train.E.refus?.has?.('contact');
 const carrouselTourne = (c) => Math.abs(c.v('carousel') - c.train.E.carCible) > 1e-4;
+/** Alvéole vide au transfert avant d'y ranger la tige : un carrousel arrêté entre deux alvéoles (pompe ou console coupée
+ *  pendant qu'il tournait) refuserait le bras. */
+const ALVEOLE_VIDE = (h) => A('carousel-rotate-out', { bref: true, enCours: carrouselTourne, fait: (c) => c.rangees.includes(h) || (c.e.carIndexe && !c.e.alveolePleine) });
 const AVANT = ['rotation-forward', 'feed-forward'];
 const DEG = Math.PI / 180;
 const VISE_DUMP = 1 * DEG, VISE_SWING = 0.7 * DEG; // un peu dans les tolérances des étapes (1,5° et 1°)
+const JEU_DUMP = 1.3 * DEG; // aplomb à reprendre au-delà
 const swingCible = (c) => c.def?.swingCible ?? 0;
 
 // Swing vers l'angle demandé et glissement du mât vers le marquage (« Mettre le mât en place »). Buts de garde : tolérances
@@ -183,11 +188,12 @@ const SOUTENUE = [
   ...parCote('front-outrigger-down', 'out', (c, b) => c.v('tilt') > 70 * DEG || enBas(c, b), { garde: true, jusqua: J.sol }),
   A('rear-outrigger-down', { garde: true, fait: (c) => c.v('tilt') > 70 * DEG || (enBas(c, 'jackL') && enBas(c, 'jackR')), jusqua: J.sol }),
 ];
+// avance trop rentrée : le haut du mât toucherait le toit en se couchant ou en se dressant (9 cm de garde à 30 cm, mesuré)
+const G_TOIT = A('feed-extend', { garde: true, fait: (c) => pose(c) || c.v('ext') <= 0.31, jusqua: J.toitLibre });
 const COUCHER = [
   ...RENTREES, ...SOUTENUE,
   A('feed-retract', { garde: true, fait: (c) => c.v('ext') >= PIED_LEVE, jusqua: J.pied }),
-  // avance trop rentrée : le haut du mât toucherait le toit en se couchant (9 cm de garde à 30 cm, mesuré)
-  A('feed-extend', { garde: true, fait: (c) => pose(c) || c.v('ext') <= 0.31, jusqua: J.toitLibre }),
+  G_TOIT,
   A((c) => (c.v('roll') > 0 ? 'swing-clockwise' : 'swing-counterclockwise'), { garde: true, lent: true, bref: true, fait: (c) => pose(c) || Math.abs(c.v('roll')) < 0.3 * DEG, jusqua: J.centre }),
   A((c) => (c.v('shift') > 0 ? 'mast-slide-right' : 'mast-slide-left'), { garde: true, lent: true, bref: true, fait: (c) => pose(c) || Math.abs(c.v('shift')) < 0.005, jusqua: J.glissiere }),
   A('dump-down', { garde: true, fait: pose, jusqua: J.support }),
@@ -199,34 +205,53 @@ const DEPLACEMENT = [
   A('rear-outrigger-up', { garde: true, fait: (c) => stabHaut(c, 'jackL') && stabHaut(c, 'jackR'), jusqua: J.releve }),
 ];
 
+// Désaccouplement dérangé en route (piston cannelé relâché, console éteinte, rotation inverse trop longue) : buts de
+// garde, bornés par l'état du train, tant que la tige h tient encore à celle du dessous.
+const tient = (c, h) => !!c.e.axe.find((x) => x.id === h)?.bas;
+const poseeSur = (c, h) => c.v('feed') <= haut(c, h) + c.train.geometrie.PIN - c.train.geometrie.SAVER + 0.003;
+/** Joint de la tête détaché, ou trop dévissé pour que le piston cannelé s'engage (80 % des filets, train.js) : revisser la
+ *  tête. Plaque sur h (quart de tour à refaire) : jusqu'au serrage. */
+const G_TETE = (h) => A((c) => (c.e.td || poseeSur(c, h) ? 'makeup' : 'feed-forward'), {
+  garde: true, lent: (c) => !c.e.td && !poseeSur(c, h),
+  fait: (c) => !tient(c, h) || (c.e.td?.id === h && c.e.td.eng > 0.8 && !(c.e.plaqueSur === h && c.s.makeup && c.e.td.eng < 1)),
+  jusqua: (c) => (c.e.td || poseeSur(c, h) ? J.visse : J.contact),
+  note: e('Tête trop dévissée : la revisser d’abord sur la tige (Makeup), piston cannelé désengagé (p. 203).', 'Head unscrewed too far: first make it up on the rod again (Makeup), spline piston disengaged (p. 203).') });
+/** Quart de tour perdu avec le joint resserré : le refaire avant le piston cannelé (p. 205, étapes 5 et 6). */
+const G_QUART = (h) => A('rotation-reverse', { garde: true, lent: true, bref: true, piston: false, jusqua: J.quart,
+  fait: (c) => quartFait(c) || c.e.spline || !tient(c, h) || c.e.plaqueSur !== h });
+/** Quart de tour fait : le piston cannelé reste engagé jusqu'à ce que le joint du bas soit séparé (p. 205 à 207) ; sans lui,
+ *  c'est la tête qui se dévisserait. */
+const G_PISTON = (h) => B('spline-piston', true, { garde: true, fait: (c) => c.s.spline || !tient(c, h) || c.e.td?.id !== h || (c.e.plaqueSur === h && !quartFait(c)) });
+
 /** Désaccouplement d'une tige (manuel p. 204 à 207) : h, tige du haut (tenue par la plaque) ; b, celle du dessous. */
 function cycle(h, b) {
+  const TENIR = [G_TETE(h), G_PISTON(h)];
   return [
     [A('slip-in', { fait: (c) => c.e.plaqueSur === h })],
     // piston cannelé engagé trop tôt : il bloque le joint de la tête, le désengager pour finir la rotation
-    [B('spline-piston', false, { fait: (c) => !c.s.spline || quartFait(c) }), A('rotation-reverse', { lent: true, bref: true, fait: quartFait, jusqua: J.quart })],
-    [B('spline-piston', true), A('rotation-reverse', { lent: true, bref: true, fait: (c) => c.e.spline, jusqua: J.declic })],
-    [A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.chargee || c.e.plaqueSur !== h, jusqua: J.soulager }),
+    [G_TETE(h), B('spline-piston', false, { fait: (c) => !c.s.spline || quartFait(c) }), A('rotation-reverse', { lent: true, bref: true, fait: quartFait, jusqua: J.quart })],
+    [G_TETE(h), G_QUART(h), B('spline-piston', true), A('rotation-reverse', { lent: true, bref: true, fait: (c) => c.e.spline, jusqua: J.declic })],
+    [...TENIR, A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.chargee || c.e.plaqueSur !== h, jusqua: J.soulager }),
       A('slip-out', { fait: (c) => c.e.plaqueSur !== h }),
       A('feed-reverse', { fait: (c) => haut(c, b) > c.train.geometrie.JOINT + 0.02, jusqua: J.meplats }),
       A(versMeplats(b, 'slip-in'), { lent: (c) => ecartMeplats(c, b) !== 0, fait: (c) => c.e.plaqueSur === b, jusqua: (c) => (ecartMeplats(c, b) ? J.meplats : undefined) })],
-    [A('clamp-open', { fait: (c) => c.e.o >= 1 && c.e.pinceSur === null }),
+    [...TENIR, A('clamp-open', { fait: (c) => c.e.o >= 1 && c.e.pinceSur === null }),
       A('carousel-rotate-out', { bref: true, enCours: carrouselTourne, fait: (c) => !c.e.alveolePleine })],
     // bras sur l'axe de forage, à 2 mrad près comme le train (train.js, brasAxe) : arrêté plus tôt, la fourche se fermerait à vide
-    [A('arm-in', { fait: (c) => Math.abs(c.v('clamp')) < 2e-3 }),
+    [...TENIR, A('arm-in', { fait: (c) => Math.abs(c.v('clamp')) < 2e-3 }),
       A('clamp-close', { fait: (c) => (c.e.pinceSur === h && c.e.pince === 'serree') || c.e.pince === 'guide' }),
       A('clamp-open', { bref: true, fait: (c) => c.e.pinceSur === h && c.e.pince === 'guide' })],
-    [B('makeup-breakout', true, { fait: (c) => c.s.makeup || !c.e.chaine.includes(b) }),
+    [...TENIR, B('makeup-breakout', true, { fait: (c) => c.s.makeup || !c.e.chaine.includes(b) }),
       A('breakout', { fait: (c) => !c.e.chaine.includes(b), jusqua: J.devisse })],
     [B('makeup-breakout', false, { fait: (c) => !c.s.makeup || c.e.stage === 1 }),
       A(versStage1(h, 'feed-reverse'), { lent: true, fait: (c) => c.e.stage === 1, jusqua: J.stage1 }),
       B('spline-piston', false),
       A(versStage1(h, 'clamp-close'), { lent: (c) => c.e.stage !== 1, fait: (c) => c.e.pince === 'serree', jusqua: (c) => (c.e.stage === 1 ? undefined : J.stage1) })],
     [B('makeup-breakout', true, { fait: (c) => c.s.makeup || !c.e.td }),
-      A('breakout', { fait: (c) => !c.e.td, jusqua: J.devisse }),
+      A('breakout', { piston: false, fait: (c) => !c.e.td, jusqua: J.devisse }),
       B('makeup-breakout', false),
       A('feed-reverse', { fait: (c) => c.e.stage === 2, jusqua: J.stage2 })],
-    [A('arm-out', { fait: (c) => c.e.bras > 0.999, jusqua: J.sorti }), A('clamp-open', { fait: (c) => c.rangees.includes(h) })],
+    [ALVEOLE_VIDE(h), A('arm-out', { fait: (c) => c.e.bras > 0.999, jusqua: J.sorti }), A('clamp-open', { fait: (c) => c.rangees.includes(h) })],
     [A('feed-forward', { fait: (c) => contact(c) || c.s.makeup, jusqua: J.contact }), B('makeup-breakout', true),
       A('makeup', { fait: (c) => c.e.td?.id === b && c.e.td.eng >= 1, jusqua: J.visse })],
   ];
@@ -243,6 +268,8 @@ const G_EAU = B('water', true, { garde: true });
 /** Roche fracturée (p. 241) : pas d'air de forage à fond pendant que le foret recule et que le trou se nettoie. */
 const G_AIR_REDUIT = B('collar-air', true, { garde: true, fait: (c) => !c.s.air,
   note: e('Réduire l’air : à fond, il creuse la roche fracturée et tasse le bouchon (p. 241).', 'Reduce the air: at full capacity, it hollows out the fractured rock and packs the blockage (p. 241).') });
+/** Là où il ne reste qu'à attendre, aucun geste ne ramène à la pompe hydraulique arrêtée (resoudre). */
+const G_POMPE = B('hydraulic-pump', true, { garde: true });
 const fore = (c) => c.vu('fin-course');
 /** Drill Lock tenu jusqu'en fin de course : coupé avant, il se remet. */
 const G_LOCK = TP(AVANT, 'drill-lock', { garde: true, fait: (c) => c.s.lock || fore(c) });
@@ -257,8 +284,14 @@ const SANS_ALARME = B('reset', undefined, { garde: true, fait: (c) => !c.s.estop
 
 /** Charge sur le taillant et rotation sous Drill Lock (p. 233, étape 13 ; p. 183 et 184). */
 const REGLER_CHARGE = A((c) => (c.e.chargeReglee > REGLAGES.charge ? 'pulldown-decrease' : 'pulldown-increase'), { lent: true, bref: true, fait: chargeBonne, jusqua: J.charge });
+/** Retenue poussée trop loin : elle compense l'abaissement et l'avance ne descend plus (p. 253). En rendre. */
+const G_RETENUE = A('holdback-decrease', { garde: true, lent: true, bref: true, jusqua: J.charge,
+  fait: (c) => !(c.s.holdback > 0) || c.e.chargeReglee >= REGLAGES.charge * (1 - REGLAGES.pres) });
 const REGLER_TOURS = A((c) => (c.e.rpmReglee > REGLAGES.rpm[1] ? 'rotation-decrease' : 'rotation-increase'), { lent: true, bref: true, fait: rotationBonne, jusqua: J.tours });
 
+// Mât sorti de l'aplomb (Dump) pendant qu'on le centre ou qu'on pose son pied : 90° d'abord
+const versAplomb = (c) => (c.v('tilt') > 0 ? 'dump-up' : 'dump-down');
+const G_DUMP = A(versAplomb, { garde: true, fait: (c) => Math.abs(c.v('tilt')) < JEU_DUMP, jusqua: J.dump });
 const G_SWING = A(versSwing, { garde: true, lent: true, fait: (c) => Math.abs(c.v('roll') - swingCible(c)) < JEU_FIN.swing, jusqua: J.swing });
 const G_GLISSE = A(versMarquage, { garde: true, lent: true, fait: (c) => Math.abs(c.ecartLateral?.() ?? 1) <= JEU_FIN.axe, jusqua: J.glisse });
 
@@ -295,15 +328,15 @@ export const GUIDES = {
     parCote('front-outrigger-down', 'out', enBas, { jusqua: J.sol }),
     [A('rear-outrigger-down', { jusqua: J.sol })],
     // le mât arrêté dans la fenêtre de 1,5° (scenarios.js, matVertical), puis la manette relâchée ; dépassé, on revient
-    [A((c) => (c.v('tilt') > 0 ? 'dump-up' : 'dump-down'), { fait: (c) => Math.abs(c.v('tilt')) < VISE_DUMP, jusqua: J.dump }), R('L'), R('R')],
+    [G_TOIT, A(versAplomb, { fait: (c) => Math.abs(c.v('tilt')) < VISE_DUMP, jusqua: J.dump }), R('L'), R('R')],
     // sens qui mène roll vers l'angle demandé (def.swingCible ; pilote.js, AXE : Swing Clockwise fait baisser roll,
     // Counterclockwise le fait monter)
     [A(versSwing, { lent: true, fait: (c) => Math.abs(c.v('roll') - swingCible(c)) < VISE_SWING, jusqua: J.swing }), R('L'), R('R')],
     // glissement du mât vers le marquage (pilote.js, AXE : Mast Slide Left fait monter shift, qui déplace l'axe vers
     // +z dans le repère de la machine) ; ecartLateral : marquage − axe, en z (main.js)
-    // Swing ou centrage dérangé avant que les élindes soient calées : la bulle le fait reprendre (but de garde)
-    [G_SWING, A(versMarquage, { lent: true, fait: (c) => Math.abs(c.ecartLateral?.() ?? 1) <= 0.04, jusqua: J.glisse }), R('R')],
-    [G_SWING, G_GLISSE, A('feed-extend', { jusqua: J.sol })],
+    // aplomb, Swing ou centrage dérangé avant que les élindes soient calées : la bulle le fait reprendre (but de garde)
+    [G_DUMP, G_SWING, A(versMarquage, { lent: true, fait: (c) => Math.abs(c.ecartLateral?.() ?? 1) <= 0.04, jusqua: J.glisse }), R('R')],
+    [G_DUMP, G_SWING, G_GLISSE, A('feed-extend', { jusqua: J.sol })],
     parCote('lower-stinger-out', 'stingDn', appuye, { jusqua: J.sol }),
     parCote('upper-stinger-out', 'stingUp', appuye, { jusqua: J.toit }),
   ],
@@ -321,9 +354,9 @@ export const GUIDES = {
     [B('collar-air', true)],
     [G_MANUEL, G_COLLIER, B('water', true), A('water-flow-increase', { fait: (c) => c.s.debitEau >= REGLAGES.eau, jusqua: J.debit })],
     [G_MANUEL, A('pulldown-decrease', { fait: (c) => c.s.pulldown <= REGLAGES.faible, jusqua: J.faible }), R('L')],
-    [G_MANUEL, G_COLLIER, G_EAU, A('feed-forward', { lent: true, jusqua: J.roc })],
+    [G_MANUEL, G_COLLIER, G_EAU, G_RETENUE, A('feed-forward', { lent: true, jusqua: J.roc })],
     [B('reset-hole-depth', undefined, { fait: (c) => c.e.resetAuRoc })],
-    [G_MANUEL, G_COLLIER, G_EAU, A(AVANT, { lent: true, jusqua: J.collier })],
+    [G_MANUEL, G_COLLIER, G_EAU, G_RETENUE, A(AVANT, { lent: true, jusqua: J.collier })],
     [B('drill-air', true)],
     [TP(AVANT, 'drill-lock'), R('R')],
     // réglages sous Drill Lock (p. 233, étape 13) : la manette droite relâchée d'abord, elle y règle la rotation
@@ -335,13 +368,13 @@ export const GUIDES = {
     [A('feed-reverse', { lent: true, bref: true, jusqua: J.meplats })],
     // p. 200 : rotation arrêtée, air encore ouvert, taillant décollé du fond (le trou se rince) ; air coupé en route
     // (console éteinte, arrêt d'urgence) : la bulle le fait remettre
-    [{ ...G_AIR, fait: (c) => c.s.air || c.s.collar }, R('R'), A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.surFond, jusqua: J.rincer })],
+    [G_POMPE, { ...G_AIR, fait: (c) => c.s.air || c.s.collar }, R('R'), A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.surFond, jusqua: J.rincer })],
     [B('water', false), B('drill-air', false), B('collar-air', false)],
   ],
   ajouter: [
     [A('slip-in')],
     [B('manual-drilling', false), B('makeup-breakout', true)],
-    [A('breakout', { jusqua: J.devisse })],
+    [A('breakout', { piston: false, jusqua: J.devisse })],
     [B('makeup-breakout', false), A('feed-reverse', { jusqua: J.stage2 })],
     [A('clamp-close', { fait: (c) => c.e.pince === 'serree' }), A('arm-in', { jusqua: J.axe })],
     [B('makeup-breakout', false), A('feed-forward', { fait: (c) => contact(c) || c.s.makeup, jusqua: J.contact }),
@@ -352,12 +385,12 @@ export const GUIDES = {
     // pinces refermées à vide au carrousel (alvéole vide) : les rouvrir avant de tourner le carrousel ; une tige déjà
     // prise (n'importe laquelle) termine l'étape
     [B('makeup-breakout', false), A('clamp-open', { fait: (c) => c.e.o >= 1 || (c.e.bras > 0.99 && (c.e.pinceSur > 1 || c.e.o >= 0.45)) }), A('arm-out', { fait: (c) => c.e.bras > 0.999, jusqua: J.sorti }),
-      A('carousel-rotate-in', { bref: true, enCours: carrouselTourne, fait: (c) => c.e.pinceSur > 1 || c.e.alveolePleine }), A('clamp-close')],
+      A('carousel-rotate-in', { bref: true, enCours: carrouselTourne, fait: (c) => c.e.pinceSur > 1 || (c.e.carIndexe && c.e.alveolePleine) }), A('clamp-close')],
     [B('manual-drilling', true), A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.chargee, jusqua: J.soulager }), A('slip-out')],
     // retenue poussée trop loin, la charge descend sous celle conseillée : on en rend un peu
     [G_MANUEL, A((c) => (c.s.holdback > 0 && c.e.chargeReglee < REGLAGES.charge ? 'holdback-decrease' : 'holdback-increase'), { lent: true, bref: true, fait: (c) => c.s.holdback > 0 && chargeBonne(c), jusqua: J.retenue }), R('L')],
-    [G_MANUEL, G_AIR, G_EAU, A(AVANT, { lent: true, jusqua: J.contact })],
-    [G_LOCK, R('R')],
+    [G_MANUEL, G_AIR, G_EAU, G_RETENUE, A(AVANT, { lent: true, jusqua: J.contact })],
+    [G_LOCK, G_RETENUE, R('R')],
     [G_RECUL, R('R'), B('drill-lock', false)],
     // angles relus après la première tige (p. 242, étape 5) : la touche Mode seulement, le mât ne bouge pas
     [{ ...M('setup'), garde: true, note: e('Première tige forée : relire les angles du mât, qui s’affichent en mode SETUP (p. 242).', 'First rod drilled: read the mast angles again; they show in SETUP mode (p. 242).') }],
@@ -399,8 +432,8 @@ export const GUIDES = {
     [G_AIR_REDUIT],
     [G_AIR_REDUIT, A(['rotation-forward', 'feed-reverse'], { lent: true, jusqua: J.decolle })],
     [G_AIR_REDUIT, A('rotation-forward', { jusqua: J.nettoie })],
-    [G_MANUEL, B('collar-air', true, { garde: true, note: e('Former d’abord un collet, à l’air de collier et à l’eau (p. 241).', 'Form a collar first, with collar air and water (p. 241).') }), G_EAU, A(AVANT, { lent: true, jusqua: J.collet })],
-    [TP(AVANT, 'drill-lock', { garde: true }), R('R')],
+    [G_MANUEL, B('collar-air', true, { garde: true, note: e('Former d’abord un collet, à l’air de collier et à l’eau (p. 241).', 'Form a collar first, with collar air and water (p. 241).') }), G_EAU, G_RETENUE, A(AVANT, { lent: true, jusqua: J.collet })],
+    [TP(AVANT, 'drill-lock', { garde: true }), G_RETENUE, R('R')],
   ],
   alarme: [
     [],
@@ -485,6 +518,12 @@ function resoudre(G, c, prof = 0) {
     const manque = !s.manual && !s.accrafeed ? 'manual-drilling' : !s.air ? 'drill-air' : !s.eau ? 'water' : null;
     if (manque) return resoudre(B(manque, true), c, prof + 1);
   }
+  // piston cannelé : son bouton n'est plus à l'écran en forage manuel ni en Accrafeed (eris.js, fonctions) ; les couper pour
+  // l'atteindre, et le désengager avant de passer en forage manuel (jamais de rotation vers l'avant avec lui, p. 203)
+  if (G.k === 'btn' && G.on !== undefined && !!eris.actif(G.id) !== G.on) {
+    if (G.id === 'spline-piston' && (s.manual || s.accrafeed)) return resoudre(B(s.accrafeed ? 'accrafeed' : 'manual-drilling', false), c, prof + 1);
+    if (G.id === 'manual-drilling' && G.on && s.spline) return resoudre(B('spline-piston', false), c, prof + 1);
+  }
   const cle = G.k === 'mode' ? G.m : G.k === 'couche' ? G.c : G.k === 'btn' ? G.id : ids[0];
   const ou = G.k === 'mode' ? { m: G.m } : OU[cle] || {};
   // mode : touche Mode + manette gauche (p. 124) ; hors SYSTEM, il faut avoir pris le contrôle (p. 123)
@@ -510,6 +549,9 @@ function resoudre(G, c, prof = 0) {
     const mk = ids.some((i) => i === 'makeup' || i === 'breakout');
     const av = ids.some((i) => R_AVANT.has(i));
     if (av && s.lock && G.k === 'axe') return resoudre(B('drill-lock', false), c, prof + 1);
+    // piston cannelé : désengagé pour tourner vers l'avant (p. 203), sinon l'état que demande le but
+    const piston = ids.some((i) => i === 'makeup' || i === 'rotation-forward') ? false : G.piston;
+    if (piston !== undefined && !!s.spline !== piston) return resoudre(B('spline-piston', piston), c, prof + 1);
     // Makeup et Breakout ne prennent la manette que Drill Lock, Accrafeed et Manual Drilling coupés (eris.js, axes)
     const tient = mk && (s.lock ? 'drill-lock' : s.accrafeed ? 'accrafeed' : s.manual ? 'manual-drilling' : null);
     if (tient) return resoudre(B(tient, false), c, prof + 1);
@@ -554,7 +596,8 @@ function sens(x, y) {
   return v || h;
 }
 
-/** Texte de la bulle : { html, cle (touches du clavier) }. tactile : au doigt. */
+/** Texte de la bulle : { html, cle (touches du clavier), lire (la part qui dit le geste, sans la façon de poser le doigt) }.
+ *  tactile : au doigt. */
 function texte(g, tactile) {
   const F = !en();
   const clic = tactile ? e('toucher', 'tap') : e('cliquer', 'click');
@@ -602,8 +645,9 @@ function texte(g, tactile) {
       const ou = tactile ? (g.tram ? (F ? 'Garder un doigt sur Tram Enable et poser l’autre sur le point orange.' : 'Keep one finger on Tram Enable and put the other on the orange dot.')
         : (F ? 'Poser le doigt sur le point orange et le garder.' : 'Put your finger on the orange dot and keep it there.'))
         : (F ? 'Appuyer sur le point orange et tenir le bouton de la souris.' : 'Press on the orange dot and hold the mouse button.');
-      return { html: F ? `Manette ${L(cote(g.side))}${mach} ${L(sens(g.x, g.y))}${course} : ${noms}${bref}${jq}. ${ou}`
-        : `${L(cote(g.side)).replace(/^./, (x) => x.toUpperCase())} joystick${mach} ${L(sens(g.x, g.y))}${course}: ${noms}${bref}${jq}. ${ou}`, cle: touchesManette(g.side, g.x, g.y) };
+      const lire = F ? `Manette ${L(cote(g.side))}${mach} ${L(sens(g.x, g.y))}${course} : ${noms}${bref}${jq}.`
+        : `${L(cote(g.side)).replace(/^./, (x) => x.toUpperCase())} joystick${mach} ${L(sens(g.x, g.y))}${course}: ${noms}${bref}${jq}.`;
+      return { html: `${lire} ${ou}`, lire, cle: touchesManette(g.side, g.x, g.y) };
     }
     case 'tp':
       return { html: F ? `Tenir la manette droite ${L(sens(g.x, g.y))} pour ${g.ids.map(nom).join(' + ')} et, pendant ce temps, appuyer sur ${nom(g.id)}. ${tactile ? 'Un doigt sur la manette, un autre sur le bouton.' : 'À la souris : tenir les flèches du clavier et cliquer le bouton.'} Puis relâcher la manette : l’avance devient automatique.`
@@ -624,6 +668,9 @@ function texte(g, tactile) {
     default: return { html: '', cle: '' };
   }
 }
+
+/** Mots à lire d'un texte (balises et signes seuls ôtés). */
+const compterMots = (html) => html.replace(/<[^>]*>/g, ' ').split(/\s+/).filter((x) => /[\p{L}\p{N}]/u.test(x)).length;
 
 // ------------------------------------------------------------------ schémas (SVG de la bulle)
 
@@ -1141,6 +1188,9 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     // Pour la démonstration (demonstration.js) :
     /** Elle prend (on) ou rend les commandes : pendant qu'elle joue, la bulle de chaque geste reste affichée. */
     demo: (on) => { demoActif = !!on; dernierHtml = ''; },
+    /** Mots à lire dans la bulle du geste g (démonstration). L'avertissement du scénario n'y compte pas : il reste
+     *  affiché pendant toute la première étape. */
+    mots: (g) => { const x = texte(g, tactile); return compterMots(`${g.avant && g.avant !== def()?.avis ? t(g.avant) : ''} ${x.lire ?? x.html}`); },
     /** Recalcule le geste en cours sans rien redessiner (entre deux images). */
     evaluer: () => { geste = calculer(); return geste; },
     /** Centre de la manette et point orange où appuyer pour le sens (x, y) : { cx, cy, px, py, rp }. */

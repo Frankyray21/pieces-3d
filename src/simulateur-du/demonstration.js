@@ -24,7 +24,8 @@
 import './demonstration.css';
 import { t, en } from './i18n.js';
 
-const LIRE = 2.4;        // s : la bulle est lue avant un geste d'un autre genre
+const LIRE = 2.4;        // s : la bulle est lue avant le geste, au moins ce temps
+const MOTS_S = 4;        // mots lus par seconde : une bulle plus longue reste d'autant plus longtemps
 const SUITE = 0.6;       // s : entre deux gestes qui s'enchaînent sur la même commande
 const REACTION = 0.9;    // s : arrêt d'urgence noté au temps de réaction
 const APPUI = 0.34;      // s : appui montré sur un bouton
@@ -47,6 +48,12 @@ const course = (d) => 0.12 + 0.88 * Math.min(1, Math.max(0, (Math.abs(d) - 0.35)
 const TOUCHES = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyQ', 'KeyE', 'KeyP', 'Space',
   'Digit0', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9']);
 const e = (fr, an) => ({ fr, en: an });
+/** Délai (s) avant le geste g : le temps de lire les mots de sa bulle. Arrêt d'urgence noté : le temps de réaction. */
+export function delaiGeste(g, mots = 0) {
+  if (g.k === 'relacher') return 0;
+  if (g.k === 'estop' && g.on && g.discret) return REACTION;
+  return Math.max(LIRE, mots / MOTS_S);
+}
 // Pictogrammes dessinés (« pause » manque à bien des polices)
 const ICONE = {
   pause: '<svg class="dm-ic" viewBox="0 0 10 10" aria-hidden="true"><rect x="1" width="3" height="10"/><rect x="6" width="3" height="10"/></svg>',
@@ -69,8 +76,8 @@ const ICONE = {
  *   son(nom), toast(texte, ton), apresAction()   comme la console de la page ;
  *   actions               gestes hors console (repère d'inspection, bouton du panneau de la mission) : { insp(g), ui(g) }
  *                         → la suite d'appuis qui fait le geste, { id, fenetre, etapes: [{ el(), lire, faire(el) }], fin() } :
- *                         le doigt va à el(), y attend lire secondes (le temps de lire la bulle ou la fiche ; 2,4 s par
- *                         défaut), puis appuie (faire, sinon un clic) ;
+ *                         le doigt va à el(), y attend lire secondes (le temps de lire la bulle ou la fiche ; par défaut, celui
+ *                         de la bulle au premier appui, 2,4 s ensuite), puis appuie (faire, sinon un clic) ;
  *                         fenetre : id de la fenêtre que la suite ouvre elle-même (elle ne met pas la démonstration en
  *                         attente) ; fin() : appelée la suite faite ; id : la même suite qui revient sans effet arrête la
  *                         démonstration. Sans action fournie (ou suite nulle), l'apprenant fait le geste ;
@@ -393,12 +400,8 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
   }
   /** Délai avant d'agir : le temps de lire la bulle, sauf quand le geste prolonge le précédent. */
   function delai(g, enSuite) {
-    if (enSuite) return 0;
-    if (g.k === 'estop') return g.on && g.discret ? REACTION : LIRE;
-    if (g.k === 'relacher') return 0;
-    if (g.k === 'modeOff') return SUITE;
-    if (g.k === 'mode') return s.modeKey ? SUITE : LIRE;
-    return LIRE;
+    // « Reprendre à cette étape » : rejoué en accéléré, personne ne lit
+    return enSuite ? 0 : delaiGeste(g, enReprise ? 0 : guide.mots(g));
   }
   function nouveau(g, cle, etape) {
     const avant = cour?.g || null, enSuite = !!g && prolonge(g, avant, cour?.etape === etape);
@@ -550,7 +553,7 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
         S.absent = 0;
         viserEl(el);
         S.vu += dt;
-        if (S.vu < (E.lire ?? LIRE)) break;
+        if (S.vu < (E.lire ?? (S.i ? LIRE : delai(g, false)))) break;
         enfoncer(el);
         joue = true;
         if (E.faire) E.faire(el); else el.click();

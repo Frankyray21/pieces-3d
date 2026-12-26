@@ -174,6 +174,10 @@ export function casT({ a, et, tenir, faire, estop, pousser, sensDe }) {
     };
   };
   const propres = ['t-demarrer', 't-deplacer', 't-mise-en-place', 't-replier', 't-urgence'];
+  /** La fausse manœuvre f, puis g. */
+  const puis = (f, g) => { let suite = false; return (B, o) => { if (suite) return g(B, o); const r = f(B, o); suite = r === true; return suite ? 'main' : r; }; };
+  /** Une seule faute, celle attendue, avec la valeur mesurée dans son texte. */
+  const faute = (B, id, re) => B.partie.fautes.length === 1 && B.partie.fautes[0].id === id && re.test(B.partie.fautes[0].t.fr);
   const T = (id, nom, incident, o = {}) => ({ t: true, id, nom, incident, ...o });
   return [
     ...propres.map((id) => ({ t: true, nom: id, id, propre: true })),
@@ -189,6 +193,12 @@ export function casT({ a, et, tenir, faire, estop, pousser, sensDe }) {
     T('t-mise-en-place', 'stabilisateurs arrière relevés avant de dresser le mât', jusqua(a(5), 'setup', 'outrigger', 'rear-outrigger-up', (B) => v(B, 'outR') > -0.005)),
     T('t-mise-en-place', 'mât balancé en le dressant', jusqua(et(a(5), (B) => v(B, 'tilt') < 0.5), 'setup', 'feed', 'swing-counterclockwise', (B) => Math.abs(v(B, 'roll')) > 0.1, 4)),
     T('t-mise-en-place', 'mât balancé avant de le centrer', jusqua(a(6), 'setup', 'feed', 'swing-clockwise', (B) => Math.abs(v(B, 'roll')) > 0.12, 4)),
+    T('t-mise-en-place', 'Dump Down par erreur en centrant le mât', tenir((() => { let t = 0; return (B) => a(6)(B) && (t += 0.05) > 1; })(), 'dump-down', 1), { propre: true }),
+    T('t-mise-en-place', 'Dump Down par erreur en posant le pied', tenir(a(7), 'dump-down', 1), { propre: true }),
+    // mât dérangé pied posé : la faute dit l'angle mesuré, pas l'écart au marquage (p. 139 ; p. 171, étape 3)
+    T('t-mise-en-place', 'mât sorti de l’aplomb, pied posé', jusqua(a(8), 'setup', 'feed', 'dump-down', (B) => v(B, 'tilt') > 0.06, 4), { faute: 'hors-verticale', fin: (B) => faute(B, 'hors-verticale', /Dump à 8\d,\d°/) }),
+    T('t-mise-en-place', 'mât balancé, pied posé sans le redresser', puis(jusqua(a(7), 'setup', 'feed', 'swing-clockwise', (B) => Math.abs(v(B, 'roll')) > 0.04), jusqua(() => true, 'setup', 'feed', 'feed-extend', (B) => B.partie.etape > 6)),
+      { faute: 'swing-fin', fin: (B) => faute(B, 'swing-fin', /[2-9],\d° d’écart/) }),
     T('t-mise-en-place', 'mât glissé du mauvais côté', jusqua(a(6), 'setup', 'feed', 'mast-slide-right', (B) => v(B, 'shift') < -0.2)),
     T('t-mise-en-place', 'arrêt d’urgence en dressant le mât', estop(et(a(5), (B) => v(B, 'tilt') < 0.8))),
     T('t-mise-en-place', 'console éteinte en dressant le mât', faire(et(a(5), (B) => v(B, 'tilt') < 0.8), (B) => B.eris.power())),

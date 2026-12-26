@@ -69,13 +69,16 @@ const piedDegage = (c) => {
  *   - pied du mât au sol avant la verticale : rentrer l'avance jusqu'à 12 cm ;
  *   - avance sortie de moins de 10 cm : la sortir d'abord, sinon le haut du mât ne passe pas sous le toit ;
  *   - toit touché malgré tout : la sortir encore ;
- *  puis Dump Up (ou Dump Down au-delà de la verticale) jusqu'à 90° à l'écran. */
+ *  puis Dump Up (ou Dump Down au-delà de la verticale) jusqu'à 90° à l'écran ; o.garde : revérifié lui aussi, une fois
+ *  le mât dressé (Dump touché par erreur en le centrant ou en posant son pied). */
 const dresser = (o = {}) => [
   A('feed-retract', { garde: true, fait: piedDegage, jusqua: JT.piedLibre }),
   A('feed-extend', { garde: true, fait: (c) => droit(c) || c.v('tilt') < 0 || c.v('ext') <= -AVANCE_MIN, jusqua: JT.avance }),
   A('feed-extend', { garde: true, fait: (c) => droit(c) || c.v('tilt') < 0 || !c.etat.contact.has('toit'), jusqua: JT.toitLibre }),
   A((c) => (c.v('tilt') < 0 ? 'dump-down' : 'dump-up'), { ...o, fait: droit, jusqua: J.dump }),
 ];
+/** Glissière : axe de forage vers le marquage, de côté. */
+const CENTRER = (o) => A((c) => (c.ecartMachine().cote > 0 ? 'mast-slide-left' : 'mast-slide-right'), { lent: true, jusqua: JT.marquage10, ...o });
 const balancer = (c) => (c.v('roll') > 0 ? 'swing-clockwise' : 'swing-counterclockwise');
 const recentrer = (c) => (c.v('shift') > 0 ? 'mast-slide-right' : 'mast-slide-left');
 
@@ -135,9 +138,8 @@ export const GUIDES_T = {
     // le mât arrêté dans la fenêtre de 1,5° (scenarios-t.js), puis la manette relâchée
     [...MISE_EN_PLACE, ...dresser(), R('L'), R('R')],
     // l'étape demande aussi le mât d'aplomb : s'il a dépassé la verticale à l'étape d'avant, on l'y ramène d'abord
-    [...MISE_EN_PLACE, ...dresser({ lent: true }),
-      A((c) => (c.ecartMachine().cote > 0 ? 'mast-slide-left' : 'mast-slide-right'), { lent: true, fait: (c) => c.surCible(0.08), jusqua: JT.marquage10 }), R('R')],
-    [...MISE_EN_PLACE, A('feed-extend', { jusqua: J.sol })],
+    [...MISE_EN_PLACE, ...dresser({ lent: true, garde: true }), CENTRER({ fait: (c) => c.surCible(0.08) }), R('R')],
+    [...MISE_EN_PLACE, ...dresser({ lent: true, garde: true }), CENTRER({ garde: true, fait: (c) => c.surCible(0.1) }), A('feed-extend', { jusqua: J.sol })],
     [A('lower-stinger-out', { fait: (c) => c.contact('stingDn'), jusqua: J.sol })],
     [A('upper-stinger-out', { fait: (c) => c.contact('stingUp'), jusqua: J.toit })],
   ],

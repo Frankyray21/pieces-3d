@@ -137,6 +137,14 @@ export const F_AVANCE_MAX = A_AVANCE * P_AVANCE_MAX * BAR;
 // surpresseur, 350 à 400 psi, p. 186) ; à l'air de collier, 4 600 N, colonne de 10 bar (pression de l'air de collier
 // non donnée : estimé).
 export const CHARGE_CONSEILLEE = { forage: 10500, collier: 4600 };
+// Réglage de forage fait : charge conseillée à 20 % près (tolérance du simulateur), rotation de 45 à 52 tr/min en roche
+// dure à mi-dure (p. 183). Mêmes bornes pour les étapes et les fautes (scenarios.js, REGLAGES).
+export const PRES_CHARGE = 0.2, RPM_FORAGE = [45, 52];
+// Trou que l'opérateur amorce lui-même (départ « forage ») : la charge et la rotation se règlent Drill Lock actif (p. 233,
+// étape 13), pendant que le taillant descend. Au forage accéléré de la page, la course finirait avant qu'on ait lu l'étape :
+// dès le collier de roche, ce qui reste de course dure donc T_REGLAGE s de percussion tant que les réglages ne sont pas
+// bons. Ils le sont : le forage accéléré reprend. Jamais faits : la course finit quand même (faute « reglages-oublies »).
+const T_REGLAGE = 90;
 // Antiblocage Accrafeed : pression de rotation avant de 1200 psi, réglage d'usine (p. 230, 231), ≈ 82,7 bar. La
 // décharge de rotation avant (1400 psi par défaut, p. 232) n'est pas simulée.
 export const P_ANTIBLOCAGE = (1200 * PSI) / BAR;
@@ -279,6 +287,8 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     fissure: null, bouchon: 0, decolle: false, sansRotation: 0, propre: null, hFond: 0, debris: 1,
     // amorçage : hauteur de la tête au pas précédent (m), vitesse de descente (m/s), durées sans rotation et trop vite (s)
     fPrec: null, vDescente: 0, tSansTour: 0, tVite: 0, rince: 0, vuAligne: false,
+    // temps qu'il reste pour régler la charge et la rotation (s, T_REGLAGE)
+    tReglage: 0,
   };
 
   const haut = (it) => it.y + it.L;
@@ -1068,6 +1078,8 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     E.blocage = COUPLE_BLOQUE * Math.sqrt(E.bouchon);
     E.debris = Math.max(0, 1 - 1.5 * Math.sqrt(E.bouchon));
   }
+  /** Charge et rotation réglées pour forer (valeurs de la console, comme les étapes : etat()) ? */
+  const regle = () => Math.abs(E.chargeReglee / CHARGE_CONSEILLEE.forage - 1) <= PRES_CHARGE && E.rpmReglee >= RPM_FORAGE[0] && E.rpmReglee <= RPM_FORAGE[1];
   function forer(dt, s, ok) {
     const ch = chaine();
     const lie = ch.includes(marteau);
@@ -1143,7 +1155,14 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     // trou qui se bloque : le taillant n'avance presque plus, et le temps accéléré s'efface (on voit les signes en temps réel)
     const taux = ((ROP * kAir * kRot * kCharge * eau) / (E.rocDur || 1)) * (1 - E.bouchon);
     E.taux = taux;
-    E.trou.fond -= taux * (1 + ((E.vitesse || 1) - 1) * Math.max(0, 1 - 5 * E.bouchon)) * dt;
+    let acc = 1 + ((E.vitesse || 1) - 1) * Math.max(0, 1 - 5 * E.bouchon);
+    if (E.tReglage > 0 && p0 >= COLLET && !regle()) {
+      // charge excessive : en temps réel, elle se paie en mètres forés (trop-poids)
+      const reste = (v('feed') - rig.bodies.get('feed').min) / E.tReglage;
+      acc = Math.min(acc, E.charge > TROP_DE_POIDS ? 1 : reste / taux);
+      E.tReglage -= dt;
+    }
+    E.trou.fond -= taux * acc * dt;
     const p1 = profondeur();
     s.profondeurTotale = (s.profondeurTotale || 0) + (p1 - p0) / PI_M;
     // trop de poids sur le taillant : couple de rotation en hausse, trou dévié (p. 184), foret usé (p. 233, étape 10)
@@ -1264,7 +1283,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     // de remises à zéro vu (s.resetProfondeur, eris.js ; null : pas encore lu)
     origine: 0, resetVu: null, resetAuRoc: false, aSec: 0, tropPoids: 0,
     fissure: null, bouchon: 0, decolle: false, sansRotation: 0, propre: null, hFond: 0, debris: 1,
-    fPrec: null, vDescente: 0, tSansTour: 0, tVite: 0, rince: 0, vuAligne: false,
+    fPrec: null, vDescente: 0, tSansTour: 0, tVite: 0, rince: 0, vuAligne: false, tReglage: nom === 'forage' ? T_REGLAGE : 0,
     });
     E.refus.clear();
     for (const it of items) { it.ang = 0; it.bas = null; if (it.kind === 'tige') { it.lieu = 'poche'; it.k = it.id - 1; it.y = RAMPE; } }
@@ -1324,7 +1343,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       bras: v('clamp') / CLAMP_STROKE, guide: E.c, spline: E.spline, stage: stage(), percussion: E.percussion,
       profondeur: profondeur(), collet: !!E.trou?.collet, trou: !!E.trou, surFond: E.surFond, resetAuRoc: E.resetAuRoc,
       tigesTrou: dansLeTrou(), carrousel: items.filter((it) => it.lieu === 'poche').length, transfert: transfert(),
-      alveolePleine: pleine(transfert()), marteauRange: chaine().includes(marteau) && marteau.y >= HAMMER_STOW - 0.01,
+      alveolePleine: pleine(transfert()), carIndexe: indexe(), marteauRange: chaine().includes(marteau) && marteau.y >= HAMMER_STOW - 0.01,
       rpm: E.rpm, taux: E.taux, recul: E.recul, ajuste: !!E.ajuste,
       // réglages de la console traduits : charge que l'avance mettrait sur le taillant (N), rotation de Drill Lock (tr/min)
       chargeReglee: E.chargeReglee, rpmReglee: E.rpmReglee,

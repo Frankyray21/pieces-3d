@@ -7,7 +7,7 @@
 // l'utilisateur de la DU311 (même télécommande ERIS) ; l'ordre des gestes propres aux chenilles et au mât couché
 // vers l'arrière vient de la machine elle-même (ce qui touche le toit, le sol ou le porteur).
 import { GARDE_STAB } from '../../sim/du311-t.js';
-import { PERSONNE } from '../scenarios.js';
+import { JEU_FIN, PERSONNE } from '../scenarios.js';
 
 const DEG = Math.PI / 180;
 const e = (fr, en) => ({ fr, en });
@@ -26,6 +26,10 @@ export const AVANCE = 0.10;
 const VERROU = { id: 'verrou', pts: 5, t: e('Commande refusée par un verrouillage', 'Command refused by an interlock'), evt: 'verrou', repete: true, max: 3 };
 const PAROI = { id: 'paroi', pts: 20, page: 161, geste: e('S’arrêter avant, s’éloigner de la paroi ou de l’obstacle, tourner, puis repartir.', 'Stop before it, move away from the wall or obstacle, turn, then go on.'), t: e('Contact avec la paroi de la galerie ou un obstacle', 'Contact with the gallery wall or an obstacle'), evt: 'collision', si: (c, ev) => ev.quoi === 'paroi' || ev.quoi === 'obstacle', repete: true, max: 3 };
 const TOIT = { id: 'toit', pts: 20, page: 155, geste: e('Arrêter, puis sortir l’avance (Feed Extend) pour abaisser le haut du mât. Pour le déplacement, le mât est couché sur ses appuis.', 'Stop, then extend the feed (Feed Extend) to lower the top of the mast. For tramming, the mast lies on its rests.'), t: e('Le mât a touché le toit ou la gaine de ventilation', 'The mast hit the back (roof) or the ventilation duct'), evt: 'collision', si: (c, ev) => ev.quoi === 'toit' || ev.quoi === 'gaine', repete: true, max: 3 };
+
+/** Mât d'aplomb à la fin de la mise en place : Dump à 90° à 1,5° près, Swing à −90° à 1° près (JEU_FIN). */
+const dumpDroit = (c) => Math.abs(c.v('tilt')) < 1.5 * DEG;
+const swingDroit = (c) => Math.abs(c.v('roll')) < JEU_FIN.swing;
 
 const AVERTIR = e('Avant de bouger : SYSTEM, couche Start, Horn.', 'Before moving: SYSTEM, Start layer, Horn.');
 
@@ -86,9 +90,17 @@ export const SCENARIOS_T = [
       { t: e('Élindes supérieures au toit', 'Upper stingers against the back (roof)'), ok: (c) => c.contact('stingUp'), page: 140 },
     ],
     fautes: [
-      { id: 'mat-avant-stab', pts: 20, page: 140, geste: e('Couche Outrigger d’abord : stabilisateurs avant et arrière au sol, puis Dump Up.', 'Outrigger layer first: front and rear outriggers on the ground, then Dump Up.'), t: e('Mât relevé avant d’abaisser les stabilisateurs', 'Mast raised before lowering the outriggers'), veille: (c) => c.v('tilt') < 70 * DEG && (c.v('outF') > AU_SOL + 0.01 || c.v('outR') > AU_SOL + 0.01) },
+      { id: 'mat-avant-stab', pts: 20, page: 37, geste: e('Couche Outrigger d’abord : stabilisateurs avant et arrière au sol, puis Dump Up.', 'Outrigger layer first: front and rear outriggers on the ground, then Dump Up.'), t: e('Mât relevé avant d’abaisser les stabilisateurs', 'Mast raised before lowering the outriggers'), veille: (c) => c.v('tilt') < 70 * DEG && (c.v('outF') > AU_SOL + 0.01 || c.v('outR') > AU_SOL + 0.01) },
       TOIT, PAROI,
-      { id: 'axe', pts: 15, page: 171, geste: e('Ramener l’axe sur le marquage avec Mast Slide avant de poser le pied du mât.', 'Bring the axis back over the marking with Mast Slide before setting the mast foot down.'), t: e('Axe de forage à plus de 10 cm du marquage', 'Drill axis more than 10 cm from the marking'), fin: (c) => !c.surCible(0.1) },
+      // mât dérangé après l'étape 6 : l'écart mesuré, et le geste qui le corrige (mêmes fautes que la DU311, scenarios.js) ;
+      // hors d'aplomb, c'est l'angle qui écarte l'axe du marquage, pas la glissière
+      { id: 'swing-fin', pts: 20, page: 171, fin: (c, p) => p.etape >= 6 && !swingDroit(c), t: e('Mât laissé à plus de 1° de l’angle Swing demandé, −90° (p. 171, étape 3)', 'Mast left more than 1° from the requested Swing angle, −90° (p. 171, step 3)'),
+        valeur: (c) => { const x = (Math.abs(c.v('roll')) / DEG).toFixed(1); return e(`${x.replace('.', ',')}° d’écart`, `${x}° off`); },
+        geste: e('Avant de caler les élindes, relire Swing à l’écran et ramener le mât à −90° (Swing).', 'Before setting the stingers, read Swing on the screen again and bring the mast back to −90° (Swing).') },
+      { id: 'hors-verticale', pts: 15, page: 139, fin: (c, p) => p.etape >= 6 && !dumpDroit(c), t: e('Mât hors de la verticale à la fin (Dump pas à 90° à 1,5° près)', 'Mast off vertical at the end (Dump not within 1.5° of 90°)'),
+        valeur: (c) => { const x = (90 - c.v('tilt') / DEG).toFixed(1); return e(`Dump à ${x.replace('.', ',')}°`, `Dump at ${x}°`); },
+        geste: e('Couche Feed : Dump Up ou Dump Down jusqu’à 90° à l’écran, puis relâcher.', 'Feed layer: Dump Up or Dump Down to 90° on the screen, then release.') },
+      { id: 'axe', pts: 15, page: 171, geste: e('Ramener l’axe sur le marquage avec Mast Slide avant de poser le pied du mât.', 'Bring the axis back over the marking with Mast Slide before setting the mast foot down.'), t: e('Axe de forage à plus de 10 cm du marquage', 'Drill axis more than 10 cm from the marking'), fin: (c) => swingDroit(c) && dumpDroit(c) && !c.surCible(0.1) },
       VERROU,
     ],
   },
