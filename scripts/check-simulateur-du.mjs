@@ -143,6 +143,9 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
       verifier([...mots, t ? '10 cm' : '5 cm'].every((m) => x.includes(m)) && /p\. 39, 44/.test(x) && /p\. 161/.test(x) && /p\. 171/.test(x), `aide « ? »${t ? ' de la DU311-T' : ''} (${l}) : ligne « ${titre} » : ${x}`);
     }
     I.changerLangue('fr');
+    // DU311-T, ligne « Mât » de l'aide : l'avance à sortir avant de dresser, même limite qu'à l'étape de « Mise en place »
+    const aideT = fs.readFileSync(new URL('src/simulateur-du/t/main-t.js', R), 'utf8');
+    for (const x of ['l’avance d’environ 10 cm (limite du simulateur)', 'the feed about 10 cm (simulator limit)']) verifier(aideT.includes(x), `t/main-t.js, aide « ? » : « ${x} » absent`);
   }
   for (const p of PANNES) verifier(bilingue(p.cause) && bilingue(p.correctif) && p.faux.every(bilingue), `alarme ${p.n} : cause, fausses causes et correctif FR/EN`);
   // lavage (p. 27) : l'autocollant « Ne pas nettoyer au jet sous pression » est dit en prenant la buse et dans l'aide, FR/EN
