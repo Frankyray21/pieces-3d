@@ -478,6 +478,11 @@ body.eris-entre.eris-grand .ce-msg {
   #mission.plie { width: 280px; }
   /* vue de 200 px de haut : « Arrêter le scénario » est à un toucher, sous le titre, au bout de la liste */
   #mission.plie #m-stop { display: none; }
+  /* longue étape : un peu plus serrée, pour que « Reprendre à cette étape » reste entier dessous (classe serre : mise-en-page.js) */
+  #mission.plie.serre { padding-block: 3px; }
+  #mission.plie.serre #m-etapes { font-size: 12.5px; line-height: 1.2; }
+  #mission.plie.serre .m-pied { margin-top: 1px; }
+  #mission.plie.serre .m-pied .btn { min-height: 36px; }
   .m-pied { position: static; }
   /* bouton de la console au-dessus de la vignette, à droite (80 px de haut) : la colonne de gauche est à l'étape */
   .btn-console { left: auto; right: max(10px, env(safe-area-inset-right)); width: var(--l-vignette); bottom: calc(100% + 94px); }

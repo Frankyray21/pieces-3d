@@ -20,6 +20,7 @@ const PETIT = matchMedia('(max-width: 900px)');
 const BAS = matchMedia('(min-width: 901px) and (max-height: 760px)');
 /** Téléphone, debout ou couché (mêmes seuils que sim.css et guide.js). */
 const TELEPHONE = matchMedia('(max-width: 600px), (max-width: 900px) and (orientation: landscape)');
+const COUCHE = matchMedia('(max-width: 900px) and (orientation: landscape)');
 
 export function creerMiseEnPage() {
   const racine = document.documentElement;
@@ -195,10 +196,19 @@ export function creerMiseEnPage() {
   // Téléphone couché : l'étape « zone à vérifier » et ses boutons ne tiennent pas au-dessus de la console ; le panneau
   // descend alors sur la manette gauche (sim.css), qui ne sert pas à cette étape. 20 px : ligne que le « ? » peut ajouter.
   function descendre() {
-    panneau.classList.remove('descend');
+    panneau.classList.remove('descend', 'serre');
     panneau.classList.toggle('descend', TELEPHONE.matches && !!$('#m-extra.tete #m-zone') && panneau.clientHeight > 0 && panneau.scrollHeight > panneau.clientHeight - 20);
   }
-  window.addEventListener('resize', () => { placerPied(); descendre(); rappeler(); });
+  // Téléphone couché, longue étape : « Reprendre à cette étape » passait à moitié sous le bas du panneau ; le texte de l'étape
+  // se resserre alors (sim.css, serre). Suit aussi la ligne que le « ? » de la bulle ajoute après coup.
+  function serrer() {
+    const replie = COUCHE.matches && panneau.matches('.plie:not(.action):not(.descend)');
+    if (!replie && !panneau.classList.contains('serre')) return;
+    panneau.classList.remove('serre');
+    panneau.classList.toggle('serre', replie && panneau.scrollHeight > panneau.clientHeight + 1);
+  }
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(serrer).observe($('#m-etapes'));
+  window.addEventListener('resize', () => { placerPied(); descendre(); serrer(); rappeler(); });
   /** Hauteur que les boutons collés au bas du panneau couvrent (0 : panneau replié). */
   const pied = () => { const p = $('#mission .m-pied'); return p && getComputedStyle(p).position === 'sticky' ? p.offsetHeight : 0; };
   /** Fait défiler le panneau (lui seul, pas la page) pour montrer el sous l'en-tête collant, s'il n'y est pas déjà.
@@ -254,6 +264,7 @@ export function creerMiseEnPage() {
     extraVu = cle; etapeVue = partie.etape;
     placerPied();
     descendre();
+    serrer();
     rappeler();
   }
 
