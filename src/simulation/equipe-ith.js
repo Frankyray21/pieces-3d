@@ -89,7 +89,7 @@ export function creerEquipe({ qualite, compiler, collet, tige, filet, foreur: po
   const sol = () => 0;
 
   // ---------------------------------------------------------------- rack
-  const acier = new THREE.MeshStandardMaterial({ color: 0x4a3a30, roughness: 0.85, metalness: 0.35 });
+  const acier = new THREE.MeshStandardMaterial({ color: 0x73767a, roughness: 0.6, metalness: 0.45 }); // acier neuf (choix de François)
   const rack = new THREE.Group();
   rack.name = 'rack à tiges';
   rack.position.set(RACK.x, 0, RACK.z);
