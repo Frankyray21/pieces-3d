@@ -473,6 +473,8 @@
 .sm-coupe-cadrages[hidden] { display: none; }
 .sm-coupe-cadrages .sm-btn { min-height: 32px; padding: 0 12px; background: transparent; border-color: transparent; }
 .sm-coupe-cadrages .sm-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.sm-coupe-cadrages .sm-coupe-lever { margin-right: 6px; border-color: var(--accent); color: #ffc48a; } /* « Lever » : un geste, pas un cadrage */
+@media (max-width: 720px) { .sm-coupe-cadrages .sm-btn { padding: 0 9px; } .sm-coupe-cadrages .sm-coupe-lever { margin-right: 3px; } } /* (téléphone : quatre boutons à côté de la carte) */
 /* séquence : barre du chapitre (précédent, lecture ou pause, suivant ; titre, minutage de la vidéo Fordia, avance) */
 .sm-seq { position: relative; display: flex; align-items: center; gap: 6px; padding: 4px 10px 6px 4px; background: rgba(62, 34, 15, .9); border-top: 1px solid rgba(255, 138, 0, .35); }
 .sm-seq[hidden] { display: none; }
@@ -544,6 +546,7 @@
   font: 700 15px/1.2 'IBM Plex Sans', system-ui, sans-serif; white-space: pre; opacity: 0; visibility: hidden; transition: opacity .12s, visibility 0s .12s;
 }
 .sm-coupe-noms > span.allume { opacity: 1; visibility: visible; transition: opacity .25s; }
+.sm-coupe-noms > span:has(> em[hidden]) { column-gap: 0; } /* (nom sans mot : même marge des deux côtés) */
 .sm-coupe-noms > span.bas { border-width: 2px 0 0; padding: 4px 9px 3px; }
 .sm-coupe-noms > span.bouge { --c: #ff8a00; background: rgba(48, 26, 8, .94); }
 .sm-coupe-noms > span.choc { --c: #ffd166; background: rgba(66, 24, 4, .96); }
@@ -873,7 +876,7 @@
 /* l'idée clé : une phrase forte et sa raison, dans la barre du chapitre, à la place de son titre (qui passe avec le minutage de la
    vidéo Fordia derrière « Détails »). Sur la vue, sa carte cachait l'entrée du trou et le départ des flèches. Vue « Bit » hors
    séquence : la même barre, sans les boutons. */
-.sm-coupe.avec-idee .sm-seq { display: flex; }
+.sm-coupe.avec-idee .sm-seq { display: flex !important; } /* (hors séquence, la barre porte l'attribut hidden, qui l'emportait : aucune phrase ne se voyait) */
 .sm-coupe.avec-idee:not(.en-sequence) :is(.sm-seq > .sm-btn, .sm-seq-barre, .sm-seq-info > strong) { display: none; }
 .sm-coupe.avec-idee:not(.en-sequence) .sm-seq { padding-left: 12px; }
 .sm-coupe.avec-idee.en-sequence .sm-seq-info { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: calc(10px * var(--ech, 1)); padding-left: calc(6px * var(--ech, 1)); }
@@ -924,13 +927,13 @@
 @container coupe (max-width: 940px) { .sm-coupe:is(:not(.grande), .deplie):has(.sm-regle:is(.efface, [hidden])) .sm-coupe-vue { --regle-h: 0px; } }
 /* petite fenêtre, « suis la goutte » : l'étiquette prend la place de la règle et de la légende (à côté d'elles, elle sortait de la vue) */
 @container coupe (max-width: 620px) { .sm-coupe:not(.grande):has(.sm-goutte.vu) :is(.sm-regle, .sm-aides-legende) { display: none; } }
-/* téléphone, petite fenêtre d'une tablette : l'eau seulement, en court (« clean (propre) »), au-dessus de la règle du tube */
+/* téléphone, petite fenêtre d'une tablette : l'eau seulement, en court (« clean water (propre) »), au-dessus de la règle du tube */
 @container coupe (max-width: 520px) {
-  .sm-aides-legende i, .sm-aides-legende li:not(.eau, .dort, .boue), .sm-aides-legende:not(:has(li:is(.eau, .dort, .boue):not([hidden]))) { display: none; }
+  .sm-aides-legende i ~ i, .sm-aides-legende li:not(.eau, .dort, .boue), .sm-aides-legende:not(:has(li:is(.eau, .dort, .boue):not([hidden]))) { display: none; }
   .sm-aides-legende { padding: 4px 9px; gap: 3px 12px; font-size: 13px; }
 }
 @media (max-height: 500px) {
-  .sm-aides-legende i, .sm-aides-legende li:not(.eau, .dort, .boue), .sm-aides-legende:not(:has(li:is(.eau, .dort, .boue):not([hidden]))) { display: none; }
+  .sm-aides-legende i ~ i, .sm-aides-legende li:not(.eau, .dort, .boue), .sm-aides-legende:not(:has(li:is(.eau, .dort, .boue):not([hidden]))) { display: none; }
   .sm-aides-legende { padding: 4px 9px; gap: 3px 12px; font-size: 13px; }
 }
 /* petite coupe (non agrandie), téléphone : sans la courbe, cadran de largeur fixe et deux lignes de phrase réservées (ni la ligne
@@ -975,6 +978,12 @@
   .sm-coupe.en-sequence .sm-cadran.focus { grid-template-areas: "cadran" "legende"; }
   .sm-coupe.en-sequence .sm-cadran figcaption { min-height: 45px; }
   .sm-coupe.en-sequence .sm-coupe-cadrans, .sm-coupe.en-sequence:not(.grande) .sm-coupe-cadrans { width: 96px; }
+}
+/* coupe agrandie sur un portable, un projecteur, un téléphone (moins de 1100 px de haut) : la barre du haut laisse sa place au dessin (il n'avait que
+   55 % de la hauteur d'un portable) ; « Réduire » et × restent, et la ramènent */
+@media (min-height: 501px) and (max-height: 1100px) {
+  .sm-sim:has(.sm-coupe.grande:not([hidden])) .sm-barre { display: none; }
+  .sm-coupe.grande { top: calc(8px + var(--sh)); }
 }
 @media (max-height: 500px) { /* téléphone couché : la phrase à côté des boutons, sur une seule rangée (petite fenêtre : au-dessus d'eux) */
   .sm-coupe.grande.avec-idee.en-sequence .sm-seq { flex-wrap: nowrap; gap: 3px; padding: 3px 71px 5px 4px; }

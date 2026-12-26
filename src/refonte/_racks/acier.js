@@ -177,7 +177,7 @@ export function tole(points, z0, z1, mat, trous = [], arete = 0) {
   if (!b) { const p = S.extrude(points.map(k), e, mat, { center: false, holes }); p.geometry.translate(0, 0, Math.min(z0, z1) * IN); return p; }
   const f = new THREE.Shape(points.map((p) => new THREE.Vector2(...k(p))));
   for (const h of holes) { const t = new THREE.Path(); if (Array.isArray(h[0])) t.setFromPoints(h.map((p) => new THREE.Vector2(...p))); else t.absarc(h[0], h[1], h[2], 0, 2 * Math.PI, true); f.holes.push(t); }
-  const g = new THREE.ExtrudeGeometry(f, { depth: e - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 1, curveSegments: 20 });
+  const g = S.facesPlanes(new THREE.ExtrudeGeometry(f, { depth: e - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 1, curveSegments: 20 }));
   g.translate(0, 0, Math.min(z0, z1) * IN + b);
   return maille(g, mat, { angle: 0.5 });
 }

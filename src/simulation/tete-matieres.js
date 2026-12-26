@@ -11,7 +11,7 @@
 //    l'axe × rayon) dit où il y a de la matière. Chaque point regarde devant lui dans cette carte (occlusion du ciel et des
 //    reflets), puis vers la lampe principale (ombre douce). Pas de passe plein écran, pas de lumière de plus.
 import * as THREE from 'three';
-import { FORCE_HACHURES, PAS_HACHURES } from '../viewer/materials.js';
+import { FORCE_HACHURES, PAS_HACHURES, withFinish } from '../viewer/materials.js';
 
 const TR = 128; // côté de la texture de grain
 let GRAIN = null;
@@ -47,7 +47,7 @@ const MATIERES = {
   darkSteel: { c: 0x3d4147, m: 0.9, r: 0.38, env: 1.75, tr: 0.05, f: 60, use: 0.5, taches: 0.1 }, // acier traité noir du corps
   blackOxide: { c: 0x2b2e32, m: 0.85, r: 0.37, env: 1.85, tr: 0.045, f: 56, use: 0.5, taches: 0.1 },
   gunmetal: { c: 0x34383d, m: 0.88, r: 0.39, env: 1.85, tr: 0.045, f: 56, use: 0.5, taches: 0.1 },
-  brass: { c: 0xd8ab57, m: 1, r: 0.26, env: 1.6, tr: 0.05, f: 70, use: 0.3, taches: 0.08 },
+  brass: { c: 0xd69a2c, m: 1, r: 0.42, env: 1.0, tr: 0.02, f: 70, use: 0.3, taches: 0.08 },
   rubber: { c: 0x242528, m: 0, r: 0.62, env: 1.1, tr: 0, f: 20, use: 0, taches: 0.12 }, // caoutchouc mat
   chrome: { c: 0xdfe2e5, m: 1, r: 0.07, env: 1.6, tr: 0, f: 20, use: 0, taches: 0 }, // bille inox polie
   green: { c: 0x1f8340, m: 0, r: 0.34, env: 1.1, tr: 0, f: 20, use: 0.12, taches: 0.12, usure: 0x9fb5a4 }, // ressort peint
@@ -55,9 +55,21 @@ const MATIERES = {
   acierClair: { c: 0xb2b6ba, m: 0.95, r: 0.38, env: 1.5, tr: 0.04, f: 60, use: 0.35, taches: 0.1 }, // cliquets de l'overshot
   tubeClair: { c: 0xb4b8bc, m: 0.92, r: 0.34, env: 1.4, tr: 0.06, f: 0.8, long: 1, use: 0.2, taches: 0.1 }, // tube intérieur
   tubeNoir: { c: 0x34383d, m: 0.88, r: 0.4, env: 1.85, tr: 0.06, f: 0.8, long: 1, use: 0.45, taches: 0.1 }, // tiges, tube extérieur
+  // pièces de la tête, teintes des planches P010 (B) et P022 (N), celles du catalogue refait (src/refonte/_ith/outils.js) :
+  acierTourne: { c: 0xa9abad, m: 0.95, r: 0.34, env: 1.45, tr: 0.07, f: 70, use: 0.3, taches: 0.09 }, // B : lance, sa base, épaulement, corps inférieur
+  usine: { c: 0xb7b8be, m: 0.9, r: 0.42, env: 1.35, tr: 0.05, f: 60, use: 0.25, taches: 0.1 }, // B : boîtier des roulements
+  acierFonce: { c: 0x74777c, m: 0.9, r: 0.38, env: 1.5, tr: 0.05, f: 60, use: 0.4, taches: 0.1 }, // B : rondelles de réglage
+  grisBleu: { c: 0x718290, m: 0.85, r: 0.42, env: 1.5, tr: 0.045, f: 60, use: 0.4, taches: 0.1, usure: 0xb4c0c8 }, // B : douille, corps supérieur
+  grisBleuClair: { c: 0x93a4b0, m: 0.92, r: 0.34, env: 1.5, tr: 0.06, f: 70, use: 0.3, taches: 0.08 }, // B : piston, guide, petites pièces
+  verrou: { c: 0xb4c0c8, m: 0.9, r: 0.38, env: 1.5, tr: 0.04, f: 60, use: 0.35, taches: 0.08 }, // B : verrous, plus clairs que la douille
+  verrouN: { c: 0xb9babc, m: 0.9, r: 0.38, env: 1.5, tr: 0.04, f: 60, use: 0.35, taches: 0.08 }, // N : la seule grande pièce claire de la planche
+  bruni: { c: 0x4b4c50, m: 0.9, r: 0.34, env: 1.75, tr: 0.045, f: 60, use: 0.5, taches: 0.1 }, // N : tout le corps
+  bruniClair: { c: 0x74767b, m: 0.92, r: 0.32, env: 1.65, tr: 0.06, f: 70, use: 0.4, taches: 0.09 }, // N : pièces du dedans (un peu plus claires que la planche, pour les voir)
+  ressortNoir: { c: 0x2a2c30, m: 0.55, r: 0.34, env: 1.6, tr: 0, f: 20, use: 0.2, taches: 0.1 }, // N : ressort de compression
   yellow: { c: 0xd3b01c, m: 0, r: 0.42, env: 1, tr: 0, f: 20, use: 0.2, taches: 0.2 },
   black: { c: 0x232427, m: 0.2, r: 0.5, env: 1.2, tr: 0, f: 20, use: 0.2, taches: 0.2 },
 };
+const DE_TETE = new Set(['acierTourne', 'usine', 'acierFonce', 'grisBleu', 'grisBleuClair', 'verrou', 'verrouN', 'bruni', 'bruniClair', 'ressortNoir']);
 /** Matière d'une forme du catalogue : cliquets de l'overshot en acier clair, le reste par son nom. */
 function nomDe(nom, forme) {
   if (forme === 'tube') return nom === 'lightGrey' || nom === 'steel' ? 'tubeClair' : MATIERES[nom] ? 'tubeNoir' : null;
@@ -198,6 +210,21 @@ export function creerMatieres(ombrage = null) {
   return { de, get toutes() { return [...faites.values()]; } };
 }
 
+// verrous dans le trou : sous le dôme sombre de son studio, un acier trop miroir y paraissait noir (valeurs à l'œil)
+const AU_TROU = { verrou: { m: 0.45, r: 0.48 }, verrouN: { m: 0.45, r: 0.48 } };
+const auTrou = new Map();
+/** Les mêmes teintes dans la coupe du trou (tete-reel.js modelesFins) : le programme du catalogue (relief de l'acier usiné), que
+ *  coupe.js copie pour chaque pièce ; un nom de la palette du catalogue passe tel quel. */
+export function matiereTrou(nom) {
+  if (!DE_TETE.has(nom)) return nom;
+  if (!auTrou.has(nom)) {
+    const d = { ...MATIERES[nom], ...AU_TROU[nom] }, m = withFinish(new THREE.MeshStandardMaterial({ color: d.c, metalness: d.m, roughness: d.r }), 'machined');
+    m.name = nom;
+    auTrou.set(nom, m);
+  }
+  return auTrou.get(nom);
+}
+
 // ------------------------------------------------------------------ tranches (pièces coupées)
 
 const GLSL_TRANCHE = `#include <common>
@@ -209,13 +236,24 @@ uniform float uPasHach;
 uniform float uSurfEnv;
 uniform vec3 uTeinteT;
 uniform float uSensT;`;
+// Teinte de la tranche de chaque pièce (linéaire ; valeurs à l'œil, non validées) : comme sur une planche, deux pièces qui se
+// touchent n'ont pas la même. Ce qui tourne avec les tiges : gris neutre, plus sombre ; la tête : sa douille et son corps
+// supérieur gris-bleu (planche P010), le reste clair. Les mêmes en B et en N (tout bruni : seule la tranche y distingue les pièces).
+const TEINTES = {
+  tige: 0x85878a, exterieur: 0x929497, raccordA: 0x75777b, raccordV: 0x7e8084, bague: 0xe0d5bb,
+  douille: 0x94b0c6, corpsHaut: 0x5f7f9b, baseLance: 0xd4d6d8, epaulement: 0xf0f1f2, corpsBas: 0xc0c6cc, indicatrice: 0xf4f3ee,
+  boitier: 0xdadce0, bouchon: 0x6b7078, interieur: 0xc9cbcd, overshot: 0xbfc3c7,
+};
+/** Teinte de tranche de la pièce id (tete-carottier.js : nom ou coque de l'unité). */
+export const teinteTranche = (id) => new THREE.Color(TEINTES[id] ?? 0xc4c6c8);
 /**
- * Matière de la tranche d'une pièce coupée (tete-formes.js trancheDe) : acier à nu, usiné, clair, fines raies en long,
- * bord chanfreiné net. Bouton « Transparent » éteint : hachures à 45° à l'écran sur une teinte éclaircie, comme la coupe
- * du catalogue (forceHachures, pasHachures : ses uniformes). couleur : celle de la surface ; ton : clarté propre à la pièce.
+ * Matière de la tranche d'une pièce coupée (tete-formes.js trancheDe) : acier à nu, usiné, fines raies en long, à sa teinte,
+ * bord adouci et trait de contour sombre d'un pixel environ, quel que soit le zoom. Bouton « Transparent » éteint : hachures
+ * à 45° à l'écran sur une teinte éclaircie, comme la coupe du catalogue (forceHachures, pasHachures : ses uniformes).
+ * couleur : celle de la surface ; teinte : celle de la tranche.
  */
-export function matiereTranche({ couleur, ton = 1, sens = 1, forceHachures, pasHachures, train }) {
-  const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.56 * ton, 0.57 * ton, 0.58 * ton), metalness: 0.7, roughness: 0.4, side: THREE.DoubleSide });
+export function matiereTranche({ couleur, teinte, sens = 1, forceHachures, pasHachures, train }) {
+  const m = new THREE.MeshStandardMaterial({ color: teinte, metalness: 0.45, roughness: 0.46, side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uGrain: { value: texGrain() }, uHach: forceHachures, uPasHach: pasHachures, uSurfEnv: { value: 1 }, uTeinteT: { value: couleur.clone().lerp(new THREE.Color(1, 1, 1), 0.45) }, uSensT: { value: sens }, uTrainInv: train });
     sh.vertexShader = sh.vertexShader
@@ -228,8 +266,9 @@ float tR = length(vLongT.yz); // (rayon : les raies ne changent pas quand la vue
 vec4 tA = texture2D(uGrain, vec2(vLongT.x * 1.3, tR * 24.0)), tB = texture2D(uGrain, vec2(vLongT.x * 0.9 + 0.3, tR * 2.0));
 float tRaie = (tA.r - 0.5) + 0.6 * (tA.g - 0.5), tNu = 1.0 - uHach;
 diffuseColor.rgb *= 1.0 + tNu * (0.16 * tRaie + 0.12 * (tB.b - 0.5));
-float tBord = 1.0 - smoothstep(0.2, 0.95, vBordT);
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.81, 0.82), 0.75 * tBord * tNu * (1.0 - 0.5 * smoothstep(0.6, 1.6, fwidth(vBordT))));
+float tPas = fwidth(vBordT), tEncre = tNu * (1.0 - smoothstep(0.7, 1.7, vBordT / max(tPas, 1e-5))); // (distance au bord en pixels)
+float tBord = (1.0 - smoothstep(0.1, 0.7, vBordT)) * (1.0 - smoothstep(0.12, 0.3, tPas)); // bord clair : de près seulement
+diffuseColor.rgb = mix(mix(diffuseColor.rgb, vec3(0.8, 0.81, 0.82), 0.6 * tBord * tNu), vec3(0.012, 0.014, 0.018), 0.9 * tEncre);
 #include <roughnessmap_fragment>
 roughnessFactor = clamp(roughnessFactor * (1.0 + 0.45 * tRaie + 0.5 * (tB.b - 0.5)), 0.1, 1.0);`)
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
@@ -242,7 +281,7 @@ roughnessFactor = clamp(roughnessFactor * (1.0 + 0.45 * tRaie + 0.5 * (tB.b - 0.
 }
 #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'tete-tranche-1';
+  m.customProgramCacheKey = () => 'tete-tranche-2';
   return m;
 }
 
@@ -284,7 +323,7 @@ export function creerOmbrage({ x0, x1, rayon, basse = false }) {
       // axe de la pièce (son Y) le long de l'axe du train : x = a·y + b ; rayon × s
       p.a = e[4]; p.b = e[12] - dx; p.s = Math.hypot(e[1], e[2]) || Math.hypot(e[9], e[10]);
       p.o = p.ouverte ? p.ouverte() : false;
-      k += `${Math.round(p.a * 500)},${Math.round(p.b * 5000)},${Math.round(p.s * 200)}${p.o ? 'o' : ''};`;
+      k += `${Math.round(p.a * 500)},${Math.round(p.b * 1250)},${Math.round(p.s * 200)}${p.o ? 'o' : ''};`;
     }
     if (k === cle) return;
     cle = k;

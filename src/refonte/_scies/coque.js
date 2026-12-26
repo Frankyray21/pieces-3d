@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { withFinish } from '../../viewer/materials.js';
+import { facesPlanes } from '../../viewer/shapes.js';
 
 export const MM = 0.001;
 export const borne = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -503,7 +504,7 @@ export const bloc = (f, min, max, pas, o) => geometrie(mailler(f, min, max, pas,
 export function lame(contour, ep, b = 0, trous = []) {
   const s = new THREE.Shape(contour.map(([x, y]) => new THREE.Vector2(x, y)));
   for (const t of trous) s.holes.push(new THREE.Path(t.map(([x, y]) => new THREE.Vector2(x, y))));
-  const g = new THREE.ExtrudeGeometry(s, { depth: ep - 2 * b, bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 1, curveSegments: 8 });
+  const g = facesPlanes(new THREE.ExtrudeGeometry(s, { depth: ep - 2 * b, bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 1, curveSegments: 8 }));
   return g.translate(0, 0, -ep / 2 + b).scale(MM, MM, MM);
 }
 export const cercle = (x, y, r, n = 20) => Array.from({ length: n }, (_, i) => [x + r * Math.cos((2 * Math.PI * i) / n), y + r * Math.sin((2 * Math.PI * i) / n)]);

@@ -216,7 +216,8 @@ usRug = mix( usRug, 0.35, ray * usNu );
 
 // 3. Éclats aux arêtes convexes (+ quelques-uns en plein panneau) : bord d'apprêt, acier nu, rouille si vieux.
 float eBord = 1.0 - smoothstep( 0.0, 0.005 + 0.014 * nM, dBord );
-float chF = eBord * 0.95 + ( nC - 0.5 ) * 0.7 + ( nT - 0.5 ) * 0.35;
+// (fiche pièce : par bouts d'arête, gros éclats ici, presque rien là ; un liseré continu faisait un trait de feutre)
+float chF = eBord * mix( 0.95, 0.42 + 0.62 * smoothstep( 0.42, 0.66, nM * 0.6 + nL * 0.4 ), uPhoto ) + ( nC - 0.5 ) * 0.7 + ( nT - 0.5 ) * 0.35;
 // (en plein panneau : regroupés par zones et de tailles inégales, pas semés partout)
 float chP = nC * 0.5 + nF * 0.12 + nM * 0.35 + nT * 0.35 + ( nL - 0.5 ) * 0.35 - 0.05;
 float chPan = smoothstep( 0.92 + 0.05 * uPhoto, 0.95 + 0.05 * uPhoto, chP ) * 0.9;
@@ -284,8 +285,10 @@ float bas = 1.0 - smoothstep( ( 0.05 + 0.2 * nL ) * hB, ( 0.45 + 0.35 * nL ) * h
 float ecla = smoothstep( 0.7 + 0.06 * usNeuf, 0.76 + 0.06 * usNeuf, nT * 0.6 + nF * 0.3 + nM * 0.2 + 0.35 * bas ) * ( 1.0 - smoothstep( 0.4 * hB, 1.3 * hB, haut ) ) * ( 0.4 + 0.6 * vert );
 float depot = smoothstep( 0.6, 0.95, dessus ) * usVoile * ( 1.0 + 0.5 * bas ) * mix( 0.45, 0.1, usNeuf );
 float bBas = mix( 0.92, 0.75, usNeuf ) * smoothstep( 0.3, 0.6, bas + ( nM - 0.5 ) * 0.5 + ( nT - 0.5 ) * 0.3 );
-// (fiche pièce, machine neuve : des plaques opaques au bord franc et de la peinture propre entre elles, pas un voile rose)
-bBas = mix( bBas, 0.88 * smoothstep( 0.46, 0.6, bas * 0.62 + ( nM - 0.5 ) * 0.8 + ( nC - 0.5 ) * 0.45 + ( nT - 0.5 ) * 0.35 ), uPhoto * usNeuf );
+// (fiche pièce, machine neuve : des plaques, épaisses au milieu, qui s'amincissent et se défont en grains au bord ; ni un voile
+// rose, ni une carte découpée)
+float bPl = bas * 0.62 + ( nM - 0.5 ) * 0.8 + ( nC - 0.5 ) * 0.3;
+bBas = mix( bBas, 0.9 * clamp( smoothstep( 0.4, 0.78, bPl + ( nT - 0.5 ) * 0.3 + ( nF - 0.5 ) * 0.22 ), 0.0, 1.0 ), uPhoto * usNeuf );
 float boue = clamp( max( max( bBas, ecla * 0.85 ), depot ), 0.0, 1.0 ) * usFace;
 boue *= ( 1.0 - 0.6 * huile ) * salFond;
 float fissure = smoothstep( 0.62, 0.7, nT ) * smoothstep( 0.5, 0.9, boue );
@@ -301,14 +304,14 @@ usBosse = boue * ( 0.6 + 0.8 * nF );
 
 // 8. Poussière de roc : voile léger partout, plus épais sur les dessus (pas de voile rose sur le rouge).
 float pous = clamp( mix( 0.04, 0.02, usNeuf ) + mix( 0.3, 0.14, usNeuf ) * dessus * usVoile, 0.0, 1.0 ) * ( 1.0 - huile ) * usFace * salFond;
-pous *= mix( 1.0, 0.45 * mix( 1.0, 0.4, usCaou ), uPhoto );   // fiche pièce : elle se loge dans les angles (Viewer.js), ce voile reste mince
+pous *= mix( 1.0, 0.36 * mix( 1.0, 0.4, usCaou ), uPhoto );   // fiche pièce : elle se loge dans les angles (Viewer.js), ce voile reste mince
 diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.13, 0.128, 0.124 ), vec3( 0.1, 0.094, 0.084 ), uPhoto ) * usTon, pous );
 usRug = mix( usRug, 0.9, pous );
 usCC *= 1.0 - pous;
 // 8 b. Voile épais de poussière de roc pâle (usPoudre) : sur tout, bien plus épais sur les dessus, mince sur l'huile.
 float poudre = clamp( usPoudre * ( mix( 0.3, 0.06, uPhoto ) + mix( 0.6, 0.84, uPhoto ) * dessus ) * mix( smoothstep( 0.2, 0.6, usFond + ( nT - 0.5 ) * 0.4 ), min( 1.35 * usVoile, 1.0 ), 0.5 + 0.5 * dessus ), 0.0, 0.85 )
   * ( 1.0 - 0.7 * huile ) * usFace * salFond;
-poudre *= mix( 1.0, 0.63 * mix( 1.0, 0.4, usCaou ), uPhoto );
+poudre *= mix( 1.0, 0.5 * mix( 1.0, 0.4, usCaou ), uPhoto );
 diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.21, 0.205, 0.195 ), vec3( 0.165, 0.155, 0.138 ), uPhoto ) * usTon, poudre );
 usRug = mix( usRug, 0.92, poudre );
 usCC *= 1.0 - poudre;

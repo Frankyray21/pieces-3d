@@ -17,6 +17,11 @@ const doux = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
  *  ouvertures du corps supérieur et entre. Cinq arrêts de même durée (ARRETS_EAU, eau-tete.js). */
 export const GOUTTE = { bute: 0.3, ferme: 0.36, entre: 0.42, arrets: 5 };
 
+/** Chapitre 9 (part du chapitre) : la pompe s'arrête la première, avant que les tiges montent (elles partent à k 0,005 : u 0,076). Débit, 1 → 0.
+ *  Valeurs non validées, réglées à l'œil. */
+export const ARRET_POMPE = [0.008, 0.066];
+export const pompeQuiArrete = (u) => 1 - doux((u - ARRET_POMPE[0]) / (ARRET_POMPE[1] - ARRET_POMPE[0]));
+
 export function creerFront() {
   const q = { x: LOIN, y: -LOIN, force: 0, eclat: 0, xEclat: 0 };
   let t = 1e3, coulait = false;

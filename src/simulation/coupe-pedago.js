@@ -19,12 +19,13 @@
 //  - rects() : places à laisser libres (repère des calques) ; montrer(on) ; liberer().
 import * as THREE from 'three';
 import { ECART_U, avanceReglage, SERRE } from './coupe-coups.js'; // (écart)
-import { T_ENSEMBLES, T_RANGS, T_SORTIE } from './coupe-trajet.js';
+import { T_ENSEMBLES, T_LONG, T_RANGS, T_SORTIE } from './coupe-trajet.js';
 import { esc } from './outils.js';
 import { POSE } from './pression-eau.js';
 import { COUPS, DUREE_ECLAT, avanceEclat, creerEclats, eclatVerrous } from './coupe-coups.js';
 import { GOUTTE } from './eau-front.js'; // (chapitre 4)
 import { IDEES_VUES } from './coupe-pieces.js';
+import './coupe-legende.css';
 import { PASSE_OUVERTE, PASSE_POUSSE } from './coupe-bit.js'; // (chapitre 2)
 
 const PROTO = THREE.Material.prototype;
@@ -38,21 +39,21 @@ const entre = (k, a, b) => lisse((k - a) / (b - a));
 const IDEES = {
   ensembles: [
     ['Au bout, la bit (couronne) coupe le roc', 'Derrière elle, 3 m de core barrel (carottier).'],
-    [4.4 / T_ENSEMBLES, 'Trois ensembles : outer tube, inner tube, overshot', 'L\'inner tube est dans l\'outer tube ; l\'overshot le sort.'],
+    [T_LONG / T_ENSEMBLES, 'Trois ensembles : outer tube, inner tube, overshot', 'Ils s\'emboîtent.'],
     [T_RANGS / T_ENSEMBLES, 'L\'inner tube sort, l\'outer tube reste', 'On sort le core (carotte) sans sortir les rods (tiges).'],
-    [(T_RANGS + T_SORTIE) / T_ENSEMBLES, 'L\'inner tube (tube intérieur) reçoit 3 m de core', 'Le core (carotte) entre par la bit et reste entier.'],
+    [(T_RANGS + T_SORTIE) / T_ENSEMBLES, 'L\'inner tube (tube intérieur) reçoit 3 m de core', 'Le core entre par la bit et reste entier.'],
   ],
   forage: [
     ['La bit (couronne) coupe un anneau de roc', 'On pousse, elle tourne ; l\'eau sort la poudre de roc.'],
-    [PASSE_OUVERTE, 'La bit (couronne) tourne, le core (carotte) ne tourne pas', 'Le centre reste entier ; l\'inner tube (tube intérieur) descend autour.'],
+    [PASSE_OUVERTE, 'La bit (couronne) tourne, le core (carotte) ne tourne pas', 'L\'inner tube descend autour.'],
   ],
   roulements: [
     ['Les rods (tiges) tournent, pas l\'inner tube', 'Sinon, il userait le core (carotte).'],
     [0.47, 'Les thrust bearings (roulements) les séparent', 'Les billes roulent, pas le tube.'],
   ],
   eau: [
-    ['L\'eau descend dans les rods (tiges)', 'Suis la goutte : elle doit traverser la tête.'],
-    [0.2, 'Le landing shoulder (épaulement) l\'arrête', 'Posé sur sa bague, il ferme le tour de la tête.'],
+    ['L\'eau descend dans les rods (tiges)', 'Suis la goutte.'],
+    [0.2, 'Le landing shoulder (épaulement) l\'arrête', 'Il ferme le tour.'],
     [GOUTTE.entre, 'Elle traverse la tête, puis descend entre les tubes', 'C\'est son seul chemin vers la bit (couronne).'],
   ],
   ecart: [
@@ -70,8 +71,8 @@ const IDEES = {
     [COUPS.ferme, 'Valves (soupapes) fermées : la pression monte', 'L\'aiguille monte : on arrête.'],
   ],
   leve: [
-    ['Rotation arrêtée, on lève un peu les rods (tiges)', 'Tout monte, sauf l\'inner tube.'],
-    [0.037, 'Le tube reste, le ressort se comprime', 'Le core (carotte), pris dans le roc, retient le tube.'],
+    ['Rotation et pompe arrêtées, on lève les rods (tiges)', 'Tout monte, sauf l\'inner tube.'],
+    [0.04, 'Le tube reste, le ressort se comprime', 'Le core (carotte), pris dans le roc, retient le tube.'],
   ],
   casse: [
     ['Le core lifter (arrache-carotte) serre, on tire', 'Dans son cône, plus on tire, plus il serre.'],
@@ -80,7 +81,7 @@ const IDEES = {
   ],
   descend: [
     ['L\'overshot va chercher le tube plein', 'Seul l\'inner tube (tube intérieur) remonte ; les rods (tiges) restent.'],
-    [COUPS.voit, 'La spearhead (lance) est là : il ralentit', 'C\'est le haut du tube plein.'],
+    [COUPS.voit, 'La spearhead (lance) : il ralentit', 'Le haut du tube.'],
   ],
   accroche: [
     ['La spearhead (lance) écarte les cliquets', 'Les lifting dogs (cliquets) glissent sur son cône.'],
@@ -91,16 +92,16 @@ const IDEES = {
     [COUPS.libre, 'Libéré : le tube peut monter', 'Plus rien ne le retient.'],
   ],
   remonte: [
-    ['Le wireline (câble) tire plus fort', 'Il porte le tube et ses 3 m de core (carotte).'],
+    ['Le wireline (câble) tire plus fort', 'Il porte le tube et ses 3 m de core.'],
     [COUPS.decolle, 'Le wireline (câble) remonte le tube, pas les rods (tiges)', 'On évite de dévisser toutes les tiges à chaque run (passe).'],
   ],
   surface: [
-    ['L\'inner tube (tube intérieur) plein sort des rods (tiges)', 'Il apporte les 3 m de core (carotte).'],
-    [COUPS.trophee, 'Voici le core (carotte), cassé au fond', 'Le core lifter (arrache-carotte) le tient dans le tube.'],
-    [COUPS.repart, 'L\'autre inner tube (tube intérieur), vide, repart', 'Avec deux tubes, la foreuse attend moins.'],
+    ['L\'inner tube (tube intérieur) plein sort des rods (tiges)', 'Avec ses 3 m de core (carotte).'],
+    [COUPS.trophee, 'Voici le core (carotte), cassé au fond', 'Le core lifter le tient.'],
+    [COUPS.vide, 'L\'autre inner tube, vide, repart', 'Avec deux tubes, la foreuse attend moins.'],
   ],
   pompe: [
-    ['La pompe s\'ouvre, la ball (bille) bouche la tête', 'L\'eau ne passe plus : elle pousse.'],
+    ['La pompe démarre, la ball (bille) bouche la tête', 'L\'eau pousse dessus.'],
     [COUPS.pousse, 'La pompe pousse le tube vide vers le fond', 'Son poids aide ; à plat ou en montant, la pompe seule.'],
   ],
   arrive: [
@@ -114,12 +115,11 @@ const IDEES = {
   verrouille: [
     ['Les latches (verrous) sortent sous le raccord', 'Un ressort les pousse dehors.'],
     [COUPS.clac, 'Verrouillé : le tube ne peut plus remonter', 'Sinon, il remonterait pendant le forage.'],
-    [0.955, 'Maintenant, on peut forer', 'La bit (couronne) redescend au fond.'],
   ],
   reprise: [
-    ['Nouvelle run (passe) : d\'abord l\'eau', 'À sec, la bit (couronne) brûle.'],
-    [COUPS.tourne - 0.14, 'Puis la rotation', 'La bit tourne, sans avancer.'],
-    [COUPS.avance - 0.14, 'Enfin, on avance', 'Le core (carotte) entre dans le tube vide.'],
+    ['Maintenant, on peut forer', 'La bit (couronne) redescend au fond, l\'eau coule déjà.'],
+    [COUPS.tourne - 3.2 / 18, 'L\'eau coule : on peut tourner', 'À sec, la bit (couronne) brûle.'],
+    [COUPS.avance - 2.2 / 18, 'Enfin, on avance', 'Le core (carotte) entre dans le tube vide.'],
   ],
   // vue « Couronne » : une phrase par cadrage ; bit-vide : le tube intérieur est remonté avec son arrache-carotte
   'bit-entiere': ['La bit (couronne) coupe, l\'eau sort la poudre de roc', 'L\'eau passe par les waterways (passages d\'eau) et refroidit la bit.'],
@@ -199,15 +199,21 @@ function projeter(m, force, foyer, verre = false) {
 }
 
 // ------------------------------------------------------------------ flèches et anneaux
-const BOUGE = [[1, 0.74, 0.34], [1, 0.54, 0.06]], EFFORT = [[1, 0.84, 0.3], [0.95, 0.24, 0.13]]; // [queue, pointe]
+// Elles se distinguent d'un coup d'œil, par la couleur ET par la forme (élève qui les confondait, 2026-12-22 ; et au projecteur, les couleurs
+// pâlissent) : ce qui bouge est orange d'un bout à l'autre, avec une queue en tirets ; un effort est un coin qui grossit, du jaune au rouge.
+const BOUGE = [[1, 0.5, 0.04], [1, 0.5, 0.04]], EFFORT = [[1, 0.88, 0.22], [0.92, 0.13, 0.08]]; // [queue, pointe]
 const GLSL_FLECHE = `
-// distance signée d'une flèche (unité : demi-largeur du fût) : x le long, de la queue (0) à la pointe (L), y en travers
-float sdFleche(vec2 p, float L) {
+// distance signée d'une flèche (unité : demi-largeur du fût) : x le long, de la queue (0) à la pointe (L), y en travers ; coin : 1 pour un effort
+float sdFleche(vec2 p, float L, float coin) {
   float lt = min(3.5, 0.75 * L), xh = L - lt;
-  float fut = max(max(-p.x, p.x - xh - 0.5), abs(p.y) - 1.0); // (il entre un peu dans la pointe : sinon un trait sombre les sépare)
-  float pte = max(xh - p.x, dot(vec2(p.x - L, abs(p.y)), normalize(vec2(2.6, lt))));
+  float fut = max(max(-p.x, p.x - xh - 0.5), abs(p.y) - mix(1.0, mix(0.4, 1.3, clamp(p.x / xh, 0.0, 1.0)), coin)); // (il entre un peu dans la pointe : sinon un trait sombre les sépare)
+  float q = min(1.0, xh / 11.0); // queue en tirets : deux coupures, plus serrées sur une flèche courte
+  if (coin < 0.5 && q > 0.35) fut = max(fut, q * 0.6 - min(abs(p.x - 1.9 * q), abs(p.x - 5.1 * q)));
+  float pte = max(xh - p.x, dot(vec2(p.x - L, abs(p.y)), normalize(vec2(2.6 + 0.3 * coin, lt))));
   return min(fut, pte);
 }
+// pointillé (place de départ d'une pièce) : x le long, y en travers
+float sdPoints(vec2 p) { return max(abs(p.y) - 0.42, (abs(fract(p.x / 3.6) - 0.5) - 0.28) * 3.6); }
 `;
 /** Flèches droites : un quadrilatère par flèche, tourné vers la caméra autour de sa ligne. */
 function creerFleches(max, communs) {
@@ -220,7 +226,7 @@ function creerFleches(max, communs) {
   const m = new THREE.ShaderMaterial({
     uniforms: { ...communs },
     // iA : queue (xyz), grosseur ; iB : pointe (xyz), avance vers la caméra (m) ; iC : couleur de la pointe, opacité ;
-    // iE : couleur de la queue, butée (1 : trait blanc au bout)
+    // iE : couleur de la queue, genre (0 : bouge, 2 : effort ; + 1 : butée, trait blanc au bout ; 4 : pointillé, sans pointe)
     vertexShader: `attribute vec4 iA; attribute vec4 iB; attribute vec4 iC; attribute vec4 iE;
 uniform float uW; uniform vec2 uEcran;
 varying vec2 vP; varying float vL; varying vec4 vC; varying vec4 vE;
@@ -229,31 +235,32 @@ void main() {
   vec3 d = b - a; float L = max(length(d), 1e-6); d /= L;
   vec3 mi = 0.5 * (a + b);
   vec3 n = cross(d, normalize(-mi)); n /= max(length(n), 1e-4);
-  float w = uW * iA.w * -mi.z / (projectionMatrix[1][1] * 0.5 * uEcran.y); // demi-largeur du fût (m)
+  float w0 = uW * iA.w * -mi.z / (projectionMatrix[1][1] * 0.5 * uEcran.y), w = min(w0, L / 7.0); // demi-largeur du fût (m) ; une flèche courte reste une flèche : elle s'affine
   vL = L / w;
-  float x = mix(-1.0, vL + 1.0 + 2.0 * iE.w, position.x);
+  float x = mix(-1.0, vL + 1.0 + 2.0 * mod(iE.w, 2.0), position.x);
   vP = vec2(x, position.y * 3.8);
   vec3 p = a + (d * x + n * vP.y) * w;
   gl_Position = projectionMatrix * vec4(p, 1.0);
   // profondeur prise un peu plus près de la caméra : la flèche passe devant la pièce qu'elle montre
   vec4 q = projectionMatrix * vec4(p * (1.0 - min(iB.w / max(length(p), 1e-4), 0.9)), 1.0);
   gl_Position.z = q.z / q.w * gl_Position.w;
-  vC = vec4(iC.rgb, iC.a * smoothstep(4.0, 7.0, vL)); vE = iE;
+  vC = vec4(iC.rgb, iC.a * (iE.w > 3.5 ? 1.0 : smoothstep(1.8, 3.2, L / w0))); vE = iE;
 }`,
     fragmentShader: `uniform float uT;
 varying vec2 vP; varying float vL; varying vec4 vC; varying vec4 vE;
 ${GLSL_FLECHE}
 void main() {
-  float d = sdFleche(vP, vL), e = max(fwidth(vP.y), 1e-4);
-  float b = vE.w > 0.5 ? max(abs(vP.x - vL - 0.75) - 0.42, abs(vP.y) - 2.6) : 1e3; // butée : trait en travers, au bout
+  float coin = step(1.5, vE.w) * step(vE.w, 3.5), e = max(fwidth(vP.y), 1e-4);
+  float d = vE.w > 3.5 ? max(sdPoints(vP), max(-vP.x, vP.x - vL)) : sdFleche(vP, vL, coin);
+  float b = mod(vE.w + 0.25, 2.0) > 1.0 ? max(abs(vP.x - vL - 0.75) - 0.42, abs(vP.y) - 2.6) : 1e3; // butée : trait en travers, au bout
   float plein = 1.0 - smoothstep(-0.5 * e, 0.5 * e, min(d, b));
   float cerne = 1.0 - smoothstep(0.45, 0.45 + 1.2 * e, min(d, b));
   float s = clamp(vP.x / vL, 0.0, 1.0);
-  // reflet qui file de la queue à la pointe : le sens se lit même sur une image arrêtée (dégradé), et mieux en marche
+  // ce qui bouge : un reflet file de la queue à la pointe ; un effort, lui, ne va nulle part : il bat sur place
   float file = smoothstep(0.75, 1.0, 1.0 - abs(fract(s - uT * 0.55) - 0.5) * 2.0);
-  vec3 c = mix(vE.rgb, vC.rgb, smoothstep(0.05, 0.85, s)) + 0.22 * file;
+  vec3 c = mix(vE.rgb, vC.rgb, smoothstep(0.05, 0.85, s)) + (vE.w > 1.5 ? vec3(0.05, 0.13, 0.04) * s * sin(uT * 11.0) : vec3(0.22 * file));
   if (b < d) c = vec3(0.95);
-  float a = vC.a * mix(0.55 * cerne, 1.0, plein) * (b < d ? 1.0 : mix(0.35, 1.0, smoothstep(0.0, 0.3, s)));
+  float a = vC.a * mix(0.55 * cerne, 1.0, plein) * (b < d || vE.w > 1.5 ? 1.0 : mix(0.55, 1.0, smoothstep(0.0, 0.35, s)));
   if (a < 0.01) discard;
   gl_FragColor = vec4(mix(vec3(0.07, 0.05, 0.04), min(c, vec3(1.0)), plein), a);
 }`,
@@ -263,7 +270,8 @@ void main() {
   o.frustumCulled = false; o.renderOrder = 8; o.raycast = () => {}; o.visible = false;
   return { objet: o, A, max };
 }
-/** Anneaux autour de l'axe (x) : flèches qui tournent (genre 0) ou rotation barrée, fixe (genre 1). */
+/** Anneaux autour de l'axe (x) : flèches qui tournent (genre 0 ; 0,25 : tube ouvert, elles s'effacent devant la carotte), rotation barrée,
+ *  fixe (genre 1), ou cercle pointillé (genre 2). */
 function creerAnneaux(max, communs) {
   const N = 128, pos = new Float32Array((N + 1) * 6), idx = [];
   for (let i = 0; i <= N; i++) pos.set([i / N, -1, 0, i / N, 1, 0], i * 6);
@@ -297,14 +305,18 @@ void main() {
   float P = 6.2831853 / vA.z, R = vA.x;
   float e = max(max(fwidth(vY), fwidth(vTh) * R), 1e-4);
   vec3 c; float a, plein, cerne;
-  if (vB.x < 0.5) { // flèches qui tournent : queue qui s'efface, pointe franche
+  if (vB.x > 1.5) { // cercle pointillé (place de départ d'une bague)
+    float d = sdPoints(vec2(vTh * R, vY));
+    plein = 1.0 - smoothstep(-0.5 * e, 0.5 * e, d); cerne = 1.0 - smoothstep(0.4, 0.4 + 1.2 * e, d);
+    c = vec3(1.0, 0.72, 0.36); a = 1.0;
+  } else if (vB.x < 0.5) { // flèches qui tournent : queue qui s'efface, pointe franche
     float x = mod((vTh - vA.y) * vB.y, P) * R, L = P * R * 0.9;
-    float d = sdFleche(vec2(x, vY), L);
+    float d = sdFleche(vec2(x, vY), L, 0.0);
     plein = 1.0 - smoothstep(-0.5 * e, 0.5 * e, d);
     cerne = 1.0 - smoothstep(0.4, 0.4 + 1.2 * e, d);
     float s = clamp(x / L, 0.0, 1.0);
-    c = mix(vec3(1.0, 0.70, 0.28), vec3(1.0, 0.54, 0.06), s);
-    a = smoothstep(0.02, 0.6, s);
+    c = vec3(1.0, 0.5, 0.04); // (comme les flèches droites : orange d'un bout à l'autre)
+    a = smoothstep(0.02, 0.6, s) * (vB.x > 0.1 ? 1.0 - smoothstep(0.7, 0.8, vF) : 1.0); // (tube ouvert : au milieu, c'est la carotte ; elle ne tourne pas)
   } else { // rotation barrée : cercle fléché et trait en travers, blanc
     vec2 q = vec2((mod(vTh - vA.y, P) - 0.5 * P) * R, vY);
     float r = length(q), an = atan(q.y, q.x); // (−π à π)
@@ -323,7 +335,7 @@ void main() {
   // l'anneau se lit en volume : plus sombre là où il fuit le regard et quand on en voit le dedans
   c *= vF > 0.0 ? mix(0.72, 1.0, smoothstep(0.0, 0.6, vF)) : 0.5;
   // (signe : seul celui qui fait face à la caméra ; vus par la tranche ou de dos, à travers le verre, les autres laissaient des éclats noirs)
-  a *= vB.z * mix(0.5 * cerne, 1.0, plein) * (vB.x > 0.5 ? smoothstep(0.3, 0.55, vF) : smoothstep(0.02, 0.2, abs(vF)));
+  a *= vB.z * mix(0.5 * cerne, 1.0, plein) * (vB.x > 1.5 ? smoothstep(0.0, 0.2, vF) : vB.x > 0.5 ? smoothstep(0.3, 0.55, vF) : smoothstep(0.02, 0.2, abs(vF)));
   if (a < 0.01) discard;
   gl_FragColor = vec4(mix(vec3(0.07, 0.05, 0.04), c, plein), a);
 }`,
@@ -369,7 +381,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
 
   // ---------------------------------------------------------------- scènes (coupe du trou, vue « Tête »)
   const communs = { uW: { value: 5 }, uT: { value: 0, reel: true }, uEcran: { value: new THREE.Vector2(1, 1) } }; // (reel : avance aussi en pause, coupe-fluide.js)
-  const scene = () => ({ force: { value: 0 }, foyers: new Map(), fleches: creerFleches(14, communs), anneaux: creerAnneaux(6, communs), eclats: creerEclats(4, communs), nF: 0, nA: 0, nE: 0 });
+  const scene = () => ({ force: { value: 0 }, foyers: new Map(), fleches: creerFleches(18, communs), anneaux: creerAnneaux(6, communs), eclats: creerEclats(4, communs), nF: 0, nA: 0, nE: 0 });
   const TROU = scene();
   let TETE = null, TT = null;
   tout.add(TROU.fleches.objet, TROU.anneaux.objet, TROU.eclats.objet);
@@ -393,6 +405,8 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     const ajouter = (id, objs) => { for (const o of objs || []) o.traverse((m) => { if (m.isMesh && !nomDe.has(m)) { nomDe.set(m, id); if (!mailles.has(id)) mailles.set(id, []); mailles.get(id).push(m); } }); };
     for (const [id, objs] of Object.entries(TT.pedago.pieces)) ajouter(id, objs);
     for (const [id, objs] of Object.entries(TT.pedago.avec)) ajouter(id, objs); // goupilles, vis : avec leur pièce
+    const g7 = []; TT.pedago.avec.douille?.[0]?.traverse((m) => { if (m.isMesh) g7.push(m); });
+    if (g7.length) mailles.set('goupille7', g7); // la goupille par où la lance tire la douille (étape 13)
     const parGeo = new Map([...nomDe].map(([m, id]) => [m.geometry, id]));
     TT.groupe.traverse((m) => { if (m.isMesh && m.material?.isMeshStandardMaterial) lot.push(m); });
     for (const { mesh, t: tr } of TT.pedago.tranches) projeter(tr.material, TETE.force, foyer(TETE, nomDe.get(mesh) || 'autre')); // tranches (tete-reel.js) : avec leur pièce
@@ -485,15 +499,27 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
         x0 = s > 0 ? a : b; x1 = s > 0 ? b : a;
       }
     }
+    // trop petite à l'écran pour être une flèche (vue de loin) : ni dessinée, ni dans la légende
+    if (xMax - xMin < 1e6 && (Math.hypot(x1 - x0, r1 - r0) * 0.95 * communs.uEcran.value.x) / (xMax - xMin) < 2.4 * communs.uW.value * gros) return;
     const uy = fixe ? tour.haut * Math.cos(tour.a) : _u.y, uz = fixe ? Math.sin(tour.a) : _u.z, i = S.nF++;
     if (a > 0.5 && libre) placer(x0, cote * r0 * uy, cote * r0 * uz, x1, cote * r1 * uy, cote * r1 * uz);
     A.iA.setXYZW(i, x0, cote * r0 * uy, cote * r0 * uz, gros);
     A.iB.setXYZW(i, x1, cote * r1 * uy, cote * r1 * uz, devant);
     A.iC.setXYZW(i, ...coul[1], a);
-    A.iE.setXYZW(i, ...coul[0], bute ? 1 : 0);
-    if (coul === EFFORT) vus.effort = true; else vus.bouge = true;
+    A.iE.setXYZW(i, ...coul[0], (coul === EFFORT ? 2 : 0) + (bute ? 1 : 0));
+    if (a > 0.2) { if (coul === EFFORT) vus.effort = true; else vus.bouge = true; } // (à peine visible : pas encore dans la légende)
   }
   const deux = (x0, r0, x1, r1, coul, o) => { fleche(x0, r0, x1, r1, 1, coul, o); fleche(x0, r0, x1, r1, -1, coul, o); };
+  /** Bout d'une bague en pointillé, là où elle était : son cercle en x0 (rayon r0), puis ses deux bords jusqu'à x1 (rayon r1). */
+  function pointille(x0, r0, x1, r1, a) {
+    const F = S.fleches, C = S.anneaux;
+    if (a < 0.02) return;
+    if (S.nA < C.max) { C.A.iA.setXYZW(S.nA, x0, r0, 0, 1); C.A.iB.setXYZW(S.nA++, 2, 1, a, 1); }
+    for (const c of [1, -1]) if (S.nF < F.max && x1 - x0 > 0.01) {
+      F.A.iA.setXYZW(S.nF, x0, c * r0 * _u.y, c * r0 * _u.z, 1); F.A.iB.setXYZW(S.nF, x1, c * r1 * _u.y, c * r1 * _u.z, 0.3 * r0);
+      F.A.iC.setXYZW(S.nF, 1, 0.72, 0.36, a); F.A.iE.setXYZW(S.nF++, 1, 0.72, 0.36, 4);
+    }
+  }
   let secousse = 0; // le plus fort des coups de cette image (0 à 1)
   const coup = { e: -1, son: null, chap: null, v: null }; // l'éclat le plus jeune de cette image (−1 : aucun) : coupe-sons.js
   /** Coup : UN éclat par coup (comme la bille du chapitre 18). Il part du contact, en x sur l'axe ; quand la pièce touche de
@@ -501,7 +527,8 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
    *  cachaient la pièce. e : son avance (0 → 1, sinon rien) ; gros : plus petit rayon à l'écran, en demi-largeurs de flèche ;
    *  force : l'image tremble d'autant ; libre : place sans nom autour de chaque contact (demi-côté, en demi-largeurs de
    *  flèche ; 0 : aucune) ; son : son bruit (coupe-sons.js ; sans lui, celui du chapitre). */
-  function choc(x, r, e, { gros = 54, fixe = false, force = 0.6, a = 1, libre = 4.5, son = null } = {}) {
+  function choc(x, r, e, { gros = 66, fixe = false, force = 0.7, a = 1, libre = 4.5, son = null, petit = false } = {}) {
+    if (petit) { etincelle(x, r, e, fixe); return; }
     const ici = e >= 0 && e < 1, uW = communs.uW.value, vy = r * (fixe ? tour.haut * Math.cos(tour.a) : _u.y), vz = r * (fixe ? Math.sin(tour.a) : _u.z);
     if (ici && (coup.e < 0 || e < coup.e)) { coup.e = e; coup.son = son; }
     if (libre) { garder(x, vy, vz, (libre * uW) / prVu); if (r) garder(x, -vy, -vz, (libre * uW) / prVu); }
@@ -510,6 +537,12 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     const r0 = Math.max(0.36 * gros, r ? (1.15 * ecartVu(x, vy, vz)) / uW + 2 : 0), r1 = Math.max(0.72 * gros, 1.5 * r0); // rayon de l'anneau, au départ et à la fin
     A.iA.setXYZW(S.nE, x, 0, 0, 0); A.iB.setXYZW(S.nE++, e, a, r1 / 0.72, (0.72 * r0) / r1);
     secousse = Math.max(secousse, force * (1 - e) ** 4);
+  }
+  /** Étincelle (coup « petit ») : un maillon prend le suivant ; ni secousse ni bruit, le coup de l'étape vient après. r : rayon signé ; e : son avance. */
+  function etincelle(x, r, e, fixe) {
+    const { A, max } = S.eclats;
+    if (!(e >= 0 && e < 1) || S.nE >= max) return;
+    A.iA.setXYZW(S.nE, x, r * (fixe ? tour.haut * Math.cos(tour.a) : _u.y), r * (fixe ? Math.sin(tour.a) : _u.z), 0); A.iB.setXYZW(S.nE++, e, 0.95, 9, 0.36); // (9 : à peine plus grande que le contact)
   }
   /** Distance à l'écran (px du rendu) de l'axe, en x, au point (x, y, z). */
   function ecartVu(x, y, z) {
@@ -536,10 +569,10 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     chapVu = chap;
   }
   /** Anneau de flèches qui tourne (sens ±1 : + horaire vu du collet) autour de l'axe, en x, au rayon r. */
-  function tourne(x, r, phase, { a = 1, n = 3, sens = 1, gros = 1 } = {}) {
+  function tourne(x, r, phase, { a = 1, n = 3, sens = 1, gros = 1, ouvert = false } = {}) { // ouvert : on voit la carotte dedans, l'anneau s'efface devant elle
     const { A, max } = S.anneaux;
     if (a < 0.02 || S.nA >= max) return;
-    A.iA.setXYZW(S.nA, x, r, phase * tour.haut, n); A.iB.setXYZW(S.nA++, 0, sens * tour.haut, a, gros); // (image en miroir haut-bas : le sens aussi)
+    A.iA.setXYZW(S.nA, x, r, phase * tour.haut, n); A.iB.setXYZW(S.nA++, ouvert ? 0.25 : 0, sens * tour.haut, a, gros); // (image en miroir haut-bas : le sens aussi)
     vus.bouge = true;
   }
   /** Signe fixe « ne tourne pas » (rotation barrée), répété autour de la pièce ; mot : avec ses mots, à droite (1) ou à gauche (−1)
@@ -589,35 +622,45 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
 
   // ---------------------------------------------------------------- ce que montre chaque moment
   const vus = {}; // couleurs présentes à l'image (légende)
-  // Légende : une couleur vue (VUE s, en marche) y reste jusqu'à la fin de l'étape, quatre au plus (une seule ligne) ; la cinquième
-  // prend la place d'une couleur partie de l'image, sinon de « fixe » (la légende changeait 78 fois en 20 étapes ; critique du 2026-12-22)
-  // Nouvelle étape : celle d'avant reste écrite NEUVE s, le temps de voir les couleurs de la nouvelle, puis change d'un coup
-  const dite = [], vuesDe = {}, VUE = 0.3, NEUVE = 0.9; // (s ; valeurs non validées, à l'œil)
+  // Légende (seulement ce qui est dans l'image) : une couleur vue VUE s (en marche) s'ajoute au bout ; partie de l'image, son mot s'efface, et
+  // FERME s plus tard sa place se referme : les mots d'après y glissent (glisser). Ce qui est écrit garde son ordre. NEUVE s après le début d'une
+  // étape (ou d'une vue), ce qu'on n'y a pas vu s'en va. Quatre au plus : la cinquième prend la place d'une absente, sinon de « fixe ».
+  const dite = [], vuesDe = {}, partie = {}, VUE = 0.3, NEUVE = 2, FERME = 0.6, RESTE = { eau: 0.8, dort: 0.8, boue: 0.8 }; // (s ; valeurs non validées, à l'œil)
   let etapeDite = '', tDite = 0, jouee = false, idee = null, phrase = '';
+  const absente = (c, plus = 0) => (partie[c] ?? 9) > (RESTE[c] ?? 2.5) + plus; // (les flèches vont et viennent : leur mot reste un peu plus longtemps que celui d'une eau)
   function suivreLegende(etape, dt, arret) {
-    if (etape !== etapeDite) { etapeDite = etape; tDite = 0; jouee = false; for (const c in vuesDe) vuesDe[c] = 0; }
+    if (etape !== etapeDite) { etapeDite = etape; tDite = 0; jouee = false; }
     if (!arret) jouee = true;
-    else if (!jouee) { dite.length = 0; for (const [c] of LEGENDE) if (vus[c] && dite.length < 4) dite.push(c); return; } // (étape ouverte en pause : ce qu'on voit, rien d'autre)
-    if (tDite < NEUVE && !arret) {
-      tDite += dt;
-      for (const [c] of LEGENDE) if (vus[c]) vuesDe[c] = (vuesDe[c] || 0) + dt;
-      if (dite.length && tDite < NEUVE) return;
-      dite.length = 0; tDite = NEUVE;
-      for (const [c] of LEGENDE) if (vuesDe[c] > 0 && dite.length < 4) dite.push(c);
-      return;
-    }
+    else if (!jouee) { dite.length = 0; for (const [c] of LEGENDE) { partie[c] = vus[c] ? 0 : 9; vuesDe[c] = 0; if (vus[c] && dite.length < 4) dite.push(c); } return; } // (étape ouverte en pause : ce qu'on voit, rien d'autre)
+    for (const [c] of LEGENDE) { if (vus[c]) { vuesDe[c] = (vuesDe[c] || 0) + dt; partie[c] = 0; } else { vuesDe[c] = 0; partie[c] = (partie[c] ?? 9) + dt; } }
+    const avant = tDite;
+    tDite += dt;
+    if (avant < NEUVE && tDite >= NEUVE) for (let i = dite.length; i--;) if (partie[dite[i]] > tDite || absente(dite[i])) dite.splice(i, 1); // (pas vue depuis le début de l'étape)
+    if (!arret) for (let i = dite.length; i--;) if (absente(dite[i], FERME)) dite.splice(i, 1);
     for (const [c] of LEGENDE) {
-      if (!vus[c]) { vuesDe[c] = 0; continue; }
-      if (dite.includes(c) || ((vuesDe[c] = (vuesDe[c] || 0) + dt) < VUE && !arret)) continue;
+      if (!vus[c] || dite.includes(c) || (vuesDe[c] < VUE && !arret)) continue;
+      while (dite.length && absente(dite[dite.length - 1])) dite.pop(); // (vides au bout : rien ne bouge)
       if (dite.length >= 4) {
-        let i = dite.findIndex((x) => !vus[x]);
+        let i = dite.findIndex(absente);
         if (i < 0) i = c === 'fixe' ? -1 : dite.indexOf('fixe');
         if (i < 0) continue;
-        dite.splice(i, 1);
-      }
-      dite.push(c);
+        dite.splice(i, 1, c);
+      } else dite.push(c);
     }
   }
+  /** Écrit la légende ; en marche, un mot déjà là glisse à sa nouvelle place au lieu d'y sauter, un mot neuf paraît en fondu. */
+  function glisser(ecrire, enMarche) {
+    nLegende++;
+    const lis = enMarche && !elLegende.hidden ? Object.values(lignes) : [], avant = lis.map((li) => (li.offsetWidth ? li.offsetLeft : null));
+    ecrire();
+    lis.forEach((li, j) => {
+      if (!li.offsetWidth) return;
+      const d = avant[j] == null ? 0 : avant[j] - li.offsetLeft;
+      if (avant[j] == null) li.animate?.([{ opacity: 0 }, { opacity: 1 }], 250); else if (Math.abs(d) > 2) li.animate?.([{ transform: `translateX(${d}px)` }, { transform: 'none' }], { duration: 350, easing: 'ease-out' });
+    });
+  }
+  let nLegende = 0; // change avec la légende (coupe.js : les noms s'écartent tout de suite)
+  let place = 0; // px, à droite de la légende : place d'un mot de plus (un nom s'y pose seulement s'il n'a pas mieux)
   let phase = 0, tourneTete = false;
   /** Vue « Tête » : r = résultat de TT.maj ; o : état du cycle. */
   function scenesTete(r, o) {
@@ -663,7 +706,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       if (e && sensEcrou) tourne((e.x0 + e.x1) / 2, G.rCorps * 1.06, -o.ecrou * 1.25 * TAU, { n: 3, sens: -sensEcrou, gros: 1.2 });
       if (e) choc((e.x0 + e.x1) / 2, 0, avanceEclat(avanceReglage(r.u ?? 0), SERRE, 0.14), { force: 0.5 });
     } else if (plan === 'lecon3') { const v = verrous(); bloque(r.pousse); if (v) choc(v.x0 + 0.0065 * K, 0.5 * D, eclatVerrous(r.u ?? -1), { fixe: true }); }
-    else if (plan === 'lecon4') { porte(entre(r.u ?? 1, 0.12, 0.4)); choc(xAppui(), 0.92 * G.sh, avanceEclat(r.u, 0.4, 0.1), { force: 0.3, a: 0.8 }); }
+    else if (plan === 'lecon4') porte(entre(r.u ?? 1, 0.12, 0.4)); // (posé depuis le début : l'effort grandit, pas d'éclat)
     else if (plan === 'plein' || plan === 'plein-verre') {
       const p = o.passe, c = etendue('carotte'), s = etendue('soupapes'), b = etendue('boitier');
       const w = entre(p, 0.964, COUPS.ferme), a = entre(p, 0.962, 0.97) * (1 - entre(p, COUPS.ferme, COUPS.ferme + 0.001)); // (tout s'efface au coup)
@@ -694,7 +737,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     } else if (plan === 'cliquets') {
       const c = etendue('cliquets');
       if (c) {
-        const x = c.x1 - 0.045 * K;
+        const x = c.x1 - 0.024 * K; // (derrière les crochets, là où le cône pousse)
         for (const s of [1, -1]) { // le cône de la lance les écarte ; sa tête passée, le ressort les referme
           fleche(x, 0.3 * D, x, 0.62 * D, s, EFFORT, { a: entre(k, 0.344, 0.348) * (1 - entre(k, 0.3525, COUPS.passeLance)), devant: D, fixe: true });
           fleche(x, 0.68 * D, x, 0.3 * D, s, BOUGE, { a: entre(k, COUPS.passeLance - 0.0004, COUPS.passeLance + 0.0002) * (1 - entre(k, COUPS.accroche + 0.0006, COUPS.accroche + 0.0016)), devant: D, gros: 1.25, fixe: true });
@@ -702,15 +745,25 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
         frappe('accroche', k, COUPS.accroche, 0.0018, c.x1 - 0.004 * K, 0.2 * D, { fixe: true });
       }
     } else if (plan === 'verrous') {
-      const b = etendue('baseLance'), v = verrous();
-      const w = entre(k, 0.36, 0.378);
-      // le câble tire la lance et sa douille, de plus en plus fort (flèche sur la base de lance : les crochets restent dégagés)
-      if (b) fleche(b.x1 - 0.002 * K, 0, b.x1 - (0.034 + 0.014 * w) * K, 0, 1, k < COUPS.libre ? EFFORT : BOUGE, { a: 1, devant: 1.2 * D, gros: 1.1 + 0.8 * w });
-      if (v) for (const s of [1, -1]) fleche(v.x0 + 0.012 * K, 0.78 * D, v.x0 + 0.012 * K, 0.46 * D, s, BOUGE, { a: entre(k, 0.37, 0.374) * (1 - entre(k, COUPS.libre - 0.002, COUPS.libre)), devant: D, gros: 1.15, fixe: true });
-      auxVerrous('libre', k, COUPS.libre, 0.006, { force: 0.35 }); // rentrés : plus rien ne retient la tête
+      // la chaîne qui tire, maillon après maillon (r.tire : la douille monte ; r.replie : ses fenêtres rentrent les verrous) : le câble tire la lance
+      // et sa goupille, la goupille tire la douille, la douille pousse les verrous. Une étincelle là où chaque maillon prend le suivant.
+      const g = etendue('goupille7'), b = etendue('baseLance'), d = etendue('douille'), v = verrous(), libre = k >= COUPS.libre;
+      const w1 = entre(k, 0.36, 0.366), w2 = entre(r.tire, 0.02, 0.3), w3 = entre(r.replie, 0.01, 0.25), part = 1 - entre(k, COUPS.libre - 0.0006, COUPS.libre);
+      // (l'effort s'arrête à la goupille 7, dans le bas de la lumière de la base : on les voit se toucher)
+      if (b && !libre) fleche(b.x1 - 0.001 * K, 0, g ? g.x1 + 0.0035 * K : b.x1 - 0.034 * K, 0, 1, EFFORT, { a: w1, devant: 1.2 * D, gros: 1 + 0.7 * w1, bord: false });
+      else if (b) fleche(b.x1 - 0.002 * K, 0, b.x1 - 0.036 * K, 0, 1, BOUGE, { a: 1, devant: 1.2 * D, gros: 1.3 });
+      if (g) frappe('goupille', r.tire, 0.004, 0.2, (g.x0 + g.x1) / 2, 0, MAILLON);
+      if (d && v) {
+        const xf = d.x1 - (K > 1.1 ? 0.0635 : 0.0589), rd = 0.44 * D; // bas des fenêtres de la douille (depuis son bas, tete-vraie.js fiche : e0), milieu de sa paroi
+        deux(xf + (0.024 + 0.022 * w3) * K, rd, xf + 0.004 * K, rd, EFFORT, { a: w2 * part, devant: 0.6 * D, gros: 0.7 + 0.5 * w3, fixe: true }); // (la pointe s'arrête avant le bord : on le voit toucher le verrou)
+        for (const s of [1, -1]) frappe(s > 0 ? 'fenetreH' : 'fenetreB', r.replie, 0.004, 0.2, xf, s * rd, MAILLON);
+        // les becs rentrent : la flèche part du bec, pas du dehors
+        for (const s of [1, -1]) fleche(v.x0 + 0.013 * K, 0.55 * D, v.x0 + 0.013 * K, 0.2 * D, s, BOUGE, { a: w3 * part, devant: D, gros: 1.15, fixe: true });
+      }
+      auxVerrous('libre', k, COUPS.libre, 0.006, { force: 0.6 }); // rentrés : plus rien ne retient la tête
     } else if (plan === 'pompage' || plan === 'arrive') {
       const e = etendue('epaulement'), pose = k >= 0.85;
-      if (e && !pose) fleche(e.x0 - 0.07 * K, 0, e.x0 - 0.006 * K, 0, 1, BOUGE, { devant: 1.2 * D, gros: 1.4 });
+      if (e && !pose) fleche(e.x1 + 0.004 * K, 0, e.x1 + 0.046 * K, 0, 1, BOUGE, { devant: 1.2 * D, gros: 1.4 }); // (sous la bille, dans le creux de la tête : la bille reste visible)
       frappe('toc', k, COUPS.toc, 0.0014, xAppui(), 0.92 * G.sh, { force: 1 }); // (posé : plus de flèche, il ne bouge plus)
     } else if (plan === 'pose') {
       // l'eau pousse sur la bille, de plus en plus fort ; plus rien dès qu'elle a passé
@@ -723,11 +776,11 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     } else if (plan === 'verrouille') {
       const v = verrous();
       // le ressort pousse, de plus en plus fort, puis les verrous partent d'un coup
-      if (v) for (const s of [1, -1]) fleche(v.x0 + 0.014 * K, 0.2 * D, v.x0 + 0.014 * K, (0.4 + 0.22 * entre(k, 0.9025, COUPS.clac)) * D, s, k < COUPS.sort ? EFFORT : BOUGE, { a: entre(k, 0.901, 0.903) * (1 - entre(k, COUPS.clac, COUPS.clac + 0.0014)), devant: D, gros: 1.3, fixe: true });
+      if (v) for (const s of [1, -1]) fleche(v.x0 + 0.014 * K, 0.2 * D, v.x0 + 0.014 * K, (0.4 + 0.17 * entre(k, 0.9025, COUPS.clac)) * D, s, k < COUPS.sort ? EFFORT : BOUGE, { a: entre(k, 0.901, 0.903) * (1 - entre(k, COUPS.clac, COUPS.clac + 0.0005)), devant: D, gros: 1.3, fixe: true }); // (sa pointe laisse sa place au mot du coup, et elle s'en va avec lui)
       auxVerrous('clac', k, COUPS.clac, 0.0026);
     }
   }
-  const BILLE = { gros: 84, force: 0.7, libre: 0 }, CASSE = { gros: 64, force: 1 }, PART = { force: 0.45 }, DEHORS = { force: 0.45, gros: 48 }; // réglages des éclats
+  const BILLE = { gros: 84, force: 0.7, libre: 0 }, CASSE = { gros: 84, force: 1 }, PART = { force: 0.6 }, DEHORS = { force: 0.6, gros: 60 }, MAILLON = { petit: true, fixe: true }; // réglages des éclats (la même force partout : la bille a plu à François)
   let precRegl = null, sensRegl = 0, precEcrou = null, sensEcrou = 0;
   /** Coupe du trou : o : état du cycle et places des ensembles ; dl : demi-largeur vue (m). */
   function scenesTrou(o, dl) {
@@ -735,9 +788,9 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     if (k == null && o.fore && o.rpm > 30) {
       // forage : tiges, tube extérieur et couronne tournent ; la carotte, elle, non
       const pres = o.bit > 0.5, xa = pres ? o.xCar - 0.98 : Math.min(x - 0.5 * dl, o.xCar - 0.12 * ALLONGE);
-      tourne(xa, R.trou * (pres ? 1.12 : 1.04), phase, { gros: 1.25, a: vue === 'ecart' ? 0 : 1 });
+      tourne(xa, R.trou * (pres ? 1.12 : 1.04), phase, { gros: 1.25, a: vue === 'ecart' ? 0 : 1, ouvert: o.carotte && (pres ? o.ouverte : xa > o.xBasCar - o.lgCar) });
       // on pousse sur la couronne (l'effort passe par le tube extérieur) : au début du forage, puis quand la passe reprend
-      const p = !o.enSeq || vue !== 'fond' ? 0 : o.chap === 'forage' ? entre(o.passe, PASSE_POUSSE[0], PASSE_POUSSE[1]) * (1 - entre(o.passe, PASSE_POUSSE[2], PASSE_POUSSE[3])) : o.chap === 'reprise' ? entre(o.moment, COUPS.avance - 0.03, COUPS.avance + 0.03) * (1 - entre(o.moment, 0.8, 0.86)) : 0;
+      const p = !o.enSeq || vue !== 'fond' ? 0 : o.chap === 'forage' ? entre(o.passe, PASSE_POUSSE[0], PASSE_POUSSE[1]) * (1 - entre(o.passe, PASSE_POUSSE[2], PASSE_POUSSE[3])) : o.chap === 'reprise' ? entre(o.moment, COUPS.avance - 0.03, COUPS.avance + 0.03) * (1 - entre(o.moment, 0.9, 0.95)) : 0;
       // (dans l'épaisseur du tube, qui la porte : ni dans l'eau propre au-dedans, ni dans l'eau de retour au-dehors)
       const yp = (R.extI + R.extD) / 2;
       deux(o.xCar - 1.05, yp, o.xCar - 0.62 + 0.2 * p, yp, EFFORT, { a: p, devant: R.trou, gros: 0.7 + 0.2 * p });
@@ -747,14 +800,27 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       if (!pres && vue === 'fond') immobile(xc, o.carotte && xc > c0 + 0.1 ? R.carotte * 1.012 : R.intI, { a: 1 - (o.large || 0), mot: 1 });
       else if (pres && o.ouverte) immobile(xa - 0.25, o.carotte ? R.carotte * 1.012 : R.intI, { mot: -1 }); // (à gauche de l'anneau : à droite, l'arrache-carotte)
     }
+    if (o.chap === 'reprise' && o.enSeq) { // les tiges redescendent (une flèche dans l'épaisseur du tube), la bit touche le roc
+      const y = (R.extI + R.extD) / 2, q = COUPS.touche;
+      deux(o.xCar - 1.02, y, o.xCar - 0.5, y, BOUGE, { a: entre(o.moment, 0.06, 0.09) * (1 - entre(o.moment, q - 0.02, q)), devant: R.trou, gros: 1.1 });
+      frappe('touche', o.moment, q, 0.053, o.xCar, (R.carotte + R.trou) / 2, { force: 0.45 });
+    }
     if (vue === 'pres' && k != null) {
-      const xL = o.xTI + o.xEcart - 0.03 * ALLONGE; // l'arrache-carotte
-      // il serre la carotte ; les tiges montent, puis la couronne tire sur le boîtier : la force passe par elle
-      const serre = entre(k, 0.006, 0.014) * (1 - entre(k, 0.074, 0.08)), leve = entre(k, 0.024, 0.03) * (1 - entre(k, 0.088, 0.096)), tire = entre(k, 0.054, 0.058) * (1 - entre(k, COUPS.casse, 0.0675));
-      const w = entre(k, 0.055, COUPS.casse); // la traction grandit jusqu'à la cassure
-      deux(xL, R.trou * 1.22, xL, R.carotte * 1.14, EFFORT, { a: serre, devant: R.trou, gros: 1.1 + 0.5 * w }); // (la pointe s'arrête à son bord : on le voit serrer)
-      deux(o.xCar - 0.5 * dl - 0.3 + 0.16 * dl, (R.extI + R.extD) / 2, o.xCar - 0.5 * dl - 0.3 - 0.16 * dl, (R.extI + R.extD) / 2, leve > tire ? BOUGE : EFFORT, { a: leve, devant: R.trou, gros: 1.1 + 0.6 * w * (tire > 0 ? 1 : 0) });
-      deux(o.xCar - 0.03 * ALLONGE + (0.05 + 0.12 * w) * dl, R.extD * 0.99, o.xCar - 0.03 * ALLONGE - 0.07 * dl, R.extD * 0.99, EFFORT, { a: tire, devant: R.trou, gros: 1 + 0.6 * w });
+      // 1. le tube extérieur monte (orange) ; la bague, tenue par la carotte, reste : dans le boîtier, elle descend (en pointillé, sa place de départ) ;
+      // 2. le cône du boîtier la serre : l'effort part du carottier, pas du roc, et sa pointe s'arrête à la bague (cernée d'orange : coupe.js) ;
+      // 3. le tube s'appuie dans la couronne : au même endroit, la flèche orange devient un effort (il ne monte plus, il tire), puis, la carotte
+      //    cassée, elle redevient orange. Rien sur la couronne : on voit le contact.
+      const L = o.lifter, w = entre(k, 0.055, COUPS.casse), loinB = entre(k, 0.048, 0.063); // w : la traction grandit jusqu'à la cassure ; loinB : la caméra a reculé (etatSequence)
+      const serre = entre(k, 0.012, 0.022) * (1 - entre(k, 0.074, 0.08)), tire = entre(k, COUPS.fond - 0.0008, COUPS.fond + 0.0004) * (1 - entre(k, COUPS.casse - 0.0003, COUPS.casse));
+      const leve = entre(k, 0.0055, 0.009) * (1 - entre(k, COUPS.fond - 0.0025, COUPS.fond - 0.0005)) + entre(k, 0.0675, 0.0695) * (1 - entre(k, 0.088, 0.096));
+      const xl = Math.min(x - (0.8 - 0.55 * loinB) * dl, L ? L.x0 - 0.05 - 0.14 * dl : Infinity), re = (R.extI + R.extD) / 2; // (jamais à droite de la bague : sur un téléphone, elle croisait les flèches qui la serrent)
+      if (tire > 0.02) deux(xl + 0.14 * dl, re, xl - (0.14 + 0.05 * w) * dl, re, EFFORT, { a: tire, devant: R.trou, gros: 1.15 + 0.6 * w });
+      else deux(xl + 0.14 * dl, re, xl - 0.14 * dl, re, BOUGE, { a: leve, devant: R.trou, gros: 1.15 });
+      if (L) {
+        const xm = (L.x0 + L.x1) / 2, rm = (L.r0 + L.r1) / 2;
+        pointille(L.x0 - L.dx, L.r0 * L.s, L.x0, L.r0 * L.s, entre(k, 0.0055, 0.0075) * (1 - entre(k, 0.05, 0.056)));
+        deux(xm, R.extD, xm, rm + 0.004, EFFORT, { a: serre, devant: R.trou, gros: 1.05 + 0.5 * w });
+      }
       frappe('casse', k, COUPS.casse, 0.0022, o.xCassure, 0, CASSE); // la carotte casse au fond
     }
     const loin = 0.34 * dl;
@@ -858,22 +924,36 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       panneau.classList.toggle('avec-idee', !!idee);
       if (idee) { elPhrase.textContent = insecable(idee[0]); elPourquoi.textContent = insecable(idee[1]); }
     }
-    vus.eau = !o.eclatee && (o.vueT ? o.debit : o.vu) > 0.05; vus.dort = o.vueT ? !!o.r.dort : !!o.dort; vus.boue = !!o.boue && !o.eclatee;
+    vus.eau = !o.eclatee && (o.vueT ? !o.r.sec && o.debit : o.vu) > 0.05; vus.dort = o.vueT ? !!o.r.dort : !!o.dort && !o.eclatee; vus.boue = !!o.boue && !o.eclatee && !(o.deFace > 0.5); // (Pièces : pas une goutte ; de face : l'eau de retour est derrière la couronne)
     if (motFixe.vu) vus.fixe = false; // (déjà écrit à côté du signe)
-    suivreLegende(`${o.chap}|${o.enSeq}`, o.dtReel, !(o.dt > 0));
+    suivreLegende(`${o.chap}|${o.enSeq}|${!!o.vueT}`, o.dtReel, !(o.dt > 0)); // (vueT : à l'étape 5, de la vue du fond à la tête à la surface, à sec)
+    const rang = (c) => (actif ? dite.indexOf(c) : -1);
+    if (LEGENDE.some(([c]) => lignes[c].hidden === rang(c) >= 0 || (rang(c) >= 0 && lignes[c].dataset.i !== `${rang(c)}`))) glisser(() => {
+      for (const [c] of LEGENDE) { const i = rang(c), li = lignes[c]; li.hidden = i < 0; if (i >= 0) { li.dataset.i = `${i}`; li.style.order = i; } }
+    }, o.dt > 0);
     let n = 0;
-    for (const [c] of LEGENDE) { const on = actif && dite.includes(c); if (on) n++; if (lignes[c].hidden === on) lignes[c].hidden = !on; }
+    for (const [c] of LEGENDE) {
+      const li = lignes[c], loin = !li.hidden && absente(c);
+      if (!li.hidden && !loin) n++;
+      if (li.classList.contains('absente') !== loin) li.classList.toggle('absente', loin);
+    }
     if (elLegende.hidden === n > 0) elLegende.hidden = n === 0;
+    place = o.dt > 0 && dite.length < 4 ? 118 : 0;
     if (tourneTete) TT.pedago.tourner(phase); // le temps du rendu (apres)
   }
   /** Juste après le rendu : les pièces de la tête reprennent leur place (noms et mouvements sont calculés sans rotation). */
   function apres() { if (tourneTete) { TT.pedago.tourner(0); tourneTete = false; } }
-  /** Places à laisser libres : légende, flèches et signes de l'image (repère des calques des noms). */
-  const rects = () => [elLegende].filter((e) => !e.hidden && e.offsetWidth > 0).map((e) => ({ ...rectDans(e), dur: true })).concat(places.slice(0, nPlaces).map((b) => ({ ...b, trait: 2 })));
+  /** Places à laisser libres : légende (et si possible la place d'un mot de plus : peut), flèches et signes de l'image (repère des calques des noms). */
+  function rects() {
+    const l = places.slice(0, nPlaces).map((b) => ({ ...b, trait: 2 }));
+    if (elLegende.hidden || !elLegende.offsetWidth) return l;
+    const r = { ...rectDans(elLegende), dur: true };
+    return [r, ...(place ? [{ x0: r.x1, x1: r.x1 + place, y0: r.y0, y1: r.y1, trait: false, peut: true }] : []), ...l];
+  }
   function liberer() {
     for (const v of variantes.values()) v.dispose();
     for (const Sc of [TROU, TETE]) if (Sc) for (const T of [Sc.fleches, Sc.anneaux, Sc.eclats]) { T.objet.geometry.dispose(); T.objet.material.dispose(); }
     variantes.clear(); lot.length = 0; nomDe.clear(); mailles.clear();
   }
-  return { habiller, tete, envelopper, maj, apres, rects, montrer, liberer, get actif() { return actif; }, /** La phrase montrée et sa ligne du dessous. */ get phrase() { if (vu.idee !== idee) { idee = vu.idee; phrase = idee ? idee.join(' ') : ''; } return phrase; }, get secousse() { return secousse; }, coup, basse };
+  return { habiller, tete, envelopper, maj, apres, rects, montrer, liberer, get actif() { return actif; }, get legende() { return nLegende; }, /** La phrase montrée et sa ligne du dessous. */ get phrase() { if (vu.idee !== idee) { idee = vu.idee; phrase = idee ? idee.join(' ') : ''; } return phrase; }, get secousse() { return secousse; }, coup, basse };
 }

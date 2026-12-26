@@ -17,20 +17,22 @@ const borne = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /**
  * solides : polygones fermés [[x, r], …] (m) ; barrages : [x0, x1, r0, r1] où il y a de l'eau, mais où elle ne passe pas
- * (pièces qui se touchent) ; freins : [x0, x1, r0, r1, k] passage gêné (k : 0 → 1), par exemple entre les spires d'un ressort.
+ * (pièces qui se touchent) ; freins : [x0, x1, r0, r1, k] passage gêné (k : 0 → 1), par exemple entre les spires d'un ressort ;
+ * poreux : [polygone, k] pièce plate que l'eau contourne (un verrou : elle passe sur ses côtés, devant et derrière la coupe).
  * L'eau entre en x1 et sort en x0 (x0 < x1). rMax : haut de la grille ; pas : côté d'une case (m). duree : temps de
  * parcours (s) entre les abscisses entree et sortie (vitesses adoucies : le vrai rapport, jusqu'à 18 fois,
  * ferait des traînées trop rapides ; ici 2,6 fois au plus : valeur non validée, à l'œil).
  */
-export function champEau({ solides, barrages = [], freins = [], x0, x1, rMax, pas, entree, sortie, duree = 6 }) {
+export function* champEau({ solides, barrages = [], freins = [], poreux = [], x0, x1, rMax, pas, entree, sortie, duree = 6 }) {
   const nx = Math.ceil((x1 - x0) / pas), nr = Math.ceil(rMax / pas), N = nx * nr;
   const X = (i) => x0 + (i + 0.5) * pas, R = (j) => (j + 0.5) * pas;
-  const polys = solides.map((p) => {
+  const boite = (p) => {
     const xs = p.map((q) => q[0]), rs = p.map((q) => q[1]);
     return { p, a: Math.min(...xs), b: Math.max(...xs), c: Math.min(...rs), d: Math.max(...rs) };
-  });
-  const plein = (x, r) => {
-    for (const { p, a, b, c, d } of polys) {
+  };
+  const polys = solides.map(boite);
+  const plein = (x, r, l = polys) => {
+    for (const { p, a, b, c, d } of l) {
       if (x < a || x > b || r < c || r > d) continue;
       let dans = false;
       for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
@@ -43,7 +45,7 @@ export function champEau({ solides, barrages = [], freins = [], x0, x1, rMax, pa
   };
   // ---------------- cases mouillées, reliées à l'entrée
   const eau = new Uint8Array(N), k = new Float32Array(N);
-  for (let i = 0; i < nx; i++) for (let j = 0; j < nr; j++) if (!plein(X(i), R(j))) eau[i * nr + j] = 1;
+  for (let i = 0; i < nx; i++) { if (i % 40 === 0) yield; for (let j = 0; j < nr; j++) if (!plein(X(i), R(j))) eau[i * nr + j] = 1; } // (yield : la main est rendue au navigateur, tete-etale.js)
   const file = [];
   for (let j = 0; j < nr; j++) if (eau[(nx - 1) * nr + j]) { eau[(nx - 1) * nr + j] = 2; file.push((nx - 1) * nr + j); }
   while (file.length) {
@@ -56,6 +58,11 @@ export function champEau({ solides, barrages = [], freins = [], x0, x1, rMax, pa
   };
   for (const z of barrages) zone(z, (n) => { k[n] = 0; });
   for (const z of freins) zone(z, (n) => { k[n] *= z[4]; });
+  const sous = new Int16Array(nx).fill(-1); // sous une pièce poreuse (du côté de l'axe) : le milieu du courant passe de l'autre côté, le long de son dos
+  for (const [p, f] of poreux) {
+    const q = boite(p), l = [q];
+    zone([q.a, q.b, q.c, q.d], (n) => { const i = (n / nr) | 0, j = n % nr; if (plein(X(i), R(j), l)) { k[n] *= f; if (sous[i] < 0) sous[i] = j; } });
+  }
 
   // ---------------- potentiel : ∇·(r k ∇φ) = 0, φ = 1 à l'entrée, 0 à la sortie, rien à travers les parois
   const g = (a, b) => (a > 0 && b > 0 ? (2 * a * b) / (a + b) : 0);
@@ -81,6 +88,7 @@ export function champEau({ solides, barrages = [], freins = [], x0, x1, rMax, pa
   }
   // Cholesky dans l'enveloppe de la bande, puis descente et remontée
   for (let i = 0; i < N; i++) {
+    if (i % 1500 === 0) yield;
     const di = deb[i], bi = i * lb + i;
     for (let j = di; j <= i; j++) {
       const bj = j * lb + j;
@@ -92,6 +100,7 @@ export function champEau({ solides, barrages = [], freins = [], x0, x1, rMax, pa
   for (let i = 0; i < N; i++) { let s = phi[i]; for (let m = deb[i]; m < i; m++) s -= L[i * lb + i - m] * phi[m]; phi[i] = s / L[i * lb]; }
   for (let i = N - 1; i >= 0; i--) { phi[i] /= L[i * lb]; const p = phi[i]; for (let m = deb[i]; m < i; m++) phi[m] -= L[i * lb + i - m] * p; }
 
+  yield;
   // ---------------- débits : v (fonction de courant), vitesse de chaque case
   const fx = new Float64Array(N), v = new Float32Array(N), ux = new Float32Array(N), ur = new Float32Array(N); // fx : débit entre i et i + 1
   for (let i = 0; i < nx - 1; i++) for (let j = 0; j < nr; j++) { const n = i * nr + j; fx[n] = (j + 0.5) * g(k[n], k[n + nr]) * (phi[n + nr] - phi[n]); }
@@ -116,10 +125,11 @@ export function champEau({ solides, barrages = [], freins = [], x0, x1, rMax, pa
   let e = null, phiHaut = phi[vifs[0]];
   for (let q = 0; q < vifs.length; q++) {
     const n = vifs[q], i = (n / nr) | 0, j = n % nr, u2 = ux[n] ** 2 + ur[n] ** 2, m = (j + 0.5) * u2;
-    e ||= { m: 0, u: 0, x: 0, r: 0, c: 0 };
+    e ||= { m: 0, u: 0, x: 0, r: 0, c: 0, md: 0, xd: 0, rd: 0 };
     e.m += m; e.u += m * Math.sqrt(u2); e.x += m * X(i); e.r += m * R(j); e.c++;
+    if (j >= sous[i]) { e.md += m; e.xd += m * X(i); e.rd += m * R(j); }
     const U = e.u / e.m, bas = q + 1 < vifs.length ? phi[vifs[q + 1]] : phi[n], ds = (phiHaut - bas) / U;
-    if ((ds >= 2 && e.c >= 2) || q === vifs.length - 1) { etages.push({ phi: bas, U, x: e.x / e.m, r: e.r / e.m, ds }); phiHaut = bas; e = null; }
+    if ((ds >= 2 && e.c >= 2) || q === vifs.length - 1) { const dos = e.md > 0.12 * e.m; etages.push({ phi: bas, U, x: dos ? e.xd / e.md : e.x / e.m, r: dos ? e.rd / e.md : e.r / e.m, ds }); phiHaut = bas; e = null; }
   }
   const lisser = (val, w) => etages.map((_, i) => { let s = 0, p = 0; for (let d = -w; d <= w; d++) { const o = etages[i + d]; if (!o) continue; const q = (w + 1 - Math.abs(d)) * Math.min(o.ds, 6); s += q * val(o); p += q; } return s / p; });
   const lU = lisser((o) => Math.log(o.U), 5), lx = lisser((o) => o.x, 2), lr = lisser((o) => o.r, 2);
@@ -142,6 +152,7 @@ export function champEau({ solides, barrages = [], freins = [], x0, x1, rMax, pa
   const s = duree / (tX(sortie) - tX(entree)), tE = tX(entree); // échelle : duree s de l'entrée à la sortie (tau = 0 à l'entrée)
   for (const o of etages) { o.t0 = (o.t0 - tE) * s; o.t = (o.t - tE) * s; o.v /= s; }
 
+  yield;
   // ---------------- champs, prolongés de quelques cases dans l'acier (interpolation propre au bord)
   const tau = new Float32Array(N), vie = new Float32Array(N), bon = new Uint8Array(N);
   const uPhi = (p) => { let a = 0, b = etages.length - 1; while (a < b) { const m = (a + b) >> 1; if (etages[m].phi <= p) b = m; else a = m + 1; } return Math.exp(lU[a]); };
@@ -170,7 +181,9 @@ export function champEau({ solides, barrages = [], freins = [], x0, x1, rMax, pa
   };
   for (const { p, a, b } of polys) {
     if (b < x0 || a > x1) continue;
+    yield;
     for (let q = 0; q < p.length; q++) {
+      if (q % 24 === 23) yield;
       let [xa, ra] = p[q], [xb, rb] = p[(q + 1) % p.length];
       const l = Math.hypot(xb - xa, rb - ra);
       if (l < 1e-9) continue;
@@ -188,6 +201,7 @@ export function champEau({ solides, barrages = [], freins = [], x0, x1, rMax, pa
       }
     }
   }
+  yield;
   // ---------------- textures. Demi-flottants (filtrés partout) : tau y est mis en écart à une droite, pour garder sa finesse
   const pente = (etages[etages.length - 1].t - etages[0].t0) / (x1 - x0), tMilieu = (etages[etages.length - 1].t + etages[0].t0) / 2, xMilieu = (x0 + x1) / 2;
   const H = THREE.DataUtils.toHalfFloat, d1 = new Uint16Array(N * 4);

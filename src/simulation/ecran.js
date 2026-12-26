@@ -102,21 +102,25 @@ const RACCOURCIS = [
 ];
 // aide « ? » quand la coupe agrandie cache la foreuse : ses gestes et ses touches à elle
 const GESTES_COUPE = (tactile) => [
-  ['Tourner', tactile ? 'Glisser un doigt' : 'Glisser : on fait le tour complet'],
+  ['Tourner', `${tactile ? 'Glisser un doigt' : 'Glisser, ou ↑ ↓'} : 360° ; l'angle reste d'une étape à l'autre`],
   ['Zoomer', tactile ? 'Pincer avec deux doigts' : 'Molette, vers l\'endroit pointé'],
   ['Déplacer', tactile ? 'Glisser avec deux doigts' : 'Glisser avec le clic droit'],
+  ['Approcher', `${tactile ? 'Toucher' : 'Cliquer'} le nom d'une pièce ; encore une fois : revenir`],
   ['Ouvrir', `${tactile ? 'Deux touchers' : 'Double-clic'} sur une pièce de la head (tête)`],
   ['Revenir', 'Bouton « Vue de départ »'],
+  ['Retrouver', `${tactile ? 'Toucher' : 'Cliquer'} ou glisser la barre orange : aller à ce moment`],
 ];
 const RACCOURCIS_COUPE = [
   ['Espace', 'Lecture ou pause'],
-  ['← →', 'Étape précédente ou suivante (aussi avec une télécommande)'],
+  ['← →', 'Étape d\'avant ou d\'après (télécommande aussi)'],
   ['P', 'Pas à pas : arrêt à la fin de chaque étape'],
   ['R', 'Revoir le coup de l\'étape, au ralenti'],
   ['1 à 5', 'Face, Dos, Dessus, Dessous, Bout'],
   ['0', 'Vue de départ (l\'étape ne change pas)'],
   ['W A S D', 'Avancer, reculer, aller de côté'],
   ['+ −', 'Zoom'],
+  ['F', 'Plein écran'],
+  ['I', 'Image de la vue montrée (capture d\'écran)'],
   ['Échap', 'Réduire la coupe'],
   ['C', 'Fermer la coupe'],
 ];
@@ -553,6 +557,14 @@ function monter(app, id, options, relancer) {
 
   const panneau = $('#panReglages'), aide = $('#aide'), voile = $('#voile');
   let retourFocus = null, pauseAvantAide = false;
+  // Le film de la coupe (ou la descente) attend sous ce qui le couvre (« ? », Réglages, question, bilan, badges, défi) et reprend
+  // au même endroit, s'il jouait
+  let filmTenu = false;
+  function tenirFilm(on) {
+    if (on ? filmTenu || !coupeJoue() || coupe.enPause : !filmTenu) return;
+    filmTenu = on;
+    coupe.pauserSequence(on);
+  }
   // sous un panneau ouvert, le reste de l'écran ne prend ni le clavier ni le lecteur d'écran
   const isoler = (on) => ['.sm-barre', '#mesures', '#cycle', '#afficher', '.sm-coupe', '.et-calque', '.sm-demo'].forEach((q) => { const el = $(q); if (el) el.inert = on; });
   function ouvrirReglages(on = panneau.hidden) {
@@ -560,6 +572,7 @@ function monter(app, id, options, relancer) {
     if (on) retourFocus = document.activeElement;
     panneau.hidden = !on;
     voile.hidden = !on;
+    tenirFilm(on || carteOuverte);
     isoler(on);
     $('#reglages').setAttribute('aria-expanded', String(on));
     if (on) panneau.querySelector('[data-fermer]').focus(); else retourFocus?.focus?.();
@@ -640,30 +653,35 @@ function monter(app, id, options, relancer) {
     ? `Imposée par l'adresse de la page (${choix}).`
     : `${qualite.note} Changer de qualité recharge la simulation.`;
   // plein écran
-  const bPlein = $('#plein'), rPlein = $('#regPlein');
+  const bPlein = $('#plein'), rPlein = $('#regPlein'), bsPlein = [bPlein]; // (et celui de l'en-tête de la coupe, plus bas)
   if (pleinEcranPossible()) {
     bPlein.hidden = false; rPlein.hidden = false;
     bPlein.addEventListener('click', basculerPleinEcran);
     rPlein.addEventListener('click', basculerPleinEcran);
     const majPlein = () => {
       const on = enPleinEcran();
-      bPlein.setAttribute('aria-pressed', String(on));
-      bPlein.setAttribute('aria-label', on ? 'Quitter le plein écran' : 'Plein écran');
+      for (const b of bsPlein) {
+        b.setAttribute('aria-pressed', String(on));
+        b.setAttribute('aria-label', on ? 'Quitter le plein écran' : 'Plein écran');
+      }
       rPlein.querySelector('span').textContent = on ? 'Quitter le plein écran' : 'Plein écran';
     };
     ecouter(document, 'fullscreenchange', majPlein);
     ecouter(document, 'webkitfullscreenchange', majPlein);
     majPlein();
   }
-  // capture d'écran : la vue 3D seule, en PNG
-  $('#capture').addEventListener('click', () => {
-    const a = document.createElement('a');
-    a.href = sc.capturer();
-    a.download = `${nomFichier(INFO.id || id)}-etape-${m.etape + 1}-${nomFichier(m.etapes[m.etape].titre)}.png`;
+  // capture d'écran : la vue 3D seule, en PNG ; coupe agrandie : la vue du trou montrée, ses noms et sa phrase (coupe-image.js)
+  async function capturer() {
+    const a = document.createElement('a'), trou = coupeCache(), i = INFO.id || id;
+    a.download = trou ? `${nomFichier(i)}-coupe-${nomFichier(coupe.enSequence ? `etape-${coupe.chapitreEnCours}` : coupe.vueCouronne ? 'bit' : coupe.vuePieces ? 'pieces' : coupe.vueTete ? 'head' : 'trou')}.png`
+      : `${nomFichier(i)}-etape-${m.etape + 1}-${nomFichier(m.etapes[m.etape].titre)}.png`;
+    a.href = trou ? URL.createObjectURL(await coupe.capturer()) : sc.capturer();
     document.body.appendChild(a);
     a.click();
     a.remove();
-  });
+    if (trou) setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+  }
+  $('#capture').addEventListener('click', capturer);
 
   // ---------------------------------------------------------------- mesures
 
@@ -711,6 +729,7 @@ function monter(app, id, options, relancer) {
   // ---------------------------------------------------------------- affichage de l'étape
 
   let etapeAff = -1;
+  const jaugeAff = { p: '', etape: -1 };
   // Question du quiz, défi ou bilan à l'écran : la voix laisse l'étape (elle lit la question ou la situation), et l'étape
   // qui vient est lue une fois la carte fermée.
   let carteOuverte = false, etapeADire = false;
@@ -720,13 +739,6 @@ function monter(app, id, options, relancer) {
     if (carteOuverte) return;
     const E = m.etapes[m.etape];
     voix.dire(`${E.titre}. ${E.texte}`);
-  }
-  // film de la coupe : il s'arrête sous une carte (question, bilan, badges, défi, aide) et reprend au même endroit
-  let filmTenu = false;
-  function tenirFilm(on) {
-    if (on ? filmTenu || !coupe?.ouvert || !coupe.enSequence || coupe.enPause : !filmTenu) return;
-    filmTenu = on;
-    if (coupe.enSequence) coupe.pauserSequence(on);
   }
   function carte(on) {
     carteOuverte = on || !carteQuiz.hidden;
@@ -884,6 +896,7 @@ function monter(app, id, options, relancer) {
       else if (!carteQuiz.hidden) fermerQuiz();
       else if (masquee) masquer(false);
       else if (demo) basculerDemo(false);
+      else if (coupe?.ouvert && coupe.vuesOuvertes) coupe.vuesRapides(false);
       else if (coupe?.ouvert && coupe.grande) coupe.agrandir(false);
       else return;
       ev.preventDefault();
@@ -892,12 +905,13 @@ function monter(app, id, options, relancer) {
     if (k === '?') { ev.preventDefault(); ouvrirAide(); return; }
     if (!aide.hidden || !panneau.hidden || !carteQuiz.hidden) return; // les touches restent aux boutons du panneau
     if (k === ' ' && parTab && t?.closest?.('button')) return;
+    const enSeq = coupeJoue() && coupe.enSequence; // (petite fenêtre aussi : ces touches mènent la séquence, comme Espace ; les ‹ › de l'écran, la foreuse)
     const fait = () => ev.preventDefault(), cachee = coupeCache(); // (foreuse cachée par la coupe agrandie : ses touches à elle se taisent)
     // dans une carte (quiz, réglages), Espace actionne le bouton en focus : la lecture ne repart pas derrière
     if (k === ' ' && t?.closest?.('[role="dialog"] button')) return;
     if (k === ' ' || k === 'Spacebar') { fait(); basculerLecture(); }
-    else if (k === 'ArrowLeft' || k === 'PageUp') { fait(); precedente(); } // (Page précédente, Page suivante : télécommande de présentation)
-    else if (k === 'ArrowRight' || k === 'PageDown') { fait(); suivante(); }
+    else if (k === 'ArrowLeft' || k === 'PageUp') { fait(); if (enSeq) coupe.voisin(-1); else precedente(); } // (Page précédente, Page suivante : télécommande de présentation)
+    else if (k === 'ArrowRight' || k === 'PageDown') { fait(); if (enSeq) coupe.voisin(1); else suivante(); }
     else if (k === 'p' || k === 'P') { fait(); if (coupe?.ouvert && coupe.enSequence) coupe.pasAPas(); else if (reprise && !cachee) basculerPas(); }
     else if (/^[1-9]$/.test(k)) { if (cles[Number(k) - 1]) { fait(); vue(cles[Number(k) - 1]); } }
     else if (k === 't' || k === 'T') { if (!bSuivre.hidden && !cachee) { fait(); bSuivre.click(); } }
@@ -905,6 +919,7 @@ function monter(app, id, options, relancer) {
     else if (k === 'f' || k === 'F') { if (pleinEcranPossible()) { fait(); basculerPleinEcran(); } }
     else if (k === 'h' || k === 'H') { fait(); if (masquee || !cachee) masquer(); }
     else if (k === 'm' || k === 'M') { fait(); basculerSon(); }
+    else if (k === 'i' || k === 'I') { fait(); capturer(); }
     else if (k === 'c' || k === 'C') { if (coupe) { fait(); $('#coupe').click(); } }
   });
 
@@ -946,7 +961,13 @@ function monter(app, id, options, relancer) {
     poserVisible(t);
     if (!arret) m.effets(dt, fx);
     if (coupe?.ouvert) coupe.maj(pause ? 0 : dt, m.fond());
-    if (camLien && coupe?.ouvert && coupe.pose.scene === (coupe.vueTete ? 'tete' : 'trou')) { coupe.saisir(); coupe.explorer(camLien); camLien = null; } // (vue prête)
+    if (camLien && coupe?.ouvert && coupe.pose.scene === (coupe.vueTete ? 'tete' : 'trou')) { // (vue prête)
+      // seulement tournée : la séquence la suit ; approchée ou déplacée : prise une fois le cadrage posé (les premières images de la
+      // coupe agrandie se cadrent encore : prise trop tôt, la vue du lien restait 15 % trop loin)
+      const tournee = camLien.zoom === 1 && !camLien.decal.some(Boolean), r = coupe.pose.dist.toFixed(2);
+      camLien.calme = coupe.pose.pret && r === camLien.r ? camLien.calme + 1 : 0; camLien.r = r; if (coupe.pose.pret) camLien.t = (camLien.t || 0) + dt;
+      if ((tournee && coupe.enSequence) || camLien.calme >= 2 || camLien.t > 1) { coupe.saisir(tournee); coupe.explorer(camLien); camLien = null; }
+    }
     if (demo) { demoT += dt; if (demoT > 9) { demoT = 0; vueDemoSuivante(); } }
     fx.maj(arret ? 0 : dt, 0);
     fx.echelle(sc.renderer.domElement.height / (2 * Math.tan((sc.camera.fov * Math.PI) / 360)));
@@ -961,8 +982,11 @@ function monter(app, id, options, relancer) {
     majConsigne(dt, saute);
     majParole();
     direIdee();
-    boutonsEtape[etapeAff]?.querySelector('b').style.setProperty('transform', `scaleX(${p.toFixed(3)})`);
-    $('#etJauge').style.transform = `scaleX(${p.toFixed(3)})`;
+    if (p.toFixed(3) !== jaugeAff.p || etapeAff !== jaugeAff.etape) { // (écrite seulement quand elle change)
+      jaugeAff.p = p.toFixed(3); jaugeAff.etape = etapeAff;
+      boutonsEtape[etapeAff]?.querySelector('b').style.setProperty('transform', `scaleX(${jaugeAff.p})`);
+      $('#etJauge').style.transform = `scaleX(${jaugeAff.p})`;
+    }
     tHud -= dt;
     if (tHud <= 0) { tHud = 0.25; majMesures(); if (sons.actif && m.suivre) oreille.machine = m.suivre(); }
   });
@@ -1090,6 +1114,7 @@ function monter(app, id, options, relancer) {
       pasAPas = false; repete = null; enAttente = false; pause = false;
       majSuivi(false);
       demoT = 0; demoVue = 0;
+      if (coupe?.grande) coupe.agrandir(false); // (agrandie, elle cachait la démo)
       allerVue(m.vues[m.vueDepart]);
       if (coupe && !coupe.ouvert) $('#coupe').click();
       etapeDemo();
@@ -1117,6 +1142,14 @@ function monter(app, id, options, relancer) {
     });
     const bCoupe = $('#coupe');
     bCoupe.hidden = false;
+    // agrandie, elle prend la place de la barre du haut (fenêtre de moins de 1100 px) : « Plein écran » passe dans son en-tête
+    if (pleinEcranPossible()) {
+      const b = bPlein.cloneNode(true);
+      b.removeAttribute('id'); b.classList.add('sm-coupe-btn', 'sm-coupe-plein');
+      b.addEventListener('click', basculerPleinEcran);
+      coupe.panneau.querySelector('[data-agrandir]').before(b);
+      bsPlein.push(b);
+    }
     // petit écran (téléphone, tablette debout) : dans la petite fenêtre, la barre et le texte cachent le dessin ; elle
     // s'ouvre agrandie (sauf en démo : la scène reste visible)
     const coupeSerree = matchMedia('(max-width: 720px), (max-height: 500px), (max-width: 1024px) and (orientation: portrait)');

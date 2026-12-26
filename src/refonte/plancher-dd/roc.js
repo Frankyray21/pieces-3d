@@ -278,7 +278,7 @@ function trait(pts, large, normale, cotes) {
     if (i) s += Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1], q[2] - pts[i - 1][2]);
     const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], t = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize().cross(normale);
     for (const k of [-1, -0.33, 0.33, 1]) { p.push(...cotes(q[0] + t.x * k * large / 2, q[1] + t.y * k * large / 2, q[2] + t.z * k * large / 2)); uv.push(s / 1.2, (k + 1) / 2); }
-    if (i) for (let k = 0; k < 3; k++) { const o = (i - 1) * 4 + k; id.push(o, o + 4, o + 1, o + 1, o + 4, o + 5); }
+    if (i) for (let k = 0; k < 3; k++) { const o = (i - 1) * 4 + k; id.push(o, o + 1, o + 4, o + 1, o + 5, o + 4); }
   });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(id);
   g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, i) => normale.getComponent(i % 3)), 3));

@@ -23,32 +23,47 @@ export const COUPS = {
   fond: 0.058, // k : le tube intérieur s'appuie dans la couronne, son ressort est écrasé
   casse: 0.066, // k : la carotte casse (finDePasse, coupe-prise.js)
   passeLance: 0.354, accroche: 0.3546, // k : la tête de la lance est passée, les cliquets se referment dessous
-  libre: 0.3945, // k : les verrous sont rentrés, la tête est libre
+  libre: 0.391, // k : les verrous sont rentrés, la tête est libre
   toc: 0.85, // k : l'épaulement touche la bague d'appui
   // trajets dans les tiges (k de chaque chapitre : CHAPITRES, coupe.js ; départs et arrêts : DEPART et COLLET, coupe-trajet.js)
   voit: 0.198, // l'overshot freine : la lance est dans l'image, juste devant lui
   decolle: 0.43 + 0.23 * DEPART.ti, // le câble est tendu : le tube plein quitte la bague d'appui
-  dehors: 0.66 + 0.02 * COLLET.dehors, trophee: 0.66 + 0.02 * (COLLET.dehors + 0.035), repart: 0.66 + 0.02 * COLLET.repart, // le bas du tube plein sort des tiges ; la caméra est au bout cassé de la carotte ; on voit le tube vide ; il y entre
+  dehors: 0.66 + 0.02 * COLLET.dehors, trophee: 0.66 + 0.02 * (COLLET.dehors + 0.035), vide: 0.66 + 0.02 * COLLET.pose, repart: 0.66 + 0.02 * COLLET.repart, // le bas du tube plein sort des tiges ; la caméra est au bout cassé de la carotte ; on voit le tube vide ; il y entre
   pousse: 0.68 + 0.12 * DEPART.tv, // la pompe est ouverte, l'eau pousse sur la bille : le tube vide part
   sort: 0.9055, // k : les verrous partent…
   clac: 0.9073, // … et sont sortis sous le raccord
-  eau: 0.02, tourne: 0.5, avance: 0.77, // u du dernier chapitre : la pompe, puis la rotation, puis l'avance, chacune seule un moment
+  touche: 4.6 / 18, tourne: 9.7 / 18, avance: 13.9 / 18, // u du dernier chapitre (18 s) : la bit touche le roc, puis la rotation, puis l'avance, chacune seule un moment (l'eau, elle, coule depuis l'étape 16)
 };
 /** Jour de la casse (0 → 1) : ce que les tiges montent une fois le core cassé. La fissure s'ouvre AU coup, d'un trait (0,65 en
  *  moins d'une demi-seconde, sous l'éclat), le reste ensuite, avec la levée. Même loi au fond (coupe-prise.js) et dans la tête
  *  (tete-carottier.js), en séquence et en direct. Valeurs non validées, à l'œil. */
 export const jourCasse = (k) => 0.65 * entre(k, COUPS.casse, COUPS.casse + 0.0012) + 0.35 * entre(k, 0.0695, 0.095);
+/** Les tiges levées redescendent (0 → 1) : départ doux, vitesse constante, arrêt net quand la bit touche le roc. x : 0 à 1. */
+const redescend = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.3 ? (x * x) / 0.51 : (2 * x - 0.3) / 1.7);
+/** … en direct : une fois le tube verrouillé (k 0,955 à 0,995 ; coupe-prise.js au fond, tete-carottier.js dans la tête). */
+export const redescente = (k) => redescend((k - 0.955) / 0.04);
+/** … dans la séquence : au début du dernier chapitre (u), de 1,5 s jusqu'au contact (COUPS.touche). */
+export const reposeBit = (u) => redescend((u - 1.5 / 18) / (COUPS.touche - 1.5 / 18));
+/** Étape 8 (passe) : le core pousse le tube, qui écrase les soupapes (0 → 1) ; elles touchent la paroi en route (COUPS.ferme). */
+export const ecraseSoupapes = (passe) => entre(passe, 0.96, 1);
+/** Étape 9 : les tiges montent et le ressort de la tête s'écrase (0 → 1), jusqu'à l'arrêt net (COUPS.fond). */
+export const ecraseRessort = (k) => Math.min(1, Math.max(0, (k - 0.005) / (COUPS.fond - 0.005))) ** 1.4;
+/** Étape 13 : le câble tire la lance et la latch retracting case (douille), qui rentre les verrous (0 → 1). */
+export const tireDouille = (k) => entre(k, 0.3635, 0.395);
 /** Chapitre de l'écart (u), dans l'ordre de la vidéo Fordia (0:35, 0:45, 0:52) : l'écart au fond, puis, de ECART_U[0] à
  *  ECART_U[1], son réglage à la surface (vue « Tête », pompe et rotation arrêtées), puis l'écart plus petit au fond. */
 export const ECART_U = [0.4, 0.74];
 /** Avance (0 à 1) dans le réglage à la surface, et moment où le contre-écrou est resserré. */
 export const avanceReglage = (u) => (u - ECART_U[0]) / (ECART_U[1] - ECART_U[0]);
 export const SERRE = 0.88;
+/** Contre-écrou (0 : serré, 1 : desserré) pendant le réglage : v, son avance (0 → 1). Il s'arrête de tourner au coup (SERRE). */
+export const ecrouDesserre = (v) => entre(v, 0.12, 0.26) - entre(v, 0.76, SERRE);
 /** Leçon des roulements (u) : les tiges partent. */
 export const DEPART_U = 0.13;
-/** Leçon des verrous (u) : la carotte pousse le tube vers le haut deux fois, la deuxième au ralenti (0 → 1). */
-export const pousseVerrous = (u) => entre(u, 0.28, 0.36) * (1 - entre(u, 0.46, 0.5)) + entre(u, 0.62, 0.7) * (1 - entre(u, 0.88, 0.94));
-export const BUTE_U = [0.326, 0.666]; // où ils butent, à chaque poussée
+/** Leçon des verrous (u) : la carotte pousse le tube vers le haut deux fois, la deuxième au ralenti (0 → 1 ; à 0,6, ils butent). La
+ *  première poussée se voit dès que la phrase la dit (u 0,16) et grandit pendant qu'on lit, jusqu'au choc. */
+export const BUTE_U = [0.326, 0.6653]; // où ils butent, à chaque poussée
+export const pousseVerrous = (u) => (0.6 * Math.max(0, Math.min(1, (u - 0.16) / (BUTE_U[0] - 0.16))) ** 0.6 + 0.4 * entre(u, BUTE_U[0], 0.36)) * (1 - entre(u, 0.46, 0.5)) + entre(u, 0.62, 0.7) * (1 - entre(u, 0.88, 0.94));
 /** Leçon des verrous : avance de l'éclat (0 → 1, sinon −1). */
 export const eclatVerrous = (u) => { for (const [a, d] of [[BUTE_U[0], 0.07], [BUTE_U[1], 0.05]]) if (u >= a && u < a + d) return (u - a) / d; return -1; };
 /** Avance d'un éclat parti en a et fini d plus loin (0 → 1, sinon −1). */
@@ -64,25 +79,25 @@ export function motTrajet(id, k) {
 
 // ------------------------------------------------------------------ rythme des chapitres
 /** Vitesse de ce qui est montré, par marque : r, ralenti ; v, le coup revu encore plus lentement ; d (à la vraie vitesse) :
- *  « On revoit » d'un autre endroit ce que l'étape d'avant vient de montrer. (a : « Accéléré », le forage, coupe.js.) */
+ *  « Au même moment », d'un autre endroit, ce que l'étape d'avant vient de montrer. (a : « Accéléré », le forage, coupe.js.) */
 export const VITESSES = { r: 0.3, v: 0.12 };
 // Morceaux d'un chapitre : [de, à, durée (s), marque] ; les autres chapitres avancent à vitesse égale. Le premier morceau part
 // du début du chapitre (k[0] ou passe[0], coupe.js). Un morceau peut revenir en arrière (le coup revu plus lentement : l'image
 // d'avant s'efface dans la nouvelle, coupe.js) ou sauter un passage où rien ne bouge. Marque r : les pièces vont pour de vrai
 // environ 0,3 fois comme juste avant (sinon, pas de marque) ; contrôle : node scripts/check-rythme.mjs.
 const RYTHMES = {
-  roulements: [[0, 0.13, 1.7], [0.13, 0.47, 4.9], [0.47, 1, 6]],
-  ecart: [[0, 0.4, 8.8], [0.4, 0.685, 6], [0.685, 0.715, 2.2, 'r'], [0.715, 0.74, 0.8], [0.74, 1, 6]],
+  roulements: [[0, 0.13, 1.7], [0.13, 0.47, 4.9], [0.47, 1, 6.2]],
+  ecart: [[0, 0.4, 8.8], [0.4, 0.68, 5.8], [0.68, 0.715, 2.5, 'r'], [0.715, 0.74, 0.8], [0.74, 1, 6]],
   verrous: [[0, 0.15, 5.4], [0.15, 0.28, 3.5], [0.28, 0.5, 2.3], [0.5, 0.62, 1.2], [0.62, 0.7, 2.7, 'r'], [0.7, 0.88, 1.2], [0.88, 1, 0.9]],
   appui: [[0, 0.3, 3.6], [0.3, 0.6, 2.2], [0.6, 1, 1.4]],
-  plein: [[0.964, 0.984, 3.9], [0.984, 0.9905, 4.6, 'r'], [0.9905, 0.9945, 2.2, 'r'], [0.9945, 1, 3.7]],
-  leve: [[0, 0.005, 1.3], [0.005, 0.03, 3.6], [0.03, 0.055, 3.4], [0.055, 0.0595, 2.1, 'r'], [0.0595, 0.066, 2.5]],
-  casse: [[0.005, 0.024, 4.4, 'd'], [0.024, 0.056, 3.2, 'd'], [0.056, 0.0655, 3.2, 'r'], [0.0655, 0.0695, 1.5, 'r'], [0.0655, 0.0695, 3.4, 'v'], [0.0695, 0.1, 2.6]],
+  plein: [[0.964, 0.98, 3.1], [0.98, 0.9905, 5.2, 'r'], [0.9905, 0.9945, 2.3, 'r'], [0.9945, 1, 3.8]],
+  leve: [[0, 0.005, 1.5], [0.005, 0.044, 5.7], [0.044, 0.0595, 5.4, 'r'], [0.0595, 0.066, 1.6]],
+  casse: [[0.005, 0.024, 4.4, 'd'], [0.024, 0.056, 3.2, 'd'], [0.056, 0.0655, 3.9, 'r'], [0.0655, 0.0695, 1.5, 'r'], [0.0643, 0.0695, 4.4, 'v'], [0.0695, 0.1, 2.6]],
   accroche: [[0.278, 0.325, 2.4], [0.325, 0.34, 1.2], [0.34, 0.3565, 5, 'r'], [0.3525, 0.3562, 3, 'v'], [0.3562, 0.36, 3]],
-  replie: [[0.36, 0.376, 2.2], [0.376, 0.388, 1.7], [0.388, 0.3965, 4.4, 'r'], [0.3965, 0.4195, 4.2]],
-  arrive: [[0.8, 0.842, 3.6], [0.842, 0.852, 3.3, 'r'], [0.852, 0.86, 6]],
+  replie: [[0.36, 0.361, 2.6], [0.361, 0.3755, 1.5], [0.3755, 0.3965, 5, 'r'], [0.3965, 0.4195, 3.9]],
+  arrive: [[0.8, 0.834, 3], [0.834, 0.852, 4.4, 'r'], [0.852, 0.86, 6.1]],
   pression: [[0.86, 0.8615, 0.6], [0.8615, 0.8835, 5.2], [0.8835, 0.8885, 3.8, 'r'], [0.8842, 0.8876, 5, 'v'], [0.8876, 0.9, 3.4]],
-  verrouille: [[0.9, 0.9025, 2.7], [0.9025, 0.9055, 1], [0.9055, 0.9082, 3, 'r'], [0.9056, 0.9078, 4.5, 'v'], [0.9078, 0.9299, 1.8], [0.955, 0.958, 0.8], [0.958, 1, 4.6]],
+  verrouille: [[0.9, 0.9025, 2.7], [0.9025, 0.9055, 1], [0.9055, 0.9082, 3, 'r'], [0.9056, 0.9078, 4.5, 'v'], [0.9078, 0.9155, 1], [0.9155, 0.9549, 1]],
 };
 const TOUT_U = [0, 1];
 /** Bornes d'un chapitre dans l'unité de ses moments : k, passe ou, sinon (et à la reprise du forage), u. */

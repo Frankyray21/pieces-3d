@@ -16,10 +16,10 @@ const essais = new WeakMap(); // rendu → nombre de plans → scène d'une mail
  * compile() de three ne règle pas les plans de coupe propres à chaque matière : il garde le nombre du dernier dessin. Une
  * maille d'essai sans surface, avec autant de plans que les matières qui suivent, est donc dessinée avant chaque groupe.
  */
-export function lancerProgrammes(renderer, scene, camera) {
+export function lancerProgrammes(renderer, scene, camera, liste = null) { // (liste : ces objets-là seulement)
   if (!renderer.extensions.has('KHR_parallel_shader_compile')) return false;
   const groupes = new Map(); // nombre de plans → objets
-  scene.traverse((o) => {
+  (liste ? { traverse(f) { liste.forEach(f); } } : scene).traverse((o) => {
     if (!(o.isMesh || o.isPoints || o.isLine) || !o.material) return;
     const n = (renderer.localClippingEnabled && [].concat(o.material)[0].clippingPlanes?.length) || 0;
     if (!groupes.has(n)) groupes.set(n, []);
@@ -91,5 +91,49 @@ export function prechauffer(renderer, scene, camera) {
     for (const [o, v, f] of objets) { o.visible = v; o.frustumCulled = f; }
     for (const m of matieres) m.visible = false;
     for (const s of ombres) s.needsUpdate = true;
+  }
+}
+
+const _boite = new THREE.Scene(), _porteur = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false }));
+_porteur.frustumCulled = false; _porteur.matrixAutoUpdate = false; _boite.add(_porteur);
+const envoyees = new WeakMap(); // rendu → géométries déjà envoyées
+/** Dessine sur le pixel du coin, sans rien effacer ni laisser de trace, ce que faire() rend. */
+function auCoin(renderer, faire) {
+  renderer.getViewport(_vp); renderer.getScissor(_sc);
+  const test = renderer.getScissorTest(), efface = renderer.autoClear;
+  renderer.setViewport(0, 0, 1, 1); renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true); renderer.autoClear = false;
+  try { faire(); } finally { renderer.setViewport(_vp); renderer.setScissor(_sc); renderer.setScissorTest(test); renderer.autoClear = efface; }
+}
+/** Envoie les formes de racine à la carte graphique, environ 1 Mo à la fois (générateur : tete-etale.js etaler) : dessinées sans couleur
+ *  ni profondeur, l'image ne change pas. Avant, tout partait dans une seule image (17,7 Mo : elle se figeait). */
+export function* envoyerFormes(renderer, racine, camera, paquet = 1e6) {
+  if (!envoyees.has(renderer)) envoyees.set(renderer, new WeakSet());
+  const E = envoyees.get(renderer), l = [];
+  racine.traverse((o) => { if ((o.isMesh || o.isLine || o.isPoints) && !o.isInstancedMesh && !o.geometry.isInstancedBufferGeometry && o.geometry.attributes.position && !E.has(o.geometry)) { E.add(o.geometry); l.push(o.geometry); } });
+  let poids = 0, lot = [];
+  const vider = () => { auCoin(renderer, () => { for (const g of lot) { _porteur.geometry = g; renderer.render(_boite, camera); } }); poids = 0; lot = []; };
+  for (const g of l) {
+    lot.push(g);
+    for (const k in g.attributes) poids += g.attributes[k].array?.byteLength || 0;
+    if (g.index) poids += g.index.array.byteLength;
+    if (poids > paquet) { vider(); yield; }
+  }
+  if (lot.length) { vider(); yield; }
+}
+/** Rendu de préparation de quelques objets seulement (les autres sont écartés le temps de ce dessin, puis tout revient comme avant). */
+export function prechaufferObjets(renderer, scene, camera, liste) {
+  const garder = new Set(liste), etats = [], matieres = [], ombres = [];
+  scene.traverse((o) => {
+    if (o.isLight && o.shadow) ombres.push([o.shadow, o.shadow.needsUpdate]);
+    etats.push([o, o.visible, o.frustumCulled, o.layers.mask]);
+    o.visible = true; o.frustumCulled = false;
+    if (o.isLight) return;
+    if (garder.has(o)) { for (const m of [].concat(o.material || [])) if (!m.visible) { matieres.push(m); m.visible = true; } } else o.layers.mask = 0;
+  });
+  for (const [s] of ombres) s.needsUpdate = false; // (la carte d'ombre reste celle de l'image)
+  try { auCoin(renderer, () => renderer.render(scene, camera)); } finally {
+    for (const [o, v, f, k] of etats) { o.visible = v; o.frustumCulled = f; o.layers.mask = k; }
+    for (const m of matieres) m.visible = false;
+    for (const [s, n] of ombres) s.needsUpdate = n;
   }
 }

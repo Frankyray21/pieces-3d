@@ -14,6 +14,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import * as S from '../viewer/shapes.js';
 import { mat } from '../viewer/materials.js';
 import { profilIndicateur } from './tete-bille.js';
+import { differer } from './tete-etale.js'; // (une forme donnée par une fonction n'est calculée qu'à sa première lecture)
 
 const PI = Math.PI, TAU = 2 * PI, TAN30 = Math.tan(PI / 6), COS30 = Math.cos(PI / 6);
 const JEU_FILET = 0.0001; // jeu entre un filet mâle et sa femelle (m, valeur non validée : un trait fin dans la coupe)
@@ -168,7 +169,8 @@ export function revolution(profil, { seg = 72, conge = 0.0004, part = 0.3, nC = 
       const k = a.f ? a.f.k - (a.f.k % 1) + j / seg : 0;
       const r = a.f ? a.f.r0 + (a.r - a.f.r0) * rampe(k, a.f.n - 1) : a.r;
       pos.push(r * s, a.y + (a.f ? a.f.pas * (j / seg) : 0), r * c);
-      nor.push(a.nr * s, a.ny, a.nr * c);
+      const ny = a.f ? a.ny * rampe(k, a.f.n - 1) : a.ny, ln = a.f ? Math.hypot(a.nr, ny) || 1 : 1; // (départ du filet : le flanc s'efface avec sa hauteur)
+      nor.push((a.nr / ln) * s, ny / ln, (a.nr / ln) * c);
       are.push(a.a);
     }
   }
@@ -228,17 +230,18 @@ function fendu(rO, rI, ya, yb, fenetres, { seg = 64, ch = 0.0004, joints = 0 } =
   // sommet (ligne k, colonne i) au bord d'une fenêtre ou d'un bout : rayon rentré de c
   const bord = (k, i) => P(k - 1, i - 1) === 0 || P(k - 1, i) === 0 || P(k, i - 1) === 0 || P(k, i) === 0;
   const B = Array.from({ length: nB + 1 }, (_, k) => Array.from({ length: nT }, (_, i) => bord(k, i)));
-  const pos = [], nor = [], are = [];
+  const pos = [], nor = [], are = [], ind = [];
   const pt = (r, t, y) => [r * Math.sin(t), y, r * Math.cos(t)];
   const quad = (p, n, a, sens) => { // p : 4 points ; n : normales (ou null : à plat) ; sens : direction voulue
-    const w = [p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]];
-    const dg = [w[0] - 0, w[1], w[2]], e = [p[3][0] - p[1][0], p[3][1] - p[1][1], p[3][2] - p[1][2]];
-    let c3 = [dg[1] * e[2] - dg[2] * e[1], dg[2] * e[0] - dg[0] * e[2], dg[0] * e[1] - dg[1] * e[0]];
-    const l = Math.hypot(...c3) || 1;
-    c3 = c3.map((x) => x / l);
-    const inv = c3[0] * sens[0] + c3[1] * sens[1] + c3[2] * sens[2] < 0;
-    if (inv) c3 = c3.map((x) => -x);
-    for (const k of inv ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) { pos.push(...p[k]); nor.push(...(n ? n[k] : c3)); are.push(a); }
+    const [p0, p1, p2, p3] = p, dx = p2[0] - p0[0], dy = p2[1] - p0[1], dz = p2[2] - p0[2], ex = p3[0] - p1[0], ey = p3[1] - p1[1], ez = p3[2] - p1[2];
+    let x = dy * ez - dz * ey, y = dz * ex - dx * ez, z = dx * ey - dy * ex;
+    const l = Math.hypot(x, y, z) || 1;
+    x /= l; y /= l; z /= l;
+    const inv = x * sens[0] + y * sens[1] + z * sens[2] < 0;
+    if (inv) { x = -x; y = -y; z = -z; }
+    const b0 = are.length;
+    for (let k = 0; k < 4; k++) { const q = p[k]; pos.push(q[0], q[1], q[2]); if (n) nor.push(n[k][0], n[k][1], n[k][2]); else nor.push(x, y, z); are.push(a); }
+    if (inv) ind.push(b0, b0 + 2, b0 + 1, b0, b0 + 3, b0 + 2); else ind.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3);
   };
   const rad = (t, s) => [s * Math.sin(t), 0, s * Math.cos(t)];
   for (let b = 0; b < nB; b++) {
@@ -270,7 +273,7 @@ function fendu(rO, rI, ya, yb, fenetres, { seg = 64, ch = 0.0004, joints = 0 } =
       }
     }
   }
-  return geometrie(pos, nor, are);
+  return geometrie(pos, nor, are, ind);
 }
 
 // ------------------------------------------------------------------ ressort, écrou, vis, roulement
@@ -391,7 +394,7 @@ function arrondir(pts, t, n = 3) {
 export function formesFines({ fin = 1, matiere = null } = {}) {
   const plein = fin >= 0.8;
   const tours = (seg, mini = 16) => Math.max(mini, 4 * Math.round((seg * fin) / 4)); // (multiple de 4 : méridiens dans le plan de coupe)
-  const maille = (g, nom, forme) => new THREE.Mesh(g, mat(matiere ? matiere(nom, forme) : nom));
+  const maille = (g, nom, forme) => { const m = mat(matiere ? matiere(nom, forme) : nom); return typeof g === 'function' ? differer(m, g) : new THREE.Mesh(g, m); };
   const orienter = (o, axe) => {
     if (axe === 'x') o.rotation.z = -PI / 2; else if (axe === '-x') o.rotation.z = PI / 2;
     else if (axe === 'z') o.rotation.x = PI / 2; else if (axe === '-z') o.rotation.x = -PI / 2; else if (axe === '-y') o.rotation.x = PI;
@@ -425,22 +428,25 @@ export function formesFines({ fin = 1, matiere = null } = {}) {
     const f = P0[P0.length - 1], profil = P0[0][0] > 0 && f[0] > 0 && Math.hypot(P0[0][0] - f[0], P0[0][1] - f[1]) > 1e-6 ? [...P0, P0[0]] : P0;
     if (seg <= 8) return S.lathe(profil, matiere ? matiere(nom, 'lathe') : nom, { axis, seg, pos });
     const ys = profil.map((q) => q[1]), long = Math.max(...ys) - Math.min(...ys), rm = Math.max(...profil.map((q) => q[0]));
-    const g = seule(revolution(profil, { seg: nTour(rm), ...congeDe(nom) }), nom, long > 12 * rm ? 'tube' : 'lathe', axis, pos, profil);
+    const g = seule(() => revolution(profil, { seg: nTour(rm), ...congeDe(nom) }), nom, long > 12 * rm ? 'tube' : 'lathe', axis, pos, profil);
     if (profil[0][0] > 0) g.userData.hasInterior = true;
     return g;
   };
   const slotted = (rO, rI, ya, yb, fen, nom = 'steel', { axis = 'y', seg = 48, pos } = {}) => {
     const vide = fen.reduce((a, w) => a + (Math.min(w.w, TAU) / TAU) * Math.max(0, (Math.min(yb, w.y1) - Math.max(ya, w.y0)) / (yb - ya)), 0);
-    const g = seule(fendu(rO, rI, ya, yb, fen, { seg: seg <= 8 ? seg : tours(88, 40) }), nom, 'slotted', axis, pos, [[rI, ya], [rO, ya], [rO, yb], [rI, yb]], Math.max(0.2, 1 - vide));
+    const g = seule(() => fendu(rO, rI, ya, yb, fen, { seg: seg <= 8 ? seg : tours(88, 40) }), nom, 'slotted', axis, pos, [[rI, ya], [rO, ya], [rO, yb], [rI, yb]], Math.max(0.2, 1 - vide));
     g.userData.hasInterior = true;
     return g;
   };
   /** Pièce d'un seul tenant : profils ouverts [[r, y], …] (leurs deux bouts sont des joints) et tubes percés [rO, rI, ya, yb,
    *  fenêtres, joints] mis bout à bout, sans arête à l'extérieur ni trait dans la tranche. contour : profil entier (ombres). */
   const entiere = (profils, tubes, nom, contour, { axis = 'y', part = 0.9 } = {}) => {
-    const n = tours(88, 40), l = [...profils.map((P) => revolution(P, { seg: n, ...congeDe(nom) })), ...tubes.map(([rO, rI, ya, yb, fen, joints]) => fendu(rO, rI, ya, yb, fen, { seg: n, joints }))];
+    const n = tours(88, 40), parties = [...profils.map((P) => () => revolution(P, { seg: n, ...congeDe(nom) })), ...tubes.map(([rO, rI, ya, yb, fen, joints]) => () => fendu(rO, rI, ya, yb, fen, { seg: n, joints }))], l = [];
+    const faire = () => { while (faire.partie());
     for (const g of l) if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i)); // (toutes indexées : les parties tournées gardent leurs sommets communs)
-    const g = seule(mergeGeometries(l, false), nom, 'lathe', axis, null, contour, part);
+    return mergeGeometries(l, false); };
+    faire.partie = () => l.length < parties.length && !!l.push(parties[l.length]()); // (une partie à la fois : construction étalée, tete-etale.js)
+    const g = seule(faire, nom, 'lathe', axis, null, contour, part);
     g.userData.hasInterior = true;
     return g;
   };
@@ -451,17 +457,17 @@ export function formesFines({ fin = 1, matiere = null } = {}) {
   });
   const ring = (rO, rI, ep, nom = 'steel', { axis = 'y', pos } = {}) => {
     const h = ep / 2;
-    return seule(revolution([[rI, -h], [rO, -h], [rO, h], [rI, h], [rI, -h]], { seg: nTour(rO), conge: 0.0005, nC: plein ? 2 : 1 }), nom, 'ring', axis, pos, [[rI, -h], [rO, -h], [rO, h], [rI, h]]);
+    return seule(() => revolution([[rI, -h], [rO, -h], [rO, h], [rI, h], [rI, -h]], { seg: nTour(rO), conge: 0.0005, nC: plein ? 2 : 1 }), nom, 'ring', axis, pos, [[rI, -h], [rO, -h], [rO, h], [rI, h]]);
   };
   const washer = (rO, rI, ep, nom, o) => ring(rO, rI, ep, nom, o);
   const cyl = (r, len, nom = 'steel', { axis = 'y', r2, pos, open = false } = {}) => {
     if (open || r2 != null) return S.cyl(r, len, matiere ? matiere(nom, 'cyl') : nom, { axis, r2, pos, open });
     const h = len / 2;
-    return seule(revolution([[0, -h], [r, -h], [r, h], [0, h]], { seg: tours(36, 20), conge: 0.0005, nC: plein ? 2 : 1 }), nom, 'cyl', axis, pos, [[0, -h], [r, -h], [r, h], [0, h]]);
+    return seule(() => revolution([[0, -h], [r, -h], [r, h], [0, h]], { seg: tours(36, 20), conge: 0.0005, nC: plein ? 2 : 1 }), nom, 'cyl', axis, pos, [[0, -h], [r, -h], [r, h], [0, h]]);
   };
-  const spring = (r, fil, len, t, nom = 'black', { axis = 'y', pos } = {}) => seule(ressort(r, fil, len, t, { parTour: plein ? 36 : fin >= 0.5 ? 28 : 20, autour: plein ? 12 : fin >= 0.5 ? 8 : 6 }), nom, 'spring', axis, pos, [[r - fil, -len / 2 - fil], [r + fil, -len / 2 - fil], [r + fil, len / 2 + fil], [r - fil, len / 2 + fil]], 0.45);
-  const nut = (af, h, nom = 'steel', { axis = 'y', pos } = {}) => seule(sixPans(af, h, { trou: af * 0.29 }), nom, 'nut', axis, pos, [[af * 0.29, -h / 2], [af * 0.53, -h / 2], [af * 0.53, h / 2], [af * 0.29, h / 2]]);
-  const ball = (r, nom = 'chrome', { pos } = {}) => seule(nue(new THREE.SphereGeometry(r, plein ? 56 : 32, plein ? 36 : 20)), nom, 'ball', 'x', pos, Array.from({ length: 17 }, (_, i) => [r * Math.sin((i / 16) * PI), -r * Math.cos((i / 16) * PI)]));
+  const spring = (r, fil, len, t, nom = 'black', { axis = 'y', pos } = {}) => seule(() => ressort(r, fil, len, t, { parTour: plein ? 36 : fin >= 0.5 ? 28 : 20, autour: plein ? 12 : fin >= 0.5 ? 8 : 6 }), nom, 'spring', axis, pos, [[r - fil, -len / 2 - fil], [r + fil, -len / 2 - fil], [r + fil, len / 2 + fil], [r - fil, len / 2 + fil]], 0.45);
+  const nut = (af, h, nom = 'steel', { axis = 'y', pos } = {}) => seule(() => sixPans(af, h, { trou: af * 0.29 }), nom, 'nut', axis, pos, [[af * 0.29, -h / 2], [af * 0.53, -h / 2], [af * 0.53, h / 2], [af * 0.29, h / 2]]);
+  const ball = (r, nom = 'chrome', { pos } = {}) => seule(() => nue(new THREE.SphereGeometry(r, plein ? 56 : 32, plein ? 36 : 20)), nom, 'ball', 'x', pos, Array.from({ length: 17 }, (_, i) => [r * Math.sin((i / 16) * PI), -r * Math.cos((i / 16) * PI)]));
   const extrude = (pts, ep, nom = 'red', o = {}) => S.extrude(arrondir(pts, 0.0007, plein ? 3 : 2), ep, matiere ? matiere(nom, 'extrude') : nom, o);
   const bolt = (d, len, nom = 'steel', { axis = 'y', head = 'hex', pos, washer: rond = false } = {}) => {
     if (rond || (head !== 'hex' && head !== 'button')) return S.bolt(d, len, matiere ? matiere(nom, 'bolt') : nom, { axis, head, pos, washer: rond });
@@ -489,20 +495,21 @@ export function formesFines({ fin = 1, matiere = null } = {}) {
       const g = 0.45 * rb, e = h - t, billes = [], base = new THREE.SphereGeometry(rb, plein ? 16 : 10, plein ? 10 : 6);
       const o = { seg: nTour(rO), conge: 0.0005, nC: 1 };
       // gorge de roulement dans la face de chaque rondelle, sous les billes
-      l.push(maille(fondre([1, -1].map((s) => {
+      l.push(maille(() => fondre([1, -1].map((s) => {
         const P = [[rI, e], [rm - 1.1 * rb, e], [rm - 0.6 * rb, e + 0.6 * g], [rm, e + g], [rm + 0.6 * rb, e + 0.6 * g], [rm + 1.1 * rb, e], [rO, e], [rO, h], [rI, h], [rI, e]];
         return revolution(s > 0 ? P : P.map(([r, y]) => [r, -y]).reverse(), o);
       })), nom, 'bearing'));
-      for (let i = 0; i < n; i++) { const a = (i / n) * TAU; billes.push(base.clone().translate(Math.sin(a) * rm, 0, Math.cos(a) * rm)); }
-      l.push(maille(fondre(billes), 'chrome', 'ball'));
-      base.dispose();
+      l.push(maille(() => {
+        for (let i = 0; i < n; i++) { const a = (i / n) * TAU; billes.push(base.clone().translate(Math.sin(a) * rm, 0, Math.cos(a) * rm)); }
+        return fondre(billes);
+      }, 'chrome', 'ball'));
       const hc = Math.min(0.62 * e, 0.8 * rb);
-      l.push(maille(fendu(rm + 0.92 * rb, rm - 0.7 * rb, -hc, hc, Array.from({ length: n }, (_, i) => ({ a: (i / n) * TAU, w: (1.95 * rb) / rm, y0: -0.74 * hc, y1: 0.74 * hc })), { seg: tours(60, 30), ch: 0.0002 }), 'brass', 'bearing'));
+      l.push(maille(() => fendu(rm + 0.92 * rb, rm - 0.7 * rb, -hc, hc, Array.from({ length: n }, (_, i) => ({ a: (i / n) * TAU, w: (1.95 * rb) / rm, y0: -0.74 * hc, y1: 0.74 * hc })), { seg: tours(60, 30), ch: 0.0002 }), 'brass', 'bearing'));
     } else {
       const t = (rO - rI) * 0.28, o = { seg: nTour(rO), conge: 0.0006, nC: 1 };
       const R = (a, b, k) => [[a, -k], [b, -k], [b, k], [a, k], [a, -k]];
-      l.push(maille(fondre([revolution(R(rO - t, rO, h), o), revolution(R(rI, rI + t, h), o)]), nom, 'bearing'));
-      l.push(maille(revolution(R(rI + t, rO - t, 0.43 * w), o), 'black', 'bearing'));
+      l.push(maille(() => fondre([revolution(R(rO - t, rO, h), o), revolution(R(rI, rI + t, h), o)]), nom, 'bearing'));
+      l.push(maille(() => revolution(R(rI + t, rO - t, 0.43 * w), o), 'black', 'bearing'));
     }
     l[0].userData.profilAxe = [[rI, -h], [rO, -h], [rO, h], [rI, h]]; l[0].userData.profilPart = 0.85;
     return groupe(l, axis, pos);
@@ -512,7 +519,7 @@ export function formesFines({ fin = 1, matiere = null } = {}) {
   const torus = (R, r, nom = 'rubber', o) => S.torus(R, r, M(nom, 'torus'), o);
   const box = (w, h, d, nom = 'red', o) => S.box(w, h, d, M(nom, 'box'), o);
   const fitting = (d, len, nom = 'steel', o) => S.fitting(d, len, M(nom, 'fitting'), o);
-  return { ...S, lathe, slotted, entiere, roundHole, ring, washer, cyl, spring, nut, ball, extrude, bolt, bearing, torus, box, fitting };
+  return { ...S, fin, lathe, slotted, entiere, roundHole, ring, washer, cyl, spring, nut, ball, extrude, bolt, bearing, torus, box, fitting };
 }
 
 /** Modèles du catalogue (builders) construits avec les formes F (formesFines) au lieu de shapes.js ; bague indicatrice et
@@ -524,25 +531,27 @@ export const avecFormes = (builders, F) => {
 
 // ------------------------------------------------------------------ tranche d'une pièce coupée
 
-const BISEAU = 0.00022; // largeur du petit chanfrein au bord de la tranche (m, valeur non validée, à l'œil)
+const BISEAU = 0.0004; // largeur du bord adouci de la tranche, où passe le trait de contour (m, valeur non validée, à l'œil)
 
 /**
- * Tranche d'une pièce coupée par le plan z = 0 du repère racine (moitié enlevée) : une vraie face plane, bordée d'un petit
- * chanfrein qui accroche la lumière, dans le repère de la pièce. Section calculée sur ses triangles (plan pris à 1 µm : les
+ * Tranche d'une pièce coupée par le plan z = 0 du repère racine (moitié enlevée) : une vraie face plane, au bord adouci (il
+ * accroche la lumière et porte le trait de contour), dans le repère de la pièce. Section calculée sur ses triangles (plan pris à 1 µm : les
  * pièces de révolution ont des sommets juste dedans), segments mis bout à bout en contours fermés. racine : repère où le
  * plan est z = 0 (matrices à jour). Rend une géométrie (position, normale, aBord : distance au bord en m) ou null.
  */
 export function trancheDe(mesh, racine) {
   const M = new THREE.Matrix4().copy(racine.matrixWorld).invert().multiply(mesh.matrixWorld), inv = M.clone().invert(), e = M.elements;
   const p = mesh.geometry.attributes.position, idx = mesh.geometry.index, nT = (idx ? idx.count : p.count) / 3;
-  const v = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], segs = [];
+  const v = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], segs = [], A = p.array, I = idx?.array, cote = new Uint8Array(p.count);
+  for (let i = 0, j = 0; i < p.count; i++, j += 3) cote[i] = e[2] * A[j] + e[6] * A[j + 1] + e[10] * A[j + 2] + e[14] > 1.3e-6 ? 1 : 0;
   for (let t = 0; t < nT; t++) {
+    const i0 = I ? I[3 * t] : 3 * t, i1 = I ? I[3 * t + 1] : i0 + 1, i2 = I ? I[3 * t + 2] : i0 + 2;
+    if (cote[i0] === cote[i1] && cote[i1] === cote[i2]) continue; // (presque tous les triangles : d'un seul côté du plan)
     for (let k = 0; k < 3; k++) {
-      const i = idx ? idx.getX(3 * t + k) : 3 * t + k, x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const i = 3 * (k ? (k > 1 ? i2 : i1) : i0), x = A[i], y = A[i + 1], z = A[i + 2];
       v[k][0] = e[0] * x + e[4] * y + e[8] * z + e[12]; v[k][1] = e[1] * x + e[5] * y + e[9] * z + e[13]; v[k][2] = e[2] * x + e[6] * y + e[10] * z + e[14] - 1.3e-6;
     }
-    const s = v.map((q) => q[2] > 0);
-    if (s[0] === s[1] && s[1] === s[2]) continue;
+    const s = [cote[i0], cote[i1], cote[i2]];
     const c = [];
     for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) {
       if (s[i] === s[j]) continue;
@@ -574,7 +583,9 @@ export function trancheDe(mesh, racine) {
     if (C.length >= 3) boucles.push(C.map((q) => new THREE.Vector2(q[0], q[1])));
   }
   const aire = (b) => THREE.ShapeUtils.area(b);
-  const dehors = boucles.filter((b) => aire(b) > 1e-8), trous = boucles.filter((b) => aire(b) < -1e-8);
+  // (plan qui rase le bord d'une fenêtre : des lamelles de moins de 0,2 mm, qui ne feraient que des tirets)
+  const mince = (b) => 2 * aire(b) < 0.0002 * b.reduce((l, q, i) => l + q.distanceTo(b[(i + 1) % b.length]), 0);
+  const dehors = boucles.filter((b) => aire(b) > 1e-8 && !mince(b)), trous = boucles.filter((b) => aire(b) < -1e-8);
   if (!dehors.length) return null;
   const pos = [], nor = [], bor = [];
   const _a = new THREE.Vector3(), nL = new THREE.Matrix3().getNormalMatrix(inv);
@@ -595,7 +606,7 @@ export function trancheDe(mesh, racine) {
     L.forEach((b, k) => b.forEach((q, i) => {
       const j = (i + 1) % b.length, r = b[j], q1 = R[k][i], r1 = R[k][j], l = Math.hypot(r.x - q.x, r.y - q.y) || 1;
       const n = [(0.75 * (r.y - q.y)) / l, (-0.75 * (r.x - q.x)) / l, 1];
-      for (const [s, o] of [[q, 0], [r, 0], [r1, 1], [q, 0], [r1, 1], [q1, 1]]) jeter(s.x, s.y, n, o);
+      for (const [s, o] of [[q, 0], [r, 0], [r1, 1], [q, 0], [r1, 1], [q1, 1]]) jeter(s.x, s.y, o ? Z : n, o);
     }));
   }
   const g = new THREE.BufferGeometry();

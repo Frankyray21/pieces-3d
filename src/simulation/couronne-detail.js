@@ -10,6 +10,7 @@
 //  - creerReperes(ctx) : { groupe, maj(etat), dessiner(tex), liberer() } : bout de la carotte dans la couronne, cercles de
 //    la saignée au fond du trou, roc autour (vue de face).
 import * as THREE from 'three';
+import { geometrieAretes } from './lisere.js';
 
 const TOUR = 2 * Math.PI;
 // Couronne du catalogue (barrels.js:114) : passages tous les π/4, 0,18 rad de large, 9 mm de haut ; matrice de 22 mm.
@@ -247,7 +248,8 @@ export function affinerBas(B, { basse = false } = {}) {
       x.parts[1]?.traverse((o) => { if (o.isMesh) ms.push(o); });
       if (ms.length !== 3) continue;
       ms[0].geometry.dispose(); ms[1].geometry.dispose(); ms[2].geometry.dispose();
-      ms[0].geometry = souple(geoArrache({ rIn: P.rIn, rOut: P.rOut, y0: P.bas, y1: P.bas + P.long, basse })); ms[0].rotateY(BIAIS);
+      ms[0].geometry = souple(geometrieAretes(geoArrache({ rIn: P.rIn, rOut: P.rOut, y0: P.bas, y1: P.bas + P.long, basse }))); // (ses arêtes : trait orange de l'étape 10, lisere.js)
+      ms[0].rotateY(BIAIS);
       ms[1].geometry = ms[2].geometry = vide;
       fentes.push(ms[0]);
     }
@@ -256,7 +258,7 @@ export function affinerBas(B, { basse = false } = {}) {
 }
 
 // ---------------------------------------------------------------- repères : ce que la couronne coupe
-const ORANGE = 0xff8a00;
+const ORANGE = new THREE.Color(0xff8a00), PALE = new THREE.Color(0xe6ebf0); // (cercles de la saignée : la bit coupe ; elle ne tourne pas : l'orange dit ce qui bouge)
 
 /** Repères au fond du trou (x = 0, repère du trou) : le bout de la carotte dans la couronne, les deux cercles de la
  *  saignée (kerf : bord de la carotte et paroi du trou), et le roc autour du trou (vue de face). */
@@ -281,11 +283,11 @@ export function creerReperes(ctx) {
   gRoc.setAttribute('color', new THREE.Float32BufferAttribute(teintes, 4));
   const matRoc = new THREE.MeshStandardMaterial({ color: 0xf4f0ea, roughness: 0.75, metalness: 0, transparent: true, vertexColors: true, depthWrite: false });
   const roc = new THREE.Mesh(plan(gRoc, T), matRoc);
-  // cercles de la saignée : deux traits orange de largeur constante à l'écran
+  // cercles de la saignée : deux traits de largeur constante à l'écran
   const uEp = { value: 0.002 }, uOp = { value: 0 }, uTourne = { value: 0 };
   const gAnneau = new THREE.RingGeometry(R.carotte * 0.97, R.trou * 1.02, seg, 1).rotateY(Math.PI / 2);
   const matAnneau = new THREE.ShaderMaterial({
-    uniforms: { uEp, uOp, uTourne, uC: { value: new THREE.Color(ORANGE) }, uR: { value: new THREE.Vector2(R.carotte * 1.0, R.trou * 0.997) } },
+    uniforms: { uEp, uOp, uTourne, uC: { value: PALE }, uR: { value: new THREE.Vector2(R.carotte * 1.0, R.trou * 0.997) } },
     vertexShader: 'varying vec2 vP; void main() { vP = position.yz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `uniform float uEp; uniform float uOp; uniform float uTourne; uniform vec3 uC; uniform vec2 uR; varying vec2 vP;
 void main() {
@@ -302,7 +304,17 @@ void main() {
   const anneau = new THREE.Mesh(gAnneau, matAnneau);
   anneau.position.x = 0.004;
   anneau.renderOrder = 6;
-  for (const o of [bout, roc, anneau]) { o.visible = false; o.raycast = () => {}; groupe.add(o); }
+  // sans la carotte : le tube est creux. Le dedans du tube intérieur s'assombrit derrière l'arrache-carotte (core lifter), jusqu'au
+  // noir au fond (dans le trou, rien ne l'éclaire) ; sans cela, on voyait la tête, 3 m derrière, comme un disque de métal poli
+  // (de NOIR[0] à NOIR[1], u derrière la face : valeurs non validées, à l'œil)
+  const NOIR = [0.62, 2.6], gNuit = new THREE.CylinderGeometry(R.intI * 0.992, R.intI * 0.992, NOIR[1] - NOIR[0], seg, 8, true).rotateZ(-Math.PI / 2), pn = gNuit.attributes.position, ombres = [];
+  for (let i = 0; i < pn.count; i++) { const q = 0.5 - pn.getX(i) / (NOIR[1] - NOIR[0]); ombres.push(1, 1, 1, 1 - (1 - q) * (1 - q)); } // (q : 0 près de la face, 1 au fond)
+  gNuit.setAttribute('color', new THREE.Float32BufferAttribute(ombres, 4));
+  const matNuit = new THREE.MeshBasicMaterial({ color: 0x030508, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const matNoir = new THREE.MeshBasicMaterial({ color: 0x030508, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const nuit = new THREE.Mesh(gNuit, matNuit), noir = new THREE.Mesh(new THREE.CircleGeometry(R.intI * 0.992, seg).rotateY(Math.PI / 2), matNoir);
+  nuit.renderOrder = noir.renderOrder = 5;
+  for (const o of [bout, roc, anneau, nuit, noir]) { o.visible = false; o.raycast = () => {}; groupe.add(o); }
   groupe.userData.entier = true;
   let textures = [];
   /** tex : textures du roc (coupe-roc.js) : le même granite, qui ne défile pas ici (copies). */
@@ -317,19 +329,22 @@ void main() {
   }
   /** pres : vue de la couronne (0 à 1) ; face : vue de face (0 à 1) ; pleine : couronne entière (0 à 1) ; carotte :
    *  montrée et encore attachée ; arrive (0 à 1) : elle arrive devant la face, avant (u) : ce qu'il lui reste à faire ; coupe :
-   *  la couronne tourne et coupe ; x : place de la face. */
-  function maj({ pres, face, pleine, carotte, arrive = 1, avant = 0, coupe, x }) {
+   *  la couronne tourne et coupe ; x : place de la face ; vide : sans la carotte, tube intérieur en place. */
+  function maj({ pres, face, pleine, carotte, arrive = 1, avant = 0, coupe, x, vide = false }) {
+    const o = vide ? pres * pleine : 0;
+    nuit.visible = noir.visible = o > 0.01; matNuit.opacity = matNoir.opacity = o;
+    nuit.position.x = x - (NOIR[0] + NOIR[1]) / 2; noir.position.x = x - NOIR[1] + 0.01;
     bout.visible = carotte && arrive > 0; // (toujours : vue de bout, la carotte paraissait creuse)
     bout.position.x = 0.001 + avant;
     matBout.opacity = arrive * arrive * (3 - 2 * arrive); // (elle se fond dans la bouche de la bit)
     roc.visible = face > 0.01;
     matRoc.opacity = face;
     const v = Math.max(coupe ? pres * pleine : 0, 0.9 * face);
-    uOp.value = v;
+    uOp.value = v; matAnneau.uniforms.uC.value = coupe ? ORANGE : PALE;
     anneau.visible = v > 0.01 && x > -0.02;
   }
   function liberer() {
-    for (const o of [bout, roc, anneau]) { o.geometry.dispose(); o.material.dispose(); }
+    for (const o of [bout, roc, anneau, nuit, noir]) { o.geometry.dispose(); o.material.dispose(); }
     for (const t of textures) t.dispose();
     textures = [];
   }

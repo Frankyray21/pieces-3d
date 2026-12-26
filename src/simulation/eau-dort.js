@@ -78,7 +78,7 @@ void main() {
   float vif = r < uAlesage ? uVif.y * (1.0 - smoothstep(uVif.x - uDoux, uVif.x + uDoux, vP.x)) * step(uBout, vP.x) : 0.0; // l'eau de la pompe
   float a = ${OPACITE.toFixed(2)} * uOpacite * sous * smoothstep(uDe - uDoux, uDe + uDoux, vP.x);
   if (max(a, vif) < 0.004) discard;
-  float t = r / (r < uAlesage ? uAlesage : vBord), ep = sqrt(max(1.0 - t * t, 0.0)); // épaisseur d'eau derrière le plan, jusqu'au fond du tube
+  float t = r / (r < uAlesage ? mix(uAlesage, vBord, smoothstep(-0.03, 0.0, vP.x)) : vBord), ep = sqrt(max(1.0 - t * t, 0.0)); // épaisseur d'eau derrière le plan, jusqu'au fond du tube
   vec3 c = mix(uClair * 1.9, mix(uClair, uProfond, ep), clamp((uSurface - vHaut) / px / 2.5, 0.0, 1.0)); // un trait clair à la surface
   float d = (vP.x - uEclat.x) / (vP.x > uEclat.x ? 0.05 : 0.22), eclat = uEclat.y * exp(-d * d); // tête du front : une onde claire, sans bord dur
   vec3 v = mix(mix(uVifClair, uVifProfond, ep), uVifTrait, 0.34 * eclat);

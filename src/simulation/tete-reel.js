@@ -4,11 +4,11 @@
 import * as THREE from 'three';
 import { applyState, sectionPlane, FORCE_HACHURES, PAS_HACHURES } from '../viewer/materials.js';
 import { formesFines, avecFormes, trancheDe } from './tete-formes.js';
-import { creerMatieres, creerOmbrage, matiereTranche, studioTete } from './tete-matieres.js';
+import { creerMatieres, creerOmbrage, matiereTranche, matiereTrou, studioTete, teinteTranche } from './tete-matieres.js';
 
 /** Formes fines pour les pièces de la coupe du trou (matières du catalogue gardées : coupe.js leur donne les siennes) :
  *  plus légères que dans la vue « Tête », on les y voit de plus loin. */
-export const modelesFins = (builders, qualite) => avecFormes(builders, formesFines({ fin: qualite < 0.8 ? 0.4 : 0.6 }));
+export const modelesFins = (builders, qualite) => avecFormes(builders, formesFines({ fin: qualite < 0.8 ? 0.4 : 0.6, matiere: matiereTrou }));
 
 /**
  * basse : qualité basse (téléphone), pièces et carte des ombres plus légères. rayon : rayon du dessin (m) ; avant, apres : longueur couverte par
@@ -35,7 +35,7 @@ export function creerReel({ basse = false, rayon = 0.045, avant = 0.25, apres = 
   /** Comme applyState(objet, etat, coupe) du catalogue, mais les matières d'ici gardent leur programme. */
   function etat(objet, e, coupe = false) {
     objet.traverse((o) => {
-      if (!o.isMesh) return;
+      if (!o.isMesh || o.userData.tranche) return; // (tranches, copies des verrous vues à travers l'eau : elles gardent leur matière)
       const b = (o.userData.baseMaterial ||= o.material);
       if (!b.userData.reel) { applyState(o, e, coupe); return; }
       o.material = coupe ? coupee(b, o.userData.aTranche) : b;
@@ -65,13 +65,14 @@ export function creerReel({ basse = false, rayon = 0.045, avant = 0.25, apres = 
    * Pièces de la vue : unites = [{ objs, coque, train }] (tete-carottier.js). Fait la tranche des pièces qui s'ouvrent et
    * les inscrit dans les ombres de contact. ouverte(u) : la pièce est-elle ouverte à cette image.
    */
-  function pieces(unites, o) {
+  function* pieces(unites, o) { // (générateur : la main est rendue après chaque pièce)
     ({ scene, train, tete, repere, cle: lampe } = o);
     appoint = eclairer(scene, o.cle, o.contre);
     scene.updateMatrixWorld(true);
     const inv = train.matrixWorld.clone().invert(), m4 = new THREE.Matrix4();
     let n = 0;
-    for (const u of unites) for (const obj of u.objs) obj.traverse((m) => {
+    yield;
+    for (const u of unites) for (const obj of u.objs) { yield; obj.traverse((m) => {
       if (!m.isMesh) return;
       const ouvrable = u.train || !!u.coque, vu = () => u.train || (!!u.coque && o.ouverte(u));
       const C = m.userData.profilAxe;
@@ -80,12 +81,13 @@ export function creerReel({ basse = false, rayon = 0.045, avant = 0.25, apres = 
         const e = m4.multiplyMatrices(inv, m.matrixWorld).elements;
         rond = Math.abs(e[4]) > 0.9 && Math.hypot(e[13], e[14]) < 0.0005;
         if (rond) ombrage.ajouter(m, [C], { ouverte: ouvrable ? vu : null, plein: m.userData.profilPart ?? 1 });
+        rond &&= (m.userData.profilPart ?? 1) === 1; // (percée ou fendue : sa tranche change avec l'angle)
       }
       if (!ouvrable || !m.userData.baseMaterial?.userData.reel) return;
       const g = trancheDe(m, train);
       if (!g) return;
       const c = m.userData.baseMaterial.color;
-      const mt = matiereTranche({ couleur: c, ton: u.train ? 1.45 : [1, 0.82, 0.92][n % 3], sens: n % 2 ? -1 : 1, forceHachures: FORCE_HACHURES, pasHachures: PAS_HACHURES, train: ombrage.uniformes.uTrainInv });
+      const mt = matiereTranche({ couleur: c, teinte: teinteTranche(u.id || u.coque), sens: n % 2 ? -1 : 1, forceHachures: FORCE_HACHURES, pasHachures: PAS_HACHURES, train: ombrage.uniformes.uTrainInv });
       // deux tranches l'une sur l'autre (bague dans un raccord) : toujours la même devant, sans scintiller
       mt.polygonOffset = true; mt.polygonOffsetUnits = -(n % 8);
       n++;
@@ -98,16 +100,17 @@ export function creerReel({ basse = false, rayon = 0.045, avant = 0.25, apres = 
       scene.add(t);
       posees.add(mt);
       tranches.push({ mesh: m, t, vu, rond, a0: 0, quand: 0 });
-    });
+    }); }
     for (const u of unites) for (const obj of u.objs) if (u.train) etat(obj, 'base', true);
   }
   const _v = new THREE.Vector3(), _i = new THREE.Matrix4(), _A = new THREE.Matrix4(), _T = new THREE.Matrix4(), _r = new THREE.Matrix4();
-  let suivante = 0; // tranche à refaire la prochaine (une par image)
+  let suivante = 0; // tranche à refaire la prochaine
+  const TEMPS_TRANCHES = 2.5; // ms par image pour refaire des tranches (toujours une au moins)
   /**
    * À chaque image, après les mouvements et le tour de la vue, avant le rendu : tranches et ombres de contact.
    * a : tour des pièces autour de l'axe dans le repère de la coupe (coupe-orientation.js ; le plan de coupe reste z = 0).
    * Une pièce de révolution garde sa tranche, qui reste dans le plan ; les autres (fenêtres des verrous, trous d'eau) sont
-   * tranchées de nouveau, une par image, quand la coupe a tourné d'un degré ou plus.
+   * tranchées de nouveau quand la coupe a tourné d'un degré ou plus : autant que le temps le permet à chaque image, à tour de rôle.
    */
   function maj(a = 0) {
     if (!scene) return;
@@ -115,17 +118,19 @@ export function creerReel({ basse = false, rayon = 0.045, avant = 0.25, apres = 
     _A.copy(repere.matrixWorld);
     if (_A.determinant() < 0) _A.scale(_v.set(1, -1, 1)); // (repère de la coupe, sans son miroir haut-bas)
     _i.copy(_A).invert();
-    let refaite = false;
+    let fin = 0;
+    const premiere = suivante;
     for (let j = 0; j < tranches.length; j++) {
-      const q = tranches[(suivante + j) % tranches.length], { mesh, t } = q;
+      const q = tranches[(premiere + j) % tranches.length], { mesh, t } = q;
       let v = q.vu();
       for (let o = mesh; v && o; o = o.parent) if (!o.visible) v = false;
       t.visible = v;
       if (!v) continue;
-      if (!q.rond && !refaite && Math.abs(a - q.a0) > 0.017) {
+      if (!q.rond && Math.abs(a - q.a0) > 0.017 && (!fin || performance.now() < fin)) {
+        fin ||= performance.now() + TEMPS_TRANCHES;
         const g = trancheDe(mesh, { matrixWorld: _A });
         if (g) { t.geometry.dispose(); t.geometry = g; }
-        q.a0 = a; refaite = true; suivante = (suivante + j + 1) % tranches.length;
+        q.a0 = a; suivante = (premiere + j + 1) % tranches.length;
       }
       t.matrix.copy(mesh.matrixWorld);
       if (q.a0 !== a) t.matrix.premultiply(_T.copy(_A).multiply(_r.makeRotationX(q.a0 - a)).multiply(_i));

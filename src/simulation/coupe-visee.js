@@ -5,6 +5,7 @@
 // pièce coupée et touche sa paroi par l'intérieur (d'où les deux faces des triangles).
 // Sert à deux choses : poser un nom (coupe-noms.js, option voir) et le contrôle des noms montrés (controler, pour les essais).
 import * as THREE from 'three';
+import { visable, viser } from './coupe-rayon.js'; // (triangles rangés en tranches : un rayon n'en essaie que quelques centaines)
 
 const rayon = new THREE.Raycaster(), _n = new THREE.Vector2(), touches = [], lot = [];
 // opacité au-dessous de laquelle on voit à travers (la roche en voile : 0,13 ; valeur non validée, à l'œil)
@@ -33,6 +34,7 @@ function viserCarotte(o) {
     return;
   }
 }
+let loin = Infinity; // pièce la plus proche trouvée jusqu'ici sur ce rayon
 function visiter(o) {
   if (!o.visible) return;
   if (o.isMesh && !o.userData.verre && !o.userData.contour && !o.userData.pasVise) {
@@ -40,6 +42,7 @@ function visiter(o) {
     if (Array.isArray(m) ? m.some(solide) : solide(m)) {
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); // (écarte tout de suite les pièces loin du rayon)
       if (m.userData?.roc?.uFin.value > 0) viserCarotte(o);
+      else if (visable(o)) loin = viser(o, m, rayon.ray, enleve, touches, loin);
       else {
         lot.length = 0;
         if (Array.isArray(m)) lot.push(...m); else lot.push(m);
@@ -55,7 +58,7 @@ function visiter(o) {
 /** Première pièce vue sous racine au point (x, y) d'un calque l × h : { objet, point }, ou null. */
 export function vuAuPoint(racine, camera, x, y, l, h) {
   rayon.setFromCamera(_n.set((2 * x) / l - 1, 1 - (2 * y) / h), camera);
-  touches.length = 0;
+  touches.length = 0; loin = Infinity;
   visiter(racine);
   let mieux = null;
   for (const t of touches) {
@@ -75,7 +78,8 @@ export function pieceTrou(o) {
 // nom écrit → pièces où son point peut tomber (termes anglais ; un nom sans pièce, comme « Kerf » ou l'eau, n'est pas contrôlé)
 const PIECES_DE = [
   [/\bcase\b/, 'boitier'], [/core lifter(?! case)/, 'arrache'], [/stop ring/, 'arretoir'], [/reaming shell/, 'alesoir'],
-  [/\bbit\b|waterways|matrix|inner shoulder/, 'couronne'], [/full inner tube|empty inner tube|tubes/, 'boitier arrache arretoir tete carotte'], [/inner tube|tubes/, 'interieur'], [/outer tube|tubes/, 'exterieur'],
+  [/\bbit\b|waterways|matrix|inner shoulder/, 'couronne'], [/full inner tube|empty inner tube|tubes/, 'boitier arrache arretoir carotte'], [/overshot and .*inner tube|rods and tubes/, 'tete'], // (« Full inner tube » seul : jamais sur la tête)
+  [/inner tube|tubes/, 'interieur'], [/outer tube|tubes/, 'exterieur'],
   [/\brods?\b/, 'tiges raccords exterieur'], [/couplings?/, 'raccords'], [/landing ring/, 'bague'], [/overshot/, 'overshot'], [/head|spearhead|\bball\b|latches/, 'tete'],
   [/\bcore\b(?! (?:lifter|barrel))/, 'carotte'],
 ], _pieces = new Map();

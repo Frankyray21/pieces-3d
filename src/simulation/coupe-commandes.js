@@ -53,7 +53,7 @@ export function optionsVue(coupe) {
   if (!coupe.enTransparence) o.push('hachure');
   if (!coupe.avecAides) o.push('sansaides');
   // vue tournée à la main : angles (degrés), zoom (%), déplacement (millièmes)
-  if (p.prise) o.push(`cam${[p.voulu.lacet, p.voulu.tangage].map((a) => Math.round((a * 180) / Math.PI)).concat(Math.round(p.voulu.zoom * 100), p.voulu.decal.map((v) => Math.round(v * 1000))).join('_')}`);
+  if (p.prise || p.tournee) o.push(`cam${[p.voulu.lacet, p.voulu.tangage].map((a) => Math.round((a * 180) / Math.PI)).concat(Math.round(p.voulu.zoom * 100), p.voulu.decal.map((v) => Math.round(v * 1000))).join('_')}`);
   return o;
 }
 /** Options remplacées par optionsVue (celles du lien d'origine ne comptent plus). */
@@ -91,7 +91,7 @@ export function direEtapeGardee(b, i, chapitres) {
   let n = b.querySelector('.sm-seq-n');
   if (!n) { n = document.createElement('span'); n.className = 'sm-seq-n'; b.append(n); b.dataset.mot = b.title; }
   n.textContent = i == null ? '' : ` ${i + 1}/${chapitres.length}`;
-  b.title = i == null ? b.dataset.mot : `Séquence, étape ${i + 1} sur ${chapitres.length} : ${chapitres[i].titre}. Elle reprend où on l'a quittée ; le premier point de la ligne repart du début`;
+  b.title = i == null ? b.dataset.mot : `Séquence, étape ${i + 1} sur ${chapitres.length} : ${chapitres[i].titre}. Elle reprend où on l'a quittée, en pause si elle l'était ; le premier point de la ligne repart du début`;
 }
 
 const CLE_MEMOIRE = 'pieces3d.simulation.coupe';
@@ -139,12 +139,13 @@ export function suivreVues(panneau, surAutre) {
 }
 
 // ---------------------------------------------------------------- « Revoir le coup »
-const AVANT_COUP = 0.5; // s avant le ralenti (valeur à l'œil)
+export const AVANT_COUP = 0.5; // s avant le ralenti (valeur à l'œil)
+/** Débuts (s) des coups d'une étape : ses ralentis (rythmes : coupe-coups.js). */
+export const coupsDe = (c) => (c.rythme || []).filter((q, i, l) => q.marque && !l[i - 1]?.marque).map((q) => q.t0);
 /** Où reprendre (s dans l'étape c, au temps t) pour revoir son coup : un peu avant le dernier ralenti commencé, ou avant le
  *  premier. Deux appuis de suite : le coup d'avant. null : pas de coup dans cette étape. (Rythmes : coupe-coups.js.) */
 export function coupARevoir(c, t = 0) {
-  const debuts = (c.rythme || []).filter((q, i, l) => q.marque && !l[i - 1]?.marque).map((q) => q.t0);
-  const d = debuts.filter((x) => t > x + 1).at(-1) ?? debuts[0];
+  const debuts = coupsDe(c), d = debuts.filter((x) => t > x + 1).at(-1) ?? debuts[0];
   return d == null ? null : Math.max(0, d - AVANT_COUP);
 }
 
@@ -169,5 +170,7 @@ export function toucheCoupe(coupe, ev) {
   if (/^[1-9]$/.test(ev.key)) { const v = VUES[Number(ev.key) - 1]; if (v && !(v === 'bout' && coupe.pose.scene === 'tete')) coupe.vueRapide(v); return true; }
   if (ev.code === 'KeyR' && coupe.enSequence) { if (!ev.repeat) coupe.revoir(); return true; }
   if (/^Key[WASDRV]$/.test(ev.code)) return coupe.touche(ev.code);
+  // ↑ ↓ tournent la vue ; ← → sont aux étapes, sauf si l'on tient déjà une vue hors séquence : ils la tournent (ils la faisaient perdre)
+  if (/^Arrow(Up|Down)$/.test(ev.key) || (/^Arrow(Left|Right)$/.test(ev.key) && !coupe.enSequence && !coupe.descente && coupe.pose.prise)) return !ev.target?.closest?.('[role="radiogroup"]') && coupe.touche(ev.key, ev.shiftKey);
   return /^([-+=_0]|Home)$/.test(ev.key) && coupe.touche(ev.key);
 }

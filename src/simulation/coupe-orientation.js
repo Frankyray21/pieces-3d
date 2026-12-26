@@ -19,6 +19,11 @@
 // vue « Tête », descente) s'arrête où il est : angle, distance et point visé sont à lui. La caméra continue seulement de
 // suivre la pièce qui voyage dans les tiges. Au chapitre suivant (ou « vue de départ », ou une autre vue), elle rejoint
 // en douceur le cadrage prévu.
+//
+// Séquence : l'angle choisi tient, le cadrage continue. Tant qu'on a seulement tourné la vue (glisser, flèches, vues
+// rapides), rien n'est pris : l'angle s'ajoute au cadrage de l'étape, qui suit toujours l'action, et il reste d'une étape à
+// l'autre. Un zoom ou un déplacement, eux, sont pour l'étape en cours : la séquence attend, et l'étape suivante ne garde
+// que l'angle (garderAngle). « Vue de départ » remet tout.
 import * as THREE from 'three';
 import './coupe-orientation.css';
 
@@ -32,6 +37,8 @@ const T_VUE = 0.75; // s : retour à la vue de départ, vues rapides
 const RECUL_MAX = 5; // recul le plus loin (× la distance du cadrage de base)
 const SEUIL = { mouse: 3, touch: 6, pen: 5 }; // px avant qu'un appui devienne un geste
 const PAS_CLAVIER = 12 * RAD;
+const AXE_MAX = Math.sin(55 * RAD); // séquence : d'une étape à l'autre, l'angle gardé reste à 35° au moins de l'axe des tiges (sinon elles cachent l'action)
+const BIAIS_MAX = 0.9; // rad : part du biais d'une étape reportée de l'autre côté du trou (recaler ; sous 1, sinon deux angles pour un)
 
 const borne = (v, a, b) => Math.max(a, Math.min(b, v));
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
@@ -43,9 +50,9 @@ const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
 /**
  * vue : zone des gestes ; panneau : fenêtre de la coupe ; camera ; bDepart : bouton « vue de départ » ; ouvrirSous(x, y) :
  * double-clic (rend vrai s'il a ouvert une pièce) ; coteChange(haut, sigma) : voir haut ; rectDans(el) : boîte d'un élément
- * dans le repère des noms ; etapes() : vrai si ← et → sont aux étapes (séquence, ou coupe agrandie : ecran.js).
+ * dans le repère des noms ; enSequence() : la séquence est ouverte (← et → sont aux étapes, l'angle choisi suit l'action).
  */
-export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, rectDans, surCote, etapes = () => false }) {
+export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, rectDans, surCote, enSequence = () => false }) {
   const calme = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   const etat = () => ({ lacet: 0, tangage: 0, zoom: 1, decal: new THREE.Vector3() });
   const copier = (a, b) => { a.lacet = b.lacet; a.tangage = b.tangage; a.zoom = b.zoom; a.decal.copy(b.decal); };
@@ -67,6 +74,7 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
   const pos = new THREE.Vector3(), q = new THREE.Quaternion(); // caméra (vrai repère du monde)
   const pivot = new THREE.Vector3(); // point visé, repère de la coupe
   let rayonVu = 1; // distance de la caméra au point visé
+  const ecartV = new THREE.Vector3(); // point visé hors de l'axe (paroi du haut) : ce que la coupe, en tournant, lui ajoute
   const _o = new THREE.Vector3(), _p = new THREE.Vector3(), _d = new THREE.Vector3(), _f = new THREE.Vector3(), _n = new THREE.Vector3(), _w = new THREE.Vector3();
   const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = new THREE.Spherical();
 
@@ -101,7 +109,7 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
     (base.auto ||= new THREE.Vector3()).copy(v);
     if (saut) { // autre scène, ou cadrage posé ailleurs d'un coup : rien ne vole d'une vue à l'autre
       rendu = null;
-      if (autre) { prise = null; veut = false; }
+      if (autre) { prise = null; veut = false; pres = null; }
       if (autre || trajet?.retour) finir();
       if (autre && !essai) { voulu.decal.set(0, 0, 0); voulu.zoom = 1; copier(montre, voulu); } // (les deux scènes n'ont pas la même échelle)
     }
@@ -116,7 +124,8 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
       else { c.lerpVectors(rendu.c, c, w); v.lerpVectors(rendu.v, v, w); zoom = Math.exp(mix(Math.log(rendu.zoom), Math.log(zoom), w)); }
     }
     base.c.copy(c); base.v.copy(v); base.zoom = zoom; base.x = x; base.pret = true; base.vole = !!t.vole;
-    if (veut) prendre();
+    if (!prise) { base.c.add(ecartV); base.v.add(ecartV); }
+    if (veut) { prendre(); if (prise) { c.copy(base.c); v.copy(base.v); } }
     return zoom;
   }
   /** L'utilisateur prend la caméra (premier geste) : le cadrage automatique s'arrête là. Pendant que la vue vole encore vers
@@ -128,12 +137,12 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
     prise ||= { off: base.c.clone().sub(base.v), v: base.v.clone(), zoom: base.zoom, x: base.x };
     veut = false;
   }
-  function saisir() {
+  /** seul : on ne fait que tourner ; en séquence, le cadrage continue alors sous l'angle choisi. */
+  function saisir(seul = false) {
     if (trajet?.retour) trajet.main = true;
     else if (trajet) { trajet = null; copier(voulu, montre); }
     elan = null;
-    veut = true;
-    prendre();
+    if (seul !== true || !enSequence()) { veut = true; prendre(); }
     panneau.classList.add('explore'); // l'aide des gestes s'efface après le premier geste
   }
   /** Fin d'un retour ou d'une vue rapide : pose d'un coup. */
@@ -155,11 +164,95 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
     const fin = etat(); copier(fin, voulu);
     trajet = { t: 0, T: calme.matches ? 0 : T_VUE, de, vers: fin, a0: aCoupe, a1: aCoupe + tour(a - aCoupe), retour };
   }
+  // cliquer un nom : la caméra s'approche de sa pièce (PRES : part de la distance qui reste, à l'œil) ; un second clic, ou
+  // « Vue de départ », la ramène d'où elle venait
+  const PRES = 0.45;
+  let pres = null; // { nom, avant (réglages d'avant), libre (la vue n'était pas prise) }
+  /** (cx, cy) : la pièce, en px de la fenêtre. */
+  function approcher(cx, cy, nom) {
+    if (!base.pret) return;
+    if (pres?.nom === nom) { reculer(); return; }
+    if (!pres) { pres = { libre: !prise && !veut, avant: etat() }; copier(pres.avant, voulu); }
+    pres.nom = nom;
+    saisir();
+    // la pièce est où le regard perce le plan de la coupe ; coupe vue par la tranche : au plus près de l'axe du trou
+    const d = rayon(cx, cy).clone(), P = new THREE.Vector3(), b = d.dot(trou.axe), e = pos.dot(trou.axe);
+    const n = new THREE.Vector3(0, 0, 1).applyAxisAngle(trou.axe, -aCoupe), dn = d.dot(n);
+    let t = -pos.dot(n) / dn;
+    P.copy(pos).addScaledVector(d, t);
+    if (!(t > 0) || Math.abs(dn) < 0.2 || P.addScaledVector(trou.axe, -P.dot(trou.axe)).length() > 2.5 * trou.rayon) t = b * b > 0.88 ? (trou.bout - e) / b : (b * e - pos.dot(d)) / (1 - b * b);
+    if (!(t > 0)) return;
+    P.copy(pos).addScaledVector(d, t);
+    const v = etat(); v.lacet = voulu.lacet; v.tangage = voulu.tangage;
+    v.decal.copy(P).sub(base.v);
+    const loin = t * d.dot(direction(v, _w).negate()); // de la caméra à la pièce, le long du regard
+    v.zoom = Math.max(bornerZoom((PRES * loin) / base.r), sortie(P, direction(v, _w)) / base.r, (0.4 * trou.rayon) / tanV() / base.r);
+    rejoindre(v, aCoupe);
+  }
+  function reculer() {
+    const { avant, libre } = pres;
+    pres = null;
+    if (!libre) rejoindre(avant, aCoupe); else if (enSequence()) { avantBout = avant; garderAngle(); } else vueDepart();
+  }
+
+  /** Le cadrage automatique reprend, en douceur, d'où l'utilisateur l'avait laissé. */
+  function lacher() {
+    if (prise) {
+      rendu = { t: 0, c: base.c.clone(), v: base.v.clone(), zoom: base.zoom };
+      horsAxeTourne(rendu.v, -1); rendu.c.sub(ecartV); rendu.v.sub(ecartV); // (poser le lui rendra)
+      prise = null;
+    }
+    essai = null; veut = false; pres = null;
+  }
   /** Revenir au cadrage prévu (en douceur) : la caméra est rendue à la vue. */
-  function vueDepart() {
-    if (prise) { rendu = { t: 0, c: base.c.clone(), v: base.v.clone(), zoom: base.zoom }; prise = null; }
-    essai = null; veut = false; avantBout = null;
-    rejoindre(etat(), 0, true);
+  function vueDepart() { lacher(); avantBout = null; rejoindre(etat(), 0, true); }
+  /** Séquence, l'étape change : l'angle choisi reste, le zoom et le déplacement non (« Bout » : l'angle d'avant). */
+  function garderAngle() {
+    const v = etat(), { lacet, tangage } = avantBout || voulu;
+    v.lacet = lacet; v.tangage = tangage;
+    if (geste !== 'tourner') degager(v);
+    const tourne = Math.abs(tour(v.lacet - voulu.lacet)) > 1e-3 || Math.abs(v.tangage - voulu.tangage) > 1e-3;
+    const rien = !prise && !veut && !tourne && Math.abs(voulu.zoom - 1) < 1e-3 && voulu.decal.lengthSq() < 1e-8;
+    const a = tourne ? coupeA(v) : aVoulu;
+    lacher(); avantBout = null;
+    if (!rien) rejoindre(v, a, true);
+  }
+  /** Angle de la coupe pour les réglages v, comme si on y était venu à la main depuis la vue de départ. */
+  function coupeA(v) {
+    const e = etat(), a = aVoulu, k = aCam, d = dirPrec.clone();
+    aVoulu = aCam = 0; direction(e, dirPrec);
+    for (let i = 1; i <= 60; i++) { e.lacet = (v.lacet * i) / 60; e.tangage = (v.tangage * i) / 60; entrainer(direction(e, _w)); }
+    const r = aVoulu;
+    aVoulu = a; aCam = k; dirPrec.copy(d);
+    return r;
+  }
+  /** Le même angle choisi, quand le biais du cadrage passe de a à b (étapes vues de trois quarts, ou le long des tiges).
+   *  Un biais qui montre la couronne de face la montre aussi vue de dos : il est reporté en miroir de l'autre côté du trou,
+   *  et s'efface vu de dessus. Angle total : x + A cos x cos t + (biais − A) ; x : l'angle choisi si l'étape était de face. */
+  function recaler(l, t, a, b) {
+    const k = Math.cos(t), A = borne(a, -BIAIS_MAX, BIAIS_MAX), B = borne(b, -BIAIS_MAX, BIAIS_MAX);
+    let x0 = l - 2, x1 = l + 2;
+    for (let i = 0; i < 26; i++) { const x = (x0 + x1) / 2; if (x + A * (Math.cos(x) * k - 1) < l) x0 = x; else x1 = x; }
+    const x = (x0 + x1) / 2;
+    return x + B * (Math.cos(x) * k - 1);
+  }
+  /** Presque dans l'axe des tiges, on ne verrait pas l'étape suivante : l'angle gardé s'en écarte un peu. */
+  function degager(v) {
+    const k = Math.cos(v.tangage), l = recaler(v.lacet, v.tangage, base.theta, 0), s = Math.sin(l) * k;
+    if (Math.abs(s) <= AXE_MAX) return;
+    const x = Math.asin((Math.sign(s) * AXE_MAX) / k);
+    v.lacet = recaler(l + tour((Math.cos(l) < 0 ? PI - x : x) - l), v.tangage, 0, base.theta);
+  }
+  /** Écart (ecartV) à ajouter au point visé p pour qu'il reste, hors de l'axe, à la même place de l'image quand la coupe
+   *  tourne autour du trou (sens 1) ; sens −1 : p est déjà tourné, écart qu'il contient. */
+  function horsAxeTourne(p, sens = 1) {
+    _o.copy(p).addScaledVector(trou.axe, -p.dot(trou.axe));
+    const sy = -Math.sin(trou.angle), cy = Math.cos(trou.angle), s = sens > 0 ? sigma : 1 / (Math.abs(sigma) < 0.2 ? 0.2 * haut : sigma);
+    const y = _o.x * sy + _o.y * cy, z = _o.z, c = Math.cos(aCoupe), n = Math.sin(aCoupe);
+    // repère de la coupe : y vers le haut du trou, z vers nous ; tourner de aCoupe autour de l'axe amène y sur z
+    const y1 = sens > 0 ? s * y * c + z * n : s * (y * c - z * n), z1 = sens > 0 ? -s * y * n + z * c : y * n + z * c;
+    const dy = (y1 - y) * sens, dz = (z1 - z) * sens;
+    return ecartV.set(dy * sy, dy * cy, dz);
   }
 
   /** La vue glisse le long du trou jusqu'à la place x (unités, le long de l'axe) : cadre de la règle de lecture (coupe-regle.js). */
@@ -193,7 +286,13 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
 
   /** Pose la caméra : cadrage de base (c, v) puis rotation, zoom et déplacement voulus par l'utilisateur ; repère de la coupe. */
   function poser(c, v, dt) {
+    if (prise || (!aCoupe && sigma === 1)) ecartV.set(0, 0, 0); else horsAxeTourne(v);
+    base.c.copy(c).add(ecartV); base.v.copy(v).add(ecartV);
     _s.setFromVector3(_o.copy(c).sub(v));
+    if (!essai && !prise && enSequence() && Math.abs(_s.theta - base.theta) > 1e-4) {
+      for (const e of [voulu, montre]) e.lacet = recaler(e.lacet, e.tangage, base.theta, _s.theta);
+      if (trajet) for (const e of [trajet.de, trajet.vers]) e.lacet = recaler(e.lacet, e.tangage, base.theta, _s.theta);
+    }
     base.r = _s.radius; base.phi = _s.phi; base.theta = _s.theta;
     a0 = autour(_d.setFromSpherical(_s).normalize());
     if (elan) { // la vue continue un peu quand on lâche
@@ -234,7 +333,7 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
     }
     orienter(montre, q);
     dir.set(0, 0, 1).applyQuaternion(q);
-    _n.copy(v).add(montre.decal);
+    _n.copy(base.v).add(montre.decal);
     rayonVu = base.r * montre.zoom;
     const ecart = sortir(pos.copy(_n).addScaledVector(dir, rayonVu));
     // dans le repère de la coupe : tourné autour de l'axe du trou
@@ -366,7 +465,13 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
   const traces = []; // derniers mouvements (élan)
   const milieu = () => { const [a, b] = doigts.values(); return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) }; };
   const maintenant = () => performance.now();
-  function commencer() { bouge = true; saisir(); if (geste !== 'deux') { geste = quoi; if (quoi === 'tourner') { profondeur(_r.set(0, 0, -1).applyQuaternion(q)); sensLacet(); } } traces.length = 0; }
+  function commencer() {
+    const seul = geste !== 'deux' && quoi === 'tourner';
+    bouge = true; saisir(seul);
+    if (geste !== 'deux') geste = quoi;
+    if (seul) { if (prise || veut) profondeur(_r.set(0, 0, -1).applyQuaternion(q)); sensLacet(); }
+    traces.length = 0;
+  }
   const surBas = (ev) => {
     if (ev.target.closest('button')) return;
     if (ev.isPrimary) doigts.clear(); // (un appui dont la fin s'est perdue ne bloque plus les gestes suivants)
@@ -386,7 +491,8 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
     if (!p) return;
     ev.preventDefault();
     if (geste === 'reste') { p.x = ev.clientX; p.y = ev.clientY; return; }
-    if (geste !== 'attente' && (trajet || (!prise && !veut))) saisir(); // (chapitre changé pendant le geste : la main garde la caméra)
+    const seul = geste === 'tourner';
+    if (geste !== 'attente' && (trajet || (!prise && !veut && !(seul && enSequence())))) saisir(seul); // (chapitre changé pendant le geste : la main garde la caméra)
     if (geste === 'deux') {
       const av = milieu();
       p.x = ev.clientX; p.y = ev.clientY;
@@ -420,6 +526,7 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
   };
   const surMolette = (ev) => {
     ev.preventDefault();
+    if (!ev.deltaY) return; // (molette de côté : rien ne bouge, la vue n'est pas prise)
     saisir();
     const pas = ev.deltaMode === 1 ? 33 : ev.deltaMode === 2 ? 400 : 1;
     // (pincement du pavé tactile : Ctrl + molette, petits pas)
@@ -433,7 +540,7 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
     const z = k === '+' || k === '=' ? 0.8 : k === '-' || k === '_' ? 1.25 : k === 'KeyW' ? 0.9 : k === 'KeyS' ? 1.11 : 0;
     if (k === 'Home' || k === '0') { vueDepart(); panneau.classList.remove('explore'); return true; }
     if (!f && !g && !z) return false;
-    saisir();
+    saisir(!!f && !maj);
     const b = vue.getBoundingClientRect();
     if (z) zoomVers(b.left + b.width / 2, b.top + b.height / 2, z);
     else if (g) deplacer(g[0] * 40, g[1] * 40);
@@ -441,15 +548,16 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
     else { sensLacet(); voulu.lacet -= f[0] * PAS_CLAVIER * envers; voulu.tangage += f[1] * PAS_CLAVIER; }
     return true;
   }
-  let parSouris = false; // la vue a le clavier par un clic (pas par Tab) : pendant la séquence, ← et → restent aux étapes
+  let parSouris = false; // la vue a le clavier par un clic (pas par Tab) : ← et → restent aux étapes en séquence, et coupe agrandie tant qu'on ne tient pas la vue
   const surTouche = (ev) => {
     if (ev.altKey || ev.metaKey || ev.target !== vue) return;
-    if (parSouris && etapes() && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) return;
+    if (parSouris && (enSequence() || (!prise && panneau.classList.contains('grande'))) && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) return;
     if (!touche(ev.key, ev.shiftKey || ev.ctrlKey)) return;
     ev.preventDefault(); ev.stopPropagation(); // (ailleurs, les flèches changent l'étape de la machine)
   };
-  vue.addEventListener('pointerdown', () => { parSouris = true; }, true);
-  vue.addEventListener('blur', () => { parSouris = false; });
+  const souris = (on) => { parSouris = on; vue.classList.toggle('souris', on); }; // (cliquée, la vue n'a pas le cadre orange du clavier)
+  vue.addEventListener('pointerdown', () => souris(true), true);
+  vue.addEventListener('blur', () => souris(false));
   vue.tabIndex = 0;
   vue.setAttribute('role', 'application');
   vue.setAttribute('aria-label', 'Vue 3D du trou : flèches pour tourner, plus et moins pour zoomer, Début pour la vue de départ');
@@ -459,20 +567,53 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
   vue.addEventListener('mousedown', (ev) => { if (ev.button === 1) ev.preventDefault(); }); // (Windows : pas de défilement automatique)
   vue.addEventListener('wheel', surMolette, { passive: false });
   vue.addEventListener('contextmenu', (ev) => ev.preventDefault());
+  // clic droit glissé et relâché hors de la vue : le menu du navigateur ne s'ouvre pas devant la classe
+  const sansMenu = (ev) => ev.preventDefault();
+  vue.addEventListener('pointerdown', (ev) => {
+    if (ev.button !== 2) return;
+    window.addEventListener('contextmenu', sansMenu, true);
+    window.addEventListener('pointerup', () => setTimeout(() => window.removeEventListener('contextmenu', sansMenu, true), 300), { once: true });
+  });
   vue.addEventListener('keydown', surTouche);
   // Vue « Tête » : double-clic sur une pièce = l'ouvrir pour voir dedans (ou la refermer) ; ailleurs : vue de départ.
   let doigt = false; // (au doigt, deux touchers rapides ouvrent une pièce mais n'effacent pas la vue choisie)
   vue.addEventListener('pointerdown', (ev) => { doigt = ev.pointerType === 'touch'; }, true);
-  vue.addEventListener('dblclick', (ev) => { if (bouge || ev.target.closest('button')) return; if (!ouvrirSous(ev.clientX, ev.clientY) && !doigt) vueDepart(); });
+  /** Nom de pièce sous (cx, cy) : { el, nom, x, y } ; (x, y) : le bout de son trait, sur la pièce. Les noms laissent passer
+   *  les gestes (pointer-events: none) : glisser à partir d'un nom tourne toujours la vue. */
+  function nomSous(cx, cy) {
+    if (panneau.classList.contains('sans-aides')) return null;
+    for (const el of vue.querySelectorAll('.sm-coupe-noms.visibles > .allume')) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) continue;
+      const e = r.width / (el.offsetWidth || 1), v = (n) => (parseFloat(el.style.getPropertyValue(n)) || 0) * e;
+      return { el, nom: (el.querySelector('b') || el).textContent, x: r.left + v('--dx'), y: el.classList.contains('bas') ? r.top - v('--l') - 2 * e : r.bottom + v('--l') + 2 * e };
+    }
+    return null;
+  }
+  let tNom = -1e9, nomVise = null, tVise = 0;
+  vue.addEventListener('click', (ev) => {
+    if (bouge || ev.detail > 1 || ev.target.closest('button')) return;
+    const n = nomSous(ev.clientX, ev.clientY);
+    if (n) { tNom = maintenant(); approcher(n.x, n.y, n.nom); }
+  });
+  vue.addEventListener('pointermove', (ev) => { // (le nom qu'on peut cliquer se cerne)
+    if (ev.pointerType !== 'mouse' || ev.buttons || maintenant() - tVise < 50) return;
+    tVise = maintenant();
+    const el = nomSous(ev.clientX, ev.clientY)?.el || null;
+    if (el === nomVise) return;
+    nomVise?.classList.remove('vise'); el?.classList.add('vise');
+    nomVise = el; vue.classList.toggle('sur-nom', !!el);
+  });
+  vue.addEventListener('dblclick', (ev) => { if (bouge || maintenant() - tNom < 700 || ev.target.closest('button')) return; if (!ouvrirSous(ev.clientX, ev.clientY) && !doigt) vueDepart(); });
   // vue de départ : l'aide des gestes revient, et le clavier reste à la vue (le bouton se cache)
-  bDepart.addEventListener('click', (ev) => { vueDepart(); panneau.classList.remove('explore'); vue.focus({ preventScroll: true }); parSouris = ev.detail > 0; });
+  bDepart.addEventListener('click', (ev) => { vueDepart(); panneau.classList.remove('explore'); vue.focus({ preventScroll: true }); souris(ev.detail > 0); });
 
   // ---------------------------------------------------------------- repère d'orientation et vues rapides
   const VUES = { face: 'Face', dos: 'Dos', dessus: 'Dessus', dessous: 'Dessous', bout: 'Bout' };
   const repere = document.createElement('div');
   repere.className = 'sm-repere';
-  repere.innerHTML = `<div class="sm-repere-vues" role="group" aria-label="Vues rapides" hidden>${Object.entries(VUES).map(([id, nom]) => `<button type="button" class="sm-btn sm-coupe-btn" data-vue="${id}"${id === 'bout' ? ' title="Dans l\'axe du trou, face à la bit (couronne)"' : ''}>${nom}</button>`).join('')}<button type="button" class="sm-btn sm-coupe-btn" data-vue="depart">Départ</button></div>
-    <button type="button" class="sm-repere-axe" aria-expanded="false" title="Sens de la vue ; vues rapides"><svg viewBox="-60 -34 120 68" aria-hidden="true"><path class="sm-rp-tube"/><circle class="sm-rp-collet" r="5"/><circle class="sm-rp-fond" r="5" style="fill:#56636f;stroke:#dfe6ee;stroke-width:2"/><text class="sm-rp-tc">collar<tspan dx="4" style="font-size:12.5px;font-weight:600;fill:#c9d3dc">(collet)</tspan></text><text class="sm-rp-tf" style="fill:#eef2f6">bottom<tspan dx="4" style="font-size:12.5px;font-weight:600;fill:#c9d3dc">(fond)</tspan></text><g class="sm-rp-ici"><rect x="-14" y="-8.5" width="28" height="17" rx="8.5" style="fill:#ff8a00;stroke:#2a1604;stroke-width:1.5"/><text y="5" style="font:800 14.5px/1 'IBM Plex Sans',system-ui,sans-serif;text-anchor:middle;fill:#1b0f02">ici</text></g></svg><span class="sm-repere-nom">Face</span></button>`;
+  repere.innerHTML = `<div class="sm-repere-vues" role="group" aria-label="Vues rapides" hidden>${Object.entries(VUES).map(([id, nom]) => `<button type="button" class="sm-btn sm-coupe-btn" data-vue="${id}"${id === 'bout' ? ' title="Dans l\'axe du trou, face à la bit (couronne)"' : ''}>${nom}</button>`).join('')}</div>
+    <button type="button" class="sm-repere-axe" aria-expanded="false" title="Sens de la vue ; vues rapides"><svg viewBox="-60 -34 120 68" aria-hidden="true"><path class="sm-rp-tube"/><circle class="sm-rp-collet" r="5"/><circle class="sm-rp-fond" r="5" style="fill:#56636f;stroke:#dfe6ee;stroke-width:2"/><text class="sm-rp-tc">collar<tspan dx="4" style="font-size:12.5px;font-weight:600;fill:#c9d3dc">(collet)</tspan></text><text class="sm-rp-tf" style="fill:#eef2f6">bottom<tspan dx="4" style="font-size:12.5px;font-weight:600;fill:#c9d3dc">(fond)</tspan></text><g class="sm-rp-ici"><rect x="-14" y="-8.5" width="28" height="17" rx="8.5" style="fill:#ff8a00;stroke:#2a1604;stroke-width:1.5"/><text y="5" style="font:800 14.5px/1 'IBM Plex Sans',system-ui,sans-serif;text-anchor:middle;fill:#1b0f02">ici</text></g></svg><span class="sm-repere-nom" data-repos="Vues">Face</span></button>`;
   repere.insertBefore(bDepart, repere.querySelector('.sm-repere-axe')); // « Vue de départ » : au-dessus du repère (à côté sur un petit écran)
   vue.appendChild(repere);
   const bAxe = repere.querySelector('.sm-repere-axe'), vues = repere.querySelector('.sm-repere-vues'), nomVue = repere.querySelector('.sm-repere-nom');
@@ -484,18 +625,22 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
   function deplier(on = vues.hidden) { vues.hidden = !on; bAxe.setAttribute('aria-expanded', String(on)); return on; }
   bAxe.addEventListener('click', () => deplier());
   vues.addEventListener('click', (ev) => { const b = ev.target.closest('[data-vue]'); if (!b) return; vueRapide(b.dataset.vue); if (vue.clientWidth < 640) deplier(false); });
+  vue.addEventListener('pointerdown', (ev) => { if (!vues.hidden && !repere.contains(ev.target)) deplier(false); }); // (on revient au dessin : le menu se referme)
   let avantBout = null; // réglages d'avant la vue « Bout »
   /** Vue rapide : face, dos, dessus, dessous (même distance, même pièce au milieu), bout (la couronne dans l'axe), depart. */
   function vueRapide(id) {
     if (id === 'depart') { vueDepart(); return; }
     if (!base.pret || !(id in VUES)) return;
-    saisir();
-    const v = etat(); copier(v, avantBout || voulu);
-    if (id === 'bout') { avantBout ||= etat(); copier(avantBout, v); } else avantBout = null;
+    const v = etat(), suivait = enSequence() && (avantBout ? avantBout.suivait : !prise && !veut);
+    copier(v, avantBout || voulu);
+    if (id !== 'bout' && suivait && avantBout) lacher(); // (de « Bout » à une autre vue : le cadrage de l'étape reprend)
+    saisir(id !== 'bout');
+    if (id === 'bout') { avantBout ||= { ...etat(), suivait }; copier(avantBout, v); } else avantBout = null;
     const haut0 = PI / 2 - base.phi; // la caméra du cadrage de base regarde d'un peu plus haut
     let a = 0;
     v.lacet = id === 'dos' ? PI - 2 * tour(base.theta) : 0;
     v.tangage = id === 'dessus' ? 84 * RAD - haut0 : id === 'dessous' ? -84 * RAD - haut0 : 0;
+    if (enSequence()) v.lacet = recaler(id === 'dos' ? PI : 0, v.tangage, 0, base.theta);
     if (id === 'dos') a = PI;
     if (id === 'bout') { // face à la couronne, à peine de côté (on garde du relief)
       v.lacet = 78 * RAD - base.theta; v.tangage = 2 * RAD - haut0;
@@ -510,14 +655,14 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
     if (Math.abs(vuPrec.dot(q)) > 0.99999 && (ici === iciVu || Math.abs(ici - iciVu) < 0.003)) return;
     vuPrec.copy(q); iciVu = ici;
     _p.copy(trou.axe).applyQuaternion(_q.copy(q).conjugate()); // axe vu à l'écran : x à droite, y en haut, z vers nous
-    const L = 34, x = _p.x * L, y = -_p.y * L, z = _p.z;
+    const L = Math.min(34, 12 / Math.max(0.01, Math.abs(_p.y))), x = _p.x * L, y = -_p.y * L, z = _p.z; // (debout, plus court : ses deux mots restent dans la carte)
     // deux bords d'un tube : même axe, écartés en travers
     const l = Math.hypot(x, y) || 1, nx = (-y / l) * 4, ny = (x / l) * 4;
     el.tube.setAttribute('d', `M${(-x + nx).toFixed(1)} ${(-y + ny).toFixed(1)}L${(x + nx).toFixed(1)} ${(y + ny).toFixed(1)}M${(-x - nx).toFixed(1)} ${(-y - ny).toFixed(1)}L${(x - nx).toFixed(1)} ${(y - ny).toFixed(1)}`);
     const bout = (c, t, sx, sy, sz, r) => {
       c.setAttribute('cx', sx.toFixed(1)); c.setAttribute('cy', sy.toFixed(1)); c.setAttribute('r', (r * (1 + 0.35 * sz)).toFixed(1));
       const dedans = Math.abs(sx) < 14; // dans l'axe : le mot passe au-dessus ou au-dessous
-      t.setAttribute('x', dedans ? '0' : sx < 0 ? '-58' : '58'); t.style.textAnchor = dedans ? 'middle' : sx < 0 ? 'start' : 'end'; t.setAttribute('y', (dedans ? (Math.abs(sy) < 4 ? (c === el.f ? 27 : -16) : sy < 0 ? Math.min(-16, sy - 11) : Math.max(27, sy + 21)) : sy < 0 ? sy - 11 : sy + 21).toFixed(1));
+      t.setAttribute('x', dedans ? '0' : sx < 0 ? '-58' : '58'); t.style.textAnchor = dedans ? 'middle' : sx < 0 ? 'start' : 'end'; t.setAttribute('y', (dedans ? (Math.abs(sy) < 4 ? c !== el.f : sy < 0) ? Math.max(-20, Math.min(-16, sy - 11)) : Math.min(30, Math.max(27, sy + 21)) : sy < 0 ? Math.max(-20, sy - 11) : Math.min(30, sy + 21)).toFixed(1)); // (jamais hors de la carte)
     };
     bout(el.c, el.tc, -x, -y, -z, 4.5); bout(el.f, el.tf, x, y, z, 4.5);
     (z > 0 ? el.f : el.c).parentNode.appendChild(z > 0 ? el.f : el.c); // le bout le plus proche par-dessus
@@ -531,10 +676,11 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
   }
 
   return {
-    pivot, tenir, poser, monter, vueDepart, saisir, explore, vueRapide, deplier, glisser, touche,
+    pivot, tenir, poser, monter, vueDepart, garderAngle, saisir, explore, vueRapide, deplier, glisser, touche,
     get rayon() { return rayonVu; },
     /** Repère : où l'on regarde le long du trou (0 : au collet, 1 : au fond ; null : le carottier hors du trou). */
     ici(f) { ici = f; },
+    get vuesOuvertes() { return !vues.hidden; },
     /** Tour de la vue : a (rad), angle des pièces dans le repère de la coupe ; haut (±1), sens de son axe y à l'écran. */
     get tour() { return { a: aCoupe, haut }; },
     get prise() { return !!prise || veut; },
@@ -554,7 +700,7 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
       return {
         voulu: { lacet: voulu.lacet, tangage: voulu.tangage, zoom: voulu.zoom, decal: voulu.decal.toArray() },
         montre: { lacet: montre.lacet, tangage: montre.tangage, zoom: montre.zoom, decal: montre.decal.toArray() },
-        coupe: aCoupe, camera: aCam, haut, dist: rayonVu, pos: pos.toArray(), dir: dir.toArray(), prise: !!prise, enRoute: !!trajet || !!elan, scene: trou.scene, base: base.v.toArray(),
+        coupe: aCoupe, camera: aCam, haut, dist: rayonVu, pos: pos.toArray(), dir: dir.toArray(), prise: !!prise, tournee: explore(), pres: pres?.nom || null, enRoute: !!trajet || !!elan, scene: trou.scene, pret: base.pret, base: base.v.toArray(),
       };
     },
   };

@@ -18,7 +18,7 @@
 import * as THREE from 'three';
 import { COULEURS_EAU } from './eau-forage.js';
 import { PASSAGES } from './couronne-detail.js';
-import { creerJets, RELAIS } from './coupe-jets.js';
+import { creerJets, retourRelatif, RELAIS } from './coupe-jets.js';
 
 const TOUR = 2 * Math.PI;
 // Couronne du catalogue (couronne-detail.js) : 8 passages d'eau de 0,18 rad, 9 mm de haut depuis la face
@@ -36,8 +36,9 @@ export const EAU_TROUBLE = new THREE.Color(0x6f8a88);
 const VIF_PROPRE = new THREE.Color(0x63bcff), VIF_CLAIR = new THREE.Color(0xb4c6d2); // (pas blanc : dans la légende, blanc veut dire « ne bouge pas »)
 
 // Vitesses à l'écran (unités de scène par seconde, débit plein ; valeurs non validées, à l'œil) : même temps entre deux
-// traînées partout, donc plus serrées là où l'eau va moins vite ; les débris montent moins vite que l'eau.
-const V_DESCEND = 0.9, V_REMONTE = 0.45, V_DEBRIS = 0.27, PERIODE = 0.85;
+// traînées partout, donc plus serrées là où l'eau va moins vite ; le retour : même débit, dans la place qu'il a (retourRelatif) ; les débris montent
+// moins vite que l'eau.
+const V_DESCEND = 0.9, PERIODE = 0.85;
 const BOUCLE = 64 * 17; // s : l'horloge de l'eau revient à zéro sans saut (bruits de 64 cases, 1280 périodes)
 const TORSION_MAX = 1.4; // rad/s : au-delà, l'eau suit la couronne sans tourner plus vite à l'écran (lisible)
 const PRES = 1.3; // unités de scène : sur cette longueur, l'eau garde la trace des passages de la couronne (panaches)
@@ -137,6 +138,7 @@ export function creerEauFond({ R, ALLONGE, L_TUBE, basse = false }) {
   const temoin = new THREE.Object3D(); // demi-forme vide : poserMiroirs la retourne, elle dit où est la moitié fermée
   temoin.userData.demi = true;
 
+  const V_REMONTE = V_DESCEND * retourRelatif(R), V_DEBRIS = 0.6 * V_REMONTE;
   const rAlesage = R.carotte * 1.02, rFace = R.trou * 0.9985, xPassage = -0.5 * H_PASSAGE * ALLONGE;
   let xB = -0.041 * ALLONGE, ecart = 0.003 * ALLONGE;
 
@@ -220,7 +222,7 @@ void main() {
   float epais = 1.0 / (0.13 + nv);
   float devant = 1.0 - smoothstep(-0.03, 0.03, dot(normalize(vRond), uFerme)); // moitié ouverte de la coupe
   // moitié avant : au bord du tube seulement (là où on la voit par la tranche) : rien ne passe devant la carotte ni la bit
-  float cote = mix(uDerriere, mix(uDevant, uDevantLoin, smoothstep(0.7, 1.7, vS)) * mix((1.0 - smoothstep(0.1, 0.42, nv)) * mix(1.0, smoothstep(0.1, 0.16, vS) * (1.0 - vFilm), uRetour), mix(1.0, 0.35, uRetour * smoothstep(0.12, 0.34, vS)), uEntiere), devant); // (bit entière : bien vue à la sortie des passages, presque rien le long du corps jaune)
+  float cote = mix(uDerriere, mix(uDevant, uDevantLoin, smoothstep(0.7, 1.7, vS)) * mix((1.0 - smoothstep(0.1, 0.42, nv)) * mix(1.0, smoothstep(0.1, 0.16, vS) * (1.0 - vFilm), uRetour), mix(1.0, 0.7, uRetour * smoothstep(0.12, 0.34, vS)), uEntiere), devant); // (bit entière : bien vue à la sortie des passages, brune encore le long du corps jaune)
   if (cote * uOpacite < 0.004) discard;
   float t = vTau - uT; // place dans l'eau (elle avance avec elle)
   vec3 col; float a;
@@ -453,12 +455,12 @@ varying vec2 vQ;
 varying float vSale;
 varying float vA;
 void main() {
-  float L = uPas * ${N_FLECHES.toFixed(1)};
-  float sens = aC.z, r = sens > 0.0 ? ${((R.intD + R.extI) / 2).toFixed(5)} : ${((R.extD + R.trou) / 2).toFixed(5)};
+  float sens = aC.z, pas = uPas * (sens > 0.0 ? 1.0 : 1.3333), L = pas * ${N_FLECHES.toFixed(1)}; // (retour : flèches plus espacées, sinon toutes les paires se croisent ensemble)
+  float r = sens > 0.0 ? ${((R.intD + R.extI) / 2).toFixed(5)} : ${((R.extD + R.trou) / 2).toFixed(5)};
   // place le long du trou : la file avance avec l'eau, dans une fenêtre centrée sur la vue (rien ne saute quand elle glisse)
   float fil = sens * uTF * (sens > 0.0 ? 1.0 : ${(V_REMONTE / V_DESCEND).toFixed(4)});
-  float d = uVue - 0.5 * L, x = d + mod(aI * uPas + fil - d, L);
-  float impair = mod(floor((x - fil) / uPas + 0.5), 2.0); // (une sur deux : elle s'efface quand on recule)
+  float d = uVue - 0.5 * L, x = d + mod(aI * pas + fil - d, L);
+  float impair = mod(floor((x - fil) / pas + 0.5), 2.0); // (une sur deux : elle s'efface quand on recule)
   // seulement là où le passage est droit : entre les tubes (du haut du tube intérieur à l'écart), et le long du tube extérieur
   float x0 = sens > 0.0 ? uHaut : max(uCollet, uLoin), x1 = sens > 0.0 ? uBas : uFond;
   vA = uForce * uOpacite * mix(1.0, uImpair, impair) * smoothstep(x0, x0 + 0.12, x) * (1.0 - smoothstep(x1 - 0.12, x1, x)) * smoothstep(0.5 * L, 0.42 * L, abs(x - uVue)) * (sens > 0.0 ? smoothstep(0.0, 0.1, uVient.x - x) : smoothstep(0.0, 0.1, x - uVient.y));
@@ -468,8 +470,12 @@ void main() {
   float l = length(dir);
   dir = l > 1e-4 ? dir / l : vec2(1.0, 0.0);
   float T = clamp(l / 0.05 * 0.034, 8.0 * uGrand * uPx, 17.0 * uGrand * uPx); // demi-longueur (pixels)
+  vec4 f = projectionMatrix * modelViewMatrix * vec4(x, aC.w * (sens > 0.0 ? ${((R.extD + R.trou) / 2).toFixed(5)} : ${((R.intD + R.extI) / 2).toFixed(5)}), 0.013, 1.0);
+  vec2 loin = pc - f.xy / f.w * 0.5 * uEcran; // de l'autre file à celle-ci : trop serrées, elles s'écartent de la moitié de ce qui manque
+  float l2 = max(length(loin), 1e-3);
+  pc += loin / l2 * 0.5 * max(1.9 * T - l2, 0.0);
   vQ = aC.xy;
-  vSale = sens > 0.0 ? 0.0 : smoothstep(0.35, 0.65, uCharge * (1.0 - smoothstep(uMonte - 0.25, uMonte, max(-x, 0.0)))); // sable : eau chargée de boue ; propre : bleue, qu'elle monte ou descende
+  vSale = sens > 0.0 ? 0.0 : 0.5 + 0.5 * smoothstep(0.35, 0.65, uCharge * (1.0 - smoothstep(uMonte - 0.25, uMonte, max(-x, 0.0)))); // sable : eau chargée de boue ; propre : plus pâle que celles qui descendent (deux sens, deux couleurs)
   vec2 o = (dir * aC.x + vec2(-dir.y, dir.x) * aC.y * 0.86) * T * 1.25;
   gl_Position = vA > 0.01 ? vec4((pc + o) / (0.5 * uEcran) * c.w, c.zw) : vec4(2.0, 2.0, 2.0, 1.0);
 }`,
@@ -595,6 +601,8 @@ void main() {
   }
   return {
     objet, temoin, maj,
+    /** Point du chemin de l'eau (temoin) à la place s (0 : au milieu du passage d'eau) : [x, r, part de boue], tableau partagé. */
+    lieu: jets.lieu,
     /** Bas du boîtier d'arrache-carotte (x, à l'écran) et écart sous lui : le chemin de l'eau y passe. */
     bas(o) { if (Math.abs(o.xB - xB) < 1e-5 && Math.abs(o.ecart - ecart) < 1e-5) return; xB = o.xB; ecart = o.ecart; construire(); },
     /** Largeur minimale à l'écran (pixels CSS) d'une nappe du plan de coupe : assez pour la voir, sans toucher sa voisine. */

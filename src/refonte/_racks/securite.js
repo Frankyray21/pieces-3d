@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { withFinish } from '../../viewer/materials.js';
+import { facesPlanes } from '../../viewer/shapes.js';
 import { usureCubex } from '../../viewer/usure.js';
 import { uvPosition } from '../../models/plancher-dd/matieres.js';
 
@@ -182,7 +183,7 @@ export function forme(pts, trous = []) {
 }
 /** Tôle découpée, épaisseur e centrée sur z = 0, arêtes cassées de b. */
 export function tole(pts, e, trous = [], b = Math.min(0.04, e * 0.2), nb = 1) {
-  const g = new THREE.ExtrudeGeometry(forme(pts, trous), { depth: e - 2 * b, bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: nb, curveSegments: 8 });
+  const g = facesPlanes(new THREE.ExtrudeGeometry(forme(pts, trous), { depth: e - 2 * b, bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: nb, curveSegments: 8 }));
   g.translate(0, 0, -(e - 2 * b) / 2);
   // Le chanfrein rentre le contour sans refaire la découpe en triangles : dans un cadre mince, quelques-uns se replient et montrent
   // leur dos. Leur place est déjà couverte par leurs voisins : ils sont retirés.

@@ -131,6 +131,11 @@ export const SONS = {
     E.souffle(0, 'bandpass', 620, 0.6, 0.24, 0.048, { f2: 1500, T: 0.3, m: 0.15 });
     E.souffle(0.03, 'highpass', 2600, 0.5, 0.03, 0.045, { m: 0.13 });
   },
+  // la pompe s'arrête : le souffle de l'eau descend et s'éteint (l'inverse de « eau »)
+  tarit(E) {
+    E.souffle(0, 'bandpass', 1500, 0.6, 0.2, 0.17, { f2: 380, T: 1, m: 0.12 });
+    E.souffle(0, 'highpass', 2600, 0.5, 0.025, 0.09, { m: 0.1 });
+  },
   // éclat sans son à lui : un coup neutre, léger
   coup(E) {
     E.note(0, 270, 0.2, 0.026, { f2: 210 });
@@ -150,7 +155,6 @@ const COUPS_SONORES = {
   eau: [[0, 'caoutchouc', { a: 0.6, h: 1.12 }]], // l'eau bute sur l'épaulement posé : un coup mou, son bruit s'éteint
   ecart: [[0, 'butee', { a: 0.7, h: 1.2 }]], // le contre-écrou resserré
   verrous: [[0, 'butee']], // la carotte pousse, ils retiennent
-  appui: [[0, 'toc', { a: 0.7 }]], // l'épaulement porte
   plein: [[COUPS.ferme, 'caoutchouc']],
   leve: [[COUPS.fond, 'toc', { a: 0.85 }]], // le tube s'appuie dans la couronne, ressort écrasé
   casse: [[COUPS.casse, 'craque']],
@@ -163,14 +167,14 @@ const COUPS_SONORES = {
   arrive: [[COUPS.toc, 'toc']],
   pression: [[POSE.cede, 'pop']],
   verrouille: [[COUPS.clac, 'clac']],
-  reprise: [[COUPS.avance, 'coup']],
+  reprise: [[COUPS.touche, 'toc', { a: 0.6, h: 0.9 }]], // la bit touche le roc
 };
-// Bruits qui n'ont pas d'éclat : la bille qui rebondit sur son siège (tete-bille.js : 3 contacts), la pompe qui repart
+// Bruits qui n'ont pas d'éclat : la bille qui rebondit sur son siège (tete-bille.js : 3 contacts), la pompe qui s'arrête, qui repart
 const rebond = (u) => POSE.tombe + u * (POSE.calme - POSE.tombe);
 const SANS_ECLAT = {
   pression: [[rebond(0), 'siege'], [rebond(0.5), 'siege', { a: 0.5, h: 1.05 }], [rebond(0.8), 'siege', { a: 0.25, h: 1.09 }]],
+  leve: [[0.0006, 'tarit']], // (au début du chapitre : ARRET_POMPE, eau-front.js)
   pompe: [[0.6825, 'eau']],
-  reprise: [[COUPS.eau, 'eau']],
 };
 // Vitesse montrée (marque du ralenti, coupe-coups.js) : [hauteur, durée]
 const LENT = { '': [1, 1], r: [0.91, 1.2], v: [0.8, 1.5] };

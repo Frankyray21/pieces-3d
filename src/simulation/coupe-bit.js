@@ -17,14 +17,14 @@ const borne = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // ---------------------------------------------------------------- chapitre 2
 /** Chapitre 2 (s) : la bit seule jusqu'à SEULE ; elle s'ouvre de OUVRE[0] à OUVRE[1]. */
-const SEULE = 2, OUVRE = [4.2, 6.2];
+const SEULE = 1.2, OUVRE = [6, 7.8];
 // passe : le haut de la carotte est juste sous l'arrache-carotte quand la bit finit de s'ouvrir, puis il monte (part du tube, par s)
 const SOUS_LIFTER = 0.0115, VITESSE = 0.0185;
 /** Durée du chapitre (s) et passe à sa fin (coupe.js : CHAPITRES). */
 export const DUREE_FORAGE = 15, PASSE_FORAGE = +(SOUS_LIFTER + VITESSE * (DUREE_FORAGE - OUVRE[1])).toFixed(3);
 /** Passe où la bit est ouverte : la phrase change (coupe-pedago.js) ; passes où l'effort de poussée se montre puis s'efface (pendant
  *  que la bit s'ouvre : avant, ses noms ; après, la carotte). */
-export const PASSE_OUVERTE = SOUS_LIFTER, PASSE_POUSSE = [0.0062, 0.0078, 0.0102, SOUS_LIFTER];
+export const PASSE_OUVERTE = SOUS_LIFTER, PASSE_POUSSE = [0.0084, 0.0095, 0.0106, SOUS_LIFTER];
 const D = { passe: 0, fore: false, eau: 0, arrive: 0, bit: 1 };
 /** t : s depuis le début du chapitre. Rend (toujours le même objet) { passe, fore (elle coupe), eau (0 à 1), arrive (0 à 1 :
  *  le roc et la carotte arrivent à la face), bit (1 : bit de près, entière ; 0 : ouverte) }. */
@@ -38,14 +38,19 @@ export function debutForage(t) {
 }
 
 // ---------------------------------------------------------------- la carotte entre dans la bit
-const TOUT = 1e3, VUE = 2.7, T_ENTREE = 1.5; // (u : longueur de carotte dans la vue « Bit » ; s)
+/** Longueur de core (carotte) montrée dans la vue « Bit », même en début de passe (en rayons du core : ni veine ni bande sombre près
+ *  de la bit à cette place, coupe-lithologie.js : une veine blanche à l'endroit de la cassure se lisait comme une fente). */
+export const LG_VUE = 40;
+const TOUT = 1e3, VUE = 2.7, T_ENTREE = 1.5; // (u : ce qui entre à l'écran ; s)
 /** La carotte glisse en place : elle entre par la face et passe l'arrache-carotte. longueur : ce qui est entré (u). */
 export function creerEntree() {
   let l = TOUT;
   return {
     lancer() { l = 0; },
-    maj(dt) { if (l < VUE) l += (dt * VUE) / T_ENTREE; else l = TOUT; return l; },
+    maj(dt) { l = l < VUE && dt < 1e6 ? Math.min(VUE, l + (dt * VUE) / T_ENTREE) : TOUT; return l; },
     get enRoute() { return l < TOUT; },
+    /** fin : longueur une fois entrée. Ce qui n'est pas montré pendant l'entrée (u) : sans lui, le motif de la roche sautait à la fin. */
+    reste(fin) { return l < TOUT ? Math.max(0, fin - VUE) : 0; },
     /** 0 à 1 : la carotte arrive à la face de la bit (0,3 s). */
     get arrive() { return borne(l / 0.55, 0, 1); },
   };
@@ -55,8 +60,6 @@ export const avantFace = (arrive) => 0.1 * (1 - arrive) * (1 - arrive);
 
 // ---------------------------------------------------------------- bouton « Pièces », dernier arrêt
 const LIRE = 4, TOURNE = 2.6; // s : la bit ouverte se lit, puis la caméra tourne vers sa face
-/** Fin de la présentation (s, même horloge) : ensuite, la vue peut se reposer. */
-export const FIN_PIECES = T_BIT + LIRE + TOURNE + 1.5;
 /** Bit ouverte en deux au dernier arrêt de « Pièces » (t : s depuis que l'overshot a remis le tube). */
 export const ouvertePieces = (t) => t > T_BIT - 1.3 && t < T_BIT + LIRE;
 /** Caméra qui tourne vers la face (w : 0 à 1). Le premier geste l'arrête où elle est : la vue est à l'utilisateur. */

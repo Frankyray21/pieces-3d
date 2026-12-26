@@ -11,8 +11,9 @@
 //  3. à k 0,066 : la couronne tire sur le boîtier, la carotte casse au fond, d'un coup (la fissure s'ouvre sous l'éclat) ;
 //  4. ensuite, tout monte ensemble, la carotte cassée tenue par la bague : elle ne glisse plus dans le tube ; le tube
 //     intérieur pend de nouveau sous sa tête quand l'overshot la tire (k 0,42 à 0,46).
-// Valeurs non validées : course de la bague, jour de 1,9 cm à l'écran entre la carotte cassée et la souche (à l'œil),
-// redescente de k 0,86 à 0,96.
+//  5. le tube vide posé et verrouillé, les tiges redescendent (k 0,955 à 0,995, redescente dans coupe-coups.js : après les
+//     verrous, jamais avant) et la couronne touche le roc. Dans la séquence, c'est le début de la dernière étape (LEVEE).
+// Valeurs non validées : course de la bague, jour de 1,9 cm à l'écran entre la carotte cassée et la souche (à l'œil), LEVEE.
 //
 // finDePasse(k, gap, course) : moment k de la fin de passe (null pendant le forage), gap : écart du tube intérieur, course :
 //   celle de la bague dans son boîtier (m à l'écran)
@@ -26,20 +27,37 @@
 //  - maj(etat) : à chaque image (accroche A12) : l'arrache-carotte du tube plein descend dans son cône et se referme ; etat.prise : où en est la
 //    prise. (La tête du tube plein est placée par coupe.js : elle monte avec le tube extérieur.)
 
-import { COUPS, jourCasse } from './coupe-coups.js';
+import { COUPS, jourCasse, redescente } from './coupe-coups.js';
 
 // (mêmes courbes que coupe.js)
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const entre = (k, a, b) => lisse((k - a) / (b - a));
 
 const JOUR = 0.019; // m à l'écran : levée après la casse (valeur non validée, à l'œil)
+/** Dernière étape : hauteur de la bit au-dessus du roc quand elle s'ouvre (unités : 3 cm en vrai, la levée des tiges montrée dans la
+ *  tête, RECUL ; valeur non validée). */
+export const LEVEE = 0.21;
+/** Fin de passe (k) : le tube, monté avec les tiges le temps que son cône se referme sur la bague, s'arrête là ; seules les tiges montent
+ *  encore, et l'écart se referme (finDePasse : serre finit, ferme commence). */
+export const TUBE_ARRETE = 0.0215;
 
 export function finDePasse(k, gap = 0, course = 0) {
   if (k == null) return { recul: 0, casse: 0, retardTube: 0, glisseCarotte: 0, serre: 0 };
-  const serre = entre(k, 0.005, 0.025), ferme = entre(k, 0.025, 0.065), total = course + gap + JOUR;
-  const recul = course * serre + gap * ferme + JOUR * jourCasse(k) - total * entre(k, 0.86, 0.96);
+  const serre = entre(k, 0.005, 0.025), ferme = entre(k, 0.018, COUPS.fond), total = course + gap + JOUR;
+  const recul = course * serre + gap * ferme + JOUR * jourCasse(k) - total * redescente(k);
   const appui = gap * ferme * (1 - entre(k, 0.42, 0.46));
   return { recul, casse: k >= COUPS.casse ? 1 : 0, retardTube: appui, glisseCarotte: course * serre, serre };
+}
+
+/** La bit est levée et la pompe coule (dernière étape ; vue en direct, après les verrous) : l'eau propre remplit aussi le trou sous
+ *  elle, jusqu'au roc. nappe : celle de l'eau qui dort (eau-dort.js), dont on prend le bleu vif ; force : 0 à 1 (0 : rien) ; xC : place
+ *  du carottier dans le trou (négatif : levé) ; rTrou, rTiges : rayon du trou, et dedans des tiges. À appeler après dormir (coupe.js). */
+export function eauSousBit(nappe, force, xC, rTrou, rTiges) {
+  const u = nappe.userData.eauDort, p = nappe.geometry.attributes.position;
+  u.uAlesage.value = force > 0 ? rTrou : rTiges;
+  if (!(force > 0)) return;
+  u.uVif.value.set(1e6, 0.6 * force); u.uBout.value = 0; nappe.visible = true; // (0,6 : on voit encore le roc derrière ; valeur non validée)
+  if (Math.abs(p.getX(2) + xC) > 1e-4) { p.setX(2, -xC); p.setX(3, -xC); p.needsUpdate = true; } // (jusqu'au fond du trou)
 }
 
 export function creerPrise() {
