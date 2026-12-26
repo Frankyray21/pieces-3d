@@ -608,10 +608,11 @@ async function demarrer() {
           }
           I.declenchee = true;
           gT2.faire([{ marche: CHEMIN_INTRUS, v: 1.15, fin: 'debout', regard: axeMonde() }]);
-          majMission(true);
+          // (panneau réécrit seulement s'il change : rien n'y clignote quand le travailleur se met en marche ou approche)
+          majMission();
         }
       }
-      if (I.declenchee && !I.presente && !I.arret && dAxe() < 2.6) { I.presente = true; I.t0 = partie.temps; majMission(true); }
+      if (I.declenchee && !I.presente && !I.arret && dAxe() < 2.6) { I.presente = true; I.t0 = partie.temps; majMission(); }
       if (I.declenchee && eris.s.estop && !I.arret) {
         I.arret = true; I.fin = partie.temps + 4;
         gT2.arreter();
