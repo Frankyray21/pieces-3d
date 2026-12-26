@@ -46,7 +46,8 @@ const matiere = (nom, p, fin) => {
 let TEINTE = null;
 export const teinte = (m) => { const avant = TEINTE; TEINTE = m; return avant; };
 
-// Rouge Machines Roger, dit par le client (le manuel de pièces est en noir et blanc) : celui des Cubex (materials.js, red). Un nom par
+// Deux couleurs, d'après la photo de la machine réelle (client, 26 décembre 2026) : portes, panneau bas, ailes, treuil et timon rouges
+// (celui des Cubex, materials.js, red) ; caisse, tables et tôles du mât gris ardoise. Un nom par
 // assemblage : la patine de la vue d'ensemble (patine.js) salit plus le châssis que la caisse.
 const rouge = (nom, couleur) => matiere(nom, { color: couleur, roughness: 0.46, clearcoat: 0.5, clearcoatRoughness: 0.24 }, 'paint');
 export const ROUGE = rouge('rougeDR', 0xb5141a);
@@ -54,6 +55,17 @@ export const ROUGE_CAISSE = rouge('rougeDR caisse', 0xb5141a), ROUGE_CAPOTS = ro
 export const ROUGE_CHASSIS = rouge('rougeDR châssis', 0xb0141a), ROUGE_AILES = rouge('rougeDR ailes', 0xb0141a), ROUGE_TABLES = rouge('rougeDR tables', 0xb0141a);
 /** Même laque sur un cordon : un ton plus sourde, la soudure se lit comme une ligne. */
 const CORDON = matiere('cordonDR', { color: 0x7a1118, roughness: 0.52, clearcoat: 0.35, clearcoatRoughness: 0.34 }, 'paint');
+const GRIS = new Set();
+const gris = (nom, couleur) => { const m = matiere(nom, { color: couleur, roughness: 0.5, clearcoat: 0.4, clearcoatRoughness: 0.3 }, 'paint'); GRIS.add(m); return m; };
+/** Gris ardoise de la caisse, des tables et du mât. */
+export const GRIS_CAISSE = gris('grisDR caisse', 0x565b64), GRIS_MAT = gris('grisDR mât', 0x5b6067), GRIS_TABLES = gris('grisDR tables', 0x6b6e72);
+const CORDON_GRIS = matiere('cordonDR gris', { color: 0x3c4047, roughness: 0.54, clearcoat: 0.3, clearcoatRoughness: 0.36 }, 'paint');
+/** Portes des coffrets : inox brossé à la verticale. */
+export const INOX = matiere('inoxDR', { color: 0xb9b6ae, metalness: 0.9, roughness: 0.4 }, 'machined');
+/** Jantes et voiles : peinture pâle, passée sous la boue sèche. */
+export const JANTE = matiere('janteDR', { color: 0x8d8c87, roughness: 0.66, clearcoat: 0.12, clearcoatRoughness: 0.5 }, 'paintSatin');
+/** Grillage des portes, fil nu terni. */
+export const MAILLE = matiere('maillePorte', { color: 0x85827b, metalness: 0.6, roughness: 0.55 });
 // Noir satiné des châssis, tables et supports : moins verni que le noir de la palette.
 export const NOIR = matiere('noirDR', { color: 0x2b2c2f, roughness: 0.58, clearcoat: 0.3, clearcoatRoughness: 0.35 }, 'paintDark');
 export const GOMME = matiere('gommeDR', { color: 0x262829, roughness: 0.92, specularIntensity: 0.32 }, 'rubber');
@@ -92,7 +104,7 @@ export function fus(...objs) {
         for (let i = 0; i < a.count; i += 3) for (let k = 0; k < n; k++) { const x = t[(i + 1) * n + k]; t[(i + 1) * n + k] = t[(i + 2) * n + k]; t[(i + 2) * n + k] = x; }
       }
     }
-    const m = o.material === ROUGE && TEINTE ? TEINTE : o.material;
+    const m = o.material === ROUGE && TEINTE ? TEINTE : o.material === CORDON && GRIS.has(TEINTE) ? CORDON_GRIS : o.material;
     if (!par.has(m)) par.set(m, []);
     par.get(m).push(g);
   });

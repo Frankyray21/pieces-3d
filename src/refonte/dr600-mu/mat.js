@@ -1,5 +1,5 @@
 // Pages 16 et 17 : mât de forage et kit de poulies. Mât debout : pied à y = 0, tête de rotation vers +Z, treuil vers -Z.
-import { ROUGE_MAT, teinte, S, THREE, PI, ROUGE, NOIR, TEFLON, GLISSIERE, fus, copie, miroir, pose, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, boulon, boulons, axeY, roulement, lettres } from './outils.js';
+import { ROUGE_MAT, GRIS_MAT, teinte, S, THREE, PI, ROUGE, NOIR, TEFLON, GLISSIERE, fus, copie, miroir, pose, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, boulon, boulons, axeY, roulement, lettres } from './outils.js';
 
 export const YTETE = 0.91, ZTROU = 0.45, HM = 2.545, YTR = 1.03, ZTR = -0.401;
 
@@ -51,7 +51,8 @@ export function P016(api, { ensemble = false } = {}) {
   const { part, sub } = api, J = ROUGE, U = 'steel';
   const p = (r, o, d, k = 0) => part(r, fus(o), d, { noLabel: k > 0 });
   const YA = 0.6, YB = 1.19; // course occupée par la table de forage
-  // 1 mât
+  // 1 mât : tôles grises, pied et platine de tête rouges (photo)
+  teinte(GRIS_MAT);
   const m = [], yh = HM - 0.015;
   const cote = (s) => { const f = [rect(-0.035, 2.03, 0.02, 2.42, 0.004), [-0.012, 1.95, 0.013], [0.012, 1.88, 0.009], [0.045, 2.15, 0.006], [0.045, 2.25, 0.006], [0, 0.095, 0.021]];
     const g = [tole('x', rect(-0.095, -0.03, 0.095, yh), s * (XM - 0.005), 0.01, J, f), bague(0.036, 0.021, XM - 0.002, XM + 0.028, J, 'x', [0, 0.095, 0]), S.weldRing(0.037, 0.006, J, { axis: 'x', pos: [XM + 0.001, 0.095, 0] }), bague(0.021, 0.008, XM, XM + 0.006, 'steel', 'x', [0, 1.95, -0.012])];
@@ -63,7 +64,7 @@ export function P016(api, { ensemble = false } = {}) {
   for (const s of [-1, 1]) {
     const X = (a, b) => [Math.min(s * a, s * b), Math.max(s * a, s * b)];
     // (couverture : bande de glissement de 5 cm, puis retrait vers le creux du mât)
-    m.push(boite(...X(0.16, 0.212), -0.03, yh, 0.088, 0.102, J, 0.0015), boite(...X(0.13, 0.1605), -0.03, yh, 0.086, 0.0935, J, 0.001), boite(...X(0.128, 0.142), -0.03, yh, 0.045, 0.09, J, 0.0015), boite(...X(0.178, 0.216), -0.03, yh, -0.105, -0.091, J, 0.0015));
+    m.push(boite(...X(0.16, 0.212), -0.03, yh, 0.088, 0.102, J, 0.0015), boite(...X(0.13, 0.1605), -0.03, yh, 0.086, 0.0935, J, 0.001), boite(...X(0.128, 0.142), -0.03, yh, 0.045, 0.09, J, 0.0015), boite(...X(0.178, 0.216), -0.03, yh, -0.105, -0.091, ROUGE_MAT, 0.0015));
     // face de glissement mise à nu par les plaquettes de la table de forage, sur ses 40 po de course
     m.push(boite(...X(0.1625, 0.2105), 0.565, 2.16, 0.1015, 0.1024, GLISSIERE, 0));
     // Pattes boulonnées aux rives du creux (couverture)
@@ -80,11 +81,12 @@ export function P016(api, { ensemble = false } = {}) {
   m.push([2.21, 2.33, 2.44].map((y) => S.cyl(0.007, 0.0012, 'black', { axis: 'z', seg: 18, pos: [0.186, y, 0.1022] }))); // perçages de la bande, en haut (couverture)
   // Pied : plaque à deux lobes, échancrure en U autour du trou, perçages
   const lobe = [[0.3, 0.1, 0.08], [0.485, 0.24, 0.09], [0.485, 0.55, 0.075], [0.33, 0.57, 0.07], [0.21, 0.47, 0.05], [0.14, 0.46, 0.02]], u = cercle(0, 0.45, 0.135, 17, 0, -PI);
-  m.push(tole('y', arrondi([[-0.3, -0.12, 0.05], [0.3, -0.12, 0.05], ...lobe, [0.135, 0.42], ...u.slice(1, -1), [-0.135, 0.42], ...lobe.slice().reverse().map(([a, b, r]) => [-a, b, r])], 0, 6), -0.04, 0.02, J, [-1, 1].flatMap((s) => [[s * 0.41, 0.48, 0.025], [s * 0.42, 0.33, 0.0125], [s * 0.255, 0.33, 0.021], [s * 0.255, 0.13, 0.0125], [s * 0.25, -0.06, 0.0125]])));
+  m.push(tole('y', arrondi([[-0.3, -0.12, 0.05], [0.3, -0.12, 0.05], ...lobe, [0.135, 0.42], ...u.slice(1, -1), [-0.135, 0.42], ...lobe.slice().reverse().map(([a, b, r]) => [-a, b, r])], 0, 6), -0.04, 0.02, ROUGE_MAT, [-1, 1].flatMap((s) => [[s * 0.41, 0.48, 0.025], [s * 0.42, 0.33, 0.0125], [s * 0.255, 0.33, 0.021], [s * 0.255, 0.13, 0.0125], [s * 0.25, -0.06, 0.0125]])));
   // Platine de tête
-  m.push(tole('y', rect(-0.2, -0.115, 0.2, 0.13, 0.01), HM - 0.0075, 0.015, J, [arrondi([[-0.03, -0.06], [0.03, -0.06], [0.03, 0.09], [-0.03, 0.09]], 0.028, 6)]), tole('x', [[-0.09, yh], [-0.09, yh - 0.1], [-0.12, yh]], 0.1, 0.01, J), tole('x', [[-0.09, yh], [-0.09, yh - 0.1], [-0.12, yh]], -0.1, 0.01, J));
+  m.push(tole('y', rect(-0.2, -0.115, 0.2, 0.13, 0.01), HM - 0.0075, 0.015, ROUGE_MAT, [arrondi([[-0.03, -0.06], [0.03, -0.06], [0.03, 0.09], [-0.03, 0.09]], 0.028, 6)]), tole('x', [[-0.09, yh], [-0.09, yh - 0.1], [-0.12, yh]], 0.1, 0.01, J), tole('x', [[-0.09, yh], [-0.09, yh - 0.1], [-0.12, yh]], -0.1, 0.01, J));
   m.push(tole('x', arrondi([[-0.075, 0.455], [-0.02, 0.455], [-0.02, 0.543, 0.02], [-0.07, 0.543, 0.02]], 0.004, 6), -0.272, 0.022, J, [[-0.045, 0.52, 0.0105]]), boite(-0.283, -XM - 0.0, 0.445, 0.46, -0.075, -0.02, J, 0.002), S.weld([[-XM - 0.012, 0.462, -0.07], [-XM - 0.012, 0.462, -0.025]], 0.007, J));
   p('1', m, [0, 0, 0]);
+  teinte(ROUGE_MAT);
   // 2 kit de poulies
   part('2', S.at(sub('P017', { quality: 0.7 }), [0, HM, 0.03]), [0, 0.4, 0]);
   // 3 vérin d'avance

@@ -1,5 +1,5 @@
 // Pages 14, 15 et 26 : table coulissante, table inférieure, système de tilt, dans le repère de la machine.
-import { ROUGE_TABLES, teinte, S, THREE, PI, V, ROUGE, NOIR, UHMW, fus, pose, miroir, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, boulons, axeY, copie, visCreuse } from './outils.js';
+import { ROUGE_TABLES, GRIS_TABLES, teinte, S, THREE, PI, V, ROUGE, NOIR, UHMW, fus, pose, miroir, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, boulons, axeY, copie, visCreuse } from './outils.js';
 
 export const XT = 1.397, XP = 2.25, YPIV = 0.985, XPIV = 2.4, ZLUG = 0.53;
 const PAIR = 0.2775; // axe de chaque paire de rails (± Z)
@@ -13,7 +13,7 @@ function bras(L) {
   return fus(o);
 }
 export function P015(api, { ensemble = false } = {}) {
-  teinte(ROUGE_TABLES);
+  teinte(GRIS_TABLES);
   const { part } = api, N = ROUGE, o = [];
   const c = arrondi([[X0, -0.4], [X0 + 0.11, -0.5], [X1 - 0.11, -0.5], [X1, -0.4], [X1, 0.4], [X1 - 0.11, 0.5], [X0 + 0.11, 0.5], [X0, 0.4]], 0.02, 3);
   o.push(tole('y', c, (YP0 + YP) / 2, YP - YP0, N, [arrondi([[XT - 0.13, -0.09], [XT + 0.13, -0.09], [XT + 0.13, 0.09], [XT - 0.13, 0.09]], 0.05, 6), ...trousC(20, 0.148 + 0.02, 0.0085, 0.15, XT, 0)]));
@@ -47,7 +47,7 @@ export function P015(api, { ensemble = false } = {}) {
 
 // ------------------------------------------------ P014 table coulissante GA013
 export function P014(api) {
-  teinte(ROUGE_TABLES);
+  teinte(GRIS_TABLES);
   const { part } = api, N = ROUGE, YB = 1.012, YH = 1.042, xa = 1.13, xb = 2.29;
   const o = [];
   const tr = []; for (const z of [-0.43, -0.4, -0.37, -0.2, -0.17, 0.17, 0.2, 0.37, 0.4, 0.43]) for (let i = 0; i < 7; i++) tr.push([1.22 + i * 0.1, z, 0.0065]);
