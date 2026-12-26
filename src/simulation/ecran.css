@@ -241,6 +241,8 @@
   .sm-icone { width: calc(40 * var(--u)); padding: 0; }
   .sm-barre .sm-btn svg, .sm-retour svg, .sm-commandes .sm-btn svg { width: calc(20 * var(--u)); height: calc(20 * var(--u)); }
   .sm-retour, .sm-parole { font-size: calc(16 * var(--u)); }
+  .sm-parole { max-width: calc(270 * var(--u)); }
+  .sm-parole small { font-size: calc(12.5 * var(--u)); }
   .sm-titre strong { font-size: calc(22 * var(--u)); }
   .sm-titre span, .sm-version, .sm-vitesse-nom, .sm-mesures dt, .sm-mesures dd b { font-size: calc(13.5 * var(--u)); }
   .sm-sim .jeu-compteur { height: calc(26 * var(--u)); font-size: calc(13.5 * var(--u)); }
