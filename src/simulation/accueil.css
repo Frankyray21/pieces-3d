@@ -135,3 +135,7 @@
 .sm-hl-btn:disabled { opacity: .6; cursor: progress; }
 .sm-hl-jauge { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; overflow: hidden; border-radius: 0 0 10px 10px; }
 .sm-hl-jauge b { display: block; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); transition: transform .2s; }
+/* grand écran (fenêtre de 2480 px, projecteur) : l'accueil n'occupait que la moitié de la largeur, en textes de 13 à 15 px (comme les
+   cartes d'aide et de réglages, ecran.css) */
+@media (min-width: 1901px) { .sm-entete .in, .sm-accueil, .sm-pied .in { zoom: 1.25; } }
+@media (min-width: 2200px) and (min-height: 1050px) { .sm-entete .in, .sm-accueil, .sm-pied .in { zoom: 1.55; } }
