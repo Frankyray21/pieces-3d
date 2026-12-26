@@ -517,7 +517,7 @@
 .sm-coupe.avec-cmd .sm-seq > .sm-commandes .sm-vitesse-nom small { font-size: calc(12px * var(--t, 1)); }
 @container coupe (max-width: 1100px) { .sm-coupe.avec-cmd .sm-seq > .sm-commandes .sm-vitesse-nom { display: none; } } /* (la place va à la phrase) */
 /* téléphone couché, hors de la séquence : la pause seule au bout de la barre ; rien de la foreuse ne dépasse sous le panneau */
-@media (max-height: 500px) and (min-width: 700px) {
+@media (max-height: 500px) and (min-width: 640px) {
   .sm-coupe.avec-cmd .sm-seq > .sm-commandes { display: flex; align-self: center; padding-left: 8px; }
   .sm-coupe.avec-cmd .sm-seq > .sm-commandes > :not(.sm-lecture), .sm-coupe.avec-cmd .sm-lecture > :not(#lecture) { display: none; }
   .sm-coupe.avec-cmd .sm-lecture { display: flex; justify-content: flex-end; }
