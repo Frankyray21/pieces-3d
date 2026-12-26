@@ -117,7 +117,7 @@ export function teinterRoc(g, creux = () => 0, tons = {}) {
   const p = g.attributes.position, n = g.attributes.normal, c = new Float32Array(p.count * 3), k = new THREE.Color();
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i), ny = n.getY(i), a = x + z;
-    k.copy(G).lerp(C, Math.min(1, doux(0.05, 0.75, ny) * 0.5 + doux(0.1, 0.45, fbm(a * 0.8 + 40, y * 1.1 + 9, 41)) * 0.3)).lerp(S, Math.min(0.85, doux(0.05, 0.75, -ny) * 0.5 + creux(x, y, z) * 0.32));
+    k.copy(G).lerp(C, Math.min(1, doux(0.05, 0.75, ny) * 0.5 + doux(0.1, 0.45, fbm(a * 0.8 + 40, y * 1.1 + 9, 41)) * 0.3)).lerp(S, Math.min(0.85, doux(0.05, 0.75, -ny) * 0.3 + creux(x, y, z) * 0.12));
     k.lerp(B, t.boue * (1 - doux(t.bas, t.haut + 0.5 * (t.haut - t.bas) * val(a * 2.3, 1, 44), y)));
     k.toArray(c, i * 3);
   }
