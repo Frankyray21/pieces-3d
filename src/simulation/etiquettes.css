@@ -15,8 +15,8 @@
 .et-point[hidden], .et-trait[hidden], .et-nom[hidden], .et-fiche[hidden] { display: none; }
 
 .et-fiche { z-index: 2; pointer-events: auto; width: min(280px, calc(100vw - 16px)); padding: 12px 14px; border-radius: 12px; background: var(--verre); border: 1px solid var(--accent); color: var(--ink); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 6px 22px rgba(0,0,0,.5); }
-/* fiche ouverte : la bulle du foreur passe derrière (sa consigne est aussi dans la carte de l'étape) */
-.sm-sim:has(.et-calque:not([hidden]) .et-fiche:not([hidden])) .sm-parole { z-index: 1; }
+/* fiche ouverte : la bulle du foreur, qui passait dessus, s'efface (sa consigne est aussi dans la carte de l'étape) */
+.sm-sim:has(.et-calque:not([hidden]) .et-fiche:not([hidden])) .sm-parole { visibility: hidden; }
 .et-fiche h3 { margin: 0 0 4px; font: 700 20px/1.05 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; color: #ffd2b0; outline: none; }
 .et-fiche .et-texte { margin: 0; font-size: 14px; line-height: 1.45; color: #c3ccd6; }
 .et-fiche .et-source { margin: 6px 0 0; font-size: 12px; line-height: 1.35; color: var(--muted); }
