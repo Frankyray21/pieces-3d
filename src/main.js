@@ -1243,6 +1243,9 @@ function renderRows() {
   if (!tb) return;
   const selKey = S.selected ? keyOf(S.selected) : '';
   const rows = visibleRows();
+  // Ligne au clavier (« ▸ » d'un groupe, flèches) : le focus revient à la même place dans la liste refaite.
+  const foyer = tb.contains(document.activeElement) ? document.activeElement : null;
+  const ligneFoyer = foyer?.closest('tr[data-key]')?.dataset.key, surTog = !!foyer?.matches('[data-tog]');
   tb.innerHTML = rows.map(({ r, path, depth, group, open }) => {
     const f = r.flags.find((x) => x.level === 'error') || r.flags.find((x) => x.level === 'warn');
     const ico = f ? `<span class="ico ${f.level}" title="${esc(f.text)}">${f.level === 'error' ? '✕' : '!'}</span>` : '';
@@ -1279,6 +1282,8 @@ function renderRows() {
   tb.querySelectorAll('[data-tog]').forEach((b) => b.addEventListener('click', () => toggleGroup(byKey.get(b.dataset.tog).path)));
   // Clavier : flèches entre les lignes, Entrée ou Espace pour ouvrir la fiche (comme un clic).
   keyRows(tb, 'tr[data-key]', (tr) => tr.click());
+  const refaite = ligneFoyer != null && tb.querySelector(`tr[data-key="${CSS.escape(ligneFoyer)}"]`);
+  if (refaite) ((surTog && refaite.querySelector('[data-tog]')) || refaite).focus({ preventScroll: true });
 }
 
 function markRow(path, cls) {
