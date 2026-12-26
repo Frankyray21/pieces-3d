@@ -17,13 +17,13 @@ float tVal( vec2 p ) {
   vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
   return mix( mix( tHas( i ), tHas( i + vec2( 1.0, 0.0 ) ), f.x ), mix( tHas( i + vec2( 0.0, 1.0 ) ), tHas( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
 }
-// Marque de choc ou de frottement : un trait par case, longueur et sens libres ; rend la force du trait.
-float tTrait( vec2 uv, float s, float g, float px, float seuil ) {
+// Marque de choc ou de frottement : un trait par case, longueur et sens libres, ep fois l'épaisseur d'une rayure ; rend la force du trait.
+float tTrait( vec2 uv, float s, float g, float px, float seuil, float ep ) {
   vec2 q = uv / s, c = floor( q ) + g, f = fract( q );
   if ( tHas( c ) > seuil ) return 0.0;
   vec2 a = vec2( tHas( c + 1.3 ), tHas( c + 2.7 ) ) * 0.84 + 0.08, b = vec2( tHas( c + 3.1 ), tHas( c + 4.9 ) ) * 0.84 + 0.08, ba = b - a;
   float h = clamp( dot( f - a, ba ) / max( dot( ba, ba ), 1e-4 ), 0.0, 1.0 ), arc = ( tHas( c + 7.7 ) - 0.5 ) * 0.05 * h * ( 1.0 - h );
-  float d = length( f - a - ba * h + arc * vec2( -ba.y, ba.x ) * 4.0 ) * s, l = 0.0002 + 0.0005 * tHas( c + 6.1 );
+  float d = length( f - a - ba * h + arc * vec2( -ba.y, ba.x ) * 4.0 ) * s, l = ( 0.00025 + 0.0006 * tHas( c + 6.1 ) ) * ep;
   return ( 1.0 - smoothstep( l * 0.5, l + px, d ) ) * min( 1.0, 2.4 * l / px ) * smoothstep( 0.0, 0.2, h ) * smoothstep( 1.0, 0.7, h ) * ( 0.45 + 0.55 * tHas( c + 8.8 ) );
 }
 float tFbm( vec2 p ) { return 0.55 * tVal( p ) + 0.29 * tVal( mat2( 1.62, 1.18, -1.18, 1.62 ) * p + 7.3 ) + 0.16 * tVal( mat2( 1.1, 3.9, -3.9, 1.1 ) * p + 19.1 ); }`;
@@ -58,7 +58,13 @@ if ( gl_FrontFacing ) {
   // Marques : fourches et chocs. Presque toutes au bas de la caisse et près des angles, dans tous les sens ; acier nu au fond des plus fortes.
   float tSol = vTole.x - 0.1, tBasse = 1.0 - smoothstep( 0.04, 0.5, tSol ), tCoin = 1.0 - smoothstep( 0.0, 0.17, tX ? uCoin.y - abs( vTole.w ) : uCoin.x - abs( vTole.z ) );
   float tMq = uTole.y * ( 0.05 + 0.5 * tBasse * tBasse + 0.24 * tCoin );
-  float tR = max( max( tTrait( tO, 0.15, 3.0, tPx, tMq ), tTrait( mat2( 0.8, 0.6, -0.6, 0.8 ) * tO, 0.083, 11.0, tPx, tMq * 1.1 ) ), max( tTrait( mat2( 0.28, -0.96, 0.96, 0.28 ) * tO, 0.052, 23.0, tPx, tMq * 1.2 ), tTrait( mat2( 0.6, 0.8, -0.8, 0.6 ) * tO, 0.11, 31.0, tPx, tMq * 0.8 ) ) );
+  float tR = max( max( tTrait( tO, 0.15, 3.0, tPx, tMq, 1.0 ), tTrait( mat2( 0.8, 0.6, -0.6, 0.8 ) * tO, 0.083, 11.0, tPx, tMq * 1.1, 1.0 ) ), max( tTrait( mat2( 0.28, -0.96, 0.96, 0.28 ) * tO, 0.052, 23.0, tPx, tMq * 1.2, 1.0 ), tTrait( mat2( 0.6, 0.8, -0.8, 0.6 ) * tO, 0.11, 31.0, tPx, tMq * 0.8, 1.0 ) ) );
+  // Frottements : bandes de quelques millimètres, longues de 10 à 30 cm, ternes et hachées par le grain de la tôle.
+  float tFr = max( tTrait( tO, 0.37, 47.0, tPx, tMq * 0.62, 5.0 ), tTrait( mat2( 0.45, 0.89, -0.89, 0.45 ) * tO, 0.29, 61.0, tPx, tMq * 0.5, 4.0 ) );
+  tFr *= smoothstep( 0.34, 0.66, 0.6 * tFbm( tO * 70.0 ) + 0.4 * tVal( tO * 260.0 ) );
+  diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.2 + vec3( 0.045, 0.034, 0.03 ), 0.75 * tFr );
+  diffuseColor.rgb = mix( diffuseColor.rgb, uFond * 1.1, 0.7 * smoothstep( 0.62, 0.9, tFr ) );
+  roughnessFactor = clamp( roughnessFactor + 0.2 * tFr, 0.05, 1.0 );
   diffuseColor.rgb = mix( diffuseColor.rgb, mix( diffuseColor.rgb * 1.35 + 0.015, uFond * 1.25, smoothstep( 0.35, 0.8, tR ) ), 0.8 * tR );
   metalnessFactor = mix( metalnessFactor, 0.25, smoothstep( 0.45, 0.9, tR ) );
   // Arêtes frottées : peinture amincie sur quelques millimètres, puis métal terni par endroits seulement.
