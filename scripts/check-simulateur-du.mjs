@@ -36,6 +36,7 @@ const I = await import(new URL('src/simulateur-du/i18n.js', R));
 const { T, createSim } = await import(new URL('src/ui/features/prise-en-main/eris.js', R));
 const { SCENARIOS_T, IDS_T } = await import(new URL('src/simulateur-du/t/scenarios-t.js', R));
 const Bilan = await import(new URL('src/simulateur-du/bilan.js', R));
+const Aide = await import(new URL('src/simulateur-du/aide.js', R));
 const { FICHES_ZONE } = await import(new URL('src/simulateur-du/inspection-zone.js', R));
 const { INTERLOCKS } = await import(new URL('src/sim/du311-std.js', R));
 
@@ -147,6 +148,20 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
     [51, 'risque excessif pour soi-même'], [53, 'à sa base, à une distance de 4 m'], [53, "S'assurer que l'équipement est bien à l'arrêt avant d'activer manuellement le système"],
     [54, `Maintenir enfoncé l'interrupteur ainsi exposé pendant ${CHIFFRES[Feu.TENIR]} secondes`], [54, `est retardée de ${CHIFFRES[Feu.RETARD]} secondes pour laisser le temps à l'opérateur de quitter la zone`],
     [55, 'intensification de l\'incendie'], [76, 'Signaler tous les incendies au superviseur'], [76, "tant que la cause de l'incendie n'a pas été déterminée"], [121, 'Actionneur du système extincteur automatique']]) verifier(dit(p).includes(x), `incendie : « ${x} » introuvable p. ${p} du manuel`);
+  // extincteur portatif : les gestes du manuel, dans son ordre (p. 53, étapes 2 à 5), dits quand on l'a en main et à l'étape
+  for (const x of ['2. Tirer la goupille de verrouillage', "3. Retirer le pistolet extincteur du support et appuyer sur le levier de déclenchement", "4. Éteindre la source d'incendie à sa base", '5. Appuyer sur le pistolet extincteur']) verifier(dit(53).includes(x), `extincteur portatif : « ${x} » introuvable p. 53 du manuel`);
+  const { pris } = Feu.MESSAGES, prendre = SCENARIOS.find((x) => x.id === 'feu').etapes.find((x) => /prendre l’extincteur/.test(x.t.fr))?.t;
+  verifier(/goupille.*pistolet.*levier.*base des flammes à 4 m.*appuyer sur le pistolet \(p\. 53, étapes 2 à 5\)/.test(pris[0].fr) && /pin.*nozzle.*lever.*base of the flames from 4 m.*squeeze the nozzle \(p\. 53, steps 2 to 5\)/.test(pris[0].en), `extincteur portatif : gestes de la p. 53 au message « ${pris[0].fr} »`);
+  verifier(/goupille.*levier \(p\. 53\)/.test(prendre?.fr) && /pin.*lever \(p\. 53\)/.test(prendre?.en), `extincteur portatif : goupille et levier à l'étape « ${prendre?.fr} »`);
+  // aide « ? » des deux pages : l'actionneur sous le nom de son bouton (feu-actionneur.js), ce qu'il faut faire et quand
+  const nomBouton = /TEXTE = \{ ferme: e\('([^']+)', '([^']+)'\)/.exec(fs.readFileSync(new URL('src/simulateur-du/feu-actionneur.js', R), 'utf8'))?.slice(1);
+  for (const [i, l] of ['fr', 'en'].entries()) {
+    I.changerLangue(l);
+    const [titre, texte] = Aide.lignesCommunes()[0];
+    verifier(titre === nomBouton?.[i] && texte.includes(titre) && new RegExp(`\\b${Feu.TENIR} s\\b.*\\b${Feu.RETARD} s\\b.*\\(p\\. 54\\)`).test(texte) && /p\. 121/.test(texte), `aide « ? » (${l}) : actionneur « ${nomBouton?.[i]} » : ${titre} : ${texte}`);
+  }
+  I.changerLangue('fr');
+  for (const f of ['main.js', 't/main-t.js']) verifier(/lignes\.splice\([^;]*\.\.\.lignesCommunes\(\)\)/.test(fs.readFileSync(new URL(`src/simulateur-du/${f}`, R), 'utf8')), `${f} : l'aide « ? » n'a pas les lignes communes (aide.js)`);
   for (const [k, M] of Object.entries(Feu.MESSAGES)) verifier(M === null || (bilingue(M[0]) && M[1]), `incendie : message « ${k} » en FR et en EN`);
   // panneau : rien avant l'arrêt d'urgence, même en feu ; ensuite une question ou un bouton par décision, dans les deux langues
   const c = { feu: Feu.nouveauFeu(), s: { estop: false, alarmes: [] }, signale: false }, vus = [];

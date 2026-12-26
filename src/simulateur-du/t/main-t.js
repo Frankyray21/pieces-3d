@@ -35,6 +35,7 @@ import { creerSons } from '../sons.js';
 import { creerPartie } from '../scenarios.js';
 import * as progres from '../progres.js';
 import { htmlBilan, htmlHistorique, listeFautes, mmss, texteDebut } from '../bilan.js';
+import { lignesCommunes } from '../aide.js';
 import { t, en, lang, changerLangue, messageEris } from '../i18n.js';
 import { horsLigne } from '../hors-ligne.js';
 import { creerMiseEnPage } from '../mise-en-page.js';
@@ -1000,6 +1001,7 @@ export async function demarrerT() {
       ['Se déplacer', '« 🚶 Se déplacer » (ou M) fait quitter la télécommande : vous marchez dans la galerie à hauteur d’yeux, comme le foreur. Glisser pour tourner la tête ; avancer avec W A S D (avancer, reculer, pas de côté) ou les flèches du clavier (avancer, reculer, tourner), les flèches à l’écran ou la molette ; I K, J L et U O font de même. Les parois et la foreuse arrêtent le pas. La télécommande ERIS reste sur son trépied, hors de la zone de danger, et la console à l’écran reste utilisable. Personne ne doit se tenir dans la zone de danger de la machine pendant qu’elle fonctionne ; la limite du simulateur est de 1,5 m de la machine (2,6 m de l’axe de forage, mât dressé) : c’est une faute critique dans les scénarios. M, Échap ou « Revenir à la télécommande » pour revenir.'],
       ['Sources', 'Manuel de pièces Sandvik DU311-TVK (s/n 10680) et fiche technique DU311-T. Il n’y a pas de manuel de l’utilisateur de la DU311-T dans ce projet : la télécommande ERIS et les pages citées sont celles du manuel de l’utilisateur de la DU311. Vitesses et pressions tirées du circuit hydraulique ; certaines valeurs sont estimées. Le forage n’est pas encore simulé sur ce modèle.'],
     ];
+    lignes.splice(lignes.length - 1, 0, ...lignesCommunes());   // avant les sources
     lignes.unshift([t('debut'), texteDebut(SCENARIOS_T, 't-demarrer')]);
     $('#aide-corps').innerHTML = `<dl>${lignes.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
       <p class="note"><a href="${BASE}#du311-std.utilisation" target="_blank" rel="noopener">${L('Ouvrir le manuel de l’utilisateur de la DU311', 'Open the DU311 operator’s manual')}</a> · <a href="${BASE}#du311.P010" target="_blank" rel="noopener">${L('Pièces de la DU311-T en 3D', 'DU311-T parts in 3D')}</a><br>${esc(t('aide_reseau'))}</p>`;

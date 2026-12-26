@@ -42,6 +42,7 @@ import { nouvellePanne, intervenir, tenirVerrou, BOUTONS, MESSAGES } from './int
 import { creerIncendie } from './feu-page.js';
 import * as progres from './progres.js';
 import { htmlBilan, htmlHistorique, listeFautes, mmss, texteDebut } from './bilan.js';
+import { lignesCommunes } from './aide.js';
 import { repeindre } from './peinture.js';
 import { poserMarquage } from './marquage.js';
 import { MODELE, menuModeles, effacerProgression } from './modeles.js';
@@ -1387,6 +1388,7 @@ async function demarrer() {
       ['Sources', 'Manuel de l’utilisateur Sandvik DU311 (Tier3, fr-FR 7, 2026-08-04) et manuel de pièces (s/n 10703). Vitesses et pressions tirées du circuit hydraulique du manuel de pièces ; certaines valeurs sont estimées.'],
     ];
     if (lavage) lignes.splice(lignes.length - 2, 0, lavage.aide());   // après « Se déplacer »
+    lignes.splice(lignes.length - 1, 0, ...lignesCommunes());         // avant les sources
     lignes.unshift([t('debut'), texteDebut(SCENARIOS, 'demarrer')]);
     $('#aide-corps').innerHTML = `<dl>${lignes.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
       <p class="note"><a href="${BASE}#du311-std.utilisation" target="_blank" rel="noopener">${en() ? 'Open the operator’s manual' : 'Ouvrir le manuel de l’utilisateur'}</a> · <a href="${BASE}#du311-std.P010" target="_blank" rel="noopener">${en() ? 'DU311 parts in 3D' : 'Pièces du DU311 en 3D'}</a><br>${esc(t('aide_reseau'))}</p>`;
