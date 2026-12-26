@@ -214,10 +214,9 @@ float paRug = roughnessFactor, paMet = 1.0, paCC = 1.0;
   // franches. Sous une couche mince la peinture fonce avant de pâlir (sinon le rouge tournait au rose).
   float bord = dA < 3.9 ? exp( - dA * 22.0 ) : 0.0;
   float bal = texture( uPatBruit, vec3( dot( P.xz, vec2( 0.94, 0.34 ) ) * 0.9, P.y * 0.4, dot( P.xz, vec2( -0.34, 0.94 ) ) * 3.7 ) + 0.6 ).g;   // passages de botte et de main, allongés
-<<<<<<< /tmp/o
-  float essuye = patTache( 0.64, 0.05 + 0.1 * flou, bal * 0.3 + nL2 * 0.7 + 0.14 * ( nF - 0.5 ) ) * ( 1.0 - 0.8 * smoothstep( 0.2, 0.6, pied ) );
-  float nappe = patTache( 0.52, 0.17, nL * 0.34 + nL2 * 0.28 + nP * 0.26 + nM * 0.12 + 0.3 * ( nF - 0.5 ) + 0.14 * ( nG - 0.5 ) ), epais = smoothstep( 1.0, 1.3, uPatC.z );   // voile en grandes plages, presque rien entre elles
-  float dPlat = ( mix( 0.17 + 0.25 * nappe, 0.34 + 0.16 * nappe, epais ) + 0.5 * pied + 0.34 * creux + 0.2 * bord * nP + 0.12 * ( nM - 0.5 ) ) * ( 1.0 - ( 0.75 - 0.5 * epais ) * essuye );
+  float essuye = uPatN.x * patTache( 0.64, 0.05 + 0.1 * flou, bal * 0.3 + nL2 * 0.7 + 0.14 * ( nF - 0.5 ) ) * ( 1.0 - 0.8 * smoothstep( 0.2, 0.6, pied ) );
+  float nappe = mix( 0.5 + 0.15 * ( nL - 0.5 ), patTache( 0.52, 0.17, nL * 0.34 + nL2 * 0.28 + nP * 0.26 + nM * 0.12 + 0.3 * ( nF - 0.5 ) + 0.14 * ( nG - 0.5 ) ), uPatN.x ), epais = smoothstep( 1.0, 1.3, uPatC.z );   // voile en grandes plages, presque rien entre elles
+  float dPlat = ( mix( 0.17 + 0.25 * nappe, 0.34 + 0.16 * nappe, epais ) + 0.5 * pied + 0.34 * creux + 0.2 * bord * nP + mix( 0.04, 0.12, uPatN.x ) * ( nM - 0.5 ) ) * ( 1.0 - ( 0.75 - 0.5 * epais ) * essuye );
   if ( uPatE.x > 0.0 ) {   // la botte et le vent la poussent aux rives, aux boulons et aux joints : large ici, mince là
     float lg = 0.3 + 1.1 * smoothstep( 0.3, 0.72, nQ ), rv = dA < 3.9 ? exp( - dA * ( 15.0 / lg ) ) : 0.0;
     float dR = 0.12 + 0.05 * ( nF - 0.5 ) + 0.62 * rv * smoothstep( 0.16, 0.6, nP * 0.6 + nM * 0.4 + 0.3 * rv ) + 0.62 * pied + 0.34 * creux;
@@ -229,11 +228,6 @@ float paRug = roughnessFactor, paMet = 1.0, paCC = 1.0;
     nette = patTache( 0.66, 0.06, bal * 0.42 + nL2 * 0.36 + nF * 0.22 ) * ( 1.0 - 0.8 * smoothstep( 0.15, 0.5, pied ) );
     dPlat = mix( dPlat, 0.7 + 0.4 * ( amas - 0.45 ) - 0.42 * nette, uPatE.z );
   }
-=======
-  float essuye = uPatN.x * patTache( 0.64, 0.05 + 0.1 * flou, bal * 0.3 + nL2 * 0.7 + 0.14 * ( nF - 0.5 ) ) * ( 1.0 - 0.8 * smoothstep( 0.2, 0.6, pied ) );
-  float nappe = mix( 0.5 + 0.15 * ( nL - 0.5 ), patTache( 0.52, 0.17, nL * 0.34 + nL2 * 0.28 + nP * 0.26 + nM * 0.12 + 0.3 * ( nF - 0.5 ) + 0.14 * ( nG - 0.5 ) ), uPatN.x ), epais = smoothstep( 1.0, 1.3, uPatC.z );   // voile en grandes plages, presque rien entre elles
-  float dPlat = ( mix( 0.17 + 0.25 * nappe, 0.34 + 0.16 * nappe, epais ) + 0.5 * pied + 0.34 * creux + 0.2 * bord * nP + mix( 0.04, 0.12, uPatN.x ) * ( nM - 0.5 ) ) * ( 1.0 - ( 0.75 - 0.5 * epais ) * essuye );
->>>>>>> /tmp/t
   float dDebout = ( uPatC.x + 0.22 * creux * creux + 0.12 * ( nM - 0.5 ) * step( 0.01, uPatC.x ) ) * ( peint > 0.5 ? 1.0 : 1.7 ) * ( 0.35 + 1.1 * nappe ) + 0.3 * smoothstep( 0.12, 0.6, N.y ) * ( 0.3 + 0.9 * nappe );
   float dens = mainP * mix( dDebout * ( 1.0 - dessous ), dPlat * uPatC.z, dessus );
   dens *= ( 1.0 - 0.65 * chrome ) * ( 1.0 - 0.5 * gras ) * ( 1.0 - 0.75 * kH ) * ( 1.0 - 0.6 * manie );

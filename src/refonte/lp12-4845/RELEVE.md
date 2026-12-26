@@ -20,6 +20,9 @@ de la fiche `docs/unites/lp12-4845.md` et des encombrements relevés autrefois s
   de l'outil Circuits prendrait pour ceux d'une autre machine.
 - Avant de la tête : mêmes couleurs en transport et en forage (photos) : mandrin rouge, serre-tiges noir terni, plaque en acier brut
   (`N.plaqueUsee` en transport, `N.plaqueBrute` au front). Les feuilles P014, P022, P023 seules gardent la peinture d'atelier.
+- Mât, stingers et leur support noircis en transport comme au front (`porteur/forage.js`) : sur les photos, la glissière est une longue pièce
+  sombre et la tête rouge est posée dessus. Moteur électrique bleu terne, ailettes empoussiérées ; tôles sans plages plus ou moins vernies (`EGAL`).
+- Manchon d'échappement (`moteur/base.js`) : tissu aluminé froissé, plis doux et trame fine (photo du compartiment moteur).
 - `raccords.js` donne à chaque boyau `hose` l'une de quatre gommes noires, tirée de sa place, et ouvre les coudes plus serrés que 6,5 rayons.
 - Bras et mât allégés à 2 mm dans la machine entière (`allegerObjet`, `porteur/index.js`) ; `soudure.js` : cordons d'au moins 13 mm en vue d'ensemble.
 - `porteur/boyaux-formes.js` : couette (bande de textile enroulée en spirale, maillage qui suit les lèvres) et boyaux de la tête.
