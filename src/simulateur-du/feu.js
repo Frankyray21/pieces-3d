@@ -201,7 +201,9 @@ export const scenarioFeu = (F) => ({
     { t: e('Extincteur portatif : regarder où sont les flammes et décider', 'Portable extinguisher: look where the flames are and decide'), ok: (c) => !!c.feu.choix || c.feu.actif, page: 51 },
     { t: e('Activer le système extincteur à la main : lever le couvercle, tenir l’interrupteur 5 secondes', 'Activate the fire suppression system by hand: lift the cover, hold the switch for 5 seconds'), ok: (c) => c.feu.actif, page: 54 },
     { t: e('S’éloigner avant la décharge (10 secondes), en gardant une issue', 'Move away before the discharge (10 seconds), keeping a way out'), ok: (c) => c.feu.issue, page: 54 },
-    { t: e('Flammes éteintes : prendre l’extincteur portatif, tirer sa goupille, appuyer sur son levier (p. 53)', 'Flames out: take the portable extinguisher, pull its pin, press its lever (p. 53)'), ok: (c) => c.feu.extincteur, page: 54 },
+    // étape courte : sur un petit téléphone (360 px), une troisième ligne sort du panneau replié ; les gestes de la p. 53 sont dits
+    // dès que l'extincteur est en main (MESSAGES.pris)
+    { t: e('Flammes éteintes : prendre l’extincteur portatif', 'Flames out: take the portable extinguisher'), ok: (c) => c.feu.extincteur, page: 54 },
     { t: e('Surveiller la foreuse, prêt à éteindre un nouveau foyer', 'Watch the rig, ready to put out a new fire'), ok: (c) => c.feu.maitrise, page: 51 },
     { t: e('Laisser la foreuse arrêtée et signaler l’incendie au superviseur', 'Leave the rig stopped and report the fire to the supervisor'), ok: (c) => c.feu.maitrise && c.signale && c.s.estop, page: 76 },
   ],

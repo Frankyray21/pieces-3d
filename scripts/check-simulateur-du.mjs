@@ -177,7 +177,7 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
   for (const x of ['2. Tirer la goupille de verrouillage', "3. Retirer le pistolet extincteur du support et appuyer sur le levier de déclenchement", "4. Éteindre la source d'incendie à sa base", '5. Appuyer sur le pistolet extincteur']) verifier(dit(53).includes(x), `extincteur portatif : « ${x} » introuvable p. 53 du manuel`);
   const { pris } = Feu.MESSAGES, prendre = SCENARIOS.find((x) => x.id === 'feu').etapes.find((x) => /prendre l’extincteur/.test(x.t.fr))?.t;
   verifier(/goupille.*pistolet.*levier.*base des flammes à 4 m.*appuyer sur le pistolet \(p\. 53, étapes 2 à 5\)/.test(pris[0].fr) && /pin.*nozzle.*lever.*base of the flames from 4 m.*squeeze the nozzle \(p\. 53, steps 2 to 5\)/.test(pris[0].en), `extincteur portatif : gestes de la p. 53 au message « ${pris[0].fr} »`);
-  verifier(/goupille.*levier \(p\. 53\)/.test(prendre?.fr) && /pin.*lever \(p\. 53\)/.test(prendre?.en), `extincteur portatif : goupille et levier à l'étape « ${prendre?.fr} »`);
+  verifier(prendre?.fr.length <= 50 && prendre?.en.length <= 50, `extincteur portatif : étape trop longue pour le panneau replié d'un petit téléphone (deux lignes) : « ${prendre?.fr} »`);
   // aide « ? » des deux pages : l'actionneur sous le nom de son bouton (feu-actionneur.js), ce qu'il faut faire et quand
   const nomBouton = /TEXTE = \{ ferme: e\('([^']+)', '([^']+)'\)/.exec(fs.readFileSync(new URL('src/simulateur-du/feu-actionneur.js', R), 'utf8'))?.slice(1);
   for (const [i, l] of ['fr', 'en'].entries()) {
