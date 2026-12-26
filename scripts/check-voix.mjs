@@ -74,8 +74,18 @@ for (const [ou, l] of Object.entries(textes)) {
   finir(); V.ligne('Elle répond de nouveau.'); verifie(V.ligneEn === 2, 'une phrase finie : la scène attend de nouveau la voix'); vider();
   V.ligne('Voix en ligne, sans réseau.'); const avant = V.ligneEn, refus = u; u = null; refus.onerror({}); V.ligne('La suivante.');
   verifie(avant === 2 && V.ligneEn === null && u?.texte === 'La suivante.', 'voix refusée (hors ligne) : la ligne n\'est pas comptée comme dite, les yeux la lisent', `${V.ligneEn}`); vider();
+  // le film de la coupe part pendant une consigne : elle est laissée (l'écran la redit en entier au retour), aucune phrase du film ne manque
+  dites = []; V.dire('Titre.'); V.consigne('Consigne de sécurité : personne dans l\'enceinte. La porte est fermée.'); finir(); finir();
+  const laissee = V.laisser(), libre = !u && !V.laisser(); dites = [];
+  V.dire('Au bout, la bit (couronne) coupe le roc. Derrière elle, 3 m de core barrel (carottier).'); vider();
+  verifie(laissee && libre && dites.join('|') === 'Au bout, la couronne coupe le roc.|Derrière elle, 3 mètres de carottier.', 'film lancé pendant une consigne : elle est laissée, à redire, et le film est dit en entier', dites.join(' | '));
+  dites = []; V.consigne('Consigne de sécurité : personne dans l\'enceinte.'); V.consigne('Consigne de sécurité : porte ouverte, voyant rouge.'); vider();
+  verifie(dites.join('|') === 'Consigne de sécurité :|porte ouverte, voyant rouge.', 'consigne remplacée pendant son annonce : « Consigne de sécurité » n\'est dit qu\'une fois', dites.join(' | '));
   dites = []; V.ligne('Ligne coupée par un appel.'); document.hidden = true; surCache(); const cachee = u; document.hidden = false; surCache();
   verifie(!cachee && u?.texte === 'Ligne coupée par un appel.' && V.ligneEn === 2, 'page cachée au milieu d\'une ligne : silence, puis elle est redite au retour', dites.join(' | ')); vider();
+  dites = []; V.consigne('Consigne de sécurité : personne dans l\'enceinte. La porte est fermée.'); V.ligne('Il attend dehors.'); finir();
+  document.hidden = true; surCache(); const muet = !u; document.hidden = false; surCache(); vider();
+  verifie(muet && dites.join('|') === 'Consigne de sécurité :|personne dans l\'enceinte.|personne dans l\'enceinte.|La porte est fermée.|Il attend dehors.', 'appel au milieu d\'une consigne : au retour, elle est reprise à la phrase coupée et dite jusqu\'au bout', dites.join(' | '));
   globalThis.setTimeout = vraie;
 }
 verifie(!/\(\?<[=!]/.test(lire('voix.js')), 'expressions régulières sans regard en arrière (iPadOS 15)');

@@ -8,10 +8,14 @@
 //  - ligne cachée sous un panneau : son temps ne compte pas ; étape choisie ou ligne passée d'un clic : tout de suite ;
 //  - voix en marche : la ligne reste jusqu'à la fin de la phrase, sans silence avant la suivante ; la scène l'attend ;
 //  - consigne de sécurité : la nouvelle tout de suite, la règle remplacée trop tôt dessous le temps de finir de la lire (aussi
-//    après « Suivant ») ; un état dépassé (« voyant vert », « porte ouverte ») jamais.
+//    après « Suivant ») ; un état dépassé (« voyant vert », « porte ouverte ») jamais ;
+//  - aucune ligne ne commence par un « ; » ou un « : » tout seul : espace insécable devant la ponctuation (outils.js, ponctuer),
+//    partout où l'écran, le défi, les étiquettes et la coupe écrivent un texte de la machine.
 //
 // Usage : node scripts/check-lecture.mjs
+import fs from 'node:fs';
 import { creerLecture, creerRappel, tempsLecture } from '../src/simulation/lecture.js';
+import { ponctuer } from '../src/simulation/outils.js';
 
 let failed = false;
 const verifie = (ok, msg, detail = '') => { console.log(`${ok ? '✓' : '✕'} ${msg}${ok || !detail ? '' : ` : ${detail}`}`); if (!ok) failed = true; };
@@ -111,6 +115,16 @@ for (const dt of [1 / 60, 1 / 30, 0.1]) {
   verifie(Math.abs(c[VERT].haut - 2) < 0.1 && Math.abs(d[VERT].haut - tempsLecture(VERT)) < 0.1, 'voyant vert : retiré dès qu\'on change d\'étape, lu jusqu\'au bout sinon', JSON.stringify([c, d]));
   const e = suite([[2, REGLE], [2, ROUGE, { montree: false }], [30, ROUGE]]);
   verifie(!e[REGLE].bas, 'carte cachée : aucun rappel qui traîne', JSON.stringify(e));
+}
+{
+  const N = '\u00a0', dit = ponctuer('Fin de passe : eau coupée ; il regarde « Suivant ». Prêt ? Oui ! <b title="Vue : tête">12 : 30</b>');
+  verifie(dit === `Fin de passe${N}: eau coupée${N}; il regarde «${N}Suivant${N}». Prêt${N}? Oui${N}! <b title="Vue${N}: tête">12${N}: 30</b>` && ponctuer(null) === '' && ponctuer(dit) === dit, 'ponctuation : espace insécable devant ; : ! ? » et après «', dit);
+  const lire = (f) => fs.readFileSync(new URL(`../src/simulation/${f}.js`, import.meta.url), 'utf8');
+  const nus = Object.entries({
+    ecran: ['app.innerHTML = ', '$(\'#etTitre\').textContent = ', '$(\'#etTexte\').textContent = ', 'elPhase.textContent = ', '$(\'#etConsigneTxt\').textContent = ', '$(\'#etConsigneAvantTxt\').textContent = ', '$(\'#paroleTxt\').textContent = ', '$(\'#quizQ\').textContent = ', 'p.innerHTML = ', '$(\'#finTexte\').textContent = '],
+    defi: ['couche.innerHTML = ', 'zone.insertAdjacentHTML(\'beforeend\', '], etiquettes: ['fiche.querySelector(\'.et-texte\').textContent = '], coupe: ['texte.textContent = '], accueil: ['app.innerHTML = '], jeu: ['bilan.innerHTML = ', 'mesBadges.innerHTML = '],
+  }).flatMap(([f, l]) => { const s = lire(f); return l.filter((x) => { const n = s.split(x).slice(1); return !n.length || n.some((y) => !y.startsWith('ponctuer(')); }).map((x) => `${f}.js : ${x}`); });
+  verifie(!nus.length, 'textes de la machine : tous écrits avec leurs espaces insécables', nus.join(' | '));
 }
 console.log(failed ? '\nÉCHEC' : '\nTout est bon.');
 process.exit(failed ? 1 : 0);

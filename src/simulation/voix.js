@@ -16,13 +16,13 @@ const UNITES = [
 const SIGLES = [[/\bSTM-1500\b/g, 'S T M 1500'], [/\bDR1500-U\b/g, 'D R 1500 U'], [/\bXBH\b/g, 'X B H'], [/\b12HH\b/g, '12 H H'],
   [/\bNQ\b/g, 'N Q'], [/\bITH\b/g, 'I T H'], [/\bMRI\b/g, 'M R I']];
 
-const NON_LU = /\s*\((?:wireline|inner tube(?: gap)?|helper|driller|roller|rods?|rod string|head assembly|core table|pumping in|winch|slip plates|saver sub|spindle|latches|latch retracting case|locking coupling|landing ring|lock nut|lifting dogs|spearhead|core|core lifter(?: case)?|bit|ball|reaming shell|shut-off valves|water swivel|tab cylinders|end of run|chuck|winch drum|release sleeve|interlock|tube wrenches|backend|depth block|pin|PRO-OP-[^)]+)\)/g;
+const NON_LU = /\s*\((?:wireline|inner tube(?: gap)?|helper|driller|roller|rods?|rod string|head assembly|core table|pumping in|winch|slip plates|saver sub|spindle|latches|latch retracting case|locking coupling|landing ring|lock nut|lifting dogs|spearhead|core|core block|core lifter(?: case)?|bit|ball|reaming shell|shut-off valves|water swivel|tab cylinders|end of run|chuck|winch drum|release sleeve|interlock|tube wrenches|backend|depth block|pin|PRO-OP-[^)]+)\)/g;
 const AUSSI_ANGLAIS = /(\([^()]+), (?:chuck|core lifter|hollow spindle)\)/g; // « (mandrin, chuck) » → « (mandrin) »
 
 // Quiz, défi et coupe : l'anglais est écrit d'abord, comme on le dit sur la place de forage, « les latches (verrous) ». La
 // voix dit un seul des deux termes, le français (celui du texte des étapes), avec son article : « la bit (couronne) » → « la
 // couronne », « le core (carotte) » → « la carotte », « du spindle (broche) » → « de la broche ».
-const ANGLAIS = ['core lifter case', 'core lifter', 'core barrel', 'core table', 'core', 'inner tube gap', 'inner tube', 'outer tube', 'diamond bit', 'bit',
+const ANGLAIS = ['core lifter case', 'core lifter', 'core barrel', 'core block', 'core table', 'core', 'inner tube gap', 'inner tube', 'outer tube', 'diamond bit', 'bit',
   'latch retracting case', 'latch piston', 'latches', 'locking coupling', 'lock nut', 'lifting dogs', 'landing ring', 'landing shoulder',
   '(?:landing indicator )?bushing', 'ball', 'spearhead', 'spindle', 'thrust bearings', '(?:shut-off )?valves', 'reaming shell', 'waterways', 'gap', 'head assembly',
   'rod string', 'rods?', 'run', 'collar', 'wireline', 'sludge', 'slip plates', 'saver sub', 'tab cylinders', 'water swivel'];
@@ -88,12 +88,12 @@ export function creerVoix() {
     if (SY && (SY.speaking || SY.pending)) SY.cancel();
   }
   function taire() { file = []; couper(); }
-  // page cachée : la voix se tait (l'image est arrêtée, elle n'aurait plus de rapport avec l'étape) ; au retour, la ligne
-  // coupée est redite (elle est encore à l'écran, et la scène l'attend)
-  let coupee = null;
+  // page cachée (appel) : la voix se tait, l'image est arrêtée ; au retour, l'écran est le même : elle reprend à la phrase
+  // coupée (consigne, question, ligne), puis dit ce qui restait
+  let coupees = [];
   const surCache = () => {
-    if (document.hidden) { coupee = [enCours?.quoi, ...file].find((p) => p?.ligne); taire(); }
-    else if (coupee) { file.push(coupee); coupee = null; suite(); }
+    if (document.hidden) { coupees = [enCours?.quoi, ...file].filter(Boolean); taire(); }
+    else { file.push(...coupees); coupees = []; suite(); }
   };
   if (SY) document.addEventListener('visibilitychange', surCache);
 
@@ -124,12 +124,18 @@ export function creerVoix() {
     },
     /** Où en est cette ligne : 2 en train d'être dite, 1 son tour vient, 0 dite (ou voix coupée), null la voix ne répond plus. */
     get ligneEn() { return muette ? null : enCours?.quoi.ligne ? 2 : file.some((p) => p.ligne) ? 1 : 0; },
-    /** Lit une consigne de sécurité dès la fin de la phrase en cours ; elle remplace celle qui attendait encore. */
+    /** Lit une consigne de sécurité dès la fin de la phrase en cours ; elle remplace celle qui attendait encore (dont on dit déjà
+     *  « Consigne de sécurité : » : l'annonce n'est pas redite). */
     consigne(texte) {
       if (!actif || !voix) return;
-      file = [...phrases(texte).map((t) => ({ texte: t, rythme: 1, consigne: true })), ...file.filter((p) => !p.consigne)];
+      const l = phrases(texte).map((t) => ({ texte: t, rythme: 1, consigne: true }));
+      if (enCours?.quoi.consigne && enCours.quoi.texte === l[0]?.texte) l.shift();
+      file = [...l, ...file.filter((p) => !p.consigne)];
       suite();
     },
+    /** La voix passe à autre chose (film de la coupe, carte) : tout ce qui restait à dire est laissé. Rend vrai si une consigne n'était
+     *  pas finie : l'écran la redit en entier au retour. */
+    laisser() { const reste = [enCours?.quoi, ...file].some((p) => p?.consigne); taire(); return reste; },
     /** Dit une courte phrase d'un personnage, après la phrase en cours ; seulement si l'appareil a une voix française. */
     parler(texte) {
       if (!SY || !(voix || choisir())) return;

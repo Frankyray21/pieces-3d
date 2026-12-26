@@ -96,7 +96,14 @@ const vite = await createServer({ root: RACINE, configFile: false, plugins: [sui
 const { charger } = await vite.ssrLoadModule(`/src/simulation/${MODULES[id]}`);
 const qualite = { niveau: 'basse', tactile: false, auto: false, appareil: 'ordinateur', raison: '', carteGraphique: null, dpr: 1, ombres: false, carte: 512, facettes: 0.5, particules: 300, aa: false, post: false, texture: 256, note: '' };
 const m = await charger({ qualite, pause: async () => {}, progres: rien, compiler: async () => {}, profondeur: 150 });
-await new Promise((r) => setTimeout(r, 2500)); // (pièces du catalogue, chargées après la scène)
+// pièces du catalogue (tête du carottier, overshot), chargées après la scène : on les attend vraiment. Une durée fixe (2,5 s)
+// les laissait hors du contrôle sur un ordinateur occupé (3,2 s mesurées, DR1500-U) : un saut de l'overshot passait sans être vu.
+const recuperation = m.objet.getObjectByName('recuperation-cable'), attend = (ms) => new Promise((r) => setTimeout(r, ms));
+const catalogueLa = () => { let la = !recuperation; recuperation?.traverse((o) => { la ||= /^P\d{3}/.test(o.name); }); return la; };
+await attend(2500);
+for (let n = 0; !catalogueLa() && n < 600; n++) await attend(200);
+if (!catalogueLa()) { console.error(`${id} : les pièces du catalogue (tête, overshot) ne sont jamais arrivées`); process.exit(1); }
+await attend(200); // (posées à la fin du même chargement)
 const gens = G.__gens ?? {};
 
 // ------------------------------------------------------------ relevés

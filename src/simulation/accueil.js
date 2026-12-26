@@ -10,7 +10,7 @@ import { MACHINES, AUTRES, CATEGORIES } from './machines.js';
 const VERSION = typeof __VERSION__ !== 'undefined' ? __VERSION__ : 'dev';
 const CLE = 'sim-categorie';
 const lireCat = () => { try { const c = localStorage.getItem(CLE); return CATEGORIES[c] ? c : null; } catch { return null; } };
-import { esc } from './outils.js';
+import { esc, ponctuer } from './outils.js';
 import { blocHorsLigne } from './hors-ligne.js';
 import { progressionAccueil } from './jeu.js'; // points, badges et étoiles des cartes (jeu.js)
 
@@ -55,7 +55,7 @@ function autre(m) {
 
 export function accueil(app) {
   document.title = 'Simulation (bêta) · Catalogue équipement 3D';
-  app.innerHTML = `
+  app.innerHTML = ponctuer(`
   <header class="sm-entete"><div class="in">
     <a class="marque" href="#">${CUBE}<span>Simulation</span></a><span class="beta" title="Version bêta privée : ne pas partager l'adresse">Bêta</span>
     <a class="catalogue" href="../">Catalogue<span class="long">&nbsp;équipement 3D</span></a>
@@ -82,7 +82,7 @@ export function accueil(app) {
     <p>Modèles 3D construits d'après les manuels des équipements.</p>
     <span class="version" title="Version du site">v${esc(VERSION)}</span>
     <a href="../">Catalogue équipement 3D</a>
-  </div></footer>`;
+  </div></footer>`);
   // choix de la catégorie : montre seulement ses simulations, simulateurs et jeux
   const main = app.querySelector('.sm-accueil');
   const choisir = (cat) => {
