@@ -27,7 +27,7 @@ const NEUVE = (opts) => {
 const PLACE_NEUVE = { cle: 'stm-1500-place', defaut: { creux: 0.75, dessus: 0.14, poussiere: 0x686661, fine: 0.22, boue: 0.4, hautBoue: 0.08, teinteBoue: 0x46433e, lustre: 0.8, coulures: 0.2, terni: 0.5, aretes: 0.16, mains: 0.25 }, sauf: /^chrome/ };
 
 /** Film de poussière de galerie sur les dessus (toit du groupe, mât, dessus de la console), et reflet borné des détails fins. */
-const FINI = { cle: 'stm-1500', poussiere: 0.4, teinte: 0x6b6965, pieces: { 1: { poussiere: 0.22 }, 4: { poussiere: 0.26 }, 3: { poussiere: 0.3 } } };
+const FINI = { cle: 'stm-1500', poussiere: 0.55, teinte: 0x77736c, pieces: { 1: { poussiere: 0.22 }, 4: { poussiere: 0.26 }, 3: { poussiere: 0.3 }, 2: { poussiere: 0.62 }, 9: { poussiere: 0.8 }, 11: { poussiere: 0.7 }, 20: { poussiere: 0.8 } } };
 
 export default { ...console_, ...foreuse, P010: avecFini(avecPatine(foreuse.P010, NEUVE), FINI), P002: avecFini(avecPatine(foreuse.P002, PLACE_NEUVE, ['2', '3']), FINI) };
 export const refonte = {
