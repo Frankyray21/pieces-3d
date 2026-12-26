@@ -13,7 +13,7 @@
 //     l'enceinte porte verrouillée ; la broche ne tourne que porte verrouillée.
 //
 // Usage : node scripts/check-gestes.mjs [stm-1500] [dr1500-u] [cubex-mri-5200] [--cycles=3] [--ips=60] [--sans-objets]
-// (--cycles=99 : jusqu'à la fin de la séquence)
+// (--cycles=99 : jusqu'à la fin de la séquence ; --depuis=10 : les 10 premiers cycles passent sans être regardés)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,7 +23,7 @@ import * as THREE from 'three';
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MODULES = { 'stm-1500': 'stm-1500.js', 'dr1500-u': 'dr1500.js', 'cubex-mri-5200': 'cubex-5200.js' };
 const options = process.argv.slice(2), opt = (n, d) => Number(options.find((a) => a.startsWith(`--${n}=`))?.split('=')[1] ?? d);
-const machines = options.filter((a) => !a.startsWith('--')), CYCLES = opt('cycles', 3), IPS = opt('ips', 60), OBJETS = !options.includes('--sans-objets');
+const machines = options.filter((a) => !a.startsWith('--')), CYCLES = opt('cycles', 3), DEPUIS = opt('depuis', 0), IPS = opt('ips', 60), OBJETS = !options.includes('--sans-objets');
 const ACCEL = 60; // (forage accéléré ; les gestes restent en temps réel)
 const SAUT = 0.02, MAIN = 0.03, PIED_BAS = 0.08, TIGE = 3.048;
 
@@ -201,6 +201,8 @@ function verifierRacks() {
 // ------------------------------------------------------------ les cycles
 G.__pied = (i, haut) => { const v = -haut; pire('pied', v, `${i ? 'droit' : 'gauche'}, ${quand()}`); if (v > PIED_BAS) defaut('pied sous le sol', v, quand(), i ? 'droit' : 'gauche'); };
 const T0 = Date.now(); let images = 0;
+// (--depuis : comme « Suivant » jusqu'au début de ce cycle, sans rien poser)
+for (let k = 0; cycle < DEPUIS && !m.fini && k < 4e5; k++) { m.avancer(1 / 30, ACCEL); if (m.etape < etape) cycle++; etape = m.etape; }
 m.avancer(0, ACCEL); m.poser(0);
 for (const r of racks) r.n = r.s.o.count;
 while (cycle < CYCLES && !m.fini) {

@@ -463,7 +463,8 @@ function monter(app, id, options, relancer) {
     if (coupeCache()) { coupe.voisin(1); return; }
     if (!reprise) return;
     if (enAttente) { pause = false; enAttente = false; majLecture(); return; } // pas à pas : Suivant continue
-    if (m.fini) { if (demo) recommencer(); else montrerFin(); return; } // rack vide : plus de tige suivante
+    // rack vide : plus de tige suivante (la question de la dernière étape passe d'abord, puis le bilan, puis la carte)
+    if (m.fini) { if (demo) recommencer(); else if (!carteQuiz.hidden) fermerQuiz(); else montrerFin(); return; }
     const avant = m.etape, question = questionDue(avant);
     if (avant < N - 1) aller(avant + 1);
     else {
@@ -529,7 +530,11 @@ function monter(app, id, options, relancer) {
   $('#lecture').addEventListener('click', basculerLecture);
   const basculerPas = () => { pasAPas = !pasAPas; if (!pasAPas && enAttente) { pause = false; enAttente = false; } majLecture(); };
   $('#pasapas').addEventListener('click', basculerPas);
-  $('#repeter').addEventListener('click', () => { repete = repete === null ? m.etape : null; majLecture(); });
+  $('#repeter').addEventListener('click', () => {
+    repete = repete === null ? m.etape : null;
+    if (repete !== null && m.fini && (!carteOuverte || !carteFin.hidden)) pause = false; // (séquence finie : l'étape rejoue tout de suite, majFin)
+    majLecture();
+  });
 
   const accels = INFO.accel;
   $('#accel').innerHTML = accels.map((a) => `<button type="button" class="sm-btn" data-accel="${a}" aria-pressed="${a === accel}" title="${a === 1 ? 'Forage en temps réel' : `Forage accéléré ${a} fois`}">×${a}</button>`).join('');
@@ -1119,7 +1124,7 @@ function monter(app, id, options, relancer) {
   defaire.push(() => clearTimeout(tFondu));
   $('#finTexte').textContent = m.finTexte || '';
   function montrerFin() {
-    if (!carteFin.hidden || remise) return;
+    if (!carteFin.hidden || remise || carteOuverte || etRetenue !== null) return; // (question, bilan, badges ou défi : elle vient après)
     finVue = true; finPause = !pause;
     pause = true; enAttente = false; majLecture();
     carteFin.hidden = false;
