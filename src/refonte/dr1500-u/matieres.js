@@ -81,12 +81,16 @@ const COMMUNES = {
   'dr-zinc-jaune': salir(MAT.zincJaune, { sale: [0.7, 0.35, 0, 0.35], color: 0xa38a55, roughness: 0.48 }),
   'dr-acier-doux': salir(MAT.acierDoux, { ...usine }),
   'dr-fonte-grise': salir(MAT.fonteGrise, { sale: [0.6, 0.4, 0, 0.25] }),
-  'dr-boyau-gras': salir(MAT.boyauGras, { sale: [0.1, 0.16, 0, 0.2], color: 0x161617 }),
-  'dr-boyau-sec': salir(MAT.boyauSec, { sale: [0.16, 0.28, 0, 0.1], color: 0x1e1d1d }),
-  'dr-boyau-gris': salir(MAT.boyauGris, { sale: [0.22, 0.45, 0, 0.1], color: 0x262423 }),
+  // Trois âges bien distincts dans le faisceau : neuf et essuyé, noir ; terni, anthracite ; vieux et poudreux, gris terreux.
+  'dr-boyau-gras': salir(MAT.boyauGras, { sale: [0.02, 0.05, 0, 0.2], color: 0x131314, roughness: 0.4, clearcoat: 0.3, clearcoatRoughness: 0.35 }),
+  'dr-boyau-sec': salir(MAT.boyauSec, { sale: [0.08, 0.16, 0, 0.1], color: 0x2c2d2f }),
+  'dr-boyau-gris': salir(MAT.boyauGris, { sale: [0.34, 0.6, 0, 0.1], color: 0x4a4743 }),
 };
-/** Rouge d'un sous-ensemble et cordons de soudure peints avec lui : plus mats, poussière retenue entre les écailles. */
-const rouge = (color, r) => ({ red: salir('red', { color, ...r }), cordon: salir('red', { color: new THREE.Color(color).multiplyScalar(0.72).getHex(), roughness: 0.66, clearcoat: 0.12, clearcoatRoughness: 0.5, sale: [0.95, 0.75, 0, 0.1], fin: { fine: 0.05, large: 0.05 } }) });
+/**
+ * Rouge d'un sous-ensemble et cordons de soudure peints avec lui. Les écailles accrochent la lumière : film brillant, teinte à peine plus
+ * claire que la tôle, un peu de poussière entre elles. Plus sombres et mates, elles se confondaient avec le joint des tôles.
+ */
+const rouge = (color, r) => ({ red: salir('red', { color, ...r }), cordon: salir('red', { color: new THREE.Color(color).lerp(new THREE.Color(0xc98d84), 0.16).getHex(), roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.2, sale: [0.42, 0.34, 0, 0.1], fin: { fine: 0.03, large: 0.05 } }) });
 const FINITIONS = {
   // Mât mécano-soudé : laque tendue et brillante, essuyée à chaque manœuvre.
   mat: rouge(0xb5141a, { sale: [0.7, 0.3, 0, 0.45], roughness: 0.42, clearcoat: 0.75, clearcoatRoughness: 0.14, fin: { fine: 0.012, wave: 0.004 } }),
@@ -114,7 +118,7 @@ export function finir(objet, zone) {
   objet.traverse((o) => {
     if (!o.isMesh) return;
     if (o.isInstancedMesh && o.userData.hautUsure == null) o.userData.hautUsure = SOL + 0.7;   // perforations, chaîne, ailettes : loin du sol
-    const f = (m) => (m instanceof MatiereSalie ? m : m.name === 'red' && m.userData.cordon ? T.cordon : T[m.name] ?? m);
+    const f = (m) => (m instanceof MatiereSalie ? m : m.name === 'red' && m.userData.cordon ? T.cordon : m.name === 'red' && m.userData.zone ? FINITIONS[m.userData.zone].red : T[m.name] ?? m);
     o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material);
   });
   return objet;

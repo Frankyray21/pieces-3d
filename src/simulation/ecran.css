@@ -858,6 +858,10 @@
 .sm-quiz-avalider, .sm-quiz-source { display: block; margin-top: 6px; font-size: 12.5px; color: var(--muted); }
 .sm-quiz-avalider { font-style: italic; }
 .sm-quiz-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+/* fin de la séquence (rack vide) : le chantier est remis comme au départ derrière ce fondu, jamais sous les yeux */
+.sm-fondu { position: absolute; inset: 0; z-index: 9; background: #07090c; opacity: 0; transition: opacity .4s; }
+.sm-fondu.noir { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .sm-fondu { transition: none; } }
 .sm-lien-note { margin: 4px 0 8px; font-size: 13px; color: var(--muted); }
 .sm-lien-note input { width: 100%; margin-top: 4px; padding: 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 12px; }
 .sm-demo {

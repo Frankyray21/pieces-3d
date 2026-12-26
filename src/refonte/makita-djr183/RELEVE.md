@@ -14,12 +14,18 @@ Sources : P01 (photo de trois quarts, sans batterie) et P02 (vue de côté, avec
   **32° environ, arrière relevé** (P01 et P02 concordent ; fiche corrigée, elle disait 15°).
 - **Supposé** : largeurs (carter 64 mm, nez 51 mm, collerette 66 mm, patin 44 mm, tôle de 2 mm et pli avant au rayon de 3 mm, poignée 35 mm, embase 76 mm), lame de 6 po, boulon du patin, lampe,
   levier de sécurité, forme de la gâchette, dessous de l'embase (glissières, bornier), flanc opposé symétrique.
-- **Absent** : l'intérieur, la batterie, la clé ; la marque n'est pas écrite (demande de François). Le marquage de la lame,
-  illisible, est rendu par des lignes de signes réguliers à demi effacés, sans mot.
+- **Absent** : l'intérieur, la batterie, la clé ; la marque n'est pas écrite (demande de François).
+- **Marquage de la lame** : illisible sur P01. Même place et même mise en page (gros mot près du patin, deux petites lignes,
+  carré, trait), mais on n'y écrit que ce que dit la fiche : 6 po, 152 mm, soie 1/2 po. Imprimé une seule fois par flanc,
+  en image à niveaux de détail : il ne scintille plus de loin.
+- **Patin vu de face** (P01, agrandi) : sommet étroit, pans, pleine largeur au quart de la hauteur, bas resserré en lèvre qui
+  s'enroule ; fente de 58 mm sur 14 (largeur supposée), le reste plein. Bouche du nez : ovale carré, et non rectangle.
 - **Embase** : pans coupés aux coins avant et sous l'avant (P01), profondeur des pans supposée.
 - **Joints** : congés balayés le long de la ligne de joint (`relief` de `_scies/coque.js`), indépendants du maillage.
+- **Couleurs** : gomme gris foncé neutre (78, 80, 84 sur P02), lame un peu plus pâle que le carter (81, 155, 167 sur P01).
 - **Matières** (`matieres.js`, surface calculée de `_niveaux/surface.js`) : grain moulé net du surmoulage, plastique satiné, tôle
-  peinte ; poussière dans les joints et sur les dessus, rayures rares, arêtes frottées par endroits, poignée lustrée. Aucune image copiée.
+  peinte ; poussière dans les joints et sur les dessus, rayures rares, arêtes frottées par endroits, poignée lustrée ; sciure dans les joints et sur les dessus, peinture partie à la pointe des dents. Aucune image copiée.
+- **Bois** (`bois.js`) : débité dans un tronc calculé ; le fil est une couleur, sans relief ; cernes inégaux, bouts gercés.
 
 Scènes P02 et P03 : bois, avance, cadence ralentie, sciure et chutes sont des mises en scène. L'interface lue par
 `src/ui/features/decoupe.js` est `view.decoupe` = { surface, rayon, apercu, couper, exemple, neuve, avancer, occupe, message }.

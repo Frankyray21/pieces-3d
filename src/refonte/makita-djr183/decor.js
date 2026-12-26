@@ -9,17 +9,21 @@ export const entre = (a, b, t) => a + (b - a) * t;
 /** Nombre pseudo-aléatoire de 0 à 1, toujours le même pour les mêmes entiers. */
 export const hasard = (a, b = 0, c = 0) => { const v = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return v - Math.floor(v); };
 
-/** Fil du bois posé d'avance (axe 0, 1 ou 2) : une pièce sciée garde ses veines d'un morceau à l'autre. */
-export function fil(geo, axe, graine = 1) {
-  const n = geo.attributes.position.count, a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) a[i * 3 + axe] = graine;
+/**
+ * Place du bois dans son tronc (voir bois.js) : fil le long de l'axe 0, 1 ou 2 ; coeur : un point du cœur de l'arbre, dans
+ * le repère de la géométrie (mm). Une pièce sciée garde ses veines d'un morceau à l'autre.
+ */
+export function fil(geo, axe, coeur = [0, 0, 0]) {
+  const n = geo.attributes.position.count, a = new Float32Array(n * 3), t = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { a[i * 3 + axe] = 1; t.set(coeur, i * 3); }
   geo.setAttribute('aGrain', new THREE.BufferAttribute(a, 3));
+  geo.setAttribute('aTronc', new THREE.BufferAttribute(t, 3));
   return geo;
 }
-/** Bois scié : boîte (cotes et centre en mm), arêtes légèrement cassées, fil le long de l'axe donné. */
-export function bois(S, l, h, p, c, matiere, axe, graine, r = 1.2) {
+/** Bois scié : boîte (cotes et centre en mm), arêtes légèrement cassées. place : centre de la pièce quand coeur a été mesuré. */
+export function bois(S, l, h, p, c, matiere, axe, coeur, r = 1.2, place = c) {
   const m = S.box(l * MM, h * MM, p * MM, matiere, { r: r * MM });
-  fil(m.geometry, axe, graine);
+  fil(m.geometry, axe, coeur.map((v, i) => v - place[i]));
   m.userData.noEdges = true;
   m.position.set(c[0] * MM, c[1] * MM, c[2] * MM);
   return m;

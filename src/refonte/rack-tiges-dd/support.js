@@ -2,17 +2,29 @@
 // support en service. Cotes : celles que partagent l'interface et la vidéo (src/models/rack-tiges-dd/support.js), revues
 // sur la figure 1 (RELEVE.md). Repère debout : X le long des traverses, Y le long des poteaux, +Z côté tiges, −Z côté mur.
 import { T2, T15, T25, CLEAR, XP, H_TOP, H_LOW, POST, LEG, WALL, ARM, EXT, SPLIT, HOOK, LUG, CHAIN } from '../../models/rack-tiges-dd/support.js';
-import { hss, tire, conges, chaine, rouge, rougeGlisse, acier, bleuChaine } from './commun.js';
+import { cordon as perle, cordons } from '../_racks/acier.js';
+import { hss, tire, conges, chaine, rouge, rougeGlisse, rougeSoude, rougePlat, acier, bleuChaine } from './commun.js';
 
 const FIN_INT = 0.1, X_GOUPILLE = -0.05; // traverses : bout de la section intérieure, goupille
 const MUR_MANCHON = 0.36; // patte du haut : la partie épaisse s'arrête à 0,36 m du poteau (figure 1)
 export const Y_PIED = 0.18; // axe de l'appui au pied, 0,18 m au-dessus du bas de la patte (figure 6)
 const R_TROU = 0.0083;
 
-/** Cordon de soudure autour d'un profilé carré de côté a, plan perpendiculaire à l'axe. */
-function cordon(S, a, axe, pos) {
-  const h = a / 2 + 0.0012, c = [[-h, -h], [h, -h], [h, h], [-h, h]];
-  return S.at(S.weld(c.map(([u, v]) => (axe === 'x' ? [0, u, v] : axe === 'z' ? [u, v, 0] : [u, 0, v])), 0.0075, rouge(), { closed: true }), pos);
+/**
+ * Soudure d'un profilé carré de côté a au bout de son axe : filet de 5 mm où l'autre pièce dépasse, cordon à plat sur les deux
+ * côtés où les faces sont au ras l'une de l'autre (ras : direction de ces côtés). sens : côté du profilé où monte le filet.
+ */
+function cordon(a, axe, sens, pos, ras = null) {
+  const IN = 0.0254, h = a / 2, e = h - 0.0075, dir = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, liste = [];
+  for (const u of ['x', 'y', 'z'].filter((q) => q !== axe)) for (const s of [-1, 1]) {
+    const w = ['x', 'y', 'z'].find((q) => q !== axe && q !== u), pt = (q, d) => dir[u].map((v, i) => (v * s * d + dir[w][i] * q) / IN), A = dir[axe].map((v) => v * sens), N = dir[u].map((v) => v * s);
+    const g = 7 + (pos[0] + 2) * 11.3 + (pos[2] + 2) * 5.1 + a * 50 + s + (u === 'y' ? 3 : 0);
+    if (u === ras) liste.push(perle([pt(-e, h - 0.0003), pt(e, h - 0.0003)], A, N, 0.27, rougeSoude(), { plat: true, pas: 0.62, bombe: 0.2, grain: g }));
+    else liste.push(perle([pt(-e - 0.004, h - 0.0002), pt(e + 0.004, h - 0.0002)], N, A, 0.2, rougeSoude(), { pas: 0.75, bombe: 0.16, grain: g }));
+  }
+  const o = cordons(liste, rougeSoude());
+  o.position.set(...pos);
+  return o;
 }
 /** Goupille à tête ronde et anneau brisé, tige selon Y (ou X), centrée. */
 function goupille(S, a, axe) {
@@ -35,7 +47,7 @@ function patte(S) {
   const g = S.group(S.at(hss(T25, LEG, rouge(), { trous: [['x', 0.55 - LEG / 2, R_TROU]] }), [0, LEG / 2, 0]));
   // Appui court au pied, côté tiges, soudé à la patte ; la rallonge du bas s'y glisse.
   const l = 0.12;
-  g.add(S.at(hss(T25, l, rouge(), { axe: 'z', trous: [['z', 0.0, R_TROU]] }), [0, Y_PIED, T25 / 2 + l / 2]), cordon(S, T25, 'z', [0, Y_PIED, T25 / 2 + 0.002]));
+  g.add(S.at(hss(T25, l, rouge(), { axe: 'z', trous: [['z', 0.0, R_TROU]] }), [0, Y_PIED, T25 / 2 + l / 2]), cordon(T25, 'z', 1, [0, Y_PIED, T25 / 2], 'x'));
   return g;
 }
 function rallongeBas(S) {
@@ -44,11 +56,11 @@ function rallongeBas(S) {
 }
 function traverseInt(S) {
   const x0 = -CLEAR / 2, l = FIN_INT - x0, xc = x0 + l / 2;
-  return S.at(S.group(hss(T15, l, rougeGlisse(), { axe: 'x', trous: [-0.55, -0.3, X_GOUPILLE].map((x) => ['x', x - xc, R_TROU]) }), cordon(S, T15, 'x', [x0 - xc + 0.002, 0, 0])), [xc, 0, 0]);
+  return S.at(S.group(hss(T15, l, rougeGlisse(), { axe: 'x', trous: [-0.55, -0.3, X_GOUPILLE].map((x) => ['x', x - xc, R_TROU]) }), cordon(T15, 'x', 1, [x0 - xc, 0, 0])), [xc, 0, 0]);
 }
 function traverseExt(S) {
   const l = CLEAR / 2 - SPLIT, xc = SPLIT + l / 2;
-  return S.at(S.group(hss(T2, l, rouge(), { axe: 'x', trous: [['x', X_GOUPILLE - xc, R_TROU]] }), cordon(S, T2, 'x', [CLEAR / 2 - xc - 0.002, 0, 0])), [xc, 0, 0]);
+  return S.at(S.group(hss(T2, l, rouge(), { axe: 'x', trous: [['x', X_GOUPILLE - xc, R_TROU]] }), cordon(T2, 'x', -1, [CLEAR / 2 - xc, 0, 0], 'z')), [xc, 0, 0]);
 }
 /** Patte du haut : manchons soudés de part et d'autre du poteau ; du côté du mur, section plus mince sortie au bout (figure 1). */
 function membrure(S) {
@@ -57,7 +69,7 @@ function membrure(S) {
     S.at(hss(T2, l1, rouge(), { axe: 'z', trous: [['z', 0.09, R_TROU]] }), [0, 0, -T2 / 2 - l1 / 2]),
     S.at(hss(T15, l3, rougeGlisse(), { axe: 'z', trous: [['z', -l3 / 2 + 0.055, R_TROU]] }), [0, 0, -WALL + l3 / 2]),
     S.at(hss(T2, l2, rouge(), { axe: 'z', trous: [['z', 0.3 - T2 / 2 - l2 / 2, R_TROU]] }), [0, 0, T2 / 2 + l2 / 2]),
-    cordon(S, T2, 'z', [0, 0, -T2 / 2 - 0.002]), cordon(S, T2, 'z', [0, 0, T2 / 2 + 0.002]),
+    cordon(T2, 'z', -1, [0, 0, -T2 / 2], 'x'), cordon(T2, 'z', 1, [0, 0, T2 / 2], 'x'),
   );
 }
 function rallongeHaut(S) {
@@ -69,16 +81,16 @@ export const OEILLET = { z: 0.048, y: -0.01, r: 0.0215 };
 function oeillet(S) {
   const o = OEILLET, R = o.r + 0.0125;
   const pts = conges([[0, 0.052], [0.02, 0.05, 0.02], [o.z + R * 0.85, o.y + R * 1.5, R], [o.z + R, o.y - R * 0.9, R * 0.9], [0.012, -0.078, 0.012], [0, -0.078]], 7);
-  const g = S.group(tire(pts, 0.0095, rouge(), { trous: [[o.z, o.y, o.r]], b: 0.0014 }));
-  for (const s of [-1, 1]) g.add(S.weld([[0.002, -0.076, s * 0.006], [0.002, 0.05, s * 0.006]], 0.006, rouge()));
+  const g = S.group(tire(pts, 0.0095, rougePlat(), { trous: [[o.z, o.y, o.r]], b: 0.0014 }));
+  for (const s of [-1, 1]) g.add(S.weld([[0.002, -0.076, s * 0.006], [0.002, 0.05, s * 0.006]], 0.008, rougeSoude()));
   g.children.forEach((m) => { m.rotation.y = Math.PI / 2; });
   return S.group(g);
 }
 /** Crochet fermé : plaque et étrier en rond soudés sur le poteau, côté tiges. */
 function crochet(S) {
   const p = [[0, 0.021, 0.004], [0, 0.02, 0.02], [0, 0.013, 0.034], [0, 0, 0.039], [0, -0.013, 0.034], [0, -0.02, 0.02], [0, -0.021, 0.004]];
-  return S.group(S.at(tire(conges([[-0.021, -0.037, 0.004], [0.021, -0.037, 0.004], [0.021, 0.037, 0.004], [-0.021, 0.037, 0.004]], 3), 0.006, rouge()), [0, 0, 0.003]),
-    S.tube(p, 0.005, rouge(), { seg: 26, radial: 10 }), ...[-1, 1].map((s) => S.weldRing(0.0062, 0.0035, rouge(), { axis: 'z', pos: [0, s * 0.021, 0.0065] })));
+  return S.group(S.at(tire(conges([[-0.021, -0.037, 0.004], [0.021, -0.037, 0.004], [0.021, 0.037, 0.004], [-0.021, 0.037, 0.004]], 3), 0.006, rougePlat()), [0, 0, 0.003]),
+    S.tube(p, 0.005, rougePlat(), { seg: 26, radial: 10 }), ...[-1, 1].map((s) => S.weldRing(0.0062, 0.0045, rougeSoude(), { axis: 'z', pos: [0, s * 0.021, 0.0065] })));
 }
 const chaineQuiPend = (l = 0.85) => chaine([[0, -0.012, 0.026], [0.002, -l / 2, 0.026], [0, -l, 0.024]], bleuChaine(), CHAIN);
 

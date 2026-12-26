@@ -3,6 +3,7 @@ import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { SECTEURS } from './src/data/vitrine.js';
 import { unites } from './src/data/registre.js';
 
@@ -105,20 +106,50 @@ export const sansCopieDePublic = {
   },
 };
 
-// Machines et outils refaits à neuf (src/refonte/<id>/) : la page n'affiche plus leur ancien modèle (src/data/refonte.js),
-// mais l'embarquait encore, un tiers du code à télécharger. Dans la version construite, la page principale et la
-// recherche reçoivent à sa place un module vide. Le serveur de développement garde les anciens (« ?ancien » compare), et
-// les autres pages qui se servent d'un ancien modèle le gardent aussi.
+// Machines et outils refaits à neuf (src/refonte/<id>/) : la page n'affiche plus leur ancien modèle (src/data/modeles.js).
+// Dans la version construite, un module vide prend sa place, au lieu d'un morceau de code gardé pour rien sur tous les
+// appareils. Le serveur de développement garde les anciens (« ?ancien » compare), et les autres pages qui se servent d'un
+// ancien modèle le gardent aussi.
 export const sansModelesRemplaces = {
   name: 'sans-modeles-remplaces',
   apply: 'build',
   enforce: 'pre',
   resolveId(source, importeur) {
     const id = /(?:^|\/)models\/([^/]+)\/index\.js$/.exec(source)?.[1];
-    if (!id || !/\/src\/(main|ui\/features\/recherche)\.js$/.test(importeur || '')) return null;
+    if (!id || !/\/src\/data\/modeles\.js$/.test(importeur || '')) return null;
     return existsSync(resolve(import.meta.dirname, 'src/refonte', id, 'index.js')) ? '\0modele-remplace' : null;
   },
   load: (id) => (id === '\0modele-remplace' ? { code: 'export default {};', syntheticNamedExports: true } : null),
+};
+
+// Liste des vues 3D de chaque équipement (src/data/vues-3d.js), écrite dans la page : le catalogue, la recherche et la
+// liste des assemblages les annoncent sans charger le code des modèles, un morceau par machine (src/data/modeles.js).
+export const vues3d = {
+  name: 'vues-3d',
+  apply: 'build',
+  enforce: 'pre',
+  async load(fichier) {
+    if (!/\/src\/data\/vues-3d\.js$/.test(fichier)) return null;
+    const vues = {};
+    for (const dossier of ['models', 'refonte']) {
+      for (const id of readdirSync(resolve(import.meta.dirname, 'src', dossier))) {
+        const index = resolve(import.meta.dirname, 'src', dossier, id, 'index.js');
+        if (id.startsWith('_') || !existsSync(index)) continue;
+        const { default: b } = await import(pathToFileURL(index).href);
+        vues[id] = Object.keys(b || {}).filter((k) => b[k] && k !== 'preload' && k !== 'liberer');
+      }
+    }
+    return `export default ${JSON.stringify(vues)};`;
+  },
+};
+
+// Page en un seul fichier (scripts/build-artifact.mjs) : UNE_PAGE=1, tout le code dans le même morceau.
+const UNE_PAGE = !!process.env.UNE_PAGE;
+/** Nom d'un morceau de code : celui de la machine ou de l'outil (dossier de src/refonte ou src/models), sinon du module. */
+const nomMorceau = ({ facadeModuleId, moduleIds, name }) => {
+  const machine = (id) => /\/src\/(?:refonte|models)\/([^/_][^/]*)\/index\.js$/.exec(id || '')?.[1];
+  const de = machine(facadeModuleId) || moduleIds.map(machine).find(Boolean);
+  return `assets/${de ? `modele-${de}` : name.replace(/^_+/, '').replace(/^index$/, 'commun')}-[hash].js`;
 };
 
 export default defineConfig({
@@ -128,10 +159,10 @@ export default defineConfig({
     __VERSION_DATE__: JSON.stringify(dateVersion()),
   },
   server: { host: true, port: 5173 },
-  plugins: [sansModelesRemplaces, sansCopieDePublic, horsLigne(version())],
+  plugins: [vues3d, sansModelesRemplaces, sansCopieDePublic, horsLigne(version())],
   build: {
     chunkSizeWarningLimit: 1500,
     modulePreload: false,
-    rollupOptions: { output: { inlineDynamicImports: true } },
+    rollupOptions: { output: UNE_PAGE ? { inlineDynamicImports: true } : { chunkFileNames: nomMorceau } },
   },
 });

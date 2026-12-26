@@ -113,6 +113,7 @@ export const IDEES_VUES = {
   'tete-arret': ['Le head assembly (tête) reste verrouillé au fond', 'Posé sur la landing ring (bague d\'appui), latches (verrous) sortis.'],
   'tete-eau': ['L\'eau traverse la tête, rien ne tourne', 'Elle ressort plus bas, puis descend entre les deux tubes.'],
   'direct-arret': ['Au fond du trou, rotation arrêtée', 'Le core (carotte) reste dans l\'inner tube (tube intérieur).'],
+  'direct-pret': ['Au fond du trou, rotation arrêtée', 'L\'inner tube (tube intérieur) est vide, prêt à recevoir le core (carotte).'],
   'direct-eau': ['L\'eau circule, rien ne tourne', 'Elle descend entre les deux tubes et refroidit la bit (couronne).'],
   'direct-parti': ['Vide : l\'inner tube est remonté avec le core', 'L\'outer tube et la landing ring (bague d\'appui) restent : l\'autre tube s\'y posera.'],
   'direct-descente': [

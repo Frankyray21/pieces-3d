@@ -5,13 +5,14 @@
 //
 // Millimètres : le patin touche le chant x = 0 ; la pièce va vers −X (sa largeur) et le long de Z ; z = 0 : plan de lame.
 import * as THREE from 'three';
-import { mat } from '../../viewer/materials.js';
 import { MM, borne } from '../_scies/coque.js';
 import { LAME, PUBLIE } from './scie.js';
+import { BOIS } from './bois.js';
 import { bois, commander, doux, entre, fil, hasard, sciure } from './decor.js';
 
 const EP = 38, LARGE = 89, CHUTE = 180, RESTE = 580, TRAIT = 1.6; // 2 × 4 raboté, bout scié de 180 mm
 const CALE = 140, BAS = CALE, DESSUS = CALE + EP;
+const COEUR = [-31, BAS - 16, -2000]; // cœur de l'arbre d'où vient le 2 × 4, sous la pièce
 const CADENCE = 7; // courses par seconde à l'écran
 const T1 = 1.7, MARCHE = 0.8, COUPE = 6, T2 = T1 + MARCHE + COUPE + 1, T3 = T2 + 2.2;
 const DEBUT = T1 + MARCHE, FIN = DEBUT + COUPE;
@@ -49,7 +50,7 @@ function tranche(matiere) {
   g.setAttribute('position', new THREE.BufferAttribute(P, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(n, 3));
   g.setIndex(t);
-  fil(g, 2);
+  fil(g, 2, COEUR);
   const m = new THREE.Mesh(g, matiere);
   m.userData.noEdges = true;
   m.frustumCulled = false;
@@ -87,11 +88,11 @@ export function P02(api) {
   const S = api.S, vus = new Set();
   const put = (r, o, e) => { api.part(r, o, e, { noLabel: vus.has(r) }); vus.add(r); return o; };
   const scie = put('1', api.sub('P01'), [0.12, 0.12, 0]), cde = commander(scie);
-  const pin = mat('woodPlaned'), xm = -LARGE / 2, ym = CALE + EP / 2;
+  const pin = BOIS.rabote(), xm = -LARGE / 2, ym = CALE + EP / 2;
   const coupe = tranche(pin);
-  put('2', S.group(bois(S, LARGE, EP, RESTE, [xm, ym, -RESTE / 2 - TRAIT / 2], pin, 2), coupe.m), [0, 0, -0.1]);
-  const chute = put('3', S.group(bois(S, LARGE, EP, CHUTE, [0, 0, 0], pin, 2)), [0, 0, 0.12]);
-  for (const [i, z] of [-150, -490].entries()) put('4', bois(S, 300, CALE, CALE, [xm + 6, CALE / 2, z], 'wood', 0, 1.3 + i * 0.4, 3), [0, -0.09, 0]);
+  put('2', S.group(bois(S, LARGE, EP, RESTE, [xm, ym, -RESTE / 2 - TRAIT / 2], pin, 2, COEUR), coupe.m), [0, 0, -0.1]);
+  const chute = put('3', S.group(bois(S, LARGE, EP, CHUTE, [0, 0, 0], pin, 2, COEUR, 1.2, [xm, ym, TRAIT / 2 + CHUTE / 2])), [0, 0, 0.12]);
+  for (const [i, z] of [-150, -490].entries()) put('4', bois(S, 300, CALE, CALE, [xm + 6, CALE / 2, z], BOIS.cale(), 0, [3000 + 4100 * i, 84 - 25 * i, z + 12 - 37 * i], 3), [0, -0.09, 0]);
   const vol = sciure(260, 2.8), tas = sciure(1500, 2.6);
   put('5', S.group(vol.objet, tas.objet), [0, -0.05, 0.08]);
 

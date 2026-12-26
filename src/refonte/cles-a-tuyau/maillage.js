@@ -187,7 +187,7 @@ export function marque(texte, h, s) {
       if (q === 'm') p.moveTo(n(), n()); else if (q === 'l') p.lineTo(n(), n());
       else { const u = n(), v = n(), a = n(), d = n(); p.quadraticCurveTo(a, d, u, v); }
     }
-    const g = facesPlanes(new THREE.ExtrudeGeometry(p.toShapes(), { depth: (1.3 * s - b) / k, bevelEnabled: true, bevelThickness: b / k, bevelSize: b / k, bevelOffset: -b / k / 2, bevelSegments: 1, curveSegments: h < 0.02 ? 2 : 3 }));
+    const g = facesPlanes(new THREE.ExtrudeGeometry(p.toShapes(), { depth: (1.3 * s - b) / k, bevelEnabled: true, bevelThickness: b / k, bevelSize: b / k, bevelOffset: -b / k / 2, bevelSegments: 1, curveSegments: h < 0.026 ? 2 : 3 }));
     const a = (g.index ? g.toNonIndexed() : g).attributes.position.array;
     for (let j = 0; j < a.length; j += 9) {
       if (Math.max(a[j + 2], a[j + 5], a[j + 8]) < 1e-3) continue;   // dessous noyé

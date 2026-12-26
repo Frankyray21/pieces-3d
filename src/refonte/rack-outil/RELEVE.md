@@ -16,3 +16,10 @@ Ronde 2 : crochets en L relevés de nouveau (vue de face agrandie et isométriqu
 coin du bas au rayon de 3/8 po. Tuyau debout à 24 9/32 po, que le plan arrondit à 24 1/4 : c'est la seule place qui donne à la fois
 3 po jusqu'au tuyau couché et 1 11/16 po depuis le dernier crochet. Tenons : fente au bord franc, soudure bouchon à fleur. Usure
 supposée : acier frotté sur le dessus des crochets, où l'outil porte.
+
+Tour t4 : un seul rouge d'atelier satiné ; l'acier paraît par plages inégales là où l'outil sert (dessus des sept crochets, lèvre des
+tubes, coins et chants de la plaque, face d'accrochage des pattes), la crasse se tient au pied des cordons et au fond des tubes.
+Cordons de 3/16 po refaits en vaguelettes qui se recouvrent, des deux côtés de chaque crochet et de chaque tube debout, tout le tour
+du tuyau couché. Crochets : chants plats, arêtes franches (0,01 po) ; le bout en demi-rond et le coin du bas arrondi sont gardés,
+le plan en trace les lignes de tangence (vue de face, à 3/16 po du haut et 3/8 po du bas) et l'isométrique les montre. Usure, crasse
+et poussière supposées : le plan ne donne que la forme.

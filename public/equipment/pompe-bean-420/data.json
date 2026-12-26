@@ -122,7 +122,7 @@
   "P07": "Liste des pièces de la FMC L0918BCD (catalogue TIME Ltd, page PU5)",
   "P08": "Figure 1 : photo de la pompe et sens de rotation (manuel, page 7)",
   "P09": "Figure 4 et tableau 5 : option à arbre cannelé (manuel, page 21)",
-  "P10": "Tableau 7 : couples de serrage (manuel, page 36)",
+  "P10": "Tableau 7 : couples de serrage (manuel, page 36). Repères 27 et 28 faux : se fier à la taille de la vis",
   "P11": "Tableau 8 : jeux critiques (manuel, page 37)",
   "P12": "Figure 6 et tableau 9 : accessoires de montage et coupelles de rechange (manuel, page 43)",
   "P13": "Fiche technique AL0918 : caractéristiques et tableau de débit"
@@ -421,7 +421,7 @@
      12,
      "Cap screw, Pinion Bearing (vis à tête hexagonale 3/8-16 × 3/4 po)",
      {
-      "note": "Trois par boîtier : deux boîtiers de palier et deux boîtiers d'arbre d'entrée. Serrage : 25 lb·pi (tableau 7). Vue éclatée FMC (page P01) : repère 46."
+      "note": "Trois par boîtier : deux boîtiers de palier et deux boîtiers d'arbre d'entrée. Serrage : 25 lb·pi (tableau 7). Le tableau 7 du manuel se trompe de repère pour cette vis (il écrit 28 pour les vis 3/8 po des boîtiers, 27 pour la vis de pression 5/16 po) : se fier à la taille. Vue éclatée FMC (page P01) : repère 46."
      }
     ],
     [
@@ -448,7 +448,7 @@
      3,
      "Set Screw (vis de pression 5/16-18 × 1/2 po de l'axe de pied de bielle)",
      {
-      "note": "Serrage : 10 lb·pi (tableau 7). Vue éclatée FMC (page P01) : repère 42."
+      "note": "Serrage : 10 lb·pi (tableau 7). Le tableau 7 du manuel se trompe de repère pour cette vis (il écrit 28 pour les vis 3/8 po des boîtiers, 27 pour la vis de pression 5/16 po) : se fier à la taille. Vue éclatée FMC (page P01) : repère 42."
      }
     ],
     [

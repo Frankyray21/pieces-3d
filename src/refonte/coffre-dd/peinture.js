@@ -1,13 +1,14 @@
 // Peinture d'atelier sur tôle du coffre : tôle un peu voilée, grain du pistolet, passes plus ou moins chargées, arêtes
 // frottées, éraflures rares, poussière au pied de la caisse et sur les dessus. Tout vient d'un bruit calculé (sans texture) :
 // aucun carreau ne se répète sur les grandes faces.
-// Données par sommet : distance aux arêtes vives (aVif, posée par `avecPatine`), hauteur au-dessus du sol et numéro de la
-// pièce (aTole, posées par `situer`).
+// Données par sommet : distance aux arêtes vives (aVif, posée par `avecPatine`), hauteur au-dessus du sol, numéro de la pièce
+// et place dans le coffre (aTole, posées par `situer`).
 import { THREE } from '../_racks/coffre.js';
 
 const PARS = /* glsl */`
-varying vec2 vTole;
+varying vec4 vTole;   // hauteur, numéro de pièce, x et z dans le coffre (m)
 varying vec3 vVif;
+uniform vec2 uCoin;   // demi-largeur et demi-profondeur de la caisse (m)
 uniform vec4 uTole;   // voile, grain, poussière du bas, arêtes (m)
 uniform vec3 uFond;
 // Bruit calculé, sans texture : aucun carreau, donc aucun motif répété sur les grandes faces.
@@ -15,6 +16,15 @@ float tHas( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.
 float tVal( vec2 p ) {
   vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
   return mix( mix( tHas( i ), tHas( i + vec2( 1.0, 0.0 ) ), f.x ), mix( tHas( i + vec2( 0.0, 1.0 ) ), tHas( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
+}
+// Marque de choc ou de frottement : un trait par case, longueur et sens libres, ep fois l'épaisseur d'une rayure ; rend la force du trait.
+float tTrait( vec2 uv, float s, float g, float px, float seuil, float ep ) {
+  vec2 q = uv / s, c = floor( q ) + g, f = fract( q );
+  if ( tHas( c ) > seuil ) return 0.0;
+  vec2 a = vec2( tHas( c + 1.3 ), tHas( c + 2.7 ) ) * 0.84 + 0.08, b = vec2( tHas( c + 3.1 ), tHas( c + 4.9 ) ) * 0.84 + 0.08, ba = b - a;
+  float h = clamp( dot( f - a, ba ) / max( dot( ba, ba ), 1e-4 ), 0.0, 1.0 ), arc = ( tHas( c + 7.7 ) - 0.5 ) * 0.05 * h * ( 1.0 - h );
+  float d = length( f - a - ba * h + arc * vec2( -ba.y, ba.x ) * 4.0 ) * s, l = ( 0.00025 + 0.0006 * tHas( c + 6.1 ) ) * ep;
+  return ( 1.0 - smoothstep( l * 0.5, l + px, d ) ) * min( 1.0, 2.4 * l / px ) * smoothstep( 0.0, 0.2, h ) * smoothstep( 1.0, 0.7, h ) * ( 0.45 + 0.55 * tHas( c + 8.8 ) );
 }
 float tFbm( vec2 p ) { return 0.55 * tVal( p ) + 0.29 * tVal( mat2( 1.62, 1.18, -1.18, 1.62 ) * p + 7.3 ) + 0.16 * tVal( mat2( 1.1, 3.9, -3.9, 1.1 ) * p + 19.1 ); }`;
 
@@ -32,12 +42,10 @@ if ( gl_FrontFacing ) {
     sin( tQ.y * 7.7 - tQ.x * 3.3 + tN * 7.0 ) + 0.6 * sin( tQ.y * 15.1 + tQ.x * 5.2 + tN * 3.0 ) );
   sDelta += vSurfM * ( ( tU * tP.x + tV * tP.y ) * uTole.x );
   vec2 tO = tQ + 37.0 * tN + 11.0;
-  // Gondolement des grandes tôles : creux et bosses doux d'environ 40 cm, sans période, puis peau d'orange de la peinture.
-  // (Une seule taille de bosse : avec des bosses dans les bosses, le reflet d'une rampe se défaisait en nuages.)
-  float tE0 = tVal( tO * 2.4 ), tE1 = tVal( tO * 420.0 );
-  vec2 tGo = ( vec2( tVal( tO * 2.4 + vec2( 0.1, 0.0 ) ), tVal( tO * 2.4 + vec2( 0.0, 0.1 ) ) ) - tE0 ) / 0.1;
+  // Peau d'orange de la peinture. (Aucune bosse d'une autre taille : le reflet d'une rampe se défaisait en taches de buée.)
+  float tE1 = tVal( tO * 420.0 );
   vec2 tPe = ( vec2( tVal( tO * 420.0 + vec2( 0.4, 0.0 ) ), tVal( tO * 420.0 + vec2( 0.0, 0.4 ) ) ) - tE1 ) * ( 1.0 - smoothstep( 0.0006, 0.002, tPx ) );
-  sDelta += vSurfM * ( tU * ( 1.3 * uTole.x * tGo.x + 1.6 * uTole.x * tPe.x ) + tV * ( 1.3 * uTole.x * tGo.y + 1.6 * uTole.x * tPe.y ) );
+  sDelta += vSurfM * ( tU * ( 1.6 * uTole.x * tPe.x ) + tV * ( 1.6 * uTole.x * tPe.y ) );
   float n0 = tFbm( tO * 1.7 ) - 0.5, n1 = tFbm( tO * 7.0 + 3.0 ) - 0.5, n2 = tFbm( tO * 55.0 ) - 0.5;
   // Passes du pistolet : larges bandes à peine plus chargées ; le lustre change plus que la teinte.
   float tL = tVal( vec2( tO.x * 0.8, tO.y * 6.5 ) ) - 0.5;
@@ -47,24 +55,30 @@ if ( gl_FrontFacing ) {
   float tTe = smoothstep( 0.1, 0.24, tFbm( tO * vec2( 3.1, 2.3 ) + 41.0 ) - 0.5 + 0.22 * n2 + 0.25 * n1 ) * uTole.y;
   diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.12 + vec3( 0.022, 0.016, 0.014 ), 0.2 * tTe );
   roughnessFactor = clamp( roughnessFactor + 0.07 * tTe, 0.05, 1.0 );
-  // Éraflures : rares, longues de 3 à 12 cm, chacune à sa place (une case sur sept en porte une).
-  vec2 tG = mat2( 0.94, 0.34, -0.34, 0.94 ) * tO * vec2( 6.0, 9.0 ), tI = floor( tG ), tF = fract( tG ) - 0.5;
-  float tAl = tHas( tI + 5.0 ), tInc = ( tHas( tI + 9.0 ) - 0.5 ) * 0.7;
-  float tDi = abs( tF.y - 0.5 * ( tAl * 4.0 - floor( tAl * 4.0 ) - 0.5 ) - tInc * tF.x ) / 9.0;
-  float tR = step( 0.86, tHas( tI ) ) * ( 1.0 - smoothstep( 0.0003, 0.0004 + tPx, tDi ) ) * smoothstep( 0.46, 0.2, abs( tF.x ) ) * min( 1.0, 0.0011 / tPx );
-  diffuseColor.rgb = mix( diffuseColor.rgb, mix( diffuseColor.rgb * 1.25, uFond, 0.35 ), tR * 0.5 );
+  // Marques : fourches et chocs. Presque toutes au bas de la caisse et près des angles, dans tous les sens ; acier nu au fond des plus fortes.
+  float tSol = vTole.x - 0.1, tBasse = 1.0 - smoothstep( 0.04, 0.5, tSol ), tCoin = 1.0 - smoothstep( 0.0, 0.17, tX ? uCoin.y - abs( vTole.w ) : uCoin.x - abs( vTole.z ) );
+  float tMq = uTole.y * ( 0.05 + 0.5 * tBasse * tBasse + 0.24 * tCoin );
+  float tR = max( max( tTrait( tO, 0.15, 3.0, tPx, tMq, 1.0 ), tTrait( mat2( 0.8, 0.6, -0.6, 0.8 ) * tO, 0.083, 11.0, tPx, tMq * 1.1, 1.0 ) ), max( tTrait( mat2( 0.28, -0.96, 0.96, 0.28 ) * tO, 0.052, 23.0, tPx, tMq * 1.2, 1.0 ), tTrait( mat2( 0.6, 0.8, -0.8, 0.6 ) * tO, 0.11, 31.0, tPx, tMq * 0.8, 1.0 ) ) );
+  // Frottements : bandes de quelques millimètres, longues de 10 à 30 cm, ternes et hachées par le grain de la tôle.
+  float tFr = max( tTrait( tO, 0.37, 47.0, tPx, tMq * 0.62, 5.0 ), tTrait( mat2( 0.45, 0.89, -0.89, 0.45 ) * tO, 0.29, 61.0, tPx, tMq * 0.5, 4.0 ) );
+  tFr *= smoothstep( 0.34, 0.66, 0.6 * tFbm( tO * 70.0 ) + 0.4 * tVal( tO * 260.0 ) );
+  diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.2 + vec3( 0.045, 0.034, 0.03 ), 0.75 * tFr );
+  diffuseColor.rgb = mix( diffuseColor.rgb, uFond * 1.1, 0.7 * smoothstep( 0.62, 0.9, tFr ) );
+  roughnessFactor = clamp( roughnessFactor + 0.2 * tFr, 0.05, 1.0 );
+  diffuseColor.rgb = mix( diffuseColor.rgb, mix( diffuseColor.rgb * 1.35 + 0.015, uFond * 1.25, smoothstep( 0.35, 0.8, tR ) ), 0.8 * tR );
+  metalnessFactor = mix( metalnessFactor, 0.25, smoothstep( 0.45, 0.9, tR ) );
   // Arêtes frottées : peinture amincie sur quelques millimètres, puis métal terni par endroits seulement.
   diffuseColor.rgb *= 1.0 + 0.14 * ( 1.0 - smoothstep( 0.0, 0.006, tVif ) );
-  float tA = uTole.w * smoothstep( 0.05, 0.3, n1 + 0.4 * n2 ) * 2.4;
+  float tA = uTole.w * smoothstep( 0.05, 0.3, n1 + 0.4 * n2 + 0.12 * tBasse ) * ( 2.4 + 2.6 * tBasse );
   float tNu = ( 1.0 - smoothstep( tA * 0.6, tA + tPx * 0.7, tVif + n2 * tA ) ) * smoothstep( 0.0, 0.0002, tA );
   diffuseColor.rgb = mix( diffuseColor.rgb, uFond * ( 0.95 + 0.4 * n2 ), tNu );
   metalnessFactor = mix( metalnessFactor, 0.4, tNu );
   roughnessFactor = mix( roughnessFactor, 0.45, tNu );
   // Saleté. Bas de caisse : liseré de poussière rejaillie du sol, dense au pied, perdu en 6 à 12 cm. Aucune coulure :
   // la photo du coffre fermé n'en montre pas. Dessus : voile mince posé à plat, essuyé près des arêtes.
-  float tMur = 1.0 - smoothstep( 0.55, 0.85, abs( tHaut ) ), tSol = vTole.x - 0.1;
-  float tPied = 1.0 - smoothstep( -0.01, 0.075 + 0.07 * n1 + 0.05 * n0, tSol );
-  float tD = uTole.z * tMur * 0.55 * tPied * tPied * ( 0.75 + 0.5 * n0 + 0.6 * n2 );
+  float tMur = 1.0 - smoothstep( 0.55, 0.85, abs( tHaut ) );
+  float tPied = 1.0 - smoothstep( -0.01, 0.13 + 0.12 * n1 + 0.09 * n0, tSol );
+  float tD = uTole.z * tMur * 0.72 * tPied * tPied * ( 0.75 + 0.5 * n0 + 0.6 * n2 );
   tD = max( tD, 0.3 * uTole.z * smoothstep( 0.75, 0.97, tHaut ) * smoothstep( 0.0, 0.018, tVif ) * clamp( 0.65 + 1.5 * n0 + 0.6 * n1, 0.0, 1.0 ) );
   tD = clamp( tD, 0.0, 0.6 ) * ( 1.0 - 0.6 * tNu );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.33, 0.255, 0.19 ) * ( 1.0 + 0.3 * n2 ), tD );
@@ -82,8 +96,9 @@ export function peindre(m, reglages = {}) {
     if (!actif()) return;
     shader.uniforms.uTole = { value: new THREE.Vector4(r.voile, r.grain, r.bas, r.arete) };
     shader.uniforms.uFond = { value: new THREE.Color(r.fond) };
+    shader.uniforms.uCoin = { value: new THREE.Vector2(0.6096, 0.50165) }; // caisse de 48 × 39 1/2 po
     shader.vertexShader = shader.vertexShader
-      .replace('varying vec3 vSurfP;', 'varying vec3 vSurfP;\nattribute vec2 aTole;\nattribute vec3 aVif;\nvarying vec2 vTole;\nvarying vec3 vVif;')
+      .replace('varying vec3 vSurfP;', 'varying vec3 vSurfP;\nattribute vec4 aTole;\nattribute vec3 aVif;\nvarying vec4 vTole;\nvarying vec3 vVif;')
       .replace('vSurfP = position;', 'vSurfP = position;\nvTole = aTole;\nvVif = aVif;');
     shader.fragmentShader = shader.fragmentShader
       .replace('// Pente 3D (repère pièce)', `${PARS}\n// Pente 3D (repère pièce)`)
@@ -111,9 +126,9 @@ export function situer(objet) {
   const n = (numero = (numero + 0.381966) % 1), p = new THREE.Vector3();
   objet.traverse((o) => {
     if (!o.isMesh || !o.material.userData?.tole) return;
-    const P = o.geometry.attributes.position, a = new Float32Array(P.count * 2);
-    for (let i = 0; i < P.count; i++) { a[i * 2] = p.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).y; a[i * 2 + 1] = n; }
-    o.geometry.setAttribute('aTole', new THREE.BufferAttribute(a, 2));
+    const P = o.geometry.attributes.position, a = new Float32Array(P.count * 4);
+    for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); a[i * 4] = p.y; a[i * 4 + 1] = n; a[i * 4 + 2] = p.x; a[i * 4 + 3] = p.z; }
+    o.geometry.setAttribute('aTole', new THREE.BufferAttribute(a, 4));
   });
   return objet;
 }

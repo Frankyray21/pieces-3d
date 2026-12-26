@@ -653,7 +653,8 @@ export function creerRecupDR(ctx) {
   // ------------------------------------------------------------ nouvelle tige (rod) : du rack au mât, vissée à la main
   // N_RACK tiges libres, debout au plancher dans les creux du premier rang du rack, bout mâle en bas, comme la rod suivante
   // de la STM-1500 (stm-1500.js, B_RK, U_RK : relevés sur le décor). Celle de rang n sert au n-ième ajout ; une fois serrée
-  // par la tête, elle fait partie du train (dr1500.js, e.tiges) : le rack se vide, rien n'apparaît ni ne disparaît.
+  // par la tête, elle fait partie du train (dr1500.js, e.tiges) : le rack se vide, rien n'apparaît ni ne disparaît ; la
+  // séquence finit quand la dernière est vissée (rackVide, e.fini).
   // La tige couchée du support porte la swivel : elle n'est pas prise ici.
   const N_RACK = 12, TIGES0 = e.tiges;
   const B_RK = new THREE.Vector3(0.885, SOL + 0.008, -1.311), PAS_RK = new THREE.Vector3(0.07, 0, -0.0018), U_RK = new THREE.Vector3(-0.006, 1, -0.152).normalize();
@@ -665,9 +666,10 @@ export function creerRecupDR(ctx) {
   const N_VIS = 8; // coups de main du vissage, une main après l'autre
   /** Vrai quand la tige ajoutée est comptée dans le train (dr1500.js). */
   const auTrain = () => e.etape === 4 && e.tiges !== Math.round(e.profondeur / ROD_L);
-  const modR = (n) => ((n % N_RACK) + N_RACK) % N_RACK;
+  /** Tiges déjà prises au rack. */
+  const prises = () => Math.max(0, Math.min(N_RACK, e.tiges - TIGES0));
   /** Rang de la tige de l'étape 5 en cours. */
-  const rangT = () => modR(e.tiges - TIGES0 - (auTrain() ? 1 : 0));
+  const rangT = () => Math.min(N_RACK - 1, prises() - (auTrain() ? 1 : 0));
   const tigeM = { matrix: new THREE.Matrix4(), long: ROD_L }; // comme les tubes : bout mâle à l'origine, x vers l'avant
   const lon = (o) => o.long ?? TUBE_L;
   const _tU = new THREE.Vector3(), _tQ = new THREE.Quaternion(), _tR = new THREE.Matrix4(), _tS = new THREE.Vector3(1, 1, 1);
@@ -732,7 +734,7 @@ export function creerRecupDR(ctx) {
   let rangPose = -1;
   /** Tiges du rack, dont celle que l'aide-foreur a en mains. */
   function poserTiges(T) {
-    const n = modR(e.tiges - TIGES0), libre = e.etape === 4 && !auTrain();
+    const n = prises(), libre = e.etape === 4 && !auTrain();
     if (!libre && n === rangPose) return;
     rangPose = libre ? -1 : n;
     tigesRack.count = N_RACK - n; // (rangées à l'envers : les tiges parties sont les dernières de la liste)
@@ -2132,7 +2134,7 @@ export function creerRecupDR(ctx) {
 
   chargerCatalogue();
   return {
-    RC, PO, RT, R2, DR, POMPE, LEV, LEV2, leveTiges, D_AJOUT, tA, T0_AJOUT, ARRET, tigeM, tigesRack, rangT,
+    RC, PO, RT, R2, DR, POMPE, LEV, LEV2, leveTiges, D_AJOUT, tA, T0_AJOUT, ARRET, tigeM, tigesRack, rangT, N_RACK, rackVide: () => prises() >= N_RACK,
     enceinte4, vidage, vidEnCours, poserRecup, poserAide, phase, consigne, phaseVidage, consigneVidage, treuil,
     recupVu, overshot, tubePlein, tubeVide, cable, TUBE_L, OV_L, L_TETE, R_TUBE, X_CROISE, P_COIN, F_SOL, C_HANCHE,
     posteT: POSTE_T, sortieAide: S_AJOUT, entreeAide: E_TUBE,

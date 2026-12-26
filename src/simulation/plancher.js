@@ -291,6 +291,29 @@ function salir(m, U) {
   m.customProgramCacheKey = () => 'pd-sale';
 }
 
+// Outils au mur, leurs supports et tiges du rack : neufs et un peu sales, jamais rouillés (choix de François). Les tiges
+// prennent l'acier gris de celles des foreuses ; traces grasses et voile de poussière de roc, plus épais sur les dessus
+// (teintes et quantités : valeurs d'aspect, non validées). Les clés à tuyau ont les textures du catalogue (dans les .glb).
+const ACIER_NEUF = { rodWorn: 0x888b8d, rodRust: 0x7f8285, rodRustDark: 0x707376, rodDull: 0x797c7f };
+const F_OUTIL = `
+{ vec3 oN = normalize(cross(dFdx(vVw), dFdy(vVw))), oA = abs(oN);
+  vec2 oP = oA.y > 0.7 ? vVw.xz : (oA.x > oA.z ? vVw.zy : vVw.xy);
+  diffuseColor.rgb *= 1.0 - 0.32 * smoothstep(0.50, 0.78, sF(oP * 9.0 + 3.7));
+  float oV = clamp(0.06 + 0.22 * sF(oP * 4.3 + 11.0) + 0.26 * max(oN.y, 0.0), 0.0, 0.5);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.215, 0.20, 0.175) * (0.8 + 0.4 * sN(oP * 60.0)), oV); }
+`;
+
+function outilSale(m, U) {
+  if (ACIER_NEUF[m.name]) m.color.setHex(ACIER_NEUF[m.name]);
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${V_PARS}`).replace('#include <fog_vertex>', `#include <fog_vertex>\n${V_CODE}`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${F_SALE}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${F_OUTIL}`);
+  };
+  m.customProgramCacheKey = () => 'pd-outil';
+}
+
 // Treillis et sangles à 2 cm d'un roc éclairé : le roc leur renvoie la lumière par derrière (visite, L52.REBOND_SOUTIEN 0,6) :
 // une part de la lumière directe reçue (ombres comprises), sans direction.
 // L'occlusion ambiante du post-traitement (GTAO, ordinateur) noircissait les fils, à 2 cm du roc : ils sont retirés de
@@ -460,6 +483,7 @@ export async function chargerPlancher({ qualite, foreuse = 'stm', progres = () =
       vus.add(o.material);
       if (/^wood/.test(nom) && o.material.map) salir(o.material, U);
       else if (/^(Treillis_|Sangle_Acier)/.test(nom)) rebond(o.material, H);
+      else if (ACIER_NEUF[nom] || /^(Support_pipewrench|Rack_outil)/.test(o.name)) outilSale(o.material, U);
     }
     if (/^(Treillis_|Sangle_Acier)/.test(nom)) horsOcclusion(o);
     o.receiveShadow = true;

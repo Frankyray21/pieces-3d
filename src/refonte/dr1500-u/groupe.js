@@ -67,11 +67,13 @@ function chassis() {
   t([XM, Y, 0.2], [X0, Y, 0.2], T, 0.03);
   // Plaque des passe-cloisons, à trous, et plaque basse à quatre bossages.
   const P = PRISES;
-  g.push(tole(rect(0.195, 0.64, 0.53, 1.06, 0.01), EP_HAUT, R, { plan: 'zy', c: XP, holes: [...P.valve.map(([, y, z]) => [z, y, 0.0125]), ...[0.455, 0.375, 0.295].map((z) => [z, 0.945, 0.0125]), [0.255, 0.7, 0.006], [0.49, 0.7, 0.006]] }));
+  g.push(tole(rect(0.195, 0.64, 0.53, 1.06, 0.01), EP_HAUT, MAT.plaqueGroupe, { plan: 'zy', c: XP, holes: [...P.valve.map(([, y, z]) => [z, y, 0.0125]), ...[0.455, 0.375, 0.295].map((z) => [z, 0.945, 0.0125]), [0.255, 0.7, 0.006], [0.49, 0.7, 0.006]] }));
   // Dedans sombre du groupe, vu par les trous libres de la plaque et par l'éclair découpé des deux bouts.
   g.push(pave(XP + 0.012, XP + 0.0135, 0.92, 0.97, 0.27, 0.48, MAT.noirMat), pave(XP + 0.012, XP + 0.0135, 0.688, 0.712, 0.24, 0.505, MAT.noirMat));
   g.push(pave(X0 - 0.014, X0 - 0.0125, 0.73, 0.98, -0.27, -0.13, MAT.noirMat), pave(X1 + 0.0125, X1 + 0.014, 0.67, 0.92, -0.045, 0.09, MAT.noirMat), pave(X1 - 0.046, X1 - 0.0445, 0.77, 1.02, -0.292, -0.225, MAT.noirMat));
-  g.push(tole(rect(0.33, 0.2, 0.53, 0.55, 0.01), EP_BAS, R, { plan: 'zy', c: XP, holes: [[P.A[2], P.A[1], 0.021], [P.B[2], P.B[1], 0.021], [P.drain[2], P.drain[1], 0.014]] }));
+  // Plaque vissée : deux trous de vis au dessin (p. 7), en bas ; les deux du haut sont supposés.
+  for (const [z, y] of [[0.255, 0.7], [0.49, 0.7], [0.348, 1.022], [0.49, 1.022]]) g.push(at(S.bolt(0.0095, 0.02, 'zinc', { axis: '-x', washer: true }), [XH, y, z]));
+  g.push(tole(rect(0.33, 0.2, 0.53, 0.55, 0.01), EP_BAS, MAT.plaqueGroupe, { plan: 'zy', c: XP, holes: [[P.A[2], P.A[1], 0.021], [P.B[2], P.B[1], 0.021], [P.drain[2], P.drain[1], 0.014]] }));
   // Tôle support du petit refroidisseur et fenêtre du dessous.
   g.push(tole(rect(X1 - 0.32, 0.16, X1 - 0.02, 0.5, 0.01), 0.004, R, { c: W - 0.03, holes: [rect(X1 - 0.29, 0.2, X1 - 0.06, 0.45, 0.01)] }));
   return fusion(...g);
@@ -106,8 +108,8 @@ function pompePistons(L, r, variante) {
   return fusion(...g);
 }
 
-/** branche : vrai dans la place de travail (P001), où un boyau se visse sur chaque traversée. */
-export function P007(api, { branche = false } = {}) {
+/** branche : vrai dans la place de travail (P001), où un boyau se visse sur chaque traversée ; bouchons : passages libres bouchés. */
+export function P007(api, { branche = false, bouchons = false } = {}) {
   api.part(1, chassis(), [0, 0, 0], { labelAt: [0.4, HT, 0.55] });
   // Réservoir à huile : cuve, couvercle rond boulonné, reniflard, deux retours à robinet, jauges à niveau.
   const rx0 = -0.94, rx1 = -0.21, rz0 = -0.51, rz1 = 0.15, ry0 = 0.645, ry1 = 1.03, cx = (rx0 + rx1) / 2 - 0.03, cz = -0.23, g = [];
@@ -153,6 +155,8 @@ export function P007(api, { branche = false } = {}) {
   // du côté extérieur, le six-pans et le mâle où se visse l'écrou du boyau de la place de travail.
   const trav = (q, r, ep) => { api.add(at(traversee(r, ep, [-1, 0, 0]), q)); if (!branche) api.add(embout(prise(q, [-1, 0, 0]), r)); };
   for (const q of PRISES.valve) trav(q, R12, EP_HAUT);
+  // Les trois passages libres du dessin sont bouchés sur la machine en place (supposé), ouverts sur la feuille.
+  if (bouchons) for (const z of [0.455, 0.375, 0.295]) api.add(at(group(fusion(S.bolt(0.0165, 0.018, 'zinc', { axis: '-x', washer: true }))), [XH, 0.945, z]));
   trav(PRISES.A, R1, EP_BAS); trav(PRISES.B, R1, EP_BAS); trav(PRISES.drain, R34, EP_BAS);
   api.part(6, at(fusion(S.lathe([[0, 0], [0.055, 0], [0.055, 0.008], [0.05, 0.012], [0.05, 0.055], [0.054, 0.06], [0.054, 0.07], [0.02, 0.075], [0.02, 0.095], [0, 0.095]], 'castAlu', { seg: 36 }), at(S.cyl(0.016, 0.04, 'castAlu', { axis: 'x', seg: 20 }), [0.065, 0.03, 0]), at(S.cyl(0.016, 0.04, 'castAlu', { axis: 'x', seg: 20 }), [-0.065, 0.03, 0]), S.box(0.26, 0.009, 0.022, 'zinc', { r: 0.003, pos: [0.12, 0.088, 0] }), at(S.cyl(0.013, 0.07, 'black', { axis: 'z', seg: 18 }), [0.25, 0.092, 0])), [-0.87, ry1, -0.06], [0, 1.2, 0]), [-0.5, 0.95, 0]);
   api.part(7, at(fusion(S.box(0.1, 0.06, 0.085, 'gunmetal', { r: 0.012, pos: [0, 0.03, 0] }), S.lathe([[0, -0.2], [0.03, -0.2], [0.043, -0.19], [0.045, -0.18], [0.045, -0.005], [0.049, 0], [0, 0]], 'black', { seg: 40 }), at(S.cyl(0.022, 0.014, 'zinc', { axis: 'x', seg: 6 }), [0.055, 0.032, 0]), at(S.cyl(0.022, 0.014, 'zinc', { axis: 'x', seg: 6 }), [-0.055, 0.032, 0]), at(S.cyl(0.013, 0.03, 'black', { seg: 20 }), [0, 0.07, 0]), at(S.cyl(0.018, 0.02, 'black', { seg: 6 }), [0, -0.21, 0])), [-0.05, 0.9, 0.33]), [0.1, 0.7, 0.5]);

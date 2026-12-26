@@ -9,6 +9,7 @@ import { creaseNormals } from '../../viewer/shapes.js';
 import {
   MM, affiner, raffiner, arrondir, bloc, boite, borne, cercle, courbe, croise, dans, decouper, fond, fusion, galbe, geometrie, lame, ligne, mailler, tour,
 } from '../_scies/coque.js';
+import { image } from '../_niveaux/forme.js';
 import { MAT, piece } from './matieres.js';
 
 /** Données publiées par Makita. */
@@ -28,7 +29,7 @@ const poly = (pts, r = 0.8) => arrondir(pts.map((p) => px(...p)), r);
 const HAUT = courbe([[24, 45.4], [40, 45.2], [50, 44.8], [56, 42.6], [61, 39.4], [66.3, 34], [71.5, 30.6], [80, 28.9], [92, 28.2], [103, 29], [112, 32.2], [121, 33.4], [134, 32.4], [150, 28], [160, 25.2], [176, 24.2], [207, 24], [212, 25.6], [218, 26.2], [240, 26.1], [262, 24.4], [275, 20.6], [283, 14], [292, 4]], 3);
 const BAS = courbe([[24, -45.6], [30, -45.2], [45.4, -41.6], [53, -37.2], [61, -33.4], [75, -33.2], [96, -34], [104, -38], [113, -40.6], [125, -41.2], [206, -42.4], [211, -48], [215.5, -52.6], [225, -52.6], [231, -47.6], [236, -41], [242, -35], [250, -32], [270, -30], [292, -24]], 2);
 const LARG = courbe([[24, 31.5], [36, 31.5], [44, 30.6], [54, 27.4], [66, 25.6], [80, 25.4], [96, 27], [112, 30.4], [130, 32], [200, 32], [235, 31], [262, 27.5], [280, 21], [292, 14]], 5);
-const EXPO = courbe([[24, 7], [46, 5.5], [74, 3], [130, 2.8], [240, 2.8], [292, 2.2]], 4);
+const EXPO = courbe([[24, 4.1], [46, 3.7], [74, 2.9], [130, 2.8], [240, 2.8], [292, 2.2]], 4);
 /** Bouche du nez : bord avant, en creux à la hauteur du coulisseau. */
 const BOUCHE = courbe([[-50, 26.5], [-40, 28.6], [-30, 34.5], [-18, 44.5], [-8, 49.4], [4, 50.4], [12, 48], [22, 43.2], [32, 40.6], [50, 40.4]], 1.2);
 
@@ -59,14 +60,14 @@ function corps(x, y, z) {
   if (x > 98 && x < 262 && y > -40 && y < 24 && c < 8) c -= 1.2 * marche(BOSSE(x, y) / 3.4 + 0.5) * (1 - marche((x - 205) / 45)) * borne((Math.abs(z) - 6) / 8);
   if (x > 56 && x < 96 && Math.abs(z) > 10 && c < 6) { const d = Math.min(...PLIS.map((p) => p(x, y))); if (d < 3) c += 0.55 * Math.exp(-((d / 1.1) ** 2)); }
   // Collerette en saillie de 1,6 mm derrière la face avant, marche franche (P02).
-  if (x < 75) c -= 1.6 * borne((BOUCHE(y) + 9 - x) / 0.8 + 0.5);
+  if (x < 75) c -= 1.6 * marche((BOUCHE(y) + 9 - x) / 1.5 + 0.5);
   // Face avant coupée net : collerette à arête vive.
   c = croise(c, (BOUCHE(y) - x) * 0.85, 0.5);
   return c;
 }
 function creuxNez(x, y, z) {
   const f = borne((x - 24) / 42), k = 1 - 0.3 * f * f;
-  return Math.max(galbe(y - (HAUT(x) + BAS(x)) / 2 - 1, z, ((HAUT(x) - BAS(x)) / 2 - 3.6) * k, (LARG(x) - 3.4) * k, 5), x - 72);
+  return Math.max(galbe(y - (HAUT(x) + BAS(x)) / 2 - 1, z, ((HAUT(x) - BAS(x)) / 2 - 3.6) * k, (LARG(x) - 3.4) * k, 3.9), x - 72);
 }
 function poignee(x, y, z) {
   const u = x * cu - y * su, v = x * su + y * cu;
@@ -106,12 +107,12 @@ const CADRE = g2([[470, 107, 14], [447, 116, 14], [444, 141, 14], [448, 168, 12]
 const ARRIERE = g2([[570, 40], [565, 92, 6], [563.4, 98], [563.4, 108], [588, 108], [588, 140], [622, 140], [622, 178, 3], [640, 187, 4], [696, 233, 3], [690, 246], [700, 420], [1000, 420], [1000, 40]]);
 const PANNEAU = g2([[478, 123, 3], [566, 119, 2], [623, 118, 3], [625, 150], [621, 176], [644, 187, 6], [699, 231, 2], [688, 238, 2], [640, 199, 10], [622, 199, 8], [606, 224, 5], [599, 224], [598, 163, 1], [476, 160, 3], [473, 140, 6]]);
 const PATTE = g2([[568, 185, 1], [597, 185, 1], [596, 226, 3], [575, 226, 3], [569, 205, 3]]);
-const rangee = (x, y, n, pas, l, h, inc = 0) => Array.from({ length: n }, (_, i) => dans(arrondir([px(x + i * pas + inc * h, y), px(x + i * pas + l + inc * h, y), px(x + i * pas + l, y + h), px(x + i * pas, y + h)], 0.35, 2)));
+const rangee = (x, y, n, pas, l, h, inc = 0) => Array.from({ length: n }, (_, i) => dans(arrondir([px(x + i * pas + inc * h, y), px(x + i * pas + l + inc * h, y), px(x + i * pas + l, y + h), px(x + i * pas, y + h)], 0.75, 3)));
 const plusPres = (L) => (x, y) => { let v = -1e3; for (const f of L) v = Math.max(v, f(x, y)); return v; };
 const OUIES = plusPres([
-  ...rangee(414, 115, 4, 8.6, 5.2, 6, 0.25), ...rangee(413, 124, 4, 8.6, 5.2, 6, 0.25),
-  ...rangee(413, 155, 4, 8.6, 5.2, 6, -0.25), ...rangee(415, 164, 4, 8.6, 5.2, 6, -0.25),
-  ...rangee(569, 104, 4, 8, 4.6, 12), ...rangee(567, 167, 4, 7.6, 4.4, 9), ...rangee(626, 96, 4, 8, 4.8, 10, 0.3),
+  ...rangee(414, 114, 4, 8.8, 4.3, 7, 0.25), ...rangee(413, 125, 4, 8.8, 4.3, 7, 0.25),
+  ...rangee(413, 153, 4, 8.8, 4.3, 7, -0.25), ...rangee(415, 164, 4, 8.8, 4.3, 7, -0.25),
+  ...rangee(569, 104, 4, 8, 3.8, 12), ...rangee(567, 167, 4, 7.6, 3.7, 9), ...rangee(626, 96, 4, 8, 4, 10, 0.3),
   ...[[616, 134], [616, 145], [614, 155]].map(([x, y]) => dans(cercle(...px(x, y), 1.35, 10))),
 ]);
 const LANGUETTES = g2([[565, 103, 1], [601, 103, 1], [601, 119.5], [565, 119.5]]);
@@ -133,9 +134,13 @@ const LUNULE = (x, y, z) => { const [s, t] = st(x, y); return Math.min(9 - Math.
 // Mesuré sur P02, de y = 43 à 211 px : tôle vue de chant de 16 à 19 px (8,4 à 10 mm) du haut jusqu'au crochet ; le bas recule
 // de 13 px à 206 px et finit en languette de 15 px (8 mm). C'est l'aile repliée tout autour qui fait paraître le patin épais.
 const cambre = (y) => (y < -29 ? ((-29 - y) / 12.8) ** 2 * 6.8 : 0) + (y > 32 ? ((y - 32) / 12) ** 2 * 1.8 : 0);
-/** Cadre du patin : tôle de 2 mm, pli avant roulé au rayon de 3 mm, aile repliée tout autour (P01, P02). */
+/**
+ * Cadre du patin : tôle de 2 mm emboutie, pli avant doux, aile repliée tout autour (P01, P02). Vu de face (P01) : sommet
+ * étroit, pans jusqu'à la pleine largeur, puis le bas se resserre en lèvre qui s'enroule vers l'arrière ; une fente longue
+ * et étroite laisse passer la lame, le reste est plein.
+ */
 function cadrePatin() {
-  const N = 220, ep = 2, R = 3;
+  const ep = 2, R = 4;
   /** Contour en étoile autour du centre : rayon par le lancer d'un rayon, normale par la corde. */
   const etoile = (pts) => (a) => {
     const c = Math.cos(a), s = Math.sin(a);
@@ -148,15 +153,19 @@ function cadrePatin() {
     }
     return [m * c, m * s];
   };
-  const contour = (L, r) => etoile(arrondir([...L, ...L.map(([y, z]) => [y, -z]).reverse()], r, 6));
-  const ext = contour([[43.4, 11], [36, 21], [-30, 22], [-39, 17.5], [-44.4, 12]], 5), int = contour([[34, 7.5], [29, 13.2], [-24, 13.8], [-29, 9.5]], 3.5);
+  const contour = (L, r) => arrondir([...L, ...L.map(([y, z, q]) => [y, -z, q]).reverse()], r, 7);
+  const pE = contour([[43.4, 8.5, 4], [38.5, 13.5, 6], [24, 20.8, 14], [-21, 21.2, 12], [-34, 15.6, 9], [-44.4, 9.6, 5]], 5);
+  const pI = contour([[34, 4, 3.5], [29.5, 7, 4], [-19, 7.3, 4], [-24.5, 4.2, 3.5]], 3.5), ext = etoile(pE), int = etoile(pI);
+  // Rangs : les coins des deux contours et un pas régulier, pour que les pans restent nets et les arrondis ronds.
+  const A = [...[...pE, ...pI].map(([y, z]) => (Math.atan2(z, y) + 2 * Math.PI) % (2 * Math.PI)), ...Array.from({ length: 72 }, (_, i) => (i * Math.PI) / 36)].sort((x, y) => x - y).filter((x, i, T) => !i || x - T[i - 1] > 0.012);
+  const N = A.length;
   const aile = (y) => 9 - 2 * borne((y - 34) / 8) - 2.6 * borne((-35 - y) / 9); // profondeur de l'aile
   // [bord extérieur (1) ou fenêtre (0), retrait vers la tôle, profondeur (négative : depuis le bout de l'aile), arête].
-  const arc = [0, 1, 2, 3, 4].map((i) => { const a = (i * Math.PI) / 8; return [1, R * (1 - Math.cos(a)), R * (1 - Math.sin(a)), i === 2 ? -1 : i % 2 ? -0.6 : 0]; });
-  const sec = [[1, 0.8, -0.001, -0.5], [1, 0.2, -0.25, -0.9], [1, 0, -0.9, 0], ...arc, [0, 1.5, 0, 0], [0, 0.45, 0.45, -0.8], [0, 0, 1.4, 0], [0, 0.4, ep, 0], [1, R + 1.5, ep, 0.5], [1, ep + 0.4, R - 0.2, 1], [1, ep, R + 1.4, 0.4], [1, ep, -0.4, 0]];
+  const arc = [0, 1, 2, 3, 4, 5].map((i) => { const a = (i * Math.PI) / 10; return [1, R * (1 - Math.cos(a)), R * (1 - Math.sin(a)), i === 3 ? -0.9 : i === 2 || i === 4 ? -0.6 : 0]; });
+  const sec = [[1, 0.8, -0.001, -0.5], [1, 0.2, -0.25, -0.9], [1, 0, -0.9, 0], ...arc, [0, 1.9, 0, 0], [0, 0.8, 0.22, -0.5], [0, 0.2, 0.8, -0.6], [0, 0, 1.6, 0], [0, 0.5, ep, 0], [1, R + 1.5, ep, 0.5], [1, ep + 0.4, R - 0.2, 1], [1, ep, R + 1.4, 0.4], [1, ep, -0.4, 0]];
   const P = [], T = [], F = [], m = sec.length;
   for (let i = 0; i <= N; i++) {
-    const a = (2 * Math.PI * i) / N, C = [ext, int].map((f) => {
+    const a = A[i % N], C = [ext, int].map((f) => {
       const p = f(a), q = f(a + 0.004), s = f(a - 0.004), u = [q[0] - s[0], q[1] - s[1]], l = Math.hypot(...u);
       return { p, n: [u[1] / l, -u[0] / l] };
     });
@@ -204,7 +213,7 @@ function geometries() {
   M = affiner(M, 0.6, 1.8, 1, (x, y, z) => x > 80 && !(x > 285 && LOGE(x, y, z) > -1));  const D = decouper(M, [
     { nom: 'gorge', d: (x, y, z) => (x < 80 ? Math.min(1.1 - Math.abs(creuxNez(x, y, z)), (x - BOUCHE(y) - 0.3) * 0.85) : -20), off: 0, r: 0, flanc: 0.1, uni: true },
     { nom: 'loge', d: (x, y, z) => (x > 285 ? LOGE(x, y, z) : -50), off: 0, r: 0, flanc: 0.5 },
-    { nom: 'ouies', d: flanc((x, y) => (x > 125 && x < 262 && y > -28 && y < 18 ? OUIES(x, y) : -20)), off: -1.8, r: 0, flanc: -2.35, fin: 0.7, passes: 3, uni: true },
+    { nom: 'ouies', d: flanc((x, y) => (x > 125 && x < 262 && y > -28 && y < 18 ? OUIES(x, y) : -20)), off: -2.2, r: 0, flanc: -2.35, fin: 0.62, passes: 3, uni: true },
     { nom: 'vitre', d: flanc((x, y) => (x < 85 ? VITRE(x, y) : -20)), off: -0.7, r: 0.4, flanc: 1.5, fin: 1.5 },
     { nom: 'fenetre', d: flanc((x, y) => (x < 85 ? FENETRE(x, y) : -20)), off: -2, r: 0, flanc: 0.2 },
     { nom: 'nez', d: dNez, off: 0, r: 0.9 },
@@ -219,10 +228,10 @@ function geometries() {
     { nom: 'lunule', d: (x, y, z) => (x > 280 && x < 340 && y < -70 ? LUNULE(x, y, z) : -20), off: 1.1, r: 1.1, fin: 2, passes: 1 },
     { nom: 'arriere', d: (x, y) => ARRIERE(x, y), off: 0.6, r: 0.9 },
   ]);
-  // Lame : dents crochues, dos fuyant vers la pointe ; soie dans le manchon.
+  // Lame : dents crochues à pointe vive, dos droit puis fuyant sur le dernier quart (P01), bout entaillé ; soie dans le manchon.
   const xf = -LAME.sortie, pas = 4.2, dents = [];
-  for (let x = xf + 1; x < 14; x += pas) dents.push([x, LAME.bas], [x + 0.9, LAME.bas + 0.4], [x + 2.5, LAME.bas + 2.5], [x + pas - 0.6, LAME.bas + 1.7]);
-  const contour = [...dents, [16, LAME.bas + 2.5], [18, -6.3], [26, -6.3], [26, 6.3], [19, 6.3], [16, 8], [-84, 8], [xf + 6, -3.5], [xf - 0.5, -4.6], [xf + 1.8, -7.5]];
+  for (let x = xf + 1; x < 14; x += pas) dents.push([x, LAME.bas], [x + 1.5, LAME.bas + 1.1], [x + 2.7, LAME.bas + 2.7], [x + 3.5, LAME.bas + 2.9], [x + pas - 0.35, LAME.bas + 2.1]);
+  const contour = [...dents, [16, LAME.bas + 2.5], [18, -6.3], [26, -6.3], [26, 6.3], [19, 6.3], [16, 8], [-95, 8], [-96.5, 7.6], [xf + 3, -4.2], [xf - 0.5, -4.9], [xf + 2.2, -7.6]];
   G = {
     D,
     lame: lame(contour, LAME.ep, 0.18),
@@ -236,32 +245,31 @@ function geometries() {
 
 // ------------------------------------------------------------------ marquage de la lame
 
+const MARQUE = { x0: -84, x1: -3, y0: -6.2, y1: 6.6 }; // place de l'impression sur le flanc, mm
+/** Impression blanche, d'un seul tenant (image à niveaux de détail : elle ne scintille pas de loin). */
+function dessiner(c, l, h) {
+  const k = l / (MARQUE.x1 - MARQUE.x0), X = (x) => (x - MARQUE.x0) * k, Y = (y) => (MARQUE.y1 - y) * k;
+  c.fillStyle = '#000'; c.fillRect(0, 0, l, h);
+  c.fillStyle = c.strokeStyle = '#fff'; c.textBaseline = 'alphabetic';
+  const ecrire = (t, x, y, haut, large, style = 'bold') => { c.save(); c.font = `${style} ${haut * 1.39 * k}px Arial, "Liberation Sans", sans-serif`; c.translate(X(x), Y(y)); c.scale((large * k) / c.measureText(t).width, 1); c.fillText(t, 0, 0); c.restore(); };
+  ecrire('152 mm', -34, -2.3, 6, 28, 'italic bold');
+  ecrire('6 po', -59, 0.6, 3.3, 10.5);
+  ecrire('SOIE 1/2 po', -59, -3.4, 2.4, 21.5);
+  c.lineWidth = 0.55 * k; c.beginPath(); c.moveTo(X(-46), Y(1.2)); c.lineTo(X(-37), Y(1.2)); c.stroke();
+  // Pictogramme : bout de bois et ses cernes, dans un carré.
+  c.lineWidth = 0.6 * k; c.beginPath(); c.roundRect(X(-73.5), Y(4.6), 8.6 * k, 8.6 * k, 1.4 * k); c.stroke();
+  for (const r of [0.9, 2, 3.1]) { c.beginPath(); c.arc(X(-69.2), Y(0.3), r * k, 0, 7); c.stroke(); }
+  c.fillRect(X(-83), Y(-4.2), 24 * k, 0.6 * k);
+}
+let encreLame = null;
 function marques() {
-  const blanc = MAT.encre(), g = new THREE.Group(), z = LAME.ep / 2 + 0.18;
-  const barre = (x, y, l, h) => fusion([1, -1].map((s) => new THREE.PlaneGeometry(l * MM, h * MM).rotateY(s > 0 ? 0 : Math.PI).translate(x * MM, y * MM, s * z * MM)));
-  const L = [];
-  // Marquage illisible sur la photo : lignes de signes réguliers, à demi effacés par le bois ; aucun mot n'est écrit.
-  // Chaque signe : une ligne brisée dans une case de 0,62 × 1, penchée comme sur la photo.
-  const rond = (a0, a1, n = 7) => Array.from({ length: n + 1 }, (_, i) => { const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180; return [0.31 + 0.31 * Math.cos(a), 0.36 + 0.36 * Math.sin(a)]; });
-  const SIGNES = [[[0, 0], [0, 0.72], ...rond(150, 0, 4), [0.62, 0]], rond(0, 360, 10), [[0, 0.72], ...rond(180, 360, 5), [0.62, 0.72]], [[0.05, 0.36], ...rond(0, 310, 9)], [[0.2, 0], [0.2, 1]], rond(45, 315, 8), [[0, 1], [0, 0], [0, 0.3], ...rond(180, 0, 5), [0.62, 0]]];
-  const ligneSignes = (x, y, l, h, e, suite) => {
-    let u = x;
-    for (let i = 0; u < x + l; i++) {
-      const S = SIGNES[suite[i % suite.length]], P = S.map(([a, b]) => [u + (a + 0.22 * b) * h, y + (b - 0.45) * h]);
-      u += (S.length === 2 ? 0.52 : 0.82) * h;
-      for (let j = 0; j < P.length - 1; j++) {
-        const v = Math.sin((i * 13 + j * 5 + h) * 12.9898) * 43758.5453;
-        if (v - Math.floor(v) < 0.28) continue; // encre partie
-        const [p, q] = [P[j], P[j + 1]], d = Math.hypot(q[0] - p[0], q[1] - p[1]);
-        for (const s of [1, -1]) L.push(new THREE.PlaneGeometry((d + 0.55 * e) * MM, e * MM).rotateZ(Math.atan2(q[1] - p[1], q[0] - p[0])).translate(((p[0] + q[0]) / 2) * MM, ((p[1] + q[1]) / 2) * MM, z * MM).applyMatrix4(new THREE.Matrix4().makeScale(1, 1, s)));
-      }
-    }
-  };
-  ligneSignes(-43, 1.4, 36, 6.6, 1.6, [6, 0, 3, 4, 1, 2, 5]); // grand marquage, près du patin
-  ligneSignes(-72, 2, 26, 3.2, 0.7, [5, 1, 0, 4, 2, 6, 3, 0, 5, 4, 1]);
-  ligneSignes(-85, 1.6, 9, 5.6, 1.4, [1, 6]);
-  L.push(barre(-74, -2.6, 36, 0.45));
-  g.add(piece(fusion(L), blanc));
+  const g = new THREE.Group(), l = MARQUE.x1 - MARQUE.x0, h = MARQUE.y1 - MARQUE.y0;
+  if (typeof document === 'undefined') return g;
+  encreLame ||= Object.assign(new THREE.MeshStandardMaterial({ color: 0xdfe5e4, roughness: 0.55, metalness: 0, alphaMap: image(1600, Math.round((1600 * h) / l), dessiner), transparent: true, opacity: 0.94, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), { name: 'djr183-marque' });
+  for (const s of [1, -1]) {
+    const o = piece(new THREE.PlaneGeometry(l * MM, h * MM).rotateY(s > 0 ? 0 : Math.PI).translate(((MARQUE.x0 + MARQUE.x1) / 2) * MM, ((MARQUE.y0 + MARQUE.y1) / 2) * MM, s * (LAME.ep / 2 + 0.05) * MM), encreLame);
+    o.renderOrder = 1; g.add(o);
+  }
   return g;
 }
 

@@ -145,6 +145,12 @@ function matSoude() {
     for (const x of [x0 + 0.33, x0 + 0.42]) g.push(at(S.cyl(0.008, 0.002, 'black', { axis: 'z', seg: 14 }), [x, y1 - 0.16, s * 0.1985]));
     g.push(soude([[-0.05, y1 - 0.017, s * 0.200], [x0 + 0.05, y1 - 0.017, s * 0.200]], 0.006));
   }
+  // Cordons des deux plaques de bout sur les profilés : âme, aile du haut, semelle ; bossage de l'axe du vérin d'avance.
+  for (const s of [-1, 1]) {
+    for (const x of [x0 + 0.0225, -0.0275]) g.push(...(x < -1 ? [soude([[x, y0 + 0.052, s * 0.2], [x, y1 - 0.022, s * 0.2]], 0.009)] : []), soude([[x, y1 + 0.0005, s * (W - 0.062)], [x, y1 + 0.0005, s * (W - 0.002)]], 0.008), soude([[x, y0 + 0.002, s * (W + 0.0008)], [x, y0 + 0.021, s * (W + 0.0008)]], 0.007));
+    g.push(S.weldRing(0.053, 0.007, MAT.cordon, { axis: 'z', pos: [-0.105, FEED.y, s * 0.1995] }));
+    for (const d of [-1, 1]) g.push(soude([[-0.0265, 1.046, s * 0.12 + d * 0.0095], [-0.0265, 1.112, s * 0.12 + d * 0.0095]], 0.007));
+  }
   // Fond ouvert à traverses ; plaque arrière percée au centre.
   for (const x of [-0.25, -0.95, -1.7, -2.4, -3.0]) g.push(pave(x - 0.05, x + 0.05, y0 + 0.002, y0 + 0.012, -0.135, 0.135, R));
   g.push(tole(arrondi([[-W - 0.012, y0 - 0.03], [W + 0.012, y0 - 0.03], [W + 0.012, y1 + 0.006], [-W - 0.012, y1 + 0.006]], 0.018), 0.02, R, { plan: 'zy', c: x0 + 0.01, holes: [[0, 0.93, 0.05], [-0.10, 0.99, 0.009], [0.10, 0.99, 0.009], [-0.10, 0.86, 0.009], [0.10, 0.86, 0.009]] }));
@@ -268,6 +274,8 @@ export function P006(api) {
     const q = tole(rect(-L / 2, -zc, L / 2, zc), 0.005, R, { plan: 'xz', holes: [rect(-L * 0.36, -zc * 0.55, L * 0.36, zc * 0.55, 0.016)] });
     g.push(at(group(q), [(a[0] + b[0]) / 2 + 0.006, (a[1] + b[1]) / 2 + 0.002, 0], [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])]));
   }
+  // Caisson de la poulie : la tôle du dos est soudée aux deux flasques, en retrait de leur bord.
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const [a, b] = [dos[i], dos[i + 1]], f = (k) => [a[0] + (b[0] - a[0]) * k + 0.002, a[1] + (b[1] - a[1]) * k + 0.001, s * (zc - 0.0045)]; g.push(soude([f(0.04), f(0.96)], 0.007)); }
   // Plaque boulonnée au dos du mât : bosse haute, passage rond à encoche.
   const pl = arrondi([[-0.24, 1.055, 0.01], [-0.205, 1.075, 0.02], [-0.16, 1.09, 0.03], [-0.125, 1.21, 0.04], [0.03, 1.215, 0.03], [0.125, 1.09, 0.05], [0.24, 1.055, 0.01], [0.24, 0.80, 0.02], [0.15, 0.755, 0.02], [-0.15, 0.755, 0.02], [-0.24, 0.80, 0.02]].map(([z, y, r]) => [z, y, r]), 0, 6);
   const pt = [[-0.10, 0.99], [0.10, 0.99], [-0.10, 0.86], [0.10, 0.86]];
@@ -276,6 +284,7 @@ export function P006(api) {
   for (const [z, y] of pt) g.push(at(S.nut(0.019, 0.011, 'zinc', { axis: 'x' }), [-3.654, y, z]));
   // Pivot à fourche et tube du ressort de rappel, du côté −Z.
   for (const s of [-1, 1]) g.push(tole(arrondi([[-3.69, 0.79], [-3.69, 0.70], [-3.62, 0.665, 0.03], [-3.58, 0.70, 0.03], [-3.60, 0.76]], 0.006), 0.010, R, { c: s * 0.078, holes: [[-3.625, 0.705, 0.0068]] }), at(S.ring(0.023, 0.007, 0.012, R, { axis: 'z', seg: 24 }), [-3.625, 0.705, s * 0.068]));
+  for (const s of [-1, 1]) for (const d of [-1, 1]) g.push(soude([[-3.679, 0.708, s * 0.078 + d * 0.0062], [-3.679, 0.782, s * 0.078 + d * 0.0062]], 0.006));
   g.push(at(S.shell(0.027, 0.0185, 0.105, R, { axis: 'x', seg: 32 }), [-3.805, 0.785, -0.115]), S.box(0.02, 0.07, 0.085, R, { r: 0.005, pos: [-3.75, 0.785, -0.103] }));
   g.push(at(S.nut(0.044, 0.022, 'darkSteel', { axis: 'x' }), [-3.868, 0.785, -0.115]));
   for (const x of [-3.80, -3.88]) g.push(S.box(0.012, 0.03, 0.02, R, { pos: [x, 1.0 - (x + 3.8) * -2.4 * 0, -0.068] }));
@@ -471,7 +480,9 @@ export function ancrage() {
   const cote = (s) => [[s * 0.16, 0.80, 0.03], [s * 0.255, 0.86, 0.03], [s * 0.30, 1.22, 0.05], [s * 0.30, 1.32, 0.05], [s * 0.225, 1.345, 0.05], [s * 0.20, 1.41, 0.04], [s * 0.225, 1.50, 0.04], [s * 0.185, 1.545, 0.04], [s * 0.09, 1.55, 0.02]];
   g.push(tole(arrondi([...cote(1), [0.024, 1.42, 0.01], [0.024, 1.33, 0.02], [-0.024, 1.33, 0.02], [-0.024, 1.42, 0.01], ...cote(-1).reverse()], 0, 6), 0.019, R, { plan: 'zy', c: 0.0115 + 0.0105, holes: [...cercle(0, AXE, 0.085, 32).length ? [cercle(0, AXE, 0.028, 4).length ? [0, AXE - 0.06, 0.001] : null].filter(Boolean) : [], [0.262, 1.283, 0.02], [-0.262, 1.283, 0.02], [0.185, 1.50, 0.02], [-0.185, 1.50, 0.02], oblong([-0.075, 0.92], [-0.075, 1.0], 0.034), oblong([0.075, 0.92], [0.075, 1.0], 0.034)] }));
   // Nervures de rive soudées devant la tôle.
-  const nerv = (pts, e = 0.014, h = 0.05) => { for (let i = 1; i < pts.length; i++) { const [za, ya] = pts[i - 1], [zb, yb] = pts[i], L = Math.hypot(zb - za, yb - ya); const m = S.box(h, L + e * 0.6, e, R, { r: 0.003 }); g.push(at(m, [x + 0.009 + h / 2, (ya + yb) / 2, (za + zb) / 2], [Math.atan2(zb - za, yb - ya), 0, 0])); } };
+  const nerv = (pts, e = 0.014, h = 0.05) => { for (let i = 1; i < pts.length; i++) { const [za, ya] = pts[i - 1], [zb, yb] = pts[i], L = Math.hypot(zb - za, yb - ya); const m = S.box(h, L + e * 0.6, e, R, { r: 0.003 }); g.push(at(m, [x + 0.009 + h / 2, (ya + yb) / 2, (za + zb) / 2], [Math.atan2(zb - za, yb - ya), 0, 0]));
+    // Un cordon de chaque côté, au pied de la nervure.
+    const uz = (zb - za) / L, uy = (yb - ya) / L, k = 0.006, p = e / 2 + 0.0018; for (const d of [-1, 1]) g.push(soude([[x + 0.0105, ya + uy * k - uz * p * d, za + uz * k + uy * p * d], [x + 0.0105, yb - uy * k - uz * p * d, zb - uz * k + uy * p * d]], 0.008)); } };
   for (const s of [-1, 1]) {
     nerv([[s * 0.095, 1.585], [s * 0.214, 1.17], [s * 0.138, 0.83], [s * 0.115, 0.69]]);
     nerv([[s * 0.028, 1.60], [s * 0.030, 1.375], [s * 0.19, 1.27]].slice(0, 2));

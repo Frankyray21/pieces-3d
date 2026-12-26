@@ -15,10 +15,18 @@ Pièces dessinées en pouces ; sol à y = 0.
 | Harnais, longe, bloc rétractable | sangles de 1 3/4 ; 6 pi ; Ø 9, câble de 1/8 | articles courants (aucune photo) |
 
 Harnais : sangles tendues par calcul sur une forme de buste et de cuisses qui n'est pas dessinée. Extincteur et trousse :
-ceux du nouveau poste de secours. Vue d'ensemble : deux bouts de treillis (maille de 100 mm, à l'œil), plaques
-d'ancrage de 6 po et crochet du bloc d'après PH1, PH3, PH6 ; étrier du harnais supposé. Décor hors liste : sol de boue d'un seul tenant
-(PH1, PH3) et pans de roc bosselés où le treillis se plaque (PH1, PH6), formes supposées ; la paroi s'efface vue de derrière.
-Noms et dates : traits illisibles, volontairement.
+ceux du nouveau poste de secours. Vue d'ensemble : deux plaques de roc à grands pans, avec leur épaisseur et leur dos (`mur`, paroi.js ;
+`_racks/roc-saute.js`), treillis à maille de 100 mm, à l'œil, tendu sur les bosses et écrasé par des plaques d'ancrage de 6 po,
+crochet du bloc d'après PH1, PH3, PH6 ; étrier du harnais supposé. Rien ne s'efface : de derrière, on voit le dos du roc. Sol (`solGalerie`) :
+boue de forage sombre et mouillée, plus pâle où elle sèche, flaques, ornières, gravier, boue remontée au pied des objets (PH1, PH3) ;
+contours, place des flaques et des ornières supposés. Noms et dates : traits illisibles, volontairement.
+
+Ruban : corde tendue sous son poids et celui des trois affiches et de la carte, à la flèche de la fiche ; un creux en V et des fronces à
+chaque collier ; chaque affiche prend la pente du ruban à sa place. Poids relatifs supposés.
+
+Casings de la vue d'ensemble : un presque au ras, un dégagé, un sorti de terre et couché à demi enfoncé (PH1). Le couvercle de monterie y est
+posé en place, son rebord dans l'ouverture. Il reste une tôle larmée, comme la fiche le dit : le caillebotis jaune de PH2 est le
+plancher de la foreuse, pas ce couvercle.
 
 Seconde passe : casings gris dehors, à peine rouges (PH1, PH3, PH6) ; boue du disque étalée en traînées (PH1) ; boucles du
 harnais réellement enfilées ; une étiquette sous chaque cadenas ; vue d'ensemble resserrée, disposition libre (aucun plan).

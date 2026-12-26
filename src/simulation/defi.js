@@ -594,13 +594,13 @@ export function installerDefi(racine) {
     D.lire?.(R.situation);
     // le temps de lire la situation, puis le signal « ARRÊTE ! » : le chrono part avec lui (la lecture mangeait les 3 s,
     // et un double toucher sur « Manche suivante » gagnait la manche)
-    const attente = 1500 + Math.random() * 1000;
-    let t0 = performance.now() + attente;
+    let t0 = Infinity;
     partie.relancerChrono = () => { t0 = performance.now(); }; // scripts d'essai (captures lentes)
     const limite = () => racine.__defi?.limiteReflexe || LIMITE_REFLEXE; // (les scripts d'essai peuvent l'allonger)
     const jauge = couche.querySelector('.df-temps b');
     let fini = false;
     const tic = () => {
+      if (document.hidden) return;
       const k = Math.min(1, Math.max(0, performance.now() - t0) / limite());
       if (performance.now() >= t0) couche.classList.add('signal');
       jauge.style.transform = `scaleX(${1 - k})`;
@@ -610,9 +610,21 @@ export function installerDefi(racine) {
         repondre(false, { explication: R.explication, consigne: R.consigne, detail: 'Trop tard : plus de 3 secondes.', revoir: [`${R.situation} ${R.ordre}`, R.explication] });
       }
     };
-    finSurImage = D.sc.surImage(tic);
-    // la boucle de rendu peut ralentir : une minuterie garantit la fin à 3 s après le signal
-    minuterie = setTimeout(tic, attente + limite() + 30);
+    // page cachée (appel, écran éteint) : la manche s'arrête, et repart d'avant le signal au retour (le chrono courait sans que
+    // personne voie le signal : un casque perdu)
+    const lancer = () => {
+      clearTimeout(minuterie);
+      if (fini || document.hidden) return;
+      const attente = 1500 + Math.random() * 1000;
+      t0 = performance.now() + attente;
+      couche.classList.remove('signal');
+      // la boucle de rendu peut ralentir : une minuterie garantit la fin à 3 s après le signal
+      minuterie = setTimeout(tic, attente + limite() + 30);
+    };
+    const finTic = D.sc.surImage(tic);
+    document.addEventListener('visibilitychange', lancer);
+    finSurImage = () => { finTic(); document.removeEventListener('visibilitychange', lancer); };
+    lancer();
     function arreter() {
       if (fini || performance.now() < t0) return;
       fini = true;
