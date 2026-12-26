@@ -1,6 +1,8 @@
 // Patine : morceaux de shader ajoutés à la finition de materials.js (après son relief : sP, sW, sGrain, sDelta).
 //   aPat  xyz : place au repos dans la machine (0 à 1 de l'enveloppe) : l'éclaté n'y change rien ;
 //         w   : gras (0 à 15) + 16 × boue (0 à 15), en 1/255 ; pour un pneu, profondeur sous la bande de roulement (÷ 0,12 m) ;
+//   uPatN : facultatif, (1, 1) sans réglage. x, nappes de poussière : 1 grandes plages et places essuyées, 0 voile égal qui ne
+//         s'épaissit que dans les plis et aux pieds ; y, bas sali : 1 giclées et bord irrégulier, 0 dégradé de la seule hauteur ;
 //   aPatA xyz : distance aux arêtes exposées (÷ 4 m) ; absent : (0, 0, 0), pas d'arête.
 // Réglages : uPatA = type (0 peinture, 1 métal nu, 2 caoutchouc ou plastique, 3 pneu, 4 chenille, 5 chrome), poussière, bas
 // sali, coulures ; uPatB = arêtes usées, rouille, lustre, ton des dépôts ;
@@ -35,6 +37,7 @@ uniform vec3 uPatMin;
 uniform vec3 uPatTaille;
 uniform vec3 uPatVMin;
 uniform vec3 uPatVInv;
+uniform vec2 uPatN;
 uniform vec4 uPatA;
 uniform vec4 uPatB;
 uniform vec4 uPatC;
@@ -70,12 +73,15 @@ float paRug = roughnessFactor, paMet = 1.0, paCC = 1.0;
   vec3 V = ( P - uPatVMin ) * uPatVInv;
   vec4 v1 = texture( uPatVol, V + N * uPatVInv * 0.036 ), v2 = texture( uPatVol, V + N * uPatVInv * 0.085 );
   float creux = clamp( smoothstep( 0.26, 0.62, v1.r ) * 0.75 + smoothstep( 0.04, 0.4, v2.r ) * 0.45, 0.0, 1.0 );
+  // Voile égal : on lit au-dessus de la couche de cubes que la tôle occupe elle-même (sinon une tôle en pente se zèbre).
+  vec3 uCube = 1.0 / vec3( textureSize( uPatVol, 0 ) );
+  if ( uPatN.x < 0.999 ) creux = mix( smoothstep( 0.08, 0.42, texture( uPatVol, V + N * uCube * 2.6 ).r ), creux, uPatN.x );
   // Sur un plat, près de ce qui s'y dresse : amas du côté où le nettoyage et le vent poussent, large ici, mince ou absent là.
   float nP = a1.r * 0.5 + a2.g * 0.5, nQ = a0.b * 0.35 + a1.a * 0.3 + a1.b * 0.35;
   vec3 aval = vec3( 0.045, 0.0, 0.03 ) * uPatVInv;
   float cote = clamp( ( texture( uPatVol, V + N * uPatVInv * 0.036 - aval ).b - texture( uPatVol, V + N * uPatVInv * 0.036 + aval ).b ) * 2.2, -1.0, 1.0 );
   float pied = max( v1.b, v2.b * 0.9 ), part = clamp( smoothstep( 0.4, 0.62, nQ ) + 0.45 * cote, 0.0, 1.0 );
-  pied = part * smoothstep( 0.98 - 0.72 * part, 1.12 - 0.35 * part, pied + 0.55 * ( nP - 0.5 ) + 0.22 * ( nF - 0.5 ) );
+  pied = mix( uPatN.x < 0.999 ? 0.8 * smoothstep( 0.12, 1.0, texture( uPatVol, V + N * uCube * 1.75 ).b ) * ( 0.75 + 0.5 * nM ) : 0.0, part * smoothstep( 0.98 - 0.72 * part, 1.12 - 0.35 * part, pied + 0.55 * ( nP - 0.5 ) + 0.22 * ( nF - 0.5 ) ), uPatN.x );
   float px = max( length( dFdx( P ) ), length( dFdy( P ) ) ), flou = clamp( 0.09 + px * 55.0, 0.09, 0.5 );
   float g5 = texture( uPatBruit, O.zxy * 71.0 + 0.37 ).a;
   float gr = clamp( 0.5 + mix( 0.2 * ( nF - 0.5 ) + 0.3 * ( nG - 0.5 ) + 0.4 * ( a4.a - 0.5 ) + 0.42 * ( g5 - 0.5 ), 0.34 * ( nF - 0.5 ) + 0.42 * ( nG - 0.5 ) + 0.5 * ( a4.a - 0.5 ), patTache( 0.56, 0.12, nP ) ), 0.0, 1.0 );   // farine ici, grains de 1 à 5 mm là
@@ -102,6 +108,7 @@ float paRug = roughnessFactor, paMet = 1.0, paCC = 1.0;
     col *= 1.0 - 0.17 * film_ * uPatD.z * ( 1.0 - smoothstep( 0.25, 0.5, col.g ) ); paRug = mix( paRug, 0.24, film_ * uPatD.z * 0.8 );
     // Frottement aux arêtes : la laque y pâlit, sans partir.
     float fro = uPatD.w * ( 1.0 - smoothstep( 0.0005, 0.0025 + 0.006 * nM + px, dA ) ) * smoothstep( 0.3, 0.62, nP ) * face;
+    fro *= mix( clamp( 0.004 / max( px, 0.00001 ), 0.0, 1.0 ), 1.0, uPatN.x );   // idem : de loin, une maille ou un chant d'un pixel garde sa teinte
     col = mix( col, col * 1.35 + vec3( 0.045, 0.04, 0.036 ), fro * 0.55 ); paRug = mix( paRug, 0.5, fro );
     // Peinture blanchie : plages crayeuses au bord franc, parties des arêtes, et ce qu'elles ont laissé couler.
     if ( uPatD.x > 0.0 ) {
@@ -149,6 +156,7 @@ float paRug = roughnessFactor, paMet = 1.0, paCC = 1.0;
     float zone = patTache( 0.6 - 0.2 * uPatB.x, 0.09, nL2 * 0.45 + nM * 0.55 );
     float larg = uPatB.x * zone * ( 0.0015 + 0.013 * nF * nF * ( 0.4 + 1.6 * a1.b * a1.b ) );
     float e = ( 1.0 - smoothstep( larg * 0.75 - 0.4 * px, larg + 0.0004 + 0.6 * px, dA + ( nG - 0.5 ) * 0.003 ) ) * step( 0.0005, larg );
+    e *= mix( clamp( larg / max( 0.7 * px, 0.00001 ), 0.0, 1.0 ), 1.0, uPatN.x );   // voile égal : un éclat plus mince que le pixel pâlit, il ne fait pas un tiret sombre
     // Quelques coups en plein panneau, groupés, jamais semés partout.
     float coup = patTache( 0.79 - 0.05 * uPatB.x, 0.012, nF * 0.5 + a2.b * 0.28 + nL * 0.22 + 0.03 * ( nG - 0.5 ) ) * step( 0.5, nL ) * peint;
     float us = max( e, coup );
@@ -206,6 +214,7 @@ float paRug = roughnessFactor, paMet = 1.0, paCC = 1.0;
   // franches. Sous une couche mince la peinture fonce avant de pâlir (sinon le rouge tournait au rose).
   float bord = dA < 3.9 ? exp( - dA * 22.0 ) : 0.0;
   float bal = texture( uPatBruit, vec3( dot( P.xz, vec2( 0.94, 0.34 ) ) * 0.9, P.y * 0.4, dot( P.xz, vec2( -0.34, 0.94 ) ) * 3.7 ) + 0.6 ).g;   // passages de botte et de main, allongés
+<<<<<<< /tmp/o
   float essuye = patTache( 0.64, 0.05 + 0.1 * flou, bal * 0.3 + nL2 * 0.7 + 0.14 * ( nF - 0.5 ) ) * ( 1.0 - 0.8 * smoothstep( 0.2, 0.6, pied ) );
   float nappe = patTache( 0.52, 0.17, nL * 0.34 + nL2 * 0.28 + nP * 0.26 + nM * 0.12 + 0.3 * ( nF - 0.5 ) + 0.14 * ( nG - 0.5 ) ), epais = smoothstep( 1.0, 1.3, uPatC.z );   // voile en grandes plages, presque rien entre elles
   float dPlat = ( mix( 0.17 + 0.25 * nappe, 0.34 + 0.16 * nappe, epais ) + 0.5 * pied + 0.34 * creux + 0.2 * bord * nP + 0.12 * ( nM - 0.5 ) ) * ( 1.0 - ( 0.75 - 0.5 * epais ) * essuye );
@@ -220,6 +229,11 @@ float paRug = roughnessFactor, paMet = 1.0, paCC = 1.0;
     nette = patTache( 0.66, 0.06, bal * 0.42 + nL2 * 0.36 + nF * 0.22 ) * ( 1.0 - 0.8 * smoothstep( 0.15, 0.5, pied ) );
     dPlat = mix( dPlat, 0.7 + 0.4 * ( amas - 0.45 ) - 0.42 * nette, uPatE.z );
   }
+=======
+  float essuye = uPatN.x * patTache( 0.64, 0.05 + 0.1 * flou, bal * 0.3 + nL2 * 0.7 + 0.14 * ( nF - 0.5 ) ) * ( 1.0 - 0.8 * smoothstep( 0.2, 0.6, pied ) );
+  float nappe = mix( 0.5 + 0.15 * ( nL - 0.5 ), patTache( 0.52, 0.17, nL * 0.34 + nL2 * 0.28 + nP * 0.26 + nM * 0.12 + 0.3 * ( nF - 0.5 ) + 0.14 * ( nG - 0.5 ) ), uPatN.x ), epais = smoothstep( 1.0, 1.3, uPatC.z );   // voile en grandes plages, presque rien entre elles
+  float dPlat = ( mix( 0.17 + 0.25 * nappe, 0.34 + 0.16 * nappe, epais ) + 0.5 * pied + 0.34 * creux + 0.2 * bord * nP + mix( 0.04, 0.12, uPatN.x ) * ( nM - 0.5 ) ) * ( 1.0 - ( 0.75 - 0.5 * epais ) * essuye );
+>>>>>>> /tmp/t
   float dDebout = ( uPatC.x + 0.22 * creux * creux + 0.12 * ( nM - 0.5 ) * step( 0.01, uPatC.x ) ) * ( peint > 0.5 ? 1.0 : 1.7 ) * ( 0.35 + 1.1 * nappe ) + 0.3 * smoothstep( 0.12, 0.6, N.y ) * ( 0.3 + 0.9 * nappe );
   float dens = mainP * mix( dDebout * ( 1.0 - dessous ), dPlat * uPatC.z, dessus );
   dens *= ( 1.0 - 0.65 * chrome ) * ( 1.0 - 0.5 * gras ) * ( 1.0 - 0.75 * kH ) * ( 1.0 - 0.6 * manie );
@@ -251,9 +265,9 @@ float paRug = roughnessFactor, paMet = 1.0, paCC = 1.0;
   // 8. Bas sali : éclaboussures serrées au ras du sol, isolées plus haut ; boue tassée des chenilles.
   float hB = uPatA.z;
   if ( hB > 0.0 || boueM > 0.0 ) {
-    float niv = 1.0 - smoothstep( 0.05, 1.0, haut / ( hB * ( 0.55 + 0.9 * nL ) + 0.001 ) );
+    float niv = 1.0 - smoothstep( 0.05, 1.0, haut / ( hB * mix( 1.0, 0.55 + 0.9 * nL, uPatN.y ) + 0.001 ) );
     float voile = 0.92 * patGrain( clamp( niv * niv * ( 0.6 + 0.6 * nM ), 0.0, 1.0 ), gr, flou + 0.06 );
-    float gicl = patTache( 0.77 - 0.29 * niv, 0.07, nF * 0.5 + nG * 0.34 + nM * 0.24 ) * smoothstep( 0.0, 0.12, niv ) * ( 0.35 + 0.65 * vert );
+    float gicl = uPatN.y * patTache( 0.77 - 0.29 * niv, 0.07, nF * 0.5 + nG * 0.34 + nM * 0.24 ) * smoothstep( 0.0, 0.12, niv ) * ( 0.35 + 0.65 * vert );
     float tasse = boueM * clamp( ( 0.12 + 1.25 * creux + 1.6 * ( nM * 0.6 + nF * 0.4 - 0.45 ) ) * smoothstep( 0.002, 0.03, dA + 0.012 * nF ), 0.0, 1.0 );
     float b = clamp( max( max( voile, gicl * 0.85 ), tasse ), 0.0, 0.96 ) * ( 1.0 - 0.7 * chrome );
     col = mix( col, cBoue * ( 0.8 + 0.4 * nF ), b ); paRug = mix( paRug, 0.95, b ); paCC *= 1.0 - b; paMet *= 1.0 - b;

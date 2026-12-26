@@ -97,6 +97,7 @@ function variante(vue, base, type, R) {
   v.userData.patine = true; v.userData.usee = true;   // usee : usure.js n'y repasse pas
   brancher(v, {
     ...vue.communs,
+    uPatN: { value: new THREE.Vector2(r.nappes ?? 1, r.gicle ?? 1) },   // facultatifs : nappes 0 = poussière en voile égal, sans plages ; gicle 0 = bas sali en dégradé, sans éclaboussures
     uPatA: { value: new THREE.Vector4(type, type === 3 ? r.pneu : r.poussiere, type === 3 ? r.pneu : r.bas, r.coulures) },
     uPatC: { value: new THREE.Vector4(r.voile, r.huile, r.charge, r.frottements) },
     uPatD: { value: new THREE.Vector4(r.blanchi, r.mouille, r.brillant, r.frottees) },

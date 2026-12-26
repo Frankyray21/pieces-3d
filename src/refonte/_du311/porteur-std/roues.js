@@ -50,7 +50,7 @@ function jante(e, zv) {
   const o = [S.lathe(b, 'rougeMRI', { axis: 'z', seg: sg }), S.lathe(reb, 'rougeMRI', { axis: 'z', seg: sg }), S.lathe(reb.map(([r, z]) => [r, -z]).reverse(), 'rougeMRI', { axis: 'z', seg: sg }),
     bague(0.274, 0.258, H * 0.89, H * 0.955, 'rougeMRI', 'z', [0, 0, 0], sg)];
   o.push(tole('z', cercle(0, 0, 0.2475, sg), zv, 0.0143, 'rougeMRI', [[0, 0, 0.139], ...(e ? [] : trousC(10, 0.169, 0.0125))]));
-  if (!e) o.push(S.weldRing(0.246, 0.008, 'rougeMRI', { axis: 'z', pos: [0, 0, zv + 0.007] }));
+  o.push(S.weldRing(0.246, 0.008, 'rougeMRI', { axis: 'z', pos: [0, 0, zv + 0.007] }));
   o.push(T(S.cyl(0.0045, 0.055, 'brass', { seg: 10 }), [0.232, 0, zv + 0.03], [PI / 2 - 0.5, 0, 0]));
   const f = fondre(o); mem.set(c, f); return f;
 }

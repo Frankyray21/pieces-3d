@@ -20,5 +20,4 @@ export default { ...f_tete, ...f_mat_tvk, ...f_centreur, ...f_bras_tvk, ...f_gli
 export const refonte = {
   date: '2026-12-22',
   sources: "Manuel de pièces DU311-TVK 10680 (feuilles P010 à P414) ; photos du manuel d'utilisation DU311",
-  usure: { vue: 'P010', options: { neuve: true, poussiere: 0.5 } },
 };

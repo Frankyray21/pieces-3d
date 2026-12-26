@@ -25,7 +25,7 @@ export const P370 = (api, opts = {}) => {
     [-0.09, 0.09].map((z) => S.ring(0.022, 0.013, 0.02, 'rougeMRI', { axis: 'x', seg: 24, pos: [-x0 + 0.01, 0.07, z] })),
     // patte arrière pliée avec ses deux goussets
     T(S.box(0.09, 0.006, 0.17, 'rougeMRI'), [-x0 + 0.042, 0.003, 0]), [-1, 1].map((s) => tole('z', [[-x0, 0.005], [-x0 + 0.08, 0.005], [-x0 + 0.075, 0.012], [-x0, 0.09]], s * 0.082, 0.005)),
-    e ? null : [soud([[-x0 - 0.001, HT, -z1], [-x0 - 0.001, HT, z1]], 0.006), soud([[x0, HT, z1], [-x0, HT, z1]], 0.006), soud([[-x0, 0, z1], [-x0, HT, z1]], 0.006), S.ring(0.06, 0.05, 0.004, 'rougeMRI', { seg: 32, pos: [0.055, 0.002, 0] })],
+    [soud([[-x0 - 0.001, HT, -z1], [-x0 - 0.001, HT, z1]], 0.006), soud([[x0, HT, z1], [-x0, HT, z1]], 0.006), soud([[-x0, 0, z1], [-x0, HT, z1]], 0.006), S.ring(0.06, 0.05, 0.004, 'rougeMRI', { seg: 32, pos: [0.055, 0.002, 0] })],
   ), [0, 0, 0]);
   api.part('7', plaque(0.083, 0.003, 'rubber', HT + 0.0115, [fen, ...bv.map(([x, z]) => [x, z, 0.005])]), [0, 0.05, 0]);
   api.part('5', fondre(plaque(0.083, 0.008, 'rougeMRI', HT + 0.017, [[xc, 0, 0.054], ...bv.map(([x, z]) => [x, z, 0.0052])]), S.shell(0.06, 0.054, 0.05, 'rougeMRI', { seg: 40, pos: [xc, HT + 0.046, 0] }), S.weldRing(0.0605, 0.006, 'rougeMRI', { pos: [xc, HT + 0.0215, 0] })), [0, 0.12, 0]);

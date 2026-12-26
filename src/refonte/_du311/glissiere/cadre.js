@@ -3,6 +3,7 @@
 // Cotes : isométries P168 et P170 (arbre de 4 po = 396 px/m sur P170 roues, 334 px/m sur P168 TVK).
 import { PO, PI, rad, conge, pliage, rr, poser, prisesDe } from '../outils.js';
 import { F, ecr6, cube, S, G, T, V, THREE, bague, disque, cylE, tuyau, pr, droit, coude90, geoVis, geoRond, geoEcrou, poses, arcs, axeX, memo, M, tz, tx, ty, bloc, hss, soud } from './commun.js';
+import { soudTube } from '../outils.js';
 import { bascule } from './verins.js';
 import { XC } from './actionneur.js';
 
@@ -52,6 +53,8 @@ function cadreTVK(ens) {
   }
   // Deux tubes en travers : 4 × 4 en haut, 6 × 4 en bas
   o.push(bout([a - 0.2746, y2 - 0.0515, -HW], [a - 0.2746, y2 - 0.0515, HW], 0.1016, 0.1016), bout([a - 0.3, b - 0.058, -HW], [a - 0.3, b - 0.058, HW], 0.1524, 0.1016));
+  // Cordons autour des tubes : à leur sortie des montants (dehors) et contre l'aile intérieure (dedans)
+  for (const s of [1, -1]) for (const z of [HW - 0.0105, HW - 0.0295]) o.push(soudTube([a - 0.2746, y2 - 0.0515], 0.1036, 0.1036, s * z, 0.013), soudTube([a - 0.3, b - 0.058], 0.1036, 0.1544, s * z, 0.013));
   // Étriers des vérins de bascule, soudés à cheval sur le tube bas, et leurs raidisseurs
   const [lx, ly] = c.lug;
   for (const s of [1, -1]) for (const k of [1, -1]) {
@@ -63,7 +66,7 @@ function cadreTVK(ens) {
   // Lisse sur le tube bas, entre les étriers et les montants (vue de P168)
   for (const [z0, z1] of [[-0.75, -c.zv - 0.075], [-c.zv + 0.075, c.zv - 0.075], [c.zv + 0.075, 0.75]]) o.push(bloc(a - 0.222, a - 0.21, b - 0.095, b + 0.035, z0, z1, R, 0.001));
   o.push(chapes(c, y2 + 0.119, b - 0.112));
-  if (!ens) for (const l of w) o.push(soud(l, 0.008));
+  for (const l of w) o.push(soud(l, 0.008));
   return F(o);
 }
 
@@ -89,6 +92,7 @@ function cadreSTD(ens) {
   }
   const T1 = [a - 0.262, y2 + 0.058], T2 = [a - 0.264, b + 0.013], T3 = [a - 0.335, b - 0.3165];
   o.push(bout([...T1, -HW], [...T1, HW], 0.1016, 0.1016), bout([...T2, -HW - 0.004], [...T2, HW + 0.004], 0.1016, 0.1016), bout([...T3, -HW - 0.004], [...T3, HW + 0.004], 0.1016, 0.1524));
+  for (const s of [1, -1]) o.push(soudTube(T1, 0.1036, 0.1036, s * (HW - 0.0008), 0.013), soudTube(T2, 0.1036, 0.1036, s * (HW + 0.0002), 0.013), soudTube(T3, 0.1036, 0.1544, s * (HW + 0.0002), 0.013));
   // Âme entre les tubes bas, ajourée devant les vérins, et raidisseurs biseautés
   const fen = (z0, z1) => conge([[z0, b - 0.215, 0.03], [z1, b - 0.215, 0.03], [z1, b - 0.06, 0.03], [z0, b - 0.06, 0.03]], 0, 5);
   o.push(tx([[-0.75, b - 0.245], [0.75, b - 0.245], [0.75, b - 0.035], [-0.75, b - 0.035]], 0.0127, R, { x: a - 0.262, trous: [fen(-0.72, -0.44), fen(-0.4, -0.25), fen(-0.19, 0.19), fen(0.25, 0.4), fen(0.44, 0.72)] }));
@@ -103,13 +107,14 @@ function cadreSTD(ens) {
     for (const zz of [z0 + 0.006, z1 - 0.006]) o.push(tz([[a - 0.316, b + 0.066], [a - 0.402, b + 0.066], [a - 0.471, b - 0.086], [a - 0.471, b - 0.128], [a - 0.39, b - 0.296], [a - 0.386, b - 0.24], [a - 0.316, b - 0.038]], 0.006, R, { z: zz }));
   }
   o.push(chapes(c, y2 + 0.121, b - 0.112));
-  if (!ens) for (const s of [1, -1]) o.push(soud([[a - 0.3, b + 0.12, s * (HW - 0.14)], [a - 0.3, y2 - 0.02, s * (HW - 0.14)]], 0.007));
+  for (const s of [1, -1]) o.push(soud([[a - 0.3, b + 0.12, s * (HW - 0.14)], [a - 0.3, y2 - 0.02, s * (HW - 0.14)]], 0.007));
   return F(o);
 }
 
 /** Arbre de 4 po d'axe Z, de z0 à z1 ; bride : plateau soudé côté -Z, alésé ; clavettes de 1 po aux bouts du pivot. */
 const arbre = (z0, z1, { bride = false, m = M.guide } = {}) => F(bague(RA, bride ? 0.026 : 0.0, z0, z1, m, 'z', [0, 0, 0], 40), bride ? bague(0.0795, 0.026, z0 - 0.0127, z0 + 0.0005, 'steel', 'z', [0, 0, 0], 40) : [], bride ? disque(0.0262, z0 + 0.03, z0 + 0.04, 'black', 'z') : []);
-const plat3 = (r = 0.0795) => memo(`plat${r}`, () => F(bague(r, 0.0001, 0, 0.0127, 'steel', 'z', [0, 0, 0], 40)));
+// Bride de bout : plateau de 1/2 po chanfreiné, et le bourrelet de graisse que le graissage chasse autour
+const plat3 = (r = 0.0795) => memo(`plat${r}`, () => F(S.lathe([[0, 0], [r, 0], [r, 0.0098], [r - 0.0029, 0.0127], [0, 0.0127]], 'steel', { axis: 'z', seg: 44 }), S.torus(r - 0.0004, 0.0026, M.graisse, { axis: 'z', pos: [0, 0, 0.003] })));
 const tri = (x, y, z, s, k = 0) => [0, 1, 2].map((i) => { const t = PI / 6 + k + (i * 2 * PI) / 3; return [[x + Math.cos(t) * 0.031, y + Math.sin(t) * 0.031, z], [0, 0, s]]; });
 /** Palier à semelle de 4 po (CP41201-3) : chapeau en dôme, semelle à deux lumières, graisseur. h : hauteur d'axe. */
 export const palier = (ens) => memo(`pal${ens}`, () => {

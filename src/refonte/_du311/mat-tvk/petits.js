@@ -17,7 +17,7 @@ export function P164(api, { ensemble: e = false } = {}) {
     const Y = (a, b) => [Math.min(s * a, s * b), Math.max(s * a, s * b)];
     c.push(bague(Rt - 0.001, 0.0445, ...Y(0.0715, 0.0775), M.fut, 'y', [0, 0, 0], n), bague(Rt, 0.0445, ...Y(0.0775, HS - 0.105), M.fut, 'y', [0, 0, 0], n));
     c.push(bague(0.0562, Rt - 0.0005, ...Y(1.131, 1.1437), M.fut, 'y', [0, 0, 0], n));                       // bagues d'appui des supports
-    if (!e) for (const y of [0.0745, 1.1305, 1.1442]) c.push(S.weldRing(0.0512, 0.004, M.fut, { pos: [0, s * y, 0] }));
+    for (const y of [0.0745, 1.1305, 1.1442]) c.push(S.weldRing(0.0512, 0.004, M.fut, { pos: [0, s * y, 0] }));
     c.push(S.lathe([[0.012, 0.04], [0.014, 0.05], [0.014, 0.0655], [0.013, 0.067], [0.0075, 0.067], [0.0075, 0.058], [0, 0.058]], M.fut, { axis: 'z', seg: 20, pos: [0, s * (HS - 0.15), 0] }), S.cyl(0.0074, 0.0006, 'black', { axis: 'z', seg: 16, pos: [0, s * (HS - 0.15), 0.0586] }));
     prises[s > 0 ? 'teteHaut' : 'teteBas'] = prise([0, s * (HS - 0.15), 0.067], [0, 0, 1]);
     // méplat usiné et orifice du fond, face +Z du bloc
@@ -67,7 +67,7 @@ export function support(type) {
     const zp = -(ZP - 0.0127);
     o.push(tz(conge([[-0.048, pl.haut - pl.h], [0.048, pl.haut - pl.h], [0.048, pl.haut, 0.008], [-0.048, pl.haut, 0.008]], 0, 3), 0.0254, M.fonteR, { z: zp, bevel: b }));
     o.push(tx([[-0.106, 0], [-(ZP - 0.0254), 0], [-(ZP - 0.0254), pl.haut - 0.012], [-0.106, 0.008]], 0.019, M.fonteR, { x: 0, bevel: e ? 0 : 0.001 }));
-    if (!e) o.push(soud([[-0.044, 0.002, -(ZP - 0.0264)], [0.044, 0.002, -(ZP - 0.0264)]], 0.01), soud([[0.045, 0, -(ZP - 0.0264)], [0.045, -eb, -(ZP - 0.0264)]], 0.01), soud([[-0.045, 0, -(ZP - 0.0264)], [-0.045, -eb, -(ZP - 0.0264)]], 0.01), soud([[0.0105, 0.001, -0.11], [0.0105, 0.001, -0.25]], 0.007), soud([[-0.0105, 0.001, -0.11], [-0.0105, 0.001, -0.25]], 0.007));
+    o.push(soud([[-0.044, 0.002, -(ZP - 0.0264)], [0.044, 0.002, -(ZP - 0.0264)]], 0.01), soud([[0.045, 0, -(ZP - 0.0264)], [0.045, -eb, -(ZP - 0.0264)]], 0.01), soud([[-0.045, 0, -(ZP - 0.0264)], [-0.045, -eb, -(ZP - 0.0264)]], 0.01), soud([[0.0105, 0.001, -0.11], [0.0105, 0.001, -0.25]], 0.007), soud([[-0.0105, 0.001, -0.11], [-0.0105, 0.001, -0.25]], 0.007));
     if (oreille) o.push(ty([[0.088, -0.02], [0.1, -0.02], [0.13, -0.075], ...arc(0.124, -0.043, 0.032, -80, 85, 12), [0.088, 0.02]], 0.027, M.fonteR, { y: -0.0375, bevel: b, trous: [[0.124, -0.043, 0.013]] }));
     if (!court && !e) o.push(tx([[-0.15, -eb], [-(ZP - 0.0254), -eb], [-(ZP - 0.0254), pl.haut - pl.h + 0.01]], 0.019, M.fonteR, { x: 0 }));
     p('1', o, [0, 0, 0]);
@@ -241,7 +241,7 @@ export function P046(api, { ensemble: e = false, sansFourche = false } = {}) {
   // bloc de retenue du câble anti-fouet
   o.push(bloc(0.02, 0.05, yb, yb + 0.028, 0.53, 0.575, R, 0.002), S.cyl(0.0068, 0.0008, 'black', { seg: 14, pos: [0.035, yb + 0.0283, 0.553] }));
   o.push(bloc(0.02, 0.05, yb, yb + 0.028, 0.345, 0.375, R, 0.002), S.cyl(0.0068, 0.0008, 'black', { seg: 14, pos: [0.035, yb + 0.0283, 0.36] }));
-  if (!e) o.push(soud([[0.0105, yb + 0.001, 0.34], [0.0105, yb + 0.001, 0.6]], 0.007), soud([[0.0105, yb, 0.594], [0.0105, -0.045, 0.594]], 0.007), soud([[0.02, yb + 0.001, 0.594], [0.14, yb + 0.001, 0.594]], 0.006), soud([[0.0105, -0.1, 0.298], [0.0105, 0.04, 0.298]], 0.006));
+  o.push(soud([[0.0105, yb + 0.001, 0.34], [0.0105, yb + 0.001, 0.6]], 0.007), soud([[0.0105, yb, 0.594], [0.0105, -0.045, 0.594]], 0.007), soud([[0.02, yb + 0.001, 0.594], [0.14, yb + 0.001, 0.594]], 0.006), soud([[0.0105, -0.1, 0.298], [0.0105, 0.04, 0.298]], 0.006));
   p('4', o.filter(Boolean), [0, 0, 0]);
   // raccords de cloison
   const pose = (r, x, z, t, k, ecl = [0, -0.16, 0], vers = [1, 0, 0]) => { const c = cloison90([x, yb, z], [0, 1, 0], vers, t, ep, { e }); p(r, c.o, ecl, k); return c; };
@@ -252,7 +252,7 @@ export function P046(api, { ensemble: e = false, sansFourche = false } = {}) {
   const xs = 0.372, ya = yb + 0.236, z0 = 0.44, z1 = 0.54, xf = 0.325, yf = rampe(xf), T2 = [];
   T2.push(bague(0.037, 0.0298, z0, z1, R, 'z', [xs, ya, 0], e ? 18 : 36), T(G(ty(rr(0.08, 0.09, 0.01, 4, 0, 0), ep, R, { y: ep / 2, trous: [[-0.0211, 0, 0.0068], [0.0211, 0, 0.0068]] })), [xf, yf, 0.49], [0, 0, pente]));
   T2.push(tz([[xf - 0.036, rampe(xf - 0.036) + 0.006], [xf + 0.036, rampe(xf + 0.036) + 0.006], [xs + 0.034, ya - 0.012], [xs - 0.034, ya - 0.012]], ep, R, { z: z1 - 0.012 }), tx([[z1 - 0.018, rampe(xs) + ep], [z1 - 0.018, ya - 0.03], [z0 + 0.01, ya - 0.034], [z0 + 0.03, rampe(xs) + ep]], ep, R, { x: xs }));
-  if (!e) T2.push(soud([[xf - 0.034, rampe(xf - 0.034) + ep + 0.001, z1 - 0.019], [xf + 0.034, rampe(xf + 0.034) + ep + 0.001, z1 - 0.019]], 0.006));
+  T2.push(soud([[xf - 0.034, rampe(xf - 0.034) + ep + 0.001, z1 - 0.019], [xf + 0.034, rampe(xf + 0.034) + ep + 0.001, z1 - 0.019]], 0.006));
   p('2', T2, [0, 0.12, 0]);
   // vers −Z : adaptateur droit JIC 32 ; vers +Z : raccord 2 po, plaque anti-fouet, coude tournant d'air
   p('10', ori(droit32(e, 0.028), [xs, ya, z0 - 0.0005], [0, 0, -1]), [0, 0.12, -0.14]); prises.airTete = prise([xs, ya, z0 - 0.0005 - L32], [0, 0, -1]);
@@ -290,7 +290,7 @@ export function P156(api, { ensemble: e = false } = {}) {
   for (const s of [-1, 1]) o.push(ty([[xg + 0.001, zg + s * 0.12 - 0.0145], [xg + 0.047, zg + s * 0.12 - 0.0145], [xg + 0.047, zg + s * 0.12 + 0.0145], [xg + 0.001, zg + s * 0.12 + 0.0145]], 0.026, R, { y: ys - ep - 0.013, trous: [[xc, zg + s * 0.12, 0.0068]] }));
   o.push(bague(0.0368, 0.0298, yt - 0.1, yt, R, 'y', [xt, 0, zt], n));
   o.push(tx([[0.0895, -0.044], [zt - 0.032, -0.044], [zt - 0.032, yt - 0.012], [0.0895, 0.03]], ep, R, { x: xt - 0.012 }), bloc(xt + 0.03, xg - 0.004, -0.02, -0.0105, zt - 0.03, zt + 0.012, R, 0.001), ty([[xt + 0.034, zt - 0.02], [xg - 0.001, zg + hz - 0.05], [xg - 0.001, zg + hz], [xt + 0.03, zt + 0.02]], ep, R, { y: 0.014 }));
-  if (!e) o.push(soud([[xg - 0.0125, -0.04, 0.0895], [xg - 0.0125, 0.04, 0.0895]], 0.008), soud([[xg + 0.001, ys + 0.001, zg - hz + 0.01], [xg + 0.001, ys + 0.001, zg + hz - 0.01]], 0.006), soud([[xt - 0.006, -0.04, zt - 0.0365], [xt - 0.006, yt - 0.015, zt - 0.0365]], 0.006));
+  o.push(soud([[xg - 0.0125, -0.04, 0.0895], [xg - 0.0125, 0.04, 0.0895]], 0.008), soud([[xg + 0.001, ys + 0.001, zg - hz + 0.01], [xg + 0.001, ys + 0.001, zg + hz - 0.01]], 0.006), soud([[xt - 0.006, -0.04, zt - 0.0365], [xt - 0.006, yt - 0.015, zt - 0.0365]], 0.006));
   p('6', o, [0, 0, 0]);
   // ---- 5 goulotte de protection : tôle à bords pliés, haut rabattu vers l'avant en fuseau
   const w = 0.122, yb = ys + 0.014, yh = 1.09, g = [], tg = 0.003;

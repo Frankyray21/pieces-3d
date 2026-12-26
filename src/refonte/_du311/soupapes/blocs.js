@@ -162,7 +162,7 @@ export function P386(api, o = {}) {
 export function P204(api, o = {}) {
   const A = atelier(api, o), e = 0.0064, Hh = 0.076, Zp = 0.262, X0 = -0.125, X1 = 0.366;
   A('8', [tz(conge([[X0, -Hh], [X1, -Hh, 0.012], [X1, Hh, 0.012], [X0, Hh]].map((p) => [p[0], p[1], p[2] ?? 0.004])), e, M.rouge, { z: e / 2, trous: [[-0.066, 0.058, 0.0055], [0.105, 0.058, 0.0055], [0.27, 0.058, 0.0055], [0.27, -0.04, 0.0055]] }),
-    tx(conge([[e, -Hh], [Zp, -Hh, 0.012], [Zp, Hh, 0.012], [e, Hh]].map((p) => [p[0], p[1], p[2] ?? 0])), e, M.rouge, { x: 0 }), etat.leger ? null : [soud([[e / 2 + 0.001, -Hh + 0.004, e], [e / 2 + 0.001, Hh - 0.004, e]], 0.006), soud([[-e / 2 - 0.001, -Hh + 0.004, e], [-e / 2 - 0.001, Hh - 0.004, e]], 0.006)]]);
+    tx(conge([[e, -Hh], [Zp, -Hh, 0.012], [Zp, Hh, 0.012], [e, Hh]].map((p) => [p[0], p[1], p[2] ?? 0])), e, M.rouge, { x: 0 }), [soud([[e / 2 + 0.001, -Hh + 0.004, e], [e / 2 + 0.001, Hh - 0.004, e]], 0.006), soud([[-e / 2 - 0.001, -Hh + 0.004, e], [-e / 2 - 0.001, Hh - 0.004, e]], 0.006)]]);
   const xf = e / 2, R0 = [0, 0, -1], cale = 0.0065;
   // Repère d'un bloc sur la tôle perpendiculaire : face avant vers ±X, port 3 vers l'extérieur (+Z).
   const av = (x, y, z) => mp([0, 0, -1], HAUT, [1, 0, 0], [x, y, z]), ar = (x, y, z) => mp([0, 0, 1], HAUT, [-1, 0, 0], [x, y, z]);

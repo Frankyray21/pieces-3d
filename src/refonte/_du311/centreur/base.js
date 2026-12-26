@@ -70,7 +70,7 @@ export const enSerie = { leger: false };
 export const conge = (p, r, n) => conge0(p, r, enSerie.leger ? 2 : n);
 export const arc = (cx, cy, r, a0, a1, n = 10) => arc0(cx, cy, r, a0, a1, enSerie.leger ? Math.max(3, Math.round(n * 0.5)) : n);
 export const rr = (w, h, r, n = 4, ...o) => rr0(w, h, r, enSerie.leger ? 2 : n, ...o);
-export const S0 = (...a) => (enSerie.leger ? null : soud(...a));
+export const S0 = soud;
 export function demiTour(prof, m, a0, da, seg = 36) {
   const n = seg, P = [], I = []; const K = prof.length;
   const pt = (k, a) => [prof[k][0] * Math.cos(a), prof[k][1], prof[k][0] * Math.sin(a)];

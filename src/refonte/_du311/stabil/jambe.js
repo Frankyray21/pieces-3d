@@ -27,9 +27,9 @@ export function fut(T, { capteur = false, ens = false, g1 = 0.337, g2 = 0.337, l
   // Goussets tangents au tube
   for (const [s, h] of [[-1, g1], [1, g2]]) {
     o.push(tx(conge([[-RT, y0], [0.0, y0], [0.0, y0 + h], [-RT, y0 + h]], 0.002, 2), 0.0095, R, { x: s * (RT + 0.0045), bevel: ens ? 0 : 0.0008 }));
-    if (!ens) o.push(soud([[s * (RT + 0.0095), y0 + 0.003, -RT + 0.001], [s * (RT + 0.0095), y0 + h - 0.003, -RT + 0.001]], 0.006), soud([[s * (RT - 0.0005), y0 + 0.003, 0.002], [s * (RT - 0.0005), y0 + h - 0.003, 0.002]], 0.006));
+    o.push(soud([[s * (RT + 0.0095), y0 + 0.003, -RT + 0.001], [s * (RT + 0.0095), y0 + h - 0.003, -RT + 0.001]], 0.006), soud([[s * (RT - 0.0005), y0 + 0.003, 0.002], [s * (RT - 0.0005), y0 + h - 0.003, 0.002]], 0.006));
   }
-  if (!ens) for (const s of [-1, 1]) o.push(soud([[s * 0.016, y1 - 0.08, -RT + 0.001], [s * 0.016, y0 + 0.01, -RT + 0.001]], 0.005));
+  for (const s of [-1, 1]) o.push(soud([[s * 0.016, y1 - 0.08, -RT + 0.001], [s * 0.016, y0 + 0.01, -RT + 0.001]], 0.005));
   if (capteur) o.push(pos(tourne([[0.022, -0.003], [0.022, 0.0112], [0.0205, 0.0127], [0.0135, 0.0127], [0.0135, 0]], R, 'x', undefined, 24), [RT - 0.0035, T - 0.051, 0]), pos(S.cyl(0.0135, 0.002, 'black', { axis: 'x', seg: 20 }), [RT + 0.001, T - 0.051, 0]));
   return fondre(o);
 }

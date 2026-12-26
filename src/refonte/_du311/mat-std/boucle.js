@@ -72,7 +72,7 @@ export function P104(api, { ensemble: e = false } = {}) {
   // sellettes du tuyau P106 : demi-berceau soudé à la plaque et demi-chapeau
   for (const [x, r] of [[0.45, 0.0307], [0.037, 0.0388]]) { const [, yc, zc] = POS106, h = r + 0.022, demi = (s) => { const c = [[s * 0.0006, -h], [s * 0.016, -h], [s * 0.016, -r * 0.92], [s * (r + 0.0105), -r * 0.45], [s * (r + 0.0105), r * 0.45], [s * 0.016, r * 0.92], [s * 0.016, h], [s * 0.0006, h], [s * 0.0006, r]]; const m = e ? 6 : 14; for (let i = 1; i < m; i++) { const t = PI / 2 - (PI * i) / m; c.push([s * Math.cos(t) * r, Math.sin(t) * r]); } c.push([s * 0.0006, -r]); return T(tx(c, 0.0254, R, { bevel: b }), [x, yc, zc]); };
     o.push(demi(1), demi(-1), bloc(x - 0.0127, x + 0.0127, yc + r + 0.004, 0.0, zf - 0.001, zc - 0.002 - 0.0145 + 0.0145, R, 0.001)); }
-  if (!e) o.push(soud([[0.135, yt + 0.001, zb], [0.485, yt + 0.001, zb]], 0.007));
+  o.push(soud([[0.135, yt + 0.001, zb], [0.485, yt + 0.001, zb]], 0.007));
   p('8', o, [0, 0, 0]);
   [-1, 1].forEach((s, i) => { const w = boulon([s * 0.0755, 0, zf], [0, 0, -1], 0.0159, 0.1207, { e }); p('18', w.vis, [0, 0, 0.24], i); p('22', w.rond, [0, 0, 0.18], i); });
   // ---- chemin

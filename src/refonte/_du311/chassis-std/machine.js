@@ -4,6 +4,7 @@ import { COUDE35, CHARIOT, EXT, MAT } from './montage.js';
 import { reseau } from './reseau.js';
 import { simplifier } from '../chassis-tvk/simplifier.js';
 import { AUTOCOLLANTS, stabilisateurs, plaquesLeviers, arretsEtFeux } from './habillage.js';
+import { patinerDU311 } from '../patine.js';
 import { panneauArriere, coffretAvant, roueSecours, eris, cableCan, cablesP374, cableP218 } from './accessoires.js';
 
 /** Lettrage et étiquettes (P020 vers P022) : places lues sur U046, U099, U105 ; [numéro, place, tour, repère]. */
@@ -27,10 +28,11 @@ export function P010(api, opts = {}) {
   tout.push(api.add(G(cablesP374(), cableP218(), stabilisateurs(), plaquesLeviers(), arretsEtFeux())));
   if (!opts.sansBoyaux) tout.push(api.add(reseau('m')));
   if (!opts.brut) {
-    const garde = (k) => k.userData.circuit || /hose|boyau/i.test(k.material.name || ''), faits = new WeakSet(), reste = (k) => garde(k) || faits.has(k.geometry);
+    const garde = (k) => k.userData.circuit || /hose|boyau|cordon/i.test(k.material.name || ''), faits = new WeakSet(), reste = (k) => garde(k) || faits.has(k.geometry);
     // sous les capots fermés, vus seulement à travers les grilles : détails plus grossiers ; chaque géométrie n'est allégée qu'une fois
     const fort = (o, pas) => { simplifier(o, pas, reste, 0.62); o.traverse((k) => { if (k.isMesh) faits.add(k.geometry); }); };
     for (const x of tout) { x.traverse((o) => { if (SOUS_CAPOT.has(o.userData.assemblyId)) fort(o, 0.0105); else if (MAT_FIN.has(o.userData.assemblyId)) fort(o, 0.008); }); simplifier(x, 0.0045, reste, 0.62); }
+    patinerDU311(api, 'du311-std');
   }
   return { view: { dir: [0.75, 0.5, 0.75] } };
 }

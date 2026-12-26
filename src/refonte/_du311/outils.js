@@ -19,7 +19,8 @@ export function sensTour(p) {
   return s < 0 ? [...p].reverse() : p;
 }
 /** Formes communes, avec un tour et une extrusion (épaisseur donnée négative) qui ne sortent jamais une pièce à l'envers. */
-const S = { ...formes, extrude: (pts, ep, m, o) => formes.extrude(pts, Math.abs(ep), m, o), lathe: (profil, m, o) => formes.lathe(sensTour(profil), m, o) };
+const S = { ...formes, extrude: (pts, ep, m, o) => formes.extrude(pts, Math.abs(ep), m, o), lathe: (profil, m, o) => formes.lathe(sensTour(profil), m, o),
+  weldRing: (R, t, m, o) => formes.weldRing(R, t, m === 'rougeMRI' || !m ? M.cordon : m, o) };
 export { S, THREE };
 export const PI = Math.PI;
 export const rad = (d) => (d * PI) / 180;
@@ -47,6 +48,10 @@ export const M = {
   caoutchouc: 'rubber', plastique: 'plastic', moteurBleu: 'blue', grisElec: 'grey', blanc: 'white',
   /** Fonte peinte du même rouge, plus mate et grenue que la tôle. */
   get fonteR() { return matiere('fonteRougeDU', { color: 0xc23c1c, metalness: 0, roughness: 0.62, clearcoat: 0.22, clearcoatRoughness: 0.45 }, 'paint', { fine: 0.07, wave: 0.015 }); },
+  /** Cordons de soudure repeints : la laque y est plus mince et plus mate. Matière à part : fondre() les garde en maillages à eux, que la vue d'ensemble n'allège pas. */
+  get cordon() { return matiere('cordonRougeDU', { color: 0xb8381b, metalness: 0, roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.35 }, 'paint', { fine: 0.05, wave: 0.01 }); },
+  /** Graisse fraîche chassée d'un pivot : brune, luisante. */
+  get graisse() { return matiere('graisseBrune', { color: 0x17110b, metalness: 0, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.25 }, 'plastic', { fine: 0.2, fs: 12 }); },
   /** Fût de vérin : tube étiré, peinture tendue et brillante, un ton plus clair que la tôle poudreuse du châssis. */
   get fut() { return matiere('futRougeDU', { color: 0xdd4f22, metalness: 0, roughness: 0.3, clearcoat: 0.75, clearcoatRoughness: 0.18 }, 'paint', { fine: 0.02, wave: 0.03 }); },
   /** Patins et maillons de chenille : acier trempé bruni, poli aux arêtes. */
@@ -107,6 +112,8 @@ export function fondre(...objets) {
   for (const o of garde) { const c = o.clone(); o.matrixWorld.decompose(c.position, c.quaternion, c.scale); out.add(c); }
   return out;
 }
+/** Tôle percée ou pièce dont chaque arête compte : la vue d'ensemble ne l'allège pas (chassis-tvk/simplifier.js). */
+export const figer = (o) => { o.traverse((m) => { if (m.isMesh) m.geometry.userData.replie = true; }); return o; };
 /** Géométrie unique d'un objet (une seule matière), pour les pièces répétées. */
 export function geoDe(...objets) {
   const src = G(...objets);
@@ -198,7 +205,9 @@ export function pliage(pts, t, rp = 0.008) {
 }
 export const barre = (a, b, r, m = 'steel', seg = 14) => S.rod(a, b, r, m, seg);
 export const cylAB = (a, b, r, m = 'steel', seg = 24) => S.rod(a, b, r, m, seg);
-export const soud = (pts, e = 0.009, m = 'rougeMRI') => S.weld(pts, e, m);
+export const soud = (pts, e = 0.009, m = 'rougeMRI', o) => S.weld(pts, e, m === 'rougeMRI' ? M.cordon : m, o);
+/** Cordon tout autour d'un tube carré ou rectangulaire d'axe Z qui traverse une tôle : c milieu (x, y), w × h, z de la tôle, r rayon des coins. */
+export const soudTube = ([x, y], w, h, z, e = 0.009, r = 0.014) => soud([[w / 2 - r, -h / 2], [w / 2, -h / 2 + r], [w / 2, h / 2 - r], [w / 2 - r, h / 2], [-w / 2 + r, h / 2], [-w / 2, h / 2 - r], [-w / 2, -h / 2 + r], [-w / 2 + r, -h / 2]].map(([a, b]) => [x + a, y + b, z]), e, 'rougeMRI', { closed: true });
 /** Boulons d'un seul maillage, têtes vers l'axe donné. */
 export const vis = (pts, d = 0.0127, { axis = 'y', m = 'zinc', len, tete = 'hex', rondelle = true } = {}) => S.boltSet(pts, d, len ?? d * 1.4, m, { axis, head: tete, washer: rondelle });
 /** Vis le long d'une direction quelconque. */

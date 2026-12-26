@@ -50,7 +50,7 @@ export function plaque(v) {
     for (const s of [-1, 1]) {
       // barre de bord où se vissent les boîtiers, soudée sur la face avant
       o.push(tole('y', [[0, s * 0.268], [0.0315, s * 0.268], [0.0345, s * 0.271], [0.0345, s * (W - 0.0005)], [-0.001, s * (W - 0.0005)]], yr, LR - 0.004, M.rouge));
-      if (!e) o.push(soud([[0.001, yr - LR / 2 + 0.01, s * 0.2675], [0.001, yr + LR / 2 - 0.01, s * 0.2675]], 0.007, M.rouge));
+      o.push(soud([[0.001, yr - LR / 2 + 0.01, s * 0.2675], [0.001, yr + LR / 2 - 0.01, s * 0.2675]], 0.007, M.rouge));
     }
     // surlargeurs usinées autour des logements
     p1(N.plaque, fondre(o), [0, 0, 0]);
@@ -85,7 +85,7 @@ export function plaque(v) {
       const yC = [0.231, 0, -0.231].map((y) => yr + y), xC = xl - 0.033, yB = [0.308, 0.206, 0.103, 0, -0.103, -0.206, -0.308].map((y) => yr + y), xB = (i) => (i % 2 ? 0.0145 : -0.0165);
       const bt = [tole('z', [[xb, y0], [xa, y0], [xa, y1], [xb, y1]], s * (W + 0.0005 + ze / 2), ze, M.rouge), tole('y', [[xb, Z(0)], [xb, Z(0.049)], [xb + 0.0125, Z(0.049)], [xb + 0.0125, Z(0)]], yr, LR, M.rouge)];
       if (tvk) yB.forEach((y, i) => bt.push(surAxe(S.cyl(0.0142, 0.0006, 'black', { seg: 24 }), [xB(i), y, s * zf], [0, 0, s])));
-      if (!e) bt.push(soud([[xb + 0.0135, y0 + 0.006, Z(0.0008)], [xb + 0.0135, y1 - 0.006, Z(0.0008)]], 0.006, M.rouge));
+      bt.push(soud([[xb + 0.0135, y0 + 0.006, Z(0.0008)], [xb + 0.0135, y1 - 0.006, Z(0.0008)]], 0.006, M.rouge));
       if (!tvk) {
         // protecteur plié des vis de réglage : plat à trois lumières, tenu par deux goussets
         const h0 = LR / 2 - 0.02, t = 0.0095, z0 = zf, z1 = zf + 0.0455;

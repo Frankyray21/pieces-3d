@@ -5,6 +5,8 @@ import { mat, matBoyau } from '../../../viewer/materials.js';
 import { ori, D } from '../mat-tvk/commun.js';
 import { RB, CIRCUITS } from './liens.js';
 import { DATA } from './boyaux.data.js';
+import { ATTACHES } from './attaches.data.js';
+import { sangles } from './sangles.js';
 
 const memo = {}, R = (p, seg) => S.lathe(p, 'zinc', { seg });
 /** Bout allégé (mêmes cotes que raccord() de _commun) : { objet, p, d, tete } ; vers : direction du coude à 90 ou 45 degrés. */
@@ -64,6 +66,7 @@ export function reseau(ou) {
   for (const [id, x] of Object.entries(DATA.boyaux)) if (x.ou === ou) { const h = boyau(id); o.push(h.gaine); zinc.push(...h.bouts); }
   for (const x of DATA.tes) if (x.ou === ou) zinc.push(...te(pr(x.q), x.t, x.dirs, x.nue).objet);
   if (zinc.length) o.push(fondre(...zinc));
+  const s = sangles(ATTACHES, ou); if (s) o.push(s);
   return G(...o);
 }
 /** Gaine seule, sans raccords (bouts enfilés sur les cannelures de P212), dans le repère d'une feuille ; null si elle n'est pas calculée. */

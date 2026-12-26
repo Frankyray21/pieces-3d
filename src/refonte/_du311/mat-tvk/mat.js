@@ -112,7 +112,7 @@ export function P130(api, { ensemble: e = false, sansTete = false } = {}) {
     o.push(bloc(XF - 0.019, XF - 0.0001, 0.152, H - 0.05, ...Z(HW - 0.068, HW - 0.001), R, 0.002));
     o.push(bloc(XB + 0.0001, XB + 0.0127, 0.028, H - 0.05, ...Z(HW - 0.082, HW - 0.001), R, 0.002));
     // cordons d'angle intérieurs
-    if (!e) o.push(soud([[XB + 0.0135, 0.2, s * (HW - EP - 0.001)], [XB + 0.0135, H - 0.06, s * (HW - EP - 0.001)]], 0.009), soud([[XF - 0.02, 0.2, s * (HW - EP - 0.001)], [XF - 0.02, H - 0.06, s * (HW - EP - 0.001)]], 0.008));
+    o.push(soud([[XB + 0.0135, 0.2, s * (HW - EP - 0.001)], [XB + 0.0135, H - 0.06, s * (HW - EP - 0.001)]], 0.009), soud([[XF - 0.02, 0.2, s * (HW - EP - 0.001)], [XF - 0.02, H - 0.06, s * (HW - EP - 0.001)]], 0.008));
   }
   // semelle à oreilles de pivot, ouverte au droit de la bride du vérin
   const XE = -0.541, ZE = 0.292, RE = 0.054; // axes de pivot du centreur P092
@@ -133,7 +133,7 @@ export function P130(api, { ensemble: e = false, sansTete = false } = {}) {
   const tv = pliage([[0.034, -0.0875], [0, -0.0875], [0, 0.0875], [0.034, 0.0875]], 0.008, 0.02);
   for (const y of [2.255, 1.775, 1.294, 0.808]) {
     o.push(T(S.extrude(tv, 2 * (HW - EP), R), [XB + 0.0175, y, 0]));
-    if (!e) for (const s of zs) o.push(soud([[XB + 0.013, y - 0.07, s * (HW - 0.083)], [XB + 0.013, y + 0.07, s * (HW - 0.083)]], 0.007));
+    for (const s of zs) o.push(soud([[XB + 0.013, y - 0.07, s * (HW - 0.083)], [XB + 0.013, y + 0.07, s * (HW - 0.083)]], 0.007));
   }
   // barre à chapes du bas, derrière, avec ses deux trous de bague
   const bz = 0.39, by = 0.1;

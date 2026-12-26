@@ -27,7 +27,7 @@ export function chassis() {
   for (const s of [-1, 1]) for (const [z, y] of [[0.157, 0.45], [0.455, 0.45], [0.52, 0.72], [0.455, 0.63], [0.78, 0.9], [0.78, 0.74]]) tv.push([s * z, y, 0.0105]);
   tv.push(rr(0.27, 0.24, 0.04, 5, -0.01, 0.675), rr(0.17, 0.085, 0.04, 6, 0.33, 0.535), rr(0.17, 0.085, 0.04, 6, -0.34, 0.525));
   g.add(tx(pr, 0.03, m, { x: XF - 0.015, trous: tv, bevel: l ? 0 : 0.002 }));
-  if (!l) for (const z of [-0.31, 0.3]) g.add(S.weldRing(0.068, 0.006, m, { axis: 'x', pos: [XF - 0.031, 0.92, z] }));
+  for (const z of [-0.31, 0.3]) g.add(S.weldRing(0.068, 0.006, m, { axis: 'x', pos: [XF - 0.031, 0.92, z] }));
   // plancher, pan incliné et relevé arrière (tôle de 12 mm), renforts dessous
   const f = [q(923, 864), q(1136, 864), q(1300, 806), q(1306, 796), q(1306, 710)];
   const ep = 0.012, prof = [...f, ...f.slice().reverse().map(([x, y], i) => [x + (i < 2 ? ep : i === 2 ? ep : 0), y + (i >= 2 ? ep : 0)])];
@@ -44,7 +44,7 @@ export function chassis() {
   g.add(hss([-3.745, YR - 0.055, -0.86], [-3.745, YR - 0.055, 0.70], 0.075, 0.11, m, { haut: [0, 1, 0] }));
   g.add(bloc(-3.72, -3.55, YR - 0.002, YR + 0.018, -0.78, -0.10, m, 0.002), bloc(-2.92, -2.69, YR - 0.002, YR + 0.018, -0.78, -0.10, m, 0.002), ...[-0.74, -0.42, -0.14].map((z) => tz([[-2.695, YR], [-2.90, YR], [-2.695, 0.86]], 0.01, m, { z })), ...[-0.74, -0.42, -0.14].map((z) => tz([[-3.707, YR], [-3.707, 0.90], [-3.56, YR]].reverse(), 0.01, m, { z })));
   // poteaux arrière B : deux fers, traverse haute à lumières, patte à rainures du collecteur
-  for (const z of [0.277, -0.047]) { g.add(hss([-3.747, YR, z], [-3.747, 1.80, z], 0.05, 0.075, m, { haut: [1, 0, 0] })); if (!l) g.add(soud([[-3.71, YR + 0.002, z - 0.025], [-3.71, YR + 0.002, z + 0.025]], 0.007, m)); }
+  for (const z of [0.277, -0.047]) { g.add(hss([-3.747, YR, z], [-3.747, 1.80, z], 0.05, 0.075, m, { haut: [1, 0, 0] })); g.add(soud([[-3.71, YR + 0.002, z - 0.025], [-3.71, YR + 0.002, z + 0.025]], 0.007, m)); }
   g.add(tx(rr(0.774, 0.052, 0.012, 4, 0.013, 1.785), 0.01, m, { x: -3.704, trous: [-0.33, -0.12, 0.115, 0.35].map((z) => rr(0.05, 0.013, 0.0064, 5, z, 1.785).reverse()) }), bloc(-3.70, -3.64, 1.70, 1.708, -0.02, 0.25));
   g.add(tz(conge([[-3.74, 1.43], [-3.61, 1.43, 0.012], [-3.61, 1.54, 0.012], [-3.74, 1.54]], 0), 0.0095, m, { z: 0.268, trous: [-3.694, -3.624].flatMap((x) => [1.46, 1.52].map((y) => [x, y, 0.0055])) }));
   // poteaux avant A des filtres : fers sur platines boulonnées, traverse, colliers du tuyau de 3 po
