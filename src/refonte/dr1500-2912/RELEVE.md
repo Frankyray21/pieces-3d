@@ -29,13 +29,14 @@ Caméra de `vue-ensemble`, retrouvée par moindres carrés (appareil presque de 
 Les feuilles P003 à P026 restent celles du manuel ; seule la foreuse montée (P002, P001) porte les différences de l'unité.
 
 ## Usure et boyaux (lu sur les photos)
-- `patine.js` : peau mince dessinée par programme sur les tôles peintes. Rouge franc presque uni ; éraflures larges et pâles surtout sur la
-  plaque de poulie ; peinture amincie puis acier par bouts aux arêtes ; gras près de la tête (vue-ensemble). Frame et treuil presque noirs, gras ;
+- `patine.js` : peau mince dessinée par programme sur les tôles peintes. Rouge couvrant, un peu terni, poudré de beige sur les
+  dessus ; plaque de poulie pâlie ; peinture amincie puis acier par bouts aux arêtes et au tour des trous ; gras près de la tête (vue-ensemble). Frame et treuil presque noirs, gras ;
   poussière sur les dessus et au ras du plancher ; patte rouge écaillée jusqu'au métal (dessous-glissiere). La place exacte de chaque marque est libre.
 - Faisceau de la tête : un seul paquet rond de 13 cm environ sous gaine, larges colliers, boucle qui pend sous le mât ; quatre déchirures franches
   montrent les boyaux. L'arc du haut est rétroprojeté ; la remontée et la descente au plancher sont à l'œil.
 - Tas au sol : mêmes boyaux qu'avant, serrés et empilés ; quatre portent une gaine (4 à 7 cm de diamètre) sur tout ou partie du trajet ; boue par plaques.
-- Plancher : bois brun-gris assez égal, mouillé par places, réglé par `teindre` dans `place.js`.
+- Plancher : madriers de 11 1/4 po (largeur supposée, 2 × 12), brun-gris, mouillés et luisants par places dans le fil, nappe de boue et
+  trois traits de peinture rouge (place-de-travail ; leur place est libre). Réglé par `teindre` dans `place.js`.
 - Câble du treuil : fil d'acier de 7 mm, une courbe par portée ; seul le brin qui sort de la fente fait un large S.
 - Goulotte : demi-tours des quatre boyaux abaissés de 9 cm, juste au-dessus de la rive de la plaque. Aucune photo ne montre cet endroit.
 
@@ -68,3 +69,10 @@ La plaque du montant arrière et ses raccords se voient sur dessous-glissiere ; 
 ## Raccords
 Audit de la vue d'ensemble : 21 boyaux, 42 bouts corrects, aucun défaut. Le câble de commande porte un manchon derrière la
 console, là où il prend la suite de l'amorce de P026.
+
+## Ronde 3 (26 décembre 2026)
+- Rouge : plus aucune strie étirée le long des pièces ; griffes brèves de tous sens, éclats au bord seulement.
+- Bandes d'usure du mât en acier gras et terne : aucune photo ne les montre polies. Mandrin et moteur sans éclats clairs.
+- Groupe et waterpack : même patine que la foreuse, boue sèche au ras des planches (place-de-travail). Le waterpack reste celui du
+  manuel : la grille, la plaque blanche et la poignée de la photo sont sur le groupe, non sur ce coffre.
+- Bout de la gaine : cinquième collier rouillé, et dernier tronçon tourné dans l'axe du tas (supposé, à l'œil).

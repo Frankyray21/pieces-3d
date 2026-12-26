@@ -132,22 +132,27 @@ export function ronde(cle, R, h, arc, dessin, { fond = '#1d1e20', seg = 28, px =
 }
 /** Bruit doux et répétable, entre -1 et 1. */
 export const bruit = (x, a, k = 1) => Math.sin(x * 61 * k + 3 * Math.sin(a * 2 + k)) * 0.5 + Math.sin(a * 3 + x * 23 * k) * 0.3 + Math.sin(a * 5 - x * 97 * k + 1.7) * 0.2;
-/** Froissé d'une toile métallisée : arêtes de pli obliques et bosses tirées au sort, stables d'une vue à l'autre. */
-export const froisse = (s, a, k = 1) => { const h = Math.sin(Math.round(s * 1000) * 12.9898 + Math.round(a * 100) * 78.233 + k * 37.7) * 43758.5453, r = h - Math.floor(h); return 0.3 * (2 * r - 1) + 0.55 * (1 - 2 * Math.abs(Math.sin(s * 34 * k + a * 1.7 + 0.9 * Math.sin(a * 2 + k)))) + 0.35 * bruit(s, a, k); };
+/** Froissé d'une toile métallisée ficelée : gros plis en travers, un peu obliques, et bosses molles entre les liens ; presque pas de hasard d'un sommet au suivant (il taillait la toile en écailles). */
+export const froisse = (s, a, k = 1) => { const h = Math.sin(Math.round(s * 1000) * 12.9898 + Math.round(a * 100) * 78.233 + k * 37.7) * 43758.5453, r = h - Math.floor(h), pli = 1 - 2 * Math.abs(Math.sin(s * 34 * k + a * 0.8 + 1.1 * Math.sin(a * 2 + k) + 0.4 * Math.sin(a * 5 + s * 40))); return 0.05 * (2 * r - 1) + 0.5 * pli * (0.55 + 0.45 * Math.sin(a * 3 + s * 21 * k + k)) + 0.42 * bruit(s, a, k); };
 /** Pose plusieurs exemplaires d'une même ligne : seul le premier porte la bulle. */
 export const serie = (api, ref, objets, ecl) => objets.forEach((o, i) => api.part(ref, o, typeof ecl === 'function' ? ecl(i) : ecl, { noLabel: i > 0 }));
 
-/** Relief de feuille d'aluminium froissée : facettes en éventail tirées au sort, raccordables d'un bord à l'autre. */
+/** Relief de la toile : plis mous à crête vive, la plupart en travers du tuyau, sur une trame croisée de 2,6 mm ; raccordable d'un bord à l'autre. */
 function plis() {
   if (typeof document === 'undefined') return null;
   const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), d = g.createImageData(N, N); let s = 4845; const h = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const P = Array.from({ length: 46 }, () => [h() * N, h() * N, 60 + 130 * h(), (h() - 0.5) * 2.6, (h() - 0.5) * 2.6]);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let m = 1e9, v = 0; for (const p of P) { let a = x - p[0], b = y - p[1]; a -= N * Math.round(a / N); b -= N * Math.round(b / N); const q = a * a + b * b; if (q < m) { m = q; v = p[2] + a * p[3] + b * p[4]; } } const i = (y * N + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
-  g.putImageData(d, 0, 0); g.filter = 'blur(0.8px)'; g.drawImage(c, 0, 0);
+  const P = Array.from({ length: 54 }, () => { const t = (h() - 0.5) * (h() < 0.7 ? 0.9 : 2.8); return [h() * N, h() * N, Math.cos(t), Math.sin(t), 22 + 60 * h(), 4 + 9 * h(), (h() < 0.62 ? 1 : -0.8) * (22 + 40 * h())]; });
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let v = 112;
+    for (const [px, py, cs, sn, l, w, q] of P) { let a = x - px, b = y - py; a -= N * Math.round(a / N); b -= N * Math.round(b / N); const le = (a * cs + b * sn) / l; if (le * le > 5) continue; const tr = Math.abs(b * cs - a * sn + 5 * le * le) / w; if (tr < 5) v += q * Math.exp(-le * le - tr); }
+    v += 5 * (((x + y) >> 1) & 1 ? 1 : -1) * (((x - y + N) >> 1) & 1 ? 1 : -1);
+    const i = (y * N + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.max(0, Math.min(255, v)); d.data[i + 3] = 255;
+  }
+  g.putImageData(d, 0, 0);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
 }
-/** Toile métallisée des couvertures Firwin (photo : argent terni, plis marqués). */
-export const toile = () => une('toile', () => { const m = new THREE.MeshStandardMaterial({ color: 0x9fa2a2, metalness: 0.7, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); m.name = 'isolantFirwin2'; const f = plis(); if (f) { m.bumpMap = f; m.bumpScale = 4.5; } return withFinish(m, 'cast', { fine: 0.35, wave: 0.09, fs: 45, tint: 0.3, rough: 0.4 }); });
+/** Toile métallisée des couvertures Firwin (photo : tissu aluminé gris, froissé, serré par ses colliers). */
+export const toile = () => une('toile', () => { const m = new THREE.MeshStandardMaterial({ color: 0x9b9e9f, metalness: 0.62, roughness: 0.52, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); m.name = 'isolantFirwin2'; const f = plis(); if (f) { m.bumpMap = f; m.bumpScale = 2.6; } return withFinish(m, 'cast', { fine: 0.12, wave: 0.02, fs: 60, tint: 0.08, rough: 0.15 }); });
 
 /** Étiquette collée sur un cylindre couché (axe X) : L le long de X, hauteur h sur l'arc ; se lit depuis -Z. */
 export function couchee(cle, R, L, h, dessin, o = {}) {

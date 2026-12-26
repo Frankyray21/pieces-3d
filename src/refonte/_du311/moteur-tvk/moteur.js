@@ -92,7 +92,7 @@ function accessoires(ens) {
     B.push([FAN.x + FAN.r * Math.cos(a), FAN.y + FAN.r * Math.sin(a), 0.655]);
   }
   o.push(nappe(A, B, g, 0.003, 8));
-  for (const u of [0.35, 0.62]) if (!ens) o.push(soud([A[19], B[19]].map((p, i) => [p[0] - 0.001, p[1], i ? p[2] - 0.05 : p[2] + 0.02]), 0.003, 'black'));
+  for (const u of [0.35, 0.62]) o.push(soud([A[19], B[19]].map((p, i) => [p[0] - 0.001, p[1], i ? p[2] - 0.05 : p[2] + 0.02]), 0.003, 'black'));
   // attaches rapides, plaque du constructeur
   const at = (z, u) => { const k = 17, p = V(A[k]).lerp(V(B[k]), u); return G(T(S.box(0.004, 0.04, 0.018, 'zinc', { r: 0.001 }), [p.x - 0.004, p.y - 0.01, p.z]), T(S.cyl(0.003, 0.024, 'zinc', { axis: 'z', seg: 8 }), [p.x - 0.008, p.y + 0.01, p.z]), T(S.box(0.007, 0.026, 0.01, 'zinc', { r: 0.002 }), [p.x - 0.009, p.y - 0.004, p.z])); };
   o.push(at(0, 0.28), at(0, 0.93));

@@ -140,7 +140,7 @@ export const P350 = (api0, opts = {}) => {
     [600, 637].map((x) => tole('x', conge([[Z(958), Y(1237)], [Z(980), Y(1237)], [Z(980), Y(1262), 0.012], [Z(958), Y(1262), 0.012]], 0), X(x) - 0.004, 0.008, m)),
     // demi-collier d'appui : bas soudé au tube, chapeau boulonné
     tole('x', demiCollier(-1), X(625), 0.03, m), tole('x', demiCollier(1), X(625), 0.03, m),
-    e ? null : soud([[xp + 0.006, yb + 0.026, z - 0.02], [xp + 0.006, yb + 0.026, z + 0.02]], 0.007, m),
+    soud([[xp + 0.006, yb + 0.026, z - 0.02], [xp + 0.006, yb + 0.026, z + 0.02]], 0.007, m),
   ), [0, 0, 0]);
   // Filtres : entrées vers la machine, sorties vers l'extérieur
   const filtres = [600, 637].map((x) => [X(x), Y(1250) - 0.012, Z(969)]);

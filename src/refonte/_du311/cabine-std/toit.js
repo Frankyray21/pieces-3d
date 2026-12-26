@@ -64,11 +64,11 @@ export function P288(api, { ensemble: e = false } = {}) {
     g.add(tole('y', conge([[xc - a - q, -b - q], [xc + a + q, -b - q], [xc + a + q, b + q], [xc - a - q, b + q]], 0.008), 0.8625, 0.053, R, [rect(xc - a - 0.0006, -b - 0.0006, xc + a + 0.0006, b + 0.0006)]));
     // butées d'épaule sur les flancs
     g.add(tole('z', conge([[s * W, 0.415], [s * (W + 0.03), 0.43], [s * (W + 0.03), 0.462], [s * (W + 0.012), 0.462], [s * W, 0.44]], 0), 0.045, 0.05, R));
-    if (!e) g.add(soud([[s * W, 0.013, -D], [s * W, 0.9, -D]], 0.006), soud([[s * W, 0.013, D], [s * W, 0.9, D]], 0.006));
+    g.add(soud([[s * W, 0.013, -D], [s * W, 0.9, -D]], 0.006), soud([[s * W, 0.013, D], [s * W, 0.9, D]], 0.006));
   }
   g.add(tole('z', rect(-I, 0.385, I, 0.395), 0, 2 * D - 2 * t, R));
   g.add(tole('y', conge([[-W - 0.006, D + 0.004], [W + 0.006, D + 0.004], [W + 0.006, -0.145, 0.02], [-W - 0.006, -0.145, 0.02]], 0), 0.00635, 0.0127, R, [-0.265, 0, 0.265].map((x) => [x, -0.112, 0.0138])));
-  if (!e) g.add(soud([[-W, 0.0127, -D], [W, 0.0127, -D]], 0.008), soud([[-W, 0.0127, D], [W, 0.0127, D]], 0.008));
+  g.add(soud([[-W, 0.0127, -D], [W, 0.0127, -D]], 0.008), soud([[-W, 0.0127, D], [W, 0.0127, D]], 0.008));
   api.part('2', fondre(g), [0, -0.35, 0]);
 
   // 3 : montants, tube carré à cales d'usure, platine à goussets, patte arrière à deux trous

@@ -43,3 +43,13 @@ Audit : 99 boyaux, 198 bouts raccordés sur 198, aucune traversée.
 - Pied du mât : parois d'acier brun, capots rouges, charnons noirs de graisse, entailles polies.
 - `alleger` (`gaines.js`) : moins d'anneaux là où une gaine file droit. F04 : 1 295 086 triangles.
 - Boulons des barres 26, soudures et tubes sombres : voir le relevé de la 5200 (`finitions.js`).
+
+## Tour 4 (26 décembre 2026)
+- **Tête de rotation** (`tete.js`) : carter à trois lobes en deux moitiés boulonnées, aussi large que le mât, couvercle à boulons serrés, un gros boulon debout
+  dans chaque creux, tambour et joint noir dessous, col rouge à platine carrée dessus, moteurs gris pâle (photos de l'unité). Remplace le carter rond de la
+  feuille F18 : la photo de l'unité l'emporte. Le contour des lobes et le nombre de boulons cachés derrière le mât sont supposés.
+- **Matières** : intérieur du mât gris-rose sous les cuttings, glissières dorées de graisse, carter de courroie et réservoir d'air rosés et piqués, boulons à
+  demi repeints. **Toit** : croûte de roc broyé et gravillons, plus mince par plages (réglage `gravier` de `_patine`).
+- **Boucles au-dessus de la console** : arches rondes, de grosseurs et de teintes mêlées.
+- **Non montrés** : les madriers et les rouleaux de boyau bleu et crème posés au pied du mât sur les photos. Ce sont des objets du chantier, absents du
+  manuel ; ils ont été retirés le 22 décembre. Question à poser au client.

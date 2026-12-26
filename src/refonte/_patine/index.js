@@ -15,7 +15,10 @@ import { cuireAretes } from './aretes.js';
 /** États de départ : poussiere, bas (m : hauteur des éclaboussures), coulures, aretes, rouille, lustre, ton des dépôts, voile
  * des faces debout, huile des raccords, charge des dessus, frottements de manutention, blanchi (peinture crayeuse), mouille
  * (acier rouillé sous l'eau), brillant (inégalité du lustre), frottees (arêtes éclaircies). Réglage d'une vue seulement :
- * hauts = [y de départ, y plein, force, x de départ], boue séchée des hauteurs ; masquer = noms de matières à ne plus montrer. */
+ * hauts = [y de départ, y plein, force, x de départ], boue séchée des hauteurs ; masquer = noms de matières à ne plus montrer.
+ * Facultatifs, par matière ou pour la vue (rien par défaut) : rives (0 à 1, la poussière des plats va aux bords, aux boulons et aux
+ * joints), peints + teinte (part des boulons repeints et couleur 0xrrggbb), gravier
+ * (0 à 1, croûte épaisse de roc broyé et miettes sur les plats). */
 export const ETATS = {
   neuve: { poussiere: 0.62, bas: 0.45, coulures: 0.4, aretes: 0, rouille: 0, lustre: 1, ton: 1, pneu: 0.5, voile: 0.14, huile: 0.75, charge: 1, frottements: 0.85, guide: 0.9, blanchi: 0, mouille: 0, brillant: 0.9, frottees: 1.2 },
   service: { poussiere: 0.85, bas: 0.8, coulures: 0.85, aretes: 0.8, rouille: 0.12, lustre: 0.75, ton: 1, pneu: 1, voile: 0.08, huile: 1.15, charge: 1.25, frottements: 0.8, guide: 0.9, blanchi: 0, mouille: 0, brillant: 0.7, frottees: 0.6 },
@@ -94,10 +97,12 @@ function variante(vue, base, type, R) {
   v.userData.patine = true; v.userData.usee = true;   // usee : usure.js n'y repasse pas
   brancher(v, {
     ...vue.communs,
+    uPatN: { value: new THREE.Vector2(r.nappes ?? 1, r.gicle ?? 1) },   // facultatifs : nappes 0 = poussière en voile égal, sans plages ; gicle 0 = bas sali en dégradé, sans éclaboussures
     uPatA: { value: new THREE.Vector4(type, type === 3 ? r.pneu : r.poussiere, type === 3 ? r.pneu : r.bas, r.coulures) },
     uPatC: { value: new THREE.Vector4(r.voile, r.huile, r.charge, r.frottements) },
     uPatD: { value: new THREE.Vector4(r.blanchi, r.mouille, r.brillant, r.frottees) },
     uPatB: { value: new THREE.Vector4(r.aretes, r.rouille, r.lustre * (noirci ? 0.6 : 1), r.ton) },
+    uPatE: { value: new THREE.Vector4(r.rives || 0, r.peints || 0, r.gravier || 0, 0) }, uPatF: { value: new THREE.Color(r.teinte ?? 0x000000) },
   });
   vue.matieres.set(cle, v); ORIGINE.set(v, base);
   return v;

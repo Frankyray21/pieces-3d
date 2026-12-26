@@ -20,7 +20,7 @@ export function entretoise(e) {
   o.push(tole('y', conge([[x0 + t, -0.14], [x1 - t, -0.14], [x1 - t, -0.12], [x0 + 0.07, -0.05], [x0 + 0.07, 0.05], [x1 - t, 0.12], [x1 - t, 0.14], [x0 + t, 0.14]], 0.012, 3), ytb - 0.016, 0.0127, R));
   o.push(tole('y', conge([[x0 + t, -0.14], [x1 - t, -0.14], [x1 - t, -0.12], [x0 + 0.07, -0.05], [x0 + 0.07, 0.05], [x1 - t, 0.12], [x1 - t, 0.14], [x0 + t, 0.14]], 0.012, 3), ya + 0.016, 0.0127, R));
   for (const s of [-1, 1]) for (const dy of [-0.1595, -0.1151, -0.0706, -0.0262, 0.0183]) o.push(boulon([x0 + t, y + dy, s * 0.183], [-1, 0, 0], 0.01905, 0.057, { e, rond: 0.003 }).vis);
-  if (!e) for (const s of [-1, 1]) o.push(soud([[x0 + t + 0.001, ya + 0.012, s * 0.1597], [x0 + t + 0.001, yb - 0.012, s * 0.1597]], 0.009, R), soud([[x1 - t - 0.001, yta + 0.012, s * 0.1597], [x1 - t - 0.001, ytb - 0.012, s * 0.1597]], 0.009, R));
+  for (const s of [-1, 1]) o.push(soud([[x0 + t + 0.001, ya + 0.012, s * 0.1597], [x0 + t + 0.001, yb - 0.012, s * 0.1597]], 0.009, R), soud([[x1 - t - 0.001, yta + 0.012, s * 0.1597], [x1 - t - 0.001, ytb - 0.012, s * 0.1597]], 0.009, R));
   return fondre(o);
 }
 /** 31 : tôle pliée qui empêche l'émerillon de tourner : vissée sur la patte haute de la cloison P046, son échancrure tient le carré. */

@@ -58,8 +58,8 @@ export function P328(api, opts = {}) {
   o.push(pose(G(S.ring(0.03, 0.0168, 0.018, R, { axis: 'z', seg: 26, pos: [0.2, 1.3, 0.009] })), PAN.d));
   // deux potelets de brides de boyaux en haut de l'angle arrière droit
   o.push(pose(G(tole('z', conge([[0.325, 1.628], [0.41, 1.628], [0.41, 1.765, 0.012], [0.325, 1.765, 0.012]], 0), 0.005, 0.0095, R)), PAN.d));
-  if (!e) for (const s of [1, -1]) o.push(soud([[XC, YB, s * ZC], [XC, YH, s * ZC]], 0.007), soud([[XF, YH, s * ZC], [XC, YH, s * ZC], [XA, YH, 0]], 0.007), soud([[XF - 0.004, YB + 0.01, s * ZC], [XC + 0.02, YB + 0.01, s * ZC]], 0.007), soud([[XF, YB, s * zi], [XF, yj, s * zi], [XF, yf, s * zm], [XF, yf, 0]], 0.006));
-  if (!e) o.push(soud([[XA - 0.002, yf, 0], [XA - 0.002, YH, 0]], 0.007));
+  for (const s of [1, -1]) o.push(soud([[XC, YB, s * ZC], [XC, YH, s * ZC]], 0.007), soud([[XF, YH, s * ZC], [XC, YH, s * ZC], [XA, YH, 0]], 0.007), soud([[XF - 0.004, YB + 0.01, s * ZC], [XC + 0.02, YB + 0.01, s * ZC]], 0.007), soud([[XF, YB, s * zi], [XF, yj, s * zi], [XF, yf, s * zm], [XF, yf, 0]], 0.006));
+  o.push(soud([[XA - 0.002, yf, 0], [XA - 0.002, YH, 0]], 0.007));
   part('4', fondre(o), [0, 0, 0]);
   // ---- couvercle 5, joint 6, reniflard 3, jauge 1, protecteur 9
   const xc = 0.3525, cad = (k = 0) => rr(0.273 - k, 0.47 - k, 0.05, e ? 4 : 8, xc, 0);
@@ -147,7 +147,7 @@ export function P326(api, opts = {}) {
     tole('z', conge([[-0.04, y1 - 0.03], [0.04, y1 - 0.03], [0.04, y1 + 0.115, 0.012], [-0.04, y1 + 0.115, 0.012]], 0), zc - 0.011, 0.008, R),
     tole('y', conge([[-0.045, -0.13, 0.015], [0.045, -0.13, 0.015], [0.045, 0.06, 0.015], [-0.045, 0.06, 0.015]], 0), 0.005, 0.0098, R, [-0.052, 0.012].map((z) => ov(0, z, 0.052, 0.0145))),
     [-1, 1].map((s) => tole('x', conge([[-0.125, 0.005], [0.055, 0.005], [0.055, 0.04, 0.02], [zc + 0.003, 0.11], [zc - 0.02, 0.11], [zc - 0.03, 0.05, 0.02], [-0.075, 0.05, 0.02], [-0.085, 0.11], [-0.125, 0.11]], 0), s * 0.0445, 0.008, R)),
-    e ? null : [soud([[-0.04, 0.012, 0.057], [0.04, 0.012, 0.057]], 0.006)])), M2), [-0.25, 0, -0.1]);
+    [soud([[-0.04, 0.012, 0.057], [0.04, 0.012, 0.057]], 0.006)])), M2), [-0.25, 0, -0.1]);
   // brides à boyaux doubles dessinées sur l'équerre et sur le réservoir (non numérotées)
   const bride2 = () => fondre(T(S.box(0.07, 0.066, 0.036, 'plastic', { r: 0.004 }), [0, 0, 0.018]), T(S.box(0.022, 0.07, 0.003, 'zinc'), [0, 0, 0.0375]), e ? null : [[-0.0165, 0.0165].map((y) => S.cyl(0.0125, 0.0715, 'black', { axis: 'x', seg: 14, pos: [0, y, 0.018] })), S.boltSet([[0, 0, 0.039]], 0.008, 0.001, 'zinc', { axis: 'z' })]);
   api.add(pose(G(T(bride2(), [0, y1 + 0.075, zc - 0.007])), M2)); for (const y of [1.662, 1.732]) api.add(pose(G(T(bride2(), [0.367, y, 0.0098])), PAN.d));

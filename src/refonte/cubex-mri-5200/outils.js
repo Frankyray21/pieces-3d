@@ -24,6 +24,8 @@ function matiere(nom, params, fin, reglages) {
   }
   return matieres.get(nom);
 }
+/** Matière qui en suit une autre quand une machine change ses teintes (repeindre de _machines/peinture.js). */
+const comme = (m, nom) => { m.userData.comme = nom; return m; };
 export const M = {
   rouge: 'red',
   noir: 'black',
@@ -61,6 +63,10 @@ export const M = {
   get grisPanier() { return matiere('grisPanier', { color: 0xc3c6c8, metalness: 0, roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.4 }, 'paint'); },
   // Intérieur des tubes ouverts : sombre ; l'émission très faible le garde hors de la patine.
   get fondTube() { return matiere('fond-tube', { color: 0x1d1311, metalness: 0, roughness: 1, emissive: new THREE.Color(0x040202), emissiveIntensity: 1 }, 'cast', { env: 0.3 }); },
+  // Boulonnerie de la tôlerie : zinc terne ; la patine en repeint une partie avec la tôle. comme : suit les échanges de matière du zinc.
+  get boulon() { return comme(matiere('boulonZinc', { color: 0xa9acae, metalness: 1, roughness: 0.46 }, 'machined'), 'zinc'); },
+  // Cordons sur tôle rouge : même laque, un peu plus sombre et moins lisse, sinon la soudure ne se lit pas.
+  get soudure() { return comme(matiere('soudureRouge', { color: 0x86131a, metalness: 0, roughness: 0.55, clearcoat: 0.45, clearcoatRoughness: 0.35 }, 'paint', { fine: 0.05 }), 'red'); },
   get nylon() { return matiere('nylonGris', { color: 0x4a4d50, metalness: 0, roughness: 0.55 }, 'plastic'); },
 };
 
@@ -197,11 +203,15 @@ export function pliage(pts, t, rp = 0.008) {
 }
 export const barre = (a, b, r, m = 'steel', seg = 14) => S.rod(a, b, r, m, seg);
 export const cylAB = (a, b, r, m = 'steel', seg = 24) => S.rod(a, b, r, m, seg);
-export const soud = (pts, e = 0.009, m = 'red') => S.weld(pts, e, m);
+/** Cordon sur tôle rouge : matière propre, qui se lit de loin. */
+export const mSoud = (m) => (m === 'red' ? M.soudure : m);
+export const soud = (pts, e = 0.009, m = 'red') => S.weld(pts, e, mSoud(m));
+/** Cordon circulaire (rayon R, largeur e). */
+export const cordonRond = (R, e, m = 'red', o) => S.weldRing(R, e, mSoud(m), o);
 /** Boulons d'un seul maillage, têtes vers l'axe donné. */
-export const vis = (pts, d = 0.0127, { axis = 'y', m = 'zinc', len, tete = 'hex', rondelle = true } = {}) => S.boltSet(pts, d, len ?? d * 1.4, m, { axis, head: tete, washer: rondelle });
+export const vis = (pts, d = 0.0127, { axis = 'y', m = M.boulon, len, tete = 'hex', rondelle = true } = {}) => S.boltSet(pts, d, len ?? d * 1.4, m, { axis, head: tete, washer: rondelle });
 /** Vis le long d'une direction quelconque. */
-export function visDir(pts, dir, d = 0.0127, m = 'zinc', len) {
+export function visDir(pts, dir, d = 0.0127, m = M.boulon, len) {
   const g = geoDe(S.boltSet([[0, 0, 0]], d, len ?? d * 1.4, m));
   return G(pts.map((p) => { const o = new THREE.Mesh(g, mat(m)); versAxe(p, dir).decompose(o.position, o.quaternion, o.scale); return o; }));
 }

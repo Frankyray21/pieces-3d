@@ -25,15 +25,16 @@ function simple(name, p, fin) {
 export const M = {
   // trois états du jaune : tôle pliée (lustrée, à peine voilée), pièce moulée (mate, grain de fonderie sous la peinture),
   // pièce tournée (satinée, fines stries d'outil sous la peinture)
-  jaune: patiner(peinture('jauneEpiroc', 0xf1c10c, { roughness: 0.42, clearcoat: 0.72, clearcoatRoughness: 0.15 }), { voile: 0.007 }),
-  fonte: patiner(peinture('jauneMoule', 0xdda80f, { roughness: 0.74, clearcoat: 0.1, clearcoatRoughness: 0.55 }, 'cast', { fine: 0.12, wave: 0.03, rough: 0.22, tint: 0.1, fs: 17, env: 0.9 }), { grain: 0.2 }),
+  jaune: patiner(peinture('jauneEpiroc', 0xf1c10c, { roughness: 0.42, clearcoat: 0.72, clearcoatRoughness: 0.15 }), { voile: 0.004, grain: 0.035, eclat: 0.0019 }),
+  fonte: patiner(peinture('jauneMoule', 0xdda80f, { roughness: 0.74, clearcoat: 0.1, clearcoatRoughness: 0.55 }, 'cast', { fine: 0.12, wave: 0.03, rough: 0.22, tint: 0.1, fs: 17, env: 0.9 }), { grain: 0.2, eclat: 0.0022 }),
   tourne: patiner(peinture('jauneTourne', 0xe9b60b, { roughness: 0.54, clearcoat: 0.34, clearcoatRoughness: 0.32 }, 'machined', { fine: 0.02, tint: 0.04, env: 1, tache: 0 }), { sale: 0.55 }),
-  gris: patiner(peinture('grisAnthracite', 0x4a5157, { roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.35 }, 'paintSatin'), { voile: 0.006, sale: 0.4 }),
+  gris: patiner(peinture('grisAnthracite', 0x4a5157, { roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.35 }, 'paintSatin'), { voile: 0.006, sale: 0.4, neutre: 0.8 }),
   grisPale: peinture('grisMoteur', 0x7f878b, { roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.4 }, 'paintSatin'),
   fonteGrise: patiner(peinture('griseMoulee', 0x9b9d95, { roughness: 0.6, clearcoat: 0.15, clearcoatRoughness: 0.5 }, 'cast', { fine: 0.085, wave: 0.022, rough: 0.2, tint: 0.1, fs: 22, env: 1.1 }), { grain: 0.2 }),
   // cordons de soudure : la poussière tient dans l'angle ; tour des vis : crasse grasse, en deux voiles
-  cordon: patiner(peinture('jauneCordon', 0xb98f16, { roughness: 0.72, clearcoat: 0.08 }, 'cast'), { sale: 0.9 }),
-  cordonGris: patiner(peinture('grisCordon', 0x5f6668, { roughness: 0.74, clearcoat: 0.06 }, 'cast'), { sale: 0.6 }),
+  cordon: patiner(peinture('jauneCordon', 0xa47f1c, { roughness: 0.72, clearcoat: 0.08 }, 'cast'), { sale: 0.9 }),
+  cordonGris: patiner(peinture('grisCordon', 0x767d7f, { roughness: 0.6, clearcoat: 0.2 }, 'cast'), { sale: 0.35, neutre: 0.8 }),
+  graisse: simple('graisseNoire', { color: 0x15120d, roughness: 0.34 }),
   crasse: new THREE.MeshStandardMaterial({ name: 'crasse', color: 0x2c2417, roughness: 0.95, transparent: true, opacity: 0.26, depthWrite: false }),
   // acier : tubes étirés (lisses, reflets longs), raccords zingués ternes, visserie brunie ou zinguée ternie
   tube: simple('acierEtire', { color: 0xc3c6c8, metalness: 1, roughness: 0.15 }, 'chrome'),
@@ -45,14 +46,15 @@ export const M = {
   bleu: simple('bandeBleue', { color: 0x0f8ea3, roughness: 0.5 }),
   blanc: simple('encreBlanche', { color: 0xe9eae6, roughness: 0.6 }),
   encre: simple('encreNoire', { color: 0x141516, roughness: 0.6 }),
-  tige: simple('acierTige', { color: 0x6a6d70, metalness: 0.9, roughness: 0.44 }, 'machined'),
-  trou: simple('fondSombre', { color: 0x0b0c0d, roughness: 0.95 }),
-  gaine: peinture('spiraleJaune', 0xe2b312, { roughness: 0.55, clearcoat: 0.15 }, 'plastic'),
+  tige: simple('acierTige', { color: 0x3b3e42, metalness: 0.85, roughness: 0.36 }, 'machined'),
+  trou: simple('fondSombre', { color: 0x050506, roughness: 1 }),
+  gaine: peinture('spiraleJaune', 0xcda21b, { roughness: 0.68, clearcoat: 0.08 }, 'plastic'),
   gaineNoire: simple('spiraleNoire', { color: 0x1d1e20, roughness: 0.55 }, 'plastic'),
   maille: simple('plastiqueChaine', { color: 0x2b2d30, roughness: 0.5 }, 'plastic'),
   ecran: simple('ecran', { color: 0x123a6e, roughness: 0.12, emissive: 0x0c3568, emissiveIntensity: 0.6 }),
 };
 
+M.graisse.userData.usee = true; M.trou.userData.usee = true; // fond des perçages : noir franc, ni poussière ni reflet du site
 M.tube.userData.usee = true; // tubes coulissants : essuyés à chaque course, donc sans voile ni marbrure
 
 // ------------------------------------------------------------------ fusion

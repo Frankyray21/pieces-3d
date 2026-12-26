@@ -97,7 +97,7 @@ export function P064(api, { ensemble: e = false } = {}) {
   for (const s of [-1, 1]) c.push(S.lathe([[0, s > 0 ? 0.064 : -0.0715], [s > 0 ? Rt : 0.049, s > 0 ? 0.064 : -0.0715], [Rt, s > 0 ? 0.0645 : -0.069], [Rt, s > 0 ? 0.069 : -0.0645], [s > 0 ? 0.049 : Rt, s > 0 ? 0.0715 : -0.064], [0, s > 0 ? 0.0715 : -0.064]], R, { seg: n }));
   for (const [s, L] of bouts) {
     c.push(bague(Rt, Rb, ...Y(s, 0.0735, L - 0.19), R, 'y', [0, 0, 0], n), bague(Rt - 0.0012, Rb, ...Y(s, 0.07, 0.0736), R, 'y', [0, 0, 0], n));
-    for (const d of [0.507, 0.593, 0.897]) { c.push(bague(0.0565, Rt - 0.0005, ...Y(s, L - d - 0.0063, L - d + 0.0063), R, 'y', [0, 0, 0], n)); if (!e) for (const k of [-1, 1]) c.push(S.weldRing(0.0512, 0.004, R, { pos: [0, s * (L - d) + k * 0.0078, 0] })); }
+    for (const d of [0.507, 0.593, 0.897]) { c.push(bague(0.0565, Rt - 0.0005, ...Y(s, L - d - 0.0063, L - d + 0.0063), R, 'y', [0, 0, 0], n)); for (const k of [-1, 1]) c.push(S.weldRing(0.0512, 0.004, R, { pos: [0, s * (L - d) + k * 0.0078, 0] })); }
     c.push(S.lathe([[0.0125, 0.044], [0.0145, 0.05], [0.0145, 0.06], [0.0135, 0.0615], [0.0075, 0.0615]], R, { axis: 'z', seg: e ? 12 : 22, pos: [0, s * (L - ST.port), 0] }));
   }
   p('5', c, [0, 0, 0]);

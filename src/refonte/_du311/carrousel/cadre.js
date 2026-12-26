@@ -59,7 +59,7 @@ function cadre(e, haut) {
   // support de la glissière du bras : couronne relevée
   if (haut) o.push(ty([...arc(0, 0, 0.345, -6, 63, e ? 8 : 24), ...arc(0, 0, 0.29, 63, -6, e ? 8 : 24)], 0.0127, R, { y: 2.0805 }), mur(0.31, 0.0095, 40, 63, K.yh, 2.075, R, e), mur(0.31, 0.0095, -6, 10, K.yh, 2.075, R, e));
   // cuve d'entraînement : paroi et feuillure du joint
-  if (haut) { const c = cuve(0, e), i = cuve(-0.0127, e).reverse(); o.push(ty(c, 0.061, R, { y: K.yh + 0.0305, trous: [i] })); if (!e) o.push(soud([...c, c[0]].map(([a, b]) => [a * 1.006, K.yh + 0.002, b * 1.006]), 0.007, R)); }
+  if (haut) { const c = cuve(0, e), i = cuve(-0.0127, e).reverse(); o.push(ty(c, 0.061, R, { y: K.yh + 0.0305, trous: [i] })); o.push(soud([...c, c[0]].map(([a, b]) => [a * 1.006, K.yh + 0.002, b * 1.006]), 0.007, R)); }
   if (!e) {
     o.push(soud(arc(0, 0, K.Re + 0.001, 60, 74, 6).map(([a, b]) => [a, y(K.ep + 0.002), b]), 0.007, R), soud(arc(0, 0, K.Re + 0.001, 136, 205, 18).map(([a, b]) => [a, y(K.ep + 0.002), b]), 0.007, R), soud(arc(0, 0, K.Ri + 0.001, 110, 200, 18).map(([a, b]) => [a, y(K.ep + 0.002), b]), 0.007, R));
     o.push(soud([[-0.52, y(-0.002), 0.369], [-0.306, y(-0.002), 0.369]], 0.008, R), soud([[-0.52, y(K.ep + 0.002), 0.369], [-0.306, y(K.ep + 0.002), 0.369]], 0.008, R));

@@ -16,8 +16,8 @@ import * as boyaux from './boyaux.js';
 const CH = { k: 0.93, x: 1.979, y: 0.0214, z: 0.05 };               // chenilles : même pose que la 6200 de type
 const terne = (o) => repeindre(o, { red: C.rouge, black: C.bati, zinc: C.boulon });
 const sombre = (o) => repeindre(o, { red: C.bati, black: C.bati, zinc: C.boulon, 'mat-6200': C.bati });
-/** Les plaques crème de l'unité (31) remplacent l'autocollant noir de la 6200 de type. */
-const sansLogo = (o) => { const l = []; o.traverse((q) => { if (q.isMesh && /logo-6200/.test(q.material.name + q.name)) l.push(q); }); for (const q of l) q.removeFromParent(); return o; };
+/** Les écussons de l'unité (31) remplacent ceux de la 6200 de type. */
+const sansLogo = (o) => { const l = []; o.traverse((q) => { if (q.isMesh && /logo-6200|ecusson-/.test(q.material.name + q.name)) l.push(q); }); for (const q of l) q.removeFromParent(); return o; };
 /** Une pièce posée par son dessous : centre (x, z), hauteur y. */
 function posee(o, x, y, z) {
   const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3());

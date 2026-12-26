@@ -19,11 +19,26 @@ export function peinture(nom, base, couleur, reglages = null, autres = {}) {
   return FAITES.get(nom);
 }
 
+const CORDONS = new Map();
+/**
+ * Variante d'une peinture pour ses cordons de soudure (facultatif ; les STM s'en servent) : même teinte, mate et sourde, la poussière grasse
+ * tenant entre les écailles du bourrelet. userData.cordonDe garde le nom de la peinture : repeindre() fait suivre le cordon.
+ */
+export function cordonDe(m) {
+  if (!CORDONS.has(m)) {
+    const c = m.clone(); c.name = `${m.name}-cordon`;
+    c.color.multiplyScalar(0.5).lerp(new THREE.Color(0x57514a), 0.3); c.roughness = 0.78; if ('clearcoat' in c) c.clearcoat = 0.06;
+    withFinish(c, 'cast', { fine: 0.1, wave: 0, rough: 0.2, tint: 0.12, env: 1 }); c.userData.cordonDe = m.name; CORDONS.set(m, c);
+  }
+  return CORDONS.get(m);
+}
+
 /** Remplace les matières d'un objet d'après leur nom : { red: ROUGE, umBlue: ROUGE, black: NOIR }. */
 export function repeindre(objet, table) {
   objet.traverse((o) => {
     if (!o.isMesh) return;
-    const f = (m) => table[m.name] || m;
+    // comme (facultatif) : nom de la matière qu'elle suit ; cordonDe : cordon de la matière repeinte
+    const f = (m) => table[m.name] || table[m.userData.comme] || (table[m.userData.cordonDe] ? cordonDe(table[m.userData.cordonDe]) : m);
     o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material);
   });
   return objet;

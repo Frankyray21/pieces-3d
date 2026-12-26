@@ -7,6 +7,7 @@ import * as THREE from 'three';
 
 const PARS = /* glsl */`
 uniform vec4 uPat;   // voile (pente), grain de teinte, saleté, largeur des éclats (m)
+uniform float uPatN;   // dépôts ramenés au gris (poussière de roc sur une peinture anthracite)
 vec2 patB( vec2 q, float f, float o ) {
   return 0.5 * ( texture2D( uSurfTex, mat2( 0.83, 0.56, -0.56, 0.83 ) * q * f + o ).ba
     + texture2D( uSurfTex, mat2( 0.31, -0.95, 0.95, 0.31 ) * q * f * 0.618 + o * 2.3 ).ba );
@@ -56,24 +57,28 @@ if ( gl_FrontFacing ) {
   float pB = 1.0 - smoothstep( 0.0, 0.52, haut + 0.05 * b1.x );
   float pG = smoothstep( -0.03, 0.13, b3.y + 0.7 * b2.y + 0.16 * pB - 0.05 );
   float pD = pB * pB * ( 0.5 + 0.35 * b2.y + 0.25 * b1.y );
-  pD = max( pD, smoothstep( 0.6, 0.97, dessus ) * smoothstep( 0.002, 0.03, dBord ) * ( 0.16 + 0.36 * pG + 0.3 * b2.y ) );
-  pD = max( pD, 0.4 * vert * patC( pQ, 0.085, 0.07, pPx ) );
+  // dessus : film égal, un peu plus mince le long des plis et des rives, à peine rayé dans un sens (essuyages) ; pas de moucheté
+  float pF = texture2D( uSurfTex, vec2( pQ.x * 0.23 + 0.3, pQ.y * 2.1 ) ).b * 0.6 + texture2D( uSurfTex, vec2( pQ.x * 0.7, pQ.y * 5.3 + 0.2 ) ).a * 0.4 - 0.5;
+  pD = max( pD, smoothstep( 0.6, 0.97, dessus ) * smoothstep( 0.0, 0.06, dBord + 0.03 * b1.y ) * ( 0.42 + 0.7 * pF + 0.28 * b1.x + 0.12 * b2.y + 0.06 * pG ) );
+  pD = max( pD, 0.42 * vert * patC( pQ, 0.085, 0.13, pPx ) );
   pD = max( pD, 0.32 * dessous * ( 0.7 + b2.y ) );
   pD = clamp( pD * uPat.z, 0.0, 0.6 ) * ( 1.0 - 0.65 * pA );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.16, 0.148, 0.128 ) * ( 1.0 + 0.6 * b2.y ), pD );
   roughnessFactor = mix( roughnessFactor, 0.92, pD );
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.91, 1.005, 1.1 ) * dot( diffuseColor.rgb, vec3( 0.3, 0.55, 0.15 ) ), uPatN );
   usCC *= ( 1.0 - pE ) * ( 1.0 - min( 1.0, 1.4 * pD ) ) * ( 1.0 - 0.6 * pR );
 }`;
 
-/** voile : pente de la tôle ; grain : teinte inégale ; sale : poussière (0 à 1) ; eclat : largeur des éclats (m). */
+/** voile : pente de la tôle ; grain : teinte inégale ; sale : poussière (0 à 1) ; eclat : largeur des éclats (m) ; neutre : dépôts gris (0 à 1). */
 export function patiner(m, reglages = {}) {
-  const r = { voile: 0.0, grain: 0.13, sale: 0.72, eclat: 0.0009, ...reglages };
+  const r = { voile: 0.0, grain: 0.13, sale: 0.72, eclat: 0.0009, neutre: 0, ...reglages };
   let programme = m.onBeforeCompile, cle = m.customProgramCacheKey;
   const actif = () => !!m.userData.fin?.usure; // seulement où l'usure commune a préparé arêtes et hauteurs
   const suite = (shader, renderer) => {
     programme.call(m, shader, renderer);
     if (!actif()) return;
     shader.uniforms.uPat = { value: new THREE.Vector4(r.voile, r.grain, r.sale, r.eclat) };
+    shader.uniforms.uPatN = { value: r.neutre };
     shader.fragmentShader = shader.fragmentShader
       .replace('void main() {', `${PARS}\nvoid main() {`)
       .replace('#include <normal_fragment_begin>', `${FRAG}\n#include <normal_fragment_begin>`);

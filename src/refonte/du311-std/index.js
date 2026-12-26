@@ -27,5 +27,4 @@ export default { ...f_tete, ...f_mat_tvk, ...f_centreur, ...f_bras_tvk, ...f_mat
 export const refonte = {
   date: '2026-12-22',
   sources: "Manuel de pièces DU311 10703 (feuilles P010 à P488) ; photos et dessins du manuel d'utilisation DU311",
-  usure: { vue: 'P010', options: { neuve: true, poussiere: 0.5 } },
 };

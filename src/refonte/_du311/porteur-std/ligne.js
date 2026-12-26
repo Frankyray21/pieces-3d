@@ -17,9 +17,9 @@ export function P306(api, { ensemble: e = false, course = 0.19 } = {}) {
   const bille = () => fondre(S.ring(0.0402, 0.0352, 0.036, 'steel', { seg: 28 }), S.lathe([[0.0256, -0.024], [0.031, -0.024], [0.0352, -0.012], [0.0358, 0], [0.0352, 0.012], [0.031, 0.024], [0.0256, 0.024], [0.0256, -0.024]], 'steel', { seg: 28 }));
   part('14.1', T(S.ring(0.0445, 0.0381, xh - 0.1, R, { axis: 'x', seg: 36 }), [(xh + 0.1) / 2, 0, 0]), [0, 0, 0]);
   part('14.2', fondre(S.lathe([[0, 0.076], [0.04, 0.076], [0.0445, 0.082], [0.0445, 0.0985], [0.0376, 0.1005], [0.0376, 0.107], [0, 0.107]], R, { axis: 'x' })), [-0.12, 0, 0]);
-  part('14.3', fondre(patte(0.0635, 0.078, 0.04, 0.05, R), e ? null : S.weldRing(0.041, 0.007, R, { axis: 'x', pos: [0.077, 0, 0] })), [-0.26, 0, 0]);
+  part('14.3', fondre(patte(0.0635, 0.078, 0.04, 0.05, R), S.weldRing(0.041, 0.007, R, { axis: 'x', pos: [0.077, 0, 0] })), [-0.26, 0, 0]);
   const vp = verinPrises(course);
-  for (const [i, q] of [vp.fond, vp.tige].entries()) part('14.4', fondre(T(G(S.lathe([[0, -0.024], [0.0158, -0.024], [0.0158, -0.002], [0.0145, 0], [0.0088, 0], [0.0078, -0.004], [0, -0.004]], R, { seg: 20 }), e ? null : S.weldRing(0.0165, 0.005, R, { pos: [0, -0.021, 0] })), q.p.toArray(), [PI / 2, 0, 0])), [0, 0, 0.12], { noLabel: i > 0 });
+  for (const [i, q] of [vp.fond, vp.tige].entries()) part('14.4', fondre(T(G(S.lathe([[0, -0.024], [0.0158, -0.024], [0.0158, -0.002], [0.0145, 0], [0.0088, 0], [0.0078, -0.004], [0, -0.004]], R, { seg: 20 }), S.weldRing(0.0165, 0.005, R, { pos: [0, -0.021, 0] })), q.p.toArray(), [PI / 2, 0, 0])), [0, 0, 0.12], { noLabel: i > 0 });
   part('1', fondre(S.lathe([[r + 0.001, xh - 0.055], [0.0376, xh - 0.055], [0.0376, xh], [0.0445, xh], [0.0445, xh + 0.01], [0.043, xh + 0.012], [r + 0.001, xh + 0.012], [r + 0.001, xh - 0.055]], 'steel', { axis: 'x' }), rosace(2, 0.036, ([a, b]) => S.cyl(0.004, 0.0012, 'black', { axis: 'x', seg: 10, pos: [xh + 0.012, a, b] }))), [0.2, 0, 0]);
   const xt = X - 0.0955;
   part('12.1', fondre(cylE('x', 0.18 + course, xt, r, 0, 0, 'chrome', 28), e ? null : [cylE('x', 0.115 + course, 0.18 + course, 0.017, 0, 0, 'steel', 20), S.nut(0.052, 0.026, 'steel', { axis: 'x', pos: [0.128 + course, 0, 0] })]), [0.42, 0, 0]);

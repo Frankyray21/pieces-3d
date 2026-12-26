@@ -1,6 +1,8 @@
 // Outils de tracé de la foreuse STM-1500 : cotes en MILLIMÈTRES (relevé des pages du manuel), sorties en mètres.
 import * as THREE from 'three';
 import * as S from '../../../viewer/shapes.js';
+import { mat as matiere } from '../../../viewer/materials.js';
+import { cordonDe } from '../../_machines/peinture.js';
 
 export { S, THREE };
 export const k = 0.001;
@@ -71,9 +73,11 @@ export const hX = (x0, x1, y0, y1, z0, z1, t = 6.35, mat = 'red', trous = []) =>
 export const hY = (x0, x1, y0, y1, z0, z1, t = 6.35, mat = 'red') => tXZ(rr(x0, x1, z0, z1, t * 1.6), y0, y1, mat, [rr(Math.min(x0, x1) + t, Math.max(x0, x1) - t, Math.min(z0, z1) + t, Math.max(z0, z1) - t, t * 0.8)]);
 export const hZ = (x0, x1, y0, y1, z0, z1, t = 6.35, mat = 'red') => tXY(rr(x0, x1, y0, y1, t * 1.6), z0, z1, mat, [rr(x0 + t, x1 - t, y0 + t, y1 - t, t * 0.8)]);
 
-/** Cordon de soudure, points en mm. */
-export const cord = (pts, s = 7, mat = 'red', closed = false) => S.weld(pts.map(P3), s * k, mat, { closed });
-export const cordR = (axis, R, pos, s = 7, mat = 'red') => S.weldRing(R * k, s * k, mat, { axis, pos: P3(pos) });
+// Un cordon peint se lit à la poussière grasse que ses écailles retiennent : matière à lui (cordonDe), que repeindre() fait suivre la tôle.
+const bourrelet = (m) => (/^(red|redDark|black|umBlue|grey)$/.test(m) ? cordonDe(matiere(m)) : m);
+/** Cordon de soudure, points en mm ; s : côté du cordon (le bourrelet déborde d'un quart). */
+export const cord = (pts, s = 7, mat = 'red', closed = false) => S.weld(pts.map(P3), s * k * 1.25, bourrelet(mat), { closed });
+export const cordR = (axis, R, pos, s = 7, mat = 'red') => S.weldRing(R * k, s * k * 1.25, bourrelet(mat), { axis, pos: P3(pos) });
 
 /** Pose un objet : position en mm, rotation en degrés. */
 export function ps(obj, [x, y, z] = [0, 0, 0], rot) {

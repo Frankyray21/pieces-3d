@@ -2,7 +2,7 @@
 // Z positif côté réservoir de lubrification. Cuve de 39 po de large, face avant inclinée de 20° ; l'arrière est un
 // caisson ouvert (la console s'y loge) : la paroi arrière de la cuve est 11 7/8 po en avant du bord des flancs.
 import { S, G, T, P, PI, fondre, rr, arc, conge, bloc, hss, pliage, tourne, texte } from '../cubex-mri-5200/outils.js';
-import { PO, cordon, bague, bagueDir, logo, soud, tz, tx, ty, vis } from './commun6200.js';
+import { PO, cordon, bague, bagueDir, ecusson, soud, tz, tx, ty, vis } from './commun6200.js';
 
 const m = 'red', ZF = 0.4953;        // dehors des flancs de 3/8 po
 const Y0 = 0.081, Y1 = 0.843, XB = 0.844, XH = 0.562, XP = 0.302, YC = 0.854;
@@ -90,7 +90,7 @@ function boite() {
   // fourreaux de fourche en U au bas des flancs (1/4 po)
   for (const s of [1, -1]) g.add(tz(pliage([[0.108, 0.291], [0.0095, 0.291], [0.0095, 0.2015], [0.108, 0.2015]], 0.0064, 0.009), 0.072, m, { z: s * (ZF + 0.036) }), soud([[0.02, 0.2955, s * (ZF + 0.001)], [0.106, 0.2955, s * (ZF + 0.001)]], 0.0055), soud([[0.02, 0.197, s * (ZF + 0.001)], [0.106, 0.197, s * (ZF + 0.001)]], 0.0055));
   // autocollants du constructeur sur les flancs (photos)
-  g.add(T(logo(0.2), [0.5, 0.56, -ZF - 0.0008], [0, PI, 0]));
+  g.add(T(ecusson(0.3), [0.4, 0.55, -ZF - 0.0008], [0, PI, 0]));
   return g;
 }
 const YV = Y1 + 0.0112;
@@ -112,10 +112,10 @@ function chevalet() {
   }
   return g;
 }
-/** Bouchon à cran noir et sa goulotte (photo : gros bouchon moulé). */
-const bouchon = (r) => G(tourne([[0, 0], [r * 0.86, 0], [r * 0.9, 0.012], [r, 0.014], [r, 0.036], [r * 0.93, 0.042], [r * 0.5, 0.0425], [0, 0.0405]], 'plastic', 'y', undefined, 40), ...Array.from({ length: 16 }, (_, k) => { const a = (k / 16) * 2 * PI; return T(S.box(0.006, 0.02, 0.009, 'plastic', { r: 0.002 }), [Math.cos(a) * r, 0.025, Math.sin(a) * r], [0, -a, 0]); }));
+/** Gros bouchon moulé noir, à seize cannelures (photo 3 d'une 6200) ; r : rayon au dehors. */
+const bouchon = (r, h = r * 0.95) => { const n = 16, c = Array.from({ length: n * 4 }, (_, i) => { const a = (i / (n * 4)) * 2 * PI, q = i % 4 < 2 ? r : r * 0.915; return [q * Math.cos(a), q * Math.sin(a)]; }); return G(ty(c, h * 0.86, 'plastic', { y: h * 0.45, bevel: 0.0015 }), tourne([[0, 0], [r * 0.93, 0], [r * 0.93, h * 0.06], [r * 0.88, h * 0.06], [r * 0.88, h * 0.9], [r * 0.84, h * 0.97], [r * 0.72, h], [r * 0.7, h * 0.97], [0, h * 0.965]], 'plastic', 'y', undefined, 40)); };
 function lubrification(pompe) {
-  const m = 'black';   // noir, comme le réservoir d'huile de foration de la 5200 (F01, F03 et F11 rep. 26)
+  const m = 'red';   // rouge sur la vraie 6200 (photo 3 : réservoir luisant, bouchon noir cannelé, étiquette et grand écusson) ; noir sur la 5200
   const x0 = 0.012, x1 = 0.393, y0 = 0.346, y1 = 0.781, zp = ZF + 0.0006, z1 = 0.6715, g = G();
   // plaque de fixation à deux oreilles, quatre boulons 3/8
   const o = [[x0, 0.341], [0.09, 0.341], [0.102, 0.334, 0.01], [0.118, 0.306, 0.012], [0.286, 0.306, 0.012], [0.302, 0.334, 0.01], [0.315, 0.341], [x1, 0.341], [x1, 0.793], [0.315, 0.793], [0.302, 0.8, 0.01], [0.286, 0.828, 0.012], [0.118, 0.828, 0.012], [0.102, 0.8, 0.01], [0.09, 0.793], [x0, 0.793]];
@@ -126,11 +126,11 @@ function lubrification(pompe) {
   for (const x of [x0 + 0.004, x1 - 0.004]) g.add(soud([[x, y0 + 0.006, z1 - 0.0005], [x, y1 - 0.004, z1 - 0.0005]], 0.0055, m));
   g.add(soud([[x0 + 0.01, y0, z1 - 0.0005], [x1 - 0.01, y0, z1 - 0.0005]], 0.0055, m));
   // remplissage, évent, vidange
-  g.add(T(G(tourne([[0.03, -0.001], [0.034, -0.001], [0.034, 0.012], [0.03, 0.012]], m, 'y', undefined, 32), T(bouchon(0.04), [0, 0.011, 0])), [0.095, y1 + 0.0055, 0.588]));
+  g.add(T(G(tourne([[0.03, -0.001], [0.034, -0.001], [0.034, 0.012], [0.03, 0.012]], m, 'y', undefined, 32), T(bouchon(0.052), [0, 0.011, 0])), [0.095, y1 + 0.0055, 0.588]));
   if (!pompe) g.add(T(G(S.nut(0.026, 0.012, 'zinc'), T(S.cyl(0.009, 0.016, 'zinc', { seg: 16 }), [0, 0.012, 0]), tourne([[0, 0.018], [0.015, 0.018], [0.016, 0.022], [0.016, 0.034], [0.012, 0.04], [0, 0.041]], 'zinc', 'y', undefined, 24)), [0.33, y1 + 0.0115, 0.588]));
   g.add(T(G(T(S.cyl(0.03, 0.01, m, { seg: 32 }), [0, -0.005, 0]), T(cordon(0.031, 0.005, m), [0, -0.001, 0]), T(S.nut(0.026, 0.012, 'zinc'), [0, -0.0155, 0]), T(S.cyl(0.0078, 0.01, 'zinc', { seg: 4 }), [0, -0.025, 0])), [0.338, y0, 0.619]));
   // étiquettes (photo du réservoir d'huile du marteau)
-  g.add(T(etiquetteHuile(0.075), [0.075, 0.735, z1 + 0.0008]), T(logo(0.2), [0.215, 0.55, z1 + 0.0008]));
+  g.add(T(etiquetteHuile(0.09), [0.075, 0.728, z1 + 0.0008]), T(ecusson(0.29), [0.203, 0.565, z1 + 0.0008]));
   return g;
 }
 const etiquetteHuile = (w) => { const g = G(texte('', w, w * 0.66, { cadre: true })); g.add(T(texte('ROCK DRILL', w * 0.86, w * 0.2, { cadre: false }), [0, w * 0.13, 0.0004]), T(texte('OIL', w * 0.4, w * 0.2, { cadre: false }), [0, -w * 0.12, 0.0004])); return g; };

@@ -30,6 +30,7 @@ Tige (repère du mât, axe y 1 235) : rubans bleus à 1 410 et 2 030, tube clair
 - Capot avant du treuil (page 8.0) : fenêtre de 98 × 356 mm à 32 mm du bord avant, lettres UM sur le pan suivant, derrière le pli ;
   tôle perforée sous la fenêtre et sous les lettres (photos 3 et 4). Le tambour se voit sous le capot (photo 2, pages 8.0 et 8.3).
 - Saleté par zones (boue en bas, graisse au passage de la table, ocre sur les dessus) : `teintes.js`, d'après les photos.
+- Glissière claire : acier franc sur toute sa longueur, à peine gras (photos 1 et 5). Grosseurs mêlées dans la gerbe : gaines textiles inégales (photo 4).
 
 ## Boyaux : branchements (schéma hydraulique, page 4.14)
 | Ligne | Trajet | Coupleur de la console |
@@ -59,5 +60,7 @@ Tracés calculés d'avance : `traces.js` ; après un changement, `node src/refon
 Aucune : les deux bouts de chaque boyau et de chaque fil sont branchés.
 
 ## Patine
-Couche de `_machines/patine.js` (volume des plis, pieds, coulures et huile de `_patine/volume.js` ; elle remplace l'usure du site sur les peintures) : rouge foncé encrassé, graisse brune sur le chariot, le support et le mandrin, châssis en acier brun-noir gras, glissières en acier strié et gras, madriers brun-jaune mouillés à miettes de boue (photos 1 à 5). Réglages : `teintes.js`.
+Couche de `_machines/patine.js` (volume des plis, pieds, coulures et huile de `_patine/volume.js` ; elle remplace l'usure du site sur les peintures) : rouge foncé encrassé, graisse brune sur le chariot, le support et le mandrin, châssis en acier brun-noir gras, glissières en acier strié et gras. Réglages : `teintes.js`.
+Plancher : `_machines/stm-plancher.js`. Madriers plats et serrés, fentes noires bourrées de boue, deux clous par traverse, bois usé clair par plaques, eau et boue
+qui passent d'un madrier à l'autre ; tout est peint par le shader. Brun-jaune mouillé, taché de boue (couleur mesurée sur les photos 1 et 4).
 Dosages réglés à l'œil d'après les photos ; console et groupe : même état que la foreuse, supposé là où aucune photo ne les montre.

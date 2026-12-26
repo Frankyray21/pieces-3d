@@ -1,5 +1,5 @@
 // F09 : plancher (plaque principale), compresseur d'appoint 99AX et sa transmission, distributeurs et coffrets de jonction.
-import { S, THREE, M, G, T, P, PI, rad, V, fondre, rr, arc, conge, tz, tx, ty, bloc, hss, pliage, vis, visDir, tourne, soud, tuyau, boyauPts, raccord, vanne, coude, texte, autocollant, versAxe, geoDe, barre } from './outils.js';
+import { S, cordonRond, THREE, M, G, T, P, PI, rad, V, fondre, rr, arc, conge, tz, tx, ty, bloc, hss, pliage, vis, visDir, tourne, soud, tuyau, boyauPts, raccord, vanne, coude, texte, autocollant, versAxe, geoDe, barre } from './outils.js';
 import { refoulement } from './boyaux.js';
 
 export const BO = { x: -0.572, y: 1.172 };                  // axe du vilebrequin
@@ -163,7 +163,7 @@ export const F09 = (api, { aspiration = true, boyaux = true, facade = false } = 
   if (facade) garde.add(champ(c, -0.845, -0.717, 0.004));     // tôle roulée d'une pièce, sans facettes
   else for (let i = 0; i < c.length - 1; i++) { const [a, b] = [c[i], c[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); garde.add(T(S.box(L + 0.004, 0.004, 0.128, 'black'), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -0.781], [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])])); }
   const per = []; for (let i = -9; i <= 9; i++) for (let j = -10; j <= 10; j++) { const x = (i + (j % 2 ? 0.5 : 0)) * 0.021, y = j * 0.0182; if (Math.hypot(x, y) < rg - 0.012) per.push([regard[0] + x, regard[1] + y]); }
-  garde.add(perfore(per, 0.0072, regard, rg + 0.004), S.ring(rg + 0.012, rg - 0.006, 0.004, 'black', { axis: 'z', seg: 56, pos: [...regard, -0.847] }), vis(arc(...regard, rg + 0.003, 22, 337, 7).map(([x, y]) => [x, y, -0.849]), 0.008, { axis: '-z' }));
+  garde.add(perfore(per, 0.0072, regard, rg + 0.004), S.ring(rg + 0.013, rg - 0.0095, 0.0065, M.tolePercee, { axis: 'z', seg: 64, pos: [...regard, -0.8495] }), vis(arc(...regard, rg + 0.002, 22, 337, 7).map(([x, y]) => [x, y, -0.8525]), 0.008, { axis: '-z' }));
   for (const [x0, x1] of [[-0.96, -0.918], [0.295, 0.335]]) garde.add(bloc(x0, x1, 0.844, 0.848, -0.845, -0.717, 'black'), vis([[(x0 + x1) / 2, 0.848, -0.81], [(x0 + x1) / 2, 0.848, -0.75]], 0.0127));
   pt(29, garde, [0, 0.1, -1.0]);
   // Aspiration du compresseur (25) : ballon horizontal et ses trois pipes
@@ -232,8 +232,8 @@ function champ(c, z0, z1, e) {
 function perfore(trous, r, [cx, cy], R) {
   const f = new THREE.Shape(arc(cx, cy, R, 0, 354, 59).map(([x, y]) => new THREE.Vector2(x, y)));
   for (const [x, y] of trous) f.holes.push(new THREE.Path(Array.from({ length: 6 }, (_, i) => new THREE.Vector2(x + r * Math.cos((-i * PI) / 3), y + r * Math.sin((-i * PI) / 3)))));
-  const g = new THREE.ExtrudeGeometry(f, { depth: 0.002, bevelEnabled: false }); g.translate(0, 0, -0.844);
-  return new THREE.Mesh(g, S.box(1, 1, 1, 'lightGrey').material);
+  const g = new THREE.ExtrudeGeometry(f, { depth: 0.0045, bevelEnabled: false }); g.translate(0, 0, -0.8465);
+  return new THREE.Mesh(g, M.tolePercee);
 }
 const cale = () => tz(rr(0.056, 0.056, 0.003, 2), 0.05, 'zinc', { trous: [[0, 0, 0.0185]] });
 const actionneur = () => G(T(S.box(0.07, 0.07, 0.085, 'blue', { r: 0.005 }), [0, 0, 0], [PI / 2, 0, 0]), T(S.cyl(0.02, 0.014, 'blue', { seg: 20 }), [0, 0.05, 0]), T(S.box(0.022, 0.014, 0.032, 'blue', { r: 0.003 }), [0, 0.062, 0]), T(S.nut(0.019, 0.01, 'zinc', { axis: 'x' }), [0.04, 0.012, 0.012]), T(S.nut(0.019, 0.01, 'zinc', { axis: 'x' }), [0.04, 0.012, -0.012]), vis([[0.026, 0.0425, 0.026], [-0.026, 0.0425, 0.026], [0.026, 0.0425, -0.026], [-0.026, 0.0425, -0.026]], 0.006, { m: 'zinc', rondelle: false }));
@@ -242,7 +242,7 @@ const rexroth = () => G(T(S.box(0.055, 0.012, 0.085, 'castAlu', { r: 0.002 }), [
 export function ballon() {
   const y = 1.558, z = -0.782, R = 0.0815, x0 = -1.0, x1 = -0.145, m = 'black';
   const dome = (s, xc) => Array.from({ length: 9 }, (_, i) => { const t = ((s > 0 ? i : 8 - i) / 8) * (PI / 2); return [R * Math.cos(t), xc + s * R * 0.95 * Math.sin(t)]; });
-  const g = G(T(tourne([...dome(-1, x0), ...dome(1, x1)], m, 'x', undefined, 44), [0, y, z]), ...[x0, x1].map((x) => T(S.weldRing(R, 0.006, m, { axis: 'x' }), [x, y, z])), T(S.cyl(0.033, 0.04, m, { axis: 'x', seg: 28 }), [-1.055, y, z]), T(S.nut(0.022, 0.012, 'zinc', { axis: 'x' }), [-0.0655, y, z]));
+  const g = G(T(tourne([...dome(-1, x0), ...dome(1, x1)], m, 'x', undefined, 44), [0, y, z]), ...[x0, x1].map((x) => T(cordonRond(R, 0.006, m, { axis: 'x' }), [x, y, z])), T(S.cyl(0.033, 0.04, m, { axis: 'x', seg: 28 }), [-1.055, y, z]), T(S.nut(0.022, 0.012, 'zinc', { axis: 'x' }), [-0.0655, y, z]));
   TETES.forEach((t) => { const b = surTete(t, [0, 0.03, -0.104]), n = [b[0], b[1], b[2] - 0.02]; g.add(T(S.box(0.085, 0.07, 0.016, m, { r: 0.003 }), [b[0], b[1], b[2] - 0.004], [0, 0, t.a]), tuyau(Math.abs(t.a) < 0.1 ? [n, [n[0], y, z + 0.05]] : [n, [n[0], n[1], z], [n[0], y - 0.05, z]], 0.034, m, { rc: 0.07, radial: 18 })); });
   return g;
 }

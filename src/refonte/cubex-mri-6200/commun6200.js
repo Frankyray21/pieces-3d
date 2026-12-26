@@ -1,6 +1,6 @@
 // Cotes et petites pièces communes à la moitié « structure » de la Cubex/MRI 6200 refaite à neuf.
 // Repère de la machine (P01) : X vers le mât, Y vers le haut, sol à y = 0, Z positif côté réservoir de lubrification.
-import { S, THREE, PI, G, T, rr, tz as tz0, tx as tx0, ty as ty0, imprime, versAxe } from '../cubex-mri-5200/outils.js';
+import { S, THREE, M, PI, G, T, rr, conge, tz as tz0, tx as tx0, ty as ty0, imprime, versAxe, mSoud } from '../cubex-mri-5200/outils.js';
 import { mat } from '../../viewer/materials.js';
 
 export const PO = 0.0254;
@@ -9,7 +9,7 @@ const trousLegers = (l = []) => l.map((h) => { if (Array.isArray(h[0])) return h
 const leger = (f) => (pts, ep, m, o = {}) => f(pts, ep, m, { ...o, trous: trousLegers(o.trous) });
 export const tz = leger(tz0), tx = leger(tx0), ty = leger(ty0);
 /** Vis à six pans chanfreinée sur sa rondelle, le long d'un axe ; un seul maillage. */
-export function vis(pts, d = 0.0127, { axis = 'y', m = 'zinc', rondelle = true, tete = 'hex' } = {}) {
+export function vis(pts, d = 0.0127, { axis = 'y', m = M.boulon, rondelle = true, tete = 'hex' } = {}) {
   const e = rondelle ? Math.max(d * 0.16, 0.0012) : 0, h = d * 0.64, R = tete === 'hex' ? d * 0.866 : d * 0.75, n = tete === 'hex' ? 6 : 14, pr = [];
   const tr = (prof, k) => { for (let i = 0; i < k; i++) { const a = (i / k) * 2 * PI, b = ((i + 1) / k) * 2 * PI; for (let j = 0; j < prof.length - 1; j++) { const [r0, y0] = prof[j], [r1, y1] = prof[j + 1], p = (r, y, t) => [Math.cos(t) * r, y, Math.sin(t) * r]; if (r0) pr.push(p(r0, y0, a), p(r1, y1, a), p(r0, y0, b)); if (r1) pr.push(p(r0, y0, b), p(r1, y1, a), p(r1, y1, b)); } } };
   if (rondelle) tr([[d * 1.05, 0], [d * 1.05, e], [R * 0.9, e]], 14);
@@ -34,14 +34,14 @@ export function soud(pts, e = 0.008, m = 'red') {
     }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
-  return new THREE.Mesh(g, mat(m));
+  return new THREE.Mesh(g, mat(mSoud(m)));
 }
 /** Cordon circulaire écaillé, léger (rayon R, largeur e), axe y par défaut. */
 export function cordon(R, e, m = 'red', axis = 'y') {
   const n = Math.max(16, Math.min(40, Math.round((R * 2 * PI) / (e * 1.1)))), geo = new THREE.TorusGeometry(R, e / 2, 4, n), p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getY(i), p.getX(i)), k = 0.88 + 0.2 * Math.abs(Math.sin((a * n) / 2 + 0.4)), cx = Math.cos(a) * R, cy = Math.sin(a) * R; p.setXYZ(i, cx + (p.getX(i) - cx) * k, cy + (p.getY(i) - cy) * k, p.getZ(i) * k); }
   geo.computeVertexNormals(); geo.rotateX(PI / 2);
-  const o = new THREE.Mesh(geo, mat(m));
+  const o = new THREE.Mesh(geo, mat(mSoud(m)));
   return T(G(o), null, axis === 'z' ? [PI / 2, 0, 0] : axis === 'x' ? [0, 0, PI / 2] : [0, 0, 0]);
 }
 /** Filets d'un taraudage vus dans l'alésage : profil en dents de scie, sans tores. */
@@ -84,6 +84,28 @@ export const logo = (w) => imprime('logo-6200', w, w * 0.56, (g, W, H) => {
   g.fillStyle = '#c8161d'; g.beginPath(); g.ellipse(W * 0.375, H * 0.52, W * 0.115, H * 0.185, 0, 0, 7); g.fill();
   g.fillStyle = '#111214'; for (const [a, b] of [[-0.055, 0.075], [0, 0], [0.055, -0.075]]) { g.beginPath(); g.arc(W * (0.375 + a), H * (0.52 + b), H * 0.045, 0, 7); g.fill(); }
 }, { fond: '#111214' });
+/**
+ * Écusson découpé des machines (photos 2, 3 et 11 d'une 6200) : fond crème en croix, « MACHINES » et « INTERNATIONAL » clairs sur deux
+ * bandeaux noirs, « ROGER » noir entre les deux, « O » rouge à trois billes. Face +Z, largeur w. fond : teinte du vinyle.
+ */
+export function ecusson(w, fond = '#e6e2d2') {
+  const h = w * 0.6, a = w / 2, b = h * 0.265, e = w * 0.315, f = h / 2;
+  const c = conge([[a, -b], [a, b], [e, b], [e, f], [-e, f], [-e, b], [-a, b], [-a, -b], [-e, -b], [-e, -f], [e, -f], [e, -b]].reverse(), w * 0.018, 3);
+  const o = imprime(`ecusson-${w}-${fond}`, w, h, (g, W, H) => {
+    const mot = (t, x, y, k, l, col) => { g.save(); g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${k * H}px Arial Black, Arial, sans-serif`; g.translate(x * W, y * H); g.scale((l * W) / g.measureText(t).width, 1); g.fillText(t, 0, 0); g.restore(); };
+    g.fillStyle = '#17181a'; g.fillRect(W * 0.215, H * 0.045, W * 0.57, H * 0.185); g.fillRect(W * 0.215, H * 0.775, W * 0.57, H * 0.18);
+    mot('MACHINES', 0.5, 0.145, 0.165, 0.5, fond); mot('INTERNATIONAL', 0.5, 0.87, 0.125, 0.51, fond);
+    mot('R', 0.135, 0.515, 0.5, 0.17, '#17181a'); mot('GER', 0.695, 0.515, 0.5, 0.51, '#17181a');
+    g.fillStyle = '#b8161c'; g.beginPath(); g.ellipse(W * 0.32, H * 0.505, W * 0.098, H * 0.2, 0, 0, 7); g.fill();
+    g.fillStyle = fond; for (const q of [-1, 0, 1]) { g.beginPath(); g.arc(W * (0.32 + q * 0.036), H * (0.505 - q * 0.075), W * 0.0165, 0, 7); g.fill(); }
+  }, { fond, px: 2400 });
+  // vinyle découpé : même image, contour en croix
+  const g = new THREE.ShapeGeometry(new THREE.Shape(c.map((q) => new THREE.Vector2(...q)))), P = g.attributes.position, U = g.attributes.uv;
+  for (let i = 0; i < P.count; i++) U.setXY(i, P.getX(i) / w + 0.5, P.getY(i) / h + 0.5);
+  if (g.index && new THREE.Vector3().fromBufferAttribute(g.attributes.normal, 0).z < 0) { const I = g.index.array; for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; g.computeVertexNormals(); }
+  o.geometry = g;
+  return o;
+}
 /** Tôle perforée de trous oblongs en quinconce (photos), plan (x, y), épaisseur selon Z. */
 export function perforee(w, h, ep, { px = 0.062, py = 0.03, l = 0.044, e = 0.015, m = 'red', marge = 0.022 } = {}) {
   const trous = [], ny = Math.floor((h - 2 * marge) / py);

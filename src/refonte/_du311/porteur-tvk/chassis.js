@@ -1,5 +1,6 @@
 // P328 porteur complet, dans le repère de la machine : y = 0 sous les patins, x = 0 au milieu des chenilles, z = 0 dans l'axe.
 // Cotes relevées sur les trois vues d'équerre de P330 (voir base.js) et contrôlées au calque sur P328.
+import { figer } from '../outils.js';
 import { S, G, T, PI, X, Y, Z, bx, fondre, tole, hss, conge, rr, cylE, vis, soud, tuyau, texte, poser, boulons, rondelle, ecrouF, prisesDe, sousOuBoite, carre } from './base.js';
 import { CH, STUB } from './chenille.js';
 import { O350 } from './hydraulique.js';
@@ -52,7 +53,7 @@ function chassis(e) {
     // poteaux à manomètre sur le dessus, chapeau et platine
     const zp = s > 0 ? 956 : 720;
     o.push(hss([X(920), Y(1327), Z(zp)], [X(920), Y(1273), Z(zp)], 0.1, 0.1, R), bx(909, 931, 1271, 1273.5, zp - 11, zp + 11, R, 0.004));
-    if (!e) o.push(soud([[X(1006), Y(1331), s * 0.497], [X(1046), Y(1303), s * 0.497]], 0.01), soud([[X(1069), 0.955, s * 0.468], [X(1069), 0.7, s * 0.468]], 0.012), soud([[X(1113), 0.955, s * 0.468], [X(1113), 0.7, s * 0.468]], 0.012));
+    o.push(soud([[X(1006), Y(1331), s * 0.497], [X(1046), Y(1303), s * 0.497]], 0.01), soud([[X(1069), 0.955, s * 0.468], [X(1069), 0.7, s * 0.468]], 0.012), soud([[X(1113), 0.955, s * 0.468], [X(1113), 0.7, s * 0.468]], 0.012));
   }
   // Gros tube avant 10 × 10 po et tube bas, traverses des chenilles, traverses arrière
   o.push(hss([X(1091), 0.829, -0.628], [X(1091), 0.829, 0.628], 0.259, 0.254, R, { t: 0.0127, r: 0.038, creux: !e }));
@@ -104,10 +105,10 @@ function dessus(e) {
 /** Support de distributeur : semelle, dos ajouré vers l'extérieur, toit. x0, x1 : px ; s : côté ; yh : px du toit ; n : rangs. */
 function supportDist(x0, x1, s, yh, n, e, zo = s > 0 ? 984.5 : 689.5) {
   const zi = zo - s * 31, h = Y(yh) - Y(1327), w = X(x1) - X(x0), trous = [];
-  for (let i = 0; i < n; i++) { const y = 0.035 + i * 0.046; const c = X(x0) + w * 0.17; trous.push(conge([[c - 0.032, y - 0.011, 0.01], [c + 0.032, y - 0.011, 0.01], [c + 0.032, y + 0.011, 0.01], [c - 0.032, y + 0.011, 0.01]], 0, e ? 1 : 3).map(([a, b]) => [a, b + Y(1327)])); for (const [q, d, r] of [[0.37, 0, 0.0105], [0.5, 0, 0.0105], [0.32, 0.02, 0.0055]]) trous.push(e ? Array.from({ length: 8 }, (_, k) => [X(x0) + w * q + Math.cos((k * PI) / 4) * r, Y(1327) + y + d + Math.sin((k * PI) / 4) * r]) : [X(x0) + w * q, Y(1327) + y + d, r]); }
+  for (let i = 0; i < n; i++) { const y = 0.035 + i * 0.046; const c = X(x0) + w * 0.17; trous.push(conge([[c - 0.032, y - 0.011, 0.01], [c + 0.032, y - 0.011, 0.01], [c + 0.032, y + 0.011, 0.01], [c - 0.032, y + 0.011, 0.01]], 0, e ? 2 : 3).map(([a, b]) => [a, b + Y(1327)])); for (const [q, d, r] of [[0.37, 0, 0.0105], [0.5, 0, 0.0105], [0.32, 0.02, 0.0055]]) trous.push(e ? Array.from({ length: 10 }, (_, k) => [X(x0) + w * q + Math.cos((k * PI) / 5) * r, Y(1327) + y + d + Math.sin((k * PI) / 5) * r]) : [X(x0) + w * q, Y(1327) + y + d, r]); }
   const zz = (a, b) => [Math.min(Z(a), Z(b)), Math.max(Z(a), Z(b))], [za, zb] = zz(zo, zi);
   const plq = (y, r) => tole('y', conge([[X(x0), za], [X(x1), za], [X(x1), zb], [X(x0), zb]], r), y, 0.0065, R, e ? [] : [[X(x0) + 0.03, za + 0.035, 0.0065], [X(x1) - 0.03, za + 0.035, 0.0065], [X(x0) + 0.03, zb - 0.035, 0.0065], [X(x1) - 0.03, zb - 0.035, 0.0065]]);
-  return fondre(tole('z', conge([[X(x0), Y(1327)], [X(x1), Y(1327)], [X(x1), Y(yh), 0.006], [X(x0), Y(yh), 0.006]], 0), Z(zo), 0.0065, R, trous), plq(Y(1327) + 0.0033, 0.008), plq(Y(yh) - 0.0033, 0.012), vis([X(x0) + 0.03, X(x1) - 0.03].flatMap((x) => [za + 0.035, zb - 0.035].map((z) => [x, Y(1327) + 0.0066, z])), 0.0095, { len: 0.002 }));
+  return figer(fondre(tole('z', conge([[X(x0), Y(1327)], [X(x1), Y(1327)], [X(x1), Y(yh), 0.006], [X(x0), Y(yh), 0.006]], 0), Z(zo), 0.0065, R, trous), plq(Y(1327) + 0.0033, 0.008), plq(Y(yh) - 0.0033, 0.012), vis([X(x0) + 0.03, X(x1) - 0.03].flatMap((x) => [za + 0.035, zb - 0.035].map((z) => [x, Y(1327) + 0.0066, z])), 0.0095, { len: 0.002 })));
 }
 /** Couvercle de distributeur : tôle pliée vissée au bout du support (face f = +1 vers l'avant), triangle d'avertissement. */
 function couvercle(x, f, s, yh, zz = s > 0 ? 962 : 711) {

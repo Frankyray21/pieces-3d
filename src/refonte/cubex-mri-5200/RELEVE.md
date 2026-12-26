@@ -78,3 +78,11 @@ trois boyaux 17 sur le collecteur 8 de F08, deux pièces d'autres feuilles. Tous
 - Gros boyau d'air : bride à deux coquilles sur le rail arrière (supposée ; le manuel ne montre pas de support à cet endroit).
 - Embouts : écrous et douilles agrandis, zinc terni plus clair. Faisceaux de la cloison : légers croisements entre voisins.
 - `trajets.js` recalculé en entier, sauf `refoul-2` (repris du tour 2 : le nouveau traversait une pièce) et le début de `asp-71` (mêlé à l'ancien tracé). F04 : 1 279 686 triangles.
+
+## Tour 4 (26 décembre 2026)
+- Boyau d'air du mât (`air-forage-2`) : l'U s'ouvre vers l'extérieur ; ses deux branches se voient de derrière. Vu par la tranche, il semblait coupé
+  dans le vide. Le manuel ne donne pas le chemin de la boucle : ouverture supposée.
+- Grille du carter et bouchon du toit : tôle percée galvanisée, posée dans un cadre plat (photos des unités) ; poulie sombre derrière.
+- Boulons : aux deux tiers repeints avec la tôle, par groupes. Cordons de soudure d'un rouge plus sombre que la tôle.
+- Toit : la poussière va aux rives, au joint et aux boulons ; un seul lustre au plat.
+- Patins jaunes et coffrets gris : conservés (manuel, F03 à F06). Les 6200 photographiées ont l'acier nu ; la 5200 neuve n'est pas photographiée de près.

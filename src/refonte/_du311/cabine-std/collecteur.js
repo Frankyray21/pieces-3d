@@ -11,7 +11,7 @@ export function P284(api, { ensemble: e = false } = {}) {
   A(tole('y', coque, 0, 2 * Hh, R, []));
   // tôles de dessus et de dessous un peu débordantes, cordons
   for (const s of [-1, 1]) A(tole('y', conge([[-L - 0.003, -D - 0.003], [0.312, -D - 0.003], [L + 0.003, D + 0.003], [-L - 0.003, D + 0.003]], 0.012, n), s * (Hh - t / 2), t, R));
-  if (!e) for (const s of [-1, 1]) A(soud([[-L, s * (Hh - 0.008), -D - 0.002], [0.30, s * (Hh - 0.008), -D - 0.002]], 0.006), soud([[-L, s * (Hh - 0.008), D + 0.002], [0.35, s * (Hh - 0.008), D + 0.002]], 0.006));
+  for (const s of [-1, 1]) A(soud([[-L, s * (Hh - 0.008), -D - 0.002], [0.30, s * (Hh - 0.008), -D - 0.002]], 0.006), soud([[-L, s * (Hh - 0.008), D + 0.002], [0.35, s * (Hh - 0.008), D + 0.002]], 0.006));
   // plaques de fixation à quatre oreilles
   const plaque = (x0, x1, h, l, z, ht, hb, trou) => { const w = l, bord = [[x0, -h, w / 2], [x0 + w, -h, w / 2], [x0 + w, -hb, 0.03], [x1 - w, -hb, 0.03], [x1 - w, -h, w / 2], [x1, -h, w / 2], [x1, h, w / 2], [x1 - w, h, w / 2], [x1 - w, ht, 0.045], [x0 + w, ht, 0.045], [x0 + w, h, w / 2], [x0, h, w / 2]]; return tole('z', conge(bord, 0, n + 1), z, 0.0095, R, [...(trou || []), ...[-1, 1].flatMap((s) => [x0 + w / 2, x1 - w / 2].map((x) => [x, s * (h - w / 2), 0.0068]))]); };
   A(plaque(-0.34, 0.251, 0.213, 0.08, D + 0.0078, 0.03, 0.15));

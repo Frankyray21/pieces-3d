@@ -1,5 +1,5 @@
 // P488 : accessoires du pont arrière, bâtis à leur place dans le repère de la machine (relevés par les deux vues de P488).
-import { S, THREE, PI, R, yt, G, T, fondre, tole, bloc, hss, cylE, vis, arrondi, rect, nappe, mat } from './commun.js';
+import { S, THREE, PI, M, R, yt, G, T, fondre, tole, bloc, hss, cylE, vis, arrondi, rect, nappe, mat } from './commun.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Isolateur de vibration : platine losange, cloche de caoutchouc, goujon et écrou. */
@@ -19,7 +19,7 @@ function grille(r, e) {
   for (let i = 0; i < 12; i++) { const g = new THREE.CylinderGeometry(0.0032, 0.0032, r - 0.03, e ? 5 : 8); g.translate(0, (r + 0.03) / 2, 0); g.rotateZ((i / 12) * 2 * PI); g.translate(0, 0, 0.0045); tr(g); }
   const h = new THREE.CylinderGeometry(0.034, 0.034, 0.005, e ? 18 : 32); h.rotateX(PI / 2); tr(h);
   for (const g of l) for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
-  return new THREE.Mesh(mergeGeometries(l, false), mat(R));
+  return new THREE.Mesh(mergeGeometries(l, false), M.ajoure);
 }
 
 export function P488(api, { ensemble: e = false } = {}) {

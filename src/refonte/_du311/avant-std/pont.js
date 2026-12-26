@@ -13,7 +13,7 @@ export function P332(api, opts = {}) {
   const tg = [[1.84, -0.687], [1.91, 0.684], [1.105, -0.787], [1.105, 0.787]].map(([x, z]) => [x - X0, z]);
   const patte = ([x, z], s) => [tole('y', conge([[x - 0.022, z - 0.028], [x + 0.022, z - 0.028], [x + 0.022, z + 0.028], [x - 0.022, z + 0.028]], 0.01), t / 2 - 0.0002, t, R, [[x, z, 0.008]]), T(S.box(0.024, t * 0.9, 0.05, R), [x - s * 0.025, t / 2, z])];
   part('8', fondre(tole('y', conge(c(g), 0), t / 2, t, R, e ? [] : [-0.55, -0.2, 0.2, 0.55].map((z) => [1.2 - X0, z, 0.006])), tole('x', conge([[-0.508, 0.002], [0.505, 0.002], [0.505, -H, 0.012], [-0.508, -H, 0.012]], 0), xp - t / 2, t, R, zb.map((z) => [z, ys, 0.0055])),
-    patte(tg[0], 1), patte(tg[1], 1), patte(tg[2], -1), patte(tg[3], -1), e ? null : soud([[xp, 0.003, -0.5], [xp, 0.003, 0.5]], 0.004, R)), [0, 0, 0]);
+    patte(tg[0], 1), patte(tg[1], 1), patte(tg[2], -1), patte(tg[3], -1), soud([[xp, 0.003, -0.5], [xp, 0.003, 0.5]], 0.004, R)), [0, 0, 0]);
   // ---- 1 goupilles à dégagement rapide, poignée en T
   tg.forEach((p, i) => part('1', T(fondre(S.cyl(0.0063, 0.06, 'steel', { seg: 14, pos: [0, -0.024, 0] }), S.lathe([[0, 0.005], [0.0105, 0.005], [0.0115, 0.009], [0.009, 0.016], [0.0075, 0.034], [0, 0.034]], 'zinc', { seg: 20 }), S.cyl(0.0062, 0.05, 'zinc', { axis: 'z', seg: 14, pos: [0, 0.038, 0] }), S.cyl(0.003, 0.004, 'steel', { seg: 10, pos: [0, 0.046, 0] }), S.sphere ? S.sphere(0.0022, 'steel', { pos: [0.006, -0.046, 0] }) : null), [p[0], 0, p[1]]), [0, 0.18, 0], { noLabel: i > 0 }));
   // ---- 6 bavette de caoutchouc, pincée sous le feuillard 3 ; bas relevé de 8 cm au passage des trois gros boyaux de pression, de retour et d'eau (supposé)

@@ -29,7 +29,7 @@ export function sansBoutDeCable(o) {
     q.updateWorldMatrix(true, true);
     const inv = new THREE.Matrix4().copy(q.matrixWorld).invert(), M = new THREE.Matrix4(), p = new THREE.Vector3();
     q.traverse((m) => {
-      if (!m.isMesh || m.material.name === 'black') return;
+      if (!m.isMesh || /^black(-cordon)?$/.test(m.material.name)) return;
       M.multiplyMatrices(inv, m.matrixWorld);
       const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(), P = g.attributes.position, garde = [];
       for (let i = 0; i < P.count; i += 3) {

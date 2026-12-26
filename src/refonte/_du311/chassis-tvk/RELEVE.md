@@ -64,7 +64,10 @@ vont à leurs vrais orifices.
   manchon rouge du support P242 rép. 12. Corrigés : P376.T vers P224 (coude 3 à sa vraie grosseur JIC 20), P224.eauSortie, 2/16/6.
 - `contacts.mjs`, plus sévère : aucun contact entre boyaux ; 7 boyaux de plus d'un tiers de rayon dans une pièce : 4/26/5/3 et 4/22/7/2 (leurs embouts), deux du filtre
   du compresseur (son couvercle, 11 mm), 4/22/11/10/7 (8 mm, 4/30/22), P236.drain (3 mm).
-- `boue.js` : boue de P010 seule, aspect sans géométrie.
+- Patine de P010 : `../patine.js` (elle remplace `boue.js`) : poussière sur les dessus et dans les plis, boue sur les longerons, gras des glissières, boulonnerie ternie.
+- `sangles.js`, `attaches.data.js` : sangles des faisceaux (P012 rép. 4 à 6 ; 23 posées sur 39), places calculées par `../chassis-std/attacher.mjs chassis-tvk`.
+- Supposés : autocollant « gaz diesel » (P012 rép. 2) sur le capot arrière du tableau de puissance ; armoire du pupitre sous le capot P232 rép. 4 (dessinée sans repère sur P232, teinte grise supposée) ; bourrelet de graisse autour des brides de pivot.
+- Soudures : matière à part `M.cordon`, que `simplifier.js` ne touche pas ; elles restent dans la vue d'ensemble. Tôles percées : `figer()`.
 
 ## Orifices du schéma sans boyau
 P214 A7/B7 (enrouleur : aucune prise sur P198), P204 selecteur_LS, navette, verrou_retenue_1, retenue_te2/te3, P226 v2_P, P218 sortieStd,

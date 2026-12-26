@@ -4,8 +4,10 @@ import * as THREE from 'three';
 import { base, foreusePosee, outilsPose } from '../_machines/stm.js';
 import { attelage } from '../stm-1500/foreuse/traineau.js';
 import { bx, souder, tXY, arc, vis } from '../stm-1500/foreuse/outils.js';
-import { plancher, teindre } from '../_machines/plancher.js';
+import { plancherStm } from '../_machines/stm-plancher.js';
 import { avecPatine } from '../_machines/patine.js';
+import { avecFini } from '../_machines/stm-fini.js';
+import { gainesTextiles } from '../_machines/stm-boyaux.js';
 import { placeStm, capuchon } from '../_machines/stm-place.js';
 import { cableTreuil, glissieresPolies, sansBoutDeCable, mecaniqueInversee } from '../_machines/stm-mat.js';
 import { repeindre, user } from '../_machines/peinture.js';
@@ -66,14 +68,18 @@ const P002 = (api) => {
   place.boyaux.add(capuchon(place.console.an('EAU'), RAYON[16]));   // aucun boyau d'eau : émerillon non monté
   api.part('2', place.groupe.o, [0.9, 0, -0.6]);
   api.part('3', place.console.o, [0, 0, -0.5]);
-  api.part('4', teindre(plancher({ x0: -2.6, x1: 5.6, z0: -6.1, z1: 2.1, eau: 1, graine: 7 }), BOIS), [0, -0.3, 0]);
+  api.part('4', plancherStm({ x0: -2.6, x1: 5.6, z0: -6.1, z1: 2.1, graine: 7, larg: 0.24, bois: BOIS }), [0, -0.3, 0]);
   api.part('5', tigeEnPlace(POSE, M), [0, 0.5, 0]);
   api.part('6', tolePerforee(POSE, M.tole), [0, 0.4, 0]);
   const f = faisceau(POSE, place);
   api.add(place.boyaux); api.add(f.rotation); const fil = cableInterrupteur(POSE, place); api.add(fil);
   f.petits.forEach((o, i) => api.part('7', o, [0, 0.2, -0.3], { noLabel: i > 0 }));
+  // Grosseurs très différentes, certains sous gaine textile (photos 3 et 4).
+  gainesTextiles(place.boyaux, { ep: (r, i) => (r > 0.024 ? 0.08 : [0.36, 0.06, 0.24][i % 3]) * r });
   for (const o of [place.boyaux, f.rotation, fil, ...f.petits]) sale(o);
   return { view: { dir: [-0.3, 0.42, 1] } };
 };
-export default { ...base, P002: avecPatine(P002, PATINE_PLACE, ['2', '3']), P010: avecPatine(P010, PATINE(POSE)) };
+/** Poussière ocre sur tous les dessus (photos 1 à 5) ; les rails polis gardent leur éclat. */
+const FINI = { cle: '2877', poussiere: 0.34, teinte: 0x6a5d4a, face: 1.1, metal: 2.2, vis: 0.6, sauf: /^glissiere/, pieces: { 4: { poussiere: 0.5 } } };
+export default { ...base, P002: avecFini(avecPatine(P002, PATINE_PLACE, ['2', '3']), { ...FINI, cle: '2877-place', poussiere: 0.48 }), P010: avecFini(avecPatine(P010, PATINE(POSE)), FINI) };
 export const refonte = { date: '2026-12-22', sources: 'Photos de la machine et manuel de la STM-1500' };

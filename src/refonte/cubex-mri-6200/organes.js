@@ -1,7 +1,7 @@
 // Cubex 6200 : organes communs avec la 5200 refaite (mât, moteur et pompes, bancs, coffrets, phares), repris de
 // src/refonte/cubex-mri-5200/ et remis à leur place sur la plaque de la 6200, d'après ses bossages (page F07).
 // Repère de P01 (mètres) : x vers le mât, y vers le haut, z positif à droite ; sol à y = 0.
-import { S, THREE, M, G, T, P, PI, rad, V, fondre, rr, arc, conge, tz, tx, ty, bloc, pliage, vis, tourne, tuyau, soud, versAxe, m4, imprime } from '../cubex-mri-5200/outils.js';
+import { S, cordonRond, THREE, M, G, T, P, PI, rad, V, fondre, rr, arc, conge, tz, tx, ty, bloc, pliage, vis, tourne, tuyau, soud, versAxe, m4, imprime } from '../cubex-mri-5200/outils.js';
 import { F09, BANC, LACET, COFFRET, orifice } from '../cubex-mri-5200/plancher.js';
 import { F11 } from '../cubex-mri-5200/reservoir.js';
 import { PORTS } from '../cubex-mri-5200/moteur.js';
@@ -19,7 +19,9 @@ export const C = {
   get air() { return teinte('boyauAirGris', 0x8f8f88, 'rubber', { roughness: 0.7, clearcoat: 0.1 }); },
   get spirale() { return teinte('gaineSpirale', 0x26282a, 'plastic', { roughness: 0.68, clearcoat: 0 }); },
   get boyauMat() { return teinte('boyau-mat-6200', 0x3a3b3c, 'rubber', { roughness: 0.82, clearcoat: 0 }); },
-  get jaune() { return teinte('tigeJaune', 0xd6ab16, 'paint'); },
+  // Tige de forage : acier brun mouillé d'huile (photo 1), rayé en long par la patine. Conduite d'air : tuyau d'acier gris de poussière (photo 10).
+  get tige() { return teinte('tige-6200', 0x7a5c44, 'machined', { metalness: 0.85, roughness: 0.34, clearcoat: 0 }); },
+  get conduite() { return teinte('conduite-6200', 0x8f908c, 'cast', { metalness: 0.35, roughness: 0.62, clearcoat: 0 }); },
 };
 /** Change la matière des maillages d'après son nom. */
 export function repeindre(o, table) { o.traverse((c) => { if (c.isMesh && table[c.material.name]) c.material = table[c.material.name]; }); return o; }
@@ -79,15 +81,15 @@ export function mat6200(api) {
 export function berceau() {
   const x1 = MAT.x - 0.2692, x0 = x1 - 0.0254, yc = MAT.y - MAT.monte + 1.636, m = 'red';
   const g = G(tx(conge([[-0.395, 0.655, 0.02], [0.395, 0.655, 0.02], [0.395, 1.06, 0.05], [0.235, 1.36, 0.06], [0.12, 1.425, 0.05], [-0.12, 1.425, 0.05], [-0.235, 1.36, 0.06], [-0.395, 1.06, 0.05]]), 0.0254, m, { x: (x0 + x1) / 2, bevel: 0.0015 }),
-    T(S.shell(0.192, 0.07, 0.016, m, { axis: 'x', seg: 56 }), [x0 - 0.008, yc, -0.008]), T(S.weldRing(0.193, 0.007, m, { axis: 'x' }), [x0 - 0.001, yc, -0.008]),
+    T(S.shell(0.192, 0.07, 0.016, m, { axis: 'x', seg: 56 }), [x0 - 0.008, yc, -0.008]), T(cordonRond(0.193, 0.007, m, { axis: 'x' }), [x0 - 0.001, yc, -0.008]),
     vis(arc(0, 0, 0.157, 15, 345, 11).map(([a, b]) => [x0 - 0.016, yc + a, -0.008 + b]), 0.0143, { axis: '-x' }));
   for (const s of [1, -1]) g.add(tz(conge([[x0, 1.06], [x0 - 0.1, 1.06, 0.015], [x0 - 0.1, 1.09, 0.03], [x0, 1.3]]), 0.0127, m, { z: s * 0.235 }), soud([[x0 - 0.002, 1.065, s * 0.243], [x0 - 0.002, 1.285, s * 0.243]], 0.007, m));
   return g;
 }
-/** Tige de forage jaune : emmanchée dans le raccord d'usure de la tête, descend par les tables jusqu'au sol. */
+/** Tige de forage : emmanchée dans le raccord d'usure de la tête, descend par les tables jusqu'au sol. */
 export function tige() {
   const y1 = MAT.y + 1.392, R = 0.0445;
-  return fondre(tourne([[0, 0.0], [R - 0.004, 0.0], [R, 0.004], [R, 0.16], [0.0405, 0.166], [0.0405, y1 - 0.13], [R, y1 - 0.124], [R, y1 - 0.035], [0.0405, y1 - 0.031]], C.jaune, 'y', [AXE_TIGE, 0, 0], 48),
+  return fondre(tourne([[0, 0.0], [R - 0.004, 0.0], [R, 0.004], [R, 0.16], [0.0405, 0.166], [0.0405, y1 - 0.13], [R, y1 - 0.124], [R, y1 - 0.035], [0.0405, y1 - 0.031]], C.tige, 'y', [AXE_TIGE, 0, 0], 48),
     tourne([[0.0405, y1 - 0.032], [0.043, y1 - 0.03], [0.043, y1 + 0.012], [0, y1 + 0.014]], 'steel', 'y', [AXE_TIGE, 0, 0], 40),
     ...[0, PI].map((a) => T(S.box(0.012, 0.055, 0.045, 'steel', { r: 0.002 }), [AXE_TIGE + Math.cos(a) * 0.0385, y1 - 0.08, 0])));
 }
@@ -202,6 +204,26 @@ export function collecteurRetour() {
 }
 /** Orifices sous le collecteur, k = 0 (près du filtre) à 5. */
 export const priseCollecteur = (k) => prise([COLLECTEUR[0] + 0.04 + k * 0.049, COLLECTEUR[1] - 0.03, COLLECTEUR[2]], [0, -1, 0]);
+/**
+ * Conduite d'air rigide de 2 po le long du bord gauche de la plaque (photos 10 et 11 d'une 6200), sur les six appuis de collier Stauff
+ * 2843019 du dessin F07 (rep. 8) : trois colliers en deux moitiés, plaque et deux vis, manchons vissés aux bouts.
+ */
+export const CONDUITE = { x0: 0.742, x1: 2.318, y: PLAQUE.y + 0.0746, z: -0.75, r: 0.0302, colliers: [0.855, 1.502, 2.184] };
+export function conduiteAir() {
+  const { x0, x1, y, z, r, colliers } = CONDUITE, m = C.conduite, g = G();
+  g.add(T(S.cyl(r, x1 - x0, m, { axis: 'x', seg: 36 }), [(x0 + x1) / 2, y, z]));
+  // manchon court à chaque bout, puis réduction à six pans où se visse le boyau
+  for (const [x, s] of [[x0, -1], [x1, 1]]) g.add(tourne([[r - 0.001, -0.075], [0.0385, -0.075], [0.0405, -0.071], [0.0405, -0.004], [0.0385, 0], [0, 0]].map(([a, b]) => [a, b * s]), m, 'x', [x, y, z], 32), T(S.nut(0.07, 0.024, 'zinc', { axis: 'x' }), [x + s * 0.012, y, z]), T(S.cyl(0.026, 0.012, 'zinc', { axis: 'x', seg: 24 }), [x + s * 0.03, y, z]));
+  // manchon d'assemblage des deux longueurs de tuyau
+  g.add(tourne([[r - 0.001, -0.041], [0.039, -0.041], [0.041, -0.037], [0.041, 0.037], [0.039, 0.041], [r - 0.001, 0.041]], m, 'x', [1.72, y, z], 32));
+  for (const x of colliers) {
+    const h = 0.0505;
+    for (const s of [1, -1]) { const p = [[-0.0575, s * 0.001], [-0.0575, s * h], [0.0575, s * h], [0.0575, s * 0.001], ...arc(0, 0, r, 0, s * 180, 16).map(([a, b]) => [a, b + s * 0.001])]; g.add(T(tx(s > 0 ? p : [...p].reverse(), 0.044, m, { bevel: 0.0015 }), [x, y, z])); }
+    g.add(T(S.box(0.046, 0.007, 0.115, m, { r: 0.0015 }), [x, y + h + 0.0036, z]), T(S.box(0.046, 0.006, 0.122, m, { r: 0.001 }), [x, y - h - 0.0008, z]), vis([[x, y + h + 0.007, z - 0.044], [x, y + h + 0.007, z + 0.044]], 0.0111));
+  }
+  return fondre(g);
+}
+export const priseConduite = (k) => prise([k ? CONDUITE.x1 + 0.036 : CONDUITE.x0 - 0.036, CONDUITE.y, CONDUITE.z], [k ? 1 : -1, 0, 0]);
 /** Moteur hydraulique de la pompe à eau : deux orifices en façade. */
 export const priseEau = (j) => prise([-1.6 + DEC_EAU[0], 1.49 + (j ? -0.017 : 0.017) + DEC_EAU[1], 0.077 + (j ? -0.008 : 0.008) + DEC_EAU[2]], [1, 0, 0]);
 /** Distributeur de translation : tranche k (0, 1), voie j sur le dessus ; pression au bout, retour sur la tranche d'entrée. */

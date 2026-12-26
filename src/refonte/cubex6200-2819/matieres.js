@@ -12,7 +12,7 @@ export const C = {
   get brun() { return peinture('stinger-2819', 'redRust', 0x6e5650, R(0.4), { roughness: 0.62, clearcoat: 0.1 }); },
   get patine() { return peinture('patine-2819', 'redRust', 0xa1877c, R(0.45, 7), { roughness: 0.5, clearcoat: 0 }); },
   get beige() { return peinture('glissiere-2819', 'cream', 0xb3a17f, R(0.1, 4), { roughness: 0.6 }); },
-  get gris() { return peinture('gris-moteur-2819', 'lightGrey', 0x838a93, null, { roughness: 0.74, clearcoat: 0.04 }); },
+  get gris() { return peinture('gris-moteur-2819', 'lightGrey', 0x9da4ab, null, { roughness: 0.74, clearcoat: 0.04 }); },
   get claire() { return peinture('tole-claire-2819', 'cream', 0xa99c85, R(0.12, 5), { roughness: 0.72, clearcoat: 0 }); },
   get boite() { return peinture('beige-boite-2819', 'cream', 0xc9c3a4, null, { roughness: 0.7 }); },
   get noir() { return peinture('noir-poudreux-2819', 'blackCast', 0x474747, null, { roughness: 0.74, clearcoat: 0 }); },

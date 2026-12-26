@@ -5,11 +5,21 @@ import { prise, vers, plus, hexa, cylY, capotU, tuyau } from './pieces.js';
 
 export const P232 = (api, o = {}) => {
   const l = !!o.ensemble, m = 'rougeMRI', t = 0.003;
-  // 4 : pupitre principal ; pan extérieur, dessus en pente, bord rabattu ; ouvert dessous et aux deux bouts
-  const X = [-1.23, -0.37], z0 = -0.95, prof = [[z0, 0.9], [z0, 1.74], [z0 + 0.33, 1.83], [z0 + 0.45, 1.83], [z0 + 0.45, 1.765]];
+  // 4 : pupitre principal ; pan extérieur, dessus en pente, bord rabattu ; ouvert dessous et aux deux bouts. Dans la machine, le pan
+  // descend jusqu'à couvrir le chant du pont (dessus du pont à 0,823), comme sur P010 et P232 ; à part, il s'arrête où l'on voit dessous.
+  const X = [-1.23, -0.37], z0 = -0.95, yb = l ? 0.802 : 0.9, prof = [[z0, yb], [z0, 1.74], [z0 + 0.33, 1.83], [z0 + 0.45, 1.83], [z0 + 0.45, 1.765]];
   const p4 = G(tx(pliage(prof, t, 0.02), X[1] - X[0], m, { x: (X[0] + X[1]) / 2 }));
 
   api.part('4', fondre(p4), [0, 0, -0.5]);
+  // Le pupitre lui-même, dessiné sans repère sous son capot (P232) : armoire fermée posée sur le pont, porte vers le dehors, trois paumelles et
+  // deux loquets. Montré dans la machine seulement : sans lui, on voyait le vide par les deux bouts du capot.
+  if (l) {
+    const [a, b] = [-0.96, X[1] - 0.035], y0 = 0.8235, y1 = 1.728, zp = z0 + 0.03, zd = z0 + 0.26, c = 'grey'; // en arrière de a passent les boyaux des manomètres (P220)
+    const g = [bloc(a, b, y0 + 0.012, y1, zp, zd, c, 0.006), bloc(a + 0.02, b - 0.02, y0, y0 + 0.012, zp + 0.02, zd - 0.02, 'black', 0.002), bloc(a + 0.004, b - 0.004, y0 + 0.022, y1 - 0.012, zp - 0.017, zp - 0.002, c, 0.004)];
+    for (const y of [y0 + 0.16, (y0 + y1) / 2, y1 - 0.14]) g.push(cylE('y', y - 0.035, y + 0.035, 0.0065, b + 0.005, zp - 0.008, 'zinc', 12), bloc(b - 0.001, b + 0.0035, y - 0.03, y + 0.03, zp - 0.002, zp + 0.035, 'zinc', 0.001));
+    for (const y of [y0 + 0.24, y1 - 0.24]) g.push(bloc(a - 0.004, a + 0.001, y - 0.03, y + 0.03, zp - 0.012, zp + 0.03, 'zinc', 0.001), bloc(a - 0.012, a - 0.004, y - 0.022, y + 0.012, zp - 0.006, zp + 0.012, 'zinc', 0.002));
+    api.add(fondre(g));
+  }
   api.part('3', fondre(tx(pliage([[z0 + 0.4535, 1.823], [z0 + 0.4535, 1.785]], 0.005), X[1] - X[0] - 0.02, 'zinc', { x: (X[0] + X[1]) / 2 })), [0, 0.12, 0.35]);
   // 5 : tableau de puissance ; pan arrière, dessus, bord replié sous le réservoir
   const Z5 = [-0.44, 0.45], xR = -2.79, xA = -2.415;

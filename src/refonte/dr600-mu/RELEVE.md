@@ -35,10 +35,12 @@ des pièces vues d'un seul côté, moteur diesel et moteur électrique (formes g
 support d'écran 42 et du collier 18, timon FA006 (sans page de pièces), place du pied d'écran au sol (rapproché du mât, côté
 portes). Porte-étiquettes et plaques signalétiques des coffrets : laissés sans texte, le manuel n'en donne aucun.
 
-Saleté (vue d'ensemble seulement) : le shader d'usure du site est gardé ; `outils.js` y remplace les coulures à pas fixe par
-des coulures éparses et pose la crasse à des endroits choisis (`JAUNE_CAISSE`, `JAUNE_CAPOTS`… : charnières, joints,
-graisseurs, bas de caisse), en segments dans le repère de chaque assemblage. Déplacer une pièce demande de déplacer son dépôt.
-Acier mis à nu : bandes de glissement avant du mât, sur les 40 po de course de la table de forage.
+Saleté (vue d'ensemble seulement) : `patine.js` règle la patine commune (`../_patine/`) : jaune à lustre égal, poussière grise sur
+les dessus et dans les plis, bas voilé de boue, entailles des bandages bourrées ; aucun dépôt placé à la main, une pièce se
+déplace donc sans rien régler. Bandes de glissement avant du mât (40 po de course) : acier poli, gras aux bords. Plaquettes 13, 15 et 16 :
+téflon (écrit dans la liste, page 16), taché de graisse ; trois vis fraisées par butée 13 (trois trous dessinés page 16).
+Soudures à vaguelettes (`outils.js`) : le manuel ne les dessine pas ; posées au pied des nervures et des équerres, 6 à 9 mm supposés.
+Panneaux droits 10, 11 et 12 : jeux de 12 et 8 mm supposés ; rebords, charnières et boulons comme à la page 3 (pas de rangée de boulons).
 
 Boyaux : le manuel n'en montre que sur deux pièces (audit de P002 : 8 bouts, 8 corrects).
 

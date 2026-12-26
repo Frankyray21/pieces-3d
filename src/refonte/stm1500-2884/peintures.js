@@ -11,8 +11,8 @@ const tous = (m, autres = {}) => ({ red: m, redDark: m, umBlue: m, redRust: m, .
 
 /** { repère de P010: { matière d'origine: matière } }. */
 export function peintures() {
-  const poutre = rouge('poutre', 0x5e1c1e, 0.1, 9), table = rouge('table', 0x8e2125, 0.12, 8), tete = rouge('tete', 0xb5171c, -0.14, 8);
-  const brun = rouge('poulie', 0x86572b, 0.42, 6), pied = rouge('pied', 0x6f5a4c, 0.3, 7), sup = noir('support', 0x332d27, 0.05, 7);
+  const poutre = rouge('poutre', 0x5e1c1e, 0.1, 9), table = rouge('table', 0x8e2125, 0.12, 8), tete = rouge('tete', 0xa8181c, -0.1, 8);
+  const brun = rouge('poulie', 0x6e5237, 0.24, 6), pied = rouge('pied', 0x6f5a4c, 0.3, 7), sup = noir('support', 0x332d27, 0.05, 7);
   const traineau = noir('traineau', 0x34312c, 0.05, 7), treuil = noir('treuil', 0x3a3226, 0.05, 7), verin = noir('verin', 0x352a24, 0.07, 9);
   const brunN = { blackOxide: brun, zinc: brun, steel: brun, black: brun, gunmetal: brun, orange: brun };
   return {

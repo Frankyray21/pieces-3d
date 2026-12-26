@@ -24,9 +24,11 @@ export function P082(api, { ensemble: e = false } = {}) {
   const trou = [[0.0622, 0, 0.0129], [0, 0, 0.0238]], o = [];
   for (const s of [-1, 1]) o.push(tole('y', doux(tour), s * (h + f) / 2, h - f, M.rouge, trou));
   o.push(tole('y', doux(mil), 0, 2 * f + 0.0004, M.rouge, [[0, 0, 0.0238]]), S.cyl(0.0042, 0.0008, 'black', { axis: 'x', seg: 12, pos: [-0.0135, 0, 0.0455] }));
+  // Arc qui serre la tige : la peinture n'y tient pas, acier à nu
+  const nu = c.map(([x, z]) => [C[0] + (x - C[0]) * 0.993, C[1] + (z - C[1]) * 0.993]); o.push(tole('y', [...nu, ...c.map(([x, z]) => [C[0] + (x - C[0]) * 1.01, C[1] + (z - C[1]) * 1.01]).reverse()], 0, 2 * h - 0.002, 'steel'));
   api.part('2', fondre(o), [0, 0, 0]);
   const t = [bague(0.0243, 0.0159, -0.0485, 0.0485, M.rouge, 'y', [0, 0, 0], n)];
-  if (!e) t.push(S.weldRing(0.0248, 0.006, M.rouge, { pos: [0, h, 0] }), S.weldRing(0.0248, 0.006, M.rouge, { pos: [0, -h, 0] }));
+  t.push(S.weldRing(0.0248, 0.006, M.rouge, { pos: [0, h, 0] }), S.weldRing(0.0248, 0.006, M.rouge, { pos: [0, -h, 0] }));
   api.part('3', fondre(t), [0, 0.16, 0]);
   if (!e) [1, -1].forEach((s, i) => api.part('1', bague(0.0159, 0.0129, s > 0 ? 0.014 : -0.0485, s > 0 ? 0.0485 : -0.014, 'brass', 'y', [0, 0, 0], n), [0, s * 0.24, 0], { noLabel: i > 0 }));
   else api.part('1', fondre([1, -1].map((s) => bague(0.0159, 0.0129, s * 0.0468 - 0.002, s * 0.0468 + 0.002, 'brass', 'y', [0, 0, 0], n))), [0, 0, 0]);
@@ -46,14 +48,14 @@ export function P074(api, { ensemble: e = false, haut = true } = {}) {
   for (const s of [-1, 1]) o.push(tole('y', bord, s * y0, ep, R, trous));
   const zi = y0 - ep / 2, flanc = [[0.03, -zi], ...arc(0.448, 0, 0.055, 248, 112, e ? 6 : 14).map(([x, y]) => [x, y]), [0.03, zi]];
   o.push(tole('z', flanc, -0.158, 0.019, R, [rect(0.268, -0.034, 0.362, 0.034, 0.012), rect(0.138, -0.034, 0.232, 0.034, 0.012)]));
-  if (!e) for (const s of [-1, 1]) o.push(soud([[0.04, s * zi, -0.1475], [0.42, s * zi, -0.1475]], 0.008, R), soud([[0.05, s * (y0 - ep / 2 + 0.001), -0.0625], [0.1, s * (y0 - ep / 2), -0.041]], 0.008, R));
+  for (const s of [-1, 1]) o.push(soud([[0.04, s * zi, -0.1475], [0.42, s * zi, -0.1475]], 0.008, R), soud([[0.05, s * (y0 - ep / 2 + 0.001), -0.0625], [0.1, s * (y0 - ep / 2), -0.041]], 0.008, R));
   const he = 0.0365, demi = arc(0, 0, 0.0461, 180, 360, e ? 12 : 26);
   const corps = [[-0.0948, -0.0008], ...demi.map(([x, z]) => [x, z - 0.0008]), [0.0948, -0.0008], [0.104, -0.037], [0.0485, -0.0622], [-0.0245, -0.0608], [0.0085, -0.1695], [0.004, -0.1745], [-0.038, -0.1755], [-0.0586, -0.158], [-0.0948, -0.059]];
   const cap = [[-0.0948, 0.0008], [-0.0972, 0.056], [0.089, 0.056], [0.0948, 0.0008], ...arc(0, 0, 0.0461, 0, 180, e ? 12 : 26).map(([x, z]) => [x, z + 0.0008])];
   for (const s of [-1, 1]) {
     const y = s * (K.hub - he / 2);
     o.push(tole('y', corps, y, he, R, [[...K.fond, 0.0131]]), tole('y', cap, y, he, R));
-    if (!e) o.push(soud([[0.008, s * (y0 + ep / 2), -0.168], [-0.0235, s * (y0 + ep / 2), -0.0625], [0.048, s * (y0 + ep / 2), -0.0635], [0.1035, s * (y0 + ep / 2), -0.0385]], 0.007, R));
+    o.push(soud([[0.008, s * (y0 + ep / 2), -0.168], [-0.0235, s * (y0 + ep / 2), -0.0625], [0.048, s * (y0 + ep / 2), -0.0635], [0.1035, s * (y0 + ep / 2), -0.0385]], 0.007, R));
   }
   for (const z of [-0.0425, 0.0425]) o.push(bloc(-0.0935, -0.0515, -0.0345, 0.0345, z - 0.0125, z + 0.0125, R, e ? 0 : 0.002));
   p('8', o, [0, 0, 0]);

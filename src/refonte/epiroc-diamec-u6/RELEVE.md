@@ -37,14 +37,16 @@ Repère : X le long du forage, le trou vers −X ; Y vers le haut ; Z vers la ga
 | Préhenseurs : brides jumelles vers la tige, entretoise sur le vérin, platine de renfort, galet gris à moyeu, bielle grise et sa chape | P03, P11, P13 | présence vérifiée ; cotes supposées |
 | Plaques du RHS : levage et écrasement sur la console et la poutrelle ; « MAX 100 kg » sous la console, car P11 la vise d'un trait pointillé (face cachée) | P11 | vérifié ; grandeur supposée |
 | Ressort de la poulie supérieure : de la queue du bras à une patte de la traverse | P02 | vérifié ; cotes supposées |
-| Écran du pupitre : dalle bleue unie | P05 | vérifié |
+| Écran du pupitre : dalle allumée ; bandeau, colonne d'icônes, trois cadrans, barres et touches (`ecran.js`) | P05 (dalle à la bonne place, contenu illisible) | dalle vérifiée ; affichage suggéré, sans mesure ni texte tirés du manuel |
+| Dedans des tubes du patin : noir, vu par les perçages | P01, P13 (perçages) | supposé (on ne voit pas au travers sur les figures) |
+| Graisse : mince anneau noir où les tubes entrent dans leurs colliers (`suint`) ; cordon de la poutre contre son flasque | | supposé |
 | Cordons du patin : autour des bouts de traverse et de la tôle du pont tournant | formes de P01 | supposé |
 | Pompes A et B : corps à pans, bride carrée, coude d'aspiration, bride à quatre vis ; réservoir au-dessus | P14 | vérifié ; grandeur mesurée au large de l'ouverture |
 | Pédale | manuel RHS 7.3 (texte) et photo du client (data.json) | gardée ; absente des 16 pages publiées |
 | Grilles de protection (P02, P07, P09, P12) | demande du client notée dans data.json | volontairement non modélisées |
 | Trois jaunes : tôle pliée lustrée ; pièce moulée mate et grenue (boîte, mandrin, porte-tige, plateau, bossages, tête du bras) ; pièce tournée satinée (fourreau, brides, manchon, fûts) | | supposé (nature des pièces lue sur les formes) |
 | Vis : petites brunies (P01, P03 les montrent sombres), grosses zinguées | | supposé |
-| Saleté : voile continu sous 0,5 m, dépôts nets au pied des tôles, des joints, des rails et des cordons (`depot`), coulures sous les loquets et les joints du groupe (`coulure`), éraflures ; crasse au pied des vis | | supposé : machine neuve un peu sale |
+| Saleté : voile continu sous 0,5 m, gris sur l'anthracite, film égal sur les dessus essuyé aux arêtes, dépôts nets au pied des tôles, des joints, des rails et des cordons (`depot`), coulures sous les loquets et les joints du groupe (`coulure`), éraflures ; crasse au pied des vis | | supposé : machine neuve un peu sale |
 
 ## Boyaux et câbles
 
@@ -77,7 +79,8 @@ Outil Circuits : étiquetés P1, T, LS, eau (cloison) ; RHP1, RHT1 (manuel RHS, 
 vérin d'avance, porte-tige, palan, positionneur (sens A/B et rang supposés). Non étiquetés, faute de repère au manuel : drain,
 cylindrée, mandrin, flexibles du bloc de valves vers les préhenseurs, la pince et le pivot, flexibles intérieurs du groupe.
 
-La gaine jaune couvre le faisceau là où les brins sont réunis, du bas du patin jusque devant la cloison, et pose au sol. RHP1, RHT1 et leur câble
+Le faisceau tombe du capot au plancher, y fait sa réserve en épingle, à plat, et revient au groupe (longueur et dessin de la réserve supposés) ; la gaine
+jaune couvre la partie posée, jusque devant la cloison. RHP1, RHT1 et leur câble
 font le tour du pont tournant sur la tôle, sous trois brides (supposé).
 
 Exception de l'audit des raccords : P06 seule, un bout « LIBRE » : fiche du câble principal posée au sol (dans P01, le câble

@@ -10,6 +10,7 @@ import { orifices, orificesMoteur, outilsPose } from '../_machines/stm.js';
 import { toron } from '../stm-1500/pose-boyau.js';
 import { placeStm, capuchon, VERS_26A } from '../_machines/stm-place.js';
 import { gaineFaisceau } from '../_machines/gaines.js';
+import { gainesTextiles } from '../_machines/stm-boyaux.js';
 import { bouchonsAttache, manchons, inscriptions, bride } from './details.js';
 import { salir, ternir, terni } from './matieres.js';
 
@@ -108,10 +109,12 @@ export function place(api, F) {
   // WATER PUMP OUT et MUD MIX OUT : bouchés à la console (la pompe à eau et le malaxeur ne sont pas sur la place).
   eau(api, W);
   // Boyaux noirs, gras et boueux, raccords brunis (60901, 60903), groupe et console compris.
+  // Gaines textiles : les gros boyaux du plancher paraissent larges comme le poignet, et aucun n'a tout à fait la même grosseur (60901, 60902).
+  gainesTextiles(boyaux, { ep: (r, i) => (r > 0.024 ? 0.12 : r > 0.014 ? 0.34 : 0.2 + 0.12 * (i % 3)) * r, garde: (o) => !/jaune/.test(o.material.name) });
   ternir(boyaux, { varier: true }); for (const o of [boyaux, W.groupe.o, C.o]) salir(o);
   const V = (v) => new THREE.Vector3(...v), coup = { orif: (n) => { const q = C.an(n); return { p: V(q.p), d: V(q.d), r: q.r }; } };
   bouchonsAttache(api, coup);
-  manchons(api, coup, W.poses.map((g) => ({ l: g.userData.points, r: g.userData.rayon })));
+  manchons(api, coup, W.poses.map((g) => ({ l: g.userData.points, r: g.userData.rayon * 1.32 })));
   inscriptions(api, boyaux);
   return W;
 }

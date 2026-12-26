@@ -3,7 +3,7 @@
 import { THREE, k, gr, souder, tXZ, rr, bx, capuchon } from './outils.js';
 import { poseur, toron } from '../pose-boyau.js';
 import { PIV, jambe, attelage } from './traineau.js';
-import { piedMonte, lettrage, BOUT_ARRET } from './mat.js';
+import { piedMonte, lettrage, railsPolis, BOUT_ARRET } from './mat.js';
 import { boutsMoteur } from './tete.js';
 import { BOITES } from '../console/boyaux-groupe.js';
 import { orifices, boyauxForeuse, RAYON, MALE, TRAINEAU, boitesTreuil } from './boyaux.js';
@@ -22,7 +22,7 @@ export const foreuse = (api, { incl = 0 } = {}) => {
   garde.push(api.part('1', api.sub('P011', { cales: true }), [0, -0.35, 0]));
   garde.push(api.part('4', gr([api.sub('P042')], TREUIL), [0.9, 0, 0]));
   t('5', api.sub('P012'), [0, 0, 0]);
-  t('2', api.sub('P013', { partie: 'poutre' }), [0, 0.45, 0]);
+  t('2', gr([api.sub('P013', { partie: 'poutre' }), railsPolis()]), [0, 0.45, 0]);
   t('10', api.sub('P013', { partie: 'rallonge' }), [0.75, 0.45, 0]);
   t('3', piedMonte(), [-0.55, 0.2, 0]);
   t('15', api.sub('P014'), [-0.35, 0.45, 0]);
@@ -70,8 +70,8 @@ export const boitesGroupe = (G) => BOITES.flatMap(([x0, x1, y0, y1, z0, z1]) => 
 export const males = (A, B) => ({ raccordA: A.male ? MALE : {}, raccordB: B.male || B.nom ? MALE : {} });
 const cons = (s) => `Console : ${s}`;
 
-/** Axe commun des boyaux du groupe au plancher : ils contournent ensemble le coin de la console, en grand arc. */
-const VERS_CONSOLE = [[2.05, -4.35], [1.82, -3.8], [1.8, -3.2], [1.78, -2.65], [1.55, -2.22], [1.15, -2.08]];
+/** Axe commun des boyaux du groupe au plancher : ils traînent jusqu'au pied de la console, la longent et tournent derrière elle. */
+const VERS_CONSOLE = [[2.3, -4.52], [1.92, -4.16], [1.68, -3.72], [1.61, -3.25], [1.6, -2.8], [1.47, -2.36], [1.15, -2.1]];
 /** Groupe ↔ console (G et C posés comme PLACE) : retour, drain, pression et troisième pression. mene : voir ensemble(). */
 export function liaisonsGroupe(mene, G, C) {
   // Les quatre boyaux sortent par le côté ouvert, longent le groupe et contournent le coin de la console.
@@ -88,7 +88,7 @@ export function liaisonsGroupe(mene, G, C) {
   { // Troisième pression, au haut de la console : le boyau passe par-dessus les trois autres.
     const A = G.an('PRESSION_3'), B = C.an('PRESSION_3');
     mene('PRESSION_3', A, B, RAYON[12], { poids: 3, boites: BATI,
-      via: [g(0.75, 0.56, 0.36), g(0.85, 0.4, 0.52), g(0.92, 0.2, 0.64), g(1.2, 0.03, 0.72), ...toron(VERS_CONSOLE.slice(0, 4), 3, { ecart: 0.09 }), [1.86, 0.05, -2.3], [1.62, 0.3, -2.1], [1.42, 0.75, -2.25], [1.32, 0.98, -2.5]],
+      via: [g(0.75, 0.56, 0.36), g(0.85, 0.4, 0.52), g(0.92, 0.2, 0.64), g(1.2, 0.03, 0.72), ...toron(VERS_CONSOLE.slice(0, 5), 3, { ecart: 0.09 }), [1.68, 0.06, -2.4], [1.56, 0.32, -2.14], [1.42, 0.75, -2.25], [1.32, 0.98, -2.5]],
       circuit: ['pression', 'Pression 3 : groupe → console', A.organe, cons('coupleur PRESSION 3')] });
   }
 }

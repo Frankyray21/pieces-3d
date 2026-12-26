@@ -39,7 +39,7 @@ export const F18 = (api, { leger = false } = {}) => {
   pt(7, T(G(T(S.nut(0.06, 0.02, 'zinc', { axis: 'z' }), [0, 0, 0]), T(S.cyl(0.0225, 0.03, 'zinc', { axis: 'z', seg: 24 }), [0, 0, 0.024]), T(S.cyl(0.024, 0.014, 'zinc', { axis: 'z', seg: 24 }), [0, 0, -0.014])), [X, 2.035, -0.044], [0, PI, 0]), [0, 0.5, -0.18]);
   pt(5, T(G(T(S.nut(0.024, 0.014, 'zinc'), [0, 0.007, 0]), tuyau([[0, 0.012, 0], [0, 0.03, 0], [0, 0.03, -0.034]], 0.0085, 'zinc', { rc: 0.012 }), T(S.nut(0.02, 0.01, 'zinc', { axis: 'z' }), [0, 0.03, -0.03]), T(S.cyl(0.0061, 0.016, 'zinc', { axis: 'z', seg: 12 }), [0, 0.03, -0.042])), [X, 2.08, 0]), [0, 0.62, 0]);
   const b = [], r = []; for (const s of [1, -1]) for (const y of [1.525, 1.58, 1.6375, 1.695, 1.75]) { r.push(versAxe([0.3375, y, s * 0.185], [1, 0, 0])); b.push(versAxe([0.342, y, s * 0.185], [1, 0, 0])); }
-  repete(api, 9, geoDe(S.bolt(0.0191, 0.0635, 'zinc', { washer: false })), 'zinc', b, [0.3, 0, 0], { leger });
-  repete(api, 8, geoDe(T(S.ring(0.0165, 0.0101, 0.004, 'zinc', { seg: 24 }), [0, 0.002, 0])), 'zinc', r, [0.2, 0, 0], { leger });
+  repete(api, 9, geoDe(S.bolt(0.0191, 0.0635, 'zinc', { washer: false })), M.boulon, b, [0.3, 0, 0], { leger });
+  repete(api, 8, geoDe(T(S.ring(0.0165, 0.0101, 0.004, 'zinc', { seg: 24 }), [0, 0.002, 0])), M.boulon, r, [0.2, 0, 0], { leger });
   return { view: { dir: [1, 0.55, 0.85] } };
 };

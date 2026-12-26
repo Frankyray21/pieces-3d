@@ -55,7 +55,7 @@ function poutre(e) {
     const dbl = (y0, y1, bas) => conge(bas ? [[x0, y0], [x1, y0], [x1, y1], [x0 + 0.075, y1, 0.02], [x0 + 0.075, y1 - 0.13, 0.02], [x0, y1 - 0.13]] : [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], 0.003, 4);
     const td = (y0, y1) => (e ? [] : YSUP.flat().filter((y) => y > y0 && y < y1).flatMap((y) => [[XA + 0.0375, y, 0.0088], [XA - 0.0375, y, 0.0088]]));
     for (const [y0, y1, k] of [[2.455, 2.947, false], [1.52, 1.938, true], [0.36, 0.777, true]]) o.push(tz(dbl(y0, y1, k), EL, R, { z: zi, trous: td(y0, y1) }));
-    if (!e) o.push(soud([[XB + 0.02, 0.21, s * (HW - EA)], [XB + 0.02, 0.35, s * (HW - EA)]], 0.006), soud([[x1, 0.37, s * (HW - EA - 0.001)], [x1, 0.77, s * (HW - EA - 0.001)]], 0.006), soud([[x1, 1.53, s * (HW - EA - 0.001)], [x1, 1.93, s * (HW - EA - 0.001)]], 0.006), soud([[x1, 2.46, s * (HW - EA - 0.001)], [x1, 2.94, s * (HW - EA - 0.001)]], 0.006));
+    o.push(soud([[XB + 0.02, 0.21, s * (HW - EA)], [XB + 0.02, 0.35, s * (HW - EA)]], 0.006), soud([[x1, 0.37, s * (HW - EA - 0.001)], [x1, 0.77, s * (HW - EA - 0.001)]], 0.006), soud([[x1, 1.53, s * (HW - EA - 0.001)], [x1, 1.93, s * (HW - EA - 0.001)]], 0.006), soud([[x1, 2.46, s * (HW - EA - 0.001)], [x1, 2.94, s * (HW - EA - 0.001)]], 0.006));
   }
   // semelle et plancher haut, oreilles des pivots du centreur
   const oreille = (s) => arc(XE, 0, RE, -25, 205, e ? 8 : 16).map(([x, z]) => [x, s * (ZE + z)]);
@@ -67,13 +67,13 @@ function poutre(e) {
     for (const y of [[-0.0095, 0.0365], [0.167, 0.224]]) o.push(bague(0.0455, 0.0265, y[0], y[0] + 0.0098, R, 'y', [XE, 0, s * ZE], n), bague(0.0455, 0.0265, y[1] - 0.0145, y[1], R, 'y', [XE, 0, s * ZE], n), bague(0.0267, 0.0218, y[0] + 0.004, y[1] - 0.004, 'steel', 'y', [XE, 0, s * ZE], n));
     // raidisseur incliné derrière l'oreille haute
     o.push(ty([[XE - 0.05, s * (HW - 0.002)], [XE - 0.05, s * (ZE + 0.02)], [XE - 0.084, s * (HW + 0.02)], [XE - 0.1, s * (HW - 0.002)]], 0.028, R, { y: 0.1905 }));
-    if (!e) o.push(soud([[XF - 0.005, 0.0256, s * (HW + 0.002)], [XB + 0.005, 0.0256, s * (HW + 0.002)]], 0.01), soud([[XE - 0.09, 0.205, s * (HW + 0.002)], [XE + 0.05, 0.205, s * (HW + 0.002)]], 0.009));
+    o.push(soud([[XF - 0.005, 0.0256, s * (HW + 0.002)], [XB + 0.005, 0.0256, s * (HW + 0.002)]], 0.01), soud([[XE - 0.09, 0.205, s * (HW + 0.002)], [XE + 0.05, 0.205, s * (HW + 0.002)]], 0.009));
   }
   // tôle avant du pied, échancrée en bas et en haut
   o.push(tx(conge([[-0.216, 0.054], [-0.142, 0.054], [-0.142, 0.0256], [0.142, 0.0256], [0.142, 0.054], [0.216, 0.054], [0.216, 0.17], [0.125, 0.17], [0.11, 0.164, 0.01], [-0.11, 0.164, 0.01], [-0.125, 0.17], [-0.216, 0.17]], 0.003, 2), 0.0127, R, { x: XF + 0.0045, trous: e ? [] : zs.flatMap((s) => [[s * 0.181, 0.075, 0.0052], [s * 0.181, 0.138, 0.0052]]) }));
   // traverses en tube de 6 x 2 po, à coins roulés, et tôle à brides de câbles
   for (const y of TRAV) { o.push(hss([XB + 0.027, y, -(HW - EA)], [XB + 0.027, y, HW - EA], 0.0508, 0.1524, R, { r: 0.012 }));
-    if (!e) for (const s of zs) for (const k of [-1, 1]) o.push(soud([[XB + 0.008, y + k * 0.077, s * (HW - EA - 0.002)], [XB + 0.05, y + k * 0.077, s * (HW - EA - 0.002)]], 0.007)); }
+    for (const s of zs) for (const k of [-1, 1]) o.push(soud([[XB + 0.008, y + k * 0.077, s * (HW - EA - 0.002)], [XB + 0.05, y + k * 0.077, s * (HW - EA - 0.002)]], 0.007)); }
   o.push(bloc(XB + 0.006, XB + 0.0155, 2.366, 2.44, -(HW - EA), HW - EA, R, 0.001));
   // barre à chapes, derrière le pied
   const bz = 0.3805, by = 0.101;
@@ -146,7 +146,7 @@ export function P098(api, { ensemble: e = false } = {}) {
   }
   // cinq traverses en tube de 6 po, bouts débordants fermés
   for (const y of YT) { o.push(hss([-0.647, y, -(HW + 0.036)], [-0.647, y, HW + 0.036], 0.1524, 0.1524, R, { r: 0.016, haut: [0, 1, 0] }));
-    if (!e) for (const s of zs) for (const k of [-1, 1]) o.push(soud([[-0.71, y + k * 0.0775, s * (ZF + 0.008)], [-0.585, y + k * 0.0775, s * (ZF + 0.008)]], 0.008)); }
+    for (const s of zs) for (const k of [-1, 1]) o.push(soud([[-0.71, y + k * 0.0775, s * (ZF + 0.008)], [-0.585, y + k * 0.0775, s * (ZF + 0.008)]], 0.008)); }
   // tôles d'appui du carrousel à lumières, sur deux bouts de tube, avec les pattes des vérins à vis
   APPUIS.y.forEach(([y0, y1], i) => {
     const lum = []; for (const y of [y0 + 0.042, y0 + 0.083, y1 - 0.083, y1 - 0.042]) for (const x of [-0.655, -0.459]) lum.push(rr(0.042, 0.018, 0.0088, 4, x, y));

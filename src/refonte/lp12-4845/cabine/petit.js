@@ -94,6 +94,7 @@ export const attache = () => { const g = memo('attache', () => fondre(
 )); return g.clone(); };
 /** Cordon de soudure léger (tôles vues à un mètre) : bourrelet à écailles, un anneau par largeur de cordon. */
 export function cordon(pts, e = 0.007, m = C.rouge) {
+  if (m === C.rouge) m = C.cordon;   // un ton plus sombre que la tôle : le cordon se lit comme une ligne
   const pos = [], idx = [], A = pts.map(V), k = qualite() < 1 ? 3 : 5, pas = qualite() < 1 ? 6 : 2.6; let j = 0;
   const h = new THREE.Vector3(), u = new THREE.Vector3(), w = new THREE.Vector3();
   for (let q = 0; q < A.length - 1; q++) {

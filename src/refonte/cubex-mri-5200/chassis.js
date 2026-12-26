@@ -1,5 +1,5 @@
 // F08 : châssis, glissière transversale, support et actionneur rotatif. Cotes : modèle SolidWorks, contrôlées sur F03.
-import { S, THREE, M, G, T, P, PI, rad, V, fondre, rr, arc, conge, tz, tx, ty, bloc, hss, pliage, vis, visDir, tourne, soud, tuyau, boyauPts, verin, vanne, raccord, coude, cylAB, barre, INCL, PIED, duMat } from './outils.js';
+import { S, cordonRond, THREE, M, G, T, P, PI, rad, V, fondre, rr, arc, conge, tz, tx, ty, bloc, hss, pliage, vis, visDir, tourne, soud, tuyau, boyauPts, verin, vanne, raccord, coude, cylAB, barre, INCL, PIED, duMat } from './outils.js';
 
 export const GL = { A: [0.7, 1.04], a: rad(-30), e: 0.5427, z0: -0.008 };   // rail arrière, pente, entraxe des rails
 const surPente = (u, n) => [GL.A[0] + u * Math.cos(GL.a) - n * Math.sin(GL.a), GL.A[1] + u * Math.sin(GL.a) + n * Math.cos(GL.a)];
@@ -106,7 +106,7 @@ export const F08 = (api, { sansFixations = false } = {}) => {
     const z = z0 + s * 0.355;
     const tr = [[1.13, 0.957, 0.0235], [PIV[0], PIV[1], 0.052]];
     sup.add(tz(flasque, 0.012, 'black', { z: z + s * 0.031, trous: tr, bevel: 0.0014 }), tz(flasque, 0.012, 'black', { z: z - s * 0.031, trous: tr }));
-    sup.add(soud([[0.69, 1.146], [1.06, 1.475]].map(([x, y]) => [x, y, z + s * 0.0245]), 0.008, 'black'), T(S.weldRing(0.0815, 0.007, 'black', { axis: 'z' }), [PIV[0], PIV[1], z + s * 0.038]));
+    sup.add(soud([[0.69, 1.146], [1.06, 1.475]].map(([x, y]) => [x, y, z + s * 0.0245]), 0.008, 'black'), T(cordonRond(0.0815, 0.007, 'black', { axis: 'z' }), [PIV[0], PIV[1], z + s * 0.038]));
     // champs du caisson
     for (const [a, b] of [[[0.66, 1.113], [1.075, 1.483]], [[1.297, 1.5], [1.3, 1.325]], [[1.298, 1.32], [1.2, 1.075]], [[1.197, 1.065], [1.115, 0.862]]]) {
       const L = Math.hypot(b[0] - a[0], b[1] - a[1]), an = Math.atan2(b[1] - a[1], b[0] - a[0]);
@@ -166,7 +166,7 @@ export const F08 = (api, { sansFixations = false } = {}) => {
   const R = 0.2115, ra = [-0.373, 0.485, 0.049];
   const dome = (s) => Array.from({ length: 9 }, (_, i) => { const t = (i / 8) * (PI / 2); return [R * Math.cos(t), s * (0.335 + 0.115 * Math.sin(t))]; });
   const cuve = tourne([...dome(-1).reverse(), ...dome(1)], 'black', 'x', undefined, 56);
-  pt(12, T(G(cuve, ...[-0.335, 0.335].map((x) => T(S.weldRing(R, 0.007, 'black', { axis: 'x' }), [x, 0, 0])), ...[-1, 1].map((s) => T(S.cyl(0.043, 0.05, 'black', { axis: 'x', seg: 28 }), [s * 0.452, 0, 0])),
+  pt(12, T(G(cuve, ...[-0.335, 0.335].map((x) => T(cordonRond(R, 0.007, 'black', { axis: 'x' }), [x, 0, 0])), ...[-1, 1].map((s) => T(S.cyl(0.043, 0.05, 'black', { axis: 'x', seg: 28 }), [s * 0.452, 0, 0])),
     ...[-0.236, -0.104, -0.02, 0.06, 0.14].map((x, i) => T(S.cyl(i < 1 ? 0.032 : 0.018, 0.03, 'black', { seg: 20 }), [x, R + 0.005, -0.006])), T(S.box(0.2, 0.004, 0.1, 'black'), [0.05, R * 0.985, -0.1], [-0.5, 0, 0]),
     T(S.nameplate(0.12, 0.07), [0.05, 0.1, R * 0.9], [-0.48, 0, 0])), ra), [-0.5, 0.95, 0]);
   const xm = -0.6, zm = 0.042;

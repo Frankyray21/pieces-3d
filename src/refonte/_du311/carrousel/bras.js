@@ -20,7 +20,7 @@ function corps(e, s) {
   const w = 0.0245, t = 0.019, ch = (x, z, ya, dir, l, t0, yb) => { const c = Math.cos(dir), z2 = Math.sin(dir), pt = (u, v) => [x + u * c - v * z2, z + u * z2 + v * c], cont = [...arc(0, 0, 0.0265, 90, 270, e ? 7 : 18).map(([u, v]) => pt(u, v)), pt(l, -0.0265), pt(l, 0.0265)]; for (const k of [-1, 1]) o.push(ty(cont, t, R, { y: ya + k * (w + t / 2 - 0.0035), trous: [[x, z, 0.0129]], bevel: 0.0012 })); const y0 = Math.min(yb, ya - s * (w + t - 0.0035)), y1 = Math.max(yb, ya + s * (w + t - 0.0035)), q = pt(l - t0 / 2, 0); o.push(T(S.box(t0, y1 - y0, 0.053, R, { r: e ? 0 : 0.003 }), [q[0], (y0 + y1) / 2, q[1]], [0, -dir, 0])); };
   ch(LUG5[0], LUG5[1], s * dy5, -PI / 2 + 0.12, 0.066, 0.024, -s * h2);
   if (s > 0) ch(LUG2[0], LUG2[1], dy2, PI / 2 + 0.05, 0.082, 0.03, h2 - 0.002);
-  if (!e) o.push(soud([[LUG5[0] - 0.026, s * 0.006, 0.0475], [LUG5[0] + 0.026, s * 0.006, 0.0475]], 0.006, R));
+  o.push(soud([[LUG5[0] - 0.026, s * 0.006, 0.0475], [LUG5[0] + 0.026, s * 0.006, 0.0475]], 0.006, R));
   return o;
 }
 /** Vis des chapeaux : barillet (−X) et arbre (+X). */
