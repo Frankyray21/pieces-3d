@@ -16,13 +16,13 @@ const UNITES = [
 const SIGLES = [[/\bSTM-1500\b/g, 'S T M 1500'], [/\bDR1500-U\b/g, 'D R 1500 U'], [/\bXBH\b/g, 'X B H'], [/\b12HH\b/g, '12 H H'],
   [/\bNQ\b/g, 'N Q'], [/\bITH\b/g, 'I T H'], [/\bMRI\b/g, 'M R I']];
 
-const NON_LU = /\s*\((?:wireline|inner tube(?: gap)?|helper|driller|roller|rods?|rod string|head assembly|core table|pumping in|winch|slip plates|saver sub|spindle|latches|latch retracting case|locking coupling|landing ring|lock nut|lifting dogs|spearhead|core|core lifter(?: case)?|bit|ball|reaming shell|shut-off valves|water swivel|tab cylinders|end of run|chuck|winch drum|release sleeve|interlock|tube wrenches|backend|depth block|pin|PRO-OP-[^)]+)\)/g;
+const NON_LU = /\s*\((?:wireline|inner tube(?: gap)?|helper|driller|roller|rods?|rod string|head assembly|core table|pumping in|winch|slip plates|saver sub|spindle|latches|latch retracting case|locking coupling|landing ring|lock nut|lifting dogs|spearhead|core|core block|core lifter(?: case)?|bit|ball|reaming shell|shut-off valves|water swivel|tab cylinders|end of run|chuck|winch drum|release sleeve|interlock|tube wrenches|backend|depth block|pin|PRO-OP-[^)]+)\)/g;
 const AUSSI_ANGLAIS = /(\([^()]+), (?:chuck|core lifter|hollow spindle)\)/g; // « (mandrin, chuck) » → « (mandrin) »
 
 // Quiz, défi et coupe : l'anglais est écrit d'abord, comme on le dit sur la place de forage, « les latches (verrous) ». La
 // voix dit un seul des deux termes, le français (celui du texte des étapes), avec son article : « la bit (couronne) » → « la
 // couronne », « le core (carotte) » → « la carotte », « du spindle (broche) » → « de la broche ».
-const ANGLAIS = ['core lifter case', 'core lifter', 'core barrel', 'core table', 'core', 'inner tube gap', 'inner tube', 'outer tube', 'diamond bit', 'bit',
+const ANGLAIS = ['core lifter case', 'core lifter', 'core barrel', 'core block', 'core table', 'core', 'inner tube gap', 'inner tube', 'outer tube', 'diamond bit', 'bit',
   'latch retracting case', 'latch piston', 'latches', 'locking coupling', 'lock nut', 'lifting dogs', 'landing ring', 'landing shoulder',
   '(?:landing indicator )?bushing', 'ball', 'spearhead', 'spindle', 'thrust bearings', '(?:shut-off )?valves', 'reaming shell', 'waterways', 'gap', 'head assembly',
   'rod string', 'rods?', 'run', 'collar', 'wireline', 'sludge', 'slip plates', 'saver sub', 'tab cylinders', 'water swivel'];
