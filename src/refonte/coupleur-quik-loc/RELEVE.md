@@ -11,8 +11,9 @@
   constitution du câble, dos du support. Gaine jaune : précision du client.
 - **Non modélisé** : inscriptions du corps, traces de peinture, attache du support à la paroi, bornes internes.
 - Aucun boyau : l'audit des raccords hydrauliques ne s'applique pas.
-- **Ronde 2** : rubans enroulés d'un seul tenant, en biais, avec fronces ; bout de la bague tiré jusqu'à l'écrou de la tige gauche ;
-  plaques de boue aux endroits de la photo (devant ; celles du dos sont supposées) ; inox brossé clair ; ligne de moule continue.
-- **Tour t2** : ruban du bas arrêté à ≈ 110 mm sous le corps, comme sur la photo, en bourrelets lâches avec sa boucle ; dessous, le
-  manchon reste noir. Ruban de la bague tiré vers la gauche dans le sens de l'enroulement (plus de pli raide). Boue : voile gris-beige
-  au centre et quelques dépôts fondus. Inox satiné, tiges rondes brillantes. Le câble reste jaune : précision du client.
+- **Dernier tour, repris de la photo** : un seul trou au centre du collier du haut ; pattes de 28 mm (23 à 29 mm mesurés), pincées
+  vers le bas (4,5° à gauche, 3° à droite) ; ruban de la bague tendu, tours décalés en marches, bout tiré jusqu'à l'écrou de
+  gauche ; ruban du bas en bourrelets lâches avec sa boucle, arrêté à environ 110 mm sous le corps.
+- **Saleté** : manchon du haut poudré de gris, trois croûtes ocre minces à bord franc (milieu, bas, gauche) et une traînée grise en
+  haut à droite ; corps du bas gris-noir frotté, boue brune au pied devant (jusqu'à 45 mm). Celle du dos est supposée.
+- Le câble reste jaune : précision du client.
