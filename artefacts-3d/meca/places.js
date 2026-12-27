@@ -92,6 +92,7 @@ export const COMPOSANTS = {
   'epiroc-diamec-u6': { pompe: pompe('3>B', { x: 'x', L: 0.26, dec: [0.27, 0, 0] }), 'axe-brise': brise('1>2', { x: 'f', L: 0.3, dec: [-0.15, 0.25, 0] }) },
   'cubex-mri-5200': { pompe: pompe('4>F10>16'), distributeur: { p: '4>16', x: 'grand', k: 1.5 }, decharge: { p: '4>13', x: 'grand', k: 1.3 }, frein: frein('F05>30') },
   'cubex-mri-6200': { pompe: pompe('F10', { x: 'z', L: 0.26, dec: [0.36, 0, 0] }), distributeur: { p: 'F09.16', x: 'grand', k: 1.5 }, filtre: { p: 'F11.29', x: 'x' }, frein: frein('F05>30') },
+  'cubex5200-2500': { distributeur: { p: '13' } }, // banc de forage refait d'après les photos
   'cubex6200-2819': { distributeur: { x: 'x', L: 0.45, ensemble: true }, filtre: { p: '26', y: 'long', max: 0.7 } }, // écarts avec la 6200
   'dr600-mu': { pompe: pompe('A>37'), engrenages: { p: 'F>4>31', x: 'grand' }, 'axe-brise': brise('F>4>20'), frein: frein('B>9') },
   du311: { pompe: pompe('4>9>1'), distributeur: { p: '4>7>2', x: 'grand', k: 1.5 }, decharge: { p: '4>7>1', x: 'grand', k: 1.3 }, filtre: debout('4>25>10>6>35'), frein: frein('4>30>7>10>2') },
@@ -122,3 +123,5 @@ for (const id of ['stm1500-2873', 'stm1500-2877', 'stm1500-2884']) {
   PLACES[id] = { ...PLACES['stm-1500'], "Émerillon d'eau": { p: '1>9>47', x: 'f', L: 0.25, dec: [-0.55, 0, 0], libre: "au bout de la broche. Sa vraie pièce n'est pas dessinée sur ce modèle" } };
   FORAGE[id] = FORAGE['stm-1500'];
 }
+PLACES['cubex5200-2500'] = { ...PLACES['cubex-mri-5200'] }; // son banc de forage a un autre repère : voir COMPOSANTS
+FORAGE['cubex5200-2500'] = FORAGE['cubex-mri-5200'];
