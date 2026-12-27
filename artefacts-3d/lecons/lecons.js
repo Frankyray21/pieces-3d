@@ -457,4 +457,31 @@ export const FAMILLES = [
       q: ["Quel vérin change l'angle du trou sans changer beaucoup la hauteur du bras ?", ["Le vérin de bascule", "Les vérins de levage"], 0, "La bascule fait pivoter la glissière au bout du bras."] },
   ]],
 ];
-export const LECONS = FAMILLES.flatMap(([famille, l]) => l.map((x) => Object.assign(x, { famille, o: x.o || {} })));
+/** Trajet de l'huile, dans l'ordre, pour les mécanismes où on peut la suivre. */
+const TRAJETS = {
+  pompe: ["Elle arrive du réservoir par le gros boyau (bleu).", "La fente bleue de la glace la distribue aux pistons qui reculent : chaque logement se remplit.", "Le barillet tourne et l'emmène devant la fente rouge.", "Le piston avance et la pousse dans la fente rouge.", "Elle sort par le petit boyau, vers le distributeur."],
+  engrenages: ["Elle entre par le gros orifice (bleu).", "Elle se loge dans les creux de dents.", "Elle fait le tour le long du carter, en haut et en bas.", "Les dents se referment et la chassent par l'autre orifice (rouge)."],
+  'groupe-electrique': ["Chaque pompe aspire par son boyau bleu.", "Ses pistons la prennent d'un côté et la refoulent de l'autre.", "Chaque pompe envoie son huile dans son propre circuit (rouge)."],
+  'groupe-diesel': ["La pompe aspire l'huile par le boyau bleu.", "Ses pistons la refoulent sous pression.", "Elle part vers les moteurs de roue par le boyau rouge."],
+  hydrostatique: ["La pompe pousse l'huile dans une des deux conduites (rouge).", "Elle entre dans le moteur et pousse ses pistons.", "Elle revient directement à la pompe par l'autre conduite (bleu), sans passer par le réservoir.", "Quand le plateau change de côté, tout le trajet s'inverse."],
+  circuit: ["La pompe aspire l'huile dans le réservoir.", "Elle la pousse jusqu'au distributeur.", "Le tiroir l'envoie d'un côté du vérin, et le piston avance.", "L'huile de l'autre côté du piston ressort par le distributeur.", "Elle traverse le refroidisseur, puis le filtre, et retombe au réservoir.", "Levier au centre : elle passe par la soupape de décharge et retourne au réservoir."],
+  distributeur: ["L'huile de la pompe arrive au centre du bloc, par le passage P.", "Le tiroir déplacé lui ouvre le passage A ou le passage B.", "Elle monte au vérin et pousse le piston.", "L'huile chassée de l'autre côté redescend dans le bloc.", "Le tiroir l'envoie dans un passage T, vers le réservoir."],
+  decharge: ["L'huile sous pression pousse sur le clapet, mais ne passe pas.", "Quand elle pousse plus fort que le ressort, le clapet recule.", "Elle passe autour du cône et redescend au réservoir (bleu).", "La pression baisse et le clapet se referme."],
+  equilibrage: ["Pour descendre la patte, l'huile soulève le clapet et entre au-dessus du piston.", "L'huile du dessous retourne au distributeur.", "Au repos, le clapet la garde prisonnière : rien ne bouge.", "Pour rentrer, la pression de l'autre conduite pousse le pilote, qui ouvre le clapet."],
+  accumulateur: ["L'huile en trop monte dans la bouteille.", "Elle écrase la vessie d'azote et reste sous pression.", "Quand la pression baisse, l'azote la repousse dans la ligne."],
+  filtre: ["L'huile sale entre dans le bol, autour de la cartouche.", "Elle traverse le papier, de dehors vers dedans.", "Elle remonte propre par le centre et sort.", "Si le papier est bouché, elle passe par le clapet de dérivation, sans être filtrée."],
+  'verin-corps': ["L'huile entre d'un côté du piston (rouge).", "Elle pousse : le fût et la table avancent.", "L'huile de l'autre côté ressort (bleu).", "Pour revenir, les deux côtés échangent leur rôle."],
+  'verin-double': ["L'huile entre d'un côté du piston fixe (rouge).", "Elle pousse sur le bout du fût, qui avance avec la table.", "La même quantité ressort de l'autre côté (bleu)."],
+  'verin-tele': ["Pour sortir, l'huile entre au bout de la tige fixe et remplit le grand volume.", "Elle pousse les étages l'un après l'autre.", "Pour rentrer, elle passe du côté des tiges et chasse l'huile du grand volume. L'alimentation dessinée est un principe."],
+  orbital: ["L'huile sous pression entre par un orifice et fait le tour de la galerie (rouge).", "Le distributeur la dirige vers les chambres qui grandissent.", "Elles gonflent et poussent le rotor.", "Les chambres qui rapetissent renvoient l'huile (bleu) vers l'autre orifice."],
+  'axe-brise': ["L'huile sous pression entre par l'orifice A, au dos du barillet.", "Elle remplit les logements et pousse les pistons.", "Après un demi-tour, les pistons reviennent et la chassent.", "Elle ressort par l'orifice B."],
+  radial: ["L'huile sous pression arrive au centre, par le distributeur.", "Elle entre derrière les pistons qui descendent une pente (rouge).", "Quand le piston remonte la pente, il la repousse vers le centre (bleu)."],
+  helice: ["L'huile entre par l'orifice d'un bout du tube.", "Elle pousse le piston, qui glisse et tourne.", "L'huile de l'autre bout ressort par le deuxième orifice."],
+  cremaillere: ["L'huile entre dans deux cylindres opposés (rouge).", "Elle pousse une crémaillère de chaque côté du pignon.", "Les deux autres cylindres se vident (bleu)."],
+  frein: ["L'huile entre par le petit boyau et remplit l'anneau devant le piston.", "Elle recule le piston contre les ressorts : les disques se libèrent.", "Quand la pression tombe, les ressorts la chassent par le même boyau et le frein serre."],
+  direction: ["L'huile entre au fond d'un vérin et du côté de la tige de l'autre.", "Un vérin s'allonge, l'autre raccourcit : le châssis plie.", "Les deux autres chambres se vident."],
+  mandrin: ["L'huile entre dans la chambre annulaire.", "Elle pousse le piston et le bol contre les ressorts : les mors s'ouvrent.", "Quand la pression tombe, les ressorts chassent l'huile et le mandrin serre."],
+  'porte-tige': ["L'huile entre du côté de la tige des deux petits vérins.", "Elle recule les coins et comprime l'azote : les mors s'ouvrent.", "Quand la pression tombe, l'azote chasse l'huile et les mors serrent."],
+  positionneur: ["L'huile entre sous le piston des vérins de levage : le bras monte.", "Le vérin de bascule reçoit la sienne à part.", "Pour redescendre, elle entre du côté de la tige."],
+};
+export const LECONS = FAMILLES.flatMap(([famille, l]) => l.map((x) => Object.assign(x, { famille, o: x.o || {}, trajet: TRAJETS[x.id] })));

@@ -2,7 +2,7 @@
 // Chaque fonction reçoit P (pose une pièce nommée), T (enregistre un mouvement en fonction du temps, en secondes) et ses options.
 import * as THREE from 'three';
 import { TAU, RAD, M, groupe, maille, en, polaire, ouvert, revol, bague, barre, boite, plaque, cercle, engrenage, couronne, engrene, planetaire,
-  chaine, boucle, exemplaires, ressort, volume, teinter, tuyau, flux, roulement, phase, part } from './outils.js';
+  chaine, boucle, exemplaires, ressort, volume, teinter, tuyau, flux, roulement, phase, part, huileSuivie, alimenter } from './outils.js';
 
 const O = ouvert(-25, 110);
 
@@ -38,7 +38,12 @@ export function pompeAxiale(x, { e = 1, tilt = 17 * RAD, m = M.gris, ferme = fal
   const hp = lumiere(b0 + 25 * RAD, M.pression), bp = lumiere(b0 + 205 * RAD, M.retour);
   const sortieHP = tuyau([[k(0.37), ...polaire(0.05 * e, b0 + Math.PI / 2)], [k(0.375), ...polaire(0.12 * e, b0 + Math.PI / 2)], [k(0.375), ...polaire(0.26 * e, b0 + Math.PI / 2)]], 0.017 * e, M.pression);
   const entreeBP = tuyau([[k(0.37), ...polaire(0.05 * e, b0 - Math.PI / 2)], [k(0.375), ...polaire(0.12 * e, b0 - Math.PI / 2)], [k(0.375), ...polaire(0.26 * e, b0 - Math.PI / 2)]], (ferme ? 0.017 : 0.025) * e, M.retour);
-  let inc = tilt;
+  let inc = tilt, avant = null, coule = 0;
+  // huile suivie : du boyau à la fente de la glace, en se partageant sur la fente, et l'inverse de l'autre côté
+  const filets = huileSuivie() ? [[sortieHP, 1], [entreeBP, -1]].map(([tu, s]) => [-1, 1].map((d) => {
+    const c = b0 + s * Math.PI / 2, xg = k(bar1 + 0.03), arc = [0, 12, 26, 40, 56].map((v) => [xg, ...polaire(r, c + d * v * RAD)]).reverse();
+    const f = flux([...arc, [k(0.37), ...polaire(0.075 * e, c)], [k(0.375), ...polaire(0.12 * e, c)], [k(0.375), ...polaire(0.26 * e, c)]], M.pression, { n: 9, r: 0.0088 * e, dispersion: 0.003 * e }); tu.add(f); return f;
+  })) : [];
   return { carter, tete, rot, plateau: pivot, glace, hp, bp, sortieHP, entreeBP, k,
     incliner(v) { inc = v; },
     tourner(t) {
@@ -49,6 +54,8 @@ export function pompeAxiale(x, { e = 1, tilt = 17 * RAD, m = M.gris, ferme = fal
         pistons[i].position.x = xp;
         huile[i].regler(xp + 0.136 * e, k(bar1), Math.sin(a) * inc < 0 ? M.pression : M.retour);
       }
+      if (avant != null) coule += Math.max(-0.5, Math.min(0.5, t - avant)) * Math.tan(inc) * 0.42; avant = t;
+      filets.forEach((l, i) => l.forEach((f, j) => f.avancer((i ? coule : -coule) + j / 18)));
       const [A, B] = inc >= 0 ? [M.retour, M.pression] : [M.pression, M.retour];
       teinter(hp, A); teinter(sortieHP, A); teinter(bp, B); teinter(entreeBP, B);
     } };
@@ -69,15 +76,19 @@ export function moteurOrbital(x, { e = 1, m = M.noir, z = 6, sortie = 0.09, sens
   const anneau = plaque(cercle(0.092 * e, 64), k(0.1), k(0.145), M.sombre, [cercle(R + rr * 0.35, 64)]);
   const rouleaux = groupe(...Array.from({ length: n }, (_, i) => en(bague(k(0.101), k(0.147), 0, rr, M.chrome), 0, ...polaire(R, (i / n) * TAU))));
   const rotor = groupe(plaque(prof, k(0.101), k(0.144), M.acier, [cercle(0.019 * e, 24)]));
+  rotor.traverse((o) => { o.userData.net = true; }); rouleaux.traverse((o) => { o.userData.pale = true; });
   const cases = Array.from({ length: n }, (_, i) => bague(k(0.103), k(0.12), 0.03 * e, R + rr * 0.3, M.pression, { a0: ((i + 0.08) / n) * TAU, da: (0.84 / n) * TAU, coupe: M.pression }));
   const arbre = groupe(barre(k(-sortie), k(0.09), 0.017 * e, M.acier));
   const cardan = groupe(barre(k(0.085), k(0.125), 0.012 * e, M.bronze));
   const corps = revol([[k(0), 0.02 * e], [k(0), 0.06 * e], [k(0.012), 0.092 * e], [k(0.1), 0.092 * e], [k(0.1), 0.02 * e]], m, O);
   const fond = revol([[k(0.145), 0], [k(0.145), 0.092 * e], [k(0.2), 0.088 * e], [k(0.2), 0]], m, O);
-  return { corps, fond, anneau: groupe(anneau, rouleaux), rotor, cases: groupe(...cases), arbre: groupe(arbre, cardan), k, tourner(t) {
+  // huile suivie : chaque chambre se remplit et se vide par le distributeur, derrière le rotor
+  const lc = 0.07 * e, pc = 0.0155 * e, filets = huileSuivie() ? cases.map(() => { const f = exemplaires(new THREE.SphereGeometry(0.0046 * e, 10, 8), M.pression, 5); f.castShadow = false; f.userData.flux = true; return f; }) : [];
+  const couler = (i, a, u) => { const f = filets[i], q = 0.5 * (1 + Math.cos(a - u)) * lc; let j = 0; for (let s = q % pc; s < lc * 0.99 && j < 5; s += pc) { const w = s / lc, [y, z_] = polaire((0.044 + 0.014 * w) * e, a); f.placer(j++, k(0.055 + 0.082 * w), y, z_); } f.count = j; f.fini(); };
+  return { corps, fond, anneau: groupe(anneau, rouleaux), rotor, cases: groupe(...cases, ...filets), arbre: groupe(arbre, cardan), k, tourner(t) {
     const u = -z * t, [y, zz] = polaire(ec, u);
     rotor.position.set(0, y, zz); rotor.rotation.x = t; arbre.rotation.x = t;
-    cases.forEach((c, i) => { const a = ((i + 0.5) / n) * TAU; teinter(c, Math.sin(a - u) * sens > 0 ? M.retour : M.pression); });
+    cases.forEach((c, i) => { const a = ((i + 0.5) / n) * TAU; const q = Math.sin(a - u) * sens > 0 ? M.retour : M.pression; teinter(c, q); if (filets[i]) { teinter(filets[i], q); couler(i, a, u); } });
   } };
 }
 const poserOrbital = (P, mo, nom = 'Moteur orbital') => {
@@ -216,7 +227,11 @@ export function orbital({ P, T }, { z = 6, dehors = false }) { const m = moteurO
     P('Vis du couvercle', ...Array.from({ length: 7 }, (_, i) => en(plaque(cercle(0.022, 6), 0.44, 0.462, M.acier), 0, ...polaire(0.15, (i / 7) * TAU))));
     P('Orifices', ...[-0.055, 0.055].flatMap((z_) => [[0.035, 0.03, 0.2, M.acier], [0.024, 0.16, 0.29, M.caoutchouc]].map(([r, h, y, q]) => en(maille(new THREE.CylinderGeometry(r, r, h, 24), q), 0.12, y, z_))));
   }
-  /* couvercle en verre, pour voir le rotor */ T((t) => m.tourner(t * 0.45)); }
+  const col = huileSuivie() ? [[-0.055, 0.09, M.pression, 1], [0.055, 0.15, M.retour, -1]].map(([z_, x, mt, s]) => { // orifices A et B, puis galerie autour du distributeur
+    const f = [-1, 1].map((d) => flux([[x, 0.44, z_], [x, 0.3, z_], [x, 0.16, z_ * 0.8], ...[25, 60, 100, 140, 175].map((v) => [x, ...polaire(0.1, d * v * RAD)])], mt, { n: 17, r: 0.0105 }));
+    P(s > 0 ? "Arrivée de l'huile" : "Sortie de l'huile", tuyau([[x, 0.44, z_], [x, 0.3, z_], [x, 0.17, z_]], 0.022, M.verre), ...f); return [f, s];
+  }) : [];
+  /* couvercle en verre, pour voir le rotor */ T((t) => { m.tourner(t * 0.45); for (const [f, s] of col) f.forEach((q, i) => q.avancer(s * t * 0.16 + i * 0.03)); }); }
 
 /** Réducteur : moteur orbital, frein à disques, étages planétaires, sortie barbotin, roue ou bride. */
 export function reducteur({ P, T }, { etages = 2, sortie = 'barbotin', frein = true, satellites = [3, 3, 3], m = M.rouge }) {
@@ -253,10 +268,11 @@ export function radial({ P, T }, { n = 10, lobes = 9 }) {
   P('Came à neuf lobes et moyeu', came);
   const contour = []; for (let i = 0; i < n; i++) { const a = (i / n) * TAU, d = 0.031; const c = (r, s) => { const [y, z] = polaire(r, a); return [y - s * Math.sin(a), z + s * Math.cos(a)]; }; contour.push(c(0.19, -d - 0.022), c(0.19, -d), c(0.105, -d), c(0.105, d), c(0.19, d), c(0.19, d + 0.022)); }
   P('Bloc-cylindres', plaque(contour, 0.004, e - 0.004, M.gris, [cercle(0.045)]), bague(-0.02, 0.006, 0.045, 0.215, M.gris));
-  const pis = groupe(), gal = groupe(), hu = groupe(), L = []; for (let i = 0; i < n; i++) { const a = (i / n) * TAU, q = (o) => { const g = groupe(o); g.rotation.x = a; return g; }; const p = maille(new THREE.CylinderGeometry(0.03, 0.03, 0.07, 28), M.chrome), g = groupe(bague(0.01, e - 0.01, 0.007, rg, M.acier), barre(-0.004, e + 0.004, 0.007, M.bronze), boite(0.004, 0.012, 0.03, M.noir)), v = volume(0, 0.0295, M.pression); v.rotation.z = Math.PI / 2; p.position.x = e / 2; const w = groupe(v); w.position.x = e / 2; pis.add(q(p)); gal.add(q(g)); hu.add(q(w)); L.push([p, g, v, a]); }
+  const pis = groupe(), gal = groupe(), hu = groupe(), L = []; for (let i = 0; i < n; i++) { const a = (i / n) * TAU, q = (o) => { const g = groupe(o); g.rotation.x = a; return g; }; const p = maille(new THREE.CylinderGeometry(0.03, 0.03, 0.07, 28), M.chrome), g = groupe(bague(0.01, e - 0.01, 0.007, rg, M.acier), barre(-0.004, e + 0.004, 0.007, M.bronze), boite(0.004, 0.012, 0.03, M.noir)), v = volume(0, 0.0295, M.pression), vt = groupe(v, alimenter(v, [[0.035, 0, 0], [0.07, 0, 0], [0.115, 0, 0]], 0.014, 9)); vt.rotation.z = Math.PI / 2; p.position.x = e / 2; const w = groupe(vt); w.position.x = e / 2; pis.add(q(p)); gal.add(q(g)); hu.add(q(w)); L.push([p, g, v, a]); }
   P('Pistons', pis); P('Galets', gal); P("Huile dans les cylindres", hu);
   const dist = groupe(bague(-0.03, 0.05, 0, 0.044, M.bronze)); P('Distributeur', dist);
-  T((t) => { const th = t * 0.35; came.rotation.x = th; dist.rotation.x = th; for (const [p, g, v, a] of L) { const r = f(a - th), y = r - 0.012 - 0.035; p.position.y = y - 0.012; g.position.y = r; g.children[2].position.x = -0.002; g.rotation.x = -th * 9; v.position.y = 0.105; v.scale.x = Math.max(1e-3, y - 0.047 - 0.105); teinter(v, Math.sin(lobes * (a - th)) > 0 ? M.pression : M.retour); } });
+  const axe = huileSuivie() ? [M.pression, M.retour].map((mt, i) => { const s = i ? -0.02 : 0.02, l = [[-0.34, s, 0], [-0.1, s, 0], [0.045, s, 0]], q = flux(l, mt, { n: 12, r: 0.009 }); P(i ? 'Retour au centre' : 'Pression au centre', tuyau(l, 0.015, M.verre), q); return q; }) : [];
+  T((t) => { const th = t * 0.35; came.rotation.x = th; dist.rotation.x = th; for (const [p, g, v, a] of L) { const r = f(a - th), y = r - 0.012 - 0.035; p.position.y = y - 0.012; g.position.y = r; g.children[2].position.x = -0.002; g.rotation.x = -th * 9; v.regler(0.105, Math.max(0.106, y - 0.047), Math.sin(lobes * (a - th)) > 0 ? M.pression : M.retour); } axe.forEach((q, i) => q.avancer((i ? -1 : 1) * t * 0.3)); });
 }
 /** Couronne d'orientation à vis sans fin (une ou deux vis). */
 export function visCouronne({ P, T }, { vis = 1, m = M.rouge }) {

@@ -32,6 +32,10 @@ export const ouvert = (a = -15, b = 105) => ({ get a0() { return ferme ? 0 : b *
 let ferme = false;
 /** Carters fermés (mécanisme vu de dehors) pour tout ce qui est construit ensuite ; sans effet sur ce qui existe déjà. */
 export const fermer = (oui) => { ferme = !!oui; };
+let suivie = false;
+/** Huile suivie : tout ce qui est construit ensuite porte des grains d'huile, des orifices à la pompe ou au vérin ; vitrer() rend le reste transparent. */
+export const suivre = (oui) => { suivie = !!oui; };
+export const huileSuivie = () => suivie;
 
 /** Révolution autour de X d'un contour fermé [[x, r], ...] ; un secteur ouvert montre ses faces de coupe claires. */
 export function revol(contour, m, { a0 = 0, da = TAU, n = 56, coupe = M.coupe } = {}) {
@@ -201,14 +205,56 @@ export function ressort(r, fil, spires, m = M.ressort) {
 /** Volume de fluide de longueur variable : regler(x0, x1, matière). */
 export function volume(r0, r1, m, o) {
   const v = revol(rect(0, 1, r0, r1), m, { ...o, coupe: m });
-  v.regler = (x0, x1, mat) => { v.visible = x1 - x0 > 1e-4; v.position.x = x0; v.scale.x = Math.max(1e-4, x1 - x0); if (mat) teinter(v, mat); };
-  return v;
+  const regler = (x0, x1, mat) => { v.visible = x1 - x0 > 1e-4; v.position.x = x0; v.scale.x = Math.max(1e-4, x1 - x0); if (mat) teinter(v, mat); };
+  if (!suivie || !HUILES.has(m)) { v.regler = regler; return v; }
+  const gr = grainsDe(r0, r1, m), g = groupe(v, gr);
+  g.regler = (x0, x1, mat) => { regler(x0, x1, mat); if (mat) teinter(gr, mat); gr.remplir(x0, x1); g.userData.alim?.pousser(x1 - x0, mat); };
+  return g;
 }
+const RIEN = new THREE.Vector3(1e-6, 1e-6, 1e-6), HUILES = new Set([M.pression, M.retour, M.huile]);
+/** Grains d'huile d'une chambre : ils avancent avec le bout qui bouge (piston) et passent par le bout fixe, comme l'huile. */
+function grainsDe(r0, r1, m) {
+  const ep = r1 - r0, plein = r0 < 0.3 * r1, fin = plein && r1 < 0.045, r = fin ? 0.4 * r1 : Math.max(0.0085, 0.16 * ep), pas = r * (fin ? 2.9 : 5), rangs = [];
+  if (fin) rangs.push([0, 0]);
+  else if (plein) { rangs.push([0, 0]); for (let i = 0; i < 5; i++) rangs.push(polaire(r1 * 0.66, (i / 5) * TAU)); }
+  else { const rm = (r0 + r1) / 2, n = Math.min(16, Math.max(6, Math.round((TAU * rm) / (r * 7)))); for (let i = 0; i < n; i++) rangs.push(polaire(rm, (i / n) * TAU)); }
+  const N = rangs.length * 40, o = exemplaires(new THREE.SphereGeometry(r, 10, 8), m, N);
+  let a0 = null, a1 = null, q = 0;
+  o.castShadow = false; o.userData.flux = true;
+  o.remplir = (x0, x1) => {
+    if (a0 != null) q += Math.abs(x1 - a1) >= Math.abs(x0 - a0) ? x1 - a1 : x0 - a0;
+    a0 = x0; a1 = x1; let k = 0;
+    rangs.forEach(([y, z], i) => { const d = q + ((i * 0.618) % 1) * pas; for (let x = d + Math.ceil((x0 + r * 0.8 - d) / pas) * pas; x < x1 - r * 0.8 && k < N; x += pas) o.placer(k++, x, y, z); });
+    if (!k) o.placer(k++, x0, 0, 0, 0, RIEN); // jamais zéro exemplaire : la boîte englobante serait vide
+    o.count = k; o.fini();
+  };
+  o.remplir(0, 0); a0 = null;
+  return o;
+}
+/** Conduite courte qui remplit et vide une chambre (volume) : points de l'extérieur vers la chambre. Vide quand l'huile n'est pas suivie. */
+export function alimenter(vol, pts, r = 0.014, gain = 4) {
+  if (!suivie) return groupe();
+  const f = flux(pts, M.pression, { n: Math.max(4, Math.round(courbe(pts).getLength() / (r * 2.6))), r: r * 0.62 });
+  vol.userData.alim = { pousser(l, mat) { f.avancer(l * gain); if (mat) teinter(f, mat); } };
+  return groupe(tuyau(pts, r, M.verre), f);
+}
+const clairs = new Map();
+const clair = (m) => { if (!clairs.has(m)) { const c = m.clone(); c.transparent = true; c.opacity = 0.26; c.depthWrite = false; clairs.set(m, c); } return clairs.get(m); };
+/** Rend transparents les carters et les volumes pleins d'huile ; les grains d'huile et les petites pièces mobiles restent nets. */
+export function vitrer(racine) {
+  const fluides = new Set([M.pression, M.retour, M.huile, M.air, M.airChaud, M.eau, M.azote]), corps = new Set([M.gris, M.rouge, M.jaune, M.noir, M.bleu, M.sombre, M.coupe, M.caoutchouc, M.verre]);
+  racine.traverse((o) => {
+    if (!o.isMesh || o.userData.flux || o.userData.net) return;
+    if (o.userData.pale) { o.material = VITRE.acier; return; }
+    if (fluides.has(o.material)) { o.userData.clair = true; o.material = clair(o.material); } else if (corps.has(o.material)) { o.material = VITRE.corps; o.castShadow = false; } else if (o.material === M.acier) { o.material = VITRE.acier; o.castShadow = false; }
+  });
+}
+const VITRE = { corps: std(0x8d99a5, 0.5, 0.1, { transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }), acier: std(0xa9b2bb, 0.35, 0.4, { transparent: true, opacity: 0.42, depthWrite: false }) };
 /** Change la matière d'un objet, y compris sous une matière posée par la visionneuse. */
-export function teinter(o, m) {
-  if (o.userData.teinte === m) return;
-  o.userData.teinte = m;
-  o.traverse((q) => { if (!q.isMesh) return; const mis = q.material === q.userData.baseMaterial || !q.userData.baseMaterial; if (q.userData.baseMaterial) q.userData.baseMaterial = m; if (mis) q.material = m; });
+export function teinter(o, voulue) {
+  if (o.userData.teinte === voulue) return;
+  o.userData.teinte = voulue;
+  o.traverse((q) => { if (!q.isMesh) return; const m = q.userData.clair ? clair(voulue) : voulue, mis = q.material === q.userData.baseMaterial || !q.userData.baseMaterial; if (q.userData.baseMaterial) q.userData.baseMaterial = m; if (mis) q.material = m; });
 }
 export const tuyau = (pts, r, m) => maille(new THREE.TubeGeometry(courbe(pts), Math.max(16, pts.length * 12), r, 12), m);
 export function courbe(pts) { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.12); c.arcLengthDivisions = 120; return c; }
@@ -232,7 +278,7 @@ export function roulement(x0, x1, r0, r1, o = {}) {
 }
 
 /** Vérin suivant X, ouvert. L : longueur du fût, re : rayon extérieur, rt : tige. regler(longueur totale A→B, sens) ; sens > 0 : la tige sort. */
-export function verin({ L, re = 0.05, rt = 0.022, m = M.gris, o = ouvert(-60, 100), Lt = L * 1.03, oeils = true }) {
+export function verin({ L, re = 0.05, rt = 0.022, m = M.gris, o = ouvert(-60, 100), Lt = L * 1.03, oeils = true, ports = true }) {
   const ri = re * 0.82, f = L * 0.045, g = groupe(), mob = groupe(), ep = Math.min(0.06, L * 0.06);
   g.add(revol([[0, 0], [0, re * 1.06], [f, re * 1.06], [f, re], [L - f, re], [L - f, re * 1.06], [L, re * 1.06], [L, rt + 0.0006], [L - f * 1.5, rt + 0.0006], [L - f * 1.5, ri], [f, ri], [f, 0]], m, o));
   g.add(bague(L - f * 1.2, L - f * 0.8, rt, rt * 1.25, M.noir));
@@ -240,6 +286,7 @@ export function verin({ L, re = 0.05, rt = 0.022, m = M.gris, o = ouvert(-60, 10
   if (oeils) { const oeil = () => { const q = bague(-re * 0.5, re * 0.5, re * 0.38, re * 0.75, M.sombre); q.rotation.y = Math.PI / 2; return q; }; g.add(en(oeil(), -re * 0.6)); mob.add(en(oeil(), Lt + re * 0.5)); }
   const fond = volume(0, ri * 0.985, M.pression, o), annulaire = volume(rt * 1.01, ri * 0.985, M.retour, o);
   g.add(mob, fond, annulaire);
+  if (ports) for (const [vol, x] of [[fond, f + 0.02], [annulaire, L - 1.5 * f - 0.02]]) g.add(alimenter(vol, [[x, -re * 2.6, re * 1.2], [x, -re * 1.4, re * 0.6], [x, -re * 0.6, 0]], re * 0.26, 2.4 / (L + 0.3)));
   const bas = re * 0.6, haut = re * 0.5;
   g.userData.bas = bas;
   Object.assign(g, { corps: g, mobile: mob, min: L * 1.02 + bas + haut, max: 2 * L - 2 * f - ep + bas + haut, regler(D, sens) {

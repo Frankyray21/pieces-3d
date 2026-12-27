@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Viewer } from '../../src/viewer/Viewer.js';
 import { buildProcedural } from '../../src/viewer/assembly.js';
-import { fermer } from '../meca/outils.js';
+import { fermer, suivre, vitrer } from '../meca/outils.js';
 import { MACHINES, LIEUX } from 'virtual:machines'; // écrit par scripts/build-lecons-mecanismes.mjs
 import { FOREUSES, STATUTS, FAMILLES, LECONS } from './lecons.js';
 
@@ -16,6 +16,7 @@ const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let mode = 'lecons', lecon = LECONS[0], pas = 0, clos = false, foreuse = '';
 let tics = [], horloge = 0.6, vitesse = 1, joue = !calme, attente = 0; // attente : pause à la fin d'une étape, avant de la rejouer
 let touche = null; // pièce touchée : son nom s'ajoute aux repères
+let huile = true; // l'huile se suit dans le mécanisme rendu transparent
 let lieu = null; // mécanisme montré à sa place sur la foreuse : { id, nom, chemin, objets, pres }
 let numero = 0; // montage en cours : un montage plus récent annule les autres
 
@@ -24,33 +25,35 @@ $('sous').textContent = `${LECONS.length} mécanismes expliqués. Schémas de pr
 // ------------------------------------------------------------------ scène
 const viewer = new Viewer($('scene'), {
   onSelect: (chemin) => { if (lieu) { viewer.setSelected(lieu.chemin); return; } touche = mode === 'lecons' && chemin?.[0] !== touche ? chemin?.[0] || null : null; viewer.setSelected(touche && [touche]); legender(); },
-  insets: () => { const l = $('scene').clientWidth; return l >= 620 ? { top: 24, bottom: 76, left: 165, right: 165 } : { top: 16, bottom: 64, left: 14, right: 14 }; },
+  insets: () => { const l = $('scene').clientWidth; return l >= 620 ? { top: 24, bottom: 76, left: 165, right: 165 } : { top: 14, bottom: 112, left: 14, right: 14 }; },
 });
 viewer.setLabels(false);
 
 /** Construit un mécanisme animé, ouvert ou fermé : P pose une pièce nommée, T enregistre un mouvement. */
-function monter({ nom, f, o, vue }, ferme) {
-  const suite = [];
-  fermer(ferme);
+function monter({ nom, f, o, vue }, ferme, suivie) {
+  const suite = [], groupes = [];
+  fermer(ferme); suivre(suivie);
   try {
     const b = { [nom]: (api) => {
-      f({ P: (n, ...q) => { const g = new THREE.Group(); g.add(...q); if (ferme) g.traverse((c) => { if (c.userData.flux) c.scale.setScalar(0); }); api.part(n, g, null, { noLabel: true }); return g; }, T: (t) => suite.push(t) }, { ...o, dehors: ferme });
+      f({ P: (n, ...q) => { const g = new THREE.Group(); g.add(...q); if (ferme) g.traverse((c) => { if (c.userData.flux) c.scale.setScalar(0); }); groupes.push(g); api.part(n, g, null, { noLabel: true }); return g; }, T: (t) => suite.push(t) }, { ...o, dehors: ferme });
       for (const t of suite) t(0.6);
+      if (suivie) groupes.forEach(vitrer);
       return { view: { dir: vue || (typeof f.vue === 'function' ? f.vue(o) : f.vue) || [0.45, 0.5, 1] } };
     } };
     return { model: buildProcedural(b, nom), suite };
-  } finally { fermer(false); }
+  } finally { fermer(false); suivre(false); }
 }
 let affiche = null; // leçon dont le mécanisme est à l'écran
 function cadrer() { viewer.frame({ dir: viewer.model.view.dir, instant: true }); if (affiche.zoom) viewer.camera.position.lerp(viewer.controls.target, 1 - 1 / affiche.zoom); viewer.invalidate(); }
-async function montrer(l, ferme) {
+const huileMontree = () => huile && !clos && !lieu && mode === 'lecons' && !!lecon.trajet;
+async function montrer(l, ferme, garder = false) {
   const moi = ++numero; lieu = null; boutonDehors();
   $('attente').textContent = 'Assemblage du mécanisme…'; $('attente').hidden = false;
   await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 20)));
   if (moi !== numero) return;
   try {
-    const { model, suite } = monter(l, ferme);
-    viewer.setModel(model); tics = suite; affiche = l; cadrer(); touche = null; ancres.clear(); preparerCalque();
+    const { model, suite } = monter(l, ferme, huile && !ferme && mode === 'lecons' && !!l.trajet);
+    viewer.setModel(model); tics = suite; affiche = l; if (!garder) cadrer(); touche = null; ancres.clear(); preparerCalque();
     $('scene').setAttribute('aria-label', mode === 'quiz' ? 'Mécanisme à reconnaître, en 3D' : `Schéma 3D animé : ${l.nom}${ferme ? ', vu de dehors' : ', ouvert'}`);
     $('attente').hidden = true;
     rembobiner();
@@ -141,7 +144,7 @@ function situer() {
   if (!reperes.length) return;
   if (lieu) { const v = viewer.camera.matrixWorld.elements.map((x) => x.toFixed(3)).join() + $('scene').clientWidth; if (v !== vueSituee) { vueSituee = v; situerLieu(); } return; }
   const r = viewer.renderer, mats = mailles.map(([m]) => m.material), caches = [];
-  mailles.forEach(([m, e]) => { if (m.material.transparent && m.material.opacity < 0.6) { if (m.visible) { caches.push(m); m.visible = false; } } else m.material = e; });
+  mailles.forEach(([m, e]) => { if (m.material.transparent && m.material.opacity < 0.6 && !huileMontree()) { if (m.visible) { caches.push(m); m.visible = false; } } else m.material = e; });
   const fond = viewer.scene.background, alpha = r.getClearAlpha(), couleur = r.getClearColor(new THREE.Color());
   r.setRenderTarget(calque); r.setClearColor(0x000000, 0); r.clear(); r.render(viewer.model.root, viewer.camera);
   r.readRenderTargetPixels(calque, 0, 0, LC, LC, pixels);
@@ -230,14 +233,15 @@ const ligneOu = () => { const l = lecon.sur.filter(place); return l.find(([d]) =
 function boutonDehors() {
   $('retour').hidden = $('pres').hidden = !lieu; $('jouer').hidden = !!lieu; $('ou').hidden = !!lieu || mode === 'quiz' || !ligneOu(); $('allure').style.display = lieu ? 'none' : '';
   if (lieu) $('pres').textContent = lieu.pres ? 'Toute la foreuse' : "S'approcher";
+  $('huile').hidden = mode === 'quiz' || !lecon.trajet || !!lieu || clos; $('huile').textContent = huile ? 'Voir les pièces' : "Voir l'huile";
   $('dehors').hidden = mode === 'quiz' || !lecon.dehors || !!lieu; appuye($('dehors'), clos); $('dehors').textContent = clos ? "Voir l'intérieur" : 'Vu de dehors';
 }
-const HUILE = new Set(['pompe', 'engrenages', 'groupe-electrique', 'hydrostatique', 'circuit', 'distributeur', 'decharge', 'equilibrage', 'accumulateur', 'filtre', 'verin-double', 'verin-tele', 'orbital', 'axe-brise', 'radial', 'helice', 'cremaillere', 'frein']);
 function ecrire() {
   const l = lecon, ici = foreuse ? [...l.sur].sort((a, b) => (b[0] === foreuse) - (a[0] === foreuse)) : l.sur;
   $('lecon').replaceChildren(
     el('h2', l.nom), el('p', l.role, { className: 'role' }), el('section', '', { id: 'etape' }),
-    ...(HUILE.has(l.id) ? [el('div', '', { className: 'huiles' }, ...[['#e0261d', 'huile sous pression'], ['#2368d8', 'retour ou aspiration']].map(([c, t]) => { const i = el('i'); i.style.background = c; return el('span', '', {}, i, t); }))] : []),
+    ...(l.trajet ? [el('div', '', { className: 'huiles' }, ...[['#e0261d', 'huile sous pression'], ['#2368d8', 'retour ou aspiration']].map(([c, t]) => { const i = el('i'); i.style.background = c; return el('span', '', {}, i, t); }))] : []),
+    ...(l.trajet ? [el('h3', "Le trajet de l'huile"), el('ol', '', { className: 'trajet' }, ...l.trajet.map((s) => el('li', s)))] : []),
     el('h3', 'Le reconnaître de dehors'), el('ul', '', {}, ...l.signes.map((s) => el('li', s))),
     ...(l.confondre ? [el('p', '', {}, el('b', 'Ne pas confondre. '), l.confondre)] : []),
     el('h3', 'Sur les foreuses'),
@@ -294,6 +298,7 @@ $('foreuse').onchange = (e) => { foreuse = e.target.value; if (surForeuse(lecon)
 $('choix').onchange = (e) => ouvrir(LECONS.find((l) => l.id === e.target.value));
 $('jouer').onclick = () => jouer(!joue);
 $('dehors').onclick = () => { clos = !clos; boutonDehors(); montrer(lecon, clos); };
+$('huile').onclick = () => { huile = !huile; boutonDehors(); montrer(lecon, false, true); };
 $('recadrer').onclick = () => { if (lieu) { lieu.pres = false; boutonDehors(); viewer.frame({ dir: viewer.model.view.dir }); } else cadrer(); };
 $('ou').onclick = () => situerSurMachine(ligneOu());
 $('retour').onclick = () => { clos = false; montrer(lecon, false); };

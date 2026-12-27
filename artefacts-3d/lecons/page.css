@@ -75,7 +75,7 @@ dd small { display: block; }
 .reponses button.faux { border: 2px solid var(--rouge); }
 @media (max-width: 1080px) {
   html, body { height: auto; }
-  body { grid-template: auto auto min(52vh, 460px) auto / minmax(0, 1fr); grid-template-areas: 'tete' 'menu' 'scene' 'lecon'; }
+  body { grid-template: auto auto min(58vh, 520px) auto / minmax(0, 1fr); grid-template-areas: 'tete' 'menu' 'scene' 'lecon'; }
   .petit { display: block !important; }
   #familles { display: none; }
   #menu { border-right: 0; padding: 10px 16px; display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; overflow: visible; }
@@ -91,3 +91,4 @@ dd small { display: block; }
   #allure { display: none; }
 }
 @media (min-width: 1081px) { .quiz { grid-template-areas: 'tete tete tete' 'scene scene lecon'; } .quiz #menu { display: none; } }
+.trajet { padding-left: 22px; } .trajet li { margin: 4px 0; } .trajet li::marker { font-weight: 600; color: var(--rouge); }

@@ -2,7 +2,7 @@
 // Mêmes conventions que les autres mécanismes : P pose une pièce nommée, T enregistre un mouvement (outils.js).
 import * as THREE from 'three';
 import { TAU, RAD, M, groupe, maille, en, polaire, ouvert, revol, bague, barre, boite, plaque, cercle, stade, engrenage, engrene,
-  ressort, volume, teinter, tuyau, flux, verin, phase, part, borne } from './outils.js';
+  ressort, volume, teinter, tuyau, flux, verin, phase, part, borne, huileSuivie } from './outils.js';
 import { pompeAxiale, moteurBrise } from './entrainement.js';
 
 const V = [0.12, 0.3, 1];
@@ -67,11 +67,14 @@ export function distributeur({ P, T }, { dehors = false }) {
   // levier à pivot : la poignée part à l'opposé du tiroir
   const py = 0.2, lev = groupe(en(boite(0.035, 0.52, 0.035, M.noir), 0, 0.28, 0), en(maille(new THREE.SphereGeometry(0.055, 24, 16), M.rouge), 0, 0.56, 0), en(boite(0.045, py + 0.04, 0.025, M.acier), 0, -py / 2, 0.035), en(maille(new THREE.CylinderGeometry(0.03, 0.03, 0.12, 20).rotateX(Math.PI / 2), M.chrome), 0, 0, 0));
   P('Levier', en(lev, -0.98, py, 0), en(boite(0.09, 0.12, 0.12, M.sombre), -0.79, 0, 0), en(boite(0.25, 0.04, 0.05, M.sombre), -0.86, py, -0.045));
-  const y1 = 0.92, v = verin({ L: 0.8, re: 0.11, rt: 0.045, m: M.gris }), vg = en(groupe(v), -0.45, y1, 0); P('Vérin commandé', vg);
+  const y1 = 0.92, v = verin({ L: 0.8, re: 0.11, rt: 0.045, m: M.gris, ports: false }), vg = en(groupe(v), -0.45, y1, 0); P('Vérin commandé', vg);
   const rA = [[-0.16, h, -0.03], [-0.16, 0.48, -0.02], [-0.33, 0.6, 0], [-0.33, 0.83, 0]], rB = [[0.16, h, -0.03], [0.16, 0.5, -0.02], [0.27, 0.62, 0], [0.27, 0.83, 0]], rP = [[0, -0.62, -0.05], [0, -h, -0.05]], rT = [-0.36, 0.36].map((x) => [[x, -h, -0.05], [x, -0.62, -0.05]]);
   const tu = (l, r) => tuyau(l, r, dehors ? M.caoutchouc : M.verre), fA = flux(rA, M.pression, { n: 9, r: 0.018 }), fB = flux(rB, M.retour, { n: 9, r: 0.018 }), fP = flux(rP, M.pression, { n: 6, r: 0.018 }), fT = rT.map((l) => flux(l, M.retour, { n: 6, r: 0.018 }));
   P('Boyau A', tu(rA, 0.032), fA); P('Boyau B', tu(rB, 0.032), fB); P('Arrivée de la pompe', tu(rP, 0.032), fP); P('Retours au réservoir', ...rT.map((l) => tu(l, 0.032)), ...fT);
   const c = [fA, fB, fP, ...fT].map(coule);
+  // huile suivie : passages dans le bloc, autour du tiroir, pour chaque position
+  const pas = huileSuivie() ? [[0, -0.16, 1], [0.16, 0.36, 1], [0, 0.16, -1], [-0.16, -0.36, -1]].map(([a, b, cote], i) => { const s = i % 2 ? -1 : 1, d = (y) => [y, -0.05], [y0, z0] = d(-h * s), [y3, z3] = d(h * s); return [flux([[a, y0, z0], [a, -0.09 * s, z0], [a * 0.75 + b * 0.25, 0, -0.005], [a * 0.25 + b * 0.75, 0, -0.005], [b, 0.09 * s, z3], [b, y3, z3]], i % 2 ? M.retour : M.pression, { n: 11, r: 0.017 }), cote]; }) : [];
+  if (pas.length) P('Passages ouverts par le tiroir', ...pas.map(([f]) => f)); const cp = pas.map(([f]) => coule(f));
   T((t) => {
     // s = 1 : tiroir à gauche, P vers A, la tige sort ; s = -1 : tiroir à droite, P vers B
     const p = phase(t, 16), s = part(p, 0.2, 0.25) - part(p, 0.48, 0.53) - part(p, 0.66, 0.71) + part(p, 0.94, 0.99), x = -0.1 * s, ouv = Math.abs(s) > 0.6 ? Math.sign(s) : 0;
@@ -81,6 +84,7 @@ export function distributeur({ P, T }, { dehors = false }) {
     for (const q of [cA, fA]) teinter(q, mA); for (const q of [cB, fB]) teinter(q, mB);
     const k = part(p, 0.24, 0.5) - part(p, 0.7, 0.96); v.regler(v.min + (v.max - v.min) * (0.06 + 0.86 * k), p < 0.6 ? 1 : -1);
     c[0](t, ouv * 0.55); c[1](t, -ouv * 0.55); c[2](t, ouv ? 0.55 : 0); c[3](t, ouv < 0 ? 0.55 : 0); c[4](t, ouv > 0 ? 0.55 : 0);
+    pas.forEach(([f, cote], i) => { f.visible = ouv === cote; cp[i](t, 0.4); });
   });
 }
 /** Soupape de décharge : le ressort tient le clapet jusqu'à la pression réglée. */
@@ -121,11 +125,12 @@ export function engrenages({ P, T }, { dehors = false }) {
   const ext = Q(stade(re + 0.05, re + 0.05, [C, 0])), int = Q(stade(re + 0.004, re + 0.004, [C, 0]));
   P('Carter', plaque(ext, x0 - 0.05, x0 - 0.002, M.gris), plaque(ext, x0, x1, M.gris, [int]), ...(dehors ? [plaque(ext, x1 + 0.002, x1 + 0.07, M.gris), ...[[C - rp + re + 0.018, 0], [-rp - re - 0.018, 0], [rp, re + 0.018], [rp, -re - 0.018], [-rp, re + 0.018], [-rp, -re - 0.018]].map(([y, zz]) => en(revolHex(x1 + 0.07, x1 + 0.085, 0.02, M.acier), 0, y, zz))] : []));
   const g1 = groupe(engrenage(z, mo, x0, x1, 0.045, M.acier), barre(x0 - 0.3, x1 + (dehors ? 0.02 : 0.05), 0.044, M.sombre)), g2 = groupe(engrenage(z, mo, x0, x1, 0.045, M.bronze), barre(x0, x1 + (dehors ? 0.02 : 0.05), 0.044, M.sombre));
+  for (const g of [g1, g2]) g.traverse((q) => { q.userData.net = true; }); // opaques même quand l'huile se suit
   P('Engrenage menant', en(groupe(g1), 0, -rp, 0)); P('Engrenage mené', en(groupe(g2), 0, rp, 0));
   // aspiration à gauche de l'image, refoulement à droite (l'axe Z de l'outil regarde vers la gauche)
   const zo = re + 0.05, tb = (s, m, n) => { const l = [[0, 0, s * (zo + 0.34)], [0, 0, s * (rp * 0.55)]]; const f = flux(s > 0 ? l : [...l].reverse(), m, { n: 9, r: 0.016, dispersion: 0.03 }); P(n, tuyau([[0, 0, s * (zo + 0.34)], [0, 0, s * (zo - 0.05)]], s > 0 ? 0.075 : 0.055, dehors ? M.caoutchouc : M.verre), f); return f; };
   const fa = tb(1, M.retour, 'Aspiration'), fr = tb(-1, M.pression, 'Refoulement');
-  const poches = [-1, 1].map((s) => { const g = groupe(); for (let i = 0; i < z; i++) g.add(en(maille(new THREE.SphereGeometry(mo * 0.62, 12, 8), M.huile), 0, ...polaire(rp + mo * 0.05, ((i + 0.5) / z) * TAU))); g.children.forEach((q) => { q.scale.x = 2.6; }); return g; });
+  const poches = [-1, 1].map((s) => { const g = groupe(); for (let i = 0; i < z; i++) g.add(en(maille(new THREE.SphereGeometry(mo * 0.62, 12, 8), M.huile), 0, ...polaire(rp + mo * 0.05, ((i + 0.5) / z) * TAU))); g.children.forEach((q) => { q.scale.x = 2.6; q.userData.flux = true; }); return g; });
   if (!dehors) P('Huile entre les dents', en(poches[0], 0, -rp, 0), en(poches[1], 0, rp, 0));
   const a = coule(fa), b = coule(fr);
   T((t) => { const u = t * 0.8; g1.rotation.x = u; g2.rotation.x = engrene(u, z, z, 0);
