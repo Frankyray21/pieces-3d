@@ -28,7 +28,10 @@ export const en = (o, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); return 
 export const polaire = (r, a) => [r * Math.cos(a), r * Math.sin(a)]; // [y, z]
 
 /** Ouverture d'un carter, en degrés depuis le haut vers l'œil. */
-export const ouvert = (a = -15, b = 105) => ({ a0: b * RAD, da: TAU - (b - a) * RAD });
+export const ouvert = (a = -15, b = 105) => ({ get a0() { return ferme ? 0 : b * RAD; }, get da() { return ferme ? TAU : TAU - (b - a) * RAD; } });
+let ferme = false;
+/** Carters fermés (mécanisme vu de dehors) pour tout ce qui est construit ensuite ; sans effet sur ce qui existe déjà. */
+export const fermer = (oui) => { ferme = !!oui; };
 
 /** Révolution autour de X d'un contour fermé [[x, r], ...] ; un secteur ouvert montre ses faces de coupe claires. */
 export function revol(contour, m, { a0 = 0, da = TAU, n = 56, coupe = M.coupe } = {}) {
@@ -213,7 +216,7 @@ export function courbe(pts) { const c = new THREE.CatmullRomCurve3(pts.map((p) =
 export function flux(pts, m, { n = 18, r = 0.008, dispersion = 0 } = {}) {
   const c = courbe(pts), o = exemplaires(new THREE.SphereGeometry(r, 10, 8), m, n), v = new THREE.Vector3();
   const h = Array.from({ length: n }, (_, i) => [Math.sin(i * 12.9) * dispersion, Math.sin(i * 7.3 + 1) * dispersion, Math.sin(i * 4.1 + 2) * dispersion]);
-  o.castShadow = false;
+  o.castShadow = false; o.userData.flux = true;
   o.avancer = (d) => { for (let i = 0; i < n; i++) { c.getPointAt((((d + i / n) % 1) + 1) % 1, v); o.placer(i, v.x + h[i][0], v.y + h[i][1], v.z + h[i][2]); } o.fini(); };
   o.avancer(0);
   return o;

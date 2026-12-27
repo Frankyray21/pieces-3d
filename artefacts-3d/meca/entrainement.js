@@ -211,7 +211,7 @@ export function hydrostatique({ P, T }, { pompe = 'Pompe hydrostatique', moteur 
   P('Conduite A', ta, fa); P('Conduite B', tb, fb);
   T((t) => { const w = 0.45, i = Math.sin(t * w), th = -(1.6 / w) * Math.cos(t * w); p.incliner(16 * RAD * i); p.tourner(t * 3); m.tourner(th, i); fa.avancer(-th * 0.12); fb.avancer(th * 0.12); teinter(fa, i > 0 ? M.retour : M.pression); teinter(fb, i > 0 ? M.pression : M.retour); });
 }
-export function orbital({ P, T }, { z = 6 }) { const m = moteurOrbital(0, { e: 2.2, z }); m.fond.traverse?.((o) => { if (o.isMesh) o.material = M.verre; }); poserOrbital(P, m); /* couvercle en verre, pour voir le rotor */ T((t) => m.tourner(t * 0.45)); }
+export function orbital({ P, T }, { z = 6, dehors = false }) { const m = moteurOrbital(0, { e: 2.2, z }); if (!dehors) m.fond.traverse?.((o) => { if (o.isMesh) o.material = M.verre; }); poserOrbital(P, m); /* couvercle en verre, pour voir le rotor */ T((t) => m.tourner(t * 0.45)); }
 
 /** Réducteur : moteur orbital, frein à disques, étages planétaires, sortie barbotin, roue ou bride. */
 export function reducteur({ P, T }, { etages = 2, sortie = 'barbotin', frein = true, m = M.rouge }) {

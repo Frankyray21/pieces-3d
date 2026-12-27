@@ -1,0 +1,22 @@
+<header>
+  <div><h1>Mécanismes des foreuses</h1><p id="sous"></p></div>
+  <span class="bloc" role="group" aria-label="Mode"><button data-mode="lecons" aria-pressed="true">Apprendre</button><button data-mode="quiz" aria-pressed="false">Quiz</button></span>
+</header>
+<nav id="menu" aria-label="Mécanismes">
+  <label for="foreuse">Foreuse</label><select id="foreuse"></select>
+  <label for="choix" class="petit">Mécanisme</label><select id="choix" class="petit"></select>
+  <div id="familles"></div>
+</nav>
+<main>
+  <div id="scene" role="img"></div>
+  <svg id="traits" aria-hidden="true"></svg>
+  <div id="reperes" aria-hidden="true"></div>
+  <p id="attente" role="status">Assemblage du mécanisme…</p>
+  <div id="commandes">
+    <button id="jouer">Pause</button>
+    <button id="dehors" aria-pressed="false">Vu de dehors</button>
+    <button id="recadrer">Recentrer</button>
+    <label id="allure">Vitesse <input id="vitesse" type="range" min="0.2" max="2" step="0.05" value="1"></label>
+  </div>
+</main>
+<article id="lecon" tabindex="-1"></article>

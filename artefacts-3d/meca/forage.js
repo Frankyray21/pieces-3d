@@ -137,7 +137,7 @@ export function treuil({ P, T }, { z1 = 14, z2 = 50, moteur = 'Moteur orbital', 
 }
 
 // ------------------------------------------------------------------ marteau fond de trou
-export function marteau({ P, T }, {}) {
+export function marteau({ P, T }, { dehors = false }) {
   const o = ouvert(-40, 120), Q = (n, ...q) => P(n, ...q);
   Q('Raccord supérieur', revol([[-0.86, 0.03], [-0.8, 0.055], [-0.68, 0.06], [-0.68, 0.085], [-0.52, 0.085], [-0.52, 0.06], [-0.58, 0.03]], M.sombre, o));
   const cl = groupe(revol([[-0.52, 0], [-0.5, 0.034], [-0.47, 0.034], [-0.47, 0]], M.bronze)), rc = ressort(0.018, 0.0028, 5); rc.position.x = -0.47; rc.scale.x = 0.06; Q('Clapet antiretour et ressort', cl, rc);
@@ -147,7 +147,7 @@ export function marteau({ P, T }, {}) {
   const haut = volume(0.027, 0.066, M.air, o), bas = volume(0.052, 0.0835, M.air, o); Q("Air au-dessus et au-dessous du piston", haut, bas);
   Q('Porte-taillant et bague de retenue', revol([[0.42, 0.06], [0.42, 0.083], [0.52, 0.083], [0.52, 0.1], [0.62, 0.1], [0.62, 0.06]], M.sombre, o));
   const ta = groupe(revol([[0.32, 0.016], [0.32, 0.05], [0.4, 0.058], [0.62, 0.058], [0.64, 0.118], [0.7, 0.125], [0.72, 0.118], [0.72, 0.016]], M.acier)); for (const [r, n] of [[0.107, 10], [0.066, 6], [0.03, 3]]) for (let i = 0; i < n; i++) ta.add(en(maille(new THREE.SphereGeometry(0.0125, 14, 10), M.carbure), 0.722, ...polaire(r, (i / n) * TAU))); Q('Taillant à boutons', ta);
-  Q('Roche', revol([[-0.35, 0.145], [-0.35, 0.24], [0.86, 0.24], [0.86, 0], [0.735, 0], [0.735, 0.145]], M.roche, { ...ouvert(-60, 125), coupe: M.roche }));
+  if (!dehors) Q('Roche', revol([[-0.35, 0.145], [-0.35, 0.24], [0.86, 0.24], [0.86, 0], [0.735, 0], [0.735, 0.145]], M.roche, { ...ouvert(-60, 125), coupe: M.roche }));
   const des = flux([[-0.95, 0, 0], [-0.4, 0, 0], [0.2, 0, 0], [0.72, 0, 0]], M.air, { n: 26, r: 0.0085, dispersion: 0.006 }), re = [0, 1, 2, 3, 4].map((i) => { const a = 118 * RAD + i * 62 * RAD - 40 * RAD * 0, q = (x, r) => [x, ...polaire(r, a)]; return flux([q(0.73, 0.03), q(0.728, 0.128), q(0.6, 0.132), q(-0.35, 0.122), q(-0.6, 0.125)], i % 2 ? M.roche : M.air, { n: 20, r: 0.0095, dispersion: 0.004 }); });
   Q("Descente de l'air", des); Q('Remontée des déblais', ...re);
   T((t) => { const p = phase(t, 1.1), k = p < 0.62 ? 1 - (1 - p / 0.62) ** 2 : 1 - ((p - 0.62) / 0.38) ** 2, x = 0.012 - 0.085 * k, choc = p < 0.12 ? Math.sin((p / 0.12) * Math.PI) * 0.007 : 0; pis.position.x = x; const des_ = p > 0.55; haut.regler(-0.385, -0.3 + x, des_ ? M.air : M.retour); bas.regler(0.2 + x, 0.33, des_ ? M.retour : M.air); ta.position.x = choc; ta.rotation.x = t * 0.25; des.avancer(t * 0.35); re.forEach((r, i) => r.avancer(t * 0.28 + i * 0.13)); });

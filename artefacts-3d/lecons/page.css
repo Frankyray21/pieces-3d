@@ -1,0 +1,92 @@
+:root { color-scheme: light; --fond: #eef1f4; --panneau: #fff; --encre: #16202b; --doux: #52606d; --trait: #ccd4db; --rouge: #b5141a; --sur-rouge: #fff; --scene-a: #f4f7f9; --scene-b: #c3cdd6; --vert: #1c6b3c; --ambre: #7d5200; --alerte: #fbeceb; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { color-scheme: dark; --fond: #12181f; --panneau: #1b232c; --encre: #edf1f5; --doux: #a9b5c0; --trait: #36424e; --rouge: #c4242a; --scene-a: #56626e; --scene-b: #29323b; --vert: #7fd09d; --ambre: #eebd62; --alerte: #38201f; } }
+:root[data-theme=dark] { color-scheme: dark; --fond: #12181f; --panneau: #1b232c; --encre: #edf1f5; --doux: #a9b5c0; --trait: #36424e; --rouge: #c4242a; --scene-a: #56626e; --scene-b: #29323b; --vert: #7fd09d; --ambre: #eebd62; --alerte: #38201f; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--fond); color: var(--encre); font: 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; display: grid; grid-template: auto minmax(0, 1fr) / 250px minmax(0, 1fr) 390px; grid-template-areas: 'tete tete tete' 'menu scene lecon'; }
+header { grid-area: tete; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 20px; padding: 12px 20px; background: var(--panneau); border-bottom: 1px solid var(--trait); }
+h1, h2, h3 { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; line-height: 1.1; margin: 0; }
+h1 { font-size: 32px; }
+header p { margin: 2px 0 0; font-size: 14px; color: var(--doux); }
+button, select { font: inherit; font-size: 15px; min-height: 44px; border-radius: 6px; border: 1px solid var(--trait); background: var(--panneau); color: var(--encre); padding: 0 14px; cursor: pointer; }
+button:hover { border-color: var(--doux); }
+button[aria-pressed=true], button[aria-current=true], button.plein { background: var(--rouge); border-color: var(--rouge); color: var(--sur-rouge); }
+button:disabled { opacity: 0.45; cursor: default; }
+:focus-visible { outline: 3px solid var(--rouge); outline-offset: 2px; }
+#lecon:focus { outline: none; }
+.bloc { display: flex; }
+.bloc button:first-child { border-radius: 6px 0 0 6px; }
+.bloc button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+#menu { grid-area: menu; overflow-y: auto; padding: 14px 12px 24px; background: var(--panneau); border-right: 1px solid var(--trait); }
+#menu label { display: block; font-size: 14px; color: var(--doux); margin-bottom: 4px; }
+#menu select { width: 100%; }
+#menu h2 { font-size: 18px; margin: 18px 8px 4px; }
+#menu div button { display: block; width: 100%; text-align: left; border-color: transparent; background: none; padding: 9px 8px; line-height: 1.3; }
+#menu div button:hover { background: var(--fond); }
+#menu div button[aria-current=true] { background: var(--rouge); }
+.petit { display: none !important; }
+main { grid-area: scene; position: relative; overflow: hidden; background: linear-gradient(var(--scene-a), var(--scene-b)); }
+#scene { position: absolute; inset: 0; }
+#scene canvas { display: block; touch-action: none; }
+.label-layer { display: none; }
+#traits { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#traits line { stroke: var(--encre); stroke-width: 1.5; }
+#traits circle { fill: var(--rouge); stroke: #fff; stroke-width: 1.5; }
+#reperes { position: absolute; inset: 0; pointer-events: none; }
+#reperes span { position: absolute; left: 0; top: 0; width: max-content; max-width: 170px; background: var(--panneau); color: var(--encre); border: 1px solid var(--trait); border-radius: 5px; padding: 4px 9px; font-size: 14px; line-height: 1.25; }
+#reperes.points span { width: 26px; height: 26px; padding: 0; border-radius: 50%; background: var(--rouge); border: 2px solid #fff; color: #fff; font-weight: 600; font-size: 13px; line-height: 22px; text-align: center; }
+#attente { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); margin: 0; background: var(--panneau); border-radius: 6px; padding: 10px 16px; }
+#commandes { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#allure { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; background: var(--panneau); border: 1px solid var(--trait); border-radius: 6px; font-size: 15px; }
+#vitesse { width: 100px; accent-color: var(--rouge); }
+#lecon { grid-area: lecon; overflow-y: auto; padding: 18px 20px 40px; background: var(--panneau); border-left: 1px solid var(--trait); }
+#lecon h2 { font-size: 30px; }
+#lecon h3 { font-size: 21px; margin: 26px 0 8px; }
+#lecon p { margin: 8px 0; }
+#lecon ul { margin: 0; padding-left: 20px; }
+#lecon li { margin: 5px 0; }
+#lecon a { color: inherit; text-underline-offset: 3px; }
+.role { font-size: 18px; line-height: 1.45; }
+#etape { border-top: 3px solid var(--rouge); background: var(--fond); padding: 14px; margin-top: 16px; }
+#etape h3 { margin: 0 0 6px !important; }
+#etape p { min-height: 6em; }
+#etape small { color: var(--doux); font-size: 14px; }
+#etape ol { margin: 0 0 12px; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; }
+#etape ol b { display: inline-block; width: 22px; height: 22px; line-height: 22px; border-radius: 50%; background: var(--rouge); color: #fff; font-size: 13px; text-align: center; margin-right: 6px; }
+.large #etape ol { display: none; }
+.pas { display: flex; gap: 8px; align-items: center; }
+.pas button:last-child { margin-left: auto; }
+.huiles { font-size: 14px; color: var(--doux); display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; }
+.huiles i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+dl { margin: 0; }
+dl > div { padding: 10px 0; border-top: 1px solid var(--trait); }
+dt { font-weight: 600; display: flex; justify-content: space-between; gap: 10px; }
+dd { margin: 2px 0 0; }
+dd small, .note { font-size: 14px; color: var(--doux); }
+dd small { display: block; }
+.statut { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.c { color: var(--vert); } .p { color: var(--ambre); } .v { color: var(--doux); }
+.danger { background: var(--alerte); padding: 12px 14px; border-radius: 6px; }
+.reponses { display: grid; gap: 8px; margin: 14px 0; }
+.reponses button { text-align: left; padding: 10px 14px; white-space: normal; opacity: 1; }
+.reponses button.bon { border: 2px solid var(--vert); font-weight: 600; }
+.reponses button.faux { border: 2px solid var(--rouge); }
+@media (max-width: 1080px) {
+  html, body { height: auto; }
+  body { grid-template: auto auto min(52vh, 460px) auto / minmax(0, 1fr); grid-template-areas: 'tete' 'menu' 'scene' 'lecon'; }
+  .petit { display: block !important; }
+  #familles { display: none; }
+  #menu { border-right: 0; padding: 10px 16px; display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; overflow: visible; }
+  #menu label { margin: 0; }
+  main { position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--trait); }
+  #lecon { border-left: 0; padding: 18px 16px 48px; overflow: visible; max-width: 760px; width: 100%; justify-self: center; }
+  #etape p { min-height: 0; }
+  .quiz #menu { display: none; }
+}
+@media (max-width: 560px) {
+  h1 { font-size: 27px; } header { padding: 10px 16px; }
+  #commandes { gap: 6px; bottom: 8px; left: 8px; right: 8px; } #commandes button { padding: 0 11px; }
+  #allure { display: none; }
+}
+@media (min-width: 1081px) { .quiz { grid-template-areas: 'tete tete tete' 'scene scene lecon'; } .quiz #menu { display: none; } }
