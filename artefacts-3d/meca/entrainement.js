@@ -211,10 +211,15 @@ export function hydrostatique({ P, T }, { pompe = 'Pompe hydrostatique', moteur 
   P('Conduite A', ta, fa); P('Conduite B', tb, fb);
   T((t) => { const w = 0.45, i = Math.sin(t * w), th = -(1.6 / w) * Math.cos(t * w); p.incliner(16 * RAD * i); p.tourner(t * 3); m.tourner(th, i); fa.avancer(-th * 0.12); fb.avancer(th * 0.12); teinter(fa, i > 0 ? M.retour : M.pression); teinter(fb, i > 0 ? M.pression : M.retour); });
 }
-export function orbital({ P, T }, { z = 6, dehors = false }) { const m = moteurOrbital(0, { e: 2.2, z }); if (!dehors) m.fond.traverse?.((o) => { if (o.isMesh) o.material = M.verre; }); poserOrbital(P, m); /* couvercle en verre, pour voir le rotor */ T((t) => m.tourner(t * 0.45)); }
+export function orbital({ P, T }, { z = 6, dehors = false }) { const m = moteurOrbital(0, { e: 2.2, z }); if (!dehors) m.fond.traverse?.((o) => { if (o.isMesh) o.material = M.verre; }); poserOrbital(P, m);
+  if (dehors) { // sept vis au dos, deux orifices côte à côte
+    P('Vis du couvercle', ...Array.from({ length: 7 }, (_, i) => en(plaque(cercle(0.022, 6), 0.44, 0.462, M.acier), 0, ...polaire(0.15, (i / 7) * TAU))));
+    P('Orifices', ...[-0.055, 0.055].flatMap((z_) => [[0.035, 0.03, 0.2, M.acier], [0.024, 0.16, 0.29, M.caoutchouc]].map(([r, h, y, q]) => en(maille(new THREE.CylinderGeometry(r, r, h, 24), q), 0.12, y, z_))));
+  }
+  /* couvercle en verre, pour voir le rotor */ T((t) => m.tourner(t * 0.45)); }
 
 /** Réducteur : moteur orbital, frein à disques, étages planétaires, sortie barbotin, roue ou bride. */
-export function reducteur({ P, T }, { etages = 2, sortie = 'barbotin', frein = true, m = M.rouge }) {
+export function reducteur({ P, T }, { etages = 2, sortie = 'barbotin', frein = true, satellites = [3, 3, 3], m = M.rouge }) {
   const mo = moteurOrbital(-0.5, { e: 1, sortie: 0 }); // arbre retourné vers +X
   const g = groupe(mo.corps, mo.fond), o = [mo.anneau, mo.rotor, mo.cases, mo.arbre], ret = (q) => { const w = groupe(q); w.position.x = -0.62; w.rotation.y = Math.PI; w.children[0].position.x += 0; return w; };
   P('Moteur orbital : corps', ret(g)); P('Moteur orbital : stator, rotor et huile', ...o.map(ret));
@@ -224,7 +229,7 @@ export function reducteur({ P, T }, { etages = 2, sortie = 'barbotin', frein = t
     const fixes = groupe(), tour = groupe(); for (let i = 0; i < 4; i++) { fixes.add(bague(x + i * 0.014, x + i * 0.014 + 0.006, 0.045, 0.095, M.sombre, O)); tour.add(bague(x + 0.007 + i * 0.014, x + 0.013 + i * 0.014, 0.02, 0.08, M.bronze)); }
     arbre.add(tour); P('Frein à disques', fixes); x += 0.09;
   }
-  const et = []; for (let i = 0; i < etages; i++) { const e = planetaire({ zs: i ? 18 : 15, zp: i ? 18 : 21, mo: 0.0047 + 0.0004 * i, x, e: 0.04 + 0.012 * i, re: 0.165 }); P(`Étage ${i + 1} : solaire`, e.solaire); P(`Étage ${i + 1} : satellites et porte-satellites`, e.porte); P(`Étage ${i + 1} : couronne`, e.couronne); et.push(e); x += 0.085 + 0.018 * i; }
+  const et = []; for (let i = 0; i < etages; i++) { const e = planetaire({ zs: i ? 18 : 15, zp: i ? 18 : 21, mo: 0.0047 + 0.0004 * i, x, e: 0.04 + 0.012 * i, re: 0.165, n: satellites[i] }); P(`Étage ${i + 1} : solaire`, e.solaire); P(`Étage ${i + 1} : satellites et porte-satellites`, e.porte); P(`Étage ${i + 1} : couronne`, e.couronne); et.push(e); x += 0.085 + 0.018 * i; }
   P('Carter du réducteur', revol([[-0.12, 0.1], [-0.12, 0.178], [x + 0.005, 0.178], [x + 0.005, 0.166], [-0.105, 0.166], [-0.105, 0.1]], m, O));
   const s = groupe(barre(x - 0.03, x + 0.12, 0.035, M.acier), bague(x + 0.02, x + 0.04, 0.03, 0.12, M.acier)); let suite = () => {};
   if (sortie === 'barbotin') {

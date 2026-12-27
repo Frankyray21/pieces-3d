@@ -21,11 +21,10 @@ $('sous').textContent = `${LECONS.length} mécanismes expliqués. Schémas de pr
 
 // ------------------------------------------------------------------ scène
 const viewer = new Viewer($('scene'), {
-  onSelect: (chemin) => { touche = mode === 'lecons' && chemin?.[0] !== touche ? chemin?.[0] || null : null; legender(); },
+  onSelect: (chemin) => { touche = mode === 'lecons' && chemin?.[0] !== touche ? chemin?.[0] || null : null; viewer.setSelected(touche && [touche]); legender(); },
   insets: () => { const l = $('scene').clientWidth; return l >= 620 ? { top: 24, bottom: 76, left: 165, right: 165 } : { top: 16, bottom: 64, left: 14, right: 14 }; },
 });
 viewer.setLabels(false);
-viewer.setHover = () => {}; // aucune teinte au survol ni au toucher : la pièce garde ses couleurs, son nom suffit
 
 /** Construit un mécanisme animé, ouvert ou fermé : P pose une pièce nommée, T enregistre un mouvement. */
 function monter({ nom, f, o, vue }, ferme) {
@@ -222,6 +221,7 @@ function question() {
     if (bon) quiz.bons++; else { b.classList.add('faux'); quiz.rates.push(q.l); }
     suite.append(el('p', '', {}, el('b', bon ? 'Exact. ' : `Non. La bonne réponse : ${q.choix.find((c) => c[1])[0]}. `), q.pourquoi),
       el('div', '', { className: 'pas' }, ...(q.dehors ? [el('button', "Voir l'intérieur", { onclick: (e) => { clos = !clos; e.target.textContent = clos ? "Voir l'intérieur" : 'Refermer'; montrer(q.l, clos); } })] : []), el('button', n + 1 < questions.length ? 'Question suivante' : 'Voir le résultat', { className: 'plein', onclick: () => { quiz.n++; if (quiz.n < questions.length) question(); else bilan(); } })));
+    suite.scrollIntoView({ block: 'nearest' });
   } }); return b; }));
   $('lecon').replaceChildren(el('p', `Question ${n + 1} sur ${questions.length}`, { className: 'note' }), el('h2', q.enonce), ...(q.dehors ? [el('p', 'Tourne autour avec le doigt ou la souris avant de répondre.')] : []), rep, suite);
   montrer(q.l, q.dehors);
@@ -247,7 +247,7 @@ $('jouer').onclick = () => jouer(!joue);
 $('dehors').onclick = () => { clos = !clos; boutonDehors(); montrer(lecon, clos); };
 $('recadrer').onclick = cadrer;
 $('vitesse').oninput = (e) => { vitesse = +e.target.value; if (!joue) jouer(true); };
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && touche) { touche = null; legender(); } });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && touche) { touche = null; viewer.setSelected(null); legender(); } });
 document.body.classList.toggle('large', $('scene').clientWidth >= 620); $('reperes').classList.toggle('points', $('scene').clientWidth < 620);
 window.essai = { viewer, cadrer, LECONS, ouvrir, allerA, jouer, avancer, ancres, voir: () => reperes.map((r) => [r.piece, r.texte, !!ancres.get(r.piece)?.vu]), pret: () => $('attente').hidden, situer, changer, quiz: () => quiz };
 ouvrir(lecon);

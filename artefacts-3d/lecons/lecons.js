@@ -228,7 +228,7 @@ export const FAMILLES = [
       securite: CHARGE, sources: [S.u6],
       q: ["Quel est l'avantage du vérin télescopique dans une petite galerie ?", ["Il est plus léger", "Il est court replié, avec une longue course"], 1, "Les tubes emboîtés s'additionnent : le mât reste court et la tête voyage loin."] },
     { id: 'orbital', nom: 'Moteur orbital', f: E.orbital, dehors: true,
-      role: "Petit moteur hydraulique lent et fort. C'est celui qu'on trouve le plus sur les foreuses.",
+      role: "Petit moteur hydraulique lent et fort. On le trouve sur les treuils, les chenilles et les pompes à eau.",
       etapes: [
         ["L'huile gonfle les chambres", "Le rotor a une dent de moins que son anneau. L'huile remplit les chambres d'un côté (rouge) et se vide de l'autre (bleu).", null, [["chambres d'huile", "Chambres d'huile"], ['rotor', 'Rotor']], 0.6],
         ['Le rotor roule dans son anneau', "Poussé de côté, il roule d'un rouleau à l'autre. Il fait six petites orbites pour un seul tour sur lui-même.", null, [['stator', 'Anneau et rouleaux'], ['rotor', 'Rotor']], 0.6],
@@ -288,7 +288,7 @@ export const FAMILLES = [
       q: ["Pourquoi deux crémaillères plutôt qu'une ?", ["Pour doubler le couple sans pousser l'arbre de côté", "Pour en avoir une de secours"], 0, "Elles poussent de part et d'autre du pignon : les efforts de côté s'annulent."] },
   ]],
   ['Transmettre et retenir', [
-    { id: 'reducteur', nom: 'Réducteur planétaire de roue', f: E.reducteur, o: { etages: 2, sortie: 'roue' }, dehors: true,
+    { id: 'reducteur', nom: 'Réducteur planétaire de roue', f: E.reducteur, o: { etages: 2, sortie: 'roue', satellites: [3, 4] }, dehors: true,
       role: "Il change une rotation rapide et faible en rotation lente et forte, dans l'axe de la roue.",
       etapes: [
         ['Le solaire entraîne les satellites', "Le moteur tourne le petit pignon du centre. Les satellites roulent entre lui et la couronne, qui est fixe.", null, [['Étage 1 : satellites', 'Satellites'], ['Étage 1 : couronne', 'Couronne fixe']], 0.6],
@@ -297,7 +297,7 @@ export const FAMILLES = [
       ],
       signes: ["Un carter rond et large dans la jante, avec bouchons de remplissage et de vidange.", "Un petit moteur hydraulique vissé au centre.", "Un petit boyau à part : il desserre le frein."],
       confondre: "Le moteur à pistons radiaux n'a ni gros carter ni bouchons d'huile d'engrenage.",
-      sur: [['dr600-mu', 'Brevini CTD2100.1, deux étages', 'c', 'P006', "Trois satellites au premier étage, quatre au second. Le schéma en montre trois par étage."]],
+      sur: [['dr600-mu', 'Brevini CTD2100.1, deux étages', 'c', 'P006', "Trois satellites au premier étage, quatre au second."]],
       securite: "Cale la machine avant de débrayer un réducteur ou d'ouvrir son frein : la roue devient libre.", sources: [],
       q: ["Dans ce réducteur, quelle pièce ne tourne pas ?", ["Le solaire", "La couronne", "Le porte-satellites"], 1, "La couronne est fixée au carter. C'est contre elle que les satellites roulent."] },
     { id: 'chenille', nom: 'Entraînement de chenille', f: E.reducteur, o: { etages: 3, sortie: 'barbotin' },

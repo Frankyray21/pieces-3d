@@ -23,7 +23,7 @@ const STM = [
   ['Tête de forage', F.tete, { z1: 12, z2: 24, rangs: 3 }, "Le moteur à pistons entraîne la transmission à quatre vitesses, puis une chaîne triple fait tourner la broche creuse. L'eau et les tiges passent au centre. Le schéma montre un seul étage de la transmission ; les nombres de dents sont supposés.", 'P048'],
   mandrin('P052'), serre('P032'),
   ["Vérin d'avance", F.avance, { type: 'corps', tete: 'Table et tête de forage' }, "La tige du vérin tient à la poutre et le fût tire la table : la tête avance pendant qu'elle fait tourner les tiges.", 'P021'],
-  ['Treuil à câble', F.treuil, {}, "Le moteur White entraîne le tambour par une chaîne. La vis à filets croisés fait aller et venir le guide, qui range le câble spire contre spire. Les nombres de dents du schéma sont supposés.", 'P042'],
+  treuil(14, 28, 'P042', 'White RE12'),
   eau('P036', ' Le schéma ne montre pas les cotes de la pompe Bean 435.'), emerillon('eau', 'P029'),
   orbital("L'huile gonfle les chambres d'un côté du rotor et se vide de l'autre. Le rotor roule dans son anneau : six petits mouvements d'orbite pour un tour d'arbre, donc un moteur lent et fort. C'est le genre de moteur du treuil et de la pompe à eau."),
   patte("Vérin d'inclinaison et valve de retenue"),
@@ -68,10 +68,10 @@ const TELE = (feuille) => ["Vérin d'avance télescopique", F.avance, { type: 't
 export const MECANISMES = {
   'stm-1500': STM, 'dr1500-u': DR1500, 'lp12-4845': LP12, 'cubex-mri-5200': C5200P, 'cubex-mri-6200': C6200,
   'dr600-mu': [
-    ['Moteur diesel', E.groupeDiesel, { n: 3, pompes: ['Pompe hydraulique'] }, "Le petit diesel Hatz sert à déplacer la foreuse, sans prise électrique. Le nombre de cylindres du schéma est supposé.", 'P003'],
+    ['Moteur diesel', E.groupeDiesel, { n: 3, pompes: ['Pompe hydraulique'] }, "Le petit diesel Hatz sert à déplacer la foreuse, sans prise électrique.", 'P003'],
     pompes(['Pompe hydrostatique', 'Pompe hydraulique'], 'P003', ' Moteur de 100 HP.'),
     hydro("La pompe et le moteur de la tête forment une boucle fermée. Quand le plateau de la pompe penche de l'autre côté, l'huile change de sens et la tête aussi."),
-    circuit({}), ['Réducteur de roue', E.reducteur, { etages: 1, sortie: 'roue' }, "Le moteur hydraulique tourne le pignon central de 18 dents. Les satellites roulent dans la couronne et entraînent la roue, plus lente et plus forte. Les disques de frein sont serrés par des ressorts.", 'P006'],
+    circuit({}), ['Réducteur de roue', E.reducteur, { etages: 2, sortie: 'roue', satellites: [3, 4] }, "Réducteur Brevini à deux étages : trois satellites au premier, quatre au second. Chaque étage tourne moins vite et plus fort. Douze ressorts serrent les disques du frein, l'huile les relâche.", 'P006'],
     ['Double vis sans fin de la table', E.visCouronne, { vis: 2 }, "Deux moteurs tournent chacun une vis sans fin. Elles font pivoter la table et la tiennent en place, sans jeu.", null],
     ['Tête de rotation XHS', F.tete, { z1: 11, z2: 23, rangs: 2 }, "Moteur à pistons, transmission Fairfield, puis chaîne de 11 à 23 dents jusqu'à la broche creuse. L'eau passe au centre.", 'P018'],
     mandrin('P019'), serre('P020'), ["Vérin d'avance de 40 po", F.avance, { type: 'corps', tete: 'Table et tête XHS' }, "La tige du vérin tient au mât et le fût tire la table avec la tête.", 'P016'],
@@ -80,9 +80,9 @@ export const MECANISMES = {
   'epiroc-diamec-u6': [
     pompes(['Pompe principale', 'Pompe de service'], 'P04', ' Groupe PU6E.'), circuit({ distributeur: 'Bloc de vannes', verin: 'Vérin' }),
     ['Rotation 80CC', F.tete, { entr: 'engrenage', z1: 17, z2: 44, moteurs: 1, moteur: 'brise', boite: false }, "Le moteur à pistons à cylindrée variable fait tourner la broche creuse par engrenages. Les nombres de dents sont supposés.", 'P02'],
-    ['Porte-tige', F.porteTige, {}, "L'azote sous pression pousse les coins et serre la tige, même sans huile. L'huile repousse les coins et ouvre les mors."],
+    ['Porte-tige', F.porteTige, {}, "Un ressort à gaz pousse les coins et serre la tige, même sans huile. L'huile repousse les coins et ouvre les mors. La forme des coins est supposée."],
     ['Positionneur', F.positionneur, {}, "Deux vérins lèvent le bras, un troisième bascule la glissière pour choisir l'angle du trou."],
-    ["Vérin d'avance", F.avance, { type: 'corps', tete: 'Chariot et rotation' }, "Le vérin déplace le chariot de rotation le long de la glissière."],
+    ["Vérin d'avance télescopique", F.avance, { type: 'tele', tete: 'Chariot et rotation' }, "Un vérin télescopique à action directe déplace le chariot de rotation le long de la glissière. Epiroc annonce la même force et la même vitesse dans les deux sens."],
     ['Manipulateur de tiges RHS', F.actionneur, { type: 'helice', charge: 'Bras et tige' }, "L'huile pousse un piston à dents en hélice : en glissant, il tourne, et le bras amène la tige sur l'axe du trou.", 'P03'],
     ['Palan au câble', F.treuil, { z1: 14, z2: 50, guide: false }, "Un moteur hydraulique enroule le câble qui remonte le tube intérieur. Entraînement par chaîne supposé."], emerillon('eau'),
   ],

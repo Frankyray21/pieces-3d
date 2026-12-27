@@ -84,7 +84,7 @@ export function porteTige({ P, T }, {}) {
   J.forEach((g, i) => { const s = i ? -1 : 1; g.add(plaque([[s * 0.16, -0.08], [s * 0.172, -0.1], [s * 0.212, 0.1], [s * 0.16, 0.1]], -0.07, 0.07, M.sombre)); });
   const cg = groupe(...coin); P('Coins', cg);
   const cy = [1, -1].map((s) => { const g = groupe(), o = ouvert(-60, 100); const c = groupe(bague(0, 0.36, 0.045, 0.054, M.gris, o), bague(0.35, 0.365, 0, 0.054, M.gris, o), bague(-0.01, 0.01, 0.016, 0.054, M.gris, o)); const p = groupe(bague(0, 0.022, 0, 0.044, M.bronze), barre(-0.26, 0.0, 0.015, M.chrome)); const az = volume(0, 0.044, M.azote, o), hu = volume(0.0155, 0.044, M.pression, o); g.add(c, p, az, hu); g.rotation.y = -Math.PI / 2; g.position.set(0, s * 0.235, 0.24); return { g, p, az, hu }; });
-  P("Vérins : azote d'un côté, huile de l'autre", ...cy.map((c) => c.g));
+  P("Vérins : gaz d'un côté, huile de l'autre", ...cy.map((c) => c.g));
   const tige = groupe(barre(-0.7, 0.7, rt, M.chrome), bague(-0.2, -0.19, rt * 0.98, rt * 1.01, M.noir), bague(0.3, 0.31, rt * 0.98, rt * 1.01, M.noir)); P('Tige de forage', tige);
   T((t) => { const p = phase(t, 7), u = part(p, 0.35, 0.45) - part(p, 0.85, 0.95), dz = 0.07 * u, dy = dz * 0.2; cg.position.z = dz; J[0].position.y = dy; J[1].position.y = -dy; tige.position.x = -0.2 + 0.4 * part(p, 0.47, 0.83) - 0.4 * part(p, 0.95, 1) * 1; for (const c of cy) { const x = 0.12 + dz; c.p.position.x = x; c.az.regler(x + 0.022, 0.35); c.hu.regler(0.01, x, u > 0.02 ? M.pression : M.retour); } });
 }
