@@ -443,7 +443,7 @@ export const FAMILLES = [
       sur: [['du311-std', 'Carrousel de 17 tiges', 'c', 'P108', 'Le schéma montre 12 places. Le mécanisme exact est à vérifier sur la machine.']],
       securite: "Garde les mains hors du carrousel : il avance d'un coup.", sources: [],
       q: ["Qu'apporte la croix de Malte ?", ["Une rotation continue et rapide", "Un cran exact, puis un blocage"], 1, "Le doigt avance d'une place, puis le meneur verrouille jusqu'au tour suivant."] },
-    { id: 'positionneur', nom: 'Positionneur du mât', f: F.positionneur,
+    { id: 'positionneur', nom: 'Positionneur du mât', f: F.positionneur, zoom: 0.72,
       role: "Il place la glissière à la bonne hauteur et au bon angle avant de forer.",
       etapes: [
         ['Lever le bras', "Les deux vérins de levage s'allongent ensemble et lèvent le bras.", [0.3, 4.9], [['Vérins de levage', 'Vérins de levage'], ['Bras', 'Bras']]],
@@ -483,5 +483,20 @@ const TRAJETS = {
   mandrin: ["L'huile entre dans la chambre annulaire.", "Elle pousse le piston et le bol contre les ressorts : les mors s'ouvrent.", "Quand la pression tombe, les ressorts chassent l'huile et le mandrin serre."],
   'porte-tige': ["L'huile entre du côté de la tige des deux petits vérins.", "Elle recule les coins et comprime l'azote : les mors s'ouvrent.", "Quand la pression tombe, l'azote chasse l'huile et les mors serrent."],
   positionneur: ["L'huile entre sous le piston des vérins de levage : le bras monte.", "Le vérin de bascule reçoit la sienne à part.", "Pour redescendre, elle entre du côté de la tige."],
+  triplex: ["L'eau arrive par la conduite du bas.", "Quand un plongeur recule, le clapet du bas s'ouvre et la chambre se remplit.", "Quand il avance, le clapet du bas se ferme et celui du haut s'ouvre.", "L'eau sort sous pression par la conduite du haut.", "À côté, l'huile (rouge et bleu) fait tourner le moteur de la pompe."],
+  surcompresseur: ["L'air entre par le clapet d'aspiration quand le piston descend (bleu pâle).", "Le piston remonte et le comprime : il chauffe (orange).", "Le clapet de refoulement s'ouvre et l'air part vers le marteau."],
+  marteau: ["L'air descend au centre des tiges.", "Il remplit la chambre sous le piston et le soulève.", "Il passe au-dessus et lance le piston sur le taillant.", "Il sort par le taillant et remonte les déblais autour des tiges."],
+  emerillon: ["L'eau arrive par le boyau, qui ne tourne pas.", "Elle passe du corps fixe à la broche tournante ; la garniture l'empêche de fuir.", "Elle descend au centre des tiges jusqu'à la couronne."],
+  reducteur: ["L'huile sous pression entre dans le moteur par un orifice (rouge).", "Elle gonfle les chambres et fait tourner le rotor.", "Elle ressort par l'autre orifice (bleu).", "Ensuite, plus d'huile sous pression : ce sont les engrenages qui transmettent la force."],
+  chenille: ["L'huile sous pression entre dans le moteur (rouge).", "Elle fait tourner le rotor, puis ressort (bleu).", "Les trains d'engrenages ralentissent la rotation et tirent la chaîne."],
+  vis: ["Chaque moteur reçoit son huile par un orifice (rouge) et la rend par l'autre (bleu).", "Quand on inverse, les deux boyaux échangent leur rôle et la couronne repart dans l'autre sens."],
+  'tete-chaine': ["L'huile sous pression entre au dos du moteur (rouge).", "Elle pousse les pistons, puis ressort par l'autre orifice (bleu).", "Au centre, l'eau de forage traverse la broche creuse. Les deux ne se mêlent jamais."],
+  'tete-engrenage': ["L'huile alimente les deux moteurs à la fois (rouge), puis ressort (bleu).", "Au centre, l'air du marteau traverse la broche creuse. Les deux ne se mêlent jamais."],
+  treuil: ["L'huile entre dans le moteur par un orifice (rouge) et ressort par l'autre (bleu).", "Pour dérouler le câble, les deux boyaux échangent leur rôle."],
+  carrousel: ["L'huile entre dans le moteur (rouge) et ressort (bleu).", "Le moteur tourne sans arrêt : c'est la croix de Malte qui fait avancer les tiges par coups."],
 };
-export const LECONS = FAMILLES.flatMap(([famille, l]) => l.map((x) => Object.assign(x, { famille, o: x.o || {}, trajet: TRAJETS[x.id] })));
+/** Fluide suivi quand ce n'est pas l'huile, vitesse réduite pour le suivre des yeux, et mécanismes dont les engrenages restent pleins. */
+const FLUIDES = { triplex: "l'eau", emerillon: "l'eau", surcompresseur: "l'air", marteau: "l'air" };
+const ALLURES = { reducteur: 0.3, chenille: 0.3, 'tete-chaine': 0.35, 'tete-engrenage': 0.35, treuil: 0.35, vis: 0.45, marteau: 0.5 };
+const PLEINS = new Set(['reducteur', 'chenille', 'vis', 'tete-chaine', 'tete-engrenage', 'treuil', 'carrousel']);
+export const LECONS = FAMILLES.flatMap(([famille, l]) => l.map((x) => Object.assign(x, { famille, o: x.o || {}, trajet: TRAJETS[x.id], fluide: FLUIDES[x.id] || "l'huile", allure: ALLURES[x.id] || 1, plein: PLEINS.has(x.id) })));

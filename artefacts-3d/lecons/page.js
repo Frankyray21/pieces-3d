@@ -30,14 +30,14 @@ const viewer = new Viewer($('scene'), {
 viewer.setLabels(false);
 
 /** Construit un mécanisme animé, ouvert ou fermé : P pose une pièce nommée, T enregistre un mouvement. */
-function monter({ nom, f, o, vue }, ferme, suivie) {
+function monter({ nom, f, o, vue, plein }, ferme, suivie) {
   const suite = [], groupes = [];
   fermer(ferme); suivre(suivie);
   try {
     const b = { [nom]: (api) => {
       f({ P: (n, ...q) => { const g = new THREE.Group(); g.add(...q); if (ferme) g.traverse((c) => { if (c.userData.flux) c.scale.setScalar(0); }); groupes.push(g); api.part(n, g, null, { noLabel: true }); return g; }, T: (t) => suite.push(t) }, { ...o, dehors: ferme });
       for (const t of suite) t(0.6);
-      if (suivie) groupes.forEach(vitrer);
+      if (suivie) groupes.forEach((g) => vitrer(g, plein));
       return { view: { dir: vue || (typeof f.vue === 'function' ? f.vue(o) : f.vue) || [0.45, 0.5, 1] } };
     } };
     return { model: buildProcedural(b, nom), suite };
@@ -105,7 +105,7 @@ function poser() { for (let t = Math.max(0, horloge - 0.4); t < horloge; t += 0.
 function avancer(dt) {
   const e = etape(), f = !clos && e?.[2];
   if (attente > 0) { attente -= dt; if (attente <= 0) { horloge = f ? f[0] : horloge; } return; }
-  horloge += dt * vitesse * (e?.[4] || 1);
+  horloge += dt * vitesse * (e?.[4] || 1) * (huileMontree() ? lecon.allure : 1);
   if (f && horloge >= f[1]) { horloge = f[1]; attente = 0.7; }
   for (const t of tics) t(horloge);
   viewer.invalidate();
@@ -143,8 +143,9 @@ function situerLieu() {
 function situer() {
   if (!reperes.length) return;
   if (lieu) { const v = viewer.camera.matrixWorld.elements.map((x) => x.toFixed(3)).join() + $('scene').clientWidth; if (v !== vueSituee) { vueSituee = v; situerLieu(); } return; }
+  const voulues = new Set(huileMontree() ? reperes.map(({ piece }) => encres[pieces.indexOf(piece)]) : []); // une pièce transparente ne cache pas les repères des autres
   const r = viewer.renderer, mats = mailles.map(([m]) => m.material), caches = [];
-  mailles.forEach(([m, e]) => { if (m.material.transparent && m.material.opacity < 0.6 && !huileMontree()) { if (m.visible) { caches.push(m); m.visible = false; } } else m.material = e; });
+  mailles.forEach(([m, e]) => { if (m.material.transparent && m.material.opacity < 0.6 && !voulues.has(e)) { if (m.visible) { caches.push(m); m.visible = false; } } else m.material = e; });
   const fond = viewer.scene.background, alpha = r.getClearAlpha(), couleur = r.getClearColor(new THREE.Color());
   r.setRenderTarget(calque); r.setClearColor(0x000000, 0); r.clear(); r.render(viewer.model.root, viewer.camera);
   r.readRenderTargetPixels(calque, 0, 0, LC, LC, pixels);
@@ -233,15 +234,15 @@ const ligneOu = () => { const l = lecon.sur.filter(place); return l.find(([d]) =
 function boutonDehors() {
   $('retour').hidden = $('pres').hidden = !lieu; $('jouer').hidden = !!lieu; $('ou').hidden = !!lieu || mode === 'quiz' || !ligneOu(); $('allure').style.display = lieu ? 'none' : '';
   if (lieu) $('pres').textContent = lieu.pres ? 'Toute la foreuse' : "S'approcher";
-  $('huile').hidden = mode === 'quiz' || !lecon.trajet || !!lieu || clos; $('huile').textContent = huile ? 'Voir les pièces' : "Voir l'huile";
+  $('huile').hidden = mode === 'quiz' || !lecon.trajet || !!lieu || clos; $('huile').textContent = huile ? 'Voir les pièces' : `Voir ${lecon.fluide}`;
   $('dehors').hidden = mode === 'quiz' || !lecon.dehors || !!lieu; appuye($('dehors'), clos); $('dehors').textContent = clos ? "Voir l'intérieur" : 'Vu de dehors';
 }
 function ecrire() {
   const l = lecon, ici = foreuse ? [...l.sur].sort((a, b) => (b[0] === foreuse) - (a[0] === foreuse)) : l.sur;
   $('lecon').replaceChildren(
     el('h2', l.nom), el('p', l.role, { className: 'role' }), el('section', '', { id: 'etape' }),
-    ...(l.trajet ? [el('div', '', { className: 'huiles' }, ...[['#e0261d', 'huile sous pression'], ['#2368d8', 'retour ou aspiration']].map(([c, t]) => { const i = el('i'); i.style.background = c; return el('span', '', {}, i, t); }))] : []),
-    ...(l.trajet ? [el('h3', "Le trajet de l'huile"), el('ol', '', { className: 'trajet' }, ...l.trajet.map((s) => el('li', s)))] : []),
+    ...(l.trajet && (l.fluide === "l'huile" || l.id === 'triplex') ? [el('div', '', { className: 'huiles' }, ...[['#e0261d', 'huile sous pression'], ['#2368d8', 'retour ou aspiration']].map(([c, t]) => { const i = el('i'); i.style.background = c; return el('span', '', {}, i, t); }))] : []),
+    ...(l.trajet ? [el('h3', `Le trajet de ${l.fluide}`), el('ol', '', { className: 'trajet' }, ...l.trajet.map((s) => el('li', s)))] : []),
     el('h3', 'Le reconnaître de dehors'), el('ul', '', {}, ...l.signes.map((s) => el('li', s))),
     ...(l.confondre ? [el('p', '', {}, el('b', 'Ne pas confondre. '), l.confondre)] : []),
     el('h3', 'Sur les foreuses'),

@@ -30,7 +30,7 @@ export function tete({ P, T }, { entr = 'chaine', z1 = 12, z2 = 24, rangs = 3, m
     P(n > 1 ? `Pignon ${i + 1}` : entr === 'chaine' ? 'Pignon menant' : 'Pignon moteur', w);
     let pl = null, mot, x = -0.16;
     if (bt) { pl = planetaire({ zs: 15, zp: 15, mo: 0.0042, x: -0.24, e: 0.04, re: 0.13 }); const q = (o) => en(groupe(o), 0, y, z); P('Transmission : solaire', q(pl.solaire)); P('Transmission : satellites', q(pl.porte)); P('Transmission : couronne et carter', q(pl.couronne), q(revol([[-0.29, 0.12], [-0.29, 0.142], [-0.14, 0.142], [-0.14, 0.12]], M.gris, O))); x = -0.29; }
-    if (moteur === 'brise') { mot = moteurBrise(0, { e: 0.95, m: M.gris }); const g = (...o) => { const q = groupe(...o); q.rotation.y = Math.PI; return en(groupe(q), x - 0.09, y, z); }; P('Moteur : carter', g(mot.carter, mot.arriere)); P('Moteur : arbre et flasque', g(mot.flasque)); P('Moteur : barillet et pistons', g(mot.fut, mot.pistons)); } else { mot = moteurOrbital(0, { e: 0.95, sortie: 0.06 }); const g = (...o) => { const q = groupe(...o); q.rotation.y = Math.PI; return en(groupe(q), x, y, z); }; const s = n > 1 ? ` ${i + 1}` : ''; P(`Moteur orbital${s} : corps`, g(mot.corps, mot.fond)); P(`Moteur orbital${s} : rotor, stator et huile`, g(mot.anneau), g(mot.rotor), g(mot.cases), g(mot.arbre)); }
+    if (moteur === 'brise') { mot = moteurBrise(0, { e: 0.95, m: M.gris, ports: true }); const g = (...o) => { const q = groupe(...o); q.rotation.y = Math.PI; return en(groupe(q), x - 0.09, y, z); }; P('Moteur : carter', g(mot.carter, mot.arriere)); P('Moteur : arbre et flasque', g(mot.flasque)); P('Moteur : barillet et pistons', g(mot.fut, mot.pistons)); } else { mot = moteurOrbital(0, { e: 0.95, sortie: 0.06 }); const g = (...o) => { const q = groupe(...o); q.rotation.y = Math.PI; return en(groupe(q), x, y, z); }; const s = n > 1 ? ` ${i + 1}` : ''; P(`Moteur orbital${s} : corps`, g(mot.corps, mot.fond)); P(`Moteur orbital${s} : rotor, stator et huile`, g(mot.anneau), g(mot.rotor), g(mot.cases), g(mot.arbre)); }
     return { men, pl, mot, a };
   });
   const chemin = [[-0.52, 0, 0], [0, 0, 0], [0.52, 0, 0]], f = flux(chemin, fl, { n: 46, r: 0.011, dispersion: 0.02 }); P(fluide === 'eau' ? "Passage de l'eau" : "Passage de l'air", f);
@@ -42,7 +42,7 @@ export function tete({ P, T }, { entr = 'chaine', z1 = 12, z2 = 24, rangs = 3, m
     for (const g of G) {
       if (!ch) g.men.rotation.x = engrene(b, z2, z1, g.a);
       const v = ch ? (b * z2) / z1 : (-b * z2) / z1; let e = v; if (g.pl) { e = v * g.pl.rapport; g.pl.tourner(e); }
-      g.mot.tourner(-e, 1);
+      g.mot.tourner(-e, e > 0 ? -1 : 1);
     }
     f.avancer(t * 0.25);
   });
@@ -115,7 +115,7 @@ export function avance({ P, T }, { type = 'corps', tete: nomTete = 'Table et tê
     fx.position.x = -0.35; regler = (x, s) => { const q1 = -0.35 + part(x, -0.75, 0.05) * 0.52 , q2 = part(x, 0.05, 0.75) * 0.0; void q2; mi.position.x = q1 + 0.0; const qe = q1 + 0.0 + part(x, 0.0, 0.75) * 0.5 ; ex.position.x = qe; b.regler(-0.32, q1 + 0.58, s > 0 ? M.pression : M.retour); a.regler(q1 - 0.58, -0.38, s > 0 ? M.retour : M.pression); c.regler(qe - 0.585, q1 - 0.62, s > 0 ? M.retour : M.pression); return qe; };
   }
   let av = 0;
-  T((t) => { const p = phase(t, 12), x = -0.75 + 1.5 * (part(p, 0.03, 0.55) - part(p, 0.62, 0.95)), s = p < 0.58 ? 1 : -1, q = regler(x, s) ?? x; ch.position.x = q; tg.position.x = q; av = 6 * (Math.floor(t / 12) + part(p, 0, 0.6)) * TAU; ti.rotation.x = av; });
+  T((t) => { const p = phase(t, 12), x = (-0.75 + 1.5 * (part(p, 0.03, 0.55) - part(p, 0.62, 0.95))) * (type === 'corps' ? 0.6 : 1), s = p < 0.58 ? 1 : -1, q = regler(x, s) ?? x; ch.position.x = q; tg.position.x = q; av = 6 * (Math.floor(t / 12) + part(p, 0, 0.6)) * TAU; ti.rotation.x = av; });
 }
 
 // ------------------------------------------------------------------ treuil à câble
@@ -221,14 +221,14 @@ export function emerillon({ P, T }, { fluide = 'eau' }) {
   const f = fluide === 'eau' ? M.eau : M.air, o = ouvert(-35, 115), oi = ouvert(-10, 95); P('Corps fixe', revol([[-0.3, 0.05], [-0.3, 0.12], [-0.27, 0.14], [0.26, 0.14], [0.26, 0.075], [0.24, 0.075], [0.24, 0.118], [-0.02, 0.118], [-0.02, 0.09], [-0.1, 0.09], [-0.1, 0.05]], M.rouge, o));
   const b = groupe(revol([[-0.1, 0.03], [-0.1, 0.048], [0.0, 0.048], [0.0, 0.06], [0.3, 0.06], [0.32, 0.075], [0.46, 0.066], [0.46, 0.03]], M.acier, oi), en(boite(0.06, 0.004, 0.012, M.noir), 0.38, 0.073, 0)); P('Broche tournante', b);
   const r1 = roulement(0.03, 0.09, 0.0605, 0.118, o), r2 = roulement(0.15, 0.21, 0.0605, 0.118, o); P('Roulements', r1, r2); P('Garniture et joints', ...[0, 1, 2, 3].map((i) => bague(-0.095 + i * 0.022, -0.077 + i * 0.022, 0.0485, 0.0895, i % 2 ? M.noir : M.bronze, o)));
-  P('Raccord et boyau', tuyau([[-0.24, 0.1, 0], [-0.25, 0.25, 0], [-0.4, 0.42, 0.02], [-0.7, 0.45, 0.05]], 0.036, M.noir)); const a = flux([[-0.24, 0.18, 0], [-0.22, 0.03, 0], [-0.1, 0, 0], [0.2, 0, 0], [0.62, 0, 0]], f, { n: 44, r: 0.01, dispersion: 0.012 }); P(fluide === 'eau' ? 'Eau' : 'Air', a);
+  P('Raccord et boyau', tuyau([[-0.24, 0.1, 0], [-0.25, 0.25, 0], [-0.4, 0.42, 0.02], [-0.7, 0.45, 0.05]], 0.036, M.noir)); const a = flux([...(huileSuivie() ? [[-0.7, 0.45, 0.05], [-0.4, 0.42, 0.02], [-0.25, 0.25, 0]] : []), [-0.24, 0.18, 0], [-0.22, 0.03, 0], [-0.1, 0, 0], [0.2, 0, 0], [0.62, 0, 0]], f, { n: huileSuivie() ? 70 : 44, r: 0.01, dispersion: 0.012 }); P(fluide === 'eau' ? 'Eau' : 'Air', a);
   T((t) => { b.rotation.x = t * 1.2; r1.tourner(t * 1.2); r2.tourner(t * 1.2); a.avancer(t * 0.3); });
 }
 /** Direction articulée : deux vérins croisés plient le porteur. Vue de dessus. */
 export function direction({ P, T }, {}) {
   const Cadre = (s, m) => { const g = groupe(en(boite(0.85, 0.07, 0.05, m), s * 0.55, 0, 0.2), en(boite(0.85, 0.07, 0.05, m), s * 0.55, 0, -0.2), en(boite(0.05, 0.07, 0.45, m), s * 0.95, 0, 0), en(boite(0.05, 0.07, 0.45, m), s * 0.28, 0, 0), en(boite(0.32, 0.03, 0.12, m), s * 0.14, s * 0.02, 0)); for (const z of [-0.4, 0.4]) { const r = revol([[-0.08, 0.1], [-0.07, 0.2], [0.07, 0.2], [0.08, 0.1]], M.caoutchouc), j = bague(-0.06, 0.06, 0.02, 0.1, M.gris), w = en(groupe(r, j), s * 0.65, 0, z); w.rotation.y = Math.PI / 2; g.add(w); } g.add(en(barre(-0.4, 0.4, 0.03, M.sombre), 0, 0, 0)); const es = g.children.at(-1); es.rotation.y = Math.PI / 2; es.position.x = s * 0.65; return g; };
   const ar = Cadre(-1, M.jaune), av = Cadre(1, M.jaune); P('Châssis arrière', ar); P('Châssis avant', av); P("Axe d'articulation", maille(new THREE.CylinderGeometry(0.045, 0.045, 0.16, 32), M.acier));
-  const V = [1, -1].map(() => verin({ L: 0.27, re: 0.036, rt: 0.016, m: M.noir, o: ouvert(-130, 40) })); P('Vérins de direction croisés', ...V);
+  const V = [1, -1].map(() => verin({ L: 0.285, re: 0.036, rt: 0.016, m: M.noir, o: ouvert(-130, 40) })); P('Vérins de direction croisés', ...V);
   T((t) => { const a = 0.55 * Math.sin(t * 0.6), d = Math.cos(t * 0.6); av.rotation.y = a; ar.rotation.y = 0; [1, -1].forEach((s, i) => { const A = [-0.3, 0.09, s * 0.15], bx = 0.2, bz = s * 0.13, B = [bx * Math.cos(a) + bz * Math.sin(a), 0.09, -bx * Math.sin(a) + bz * Math.cos(a)]; tendre(V[i], A, B, -s * d); V[i].rotateX(0); }); });
 }
 /** Positionneur : deux vérins lèvent le bras, un vérin bascule la glissière. */
@@ -236,7 +236,7 @@ export function positionneur({ P, T }, {}) {
   P('Socle', en(boite(0.9, 0.06, 0.5, M.jaune), 0.05, -0.05, 0), en(boite(0.06, 0.24, 0.05, M.jaune), 0, 0.1, 0.17), en(boite(0.06, 0.24, 0.05, M.jaune), 0, 0.1, -0.17), en(boite(0.1, 0.1, 0.3, M.jaune), 0.35, 0.03, 0));
   const Lb = 1.1, bras = groupe(en(boite(Lb, 0.12, 0.05, M.jaune), Lb / 2, 0, 0.1), en(boite(Lb, 0.12, 0.05, M.jaune), Lb / 2, 0, -0.1), en(boite(0.05, 0.12, 0.2, M.jaune), 0.7, 0, 0)); P('Bras', en(bras, 0, 0.18, 0));
   const gl = groupe(en(boite(2.2, 0.07, 0.16, M.gris), 0.1, 0.09, 0), en(boite(0.3, 0.12, 0.2, M.jaune), 0.45, 0.19, 0), en(barre(-1.1, 1.3, 0.025, M.chrome), 0, 0.27, 0), en(boite(0.12, 0.14, 0.12, M.jaune), 0, 0.02, 0), en(boite(0.12, 0.14, 0.08, M.sombre), -0.42, 0.0, 0)); P('Glissière', gl);
-  const V = [0.19, -0.19].map(() => verin({ L: 0.42, re: 0.045, rt: 0.02, m: M.noir })), B = verin({ L: 0.36, re: 0.042, rt: 0.019, m: M.noir }); P('Vérins de levage', ...V); P('Vérin de bascule', B);
+  const V = [0.19, -0.19].map(() => verin({ L: 0.34, re: 0.04, rt: 0.018, m: M.noir })), B = verin({ L: 0.21, re: 0.036, rt: 0.016, m: M.noir }); P('Vérins de levage', ...V); P('Vérin de bascule', B);
   T((t) => { const p = phase(t, 14), a = (28 + 26 * (part(p, 0.02, 0.35) - part(p, 0.6, 0.95))) * RAD, s = p < 0.45 ? 1 : -1, i = (62 * (part(p, 0.15, 0.5) - part(p, 0.55, 0.9))) * RAD, si = p < 0.52 ? 1 : -1; bras.rotation.z = a; const at = (d, h) => [d * Math.cos(a) - h * Math.sin(a), 0.18 + d * Math.sin(a) + h * Math.cos(a)]; const [x, y] = at(Lb, 0); gl.position.set(x, y, 0); gl.rotation.z = i; [0.17, -0.17].forEach((z, k) => { const [bx, by] = at(0.62, -0.02); tendre(V[k], [0.38, 0.05, z], [bx, by, z], s); }); const [cx, cy] = at(0.42, 0.06), ex = -0.42, ey = 0.0, E = [x + ex * Math.cos(i) - ey * Math.sin(i), y + ex * Math.sin(i) + ey * Math.cos(i), 0]; tendre(B, [cx, cy, 0], E, si); });
 }
 tete.vue = [1, 0.4, 0.75]; carrousel.vue = [0.9, 0.35, 0.8]; circuit.vue = [0.12, 0.22, 1]; marteau.vue = [0.12, 0.35, 1]; direction.vue = [0.25, 1.1, 0.9]; positionneur.vue = [0.3, 0.3, 1]; stabilisateur.vue = [0.2, 0.25, 1]; avance.vue = [0.15, 0.45, 1]; mandrin.vue = [0.3, 0.45, 1];

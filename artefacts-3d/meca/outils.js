@@ -206,14 +206,14 @@ export function ressort(r, fil, spires, m = M.ressort) {
 export function volume(r0, r1, m, o) {
   const v = revol(rect(0, 1, r0, r1), m, { ...o, coupe: m });
   const regler = (x0, x1, mat) => { v.visible = x1 - x0 > 1e-4; v.position.x = x0; v.scale.x = Math.max(1e-4, x1 - x0); if (mat) teinter(v, mat); };
-  if (!suivie || !HUILES.has(m)) { v.regler = regler; return v; }
+  if (!suivie || o?.brut || !HUILES.has(m)) { v.regler = regler; return v; }
   const gr = grainsDe(r0, r1, m), g = groupe(v, gr);
   g.regler = (x0, x1, mat) => { regler(x0, x1, mat); if (mat) teinter(gr, mat); gr.remplir(x0, x1); g.userData.alim?.pousser(x1 - x0, mat); };
   return g;
 }
-const RIEN = new THREE.Vector3(1e-6, 1e-6, 1e-6), HUILES = new Set([M.pression, M.retour, M.huile]);
+const RIEN = new THREE.Vector3(1e-6, 1e-6, 1e-6), HUILES = new Set([M.pression, M.retour, M.huile, M.air]);
 /** Grains d'huile d'une chambre : ils avancent avec le bout qui bouge (piston) et passent par le bout fixe, comme l'huile. */
-function grainsDe(r0, r1, m) {
+export function grainsDe(r0, r1, m) {
   const ep = r1 - r0, plein = r0 < 0.3 * r1, fin = plein && r1 < 0.045, r = fin ? 0.4 * r1 : Math.max(0.0085, 0.16 * ep), pas = r * (fin ? 2.9 : 5), rangs = [];
   if (fin) rangs.push([0, 0]);
   else if (plein) { rangs.push([0, 0]); for (let i = 0; i < 5; i++) rangs.push(polaire(r1 * 0.66, (i / 5) * TAU)); }
@@ -240,13 +240,15 @@ export function alimenter(vol, pts, r = 0.014, gain = 4) {
 }
 const clairs = new Map();
 const clair = (m) => { if (!clairs.has(m)) { const c = m.clone(); c.transparent = true; c.opacity = 0.26; c.depthWrite = false; clairs.set(m, c); } return clairs.get(m); };
-/** Rend transparents les carters et les volumes pleins d'huile ; les grains d'huile et les petites pièces mobiles restent nets. */
-export function vitrer(racine) {
+/** Rend transparents les carters et les volumes pleins d'huile ; les grains d'huile et les petites pièces mobiles restent nets.
+ *  partiel : engrenages, chaînes et arbres restent pleins (réducteurs, têtes, treuil). */
+export function vitrer(racine, partiel = false) {
   const fluides = new Set([M.pression, M.retour, M.huile, M.air, M.airChaud, M.eau, M.azote]), corps = new Set([M.gris, M.rouge, M.jaune, M.noir, M.bleu, M.sombre, M.coupe, M.caoutchouc, M.verre]);
+  if (partiel) corps.delete(M.sombre);
   racine.traverse((o) => {
     if (!o.isMesh || o.userData.flux || o.userData.net) return;
     if (o.userData.pale) { o.material = VITRE.acier; return; }
-    if (fluides.has(o.material)) { o.userData.clair = true; o.material = clair(o.material); } else if (corps.has(o.material)) { o.material = VITRE.corps; o.castShadow = false; } else if (o.material === M.acier) { o.material = VITRE.acier; o.castShadow = false; }
+    if (fluides.has(o.material)) { o.userData.clair = true; o.material = clair(o.material); } else if (corps.has(o.material)) { o.material = VITRE.corps; o.castShadow = false; } else if (o.material === M.acier && !partiel) { o.material = VITRE.acier; o.castShadow = false; }
   });
 }
 const VITRE = { corps: std(0x8d99a5, 0.5, 0.1, { transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }), acier: std(0xa9b2bb, 0.35, 0.4, { transparent: true, opacity: 0.42, depthWrite: false }) };

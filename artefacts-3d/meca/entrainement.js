@@ -2,7 +2,7 @@
 // Chaque fonction reçoit P (pose une pièce nommée), T (enregistre un mouvement en fonction du temps, en secondes) et ses options.
 import * as THREE from 'three';
 import { TAU, RAD, M, groupe, maille, en, polaire, ouvert, revol, bague, barre, boite, plaque, cercle, engrenage, couronne, engrene, planetaire,
-  chaine, boucle, exemplaires, ressort, volume, teinter, tuyau, flux, roulement, phase, part, huileSuivie, alimenter } from './outils.js';
+  chaine, boucle, exemplaires, ressort, volume, teinter, tuyau, flux, roulement, phase, part, huileSuivie, alimenter, grainsDe } from './outils.js';
 
 const O = ouvert(-25, 110);
 
@@ -85,10 +85,19 @@ export function moteurOrbital(x, { e = 1, m = M.noir, z = 6, sortie = 0.09, sens
   // huile suivie : chaque chambre se remplit et se vide par le distributeur, derrière le rotor
   const lc = 0.07 * e, pc = 0.0155 * e, filets = huileSuivie() ? cases.map(() => { const f = exemplaires(new THREE.SphereGeometry(0.0046 * e, 10, 8), M.pression, 5); f.castShadow = false; f.userData.flux = true; return f; }) : [];
   const couler = (i, a, u) => { const f = filets[i], q = 0.5 * (1 + Math.cos(a - u)) * lc; let j = 0; for (let s = q % pc; s < lc * 0.99 && j < 5; s += pc) { const w = s / lc, [y, z_] = polaire((0.044 + 0.014 * w) * e, a); f.placer(j++, k(0.055 + 0.082 * w), y, z_); } f.count = j; f.fini(); };
-  return { corps, fond, anneau: groupe(anneau, rouleaux), rotor, cases: groupe(...cases, ...filets), arbre: groupe(arbre, cardan), k, tourner(t) {
+  // orifices A et B, puis galerie autour du distributeur ; le sens de rotation dit lequel est sous pression
+  anneau.userData.pale = true;
+  const cols = huileSuivie() ? [[-0.025, 0.041], [0.025, 0.068]].map(([z_, xx]) => {
+    const f = [-1, 1].map((d) => flux([[0.2, z_], [0.136, z_], [0.073, z_ * 0.8], ...[25, 60, 100, 140, 175].map((v) => polaire(0.0455, d * v * RAD))].map(([y, w]) => [k(xx), y * e, w * e]), M.pression, { n: 17, r: 0.0048 * e }));
+    return groupe(tuyau([[k(xx), 0.2 * e, z_ * e], [k(xx), 0.136 * e, z_ * e], [k(xx), 0.077 * e, z_ * e]], 0.01 * e, M.verre), ...f);
+  }) : [];
+  let avant = null, dir = 1, coule = 0;
+  return { corps: cols.length ? groupe(corps, ...cols) : corps, fond, anneau: groupe(anneau, rouleaux), rotor, cases: groupe(...cases, ...filets), arbre: groupe(arbre, cardan), k, tourner(t) {
     const u = -z * t, [y, zz] = polaire(ec, u);
+    if (avant != null && Math.abs(t - avant) > 1e-7) { dir = Math.sign(t - avant); coule += Math.max(-1, Math.min(1, t - avant)); } avant = t;
+    cols.forEach((c, i) => c.children.slice(1).forEach((f, j) => { f.avancer((i ? -1 : 1) * coule * 0.36 + j * 0.03); teinter(f, (i ? -1 : 1) * dir > 0 ? M.pression : M.retour); }));
     rotor.position.set(0, y, zz); rotor.rotation.x = t; arbre.rotation.x = t;
-    cases.forEach((c, i) => { const a = ((i + 0.5) / n) * TAU; const q = Math.sin(a - u) * sens > 0 ? M.retour : M.pression; teinter(c, q); if (filets[i]) { teinter(filets[i], q); couler(i, a, u); } });
+    cases.forEach((c, i) => { const a = ((i + 0.5) / n) * TAU; const q = Math.sin(a - u) * sens * dir > 0 ? M.retour : M.pression; teinter(c, q); if (filets[i]) { teinter(filets[i], q); couler(i, a, u); } });
   } };
 }
 const poserOrbital = (P, mo, nom = 'Moteur orbital') => {
@@ -97,7 +106,7 @@ const poserOrbital = (P, mo, nom = 'Moteur orbital') => {
 
 // ------------------------------------------------------------------ moteur à axe brisé
 /** Moteur à pistons à axe brisé, arbre vers −X à partir de x ; tourner(angle). */
-export function moteurBrise(x, { e = 1, tilt = 25 * RAD, m = M.gris } = {}) {
+export function moteurBrise(x, { e = 1, tilt = 25 * RAD, m = M.gris, ports = false } = {}) {
   const n = 7, r = 0.05 * e, L = 0.11 * e, k = (v) => x + v * e, fut = groupe(), flasque = groupe(barre(k(-0.12), k(0), 0.02 * e, M.acier), bague(k(0), k(0.022), 0, 0.066 * e, M.acier));
   const c = en(groupe(), k(0.022)); c.rotation.z = tilt;
   fut.add(plaque(Array.from({ length: 84 }, (_, i) => { const a = (i / 84) * TAU, q = Math.cos(n * a); return polaire((0.066 - 0.012 * Math.max(0, q) ** 0.5) * e, a); }), 0.075 * e, 0.16 * e, M.sombre));
@@ -106,9 +115,14 @@ export function moteurBrise(x, { e = 1, tilt = 25 * RAD, m = M.gris } = {}) {
   for (let i = 0; i < n; i++) { const p = groupe(barre(0, L, 0.0125 * e, M.chrome), maille(new THREE.SphereGeometry(0.0165 * e, 14, 10), M.bronze)); pistons.add(p); liste.push(p); const h = volume(0, 0.0135 * e, M.pression); fut.add(h); huile.push(h); }
   const carter = groupe(revol([[k(-0.09), 0.022 * e], [k(-0.09), 0.09 * e], [k(0.03), 0.09 * e], [k(0.03), 0.072 * e], [k(-0.07), 0.072 * e], [k(-0.07), 0.022 * e]], m, O));
   const arriere = en(groupe(revol([[0.172 * e, 0], [0.172 * e, 0.078 * e], [0.21 * e, 0.075 * e], [0.21 * e, 0]], m, O), revol([[0.0, 0.076 * e], [0, 0.09 * e], [0.21 * e, 0.09 * e], [0.21 * e, 0.076 * e]], m, ouvert(-60, 150))), k(0.022)); arriere.rotation.z = tilt;
+  fut.children[0].userData.pale = true;
+  const cols = ports && huileSuivie() ? [1, -1].map((s) => { const l = [[0.2, 0.06, 0.3], [0.2, 0.04, 0.2], [0.195, 0, 0.1], [0.178, 0, 0.05]].map(([a, h, w]) => [a * e, h * e, s * w * e]), f = flux(l, M.pression, { n: 10, r: 0.0085 * e }); arriere.add(tuyau(l.slice(0, 3), 0.014 * e, M.verre), f); return f; }) : [];
+  let avant = null, coule = 0;
   const A = new THREE.Vector3(), B = new THREE.Vector3(), ux = new THREE.Vector3(1, 0, 0);
   return { carter, arriere, flasque, fut: c, pistons, k, tourner(t, sens = 1) {
     flasque.rotation.x = t; fut.rotation.x = t;
+    if (avant != null) coule += Math.min(1, Math.abs(t - avant)); avant = t;
+    cols.forEach((f, i) => { const p = (i ? -1 : 1) * sens > 0; f.avancer((p ? 1 : -1) * coule * 0.3); teinter(f, p ? M.pression : M.retour); });
     for (let i = 0; i < n; i++) {
       const a = (i / n) * TAU + t, [y, z] = polaire(r, a);
       A.set(k(0.022), y, z);
@@ -196,7 +210,7 @@ export function groupeDiesel({ P, T }, { n = 4, pompes = ['Pompe à cylindrée v
   P("Bloc moteur et carter d'huile", dos, cart);
   const cul = groupe(en(boite(L, 0.05, 0.17, m), xm, E.haut + 0.07, -0.0)); P('Culasse', cul);
   const sou = groupe(), S = []; for (let i = 0; i < n; i++) for (const c of [-1, 1]) { const v = groupe(maille(new THREE.CylinderGeometry(0.0225, 0.015, 0.007, 20), M.acier), en(maille(new THREE.CylinderGeometry(0.004, 0.004, 0.14, 10), M.acier), 0, 0.07)); v.position.set(X[i] + c * 0.027, E.haut + 0.03, 0.02); sou.add(v); S.push([v, i, c]); } P('Soupapes', sou);
-  const gaz = groupe(), G = X.map((x) => { const g = volume(0, al * 0.96, M.air); g.rotation.z = Math.PI / 2; g.position.x = x; const q = groupe(g); gaz.add(q); return g; }); P('Gaz dans les cylindres', gaz);
+  const gaz = groupe(), G = X.map((x) => { const g = volume(0, al * 0.96, M.air, { brut: true }); g.rotation.z = Math.PI / 2; g.position.x = x; const q = groupe(g); gaz.add(q); return g; }); P('Gaz dans les cylindres', gaz);
   const vol = groupe(engrenage(60, 0.0046, -0.09, -0.06, 0.03, M.sombre), barre(-0.12, 0.0, 0.022, M.acier), bague(-0.02, 0.01, 0.02, 0.06, M.sombre)); P("Volant et accouplement", vol);
   let x = 0.06; const ps = pompes.map((nom, i) => { const e = i ? 0.8 : 1, p = pompeAxiale(x, { e }); x += 0.47 * e; poserPompe(P, p, nom, pompes.length < 2); return p; });
   const ordre = n === 4 ? [0, 3, 1, 2] : [0, 5, 1, 4, 2, 3];
@@ -227,11 +241,7 @@ export function orbital({ P, T }, { z = 6, dehors = false }) { const m = moteurO
     P('Vis du couvercle', ...Array.from({ length: 7 }, (_, i) => en(plaque(cercle(0.022, 6), 0.44, 0.462, M.acier), 0, ...polaire(0.15, (i / 7) * TAU))));
     P('Orifices', ...[-0.055, 0.055].flatMap((z_) => [[0.035, 0.03, 0.2, M.acier], [0.024, 0.16, 0.29, M.caoutchouc]].map(([r, h, y, q]) => en(maille(new THREE.CylinderGeometry(r, r, h, 24), q), 0.12, y, z_))));
   }
-  const col = huileSuivie() ? [[-0.055, 0.09, M.pression, 1], [0.055, 0.15, M.retour, -1]].map(([z_, x, mt, s]) => { // orifices A et B, puis galerie autour du distributeur
-    const f = [-1, 1].map((d) => flux([[x, 0.44, z_], [x, 0.3, z_], [x, 0.16, z_ * 0.8], ...[25, 60, 100, 140, 175].map((v) => [x, ...polaire(0.1, d * v * RAD)])], mt, { n: 17, r: 0.0105 }));
-    P(s > 0 ? "Arrivée de l'huile" : "Sortie de l'huile", tuyau([[x, 0.44, z_], [x, 0.3, z_], [x, 0.17, z_]], 0.022, M.verre), ...f); return [f, s];
-  }) : [];
-  /* couvercle en verre, pour voir le rotor */ T((t) => { m.tourner(t * 0.45); for (const [f, s] of col) f.forEach((q, i) => q.avancer(s * t * 0.16 + i * 0.03)); }); }
+  /* couvercle en verre, pour voir le rotor */ T((t) => m.tourner(t * 0.45)); }
 
 /** Réducteur : moteur orbital, frein à disques, étages planétaires, sortie barbotin, roue ou bride. */
 export function reducteur({ P, T }, { etages = 2, sortie = 'barbotin', frein = true, satellites = [3, 3, 3], m = M.rouge }) {
@@ -293,13 +303,13 @@ export function surcompresseur({ P, T }, { courroie = true }) {
   const r = 0.045, l = 0.19, al = 0.062, cyl = [0, 1, 2].map((i) => ({ x: (i - 1) * 0.075, a: (i - 1) * -60 * RAD, dec: 0 })), E = embiellage(cyl, { r, l, al, m: M.gris });
   P('Vilebrequin', E.vil); P('Bielles', E.bielles); P('Pistons', E.pistons); P('Cylindres', E.chemises);
   const cul = groupe(), cl = groupe(), gz = groupe(), fx = groupe(), J = cyl.map((c) => {
-    const w = groupe(), q = groupe(), g = volume(0, al * 0.96, M.air); g.rotation.z = Math.PI / 2; g.position.x = c.x; w.rotation.x = q.rotation.x = c.a;
+    const w = groupe(), q = groupe(), g = volume(0, al * 0.96, M.air, { brut: true }), gr = huileSuivie() ? grainsDe(0, al * 0.9, M.air) : null; g.rotation.z = Math.PI / 2; g.position.x = c.x; if (gr) { gr.rotation.z = Math.PI / 2; gr.position.x = c.x; q.add(gr); } w.rotation.x = q.rotation.x = c.a;
     const pl = revol([[E.haut + 0.02, 0], [E.haut + 0.02, al * 1.2], [E.haut + 0.07, al * 1.2], [E.haut + 0.07, 0]], M.rouge, ouvert(-5, 185)); pl.rotation.z = Math.PI / 2; pl.position.x = c.x; const pw = groupe(pl); pw.rotation.x = c.a; cul.add(pw);
     const v = [-1, 1].map((s) => en(maille(new THREE.CylinderGeometry(0.02, 0.02, 0.005, 24), s < 0 ? M.bleu : M.airChaud), c.x + s * 0.028, E.haut + 0.012, 0.012)); w.add(...v); cl.add(w);
     q.add(g); gz.add(q);
     const vers = (pts) => pts.map(([x, y, z]) => { const [cy, s] = [Math.cos(c.a), Math.sin(c.a)]; return [c.x + x, y * cy - z * s, y * s + z * cy]; });
     const H = E.haut, a = flux(vers([[-0.028, H + 0.2, 0], [-0.028, H + 0.1, 0], [-0.028, H + 0.02, 0]]), M.air, { n: 7, r: 0.008 }), b = flux(vers([[0.028, H + 0.02, 0], [0.028, H + 0.1, 0], [0.028, H + 0.2, 0]]), M.airChaud, { n: 9, r: 0.008 }); fx.add(a, b);
-    return { v, g, a, b, da: 0, db: 0 };
+    return { v, g, gr, a, b, da: 0, db: 0 };
   });
   P('Culasses', cul); P("Clapets d'aspiration et de refoulement", cl); P('Air dans les cylindres', gz); P("Passage de l'air", fx);
   P('Carter', bague(-0.15, -0.13, 0.03, 0.13, M.rouge), bague(0.13, 0.15, 0.03, 0.13, M.rouge), revol([[-0.13, 0.118], [-0.13, 0.13], [0.13, 0.13], [0.13, 0.118]], M.rouge, { a0: 100 * RAD, da: 165 * RAD }));
@@ -307,7 +317,7 @@ export function surcompresseur({ P, T }, { courroie = true }) {
   let pp = null; if (courroie) { const c = [-0.12, -0.52], B = boucle(0.212, 0.07, c), pts = Array.from({ length: 70 }, (_, i) => [0.23, ...B.point((i / 70) * B.L)]); const cu = maille(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), true), 160, 0.009, 8, true), M.caoutchouc); const tr = exemplaires(new THREE.BoxGeometry(0.02, 0.006, 0.012), M.jaune, 6); pp = en(groupe(bague(0.2, 0.26, 0.018, 0.068, M.sombre), barre(0.1, 0.27, 0.018, M.acier)), 0, ...c); pp.children[0].add(boite(0.002, 0.1, 0.012, M.jaune)); pp.children[0].children.at(-1).position.set(0.262, 0, 0); P('Courroie', cu, tr); P('Poulie motrice', pp); pp.userData.f = (a) => { pp.rotation.x = (a * 0.212) / 0.07; for (let i = 0; i < 6; i++) { const p = B.point(a * 0.212 + (i * B.L) / 6); tr.placer(i, 0.23, ...p, 0); } tr.fini(); }; }
   let pr = 0;
   T((t) => { const a = t * 2.2, dt = Math.min(0.1, Math.max(0, t - pr)); pr = t; E.tourner(a); vol.rotation.x = a; pp?.userData.f(a);
-    J.forEach((j, i) => { const e = E.jeux[i], h = e.h + al * 0.76, up = Math.sin(t * 2.2 - cyl[i].a) < 0, taux = (h - (l - r)) / (2 * r); j.g.position.y = h; j.g.scale.x = Math.max(1e-3, E.haut + 0.01 - h); const ref = up && taux > 0.75, asp = !up; teinter(j.g, up ? M.airChaud : M.air); j.v[0].position.y = E.haut + 0.012 - (asp ? 0.01 : 0); j.v[1].position.y = E.haut + 0.012 + (ref ? 0.01 : 0); if (asp) j.da += dt * 0.9; if (ref) j.db += dt * 1.6; j.a.avancer(j.da); j.b.avancer(j.db); }); });
+    J.forEach((j, i) => { const e = E.jeux[i], h = e.h + al * 0.76, up = Math.sin(t * 2.2 - cyl[i].a) < 0, taux = (h - (l - r)) / (2 * r); j.g.position.y = h; j.g.scale.x = Math.max(1e-3, E.haut + 0.01 - h); const ref = up && taux > 0.75, asp = !up; teinter(j.g, up ? M.airChaud : M.air); if (j.gr) { j.gr.remplir(h, E.haut + 0.01); teinter(j.gr, up ? M.airChaud : M.air); } j.v[0].position.y = E.haut + 0.012 - (asp ? 0.01 : 0); j.v[1].position.y = E.haut + 0.012 + (ref ? 0.01 : 0); if (asp) j.da += dt * 0.9; if (ref) j.db += dt * 1.6; j.a.avancer(j.da); j.b.avancer(j.db); }); });
 }
 /** Pompe à eau à trois plongeurs, entraînée par un moteur hydraulique. */
 export function triplex({ P, T }, { moteur = 'orbital' }) {
@@ -320,8 +330,11 @@ export function triplex({ P, T }, { moteur = 'orbital' }) {
   P('Bloc et sièges de clapets', bloc); P('Eau dans les chambres', ea); P('Clapets à bille', bi);
   const bas = tuyau([[-0.28, -0.12, z0 + 0.07], [0, -0.12, z0 + 0.07], [0.13, -0.12, z0 + 0.07]], 0.022, M.verre), haut = tuyau([[-0.13, 0.12, z0 + 0.07], [0, 0.12, z0 + 0.07], [0.3, 0.12, z0 + 0.07]], 0.018, M.verre), f1 = flux([[-0.28, -0.12, z0 + 0.07], [0, -0.12, z0 + 0.07], [0.1, -0.12, z0 + 0.07]], M.eau, { n: 20, r: 0.009, dispersion: 0.008 }), f2 = flux([[-0.1, 0.12, z0 + 0.07], [0, 0.12, z0 + 0.07], [0.3, 0.12, z0 + 0.07]], M.eau, { n: 20, r: 0.01, dispersion: 0.006 });
   P("Arrivée d'eau", bas, f1); P('Eau sous pression', haut, f2);
+  // huile suivie : l'eau entre par le clapet du bas quand le plongeur recule, sort par celui du haut quand il avance
+  const eau = huileSuivie() ? X.map((x) => [[-0.12, -0.06, 0], [0, 0.06, 0.12]].map((l) => flux(l.map((y) => [x + 0.016, y, z0 + 0.085]), M.eau, { n: 7, r: 0.0085, dispersion: 0.002 }))) : [], qe = X.map(() => [0, 0]); let pr = 0;
+  if (eau.length) P('Eau qui traverse les clapets', ...eau.flat());
   let mt = null; if (moteur === 'orbital') { mt = moteurOrbital(0.2, { sortie: 0.07, e: 0.7 }); poserOrbital(P, mt, 'Moteur hydraulique'); }
-  T((t) => { const a = t * 1.8; E.tourner(a); mt?.tourner(a); f1.avancer(t * 0.22); f2.avancer(t * 0.3); H.forEach(([lig, b], i) => { const e = E.jeux[i], up = Math.sin(a + (i * TAU) / 3 - 90 * RAD) < 0; lig.scale.y = 0.13; lig.position.z = z0 + 0.07; const g = 1 - 0.0 * e.h; lig.scale.x = lig.scale.z = g; b[0].position.y = -0.055 + (up ? 0 : 0.014); b[1].position.y = 0.055 + (up ? 0.014 : 0); }); });
+  T((t) => { const a = t * 1.8; E.tourner(a); mt?.tourner(a); f1.avancer(t * 0.22); f2.avancer(t * 0.3); const dt = Math.min(0.1, Math.max(0, t - pr)); pr = t; H.forEach(([lig, b], i) => { const e = E.jeux[i], up = Math.sin(a + (i * TAU) / 3 - 90 * RAD) < 0; lig.scale.y = 0.13; lig.position.z = z0 + 0.07; const g = 1 - 0.0 * e.h; lig.scale.x = lig.scale.z = g; if (eau[i]) { const s = up ? 1 : 0; qe[i][s] += dt * 0.8; eau[i][s].avancer(qe[i][s]); } b[0].position.y = -0.055 + (up ? 0 : 0.014); b[1].position.y = 0.055 + (up ? 0.014 : 0); }); });
 }
 radial.vue = [1, 0.25, 0.55]; visCouronne.vue = [1, 0.35, 0.6]; orbital.vue = [0.85, 0.35, 0.8]; triplex.vue = [-0.8, 0.55, 0.75]; reducteur.vue = (o) => (o.sortie === 'roue' ? [-0.9, 0.35, 0.8] : null); groupeDiesel.vue = [0.3, 0.3, 1]; surcompresseur.vue = [0.5, 0.3, 1];
 export { poserOrbital, planetaire, chaine, engrene, ressort, couronne, phase, part, poserPompe };
