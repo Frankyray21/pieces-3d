@@ -77,7 +77,7 @@ nav h2 { font-size: 13px; font-weight: 400; color: var(--doux); margin: 8px 12px
   .cote #scene, .cote #attente { grid-area: 1 / 2; }
   .cote header { grid-area: 1 / 1 / 2 / 3; z-index: 6; }
   .cote header > div { color: var(--pale); width: 308px; }
-  .cote #fiche { grid-area: 1 / 1; padding-top: 200px; }
+  .cote #fiche { grid-area: 1 / 1; padding-top: var(--entete, 200px); }
   .cote footer { grid-area: 2 / 1 / 3 / 3; border-top: 1px solid var(--ligne); }
   .cote #note summary { background: #222d39; }
 }

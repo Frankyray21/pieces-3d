@@ -7,6 +7,7 @@ import { buildProcedural } from '../src/viewer/assembly.js';
 import { usureCubex } from '../src/viewer/usure.js';
 import { lireSystemes, abscisse, matiereFlux, ESTOMPE } from './systemes.js';
 import { mouvement } from './mouvement.js';
+import { RAYONS, placerMecanismes, ancrages, table } from './meca/placer.js';
 
 const $ = (id) => document.getElementById(id);
 const appuye = (b, oui) => b.setAttribute('aria-pressed', String(!!oui));
@@ -28,6 +29,7 @@ enfants($('autres').querySelector('nav'), [...(reelles.length ? [el('h2', 'Par m
   $('detail').append(dl, el('p', `Moyenne de deux juges IA qui comparaient des images sans savoir laquelle était la nouvelle, le 25 décembre 2026. ${fiche.reserve || ''}`));
 }
 $('autres').hidden = autres.length < 2;
+{ const haut = document.querySelector('header > div'), dire = () => document.body.style.setProperty('--entete', `${haut.offsetHeight + 26}px`); new ResizeObserver(dire).observe(haut); dire(); }
 
 let vue = fiche.vues[0];
 let reglage = null; // 'eclater' ou 'couper' : ce que règle le curseur
@@ -36,7 +38,11 @@ let eclat = 0;
 let isolee = false; // seule la pièce choisie est montrée
 let mode = 'machine'; // 'machine', 'systemes' ou 'mecanismes'
 let systemes = [], systeme = null; // systèmes de la vue affichée ; null : tous
-let meca = MECANISMES[fiche.base || fiche.id][0], surFeuille = false; // mécanisme montré ; surFeuille : ses vraies pièces
+const LISTE = MECANISMES[fiche.base || fiche.id];
+const vueMecas = fiche.vues.find((v) => v[0] === fiche.systemes) || fiche.vues[0]; // la vue la plus complète, où chaque mécanisme a sa place
+let meca = null, seul = false, surFeuille = false; // mécanisme choisi ; seul : hors de la foreuse ; surFeuille : ses vraies pièces
+let placees = new Set(); // ceux qui ont une place
+let places = []; // mécanismes posés dans la foreuse affichée
 let anime = false, horloge = 0, vitesse = 1, tics = []; // mouvements du modèle affiché, en fonction de l'horloge
 
 const viewer = new Viewer($('scene'), {
@@ -44,6 +50,22 @@ const viewer = new Viewer($('scene'), {
   insets: () => (document.body.classList.contains('cote') ? { top: innerWidth > 800 ? 16 : 130, bottom: 8 } : { top: 64, bottom: 8 }),
 });
 viewer.setLabels(false);
+{ // Mécanismes dans la foreuse : on touche d'abord eux, à travers la machine transparente ; dans le mécanisme choisi, ses pièces.
+  const defaut = viewer._pick.bind(viewer);
+  viewer._pick = (e) => {
+    if (!places.length) return defaut(e);
+    const c = viewer.renderer.domElement.getBoundingClientRect(), rayon = viewer.raycaster;
+    viewer.pointer.set(((e.clientX - c.left) / c.width) * 2 - 1, 1 - ((e.clientY - c.top) / c.height) * 2);
+    rayon.setFromCamera(viewer.pointer, viewer.camera);
+    for (const { object } of rayon.intersectObjects(places.flatMap((p) => p.racines).filter((o) => o.visible), true)) {
+      if (!object.isMesh || object.userData.isEdges) continue;
+      let o = object, piece = null;
+      while (!o.userData.mecanisme) { if (o.userData.partRef) piece = o; o = o.parent; }
+      return meca && o.userData.partRef === meca[0] && piece ? [meca[0], piece.userData.partRef] : [o.userData.partRef];
+    }
+    return null;
+  };
+}
 window.viewer = viewer;
 
 /** Nom d'une pièce, lu dans la liste de l'assemblage où elle est posée. */
@@ -70,19 +92,24 @@ function isoler(oui) {
 }
 
 function choisir(chemin) {
+  if (places.length && chemin?.length === 1) { viserMecanisme(LISTE.find((m) => m[0] === chemin[0])); return; }
+  if (places.length && !chemin?.length) { viserMecanisme(meca, false); return; } // toucher le vide : la vue ne bouge pas
   const dedans = isolee && chemin?.length; // pièce touchée dans l'ensemble isolé : le reste demeure caché
   choix = chemin?.length ? chemin : null;
   if (!dedans) isoler(false);
   viewer.setSelected(choix);
   $('fiche').hidden = !choix;
-  $('texte').hidden = $('liste').hidden = $('feuille').hidden = true;
-  $('isoler').hidden = $('fermer').hidden = !choix;
+  $('texte').hidden = $('liste').hidden = $('feuille').hidden = $('place').hidden = true;
+  $('isoler').hidden = !choix || places.length > 0;
+  $('fermer').hidden = !choix;
   if (!choix) { $('ouvrir').hidden = true; if (mode === 'systemes') ficheSysteme(); if (mode === 'mecanismes') ficheMecanisme(); }
   if (choix) {
     $('chemin').textContent = choix.slice(0, -1).map((_, i) => nomDe(choix.slice(0, i + 1))).join(' › ');
     $('piece').textContent = nomDe(choix);
     $('ouvrir').hidden = !viewer.isGroup(choix);
     $('ouvrir').textContent = viewer.isExpanded(choix) ? 'Rassembler' : 'Voir ses pièces';
+    if (mode === 'machine') mecanismesDe(choix);
+    if (places.length) { $('ouvrir').hidden = true; $('chemin').textContent = `Pièce du mécanisme : ${meca[0]}`; }
   }
   if (mode === 'machine') for (const b of $('ensembles').children) {
     const oui = choix?.[0] === b.dataset.ref;
@@ -133,20 +160,67 @@ function montrerSysteme(s) {
 }
 
 // ------------------------------------------------------------------ mécanismes
+const ligneMeca = (m, action) => { const li = el('li', ''), b = el('button', '', { onclick: action }), i = el('i', ''); i.style.background = '#e8b04a'; b.append(i, el('span', m[0])); li.append(b); return li; };
+/** Mode Machine : les mécanismes que contient la pièce choisie, ou celui qui la contient. */
+function mecanismesDe(chemin) {
+  const root = viewer.model.root, tete = vue !== vueMecas && vueMecas[2] ? vueMecas[2] : null, pieces = viewer.resolve(chemin);
+  const dans = (a, b) => { for (let o = a; o; o = o.parent) if (o === b) return true; return false; };
+  const liste = ancrages(root, table(fiche), LISTE, tete).filter(({ objets }) => objets.some((o) => pieces.some((p) => dans(o, p) || dans(p, o)))).map((a) => a.meca);
+  if (!liste.length) return;
+  $('texte').hidden = $('liste').hidden = false;
+  $('texte').textContent = liste.length > 1 ? 'Ses mécanismes, animés dans la foreuse :' : 'Son mécanisme, animé dans la foreuse :';
+  enfants($('liste'), liste.map((m) => ligneMeca(m, () => { meca = m; changer('mecanismes'); })));
+}
+/** Nom de la vraie pièce qui contient le mécanisme choisi. */
+function pieceDe({ objets, pose }) {
+  let a = objets[0].parent; while (a && !a.userData.isAssembly) a = a.parent;
+  return pose.nom || noms[a?.userData.assemblyId]?.[objets[0].userData.partRef];
+}
 function ficheMecanisme() {
-  const feuille = meca[4] && builders[meca[4]] ? meca[4] : null;
-  $('fiche').hidden = false;
-  $('chemin').textContent = surFeuille ? `Pièces de la feuille ${feuille} du manuel` : 'Schéma de principe : intérieur simplifié, pas à l\'échelle';
+  const feuille = meca?.[4] && builders[meca[4]] ? meca[4] : null, pose = places.find((p) => p.meca === meca);
+  $('fiche').hidden = $('texte').hidden = false;
+  $('fiche').scrollTop = 0;
+  if (!meca) {
+    $('chemin').textContent = 'Chacun est dessiné à la place de la vraie pièce';
+    $('piece').textContent = 'Tous les mécanismes';
+    $('texte').textContent = "La foreuse est transparente et ses mécanismes bougent à l'intérieur. Touchez un mécanisme dans la 3D ou dans la liste pour vous en approcher.";
+    const sans = LISTE.filter((m) => !places.some((p) => p.meca === m));
+    enfants($('liste'), [...places.map((p) => ligneMeca(p.meca, () => viserMecanisme(p.meca))), ...sans.map((m) => { const li = ligneMeca(m, () => { meca = m; seul = true; montrer(); }); li.firstChild.append(el('small', 'Montré seul')); return li; })]);
+    $('liste').hidden = false;
+    return;
+  }
+  const vraie = pose && pieceDe(pose);
+  $('chemin').textContent = surFeuille ? `Pièces de la feuille ${feuille} du manuel` : pose ? (pose.pose.libre ? `Schéma de principe, ${pose.pose.libre}` : pose.pose.haut ? "Schéma de principe, relié par un trait à sa pièce" : `Schéma de principe${vraie ? `, à la place de : ${vraie}` : ', à sa place dans la foreuse'}`) : 'Schéma de principe : intérieur simplifié, pas à l\'échelle';
   $('piece').textContent = surFeuille ? noms._titres?.[feuille] || meca[0] : meca[0];
-  $('texte').hidden = false;
-  $('texte').textContent = surFeuille ? "Les vraies pièces de cette foreuse. Touchez Éclater ou Couper pour voir l'intérieur, et une pièce pour lire son nom." : meca[3];
+  $('texte').textContent = surFeuille ? "Les vraies pièces de cette foreuse. Touchez Éclater ou Couper pour voir l'intérieur, et une pièce pour lire son nom." : `${meca[3]}${pose && !pose.pose.libre ? ' Le trait blanc entoure la vraie pièce.' : ''}`;
   $('feuille').hidden = !feuille;
   $('feuille').textContent = surFeuille ? 'Revenir au mécanisme' : 'Voir les vraies pièces';
+  $('place').hidden = surFeuille || (!pose && !placees.has(meca));
+  $('place').textContent = pose ? 'Voir seul, en grand' : 'Voir dans la foreuse';
 }
+/** Dans la foreuse : s'approche d'un mécanisme et cerne la vraie pièce qui le contient ; null : tous. */
+function viserMecanisme(m, cadrer = true) {
+  const p = m && places.find((q) => q.meca === m);
+  if (m && !p) { meca = m; seul = true; montrer(); return; }
+  meca = m || null; choix = null;
+  for (const q of places) for (const o of [...q.racines, ...q.traits]) o.visible = !p || q === p; // les voisins cacheraient celui qu'on regarde
+  viewer.setSelected(null);
+  if (p && !p.pose.libre) { viewer.selectedObjs = p.objets; viewer._refreshStates(); }
+  $('isoler').hidden = $('ouvrir').hidden = $('fermer').hidden = $('liste').hidden = $('feuille').hidden = $('place').hidden = true;
+  marquer();
+  ficheMecanisme();
+  if (!cadrer) return;
+  tourner(false);
+  if (!p) { viewer.frame({ dir: viewer.model.view.dir }); return; }
+  const boite = new THREE.Box3().setFromObject(p.racines[0]);
+  if (/^Vérin d'avance/.test(m[0])) for (const o of p.objets) boite.expandByObject(o); // toute la course
+  viewer.frame({ box: boite.expandByScalar(boite.getSize(new THREE.Vector3()).length() * 0.06), dir: p.regard.toArray() });
+}
+const marquer = () => { for (const b of $('ensembles').children) { const oui = b.dataset.ref === (meca?.[0] || ''); appuye(b, oui); if (oui) b.scrollIntoView({ block: 'nearest', inline: 'center' }); } };
 /** Construit un mécanisme animé : P pose une pièce nommée, T enregistre un mouvement. */
-function monter([nom, fonction, options]) {
+function monter([nom, fonction, options], garder = () => true) {
   const suite = [], b = { [nom]: (api) => {
-    fonction({ P: (n, ...o) => { const g = new THREE.Group(); g.add(...o); api.part(n, g, null, { noLabel: true }); return g; }, T: (f) => suite.push(f) }, options);
+    fonction({ P: (n, ...o) => { const g = new THREE.Group(); g.add(...o); if (garder(n)) api.part(n, g, null, { noLabel: true }); return g; }, T: (f) => suite.push(f) }, options);
     for (const f of suite) f(0.6);
     return { view: { dir: (typeof fonction.vue === 'function' ? fonction.vue(options) : fonction.vue) || [0.45, 0.5, 1] } };
   } };
@@ -239,7 +313,7 @@ const puce = (ref, nom, couleur, action) => { const b = el('button', '', { oncli
 async function montrer(v = vue) {
   vue = v;
   $('attente').hidden = false;
-  $('attente').textContent = mode === 'mecanismes' && !surFeuille ? 'Assemblage du mécanisme…' : 'Assemblage de la foreuse en 3D…';
+  $('attente').textContent = mode === 'mecanismes' && seul && !surFeuille ? 'Assemblage du mécanisme…' : 'Assemblage de la foreuse en 3D…';
   for (const b of document.querySelectorAll('[data-mode]')) appuye(b, b.dataset.mode === mode);
   for (const b of $('vues').children) appuye(b, b.dataset.id === v[0]);
   document.body.classList.toggle('cote', mode !== 'machine');
@@ -249,13 +323,21 @@ async function montrer(v = vue) {
     await builders.preload?.();
     if (reglage) regler(reglage);
     if (viewer.model) { isoler(false); viewer.setSelected(null); }
-    choix = null; eclat = 0; tics = []; voyage = null; systemes = []; horloge = 0; flux.length = 0;
+    choix = null; eclat = 0; tics = []; voyage = null; systemes = []; horloge = 0; flux.length = 0; places = [];
     if (mode === 'mecanismes') {
       if (surFeuille) viewer.setModel(buildProcedural(builders, meca[4]));
-      else { const { model, suite } = monter(meca); viewer.setModel(model); tics = suite; horloge = 0.6; }
-      enfants($('ensembles'), MECANISMES[fiche.base || fiche.id].map((m) => puce(m[0], m[0], null, () => { meca = m; surFeuille = false; montrer(); })));
-      for (const b of $('ensembles').children) { const oui = b.dataset.ref === meca[0]; appuye(b, oui); if (oui) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }
-      choisir(null);
+      else if (seul) { const { model, suite } = monter(meca); viewer.setModel(model); tics = suite; horloge = 0.6; } else {
+        const model = buildProcedural(builders, vueMecas[0]), mailles = [];
+        model.root.traverse((o) => { if (o.isMesh) mailles.push(o); });
+        const posees = placerMecanismes(model, table(fiche), LISTE, monter);
+        viewer.setModel(model);
+        places = posees; placees = new Set(places.map((p) => p.meca)); tics = places.flatMap((p) => p.suite); horloge = 0.6;
+        viewer.setBaseMaterials(new Map(mailles.map((o) => [o, RAYONS])));
+      }
+      enfants($('ensembles'), [puce('', 'Tous, dans la foreuse', null, () => { meca = null; if (places.length) viserMecanisme(null); else { seul = surFeuille = false; montrer(); } }),
+        ...LISTE.map((m) => puce(m[0], m[0], null, () => { if (places.length) viserMecanisme(m); else { meca = m; surFeuille = false; montrer(); } }))]);
+      marquer();
+      if (places.length) viserMecanisme(meca); else choisir(null);
       animer(!calme && !surFeuille);
     } else {
       const model = buildProcedural(builders, v[0]);
@@ -282,22 +364,24 @@ async function montrer(v = vue) {
 function changer(m) {
   if (m === mode) return;
   const memeVue = m === 'systemes' && fiche.systemes && !['mecanismes'].includes(m) ? fiche.vues.find((v) => v[0] === fiche.systemes) : vue;
-  mode = m; surFeuille = false; dernier = ''; tourner(false);
+  if (m === 'mecanismes' && mode === 'systemes') meca = null;
+  mode = m; surFeuille = seul = false; dernier = ''; tourner(false);
   viewer.restoreBaseMaterials();
   montrer(memeVue);
 }
-window.changer = changer;
+window.changer = changer; window.viser = (i) => viserMecanisme(i < 0 ? null : LISTE[i]);
 for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => changer(b.dataset.mode);
 $('animer').onclick = () => animer(!anime);
 $('vitesse').oninput = (e) => { vitesse = +e.target.value; if (!anime) animer(true); };
 $('feuille').onclick = () => { surFeuille = !surFeuille; montrer(); };
+$('place').onclick = () => { seul = places.length > 0; surFeuille = false; montrer(); };
 
 enfants($('vues'), fiche.vues.map((v) => { const b = el('button', v[1], { onclick: () => { if (v !== vue) montrer(v); } }); b.dataset.id = v[0]; return b; }));
 $('vues').hidden = fiche.vues.length < 2;
 $('eclater').onclick = () => { if (mode === 'machine' && voyage) animer(false); regler('eclater'); };
 $('couper').onclick = () => regler('couper');
 $('tourner').onclick = () => tourner(!viewer.controls.autoRotate);
-$('recadrer').onclick = () => { dernier = ''; tourner(false); if (reglage) regler(reglage); if (mode === 'machine') animer(false); choisir(null); if (mode === 'systemes') montrerSysteme(null); viewer.explodeAll(0); viewer.frame(); };
+$('recadrer').onclick = () => { dernier = ''; tourner(false); if (reglage) regler(reglage); if (mode === 'machine') animer(false); if (places.length) viserMecanisme(null); else choisir(null); if (mode === 'systemes') montrerSysteme(null); viewer.explodeAll(0); viewer.frame(); };
 for (const b of document.querySelectorAll('[data-angle]')) b.onclick = () => regarder(b.dataset.angle);
 $('curseur').oninput = (e) => { const t = +e.target.value; if (reglage === 'couper') viewer.setSection({ pos: 0.02 + 0.96 * t }); else eclater(t, false); };
 $('curseur').onchange = () => { if (reglage === 'eclater') viewer.frame(); };
@@ -308,6 +392,6 @@ $('axe').onclick = () => {
 $('isoler').onclick = () => { isoler(!isolee); viewer.focusPath(choix); };
 $('ouvrir').onclick = () => { viewer.setGroupExplode(choix, viewer.isExpanded(choix) ? 0 : 1); viewer.focusPath(choix); choisir(choix); viewer.setSelected(null); };
 $('fermer').onclick = () => { choisir(null); if (mode === 'machine') viewer.frame(); };
-addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('autres').open = false; choisir(null); } });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('autres').open = false; if (places.length) viserMecanisme(choix ? meca : null, !choix); else choisir(null); } });
 document.addEventListener('pointerdown', (e) => { for (const d of [$('autres'), $('note')]) if (!d.contains(e.target)) d.open = false; });
 montrer(vue);
