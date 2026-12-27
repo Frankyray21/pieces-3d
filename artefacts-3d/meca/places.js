@@ -82,6 +82,22 @@ export const PLACES = {
   },
 };
 
+// Composants hydrauliques tirés des leçons (lecons/lecons.js : quelle foreuse porte lequel), avec leur pièce sur la machine.
+// dedans : contenu dans un mécanisme déjà posé ; caché quand tous sont montrés, pour ne pas se dessiner deux fois au même endroit.
+const pompe = (p, plus) => ({ p, x: 'grand', dedans: true, ...plus }), debout = (p) => ({ p, y: 'long' }), frein = (p) => ({ p, x: 'dehors', dedans: true }), brise = (p, plus) => ({ p, x: 'grand', dedans: true, ...plus });
+export const COMPOSANTS = {
+  'stm-1500': { pompe: pompe('2>29>21'), distributeur: { p: '3>17>22', x: 'grand', k: 1.5 }, decharge: { p: '3>17>21', x: 'grand', k: 1.3, un: true }, accumulateur: debout('3>17>16'), filtre: debout('2>1>9'), 'axe-brise': brise('1>9>17') },
+  'dr1500-u': { pompe: pompe('2>13'), engrenages: { p: '1>2>44', x: 'grand' }, distributeur: { p: '2>5', x: 'grand', k: 1.5 }, decharge: { p: '2>5', x: 'grand', dedans: true }, filtre: debout('2>7'), 'axe-brise': brise('1>2>p11') },
+  'lp12-4845': { pompe: pompe('1>7>3>1'), filtre: debout('1>7>3>3'), 'axe-brise': brise('3>1', { x: 'f', L: 0.3, dec: [-0.2, 0.15, 0] }), frein: frein(['1>13>13>3', '1>14>2>3']) },
+  'epiroc-diamec-u6': { pompe: pompe('3>B', { x: 'x', L: 0.26, dec: [0.27, 0, 0] }), 'axe-brise': brise('1>2', { x: 'f', L: 0.3, dec: [-0.15, 0.25, 0] }) },
+  'cubex-mri-5200': { pompe: pompe('4>F10>16'), distributeur: { p: '4>16', x: 'grand', k: 1.5 }, decharge: { p: '4>13', x: 'grand', k: 1.3 }, frein: frein('F05>30') },
+  'cubex-mri-6200': { pompe: pompe('F10', { x: 'z', L: 0.26, dec: [0.36, 0, 0] }), distributeur: { p: 'F09.16', x: 'grand', k: 1.5 }, filtre: { p: 'F11.29', x: 'x' }, frein: frein('F05>30') },
+  'cubex6200-2819': { distributeur: { x: 'x', L: 0.45, ensemble: true }, filtre: { p: '26', y: 'long', max: 0.7 } }, // écarts avec la 6200
+  'dr600-mu': { pompe: pompe('A>37'), engrenages: { p: 'F>4>31', x: 'grand' }, 'axe-brise': brise('F>4>20'), frein: frein('B>9') },
+  du311: { pompe: pompe('4>9>1'), distributeur: { p: '4>7>2', x: 'grand', k: 1.5 }, decharge: { p: '4>7>1', x: 'grand', k: 1.3 }, filtre: debout('4>25>10>6>35'), frein: frein('4>30>7>10>2') },
+  'du311-std': { pompe: pompe('11>9>1') },
+};
+
 // Machine réelle dont le mât a été refait d'après ses photos : ses pièces y portent un nom (« @tete »), pas de repère.
 PLACES['cubex6200-2819'] = {
   ...PLACES['cubex-mri-6200'], 'Tête de rotation': { p: 'F14>@tete', x: 'f' }, "Vérin d'avance à double tige": { p: 'F14>@avance', x: 'f' },
@@ -94,3 +110,15 @@ export const FORAGE = {
   'cubex-mri-5200': ['F14>3', 'F14>2', 'F14>5'], 'cubex-mri-6200': ['F14>3', 'F14>2', 'F14>5'], 'cubex6200-2819': ['F14>@avance', 'F14>@tete', 'F14>@tables'],
   'dr600-mu': ['F>3', 'F>4>44', 'F>5'], du311: ['2>32>2', '2>33>4', '2>34'], 'du311-std': ['8>9', '8>4>4', '8>3'],
 };
+
+// Mécanismes dont la vraie pièce n'est pas dessinée sur le modèle : montrés quand même sur la foreuse, près de ce qu'ils servent, et la page le dit.
+const absent = (p, ou, L = 0.7, haut = 0.7) => ({ p, x: 'x', L, haut, libre: `${ou}. Sa vraie pièce n'est pas dessinée sur ce modèle` });
+PLACES['stm-1500']['Pompe à eau à pistons'] = absent('1>9', "au-dessus de la tête, qu'elle alimente en eau");
+PLACES['lp12-4845']['Treuil à câble'] = absent('3>1', 'au-dessus de la tête');
+const pivot = { ...absent('5', "au-dessus du cadre avant, qui porte le mât", 0.6, 0.5) };
+PLACES['cubex-mri-6200']['Pivotement du mât'] = PLACES['cubex6200-2819']['Pivotement du mât'] = pivot;
+PLACES['cubex6200-2819']['Pompe à eau à pistons'] = absent('2', 'au-dessus de la plaque principale', 0.6, 0.9);
+for (const id of ['stm1500-2873', 'stm1500-2877', 'stm1500-2884']) {
+  PLACES[id] = { ...PLACES['stm-1500'], "Émerillon d'eau": { p: '1>9>47', x: 'f', L: 0.25, dec: [-0.55, 0, 0], libre: "au bout de la broche. Sa vraie pièce n'est pas dessinée sur ce modèle" } };
+  FORAGE[id] = FORAGE['stm-1500'];
+}

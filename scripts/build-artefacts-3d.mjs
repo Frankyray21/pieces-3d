@@ -41,8 +41,7 @@ for (const [id, fiche] of Object.entries(FOREUSES)) {
   const donnees = { name: 'foreuse', enforce: 'pre',
     resolveId: (s) => (s === 'virtual:foreuse' ? '\0foreuse' : null),
     load: (s) => (s === '\0foreuse' ? `export { default as builders, refonte } from ${JSON.stringify(resolve(RACINE, 'src/refonte', id, 'index.js'))};
-export const fiche = ${JSON.stringify(publique)}, noms = ${JSON.stringify(nomsDe(id, fiche))}, autres = ${JSON.stringify(autres)};
-export { MECANISMES } from ${JSON.stringify(resolve(RACINE, 'artefacts-3d/meca/liste.js'))};` : null) };
+export const fiche = ${JSON.stringify(publique)}, noms = ${JSON.stringify(nomsDe(id, fiche))}, autres = ${JSON.stringify(autres)};` : null) };
   const r = await build({ root: RACINE, configFile: false, logLevel: 'error', publicDir: false, plugins: [donnees, sansCopieDePublic],
     build: { write: false, modulePreload: false, rollupOptions: { input: resolve(RACINE, 'artefacts-3d/page.js'), output: { format: 'es', inlineDynamicImports: true } } } });
   const js = r.output.filter((o) => o.type === 'chunk');
@@ -51,7 +50,7 @@ export { MECANISMES } from ${JSON.stringify(resolve(RACINE, 'artefacts-3d/meca/l
   const page = `<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>${fiche.nom} en 3D</title>
-<meta name="claude:search" content="Modèle 3D interactif de la foreuse ${fiche.nom} (${fiche.type}). On tourne autour de la machine, on zoome, on écarte ses ensembles, on la coupe et on touche une pièce pour lire son nom et l'isoler. Mode Systèmes : circuits d'huile, d'eau, d'air et d'électricité en couleur. Mode Mécanismes : vues intérieures animées (pompes, moteurs, mandrin, vérins, treuil). Bouton Animer et vitesse. Note de réalisme du modèle : ${fiche.note[4]} sur 100. Fond gris de studio, machine réaliste, barre d'outils sombre. Autres noms : visionneuse 3D, vue éclatée, maquette numérique.">
+<meta name="claude:search" content="Modèle 3D interactif de la foreuse ${fiche.nom} (${fiche.type}). On tourne autour de la machine, on zoome, on écarte ses ensembles, on la coupe et on touche une pièce pour lire son nom et l'isoler. Mode Systèmes : circuits d'huile, d'eau, d'air et d'électricité en couleur. Mode Mécanismes : pompes, moteurs, distributeur, mandrin, vérins et treuil animés à leur place dans la foreuse transparente, avec le trajet de l'huile, de l'eau et de l'air. Bouton Animer et vitesse. Note de réalisme du modèle : ${fiche.note[4]} sur 100. Fond gris de studio, machine réaliste, barre d'outils sombre. Autres noms : visionneuse 3D, vue éclatée, maquette numérique.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=IBM+Plex+Sans:wght@400;600&display=swap">
 <style>${lire('artefacts-3d/page.css')}</style></head><body>

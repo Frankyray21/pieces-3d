@@ -110,8 +110,8 @@ function situer(root, id, pose, nom, objets, meca) {
   return { position, quaternion: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)), scale: V(s, gros, gros), sommet: E[1][1], centre: c };
 }
 
-/** Machine transparente : la tôle vue de face s'efface, ses arêtes et ses rondeurs restent, pour qu'on reconnaisse la foreuse. */
-export const RAYONS = new THREE.MeshBasicMaterial({ color: 0x1b2733, transparent: true, depthWrite: false, toneMapped: false });
+/** Machine transparente, dessinée avec les pièces opaques et avant les mécanismes, pour ne jamais les voiler : la tôle vue de face s'efface, ses arêtes et ses rondeurs restent, pour qu'on reconnaisse la foreuse. */
+export const RAYONS = new THREE.MeshBasicMaterial({ color: 0x1b2733, blending: THREE.CustomBlending, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, depthWrite: false, toneMapped: false });
 RAYONS.onBeforeCompile = (s) => {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOeil;').replace('#include <project_vertex>', '#include <project_vertex>\nvOeil = mvPosition.xyz;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOeil;').replace('#include <opaque_fragment>', `
@@ -127,6 +127,7 @@ const TRAIT = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, 
  */
 export function placerMecanismes(model, id, liste, monter, ancres = null) {
   const { root } = model, poses = [], places = [];
+  root.traverse((o) => { if (o.isMesh) o.renderOrder = 1; });
   root.updateMatrixWorld(true);
   for (const { meca, pose, objets } of ancres || ancrages(root, id, liste)) {
     const groupes = pose.ensemble || pose.haut ? [objets] : pose.un ? [[objets[0]]] : objets.map((o) => [o]), racines = [], suite = [], traits = [];
@@ -136,6 +137,7 @@ export function placerMecanismes(model, id, liste, monter, ancres = null) {
       r.position.copy(s.position); r.quaternion.copy(s.quaternion); r.scale.copy(s.scale);
       Object.assign(r.userData, { partRef: meca[0], basePos: r.position.clone(), explode: V(), noLabel: true, mecanisme: true });
       r.updateMatrixWorld(true);
+      r.traverse((o) => { o.renderOrder = 2; });
       if (pose.haut) { // trait qui relie le schéma à sa pièce
         const bas = new THREE.Box3().setFromObject(r).min.y, H = Math.max(0.02, bas - s.sommet), t = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, H, 8), TRAIT);
         t.position.set(s.centre.x, s.sommet + H / 2, s.centre.z); traits.push(t); places.push(t);
