@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+import { Contour } from './contour.js';
 import { applyState, CRAIE, PHOTO, STUDIO_PROCHE, STUDIO_SOL, surfaceTexture, preparerBois, sectionPlane, edgeMaterial, setEdgeColor } from './materials.js';
 import { preparerRouille } from './usure.js';
 import { featureEdges } from './shapes.js';
@@ -325,6 +326,7 @@ export class Viewer {
     renderer.localClippingEnabled = true;
     container.appendChild(renderer.domElement);
     this.renderer = renderer;
+    this.contour = new Contour();
     this.quality = this._initialQuality();
     renderer.setPixelRatio(this.quality.dpr);
 
@@ -1256,8 +1258,10 @@ export class Viewer {
     applyState(this.model.root, ghostOthers ? 'ghost' : 'base', cutAll);
     if (this.step != null && this._stepFresh) for (const o of this._stepFresh) if (!sel.includes(o)) applyState(o, 'step', cutAll);
     for (const o of this.markObjs) if (!sel.includes(o)) applyState(o, 'mark', cutAll);
-    for (const o of this.hoverObjs) if (!sel.includes(o)) applyState(o, 'hover', cutAll);
-    for (const o of sel) applyState(o, cutSel ? 'base' : 'select', cutAll || cutSel);
+    // Pièce survolée ou choisie : ses vraies couleurs ; seul un contour la désigne (contour.js, dessiné par _render).
+    const teintes = [...this.markObjs, ...(this.step != null && this._stepFresh ? this._stepFresh : [])];
+    for (const o of this.hoverObjs) if (!sel.includes(o) && !teintes.includes(o)) applyState(o, 'base', cutAll);
+    for (const o of sel) if (cutSel || !this.markObjs.includes(o)) applyState(o, 'base', cutAll || cutSel);
     // Pièces estompées par une fonction : leurs contours s'estompent avec elles, comme ceux du fantôme (sinon, avec
     // « Contours », la machine devient un fil de fer opaque au lieu d'un voile).
     if (this._baseOrig.size) {
@@ -1754,6 +1758,12 @@ export class Viewer {
       r.setRenderTarget(null);
       r.render(this.scene, this.camera);
     }
+    // Seule pièce en vraies couleurs (isolée, ou coupée parmi les fantômes) : elle se désigne d'elle-même, sans contour.
+    const sel = this.selectedObjs, seule = sel.length > 0 && (this.isolate || (this.section.on && this.section.scope === 'selection'));
+    this.contour.dessiner(r, this.scene, this.camera, {
+      choisies: seule ? [] : sel, survolees: this.hoverObjs.filter((o) => !sel.includes(o)),
+      coupe: this.section.on, profondeur: this.quality.post ? this.post.rt.depthTexture : null,
+    });
     if (this.planeHelper.visible) {
       r.autoClear = false;
       r.render(this.overlay, this.camera);
@@ -1903,6 +1913,7 @@ export class Viewer {
     this._themeObserver?.disconnect();
     if (this.model) { this._clearEdges(); disposeObject(this.model.root); }
     if (this.post) { this.post.rt.dispose(); this.post.gtao.dispose(); this.post.quad.dispose(); }
+    this.contour.dispose();
     this.overlay.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
     this.scene.environment?.dispose();
     this.renderer.dispose();

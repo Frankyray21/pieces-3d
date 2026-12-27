@@ -762,13 +762,7 @@ function variant(base, kind, cut) {
   let v = variants.get(key);
   if (v) return v;
   v = base.clone();
-  if (kind === 'hover') {
-    v.emissive = new THREE.Color(0x2b7bd6);
-    v.emissiveIntensity = 0.5;
-  } else if (kind === 'select') {
-    v.emissive = new THREE.Color(0xff8a00);
-    v.emissiveIntensity = 0.7;
-  } else if (kind === 'step') {
+  if (kind === 'step') {
     // Pièces de l'étape en cours (montage par étapes) : surbrillance douce.
     v.emissive = new THREE.Color(0xff7a10);
     v.emissiveIntensity = 0.32;
@@ -827,7 +821,7 @@ export function setEdgeColor(hex) {
 }
 
 /**
- * Applique un état visuel ('base' | 'hover' | 'select' | 'ghost') à un objet
+ * Applique un état visuel ('base' | 'step' | 'mark' | 'ghost') à un objet
  * et ses enfants, avec ou sans plan de coupe.
  */
 export function applyState(object, state, cut = false) {
