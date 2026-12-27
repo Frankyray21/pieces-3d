@@ -13,3 +13,10 @@ Une page autonome par foreuse, à publier comme artefact claude.ai : même visio
   Sans `LIENS`, le menu « Autres foreuses » est vide ; les liens restent hors du dépôt, qui est public.
 
 Un artefact ne suit pas le site : après un changement de modèle, refaire la page et la publier par-dessus la précédente.
+
+## Leçons sur les mécanismes
+
+`lecons/` : page éducative « Mécanismes des foreuses » (35 leçons, quiz, mécanisme montré à sa place sur la machine). `node
+scripts/build-lecons-mecanismes.mjs` écrit `dist-artefacts-3d/mecanismes.html`. Les textes, les statuts (confirmé, probable, à vérifier),
+les feuilles et les sources sont dans `lecons/lecons.js` ; les mécanismes 3D viennent de `meca/`, communs aux artefacts des foreuses.
+La place sur la machine est calculée d'après les « link » de `public/equipment/<id>/data.json`, ou donnée à la main dans `lecons.js`.

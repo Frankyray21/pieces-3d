@@ -1,22 +1,36 @@
 // Artefact claude.ai « Mécanismes des foreuses » : leçons 3D animées (artefacts-3d/lecons/), code et modèles en un seul fichier.
 // Usage : node scripts/build-lecons-mecanismes.mjs → dist-artefacts-3d/mecanismes.html
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { build } from 'vite';
 import { sansCopieDePublic } from '../vite.config.js';
+import MACHINES from '../artefacts-3d/foreuses.mjs';
 
 const RACINE = resolve(import.meta.dirname, '..');
 const lire = (f) => readFileSync(resolve(RACINE, f), 'utf8');
 
-// Chaque feuille citée doit exister dans les données de sa foreuse.
-const lecons = lire('artefacts-3d/lecons/lecons.js'), absentes = [];
+/** Place d'une feuille sur la machine : vue d'ensemble, puis repères à suivre de sous-assemblage en sous-assemblage. */
+function trouver(asm, vue, feuille) {
+  const file = [[vue, []]], vus = new Set([vue]);
+  for (const [a, chemin] of file) {
+    if (a === feuille) return [vue, chemin];
+    for (const [ref, , , , plus] of asm[a]?.items || asm[a]?.parts || []) if (plus?.link && !vus.has(plus.link)) { vus.add(plus.link); file.push([plus.link, [...chemin, ref]]); }
+  }
+  return null;
+}
+// Chaque feuille citée doit exister dans les données de sa foreuse et avoir une place sur la machine.
+const lecons = lire('artefacts-3d/lecons/lecons.js'), absentes = [], lieux = {};
 for (const [, id, feuille] of lecons.matchAll(/\['([a-z0-9-]+)', (?:'(?:[^'\\]|\\.)*'|"[^"]*"), '[cpv]', '(\w+)'/g)) {
-  const f = `public/equipment/${id}/data.json`;
-  if (!existsSync(resolve(RACINE, f)) || !JSON.parse(lire(f)).assemblies[feuille]) absentes.push(`${id}.${feuille}`);
+  const asm = JSON.parse(lire(`public/equipment/${id}/data.json`)).assemblies, lieu = asm[feuille] && MACHINES[id].vues.map(([v]) => trouver(asm, v, feuille)).find(Boolean);
+  if (lieu) lieux[`${id}.${feuille}`] = lieu; else absentes.push(`${id}.${feuille}`);
 }
 if (absentes.length) throw new Error(`Feuilles introuvables : ${absentes.join(', ')}`);
 
-const r = await build({ root: RACINE, configFile: false, logLevel: 'error', publicDir: false, plugins: [sansCopieDePublic],
+const ids = Object.keys(MACHINES).filter((id) => !MACHINES[id].numero && lecons.includes(`['${id}', `));
+const donnees = { name: 'machines', enforce: 'pre', resolveId: (s) => (s === 'virtual:machines' ? '\0machines' : null),
+  load: (s) => (s === '\0machines' ? `${ids.map((id, i) => `import m${i} from ${JSON.stringify(resolve(RACINE, 'src/refonte', id, 'index.js'))};`).join('\n')}
+export const MACHINES = { ${ids.map((id, i) => `${JSON.stringify(id)}: m${i}`).join(', ')} }, LIEUX = ${JSON.stringify(lieux)};` : null) };
+const r = await build({ root: RACINE, configFile: false, logLevel: 'error', publicDir: false, plugins: [donnees, sansCopieDePublic],
   build: { write: false, modulePreload: false, rollupOptions: { input: resolve(RACINE, 'artefacts-3d/lecons/page.js'), output: { format: 'es', inlineDynamicImports: true } } } });
 const js = r.output.filter((o) => o.type === 'chunk');
 if (js.length !== 1) throw new Error(`${js.length} morceaux de code au lieu d'un`);

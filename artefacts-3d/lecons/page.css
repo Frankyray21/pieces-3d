@@ -65,6 +65,7 @@ dt { font-weight: 600; display: flex; justify-content: space-between; gap: 10px;
 dd { margin: 2px 0 0; }
 dd small, .note { font-size: 14px; color: var(--doux); }
 dd small { display: block; }
+.ou { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 8px; font-size: 15px; }
 .statut { font-size: 14px; font-weight: 600; white-space: nowrap; }
 .c { color: var(--vert); } .p { color: var(--ambre); } .v { color: var(--doux); }
 .danger { background: var(--alerte); padding: 12px 14px; border-radius: 6px; }
