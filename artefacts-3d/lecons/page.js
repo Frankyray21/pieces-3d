@@ -3,7 +3,10 @@ import * as THREE from 'three';
 import { Viewer } from '../../src/viewer/Viewer.js';
 import { buildProcedural } from '../../src/viewer/assembly.js';
 import { fermer, suivre, vitrer } from '../meca/outils.js';
-import { MACHINES, LIEUX } from 'virtual:machines'; // écrit par scripts/build-lecons-mecanismes.mjs
+import { MECANISMES } from '../meca/liste.js';
+import { PLACES } from '../meca/places.js';
+import { ancrages, placerMecanismes, trouver } from '../meca/placer.js';
+import { MACHINES, LIEUX, ENSEMBLES } from 'virtual:machines'; // écrit par scripts/build-lecons-mecanismes.mjs
 import { FOREUSES, STATUTS, FAMILLES, LECONS } from './lecons.js';
 
 const SITE = 'https://frankyray21.github.io/pieces-3d/#';
@@ -24,18 +27,18 @@ $('sous').textContent = `${LECONS.length} mécanismes expliqués. Schémas de pr
 
 // ------------------------------------------------------------------ scène
 const viewer = new Viewer($('scene'), {
-  onSelect: (chemin) => { if (lieu) { viewer.setSelected(lieu.chemin); return; } touche = mode === 'lecons' && chemin?.[0] !== touche ? chemin?.[0] || null : null; viewer.setSelected(touche && [touche]); legender(); },
+  onSelect: (chemin) => { if (lieu) { viewer.setSelected(null); return; } touche = mode === 'lecons' && chemin?.[0] !== touche ? chemin?.[0] || null : null; viewer.setSelected(touche && [touche]); legender(); },
   insets: () => { const l = $('scene').clientWidth; return l >= 620 ? { top: 24, bottom: 76, left: 165, right: 165 } : { top: 14, bottom: 112, left: 14, right: 14 }; },
 });
 viewer.setLabels(false);
 
 /** Construit un mécanisme animé, ouvert ou fermé : P pose une pièce nommée, T enregistre un mouvement. */
-function monter({ nom, f, o, vue, plein }, ferme, suivie) {
+function monter({ nom, f, o, vue, plein }, ferme, suivie, garder = () => true) {
   const suite = [], groupes = [];
   fermer(ferme); suivre(suivie);
   try {
     const b = { [nom]: (api) => {
-      f({ P: (n, ...q) => { const g = new THREE.Group(); g.add(...q); if (ferme) g.traverse((c) => { if (c.userData.flux) c.scale.setScalar(0); }); groupes.push(g); api.part(n, g, null, { noLabel: true }); return g; }, T: (t) => suite.push(t) }, { ...o, dehors: ferme });
+      f({ P: (n, ...q) => { const g = new THREE.Group(); g.add(...q); if (ferme) g.traverse((c) => { if (c.userData.flux) c.scale.setScalar(0); }); if (!garder(n)) return g; groupes.push(g); api.part(n, g, null, { noLabel: true }); return g; }, T: (t) => suite.push(t) }, { ...o, dehors: ferme });
       for (const t of suite) t(0.6);
       if (suivie) groupes.forEach((g) => vitrer(g, plein));
       return { view: { dir: vue || (typeof f.vue === 'function' ? f.vue(o) : f.vue) || [0.45, 0.5, 1] } };
@@ -60,7 +63,7 @@ async function montrer(l, ferme, garder = false) {
   } catch (e) { console.error(e); $('attente').textContent = "La 3D n'a pas pu s'ouvrir sur cet appareil. Ferme d'autres onglets, puis rouvre la page."; }
 }
 
-const PALE = new THREE.MeshStandardMaterial({ color: 0x93a0ac, roughness: 0.9, transparent: true, opacity: 0.16, depthWrite: false });
+const PALE = new THREE.MeshStandardMaterial({ color: 0x93a0ac, roughness: 0.9, opacity: 0.16, blending: THREE.CustomBlending, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, depthWrite: false }); // dessinée avec les pièces opaques, pas après elles
 /** Place d'une ligne « Sur les foreuses » : [vue de la machine, repères à suivre], ou null si elle n'est pas posée sur le modèle entier. */
 function place([id, , , feuille, , ref]) {
   if (ref === '!') return null;
@@ -68,9 +71,28 @@ function place([id, , , feuille, , ref]) {
   const l = feuille && LIEUX[`${id}.${feuille}`]; if (!l) return null;
   return ref || l[1].length ? [l[0], [...l[1], ...(ref ? [ref] : [])]] : null;
 }
-/** Montre la foreuse entière, estompée, et le composant de la leçon à sa place, dans ses vraies couleurs. */
-async function situerSurMachine(ligne) {
-  const moi = ++numero, [id, nom] = ligne, [vue, repereComplet] = place(ligne);
+// Mécanisme de chaque leçon dans la table des places (meca/places.js), ou pose générale sur la pièce de la ligne.
+const TABLE = { 'groupe-electrique': /^Moteur électrique/, 'groupe-diesel': /^Moteur diesel/, hydrostatique: /^Transmission/, triplex: /^Pompe à eau/, surcompresseur: /^Surcomp/, circuit: /^Circuit/, 'verin-corps': /^Vérin d'avance/, 'verin-double': /^Vérin d'avance/, 'verin-tele': /^Vérin d'avance/, radial: /^Moteur de roue/, helice: /^Pivot|^Actionneur du|^Manipul/, cremaillere: /^Actionneur à/, reducteur: /^Réducteur/, chenille: /^Entraînement/, vis: /^Couronne|^Double vis/, 'tete-chaine': /^Tête/, 'tete-engrenage': /^Tête|^Rotation/, direction: /^Direction/, mandrin: /^Mandrin/, 'porte-tige': /^Porte-tige/, treuil: /^Treuil|^Palan/, marteau: /^Marteau/, emerillon: /^Émerillon|^Joint/, carrousel: /^Carrousel/, positionneur: /^Positionneur/, equilibrage: /valve/, frein: /^Frein/ };
+const GRAND = { x: 'grand' }, DEBOUT = { y: 'long' };
+const POSES = { pompe: GRAND, engrenages: GRAND, distributeur: { x: 'grand', k: 1.5 }, decharge: { x: 'grand', k: 1.3 }, accumulateur: DEBOUT, filtre: DEBOUT, 'axe-brise': GRAND, orbital: GRAND, equilibrage: { y: 'long', max: 1.3 }, frein: { x: 'dehors' }, helice: GRAND };
+const PRECIS = { // la pièce de la ligne est un ensemble plus grand que le mécanisme : longueur et décalage dans cet ensemble (m)
+  'pompe.epiroc-diamec-u6': { chemin: '3>B', x: 'x', L: 0.26, dec: [0.27, 0, 0] }, 'pompe.cubex-mri-6200': { x: 'z', L: 0.26, dec: [0.36, 0, 0] },
+  'decharge.dr1500-u': { chemin: '2>5', x: 'grand', k: 1.3 }, 'axe-brise.epiroc-diamec-u6': { x: 'f', L: 0.3, dec: [-0.15, 0.25, 0] },
+  'filtre.lp12-4845': { chemin: '1>7>3>3', y: 'long' }, 'verin-corps.dr1500-u': { x: 'f' },
+};
+const SANS = ['helice.cubex-mri-6200']; // rien de dessiné au modèle à cet endroit
+const NOMS = { equilibrage: "Vérin et valve d'équilibrage", 'axe-brise': 'Moteur à axe brisé' }; // noms que placer.js reconnaît pour l'échelle
+/** Où montrer le mécanisme animé : { vue, meca, pose } ; pose de la table, ou pose générale sur la pièce de la ligne. */
+function posage(l, ligne) {
+  const id = ligne[0], precis = PRECIS[`${l.id}.${id}`], t = TABLE[l.id];
+  if (SANS.includes(`${l.id}.${id}`)) return null;
+  const nom = t && Object.keys(PLACES[id] || {}).find((n) => t.test(n)), m = nom && MECANISMES[id].find((q) => q[0] === nom);
+  if (nom) return { vue: ENSEMBLES[id], meca: [nom, l.f, m?.[1] === l.f ? { ...m[2], ...(l.o.type ? { type: l.o.type } : {}) } : l.o], pose: PLACES[id][nom], table: true };
+  const p = place(ligne); return p && { vue: p[0], chemin: precis?.chemin?.split('>') || p[1], meca: [NOMS[l.id] || l.nom, l.f, l.o], pose: precis || POSES[l.id] || GRAND };
+}
+/** Montre la foreuse entière, estompée, et le mécanisme animé de la leçon à la place de la vraie pièce. */
+async function situerSurMachine(ligne, garder = false) {
+  const moi = ++numero, [id, nom] = ligne, l = lecon, pos = posage(l, ligne), { vue } = pos;
   $('attente').textContent = `Assemblage de la ${FOREUSES[id]}…`; $('attente').hidden = false;
   await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30)));
   if (moi !== numero) return;
@@ -78,22 +100,36 @@ async function situerSurMachine(ligne) {
     await MACHINES[id].preload?.();
     const model = buildProcedural(MACHINES[id], vue);
     if (moi !== numero) return;
-    viewer.setModel(model); tics = []; touche = null; clos = false;
-    let chemin = repereComplet, objets = viewer.resolve(chemin);
-    while (chemin.length && !objets.length) { chemin = chemin.slice(0, -1); objets = chemin.length ? viewer.resolve(chemin) : []; } // pièce d'un seul bloc : l'ensemble qui la contient
-    lieu = { id, nom, chemin: chemin.length ? chemin : null, objets, pres: false, exact: chemin.length === repereComplet.length };
-    const vifs = new Set(), mat = new Map(); for (const o of objets) o.traverse((q) => vifs.add(q));
-    if (objets.length) model.root.traverse((o) => { if (o.isMesh && !o.userData.isEdges && !vifs.has(o)) mat.set(o, PALE); });
-    viewer.setBaseMaterials(mat); if (lieu.chemin) viewer.setSelected(lieu.chemin);
-    $('scene').setAttribute('aria-label', `${nom} à sa place sur la ${FOREUSES[id]}, en 3D`);
-    $('attente').hidden = true; boutonDehors(); viewer.frame({ instant: true }); vueSituee = ''; legender();
+    let objets = []; model.root.updateMatrixWorld(true);
+    if (!pos.table) { // la pièce de la ligne, ou l'ensemble qui la contient quand elle est d'un seul bloc
+      let c = pos.chemin; objets = trouver(model.root, c.join('>')); while (c.length > 1 && !objets.length) { c = c.slice(0, -1); objets = trouver(model.root, c.join('>')); }
+    }
+    const pales = []; model.root.traverse((o) => { if (o.isMesh && !o.userData.isEdges) { pales.push([o, PALE]); o.renderOrder = 1; } });
+    const ancres = pos.table ? ancrages(model.root, id, [pos.meca]) : [{ meca: pos.meca, pose: pos.pose, objets: objets.slice(0, l.id === 'equilibrage' ? 1 : 4) }];
+    if (!ancres.length || !ancres[0].objets.length) throw new Error(`Aucune place pour ${l.id} sur ${id}`);
+    const [posee] = placerMecanismes(model, id, null, ([n, f, o], garder) => monter({ ...l, nom: n, f, o }, false, huile, garder), ancres);
+    for (const g of posee.racines) g.traverse((o) => { o.renderOrder = 2; }); // après la foreuse pâle : elle ne le voile jamais
+    // Changer de modèle recadre tout : on garde le point de vue, sauf si un cadrage était en cours.
+    const oeil = garder && !viewer.tweens.some((t) => t.kind === 'camera') && [viewer.camera.position.clone(), viewer.controls.target.clone()];
+    viewer.setModel(model); tics = posee.suite; touche = null; clos = false; horloge = 0.6; attente = 0;
+    lieu = { id, nom, ligne, objets: posee.racines, regard: posee.regard, haut: !!posee.pose.haut, pres: garder ? lieu.pres : true, etape: garder && lieu.etape };
+    viewer.setBaseMaterials(new Map(pales)); poser();
+    $('scene').setAttribute('aria-label', `${nom} : mécanisme animé à sa place sur la ${FOREUSES[id]}, en 3D`);
+    $('attente').hidden = true; boutonDehors(); cadrerLieu(); if (oeil) viewer._moveCamera(...oeil, true); vueSituee = ''; legender();
     if (innerWidth <= 1080) document.querySelector('main').scrollIntoView({ block: 'start' });
   } catch (e) { console.error(e); $('attente').textContent = "La foreuse n'a pas pu s'ouvrir sur cet appareil. Ferme d'autres onglets, puis rouvre la page."; }
+}
+/** Près : le mécanisme et ce qui l'entoure ; sinon toute la foreuse. */
+function cadrerLieu() {
+  lieu.objets.forEach((g, i) => { g.visible = !i || !lieu.pres; }); viewer.invalidate(); // de près, un seul exemplaire : les autres passeraient devant
+  if (!lieu.pres) { viewer.frame({ dir: viewer.model.view.dir }); return; }
+  const b = new THREE.Box3().setFromObject(lieu.objets[0]); b.expandByVector(b.getSize(new THREE.Vector3()).multiplyScalar(-0.08)); viewer.frame({ box: b, dir: lieu.regard.toArray() });
 }
 let vueSituee = ''; // caméra du dernier repérage sur la machine : rien à refaire tant qu'elle ne bouge pas
 
 // ------------------------------------------------------------------ horloge
-const etape = () => (mode === 'lecons' && !lieu ? lecon.etapes[pas] : null);
+// Sur la foreuse, le mouvement entier tourne jusqu'à ce qu'une étape soit choisie.
+const etape = () => (mode === 'lecons' && (!lieu || lieu.etape) ? lecon.etapes[pas] : null);
 function rembobiner() {
   const f = !clos && etape()?.[2];
   horloge = f ? f[0] : 0.6; attente = 0;
@@ -105,7 +141,7 @@ function poser() { for (let t = Math.max(0, horloge - 0.4); t < horloge; t += 0.
 function avancer(dt) {
   const e = etape(), f = !clos && e?.[2];
   if (attente > 0) { attente -= dt; if (attente <= 0) { horloge = f ? f[0] : horloge; } return; }
-  horloge += dt * vitesse * (e?.[4] || 1) * (huileMontree() ? lecon.allure : 1);
+  horloge += dt * vitesse * (e?.[4] || 1) * (huileMontree() || (lieu && huile) ? lecon.allure : 1);
   if (f && horloge >= f[1]) { horloge = f[1]; attente = 0.7; }
   for (const t of tics) t(horloge);
   viewer.invalidate();
@@ -184,10 +220,13 @@ function placer() {
   if (points !== $('reperes').classList.contains('points')) { $('reperes').classList.toggle('points', points); document.body.classList.toggle('large', !points); legender(); return; }
   const cotes = [[], []];
   for (const r of reperes) {
-    const a = ancres.get(r.piece), vu = !!a?.vu; r.chip.hidden = !vu; r.trait.style.display = r.point.style.display = vu && !points ? '' : 'none';
+    const a = ancres.get(r.piece), vu = !!a?.vu; r.chip.hidden = !vu; r.trait.style.display = r.point.style.display = vu && (!points || (lieu && !lieu.pres)) ? '' : 'none';
     if (!vu) continue;
     a.x += (a.vx - a.x) * 0.2; a.y += (a.vy - a.y) * 0.2;
-    if (points && lieu) { r.chip.style.transform = `translate(${(L - r.chip.offsetWidth) / 2}px, 10px)`; continue; } // le nom en haut : il ne cache pas la pièce
+    if (points && lieu) { r.chip.style.transform = `translate(${(L - r.chip.offsetWidth) / 2}px, 10px)`; // le nom en haut : il ne cache pas la pièce ; de loin, un trait y mène
+      for (const [k, v] of [['x1', L / 2], ['y1', 10 + r.chip.offsetHeight], ['x2', a.x], ['y2', a.y]]) r.trait.setAttribute(k, v);
+      r.point.setAttribute('cx', a.x); r.point.setAttribute('cy', a.y); continue;
+    }
     if (points) { r.chip.style.transform = `translate(${Math.min(L - r.chip.offsetWidth - 4, Math.max(4, a.x - 13))}px, ${a.y - 13}px)`; continue; }
     const c = r.cote ?? (r.cote = a.x > L / 2 ? 1 : 0); cotes[c].push([a, r]);
   }
@@ -220,9 +259,11 @@ function ouvrir(l, dehors = false) {
   lecon = l; pas = 0; clos = dehors;
   menu(); ecrire(); $('familles').querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
   $('lecon').scrollTop = 0; if (innerWidth <= 1080) scrollTo({ top: 0 });
-  montrer(l, clos);
+  // Sur la foreuse, on y reste d'une leçon à l'autre, quand la foreuse porte ce mécanisme.
+  const suite = lieu && !dehors && l.sur.find((x) => x[0] === lieu.id && posage(l, x));
+  if (suite) situerSurMachine(suite); else montrer(l, clos);
 }
-function allerA(n) { pas = n; ecrireEtape(); if (clos || lieu) { clos = false; lieu = null; boutonDehors(); montrer(lecon, false); } else rembobiner(); }
+function allerA(n) { pas = n; ecrireEtape(); if (lieu) { lieu.etape = true; rembobiner(); } else if (clos) { clos = false; boutonDehors(); montrer(lecon, false); } else rembobiner(); }
 function ecrireEtape() {
   const [titre, texte, , rep] = lecon.etapes[pas], n = lecon.etapes.length;
   $('etape').replaceChildren(el('small', `Étape ${pas + 1} sur ${n}`), el('h3', titre), el('p', texte),
@@ -230,11 +271,11 @@ function ecrireEtape() {
     el('div', '', { className: 'pas' }, el('button', 'Précédente', { disabled: !pas, onclick: () => allerA(pas - 1) }), el('button', pas < n - 1 ? 'Étape suivante' : 'Revoir du début', { className: 'plein', onclick: () => allerA((pas + 1) % n) })));
 }
 /** Ligne que montre le bouton « Sur la foreuse » : la foreuse choisie dans le menu, sinon la première qui a une place. */
-const ligneOu = () => { const l = lecon.sur.filter(place); return l.find(([d]) => d === foreuse) || l[0]; };
+const ligneOu = () => { const l = lecon.sur.filter((x) => posage(lecon, x)); return l.find(([d]) => d === foreuse) || l[0]; };
 function boutonDehors() {
-  $('retour').hidden = $('pres').hidden = !lieu; $('jouer').hidden = !!lieu; $('ou').hidden = !!lieu || mode === 'quiz' || !ligneOu(); $('allure').style.display = lieu ? 'none' : '';
+  $('retour').hidden = $('pres').hidden = !lieu; $('ou').hidden = !!lieu || mode === 'quiz' || !ligneOu();
   if (lieu) $('pres').textContent = lieu.pres ? 'Toute la foreuse' : "S'approcher";
-  $('huile').hidden = mode === 'quiz' || !lecon.trajet || !!lieu || clos; $('huile').textContent = huile ? 'Voir les pièces' : `Voir ${lecon.fluide}`;
+  $('huile').hidden = mode === 'quiz' || !lecon.trajet || clos; $('huile').textContent = huile ? 'Voir les pièces' : `Voir ${lecon.fluide}`;
   $('dehors').hidden = mode === 'quiz' || !lecon.dehors || !!lieu; appuye($('dehors'), clos); $('dehors').textContent = clos ? "Voir l'intérieur" : 'Vu de dehors';
 }
 function ecrire() {
@@ -249,7 +290,7 @@ function ecrire() {
     el('dl', '', {}, ...ici.map((ligne) => { const [d, quoi, st, feuille, plus] = ligne; return el('div', '', {},
       el('dt', '', {}, FOREUSES[d], el('span', STATUTS[st][0], { className: `statut ${st}`, title: STATUTS[st][1] })),
       el('dd', '', {}, `${quoi}. `, ...(plus ? [el('small', plus)] : []),
-        ...(feuille || place(ligne) ? [el('div', '', { className: 'ou' }, ...(place(ligne) ? [el('button', 'Voir sur la foreuse', { onclick: () => situerSurMachine(ligne) })] : []), ...(feuille ? [lien('Feuille du manuel', `${SITE}${d}.${feuille}`)] : []))] : []))); })),
+        ...(feuille || posage(l, ligne) ? [el('div', '', { className: 'ou' }, ...(posage(l, ligne) ? [el('button', 'Voir animé sur la foreuse', { onclick: () => situerSurMachine(ligne) })] : []), ...(feuille ? [lien('Feuille du manuel', `${SITE}${d}.${feuille}`)] : []))] : []))); })),
     el('p', 'Confirmé : nommé par le manuel ou le fabricant, ou visible sur une photo. Probable : déduit de la construction. À vérifier : supposé, une plaque ou une photo trancherait.', { className: 'note' }),
     el('h3', 'Avant d\'y toucher'), el('p', l.securite, { className: 'danger' }),
     ...(l.sources.length ? [el('h3', 'Sources'), el('ul', '', {}, ...l.sources.map(([t, u]) => el('li', '', {}, lien(t, u))))] : []),
@@ -299,13 +340,13 @@ $('foreuse').onchange = (e) => { foreuse = e.target.value; if (surForeuse(lecon)
 $('choix').onchange = (e) => ouvrir(LECONS.find((l) => l.id === e.target.value));
 $('jouer').onclick = () => jouer(!joue);
 $('dehors').onclick = () => { clos = !clos; boutonDehors(); montrer(lecon, clos); };
-$('huile').onclick = () => { huile = !huile; boutonDehors(); montrer(lecon, false, true); };
-$('recadrer').onclick = () => { if (lieu) { lieu.pres = false; boutonDehors(); viewer.frame({ dir: viewer.model.view.dir }); } else cadrer(); };
+$('huile').onclick = () => { huile = !huile; boutonDehors(); if (lieu) situerSurMachine(lieu.ligne, true); else montrer(lecon, false, true); };
+$('recadrer').onclick = () => { if (lieu) cadrerLieu(); else cadrer(); };
 $('ou').onclick = () => situerSurMachine(ligneOu());
 $('retour').onclick = () => { clos = false; montrer(lecon, false); };
-$('pres').onclick = () => { lieu.pres = !lieu.pres; boutonDehors(); if (lieu.pres) viewer.focusObjects(lieu.objets); else viewer.frame({ dir: viewer.model.view.dir }); };
+$('pres').onclick = () => { lieu.pres = !lieu.pres; boutonDehors(); cadrerLieu(); };
 $('vitesse').oninput = (e) => { vitesse = +e.target.value; if (!joue) jouer(true); };
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && touche) { touche = null; viewer.setSelected(null); legender(); } });
 document.body.classList.toggle('large', $('scene').clientWidth >= 620); $('reperes').classList.toggle('points', $('scene').clientWidth < 620);
-window.essai = { situerSurMachine, place, lieu: () => lieu, viewer, cadrer, LECONS, ouvrir, allerA, jouer, avancer, ancres, voir: () => reperes.map((r) => [r.piece, r.texte, !!ancres.get(r.piece)?.vu]), pret: () => $('attente').hidden, situer, changer, quiz: () => quiz };
+window.essai = { posage, cadrerLieu, situerSurMachine, place, lieu: () => lieu, viewer, cadrer, LECONS, ouvrir, allerA, jouer, avancer, ancres, voir: () => reperes.map((r) => [r.piece, r.texte, !!ancres.get(r.piece)?.vu]), pret: () => $('attente').hidden, situer, changer, quiz: () => quiz };
 ouvrir(lecon);

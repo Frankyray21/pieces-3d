@@ -8,7 +8,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 // Ce que le schéma isolé ajoute autour du mécanisme : dans la foreuse, la vraie machine le remplace.
 const DECOR = /^(Glissière|Table et |Chariot|Train de tiges|Ancrage|Sol$|Patin$|Châssis|Brin de câble|Tige de forage|Socle|Bâti$|Chaîne de chenille|Tuiles|Roue$|Tiges?$)/;
 // Parties qui donnent l'échelle et le centre, quand le schéma porte des accessoires à côté.
-const CLE = [[/^Treuil|^Palan/, /^Tambour/], [/vérin.*valve|patte.*valve|stabilisat.*valve/i, /et valve/], [/^Émerillon|^Joint tournant/, /^(Corps|Broche)/], [/^(Mandrin|Serre)/, /^(?!Tige|Train)/], [/^Tête/, /^(?!Passage)/], [/^Pivot|^Actionneur du|^Manipul/, /^(Corps|Piston)/], [/^Direction/, /^Vérins/], [/^Porte-tige/, /^(Corps|Mors)/], [/^Entraînement|^Réducteur|^Frein/, /./]];
+const CLE = [[/^Treuil|^Palan/, /^Tambour/], [/vérin.*valve|patte.*valve|stabilisat.*valve/i, /et valve/], [/^Émerillon|^Joint tournant/, /^(Corps|Broche)/], [/^(Mandrin|Serre)/, /^(?!Tige|Train)/], [/^Tête/, /^(?!Passage)/], [/^Pivot|^Actionneur du|^Manipul/, /^(Corps|Piston)/], [/^Direction/, /^Vérins/], [/^Porte-tige/, /^(Corps|Mors)/], [/^Distributeur/, /^(Bloc|Tiroir)/], [/^Soupape/, /^Corps/], [/^Accumulateur/, /^Corps/], [/^Filtre/, /^(Tête du|Bol)/], [/^Pompe à (pistons|engrenages)/, /^(Carter|Barillet)/], [/^Moteur (orbital|à axe)/, /corps|carter/i], [/^Entraînement|^Réducteur|^Frein/, /./]];
 
 /** Pièces d'un chemin de repères ; passe à travers les groupes qui enveloppent un sous-assemblage. */
 export function trouver(root, chemin) {
@@ -78,6 +78,7 @@ function situer(root, id, pose, nom, objets, meca) {
     const s = q[0] === '-' ? -1 : 1, n = q.replace('-', '');
     if (n === 'f') return f().multiplyScalar(s);
     if (n === 'long') return long(pts);
+    if (n === 'grand') { const [a, b, e] = etendue(pts, [V(1), h, V(0, 0, 1)]).map(([u, v]) => v - u), l = long(pts); return b > Math.max(a, e) ? l : l.setY(0).normalize(); } // grand axe, à plat quand la pièce est couchée
     if (n === 'dehors') return V(0, 0, Math.sign(c.z) || 1);
     return { x: V(1), y: V(0, 1), z: V(0, 0, 1) }[n].multiplyScalar(s);
   };
@@ -121,12 +122,13 @@ RAYONS.onBeforeCompile = (s) => {
 const TRAIT = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 });
 /**
  * Ajoute au modèle de la foreuse tous ses mécanismes, chacun à sa place, sous son nom comme repère.
+ * ancres : ancrages déjà trouvés, [{ meca, pose, objets }] ; sinon ceux de la table.
  * monter(meca, garder) construit un mécanisme (page.js). Rend [{ meca, pose, racines, traits, objets, regard, suite }].
  */
-export function placerMecanismes(model, id, liste, monter) {
+export function placerMecanismes(model, id, liste, monter, ancres = null) {
   const { root } = model, poses = [], places = [];
   root.updateMatrixWorld(true);
-  for (const { meca, pose, objets } of ancrages(root, id, liste)) {
+  for (const { meca, pose, objets } of ancres || ancrages(root, id, liste)) {
     const groupes = pose.ensemble || pose.haut ? [objets] : pose.un ? [[objets[0]]] : objets.map((o) => [o]), racines = [], suite = [], traits = [];
     let regard = null, seul = null;
     for (const g of groupes) {

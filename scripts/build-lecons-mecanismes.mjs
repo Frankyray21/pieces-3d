@@ -29,7 +29,7 @@ if (absentes.length) throw new Error(`Feuilles introuvables : ${absentes.join(',
 const ids = Object.keys(MACHINES).filter((id) => !MACHINES[id].numero && lecons.includes(`['${id}', `));
 const donnees = { name: 'machines', enforce: 'pre', resolveId: (s) => (s === 'virtual:machines' ? '\0machines' : null),
   load: (s) => (s === '\0machines' ? `${ids.map((id, i) => `import m${i} from ${JSON.stringify(resolve(RACINE, 'src/refonte', id, 'index.js'))};`).join('\n')}
-export const MACHINES = { ${ids.map((id, i) => `${JSON.stringify(id)}: m${i}`).join(', ')} }, LIEUX = ${JSON.stringify(lieux)};` : null) };
+export const MACHINES = { ${ids.map((id, i) => `${JSON.stringify(id)}: m${i}`).join(', ')} }, LIEUX = ${JSON.stringify(lieux)}, ENSEMBLES = ${JSON.stringify(Object.fromEntries(ids.map((id) => [id, MACHINES[id].systemes || MACHINES[id].vues[0][0]])))};` : null) };
 const r = await build({ root: RACINE, configFile: false, logLevel: 'error', publicDir: false, plugins: [donnees, sansCopieDePublic],
   build: { write: false, modulePreload: false, rollupOptions: { input: resolve(RACINE, 'artefacts-3d/lecons/page.js'), output: { format: 'es', inlineDynamicImports: true } } } });
 const js = r.output.filter((o) => o.type === 'chunk');
