@@ -14,6 +14,8 @@ Une page autonome par foreuse, à publier comme artefact claude.ai : même visio
   `libre` ou `haut` (rien au modèle : le mécanisme flotte et la page le dit). L'huile circule dans les boyaux du modèle dont un bout touche la vraie pièce.
   Les commandes ont leur vrai type de banc (centre ouvert, centre fermé, détection de charge) quand le manuel ou la notice le donne (`commandes.js`).
   `complet.js` ajoute les composants hydrauliques des leçons (`lecons/`) et le trajet du fluide, suivi en grains dans les carters transparents.
+  `electricite.js` : alimentation électrique, du vrai coffret au vrai moteur (étapes de la leçon ; 1000 V pour la 5200, selon son manuel).
+  `ajouts.js` : pompe à eau de la STM-1500 sur une tub, à la demande de François ; la tub et ses boyaux sont supposés, et montrés seulement en mode Mécanismes.
 - `page.html`, `page.css`, `page.js` : la page commune.
 - `LIENS=<liens.json> node scripts/build-artefacts-3d.mjs [<id> ...]` écrit `dist-artefacts-3d/<id>.html`.
   Sans `LIENS`, le menu « Autres foreuses » est vide ; les liens restent hors du dépôt, qui est public.

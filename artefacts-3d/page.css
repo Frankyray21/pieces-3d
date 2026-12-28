@@ -93,3 +93,6 @@ nav h2 { font-size: 13px; font-weight: 400; color: var(--doux); margin: 8px 12px
   .cote #fiche { grid-area: 2 / 1; max-height: 27vh; border-bottom: 1px solid var(--ligne); }
   .cote footer { grid-area: 3 / 1; }
 }
+#trajet li strong { font-weight: 600; }
+#etapes li { padding-left: 8px; border-left: 3px solid transparent; }
+#etapes li[aria-current] { border-left-color: #ffd23a; background: rgb(255 210 58 / 9%); }

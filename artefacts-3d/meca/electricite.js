@@ -133,10 +133,11 @@ export function alimentation({ P, T }, { demarreur = 'progressif', lieu = null, 
 }
 alimentation.vue = [0.35, 0.3, 1];
 
-/** Coffret 600 V et moteur électrique de chaque foreuse : repères sur la vue d'ensemble, sens de la porte, axe et part du moteur (le reste : pompes). */
+/** module : ensemble posé de biais sur le chantier ; face et axe sont alors les siens.
+ *  Coffret 600 V et moteur électrique de chaque foreuse : repères sur la vue d'ensemble, sens de la porte, axe et part du moteur (le reste : pompes). */
 export const ELECTRIQUES = {
-  'stm-1500': { coffret: '2>30', face: [0, 0, 1], moteur: '2>29>17', axe: [1, 0, 0], demarreur: 'progressif' },
-  'dr1500-u': { coffret: '2>3', face: [0, 0, 1], moteur: '2>10', axe: [1, 0, 0], demarreur: 'contacteur' },
+  'stm-1500': { module: '2', coffret: '2>30', face: [0, 0, -1], moteur: '2>29>17', axe: [1, 0, 0], demarreur: 'progressif' },
+  'dr1500-u': { module: '2', coffret: '2>3', face: [0, 0, -1], moteur: '2>10', axe: [1, 0, 0], demarreur: 'contacteur' },
   'dr600-mu': { coffret: 'A>8', face: [-1, 0, 0], moteur: 'A>3', axe: [1, 0, 0], demarreur: 'contacteur' },
   'lp12-4845': { coffret: '9', face: [0, 0, -1], moteur: '6', axe: [0, 0, 1], tranche: [0, 0.52], demarreur: 'progressif' },
   'cubex-mri-5200': { coffret: '3>18', face: [-1, 0, 0], moteur: '4>F10>5', axe: [0, 0, 1], demarreur: 'contacteur' },
@@ -148,12 +149,18 @@ export const ELECTRIQUES = {
 /** Place de l'alimentation sur le modèle de la foreuse ; trouver : celui de placer.js. */
 export function placeElectrique(root, id, trouver) {
   const q = ELECTRIQUES[id]; if (!q) return null;
-  const boiteDe = (l) => { const b = new THREE.Box3(); for (const o of l) b.expandByObject(o, true); return b; };
+  const module = q.module && trouver(root, q.module)[0], tour = module ? module.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion(), droit = new THREE.Matrix4().makeRotationFromQuaternion(tour.clone().invert()), v = V(), m4 = new THREE.Matrix4();
+  const boiteDe = (l) => { // dans les axes du module
+    const b = new THREE.Box3(); if (!module) { for (const o of l) b.expandByObject(o, true); return b; }
+    for (const o of l) o.traverse((e) => { if (!e.isMesh || e.userData.isEdges || e.isInstancedMesh) return; m4.multiplyMatrices(droit, e.matrixWorld); const p = e.geometry.attributes.position; for (let i = 0; i < p.count; i++) b.expandByPoint(v.fromBufferAttribute(p, i).applyMatrix4(m4)); });
+    return b;
+  };
   const bc = q.boite ? new THREE.Box3(V(...q.boite[0]), V(...q.boite[1])) : boiteDe(trouver(root, q.coffret)), bm = boiteDe(trouver(root, q.moteur).slice(0, 1));
   if (bc.isEmpty() || bm.isEmpty()) throw new Error(`Alimentation 600 V : pièce introuvable sur ${id}`);
   const Z = V(...q.face), X = V(0, 1).cross(Z), t = bc.getSize(V()), c = bc.getCenter(V()), large = Math.abs(t.dot(X)), k = q.k || Math.min(large / 0.62, t.y / 0.82) * 0.94;
   c.addScaledVector(Z, Math.abs(t.dot(Z)) / 2 - 0.13 * k);
   const axe = V(...q.axe), tm = bm.getSize(V()), i = q.axe.indexOf(1), [a, b] = q.tranche || [0, 1], cm = bm.getCenter(V()), Lm = tm.getComponent(i) * (b - a); cm.setComponent(i, bm.min.getComponent(i) + tm.getComponent(i) * ((a + b) / 2));
   const R = Math.min(...[0, 1, 2].filter((j) => j !== i).map((j) => tm.getComponent(j))) * 0.42;
-  return { coffret: { c, X, Z, k }, moteur: { c: cm, axe, R, L: Lm * 0.7 }, sol: 0.05, fuite: V(...(q.fuite || q.face)), demarreur: q.demarreur };
+  const fuite = V(...(q.fuite || q.face)); for (const o of [c, X, Z, cm, axe, fuite]) o.applyQuaternion(tour);
+  return { coffret: { c, X, Z, k }, moteur: { c: cm, axe, R, L: Lm * 0.7 }, sol: 0.05, fuite, demarreur: q.demarreur };
 }
