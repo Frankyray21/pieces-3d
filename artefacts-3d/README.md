@@ -12,6 +12,7 @@ Une page autonome par foreuse, à publier comme artefact claude.ai : même visio
   Champs d'une place : `p` (vraie pièce), `x`/`y` (sens), `morceaux` (moteur sur moteur, chaque pompe sur sa pompe), `ech` (entraxe réel de deux arbres),
   `rond` (arbre sur arbre), `tranche` (un bout d'une pièce d'un seul tenant), `patte` et `oeils` (vérin debout, vérin à deux œillets), `reseau` (circuit complet),
   `libre` ou `haut` (rien au modèle : le mécanisme flotte et la page le dit). L'huile circule dans les boyaux du modèle dont un bout touche la vraie pièce.
+  Les commandes ont leur vrai type de banc (centre ouvert, centre fermé, détection de charge) quand le manuel ou la notice le donne (`commandes.js`).
   `complet.js` ajoute les composants hydrauliques des leçons (`lecons/`) et le trajet du fluide, suivi en grains dans les carters transparents.
 - `page.html`, `page.css`, `page.js` : la page commune.
 - `LIENS=<liens.json> node scripts/build-artefacts-3d.mjs [<id> ...]` écrit `dist-artefacts-3d/<id>.html`.

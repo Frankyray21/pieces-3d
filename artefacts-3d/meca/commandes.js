@@ -185,3 +185,4 @@ export function blocFore({ P, T }, { dehors = false }) {
   });
 }
 banc.vue = [0.62, 0.62, 1]; blocFore.vue = [0.35, 0.35, 1];
+banc.hors = /^(Vérins commandés|Moteurs commandés|Boyaux A|Arrivée de la pompe|Retour au|Ligne LS vers)/; blocFore.hors = /^(Vérin tenu|Boyaux du)/; // posés sur la foreuse, ses vrais boyaux les remplacent

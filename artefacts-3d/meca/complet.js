@@ -4,9 +4,9 @@ import { MECANISMES } from './liste.js';
 import { COMPOSANTS, PLACES } from './places.js';
 import { LECONS, STATUTS } from '../lecons/lecons.js';
 
-const NOMS = { pompe: 'Pompe à pistons', 'axe-brise': 'Moteur à axe brisé' }; // noms que placer.js reconnaît pour l'échelle
+const NOMS = { pompe: 'Pompe à pistons', 'axe-brise': 'Moteur à axe brisé', 'banc-ouvert': 'Distributeur en banc, centre ouvert', 'banc-ferme': 'Distributeur en banc, centre fermé', 'banc-ls': 'Distributeur en banc, détection de charge', 'bloc-fore': 'Distributeur : bloc foré à cartouches' }; // noms que placer.js reconnaît pour l'échelle
 const AIR = ["L'air arrive par le boyau, qui ne tourne pas.", "Il passe du corps fixe à la broche tournante ; la garniture l'empêche de fuir.", "Il descend au centre des tiges jusqu'au marteau."];
-const leconDe = ([, f, o = {}]) => { const l = LECONS.filter((x) => x.f === f); return l.find((x) => ['type', 'entr', 'sortie'].every((k) => x.o[k] === o[k])) || l[0]; };
+const leconDe = ([, f, o = {}]) => { const l = LECONS.filter((x) => x.f === f); return l.find((x) => ['type', 'entr', 'sortie', 'sorte'].every((k) => x.o[k] === o[k])) || l[0]; };
 
 export function mecanismesDe(id, base) {
   const plus = Object.entries(COMPOSANTS[base]).map(([cle, pose]) => {

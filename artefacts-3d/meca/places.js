@@ -98,9 +98,10 @@ export const PLACES = {
 // Composants hydrauliques tirés des leçons (lecons/lecons.js : quelle foreuse porte lequel), avec leur pièce sur la machine.
 // dedans : contenu dans un mécanisme déjà posé ; caché quand tous sont montrés, pour ne pas se dessiner deux fois au même endroit.
 const pompe = (p, plus) => ({ p, x: 'grand', dedans: true, ...plus }), debout = (p) => ({ p, y: 'long' }), frein = (p) => ({ p, x: 'dehors', dedans: true, rond: true, etire: 2, cle: /^Carter/ }), brise = (p, plus) => ({ p, x: 'grand', dedans: true, ...plus }), couple = (boitier, p) => brise(p, { x: [boitier, p], rond: true, cle: /^Carter/ });
+const banc = (p, plus) => ({ p, x: 'grand', ...plus }); // commandes : le vrai type de banc de chaque foreuse, avec ses passages
 export const COMPOSANTS = {
-  'stm-1500': { pompe: pompe('2>29>21'), distributeur: { p: '3>17>22', x: 'grand', k: 1.15 }, decharge: { p: '3>17>21', x: 'grand', k: 1.15, un: true }, accumulateur: debout('3>17>16'), filtre: debout('2>1>9'), 'axe-brise': couple('1>9>2', '1>9>17') },
-  'dr1500-u': { pompe: pompe('2>13'), engrenages: { p: '1>2>44', x: 'grand' }, distributeur: { p: '2>5', x: 'grand', k: 1.15 }, decharge: { p: '2>5', x: 'grand', dedans: true }, filtre: debout('2>7'), 'axe-brise': couple('1>2>p11>2', '1>2>p11>1') },
+  'stm-1500': { pompe: pompe('2>29>21'), 'banc-ouvert': banc('3>17>22', { x: '-x', k: 0.9, dec: [0, -0.02, -0.09] }), 'banc-ferme': banc('3>17>23', { x: '-x', k: 0.9, dec: [0, -0.02, -0.06] }), 'bloc-fore': banc('3>17>31'), decharge: { p: '3>17>21', x: 'grand', k: 1.15, un: true }, accumulateur: debout('3>17>16'), filtre: debout('2>1>9'), 'axe-brise': couple('1>9>2', '1>9>17') },
+  'dr1500-u': { pompe: pompe('2>13'), engrenages: { p: '1>2>44', x: 'grand' }, 'banc-ls': banc('2>5'), decharge: { p: '2>5', x: 'grand', dedans: true }, filtre: debout('2>7'), 'axe-brise': couple('1>2>p11>2', '1>2>p11>1') },
   'lp12-4845': { pompe: pompe('1>7>3>1'), filtre: debout('1>7>3>3'), 'axe-brise': brise('3>1', { x: 'f', L: 0.3, dec: [-0.2, 0.15, 0] }), frein: frein(['1>13>13>3', '1>14>2>3']) },
   'epiroc-diamec-u6': { pompe: pompe('3>B', { x: 'x', L: 0.26, dec: [0.27, 0, 0] }), 'axe-brise': brise('1>2', { x: 'f', L: 0.3, dec: [-0.15, 0.25, 0] }) },
   'cubex-mri-5200': { pompe: pompe('4>F10>16'), distributeur: { p: '4>16', x: 'grand', k: 1.15 }, decharge: { p: '4>13', x: 'grand', k: 1.3 }, frein: frein('F05>30') },
@@ -108,7 +109,7 @@ export const COMPOSANTS = {
   'cubex5200-2500': { distributeur: { p: '13' } }, // banc de forage refait d'après les photos
   'cubex6200-2819': { pompe: { p: 'F10', x: 'z', tranche: [0.6, 0.8] }, distributeur: { x: 'x', L: 0.45, ensemble: true }, filtre: { p: '26', y: 'long', max: 0.7 } }, // écarts avec la 6200
   'dr600-mu': { pompe: pompe('A>37'), engrenages: { p: 'F>4>31', x: 'grand' }, 'axe-brise': couple('F>4>22', 'F>4>20'), frein: frein('B>9') },
-  du311: { pompe: pompe('4>9>1'), distributeur: { p: '4>7>2', x: 'grand', k: 1.15 }, decharge: { p: '4>7>1', x: 'grand', k: 1.3 }, filtre: debout('4>25>10>6>35'), frein: frein('4>30>7>10>2') },
+  du311: { pompe: pompe('4>9>1'), 'banc-ls': banc('4>7>2'), decharge: { p: '4>7>1', x: 'grand', k: 1.3 }, filtre: debout('4>25>10>6>35'), frein: frein('4>30>7>10>2') },
   'du311-std': { pompe: pompe('11>9>1') },
 };
 
