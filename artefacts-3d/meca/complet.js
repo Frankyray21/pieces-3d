@@ -13,11 +13,11 @@ export function mecanismesDe(id, base) {
   const plus = Object.entries(COMPOSANTS[base]).map(([cle, pose]) => {
     const l = LECONS.find((x) => x.id === cle), [, quoi, statut, feuille, precision] = l.sur.find(([d]) => d === base), nom = NOMS[cle] || l.nom;
     for (const t of new Set([PLACES[base], PLACES[id]])) if (t) t[nom] = { ...pose, ...(t === PLACES[id] ? COMPOSANTS[id]?.[cle] : null), nom: quoi };
-    return [nom, l.f, l.o, `${l.role} Repérage sur cette foreuse : ${STATUTS[statut][0].toLowerCase()}.${precision ? ` ${precision}` : ''}`, feuille];
+    return [nom, l.f, { ...l.o, ...l.oSur?.[base] }, `${l.role} Repérage sur cette foreuse : ${STATUTS[statut][0].toLowerCase()}.${precision ? ` ${precision}` : ''}`, feuille];
   });
   return [...electricite(base), ...[...MECANISMES[base], ...plus].map((m) => {
     const l = leconDe(m), air = l?.id === 'emerillon' && m[2]?.fluide === 'air';
-    return Object.assign([...m], l && { trajet: air ? AIR : l.trajet, fluide: air ? "l'air" : l.fluide, allure: l.allure, plein: l.plein });
+    return Object.assign([...m], l && { trajet: air ? AIR : l.trajetSur[base] || l.trajet, fluide: air ? "l'air" : l.fluide, allure: l.allure, plein: l.plein });
   })];
 }
 /** Alimentation électrique : du vrai coffret au vrai moteur, avec les réserves de sa leçon. */

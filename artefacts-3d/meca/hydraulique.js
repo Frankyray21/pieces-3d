@@ -88,8 +88,34 @@ export function distributeur({ P, T }, { dehors = false }) {
     pas.forEach(([f, cote], i) => { f.visible = ouv === cote; cp[i](t, 0.4); });
   });
 }
-/** Soupape de décharge : le ressort tient le clapet jusqu'à la pression réglée. */
-export function decharge({ P, T }, { dehors = false, place = false }) {
+/** Soupape de décharge pilotée à piston équilibré (cartouche RPGC de la STM-1500, page P079) : un petit clapet réglé commande un gros piston. */
+function dechargePilotee({ P, T }, { dehors, place }) {
+  const o = ouvert(-65, 105), x0 = place ? -0.72 : -1.05, y1 = place ? -0.26 : -0.55, conduit = dehors ? M.caoutchouc : M.verre;
+  P('Corps', revol([[-0.62, 0.05], [-0.62, 0.17], [0.42, 0.17], [0.42, 0.04], [0.36, 0.04], [0.36, 0.11], [0.17, 0.11], [0.17, 0.016], [0.13, 0.016], [0.13, 0.11], [-0.2, 0.11], [-0.2, 0.05]], M.gris, o));
+  P('Siège', bague(-0.2, -0.18, 0.05, 0.111, M.acier, o));
+  // piston creux : la même pression des deux côtés tant que rien ne coule ; son nez est percé d'un trou calibré
+  const pi = groupe(revol([[0, 0.011], [0, 0.045], [0.03, 0.075], [0.03, 0.105], [0.17, 0.105], [0.17, 0.082], [0.05, 0.082], [0.05, 0.011]], M.bronze, o), bague(0.005, 0.045, 0.0075, 0.02, M.rouge, o)), leger = ressort(0.066, 0.005, 6);
+  P('Piston principal et son trou calibré', pi); P('Ressort léger', leger);
+  const cl = groupe(revol([[0, 0], [0.045, 0.034], [0.07, 0.034], [0.07, 0]], M.cuivre), barre(0.06, 0.11, 0.014, M.cuivre)); P('Clapet pilote', cl);
+  const rs = ressort(0.042, 0.008, 6); P('Ressort réglé', rs);
+  P('Vis de réglage et contre-écrou', bague(0.33, 0.345, 0, 0.1, M.acier), barre(0.34, 0.64, 0.036, M.acier), revolHex(0.44, 0.49, 0.075, M.sombre), revolHex(0.6, 0.66, 0.05, M.acier));
+  const E = [[x0, 0, 0], [-0.62, 0, 0], [-0.24, 0, 0]], S = [[-0.19, -0.045, 0.02], [-0.15, -0.1, 0.02], [-0.12, -0.2, 0], [-0.12, y1, 0]], Q = [[-0.24, 0, 0], [-0.12, 0, 0], [0.02, 0, 0], [0.15, 0, 0], [0.19, 0.045, 0.02], [0.27, 0.06, 0.02], [0.3, -0.08, 0.02], [0.28, -0.2, 0], [0.12, -0.235, 0], [-0.08, -0.235, 0]];
+  const fe = flux(E, M.pression, { n: 16, r: 0.017, dispersion: 0.012 }), fs = flux(S, M.retour, { n: 13, r: 0.017 }), fp = flux(Q, M.huile, { n: 20, r: 0.0085 });
+  P('Arrivée sous pression', tuyau([[x0, 0, 0], [-0.62, 0, 0]], 0.062, conduit), fe); P('Sortie vers le réservoir', tuyau([[-0.12, -0.15, 0], [-0.12, y1, 0]], 0.05, conduit), fs);
+  P('Retour du pilote', tuyau([[0.28, -0.15, 0], [0.27, -0.225, 0], [0.12, -0.235, 0], [-0.075, -0.235, 0]], 0.017, conduit), fp);
+  const hu = volume(0, 0.049, M.pression, o), ch = volume(0, 0.08, M.pression, o); hu.regler(-0.62, -0.19); P('Huile qui pousse', hu); P('Huile derrière le piston', ch);
+  const g = manometre(-0.82, 0.32, 0, 0.16); P('Manomètre', g, tuyau([[-0.82, 0.05, 0], [-0.82, 0.2, 0]], 0.018, M.acier));
+  const a = coule(fe), b = coule(fs), c = coule(fp);
+  T((t) => {
+    const p = phase(t, 14), pr = 0.25 + 0.5 * part(p, 0.03, 0.36) - 0.5 * part(p, 0.86, 0.97), pil = part(p, 0.32, 0.36) - part(p, 0.86, 0.89), ou = part(p, 0.52, 0.58) - part(p, 0.84, 0.88), d = ou * (0.07 + 0.002 * Math.sin(t * 30));
+    pi.position.x = -0.21 + d; leger.position.x = -0.158 + d; leger.scale.x = 0.128 - leger.position.x; ch.regler(-0.158 + d, 0.129, pil > 0.3 ? M.huile : M.pression);
+    cl.position.x = 0.148 + 0.02 * pil; rs.position.x = 0.22 + 0.02 * pil; rs.scale.x = 0.33 - rs.position.x; g.regler(pr + 0.004 * ou * Math.sin(t * 30));
+    fs.visible = ou > 0.2; fp.visible = pil > 0.2; a(t, 0.06 * pil + 0.4 * ou); b(t, 0.6 * ou); c(t, 0.16 * pil);
+  });
+}
+/** Soupape de décharge : le ressort tient le clapet jusqu'à la pression réglée. pilotee : cartouche à clapet pilote et piston équilibré. */
+export function decharge({ P, T }, { dehors = false, place = false, pilotee = false }) {
+  if (pilotee) { dechargePilotee({ P, T }, { dehors, place }); return; }
   const o = ouvert(-65, 105), x0 = place ? -0.72 : -1.05, y1 = place ? -0.26 : -0.55; // sur la foreuse, les vrais boyaux prennent la suite
   P('Corps', revol([[-0.62, 0.05], [-0.62, 0.17], [0.42, 0.17], [0.42, 0.04], [0.36, 0.04], [0.36, 0.11], [-0.2, 0.11], [-0.2, 0.05]], M.gris, o)); P('Siège', bague(-0.2, -0.16, 0.05, 0.111, M.acier, o));
   const cl = groupe(revol([[-0.1, 0], [-0.0, 0.085], [0.05, 0.085], [0.05, 0]], M.bronze), barre(0.05, 0.16, 0.022, M.bronze)); P('Clapet conique', cl);

@@ -9,6 +9,8 @@ const ACIER = new THREE.MeshStandardMaterial({ color: 0x5f6b75, roughness: 0.6, 
 const EAU = new THREE.MeshStandardMaterial({ color: 0x35a7e8, emissive: 0x06344e, transparent: true, opacity: 0.26, depthWrite: false, roughness: 0.15 });
 const TUB = { x: -0.95, z: -3.8, L: 1.5, l: 0.84, H: 0.66 }; // centre au sol et cotes (m)
 // La pompe est maintenant une vraie pièce : son mécanisme s'y pose, au lieu de flotter au-dessus de la tête.
+// Le vérin d'avance de la Diamec U6 n'est plus dessiné télescopique : même place, nouveau nom.
+PLACES['epiroc-diamec-u6']["Vérin d'avance à action directe"] = PLACES['epiroc-diamec-u6']["Vérin d'avance télescopique"]; delete PLACES['epiroc-diamec-u6']["Vérin d'avance télescopique"];
 PLACES['stm-1500']['Pompe à eau à pistons'] = { p: 'tub>pompe>3', x: '-z', morceaux: [{ de: /^Moteur hydraulique/, p: 'tub>pompe>7', x: 'z' }], nom: 'Pompe à eau Bean 435 sur la tub à eau', note: "La forme de la tub et le trajet de ces boyaux sont supposés : ils ne sont pas au manuel." };
 
 /** Ajoute au modèle ce qui lui manque ; machine : le modèle procédural d'où vient la pompe. */
