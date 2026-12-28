@@ -21,8 +21,8 @@ function trouver(asm, vue, feuille) {
 // Chaque feuille citée doit exister dans les données de sa foreuse et avoir une place sur la machine.
 const lecons = lire('artefacts-3d/lecons/lecons.js'), absentes = [], lieux = {};
 for (const [, id, feuille] of lecons.matchAll(/\['([a-z0-9-]+)', (?:'(?:[^'\\]|\\.)*'|"[^"]*"), '[cpv]', '(\w+)'/g)) {
-  const asm = JSON.parse(lire(`public/equipment/${id}/data.json`)).assemblies, lieu = asm[feuille] && MACHINES[id].vues.map(([v]) => trouver(asm, v, feuille)).find(Boolean);
-  if (lieu) lieux[`${id}.${feuille}`] = lieu; else absentes.push(`${id}.${feuille}`);
+  const { assemblies: asm, documents = [] } = JSON.parse(lire(`public/equipment/${id}/data.json`)), lieu = asm[feuille] && MACHINES[id].vues.map(([v]) => trouver(asm, v, feuille)).find(Boolean);
+  if (lieu) lieux[`${id}.${feuille}`] = lieu; else if (!documents.some((d) => d.id === feuille)) absentes.push(`${id}.${feuille}`); // un schéma électrique est un document, sans place sur la machine
 }
 if (absentes.length) throw new Error(`Feuilles introuvables : ${absentes.join(', ')}`);
 

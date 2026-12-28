@@ -22,7 +22,7 @@ Un artefact ne suit pas le site : après un changement de modèle, refaire la pa
 
 ## Leçons sur les mécanismes
 
-`lecons/` : page éducative « Mécanismes des foreuses » (39 leçons, quiz ; passages des bancs de commande dans `meca/commandes.js` ; chaque mécanisme s'ouvre animé à sa place dans la machine pâle, étapes et repères compris ; « Voir seul » l'isole ; vue d'ouverture : la foreuse entière avec tous ses mécanismes et l'huile de ses vrais boyaux). `node
+`lecons/` : page éducative « Mécanismes des foreuses » (40 leçons, quiz ; alimentation 600 V dans `meca/electricite.js` ; pompe de la STM-1500 sur une tub à eau supposée dans `meca/ajouts.js` ; toucher la 3D explique le mécanisme ou la pièce ; passages des bancs de commande dans `meca/commandes.js` ; chaque mécanisme s'ouvre animé à sa place dans la machine pâle, étapes et repères compris ; « Voir seul » l'isole ; vue d'ouverture : la foreuse entière avec tous ses mécanismes et l'huile de ses vrais boyaux). `node
 scripts/build-lecons-mecanismes.mjs` écrit `dist-artefacts-3d/mecanismes.html`. Les textes, les statuts (confirmé, probable, à vérifier),
 les feuilles et les sources sont dans `lecons/lecons.js` ; les mécanismes 3D viennent de `meca/`, communs aux artefacts des foreuses.
 Le fluide (huile, eau, air) se suit dans le mécanisme rendu transparent (`suivre()` et `vitrer()` de `meca/outils.js`) ; son trajet écrit est dans `TRAJETS` (`lecons.js`).
