@@ -37,6 +37,7 @@ main { grid-area: scene; position: relative; overflow: hidden; background: linea
 #reperes span { position: absolute; left: 0; top: 0; width: max-content; max-width: 170px; background: var(--panneau); color: var(--encre); border: 1px solid var(--trait); border-radius: 5px; padding: 4px 9px; font-size: 14px; line-height: 1.25; }
 #reperes.points span { width: 26px; height: 26px; padding: 0; border-radius: 50%; background: var(--rouge); border: 2px solid #fff; color: #fff; font-weight: 600; font-size: 13px; line-height: 22px; text-align: center; }
 #attente { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); margin: 0; background: var(--panneau); border-radius: 6px; padding: 10px 16px; }
+#ici { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); margin: 0; width: max-content; max-width: calc(100% - 24px); box-sizing: border-box; text-align: center; background: var(--panneau); border-radius: 6px; padding: 5px 12px; font-size: 14px; line-height: 1.3; pointer-events: none; }
 #commandes { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 #allure { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; background: var(--panneau); border: 1px solid var(--trait); border-radius: 6px; font-size: 15px; }
 #vitesse { width: 100px; accent-color: var(--rouge); }

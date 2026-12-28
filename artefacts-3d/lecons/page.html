@@ -11,14 +11,15 @@
   <div id="scene" role="img"></div>
   <svg id="traits" aria-hidden="true"></svg>
   <div id="reperes" aria-hidden="true"></div>
+  <p id="ici" hidden></p>
   <p id="attente" role="status">Assemblage du mécanisme…</p>
   <div id="commandes">
-    <button id="retour" class="plein" hidden>Retour au mécanisme</button>
     <button id="pres" hidden>S'approcher</button>
     <button id="jouer">Pause</button>
     <button id="huile">Voir les pièces</button>
     <button id="dehors" aria-pressed="false">Vu de dehors</button>
-    <button id="ou">Sur la foreuse</button>
+    <button id="ou" class="plein">Dans la foreuse</button>
+    <button id="retour" hidden>Voir seul</button>
     <button id="recadrer">Recentrer</button>
     <label id="allure">Vitesse <input id="vitesse" type="range" min="0.2" max="2" step="0.05" value="1"></label>
   </div>
