@@ -93,3 +93,7 @@ dd small { display: block; }
 }
 @media (min-width: 1081px) { .quiz { grid-template-areas: 'tete tete tete' 'scene scene lecon'; } .quiz #menu { display: none; } }
 .trajet { padding-left: 22px; } .trajet li { margin: 4px 0; } .trajet li::marker { font-weight: 600; color: var(--rouge); }
+.liste { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 6px; } #lecon .liste li { margin: 0; }
+.liste button { width: 100%; text-align: left; display: flex; gap: 10px; align-items: center; padding: 8px 12px; white-space: normal; line-height: 1.3; }
+.liste b { flex: none; width: 26px; height: 26px; line-height: 26px; border-radius: 50%; background: var(--rouge); color: #fff; font-size: 13px; text-align: center; } .liste small { display: block; font-size: 14px; color: var(--doux); }
+#menu div button.tout { font-weight: 600; margin-top: 12px; }
