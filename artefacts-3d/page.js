@@ -190,9 +190,16 @@ function boyauxDe(p) {
   }
   return p.boyaux;
 }
+// La LP12 n'a qu'un mât : replié contre son bras, il semblait double en transparence. Il est donc dessiné plus net, dans sa vraie couleur.
+const MAT_NET = { 'lp12-4845': '3' }, pieceMat = new Set(), nettes = new Map();
+function matNet(o) {
+  const h = [].concat(o.material)[0]?.color?.getHex() ?? 0x93a0ac;
+  if (!nettes.has(h)) nettes.set(h, new THREE.MeshStandardMaterial({ color: h, roughness: 0.7, transparent: true, opacity: 0.5 }));
+  return nettes.get(h);
+}
 /** Foreuse transparente, sauf les boyaux choisis (pâles si leger), où des bandes avancent dans le sens du fluide. */
 function couler(liste, leger = false) {
-  const mat = new Map(mailles.map((o) => [o, RAYONS])), par = new Map(), periode = Math.max(0.12, taille().length() * 0.035);
+  const mat = new Map(mailles.map((o) => [o, pieceMat.has(o) ? matNet(o) : RAYONS])), par = new Map(), periode = Math.max(0.12, taille().length() * 0.035);
   flux.length = 0;
   for (const h of liste) { const k = h.fluide.couleur + h.fluide.inverse; if (!par.has(k)) { const m = matiereFlux(h.fluide.couleur, h.fluide.inverse, periode); if (leger) Object.assign(m, { transparent: true, opacity: 0.38, depthWrite: false }); par.set(k, m); flux.push(m); } for (const o of h.meshes) mat.set(o, par.get(k)); }
   viewer.setBaseMaterials(mat);
@@ -243,7 +250,7 @@ function ficheMecanisme() {
   if (!meca) {
     $('chemin').textContent = 'Chacun à la place de sa vraie pièce';
     $('piece').textContent = 'Tous les mécanismes';
-    $('texte').textContent = `La foreuse est transparente et ses mécanismes bougent à l'intérieur.${boyaux.length ? ' Les bandes claires avancent dans ses vrais boyaux, dans le sens du fluide.' : ''} Touchez un mécanisme dans la 3D ou dans la liste pour vous en approcher.`;
+    $('texte').textContent = `La foreuse est transparente et ses mécanismes bougent à l'intérieur.${boyaux.length ? ' Les bandes claires avancent dans ses vrais boyaux, dans le sens du fluide.' : ''}${MAT_NET[fiche.id] ? " Elle n'a qu'un mât, montré plus net ; à côté, c'est le bras replié qui le porte." : ''} Touchez un mécanisme dans la 3D ou dans la liste pour vous en approcher.`;
     const sans = LISTE.filter((m) => !places.some((p) => p.meca === m));
     enfants($('liste'), [...places.map((p) => ligneMeca(p.meca, () => viserMecanisme(p.meca))), ...sans.map((m) => { const li = ligneMeca(m, () => { meca = m; seul = true; montrer(); }); li.firstChild.append(el('small', 'Montré seul')); return li; })]);
     $('liste').hidden = false;
@@ -438,6 +445,7 @@ async function montrer(v = vue) {
         completer(model, fiche.id, builders);
         boyaux = lireBoyaux(model.root);
         model.root.traverse((o) => { if (o.isMesh && !o.userData.garde) mailles.push(o); });
+        pieceMat.clear(); if (MAT_NET[fiche.id]) for (const o of trouver(model.root, MAT_NET[fiche.id])) o.traverse((e) => pieceMat.add(e));
         const posees = placerMecanismes(model, table(fiche), LISTE, monter), alim = LISTE.find((m) => m.courant);
         if (alim) posees.unshift(brancher(model, alim));
         viewer.setModel(model);
