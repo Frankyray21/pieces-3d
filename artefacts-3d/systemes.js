@@ -123,4 +123,15 @@ export function matiereFlux(couleur, inverse, periode) {
   const c = new THREE.Color(couleur);
   return new THREE.MeshStandardMaterial({ color: c.clone().multiplyScalar(0.55), roughness: 0.4, metalness: 0, emissive: c, emissiveMap: t, emissiveIntensity: 0.85 });
 }
+/** Fluide d'un boyau selon son étiquette, pour la vue des mécanismes : { cle, couleur, inverse } ; null pour un câble ou un tuyau du moteur diesel. */
+export function fluideDe(systeme, h) {
+  if (/^(electrique|incendie|moteur)$/.test(systeme.id)) return null;
+  if (systeme.id === 'graissage') return { cle: 'graissage', couleur: '#e0a030', inverse: h.inverse };
+  if (systeme.id === 'eau') return { cle: 'eau', couleur: '#35a7e8', inverse: false };
+  if (systeme.id === 'air') return { cle: 'air', couleur: '#7fd6ec', inverse: false };
+  if (DRAIN.test(h.label)) return { cle: 'drain', couleur: '#2fae5b', inverse: false };
+  if (RETOUR.test(h.label)) return { cle: 'retour', couleur: '#2f74ea', inverse: h.inverse };
+  const b = /(^|[\s(,:])B\d?($|[\s),:.])|recul|rentrée|rentrer/.test(h.label); // l'huile revient par B pendant qu'elle pousse par A
+  return b ? { cle: 'retour', couleur: '#2f74ea', inverse: true } : { cle: 'pression', couleur: '#f0382c', inverse: false };
+}
 export const ESTOMPE = new THREE.MeshStandardMaterial({ color: 0xaab4be, roughness: 0.9, transparent: true, opacity: 0.1, depthWrite: false });

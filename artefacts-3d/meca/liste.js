@@ -7,7 +7,9 @@ const pompes = (noms, feuille, plus = '') => ['Moteur électrique et pompes', E.
 const circuit = (noms) => ["Circuit d'huile et distributeur", F.circuit, { noms }, "Le levier déplace le tiroir du distributeur. L'huile sous pression passe d'un côté du vérin, l'huile de l'autre côté retourne au réservoir par le refroidisseur et le filtre. Au centre, le tiroir ferme tout et la soupape de décharge protège la pompe."];
 const mandrin = (feuille) => ['Mandrin Boyles', F.mandrin, {}, "Dix-huit ressorts poussent le bol conique sur neuf mors : le mandrin serre sans huile. L'huile pousse le bol en sens contre, comprime les ressorts et libère la tige.", feuille];
 const serre = (feuille) => ['Serre-tiges Boyles', F.mandrin, { tourne: false }, "Même principe que le mandrin, mais le corps reste fixe : il retient le train de tiges pendant que la tête recule ou qu'on visse une tige. Les ressorts serrent, l'huile desserre.", feuille];
-const treuil = (z1, z2, feuille, nom) => ['Treuil à câble', F.treuil, { z1, z2 }, `Un moteur hydraulique${nom ? ` ${nom}` : ''} entraîne le tambour par une chaîne, de ${z1} à ${z2} dents. La vis à filets croisés fait aller et venir le guide, qui range le câble spire contre spire.`, feuille];
+const treuil = (z1, z2, feuille, nom) => ['Treuil à câble', F.treuil, { z1, z2, vis: { z1: 11, z2: 70, pas: 0.0061, x: 0.4, au: [-0.219, 0.126] } }, `Un moteur hydraulique${nom ? ` ${nom}` : ''} entraîne le tambour par une chaîne, de ${z1} à ${z2} dents. Une petite chaîne, de 11 à 70 dents, tourne la vis à filets croisés : elle fait aller et venir le guide, qui range le câble spire contre spire.`, feuille];
+/** Treuils de la famille Wireline : moteur au bout du tambour, chaîne vers la vis du guide-câble seulement. */
+const treuilDirect = (z2, pas, feuille) => ['Treuil à câble', F.treuil, { direct: true, vis: { z1: 14, z2, pas, x: 0.27, au: [0.076, 0.228] } }, `Le moteur hydraulique est monté au bout du tambour et le tourne directement. À l'autre bout, une chaîne de 14 à ${z2} dents tourne lentement la vis à filets croisés : elle fait aller et venir le guide, qui range le câble spire contre spire.`, feuille];
 const chenille = (etages, feuille, mot = 'Moteur orbital') => ['Entraînement de chenille', E.reducteur, { etages, sortie: 'barbotin' }, `${mot}, frein à disques et ${etages === 3 ? 'trois trains' : 'trains'} épicycloïdaux : chaque étage tourne moins vite et plus fort. Le barbotin tire la chaîne et ses tuiles.`, feuille];
 const eau = (feuille, texte = '') => ['Pompe à eau à pistons', E.triplex, {}, `Le vilebrequin pousse trois plongeurs décalés d'un tiers de tour. À chaque course, le clapet du bas laisse entrer l'eau, puis celui du haut la laisse sortir sous pression.${texte}`, feuille];
 const marteau = ['Marteau fond de trou', F.marteau, {}, "L'air descend par les tiges, soulève le piston, puis le lance sur le taillant. L'air d'échappement sort par le taillant et remonte les déblais autour des tiges."];
@@ -35,7 +37,7 @@ const DR1500 = [
   ['Tête de rotation XBH', F.tete, { z1: 12, z2: 24, rangs: 3 }, "Moteur Rexroth à pistons, transmission Fairfield, puis chaîne triple de 12 à 24 dents jusqu'à la broche creuse. L'eau passe au centre.", 'P012'],
   mandrin('P018'), serre('P021'),
   ["Vérin d'avance de 61 po", F.avance, { type: 'corps', tete: 'Table et tête XBH' }, "La tige du vérin tient au mât et le fût tire la table avec la tête.", 'P005'],
-  treuil(14, 52, 'P014', ''), eau('P010'), patte("Vérin d'inclinaison et valve de retenue"),
+  treuilDirect(52, 0.0093, 'P014'), eau('P010'), patte("Vérin d'inclinaison et valve de retenue"),
   orbital("L'huile gonfle les chambres d'un côté du rotor et se vide de l'autre. Le rotor roule dans son anneau : un moteur lent et fort, comme celui du treuil."),
 ];
 const LP12 = [
@@ -50,7 +52,7 @@ const LP12 = [
   ['Tête de rotation XHS', F.tete, { z1: 10, z2: 28, rangs: 2 }, "Moteur à pistons, transmission à deux vitesses, puis chaîne double de 10 à 28 dents jusqu'à la broche creuse. L'eau passe au centre.", 'P024'],
   mandrin('P022'), serre('P023'),
   ["Vérin d'avance de 41 po", F.avance, { type: 'corps', tete: 'Table et tête XHS' }, "La tige du vérin tient à la glissière et le fût tire la table avec la tête.", 'P014'],
-  treuil(14, 50, 'P012', ''), eau(null), patte('Vérin stabilisateur et valve de retenue'),
+  treuilDirect(50, 0.0125, 'P012'), eau(null), patte('Vérin stabilisateur et valve de retenue'),
 ];
 const C5200 = [
   pompes(['Pompe A10VO71', 'Pompe A10VO28'], 'F10'), circuit({ distributeur: 'Banc de distributeurs' }), chenille(2, 'F07', 'Moteur orbital OMS'),
@@ -75,7 +77,7 @@ export const MECANISMES = {
     ['Double vis sans fin de la table', E.visCouronne, { vis: 2 }, "Deux moteurs tournent chacun une vis sans fin. Elles font pivoter la table et la tiennent en place, sans jeu.", null],
     ['Tête de rotation XHS', F.tete, { z1: 11, z2: 23, rangs: 2 }, "Moteur à pistons, transmission Fairfield, puis chaîne de 11 à 23 dents jusqu'à la broche creuse. L'eau passe au centre.", 'P018'],
     mandrin('P019'), serre('P020'), ["Vérin d'avance de 40 po", F.avance, { type: 'corps', tete: 'Table et tête XHS' }, "La tige du vérin tient au mât et le fût tire la table avec la tête.", 'P016'],
-    treuil(14, 60, 'P024', ''), eau('P004', ' Un moteur hydraulique entraîne la pompe Pratissoli.'), patte("Patte stabilisatrice et valve de retenue"),
+    treuilDirect(60, 0.0125, 'P024'), eau('P004', ' Un moteur hydraulique entraîne la pompe Pratissoli.'), patte("Patte stabilisatrice et valve de retenue"),
   ],
   'epiroc-diamec-u6': [
     pompes(['Pompe principale', 'Pompe de service'], 'P04', ' Groupe PU6E.'), circuit({ distributeur: 'Bloc de vannes', verin: 'Vérin' }),

@@ -236,7 +236,7 @@ export function alimenter(vol, pts, r = 0.014, gain = 4) {
   if (!suivie) return groupe();
   const f = flux(pts, M.pression, { n: Math.max(4, Math.round(courbe(pts).getLength() / (r * 2.6))), r: r * 0.62 });
   vol.userData.alim = { pousser(l, mat) { f.avancer(l * gain); if (mat) teinter(f, mat); } };
-  return groupe(tuyau(pts, r, M.verre), f);
+  return horsTaille(groupe(tuyau(pts, r, M.verre), f));
 }
 const clairs = new Map();
 const clair = (m) => { if (!clairs.has(m)) { const c = m.clone(); c.transparent = true; c.opacity = 0.26; c.depthWrite = false; clairs.set(m, c); } return clairs.get(m); };
@@ -308,5 +308,7 @@ export function tendre(v, A, B, sens) {
   v.regler(L, sens);
   v.position.addScaledVector(d, v.userData.bas ?? 0);
 }
+/** Boyau ou accessoire qui dépasse : il ne compte pas quand on met le mécanisme à la taille de la vraie pièce. */
+export const horsTaille = (o) => { o.userData.horsTaille = true; return o; };
 /** Porte un objet en travers : l'axe X des outils devient vertical, vers le bas. */
 export const debout = (o) => { const g = groupe(o); g.rotation.z = -Math.PI / 2; return g; };

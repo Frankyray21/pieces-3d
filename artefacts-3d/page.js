@@ -5,7 +5,7 @@ import { builders, refonte, fiche, noms, autres } from 'virtual:foreuse';
 import { Viewer } from '../src/viewer/Viewer.js';
 import { buildProcedural } from '../src/viewer/assembly.js';
 import { usureCubex } from '../src/viewer/usure.js';
-import { lireSystemes, abscisse, matiereFlux, ESTOMPE } from './systemes.js';
+import { lireSystemes, abscisse, matiereFlux, fluideDe, ESTOMPE } from './systemes.js';
 import { mouvement } from './mouvement.js';
 import { mecanismesDe } from './meca/complet.js';
 import { suivre, vitrer } from './meca/outils.js';
@@ -46,6 +46,7 @@ const vueMecas = fiche.vues.find((v) => v[0] === fiche.systemes) || fiche.vues[0
 let meca = null, seul = false, surFeuille = false; // mécanisme choisi ; seul : hors de la foreuse ; surFeuille : ses vraies pièces
 let placees = new Set(); // ceux qui ont une place
 let places = []; // mécanismes posés dans la foreuse affichée
+let mailles = [], boyaux = []; // maillages de cette foreuse ; ses vrais boyaux, où le fluide circule autour des mécanismes
 let anime = false, horloge = 0, vitesse = 1, tics = []; // mouvements du modèle affiché, en fonction de l'horloge
 
 const viewer = new Viewer($('scene'), {
@@ -142,6 +143,32 @@ function ficheSysteme() {
   $('liste').hidden = false; enfants($('liste'), lignes); $('fiche').scrollTop = 0;
 }
 const flux = []; // matières animées des boyaux montrés
+const nomDans = (chemin, o) => { let a = o.parent; while (a && !a.userData.isAssembly) a = a.parent; return noms[a?.userData.assemblyId]?.[chemin.at(-1)]; };
+/** Vrais boyaux de la foreuse, avec leur fluide et la place de leurs deux bouts. */
+function lireBoyaux(root) {
+  root.updateMatrixWorld(true);
+  return lireSystemes(root, nomDans).flatMap((s) => s.boyaux.map((h) => ({ ...h, fluide: fluideDe(s, h) }))).filter((h) => h.fluide).map((h) => {
+    const meshes = h.meshes.filter((o) => !o.isInstancedMesh), bouts = meshes.flatMap((o) => { const p = o.geometry.attributes.position; return abscisse(o).morceaux.filter((q) => q.L > 0.12).flatMap((q) => [q.a, q.b].map((i) => new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld))); });
+    return { ...h, meshes, bouts };
+  }).filter((h) => h.meshes.length);
+}
+/** Boyaux branchés sur les vraies pièces d'un mécanisme ; tous pour le circuit entier ou la vue d'ensemble. */
+function boyauxDe(p) {
+  if (!p || p.pose.reseau) return boyaux.filter((h) => !p || !/^(air|eau|graissage)$/.test(h.fluide.cle));
+  if (!p.boyaux) {
+    const v = new THREE.Vector3(), boites = p.objets.map((o) => { const b = new THREE.Box3().setFromObject(o); return b.expandByScalar(Math.min(0.07, 0.03 + b.getSize(v).length() * 0.04)); });
+    const seulement = /^(Tête|Rotation|Joint|Émerillon|Marteau|Surcompresseur|Pompe à eau)/.test(p.meca[0]) ? () => true : (h) => !/^(air|eau)$/.test(h.fluide.cle); // un tuyau d'air qui passe à côté n'est pas à lui
+    p.boyaux = boyaux.filter((h) => seulement(h) && h.bouts.some((q) => boites.some((b) => b.containsPoint(q))));
+  }
+  return p.boyaux;
+}
+/** Foreuse transparente, sauf les boyaux choisis (pâles si leger), où des bandes avancent dans le sens du fluide. */
+function couler(liste, leger = false) {
+  const mat = new Map(mailles.map((o) => [o, RAYONS])), par = new Map(), periode = Math.max(0.12, taille().length() * 0.035);
+  flux.length = 0;
+  for (const h of liste) { const k = h.fluide.couleur + h.fluide.inverse; if (!par.has(k)) { const m = matiereFlux(h.fluide.couleur, h.fluide.inverse, periode); if (leger) Object.assign(m, { transparent: true, opacity: 0.38, depthWrite: false }); par.set(k, m); flux.push(m); } for (const o of h.meshes) mat.set(o, par.get(k)); }
+  viewer.setBaseMaterials(mat);
+}
 function montrerSysteme(s) {
   systeme = s;
   const mat = new Map(), vifs = new Set(), taille_ = taille().length(), periode = Math.max(0.12, taille_ * 0.035), parCouleur = new Map();
@@ -184,18 +211,18 @@ function ficheMecanisme() {
   $('fiche').hidden = $('texte').hidden = false;
   $('fiche').scrollTop = 0;
   if (!meca) {
-    $('chemin').textContent = 'À la place de leur vraie pièce, ou reliés à elle par un trait';
+    $('chemin').textContent = 'Chacun à la place de sa vraie pièce';
     $('piece').textContent = 'Tous les mécanismes';
-    $('texte').textContent = "La foreuse est transparente et ses mécanismes bougent à l'intérieur. Touchez un mécanisme dans la 3D ou dans la liste pour vous en approcher.";
+    $('texte').textContent = `La foreuse est transparente et ses mécanismes bougent à l'intérieur.${boyaux.length ? ' Les bandes claires avancent dans ses vrais boyaux, dans le sens du fluide.' : ''} Touchez un mécanisme dans la 3D ou dans la liste pour vous en approcher.`;
     const sans = LISTE.filter((m) => !places.some((p) => p.meca === m));
     enfants($('liste'), [...places.map((p) => ligneMeca(p.meca, () => viserMecanisme(p.meca))), ...sans.map((m) => { const li = ligneMeca(m, () => { meca = m; seul = true; montrer(); }); li.firstChild.append(el('small', 'Montré seul')); return li; })]);
     $('liste').hidden = false;
     return;
   }
   const vraie = pose && pieceDe(pose);
-  $('chemin').textContent = surFeuille ? `Pièces de la feuille ${feuille} du manuel` : pose ? (pose.pose.libre ? `Schéma de principe, ${pose.pose.libre}` : pose.pose.haut ? "Schéma de principe, relié par un trait à sa pièce" : `Schéma de principe${vraie ? `, à la place de : ${vraie}` : ', à sa place dans la foreuse'}`) : 'Schéma de principe : intérieur simplifié, pas à l\'échelle';
+  $('chemin').textContent = surFeuille ? `Pièces de la feuille ${feuille} du manuel` : pose ? (pose.pose.reseau ? 'Vrai réservoir, vrais boyaux et composants de cette foreuse' : pose.pose.libre ? `Schéma de principe, ${pose.pose.libre}` : pose.pose.haut ? "Schéma de principe, relié par un trait à sa pièce" : `Schéma de principe${vraie ? `, à la place de : ${vraie}` : ', à sa place dans la foreuse'}`) : 'Schéma de principe : intérieur simplifié, pas à l\'échelle';
   $('piece').textContent = surFeuille ? noms._titres?.[feuille] || meca[0] : meca[0];
-  $('texte').textContent = surFeuille ? "Les vraies pièces de cette foreuse. Touchez Éclater ou Couper pour voir l'intérieur, et une pièce pour lire son nom." : `${meca[3]}${pose && !pose.pose.libre ? ' Le trait blanc entoure la vraie pièce.' : ''}`;
+  $('texte').textContent = surFeuille ? "Les vraies pièces de cette foreuse. Touchez Éclater ou Couper pour voir l'intérieur, et une pièce pour lire son nom." : `${meca[3]}${pose && !pose.pose.libre ? ` Le trait blanc entoure ${pose.objets.length > 1 ? 'les vraies pièces' : 'la vraie pièce'}.` : ''}${pose ? branchements(pose) : ''}`;
   $('feuille').hidden = !feuille;
   $('feuille').textContent = surFeuille ? 'Revenir au mécanisme' : 'Voir les vraies pièces';
   $('place').hidden = surFeuille || (!pose && !placees.has(meca));
@@ -209,29 +236,37 @@ function ficheMecanisme() {
   }
   $('place').textContent = pose ? 'Voir seul, en grand' : 'Voir dans la foreuse';
 }
+/** Ce que montrent les boyaux autour du mécanisme choisi. */
+function branchements(p) {
+  const n = boyauxDe(p).length;
+  if (p.pose.reseau) return ` ${n} boyaux du modèle sont allumés${fiche.suppose ? ', avec des trajets supposés faute de schéma hydraulique' : ''}.`;
+  return n ? ` ${n > 1 ? `Les ${n} boyaux allumés sont ceux qui s'y branchent` : "Le boyau allumé est celui qui s'y branche"} sur le modèle.` : '';
+}
 /** Dans la foreuse : s'approche d'un mécanisme et cerne la vraie pièce qui le contient ; null : tous. */
 function viserMecanisme(m, cadrer = true) {
   const p = m && places.find((q) => q.meca === m);
   if (m && !p) { meca = m; seul = true; montrer(); return; }
   meca = m || null; choix = null;
-  for (const q of places) for (const o of [...q.racines, ...q.traits]) o.visible = p ? q === p : !q.pose.dedans; // les voisins cacheraient celui qu'on regarde
+  for (const q of places) for (const o of [...q.racines, ...q.traits]) o.visible = !!(p ? q === p || (p.pose.reseau && HYDRAULIQUE.test(q.meca[0]) && !q.pose.dedans) : !q.pose.dedans && !q.pose.reseau); // les voisins cacheraient celui qu'on regarde
+  couler(boyauxDe(p), !p); // vue d'ensemble : boyaux pâles, pour laisser voir les mécanismes
   viewer.setSelected(null);
-  if (p && !p.pose.libre) { viewer.selectedObjs = p.objets; viewer._refreshStates(); }
+  if (p && !p.pose.libre && !p.pose.reseau) { viewer.selectedObjs = p.objets; viewer._refreshStates(); }
   $('isoler').hidden = $('ouvrir').hidden = $('fermer').hidden = $('liste').hidden = $('feuille').hidden = $('place').hidden = $('huile').hidden = $('trajet').hidden = true;
   marquer();
   ficheMecanisme();
   if (!cadrer) return;
   tourner(false);
-  if (!p) { viewer.frame({ dir: viewer.model.view.dir }); return; }
+  if (!p || p.pose.reseau) { viewer.frame({ dir: viewer.model.view.dir }); return; }
   const boite = new THREE.Box3().setFromObject(p.racines[0]);
   if (/^Vérin d'avance/.test(m[0])) for (const o of p.objets) boite.expandByObject(o); // toute la course
   viewer.frame({ box: boite.expandByScalar(boite.getSize(new THREE.Vector3()).length() * 0.06), dir: p.regard.toArray() });
 }
+const HYDRAULIQUE = /^(Moteur (électrique|diesel) et pompes?|Distributeur|Soupape|Filtre|Accumulateur|Pompe à engrenages)/; // composants du circuit entier
 const marquer = () => { for (const b of $('ensembles').children) { const oui = b.dataset.ref === (meca?.[0] || ''); appuye(b, oui); if (oui) b.scrollIntoView({ block: 'nearest', inline: 'center' }); } };
-/** Construit un mécanisme animé : P pose une pièce nommée, T enregistre un mouvement. */
-function monter(m, garder = () => true) {
+/** Construit un mécanisme animé : P pose une pièce nommée, T enregistre un mouvement ; place : sur la foreuse, sous sa forme ramassée. */
+function monter(m, garder = () => true, place = false) {
   const [nom, fonction, options] = m, voir = huile && !!m.trajet, suite = [], groupes = [], b = { [nom]: (api) => {
-    fonction({ P: (n, ...o) => { const g = new THREE.Group(); g.add(...o); if (garder(n)) { api.part(n, g, null, { noLabel: true }); groupes.push(g); } return g; }, T: (f) => suite.push(f) }, options);
+    fonction({ P: (n, ...o) => { const g = new THREE.Group(); g.add(...o); if (garder(n)) { api.part(n, g, null, { noLabel: true }); groupes.push(g); } return g; }, T: (f) => suite.push(f) }, place ? { ...options, place } : options || {});
     for (const f of suite) f(0.6);
     if (voir) for (const g of groupes) vitrer(g, m.plein);
     return { view: { dir: (typeof fonction.vue === 'function' ? fonction.vue(options) : fonction.vue) || [0.45, 0.5, 1] } };
@@ -269,7 +304,7 @@ function avancer(dt) {
   if (mode === 'mecanismes' && huile && !surFeuille) dt *= meca?.allure || (meca ? 1 : 0.6); // assez lent pour suivre le fluide
   horloge += dt;
   for (const f of tics) f(horloge);
-  if (mode === 'systemes') for (const m of flux) m.emissiveMap.offset.x -= dt * 0.7;
+  if (mode === 'systemes' || places.length) for (const m of flux) m.emissiveMap.offset.x -= dt * 0.7;
   viewer.invalidate();
 }
 window.avancer = avancer;
@@ -337,16 +372,16 @@ async function montrer(v = vue) {
     await builders.preload?.();
     if (reglage) regler(reglage);
     if (viewer.model) { isoler(false); viewer.setSelected(null); }
-    choix = null; eclat = 0; tics = []; voyage = null; systemes = []; horloge = 0; flux.length = 0; places = [];
+    choix = null; eclat = 0; tics = []; voyage = null; systemes = []; horloge = 0; flux.length = 0; places = []; boyaux = []; mailles = [];
     if (mode === 'mecanismes') {
       if (surFeuille) viewer.setModel(buildProcedural(builders, meca[4]));
       else if (seul) { const { model, suite } = monter(meca); viewer.setModel(model); tics = suite; horloge = 0.6; } else {
-        const model = buildProcedural(builders, vueMecas[0]), mailles = [];
+        const model = buildProcedural(builders, vueMecas[0]);
+        boyaux = lireBoyaux(model.root);
         model.root.traverse((o) => { if (o.isMesh) mailles.push(o); });
         const posees = placerMecanismes(model, table(fiche), LISTE, monter);
         viewer.setModel(model);
         places = posees; placees = new Set(places.map((p) => p.meca)); tics = places.flatMap((p) => p.suite); horloge = 0.6;
-        viewer.setBaseMaterials(new Map(mailles.map((o) => [o, RAYONS])));
       }
       enfants($('ensembles'), [puce('', 'Tous, dans la foreuse', null, () => { meca = null; if (places.length) viserMecanisme(null); else { seul = surFeuille = false; montrer(); } }),
         ...LISTE.map((m) => puce(m[0], m[0], null, () => { if (places.length) viserMecanisme(m); else { meca = m; surFeuille = false; seul = !placees.has(m); montrer(); } }))]); // on revient toujours sur la foreuse
@@ -358,7 +393,7 @@ async function montrer(v = vue) {
       if (refonte?.usure?.vue === v[0]) usureCubex(model.root, refonte.usure.options || { neuve: true });
       viewer.setModel(model);
       if (mode === 'systemes') {
-        systemes = lireSystemes(model.root, (chemin, o) => { let a = o.parent; while (a && !a.userData.isAssembly) a = a.parent; return noms[a?.userData.assemblyId]?.[chemin.at(-1)]; });
+        systemes = lireSystemes(model.root, nomDans);
         enfants($('ensembles'), [puce('', 'Tous', null, () => montrerSysteme(null)), ...systemes.map((s) => puce(s.id, s.nom, s.couleur, () => montrerSysteme(s)))]);
         montrerSysteme(null);
         animer(!calme);
