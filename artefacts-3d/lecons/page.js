@@ -74,14 +74,14 @@ function place([id, , , feuille, , ref]) {
 // Mécanisme de chaque leçon dans la table des places (meca/places.js), ou pose générale sur la pièce de la ligne.
 const TABLE = { 'groupe-electrique': /^Moteur électrique/, 'groupe-diesel': /^Moteur diesel/, hydrostatique: /^Transmission/, triplex: /^Pompe à eau/, surcompresseur: /^Surcomp/, circuit: /^Circuit/, 'verin-corps': /^Vérin d'avance/, 'verin-double': /^Vérin d'avance/, 'verin-tele': /^Vérin d'avance/, radial: /^Moteur de roue/, helice: /^Pivot|^Actionneur du|^Manipul/, cremaillere: /^Actionneur à/, reducteur: /^Réducteur/, chenille: /^Entraînement/, vis: /^Couronne|^Double vis/, 'tete-chaine': /^Tête/, 'tete-engrenage': /^Tête|^Rotation/, direction: /^Direction/, mandrin: /^Mandrin/, 'porte-tige': /^Porte-tige/, treuil: /^Treuil|^Palan/, marteau: /^Marteau/, emerillon: /^Émerillon|^Joint/, carrousel: /^Carrousel/, positionneur: /^Positionneur/, equilibrage: /valve/, frein: /^Frein/ };
 const GRAND = { x: 'grand' }, DEBOUT = { y: 'long' };
-const POSES = { pompe: GRAND, engrenages: GRAND, distributeur: { x: 'grand', k: 1.5 }, decharge: { x: 'grand', k: 1.3 }, accumulateur: DEBOUT, filtre: DEBOUT, 'axe-brise': GRAND, orbital: GRAND, equilibrage: { y: 'long', max: 1.3 }, frein: { x: 'dehors' }, helice: GRAND };
+const POSES = { pompe: GRAND, engrenages: GRAND, distributeur: { x: 'grand', k: 1.5 }, 'banc-ouvert': GRAND, 'banc-ferme': GRAND, 'banc-ls': GRAND, 'bloc-fore': GRAND, decharge: { x: 'grand', k: 1.3 }, accumulateur: DEBOUT, filtre: DEBOUT, 'axe-brise': GRAND, orbital: GRAND, equilibrage: { y: 'long', max: 1.3 }, frein: { x: 'dehors' }, helice: GRAND };
 const PRECIS = { // la pièce de la ligne est un ensemble plus grand que le mécanisme : longueur et décalage dans cet ensemble (m)
   'pompe.epiroc-diamec-u6': { chemin: '3>B', x: 'x', L: 0.26, dec: [0.27, 0, 0] }, 'pompe.cubex-mri-6200': { x: 'z', L: 0.26, dec: [0.36, 0, 0] },
   'decharge.dr1500-u': { chemin: '2>5', x: 'grand', k: 1.3 }, 'axe-brise.epiroc-diamec-u6': { x: 'f', L: 0.3, dec: [-0.15, 0.25, 0] },
   'filtre.lp12-4845': { chemin: '1>7>3>3', y: 'long' }, 'verin-corps.dr1500-u': { x: 'f' },
 };
 const SANS = ['helice.cubex-mri-6200']; // rien de dessiné au modèle à cet endroit
-const NOMS = { equilibrage: "Vérin et valve d'équilibrage", 'axe-brise': 'Moteur à axe brisé' }; // noms que placer.js reconnaît pour l'échelle
+const NOMS = { 'banc-ouvert': 'Distributeur en banc', 'banc-ferme': 'Distributeur en banc', 'banc-ls': 'Distributeur en banc', 'bloc-fore': 'Distributeur : bloc foré', equilibrage: "Vérin et valve d'équilibrage", 'axe-brise': 'Moteur à axe brisé' }; // noms que placer.js reconnaît pour l'échelle
 /** Où montrer le mécanisme animé : { vue, meca, pose } ; pose de la table, ou pose générale sur la pièce de la ligne. */
 function posage(l, ligne) {
   const id = ligne[0], precis = PRECIS[`${l.id}.${id}`], t = TABLE[l.id];
@@ -123,7 +123,7 @@ async function situerSurMachine(ligne, garder = false) {
 function cadrerLieu() {
   lieu.objets.forEach((g, i) => { g.visible = !i || !lieu.pres; }); viewer.invalidate(); // de près, un seul exemplaire : les autres passeraient devant
   if (!lieu.pres) { viewer.frame({ dir: viewer.model.view.dir }); return; }
-  const b = new THREE.Box3().setFromObject(lieu.objets[0]); b.expandByVector(b.getSize(new THREE.Vector3()).multiplyScalar(-0.08)); viewer.frame({ box: b, dir: lieu.regard.toArray() });
+  const b = new THREE.Box3().setFromObject(lieu.objets[0]); b.expandByVector(b.getSize(new THREE.Vector3()).multiplyScalar(/^banc|^bloc/.test(lecon.id) ? 0.05 : -0.08)); viewer.frame({ box: b, dir: lieu.regard.toArray() });
 }
 let vueSituee = ''; // caméra du dernier repérage sur la machine : rien à refaire tant qu'elle ne bouge pas
 
@@ -282,7 +282,7 @@ function ecrire() {
   const l = lecon, ici = foreuse ? [...l.sur].sort((a, b) => (b[0] === foreuse) - (a[0] === foreuse)) : l.sur;
   $('lecon').replaceChildren(
     el('h2', l.nom), el('p', l.role, { className: 'role' }), el('section', '', { id: 'etape' }),
-    ...(l.trajet && (l.fluide === "l'huile" || l.id === 'triplex') ? [el('div', '', { className: 'huiles' }, ...[['#e0261d', 'huile sous pression'], ['#2368d8', 'retour ou aspiration']].map(([c, t]) => { const i = el('i'); i.style.background = c; return el('span', '', {}, i, t); }))] : []),
+    ...(l.trajet && (l.fluide === "l'huile" || l.id === 'triplex') ? [el('div', '', { className: 'huiles' }, ...[['#e0261d', 'huile sous pression'], ['#2368d8', 'retour ou aspiration'], ...(/^banc|^bloc/.test(l.id) ? [['#d99a24', 'sans pression, ou enfermée']] : []), ...(l.id === 'banc-ls' ? [['#8fcf5a', 'signal de charge (LS)']] : [])].map(([c, t]) => { const i = el('i'); i.style.background = c; return el('span', '', {}, i, t); }))] : []),
     ...(l.trajet ? [el('h3', `Le trajet de ${l.fluide}`), el('ol', '', { className: 'trajet' }, ...l.trajet.map((s) => el('li', s)))] : []),
     el('h3', 'Le reconnaître de dehors'), el('ul', '', {}, ...l.signes.map((s) => el('li', s))),
     ...(l.confondre ? [el('p', '', {}, el('b', 'Ne pas confondre. '), l.confondre)] : []),
@@ -302,7 +302,7 @@ function ecrire() {
 const melanger = (l) => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 let quiz = null;
 function nouveauQuiz() {
-  const tous = LECONS.filter(surForeuse), dehors = melanger(tous.filter((l) => l.dehors)).slice(0, 5), noms = LECONS.filter((l) => l.dehors);
+  const tous = LECONS.filter(surForeuse), seul = (l) => l.dehors && !/^banc/.test(l.id), dehors = melanger(tous.filter(seul)).slice(0, 5), noms = LECONS.filter(seul); // de dehors, les trois bancs se ressemblent trop
   const vues = dehors.map((l) => ({ l, dehors: true, enonce: 'Quel est ce mécanisme ?', choix: melanger([l, ...melanger(noms.filter((x) => x !== l)).slice(0, 3)]).map((x) => [x.nom, x === l]), pourquoi: `${l.signes[0]} ${l.confondre || ''}` }));
   const fonctions = melanger(tous.filter((l) => !dehors.includes(l))).slice(0, 5).map((l) => ({ l, dehors: false, enonce: l.q[0], choix: melanger(l.q[1].map((t, i) => [t, i === l.q[2]])), pourquoi: l.q[3] }));
   quiz = { questions: melanger([...vues, ...fonctions]), n: 0, bons: 0, rates: [] };
