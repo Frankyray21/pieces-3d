@@ -238,8 +238,8 @@ export function alimenter(vol, pts, r = 0.014, gain = 4) {
   vol.userData.alim = { pousser(l, mat) { f.avancer(l * gain); if (mat) teinter(f, mat); } };
   return horsTaille(groupe(tuyau(pts, r, M.verre), f));
 }
-const clairs = new Map();
-const clair = (m) => { if (!clairs.has(m)) { const c = m.clone(); c.transparent = true; c.opacity = 0.26; c.depthWrite = false; clairs.set(m, c); } return clairs.get(m); };
+const clairs = new Map(), denses = new Map(); // denses : passages qui sont le sujet du mécanisme (userData.dense)
+const clair = (m, dense) => { const k = dense ? denses : clairs; if (!k.has(m)) { const c = m.clone(); c.transparent = true; c.opacity = dense ? 0.46 : 0.26; c.depthWrite = false; k.set(m, c); } return k.get(m); };
 /** Rend transparents les carters et les volumes pleins d'huile ; les grains d'huile et les petites pièces mobiles restent nets.
  *  partiel : engrenages, chaînes et arbres restent pleins (réducteurs, têtes, treuil). */
 export function vitrer(racine, partiel = false) {
@@ -248,7 +248,7 @@ export function vitrer(racine, partiel = false) {
   racine.traverse((o) => {
     if (!o.isMesh || o.userData.flux || o.userData.net) return;
     if (o.userData.pale) { o.material = VITRE.acier; return; }
-    if (fluides.has(o.material)) { o.userData.clair = true; o.material = clair(o.material); } else if (corps.has(o.material)) { o.material = VITRE.corps; o.castShadow = false; } else if (o.material === M.acier && !partiel) { o.material = VITRE.acier; o.castShadow = false; }
+    if (fluides.has(o.material)) { o.userData.clair = true; o.material = clair(o.material, o.userData.dense); } else if (corps.has(o.material)) { o.material = VITRE.corps; o.castShadow = false; } else if (o.material === M.acier && !partiel) { o.material = VITRE.acier; o.castShadow = false; }
   });
 }
 const VITRE = { corps: std(0x8d99a5, 0.5, 0.1, { transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }), acier: std(0xa9b2bb, 0.35, 0.4, { transparent: true, opacity: 0.42, depthWrite: false }) };
@@ -256,7 +256,7 @@ const VITRE = { corps: std(0x8d99a5, 0.5, 0.1, { transparent: true, opacity: 0.1
 export function teinter(o, voulue) {
   if (o.userData.teinte === voulue) return;
   o.userData.teinte = voulue;
-  o.traverse((q) => { if (!q.isMesh) return; const m = q.userData.clair ? clair(voulue) : voulue, mis = q.material === q.userData.baseMaterial || !q.userData.baseMaterial; if (q.userData.baseMaterial) q.userData.baseMaterial = m; if (mis) q.material = m; });
+  o.traverse((q) => { if (!q.isMesh) return; const m = q.userData.clair ? clair(voulue, q.userData.dense) : voulue, mis = q.material === q.userData.baseMaterial || !q.userData.baseMaterial; if (q.userData.baseMaterial) q.userData.baseMaterial = m; if (mis) q.material = m; });
 }
 export const tuyau = (pts, r, m) => maille(new THREE.TubeGeometry(courbe(pts), Math.max(16, pts.length * 12), r, 12), m);
 export function courbe(pts) { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.12); c.arcLengthDivisions = 120; return c; }
