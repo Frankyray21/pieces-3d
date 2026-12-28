@@ -4,7 +4,7 @@ import { Viewer } from '../../src/viewer/Viewer.js';
 import { buildProcedural } from '../../src/viewer/assembly.js';
 import { fermer, suivre, vitrer } from '../meca/outils.js';
 import { MECANISMES } from '../meca/liste.js';
-import { PLACES } from '../meca/places.js';
+import { COMPOSANTS, PLACES } from '../meca/places.js';
 import { ancrages, placerMecanismes, trouver } from '../meca/placer.js';
 import { MACHINES, LIEUX, ENSEMBLES } from 'virtual:machines'; // écrit par scripts/build-lecons-mecanismes.mjs
 import { FOREUSES, STATUTS, FAMILLES, LECONS } from './lecons.js';
@@ -80,14 +80,15 @@ const PRECIS = { // la pièce de la ligne est un ensemble plus grand que le méc
   'decharge.dr1500-u': { chemin: '2>5', x: 'grand', k: 1.3 }, 'axe-brise.epiroc-diamec-u6': { x: 'f', L: 0.3, dec: [-0.15, 0.25, 0] },
   'filtre.lp12-4845': { chemin: '1>7>3>3', y: 'long' }, 'verin-corps.dr1500-u': { x: 'f' },
 };
-const SANS = ['helice.cubex-mri-6200']; // rien de dessiné au modèle à cet endroit
 const NOMS = { 'banc-ouvert': 'Distributeur en banc', 'banc-ferme': 'Distributeur en banc', 'banc-ls': 'Distributeur en banc', 'bloc-fore': 'Distributeur : bloc foré', equilibrage: "Vérin et valve d'équilibrage", 'axe-brise': 'Moteur à axe brisé' }; // noms que placer.js reconnaît pour l'échelle
+/** Le circuit de la leçon reste un schéma : il flotte au-dessus de la vraie cuve (les seize foreuses, elles, l'animent dans leurs vrais boyaux). */
+const schema = (pose) => (pose.reseau ? { p: pose.reseau === '-' ? pose.p[0] : pose.reseau, x: 'x', L: 1.5, haut: 0.9 } : pose);
 /** Où montrer le mécanisme animé : { vue, meca, pose } ; pose de la table, ou pose générale sur la pièce de la ligne. */
 function posage(l, ligne) {
-  const id = ligne[0], precis = PRECIS[`${l.id}.${id}`], t = TABLE[l.id];
-  if (SANS.includes(`${l.id}.${id}`)) return null;
+  const id = ligne[0], precis = PRECIS[`${l.id}.${id}`], t = TABLE[l.id], mesuree = COMPOSANTS[id]?.[l.id];
+  if (mesuree) return { vue: ENSEMBLES[id], chemin: [].concat(mesuree.p), meca: [NOMS[l.id] || l.nom, l.f, l.o], pose: mesuree }; // place mesurée sur la vraie pièce
   const nom = t && Object.keys(PLACES[id] || {}).find((n) => t.test(n)), m = nom && MECANISMES[id].find((q) => q[0] === nom);
-  if (nom) return { vue: ENSEMBLES[id], meca: [nom, l.f, m?.[1] === l.f ? { ...m[2], ...(l.o.type ? { type: l.o.type } : {}) } : l.o], pose: PLACES[id][nom], table: true };
+  if (nom) return { vue: ENSEMBLES[id], meca: [nom, l.f, m?.[1] === l.f ? { ...m[2], ...(l.o.type ? { type: l.o.type } : {}) } : l.o], pose: schema(PLACES[id][nom]), table: true };
   const p = place(ligne); return p && { vue: p[0], chemin: precis?.chemin?.split('>') || p[1], meca: [NOMS[l.id] || l.nom, l.f, l.o], pose: precis || POSES[l.id] || GRAND };
 }
 /** Montre la foreuse entière, estompée, et le mécanisme animé de la leçon à la place de la vraie pièce. */
@@ -102,17 +103,17 @@ async function situerSurMachine(ligne, garder = false) {
     if (moi !== numero) return;
     let objets = []; model.root.updateMatrixWorld(true);
     if (!pos.table) { // la pièce de la ligne, ou l'ensemble qui la contient quand elle est d'un seul bloc
-      let c = pos.chemin; objets = trouver(model.root, c.join('>')); while (c.length > 1 && !objets.length) { c = c.slice(0, -1); objets = trouver(model.root, c.join('>')); }
+      let c = pos.chemin; objets = pos.pose === COMPOSANTS[id]?.[l.id] ? c.flatMap((q) => trouver(model.root, q)) : trouver(model.root, c.join('>')); while (c.length > 1 && !objets.length) { c = c.slice(0, -1); objets = trouver(model.root, c.join('>')); }
     }
     const pales = []; model.root.traverse((o) => { if (o.isMesh && !o.userData.isEdges) { pales.push([o, PALE]); o.renderOrder = 1; } });
-    const ancres = pos.table ? ancrages(model.root, id, [pos.meca]) : [{ meca: pos.meca, pose: pos.pose, objets: objets.slice(0, l.id === 'equilibrage' ? 1 : 4) }];
+    const ancres = pos.table ? ancrages(model.root, id, [pos.meca]).map((a) => ({ ...a, pose: pos.pose, objets: pos.pose === a.pose ? a.objets : trouver(model.root, pos.pose.p) })) : [{ meca: pos.meca, pose: pos.pose, objets: objets.slice(0, l.id === 'equilibrage' ? 1 : 4) }];
     if (!ancres.length || !ancres[0].objets.length) throw new Error(`Aucune place pour ${l.id} sur ${id}`);
     const [posee] = placerMecanismes(model, id, null, ([n, f, o], garder) => monter({ ...l, nom: n, f, o }, false, huile, garder), ancres);
     for (const g of posee.racines) g.traverse((o) => { o.renderOrder = 2; }); // après la foreuse pâle : elle ne le voile jamais
     // Changer de modèle recadre tout : on garde le point de vue, sauf si un cadrage était en cours.
     const oeil = garder && !viewer.tweens.some((t) => t.kind === 'camera') && [viewer.camera.position.clone(), viewer.controls.target.clone()];
     viewer.setModel(model); tics = posee.suite; touche = null; clos = false; horloge = 0.6; attente = 0;
-    lieu = { id, nom, ligne, objets: posee.racines, regard: posee.regard, haut: !!posee.pose.haut, pres: garder ? lieu.pres : true, etape: garder && lieu.etape };
+    lieu = { id, nom: /n'est pas dessinée/.test(posee.pose.libre) ? `${nom} (pièce absente du modèle 3D)` : nom, ligne, objets: posee.racines, regard: posee.regard, haut: !!posee.pose.haut, pres: garder ? lieu.pres : true, etape: garder && lieu.etape };
     viewer.setBaseMaterials(new Map(pales)); poser();
     $('scene').setAttribute('aria-label', `${nom} : mécanisme animé à sa place sur la ${FOREUSES[id]}, en 3D`);
     $('attente').hidden = true; boutonDehors(); cadrerLieu(); if (oeil) viewer._moveCamera(...oeil, true); vueSituee = ''; legender();
@@ -123,7 +124,10 @@ async function situerSurMachine(ligne, garder = false) {
 function cadrerLieu() {
   lieu.objets.forEach((g, i) => { g.visible = !i || !lieu.pres; }); viewer.invalidate(); // de près, un seul exemplaire : les autres passeraient devant
   if (!lieu.pres) { viewer.frame({ dir: viewer.model.view.dir }); return; }
-  const b = new THREE.Box3().setFromObject(lieu.objets[0]); b.expandByVector(b.getSize(new THREE.Vector3()).multiplyScalar(/^banc|^bloc/.test(lecon.id) ? 0.05 : -0.08)); viewer.frame({ box: b, dir: lieu.regard.toArray() });
+  const banc = /^banc|^bloc/.test(lecon.id), b = new THREE.Box3();
+  if (banc) lieu.objets[0].traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.userData.flux && !o.userData.dense) b.expandByObject(o); }); // le bloc seul : ses filets d'huile continuent dans les vrais boyaux
+  else b.setFromObject(lieu.objets[0]);
+  const t = b.getSize(new THREE.Vector3()), debout = t.y > Math.max(t.x, t.z); b.expandByVector(t.multiplyScalar(banc && !debout ? -0.22 : -0.08)); viewer.frame({ box: b, dir: lieu.regard.toArray() });
 }
 let vueSituee = ''; // caméra du dernier repérage sur la machine : rien à refaire tant qu'elle ne bouge pas
 
