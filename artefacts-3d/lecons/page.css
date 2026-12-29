@@ -109,3 +109,18 @@ body.ecran { overflow: hidden; } .ecran header, .ecran #menu, .ecran #lecon { di
 @media (orientation: landscape) and (max-height: 500px) { .ecran #allure, .ecran #retour { display: none; } .ecran #commandes { gap: 6px; bottom: 8px; } .ecran #commandes button { padding: 0 11px; } }
 .liste.compo b { width: auto; min-width: 74px; border-radius: 6px; padding: 0 6px; }
 #composants summary { cursor: pointer; font-weight: 700; padding: 12px 0; min-height: 44px; } #composants h4 { margin: 14px 0 0; }
+#menu #categories { display: none; } #menu div button.famille { font-weight: 700; margin-top: 14px; font-size: 16px; }
+.cat { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .cat button { font-family: inherit; font-weight: 600; } .cat + .liste { margin-top: 0; }
+@media (max-width: 1080px) {
+  #menu #categories { grid-column: 1 / -1; display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 4px; scrollbar-width: none; position: relative; }
+  #menu #categories button { flex: none; width: auto; border-color: var(--trait); background: var(--panneau); padding: 0 14px; white-space: nowrap; }
+  #menu #categories button[aria-pressed=true] { background: var(--rouge); border-color: var(--rouge); }
+}
+/* Plein écran sur la foreuse entière : il reste du menu la seule rangée des catégories, en haut de l'image. */
+.ecran.ensemble #menu { display: block; position: fixed; z-index: 6; top: 0; left: 0; right: 0; padding: 8px 0; margin: 0; border: 0; background: none; overflow: hidden; pointer-events: none; }
+.ecran.ensemble #menu > * { display: none !important; }
+.ecran.ensemble #menu #categories { display: flex !important; gap: 8px; overflow-x: auto; margin: 0; padding: 2px 12px; scrollbar-width: none; position: relative; pointer-events: auto; }
+.ecran.ensemble #menu #categories button { flex: none; width: auto; border-color: var(--trait); background: var(--panneau); padding: 0 14px; white-space: nowrap; }
+.ecran.ensemble #menu #categories button[aria-pressed=true] { background: var(--rouge); border-color: var(--rouge); }
+.ecran.ensemble #ici, .ecran.ensemble #carte { top: 64px; }
+@media (orientation: landscape) { .ecran.ensemble #carte { max-height: calc(100% - 138px); } }

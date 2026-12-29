@@ -32,6 +32,7 @@ let noms = false; // vue d'ensemble : noms des mécanismes, avec un trait vers c
 let flux = []; // matières qui défilent dans ses vrais boyaux
 let pleine = false; // la foreuse telle qu'elle est, en vraies couleurs, sans ses mécanismes
 let isole = false; // la personne a choisi de voir les mécanismes seuls ; sinon chacun s'ouvre dans sa foreuse
+let categorie = ''; // famille de mécanismes montrée seule sur la foreuse entière ('' : toutes)
 let ecran = false; // la 3D prend tout l'écran ; les explications passent dans la carte
 let numero = 0; // montage en cours : un montage plus récent annule les autres
 
@@ -40,9 +41,9 @@ $('sous').textContent = `${LECONS.length} mécanismes expliqués. Schémas de pr
 // ------------------------------------------------------------------ scène
 const viewer = new Viewer($('scene'), {
   onSelect: (chemin) => toucher(chemin),
-  insets: () => { const l = $('scene').clientWidth, h = $('scene').clientHeight, c = $('carte');
-    if (ecran && !c.hidden) return l > h ? { top: 20, bottom: 76, left: c.offsetWidth + 24, right: 20 } : { top: c.offsetHeight + 24, bottom: 124, left: 14, right: 14 };
-    return l >= 620 ? { top: 48, bottom: 76, left: 165, right: 165 } : { top: 46, bottom: 112, left: 14, right: 14 }; },
+  insets: () => { const l = $('scene').clientWidth, h = $('scene').clientHeight, c = $('carte'), barre = ecran && tous ? 54 : 0; // les catégories passent en haut de l'image
+    if (ecran && !c.hidden) return l > h ? { top: 20 + barre, bottom: 76, left: c.offsetWidth + 24, right: 20 } : { top: c.offsetHeight + 24 + barre, bottom: 124, left: 14, right: 14 };
+    return l >= 620 ? { top: 48 + barre / 2, bottom: 76, left: 165, right: 165 } : { top: 46 + barre / 2, bottom: 112, left: 14, right: 14 }; },
 });
 viewer.setLabels(false);
 /** Contour blanc de la pièce touchée. */
@@ -279,6 +280,7 @@ async function montrerTous(id, garder = false) {
     model.root.updateMatrixWorld(true);
     const mat = new Map(); model.root.traverse((o) => { if (o.isMesh && !o.userData.isEdges) { if (!o.userData.garde) mat.set(o, spectre(o)); o.renderOrder = 1; } });
     for (const g of MAT_NET[id] ? trouver(model.root, MAT_NET[id]) : []) g.traverse((o) => { if (mat.has(o)) mat.set(o, spectre(o, 0.62)); });
+    const sansHuile = new Map(mat);
     // L'huile, l'eau et l'air dans les vrais boyaux.
     const matieres = new Map(), periode = Math.max(0.12, new THREE.Box3().setFromObject(model.root).getSize(new THREE.Vector3()).length() * 0.035);
     if (huile) for (const y of lireSystemes(model.root, () => null)) for (const h of y.boyaux) {
@@ -300,10 +302,8 @@ async function montrerTous(id, garder = false) {
     const oeil = garder && [viewer.camera.position.clone(), viewer.controls.target.clone()];
     if (!memes) viewer.setModel(model);
     flux = [...matieres.values()]; touche = null; horloge = 0.6; attente = 0;
-    tics = posees.flatMap((p) => { const a = huile ? p.meca.allure || 1 : 1; return p.suite.map((f) => (t) => f(t * a)); });
-    lieu = { id, vue, tous: true, pres: false, nom: 'tous ses mécanismes', objets: posees.flatMap((p) => p.racines), traits: posees.flatMap((p) => p.traits), liste: posees.map((p) => ({ nom: p.meca[0], racines: p.racines, lecon: leconDe(id, p.meca), absente: /n'est pas dessinée/.test(p.pose.libre) })), habits: mat };
-    viewer.setBaseMaterials(mat); poser();
-    $('scene').setAttribute('aria-label', `${FOREUSES[id]} entière, transparente, avec ses ${lieu.liste.length} mécanismes animés, en 3D`);
+    lieu = { id, vue, tous: true, pres: false, nom: 'tous ses mécanismes', sansHuile, liste: posees.map((p) => ({ nom: p.meca[0], racines: p.racines, traits: p.traits, tics: p.suite.map((f) => { const a = huile ? p.meca.allure || 1 : 1; return (t) => f(t * a); }), lecon: leconDe(id, p.meca), absente: /n'est pas dessinée/.test(p.pose.libre) })), habits: mat, avecHuile: mat };
+    lieu.complet = { liste: lieu.liste, objets: lieu.liste.flatMap((q) => q.racines), traits: lieu.liste.flatMap((q) => q.traits) }; trier();
     $('attente').hidden = true; boutonDehors(); ecrireTous(); if (oeil) viewer._moveCamera(...oeil, true); else cadrerTous(); legender();
   } catch (e) { console.error(e); $('attente').textContent = "La foreuse n'a pas pu s'ouvrir sur cet appareil. Ferme d'autres onglets, puis rouvre la page."; }
 }
@@ -320,6 +320,21 @@ function cadrerTous() {
   }
   viewer._moveCamera(cible.clone().addScaledVector(dir, d), cible, true);
 }
+/** Ne garde à l'écran que les mécanismes de la catégorie choisie ; l'huile des boyaux se tait pour l'électricité. */
+function trier() {
+  const { complet: c } = lieu; if (!c.liste.some((q) => q.lecon.famille === categorie)) categorie = '';
+  lieu.liste = c.liste.filter((q) => !categorie || q.lecon.famille === categorie); lieu.objets = lieu.liste.flatMap((q) => q.racines); lieu.traits = lieu.liste.flatMap((q) => q.traits);
+  for (const g of [...c.objets, ...c.traits]) g.visible = lieu.objets.includes(g) || lieu.traits.includes(g);
+  lieu.habits = categorie === ELECTRICITE ? lieu.sansHuile : lieu.avecHuile; tics = lieu.liste.flatMap((q) => q.tics); choisi = -1; pleine = false;
+  viewer.setBaseMaterials(lieu.habits); poser(); menu();
+  $('scene').setAttribute('aria-label', `${FOREUSES[lieu.id]} entière, transparente, avec ${categorie ? `« ${categorie} » : ` : 'ses '}${lieu.liste.length} mécanismes animés, en 3D`);
+}
+const ELECTRICITE = FAMILLES[0][0];
+/** Montre une catégorie de mécanismes sur la foreuse, ou toutes. */
+function ouvrirCategorie(nom) {
+  categorie = nom; const id = lieu?.id || foreuse || 'stm-1500';
+  if (tous && lieu?.tous && lieu.id === id && $('attente').hidden) { fermerCarte(); trier(); boutonDehors(); ecrireTous(); cadrerTous(); legender(); } else ouvrirTous(id);
+}
 /** Ouvre la vue d'ensemble d'une foreuse. */
 function ouvrirTous(id) {
   foreuse = id; $('foreuse').value = id; tous = true; menu(); $('lecon').scrollTop = 0; if (innerWidth <= 1080) scrollTo({ top: 0 });
@@ -327,13 +342,15 @@ function ouvrirTous(id) {
   boutonDehors(); montrerTous(id);
 }
 function ecrireTous() {
-  $('lecon').replaceChildren(el('h2', FOREUSES[lieu.id]), el('p', `Ses ${lieu.liste.length} mécanismes bougent en même temps, chacun à sa place. Touche la foreuse : le mécanisme sous ton doigt, ou le plus proche, se montre et s'explique.`, { className: 'role' }), ...(PRECISION[lieu.id] ? [el('p', PRECISION[lieu.id])] : []),
-    ...(huile ? [el('div', '', { className: 'huiles' }, ...[['#e0261d', 'huile sous pression'], ['#2368d8', 'retour ou aspiration'], ['#35a7e8', 'eau'], ['#ffd23a', '600 V']].map(([c, t]) => { const i = el('i'); i.style.background = c; return el('span', '', {}, i, t); }))] : []),
-    el('ol', '', { className: 'liste' }, ...lieu.liste.map((q, i) => el('li', '', {}, el('button', '', { onclick: () => ouvrir(q.lecon) }, el('b', String(i + 1)), el('span', '', {}, q.nom, ...(q.absente ? [el('small', 'pièce absente du modèle 3D, placé tout près')] : [])))))));
+  const n = lieu.liste.length, noms = [...new Set(lieu.liste.map((q) => q.lecon.famille))], bouton = (q) => el('li', '', {}, el('button', '', { onclick: () => ouvrir(q.lecon) }, el('b', String(lieu.liste.indexOf(q) + 1)), el('span', '', {}, q.nom, ...(q.absente ? [el('small', 'pièce absente du modèle 3D, placé tout près')] : []))));
+  $('lecon').replaceChildren(el('h2', categorie || FOREUSES[lieu.id]), el('p', `${categorie ? `${FOREUSES[lieu.id]} : ${n > 1 ? `${n} mécanismes de cette catégorie bougent, chacun à sa place` : 'un mécanisme de cette catégorie bouge à sa place'}. Les autres sont cachés.` : `Ses ${n} mécanismes bougent en même temps, chacun à sa place.`} Touche la foreuse : le mécanisme sous ton doigt, ou le plus proche, se montre et s'explique.`, { className: 'role' }), ...(PRECISION[lieu.id] && !categorie ? [el('p', PRECISION[lieu.id])] : []),
+    ...(huile ? [el('div', '', { className: 'huiles' }, ...[...(categorie === ELECTRICITE ? [] : [['#e0261d', 'huile sous pression'], ['#2368d8', 'retour ou aspiration'], ['#35a7e8', 'eau']]), ...(!categorie || categorie === ELECTRICITE ? [['#ffd23a', '600 V']] : [])].map(([c, t]) => { const i = el('i'); i.style.background = c; return el('span', '', {}, i, t); }))] : []),
+    ...FAMILLES.map(([f]) => f).filter((f) => noms.includes(f)).flatMap((f) => [...(categorie ? [] : [el('h3', '', { className: 'cat' }, el('span', f), el('button', 'Voir seule', { ariaLabel: `Voir seulement : ${f}`, onclick: () => { ouvrirCategorie(f); if (innerWidth <= 1080) document.querySelector('main').scrollIntoView({ block: 'start' }); } }))]), el('ol', '', { className: 'liste' }, ...lieu.liste.filter((q) => q.lecon.famille === f).map(bouton))]),
+    ...(categorie ? [el('p', '', {}, el('button', 'Voir toutes les catégories', { className: 'plein', onclick: () => ouvrirCategorie('') }))] : []));
 }
 /** Retire de la foreuse affichée le mécanisme de la leçon d'avant. */
 function enlever({ root, refs }) {
-  const vieux = new Set([...lieu.objets, ...lieu.traits]);
+  const vieux = new Set([...(lieu.complet || lieu).objets, ...(lieu.complet || lieu).traits]);
   root.userData.parts = root.userData.parts.filter((p) => !vieux.has(p));
   for (const [ref, l] of [...refs]) { const q = l.filter((o) => !vieux.has(o)); if (q.length) refs.set(ref, q); else refs.delete(ref); }
   Object.assign(viewer, { hoverKey: null, hoverObjs: [] }); viewer.setSelected(null); viewer.restoreBaseMaterials();
@@ -487,16 +504,21 @@ function placer() {
 // ------------------------------------------------------------------ leçon
 const surForeuse = (l) => !foreuse || l.sur.some(([d]) => d === foreuse);
 function menu() {
-  const fam = [el('button', 'Tous en même temps', { className: 'tout', onclick: () => ouvrirTous(lieu?.id || foreuse || 'stm-1500') })], opt = [el('option', 'Tous en même temps', { value: '' })];
-  if (tous) fam[0].setAttribute('aria-current', 'true');
+  const fam = [el('button', 'Tous en même temps', { className: 'tout', onclick: () => ouvrirCategorie('') })], opt = [el('option', 'Tous en même temps', { value: '' })];
+  if (tous && !categorie) fam[0].setAttribute('aria-current', 'true');
+  const puces = [['', 'Tout']];
   for (const [nom, l] of FAMILLES) {
     const q = l.filter(surForeuse); if (!q.length) continue;
-    fam.push(el('h2', nom), ...q.map((x) => { const b = el('button', x.nom, { onclick: () => ouvrir(x) }); if (x === lecon && !tous) b.setAttribute('aria-current', 'true'); return b; }));
-    opt.push(el('optgroup', '', { label: nom }, ...q.map((x) => el('option', x.nom, { value: x.id }))));
+    const t = el('button', nom, { className: 'famille', title: `Voir cette catégorie sur la foreuse`, onclick: () => ouvrirCategorie(nom) }); if (tous && categorie === nom) t.setAttribute('aria-current', 'true'); puces.push([nom, nom]);
+    fam.push(t, ...q.map((x) => { const b = el('button', x.nom, { onclick: () => ouvrir(x) }); if (x === lecon && !tous) b.setAttribute('aria-current', 'true'); return b; }));
+    opt.push(el('optgroup', '', { label: nom }, el('option', `Toute la catégorie : ${nom}`, { value: `#${nom}` }), ...q.map((x) => el('option', x.nom, { value: x.id }))));
   }
-  $('familles').replaceChildren(...fam); $('choix').replaceChildren(...opt); $('choix').value = tous ? '' : lecon.id;
+  $('familles').replaceChildren(...fam); $('choix').replaceChildren(...opt); $('choix').value = tous ? (categorie ? `#${categorie}` : '') : lecon.id;
+  $('categories').replaceChildren(...puces.map(([v, t]) => { const b = el('button', t, { onclick: () => ouvrirCategorie(v) }); appuye(b, tous && categorie === v); return b; }));
+  const pris = $('categories').querySelector('[aria-pressed=true]'); if (pris) $('categories').scrollLeft = pris.offsetLeft - ($('categories').clientWidth - pris.offsetWidth) / 2;
 }
 function ouvrir(l, dehors = false) {
+  if (l.famille !== categorie) categorie = ''; // on revient à la catégorie d'où l'on vient, sinon à toutes
   lecon = l; pas = 0; clos = dehors; tous = false;
   menu(); ecrire(); $('familles').querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
   $('lecon').scrollTop = 0; if (innerWidth <= 1080) scrollTo({ top: 0 });
@@ -523,8 +545,9 @@ function dire() {
 /** Ligne que montre le bouton « Sur la foreuse » : la foreuse choisie dans le menu, sinon la première qui a une place. */
 const ligneOu = () => { const l = lecon.sur.filter((x) => posage(lecon, x)); if (lecon.oSur?.[foreuse] && !l.some(([d]) => d === foreuse)) return undefined; /* sa propre construction, montrée seule */ return l.find(([d]) => d === foreuse) || l.find(([d]) => d === lieu?.id) || l[0]; };
 function boutonDehors() {
+  document.body.classList.toggle('ensemble', tous && mode === 'lecons');
   $('ecran').hidden = mode === 'quiz'; $('dire').hidden = !ecran || tous || mode === 'quiz';
-  $('retour').hidden = $('pres').hidden = !lieu || tous; $('ou').hidden = !!lieu || tous || mode === 'quiz' || !ligneOu();
+  $('retour').hidden = $('pres').hidden = !lieu || tous; $('pres').textContent = categorie ? 'Toute la catégorie' : 'Tous les mécanismes'; $('ou').hidden = !!lieu || tous || mode === 'quiz' || !ligneOu();
   $('huile').hidden = pleine || mode === 'quiz' || (!tous && !lecon.trajet) || clos; $('huile').textContent = huile ? 'Voir les pièces' : `Voir ${tous ? "l'huile" : lecon.fluide}`;
   $('pleine').hidden = !lieu || mode === 'quiz'; appuye($('pleine'), pleine); $('pleine').textContent = pleine ? 'Voir les mécanismes' : 'Voir la foreuse 3D';
   $('noms').hidden = pleine || !tous || mode === 'quiz'; appuye($('noms'), noms);
@@ -596,7 +619,7 @@ function changer(m, l) {
 for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => { if (b.dataset.mode !== mode) changer(b.dataset.mode); };
 $('foreuse').append(el('option', 'Toutes', { value: '' }), ...Object.entries(FOREUSES).map(([id, n]) => el('option', n, { value: id })));
 $('foreuse').onchange = (e) => { foreuse = e.target.value; if (tous) { if (foreuse) ouvrirTous(foreuse); else menu(); return; } ouvrir(surForeuse(lecon) ? lecon : LECONS.find(surForeuse)); };
-$('choix').onchange = (e) => { const l = LECONS.find((x) => x.id === e.target.value); if (l) ouvrir(l); else ouvrirTous(lieu?.id || foreuse || 'stm-1500'); };
+$('choix').onchange = (e) => { const v = e.target.value, l = LECONS.find((x) => x.id === v); if (l) ouvrir(l); else ouvrirCategorie(v.slice(1)); };
 $('jouer').onclick = () => jouer(!joue);
 $('dehors').onclick = () => { clos = !clos; boutonDehors(); montrer(lecon, clos); };
 $('huile').onclick = () => { huile = !huile; pleine = false; boutonDehors(); if (tous) montrerTous(lieu.id, true); else if (lieu) situerSurMachine(lieu.ligne, true); else montrer(lecon, false, true); };
