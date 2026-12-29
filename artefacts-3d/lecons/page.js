@@ -102,7 +102,7 @@ function toucher(chemin) {
   if (lieu?.tous) {
     const i = chemin ? +chemin[0] : -1, deja = choisi === i; choisi = i; if (i < 0) { fermerCarte(); return; }
     const q = lieu.liste[i]; if (deja && !chemin[1]) { ouvrir(q.lecon); return; }
-    cerner(); const b = new THREE.Box3().setFromObject(q.racines[0]), t = b.getSize(new THREE.Vector3()), dir = viewer.camera.position.clone().sub(viewer.controls.target).normalize();
+    habiller(); cerner(); const b = new THREE.Box3().setFromObject(q.racines[0]), t = b.getSize(new THREE.Vector3()), dir = viewer.camera.position.clone().sub(viewer.controls.target).normalize();
     carte(q.nom, `${chemin[1] ? "C'est le mécanisme le plus proche de l'endroit touché. " : ''}${q.lecon.role}`, [['Comprendre', () => ouvrir(q.lecon), true], ["Voir l'ensemble", () => { fermerCarte(); cadrerTous(); }]]);
     b.expandByVector(t.multiplyScalar(0.25).addScalar(0.12)); viewer.frame({ box: b, dir: dir.toArray() });
     return;
@@ -127,7 +127,7 @@ function carte(titre, texte, boutons) {
   $('carte').replaceChildren(el('button', '×', { className: 'fermer', ariaLabel: 'Fermer', onclick: fermerCarte }), el('h3', titre), el('p', texte), el('div', '', { className: 'pas' }, ...boutons.map(([t, f, plein]) => el('button', t, { onclick: f, className: plein ? 'plein' : '' }))));
   $('carte').hidden = false; $('ici').hidden = true;
 }
-function fermerCarte() { const vue = !$('carte').hidden; $('carte').hidden = true; choisi = -1; if (touche || lieu?.tous) { touche = null; cerner(); } if (vue) legender(); }
+function fermerCarte() { const vue = !$('carte').hidden, seul = lieu?.tous && !pleine && lieu.objets.some((g) => !g.visible); $('carte').hidden = true; choisi = -1; if (touche || lieu?.tous) { touche = null; cerner(); } if (seul) habiller(); else if (vue) legender(); }
 
 /** Construit un mécanisme animé, ouvert ou fermé : P pose une pièce nommée, T enregistre un mouvement. */
 function monter({ nom, f, o, vue, plein }, ferme, suivie, garder = () => true, place = false) {
@@ -146,7 +146,9 @@ function monter({ nom, f, o, vue, plein }, ferme, suivie, garder = () => true, p
 /** Habits de la foreuse : pâle autour de ses mécanismes, ou pleine et sans eux. */
 function habiller() {
   if (!lieu) return;
-  viewer.setBaseMaterials(pleine ? [] : lieu.habits); lieu.objets.forEach((g, i) => { g.visible = !pleine && (lieu.tous || !i); }); for (const g of lieu.traits) g.visible = !pleine;
+  // Un mécanisme ou une catégorie choisis restent seuls : ni les autres, ni l'huile des autres boyaux.
+  const seul = lieu.tous && lieu.liste[choisi]; if (lieu.tous) lieu.habits = categorie || seul ? lieu.sansHuile : lieu.avecHuile;
+  viewer.setBaseMaterials(pleine ? [] : lieu.habits); lieu.objets.forEach((g, i) => { g.visible = !pleine && (seul ? seul.racines.includes(g) : lieu.tous || !i); }); for (const g of lieu.traits) g.visible = !pleine && (!seul || seul.traits.includes(g));
   viewer.invalidate(); legender();
 }
 const electrique = (l) => l.f === alimentation || l.f === commande;
@@ -320,12 +322,12 @@ function cadrerTous() {
   }
   viewer._moveCamera(cible.clone().addScaledVector(dir, d), cible, true);
 }
-/** Ne garde à l'écran que les mécanismes de la catégorie choisie ; l'huile des boyaux se tait pour l'électricité. */
+/** Ne garde à l'écran que les mécanismes de la catégorie choisie ; l'huile des vrais boyaux, commune à tous, se tait alors. */
 function trier() {
   const { complet: c } = lieu; if (!c.liste.some((q) => q.lecon.famille === categorie)) categorie = '';
   lieu.liste = c.liste.filter((q) => !categorie || q.lecon.famille === categorie); lieu.objets = lieu.liste.flatMap((q) => q.racines); lieu.traits = lieu.liste.flatMap((q) => q.traits);
   for (const g of [...c.objets, ...c.traits]) g.visible = lieu.objets.includes(g) || lieu.traits.includes(g);
-  lieu.habits = categorie === ELECTRICITE ? lieu.sansHuile : lieu.avecHuile; tics = lieu.liste.flatMap((q) => q.tics); choisi = -1; pleine = false;
+  lieu.habits = categorie ? lieu.sansHuile : lieu.avecHuile; tics = lieu.liste.flatMap((q) => q.tics); choisi = -1; pleine = false;
   viewer.setBaseMaterials(lieu.habits); poser(); menu();
   $('scene').setAttribute('aria-label', `${FOREUSES[lieu.id]} entière, transparente, avec ${categorie ? `« ${categorie} » : ` : 'ses '}${lieu.liste.length} mécanismes animés, en 3D`);
 }
@@ -343,7 +345,7 @@ function ouvrirTous(id) {
 }
 function ecrireTous() {
   const n = lieu.liste.length, noms = [...new Set(lieu.liste.map((q) => q.lecon.famille))], bouton = (q) => el('li', '', {}, el('button', '', { onclick: () => ouvrir(q.lecon) }, el('b', String(lieu.liste.indexOf(q) + 1)), el('span', '', {}, q.nom, ...(q.absente ? [el('small', 'pièce absente du modèle 3D, placé tout près')] : []))));
-  $('lecon').replaceChildren(el('h2', categorie || FOREUSES[lieu.id]), el('p', `${categorie ? `${FOREUSES[lieu.id]} : ${n > 1 ? `${n} mécanismes de cette catégorie bougent, chacun à sa place` : 'un mécanisme de cette catégorie bouge à sa place'}. Les autres sont cachés.` : `Ses ${n} mécanismes bougent en même temps, chacun à sa place.`} Touche la foreuse : le mécanisme sous ton doigt, ou le plus proche, se montre et s'explique.`, { className: 'role' }), ...(PRECISION[lieu.id] && !categorie ? [el('p', PRECISION[lieu.id])] : []),
+  $('lecon').replaceChildren(el('h2', categorie || FOREUSES[lieu.id]), el('p', `${categorie ? `${FOREUSES[lieu.id]} : ${n > 1 ? `${n} mécanismes de cette catégorie bougent, chacun à sa place` : 'un mécanisme de cette catégorie bouge à sa place'}. Les autres sont cachés.` : `Ses ${n} mécanismes bougent en même temps, chacun à sa place.`} Touche la foreuse : le mécanisme sous ton doigt, ou le plus proche, se montre seul et s'explique.`, { className: 'role' }), ...(PRECISION[lieu.id] && !categorie ? [el('p', PRECISION[lieu.id])] : []),
     ...(huile ? [el('div', '', { className: 'huiles' }, ...[...(categorie === ELECTRICITE ? [] : [['#e0261d', 'huile sous pression'], ['#2368d8', 'retour ou aspiration'], ['#35a7e8', 'eau']]), ...(!categorie || categorie === ELECTRICITE ? [['#ffd23a', '600 V']] : [])].map(([c, t]) => { const i = el('i'); i.style.background = c; return el('span', '', {}, i, t); }))] : []),
     ...FAMILLES.map(([f]) => f).filter((f) => noms.includes(f)).flatMap((f) => [...(categorie ? [] : [el('h3', '', { className: 'cat' }, el('span', f), el('button', 'Voir seule', { ariaLabel: `Voir seulement : ${f}`, onclick: () => { ouvrirCategorie(f); if (innerWidth <= 1080) document.querySelector('main').scrollIntoView({ block: 'start' }); } }))]), el('ol', '', { className: 'liste' }, ...lieu.liste.filter((q) => q.lecon.famille === f).map(bouton))]),
     ...(categorie ? [el('p', '', {}, el('button', 'Voir toutes les catégories', { className: 'plein', onclick: () => ouvrirCategorie('') }))] : []));
@@ -461,7 +463,7 @@ function legender() {
   const l = [];
   if (pleine) { $('ici').hidden = false; $('ici').textContent = `${FOREUSES[lieu.id]} : la foreuse 3D`; $('reperes').replaceChildren(); $('traits').replaceChildren(); ancres.clear(); reperes = []; return; }
   $('ici').hidden = !lieu || lieu.tous || !$('carte').hidden; $('ici').textContent = lieu ? `${foreuse && foreuse !== lieu.id ? `Pas repéré sur la ${FOREUSES[foreuse]}. ` : ''}${FOREUSES[lieu.id]} : ${lieu.nom}` : '';
-  if (lieu?.tous) { if (noms) lieu.liste.forEach((q, i) => l.push([`#${i}`, q.nom, i + 1])); } else if (viewer.model && mode === 'lecons') {
+  if (lieu?.tous) { if (noms) lieu.liste.forEach((q, i) => (choisi < 0 || choisi === i) && l.push([`#${i}`, q.nom, i + 1])); } else if (viewer.model && mode === 'lecons') {
     if (!clos) (etape()?.[3] || []).forEach(([debut, texte], i) => {
       let p = pieces.find((k) => k.startsWith(debut) && !l.some(([q]) => q === k)) || pieces.find((k) => k.startsWith(debut)) || pieces.find((k) => k.includes(debut)), t = texte;
       if (!p && debut.includes(' : ')) { const [tete, reste] = debut.split(' : '); p = pieces.find((k) => k.includes(` : ${reste}`)); if (p && t === tete) t = p.split(' : ')[0]; } // la même pièce, sous le nom qu'elle a sur cette foreuse
@@ -504,18 +506,16 @@ function placer() {
 // ------------------------------------------------------------------ leçon
 const surForeuse = (l) => !foreuse || l.sur.some(([d]) => d === foreuse);
 function menu() {
-  const fam = [el('button', 'Tous en même temps', { className: 'tout', onclick: () => ouvrirCategorie('') })], opt = [el('option', 'Tous en même temps', { value: '' })];
+  const fam = [el('button', 'Tous en même temps', { className: 'tout', onclick: () => ouvrirCategorie('') })], opt = [el('option', 'Tous ensemble', { value: '' })], cat = [el('option', 'Toutes les catégories', { value: '' })];
   if (tous && !categorie) fam[0].setAttribute('aria-current', 'true');
-  const puces = [['', 'Tout']];
   for (const [nom, l] of FAMILLES) {
-    const q = l.filter(surForeuse); if (!q.length) continue;
-    const t = el('button', nom, { className: 'famille', title: `Voir cette catégorie sur la foreuse`, onclick: () => ouvrirCategorie(nom) }); if (tous && categorie === nom) t.setAttribute('aria-current', 'true'); puces.push([nom, nom]);
+    const q = l.filter(surForeuse); cat.push(el('option', q.length ? nom : `${nom} (aucun ici)`, { value: nom, disabled: !q.length })); if (!q.length) continue;
+    const t = el('button', nom, { className: 'famille', title: `Voir cette catégorie sur la foreuse`, onclick: () => ouvrirCategorie(nom) }); if (tous && categorie === nom) t.setAttribute('aria-current', 'true');
     fam.push(t, ...q.map((x) => { const b = el('button', x.nom, { onclick: () => ouvrir(x) }); if (x === lecon && !tous) b.setAttribute('aria-current', 'true'); return b; }));
-    opt.push(el('optgroup', '', { label: nom }, el('option', `Toute la catégorie : ${nom}`, { value: `#${nom}` }), ...q.map((x) => el('option', x.nom, { value: x.id }))));
+    // Une catégorie choisie ne laisse que ses mécanismes dans le second menu.
+    const o = q.map((x) => el('option', x.nom, { value: x.id })); if (categorie === nom) opt.push(...o); else if (!categorie) opt.push(el('optgroup', '', { label: nom }, ...o));
   }
-  $('familles').replaceChildren(...fam); $('choix').replaceChildren(...opt); $('choix').value = tous ? (categorie ? `#${categorie}` : '') : lecon.id;
-  $('categories').replaceChildren(...puces.map(([v, t]) => { const b = el('button', t, { onclick: () => ouvrirCategorie(v) }); appuye(b, tous && categorie === v); return b; }));
-  const pris = $('categories').querySelector('[aria-pressed=true]'); if (pris) $('categories').scrollLeft = pris.offsetLeft - ($('categories').clientWidth - pris.offsetWidth) / 2;
+  $('familles').replaceChildren(...fam); $('categorie').replaceChildren(...cat); $('categorie').value = categorie; $('choix').replaceChildren(...opt); $('choix').value = tous ? '' : lecon.id;
 }
 function ouvrir(l, dehors = false) {
   if (l.famille !== categorie) categorie = ''; // on revient à la catégorie d'où l'on vient, sinon à toutes
@@ -619,7 +619,8 @@ function changer(m, l) {
 for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => { if (b.dataset.mode !== mode) changer(b.dataset.mode); };
 $('foreuse').append(el('option', 'Toutes', { value: '' }), ...Object.entries(FOREUSES).map(([id, n]) => el('option', n, { value: id })));
 $('foreuse').onchange = (e) => { foreuse = e.target.value; if (tous) { if (foreuse) ouvrirTous(foreuse); else menu(); return; } ouvrir(surForeuse(lecon) ? lecon : LECONS.find(surForeuse)); };
-$('choix').onchange = (e) => { const v = e.target.value, l = LECONS.find((x) => x.id === v); if (l) ouvrir(l); else ouvrirCategorie(v.slice(1)); };
+$('choix').onchange = (e) => { const l = LECONS.find((x) => x.id === e.target.value); if (l) ouvrir(l); else ouvrirCategorie(categorie); };
+$('categorie').onchange = (e) => ouvrirCategorie(e.target.value);
 $('jouer').onclick = () => jouer(!joue);
 $('dehors').onclick = () => { clos = !clos; boutonDehors(); montrer(lecon, clos); };
 $('huile').onclick = () => { huile = !huile; pleine = false; boutonDehors(); if (tous) montrerTous(lieu.id, true); else if (lieu) situerSurMachine(lieu.ligne, true); else montrer(lecon, false, true); };
