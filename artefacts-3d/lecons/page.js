@@ -10,6 +10,8 @@ import { mecanismesDe } from '../meca/complet.js';
 import { completer } from '../meca/ajouts.js';
 import { COULEURS, ELECTRIQUES, alimentation, placeElectrique, visees } from '../meca/electricite.js';
 import { abscisse, fluideDe, lireSystemes, matiereFlux } from '../systemes.js';
+import { CIRCUITS, commande, placeChamp, viseesCommande } from '../meca/coffrets.js';
+import { SCHEMAS, composants, piece } from '../meca/schemas.js';
 import { MACHINES, LIEUX, ENSEMBLES } from 'virtual:machines'; // écrit par scripts/build-lecons-mecanismes.mjs
 import { FOREUSES, STATUTS, FAMILLES, LECONS } from './lecons.js';
 
@@ -30,6 +32,7 @@ let noms = false; // vue d'ensemble : noms des mécanismes, avec un trait vers c
 let flux = []; // matières qui défilent dans ses vrais boyaux
 let pleine = false; // la foreuse telle qu'elle est, en vraies couleurs, sans ses mécanismes
 let isole = false; // la personne a choisi de voir les mécanismes seuls ; sinon chacun s'ouvre dans sa foreuse
+let ecran = false; // la 3D prend tout l'écran ; les explications passent dans la carte
 let numero = 0; // montage en cours : un montage plus récent annule les autres
 
 $('sous').textContent = `${LECONS.length} mécanismes expliqués. Schémas de principe, pas à l'échelle. 3D faite par Opus 5.6.`;
@@ -37,7 +40,9 @@ $('sous').textContent = `${LECONS.length} mécanismes expliqués. Schémas de pr
 // ------------------------------------------------------------------ scène
 const viewer = new Viewer($('scene'), {
   onSelect: (chemin) => toucher(chemin),
-  insets: () => { const l = $('scene').clientWidth; return l >= 620 ? { top: 48, bottom: 76, left: 165, right: 165 } : { top: 46, bottom: 112, left: 14, right: 14 }; },
+  insets: () => { const l = $('scene').clientWidth, h = $('scene').clientHeight, c = $('carte');
+    if (ecran && !c.hidden) return l > h ? { top: 20, bottom: 76, left: c.offsetWidth + 24, right: 20 } : { top: c.offsetHeight + 24, bottom: 124, left: 14, right: 14 };
+    return l >= 620 ? { top: 48, bottom: 76, left: 165, right: 165 } : { top: 46, bottom: 112, left: 14, right: 14 }; },
 });
 viewer.setLabels(false);
 /** Contour blanc de la pièce touchée. */
@@ -97,12 +102,19 @@ function toucher(chemin) {
     const i = chemin ? +chemin[0] : -1, deja = choisi === i; choisi = i; if (i < 0) { fermerCarte(); return; }
     const q = lieu.liste[i]; if (deja && !chemin[1]) { ouvrir(q.lecon); return; }
     cerner(); const b = new THREE.Box3().setFromObject(q.racines[0]), t = b.getSize(new THREE.Vector3()), dir = viewer.camera.position.clone().sub(viewer.controls.target).normalize();
-    b.expandByVector(t.multiplyScalar(0.25).addScalar(0.12)); viewer.frame({ box: b, dir: dir.toArray() });
     carte(q.nom, `${chemin[1] ? "C'est le mécanisme le plus proche de l'endroit touché. " : ''}${q.lecon.role}`, [['Comprendre', () => ouvrir(q.lecon), true], ["Voir l'ensemble", () => { fermerCarte(); cadrerTous(); }]]);
+    b.expandByVector(t.multiplyScalar(0.25).addScalar(0.12)); viewer.frame({ box: b, dir: dir.toArray() });
     return;
   }
   const p = chemin?.[0]; touche = p && p !== touche ? p : null; cerner(); legender();
   if (!touche) { fermerCarte(); return; }
+  const co = lecon.schema && composants(lieu?.id ?? seule).find((q) => piece(q.rep, q.nom) === touche);
+  if (co) {
+    carte(touche, co.role, [['Fermer', fermerCarte, true]]);
+    const o = lieu ? lieu.objets[0].userData.parts.find((q) => q.userData.partRef === touche) : viewer.model.refs.get(touche)[0], b = new THREE.Box3().setFromObject(o), t = b.getSize(new THREE.Vector3()).length(); // assez près pour le lire, avec ses voisins
+    viewer.frame({ box: b.expandByScalar(Math.max(0.1, t * 0.5)), dir: viewer.camera.position.clone().sub(viewer.controls.target).toArray() });
+    return;
+  }
   // l'étape qui parle de cette pièce : on la joue, pour la voir agir
   const nomme = (e) => e[3].find(([d]) => touche.startsWith(d) || touche.includes(d)), ici = nomme(etapeDe()), n = ici ? pas : lecon.etapes.findIndex((e, i) => nomme(etapeDe(i)));
   const dit = ici || (n >= 0 && nomme(etapeDe(n))), nom = dit ? dit[1] : touche, garde = touche;
@@ -136,9 +148,10 @@ function habiller() {
   viewer.setBaseMaterials(pleine ? [] : lieu.habits); lieu.objets.forEach((g, i) => { g.visible = !pleine && (lieu.tous || !i); }); for (const g of lieu.traits) g.visible = !pleine;
   viewer.invalidate(); legender();
 }
+const electrique = (l) => l.f === alimentation || l.f === commande;
 let affiche = null; // leçon dont le mécanisme est à l'écran
 function cadrer() {
-  if (affiche.f === alimentation) { const { cadres, regards } = visees(), v = etapeDe()[5]; viewer.frame({ box: cadres[v], dir: regards[v].toArray() }); return; }
+  if (electrique(affiche)) { const { cadres, regards } = affiche.f === commande ? viseesCommande(null, seule) : visees(), v = etapeDe()[5]; viewer.frame({ box: cadres[v], dir: regards[v].toArray() }); return; }
   viewer.frame({ dir: viewer.model.view.dir, instant: true }); if (affiche.zoom) viewer.camera.position.lerp(viewer.controls.target, 1 - 1 / affiche.zoom); viewer.invalidate(); }
 const huileMontree = () => huile && !clos && !tous && mode === 'lecons' && !!lecon.trajet;
 async function montrer(l, ferme, garder = false) {
@@ -149,7 +162,7 @@ async function montrer(l, ferme, garder = false) {
   try {
     const { model, suite } = monter({ ...l, o: options(l, seule) }, ferme, huile && !ferme && mode === 'lecons' && !!l.trajet);
     if ((l.variante || l.variantes) && mode === 'lecons') ecrireEtape();
-    viewer.setModel(model); tics = suite; affiche = l; if (!garder) cadrer(); touche = null; ancres.clear(); preparerCalque();
+    viewer.setModel(model); tics = suite; affiche = l; if (ecran && mode === 'lecons') dire(); if (!garder) cadrer(); touche = null; ancres.clear(); preparerCalque();
     $('scene').setAttribute('aria-label', mode === 'quiz' ? 'Mécanisme à reconnaître, en 3D' : `Schéma 3D animé : ${l.nom}${ferme ? ', vu de dehors' : ', ouvert'}`);
     $('attente').hidden = true;
     rembobiner();
@@ -178,6 +191,7 @@ const NOMS = { 'banc-ouvert': 'Distributeur en banc', 'banc-ferme': 'Distributeu
 const schema = (pose) => (pose.reseau ? { p: pose.reseau === '-' ? pose.p[0] : pose.reseau, x: 'x', L: 1.5, haut: 0.9 } : pose);
 /** Où montrer le mécanisme animé : { vue, meca, pose } ; pose de la table, ou pose générale sur la pièce de la ligne. */
 function posage(l, ligne) {
+  if (l.f === commande) return SCHEMAS[ligne[0]] ? { vue: ENSEMBLES[ligne[0]], elec: true } : null;
   if (l.f === alimentation) return ELECTRIQUES[ligne[0]] ? { vue: ENSEMBLES[ligne[0]], elec: true } : null;
   const id = ligne[0], precis = PRECIS[`${l.id}.${id}`], t = TABLE[l.id], mesuree = COMPOSANTS[id]?.[l.id];
   if (mesuree) return { vue: ENSEMBLES[id], chemin: [].concat(mesuree.p), meca: [NOMS[l.id] || l.nom, l.f, options(l, id)], pose: mesuree }; // place mesurée sur la vraie pièce
@@ -194,10 +208,12 @@ function ancresDe(root, id, l, pos) {
 }
 /** Pose l'alimentation 600 V, du vrai coffret au vrai moteur ; marche : toujours en route, pour la vue d'ensemble. */
 function brancher(model, id, l, marche = false) {
-  const lieuE = placeElectrique(model.root, id, trouver), m = monter({ ...l, o: { lieu: lieuE, demarreur: lieuE.demarreur, marche } }, false, false), r = m.model.root;
+  const lieuE = placeElectrique(model.root, id, trouver), s = SCHEMAS[id], deCommande = l.f === commande; if (deCommande) lieuE.champ = placeChamp(model.root, id, trouver);
+  const cm = (x, e) => [-e, 0, e].map((d) => (x + d) / 100), detail = marche && s && !deCommande ? { xe: cm(s.entree, 1), xs: cm(s.sortie, 2) } : null; // dans la vue d'ensemble, le coffret détaillé remplace le coffret simplifié
+  const m = monter({ ...l, o: deCommande ? { id, lieu: lieuE, marche } : { lieu: lieuE, demarreur: lieuE.demarreur, marche, detail } }, false, false), r = m.model.root;
   r.traverse((o) => { o.renderOrder = 2; });
   Object.assign(r.userData, { partRef: l.nom, basePos: new THREE.Vector3(), explode: new THREE.Vector3(), noLabel: true, mecanisme: true });
-  Object.assign(r.userData, visees(lieuE));
+  Object.assign(r.userData, deCommande ? viseesCommande(lieuE, id) : visees(lieuE));
   model.root.add(r); model.root.userData.parts.push(r); model.refs.set(l.nom, [r]); r.updateMatrixWorld(true);
   return { meca: [l.nom, l.f, {}], pose: {}, racines: [r], traits: [], regard: r.userData.regards.coffret.clone().normalize(), suite: m.suite };
 }
@@ -228,10 +244,10 @@ async function situerSurMachine(ligne, garder = false) {
     const oeil = garder && !viewer.tweens.some((t) => t.kind === 'camera') && [viewer.camera.position.clone(), viewer.controls.target.clone()];
     if (!memes) viewer.setModel(model);
     tics = posee.suite; touche = null; clos = false; horloge = 0.6; attente = 0;
-    lieu = { id, vue, traits: posee.traits, nom: pos.elec ? (id === 'cubex-mri-5200' ? 'alimentation électrique (1000 V au manuel)' : 'alimentation 600 V') : /n'est pas dessinée/.test(posee.pose.libre) ? `${nom} (pièce absente du modèle 3D)` : nom, ligne, objets: posee.racines, regard: posee.regard, haut: !!posee.pose.haut, pres: true, habits: new Map(pales) }; flux = [];
+    lieu = { id, vue, traits: posee.traits, nom: l.f === commande ? 'circuit de commande' : pos.elec ? (id === 'cubex-mri-5200' ? 'alimentation électrique (1000 V au manuel)' : 'alimentation 600 V') : /n'est pas dessinée/.test(posee.pose.libre) ? `${nom} (pièce absente du modèle 3D)` : nom, ligne, objets: posee.racines, regard: posee.regard, haut: !!posee.pose.haut, pres: true, habits: new Map(pales) }; flux = [];
     viewer.setBaseMaterials(lieu.habits); preparerCalque(); if (l.variante || l.variantes) ecrireEtape(); if (garder) poser(); else rembobiner();
     $('scene').setAttribute('aria-label', `${nom} : mécanisme animé à sa place sur la ${FOREUSES[id]}, en 3D`);
-    $('attente').hidden = true; boutonDehors(); cadrerLieu(); if (oeil) viewer._moveCamera(...oeil, true); vueSituee = ''; legender();
+    $('attente').hidden = true; boutonDehors(); if (ecran) dire(); cadrerLieu(); if (oeil) viewer._moveCamera(...oeil, true); vueSituee = ''; legender();
   } catch (e) { console.error(e); $('attente').textContent = "La foreuse n'a pas pu s'ouvrir sur cet appareil. Ferme d'autres onglets, puis rouvre la page."; }
 }
 // ------------------------------------------------------------------ tous les mécanismes
@@ -278,6 +294,7 @@ async function montrerTous(id, garder = false) {
       if (a.objets.length) { meca.push(m); ancres.push({ ...a, meca: m, pose: { ...a.pose, cle: /^(Bloc|Tiroir)/ } }); }
     }
     const posees = placerMecanismes(model, id, null, ([n, f, o], garde, place) => { const m = meca.find((q) => q[0] === n); return monter({ nom: n, f, o, plein: m.plein }, false, huile && !!m.trajet, garde, place); }, ancres);
+    if (SCHEMAS[id]) posees.unshift(brancher(model, id, LECONS.find((x) => x.f === commande), true));
     if (ELECTRIQUES[id]) posees.unshift(brancher(model, id, LECONS.find((x) => x.f === alimentation), true));
     for (const p of posees) for (const g of p.racines) g.traverse((o) => { o.renderOrder = 2; });
     const oeil = garder && [viewer.camera.position.clone(), viewer.controls.target.clone()];
@@ -372,7 +389,7 @@ jouer(joue);
 // ------------------------------------------------------------------ repères
 // Où est chaque pièce à l'écran : petite image cachée où chaque pièce a sa couleur ; l'ancre est le point visible le plus au centre.
 const LC = 200, calque = new THREE.WebGLRenderTarget(LC, LC, { depthBuffer: true }), pixels = new Uint8Array(LC * LC * 4);
-const encres = Array.from({ length: 60 }, (_, i) => new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB((i + 1) / 255, 0, 0, THREE.LinearSRGBColorSpace), side: THREE.DoubleSide, toneMapped: false }));
+const encres = Array.from({ length: 120 }, (_, i) => new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB((i + 1) / 255, 0, 0, THREE.LinearSRGBColorSpace), side: THREE.DoubleSide, toneMapped: false }));
 let mailles = [], pieces = [];
 const ancres = new Map(); // pièce : { x, y, vx, vy, vu }
 let reperes = []; // [{ piece, texte, chip, trait, point }]
@@ -392,6 +409,13 @@ function situerLieu() {
 function situer() {
   if (!reperes.length) return;
   if (lieu?.tous) { const v = viewer.camera.matrixWorld.elements.map((x) => x.toFixed(3)).join() + $('scene').clientWidth; if (v !== vueSituee) { vueSituee = v; situerLieu(); } return; }
+  if (lecon.schema && mode === 'lecons') { // composants trop petits pour l'image cachée : le milieu de chacun
+    for (const { piece: n } of reperes) {
+      const a = ancres.get(n) || {}, o = lieu ? lieu.objets[0].userData.parts.find((q) => q.userData.partRef === n) : viewer.model.refs.get(n)?.[0]; ancres.set(n, a); if (!o) { a.vu = false; continue; }
+      const c = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()).project(viewer.camera); a.vu = Math.abs(c.x) < 1 && Math.abs(c.y) < 1; a.vx = ((c.x + 1) / 2) * $('scene').clientWidth; a.vy = ((1 - c.y) / 2) * $('scene').clientHeight; if (a.x == null) { a.x = a.vx; a.y = a.vy; }
+    }
+    return;
+  }
   const voulues = new Set(huileMontree() ? reperes.map(({ piece }) => encres[pieces.indexOf(piece)]) : []); // une pièce transparente ne cache pas les repères des autres
   const r = viewer.renderer, mats = mailles.map(([m]) => m.material), caches = [];
   mailles.forEach(([m, e]) => { if (m.material.transparent && m.material.opacity < 0.6 && !voulues.has(e)) { if (m.visible) { caches.push(m); m.visible = false; } } else m.material = e; });
@@ -424,7 +448,7 @@ function legender() {
     if (!clos) (etape()?.[3] || []).forEach(([debut, texte], i) => {
       let p = pieces.find((k) => k.startsWith(debut) && !l.some(([q]) => q === k)) || pieces.find((k) => k.startsWith(debut)) || pieces.find((k) => k.includes(debut)), t = texte;
       if (!p && debut.includes(' : ')) { const [tete, reste] = debut.split(' : '); p = pieces.find((k) => k.includes(` : ${reste}`)); if (p && t === tete) t = p.split(' : ')[0]; } // la même pièce, sous le nom qu'elle a sur cette foreuse
-      const li = $('etape')?.querySelectorAll('ol li')[i]; if (li) li.hidden = !!lieu && !p;
+      for (const ou of ['etape', 'carte']) { const li = $(ou)?.querySelectorAll('ol li')[i]; if (li) li.hidden = !!lieu && !p; }
       if (p || !lieu) l.push([p, t, i + 1]);
     }); // sur la foreuse, les vérins et boyaux de démonstration ne sont pas montrés
     if (touche && !l.some(([p]) => p === touche)) l.push([touche, touche]);
@@ -436,7 +460,7 @@ function legender() {
   if (viewer.model) { vueSituee = ''; viewer.camera.updateMatrixWorld(); situer(); placer(); }
 }
 function placer() {
-  const L = $('scene').clientWidth, H = $('scene').clientHeight, points = L < 620;
+  const L = $('scene').clientWidth, H = $('scene').clientHeight, points = L < 620 || (ecran && H < 500);
   if (points !== $('reperes').classList.contains('points')) { $('reperes').classList.toggle('points', points); document.body.classList.toggle('large', !points); legender(); return; }
   const cotes = [[], []];
   for (const r of reperes) {
@@ -480,27 +504,43 @@ function ouvrir(l, dehors = false) {
   const suite = !dehors && !isole && ligneOu();
   if (suite) situerSurMachine(suite); else montrer(l, clos);
 }
-function allerA(n) { if (pleine) { pleine = false; habiller(); boutonDehors(); } pas = n; touche = null; $('carte').hidden = true; cerner(); ecrireEtape(); if (clos) { clos = false; boutonDehors(); montrer(lecon, false); } else { rembobiner(); if (lieu && lecon.etapes.some((e) => e[5] === 'pres')) cadrerLieu(); if (lecon.f === alimentation) { if (lieu) cadrerLieu(); else cadrer(); } } }
+function allerA(n) { if (pleine) { pleine = false; habiller(); boutonDehors(); } pas = n; touche = null; $('carte').hidden = true; cerner(); ecrireEtape(); if (clos) { clos = false; boutonDehors(); montrer(lecon, false); } else { rembobiner(); if (lieu && lecon.etapes.some((e) => e[5] === 'pres')) cadrerLieu(); if (electrique(lecon)) { if (lieu) cadrerLieu(); else cadrer(); } } }
 function ecrireEtape() {
+  const lc = lecon.schema && $('composants'); if (lc && lc.title !== (lieu?.id ?? seule)) lc.replaceWith(listeComposants());
   const [titre, texte, , rep] = etapeDe(), n = lecon.etapes.length;
   $('etape').replaceChildren(el('small', `Étape ${pas + 1} sur ${n}`), el('h3', titre), el('p', texte),
     el('ol', '', {}, ...rep.map(([, t], i) => el('li', '', {}, el('b', String(i + 1)), t))),
     el('div', '', { className: 'pas' }, el('button', 'Précédente', { disabled: !pas, onclick: () => allerA(pas - 1) }), el('button', pas < n - 1 ? 'Étape suivante' : 'Revoir du début', { className: 'plein', onclick: () => allerA((pas + 1) % n) })));
+  if (ecran && $('attente').hidden) dire();
+}
+/** Plein écran : l'étape s'explique dans la carte, puisque la leçon est cachée. */
+function dire() {
+  const [titre, texte, , rep] = etapeDe(), n = lecon.etapes.length;
+  carte(titre, texte, [...(pas ? [['Précédente', () => allerA(pas - 1)]] : []), [pas < n - 1 ? 'Étape suivante' : 'Revoir du début', () => allerA((pas + 1) % n), true]]);
+  $('carte').querySelector('h3').before(el('small', `${lecon.nom}, étape ${pas + 1} sur ${n}`));
+  $('carte').querySelector('.pas').before(el('ol', '', {}, ...rep.map(([, t], i) => el('li', '', {}, el('b', String(i + 1)), t))));
 }
 /** Ligne que montre le bouton « Sur la foreuse » : la foreuse choisie dans le menu, sinon la première qui a une place. */
 const ligneOu = () => { const l = lecon.sur.filter((x) => posage(lecon, x)); if (lecon.oSur?.[foreuse] && !l.some(([d]) => d === foreuse)) return undefined; /* sa propre construction, montrée seule */ return l.find(([d]) => d === foreuse) || l.find(([d]) => d === lieu?.id) || l[0]; };
 function boutonDehors() {
+  $('ecran').hidden = mode === 'quiz'; $('dire').hidden = !ecran || tous || mode === 'quiz';
   $('retour').hidden = $('pres').hidden = !lieu || tous; $('ou').hidden = !!lieu || tous || mode === 'quiz' || !ligneOu();
   $('huile').hidden = pleine || mode === 'quiz' || (!tous && !lecon.trajet) || clos; $('huile').textContent = huile ? 'Voir les pièces' : `Voir ${tous ? "l'huile" : lecon.fluide}`;
   $('pleine').hidden = !lieu || mode === 'quiz'; appuye($('pleine'), pleine); $('pleine').textContent = pleine ? 'Voir les mécanismes' : 'Voir la foreuse 3D';
   $('noms').hidden = pleine || !tous || mode === 'quiz'; appuye($('noms'), noms);
   $('dehors').hidden = mode === 'quiz' || !lecon.dehors || !!lieu || tous; appuye($('dehors'), clos); $('dehors').textContent = clos ? "Voir l'intérieur" : 'Vu de dehors';
 }
+/** Tous les composants du schéma de la foreuse montrée ; en toucher un le montre et l'explique. */
+function listeComposants() {
+  const id = lieu?.id ?? seule ?? ligneOu()[0], l = composants(id), li = (q) => el('li', '', {}, el('button', '', { onclick: () => { const n = piece(q.rep, q.nom); if (lieu?.tous || clos) return; if (lieu ? lieu.objets[0].userData.parts.some((o) => o.userData.partRef === n) : viewer.model?.refs.has(n)) { touche = null; toucher([n]); } else carte(n, `${q.role} Cette pièce n'est pas dessinée sur le modèle 3D ; « Voir seul » la montre.`, [['Fermer', fermerCarte, true]]); if (innerWidth <= 1080) document.querySelector('main').scrollIntoView({ block: 'start' }); } }, el('b', q.rep), el('span', '', {}, q.nom, el('small', q.role))));
+  return el('details', '', { id: 'composants', open: $('composants')?.open ?? false, title: id }, el('summary', `Les ${l.length} composants : ${FOREUSES[id]}`), ...[['coffret', 'Dans le coffret'], ['porte', 'Sur la porte'], ['foreuse', 'Sur la foreuse']].flatMap(([ou, t]) => [el('h4', t), el('ul', '', { className: 'liste compo' }, ...l.filter((q) => q.ou.startsWith(ou)).map(li))]));
+}
 function ecrire() {
   const l = lecon, ici = foreuse ? [...l.sur].sort((a, b) => (b[0] === foreuse) - (a[0] === foreuse)) : l.sur;
   $('lecon').replaceChildren(
     el('h2', l.nom), el('p', l.role, { className: 'role' }), el('section', '', { id: 'etape' }),
     ...(l.trajet && (l.fluide === "l'huile" || l.id === 'triplex') ? [el('div', '', { className: 'huiles' }, ...[['#e0261d', 'huile sous pression'], ['#2368d8', 'retour ou aspiration'], ...(/^banc|^bloc/.test(l.id) ? [['#d99a24', 'sans pression, ou enfermée']] : []), ...(l.id === 'banc-ls' ? [['#8fcf5a', 'signal de charge (LS)']] : [])].map(([c, t]) => { const i = el('i'); i.style.background = c; return el('span', '', {}, i, t); }))] : []),
+    ...(l.schema ? [el('div', '', { className: 'huiles' }, ...[...Object.values(CIRCUITS), [COULEURS.phases[1], 'Trois phases'], ['#56606b', 'Hors tension']].map(([c, t]) => { const i = el('i'); i.style.background = c; return el('span', '', {}, i, t); })), el('p', 'Couleurs du dessin : elles ne sont pas celles des vrais fils.', { className: 'note' }), listeComposants()] : []),
     ...(l.courant ? [el('div', '', { className: 'huiles' }, ...[...COULEURS.phases.map((c, i) => [c, `phase ${i + 1}`]), [COULEURS.terre, 'terre'], ['#4a525b', 'hors tension']].map(([c, t]) => { const i = el('i'); i.style.background = c; return el('span', '', {}, i, t); })), el('p', 'Couleurs du dessin : elles ne sont pas celles des vrais fils.', { className: 'note' }), el('h3', 'Le trajet du courant'), el('ol', '', { className: 'trajet' }, ...l.courant.map((s) => el('li', s)))] : []),
     ...(l.trajet ? [el('h3', `Le trajet de ${l.fluide}`), el('ol', '', { className: 'trajet' }, ...(l.trajetSur[ligneOu()?.[0] ?? seule] || l.trajet).map((s) => el('li', s)))] : []),
     el('h3', 'Le reconnaître de dehors'), el('ul', '', {}, ...l.signes.map((s) => el('li', s))),
@@ -563,13 +603,33 @@ $('huile').onclick = () => { huile = !huile; pleine = false; boutonDehors(); if 
 $('pleine').onclick = () => { pleine = !pleine; $('carte').hidden = true; touche = null; choisi = -1; cerner(); habiller(); boutonDehors(); if (pleine) cadrerPleine(); else cadrerLieu(); };
 /** Foreuse entière : on garde l'angle de vue et on s'approche, au lieu de repartir de loin. */
 function cadrerPleine() { if (lieu.tous) return; const b = new THREE.Box3(); viewer.model.root.traverse((o) => { if (o.isMesh && !lieu.objets.some((g) => { let q = o; while (q) { if (q === g) return true; q = q.parent; } return false; })) b.expandByObject(o); }); viewer.frame({ box: b, dir: viewer.model.view.dir || [1, 0.5, 1.2] }); }
+$('dire').onclick = () => { if (pleine || clos) allerA(pas); else { touche = null; cerner(); dire(); legender(); } };
+// Plein écran : la scène couvre la page, et la page couvre l'écran quand l'appareil le permet.
+let hauteurPage = 0, bascule = 0, cote = Math.min(1, $('scene').clientWidth / $('scene').clientHeight);
+function pleinEcran(oui) {
+  if (ecran === oui) return;
+  if (oui) hauteurPage = scrollY;
+  ecran = oui; bascule = performance.now(); document.body.classList.toggle('ecran', oui); appuye($('ecran'), oui); $('ecran').ariaLabel = oui ? 'Quitter le plein écran' : null; $('ecran').textContent = oui ? 'Quitter' : 'Plein écran';
+  boutonDehors(); if (!tous && !pleine && !clos) { if (oui) dire(); else fermerCarte(); }
+  if (oui) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {}); // refusé dans certaines applis : la 3D remplit alors la page
+  else { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); scrollTo({ top: hauteurPage }); }
+}
+$('ecran').onclick = () => pleinEcran(!ecran);
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) pleinEcran(false); });
+/** La scène change de forme : on garde le même point de vue, et la même largeur de machine à l'écran. */
+new ResizeObserver(() => {
+  const n = Math.min(1, $('scene').clientWidth / ($('scene').clientHeight || 1)); if (!n || n === cote) return;
+  const f = cote / n; cote = n; if (!viewer.model || !$('attente').hidden) return;
+  if (!tous && (ecran || performance.now() - bascule < 1500)) { $('recadrer').click(); return; }
+  const cible = viewer.controls.target; viewer.camera.position.sub(cible).multiplyScalar(f).add(cible); viewer.invalidate();
+}).observe($('scene'));
 $('recadrer').onclick = () => { if (pleine && !lieu.tous) cadrerPleine(); else if (lieu) cadrerLieu(); else cadrer(); };
 $('ou').onclick = () => { isole = false; situerSurMachine(ligneOu()); };
 $('retour').onclick = () => { isole = true; clos = false; montrer(lecon, false); };
 $('noms').onclick = () => { noms = !noms; boutonDehors(); if (lieu?.tous) { cadrerTous(); legender(); } };
 $('pres').onclick = () => ouvrirTous(lieu.id);
 $('vitesse').oninput = (e) => { vitesse = +e.target.value; if (!joue) jouer(true); };
-addEventListener('keydown', (e) => { if (e.key === 'Escape') fermerCarte(); });
+addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (ecran && $('carte').hidden) pleinEcran(false); else fermerCarte(); });
 document.body.classList.toggle('large', $('scene').clientWidth >= 620); $('reperes').classList.toggle('points', $('scene').clientWidth < 620);
 window.essai = { toucher, foreuse: (id) => { foreuse = id; }, carte: () => ($('carte').hidden ? null : $('carte').innerText), ouvrirTous, tous: () => tous, posage, cadrerLieu, situerSurMachine, place, lieu: () => lieu, viewer, cadrer, LECONS, ouvrir, allerA, jouer, avancer, ancres, voir: () => reperes.map((r) => [r.piece, r.texte, !!ancres.get(r.piece)?.vu]), pret: () => $('attente').hidden, situer, changer, quiz: () => quiz };
 ouvrirTous(foreuse);
