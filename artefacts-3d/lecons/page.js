@@ -9,7 +9,8 @@ import { ancrages, placerMecanismes, trouver } from '../meca/placer.js';
 import { mecanismesDe } from '../meca/complet.js';
 import { completer } from '../meca/ajouts.js';
 import { COULEURS, ELECTRIQUES, alimentation, placeElectrique, visees } from '../meca/electricite.js';
-import { abscisse, fluideDe, lireSystemes, matiereFlux } from '../systemes.js';
+import { abscisse, matiereFlux } from '../systemes.js';
+import { boyauxRelies, lireBoyaux } from './boyaux.js';
 import { CIRCUITS, commande, placeChamp, viseesCommande } from '../meca/coffrets.js';
 import { SCHEMAS, composants, piece } from '../meca/schemas.js';
 import { MACHINES, LIEUX, ENSEMBLES } from 'virtual:machines'; // écrit par scripts/build-lecons-mecanismes.mjs
@@ -103,7 +104,7 @@ function toucher(chemin) {
     const i = chemin ? +chemin[0] : -1, deja = choisi === i; choisi = i; if (i < 0) { fermerCarte(); return; }
     const q = lieu.liste[i]; if (deja && !chemin[1]) { ouvrir(q.lecon); return; }
     habiller(); cerner(); const b = new THREE.Box3().setFromObject(q.racines[0]), t = b.getSize(new THREE.Vector3()), dir = viewer.camera.position.clone().sub(viewer.controls.target).normalize();
-    carte(q.nom, `${chemin[1] ? "C'est le mécanisme le plus proche de l'endroit touché. " : ''}${q.lecon.role}`, [['Comprendre', () => ouvrir(q.lecon), true], ["Voir l'ensemble", () => { fermerCarte(); cadrerTous(); }]]);
+    carte(q.nom, `${chemin[1] ? "C'est le mécanisme le plus proche de l'endroit touché. " : ''}${q.lecon.role}${q.boyaux.length ? ` ${q.boyaux.length > 1 ? 'Ses' : 'Son'} ${compte(q)} ${q.boyaux.length > 1 ? 'sont montrés' : 'est montré'}.` : q.lecon.trajet ? ' Ses boyaux ne sont pas dans le modèle 3D.' : ''}`, [['Comprendre', () => ouvrir(q.lecon), true], ["Voir l'ensemble", () => { fermerCarte(); cadrerTous(); }]]);
     b.expandByVector(t.multiplyScalar(0.25).addScalar(0.12)); viewer.frame({ box: b, dir: dir.toArray() });
     return;
   }
@@ -144,10 +145,24 @@ function monter({ nom, f, o, vue, plein }, ferme, suivie, garder = () => true, p
   } finally { fermer(false); suivre(false); }
 }
 /** Habits de la foreuse : pâle autour de ses mécanismes, ou pleine et sans eux. */
+// Matières des boyaux où coule un fluide : une par couleur, sens et opacité, gardées d'un choix à l'autre.
+const fluides = new Map(), conduits_ = new WeakMap();
+const conduitsDe = (model) => { if (!conduits_.has(model)) conduits_.set(model, Object.assign(lireBoyaux(model.root), { periode: Math.max(0.12, new THREE.Box3().setFromObject(model.root).getSize(new THREE.Vector3()).length() * 0.035) })); return conduits_.get(model); };
+/** Fait couler le fluide dans ces boyaux ; sans l'huile (« Voir les pièces »), ils gardent leur vraie matière. */
+function couler(mat, boyaux, opacite, periode = boyaux.periode) {
+  for (const { fluide: q, meshes } of boyaux) for (const o of meshes) {
+    if (!huile) { mat.delete(o); continue; }
+    const k = [q.couleur, q.inverse, opacite, periode.toFixed(3)].join(); if (!fluides.has(k)) fluides.set(k, Object.assign(matiereFlux(q.couleur, q.inverse, periode), { transparent: true, opacity: opacite, depthWrite: false }));
+    abscisse(o); mat.set(o, fluides.get(k));
+  }
+  return mat;
+}
+/** Habits de la foreuse pâle où seuls les boyaux de ces mécanismes coulent. */
+function relier(liste) { const mat = couler(new Map(lieu.sansHuile), liste.flatMap((q) => q.boyaux), 0.8, conduitsDe(viewer.model).periode); flux = [...fluides.values()]; return mat; }
 function habiller() {
   if (!lieu) return;
-  // Un mécanisme ou une catégorie choisis restent seuls : ni les autres, ni l'huile des autres boyaux.
-  const seul = lieu.tous && lieu.liste[choisi]; if (lieu.tous) lieu.habits = categorie || seul ? lieu.sansHuile : lieu.avecHuile;
+  // Un mécanisme ou une catégorie choisis restent seuls : avec les boyaux qui y mènent.
+  const seul = lieu.tous && lieu.liste[choisi]; if (lieu.tous) lieu.habits = categorie || seul ? relier(seul ? [seul] : lieu.liste) : lieu.avecHuile;
   viewer.setBaseMaterials(pleine ? [] : lieu.habits); lieu.objets.forEach((g, i) => { g.visible = !pleine && (seul ? seul.racines.includes(g) : lieu.tous || !i); }); for (const g of lieu.traits) g.visible = !pleine && (!seul || seul.traits.includes(g));
   viewer.invalidate(); legender();
 }
@@ -247,7 +262,7 @@ async function situerSurMachine(ligne, garder = false) {
     const oeil = garder && !viewer.tweens.some((t) => t.kind === 'camera') && [viewer.camera.position.clone(), viewer.controls.target.clone()];
     if (!memes) viewer.setModel(model);
     tics = posee.suite; touche = null; clos = false; horloge = 0.6; attente = 0;
-    lieu = { id, vue, traits: posee.traits, nom: l.f === commande ? 'circuit de commande' : pos.elec ? (id === 'cubex-mri-5200' ? 'alimentation électrique (1000 V au manuel)' : 'alimentation 600 V') : /n'est pas dessinée/.test(posee.pose.libre) ? `${nom} (pièce absente du modèle 3D)` : nom, ligne, objets: posee.racines, regard: posee.regard, haut: !!posee.pose.haut, pres: true, habits: new Map(pales) }; flux = [];
+    lieu = { id, vue, traits: posee.traits, nom: l.f === commande ? 'circuit de commande' : pos.elec ? (id === 'cubex-mri-5200' ? 'alimentation électrique (1000 V au manuel)' : 'alimentation 600 V') : /n'est pas dessinée/.test(posee.pose.libre) ? `${nom} (pièce absente du modèle 3D)` : nom, ligne, objets: posee.racines, regard: posee.regard, haut: !!posee.pose.haut, pres: true, habits: couler(new Map(pales), boyauxRelies(conduitsDe(model), id, l.id, posee.meca[0]), 0.8, conduitsDe(model).periode) }; flux = [...fluides.values()];;
     viewer.setBaseMaterials(lieu.habits); preparerCalque(); if (l.variante || l.variantes) ecrireEtape(); if (garder) poser(); else rembobiner();
     $('scene').setAttribute('aria-label', `${nom} : mécanisme animé à sa place sur la ${FOREUSES[id]}, en 3D`);
     $('attente').hidden = true; boutonDehors(); if (ecran) dire(); cadrerLieu(); if (oeil) viewer._moveCamera(...oeil, true); vueSituee = ''; legender();
@@ -284,12 +299,7 @@ async function montrerTous(id, garder = false) {
     for (const g of MAT_NET[id] ? trouver(model.root, MAT_NET[id]) : []) g.traverse((o) => { if (mat.has(o)) mat.set(o, spectre(o, 0.62)); });
     const sansHuile = new Map(mat);
     // L'huile, l'eau et l'air dans les vrais boyaux.
-    const matieres = new Map(), periode = Math.max(0.12, new THREE.Box3().setFromObject(model.root).getSize(new THREE.Vector3()).length() * 0.035);
-    if (huile) for (const y of lireSystemes(model.root, () => null)) for (const h of y.boyaux) {
-      const q = fluideDe(y, h); if (!q) continue;
-      const k = q.couleur + q.inverse; if (!matieres.has(k)) matieres.set(k, Object.assign(matiereFlux(q.couleur, q.inverse, periode), { transparent: true, opacity: 0.5, depthWrite: false }));
-      for (const o of h.meshes) if (!o.isInstancedMesh) { abscisse(o); mat.set(o, matieres.get(k)); }
-    }
+    const conduits = conduitsDe(model); if (huile) couler(mat, conduits, 0.5);
     const meca = mecanismesDe(id, id).filter((m) => PLACES[id][m[0]] && !PLACES[id][m[0]].reseau && !PLACES[id][m[0]].dedans);
     const ancres = ancrages(model.root, id, meca);
     for (const l of LECONS.filter((x) => /^banc|^bloc/.test(x.id) && !meca.some((m) => leconDe(id, m) === x))) { // bancs de commande que seule leur leçon situe
@@ -303,8 +313,8 @@ async function montrerTous(id, garder = false) {
     for (const p of posees) for (const g of p.racines) g.traverse((o) => { o.renderOrder = 2; });
     const oeil = garder && [viewer.camera.position.clone(), viewer.controls.target.clone()];
     if (!memes) viewer.setModel(model);
-    flux = [...matieres.values()]; touche = null; horloge = 0.6; attente = 0;
-    lieu = { id, vue, tous: true, pres: false, nom: 'tous ses mécanismes', sansHuile, liste: posees.map((p) => ({ nom: p.meca[0], racines: p.racines, traits: p.traits, tics: p.suite.map((f) => { const a = huile ? p.meca.allure || 1 : 1; return (t) => f(t * a); }), lecon: leconDe(id, p.meca), absente: /n'est pas dessinée/.test(p.pose.libre) })), habits: mat, avecHuile: mat };
+    flux = [...fluides.values()]; touche = null; horloge = 0.6; attente = 0;
+    lieu = { id, vue, tous: true, pres: false, nom: 'tous ses mécanismes', sansHuile, liste: posees.map((p) => ({ nom: p.meca[0], racines: p.racines, traits: p.traits, boyaux: boyauxRelies(conduits, id, leconDe(id, p.meca).id, p.meca[0]), tics: p.suite.map((f) => { const a = huile ? p.meca.allure || 1 : 1; return (t) => f(t * a); }), lecon: leconDe(id, p.meca), absente: /n'est pas dessinée/.test(p.pose.libre) })), habits: mat, avecHuile: mat };
     lieu.complet = { liste: lieu.liste, objets: lieu.liste.flatMap((q) => q.racines), traits: lieu.liste.flatMap((q) => q.traits) }; trier();
     $('attente').hidden = true; boutonDehors(); ecrireTous(); if (oeil) viewer._moveCamera(...oeil, true); else cadrerTous(); legender();
   } catch (e) { console.error(e); $('attente').textContent = "La foreuse n'a pas pu s'ouvrir sur cet appareil. Ferme d'autres onglets, puis rouvre la page."; }
@@ -322,12 +332,12 @@ function cadrerTous() {
   }
   viewer._moveCamera(cible.clone().addScaledVector(dir, d), cible, true);
 }
-/** Ne garde à l'écran que les mécanismes de la catégorie choisie ; l'huile des vrais boyaux, commune à tous, se tait alors. */
+/** Ne garde à l'écran que les mécanismes de la catégorie choisie ; et les boyaux qui y mènent. */
 function trier() {
   const { complet: c } = lieu; if (!c.liste.some((q) => q.lecon.famille === categorie)) categorie = '';
   lieu.liste = c.liste.filter((q) => !categorie || q.lecon.famille === categorie); lieu.objets = lieu.liste.flatMap((q) => q.racines); lieu.traits = lieu.liste.flatMap((q) => q.traits);
   for (const g of [...c.objets, ...c.traits]) g.visible = lieu.objets.includes(g) || lieu.traits.includes(g);
-  lieu.habits = categorie ? lieu.sansHuile : lieu.avecHuile; tics = lieu.liste.flatMap((q) => q.tics); choisi = -1; pleine = false;
+  lieu.habits = categorie ? relier(lieu.liste) : lieu.avecHuile; tics = lieu.liste.flatMap((q) => q.tics); choisi = -1; pleine = false;
   viewer.setBaseMaterials(lieu.habits); poser(); menu();
   $('scene').setAttribute('aria-label', `${FOREUSES[lieu.id]} entière, transparente, avec ${categorie ? `« ${categorie} » : ` : 'ses '}${lieu.liste.length} mécanismes animés, en 3D`);
 }
@@ -343,8 +353,9 @@ function ouvrirTous(id) {
   $('lecon').replaceChildren(el('h2', FOREUSES[id]), el('p', 'Tous ses mécanismes bougent en même temps, chacun à sa place.', { className: 'role' }));
   boutonDehors(); montrerTous(id);
 }
+const compte = (q) => (q.boyaux.length ? `${q.boyaux.length} boyau${q.boyaux.length > 1 ? 'x reliés' : ' relié'}` : 'ses boyaux ne sont pas dans le modèle 3D');
 function ecrireTous() {
-  const n = lieu.liste.length, noms = [...new Set(lieu.liste.map((q) => q.lecon.famille))], bouton = (q) => el('li', '', {}, el('button', '', { onclick: () => ouvrir(q.lecon) }, el('b', String(lieu.liste.indexOf(q) + 1)), el('span', '', {}, q.nom, ...(q.absente ? [el('small', 'pièce absente du modèle 3D, placé tout près')] : []))));
+  const n = lieu.liste.length, noms = [...new Set(lieu.liste.map((q) => q.lecon.famille))], bouton = (q) => el('li', '', {}, el('button', '', { onclick: () => ouvrir(q.lecon) }, el('b', String(lieu.liste.indexOf(q) + 1)), el('span', '', {}, q.nom, ...(q.absente ? [el('small', 'pièce absente du modèle 3D, placé tout près')] : []), ...(q.lecon.trajet ? [el('small', compte(q))] : []))));
   $('lecon').replaceChildren(el('h2', categorie || FOREUSES[lieu.id]), el('p', `${categorie ? `${FOREUSES[lieu.id]} : ${n > 1 ? `${n} mécanismes de cette catégorie bougent, chacun à sa place` : 'un mécanisme de cette catégorie bouge à sa place'}. Les autres sont cachés.` : `Ses ${n} mécanismes bougent en même temps, chacun à sa place.`} Touche la foreuse : le mécanisme sous ton doigt, ou le plus proche, se montre seul et s'explique.`, { className: 'role' }), ...(PRECISION[lieu.id] && !categorie ? [el('p', PRECISION[lieu.id])] : []),
     ...(huile ? [el('div', '', { className: 'huiles' }, ...[...(categorie === ELECTRICITE ? [] : [['#e0261d', 'huile sous pression'], ['#2368d8', 'retour ou aspiration'], ['#35a7e8', 'eau']]), ...(!categorie || categorie === ELECTRICITE ? [['#ffd23a', '600 V']] : [])].map(([c, t]) => { const i = el('i'); i.style.background = c; return el('span', '', {}, i, t); }))] : []),
     ...FAMILLES.map(([f]) => f).filter((f) => noms.includes(f)).flatMap((f) => [...(categorie ? [] : [el('h3', '', { className: 'cat' }, el('span', f), el('button', 'Voir seule', { ariaLabel: `Voir seulement : ${f}`, onclick: () => { ouvrirCategorie(f); if (innerWidth <= 1080) document.querySelector('main').scrollIntoView({ block: 'start' }); } }))]), el('ol', '', { className: 'liste' }, ...lieu.liste.filter((q) => q.lecon.famille === f).map(bouton))]),
