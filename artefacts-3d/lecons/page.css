@@ -107,3 +107,5 @@ body.ecran { overflow: hidden; } .ecran header, .ecran #menu, .ecran #lecon { di
 .ecran #carte { max-height: 40%; } #carte ol { margin: 0 0 8px; } .ecran #carte:not([hidden]) ~ #commandes #dire { display: none; }
 @media (orientation: landscape) { .ecran #carte { left: 10px; transform: none; width: min(340px, 42%); max-height: calc(100% - 84px); } }
 @media (orientation: landscape) and (max-height: 500px) { .ecran #allure, .ecran #retour { display: none; } .ecran #commandes { gap: 6px; bottom: 8px; } .ecran #commandes button { padding: 0 11px; } }
+.liste.compo b { width: auto; min-width: 74px; border-radius: 6px; padding: 0 6px; }
+#composants summary { cursor: pointer; font-weight: 700; padding: 12px 0; min-height: 44px; } #composants h4 { margin: 14px 0 0; }

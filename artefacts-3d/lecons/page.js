@@ -10,6 +10,8 @@ import { mecanismesDe } from '../meca/complet.js';
 import { completer } from '../meca/ajouts.js';
 import { COULEURS, ELECTRIQUES, alimentation, placeElectrique, visees } from '../meca/electricite.js';
 import { abscisse, fluideDe, lireSystemes, matiereFlux } from '../systemes.js';
+import { CIRCUITS, commande, placeChamp, viseesCommande } from '../meca/coffrets.js';
+import { SCHEMAS, composants, piece } from '../meca/schemas.js';
 import { MACHINES, LIEUX, ENSEMBLES } from 'virtual:machines'; // écrit par scripts/build-lecons-mecanismes.mjs
 import { FOREUSES, STATUTS, FAMILLES, LECONS } from './lecons.js';
 
@@ -106,6 +108,13 @@ function toucher(chemin) {
   }
   const p = chemin?.[0]; touche = p && p !== touche ? p : null; cerner(); legender();
   if (!touche) { fermerCarte(); return; }
+  const co = lecon.schema && composants(lieu?.id ?? seule).find((q) => piece(q.rep, q.nom) === touche);
+  if (co) {
+    carte(touche, co.role, [['Fermer', fermerCarte, true]]);
+    const o = lieu ? lieu.objets[0].userData.parts.find((q) => q.userData.partRef === touche) : viewer.model.refs.get(touche)[0], b = new THREE.Box3().setFromObject(o), t = b.getSize(new THREE.Vector3()).length(); // assez près pour le lire, avec ses voisins
+    viewer.frame({ box: b.expandByScalar(Math.max(0.1, t * 0.5)), dir: viewer.camera.position.clone().sub(viewer.controls.target).toArray() });
+    return;
+  }
   // l'étape qui parle de cette pièce : on la joue, pour la voir agir
   const nomme = (e) => e[3].find(([d]) => touche.startsWith(d) || touche.includes(d)), ici = nomme(etapeDe()), n = ici ? pas : lecon.etapes.findIndex((e, i) => nomme(etapeDe(i)));
   const dit = ici || (n >= 0 && nomme(etapeDe(n))), nom = dit ? dit[1] : touche, garde = touche;
@@ -139,9 +148,10 @@ function habiller() {
   viewer.setBaseMaterials(pleine ? [] : lieu.habits); lieu.objets.forEach((g, i) => { g.visible = !pleine && (lieu.tous || !i); }); for (const g of lieu.traits) g.visible = !pleine;
   viewer.invalidate(); legender();
 }
+const electrique = (l) => l.f === alimentation || l.f === commande;
 let affiche = null; // leçon dont le mécanisme est à l'écran
 function cadrer() {
-  if (affiche.f === alimentation) { const { cadres, regards } = visees(), v = etapeDe()[5]; viewer.frame({ box: cadres[v], dir: regards[v].toArray() }); return; }
+  if (electrique(affiche)) { const { cadres, regards } = affiche.f === commande ? viseesCommande(null, seule) : visees(), v = etapeDe()[5]; viewer.frame({ box: cadres[v], dir: regards[v].toArray() }); return; }
   viewer.frame({ dir: viewer.model.view.dir, instant: true }); if (affiche.zoom) viewer.camera.position.lerp(viewer.controls.target, 1 - 1 / affiche.zoom); viewer.invalidate(); }
 const huileMontree = () => huile && !clos && !tous && mode === 'lecons' && !!lecon.trajet;
 async function montrer(l, ferme, garder = false) {
@@ -181,6 +191,7 @@ const NOMS = { 'banc-ouvert': 'Distributeur en banc', 'banc-ferme': 'Distributeu
 const schema = (pose) => (pose.reseau ? { p: pose.reseau === '-' ? pose.p[0] : pose.reseau, x: 'x', L: 1.5, haut: 0.9 } : pose);
 /** Où montrer le mécanisme animé : { vue, meca, pose } ; pose de la table, ou pose générale sur la pièce de la ligne. */
 function posage(l, ligne) {
+  if (l.f === commande) return SCHEMAS[ligne[0]] ? { vue: ENSEMBLES[ligne[0]], elec: true } : null;
   if (l.f === alimentation) return ELECTRIQUES[ligne[0]] ? { vue: ENSEMBLES[ligne[0]], elec: true } : null;
   const id = ligne[0], precis = PRECIS[`${l.id}.${id}`], t = TABLE[l.id], mesuree = COMPOSANTS[id]?.[l.id];
   if (mesuree) return { vue: ENSEMBLES[id], chemin: [].concat(mesuree.p), meca: [NOMS[l.id] || l.nom, l.f, options(l, id)], pose: mesuree }; // place mesurée sur la vraie pièce
@@ -197,10 +208,12 @@ function ancresDe(root, id, l, pos) {
 }
 /** Pose l'alimentation 600 V, du vrai coffret au vrai moteur ; marche : toujours en route, pour la vue d'ensemble. */
 function brancher(model, id, l, marche = false) {
-  const lieuE = placeElectrique(model.root, id, trouver), m = monter({ ...l, o: { lieu: lieuE, demarreur: lieuE.demarreur, marche } }, false, false), r = m.model.root;
+  const lieuE = placeElectrique(model.root, id, trouver), s = SCHEMAS[id], deCommande = l.f === commande; if (deCommande) lieuE.champ = placeChamp(model.root, id, trouver);
+  const cm = (x, e) => [-e, 0, e].map((d) => (x + d) / 100), detail = marche && s && !deCommande ? { xe: cm(s.entree, 1), xs: cm(s.sortie, 2) } : null; // dans la vue d'ensemble, le coffret détaillé remplace le coffret simplifié
+  const m = monter({ ...l, o: deCommande ? { id, lieu: lieuE, marche } : { lieu: lieuE, demarreur: lieuE.demarreur, marche, detail } }, false, false), r = m.model.root;
   r.traverse((o) => { o.renderOrder = 2; });
   Object.assign(r.userData, { partRef: l.nom, basePos: new THREE.Vector3(), explode: new THREE.Vector3(), noLabel: true, mecanisme: true });
-  Object.assign(r.userData, visees(lieuE));
+  Object.assign(r.userData, deCommande ? viseesCommande(lieuE, id) : visees(lieuE));
   model.root.add(r); model.root.userData.parts.push(r); model.refs.set(l.nom, [r]); r.updateMatrixWorld(true);
   return { meca: [l.nom, l.f, {}], pose: {}, racines: [r], traits: [], regard: r.userData.regards.coffret.clone().normalize(), suite: m.suite };
 }
@@ -231,7 +244,7 @@ async function situerSurMachine(ligne, garder = false) {
     const oeil = garder && !viewer.tweens.some((t) => t.kind === 'camera') && [viewer.camera.position.clone(), viewer.controls.target.clone()];
     if (!memes) viewer.setModel(model);
     tics = posee.suite; touche = null; clos = false; horloge = 0.6; attente = 0;
-    lieu = { id, vue, traits: posee.traits, nom: pos.elec ? (id === 'cubex-mri-5200' ? 'alimentation électrique (1000 V au manuel)' : 'alimentation 600 V') : /n'est pas dessinée/.test(posee.pose.libre) ? `${nom} (pièce absente du modèle 3D)` : nom, ligne, objets: posee.racines, regard: posee.regard, haut: !!posee.pose.haut, pres: true, habits: new Map(pales) }; flux = [];
+    lieu = { id, vue, traits: posee.traits, nom: l.f === commande ? 'circuit de commande' : pos.elec ? (id === 'cubex-mri-5200' ? 'alimentation électrique (1000 V au manuel)' : 'alimentation 600 V') : /n'est pas dessinée/.test(posee.pose.libre) ? `${nom} (pièce absente du modèle 3D)` : nom, ligne, objets: posee.racines, regard: posee.regard, haut: !!posee.pose.haut, pres: true, habits: new Map(pales) }; flux = [];
     viewer.setBaseMaterials(lieu.habits); preparerCalque(); if (l.variante || l.variantes) ecrireEtape(); if (garder) poser(); else rembobiner();
     $('scene').setAttribute('aria-label', `${nom} : mécanisme animé à sa place sur la ${FOREUSES[id]}, en 3D`);
     $('attente').hidden = true; boutonDehors(); if (ecran) dire(); cadrerLieu(); if (oeil) viewer._moveCamera(...oeil, true); vueSituee = ''; legender();
@@ -281,6 +294,7 @@ async function montrerTous(id, garder = false) {
       if (a.objets.length) { meca.push(m); ancres.push({ ...a, meca: m, pose: { ...a.pose, cle: /^(Bloc|Tiroir)/ } }); }
     }
     const posees = placerMecanismes(model, id, null, ([n, f, o], garde, place) => { const m = meca.find((q) => q[0] === n); return monter({ nom: n, f, o, plein: m.plein }, false, huile && !!m.trajet, garde, place); }, ancres);
+    if (SCHEMAS[id]) posees.unshift(brancher(model, id, LECONS.find((x) => x.f === commande), true));
     if (ELECTRIQUES[id]) posees.unshift(brancher(model, id, LECONS.find((x) => x.f === alimentation), true));
     for (const p of posees) for (const g of p.racines) g.traverse((o) => { o.renderOrder = 2; });
     const oeil = garder && [viewer.camera.position.clone(), viewer.controls.target.clone()];
@@ -375,7 +389,7 @@ jouer(joue);
 // ------------------------------------------------------------------ repères
 // Où est chaque pièce à l'écran : petite image cachée où chaque pièce a sa couleur ; l'ancre est le point visible le plus au centre.
 const LC = 200, calque = new THREE.WebGLRenderTarget(LC, LC, { depthBuffer: true }), pixels = new Uint8Array(LC * LC * 4);
-const encres = Array.from({ length: 60 }, (_, i) => new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB((i + 1) / 255, 0, 0, THREE.LinearSRGBColorSpace), side: THREE.DoubleSide, toneMapped: false }));
+const encres = Array.from({ length: 120 }, (_, i) => new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB((i + 1) / 255, 0, 0, THREE.LinearSRGBColorSpace), side: THREE.DoubleSide, toneMapped: false }));
 let mailles = [], pieces = [];
 const ancres = new Map(); // pièce : { x, y, vx, vy, vu }
 let reperes = []; // [{ piece, texte, chip, trait, point }]
@@ -395,6 +409,13 @@ function situerLieu() {
 function situer() {
   if (!reperes.length) return;
   if (lieu?.tous) { const v = viewer.camera.matrixWorld.elements.map((x) => x.toFixed(3)).join() + $('scene').clientWidth; if (v !== vueSituee) { vueSituee = v; situerLieu(); } return; }
+  if (lecon.schema && mode === 'lecons') { // composants trop petits pour l'image cachée : le milieu de chacun
+    for (const { piece: n } of reperes) {
+      const a = ancres.get(n) || {}, o = lieu ? lieu.objets[0].userData.parts.find((q) => q.userData.partRef === n) : viewer.model.refs.get(n)?.[0]; ancres.set(n, a); if (!o) { a.vu = false; continue; }
+      const c = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()).project(viewer.camera); a.vu = Math.abs(c.x) < 1 && Math.abs(c.y) < 1; a.vx = ((c.x + 1) / 2) * $('scene').clientWidth; a.vy = ((1 - c.y) / 2) * $('scene').clientHeight; if (a.x == null) { a.x = a.vx; a.y = a.vy; }
+    }
+    return;
+  }
   const voulues = new Set(huileMontree() ? reperes.map(({ piece }) => encres[pieces.indexOf(piece)]) : []); // une pièce transparente ne cache pas les repères des autres
   const r = viewer.renderer, mats = mailles.map(([m]) => m.material), caches = [];
   mailles.forEach(([m, e]) => { if (m.material.transparent && m.material.opacity < 0.6 && !voulues.has(e)) { if (m.visible) { caches.push(m); m.visible = false; } } else m.material = e; });
@@ -483,8 +504,9 @@ function ouvrir(l, dehors = false) {
   const suite = !dehors && !isole && ligneOu();
   if (suite) situerSurMachine(suite); else montrer(l, clos);
 }
-function allerA(n) { if (pleine) { pleine = false; habiller(); boutonDehors(); } pas = n; touche = null; $('carte').hidden = true; cerner(); ecrireEtape(); if (clos) { clos = false; boutonDehors(); montrer(lecon, false); } else { rembobiner(); if (lieu && lecon.etapes.some((e) => e[5] === 'pres')) cadrerLieu(); if (lecon.f === alimentation) { if (lieu) cadrerLieu(); else cadrer(); } } }
+function allerA(n) { if (pleine) { pleine = false; habiller(); boutonDehors(); } pas = n; touche = null; $('carte').hidden = true; cerner(); ecrireEtape(); if (clos) { clos = false; boutonDehors(); montrer(lecon, false); } else { rembobiner(); if (lieu && lecon.etapes.some((e) => e[5] === 'pres')) cadrerLieu(); if (electrique(lecon)) { if (lieu) cadrerLieu(); else cadrer(); } } }
 function ecrireEtape() {
+  const lc = lecon.schema && $('composants'); if (lc && lc.title !== (lieu?.id ?? seule)) lc.replaceWith(listeComposants());
   const [titre, texte, , rep] = etapeDe(), n = lecon.etapes.length;
   $('etape').replaceChildren(el('small', `Étape ${pas + 1} sur ${n}`), el('h3', titre), el('p', texte),
     el('ol', '', {}, ...rep.map(([, t], i) => el('li', '', {}, el('b', String(i + 1)), t))),
@@ -508,11 +530,17 @@ function boutonDehors() {
   $('noms').hidden = pleine || !tous || mode === 'quiz'; appuye($('noms'), noms);
   $('dehors').hidden = mode === 'quiz' || !lecon.dehors || !!lieu || tous; appuye($('dehors'), clos); $('dehors').textContent = clos ? "Voir l'intérieur" : 'Vu de dehors';
 }
+/** Tous les composants du schéma de la foreuse montrée ; en toucher un le montre et l'explique. */
+function listeComposants() {
+  const id = lieu?.id ?? seule ?? ligneOu()[0], l = composants(id), li = (q) => el('li', '', {}, el('button', '', { onclick: () => { const n = piece(q.rep, q.nom); if (lieu?.tous || clos) return; if (lieu ? lieu.objets[0].userData.parts.some((o) => o.userData.partRef === n) : viewer.model?.refs.has(n)) { touche = null; toucher([n]); } else carte(n, `${q.role} Cette pièce n'est pas dessinée sur le modèle 3D ; « Voir seul » la montre.`, [['Fermer', fermerCarte, true]]); if (innerWidth <= 1080) document.querySelector('main').scrollIntoView({ block: 'start' }); } }, el('b', q.rep), el('span', '', {}, q.nom, el('small', q.role))));
+  return el('details', '', { id: 'composants', open: $('composants')?.open ?? false, title: id }, el('summary', `Les ${l.length} composants : ${FOREUSES[id]}`), ...[['coffret', 'Dans le coffret'], ['porte', 'Sur la porte'], ['foreuse', 'Sur la foreuse']].flatMap(([ou, t]) => [el('h4', t), el('ul', '', { className: 'liste compo' }, ...l.filter((q) => q.ou.startsWith(ou)).map(li))]));
+}
 function ecrire() {
   const l = lecon, ici = foreuse ? [...l.sur].sort((a, b) => (b[0] === foreuse) - (a[0] === foreuse)) : l.sur;
   $('lecon').replaceChildren(
     el('h2', l.nom), el('p', l.role, { className: 'role' }), el('section', '', { id: 'etape' }),
     ...(l.trajet && (l.fluide === "l'huile" || l.id === 'triplex') ? [el('div', '', { className: 'huiles' }, ...[['#e0261d', 'huile sous pression'], ['#2368d8', 'retour ou aspiration'], ...(/^banc|^bloc/.test(l.id) ? [['#d99a24', 'sans pression, ou enfermée']] : []), ...(l.id === 'banc-ls' ? [['#8fcf5a', 'signal de charge (LS)']] : [])].map(([c, t]) => { const i = el('i'); i.style.background = c; return el('span', '', {}, i, t); }))] : []),
+    ...(l.schema ? [el('div', '', { className: 'huiles' }, ...[...Object.values(CIRCUITS), [COULEURS.phases[1], 'Trois phases'], ['#56606b', 'Hors tension']].map(([c, t]) => { const i = el('i'); i.style.background = c; return el('span', '', {}, i, t); })), el('p', 'Couleurs du dessin : elles ne sont pas celles des vrais fils.', { className: 'note' }), listeComposants()] : []),
     ...(l.courant ? [el('div', '', { className: 'huiles' }, ...[...COULEURS.phases.map((c, i) => [c, `phase ${i + 1}`]), [COULEURS.terre, 'terre'], ['#4a525b', 'hors tension']].map(([c, t]) => { const i = el('i'); i.style.background = c; return el('span', '', {}, i, t); })), el('p', 'Couleurs du dessin : elles ne sont pas celles des vrais fils.', { className: 'note' }), el('h3', 'Le trajet du courant'), el('ol', '', { className: 'trajet' }, ...l.courant.map((s) => el('li', s)))] : []),
     ...(l.trajet ? [el('h3', `Le trajet de ${l.fluide}`), el('ol', '', { className: 'trajet' }, ...(l.trajetSur[ligneOu()?.[0] ?? seule] || l.trajet).map((s) => el('li', s)))] : []),
     el('h3', 'Le reconnaître de dehors'), el('ul', '', {}, ...l.signes.map((s) => el('li', s))),
