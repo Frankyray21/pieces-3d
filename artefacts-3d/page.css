@@ -83,7 +83,7 @@ nav h2 { font-size: 13px; font-weight: 400; color: var(--doux); margin: 8px 12px
   .cote { grid-template-columns: 340px minmax(0, 1fr); }
   .cote #scene, .cote #attente { grid-area: 1 / 2; }
   .cote header { grid-area: 1 / 1 / 2 / 3; z-index: 6; }
-  .cote header > div { color: var(--pale); width: 308px; }
+  .cote header > div { color: var(--pale); width: 308px; background: var(--ink); box-shadow: 0 0 0 14px var(--ink); }
   .cote #fiche { grid-area: 1 / 1; padding-top: var(--entete, 200px); }
   .cote footer { grid-area: 2 / 1 / 3 / 3; border-top: 1px solid var(--ligne); }
   .cote #note summary { background: #222d39; }
@@ -96,3 +96,11 @@ nav h2 { font-size: 13px; font-weight: 400; color: var(--doux); margin: 8px 12px
 #trajet li strong { font-weight: 600; }
 #etapes li { padding-left: 8px; border-left: 3px solid transparent; }
 #etapes li[aria-current] { border-left-color: #ffd23a; background: rgb(255 210 58 / 9%); }
+#composants { flex: 0 0 100%; min-width: 0; margin-top: 4px; border-top: 1px solid rgb(255 255 255 / 14%); }
+#composants summary { white-space: normal; box-sizing: border-box; cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+#composants summary::before { content: '+'; width: 20px; } #composants[open] summary::before { content: '\2212'; }
+#composants h3 { font-size: 13px; font-weight: 600; margin: 10px 0 2px; }
+#composants ul { list-style: none; margin: 0; padding: 0; }
+#composants li button, #composants li span { display: block; white-space: normal; box-sizing: border-box; width: 100%; text-align: left; font-size: 13px; line-height: 1.35; padding: 12px 8px; min-height: 44px; }
+#composants li button { background: none; border: 0; border-bottom: 1px solid rgb(255 255 255 / 8%); border-radius: 0; color: inherit; }
+#composants li span { opacity: 0.75; }

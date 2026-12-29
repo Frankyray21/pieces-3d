@@ -10,6 +10,8 @@ import { mouvement } from './mouvement.js';
 import { mecanismesDe } from './meca/complet.js';
 import { completer } from './meca/ajouts.js';
 import { COULEURS, ELECTRIQUES, placeElectrique, visees } from './meca/electricite.js';
+import { CIRCUITS, placeChamp, viseesCommande } from './meca/coffrets.js';
+import { SCHEMAS, composants, piece } from './meca/schemas.js';
 import { suivre, vitrer } from './meca/outils.js';
 import { RAYONS, placerMecanismes, ancrages, table, trouver } from './meca/placer.js';
 
@@ -142,6 +144,8 @@ function choisir(chemin) {
     $('ouvrir').textContent = viewer.isExpanded(choix) ? 'Rassembler' : 'Voir ses pièces';
     if (mode === 'machine') contenusDans(choix);
     if (places.length) { $('ouvrir').hidden = true; $('chemin').textContent = `Pièce du mécanisme : ${meca[0]}`; }
+    const role = meca?.schema && mode === 'mecanismes' && composants(meca.schema).find((q) => piece(q.rep, q.nom) === choix.at(-1))?.role;
+    if (role) { $('texte').hidden = false; $('texte').textContent = role; }
   }
   if (mode === 'machine') for (const b of $('ensembles').children) {
     const oui = choix?.[0] === b.dataset.ref;
@@ -231,8 +235,8 @@ function contenusDans(chemin) {
   const root = viewer.model.root, tete = vue !== vueMecas && vueMecas[2] ? vueMecas[2] : null, pieces = viewer.resolve(chemin);
   const dans = (a, b) => { for (let o = a; o; o = o.parent) if (o === b) return true; return false; };
   const liste = ancrages(root, table(fiche), LISTE, tete).filter(({ objets }) => objets.some((o) => pieces.some((p) => dans(o, p) || dans(p, o)))).map((a) => a.meca);
-  const alim = LISTE.find((m) => m.courant), coffret = alim && !tete && ELECTRIQUES[fiche.base || fiche.id].coffret;
-  if (coffret && trouver(root, coffret).some((o) => pieces.some((p) => dans(o, p) || dans(p, o)))) liste.unshift(alim);
+  const elec = LISTE.filter((m) => m.etapes), coffret = elec.length && !tete && ELECTRIQUES[fiche.base || fiche.id].coffret;
+  if (coffret && trouver(root, coffret).some((o) => pieces.some((p) => dans(o, p) || dans(p, o)))) liste.unshift(...elec);
   if (!liste.length) return;
   $('texte').hidden = $('liste').hidden = false;
   $('texte').textContent = liste.length > 1 ? 'Ses mécanismes, animés dans la foreuse :' : 'Son mécanisme, animé dans la foreuse :';
@@ -240,8 +244,8 @@ function contenusDans(chemin) {
 }
 /** Nom de la vraie pièce qui contient le mécanisme choisi. */
 function pieceDe({ objets, pose }) {
-  let a = objets[0].parent; while (a && !a.userData.isAssembly) a = a.parent;
-  return pose.nom || noms[a?.userData.assemblyId]?.[objets[0].userData.partRef];
+  let a = objets[0]?.parent; while (a && !a.userData.isAssembly) a = a.parent;
+  return pose.nom || noms[a?.userData.assemblyId]?.[objets[0]?.userData.partRef];
 }
 function ficheMecanisme() {
   const feuille = meca?.[4] && builders[meca[4]] ? meca[4] : null, pose = places.find((p) => p.meca === meca);
@@ -259,7 +263,7 @@ function ficheMecanisme() {
   const vraie = pose && pieceDe(pose);
   $('chemin').textContent = surFeuille ? `Pièces de la feuille ${feuille} du manuel` : pose ? (pose.pose.reseau ? 'Vrai réservoir, vrais boyaux et composants de cette foreuse' : pose.pose.libre ? `Schéma de principe, ${pose.pose.libre}` : pose.pose.haut ? "Schéma de principe, relié par un trait à sa pièce" : `Schéma de principe${vraie ? `, à la place de : ${vraie}` : ', à sa place dans la foreuse'}`) : 'Schéma de principe : intérieur simplifié, pas à l\'échelle';
   $('piece').textContent = surFeuille ? noms._titres?.[feuille] || meca[0] : meca[0];
-  $('texte').textContent = surFeuille ? "Les vraies pièces de cette foreuse. Touchez Éclater ou Couper pour voir l'intérieur, et une pièce pour lire son nom." : `${meca[3]}${pose && !pose.pose.libre ? ` Le trait blanc entoure ${pose.objets.length > 1 ? 'les vraies pièces' : 'la vraie pièce'}.` : ''}${pose ? branchements(pose) : ''}${pose?.pose.note ? ` ${pose.pose.note}` : ''}`;
+  $('texte').textContent = surFeuille ? "Les vraies pièces de cette foreuse. Touchez Éclater ou Couper pour voir l'intérieur, et une pièce pour lire son nom." : `${meca[3]}${pose?.objets.length && !pose.pose.libre ? ` Le trait blanc entoure ${pose.objets.length > 1 ? 'les vraies pièces' : 'la vraie pièce'}.` : ''}${pose ? branchements(pose) : ''}${pose?.pose.note ? ` ${pose.pose.note}` : ''}`;
   $('feuille').hidden = !feuille;
   $('feuille').textContent = surFeuille ? 'Revenir au mécanisme' : 'Voir les vraies pièces';
   $('place').hidden = surFeuille || (!pose && !placees.has(meca));
@@ -271,32 +275,45 @@ function ficheMecanisme() {
     ol.append(...meca.trajet.map((t) => el('li', t)));
     $('trajet').hidden = false; enfants($('trajet'), [el('h2', `Le trajet de ${meca.fluide}`), legende, ol]);
   }
-  if (meca.courant && !surFeuille) {
-    const legende = el('p', ''), ol = (l) => { const o = el('ol', ''); o.append(...l); return o; };
-    legende.append(...[...COULEURS.phases.map((c, i) => [c, `phase ${i + 1}`]), [COULEURS.terre, 'terre'], ['#4a525b', 'hors tension']].map(([c, t]) => { const e = el('span', ''), i = el('i', ''); i.style.background = c; e.append(i, t); return e; }));
+  if (meca.etapes && !surFeuille) {
+    const legende = el('p', ''), ol = (l) => { const o = el('ol', ''); o.append(...l); return o; }, phases = COULEURS.phases.map((c, i) => [c, `phase ${i + 1}`]);
+    const cles = meca.schema ? [...phases, ...circuitsDe(meca.schema).map((c) => [CIRCUITS[c][0], CIRCUITS[c][1].replace(/^[A-Z](?=[a-z])/, (l) => l.toLowerCase())])] : [...phases, [COULEURS.terre, 'terre']];
+    legende.append(...[...cles, ['#4a525b', 'hors tension']].map(([c, t]) => { const e = el('span', ''), i = el('i', ''); i.style.background = c; e.append(i, t); return e; }));
     $('trajet').hidden = false;
-    enfants($('trajet'), [el('h2', 'La démonstration, étape par étape'), Object.assign(ol(meca.etapes.map((e) => { const li = el('li', ''); li.append(el('strong', `${e.titre}. `), e.texte); return li; })), { id: 'etapes' }), legende, el('p', 'Couleurs du dessin : ce ne sont pas celles des vrais fils.'), el('h2', 'Le trajet du courant'), ol(meca.courant.map((t) => el('li', t))), el('h2', 'Sécurité'), el('p', meca.securite)]);
+    enfants($('trajet'), [el('h2', 'La démonstration, étape par étape'), Object.assign(ol(meca.etapes.map((e) => { const li = el('li', ''); li.append(el('strong', `${e.titre}. `), e.texte); return li; })), { id: 'etapes' }), legende, el('p', 'Couleurs du dessin : ce ne sont pas celles des vrais fils.'),
+      ...(meca.schema ? [listeComposants(meca.schema)] : [el('h2', 'Le trajet du courant'), ol(meca.courant.map((t) => el('li', t)))]), el('h2', 'Sécurité'), el('p', meca.securite)]);
     etape = -1; suivreEtape();
   }
   $('place').textContent = pose ? 'Voir seul, en grand' : 'Voir dans la foreuse';
 }
+const circuitsDe = (id) => Object.keys(CIRCUITS).filter((c) => SCHEMAS[id].fils.some(([f]) => String(f) === c) || SCHEMAS[id].champ.some((q) => String(q[5]) === c));
+/** Tous les composants du schéma électrique ; en toucher un le cerne et dit son rôle. */
+function listeComposants(id) {
+  const l = composants(id), d = Object.assign(el('details', ''), { id: 'composants' }), dessinee = (n) => viewer.resolve([meca[0], n]).length > 0;
+  const li = (q) => { const n = piece(q.rep, q.nom), o = el('li', ''); o.append(dessinee(n) ? el('button', n, { onclick: () => choisir([meca[0], n]) }) : el('span', `${n}. Sa place sur la foreuse reste à trouver ; « Voir seul, en grand » le montre.`)); return o; };
+  d.append(el('summary', `Les ${l.length} composants du schéma`), ...[['coffret', 'Dans le coffret'], ['porte', 'Sur la porte'], ['foreuse', 'Sur la foreuse']].flatMap(([ou, t]) => { const u = el('ul', ''); u.append(...l.filter((q) => q.ou.startsWith(ou)).map(li)); return [el('h3', t), u]; }));
+  return d;
+}
 let etape = -1; // étape en cours de la démonstration électrique
 function suivreEtape() {
-  const l = $('etapes')?.children, t = horloge % DEMONSTRATION; if (!l || !meca?.etapes) return;
+  const l = $('etapes')?.children, t = horloge % (meca?.fin || 1); if (!l || !meca?.etapes) return;
   const n = Math.max(0, meca.etapes.findLastIndex((e) => e.de <= t)); if (n === etape) return;
   etape = n; [...l].forEach((li, i) => (i === n ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current')));
 }
-/** Pose l'alimentation électrique, du vrai coffret au vrai moteur : en marche dans la vue d'ensemble, sa démonstration quand on la choisit. */
+/** Pose l'alimentation ou le circuit de commande, du vrai coffret au vrai moteur : en marche dans la vue d'ensemble, sa démonstration quand on le choisit. */
 function brancher(model, m) {
-  const base = fiche.base || fiche.id, q = ELECTRIQUES[base], lieu = placeElectrique(model.root, base, trouver), { cadres, regards } = visees(lieu), suite = [];
+  const base = fiche.base || fiche.id, q = ELECTRIQUES[base], s = SCHEMAS[base], lieu = placeElectrique(model.root, base, trouver), suite = [];
+  if (m.schema) lieu.champ = placeChamp(model.root, base, trouver);
+  const cm = (x, e) => [-e, 0, e].map((d) => (x + d) / 100), detail = s ? { xe: cm(s.entree, 1), xs: cm(s.sortie, 2) } : null; // vue d'ensemble : le coffret du schéma remplace le coffret simplifié
+  const { cadres, regards } = m.schema ? viseesCommande(lieu, base) : visees(lieu), vise = m.schema ? 'coffret' : 'tout';
   const poser = (marche) => {
-    const n = monter([m[0], m[1], { lieu, demarreur: lieu.demarreur, marche }]), r = n.model.root;
-    r.traverse((o) => { o.renderOrder = 2; }); suite.push(...n.suite);
+    const n = monter([m[0], m[1], m.schema ? { id: base, lieu, marche } : { lieu, demarreur: lieu.demarreur, marche, detail: marche ? detail : null }]), r = n.model.root;
+    r.traverse((o) => { o.renderOrder = 2; }); suite.push((t) => { if (r.visible) for (const f of n.suite) f(t); });
     Object.assign(r.userData, { partRef: m[0], basePos: new THREE.Vector3(), explode: new THREE.Vector3(), noLabel: true, mecanisme: true });
     model.root.add(r); model.root.userData.parts.push(r); return r;
   };
   const r = poser(false), v = poser(true); model.refs.set(m[0], [r, v]);
-  return { meca: m, pose: { nom: 'Coffret et moteur électrique' }, racines: [r], veille: [v], traits: [], objets: [q.coffret, q.moteur].filter(Boolean).flatMap((c) => trouver(model.root, c).slice(0, 1)), boyaux: [], cadre: cadres.tout, regard: regards.tout.clone().normalize(), suite };
+  return { meca: m, pose: { nom: m.schema ? 'Coffret électrique' : 'Coffret et moteur électrique' }, racines: [r], veille: [v], traits: [], objets: [q.coffret, m.schema ? null : q.moteur].filter(Boolean).flatMap((c) => trouver(model.root, c).slice(0, 1)), boyaux: [], cadre: cadres[vise], regard: regards[vise].clone().normalize(), suite };
 }
 /** Ce que montrent les boyaux autour du mécanisme choisi. */
 function branchements(p) {
@@ -319,10 +336,14 @@ function viserMecanisme(m, cadrer = true) {
   ficheMecanisme();
   if (!cadrer) return;
   tourner(false);
-  if (!p || p.pose.reseau) { viewer.frame({ dir: viewer.model.view.dir }); return; }
+  if (!p || p.pose.reseau) { viewer.frame({ box: viewer.model.view.cadre ? ensemble(viewer.model.view.cadre) : null, dir: viewer.model.view.dir }); return; } // machine réelle : aussi le groupe et la console, qui ont leurs mécanismes
   const boite = p.cadre?.clone() || new THREE.Box3().setFromObject(p.racines[0]);
   if (/^Vérin d'avance/.test(m[0])) for (const o of p.objets) boite.expandByObject(o); // toute la course
   viewer.frame({ box: boite.expandByScalar(boite.getSize(new THREE.Vector3()).length() * 0.06), dir: p.regard.toArray() });
+}
+/** Cadre de la foreuse, élargi à tous ses mécanismes. */
+function ensemble({ min, max }) {
+  const b = new THREE.Box3(new THREE.Vector3(...min), new THREE.Vector3(...max)); for (const q of places) if (!q.meca.schema && !q.pose.reseau) b.union(q.cadre || new THREE.Box3().setFromObject(q.racines[0])); return b;
 }
 const HYDRAULIQUE = /^(Moteur (électrique|diesel) et pompes?|Distributeur|Soupape|Filtre|Accumulateur|Pompe à engrenages)/; // composants du circuit entier
 const marquer = () => { for (const b of $('ensembles').children) { const oui = b.dataset.ref === (meca?.[0] || ''); appuye(b, oui); if (oui) b.scrollIntoView({ block: 'nearest', inline: 'center' }); } };
@@ -339,7 +360,6 @@ function monter(m, garder = () => true, place = false) {
 }
 
 // ------------------------------------------------------------------ animation
-const DEMONSTRATION = 31; // durée de la démonstration électrique (s), FIN de meca/electricite.js
 let voyage = null; // mouvement de la tête, préparé au premier départ
 /** Repère cherché dans une pièce qui enveloppe son sous-assemblage. */
 function dansLaPiece(c) { const [p] = viewer.resolve(c.slice(0, 1)); if (c.length < 2 || !p || p.userData.isAssembly) return []; let a = null; p.traverse((o) => { if (!a && o.userData.isAssembly) a = o; }); return a ? a.children.filter((o) => o.userData.partRef === c.at(-1)) : []; }
@@ -446,8 +466,8 @@ async function montrer(v = vue) {
         boyaux = lireBoyaux(model.root);
         model.root.traverse((o) => { if (o.isMesh && !o.userData.garde) mailles.push(o); });
         pieceMat.clear(); if (MAT_NET[fiche.id]) for (const o of trouver(model.root, MAT_NET[fiche.id])) o.traverse((e) => pieceMat.add(e));
-        const posees = placerMecanismes(model, table(fiche), LISTE, monter), alim = LISTE.find((m) => m.courant);
-        if (alim) posees.unshift(brancher(model, alim));
+        const posees = placerMecanismes(model, table(fiche), LISTE, monter);
+        posees.unshift(...LISTE.filter((m) => m.etapes).map((m) => brancher(model, m)));
         viewer.setModel(model);
         places = posees; placees = new Set(places.map((p) => p.meca)); tics = places.flatMap((p) => p.suite); horloge = 0.6;
       }

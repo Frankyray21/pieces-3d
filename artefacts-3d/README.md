@@ -15,6 +15,7 @@ Une page autonome par foreuse, à publier comme artefact claude.ai : même visio
   Les commandes ont leur vrai type de banc (centre ouvert, centre fermé, détection de charge) quand le manuel ou la notice le donne (`commandes.js`).
   `complet.js` ajoute les composants hydrauliques des leçons (`lecons/`) et le trajet du fluide, suivi en grains dans les carters transparents.
   `electricite.js` : alimentation électrique, du vrai coffret au vrai moteur (étapes de la leçon ; 1000 V pour la 5200, selon son manuel).
+  `coffrets.js` et `schemas.js` : circuit de commande de six foreuses d'après leurs schémas électriques ; dans la vue d'ensemble, ce coffret remplace le coffret simplifié. Rien pour la DR1500-U, la Cubex 6200 et la U6 (pas de schéma au dossier).
   `ajouts.js` : pompe à eau de la STM-1500 sur une tub, à la demande de François ; la tub et ses boyaux sont supposés, et montrés seulement en mode Mécanismes.
 - `page.html`, `page.css`, `page.js` : la page commune.
 - `LIENS=<liens.json> node scripts/build-artefacts-3d.mjs [<id> ...]` écrit `dist-artefacts-3d/<id>.html`.
