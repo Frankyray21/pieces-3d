@@ -30,6 +30,7 @@ let noms = false; // vue d'ensemble : noms des mécanismes, avec un trait vers c
 let flux = []; // matières qui défilent dans ses vrais boyaux
 let pleine = false; // la foreuse telle qu'elle est, en vraies couleurs, sans ses mécanismes
 let isole = false; // la personne a choisi de voir les mécanismes seuls ; sinon chacun s'ouvre dans sa foreuse
+let ecran = false; // la 3D prend tout l'écran ; les explications passent dans la carte
 let numero = 0; // montage en cours : un montage plus récent annule les autres
 
 $('sous').textContent = `${LECONS.length} mécanismes expliqués. Schémas de principe, pas à l'échelle. 3D faite par Opus 5.6.`;
@@ -37,7 +38,9 @@ $('sous').textContent = `${LECONS.length} mécanismes expliqués. Schémas de pr
 // ------------------------------------------------------------------ scène
 const viewer = new Viewer($('scene'), {
   onSelect: (chemin) => toucher(chemin),
-  insets: () => { const l = $('scene').clientWidth; return l >= 620 ? { top: 48, bottom: 76, left: 165, right: 165 } : { top: 46, bottom: 112, left: 14, right: 14 }; },
+  insets: () => { const l = $('scene').clientWidth, h = $('scene').clientHeight, c = $('carte');
+    if (ecran && !c.hidden) return l > h ? { top: 20, bottom: 76, left: c.offsetWidth + 24, right: 20 } : { top: c.offsetHeight + 24, bottom: 124, left: 14, right: 14 };
+    return l >= 620 ? { top: 48, bottom: 76, left: 165, right: 165 } : { top: 46, bottom: 112, left: 14, right: 14 }; },
 });
 viewer.setLabels(false);
 /** Contour blanc de la pièce touchée. */
@@ -97,8 +100,8 @@ function toucher(chemin) {
     const i = chemin ? +chemin[0] : -1, deja = choisi === i; choisi = i; if (i < 0) { fermerCarte(); return; }
     const q = lieu.liste[i]; if (deja && !chemin[1]) { ouvrir(q.lecon); return; }
     cerner(); const b = new THREE.Box3().setFromObject(q.racines[0]), t = b.getSize(new THREE.Vector3()), dir = viewer.camera.position.clone().sub(viewer.controls.target).normalize();
-    b.expandByVector(t.multiplyScalar(0.25).addScalar(0.12)); viewer.frame({ box: b, dir: dir.toArray() });
     carte(q.nom, `${chemin[1] ? "C'est le mécanisme le plus proche de l'endroit touché. " : ''}${q.lecon.role}`, [['Comprendre', () => ouvrir(q.lecon), true], ["Voir l'ensemble", () => { fermerCarte(); cadrerTous(); }]]);
+    b.expandByVector(t.multiplyScalar(0.25).addScalar(0.12)); viewer.frame({ box: b, dir: dir.toArray() });
     return;
   }
   const p = chemin?.[0]; touche = p && p !== touche ? p : null; cerner(); legender();
@@ -149,7 +152,7 @@ async function montrer(l, ferme, garder = false) {
   try {
     const { model, suite } = monter({ ...l, o: options(l, seule) }, ferme, huile && !ferme && mode === 'lecons' && !!l.trajet);
     if ((l.variante || l.variantes) && mode === 'lecons') ecrireEtape();
-    viewer.setModel(model); tics = suite; affiche = l; if (!garder) cadrer(); touche = null; ancres.clear(); preparerCalque();
+    viewer.setModel(model); tics = suite; affiche = l; if (ecran && mode === 'lecons') dire(); if (!garder) cadrer(); touche = null; ancres.clear(); preparerCalque();
     $('scene').setAttribute('aria-label', mode === 'quiz' ? 'Mécanisme à reconnaître, en 3D' : `Schéma 3D animé : ${l.nom}${ferme ? ', vu de dehors' : ', ouvert'}`);
     $('attente').hidden = true;
     rembobiner();
@@ -231,7 +234,7 @@ async function situerSurMachine(ligne, garder = false) {
     lieu = { id, vue, traits: posee.traits, nom: pos.elec ? (id === 'cubex-mri-5200' ? 'alimentation électrique (1000 V au manuel)' : 'alimentation 600 V') : /n'est pas dessinée/.test(posee.pose.libre) ? `${nom} (pièce absente du modèle 3D)` : nom, ligne, objets: posee.racines, regard: posee.regard, haut: !!posee.pose.haut, pres: true, habits: new Map(pales) }; flux = [];
     viewer.setBaseMaterials(lieu.habits); preparerCalque(); if (l.variante || l.variantes) ecrireEtape(); if (garder) poser(); else rembobiner();
     $('scene').setAttribute('aria-label', `${nom} : mécanisme animé à sa place sur la ${FOREUSES[id]}, en 3D`);
-    $('attente').hidden = true; boutonDehors(); cadrerLieu(); if (oeil) viewer._moveCamera(...oeil, true); vueSituee = ''; legender();
+    $('attente').hidden = true; boutonDehors(); if (ecran) dire(); cadrerLieu(); if (oeil) viewer._moveCamera(...oeil, true); vueSituee = ''; legender();
   } catch (e) { console.error(e); $('attente').textContent = "La foreuse n'a pas pu s'ouvrir sur cet appareil. Ferme d'autres onglets, puis rouvre la page."; }
 }
 // ------------------------------------------------------------------ tous les mécanismes
@@ -424,7 +427,7 @@ function legender() {
     if (!clos) (etape()?.[3] || []).forEach(([debut, texte], i) => {
       let p = pieces.find((k) => k.startsWith(debut) && !l.some(([q]) => q === k)) || pieces.find((k) => k.startsWith(debut)) || pieces.find((k) => k.includes(debut)), t = texte;
       if (!p && debut.includes(' : ')) { const [tete, reste] = debut.split(' : '); p = pieces.find((k) => k.includes(` : ${reste}`)); if (p && t === tete) t = p.split(' : ')[0]; } // la même pièce, sous le nom qu'elle a sur cette foreuse
-      const li = $('etape')?.querySelectorAll('ol li')[i]; if (li) li.hidden = !!lieu && !p;
+      for (const ou of ['etape', 'carte']) { const li = $(ou)?.querySelectorAll('ol li')[i]; if (li) li.hidden = !!lieu && !p; }
       if (p || !lieu) l.push([p, t, i + 1]);
     }); // sur la foreuse, les vérins et boyaux de démonstration ne sont pas montrés
     if (touche && !l.some(([p]) => p === touche)) l.push([touche, touche]);
@@ -436,7 +439,7 @@ function legender() {
   if (viewer.model) { vueSituee = ''; viewer.camera.updateMatrixWorld(); situer(); placer(); }
 }
 function placer() {
-  const L = $('scene').clientWidth, H = $('scene').clientHeight, points = L < 620;
+  const L = $('scene').clientWidth, H = $('scene').clientHeight, points = L < 620 || (ecran && H < 500);
   if (points !== $('reperes').classList.contains('points')) { $('reperes').classList.toggle('points', points); document.body.classList.toggle('large', !points); legender(); return; }
   const cotes = [[], []];
   for (const r of reperes) {
@@ -486,10 +489,19 @@ function ecrireEtape() {
   $('etape').replaceChildren(el('small', `Étape ${pas + 1} sur ${n}`), el('h3', titre), el('p', texte),
     el('ol', '', {}, ...rep.map(([, t], i) => el('li', '', {}, el('b', String(i + 1)), t))),
     el('div', '', { className: 'pas' }, el('button', 'Précédente', { disabled: !pas, onclick: () => allerA(pas - 1) }), el('button', pas < n - 1 ? 'Étape suivante' : 'Revoir du début', { className: 'plein', onclick: () => allerA((pas + 1) % n) })));
+  if (ecran && $('attente').hidden) dire();
+}
+/** Plein écran : l'étape s'explique dans la carte, puisque la leçon est cachée. */
+function dire() {
+  const [titre, texte, , rep] = etapeDe(), n = lecon.etapes.length;
+  carte(titre, texte, [...(pas ? [['Précédente', () => allerA(pas - 1)]] : []), [pas < n - 1 ? 'Étape suivante' : 'Revoir du début', () => allerA((pas + 1) % n), true]]);
+  $('carte').querySelector('h3').before(el('small', `${lecon.nom}, étape ${pas + 1} sur ${n}`));
+  $('carte').querySelector('.pas').before(el('ol', '', {}, ...rep.map(([, t], i) => el('li', '', {}, el('b', String(i + 1)), t))));
 }
 /** Ligne que montre le bouton « Sur la foreuse » : la foreuse choisie dans le menu, sinon la première qui a une place. */
 const ligneOu = () => { const l = lecon.sur.filter((x) => posage(lecon, x)); if (lecon.oSur?.[foreuse] && !l.some(([d]) => d === foreuse)) return undefined; /* sa propre construction, montrée seule */ return l.find(([d]) => d === foreuse) || l.find(([d]) => d === lieu?.id) || l[0]; };
 function boutonDehors() {
+  $('ecran').hidden = mode === 'quiz'; $('dire').hidden = !ecran || tous || mode === 'quiz';
   $('retour').hidden = $('pres').hidden = !lieu || tous; $('ou').hidden = !!lieu || tous || mode === 'quiz' || !ligneOu();
   $('huile').hidden = pleine || mode === 'quiz' || (!tous && !lecon.trajet) || clos; $('huile').textContent = huile ? 'Voir les pièces' : `Voir ${tous ? "l'huile" : lecon.fluide}`;
   $('pleine').hidden = !lieu || mode === 'quiz'; appuye($('pleine'), pleine); $('pleine').textContent = pleine ? 'Voir les mécanismes' : 'Voir la foreuse 3D';
@@ -563,13 +575,33 @@ $('huile').onclick = () => { huile = !huile; pleine = false; boutonDehors(); if 
 $('pleine').onclick = () => { pleine = !pleine; $('carte').hidden = true; touche = null; choisi = -1; cerner(); habiller(); boutonDehors(); if (pleine) cadrerPleine(); else cadrerLieu(); };
 /** Foreuse entière : on garde l'angle de vue et on s'approche, au lieu de repartir de loin. */
 function cadrerPleine() { if (lieu.tous) return; const b = new THREE.Box3(); viewer.model.root.traverse((o) => { if (o.isMesh && !lieu.objets.some((g) => { let q = o; while (q) { if (q === g) return true; q = q.parent; } return false; })) b.expandByObject(o); }); viewer.frame({ box: b, dir: viewer.model.view.dir || [1, 0.5, 1.2] }); }
+$('dire').onclick = () => { if (pleine || clos) allerA(pas); else { touche = null; cerner(); dire(); legender(); } };
+// Plein écran : la scène couvre la page, et la page couvre l'écran quand l'appareil le permet.
+let hauteurPage = 0, bascule = 0, cote = Math.min(1, $('scene').clientWidth / $('scene').clientHeight);
+function pleinEcran(oui) {
+  if (ecran === oui) return;
+  if (oui) hauteurPage = scrollY;
+  ecran = oui; bascule = performance.now(); document.body.classList.toggle('ecran', oui); appuye($('ecran'), oui); $('ecran').ariaLabel = oui ? 'Quitter le plein écran' : null; $('ecran').textContent = oui ? 'Quitter' : 'Plein écran';
+  boutonDehors(); if (!tous && !pleine && !clos) { if (oui) dire(); else fermerCarte(); }
+  if (oui) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {}); // refusé dans certaines applis : la 3D remplit alors la page
+  else { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); scrollTo({ top: hauteurPage }); }
+}
+$('ecran').onclick = () => pleinEcran(!ecran);
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) pleinEcran(false); });
+/** La scène change de forme : on garde le même point de vue, et la même largeur de machine à l'écran. */
+new ResizeObserver(() => {
+  const n = Math.min(1, $('scene').clientWidth / ($('scene').clientHeight || 1)); if (!n || n === cote) return;
+  const f = cote / n; cote = n; if (!viewer.model || !$('attente').hidden) return;
+  if (!tous && (ecran || performance.now() - bascule < 1500)) { $('recadrer').click(); return; }
+  const cible = viewer.controls.target; viewer.camera.position.sub(cible).multiplyScalar(f).add(cible); viewer.invalidate();
+}).observe($('scene'));
 $('recadrer').onclick = () => { if (pleine && !lieu.tous) cadrerPleine(); else if (lieu) cadrerLieu(); else cadrer(); };
 $('ou').onclick = () => { isole = false; situerSurMachine(ligneOu()); };
 $('retour').onclick = () => { isole = true; clos = false; montrer(lecon, false); };
 $('noms').onclick = () => { noms = !noms; boutonDehors(); if (lieu?.tous) { cadrerTous(); legender(); } };
 $('pres').onclick = () => ouvrirTous(lieu.id);
 $('vitesse').oninput = (e) => { vitesse = +e.target.value; if (!joue) jouer(true); };
-addEventListener('keydown', (e) => { if (e.key === 'Escape') fermerCarte(); });
+addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (ecran && $('carte').hidden) pleinEcran(false); else fermerCarte(); });
 document.body.classList.toggle('large', $('scene').clientWidth >= 620); $('reperes').classList.toggle('points', $('scene').clientWidth < 620);
 window.essai = { toucher, foreuse: (id) => { foreuse = id; }, carte: () => ($('carte').hidden ? null : $('carte').innerText), ouvrirTous, tous: () => tous, posage, cadrerLieu, situerSurMachine, place, lieu: () => lieu, viewer, cadrer, LECONS, ouvrir, allerA, jouer, avancer, ancres, voir: () => reperes.map((r) => [r.piece, r.texte, !!ancres.get(r.piece)?.vu]), pret: () => $('attente').hidden, situer, changer, quiz: () => quiz };
 ouvrirTous(foreuse);

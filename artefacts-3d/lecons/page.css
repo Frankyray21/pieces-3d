@@ -53,9 +53,9 @@ main { grid-area: scene; position: relative; overflow: hidden; background: linea
 #etape h3 { margin: 0 0 6px !important; }
 #etape p { min-height: 6em; }
 #etape small { color: var(--doux); font-size: 14px; }
-#etape ol { margin: 0 0 12px; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; }
-#etape ol b { display: inline-block; width: 22px; height: 22px; line-height: 22px; border-radius: 50%; background: var(--rouge); color: #fff; font-size: 13px; text-align: center; margin-right: 6px; }
-.large #etape ol { display: none; }
+#etape ol, #carte ol { margin: 0 0 12px; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; }
+#etape ol b, #carte ol b { display: inline-block; width: 22px; height: 22px; line-height: 22px; border-radius: 50%; background: var(--rouge); color: #fff; font-size: 13px; text-align: center; margin-right: 6px; }
+.large #etape ol, .large #carte ol { display: none; }
 .pas { display: flex; gap: 8px; align-items: center; }
 .pas button:last-child { margin-left: auto; }
 .huiles { font-size: 14px; color: var(--doux); display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; }
@@ -101,3 +101,9 @@ dd small { display: block; }
 #carte h3 { font-size: 21px; margin: 0 40px 4px 0; } #carte p { margin: 0 0 8px; font-size: 15px; line-height: 1.4; } #carte .pas { gap: 8px; justify-content: flex-start; } #carte .pas button:last-child { margin-left: 0; }
 #carte .fermer { position: absolute; top: 0; right: 0; width: 44px; min-height: 44px; padding: 0; border: 0; background: none; font-size: 24px; }
 #reperes span { pointer-events: auto; cursor: pointer; }
+#carte small { display: block; margin: 0 40px 2px 0; font-size: 14px; color: var(--doux); }
+body.ecran { overflow: hidden; } .ecran header, .ecran #menu, .ecran #lecon { display: none; }
+.ecran main { position: fixed; inset: 0; z-index: 5; border: 0; }
+.ecran #carte { max-height: 40%; } #carte ol { margin: 0 0 8px; } .ecran #carte:not([hidden]) ~ #commandes #dire { display: none; }
+@media (orientation: landscape) { .ecran #carte { left: 10px; transform: none; width: min(340px, 42%); max-height: calc(100% - 84px); } }
+@media (orientation: landscape) and (max-height: 500px) { .ecran #allure, .ecran #retour { display: none; } .ecran #commandes { gap: 6px; bottom: 8px; } .ecran #commandes button { padding: 0 11px; } }
