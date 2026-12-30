@@ -1480,6 +1480,9 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     for (let k = 0; k < VERTEBRES.length; k++) D[VERTEBRES[k]].premultiply(_q.setFromAxisAngle(p, a * PART_PENCHE[k]));
     colonne();
   }
+  /** Part du corps libre de se tourner vers ce qu'il regarde : 0 quand le geste plafonne la torsion (tourneMax), 1 sans
+   *  plafond ; elle revient à mesure que le plafond remonte (0,3 à 0,45 rad), sans à-coup quand il disparaît. */
+  const torsionLibre = (e) => (e.tourneMax === undefined || e.tourneMax === null ? 1 : borne((e.tourneMax - 0.3) / 0.15));
   function attenteDebout(e, bal) {
     let but = 0;
     if (bal && !e.assis && e.souffle !== undefined) {
@@ -1500,7 +1503,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     attente.z = 0.009 * k * bruit(0.31 * u, graine + 2) + 0.004 * m * bruit(0.5 * u, graine + 3);
     attente.roulis = k * ATTENTE_PENCHE * a; // (+ : hanche gauche plus haute, le poids à gauche)
     // (le bassin se tourne déjà un peu vers ce qu'il regarde : la suite)
-    attente.lacet = k * (0.03 * bruit(0.21 * u, graine + 4) - 0.025 * a + (e.tourneMax ? 0 : ATTENTE_VERS * borne(u === vue.t ? vue.y0[2] : vue.y[2], -0.8, 0.8)));
+    attente.lacet = k * (0.03 * bruit(0.21 * u, graine + 4) - 0.025 * a + (torsionLibre(e) * ATTENTE_VERS * borne(u === vue.t ? vue.y0[2] : vue.y[2], -0.8, 0.8)));
     attente.tourne = k * 0.035 * bruit(0.27 * u, graine + 5) - 0.6 * k * (0.03 * bruit(0.21 * u, graine + 4) - 0.025 * a);
   }
 
@@ -1636,7 +1639,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       z = vue.h[j] = cont ? vue.h0[j] + dz : el;
     }
     // le thorax suit la tête (un peu plus tard), surtout mains libres
-    const pt = (e.tourneMax ? 0.3 : 1) * PART_THORAX * (1 - 0.75 * (e.assis ? 0.5 : 1) * mp);
+    const pt = (0.3 + 0.7 * torsionLibre(e)) * PART_THORAX * (1 - 0.75 * (e.assis ? 0.5 : 1) * mp);
     const tb = borne(pt * (vue.y[2] - lacet - tourne), -0.25, 0.25);
     vue.tr = cont ? vue.tr0 + (tb - vue.tr0) * (1 - Math.exp(-dt / 0.16)) : tb;
     // la tête ne se tient jamais tout à fait immobile (un peu plus en travaillant)
