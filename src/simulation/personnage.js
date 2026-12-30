@@ -14,6 +14,7 @@ import { creerAtelier } from '../simulateur-du/decor/travailleurs.js';
 import { faisceauLampe } from './faisceaux.js';
 import { corpsAppris } from './corps-appris.js';
 import { APPUI, CYCLE, avancePied, brasMarche, corpsMarche, coudeMarche, genouMarche, leveePied, partsMarche, piedMarche } from './marche-captee.js';
+import { coudeAppris, avanceMain, avanceCorps, premiereMain, courbeMain, fermeture, DEHORS, DEVANT } from './bras-appris.js';
 
 const URL_MODELE = '../simulateur-du/modeles/T1_Travailleur.glb';
 const TAILLE = 0.966, CARRURE_T2 = 1.04; // comme travailleurs.js : 1,72 m ; l'aide un peu plus large
@@ -87,18 +88,29 @@ const COL = [[0, 1.484], [30, 1.504], [60, 1.538], [90, 1.56], [120, 1.568], [15
 // Hauteur du dessus de l'épaule (couvre-tout, à 0,15 m du milieu du corps) au-dessus de l'articulation de l'épaule (m)
 const DESSUS_EPAULE = 0.086 * TAILLE;
 
-// Bras naturel (poser, option brasNaturel) : tronc du couvre-tout vu en coupe, [hauteur, demi-largeur, milieu avant-
+// Bras hors du corps (degagerCoude) : tronc du couvre-tout vu en coupe, [hauteur, demi-largeur, milieu avant-
 // arrière, demi-profondeur] (repère du modèle au repos, m ; relevé sur le maillage, essais v7-bras/maillage.cjs), haut de
 // la part portée par chaque vertèbre ; rayons du bras, de l'avant-bras et de la main (tissu qui s'écrase compris), de la
 // cuisse et de la tête. Valeurs mesurées puis arrondies, tolérances non validées.
 const COUPES = [[0.86, 0.165, 0.02, 0.14], [0.96, 0.186, 0.03, 0.155], [1.04, 0.188, 0.033, 0.158], [1.12, 0.18, 0.028, 0.158], [1.2, 0.178, 0.02, 0.158], [1.28, 0.172, 0.015, 0.155], [1.36, 0.15, 0.012, 0.148], [1.44, 0.09, -0.005, 0.11]];
 const BANDES = [['pelvis', 0.963], ['spine_01', 1.029], ['spine_02', 1.1], ['spine_03', 1.19], ['spine_04', 1.323], ['spine_05', 1.44]];
 const R_BRAS = 0.045, R_AVANT = 0.042, R_MAINS = 0.03, R_CUISSE = 0.105, R_TETE = 0.125, R_TUBE_N = 0.026;
-// coûts du choix du coude (par rad² ou par m d'interpénétration) : valeurs non validées, réglées à l'œil
-const N_COUDE = 24, C_BAS = 0.25, C_ECART = 6, C_SERRE = 5, C_ARRIERE = 2.5, C_POIGNET = 1.6, C_GENE = 60, C_SUITE = 0.015;
-const ECART_LIBRE = 0.3, ARRIERE_LIBRE = 0.5, PLI_POIGNET = 0.3; // sans coût jusque-là (rad)
-const V_COUDE = 5; // rotation la plus rapide du coude autour de l'axe épaule → poignet (rad/s)
-const AVANCE_NAT = 0.15; // clavicule qui avance quand la main va loin (rad), avec brasNaturel
+// Coude : la place apprise (bras-appris.js) coûte 0 ; s'en écarter coûte selon la dispersion des vraies personnes (≈ 20°), pour
+// déplier le poignet d'une main dont la prise est donnée, ou pour sortir le bras du corps ou du tube, qui l'emporte (par m).
+const N_COUDE = 24, C_APPRIS = 8, C_POIGNET = 3, C_GENE = 500, C_SUITE = 0.05, PLI_POIGNET = 0.3; // (poids : valeurs non validées)
+// Main refermée sur un tube : elle s'incline le long du tube, d'au plus BIAIS_MAX (rad), pour rester dans la ligne de l'avant-bras ;
+// des deux façons de prendre, celle qui casse le moins le poignet (au-delà de POIGNET_LIBRE) et ne tord pas l'avant-bras plus
+// qu'une vraie (pouce à plus de TORSION_LIBRE du pli du coude : paume dessus ou dessous, pas au-delà). Valeurs non validées.
+// Tube qui a tourné dans sa main au point de lui casser le poignet : elle se reprend de l'autre façon, doigts ouverts, en REPRISE s,
+// une main à la fois et pas deux fois en REPOS_MAIN s (idem).
+const REPRISE = 0.45, REPOS_MAIN = 1.5, GAIN_REPRISE = 0.7;
+const BIAIS_MAX = 0.6, POIGNET_LIBRE = 0.5, TORSION_LIBRE = 1.5;
+const ACC_COUDE = 60; // rad/s² : coude qui tourne autour de l'axe épaule → poignet (valeur d'aspect, non validée)
+// Portée : une épaule au repos n'est jamais à plus de PORTEE longueurs de bras de la prise (l'omoplate, qui glisse de 3 à 4 cm,
+// garde alors le coude un peu plié) ; sinon le corps va vers elle, d'au plus PORTEE_MAX (m), en commençant un peu avant
+// (PORTEE_DOUX, m). Vers l'avant, le tronc se penche d'abord (d'au plus PORTEE_PENCHE, rad) : devant lui, il y a le mât ou la
+// table ; de côté, c'est le bassin. Valeurs non validées.
+const PORTEE = 1, PORTEE_MAX = 0.2, PORTEE_DOUX = 0.02, PORTEE_PENCHE = 0.4, ACC_PORTEE = 12;
 
 const _d = new THREE.Vector3(), _n = new THREE.Vector3(), _t = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _e = new THREE.Vector3(), _h = new THREE.Vector3();
@@ -127,13 +139,17 @@ const suivi = () => ({ x: new THREE.Vector3(), v: new THREE.Vector3(), c: new TH
 /** Nouvel instant : l'état d'avant devient la référence (une pose redemandée au même instant redonne le même résultat). */
 function suiviSuivant(r) { r.x0.copy(r.x); r.v0.copy(r.v); r.c0.copy(r.c); r.ok0 = r.ok; }
 const _sv = new THREE.Vector3(), _se = new THREE.Vector3();
-/** Avance r vers la cible c (dt en s ; hors de 0 → 0,25 s : saut dans le temps, r se pose sur c). Rend r.x. */
-function suivre(r, c, dt, acc, vmax = Infinity) {
+/** Avance r vers la cible c (dt en s ; hors de 0 → 0,25 s : saut dans le temps, r se pose sur c). Rend r.x.
+ *  Vitesse voulue : celle de la cible, plus de quoi combler l'écart en freinant à temps. (Avant, la vitesse de la cible
+ *  s'ajoutait dans la direction de l'écart : le bassin dépassait sa place de 5 cm puis revenait, deux fois par seconde.
+ *  pied : cet ancien calcul, gardé pour les pieds d'allure, qui rejoignent ainsi leur marche avant d'en passer le bord.) */
+function suivre(r, c, dt, acc, pied = false) {
   if (!(dt > 0 && dt < 0.25) || !r.ok0) { r.x.copy(c); r.v.set(0, 0, 0); r.c.copy(c); r.ok = true; return r.x; }
-  _se.subVectors(c, r.x0);
-  const d = _se.length(), vc = _sv.subVectors(c, r.c0).length() / dt; // (vc : vitesse de la cible)
-  _se.multiplyScalar(d > 1e-9 ? Math.min(d / dt, vmax, Math.sqrt(acc * d) + vc) / d : 0).sub(r.v0); // changement de vitesse voulu
-  const dv = _se.length();
+  _sv.subVectors(c, r.c0).divideScalar(dt); // (vitesse de la cible)
+  const d = _se.subVectors(pied ? c : r.c0, r.x0).length(), vc = pied ? _sv.length() : 0;
+  _se.multiplyScalar(d > 1e-9 ? Math.min(d / dt, Math.sqrt(acc * d) + vc) / d : 0);
+  if (!pied) _se.add(_sv);
+  const dv = _se.sub(r.v0).length(); // (changement de vitesse voulu)
   if (dv > acc * dt) _se.multiplyScalar((acc * dt) / dv);
   r.v.addVectors(r.v0, _se); r.x.copy(r.x0).addScaledVector(r.v, dt); r.c.copy(c); r.ok = true;
   return r.x;
@@ -679,7 +695,7 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
       if (st.dt > 0 || !st.cont) {
         suiviSuivant(Pa.s); suiviSuivant(Pa.h); suiviSuivant(Pa.r);
         const dtp = st.cont ? st.dt : -1;
-        suivre(Pa.s, _w.set(x, 0, z), dtp, ACC_PIED); suivre(Pa.h, _w.set(0, yp, 0), dtp, ACC_LEVE); suivre(Pa.r, _w.set(th, ort, 0), dtp, ACC_ROULE);
+        suivre(Pa.s, _w.set(x, 0, z), dtp, ACC_PIED, true); suivre(Pa.h, _w.set(0, yp, 0), dtp, ACC_LEVE, true); suivre(Pa.r, _w.set(th, ort, 0), dtp, ACC_ROULE, true);
       }
       if (Math.abs(x - Pa.s.x.x) + Math.abs(yp - Pa.h.x.y) + Math.abs(z - Pa.s.x.z) + Math.abs(th - Pa.r.x.x) > 1e-6) {
         x = Pa.s.x.x; yp = Pa.h.x.y; z = Pa.s.x.z; th = Pa.r.x.x; ort = Pa.r.x.y;
@@ -826,13 +842,13 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     bras: [0, 1].map(() => ({ coude: 0, elevation: 0, ecart: 0, arriere: 0, poignet: 0, gene: 0 })),
   };
   objet.userData.articulations = J;
-  const f = V(), g = V(), uT = V(), avT = V(), gT = V(), fH = V(), gH = V(), milieu = V(), pole = V(), ep0 = V(), cible = V();
-  const u1 = V(), u2 = V();
+  const f = V(), g = V(), uT = V(), avT = V(), gT = V(), fH = V(), gH = V(), milieu = V(), pole = V(), poleRepos = V(), ep0 = V(), cible = V();
+  const u1 = V(), u2 = V(), cA = [0, 0, 0];
   const hA = V(), hP = V(); // main libre : axe de la main, paume
   const gp = V(), ga = V(), fa = V(), a1 = V(), a2 = V(), p1 = V(), w2 = V(), qg = Q();
   let derniere = null;
   // état gardé d'une image à l'autre (lecture continue) : côté de la prise de chaque main, regard lissé
-  const cote = [0, 0];
+  const cote = [0, 0], revient = [false, false], reprise = [-9, -9]; // (reprise : dernière fois que la main s'est reprise)
   const vue = { t: null, a0: 0, h0: 0, a: 0, h: 0, k: 1, max: Infinity, brut: null };
   objet.userData.cote = cote; // (sondes d'essai : côté de la prise de chaque main)
   const monte = { t: null, dt: -1, y: null, base: null, v: 0, v0: 0 }; // hauteur du bassin à l'image précédente
@@ -852,8 +868,8 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
   // repère du modèle)
   const coudeTourne = (a, ax, rel, Sh, ref) =>
     versParent(a2.copy(rel).applyQuaternion(_q4.setFromAxisAngle(ax, a)).add(Sh), a2).distanceTo(ref);
-  // --- bras naturel : coude choisi autour de l'axe épaule → poignet (poser, brasNaturel)
-  const nat = { phi: [NaN, NaN], phi0: [NaN, NaN] }; // angle du coude à cette image, à la précédente
+  // --- coude dégagé du corps autour de l'axe épaule → poignet (degagerCoude)
+  const nat = [suivi(), suivi()]; // angle du coude autour de l'axe épaule → poignet (x.x), de chaque côté
   const natR = V(), natS = V(), natE = V(), natP = V(), natL = V(), natF = V(), natH = V(), genouN = [V(), V()], hancheN = [V(), V()];
   const natQ = Q();
   /** Profondeur (m) dont une boule (centre X, rayon r, repère du modèle) entre dans le tronc. */
@@ -922,37 +938,54 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     a.multiplyScalar(Math.cos(bi)).addScaledVector(ga, Math.sin(bi));
     return true;
   }
-  /** Coude naturel du bras i : après ik2 (axe _d, côté du pli _n, coude El), tourne le coude autour de l'axe épaule →
-   *  poignet vers le moindre coût (part w ; le reste : côté du pli habituel). Renvoie la rotation faite. */
-  function coudeNaturel(i, s, Sh, El, Wr, pr, w, suivi) {
-    // direction de référence (angle 0) : vers le bas et l'arrière, perpendiculaire à l'axe
-    natR.copy(uT).negate().sub(avT); natR.addScaledVector(_d, -natR.dot(_d)).normalize();
-    natS.crossVectors(_d, natR); // (angle π/2)
+  /** Main perpendiculaire au tube (a, dans le plan ⟂ à ga) inclinée le long du tube vers l'avant-bras (fav, unitaire). */
+  function incliner(a, fav) {
+    const b = borne(Math.asin(borne(fav.dot(ga), -1, 1)), -BIAIS_MAX, BIAIS_MAX);
+    return a.multiplyScalar(Math.cos(b)).addScaledVector(ga, Math.sin(b));
+  }
+  /** Prise simple (point et axe) : les deux façons de refermer la main, poignet en W, dans a1 et a2 (⟂ au tube) ; faux si le
+   *  poignet est sur l'axe. Écrit gp, ga, et la direction poignet → axe dans _v, son travers dans w2. */
+  function deuxPrises(W) {
+    _v.subVectors(gp, W); _v.addScaledVector(ga, -_v.dot(ga));
+    if (_v.lengthSq() <= 1e-8) return false;
+    _v.normalize(); w2.crossVectors(ga, _v);
+    a1.copy(_v).multiplyScalar(Math.cos(PHI)).addScaledVector(w2, Math.sin(PHI));
+    a2.copy(_v).multiplyScalar(Math.cos(PHI)).addScaledVector(w2, -Math.sin(PHI));
+    return true;
+  }
+  /** Bras i hors du corps : après ik2 (axe _d, côté préféré du pli _n, coude El), tourne le coude autour de l'axe épaule →
+   *  poignet, d'aussi peu que possible depuis le côté appris, s'il entre dans le corps ou dans le tube tenu, ou si le poignet
+   *  se casse ; part w. */
+  function degagerCoude(i, Sh, El, Wr, pr, w, suivi) {
+    natR.copy(_n); natS.crossVectors(_d, natR); // (angle 0 : côté préféré ; angle π/2)
     const h = _e.subVectors(El, Sh).dot(_d), ry = Math.sqrt(Math.max(0, _e.lengthSq() - h * h));
-    const phi1 = Math.atan2(_n.dot(natS), _n.dot(natR)); // côté du pli habituel
-    const prec = suivi ? nat.phi0[i] : NaN;
+    const S = nat[i], prec = suivi && S.ok0 ? S.x0.x : NaN;
     const main = mainPar(pr, Wr, hA, hP);
-    if (main) versModele(pr.point, gp); // (axe : ga, écrit par mainPar)
+    if (pr) versModele(pr.point, gp); // (axe : ga, écrit par mainPar)
+    let simple = false;
+    if (pr && !main) { ga.copy(pr.axe).applyQuaternion(qCapI).multiply(SI).normalize(); simple = deuxPrises(Wr); }
+    const pli = (a) => Math.acos(borne(incliner(natL.copy(a), _c).dot(_c), -1, 1));
     const place = (phi, out) => out.copy(Sh).addScaledVector(_d, h).addScaledVector(natR, ry * Math.cos(phi)).addScaledVector(natS, ry * Math.sin(phi));
     const cout = (phi) => {
       place(phi, natE);
-      _c.subVectors(natE, Sh).normalize();
-      const bas = -_c.dot(uT), dehors = s * _c.dot(gT), devantB = _c.dot(avT);
-      const ec = Math.asin(borne(dehors, -1, 1)), arr = Math.atan2(-devantB, Math.max(0.05, bas));
-      let v = C_BAS * (1 - bas) + C_ECART * Math.max(0, ec - ECART_LIBRE) ** 2 + 0.3 * Math.max(0, ec) ** 2 + C_SERRE * Math.max(0, -ec) ** 2 + C_ARRIERE * Math.max(0, arr - ARRIERE_LIBRE) ** 2 + 0.15 * Math.max(0, arr) ** 2;
-      if (main) v += pr.part * C_POIGNET * Math.max(0, Math.acos(borne(_c.subVectors(Wr, natE).normalize().dot(hA), -1, 1)) - PLI_POIGNET) ** 2;
+      let v = C_APPRIS * (1 - Math.cos(phi));
+      _c.subVectors(Wr, natE).normalize();
+      if (main) v += pr.part * C_POIGNET * Math.max(0, Math.acos(borne(_c.dot(hA), -1, 1)) - PLI_POIGNET) ** 2;
+      else if (simple) v += C_POIGNET * Math.max(0, (cote[i] ? pli(cote[i] > 0 ? a1 : a2) : Math.min(pli(a1), pli(a2))) - PLI_POIGNET) ** 2;
       if (!Number.isNaN(prec)) v += C_SUITE * angleRamene(phi - prec) ** 2;
       return v + C_GENE * (geneBras(Sh, natE, Wr, i) + (main ? pr.part * dansTube(Sh, natE, Wr) : 0));
     };
-    let best = phi1, cb = Infinity;
-    for (let j = 0; j < N_COUDE; j++) { const a = (2 * Math.PI * j) / N_COUDE, v = cout(a); if (v < cb) { cb = v; best = a; } }
-    for (let pas = Math.PI / N_COUDE; pas > 0.004; pas /= 2) { // affinage
-      const va = cout(best - pas), vb = cout(best + pas);
-      if (va < cb && va <= vb) { cb = va; best -= pas; } else if (vb < cb) { cb = vb; best += pas; }
+    let best = 0, cb = cout(0);
+    if (cb > 1e-4) {
+      for (let j = 1; j < N_COUDE; j++) { const a = angleRamene((2 * Math.PI * j) / N_COUDE), v = cout(a); if (v < cb) { cb = v; best = a; } }
+      for (let pas = Math.PI / N_COUDE; pas > 0.004; pas /= 2) { // affinage
+        const va = cout(best - pas), vb = cout(best + pas);
+        if (va < cb && va <= vb) { cb = va; best -= pas; } else if (vb < cb) { cb = vb; best += pas; }
+      }
     }
-    let phi = phi1 + w * angleRamene(best - phi1);
-    if (!Number.isNaN(prec)) { const m = V_COUDE * libre.dt; phi = prec + borne(angleRamene(phi - prec), -m, m); }
-    nat.phi[i] = phi;
+    let phi = w * angleRamene(best);
+    if (!Number.isNaN(prec)) phi = prec + angleRamene(phi - prec);
+    phi = suivre(S, natL.set(phi, 0, 0), Number.isNaN(prec) ? -1 : libre.dt, ACC_COUDE).x;
     place(phi, El);
     _n.copy(natR).multiplyScalar(Math.cos(phi)).addScaledVector(natS, Math.sin(phi));
   }
@@ -1096,7 +1129,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
   function calculAppris(e, poids, marche) {
     const A = appris, [pg, pd] = e.pieds;
     let k = 0;
-    for (let i = 0; i < 2; i++) { A.f[i] = e.mains[i] ? borne(poids[i]) : 0; k = Math.max(k, A.f[i]); }
+    for (let i = 0; i < 2; i++) { A.f[i] = e.mains[i] ? avanceCorps(borne(poids[i])) : 0; k = Math.max(k, A.f[i]); }
     // Pendant un pas, les pieds comptent là où ils seraient debout sous le bassin (part kp, qui passe en DUREE_PAS s) : le
     // pied en l'air et le milieu des chevilles, qui avance par à-coups, faisaient balancer le bassin de 30 cm d'un pas à
     // l'autre au départ et à l'arrivée.
@@ -1117,6 +1150,79 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     }
     corpsAppris(A.pieds, A.mains, A.f, A.o);
     return A.w;
+  }
+  /** Tronc : chaque vertèbre au bout de la précédente (orientations D) ; axes du thorax. */
+  function colonne() {
+    P.spine_01.subVectors(R.spine_01, R.pelvis).applyQuaternion(qBassin).add(R.pelvis); // (suit le bassin incliné)
+    for (let k = 1; k < VERTEBRES.length; k++) {
+      const n = VERTEBRES[k], m = VERTEBRES[k - 1];
+      P[n].subVectors(R[n], R[m]).applyQuaternion(D[m]).add(P[m]);
+    }
+    P.neck_01.subVectors(R.neck_01, R.spine_05).applyQuaternion(D.spine_05).add(P.spine_05);
+    uT.set(0, 1, 0).applyQuaternion(D.spine_05); avT.set(0, 0, 1).applyQuaternion(D.spine_05); gT.set(1, 0, 0).applyQuaternion(D.spine_05);
+  }
+  /** Bras presque tendu : le corps se rapproche des prises, au lieu de laisser la main à côté ; prise trop près du ventre :
+   *  il se recule.
+   *  Chaque main qui tient demande que son épaule soit à moins de PORTEE de la prise (à plat : dans un disque autour d'elle,
+   *  plus large tant que la main n'y est pas) ;
+   *  les épaules vont au plus près qui les contente toutes les deux : vers l'avant, le tronc se penche (d'au plus libre, rad) ;
+   *  le bassin fait le reste, et descend si une jambe est alors trop courte. */
+  const port = suivi(), portP = suivi(), epP = [V(), V()], epB = V();
+  function porteeCorps(e, poids, pg, pd, jambe, dy, hanche, libre, dt) {
+    let but = 0, levier = 0, pente = 0;
+    const v = _w.set(0, 0, 0), B = J.bassin, pn = epB.set(0, 0, 0);
+    for (let k = 0; k < VERTEBRES.length; k++) levier += (R[VERTEBRES[k + 1] || 'upperarm_l'].y - R[VERTEBRES[k]].y) * PART_PENCHE[k] * S.y;
+    for (let i = 0; i < 2; i++) {
+      versParent(_t.subVectors(R['upperarm' + C[i]], R.spine_05).applyQuaternion(D.spine_05).add(P.spine_05), epP[i]);
+      if (e.mains[i]) but = Math.max(but, poids[i]);
+    }
+    const haut = (x, z) => { // hauteur du bassin que permettent les deux jambes, bassin déplacé de (x, z)
+      let y = Infinity;
+      for (let i = 0; i < 2; i++) {
+        const p = i ? pd : pg, s = i ? -1 : 1, hx = B.x + x + g.x * s * hanche - p.x, hz = B.z + z + g.z * s * hanche - p.z;
+        y = Math.min(y, p.y + Math.sqrt(Math.max(0, (jambe * 0.985) ** 2 - hx * hx - hz * hz)) + dy);
+      }
+      return y;
+    };
+    if (but > 0) {
+      const y0 = Math.max(B.y, haut(0, 0));
+      for (let n = 0; n < 5; n++) {
+        for (let i = 0; i < 2; i++) {
+          const m = e.mains[i], k = m ? borne(poids[i]) : 0;
+          if (!k) continue;
+          const x = m.x - epP[i].x - v.x, y = m.y - epP[i].y - v.y, z = m.z - epP[i].z - v.z, d = Math.hypot(x, z);
+          if (d < 1e-3) continue;
+          const Lp = PORTEE * (L.bras[i] + L.avantBras[i]) * S.y + 0.5 * (1 - lisse01(k)), r = Math.sqrt(Math.max(1e-4, Lp * Lp - y * y)), ex = d - r;
+          if (!n && ex > 0) pente = Math.max(pente, -y / r);
+          const pas = Math.min(d, (n ? Math.max(0, ex) : (ex + Math.hypot(ex, PORTEE_DOUX)) / 2));
+          v.x += (x / d) * pas; v.z += (z / d) * pas;
+        }
+        // (à l'inverse, prise si près que le poignet serait dans le ventre : il se recule d'autant)
+        for (let i = 0; i < 2; i++) {
+          const m = e.mains[i], k = m ? borne(poids[i]) : 0;
+          if (!k) continue;
+          const prof = dansTronc(versModele(_t.subVectors(m, v), natE), R_AVANT + 0.01) * lisse01(k);
+          if (prof > 0) { _t.sub(B).setY(0).setLength(prof); v.x -= _t.x; v.z -= _t.z; }
+        }
+        const l = Math.hypot(v.x, v.z);
+        if (l > PORTEE_MAX) { v.x *= PORTEE_MAX / l; v.z *= PORTEE_MAX / l; }
+        v.y = Math.min(0, haut(v.x, v.z) - y0);
+      }
+      const l = Math.hypot(v.x, v.z), av = v.x * f.x + v.z * f.z; // (part vers l'avant : le tronc)
+      if (av > 0) {
+        // (penché, l'épaule avance et descend : vers une prise plus basse qu'elle, il en faut d'autant moins)
+        const e0 = _t.addVectors(epP[0], epP[1]).multiplyScalar(0.5).sub(B), avance = levier * (1 + (pente * Math.max(0, e0.x * v.x + e0.z * v.z)) / l / e0.y);
+        const th = Math.min(libre, av / avance), reste = 1 - (th * avance) / l;
+        pn.set((v.x / l) * th, 0, (v.z / l) * th); v.x *= reste; v.z *= reste; v.y = Math.min(0, haut(v.x, v.z) - y0);
+      }
+    }
+    const d = suivre(port, v, dt, ACC_PORTEE);
+    B.add(d); origine.add(d);
+    const p = _v.copy(suivre(portP, pn, dt, ACC_PORTEE / levier)).applyQuaternion(qCapI), a = p.length();
+    if (a < 1e-5) return;
+    p.set(p.z / a, 0, -p.x / a);
+    for (let k = 0; k < VERTEBRES.length; k++) D[VERTEBRES[k]].premultiply(_q.setFromAxisAngle(p, a * PART_PENCHE[k]));
+    colonne();
   }
   function attenteDebout(e, bal) {
     let but = 0;
@@ -1149,13 +1255,10 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
    *   à la hanche : épaules d'équerre avec le bassin),
    *   tournePlus: rad (facultatif, + vers la gauche : ajouté à la torsion du tronc vers les mains),
    *   inclineLat: rad (facultatif, + vers la gauche : tronc incliné de côté, contrepoids d'une charge portée d'un côté),
-   *   brasNaturel: 0 → 1, ou [g, d] (facultatif : coude choisi autour de l'axe épaule → poignet, bas, près du flanc, hors
-   *   du tronc, de la cuisse, de la tête (et du tube tenu par prendrePar) ; la main reste sur sa prise ; poser écrit alors gene: [g, d], profondeur en
-   *   m dont le bras entre encore dans le corps, et tendu: [g, d], 1 si la cible est hors de portée ou le bras presque
-   *   tendu) ; prises données par prendrePar : main dessous ou dessus,
    *   coudes: [Vector3|null, Vector3|null] (facultatif : côté du pli du coude imposé, repère du parent ; longueur de 0 à 1 :
-   *   sa part, le reste étant le côté habituel ; bras qui passe au-dessus d'une poutre ; avec brasNaturel, le coude naturel cède
-   *   cette part),
+   *     sa part, le reste étant le côté appris de vraies personnes (bras-appris.js) ; bras qui passe au-dessus d'une poutre ;
+   *     dans tous les cas, le coude s'en écarte de ce qu'il faut pour ne pas entrer dans le corps ni dans le tube tenu),
+   *   brasNaturel: sans effet depuis le coude appris (il vaut pour tous les gestes),
    *   mainDirecte: booléen (facultatif : la main qui prend ou lâche tourne toujours par le plus court chemin, sauf presque
    *   demi-tour ; sinon elle peut faire le grand tour, poignet cassé à 170° en chemin),
    *   centre: Vector3 (facultatif : bassin au-dessus de ce point au lieu du milieu des chevilles ; allure l'écrit),
@@ -1170,7 +1273,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     const suite = dtv >= 0 && dtv < 0.25;
     if (e.souffle === undefined || e.souffle !== sansSaut.t) { // (nouvel instant)
       sansSaut.dt = sansSaut.t === null || e.souffle === undefined ? -1 : e.souffle - sansSaut.t; sansSaut.t = e.souffle ?? null;
-      suiviSuivant(sansSaut.bassin); suiviSuivant(sansSaut.tronc); suiviSuivant(appris.dep); suiviSuivant(appris.rot); appris.kp0 = appris.kp;
+      suiviSuivant(sansSaut.bassin); suiviSuivant(sansSaut.tronc); suiviSuivant(appris.dep); suiviSuivant(appris.rot); suiviSuivant(port); suiviSuivant(portP); appris.kp0 = appris.kp;
       for (let i = 0; i < 2; i++) {
         suiviSuivant(sansSaut.mains[i]); suiviSuivant(sansSaut.coudes[i]); suiviSuivant(sansSaut.genoux[i]);
         sansSaut.kp0[i] = sansSaut.kp[i]; sansSaut.vc0[i] = sansSaut.vc[i];
@@ -1338,51 +1441,44 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     let pencheMarche = 0.05 * marche + marche * (CH_AVANT * Math.abs(chP) - CH_DEVANT * chC);
     if (e.penche !== undefined && e.penche !== null) { penche = e.penche; pencheMarche = 0; }
     if (e.penchePlus) penche = penche * (1 - wa) + wa * Math.max(penche, 0.04 + e.penchePlus) + (1 - wa) * e.penchePlus;
-    { const T = suivre(sansSaut.tronc, _t.set(tourne, penche, e.inclineLat || 0), dts, ACC_TRONC); tourne = T.x; penche = T.y; }
+    { const T = suivre(sansSaut.tronc, _t.set(tourne, penche, (e.inclineLat || 0) - wa * ao[10]), dts, ACC_TRONC); // (ao[10] : roulis du thorax appris)
+      tourne = T.x; penche = T.y; }
     const sf = e.souffle ? 0.012 * Math.sin(e.souffle * 1.6) : 0; // respiration
     // en marchant, le thorax tourne, penche et roule comme relevé (marche-captee.js) : bien moins que le bassin, et en
     // retard sur lui ; les vertèbres passent de l'un à l'autre
     if (am) pencheMarche += am * corpsMarche('pencheT', cM, pM);
     const tordM = am ? am * corpsMarche('lacetT', cM, pM) - lacetPas : -lacetPas, roulisM = am ? am * corpsMarche('roulisT', cM, pM) : 0;
-    const rA = wa * ao[10]; // (roulis du thorax appris)
     const roulis = -2 * attente.x + CH_INCL * chP - sansSaut.tronc.x.z; // (+ : penché vers la droite, à l'opposé d'une charge à gauche)
     for (let k = 0; k < VERTEBRES.length; k++) {
       D[VERTEBRES[k]].setFromAxisAngle(HAUT, (tourne + tordM) * PART_TOURNE[k])
-        .multiply(_q.setFromAxisAngle(AXE_Z, roulis * PART_TOURNE[k] + apR + (rA - apR) * PART_TOURNE[k] + bascule + (roulisM - bascule) * PART_ROULE[k]))
+        .multiply(_q.setFromAxisAngle(AXE_Z, roulis * PART_TOURNE[k] + apR * (1 - PART_TOURNE[k]) + bascule + (roulisM - bascule) * PART_ROULE[k]))
         .multiply(_q2.setFromAxisAngle(AXE_X, apP + pencheB + (penche + pencheMarche + sf - apP - pencheB) * PART_PENCHE[k]));
     }
     for (let k = 0; bal?.penteVirage && k < VERTEBRES.length; k++) D[VERTEBRES[k]].premultiply(_q.setFromAxisAngle(AXE_Z, -bal.penteVirage * PART_PENCHE[k])); // penché dans le virage (allure)
-    P.spine_01.subVectors(R.spine_01, R.pelvis).applyQuaternion(qBassin).add(R.pelvis); // (suit le bassin incliné)
-    for (let k = 1; k < VERTEBRES.length; k++) {
-      const n = VERTEBRES[k], m = VERTEBRES[k - 1];
-      P[n].subVectors(R[n], R[m]).applyQuaternion(D[m]).add(P[m]);
-    }
+    colonne();
     const D5 = D.spine_05;
-    P.neck_01.subVectors(R.neck_01, R.spine_05).applyQuaternion(D5).add(P.spine_05);
-    uT.set(0, 1, 0).applyQuaternion(D5); avT.set(0, 0, 1).applyQuaternion(D5); gT.set(1, 0, 0).applyQuaternion(D5);
     fH.set(Math.sin(tourne), 0, Math.cos(tourne)); gH.set(fH.z, 0, -fH.x);
 
-    // bras : clavicule, puis épaule → poignet par cinématique inverse, coudes vers le bas, l'arrière et l'extérieur
+    if (!e.assis) porteeCorps(e, poids, pg, pd, jambe, dy, hanche, borne((e.pencheMax ?? 1) - penche, 0, PORTEE_PENCHE), dts);
+
+    // bras : clavicule, puis épaule → poignet par cinématique inverse, coude là où une vraie personne le met
     if (e.souffle !== libre.t) { // (nouvel instant : la pose précédente devient la référence du bras libre)
       libre.dt = libre.t === null || e.souffle === undefined ? -1 : e.souffle - libre.t; libre.t = e.souffle;
       for (let i = 0; i < 2; i++) {
         libre.p0[i].copy(libre.p[i]); libre.q0[i].copy(libre.q[i]); libre.d0[i].copy(libre.d[i]); libre.ok0[i] = libre.ok[i];
         libre.c0[i].copy(libre.c[i]); libre.kc0[i] = libre.kc[i];
-        nat.phi0[i] = nat.phi[i]; nat.phi[i] = NaN;
+        suiviSuivant(nat[i]); nat[i].ok = false;
       }
     }
-    const natu = e.brasNaturel || 0;
     cuissesN(e, capM, bal?.capPieds);
-    if (natu && !e.gene) { e.gene = [0, 0]; e.tendu = [0, 0]; }
     for (let i = 0; i < 2; i++) {
       const c = C[i], s = i === 0 ? 1 : -1, cl = 'clavicle' + c;
       P[cl].subVectors(R[cl], R.spine_05).applyQuaternion(D5).add(P.spine_05);
       ep0.subVectors(R['upperarm' + c], R[cl]).applyQuaternion(D5).add(P[cl]);
       const Lb = L.bras[i] + L.avantBras[i];
       const k = e.mains[i] ? borne(poids[i]) : 0;
+      if (k <= 0 || k >= 1) revient[i] = k >= 1; // (main partie de sa prise : elle revient ; partie du bras au repos : elle y va)
       let retard = 0, doigtsBal = 0; // (main libre : angle de retard sur l'avant-bras, rad ; doigts qui bougent à peine)
-      // coude vers le bas, l'arrière et l'extérieur (bras qui tient ou qui vise quelque chose)
-      pole.copy(uT).multiplyScalar(-0.7).addScaledVector(avT, -0.3).addScaledVector(gT, s * 0.55);
       if (k < 1) {
         // Bras le long du corps, balancés en marchant (ou en chemin vers la cible) : le balancement part de l'épaule
         // (le bras décrit un arc, la main ne glisse pas), bras opposé à la jambe qui avance. Bras écarté du corps
@@ -1404,16 +1500,27 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
         u2.copy(HAUT).multiplyScalar(-Math.cos(tf) * Math.cos(af)).addScaledVector(fH, Math.sin(tf) * Math.cos(af)).addScaledVector(gH, s * Math.sin(af));
         cible.copy(ep0).addScaledVector(u1, L.bras[i]).addScaledVector(u2, L.avantBras[i]);
         // côté du pli du coude : celui du bras calculé ici, puis celui du geste à mesure que la main va vers la cible
-        _v.copy(u1).addScaledVector(u2, -u1.dot(u2)); // (vers l'arrière : à l'opposé de l'avant-bras)
-        if (_v.lengthSq() > 1e-8) pole.lerp(_v.normalize(), (1 - k) ** 2);
-        if (k > 0) cible.lerp(versModele(e.mains[i], _v), k);
+        poleRepos.copy(u1).addScaledVector(u2, -u1.dot(u2)).normalize(); // (vers l'arrière : à l'opposé de l'avant-bras)
+        if (k > 0) {
+          // la main ne va pas en ligne droite : vitesse en cloche, trajet un peu courbe (relevés : bras-appris.js) ; vers une
+          // prise donnée (prendrePar), elle arrive du côté où la paume est ouverte (dessous : elle vient d'en bas)
+          const p = i ? premiereMain(avanceMain(k, revient[i])) : avanceMain(k, revient[i]);
+          versModele(e.mains[i], _v); _e.subVectors(_v, cible);
+          const l = _e.length();
+          if (l > 1e-4) {
+            _w.copy(gT).multiplyScalar(s * DEHORS).addScaledVector(avT, DEVANT);
+            if (mainPar(e.prises?.[i], _v, hA, hP)) _w.lerp(hP.negate(), borne(e.prises[i].part));
+            _w.addScaledVector(_e, -_w.dot(_e) / (l * l));
+            cible.addScaledVector(_e, p).addScaledVector(_w, courbeMain(p) * l);
+          }
+        }
         // Le poignet du bras libre (ou qui rejoint, qui quitte une cible) ne va pas plus vite que V_POIGNET (repère du
         // parent : avec la marche et la rotation du corps). Le balancement suit la phase du pas : quand la cadence monte
         // (pas courts et rapides en tournant), que l'ampleur change vite ou que le cap tourne vite (virage serré), la main
         // libre sautait de 10 à 12 cm d'une image à l'autre ; bornée ainsi, quelles que soient la phase et la cadence.
         if (libre.dt > 0 && libre.dt < 0.25 && libre.ok0[i]) {
           versParent(cible, _v).sub(libre.p0[i]);
-          const dl = _v.length(), dmax = V_POIGNET * libre.dt;
+          const dl = _v.length(), dmax = V_POIGNET * (1 + 0.5 * k * k) * libre.dt; // (presque à sa prise, elle la rattrape si celle-ci bouge)
           if (dl > dmax) versModele(_v.multiplyScalar(dmax / dl).add(libre.p0[i]), cible);
         }
         versParent(cible, libre.p[i]); libre.ok[i] = true;
@@ -1426,10 +1533,8 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       // (charge portée d'un côté : la clavicule avance encore quand la main n'atteint pas tout à fait sa prise, celle
       // qui tient le tube en travers du ventre ; valeur non validée)
       const avance = 0.2 * borne((_v.dot(avT) / Lb - 0.45) / 0.45) + CH_AVANCE * borne(4 * Math.abs(chP)) * k * borne((_v.length() - 0.97 * Lb) / 0.08);
-      const wn = natu ? (typeof natu === 'number' ? natu : natu[i]) * lisse01(k) : 0; // (bras naturel : 0, comme avant)
-      const avanceN = wn > 0 ? wn * AVANCE_NAT * lisse01((_v.length() / Lb - 0.72) / 0.26) * borne(_v.dot(avT) / Lb / 0.3) : 0; // (l'épaule avance vers une main loin devant)
       const baisseCh = CH_EPAULE * Math.max(0, s * chP) * (1 - borne(bal?.chargeEpaule || 0)); // épaule tirée par la charge
-      D[cl].copy(D5).multiply(_q.setFromAxisAngle(AXE_Z, s * (monte - baisseCh))).multiply(_q2.setFromAxisAngle(HAUT, -s * (avance + avanceN)));
+      D[cl].copy(D5).multiply(_q.setFromAxisAngle(AXE_Z, s * (monte - baisseCh))).multiply(_q2.setFromAxisAngle(HAUT, -s * avance));
       const Sh = P['upperarm' + c].subVectors(R['upperarm' + c], R[cl]).applyQuaternion(D[cl]).add(P[cl]);
       // (bras tendu, la main n'atteint pas tout à fait sa prise : l'épaule va vers elle, comme l'omoplate qui glisse, d'au
       // plus EPAULE_VERS ; sinon la main s'arrêtait à 3 à 5,5 cm de la pièce)
@@ -1447,12 +1552,16 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
         Sh.copy(P[cl]).add(_w); reste -= va;
       }
       const El = P['lowerarm' + c], Wr = P['hand' + c];
+      // côté du pli : là où une vraie personne met son coude, la main à cette place (coudeAppris) ; bras libre : celui du repos
+      _v.subVectors(cible, Sh).divideScalar(Lb);
+      coudeAppris(s * _v.dot(gT), _v.dot(uT), _v.dot(avT), cA);
+      pole.copy(gT).multiplyScalar(s * cA[0]).addScaledVector(uT, cA[1]).addScaledVector(avT, cA[2]);
+      if (k < 1) pole.lerp(poleRepos, (1 - k) ** 2);
       const pc = e.coudes ? e.coudes[i] : null; // (côté du pli imposé)
       if (pc) { _v.copy(pc).applyQuaternion(qCapI); pole.normalize().multiplyScalar(1 - Math.min(1, pc.length())).add(_v); }
       plier(sansSaut.coudes[i], Sh, cible, L.bras[i], L.avantBras[i], dts);
       ik2(Sh, cible, L.bras[i], L.avantBras[i], pole, El, Wr);
-      const wc = pc ? wn * (1 - Math.min(1, pc.length())) : wn;
-      if (wc > 0) coudeNaturel(i, s, Sh, El, Wr, e.mains[i] && e.prises?.[i], wc, libre.dt > 0 && libre.dt < 0.25);
+      if (k > 0) degagerCoude(i, Sh, El, Wr, e.prises?.[i], lisse01(k), libre.dt > 0 && libre.dt < 0.25);
       // Coude : en lecture continue, il ne va pas plus vite que V_POIGNET ; sinon il tourne moins vite autour de l'axe
       // épaule → poignet (le poignet ne bouge pas : une main qui tient reste sur sa prise). Main tout près de l'épaule
       // (tube sur l'épaule), l'axe passe presque à l'opposé du côté visé pour le pli : le coude tournait de 9 cm d'une
@@ -1492,7 +1601,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       else if (kp > 0) kp = Math.max(0, kp);
       sansSaut.kp[i] = kp;
       // (prise quittée : la main se rouvre et se redresse peu à peu, autour de l'axe qu'elle tenait)
-      const pr = prV || (kp > 0 ? prG : null), ks = kp * (e.serre ? e.serre[i] : 1);
+      const pr = prV || (kp > 0 ? prG : null), ks = fermeture(kp) * (e.serre ? e.serre[i] : 1);
       torsion[i] = 0;
       // main libre (en proportion de ce qu'elle ne tient ni ne vise : sans saut quand elle prend ou lâche) : main qui
       // traîne derrière l'avant-bras qui se balance (rotation autour de l'axe gauche-droite du corps), paume vers la
@@ -1530,26 +1639,28 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       if (kp > 0) {
         if (prV) versModele(pr.point, gp); else versModele(_v.copy(prG.point).add(J.poignet[i]), gp);
         ga.copy(pr.axe).applyQuaternion(qCapI).multiply(SI).normalize();
-        _v.subVectors(gp, Wr); _v.addScaledVector(ga, -_v.dot(ga));
-        if (_v.lengthSq() > 1e-8) {
-          _v.normalize();
-          w2.crossVectors(ga, _v);
+        if (deuxPrises(Wr)) {
           fa.subVectors(Wr, El).normalize();
-          // deux façons de refermer la main autour de l'axe : celle qui plie le moins le poignet
-          const cs = Math.cos(PHI), sn = Math.sin(PHI);
-          a1.copy(_v).multiplyScalar(cs).addScaledVector(w2, sn);
-          a2.copy(_v).multiplyScalar(cs).addScaledVector(w2, -sn);
-          // préférence : pouce vers le milieu du corps, vers le haut, vers l'avant ; et poignet peu plié ; on ne
+          // deux façons de refermer la main autour de l'axe (pouce le long de ±ga) : celle qu'un vrai bras peut faire ; on ne
           // change de côté que si l'autre est nettement meilleur (pas de main qui se retourne d'une image à l'autre)
-          const pref = ga.dot(_t.copy(gT).multiplyScalar(-s)) + 0.7 * ga.dot(uT) + 0.4 * ga.dot(avT);
-          const note1 = pref + 0.6 * a1.dot(fa), note2 = -pref + 0.6 * a2.dot(fa);
+          p1.copy(_v).multiplyScalar(Math.sin(PHI));
+          _t.copy(_n).negate().addScaledVector(fa, _n.dot(fa)).normalize(); // (coude plié à angle droit, pouce en haut)
+          const note = (a, pouce) => {
+            const pli = Math.acos(borne(incliner(a, fa).dot(fa), -1, 1)), tord = Math.acos(borne(s * pouce * ga.dot(_t), -1, 1));
+            return -(Math.max(0, pli - POIGNET_LIBRE) ** 2) - Math.max(0, tord - TORSION_LIBRE) ** 2 - 0.04 * tord * tord;
+          };
+          const note1 = note(a1, 1), note2 = note(a2, -1);
           let sg = note1 >= note2 ? 1 : -1;
           // (une main qui tient, qui lâche, ou qui approche ne tourne pas autour de ce qu'elle tient : elle garde son
           // côté ; elle n'en change qu'au début du geste, quand elle est encore loin)
-          if (cote[i] && sg !== cote[i] && (kp > 0.2 || lache[i] || Math.abs(note1 - note2) < 0.35)) sg = cote[i];
+          if (cote[i] && sg !== cote[i] && !(pr.doigts && pr.part >= 1) && (kp > 0.2 || lache[i] || Math.abs(note1 - note2) < 0.1)) {
+            const t = e.souffle ?? 0; // (sauf si le poignet casse : elle se reprend)
+            if (kp >= 1 && suite && !e.cotes && Math.abs(note1 - note2) > GAIN_REPRISE && t - reprise[i] > REPOS_MAIN && t - reprise[1 - i] > REPRISE) reprise[i] = t; else sg = cote[i];
+          }
           if (e.cotes) sg = e.cotes[i];
           cote[i] = sg;
-          p1.copy(_v).multiplyScalar(sn).addScaledVector(w2, -sg * cs);
+          serre[i] *= 1 - 0.75 * Math.sin(Math.PI * borne(((e.souffle ?? 0) - reprise[i]) / REPRISE));
+          p1.addScaledVector(w2, -sg * Math.cos(PHI));
           repere(sg > 0 ? a1 : a2, p1, qg).multiply(F0['hand' + c]);
           if (mainPar(pr, Wr, hA, hP)) { // prise donnée (prendrePar) : main dessous ou dessus, poignet droit
             repere(hA, hP, _q3).multiply(F0['hand' + c]);
@@ -1627,7 +1738,6 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
         if (av) { _c.set(1, 0, 0).applyQuaternion(_q.copy(F0['hand' + c]).invert()).applyQuaternion(Dh); m.poignet = Math.acos(borne(_c.dot(w), -1, 1)) * deg; }
         _e.subVectors(R['middle_01' + c], R['hand' + c]).applyQuaternion(Dh).add(Wr);
         m.gene = Math.max(geneBras(Sh, El, Wr, i), dansCorps(_e, R_MAINS, i), 0);
-        if (natu) { e.gene[i] = m.gene; e.tendu[i] = k > 0 && (Sh.distanceTo(cible) > L.bras[i] + L.avantBras[i] - 1e-3 || m.coude > 165) ? 1 : 0; }
       }
       versParent(Sh, J.epaule[i]); versParent(El, J.coude[i]); versParent(Wr, J.poignet[i]); versParent(cible, J.vise[i]);
     }
@@ -1724,8 +1834,8 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     if (derniere?.balance?._pas) derniere.balance._pas.t = null;
     vue.t = null; vue.brut = null;
     attente.t = null;
-    cote[0] = cote[1] = 0;
-    nat.phi[0] = nat.phi[1] = nat.phi0[0] = nat.phi0[1] = NaN;
+    cote[0] = cote[1] = 0; reprise[0] = reprise[1] = -9;
+    for (const S of nat) S.ok = S.ok0 = false;
     kpPrec[0] = kpPrec[1] = 0; lache[0] = lache[1] = false;
   }
 
