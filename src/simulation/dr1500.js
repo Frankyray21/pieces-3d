@@ -43,6 +43,7 @@ import { gainer, gainerModele } from './gaine.js';
 import { telecommandeDR } from './console-commandes.js';
 import { telecommandeVivante, LEVIERS_DR } from './telecommande-dr.js';
 import { creerPersonnage, equipeAttendue, allure } from './personnage.js';
+import { bruit, guette, palier } from './regard-vivant.js';
 import { creerChaise } from './chaise-foreur.js';
 import { porteCloture } from './porte-cloture.js';
 import { creerEnceinte } from './enceinte.js';
@@ -524,6 +525,10 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     return LEVIERS_DR.rotation;
   }
   let zG = LEVIERS_DR.rotation;
+  const _gF = [0, 0, 0, 0];
+  let assiseF = 0;
+  /** Changement de position sur la chaise (−1 → 1), suivi en une seconde environ. */
+  const lissePause = (t, dt) => (assiseF += (palier(t, 6.5, 23) - assiseF) * (foreurPose && dt < 0.2 ? 1 - Math.exp(-dt * 1.5) : 1));
   const _pA = new THREE.Vector3(), _pB = new THREE.Vector3();
   /** Télécommande à l'instant de l'étape : leviers, voyants, écran. */
   function poserTelecommande(dt) {
@@ -545,7 +550,6 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
 
   /** Pose du foreur ; dt : temps depuis l'image précédente (le regard le suit en douceur). */
   function poserForeur(temps, dt) {
-    const coup = Math.sin(temps * 0.7) > 0.75; // un coup d'œil d'environ 2 s toutes les 9 s à la télécommande
     const bF = enceinteA(e.etape, e.t, _bF);
     const u = bF.signe;
     // mains sur les palettes des leviers actionnés (telecommande-dr.js) : la gauche passe du levier de rotation à
@@ -573,13 +577,31 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     poseF.penche = PENCHE_F - (PENCHE_F - PENCHE_REPOS) * r;
     if (u !== null) geste(u, r);
     else { mainG.copy(BASE_G); prisesF[0].point.copy(PALETTE_G); }
-    if (u !== null && u < FIN_SIGNE + 0.3) { if (u > 1.05 && u < 2.0) visF.copy(OUVERTURE); else visF.copy(aide.articulations.tete); }
+    // petites corrections : la main reste sur sa palette (ou sur la cuisse) ; elle y glisse de quelques millimètres et desserre un
+    // peu ses doigts par moments, sans bouger la commande (valeurs d'aspect)
+    for (let i = 0; i < 2; i++) {
+      const g = 25 + 5 * i, k = u !== null && i === 0 ? 0 : 1;
+      _fr.set(0.003 * bruit(0.7 * temps, g), 0.003 * bruit(0.5 * temps, g + 1), 0.005 * bruit(0.6 * temps, g + 2)).multiplyScalar(k);
+      poseF.mains[i].add(_fr); prisesF[i].point.addScaledVector(_fr, 0.3 + 0.7 * r);
+      serreF[i] *= 1 - 0.22 * k * Math.max(0, bruit(0.45 * temps, g + 5));
+    }
+    poseF.penche += 0.03 * lissePause(temps, dt); // (assis, il change un peu de position de temps en temps)
+    // regard : la tête de la foreuse, la télécommande (écran, voyants, la main sur sa palette), l'aide-foreur quand il le voit,
+    // chacun de 1 à 4 s, sans rythme régulier (guette, regard-vivant.js ; parts du temps : valeurs non validées)
+    const voitAide = aide.articulations.tete.x > POSTE_F.x + 0.3;
+    if (u !== null && u < FIN_SIGNE + 0.3) { if (u > 0.7 && u < 1.7) visF.copy(OUVERTURE); else visF.copy(aide.articulations.tete); } // (il regarde la porte avant de la montrer)
     else if (bF.bloc) {
       const v = bF.phase === 'verrou' || bF.phase === 'vert';
-      if (v && porte) visF.copy(porte.voyant); else visF.copy(aide.articulations.tete);
-    } else if (coup) visF.copy(COMMANDES);
-    else teteMonde(visF);
-    regardF.lerp(visF, foreurPose && dt < 0.2 ? 1 - Math.exp(-dt * 3) : 1);
+      if (v && porte) visF.copy(porte.voyant); else if (voitAide) visF.copy(aide.articulations.tete); else teteMonde(visF);
+    } else {
+      const mat = bF.dedans; // (l'aide-foreur travaille dans l'enceinte, ou est dehors)
+      _gF[0] = mat ? 1.4 : 4; _gF[1] = mat ? 1.4 : 2.2; _gF[2] = !voitAide ? 0 : mat ? 5 : 1; _gF[3] = r < 0.5 ? 1.2 : 0;
+      const k = guette(temps, _gF, 2.4, 21);
+      if (k === 1) visF.copy(COMMANDES); else if (k === 2) visF.copy(aide.articulations.tete); else if (k === 3) visF.copy(LEVIERS[palier(temps, 2.4, 22) > 0 ? 1 : 0]); else teteMonde(visF);
+      // le levier qu'il va prendre : il le regarde un peu avant que sa main y aille
+      if (teleV && hydrauliquePermise(e.etape, e.t)) { const n = choixGauche(e.etape, e.t + 0.4, true); if (Math.abs(n - zG) > 0.3) visF.copy(teleV.prise(n, _pA) ?? _pA); }
+    }
+    regardF.copy(visF); // (la tête y va en douceur : personnage.js, viserRegard)
     foreurPose = true;
     poseF.souffle = temps;
     poseF.bob = 0; // assis : le bassin reste sur la chaise

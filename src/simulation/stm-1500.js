@@ -44,6 +44,7 @@ import { creerRetourEau } from './retour-eau.js';
 import { creerVidage, C_HANCHE_TABLE } from './vidage-carotte.js';
 import { Y_HANCHE, PORT, BIAIS, TORSION, mainPortage, autourDuTube } from './portage-hanche.js';
 import { creerChaise } from './chaise-foreur.js';
+import { bruit, guette, palier } from './regard-vivant.js';
 
 const S = MECA.feed.stroke; // 1,808 m
 const ROD_L = 3.048; // tige de 10 pi
@@ -1869,7 +1870,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     const bs = baisseAide(t);
     for (let i = 0; bs > 0 && i < 2; i++) epA[i].addScaledVector(_af, 0.05 * bs).y -= PLIE * bs;
     poseAide.souffle = temps;
-    cibles(t, r);
+    viserAvance(t, r);
     aide.poser(poseAide);
     // portage à la hanche : le tube suit le bassin, qui descend un peu à chaque pas (les mains le tiennent) ; mains
     // et regard recalculés sur le tube ainsi placé
@@ -1879,8 +1880,42 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       tP.matrix.elements[13] -= 0.9 * (aide.articulations.descente - poseAide.plie) * Math.min(lisse((t - a) / 0.7), lisse((b - t) / 0.7));
       tP.matrixWorldNeedsUpdate = true;
       cibles(t, r);
+      poseAide.regard = regardP;
       aide.poser(poseAide);
     }
+  }
+
+  // Il regarde avant d'agir : une vraie personne a la tête sur ce qu'elle va prendre 0,2 à 0,9 s avant la main, et elle la
+  // tourne vers son nouveau chemin avant le corps (regard-vivant.js). Le point regardé est donc celui du geste
+  // AVANCE_REGARD s plus tard, et la prise qui vient (main dont la part monte d'ici là) est donnée d'avance (poser,
+  // e.prochain). Seul le regard change : mains et corps restent ceux de l'instant t. (0,4 s : dans la fourchette captée)
+  const AVANCE_REGARD = 0.4;
+  const regardP = new THREE.Vector3(), prochain = [0, 1].map(() => ({ P: new THREE.Vector3(), k: 0 }));
+  poseAide.avance = true; poseAide.prochain = prochain;
+  function viserAvance(t, r) {
+    const T = poseAide, w = [0, 0];
+    tRegard = T.souffle + AVANCE_REGARD;
+    trajetAide(t + AVANCE_REGARD, _ta); cibles(t + AVANCE_REGARD, r);
+    regardP.copy(T.regard);
+    for (let i = 0; i < 2; i++) if (T.mains[i] && T.prises[i]) { w[i] = T.poids[i]; prochain[i].P.copy(T.prises[i].point); }
+    trajetAide(t, _ta);
+    if (e.etape === 4 && t >= RC.arr && t < RC.dep) cibles(t, r); // (pose-table.js : ses mains suivent les genoux de l'appel précédent)
+    cibles(t, r);
+    T.regard = regardP; T.guet = guetteDehors;
+    for (let i = 0; i < 2; i++) prochain[i].k = lisse((w[i] - (T.mains[i] && T.prises[i] ? T.poids[i] : 0)) / 0.25);
+  }
+  // En attendant dehors, il ne fixe pas la foreuse : il suit surtout l'arrière de la tête (les tiges, la rod ; au treuil, l'overshot
+  // et le câble) et la tête de la foreuse, jette un coup d'œil au foreur et au voyant de la porte, chacun de 1 à 4 s (guette ;
+  // parts du temps : valeurs non validées).
+  let tRegard = 0, guetteDehors = false;
+  const _guet = [0, 0, 0, 0];
+  function guetDehors(tete, axe, bout, out, treuil) {
+    guetteDehors = true;
+    const de = (p) => Math.abs(angleRamene(Math.atan2(p.x - _ta.p.x, p.z - _ta.p.z) - _ta.cap)) < 1.2; // (ce qu'il voit sans se retourner)
+    _guet[0] = treuil ? 2 : 4; _guet[1] = treuil ? 4 : 3; _guet[2] = de(foreur.articulations.tete) ? 1.6 : 0; _guet[3] = porte && de(porte.voyant) ? 0.9 : 0;
+    const i = guette(tRegard, _guet, 2.6, 4);
+    if (i === 1) axe(bout - (treuil ? 0.6 : 0.4), out); else if (i === 2) out.copy(foreur.articulations.tete); else if (i === 3) out.copy(porte.voyant); else tete(out);
+    return out;
   }
 
   // part du portage sous le bras (w : 0 → 1 ; il commence pendant H au mât et finit dans la bascule à la table) et biais du
@@ -2041,6 +2076,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // son chemin : plus loin, un peu plus bas que l'horizontale (3,5 m devant, 0,5 m sous la poitrine ; valeur non validée)
     const devant = (out) => out.set(_ta.p.x + 3.5 * f.x, poitrine.y - 0.5, _ta.p.z + 3.5 * f.z);
     let regard = regardA;
+    guetteDehors = false;
     // au mât (6e vague) : il regarde le bas du tube qui descend au plancher, le plancher où il descend (G), le tube qu'il
     // reprend, la lance quand elle quitte le diabolo (ou s'y pose : tube vide), puis son chemin
     const regardMat = (tube, s) => {
@@ -2151,14 +2187,14 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
         mains[1] = mainsA[1].copy(epA[1]).addScaledVector(f, 0.3).addScaledVector(haut, 0.36).addScaledVector(_ag, -0.2);
         poids[1] = b.salut; prises[1] = null;
       }
-      if (b.regard === 'foreur') regard.copy(foreur.articulations.tete);
-      else if (b.regard === 'poignee' && porte) porte.poignee(b.ouvre, b.verrou, regard);
-      else if (b.regard === 'bouton' && porte) porte.bouton(b.ouvre, b.verrou, regard);
-      else if (b.regard === 'voyant' && porte) regard.copy(porte.voyant);
+      const vu = b.bloc ? b.regard : null; // (porte fermée et verrouillée : il ne fixe plus le voyant pendant toute l'attente)
+      if (vu === 'foreur') regard.copy(foreur.articulations.tete);
+      else if (vu === 'poignee' && porte) porte.poignee(b.ouvre, b.verrou, regard);
+      else if (vu === 'bouton' && porte) porte.bouton(b.ouvre, b.verrou, regard);
+      else if (vu === 'voyant' && porte) regard.copy(porte.voyant);
       else if (b.bloc && (b.phase === 'sort' || b.phase === 'entre')) devant(regard); // il regarde où il marche
-      else if (e.etape === 4 && t >= PO.s1 && t < PO.e2) axe(bout - 0.6, regard); // le treuil : bout des tiges, overshot
-      else if (b.bloc === S_EM) emerillon(regard); // avant le signe : son travail
-      else tete(regard); // la foreuse, de l'extérieur
+      else if (b.bloc === S_EM && !(e.etape === 4 && t >= PO.s1 && t < PO.e2)) emerillon(regard); // avant le signe : son travail
+      else guetDehors(tete, axe, bout, regard, e.etape === 4 && t >= PO.s1 && t < PO.e2); // la foreuse, de l'extérieur
       if (b.bloc === E_EM && t > PO.em - 0.5) mainsEm(t - PO.em + 1.5); // il arrive devant la swivel
       else if (b.bloc === E_EM && t > PO.em - 1.3) { // (en se tournant vers la swivel, mains gardées près des cuisses : elles
         // ne balaient pas le support du mât)
@@ -2571,7 +2607,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     [4, MD, 'rotation', D.ajout - 0.8, Infinity, 1, D.ajout - 0.1, Infinity],
     [4, MG, 'avanceLente', D.ajout - 0.8, Infinity, 1, D.ajout - 0.05, Infinity],
   ]);
-  const cmdF = { mains: [null, null], leviers: {} };
+  const cmdF = { mains: [null, null], leviers: {} }, _avant = [null, null], _gF = [0, 0, 0, 0];
   /** Commande de chaque main (id ou null) et position des leviers à l'instant t de l'étape et ; reste : temps qui reste à
    *  la passe de forage (s). Fonction de (et, t, reste) seulement : un saut dans le cycle ne la dérègle pas. */
   function commandeF(et, t, reste) {
@@ -2616,49 +2652,66 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     B.p.y += ARC_MAIN * Math.min(B.d0, 0.3) * 16 * q * q * (1 - q) * (1 - q);
     B.poignet.lerp(_fo, 1 - Math.exp(-9 * dt)); // la main s'oriente en chemin
     B.serre += ((id ? 1 : 0.15) - B.serre) * (1 - Math.exp(-7 * dt));
-    poseF.mains[i].copy(B.p);
-    prisesF[i].point.copy(B.p).sub(B.poignet);
+    // petites corrections : la main reste sur sa commande, qui ne bouge pas ; elle glisse de quelques millimètres dessus et
+    // tourne un peu (bouton : va-et-vient des doigts), et desserre un peu ses doigts par moments (valeurs d'aspect)
+    const u = poseF.souffle, kc = B.t > 0.8 ? Math.min(1, (B.t - 0.8) / 0.5) : 0, g = 25 + 5 * i;
+    _fo.set(0.003 * bruit(0.7 * u, g), 0.003 * bruit(0.5 * u, g + 1), 0.005 * bruit(0.6 * u, g + 2)).multiplyScalar(kc);
+    poseF.mains[i].copy(B.p).add(_fo);
+    prisesF[i].point.copy(B.p).sub(B.poignet).addScaledVector(_fo, id ? 0.3 : 1);
     if (levier) _fd.copy(PRISE_CMD[id].axe); else _fd.set(0, 1, 0);
+    if (kc > 0) { const q = Math.max(0, palier(u, 1.4, g + 3) - 0.25) * (bouton ? 0.3 : 0.1) * kc * bruit(1.6 * u, g + 4); _fd.z += _fd.y * q; _fd.y -= _fd.z * q * 0.5; }
     prisesF[i].axe.lerp(_fd, suite ? 1 - Math.exp(-9 * dt) : 1).normalize();
-    serreF[i] = B.serre;
+    serreF[i] = B.serre * (1 - 0.22 * kc * Math.max(0, bruit(0.45 * u, g + 5)));
   }
   /** Pose du foreur ; dt : temps depuis l'image précédente (les mains et le regard le suivent en douceur). */
   function poserForeur(temps, dt) {
     // chaque main sur la commande de l'action en cours ou qui commence ; main droite : aussi le bouton qui tourne ; sinon
     // au repos sur la cuisse (pendant le forage établi, la droite reste au bouton LOW FEED PRESSURE)
-    const suite = foreurPose && dt < 0.2, cmd = commandeF(e.etape, e.t, resteF), b = consoleV?.dernierBouton();
+    poseF.souffle = temps;
+    const suite = foreurPose && dt < 0.2, b = consoleV?.dernierBouton();
+    { const c = commandeF(e.etape, e.t + 0.4, resteF - 0.4); _avant[MG] = c.mains[MG]; _avant[MD] = c.mains[MD]; } // (dans 0,4 s)
+    const cmd = commandeF(e.etape, e.t, resteF);
     const libreD = !reposA(e.etape, e.t) && cmd.mains[MD] === null;
     const cD = !libreD ? cmd.mains[MD] : b && b.age < 0.15 ? `bouton:${b.id}` : e.etape === 1 || e.etape === 3 ? 'bouton:avanceLente' : null;
     menerMain(MG, cmd.mains[MG], dt, suite);
     menerMain(MD, cD, dt, suite);
-    // regard : manomètres, tête de la foreuse un quart du temps ; mât pendant le câble ; aide-foreur ensuite
-    const coup = Math.sin(temps * 0.7) > 0.75; // un coup d'œil d'environ 2 s toutes les 9 s
+    // regard : ses cadrans, la foreuse, l'aide-foreur quand il le voit, la main posée sur une commande, chacun de 1 à 4 s,
+    // sans rythme régulier (guette, regard-vivant.js ; parts du temps : valeurs non validées)
     const tete = (out) => bTete.getCenter(out).applyMatrix4(groupes.get('Tete').matrix).applyMatrix4(machine.matrix);
+    // (derrière lui, à la table à carottes, il ne se retourne pas ; il ne voit que ce qui est devant ou de côté)
+    const voitAide = aide.articulations.tete.x > POSTE_F.x + 0.3;
+    const chacun = (manos, foreuse, aideF, main, d = 2.4) => {
+      _gF[0] = manos; _gF[1] = foreuse; _gF[2] = voitAide ? aideF : 0; _gF[3] = cmd.mains[MG] || cD ? main : 0;
+      const k = guette(temps, _gF, d, 21);
+      if (k === 1) tete(visF); else if (k === 2) visF.copy(aide.articulations.tete);
+      else if (k === 3) { const B = suiviF[cD && (!cmd.mains[MG] || palier(temps, d, 22) > 0) ? MD : MG]; visF.copy(B.p).sub(B.poignet); } else visF.copy(MANOS);
+    };
     // signe à l'aide-foreur, encore dans l'enceinte ; il le suit des yeux quand il sort, entre ou y travaille
     const bF = enceinteA(e.etape, e.t, _bF);
     const u = bF.signe;
     if (u !== null) geste(u);
-    if (u !== null && u < FIN_SIGNE + 0.3) { if (u > 1.05 && u < 2.0) visF.copy(OUVERTURE); else visF.copy(aide.articulations.tete); }
+    if (u !== null && u < FIN_SIGNE + 0.3) { if (u > 0.7 && u < 1.7) visF.copy(OUVERTURE); else visF.copy(aide.articulations.tete); } // (il regarde la porte avant de la montrer)
     else if (bF.bloc) {
       const v = bF.phase === 'verrou' || bF.phase === 'vert' || bF.phase === 'deverrouille' || bF.phase === 'rouge';
-      if (v && porte) visF.copy(porte.voyant); else visF.copy(aide.articulations.tete);
-    } else if (bF.dedans) { if (coup) visF.copy(MANOS); else visF.copy(aide.articulations.tete); }
-    else if (e.etape === 4 && e.t > RC.ov0 && e.t < RC.decr) { if (coup) visF.copy(MANOS); else tete(visF); }
-    else if (coup || (e.etape === 4 && tA(e.t) > 5 && e.t < POMPE[0])) tete(visF); // serrage, tête qui recule
-    else visF.copy(MANOS);
-    // l'aide-foreur derrière lui (à la table à carottes) : il ne se retourne pas, il regarde ses manomètres (le point
-    // regardé, lissé, ne passe pas à travers sa tête d'avant en arrière)
-    if (visF.x < POSTE_F.x + 0.3) visF.copy(MANOS);
-    // la commande qu'il va prendre, un court instant (pas pendant le signe ni quand il suit l'aide-foreur)
-    if (u === null && !bF.bloc) for (const B of suiviF) if (B.id && B.t < 0.6) visF.copy(B.p).sub(B.poignet);
+      if (v && porte) visF.copy(porte.voyant); else if (voitAide) visF.copy(aide.articulations.tete); else visF.copy(MANOS);
+    } else if (bF.dedans) chacun(1.6, 1.2, 5, 0); // l'aide-foreur travaille au mât
+    else if (e.etape === 4 && e.t > RC.ov0 && e.t < RC.decr) chacun(1.6, 5, 0.8, 1); // le treuil : bout des tiges, overshot
+    else if (e.etape === 4 && tA(e.t) > 5 && e.t < POMPE[0]) chacun(1.2, 5, 0.6, 1.2); // serrage, tête qui recule
+    else chacun(4.5, 3, 1, 1.2); // il fore
+    // la commande que sa main va prendre : il la regarde un peu avant qu'elle parte, jusqu'à ce qu'elle y soit (pas pendant le
+    // signe ni quand il suit l'aide-foreur)
+    if (u === null && !bF.bloc) {
+      for (const B of suiviF) if (B.id && B.t < 0.6) visF.copy(B.p).sub(B.poignet);
+      for (const i of [MG, MD]) if (_avant[i] && _avant[i] !== suiviF[i].id) visF.copy(consoleV?.positionLevier?.(_avant[i]) ?? POMMEAU[_avant[i]]);
+    }
     // tronc : penché vers la manette du dessus, un peu vers les leviers et les boutons, presque droit au repos
-    const pencheF = cmd.mains[MG] === 'haut' ? 0.82 : cD?.startsWith('bouton:') ? 0.38 : cmd.mains[MG] || cD ? 0.28 : 0.16, kP = suite ? 1 - Math.exp(-dt * (cmd.mains[MG] === 'haut' ? 4 : 2)) : 1;
+    // (assis, il change un peu de position de temps en temps ; valeurs d'aspect)
+    const pencheF = (cmd.mains[MG] === 'haut' ? 0.82 : cD?.startsWith('bouton:') ? 0.38 : cmd.mains[MG] || cD ? 0.28 : 0.16) + 0.035 * palier(temps, 6.5, 23), kP = suite ? 1 - Math.exp(-dt * (cmd.mains[MG] === 'haut' ? 4 : 2)) : 1;
     poseF.penche += (pencheF - poseF.penche) * kP;
     ASSIS_F.x += (CH_X + CH_AVANT + (cmd.mains[MG] === 'haut' ? 0.055 : 0) - ASSIS_F.x) * kP; // (il s'avance un peu sur l'assise)
     poseF.tournePlus += ((cmd.mains[MG] === 'haut' ? -0.45 : 0) - poseF.tournePlus) * kP; // (épaule gauche vers la manette)
-    regardF.lerp(visF, foreurPose && dt < 0.2 ? 1 - Math.exp(-dt * 3) : 1);
+    regardF.copy(visF); // (la tête y va en douceur : personnage.js, viserRegard)
     foreurPose = true;
-    poseF.souffle = temps;
     poseF.bob = 0; // assis : le bassin reste sur la chaise
     foreur.poser(poseF);
   }

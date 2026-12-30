@@ -15,6 +15,7 @@ import { faisceauLampe } from './faisceaux.js';
 import { corpsAppris } from './corps-appris.js';
 import { APPUI, CYCLE, avancePied, brasMarche, corpsMarche, coudeMarche, genouMarche, leveePied, partsMarche, piedMarche } from './marche-captee.js';
 import { coudeAppris, avanceMain, avanceCorps, premiereMain, courbeMain, fermeture, DEHORS, DEVANT } from './bras-appris.js';
+import { appui, bruit, guette, palier, souffler } from './regard-vivant.js';
 
 const URL_MODELE = '../simulateur-du/modeles/T1_Travailleur.glb';
 const TAILLE = 0.966, CARRURE_T2 = 1.04; // comme travailleurs.js : 1,72 m ; l'aide un peu plus large
@@ -80,8 +81,13 @@ const V_POIGNET = 2.2;
 // vitesse la plus grande du bout des doigts de la main libre (m/s, repère du parent ; poser) : valeur non validée
 const V_DOIGTS = 2.35;
 const ECART_ARRIERE = 0.17, RAMENE_DEVANT = 0.03; // bras plus écarté derrière, ramené devant (rad par rad de balancement)
-// Attente debout : déport du bassin vers la jambe chargée (m), durée d'un aller-retour du poids (s). Valeurs non validées.
-const ATTENTE_DEPORT = 0.011, ATTENTE_CYCLE = 9;
+// Attente debout : déport du bassin vers la jambe chargée (m), bassin qui penche du côté libre (rad) ; captés : 3,5 à 10 cm
+// de part et d'autre, 2 à 6° (regard-vivant.js). Au bas de la fourchette : valeurs d'aspect, non validées.
+const ATTENTE_DEPORT = 0.042, ATTENTE_PENCHE = 0.055;
+// Tête : vitesse du suivi (rad/s ; trois filtres à la file : cloche de 0,55 s environ, comme les virages captés), vitesse la
+// plus grande (captée : 5,3 rad/s pour 60 à 130°), part du thorax dans le regard (mains libres), le plus loin que la tête
+// tourne sur le thorax et le plus qu'elle se penche sur lui (rad).
+const SUIVI_TETE = 11, V_TETE = 5.3, PART_THORAX = 0.24, TETE_TOURNE = 1.2, COU_PLIE = 0.6;
 const PHI = 0.65; // angle entre la main et la ligne poignet → axe tenu (le gant entoure le tube)
 // Haut du col du couvre-tout autour du cou (repère du modèle) : [angle autour du cou (degrés, 0 = devant), hauteur]
 const COL = [[0, 1.484], [30, 1.504], [60, 1.538], [90, 1.56], [120, 1.568], [150, 1.57], [180, 1.566]];
@@ -849,7 +855,12 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
   let derniere = null;
   // état gardé d'une image à l'autre (lecture continue) : côté de la prise de chaque main, regard lissé
   const cote = [0, 0], revient = [false, false], reprise = [-9, -9]; // (reprise : dernière fois que la main s'est reprise)
-  const vue = { t: null, a0: 0, h0: 0, a: 0, h: 0, k: 1, max: Infinity, brut: null };
+  // (y : lacet de la tête par rapport au cap, h : montée, chacun en trois filtres ; tr : part du thorax ; appr : part du regard
+  // prise par la main qui va prendre quelque chose ; *0 : à l'instant précédent distinct ; sondes : objet.userData.vue)
+  const main0 = () => ({ k: 0, k0: 0, w: 0, w0: 0, P: V() });
+  const vue = { t: null, dt: -1, y: [0, 0, 0], y0: [0, 0, 0], h: [0, 0, 0], h0: [0, 0, 0], tr: 0, tr0: 0, roulis: 0, cap: 0, cap0: 0, P: V(), P0: V(), appr: [main0(), main0()], tourne: 0, monte: 0 };
+  const graine = [...nom].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7); // (chacun ses petits mouvements)
+  objet.userData.vue = vue;
   objet.userData.cote = cote; // (sondes d'essai : côté de la prise de chaque main)
   const monte = { t: null, dt: -1, y: null, base: null, v: 0, v0: 0 }; // hauteur du bassin à l'image précédente
   const qMain = [Q(), Q()], kpPrec = [0, 0], lache = [false, false]; // orientation et part de la prise de chaque main
@@ -1116,11 +1127,12 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     for (const d of av.doigts) d.b.quaternion.copy(_q.setFromAxisAngle(d.axe, d.angle * serre[d.i])).multiply(d.repos);
   }
 
-  /** Attente debout (immobile, mains libres, pas assis) : le poids passe lentement d'une jambe à l'autre (bassin porté
-   *  vers la jambe chargée, il y reste quelques secondes puis passe sur l'autre), en fonction du temps (souffle), sans
-   *  hasard ; la part de l'attente suit en douceur (≈ 0,8 s) l'arrêt, le départ, les mains qui prennent ou lâchent.
-   *  Les pieds ne bougent pas. Renvoie le déport du bassin vers la gauche (m). */
-  const attente = { t: null, k: 0, x: 0 };
+  /** Attente debout (immobile, mains libres, pas assis) : le poids passe d'une jambe à l'autre, à intervalles irréguliers
+   *  (appui, regard-vivant.js), le bassin penche du côté de la jambe libre, dont le genou plie, et tourne un peu ; le tout en
+   *  fonction du temps (souffle), sans hasard ; la part de l'attente suit en douceur (≈ 0,8 s) l'arrêt, le départ, les
+   *  mains qui prennent ou lâchent. Arrêté mains occupées, il reste un petit balancement de quelques millimètres. Les pieds ne
+   *  bougent pas. x, z : déport du bassin vers la gauche, vers l'avant (m) ; roulis, lacet : du bassin ; tourne : du thorax (rad). */
+  const attente = { t: null, k: 0, x: 0, z: 0, roulis: 0, lacet: 0, tourne: 0 };
   // corps appris : entrées, réponse, part (0 → 1) et suivi sans à-coup (déport du bassin, sa rotation, le tronc)
   const appris = { pieds: [0, 0, 0, 0], mains: [[0, 0, 0], [0, 0, 0]], f: [0, 0], o: new Float32Array(11), w: 0, kp: 0, kp0: 0, dep: suivi(), rot: suivi(), t: null };
   objet.userData.appris = appris;
@@ -1227,17 +1239,121 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
   function attenteDebout(e, bal) {
     let but = 0;
     if (bal && !e.assis && e.souffle !== undefined) {
-      but = borne(1 - 4 * (bal.marche || 0)) * borne(1 - 4 * (bal.ampleur || 0)) * borne(1 - Math.abs(bal.virage || 0) / 0.3);
+      const ec = Math.hypot(e.pieds[0].x - e.pieds[1].x, e.pieds[0].z - e.pieds[1].z);
+      but = borne((0.55 - ec) / 0.1) * borne(1 - (Math.abs(e.pieds[0].y - e.pieds[1].y) - 0.02) / 0.03) * borne(1 - 4 * (bal.marche || 0)) * borne(1 - 4 * (bal.ampleur || 0)) * borne(1 - Math.abs(bal.virage || 0) / 0.3);
       for (let i = 0; i < 2; i++) if (e.mains[i]) but *= 1 - borne((e.poids || UN)[i]);
     }
     const dt = attente.t === null || e.souffle === undefined ? -1 : e.souffle - attente.t;
     if (dt > 0 && dt < 0.25) attente.k += (but - attente.k) * (1 - Math.exp(-dt / 0.8));
     else if (dt !== 0) attente.k = but;
     if (e.souffle !== undefined) attente.t = e.souffle;
-    const u = e.souffle || 0, ph = (2 * Math.PI * u) / ATTENTE_CYCLE + 0.7 * Math.sin(0.41 * u);
-    const w = 2 * lisse01(0.5 + 0.9 * Math.sin(ph)) - 1; // (−1 → 1 : poids sur la droite, sur la gauche ; palier entre)
-    attente.x = attente.k * ATTENTE_DEPORT * w;
-    return attente.x;
+    attente.x = attente.z = attente.roulis = attente.lacet = attente.tourne = 0;
+    if (e.souffle === undefined || e.assis || !bal) return;
+    const u = e.souffle, k = attente.k, a = k > 0 ? appui(u, graine) : 0;
+    const m = (1 - borne(2 * (bal.marche || 0))) * (0.6 + 0.4 * k); // (petit balancement, même mains occupées)
+    attente.x = k * ATTENTE_DEPORT * a + 0.0035 * m * bruit(0.6 * u, graine + 1);
+    attente.z = 0.009 * k * bruit(0.31 * u, graine + 2) + 0.004 * m * bruit(0.5 * u, graine + 3);
+    attente.roulis = k * ATTENTE_PENCHE * a; // (+ : hanche gauche plus haute, le poids à gauche)
+    attente.lacet = k * (0.03 * bruit(0.21 * u, graine + 4) - 0.025 * a);
+    attente.tourne = k * 0.035 * bruit(0.27 * u, graine + 5) - 0.6 * attente.lacet;
+  }
+
+  /**
+   * Regard. La tête va vers le point regardé (e.regard) comme chez une vraie personne : départ doux, pointe au milieu, 0,5 s
+   * environ quelle que soit l'ampleur ; le haut du tronc suit (PART_THORAX), les yeux font le reste vers le bas. Quand une
+   * main part prendre quelque chose (son poids monte, ou sa prise est loin devant elle), la tête va d'abord à cette prise et y
+   * reste un instant après le contact ; l'appelant peut la donner d'avance (e.prochain : [{ P, k }, { P, k }], k de 0 à 1), sinon
+   * c'est la cible de la main en chemin. Mains occupées, sur place : il regarde tour à tour son travail et chacune de ses
+   * mains ; en attendant : de petits coups d'œil autour. Écrit dans vue : tourne, monte, roulis (tête), tr (thorax).
+   */
+  const _yeux = V(), _pv = V();
+  const versPoint = (p, th, out) => { // direction d'un point : a, lacet par rapport au thorax ; el, montée ; r, distance à plat des yeux ; av, devant lui
+    _pv.subVectors(p, _yeux);
+    out.r = Math.max(0, Math.hypot(_pv.x, _pv.z) - yeux.z); // (_yeux est sur l'axe du cou : les yeux tournent autour, avec la tête)
+    out.a = angleRamene(Math.atan2(_pv.x, _pv.z) - th); out.el = Math.atan2(_pv.y, Math.max(0.05, out.r)); out.av = out.r * Math.cos(out.a);
+    return out;
+  };
+  const _d0 = {}, _d1 = {};
+  function viserRegard(e, bal, lacet, tourne, pen, poids) {
+    const u = e.souffle;
+    if (u === undefined || u !== vue.t) { // (nouvel instant)
+      vue.dt = vue.t === null || u === undefined ? -1 : u - vue.t; vue.t = u ?? null;
+      for (let j = 0; j < 3; j++) { vue.y0[j] = vue.y[j]; vue.h0[j] = vue.h[j]; }
+      vue.tr0 = vue.tr; vue.cap0 = vue.cap; vue.P0.copy(vue.P);
+      for (const a of vue.appr) { a.k0 = a.k; a.w0 = a.w; }
+    }
+    const dt = vue.dt, cont = dt > 0 && dt < 0.25, marche = bal?.marche || 0, th = e.cap + lacet + tourne;
+    versParent(_pv.set(0, yeux.y - R.neck_01.y, 0).applyAxisAngle(AXE_X, 0.5 * pen).applyAxisAngle(HAUT, lacet + tourne).add(P.neck_01), _yeux);
+    // point demandé, et de combien il se déplace (point porté avec lui, son chemin : la tête tourne avec le corps ; point fixe :
+    // elle y reste pendant que le corps tourne)
+    let a = 0, el = -0.3 * pen, tient = 0, mp = 0;
+    if (e.regard) {
+      versPoint(e.regard, th, _d0); a = _d0.a; el = _d0.el;
+      if (cont) tient = 1 - lisse01((vue.P0.distanceTo(e.regard) / dt - 0.4) / 0.8);
+      vue.P.copy(e.regard);
+      a *= lisse01(_d0.r / 0.25); // (sous son nez : le côté ne veut plus rien dire)
+      const loin = lisse01((Math.abs(a) - 1.75) / 0.9); // (derrière lui : il ne garde pas la tête tournée, il regarde devant lui)
+      a *= 1 - loin; el += (-0.3 * pen - el) * loin;
+    } else vue.P.set(0, 0, 0);
+    // la main qui va prendre
+    let kA = 0, aA = 0, eA = 0;
+    for (let i = 0; i < 2; i++) {
+      const A = vue.appr[i], w = e.mains[i] ? borne(poids[i]) : 0, pr = e.prises?.[i], pc = e.prochain?.[i];
+      A.w = w;
+      let but = 0;
+      if (pr && e.mains[i] && !e.assis) {
+        mp = Math.max(mp, w);
+        if (cont && w > A.w0 + 0.1 * dt && w < 0.999) but = 1;
+        else if (cont && w >= 0.98 && libre.kc[i]) but = lisse01((J.poignet[i].distanceTo(e.mains[i]) - 0.1) / 0.1);
+        if (but > 0) A.P.copy(pr.point);
+      }
+      if (pc && pc.k > but) { but = pc.k; A.P.copy(pc.P); }
+      A.k = cont ? A.k0 + (but - A.k0) * (1 - Math.exp(-dt / (but > A.k0 ? 0.05 : 0.4))) : 0;
+      if (A.k < 0.01) continue;
+      versPoint(A.P, th, _d1);
+      const k = A.k * lisse01((_d1.av - 0.05) / 0.15); // (devant lui seulement : pas une main posée le long de la cuisse)
+      aA += k * _d1.a * lisse01(_d1.r / 0.25); eA += k * _d1.el; kA += k;
+    }
+    if (kA > 0) { const k = Math.min(1, kA); a += (aA / kA - a) * k; el += (eA / kA - el) * k; tient = Math.max(tient, k); }
+    // petits changements de regard
+    const occupe = lisse01((mp - 0.9) / 0.1) * (1 - borne(4 * marche)) * (1 - Math.min(1, kA));
+    if (u !== undefined && occupe > 0) {
+      const i = guette(u, [5, 2, 2], 1.5, graine + 11) - 1, pr = i >= 0 && e.mains[i] && poids[i] > 0.98 ? e.prises?.[i] : null;
+      if (pr) {
+        versPoint(pr.point, th, _d1);
+        const da = _d1.a * lisse01(_d1.r / 0.25) - a, de = _d1.el - el, k = 0.6 * occupe * lisse01((_d1.av - 0.05) / 0.15) * (1 - lisse01((Math.hypot(da, de) - 0.6) / 0.5));
+        a += da * k; el += de * k;
+      }
+    } else if (u !== undefined && attente.k > 0.05) {
+      const q = palier(u, 2.6, graine + 12), x = Math.abs(q) - 0.3, k = attente.k * (e.guet ? 0.35 : 1);
+      if (x > 0) { a += k * Math.sign(q) * (0.12 + 0.5 * x); el += k * 0.16 * palier(u, 2.6, graine + 13); }
+    }
+    // en marchant, point regardé droit devant (son chemin), ou sans point : la tête tourne avant le corps dans un virage (0,3 s
+    // d'avance, valeur non validée ; pas si l'appelant regarde déjà d'avance : e.avance)
+    const kv = e.regard ? marche * borne((_d0.r - 1.2) / 0.6) * borne(1.5 - Math.abs(a) / 0.35) * (1 - Math.min(1, kA)) * (e.avance ? 0.3 : 1) : 1;
+    if (kv > 0) a += kv * borne(0.3 * (bal?.virage || 0), -0.45, 0.45);
+    // part de la tête : presque tout le côté ; vers le bas, 40 à 45° au plus, et le cou ne plie pas de plus de COU_PLIE
+    a = borne(0.94 * a, -TETE_TOURNE, TETE_TOURNE);
+    const bas = Math.min(0.82, Math.max(0.35, pen + COU_PLIE));
+    el = Math.min(el < 0 ? -bas * Math.tanh(-el / bas) : 0.7 * Math.tanh(el / 0.7), 0.8 - pen); // (penché, il ne relève la tête que de 45° environ par rapport au tronc ; valeur non validée)
+    const but = lacet + tourne + a; // (par rapport au cap)
+    // suivi : trois filtres à la file ; le corps qui tourne n'emporte pas la tête d'un point fixe
+    vue.cap = e.cap;
+    const dc = cont ? tient * angleRamene(e.cap - vue.cap0) : 0, p = cont ? 1 - Math.exp(-dt * SUIVI_TETE) : 1, vm = V_TETE * dt;
+    for (let j = 0, y = but, z = el; j < 3; j++) {
+      const y0 = vue.y0[j] - dc, dy = (y - y0) * p, dz = (z - vue.h0[j]) * p;
+      y = vue.y[j] = cont ? y0 + (j === 2 ? borne(dy, -vm, vm) : dy) : but;
+      z = vue.h[j] = cont ? vue.h0[j] + dz : el;
+    }
+    // le thorax suit la tête (un peu plus tard), surtout mains libres
+    const pt = (e.tourneMax ? 0.3 : 1) * PART_THORAX * (1 - 0.75 * (e.assis ? 0.5 : 1) * mp);
+    const tb = borne(pt * (vue.y[2] - lacet - tourne), -0.25, 0.25);
+    vue.tr = cont ? vue.tr0 + (tb - vue.tr0) * (1 - Math.exp(-dt / 0.16)) : tb;
+    // la tête ne se tient jamais tout à fait immobile (un peu plus en travaillant)
+    const v = u ?? 0, na = 0.02 + 0.03 * occupe;
+    vue.tourne = borne(vue.y[2] - lacet - tourne - vue.tr, -TETE_TOURNE, TETE_TOURNE) + lacet + tourne + vue.tr + na * bruit(0.55 * v, graine + 14);
+    vue.monte = vue.h[2] + (0.015 + 0.035 * occupe) * bruit(0.5 * v, graine + 15);
+    vue.roulis = 0.025 * bruit(0.3 * v, graine + 16) - 0.3 * attente.roulis;
   }
 
   /**
@@ -1246,7 +1362,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
    *   pose de chaque main, le reste étant le bras au repos ; pour prendre ou lâcher sans saut), prises: [g, d]
    *   (facultatif, { point, axe } : point de l'axe de ce que la main tient et direction de cet axe ; la main s'y
    *   referme), serre: [g, d] (facultatif, 0 → 1 : main fermée ; 1 par défaut),
-   *   cotes: [g, d] (facultatif, 1 ou −1 : façon imposée de refermer chaque main ; pouce selon l'axe tenu : 1 à gauche, −1 à droite), regard: Vector3|null, balance: { phase, ampleur }|null, souffle: temps (s) pour la respiration,
+   *   cotes: [g, d] (facultatif, 1 ou −1 : façon imposée de refermer chaque main ; pouce selon l'axe tenu : 1 à gauche, −1 à droite), regard: Vector3|null, prochain, avance, guet (facultatifs : viserRegard), balance: { phase, ampleur }|null, souffle: temps (s) pour la respiration,
    *   penche: rad (facultatif : le tronc penché de cet angle au lieu de se pencher de lui-même vers les mains),
    *   penchePlus: rad (facultatif : ajouté au penché du tronc, pour se baisser sous une charge), plie: m (facultatif :
    *   bassin descendu d'autant, genoux pliés),
@@ -1295,7 +1411,8 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     // (penché du bassin : la part apprise, au moins BASSIN_PART du penché demandé par le geste)
     const pB = Math.max(ao[4], BASSIN_PART * Math.min(0.6, e.penche ?? e.penchePlus ?? 0));
     const dR = suivre(appris.rot, _t.set(wa * ao[3], wa * pB, wa * ao[5]), dts, ACC_APPRIS_ROT);
-    const apL = dR.x, apP = dR.y, apR = dR.z;
+    attenteDebout(e, bal); // (attente debout : poids sur une jambe puis l'autre)
+    const apL = dR.x + attente.lacet, apP = dR.y, apR = dR.z + attente.roulis;
     const lacet = lacetPas + apL, capM = e.cap + lacet;
     // bassin au-dessus du milieu des chevilles (un peu devant, comme au repos), genoux presque tendus, sans étirer une
     // jambe au-delà de sa longueur
@@ -1305,9 +1422,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     if (bal?.lateral) B.addScaledVector(g, bal.lateral);
     const am = bal?.cycle ? bal.ampleur || 0 : 0, cM = am ? bal.cycle[0] : 0, pM = bal?.parts || PARTS_VIDE; // marche captée (part, phase, charge)
     if (am) B.addScaledVector(f, bal.avance);
-    const dep = attenteDebout(e, bal); // (attente debout : poids sur une jambe puis l'autre)
-    if (dep) B.addScaledVector(g, dep);
-    B.addScaledVector(g, apG).addScaledVector(f, apF);
+    B.addScaledVector(g, apG + attente.x).addScaledVector(f, apF + attente.z);
     const jambe = Math.min(L.cuisse[0] + L.jambe[0], L.cuisse[1] + L.jambe[1]) * S.y;
     const dy = (R.pelvis.y - R.thigh_l.y) * S.y, hanche = R.thigh_l.x * S.x;
     let y = Math.min(pg.y, pd.y) + jambe * 0.992 + dy;
@@ -1406,6 +1521,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       } else monte.v = 0;
     }
     monte.y = y;
+    y -= hanche * Math.abs(attente.roulis); // (la hanche chargée ne monte pas : c'est l'autre qui descend, genou plié)
     B.y = Math.min(y + (e.bob || 0) - (e.plie || 0) * (1 - lisse01(1.4 * (bal?.marche || 0))), yDroit + Math.min(0, apH)); // (plie : il fléchit les genoux, pieds à plat)
     if (!e.assis) B.copy(suivre(sansSaut.bassin, B, dts, ACC_BASSIN));
     J.descente = yDroit - B.y; // bassin plus bas que jambes tendues (pas, genoux pliés) : une charge portée le suit
@@ -1442,21 +1558,27 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     if (e.penche !== undefined && e.penche !== null) { penche = e.penche; pencheMarche = 0; }
     if (e.penchePlus) penche = penche * (1 - wa) + wa * Math.max(penche, 0.04 + e.penchePlus) + (1 - wa) * e.penchePlus;
     { const T = suivre(sansSaut.tronc, _t.set(tourne, penche, (e.inclineLat || 0) - wa * ao[10]), dts, ACC_TRONC); // (ao[10] : roulis du thorax appris)
-      tourne = T.x; penche = T.y; }
-    const sf = e.souffle ? 0.012 * Math.sin(e.souffle * 1.6) : 0; // respiration
+      tourne = T.x + attente.tourne; penche = T.y; }
+    const sf = e.souffle ? 0.012 * souffler(e.souffle, graine) : 0; // respiration
     // en marchant, le thorax tourne, penche et roule comme relevé (marche-captee.js) : bien moins que le bassin, et en
     // retard sur lui ; les vertèbres passent de l'un à l'autre
     if (am) pencheMarche += am * corpsMarche('pencheT', cM, pM);
     const tordM = am ? am * corpsMarche('lacetT', cM, pM) - lacetPas : -lacetPas, roulisM = am ? am * corpsMarche('roulisT', cM, pM) : 0;
-    const roulis = -2 * attente.x + CH_INCL * chP - sansSaut.tronc.x.z; // (+ : penché vers la droite, à l'opposé d'une charge à gauche)
-    for (let k = 0; k < VERTEBRES.length; k++) {
-      D[VERTEBRES[k]].setFromAxisAngle(HAUT, (tourne + tordM) * PART_TOURNE[k])
-        .multiply(_q.setFromAxisAngle(AXE_Z, roulis * PART_TOURNE[k] + apR * (1 - PART_TOURNE[k]) + bascule + (roulisM - bascule) * PART_ROULE[k]))
-        .multiply(_q2.setFromAxisAngle(AXE_X, apP + pencheB + (penche + pencheMarche + sf - apP - pencheB) * PART_PENCHE[k]));
-    }
-    for (let k = 0; bal?.penteVirage && k < VERTEBRES.length; k++) D[VERTEBRES[k]].premultiply(_q.setFromAxisAngle(AXE_Z, -bal.penteVirage * PART_PENCHE[k])); // penché dans le virage (allure)
-    colonne();
+    const roulis = -0.35 * attente.x + CH_INCL * chP - sansSaut.tronc.x.z; // (+ : penché vers la droite, à l'opposé d'une charge à gauche)
+    const dos = () => { // orientation des vertèbres, puis leurs places
+      for (let k = 0; k < VERTEBRES.length; k++) {
+        D[VERTEBRES[k]].setFromAxisAngle(HAUT, (tourne + tordM) * PART_TOURNE[k])
+          .multiply(_q.setFromAxisAngle(AXE_Z, roulis * PART_TOURNE[k] + apR * (1 - PART_TOURNE[k]) + bascule + (roulisM - bascule) * PART_ROULE[k]))
+          .multiply(_q2.setFromAxisAngle(AXE_X, apP + pencheB + (penche + pencheMarche + sf - apP - pencheB) * PART_PENCHE[k]));
+      }
+      for (let k = 0; bal?.penteVirage && k < VERTEBRES.length; k++) D[VERTEBRES[k]].premultiply(_q.setFromAxisAngle(AXE_Z, -bal.penteVirage * PART_PENCHE[k])); // penché dans le virage (allure)
+      colonne();
+    };
     const D5 = D.spine_05;
+    dos(); // (d'abord pour savoir où sont ses yeux, puis avec la part du regard)
+    viserRegard(e, bal, lacet, tourne + tordM, penche + pencheMarche, poids);
+    tourne += vue.tr; // (le haut du tronc prend sa part du regard)
+    dos();
     fH.set(Math.sin(tourne), 0, Math.cos(tourne)); gH.set(fH.z, 0, -fH.x);
 
     if (!e.assis) porteeCorps(e, poids, pg, pd, jambe, dy, hanche, borne((e.pencheMax ?? 1) - penche, 0, PORTEE_PENCHE), dts);
@@ -1762,45 +1884,8 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       versParent(Th, J.hanche[i]); versParent(Kn, J.genou[i]); versParent(An, J.cheville[i]);
     }
 
-    // tête : regarde le point demandé (tourne au plus de 70°, lève ou baisse au plus de 40°) ; le cou en prend une part
-    versParent(_t.subVectors(yeux, R.neck_01).applyQuaternion(D5).add(P.neck_01), J.tete);
-    // (sans point regardé : la tête suit une part du penché du tronc, mais pas celui de la marche ni la respiration :
-    // regard horizontal, la tête ne tangue pas avec le tronc à chaque pas)
-    let ta = 0, th = -0.3 * penche;
-    if (e.regard) {
-      _v.subVectors(e.regard, J.tete).applyQuaternion(qCapI).multiply(SI);
-      const r = Math.hypot(_v.x, _v.z);
-      let a = Math.atan2(_v.x, _v.z) - tourne;
-      a = Math.atan2(Math.sin(a), Math.cos(a));
-      // point regardé qui passe derrière lui (pendant la lecture) : la tête reste tournée du côté où elle était, au lieu
-      // de passer d'un coup de l'autre côté ; elle n'y passe que quand le point est revenu de l'autre côté (à 90°)
-      if (suite && vue.brut !== null) {
-        a = vue.brut + Math.atan2(Math.sin(a - vue.brut), Math.cos(a - vue.brut));
-        if (Math.abs(a) > 1.5 * Math.PI) a -= Math.sign(a) * 2 * Math.PI;
-      }
-      vue.brut = a;
-      ta = Math.max(-1.2, Math.min(1.2, a));
-      th = Math.max(-0.7, Math.min(0.7, Math.atan2(_v.y, Math.max(1e-3, r))));
-      // en marchant, point regardé droit devant et loin (son chemin) : la tête anticipe aussi le virage, comme sans
-      // point regardé (point à plus de 1,2 m ; pleinement à moins de 10° de l'axe, plus du tout au-delà de 30° ;
-      // valeurs non validées)
-      const kv = (bal?.marche || 0) * borne((r - 1.2) / 0.6) * borne(1.5 - Math.abs(a) / 0.35);
-      if (kv > 0) ta += kv * borne(0.3 * (bal.virage || 0), -0.45, 0.45);
-    } else { vue.brut = null; ta = borne(0.3 * (bal?.virage || 0), -0.45, 0.45); } // sans cible : la tête tourne avant le corps dans un virage (0,3 s d'avance, valeur non validée)
-    // la tête tourne en douceur vers un nouveau point (≈ 0,3 s) pendant la lecture, sans dépasser 3,5 rad/s (le regard
-    // qui passe d'un coup à un point loin derrière ne fait plus sauter la tête de 8 cm d'une image à l'autre ; valeur
-    // non validée) ; d'un coup après un saut dans le temps
-    if (e.souffle !== undefined) {
-      const dt = vue.t === null ? -1 : e.souffle - vue.t;
-      if (dt !== 0) {
-        vue.a0 = vue.a; vue.h0 = vue.h; vue.t = e.souffle;
-        vue.k = dt > 0 && dt < 0.25 ? 1 - Math.exp(-dt * 9) : 1;
-        vue.max = vue.k < 1 ? 3.5 * dt : Infinity;
-      }
-      ta = vue.a = vue.a0 + borne((ta - vue.a0) * vue.k, -vue.max, vue.max);
-      th = vue.h = vue.h0 + borne((th - vue.h0) * vue.k, -vue.max, vue.max);
-    }
-    D.head.setFromAxisAngle(HAUT, tourne + ta - (e.regard ? 0 : lacet)).multiply(_q.setFromAxisAngle(AXE_X, -th));
+    // tête (viserRegard : lacet par rapport au cap, montée) ; le cou en prend une part
+    D.head.setFromAxisAngle(HAUT, vue.tourne - lacet).multiply(_q.setFromAxisAngle(AXE_X, -vue.monte)).multiply(_q2.setFromAxisAngle(AXE_Z, vue.roulis));
     D.neck_01.slerpQuaternions(D5, D.head, 0.35);
     D.neck_02.slerpQuaternions(D5, D.head, 0.7);
     P.neck_02.subVectors(R.neck_02, R.neck_01).applyQuaternion(D.neck_01).add(P.neck_01);
@@ -1832,7 +1917,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     // pieds posés gardés d'une image à l'autre (allure, état dans l'objet de l'appelant, e.balance._pas) : ils repartent
     // de leurs places nominales, au lieu de se juger d'après le temps et la distance d'avant le saut
     if (derniere?.balance?._pas) derniere.balance._pas.t = null;
-    vue.t = null; vue.brut = null;
+    vue.t = null; for (const a of vue.appr) a.k = a.w = 0;
     attente.t = null;
     cote[0] = cote[1] = 0; reprise[0] = reprise[1] = -9;
     for (const S of nat) S.ok = S.ok0 = false;
