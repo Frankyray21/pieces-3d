@@ -86,7 +86,7 @@ const PRET_BRAS = [0.14, 0.2], PRET_COUDE = [0.68, 1.02], PRET_ECART = 0.05, PRE
 // Virage et demi-tour : la tête, puis les épaules, puis le bassin, puis les pieds. Avance des épaules sur le cap, retard du bassin (s de
 // virage), au plus (rad) ; rien quand il tient quelque chose. Tronc qui se penche en partant, se redresse en s'arrêtant (rad par
 // m/s²). Valeurs non validées.
-const TOUR_EPAULES = 0.2, TOUR_BASSIN = 0.08, TOUR_MAX = 0.32, PENCHE_ACC = 0.06, PENCHE_ACC_MAX = 0.07;
+const TOUR_EPAULES = 0.2, TOUR_BASSIN = 0.08, TOUR_MAX = 0.22, PENCHE_ACC = 0.06, PENCHE_ACC_MAX = 0.07;
 // Il a compris (signe de la main au foreur) : trois façons, courtes, l'avant-bras seul, la main ouverte à côté de l'épaule, jamais
 // devant le visage ; il hoche la tête d'abord, puis la main monte (monte), un petit geste, et redescend (baisse) pendant ses premiers pas (il
 // part 2,5 s après le début). main : 0 gauche, 1 droite ; place du poignet depuis l'épaule [devant, haut, dehors] (m) ; oscille : petit
@@ -97,6 +97,8 @@ const SIGNES = [
   { main: 1, place: [0.27, 0.03, 0.2], monte: [1.1, 1.6], baisse: [2.1, 2.75], hoche: [[0.5, 0.5, 0.2], [1.95, 0.4, 0.08]], oscille: [0.05, 0] },
 ];
 const PRET_SIGNE = [0.6, 0.3]; // (avant et après, ses bras ne pendent pas : part de PRET_COUDE, main qui va répondre, l'autre)
+// Torsion du tronc (thorax sur bassin, rad) : le virage et le regard n'en ajoutent à celle du geste que ce qui la garde sous 15° en tout.
+const TORSION_LIBRE_TRONC = 0.155, TORSION_MARGE = 0.07;
 const D_SALUT = 1.55; // s : montée, puis descente, du poids donné par l'appelant (enceinte.js, D_SALUT)
 const BRAS_ECART = 0.145, PORT_COUDE = 0.045, SERRE_REPOS = 0.32;
 // Main libre (ne tient rien, ne vise rien) : poignet un peu fléchi vers la paume (rad), paume tournée vers la cuisse et
@@ -1844,7 +1846,8 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     if (e.pencheMax !== undefined && e.pencheMax !== null) penche = Math.min(penche, e.pencheMax);
     if (e.tourneMax !== undefined && e.tourneMax !== null) tourne = Math.max(-e.tourneMax, Math.min(e.tourneMax, tourne));
     if (e.tournePlus) tourne += e.tournePlus;
-    if (virT) tourne += borne((TOUR_EPAULES + TOUR_BASSIN) * virT, -TOUR_MAX, TOUR_MAX);
+    const vire = virT ? borne((TOUR_EPAULES + TOUR_BASSIN) * virT, -TOUR_MAX, TOUR_MAX) : 0;
+    tourne += vire;
     // en marchant : tronc un peu penché vers l'avant, plus avec une charge d'un côté, moins avec une charge devant
     const marche = bal?.marche || 0;
     const chC = borne(bal?.charge || 0) * (1 - Math.abs(bal?.coteCharge || 0)); // charge portée devant (CH_DEVANT)
@@ -1871,7 +1874,10 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     const D5 = D.spine_05;
     dos(); // (d'abord pour savoir où sont ses yeux, puis avec la part du regard)
     viserRegard(e, bal, lacet, tourne + tordM, penche + pencheMarche, poids);
-    tourne += vue.tr; // (le haut du tronc prend sa part du regard)
+    { // (le haut du tronc prend sa part du regard ; torsion en tout : TORSION_LIBRE_TRONC, TORSION_MARGE)
+      const x = tourne + vue.tr + tordM, l = Math.max(TORSION_LIBRE_TRONC, Math.abs(tourne - vire)), d = Math.abs(x) - l;
+      tourne = (d > 0 ? Math.sign(x) * (l + TORSION_MARGE * (1 - Math.exp(-d / TORSION_MARGE))) : x) - tordM;
+    }
     dos();
     fH.set(Math.sin(tourne), 0, Math.cos(tourne)); gH.set(fH.z, 0, -fH.x);
 
