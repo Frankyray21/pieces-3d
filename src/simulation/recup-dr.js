@@ -1238,7 +1238,7 @@ export function creerRecupDR(ctx) {
   // Passage de l'étape 5 au vidage (comme la STM-1500, e.dVid et PIED_VID) : pas faits (dVid)
   // continués, pied qui part le premier fixé (premierPas) ; sans cela les pieds sautaient au départ (12 à 13 cm)
   // (étape 5 : mêmes pas à chaque cycle, quel que soit le chemin fait avant : PIED_E5)
-  const PIED_VID = 1, PIED_DEP = 0, PIED_E5 = 1;
+  const PIED_VID = 1, PIED_DEP = 0, PIED_E5 = 1, PIED_SORT = 0; // (sortie, tige vissée : le pied gauche d'abord, sinon le pied droit entrait de 4,6 cm dans la marche)
   let matPrec = null, tMatPrec = 0;
   let dVid = 0, vidPrec = false, dPrec = null, tDepPrec = null;
   // Regard au sol avant l'ouverture de la porte de la clôture (comme pour la STM-1500 ; le plancher est plat ici) : quand
@@ -1531,6 +1531,7 @@ export function creerRecupDR(ctx) {
     if (e.etape === 4 && tDepPrec !== null && tDepPrec < RC.dep && t >= RC.dep && t - tDepPrec < 0.2) premierPas(pasAide, PIED_DEP);
     // étape 5, quand il quitte son poste pour entrer (PO.e2) : même départ quel que soit le chemin fait avant
     if (e.etape === 4 && tDepPrec !== null && tDepPrec < PO.e2 && t >= PO.e2) premierPas(pasAide, PIED_E5);
+    if (e.etape === 4 && tDepPrec !== null && tDepPrec < PO.s2 && t >= PO.s2) premierPas(pasAide, PIED_SORT); // il ressort : même départ avec chaque tige
     tDepPrec = e.etape === 4 ? t : null;
     trajetAide(t + 0.12, _tb);
     const dPlus = _tb.d;
