@@ -1851,10 +1851,11 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     // en marchant : tronc un peu penché vers l'avant, plus avec une charge d'un côté, moins avec une charge devant
     const marche = bal?.marche || 0;
     const chC = borne(bal?.charge || 0) * (1 - Math.abs(bal?.coteCharge || 0)); // charge portée devant (CH_DEVANT)
-    let pencheMarche = PENCHE_MARCHE * marche + (e.assis ? 0 : borne(PENCHE_ACC * (bal?.elan || 0), -PENCHE_ACC_MAX, PENCHE_ACC_MAX)) + marche * (CH_AVANT * Math.abs(chP) - CH_DEVANT * chC);
-    if (e.penche !== undefined && e.penche !== null) { penche = e.penche; pencheMarche = 0; }
+    let pencheElan = e.assis ? 0 : borne(PENCHE_ACC * (bal?.elan || 0), -PENCHE_ACC_MAX, PENCHE_ACC_MAX); // (il démarre, il freine : suivi sans à-coup avec le tronc)
+    let pencheMarche = PENCHE_MARCHE * marche + marche * (CH_AVANT * Math.abs(chP) - CH_DEVANT * chC);
+    if (e.penche !== undefined && e.penche !== null) { penche = e.penche; pencheMarche = pencheElan = 0; }
     if (e.penchePlus) penche = penche * (1 - wa) + wa * Math.max(penche, 0.04 + e.penchePlus) + (1 - wa) * e.penchePlus;
-    { const T = suivre(sansSaut.tronc, _t.set(tourne, penche, (e.inclineLat || 0) - wa * ao[10]), dts, ACC_TRONC); // (ao[10] : roulis du thorax appris)
+    { const T = suivre(sansSaut.tronc, _t.set(tourne, penche + pencheElan, (e.inclineLat || 0) - wa * ao[10]), dts, ACC_TRONC); // (ao[10] : roulis du thorax appris)
       tourne = T.x + attente.tourne; penche = T.y; }
     const sf = e.souffle ? 0.012 * souffler(e.souffle, graine) : 0; // respiration
     // en marchant, le thorax tourne, penche et roule comme relevé (marche-captee.js) : bien moins que le bassin, et en

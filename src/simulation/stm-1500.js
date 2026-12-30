@@ -4058,7 +4058,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     [RC.arr + TB.f1, 'Main droite dessous, il se tourne avec ses pieds, puis amène le haut du tube devant la bracket.'],
     [RC.arr + TB.va[1], 'Il enfile le haut du tube dans le creux du Y : le tube repose sur le plancher et sur la bracket.'],
     [RC.arr + TB.bord[1], 'Pieds écartés, genoux pliés, dos droit, mains sous le tube : il lève la lance avec les jambes, puis avance et la pose sur le bord de la caisse.'],
-    [RC.arr + TB.lache + 0.6, 'Cuisses contre la table, il pousse la lance en appui sur la caisse, une main sur le bord : le tube plein est dans la bracket, tête (backend) sur la caisse.'],
+    [RC.arr + TB.lache + 0.6, 'Cuisses contre la table, il pousse la lance en appui sur la caisse et vérifie l\'appui à deux mains avant de lâcher : le tube plein est dans la bracket, tête (backend) sur la caisse.'],
     [RC.dep, 'Il prend le tube vide, couché sur la caisse le long du coffre, et le ramène à la hanche.'],
     [T_PORTE[1], 'Il rapporte le tube vide sous le bras gauche, contre la hanche.'],
     [RC.vide, 'Il repasse la porte de la clôture et revient au mât.'],

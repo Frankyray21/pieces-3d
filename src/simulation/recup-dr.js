@@ -2226,7 +2226,7 @@ export function creerRecupDR(ctx) {
     [RC.arr + TB.f1, 'Main droite dessous, il se tourne avec ses pieds, puis amène le haut du tube devant la bracket.'],
     [RC.arr + TB.va[1], 'Il enfile le haut dans le creux du Y : le tube repose sur le plancher et la bracket, ses mains restent dessus.'],
     [RC.arr + TB.bord[1], 'Pieds écartés, genoux pliés, mains dessous, il lève la lance avec les jambes et la pose sur le bord de la caisse.'],
-    [RC.arr + TB.lache + 0.6, 'Cuisses contre la table, il pousse la lance en appui sur la caisse, une main sur le bord : le tube plein est posé dans la bracket.'],
+    [RC.arr + TB.lache + 0.6, 'Cuisses contre la table, il pousse la lance en appui sur la caisse et vérifie l\'appui à deux mains avant de lâcher : le tube plein est posé dans la bracket.'],
     [RC.dep, 'Il va au tube vide, couché sur la caisse le long du coffre, et le prend à la hanche, genoux pliés.'],
     [RC.vide, 'Il rapporte le tube vide sous le bras gauche, contre la hanche, par la porte de la clôture, jusqu\'au mât.'],
     [TM.rb1, 'Au mât, genoux pliés, il pose le bout au plancher et fait pivoter le tube vide vers le mât.'],
