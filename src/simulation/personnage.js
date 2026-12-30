@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { creerAtelier } from '../simulateur-du/decor/travailleurs.js';
 import { faisceauLampe } from './faisceaux.js';
+import { corpsAppris } from './corps-appris.js';
 
 const URL_MODELE = '../simulateur-du/modeles/T1_Travailleur.glb';
 const TAILLE = 0.966, CARRURE_T2 = 1.04; // comme travailleurs.js : 1,72 m ; l'aide un peu plus large
@@ -134,6 +135,7 @@ const ACC_PIED = 55, ACC_LEVE = 30, ACC_BASSIN = 28, ACC_TRONC = 45, ACC_MAIN = 
 // il claquait vers l'avant ou l'arrière (de 4 à 11 cm). La flexion change de vitesse d'au plus ACC_PLI (rad/s²) ; pendant
 // ces quelques images, le bout du membre est au plus à JEU_PLI (m) de sa place.
 const ACC_PLI = 230, JEU_PLI = 0.009, ACC_GENOU = 170, JEU_GENOU = 0.012; // (jeu : écart du bout du membre toléré quelques images, m)
+const ACC_APPRIS = 9, ACC_APPRIS_ROT = 25; // m/s², rad/s² : bassin qui accompagne les mains (valeurs d'aspect, non validées)
 const V_EPAULE = 0.6; // m/s : vitesse de l'épaule qui s'avance vers la prise, ou qui en revient (valeur d'aspect, non validée)
 const ROT_MAIN = 9; // rad/s : rotation la plus rapide de la main sur l'avant-bras quand elle change de prise (idem)
 const EPAULE_VERS = 0.05; // m : épaule qui s'avance vers une prise un peu trop loin (valeur d'aspect, non validée)
@@ -199,6 +201,10 @@ export function prendrePar(prise, doigts, paume, biais, out, recul = 0.075, part
 /** Complément de pose (7e vague b, vidage) : nom du personnage → fonction (e) => e', appelée au début de poser ; absent
  *  par défaut (rien ne change). Le vidage (vidage-carotte.js) y ajoute ses pieds décalés, son tronc et ses coudes. */
 export const complementPose = new Map();
+/** Part du corps appris de vrais mouvements (corps-appris.js) : 0, l'ancienne formule ; 1, appris (défaut). Une pose peut
+ *  la réduire (e.appris). Essais : ?appris=0 dans l'adresse. */
+export const reglageAppris = { part: typeof location !== 'undefined' && /[?&]appris=0/.test(location.search) ? 0 : 1 };
+const BASSIN_PART = 0.42; // part du penché du tronc prise par le bassin (hanches), relevée sur les mouvements captés
 
 /** Orientation du repère (a, h, a × h) : a direction de l'os, h vecteur de référence (rendu perpendiculaire à a). */
 function repere(a, h, out) {
@@ -1099,6 +1105,30 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
    *  hasard ; la part de l'attente suit en douceur (≈ 0,8 s) l'arrêt, le départ, les mains qui prennent ou lâchent.
    *  Les pieds ne bougent pas. Renvoie le déport du bassin vers la gauche (m). */
   const attente = { t: null, k: 0, x: 0 };
+  // corps appris : entrées, réponse, part (0 → 1) et suivi sans à-coup (déport du bassin, sa rotation, le tronc)
+  const appris = { pieds: [0, 0, 0, 0], mains: [[0, 0, 0], [0, 0, 0]], f: [0, 0], o: new Float32Array(11), w: 0, dep: suivi(), rot: suivi(), t: null };
+  objet.userData.appris = appris;
+  const L_J = (L.cuisse[0] + L.jambe[0]) * S.y, H_EP = (R.upperarm_l.y - R.foot_l.y) * S.y, H_HA = 0.98 * L_J;
+  const L_B = 1.07 * (L.bras[0] + L.avantBras[0]) * S.y; // (longueur de bras comptée comme dans l'apprentissage)
+  function calculAppris(e, poids, marche) {
+    const A = appris, [pg, pd] = e.pieds;
+    let k = 0;
+    for (let i = 0; i < 2; i++) { A.f[i] = e.mains[i] ? borne(poids[i]) : 0; k = Math.max(k, A.f[i]); }
+    A.w = e.assis ? 0 : reglageAppris.part * (e.appris ?? 1) * (1 - lisse01(marche)) * lisse01(k);
+    if (A.w <= 0) return 0;
+    const mx = (pg.x + pd.x) / 2, mz = (pg.z + pd.z) / 2, y0 = Math.min(pg.y, pd.y);
+    const ecart = (v, q) => (v.x - mx) * q.x + (v.z - mz) * q.z;
+    A.pieds[0] = (ecart(pg, g) - ecart(pd, g)) / L_J; A.pieds[1] = (ecart(pg, f) - ecart(pd, f)) / L_J;
+    A.pieds[2] = (pg.y - pd.y) / L_J; A.pieds[3] = 0.12;
+    for (let i = 0; i < 2; i++) {
+      const m = e.mains[i], r = A.mains[i];
+      if (!A.f[i]) { r[0] = r[1] = r[2] = 0; continue; }
+      const h = m.y - y0;
+      r[0] = ecart(m, g) / L_B; r[1] = h < H_HA ? h / H_HA : 1 + (h - H_HA) / (H_EP - H_HA); r[2] = ecart(m, f) / L_B;
+    }
+    corpsAppris(A.pieds, A.mains, A.f, A.o);
+    return A.w;
+  }
   function attenteDebout(e, bal) {
     let but = 0;
     if (bal && !e.assis && e.souffle !== undefined) {
@@ -1151,7 +1181,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     const suite = dtv >= 0 && dtv < 0.25;
     if (e.souffle === undefined || e.souffle !== sansSaut.t) { // (nouvel instant)
       sansSaut.dt = sansSaut.t === null || e.souffle === undefined ? -1 : e.souffle - sansSaut.t; sansSaut.t = e.souffle ?? null;
-      suiviSuivant(sansSaut.bassin); suiviSuivant(sansSaut.tronc);
+      suiviSuivant(sansSaut.bassin); suiviSuivant(sansSaut.tronc); suiviSuivant(appris.dep); suiviSuivant(appris.rot);
       for (let i = 0; i < 2; i++) {
         suiviSuivant(sansSaut.mains[i]); suiviSuivant(sansSaut.coudes[i]); suiviSuivant(sansSaut.genoux[i]);
         sansSaut.kp0[i] = sansSaut.kp[i]; sansSaut.vc0[i] = sansSaut.vc[i];
@@ -1160,11 +1190,21 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     }
     const dts = sansSaut.dt;
     // marche (allure) : bassin qui se porte sur le pied posé et tourne avec la jambe qui avance
-    const bal = e.balance, lacet = bal?.lacet || 0, capM = e.cap + lacet;
+    const bal = e.balance, lacetPas = bal?.lacet || 0;
     const chP = borne(bal?.charge || 0) * (bal?.coteCharge || 0); // charge portée d'un côté (CH_*), + : à gauche
     f.set(Math.sin(e.cap), 0, Math.cos(e.cap));
     g.set(f.z, 0, -f.x); // gauche
     const [pg, pd] = e.pieds;
+    // corps appris de vrais mouvements : où une vraie personne met son bassin et son tronc pour ces mains et ces pieds
+    const poids = e.poids || UN;
+    const wa = calculAppris(e, poids, bal?.marche || 0), ao = appris.o;
+    const dA = suivre(appris.dep, _t.set(wa * ao[0] * L_J, wa * ao[1] * L_J, wa * ao[2] * L_J), dts, ACC_APPRIS);
+    const apG = dA.x, apH = dA.y, apF = dA.z;
+    // (penché du bassin : la part apprise, au moins BASSIN_PART du penché demandé par le geste)
+    const pB = Math.max(ao[4], BASSIN_PART * Math.min(0.6, e.penche ?? e.penchePlus ?? 0));
+    const dR = suivre(appris.rot, _t.set(wa * ao[3], wa * pB, wa * ao[5]), dts, ACC_APPRIS_ROT);
+    const apL = dR.x, apP = dR.y, apR = dR.z;
+    const lacet = lacetPas + apL, capM = e.cap + lacet;
     // bassin au-dessus du milieu des chevilles (un peu devant, comme au repos), genoux presque tendus, sans étirer une
     // jambe au-delà de sa longueur
     const B = J.bassin;
@@ -1173,6 +1213,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     if (bal?.lateral) B.addScaledVector(g, bal.lateral);
     const dep = attenteDebout(e, bal); // (attente debout : poids sur une jambe puis l'autre)
     if (dep) B.addScaledVector(g, dep);
+    B.addScaledVector(g, apG).addScaledVector(f, apF);
     const jambe = Math.min(L.cuisse[0] + L.jambe[0], L.cuisse[1] + L.jambe[1]) * S.y;
     const dy = (R.pelvis.y - R.thigh_l.y) * S.y, hanche = R.thigh_l.x * S.x;
     let y = Math.min(pg.y, pd.y) + jambe * 0.992 + dy;
@@ -1183,7 +1224,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       y = Math.min(y, p.y + Math.sqrt(Math.max(0, (jambe * 0.997) ** 2 - hx * hx - hz * hz)) + dy);
     }
     // bassin incliné en marchant (bascule : la hanche du côté du pied levé descend), autour de l'articulation du bassin
-    qBassin.setFromAxisAngle(AXE_Z, bal?.bascule || 0);
+    qBassin.setFromAxisAngle(AXE_Z, (bal?.bascule || 0) + apR).multiply(_q.setFromAxisAngle(AXE_X, apP));
     qCap.setFromAxisAngle(HAUT, capM);
     const kg = bal?.kgenou || 0;
     if (kg > 0) {
@@ -1265,7 +1306,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       if (monte.dt > 0 && monte.dt < 0.25 && monte.base !== null) y = Math.min(y, monte.base + 0.6 * monte.dt);
     }
     monte.y = y;
-    B.y = y + (e.bob || 0) - (e.plie || 0); // (plie : il fléchit les genoux, pieds à plat)
+    B.y = Math.min(y + (e.bob || 0) - (e.plie || 0), yDroit + Math.min(0, apH)); // (plie : il fléchit les genoux, pieds à plat)
     if (!e.assis) B.copy(suivre(sansSaut.bassin, B, dts, ACC_BASSIN));
     J.descente = yDroit - B.y; // bassin plus bas que jambes tendues (pas, genoux pliés) : une charge portée le suit
     if (e.assis) { B.copy(e.assis); B.y += e.bob || 0; monte.y = B.y; } // assis : bassin posé sur l'assise
@@ -1275,7 +1316,6 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     origine.copy(B).sub(_t.copy(R.pelvis).multiply(S).applyQuaternion(qCap));
 
     // tronc : tourné et penché vers les mains quand elles visent quelque chose
-    const poids = e.poids || UN;
     let tourne = 0, penche = 0.04, somme = 0;
     milieu.set(0, 0, 0);
     for (let i = 0; i < 2; i++) if (e.mains[i] && poids[i] > 0) { milieu.addScaledVector(e.mains[i], poids[i]); somme += poids[i]; }
@@ -1290,6 +1330,8 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       }
       penche += Math.max(0, Math.min(0.55, (dh - 0.32) * 0.9 + Math.max(0, B.y + 0.43 - milieu.y) * 0.7)) * force;
     }
+    // (corps appris : torsion entre le bassin et le thorax, penché du thorax)
+    if (wa > 0) { tourne += (ao[6 + 2] - ao[3] - tourne) * wa; penche += (0.04 + ao[9] - penche) * wa; }
     if (e.pencheMax !== undefined && e.pencheMax !== null) penche = Math.min(penche, e.pencheMax);
     if (e.tourneMax !== undefined && e.tourneMax !== null) tourne = Math.max(-e.tourneMax, Math.min(e.tourneMax, tourne));
     if (e.tournePlus) tourne += e.tournePlus;
@@ -1299,17 +1341,18 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     const chC = borne(bal?.charge || 0) * (1 - Math.abs(bal?.coteCharge || 0)); // charge portée devant (CH_DEVANT)
     let pencheMarche = 0.05 * marche + 1.2 * Math.min(0, bal?.bob || 0) * -marche - CH_RECUL * Math.abs(chP) - CH_DEVANT * chC;
     if (e.penche !== undefined && e.penche !== null) { penche = e.penche; pencheMarche = 0; }
-    if (e.penchePlus) penche += e.penchePlus;
+    if (e.penchePlus) penche = penche * (1 - wa) + wa * Math.max(penche, 0.04 + e.penchePlus) + (1 - wa) * e.penchePlus;
     { const T = suivre(sansSaut.tronc, _t.set(tourne, penche, e.inclineLat || 0), dts, ACC_TRONC); tourne = T.x; penche = T.y; }
     const sf = e.souffle ? 0.012 * Math.sin(e.souffle * 1.6) : 0; // respiration
     // épaules qui tournent à l'inverse du bassin en marchant (le tronc se tord, surtout au milieu du dos) ; épaule qui
     // descend un peu du côté du pied posé (le bassin s'y porte : lateral, + vers la gauche ; ≈ 1,7° au plus, valeur
     // non validée)
+    const rA = wa * ao[10]; // (roulis du thorax appris)
     const roulis = -2 * ((bal?.lateral || 0) + attente.x) + CH_INCL * chP - sansSaut.tronc.x.z; // (+ : penché vers la droite, à l'opposé d'une charge à gauche)
     for (let k = 0; k < VERTEBRES.length; k++) {
-      D[VERTEBRES[k]].setFromAxisAngle(HAUT, (tourne - 1.6 * lacet) * PART_TOURNE[k])
-        .multiply(_q.setFromAxisAngle(AXE_Z, roulis * PART_TOURNE[k]))
-        .multiply(_q2.setFromAxisAngle(AXE_X, (penche + pencheMarche + sf) * PART_PENCHE[k]));
+      D[VERTEBRES[k]].setFromAxisAngle(HAUT, (tourne - 1.6 * lacetPas) * PART_TOURNE[k])
+        .multiply(_q.setFromAxisAngle(AXE_Z, roulis * PART_TOURNE[k] + apR + (rA - apR) * PART_TOURNE[k]))
+        .multiply(_q2.setFromAxisAngle(AXE_X, apP + (penche + pencheMarche + sf - apP) * PART_PENCHE[k]));
     }
     for (let k = 0; bal?.penteVirage && k < VERTEBRES.length; k++) D[VERTEBRES[k]].premultiply(_q.setFromAxisAngle(AXE_Z, -bal.penteVirage * PART_PENCHE[k])); // penché dans le virage (allure)
     P.spine_01.subVectors(R.spine_01, R.pelvis).applyQuaternion(qBassin).add(R.pelvis); // (suit le bassin incliné)
