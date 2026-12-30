@@ -1150,6 +1150,9 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
    * (RETARD_EP). Aucun coup pareil à un autre. Valeurs d'aspect, non validées.
    */
   const RETARD_EP = 0.09;
+  // part gardée des poses de la piste (bassin, tronc) : à 1, le bassin allait à 30 cm/s, trois fois plus vite que chez les
+  // vraies personnes captées (5 à 12 cm/s) : agité
+  const MESURE = 0.55, MESURE_T = 0.72;
   // quarts de tour : [force, part de côté, appui de fond vers la gauche (m), tronc penché en plus (rad)] de chaque reprise ;
   // dévisser : il pousse du bas vers le haut (genoux qui se tendent) ; revisser : il tire du haut vers le bas (il s'assoit),
   // le dernier avec tout le corps
@@ -1245,8 +1248,8 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
   /** Corps voulu au temps tv (poses choisies : piste). */
   function corpsVoulu(tv) {
     if (!PISTE || PISTE.run !== nRun) PISTE = piste();
-    _cv.av = lirePiste(tv, 1); _cv.g = lirePiste(tv, 2); _cv.bas = lirePiste(tv, 3);
-    _cv.dos = lirePiste(tv - RETARD_EP, 4); _cv.tord = lirePiste(tv - RETARD_EP, 5); _cv.incl = lirePiste(tv - RETARD_EP, 6);
+    _cv.av = MESURE * lirePiste(tv, 1); _cv.g = MESURE * lirePiste(tv, 2); _cv.bas = MESURE * lirePiste(tv, 3);
+    _cv.dos = MESURE_T * lirePiste(tv - RETARD_EP, 4); _cv.tord = MESURE_T * lirePiste(tv - RETARD_EP, 5); _cv.incl = MESURE_T * lirePiste(tv - RETARD_EP, 6);
     return _cv;
   }
   // Mouvement de fond (4 valeurs par seconde, 15 s, bouclé) d'une vraie personne debout qui dévisse à l'établi (62_06, de 4 à

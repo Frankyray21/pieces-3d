@@ -838,10 +838,13 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // (rad)]. Au départ : poids sur le pied gauche, genoux fléchis, tronc vers la tête, un peu penché ; à la fin : poids sur le
   // pied droit, jambes presque tendues, tronc à l'opposé, l'épaule droite recule (surtout quand c'est elle qui tire).
   // Ampleurs : 4e et 5e nombres de TIR ; valeurs non validées
+  // MESURE : part du premier réglage gardée ; à 1, le bassin allait à 35 cm/s, trois fois plus vite que chez les vraies
+  // personnes captées (5 à 12 cm/s) : agité
+  const MESURE = 0.6;
   const POSES_TIR = TIR.map(([, , voy, plie, ef], k) => {
     const D = k % 2, x = 0.012 * Math.sin(1.7 * k + 0.6); // (d'une traction à l'autre, il ne revient pas tout à fait au même endroit)
-    return [[0.56 * voy + x, 0.01 * ef, plie, (D ? 0.07 : 0.11) * ef, (D ? 0.22 : -0.02) * ef, 0.08 + 0.07 * ef, 0, 0.22 * ef],
-      [-0.44 * voy + x, -0.01 * ef, 0.002, (D ? -0.11 : -0.15) * ef, (D ? -0.28 : 0.06) * ef, 0.08 - 0.04 * ef, 0.34 * ef, 0]];
+    return [[0.56 * MESURE * voy + x, 0.01 * ef, MESURE * plie, (D ? 0.05 : 0.08) * ef, (D ? 0.17 : -0.015) * ef, 0.08 + 0.05 * ef, 0, 0.16 * ef],
+      [-0.44 * MESURE * voy + x, -0.01 * ef, 0.002, (D ? -0.08 : -0.11) * ef, (D ? -0.21 : 0.045) * ef, 0.08 - 0.03 * ef, 0.25 * ef, 0]];
   });
   const POSE_SOUFFLE = [-0.02, -0.03, 0, 0.02, 0.05, 0.03, 0, 0.05], POSE_0 = [0, 0, 0, 0, 0, 0, 0, 0];
   const POUSSE = 0.6; // part de la traction où les jambes poussent (le reste : il revient, la main finit)
@@ -1851,11 +1854,11 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const AVANT_MAIN = 0.09;
   // corps d'un coup, de l'armé au fini : [bassin vers l'avant, vers la gauche (demi-course, m), genoux (m, + : il pousse, de
   // pliés à tendus ; − : il se laisse descendre en tirant), tronc penché, tourné, incliné (demi-course, rad)]
-  const CORPS_DEV = [-0.062, 0.02, 0.07, -0.05, 0.14, 0.03]; // la gauche tire le bout vissé vers lui : les jambes l'éloignent du mât
-  const CORPS_VIS = [-0.075, -0.03, 0.075, -0.06, -0.14, -0.04]; // la droite le tire vers lui
-  const CORPS_POUSSE = [0.02, -0.07, 0.125, 0.0, -0.08, -0.05]; // il pousse la rod vers sa droite et vers le haut
-  const CORPS_ENTRE = [-0.01, 0.05, 0.02, 0.0, 0.08, 0.02]; // il pousse le bout mâle vers sa gauche, dans la tête (genoux peu pliés : plus bas, ses bras trop courts l'amèneraient la tête contre la rod)
-  const CORPS_ROULE = [-0.052, 0.045, 0.07, -0.03, 0.13, 0.05]; // la gauche tire : il recule sur le pied gauche, jambes tendues ; la droite pousse : il revient sur le droit, genoux pliés
+  const CORPS_DEV = [-0.034, 0.012, 0.04, -0.035, 0.11, 0.022]; // la gauche tire le bout vissé vers lui : les jambes l'éloignent du mât
+  const CORPS_VIS = [-0.034, -0.016, 0.036, -0.04, -0.10, -0.028]; // la droite le tire vers lui
+  const CORPS_POUSSE = [0.013, -0.046, 0.085, 0.0, -0.06, -0.035]; // il pousse la rod vers sa droite et vers le haut
+  const CORPS_ENTRE = [-0.007, 0.034, 0.016, 0.0, 0.06, 0.016]; // il pousse le bout mâle vers sa gauche, dans la tête (genoux peu pliés : plus bas, ses bras trop courts l'amèneraient la tête contre la rod)
+  const CORPS_ROULE = [-0.026, 0.023, 0.038, -0.022, 0.10, 0.032]; // la gauche tire : il recule sur le pied gauche, jambes tendues ; la droite pousse : il revient sur le droit, genoux pliés
   /** Suite de poses clés [temps, valeur], de l'une à l'autre en cloche. */
   const cles = (t, K) => { let v = K[0][1]; for (let i = 1; i < K.length && t > K[i - 1][0]; i++) v = mix(v, K[i][1], lisse((t - K[i - 1][0]) / (K[i][0] - K[i - 1][0]))); return v; };
   function gesteRod(t) {

@@ -1578,9 +1578,9 @@ export function creerRecupDR(ctx) {
   // poussent), puis revient vers les tiges avec la main qui reprend (A_TIR : course du bassin le long de x ; Q_TIR : fin du
   // recul, puis du retour, dans le coup ; H_TIR : genoux pliés au départ du coup, puis à la fin ; I_TIR : tronc de côté,
   // vers les tiges puis à l'opposé ; T_TIR : l'épaule de la main qui tire recule). Valeurs non validées.
-  // (capte3 : ampleurs doublées, le bassin finit son recul juste avant la main et repart avec celle qui reprend ; C_TIR : bassin
+  // (capte3 : le bassin finit son recul juste avant la main et repart avec celle qui reprend ; C_TIR : bassin
   // tourné vers les tiges au départ du coup, à l'opposé à la fin (rad) ; P_TIR : buste penché vers le tube au départ)
-  const A_TIR = 0.19, Q_TIR = [0.56, 1], H_TIR = [0.015, 0], I_TIR = [0.17, -0.22], T_TIR = 0.24, C_TIR = 0.11, P_TIR = 0.03, _cT = { x: 0, plie: 0, lat: 0, tourne: 0, cap: 0, penche: 0 };
+  const A_TIR = 0.115, Q_TIR = [0.56, 1], H_TIR = [0.01, 0], I_TIR = [0.12, -0.15], T_TIR = 0.19, C_TIR = 0.07, P_TIR = 0.03, _cT = { x: 0, plie: 0, lat: 0, tourne: 0, cap: 0, penche: 0 };
   function corpsTir(t) {
     const w0 = e.etape !== 4 || t >= RC.main ? 0 : Math.min(lisse((t - RC.decr + 0.7) / 0.7), 1 - lisse((t - RC.main + 0.5) / 0.5));
     if (w0 <= 0) { _cT.x = _cT.plie = _cT.lat = _cT.tourne = _cT.cap = _cT.penche = 0; return _cT; }
@@ -1617,7 +1617,7 @@ export function creerRecupDR(ctx) {
   // penché), puis les jambes se tendent, le bassin avance et passe du côté de la main qui serre, l'épaule de cette main recule, le
   // tronc se redresse ; la main finit. [bassin de côté, en arrière puis en avant (m), genoux (m), tronc de côté, épaules (rad),
   // penché armé, puis à la fin (rad)] pour un coup de part 1. Pendant la pause, il se redresse et souffle. Non validées.
-  const AMP_VIS = [0.052, -0.1, 0.045, 0.07, 0.035, 0.18, 0.27, 0.03];
+  const AMP_VIS = [0.026, -0.05, 0.022, 0.036, 0.024, 0.13, 0.20, 0.07];
   {
     const [X, Z0, Z1, H, I, O, P0, P1] = AMP_VIS, D = RT.visse - RT.engage;
     CORPS_RT.push([RT.axe + 0.08, -0.075, -0.03, 0.055, -0.03, -0.12, 0.2], [RT.axe + 0.68, 0.075, 0.03, 0.006, 0.04, 0.1, 0.1]); // (il pousse la tige contre le train, d'un pied sur l'autre)
