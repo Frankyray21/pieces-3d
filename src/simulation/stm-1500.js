@@ -1456,9 +1456,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // places du vidage (WK, PK) reculées de 12 cm des chaudières : talons hors des seaux ; plus loin du joint, la main
     // droite prend le tube 5 cm plus bas (dDesc 0,20 au lieu de 0,25), poignet sous l'épaule (valeurs non validées)
     ecartSeaux: 0.12, dDesc: 0.20,
-    // (vague 6c) tête posée 5 cm plus près de la paroi : le joint était à 10 cm du bassin penché au bloc ; la pointe
-    // reste sur la table, à droite des clés pendues (valeur non validée)
-    pTable: new THREE.Vector3(-5.82, 1.073, -1.595) , dFin: 6.8155 });
+    // tête posée sur le bout de la table, à droite de la caisse et des clés pendues : la pointe à 2 cm devant le panneau
+    // (à z −1,595, elle le traversait de 3 cm ; essai choc.sh ; valeur non validée)
+    pTable: new THREE.Vector3(-5.82, 1.073, -1.55), dFin: 6.8155 });
   vidage.table.depart(POSTE_A);
   vivant.add(vidage.objet);
   const vidEnCours = () => e.vid && e.etape >= 1 && e.etape <= 3;
