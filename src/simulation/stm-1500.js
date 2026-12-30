@@ -739,7 +739,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // garde le tube, il se redresse, souffle, la droite se détend. Suite choisie à la main, valeurs non validées :
   // [durée (s), longueur (par rapport à la moyenne), voyage du bassin (m), genoux pliés au départ (m), effort (tronc, talon)]
   const TIR = [[2.10, 0.86, 0.23, 0.045, 1.25], [1.28, 1.04, 0.19, 0.030, 1.0], [1.16, 0.95, 0.18, 0.028, 0.9], [0.98, 0.82, 0.15, 0.020, 0.7],
-    [1.08, 0.92, 0.17, 0.028, 0.85], [1.52, 1.18, 0.23, 0.042, 1.25], [1.22, 1.00, 0.18, 0.028, 0.9],
+    [1.08, 0.84, 0.17, 0.028, 0.85], [1.52, 1.18, 0.20, 0.042, 1.25], [1.22, 1.00, 0.18, 0.028, 0.9],
     [1.42, 1.10, 0.21, 0.036, 1.1], [1.12, 0.95, 0.17, 0.028, 0.85], [0.97, 0.84, 0.14, 0.020, 0.7],
     [1.46, 1.18, 0.22, 0.040, 1.2], [1.16, 1.00, 0.18, 0.028, 0.95], [0.98, 0.53, 0.13, 0.020, 0.6]];
   const N_TIR = TIR.length, K_ARRET = 6, D_ARRET = 1.6; // (arrêt après la traction K_ARRET)
