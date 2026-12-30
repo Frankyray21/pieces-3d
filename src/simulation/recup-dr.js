@@ -20,7 +20,8 @@
 import * as THREE from 'three';
 import { fondreAutour } from './fusion.js';
 import { creerVidage, C_HANCHE_TABLE } from './vidage-carotte.js';
-import { Y_HANCHE, PORT, BIAIS, TORSION, mainPortage, autourDuTube } from './portage-hanche.js';
+import { TEMPS_TABLE } from './pose-table.js';
+import { Y_HANCHE, PORT, BIAIS, MARCHE_PLEIN, mainPortage, autourDuTube, chargePortage, corpsPortage, creerBalancement } from './portage-hanche.js';
 import { allure, premierPas, CHEVILLE } from './personnage.js';
 import { POULIE, MAST, HOIST } from '../models/dr1500-u/layout.js';
 import { PF, END_TOP } from '../models/dr1500-u/parts/_structure.js';
@@ -354,18 +355,13 @@ export function creerRecupDR(ctx) {
   Object.assign(RC, { dresse: RC.sol + 2.7 });
   Object.assign(RC, { couche: RC.dresse + 4.3 });
   Object.assign(RC, { bas: RC.couche + 1.4 });
-  // portage contre la hanche (portage) : durées tirées de la longueur du chemin (4,75 m) à 0,9 m/s (plein) et 1 m/s
-  // (vide), plus 0,9 s, comme la STM-1500 ; à la table, pose par bascule (pose-table.js) : il fait
-  // basculer le tube contre sa hanche (→ bascule), enfile le haut dans le creux du Y (→ dansY), va à la lance
-  // (→ baisse), la monte sur la caisse, genoux pliés (→ caisse), la glisse à sa place (→ pose) ; il va au tube vide
-  // (→ prise), le prend à la hanche et part (→ dep). Valeurs non validées.
-  const D_ALLER = 6.2, D_RETOUR = 5.6;
+  // portage contre la hanche (portage) : durées tirées de la longueur du chemin (4,75 m) à la vitesse de MARCHE_PLEIN
+  // (plein) et 1 m/s (vide), plus le départ et l'arrêt, comme la STM-1500 ; à la table, pose par bascule (pose-table.js,
+  // TEMPS_TABLE) : tube basculé contre sa hanche (→ bascule), à sa place (→ pose), tube vide pris (→ prise), à la hanche
+  // (→ dep). Valeurs non validées.
+  const D_ALLER = 4.75 / MARCHE_PLEIN.v + MARCHE_PLEIN.r, D_RETOUR = 5.6;
   RC.arr = RC.bas + D_ALLER;
-  // (7e vague c : 18,6 s au lieu de 15,6 ; dep − arr = P.fin de pose-table.js)
-  Object.assign(RC, { bascule: RC.arr + 2.5, dansY: RC.arr + 5.1 });
-  Object.assign(RC, { baisse: RC.dansY + 1.5 });
-  Object.assign(RC, { caisse: RC.baisse + 4.7, pose: RC.baisse + 7.0 });
-  Object.assign(RC, { prise: RC.pose + 2.0, dep: RC.pose + 5.0 });
+  Object.assign(RC, { bascule: RC.arr + TEMPS_TABLE.touche[1], pose: RC.arr + TEMPS_TABLE.lache, prise: RC.arr + TEMPS_TABLE.prend[1], dep: RC.arr + TEMPS_TABLE.fin });
   RC.vide = RC.dep + D_RETOUR;
   Object.assign(RC, { vCouche: RC.vide + 1.4 });
   Object.assign(RC, { vDresse: RC.vCouche + 4.3 });
@@ -777,7 +773,7 @@ export function creerRecupDR(ctx) {
   /** Portage à l'instant T : centre du tube c, angle th (autour de la verticale, 0 : axe x), avancement k (0 → 1). */
   function portage(T) {
     const aller = T < RC.dep, ch = aller ? ALLER : RETOUR;
-    const k = aller ? marche(T, RC.bas, RC.arr) : marche(T, RC.dep, RC.vide);
+    const k = aller ? marche(T, RC.bas, RC.arr, MARCHE_PLEIN.r) : marche(T, RC.dep, RC.vide);
     ch.getPointAt(k, PORTAGE.c);
     ch.getTangentAt(Math.min(0.999, Math.max(0.001, k)), _pT);
     const th = aller ? Math.atan2(_pT.z, -_pT.x) : Math.atan2(-_pT.z, _pT.x);
@@ -1444,13 +1440,8 @@ export function creerRecupDR(ctx) {
     const a = Math.atan2(dx, dz) - (_ta.cap + (pasAide.lacet || 0));
     return Math.max(-0.75, Math.min(0.75, Math.atan2(Math.sin(a), Math.cos(a)))) * 0.6 * Math.min(1, w);
   }
-  // portage à la hanche : prises dans portage-hanche.js (PORT) ; corps : tronc penché au plus, torsion de plus vers le
-  // tube, contrepoids du côté opposé, genoux un peu fléchis, tronc vers le tube dans la porte (comme la STM-1500 ; 7e
-  // vague : dos droit, genoux de la marche normale ; valeurs non validées)
-  const PORT_DOS = [0.05, 0, 0.02, 0.02, 0.03];
-  const PORT_PLIE = 0.02; // genoux fléchis en portant (m, remplace PORT_DOS[3] de la prise au mât jusqu'à la table)
-  // + 0,06 : la marche de la DR est sans charge, les épaules avancent moins
-  const PORT_TOR = TORSION + 0.06; // plafond de la torsion du tronc vers les mains (rad ; personnage.js, tourneMax)
+  // portage à la hanche : prises, corps et balancement du tube dans portage-hanche.js
+  const balanceTube = creerBalancement(TUBE_L);
   const _hW = [new THREE.Vector3(), new THREE.Vector3()], _hP = [new THREE.Vector3(), new THREE.Vector3()], _hG = new THREE.Vector3();
   const MAIN_VIS = [0.1, 0.26]; // prises sur la tige dans l'axe (m du bout mâle ; gauche côté tête, droite ; valeurs non validées)
 
@@ -1521,6 +1512,9 @@ export function creerRecupDR(ctx) {
     // (pied posé qui garde sa place et son orientation d'une image à l'autre, même quand l'étape change et que e.t revient
     // à 0 : horloge continue, comme à la STM-1500 ; les pieds sautaient de 4 à 5 cm au début de l'étape 3)
     pasAide.t = e.hPas;
+    // (tube plein porté d'un côté : il marche autrement, comme à la STM-1500 ; pas le tube vide : il arriverait au mât sur
+    // l'autre pied, et ses doigts sautaient de 2,5 cm à l'étape 5 + 109 s)
+    chargePortage(e.etape === 4 && _ta.b.dedans && t < RC.dep ? t : -1, RC, pasAide);
     // au bout des tiges (décrochage, tirage ; tube vide remis dans l'axe) : ses pas restent sur le plancher secondaire ;
     // le pied prévu au bord du dessus ne compte pas sa pente adoucie (sinon le bassin descendait de 30 cm pour un pas
     // de 10 cm, comme pour descendre une marche, et les mains passaient au-dessus des épaules)
@@ -1607,12 +1601,12 @@ export function creerRecupDR(ctx) {
       for (let i = 0; i < 2; i++) if (poseAide.mains[i] && poseAide.poids[i] > 0.5) ec = Math.max(ec, J.poignet[i].distanceTo(J.vise[i]));
       if (ec > 0.002) { poseAide.penchePlus += Math.min(0.15, ec / 0.3); aide.poser(poseAide); }
     }
-    // portage à la hanche : le tube suit le bassin, qui descend un peu à chaque pas ; mains et regard recalculés
+    // portage à la hanche : le tube suit le bassin avec un petit retard et balance un peu à chaque pas (portage-hanche.js) ;
+    // mains et regard recalculés
     const tP = e.etape !== 4 ? null : t >= RC.bas && t < RC.arr ? tubePlein : t >= RC.dep && t < RC.vide ? tubeVide : null;
     if (tP) {
       const a = tP === tubePlein ? RC.bas : RC.dep, b = tP === tubePlein ? RC.arr : RC.vide;
-      tP.matrix.elements[13] -= 0.9 * (aide.articulations.descente - poseAide.plie) * Math.min(lisse((t - a) / 0.7), lisse((b - t) / 0.7));
-      tP.matrixWorldNeedsUpdate = true;
+      balanceTube(tP, temps, Math.min(lisse((t - a) / 0.7), lisse((b - t) / 0.7)), aide.articulations.descente - poseAide.plie, pasAide.lateral, _af);
       cibles(t, bs);
       aide.poser(poseAide);
     }
@@ -1944,13 +1938,12 @@ export function creerRecupDR(ctx) {
       const kb = Math.min(lisse((t - RT.bascule + 1.0) / 0.6), 1 - lisse((t - RT.bascule - 0.3) / 0.8));
       poseAide.plie += 0.18 * kp + 0.1 * kb; poseAide.penchePlus += 0.2 * kp + 0.12 * kb;
     }
-    // portage à la hanche : dos droit, torsion modérée vers le tube, léger contrepoids (moindre avec le tube vide)
-    let wP = 0, sP = 0;
-    // (en 0,7 s au mât ; à la table, cette tenue continue : bloc « à la table », plus bas, comme la STM-1500)
-    if (e.etape === 4 && t >= RC.bas && t < RC.arr) { wP = lisse((t - RC.bas) / 0.7); sP = 1; }
-    else if (e.etape === 4 && t >= RC.dep && t < RC.vide) { wP = lisse((RC.vide - t) / 0.7); sP = -0.5; }
-    poseAide.pencheMax = wP > 0 ? mix(0.6, PORT_DOS[0], wP) : null;
-    poseAide.tournePlus = -PORT_DOS[1] * Math.sign(sP) * wP;
+    // portage à la hanche : dos droit, contrepoids, genoux un peu fléchis (portage-hanche.js, corpsPortage), de la prise à la
+    // hanche au mât jusqu'à l'arrivée au mât ; à la table, tenue de pose-table.js
+    const wH = e.etape !== 4 || !b.dedans ? 0 : (t >= RC.bas && t < RC.arr) || (t >= RC.dep && t < RC.vide) ? 1
+      : prisesHanche(t); // (tube vide au mât : la main droite doit l'atteindre)
+    poseAide.tournePlus = 0;
+    corpsPortage(poseAide, wH, t < RC.dep ? 1 : -0.5, 1 - lisse((Math.abs(_ta.p.x - PORTE_M.x) - 0.4) / 0.6));
     // au mât, tube vide baissé au plancher à sa gauche (H, à rebours) : épaules tournées vers le tube, comme au portage,
     // pour que la main droite l'atteigne (valeur non validée)
     // Au mât, sous charge (sortie et remise, de RC.main à RC.bas et de RC.vide à RC.axe) : les épaules restent dans le
@@ -1962,20 +1955,9 @@ export function creerRecupDR(ctx) {
     } else if (e.etape === 4 && b.dedans && t >= RT.couche && t < RT.axe) { // nouvelle tige : comme le tube vide
       poseAide.tournePlus -= K_TORS_V * Math.min(lisse((t - RT.couche) / 0.6), 1 - lisse((t - RT.axe + 0.5) / 0.5)) * tourneMains();
     }
-    const wD = 1 - lisse((Math.abs(_ta.p.x - PORTE_M.x) - 0.4) / 0.6); // dans la porte : épaule rentrée vers le tube
-    poseAide.inclineLat = (PORT_DOS[2] * sP * (1 - wD) - PORT_DOS[4] * Math.sign(sP) * wD) * wP;
-    // (épaules d'équerre : plafond de la torsion vers les mains, de la prise à la hanche au mât jusqu'à l'arrivée au mât ;
-    // à l'aller, il prend le relais de K_TORS pendant ses 0,6 dernières secondes)
-    const wH = e.etape !== 4 || !b.dedans ? 0 : (t >= RC.bas && t < RC.arr) || (t >= RC.dep && t < RC.vide) ? 1
-      : prisesHanche(t); // (tube vide au mât : la main droite doit l'atteindre)
-    poseAide.tourneMax = wH > 0 ? mix(0.45, PORT_TOR, wH) : null;
-    // (genoux : PORT_PLIE en marchant avec le tube et à la prise au mât, PORT_DOS[3] arrêté à la table)
-    const kM = e.etape !== 4 || !b.dedans ? 0 : t < RC.bas ? wH : t < RC.arr + 0.3 ? 1 - lisse((t - RC.arr + 0.3) / 0.6)
-      : t >= RC.dep && t < RC.vide + 0.6 ? Math.min(lisse((t - RC.dep) / 0.7), 1 - lisse((t - RC.vide) / 0.6)) : 0;
-    poseAide.plie += PORT_DOS[3] * (t < RC.arr ? Math.max(wP, wH) : wP) + (t < RC.dep ? PORT_PLIE - PORT_DOS[3] : PORT_PLIE - PORT_DOS[3] * wP) * kM;
-    // à la table : posture de pose-table.js ; fin du vidage : dos droit, ce sont les genoux qui plient
-    if (e.etape === 4 && b.dedans && t >= RC.arr && t < RC.dep) vidage.table.tenue(poseAide, PORT_TOR, PORT_DOS[2]);
-    else if (!b.dedans && vidEnCours() && e.tv >= vidage.V.retour0 - 0.7) { const w = portNaturel(t).w; poseAide.pencheMax = mix(0.6, 0, w); poseAide.tourneMax = mix(0.45, 0.1, w); }
+    // à la table et à la fin du vidage : tenue de pose-table.js (dos droit, ce sont les genoux qui plient)
+    if (e.etape === 4 && b.dedans && t >= RC.arr && t < RC.dep) vidage.table.tenue(poseAide, 1);
+    else if (!b.dedans && vidEnCours() && e.tv >= vidage.V.retour0 - 0.7) vidage.table.tenue(poseAide, portNaturel(t).w);
     if (vidMains && vidEnCours() && !b.dedans) { // vidage : il se penche, moins si un poignet chargé passait au-dessus de l'épaule
       let pe = vidMains.penche || 0, pl = vidMains.plie || 0, marge = 1;
       // baisse des épaules ≈ plie + 0,12 × penche (mesurée, valeur non validée) ; 1 cm de marge, selon le poids de la
