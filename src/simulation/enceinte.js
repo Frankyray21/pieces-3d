@@ -25,6 +25,12 @@ const ACCEL = 1.8; // m/s² pour prendre ou perdre la vitesse de marche, valeur 
 // début (l'accélération croît pendant DOUX s), sur un peu plus d'un pas ; la vitesse de
 // croisière monte d'autant (0,95 m/s environ au lieu de 0,9). Valeurs non validées.
 const ACCEL_PAS = 0.95, DOUX = 0.4;
+// Virages : il ralentit selon le rayon r du chemin (m), d'autant plus qu'il est serré : V_MARCHE × tanh(r / R_VIRAGE), soit
+// 0,63 m/s à 0,4 m et 0,45 à 0,25 (relevé sur 40 marches captées qui tournent, archive CMU : 0,51 m/s à 0,3-0,4 m, 0,65 à
+// 0,5-0,7, 0,78 en ligne droite). Avant, il tournait autour du battant à 1 m/s et 240°/s, comme sur un rail. Rayon pris sur
+// ± COURBE m du chemin ; cap lissé sur ± LISSE_CAP m (le chemin change de courbure d'un coup à ses points). (COURBE, LISSE_CAP :
+// valeurs non validées)
+const R_VIRAGE = 0.46, COURBE = 0.15, LISSE_CAP = 0.25;
 export const D_SIGNE = 3.0; // signe du foreur et réponse de l'aide-foreur (s), valeur non validée
 const D_BATTANT = 2.4; // fermer ou ouvrir le battant (s), valeur non validée
 const D_VERROU = 0.7; // pousser ou tirer le verrou (s), valeur non validée
@@ -93,10 +99,17 @@ export function creerEnceinte(porte, { lent = () => 1, chemin: CHEMIN_POSTE = CH
       const v = capDe(_t);
       tab[i] = i ? proche(v, tab[i - 1]) : proche(v, ref);
     }
+    const n = Math.round((LISSE_CAP * N) / c.getLength()), brut = tab.slice();
+    for (let i = 0; i <= N; i++) { // (fenêtre symétrique, plus étroite aux deux bouts : caps de départ et d'arrivée inchangés)
+      const m = Math.min(n, i, N - i);
+      let t = 0, w = 0;
+      for (let j = -m; j <= m; j++) { const p = m + 1 - Math.abs(j); t += p * brut[i + j]; w += p; }
+      tab[i] = t / w;
+    }
     return (k) => { const x = borne(k) * N, i = Math.min(N - 1, Math.floor(x)); return tab[i] + (tab[i + 1] - tab[i]) * (x - i); };
   }
   /** Marche le long du chemin (sens 1 : de Q1 au poste ; −1 : du poste à Q1) : la vitesse monte et redescend (ACCEL)
-   *  et baisse là où lent() le demande. Renvoie { W (durée, s), k(u) : avancement (0 → 1) à u s du départ }. */
+   *  et baisse là où lent() le demande et dans les virages (R_VIRAGE). Renvoie { W (durée, s), k(u) : avancement (0 → 1) à u s du départ }. */
   function marcheChemin(c, L, sens) {
     const N = 240, ds = L / N, T = new Float64Array(N + 1), v0 = 0.08;
     const P = new THREE.Vector3();
@@ -107,16 +120,30 @@ export function creerEnceinte(porte, { lent = () => 1, chemin: CHEMIN_POSTE = CH
       if (s < s1) { const t = Math.cbrt((6 * s) / j); return (j * t * t) / 2; }
       return Math.sqrt(v1 * v1 + 2 * a * (s - s1));
     };
-    const vit = (i, a) => {
-      c.getPointAt(sens > 0 ? i / N : 1 - i / N, P);
-      const s = i * ds;
-      return Math.max(v0, Math.min(V_MARCHE * lent(P.x, P.z), a ? rampe(s, a) : Math.sqrt(2 * ACCEL * s + v0 * v0), a ? rampe(L - s, a) : Math.sqrt(2 * ACCEL * (L - s) + v0 * v0)));
+    // vitesse permise en chaque point : lent() et rayon du virage
+    const libre = new Float64Array(N + 1), t0 = new THREE.Vector3();
+    for (let i = 0; i <= N; i++) {
+      const u = sens > 0 ? i / N : 1 - i / N, u0 = Math.max(0, u - COURBE / L), u1 = Math.min(1, u + COURBE / L);
+      c.getPointAt(u, P); c.getTangentAt(u0, t0); c.getTangentAt(u1, _t);
+      const r = ((u1 - u0) * L) / Math.max(1e-4, t0.angleTo(_t));
+      libre[i] = V_MARCHE * Math.min(lent(P.x, P.z), Math.tanh(r / R_VIRAGE));
+    }
+    // (il ralentit avant le virage et reprend sa vitesse après, avec la même accélération qu'au départ)
+    const vites = (a) => {
+      const v = new Float64Array(N + 1), am = a || ACCEL;
+      for (let i = 0; i <= N; i++) {
+        const s = i * ds;
+        v[i] = Math.max(v0, Math.min(libre[i], a ? rampe(s, a) : Math.sqrt(2 * ACCEL * s + v0 * v0), a ? rampe(L - s, a) : Math.sqrt(2 * ACCEL * (L - s) + v0 * v0)));
+        if (i) v[i] = Math.min(v[i], Math.sqrt(v[i - 1] ** 2 + 2 * am * ds));
+      }
+      for (let i = N - 1; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * am * ds));
+      return v;
     };
     // durée de la marche avec ACCEL (instants du cycle), puis temps de passage avec ACCEL_PAS, ramenés à cette durée
-    let W = 0, va = vit(0, 0);
-    for (let i = 1; i <= N; i++) { const vb = vit(i, 0); W += (2 * ds) / (va + vb); va = vb; }
-    va = vit(0, ACCEL_PAS);
-    for (let i = 1; i <= N; i++) { const vb = vit(i, ACCEL_PAS); T[i] = T[i - 1] + (2 * ds) / (va + vb); va = vb; }
+    let W = 0, v = vites(0);
+    for (let i = 1; i <= N; i++) W += (2 * ds) / (v[i - 1] + v[i]);
+    v = vites(ACCEL_PAS);
+    for (let i = 1; i <= N; i++) T[i] = T[i - 1] + (2 * ds) / (v[i - 1] + v[i]);
     for (let i = 1; i <= N; i++) T[i] *= W / T[N];
     return {
       W,

@@ -18,6 +18,21 @@ export const APPUI = 0.6;
 export const CYCLE = 1.15;
 
 const DEG = Math.PI / 180;
+// Pied levé qui change de hauteur (marche de 13 à 37 cm montée, de 15 à 40 cm descendue : 83_06 à 83_35, 14_21 à 14_23 ; 46 pas
+// montés, 16 descendus, pied vers l'avant ; essais capte2/perso, moc-profil.py), 17 points du décollage de la pointe à la pose :
+// av, avance de la cheville (0 → 1) ; G et H, sa hauteur au-dessus de celle qu'elle avait à plat, G × dénivelé + H (m) ; pied,
+// inclinaison (degrés, + : pointe levée). Descente : G lissé à la main, H relevé pour une marche de 16 cm.
+const MONTE = {
+  av: [0.04, 0.07, 0.1, 0.15, 0.19, 0.23, 0.28, 0.36, 0.44, 0.54, 0.62, 0.69, 0.77, 0.85, 0.92, 0.97, 1],
+  G: [0, 0, 0, 0.05, 0.2, 0.39, 0.56, 0.62, 0.64, 0.68, 0.77, 0.88, 0.95, 0.97, 0.98, 0.99, 1],
+  H: [0.055, 0.08, 0.1, 0.12, 0.13, 0.13, 0.13, 0.14, 0.155, 0.155, 0.14, 0.11, 0.08, 0.055, 0.035, 0.015, 0],
+  pied: [-20, -28, -35, -40, -44, -44, -43, -40, -33, -26, -20, -14, -8, -4, -1, 0, 0],
+};
+const DESCEND = {
+  av: [0.06, 0.11, 0.16, 0.23, 0.29, 0.36, 0.43, 0.49, 0.55, 0.62, 0.7, 0.78, 0.85, 0.92, 0.97, 0.99, 1],
+  H: [0.05, 0.065, 0.075, 0.08, 0.085, 0.085, 0.085, 0.082, 0.08, 0.075, 0.068, 0.06, 0.05, 0.038, 0.025, 0.01, 0],
+  pied: [-21, -26, -28, -29, -28, -28, -27, -24, -19, -15, -11, -8, -6, -6, -5, -2, 0],
+};
 // jambe, 16 points par cycle (degrés) : flexion du genou (appui), pied par rapport au sol (+ : pointe levée) ; talon levé de
 // 2 à 4° de plus que relevé juste avant que l'autre touche (0,5 et 0,56 du cycle ; valeur non validée)
 const GENOU = [
@@ -59,6 +74,19 @@ function pas(T, q) {
   const n = T.length - 1, x = Math.max(0, Math.min(1, q)) * n, i = Math.min(n - 1, Math.floor(x));
   return cubique(T[Math.max(0, i - 1)], T[i], T[i + 1], T[Math.min(n, i + 2)], x - i);
 }
+/** Pied levé qui change de hauteur (dh, m ; + : il monte), k : avancement du pas (0 → 1) ; descente : horizontal fini à la part
+ *  cx du pas, vertical à partir de ka (le talon passe le bord avant de descendre). Écrit dans out av (0 → 1), y (m au-dessus de
+ *  sa hauteur à plat au départ) et pied (rad). */
+export function pasMarche(k, dh, cx, ka, out) {
+  const T = dh > 0 ? MONTE : DESCEND, d = Math.max(0, Math.min(1, (k - ka) / (1 - ka)));
+  out.av = Math.max(0, Math.min(1, (pas(T.av, k / cx) - T.av[0]) / (1 - T.av[0])));
+  out.y = dh > 0 ? dh * pas(T.G, k) + pas(T.H, k) : dh * d * d * (3 - 2 * d) + pas(T.H, k);
+  out.pied = DEG * pas(T.pied, k);
+  return out;
+}
+/** Durée d'un pas qui change de hauteur (s), pied qui avance de dx m (relevée : 0,36 + 0,30 dx + 0,07 dh en montant, 0,38 +
+ *  0,29 dx en descendant ; de 0,39 à 0,87 s). */
+export const dureeMarche = (dx, dh) => 0.38 + 0.3 * dx + 0.07 * Math.abs(dh);
 /** Parts [à vide, charge d'un côté, charge devant] pour une charge (0 → 1) et son côté (−1 → 1). */
 export function partsMarche(charge, cote, out) {
   const s = Math.min(1, Math.abs(cote));
