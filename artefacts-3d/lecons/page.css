@@ -116,3 +116,6 @@ body.ecran { overflow: hidden; } .ecran header, .ecran #menu, .ecran #lecon { di
 .ecran.ensemble #menu > * { display: none !important; } .ecran.ensemble #menu #categorie { display: block !important; }
 .ecran.ensemble #ici, .ecran.ensemble #carte { top: 64px; }
 @media (orientation: landscape) { .ecran.ensemble #carte { max-height: calc(100% - 138px); } }
+#carte .fiche { margin: 4px 0 8px; } #carte .fiche > div { display: grid; grid-template-columns: 92px 1fr; gap: 10px; padding: 5px 0; font-size: 15px; line-height: 1.35; } #carte .fiche dt { display: block; font-weight: 600; } #carte .fiche dd { margin: 0; overflow-wrap: anywhere; }
+#carte .avis { font-size: 14px; color: var(--doux); }
+@media (max-width: 620px) { #carte:has(.fiche) { max-height: 52%; } #carte .fiche > div { grid-template-columns: 78px 1fr; padding: 3px 0; } }

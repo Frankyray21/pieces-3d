@@ -14,13 +14,38 @@ const std = (color, roughness, metalness, plus = {}) => new THREE.MeshStandardMa
 export const M = {
   acier: std(0xb4b9bf, 0.32, 0.9), sombre: std(0x565c64, 0.42, 0.85), chrome: std(0xe2e6ea, 0.12, 1), bronze: std(0xc08a3e, 0.35, 0.85),
   cuivre: std(0xb8622c, 0.4, 0.8), noir: std(0x1d2024, 0.6, 0.2), caoutchouc: std(0x17181a, 0.9, 0), carbure: std(0x3a3f47, 0.3, 0.9),
-  rouge: std(0xa81820, 0.42, 0.1), gris: std(0x727a83, 0.5, 0.25), bleu: std(0x2d5f96, 0.45, 0.2), jaune: std(0xd9a514, 0.5, 0.1), cable: std(0x8b8f94, 0.5, 0.8),
-  ressort: std(0x2f7a49, 0.4, 0.4), coupe: std(0xd8c7b0, 0.75, 0.1, { side: THREE.DoubleSide }),
+  rouge: std(0xa81820, 0.42, 0.1), gris: std(0x6d7780, 0.55, 0.15), bleu: std(0x2d5f96, 0.45, 0.2), jaune: std(0xd9a514, 0.5, 0.1), cable: std(0x8b8f94, 0.5, 0.8),
+  ressort: std(0x2f7a49, 0.4, 0.4), coupe: std(0xc4c7ca, 0.5, 0.45, { side: THREE.DoubleSide }),
   pression: std(0xe0261d, 0.35, 0, { emissive: 0x5a0a06 }), retour: std(0x2368d8, 0.35, 0, { emissive: 0x06184a }),
   air: std(0x7fd6ec, 0.4, 0, { emissive: 0x10424e }), airChaud: std(0xf08a2c, 0.4, 0, { emissive: 0x4e2406 }), eau: std(0x35a7e8, 0.25, 0, { emissive: 0x06344e }),
   azote: std(0x8fcf5a, 0.4, 0, { emissive: 0x1e3a0c }), huile: std(0xd99a24, 0.3, 0, { emissive: 0x3e2604 }), roche: std(0x8a8279, 0.95, 0),
   verre: std(0xcfe3f0, 0.1, 0, { transparent: true, opacity: 0.28, depthWrite: false }),
 };
+
+// Surfaces : fonte sablée sous la peinture, acier tourné, bronze usiné, tranche de métal scié. Calculées sur la pièce, sans image à charger.
+const BRUIT = `varying vec3 vPiece;
+float hG(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float bG(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hG(i), hG(i + vec3(1, 0, 0)), f.x), mix(hG(i + vec3(0, 1, 0)), hG(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hG(i + vec3(0, 0, 1)), hG(i + vec3(1, 0, 1)), f.x), mix(hG(i + vec3(0, 1, 1)), hG(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+`;
+const FINI = {
+  fonte: ['float g = bG(vPiece * 34.0), n = bG(vPiece * 420.0), v = 1.0 - smoothstep(0.3, 1.1, length(fwidth(vPiece)) * 420.0); diffuseColor.rgb *= 0.86 + 0.2 * g + (n - 0.5) * 0.16 * v; roughnessFactor = clamp(roughnessFactor + (g - 0.5) * 0.3, 0.05, 1.0);',
+    '{ float v = 1.0 - smoothstep(0.3, 1.1, length(fwidth(vPiece)) * 420.0); float n = bG(vPiece * 420.0) * 0.0011 * v; vec3 X = dFdx(vViewPosition), Y = dFdy(vViewPosition), a = cross(Y, normal), b = cross(normal, X); float d = dot(X, a); normal = normalize(abs(d) * normal - sign(d) * (dFdx(n) * a + dFdy(n) * b)); }'],
+  tourne: ['float g = bG(vPiece * 26.0), n = bG(vec3(vPiece.x * 900.0, 1.5, 2.5)), v = 1.0 - smoothstep(0.35, 1.2, fwidth(vPiece.x) * 900.0); float m = bG(vec3(vPiece.x * 150.0, 4.5, 0.5)); diffuseColor.rgb *= 0.9 + 0.12 * g + (n - 0.5) * 0.2 * v + (m - 0.5) * 0.1; roughnessFactor = clamp(roughnessFactor + (n - 0.5) * 0.18 * v + (g - 0.5) * 0.16, 0.05, 1.0);', ''],
+  scie: ['float t = dot(vPiece, vec3(1.0, 0.8, 0.8)) * 110.0, v = 1.0 - smoothstep(0.25, 0.7, fwidth(t)); diffuseColor.rgb *= 1.0 - 0.3 * v * smoothstep(0.62, 0.8, abs(fract(t) * 2.0 - 1.0)); diffuseColor.rgb *= 0.93 + 0.14 * bG(vPiece * 60.0);', ''],
+};
+function surface(m, genre) {
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vPiece;\nvoid main() {\n vPiece = position;');
+    s.fragmentShader = s.fragmentShader.replace('void main() {', `${BRUIT}\nvoid main() {`).replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n{ ${FINI[genre][0]} }`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FINI[genre][1]}`);
+    if (m.userData.vitre) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a = mix(diffuseColor.a, 0.88, pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.2));\n#include <opaque_fragment>'); // carter de démonstration : clair de face, net sur ses bords
+  };
+  m.customProgramCacheKey = () => `meca-${genre}${m.userData.vitre ? '-vitre' : ''}`;
+  return m;
+}
+for (const k of ['gris', 'rouge', 'jaune', 'bleu', 'noir']) surface(M[k], 'fonte');
+for (const k of ['acier', 'sombre', 'bronze', 'cuivre']) surface(M[k], 'tourne');
+surface(M.coupe, 'scie');
 
 export const groupe = (...o) => { const g = new THREE.Group(); if (o.length) g.add(...o); return g; };
 export const maille = (geo, m) => { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; return o; };
@@ -207,62 +232,87 @@ export function volume(r0, r1, m, o) {
   const v = revol(rect(0, 1, r0, r1), m, { ...o, coupe: m });
   const regler = (x0, x1, mat) => { v.visible = x1 - x0 > 1e-4; v.position.x = x0; v.scale.x = Math.max(1e-4, x1 - x0); if (mat) teinter(v, mat); };
   if (!suivie || o?.brut || !HUILES.has(m)) { v.regler = regler; return v; }
-  const gr = grainsDe(r0, r1, m), g = groupe(v, gr);
+  const gr = grainsDe(r0, r1, m, o), g = groupe(v, gr);
   g.regler = (x0, x1, mat) => { regler(x0, x1, mat); if (mat) teinter(gr, mat); gr.remplir(x0, x1); g.userData.alim?.pousser(x1 - x0, mat); };
   return g;
 }
-const RIEN = new THREE.Vector3(1e-6, 1e-6, 1e-6), HUILES = new Set([M.pression, M.retour, M.huile, M.air]);
-/** Grains d'huile d'une chambre : ils avancent avec le bout qui bouge (piston) et passent par le bout fixe, comme l'huile. */
-export function grainsDe(r0, r1, m) {
-  const ep = r1 - r0, plein = r0 < 0.3 * r1, fin = plein && r1 < 0.045, r = fin ? 0.4 * r1 : Math.max(0.0085, 0.16 * ep), pas = r * (fin ? 2.9 : 5), rangs = [];
-  if (fin) rangs.push([0, 0]);
-  else if (plein) { rangs.push([0, 0]); for (let i = 0; i < 5; i++) rangs.push(polaire(r1 * 0.66, (i / 5) * TAU)); }
-  else { const rm = (r0 + r1) / 2, n = Math.min(16, Math.max(6, Math.round((TAU * rm) / (r * 7)))); for (let i = 0; i < n; i++) rangs.push(polaire(rm, (i / n) * TAU)); }
-  const N = rangs.length * 40, o = exemplaires(new THREE.SphereGeometry(r, 10, 8), m, N);
-  let a0 = null, a1 = null, q = 0;
-  o.castShadow = false; o.userData.flux = true;
-  o.remplir = (x0, x1) => {
+const AXE = new THREE.Vector3(1, 0, 0), RIEN = new THREE.Vector3(1e-6, 1e-6, 1e-6), HUILES = new Set([M.pression, M.retour, M.huile, M.air]);
+/** Tronçons d'huile d'une chambre, comme dans les boyaux : ils avancent avec le bout qui bouge (piston) et passent par le bout fixe. */
+export function grainsDe(r0, r1, m, o = {}) {
+  const ep = r1 - r0, pas = Math.max(0.03, Math.min(0.09, ep * 1.3)), l = pas * 0.5, N = 60, geo = revol(rect(0, 1, r0 + ep * 0.06, r1 - ep * 0.06), m, { ...o, coupe: m, n: 40 });
+  const parts = geo.isMesh ? [geo] : geo.children, lots = parts.map((q) => exemplaires(q.geometry, m, N)), g = groupe(...lots);
+  let a0 = null, a1 = null, q = 0; const e = new THREE.Vector3(1, 1, 1);
+  for (const t of lots) { t.castShadow = false; t.userData.flux = true; }
+  g.userData.flux = true;
+  g.remplir = (x0, x1) => {
     if (a0 != null) q += Math.abs(x1 - a1) >= Math.abs(x0 - a0) ? x1 - a1 : x0 - a0;
     a0 = x0; a1 = x1; let k = 0;
-    rangs.forEach(([y, z], i) => { const d = q + ((i * 0.618) % 1) * pas; for (let x = d + Math.ceil((x0 + r * 0.8 - d) / pas) * pas; x < x1 - r * 0.8 && k < N; x += pas) o.placer(k++, x, y, z); });
-    if (!k) o.placer(k++, x0, 0, 0, 0, RIEN); // jamais zéro exemplaire : la boîte englobante serait vide
-    o.count = k; o.fini();
+    for (let x = q + Math.floor((x0 - q) / pas) * pas; x < x1 && k < N; x += pas) { const u = Math.max(x, x0), v = Math.min(x + l, x1); if (v - u > 1e-4) { e.set(v - u, 1, 1); for (const t of lots) t.placer(k, u, 0, 0, 0, e); k++; } }
+    if (!k) { for (const t of lots) t.placer(0, x0, 0, 0, 0, RIEN); k = 1; } // jamais zéro exemplaire : la boîte englobante serait vide
+    for (const t of lots) { t.count = k; t.fini(); }
   };
-  o.remplir(0, 0); a0 = null;
-  return o;
+  g.remplir(0, 0); a0 = null;
+  return g;
 }
 /** Conduite courte qui remplit et vide une chambre (volume) : points de l'extérieur vers la chambre. Vide quand l'huile n'est pas suivie. */
 export function alimenter(vol, pts, r = 0.014, gain = 4) {
   if (!suivie) return groupe();
-  const f = flux(pts, M.pression, { n: Math.max(4, Math.round(courbe(pts).getLength() / (r * 2.6))), r: r * 0.62 });
+  // Le bout près de la chambre seulement, fini par un vrai raccord : rien ne pend dans le vide.
+  const tout = courbe(pts), L = tout.getLength(), garde = Math.min(L, Math.max(r * 7, L * 0.45)), q = [0, 0.33, 0.67, 1].map((k) => tout.getPointAt(1 - (garde / L) * (1 - k)).toArray());
+  const f = flux(q, M.pression, { n: Math.max(4, Math.round(garde / (r * 2.6))), r: r * 0.62 });
   vol.userData.alim = { pousser(l, mat) { f.avancer(l * gain); if (mat) teinter(f, mat); } };
-  return horsTaille(groupe(tuyau(pts, r, M.verre), f));
+  return horsTaille(groupe(tuyau(q, r, M.verre), f));
+}
+/** Raccord hydraulique au point A, tourné vers B : écrou à six pans et bague sertie. */
+export function raccord(A, B, r) {
+  const g = groupe(maille(new THREE.CylinderGeometry(r * 1.75, r * 1.75, r * 1.6, 6).rotateZ(Math.PI / 2), M.acier), bague(-r * 2.6, -r * 0.8, 0, r * 1.35, M.sombre), bague(r * 0.8, r * 1.3, r * 0.9, r * 1.4, M.acier));
+  for (const o of [g, ...g.children]) o.userData.net = true;
+  g.quaternion.setFromUnitVectors(AXE, new THREE.Vector3(...B).sub(new THREE.Vector3(...A)).normalize()); g.position.set(...A);
+  return g;
 }
 const clairs = new Map(), denses = new Map(); // denses : passages qui sont le sujet du mécanisme (userData.dense)
 const clair = (m, dense) => { const k = dense ? denses : clairs; if (!k.has(m)) { const c = m.clone(); c.transparent = true; c.opacity = dense ? 0.46 : 0.26; c.depthWrite = false; k.set(m, c); } return k.get(m); };
 /** Rend transparents les carters et les volumes pleins d'huile ; les grains d'huile et les petites pièces mobiles restent nets.
  *  partiel : engrenages, chaînes et arbres restent pleins (réducteurs, têtes, treuil). */
 export function vitrer(racine, partiel = false) {
-  const fluides = new Set([M.pression, M.retour, M.huile, M.air, M.airChaud, M.eau, M.azote]), corps = new Set([M.gris, M.rouge, M.jaune, M.noir, M.bleu, M.sombre, M.coupe, M.caoutchouc, M.verre]);
+  const fluides = new Set([M.pression, M.retour, M.huile, M.air, M.airChaud, M.eau, M.azote]), corps = new Set([M.gris, M.rouge, M.jaune, M.noir, M.bleu, M.sombre, M.verre]);
   if (partiel) corps.delete(M.sombre);
   racine.traverse((o) => {
     if (!o.isMesh || o.userData.flux || o.userData.net) return;
     if (o.userData.pale) { o.material = VITRE.acier; return; }
-    if (fluides.has(o.material)) { o.userData.clair = true; o.material = clair(o.material, o.userData.dense); } else if (corps.has(o.material)) { o.material = VITRE.corps; o.castShadow = false; } else if (o.material === M.acier && !partiel) { o.material = VITRE.acier; o.castShadow = false; }
+    if (fluides.has(o.material)) { o.userData.clair = true; o.material = clair(o.material, o.userData.dense); } else if (corps.has(o.material)) { o.material = vitre(o.material); o.castShadow = false; } else if (o.material === M.acier && !partiel) { o.material = VITRE.acier; o.castShadow = false; }
   });
 }
-const VITRE = { corps: std(0x8d99a5, 0.5, 0.1, { transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }), acier: std(0xa9b2bb, 0.35, 0.4, { transparent: true, opacity: 0.42, depthWrite: false }) };
+const vitres = new Map();
+/** Carter peint rendu clair de face et net sur ses bords : on lit sa forme, sa couleur, et l'huile dedans. */
+const vitre = (m) => { if (!vitres.has(m)) { const c = std(m === M.verre ? 0xcfe3f0 : m.color.getHex(), 0.4, 0.1, { transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide }); c.userData.vitre = true; vitres.set(m, surface(c, 'fonte')); } return vitres.get(m); };
+const VITRE = { acier: std(0xa9b2bb, 0.35, 0.4, { transparent: true, opacity: 0.42, depthWrite: false }) };
 /** Change la matière d'un objet, y compris sous une matière posée par la visionneuse. */
 export function teinter(o, voulue) {
   if (o.userData.teinte === voulue) return;
   o.userData.teinte = voulue;
   o.traverse((q) => { if (!q.isMesh) return; const m = q.userData.clair ? clair(voulue, q.userData.dense) : voulue, mis = q.material === q.userData.baseMaterial || !q.userData.baseMaterial; if (q.userData.baseMaterial) q.userData.baseMaterial = m; if (mis) q.material = m; });
 }
-export const tuyau = (pts, r, m) => maille(new THREE.TubeGeometry(courbe(pts), Math.max(16, pts.length * 12), r, 12), m);
+/** Conduit ; en verre ou en caoutchouc, c'est un boyau : ses deux bouts portent un raccord. */
+export const tuyau = (pts, r, m) => {
+  const o = maille(new THREE.TubeGeometry(courbe(pts), Math.max(16, pts.length * 12), r, 12), m);
+  if ((m !== M.verre && m !== M.caoutchouc) || pts.length > 12) return o;
+  return groupe(o, raccord(pts[0], pts[1], r), raccord(pts.at(-1), pts.at(-2), r));
+};
 export function courbe(pts) { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.12); c.arcLengthDivisions = 120; return c; }
-/** Grains de fluide qui suivent un trajet : avancer(distance de 0 à 1). */
+const LIQUIDES = new Set([M.pression, M.retour, M.huile, M.eau, M.air, M.airChaud, M.azote]);
+/** Fluide qui suit un trajet : avancer(distance de 0 à 1). Liquide guidé : tronçons qui remplissent le conduit, comme dans les boyaux ; jet ou roche : grains. */
 export function flux(pts, m, { n = 18, r = 0.008, dispersion = 0 } = {}) {
-  const c = courbe(pts), o = exemplaires(new THREE.SphereGeometry(r, 10, 8), m, n), v = new THREE.Vector3();
+  const c = courbe(pts), suit = LIQUIDES.has(m) && dispersion < r, v = new THREE.Vector3();
+  if (suit) { // chaque tronçon plie avec le conduit : trois maillons articulés
+    const L = c.getLength(), nb = Math.max(2, Math.round(n / 2.4)), K = 3, pas = L / nb, l = (pas * 0.55) / K, S = 160, ray = r * 1.35 + dispersion * 0.4, T = Array.from({ length: S + 1 }, (_, i) => c.getPointAt(i / S)), D = T.map((p, i) => T[Math.min(S, i + 1)].clone().sub(T[Math.max(0, i - 1)]).normalize());
+    const o = exemplaires(new THREE.CapsuleGeometry(1, 1, 3, 12).rotateZ(Math.PI / 2).scale(1, 1, 1), m, nb * K), d = new THREE.Vector3(), e = new THREE.Vector3(l / 2 + ray * 0.35, ray, ray).multiply(new THREE.Vector3(2 / 3, 1, 1));
+    o.castShadow = false; o.userData.flux = true;
+    o.avancer = (q) => { for (let i = 0; i < nb * K; i++) { const u = (((q + Math.floor(i / K) / nb + ((i % K) * l) / L) % 1) + 1) % 1, f = u * S, a = Math.floor(f), b = Math.min(S, a + 1); v.lerpVectors(T[a], T[b], f - a); d.lerpVectors(D[a], D[b], f - a).normalize(); o.setMatrixAt(i, _m.compose(v, _q.setFromUnitVectors(AXE, d), e)); } o.fini(); };
+    o.avancer(0);
+    return o;
+  }
+  const o = exemplaires(new THREE.SphereGeometry(r, 10, 8), m, n);
   const h = Array.from({ length: n }, (_, i) => [Math.sin(i * 12.9) * dispersion, Math.sin(i * 7.3 + 1) * dispersion, Math.sin(i * 4.1 + 2) * dispersion]);
   o.castShadow = false; o.userData.flux = true;
   o.avancer = (d) => { for (let i = 0; i < n; i++) { c.getPointAt((((d + i / n) % 1) + 1) % 1, v); o.placer(i, v.x + h[i][0], v.y + h[i][1], v.z + h[i][2]); } o.fini(); };

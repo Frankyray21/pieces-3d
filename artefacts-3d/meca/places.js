@@ -130,8 +130,8 @@ export const FORAGE = {
 // Mécanismes dont la vraie pièce n'est pas dessinée sur le modèle : montrés quand même sur la foreuse, près de ce qu'ils servent, et la page le dit.
 const absent = (p, ou, L = 0.7, haut = 0.7) => ({ p, x: 'x', L, haut, libre: `${ou}. Sa vraie pièce n'est pas dessinée sur ce modèle` });
 PLACES['stm-1500']['Pompe à eau à pistons'] = absent('1>9', "au-dessus de la tête, qu'elle alimente en eau");
-PLACES['lp12-4845']['Treuil à câble'] = absent('3>1', 'au-dessus de la tête');
-const pivot = { ...absent('5', "au-dessus du cadre avant, qui porte le mât", 0.6, 0.5) };
+PLACES['lp12-4845']['Treuil à câble'] = absent('3>1', 'posé sur le bout du mât', 0.7, 0.2);
+const pivot = { ...absent('5', "posé sur le cadre avant, qui porte le mât", 0.6, 0.11) };
 PLACES['cubex-mri-6200']['Pivotement du mât'] = PLACES['cubex6200-2819']['Pivotement du mât'] = pivot;
 PLACES['cubex6200-2819']['Pompe à eau à pistons'] = absent('2', 'au-dessus de la plaque principale', 0.6, 0.9);
 for (const id of ['stm1500-2873', 'stm1500-2877', 'stm1500-2884']) {

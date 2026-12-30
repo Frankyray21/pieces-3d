@@ -27,9 +27,11 @@ for (const [, id, feuille] of lecons.matchAll(/\['([a-z0-9-]+)', (?:'(?:[^'\\]|\
 if (absentes.length) throw new Error(`Feuilles introuvables : ${absentes.join(', ')}`);
 
 const ids = Object.keys(MACHINES).filter((id) => !MACHINES[id].numero && lecons.includes(`['${id}', `));
+// Titres des feuilles des DU311 : leurs boyaux nomment chaque bout par sa feuille et son orifice.
+const feuilles = Object.fromEntries(ids.filter((id) => /^du311/.test(id)).map((id) => [id, Object.fromEntries(Object.entries(JSON.parse(lire(`public/equipment/${id}/data.json`)).assemblies).filter(([, a]) => a.titleFr).map(([k, a]) => [k, a.titleFr]))]));
 const donnees = { name: 'machines', enforce: 'pre', resolveId: (s) => (s === 'virtual:machines' ? '\0machines' : null),
   load: (s) => (s === '\0machines' ? `${ids.map((id, i) => `import m${i} from ${JSON.stringify(resolve(RACINE, 'src/refonte', id, 'index.js'))};`).join('\n')}
-export const MACHINES = { ${ids.map((id, i) => `${JSON.stringify(id)}: m${i}`).join(', ')} }, LIEUX = ${JSON.stringify(lieux)}, ENSEMBLES = ${JSON.stringify(Object.fromEntries(ids.map((id) => [id, MACHINES[id].systemes || MACHINES[id].vues[0][0]])))};` : null) };
+export const MACHINES = { ${ids.map((id, i) => `${JSON.stringify(id)}: m${i}`).join(', ')} }, LIEUX = ${JSON.stringify(lieux)}, FEUILLES = ${JSON.stringify(feuilles)}, ENSEMBLES = ${JSON.stringify(Object.fromEntries(ids.map((id) => [id, MACHINES[id].systemes || MACHINES[id].vues[0][0]])))};` : null) };
 const r = await build({ root: RACINE, configFile: false, logLevel: 'error', publicDir: false, plugins: [donnees, sansCopieDePublic],
   build: { write: false, modulePreload: false, rollupOptions: { input: resolve(RACINE, 'artefacts-3d/lecons/page.js'), output: { format: 'es', inlineDynamicImports: true } } } });
 const js = r.output.filter((o) => o.type === 'chunk');
