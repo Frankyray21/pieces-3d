@@ -351,11 +351,11 @@ export function creerRecupDR(ctx) {
   Object.assign(RC, { man0: RC.saisit + 0.25, man: RC.saisit + 0.95, deg: RC.saisit + 1.65 });
   RC.ecarte = RC.deg + 2.0;
   RC.decr = RC.ecarte + 0.5;
-  RC.main = RC.decr + 13.4; // (12 coups de 1,1 s en moyenne, 0,6 m/s au plus : un tube plein ne se tire pas plus vite ; valeur non validée)
+  RC.main = RC.decr + 14.2; // (12 coups de 1,1 s en moyenne et deux arrêts, 0,7 m/s au plus : un tube plein ne se tire pas plus vite ; valeur non validée)
   Object.assign(RC, { sol: RC.main + 5.1 });
   Object.assign(RC, { dresse: RC.sol + 2.7 });
-  Object.assign(RC, { couche: RC.dresse + 4.3 });
-  Object.assign(RC, { bas: RC.couche + 1.4 });
+  Object.assign(RC, { couche: RC.dresse + 4.6 });
+  Object.assign(RC, { bas: RC.couche + 2.6 }); // (il cherche le point d'équilibre, puis lève en deux temps : leveeK)
   // portage contre la hanche (portage) : durées tirées de la longueur du chemin (4,75 m) à la vitesse de MARCHE_PLEIN
   // (plein) et de MARCHE_VIDE (vide), plus le départ et l'arrêt, comme la STM-1500 ; à la table, pose par bascule (pose-table.js,
   // TEMPS_TABLE) : tube basculé contre sa hanche (→ bascule), à sa place (→ pose), tube vide pris (→ prise), à la hanche
@@ -460,10 +460,14 @@ export function creerRecupDR(ctx) {
   // tube, le septième reprend son souffle, le dernier retient le bas du tube qui sort. Dans un coup (q, 0 → 1) : le poids part
   // d'abord (corpsTir), puis le tube avance (TUBE_Q), pris des deux mains ; l'autre main s'ouvre ensuite, revient vers les
   // tiges et reprend le tube arrêté (LIBRE_Q). Valeurs non validées.
-  const COUPS = [1.06, 1.02, 0.94, 1.08, 0.92, 1, 0.98, 1.08, 0.94, 1, 0.9, 1.1], TUBE_Q = [0.09, 0.86], LIBRE_Q = [0.26, 0.92];
-  const L_COUP = [0.74, 1.02, 0.92, 1.08, 0.86, 1, 0.8, 1.08, 0.95, 1.02, 0.88, 1.05];
+  // (capte3) coups franchement différents : le quatrième et le huitième sont les plus durs (il recule le pied droit et s'y met
+  // de tout son poids, A_COUP : ampleur du corps) ; avant le sixième il s'arrête, se redresse et souffle (PAUSE, comprise dans
+  // COUPS), un arrêt plus court avant le dixième. Suite choisie à la main, valeurs non validées.
+  const PAUSE = [0, 0, 0, 0, 0, 0.95, 0, 0, 0, 0.35, 0, 0];
+  const COUPS = [1.1, 0.92, 1, 1.45, 0.88, 1.9, 1.02, 1.45, 0.88, 1.32, 0.86, 1.12], TUBE_Q = [0.1, 0.8], LIBRE_Q = [0.3, 0.92];
+  const L_COUP = [0.78, 0.98, 0.98, 1.08, 0.84, 0.94, 0.98, 1.08, 0.82, 1, 0.94, 1.02], A_COUP = [0.85, 1, 0.95, 1.2, 0.9, 1.05, 0.95, 1.2, 0.85, 1.05, 0.9, 0.9];
   const DEB_COUP = COUPS.reduce((a, d) => [...a, a[a.length - 1] + d], [0]), DEB_L = L_COUP.reduce((a, d) => [...a, a[a.length - 1] + d], [0]);
-  const _ct = { j: 0, q: 0, ph: 0 };
+  const _ct = { j: 0, q: 0, ph: 0, repos: 0 };
   /** Part du coup faite par le tube, x de 0 à 1 : il se lance (0,3), avance d'une vitesse égale, s'arrête (0,34). */
   const avanceCoup = (x) => {
     const A = 0.3, B = 0.34, v = 1 / (1 - (A + B) / 2), i = (k) => k * k * k * (1 - k / 2); // (i : intégrale de lisse)
@@ -474,7 +478,9 @@ export function creerRecupDR(ctx) {
     const tau = borne((T - RC.decr) / (RC.main - RC.decr)) * DEB_COUP[N_TIR];
     let j = 0;
     while (j < N_TIR - 1 && tau >= DEB_COUP[j + 1]) j++;
-    _ct.j = j; _ct.q = (tau - DEB_COUP[j]) / COUPS[j]; _ct.ph = avanceCoup((_ct.q - TUBE_Q[0]) / (TUBE_Q[1] - TUBE_Q[0]));
+    const u = tau - DEB_COUP[j], pa = PAUSE[j];
+    _ct.repos = pa > 0.5 ? Math.min(lisse(u / (0.4 * pa)), 1 - lisse((u - 0.62 * pa) / (0.38 * pa))) : 0; // (1 : il souffle, tube tenu des deux mains)
+    _ct.j = j; _ct.q = Math.max(0, u - pa) / (COUPS[j] - pa); _ct.ph = avanceCoup((_ct.q - TUBE_Q[0]) / (TUBE_Q[1] - TUBE_Q[0]));
     return _ct;
   }
   const partCoup = (j) => L_COUP[j] / DEB_L[N_TIR]; // (part de la course du tube)
@@ -627,7 +633,7 @@ export function creerRecupDR(ctx) {
       c.copy(sortieBas).addScaledVector(_sW, TUBE_L / 2);
       return q.setFromUnitVectors(AX, _sW2.copy(_sW).negate()).multiply(Q_MAT);
     }
-    const k = lisse(s - 3); // le bout quitte le plancher : à l'horizontale, à la hanche
+    const k = retour ? lisse(s - 3) : leveeK((s - 3) * (RC.bas - TM.leve)); // le bout quitte le plancher : à l'horizontale, à la hanche
     _sQ2.setFromUnitVectors(AX, _sW2.copy(W_BAS).negate()).multiply(Q_MAT);
     q.slerpQuaternions(_sQ2, _rI.identity(), k);
     c.lerpVectors(C_BAS, retour ? C_HANCHE_R : C_HANCHE, k);
@@ -645,8 +651,14 @@ export function creerRecupDR(ctx) {
   const S_A0 = 1 + 1.3 / 2.7, S_B1 = 2 + 3.3 / 4.3, K_A = 0.45, K_BR = 0.72; // (K_A, K_BR : paliers de la nouvelle tige, kPivotT)
   // instants des paliers (aller : a0 → a1 marche, b0 → b1 plancher ; retour : rb1 → rb0 marche, ra1 → ra0 dessus haut) et
   // de la hanche (7e vague : le bout quitte le plancher en 1,5 s, de leve à RC.bas ; il s'y pose en 1,5 s, de RC.vide à pose)
-  const TM = { a0: RC.sol + 1.3, a1: RC.dresse + 0.5, b0: RC.dresse + 1.4, b1: RC.dresse + 3.3, leve: RC.dresse + 4.2,
-    pose: RC.vide + 1.5, rb1: RC.vDresse - 3.3, rb0: RC.vDresse - 1.4, ra1: RC.vDresse - 0.5, ra0: RC.vDresse + (2 - S_A0) * 3 };
+  const TM = { a0: RC.sol + 1.3, a1: RC.dresse + 0.5, b0: RC.dresse + 1.4, b1: RC.dresse + 3.3, leve: RC.dresse + 4.5,
+    pose: RC.vide + 1.5, rb1: RC.vDresse - 3.0, rb0: RC.vDresse - 1.1, ra1: RC.vDresse - 0.5, ra0: RC.vDresse + (2 - S_A0) * 3 };
+  // Tube plein levé (u : s depuis TM.leve) : il soulève d'abord le bout de quelques centimètres pour sentir le poids (ESSAI),
+  // le repose, rapproche la main droite du point d'équilibre (PRISES_A), puis lève en deux temps, d'abord avec les jambes
+  // (LEVE_2 : début et fin de chaque temps). Avant : à l'horizontale en 1,5 s, d'un trait. Valeurs non validées.
+  const ESSAI = [0, 0.8, 0.1], LEVE_2 = [[0.95, 1.9], [1.75, 2.7]];
+  const essaiK = (u) => Math.sin(Math.PI * borne((u - ESSAI[0]) / (ESSAI[1] - ESSAI[0]))) ** 2;
+  const leveeK = (u) => ESSAI[2] * essaiK(u) + 0.5 * LEVE_2.reduce((k, [a, b]) => k + lisse((u - a) / (b - a)), 0);
   function sMat(T) {
     const seg = (a, b) => borne((T - a) / (b - a));
     // (le tube quitte l'axe et se pose sur le mât en 0,6 s : s de 0 à 0,25)
@@ -815,7 +827,7 @@ export function creerRecupDR(ctx) {
   // (vague 7c : 0,8 s par pied sur les marches ; bassin tourné vers ses mains, le bras du bas n'est plus tendu)
   const K_MAT = 5.1 / 4.6, deA = (u) => RC.main + u * K_MAT, deR = (u) => RC.vide + u, deS = (u) => RC.vSol + u;
   const MAT_A = { t0: RC.main, t1: RC.bas, p0: POSTE_T, p1: P_H, phi: 5.626,
-    pieds: [[0.71, 0.46, 26], [0.45, 0.42, -4]],
+    pieds: [[0.75, 0.46, 26], [0.45, 0.42, -4]],
     pas: [
       [deA(0.15), 0.45, 0, 0.84, 0.33, -25], [deA(0.65), 0.48, 1, 0.68, 0.14, -55], [deA(1.25), 0.43, 0, 0.8, 0.4, -75], // à l'est du bas du tube
       [deA(1.9), 0.43, 1, 0.47, 0.12, -95], [deA(2.33), 0.43, 0, 0.32, 0.37, -102], [deA(2.9), 0.43, 1, 0.02, 0.09, -112], // il suit le tube
@@ -823,35 +835,39 @@ export function creerRecupDR(ctx) {
       [TM.a0 - 1.24, 0.42, 1, -0.36, 0.09, -120], [TM.a0 - 0.8, 0.4, 0, -0.62, 0.3, -120], [TM.a0 - 0.38, 0.38, 1, -0.58, 0.03, -120],
       [TM.a0 + 0.08, 0.78, 0, -0.94, 0.24, -114, 1], [TM.a0 + 0.98, 0.78, 1, -0.9, -0.03, -114, 1], // sur la marche
       [TM.b0 + 0.08, 0.78, 0, -1.36, 0.12, -114, 1], [TM.b0 + 0.98, 0.78, 1, -1.3, -0.16, -114, 1], // au plancher
-      [TM.b1 + 0.03, 0.4, 1, -1.24, -0.55, -106], [TM.b1 + 0.46, 0.4, 0, -1.38, -0.28, -92]],
+      [TM.b1 + 0.03, 0.48, 1, -1.24, -0.55, -106], [TM.b1 + 0.56, 0.48, 0, -1.38, -0.28, -92]],
     cap: [[RC.main, 0], [deA(0.5), -10], [deA(1.1), -36], [deA(1.8), -72], [deA(2.5), -92], [deA(3), -103], [deA(3.9), -116], [TM.a0, -124],
-      [TM.a1, -120], [TM.b0, -120], [TM.b1, -116], [TM.b1 + 0.5, -106], [TM.leve - 0.05, -92], [TM.leve + 0.1, -90], [RC.bas, -90]] };
+      [TM.a1, -120], [TM.b0, -120], [TM.b1, -116], [TM.b1 + 0.6, -106], [TM.leve - 0.1, -92], [TM.leve + 0.1, -90], [RC.bas, -90]] };
   // Décrochage fini : il écarte les pieds le long du tube (pied gauche calé vers les tiges, pointes ouvertes), se replace trois
   // fois pendant le tirage, le pied déchargé (instTir : instant de l'avancement q du coup j), puis rapproche le droit au
   // dernier coup, quand le bas du tube va sortir.
-  const instTir = (j, q) => RC.decr + ((RC.main - RC.decr) * (DEB_COUP[j] + q * COUPS[j])) / DEB_COUP[N_TIR];
+  const instTir = (j, q) => RC.decr + ((RC.main - RC.decr) * (DEB_COUP[j] + PAUSE[j] + q * (COUPS[j] - PAUSE[j]))) / DEB_COUP[N_TIR];
   const MAT_T = { t0: RC.deg + 1.3, t1: RC.main, p0: POSTE_T, p1: POSTE_T, phi: MAT_A.phi,
     pieds: [[0.71, 0.42, 0], [0.475, 0.42, 0]],
-    pas: [[RC.deg + 1.35, 0.42, 0, 0.74, 0.44, 22], [RC.deg + 1.95, 0.5, 1, 0.255, 0.43, -8],
-      [instTir(2, 0.42), 0.5, 1, 0.21, 0.4, -12], [instTir(6, 0.34), 0.46, 0, 0.71, 0.46, 26], [instTir(6, 0.82), 0.46, 1, 0.25, 0.44, -6], // il se replace, pied déchargé
+    pas: [[RC.deg + 1.35, 0.42, 0, 0.75, 0.46, 26], [RC.deg + 1.95, 0.5, 1, 0.23, 0.38, -8],
+      [instTir(3, 0.02), 0.44, 1, 0.07, 0.36, -16], [instTir(4, 0.4), 0.46, 1, 0.24, 0.39, -8], // coup dur : le pied droit recule, puis revient
+      [instTir(5, 0) - 0.62, 0.42, 0, 0.71, 0.46, 18], // il souffle et replace le pied gauche
+      [instTir(7, 0.02), 0.44, 1, 0.06, 0.35, -16], [instTir(8, 0.4), 0.46, 1, 0.23, 0.38, -8],
+      [instTir(9, 0) - 0.36, 0.38, 0, 0.75, 0.46, 26],
       [RC.main - 0.62, 0.42, 1, 0.45, 0.42, -4]],
-    cap: [[RC.deg + 1.3, 0], [RC.deg + 2.3, 9], [RC.main - 0.9, 9], [RC.main - 0.2, 0]] };
-  // MAT_R (3e vague) : il monte de face, le tube à sa gauche, puis avance sur le plancher secondaire et se tourne vers le bas
-  // du tube ; il le suit ensuite de côté, face à lui (avant : marches montées de dos, puis un mètre à reculons).
+    cap: [[RC.deg + 1.3, 0], [RC.deg + 2.3, 10], [RC.main - 0.9, 10], [RC.main - 0.2, 0]] };
+  // MAT_R : bout posé, il se tourne vers le tube (tube devant sa poitrine, le bas à sa droite) et le garde des DEUX mains tout
+  // du long : il monte les marches de côté, le pied droit d'abord, en poussant avec les jambes, puis longe le tube jusqu'au
+  // mât. (Avant, il montait de face, le tube contre l'épaule gauche : la main droite ne l'atteignait plus et pendait.)
   const MAT_R = { t0: RC.vide, t1: RC.axe, p0: P_HR, p1: P_AXE, phi: 4.3,
     pieds: [[-1.47, -0.56, -270], [-1.31, -0.32, -270]],
     pas: [
-      [deR(0.02), 0.38, 0, -1.46, -0.5, -262], [deR(0.44), 0.4, 1, -1.33, -0.24, -262], // pieds écartés, puis il pose le bout
-      [TM.pose - 0.45, 0.45, 0, -1.45, -0.42, -262], [TM.pose + 0.08, 0.42, 1, -1.34, -0.08, -250], [TM.pose + 0.53, 0.42, 0, -1.37, -0.33, -246],
-      [TM.rb1 + 0.08, 0.78, 1, -0.95, -0.04, -250, 1], [TM.rb1 + 0.98, 0.78, 0, -0.97, -0.29, -244, 1], // sur la marche
-      [TM.ra1 + 0.08, 0.8, 1, -0.56, 0.15, -244, 1], [TM.ra1 + 1.02, 0.8, 0, -0.6, -0.08, -238, 1], // sur le dessus
-      [TM.ra0 + 0.02, 0.42, 1, -0.3, 0.34, -232], [TM.ra0 + 0.46, 0.42, 0, -0.36, 0.1, -222], [TM.ra0 + 0.9, 0.42, 1, -0.02, 0.33, -206],
-      [deS(-0.1), 0.42, 0, -0.24, 0.29, -196], [deS(0.36), 0.42, 1, 0.18, 0.22, -186], [deS(0.8), 0.42, 0, -0.02, 0.27, -180],
-      [deS(1.24), 0.42, 1, 0.5, 0.2, -174], [deS(1.66), 0.42, 0, 0.32, 0.31, -164], [deS(2.08), 0.42, 1, 0.8, 0.16, -150],
-      [deS(2.5), 0.42, 0, 0.66, 0.38, -124], [deS(3.0), 0.42, 1, 0.74, 0.16, -92], [deS(3.42), 0.42, 0, 0.77, 0.4, -66],
-      [deS(3.84), 0.42, 1, 0.64, 0.17, -38], [deS(4.26), 0.42, 0, 0.72, 0.33, -8], [deS(4.68), 0.4, 1, 0.475, 0.3, 0]],
-    cap: [[RC.vide, -270], [TM.pose - 0.4, -246], [TM.pose + 0.4, -226], [TM.rb1, -219], [TM.ra1, -214], [TM.ra1 + 1, -210], [TM.ra0, -200], [TM.ra0 + 0.7, -180], [deS(0), -166],
-      [deS(1.2), -160], [deS(2), -152], [deS(2.6), -134], [deS(3.2), -100], [deS(3.8), -56], [deS(4.4), -18], [RC.axe, 0]] };
+      [deR(0.02), 0.38, 0, -1.5, -0.46, -254], [deR(0.44), 0.4, 1, -1.29, -0.24, -236], // pieds écartés, puis il pose le bout
+      [TM.pose - 0.42, 0.42, 0, -1.57, -0.32, -216], [TM.pose + 0.08, 0.42, 1, -1.26, -0.19, -198], [TM.pose + 0.53, 0.42, 0, -1.53, -0.21, -204], // il se tourne vers le tube
+      [TM.rb1 + 0.08, 0.78, 1, -0.83, -0.2, -190, 1], [TM.rb1 + 0.98, 0.78, 0, -1.03, -0.09, -200, 1], // sur la marche, de côté
+      [TM.ra1 + 0.08, 0.8, 1, -0.42, 0.06, -180, 1], [TM.ra1 + 1.02, 0.8, 0, -0.64, 0.05, -192, 1], // sur le dessus
+      [TM.ra0 + 0.02, 0.42, 1, -0.18, 0.24, -170], [TM.ra0 + 0.46, 0.42, 0, -0.46, 0.2, -178], [TM.ra0 + 0.9, 0.42, 1, 0.04, 0.3, -162],
+      [deS(-0.1), 0.42, 0, -0.23, 0.29, -168], [deS(0.36), 0.42, 1, 0.2, 0.22, -160], [deS(0.8), 0.42, 0, -0.02, 0.28, -162],
+      [deS(1.24), 0.42, 1, 0.5, 0.2, -160], [deS(1.66), 0.42, 0, 0.3, 0.33, -156], [deS(2.08), 0.42, 1, 0.8, 0.16, -148],
+      [deS(2.5), 0.42, 0, 0.64, 0.38, -124], [deS(3.0), 0.42, 1, 0.74, 0.14, -92], [deS(3.42), 0.42, 0, 0.77, 0.4, -66],
+      [deS(3.84), 0.42, 1, 0.62, 0.15, -38], [deS(4.26), 0.42, 0, 0.72, 0.33, -8], [deS(4.68), 0.4, 1, 0.475, 0.3, 0]],
+    cap: [[RC.vide, -270], [TM.pose - 0.5, -240], [TM.pose + 0.4, -206], [TM.rb1, -196], [TM.rb0, -188], [TM.ra1, -186], [TM.ra0, -176], [TM.ra0 + 0.7, -164], [deS(0), -154],
+      [deS(1.2), -154], [deS(2), -148], [deS(2.6), -134], [deS(3.2), -100], [deS(3.8), -56], [deS(4.4), -18], [RC.axe, 0]] };
   const RAD = Math.PI / 180;
   /** Place du pied i à l'instant t : out { x, z, yaw, y (sol), leve (m) } ; dep : place d'où part le premier pas. */
   function pasPose(M, i, t, dep, out) {
@@ -902,7 +918,7 @@ export function creerRecupDR(ctx) {
   // haut du tube descend ou monte avec lui, les mains restent serrées à leur place (avant : tube figé en l'air, gants fermés
   // qui coulissaient de 1,2 à 1,5 m dessus). Aux deux bouts, il rejoint le tube appuyé au mât (W_ECHELLE) et le tube baissé à
   // la hanche (W_BAS). (valeurs non validées)
-  const COTE_P = [0.3, 0.325], H_P = [0.96, 1.13], RETARD_P = 0.12;
+  const COTE_P = [0.3, 0.35], H_P = [0.96, 1.13], RETARD_P = 0.12;
   const azP = (w) => Math.atan2(w.z, -w.x), penteP = (w) => Math.asin(w.y);
   for (const [M, ta, tb] of [[MAT_A, RC.sol, TM.leve], [MAT_R, TM.pose, RC.vSol]]) {
     const n = Math.round((tb - ta) / DT_MAT) + 1, AZ = [], PE = [], o = {}, va = { p: new THREE.Vector3(), cap: 0 }, aller = M === MAT_A, cote = COTE_P[aller ? 0 : 1], haut = H_P[aller ? 0 : 1];
@@ -1454,7 +1470,17 @@ export function creerRecupDR(ctx) {
     // genoux pliés, dos droit : il descend pendant que le tube baisse, puis pousse avec les jambes (à rebours au retour)
     const s = sMat(t);
     if (s <= S_B1) return BS_P * lisse((s - 1) / 0.2);
+    if (s >= 3 && t < RC.bas) { const u = t - TM.leve + 0.1, [A, B] = LEVE_2; return 1 - 0.22 * essaiK(u) - 0.65 * lisse((u - A[0]) / (A[1] - A[0])) - 0.35 * lisse((u - B[0]) / (B[1] - B[0] + 0.1)); } // (les jambes partent 0,1 s avant le tube)
     return s < 3 ? mix(BS_P, 1, lisse((s - S_B1 - 0.08) / (3 - S_B1 - 0.08))) : 1 - lisse(s - 3); // (0,08 : le tube baisse d'abord, il le suit ; valeur non validée)
+  }
+  // tube vide, marches montées de côté : il s'arme (genoux pliés, buste vers le tube) avant chaque marche, puis pousse avec les
+  // jambes, le tube monte avec lui. [m de genoux pliés, rad de tronc] ; valeurs non validées.
+  const ARME_R = [0.05, 0.1];
+  function armeMarche(t) {
+    if (e.etape !== 4 || t < RC.vide || t > RC.vSol) return 0;
+    let k = 0;
+    for (const a of [TM.rb1, TM.ra1]) k = Math.max(k, Math.min(lisse((t - a + 0.4) / 0.4), 1 - lisse((t - a - 0.3) / 0.7)));
+    return k;
   }
   // (le tronc se penche avant que les genoux finissent de plier et se redresse en dernier, comme capté en levant une
   // caisse, 115_06 à 08 : 20 à 28° au plus bas, 6° une fois debout ; ici 16° avec le tube plein)
@@ -1486,7 +1512,7 @@ export function creerRecupDR(ctx) {
   const MAIN_VIS = [0.1, 0.32]; // prises sur la tige dans l'axe (m du bout mâle ; gauche côté tête, droite ; valeurs non validées)
 
   const MAIN_MAT = new THREE.Vector3(0.42, 1.768, 0.89), T_POSEE = RC.enfile - 1.25; // main droite posée sur le longeron du mât (dessus relevé : y 1,77 à x 0,42) ; instant où elle y va
-  const ENG = [0.3, 0.52]; // m, prises (gauche, droite) derrière le bas du tube vide remis dans les tiges
+  const ENG = [0.26, 0.58]; // m, prises (gauche, droite) derrière le bas du tube vide remis dans les tiges
   // Au mât : une main serrée à la même place du tube pendant que l'autre, desserrée, change de prise ; jamais les deux à la
   // fois. [main (0 gauche, 1 droite), début (s), durée (s), prise (m du bas du tube), 1 si elle passe sous l'autre,
   // 2 si elle revient d'abord vers la poitrine : le tube porté sous le bras gauche passe devant ce bras]. PRISES_A :
@@ -1494,13 +1520,12 @@ export function creerRecupDR(ctx) {
   // sur la portée des bras (coude 80 à 130°, poignet sous l'épaule), non validées.
   const PRISES_A = [[1, RC.main, 0.4, 0.4], [0, RC.main + 1.75, 0.55, 0.64, 1], [1, RC.main + 2.4, 0.42, 0.84], [0, RC.main + 2.86, 0.48, 1.32],
     [1, RC.main + 3.36, 0.42, 1.46], [0, RC.main + 3.8, 0.4, 1.9], [1, RC.main + 4.2, 0.4, TUBE_L / 2 + PORT.cote.av], [0, RC.main + 4.7, 0.4, 2.12],
-    [0, TM.b0, 0.4, TUBE_L / 2 + PORT.devant.av]];
-  const PRISES_R = [[1, RC.vide + 0.02, 0.42, 1.72], [0, TM.pose + 0.2, 0.6, 1.9, 2], [1, deS(-1), 0.4, 1.82], [0, deS(0.44), 0.42, 1.42],
-    [1, deS(0.88), 0.42, 1.26], [1, deS(1.32), 0.38, 0.8], [0, deS(1.72), 0.36, 0.86], [1, deS(2.06), 0.38, 0.26], [0, deS(2.44), 0.5, 0.4],
-    [0, deS(3.2), 0.6, ENG[0], 2], [1, deS(4.55), 0.45, ENG[1]]];
-  // (retour) bout posé au plancher, il monte les deux marches le tube à sa gauche, tenu de cette main ; la droite, qui devrait
-  // traverser la poitrine pour l'atteindre, lâche une fois la gauche placée et revient en haut : [lâche, reprend, durée (s)], non validées.
-  const LIBRE_R = [TM.pose + 0.8, RC.vSol, 0.55];
+    [0, TM.b0, 0.4, TUBE_L / 2 + PORT.devant.av],
+    // au plancher : mains écartées de part et d'autre du point d'équilibre ; après l'essai, la droite s'en rapproche ; debout, les prises du portage
+    [1, TM.b1 + 0.62, 0.45, 1.7], [1, TM.leve + 0.62, 0.36, 1.8], [1, RC.bas - 0.5, 0.42, TUBE_L / 2 + PORT.cote.av]];
+  const PRISES_R = [[1, RC.vide + 0.02, 0.42, 1.62], [0, TM.pose + 0.2, 0.6, 2.12, 2], [1, TM.pose + 0.85, 0.4, 1.75],
+    [0, deS(0), 0.36, 1.92], [1, deS(0.38), 0.36, 1.52], [0, deS(0.74), 0.36, 1.68], [1, deS(1.09), 0.34, 1.16], [0, deS(1.42), 0.34, 1.36], [1, deS(1.75), 0.34, 0.8],
+    [0, deS(2.07), 0.34, 0.86], [1, deS(2.38), 0.32, 0.4], [0, deS(2.68), 0.34, 0.62], [1, deS(2.98), 0.32, 0.18], [0, deS(3.28), 0.36, 0.42], [1, deS(3.85), 0.48, ENG[1], 1], [0, deS(4.36), 0.4, ENG[0]]];
   const _pm2 = { d: 0, k: 0, croise: 0 };
   const TETE_LIBRE = 0.3, TETE_MAX = 0.58; // rad (17 et 33°) : au mât, la tête suit le regard jusqu'à l'un, sans passer l'autre (les yeux font le reste)
   /** Prise de la main i au mât à l'instant t (table P, première prise d0) : d (m du bas du tube), k (0 → 1 → 0 : main
@@ -1521,13 +1546,16 @@ export function creerRecupDR(ctx) {
   // poussent), puis revient vers les tiges avec la main qui reprend (A_TIR : course du bassin le long de x ; Q_TIR : fin du
   // recul, puis du retour, dans le coup ; H_TIR : genoux pliés au départ du coup, puis à la fin ; I_TIR : tronc de côté,
   // vers les tiges puis à l'opposé ; T_TIR : l'épaule de la main qui tire recule). Valeurs non validées.
-  const A_TIR = 0.13, Q_TIR = [0.5, 0.99], H_TIR = [0.04, 0.005], I_TIR = [0.08, -0.11], T_TIR = 0.16, _cT = { x: 0, plie: 0, lat: 0, tourne: 0 };
+  // (capte3 : ampleurs doublées, le bassin finit son recul juste avant la main et repart avec celle qui reprend ; C_TIR : bassin
+  // tourné vers les tiges au départ du coup, à l'opposé à la fin (rad) ; P_TIR : buste penché vers le tube au départ)
+  const A_TIR = 0.19, Q_TIR = [0.56, 1], H_TIR = [0.015, 0], I_TIR = [0.17, -0.22], T_TIR = 0.24, C_TIR = 0.11, P_TIR = 0.03, _cT = { x: 0, plie: 0, lat: 0, tourne: 0, cap: 0, penche: 0 };
   function corpsTir(t) {
-    const w = e.etape !== 4 || t >= RC.main ? 0 : Math.min(lisse((t - RC.decr + 0.7) / 0.7), 1 - lisse((t - RC.main + 0.5) / 0.5));
-    if (w <= 0) { _cT.x = _cT.plie = _cT.lat = _cT.tourne = 0; return _cT; }
-    const { j, q } = coupTir(t), p = lisse(q / Q_TIR[0]) - lisse((q - Q_TIR[0]) / (Q_TIR[1] - Q_TIR[0])), a = 0.5 + 0.5 * L_COUP[j];
+    const w0 = e.etape !== 4 || t >= RC.main ? 0 : Math.min(lisse((t - RC.decr + 0.7) / 0.7), 1 - lisse((t - RC.main + 0.5) / 0.5));
+    if (w0 <= 0) { _cT.x = _cT.plie = _cT.lat = _cT.tourne = _cT.cap = _cT.penche = 0; return _cT; }
+    const { j, q, repos } = coupTir(t), p = lisse(q / Q_TIR[0]) - lisse((q - Q_TIR[0]) / (Q_TIR[1] - Q_TIR[0])), w = w0 * (1 - repos);
+    const a = mix(A_COUP[j], A_COUP[Math.min(N_TIR - 1, j + 1)], lisse((q - Q_TIR[0]) / (Q_TIR[1] - Q_TIR[0]))); // (il revient déjà à l'ampleur du coup suivant)
     _cT.x = w * a * A_TIR * (0.5 - p); _cT.plie = w * mix(H_TIR[0], H_TIR[1], p); _cT.lat = w * a * mix(I_TIR[0], I_TIR[1], p);
-    _cT.tourne = w * a * T_TIR * p * (j % 2 ? -1 : 1);
+    _cT.tourne = w * Math.min(1.2, a) * T_TIR * p * (j % 2 ? -1 : 1); _cT.cap = w * a * C_TIR * (1 - 2 * p); _cT.penche = w * a * P_TIR * (1 - p);
     return _cT;
   }
   // Décrochage : le corps fait le geste avec les mains. Il s'arme (poids sur le pied droit, genoux un peu pliés), pousse le
@@ -1806,8 +1834,7 @@ export function creerRecupDR(ctx) {
         const d0 = iH ? TIR[i] - DEGAGE - X_TIRE + (i ? partCoup(N_TIR - 1) * (X_SORTI + TUBE_L + DEGAGE - (bout - X_TIRE)) : 0) : TUBE_L / 2 - (i ? PORT.devant : PORT.cote).av;
         const { d, k, croise } = priseMat(iH ? PRISES_A : PRISES_R, i, t, d0);
         mains[i] = serrer(i, surBas(tube, d, mainsA[i]), _ah2, 0.075 + 0.035 * k);
-        const li = i && !iH ? fondu(t, LIBRE_R[0], LIBRE_R[1], LIBRE_R[2]) : 0; // (main droite libre pendant qu'il monte)
-        serre[i] = (1 - 0.75 * Math.min(1, 1.5 * k)) * (1 - Math.min(1, 3 * li)); poids[i] = (1 - 0.08 * k) * (1 - li);
+        serre[i] = 1 - 0.75 * Math.min(1, 1.5 * k); poids[i] = 1 - 0.08 * k;
         if (croise === 1) mains[i].addScaledVector(haut, -0.1 * k).addScaledVector(f, -0.07 * k);
         else if (croise) mains[i].addScaledVector(_ad.copy(poitrine).addScaledVector(haut, -0.12).sub(mains[i]).normalize(), 0.13 * k);
         if (kw < 1) { // (de la prise par en dessous du tirage à celle du mât)
@@ -1975,7 +2002,7 @@ export function creerRecupDR(ctx) {
         axe(bout - 0.3, regard); regard.lerp(_aR.set(el[12], el[13], el[14]), 1 - lisse((t - RC.ecarte + 0.25) / 0.4));
       }
     } else if (t < RC.main) { // tire le tube à la main, une main après l'autre
-      const { j, q, ph } = coupTir(t), tau = j + q, kl = lisse((q - LIBRE_Q[0]) / (LIBRE_Q[1] - LIBRE_Q[0])), course = X_SORTI + TUBE_L + DEGAGE - (bout - X_TIRE);
+      const { j, q, ph, repos } = coupTir(t), tau = j + q, kl = lisse((q - LIBRE_Q[0]) / (LIBRE_Q[1] - LIBRE_Q[0])), course = X_SORTI + TUBE_L + DEGAGE - (bout - X_TIRE);
       const suit = avanceCoup((Math.min(q, LIBRE_Q[0]) - TUBE_Q[0]) / (TUBE_Q[1] - TUBE_Q[0])) * partCoup(j) * course; // (l'autre main tire avec elle au début du coup)
       for (let i = 0; i < 2; i++) {
         let x = bout - TIR[i] + DEGAGE, recul = 0.075;
@@ -1988,8 +2015,8 @@ export function creerRecupDR(ctx) {
         serre[i] = 1 - borne((recul - 0.075) / 0.06);
         poids[i] = 1 - 0.08 * lisse((recul - 0.08) / 0.03); // (main ouverte, qui ne tire pas : bras un peu détendu)
       }
-      // ses mains ; deux coups d'œil vers la lance qui recule
-      axe(bout - 0.32, regard).lerp(surLance(tubePlein, 0, _aR), 0.35 * Math.max(fondu(tau, 2.6, 4, 0.5), fondu(tau, 7, 8.6, 0.5)));
+      // ses mains ; un coup d'œil vers la lance qui recule après chaque coup dur, et pendant qu'il souffle
+      axe(bout - 0.32, regard).lerp(surLance(tubePlein, 0, _aR), Math.max(0.35 * Math.max(fondu(tau, 3.5, 4.6, 0.4), fondu(tau, 7.4, 8.6, 0.4)), 0.6 * repos));
     } else if (t < RC.bas) { // au mât : mains sur le tube devant la poitrine, puis à la hanche
       const sm = sMat(t);
       mainsMat(tubePlein, 1);
@@ -2060,7 +2087,8 @@ export function creerRecupDR(ctx) {
     // porte un tube (regardPortage regarde déjà la porte)
     const porteTube = e.etape === 4 && b.dedans && ((t >= RC.bas && t < RC.arr) || (t >= RC.dep && t < RC.vide));
     if (wSol > 0 && !(b.wG > 0 || b.wD > 0) && b.regard !== 'foreur' && !porteTube) regard.lerp(rSol, wSol);
-    poseAide.plie = PLIE * bs; poseAide.penchePlus = (t < RC.bas ? PENCHE : PENCHE_V) * bs * (2 - bs);
+    const aM = b.dedans ? armeMarche(t) : 0;
+    poseAide.plie = PLIE * bs + ARME_R[0] * aM; poseAide.penchePlus = (t < RC.bas ? PENCHE : PENCHE_V) * bs * (2 - bs) + ARME_R[1] * aM;
     // fin du tirage : le bas du tube sort des tiges, il en prend le poids genoux pliés (revenus à RC.main, où la sortie
     // au mât prend le relais ; valeur non validée)
     if (e.etape === 4 && b.dedans && t > RC.main - 0.8 && t < RC.main) poseAide.plie += 0.05 * Math.min(lisse((t - RC.main + 0.8) / 0.4), 1 - lisse((t - RC.main + 0.17) / 0.17));
@@ -2073,7 +2101,7 @@ export function creerRecupDR(ctx) {
       poseAide.plie += PLIE_PRISE * kp + PLIE_CHARGE * kc;
     }
     const cT = b.dedans ? corpsTir(t) : null, cD = b.dedans && e.etape === 4 && t < RC.main ? corpsDecr(t) : null; // (tirage, décrochage)
-    if (cT) poseAide.plie += cT.plie;
+    if (cT) { poseAide.plie += cT.plie; poseAide.penchePlus += cT.penche; }
     if (cD) poseAide.plie += cD.plie;
     // portage à la hanche : dos droit, contrepoids, genoux un peu fléchis (portage-hanche.js, corpsPortage), de la prise à la
     // hanche au mât jusqu'à l'arrivée au mât ; à la table, tenue de pose-table.js
@@ -2105,7 +2133,7 @@ export function creerRecupDR(ctx) {
     // (tube vide, bout posé : la main gauche passe du dessous du bras à la poitrine ; coude simplement bas et en arrière,
     // le coude naturel sautait par-dessus le tube)
     const kG = e.etape === 4 && _ta.b.dedans ? Math.min(lisse((t - TM.pose + 0.95) / 0.35), 1 - lisse((t - TM.pose - 0.75) / 0.4)) : 0;
-    poseAide.brasNaturel = kG > 0 ? [nat * (1 - kG), nat] : nat; poseAide.cap = _ta.cap + kN.biais - 0.12 * attend(t); // (en attendant : un peu tourné vers la foreuse)
+    poseAide.brasNaturel = kG > 0 ? [nat * (1 - kG), nat] : nat; poseAide.cap = _ta.cap + kN.biais - 0.12 * attend(t) + (cT ? cT.cap : 0); // (en attendant : un peu tourné vers la foreuse)
     poseAide.bob = pasAide.bob;
   }
 
@@ -2122,14 +2150,14 @@ export function creerRecupDR(ctx) {
     [PO.tube, 'Treuil arrêté : l\'aide-foreur entre et monte sur le plancher secondaire, derrière la tête.'],
     [RC.deg, 'Il pousse le manchon de libération (release sleeve) : les cliquets (lifting dogs) lâchent la lance.'],
     [RC.decr, 'Il accompagne l\'overshot de la main droite, puis le lâche : il reste pendu au câble, côté foreuse.'],
-    [RC.main, 'Il tire le tube hors des tiges, une main après l\'autre, doigts loin du bord, coudes pliés : plus de 45 kg (100 lb) plein.'],
+    [RC.main, 'Il tire le tube hors des tiges, une main après l\'autre, du bassin et des jambes, doigts loin du bord : plus de 45 kg (100 lb) plein.'],
     [RC.sol, 'Le tube s\'appuie sur l\'arrière du mât ; il guide le bas (arrache-carotte, core lifter) jusqu\'au plancher.'],
     [TM.a0, 'Mains entre la hanche et la poitrine, il décolle le tube du mât, le bout au plancher.'],
     [TM.a1, 'Bout du tube au plancher, tenu à deux mains : il descend sur la marche, un pied à la fois, en regardant où il pose le pied.'],
     [TM.b0, 'Les pieds sur la marche, il fait pivoter le tube sur son bout vers la porte, sans le redresser.'],
     [TM.b1, 'Le bas du tube reste au plancher, les deux mains dessus : il descend au plancher, un pied à la fois, en regardant où il pose le pied.'],
     [TM.leve, 'Les pieds au plancher, il finit de pivoter le tube vers la porte et l\'abaisse à la hanche, le bout encore au plancher.'],
-    [RC.bas, 'Mains déjà placées, genoux pliés, dos droit, il soulève le bout en poussant avec les jambes : tube contre la hanche.'],
+    [RC.bas, 'Genoux pliés, dos droit, il soulève un peu le bout pour trouver le point d\'équilibre, replace la main, puis lève avec les jambes : tube contre la hanche.'],
     [RC.arr, 'Il porte le tube plein sous le bras droit, contre la hanche, par la porte de la clôture, jusque devant le coffre.'],
     [RC.arr + TB.touche[1], 'Pieds fixes, le tube pivote sur sa hanche : la lance (spearhead) descend au plancher, tout doucement.'],
     [RC.arr + TB.f1, 'Main droite dessous, il se tourne avec ses pieds, puis amène le haut du tube devant la bracket.'],
@@ -2139,9 +2167,9 @@ export function creerRecupDR(ctx) {
     [RC.dep, 'Il va au tube vide, couché sur la caisse le long du coffre, et le prend à la hanche, genoux pliés.'],
     [RC.vide, 'Il rapporte le tube vide sous le bras gauche, contre la hanche, par la porte de la clôture, jusqu\'au mât.'],
     [TM.rb1, 'Au mât, genoux pliés, il pose le bout au plancher et fait pivoter le tube vide vers le mât.'],
-    [TM.rb0, 'Face au mât, le tube à côté de lui, bout au plancher, il monte sur la marche, un pied à la fois, en regardant où il pose le pied.'],
+    [TM.rb0, 'Face au tube, bout au plancher, les deux mains dessus, il monte sur la marche, un pied à la fois, en regardant où il pose le pied.'],
     [TM.ra1, 'Les pieds sur la marche, il fait pivoter le tube vers le mât.'],
-    [TM.ra0, 'Le bas du tube reste au plancher, la main gauche serrée dessus, la droite libre : il monte sur le plancher secondaire, un pied à la fois.'],
+    [TM.ra0, 'Le bas du tube reste au plancher, les deux mains serrées dessus : il monte sur le plancher secondaire, un pied à la fois.'],
     [RC.axe, 'Il appuie le tube à l\'arrière du mât, puis le remet dans l\'axe.'],
     [RC.enfile, 'Il engage le bout du tube vide dans les tiges, l\'accompagne des deux mains, puis le lâche : il glisse par son poids (trou descendant).'],
     [RT.arrive + 0.2, 'Tube vide dans les tiges. Porte ouverte, hydraulique bloquée : il descend chercher une nouvelle tige (rod) au rack.'],
@@ -2169,7 +2197,7 @@ export function creerRecupDR(ctx) {
     tige: 'Tige (rod) : un bout toujours sur un appui, dos droit, genoux pliés, mains sous les épaules ; jamais au-dessus de la tête.',
     visse: 'Tige dans l\'axe : mains sous les épaules, doigts hors du joint. Porte ouverte : le mandrin et la rotation sont bloqués.',
     dos: 'Tube plein : plus de 45 kg (100 lb). Bout au plancher et deux mains sur le tube pour changer de niveau ; il tourne avec ses pieds ; genoux pliés, dos droit ; jamais au-dessus de la tête.',
-    dosVide: 'Tube vide : bout au plancher et une main serrée sur le tube pour changer de niveau ; dos droit, genoux pliés, jamais au-dessus de la tête.',
+    dosVide: 'Tube vide : bout au plancher et les deux mains sur le tube pour changer de niveau ; dos droit, genoux pliés, jamais au-dessus de la tête.',
     videTable: 'Tube vide : dos droit, genoux pliés, mains sous les épaules ; il se tourne avec ses pieds, à petits pas.',
     port: 'Tube plein : plus de 45 kg (100 lb). Sous le bras, contre la hanche : une main dessous, l\'autre devant ; dos droit, coudes près du corps.',
     portVide: 'Tube vide sous le bras, une main dessous, l\'autre devant : regarde ton chemin et le cadre de la porte.',
