@@ -21,7 +21,7 @@ import * as THREE from 'three';
 import { fondreAutour } from './fusion.js';
 import { creerVidage, C_HANCHE_TABLE } from './vidage-carotte.js';
 import { TEMPS_TABLE } from './pose-table.js';
-import { Y_HANCHE, PORT, BIAIS, MARCHE_PLEIN, mainPortage, autourDuTube, chargePortage, corpsPortage, creerBalancement, TORSION } from './portage-hanche.js';
+import { Y_HANCHE, PORT, BIAIS, MARCHE_PLEIN, mainPortage, autourDuTube, chargePortage, corpsPortage, creerBalancement, TORSION, MARCHE_VIDE, cheminPortage } from './portage-hanche.js';
 import { allure, premierPas, CHEVILLE } from './personnage.js';
 import { POULIE, MAST, HOIST } from '../models/dr1500-u/layout.js';
 import { PF, END_TOP } from '../models/dr1500-u/parts/_structure.js';
@@ -356,10 +356,10 @@ export function creerRecupDR(ctx) {
   Object.assign(RC, { couche: RC.dresse + 4.3 });
   Object.assign(RC, { bas: RC.couche + 1.4 });
   // portage contre la hanche (portage) : durées tirées de la longueur du chemin (4,75 m) à la vitesse de MARCHE_PLEIN
-  // (plein) et 1 m/s (vide), plus le départ et l'arrêt, comme la STM-1500 ; à la table, pose par bascule (pose-table.js,
+  // (plein) et de MARCHE_VIDE (vide), plus le départ et l'arrêt, comme la STM-1500 ; à la table, pose par bascule (pose-table.js,
   // TEMPS_TABLE) : tube basculé contre sa hanche (→ bascule), à sa place (→ pose), tube vide pris (→ prise), à la hanche
   // (→ dep). Valeurs non validées.
-  const D_ALLER = 4.75 / MARCHE_PLEIN.v + MARCHE_PLEIN.r, D_RETOUR = 5.6;
+  const D_ALLER = 4.75 / MARCHE_PLEIN.v + MARCHE_PLEIN.r, D_RETOUR = 4.7 / MARCHE_VIDE.v + MARCHE_VIDE.r;
   RC.arr = RC.bas + D_ALLER;
   Object.assign(RC, { bascule: RC.arr + TEMPS_TABLE.touche[1], pose: RC.arr + TEMPS_TABLE.lache, prise: RC.arr + TEMPS_TABLE.prend[1], dep: RC.arr + TEMPS_TABLE.fin });
   RC.vide = RC.dep + D_RETOUR;
@@ -774,10 +774,8 @@ export function creerRecupDR(ctx) {
   // l'axe de la marche, contre la hanche droite à l'aller, gauche au retour ; il s'arrête devant le coffre
   // (C_HANCHE_TABLE) pour la pose par bascule (pose-table.js).
   const courbe = (pts) => new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-  const PASSAGE = [[-3.7, HANCHE, -0.42], [-5.0, HANCHE, -0.55], [-5.5, HANCHE, -0.75]].map(([x, y, z]) => new THREE.Vector3(x, y, z));
   const ARRIVEE = C_HANCHE_TABLE.clone();
-  const ALLER = courbe([C_HANCHE, ...PASSAGE, ARRIVEE]);
-  const RETOUR = courbe([ARRIVEE, ...[...PASSAGE].reverse(), C_HANCHE]);
+  const ALLER = cheminPortage(C_HANCHE, ARRIVEE), RETOUR = cheminPortage(C_HANCHE, ARRIVEE, 0, true); // (portage-hanche.js)
   // axe du tube porté à PORT_H du milieu du bassin (STM : 0,225 m ; tube NQ plus gros de 6 mm) ; à côté du tube (th :
   // angle du tube autour de la verticale, 0 : axe x), sans entrer dans la table (bord adouci sur 0,1 m). Non validé.
   const PORT_H = 0.231;
@@ -801,16 +799,16 @@ export function creerRecupDR(ctx) {
   /** Portage à l'instant T : centre du tube c, angle th (autour de la verticale, 0 : axe x), avancement k (0 → 1). */
   function portage(T) {
     const aller = T < RC.dep, ch = aller ? ALLER : RETOUR;
-    const k = aller ? marche(T, RC.bas, RC.arr, MARCHE_PLEIN.r) : marche(T, RC.dep, RC.vide);
+    const k = aller ? marche(T, RC.bas, RC.arr, MARCHE_PLEIN.r) : marche(T, RC.dep, RC.vide, MARCHE_VIDE.r);
     ch.getPointAt(k, PORTAGE.c);
     ch.getTangentAt(Math.min(0.999, Math.max(0.001, k)), _pT);
-    const th = aller ? Math.atan2(_pT.z, -_pT.x) : Math.atan2(-_pT.z, _pT.x);
-    PORTAGE.th = th * lisse(k / 0.2) * lisse((1 - k) / 0.2); PORTAGE.k = k; PORTAGE.aller = aller;
+    PORTAGE.th = aller ? Math.atan2(_pT.z, -_pT.x) : Math.atan2(-_pT.z, _pT.x); PORTAGE.k = k; PORTAGE.aller = aller;
     return PORTAGE;
   }
   // milieu de la porte ouverte de la clôture : il la regarde en y passant
   const PORTE_M = new THREE.Vector3(-2.99, 1.3, -0.37);
-  const L_ALLER = ALLER.getLength(), L_RETOUR = RETOUR.getLength();
+  // (pas comptés pendant le portage : longueurs du chemin d'avant, pour que la parité des pieds, ensuite, ne change pas)
+  const L_ALLER = 4.7473, L_RETOUR = 4.7473;
   const DEMI = Math.PI / 2;
   // Au mât, l'aide-foreur ne marche pas (allure) : chaque pied est posé à une place choisie, l'autre reste au sol (7e
   // vague : un pied par marche, l'autre le rejoint à 0,25 m environ, pieds jamais joints ni croisés). MAT_A : sortie du

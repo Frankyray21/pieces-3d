@@ -33,7 +33,7 @@
 // sens inverse des aiguilles d'une montre).
 import * as THREE from 'three';
 import { Y_HANCHE } from './portage-hanche.js';
-import { creerPoseTable, LANCE_BQ } from './pose-table.js';
+import { creerPoseTable, LANCE_BQ, TEMPS_FIN } from './pose-table.js';
 import { complementPose, prendrePar, premierPas } from './personnage.js';
 import { creerCles, tourManche, Y_MANCHE, DIR_SABOT } from './cles-tube.js';
 import { R as R_CLE, APPROCHE, LEVE } from '../models/cle-a-tube/index.js';
@@ -177,7 +177,9 @@ function marche(x, r = R_MARCHE) {
   V.cles2 = V.vis + 1.2;
   // fin du vidage (tube ressorti de la bracket, retour à la porte) : mêmes écarts qu'avant, après le serrage
   const r0 = V.cles2 + K[1].fin + 1.1;
-  Object.assign(V, { retour0: r0, retire: r0 + 2.4, glisse2: r0 + 8.4, pose2: r0 + 9.6, lache2: r0 + 10.2, revisse: r0 + 10.4, fin: r0 + 14.8 }); // (7e vague c : 1 s de plus)
+  // (7e vague c : 1 s de plus ; instants de la fin : pose-table.js, TEMPS_FIN)
+  const rl = r0 + TEMPS_FIN.lache[1];
+  Object.assign(V, { retour0: r0, retire: r0 + 2.4, glisse2: r0 + 8.4, pose2: rl - 0.8, lache2: rl - 0.2, revisse: rl, fin: rl + 4.4 });
 }
 // parts du chemin place couchée → bracket (k) : soulevé, glissé vers le coffre, dressé, couché dans la bracket
 const K_PLAT = 0.1, K_COULE = 0.6, K_DRESSE = 0.75;

@@ -16,6 +16,20 @@ export const BIAIS = 0.38; // rad, bassin tourné vers le tube (les pieds suiven
 // vide. De vraies personnes qui portent une valise de 2,5 à 9 kg d'un côté vont à 0,73 à 0,95 m/s (captations 70_01 à
 // 70_13, université Carnegie Mellon) ; aucune ne porte 45 kg : valeurs non validées.
 export const MARCHE_PLEIN = { v: 0.8, r: 1.1 };
+// Tube vide (≈ 15 kg) : la même fourchette captée, vitesse (m/s) et rampes (s) ; aucun bout du tube au-dessus de 1 m/s.
+export const MARCHE_VIDE = { v: 0.85, r: 0.9 };
+// Passage entre la table et le mât : là où le milieu du tube croise la porte de la clôture (ouverte de z −0,87 à 0,13) : tube
+// et corps (côté +z du tube) à 10 cm au moins des montants. Valeurs réglées contre le décor, non validées.
+const PORTE_TUBE = { x: -3.1, z: -0.56 };
+/** Chemin du milieu du tube, du mât (c0) à la table (c1), à plat (hauteur y) : deux courbes douces raccordées dans la porte, qui
+ *  partent et arrivent dans l'axe x (le tube suit la tangente : il ne fouette plus aux deux bouts). pente : dz/dx dans la
+ *  porte ; retour : de la table au mât. */
+export function cheminPortage(c0, c1, pente = 0, retour = false) {
+  const B = PORTE_TUBE, bout = (P, x) => { const L = B.x - P.x, k = Math.max(0, Math.min(1, (x - P.x) / L)), h = k * k * (3 - 2 * k); return P.z + (B.z - P.z) * h + pente * L * k * k * (k - 1); };
+  const C = new THREE.Curve(); C.arcLengthDivisions = 400;
+  C.getPoint = (t, out = new THREE.Vector3()) => { const x = c1.x + (c0.x - c1.x) * (retour ? t : 1 - t); return out.set(x, c0.y, bout(x < B.x ? c1 : c0, x)); };
+  return C;
+}
 
 const mix = (a, b, k) => a + (b - a) * k, lisse = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
 /** Charge portée d'un côté à l'instant t de l'étape 5 (personnage.js, allure et poser) : tube plein à la hanche droite (1),

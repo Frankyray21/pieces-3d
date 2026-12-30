@@ -43,7 +43,7 @@ import { creerEnceinte } from './enceinte.js';
 import { creerRetourEau } from './retour-eau.js';
 import { creerVidage, C_HANCHE_TABLE } from './vidage-carotte.js';
 import { TEMPS_TABLE } from './pose-table.js';
-import { Y_HANCHE, PORT, BIAIS, TORSION, DOS, MARCHE_PLEIN, mainPortage, autourDuTube, chargePortage, corpsPortage, creerBalancement } from './portage-hanche.js';
+import { Y_HANCHE, PORT, BIAIS, TORSION, DOS, MARCHE_PLEIN, mainPortage, autourDuTube, chargePortage, corpsPortage, creerBalancement, MARCHE_VIDE, cheminPortage } from './portage-hanche.js';
 import { creerChaise } from './chaise-foreur.js';
 import { bruit, guette, palier } from './regard-vivant.js';
 
@@ -668,15 +668,10 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // (côté +z du tube) à 10 cm au moins du cadre (essai corps-decor.cjs) ; valeur non validée
   const Z_HANCHE = -0.35;
   const C_HANCHE = new THREE.Vector3(F_SOL.x - Math.sqrt((TUBE_L / 2) ** 2 - (HANCHE0 - F_SOL.y) ** 2 - (Z_HANCHE - F_SOL.z) ** 2), HANCHE, Z_HANCHE);
-  const PASSAGE = [[-3.25, HANCHE, -0.55], [-5.0, HANCHE, -0.55], [-6.4, HANCHE, -0.85]]
-    .map(([x, y, z]) => new THREE.Vector3(x, y, z));
-  // à la table : il s'arrête devant le coffre, le tube à la hanche, pour le faire basculer dans la bracket
-  // (pose-table.js) ; le dernier point de passage est ramené devant cette place
-  PASSAGE[2].set(-5.5, HANCHE, -0.75);
+  // à la table : il s'arrête devant le coffre, le tube à la hanche, pour le faire basculer dans la bracket (pose-table.js)
   const ARRIVEE = C_HANCHE_TABLE.clone();
   const courbe = (pts) => new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-  const ALLER = courbe([C_HANCHE, ...PASSAGE, ARRIVEE]);
-  const RETOUR = courbe([ARRIVEE, ...[...PASSAGE].reverse(), C_HANCHE]);
+  const ALLER = cheminPortage(C_HANCHE, ARRIVEE, 0.12), RETOUR = cheminPortage(C_HANCHE, ARRIVEE, 0.12, true); // (portage-hanche.js)
   const _rm = new THREE.Matrix4(), _rc = new THREE.Vector3(), _rq = new THREE.Quaternion(), _rs = new THREE.Vector3(1, 1, 1),
     _r0 = new THREE.Vector3(), _rq0 = new THREE.Quaternion(), _rI = new THREE.Quaternion(), _rw = new THREE.Vector3(), _rt = new THREE.Vector3();
   const recupVu = { ov: false, tube: null };
@@ -1195,23 +1190,22 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // pose dans la bracket par bascule, puis prise du tube vide (RC.arr → RC.dep) : pose-table.js. Pas comptés à la table
   // ramenés au total d'avant la vague 4 (8,33 m) : la parité des pieds au mât, ensuite, ne change pas
   const D_TABLE = 8.3317;
-  const L_ALLER = ALLER.getLength(), L_RETOUR = RETOUR.getLength();
+  // (pas comptés pendant le portage : longueurs du chemin d'avant, pour que la parité des pieds, ensuite, ne change pas)
+  const L_ALLER = 4.5619, L_RETOUR = 4.5619;
   // Portage à la hanche (RC.bas → RC.arr : tube plein, à sa droite ; RC.dep → RC.vide : tube vide, à sa gauche). Le
   // tube suit son chemin (ALLER, RETOUR) dans l'axe de la marche : il tourne avec le corps (pas de marche en crabe),
   // sauf aux deux bouts, où il revient dans l'axe x comme le laissent le mât et la table. Vitesse de croisière : MARCHE_PLEIN
-  // avec le tube plein, V_VIDE avec le tube vide (la vitesse monte et redescend en 0,9 s : marche) ; durées tirées des
-  // longueurs, quel que soit le départ ou l'arrivée. Valeurs d'aspect, non validées.
-  const V_VIDE = 1.0;
-  const D_ALLER = L_ALLER / MARCHE_PLEIN.v + MARCHE_PLEIN.r, D_RETOUR = L_RETOUR / V_VIDE + 0.9;
+  // avec le tube plein, MARCHE_VIDE avec le tube vide (portage-hanche.js) ; durées tirées des longueurs, quel que soit le
+  // départ ou l'arrivée. Valeurs d'aspect, non validées.
+  const D_ALLER = L_ALLER / MARCHE_PLEIN.v + MARCHE_PLEIN.r, D_RETOUR = L_RETOUR / MARCHE_VIDE.v + MARCHE_VIDE.r;
   const PORTAGE = { c: new THREE.Vector3(), th: 0, k: 0, aller: true }, _pT = new THREE.Vector3();
   /** Portage à l'instant T : centre du tube c, angle th (autour de la verticale, 0 : axe x), avancement k (0 → 1). */
   function portage(T) {
     const aller = T < RC.dep, ch = aller ? ALLER : RETOUR;
-    const k = aller ? marche(T, RC.bas, RC.arr, MARCHE_PLEIN.r) : marche(T, RC.dep, RC.vide);
+    const k = aller ? marche(T, RC.bas, RC.arr, MARCHE_PLEIN.r) : marche(T, RC.dep, RC.vide, MARCHE_VIDE.r);
     ch.getPointAt(k, PORTAGE.c);
     ch.getTangentAt(Math.min(0.999, Math.max(0.001, k)), _pT);
-    const th = aller ? Math.atan2(_pT.z, -_pT.x) : Math.atan2(-_pT.z, _pT.x);
-    PORTAGE.th = th * lisse(k / 0.2) * lisse((1 - k) / 0.2); PORTAGE.k = k; PORTAGE.aller = aller;
+    PORTAGE.th = aller ? Math.atan2(_pT.z, -_pT.x) : Math.atan2(-_pT.z, _pT.x); PORTAGE.k = k; PORTAGE.aller = aller;
     return PORTAGE;
   }
   // milieu de la porte ouverte de la clôture (décor : x ≈ −2,99, ouverte de z −0,87 à 0,13) : il la regarde en y passant
