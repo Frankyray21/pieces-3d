@@ -1505,6 +1505,11 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // Rod swivel vissée à la main (RS.entre → RS.visse) : les deux mains, sous la rod, la roulent tour à tour, N_ROULE quarts
   // de tour (environ 3 tours) à partir de T0_ROULE s ; la rod ne tourne que quand une main la roule (rouleRod)
   const N_ROULE = 12, T0_ROULE = 0.35;
+  // Remontée sur le diabolo (RS.pose → RS.axe) : N_POUSSE coups inégaux, une main après l'autre. Par coup : poussée de la
+  // gauche (s), puis de la droite pendant que la gauche redescend sur la rod (s ; pas au dernier) ; chemin de la rod pour
+  // chacune (m ; le dernier coup fait le reste, D_POUSSE). Valeurs non validées.
+  const POUSSES = [[0.75, 0.45, 0.30, 0.09], [0.66, 0.42, 0.26, 0.09], [0.72, 0.44, 0.28, 0.09], [1.5, 0, 0, 0]];
+  const T_POUSSE = POUSSES.reduce((s, q) => s + q[0] + q[1], 0);
   const dureeQuarts = (n) => (2 * n - 1) * T_QUART; // (le dernier : sans retour)
   const _qt = { fait: 0, th: -0.5, ouvre: 0 };
   /** Main qui visse seule, x s après le premier quart de tour, n quarts : fait (0 → n), angle de la main (−0,5 → 0,5 quart
@@ -1518,10 +1523,12 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const SW = (() => {
     const pts = [POSTE_E.clone(), ...CHEMIN_SW.map(([x, z]) => new THREE.Vector3(x, 0, z)), POSTE_S.clone()];
     const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), L = c.getLength();
-    // cap le long du chemin (table relevée d'avance, sans saut d'un tour), en partant du cap du dévissage (0)
-    const N = 120, caps = new Float64Array(N + 1), _t = new THREE.Vector3();
+    // cap le long du chemin (table relevée d'avance, sans saut d'un tour), en partant du cap du dévissage (0) ; au départ, il
+    // vise déjà le chemin VISE_SW m plus loin : le petit écart qui contourne le vérin se fait en pas de côté, sans qu'il
+    // tourne le dos à la sortie (valeur non validée)
+    const N = 120, caps = new Float64Array(N + 1), _t = new THREE.Vector3(), VISE_SW = 0.35;
     for (let i = 0; i <= N; i++) {
-      c.getTangentAt(Math.min(0.999, Math.max(0.001, i / N)), _t);
+      c.getTangentAt(Math.min(0.999, Math.max(VISE_SW / L, i / N)), _t);
       const v = Math.atan2(_t.x, _t.z), ref = i ? caps[i - 1] : E_EM.capFin;
       caps[i] = ref + Math.atan2(Math.sin(v - ref), Math.cos(v - ref));
     }
@@ -1555,6 +1562,12 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     return { c, L, capK, k, t, cap0, cap1, capS, d1, d2, d3 };
   })();
   const _tk = new THREE.Vector3();
+  // il se tourne vers son chemin : les pieds tournent dès que la swivel arrive à sa main et finissent dans le premier pas
+  // (T_TOUR_SW : début avant T.part, durée, s ; 100°/s au plus ; valeurs non validées)
+  const T_TOUR_SW = [0.15, 1.35], kTourSw = (v) => trapeze((v - SW.t.part + T_TOUR_SW[0]) / T_TOUR_SW[1], 0.35);
+  // (phase de ses pas au départ, m, rendue avant le support : le pied qui descend de la plateforme se pose franchement au-delà
+  // du bord, talon compris ; valeur d'aspect)
+  const D_BORD = -0.1;
   const LEVE_EM = [0.5, 0.3]; // (mains qui montent à la swivel : de plus vers le haut et vers lui, m ; valeurs d'aspect)
   const K_DEC = 0.12; // (part du chemin où le décalage du dévissage est repris)
   const ROULE = 1.2; // rad : la main sous la rod la roule d'un peu moins d'un quart de tour, le poignet reste sous elle (valeur d'aspect)
@@ -1650,16 +1663,15 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     if (t < PO.s1) { // dévisse la swivel, la porte au support rouge et la visse sur la rod neuve (SW)
       const v = t - PO.em, T = SW.t;
       const dv = decEm(), lv = Math.abs(dv.x);
-      if (v < T.part) { p.copy(POSTE_E).add(dv); out.cap = E_EM.capFin; out.d = d; return out; }
-      if (v < T.marche) { // se tourne vers son chemin (petits pas)
-        const k = lisse((v - T.part) / (T.marche - T.part));
-        p.copy(POSTE_E).add(dv); out.cap = E_EM.capFin + (SW.cap0 - E_EM.capFin) * k; out.d = d + SW.d1 * k;
+      const kt = kTourSw(v);
+      if (v < T.marche) { // devant la swivel, puis se tourne vers son chemin (petits pas)
+        p.copy(POSTE_E).add(dv); out.cap = E_EM.capFin + (SW.cap0 - E_EM.capFin) * kt; out.d = d + (SW.d1 + D_BORD) * kt;
         return out;
       }
       if (v < T.arrive) { // marche jusqu'au support, la swivel à la main (le décalage du dévissage repris en marchant ;
         // pas comptés : mêmes totaux qu'avant le décalage, la suite n'en change pas)
         const k = SW.k(v - T.marche), w = 1 - lisse(k / K_DEC);
-        SW.c.getPointAt(k, p); p.y = 0; p.addScaledVector(dv, w); out.cap = SW.capK(k); out.d = d + SW.d1 + SW.L * k - lv * (1 - w);
+        SW.c.getPointAt(k, p); p.y = 0; p.addScaledVector(dv, w); out.cap = E_EM.capFin + (SW.capK(k) - E_EM.capFin) * kt; out.d = d + (SW.d1 + D_BORD * (1 - lisse((k - 0.4) / 0.5))) * kt + SW.L * k - lv * (1 - w);
         return out;
       }
       const k = lisse((v - T.arrive) / (T.face - T.arrive)); // se tourne face au support
@@ -1720,15 +1732,17 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     if (t < PO.s1) { // swivel dévissée de la tige forée, puis vissée sur la rod neuve, au support
       const u = t - PO.em, S = SW.t;
       g.av += 0.11 * de(PO.em - 0.4, 0.8, PO.em + S.devisse + 0.2, 1.1);
+      // (la swivel passe de deux mains à une, puis il part : le bassin reste au-dessus des pieds, sans balancer d'un côté à l'autre)
+      g.appris -= 0.85 * de(PO.em + S.devisse, 0.8, PO.em + S.marche + 0.4, 0.8);
       visse((u - S.dev) / T_QUART, de(PO.em, S.dev, PO.em + S.devisse, 0.4));
       g.plie += 0.07 * de(PO.em + S.face, 1.2, PO.em + S.visse + 0.1, 0.8);
       visse((u - S.vis) / T_QUART, de(PO.em + S.face + 0.6, 0.8, PO.em + S.visse, 0.5));
     } else if (t > RS.arrive && t < RK.dep) { // rod swivel
-      { const w = de(RS.arrive + 0.2, 0.9, RS.l0 + 0.2, 1.4); g.plie += 0.31 * w; g.appris -= 0.5 * w; } // il la prend, les genoux pliés, et se relève
+      { const w = de(RS.arrive + 0.65, 0.95, RS.l0 + 0.2, 1.4); g.plie += 0.31 * w; g.appris -= 0.5 * w; } // il la prend, les genoux pliés, et se relève
       // il lève le bout swivel : genoux pliés, puis il pousse avec les jambes, le poids vers sa droite, où la rod monte
       g.plie += 0.06 * de(RS.porte - 0.3, 0.7, RS.porte + 0.6, 0.9); g.lat -= 0.03 * de(RS.porte + 0.3, 1.0, RS.pose - 1.0, 0.9);
       { // la remonte sur le diabolo : à chaque coup, les genoux plient pendant que la gauche revient, puis poussent
-        const c = coupPoussee(t), k = c.fini ? 1 : c.kp - (c.j < N_POUSSE - 1 ? c.kr : 0), w = de(RS.pose - 0.5, 0.7, RS.axe - 0.4, 0.5);
+        const c = coupPoussee(t), k = c.fini ? 1 : c.kp - (c.j < N_POUSSE - 1 ? c.kr : 0), w = de(RS.pose - 0.5, 0.7, RS.axe - 0.4, 0.5) * [1, 0.8, 1.1, 1][c.j];
         g.plie += 0.045 * (1 - k) * w; g.lat += (0.015 - 0.04 * k) * w; g.tourne -= 0.06 * (k - 0.5) * w;
       }
       g.av += AVANCE_M * de(RS.axe - 1.5, 1.1, RS.visse, 0.6); // rod entrée et vissée : le bassin s'avance vers le mât
@@ -1737,11 +1751,44 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
         g.lat += (0.035 * k - 0.015) * w; g.tourne += 0.06 * (k - 0.5) * w;
       }
       visse((t - RS.entre - T0_ROULE) / T_QUART, de(RS.entre, T0_ROULE, RS.visse - 0.1, 0.5));
+      // d'un appui à l'autre pendant qu'il visse, genoux fléchis : le poids sur le pied gauche, il replace le droit (appuis),
+      // puis s'y porte ; 8 cm d'étendue, 9 cm/s au plus (valeurs non validées)
+      g.appris -= 0.4 * de(RS.porte + 1.0, 0.8, RS.visse - 0.3, 0.6); // (pieds replacés : le bassin passe d'un appui à l'autre sans à-coup)
+      g.plie += 0.035 * de(RS.axe - 0.3, 0.8, RS.visse - 0.2, 0.7);
+      g.lat += 0.04 * (lisse((t - RS.entre) / 1.2) - 2 * lisse((t - RS.entre - T_PIED_VIS - 0.5) / 1.4) + lisse((t - RS.visse + 0.3) / 0.9));
     } else if (t >= RK.face - 0.6 && t < PO.s2) { // rod suivante : un peu accroupi pour la prendre au rack, puis pour poser le bout mâle
-      const wp = de(RK.face - 0.5, 1.0, RK.prise + 0.4, 0.9), wm = de(RK.glisse - 0.1, 1.2, RK.posem + 0.1, 0.9);
+      const wp = de(RK.face - 0.5, 1.0, RK.prise + 0.4, 0.9), wm = de(RK.glisse + 0.15, 1.2, RK.posem + 0.1, 0.9);
       g.appris -= 0.4 * wm; g.plie += 0.05 * wp + 0.22 * wm + 0.06 * de(RK.bascule - 1.0, 0.8, RK.bascule + 0.2, 1.0); g.penche += 0.08 * wp;
     }
     return g;
+  }
+  // Appuis à l'effort (rods) : place voulue de chaque pied [vers sa gauche, vers l'avant] (m, depuis le point sous son
+  // bassin), à partir de l'instant donné : 38 à 42 cm entre les chevilles, un pied un peu avancé. Au vissage, le pied droit
+  // s'écarte encore (T_PIED_VIS s après le début, même orientation : l'autre ne bouge pas) pendant que le poids est sur le
+  // gauche (gesteRod). L'allure pose les pieds par petits pas levés ; ±0,12 et 0 : pieds de la marche. Valeurs non validées.
+  const E_PIEDS = 0.12; // demi-écart debout (personnage.js, ECART_PIEDS)
+  const T_PIED_VIS = 1.65;
+  let appuisRod = null;
+  const _app = { ecart: 0, biais: 0, dx: 0, dz: 0 }, _pApp = new THREE.Vector3(), _pas4 = [0, 0, 0, 0];
+  function appuis(t) {
+    appuisRod ||= [
+      [RS.arrive - 0.3, 0.20, 0.05, -0.20, -0.05], [RS.leve, 0.12, 0, -0.12, 0], // se baisse et prend la rod swivel
+      [RS.porte + 1.2, 0.19, -0.04, -0.19, 0.04], // au mât : lève le bout swivel, remonte la rod sur le diabolo
+      [RS.axe - 1.6, 0.18, -0.045, -0.18, 0.045], [RS.entre + T_PIED_VIS, 0.18, -0.045, -0.25, 0.0625], [RS.visse + 0.35, 0.12, 0, -0.12, 0], // l'entre et la visse
+      [RK.glisse - 1.4, 0.20, 0.04, -0.20, -0.05], [PO.s2 + S_AJOUT.signe[1], 0.12, 0, -0.12, 0], // pose le bout mâle au plancher
+    ];
+    if (e.etape !== 4 || t < appuisRod[0][0]) return null;
+    const q = _pas4; q[0] = 0.12; q[1] = 0; q[2] = -0.12; q[3] = 0;
+    for (const a of appuisRod) {
+      if (t <= a[0]) break;
+      const k = lisse((t - a[0]) / 0.35);
+      for (let i = 0; i < 4; i++) q[i] = mix(q[i], a[i + 1], k);
+    }
+    const l = q[0] - q[2], v = q[1] - q[3], c = Math.cos(_ta.cap), s = Math.sin(_ta.cap), ml = (q[0] + q[2]) / 2, mv = (q[1] + q[3]) / 2;
+    _app.ecart = Math.hypot(l, v) / (2 * E_PIEDS) - 1;
+    if (_app.ecart < 1e-3) return null;
+    _app.biais = Math.atan2(-v, l); _app.dx = ml * c + mv * s; _app.dz = mv * c - ml * s;
+    return _app;
   }
   /** Trajet de l'aide-foreur pour la rod suivante (de RK.dep au signe du foreur) ; d : pas faits à RK.dep. */
   function trajetRack(t, d, out) {
@@ -1908,6 +1955,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     pasAide.roule[i] = -a; pasAide.orteils[i] = a;
   }
 
+  const basA = { t: Infinity, y: 0 }; // hauteur de son bassin à la dernière image de l'étape 5 (swivelPortee)
   /** Pose de l'aide-foreur (après poserRecup : tubes, overshot et émerillon sont placés). */
   function poserAide(mMat, temps, r) {
     const t = e.t;
@@ -1967,7 +2015,10 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       if (e.etape === 4 && t >= PO.tube && t < RC.main) pasAide.ecartPlus = ECART_TIR; // (derrière la tête : il écarte les pieds avant de prendre le tube)
       if (e.etape === 4 && t >= RC.axe - 1.2 && t < RS.dep - 0.1) pasAide.ecartPlus = ECART_AXE;
     }
-    allure(_ta.p, _ta.cap, _ta.d, vPas, solAide, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
+    const ap = appuis(t); // (rods : pieds écartés, un peu décalés, à l'effort)
+    if (ap) pasAide.ecartPlus = ap.ecart;
+    allure(ap ? _pApp.set(_ta.p.x + ap.dx, 0, _ta.p.z + ap.dz) : _ta.p, _ta.cap + (ap ? ap.biais : 0), _ta.d, vPas, solAide, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
+    if (ap) { pasAide.centre.x -= ap.dx; pasAide.centre.z -= ap.dz; }
     // overshot et tirage (POSTE_T, au bord de la plateforme) : le bassin s'avance au-dessus de l'avant des pieds, vers
     // le tube (pieds posés, ils ne bougent pas), pour que les mains l'atteignent coudes fléchis ; revient à RC.main
     // ; de même quand il guide le tube vide dans les tiges (RC.axe → RS.dep)
@@ -2000,6 +2051,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     poseAide.souffle = temps;
     viserAvance(t, r);
     aide.poser(poseAide);
+    basA.t = e.etape === 4 ? t : Infinity; basA.y = aide.articulations.bassin.y;
     // portage à la hanche : le tube suit le bassin avec un petit retard et balance un peu à chaque pas (portage-hanche.js) ;
     // mains et regard recalculés sur le tube ainsi placé
     const tP = e.etape !== 4 ? null : t >= RC.bas && t < RC.arr ? tubePlein : t >= RC.dep && t < RC.vide ? tubeVide : null;
@@ -2269,6 +2321,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     };
     /** Main i libre, gardée le long de la cuisse (un peu en dedans et devant), dans out. */
     function mainsCuisse(i, out) { return out.copy(epA[i]).addScaledVector(_ag, i ? 0.07 : -0.07).addScaledVector(haut, -0.52).addScaledVector(f, 0.05); }
+    /** Main gauche libre pendant qu'il se tourne, la swivel à la droite : devant la cuisse, sans toucher le ventre (le bassin
+     *  reculerait) ni balayer le support du mât (valeurs d'aspect). */
+    const gaucheLibre = (out) => out.copy(epA[0]).addScaledVector(haut, -0.52).addScaledVector(f, 0.13);
     // mains au repos à côté des cuisses, coudes à peine pliés, sans balancement (7e vague ; valeurs d'aspect)
     const aCote = (i, out) => out.copy(epA[i]).addScaledVector(_ag, i ? -0.09 : 0.09).addScaledVector(haut, -0.485).addScaledVector(f, 0.07);
     // rod swivel (SW, u : temps depuis PO.em) : la swivel dévissée descend à sa main droite (qui glisse vers le milieu
@@ -2279,16 +2334,18 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       if (u < T.devisse) { mainsEm(u + 1.5); return; }
       if (u < T.descend) {
         const k = lisse((u - T.devisse) / (T.descend - T.devisse));
-        tourneSw(0, 0.06, 99, QUARTS_DEV, -1); poids[0] = 1 - lisse((u - T.devisse - 0.25) / 0.9);
+        // (la gauche lâche et descend le long de la cuisse, d'un seul geste : le bassin, qui suit les mains, ne saute pas)
+        const kg = lisse((u - T.devisse - 0.2) / 1.2);
+        tourneSw(0, 0.06, 99, QUARTS_DEV, -1); mains[0].lerp(gaucheLibre(_tk), kg).addScaledVector(_ag, 0.08 * Math.sin(Math.PI * kg)); serre[0] = 1 - lisse(kg / 0.25);
+        if (kg > 0.25) prises[0] = null;
         surSw(1, -0.06 * (1 - k), TH_CORPS * (1 - lisse(2 * k - 1)));
-        if (poids[0] <= 0) { mains[0] = null; prises[0] = null; }
         return;
       }
       if (u < T.face) {
         surSw(1, 0);
         // (main gauche libre gardée le long de la cuisse pendant qu'il se tourne : elle ne balaie pas le support du mât)
-        const wg = Math.min(lisse((u - T.part + 0.4) / 0.4), 1 - lisse((u - T.marche - 0.3) / 0.5));
-        if (wg > 0) { mains[0] = mainsCuisse(0, mainsA[0]); poids[0] = wg; prises[0] = null; }
+        const wg = 1 - lisse((u - T.marche - 0.2) / 1.0);
+        if (wg > 0) { mains[0] = gaucheLibre(mainsA[0]); poids[0] = wg; prises[0] = null; }
         return;
       }
       if (u < T.presente) {
@@ -2429,7 +2486,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     } else if (t < RS.dep + 0.3) tete(regard); // le tube vide est dans les tiges
     else if (t < RS.l0) { // va derrière la rod ; en arrivant, il se baisse, ses mains y vont et se referment
       if (t < RS.arrive - 1.6) devant(regard); else rodPt(1.4, regard);
-      const w = lisse((t - RS.arrive - 0.4) / (RS.prise - RS.arrive - 0.2)), kf = lisse((t - RS.l0 + 0.5) / 0.5);
+      const w = lisse((t - RS.arrive - 0.8) / (RS.prise - RS.arrive - 0.6)), kf = lisse((t - RS.l0 + 0.5) / 0.5);
       for (let i = 0; w > 0 && i < 2; i++) {
         mains[i] = sousRod(i, rodPt(priseR(i, t), mainsA[i]), rodE.d, 1, TH_BAS, 0.095 * (1 - kf)); // (mains dessous dès la prise : il n'a pas à les retourner rod en main)
         poids[i] = w; serre[i] = kf;
@@ -2445,11 +2502,11 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       if (t < RS.leve) rodPt(1.4, regard);
       else if (t < RS.porte) devant(regard).lerp(R_AX, lisse((t - RS.porte + 1.5) / 1.5)); // son chemin, puis le diabolo
       else regard.copy(R_AX).lerp(rodPt(0, _aR), Math.min(lisse((t - RS.porte) / 0.6), 1 - lisse((t - RS.pose + 0.8) / 0.8))); // le bout swivel qui monte
-    } else if (t < RS.axe) { // la remonte sur le diabolo : la gauche pousse, la rod glisse dans la droite, qui la tient
-      // pendant que la gauche revient (ouverte, le long de la rod) ; au dernier coup, il l'aligne derrière la tête
+    } else if (t < RS.axe) { // la remonte sur le diabolo : la gauche pousse, la rod glisse dans la droite, qui la tient et
+      // la pousse un peu pendant que la gauche revient (ouverte, le long de la rod) ; au dernier coup, il l'aligne derrière la tête
       const c = coupPoussee(t), retour = !c.fini && c.j < N_POUSSE - 1 && c.kp >= 1;
       const ug = uMainG(c), ph = Math.sin(Math.PI * c.kr);
-      mains[0] = sousRod(0, mainsA[0].copy(R_AX).addScaledVector(rodE.d, ug), rodE.d, 1, 0, retour ? 0.03 * ph : 0);
+      mains[0] = sousRod(0, mainsA[0].copy(R_AX).addScaledVector(rodE.d, ug), rodE.d, 1, 0, retour ? 0.04 * ph : 0);
       serre[0] = retour ? 1 - 0.7 * ph : 1;
       mains[1] = sousRod(1, mainsA[1].copy(R_AX).addScaledVector(rodE.d, uMainD(c)), rodE.d, 1);
       serre[1] = retour || c.fini ? 1 : 1 - 0.4 * Math.sin(Math.PI * c.kp); // la rod glisse dans le gant
@@ -2498,7 +2555,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
         if (xR < 0.5) { mains[0] = mainsA[0].copy(A); if (xR > 0) mains[0].lerp(prise(rkPt(priseRk(0, t), _mt), rec), kR); }
         else { mains[i] = serrer(i, rkPt(priseRk(i, t), mainsA[i]), rkE.d, rec); if (A) mains[i].lerp(A, 1 - kR); }
         mains[i].addScaledVector(haut, 0.05 * hR).addScaledVector(f, -0.05 * hR);
-        poids[i] = w * tientRk(i, t); serre[i] = kf * (1 - hR) * desserreRk(i, t) * (0.3 + 0.7 * tientRk(i, t));
+        poids[i] = w; serre[i] = kf * (1 - hR) * desserreRk(i, t);
       }
       // son chemin ; la rod qu'il va prendre ; le bout femelle qui descend (rien ne le heurte) ; le support à rod ; le
       // bout mâle qu'il pose au plancher ; puis la foreuse (le signe du foreur)
@@ -2965,12 +3022,12 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const RS = { dep: RC.enfile + 0.5 };
   RS.marche = RS.dep + 1.5; // (un pas en arrière, puis il se tourne ; valeur non validée)
   RS.arrive = RS.marche + ALLER_R.W;
-  RS.prise = RS.arrive + 1.1;
+  RS.prise = RS.arrive + 1.6; // (il pose ses pieds, puis se baisse)
   RS.l0 = RS.prise + 0.5;
   RS.leve = RS.l0 + 1.8;
   RS.porte = RS.leve + PORT_R.W;
   RS.pose = RS.porte + 3.6;
-  RS.axe = RS.pose + 3.8;
+  RS.axe = RS.pose + T_POUSSE + 0.3;
   RS.entre = RS.axe + 1.5;
   RS.visse = RS.entre + T0_ROULE + N_ROULE * T_QUART + 0.05;
   // Rod suivante (tout encore arrêté, porte ouverte ; voir P_RK, trajetRack, etatRack) : la rod swivel lâchée (→ dep),
@@ -2990,7 +3047,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   RK.porte = RK.leve + 1.5;
   RK.posef = RK.porte + 1.2;
   RK.glisse = RK.posef + 1.8;
-  RK.posem = RK.glisse + 1.8;
+  RK.posem = RK.glisse + 2.1;
   RK.fin = RK.posem + 1.0;
   PO.s2 = RK.fin; // rod suivante couchée sur le support : signe du foreur
   // Puis les fonctions hydrauliques, l'aide-foreur dehors, porte fermée et verrouillée (de R2 à la fin), temps de la
@@ -3171,17 +3228,21 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // Swivel portée à la main droite (SW) : centre à H_PORT au-dessus du sol, à COTE_PORT à droite et AV_PORT devant le
   // milieu des pieds (valeurs d'aspect : main au bout du bras pendant, à côté de la cuisse), bout vissé devant lui.
   // Orientation : celle du dévissage couchée à l'horizontale (bout vissé à sa gauche), tournée vers son cap.
-  const H_SWP = 0.92, COTE_SWP = 0.26, AV_SWP = 0.08;
+  const H_SWP = 0.92, DH_SWP = 0.02, COTE_SWP = 0.26, AV_SWP = 0.08; // (DH_SWP : au-dessus de son bassin)
   const _tSw = { p: new THREE.Vector3(), cap: 0, d: 0, kv: 0, b: null }, _sw = { mi: new THREE.Matrix4(), q: new THREE.Quaternion(), w: new THREE.Vector3(), c: new THREE.Vector3(), f: new THREE.Vector3(), y: new THREE.Vector3(0, 1, 0) };
   function swivelPortee(J, t, out) {
     _tSw.b ||= enc.etat();
     trajetAide(t, _tSw);
     const cap = _tSw.cap, f = _sw.f.set(Math.sin(cap), 0, Math.cos(cap));
     _sw.c.copy(_tSw.p).addScaledVector(f, AV_SWP).add(_e.w.set(-f.z, 0, f.x).multiplyScalar(COTE_SWP));
-    // (hauteur : sol des pas qui viennent ; il plie les genoux avant de descendre de la plateforme, la swivel descend avec lui)
-    let sol = 0;
-    for (let k = 0; k < 4; k++) { const q = trajetAide(t + 0.5 + 0.25 * k, _tSw).p; sol += solAide(q.x, q.z) / 4; }
-    _sw.c.y = sol + H_SWP;
+    // (hauteur : celle de son bassin à l'image d'avant ; quand il descend de la plateforme, la swivel descend avec lui, le bras
+    // garde son pli ; image isolée, reprise d'étape : sol des pas qui viennent)
+    if (t >= basA.t && t - basA.t < 0.15) _sw.c.y = basA.y + DH_SWP;
+    else {
+      let sol = 0;
+      for (let k = 0; k < 4; k++) { const q = trajetAide(t + 0.5 + 0.25 * k, _tSw).p; sol += solAide(q.x, q.z) / 4; }
+      _sw.c.y = sol + H_SWP;
+    }
     // orientation de référence : celle du dévissage (monde), couchée à l'horizontale, puis tournée autour de la
     // verticale pour que le bout vissé soit devant lui
     _e.m.copy(machine.matrix).multiply(emerillonAxe(J, -0.04, _e.a)).decompose(_e.p, _e.q, _e.s);
@@ -3248,19 +3309,20 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const JEU_MAIN = 0.035, JEU_SERRE = 0.009; // filets à visser à la main (environ 3 tours), puis au serrage (valeurs non validées)
   const S_POSE = 0.15; // rod posée sur le diabolo : longueur derrière le diabolo (bout swivel)
   const P_POSE = (35 * Math.PI) / 180, L_POSE = (20 * Math.PI) / 180; // pente et lacet de la rod posée sur le diabolo
-  // Remontée sur le diabolo : la main gauche (la plus basse) pousse la rod vers le haut, N_POUSSE coups ; la droite (la
-  // plus haute) reste en place, la rod glisse dans son gant pendant les coups, elle la tient pendant que la gauche revient.
+  // Remontée sur le diabolo : la main gauche (la plus basse) pousse la rod vers le haut, la rod glisse dans le gant de la
+  // droite (la plus haute) ; puis la droite serre et la pousse un peu à son tour pendant que la gauche redescend (POUSSES).
   // Mains repérées par leur distance au diabolo le long de la rod (U_D : droite ; U_G : gauche, en bas de son coup).
   // Au dernier coup, la rod tourne autour du diabolo et s'aligne derrière la tête.
-  const N_POUSSE = 4, U_D0 = PRISE_L[1] - S_POSE, U_G = 2.05;
+  const N_POUSSE = POUSSES.length, U_D0 = PRISE_L[1] - S_POSE, U_G = 2.05;
   // mât reculé de 18 cm le long de l'axe (RELEVAGE 0,266) : diabolo 9 cm plus haut ; pendant le premier coup, la droite
   // glisse de DU_D vers le bout mâle (plus bas sur la rod) et reste ensuite à la hauteur d'avant (valeur d'aspect)
   const DU_D = 0.08, U_D = U_D0 + DU_D;
   // (au dernier coup, la droite remonte vers le bout swivel jusqu'à sa prise d'avant : rod alignée, entrée et vissée
   // les mains près de la tête)
   const U_D_AXE = 1.16;
-  const uMainD = (c) => (c.fini ? U_D_AXE : c.j === N_POUSSE - 1 ? mix(U_D, U_D_AXE, lisse(c.kp)) : U_D0 + DU_D * (c.j > 0 ? 1 : lisse(c.kp)));
-  const D_POUSSE = (SC_ALIGNE - S_POSE) / N_POUSSE;
+  const uMainD = (c) => (c.fini ? U_D_AXE : mix(c.j ? U_D - POUSSES[c.j - 1][3] : U_D0, c.j === N_POUSSE - 1 ? U_D_AXE : U_D, c.kp) - POUSSES[c.j][3] * c.kr);
+  const D_POUSSE = POUSSES.map((q, j) => (j < N_POUSSE - 1 ? q[2] : SC_ALIGNE - S_POSE - POUSSES.reduce((s, a) => s + a[2] + a[3], 0))); // chemin de la rod, poussée de la gauche
+  const SC_POUSSE = POUSSES.map((_, j) => S_POSE + POUSSES.slice(0, j).reduce((s, q) => s + q[2] + q[3], 0)); // longueur derrière le diabolo au début de chaque coup
   const U_G_FIN = Math.min(U_G, ROD_L - SC_ALIGNE - 0.13); // gauche à la fin : à 0,13 m du bout mâle
   const PRISE_AXE = [SC_ALIGNE + U_G_FIN, SC_ALIGNE + U_D_AXE]; // prises sur la rod alignée (gauche, droite)
   const K_GANT = -0.45; // la main gauche ne va pas plus près de la tête : la rod glisse dans le gant
@@ -3318,22 +3380,23 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   ];
   const courbeReleve = courbe(RELEVE.map((r) => r[0]));
   const anglesReleve = courbe(RELEVE.map((r) => new THREE.Vector3(r[1], r[2], 0)));
-  /** Remontée sur le diabolo à l'instant t : coup j (0 → N_POUSSE), avancement de la poussée kp et du retour kr. */
-  const _cp = { j: 0, kp: 0, kr: 0, fini: false };
+  /** Remontée sur le diabolo à l'instant t : coup j (0 → N_POUSSE), avancement de la poussée de la gauche kp, puis de celle de
+   *  la droite kr (la gauche revient) ; sc : longueur de rod derrière le diabolo. */
+  const _cp = { j: 0, kp: 0, kr: 0, sc: 0, fini: false };
   function coupPoussee(t) {
-    const tau = Math.max(0, Math.min(1, (t - RS.pose - 0.2) / (RS.axe - RS.pose - 0.3))) * N_POUSSE;
-    _cp.fini = tau >= N_POUSSE;
-    _cp.j = Math.min(N_POUSSE - 1, Math.floor(tau));
-    const f = tau - _cp.j;
-    _cp.kp = _cp.fini ? 1 : lisse(f / 0.6);
-    _cp.kr = _cp.fini ? 1 : lisse((f - 0.6) / 0.4);
+    let x = Math.max(0, t - RS.pose - 0.2), j = 0;
+    _cp.fini = x >= T_POUSSE;
+    while (j < N_POUSSE - 1 && x >= POUSSES[j][0] + POUSSES[j][1]) { x -= POUSSES[j][0] + POUSSES[j][1]; j++; }
+    _cp.j = j; _cp.kp = lisse(x / POUSSES[j][0]);
+    _cp.kr = j === N_POUSSE - 1 ? (_cp.fini ? 1 : 0) : lisse((x - POUSSES[j][0]) / POUSSES[j][1]);
+    _cp.sc = SC_POUSSE[j] + D_POUSSE[j] * _cp.kp + POUSSES[j][3] * _cp.kr;
     return _cp;
   }
   /** Distance au diabolo (le long de la rod) de la main gauche, pendant la remontée. */
   function uMainG(c) {
-    const bas = (j) => Math.min(U_G, ROD_L - S_POSE - j * D_POUSSE - 0.13); // bas du coup j : pas trop près du bout mâle
-    if (c.j === N_POUSSE - 1) return bas(c.j) - D_POUSSE * c.kp; // dernier coup : elle garde la rod en haut de son coup
-    return mix(bas(c.j) - D_POUSSE * c.kp, bas(c.j + 1), c.kr);
+    const bas = (j) => Math.min(U_G, ROD_L - SC_POUSSE[j] - 0.13); // bas du coup j : pas trop près du bout mâle
+    if (c.j === N_POUSSE - 1) return bas(c.j) - D_POUSSE[c.j] * c.kp; // dernier coup : elle garde la rod en haut de son coup
+    return mix(bas(c.j) - D_POUSSE[c.j] * c.kp, bas(c.j + 1), c.kr);
   }
   const rodE = { vu: true, support: true, k: null, A: new THREE.Vector3(), d: new THREE.Vector3(), q: new THREE.Quaternion() };
   const _rp = new THREE.Vector3(), _ra = new THREE.Vector3(), _rd = new THREE.Vector3(), _rq2 = new THREE.Quaternion();
@@ -3373,11 +3436,10 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     if (T < RS.axe) { // remontée sur le diabolo (la rod glisse dans le guide), puis alignée derrière la tête
       const c = coupPoussee(T);
       if (c.fini) return fin(K_ROULEAU - SC_ALIGNE);
-      const sc = S_POSE + D_POUSSE * (c.j + c.kp);
       const u = c.j === N_POUSSE - 1 ? c.kp : 0; // elle tourne autour du diabolo pendant le dernier coup
       dirRod(mix(P_POSE, Math.PI / 6, u), mix(L_POSE, 0, u), st.d);
       qRod(st.d, st.q);
-      st.A.copy(R_AX).addScaledVector(st.d, -sc);
+      st.A.copy(R_AX).addScaledVector(st.d, -c.sc);
       return st;
     }
     const kA = K_ROULEAU - SC_ALIGNE; // bout arrière, alignée
@@ -3474,7 +3536,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     }
     if (T < RK.glisse) return poseR(A_SUP, D_F);
     // bout mâle descendu au plancher (la rod tourne autour du bout femelle, sur le support)
-    return poseR(A_SUP, _rkD.copy(D_F).lerp(D_SUP, lisse((T - RK.glisse) / (RK.posem - RK.glisse))));
+    return poseR(A_SUP, _rkD.copy(D_F).lerp(D_SUP, lisse((T - RK.glisse - 0.2) / (RK.posem - RK.glisse - 0.2))));
   }
   /** Rods du rack (repère de la foreuse) : celles qui restent, chacune à sa place. À l'étape 5, la suivante passe du rack
    *  aux mains de l'aide-foreur, puis au support, où la rod neuve de l'étape d'après prend le relais. */
@@ -3498,9 +3560,10 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // Glissements des mains le long de la rod suivante : [main, début, fin (part de la phase), phase, prise d'arrivée (s du
   // bout femelle)]. Prise à hauteur de poitrine et de coude, elle ne glisse pas pendant qu'il la tire ; pendant la
   // bascule, la droite, puis la gauche vont aux prises de port, de part et d'autre du centre de gravité ; bout femelle
-  // posé, elles glissent vers le support avant de poser le bout mâle.
+  // posé, il marche de côté et ses deux mains, desserrées, glissent sous la rod vers le support sans la quitter (la droite
+  // reste devant lui, au rythme de ses pas), avant de poser le bout mâle.
   const GLISSE_RK = [[1, 0.05, 0.47, 'bascule', PRISE_RK[1][1]], [0, 0.5, 0.92, 'bascule', PRISE_RK[1][0]],
-    [0, 0.3, 0.72, 'glisse', PRISE_RK[2][0]], [1, 0.35, 0.7, 'glisse', PRISE_RK[2][1]]];
+    [0, 0.18, 0.8, 'glisse', PRISE_RK[2][0]], [1, -0.06, 0.9, 'glisse', PRISE_RK[2][1]]];
   const PHASE_RK = { bascule: ['tire', 'bascule'], glisse: ['posef', 'glisse'] };
   const gRk = (t, [, a, b, ph]) => { const t0 = RK[PHASE_RK[ph][0]], d = RK[PHASE_RK[ph][1]] - t0; return (t - t0 - a * d) / ((b - a) * d); };
   /** Prise de la main i sur la rod suivante (s du bout femelle). */
@@ -3508,13 +3571,6 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     let s = PRISE_RK[0][i];
     for (const g of GLISSE_RK) if (g[0] === i) s = mix(s, g[4], lisse(gRk(t, g)));
     return s;
-  };
-  /** Part de la main i sur la rod (bout femelle posé, la droite lâche la rod pendant qu'il marche de côté, et la
-   *  reprend plus loin, près de la gauche). */
-  const tientRk = (i, t) => {
-    if (i !== 1) return 1;
-    const u = (t - RK.posef) / (RK.glisse - RK.posef);
-    return 1 - Math.min(lisse((u - 0.08) / 0.25), 1 - lisse((u - 0.68) / 0.3));
   };
   /** Main desserrée pendant qu'elle glisse le long de la rod. */
   const desserreRk = (i, t) => {
@@ -3535,21 +3591,21 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const _mSw = new THREE.Matrix4(), _mEi = new THREE.Matrix4();
 
   /** Capsules du corps de l'aide-foreur pour la hose d'eau (obsCorps), d'après ses articulations (repère du parent,
-   *  celui des boyaux). Rayons un peu plus gros que les membres (valeurs d'aspect) ; pied : de la cheville vers l'avant,
-   *  selon son cap. Rien tant que l'avatar n'est pas chargé. */
+   *  celui des boyaux). Rayons un peu plus gros que les membres (valeurs d'aspect) ; pied : du talon au bout de la botte,
+   *  selon l'orientation de ce pied (allure), pointe levée ou talon levé compris. Rien tant que l'avatar n'est pas chargé. */
   function corpsBoyau() {
     const A = aide.articulations;
     obsCorps.actif = A.cou.y - A.bassin.y > 0.2;
     if (!obsCorps.actif) return;
-    const fx = Math.sin(_ta.cap), fz = Math.cos(_ta.cap);
     const c = capsCorps;
     c[0].a.copy(A.bassin); c[0].b.copy(A.cou); c[0].r = 0.14; // tronc (valeur d'aspect)
     for (let i = 0; i < 2; i++) {
       const k = 1 + 3 * i;
       c[k].a.copy(A.hanche[i]); c[k].b.copy(A.genou[i]); c[k].r = 0.09; // cuisse (valeur d'aspect)
       c[k + 1].a.copy(A.genou[i]); c[k + 1].b.copy(A.cheville[i]); c[k + 1].r = 0.07; // jambe (valeur d'aspect)
-      c[k + 2].a.copy(A.cheville[i]); c[k + 2].b.set(A.cheville[i].x + 0.13 * fx, A.cheville[i].y - 0.04, A.cheville[i].z + 0.13 * fz); // pied (valeurs d'aspect)
-      c[k + 2].r = 0.055; // (valeur d'aspect)
+      const cap = pasAide.capPieds ? pasAide.capPieds[i] : _ta.cap, rl = pasAide.roule ? pasAide.roule[i] : 0, cr = Math.cos(rl), sr = Math.sin(rl), P = A.cheville[i];
+      const pied = (av, out) => out.set(P.x + Math.sin(cap) * (av * cr + 0.05 * sr), P.y - 0.05 * cr + av * sr, P.z + Math.cos(cap) * (av * cr + 0.05 * sr)); // (av m devant la cheville, 5 cm sous elle)
+      pied(-0.02, c[k + 2].a); pied(0.16, c[k + 2].b); c[k + 2].r = 0.05; // pied, bout de la botte à 0,21 m (valeurs d'aspect ; plus gros, il coince la hose contre le sol et la fait sauter)
       c[7 + 2 * i].a.copy(A.epaule[i]); c[7 + 2 * i].b.copy(A.coude[i]); c[7 + 2 * i].r = 0.06; // bras (valeur d'aspect)
       // avant-bras, sans le poignet : la main qui tient la swivel du côté de la hose ne la plie pas au raccord
       c[8 + 2 * i].a.copy(A.coude[i]); c[8 + 2 * i].b.lerpVectors(A.coude[i], A.poignet[i], 0.7); c[8 + 2 * i].r = 0.05; // (valeurs d'aspect)
