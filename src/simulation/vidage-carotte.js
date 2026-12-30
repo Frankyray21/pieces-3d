@@ -110,11 +110,25 @@ const LEVE_V = 15, BIAIS_CLE = 0.94, BI_CLE = [-1.05, -1.25], PAUME_CLE = [60 * 
 const X_SORT = -6.39, Z_SORT = -1.8;
 // Clés : temps (s) depuis le début de la séquence. UNE CLÉ À LA FOIS (7e vague b). pr[i] : retrait du panneau de la clé i
 // (main qui part, arrive, soulevée, glissée, tirée, descendue le long de la cuisse) ; recule : il va devant le joint ;
-// monte → bas : clés posées sur le tube, mâchoires refermées, main glissée au bout du manche, tirée vers le bas, clés
-// ouvertes, ôtées et redescendues ; avance : il revient devant le panneau ; rp[i] : remise au panneau (ordre inverse).
+// monte → bas : clés posées sur le tube, mâchoires refermées, main glissée au bout du manche, deux coups vers le bas (bout →
+// coup1, manche remonté jusqu'à reprise, → force), clés ouvertes, ôtées et redescendues ; avance : il revient devant le
+// panneau ; rp[i] : remise au panneau (ordre inverse).
+// Rythme relevé sur de vrais coups de clé (62_01 et 62_25, desserrer) : effort de 1,0 à 1,1 s, reprise de 0,25 à 0,7 s.
+const D_COUPS = 1.25; // (deux coups au lieu d'un : 1,25 s de plus par séquence)
 const K = { pr: [[0.65, 1.4, 1.65, 2.35, 2.85, 3.6], [3.4, 4.1, 4.35, 5.3, 5.8, 6.6]], recule: [6.4, 7.8], monte: 7.6,
-  approche: 8.6, contact: 8.95, ferme: 9.2, bout: 9.6, force: 10.9, ouvre: 11.2, recul: 11.45, col: 11.75, bas: 12.85,
+  approche: 8.6, contact: 8.95, ferme: 9.2, bout: 9.6, coup1: 10.8, reprise: 11.25, force: 10.9, ouvre: 11.2, recul: 11.45, col: 11.75, bas: 12.85,
   avance: [12.2, 13.4], rp: [[16.1, 16.95, 17.3, 17.88, 18.05, 18.6], [13.3, 14.15, 14.6, 15.5, 15.75, 16.3]], fin: 18.6 };
+for (const k of ['force', 'ouvre', 'recul', 'col', 'bas', 'fin']) K[k] += D_COUPS;
+for (const l of [K.avance, ...K.rp]) for (let n = 0; n < l.length; n++) l[n] += D_COUPS;
+// Courbes relevées (moyennes, chemin de la main de 0 à 1 par dixièmes du temps) : coup qui desserre (62_01 : 3,9 et 5,4 s ;
+// 62_25 : 4,7 et 6,3 s) : l'effort monte presque sur place, puis ça cède d'un coup ; retour du manche (62_01, 62_25).
+const CEDE = [0, 0.03, 0.1, 0.15, 0.19, 0.24, 0.41, 0.62, 0.81, 0.92, 1], REVIENT = [0, 0.01, 0.05, 0.15, 0.29, 0.48, 0.69, 0.86, 0.95, 0.99, 1];
+/** Courbe relevée lue en x (0 → 1), sans cassure (cubique par quatre points). */
+function courbe(T, x) {
+  const n = T.length - 1, f = borne(x) * n, i = Math.min(n - 1, Math.floor(f)), r = f - i;
+  const p0 = T[Math.max(0, i - 1)], p1 = T[i], p2 = T[i + 1], p3 = T[Math.min(n, i + 2)];
+  return p1 + 0.5 * r * (p2 - p0 + r * (2 * p0 - 5 * p1 + 4 * p2 - p3 + r * (3 * (p1 - p2) + p3 - p0)));
+}
 // Chronologie (s, temps du vidage) ; voir l'en-tête. table : devant le panneau ; cles : décollage aux clés ;
 // dev0 → devisse : tête dévissée à la main, par quarts de tour (option recul) ; tire : tête sortie du filet (la carotte vient au bout du
 // tube) ; pose : tête dans C9 ; desc0 → desc : bouche descendue au bout de C2 ; c2, chg, c3 :
@@ -727,8 +741,27 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
     _qc.setFromAxisAngle(_ey, _corps.cap - Math.PI).multiply(qRepos[i]);
     return _qc.premultiply(_qd.setFromAxisAngle(_dr, -PENTE_P * k)); // (−droite : le haut va vers l'avant)
   }
-  /** Tour du manche poussé (rad, vers le bas), kf : 0 → 1 ; le premier tiers, le manche s'appuie et serre. */
-  const tourForce = (kf) => COURSE * lisse((kf - 0.3) / 0.7);
+  /**
+   * Les deux coups de clé, séquence s, au temps u : _cp.psi, manche poussé vers le bas (rad) ; _cp.tete, tour fait par la
+   * tête (0 → 1 : COURSE) ; _cp.charge, poids du corps sur le manche (0 → 1) ; _cp.suit, corps qui suit le manche (0 → 1).
+   * Décoller : effort lent, le joint cède d'un coup (CEDE), puis un second coup, plus libre. Serrer : un coup franc, puis un
+   * plus court, de plus en plus dur. Entre les deux, la mâchoire lâche et le manche remonte. Valeurs d'aspect, non validées.
+   */
+  const _cp = { psi: 0, tete: 0, charge: 0, suit: 0, lache: 0 }, PART1 = [0.88, 0.66], PART2 = [1, 0.34];
+  function coups(u, s) {
+    const a = borne((u - K.bout) / (K.coup1 - K.bout)), r = borne((u - K.coup1) / (K.reprise - K.coup1)), b = borne((u - K.reprise) / (K.force - K.reprise));
+    const f1 = s ? lisse(a) : courbe(CEDE, a), f2 = s ? 1 - (1 - lisse(b)) ** 1.6 : lisse(b);
+    const p1 = PART1[s] * COURSE, p2 = PART2[s] * COURSE;
+    _cp.psi = u < K.coup1 ? p1 * f1 : u < K.reprise ? p1 * (1 - courbe(REVIENT, r)) : p2 * f2;
+    _cp.tete = u < K.reprise ? PART1[s] * f1 : PART1[s] + (1 - PART1[s]) * f2;
+    // le poids monte avant que la main bouge, tombe quand le joint cède, revient au second coup
+    const c1 = lisse((u - K.bout + 0.2) / (0.55 * (K.coup1 - K.bout) + 0.2)) * (1 - 0.75 * lisse((u - K.coup1 + 0.3) / 0.45));
+    const c2 = lisse((u - K.reprise + 0.12) / (s ? 0.75 : 0.4)) * (1 - lisse((u - K.force + (s ? 0 : 0.25)) / 0.4));
+    _cp.charge = Math.max(c1 * (s ? 0.7 : 1) * (1 - lisse((u - K.reprise) / 0.3)), c2 * (s ? 1 : 0.6));
+    _cp.suit = _cp.psi / COURSE;
+    _cp.lache = u > K.coup1 && u < K.reprise ? Math.sin(Math.PI * r) : 0;
+    return _cp;
+  }
   const _jA = new THREE.Vector3(), _jB = new THREE.Vector3(), _qJ = new THREE.Quaternion();
   const _cote = new THREE.Vector3(), _M1 = new THREE.Matrix4(), _M2 = new THREE.Matrix4(), _p1 = new THREE.Vector3(), _p2 = new THREE.Vector3(), _q1 = new THREE.Quaternion();
   const N_TR = 16, _xA = new THREE.Vector3(), _xB = new THREE.Vector3(), _ex = new THREE.Vector3(1, 0, 0), _qT = new THREE.Quaternion();
@@ -813,13 +846,14 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
     gxC[i] = P_COL;
     if (u < K.monte || u >= K.bas) return porte(tv, out);
     // sur le tube
-    const mv = bouge(i, s), kf = borne((u - K.bout) / (K.force - K.bout));
-    const psi = mv ? tourForce(kf) : -0.03 * Math.sin(Math.PI * lisse((kf - 0.3) / 0.7)); // celle qu'on retient cède à peine
+    const mv = bouge(i, s), cp = coups(u, s);
+    const psi = mv ? cp.psi : -0.045 * cp.charge; // celle qu'on retient cède un peu sous l'effort (62_25 : 4 à 6 cm pour 30)
     enPrise(i, s, psi, _M2);
     // (7e vague c) le crochet se ferme, puis le manche s'appuie ; le manche se relève, puis le crochet s'ouvre : sinon ils se heurtent
     const dO = K.ouvre - K.force;
     phiC[i] = cles.OUVERT * (1 - lisse((u - K.contact) / (K.ferme - K.contact)) + lisse((u - K.force - (recul ? 0.45 * dO : 0)) / (recul ? 0.55 * dO : dO)));
     psiC[i] = leveM() * (1 - (recul ? lisse((u - K.ferme) / 0.25) : lisse((u - K.contact) / (K.ferme - K.contact))) + lisse((u - K.force) / (recul ? 0.45 * dO : dO)));
+    if (mv && cp.lache) { phiC[i] += 0.12 * cles.OUVERT * cp.lache; psiC[i] += 0.25 * leveM() * cp.lache; } // (la mâchoire glisse pendant que le manche remonte)
     gxC[i] = mix(P_POSE, P_BOUT, lisse((u - K.ferme) / (K.bout - K.ferme)) - lisse((u - K.recul) / (K.col - K.recul)));
     const kr = u < K.contact ? 1 - lisse((u - K.approche) / (K.contact - K.approche)) : lisse((u - K.ouvre) / (K.recul - K.ouvre));
     _o.setFromMatrixPosition(_M2).addScaledVector(_ap, 0.1 * kr);
@@ -901,15 +935,27 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
   // les clés finissent.
   const N_REP = 8, TOT = N_TOURS * 2 * Math.PI, R_MAIN = 0.062, AL_0 = 46 * RAD_, AL_1 = AL_0 - TOT / N_REP, AL_P = -0.9; // reprises ; tour complet ; poignet à l'axe
   const A_MAIN = 77 * RAD_; // la main va de +A_MAIN à −A_MAIN autour de la tête (0 : devant, + : dessous)
-  /** Reprise en cours, k : 0 → 1 sur toutes : avancement de la tête (0 → 1), place de la main (0 → 1), écart, serrage. */
-  const _rep = { a: 0, h: 0, ecart: 0, serre: 1 };
-  function reprise(k) {
-    const f = Math.min(N_REP - 1e-6, k * N_REP), n = Math.floor(f), r = f - n, der = n === N_REP - 1;
-    const kt = lisse((r - 0.1) / 0.5);
-    _rep.a = (n + kt) / N_REP;
-    _rep.h = r < 0.6 || der ? kt : 1 - lisse((r - 0.64) / 0.34);
-    _rep.ecart = !der && r > 0.6 ? 0.03 * Math.sin(Math.PI * borne((r - 0.6) / 0.4)) : 0;
-    _rep.serre = !der && r > 0.6 ? 1 - 0.65 * Math.min(lisse((r - 0.6) / 0.08), 1 - lisse((r - 0.92) / 0.08)) : n === 0 ? lisse(r / 0.1) : 1;
+  // Reprises inégales, comme en vrai (62_04 à 62_06 : 50 à 100° par reprise, tourner puis revenir de 0,2 à 0,65 s, jamais deux
+  // fois pareil), toujours les mêmes d'un cycle à l'autre : [durée, part du tour, part de la durée passée à tourner].
+  // Dévisser : dur au début, puis libre ; revisser : libre au début (il cherche le filet), puis de plus en plus dur.
+  const REP = [
+    [[1.3, 0.8, 0.62], [1.12, 0.94, 0.56], [0.9, 1.08, 0.5], [1.02, 0.88, 0.52], [0.8, 1.06, 0.48], [0.93, 1.12, 0.52], [0.84, 0.98, 0.46], [1.09, 1.14, 0.6]],
+    [[1.12, 0.9, 0.6], [0.82, 1.1, 0.5], [0.94, 1.04, 0.46], [0.8, 1.14, 0.52], [1.0, 1.06, 0.5], [0.95, 0.98, 0.55], [1.12, 0.92, 0.6], [1.25, 0.86, 0.66]],
+  ].map((L) => { const D = L.reduce((x, l) => x + l[0], 0), P = L.reduce((x, l) => x + l[1], 0); let t = 0, a = 0; return L.map(([d, p, q]) => { const o = { t, d: d / D, a, p: p / P, q }; t += o.d; a += o.p; return o; }); });
+  /** Reprise en cours, k : 0 → 1 sur toutes : avancement de la tête (0 → 1), place de la main (0 → 1), angle qu'elle fait,
+   *  écart, serrage ; sens 0 : dévisser, 1 : revisser. */
+  const _rep = { a: 0, h: 0, ang: 0, ecart: 0, serre: 1 };
+  function reprise(k, sens = 0) {
+    const L = recul ? REP[sens] : null, f = Math.min(N_REP - 1e-6, k * N_REP);
+    let n = Math.floor(f), r = f - n, a0 = n / N_REP, p = 1 / N_REP, q = 0.6;
+    if (L) { n = 0; while (n < N_REP - 1 && k >= L[n + 1].t) n++; r = borne((k - L[n].t) / L[n].d); a0 = L[n].a; p = L[n].p; q = L[n].q; }
+    const der = n === N_REP - 1, t0 = L ? 0.06 : 0.1, kt = lisse((r - t0) / (q - t0)), m = q + 0.04;
+    _rep.a = a0 + p * kt;
+    _rep.h = r < q || der ? kt : 1 - lisse((r - m) / (0.98 - m));
+    // (dévisser : la main revient plus ou moins bas, selon la reprise suivante)
+    _rep.ang = TOT * (L && !sens && !der && r >= q ? L[n + 1].p : p);
+    _rep.ecart = !der && r > q ? 0.03 * Math.sin(Math.PI * borne((r - q) / (1 - q))) : 0;
+    _rep.serre = !der && r > q ? 1 - 0.65 * Math.min(lisse((r - q) / 0.08), 1 - lisse((r - 0.92) / 0.08)) : n === 0 ? lisse(r / 0.1) : 1;
     return _rep;
   }
   const kDev = (tv) => borne((tv - V.dev0 - 0.5) / (V.devisse - V.dev0 - 0.5));
@@ -918,8 +964,8 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
   function rotTete(tv) {
     if (tv < V.dev0) return 0;
     if (tv < V.vis0) return TOT * reprise(kDev(tv)).a;
-    if (tv < V.cles2) return COURSE + (TOT - COURSE) * (1 - reprise(kVis(tv)).a);
-    return COURSE - tourForce(borne((tv - V.cles2 - K.bout) / (K.force - K.bout)));
+    if (tv < V.cles2) return COURSE + (TOT - COURSE) * (1 - reprise(kVis(tv), 1).a);
+    return COURSE * (1 - coups(tv - V.cles2, 1).tete);
   }
 
   /** Marteau, bloc et carotte rangés (vidage pas commencé) : la carotte n'est pas montrée. */
@@ -954,50 +1000,97 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
     return out;
   }
 
-  // --- (option recul, 7e vague b) tenue du corps, de l'arrivée au panneau aux clés raccrochées : [temps, tronc penché (rad),
-  // genoux pliés (m), pied gauche avancé et droit reculé (0 → 1, un pied devant l'autre)]. Tronc à 20° au plus, du bassin au cou (≈ 0,55 rad ici : le haut du dos en prend une part) ;
-  // il se redresse entre deux gestes. Donnée à personnage.js par complementPose (le tronc ne se penche plus de lui-même
-  // vers les mains, coudes naturels). Valeurs d'aspect, non validées.
-  const TENUE = [];
+  // --- (option recul, 30 déc.) corps, de l'arrivée au panneau aux clés raccrochées. Sa base est le corps appris de vrais
+  // mouvements (corps-appris.js, dans personnage.js) : bassin, tronc, torsion. S'y ajoute (complementPose) seulement ce qu'il
+  // ne sait pas : 1) ce que le bras n'atteint pas, le tronc va le chercher ; 2) le poids passe du côté de la main qui va
+  // loin ; 3) le poids du corps sur la clé ; 4) le mouvement de fond d'une vraie personne qui visse, pris tel quel ;
+  // 5) un pied devant l'autre au joint et aux rangées. 1 et 2 se lisent sur les mains de AVANCE s plus tard : le corps
+  // part avant la main, les yeux aussi. Valeurs d'aspect, non validées, sauf mention.
+  const AVANCE = 0.32;
+  const PIEDS = []; // [temps, pied gauche avancé et droit reculé (0 → 1)]
   if (recul) {
-    const cles = (A) => { for (const [u, ...x] of [[0.6, 0.06, 0, 0], [1.4, 0.48, 0, 0], [2.7, 0.44, 0, 0], [3.4, 0.2, 0, 0], [4.1, 0.5, 0, 0], [5.6, 0.46, 0, 0],
-      [6.6, 0.05, 0, 0], [7.8, 0.06, 0, 0], [8.5, 0.26, 0.02, 1], [K.bout, 0.22, 0.02, 1], [K.force, 0.3, 0.09, 1], [K.ouvre, 0.28, 0.07, 1], [K.col, 0.22, 0.02, 1], [12.3, 0.05, 0, 0],
-      [13.4, 0.08, 0, 0], [14.1, 0.46, 0, 0], [15.7, 0.5, 0, 0], [16.35, 0.24, 0, 0], [16.95, 0.44, 0, 0], [18.2, 0.48, 0, 0], [K.fin, 0.14, 0, 0]]) TENUE.push([A + u, ...x]); };
-    TENUE.push([0, 0.04, 0, 0]);
-    cles(V.cles);
-    for (const x of [[V.dev0, 0.12, 0, 0], [V.dev0 + 0.6, 0.38, 0.01, 1], [V.dev0 + 3, 0.34, 0, 1], [V.devisse, 0.4, 0.01, 1], [V.tire + 0.2, 0.4, 0, 0], [V.pose, 0.4, 0.03, 0], [V.desc0 - 0.1, 0.46, 0, 0],
-      [V.desc, 0.48, 0.1, 1], [V.c2 - 0.5, 0.48, 0.1, 1], [(V.c2 + V.chg) / 2, 0.44, 0.02, 0.4], [V.chg + 0.4, 0.47, 0.08, 1], [V.c3, 0.47, 0.08, 1], [V.monte - 0.1, 0.46, 0, 1],
-      [V.bloc0 + 1.0, 0.42, 0.02, 1], [V.bloc - 0.5, 0.49, 0.04, 1], [V.bloc + 0.4, 0.38, 0.02, 0], [V.vis0 - 0.2, 0.36, 0, 0], [V.vis0 + 0.4, 0.38, 0.01, 1], [V.vis0 + 3.2, 0.34, 0, 1],
-      [V.vis - 0.6, 0.38, 0.01, 1], [V.vis + 0.1, 0.1, 0, 0]]) TENUE.push(x);
-    cles(V.cles2);
-    TENUE.push([V.cles2 + K.fin + 0.3, 0.05, 0, 0]);
+    const cles = (A) => PIEDS.push([A + K.recule[1], 0], [A + K.approche, 1], [A + K.col, 1], [A + K.avance[0] + 0.1, 0]);
+    PIEDS.push([0, 0]); cles(V.cles);
+    PIEDS.push([V.dev0, 0], [V.dev0 + 0.7, 1], [V.devisse, 1], [V.tire + 0.2, 0], [V.desc0 - 0.1, 0], [V.desc, 1], [V.c2 - 0.5, 1], [(V.c2 + V.chg) / 2, 0.4], [V.chg + 0.4, 1], [V.bloc - 0.5, 1],
+      [V.bloc + 0.4, 0], [V.vis0 - 0.2, 0], [V.vis0 + 0.5, 1], [V.vis - 0.6, 1], [V.vis + 0.1, 0]);
+    cles(V.cles2); PIEDS.push([V.fin, 0]);
   }
-  const _ten = { penche: 0, plie: 0, fente: 0, leve: 0 };
-  function tenueA(tv) {
-    let i = 0; while (i < TENUE.length - 2 && tv > TENUE[i + 1][0]) i++;
-    const A = TENUE[i], B = TENUE[i + 1], k = lisse((tv - A[0]) / (B[0] - A[0]));
-    _ten.penche = mix(A[1], B[1], k); _ten.plie = mix(A[2], B[2], k); _ten.fente = mix(A[3], B[3], k);
-    _ten.leve = Math.abs(B[3] - A[3]) * Math.sin(Math.PI * k);
-    return _ten;
+  const _pt = { fente: 0, leve: 0 };
+  function piedsA(tv) {
+    let i = 0; while (i < PIEDS.length - 2 && tv > PIEDS[i + 1][0]) i++;
+    const A = PIEDS[i], B = PIEDS[i + 1], k = borne((tv - A[0]) / (B[0] - A[0]));
+    _pt.fente = mix(A[1], B[1], lisse(k)); _pt.leve = Math.abs(B[1] - A[1]) * Math.sin(Math.PI * k);
+    return _pt;
   }
   const PIED_FIN = longueur > 3.6 ? 0 : 1; // pied qui part vers le tube après les clés : le même qu'avant la 7e vague b (tube NQ plus long : autre parité)
   const FENTE = [0.09, -0.17], T_COR0 = V.table + ARRIVE + 0.1, T_COR1 = V.cles2 + K.fin + 0.3; // pieds avancé, reculé (m)
-  const _pf = [new THREE.Vector3(), new THREE.Vector3()], _cf = new THREE.Vector3();
+  // Mouvement de fond (4 valeurs par seconde, 15 s, bouclé) d'une vraie personne debout qui dévisse à l'établi (62_06, de 4 à
+  // 19 s) : bassin vers la gauche et vers l'avant (mm), épaules tournées vers la gauche et inclinées à gauche (millirad).
+  const FOND_G = [-12, -13, -17, -18, -14, -14, -17, -15, -14, -15, -12, -11, -12, -11, -16, -17, -15, -15, -15, -6, -5, -3, 4, 9, 21, 26, 28, 37, 33, 29, 24, 21, 17, 11, 11, 11, 9, 5, 4, 4, 2, 0, 0, -4, -2, -2, -5, 2, 3, 9, 9, 4, 4, 3, 0, -4, -6, -8, -9, -11];
+  const FOND_A = [-2, 0, -2, -7, -10, -11, -10, -8, -6, -11, -9, -2, -4, -6, -9, -11, -8, -2, 4, 6, -1, -3, 2, 7, 8, -2, -1, 9, 5, 3, 3, 6, 6, -1, 0, 1, 2, 3, 2, 5, 4, 5, 9, 6, 9, 11, 7, 10, 3, 6, 4, -2, -3, 0, 4, 0, -1, -5, -6, -4];
+  const FOND_T = [-109, -40, -13, -32, -16, 53, 93, 94, 80, 43, 31, 24, -23, -22, -35, -35, -7, 25, 95, 117, 61, 71, 129, 157, 151, 81, 74, 56, 21, 17, -15, -1, 8, -4, 2, -20, -25, -18, -19, -27, -36, -20, -21, -46, -28, -49, -70, -47, -70, -18, -9, -15, -20, -34, -49, -61, -83, -109, -122, -121];
+  const FOND_I = [-80, -50, -28, -26, -17, 20, 44, 42, 47, 33, 22, 9, -23, -21, -17, -17, -6, 21, 54, 86, 63, 56, 85, 99, 121, 90, 69, 65, 34, 33, 11, 1, 11, 1, 2, -3, -8, 3, -6, -10, -16, -15, 3, -5, -29, -35, -73, -73, -82, -53, -23, -11, -2, -26, -24, -49, -54, -76, -82, -86];
+  const fondA = (T, t) => { const n = T.length, f = t * 4, i = Math.floor(f), r = f - i, v = (j) => T[(((i + j) % n) + n) % n], p0 = v(-1), p1 = v(0), p2 = v(1), p3 = v(2);
+    return (p1 + 0.5 * r * (p2 - p0 + r * (2 * p0 - 5 * p1 + 4 * p2 - p3 + r * (3 * (p1 - p2) + p3 - p0)))) / 1000; };
+  const _pf = [new THREE.Vector3(), new THREE.Vector3()], _cd = [new THREE.Vector3(), new THREE.Vector3()], _ce = new THREE.Vector3(), _cw = { p: new THREE.Vector3(), cap: 0, d: 0 };
+  const futur = { ok: false, W: [new THREE.Vector3(), new THREE.Vector3()], poids: [0, 0], regard: new THREE.Vector3(), c: { p: new THREE.Vector3(), cap: 0, d: 0 } }; // (mains, regard et place, AVANCE s plus tard)
+  const Y_EP = 1.56, R_CONF = 0.475, DOS_MAX = 0.44; // épaule debout (y, m) ; portée où le bras travaille à l'aise (m) ; tronc le plus penché (rad demandés : ≈ 20° mesurés)
+  /** Ce que demandent les mains W (part p) à un corps en c : tronc penché, genoux pliés, poids à gauche (+) ou à droite. */
+  function demande(W, p, c, out) {
+    const fx = Math.sin(c.cap), fz = Math.cos(c.cap);
+    out.dos = out.bas = 0; let sg = 0, sw = 0;
+    for (let i = 0; i < 2; i++) {
+      if (p[i] <= 0) continue;
+      const dx = W[i].x - c.p.x, dz = W[i].z - c.p.z, av = dx * fx + dz * fz, g = dx * fz - dz * fx;
+      const r = Math.hypot(av - 0.05, g - (i ? -0.19 : 0.19), W[i].y - Y_EP) - R_CONF; // au-delà de la portée à l'aise
+      out.dos = Math.max(out.dos, p[i] * Math.min(DOS_MAX, 1.9 * Math.max(0, r) + 0.6 * Math.max(0, r - 0.05)) * lisse(av / 0.35));
+      out.bas = Math.max(out.bas, p[i] * lisse((1.4 - W[i].y) / 0.28) * lisse((av - 0.3) / 0.25));
+      const w = p[i] * (0.04 + Math.max(0, av)); sg += w * g; sw += w; // (la main qui va loin commande)
+    }
+    out.cote = sw > 1e-6 ? (sg / sw) * Math.min(1, sw / 0.3) : 0;
+    return out;
+  }
+  const _dn = { dos: 0, bas: 0, cote: 0 }, _df = { dos: 0, bas: 0, cote: 0 };
   let tvPose = -1, pasCales = false;
-  /** Pose de l'aide-foreur complétée (complementPose) : tronc, genoux, pieds l'un devant l'autre, coudes naturels. */
+  /** Pose de l'aide-foreur complétée (complementPose) : voir ci-dessus. */
   function completer(e) {
     const tv = tvPose;
     if (tv < 0.5 || tv >= V.retour0 - 0.7) pasCales = false;
     if (!(tv >= T_COR0 && tv < T_COR1)) return tv >= V.table && tv < T_COR0 ? Object.assign({}, e, { mainDirecte: true }) : e;
     if (!pasCales && tv >= T_COR1 - 0.35 && e.balance) { premierPas(e.balance, PIED_FIN); pasCales = true; } // (même pied qu'avant pour la suite)
-    const h = tenueA(tv), w = Math.min(lisse((tv - T_COR0) / 0.5), 1 - lisse((tv - T_COR1 + 0.5) / 0.5));
-    const fx = Math.sin(e.cap), fz = Math.cos(e.cap);
+    const h = piedsA(tv), w = Math.min(lisse((tv - T_COR0) / 0.5), 1 - lisse((tv - T_COR1 + 0.5) / 0.5));
+    const fx = Math.sin(e.cap), fz = Math.cos(e.cap), pose = w * (1 - lisse(e.balance?.marche || 0));
     for (let i = 0; i < 2; i++) {
       _pf[i].copy(e.pieds[i]); _pf[i].x += fx * FENTE[i] * h.fente; _pf[i].z += fz * FENTE[i] * h.fente;
       _pf[i].y += 0.05 * h.leve * (i ? 1 : 0.8);
     }
-    return Object.assign({}, e, { pieds: _pf, penche: h.penche, penchePlus: 0, plie: h.plie, tourneMax: 0.26, brasNaturel: w, mainDirecte: true });
+    // 1, 2 : mains de maintenant et d'un peu plus tard (il part avant la main, il reste tant qu'elle y est)
+    _cw.p.set(e.centre.x, 0, e.centre.z); _cw.cap = e.cap;
+    demande(e.mains.map((m) => m || _cw.p), e.mains.map((m, i) => (m ? borne(e.poids[i]) : 0)), _cw, _dn);
+    if (futur.ok) demande(futur.W, futur.poids, futur.c, _df); else Object.assign(_df, _dn);
+    const dos = Math.max(_dn.dos, _df.dos), bas = Math.max(_dn.bas, _df.bas);
+    // 3 : poids du corps sur la clé (épaule de la main qui tire : droite pour décoller, gauche pour serrer)
+    const s = sequenceCles(tv), u = tv - (s === 1 ? V.cles2 : V.cles), cp = s >= 0 ? coups(u, s) : null, ch = cp ? cp.charge : 0, sg = s === 1 ? 1 : -1;
+    const su = cp ? coups(u - 0.09, s).suit : 0; // (le corps suit le manche avec un court retard)
+    const vers = cp ? Math.max(fondu(u, K.monte + 0.2, K.bout, 0.8, 0.5), fondu(u, K.force + 0.1, K.bas - 0.3, 0.4, 0.7)) : 0; // (il s'avance pour poser et ôter ces clés lourdes, puis se recule)
+    // 4 : mouvement de fond
+    const auxCles = Math.max(fondu(tv, V.cles, V.cles + K.fin, 0.6), fondu(tv, V.cles2, V.cles2 + K.fin, 0.6)); // (là, les bras tournent déjà les épaules)
+    const fd = 0.8 * pose, fdT = 0.5 * fd * (1 - 0.8 * auxCles);
+    // (3) quart de tour à la main : l'épaule gauche suit la main (62_05 : 3 à 9° de ligne d'épaules par reprise)
+    let qt = 0;
+    if (tv > V.dev0 && tv < V.devisse) qt = 1 - 2 * reprise(kDev(tv + 0.06)).h; else if (tv > V.vis0 && tv < V.vis - 0.8) qt = 2 * reprise(kVis(tv + 0.06), 1).h - 1;
+    qt *= Math.max(fondu(tv, V.dev0 + 0.3, V.devisse + 0.4, 0.5), fondu(tv, V.vis0 + 0.1, V.vis - 0.5, 0.5));
+    const g = borne2(0.24 * _df.cote, 0.045) * pose + fd * fondA(FOND_G, tv) + sg * (0.014 * ch + 0.008 * su) + 0.005 * qt;
+    const a = fd * fondA(FOND_A, tv) + 0.035 * vers - 0.02 * ch - 0.03 * su; // (il s'assoit sur la clé : bassin en bas et en arrière, bras gardés longs)
+    // (coude gardé en bas : main qui retient sa clé, à hauteur d'épaule ; main gauche qui visse ou dévisse)
+    const aVis = Math.max(fondu(tv, V.dev0, V.tire + 0.3, 0.5), fondu(tv, V.vis0 - 0.4, V.vis - 0.4, 0.5));
+    const wR = cp ? 0.85 * fondu(u, K.approche, K.col, 0.5) : 0.6 * aVis, r = s === 1 ? 1 : 0, cote = r ? -1 : 1;
+    _cd[r].set(cote * 0.4 * fz - 0.25 * fx, -0.85, -cote * 0.4 * fx - 0.25 * fz).normalize().multiplyScalar(wR); _cd[1 - r].set(0, 0, 0);
+    _ce.copy(e.centre); _ce.x += fx * a + fz * g; _ce.z += fz * a - fx * g;
+    return Object.assign({}, e, { pieds: _pf, centre: _ce, penchePlus: dos * w + 0.06 * ch + 0.06 * su + (e.penchePlus || 0), plie: 0.07 * bas * w + 0.03 * ch + 0.035 * su, tourneMax: 0.15 - 0.04 * auxCles,
+      tournePlus: fdT * fondA(FOND_T, tv) - sg * (0.05 * ch + 0.06 * su) + 0.045 * qt, inclineLat: 0.4 * fd * fondA(FOND_I, tv) + sg * (0.025 * ch + 0.045 * su) - 0.035 * qt, brasNaturel: w, coudes: wR > 0 ? _cd : e.coudes, mainDirecte: true });
   }
+  const borne2 = (x, m) => Math.max(-m, Math.min(m, x));
 
   /**
    * Pose du vidage au temps tv (s ; V.fin et plus : fini). pl : bout avant du tube à sa place sur la table (monde) ;
@@ -1007,6 +1100,21 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
    */
   const _penche = { penche: 0, plie: 0 };
   function poser(tv, pl, run, tube, tete) {
+    // (recul) d'abord les mains, le regard et la place de AVANCE s plus tard : le corps et les yeux partent avant la main
+    const tF = tv + AVANCE * (1 - lisse((tv - V.retour0 + 1.9) / 1.0));
+    futur.ok = false;
+    if (recul && tube && tF < V.retour0 - 0.7) {
+      const r = poserA(tF, pl, run, tube, tete);
+      if (r) {
+        for (let i = 0; i < 2; i++) { futur.W[i].copy(r.mains[i].poignet); futur.poids[i] = borne(r.mains[i].poids); }
+        futur.regard.copy(r.regard); trajet(tF, futur.c, pl || _f.set(-5.28, 1.125, -1.86)); futur.ok = true;
+      }
+    }
+    const r = poserA(tv, pl, run, tube, tete);
+    if (r && futur.ok) r.regard.copy(futur.regard);
+    return r;
+  }
+  function poserA(tv, pl, run, tube, tete) {
     for (const m of mains) { m.poids = 0; m.serre = 1; m.part = 0; m.recul = 0.075; m.axe.copy(X); }
     tvPose = tv;
     if (recul && tube && tv < V.fin) complementPose.set('aide-foreur', completer); else if (recul) complementPose.delete('aide-foreur');
@@ -1134,13 +1242,12 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
           appuiBord(i, _corps.p.x + (i ? 0.24 : -0.24)); poserPrise(i, w);
         }
       }
-      const panneau = (j) => u < K.pr[j][5] || u >= K.rp[j][0];
-      if (u < K.pr[0][5]) priseCle(0, regard, _a2);
-      else if (u < K.pr[1][5]) priseCle(1, regard, _a2);
-      else if (u >= K.rp[1][0] && u < K.rp[1][4]) priseCle(1, regard, _a2);
-      else if (u >= K.rp[0][0] && u < K.rp[0][5]) priseCle(0, regard, _a2);
-      else if (!panneau(0) && u >= K.monte - 0.4 && u < K.bas) regard.copy(J_BRACKET);
-      else regard.copy(J_BRACKET).lerp(pRepos[0] || J_BRACKET, 0.5);
+      // (les yeux vont à la clé, au joint ou au clou avant la main : ces instants, moins AVANCE)
+      if (u < K.pr[1][0]) priseCle(0, regard, _a2);
+      else if (u < K.recule[0]) priseCle(1, regard, _a2);
+      else if (u < K.col + 0.4) regard.copy(J_BRACKET);
+      else if (u < K.rp[0][0]) { priseCle(1, regard, _a2); if (u < K.rp[1][1]) regard.lerp(pRepos[1], 1 - lisse((u - K.rp[1][0]) / (K.rp[1][1] - K.rp[1][0]))); }
+      else priseCle(0, regard, _a2);
       // (7e vague c) clé le long de la cuisse : il ne la suit pas des yeux derrière lui, il regarde le panneau
       if (recul && (u < K.pr[1][5] || u >= K.rp[1][0])) {
         const f = _zc.subVectors(regard, _corps.p).dot(_fw);
@@ -1258,9 +1365,9 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
   const _dg = new THREE.Vector3(), _pm = new THREE.Vector3();
   const D_BOUCHE = 0.1, D_GUIDE = 0.24, E_GUIDE = 2 * POUSSE; // (E_GUIDE : carotte sortie avant que la main la touche)
   /** Prise sur le tube à d de la bouche (ou du joint) : dessous (paume vers le haut) ou dessus. */
-  function surTubeP(d, dessous, biais, out) {
+  function surTubeP(d, dessous, biais, out, roule = 0) { // (roule : main tournée autour du tube, rad)
     out.point.copy(_b).addScaledVector(_u, d); out.axe.copy(_u); out.serre = 1;
-    if (dessous) prendrePar(out, DEVANT, HAUT_, biais, out.W, 0.075); else prendrePar(out, _dg.set(0, -0.35, -1), _pm.set(0, -1, 0.2), biais, out.W, 0.075);
+    if (dessous) prendrePar(out, _dg.copy(DEVANT).applyAxisAngle(_u, roule), _pm.copy(HAUT_).applyAxisAngle(_u, roule), biais, out.W, 0.075); else prendrePar(out, _dg.set(0, -0.35, -1), _pm.set(0, -1, 0.2), biais, out.W, 0.075);
     return out;
   }
   /** Main posée à plat sur le bord avant de la caisse, en x. */
@@ -1323,7 +1430,7 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
     };
     const gauche = [
       { a: V.dev0 + 0.45, b: V.pose, f: (tv, o) => {
-        if (tv < V.devisse) { const q = reprise(dv(tv)); return surTete(mix(AL_0, AL_1, q.h), q.ecart, q.serre, o); }
+        if (tv < V.devisse) { const q = reprise(dv(tv)); return surTete(AL_1 + q.ang * (1 - q.h), q.ecart, q.serre, o); }
         return surTete(mix(AL_1, AL_P, lisse((tv - V.tire) / (V.pose - V.tire))), 0, 1, o);
       } },
       { a: V.desc0 - 0.1 + haut, b: tr[0] ? tr[0][0] - 0.5 : V.c2, f: (tv, o) => surTubeP(D_BOUCHE, false, 0.35, o) },
@@ -1339,10 +1446,18 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
       } },
       { a: V.reprend + 0.75, b: V.vis - 0.85, f: (tv, o) => {
         if (tv < V.vis0 + 0.3) return surTete(mix(AL_P, AL_1, lisse((tv - V.reprend - 0.8) / (V.vis0 - V.reprend - 0.8))), 0, 1, o);
-        const q = reprise(vi(tv)); return surTete(mix(AL_1, AL_0, q.h), q.ecart, q.serre, o);
+        const q = reprise(vi(tv), 1); return surTete(AL_1 + q.ang * q.h, q.ecart, q.serre, o);
       } },
     ];
-    const droite = [{ a: V.dev0 + 0.35, b: V.vis - 0.35, f: (tv, o) => surTubeP(dDroite(tv), true, 0.15, o) }];
+    // main droite : elle retient le tube pendant que l'autre tourne la tête ; elle roule un peu dessous (à l'opposé de la
+    // reprise), et se replace de quelques millimètres (62_04 à 62_06 : la main qui tient bouge de 0,5 à 1 cm par reprise)
+    const retient = (tv) => {
+      const w = Math.max(fondu(tv, V.dev0 + 0.4, V.devisse + 0.2, 0.4), fondu(tv, V.vis0 + 0.2, V.vis - 0.7, 0.4));
+      if (w <= 0) return 0;
+      const q = tv < V.devisse + 0.3 ? reprise(dv(tv - 0.05)) : reprise(vi(tv - 0.05), 1);
+      return w * (tv < V.devisse + 0.3 ? 1 : -1) * (q.h - 0.5);
+    };
+    const droite = [{ a: V.dev0 + 0.35, b: V.vis - 0.35, f: (tv, o) => { const q = retient(tv); return surTubeP(dDroite(tv) + 0.012 * q, true, 0.15, o, -0.2 * q); } }];
     return [gauche, droite];
   }
   const T_LIBRE = 0.75; // main libre qui arrive à sa première prise, ou qui quitte la dernière (s)
