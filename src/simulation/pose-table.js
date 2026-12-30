@@ -1,18 +1,20 @@
 // Pose du tube à la table à carottes, par bascule (7e vague, ergonomie), commune à la STM-1500, à la DR1500-U et à la fin
 // du vidage (vidage-carotte.js). Le creux du Y est à 1,81 m du plancher : un bout du tube reste donc toujours appuyé.
 // Tube plein (plein, u : temps depuis l'arrivée devant le coffre), un bout toujours appuyé :
-//   approche : un dernier pas, le tube toujours à la hanche ; touche : pieds fixes, la lance descend au plancher, le tube
-//   pivote sur sa hanche (il ne le tient jamais à bout de bras) ; tourne : lance au plancher, tube contre la hanche, la main
-//   droite repasse le tube et le reprend par-dessous, puis il se tourne avec ses pieds ; → f1 : pieds placés, le haut vient
-//   devant l'encoche du Y ; → f2 : il l'enfile (le tube repose sur deux appuis) et regarde le creux avant de bouger les mains ;
-//   va : debout, un pas vers la lance, mains gardées sur le tube ; baisse : dès que ses pieds sont posés, écartés, il plie les genoux, mains
-//   dessous, assez haut sur le tube pour ne pas s'accroupir à fond ; charge : il prend le poids (les hanches montent un peu, le
-//   tube pas encore) ; leve : il pousse avec les jambes, un peu avant les bras (le tube glisse dans le Y) ; bord : il avance
-//   jusqu'à la table et pose la lance sur le bord avant de la caisse ; glisse : cuisses contre la table, il la pousse à sa
-//   place, appuyée sur la caisse ; la charge passe à la main droite, la gauche va en appui sur le bord de la caisse (seul : il
-//   ne tend pas les deux bras) ; verifie : il regarde le creux du Y, puis la lance, la main droite encore dessous ; lache : elle
-//   s'ouvre, puis la gauche quitte le bord. Il va au tube vide, le prend par-dessus, le soulève avec les jambes, regarde derrière
-//   lui, recule de deux petits pas et se tourne vers la porte pendant le second ; il repart aussitôt.
+//   approche : un dernier pas, tube à la hanche ; il cherche le point d'équilibre (le tube bascule un peu d'un côté, puis de
+//   l'autre) ; touche : pieds fixes, écartés, genoux qui plient, tronc à l'opposé, la lance descend au plancher, le tube
+//   pivote sur sa hanche (il ne le tient jamais à bout de bras) ; tourne : lance au plancher, il se tourne à petits pas, la main
+//   droite repasse le tube et le reprend par-dessous ; → f1 : il se relève avec les jambes, le haut vient devant l'encoche
+//   du Y ; → f2 : il l'enfile (le tube repose sur deux appuis) et regarde le creux avant de bouger les mains ;
+//   va, baisse : un pas vers la lance, il s'accroupit (ACCROUPI), mains dessous, écartées de 47 cm ; charge : il prend le
+//   poids (les hanches montent un peu, le tube pas encore) ; leve : il pousse avec les jambes, un peu avant les bras (le tube
+//   glisse dans le Y) ; court arrêt, lance à la ceinture, genoux qui replient ; bord : il repousse avec les jambes, avance à
+//   petits pas jusqu'à la table et pose la lance sur le bord avant de la caisse ; glisse : cuisses contre la table, il la
+//   pousse des jambes, un peu au-dessus de sa place ; depose : les genoux plient, il la pose, puis il se redresse (la charge
+//   est passée à la bracket) ; verifie : les deux mains encore dessous, il regarde le creux du Y et appuie sur le tube, qui ne
+//   bouge pas ; lache : elles s'ouvrent, restent un instant tout près, puis descendent. Il va au tube vide, le prend
+//   par-dessus, le soulève avec les jambes, regarde derrière lui, recule de deux petits pas et se tourne vers la porte pendant
+//   le second ; il repart aussitôt.
 // Fin du vidage (fin, u : temps depuis V.retour0) : le même chemin à rebours, tube vide, tiré seulement quand les deux mains le
 // tiennent ; sorti du Y (couche), il pivote la lance au plancher, se remet à plat devant lui et va sur la caisse d'un trait, sans
 // passer par la hanche ni faire demi-tour. Bouts du tube : 1 m/s au plus partout (chemins à vitesse réglée : regler).
@@ -38,7 +40,7 @@ const H = V3(0, 1, 0), RAD = Math.PI / 180;
 // instants (s) ; P : aussi les instants du cycle (RC : stm-1500.js, recup-dr.js)
 // (touche, haut, recule, couche : durées telles qu'aucun bout du tube ne dépasse 1 m/s)
 const LACHE = 17.1; // (instant où ses mains s'ouvrent : la suite en part)
-const P = { approche: [0, 1.3], touche: [1.3, 3.4], tourne: [3.5, 4.95], haut: [4.1, 5.5], f1: 5.5, f2: 6.25, va: [6.3, 7.1], baisse: [6.9, 8.15], charge: [8.15, 8.5], leve: [8.4, 10.4],
+const P = { approche: [0, 1.3], touche: [1.3, 3.4], tourne: [3.5, 4.95], haut: [4.1, 5.5], f1: 5.5, f2: 6.25, va: [6.3, 7.1], baisse: [6.55, 8.1], charge: [8.15, 8.5], leve: [8.4, 10.4],
   bord: [10.7, 13.45], glisse: [13.65, 15.85], depose: [15.95, 16.4], verifie: [16.0, LACHE + 0.1], lache: LACHE, vers: [LACHE + 0.3, LACHE + 1.4], prend: [LACHE + 1.2, LACHE + 1.8],
   recule: [LACHE + 1.75, LACHE + 4.5], pas: [LACHE + 2, LACHE + 4.3], porte: [LACHE + 2.9, LACHE + 4.5], fin: LACHE + 4.5 };
 export const TEMPS_TABLE = P;
@@ -284,13 +286,14 @@ export function creerPoseTable({ longueur, rTube, creux, lance, L: LA, U: UA, ha
     const kH = hPlein(u), kV = seg(u, P.porte, lisse); // part du portage : tube plein à droite, tube vide à gauche
     out.hanche = Math.min(1, partHanche(u)); out.tou = tourneTou(u);
     if (u < P.lache + 0.9) {
-      const k1 = [0.68 * seg(u, [P.va[0], P.va[0] + 0.85]) + 0.32 * seg(u, [P.baisse[0] + 0.2, P.baisse[1]]), seg(u, [P.va[0] + 0.1, P.va[1] + 0.3])], kb = [seg(u, [P.bord[0], P.bord[1] - 0.5]), seg(u, [P.bord[0] + 0.35, P.bord[1]])], kf = seg(u, P.glisse); // (la gauche glisse d'abord, la droite ensuite : une main serrée à la fois)
+      // (la gauche part la première, avec le corps qui va vers la lance, puis finit de descendre avec les genoux)
+      const k1 = [0.6 * seg(u, [P.f2, P.va[0] + 0.8]) + 0.4 * seg(u, [P.baisse[0] + 0.2, P.baisse[1]]), seg(u, [P.va[0] + 0.1, P.va[1] + 0.3])], kb = [seg(u, [P.bord[0], P.bord[1] - 0.5]), seg(u, [P.bord[0] + 0.35, P.bord[1]])], kf = seg(u, P.glisse); // (la gauche glisse d'abord, la droite ensuite : une main serrée à la fois)
       const glisse = (a, b) => 1 - 0.45 * entre(u, a, a + 0.2, b - 0.2, b);
       for (let i = 0; i < 2; i++) {
         // (il lâche : la gauche s'ouvre, puis la droite ; elles restent un instant ouvertes tout près du tube, qui ne bouge
         // pas : il tient seul dans le Y et sur la caisse ; puis les bras retombent sans hâte)
         const tl = P.lache - (i ? 0 : 0.18), ouvre = lisse((u - tl) / 0.3), w = 1 - lisse((u - P.lache - (i ? 0.4 : 0.32)) / 0.62);
-        const d = mix(mix(mix(M + (i ? mix(mix(mix(-PR.hanche.av[1], -0.03, seg(u, P.touche)), 0.1, seg(u, REPREND)), PR.tou[1], seg(u, P.tourne)) : mix(mix(-PR.hanche.av[0], AV_TOU, seg(u, [P.approche[0] + 0.4, P.touche[1] - 0.2])), PR.tou[0], seg(u, P.tourne))), PR.sol[i], k1[i]), PR.bord[i], kb[i]), PR.caisse[i], kf);
+        const d = mix(mix(mix(M + (i ? mix(mix(mix(-PR.hanche.av[1], 0.06, seg(u, P.touche)), 0.1, seg(u, REPREND)), PR.tou[1], seg(u, P.tourne)) : mix(mix(-PR.hanche.av[0], AV_TOU, seg(u, [P.approche[0] + 0.4, P.touche[1] - 0.2])), PR.tou[0], seg(u, P.tourne))), PR.sol[i], k1[i]), PR.bord[i], kb[i]), PR.caisse[i], kf);
         // la droite repasse le tube et le prend par-dessous dès que la lance est au plancher (tube sur la hanche), et y
         // reste ; la gauche passe dessous quand le tube est enfilé dans le Y (deux appuis), et repasse dessus, doigts hors
         // de l'appui, la lance posée sur le bord de la caisse
@@ -322,7 +325,7 @@ export function creerPoseTable({ longueur, rTube, creux, lance, L: LA, U: UA, ha
     out.penche = 0.01 + 0.24 * pousse + 0.07 * essai; // (0,01 : jamais penché en arrière)
     out.dos = DOS + 0.07 * (1 - Math.max(kH, kV)) + 0.2 * Math.max(bas * (1 - haut), pousse, prend, 0.6 * appuiB);
     // contrepoids : à l'opposé du tube jusqu'à ce que la lance soit au plancher, puis moins, tant qu'il tourne avec lui
-    out.incline = u < P.lache ? 1.05 - 0.25 * seg(u, P.touche) - 0.05 * (1 - seg(u, P.approche)) - 0.8 * seg(u, [P.tourne[0] + 0.5, P.f2]) : -0.5 * kV;
+    out.incline = u < P.lache ? 1.05 - 0.45 * seg(u, P.touche) - 0.05 * (1 - seg(u, P.approche)) - 0.6 * seg(u, [P.tourne[0] + 0.5, P.f2]) : -0.5 * kV;
     // regard : la lance jusqu'au plancher, le Y, la lance, le bord de la caisse, sa place ; le tube vide ; la porte
     out.regard.copy(creux); vise(u, -0.3, 0.6, point(s, 0.15, _r)); vise(u, P.tourne[0], P.tourne[0] + 0.7, creux);
     vise(u, P.f2 + 0.1, P.f2 + 0.6, point(s, 0.5, _r)); vise(u, P.bord[0] - 0.35, P.bord[0] + 0.15, _r.copy(L_BORD).lerp(lance, 0.5 * seg(u, P.glisse)));

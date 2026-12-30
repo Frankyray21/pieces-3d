@@ -49,7 +49,7 @@ export function chargePortage(t, RC, out) {
 // marche chargée : CONTRE tube plein, CONTRE_VIDE tube vide), genoux un peu fléchis à l'arrêt (PLIE). Valeurs d'aspect, non
 // validées.
 export const DOS = 0.05, TORSION = 0, CONTRE = 0.215, PLIE_PORTE = 0.02;
-const CONTRE_VIDE = 0.07;
+const CONTRE_VIDE = 0.12;
 /** Contrepoids (rad, + vers la gauche) pour une charge c : 1 tube plein à droite, −0,5 tube vide à gauche. */
 export const contrepoids = (c) => (c > 0 ? CONTRE : CONTRE_VIDE) * c;
 // En marchant avec le tube plein : genoux qui restent fléchis (SOUS, m de bassin plus bas), qui cèdent encore à chaque talon
