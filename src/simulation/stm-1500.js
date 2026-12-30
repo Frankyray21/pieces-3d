@@ -2516,7 +2516,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // swivel et rods : le corps dans chaque geste (gesteRod)
     const gr = b.dedans ? gesteRod(t) : null;
     if (gr) { poseAide.plie += gr.plie; poseAide.penchePlus += gr.penche; }
-    poseAide.appris = b.dedans && e.etape === 4 && (t < PO.s1 || t > RS.dep) ? gr.appris : 1;
+    poseAide.appris = b.dedans && e.etape === 4 && (t < PO.s1 || t > RS.dep) ? gr.appris * (1 - 0.9 * lisse((vAide - 0.12) / 0.3)) : 1; // (en marchant avec elles, le corps appris, gestes sur place, laisse la place à l'allure)
     poseAide.tournePlus = gr ? gr.tourne : 0;
     // portage à la hanche : dos droit, contrepoids, genoux un peu fléchis (portage-hanche.js, corpsPortage), dès que le tube
     // arrive à la hanche au mât ; à la table, tenue de pose-table.js
@@ -3354,7 +3354,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       return st;
     }
     if (T < RS.porte) { // portée devant lui, à plat, parallèle au mât
-      const y = solAide(PORT_R.point(PORT_R.k(T - RS.leve - 0.27), _rp).x, _rp.z); // (son bassin monte 0,27 s après avoir passé le bord de la plateforme : la rod avec lui)
+      const y = solAide(PORT_R.point(PORT_R.k(T - RS.leve + 0.2), _rp).x, _rp.z); // (il monte sur le pied avant, 0,2 s avant que le milieu de son corps passe le bord de la plateforme : la rod avec lui)
       PORT_R.point(PORT_R.k(T - RS.leve), _rp);
       _rp.set(_rp.x, y + H_PORT_R, _rp.z + AV_PORT_R);
       st.d.set(1, 0, 0); st.q.identity();
