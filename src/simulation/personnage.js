@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { creerAtelier } from '../simulateur-du/decor/travailleurs.js';
 import { faisceauLampe } from './faisceaux.js';
 import { corpsAppris } from './corps-appris.js';
+import { APPUI, CYCLE, avancePied, brasMarche, corpsMarche, coudeMarche, genouMarche, leveePied, partsMarche, piedMarche } from './marche-captee.js';
 
 const URL_MODELE = '../simulateur-du/modeles/T1_Travailleur.glb';
 const TAILLE = 0.966, CARRURE_T2 = 1.04; // comme travailleurs.js : 1,72 m ; l'aide un peu plus large
@@ -36,51 +37,33 @@ const YEUX = [0, 1.6575, 0.096]; // entre les yeux (repère du modèle)
 export const CHEVILLE = (REPOS.foot_l[1] - SEMELLE) * TAILLE;
 const ECART_PIEDS = REPOS.foot_l[0] * TAILLE * 0.9; // demi-écart des pieds debout (m)
 const LONG_PAS = 1.3; // un cycle de marche (deux pas), m
-// avec le pied posé fixe (allure, rho donné) : pas un peu plus courts et plus nombreux (125 pas/min à 1,2 m/s, en
-// portant un tube) ; le bassin descend moins quand les pieds sont écartés (valeur non validée)
-const LONG_PAS_FIXE = 1.15;
-// Pied qui déroule (pied posé fixe) : part du cycle où le pied touche le sol (60 % : un court double appui à chaque
-// pas, les deux pieds au sol), attaque par le talon (pointe levée), pied à plat, talon qui décolle en roulant sur la
-// plante, poussée sur les orteils ; pointe relevée pendant le pas pour ne pas accrocher (angles : valeurs non validées)
-const APPUI = 0.6;
-const SERRE_PIEDS = 0.4; // part de l'écart des pieds retirée en marchant à pleine vitesse
-const ATTAQUE = 0.28, POUSSEE = 0.6, RELEVE = 0.08; // pointe levée au contact, talon levé au décollage, pointe relevée (rad)
+// Pied posé fixe (allure, rho donné) : la marche suit celle de vraies personnes (marche-captee.js) : longueur du cycle,
+// part du cycle au sol (APPUI), genou d'appui, pied qui déroule, pied levé, bassin, thorax et bras libres.
+const SERRE_PIEDS = 0.45; // part de l'écart des pieds retirée en marchant à pleine vitesse (relevé 0,57 ; bottes larges : moins)
 const PLANTE = (REPOS.ball_l[2] - REPOS.foot_l[2]) * TAILLE; // de la cheville à la plante, vers l'avant (m)
 const H_PLANTE = (REPOS.ball_l[1] - SEMELLE) * TAILLE; // hauteur de l'articulation des orteils (m)
 const TALON = 0.07; // de la cheville au bord du talon, vers l'arrière (m)
-// Jambe levée (pied posé fixe) : juste après le décollage des orteils, le genou plie (≈ 60° au plus) et le talon monte
-// vers l'arrière ; au milieu du pas, le pied passe près du sol (pointe relevée : talon à 2 cm, bout à 4 cm) ; puis la jambe se
-// déplie vers l'avant et le talon attaque genou presque tendu (valeurs non validées)
-const LEV_TALON = 0.115, Q_TALON = 0.62; // levée de la cheville en début de pas (m), part du pas où elle retombe
-const LEV_PASSE = 0.022; // garde de la cheville au milieu du pas (m)
-// Genou d'appui (flexion permise à la jambe posée, rad) : presque tendu à l'attaque du talon, il amortit (≈ 15° au plus
-// à 18 % du cycle), se retend au milieu de l'appui, puis replie avant le décollage (≈ 20° quand l'autre talon touche :
-// le bassin redescend en douceur au lieu de tomber d'un coup au double appui) ; le bassin est posé à la hauteur que
-// permet la jambe la plus tendue (valeurs non validées)
-const GENOU_TENDU = 0.07, GENOU_AMORTI = 0.27, FIN_AMORTI = 0.36; // fin de l'amorti : part du cycle depuis l'attaque
-const GENOU_REPLI = 0.6, REPLI = [0.3, 0.62]; // genou qui replie en fin d'appui (rad), début et fin (part du cycle)
+const L_JAMBE = 0.81; // de la hanche à la cheville (m)
+const GENOU_TENDU = 0.07; // jambe la plus tendue permise en marchant (rad)
 // Bas de la courbe du bassin : après l'attaque du talon, la jambe avant (genou qui amortit) ne laisse remonter le bassin
 // que peu à peu, sur cette part du cycle (bas arrondi, pas de rebond ; valeur non validée)
 const ARRONDI = 0.15;
-// Bascule du bassin : la hanche du côté du pied levé descend (au plus juste après le décollage, à 17 % du cycle de
-// l'autre jambe) ; le tronc reste droit (valeurs non validées)
-const BASCULE = 0.06, PIC_BASCULE = 0.17;
-// Descente du bassin vers l'attaque du talon : part du pas de la jambe levée où elle commence (le bassin est au plus
-// haut quand le pied posé passe sous lui, vers le milieu du pas de l'autre ; valeur non validée)
-const DESCENTE = 0.35, V_BASSIN = 0.8;
-// Charge portée d'un côté (out.charge 0 → 1, out.coteCharge +1 gauche / −1 droite, écrits par l'appelant avant allure ;
-// tube carottier plein ≈ 1, vide ≈ 0,5) : pas plus courts, pieds plus écartés, bassin qui tourne et bascule moins ;
-// tronc penché du côté opposé et un peu en arrière, épaule du côté de la charge abaissée (poser ; out.chargeEpaule :
-// part de la charge posée sur l'épaule, qui n'est alors pas tirée vers le bas). Valeurs non validées.
-const CH_PAS = 0.13, CH_ECART = 0.3, CH_LACET = 0.5, CH_BASCULE = 0.45, CH_INCL = 0.05, CH_RECUL = 0.03, CH_EPAULE = 0.25, CH_AVANCE = 0.3;
-// Charge portée devant à deux mains (out.coteCharge 0 : rod à hauteur des hanches) : mêmes pas plus courts, pieds plus
-// écartés, bassin qui tourne moins (allure), sans penché de côté ; tronc un peu en arrière pour l'équilibrer (rad ;
-// valeur non validée)
-const CH_DEVANT = 0.03;
+// Descente du bassin vers l'attaque du talon : part du pas de la jambe levée où elle commence (valeur non validée)
+const DESCENTE = 0.5, V_BASSIN = 0.8;
+const V_MONTE = 0.6, ACC_MONTE = 5; // bassin qui remonte (m/s, m/s² ; valeurs d'aspect, non validées)
+const RECUL_BASSIN = 0.01; // bassin en arrière du milieu de ses appuis en marchant (m) : genou presque tendu au talon qui touche (valeur non validée)
+const PENCHE_BASSIN = 0.03; // bassin un peu penché vers l'avant en marchant (rad ; valeur d'aspect, non validée)
+// Charge portée (out.charge 0 → 1, out.coteCharge +1 gauche / −1 droite / 0 devant, écrits par l'appelant avant allure ;
+// tube carottier plein ≈ 1, vide ≈ 0,5) : pas à peine plus courts (relevé avec une valise : aussi longs, à la même
+// vitesse), pieds plus écartés si elle est devant ; tronc penché du côté opposé et un peu vers l'avant (relevé : 3° de
+// plus), ou un peu en arrière si elle est devant (3° de moins) ; épaule du côté de la charge abaissée (poser ;
+// out.chargeEpaule : part de la charge posée sur l'épaule, qui n'est alors pas tirée vers le bas). Valeurs non validées.
+const CH_PAS = 0.06, CH_ECART = 0.3, CH_INCL = 0.05, CH_AVANT = 0.04, CH_EPAULE = 0.25, CH_AVANCE = 0.3, CH_DEVANT = 0.05;
 const lisse01 = (x) => { const q = borne(x); return q * q * (3 - 2 * q); };
 const VERTEBRES = ['spine_01', 'spine_02', 'spine_03', 'spine_04', 'spine_05'];
 // part de la torsion et de la flexion du tronc portée jusqu'à chaque vertèbre (cumulée) : le dos plie surtout en bas
 const PART_TOURNE = [0.15, 0.35, 0.6, 0.8, 1], PART_PENCHE = [0.45, 0.7, 0.85, 0.95, 1];
+const PART_ROULE = [0.8, 1.15, 1.15, 1.05, 1]; // en marchant, le bas du dos rattrape tout de suite le roulis du bassin (la nuque ne penche pas à l'opposé ; relevé)
 const DOIGTS = ['index', 'middle', 'ring', 'pinky'];
 const PLI = [0.95, 1.15, 0.65]; // doigts refermés sur un tube (rad) : jointures 01, 02, 03
 const PLI_POUCE = [0.2, 0.4, 0.5];
@@ -122,8 +105,9 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 const _ra = new THREE.Vector3(), _rh = new THREE.Vector3(), _rc = new THREE.Vector3(), _rm = new THREE.Matrix4();
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _q4 = new THREE.Quaternion(), _m = new THREE.Matrix4();
 const HAUT = new THREE.Vector3(0, 1, 0), AXE_X = new THREE.Vector3(1, 0, 0), AXE_Z = new THREE.Vector3(0, 0, 1);
-const UN = [1, 1];
+const UN = [1, 1], PARTS_VIDE = [1, 0, 0];
 const borne = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const melange = (a, b, k) => (k > 0 ? a + (b - a) * k : a);
 
 // Suivi sans à-coup (lecture continue). Ce qui est demandé au corps (pied, bassin, tronc, main) saute parfois d'une image à
 // l'autre quand l'appelant passe d'un geste au suivant (autre sol, autre prise, genoux pliés d'un coup, pas qui recommence) :
@@ -135,7 +119,7 @@ const ACC_PIED = 55, ACC_LEVE = 30, ACC_BASSIN = 28, ACC_TRONC = 45, ACC_MAIN = 
 // il claquait vers l'avant ou l'arrière (de 4 à 11 cm). La flexion change de vitesse d'au plus ACC_PLI (rad/s²) ; pendant
 // ces quelques images, le bout du membre est au plus à JEU_PLI (m) de sa place.
 const ACC_PLI = 230, JEU_PLI = 0.009, ACC_GENOU = 170, JEU_GENOU = 0.012; // (jeu : écart du bout du membre toléré quelques images, m)
-const ACC_APPRIS = 9, ACC_APPRIS_ROT = 25; // m/s², rad/s² : bassin qui accompagne les mains (valeurs d'aspect, non validées)
+const ACC_APPRIS = 9, ACC_APPRIS_ROT = 25, DUREE_PAS = 0.3; // m/s², rad/s², s : bassin qui accompagne les mains (valeurs d'aspect, non validées)
 const V_EPAULE = 0.6; // m/s : vitesse de l'épaule qui s'avance vers la prise, ou qui en revient (valeur d'aspect, non validée)
 const ROT_MAIN = 9; // rad/s : rotation la plus rapide de la main sur l'avant-bras quand elle change de prise (idem)
 const EPAULE_VERS = 0.05; // m : épaule qui s'avance vers une prise un peu trop loin (valeur d'aspect, non validée)
@@ -304,6 +288,11 @@ function ancrer(s, i, x, z, cap, leve, q, t, A, rho, r) {
     const k = borne((t - P.t0) / D_REJOINT), w = lisse01(k);
     r.x = P.sx + (x - P.sx) * w; r.z = P.sz + (z - P.sz) * w; r.yaw = P.syaw + angleRamene(cap - P.syaw) * w;
     r.haut = LEVE_REJOINT * Math.sin(Math.PI * k);
+    if (leve && s.repart && s.rejoint === i && k < 1) { // (il repart : ce petit pas devient le premier pas, sans se reposer)
+      const q1 = k / 2;
+      P.mode = 1; s.rejoint = -1; P.x = P.lx = r.x; P.z = P.lz = r.z; P.yaw = r.yaw; P.q0 = (q - q1) / (1 - q1); P.tm = 0.25; P.qqp = q1; P.cq = P.cx = P.cz = 0; P.jx = undefined;
+      P.ox = (r.x - x) / (1 - lisse01(q1)); P.oz = (r.z - z) / (1 - lisse01(q1)); P.oyaw = angleRamene(r.yaw - cap) / (1 - lisse01(q1));
+    }
     if (k >= 1) { P.mode = 0; P.x = x; P.z = z; P.yaw = cap; P.ox = P.oz = P.oyaw = 0; P.q0 = q; P.fini = leve; if (s.rejoint === i) s.rejoint = -1; }
     return r;
   }
@@ -431,8 +420,9 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
   if (sd) sol = sd;
   const fx = Math.sin(cap), fz = Math.cos(cap);
   const a = Math.min(1, Math.abs(v) / 1.0);
-  const ch = borne(out.charge || 0); // charge portée d'un côté (CH_*)
-  const fixe = rho !== null, LP = (fixe ? LONG_PAS_FIXE : LONG_PAS) * (1 - CH_PAS * ch);
+  const ch = borne(out.charge || 0); // charge portée (CH_*)
+  const parts = partsMarche(ch, out.coteCharge || 0, out.parts || (out.parts = [1, 0, 0])); // marche à vide, charge d'un côté, devant
+  const fixe = rho !== null, LP = (fixe ? CYCLE : LONG_PAS) * (1 - CH_PAS * ch);
   let phase = (d / LP) * 2 * Math.PI;
   let mx = fx, mz = fz; // sens des pas
   if (dir) {
@@ -440,26 +430,24 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
     mx = df * fx + 0.5 * dg * fz; mz = df * fz - 0.5 * dg * fx;
   }
   const lm = Math.hypot(mx, mz) || 1, ux = mx / lm, uz = mz / lm;
-  // Pied posé fixe (rho donné) : pendant l'appui (60 % du cycle), le pied recule par rapport au centre
-  // exactement de ce que le centre avance le long du sens des pas, de +A à −A (A : 30 % du cycle, en proportion de
-  // rho) ; pendant le pas, il revient de −A à +A, vite au milieu, en douceur au départ et à l'arrivée (vitesse au sol
-  // presque nulle quand il quitte le sol et quand il s'y pose). Le pied le plus rapide va ainsi à 2,75 fois la vitesse
-  // de marche environ (2,45 fois avec l'ancien pas, mais le pied posé y glissait jusqu'à la vitesse de marche).
+  // Pied posé fixe (rho donné) : pendant l'appui (APPUI), le pied recule par rapport au centre exactement de ce que le
+  // centre avance le long du sens des pas, de +A à −A (en proportion de rho) ; pendant le pas, il revient de −A à +A
+  // comme celui d'une vraie personne (avancePied).
   const proj = dir ? Math.max(0, dir.x * ux + dir.z * uz) : 1;
   // (pas de côté : moitié moins longs, comme l'ancien pas, pour ne pas croiser les pieds ; le pied y glisse un peu.
   // Sous 0,5 m/s, pas raccourcis en proportion : les pieds se rejoignent quand il s'arrête ; le pied posé glisse alors
   // de 0,5 cm par image au plus. Pied levé plus haut sous 1 m/s qu'avec l'ancien pas : il ne traîne pas.)
   // (pied posé gardé d'une image à l'autre, out.t donné : pas raccourcis sous 0,8 m/s, premier pas et derniers pas
   // courts ; valeur non validée)
-  const kv = fixe ? Math.min(1, Math.abs(v) / (out.t !== undefined ? 0.8 : 0.5)) : a;
+  const garde = fixe && out.t !== undefined;
+  const st = garde ? etatPas(out, out.t, d, cap, p) : null;
+  const kv = fixe ? Math.min(1, Math.abs(v) / (garde ? 0.8 : 0.5)) : a;
   const B = fixe ? APPUI : 0.5, NB = 1 - B; // part du cycle au sol, en l'air
   const A0 = (LP * B) / 2; // demi-course du pied posé pour un pas complet
   // pied posé gardé d'une image à l'autre (out.t donné) : cycle de pas aussi court que les pas (pas raccourcis en
   // partant, en s'arrêtant, de côté : le pied posé, fixe, ne finit pas loin derrière le corps, et les derniers pas se
   // font jusqu'au bout) ; en tournant (sur place ou dans un coude du trajet), au moins un pas pour 45° environ
   // (TOUR_PAS), pas raccourcis d'autant : le pied posé ne reste pas loin derrière quand le corps tourne autour de lui
-  const garde = fixe && out.t !== undefined;
-  const st = garde ? etatPas(out, out.t, d, cap, p) : null;
   const kvp = Math.max(0.15, kv * proj * lm);
   let cycles = 0; // (cycles de pas faits depuis l'image précédente)
   if (st) {
@@ -475,7 +463,6 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
   // déroulé du pied : en proportion de la longueur du pas, seulement en marchant vers l'avant (pas de côté, en arrière
   // ou sur place : pied posé à plat, comme avant)
   const ks = fixe ? borne(A / A0) * borne((ux * fx + uz * fz - 0.3) / 0.6) : 0;
-  const pente = -2 * NB / B * 0.9; // vitesse du pied levé au départ et à l'arrivée (presque nulle au sol)
   if (!out.roule) { out.roule = [0, 0]; out.orteils = [0, 0]; }
   if (!out.genou) { out.genou = [0, 0]; out.cycle = [0, 0]; }
   // pied levé : où et à quelle hauteur il se posera (poser : le bassin descend en douceur vers la hauteur que permettra
@@ -500,6 +487,7 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
     if (st.repart) {
       let dmin = Infinity;
       for (let i = 0; i < 2; i++) {
+        if (i === st.rejoint) continue; // (pied déjà en l'air, qui rejoignait l'autre : c'est lui qui fait ce premier pas)
         const uc = ((st.phi + i * Math.PI + Math.PI / 2) / (2 * Math.PI)) % 1, u = uc < 0 ? uc + 1 : uc;
         const du = (((1 - B / 2 - u) % 1) + 1) % 1; // (avance jusqu'au milieu de l'appui de ce pied)
         if (du < dmin) dmin = du;
@@ -541,24 +529,20 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
       // (marche descendue, P.desc : le pied arrive au-dessus de sa place plus tôt, ancrer)
       const Pd = st && st.pieds[i].mode === 1 && st.pieds[i].desc ? st.pieds[i] : null;
       const qh = Pd ? q + (Pd.q0 + (1 - Pd.q0) * cheminDesc(Pd, q).fh - q) * borne(1 - st.arret / 0.2) : q;
-      const q2 = qh * qh, q3 = q2 * qh;
-      avant = A * (-(2 * q3 - 3 * q2 + 1) + pente * (q3 - 2 * q2 + qh) + (-2 * q3 + 3 * q2) + pente * (q3 - q2));
-      th = q < 0.5 ? -POUSSEE + (POUSSEE + RELEVE) * lisse01(q / 0.5) : RELEVE + (ATTAQUE - RELEVE) * lisse01((q - 0.5) / 0.5);
-      ort = POUSSEE * (1 - lisse01(q / 0.35)); // orteils encore pliés au décollage, redressés en l'air
-      // talon qui monte derrière (genou qui plie), pied qui passe bas au milieu, jambe qui se déplie vers l'avant
-      const qt = q / Q_TALON;
-      bt = lev * LEV_TALON * (qt < 1 ? Math.sin(Math.PI * qt) ** 2 * (1 - 0.35 * qt) : 0); // (ajouté plus bas)
-      haut = lev * LEV_PASSE * Math.sin(Math.PI * q);
+      avant = A * (2 * avancePied(qh) - 1);
+      th = piedMarche(B + u);
+      ort = -piedMarche(B) * (1 - lisse01(q / 0.35)); // orteils encore pliés au décollage, redressés en l'air
+      bt = lev * leveePied(q); // (ajouté plus bas)
     } else {
       avant = A * (1 - 2 * q); // appui : pied fixe au sol
-      if (q < 0.14) th = ATTAQUE * (1 - lisse01(q / 0.14)); // talon qui touche, puis le pied se pose à plat
-      else if (q > 0.5) { th = -POUSSEE * ((q - 0.5) / 0.5) ** 1.6; ort = -th; } // talon qui décolle, orteils à plat
+      th = piedMarche(u - NB); // talon qui touche, pied à plat, talon qui se lève, orteils à plat
+      ort = Math.max(0, -th);
     }
     th *= ks; ort *= ks;
     // (en marchant, les pieds se posent plus près de la ligne de marche que debout : 14 cm entre les chevilles au lieu
     // de 24 ; valeur non validée)
     out.atterrit[i].q = -1; out.atterrit[i].s = -1; out.atterrit[i].qa = 0; // (pied posé, ou levé sans pas réglé : rempli plus bas)
-    const ec = ECART_PIEDS * (1 - (fixe ? SERRE_PIEDS * a * borne(A / A0) : 0)) * (1 + CH_ECART * ch + (out.ecartPlus || 0)); // (ecartPlus, facultatif : pieds écartés pendant un effort, pose-table.js)
+    const ec = ECART_PIEDS * (1 - (fixe ? SERRE_PIEDS * a * borne(A / A0) : 0)) * (1 + CH_ECART * parts[2] + (out.ecartPlus || 0)); // (ecartPlus, facultatif : pieds écartés pendant un effort, pose-table.js)
     const cote = i === 0 ? ec : -ec; // gauche : +cote
     let x = p.x + ux * av * avant + fz * cote, z = p.z + uz * av * avant - fx * cote, yaw = cap;
     // (semelle entière sur le dessus ou en bas, pas à cheval sur le bord ; pied orienté comme il se posera : caleBord, ancrer)
@@ -592,7 +576,7 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
       Pa.pux = ux; Pa.puz = uz; Pa.pfx = fx; Pa.pfz = fz; Pa.pA = A; Pa.pcote = cote;
     }
     if (sd && fixe) { caleBord(sd, x, z, yawB, yawL, Pa ? Pa.niv : undefined, _cale); x += _cale.dx; z += _cale.dz; }
-    if (st) { ancrer(st, i, x, z, cap, leve, q, out.t, out.ecartPlus > 0 && Math.abs(v) < 0.02 ? 0 : A, rho, _pied); x = _pied.x; z = _pied.z; yaw = _pied.yaw; haut = Math.max(haut, _pied.haut); }
+    if (st) { ancrer(st, i, x, z, cap, leve, q, out.t, out.ecartPlus > 0 && Math.abs(v) < 0.02 ? 0 : A, rho, _pied); x = _pied.x; z = _pied.z; yaw = _pied.yaw; haut = _pied.haut * (st.pieds[i].mode === 2 ? 1 : 1 - ks); }
     // Pied levé : sa hauteur passe de celle du sol où il a quitté terre à celle du sol où il se posera, au lieu de
     // suivre le sol sous lui. Une marche (plateforme) se descend ou se monte ainsi pendant tout le pas, et le bassin
     // (posé sur le pied le plus bas) ne tombe plus de 15 cm d'une image à l'autre.
@@ -625,8 +609,8 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
       // 15 cm sous le dessus, à travers)
       else if (st && rho > 0.4 && h0 - h1 > 0.08) h = Math.max(h, solPied(sol, x, z, yaw, false));
       if (fixe) {
-        // (talon qui attaque, pointe levée de ATTAQUE × ks : la cheville est un peu plus haute et un peu en arrière)
-        const ta = ATTAQUE * ks, dfa = TALON * Math.cos(ta) - CHEVILLE * Math.sin(ta) - TALON, at = out.atterrit[i];
+        // (talon qui attaque, pointe levée de ta : la cheville est un peu plus haute et un peu en arrière)
+        const ta = piedMarche(0) * ks, dfa = TALON * Math.cos(ta) - CHEVILLE * Math.sin(ta) - TALON, at = out.atterrit[i];
         at.q = q; at.y = h1 + TALON * Math.sin(ta) + CHEVILLE * Math.cos(ta);
         at.x = ux * av * A + fz * cote + fx * dfa; at.z = uz * av * A - fx * cote + fz * dfa;
         if (st && sd && h0 - h1 > MARCHE_ANT) at.s = (ANTICIPE_DESC + q * NB) / (ANTICIPE_DESC + NB);
@@ -639,7 +623,7 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
       caleBord(sd, lx, lz, yawB, yawB, undefined, _cale); lx += _cale.dx; lz += _cale.dz;
       const h1 = sd(lx, lz);
       if (h - h1 > MARCHE_ANT) {
-        const ta = ATTAQUE * ks, dfa = TALON * Math.cos(ta) - CHEVILLE * Math.sin(ta) - TALON, at = out.atterrit[i];
+        const ta = piedMarche(0) * ks, dfa = TALON * Math.cos(ta) - CHEVILLE * Math.sin(ta) - TALON, at = out.atterrit[i];
         at.qa = (u - 1 + ANTICIPE_DESC) / ANTICIPE_DESC; at.s = at.qa * ANTICIPE_DESC / (ANTICIPE_DESC + NB);
         at.ya = h1 + TALON * Math.sin(ta) + CHEVILLE * Math.cos(ta);
         at.xa = ux * av * A + fz * cote + fx * dfa; at.za = uz * av * A - fx * cote + fz * dfa;
@@ -717,33 +701,32 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
     // flexion permise au genou de cette jambe (c : part du cycle depuis l'attaque de son talon) : amorti en début
     // d'appui, presque tendu ailleurs (jambe levée : elle n'est limitée qu'à sa longueur)
     const c = leve ? B + u : u - NB;
-    // (fin d'appui : le genou arrière plie de plus en plus jusqu'au décollage des orteils, ≈ 35° pour un pas complet,
-    // moins pour un pas court où le pied arrière reste sous le corps : il ne retient plus le bassin au double appui ;
-    // jambe levée : tendue, elle n'est limitée qu'à sa longueur)
-    out.genou[i] = GENOU_TENDU + (c < FIN_AMORTI ? (GENOU_AMORTI - GENOU_TENDU) * Math.sin(Math.PI * c / FIN_AMORTI) ** 2 : 0)
-      + (!leve ? (GENOU_REPLI - GENOU_TENDU) * borne(A / A0) * lisse01((c - REPLI[0]) / (REPLI[1] - REPLI[0])) : 0);
+    // (une fois l'autre talon posé, c > 0,5, c'est la jambe avant qui porte : celle-ci n'est plus limitée qu'à sa longueur)
+    out.genou[i] = c < 0.5 ? Math.max(GENOU_TENDU, GENOU_TENDU + (genouMarche(c, ch) - GENOU_TENDU) * borne(A / A0)) : GENOU_TENDU;
     out.cycle[i] = c;
-    if (i === 0) out.bascule = Math.cos(2 * Math.PI * (c - PIC_BASCULE)); // + : hanche gauche plus haute
   }
   // centre du bassin : sur p (il avance à vitesse régulière), pas au milieu des pieds (avec le pied posé fixe, le milieu
   // des pieds avance par à-coups : le bassin, les mains et la tête allaient de 0,25 à 1,4 fois la vitesse de marche)
   if (out.centre) out.centre.set(p.x, 0, p.z);
-  // Bassin : au plus bas pendant le double appui, au plus haut au milieu de l'appui (genoux un peu fléchis en marchant) ;
-  // il se porte de 1,5 cm vers le pied posé et tourne de 4° avec la jambe qui avance (les épaules tournent en sens
-  // inverse, poser) ; phase : celle des bras (bras gauche le plus en arrière quand le talon gauche touche)
+  // Bassin et thorax d'une vraie personne à cette phase du cycle (marche-captee.js), en proportion de la longueur des pas ;
+  // pas de côté, en arrière : déport seulement. Pied posé fixe : la hauteur du bassin vient du genou d'appui (poser).
   const kb = fixe ? a * borne(A / A0) : a;
   out.phase = phase + Math.PI * (2 * B - 1);
-  // (les jambes, qui ne s'étirent pas au-delà de leur longueur, font déjà descendre le bassin au double appui : 1 cm
-  // de plus seulement, sinon il marche accroupi)
-  // (pied posé fixe : le bassin est posé par le genou d'appui, poser ; plus de balancement ajouté)
   out.bob = fixe ? 0 : -0.025 * a * Math.sin(phase + Math.PI * (B - 0.5)) ** 2;
   out.kgenou = fixe ? borne(A / A0) : 0; // part du genou d'appui dans la hauteur du bassin (0 : debout, ancien calcul)
-  out.bascule *= fixe ? BASCULE * kb * ks * (1 - CH_BASCULE * ch) : 0; // (rad, + : hanche gauche plus haute)
   out.marche = fixe ? kb : 0; // (tronc un peu penché vers l'avant en marchant)
-  out.lateral = fixe ? 0.015 * kb * Math.sin(phase + Math.PI * (B - 1)) : 0; // + : vers la gauche
-  out.lacet = fixe ? -0.07 * kb * ks * (1 - CH_LACET * ch) * Math.cos(out.phase - Math.PI / 2) : 0;
-  out.ampleur = fixe ? a * LP / LONG_PAS : a; // (pas plus courts : bras balancés d'autant moins, à la même vitesse)
-  if (st) out.ampleur *= st.rapport * st.rapport; // (pas réglés sur la rotation, plus fréquents : bras balancés bien moins)
+  const amp = fixe ? lisse01(A / (0.9 * A0)) * borne(Math.abs(v) / 0.3) : 0, c = out.cycle[0];
+  out.ampleur = amp * ks; // part de la marche captée (bassin, thorax, bras libres : poser)
+  out.lateral = amp * L_JAMBE * corpsMarche('deport', c, parts); // + : vers la gauche
+  out.lacet = amp * ks * corpsMarche('lacet', c, parts);
+  out.bascule = amp * ks * corpsMarche('roulis', c, parts); // (rad, + : hanche gauche plus haute)
+  out.avance = amp * ks * (L_JAMBE * corpsMarche('avance', c, parts) - RECUL_BASSIN);
+  // (bassin au moment où chaque pied levé se posera : poser)
+  for (let i = 0; i < 2; i++) {
+    const at = out.atterrit[i], c0 = i / 2;
+    at.lateral = amp * L_JAMBE * corpsMarche('deport', c0, parts); at.lacet = amp * ks * corpsMarche('lacet', c0, parts);
+    at.bascule = amp * ks * corpsMarche('roulis', c0, parts); at.avance = amp * ks * (L_JAMBE * corpsMarche('avance', c0, parts) - RECUL_BASSIN);
+  }
   return out;
 }
 
@@ -852,7 +835,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
   const cote = [0, 0];
   const vue = { t: null, a0: 0, h0: 0, a: 0, h: 0, k: 1, max: Infinity, brut: null };
   objet.userData.cote = cote; // (sondes d'essai : côté de la prise de chaque main)
-  const monte = { t: null, dt: -1, y: null, base: null }; // hauteur du bassin à l'image précédente
+  const monte = { t: null, dt: -1, y: null, base: null, v: 0, v0: 0 }; // hauteur du bassin à l'image précédente
   const qMain = [Q(), Q()], kpPrec = [0, 0], lache = [false, false]; // orientation et part de la prise de chaque main
   // bras libre (balancé, ou qui rejoint, qui quitte une cible), dans le repère du parent, à l'image précédente : poignet
   // (p), orientation de la main (q), bout des doigts (d), coude (c) ; *0 : à l'instant précédent distinct, pour qu'une
@@ -1106,7 +1089,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
    *  Les pieds ne bougent pas. Renvoie le déport du bassin vers la gauche (m). */
   const attente = { t: null, k: 0, x: 0 };
   // corps appris : entrées, réponse, part (0 → 1) et suivi sans à-coup (déport du bassin, sa rotation, le tronc)
-  const appris = { pieds: [0, 0, 0, 0], mains: [[0, 0, 0], [0, 0, 0]], f: [0, 0], o: new Float32Array(11), w: 0, dep: suivi(), rot: suivi(), t: null };
+  const appris = { pieds: [0, 0, 0, 0], mains: [[0, 0, 0], [0, 0, 0]], f: [0, 0], o: new Float32Array(11), w: 0, kp: 0, kp0: 0, dep: suivi(), rot: suivi(), t: null };
   objet.userData.appris = appris;
   const L_J = (L.cuisse[0] + L.jambe[0]) * S.y, H_EP = (R.upperarm_l.y - R.foot_l.y) * S.y, H_HA = 0.98 * L_J;
   const L_B = 1.07 * (L.bras[0] + L.avantBras[0]) * S.y; // (longueur de bras comptée comme dans l'apprentissage)
@@ -1114,12 +1097,18 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     const A = appris, [pg, pd] = e.pieds;
     let k = 0;
     for (let i = 0; i < 2; i++) { A.f[i] = e.mains[i] ? borne(poids[i]) : 0; k = Math.max(k, A.f[i]); }
+    // Pendant un pas, les pieds comptent là où ils seraient debout sous le bassin (part kp, qui passe en DUREE_PAS s) : le
+    // pied en l'air et le milieu des chevilles, qui avance par à-coups, faisaient balancer le bassin de 30 cm d'un pas à
+    // l'autre au départ et à l'arrivée.
+    const dt = sansSaut.dt, dk = dt === 0 ? 0 : dt > 0 && dt < 0.25 ? dt / DUREE_PAS : 1;
+    A.kp = A.kp0 + borne((e.centre ? borne(marche / 0.1) : 0) - A.kp0, -dk, dk);
+    const kp = lisse01(A.kp), y0 = Math.min(pg.y, pd.y);
     A.w = e.assis ? 0 : reglageAppris.part * (e.appris ?? 1) * (1 - lisse01(marche)) * lisse01(k);
     if (A.w <= 0) return 0;
-    const mx = (pg.x + pd.x) / 2, mz = (pg.z + pd.z) / 2, y0 = Math.min(pg.y, pd.y);
+    const mx = melange((pg.x + pd.x) / 2, e.centre?.x, kp), mz = melange((pg.z + pd.z) / 2, e.centre?.z, kp);
     const ecart = (v, q) => (v.x - mx) * q.x + (v.z - mz) * q.z;
-    A.pieds[0] = (ecart(pg, g) - ecart(pd, g)) / L_J; A.pieds[1] = (ecart(pg, f) - ecart(pd, f)) / L_J;
-    A.pieds[2] = (pg.y - pd.y) / L_J; A.pieds[3] = 0.12;
+    A.pieds[0] = melange(ecart(pg, g) - ecart(pd, g), 2 * ECART_PIEDS, kp) / L_J; A.pieds[1] = (1 - kp) * (ecart(pg, f) - ecart(pd, f)) / L_J;
+    A.pieds[2] = (1 - kp) * (pg.y - pd.y) / L_J; A.pieds[3] = 0.12;
     for (let i = 0; i < 2; i++) {
       const m = e.mains[i], r = A.mains[i];
       if (!A.f[i]) { r[0] = r[1] = r[2] = 0; continue; }
@@ -1181,7 +1170,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     const suite = dtv >= 0 && dtv < 0.25;
     if (e.souffle === undefined || e.souffle !== sansSaut.t) { // (nouvel instant)
       sansSaut.dt = sansSaut.t === null || e.souffle === undefined ? -1 : e.souffle - sansSaut.t; sansSaut.t = e.souffle ?? null;
-      suiviSuivant(sansSaut.bassin); suiviSuivant(sansSaut.tronc); suiviSuivant(appris.dep); suiviSuivant(appris.rot);
+      suiviSuivant(sansSaut.bassin); suiviSuivant(sansSaut.tronc); suiviSuivant(appris.dep); suiviSuivant(appris.rot); appris.kp0 = appris.kp;
       for (let i = 0; i < 2; i++) {
         suiviSuivant(sansSaut.mains[i]); suiviSuivant(sansSaut.coudes[i]); suiviSuivant(sansSaut.genoux[i]);
         sansSaut.kp0[i] = sansSaut.kp[i]; sansSaut.vc0[i] = sansSaut.vc[i];
@@ -1211,6 +1200,8 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     if (e.centre) B.set(e.centre.x, 0, e.centre.z); else B.set((pg.x + pd.x) / 2, 0, (pg.z + pd.z) / 2);
     B.addScaledVector(f, (R.pelvis.z - R.foot_l.z) * S.z);
     if (bal?.lateral) B.addScaledVector(g, bal.lateral);
+    const am = bal?.cycle ? bal.ampleur || 0 : 0, cM = am ? bal.cycle[0] : 0, pM = bal?.parts || PARTS_VIDE; // marche captée (part, phase, charge)
+    if (am) B.addScaledVector(f, bal.avance);
     const dep = attenteDebout(e, bal); // (attente debout : poids sur une jambe puis l'autre)
     if (dep) B.addScaledVector(g, dep);
     B.addScaledVector(g, apG).addScaledVector(f, apF);
@@ -1224,7 +1215,8 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       y = Math.min(y, p.y + Math.sqrt(Math.max(0, (jambe * 0.997) ** 2 - hx * hx - hz * hz)) + dy);
     }
     // bassin incliné en marchant (bascule : la hanche du côté du pied levé descend), autour de l'articulation du bassin
-    qBassin.setFromAxisAngle(AXE_Z, (bal?.bascule || 0) + apR).multiply(_q.setFromAxisAngle(AXE_X, apP));
+    const bascule = bal?.bascule || 0, pencheB = am ? am * (PENCHE_BASSIN + corpsMarche('penche', cM, pM)) : 0;
+    qBassin.setFromAxisAngle(AXE_Z, bascule + apR).multiply(_q.setFromAxisAngle(AXE_X, apP + pencheB));
     qCap.setFromAxisAngle(HAUT, capM);
     const kg = bal?.kgenou || 0;
     if (kg > 0) {
@@ -1257,10 +1249,11 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
         const A = at[i];
         if (A.q < 0) continue;
         const c = C[i], l1 = L.cuisse[i], l2 = L.jambe[i];
-        _w.subVectors(R['thigh' + c], R.pelvis).applyQuaternion(qBassin).multiply(S).applyQuaternion(qCap);
-        const lk = Math.sqrt(l1 * l1 + l2 * l2 + 2 * l1 * l2 * Math.cos(GENOU_TENDU)) * S.y;
-        // (hanche à la pose : même place par rapport au centre qu'à cette image)
-        const hx = B.x - e.centre.x + _w.x - A.x, hz = B.z - e.centre.z + _w.z - A.z;
+        // (hanche à la pose : bassin tourné, incliné et porté comme il le sera à ce moment du cycle)
+        _w.subVectors(R['thigh' + c], R.pelvis).applyQuaternion(_q.setFromAxisAngle(AXE_Z, (A.bascule || 0) + apR)).multiply(S).applyQuaternion(_q.setFromAxisAngle(HAUT, e.cap + apL + (A.lacet || 0)));
+        const lk = Math.sqrt(l1 * l1 + l2 * l2 + 2 * l1 * l2 * Math.cos(GENOU_TENDU + (genouMarche(0, 0) - GENOU_TENDU) * kg)) * S.y;
+        const dl = (A.lateral || 0) - (bal.lateral || 0), da = (A.avance || 0) - (bal.avance || 0);
+        const hx = B.x + g.x * dl + f.x * da - e.centre.x + _w.x - A.x, hz = B.z + g.z * dl + f.z * da - e.centre.z + _w.z - A.z;
         const yPose = A.y + Math.sqrt(Math.max(0, lk * lk - hx * hx - hz * hz)) - _w.y;
         if (yAppui === Infinity) yAppui = yPose;
         hauteurPose[i] = yPose; posee[i] = true;
@@ -1299,14 +1292,18 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       // à celui-ci : marche de la plateforme descendue de côté, le bassin ne tombe pas de 12 cm d'une image à l'autre)
       y = Math.min(y, rampe);
     }
-    // en lecture continue, le bassin ne monte pas plus vite que 0,6 m/s (marche de la plateforme montée : il ne
-    // remonte pas de 4 cm d'une image à l'autre ; valeur non validée)
+    // en lecture continue, le bassin ne monte pas plus vite que V_MONTE et sa vitesse change d'au plus ACC_MONTE vers le
+    // haut (le pied arrière qui quittait le sol le lâchait d'un coup : 28 m/s², 3 au plus chez une vraie personne qui marche)
     if (e.souffle !== undefined) {
-      if (e.souffle !== monte.t) { monte.dt = monte.t === null ? -1 : e.souffle - monte.t; monte.t = e.souffle; monte.base = monte.y; }
-      if (monte.dt > 0 && monte.dt < 0.25 && monte.base !== null) y = Math.min(y, monte.base + 0.6 * monte.dt);
+      if (e.souffle !== monte.t) { monte.dt = monte.t === null ? -1 : e.souffle - monte.t; monte.t = e.souffle; monte.base = monte.y; monte.v0 = monte.v; }
+      if (monte.dt > 0 && monte.dt < 0.25 && monte.base !== null) {
+        const dy = y - monte.base;
+        y = Math.min(y, monte.base + monte.dt * Math.min(V_MONTE, Math.max(-0.3, monte.v0) + ACC_MONTE * monte.dt, Math.sqrt(2 * ACC_MONTE * Math.max(0, dy))));
+        monte.v = (y - monte.base) / monte.dt;
+      } else monte.v = 0;
     }
     monte.y = y;
-    B.y = Math.min(y + (e.bob || 0) - (e.plie || 0), yDroit + Math.min(0, apH)); // (plie : il fléchit les genoux, pieds à plat)
+    B.y = Math.min(y + (e.bob || 0) - (e.plie || 0) * (1 - lisse01(1.4 * (bal?.marche || 0))), yDroit + Math.min(0, apH)); // (plie : il fléchit les genoux, pieds à plat)
     if (!e.assis) B.copy(suivre(sansSaut.bassin, B, dts, ACC_BASSIN));
     J.descente = yDroit - B.y; // bassin plus bas que jambes tendues (pas, genoux pliés) : une charge portée le suit
     if (e.assis) { B.copy(e.assis); B.y += e.bob || 0; monte.y = B.y; } // assis : bassin posé sur l'assise
@@ -1325,7 +1322,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       _t.subVectors(milieu, B).setY(0);
       const dh = _t.length();
       if (dh > 0.05) {
-        const a = Math.atan2(_t.x, _t.z) - capM;
+        const a = Math.atan2(_t.x, _t.z) - capM + lacetPas; // (le thorax ne suit pas le bassin qui tourne à chaque pas)
         tourne = Math.max(-0.75, Math.min(0.75, Math.atan2(Math.sin(a), Math.cos(a)))) * 0.6 * force;
       }
       penche += Math.max(0, Math.min(0.55, (dh - 0.32) * 0.9 + Math.max(0, B.y + 0.43 - milieu.y) * 0.7)) * force;
@@ -1335,24 +1332,24 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     if (e.pencheMax !== undefined && e.pencheMax !== null) penche = Math.min(penche, e.pencheMax);
     if (e.tourneMax !== undefined && e.tourneMax !== null) tourne = Math.max(-e.tourneMax, Math.min(e.tourneMax, tourne));
     if (e.tournePlus) tourne += e.tournePlus;
-    // en marchant : tronc un peu penché vers l'avant, et qui s'assouplit à chaque pas (il fléchit un peu plus quand le
-    // bassin est au plus bas, au contact du talon : ≈ 0,7° ; valeur non validée)
+    // en marchant : tronc un peu penché vers l'avant, plus avec une charge d'un côté, moins avec une charge devant
     const marche = bal?.marche || 0;
     const chC = borne(bal?.charge || 0) * (1 - Math.abs(bal?.coteCharge || 0)); // charge portée devant (CH_DEVANT)
-    let pencheMarche = 0.05 * marche + 1.2 * Math.min(0, bal?.bob || 0) * -marche - CH_RECUL * Math.abs(chP) - CH_DEVANT * chC;
+    let pencheMarche = 0.05 * marche + marche * (CH_AVANT * Math.abs(chP) - CH_DEVANT * chC);
     if (e.penche !== undefined && e.penche !== null) { penche = e.penche; pencheMarche = 0; }
     if (e.penchePlus) penche = penche * (1 - wa) + wa * Math.max(penche, 0.04 + e.penchePlus) + (1 - wa) * e.penchePlus;
     { const T = suivre(sansSaut.tronc, _t.set(tourne, penche, e.inclineLat || 0), dts, ACC_TRONC); tourne = T.x; penche = T.y; }
     const sf = e.souffle ? 0.012 * Math.sin(e.souffle * 1.6) : 0; // respiration
-    // épaules qui tournent à l'inverse du bassin en marchant (le tronc se tord, surtout au milieu du dos) ; épaule qui
-    // descend un peu du côté du pied posé (le bassin s'y porte : lateral, + vers la gauche ; ≈ 1,7° au plus, valeur
-    // non validée)
+    // en marchant, le thorax tourne, penche et roule comme relevé (marche-captee.js) : bien moins que le bassin, et en
+    // retard sur lui ; les vertèbres passent de l'un à l'autre
+    if (am) pencheMarche += am * corpsMarche('pencheT', cM, pM);
+    const tordM = am ? am * corpsMarche('lacetT', cM, pM) - lacetPas : -lacetPas, roulisM = am ? am * corpsMarche('roulisT', cM, pM) : 0;
     const rA = wa * ao[10]; // (roulis du thorax appris)
-    const roulis = -2 * ((bal?.lateral || 0) + attente.x) + CH_INCL * chP - sansSaut.tronc.x.z; // (+ : penché vers la droite, à l'opposé d'une charge à gauche)
+    const roulis = -2 * attente.x + CH_INCL * chP - sansSaut.tronc.x.z; // (+ : penché vers la droite, à l'opposé d'une charge à gauche)
     for (let k = 0; k < VERTEBRES.length; k++) {
-      D[VERTEBRES[k]].setFromAxisAngle(HAUT, (tourne - 1.6 * lacetPas) * PART_TOURNE[k])
-        .multiply(_q.setFromAxisAngle(AXE_Z, roulis * PART_TOURNE[k] + apR + (rA - apR) * PART_TOURNE[k]))
-        .multiply(_q2.setFromAxisAngle(AXE_X, apP + (penche + pencheMarche + sf - apP) * PART_PENCHE[k]));
+      D[VERTEBRES[k]].setFromAxisAngle(HAUT, (tourne + tordM) * PART_TOURNE[k])
+        .multiply(_q.setFromAxisAngle(AXE_Z, roulis * PART_TOURNE[k] + apR + (rA - apR) * PART_TOURNE[k] + bascule + (roulisM - bascule) * PART_ROULE[k]))
+        .multiply(_q2.setFromAxisAngle(AXE_X, apP + pencheB + (penche + pencheMarche + sf - apP - pencheB) * PART_PENCHE[k]));
     }
     for (let k = 0; bal?.penteVirage && k < VERTEBRES.length; k++) D[VERTEBRES[k]].premultiply(_q.setFromAxisAngle(AXE_Z, -bal.penteVirage * PART_PENCHE[k])); // penché dans le virage (allure)
     P.spine_01.subVectors(R.spine_01, R.pelvis).applyQuaternion(qBassin).add(R.pelvis); // (suit le bassin incliné)
@@ -1392,12 +1389,11 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
         // (le bras et, plus encore, l'avant-bras : angle de port du coude), pour que la main passe à côté de la
         // cuisse et de la hanche du couvre-tout ; coude un peu plié (≈ 15°), plus en avant qu'en arrière.
         // (angles : valeurs non validées)
-        const sw = bal ? -bal.ampleur * Math.sin(bal.phase + i * Math.PI) : 0; // + : bras en avant
-        const tu = 0.3 * sw; // bras (épaule)
-        const tf = tu + 0.27 + 0.25 * Math.max(0, sw) - 0.08 * Math.max(0, -sw); // avant-bras (coude plié)
+        const ci = am ? bal.cycle[i] : 0, cr = ci - RETARD_MAIN / (2 * Math.PI);
+        const tu = am * brasMarche(ci), sw = tu / 0.3; // bras (épaule), + : en avant (relevé : marche-captee.js)
+        const tf = tu + 0.27 + am * (coudeMarche(ci) - 0.27); // avant-bras (coude plié)
         // main libre : orientée comme l'avant-bras un peu plus tôt dans le cycle (elle « traîne » derrière lui)
-        const swR = bal ? -bal.ampleur * Math.sin(bal.phase - RETARD_MAIN + i * Math.PI) : 0;
-        retard = (0.3 * swR + 0.25 * Math.max(0, swR) - 0.08 * Math.max(0, -swR)) - (tf - 0.27);
+        retard = am * (brasMarche(cr) + coudeMarche(cr) - brasMarche(ci) - coudeMarche(ci));
         doigtsBal = 0.03 * sw; // (doigts à peine plus fermés bras en avant)
         // (bras balancé un peu en biais, comme en vrai : vers l'avant et le milieu du corps, vers l'arrière et
         // l'extérieur ; la main libre, paume vers la cuisse et poignet fléchi, a ses doigts et son pouce plus près de la
