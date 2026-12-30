@@ -1661,7 +1661,8 @@ export function creerRecupDR(ctx) {
       pasAide.ecartPlus = nom ? vidage.table.ecart(nom, u) : 0;
       if (i >= 0) premierPas(pasAide, i);
     }
-    const mt = !_ta.b.dedans || e.etape !== 4 ? null : t >= MAT_T.t0 && t < RC.main ? MAT_T : t >= RC.main && t < RC.bas ? MAT_A : t >= RC.vide && t < RC.axe ? MAT_R : t >= RT.prise && t < RT.axe ? pasTige(rangT()) : null;
+    // (tube vide rapporté : 0,12 s plus tôt, avant que la marche ne lève le pied gauche pour finir ; il part de là)
+    const mt = !_ta.b.dedans || e.etape !== 4 ? null : t >= MAT_T.t0 && t < RC.main ? MAT_T : t >= RC.main && t < RC.bas ? MAT_A : t >= RC.vide - 0.12 && t < RC.axe ? MAT_R : t >= RT.prise && t < RT.axe ? pasTige(rangT()) : null;
     if (mt) poserPas(mt, t);
     else allure(_ta.p, _ta.cap, _ta.d, vPas, auBout ? solBout : solA, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
     matPrec = mt; tMatPrec = t;
