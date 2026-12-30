@@ -10,14 +10,16 @@ import { prendrePar } from './personnage.js';
 export const Y_HANCHE = 1.245;
 // av : m devant le bassin, le long du tube ; biais : doigts inclinés vers l'avant du tube (rad) ; tourne : main côté tube,
 // paume tournée du haut vers le corps (rad)
-export const PORT = { cote: { av: 0.02, biais: 1.1, tourne: 1.3 }, devant: { av: 0.36, biais: 0.55 } };
+// (mains à 47 cm l'une de l'autre, de part et d'autre du milieu du tube ; 34 cm avant la vague capte3)
+export const PORT = { cote: { av: -0.09, biais: 1.1, tourne: 1.3 }, devant: { av: 0.38, biais: 0.55 } };
 export const BIAIS = 0.38; // rad, bassin tourné vers le tube (les pieds suivent le chemin)
 // Marche avec le tube plein (plus de 45 kg, 100 lb) : vitesse (m/s) et durée du départ et de l'arrêt (s), plus lentes qu'à
 // vide. De vraies personnes qui portent une valise de 2,5 à 9 kg d'un côté vont à 0,73 à 0,95 m/s (captations 70_01 à
-// 70_13, université Carnegie Mellon) ; aucune ne porte 45 kg : valeurs non validées.
-export const MARCHE_PLEIN = { v: 0.8, r: 1.1 };
-// Tube vide (≈ 15 kg) : la même fourchette captée, vitesse (m/s) et rampes (s) ; aucun bout du tube au-dessus de 1 m/s.
-export const MARCHE_VIDE = { v: 0.85, r: 0.9 };
+// 70_13, université Carnegie Mellon) ; aucune ne porte 45 kg : plus lent encore, et sous 0,8 m/s ses pas raccourcissent en
+// proportion (allure) : 42 cm au lieu de 54. Valeurs non validées.
+export const MARCHE_PLEIN = { v: 0.63, r: 1.1 };
+// Tube vide (≈ 15 kg) : haut de la même fourchette captée, vitesse (m/s) et rampes (s) ; pas plus longs, départ plus vif.
+export const MARCHE_VIDE = { v: 0.9, r: 0.8 };
 // Passage entre la table et le mât : là où le milieu du tube croise la porte de la clôture (ouverte de z −0,87 à 0,13) : tube
 // et corps (côté +z du tube) à 10 cm au moins des montants. Valeurs réglées contre le décor, non validées.
 const PORTE_TUBE = { x: -3.1, z: -0.56 };
@@ -43,14 +45,35 @@ export function chargePortage(t, RC, out) {
   return plein || vide;
 }
 // Corps pendant le portage (rad, m) : dos droit (tronc penché vers les mains d'au plus DOS), épaules d'équerre avec le
-// bassin (torsion vers les mains d'au plus TORSION), tronc incliné à l'opposé du tube (CONTRE, contrepoids, en plus de
-// celui de la marche chargée), genoux un peu fléchis (PLIE). Valeurs d'aspect, non validées.
-export const DOS = 0.05, TORSION = 0, CONTRE = 0.12, PLIE_PORTE = 0.02;
+// bassin (torsion vers les mains d'au plus TORSION), tronc incliné à l'opposé du tube (contrepoids, en plus de celui de la
+// marche chargée : CONTRE tube plein, CONTRE_VIDE tube vide), genoux un peu fléchis à l'arrêt (PLIE). Valeurs d'aspect, non
+// validées.
+export const DOS = 0.05, TORSION = 0, CONTRE = 0.215, PLIE_PORTE = 0.02;
+const CONTRE_VIDE = 0.12;
+/** Contrepoids (rad, + vers la gauche) pour une charge c : 1 tube plein à droite, −0,5 tube vide à gauche. */
+export const contrepoids = (c) => (c > 0 ? CONTRE : CONTRE_VIDE) * c;
+// En marchant avec le tube plein : genoux qui restent fléchis (SOUS, m de bassin plus bas), qui cèdent encore à chaque talon
+// posé (CEDE, m, pendant la part DUREE du cycle : le poids arrive, la jambe amortit, puis elle repousse), et tronc un peu en
+// avant (AVANT, rad). Tube vide : presque rien. Valeurs d'aspect, non validées.
+const SOUS = 0.026, CEDE = 0.038, DUREE = 0.36, AVANT = 0.07;
+// Regard en portant : jamais plus bas que cette pente sous l'horizontale (tube plein, tube vide), depuis des yeux à Y_YEUX.
+const PENTE_REGARD = [0.3, 0.14], Y_YEUX = 1.9;
 /** w : part du portage (0 → 1) ; charge : 1 tube plein à droite, −0,5 tube vide à gauche ; porte (0 → 1) : dans la porte de
- *  la clôture (il passe entre le tube et le montant : contrepoids presque nul). */
+ *  la clôture (il passe entre le tube et le montant : contrepoids réduit). */
 export function corpsPortage(pose, w, charge, porte = 0) {
-  pose.pencheMax = w > 0 ? mix(0.6, DOS, w) : null; pose.tourneMax = w > 0 ? mix(0.45, TORSION, w) : null;
-  pose.inclineLat = CONTRE * charge * w * (1 - 0.8 * porte); pose.plie += PLIE_PORTE * w;
+  const vide = charge < 0, al = pose.balance, m = lisse((al?.marche || 0) / 0.5);
+  pose.pencheMax = w > 0 ? mix(0.6, DOS, w) : null; pose.tourneMax = w > 0 ? mix(0.45, vide ? TORSION + 0.08 * m : TORSION, w) : null;
+  pose.inclineLat = contrepoids(charge) * w * (1 - (vide ? 0.7 : 0.25) * porte); pose.plie += PLIE_PORTE * w;
+  if (w <= 0) return;
+  if (al && al.cycle && m > 0) { // (bob : descente du bassin ; le tube, contre la hanche, la suit : creerBalancement)
+    let cede = 0; for (const c of al.cycle) if (c < DUREE) cede += Math.sin(Math.PI * (c / DUREE) ** 0.8) ** 2;
+    al.bob = -w * m * (vide ? 0.25 : 1) * (SOUS + CEDE * Math.min(1, cede));
+  }
+  if (!vide) pose.penchePlus = (pose.penchePlus || 0) + AVANT * w * m;
+  if (pose.regard && pose.centre && m > 0) { // (en passant la porte, il regardait son seuil sous son nez, tête baissée)
+    const d = Math.hypot(pose.regard.x - pose.centre.x, pose.regard.z - pose.centre.z), y = Y_YEUX - PENTE_REGARD[vide ? 1 : 0] * d;
+    pose.regard.y += w * m * Math.max(0, y - pose.regard.y);
+  }
 }
 
 const _c = new THREE.Vector3(), _x = new THREE.Vector3(), _n = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _Y = new THREE.Vector3(0, 1, 0);
@@ -59,6 +82,10 @@ const _c = new THREE.Vector3(), _x = new THREE.Vector3(), _n = new THREE.Vector3
 // 0,1 s plus tard, et ses bouts montent, descendent et s'écartent de 1 à 3 cm (BOUT : rad par m de retard). Valeurs
 // d'aspect, non validées ; la main qui porte la valise, dans les captations 70_01 à 70_13, balance elle aussi à chaque pas.
 const FREQ = 1.9, AMORTI = 0.7, BOUT = [0.4, 0.4];
+// Tube vide (son bas part devant, la lance traîne ; plein : l'inverse) : plus léger, il pend au bout de bras plus ouverts,
+// BAS_VIDE m plus bas (toujours à la hanche : ≈ 0,95 m des semelles), son bout avant un peu levé (LEVE_VIDE, rad), et il
+// balance davantage (BALANCE_VIDE fois).
+const BAS_VIDE = 0.065, LEVE_VIDE = 0.03, BALANCE_VIDE = 1.8;
 /** longueur : du tube (m). La fonction rendue déplace la matrice du tube (axe x vers son bout avant, origine à ce bout) :
  *  t : temps continu (s) ; w : part (0 → 1) ; baisse : descente du bassin (m) ; cote : son déport vers la gauche (m) ; f :
  *  devant. */
@@ -75,9 +102,10 @@ export function creerBalancement(longueur) {
     const M = tube.matrix, el = M.elements;
     _x.set(el[0], el[1], el[2]).normalize(); _c.set(el[12], el[13], el[14]).addScaledVector(_x, -longueur / 2); // (milieu du tube)
     _n.set(f.z, 0, -f.x); // sa gauche
+    const vide = _x.dot(f) > 0, a = vide ? BALANCE_VIDE : 1;
     // (le bassin descend, le tube le suit en retard : la main de la hanche tire l'arrière vers le bas, l'avant se lève)
-    _q.setFromAxisAngle(_n, -w * BOUT[0] * (x[0] - but[0])).multiply(_q2.setFromAxisAngle(_Y, w * BOUT[1] * (x[1] - but[1])));
-    _x.applyQuaternion(_q); _c.y += w * x[0]; _c.addScaledVector(_n, w * x[1]);
+    _q.setFromAxisAngle(_n, -w * (a * BOUT[0] * (x[0] - but[0]) + (vide ? LEVE_VIDE : 0))).multiply(_q2.setFromAxisAngle(_Y, w * a * BOUT[1] * (x[1] - but[1])));
+    _x.applyQuaternion(_q); _c.y += w * (x[0] - (vide ? BAS_VIDE : 0)); _c.addScaledVector(_n, w * x[1]);
     M.setPosition(0, 0, 0).premultiply(_M.makeRotationFromQuaternion(_q)); // (rotation autour du milieu)
     M.setPosition(_c.addScaledVector(_x, longueur / 2)); tube.matrixWorldNeedsUpdate = true;
   };
