@@ -1635,9 +1635,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   }
   /** Corps de l'aide-foreur dans ses gestes avec la swivel et les rods (étape 5), pieds posés : bassin avancé (av) et
    *  déporté vers sa gauche (lat, m), genoux pliés (plie, m), dos penché (penche) et tronc tourné vers sa gauche (tourne,
-   *  rad), en plus de ce que donne le corps appris (appris : sa part). Il plie les genoux avant de prendre ou de lever, pousse avec les
-   *  jambes, et son poids passe d'un pied à l'autre pendant qu'il visse : bassin 1 à 9 cm/s, 2 à 4 cm d'étendue sur de
-   *  vraies personnes qui vissent (mouvements captés 62_04 à 62_06). Places et ampleurs : valeurs non validées. */
+   *  rad), en plus de ce que donne le corps appris (appris : sa part). Il plie les genoux avant de prendre ou de lever,
+   *  pousse avec les jambes, et son poids passe d'un pied à l'autre pendant qu'il visse : bassin 1 à 9 cm/s, 2 à 4 cm
+   *  d'étendue sur de vraies personnes qui vissent (mouvements captés 62_04 à 62_06). Ampleurs : valeurs non validées. */
   const _gr = { av: 0, lat: 0, plie: 0, penche: 0, tourne: 0, appris: 1 };
   function gesteRod(t) {
     const g = _gr; g.av = g.lat = g.plie = g.penche = g.tourne = 0; g.appris = 1;
@@ -1661,8 +1661,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       }
       g.av += AVANCE_M * de(RS.axe - 1.5, 1.1, RS.visse, 0.6); // rod entrée et vissée : le bassin s'avance vers le mât
       { // il pousse le bout mâle dans la tête, vers sa gauche, le corps avec la main droite
-        const c = coupEntre(t), k = c.rod < D_ENTRE ? c.kr > 0 ? 1 - c.kr : (c.k - (K_VIS[1] - L_ENTRE)) / L_ENTRE : 1, w = de(RS.axe - 0.2, 0.4, RS.entre - 0.1, 0.5);
-        g.lat += (0.035 * Math.max(0, Math.min(1, k)) - 0.015) * w; g.tourne += 0.06 * (Math.max(0, Math.min(1, k)) - 0.5) * w;
+        const c = coupEntre(t), k = c.kp - c.kr, w = de(RS.axe - 0.2, 0.4, RS.entre - 0.1, 0.5);
+        g.lat += (0.035 * k - 0.015) * w; g.tourne += 0.06 * (k - 0.5) * w;
       }
       visse((t - RS.entre - T0_ROULE) / T_QUART, de(RS.entre, T0_ROULE, RS.visse - 0.1, 0.5));
     } else if (t >= RK.face - 0.6 && t < PO.s2) { // rod suivante : un peu accroupi pour la prendre au rack, puis pour poser le bout mâle
@@ -3161,15 +3161,15 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const K_VIS = [-0.45, -0.58], K_VIS0 = [K_GANT, K_VIS[1]]; // mains (axe) pour visser à la main (près de la tête : poignets sous ses yeux ; valeurs d'aspect)
   // Bout mâle entré dans la tête en N_ENTRE petits coups : la droite pousse la rod jusque derrière la gauche (K_VIS),
   // revient de L_ENTRE le long de la rod et recommence (elle ne traverse pas la gauche). rod : chemin fait par la rod (m) ;
-  // k : main droite le long de l'axe ; kr : son retour (valeurs non validées). Le train attend levé de LEVEE
+  // k : main droite le long de l'axe ; kp : sa poussée, kr : son retour (valeurs non validées). Le train attend levé de LEVEE
   // (fin de passe) : la rod entre d'autant moins loin.
   const N_ENTRE = 3, D_ENTRE = -K_ALIGNE - LEVEE - JEU_MAIN, K_D0 = K_ALIGNE - ROD_L + PRISE_AXE[1];
   const L_ENTRE1 = K_VIS[1] - K_D0, L_ENTRE = (D_ENTRE - L_ENTRE1) / (N_ENTRE - 1);
-  const _ce = { rod: 0, k: 0, kr: 0 };
+  const _ce = { rod: 0, k: 0, kp: 0, kr: 0 };
   function coupEntre(t) {
     const x = Math.max(0, Math.min(1, (t - RS.axe) / (RS.entre - RS.axe))) * (N_ENTRE - 0.35); // (0,65 : pousse ; 0,35 : revient)
     const j = Math.min(N_ENTRE - 1, Math.floor(x)), kp = lisse((x - j) / 0.65);
-    _ce.kr = j < N_ENTRE - 1 ? lisse((x - j - 0.65) / 0.35) : 0;
+    _ce.kp = kp; _ce.kr = j < N_ENTRE - 1 ? lisse((x - j - 0.65) / 0.35) : 0;
     _ce.rod = j ? L_ENTRE1 + L_ENTRE * (j - 1 + kp) : L_ENTRE1 * kp;
     _ce.k = K_VIS[1] - (j ? L_ENTRE : L_ENTRE1) * (1 - kp) - L_ENTRE * _ce.kr;
     return _ce;
@@ -3390,12 +3390,12 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   }
   const rkPt = (s, out) => out.copy(rkE.A).addScaledVector(rkE.d, s); // point de la rod suivante à s du bout femelle
   // Glissements des mains le long de la rod suivante : [main, début, fin (part de la phase), phase, prise d'arrivée (s du
-  // bout femelle)]. Rod debout (tirée) : la gauche monte, puis la droite (une main après l'autre, la gauche toujours
-  // au-dessus) ; pendant la bascule, la droite, puis la gauche vont aux prises de port, de part et d'autre du centre de
-  // gravité ; bout femelle posé, elles glissent vers le support avant de poser le bout mâle.
-  const GLISSE_RK = [[1, 0.05, 0.47, 'bascule', PRISE_RK[1][1]],
-    [0, 0.5, 0.92, 'bascule', PRISE_RK[1][0]], [0, 0.3, 0.72, 'glisse', PRISE_RK[2][0]], [1, 0.35, 0.7, 'glisse', PRISE_RK[2][1]]];
-  const PHASE_RK = { tire: ['prise', 'tire'], bascule: ['tire', 'bascule'], glisse: ['posef', 'glisse'] };
+  // bout femelle)]. Prise à hauteur de poitrine et de coude, elle ne glisse pas pendant qu'il la tire ; pendant la
+  // bascule, la droite, puis la gauche vont aux prises de port, de part et d'autre du centre de gravité ; bout femelle
+  // posé, elles glissent vers le support avant de poser le bout mâle.
+  const GLISSE_RK = [[1, 0.05, 0.47, 'bascule', PRISE_RK[1][1]], [0, 0.5, 0.92, 'bascule', PRISE_RK[1][0]],
+    [0, 0.3, 0.72, 'glisse', PRISE_RK[2][0]], [1, 0.35, 0.7, 'glisse', PRISE_RK[2][1]]];
+  const PHASE_RK = { bascule: ['tire', 'bascule'], glisse: ['posef', 'glisse'] };
   const gRk = (t, [, a, b, ph]) => { const t0 = RK[PHASE_RK[ph][0]], d = RK[PHASE_RK[ph][1]] - t0; return (t - t0 - a * d) / ((b - a) * d); };
   /** Prise de la main i sur la rod suivante (s du bout femelle). */
   const priseRk = (i, t) => {
