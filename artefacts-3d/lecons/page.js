@@ -33,6 +33,7 @@ let tous = true; // la foreuse entière, avec tous ses mécanismes animés ensem
 let noms = false; // vue d'ensemble : noms des mécanismes, avec un trait vers chacun
 let flux = []; // matières qui défilent dans ses vrais boyaux
 let pleine = false; // la foreuse telle qu'elle est, en vraies couleurs, sans ses mécanismes
+let translucide = false; // la foreuse en transparence plutôt qu'ouverte en coupe
 let isole = false; // la personne a choisi de voir les mécanismes seuls ; sinon chacun s'ouvre dans sa foreuse
 let categorie = ''; // famille de mécanismes montrée seule sur la foreuse entière ('' : toutes)
 let ecran = false; // la 3D prend tout l'écran ; les explications passent dans la carte
@@ -66,7 +67,7 @@ const AUTOUR = [[0, 0], ...[9, 18, 27].flatMap((d) => Array.from({ length: 8 }, 
   /** Première pièce de la foreuse vraiment visible à cet endroit : ni coupée par l'ouverture, ni un mécanisme. */
   const visible = (e, dx, dy) => viser(e, dx, dy, [viewer.model.root]).find(({ object, point }) => !(lieu.complet || lieu).objets.some((g) => dans(object, g)) && !coupe(point, viewer.camera));
   /** Un boyau caché derrière la tôle ne répond pas, sauf ceux du mécanisme choisi, dessinés par-dessus. */
-  const cachee = (e, dx, dy, distance) => { if (!lieu.tous || categorie || lieu.liste[choisi]) return false; const h = visible(e, dx, dy); return !!h && h.distance < distance - 0.02; };
+  const cachee = (e, dx, dy, distance) => { if (translucide || !lieu.tous || categorie || lieu.liste[choisi]) return false; const h = visible(e, dx, dy); return !!h && h.distance < distance - 0.02; };
   viewer._pick = (e) => {
     const survol = e.type === 'pointermove' || e.type === 'dblclick', points = survol ? AUTOUR.slice(0, 1) : AUTOUR;
     if (e.type === 'dblclick') return null;
@@ -84,7 +85,7 @@ const AUTOUR = [[0, 0], ...[9, 18, 27].flatMap((d) => Array.from({ length: 8 }, 
     }
     if (survol) return null;
     // un boyau qui ne coule pas, visible sous le doigt : il se dit aussi
-    for (const [dx, dy] of points.slice(0, 9)) { const h = visible(e, dx, dy), k = h ? tuyaux.findIndex((q) => q.meshes.includes(h.object)) : -1; if (k >= 0) return ['boyau', k]; }
+    for (const [dx, dy] of points.slice(0, 9)) { const h = translucide ? viser(e, dx, dy, tuyaux.flatMap((q) => q.meshes))[0] : visible(e, dx, dy), k = h ? tuyaux.findIndex((q) => q.meshes.includes(h.object)) : -1; if (k >= 0) return ['boyau', k]; }
     if (!lieu.tous) return null;
     // ailleurs sur la foreuse : le mécanisme le plus proche de l'endroit touché
     const h = visible(e, 0, 0); if (!h) return null;
@@ -202,17 +203,37 @@ function couler(mat, boyaux, choisis, periode = boyaux.periode) {
 function relier(liste) { devoiler(); const mat = couler(new Map(lieu.sansHuile), liste.flatMap((q) => q.boyaux), true, conduitsDe(viewer.model).periode); flux = [...fluides.values()]; return mat; }
 function habiller() {
   if (!lieu) return;
-  if (lieu.tous) devoiler(); else for (const o of voilees) percevoir(o, pleine ? null : lieu.habits.get(o));
+  if (lieu.tous) devoiler();
   // Un mécanisme ou une catégorie choisis restent seuls : avec les boyaux qui y mènent.
   const seul = lieu.tous && lieu.liste[choisi]; if (lieu.tous) lieu.habits = categorie || seul ? relier(seul ? [seul] : lieu.liste) : lieu.avecHuile;
-  viewer.setBaseMaterials(pleine ? [] : lieu.habits); lieu.objets.forEach((g, i) => { g.visible = !pleine && (seul ? seul.racines.includes(g) : lieu.tous || !i); }); for (const g of lieu.traits) g.visible = !pleine && (!seul || seul.traits.includes(g));
+  vetir(); lieu.objets.forEach((g, i) => { g.visible = !pleine && (seul ? seul.racines.includes(g) : lieu.tous || !i); }); for (const g of lieu.traits) g.visible = !pleine && (!seul || seul.traits.includes(g));
   percer(); viewer.invalidate(); legender();
+}
+// Vue translucide : chaque pièce de la foreuse en voile de sa couleur, sans cacher ce qu'il y a dedans.
+const PALE = new THREE.MeshStandardMaterial({ color: 0x93a0ac, roughness: 0.9, opacity: 0.16, blending: THREE.CustomBlending, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, depthWrite: false }); // dessinée avec les pièces opaques, pas après elles
+const spectres = new Map(), MAT_NET = { 'lp12-4845': '3' }; // mât dessiné plus net : replié contre son bras, il semblait double
+function spectre(m, net) {
+  const h = [].concat(m)[0]?.color?.getHex() ?? 0x93a0ac, c = net ? `${h}n` : h;
+  if (!spectres.has(c)) { const q = PALE.clone(); q.color.setHex(h); if (net) { q.opacity = 0.62; q.depthWrite = true; } else { q.color.lerp(new THREE.Color(0x93a0ac), 0.6); q.opacity = 0.2; } spectres.set(c, q); }
+  return spectres.get(c);
+}
+const eaux = new Map(); // fluide d'un boyau vu à travers la foreuse translucide
+function fluideClair(m, choisi_) {
+  const k = `${m.uuid}${choisi_}`; if (!eaux.has(k)) eaux.set(k, Object.assign(new THREE.MeshStandardMaterial().copy(m), { side: THREE.FrontSide, transparent: true, opacity: choisi_ ? 0.8 : 0.5, depthWrite: false }));
+  return eaux.get(k);
+}
+/** Met à la foreuse ses habits : vraies matières (coupées par percer()), voile translucide, ou rien de particulier quand elle est pleine. */
+function vetir() {
+  for (const o of voilees) percevoir(o, pleine || translucide ? null : lieu.habits.get(o));
+  if (pleine || !translucide) { viewer.setBaseMaterials(pleine ? [] : lieu.habits); return; }
+  const nets = new Set(); if (lieu.tous && MAT_NET[lieu.id]) for (const g of trouver(viewer.model.root, MAT_NET[lieu.id])) g.traverse((o) => nets.add(o));
+  viewer.setBaseMaterials(new Map([...lieu.habits].map(([o, m]) => [o, m.emissiveMap && [...fluides.values()].includes(m) ? fluideClair(m, voilees.has(o)) : lieu.tous ? spectre(m, nets.has(o)) : PALE])));
 }
 /** Ouvre la foreuse devant les mécanismes visibles, dessinés par-dessus elle. */
 function percer() {
-  const vus = pleine || !lieu ? [] : lieu.objets.filter((g) => g.visible);
+  const vus = pleine || translucide || !lieu ? [] : lieu.objets.filter((g) => g.visible);
   for (const g of vus) g.traverse((o) => { if (o.material) [].concat(o.material).forEach(devant); });
-  ouvrirDevant(vus); couvrir(pleine || !lieu ? [] : lieu.habits);
+  ouvrirDevant(vus); couvrir(pleine || translucide || !lieu ? [] : lieu.habits);
 }
 const electrique = (l) => l.f === alimentation || l.f === commande;
 let affiche = null; // leçon dont le mécanisme est à l'écran
@@ -312,7 +333,7 @@ async function situerSurMachine(ligne, garder = false) {
     if (!memes) viewer.setModel(model);
     tics = posee.suite; touche = null; clos = false; horloge = 0.6; attente = 0;
     lieu = { id, vue, traits: posee.traits, nom: l.f === commande ? 'circuit de commande' : pos.elec ? (id === 'cubex-mri-5200' ? 'alimentation électrique (1000 V au manuel)' : 'alimentation 600 V') : /n'est pas dessinée/.test(posee.pose.libre) ? `${nom} (pièce absente du modèle 3D)` : nom, ligne, objets: posee.racines, regard: posee.regard, haut: !!posee.pose.haut, pres: true, habits: couler(new Map(pales), boyauxRelies(conduitsDe(model), id, l.id, posee.meca[0]), true, conduitsDe(model).periode) }; flux = [...fluides.values()];;
-    viewer.setBaseMaterials(lieu.habits); preparerCalque(); if (l.variante || l.variantes) ecrireEtape(); if (garder) poser(); else rembobiner(); lieu.objets.forEach((g, i) => { g.visible = !i; }); percer();
+    vetir(); preparerCalque(); if (l.variante || l.variantes) ecrireEtape(); if (garder) poser(); else rembobiner(); lieu.objets.forEach((g, i) => { g.visible = !i; }); percer();
     $('scene').setAttribute('aria-label', `${nom} : mécanisme animé à sa place sur la ${FOREUSES[id]}, en 3D`);
     $('attente').hidden = true; boutonDehors(); if (ecran) dire(); cadrerLieu(); if (oeil) viewer._moveCamera(...oeil, true); vueSituee = ''; legender();
   } catch (e) { console.error(e); $('attente').textContent = "La foreuse n'a pas pu s'ouvrir sur cet appareil. Ferme d'autres onglets, puis rouvre la page."; }
@@ -378,8 +399,8 @@ function trier() {
   lieu.liste = c.liste.filter((q) => !categorie || q.lecon.famille === categorie); lieu.objets = lieu.liste.flatMap((q) => q.racines); lieu.traits = lieu.liste.flatMap((q) => q.traits);
   for (const g of [...c.objets, ...c.traits]) g.visible = lieu.objets.includes(g) || lieu.traits.includes(g);
   devoiler(); lieu.habits = categorie ? relier(lieu.liste) : lieu.avecHuile; tics = lieu.liste.flatMap((q) => q.tics); choisi = -1; pleine = false;
-  viewer.setBaseMaterials(lieu.habits); poser(); percer(); menu();
-  $('scene').setAttribute('aria-label', `${FOREUSES[lieu.id]} entière, ouverte en coupe, avec ${categorie ? `« ${categorie} » : ` : 'ses '}${lieu.liste.length} mécanismes animés, en 3D`);
+  vetir(); poser(); percer(); menu();
+  $('scene').setAttribute('aria-label', `${FOREUSES[lieu.id]} entière, ${translucide ? 'translucide' : 'ouverte en coupe'}, avec ${categorie ? `« ${categorie} » : ` : 'ses '}${lieu.liste.length} mécanismes animés, en 3D`);
 }
 const ELECTRICITE = FAMILLES[0][0];
 /** Montre une catégorie de mécanismes sur la foreuse, ou toutes. */
@@ -600,6 +621,7 @@ function boutonDehors() {
   $('ecran').hidden = mode === 'quiz'; $('dire').hidden = !ecran || tous || mode === 'quiz';
   $('retour').hidden = $('pres').hidden = !lieu || tous; $('pres').textContent = categorie ? 'Toute la catégorie' : 'Tous les mécanismes'; $('ou').hidden = !!lieu || tous || mode === 'quiz' || !ligneOu();
   $('huile').hidden = pleine || mode === 'quiz' || (!tous && !lecon.trajet) || clos; $('huile').textContent = huile ? 'Voir les pièces' : `Voir ${tous ? "l'huile" : lecon.fluide}`;
+  $('voile').hidden = !lieu || pleine || mode === 'quiz'; $('voile').textContent = translucide ? 'En coupe' : 'Translucide'; $('voile').setAttribute('aria-label', translucide ? 'Voir la foreuse en vraies couleurs, ouverte en coupe' : 'Voir la foreuse translucide');
   $('pleine').hidden = !lieu || mode === 'quiz'; appuye($('pleine'), pleine); $('pleine').textContent = pleine ? 'Voir les mécanismes' : 'Voir la foreuse 3D';
   $('noms').hidden = pleine || !tous || mode === 'quiz'; appuye($('noms'), noms);
   $('dehors').hidden = mode === 'quiz' || !lecon.dehors || !!lieu || tous; appuye($('dehors'), clos); $('dehors').textContent = clos ? "Voir l'intérieur" : 'Vu de dehors';
@@ -675,6 +697,7 @@ $('categorie').onchange = (e) => ouvrirCategorie(e.target.value);
 $('jouer').onclick = () => jouer(!joue);
 $('dehors').onclick = () => { clos = !clos; boutonDehors(); montrer(lecon, clos); };
 $('huile').onclick = () => { huile = !huile; pleine = false; boutonDehors(); if (tous) montrerTous(lieu.id, true); else if (lieu) situerSurMachine(lieu.ligne, true); else montrer(lecon, false, true); };
+$('voile').onclick = () => { translucide = !translucide; if (pleine) pleine = false; habiller(); boutonDehors(); };
 $('pleine').onclick = () => { pleine = !pleine; $('carte').hidden = true; touche = null; choisi = -1; cerner(); habiller(); boutonDehors(); if (pleine) cadrerPleine(); else cadrerLieu(); };
 /** Foreuse entière : on garde l'angle de vue et on s'approche, au lieu de repartir de loin. */
 function cadrerPleine() { if (lieu.tous) return; const b = new THREE.Box3(); viewer.model.root.traverse((o) => { if (o.isMesh && !lieu.objets.some((g) => { let q = o; while (q) { if (q === g) return true; q = q.parent; } return false; })) b.expandByObject(o); }); viewer.frame({ box: b, dir: viewer.model.view.dir || [1, 0.5, 1.2] }); }

@@ -64,7 +64,7 @@ export function percevoir(o, m) {
   let j = o.userData.jumelle;
   if (!m) { if (j) j.visible = false; return; }
   if (!voiles.has(m)) voiles.set(m, Object.assign(new m.constructor().copy(m), { transparent: true, opacity: 0.42, depthFunc: THREE.GreaterDepth, depthWrite: false }));
-  if (!j) { j = o.userData.jumelle = new THREE.Mesh(o.geometry, voiles.get(m)); j.raycast = () => {}; j.renderOrder = 3; o.add(j); }
+  if (!j) { j = o.userData.jumelle = new THREE.Mesh(o.geometry, voiles.get(m)); j.raycast = () => {}; j.userData.garde = true; j.renderOrder = 3; o.add(j); }
   j.material = voiles.get(m); j.userData.baseMaterial = undefined; j.visible = true;
 }
 
