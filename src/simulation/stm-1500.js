@@ -801,18 +801,18 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     return o;
   }
   // Pieds pendant le tirage (6e vague) : posés et levés ici (piedsTir), l'allure reprend à RC.main. Pied gauche vers la tête, tourné vers
-  // elle, droit en arrière, ouvert (le genou passe à côté du support du mât). Un vrai pas toutes les deux tirées, de près de 30 cm : le
-  // droit recule au début de la tirée, le poids encore sur le gauche, puis revient quand il se repenche vers la tête ; ou le gauche
+  // elle, droit en arrière, ouvert (le genou passe à côté du support du mât). Un vrai pas toutes les deux tirées, d'une vingtaine de
+  // centimètres : le droit recule au début de la tirée, le poids encore sur le gauche, puis revient quand il se repenche vers la tête ; ou le gauche
   // part vers la tête, il prend plus loin, et ce pied revient avec le tube. À l'arrêt, le droit se rapproche du gauche : il se redresse.
   // [début (s depuis RC.decr), durée (s), pied, place x et z (m, repère sim), cap (rad)] ; à la fin, pieds côte à côte, comme les
   // attend la suite. DECAL_TIR : place du corps à la fin (m : il a un peu suivi le tube). Valeurs non validées.
   const DECAL_TIR = -0.05, CAP_TIR = 0.2, RECUL_T = 0.045; // (CAP_TIR : bassin tourné vers la tête, rad ; RECUL_T : bassin moins avancé, m)
   const instTir = (k, f) => TIR_T[k] + f * TIR[k][0];
   const PAS_TIR = [[-1.55, 0.5, 0, 0.38, 0.43, 0.30], [-0.95, 0.5, 1, -0.09, 0.41, -0.25],
-    [instTir(1, -0.02), 0.55, 1, -0.37, 0.43, -0.35], [instTir(1, 0.60), 0.6, 1, -0.09, 0.41, -0.25],
-    [instTir(2, 0.62), 0.55, 0, 0.66, 0.36, 0.45], [instTir(3, 0.34), 0.6, 0, 0.37, 0.43, 0.28],
-    [TIR_T[5] - 0.05, 0.58, 1, -0.37, 0.43, -0.35], [instTir(K_ARRET, 0.72), 0.65, 1, -0.02, 0.41, -0.20], [TIR_T[K_ARRET + 1] - 0.62, 0.5, 1, -0.09, 0.41, -0.25],
-    [instTir(6, 0.62), 0.55, 0, 0.65, 0.36, 0.45], [instTir(7, 0.36), 0.6, 0, 0.36, 0.43, 0.28],
+    [instTir(1, -0.02), 0.55, 1, -0.30, 0.43, -0.35], [instTir(1, 0.60), 0.6, 1, -0.09, 0.41, -0.25],
+    [instTir(2, 0.62), 0.55, 0, 0.58, 0.36, 0.45], [instTir(3, 0.34), 0.6, 0, 0.37, 0.43, 0.28],
+    [TIR_T[5] - 0.05, 0.58, 1, -0.30, 0.43, -0.35], [instTir(K_ARRET, 0.72), 0.65, 1, -0.02, 0.41, -0.20], [TIR_T[K_ARRET + 1] - 0.62, 0.5, 1, -0.09, 0.41, -0.25],
+    [instTir(6, 0.62), 0.55, 0, 0.58, 0.36, 0.45], [instTir(7, 0.36), 0.6, 0, 0.36, 0.43, 0.28],
     [instTir(9, 0.10), 0.5, 1, -0.081, 0.42, 0], [instTir(9, 0.56), 0.5, 0, 0.303, 0.42, 0]];
   const _pdT = [{ t: NaN, r: 0, w: 1 }, { t: NaN, r: 0, w: 1 }]; // (r : talon levé par le pas, rad ; w : part du talon levé par la poussée, corpsTir)
   /** Pieds de l'aide-foreur pendant le tirage (après allure, dont l'état est tenu à jour : la marche repart de là). */
@@ -865,10 +865,13 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // incliné vers la gauche, tourné vers la gauche, penché (rad), talon gauche, talon droit levés (rad)]. Au départ : poids sur le pied
   // gauche, genou fléchi, tronc vers la tête, penché ; à la fin : assis sur la jambe droite, la gauche tendue, tronc à l'opposé,
   // l'épaule qui tire en arrière. Valeurs non validées
+  // PART_BAS : part gardée des descentes de TIR. Plus bas ou jambes plus écartées, ses épaules descendaient de 20 cm et ses mains se
+  // retrouvaient au niveau du casque (« jamais au-dessus de la tête ») ; ici, pas plus haut qu'avant (36 cm au-dessus des épaules au plus).
+  const PART_BAS = 0.2;
   const POSES_TIR = TIR.map(([, , gA, gB, bA, bB, ef], k) => {
     const D = k % 2;
-    return [[gA, 0.06, bA, 0.23 * ef, (D ? 0.16 : 0.04) * ef, 0.05 + 0.05 * ef, 0, 0.30 * ef],
-      [gB, (D ? -0.03 : -0.05) * ef, bB, (D ? -0.17 : -0.23) * ef, (D ? -0.18 : -0.08) * ef, (D ? -0.02 : -0.05) * ef, 0.30 * ef, 0]];
+    return [[gA, 0.06, PART_BAS * bA, 0.23 * ef, (D ? 0.16 : 0.04) * ef, 0.05 + 0.05 * ef, 0, 0.30 * ef],
+      [gB, (D ? -0.03 : -0.05) * ef, PART_BAS * bB, (D ? -0.17 : -0.23) * ef, (D ? -0.18 : -0.08) * ef, (D ? -0.02 : -0.05) * ef, 0.30 * ef, 0]];
   });
   const POSE_SOUFFLE = [-0.05, -0.08, 0, -0.04, -0.20, -0.06, 0, 0], POSE_0 = [0, 0, 0, 0, 0, 0, 0, 0];
   const _pT0 = [0, 0, 0, 0, 0, 0, 0, 0];
