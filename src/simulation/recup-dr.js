@@ -1774,16 +1774,18 @@ export function creerRecupDR(ctx) {
     // tube vide à la hanche, prises du portage : sens de fermeture des mains (personnage.js, cotes) remis à celui qu'attend
     // la suite au mât (il se garde tant qu'elles ne lâchent pas ; masqué pendant le portage)
     poseAide.cotes = e.etape === 4 && _ta.b.dedans && ((t >= RC.dep - 0.3 && t < RC.dep + 0.7) || t > RT.arrive - 1) ? COTES_MAT : null; // (nouvelle tige : pouces vers le bout femelle, du rack au vissage)
-    { // à la table : pieds écartés pendant les efforts, pied du côté où il va qui part le premier (pose-table.js)
+    let pasTable = false;
+    { // à la table : vrais pas réglés d'avance (pose-table.js, pieds) ; hors d'eux, pieds écartés, pied du côté où il va le premier
       const nom = e.etape === 4 && _ta.b.dedans && t >= RC.arr && t < RC.dep ? 'plein' : !_ta.b.dedans && vidEnCours() && e.tv >= vidage.V.retour0 && e.tv < vidage.V.lache2 ? 'fin' : null;
       const u = nom === 'plein' ? t - RC.arr : e.tv - vidage.V.retour0, i = nom ? vidage.table.premier(nom, u) : -1;
       pasAide.ecartPlus = nom ? vidage.table.ecart(nom, u) : 0;
       if (i >= 0) premierPas(pasAide, i);
+      pasTable = vidage.table.pieds(nom, u, pasAide, _ta.p, _ta.cap, _ta.d, solA);
     }
     // (tube vide rapporté : 0,12 s plus tôt, avant que la marche ne lève le pied gauche pour finir ; il part de là)
     const mt = !_ta.b.dedans || e.etape !== 4 ? null : t < MAT_T.t0 ? MAT_D : t >= RT.axe ? MAT_V : t >= MAT_T.t0 && t < RC.main ? MAT_T : t >= RC.main && t < RC.bas ? MAT_A : t >= RC.vide - 0.12 && t < RC.axe ? MAT_R : t >= RT.prise && t < RT.axe ? pasTige(rangT()) : null;
     if (mt) poserPas(mt, t);
-    else allure(_ta.p, _ta.cap, _ta.d, vPas, auBout ? solBout : solA, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
+    else if (!pasTable) allure(_ta.p, _ta.cap, _ta.d, vPas, auBout ? solBout : solA, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
     matPrec = mt; tMatPrec = t;
     vidPrec = vid; dPrec = _ta.d;
     if (attend(t) > 0) pasAide.centre.addScaledVector(_ag.set(Math.cos(_ta.cap), 0, -Math.sin(_ta.cap)), piedAppui(t));

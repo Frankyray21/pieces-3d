@@ -2283,17 +2283,19 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // tube vide à la hanche, prises du portage : sens de fermeture des mains (personnage.js, cotes) remis à celui qu'attend
     // la suite au mât (il se garde tant qu'elles ne lâchent pas ; masqué pendant le portage)
     poseAide.cotes = e.etape === 4 && _ta.b.dedans && t >= RC.dep - 0.3 && t < RC.dep + 0.7 ? COTES_MAT : null;
-    { // à la table : pieds écartés pendant les efforts, pied du côté où il va qui part le premier (pose-table.js)
+    let pasTable = false;
+    { // à la table : vrais pas réglés d'avance (pose-table.js, pieds) ; hors d'eux, pieds écartés, pied du côté où il va le premier
       const nom = e.etape === 4 && _ta.b.dedans && t >= RC.arr && t < RC.dep ? 'plein' : !_ta.b.dedans && vidEnCours() && e.tv >= vidage.V.retour0 && e.tv < vidage.V.lache2 ? 'fin' : null;
       const u = nom === 'plein' ? t - RC.arr : e.tv - vidage.V.retour0, i = nom ? vidage.table.premier(nom, u) : -1;
       pasAide.ecartPlus = nom ? vidage.table.ecart(nom, u) : 0;
       if (i >= 0) premierPas(pasAide, i);
+      pasTable = vidage.table.pieds(nom, u, pasAide, _ta.p, _ta.cap, _ta.d, solAide);
       if (e.etape === 4 && t >= PO.tube && t < RC.main) pasAide.ecartPlus = ECART_TIR; // (derrière la tête : il écarte les pieds avant de prendre le tube)
       if (e.etape === 4 && t >= RC.axe - 1.2 && t < RS.dep - 0.1) pasAide.ecartPlus = ECART_AXE;
     }
     const ap = appuis(t) || appuisTir(t); // (rods, tirage du tube : pieds écartés, un peu décalés, à l'effort)
     if (ap) pasAide.ecartPlus = ap.ecart;
-    allure(ap ? _pApp.set(_ta.p.x + ap.dx, 0, _ta.p.z + ap.dz) : _ta.p, _ta.cap + (ap ? ap.biais : 0), _ta.d, vPas, solAide, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
+    if (!pasTable) allure(ap ? _pApp.set(_ta.p.x + ap.dx, 0, _ta.p.z + ap.dz) : _ta.p, _ta.cap + (ap ? ap.biais : 0), _ta.d, vPas, solAide, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
     if (ap) { pasAide.centre.x -= ap.dx; pasAide.centre.z -= ap.dz; }
     // overshot et tirage (POSTE_T, au bord de la plateforme) : le bassin s'avance au-dessus de l'avant des pieds, vers
     // le tube (pieds posés, ils ne bougent pas), pour que les mains l'atteignent coudes fléchis ; revient à RC.main
