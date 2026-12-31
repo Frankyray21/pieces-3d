@@ -1909,7 +1909,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // (vague capte7 : il finit de se tourner, sur ses deux pieds (PAS_SIGNE), puis lève franchement le bras, la main ouverte à hauteur de tête, à côté de
   // lui, paume vers le foreur ; un aller-retour de l'avant-bras, et il part. BRAS_SIGNE : place de la main depuis l'épaule [dehors, haut, devant], demi-course
   // de l'aller-retour (m), sa durée (s). Valeurs non validées)
-  const BRAS_SIGNE = [0.33, 0.31, 0.20, 0.08, 0.8];
+  const BRAS_SIGNE = [0.44, 0.17, 0.20, 0.08, 0.8]; // (bras franchement écarté : devant le casque, on ne lisait pas le signe)
   const S_AJOUT = (() => {
     const B = encK.sortie(P_FIN, CAP_RK), tT = 1.8, tV = B.duree - 1.3, tP = tV - 2.4, _o = encK.etat(); // (tT : tourné vers le foreur ; tP → tV : battant poussé ; D_BATTANT, D_VERROU + D_MAINS d'enceinte.js)
     const part = B.signe[1] + SIGNE_PLUS; // (il part vers la porte)

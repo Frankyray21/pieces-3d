@@ -58,7 +58,7 @@ export const TEMPS_TABLE = P;
 // (capte7 : + 4 s : la lance descend lentement, loin de ses pieds ; il recule en marchant autour de la lance posée au plancher (couche →
 // pivot) ; pieds écartés, il met le tube à plat des jambes (leve → plat), se tourne vers la caisse en quatre pas (porte → sur), s'arrête,
 // puis pose la lance (lance) et ensuite l'autre bout (droite) ; valeurs non validées)
-const F = { prend: [-0.7, 0], gauche: [-0.3, 0.45], glisse: [0.45, 2.15], bord: [2.15, 4.95], baisse: [4.95, 6.7], couche: [7.0, 18.0], pivot: 10.25, leve: 10.45, plat: 12.4, porte: 12.5, sur: 15.85, lance: [16.2, 16.95], droite: [17.1, 18.0], lache: [18.05, 18.7] };
+const F = { prend: [-0.7, 0], gauche: [-0.3, 0.45], glisse: [0.45, 2.15], bord: [2.15, 4.95], baisse: [4.95, 6.7], couche: [7.0, 18.0], pivot: 10.25, leve: 10.45, plat: 12.4, porte: 12.5, sur: 15.85, lance: [16.2, 16.95], droite: [17.1, 18.0], lache: [18.05, 18.95] };
 export const TEMPS_FIN = F;
 // prises (m du bout de la lance ; m : du milieu du tube) et bassin → axe du tube (m)
 // (sol : accroupi, pour la première poussée ; bord : mains reprises plus bas pour la seconde ; capte7 : sol 17 cm plus haut : à 0,95 m, les bras n'y
@@ -392,17 +392,22 @@ export function creerPoseTable({ longueur, rTube, creux, lance, L: LA, U: UA, ha
     return out;
   }
   const K1F = [[F.baisse[0] + 0.55, F.baisse[0] + 1.25], [F.baisse[0] - 0.05, F.baisse[0] + 0.6]]; // (mains, la droite d'abord, puis la gauche : le tube file dedans pendant que la lance descend, jusqu'à ce qu'elles soient de part et d'autre du point d'équilibre)
+  const _dl = V3();
   /** Fin du vidage (u : s depuis V.retour0) : tube vide, mains par-dessus. */
   function fin(u) {
     const s = sFin(borne(u / F.lache[1]) * F.lache[1]); out.hanche = 0;
-    const lache = 1 - seg(u, F.lache), kf = seg(u, F.glisse), kb = [seg(u, [F.bord[0] + 0.15, F.bord[1]]), seg(u, [F.bord[0], F.bord[1] - 0.15])], k1 = [seg(u, K1F[0]), seg(u, K1F[1])]; // (k1 : l'une après l'autre, les mains glissent jusqu'au centre pendant qu'il se redresse)
+    const hors = seg(u, [F.lache[0], F.lache[0] + 0.5]), lache = 1 - seg(u, [F.lache[0] + 0.42, F.lache[1]]), kf = seg(u, F.glisse), kb = [seg(u, [F.bord[0] + 0.15, F.bord[1]]), seg(u, [F.bord[0], F.bord[1] - 0.15])], k1 = [seg(u, K1F[0]), seg(u, K1F[1])]; // (k1 : l'une après l'autre, les mains glissent jusqu'au centre pendant qu'il se redresse)
     for (let i = 0; i < 2; i++) { // (la droite d'abord, puis la gauche ; le tube ne part que tenu à deux mains)
       const w = Math.min(seg(u, i ? F.prend : F.gauche), lache), d = mix(mix(mix(PR.caisseF[i], PR.bordF[i], kf), PR.solF[i], kb[i]), M + PR.finM[i], k1[i]);
       const g = 1 - 0.45 * Math.max(entre(u, F.bord[0], F.bord[0] + 0.2, F.bord[1] - 0.2, F.bord[1]), entre(u, K1F[i][0], K1F[i][0] + 0.15, K1F[i][1] - 0.15, K1F[i][1]));
       // la droite reste dessous d'un bout à l'autre : elle porte le tube et le pose, puis s'ouvre vers le bas (à droite de la
       // table, jamais entre le tube et la caisse) ; la gauche par-dessus
-      main(i, s, d, i, 0.15, 0, w, g * w, 0.075 + 0.045 * (1 - w));
-      const leve = (i ? -0.08 : 0.08) * (1 - w) * (u > F.lache[0] ? 1 : 0.5); mains[i].poignet.y += leve; mains[i].prise.point.y += leve;
+      main(i, s, d, i, 0.15, 0, w, g * w * (1 - hors), 0.075 + 0.045 * (1 - w));
+      if (hors > 0) { // tube posé : la main s'ouvre, quitte le tube une seule fois et descend le long de la cuisse (avant : le bras relâché montait dans le vide, puis revenait près du tube ; places : valeurs non validées)
+        placeFin(u, _pp); const c = _pp.cap, cote = i ? -0.27 : 0.27, m = mains[i];
+        _dl.set(_pp.p.x + Math.cos(c) * cote + Math.sin(c) * 0.08, hanche.y - 0.2, _pp.p.z - Math.sin(c) * cote + Math.cos(c) * 0.08).sub(m.poignet).multiplyScalar(hors);
+        _dl.y += (i ? -0.05 : 0.06) * Math.sin(Math.PI * hors); m.poignet.add(_dl); m.prise.point.add(_dl);
+      } else { const leve = (i ? -0.04 : 0.04) * (1 - w); mains[i].poignet.y += leve; mains[i].prise.point.y += leve; }
     }
     const wP = Math.min(lisse((u + 0.7) / 0.7), 1 - lisse((u - F.lache[0]) / 0.6));
     // (capte6 : tube vide, une trentaine de livres : jambes peu pliées. capte7 : la lance descend, genoux qui plient et tronc penché ;
