@@ -2200,7 +2200,7 @@ export function creerRecupDR(ctx) {
     // au mât sous charge, torsion du tronc vers les mains d'au plus TOR_MAT : il tourne avec les pieds (MAT_A et MAT_R)
     const wM = auMatPas(t);
     if (wM > 0) poseAide.tourneMax = mix(mix(0.45, TOR_MAT, wM), TORSION, wH);
-    else if (wH <= 0 && e.etape === 4 && (t > RT.dep || b.salut > 0)) poseAide.tourneMax = TORS_RT; // (nouvelle tige, signe, porte : il tourne avec les pieds)
+    else if (wH <= 0 && e.etape === 4 && (t > RT.dep || b.salut > 0)) poseAide.tourneMax = mix(TORS_RT, 0.45, lisse((t - D_AJOUT + 1.3) / 1.2)); // (nouvelle tige, signe, porte : il tourne avec les pieds ; plafond relâché avant l'étape suivante, qui n'en a pas : 0,45 = torsion libre, sinon l'épaule sautait de 3 cm)
     if (e.etape === 4 && b.dedans && t < RC.decr) poseAide.pencheMax = mix(0.6, 0.12 + cD.penche, Math.min(lisse((t - PO.tube) / 0.4), 1 - lisse((t - RC.decr + 0.5) / 0.5))); // (décrochage : de même)
     if (e.etape === 4 && b.dedans && t > RT.prise) poseAide.pencheMax = mix(mix(mix(0.6, PENCHE_PORT, lisse((t - RT.prise - 0.2) / 0.7)), PENCHE_RT, lisse((t - RT.monte) / 0.5)), 0.1 + cD.penche, Math.min(lisse((t - RT.axe) / 0.4), 1 - lisse((t - RT.visse) / 0.5))); // (dos droit : le bassin va vers la tige ; vissage : le tronc suit CORPS_RT)
     // à la table et à la fin du vidage : tenue de pose-table.js (dos droit, ce sont les genoux qui plient)
