@@ -1227,17 +1227,19 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
   // bas (m), tronc penché en plus, tourné et incliné à gauche (rad)]. Dévisser : main dessous, il pousse vers le haut avec les jambes ;
   // revisser : main devant, il tire vers le bas et s'assoit dessus ; du bout des doigts : penché tout près du joint, presque sans
   // bouger. Aucune reprise ne ressemble à une autre. Valeurs d'aspect, non validées.
+  // (capte7 : revisser, il part debout, épaule en arrière, et pousse de l'épaule et du bassin jusqu'au bout du tour ; le filet cherché
+  // genoux souples, dos droit : la tête reste devant l'auvent du panneau, pas dessous ; valeurs non validées)
   const POSE_REP = [
     [[[-0.03, -0.05, 0.115, 0.08, 0.12, 0.06], [0.03, 0.05, 0, -0.03, -0.1, -0.05]],
       [[0, -0.03, 0.07, 0.06, 0.1, 0.04], [0.02, 0.05, 0.005, 0, -0.08, -0.03]],
       [[-0.02, 0.03, 0.05, 0.11, 0.08, 0], [0, -0.02, 0, 0.03, -0.05, 0]],
       [[-0.02, 0.01, 0.08, 0.07, 0.06, 0.04], [-0.01, 0.03, 0.02, 0.05, -0.05, 0]],
       [[-0.02, 0.05, 0.12, 0.08, 0.12, 0.06], [-0.05, -0.05, 0, -0.06, -0.1, -0.05]]],
-    [[[0.03, 0.02, 0.05, 0.15, 0, 0.05], [0.02, -0.01, 0.075, 0.17, 0.05, 0.02]],
-      [[0, 0.04, 0, -0.02, -0.1, -0.03], [-0.02, -0.04, 0.115, 0.03, 0.12, 0.06]],
-      [[0, 0.02, 0, 0, -0.05, 0], [-0.01, -0.02, 0.05, 0.05, 0.08, 0.03]],
-      [[0, -0.04, 0.005, -0.02, -0.09, -0.03], [-0.02, 0.05, 0.085, 0.04, 0.12, 0.05]],
-      [[0.0, 0.04, 0, -0.06, -0.12, -0.05], [-0.07, -0.03, 0.115, 0.06, 0.14, 0.07]]],
+    [[[-0.01, 0.03, 0.05, 0.0, -0.05, 0.04], [-0.02, -0.02, 0.1, 0.02, 0.08, 0.04]],
+      [[0.01, 0.06, 0, -0.12, -0.13, -0.04], [-0.05, -0.06, 0.13, 0.03, 0.15, 0.07]],
+      [[0, 0.03, 0, -0.08, -0.08, -0.02], [-0.03, -0.03, 0.07, 0.03, 0.1, 0.04]],
+      [[0.01, -0.05, 0, -0.12, -0.12, -0.04], [-0.05, 0.06, 0.12, 0.03, 0.15, 0.06]],
+      [[0.01, 0.06, 0, -0.13, -0.14, -0.05], [-0.08, -0.04, 0.14, 0.07, 0.16, 0.08]]],
   ];
   let PISTE = null;
   function piste() {
@@ -1250,7 +1252,7 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
         G(t - 0.03, ...A); G(t + r.q * d - 0.08, ...B);
         // la reprise longue : il se redresse, souffle et change d'appui ; revisser, il se penche ensuite pour vérifier le filet
         if (d * (1 - r.q) > 0.9) {
-          if (s) { G(t + r.q * d + 0.5, -0.045, 0, 0, -0.24, 0, 0); G(t + r.q * d + 0.95, -0.045, 0, 0, -0.22, 0, 0); G(t + d - 0.15, 0.02, -0.01, 0.045, 0.17, -0.04, 0.09); }
+          if (s) { G(t + r.q * d + 0.5, -0.045, 0, 0, -0.24, 0, 0); G(t + r.q * d + 0.95, -0.045, 0, 0, -0.22, 0, 0); G(t + d - 0.15, 0.02, -0.01, 0.06, 0.1, -0.04, 0.09); }
           else { G(t + r.q * d + 0.5, -0.045, 0, 0, -0.24, 0.05, 0); G(t + d - 0.45, -0.045, 0.02, 0, -0.24, 0.08, 0.02); }
         }
       });
@@ -1260,11 +1262,11 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
       p(c + 0.2, 0, 0, 0); p(c + 1.2, 0, 0.03, 0.01, 0, -0.06, 0.03); p(c + 3.0, -0.04, -0.03, 0.03, -0.03, 0.05, 0);
       p(c + 4.2, 0, -0.03, 0.01, 0, 0.07, -0.03); p(c + 5.5, 0, 0.045, 0.03, 0, 0.02, 0.02); p(c + 6.4, -0.04, 0, 0.025, -0.03, 0, 0); p(c + 7.7, -0.01, -0.02, 0.01);
       p(c + 8.4, -0.02, -0.055, 0.045, -0.02, -0.06, -0.03); p(c + g.contact, 0.05, 0.035, 0.03, 0.03, -0.06, 0.03);
-      p(c + d.contact - 0.1, 0.05, -0.03, 0.03, 0.03, 0.06, -0.03); G(c + a[0] - 0.12, 0.05, 0.02, 0, 0.05, 0.06, 0.02);
-      G(c + a[0] + 0.65, -0.07, -0.03, 0.09, 0.06, -0.08, -0.05); G(c + a[1] - 0.1, -0.08, -0.03, 0.095, 0.05, -0.08, -0.05); // (un essai : il s'assoit dessus, rien ne bouge)
-      G(c + a[1] + 0.6, 0.0, 0.03, 0, -0.06, 0.03, 0.02); // (il se redresse, recule un pied)
-      G(c + b[0] - 0.05, 0.0, 0.02, 0, 0.1, 0.08, 0.02); G(c + U_CEDE - 0.1, -0.07, -0.04, 0.12, 0.08, -0.06, -0.05); // (tout son poids dessus, le genou avant plie)
-      G(c + U_CEDE + 0.45, -0.13, -0.07, 0.13, 0, -0.17, -0.06); G(c + d.lache - 0.02, -0.08, -0.04, 0.07, -0.02, -0.08, -0.02); // (ça cède : il part avec, le pied le rattrape)
+      p(c + d.contact - 0.1, 0.05, -0.03, 0.03, 0.03, 0.06, -0.03); G(c + a[0] - 0.12, 0.08, 0.05, -0.02, -0.12, 0.26, 0.06);
+      G(c + a[0] + 0.65, -0.08, -0.06, 0.14, 0.2, -0.2, -0.1); G(c + a[1] - 0.1, -0.09, -0.065, 0.15, 0.21, -0.21, -0.1); // (un essai : il s'assoit dessus, rien ne bouge)
+      G(c + a[1] + 0.6, 0.02, 0.04, -0.02, -0.16, 0.15, 0.04); // (il se redresse, recule un pied)
+      G(c + b[0] - 0.05, 0.08, 0.05, -0.02, -0.1, 0.26, 0.06); G(c + U_CEDE - 0.1, -0.08, -0.07, 0.17, 0.24, -0.21, -0.1); // (tout son poids dessus, le genou avant plie)
+      G(c + U_CEDE + 0.45, -0.13, -0.09, 0.18, 0.12, -0.27, -0.1); G(c + d.lache - 0.02, -0.08, -0.04, 0.07, -0.02, -0.08, -0.02); // (ça cède : il part avec, le pied le rattrape)
       G(c + d.lache + 0.7, 0.0, 0.01, 0, -0.05, 0, 0.01); p(c + d.col + 0.2, 0.02, -0.03, 0.035, 0.02, 0.05, -0.02);
       p(c + g.col + 0.1, -0.02, 0.045, 0.04, 0, -0.06, 0.03); p(c + T.avance[0], -0.03, 0.02, 0.02, -0.02, 0, 0); p(c + T.avance[1], 0, 0, 0.01);
       p(c + T.rp[1][1], 0.0, -0.045, 0.02, 0, 0.1, -0.03); p(c + T.rp[1][3], 0.01, 0.03, 0.035, 0.0, 0.05, 0.0); p(c + T.rp[0][0] + 0.35, -0.03, -0.05, 0.02, -0.02, 0, -0.02);
@@ -1276,27 +1278,27 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
       const [tG, tP] = finAcc(0), R3 = V.chg + 0.2 + 0.36 * (V.c3 - V.chg);
       G(V.devisse + 0.25, -0.02, 0.03, 0.03, 0.02, 0.03, 0); G(T_REPOS + 0.1, -0.03, 0.02, 0.01, -0.03, 0.05, 0);
       G(T_REPOS + D_REPOS - 0.1, 0.02, -0.05, 0.12, 0.08, 0.04, -0.03); // (il descend sur ses jambes avec le bas du tube, qu'il pose sur la caisse)
-      G(V.pose - 0.2, 0.03, 0.06, 0.1, 0.09, 0.14, 0.08); G(V.pose + 0.65, -0.03, 0, 0, -0.12, 0, 0); // (tourné vers la tête, il la couche ; il se redresse)
-      G(V.desc0 + 0.5, -0.04, 0.0, 0, -0.12, 0.02, 0); G(V.desc + 0.1, 0.0, 0.05, 0.12, 0.15, 0.14, 0.1); G(V.desc + 0.8, 0.01, 0.055, 0.125, 0.17, 0.15, 0.1); // (penché, il regarde la bouche du tube et la rangée)
+      G(V.pose - 0.2, 0.03, 0.06, 0.12, 0.03, 0.14, 0.08); G(V.pose + 0.65, -0.03, 0, 0, -0.12, 0, 0); // (tourné vers la tête, il la couche ; il se redresse)
+      G(V.desc0 + 0.5, -0.04, 0.0, 0, -0.12, 0.02, 0); G(V.desc + 0.1, 0.0, 0.05, 0.12, 0.05, 0.14, 0.1); G(V.desc + 0.8, 0.01, 0.055, 0.125, 0.06, 0.15, 0.1); // (genoux pliés, il regarde la bouche du tube et la rangée)
       // la carotte sort : il descend avec elle, le poids à gauche ; la rangée pleine, il se redresse et souffle, puis recule
       G(tG - 0.55, -0.05, -0.02, 0, -0.14, 0.0, 0); // (il se relève un instant : la carotte file seule)
       for (const [n, [a, b]] of accompagne(0).entries()) { // (une seule longue descente avec elle, d'une prise à l'autre)
         if (n) G(a + 0.08, -0.02, 0.05, 0.06 + 0.02 * n, 0.05, 0.08, 0.04);
-        G(b - 0.05, 0.0, 0.08 + 0.05 * n, 0.07 + 0.055 * n, 0.08 + 0.05 * n, 0.16 + 0.05 * n, 0.08 + 0.05 * n);
+        G(b - 0.05, 0.0, 0.08 + 0.05 * n, 0.08 + 0.055 * n, 0.03 + 0.03 * n, 0.16 + 0.05 * n, 0.08 + 0.05 * n);
       }
       const t2 = V.c2 - FIN_T - RECULE_T[0]; // (il recule le tube)
       G(tP + 0.85, -0.05, 0.02, 0, -0.2, 0.02, 0); G(t2 - 0.1, -0.05, -0.01, 0, -0.2, -0.02, 0);
-      G(t2 + 0.75, -0.03, -0.03, 0.07, 0.05, -0.05, -0.03); G(V.c2 + 0.05, -0.02, -0.04, 0.0, -0.05, -0.06, -0.03);
+      G(t2 + 0.75, -0.03, -0.03, 0.08, -0.02, -0.05, -0.03); G(V.c2 + 0.05, -0.02, -0.04, 0.0, -0.05, -0.06, -0.03);
       p(V.c2 + 0.85, -0.02, 0.02, 0.045, -0.02, 0, 0); G(V.chg + 0.2, -0.02, -0.02, 0.0, -0.06, -0.03, -0.03);
-      G(V.chg + 1.2, 0.0, 0.07, 0.115, 0.16, 0.2, 0.12); G(V.chg + 1.8, 0.0, 0.075, 0.12, 0.17, 0.2, 0.12); // (il la regarde filer au fond de la rangée)
+      G(V.chg + 1.2, 0.0, 0.07, 0.115, 0.06, 0.2, 0.12); G(V.chg + 1.8, 0.0, 0.075, 0.12, 0.07, 0.2, 0.12); // (il la regarde filer au fond de la rangée)
       const t3 = V.c3 - FIN_T - RECULE_T[1]; // (il se redresse, puis recule avec le tube, un temps bas, un temps haut)
-      G(t3 - 0.85, -0.05, -0.02, 0, -0.2, 0, 0); G(t3 - 0.1, -0.05, -0.03, 0, -0.2, -0.03, -0.03); G(t3 + 0.75, -0.03, 0.0, 0.08, 0.05, 0.05, 0.03);
-      G(t3 + 1.7, -0.05, -0.03, 0, -0.12, -0.05, -0.02); G(V.c3 - 0.1, -0.02, -0.02, 0.09, 0.06, 0.03, 0.02);
-      G(V.monte - 0.1, -0.03, -0.03, 0, -0.12, -0.03, -0.02); // (le bas du tube reposé sur la caisse)
-      G(V.bloc0 + 0.55, 0.0, 0.05, 0.09, 0.1, 0.1, 0.08); G(V.bloc0 + 1.15, -0.03, 0.0, 0, -0.12, 0.03, 0);
-      G(V.bloc - 0.65, 0.03, 0.02, 0.1, 0.1, -0.02, 0.05); G(V.bloc, -0.04, -0.02, 0, -0.2, 0, 0); G(V.bloc + 0.45, -0.05, -0.02, 0, -0.2, 0.02, 0); // (le bloc posé, il se redresse)
-      G(V.reprend + 0.85, 0.02, 0.06, 0.1, 0.1, 0.12, 0.08); G(V.reprend + 1.4, -0.04, 0.02, 0, -0.12, 0.06, 0);
-      G(T_LEVE + 0.05, -0.01, -0.05, 0.12, 0.05, -0.05, -0.04); G(V.vis0 - 0.25, 0.01, 0.0, 0.0, -0.02, 0.0, 0); // (il soulève le bas du tube avec les jambes)
+      G(t3 - 0.85, -0.05, -0.02, 0, -0.2, 0, 0); G(t3 - 0.1, -0.05, -0.03, 0, -0.2, -0.03, -0.03); G(t3 + 0.75, -0.03, 0.0, 0.09, -0.03, 0.05, 0.03);
+      G(t3 + 1.7, -0.05, -0.03, 0, -0.12, -0.05, -0.02); G(V.c3 - 0.1, -0.02, -0.02, 0.09, -0.02, 0.03, 0.02);
+      G(V.monte - 0.1, -0.03, -0.03, 0, -0.18, -0.03, -0.02); // (le bas du tube reposé sur la caisse)
+      G(V.bloc0 + 0.55, 0.0, 0.05, 0.11, 0.0, 0.1, 0.08); G(V.bloc0 + 1.15, -0.03, 0.0, 0, -0.18, 0.03, 0);
+      G(V.bloc - 0.65, 0.03, 0.02, 0.12, 0.02, -0.02, 0.05); G(V.bloc, -0.04, -0.02, 0, -0.2, 0, 0); G(V.bloc + 0.45, -0.05, -0.02, 0, -0.2, 0.02, 0); // (le bloc posé, il se redresse)
+      G(V.reprend + 0.85, 0.02, 0.06, 0.12, 0.02, 0.12, 0.08); G(V.reprend + 1.4, -0.04, 0.02, 0, -0.18, 0.06, 0);
+      G(T_LEVE + 0.05, -0.01, -0.05, 0.13, -0.02, -0.05, -0.04); G(V.vis0 - 0.25, 0.0, 0.0, 0.0, -0.1, 0.0, 0); // (il soulève le bas du tube avec les jambes)
     }
     quarts(V.vis0 + 0.3, 1);
     { // serrer
@@ -1306,11 +1308,11 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
       p(c + 4.5, 0.0, -0.04, 0.0, 0.02, 0.12, -0.04); p(c + 5.4, 0, 0.055, 0.025, 0, 0.04, 0); p(c + 6.3, -0.045, 0, 0.035, -0.03, 0, 0); p(c + T.recule[1], -0.01, 0.01, 0.01);
       p(c + 8.45, 0.0, 0.055, 0.05, -0.02, 0.07, 0.03); p(c + d.contact, 0.05, -0.035, 0.03, 0.03, 0.07, -0.03);
       p(c + T.rate[0], 0.055, 0.045, 0.035, 0.04, -0.06, 0.03); p(c + T.rate[2], -0.01, 0.02, 0.015, 0.0, -0.01, 0.0); p(c + g.contact + 0.05, 0.06, 0.05, 0.04, 0.04, -0.07, 0.04);
-      G(c + a[0] - 0.12, 0.06, -0.02, 0.0, 0.07, -0.08, -0.02); G(c + a[1] - 0.2, -0.07, 0.04, 0.125, 0.06, 0.15, 0.07); // un long coup franc : le bassin descend de 14 cm, le genou avant plie
-      G(c + a[1] + 0.65, -0.03, -0.03, 0, -0.1, 0.02, 0); // (il se redresse, la clé remonte et se replace)
-      G(c + b[0] - 0.1, 0.02, 0.03, 0, 0.13, -0.08, 0.01); G(c + b[0] + 0.85, -0.05, 0.03, 0.09, 0.14, 0.05, 0.03);
-      G(c + b[1] - 0.2, -0.09, 0.02, 0.135, 0.15, 0.12, 0.05); G(c + g.lache - 0.05, -0.09, 0.025, 0.14, 0.16, 0.12, 0.05); // tout son poids, jusqu'au blocage
-      G(c + g.lache + 0.75, -0.05, 0.0, 0, -0.08, 0, 0); G(c + g.col + 0.5, -0.05, -0.02, 0, -0.06, 0.03, -0.01); p(c + d.col - 0.1, 0, -0.03, 0.0, 0, 0.05, -0.03); G(c + d.col + 1.1, -0.02, 0.02, 0.03, 0, 0, 0.02);
+      G(c + a[0] - 0.12, 0.08, -0.05, -0.02, -0.12, -0.26, -0.06); G(c + a[1] - 0.2, -0.08, 0.07, 0.18, 0.22, 0.26, 0.11); // un long coup franc, de l'épaule et du bassin : il descend de 20 cm, le genou avant plie
+      G(c + a[1] + 0.65, 0.01, -0.04, -0.02, -0.15, -0.14, -0.03); // (il se redresse, la clé remonte et se replace)
+      G(c + b[0] - 0.1, 0.08, -0.05, -0.02, -0.1, -0.26, -0.06); G(c + b[0] + 0.95, -0.03, 0.03, 0.11, 0.17, 0.08, 0.04);
+      G(c + b[1] - 0.2, -0.1, 0.065, 0.185, 0.28, 0.27, 0.11); G(c + g.lache - 0.05, -0.1, 0.065, 0.19, 0.29, 0.27, 0.11); // tout son poids, jusqu'au blocage
+      G(c + g.lache + 0.75, -0.05, 0.0, 0, -0.14, 0, 0); G(c + g.col + 0.5, -0.05, -0.02, 0, -0.06, 0.03, -0.01); p(c + d.col - 0.1, 0, -0.03, 0.0, 0, 0.05, -0.03); G(c + d.col + 1.1, -0.02, 0.02, 0.03, 0, 0, 0.02);
       p(c + T.avance[0], -0.03, 0.01, 0.02, -0.02, 0, 0); p(c + T.avance[1], 0, 0, 0.01);
       p(c + T.rp[1][1], 0.0, -0.045, 0.045, 0, 0.09, -0.04); p(c + T.rp[1][3], 0.0, 0.04, 0.02, 0, 0.03, 0.02); p(c + T.rp[0][0] + 0.4, -0.03, -0.03, 0.02, -0.02, 0, 0);
       p(c + T.rp[0][1] + 0.1, 0, 0.055, 0.055, 0, -0.02, 0.09); p(c + T.rp[0][3], 0, 0.03, 0.03, 0, -0.04, 0.03); p(c + T.fin + 0.2, 0, 0, 0);
@@ -1350,7 +1352,7 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
     return (p1 + 0.5 * r * (p2 - p0 + r * (2 * p0 - 5 * p1 + 4 * p2 - p3 + r * (3 * (p1 - p2) + p3 - p0)))) / 1000; };
   const _pf = [new THREE.Vector3(), new THREE.Vector3()], _cd = [new THREE.Vector3(), new THREE.Vector3()], _ce = new THREE.Vector3(), _cw = { p: new THREE.Vector3(), cap: 0, d: 0 };
   const futur = { ok: false, W: [new THREE.Vector3(), new THREE.Vector3()], poids: [0, 0], regard: new THREE.Vector3(), c: { p: new THREE.Vector3(), cap: 0, d: 0 } }; // (mains, regard et place, AVANCE s plus tard)
-  const Y_EP = 1.56, R_CONF = 0.475, DOS_MAX = 0.44; // épaule debout (y, m) ; portée où le bras travaille à l'aise (m) ; tronc le plus penché (rad demandés : ≈ 20° mesurés)
+  const Y_EP = 1.56, R_CONF = 0.495, DOS_MAX = 0.4; // épaule debout (y, m) ; portée où le bras travaille à l'aise (m) ; tronc le plus penché (rad demandés : ≈ 20° mesurés)
   /** Ce que demandent les mains W (part p) à un corps en c : tronc penché, genoux pliés, poids à gauche (+) ou à droite. */
   function demande(W, p, c, out) {
     const fx = Math.sin(c.cap), fz = Math.cos(c.cap);
@@ -1682,7 +1684,7 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
     }
     if (recul && tv < V.retour0 - 0.7) _penche.penche = _penche.plie = 0; // (tronc et genoux : completer)
     // (5e vague) tube vide porté devant lui, plus aucun appui : le tronc recule un peu, contrepoids du tube (CONTRE, rad, non validé)
-    const porte = tab ? fondu(tv, V.retour0 + table.F.couche[0] + 1.0, V.retour0 + table.F.couche[1] - 0.2, 0.9, 1.0) : 0;
+    const porte = tab ? fondu(tv, V.retour0 + table.F.leve + 0.2, V.retour0 + table.F.droite[1] - 0.1, 0.9, 1.0) : 0;
     return { mains, regard, penche: _penche.penche + (tab ? tab.penche - CONTRE * porte : 0), plie: _penche.plie + (tab ? tab.plie + 0.015 * porte : 0) };
   }
 
