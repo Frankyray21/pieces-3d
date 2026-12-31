@@ -733,7 +733,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // 6e vague : c'est le corps qui tire, dans l'axe du tube. Il se penche vers la tête, genou gauche fléchi, et prend loin ; les jambes
   // poussent, le bassin recule de 20 à 25 cm vers le diabolo sur la jambe droite et le tube sort de 35 cm ; le tube s'arrête, tenu,
   // pendant qu'il revient et que l'autre main va reprendre (F_TUBE, F_CORPS). Un vrai pas toutes les deux tirées (PAS_TIR) ; aux
-  // tirées dures (DEUX_MAINS), l'autre main aide ; arrêt après la tirée K_ARRET : il se redresse et souffle, la droite garde le tube.
+  // tirées dures (DEUX_MAINS), l'autre main aide ; arrêt après la tirée K_ARRET : il se redresse et souffle, les deux mains
+  // sur le tube (7e vague : la gauche, puis la droite, glissent fermées vers le bas du tube, sous ses épaules ; aucune ne le quitte).
   // Au départ, le tube colle : à deux mains, il force (COLLE), le tube cède d'un coup. (Avant : 13 tractions d'une seconde ; on ne
   // voyait que les avant-bras.) Suite choisie à la main, valeurs non validées :
   // [durée (s), longueur (par rapport à la moyenne), bassin au départ et à la fin (m du poste, + : vers la tête), genoux pliés au
@@ -742,7 +743,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     [2.05, 1.02, 0.150, -0.140, 0.070, 0.010, 1.15], [1.80, 0.99, 0.090, -0.145, 0.045, 0.008, 0.95],
     [2.15, 0.88, 0.110, -0.155, 0.065, 0.015, 1.25], [1.80, 1.00, 0.095, -0.150, 0.045, 0.008, 1.0], [2.05, 1.02, 0.145, -0.140, 0.070, 0.010, 1.15],
     [1.85, 1.00, 0.095, -0.150, 0.045, 0.008, 1.0], [1.60, 0.85, 0.070, -0.090, 0.030, 0.008, 0.8]];
-  const N_TIR = TIR.length, K_ARRET = 5, D_ARRET = 1.9, DEUX_MAINS = [5, 7]; // (arrêt après la tirée K_ARRET, s ; la droite garde le tube)
+  const N_TIR = TIR.length, K_ARRET = 5, D_ARRET = 2.4, DEUX_MAINS = [5, 7]; // (arrêt après la tirée K_ARRET, s ; les deux mains gardent le tube)
   const F_TUBE = [0.05, 0.68], F_CORPS = [0.05, 0.55, 0.56, 1.04]; // parts d'une tirée : le tube avance ; le bassin recule, puis revient vers la tête
   // La gauche prend 0,12 s avant la tirée et la droite lâche juste après ; à la fin des tirées de la gauche, la droite prend plus tôt, à
   // F_RELAIS de la tirée, et la gauche lâche aussitôt : au bout de sa portée, elle retiendrait le corps qui repart vers la tête.
@@ -768,12 +769,18 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const tirage = (T) => partTir(T - RC.decr);
   // Tenues de chaque main (0 gauche, 1 droite) pendant le tirage, dans l'ordre : [prise, lâcher (s depuis RC.decr), place à la prise
   // sur l'axe (m, + : vers le diabolo depuis le début de la zone) ou null (finit à sa place près du bas du tube, D_FIN), bras détendu
-  // avant cette prise (0 → 1)]. La main qui aide : la droite au-dessus de la gauche ; la gauche prend derrière la droite dès qu'il y a
+  // avant cette prise (0 → 1), 1 si elle y arrive en glissant sur le tube, à peine desserrée (arrêt)]. La main qui aide : la droite au-dessus de la gauche ; la gauche prend derrière la droite dès qu'il y a
   // la place : les bras ne se croisent pas. Valeurs non validées
-  const TENUES = [[], []];
+  const TENUES = [[], []], ECART_A = 0.15; // (ECART_A : droite au-dessus de la gauche pendant l'arrêt, m)
   for (let k = 0; k < N_TIR; k++) {
     const i = k % 2, d = TIR[k][0], fin = TIR_T[k] + d;
-    const libre = k < 2 ? 0 : k === K_ARRET + 1 ? 0.95 : DEUX_MAINS.includes(k - 1) ? 0.15 : 0.45;
+    if (k === K_ARRET) { // il souffle : la gauche, qui aidait, glisse jusqu'au début de la zone et y reste pour la tirée suivante ; puis la droite la rejoint
+      TENUES[1].push([relais(k - 1, 0), fin + 0.12, 0, 0.45], [fin + 0.62, TIR_T[k + 1] + 0.30 * TIR[k + 1][0], ECART_A, 0, 1]);
+      TENUES[0].push([TIR_T[k] + 0.40 * d, TIR_T[k] + 0.72 * d, 0.01, 0], [fin + 0.10, relais(k + 1, 1), 0, 0, 1]);
+      continue;
+    }
+    if (k === K_ARRET + 1) continue; // (tenues faites à l'arrêt)
+    const libre = k < 2 ? 0 : DEUX_MAINS.includes(k - 1) ? 0.15 : 0.45;
     TENUES[i].push([!k ? -9 : i ? relais(k - 1, 0) : TIR_T[k] - E_TIR[0], k === N_TIR - 1 ? 99 : i ? TIR_T[k + 1] + E_TIR[1] : relais(k, 1), k === N_TIR - 1 ? null : 0, libre]);
     if (k === 0) TENUES[1].push([0.3, LACHE_0 * d, ECART_0, 0]);
     else if (k === N_TIR - 1) TENUES[1 - i].push([TIR_T[k] + 0.5 * d, 99, null, 0]);
@@ -795,6 +802,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     const j = u < h[0] ? h : H[n + 1], a = u < h[0] ? -0.15 : h[1], xa = u < h[0] ? x0 : en(h, h[1]), xb = en(j, j[0]);
     const D = j[0] - a, x = Math.max(0, Math.min(1, (u - a) / D)), w = lisse(i ? x : x ** 0.75);
     o.x = mix(xa, xb, w);
+    if (j[4]) { o.x = mix(xa, xb, lisse(x)); o.serre = 1 - 0.35 * Math.sin(Math.PI * x) ** 2; return o; } // (elle glisse sur le tube arrêté)
     const court = Math.min(1, D / 0.8), e1 = Math.min(0.35, 0.4 * D), g = Math.min(lisse((u - a) / (i ? e1 : 0.18)), lisse((j[0] - u) / e1)); // (la gauche s'ouvre vite : le corps revient déjà vers la tête, elle passerait devant le visage)
     o.off = OFF_TIR * court * g; o.serre = 1 - lisse(o.off / (OFF_TIR * court) / 0.6);
     o.repos = j[3] * Math.min(lisse((u - a - 0.05) / 0.6), lisse((j[0] - u - 0.05) / 0.6));
@@ -816,16 +824,17 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     [instTir(9, 0.10), 0.5, 1, -0.081, 0.42, 0], [instTir(9, 0.56), 0.5, 0, 0.303, 0.42, 0]];
   const _pdT = [{ t: NaN, r: 0, w: 1 }, { t: NaN, r: 0, w: 1 }]; // (r : talon levé par le pas, rad ; w : part du talon levé par la poussée, corpsTir)
   /** Pieds de l'aide-foreur pendant le tirage (après allure, dont l'état est tenu à jour : la marche repart de là). */
+  let PAS_PLEIN = PAS_TIR; // (tirage, puis S : complété avec PAS_S)
   function piedsTir(t) {
     for (const D of _pdT) { D.r = 0; D.w = 1; }
-    if (e.etape !== 4 || t < RC.decr + PAS_TIR[0][0] || t >= RC.main) return;
+    if (e.etape !== 4 || t < RC.decr + PAS_TIR[0][0] || t >= RC.sol) return;
     const S = pasAide._pas, u = t - RC.decr;
     for (let i = 0; i < 2; i++) {
       const D = _pdT[i], Q = S.pieds[i];
       if (!(t >= D.t && t - D.t < 0.25)) { D.x = i ? POSTE_T.x - 0.192 : POSTE_T.x + 0.192; D.z = POSTE_T.z; D.yaw = 0; D.dx = Q.x - D.x; D.dz = Q.z - D.z; if (Math.hypot(D.dx, D.dz) > 0.05 || u > 0) D.dx = D.dz = 0; } // (il part de là où l'allure l'a posé)
       D.t = t;
       let x = D.x + D.dx, z = D.z + D.dz, yaw = D.yaw, h = 0;
-      for (const P of PAS_TIR) {
+      for (const P of PAS_PLEIN) {
         if (P[2] !== i || u < P[0]) continue;
         const k = Math.min(1, (u - P[0]) / P[1]), w = lisse(k), l = Math.hypot(P[3] - x, P[4] - z);
         x = mix(x, P[3], w); z = mix(z, P[4], w); yaw = mix(yaw, P[5], w);
@@ -873,7 +882,10 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     return [[gA, 0.06, PART_BAS * bA, 0.23 * ef, (D ? 0.16 : 0.04) * ef, 0.05 + 0.05 * ef, 0, 0.30 * ef],
       [gB, (D ? -0.03 : -0.05) * ef, PART_BAS * bB, (D ? -0.17 : -0.23) * ef, (D ? -0.18 : -0.08) * ef, (D ? -0.02 : -0.05) * ef, 0.30 * ef, 0]];
   });
-  const POSE_SOUFFLE = [-0.05, -0.08, 0, -0.04, -0.20, -0.06, 0, 0], POSE_0 = [0, 0, 0, 0, 0, 0, 0, 0];
+  // Arrêt (7e vague) : il ramène le bassin sous ses mains et se redresse en inspirant (POSE_ARRET), puis souffle (POSE_SOUFFLE) :
+  // genoux qui se relâchent, épaules et tête qui descendent vers ses mains, tube toujours tenu à deux mains. Valeurs non validées
+  const POSE_ARRET = [0.075, -0.01, 0.004, 0, 0, -0.05, 0, 0], POSE_SOUFFLE = [0.06, 0.01, 0.045, 0.03, 0.03, 0.13, 0, 0], T_SOUFFLE = [1.1, 1.0, 0.75];
+  const POSE_0 = [0, 0, 0, 0, 0, 0, 0, 0];
   const _pT0 = [0, 0, 0, 0, 0, 0, 0, 0];
   /** Pose du corps à u s du début du tirage. */
   function poseTir(u, out) {
@@ -888,7 +900,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     else if (k === N_TIR - 1) { P = B; Q = POSE_0; w = lisse((x - f2) / (0.97 - f2)); }
     else if (k === K_ARRET) { // il se redresse et souffle, puis se remet en place
       const v = u - TIR_T[k] - f2 * d, fin = TIR_T[k + 1] - TIR_T[k] - f2 * d + f0 * TIR[k + 1][0];
-      if (v < fin - 0.85) { P = B; Q = POSE_SOUFFLE; w = lisse(v / 0.9); } else { P = POSE_SOUFFLE; Q = POSES_TIR[k + 1][0]; w = lisse((v - fin + 0.85) / 0.85); }
+      const [a, b, c] = T_SOUFFLE; // (s : il se redresse, une fois le pied droit parti ; il souffle ; il se remet en place)
+      if (v < a) { P = B; Q = POSE_ARRET; w = lisse((v - 0.25) / (a - 0.25)); } else if (v < fin - c) { P = POSE_ARRET; Q = POSE_SOUFFLE; w = lisse((v - a - 0.1) / b); } else { P = POSE_SOUFFLE; Q = POSES_TIR[k + 1][0]; w = lisse((v - fin + c) / c); }
     } else { P = B; Q = POSES_TIR[k + 1][0]; w = lisse((x - f2) / (f3 - f2)); }
     for (let i = 0; i < 8; i++) out[i] = P[i] + (Q[i] - P[i]) * w;
     return out;
@@ -1145,7 +1158,15 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // accroupi, il se relève, les deux mains qui remontent ensemble le long du tube. (Avant : le bas descendait de 0,6 m en 1,3 s, puis
   // quatre fois le même geste.) La 4e descente est vide (K_PLEIN).
   const K_PLEIN = [0, 0.5, 0.75, 1, 1];
-  const S_PLEIN = decoupeS([3.6, 0.55, 0.42, 1.82, 0.5, 0.45, 1.9, 0.5, 0.45, 0.02]);
+  // (7e vague : 1re descente en 5,6 s au lieu de 3,6 : le tube sort au-dessus du bord du mât, à hauteur d'épaule, puis il le freine
+  // jusqu'à la hanche en plus de 2,5 s, à vitesse presque égale, F_SORT ; valeurs non validées)
+  const S_PLEIN = decoupeS([5.6, 0.65, 0.42, 1.82, 0.5, 0.45, 1.9, 0.5, 0.45, 0.02]), F_SORT = [0.30, 0.36, 0.30];
+  // Pas pendant S (tube plein, suite de PAS_TIR, mêmes colonnes) : un vrai pas en arrière du pied droit, le gauche se tourne vers la porte et
+  // se pose devant : pieds décalés de 40 cm avant que le tube descende ; il le freine sur la jambe avant, genou plié. Puis il suit le tube
+  // et finit pieds côte à côte, là où l'allure les attend (RC.sol). Valeurs non validées
+  const PAS_S = [[0.35, 0.6, 1, 0.13, 0.08, -0.75], [1.2, 0.62, 0, 0.0, 0.29, -1.15], [2.05, 0.5, 1, 0.29, 0.0, -1.0],
+    [6.75, 0.75, 1, 0.02, -0.07, -1.45], [8.55, 0.6, 0, -0.198, 0.16, -1.55], [9.3, 0.6, 1, -0.24, -0.099, -1.57]];
+  PAS_PLEIN = [...PAS_TIR, ...PAS_S.map(([a, ...P]) => [D_TIR + a, ...P])];
   // (tube vide, vague capte6 : trois poussées de tout le corps au lieu de quatre petites levées, une vraie reprise des mains
   // entre deux ; K_VIDE : bas du tube sur son chemin ; X_VG, X_VD : places des mains, de la dernière poussée à la première)
   const S_VIDE = decoupeS([2.6, 0.62, 0.4, 1.9, 0.55, 0.45, 1.7]);
@@ -1160,7 +1181,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     for (let j = 0; j < 4; j++) {
       const a = F.t[3 * j], b = F.t[3 * j + 1], x = (s - a) / (b - a);
       // (tube plein sorti du mât : en deux temps, il passe le bord du mât et cherche l'équilibre, puis il le descend devant lui)
-      if (s < b) return K[j] + (K[j + 1] - K[j]) * (F === S_PLEIN && j === 0 ? 0.36 * lisse(x / 0.44) + 0.64 * lisse((x - 0.36) / 0.64) : trapeze(x, F === S_PLEIN ? 0.35 : 0.24));
+      if (s < b) return K[j] + (K[j + 1] - K[j]) * (F === S_PLEIN && j === 0 ? F_SORT[0] * lisse(x / F_SORT[1]) + (1 - F_SORT[0]) * trapeze((x - F_SORT[2]) / (1 - F_SORT[2]), 0.25) : trapeze(x, F === S_PLEIN ? 0.35 : 0.24));
     }
     return 1;
   }
@@ -2089,10 +2110,11 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     if (e.etape !== 4 || t < RC.main || t > RS.dep || (t > RC.bas + 1 && t < RC.vCouche - 0.5)) return g;
     const de = (a, da, b, db) => Math.min(lisse((t - a) / da), 1 - lisse((t - b) / db));
     if (t < RC.arr) {
-      if (t < RC.sol + 0.6) { // S (6e vague) : à chaque descente, il se met en contrepoids du tube : le bassin recule, le tronc se redresse
+      if (t < RC.sol + 0.6) { // S (6e vague) : à chaque descente, il se met en contrepoids du tube : le bassin recule, le tronc se redresse (7e vague : à la 1re, il freine le tube
+      // sur la jambe avant, genou plié, le bassin entre ses pieds décalés, PAS_S)
         const T = S_PLEIN.t, I = (n) => RC.main + S_PLEIN.D * T[n];
         const a = de(RC.main + 0.5, 0.9, I(1) - 0.35, 0.6), b = de(I(3) - 0.2, 0.6, I(4) - 0.3, 0.6), c = de(I(6) - 0.1, 0.9, I(7) + 0.1, 0.9);
-        g.av += -0.07 * a - 0.05 * b - 0.05 * c; g.penche += -0.13 * a - 0.10 * b + 0.05 * c; g.incl += -0.09 * a + 0.05 * b; g.tourne += 0.06 * a;
+        g.av += -0.01 * a - 0.05 * b - 0.05 * c; g.lat += 0.06 * a; g.penche += -0.06 * a - 0.10 * b + 0.05 * c; g.incl += -0.03 * a + 0.05 * b; g.tourne += 0.06 * a;
       }
       const w = de(RC.sol + 0.12, 0.25, RC.sol + 0.42, 0.3); // il pèse sur le tube posé
       g.av += 0.04 * w; g.penche += 0.10 * w; g.plie += 0.02 * w;
@@ -2872,10 +2894,10 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
         serre[i] = m.serre; // (les doigts s’ouvrent et se referment sans à-coup)
       }
       axe(bout - 0.5, regard).y -= 0.2; // (ses mains, sans renverser la tête)
-      { // (pendant l'arrêt, il lève les yeux le long du tube, vers le diabolo ; à la dernière traction, il regarde le bas du
-        // tube sortir de la tête)
+      { // (pendant l'arrêt, il garde les yeux sur ses mains et le tube, la tête qui baisse en soufflant ; à la dernière traction, il
+        // regarde le bas du tube sortir de la tête)
         const u = t - RC.decr - TIR_T[K_ARRET + 1];
-        regard.lerp(axe(bout - 1.5, _aR), 0.7 * lisse((u + D_ARRET + 0.15) / 0.25) * (1 - lisse((u + 0.2) / 0.25)));
+        regard.y -= 0.28 * lisse((u + D_ARRET - 0.75) / 0.6) * (1 - lisse((u + 0.45) / 0.4));
         // (et deux coups d'œil vers le haut du tube qui avance, en tirant)
         for (const k of [2, 6]) regard.lerp(axe(bout - 1.3, _aR), 0.55 * Math.sin(Math.PI * Math.max(0, Math.min(1, (t - RC.decr - TIR_T[k]) / 1.3))) ** 2);
         // (et un coup d'œil là où il va poser le pied, avant chaque grand pas ; vu AVANCE_REGARD plus tôt ; valeurs non validées)
