@@ -6,27 +6,30 @@
 import * as THREE from 'three';
 import { prendrePar } from './personnage.js';
 
-/** Hauteur (y de la scène, plancher à 0,227) du centre du tube porté : ≈ 1,0 m au-dessus des semelles. */
+/** Hauteur (y de la scène, plancher à 0,227) du centre du tube porté : ≈ 1,0 m au-dessus des semelles (tube vide ; tube plein :
+ *  BAS_PLEIN m plus bas). */
 export const Y_HANCHE = 1.245;
 // av : m devant le bassin, le long du tube ; biais : doigts inclinés vers l'avant du tube (rad) ; tourne : main côté tube,
 // paume tournée du haut vers le corps (rad)
-// (mains à 46 cm l'une de l'autre, de part et d'autre du milieu du tube ; 34 cm avant la vague capte3)
-export const PORT = { cote: { av: -0.15, biais: 1.1, tourne: 1.3 }, devant: { av: 0.31, biais: 0.55 } };
+// (vague capte6 : la droite était à 15 cm derrière le bassin, le coude dans le dos ; elle le tient maintenant à côté de la hanche, un peu
+// devant le milieu du tube, là où il s'équilibre avec sa tête pleine à l'avant ; mains à 31 cm l'une de l'autre ; non validé)
+export const PORT = { cote: { av: 0.08, biais: 0.45, tourne: 1.3 }, devant: { av: 0.39, biais: 0.7 } };
 export const BIAIS = 0.38; // rad, bassin tourné vers le tube (les pieds suivent le chemin)
 // Marche avec le tube plein (plus de 45 kg, 100 lb) : vitesse (m/s) et durée du départ et de l'arrêt (s), plus lentes qu'à
 // vide. De vraies personnes qui portent une valise de 2,5 à 9 kg d'un côté vont à 0,73 à 0,95 m/s (captations 70_01 à
 // 70_13, université Carnegie Mellon) ; aucune ne porte 45 kg : plus lent encore, et sous 0,8 m/s ses pas raccourcissent en
-// proportion (allure) : 42 cm au lieu de 54. Valeurs non validées.
-export const MARCHE_PLEIN = { v: 0.63, r: 1.1 };
+// proportion (allure) : 38 cm au lieu de 54 (vague capte6 : 0,55 m/s au lieu de 0,63). Valeurs non validées.
+export const MARCHE_PLEIN = { v: 0.55, r: 1.1 };
 // Tube vide (≈ 15 kg) : haut de la même fourchette captée, vitesse (m/s) et rampes (s) ; pas plus longs, départ plus vif.
 export const MARCHE_VIDE = { v: 0.9, r: 0.8 };
-/** Tube plein : une fois en marche, il le laisse peser contre le haut de sa cuisse, BAS_PLEIN m plus bas que Y_HANCHE (≈ 0,9 m des
- *  semelles, sur les DESCEND premiers mètres du chemin), jusqu'à la table (pose-table.js) : le bras de ce côté pend, presque
- *  allongé le long du corps, au lieu de sortir le coude vers l'arrière. Valeurs réglées à l'œil, non validées. */
-export const BAS_PLEIN = 0.085;
-const DESCEND = 0.8;
-/** … et ECART_PLEIN m plus loin de l'axe du corps : contre la cuisse, pas dedans, quand la jambe droite avance (non validé). */
-export const ECART_PLEIN = 0.035;
+/** Tube plein (vague capte6) : du mât à la table (pose-table.js), porté BAS_PLEIN m plus bas que Y_HANCHE, ≈ 0,88 m des semelles, au
+ *  niveau de l'articulation de la hanche : l'épaule droite reste basse, le bras descend le long des côtes au lieu de sortir le
+ *  coude vers l'arrière, et il se tient debout (à 1,16 m, il fallait plier les genoux et se pencher de 12° pour que le bras droit,
+ *  trop court, trouve sa place). Pas plus bas : la main gauche, qui le tient aussi, passerait à travers le ventre. Réglé à l'œil,
+ *  non validé. */
+export const BAS_PLEIN = 0.135;
+/** … et ECART_PLEIN m plus loin de l'axe du corps : contre la hanche et la cuisse, pas dedans, quand la jambe droite avance (non validé). */
+export const ECART_PLEIN = 0.06;
 // Passage entre la table et le mât : là où le milieu du tube croise la porte de la clôture (ouverte de z −0,87 à 0,13) : tube
 // et corps (côté +z du tube) à 10 cm au moins des montants. Valeurs réglées contre le décor, non validées.
 const PORTE_TUBE = { x: -3.1, z: -0.56 };
@@ -36,7 +39,7 @@ const PORTE_TUBE = { x: -3.1, z: -0.56 };
 export function cheminPortage(c0, c1, pente = 0, retour = false) {
   const B = PORTE_TUBE, bout = (P, x) => { const L = B.x - P.x, k = Math.max(0, Math.min(1, (x - P.x) / L)), h = k * k * (3 - 2 * k); return P.z + (B.z - P.z) * h + pente * L * k * k * (k - 1); };
   const C = new THREE.Curve(); C.arcLengthDivisions = 400;
-  C.getPoint = (t, out = new THREE.Vector3()) => { const x = c1.x + (c0.x - c1.x) * (retour ? t : 1 - t); return out.set(x, c0.y - (retour ? 0 : BAS_PLEIN * lisse((c0.x - x) / DESCEND)), bout(x < B.x ? c1 : c0, x)); };
+  C.getPoint = (t, out = new THREE.Vector3()) => { const x = c1.x + (c0.x - c1.x) * (retour ? t : 1 - t); return out.set(x, c0.y, bout(x < B.x ? c1 : c0, x)); };
   return C;
 }
 
@@ -55,14 +58,16 @@ export function chargePortage(t, RC, out) {
 // bassin (torsion vers les mains d'au plus TORSION), tronc incliné à l'opposé du tube (contrepoids, en plus de celui de la
 // marche chargée : CONTRE tube plein, CONTRE_VIDE tube vide), genoux un peu fléchis à l'arrêt (PLIE). Valeurs d'aspect, non
 // validées.
-export const DOS = 0.05, TORSION = 0, CONTRE = 0.215, PLIE_PORTE = 0.02;
+export const DOS = 0.05, TORSION = 0, CONTRE = 0.055, PLIE_PORTE = 0.005;
 const CONTRE_VIDE = 0.12;
 /** Contrepoids (rad, + vers la gauche) pour une charge c : 1 tube plein à droite, −0,5 tube vide à gauche. */
 export const contrepoids = (c) => (c > 0 ? CONTRE : CONTRE_VIDE) * c;
-// En marchant avec le tube plein : genoux qui restent fléchis (SOUS, m de bassin plus bas), qui cèdent encore à chaque talon
-// posé (CEDE, m, pendant la part DUREE du cycle : le poids arrive, la jambe amortit, puis elle repousse), et tronc un peu en
+// La main de devant croise le ventre : l'épaule gauche s'avance de PORTEE_PLUS (m) avant que le corps ne se colle au tube (non validé)
+const PORTEE_PLUS = 0.04;
+// En marchant avec le tube plein : jambes droites entre deux pas (SOUS : m de bassin plus bas ; à 2,6 cm, il marchait accroupi),
+// qui cèdent à chaque talon posé (CEDE, m, pendant la part DUREE du cycle : le poids arrive, la jambe amortit, puis elle repousse), et tronc un peu en
 // avant (AVANT, rad). Tube vide : presque rien. Valeurs d'aspect, non validées.
-const SOUS = 0.026, CEDE = 0.038, DUREE = 0.36, AVANT = 0.07;
+const SOUS = 0.0, CEDE = 0.02, DUREE = 0.36, AVANT = 0.03;
 // Tronc qui accompagne chaque pas, en plus de la marche captée (rad ; ± 1,4° de roulis, ± 2° de torsion), et un peu tourné vers le
 // tube plein (TORD_TUBE : l'avant-bras gauche passe devant le ventre). Valeurs d'aspect, non validées.
 const ROULE_PAS = 0.025, TORD_PAS = 0.035, TORD_TUBE = 0.07;
@@ -73,6 +78,7 @@ const PENTE_REGARD = [0.3, 0.14], Y_YEUX = 1.9;
 export function corpsPortage(pose, w, charge, porte = 0) {
   const vide = charge < 0, al = pose.balance, m = lisse((al?.marche || 0) / 0.5);
   pose.pencheMax = w > 0 ? mix(0.6, DOS, w) : null; pose.tourneMax = w > 0 ? mix(0.45, vide ? TORSION + 0.08 * m : TORSION, w) : null;
+  pose.portee = vide ? 0 : PORTEE_PLUS * w;
   pose.inclineLat = contrepoids(charge) * w * (1 - (vide ? 0.7 : 0.25) * porte); pose.plie += PLIE_PORTE * w;
   if (w <= 0) return;
   if (al && al.cycle && m > 0) { // (bob : descente du bassin ; le tube, contre la hanche, la suit : creerBalancement)
