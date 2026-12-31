@@ -949,7 +949,7 @@ export function creerRecupDR(ctx) {
       [TM.ra0 + 0.1, 0.45, 1, -0.12, 0.22, -178], [TM.ra0 + 0.62, 0.45, 0, -0.42, 0.24, -180], [TM.ra0 + 1.12, 0.42, 1, 0.04, 0.3, -162],
       // (7e vague de gestes) pieds plantés pendant les levées ; entre elles, il va de côté vers le bout du tube, le dépasse pour le laisser
       // passer devant lui, puis le suit jusqu'aux tiges
-      [deS(0.85), 0.5, 1, 0.16, -0.02, -146], [deS(1.42), 0.45, 0, -0.14, 0.24, -134], // (sous le tube qu'il va lever : plus loin, il se penchait de côté, en déséquilibre)
+      [deS(0.85), 0.5, 1, 0.24, -0.1, -146], [deS(1.42), 0.45, 0, -0.14, 0.26, -134], // (sous le tube qu'il va lever : plus loin, il se penchait de côté, en déséquilibre)
       [deS(2.95), 0.5, 1, 0.5, -0.12, -96], [deS(3.5), 0.45, 0, 0.32, 0.27, -88], [deS(4), 0.5, 1, 0.76, -0.12, -70], [deS(4.55), 0.5, 0, 0.5, 0.25, -72],
       [deS(5.5), 0.5, 0, 0.68, 0.33, -44], [deS(6.2), 0.45, 1, 0.46, 0.12, -34], [deS(6.9), 0.42, 0, 0.77, 0.46, 0], [deS(7.36), 0.42, 1, 0.38, 0.31, -10]],
     // (6e vague) appui : part du poids sur le pied gauche [instant, 0 à 1] ; avant que le pied d'en bas quitte le sol, le bassin est passé
