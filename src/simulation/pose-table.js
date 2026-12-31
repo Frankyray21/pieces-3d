@@ -89,7 +89,7 @@ export function creerPoseTable({ longueur, rTube, creux, lance, L: LA, U: UA, ha
     return { h, pTou, yTou, C_TOU, C_APP: C_TOU.clone().setY(h.y), plie: h.y - C_TOU.y, L_TOU: C_TOU.clone().addScaledVector(dirDe(pTou, yTou, V3()), -M) };
   };
   const PENTE_TOU = 28.5 * RAD; // (capte6 : 24° avant, il finissait en demi-chaise ; valeur non validée)
-  const PLEIN = aTou(hanche.clone().add(V3(0, -BAS_PLEIN, -ECART_PLEIN)), PENTE_TOU, 0.27 * YAW), VIDE = aTou(hanche, 27.5 * RAD, 0.4 * YAW), PLIE_TOU = PLEIN.plie;
+  const PLEIN = aTou(hanche.clone().add(V3(0, -BAS_PLEIN, -ECART_PLEIN)), PENTE_TOU, 0.27 * YAW), VIDE = aTou(hanche, 27.5 * RAD, 0.4 * YAW), PLIE_TOU = hanche.y - 0.055 - PLEIN.C_TOU.y; // (porté bras allongé, 13,5 cm sous Y_HANCHE, il plie 8 cm de plus que le tube ne descend : sinon la main gauche n'atteint pas le tube ; valeur non validée)
   // lance levée, pieds fixes : même direction vue de dessus, le tube glisse dans le Y jusqu'à zHaut
   const YAW_L = 37 * RAD;
   const lanceLevee = (y) => { // (D : lance → creux, tel que le bout haut soit à zHaut)
