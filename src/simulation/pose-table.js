@@ -16,9 +16,10 @@
 //   droite ; il se redresse et elles descendent. Il va au tube vide, le prend par-dessus, le soulève avec les jambes, regarde derrière
 //   lui, recule de deux petits pas et se tourne vers la porte pendant le second ; il repart aussitôt.
 // Fin du vidage (fin, u : temps depuis V.retour0) : le même chemin à rebours, tube vide, tiré seulement quand les deux mains le
-// tiennent ; baisse : un pas en arrière, jambes presque droites, le tronc se penche et la lance descend au plancher ; va : il se redresse
-// et ses mains glissent, une à la fois, vers le centre du tube ; couche : sorti du Y, il pivote la lance au plancher (un pas de chaque
-// pied), le met à plat devant lui en poussant des jambes, puis le porte sur la caisse, sans passer par la hanche ni faire demi-tour.
+// tiennent ; baisse : un pas en arrière, il plie les genoux et descend la lance lentement, loin de ses pieds, les yeux sur l'endroit où
+// elle se pose ; couche : il tire le haut du tube hors du Y et recule en marchant autour de la lance posée (pivot), le bassin et les
+// pieds face au tube, les mains à 68 cm l'une de l'autre, de part et d'autre du centre ; leve, plat : il plie, puis lève la lance des
+// jambes ; porte, sur : il se tourne vers la caisse avec ses pieds et s'arrête ; lance, droite : il pose la lance, puis l'autre bout.
 // Bouts du tube : 1 m/s au plus partout (chemins à vitesse réglée : regler).
 // Durées, places, angles et prises : valeurs d'aspect réglées à l'œil et contre le décor, non validées.
 import * as THREE from 'three';
@@ -51,14 +52,15 @@ const P = { approche: [0, 1.3], touche: [1.3, 4.1], tourne: [4.3, 8.0], haut: [4
   recule: [LACHE + 1.75, LACHE + 4.5], pas: [LACHE + 2, LACHE + 4.3], porte: [LACHE + 2.9, LACHE + 4.5], fin: LACHE + 4.5 };
 export const TEMPS_TABLE = P;
 // (gauche : la main gauche va au tube, un peu après la droite ; couche : du creux du Y à sa place d'attente, d'un trait)
-// (capte6 : + 2,4 s : le tube sorti du Y pivote la lance au plancher, les mains déjà au centre, puis il le met à plat en 2 s en poussant
-// des jambes, un vrai pas de chaque pied, et souffle avant de le porter sur la caisse)
-const F = { prend: [-0.7, 0], gauche: [-0.3, 0.45], glisse: [0.45, 2.15], bord: [2.15, 4.45], baisse: [4.5, 6.0], va: [6.1, 6.8], couche: [6.8, 14.0], pivot: 9.1, leve: 9.35, plat: 11.35, porte: 11.6, lache: [14.05, 14.7] };
+// (capte7 : + 4 s : la lance descend lentement, loin de ses pieds ; il recule en marchant autour de la lance posée au plancher (couche →
+// pivot) ; pieds écartés, il met le tube à plat des jambes (leve → plat), se tourne vers la caisse en quatre pas (porte → sur), s'arrête,
+// puis pose la lance (lance) et ensuite l'autre bout (droite) ; valeurs non validées)
+const F = { prend: [-0.7, 0], gauche: [-0.3, 0.45], glisse: [0.45, 2.15], bord: [2.15, 4.95], baisse: [4.95, 6.7], couche: [7.0, 18.0], pivot: 10.25, leve: 10.45, plat: 12.4, porte: 12.5, sur: 15.85, lance: [16.2, 16.95], droite: [17.1, 18.0], lache: [18.05, 18.7] };
 export const TEMPS_FIN = F;
 // prises (m du bout de la lance ; m : du milieu du tube) et bassin → axe du tube (m)
 // (capte6 : sol : accroupi, la main gauche à 75 cm du plancher, au plus bas sans que le bras entre dans la cuisse, pour la première poussée ; bord : mains reprises pour la seconde)
-const PR = { hanche: { av: [PORT.devant.av, PORT.cote.av] }, tou: [-0.13, 0.33], sol: [0.95, 1.38], bord: [0.63, 1.08], solF: [1.36, 1.86], caisse: [0.24, 0.7], bordF: [0.52, 1.06], caisseF: [0.26, 0.76], videM: [-0.2, 0.33], finM: [-0.2, 0.34] };
-const AV_TOU = -0.3, AV_TOU_D = 0.15, TOURNE_TOU = 0.3, TORSION_TOU = 0.2, TOURNE_FIN = 0.3; // (voir tourneTou)
+const PR = { hanche: { av: [PORT.devant.av, PORT.cote.av] }, tou: [-0.13, 0.33], sol: [0.95, 1.38], bord: [0.63, 1.08], solF: [1.25, 1.85], caisse: [0.24, 0.7], bordF: [0.52, 1.06], caisseF: [0.26, 0.76], videM: [-0.2, 0.33], finM: [-0.28, 0.4] };
+const AV_TOU = -0.3, AV_TOU_D = 0.15, TOURNE_TOU = 0.3, TORSION_TOU = 0.2; // (voir tourneTou)
 const ACCROUPI = 0.18, APPUI_B = 0.15, POUSSE = 0.07, DEPOSE = 0.07; // (m de bassin plus bas : voir plein ; capte6 : genoux à 80-97° pour la première poussée, 75-90° pour la seconde ; valeurs non validées)
 const R_HANCHE = 0.225 + ECART_PLEIN, R_TOU = 0.39, R_DEVANT = 0.3, D_DEVANT = 0.13, R_SOL = 0.45; // (R_SOL : accroupi, les genoux passent sous le tube sans le toucher)
 const Z_TABLE = -1.4; // bassin au plus près de la paroi : cuisses contre le bord avant de la table (z −1,51)
@@ -89,7 +91,7 @@ export function creerPoseTable({ longueur, rTube, creux, lance, L: LA, U: UA, ha
     return { h, pTou, yTou, C_TOU, C_APP: C_TOU.clone().setY(h.y), plie: h.y - C_TOU.y, L_TOU: C_TOU.clone().addScaledVector(dirDe(pTou, yTou, V3()), -M) };
   };
   const PENTE_TOU = 28.5 * RAD; // (capte6 : 24° avant, il finissait en demi-chaise ; valeur non validée)
-  const PLEIN = aTou(hanche.clone().add(V3(0, -BAS_PLEIN, -ECART_PLEIN)), PENTE_TOU, 0.27 * YAW), VIDE = aTou(hanche, 27.5 * RAD, 0.4 * YAW), PLIE_TOU = hanche.y - 0.055 - PLEIN.C_TOU.y; // (porté bras allongé, 13,5 cm sous Y_HANCHE, il plie 8 cm de plus que le tube ne descend : sinon la main gauche n'atteint pas le tube ; valeur non validée)
+  const PLEIN = aTou(hanche.clone().add(V3(0, -BAS_PLEIN, -ECART_PLEIN)), PENTE_TOU, 0.27 * YAW), PLIE_TOU = hanche.y - 0.055 - PLEIN.C_TOU.y; // (porté bras allongé, 13,5 cm sous Y_HANCHE, il plie 8 cm de plus que le tube ne descend : sinon la main gauche n'atteint pas le tube ; valeur non validée)
   // lance levée, pieds fixes : même direction vue de dessus, le tube glisse dans le Y jusqu'à zHaut
   const YAW_L = 37 * RAD;
   const lanceLevee = (y) => { // (D : lance → creux, tel que le bout haut soit à zHaut)
@@ -111,14 +113,21 @@ export function creerPoseTable({ longueur, rTube, creux, lance, L: LA, U: UA, ha
     u.copy(UA).lerp(UX, h).normalize();
     L.copy(_c).addScaledVector(u, -M); return k - 1;
   }
-  /** Tube vide du creux du Y (k = 0) à sa place (k = 1) : sorti de l'encoche, tourné la lance au plancher, remis à plat devant lui,
-   *  puis couché sur la caisse, sans repasser par la hanche. Renvoie l'avancement comme dans tube (de 2 à −1). */
+  // (capte7) fin du vidage : la lance reste où elle est posée (F1) pendant qu'il recule avec l'autre bout (de YAW à Y_PIVOT), puis il la lève à
+  // hauteur de hanche ; au-dessus de la caisse (Y_SUR), il baisse la lance d'abord (tube penché de P_LANCE), l'autre bout ensuite. Valeurs non validées.
+  const Y_PIVOT = 16 * RAD, P_PIVOT = 28 * RAD, Y_SUR = 1.33, P_LANCE = 5 * RAD, G_SUR = -0.5, G_LANCE = -0.75;
+  const C_PIVOT = F1.clone().addScaledVector(dirDe(P_PIVOT, Y_PIVOT, V3()), M), C_PLAT = C_PIVOT.clone().setY(hanche.y), U_LANCE = UA.clone().multiplyScalar(Math.cos(P_LANCE)).setY(Math.sin(P_LANCE));
+  /** Tube vide du creux du Y (k = 0) à sa place (k = 1) : sorti de l'encoche, tourné autour de la lance posée au plancher, mis à plat
+   *  devant lui, porté au-dessus de sa place, posé la lance d'abord. Renvoie l'avancement : 2 enfilé, 1 sorti, S_TOU tourné, S_APP à plat,
+   *  G_SUR au-dessus de sa place, G_LANCE la lance posée, −1 couché. */
   function coucher(k, L, u) {
-    const q = 4 * k;
-    if (q < 3) { const s = q < 1 ? 2 - q : q < 2 ? mix(1, S_TOU, q - 1) : mix(S_TOU, S_APP, q - 2); tube(s, L, u, VIDE); return s; }
-    const j = q - 3, h = lisse(j / 0.86);
-    _c.lerpVectors(VIDE.C_APP, C_PLACE, h); _c.y = Math.max(mix(VIDE.C_APP.y, C_PLACE.y, j), mix(C_PLACE.y, Y_PASSE, Math.min(lisse(0.62 + j / 0.7), 1 - lisse((j - 0.62) / 0.38))));
-    dirDe(0, VIDE.yTou, u).lerp(UA, h).normalize(); L.copy(_c).addScaledVector(u, -M); return mix(S_APP, -1, j);
+    const q = 6 * k, j = q - Math.min(5, Math.floor(q));
+    if (q < 1) { tube(2 - q, L, u); return 2 - q; }
+    if (q < 2) { dirDe(mix(P1, P_PIVOT, j * j), mix(YAW, Y_PIVOT, j), u); L.copy(F1); return mix(1, S_TOU, j); }
+    if (q < 3) { _c.lerpVectors(C_PIVOT, C_PLAT, j); dirDe(P_PIVOT * (1 - j), Y_PIVOT, u); L.copy(_c).addScaledVector(u, -M); return mix(S_TOU, S_APP, j); }
+    if (q < 4) { _c.lerpVectors(C_PLAT, C_PLACE, j); _c.y = mix(C_PLAT.y, Y_SUR, lisse(1.7 * j)); dirDe(0, Y_PIVOT, u).lerp(UA, j).normalize(); L.copy(_c).addScaledVector(u, -M); return mix(S_APP, G_SUR, j); }
+    if (q < 5) { u.copy(UA).lerp(U_LANCE, j).normalize(); L.copy(C_PLACE).setY(Y_SUR).addScaledVector(UA, -M).lerp(LA, j); return mix(G_SUR, G_LANCE, j); }
+    u.copy(U_LANCE).lerp(UA, j).normalize(); L.copy(LA); return mix(G_LANCE, -1, j);
   }
   /** Chemin refait pour que le bout du tube le plus rapide avance régulièrement avec k (0 → 1), coins arrondis sur w m : moyenne
    *  du chemin sur ± w (rien aux deux bouts). Renvoie la fonction (k, L, u) → avancement, et sa longueur (m, bout le plus rapide). */
@@ -161,14 +170,15 @@ export function creerPoseTable({ longueur, rTube, creux, lance, L: LA, U: UA, ha
     else surCaisse.getPointAt(Math.min(1, s - 3), L);
     vers(L, creux, u); return L;
   }
-  const cPrendre = regler(prendre, 0.06), cCoucher = regler(coucher, 0.12);
+  const cPrendre = regler(prendre, 0.06), cCoucher = regler(coucher, 0.05, 480);
   const point = (s, d, out) => { tube(s, _l, _u); return out.copy(_l).addScaledVector(_u, d); };
   /** Du tube vers lui (horizontal, perpendiculaire au tube) à l'avancement s. */
   const normale = (s, out) => { tube(s, _l, _u); return out.set(-_u.z, 0, _u.x).normalize(); };
   const cadre = (s, d, r, out) => { const n = normale(s, V3()); point(s, d, out).addScaledVector(n, r).setY(0); return out; };
   const capFace = (s) => { const n = normale(s, V3()); return Math.atan2(-n.x, -n.z); };
   const D_SOL = 0.96, D_HAUT = 0.93, D_BORD = 0.8, Q_SOL = cadre(2, D_SOL, R_SOL, V3()), Q_HAUT = cadre(2.5, D_HAUT, 0.38, V3()), CAP_SOL = capFace(2);
-  const D_SOLF = 1.5, Q_TIENTF = cadre(2.5, D_SOLF, 0.3, V3()), Q_SOLF = cadre(2, D_SOLF + 0.06, 0.45, V3()); // (fin du vidage : un pas en arrière pendant que la lance descend)
+  // (fin du vidage : un pas en arrière pendant que la lance descend ; D_MIL : son corps au milieu de ses mains, R_FIN : tube tenu près de lui ; valeurs non validées)
+  const D_SOLF = 1.58, D_MIL = M + 0.05, R_FIN = 0.32, Q_TIENTF = cadre(2.5, D_SOLF, 0.3, V3()), Q_SOLF = cadre(2, D_MIL, 0.36, V3());
   const Q_BORD = V3(point(3, D_BORD, V3()).x, 0, Z_BORD), CAP_BORD = angle(Math.PI, capFace(3), 0.7);
   const Q_FIN = V3(point(4, 0.47, V3()).x, 0, Z_TABLE), CAP_FIN = Math.PI, Q_POSE = Q_FIN.clone().setZ(Z_POSE); // (Q_FIN : fin du vidage)
   const CAP_PLACE = capFace(-1), Q_PLACE = V3(C_PLACE.x, 0, C_PLACE.z + 0.3);
@@ -190,11 +200,11 @@ export function creerPoseTable({ longueur, rTube, creux, lance, L: LA, U: UA, ha
     return u < P.depose[0] ? 3 + (S_DEPOSE - 3) * seg(u, P.glisse) : mix(S_DEPOSE, 4, seg(u, P.depose));
   }
   const sVide = (u) => Math.min(-1e-9, -1 + seg(u, P.recule, (x) => trapeze(x, 0.5, 0.35))); // (jamais 0 : là, c'est le tube plein qui arrive, plus bas)
-  // (couche : du Y, pivoté la lance au plancher ; mis à plat devant lui ; puis porté sur la caisse ; K_PIVOT, K_PLAT : parts du chemin)
+  // (couche : les parts du chemin, une par temps du geste, chacune avec son départ et son arrêt)
   const partDe = (g) => { let lo = 0, hi = 1; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (cCoucher(m, _l, _u) > g) lo = m; else hi = m; } return hi; };
-  const K_PIVOT = partDe(S_TOU), K_PLAT = partDe(S_APP);
-  const kCouche = (u) => K_PIVOT * trapeze((u - F.couche[0]) / (F.pivot - F.couche[0]), 0.35, 0.4) + (K_PLAT - K_PIVOT) * trapeze((u - F.leve) / (F.plat - F.leve), 0.35, 0.45)
-    + (1 - K_PLAT) * trapeze((u - F.porte) / (F.couche[1] - F.porte), 0.3, 0.35), avanceFin = (k) => cCoucher(k, _l, _u);
+  const TEMPS_C = [[F.couche[0], F.pivot, S_TOU, 0.3, 0.35], [F.leve, F.plat, S_APP, 0.35, 0.35], [F.porte, F.sur, G_SUR, 0.25, 0.3], [...F.lance, G_LANCE, 0.35, 0.45], [...F.droite, -1, 0.35, 0.45]]
+    .map(([a, b, g, d, f], i, T) => ({ a, b, d, f, k0: i ? partDe(T[i - 1][2]) : 0, k1: g > -1 ? partDe(g) : 1 }));
+  const kCouche = (u) => TEMPS_C.reduce((k, T) => k + (T.k1 - T.k0) * trapeze((u - T.a) / (T.b - T.a), T.d, T.f), 0);
   function sFin(u) {
     if (u < F.glisse[1]) return 4 - seg(u, F.glisse);
     if (u < F.bord[1]) return 3 - 0.5 * seg(u, F.bord, regulier);
@@ -203,7 +213,7 @@ export function creerPoseTable({ longueur, rTube, creux, lance, L: LA, U: UA, ha
   }
 
   // ---- place de l'aide-foreur
-  const _q = V3(), _q2 = V3(), AVANT = 0.2, D_SORT = F1.distanceTo(F2);
+  const _q = V3(), _q2 = V3(), AVANT = 0.2;
   /** Il suit la lance, tenue à la ceinture (k = 0, Q0) → bord de la caisse (k = 1, Q_BORD), toujours devant ses mains ; d0 : sa place le
    *  long du tube à k = 0 (m de la lance). */
   function suitLance(k, p, Q0, d0) {
@@ -240,12 +250,9 @@ export function creerPoseTable({ longueur, rTube, creux, lance, L: LA, U: UA, ha
     else if (u < F.bord[1]) { const k = 1 - seg(u, F.bord, regulier); suitLance(k, p, Q_TIENTF, D_SOLF); out.cap = angle(CAP_SOL, CAP_BORD, k); }
     else if (u < F.baisse[1]) { p.lerpVectors(Q_TIENTF, Q_SOLF, seg(u, [F.baisse[0], F.baisse[1] - 0.3])); out.cap = CAP_SOL; }
     else {
-      // le bassin part avant le tube (AVANT, s) ; il ne bouge pas pendant qu'il le sort de l'encoche, puis le suit, face à lui
-      const k = kCouche(u + AVANT * lisse((u - F.couche[0]) / 0.5)), g = avanceFin(k);
-      cadre(S_COUCHE + k, M + D_DEVANT * lisse(g / S_TOU) - D_SORT * borne(g - 1), R_DEVANT + 0.12 * entre(u, F.va[0] - 0.4, F.va[0], F.pivot - 0.1, F.pivot + 0.5) + 0.14 * entre(-g, -0.1, 0.35, 0.7, 1.0), p); // (tube plus haut au-dessus du marteau : un peu plus loin de lui, coudes ouverts)
-      p.lerp(Q_PLACE, lisse((-0.6 - g) / 0.4)); out.cap = capFace(S_COUCHE + k);
-      if (u < F.couche[0]) { p.lerp(Q_SOLF, 1 - seg(u, F.va)); out.cap = CAP_SOL; }
-      else out.cap += TOURNE_FIN * entre(u, F.couche[0] + 0.2, F.couche[0] + 1.6, F.couche[1] - 1.3, F.couche[1]); // (tourné vers la lance qu'il suit des yeux, le tube le long de sa hanche droite)
+      // il fait face au tube d'un bout à l'autre, son corps entre ses mains, et part un peu avant lui (AVANT, s)
+      const k = kCouche(u + AVANT * lisse((u - F.couche[0]) / 0.5) * (1 - 0.6 * seg(u, [F.leve, F.plat]))); cadre(S_COUCHE + k, D_MIL, R_FIN, p); out.cap = capFace(S_COUCHE + k);
+      p.lerp(Q_PLACE, lisse((u - F.sur + 1.2) / 1.2)); if (u < F.couche[0]) { p.lerpVectors(Q_SOLF, p, seg(u, [F.baisse[1], F.couche[0]])); out.cap = CAP_SOL; }
     }
     return out;
   }
@@ -374,7 +381,7 @@ export function creerPoseTable({ longueur, rTube, creux, lance, L: LA, U: UA, ha
     vise(u, P.recule[0] + 0.15, P.recule[0] + 0.35, derriere(u, _r)); if (porte) vise(u, P.porte[0] + 0.1, P.porte[0] + 0.8, porte);
     return out;
   }
-  const K1F = [[F.couche[0] - 0.1, F.couche[0] + 0.6], [F.va[0] - 0.05, F.va[0] + 0.6]]; // (mains, la droite d'abord, puis la gauche, jusqu'au centre du tube)
+  const K1F = [[F.baisse[0] + 0.55, F.baisse[0] + 1.25], [F.baisse[0] - 0.05, F.baisse[0] + 0.6]]; // (mains, la droite d'abord, puis la gauche : le tube file dedans pendant que la lance descend, jusqu'à ce qu'elles soient de part et d'autre du point d'équilibre)
   /** Fin du vidage (u : s depuis V.retour0) : tube vide, mains par-dessus. */
   function fin(u) {
     const s = sFin(borne(u / F.lache[1]) * F.lache[1]); out.hanche = 0;
@@ -388,17 +395,21 @@ export function creerPoseTable({ longueur, rTube, creux, lance, L: LA, U: UA, ha
       const leve = (i ? -0.08 : 0.08) * (1 - w) * (u > F.lache[0] ? 1 : 0.5); mains[i].poignet.y += leve; mains[i].prise.point.y += leve;
     }
     const wP = Math.min(lisse((u + 0.7) / 0.7), 1 - lisse((u - F.lache[0]) / 0.6));
-    // (capte6 : tube vide, une trentaine de livres : jambes peu pliées, c'est le tronc qui se penche, 15 à 20°, au-dessus des pieds)
-    const sol = entre(u, F.baisse[0], F.baisse[1] - 0.05, F.va[0] + 0.05, F.va[1]), g = avanceFin(kCouche(u + AVANT)), tou = u < F.couche[0] ? 0 : Math.min(lisse((1 - g) / (1 - S_TOU)), 1 - lisse((S_TOU - g) / (S_TOU - S_APP))); // (g : avancement du tube, un peu d'avance)
-    const pousse = Math.min(lisse((u - F.glisse[0] + 0.5) / 0.6), 1 - lisse((u - F.glisse[0] - 0.4) / 1.2)), pose = u < F.couche[0] ? 0 : lisse((-0.45 - g) / 0.45); // (mêmes règles que pour le tube plein)
+    // (capte6 : tube vide, une trentaine de livres : jambes peu pliées. capte7 : la lance descend, genoux qui plient et tronc penché ;
+    // il se redresse, recule avec l'autre bout ; il plie avant de lever la lance, puis les jambes poussent ; il plie encore pour poser
+    // la lance, puis l'autre bout ; valeurs non validées)
+    const sol = entre(u, F.baisse[0], F.baisse[1] - 0.1, F.baisse[1], F.couche[0] + 0.25), tire = entre(u, F.couche[0] - 0.1, F.couche[0] + 0.4, F.couche[0] + 0.7, F.couche[0] + 1.3), elan = entre(u, F.leve - 0.55, F.leve + 0.1, F.leve + 0.35, F.plat - 0.35), recul = entre(u, F.couche[0] + 0.05, F.couche[0] + 0.75, F.leve - 0.4, F.leve + 0.1);
+    const pousse = Math.min(lisse((u - F.glisse[0] + 0.5) / 0.6), 1 - lisse((u - F.glisse[0] - 0.4) / 1.2)), pose = 0.55 * seg(u, [F.lance[0] - 0.15, F.lance[1]]) + 0.45 * seg(u, F.droite);
     out.plein = false;
-    out.plie = wP * (PLIE_PORTE * (1 - sol) + 0.075 * entre(u, F.pivot - 0.3, F.leve, F.leve + 0.2, F.plat - 0.2) + 0.05 * pose);
-    out.penche = wP * (0.01 + 0.22 * pousse + 0.2 * sol + 0.06 * tou + 0.08 * pose);
-    out.dos = DOS + 0.07 + 0.18 * Math.max(sol, pousse, pose);
-    out.appris = APPRIS_T;
-    out.incline = 0;
-    out.regard.copy(lance); vise(u, F.glisse[0] + 0.15, F.glisse[0] + 0.95, L_BORD); vise(u, F.bord[0] - 0.35, F.bord[0] + 0.15, point(s, 0.1, _r)); vise(u, F.va[0] + 0.1, F.couche[0] - 0.1, creux);
-    if (u > F.couche[0]) { out.regard.lerp(point(s, 0.15, _r), 0.9 * lisse((u - F.couche[0] - 0.3) / 0.5)); out.regard.lerp(C_PLACE, lisse((0.4 - g) / 0.4)); } // (la lance qui quitte le plancher, puis sa place)
+    out.plie = wP * (PLIE_PORTE + 0.075 * sol + 0.045 * recul + 0.1 * elan + 0.075 * pose);
+    out.penche = wP * (0.01 + 0.22 * pousse + 0.17 * sol - 0.05 * tire + 0.13 * elan + 0.12 * pose);
+    out.dos = DOS + 0.07 + 0.18 * Math.max(sol, pousse, pose, elan);
+    out.appris = mix(APPRIS_T, 0.15, entre(u, F.bord[0], F.bord[1], F.sur - 0.6, F.lance[0]));
+    out.incline = 0.35 * Math.max(sol, recul, elan);
+    // (regard : le bord de la caisse, le plancher où il va poser la lance, le Y d'où il sort le tube, puis l'autre bout qu'il promène, la
+    // lance qu'il lève, sa place sur la caisse, à gauche puis à droite)
+    out.regard.copy(lance); vise(u, F.glisse[0] + 0.15, F.glisse[0] + 0.95, L_BORD); vise(u, F.bord[0] - 0.35, F.bord[0] + 0.15, point(s, 0.1, _r)); vise(u, F.bord[0] + 1.3, F.bord[0] + 1.8, F2); vise(u, F.baisse[1] + 0.05, F.couche[0] + 0.1, creux);
+    vise(u, F.couche[0] + 0.7, F.couche[0] + 1.3, point(s, longueur - 0.6, _r)); vise(u, F.leve - 0.75, F.leve - 0.3, point(s, 0.15, _r)); vise(u, F.porte - 0.2, F.porte + 0.4, _r.copy(LA).addScaledVector(UA, 0.4)); vise(u, F.droite[0] - 0.25, F.droite[0] + 0.2, _r.copy(LA).addScaledVector(UA, M + 0.35));
     return out;
   }
   // Pieds écartés de côté, debout (part ajoutée à l'écart de l'arrêt : allure), et pied qui part le premier (0 : gauche) du côté où il va,
@@ -417,11 +428,10 @@ export function creerPoseTable({ longueur, rTube, creux, lance, L: LA, U: UA, ha
       [P.bord[0] - 0.02, 0.55, 0, P.bord[0] + 0.62, 0.23, 0.05, 0.1], [P.bord[0] + 0.62, 0.52, 1, P.bord[0] + 1.25, 0.19, 0, 0.1], [P.bord[0] + 1.18, 0.5, 0, P.bord[0] + 1.9, 0.22, 0.05, 0.1], [P.bord[0] + 1.72, 0.5, 1, P.bord[1], 0.2, 0, 0.1], [P.bord[0] + 2.3, 0.42, 0, P.bord[1], 0.22, 0.03, 0.1], // seconde poussée : il avance avec la lance
       [P.glisse[0] + 0.02, 0.48, 1, P.glisse[0] + 0.85, 0.22, 0, 0.1], [P.glisse[0] + 0.52, 0.45, 0, P.glisse[0] + 1.2, 0.2, 0, 0.1], [P.glisse[0] + 0.98, 0.45, 1, P.glisse[1] - 0.2, 0.22, 0, 0.1], [P.glisse[0] + 1.46, 0.45, 0, P.glisse[1], 0.22, 0, 0.1]],
     fin: [[F.glisse[0] + 0.02, 0.45, 0, F.glisse[0] + 0.75, 0.21, 0, 0.1], [F.glisse[0] + 0.48, 0.42, 1, F.glisse[0] + 1.1, 0.19, 0, 0.1], [F.glisse[0] + 0.92, 0.42, 0, F.glisse[1], 0.21, 0, 0.1],
-      [F.glisse[1] - 0.2, 0.5, 1, F.bord[0] + 0.8, 0.2, 0, 0.1], [F.bord[0] + 0.6, 0.5, 0, F.bord[0] + 1.3, 0.2, 0, 0.1], [F.bord[0] + 1.12, 0.45, 1, F.bord[0] + 1.75, 0.2, 0, 0.1], [F.bord[0] + 1.62, 0.5, 0, F.bord[1], 0.2, 0, 0.1],
-      [F.baisse[0] - 0.1, 0.55, 1, F.baisse[1], 0.2, -0.06, 0.15], [F.baisse[0] + 0.65, 0.5, 0, F.baisse[1], 0.21, 0.02, 0.1], // un pas en arrière, la lance descend
-      [F.couche[0] + 0.55, 0.6, 1, F.pivot - 0.3, 0.21, 0, 0.15], [F.couche[0] + 1.35, 0.6, 0, F.pivot + 0.2, 0.21, 0.04, 0.1], // il pivote avec le tube, un pas de chaque pied
-      [F.leve + 0.15, 0.55, 1, F.plat, 0.21, 0, 0.1], [F.leve + 0.95, 0.55, 0, F.plat, 0.21, 0.05, 0.1], // … et encore un pendant qu'il le met à plat
-      [F.porte + 0.05, 0.5, 0, F.porte + 0.95, 0.2, 0, 0.1], [F.porte + 0.6, 0.48, 1, F.porte + 1.4, 0.2, 0, 0.1], [F.porte + 1.12, 0.46, 0, F.porte + 1.85, 0.2, 0, 0.1], [F.porte + 1.62, 0.45, 1, F.couche[1], 0.2, 0, 0.1], [F.porte + 2.1, 0.38, 0, F.couche[1], 0.21, 0, 0.1]],
+      [F.glisse[1] - 0.2, 0.5, 1, F.bord[0] + 0.85, 0.2, 0, 0.1], [F.bord[0] + 0.62, 0.5, 0, F.bord[0] + 1.4, 0.2, 0, 0.1], [F.bord[0] + 1.2, 0.5, 1, F.bord[0] + 2.0, 0.2, 0, 0.1], [F.bord[0] + 1.8, 0.5, 0, F.bord[1], 0.2, 0, 0.1],
+      [F.baisse[0] - 0.05, 0.55, 1, F.baisse[1], 0.22, -0.03, 0.15], [F.baisse[0] + 0.65, 0.55, 0, F.baisse[1], 0.22, 0.05, 0.1], // un pas en arrière, la lance descend
+      [F.couche[0] + 0.1, 0.55, 0, F.couche[0] + 0.95, 0.22, 0.08, 0.1], [F.couche[0] + 0.75, 0.55, 1, F.couche[0] + 1.6, 0.2, 0.06, 0.1], [F.couche[0] + 1.4, 0.55, 0, F.couche[0] + 2.3, 0.2, 0.06, 0.1], [F.couche[0] + 2.05, 0.55, 1, F.pivot, 0.22, 0.05, 0.1], [F.couche[0] + 2.7, 0.5, 0, F.pivot, 0.25, 0.09, 0.15], // il tire le tube hors du Y, puis recule en tournant autour de la lance, face au tube
+      [F.porte + 0.05, 0.52, 1, F.porte + 1.05, 0.2, 0, 0.1], [F.porte + 0.67, 0.52, 0, F.porte + 1.7, 0.2, 0, 0.1], [F.porte + 1.29, 0.52, 1, F.porte + 2.35, 0.2, 0, 0.1], [F.porte + 1.91, 0.52, 0, F.sur, 0.22, 0, 0.1], [F.porte + 2.53, 0.5, 1, F.sur, 0.22, 0, 0.1]], // il va à la caisse et se tourne avec ses pieds
   };
   const TENU = { plein: [0.95, P.vers[0] - 0.05], fin: [F.glisse[0], F.lache[1] - 0.2] }; // (de… à… : le reste du temps, allure)
   const LEVE_P = 0.07, POIDS_P = 0.3, POIDS_MAX = 0.045; // (m, pied levé ; part du chemin vers le pied posé que fait le bassin pendant un pas, et m au plus)
