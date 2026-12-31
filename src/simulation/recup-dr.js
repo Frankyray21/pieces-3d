@@ -1554,7 +1554,7 @@ export function creerRecupDR(ctx) {
     [1, RC.main + 3.36, 0.42, 1.46], [0, RC.main + 3.8, 0.4, 1.9], [1, RC.main + 4.2, 0.4, TUBE_L / 2 + PORT.cote.av], [0, RC.main + 4.7, 0.4, 2.12],
     [0, TM.b0, 0.4, TUBE_L / 2 + PORT.devant.av],
     // au plancher : mains écartées de part et d'autre du point d'équilibre ; après l'essai, la droite s'en rapproche ; debout, les prises du portage
-    [1, TM.b1 + 0.62, 0.45, 1.7], [1, TM.leve + 0.62, 0.36, 1.8], [1, RC.bas - 0.5, 0.42, TUBE_L / 2 + PORT.cote.av]];
+    [1, TM.b1 + 0.62, 0.45, 1.7], [1, TM.leve + 0.62, 0.36, TUBE_L / 2 + PORT.cote.av], [1, RC.bas - 0.5, 0.42, TUBE_L / 2 + PORT.cote.av]];
   const PRISES_R = [[1, RC.vide + 0.02, 0.42, 1.62], [0, TM.pose + 0.2, 0.6, 2.12, 2], [1, TM.pose + 0.85, 0.4, 1.75],
     [0, deS(0), 0.36, 1.92], [1, deS(0.38), 0.36, 1.52], [0, deS(0.74), 0.36, 1.68], [1, deS(1.09), 0.34, 1.16], [0, deS(1.42), 0.34, 1.36], [1, deS(1.75), 0.34, 0.8],
     [0, deS(2.07), 0.34, 0.86], [1, deS(2.38), 0.32, 0.4], [0, deS(2.68), 0.34, 0.62], [1, deS(2.98), 0.32, 0.18], [0, deS(3.28), 0.36, 0.42], [1, deS(3.85), 0.48, ENG[1], 1], [0, deS(4.36), 0.4, ENG[0]]];
@@ -2169,8 +2169,8 @@ export function creerRecupDR(ctx) {
     // hanche au mât jusqu'à l'arrivée au mât ; à la table, tenue de pose-table.js
     const wH = e.etape !== 4 || !b.dedans ? 0 : (t >= RC.bas && t < RC.arr) || (t >= RC.dep && t < RC.vide) ? 1
       : prisesHanche(t); // (tube vide au mât : la main droite doit l'atteindre)
-    corpsPortage(poseAide, wH, t < RC.dep ? 1 : -0.5, 1 - lisse((Math.abs(_ta.p.x - PORTE_M.x) - 0.4) / 0.6));
     poseAide.tournePlus = (cT ? cT.tourne : 0) + (cD ? cD.tourne : 0);
+    corpsPortage(poseAide, wH, t < RC.dep ? 1 : -0.5, 1 - lisse((Math.abs(_ta.p.x - PORTE_M.x) - 0.4) / 0.6));
     poseAide.inclineLat += (cT ? cT.lat : 0) + (cD ? cD.lat : 0);
     // au mât sous charge, torsion du tronc vers les mains d'au plus TOR_MAT : il tourne avec les pieds (MAT_A et MAT_R)
     const wM = auMatPas(t);
