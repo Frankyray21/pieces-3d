@@ -2394,7 +2394,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // à côte, PIED_VID) se fait du mauvais pied : pied posé resté 0,67 m derrière, bassin descendu de 35 cm (essai
     // depart.cjs)
     if (e.etape === 4 && t > RK.prise - 0.2 && t < RK.prise) premierPas(pasAide, PIED_RK);
-    if (e.etape === 4 && t > RS.axe - 1.85 && t < RS.axe - 1.65) premierPas(pasAide, 1); // (dernier pas vers l'arrière de la tête : le pied droit d'abord, sinon il finit au-delà du bord de la plateforme)
+    if (e.etape === 4 && t > RS.axe - 1.7 && t < RS.axe - 1.3) premierPas(pasAide, 1); // (dernier pas vers l'arrière de la tête : le pied droit d'abord, sinon il finit au-delà du bord de la plateforme)
     // tube vide à la hanche, prises du portage : sens de fermeture des mains (personnage.js, cotes) remis à celui qu'attend
     // la suite au mât (il se garde tant qu'elles ne lâchent pas ; masqué pendant le portage)
     poseAide.cotes = e.etape === 4 && _ta.b.dedans && t >= RC.dep - 0.3 && t < RC.dep + 0.7 ? COTES_MAT : null;
