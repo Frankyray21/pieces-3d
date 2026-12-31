@@ -698,7 +698,7 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
     // (en marchant, les pieds se posent plus près de la ligne de marche que debout : 14 cm entre les chevilles au lieu
     // de 24 ; valeur non validée)
     out.atterrit[i].q = -1; out.atterrit[i].s = -1; out.atterrit[i].qa = 0; // (pied posé, ou levé sans pas réglé : rempli plus bas)
-    const ec = ECART_PIEDS * (1 - (fixe ? SERRE_PIEDS * a * borne(A / A0) : 0)) * (1 + CH_ECART * parts[2] + (out.ecartPlus || 0)); // (ecartPlus, facultatif : pieds écartés pendant un effort, pose-table.js)
+    const ec = ECART_PIEDS * (1 - (fixe ? SERRE_PIEDS * a * borne(A / A0) : 0)) * (1 + CH_ECART * parts[2] + (out.ecartPlus || 0)); // (ecartPlus, facultatif : pieds écartés pendant un effort, pose-table.js ; tournePieds, facultatif : pointes tournées de plus que le cap, rad)
     const cote = i === 0 ? ec : -ec; // gauche : +cote
     let x = p.x + ux * av * avant + fz * cote, z = p.z + uz * av * avant - fx * cote, yaw = cap;
     // (semelle entière sur le dessus ou en bas, pas à cheval sur le bord ; pied orienté comme il se posera : caleBord, ancrer)
@@ -793,7 +793,7 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
         if (plan.h < plan.hs - DH_PLAN && !plan.suit && st.dirx !== undefined) { const k = DEVANT_BASSIN * (1 - 0.5 * ch); at.x -= st.dirx * k; at.z -= st.dirz * k; } // (bassin passé devant, plus bas)
         if (plan.hs - plan.h > MARCHE_ANT) at.s = (ANTICIPE_DESC + plan.k * NB) / (ANTICIPE_DESC + NB);
       }
-    } else if (st) { ancrer(st, i, x, z, cap, leve, q, out.t, out.ecartPlus > 0 && Math.abs(v) < 0.02 ? 0 : A, rho, _pied); x = _pied.x; z = _pied.z; yaw = _pied.yaw; haut = _pied.haut * (st.pieds[i].mode === 2 ? 1 : 1 - ks); }
+    } else if (st) { ancrer(st, i, x, z, cap + (out.tournePieds || 0), leve, q, out.t, out.ecartPlus > 0 && Math.abs(v) < 0.02 ? 0 : A, rho, _pied); x = _pied.x; z = _pied.z; yaw = _pied.yaw; haut = _pied.haut * (st.pieds[i].mode === 2 ? 1 : 1 - ks); }
     // Pied levé : sa hauteur passe de celle du sol où il a quitté terre à celle du sol où il se posera, au lieu de
     // suivre le sol sous lui. Une marche (plateforme) se descend ou se monte ainsi pendant tout le pas, et le bassin
     // (posé sur le pied le plus bas) ne tombe plus de 15 cm d'une image à l'autre.
@@ -1402,7 +1402,8 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
    *  Chaque main qui tient demande que son épaule soit à moins de PORTEE de la prise (à plat : dans un disque autour d'elle,
    *  plus large tant que la main n'y est pas) ;
    *  les épaules vont au plus près qui les contente toutes les deux : vers l'avant, le tronc se penche (d'au plus libre, rad) ;
-   *  le bassin fait le reste, et descend si une jambe est alors trop courte. */
+   *  le bassin fait le reste, et descend si une jambe est alors trop courte. e.portee (m, facultatif) : ce que l'épaule qui
+   *  s'avance donne en plus au bras, compté avant de déplacer le corps (portage à la hanche, portage-hanche.js). */
   const port = suivi(), portP = suivi(), epP = [V(), V()], epB = V();
   const horsV = [V(), V()];
   /** Bras libre i, pendule : angle (rad, + : en avant) dont il s'écarte de sa place au repos parce que l'épaule X (repère du
@@ -1444,7 +1445,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
           if (!k) continue;
           const x = m.x - epP[i].x - v.x, y = m.y - epP[i].y - v.y, z = m.z - epP[i].z - v.z, d = Math.hypot(x, z);
           if (d < 1e-3) continue;
-          const Lp = PORTEE * (L.bras[i] + L.avantBras[i]) * S.y + 0.5 * (1 - lisse01(k)), r = Math.sqrt(Math.max(1e-4, Lp * Lp - y * y)), ex = d - r;
+          const Lp = PORTEE * (L.bras[i] + L.avantBras[i]) * S.y + 0.5 * (1 - lisse01(k)) + (e.portee || 0), r = Math.sqrt(Math.max(1e-4, Lp * Lp - y * y)), ex = d - r;
           if (!n && ex > 0) pente = Math.max(pente, -y / r);
           const pas = Math.min(d, (n ? Math.max(0, ex) : (ex + Math.hypot(ex, PORTEE_DOUX)) / 2));
           v.x += (x / d) * pas; v.z += (z / d) * pas;

@@ -22,7 +22,7 @@ import * as THREE from 'three';
 import { fondreAutour } from './fusion.js';
 import { creerVidage, C_HANCHE_TABLE } from './vidage-carotte.js';
 import { TEMPS_TABLE } from './pose-table.js';
-import { Y_HANCHE, PORT, BIAIS, MARCHE_PLEIN, mainPortage, autourDuTube, chargePortage, corpsPortage, creerBalancement, TORSION, MARCHE_VIDE, cheminPortage } from './portage-hanche.js';
+import { Y_HANCHE, BAS_PLEIN, PORT, BIAIS, MARCHE_PLEIN, mainPortage, autourDuTube, chargePortage, corpsPortage, creerBalancement, TORSION, MARCHE_VIDE, cheminPortage } from './portage-hanche.js';
 import { allure, premierPas, prendrePar, CHEVILLE } from './personnage.js';
 import { POULIE, MAST, HOIST } from '../models/dr1500-u/layout.js';
 import { PF, END_TOP } from '../models/dr1500-u/parts/_structure.js';
@@ -551,7 +551,7 @@ export function creerRecupDR(ctx) {
     const _hz = new THREE.Vector3(PORTE.x - F_SOL.x, 0, PORTE.z - F_SOL.z).normalize();
   const W_Y = (HANCHE0 - F_SOL.y) / (TUBE_L / 2);
   const W_COUCHE = _hz.clone().multiplyScalar(Math.sqrt(1 - W_Y * W_Y)).setY(W_Y);
-  const C_HANCHE = F_SOL.clone().addScaledVector(W_COUCHE, TUBE_L / 2).setY(HANCHE);
+  const C_HANCHE = F_SOL.clone().addScaledVector(W_COUCHE, TUBE_L / 2).setY(HANCHE - BAS_PLEIN); // (tube plein : portage-hanche.js)
   // fin de P : tube baissé à 23° pendant qu'il finit de tourner, le bout glissé de 0,12 m vers le mât : le haut reste en
   // deçà de la clôture, le milieu à hauteur de hanche genoux pliés (7e vague ; valeurs non validées)
   const A_BAS = (23 * Math.PI) / 180, D_GLISSE = 0.12;
@@ -792,7 +792,7 @@ export function creerRecupDR(ctx) {
   // (C_HANCHE_TABLE) pour la pose par bascule (pose-table.js).
   const courbe = (pts) => new THREE.CatmullRomCurve3(pts, false, 'centripetal');
   const ARRIVEE = C_HANCHE_TABLE.clone();
-  const RECUL_R = 0.11, C_HANCHE_R = C_HANCHE.clone().setX(C_HANCHE.x - RECUL_R); // (voir P_HR)
+  const RECUL_R = 0.11, C_HANCHE_R = C_HANCHE.clone().setX(C_HANCHE.x - RECUL_R).setY(HANCHE); // (voir P_HR)
   const ALLER = cheminPortage(C_HANCHE, ARRIVEE), RETOUR = cheminPortage(C_HANCHE_R, ARRIVEE, 0, true); // (portage-hanche.js)
   // axe du tube porté à PORT_H du milieu du bassin (STM : 0,225 m ; tube NQ plus gros de 6 mm) ; à côté du tube (th :
   // angle du tube autour de la verticale, 0 : axe x), sans entrer dans la table (bord adouci sur 0,1 m). Non validé.
