@@ -2132,7 +2132,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // (vers lui, vers le bas, m). Valeurs non validées
   const S_VERIF = 1.21, OUVRE_G = [[1.1, 1.3, 1.72, 1.9], [1.2, 1.32, 1.80, 1.95]], LOIN_G = [0.10, 0.07];
   // tube plein repris au plancher (5e vague) : droite plus basse le long du tube (m), écart entre les mains (m). Valeurs non validées
-  const BAS_PLEIN = -0.05, ECART_PLEIN = 0.48;
+  const PRISE_BAS = -0.05, PRISE_ECART = 0.48;
   const PART_G = 0.15; // (tube vide : part de la prise « paume dessous » de la main gauche au début de la dernière montée ; valeur non validée)
   const S_REPRISE = [3.02, 3.02, 3.3]; // (de s : début, tube vide et plein, fin) la main gauche change de prise : tube arrêté contre la hanche, son pied encore au plancher
   const X_SG = [D_FIN[0], 0.60, 1.18, 1.68], X_SD = [D_FIN[1], 0.32, 0.82, 1.28]; // S : places des mains le long du tube (m du bas) avant et après chaque reprise (S_PLEIN)
@@ -2486,7 +2486,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       let dD = Math.max(D_BAS, devantLui(VISE_D, -1)), dG = Math.max(dD + ECART_M, Math.min(dD + ECART_M + 0.13, devantLui(VISE_G, 1)));
       // (au plancher, à côté du tube appuyé : prises un peu plus haut sur le tube, coudes fléchis)
       const kB = lisse((s - 1.15) / 0.5);
-      if (bas) { dD += BAS_PLEIN * kB; dG = mix(dG, dD + ECART_PLEIN, kB); } // (tube plein, 5e vague : prises plus basses, la gauche à hauteur de poitrine, coude plié)
+      if (bas) { dD += PRISE_BAS * kB; dG = mix(dG, dD + PRISE_ECART, kB); } // (tube plein, 5e vague : prises plus basses, la gauche à hauteur de poitrine, coude plié)
       else { dD += 0.17 * kB; dG += 0.12 * kB * (1 - lisse((s - 2.2) / 0.4)); }
       // (tube vide : la main de devant est du côté du bas ; plus près de lui tant que le tube est penché)
       const iH = bas ? 1 : 0, avD = mix(bas ? 0.30 : 0.32, PORT.devant.av, kH(s));
