@@ -234,7 +234,7 @@ function simpleTige({ P, T }, { tete = 'Table et tête', m = M.gris, fut: teint 
   // Même débit dans les deux sens : l'avance remplit l'anneau, le recul remplit tout l'alésage, donc il dure une fois et demie plus longtemps.
   const C = 21.6, D1 = cmax - cmin, part1 = 1 - (rt / R) ** 2;
   T((t) => {
-    const p = phase(t, C) * C, k = part(p, 0.5, 4.5) - part(p, 5.5, 11.6) + 0.5 * (part(p, 12.3, 14.2) - part(p, 18.8, 21)), c = cmin + D1 * k, sens = (p > 0.45 && p < 4.55) || (p > 12.25 && p < 14.25) ? 1 : (p > 5.45 && p < 11.65) || (p > 18.75 && p < 21.05) ? -1 : 0;
+    const p = phase(t, C) * C, k = part(p, 0.5, 4.5) - part(p, 5.5, 11.6) + 0.72 * (part(p, 12.1, 14.2) - part(p, 18.8, 21.2)), c = cmin + D1 * k, sens = (p > 0.45 && p < 4.55) || (p > 12.05 && p < 14.25) ? 1 : (p > 5.45 && p < 11.65) || (p > 18.75 && p < 21.25) ? -1 : 0;
     for (const g of F) g.position.x = c; if (ta) ta.position.x = c + xs;
     const a = sens ? (sens > 0 ? M.pression : M.retour) : M.huile, b = sens ? (sens > 0 ? M.retour : M.pression) : M.huile;
     A.regler(hp, c + Lf - gl, a); B.regler(c - Lf + eb, -hp, b); if (suit) { teinter(voies[0], a); teinter(voies[1], b); voies[0].avancer((c * 2.4 * part1) / voies[0].L); voies[1].avancer((-c * 2.4) / voies[1].L); }
@@ -244,7 +244,7 @@ function simpleTige({ P, T }, { tete = 'Table et tête', m = M.gris, fut: teint 
 
 /* ---------- Vérin à double tige ---------- */
 // Modèle : le vérin de la glissière de la Cubex 5200 (F08, repère 1), sa rondelle (2) et son écrou (3) de chaque côté. Intérieur typique ; longueurs raccourcies.
-function doubleTige({ P, T }, { tete = 'Table et tête', m = M.gris, fut: teint = 'noir', place = false }) {
+function doubleTige({ P, T }, { tete = 'Chariot', m = M.gris, fut: teint = 'noir', place = false }) {
   const R = 0.053, rt = 0.027, re = 0.065, hp = 0.034, nz = 0.022, Lf = place ? 0.62 : 0.4, xg = Lf - 0.074, s = xg - nz - hp, xE = s + Lf + 0.045, xp = xg - 0.012, peinture = M[teint], clos = estFerme(), suit = huileSuivie(), demo = suit && !place, a0 = OU1.fut[0] * RAD, Q = (o) => en(o, 0, YV);
   const xT = xE + 0.082, bout = (k) => [[k * xT, 0], [k * xT, rt - 0.0035], ...filets(k * (xT - 0.002), k * (xE + 0.012), rt - 0.0012, 0.0012, 14), [k * (xE + 0.01), rt]];
   P('Tige traversante fixe', Q(revol([...bout(-1), ...bout(1).reverse()], M.chrome, { n: 48 })));
@@ -282,6 +282,9 @@ function doubleTige({ P, T }, { tete = 'Table et tête', m = M.gris, fut: teint 
 }
 
 /** type : 'corps' (simple tige, le fût tire la table), 'double' (tige traversante fixe), 'tele' (deux étages). fut : couleur du fût (nom d'une matière). */
-export const avance = (api, o = {}) => (o.type === 'tele' ? deuxEtages : o.type === 'double' ? doubleTige : simpleTige)(api, o);
+export function avance(api, o = {}) {
+  const place = !!(o.place || o.tete); // le nom de la table vient de liste.js : le vérin est posé sur sa foreuse, même quand la page ne le dit pas (page.js, situerSurMachine)
+  (o.type === 'tele' ? deuxEtages : o.type === 'double' ? doubleTige : simpleTige)(api, { ...o, place });
+}
 avance.ecorche = true;
 avance.vue = (o) => (o?.type === 'tele' ? [-0.42, 0.42, 1] : [0.3, 0.36, 1]);
