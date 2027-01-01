@@ -8,7 +8,7 @@ import { bloc, cuire, foret, pave, soustraire, unir } from './solide.js';
 
 const surZ = (...o) => { const g = groupe(...o); g.rotation.y = -Math.PI / 2; return g; }; // l'axe X des outils devient Z
 const surY = (...o) => { const g = groupe(...o); g.rotation.z = Math.PI / 2; return g; }; // l'axe X des outils devient Y
-const net = (o) => { o.traverse((q) => { q.userData.net = true; }); return o; };
+const net = (o) => { o.traverse((q) => { q.userData.net = true; }); return o; }; // pièce qui reste pleine en vue translucide
 const dense = (o) => { o.traverse((q) => { q.userData.dense = true; }); return o; }; // l'huile des passages est le sujet : elle reste bien visible
 const MI = ouvert(0, 180); // moitié enlevée du côté -X pour une pièce couchée sur Z
 const DEMI = { a0: Math.PI / 2, da: Math.PI }; // la même moitié enlevée, pour une pièce debout (surY)
@@ -138,7 +138,7 @@ function bancCentral({ P, T }, { dehors, place, sorte, tranches }) {
   const c0 = [[-0.872, 0], [-0.872, 0.03], ...[-1, 0, 1].flatMap((k) => { const z = -0.7 + k * CX; return [[z - 0.016, 0.034], [z - 0.003, 0.022], [z + 0.003, 0.022], [z + 0.016, 0.034]]; }), [-0.63, 0.034], [-0.63, RT, 0.006]];
   for (const j of Object.keys(G)) { const [a, b] = taillee(G, j); c0.push([a, RT], [a, 0.042], [b, 0.042], [b, RT]); } c0.push([0.63, RT, 0.006], [0.63, 0.024], [0.765, 0.024], [0.765, 0.05], [0.785, 0.05], [0.785, 0.02], [0.815, 0.02], [0.815, 0.05], [0.835, 0.05], [0.835, 0]);
   const formeT = () => cuire(`banc tiroir ${type}`, () => soustraire(surZ(revol(arrondir(c0, 0, 2), M.usine, { n: 32 })), lots(...Object.keys(G).flatMap((j) => taillee(G, j).flatMap((z, i) => (BORDS[j][i] ? [0.35, 1.57, 2.8, 4.7].map((a) => rayon(z, a, DOSE, 0.03, 12, M.noir, 0.0725)) : []))))));
-  const tiroir = en(groupe(vu ? formeT() : surZ(revol(c0, M.usine, { n: 20 }))), X0), dans = {};
+  const tiroir = en(groupe(net(vu ? formeT() : surZ(revol(c0, M.usine, { n: 20 })))), X0), dans = {};
   if (vu) { const q = (nom, ...k) => { const o = surZ(...k.map((j) => taillee(G, j)).map(([a, b]) => bague(a + 0.002, b - 0.002, 0.0435, RT - 0.002, H, { ...MI, coupe: H, n: 32 }))); dans[nom] = dense(souder(o)); tiroir.add(dans[nom]); }; q('c', 'c'); q('p', 'pa', 'pb'); q('t', 'at', 'bt'); }
   P('Tiroir', tiroir); if (vu) P('Autres tiroirs', lots(...[1, 2].map((i) => en(surZ(revol(c0, M.usine, { n: 14 })), X[i]))));
   // ---- huile des passages : le même moule que la fonte, coupé dans l'axe du tiroir, à la marche, et à la hauteur de la soupape dans le bloc d'entrée
@@ -184,7 +184,7 @@ function bancCentral({ P, T }, { dehors, place, sorte, tranches }) {
   if (clos) poussoir.add(revol([[-0.015, 0], [-0.015, 0.02], [0.02, 0.05], [0.036, 0.05], [0.036, 0.03], [0.1, 0.03], [0.1, 0]], M.laiton, { n: 24 }));
   else {
     poussoir.add(revol([[-0.015, 0.006], [-0.015, 0.02], [0.02, 0.05], [0.036, 0.05], [0.036, 0.036], [0.212, 0.036], [0.212, 0.0448], [0.29, 0.0448], [0.29, 0.026], [0.066, 0.026], [0.066, 0.006]], M.acier, { n: 28, ...MS, coupe: M.acier }));
-    pilote.add(revol([[-0.014, 0], [-0.014, 0.005], [0.006, 0.022], [0.012, 0.035], [0.022, 0.035], [0.022, 0.02], [0.05, 0.02], [0.05, 0]], M.chrome, { n: 20 }));
+    net(poussoir); pilote.add(revol([[-0.014, 0], [-0.014, 0.005], [0.006, 0.022], [0.012, 0.035], [0.022, 0.035], [0.022, 0.02], [0.05, 0.02], [0.05, 0]], M.chrome, { n: 20 }));
   }
   const mano = cadran(0.15, 0.8); en(mano, xe, YH, -0.01); mano.rotation.y = -1.0; P("Manomètre d'essai", mano);
   // ---- récepteur de la tranche sciée et boyaux de démonstration
@@ -273,13 +273,13 @@ function bancLS({ P, T }, { dehors, place, tranches }) {
   // ---- tiroir : deux gorges, encoches de dosage, petits trous qui vident la ligne LS au neutre, tige de rappel
   const c0 = arrondir([[-0.632, 0], [-0.632, 0.036, 0.004], [-0.6, 0.036], [-0.6, 0.02], [-0.425, 0.02], [-0.425, LT, 0.005], [-GL[1], LT], [-GL[1], 0.044], [-GL[0], 0.044], [-GL[0], LT], [GL[0], LT], [GL[0], 0.044], [GL[1], 0.044], [GL[1], LT], [0.425, LT, 0.005], [0.425, 0.024], [0.495, 0.024], [0.495, 0.05], [0.515, 0.05], [0.515, 0.02], [0.545, 0.02], [0.545, 0.05], [0.565, 0.05], [0.565, 0]], 0, 2);
   const formeT = () => cuire('banc ls tiroir', () => soustraire(surZ(revol(c0, M.usine, { n: 36 })), lots(...[-1, 1].flatMap((k) => [...[0.35, 1.57, 2.8, 4.7].map((a) => rayon(k * GL[0], a, ENC, 0.03, 12)), rayon(k * 0.048, 1.2, 0.0055, 0.06, 10), rayon(k * 0.222, 1.2, 0.0055, 0.06, 10)]))));
-  const tiroir = en(groupe(vu ? formeT() : surZ(revol(c0, M.usine, { n: 20 }))), X0), gor = [1, -1].map((k) => dense(surZ(bague(k > 0 ? GL[0] + 0.002 : -GL[1] + 0.002, k > 0 ? GL[1] - 0.002 : -GL[0] - 0.002, 0.0455, LT - 0.002, H, { ...MI, coupe: H, n: 28 }))));
+  const tiroir = en(groupe(net(vu ? formeT() : surZ(revol(c0, M.usine, { n: 20 })))), X0), gor = [1, -1].map((k) => dense(surZ(bague(k > 0 ? GL[0] + 0.002 : -GL[1] + 0.002, k > 0 ? GL[1] - 0.002 : -GL[0] - 0.002, 0.0455, LT - 0.002, H, { ...MI, coupe: H, n: 28 }))));
   if (vu) tiroir.add(...gor); P('Tiroir', tiroir);
   // ---- compensateur : tiroir creux à bord crénelé, percé jusqu'à son bout fermé, deux ressorts l'un dans l'autre, bouchon
   const comp = en(groupe(), X0, LK), gorK = dense(surZ(bague(-0.123, 0.043, 0.0315, 0.05, H, { ...MI, coupe: H, n: 28 }))), rK = [ressortVif(0.034, 0.006, 5, { m: M.usine }), ressortVif(0.019, 0.0045, 7, { m: M.usine })];
   const vissK = (o) => revol(arrondir([[0.335, 0], [0.335, 0.0505], [0.386, 0.0505], [0.392, 0.072], [0.428, 0.072, 0.006], [0.428, 0.034], [0.405, 0.034], [0.405, 0]], 0, 2), M.zingue, { n: 24, coupe: M.zingue, ...o });
   if (vu) {
-    comp.add(cuire('banc ls compensateur', () => soustraire(surZ(revol(arrondir([[-0.205, 0], [-0.205, 0.0512, 0.004], [-0.125, 0.0512], [-0.125, 0.03], [0.045, 0.03], [0.045, 0.0512], [0.105, 0.0512, 0.003], [0.105, 0.041], [0.07, 0.041], [0.07, 0]], 0, 2), M.chrome, { n: 32 })), lots(...[0.3, 1.1, 1.9, 2.7, 3.9, 5.2].map((a) => { const o = pave(-0.011, 0.011, 0.034, 0.07, -0.139, -0.12, M.noir), g = groupe(o); g.rotation.z = a; return g; })), lots(rayon(-0.1, 1.45, 0.0085, 0.05, 12, M.noir, 0.03)))), gorK);
+    comp.add(net(cuire('banc ls compensateur', () => soustraire(surZ(revol(arrondir([[-0.205, 0], [-0.205, 0.0512, 0.004], [-0.125, 0.0512], [-0.125, 0.03], [0.045, 0.03], [0.045, 0.0512], [0.105, 0.0512, 0.003], [0.105, 0.041], [0.07, 0.041], [0.07, 0]], 0, 2), M.chrome, { n: 32 })), lots(...[0.3, 1.1, 1.9, 2.7, 3.9, 5.2].map((a) => { const o = pave(-0.011, 0.011, 0.034, 0.07, -0.139, -0.12, M.noir), g = groupe(o); g.rotation.z = a; return g; })), lots(rayon(-0.1, 1.45, 0.0085, 0.05, 12, M.noir, 0.03))))), gorK);
     P('Compensateur', comp); P('Ressorts et bouchon du compensateur', ...rK.map((r) => en(surZ(r), X0, LK)), en(surZ(vissK(MI)), X0, LK));
   }
   // ---- huile des passages
