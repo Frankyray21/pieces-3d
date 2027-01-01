@@ -1,5 +1,5 @@
-// Leçons : Têtes de rotation et émerillon. Champs expliqués en tête de lecons.js.
-import { emerillon, tete } from '../meca/tetes.js';
+// Leçons : Têtes de rotation. Champs expliqués en tête de lecons.js.
+import { tete } from '../meca/tetes.js';
 import { S } from './sources.js';
 
 export default [
@@ -36,17 +36,4 @@ export default [
     sur: [['du311', 'RH6230-A, deux pignons de 15 dents, roue de 74', 'c', 'P142'], ['du311-std', 'RH6230-A', 'c', 'P054'], ['cubex-mri-5200', 'Tête à deux moteurs', 'c', 'F18', 'Nombre de dents supposé.'], ['cubex-mri-6200', 'Tête de rotation', 'v', null, null, 'P01:F14'], ['epiroc-diamec-u6', 'Rotation 80CC à un moteur', 'c', 'P02', 'Carter scellé : les engrenages sont supposés.', 'P02:2']],
     securite: "Garde mains, gants et vêtements loin des tiges en rotation.", sources: [],
     q: ["Pourquoi mettre deux moteurs sur la même roue ?", ["Pour partager l'effort entre deux pignons", "Pour tourner dans deux sens à la fois"], 0, "Le couple s'additionne et chaque dent porte moins."] },
-  { id: 'emerillon', nom: 'Émerillon et joint tournant', f: emerillon, o: { fluide: 'eau' }, dehors: true,
-    trajet: ["L'eau arrive par le boyau, qui ne tourne pas.", "Elle passe du corps fixe à la broche tournante ; la garniture l'empêche de fuir.", "Elle descend au centre des tiges jusqu'à la couronne."],
-    fluide: "l'eau",
-    role: "Il fait passer l'eau ou l'air d'un boyau immobile à des tiges qui tournent.",
-    etapes: [
-      ['Une moitié fixe, une moitié tournante', "Le corps et le boyau restent immobiles. La broche tourne dedans, sur ses roulements.", null, [['Corps', 'Corps fixe'], ['Broche', 'Broche tournante'], ['Roulements', 'Roulements']]],
-      ["La garniture retient l'eau", "Des anneaux frottent sur la broche et ferment le passage entre les deux moitiés. C'est la pièce qui s'use : une fuite ici est le premier signe.", null, [['Garniture', 'Garniture'], ['Eau', 'Eau']]],
-    ],
-    signes: ["Tout en haut de la tête, au bout du gros boyau d'eau ou d'air.", "Un graisseur sur le corps et souvent un trou témoin de fuite.", "Une chaîne ou un câble empêche le corps de tourner."],
-    confondre: null,
-    sur: [['stm-1500', "Émerillon d'eau", 'c', 'P029'], ['du311', "Joint tournant d'air", 'c', 'P140'], ['du311-std', "Joint tournant d'air", 'c', 'P052'], ['cubex-mri-5200', 'Émerillon de la tête', 'c', 'F18', null, '6'], ['cubex-mri-6200', "Joint tournant d'air", 'v', null], ['epiroc-diamec-u6', "Émerillon d'eau", 'p', null]],
-    securite: "Ferme l'alimentation et purge avant de dévisser. Le boyau doit avoir son câble de retenue.", sources: [],
-    q: ["De l'eau coule entre le corps et la broche de l'émerillon. Quelle pièce regarder d'abord ?", ["La garniture", "Les roulements du moteur", "La pompe à eau"], 0, "C'est la garniture qui ferme le passage entre la partie fixe et la partie tournante."] },
 ];

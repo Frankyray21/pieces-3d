@@ -1,5 +1,5 @@
-// Leçons : Moteurs hydrauliques. Champs expliqués en tête de lecons.js.
-import { brise, orbital, radial } from '../meca/moteurs.js';
+// Leçons : Moteurs hydrauliques orbital et à axe brisé. Champs expliqués en tête de lecons.js.
+import { brise, orbital } from '../meca/moteurs.js';
 import { PRESSION, S } from './sources.js';
 
 export default [
@@ -29,17 +29,4 @@ export default [
     sur: [['dr1500-u', 'AA6VM160HD1', 'c', 'P011'], ['stm-1500', 'AA6VM160', 'c', 'P048', null, '17'], ['lp12-4845', 'AA6VM80', 'c', 'P024'], ['dr600-mu', 'Rexroth variable de 80 cc', 'c', 'P018', "Le type à axe brisé est probable, d'après la cylindrée et la famille.", '20'], ['epiroc-diamec-u6', 'Moteur de la rotation 80CC', 'p', 'P02', null, 'P02:2']],
     securite: PRESSION, sources: [S.a6vm],
     q: ["Sur un moteur variable, on réduit l'angle du barillet. Que devient la rotation ?", ["Plus lente et plus forte", "Plus rapide, avec moins de couple"], 1, "Chaque tour consomme moins d'huile : il tourne plus vite avec le même débit, mais pousse moins fort."] },
-  { id: 'radial', nom: 'Moteur de roue à pistons radiaux', f: radial, o: { n: 10, lobes: 9 },
-    trajet: ["L'huile sous pression arrive au centre, par le distributeur.", "Elle entre derrière les pistons qui descendent une pente (rouge).", "Quand le piston remonte la pente, il la repousse vers le centre (bleu)."],
-    role: "Il fait tourner la roue directement, sans réducteur, avec beaucoup de couple.",
-    etapes: [
-      ['Les galets descendent la pente', "L'huile pousse un piston vers l'extérieur. Son galet descend la pente d'une came en vagues et la force à tourner.", null, [['Galets', 'Galets'], ['Came', 'Came en vagues']], 0.7],
-      ['Les pistons se relaient', "Pendant que les uns poussent (rouge), les autres remontent la pente et se vident (bleu). Il y en a toujours plusieurs qui travaillent.", null, [['Pistons', 'Pistons'], ['Huile', 'Huile dans les cylindres']], 0.7],
-      ["Le distributeur tourne avec la came", "Il envoie la pression juste aux pistons qui sont sur une pente descendante.", null, [['Distributeur', 'Distributeur'], ['Bloc', 'Bloc-cylindres fixe']], 0.7],
-    ],
-    signes: ["Un gros moyeu court, logé dans la jante, sans réducteur à côté.", "Des couvercles ronds et plats, assemblés par une couronne de vis.", "Deux gros boyaux, un petit pour le frein et un drain."],
-    confondre: "Un moteur avec réducteur est plus long : petit moteur, frein, puis gros carter d'engrenages.",
-    sur: [['lp12-4845', 'Moteurs 1012934 et 1012933', 'c', 'P123', 'Bloc-cylindres, came et disques de frein dessinés au manuel. Le nombre de pistons et de lobes du schéma est supposé.']],
-    securite: "Cale les roues avant d'ouvrir le frein ou les boyaux d'un moteur de roue.", sources: [S.poc],
-    q: ["Quel signe extérieur distingue un moteur à pistons radiaux d'un moteur avec réducteur ?", ["Il est court, logé dans la roue, sans carter d'engrenages", "Il a un ventilateur", "Il a une chaîne"], 0, "Il a assez de couple pour entraîner la roue directement."] },
 ];

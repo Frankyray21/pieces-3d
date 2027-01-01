@@ -1,35 +1,9 @@
-// Leçons : Mandrin, porte-tige, treuil, marteau. Champs expliqués en tête de lecons.js.
-import { mandrin, porteTige } from '../meca/serrage.js';
+// Leçons : Treuil, marteau fond de trou, émerillon. Champs expliqués en tête de lecons.js.
 import { marteau, treuil } from '../meca/treuils.js';
+import { emerillon } from '../meca/emerillon.js';
 import { S } from './sources.js';
 
 export default [
-  { id: 'mandrin', nom: 'Mandrin et serre-tiges', f: mandrin, dehors: true, zoom: 1.7,
-    trajet: ["L'huile entre dans la chambre annulaire.", "Elle pousse le piston et le bol contre les ressorts : les mors s'ouvrent.", "Quand la pression tombe, les ressorts chassent l'huile et le mandrin serre."],
-    role: "Ils serrent la tige. Le mandrin tourne avec elle ; le serre-tiges, fixe, la retient au pied du mât.",
-    etapes: [
-      ['Les ressorts serrent', "Dix-huit ressorts poussent un bol conique. En glissant sur la pente, il ferme neuf mors sur la tige. Aucune huile n'est nécessaire.", [0.2, 3.7], [['18 ressorts', 'Ressorts'], ['Bol', 'Bol conique'], ['9 mors', 'Mors']]],
-      ["L'huile desserre", "La pression pousse le piston, recule le bol et comprime les ressorts. Les mors s'écartent et la tige glisse.", [3.7, 7.6], [['Chambre', "Chambre d'huile"], ['Piston', 'Piston'], ['Tige', 'Tige libre']]],
-      ['Sans pression, il resserre', "Dès que l'huile s'en va, les ressorts referment les mors. Si un boyau lâche, le train de tiges reste tenu.", [7.2, 8.9], [['18 ressorts', 'Ressorts'], ['9 mors', 'Mors fermés']], 0.6],
-    ],
-    signes: ["Un gros cylindre court, percé au centre, traversé par la tige.", "Un seul boyau : l'huile ne sert qu'à ouvrir.", "Le mandrin est sur la tête, le serre-tiges au pied du mât."],
-    confondre: "Le porte-tige à gaz a des vérins visibles et des coins, pas de ressorts.",
-    sur: [['stm-1500', 'Mandrin Boyles H et serre-tiges 12HH', 'c', 'P052'], ['dr1500-u', 'Boyles 12HH, 12,5 degrés', 'c', 'P018'], ['dr600-mu', 'Boyles 12HH, 1500 psi au plus', 'c', 'P019'], ['lp12-4845', 'Boyles 12HH, 18 ressorts', 'c', 'P022']],
-    securite: "Ne desserre jamais le mandrin et le serre-tiges en même temps : le train tomberait dans le trou, ou en sortirait dans un trou montant.", sources: [],
-    q: ["Qu'est-ce qui serre la tige dans un mandrin Boyles ?", ["La pression d'huile", "Les ressorts"], 1, "Les ressorts serrent, l'huile libère. C'est ce qui rend le mandrin sûr si la pression tombe."] },
-  { id: 'porte-tige', nom: 'Porte-tige à gaz', f: porteTige,
-    trajet: ["L'huile entre du côté de la tige des deux petits vérins.", "Elle recule les coins et comprime l'azote : les mors s'ouvrent.", "Quand la pression tombe, l'azote chasse l'huile et les mors serrent."],
-    role: "Il retient le train de tiges de la Diamec U6 avec un ressort à gaz.",
-    etapes: [
-      ['Le gaz serre', "Le gaz comprimé pousse les coins. Ils glissent sur leur pente et ferment les mors sur la tige.", [0.1, 2.3], [['Vérins', 'Gaz sous pression'], ['Coins', 'Coins'], ['Mors', 'Mors']], 0.7],
-      ["L'huile ouvre", "La pression d'huile repousse les coins et comprime le gaz. Les mors s'écartent et la tige passe.", [2.4, 5.8], [['Coins', 'Coins reculés'], ['Tige', 'Tige libre']]],
-      ['Il se referme tout de suite', "Si la pression tombe, le gaz se détend et les mors se referment aussitôt.", [5.7, 6.9], [['Vérins', 'Le gaz se détend'], ['Mors', 'Mors fermés']], 0.4],
-    ],
-    signes: ["Un cadre rigide au pied de la glissière, avec deux vérins courts.", "Une valve de gonflage et une étiquette de pression de gaz."],
-    confondre: "Le serre-tiges Boyles est un cylindre fermé à ressorts d'acier.",
-    sur: [['epiroc-diamec-u6', 'Porte-tige à ressort à gaz', 'c', 'P02', "La forme intérieure, avec ses coins, est une supposition.", 'P02:3']],
-    securite: "Le gaz reste sous pression même quand la foreuse est arrêtée. Suis le manuel pour le vider.", sources: [S.u6],
-    q: ["Que devient le porte-tige de la U6 si la pression d'huile tombe ?", ["Il s'ouvre", "Il se referme aussitôt"], 1, "C'est le gaz qui serre. L'huile ne sert qu'à ouvrir."] },
   { id: 'treuil', nom: 'Treuil à câble', f: treuil, o: { z1: 14, z2: 28 },
     trajet: ["L'huile entre dans le moteur par un orifice (rouge) et ressort par l'autre (bleu).", "Pour dérouler le câble, les deux boyaux échangent leur rôle."],
     allure: 0.35, plein: true,
@@ -59,4 +33,17 @@ export default [
     sur: [['cubex-mri-5200', 'Forage au marteau', 'c', null, "Le marteau monté se lit sur l'outil."], ['cubex-mri-6200', 'Forage au marteau', 'c', null], ['du311', 'Forage au marteau', 'c', null], ['du311-std', 'Forage au marteau', 'c', null]],
     securite: "Reste loin du trou quand l'air est ouvert : les déblais sortent vite. Porte lunettes et protection contre le bruit.", sources: [S.dth],
     q: ["Où se trouve le piston qui frappe ?", ["Dans la tête, en haut du mât", "Au fond du trou, juste derrière le taillant"], 1, "Il frappe directement le taillant : le choc ne se perd pas dans la longueur des tiges."] },
+  { id: 'emerillon', nom: 'Émerillon et joint tournant', f: emerillon, o: { fluide: 'eau' }, dehors: true,
+    trajet: ["L'eau arrive par le boyau, qui ne tourne pas.", "Elle passe du corps fixe à la broche tournante ; la garniture l'empêche de fuir.", "Elle descend au centre des tiges jusqu'à la couronne."],
+    fluide: "l'eau",
+    role: "Il fait passer l'eau ou l'air d'un boyau immobile à des tiges qui tournent.",
+    etapes: [
+      ['Une moitié fixe, une moitié tournante', "Le corps et le boyau restent immobiles. La broche tourne dedans, sur ses roulements.", null, [['Corps', 'Corps fixe'], ['Broche', 'Broche tournante'], ['Roulements', 'Roulements']]],
+      ["La garniture retient l'eau", "Des anneaux frottent sur la broche et ferment le passage entre les deux moitiés. C'est la pièce qui s'use : une fuite ici est le premier signe.", null, [['Garniture', 'Garniture'], ['Eau', 'Eau']]],
+    ],
+    signes: ["Tout en haut de la tête, au bout du gros boyau d'eau ou d'air.", "Un graisseur sur le corps et souvent un trou témoin de fuite.", "Une chaîne ou un câble empêche le corps de tourner."],
+    confondre: null,
+    sur: [['stm-1500', "Émerillon d'eau", 'c', 'P029'], ['du311', "Joint tournant d'air", 'c', 'P140'], ['du311-std', "Joint tournant d'air", 'c', 'P052'], ['cubex-mri-5200', 'Émerillon de la tête', 'c', 'F18', null, '6'], ['cubex-mri-6200', "Joint tournant d'air", 'v', null], ['epiroc-diamec-u6', "Émerillon d'eau", 'p', null]],
+    securite: "Ferme l'alimentation et purge avant de dévisser. Le boyau doit avoir son câble de retenue.", sources: [],
+    q: ["De l'eau coule entre le corps et la broche de l'émerillon. Quelle pièce regarder d'abord ?", ["La garniture", "Les roulements du moteur", "La pompe à eau"], 0, "C'est la garniture qui ferme le passage entre la partie fixe et la partie tournante."] },
 ];
