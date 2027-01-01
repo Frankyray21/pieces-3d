@@ -311,12 +311,12 @@ function fontesBrise(peinture, fin = true) {
   const m = M.gris, habit = (g) => { for (const c of g.children) if (c.material === m) c.material = peinture; return g; };
   const { piv, piste, x, max, min } = BR, clos = estFerme(), U = M.usine, F = fin ? M.fonte : U, seg = (n) => (fin ? n : Math.round(n * 0.55)), tour = (a, b, r, q, n = 44) => foret('x', a, b, r, 0, 0, q, seg(n)), cuit = (p, f) => habit(cuire(`axe brisé|${p}|${clos ? 'fermé' : 'ouvert'}${fin ? '' : '|léger'}`, f));
   const boule = (r, q) => en(maille(new THREE.SphereGeometry(r, seg(36), seg(20)), q), piv), ovale = (r, a, b, q) => plaque(stade(r, r, [-0.036, 0], fin ? 28 : 16), a, b, q), trous = [1, -1].flatMap((a) => [1, -1].map((b) => [a * 0.078, b * 0.078]));
-  const creux = () => intersecter(unir(boule(0.0755, F), incline(max, tour(-0.004, 0.2, 0.076, F)), incline(min, tour(-0.004, 0.2, 0.076, F))), foret('z', -0.2, 0.2, piste, piv, 0, U, seg(110)));
-  const carter = cuit('carter', () => soustraire(unir(tour(-0.07, 0.03, 0.086, m), boule(0.0885, m), incline(max, tour(0, 0.16, 0.0895, m)), incline(min, tour(0, 0.19, 0.0895, m)), incline(max, ovale(0.098, 0.147, 0.1655, m)), bloc(-0.09, -0.068, -0.1, 0.1, -0.1, 0.1, 0.024, m, 0.002), tour(-0.0985, -0.0895, 0.076, U)),
+  const creux = () => intersecter(unir(boule(0.0755, F), incline(max, tour(-0.004, 0.2, 0.076, F)), incline(min, tour(-0.004, 0.2, 0.076, F))), foret('z', -0.2, 0.2, piste, piv, 0, U, seg(110)), pave(-0.006, 0.3, -0.2, 0.2, -0.2, 0.2, F)); // la cavité s'arrête au roulement
+  const carter = cuit('carter', () => soustraire(unir(tour(-0.07, 0.03, 0.086, m), boule(0.0885, m), incline(max, tour(0, 0.16, 0.0895, m)), incline(min, tour(0, 0.19, 0.0895, m)), incline(max, ovale(0.098, 0.147, 0.172, m)), bloc(-0.09, -0.068, -0.1, 0.1, -0.1, 0.1, 0.024, m, 0.002), tour(-0.0985, -0.0895, 0.076, U)),
     incline(max, pave(0.1655, 0.4, -0.3, 0.3, -0.3, 0.3, m)), ...(fin ? [...trous.map(([y, z]) => foret('x', -0.1, -0.06, 0.0095, y, z, U, 18)), radial(0.06, 0.1, 0.0075, 0.012, 130)] : []), tour(-0.11, -0.078, clos ? 0.036 : 0.0225, U, 30),
     ...(clos ? [] : [creux(), tour(-0.006, 0.03, 0.072, F), tour(-0.066, 0.0, 0.0603, U), tour(-0.088, -0.06, 0.036, U, 30), pave(-0.0678, piv, 0.0003, 0.3, -0.3, 0.3, M.coupe), incline(max, pave(0, 0.3, 0.0003, 0.3, -0.3, 0.3, M.coupe))])));
   const fente = (s) => plaque(stade(0.0088, 0.0088, [-0.062, 0], fin ? 28 : 8).map(([y, z]) => [y + 0.012, z + s * BR.rb]), 0.15, x + 0.006, U);
-  const arriere = cuit('arrière', () => soustraire(unir(bloc(0.1655, 0.226, -0.132, 0.086, -0.078, 0.078, 0.02, m, 0.004), ...[1, -1].map((s) => bloc(x - 0.0235, x + 0.0235, -0.037, 0.037, s > 0 ? 0.06 : -0.095, s > 0 ? 0.095 : -0.06, 0.007, m, 0.002)), bloc(x - 0.026, x + 0.022, 0.078, 0.107, -0.034, 0.034, 0.008, m, 0.002), bloc(x - 0.024, x + 0.02, 0.1066, 0.115, -0.032, 0.032, 0.006, m, 0.0015)),
+  const arriere = cuit('arrière', () => soustraire(unir(bloc(0.1655, 0.226, -0.132, 0.086, -0.085, 0.085, 0.02, m, 0.003), ...[1, -1].map((s) => bloc(x - 0.0235, x + 0.0235, -0.037, 0.037, s > 0 ? 0.06 : -0.095, s > 0 ? 0.095 : -0.06, 0.007, m, 0.002)), bloc(x - 0.026, x + 0.022, 0.078, 0.107, -0.034, 0.034, 0.008, m, 0.002), bloc(x - 0.024, x + 0.02, 0.1066, 0.115, -0.032, 0.032, 0.006, m, 0.0015)),
     ...[1, -1].flatMap((s) => [foret('z', s > 0 ? 0.03 : -0.12, s > 0 ? 0.12 : -0.03, 0.0135, x, 0, U, seg(28)), ...(fin ? [1, -1] : []).flatMap((a) => [1, -1].map((b) => foret('z', s > 0 ? 0.07 : -0.12, s > 0 ? 0.12 : -0.07, 0.0032, x + a * 0.0128, b * 0.024, U, 12)))]),
     ...(clos ? [] : [((c) => { c.position.x = -piv; const g = groupe(c); g.rotation.z = -max; return g; })(creux()), fente(1), fente(-1), foret('y', -0.108, 0.1, 0.0149, x, 0, U, seg(28)), pave(0.16, x, -0.07, 0.016, -0.0062, 0.0062, U), pave(0.1, 0.4, 0.0003, 0.3, 0.0003, 0.3, M.coupe)])));
   return { carter, arriere: incline(max, arriere), trous };
@@ -355,6 +355,12 @@ function barillet(m, bouches) {
     for (const q of G) q.attributes.position.needsUpdate = q.attributes.normal.needsUpdate = true;
   };
   A.material = M.usine; g.regler(0); return g;
+}
+/** Barillet de verre, coupé court, pour voir la glace et l'huile à travers lui : un fin bord d'acier et la seule paroi du fond, qui ne pâlit pas les couleurs. */
+function barilletVerre(x0 = 0.094) {
+  const { R } = BR, x1 = dosBarillet(R), g = new THREE.CylinderGeometry(R, R, x1 - x0, 52, 1, true).rotateZ(Math.PI / 2).translate((x0 + x1) / 2, 0, 0), I = g.index.array, N = g.attributes.normal.array;
+  for (let i = 0; i < I.length; i += 3) { const k = I[i]; I[i] = I[i + 1]; I[i + 1] = k; } for (let i = 0; i < N.length; i++) N[i] = -N[i];
+  return groupe(maille(g, M.verre), net(bague(x0, x0 + 0.0016, R - 0.002, R, M.acier)));
 }
 /** Piston conique d'une pièce : rotule au zéro, tige qui s'évase, tête bombée à deux gorges. L'axe est X. */
 function profilPiston(fin = true, { L = BR.L, rot = 0.0135, cou = 0.0072, tete = 0.0131 } = {}) {
@@ -462,7 +468,7 @@ export function brise({ P, T }, { place = false }) {
   if (clos) {
     poser('Carter coudé', mo.carter, plaquette([-0.022, 0, 0.0862], [0, 0, 1], 0.05, 0.028)); poser('Carter arrière à deux orifices', mo.arriere); poser('Arbre cannelé', mo.flasque); poser('Orifices A et B', incline(max, coude(1), coude(-1))); poser('Drain', horsTaille(drain)); return;
   }
-  const verre = maille(new THREE.CylinderGeometry(R, R, dosBarillet(R) - f0, 52, 1, true).rotateZ(Math.PI / 2).translate((f0 + dosBarillet(R)) / 2, 0, 0), M.verre), demi = (o) => { const q = revol([[f0, c0], [f0, R], [0.149, R], [dosBarillet(0.066), 0.066], [dosBarillet(c1), c1]], M.sombre, { n: 48, ...o }), d = q.isMesh ? q : q.children[0]; d.removeFromParent(); voiler(d); delete d.userData.opaque; return net(d); }, dessus = demi({ a0: -Math.PI / 2, da: Math.PI }), barG = mo.penche(mo.barillet, verre, dessus), axeG = mo.penche(mo.axe);
+  const verre = barilletVerre(), demi = (o) => { const q = revol([[f0, c0], [f0, R], [0.149, R], [dosBarillet(0.066), 0.066], [dosBarillet(c1), c1]], M.sombre, { n: 48, ...o }), d = q.isMesh ? q : q.children[0]; d.removeFromParent(); voiler(d); delete d.userData.opaque; return net(d); }, dessus = demi({ a0: -Math.PI / 2, da: Math.PI }), barG = mo.penche(mo.barillet, verre, dessus), axeG = mo.penche(mo.axe);
   poser('Carter coudé', mo.carter); poser('Carter arrière à deux orifices', mo.arriere); poser('Arbre et plateau', mo.flasque); poser('Roulements coniques', mo.roulements); poser('Pistons à rotule', mo.pistons); poser('Barillet', barG); poser('Glace à deux lumières', mo.penche(mo.glace, ...mo.lumieres)); poser('Axe central et ressort', axeG);
   poser('Huile des logements', mo.penche(mo.cols)); poser('Piston de réglage', mo.reglage); poser('Orifice A', incline(max, coude(1), ...(fa ? [fa] : []))); poser('Orifice B', incline(max, coude(-1), ...(fb ? [fb] : []))); poser('Drain', horsTaille(drain), fd);
   const c = course();
