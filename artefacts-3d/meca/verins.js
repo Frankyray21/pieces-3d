@@ -3,7 +3,7 @@
 // Chaque corps est ouvert un peu moins que celui qui l'entoure : on voit le dehors, la tranche et le dedans de chaque tube.
 import * as THREE from 'three';
 import { M, RAD, TAU, arrondir, bague, barre, boite, cercle, en, estFerme, exemplaires, flux, groupe, horsTaille, huileSuivie, maille, nomMatiere, ouvert, part, phase, plaque, polaire, raccord, revol, souder, teinter, volume } from './outils.js';
-import { circlip, ecrou, guide, jointU, semis, torique } from './quincaillerie.js';
+import { circlip, couronneVis, ecrou, guide, jointU, semis, torique } from './quincaillerie.js';
 import { cuire, foret, pave, quartier, soustraire, unir } from './solide.js';
 
 const YV = -0.09, X = new THREE.Vector3(1, 0, 0), D = 0.8; // axe du vérin ; D : retrait de l'huile derrière les tranches, en degrés
@@ -26,6 +26,8 @@ const vers = (o, p, d) => { const g = groupe(o); g.quaternion.setFromUnitVectors
 const tube = (pts, r, m, n = 12, c = 12) => maille(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.15), n, r, c), m);
 /** Filet en zigzag entre xa et xb, pour la ligne d'un assemblage vissé vu en coupe. */
 const filets = (xa, xb, r, h, n) => Array.from({ length: n * 2 + 1 }, (_, i) => [xa + ((xb - xa) * i) / (n * 2), r + (i % 2 ? h : -h)]);
+/** Trait sombre d'un filet vu en coupe : il remplit exactement le jeu entre les deux pièces vissées, du bord a au bord b (sinon la lumière passe au travers). */
+const trait = (a, b, ou, m = M.joint) => revol([...a, ...b], m, { n: 8, ...fen(ou), coupe: m });
 const miroir = (o) => { const g = groupe(o); g.scale.x = -1; return g; };
 
 /* ---------- Huile ---------- */
@@ -92,12 +94,12 @@ const ZC = 0.135, YT = 0.035; // plan de coupe de la glissière et de la table ;
 const joue = (contour, z0, z1, m, trous = []) => { const q = groupe(plaque(contour, z0, z1, m, trous)); q.rotation.y = -Math.PI / 2; return q; };
 /** Contour arrondi autour de l'axe du vérin, posé sur la hauteur y, demi-largeur R en haut et b en bas. */
 const patte = (y, R, b = R) => { const A = Array.from({ length: 15 }, (_, i) => { const t = (i / 14) * Math.PI; return [YV - Math.sign(y - YV) * R * Math.sin(t), -R * Math.cos(t)]; }); return [[y, -b], ...A, [y, b]]; };
-/** Glissière ouverte du côté de l'œil : fond, longeron arrière et son rail. trou : deux plaques de bout percées, pour une tige tenue aux deux bouts. */
+/** Glissière ouverte du côté de l'œil : fond, longeron arrière et son rail. trou : deux plaques de bout percées à ce rayon ([arrière, avant] s'ils diffèrent, 0 : pleine), pour une tige tenue aux deux bouts. */
 function glissiere(m, trou, bouts, zc = ZC) {
   const g = groupe(), e = 0.03, L = bouts[0] + bouts[1], xm = (bouts[1] - bouts[0]) / 2;
   g.add(en(boite(L, 0.012, 0.2 + zc, m), xm, -0.196, (zc - 0.2) / 2), en(boite(L, 0.17, 0.03, m), xm, -0.105, -0.185), en(boite(L, 0.018, 0.06, M.acier), xm, -0.011, -0.17), en(boite(trou ? L - e : L, 0.0125, 0.0015, M.coupe), xm, -0.196, zc));
   const c = [[-0.19, -0.2], [0, -0.2], [0, zc], [-0.19, zc]];
-  if (trou) for (const [s, x] of [[-1, bouts[0]], [1, bouts[1]]]) g.add(plaque(c, s * x - e / 2, s * x + e / 2, m, [cercle(trou, 40, YV)]), en(boite(e, 0.19, 0.0015, M.coupe), s * x, -0.095, zc));
+  if (trou) for (const [s, x, r] of [[-1, bouts[0], trou[0] ?? trou], [1, bouts[1], trou[1] ?? trou]]) g.add(plaque(c, s * x - e / 2, s * x + e / 2, m, r ? [cercle(r, 40, YV)] : []), en(boite(e, 0.19, 0.0015, M.coupe), s * x, -0.095, zc));
   return g;
 }
 /** Table qui coulisse sur le rail, de x = a à x = b, et ce qui la lie au fût en x = 0 : 'oreilles' (bagues de bronze sur deux tourillons), 'selle' (quatre vis), 'fourche' (entre deux collets). cx : centre de la tête de forage simplifiée, s'il y en a une. */
@@ -105,7 +107,7 @@ function table(m, { lien = 'oreilles', r = 0.0175, a = -0.085, b = 0.27, cx = 0.
   const g = groupe(), y = YT, e = 0.018, c = (a + b) / 2, l = b - a;
   g.add(en(boite(l, e, 0.19 + zc, m), c, y + e / 2, (zc - 0.19) / 2), en(boite(l, e + 0.0004, 0.0015, M.coupe), c, y + e / 2, zc));
   for (const x of [a + 0.05, b - 0.05]) g.add(en(boite(0.08, 0.037, 0.056, M.bronze), x, y - 0.0185, -0.168), en(boite(0.08, 0.068, 0.016, m), x, y - 0.034, -0.13), en(boite(0.08, 0.012, 0.03, M.bronze), x, -0.026, -0.152));
-  if (lien === 'oreilles') for (const z of [0.118, -0.118]) g.add(joue(patte(y, 0.05), z - 0.01, z + 0.01, m, [cercle(0.029, 32, YV)]), en(vers(bague(-0.0125, 0.0125, r + 0.0003, 0.029, M.bronze, { n: 32 }), [0, 0, z], [0, 0, 1]), 0, YV, z));
+  if (lien === 'oreilles') for (const z of [0.118, -0.118]) { const rb = Math.max(r + 0.0065, 0.029); g.add(joue(patte(y, rb + 0.018), z - 0.01, z + 0.01, m, [cercle(rb, 32, YV)]), en(vers(bague(-0.0125, 0.0125, r + 0.0003, rb, M.bronze, { n: 32 }), [0, 0, z], [0, 0, 1]), 0, YV, z)); }
   if (lien === 'selle') g.add(...[[0.088, 0.125, 0.033, 0.072], [0.088, 0.125, -0.072, -0.019], [0.102, 0.125, -0.02, 0.034]].map(([y0, y1, z0, z1]) => en(pave(-0.04, 0.04, y0, y1, z0, z1, m), 0, YV)), semis([[-0.024, y + e, 0.056], [0.024, y + e, 0.056], [-0.024, y + e, -0.05], [0.024, y + e, -0.05]], [0, 1, 0], { d: 0.014 }));
   if (lien === 'fourche') { const R = r + 0.0015, N = Array.from({ length: 17 }, (_, i) => { const t = (i / 16) * Math.PI; return [YV + R * Math.sin(t), R * Math.cos(t)]; }); g.add(plaque([[y, 0.088], [YV - 0.012, 0.088], [YV - 0.012, R], ...N, [YV - 0.012, -R], [YV - 0.012, -0.088], [y, -0.088]], -0.02, 0.02, m)); }
   if (cx == null) return g;
@@ -117,12 +119,14 @@ function table(m, { lien = 'oreilles', r = 0.0175, a = -0.085, b = 0.27, cx = 0.
 
 /* ---------- Vérin à deux étages ---------- */
 // Cotes de la STM-1500 (feuille P021) : tiges de 2 po, tube de 3 1/2 et 4 po, fût alésé à 5 po ; longueurs à 85 %. Dehors du fût, épaisseurs et jeux supposés.
-function deuxEtages({ P, T }, { tete = 'Table et tête', m = M.gris, fut: teint = 'noir', place = false }) {
+// bouts : 'ecrous' (STM) ou 'brides' (DU311, feuilles P130, P132 et P070). attache : 'bande' (STM), 'boulonne' (collier en deux moitiés de la DU311), 'tenons' (Cubex, F14). pont : tube rigide d'un bout à l'autre du fût ; sans lui, un raccord à chaque bout (P132).
+function deuxEtages({ P, T }, { tete = 'Table et tête', m = M.gris, fut: teint = 'noir', bouts: montage = 'ecrous', attache = 'bande', pont = true, place = false }) {
   const peinture = M[teint], rt = 0.0254, rp = 0.0095, r1 = 0.0445, r2 = 0.0508, r3 = 0.0635, r4 = 0.073, clos = estFerme(), suit = huileSuivie(), demo = suit && !place;
   const hc = 0.04, ht = 0.025, Lt = place ? 0.635 : 0.5, Lf = place ? 0.365 : 0.3, gt = Lt - 0.06, gf = Lf - 0.06, s1 = gt - 0.025 - hc, s2 = gf - 0.04 - ht, xA = -gf + 0.02, xB = xA + 0.085, xc = xB + 0.07, xC = -xA, ry = 0.097, oF = fen(OUV.fut), oT = fen(OUV.tube), oR = fen(OUV.tige), a0 = OUV.fut[0] * RAD, R = (o) => en(o, 0, YV);
   // --- Ce qui ne bouge pas : deux tiges creuses vissées sur le piston central
-  const xh = 0.068, xm = 0.122, xe = s1 + Lt + 0.13, tiges = groupe();
-  for (const s of [-1, 1]) { const q = revol([[xh + 0.0006, 0.0178], [xh + 0.0006, rt - 0.0015], [xh + 0.0021, rt], [xe - 0.002, rt], [xe, rt - 0.002], [xe, rp], [xm + 0.004, rp], [xm + 0.004, 0.0178], ...filets(xm, xh + 0.004, 0.0181, 0.0006, 7)], M.chrome, { n: 48, ...oR }); tiges.add(s > 0 ? q : miroir(q)); }
+  const brides = montage === 'brides', xh = 0.068, xm = 0.122, xe = s1 + Lt + (brides ? 0.09 : 0.13), xr = [xe, brides ? xe - 0.03 : xe], tiges = groupe();
+  const xf = xe - 0.063, tours = (x) => Math.round((x - xf) / 0.0085), vissage = (x, r) => filets(xf + 0.005, x - 0.001, r, 0.0006, tours(x)); // épaulement de la tige devant la bride, et filet
+  for (const s of [-1, 1]) { const x = xr[s > 0 ? 0 : 1], bout = brides ? [[xf - 0.0015, rt], [xf, rt - 0.0015], [xf, 0.022], [xf + 0.0035, 0.022], ...vissage(x, 0.0231), [x, 0.022]] : [[x - 0.002, rt], [x, rt - 0.002]], q = revol([[xh + 0.0006, 0.0178], [xh + 0.0006, rt - 0.0015], [xh + 0.0021, rt], ...bout, [x, rp], [xm + 0.004, rp], [xm + 0.004, 0.0178], ...filets(xm, xh + 0.004, 0.0181, 0.0006, 7)], M.chrome, { n: 48, ...oR }); tiges.add(s > 0 ? q : miroir(q)); }
   P('Tiges creuses fixes', R(souder(tiges)));
   const [haut, anneaux] = garniture(hc, r1, OUV.tige);
   const noyau = tailler(['noyau', clos], () => {
@@ -131,9 +135,17 @@ function deuxEtages({ P, T }, { tete = 'Table et tête', m = M.gris, fut: teint 
     const trous = lot(...[-1, 1].flatMap((s) => [0, 90, 180, 270].map((d) => { const q = groupe(foret('y', 0.006, 0.03, 0.005, s * 0.053, 0, M.usine, 20)); q.rotation.x = (OUV.tige[1] + d) * RAD; return q; })));
     return soustraire(corps, trous, ...(clos ? [] : [quartier(...OUV.tige, -1, 1, 1)]));
   });
-  P('Piston central fixe', R(souder(noyau, ...anneaux)));
-  const nez = [], bouts = groupe(); for (const s of [-1, 1]) { const c = coude([s * xe, 0, 0], [s, 0, 0], [0, 1, 0], 0.0085); nez.push(c); const e = groupe(bague(xe - 0.095, xe - 0.0805, rt + 0.0002, 0.036, M.zingue, { n: 40 }), ecrou(xe - 0.0495, xe - 0.025, rt, M.zingue, 0.043), ecrou(xe - 0.024, xe - 0.008, rt, M.zingue, 0.043)); bouts.add(s > 0 ? e : miroir(e), c.o); }
-  P('Écrous et coudes des tiges', R(souder(bouts)));
+  const tr = trait(filets(xh + 0.005, xm - 0.001, 0.0171, 0.0006, 7), filets(xm, xh + 0.004, 0.0181, 0.0006, 7), OUV.tige); P('Piston central fixe', R(souder(noyau, ...anneaux, tr, miroir(tr.clone()))));
+  const nez = [], bouts = groupe(), obl = [0, Math.cos(OUV.tige[0] * RAD), Math.sin(OUV.tige[0] * RAD)];
+  if (brides) { // Devant, la tige traverse sa bride ; derrière, la bride est pleine et l'huile entre par le côté. Quatre vis les serrent au travers des plaques du mât (P130, rep. 12).
+    const c = coude([xe + 0.012, 0, 0], [1, 0, 0], [0, 1, 0], 0.0085), xo = -xe + 0.018, h = 0.066;
+    nez.push({ nez: obl.map((v, i) => (i ? v * (h + 0.03) : xo)), coin: [xo, 0, 0], d: obl }, { ...c, d: [0, 1, 0] });
+    bouts.add(c.o, ecrou(xe, xe + 0.012, 0.0085, M.zingue, 0.021), revol([[xe - 0.06, 0.0236], [xe - 0.06, 0.036], [xe - 0.024, 0.036], [xe - 0.024, h - 0.0015], [xe - 0.0225, h], [xe - 0.0015, h], [xe, h - 0.0015], [xe, 0.0236], ...vissage(xe, 0.0236).reverse()], M.usine, { n: 40, ...oR }),
+      tailler(['bride', xe.toFixed(4), clos], () => { const t = groupe(foret('y', 0.004, 0.09, 0.0075, xo, 0, M.usine, 30)); t.rotation.x = OUV.tige[0] * RAD; return soustraire(revol([[-xe, 0], [-xe, h - 0.0015], [-xe + 0.0015, h], [-xe + 0.0365, h], [-xe + 0.038, h - 0.0015], [-xe + 0.038, 0.036], [-xe + 0.06, 0.036], [-xe + 0.06, 0.0236], ...vissage(xr[1], 0.0236).map(([x, r]) => [-x, r]), [-xe + 0.0298, 0.0232], [-xe + 0.0298, rp], [-xe + 0.0105, rp], [-xe + 0.0105, 0]], M.usine, { n: 42 }), t, ...(clos ? [] : [quartier(...OUV.tige, -2, 2, 1)])); }),
+      ...[xe, -xr[1]].map((x) => { const k = Math.abs(x), q = trait(vissage(k, 0.0231), vissage(k, 0.0236).reverse(), OUV.tige, M.usine); return x > 0 ? q : miroir(q); }),
+      vers(groupe(ecrou(-0.003, 0.012, 0.0085, M.zingue, 0.0185), bague(0.012, 0.03, 0.0065, 0.0112, M.zingue, { n: 18 })), obl.map((v, i) => (i ? v * h : xo)), obl), ...[1, -1].map((s) => couronneVis({ n: 4, r: 0.05, x: s * (xe + 0.03), sens: s, a0: 45 * RAD, d: 0.0127, genre: 'chc' })));
+  } else for (const s of [-1, 1]) { const c = coude([s * xe, 0, 0], [s, 0, 0], [0, 1, 0], 0.0085); nez.push({ ...c, d: [0, 1, 0] }); const e = groupe(bague(xe - 0.095, xe - 0.0805, rt + 0.0002, 0.036, M.zingue, { n: 40 }), ecrou(xe - 0.0495, xe - 0.025, rt, M.zingue, 0.043), ecrou(xe - 0.024, xe - 0.008, rt, M.zingue, 0.043)); bouts.add(s > 0 ? e : miroir(e), c.o); }
+  P(brides ? 'Brides des tiges et leurs vis' : 'Écrous et coudes des tiges', R(souder(bouts)));
   // --- Premier étage : le tube et son piston
   const gT = groupe(revol([[-Lt, 0.0464], [-Lt, r2 - 0.001], [-Lt + 0.001, r2], [Lt - 0.001, r2], [Lt, r2 - 0.001], [Lt, 0.0464], ...filets(Lt - 0.002, gt + 0.02, 0.0464, 0.0006, 8), [gt, 0.0464], [gt, r1], [-gt, r1], [-gt, 0.0464], ...filets(-gt - 0.02, -Lt + 0.002, 0.0464, 0.0006, 8)], M.acier, { n: 60, ...oT }));
   const [hautT, annT] = garniture(ht, r3, OUV.fut), pT = souder(revol([[-ht, r2 + 0.0002], ...hautT, [ht, r2 + 0.0002]], M.usine, { n: 60, ...oF }), ...annT);
@@ -145,24 +157,28 @@ function deuxEtages({ P, T }, { tete = 'Table et tête', m = M.gris, fut: teint 
     const tr = groupe(lot(perce('y', 0.05, 0.09, 0.0065, xA), perce('y', 0.05, 0.09, 0.0065, xC))); tr.rotation.x = a0;
     return soustraire(c, al, tr, ...(clos ? [] : [lot(quartier(...OUV.fut, -1, xc - 0.05, 1), quartier(...OUV.fut, xc + 0.05, 1, 1))]));
   });
-  const blocs = tailler(['blocs', teint, Lf, clos], () => soustraire(lot(pave(xA - 0.022, xB + 0.03, 0.06, 0.118, -0.024, 0.024, peinture), pave(xC - 0.021, xC + 0.021, 0.06, 0.115, -0.021, 0.021, peinture)), rond(r4 - 0.0004, peinture), lot(perce('y', 0.05, 0.13, 0.0065, xA), perce('y', ry - 0.004, 0.13, 0.0065, xB), perce('y', 0.05, ry + 0.004, 0.0065, xC)), lot(perce('x', xB - 0.006, xB + 0.05, 0.0065, ry), perce('x', xC - 0.05, xC + 0.006, 0.0065, ry)), ...(clos ? [] : [pave(-1, 1, 0, 1, 0, 1, M.coupe)])));
-  const sur = groupe(blocs, en(revol([[xB + 0.024, 0.0065], [xB + 0.024, 0.0095], [xC - 0.015, 0.0095], [xC - 0.015, 0.0065]], M.zingue, { n: 24, ...ouvert(0, 180) }), 0, ry)); sur.rotation.x = a0;
-  const cB = [xA, xB].map((x) => coude([x, 0.118, 0], [0, 1, 0], [-0.55, 0, -0.83], 0.0085)); sur.add(...cB.map((c) => c.o));
-  const collier = groupe(revol(arrondir([[xc - 0.034, r4 - 0.0006], [xc - 0.034, 0.086], [xc + 0.034, 0.086], [xc + 0.034, r4 - 0.0006]], 0.003), peinture, { n: 56 })); for (const s of [-1, 1]) collier.add(vers(groupe(revol(arrondir([[0.078, 0], [0.078, 0.027], [0.096, 0.027], [0.096, 0]], 0.002), peinture, { n: 32 }), barre(0.09, 0.134, 0.0175, M.chrome)), [xc, 0, 0], [0, 0, s]));
+  const blocs = tailler(['blocs', teint, Lf, pont, clos], () => soustraire(lot(pave(xA - 0.022, pont ? xB + 0.03 : xA + 0.022, 0.06, 0.118, -0.024, 0.024, peinture), pave(xC - 0.021, xC + 0.021, 0.06, pont ? 0.115 : 0.118, -0.021, 0.021, peinture)), rond(r4 - 0.0004, peinture), lot(perce('y', 0.05, 0.13, 0.0065, xA), ...(pont ? [perce('y', ry - 0.004, 0.13, 0.0065, xB), perce('y', 0.05, ry + 0.004, 0.0065, xC)] : [perce('y', 0.05, 0.13, 0.0065, xC)])), ...(pont ? [lot(perce('x', xB - 0.006, xB + 0.05, 0.0065, ry), perce('x', xC - 0.05, xC + 0.006, 0.0065, ry))] : []), ...(clos ? [] : [pave(-1, 1, 0, 1, 0, 1, M.coupe)])));
+  const sur = groupe(blocs, ...(pont ? [en(revol([[xB + 0.024, 0.0065], [xB + 0.024, 0.0095], [xC - 0.015, 0.0095], [xC - 0.015, 0.0065]], M.zingue, { n: 24, ...ouvert(0, 180) }), 0, ry)] : [])); sur.rotation.x = a0;
+  const cB = [xA, pont ? xB : xC].map((x) => coude([x, 0.118, 0], [0, 1, 0], [-0.55, 0, -0.83], 0.0085)); sur.add(...cB.map((c) => c.o));
+  const gros = attache === 'boulonne', rk = gros ? 0.032 : 0.0175, collier = groupe();
+  if (gros) collier.add(tailler(['collier', teint, xc.toFixed(4)], () => soustraire(unir(foret('x', xc - 0.045, xc + 0.045, 0.087, 0, 0, peinture, 54), pave(xc - 0.045, xc + 0.045, -0.0965, 0.0965, -0.034, 0.034, peinture), foret('z', -0.096, 0.096, 0.0425, xc, 0, peinture, 42)), rond(r4 - 0.0006, peinture), pave(xc - 0.1, xc + 0.1, -0.2, 0.2, -0.0011, 0.0011, peinture))),
+    semis([-0.03, 0, 0.03].flatMap((x) => [[xc + x, 0.0852, 0.034], [xc + x, -0.0852, 0.034]]), [0, 0, 1], { d: 0.0118, rondelle: false })); // deux moitiés, trois vis dessus et trois dessous (P132, rep. 1 et 18)
+  if (attache === 'bande') collier.add(revol(arrondir([[xc - 0.034, r4 - 0.0006], [xc - 0.034, 0.086], [xc + 0.034, 0.086], [xc + 0.034, r4 - 0.0006]], 0.003), peinture, { n: 56 }));
+  for (const s of [-1, 1]) collier.add(vers(groupe(...(gros ? [] : [revol(arrondir(attache === 'bande' ? [[0.078, 0], [0.078, 0.027], [0.096, 0.027], [0.096, 0]] : [[0.0655, 0], [0.0655, 0.029], [0.096, 0.027], [0.096, 0]], 0.002), peinture, { n: 32 })]), barre(0.09, 0.134, rk, gros ? M.zingue : M.chrome)), [xc, 0, 0], [0, 0, s]));
   const pressF = groupe(); for (const s of [-1, 1]) { const q = en(groupe(presse({ ra: r2, rf: 0.0668, rc: 0.0755, L: Lf - gf, c: 0.016, nez: [0.04, r2 + 0.0004, 0.0565], ou: OUV.fut })), gf); pressF.add(s > 0 ? q : miroir(q)); }
-  const F = [souder(groupe(fut, sur)), souder(collier), souder(pressF)].map(R); ['Fût', 'Collier à tourillons', 'Presse-étoupes du fût'].forEach((n, i) => P(n, groupe(F[i])));
-  if (!clos) P('Glissière', souder(glissiere(m, rt + 0.0008, [xe - 0.065, xe - 0.065])));
-  const ta = clos ? null : souder(table(m)); if (ta) P(tete, groupe(ta));
+  const F = [souder(groupe(fut, sur)), souder(collier), souder(pressF)].map(R); ['Fût', attache === 'tenons' ? 'Tourillons du fût' : 'Collier à tourillons', 'Presse-étoupes du fût'].forEach((n, i) => P(n, groupe(F[i])));
+  if (!clos) P('Glissière', souder(brides ? glissiere(m, [0, 0.032], [xe + 0.0152, xe + 0.0152]) : glissiere(m, rt + 0.0008, [xe - 0.065, xe - 0.065])));
+  const ta = clos ? null : souder(table(m, { r: rk, a: -0.048, b: 0.235 })); if (ta) P(tete, groupe(ta));
   // --- Huile : deux chambres par étage ; côté du trou (av) et côté arrière (ar)
   const A = [chambre(rt + 0.0003, r1 - 0.0005, OUV.tube, 1), chambre(rt + 0.0003, r1 - 0.0005, OUV.tube, 0)], B = [chambre(r2 + 0.0003, r3 - 0.0005, OUV.fut, 0), chambre(r2 + 0.0003, r3 - 0.0005, OUV.fut, 1)];
-  const passes = [1, -1].map((s) => { const v = volume(0, rp - 0.0003, M.huile, { ...huile(OUV.tige), brut: true, n: 32 }); v.userData.dense = true; v.regler(s > 0 ? 0.0125 : -xe, s > 0 ? xe : -0.0125); return v; });
+  const passes = [1, -1].map((s) => { const v = volume(0, rp - 0.0003, M.huile, { ...huile(OUV.tige), brut: true, n: 32 }); v.userData.dense = true; v.regler(s > 0 ? 0.0125 : -xe + (brides ? 0.011 : 0), s > 0 ? xe : -0.0125); return v; });
   const dir = (r) => polaire(r, OUV.tige[1] * RAD), voies = [], orifices = [], bt = [], bf = [], sf = groupe(); sf.rotation.x = a0;
   if (suit) for (const [i, s] of [[0, 1], [1, -1]]) {
-    const n = nez[i ? 0 : 1], haut = [n.nez[0], n.nez[1] + 0.085, 0];
-    voies.push(filet([...(demo ? [haut, n.nez] : []), n.coin, [s * (xe - 0.02), 0, 0], [s * 0.062, 0, 0], [s * 0.053, ...dir(0.008)], [s * 0.053, ...dir(0.033)]], 0.0052, 0.09));
+    const n = nez[i ? 0 : 1], haut = n.nez.map((v, k) => v + n.d[k] * 0.085);
+    voies.push(filet([...(demo ? [haut, n.nez] : []), n.coin, [s * (xr[i] - 0.02), 0, 0], [s * 0.062, 0, 0], [s * 0.053, ...dir(0.008)], [s * 0.053, ...dir(0.033)]], 0.0052, 0.09));
     if (demo) bt.push([[n.nez, haut], 0.0105]);
     const c = cB[i ? 0 : 1], bo = c.nez.map((v, k) => v + [-0.55, 0, -0.83][k] * 0.09), entree = [...(demo ? [bo, c.nez] : []), c.coin];
-    orifices.push(filet(i ? [...entree, [xA, 0.1, 0], [xA, 0.058, 0]] : [...entree, [xB, ry + 0.01, 0], [xB + 0.01, ry, 0], [xC - 0.01, ry, 0], [xC, ry - 0.01, 0], [xC, 0.058, 0]], 0.0042, 0.05)); sf.add(orifices[i]); if (demo) bf.push([[c.nez, bo], 0.0105]);
+    orifices.push(filet(i || !pont ? [...entree, [i ? xA : xC, 0.1, 0], [i ? xA : xC, 0.058, 0]] : [...entree, [xB, ry + 0.01, 0], [xB + 0.01, ry, 0], [xC - 0.01, ry, 0], [xC, ry - 0.01, 0], [xC, 0.058, 0]], 0.0042, 0.05)); sf.add(orifices[i]); if (demo) bf.push([[c.nez, bo], 0.0105]);
   }
   const gaz = (k, nom) => P(nom, R(groupe(A[k], B[k], passes[k], ...(suit ? [voies[k]] : [])))); gaz(0, 'Huile du côté du trou'); gaz(1, "Huile du côté arrière");
   if (suit) { if (demo) { sf.add(boyaux(...bf)); P('Boyaux des tiges', R(groupe(boyaux(...bt)))); } const g = R(groupe(sf)); P('Huile des orifices du fût', groupe(g)); F.push(g); }
