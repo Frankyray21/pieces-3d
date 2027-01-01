@@ -88,7 +88,7 @@ export function lot(e = 0.01) {
       for (let i = 0; i < K; i++) {
         if (i) { s += Q[i].distanceTo(Q[i - 1]); u.addScaledVector(D[i], -u.dot(D[i])).normalize(); }
         b.crossVectors(D[i], u); const rang = [];
-        for (const [R, k] of r0 > 0 ? [[r, 1], [r0, -1]] : [[r, 1]]) { const d = P.length / 3; for (let j = 0; j < pas + (tours ? 1 : 0); j++) { const g = (a0 + ((a1 - a0) * j) / n) * RAD; a.copy(u).multiplyScalar(Math.cos(g)).addScaledVector(b, Math.sin(g)); som(Q[i].x + a.x * R, Q[i].y + a.y * R, Q[i].z + a.z * R, a.x * k, a.y * k, a.z * k, k > 0 ? t : tc, BLANC[0], BLANC[1], onde ?? (sens * s) / lam, ph); } rang.push(d); }
+        for (const [R, k] of r0 > 0 ? [[r, 1], [r0, -1]] : [[r, 1]]) { const d = P.length / 3; for (let j = 0; j < pas + (tours ? 1 : 0); j++) { const g = (a0 + ((a1 - a0) * (tours ? j % n : j)) / n) * RAD; a.copy(u).multiplyScalar(Math.cos(g)).addScaledVector(b, Math.sin(g)); som(Q[i].x + a.x * R, Q[i].y + a.y * R, Q[i].z + a.z * R, a.x * k, a.y * k, a.z * k, k > 0 ? t : tc, BLANC[0], BLANC[1], onde ?? (sens * s) / lam, ph); } rang.push(d); }
         anneaux.push(rang);
       }
       const nj = tours ? n : pas - 1;
@@ -163,7 +163,7 @@ const disjoncteur = (L, { w = 10.5, h = 17, d = 7.2, levier = true } = {}) => { 
    for (const x of [-1, 0, 1]) { L.rond(x * p * 0.8, -b * 0.56 - 0.5, 0.34, d - 1.1, d - 0.85, T.beige, 10); L.plat(x * p * 0.8 - 0.05, x * p * 0.8 + 0.05, -b * 0.56 - 0.75, -b * 0.56 - 0.4, d - 0.84, T.vide); }
   L.boite(-1.15, 1.15, -1.9, 2.3, d, d + 0.25, T.vide);
   if (levier) L.boite(-0.85, 0.85, 0.5, 1.9, d, d + 2.2, T.clair, 0.2); else L.boite(-2.7, 2.7, -2.2, 2.9, d + 0.2, d + 1.5, T.zingue, 0.15).rond(0, 0, 1.5, d + 1.5, d + 2.2, T.noir, 18, 0.12);
-  return { w, h, d, n: 3, e: p, z: 2.3, et: [0, -b * 0.4, d + 0.03, w * 0.66, 1.6] };
+  return { w, h, d, n: 3, e: p, z: 2.3, et: [0, levier ? -b * 0.4 : b * 0.43, d + 0.03, w * 0.66, levier ? 1.6 : 1.5] };
 };
 const modulaire = (L, n, haut, x0 = 0) => { for (let i = 0; i < n; i++) { const x = x0 + (i - (n - 1) / 2) * 1.78; haut(x); } };
 export const APPAREILS = {
@@ -245,7 +245,7 @@ export const APPAREILS = {
   },
   ps: (L, { w = 11.5, h = 12.7, d = 9 } = {}) => { // alimentation à courant continu, capot perforé
     const a = w / 2, b = h / 2, n = Math.max(4, Math.round((h - 5) / 0.9)); L.boite(-a, a, -b + 1.6, b - 0.2, 0.6, d, T.tole, 0.25).boite(-a + 0.3, a - 0.3, -b, -b + 1.7, 0.6, 3.6, T.noir, 0.1); for (let i = 0; i < n; i++) L.plat(-a + 1, a - 1, b - 1.3 - i * 0.9, b - 0.95 - i * 0.9, d + 0.01, T.boitier); for (let i = 0; i < 7; i++) L.vis((i - 3) * ((w - 1.6) / 7), -b + 0.8, 3.6, 0.36);
-    L.boite(a - 1.5, a - 1, -b + 2.1, -b + 2.5, d, d + 0.15, T.ledVert); return { w, h, d, n: 7, e: (w - 1.6) / 7, z: 2.2, bas: true, et: [-0.4, -b + 2.75, d + 0.02, w * 0.62, 1.5] };
+    L.boite(a - 1.5, a - 1, -b + 2.1, -b + 2.5, d, d + 0.15, T.ledVert); return { w, h, d, n: 7, e: (w - 1.6) / 7, z: 2.2, bas: true, et: [-0.5, -b + 2.95, d + 0.02, w * 0.66, 2] };
   },
   plc: (L, { w = 15, h = 17 } = {}) => { // automate : boîtier d'aluminium nervuré et connecteurs
     const a = w / 2, b = h / 2; L.boite(-a, a, -b, b, 0, 3.4, T.boitier, 0.3).boite(-a + 0.8, a - 0.8, -b + 4, b - 0.8, 3.4, 4.2, T.noir, 0.2); for (let i = 0; i < 6; i++) L.boite(-a + 1.6, a - 1.6, b - 4.2 - i * 0.9, b - 3.8 - i * 0.9, 4.2, 4.6, T.boitier); for (const s of [-1, 1]) { L.boite(s * w * 0.25 - w * 0.2, s * w * 0.25 + w * 0.2, -b + 0.4, -b + 3.4, 3.4, 5.4, T.noir, 0.2); for (let i = 0; i < 2; i++) for (let j = 0; j < 6; j++) L.plat(s * w * 0.25 - w * 0.16 + j * w * 0.058, s * w * 0.25 - w * 0.16 + j * w * 0.058 + 0.4, -b + 1 + i * 1, -b + 1.4 + i * 1, 5.41, T.laiton); }
@@ -283,7 +283,7 @@ export const APPAREILS = {
   // ---- appareils du chantier, hors du coffret
   moteur: (L, { chaud = false } = {}) => { // moteur fermé ventilé, ailettes, boîte à bornes ; l'arbre et le ventilateur tournent. chaud : carcasse rougie, pour montrer la surcharge
     const gris = chaud ? [0xd4532e, 0.2] : T.gris, ax = new THREE.Matrix4().makeTranslation(0, 0, 8); L.geo(revol([[-9.5, 0], [-9.5, 6.4], [9.5, 6.4], [9.5, 0]], M.gris, { n: 28 }).geometry, gris, ax); for (let i = 0; i < 26; i++) L.pose(0, 0, 8, i * (360 / 26), 0, 0, () => L.boite(-9, 9, 6.3, 7.4, -0.14, 0.14, gris, 0, gris, true)); for (const s of [-1, 1]) L.geo(revol([[s * 9.5, 1.6], [s * 9.5, 7.2], [s * 10.6, 6.6], [s * 11.4, 3], [s * 11.4, 1.6]].map(([x, r]) => [x, r]), M.gris, { n: 28 }).geometry, gris, ax);
-    L.geo(revol([[-14.6, 1.2], [-14.6, 5.6], [-13.8, 6.9], [-9.8, 7.1], [-9.8, 6.9], [-13.7, 6.6], [-14.3, 5.5], [-14.3, 1.2]], M.noir, { n: 28 }).geometry, T.boitier, ax); L.boite(-3.5, 3.5, 7.2, 11.4, 4.4, 11.6, T.boitier, 0.35).vis(-2.6, 10.4, 11.6, 0.35).vis(2.6, 10.4, 11.6, 0.35); for (const s of [-1, 1]) L.boite(s * 7 - 1.8, s * 7 + 1.8, -9.6, -5, 2, 14, gris, 0.2); L.boite(-9.6, 9.6, -10.6, -9.6, 1, 15, T.sombre, 0.1);
+    L.geo(revol([[-14.6, 1.2], [-14.6, 5.6], [-13.8, 6.9], [-9.8, 7.1], [-9.8, 6.9], [-13.7, 6.6], [-14.3, 5.5], [-14.3, 1.2]], M.noir, { n: 28 }).geometry, T.boitier, ax); L.boite(-3.5, 3.5, 7.2, 11.4, 4.4, 11.6, T.boitier, 0.35).vis(-2.6, 10.4, 11.6, 0.35).vis(2.6, 10.4, 11.6, 0.35).cyl([-4.5, 9.4, 8], [-3.5, 9.4, 8], 2, T.zingue, 6, 0.15).cyl([-6.2, 9.4, 8], [-4.5, 9.4, 8], 1.7, T.zingue, 18).cyl([-7.3, 9.4, 8], [-6.2, 9.4, 8], 1.85, T.zingue, 6, 0.15); for (const s of [-1, 1]) L.boite(s * 7 - 1.8, s * 7 + 1.8, -9.6, -5, 2, 14, gris, 0.2); L.boite(-9.6, 9.6, -10.6, -9.6, 1, 15, T.sombre, 0.1);
     return { w: 30, h: 22, d: 16, n: 3, e: 1.6, z: 8, x: -3.5, y: 9.4, et: [0, -2, 15.5, 9, 3] };
   },
   valve: (L) => { // section de distributeur coupée : deux bobines, un tiroir, deux orifices ; le tiroir est une pièce mobile
@@ -294,7 +294,7 @@ export const APPAREILS = {
   lampe: (L) => { L.rond(0, 0, 4.2, 0, 4.4, T.boitier, 26, 0.5); for (let i = 0; i < 7; i++) { const g = (i / 6) * TAU, r = i < 6 ? 2.3 : 0; L.rond(r * Math.cos(g), r * Math.sin(g), 0.95, 4.4, 4.7, T.ledJaune, 12, 0.15); } L.boite(-0.5, 0.5, -6.2, -4, 0.6, 2, T.zingue); return { w: 8.4, h: 10, d: 4.7, n: 1, e: 1, z: 2, et: [0, -7.1, 2, 8, 1.7] }; },
   ecran: (L) => { L.boite(-8, 8, -6.5, 6.5, 0, 3.4, T.boitier, 0.5).plat(-6.2, 6.2, -2.4, 5.2, 3.41, T.ecran); for (let i = 0; i < 6; i++) L.boite(-6.2 + i * 2.2, -4.7 + i * 2.2, -4.9, -3.6, 3.4, 3.8, T.gris, 0.15); return { w: 16, h: 13, d: 3.8, n: 2, e: 3, z: 1.6, et: [0, -5.75, 3.43, 8, 1.3] }; },
   plaqueG: (L) => { L.boite(-7.2, 7.2, -10, 10, 0, 0.4, T.zingue, 0.1); for (let i = 0; i < 10; i++) { const x = -4.2 + (i % 2) * 5.8 + (Math.floor(i / 2) % 2) * 2.9, y = 4.4 - Math.floor(i / 2) * 2.9; L.cyl([x, y, 0.4], [x, y, 2], 1.25, T.zingue, 6, 0.1).cyl([x, y, 2], [x, y, 5.5], 0.75, T.noir, 10); } return { w: 14.4, h: 20, d: 5.5, n: 1, e: 1, z: 3, et: [0, 8.6, 0.42, 9, 1.4] }; }, // plaque de presse-étoupes
-  ventil: (L) => { L.geo(revol([[-0.5, 7.2], [-0.5, 8], [2.6, 8], [2.6, 7.2]], M.noir, { n: 36 }).geometry, T.noir, new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(0, 0, 1)); for (const r of [2.4, 4, 5.6]) L.geo(revol([[0, r], [0, r + 0.16], [0.16, r + 0.16], [0.16, r]], M.noir, { n: 30 }).geometry, T.gris, new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(0, 0, 3.5)); for (let i = 0; i < 4; i++) L.pose(0, 0, 0, 0, 0, i * 45, () => L.boite(-7.4, 7.4, -0.09, 0.09, 3.5, 3.66, T.gris)); for (const s of [-1, 1]) for (const q of [-1, 1]) L.boite(s * 6.9 - 0.9, s * 6.9 + 0.9, q * 6.9 - 0.9, q * 6.9 + 0.9, 0.4, 1, T.noir, 0.1); return { w: 16, h: 16, d: 3.7, n: 1, e: 1, z: 2, et: [0, -9.2, 2, 9, 1.7] }; },
+  ventil: (L) => { L.geo(revol([[-0.5, 7.2], [-0.5, 8], [2.6, 8], [2.6, 7.2]], M.noir, { n: 36 }).geometry, T.noir, new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(0, 0, 1)); for (const r of [2.4, 4, 5.6]) L.geo(revol([[0, r], [0, r + 0.16], [0.16, r + 0.16], [0.16, r]], M.noir, { n: 30 }).geometry, T.gris, new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(0, 0, 3.5)); for (let i = 0; i < 4; i++) L.pose(0, 0, 0, 0, 0, i * 45, () => L.boite(-7.4, 7.4, -0.09, 0.09, 3.5, 3.66, T.gris)); for (const s of [-1, 1]) for (const q of [-1, 1]) L.boite(s * 6.9 - 0.9, s * 6.9 + 0.9, q * 6.9 - 0.9, q * 6.9 + 0.9, 0.4, 1, T.noir, 0.1); L.boite(-7.9, -5.9, -8.2, -6, 1, 3, T.boitier, 0.2).cyl([-6.9, -9.2, 2], [-6.9, -8.2, 2], 0.6, T.zingue, 6); return { w: 16, h: 16, d: 3.7, n: 1, e: 1, z: 2, x: -6.9, y: -9.2, et: [0.6, -9.2, 2, 9, 1.7] }; },
   batterie: (L) => { L.boite(-9, 9, -5.5, 5, 0, 9, T.noir, 0.5).boite(-9, 9, 3.4, 5, 9, 9.3, T.boitier, 0.1); for (const s of [-1, 1]) L.cyl([s * 6, 5, 4.5], [s * 6, 6.4, 4.5], 0.8, T.acier, 12).boite(s * 6 - 1.2, s * 6 + 1.2, 5.3, 6.1, 3.4, 5.6, s > 0 ? T.rouge : T.sombre, 0.15); L.plat(-5, 5, -2.6, 2.2, 9.01, T.beige).boite(5.8, 6.6, -3.6, -3, 9, 9.15, T.ledVert); return { w: 18, h: 13, d: 9.3, n: 2, e: 12, z: 4.5, et: [0, -0.2, 9.03, 8, 2.4] }; },
   corde: (L) => { // interrupteur à câble : on tire la corde, le contact s'ouvre ; réarmement à la main
     L.boite(-2.1, 2.1, -4.6, 3.4, 0, 4.2, T.jaune, 0.3).boite(-1.3, 1.3, 1.2, 2.8, 4.2, 5, T.sombre, 0.2).rond(0, -0.6, 0.9, 4.2, 5, T.sarcelle, 16, 0.12).boite(0.9, 1.5, -2.2, -1.8, 4.2, 4.35, T.ledRouge).cyl([2.1, 1.9, 2.2], [4, 1.9, 2.2], 0.9, T.zingue, 12).cyl([0, -5.6, 2.1], [0, -4.6, 2.1], 1, T.noir, 12); L.cyl([4, 1.9, 2.2], [5.2, 1.9, 2.2], 0.42, T.acier, 8); return { w: 17, h: 10, d: 5, n: 1, e: 1, z: 2.1, x: 0, y: -5.6, et: [0, -3.5, 4.22, 4, 1.5] }; },
@@ -367,7 +367,7 @@ export function cableur(G, poses, { larg = 3, haut } = {}) {
     const p = poses.get(rep), { q } = p; if (p.avant) return { x: p.avant.at(-1)[0], y: p.avant.at(-1)[1], pts: p.avant };
     const k = `${rep}${s}`, i = pris.get(k) || 0; pris.set(k, i + 1);
     if (q.lat) { const j = q.n > 1 ? (i * 5 + 2) % q.n : 0, y = p.y + (q.n / 2 - j - 0.5) * q.e, x = p.x + s * (q.lat - 0.6), z = (p.z0 || 0) + q.z; return { x: x + s * 1.5, y, pts: [[x, y, z], [x + s * 1.5, y, z]] }; }
-    const j = i % q.n, r = (j % 2 ? 1 : -1) * Math.ceil(j / 2), x = p.x + (q.x ?? 0) + (r + (q.n % 2 ? 0 : 0.5)) * q.e, g = q.dos ? Math.sign(yd - p.y) || -1 : s, y = p.y + (q.y ?? (q.dos ? g * 1.7 : s * (q.h / 2 - 0.35))), z = (p.z0 || 0) + q.z;
+    const j = i % q.n, r = (j % 2 ? -1 : 1) * Math.ceil(j / 2), x = p.x + (q.x ?? 0) + (r + (q.n % 2 ? 0 : 0.5)) * q.e, g = q.dos ? Math.sign(yd - p.y) || -1 : s, y = p.y + (q.y ?? (q.dos ? g * 1.7 : s * (q.h / 2 - 0.35))), z = (p.z0 || 0) + q.z;
     return { x, y, pts: [[x, y, z], [x, y + g * 1, z]] };
   };
   const libre = (rep, s) => { const p = poses.get(rep); return p.avant ? { x: p.avant.at(-1)[0], y: p.avant.at(-1)[1], voie: p.voie } : p.q.lat ? { x: p.x + s * p.q.lat, y: p.y, voie: lat(p, s) } : { x: p.x + (p.q.x ?? 0), y: p.y + (p.q.dos ? 0 : p.q.y ?? (s * p.q.h) / 2), s: p.q.dos ? 0 : s }; };
@@ -494,8 +494,8 @@ function moteurOuvert(six) {
 
 const ROSE = '#ff7ab8'; // 120 V : la couleur de coffrets.js
 /** Câble en gaine : pts (m), le long desquels courent des conducteurs décalés ; rend la gaine et le tracé de chaque conducteur. ouverte : [de, à], part de la longueur où la gaine est ouverte ; nu : longueur dénudée au début. */
-export function cable(pts, r, brins, { ouverte = null, nu = 0, pli = r * 4, vers = [0, 1, 0] } = {}) {
-  const Q = plier(pts, pli, 6), K = Q.length, D = Q.map((p, i) => Q[Math.min(K - 1, i + 1)].clone().sub(Q[Math.max(0, i - 1)]).normalize()), u = V(...vers), b = V(), S = [0], L = lot(1); u.addScaledVector(D[0], -u.dot(D[0])).normalize();
+export function cable(pts, r, brins, { ouverte = null, nu = 0, pli = r * 4, vers = null } = {}) {
+  const Q = plier(pts, pli, 6), K = Q.length, D = Q.map((p, i) => Q[Math.min(K - 1, i + 1)].clone().sub(Q[Math.max(0, i - 1)]).normalize()), u = vers ? V(...vers) : Math.abs(D[0].y) > 0.9 ? V(0, 0, 1) : V(0, 1, 0), b = V(), S = [0], L = lot(1); u.addScaledVector(D[0], -u.dot(D[0])).normalize();
   const U = Q.map((p, i) => { if (i) S.push(S[i - 1] + p.distanceTo(Q[i - 1])); u.addScaledVector(D[i], -u.dot(D[i])).normalize(); return [u.clone(), b.crossVectors(D[i], u).clone()]; }), total = S.at(-1);
   const a = (s) => { let i = 1; while (i < K - 1 && S[i] < s) i++; const k = (s - S[i - 1]) / (S[i] - S[i - 1] || 1); return { p: Q[i - 1].clone().lerp(Q[i], k), u: U[i - 1][0].clone().lerp(U[i][0], k), i }; };
   const bande = (s0, s1, o) => { if (s1 - s0 < 1e-3) return; const A = a(s0), B = a(s1), l = [A.p]; for (let i = 0; i < K; i++) if (S[i] > s0 + 1e-4 && S[i] < s1 - 1e-4) l.push(Q[i]); l.push(B.p); L.fil(l, r, T.noir, { n: 16, pli: 0, haut: A.u.toArray(), bouts: 3, r0: r * 0.78, tc: T.boitier, ...o }); };
@@ -524,7 +524,7 @@ export function alimentation({ P, T: bouger }, { demarreur = 'progressif', lieu 
   const Y = debout ? V().crossVectors(W, axe).normalize() : V(0, 1), Xm = V().crossVectors(Y, W), mb = new THREE.Matrix4().makeBasis(Xm, Y, W).scale(V(borne(Lm / 0.42, mk * 0.85, mk * 1.3), mk, mk)).setPosition(mc), auMoteur = (...o) => { const g = groupe(...o); g.applyMatrix4(mb); return net(g); }, mot = (x, y, z) => V(x, y, z).applyMatrix4(mb);
   const s0 = mon(xs[1], bas, 4.2), s1 = s0.clone().add(V(0, -Math.min(0.1 * k, (s0.y - Lieu.sol) * 0.45), 0)), m0 = mot(-0.124, 0.222, 0), m1 = mot(-0.2, 0.222, 0), long = s1.distanceTo(m1);
   const route = long < 1.6 ? [s0, s1, V(s1.x, Math.max(Lieu.sol + 0.03, s1.y - 0.05), s1.z).lerp(V(m1.x, Lieu.sol + 0.03, m1.z), 0.12), V(m1.x, Lieu.sol + 0.03, m1.z).lerp(s1, 0.25).setY(Lieu.sol + 0.03), m1.clone().addScaledVector(Y, -0.02).lerp(V(m1.x, Lieu.sol + 0.03, m1.z), 0.2), m1, m0] : [s0, s1, s1.clone().lerp(m1, 0.5), m1, m0];
-  const C2 = cable(route, rc * (six ? 1.12 : 1), six ? [[-1.1 * q, 0.5 * q], [0, 1.05 * q], [1.1 * q, 0.5 * q], [-1.1 * q, -0.6 * q], [0, -0.25 * q], [1.1 * q, -0.6 * q], [0, -1.25 * q]] : [brins[0], brins[5].map((v) => v * 0.35), brins[1], brins[2]], { ouverte: [0.34, 0.66], pli: 0.1 * k });
+  const C2 = cable(route, rc * (six ? 1.12 : 1), six ? [[-1.1 * q, 0.5 * q], [0, 1.05 * q], [1.1 * q, 0.5 * q], [-1.1 * q, -0.6 * q], [0, -0.25 * q], [1.1 * q, -0.6 * q], [0, -1.25 * q]] : [brins[0], brins[5].map((v) => v * 0.35), brins[1], brins[2]], { ouverte: [0.34, 0.66], pli: 0.1 * k, vers: Z.toArray() });
   P('Câble du moteur', net(C2.L.fini(pr)));
 
   // ================================================================ le coffret

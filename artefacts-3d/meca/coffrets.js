@@ -48,7 +48,7 @@ const tailles = new Map(), taille = (type, opt) => { const k = type + JSON.strin
 const SEUL = (s) => { const [l, h] = s.taille, k = Math.min((l > 100 ? 92 : 62) / l, 82 / h); return { coffret: { c: V(-0.15 - l * k * 0.005, 0.15 + h * k * 0.005, 0), X: V(1), Z: V(0, 0, 1), k } }; }; // posé à gauche, le bas à 15 cm du sol
 const seulChamp = (champ) => { // appareils rangés à droite du coffret, les moteurs en bas
   const mot = champ.filter((c) => c[1] === 'moteur'), autres = champ.filter((c) => c[1] !== 'moteur'), p = new Map();
-  autres.forEach((c, i) => p.set(c[0], V(0.16 + (i % 3) * 0.235, 1.1 - Math.floor(i / 3) * 0.2, 0))); mot.forEach((c, i) => p.set(c[0], V(0.24 + i * 0.42, 0.14, 0))); return p;
+  autres.forEach((c, i) => p.set(c[0], V(0.16 + (i % 3) * 0.235, 1.1 - Math.floor(i / 3) * 0.2, 0))); mot.forEach((c, i) => p.set(c[0], V(0.29 + i * 0.42, 0.14, 0))); return p;
 };
 /** Appareils du schéma sur le modèle de la foreuse : { repère: point }, au centre de la vraie pièce. */
 export function placeChamp(root, id, trouver) {
@@ -113,17 +113,17 @@ export function commande({ P, T: bouger }, { id = 'stm-1500', lieu = null, march
       else { const xb = p.x + ((q.x ?? 0) + u * 2) * 0.01, yb = p.y + (q.y ?? -q.h / 2 + 1) * 0.01, zb = p.z + Math.min(q.z, 4) * 0.01, xm = 0.02 + d, ym = p.y - 0.088 - 0.005 * (n % 4); Q = [A, A.clone().setY(sol - d), V(xm, sol - d, A.z), V(xm, ym, A.z), V(xb, ym, zb), V(xb, yb, zb)]; }
       const pts = Q.filter((v, i) => !i || v.distanceTo(Q[i - 1]) > 0.004);
       if (mot) { // gaine noire ouverte au milieu ; six fils quand le départ est en étoile-triangle
-        const g = lieu ? 0.021 * k : 0.014, six = s.deux, R = [0, 1, 2].map((i) => [Math.cos(0.5 + i * 2.1) * g * 0.45, Math.sin(0.5 + i * 2.1) * g * 0.45]), o = six ? [...R, ...R.map(([x, y]) => [-x, -y])] : R, w = cable(pts, g, o, { ouverte: [0.3, 0.72], pli: 0.06 });
+        const g = lieu ? 0.021 * k : 0.014, six = s.deux, R = [0, 1, 2].map((i) => [Math.cos(0.5 + i * 2.1) * g * 0.45, Math.sin(0.5 + i * 2.1) * g * 0.45]), o = six ? [...R, ...R.map(([x, y]) => [-x, -y])] : R, w = cable(pts, g, o, { ouverte: [0.3, 0.72], pli: 0.06, vers: Z.toArray() });
         gaines.geo(w.L.fini(null).geometry, T.noir); w.traces.forEach((v, i) => ligne('m', 'phases', i < 3 ? cond : cond === 'run' ? 'six' : 'sixC').fil(v, g * (six ? 0.24 : 0.36), ENCRE.phases, { n: 6, pli: 0, lam: 0.09, ph: (i % 3) / 3 }));
-      } else ligne('m', cir2, cond2).fil(pts, lieu ? 0.0075 : 0.0024, ENCRE[cir2], { n: 6, pli: 0.03, lam: lieu ? 0.16 : 0.09 });
+      } else ligne('m', cir2, cond2).fil(pts, lieu ? 0.005 : 0.0024, ENCRE[cir2], { n: 6, pli: 0.03, lam: lieu ? 0.16 : 0.09 });
     }
     if (lieu && !(mot && marche)) { // sur la foreuse, la vraie pièce est déjà là : une bague la montre
-      const B = lot(1); B.geo(new THREE.SphereGeometry(0.04, 14, 10), ENCRE[cir]).geo(new THREE.TorusGeometry(0.09, 0.011, 8, 32), ENCRE[cir]); const o = B.fini(FIL[0][0]); o.position.copy(p); o.quaternion.setFromUnitVectors(V(0, 0, 1), Z); P(piece(rep, nom), net(groupe(o))); pieces.push({ o, rep, cond, bague: true });
+      const B = lot(1); B.geo(new THREE.SphereGeometry(0.022, 14, 10), ENCRE[cir]).geo(new THREE.TorusGeometry(0.055, 0.007, 8, 32), ENCRE[cir]); const o = B.fini(FIL[0][0]); o.position.copy(p); o.quaternion.setFromUnitVectors(V(0, 0, 1), Z); P(piece(rep, nom), net(groupe(o))); pieces.push({ o, rep, cond, bague: cir === 'force' ? 'phases' : cir });
     }
   }
   if (!gaines.vide()) P('Gaine des câbles de moteur', net(gaines.fini(peint())));
   const NOMS = { v0: 'Trois phases : arrivée', v600: 'Trois phases : coffret' }, fils = [], arbres = [];
-  for (const { L, ou, cir, cond } of lignes.values()) { const o = L.fini(FIL[0][0]); P(cir === 'phases' ? NOMS[cond] || 'Trois phases : vers le moteur' : cir === 'vert' ? 'Conducteurs de terre' : `Circuit : ${CIRCUITS[cir][1]}`, ou === 'c' ? dans(poser(o, 0, 0)) : net(groupe(o))); fils.push({ o, cir, cond }); }
+  for (const { L, ou, cir, cond } of lignes.values()) { const o = L.fini(FIL[0][0]); P(cir === 'phases' ? NOMS[cond] || 'Trois phases : vers le moteur' : cir === 'vert' ? 'Conducteurs de terre' : `Circuit : ${CIRCUITS[cir][1]}`, ou === 'c' ? dans(poser(o, 0, 0)) : net(groupe(o))); fils.push({ o, cir, cond, loin: !!lieu && ou === 'm' && cir !== 'phases' }); }
   if (!lieu) for (const [rep, type, , nom, , , cond] of s.champ) if (type === 'moteur' || type === 'ventil') { const axe = type === 'moteur', O = lot(); if (axe) O.pose(0, 0, -8, 0, 0, 0, () => MOBILES.arbre(O)); else MOBILES.helice(O); const o = O.fini(peint()); o.position.copy(champ.get(rep)); if (axe) o.position.z += 0.08; P(piece(rep, nom), net(groupe(o))); arbres.push([o, cond, axe]); }
   // ---- défaut à la terre : un arc entre une phase et la tôle, à la sortie du câble
   const arc = s.tore && !marche && lot(1); if (arc) { for (let j = 0; j < 3; j++) { const Q = []; for (let i = 0; i <= 5; i++) { const q = Math.sin((j * 3 + i + 1) * 12.9898) * 437.585, d = i % 5 ? q - Math.floor(q) - 0.5 : 0; Q.push(monde(s.sortie + 1.5 + i * 0.75 + d, -h / 2 + 3.6 - i * 0.62 + d * 1.6, 5 + (j - 1) * 0.8)); } arc.fil(Q, 0.0016 * k, T.blanc, { n: 5, pli: 0 }); } }
@@ -134,11 +134,12 @@ export function commande({ P, T: bouger }, { id = 'stm-1500', lieu = null, march
   bouger((t0) => {
     const t = marche ? TEMPS.sorties + (Math.sin(t0 * 0.9) > 0 ? 1 : 2.5) : t0 % TEMPS.fin, e = etat(t, s), v = marche ? null : entre.get(etape(t)); pulser(t0);
     for (const q of pieces) {
-      const on = q.cond === 'force' ? e.faute && !s.tore && q.rep !== 'M-COMP' : !!e[q.cond], pale = !!v && !v.c.has(q.rep); if (q.bague) { allumer(q.o, on ? 2 : 0, pale); continue; }
+      const on = q.cond === 'force' ? e.faute && !s.tore && q.rep !== 'M-COMP' : !!e[q.cond], pale = !!v && !v.c.has(q.rep); if (q.bague) { q.o.visible = !v || v.c.has(q.rep) || v.f.has(q.bague); allumer(q.o, on ? 2 : 0, pale); continue; }
       const m = peint(pale, q.type === 'bender' ? e.v120 : q.type === 'ol' ? false : on, q.lampe ? on : q.type === 'bender' ? e.fauteR : false); if (q.o.material !== m) q.o.material = m;
       if (q.formes) { const g = q.formes[(q.type === 'corde' ? e.tire : on) ? 1 : 0]; if (q.o.geometry !== g) q.o.geometry = g; }
     }
-    for (const { o, cir, cond } of fils) { const pale = !!v && !v.f.has(cir === 'vert' ? 'vert' : cir); if (cir === 'vert') { allumer(o, e.faute && s.tore ? 2 : 3, pale && !e.faute); continue; } const on = !!e[cond]; allumer(o, !on ? 0 : cir === 'phases' && (cond === 'v0' || cond === 'v600') && !e.run && !e.runC ? 1 : 2, pale); }
+    for (const { o, cir, cond, loin } of fils) { const pale = !!v && !v.f.has(cir === 'vert' ? 'vert' : cir); if (loin) o.visible = !pale; // sur la foreuse, seuls les câbles dont l'étape parle
+      if (cir === 'vert') { allumer(o, e.faute && s.tore ? 2 : 3, pale && !e.faute); continue; } const on = !!e[cond]; allumer(o, !on ? 0 : cir === 'phases' && (cond === 'v0' || cond === 'v600') && !e.run && !e.runC ? 1 : 2, pale); }
     const ferme = s.bouton ? TEMPS.ferme : TEMPS.fermeSeul, tourne = marche || t < TEMPS.reprise ? 1 : part(t, ferme - 0.4, ferme); tige.rotation.z = (1 - tourne) * Math.PI / 2; if (main) main.rotation.z = (1 - tourne) * Math.PI / 2;
     if (tv != null) angle += borne(t0 - tv, 0, 0.1); tv = t0; for (const [o, cond, axe] of arbres) if (e[cond]) { if (axe) o.rotation.x = angle * 7; else o.rotation.z = -angle * 9; }
     if (eclair) eclair.visible = e.faute && Math.floor(t0 * 16) % 3 !== 0;
