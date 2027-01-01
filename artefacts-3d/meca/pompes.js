@@ -1,10 +1,9 @@
 // Pompes à huile : pompe à pistons axiaux, pompe à engrenages, pompe à rotor et anneau (gérotor).
 // Chaque fonction reçoit P (pose une pièce nommée), T (enregistre un mouvement en fonction du temps, en secondes) et ses options.
 import * as THREE from 'three';
-import { M, RAD, TAU, arrondir, bague, barre, cercle, courbe, en, engrenage, engrene, estFerme, exemplaires, flux, groupe, horsTaille, huileSuivie, maille, ouvert, part, phase, plaque, polaire, raccord, revol, souder, stade, teinter, tuyau } from './outils.js';
-import { arbre, bouchon, brideSAE, cannelures, circlip, conique, ecrou, filetage, jointLevre, plaquette, ressortVif, semis, torique, vis } from './quincaillerie.js';
+import { M, RAD, TAU, arrondir, bague, barre, cercle, courbe, en, engrene, estFerme, exemplaires, flux, groupe, horsTaille, huileSuivie, maille, ouvert, part, plaque, polaire, revol, souder, stade, teinter } from './outils.js';
+import { arbre, bouchon, brideSAE, cannelures, circlip, clavette, conique, ecrou, rouleaux, filetage, jointLevre, plaquette, ressortVif, semis, torique } from './quincaillerie.js';
 import { bloc, cuire, devantPlan, foret, pave, quartier, soustraire, unir } from './solide.js';
-import { coule, revolHex } from './commun.js';
 
 /* ================= Pompe à pistons axiaux ================= */
 // Cotes pour e = 1 : face de la bride en x = 0, dos de la culasse en x = 0,42. Les grandes proportions sont celles d'une A10VO45 (224 mm de long) ; le détail est de principe.
@@ -218,25 +217,192 @@ export function pompe({ P, T }, { dehors = false, sens = 1 }) {
   });
 }
 
-/** Pompe à engrenages : l'huile voyage dans les creux de dents, contre le carter. */
-export function engrenages({ P, T }, { dehors = false }) {
-  const z = 12, mo = 0.024, rp = (z * mo) / 2, re = rp + mo, C = 2 * rp, x0 = -0.08, x1 = 0.08, c0 = [-rp, 0], Q = (l) => l.map(([y, zz]) => [y + c0[0], zz + c0[1]]);
-  const ext = Q(stade(re + 0.05, re + 0.05, [C, 0])), int = Q(stade(re + 0.004, re + 0.004, [C, 0]));
-  P('Carter', plaque(ext, x0 - 0.05, x0 - 0.002, M.gris), plaque(ext, x0, x1, M.gris, [int]), ...(dehors ? [plaque(ext, x1 + 0.002, x1 + 0.07, M.gris), ...[[C - rp + re + 0.018, 0], [-rp - re - 0.018, 0], [rp, re + 0.018], [rp, -re - 0.018], [-rp, re + 0.018], [-rp, -re - 0.018]].map(([y, zz]) => en(revolHex(x1 + 0.07, x1 + 0.085, 0.02, M.acier), 0, y, zz))] : []));
-  const g1 = groupe(engrenage(z, mo, x0, x1, 0.045, M.acier), barre(x0 - 0.3, x1 + (dehors ? 0.02 : 0.05), 0.044, M.sombre)), g2 = groupe(engrenage(z, mo, x0, x1, 0.045, M.bronze), barre(x0, x1 + (dehors ? 0.02 : 0.05), 0.044, M.sombre));
-  for (const g of [g1, g2]) g.traverse((q) => { q.userData.net = true; }); // opaques même quand l'huile se suit
-  P('Engrenage menant', en(groupe(g1), 0, -rp, 0)); P('Engrenage mené', en(groupe(g2), 0, rp, 0));
-  // aspiration à gauche de l'image, refoulement à droite (l'axe Z de l'outil regarde vers la gauche)
-  const zo = re + 0.05, tb = (s, m, n) => { const l = [[0, 0, s * (zo + 0.34)], [0, 0, s * (rp * 0.55)]]; const f = flux(s > 0 ? l : [...l].reverse(), m, { n: 9, r: 0.016, dispersion: 0.03 }); P(n, tuyau([[0, 0, s * (zo + 0.34)], [0, 0, s * (zo - 0.05)]], s > 0 ? 0.075 : 0.055, dehors ? M.caoutchouc : M.verre), f); return f; };
-  const fa = tb(1, M.retour, 'Aspiration'), fr = tb(-1, M.pression, 'Refoulement');
-  const poches = [-1, 1].map((s) => { const g = groupe(); for (let i = 0; i < z; i++) g.add(en(maille(new THREE.SphereGeometry(mo * 0.62, 12, 8), M.huile), 0, ...polaire(rp + mo * 0.05, ((i + 0.5) / z) * TAU))); g.children.forEach((q) => { q.scale.x = 2.6; q.userData.flux = true; }); return g; });
-  if (!dehors) P('Huile entre les dents', en(poches[0], 0, -rp, 0), en(poches[1], 0, rp, 0));
-  const a = coule(fa), b = coule(fr);
-  T((t) => { const u = t * 0.8; g1.rotation.x = u; g2.rotation.x = engrene(u, z, z, 0);
-    poches.forEach((g, k) => { const r = k ? g2.rotation.x : g1.rotation.x; g.rotation.x = r; g.children.forEach((q, i) => { const w = ((i + 0.5) / z) * TAU + r, zz = Math.sin(w), y = Math.cos(w) * (k ? -1 : 1); q.visible = y < 0.62; teinter(q, zz > 0.75 ? M.retour : zz < -0.55 ? M.pression : M.huile); }); });
-    a(t, 0.35); b(t, 0.35); });
+/* ================= Pompe à engrenages externe ================= */
+// Deux pignons de douze dents (comme une AZPF de Rexroth) dans un corps d'aluminium serré entre deux couvercles. L'arbre menant sort vers -X, du côté de l'œil.
+// Coupe : devant le milieu des orifices (x = 0), on ne garde que le quart caché derrière l'arbre, avec son palier, son joint et sa bride.
+const ZE = 12, ME = 0.024, RE = (ZE * ME) / 2, TE = RE + 0.95 * ME, PE = RE - 1.18 * ME, AE = TE + 0.0025; // dents, module, rayons : primitif (aussi la demi-distance des axes), tête, pied, alésage
+const LE = 0.12, FB = 0.2425, FC = 0.256, REST = [-90, 180]; // demi-largeur des dents, dos des blocs de paliers, joint des couvercles, ce qu'on enlève autour de l'arbre (degrés)
+/** Dents courtes et larges du pied, comme sur les pompes : développante, angle de pression de 27 degrés (supposé). Une dent est centrée sur l'angle 0. */
+function dentsCourtes() {
+  const rb = RE * Math.cos(27 * RAD), inv = (r) => { const f = Math.acos(Math.min(1, rb / r)); return Math.tan(f) - f; }, demi = (0.49 * Math.PI) / ZE + inv(RE);
+  const L = [[PE, demi + 0.025], ...Array.from({ length: 7 }, (_, i) => rb + ((TE - rb) * i) / 6).map((r) => [r, demi - inv(r)])];
+  return Array.from({ length: ZE }, (_, i) => (i * TAU) / ZE).flatMap((c) => [...L.map(([r, a]) => polaire(r, c - a)), ...[...L].reverse().map(([r, a]) => polaire(r, c + a))]);
 }
+const coins = (pts, r, n = 4) => arrondir(pts.map(([y, z]) => [y, z + 9]), r, n).map(([y, z]) => [y, z - 9]); // arrondit un contour [y, z]
+/** Contour en 8 : deux cercles de rayon r, centrés à la hauteur c et -c. */
+const huit = (r, c, n = 36) => [1, -1].flatMap((s) => { const g = Math.PI - Math.acos(c / r); return Array.from({ length: n + 1 }, (_, i) => polaire(r, (s > 0 ? 0 : Math.PI) - g + (2 * g * i) / n)).map(([y, z]) => [y + s * c, z]); });
+const CORPS_E = coins([[0.43, -0.16], [0.43, 0.16], [0.25, 0.32], [-0.25, 0.32], [-0.43, 0.16], [-0.43, -0.16], [-0.25, -0.32], [0.25, -0.32]], 0.06);
+const VIS_E = [[0.325, 0.2], [0.325, -0.2], [-0.325, 0.2], [-0.325, -0.2]];
+/** Ce qui s'enlève devant x1 : tout, sauf le quart (y < ya, z < 0) autour de l'arbre placé à la hauteur ya. */
+const troisQuarts = (ya, x1, m = M.coupe) => { const q = en(quartier(...REST, -2, x1), 0, ya); q.material = m; return q; };
+const ouvre = (corps, ...outils) => (estFerme() ? corps : soustraire(corps, ...outils));
+const etat = () => (estFerme() ? 'fermé' : 'ouvert');
+
+const corpsExterne = () => cuire(`pompe à engrenages : corps ${etat()}`, () => ouvre(soustraire(plaque(CORPS_E, -FC, FC, M.alu),
+  foret('x', -0.4, 0.4, AE, RE, 0, M.usine, 64), foret('x', -0.4, 0.4, AE, -RE, 0, M.usine, 64), // les deux alésages, en forme de 8
+  souder(foret('z', 0.06, 0.5, 0.075, 0), foret('z', -0.5, -0.06, 0.055, 0)), // orifices : le gros aspire, le petit refoule
+  souder(...VIS_E.map(([y, z]) => foret('x', -0.4, 0.4, 0.0205, y, z, M.usine, 16)))), troisQuarts(-RE, 0)));
+const couvercleExterne = () => cuire(`pompe à engrenages : couvercle avant ${etat()}`, () => {
+  const bride = plaque(BRIDE.map(([y, z]) => [z * 2.6 - RE, y * 2.75]), -0.385, -0.33, M.sombre, [-1, 1].map((s) => cercle(0.038, 20, -RE, s * 0.377)));
+  const corps = soustraire(unir(plaque(CORPS_E, -0.34, -FC, M.sombre), bride, foret('x', -0.42, -0.38, 0.19, -RE, 0, M.usine, 56)),
+    en(plein([[-0.6, 0], [-0.6, 0.1], [-0.35, 0.1], [-0.35, 0.064], [-0.1, 0.064], [-0.1, 0]], M.usine), 0, -RE)); // logement du joint, passage de l'arbre
+  return ouvre(corps, troisQuarts(-RE, 0.1));
+});
+/** Bloc de palier en forme de 8, qui flotte entre le couvercle et les dents. */
+const blocPalier = () => cuire(`pompe à engrenages : bloc de palier ${etat()}`, () => ouvre(soustraire(plaque(huit(AE - 0.002, RE, 28), -FB, -LE - 0.0012, M.bronze), souder(...[RE, -RE].map((y) => foret('x', -0.4, 0, 0.083, y, 0, M.usine, 32)))), troisQuarts(-RE, 0, M.bronze)));
+/** Creux entre deux dents, en huile : origine au fond du creux, qui regarde vers +Y. */
+function creux() {
+  const D = dentsCourtes(), n = D.length / ZE, a = Math.PI / ZE, dents = D.slice(n / 2, n + n / 2), [b0, b1] = [dents.at(-1), dents[0]].map(([y, z]) => Math.atan2(z, y));
+  const arc = Array.from({ length: 5 }, (_, i) => polaire(AE - 0.001, b0 + ((b1 - b0) * i) / 4)), tourne = ([y, z]) => [y * Math.cos(a) + z * Math.sin(a) - PE, (z * Math.cos(a) - y * Math.sin(a)) * 0.97];
+  return plaque([...dents, ...arc].map(tourne), -LE + 0.001, LE - 0.001, M.huile).geometry;
+}
+/** Raccord vissé au point p, tourné vers dir, et son boyau qui passe par pts ; moitie : coupé en deux dans le plan x = 0, comme le corps. */
+function embout(p, dir, r, pts, moitie, huile) {
+  const o = moitie ? { a0: dir[2] > 0 ? Math.PI : 0, da: Math.PI } : {}, clos = estFerme(), P = new THREE.Vector3(...p), D = new THREE.Vector3(...dir), X = new THREE.Vector3(1, 0, 0);
+  const q = groupe(revol([[0, r], [0, r * 1.75], [r * 0.16, r * 1.85], [r * 0.66, r * 1.85], [r * 0.82, r * 1.75], [r * 0.82, r]], M.zingue, { ...o, n: moitie ? 24 : 6 }), revol(arrondir([[r * 0.82, r], [r * 0.82, r * 1.3], [r * 2.1, r * 1.3, r * 0.1], [r * 2.1, r]], 0, 2), M.zingue, { ...o, n: 28 }));
+  q.quaternion.setFromUnitVectors(X, D); q.position.copy(P);
+  const l = [P.clone().addScaledVector(D, r * 1.3).toArray(), ...pts], tube = (k, m) => maille(new THREE.TubeGeometry(courbe(l), 20, r * k, 14), m), bout = bague(-r * 0.4, r * 0.08, r * 0.96, r * 1.22, M.zingue, { n: 24 });
+  bout.quaternion.setFromUnitVectors(X, new THREE.Vector3(...l.at(-1)).sub(new THREE.Vector3(...l.at(-2))).normalize()); bout.position.set(...l.at(-1));
+  const g = groupe(souder(q), horsTaille(souder(groupe(tube(1, clos ? M.caoutchouc : M.verre), bout))));
+  if (!clos) { const h = tube(0.88, huile); h.castShadow = false; g.add(horsTaille(h)); }
+  g.userData.boyau = l; return g;
+}
+
+/** Pompe à engrenages externe. Un tour d'arbre dure 8 s ; tourné dans le sens des aiguilles d'une montre (vu du bout d'arbre), le menant aspire du côté +Z. */
+function engrenagesExternes({ P, T }, { place = false }) {
+  const clos = estFerme(), o = ouvert(...REST), bas = (q) => en(q, 0, -RE), haut = (q) => en(q, 0, RE);
+  P('Carter', souder(corpsExterne(), couvercleExterne(), plaque(CORPS_E, FC, 0.34, M.sombre)));
+  P('Blocs de paliers', souder(blocPalier(), plaque(huit(AE - 0.002, RE, 28), LE + 0.0012, FB, M.bronze), bas(bague(-FB, -LE - 0.002, 0.0708, 0.083, M.laiton, { ...o, coupe: M.laiton })), ...(clos ? [haut(bague(-FB, -LE - 0.002, 0.0708, 0.083, M.laiton))] : [])));
+  P("Joint d'arbre", souder(bas(jointLevre(-0.402, -0.356, 0.058, 0.1, o, 1)), bas(clos ? circlip(-0.41, 0.1, { ext: false, e: 0.007, a: Math.PI * 1.25 }) : bague(-0.4135, -0.4065, 0.086, 0.101, M.sombre, { ...o, coupe: M.sombre }))));
+  const tige = (x0) => semis(VIS_E.map(([y, z]) => [0.34, y, z]), [1, 0, 0], { d: 0.04, genre: 'chc', rondelle: false }).add(...VIS_E.map(([y, z]) => en(barre(clos || (y < 0 && z < 0) ? -0.33 : x0, 0.342, 0.019, M.zingue), 0, y, z)));
+  P('Vis et plaque', souder(tige(0.002), fondre(groupe(plaquette([0.13, 0.43, 0], [0, 1, 0], 0.2, 0.13, [0, 0, -1])), [M.laiton, M.zingue])));
+
+  // Pignons et arbres d'une pièce ; le menant porte sa clavette et un trait de peinture
+  const tourillons = [[-FB, -LE, 0.07], [-LE, LE, 0.088], [LE, FB, 0.07]], pignon = () => plaque(dentsCourtes(), -LE, LE, M.acier);
+  const g1 = groupe(souder(pignon(), arbre([[-0.66, -0.44, 0.05], [-0.44, -0.3, 0.058], [-0.3, -LE, 0.07], ...tourillons.slice(1)]), clavette(-0.64, -0.5, 0.05, 0, M.laiton), maille(new THREE.BoxGeometry(0.0015, 0.05, 0.011).translate(-LE - 0.0006, 0.125, 0), M.jaune)));
+  const g2 = groupe(souder(pignon(), arbre(tourillons)));
+  P('Engrenage menant', bas(g1)); P('Engrenage mené', haut(g2));
+
+  const coude = (s, z, d) => [[0, s > 0 ? -0.01 : 0.01, s * z], [0, -s * d * 0.3, s * (z + 0.09)], [0, -s * d, s * (z + 0.11)]];
+  const aspire = place ? null : embout([0, 0, 0.32], [0, 0, 1], 0.075, coude(1, 0.55, 0.36), !clos, M.retour), refoule = place ? null : embout([0, 0, -0.32], [0, 0, -1], 0.055, coude(-1, 0.53, 0.36), !clos, M.pression);
+  // huile immobile des orifices et des deux petites chambres, de chaque côté de l'engrènement
+  const poche = (s, r, h) => { const z1 = Math.sqrt(AE * AE - (RE - r) ** 2), l = Array.from({ length: 9 }, (_, i) => { const z = 0.0887 + ((z1 - 0.0887) * i) / 8; return [RE - Math.sqrt(AE * AE - z * z), z]; }), c = [...l, ...[...l].reverse().slice(0, -1).map(([y, z]) => [-y, z])].map(([y, z]) => [y, s * z]);
+    const tube = revol([[z1, 0], [z1, r * 0.98], [0.42, r * 0.98], [0.42, 0]], h, { a0: s > 0 ? Math.PI : 0, da: Math.PI, n: 28, coupe: h }); tube.rotation.y = (-s * Math.PI) / 2; return souder(plaque(c, 0.0005, LE, h), tube); };
+  const file = (q, s, r, h) => { const l = [...[...q.userData.boyau].reverse(), [0.02, 0, s * 0.28], [0.035, 0, s * 0.13]], f = flux(s > 0 ? l : l.reverse(), h, { n: 9, r: r * 0.3 }); return f; };
+  const fa = clos || place || !huileSuivie() ? null : file(aspire, 1, 0.075, M.retour), fr = clos || place || !huileSuivie() ? null : file(refoule, -1, 0.055, M.pression), tas = (...l) => l.filter(Boolean);
+  P('Aspiration', ...tas(aspire, !clos && poche(1, 0.075, M.retour), fa)); P('Refoulement', ...tas(refoule, !clos && poche(-1, 0.055, M.pression), fr));
+
+  // Huile portée par les dents : un volume par creux. b : chemin parcouru depuis l'engrènement (0 à un tour) ; près de lui, la dent de l'autre pignon prend la place de l'huile.
+  let suivre = null; const geo = creux(), lots = [M.retour, M.pression].map((m) => exemplaires(geo, m, 2 * ZE)), suivi = maille(geo, M.retour), ech = new THREE.Vector3(1, 1, 1);
+  if (!clos) { for (const q of lots) q.castShadow = false; suivi.userData.net = true; P('Huile entre les dents', groupe(...lots, suivi));
+    P('Pression derrière le bloc', bas(souder(bague(-FC + 0.0006, -FB - 0.0006, 0.099, AE - 0.006, M.pression, { a0: Math.PI, da: Math.PI / 2, coupe: M.pression }), bague(-FC + 0.0006, -FB - 0.0006, 0.09, 0.099, M.joint, { ...o, coupe: M.joint }))));
+    const n = [0, 0], MAX = Math.acos(RE / AE);
+    suivre = (u) => { n.fill(0);
+      for (let k = 0; k < 2; k++) for (let i = 0; i < ZE; i++) {
+        const a = ((i + 0.5) / ZE) * TAU + (k ? g2 : g1).rotation.x, b = (((k ? Math.PI - a : a) % TAU) + TAU) % TAU, d = Math.min(b, TAU - b), C = 2 * RE;
+        const plein = d > MAX ? 1 : Math.max(0.02, (C * Math.cos(d) - Math.sqrt(AE * AE - (C * Math.sin(d)) ** 2) - PE) / (AE - PE)), l = b < 287 * RAD ? 0 : 1, [y, z] = polaire(PE, a), yk = y + (k ? RE : -RE);
+        ech.y = plein;
+        if (k && !i) { suivi.position.set(0, yk, z); suivi.rotation.x = a; suivi.scale.y = plein; teinter(suivi, l ? M.pression : M.retour); } else lots[l].placer(n[l]++, 0, yk, z, a, ech);
+      }
+      lots.forEach((q, l) => { q.count = n[l]; q.visible = n[l] > 0; q.fini(); }); };
+  }
+  T((t) => { const u = (t * TAU) / 8; g1.rotation.x = u; g2.rotation.x = engrene(u, ZE, ZE, 0); suivre?.(u); fa?.avancer(t * 0.2); fr?.avancer(t * 0.2); });
+}
+
+/* ================= Gérotor : rotor et anneau à lobes ================= */
+// Petites unités MGG de Parker, cotes du catalogue (1 = 200 mm) : 76,7 mm de la bride au fond, arbre de 9/16 po, bride carrée à quatre vis. Un rotor à NG lobes tourne dans un anneau qui en a un de plus,
+// autour d'un centre décalé de CG. Ce décalage donne la cylindrée du catalogue par millimètre d'épaisseur ; le nombre de lobes et le diamètre du rotor sont supposés.
+const NG = 6, CG = 0.0135, RG = 0.1323, DG = 0.042, AG = RG - DG + CG, PAS = TAU / (NG + 1); // lobes, écart des centres, cercle des dents de l'anneau et leur rayon, tête du rotor, pas de l'anneau
+const EG = 0.033, LOG = 0.1458, PIED = [140, 220]; // demi-épaisseur du rotor, logement de l'anneau, ce qui reste du roulement avant et du joint (degrés)
+const SCIE = [[1, -1], [-0.108, -1], [-0.108, -0.085], [-0.0536, -0.085], [-0.0536, 0.085], [-0.108, 0.085], [-0.108, 1], [1, 1]]; // ce qu'on scie de la tranche avant : il reste une semelle et le pied qui porte le roulement
+/** Point du rotor : il glisse toujours contre les dents rondes de l'anneau (trochoïde moins le rayon d'une dent). */
+const lobe = (t) => { const k = (NG + 1) * t, a = RG * Math.cos(t), b = RG * Math.sin(t), c = CG * Math.cos(k), d = CG * Math.sin(k), n = [a + (NG + 1) * c, b + (NG + 1) * d], l = (DG + 0.0004) / Math.hypot(...n); return [a + c - n[0] * l, b + d - n[1] * l]; };
+/** Rayon intérieur de l'anneau, vu de son centre ; q : angle depuis l'axe d'une dent. La dent ronde rejoint le fond par un congé. */
+function dedans(q) {
+  const d = (((q + PAS / 2) % PAS) + PAS) % PAS - PAS / 2, s = RG * Math.sin(d), fond = AG + CG + 0.001; if (Math.abs(s) >= DG) return fond;
+  const dent = RG * Math.cos(d) - Math.sqrt(DG * DG - s * s), c = Math.max(0, 1 - Math.abs(dent - fond) / 0.014); return Math.min(dent, fond) - c * c * 0.0035;
+}
+const PROFIL = Array.from({ length: 41 }, (_, i) => { const [y, z] = lobe((i / 40) * (TAU / NG)); return [Math.atan2(z, y), Math.hypot(y, z)]; }).map(([a, r]) => [a < -1e-6 ? a + TAU : a, r]); // un lobe : [angle, rayon]
+const dehorsRotor = (q) => { const L = TAU / NG, a = ((q % L) + L) % L; let i = 1; while (i < 40 && PROFIL[i][0] < a) i++; const [a0, r0] = PROFIL[i - 1], [a1, r1] = PROFIL[i]; return r0 + ((r1 - r0) * (a - a0)) / (a1 - a0 || 1); };
+const TRANCHE = coins([[0.185, -0.22], [0.185, 0.22], [-0.185, 0.22], [-0.185, -0.22]], 0.1, 6), VIS_G = [[0.14, 0.165], [0.14, -0.165], [-0.14, 0.165], [-0.14, -0.165]];
+
+const avantGerotor = () => cuire(`gérotor : tranche avant ${etat()}`, () => {
+  const bride = plaque(coins([[0.175, -0.175], [0.175, 0.175], [-0.175, 0.175], [-0.175, -0.175]], 0.04), -0.237, -0.2, M.alu, [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => cercle(0.018, 16, a * 0.138, b * 0.138)));
+  const corps = soustraire(unir(plaque(TRANCHE, -0.125, -EG, M.alu), foret('x', -0.21, -0.11, 0.128, 0, 0, M.alu, 40), bride, foret('x', -0.262, -0.23, 0.113, 0, 0, M.usine, 40)),
+    plein([[-0.5, 0], [-0.5, 0.076], [-0.208, 0.076], [-0.208, 0.0385], [-0.152, 0.0385], [-0.152, 0.07], [0.1, 0.07], [0.1, 0]], M.usine)); // logements du joint et du roulement
+  return ouvre(corps, plaque(SCIE, -1, 0, M.coupe));
+});
+/** Tranche arrière : les deux haricots, puis les deux orifices, derrière ou sur les flancs. */
+const arriereGerotor = (flancs) => cuire(`gérotor : tranche arrière, orifices ${flancs ? 'sur les flancs' : 'derrière'}`, () => soustraire(
+  unir(plaque(TRANCHE, EG, 0.145, M.alu), ...(flancs ? [foret('z', -0.25, 0.25, 0.05, 0.092, 0, M.alu, 28)] : [souder(...[1, -1].map((s) => foret('x', 0.13, 0.17, 0.056, 0, s * 0.1, M.alu, 28)))])),
+  souder(...[1, -1].map((s) => plaque(haricotG(s), 0, 0.078, M.fonte))), plein([[0, 0], [0, 0.07], [0.118, 0.07], [0.118, 0]], M.usine),
+  flancs ? souder(foret('z', 0.085, 0.4, 0.03, 0.09), foret('z', -0.4, -0.085, 0.03, 0.09)) : souder(...[1, -1].map((s) => foret('x', 0.07, 0.4, 0.03, 0, s * 0.1)))));
+const haricotG = (s) => haricot(0.083, 0.1135, s * 95.5 * RAD, 129 * RAD, 14).map(([y, z]) => [y + CG / 2, z]);
+
+/** Huile des chambres entre le rotor et l'anneau : chaque chambre va d'un point de contact au suivant. maj(angle du rotor) récrit les mêmes tableaux. m1 : chambres qui grandissent, m2 : qui rapetissent. */
+function chambres(m1, m2) {
+  const K = 12, N = NG + 1, V = (K + 1) * 4; // tronçons par chambre, chambres, sommets par chambre : dedans et dehors, face avant puis face arrière
+  const faire = (m, n) => {
+    const pos = new Float32Array(n * V * 3), nor = new Float32Array(n * V * 3), idx = [], g = new THREE.BufferGeometry();
+    for (let i = 0; i < n * V; i++) { const s = i % 4 > 1 ? 1 : -1; pos[3 * i] = s * (EG - 0.001); nor[3 * i] = s; }
+    for (let c = 0; c < n; c++) for (let i = 0; i < K; i++) { const a = c * V + 4 * i; idx.push(a, a + 4, a + 1, a + 1, a + 4, a + 5, a + 2, a + 3, a + 6, a + 3, a + 7, a + 6); }
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * V * 2), 2)); g.setIndex(idx);
+    const o = maille(g, m); o.castShadow = false; o.frustumCulled = false; o.userData.vif = true; return o;
+  };
+  const lots = [faire(m1, N), faire(m2, N)], suivi = faire(m1, 1), g = groupe(...lots, suivi), nb = [0, 0], A = new Float32Array(N + 1), B = new Float32Array(N + 1);
+  for (const o of lots) o.userData.dense = true;
+  suivi.userData.net = true;
+  g.maj = (u) => { const v = (u * NG) / N; nb[0] = nb[1] = 0;
+    for (let k = 0; k <= N; k++) { // contact du rotor et de la dent k : sa normale passe par le point où les deux cercles roulent l'un dans l'autre. A, B : son angle vu des deux centres
+      const a = v + k * PAS, y = CG + RG * Math.cos(a), z = RG * Math.sin(a), l = DG / Math.hypot(-NG * CG - y, z), cy = y + (-NG * CG - y) * l, cz = z - z * l; A[k] = Math.atan2(cz, cy); B[k] = Math.atan2(cz, cy - CG);
+    }
+    for (let k = 0; k < N; k++) {
+      const a0 = A[k], a1 = A[k + 1] < a0 ? A[k + 1] + TAU : A[k + 1], b0 = B[k], b1 = B[k + 1] < b0 ? B[k + 1] + TAU : B[k + 1], m = (((v + (k + 0.5) * PAS) % TAU) + TAU) % TAU, l = m > 5 * RAD && m < Math.PI ? 1 : 0;
+      const o = k ? lots[l] : suivi, P = o.geometry.attributes.position, p = P.array; let j = k ? nb[l]++ * V * 3 : 0;
+      if (!k) teinter(suivi, l ? m2 : m1);
+      for (let i = 0; i <= K; i++, j += 12) {
+        const a = a0 + ((a1 - a0) * i) / K, b = b0 + ((b1 - b0) * i) / K, r = dehorsRotor(a - u), q = dedans(b - v);
+        p[j + 1] = p[j + 7] = r * Math.cos(a); p[j + 2] = p[j + 8] = r * Math.sin(a); p[j + 4] = p[j + 10] = CG + q * Math.cos(b); p[j + 5] = p[j + 11] = q * Math.sin(b);
+      }
+      P.needsUpdate = true;
+    }
+    lots[0].geometry.setDrawRange(0, nb[0] * K * 12); lots[1].geometry.setDrawRange(0, nb[1] * K * 12); };
+  return g;
+}
+
+/** Gérotor. moteur : l'huile sous pression entre et fait tourner l'arbre. flancs : orifices sur les flancs plutôt que derrière. Un tour d'arbre dure 8 s ; les chambres grandissent du côté -Z. */
+function gerotor({ P, T }, { place = false, moteur = false, flancs = false }) {
+  const clos = estFerme(), o = ouvert(PIED[1] - 360, PIED[0]), teintes = moteur ? [M.pression, M.retour] : [M.retour, M.pression], noms = moteur ? ['Arrivée', 'Retour'] : ['Aspiration', 'Refoulement'];
+  P('Carter', souder(avantGerotor(), cuire('gérotor : tranche du milieu', () => soustraire(plaque(TRANCHE, -EG, EG, M.alu), foret('x', -0.5, 0.5, LOG, CG, 0, M.usine, 64))), plaque(TRANCHE.map(([y, z]) => [y * 0.992, z * 0.992]), -EG - 0.0006, -EG, M.usine, [cercle(LOG, 64, CG)]), arriereGerotor(flancs)));
+  const tete = semis(VIS_G.map(([y, z]) => [0.145, y, z]), [1, 0, 0], { d: 0.032, genre: 'chc', rondelle: false });
+  P('Vis, joint et plaque', souder(tete, ...VIS_G.map(([y, z]) => en(barre(clos ? -0.11 : -EG - 0.001, 0.146, 0.0155, M.zingue), 0, y, z)), en(torique(-EG, 0.1585, 0.0075), 0, CG), fondre(groupe(plaquette([0.06, 0.185, 0], [0, 1, 0], 0.13, 0.085, [0, 0, -1])), [M.laiton, M.zingue])));
+
+  // Anneau (sept dents rondes), rotor (six lobes) claveté sur l'arbre ; un trait de peinture sur chacun
+  const trait = (y, l) => maille(new THREE.BoxGeometry(0.0014, l, 0.011).translate(-EG - 0.0006, y, 0), M.jaune), n = (NG + 1) * 24;
+  const anneau = groupe(souder(plaque(cercle(0.145, 72), -EG, EG, M.fonte, [Array.from({ length: n }, (_, i) => polaire(dedans((i / n) * TAU), (i / n) * TAU))]), trait(0.12, 0.036)));
+  const rotor = groupe(souder(plaque(Array.from({ length: NG * 24 }, (_, i) => lobe((i / (NG * 24)) * TAU)), -EG, EG, M.alu, [cercle(0.0355, 32)]), trait(0.08, 0.032)));
+  const axe = groupe(souder(arbre([[-0.365, 0.135, 0.0357]]), clavette(-0.35, -0.275, 0.0357, 0, M.laiton), clavette(-EG - 0.0015, EG, 0.0357, Math.PI, M.laiton)));
+  P('Anneau à lobes', en(anneau, 0, CG)); P('Rotor à lobes', rotor); P('Arbre et clavettes', axe);
+  const paliers = [rouleaux(-0.15, -0.076, 0.0357, 0.07, o), rouleaux(0.042, 0.116, 0.0357, 0.07)];
+  P('Roulements', ...paliers); P("Joint d'arbre", souder(jointLevre(-0.255, -0.21, 0.0357, 0.076, o, 1)));
+
+  // Orifices, haricots et boyaux : du côté -Z l'huile entre, du côté +Z elle sort
+  const filets = [-1, 1].map((s, i) => { const h = teintes[i], L = [];
+    if (!place) {
+      const e = flancs ? embout([0.09, 0, s * 0.25], [0, 0, s], 0.032, [[0.09, -s * 0.01, s * 0.36], [0.09, -s * 0.06, s * 0.43], [0.09, -s * 0.2, s * 0.45]], false, h) : embout([0.17, 0, s * 0.1], [1, 0, 0], 0.032, [[0.24, 0, s * 0.1], [0.278, 0, s * 0.13], [0.29, -s * 0.01, s * 0.23], [0.29, -s * 0.05, s < 0 ? -0.56 : 0.44]], false, h);
+      L.push(e); if (!clos && huileSuivie()) { const l = [...[...e.userData.boyau].reverse(), ...(flancs ? [[0.09, 0, s * 0.14]] : [[0.13, 0, s * 0.1]]), [0.05, 0, s * 0.1]]; L.push(flux(s < 0 ? l : l.reverse(), h, { n: 9, r: 0.011 })); }
+    }
+    if (!clos) { const v = souder(plaque(haricotG(s), EG + 0.0006, 0.0775, h), flancs ? foret('z', s > 0 ? 0.1 : -0.25, s > 0 ? 0.25 : -0.1, 0.029, 0.09, 0, h, 20) : foret('x', 0.0775, 0.17, 0.029, 0, s * 0.1, h, 20)).children[0]; v.userData.dense = true; v.castShadow = false; L.push(v); }
+    P(noms[i], ...(L.length ? L : [groupe()])); return L.find((q) => q.avancer);
+  });
+  const huile = clos ? null : chambres(...teintes); if (huile) P('Huile entre les lobes', huile);
+  T((t) => { const u = (t * TAU) / 8; rotor.rotation.x = axe.rotation.x = u; anneau.rotation.x = (u * NG) / (NG + 1); for (const q of paliers) q.tourner(u); huile?.maj(u); filets[0]?.avancer(t * 0.16); filets[1]?.avancer(t * 0.16); });
+}
+
+/** Petite pompe à engrenages : externe (deux pignons), ou type 'gerotor' (rotor et anneau à lobes), comme les MGG de Parker. */
+export function engrenages(api, o = {}) { if (o.type === 'gerotor') gerotor(api, o); else engrenagesExternes(api, o); }
 
 pompe.vue = [-0.2, 0.55, 1];
 pompe.ecorche = true;
-engrenages.vue = [1, 0.18, 0.22];
+engrenages.vue = [-1, 0.6, 0.62];
+engrenages.ecorche = true;
